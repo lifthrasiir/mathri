@@ -5,7 +5,7 @@ overflows or underflows: `2^-50 ≤ |∛x| ≤ 2^43` on the finite nonzero binar
 
 ## Timings
 
-On an Apple M4, measured as in [timings.md](timings.md) on the `|x| ≤ π/2` inputs, latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ). Apple's `cbrtf` is not correctly rounded. The program uses no FMA: the FMA-free build runs the same code. The `_cr` rows with FMA are of the program that `mathri_cbrtf_cr_d5` runs now, before the present `mathri_cbrtf_cr` (below), which has not been measured on the M4.
+On an Apple M4, measured as in [timings.md](timings.md) on the `|x| ≤ π/2` inputs, latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ). Apple's `cbrtf` is not correctly rounded. The `_cr` rows with FMA are of the program that `mathri_cbrtf_cr_d5` runs now, before the present `mathri_cbrtf_cr` (below), which has not been measured on the M4. **To be measured again**: with FMA, `_in` and its SPMD versions, the scalar `_p16`, `_p6` and `_p3`; without FMA, every `_p3` row and the SPMD rows of `_p11` and `_p16`: these names run other programs now. `_p2` has no row yet.
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
@@ -52,6 +52,21 @@ The present `mathri_cbrtf_cr` with FMA beside the program before it (`mathri_cbr
 | `mathri_cbrtf_cr_x8` | 30.7 / 2.87 | 29.3 / 1.35 |
 | `mathri_cbrtf_cr_d5_x16` | 52.2 / 2.65 | 44.3 / 1.53 |
 | `mathri_cbrtf_cr_x16` | 45.1 / 2.25 | 35.1 / 1.23 |
+
+### The tiers and `_in` on a cloud x86 machine
+
+The present programs beside those they replaced under the same names, in round-to-nearest, **nanoseconds** (not cycles), latency / throughput, before → now: a shared virtual machine (Intel Xeon at 2.10 GHz with AVX-512, no cycle counter), `-O3 -march=native`, a loop like that of `tools/bench_table.sh` over `0 < x ≤ π/2`, the minimum of 21 runs. Compare them with each other only.
+
+| Function | Program before | GCC 13.3 | Clang 18.1 |
+|---|---|---|---|
+| `mathri_cbrtf_p2` | `_cr` | 10.2 / 2.78 → 10.1 / 2.39 | 10.2 / 2.76 → 10.4 / 2.30 |
+| `mathri_cbrtf_p2_x4` | `_cr` | 18.0 / 1.85 → 16.9 / 1.46 | 17.9 / 1.84 → 18.5 / 1.21 |
+| `mathri_cbrtf_p2_x8` | `_cr` | 23.2 / 1.70 → 23.9 / 1.50 | 23.4 / 1.66 → 22.8 / 0.79 |
+| `mathri_cbrtf_p2_x16` | `_cr` | 33.6 / 1.60 → 32.0 / 1.31 | 34.3 / 1.59 → 24.2 / 0.73 |
+| `mathri_cbrtf_in` | the program without FMA | 17.3 / 5.82 → 11.8 / 4.46 | 17.0 / 5.83 → 12.0 / 4.50 |
+| `mathri_cbrtf_in_x4` | the program without FMA | 28.0 / 3.09 → 19.1 / 2.45 | 27.7 / 3.06 → 20.7 / 1.97 |
+| `mathri_cbrtf_in_x8` | the program without FMA | 34.4 / 2.43 → 27.2 / 1.91 | 34.4 / 2.41 → 25.9 / 1.21 |
+| `mathri_cbrtf_in_x16` | the program without FMA | 47.1 / 2.11 → 36.8 / 1.78 | 47.1 / 2.13 → 27.6 / 1.05 |
 
 ## `mathri_cbrtf_cr` with FMA
 
@@ -125,17 +140,31 @@ proofs use no table-maker's-dilemma axiom: the exact integer test replaces the h
 `Mathri.Cbrt.F32.CR.Gen` holds the certified functions; they are listed in `Mathri.Registry.crModes32` and
 `crModes32NoFma`, so the C runs without the rounding-mode guard in every mode.
 
-## `mathri_cbrtf_p16`, `_p11`, `_p6`, `_p3`
+## `mathri_cbrtf_p2`: the table and a shorter polynomial
+
+`Mathri/Cbrt/F32/P2/Fn.lean` (`q2Fn`), on a normal `x`, with `t` and `g` of `mathri_cbrtf_cr` with FMA (above):
+
+    round(g + g·(t·(c2·t + c1)))
+
+in the caller's rounding mode, with FMA or, as another program, without (`Mathri.F64.maM`). Before the last rounding
+it is within `2^-28` relatively: the reduction `Mathri.Cbrt.F32.u_red` and the check `TabPoly.cube2` that the
+binary64 tiers use too ([cbrt.md](cbrt.md)). The rounding in a directed mode adds at most two ulp, across a power of
+two, hence `p2`; measured on every binary32, 0.525 ulp in round-to-nearest and 1.025 in the others. It is proved in
+every mode (`P2.Gen.any`), so the C has no guard. The other `x` run the program without FMA of `cr`, called cold.
+
+It serves the scalar names with FMA from `_p2` up, on x86 to `_p5`, and without FMA every SPMD version and the
+scalar `_p2` to `_p10`.
+
+## `mathri_cbrtf_p16`, `_p11`, `_p6`, `_p3`: a bit-trick seed
 
 `Mathri/Cbrt/F32/Magic.lean` (`mgFn`): the guard of `cr`, then `(float)core(x)` with `core` of
 `Mathri/Cbrt/Magic/Core.lean` on `(double)x`, which is exact (a binary32 subnormal is a normal binary64):
 `p16` is `k = 1` (`P` of degree 1), `p11` `k = 2`, `p6` `k = 3`, `p3` `k = 4`. They are proved in every rounding
 mode (`Gen.any`, in `Mathri.Registry.anyModes32`), so the C runs without the guard in every mode. The bound is
 `ρ·2^24 + 2` ulp, `ρ` the relative error of the core: `ρ = 33/15625`, `321/4000000`, `3149/10^9`,
-`12581/10^11` for `k = 1..4`. `p11` is only in the FMA-free ladder, `p6` only in the FMA ladder. `p3` runs in the SPMD versions only
-(`rungAt`): its scalar latency is above `cr`'s, its SPMD throughput far below. The SPMD versions of `p6` run
-`p3` too: `p6` gained only 6–8% on `p3` there (M4 and Zen 5).
-The FMA-free variants (`…NoFma`) differ in the rounding-error bound `Es` only.
+`12581/10^11` for `k = 1..4`. With FMA they serve the SPMD versions, `p16` and `p3`
+(`p6` gained only 6–8% on `p3` there, on the M4 and Zen 5), and on x86 the scalar throughput, `p16` and `p6`. Without FMA
+`p16` and `p11` serve the scalar names; these variants (`…NoFma`) differ in the rounding-error bound `Es` only.
 
 The seed is a bit trick: with `ib` the word of `|x|` (as a binary64), `r = bits(0x553c71c71c71c71c -
 ⌊ib/3⌋)` is a binary64 near `|x|^(-1/3)`, so that `u = |x|·r³ ∈
@@ -155,7 +184,14 @@ Horner scheme, with or without FMA, are bounded by a recursion over the coeffici
 
 ## `mathri_cbrtf_in`
 
-`mathri_cbrtf_in` (`Mathri/Cbrt/F32/IN/Fn.lean`) runs the same program and takes, in place of its
+With FMA and in round-to-nearest, `mathri_cbrtf_in` (`Mathri/Cbrt/F32/IN/Quick.lean`) computes the binary64 `y` of
+`mathri_cbrtf_cr` with FMA and rounds `y - w` and `y + w` to binary32, `w` half a binary32 unit of the binade of `g`
+less a `2^-13`th part. If the two are neighbours in one binade, they enclose `∛x` strictly (`Mathri.F32.nbr_enclX32S`,
+`d3InFn_spec`); otherwise, for about one input in `2^13`, those within 0.2% of a power of two on one side of it, and the cubes of
+binary32 values, it calls the program below cold.
+
+That program, which also runs in the other modes and without FMA (`Mathri/Cbrt/F32/IN/Fn.lean`), is the one of
+`mathri_cbrtf_cr` without FMA and takes, in place of its
 last rounding, the two binary32 ends of the same binary64: of `y` on the fast path by one
 comparison and two selects (`Mathri.F32.tail2IR`), since `y` and `∛x` lie strictly inside one cell
 of the 25-bit grid (`fast_cell`); of `z` on the cold path by `Mathri.F32.tail3IR`, since `z` lies
