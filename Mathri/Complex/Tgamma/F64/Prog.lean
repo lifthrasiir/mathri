@@ -70,16 +70,19 @@ def farE : Exp [.f64, .f64, .f64, .f64, .f64] .bool := .lt64 (.f64 wm11) (v# 4)
 def arm2 (name : String) (h : Inline) (b : Exp [.f64, .f64] (.tup [.f64, .f64])) :
     Exp [.f64, .f64] (.tup [.f64, .f64]) :=
   .call (ps := [.f64, .f64]) name h b (.tcons (v# 1) (.tcons (v# 0) .tnil))
+    (params := ["x", "y"])
 
 /-- A call on `x`, `y` and the parts of the sine. -/
 def arm5 (name : String) (b : Exp [.f64, .f64, .f64, .f64, .f64] (.tup [.f64, .f64])) :
     Exp [.f64, .f64, .f64, .f64, .f64] (.tup [.f64, .f64]) :=
   .call (ps := [.f64, .f64, .f64, .f64, .f64]) name .dontCare b
     (.tcons (v# 4) (.tcons (v# 3) (.tcons (v# 2) (.tcons (v# 1) (.tcons (v# 0) .tnil)))))
+    (params := ["x", "y", "a", "b", "M"])
 
 /-- Left of 1/2 with `|y| < 12`. -/
 def rlowE (lg ex : Fn2DI) (r : Fns) : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
-  .unpack (ts := [.f64, .f64, .f64]) (poleE r.sp r.cp r.sh r.ch (v# 1) (v# 0))
+  .note (.rem "a + ib = 2^500 sin(pi z), M its greater part") <|
+  .unpack (ts := [.f64, .f64, .f64]) (names := ["a", "b", "M"]) (poleE r.sp r.cp r.sh r.ch (v# 1) (v# 0))
     (.ite farE (arm5 "ctgamma_rsmall" (rsmallB lg ex)) (arm5 "ctgamma_rpole" (rpoleB lg ex r.ln)))
 
 def leftArmE (lg ex : Fn2DI) (r : Fns) : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
@@ -91,6 +94,7 @@ def rightArmE (lg ex : Fn2DI) : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
 
 /-- Off the real axis. -/
 def mainE (lg ex : Fn2DI) (r : Fns) : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
+  .note (.rem "left of 1/2 by the reflection formula, else Gamma(z) directly") <|
   .ite leftE (leftArmE lg ex r) (rightArmE lg ex)
 
 def wNaN : ℕ := 0x7ff8000000000000
@@ -102,7 +106,8 @@ def poleAtE : Exp [.f64, .f64, .f64] .bool :=
 
 /-- On the real axis. -/
 def realE (tg : Fn1D) : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
-  .let_ "" (call1 tg (v# 1)) (pairE (v# 0) (.ite poleAtE (.f64 wNaN) (v# 1)))
+  .note (.rem "the real axis: tgamma(x), and y as it is, NaN at the poles") <|
+  .let_ "re" (call1 tg (v# 1)) (pairE (v# 0) (.ite poleAtE (.f64 wNaN) (v# 1)))
 
 /-- The result `+0 + i0`: at `x = -∞` for a `y` that is no NaN, and for a finite `x` at `y = ±∞`. -/
 def vanishE : Exp [.f64, .f64] .bool :=
@@ -111,9 +116,11 @@ def vanishE : Exp [.f64, .f64] .bool :=
 
 /-- An infinity or a NaN, off the real axis. -/
 def specialE : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
+  .note (.rem "+0 + i0 at x = -inf, and at y = +-inf for finite x") <|
   .ite vanishE (pairE (.f64 0) (.f64 0))
     (.ite (andE (isPInf64E (v# 1)) (isFin64E (v# 0))) (pairE (.f64 wInf) (.f64 wNaN))
-      (.let_ "" (.flag .invalid (.mul64 (v# 1) (v# 0)) (.f64 wNaN)) (pairE (v# 0) (v# 0))))
+      (.note (.rem "everything else is NaN, raising invalid") <|
+        .let_ "q" (.flag .invalid (.mul64 (v# 1) (v# 0)) (.f64 wNaN)) (pairE (v# 0) (v# 0))))
 
 /-- `x` and `y` are finite and `y ≠ 0`. -/
 def regE : Exp [.f64, .f64] .bool :=
@@ -207,7 +214,8 @@ abbrev Fns.pole (r : Fns) (x y : Binary64) : Binary64 × Binary64 :=
 
 private theorem unpack3_ev {Γ : List Ty} {t : Ty} {e : Exp Γ (.tup [.f64, .f64, .f64])}
     {b : Exp (.f64 :: .f64 :: .f64 :: Γ) t} {ρ : Env Γ} {u v w : Binary64}
-    (h : e.eval ρ = (u, v, w, ())) : (Exp.unpack (ts := [.f64, .f64, .f64]) e b).eval ρ =
+    {ns : List String} (h : e.eval ρ = (u, v, w, ())) :
+    (Exp.unpack (ts := [.f64, .f64, .f64]) e b ns).eval ρ =
       b.eval (.cons (t := .f64) w (.cons (t := .f64) v (.cons (t := .f64) u ρ))) := by
   change b.eval (Env.pushT (ts := [.f64, .f64, .f64]) (e.eval ρ) ρ) = _
   rw [h]; rfl

@@ -29,21 +29,25 @@ def finE {Γ : List Ty} (y : Exp Γ .f32) (n : Exp Γ .u64) (re im : Exp Γ .f64
 
 /-- Both parts for a finite `z ≠ 0` and `n ∉ {0, 1, 2}`: `x = v# 2`, `y = v# 1`, `n = v# 0`. -/
 def mainE (h a : Fn2D) (l e s c : Fn1D) : Exp [.u64, .f32, .f32] (.tup [.f32, .f32]) :=
-  .let_ "" (.ext (v# 2)) (.let_ "" (abs64E (.ext (v# 2)))
+  .let_ "xd" (.ext (v# 2)) (.let_ "ay" (abs64E (.ext (v# 2)))
     (.ite (.eq (v# 2) (.word 0xffffffffffffffff#64))
-      (.let_ "" (.add64 (.mul64 (v# 1) (v# 1)) (.mul64 (v# 0) (v# 0)))
+      (.note (.rem "n = -1: the parts of 1/z = conj(z)/|z|^2") <|
+      .let_ "h2" (.add64 (.mul64 (v# 1) (v# 1)) (.mul64 (v# 0) (v# 0)))
         (finE (v# 4) (v# 3) (.div64 (v# 2) (v# 0)) (.div64 (v# 1) (v# 0))))
     (.ite (.eq (v# 2) (.word 0xfffffffffffffffe#64))
-      (.let_ "" (call2 h (v# 1) (v# 0)) (.unpack (partsE h (v# 2) (v# 1))
+      (.note (.rem "n = -2: 1/sqrt(z) = conj(sqrt(z))/|z|") <|
+      .let_ "h" (call2 h (v# 1) (v# 0)) (.unpack (names := ["p", "q"]) (partsE h (v# 2) (v# 1))
         (finE (v# 6) (v# 5) (.div64 (v# 1) (v# 2)) (.div64 (v# 0) (v# 2)))))
-      (.let_ "" (.cvt64 (v# 2))
-        (.let_ "" (call1 e (.div64 (call1 l (call2 h (v# 2) (v# 1))) (v# 0)))
-          (.let_ "" (.div64 (call2 a (v# 2) (v# 3)) (abs64E (v# 1)))
+      (.note (.rem "modulus exp(log|z|/n), angle atan2(|y|, x)/|n|") <|
+      .let_ "N" (.cvt64 (v# 2))
+        (.let_ "r" (call1 e (.div64 (call1 l (call2 h (v# 2) (v# 1))) (v# 0)))
+          (.let_ "t" (.div64 (call2 a (v# 2) (v# 3)) (abs64E (v# 1)))
             (finE (v# 6) (v# 5) (.mul64 (v# 1) (call1 c (v# 0)))
               (.mul64 (v# 1) (call1 s (v# 0))))))))))
 
 /-- Both parts at `±0 ± i0`. -/
 def zeroE : Exp [.u64, .f32, .f32] (.tup [.f32, .f32]) :=
+  .note (.rem "+-0 +- i0: infinity and divide-by-zero for n < 0, else zero") <|
   .ite (negN (v# 0)) (pairE (.flag .divByZero (v# 2) (.f32 0x7f800000)) (.neg (v# 1)))
     (pairE (.f32 0) (v# 1))
 
@@ -54,7 +58,8 @@ def anyInfE {Γ : List Ty} (x y : Exp Γ .f32) : Exp Γ .bool :=
 /-- Both parts where `x` or `y` is infinite or NaN and `n ∉ {0, 1, 2}`. -/
 def specialE : Exp [.u64, .f32, .f32] (.tup [.f32, .f32]) :=
   .ite (anyInfE (v# 2) (v# 1))
-    (.ite (negN (v# 0))
+    (.note (.rem "an infinite part: a signed zero for n < 0, else an infinite modulus") <|
+    .ite (negN (v# 0))
       (pairE (.ite (.eq (v# 0) (.word 0xffffffffffffffff#64)) (sgE (v# 2) (.f32 0)) (.f32 0))
         (.neg (sgE (v# 1) (.f32 0))))
       (pairE (.f32 0x7f800000)
@@ -63,23 +68,25 @@ def specialE : Exp [.u64, .f32, .f32] (.tup [.f32, .f32]) :=
           (.ite (isFinE (v# 1))
             (.ite (isNInfE (v# 2)) (sgE (v# 1) (.f32 0x7f800000)) (sgE (v# 1) (.f32 0)))
             (.sub (v# 1) (v# 1))))))
-    (pairE (.sub (v# 2) (v# 1)) (.sub (v# 2) (v# 1)))
+    (.note (.rem "a NaN and no infinity: NaN in both parts") <|
+    pairE (.sub (v# 2) (v# 1)) (.sub (v# 2) (v# 1)))
 
 /-- `crootnf` on the certified real functions. -/
 def fn (h : Hypot.CertifiedHypotCR) (a : Atan2.CertifiedAtan2CR)
     (l : _root_.Mathri.Log.CertifiedLogCR) (e : _root_.Mathri.Exp.CertifiedExpCR)
     (s : Sin.CertifiedSin64CR) (c : Cos.CertifiedCos64CR) : Fn3NI where
   name := "mathri_crootnf_pe0"
-  body := .ite (.eq (v# 0) (.word 1#64)) (pairE (v# 2) (v# 1))
+  body := .note (.rem "n = 1: z itself; n = 0: NaN; n = 2: csqrtf") <|
+    .ite (.eq (v# 0) (.word 1#64)) (pairE (v# 2) (v# 1))
     (.ite (.eq (v# 0) (.word 0#64)) (pairE (nanE (v# 2)) (nanE (v# 2)))
     (.ite (.eq (v# 0) (.word 2#64))
       (.call (ps := [.f32, .f32]) "crootnf_sqrt" .dontCare (Sqrt.F32.PE0.fn h).body
-        (.tcons (v# 2) (.tcons (v# 1) .tnil)))
+        (.tcons (v# 2) (.tcons (v# 1) .tnil)) (params := ["x", "y"]))
     (.ite (bothFinE (v# 2) (v# 1))
       (.ite (.ite (isZeroE (v# 2)) (isZeroE (v# 1)) (.bconst false)) zeroE
         (mainE h.fn a.fn l.fn e.fn s.fn c.fn))
       (.call (ps := [.f32, .f32, .u64]) "crootnf_special" .cold specialE
-        (.tcons (v# 2) (.tcons (v# 1) (.tcons (v# 0) .tnil)))))))
+        (.tcons (v# 2) (.tcons (v# 1) (.tcons (v# 0) .tnil))) (params := ["x", "y", "n"])))))
 
 /-! ## What it computes -/
 

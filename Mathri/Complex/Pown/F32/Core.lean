@@ -21,15 +21,17 @@ open Mathri.Complex.Pow.F32
 
 /-- `g`, rounded, in the context `[n, y, x]`. -/
 def viaE (g : Fn3NDI) : Exp [.u64, .f32, .f32] (.tup [.f32, .f32]) :=
-  .unpack (.call (ps := [.f64, .f64, .u64]) (g.name ++ "_parts") .dontCare g.body
-      (.tcons (.ext (v# 2)) (.tcons (.ext (v# 1)) (.tcons (v# 0) .tnil))))
+  .note (.rem "the binary64 function, rounded") <|
+  .unpack (names := ["re", "im"]) (.call (ps := [.f64, .f64, .u64]) (g.name ++ "_parts") .dontCare g.body
+      (.tcons (.ext (v# 2)) (.tcons (.ext (v# 1)) (.tcons (v# 0) .tnil))) (params := ["x", "y", "n"]))
     (pairE (.rnd (v# 1)) (.rnd (v# 0)))
 
 /-- `g` in binary32: `cpown` (`one = false`, where `n = 1` gives `z`) or `ccompoundn`. -/
 def pownFn32 (name : String) (one : Bool) (g : Fn3NDI) : Fn3NI where
   name := name
   body := if one then viaE g
-    else .ite (.expect (.eq (v# 0) (.word 1#64)) false) (pairE (v# 2) (v# 1)) (viaE g)
+    else .note (.rem "n = 1: z itself, a NaN too") <|
+      .ite (.expect (.eq (v# 0) (.word 1#64)) false) (pairE (v# 2) (v# 1)) (viaE g)
 
 private theorem run_via {name : String} {one : Bool} {g : Fn3NDI} (x y : Binary32) {n : BitVec 64}
     (h : one = false → n ≠ 1) :

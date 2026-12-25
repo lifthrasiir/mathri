@@ -32,6 +32,7 @@ open Mathri.F64 (Fin64 val zero64 inf64 ninf64 cvt64F)
 /-- A call of a real binary64 function of a binary64 and an integer. -/
 def call2n {Γ : List Ty} (f : Fn2ND) (a : Exp Γ .f64) (n : Exp Γ .u64) : Exp Γ .f64 :=
   .call (ps := [.f64, .u64]) f.name .dontCare f.body (.tcons a (.tcons n .tnil))
+    (params := ["x", "n"])
 
 /-- `n < 0`. -/
 def negN {Γ : List Ty} (n : Exp Γ .u64) : Exp Γ .bool := .ult (.word 0x7fffffffffffffff#64) n
@@ -64,10 +65,12 @@ def swpE {Γ : List Ty} (x X Y : Exp Γ .f64) (n : Exp Γ .u64) : Exp Γ .bool :
 def anglesE {Γ : List Ty} (a : Fn2D) (s c : Fn1D) :
     Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
   .ite (.lt64 (v# 1) (.mul64 (v# 0) (.f64 0x23d0000000000000)))
-    (.let_ "" (.mul64 (v# 3) (v# 4)) (pairE (v# 0)
+    (.note (.rem "A/B < 2^-450: small part R*(A/B)/|n|, computed 2^800 times too large") <|
+    .let_ "R" (.mul64 (v# 3) (v# 4)) (pairE (v# 0)
       (.mul64 (.div64 (.mul64 (.div64 (.mul64 (v# 2) (.f64 0x5c10000000000000))
         (.mul64 (v# 1) (.f64 0x2a10000000000000))) (v# 0)) (v# 3)) (.f64 0x0df0000000000000))))
-    (.let_ "" (.div64 (call2 a (v# 1) (v# 0)) (v# 2))
+    (.note (.rem "R*cos(t), R*sin(t) with t = atan2(A, B)/|n|") <|
+    .let_ "t" (.div64 (call2 a (v# 1) (v# 0)) (v# 2))
       (pairE (.mul64 (.mul64 (v# 4) (call1 c (v# 0))) (v# 5))
         (.mul64 (.mul64 (v# 4) (call1 s (v# 0))) (v# 5))))
 
@@ -75,27 +78,32 @@ def anglesE {Γ : List Ty} (a : Fn2D) (s c : Fn1D) :
 `Y = |y| = v# 0`, `n = v# 2`, `x = v# 4`. -/
 def magsE (h a : Fn2D) (g : Fn2ND) (s c : Fn1D) :
     Exp [.f64, .f64, .u64, .f64, .f64] (.tup [.f64, .f64]) :=
-  .let_ "" (.ite (.lt64 (v# 1) (v# 0)) (v# 0) (v# 1))
-  (.let_ "" (scaleE (v# 0) 0x1a70000000000000 0x6570000000000000 0x3ff0000000000000)
-  (.let_ "" (call2n g (scaleE (v# 1) 0x6570000000000000 0x1a70000000000000 0x3ff0000000000000) (v# 4))
-  (.let_ "" (call2n g (call2 h (.mul64 (v# 4) (v# 1)) (.mul64 (v# 3) (v# 1))) (v# 5))
-  (.let_ "" (abs64E (.cvt64 (v# 6)))
-  (.let_ "" (.ite (tallE (v# 6) (v# 5) (v# 7)) (v# 6) (v# 5))
-  (.let_ "" (absE (v# 10) (v# 7) (v# 6) (v# 8))
+  .note (.rem "m = max(|x|, |y|); k = 2^600, 2^-600 or 1 keeps hypot away from both ends") <|
+  .let_ "m" (.ite (.lt64 (v# 1) (v# 0)) (v# 0) (v# 1))
+  (.let_ "k" (scaleE (v# 0) 0x1a70000000000000 0x6570000000000000 0x3ff0000000000000)
+  (.note (.rem "modulus R = r1*r2 = (k*|z|)^(1/n) * (1/k)^(1/n)") <|
+  .let_ "r2" (call2n g (scaleE (v# 1) 0x6570000000000000 0x1a70000000000000 0x3ff0000000000000) (v# 4))
+  (.let_ "r1" (call2n g (call2 h (.mul64 (v# 4) (v# 1)) (.mul64 (v# 3) (v# 1))) (v# 5))
+  (.let_ "N" (abs64E (.cvt64 (v# 6)))
+  (.note (.rem "angle atan2(A, B)/|n|; A, B exchanged so that for n = -1, +-2 it is <= pi/3") <|
+  .let_ "A" (.ite (tallE (v# 6) (v# 5) (v# 7)) (v# 6) (v# 5))
+  (.let_ "B" (absE (v# 10) (v# 7) (v# 6) (v# 8))
   (anglesE a s c)))))))
 
 /-- Both parts for a finite `z ≠ 0` and `n ∉ {0, 1}`: `x = v# 2`, `y = v# 1`, `n = v# 0`. -/
 def mainE (h a : Fn2D) (g : Fn2ND) (s c : Fn1D) : Exp [.u64, .f64, .f64] (.tup [.f64, .f64]) :=
-  .let_ "" (abs64E (v# 2)) (.let_ "" (abs64E (v# 2))
-    (.unpack (magsE h a g s c)
-      (.let_ "" (swpE (v# 6) (v# 3) (v# 2) (v# 4))
-        (.let_ "" (abs64E (.ite (v# 0) (v# 1) (v# 2)))
-          (.let_ "" (sgE64 (v# 7) (abs64E (.ite (v# 1) (v# 3) (v# 2))))
+  .let_ "ax" (abs64E (v# 2)) (.let_ "ay" (abs64E (v# 2))
+    (.unpack (names := ["rc", "rs"]) (magsE h a g s c)
+      (.note (.rem "signs last: exchange the parts if swp, then signs from x (n = -1), y, n") <|
+      .let_ "swp" (swpE (v# 6) (v# 3) (v# 2) (v# 4))
+        (.let_ "re" (abs64E (.ite (v# 0) (v# 1) (v# 2)))
+          (.let_ "im" (sgE64 (v# 7) (abs64E (.ite (v# 1) (v# 3) (v# 2))))
             (pairE (.ite (m1E (v# 7)) (sgE64 (v# 9) (v# 1)) (v# 1))
               (.ite (negN (v# 7)) (.neg64 (v# 0)) (v# 0))))))))
 
 /-- Both parts at `±0 ± i0`. -/
 def zeroE : Exp [.u64, .f64, .f64] (.tup [.f64, .f64]) :=
+  .note (.rem "+-0 +- i0: infinity and divide-by-zero for n < 0, else zero") <|
   .ite (negN (v# 0)) (pairE (.flag .divByZero (v# 2) (.f64 0x7ff0000000000000)) (.neg64 (v# 1)))
     (pairE (.f64 0) (v# 1))
 
@@ -106,9 +114,11 @@ def anyInfE {Γ : List Ty} (x y : Exp Γ .f64) : Exp Γ .bool :=
 /-- Both parts where `x` or `y` is infinite or NaN and `n ∉ {0, 1}`. -/
 def specialE : Exp [.u64, .f64, .f64] (.tup [.f64, .f64]) :=
   .ite (anyInfE (v# 2) (v# 1))
-    (.ite (negN (v# 0))
+    (.note (.rem "an infinite part: a signed zero for n < 0") <|
+    .ite (negN (v# 0))
       (pairE (.ite (m1E (v# 0)) (sgE64 (v# 2) (.f64 0)) (.f64 0)) (.neg64 (sgE64 (v# 1) (.f64 0))))
-    (.ite (.eq (v# 0) (.word 2#64))
+    (.note (.rem "n = 2: the cases of csqrt") <|
+    .ite (.eq (v# 0) (.word 2#64))
       (.ite (isInf64E (v# 1)) (pairE (.f64 0x7ff0000000000000) (v# 1))
         (.ite (isFin64E (v# 1))
           (.ite (isNInf64E (v# 2)) (pairE (.f64 0) (sgE64 (v# 1) (.f64 0x7ff0000000000000)))
@@ -121,7 +131,8 @@ def specialE : Exp [.u64, .f64, .f64] (.tup [.f64, .f64]) :=
           (.ite (isFin64E (v# 1))
             (.ite (isNInf64E (v# 2)) (sgE64 (v# 1) (.f64 0x7ff0000000000000)) (sgE64 (v# 1) (.f64 0)))
             (.sub64 (v# 1) (v# 1)))))))
-    (pairE (.sub64 (v# 2) (v# 1)) (.sub64 (v# 2) (v# 1)))
+    (.note (.rem "a NaN and no infinity: NaN in both parts") <|
+    pairE (.sub64 (v# 2) (v# 1)) (.sub64 (v# 2) (v# 1)))
 
 /-- Finite `x` and `y`. -/
 def bothFin64E {Γ : List Ty} (x y : Exp Γ .f64) : Exp Γ .bool :=
@@ -132,13 +143,14 @@ def fn (h : Hypot.CertifiedHypotCR) (a : Atan2.CertifiedAtan2CR)
     (g : _root_.Mathri.Rootn.CertifiedRootn) (s : Sin.CertifiedSin64CR)
     (c : Cos.CertifiedCos64CR) : Fn3NDI where
   name := "mathri_crootn_pe4"
-  body := .ite (.eq (v# 0) (.word 1#64)) (pairE (v# 2) (v# 1))
+  body := .note (.rem "n = 1: z itself; n = 0: NaN") <|
+    .ite (.eq (v# 0) (.word 1#64)) (pairE (v# 2) (v# 1))
     (.ite (.eq (v# 0) (.word 0#64)) (pairE (nan64E (v# 2)) (nan64E (v# 2)))
     (.ite (bothFin64E (v# 2) (v# 1))
       (.ite (.ite (isZero64E (v# 2)) (isZero64E (v# 1)) (.bconst false)) zeroE
         (mainE h.fn a.fn g.fn s.fn c.fn))
       (.call (ps := [.f64, .f64, .u64]) "crootn_special" .cold specialE
-        (.tcons (v# 2) (.tcons (v# 1) (.tcons (v# 0) .tnil))))))
+        (.tcons (v# 2) (.tcons (v# 1) (.tcons (v# 0) .tnil))) (params := ["x", "y", "n"]))))
 
 /-! ## What it computes -/
 
@@ -304,9 +316,9 @@ private theorem signs_eval (x y : Binary64) (n : BitVec 64) (v : Binary64 × Bin
     {X Y : Binary64} (sw : Prop) [Decidable sw]
     (hs : (swpE (v# 6) (v# 3) (v# 2) (v# 4)).eval
       (env1 x y X Y n v) = true ↔ sw) :
-    (Exp.let_ "" (swpE (v# 6) (v# 3) (v# 2) (v# 4))
-        (.let_ "" (abs64E (.ite (v# 0) (v# 1) (v# 2)))
-          (.let_ "" (sgE64 (v# 7) (abs64E (.ite (v# 1) (v# 3) (v# 2))))
+    (Exp.let_ "swp" (swpE (v# 6) (v# 3) (v# 2) (v# 4))
+        (.let_ "re" (abs64E (.ite (v# 0) (v# 1) (v# 2)))
+          (.let_ "im" (sgE64 (v# 7) (abs64E (.ite (v# 1) (v# 3) (v# 2))))
             (pairE (.ite (m1E (v# 7)) (sgE64 (v# 9) (v# 1)) (v# 1))
               (.ite (negN (v# 7)) (.neg64 (v# 0)) (v# 0)))))).eval
       (env1 x y X Y n v) = tup (signsF x y n sw v) := by

@@ -44,17 +44,20 @@ def expE {Γ : List Ty} (c d : Exp Γ .f64) : Exp Γ .bool :=
 declares the name itself on complex numbers. -/
 def callC {Γ : List Ty} (f : Fn2DI) (a b : Exp Γ .f64) : Exp Γ (.tup [.f64, .f64]) :=
   .call (ps := [.f64, .f64]) (f.name ++ "_parts") .dontCare f.body (.tcons a (.tcons b .tnil))
+    (params := ["x", "y"])
 
 /-- `log u` in the context `[d, c, y, x]`. -/
 def logE (one : Bool) (lg : Fn2DI) : Exp [.f64, .f64, .f64, .f64] (.tup [.f64, .f64]) :=
   if one then callC lg (v# 3) (v# 2)
-  else .ite (.expect (andE (.eq (.bits64 (v# 3)) (.word 0x3ff0000000000000#64))
+  else .note (.rem "x = 1, |y| < 2^-500: log(1 + iy) = iy") <|
+    .ite (.expect (andE (.eq (.bits64 (v# 3)) (.word 0x3ff0000000000000#64))
       (.lt64 (absE (.succ (.succ .zero))) (.f64 0x20b0000000000000))) false)
     (pairE (.f64 0) (v# 2)) (callC lg (v# 3) (v# 2))
 
 /-- `exp(w·log u)` in the context `[d, c, y, x]`; under the `unpack`, `[Q, P, d, c, y, x]`. -/
 def mainE (one : Bool) (lg ex : Fn2DI) : Exp [.f64, .f64, .f64, .f64] (.tup [.f64, .f64]) :=
-  .unpack (logE one lg)
+  .note (.rem "the power: exp(w*(P + iQ)), P + iQ = log z") <|
+  .unpack (names := ["P", "Q"]) (logE one lg)
     (callC ex (.sub64 (.mul64 (v# 3) (v# 1)) (.mul64 (v# 2) (v# 0)))
       (.add64 (.mul64 (v# 3) (v# 0)) (.mul64 (v# 2) (v# 1))))
 
@@ -65,7 +68,7 @@ def wNaNW : ℕ := 0x7ff8000000000000
 
 /-- NaN + i NaN in the context `[d, c, y, x]`, raising invalid unless an argument is a NaN. -/
 def nan2E : Exp [.f64, .f64, .f64, .f64] (.tup [.f64, .f64]) :=
-  .let_ "" (.flag .invalid
+  .let_ "q" (.flag .invalid
     (.add64 (.add64 (.mul64 (v# 3) (.f64 0)) (.mul64 (v# 2) (.f64 0)))
       (.add64 (.mul64 (v# 1) (.f64 0)) (.mul64 (v# 0) (.f64 0)))) (.f64 wNaNW))
     (pairE (v# 0) (v# 0))
@@ -89,6 +92,7 @@ def negE : Exp [.f64, .f64, .f64, .f64] .bool := .lt64 (v# 1) (.f64 0)
 
 /-- The special values for a finite `w ≠ 0`. -/
 def restE : Exp [.f64, .f64, .f64, .f64] (.tup [.f64, .f64]) :=
+  .note (.rem "w finite, nonzero: 0, infinity or NaN by the sign of Re w, for an infinite or zero base") <|
   .ite infZE (limE negE posE (.f64 wInfW))
     (.ite finZE (limE posE negE (.flag .divByZero (v# 2) (.f64 wInfW))) nan2E)
 
@@ -99,14 +103,17 @@ def unitE (powr : Bool) : Exp [.f64, .f64, .f64, .f64] (.tup [.f64, .f64]) :=
 
 /-- Whatever `mainE` is not for, in the context `[d, c, y, x]`. -/
 def specialE (powr : Bool) : Exp [.f64, .f64, .f64, .f64] (.tup [.f64, .f64]) :=
+  .note (.rem "w infinite or NaN: NaN; w = 0: the power is 1 (cpowr: NaN for z zero or infinite)") <|
   .ite finWE (.ite zeroWE (unitE powr) restE) nan2E
 
 /-- `u^w`; `sp` is the name of the function of the special values. -/
 def coreE (one powr : Bool) (sp : String) (lg ex : Fn2DI) :
     Exp [.f64, .f64, .f64, .f64] (.tup [.f64, .f64]) :=
+  .note (.rem "z and w = u + iv finite, z and w not zero; else the special values") <|
   .ite (.expect (andE (expE (v# 1) (v# 0)) (regE one (v# 3) (v# 2))) true) (mainE one lg ex)
     (.call (ps := [.f64, .f64, .f64, .f64]) sp .cold (specialE powr)
-      (.tcons (v# 3) (.tcons (v# 2) (.tcons (v# 1) (.tcons (v# 0) .tnil)))))
+      (.tcons (v# 3) (.tcons (v# 2) (.tcons (v# 1) (.tcons (v# 0) .tnil))))
+      (params := ["x", "y", "u", "v"]))
 
 /-- `cpow` (`powr = false`) and `cpowr` on a `clog` and a `cexp`. -/
 def coreFn (name : String) (one powr : Bool) (sp : String) (lg ex : Fn2DI) : Fn4DI where
@@ -269,12 +276,13 @@ theorem core_main (h1 : FinW c d) (h2 : NzW c d) (h3 : Reg one x y) :
   change (((coreE one powr sp lg ex).eval (env4 x y c d)).1,
     ((coreE one powr sp lg ex).eval (env4 x y c d)).2.1) = _
   have e' := (ite_t (p := mainE one lg ex) (q := .call (ps := [.f64, .f64, .f64, .f64]) sp .cold
-    (specialE powr) (.tcons (v# 3) (.tcons (v# 2) (.tcons (v# 1) (.tcons (v# 0) .tnil))))) hc)
+    (specialE powr) (.tcons (v# 3) (.tcons (v# 2) (.tcons (v# 1) (.tcons (v# 0) .tnil))))
+    (params := ["x", "y", "u", "v"])) hc)
   rw [show (coreE one powr sp lg ex).eval (env4 x y c d) = _ from e', e]
 
-private theorem call4 (b : Exp [.f64, .f64, .f64, .f64] (.tup [.f64, .f64])) :
+private theorem call4 (b : Exp [.f64, .f64, .f64, .f64] (.tup [.f64, .f64])) {ns : List String} :
     (Exp.call (ps := [.f64, .f64, .f64, .f64]) sp .cold b
-      (.tcons (v# 3) (.tcons (v# 2) (.tcons (v# 1) (.tcons (v# 0) .tnil)))) :
+      (.tcons (v# 3) (.tcons (v# 2) (.tcons (v# 1) (.tcons (v# 0) .tnil)))) ns :
         Exp [.f64, .f64, .f64, .f64] (.tup [.f64, .f64])).eval (env4 x y c d) =
       b.eval (env4 x y c d) := rfl
 

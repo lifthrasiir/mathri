@@ -22,8 +22,9 @@ open Mathri.Complex.Pow.F32 (rnd2 ext_nan ext_inf ext_negz)
 /-- `g` in binary32. -/
 def tgFn32 (name : String) (g : Fn2DI) : Fn2I where
   name := name
-  body := .unpack (.call (ps := [.f64, .f64]) (g.name ++ "_parts") .dontCare g.body
-      (.tcons (.ext (v# 1)) (.tcons (.ext (v# 0)) .tnil)))
+  body := .note (.rem "the binary64 function, rounded") <|
+    .unpack (names := ["re", "im"]) (.call (ps := [.f64, .f64]) (g.name ++ "_parts") .dontCare g.body
+      (.tcons (.ext (v# 1)) (.tcons (.ext (v# 0)) .tnil)) (params := ["x", "y"]))
     (pairE (.rnd (v# 1)) (.rnd (v# 0)))
 
 private theorem run_eq {name : String} {g : Fn2DI} (x y : Binary32) :

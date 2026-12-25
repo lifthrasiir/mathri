@@ -24,14 +24,17 @@ open Mathri.Complex.Pow.F64
 
 /-- `u^n` by a program of `u^w`, in the context `[n, y, x]`. -/
 def viaE (g : Fn4DI) : Exp [.u64, .f64, .f64] (.tup [.f64, .f64]) :=
+  .note (.rem "the power with exponent n + i0, n rounded to binary64") <|
   .call (ps := [.f64, .f64, .f64, .f64]) (g.name ++ "_parts") .dontCare g.body
     (.tcons (v# 2) (.tcons (v# 1) (.tcons (.cvt64 (v# 0)) (.tcons (.f64 0) .tnil))))
+    (params := ["x", "y", "u", "v"])
 
 /-- `cpown` (`one = false`, where `n = 1` gives `z`) or `ccompoundn`, by a program of `u^w`. -/
 def pownFn (name : String) (one : Bool) (g : Fn4DI) : Fn3NDI where
   name := name
   body := if one then viaE g
-    else .ite (.expect (.eq (v# 0) (.word 1#64)) false) (pairE (v# 2) (v# 1)) (viaE g)
+    else .note (.rem "n = 1: z itself, a NaN too") <|
+      .ite (.expect (.eq (v# 0) (.word 1#64)) false) (pairE (v# 2) (v# 1)) (viaE g)
 
 private theorem run_via {name : String} {one : Bool} {g : Fn4DI} (x y : Binary64) {n : BitVec 64}
     (h : one = false → n ≠ 1) : (pownFn name one g).run x y n = g.run x y (cvt64F n) (d64 0) := by

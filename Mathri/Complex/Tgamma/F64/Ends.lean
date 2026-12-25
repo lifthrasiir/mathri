@@ -161,7 +161,7 @@ private theorem sp_up (h : x = inf64 ∧ Fin64 y) :
     · exact not_fin_of_inf (.inl h.1) k
   have e := (ite_f (ρ := env2 x y) (p := pairE (.f64 0) (.f64 0))
     (q := .ite (andE (isPInf64E (v# 1)) (isFin64E (v# 0))) (pairE (.f64 wInf) (.f64 wNaN))
-      (.let_ "" (.flag .invalid (.mul64 (v# 1) (v# 0)) (.f64 wNaN)) (pairE (v# 0) (v# 0)))) n).trans
+      (.let_ "q" (.flag .invalid (.mul64 (v# 1) (v# 0)) (.f64 wNaN)) (pairE (v# 0) (v# 0)))) n).trans
     (ite_t (up_iff.2 h))
   have e' : pr (specialE.eval (env2 x y)) = (inf64, d64 wNaN) := congrArg pr e
   rw [e']; exact ⟨rfl, nan_w⟩
@@ -171,7 +171,7 @@ private theorem sp_nan (h1 : ¬ ((x = ninf64 ∧ (Fin64 y ∨ Inf64 y)) ∨ (Fin
     NaN64 (pr (specialE.eval (env2 x y))).1 ∧ NaN64 (pr (specialE.eval (env2 x y))).2 := by
   have e := (ite_f (ρ := env2 x y) (p := pairE (.f64 0) (.f64 0))
     (q := .ite (andE (isPInf64E (v# 1)) (isFin64E (v# 0))) (pairE (.f64 wInf) (.f64 wNaN))
-      (.let_ "" (.flag .invalid (.mul64 (v# 1) (v# 0)) (.f64 wNaN)) (pairE (v# 0) (v# 0))))
+      (.let_ "q" (.flag .invalid (.mul64 (v# 1) (v# 0)) (.f64 wNaN)) (pairE (v# 0) (v# 0))))
     (fun k => h1 (vanish_iff.1 k))).trans (ite_f (fun k => h2 (up_iff.1 k)))
   have e' : pr (specialE.eval (env2 x y)) = (d64 wNaN, d64 wNaN) := congrArg pr e
   rw [e']; exact ⟨nan_w, nan_w⟩

@@ -19,8 +19,11 @@ open Mathri.F32 (Fin32)
 /-- `g` in binary32. -/
 def powFn32 (name : String) (g : Fn4DI) : Fn4I where
   name := name
-  body := .unpack (.call (ps := [.f64, .f64, .f64, .f64]) (g.name ++ "_parts") .dontCare g.body
-      (.tcons (.ext (v# 3)) (.tcons (.ext (v# 2)) (.tcons (.ext (v# 1)) (.tcons (.ext (v# 0)) .tnil)))))
+  body := .note (.rem "the binary64 function, rounded") <|
+    .unpack (names := ["re", "im"])
+      (.call (ps := [.f64, .f64, .f64, .f64]) (g.name ++ "_parts") .dontCare g.body
+      (.tcons (.ext (v# 3)) (.tcons (.ext (v# 2)) (.tcons (.ext (v# 1)) (.tcons (.ext (v# 0)) .tnil))))
+      (params := ["x", "y", "u", "v"]))
     (pairE (.rnd (v# 1)) (.rnd (v# 0)))
 
 private theorem run_eq {name : String} {g : Fn4DI} (x y c d : Binary32) :
