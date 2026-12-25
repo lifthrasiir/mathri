@@ -127,10 +127,12 @@ With FMA the scalar `mathri_log2p1f_cr` runs the kernel `LK` of [logf.md](logf.m
 
 ### `mathri_log2p1f_in`
 
+With FMA, `mathri_log2p1f_in` runs the kernel `LK` of `_cr` (above) for `2^-7 ≤ |x|`, `-1 < x < ∞`, on `1 + x` in binary64: the bracket `r ≤ Y ≤ r + 2^-38`, and the ends `RN32(r - (w - 2^-38))`, `RN32(r + w)`, accepted when they are neighbours (`Mathri.Log2p1.F32.IN.Gen.certified`, `Mathri/Log1p/F32/IN/LK.lean`, with the axiom of `_cr`). Where they are not, for the other inputs and in the other rounding modes, it calls the program below as a cold function (`Mathri.Log2p1.F32.IN.Inst`), which is the whole program without FMA. On x86-64 it was tested on all 2<sup>32</sup> inputs: the scalar and x16 versions, and x4 and x8 on a sample, with no wrong end, and the other modes on a sample.
+
 `mathri_log2p1f_in` returns a strict enclosure `[lo, hi]` of `log2(1 + x)` in every rounding mode
 (`Log2p1Spec32In`; theorem `Mathri.Log2p1.lpfInFn_spec` in
 [`Mathri/Log2p1/F32/IN/Spec.lean`](../Mathri/Log2p1/F32/IN/Spec.lean), instances in
-[`IN/Gen.lean`](../Mathri/Log2p1/F32/IN/Gen.lean)), with no axiom beyond that of
+[`IN/Inst.lean`](../Mathri/Log2p1/F32/IN/Inst.lean)), with no axiom beyond that of
 `mathri_log2p1f_cr` (`Mathri.TMD.log2p1f_cell`) and no rounding-mode guard
 (`Mathri.Registry.anyModesIn`). It is the shell of `_cr` above with the ends of the arm, or of the
 binary64 listed for the word of `x`, in place of `fin` (`lpShellIn` in
@@ -144,7 +146,7 @@ axiom's margin (`Mathri.F32.enclX_of_margin`). Those need `|log2(1 + x)| ≥ 2^-
 every nonzero binary32 `x > -1` (`|log2(1 + x)| ≥ |x|`, `log2p1_ge149`). The special inputs are
 those of the shell at both ends.
 
-Against `_cr` it costs about 21 cycles of latency (88 against 67; 106 against 84 without FMA) and 3.5
+Against `_cr`, that program costs about 21 cycles of latency (88 against 67; 106 against 84 without FMA) and 3.5
 of throughput; the x16 version 200 / 10.9 against 165 / 8.7. It is tested by
 `tools/check_c.py` on every input in the four modes, with FMA and without: the ends against the
 directed roundings of MPFR (`tests/exhaustive_in.c`).

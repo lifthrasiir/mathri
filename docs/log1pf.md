@@ -138,10 +138,12 @@ in binary32 arithmetic, with the part of `1 + x` that `RN(1 + x)` loses kept in 
 
 ## Interval version
 
+With FMA, `mathri_log1pf_in` runs the kernel `LK` of `_cr` ([logf.md](logf.md#the-fast-path-with-fma)) for `2^-7 ≤ |x|`, `-1 < x < ∞`, on `1 + x` in binary64: the bracket `r ≤ Y ≤ r + 2^-38`, and the ends `RN32(r - (w - 2^-38))`, `RN32(r + w)`, accepted when they are neighbours (`Mathri.Log1p.F32.IN.Gen.certified`, `Mathri/Log1p/F32/IN/LK.lean`, with the axiom of `_cr`). Where they are not, for the other inputs and in the other rounding modes, it calls the program below as a cold function (`Mathri.Log1p.F32.IN.Inst`), which is the whole program without FMA. On x86-64 it was tested on all 2<sup>32</sup> inputs: the scalar and x16 versions, and x4 and x8 on a sample, with no wrong end, and the other modes on a sample.
+
 `mathri_log1pf_in` returns a strict enclosure `[lo, hi]` of `log(1 + x)` in every rounding mode
 (`Log1pSpec32In`; theorem `Mathri.Log1p.lpInFn_spec` in
 [`Mathri/Log1p/F32/IN/Spec.lean`](../Mathri/Log1p/F32/IN/Spec.lean), instance in
-[`IN/Gen.lean`](../Mathri/Log1p/F32/IN/Gen.lean)), with no axiom beyond that of `mathri_log1pf_cr`
+[`IN/Inst.lean`](../Mathri/Log1p/F32/IN/Inst.lean)), with no axiom beyond that of `mathri_log1pf_cr`
 (`Mathri.TMD.log1pf_cell`), no FMA and no rounding-mode guard (`Mathri.Registry.anyModesIn`). It is
 the program of `_cr` with the ends of its binary64 in place of the last rounding
 (`Mathri/Log1p/F32/IN/Fn.lean`):
@@ -161,7 +163,7 @@ the program returns from the word (`Mathri.F32.enclX_min_pos` in
 [`Mathri/F32/InMin.lean`](../Mathri/F32/InMin.lean)). `log(1 + x)` is never exact on a nonzero
 binary32 `x`: no exact case to set apart.
 
-Against `_cr` it costs about 15 cycles of latency (73 against 58) and 1.3 of throughput; the x16
+Against `_cr`, that program costs about 15 cycles of latency (73 against 58) and 1.3 of throughput; the x16
 version 163 / 8.5 against 147 / 7.7. It is tested by `tools/check_c.py` on every input in the four
 modes, with FMA and without: the ends against the directed roundings of MPFR
 (`tests/exhaustive_in.c`).
