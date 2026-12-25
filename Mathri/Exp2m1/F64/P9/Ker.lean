@@ -124,7 +124,15 @@ theorem ker92_ok {W : QuickWords} {T : List (BitVec 64)}
       |val (ExecFloat.Binary.fma ((ker92 W T).T x) ((ker92 W T).Q x)
           ((ker92 W T).T x - d64 wOne64)) - ((2 : ℝ) ^ val x - 1)| ≤
         2 ^ (9 : ℤ) * ulp ((2 : ℝ) ^ val x - 1) := by
-  obtain ⟨n, hn1, hn2, hrf, hrv, hnX, hmod⟩ := quickRed hx hxa
+  obtain ⟨n, -, -, hrf, hrv, hnX, hmod⟩ := quickRed hx (hxa.trans (by norm_num))
+  have hn : |n| ≤ 460800 := by
+    have h1 := abs_sub_abs_le_abs_sub ((n : ℝ) / 512) (val x)
+    rw [abs_sub_comm, abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 512)] at h1
+    have h2 : |(n : ℝ)| < 460801 := by linarith only [h1, hnX, hxa]
+    rw [← Int.cast_abs] at h2
+    have : |n| < 460801 := by exact_mod_cast h2
+    omega
+  obtain ⟨hn1, hn2⟩ := abs_le.1 hn
   obtain ⟨k, j, hj, hnk, ft, -, vt, -⟩ := quickT_entry hI.tab _ n (by omega) (by omega) hmod
   have hr : |val (x - (x + d64 wSH43 - d64 wSH43))| ≤ 1 / 1024 := by rw [hrv]; exact hnX
   obtain ⟨fq, hq⟩ := ker92Q_spec hI hrf hr

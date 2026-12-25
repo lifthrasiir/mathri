@@ -61,7 +61,7 @@ theorem kerN10_ok {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42) T = true)
     (hs : quickShortOK T = true) {x : Binary64} (hx : Fin64 x) (hxa : |val x| < 270) :
     M1W ((kerN10 T).T x) ((kerN10 T).Q x) ((10 : ℝ) ^ val x - 1) (413 / 100 / 2 ^ 63 : ℚ) := by
   obtain ⟨-, -, n, -, hz, fr, hrz, -, -, hmod⟩ := pnTn_lin false Mathri.Exp10.F64.PnInst.inst.coef
-    Mathri.Exp2.F64.CR.QuickData.tabOK hx hxa
+    Mathri.Exp2.F64.CR.QuickData.tabOK hx (hxa.trans (by norm_num))
   have hz0 : |val x - n * (Real.log 2 / (512 * Real.log 10))| ≤ 293976 / 10 ^ 9 := by
     unfold ρpT at hz; push_cast at hz; exact hz
   have hT0 := Mathri.Exp10.log10_pos

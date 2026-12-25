@@ -80,7 +80,7 @@ theorem ker2_ok {W : QuickWords} {T0 T : List (BitVec 64)}
     (hT : quickTabOK (1 / 2 ^ 42) T = true) (hs : quickShortOK T = true) {x : Binary64}
     (hx : Fin64 x) (hxa : |val x| < 900) :
     M1W ((ker2 W T).T x) ((ker2 W T).Q x) ((2 : ℝ) ^ val x - 1) (366 / 100 / 2 ^ 63 : ℚ) := by
-  obtain ⟨n, -, -, hrf, hrv, hnX, hmod⟩ := quickRed hx hxa
+  obtain ⟨n, -, -, hrf, hrv, hnX, hmod⟩ := quickRed hx (hxa.trans (by norm_num))
   have hn : |n| ≤ 460800 := by
     have h1 := abs_sub_abs_le_abs_sub ((n : ℝ) / 512) (val x)
     rw [abs_sub_comm, abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 512)] at h1
