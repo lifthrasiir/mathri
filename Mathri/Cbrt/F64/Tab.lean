@@ -6,7 +6,7 @@ The tiers of the binary64 `cbrt` on the table of `mathri_cbrt_cr`, in round-to-n
 
 and then, with the polynomials of `Mathri.Cbrt.TabPoly`:
 
-    p24:  g + (g·t)·(c2·t + c1)
+    p24:  g + g·(t·(c2·t + c1))
     p15:  g + g·(t²·(c3·t + c2) + (c1·t + c0))
     p0:   g + g·(t²·((c5·t + c4)·t² + (c3·t + c2)) + (c1·t + lam))
 
@@ -38,9 +38,9 @@ set_option exponentiation.threshold 2000
 /-- `t`. -/
 def tabT (b : Bool) (w : BitVec 64) : Binary64 := ma b (cbSig w) (cbR w) (d64 wNeg1)
 
-/-- The result of `p24`. -/
-def tab2 (b : Bool) (g t : Binary64) : Binary64 :=
-  ma b (g * t) (ma b (d64 TabPoly.w2_2) t (d64 TabPoly.w2_1)) g
+/-- The `P` of `p24`. -/
+def tab2P (b : Bool) (t : Binary64) : Binary64 :=
+  t * ma b (d64 TabPoly.w2_2) t (d64 TabPoly.w2_1)
 
 /-- The `P` of `p15`. -/
 def tab3P (b : Bool) (t : Binary64) : Binary64 :=
@@ -59,7 +59,7 @@ inductive Deg | d2 | d3 | d5
 
 /-- The result on the word `w` of a normal `x`. -/
 def tabV (b : Bool) (w : BitVec 64) : Deg → Binary64
-  | .d2 => tab2 b (dG w) (tabT b w)
+  | .d2 => ma b (dG w) (tab2P b (tabT b w)) (dG w)
   | .d3 => ma b (dG w) (tab3P b (tabT b w)) (dG w)
   | .d5 => ma b (dG w) (tab5P b (tabT b w) (dL w)) (dG w)
 
@@ -71,8 +71,8 @@ def tabF (b : Bool) (d : Deg) (slow : Binary64 → Binary64) (x : Binary64) : Bi
 
 /-- The result in the context `[t, g, 2n, …]`. -/
 def tabVIR {Γ : List Ty} (b : Bool) : Deg → Exp (.f64 :: .f64 :: .u64 :: Γ) .f64
-  | .d2 => maIR b (.mul64 (v# 1) (v# 0))
-      (maIR b (.f64 TabPoly.w2_2) (v# 0) (.f64 TabPoly.w2_1)) (v# 1)
+  | .d2 => maIR b (v# 1)
+      (.mul64 (v# 0) (maIR b (.f64 TabPoly.w2_2) (v# 0) (.f64 TabPoly.w2_1))) (v# 1)
   | .d3 => .let_ (.mul64 (v# 0) (v# 0))
       (maIR b (v# 2) (maIR b (v# 0) (maIR b (.f64 TabPoly.w3_3) (v# 1) (.f64 TabPoly.w3_2))
         (maIR b (.f64 TabPoly.w3_1) (v# 1) (.f64 TabPoly.w3_0))) (v# 2))
@@ -90,28 +90,13 @@ def tabFn (b : Bool) (d : Deg) (slow : Fn1D) (slowName name : String) : Fn1D := 
   -- a: [a, w, x]
   (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.expect (.ult (.isub (v# 0) (.word 0x10000000000000#64)) (.word 0x7fe0000000000000#64)) true)
-    -- E: [E, a, w, x]
-    (.let_ (.shr (v# 0) 52)
-    -- k: [k, E, a, w, x]
-    (.let_ (.shr (.imul (v# 0) (.word 0x5556#64)) 16)
-    -- j: [j, k, E, a, w, x]
-    (.let_ (.and (.shr (v# 3) 45) (.word 127#64))
-    -- n: [2n, j, k, E, a, w, x]
-    (.let_ (.shl (.iadd (.shl (.isub (v# 2) (.imul (v# 1) (.word 3#64))) 7) (v# 0)) 1)
-    -- g: [g, 2n, j, k, E, a, w, x]
-    (.let_ (.ofBits64 (.or
-        (.iadd (.table D6Data.T (.trunc (v# 0))) (.shl (.isub (v# 2) (.word 341#64)) 52))
-        (.and (v# 5) (.word 0x8000000000000000#64))))
     -- t: [t, g, 2n, j, k, E, a, w, x]
-    (.let_ (maIR b
-        (.ofBits64 (.or (.and (v# 6) (.word 0xfffffffffffff#64)) (.word 0x3ff0000000000000#64)))
-        (.ofBits64 (.table Data.R (.trunc (v# 2)))) (.f64 wNeg1))
-      (tabVIR b d)))))))
+    (dGLetsIR (.let_ (maIR b dSigIR dRIR (.f64 wNeg1)) (tabVIR b d)))
     (slow.cold slowName (v# 2))))⟩
 
 theorem tabFn_run (b : Bool) (d : Deg) (slow : Fn1D) (slowName name : String) (x : Binary64) :
     (tabFn b d slow slowName name).run x = tabF b d slow.run x := by
-  unfold tabFn tabF Fn1D.run Exp.eval
+  unfold tabFn dGLetsIR tabF Fn1D.run Exp.eval
   simp only [Exp.evalP, Env.get, decide_eq_true_eq]
   refine if_congr Iff.rfl ?_ rfl
   cases b <;> cases d <;> rfl
@@ -234,6 +219,27 @@ private theorem sq_err {t : Binary64} (ft : Fin64 t) (ht : |val t| ≤ 1 / 200) 
   have := mul_le_mul_of_nonneg_left k2 (by norm_num [u] : (0 : ℝ) ≤ u)
   refine (add_le_add_left this _).trans (by norm_num [u, η])
 
+/-- The roundings of `p24`'s `P`. -/
+private theorem tab2P_err (b : Bool) {t : Binary64} (ft : Fin64 t) (ht : |val t| ≤ 1 / 200) :
+    Fin64 (tab2P b t) ∧ |val (tab2P b t) - TabPoly.poly2 (val t)| ≤ 1 / 2 ^ 52 := by
+  obtain ⟨f1, q1, b1⟩ := coef TabPoly.q2_1_ok (1 / 2) (by unfold TabPoly.q2_1; norm_num [abs_le])
+  obtain ⟨f2, q2, b2⟩ := coef TabPoly.q2_2_ok (1 / 8) (by unfold TabPoly.q2_2; norm_num [abs_le])
+  push_cast at b1 b2
+  unfold tab2P
+  obtain ⟨fc, hc⟩ := maE b f2 ft f1 q2 (self _) q1 b2 ht b1 (by norm_num)
+  replace hc := hc.trans (show _ ≤ (1 : ℝ) / 2 ^ 53 by norm_num)
+  have kc : |val (ma b (d64 TabPoly.w2_2) t (d64 TabPoly.w2_1))| ≤ 1 :=
+    (abs_le_of_sub hc).trans ((add_le_add_left ((abs_add_le _ _).trans (add_le_add (pm b2 ht) b1))
+      _).trans (by norm_num))
+  generalize ma b (d64 TabPoly.w2_2) t (d64 TabPoly.w2_1) = c at *
+  obtain ⟨fP, eP, -⟩ := rn_mul ft fc ht kc (by norm_num)
+  refine ⟨fP, ?_⟩
+  rw [show val (t * c) - TabPoly.poly2 (val t) = (val (t * c) - val t * val c) +
+    val t * (val c - ((TabPoly.q2_2 : ℝ) * val t + TabPoly.q2_1)) by unfold TabPoly.poly2; ring]
+  refine (abs_add_le _ _).trans ?_
+  have k1 := mul_le_mul_of_nonneg_left (pm ht kc) (by norm_num [u] : (0 : ℝ) ≤ u)
+  exact (add_le_add (eP.trans (add_le_add_left k1 _)) (pm ht hc)).trans (by norm_num [u, η])
+
 /-- The roundings of `p15`'s `P`. -/
 private theorem tab3P_err (b : Bool) {t : Binary64} (ft : Fin64 t) (ht : |val t| ≤ 1 / 200) :
     Fin64 (tab3P b t) ∧ |val (tab3P b t) - TabPoly.poly3 (val t)| ≤ 1 / 2 ^ 58 := by
@@ -353,42 +359,12 @@ private theorem tabV_err (b : Bool) (d : Deg) {x : Binary64} (h : dNormal (bits6
   cases d with
   | d2 =>
     have e2 := near hW (TabPoly.cube2 ht) et R.wc (by norm_num)
-    unfold tabV tab2
-    generalize tabT b (bits64 x) = t at *
-    generalize dG (bits64 x) = g at *
-    obtain ⟨f1, q1, b1⟩ := coef TabPoly.q2_1_ok (1 / 2) (by unfold TabPoly.q2_1; norm_num [abs_le])
-    obtain ⟨f2, q2, b2⟩ := coef TabPoly.q2_2_ok (1 / 8) (by unfold TabPoly.q2_2; norm_num [abs_le])
-    push_cast at b1 b2
-    obtain ⟨fc, hc⟩ := maE b f2 ft f1 q2 (self _) q1 b2 ht' b1 (by norm_num)
-    replace hc := hc.trans (show _ ≤ (1 : ℝ) / 2 ^ 53 by norm_num)
-    have kc : |val (ma b (d64 TabPoly.w2_2) t (d64 TabPoly.w2_1))| ≤ 1 :=
-      (abs_le_of_sub hc).trans ((add_le_add_left ((abs_add_le _ _).trans (add_le_add (pm b2 ht') b1))
-        _).trans (by norm_num))
-    generalize ma b (d64 TabPoly.w2_2) t (d64 TabPoly.w2_1) = c at *
-    have hgt : |val g * val t| ≤ |val g| * (1 / 200) := by
-      rw [abs_mul]; exact mul_le_mul_of_nonneg_left ht' hg0
-    have fa : Fin64 (g * t) := mul_fin fg ft (by
-      have : (2 : ℝ) ^ (400 : ℤ) ≤ 2 ^ (1023 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
-      linarith only [hgt, g2, this, hg0])
-    have ea := roundAt_err (val g * val t)
-    rw [← mul_val fa, show u = 1 / 2 ^ 53 by norm_num [u]] at ea
-    have hη : η ≤ 1 / 2 ^ 100 * |val g| := by
-      have : η ≤ 1 / 2 ^ 100 * (2 : ℝ) ^ (-900 : ℤ) := by norm_num [η]
-      generalize (2 : ℝ) ^ (-900 : ℤ) = q at *
-      generalize η = n at *
-      linarith only [this, g1]
-    have hp : |val (g * t) * val c - val g * W| ≤ |val g| * (158 / 100 / 10 ^ 9) := by
-      rw [show val (g * t) * val c - val g * W = (val (g * t) - val g * val t) * val c +
-        val g * (val t * (val c - ((TabPoly.q2_2 : ℝ) * val t + TabPoly.q2_1)) +
-          (TabPoly.poly2 (val t) - W)) by unfold TabPoly.poly2; ring]
-      have k1 := pm ea kc
-      have k2 := (abs_add_le _ _).trans (add_le_add (pm ht' hc) e2)
-      have k3 := mul_le_mul_of_nonneg_left (k2.trans (show _ ≤ (157 : ℝ) / 100 / 10 ^ 9 by norm_num)) hg0
-      refine (abs_add_le _ _).trans ?_
-      rw [abs_mul (val g)]
-      generalize η = n at *
-      linarith only [k1, k3, hgt, hη, hg0]
-    obtain ⟨z, f, vy, hz⟩ := out_err b fa fc fg g1 g2 hp (by norm_num) hW
+    obtain ⟨fP, eP⟩ := tab2P_err b ft ht'
+    have eW : |val (tab2P b (tabT b (bits64 x))) - W| ≤ 158 / 100 / 10 ^ 9 :=
+      (abs_sub_le _ _ _).trans ((add_le_add eP e2).trans (by norm_num))
+    unfold tabV
+    obtain ⟨z, f, vy, hz⟩ := out_err (E := 158 / 100 / 10 ^ 9) b fg fP fg g1 g2 (by
+      rw [← mul_sub, abs_mul]; exact mul_le_mul_of_nonneg_left eW hg0) (by norm_num) hW
     refine ⟨f, ?_⟩
     rw [← hv] at hz
     exact coarse (n := 24) vy hv hW hz (by norm_num) (by norm_num) g1
