@@ -1,6 +1,6 @@
 /-
 `mathri_expm1_p9`: within 2^9 ulp in round-to-nearest with no axiom. With FMA (`certified`) one pass in
-plain binary64, `Mathri.Expm1.ker9E`, with a whole faithful `expm1` as the cold path below `2^-54` and
+plain binary64, `Mathri.Expm1.ker9E`, with a whole faithful `expm1` as the path below `2^-54` and
 from `620` up in magnitude. Without (`noFma`) the same on `Mathri.Expm1.ker9NE`, up to `512`.
 -/
 module

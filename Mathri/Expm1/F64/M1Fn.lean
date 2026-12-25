@@ -10,7 +10,9 @@ and their Lean models, around a kernel (`M1Ker`) that gives `t` and `q` with `t 
            [A + fma(t, q, -w), A + fma(t, q, w)] if they are neighbours, else slow(x)
     else slow(x)
 
-`slow` is a whole program of the same promise, called cold. The error of the kernel is relative to `t`,
+`slow` is a whole program of the same promise: in place outside the range, since a cold call runs lane
+by lane in SPMD code and the inputs of a vector often lie on both sides of `lo` or `hi`, and called
+cold where a test fails. The error of the kernel is relative to `t`,
 not to the result, so that the cancellation of `t - 1` near 0 raises the rate of failures of the
 tests, not the risk. Proofs: `Mathri.Expm1.F64.M1End`.
 -/
@@ -88,13 +90,13 @@ def m1CRFn (K : M1Ker) (lo hi : BitVec 64) (D : Nat) (slow : Fn1D) (slowName nam
             (.bits64 (.fma64 (.var K.t.succ) (.add64 (.var K.q.succ) (.f64 D)) (v# 0))))
           (.fma64 (.var K.t.succ) (.var K.q.succ) (v# 0))
           (slow.cold slowName (.var K.x.succ)))))
-    (slow.cold slowName (v# 0))⟩
+    slow.body⟩
 
 /-- The kernel's result, with no test. -/
 def m1PFn (K : M1Ker) (lo hi : BitVec 64) (slow : Fn1D) (slowName name : String) : Fn1D :=
   ⟨name, quickShellIR lo hi
     (K.ir (.fma64 (.var K.t) (.var K.q) (.sub64 (.var K.t) (.f64 wOne64))))
-    (slow.cold slowName (v# 0))⟩
+    slow.body⟩
 
 /-- The two ends, with the neighbour test. -/
 def m1InFn (K : M1Ker) (lo hi : BitVec 64) (D : Nat) (slow : Fn1DI) (slowName name : String) :
@@ -110,7 +112,7 @@ def m1InFn (K : M1Ker) (lo hi : BitVec 64) (D : Nat) (slow : Fn1DI) (slowName na
       -- hi: [hi, lo, w, A, …]
       (.let_ (.add64 (v# 2) (.fma64 (.var K.t.succ.succ.succ) (.var K.q.succ.succ.succ) (v# 1)))
         (Mathri.F64.nbrEndSIR (slow.cold slowName (.var K.x.succ.succ.succ.succ))))))))
-    (slow.cold slowName (v# 0))⟩
+    slow.body⟩
 
 section run
 variable (K : M1Ker) (lo hi : BitVec 64) (D : Nat) (slowName name : String) (x : Binary64)
@@ -124,7 +126,7 @@ theorem m1CRFn_run (slow : Fn1D) :
 theorem m1PFn_run (slow : Fn1D) :
     (m1PFn K lo hi slow slowName name).run x = m1PF K lo hi slow.run x := by
   unfold m1PFn quickShellIR m1PF quickShellF Fn1D.run Exp.eval
-  simp only [Exp.evalP, Env.get, decide_eq_true_eq, K.ir_eval, Fn1D.cold_eval]
+  simp only [Exp.evalP, Env.get, decide_eq_true_eq, K.ir_eval]
   rfl
 
 theorem m1InFn_run (slow : Fn1DI) :

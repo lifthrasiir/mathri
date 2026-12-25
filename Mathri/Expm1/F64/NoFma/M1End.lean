@@ -76,13 +76,13 @@ def m1CRnFn (K : M1Ker) (lo hi : BitVec 64) (D : Nat) (slow : Fn1D) (slowName na
       (.let_ (.add64 (v# 2) (.sub64 (v# 1) (v# 0)))
         (.ite (.eq (.bits64 (v# 0)) (.bits64 (.add64 (v# 3) (.add64 (v# 2) (v# 1))))) (v# 0)
           (slow.cold slowName (.var K.x.succ.succ.succ.succ))))))))
-    (slow.cold slowName (v# 0))⟩
+    slow.body⟩
 
 /-- The kernel's result, with no test. -/
 def m1PnFn (K : M1Ker) (lo hi : BitVec 64) (slow : Fn1D) (slowName name : String) : Fn1D :=
   ⟨name, quickShellIR lo hi
     (K.ir (.add64 (.sub64 (.var K.t) (.f64 wOne64)) (.mul64 (.var K.t) (.var K.q))))
-    (slow.cold slowName (v# 0))⟩
+    slow.body⟩
 
 /-- The two ends, with the neighbour test. -/
 def m1InnFn (K : M1Ker) (lo hi : BitVec 64) (D : Nat) (slow : Fn1DI) (slowName name : String) :
@@ -100,7 +100,7 @@ def m1InnFn (K : M1Ker) (lo hi : BitVec 64) (D : Nat) (slow : Fn1DI) (slowName n
       -- hi: [hi, lo, w, p, A, …]
       (.let_ (.add64 (v# 3) (.add64 (v# 2) (v# 1)))
         (Mathri.F64.nbrEndSIR (slow.cold slowName (.var K.x.succ.succ.succ.succ.succ)))))))))
-    (slow.cold slowName (v# 0))⟩
+    slow.body⟩
 
 section run
 variable (K : M1Ker) (lo hi : BitVec 64) (D : Nat) (slowName name : String) (x : Binary64)
@@ -114,7 +114,7 @@ theorem m1CRnFn_run (slow : Fn1D) :
 theorem m1PnFn_run (slow : Fn1D) :
     (m1PnFn K lo hi slow slowName name).run x = m1PFN K lo hi slow.run x := by
   unfold m1PnFn quickShellIR m1PFN quickShellF Fn1D.run Exp.eval
-  simp only [Exp.evalP, Env.get, decide_eq_true_eq, K.ir_eval, Fn1D.cold_eval]
+  simp only [Exp.evalP, Env.get, decide_eq_true_eq, K.ir_eval]
   rfl
 
 theorem m1InnFn_run (slow : Fn1DI) :

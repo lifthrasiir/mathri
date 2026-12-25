@@ -1,7 +1,7 @@
 /-
 `mathri_expm1_p0`: faithful with no axiom, with FMA (`certified`) and without (`noFma`; docs/expm1.md).
 With FMA it is the kernel of `mathri_expm1_cr`'s first stage without its rounding test
-(`Mathri.Expm1.kerE`, `Mathri.Expm1.m1PFn`), and a cold `full` outside its range; without, the same on
+(`Mathri.Expm1.kerE`, `Mathri.Expm1.m1PFn`), and `full` outside its range; without, the same on
 `Mathri.Expm1.kerNE` (`Mathri.Expm1.m1PnFn`) and `fullNoFma`. `full` and `fullNoFma` are around the kernels of the older `mathri_exp_p0` (`Mathri.Exp.F64.Inst`).
 -/
 module
