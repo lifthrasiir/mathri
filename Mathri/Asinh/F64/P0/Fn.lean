@@ -43,7 +43,7 @@ def atanhNearFn (g : Fn1D) (name : String) : Fn1D :=
 
 theorem asinhNearFn_run (g : Fn1D) (name : String) (x : Binary64) :
     (asinhNearFn g name).run x = if asDom x = true then
-      a64Sgn (lfH knP (asX (asAbs x)).1 + lfT knP (asX (asAbs x)).1 (asX (asAbs x)).2) x
+      a64Sgn (lfH knP (asX (asAbs x)).1 + lfDDl knP (asX (asAbs x)).1 (asX (asAbs x)).2) x
       else g.run x := by
   have hd : asDomIR.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) = asDom x := by
     simp only [asDomIR, Exp.evalP, Env.get]; rfl
@@ -58,7 +58,7 @@ theorem asinhNearFn_run (g : Fn1D) (name : String) (x : Binary64) :
 
 theorem acoshNearFn_run (g : Fn1D) (name : String) (x : Binary64) :
     (acoshNearFn g name).run x = if acDom x = true then
-      lfH knP (acX x).1 + lfT knP (acX x).1 (acX x).2 else g.run x := by
+      lfH knP (acX x).1 + lfDDl knP (acX x).1 (acX x).2 else g.run x := by
   have hd : acDomIR.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) = acDom x := by
     simp only [acDomIR, Exp.evalP, Env.get]; rfl
   unfold acoshNearFn Fn1D.run Exp.eval

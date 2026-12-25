@@ -64,7 +64,7 @@ def lfNearIR (P : LFWords) {Γ : List Ty} {t : Ty} (body : Exp (KnCtx Γ) t) : E
 theorem lfNearIR_eval (P : LFWords) {Γ : List Ty} {t : Ty} (body : Exp (KnCtx Γ) t) (X T : Binary64)
     (ρ : Env Γ) (pool : Nat → Binary32) :
     ∃ a d lo s kf v iw kk u ix, (lfNearIR P body).evalP pool (.cons X (.cons T ρ)) =
-      body.evalP pool (.cons (lfT P X T) (.cons (lfV P X * lfV P X) (.cons (lfH P X) (.cons a (.cons d
+      body.evalP pool (.cons (lfDDl P X T) (.cons (lfV P X * lfV P X) (.cons (lfH P X) (.cons a (.cons d
         (.cons lo (.cons s (.cons kf (.cons v (.cons iw (.cons kk (.cons u (.cons ix (.cons X
         (.cons T ρ))))))))))))))) := by
   refine ⟨lfDA P X T, lfD P X T, lfLo P X, lfS P X, cvt64F (lfK X), lfV P X, lfI X, lfK X,
@@ -199,7 +199,7 @@ private theorem arg_lo {X T : Binary64} {Z : ℝ} (h : FsArg X T Z) : (2 : ℝ) 
 
 /-- **The kernel `log(X + T)`** on an argument. -/
 theorem fsKNear {X T : Binary64} {Z : ℝ} (h : FsArg X T Z) (hZ0 : 0 < Z)
-    (hY : 1 / 2 ^ 27 ≤ |Real.log Z|) : KNear (lfH knP X) (lfT knP X T) (lfW knP X) (Real.log Z) := by
+    (hY : 1 / 2 ^ 27 ≤ |Real.log Z|) : KNear (lfH knP X) (lfDDl knP X T) (lfW knP X) (Real.log Z) := by
   obtain ⟨k, w, m⟩ := lfDD_near (P := knP)
     ⟨Mathri.Log.F64.CR.FastDDData.tab3.hL, Mathri.Log.F64.CR.FastDDData.tab3.dec,
       Mathri.Log.F64.CR.FastDDData.tab3.base, Mathri.Log.F64.CR.FastDDData.tab3.tab⟩ kn_poly le_rfl h.fX h.fT
@@ -232,7 +232,7 @@ theorem knear_odd {g : ℝ → ℝ} (hodd : ∀ t, g (-t) = -g t) {x h l e : Bin
 
 /-- `asinh`'s kernel. -/
 theorem asinh_knear {x : Binary64} (hd : asDom x = true) :
-    KNear (lfH knP (asX (asAbs x)).1) (lfT knP (asX (asAbs x)).1 (asX (asAbs x)).2)
+    KNear (lfH knP (asX (asAbs x)).1) (lfDDl knP (asX (asAbs x)).1 (asX (asAbs x)).2)
       (lfW knP (asX (asAbs x)).1) (Real.arsinh |val x|) := by
   obtain ⟨hx, -, h26, hbig⟩ := asDom_spec hd
   obtain ⟨fa, va⟩ := lfAbs_spec hx
@@ -247,7 +247,7 @@ theorem asinh_knear {x : Binary64} (hd : asDom x = true) :
 
 /-- `acosh`'s kernel. -/
 theorem acosh_knear {x : Binary64} (hd : acDom x = true) :
-    KNear (lfH knP (acX x).1) (lfT knP (acX x).1 (acX x).2) (lfW knP (acX x).1)
+    KNear (lfH knP (acX x).1) (lfDDl knP (acX x).1 (acX x).2) (lfW knP (acX x).1)
       (Real.arcosh (val x)) := by
   obtain ⟨hx, h1, hbig⟩ := acDom_spec hd
   have hZ : Real.log (val x + √(val x * val x - 1)) = Real.arcosh (val x) := by

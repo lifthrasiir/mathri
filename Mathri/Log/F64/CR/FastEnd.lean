@@ -117,7 +117,7 @@ theorem ziv_mid {h l e : Binary64} {y δ : ℝ} (fh : Fin64 h) (fl : Fin64 l) (f
 
 /-- What a kernel `h + l` near `Y` gives before any test: `e` covers its error and the rounding of
 `l ∓ e`. `W` is `v²` and `M` the size of `h`. -/
-structure LFNear (h l e : Binary64) (cE B W M Y : ℝ) : Prop where
+structure LFKNear (h l e : Binary64) (cE B W M Y : ℝ) : Prop where
   fh : Fin64 h
   fl : Fin64 l
   fe : Fin64 e
@@ -131,7 +131,7 @@ structure LFNear (h l e : Binary64) (cE B W M Y : ℝ) : Prop where
   near : |val h + val l - Y| + (|val l| + val e) / 2 ^ 53 + 1 / 2 ^ 200 ≤ val e
 
 /-- **The rounding test** on a kernel near `Y`. -/
-theorem LFNear.ziv {h l e : Binary64} {cE B W M Y : ℝ} (k : LFNear h l e cE B W M Y)
+theorem LFKNear.ziv {h l e : Binary64} {cE B W M Y : ℝ} (k : LFKNear h l e cE B W M Y)
     (heq : h + (l - e) = h + (l + e)) : Fin64 (h + l) ∧ val (h + l) = Model.roundAt fmt Y :=
   ziv_mid k.fh k.fl k.fe le_rfl k.e0 k.e1 (k.hL.trans (by norm_num)) (k.hH.trans (by norm_num)) k.near heq
 
@@ -144,7 +144,7 @@ theorem lfOut_near {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5
     (ha : |val a| ≤ |val s + val t| / 2 ^ 24)
     (hY : |val s + val t + val a + G (val v) - Y| ≤
       9 / 10 / 2 ^ 70 * |val s + val t| + κ / 2 ^ 53 * (val v * val v)) :
-    LFNear (s + t) (lfL P v (v * v) (((s - (s + t)) + t) + a)) (lfE P (v * v) (s + t)) cE B
+    LFKNear (s + t) (lfL P v (v * v) (((s - (s + t)) + t) + a)) (lfE P (v * v) (s + t)) cE B
       (val v * val v) |val s + val t| Y := by
   -- the words
   have hd := hP.dec

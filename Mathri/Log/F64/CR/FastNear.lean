@@ -8,7 +8,7 @@ A kernel value `h + l` of a fast path near `Y` (`KNear`), and what it gives with
       w = half a unit of h's binade - e;  lo = h + (l - w);  hi = h + (l + w)
 
 `e` is small but on the few inputs where `v²` is large, so the test fails on about 0.1% of the inputs.
-`LFNear.knear` gets `KNear` from the end of the logarithm's kernel (`Mathri.Log.F64.CR.FastEnd`).
+`LFKNear.knear` gets `KNear` from the end of the logarithm's kernel (`Mathri.Log.F64.CR.FastEnd`).
 -/
 module
 
@@ -39,7 +39,7 @@ structure KNear (h l e : Binary64) (Y : ℝ) : Prop where
   he : val e ≤ 1245 / 10000 / 2 ^ 53 * |val h|
   near : |val h + val l - Y| + (|val l| + val e) / 2 ^ 53 + 1 / 2 ^ 200 ≤ val e
 
-theorem LFNear.knear {h l e : Binary64} {cE B W M Y : ℝ} (k : LFNear h l e cE B W M Y)
+theorem LFKNear.knear {h l e : Binary64} {cE B W M Y : ℝ} (k : LFKNear h l e cE B W M Y)
     (hM : 1 / 2 ^ 60 ≤ M) (hc : cE * W ≤ 1241 / 10000 * M) (hB : B * W ≤ M / 100) : KNear h l e Y := by
   obtain ⟨m1, m2⟩ := abs_le.1 k.hh
   have hl := k.hl

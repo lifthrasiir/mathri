@@ -306,7 +306,7 @@ theorem ahDD_near {P : LFWords} {Llo Lhi ch cl c0h c0l B φ cE p0 p1 p2 p3 p4 p5
     (hX0 : 2 ^ (-1022 : ℤ) ≤ val X) (hX1 : val X ≤ 2 ^ (1020 : ℤ))
     (hT : |val T| ≤ 13 / 4 / 2 ^ 53 * val X) (h26 : 1 / 2 ^ 26 ≤ |Λ|)
     (hY : |Real.log (val X + val T) - Λ| ≤ |Λ| / 2 ^ 71) :
-    LFNear (ahH P X) (ahT P X T) (ahEE P X) cE B (val (lfV P X) * val (lfV P X))
+    LFKNear (ahH P X) (ahT P X T) (ahEE P X) cE B (val (lfV P X) * val (lfV P X))
       |val (lfS P X) + val (ahW P X)| (Λ / 2) ∧
       val (lfV P X) * val (lfV P X) ≤ 3392 / 100000 * |val (lfS P X) + val (ahW P X)| ∧
       1 / 2 ^ 60 ≤ |val (lfS P X) + val (ahW P X)| := by

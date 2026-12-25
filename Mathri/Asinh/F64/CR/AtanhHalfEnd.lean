@@ -189,7 +189,7 @@ theorem ahOut_near {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5
     (ha : |val a| ≤ |val s + val w| / 2 ^ 24)
     (hY : |val s + val w + val a + G v - Y| ≤
       9 / 10 / 2 ^ 70 * |val s + val w| + κ / 2 ^ 53 * (v * v)) :
-    LFNear (s + w) (ahL P w (w * w) (((s - (s + w)) + w) + a)) (ahE P (w * w) (s + w)) cE B (v * v)
+    LFKNear (s + w) (ahL P w (w * w) (((s - (s + w)) + w) + a)) (ahE P (w * w) (s + w)) cE B (v * v)
       |val s + val w| Y := by
   unfold ahE
   have hd := hH

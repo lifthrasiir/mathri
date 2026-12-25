@@ -44,7 +44,7 @@ def lfDA (P : LFWords) (X T : Binary64) : Binary64 :=
 def lfH (P : LFWords) (X : Binary64) : Binary64 := lfS P X + lfV P X
 
 /-- The tail `l` of the kernel. -/
-noncomputable def lfT (P : LFWords) (X T : Binary64) : Binary64 :=
+noncomputable def lfDDl (P : LFWords) (X T : Binary64) : Binary64 :=
   lfL P (lfV P X) (lfV P X * lfV P X) (((lfS P X - lfH P X) + lfV P X) + lfDA P X T)
 
 /-- The width `e` of the kernel. -/
@@ -137,7 +137,7 @@ theorem lfDD_near {P : LFWords} {Llo Lhi ch cl c0h c0l κ B φ cE p0 p1 p2 p3 p4
     (hX0 : 2 ^ (-1022 : ℤ) ≤ val X)
     (hX1 : val X ≤ 2 ^ (1020 : ℤ) ∨ val T = 0 ∧ val X ≤ 2 ^ (1023 : ℤ)) (hT : |val T| ≤ κ / 2 ^ 53 * val X)
     (hY0 : 1 / 2 ^ 27 ≤ |Y|) (hY : |Real.log (val X + val T) - Y| ≤ |Y| / 2 ^ 71) :
-    LFNear (lfH P X) (lfT P X T) (lfW P X) cE B (val (lfV P X) * val (lfV P X))
+    LFKNear (lfH P X) (lfDDl P X T) (lfW P X) cE B (val (lfV P X) * val (lfV P X))
       |val (lfS P X) + val (lfV P X)| Y ∧
       val (lfV P X) * val (lfV P X) ≤ 1696 / 100000 * |val (lfS P X) + val (lfV P X)| ∧
       1 / 2 ^ 60 ≤ |val (lfS P X) + val (lfV P X)| := by
@@ -246,7 +246,7 @@ theorem lfDD_near {P : LFWords} {Llo Lhi ch cl c0h c0l κ B φ cE p0 p1 p2 p3 p4
   obtain ⟨fa, va⟩ := add_ok h.flo fd1 (by
     have := abs_add_le (val (lfLo P X)) (val d1); linarith only [this, hlo1, b1])
   have ra : Rnd (val (lfLo P X + d1)) (val (lfLo P X) + val d1) := by rw [Rnd, va]; exact rn_err _
-  unfold lfT lfW lfH lfDA
+  unfold lfDDl lfW lfH lfDA
   have hG : lfG 1 (val (lfV P X)) = Real.log (1 + val (lfV P X)) - val (lfV P X) := by
     rw [lfG, div_one]
   have hvv : val (lfV P X) = 0 ∨ 1 / 2 ^ 100 ≤ |val (lfV P X)| :=

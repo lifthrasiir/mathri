@@ -131,7 +131,7 @@ private theorem atInOff_eval {g : Fn1DI} (hg : TinyIn wT27 F64.bits64 g) (cold :
 theorem asinhQInFn_run {g : Fn1DI} (ht : TinyIn wT26 (fun x => F64.bits64 (-x)) g) (cold name : String) (x : Binary64) :
     (asinhQInFn g cold name).run x = if asDom x = true then
       nbrSelS (kends (a64Sgn (lfH knP (asX (asAbs x)).1) x)
-        (a64Sgn (lfT knP (asX (asAbs x)).1 (asX (asAbs x)).2) x) (lfW knP (asX (asAbs x)).1)) (g.run x) else g.run x := by
+        (a64Sgn (lfDDl knP (asX (asAbs x)).1 (asX (asAbs x)).2) x) (lfW knP (asX (asAbs x)).1)) (g.run x) else g.run x := by
   have hd : asDomIR.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) = asDom x := by
     simp only [asDomIR, Exp.evalP, Env.get]; rfl
   refine run_of_eval ?_
@@ -146,7 +146,7 @@ theorem asinhQInFn_run {g : Fn1DI} (ht : TinyIn wT26 (fun x => F64.bits64 (-x)) 
 
 theorem acoshQInFn_run (g : Fn1DI) (cold name : String) (x : Binary64) :
     (acoshQInFn g cold name).run x = if acDom x = true then
-      nbrSelS (kends (lfH knP (acX x).1) (lfT knP (acX x).1 (acX x).2) (lfW knP (acX x).1)) (g.run x) else g.run x := by
+      nbrSelS (kends (lfH knP (acX x).1) (lfDDl knP (acX x).1 (acX x).2) (lfW knP (acX x).1)) (g.run x) else g.run x := by
   have hd : acDomIR.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) = acDom x := by
     simp only [acDomIR, Exp.evalP, Env.get]; rfl
   refine run_of_eval ?_
