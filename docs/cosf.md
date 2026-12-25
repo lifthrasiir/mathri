@@ -57,13 +57,13 @@ On an Intel Xeon at 2.1 GHz (a virtual machine, GCC, `|x| ≤ π/2`, time-stamp 
 
 ### The scalar `pN`
 
-With FMA, the scalar `mathri_cosf_p0`, `p3` and `p12` run the programs of [`mathri_sinf_pN`](sinf.md#the-scalar-pn) with 1/2 more in the constant of the reduction. `p3` and `p12` take the inputs below 2<sup>-12</sup> on the same path, and run their former programs from 2<sup>20</sup> up; `p0` runs `Mathri.NoFma.cosfP0` on both. No axiom is used. Over all 2<sup>32</sup> inputs the largest errors are 0.858 (`p0`), 2.28 (`p3`) and 2265 (`p12`) ulps, the last two in the former programs. Measured as [there](sinf.md#the-scalar-pn):
+With FMA, the scalar `mathri_cosf_p0`, `p3` and `p12` run the programs of [`mathri_sinf_pN`](sinf.md#the-scalar-pn) with 1/2 more in the constant of the reduction. `p3` and `p12` take the inputs below 2<sup>-12</sup> on the same path, and run their former programs from 2<sup>20</sup> up; `p0` runs `Mathri.NoFma.cosfP0` on both. No axiom is used. Over all 2<sup>32</sup> inputs the largest errors are 0.858 (`p0`), 2.28 (`p3`) and 2265 (`p12`) ulps, the last two in the former programs. For `|x| ≤ π/2`, measured as [there](sinf.md#the-scalar-pn):
 
-| Function | `\|x\| ≤ π/2` | `\|x\| ≤ 1000` | `\|x\| ≤ 2^20` | uniform exponents |
-|---|---|---|---|---|
-| `mathri_cosf_p0` | 28.3 / 6.99 → 24.2 / 4.47 | 28.3 / 6.99 → 24.2 / 4.46 | 30.0 / 10.06 → 24.2 / 4.47 | 30.3 / 19.81 → 27.8 / 17.18 |
-| `mathri_cosf_p3` | 31.4 / 5.02 → 25.1 / 4.29 | 31.4 / 5.02 → 25.1 / 4.29 | 36.2 / 7.11 → 25.1 / 4.29 | 39.8 / 12.50 → 36.1 / 12.13 |
-| `mathri_cosf_p12` | 26.8 / 4.62 → 23.6 / 3.96 | 26.8 / 4.62 → 23.7 / 3.96 | 31.3 / 6.54 → 23.7 / 3.97 | 35.2 / 12.50 → 33.6 / 12.06 |
+| Function | before | now |
+|---|---|---|
+| `mathri_cosf_p0` | 28.3 / 6.99 | 24.2 / 4.47 |
+| `mathri_cosf_p3` | 31.4 / 5.02 | 25.1 / 4.29 |
+| `mathri_cosf_p12` | 26.8 / 4.62 | 23.6 / 3.96 |
 
 ## Without FMA
 

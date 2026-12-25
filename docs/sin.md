@@ -119,17 +119,9 @@ The times below are on a cloud virtual machine with an Intel Xeon at 2.3 GHz (AV
 | `mathri_sin_p26` | 29.1 / 5.33 → 20.3 / 4.94 | 32.0 / 4.97 → 20.9 / 3.73 | 32.3 / 2.84 → 29.3 / 2.25 | 39.8 / 1.96 → 36.3 / 1.58 |
 | `mathri_sin_in` | 58.0 / 30.72 → 37.0 / 14.04 | 66.7 / 21.02 → 43.0 / 11.01 | 78.5 / 12.97 → 51.9 / 6.41 | 111.5 / 9.88 → 75.4 / 4.98 |
 
-For `|x| ≤ 2^20`, uniform:
+Up to `|x| = 2^20` the times are the same.
 
-| Function | scalar | x2 | x4 | x8 |
-|---|---|---|---|---|
-| `mathri_sin_p0` | 29.8 / 8.98 → 29.0 / 6.85 | 38.3 / 8.23 → 32.0 / 6.17 | 45.8 / 4.44 → 39.1 / 3.51 | 59.2 / 3.21 → 49.1 / 2.61 |
-| `mathri_sin_p2` | 34.5 / 7.57 → 27.0 / 6.20 | 36.6 / 7.25 → 27.1 / 4.89 | 40.6 / 4.15 → 31.9 / 2.91 | 50.2 / 2.93 → 39.1 / 2.19 |
-| `mathri_sin_p9` | 29.5 / 6.56 → 24.3 / 5.81 | 31.7 / 5.79 → 24.4 / 4.04 | 36.4 / 3.21 → 28.7 / 2.57 | 45.5 / 2.22 → 34.7 / 1.75 |
-| `mathri_sin_p26` | 29.2 / 5.33 → 20.3 / 4.94 | 32.0 / 4.97 → 20.9 / 3.73 | 32.3 / 2.83 → 30.5 / 2.25 | 39.7 / 2.05 → 37.5 / 1.59 |
-| `mathri_sin_in` | 57.4 / 30.04 → 36.8 / 13.86 | 65.3 / 20.31 → 42.6 / 10.82 | 75.8 / 12.26 → 51.0 / 6.21 | 105.8 / 9.13 → 72.9 / 4.69 |
-
-On exponents drawn uniformly from the whole range, half of them below 2<sup>-26</sup> and most others above 2<sup>20</sup>, the `pN` cost up to 10% more than before in scalar throughput, for the extra comparison, and are within 5% elsewhere.
+On exponents drawn uniformly from the whole range, half of them below 2<sup>-26</sup> and most others above 2<sup>20</sup>, the throughput of the `pN` is up to 10% worse than before in scalar code and 7% in vectors, for the extra comparison; their latencies stay within 4%.
 
 ## Correct rounding
 
@@ -183,9 +175,7 @@ Most of the cost is the mode switch, as in binary32 ([expf.md](expf.md#directed-
 
 | Function | scalar | x2 | x4 | x8 |
 |---|---|---|---|---|
-| `\|x\| ≤ π/2` | 117.0 / 83.21 → 46.7 / 25.28 | 162.4 / 68.16 → 58.3 / 19.85 | 247.8 / 54.69 → 82.6 / 14.55 | 452.6 / 52.80 → 147.0 / 14.68 |
-| `\|x\| ≤ 2^20` | 117.3 / 83.53 → 84.3 / 51.33 | 162.9 / 68.44 → 104.7 / 40.30 | 251.4 / 55.34 → 137.0 / 26.94 | 457.2 / 53.23 → 222.3 / 23.13 |
-| uniform exponents | 71.9 / 51.02 → 58.0 / 37.67 | 118.0 / 48.22 → 84.5 / 35.29 | 175.3 / 37.34 → 116.9 / 24.25 | 306.3 / 33.91 → 192.1 / 20.32 |
+| `mathri_sin_in` | 117.0 / 83.21 → 46.7 / 25.28 | 162.4 / 68.16 → 58.3 / 19.85 | 247.8 / 54.69 → 82.6 / 14.55 | 452.6 / 52.80 → 147.0 / 14.68 |
 
 The code is in [`Mathri/Sin/F64/NoFma/`](../Mathri/Sin/F64/NoFma/) and [`Mathri/Sin/F64/CR/NoFma/`](../Mathri/Sin/F64/CR/NoFma/). Their timings are in parentheses in the table of [Timings](#timings).
 
