@@ -25,14 +25,17 @@ set_option exponentiation.threshold 2000
 
 /-! ## The exponential -/
 
+/-- The body of `lg_estep`, on the words of `v`, `h` and `k`. -/
+def gEStepB : Gen (List ℕ) := do
+  let c ⇐ Gen.noted "k + v*h/2^256, a step of Horner's scheme for 2^v" gCst
+  let m ⇐ mulLimbs c.1 (List.range' 0 8) (List.range' 8 8)
+  let s ⇐ gAdd c (List.range' 16 8) (m.drop 8)
+  return s.take 8
+
 /-- `k + ⌊v·h/2^256⌋` in 8 limbs, as the C function `lg_estep`. -/
 def gEStepC (v h k : List ℕ) : Gen (List ℕ) :=
-  Gen.call "lg_estep" .cold 24
-    (do
-      let c ⇐ gCst
-      let m ⇐ mulLimbs c.1 (List.range' 0 8) (List.range' 8 8)
-      let s ⇐ gAdd c (List.range' 16 8) (m.drop 8)
-      return s.take 8) (v ++ h ++ k)
+  Gen.call "lg_estep" .cold 24 gEStepB (v ++ h ++ k)
+    (params := ["v", "h", "k"].flatMap limbNames)
 
 private theorem mem3 {vs : List (BitVec 64)} {x y z : List ℕ} {n m k a b c : ℕ}
     (h1 : LV vs x n a) (h2 : LV vs y m b) (h3 : LV vs z k c) :
@@ -47,14 +50,11 @@ theorem gEStepC_spec (ρ₀ : Env Γ₀) {v h k : List ℕ} {V H K : ℕ}
     (hb : K + V * H / 2 ^ 256 < 2 ^ 256) :
     Spec ρ₀ (gEStepC v h k) (fun vs => LV vs v 8 V ∧ LV vs h 8 H ∧ LV vs k 8 K)
       (fun o vs => LV vs o 8 (K + V * H / 2 ^ 256)) := by
-  have hbody : Spec (Γ₀ := []) .nil (do
-      let c ← gCst
-      let m ← mulLimbs c.1 (List.range' 0 8) (List.range' 8 8)
-      let s ← gAdd c (List.range' 16 8) (m.drop 8)
-      return s.take 8)
+  have hbody : Spec (Γ₀ := []) .nil gEStepB
       (fun vs => LV vs (List.range' 0 8) 8 V ∧ LV vs (List.range' 8 8) 8 H ∧
         LV vs (List.range' 16 8) 8 K)
       (fun o vs => LV vs o 8 (K + V * H / 2 ^ 256)) := by
+    unfold gEStepB
     refine Spec.start fun vs0 ⟨h1, h2, h3⟩ => ?_
     refine Spec.gen_step (gCst_spec (Γ₀ := []) .nil) (fun _ _ => trivial) fun c vs1 e1 hc => ?_
     refine Spec.gen_step (gMulLV_spec (Γ₀ := []) .nil (c := c) (va := V) (vb := H) (by norm_num))
@@ -88,8 +88,8 @@ def gHorEC (v : List ℕ) : List ℕ → Gen (List ℕ)
   | [] => constLimbs 0 8
   | [c] => constLimbs c 8
   | c :: c' :: cs => do
-      let h ← gHorEC v (c' :: cs)
-      let k ← constLimbs c 8
+      let h ⇐ gHorEC v (c' :: cs)
+      let k ⇐ constLimbs c 8
       gEStepC v h k
 
 theorem gHorEC_spec (ρ₀ : Env Γ₀) {mask : ℕ} (v : List ℕ) (hv8 : v.length = 8) :
@@ -134,30 +134,29 @@ theorem gHorEC_spec (ρ₀ : Env Γ₀) {mask : ℕ} (v : List ℕ) (hv8 : v.len
 
 /-! ## The logarithm -/
 
+/-- The body of `lg_lstep`, on the words of `a`, `h`, `k` and `neg`. -/
+def gLStepB : Gen (List ℕ) := do
+  let c ⇐ Gen.noted "k + a*h/2^128 if neg = 1, else k - a*h/2^128: a step for the logarithm" gCst
+  let m ⇐ mulLimbs c.1 (List.range' 0 4) (List.range' 4 10)
+  let s ⇐ gAdd c (List.range' 14 10) (m.drop 4)
+  let t ⇐ subLimbs c.1 c.2.1 (List.range' 14 10) (m.drop 4)
+  selLimbs 24 (s.take 10) (t.take 10)
+
 /-- `k ± ⌊a·h/2^128⌋` in 10 limbs (`+` for the word `neg = 1`), as the C function `lg_lstep`. -/
 def gLStepC (neg : ℕ) (a h k : List ℕ) : Gen (List ℕ) :=
-  Gen.call "lg_lstep" .cold 25
-    (do
-      let c ⇐ gCst
-      let m ⇐ mulLimbs c.1 (List.range' 0 4) (List.range' 4 10)
-      let s ⇐ gAdd c (List.range' 14 10) (m.drop 4)
-      let t ⇐ subLimbs c.1 c.2.1 (List.range' 14 10) (m.drop 4)
-      selLimbs 24 (s.take 10) (t.take 10)) (a ++ h ++ k ++ [neg])
+  Gen.call "lg_lstep" .cold 25 gLStepB (a ++ h ++ k ++ [neg])
+    (params := limbNames "a" 4 ++ limbNames "h" 10 ++ limbNames "k" 10 ++ ["neg"])
 
 theorem gLStepC_spec (ρ₀ : Env Γ₀) {neg : ℕ} {nb : Bool} {a h k : List ℕ} {A H K : ℕ}
     (hc : K + A * H / 2 ^ 128 < 2 ^ (32 * 10)) (hp : nb = false → A * H / 2 ^ 128 ≤ K) :
     Spec ρ₀ (gLStepC neg a h k)
       (fun vs => LV vs a 4 A ∧ LV vs h 10 H ∧ LV vs k 10 K ∧ Has vs neg (ow (if nb then 1 else 0)))
       (fun o vs => LV vs o 10 (if nb then K + A * H / 2 ^ 128 else K - A * H / 2 ^ 128)) := by
-  have hbody : Spec (Γ₀ := []) .nil (do
-      let c ← gCst
-      let m ← mulLimbs c.1 (List.range' 0 4) (List.range' 4 10)
-      let s ← gAdd c (List.range' 14 10) (m.drop 4)
-      let t ← subLimbs c.1 c.2.1 (List.range' 14 10) (m.drop 4)
-      selLimbs 24 (s.take 10) (t.take 10))
+  have hbody : Spec (Γ₀ := []) .nil gLStepB
       (fun vs => LV vs (List.range' 0 4) 4 A ∧ LV vs (List.range' 4 10) 10 H ∧
         LV vs (List.range' 14 10) 10 K ∧ Has vs 24 (ow (if nb then 1 else 0)))
       (fun o vs => LV vs o 10 (if nb then K + A * H / 2 ^ 128 else K - A * H / 2 ^ 128)) := by
+    unfold gLStepB
     refine Spec.start fun vs0 ⟨h1, h2, h3, h4⟩ => ?_
     refine Spec.gen_step (gCst_spec (Γ₀ := []) .nil) (fun _ _ => trivial) fun c vs1 e1 hc' => ?_
     refine Spec.gen_step (gMulLV_spec (Γ₀ := []) .nil (c := c) (va := A) (vb := H) (by norm_num))
@@ -212,8 +211,8 @@ def gHorNC (neg : ℕ) (a : List ℕ) : List ℕ → Gen (List ℕ)
   | [] => constLimbs 0 10
   | [c] => constLimbs c 10
   | c :: c' :: cs => do
-      let h ← gHorNC neg a (c' :: cs)
-      let k ← constLimbs c 10
+      let h ⇐ gHorNC neg a (c' :: cs)
+      let k ⇐ constLimbs c 10
       gLStepC neg a h k
 
 theorem gHorNC_spec (ρ₀ : Env Γ₀) {mask one neg : ℕ} {nb : Bool} (a : List ℕ)

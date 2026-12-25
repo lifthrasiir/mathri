@@ -64,10 +64,12 @@ def gStir (c : ℕ × ℕ × ℕ) (a r plus : ℕ) (ly : List ℕ) : Gen (List �
   let lt ⇐ Gen.emit (.ltu s2 k256)
   let m ⇐ Gen.emit (.sel lt s2 k256)
   let rl ⇐ gShrVar c ρ2 m 8
-  let u ⇐ gFmulC c c.2.2 rl rl
+  let u ⇐ Gen.noted "series S = (1/y)*H(1/y^2), Horner's scheme on 19 coefficients" <|
+    gFmulC c c.2.2 rl rl
   let H ⇐ gFhor c stirTab c.2.2 c.2.2 u 0 18
   let S ⇐ gFmulC c c.2.2 rl H
-  let half ⇐ gShr c ly 0 1 8
+  let half ⇐ Gen.noted "\nB = -/+ log(y)/2 - (log(2*pi)/2 + S), so that L = y(log y - 1) - B" <|
+    gShr c ly 0 1 8
   let K0 ⇐ constLimbs hl2piW.toNat 8
   let K ⇐ gSAdd c K0 S
   let h ⇐ gCneg c plus half

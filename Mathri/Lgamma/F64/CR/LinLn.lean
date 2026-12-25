@@ -27,9 +27,13 @@ def LnPre (D : PAccData) (W : ℕ) : Prop :=
 
 /-- `lnW D W` from the word `w` of `W`. -/
 def gLn (c : ℕ × ℕ × ℕ) (D : PAccData) (w : ℕ) : Gen (List ℕ) := do
-  let r ⇐ gRed w
-  let k ⇐ gPLogG (fun _ _ neg a => gHorNC neg a D.C) D r.1 r.2.1 r.2.2
-  let d1 ⇐ subLimbs c.1 c.2.1 k.1 k.2.1
+  let r ⇐ Gen.noted "log v * 2^192 for the binary64 v > 0 in the word w, signed, 8 limbs." <|
+    Gen.noted "Table reduction of v, as in pow's accurate logarithm." <|
+    gRed w
+  let k ⇐ Gen.noted "two 352-bit sums S1, S2; their difference is log2 v in fixed point" <|
+    gPLogG (fun _ _ neg a => gHorNC neg a D.C) D r.1 r.2.1 r.2.2
+  let d1 ⇐ Gen.noted "\n|S1 - S2|: subtract both ways and select; ge = 1 if S2 <= S1" <|
+    subLimbs c.1 c.2.1 k.1 k.2.1
   let d2 ⇐ subLimbs c.1 c.2.1 k.2.1 k.1
   let ge := d1.getD 11 0
   let m ⇐ selLimbs ge (d1.take 11) (d2.take 11)

@@ -283,15 +283,18 @@ def lgEngBody (D : PAccData) :
 /-- **The accurate path of `log |Γ|`** as the C function `lg_engine`, continued by `fin`. -/
 def lgEngineC (D : PAccData) {t : Ty} {Γ : List Ty} (fin : Exp (wordsCtx 9 Γ) t) : Exp Γ t :=
   .unpack (ts := List.replicate 9 .u64)
-    (.call (ps := List.replicate 5 .u64) "lg_engine" .cold (lgEngBody D)
+    (.call (ps := List.replicate 5 .u64) (params := ["w", "r", "wt", "lx", "lt"]) "lg_engine" .cold
+      (lgEngBody D)
       (.tcons (wordAt Γ 4) (.tcons (wordAt Γ 3) (.tcons (wordAt Γ 2) (.tcons (wordAt Γ 1)
         (.tcons (wordAt Γ 0) .tnil))))))
-    fin
+    fin (names := ["v0", "v1", "v2", "v3", "v4", "v5", "v6", "v7", "e"])
 
 theorem lgEngineC_hasFail (D : PAccData) {t : Ty} {Γ : List Ty} (fin : Exp (wordsCtx 9 Γ) t)
     (h : fin.hasFail = false) : (lgEngineC D fin).hasFail = false := by
-  have hb : (lgEngBody D).hasFail = false := lgEngineIR_hasFail D _ fun P =>
-    compileI_nf _ _ _ _ (fun _ _ _ => tupE_nf _ _ _ _) _ _ _ _
+  have hb : (lgEngBody D).hasFail = false := lgEngineIR_hasFail D _ fun P => by
+    unfold lgEngTup
+    rw [compileT_eq]
+    exact compileI_nf _ _ _ _ (fun _ _ _ => tupE_nf _ _ _ _) _ _ _ _
   have hw : ∀ j, (wordAt Γ j).hasFail = false := fun j => by unfold wordAt; split <;> rfl
   simp only [lgEngineC, Exp.hasFail, hb, hw, h, Bool.or_self]
 
@@ -356,15 +359,15 @@ private theorem gEngIn_spec {Γ : List Ty} (ρ : Env Γ) {v : ℤ × ℕ} (hv : 
   clear_value ρ'
   unfold gEngIn
   refine Spec.start fun vs0 _ => ?_
-  refine Spec.emit_step (fun _ _ => w8) fun a0 vs1 e1 h0 => ?_
-  refine Spec.emit_step (fun _ _ => w7) fun a1 vs2 e2 h1 => ?_
-  refine Spec.emit_step (fun _ _ => w6) fun a2 vs3 e3 h2 => ?_
-  refine Spec.emit_step (fun _ _ => w5) fun a3 vs4 e4 h3 => ?_
-  refine Spec.emit_step (fun _ _ => w4) fun a4 vs5 e5 h4 => ?_
-  refine Spec.emit_step (fun _ _ => w3) fun a5 vs6 e6 h5 => ?_
-  refine Spec.emit_step (fun _ _ => w2) fun a6 vs7 e7 h6 => ?_
-  refine Spec.emit_step (fun _ _ => w1) fun a7 vs8 e8 h7 => ?_
-  refine Spec.emit_step (fun _ _ => w0) fun e vs9 e9 he => ?_
+  refine Spec.emit_step (fun _ _ => by exact w8) fun a0 vs1 e1 h0 => ?_
+  refine Spec.emit_step (fun _ _ => by exact w7) fun a1 vs2 e2 h1 => ?_
+  refine Spec.emit_step (fun _ _ => by exact w6) fun a2 vs3 e3 h2 => ?_
+  refine Spec.emit_step (fun _ _ => by exact w5) fun a3 vs4 e4 h3 => ?_
+  refine Spec.emit_step (fun _ _ => by exact w4) fun a4 vs5 e5 h4 => ?_
+  refine Spec.emit_step (fun _ _ => by exact w3) fun a5 vs6 e6 h5 => ?_
+  refine Spec.emit_step (fun _ _ => by exact w2) fun a6 vs7 e7 h6 => ?_
+  refine Spec.emit_step (fun _ _ => by exact w1) fun a7 vs8 e8 h7 => ?_
+  refine Spec.emit_step (fun _ _ => by exact w0) fun e vs9 e9 he => ?_
   refine Spec.ret fun vs hx => ⟨⟨LV.ofLimbs _ (w256_lt _) fun k hk => ?_, hv⟩, he.mono hx⟩
   have hk8 : k < 8 := hk
   interval_cases k
@@ -404,9 +407,10 @@ theorem lgEngineC_eval (pool : ℕ → Binary32) {D : PAccData} (hD : LgData D) 
   generalize lgEngBody D = B at hc ⊢
   have e : ∀ B : Exp (wordsCtx 5 []) (.tup (List.replicate 9 .u64)),
       (Exp.unpack (ts := List.replicate 9 .u64)
-        (.call (ps := List.replicate 5 .u64) "lg_engine" .cold B
+        (.call (ps := List.replicate 5 .u64) (params := ["w", "r", "wt", "lx", "lt"]) "lg_engine" .cold B
           (.tcons (wordAt Γ 4) (.tcons (wordAt Γ 3) (.tcons (wordAt Γ 2) (.tcons (wordAt Γ 1)
-            (.tcons (wordAt Γ 0) .tnil)))))) fin).evalP pool ρ = fin.evalP pool
+            (.tcons (wordAt Γ 0) .tnil)))))) fin
+        (names := ["v0", "v1", "v2", "v3", "v4", "v5", "v6", "v7", "e"])).evalP pool ρ = fin.evalP pool
       (Env.pushT (ts := List.replicate 9 .u64) (B.evalP pool
         (Env.pushT (ts := List.replicate 5 .u64) ((wordAt Γ 4).evalP pool ρ,
           (wordAt Γ 3).evalP pool ρ, (wordAt Γ 2).evalP pool ρ, (wordAt Γ 1).evalP pool ρ,
