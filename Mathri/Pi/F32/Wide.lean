@@ -28,6 +28,7 @@ import Mathri.F32.Class
 import Mathri.Pi.F32.Red
 import Mathri.Pi.F64.Mod1.Red
 import Mathri.Pi.F64.Mod1.Shell
+import Mathri.Cos.F32.IN.Spec
 
 @[expose] public section
 
@@ -408,8 +409,27 @@ def wideInR (lo : BitVec 32) (x : Binary32) : Prop :=
 
 instance (lo : BitVec 32) (x : Binary32) : Decidable (wideInR lo x) := by unfold wideInR; infer_instance
 
-/-- The ends of `y = g((double)x)` for `|x|` in `[lo, 2^24)`, or `slow` of `x`. -/
-def wideInFn (g : Fn1D) (lo : BitVec 32) (gname : String) (slow : Fn1I)
+/-- From where `wideInFn` runs the kernel: `cospi` is in `[1⁻, 1]` below `2^-14`. -/
+def wideLo : PiFn → BitVec 32
+  | .cos => 0x38800000#32
+  | _ => 0#32
+
+/-- The ends out of `[wideLo w, 2^24)`, by selects on the word of `x`, so that the SPMD versions have no
+branch on which lanes these are: the zero of the sign of `x`, or for `cospi` 1 and, for `x ≠ 0` below
+`2^-14`, `1⁻`. The infinities and NaN go to `slow`. -/
+def wideOutIR (w : PiFn) (slow : Fn1I) (sname : String) : Exp [.f32] (.tup [.f32, .f32]) :=
+  .let_ (.bits (v# 0)) <|
+  .let_ (.and (v# 0) (.word 0x7fffffff#32)) <|
+  .ite (.expect (.ult (v# 0) (.word 0x7f800000#32)) true)
+    (match w with
+      | .cos => .tcons (.ofBits (.ite (.ult (.isub (v# 0) (.word 1#32)) (.word 0x387fffff#32)) (.word 0x3f7fffff#32)
+          (.word 0x3f800000#32))) (.tcons (.ofBits (.word 0x3f800000#32)) .tnil)
+      | _ => .let_ (.ofBits (.and (v# 1) (.word 0x80000000#32))) (.tcons (v# 0) (.tcons (v# 0) .tnil)))
+    (wideSlow slow sname (v# 2))
+
+/-- The ends of `y = g((double)x)` for `|x|` in `[lo, 2^24)`, where they fail `slow` of `x`, and out of the
+range `out`. -/
+def wideInFn (g : Fn1D) (lo : BitVec 32) (gname : String) (out : Exp [.f32] (.tup [.f32, .f32])) (slow : Fn1I)
     (sname name : String) : Fn1I :=
   ⟨name, .ite (.expect (.ult (.isub (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word lo))
       (.word (0x4b800000#32 - lo))) true)
@@ -417,7 +437,7 @@ def wideInFn (g : Fn1D) (lo : BitVec 32) (gname : String) (slow : Fn1I)
       (.ite (.expect (.ult (.isub (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word wWideLo)) (.word wWideSpan)) true)
         (F32.nbrF32IR wNbrWide .zero (wideSlow slow sname (v# 4)))
         (wideSlow slow sname (v# 1))))
-    (wideSlow slow sname (v# 0))⟩
+    out⟩
 
 /-- The range test. -/
 def wideOK (y : Binary64) : Prop :=
@@ -425,12 +445,13 @@ def wideOK (y : Binary64) : Prop :=
 
 instance (y : Binary64) : Decidable (wideOK y) := by unfold wideOK; infer_instance
 
-theorem wideInFn_run (g : Fn1D) (lo : BitVec 32) (gname : String) (slow : Fn1I) (sname name : String) (x : Binary32) :
-    (wideInFn g lo gname slow sname name).run x =
+theorem wideInFn_run (g : Fn1D) (lo : BitVec 32) (gname : String)
+    (out : Exp [.f32] (.tup [.f32, .f32])) (slow : Fn1I) (sname name : String) (x : Binary32) :
+    (wideInFn g lo gname out slow sname name).run x =
       if wideInR lo x then
         if wideOK (g.run (extF x)) then F32.nbrSel32 (F32.nbrF32 wNbrWide (g.run (extF x))) (slow.run x)
         else slow.run x
-      else slow.run x := by
+      else (Fn1I.mk name out).run x := by
   unfold Fn1I.run Exp.eval wideInFn wideOK wideInR wideSlow
   simp only [Exp.evalP, Env.get, decide_eq_true_eq]
   rw [F32.nbrF32IR_eval (z := slow.run x) wNbrWide _ _ (fun a b c => rfl)]
@@ -440,6 +461,168 @@ theorem wideInFn_run (g : Fn1D) (lo : BitVec 32) (gname : String) (slow : Fn1I) 
   · exact absurd c b
   · rfl
   · rfl
+
+/-- The values of `wideOutIR`. -/
+theorem wideOut_run (w : PiFn) (slow : Fn1I) (sname name : String) (x : Binary32) :
+    (Fn1I.mk name (wideOutIR w slow sname)).run x =
+      if (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat < (0x7f800000#32).toNat then
+        match w with
+        | .cos => (ExecFloat.Binary.ofNatBits (if ((BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32) -
+            1#32).toNat < (0x387fffff#32).toNat then 0x3f7fffff#32 else 0x3f800000#32).toNat,
+            ExecFloat.Binary.ofNatBits (0x3f800000#32).toNat)
+        | _ => (ExecFloat.Binary.ofNatBits (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x80000000#32).toNat,
+            ExecFloat.Binary.ofNatBits (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x80000000#32).toNat)
+      else slow.run x := by
+  unfold Fn1I.run Exp.eval wideOutIR wideSlow
+  cases w <;> simp only [Exp.evalP, Env.get, decide_eq_true_eq] <;> split_ifs <;> rfl
+
+/-- **Out of the range** the selects keep the promise, given that `slow` does. -/
+theorem wideOut_spec {w : PiFn} {slow : Fn1I} (hs : PiSpec32In w slow.run) (sname name : String) :
+    PiSpec32In w fun x => if wideInR (wideLo w) x then slow.run x
+      else (Fn1I.mk name (wideOutIR w slow sname)).run x := by
+  have e1 : ∀ x : Binary32, (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat =
+      ExecFloat.Binary.toNatBits x % 2 ^ 31 := fun x => by
+    rw [BitVec.toNat_and, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (F32.bits32_lt x),
+      show (0x7fffffff#32).toNat = 2 ^ 31 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod]
+  -- the value where the range test fails, and what fails
+  have cases3 : ∀ {x : Binary32} {P : Binary32 × Binary32 → Prop}, P (slow.run x) →
+      (F32.Fin32 x → (ExecFloat.Binary.toNatBits x % 2 ^ 31 < (wideLo w).toNat ∨
+        0x4b800000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31) → P ((Fn1I.mk name (wideOutIR w slow sname)).run x)) →
+      P (if wideInR (wideLo w) x then slow.run x else (Fn1I.mk name (wideOutIR w slow sname)).run x) := by
+    intro x P h1 h2
+    split_ifs with hr
+    · exact h1
+    · by_cases hx : F32.Fin32 x
+      · refine h2 hx ?_
+        have hw := F32.bits32_lt x
+        have hl : (wideLo w).toNat ≤ 0x38800000 := by cases w <;> decide
+        unfold wideInR at hr
+        rw [BitVec.toNat_sub, BitVec.toNat_sub, e1, show (0x4b800000#32).toNat = 0x4b800000 from rfl] at hr
+        omega
+      · rw [wideOut_run, ite_eq_right]
+        · exact h1
+        · rw [e1, show (0x7f800000#32).toNat = 255 * 2 ^ 23 from rfl]
+          have := (F32.fin_iff_word x).not.1 hx
+          have := F32.bits32_lt x
+          omega
+  -- from `2^24` on: an even integer, and the zero of the sign of `x`
+  have big : ∀ {x : Binary32}, F32.Fin32 x → 0x4b800000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31 →
+      (∃ m : ℤ, F32.val x = 2 * m) ∧ ExecFloat.Binary.toNatBits (ExecFloat.Binary.ofNatBits
+        (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x80000000#32).toNat : Binary32) =
+          ExecFloat.Binary.toNatBits x / 2 ^ 31 * 2 ^ 31 := by
+    intro x hx h
+    have hz : wideArg x = ExecFloat.Binary.ofNatBits
+        (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x80000000#32).toNat := by
+      unfold wideArg; rw [ite_eq_right]; rw [e1, show (0x4b800000#32).toNat = 0x4b800000 from rfl]; omega
+    have c := F32.word_cmp32 hx (c := 0x4b800000) (by norm_num)
+    rw [show F32.wordAbs32 0x4b800000 = 2 ^ 24 by unfold F32.wordAbs32; norm_num] at c
+    rcases wideArg_spec hx with ⟨-, h1⟩ | ⟨h1, f, v, sg⟩
+    · exfalso
+      rcases Nat.lt_or_ge 0x4b800000 (ExecFloat.Binary.toNatBits x % 2 ^ 31) with h' | h'
+      · exact absurd (c.2.2 h') (not_lt.2 h1.le)
+      · exact absurd (c.2.1 (by omega)) h1.ne
+    · refine ⟨h1, ?_⟩
+      rw [← hz]
+      have h0 : ExecFloat.Binary.toNatBits (wideArg x) % 2 ^ 31 = 0 := by
+        by_contra hc; exact (F32.val_word_sign _ f).2.2.1 hc v
+      omega
+  have fin : ∀ {x : Binary32}, F32.Fin32 x →
+      (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat < (0x7f800000#32).toNat := by
+    intro x hx
+    have := (F32.fin_iff_word x).1 hx
+    rw [e1, show (0x7f800000#32).toNat = 255 * 2 ^ 23 from rfl]; omega
+  cases w
+  · obtain ⟨s1, s2, s3⟩ := hs
+    have b : ∀ {x : Binary32}, ExecFloat.Binary.toNatBits x % 2 ^ 31 < (wideLo .sin).toNat ∨
+        0x4b800000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31 → 0x4b800000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31 :=
+      fun h => h.resolve_left (Nat.not_lt_zero _)
+    refine ⟨fun x hx hn => ?_, fun x hx n hn => ?_, fun x hx => ?_⟩
+    · refine cases3 (P := fun y => F32.EnclX y.1 y.2 _) (s1 x hx hn) fun _ h => ?_
+      obtain ⟨⟨m, hm⟩, -⟩ := big hx (b h)
+      exact absurd (by rw [hm]; push_cast; ring) (hn (2 * m))
+    · refine cases3 (P := fun y => ExecFloat.Binary.toNatBits y.1 = _ ∧ ExecFloat.Binary.toNatBits y.2 = _)
+        (s2 x hx n hn) fun _ h => ?_
+      rw [wideOut_run, ite_eq_left (fin hx)]
+      exact ⟨(big hx (b h)).2, (big hx (b h)).2⟩
+    · exact cases3 (P := fun y => ExecFloat.Binary.isNaN y.1 = true ∧ ExecFloat.Binary.isNaN y.2 = true)
+        (s3 x hx) fun h => absurd h hx
+  · obtain ⟨s1, s2, s3⟩ := hs
+    obtain ⟨fo, vo⟩ := F32.of_decodes (w := 0x3f800000) (q := 1) (by decide +kernel)
+    refine ⟨fun x hx hn => ?_, fun x hx n hn => ?_, fun x hx => ?_⟩
+    · refine cases3 (P := fun y => F32.EnclX y.1 y.2 _) (s1 x hx hn) fun _ h => ?_
+      rw [wideOut_run, ite_eq_left (fin hx)]
+      dsimp only
+      have hw := F32.bits32_lt x
+      rcases h with h | h
+      · -- tiny
+        rw [show (wideLo .cos).toNat = 0x38800000 from rfl] at h
+        have ht : |F32.val x| < 1 / 2 ^ 14 := by
+          have := (F32.word_cmp32 hx (c := 0x38800000) (by norm_num)).1 h
+          rwa [show F32.wordAbs32 0x38800000 = 1 / 2 ^ 14 by unfold F32.wordAbs32; norm_num] at this
+        have key := Mathri.Cos.cosTiny_enclX_at hx (t := Real.pi * F32.val x) (by
+          rw [abs_mul, abs_of_pos Real.pi_pos]
+          have := mul_lt_mul'' Real.pi_lt_d2 ht Real.pi_pos.le (abs_nonneg _)
+          linarith only [this]) (by simp [Real.pi_ne_zero])
+        unfold Mathri.Cos.cosTinyF at key
+        rw [e1, show (1#32).toNat = 1 from rfl] at key
+        rw [BitVec.toNat_sub, e1, show (1#32).toNat = 1 from rfl, show (0x387fffff#32).toNat = 0x387fffff from rfl]
+        by_cases h0 : ExecFloat.Binary.toNatBits x % 2 ^ 31 = 0
+        · rw [ite_eq_left (by omega)] at key
+          rw [ite_eq_right (by omega)]; exact key
+        · rw [ite_eq_right (by omega)] at key
+          rw [ite_eq_left (by omega)]; exact key
+      · obtain ⟨⟨m, hm⟩, -⟩ := big hx h
+        have hc : Real.cos (Real.pi * F32.val x) = 1 := by
+          rw [hm, show Real.pi * (2 * (m : ℝ)) = m * (2 * Real.pi) by ring, Real.cos_int_mul_two_pi]
+        rw [BitVec.toNat_sub, e1, show (1#32).toNat = 1 from rfl, show (0x387fffff#32).toNat = 0x387fffff from rfl,
+          ite_eq_right (by omega), hc]
+        have := F32.enclX_self fo
+        rwa [vo, Rat.cast_one] at this
+    · refine cases3 (P := fun y => ExecFloat.Binary.toNatBits y.1 = _ ∧ ExecFloat.Binary.toNatBits y.2 = _)
+        (s2 x hx n hn) fun _ h => ?_
+      exfalso
+      rcases h with h | h
+      · rw [show (wideLo .cos).toNat = 0x38800000 from rfl] at h
+        have ht := (F32.word_cmp32 hx (c := 0x38800000) (by norm_num)).1 h
+        rw [show F32.wordAbs32 0x38800000 = 1 / 2 ^ 14 by unfold F32.wordAbs32; norm_num, hn, abs_lt] at ht
+        have h1 : (-1 : ℝ) < n := by linarith only [ht.1]
+        have h2 : (n : ℝ) < 0 := by linarith only [ht.2]
+        have h1 : (-1 : ℤ) < n := by exact_mod_cast h1
+        have h2 : n < (0 : ℤ) := by exact_mod_cast h2
+        omega
+      · obtain ⟨⟨m, hm⟩, -⟩ := big hx h
+        have : (4 * m : ℤ) = 2 * n + 1 := by
+          have : (4 * m : ℝ) = 2 * n + 1 := by linarith only [hm, hn]
+          exact_mod_cast this
+        omega
+    · exact cases3 (P := fun y => ExecFloat.Binary.isNaN y.1 = true ∧ ExecFloat.Binary.isNaN y.2 = true)
+        (s3 x hx) fun h => absurd h hx
+  · obtain ⟨s1, s2, s3, s4⟩ := hs
+    have b : ∀ {x : Binary32}, ExecFloat.Binary.toNatBits x % 2 ^ 31 < (wideLo .tan).toNat ∨
+        0x4b800000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31 → 0x4b800000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31 :=
+      fun h => h.resolve_left (Nat.not_lt_zero _)
+    refine ⟨fun x hx hn => ?_, fun x hx n hn => ?_, fun x hx n hn => ?_, fun x hx => ?_⟩
+    · refine cases3 (P := fun y => F32.EnclX y.1 y.2 _) (s1 x hx hn) fun _ h => ?_
+      obtain ⟨⟨m, hm⟩, -⟩ := big hx (b h)
+      exact absurd (by rw [hm]; push_cast; ring) (hn (4 * m))
+    · refine cases3 (P := fun y => ExecFloat.Binary.toNatBits y.1 = _ ∧ ExecFloat.Binary.toNatBits y.2 = _)
+        (s2 x hx n hn) fun _ h => ?_
+      obtain ⟨⟨m, hm⟩, hz⟩ := big hx (b h)
+      have hnm : n = 2 * m := by rw [hm] at hn; exact_mod_cast hn.symm
+      rw [wideOut_run, ite_eq_left (fin hx)]
+      have hw := F32.bits32_lt x
+      have : (ExecFloat.Binary.toNatBits x / 2 ^ 31 + n.natAbs) % 2 = ExecFloat.Binary.toNatBits x / 2 ^ 31 := by omega
+      rw [this]; exact ⟨hz, hz⟩
+    · refine cases3 (P := fun y => ExecFloat.Binary.toNatBits y.1 = _ ∧ ExecFloat.Binary.toNatBits y.2 = _)
+        (s3 x hx n hn) fun _ h => ?_
+      obtain ⟨⟨m, hm⟩, -⟩ := big hx (b h)
+      exfalso
+      have : (4 * m : ℤ) = 2 * n + 1 := by
+        have : (4 * m : ℝ) = 2 * n + 1 := by linarith only [hm, hn]
+        exact_mod_cast this
+      omega
+    · exact cases3 (P := fun y => ExecFloat.Binary.isNaN y.1 = true ∧ ExecFloat.Binary.isNaN y.2 = true)
+        (s4 x hx) fun h => absurd h hx
 
 private theorem wideOK_word {y : Binary64} (h : wideOK y) :
     0x3820000000000000 ≤ ExecFloat.Binary.toNatBits y % 2 ^ 63 ∧
@@ -452,16 +635,22 @@ private theorem wideOK_word {y : Binary64} (h : wideOK y) :
 
 /-- **The ends enclose strictly**, on any binary64 program within 8 ulps. -/
 theorem wideInFn_spec {w : PiFn} {g : Fn1D} {p : ℤ} (hp : p ≤ 3) (h : PiOn w g.run p) {lo : BitVec 32} (hlo : lo.toNat ≤ 0x4b800000)
-    {slow : Fn1I} (hs : PiSpec32In w slow.run) (gname sname name : String) :
-    PiSpec32In w (wideInFn g lo gname slow sname name).run := by
+    {slow : Fn1I} {out : Exp [.f32] (.tup [.f32, .f32])} (gname sname name : String)
+    (hs : PiSpec32In w fun x => if wideInR lo x then slow.run x else (Fn1I.mk name out).run x) :
+    PiSpec32In w (wideInFn g lo gname out slow sname name).run := by
+  -- the program where the kernel does not serve
+  obtain ⟨S, hi, ho, hs⟩ : ∃ S : Binary32 → Binary32 × Binary32, (∀ x, wideInR lo x → S x = slow.run x) ∧
+      (∀ x, ¬ wideInR lo x → S x = (Fn1I.mk name out).run x) ∧ PiSpec32In w S :=
+    ⟨_, fun x h => ite_eq_left h, fun x h => ite_eq_right h, hs⟩
   -- off the zeros and the poles
   have main : ∀ {x : Binary32} {v : ℝ}, (wideInR lo x → Acc64 (some p) (g.run (extF x)) v) → 1 / 2 ^ 149 ≤ |v| →
-      |v| ≤ 2 ^ 25 → F32.EnclX (slow.run x).1 (slow.run x).2 v →
-      F32.EnclX ((wideInFn g lo gname slow sname name).run x).1 ((wideInFn g lo gname slow sname name).run x).2 v := by
+      |v| ≤ 2 ^ 25 → F32.EnclX (S x).1 (S x).2 v →
+      F32.EnclX ((wideInFn g lo gname out slow sname name).run x).1 ((wideInFn g lo gname out slow sname name).run x).2 v := by
     intro x v ha hlo hhi hsl
     rw [wideInFn_run]
     split_ifs with hr hw
-    · replace ha := ha hr
+    · rw [hi x hr] at hsl
+      replace ha := ha hr
       refine F32.nbrSel32_enclX (fun ht => ?_) hsl
       obtain ⟨w1, w2⟩ := wideOK_word hw
       have e := acc_near ha hlo
@@ -477,8 +666,8 @@ theorem wideInFn_spec {w : PiFn} {g : Fn1D} {p : ℤ} (hp : p ≤ 3) (h : PiOn w
       refine F32.nbr_enclX32 (D := 2 ^ 30) (ε := 1 / 2 ^ 48 - 1 / 2 ^ 52) (by decide) (by norm_num) (by norm_num) ha.1
         (le_trans (by norm_num) b1) (b2.le.trans (by norm_num)) ?_ (by norm_num) ht
       linarith only [e', hvy, abs_nonneg (val (g.run (extF x)))]
-    · exact hsl
-    · exact hsl
+    · rwa [hi x hr] at hsl
+    · rwa [ho x hr] at hsl
   -- the argument of `f` in the range
   have arg : ∀ {x : Binary32}, wideInR lo x → F32.Fin32 x ∧ Fin64 (extF x) ∧ val (extF x) = F32.val x ∧
       (val (extF x) = 0 ∨ (2 : ℝ) ^ (-150 : ℤ) ≤ |val (extF x)|) ∧ |val (extF x)| < 2 ^ 43 := by
@@ -503,24 +692,24 @@ theorem wideInFn_spec {w : PiFn} {g : Fn1D} {p : ℤ} (hp : p ≤ 3) (h : PiOn w
       rw [vX]; exact this.trans (by norm_num)
   -- the slow path: out of the range, and on the words of the zeros and the infinities
   have off : ∀ {x : Binary32}, (wideInR lo x → ¬ wideOK (g.run (extF x))) →
-      (wideInFn g lo gname slow sname name).run x = slow.run x := by
+      (wideInFn g lo gname out slow sname name).run x = S x := by
     intro x hx; rw [wideInFn_run]
     split_ifs with hr hw
     · exact absurd hw (hx hr)
-    · rfl
-    · rfl
+    · exact (hi x hr).symm
+    · exact (ho x hr).symm
   have offz : ∀ {x : Binary32} {s : ℕ}, s < 2 →
       (wideInR lo x → ExecFloat.Binary.toNatBits (g.run (extF x)) = s * 2 ^ 63) →
-      (wideInFn g lo gname slow sname name).run x = slow.run x := fun hs e => off fun hr hw => by
+      (wideInFn g lo gname out slow sname name).run x = S x := fun hs e => off fun hr hw => by
     obtain ⟨w1, -⟩ := wideOK_word hw
     rw [e hr] at w1; omega
   have offi : ∀ {x : Binary32} {s : ℕ}, s < 2 →
       (wideInR lo x → ExecFloat.Binary.toNatBits (g.run (extF x)) = 0x7ff0000000000000 + s * 2 ^ 63) →
-      (wideInFn g lo gname slow sname name).run x = slow.run x := fun hs e => off fun hr hw => by
+      (wideInFn g lo gname out slow sname name).run x = S x := fun hs e => off fun hr hw => by
     obtain ⟨-, w2⟩ := wideOK_word hw
     rw [e hr] at w2; omega
   have offn : ∀ {x : Binary32}, ¬ F32.Fin32 x →
-      (wideInFn g lo gname slow sname name).run x = slow.run x := fun hx => off fun hr => absurd (arg hr).1 hx
+      (wideInFn g lo gname out slow sname name).run x = S x := fun hx => off fun hr => absurd (arg hr).1 hx
   have one : ∀ {v : ℝ}, |v| ≤ 1 → |v| ≤ 2 ^ 25 := fun h => h.trans (by norm_num)
   cases w
   · obtain ⟨s1, s2, s3⟩ := hs
