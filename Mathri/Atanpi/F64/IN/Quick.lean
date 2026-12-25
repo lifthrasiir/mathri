@@ -8,14 +8,14 @@ own, `Mathri.Atanpi.rowInF`): the kernel `s + L` of the first stage of `atanpi_c
       [s + (L - w), s + (L + w)] if they are neighbours in one binade, else slow(x)
     else slow(x)
 
-`slow` is the whole program before, called cold. The fast path needs no axiom.
+`slow` is the whole program before, called cold, around constants (`Mathri.Atanpi.F64.IN.Const`). The fast path needs no axiom.
 -/
 module
 
 public import Mathri.Atan.F64.CR.ZFn
 public import Mathri.F64.NbrIR
 public import Mathri.F64.Word
-public import Mathri.IR.Cold
+public import Mathri.Atanpi.F64.IN.Const
 import Mathri.Atan.F64.FnEval
 import Mathri.F64.Err
 import Mathri.F64.Exact
@@ -36,15 +36,15 @@ def quickInF (lo len Kw : BitVec 64) (P : Binary64 → Binary64 × Binary64)
   if (absW x - lo).toNat < len.toNat then nbrSelS (nbrAB Kw (P x).1 (P x).1 (P x).2) (slow x)
   else slow x
 
-/-- The program: `P` on `[|x|'s word, x's word, x]`. -/
-def quickInIR (lo len Kw : BitVec 64) (P : Exp [.u64, .u64, .f64] (.tup [.f64, .f64])) (slow : Fn1DI)
-    (slowName : String) : Exp [.f64] (.tup [.f64, .f64]) :=
+/-- The program: `P` on `[|x|'s word, x's word, x]`, `S` the program of the slow path. -/
+def quickInIR (lo len Kw : BitVec 64) (P : Exp [.u64, .u64, .f64] (.tup [.f64, .f64])) 
+    (S : {Γ : List Ty} → Exp Γ .f64 → Exp Γ (.tup [.f64, .f64])) : Exp [.f64] (.tup [.f64, .f64]) :=
   .let_ (.bits64 (v# 0))
   (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.expect (.ult (.isub (v# 0) (.word lo)) (.word len)) true)
     -- [L, s, ax, ux, x], then [hi, lo, w, L, s, ax, ux, x]
-    (.unpack P (nbrABIR Kw (.succ .zero) (.succ .zero) .zero (slow.cold slowName (v# 7))))
-    (slow.cold slowName (v# 2))))
+    (.unpack P (nbrABIR Kw (.succ .zero) (.succ .zero) .zero (S (v# 7))))
+    (S (v# 2))))
 
 /-- The pair of a kernel with the sign of `x`, whose word is variable 2 of the kernel's scope. -/
 def sgnPairIR {Γ : List Ty} {t s : Ty} (k : Exp (t :: s :: .u64 :: Γ) (.tup [.f64, .f64])) :
@@ -62,13 +62,14 @@ theorem sgnPairIR_eval {Γ : List Ty} {t s : Ty} (pool : Nat → Binary32)
   rfl
 
 theorem quickInIR_run {lo len Kw : BitVec 64} {P : Exp [.u64, .u64, .f64] (.tup [.f64, .f64])}
-    {p : Binary64 → Binary64 × Binary64} (slow : Fn1DI) (slowName name : String)
+    {p : Binary64 → Binary64 × Binary64} {S : {Γ : List Ty} → Exp Γ .f64 → Exp Γ (.tup [.f64, .f64])}
+    {slow : Binary64 → Binary64 × Binary64} (hs : Rest64 S slow) (name : String)
     (hP : ∀ x : Binary64, P.evalP (fun w => ExecFloat.Binary.ofNatBits w)
       (.cons (absW x) (.cons (bits64 x) (.cons x .nil))) = ((p x).1, (p x).2, ())) :
-    (⟨name, quickInIR lo len Kw P slow slowName⟩ : Fn1DI).run = quickInF lo len Kw p slow.run := by
+    (⟨name, quickInIR lo len Kw P S⟩ : Fn1DI).run = quickInF lo len Kw p slow := by
   funext x
-  have key : (quickInIR lo len Kw P slow slowName).evalP (fun w => ExecFloat.Binary.ofNatBits w)
-      (.cons x .nil) = ((quickInF lo len Kw p slow.run x).1, (quickInF lo len Kw p slow.run x).2, ()) := by
+  have key : (quickInIR lo len Kw P S).evalP (fun w => ExecFloat.Binary.ofNatBits w)
+      (.cons x .nil) = ((quickInF lo len Kw p slow x).1, (quickInF lo len Kw p slow x).2, ()) := by
     unfold quickInIR quickInF
     rw [a64let_eval, a64let_eval]
     by_cases h : (absW x - lo).toNat < len.toNat
@@ -78,15 +79,14 @@ theorem quickInIR_run {lo len Kw : BitVec 64} {P : Exp [.u64, .u64, .f64] (.tup 
       · change (nbrABIR _ _ _ _ _).evalP _ (Env.pushT (P.evalP _ (.cons (absW x)
           (.cons (bits64 x) (.cons x .nil)))) _) = _
         rw [hP]
-        exact nbrABIR_eval (z := slow.run x) Kw _ _ _ _ (fun a b c => rfl)
+        exact nbrABIR_eval (z := slow x) Kw _ _ _ _ (fun a b c => hs _ _ _ rfl)
     · rw [ite_eq_right h]
       refine (a64ite_F _ ?_).trans ?_
       · exact decide_eq_false h
-      · rfl
+      · exact hs _ _ _ rfl
   unfold Fn1DI.run Exp.eval
   dsimp only
   rw [key]
-  rfl
 
 /-! ## The promise -/
 

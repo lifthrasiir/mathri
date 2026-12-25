@@ -57,10 +57,10 @@ private theorem triple_near {x : Binary64} (hx : Fin64 x)
 /-- `mathri_asinpi_in` with FMA. -/
 def asinpi_in : CertifiedAsinpiIn where
   fn := ⟨"mathri_asinpi_in", rowInIR 0x3e50000000000000#64 0x01a0000000000000#64
-    (tripleIR CR.RowGen.W) AsinGen.asinpi_in.fn "asinpi_in_full"⟩
+    (tripleIR CR.RowGen.W) (AsinGen.asinpi_in.fn.cold "asinpi_in_full")⟩
   theorem_ := "Mathri.Atanpi.F64.IN.AsinRowGen.asinpi_in"
   sound := by
-    rw [rowInIR_run _ _ _ (tripleIR_eval _)]
+    rw [rowInIR_run (rest64_cold _ _) _ (tripleIR_eval _)]
     obtain ⟨h, h1, h2⟩ := AsinGen.asinpi_in.sound
     have out : ∀ x : Binary64, ¬ (0x3e50000000000000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 ∧
         ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3ff0000000000000) →

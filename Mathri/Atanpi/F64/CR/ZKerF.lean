@@ -206,8 +206,8 @@ theorem ap64KZ_spec {a : Binary64} (fa : Fin64 a) (h0 : 1 / 2 ^ 56 ≤ val a)
   · linarith only [hAκ1]
   · exact hL
 
-/-- **The first stage below the table**, for `2^-28 ≤ a ≤ 1/252`. -/
-theorem ap64KZ0_spec {a : Binary64} (fa : Fin64 a) (h0 : 1 / 2 ^ 28 ≤ val a)
+/-- **The first stage below the table**, for `2^-122 ≤ a ≤ 1/252`. -/
+theorem ap64KZ0_spec {a : Binary64} (fa : Fin64 a) (h0 : 1 / 2 ^ 122 ≤ val a)
     (h1 : val a ≤ 1 / 252) :
     ZNear (1 / 2 ^ 64) (ap64KZ0 a).1 (ap64KZ0 a).2 (atanpiR (val a)) ∧
       |val (ap64KZ0 a).2| ≤ |atanpiR (val a)| / 2 ^ 15 := by
