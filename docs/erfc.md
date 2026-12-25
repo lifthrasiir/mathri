@@ -171,7 +171,7 @@ As for `erf` ([erf.md](erf.md#_p0-_p4-and-_in)), in round-to-nearest, with FMA (
     |x| < 2^-30:     1 - x·RN(2/√π), and NaN for NaN
     the rest:        the big path of the program above, as the function `erfc_big`
 
-The SPMD versions choose among the first three without a branch and run the big path only for a lane that needs it.
+The SPMD versions choose among the first three without a branch and run the big path only for a lane that needs it. As in `erf`, the product takes `0` for `x` from `2^-30` on.
 
 * **`mathri_erfc_p0`** (`Mathri.Erfc.F64.P0.Row.Gen`): the first stage of `_cr` without its rounding test, for `|x| ≥ 2^-30` and `-95.5/16 < x < 32.5/16`.
 * **`mathri_erfc_in`** (`Mathri.Erfc.F64.IN.Row.Gen`): the same kernel value and range with the neighbour test, its `w` from the constant of the row's rounding test for the sign of `x`, from `|x| = 2^-60` on. Where the ends are those next to `0`, `1` or `2` they are constants (`Mathri.Erfc.erfcInTail`); the other inputs, and those that fail the test, take the program below, `mathri_erfc_in_full`.
