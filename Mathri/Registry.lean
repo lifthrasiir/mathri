@@ -1609,7 +1609,8 @@ def tgammaf : Fam where
 
 /-- `p3`, `p0` and `cr`, each with a variant with FMA and one without: one table of cells
 (`Mathri.Tgamma.F64.Quick`) on `-1.59 < x < 2.4`, in plain binary64 (`p3`), in double-double (`p0`)
-and with a rounding test (`cr`), all in front of the same cold program for every input. -/
+and with a rounding test (`cr`), in front of a program for every input: `cr`'s own, and for `p3` and
+`p0` one with no axiom (`P0.GenFree`). -/
 def tgamma : Fam where
   F := Tgamma.tgamma64
   ladder := [prog Tgamma.ofTgamma Tgamma.F64.P3.Gen.p3, prog Tgamma.ofTgamma Tgamma.F64.P0.Gen.p0,
