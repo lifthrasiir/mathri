@@ -432,6 +432,11 @@ public import Mathri.Atan.F64.CR.FnEval
 public import Mathri.Atan.F64.CR.FnK2
 public import Mathri.Atan.F64.CR.FnK2D
 public import Mathri.Atan.F64.CR.FnRun
+public import Mathri.Atan.F64.CR.GeoAsinData
+public import Mathri.Atan.F64.CR.GeoErr
+public import Mathri.Atan.F64.CR.GeoFn
+public import Mathri.Atan.F64.CR.GeoGen
+public import Mathri.Atan.F64.CR.GeoSpec
 public import Mathri.Atan.F64.CR.Inst
 public import Mathri.Atan.F64.CR.LinAsin
 public import Mathri.Atan.F64.CR.LinAtan
