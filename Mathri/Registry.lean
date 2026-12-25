@@ -1094,7 +1094,8 @@ def log2p1f : Fam where
   -- `p0` and `cr` in SPMD code on x86: both arms of the kernel (docs/log2p1f.md)
   ladderX86 := [
     prog Log2p1.ofLog2p1f Log2p1.F32.P16.Gen.p16,
-    prog Log2p1.ofLog2p1f Log2p1.F32.P6.Gen.p6,
+    rungAt (.p 6) (progV Log2p1.ofLog2p1fCR Log2p1.F32.CR.LK.Gen.cr Log2p1.F32.CR.GenFma.cr)
+      (prog Log2p1.ofLog2p1f Log2p1.F32.P6.Gen.p6),
     rungAt .cr (progV Log2p1.ofLog2p1fCR Log2p1.F32.CR.LK.Gen.cr Log2p1.F32.CR.GenFma.cr)
       (prog Log2p1.ofLog2p1fCR Log2p1.F32.CR.GenV.cr)]
   ladderNoFma := [prog Log2p1.ofLog2p1f Log2p1.F32.P16.Gen.p16NoFma,
