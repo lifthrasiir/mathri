@@ -25,6 +25,8 @@ import Mathri.F64.Word
 import Mathri.F64.Err
 import Mathri.F64.EFT
 import Mathri.F64.Exact
+import Mathri.F64.FastSum
+import Mathri.F64.PiDistHCert
 import Mathri.Real.PiBounds
 
 @[expose] public section
@@ -71,10 +73,12 @@ structure ShInN (i : BitVec 32) (kf r1 : Binary64) (K k : ℤ) (ρ : ℝ) : Prop
   bk : |(k : ℝ)| ≤ 83445
   fr : Fin64 r1
   vr : val r1 = ρ + k * (Real.pi / 128 - qM1)
+  /-- `r1` is on a grid coarse enough for `r1 - r` to be exact. -/
+  gr : (∃ j : ℤ, val r1 = j * 2 ^ (-59 : ℤ)) ∨ k = 0
   bρ : |ρ| ≤ 12273 / 1000000
   hρ : |ρ| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10)
   /-- What errs in proportion to `k` is small against the result. -/
-  rel : |(k : ℝ)| ≤ 2 ^ 80 *
+  rel : |(k : ℝ)| ≤ 2 ^ 78 *
     (|Real.sin (K * Real.pi / 128 + ρ)| * |Real.cos (K * Real.pi / 128 + ρ)|)
 
 /-- **A kernel's promise**: within `2^p` ulps of `sin(Kπ/128 + ρ)`. -/
@@ -283,6 +287,36 @@ private theorem shn_r1_grid {X : ℝ} {K : ℤ} (hX : OnGrid X) (hKb : |(K : ℝ
     exact_mod_cast this
   · rw [h]; simp only [Int.cast_zero, zero_mul, sub_zero]; exact hX
 
+/-- `ShInN.rel` for the row `k` itself: `2x` is `17·2^-64` away from the multiples of `π`. -/
+private theorem shn_k_rel {X ρ : ℝ} {k : ℤ} (hX : OnGrid X) (hhi : |X| < 2 ^ 11) (hk : |(k : ℝ)| ≤ 83445)
+    (hρ : |ρ| ≤ 12273 / 1000000) (e : ρ = X - k * Real.pi / 128) :
+    |(k : ℝ)| ≤ 2 ^ 78 * (|Real.sin X| * |Real.cos X|) := by
+  by_cases hk0 : k = 0
+  · rw [hk0]; simp only [Int.cast_zero, abs_zero]; positivity
+  have hk1 : (1 : ℝ) ≤ |(k : ℝ)| := by
+    rw [← Int.cast_abs]; exact_mod_cast Int.one_le_abs hk0
+  have hp := Real.pi_gt_d4
+  have hp4 := Real.pi_lt_d4
+  have hs : |Real.sin X| * |Real.cos X| = |Real.sin (2 * X)| / 2 := by
+    rw [Real.sin_two_mul, abs_mul, abs_mul, abs_two]; ring
+  obtain ⟨m, hm, -⟩ := sin_ge_dist (2 * X)
+  have hd : 17 / 2 ^ 64 ≤ |2 * X - m * Real.pi| := by
+    by_cases hm0 : m = 0
+    · have h1 : |(k : ℝ) * (Real.pi / 128)| ≤ |X| + |ρ| := by
+        rw [show (k : ℝ) * (Real.pi / 128) = X - ρ by rw [e]; ring]; exact abs_sub _ _
+      rw [abs_mul, abs_of_pos (by positivity : (0 : ℝ) < Real.pi / 128)] at h1
+      have h2 := mul_le_mul_of_nonneg_right hk1 (by positivity : (0 : ℝ) ≤ Real.pi / 128)
+      rw [hm0, Int.cast_zero, zero_mul, sub_zero, abs_mul, abs_two]
+      linarith only [h1, h2, hρ, hp]
+    · refine Mathri.F64.PiDistHCert.pi_dist (onGrid_two_mul hX) ?_ m hm0
+      rw [abs_mul, abs_two]
+      exact (show 2 * |X| < 2 ^ 12 by linarith only [hhi]).trans (by norm_num)
+  have h2 : 63 / 100 ≤ 2 / Real.pi := by
+    rw [le_div_iff₀ Real.pi_pos]; linarith only [hp4]
+  have h3 := mul_le_mul h2 hd (by norm_num) (by positivity)
+  rw [hs]
+  linarith only [h3, hm, hk]
+
 /-- **The reduction.** -/
 theorem shnRed_spec {x : Binary64} (hx : Fin64 x) (hhi : |val x| < 2 ^ 11) (off : BitVec 32)
     (ho : off = 0#32 ∨ off = 64#32) :
@@ -292,7 +326,7 @@ theorem shnRed_spec {x : Binary64} (hx : Fin64 x) (hhi : |val x| < 2 ^ 11) (off 
   obtain ⟨k, hidx, hkff, hkv, hKp, hKb⟩ := shn_index hx hhi'
   obtain ⟨⟨f1, v1⟩, -, -⟩ := m_vals
   obtain ⟨hrb, hr0⟩ := shn_r_bounds hhi' hKp
-  obtain ⟨hz1, j, -, hg⟩ := shn_r1_grid (onGrid_val hx) hKb hKp hr0
+  obtain ⟨hz1, j, hj, hg⟩ := shn_r1_grid (onGrid_val hx) hKb hKp hr0
   have hd : (shnRed x).2 = ((shnRed x).1 - ExecFloat.Binary.ofNatBits wC,
       x - ((shnRed x).1 - ExecFloat.Binary.ofNatBits wC) * ExecFloat.Binary.ofNatBits wM1) := rfl
   rw [hd]
@@ -313,13 +347,14 @@ theorem shnRed_spec {x : Binary64} (hx : Fin64 x) (hhi : |val x| < 2 ^ 11) (off 
     rw [vp]; exact fin_le (by linarith only [hz1]))
   have vr : val (x - kf * ExecFloat.Binary.ofNatBits wM1) = val x - k * qM1 := by
     rw [sub_exact fr (by rw [vp]; exact hg), vp]
-  refine ⟨k, ⟨?_, hkff, hkv, hKb, fr, by rw [vr]; ring, hr0, ?_, ?_⟩⟩
+  refine ⟨k, ⟨?_, hkff, hkv, hKb, fr, by rw [vr]; ring,
+    hj.imp (fun h => ⟨j, by rw [vr, h]⟩) id, hr0, ?_, ?_⟩⟩
   · rw [BitVec.toNat_add, BitVec.toNat_setWidth, BitVec.toNat_ofNat]
     have := toNatBits_lt64 (shnRed x).1
     omega
   · have := Real.pi_pos
     exact hrb.trans (mul_le_mul_of_nonneg_left (by norm_num) (by positivity))
-  · have g := k_rel (onGrid_val hx) (hhi.trans (by norm_num)) hr0 rfl
+  · have g := shn_k_rel (onGrid_val hx) hhi hKb hr0 rfl
     rcases ho with rfl | rfl
     · have e : ((k + ((0#32).toNat : ℤ) : ℤ) : ℝ) * Real.pi / 128 + (val x - k * Real.pi / 128) = val x := by
         simp
