@@ -228,8 +228,9 @@ private theorem big_part {x g : Binary64} {G : ℝ} (hx : Fin64 x) (h : c708 < x
   rw [c400_spec.2] at hA
   rw [d2] at hB
   have hf : Factors g (e.fn.run c400) (e.fn.run (cut x - c800)) (e.fn.run c400) G
-      (Real.exp (val (cut x) - 800)) (Real.exp 400) :=
-    { hs := hg, hA := hA, hB := hB, hH := hA.mono (le_add_of_nonneg_right (by positivity)),
+      (Real.exp (val (cut x) - 800)) (Real.exp 400) uu uu :=
+    { hs := hg.mono (le_add_of_nonneg_right (by positivity)), hA := hA, hB := hB, hH := hA,
+      kB0 := by positivity, kB1 := by norm_num [uu], kH0 := by positivity, kH1 := by norm_num [uu],
       g1 := h1, g0 := fun _ => h0
       b0 := by
         have h2 := exp_le_two_pow 150 (a := -(val (cut x) - 800)) (by norm_num; linarith only [hlo])
@@ -237,8 +238,8 @@ private theorem big_part {x g : Binary64} {G : ℝ} (hx : Fin64 x) (h : c708 < x
         rw [show (-150 : ℤ) = -((150 : ℕ) : ℤ) by norm_num, zpow_neg, zpow_natCast]
         exact inv_le_of_inv_le₀ (Real.exp_pos _) h2
       h0 := by
-        rw [show (500 : ℤ) = ((500 : ℕ) : ℤ) by norm_num, zpow_natCast]
-        exact two_pow_le_exp 500 (by norm_num) }
+        rw [show (400 : ℤ) = ((400 : ℕ) : ℤ) by norm_num, zpow_natCast]
+        exact two_pow_le_exp 400 (by norm_num) }
   have hprod : G * Real.exp 400 * Real.exp (val (cut x) - 800) * Real.exp 400 =
       Real.exp (val (cut x)) * G := by
     rw [show val (cut x) = 400 + (val (cut x) - 800) + 400 by ring, Real.exp_add, Real.exp_add,
@@ -246,7 +247,7 @@ private theorem big_part {x g : Binary64} {G : ℝ} (hx : Fin64 x) (h : c708 < x
     ring
   unfold four
   rcases f2 with ⟨h', -⟩ | ⟨h', h2⟩
-  · have := four_close hf
+  · have := four_close (p := 3) (by norm_num [uu]) hf
     rwa [hprod, h'] at this
   · rw [h'] at hprod
     have hv : (2 : ℝ) ^ 1026 ≤ |Real.exp 1500 * G| := by

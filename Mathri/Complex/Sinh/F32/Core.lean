@@ -163,15 +163,13 @@ private theorem mul_pos_of {F : ℝ → ℝ} (hF : F = Real.sinh ∨ F = Real.co
     · exact mul_pos_of_neg_of_neg (Real.sinh_neg_iff.2 h1) (Real.sinh_neg_iff.2 h2)
   · exact mul_pos (Real.cosh_pos _) (Real.cosh_pos _)
 
-/-- One part: `F` is `sinh` or `cosh`, `G` is `sin` or `cos` at a binary32 `y`. -/
-theorem part32 {F : ℝ → ℝ} {x : Binary32} {fa gb : Binary64} {G : ℝ} (hx : F32.Fin32 x)
-    (hF : F = Real.sinh ∨ F = Real.cosh) (hfa : Rel fa (F (val (cutF (extF x)))) uu)
-    (hgb : Rel gb G uu) (hG1 : |G| ≤ 1) (hG : G = 0 ∨ (2 : ℝ) ^ (-150 : ℤ) ≤ |G|) :
-    Close32 (rndF (fa * gb)) (F (F32.val x) * G) 0 := by
-  obtain ⟨fx, vx⟩ := F64.ext_spec hx
-  obtain ⟨f1, f2, f3⟩ := cutF_spec fx
-  rw [vx] at f3
-  set t := val (cutF (extF x))
+/-- One part: `F` is `sinh` or `cosh` at `X`, computed at `t`, which is `X` or a cut of it, and `G`
+is `sin` or `cos`. -/
+theorem part_cut {F : ℝ → ℝ} {t X : ℝ} {fa gb : Binary64} {G : ℝ}
+    (hF : F = Real.sinh ∨ F = Real.cosh) (hfa : Rel fa (F t) (2 ^ (-40 : ℤ))) (hgb : Rel gb G uu)
+    (hG1 : |G| ≤ 1) (hG : G = 0 ∨ (2 : ℝ) ^ (-150 : ℤ) ≤ |G|) (f2 : |t| ≤ 205)
+    (f3 : t = X ∨ (200 ≤ |t| ∧ |t| ≤ |X| ∧ 0 < t * X))
+    (hX : t = 0 ∨ (2 : ℝ) ^ (-149 : ℤ) ≤ |t|) : Close32 (rndF (fa * gb)) (F X * G) 0 := by
   have hle : ∀ a : ℝ, |F a| ≤ Real.cosh a := fun a => by
     rcases hF with rfl | rfl
     · exact abs_sinh_le_cosh a
@@ -184,9 +182,7 @@ theorem part32 {F : ℝ → ℝ} {x : Binary32} {fa gb : Binary64} {G : ℝ} (hx
       · left; rw [h0, Real.sinh_zero]
       · right
         refine le_trans ?_ (abs_le_abs_sinh t)
-        rcases f3 with h | ⟨h, -⟩
-        · rw [h] at h0 ⊢; exact min32 hx h0
-        · rw [h]; norm_num
+        exact hX.resolve_left h0
     · right
       rw [abs_of_pos (Real.cosh_pos t)]
       exact le_trans (by norm_num) (Real.one_le_cosh t)
@@ -202,7 +198,7 @@ theorem part32 {F : ℝ → ℝ} {x : Binary32} {fa gb : Binary64} {G : ℝ} (hx
         _ ≤ _ := mul_le_mul h h' (by positivity) (abs_nonneg _)
     · calc |F t| * |G| ≤ 2 ^ 300 * 1 := mul_le_mul hup hG1 (abs_nonneg _) (by positivity)
         _ ≤ _ := by rw [mul_one]; exact pow_le_pow_right₀ (by norm_num) (by norm_num)
-  have hw : Rel (fa * gb) (F t * G) (2 ^ (-50 : ℤ)) :=
+  have hw : Rel (fa * gb) (F t * G) (2 ^ (-39 : ℤ)) :=
     hfa.mul hgb (by positivity) (by norm_num [uu]) hn (by norm_num [uu])
   rcases f3 with h | ⟨h1, h2, h3⟩
   · rw [h] at hw
@@ -212,13 +208,13 @@ theorem part32 {F : ℝ → ℝ} {x : Binary32} {fa gb : Binary64} {G : ℝ} (hx
     exact hw.close32 (by norm_num)
   have hbig : (2 : ℝ) ^ 280 ≤ |F t| := by
     rcases hF with rfl | rfl
-    · exact sinh_ge 280 (by rw [h1]; norm_num)
-    · refine (sinh_ge 280 (t := t) (by rw [h1]; norm_num)).trans ?_
+    · exact sinh_ge 280 (le_trans (by norm_num) h1)
+    · refine (sinh_ge 280 (t := t) (le_trans (by norm_num) h1)).trans ?_
       rw [abs_of_pos (Real.cosh_pos t)]; exact abs_sinh_le_cosh t
   have hG0 : G ≠ 0 := by
     rintro rfl; rw [abs_zero] at h'; exact absurd h' (not_le.2 (by positivity))
-  have hmono : |F t| ≤ |F (F32.val x)| := abs_mono hF (by rw [h1]; exact h2.le)
-  have hsign : 0 < F t * F (F32.val x) := mul_pos_of hF h3
+  have hmono : |F t| ≤ |F (X)| := abs_mono hF h2
+  have hsign : 0 < F t * F (X) := mul_pos_of hF h3
   refine close32_big (v := F t * G) (hw.mono (by norm_num)) ?_ ?_ ?_
   · rw [abs_mul]
     calc (2 : ℝ) ^ 130 = 2 ^ 280 * 2 ^ (-150 : ℤ) := by
@@ -228,6 +224,23 @@ theorem part32 {F : ℝ → ℝ} {x : Binary32} {fa gb : Binary64} {G : ℝ} (hx
     exact mul_le_mul_of_nonneg_right hmono (abs_nonneg _)
   · have := mul_pos hsign (mul_self_pos.2 hG0)
     linarith only [this]
+
+/-- One part of `csinhf` or `ccoshf`: `G` is `sin` or `cos` at a binary32 `y`. -/
+theorem part32 {F : ℝ → ℝ} {x : Binary32} {fa gb : Binary64} {G : ℝ} (hx : F32.Fin32 x)
+    (hF : F = Real.sinh ∨ F = Real.cosh) (hfa : Rel fa (F (val (cutF (extF x)))) uu)
+    (hgb : Rel gb G uu) (hG1 : |G| ≤ 1) (hG : G = 0 ∨ (2 : ℝ) ^ (-150 : ℤ) ≤ |G|) :
+    Close32 (rndF (fa * gb)) (F (F32.val x) * G) 0 := by
+  obtain ⟨fx, vx⟩ := F64.ext_spec hx
+  obtain ⟨-, f2, f3⟩ := cutF_spec fx
+  rw [vx] at f3
+  refine part_cut hF (hfa.mono (by norm_num [uu])) hgb hG1 hG (f2.trans (by norm_num))
+    (f3.imp id fun h => ⟨h.1.ge, by rw [h.1]; exact h.2.1.le, h.2.2⟩) ?_
+  by_cases h0 : val (cutF (extF x)) = 0
+  · exact .inl h0
+  right
+  rcases f3 with h | ⟨h, -⟩
+  · rw [h] at h0 ⊢; exact min32 hx h0
+  · rw [h]; norm_num
 
 /-! ## The values of the arms -/
 

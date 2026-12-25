@@ -193,29 +193,26 @@ theorem half_A : Fin64 (e.run c400 * chalf) ∧ val (e.run c400 * chalf) = val (
     exact zpow_lt_one_of_neg₀ (by norm_num) (by norm_num)
   linarith only [hv, h9, h10, h11]
 
-/-- The factors where `|x| ≤ 1500`, for `C = e^|x|/2·(1 + d)`. -/
-theorem factors {s : Binary64} {g t d : ℝ} {a : Binary64} (fa : Fin64 a) (va : val a = t)
-    (h1 : 700 ≤ t) (h2 : t ≤ 1500) (hd : |d| ≤ 2 ^ (-100 : ℤ)) (hs : Rel s g uu) (g1 : |g| ≤ 1)
-    (g0 : g ≠ 0 → (2 : ℝ) ^ (-1075 : ℤ) ≤ |g|) :
-    Factors s (e.run c400) (e.run (a - c800)) (e.run c400 * chalf) g (Real.exp (t - 800))
-      (Real.exp 400 / 2 * (1 + d)) := by
-  have hr : |val a - val c800| ≤ 700 := by
-    rw [va, c800_spec.2, abs_le]; exact ⟨by linarith only [h1], by linarith only [h2]⟩
-  have f1 : Fin64 (a - c800) := F64.sub_fin fa c800_spec.1 (hr.trans (by
-    refine le_trans (b := (2 : ℝ) ^ (10 : ℤ)) (by norm_num) ?_
-    exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)))
-  have v1 : val (a - c800) = t - 800 := by
-    rw [F64.sub_val f1, F64.sterbenz (F64.onGrid_val fa) (F64.onGrid_val c800_spec.1)
-      (by rw [va, c800_spec.2]; linarith only [h2]) (by rw [va, c800_spec.2]; linarith only [h1]),
-      va, c800_spec.2]
-  have hB := rel_exp he f1 (by rw [v1, ← va]; rw [c800_spec.2] at hr; exact hr)
-  rw [v1] at hB
+/-- `exp` up to 709. -/
+theorem rel_exp709 {x : Binary64} (hx : Fin64 x) (h1 : -700 ≤ val x) (h2 : val x ≤ 709) :
+    Rel (e.run x) (Real.exp (val x)) uu := by
+  by_cases h : val x ≤ 700
+  · exact rel_exp he hx (abs_le.2 ⟨h1, h⟩)
+  refine .of_rn (he.1 x hx (by linarith only [h2, Real.log_two_gt_d9])) (.inr ?_)
+  rw [abs_of_pos (Real.exp_pos _)]
+  exact (zpow_le_one_of_nonpos₀ (by norm_num) (by norm_num)).trans
+    (Real.one_le_exp (by linarith only [h]))
+
+/-- The factor `e^400/2`, for one near it. -/
+theorem rel_H {d : ℝ} (hd : |d| ≤ 2 ^ (-100 : ℤ)) :
+    Rel (e.run c400 * chalf) (Real.exp 400 / 2 * (1 + d)) (uu + 2 ^ (-90 : ℤ)) ∧
+      (2 : ℝ) ^ (500 : ℤ) ≤ Real.exp 400 / 2 * (1 + d) := by
   have hA := rel_A he
   obtain ⟨fH, vH⟩ := half_A he
   have hE := Real.exp_pos (400 : ℝ)
   have hd' : |d| ≤ 1 / 2 ^ 100 := hd.trans (by norm_num)
   obtain ⟨d1, d2⟩ := abs_le.1 hd'
-  refine ⟨hs, hA, hB, ⟨fH, ?_⟩, g1, g0, ?_, ?_⟩
+  refine ⟨⟨fH, ?_⟩, ?_⟩
   · have hpos : 0 < Real.exp 400 / 2 * (1 + d) :=
       mul_pos (by positivity) (by norm_num at d1; linarith only [d1])
     have h3 := hA.2
@@ -232,9 +229,6 @@ theorem factors {s : Binary64} {g t d : ℝ} {a : Binary64} (fa : Fin64 a) (va :
     rw [uu_eq] at h3 ⊢
     norm_num at h3 h6 h7 ⊢
     linarith only [h3, h5, h6, h7, hE]
-  · rw [show t - 800 = -(800 - t) by ring, Real.exp_neg,
-      show (-150 : ℤ) = -((150 : ℕ) : ℤ) by norm_num, zpow_neg, zpow_natCast]
-    exact inv_anti₀ (Real.exp_pos _) (exp_le_two_pow 150 (by norm_num; linarith only [h1]))
   · have h3 := (exp400).1
     have h4 : (2 : ℝ) ^ (500 : ℤ) * 4 ≤ 2 ^ 576 := by
       rw [show (4 : ℝ) = 2 ^ (2 : ℤ) by norm_num, ← zpow_add₀ (by norm_num), ← zpow_natCast]
@@ -244,6 +238,31 @@ theorem factors {s : Binary64} {g t d : ℝ} {a : Binary64} (fa : Fin64 a) (va :
     generalize (2 : ℝ) ^ (500 : ℤ) = q at h4 ⊢
     generalize (2 : ℝ) ^ 576 = r at h3 h4
     linarith only [h3, h4, h5]
+
+/-- The factors where `|x| ≤ 1500`, for `C = e^|x|/2·(1 + d)`. -/
+theorem factors {s : Binary64} {g t d : ℝ} {a : Binary64} (fa : Fin64 a) (va : val a = t)
+    (h1 : 700 ≤ t) (h2 : t ≤ 1500) (hd : |d| ≤ 2 ^ (-100 : ℤ)) (hs : Rel s g uu) (g1 : |g| ≤ 1)
+    (g0 : g ≠ 0 → (2 : ℝ) ^ (-1075 : ℤ) ≤ |g|) :
+    Factors s (e.run c400) (e.run (a - c800)) (e.run c400 * chalf) g (Real.exp (t - 800))
+      (Real.exp 400 / 2 * (1 + d)) uu (uu + 2 ^ (-90 : ℤ)) := by
+  have hr : |val a - val c800| ≤ 700 := by
+    rw [va, c800_spec.2, abs_le]; exact ⟨by linarith only [h1], by linarith only [h2]⟩
+  have f1 : Fin64 (a - c800) := F64.sub_fin fa c800_spec.1 (hr.trans (by
+    refine le_trans (b := (2 : ℝ) ^ (10 : ℤ)) (by norm_num) ?_
+    exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)))
+  have v1 : val (a - c800) = t - 800 := by
+    rw [F64.sub_val f1, F64.sterbenz (F64.onGrid_val fa) (F64.onGrid_val c800_spec.1)
+      (by rw [va, c800_spec.2]; linarith only [h2]) (by rw [va, c800_spec.2]; linarith only [h1]),
+      va, c800_spec.2]
+  have hB := rel_exp he f1 (by rw [v1, ← va]; rw [c800_spec.2] at hr; exact hr)
+  rw [v1] at hB
+  have hH := rel_H he hd
+  refine ⟨hs.mono (by norm_num [uu]), rel_A he, hB, hH.1, by positivity, by norm_num [uu],
+    by positivity, by norm_num [uu], g1, g0, ?_, ?_⟩
+  · rw [show t - 800 = -(800 - t) by ring, Real.exp_neg,
+      show (-150 : ℤ) = -((150 : ℕ) : ℤ) by norm_num, zpow_neg, zpow_natCast]
+    exact inv_anti₀ (Real.exp_pos _) (exp_le_two_pow 150 (by norm_num; linarith only [h1]))
+  · exact (zpow_le_zpow_right₀ (by norm_num) (by norm_num)).trans hH.2
 
 /-- **The far arm**: `g·C` for `C = e^|x|/2·(1 + d)`. -/
 theorem big_close {x s : Binary64} {g d C : ℝ} (hx : Fin64 x) (h700 : 700 < |val x|)
@@ -256,7 +275,7 @@ theorem big_close {x s : Binary64} {g d C : ℝ} (hx : Fin64 x) (h700 : 700 < |v
   unfold bigF
   rcases le_or_gt |val x| 1500 with h | h
   · rw [min_eq_left h] at v2
-    have := four_close (factors he f2 v2 h700.le h hd hs g1 g0)
+    have := four_close (p := 3) (by norm_num [uu]) (factors he f2 v2 h700.le h hd hs g1 g0)
     have e1 : g * C = g * Real.exp 400 * Real.exp (|val x| - 800) * (Real.exp 400 / 2 * (1 + d)) := by
       rw [hC, show |val x| = 400 + (|val x| - 800) + 400 by ring, Real.exp_add, Real.exp_add]
       rw [show 400 + (|val x| - 800) + 400 - 800 = |val x| - 800 by ring]; ring
@@ -264,7 +283,7 @@ theorem big_close {x s : Binary64} {g d C : ℝ} (hx : Fin64 x) (h700 : 700 < |v
   · rw [min_eq_right h.le] at v2
     have F := factors he f2 v2 (by norm_num) le_rfl (d := 0) (by rw [abs_zero]; positivity) hs g1 g0
     by_cases h0 : g = 0
-    · have := four_close F
+    · have := four_close (p := 3) (by norm_num [uu]) F
       subst h0
       simp only [zero_mul] at this ⊢
       exact this

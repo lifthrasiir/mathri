@@ -47,7 +47,7 @@ private theorem sq_tiny {t : ℝ} (h1 : |t| ≤ 1 / 2 ^ 26) : |t| ^ 3 ≤ 1 / 2 
     _ ≤ _ := this
 
 /-- `|sin t|` against `|t|` for `t ≠ 0`. -/
-private theorem sin_tiny {t : ℝ} (h0 : t ≠ 0) :
+theorem sin_tiny {t : ℝ} (h0 : t ≠ 0) :
     |t| - |t| ^ 3 / 6 ≤ |Real.sin t| ∧ |t - Real.sin t| ≤ |t| ^ 3 / 6 := by
   have key : ∀ a : ℝ, 0 < a → a - a ^ 3 / 6 ≤ Real.sin a ∧ Real.sin a ≤ a := fun a ha =>
     ⟨(Real.sin_gt_sub_cube ha).le, (Real.sin_lt ha).le⟩
