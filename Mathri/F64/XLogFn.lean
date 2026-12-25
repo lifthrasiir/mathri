@@ -28,10 +28,12 @@ def sprod (x L : Binary64) : Binary64 :=
 
 /-- `+∞` or `-∞`: with the sign of `x`, or against it. -/
 def sInf (x : Binary64) : Binary64 :=
-  if decide ((wd x).toNat < (0x8000000000000000#64).toNat) then ExecFloat.Binary.ofNatBits (0x7ff0000000000000#64).toNat
+  if decide ((wd x).toNat < (0x8000000000000000#64).toNat)
+      then ExecFloat.Binary.ofNatBits (0x7ff0000000000000#64).toNat
   else ExecFloat.Binary.ofNatBits (0xfff0000000000000#64).toNat
 def nInf (x : Binary64) : Binary64 :=
-  if decide ((wd x).toNat < (0x8000000000000000#64).toNat) then ExecFloat.Binary.ofNatBits (0xfff0000000000000#64).toNat
+  if decide ((wd x).toNat < (0x8000000000000000#64).toNat)
+      then ExecFloat.Binary.ofNatBits (0xfff0000000000000#64).toNat
   else ExecFloat.Binary.ofNatBits (0x7ff0000000000000#64).toNat
 
 /-- A quiet NaN. -/
@@ -72,10 +74,12 @@ def kerIR (nm : String) (l : Exp [.f64] .f64) : Exp [.f64, .f64] .f64 :=
     (.unpack (ts := [.f64, .f64]) (.tcons (v# 2) (.tcons (v# 0) .tnil)) sprodIR)
 
 def sInfIR {Γ : List Ty} (x : Var Γ .f64) : Exp Γ .f64 :=
-  .ite (.ult (.bits64 (.var x)) (.word 0x8000000000000000#64)) (.ofBits64 (.word 0x7ff0000000000000#64))
+  .ite (.ult (.bits64 (.var x)) (.word 0x8000000000000000#64))
+      (.ofBits64 (.word 0x7ff0000000000000#64))
     (.ofBits64 (.word 0xfff0000000000000#64))
 def nInfIR {Γ : List Ty} (x : Var Γ .f64) : Exp Γ .f64 :=
-  .ite (.ult (.bits64 (.var x)) (.word 0x8000000000000000#64)) (.ofBits64 (.word 0xfff0000000000000#64))
+  .ite (.ult (.bits64 (.var x)) (.word 0x8000000000000000#64))
+      (.ofBits64 (.word 0xfff0000000000000#64))
     (.ofBits64 (.word 0x7ff0000000000000#64))
 
 /-- `cold` on `[y, x]`; `lo` and `pt` by their words. -/
@@ -86,22 +90,27 @@ def coldIR (lo pt : Nat) : Exp [.f64, .f64] .f64 :=
     (.ite (.ult (.word 0x7ff0000000000000#64) (v# 1)) (.ofBits64 (.word 0x7ff8000000000000#64))
     (.ite (.ult (.word 0x7ff0000000000000#64) (v# 0)) (.ofBits64 (.word 0x7ff8000000000000#64))
     (.ite (.eq (v# 1) (.word 0#64)) (.ofBits64 (.word 0#64))
-    (.ite (.eq (.bits64 (v# 2)) (.word 0x7ff0000000000000#64)) (sInfIR (.succ (.succ (.succ .zero))))
-    (.ite (.eq (.bits64 (v# 2)) (.word 0xfff0000000000000#64)) (.ofBits64 (.word 0x7ff8000000000000#64))
+    (.ite (.eq (.bits64 (v# 2)) (.word 0x7ff0000000000000#64))
+        (sInfIR (.succ (.succ (.succ .zero))))
+    (.ite (.eq (.bits64 (v# 2)) (.word 0xfff0000000000000#64))
+        (.ofBits64 (.word 0x7ff8000000000000#64))
     (.ite (.lt64 (v# 2) (.f64 lo)) (.ofBits64 (.word 0x7ff8000000000000#64))
     (.ite (.lt64 (v# 2) (.f64 pt)) (nInfIR (.succ (.succ (.succ .zero))))
     (.ite (.lt64 (.f64 pt) (v# 2)) (sInfIR (.succ (.succ (.succ .zero))))
       (.ofBits64 (.word 0x7ff8000000000000#64)))))))))))
 
-/-- The program around a kernel; `nm` begins the names of its C functions, and `sfx` ends that of the
+/-- The program around a kernel; `nm` begins the names of its C functions, and `sfx` ends that of
+the
 kernel, which depends on the logarithm. -/
 def shellIR (nm sfx : String) (lo pt : Nat) (kr : Exp [.f64, .f64] .f64) : Exp [.f64, .f64] .f64 :=
   let c {Γ : List Ty} (x y : Exp Γ .f64) : Exp Γ .f64 :=
     .call (ps := [.f64, .f64]) (nm ++ "_cold") .cold (coldIR lo pt) (.tcons x (.tcons y .tnil))
-  .ite (.ult (.isub (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)) (.word 1#64)) (.word 0x7fefffffffffffff#64))
+  .ite (.ult (.isub (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)) (.word 1#64))
+      (.word 0x7fefffffffffffff#64))
     (.ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word 0x7ff0000000000000#64))
       (.ite (.lt64 (.f64 lo) (v# 0))
-        (.call (ps := [.f64, .f64]) (nm ++ "_ker" ++ sfx) .hot kr (.tcons (v# 1) (.tcons (v# 0) .tnil)))
+        (.call (ps := [.f64, .f64]) (nm ++ "_ker" ++ sfx) .hot kr (.tcons (v# 1) (.tcons (v# 0)
+            .tnil)))
         (c (v# 1) (v# 0)))
       (c (v# 1) (v# 0)))
     (c (v# 1) (v# 0))
@@ -130,6 +139,20 @@ private theorem coldIR_eval (lo pt : Nat) (x y : Binary64) :
   generalize hpt : (ExecFloat.Binary.ofNatBits pt : Binary64) = pt'
   subst hlo hpt
   rfl
+
+/-- The function around a kernel `kr` on `[y, x]`. -/
+def krFn (nm sfx : String) (lo pt : Nat) (kr : Exp [.f64, .f64] .f64) (name : String) : Fn2D :=
+  ⟨name, shellIR nm sfx lo pt kr⟩
+
+theorem krFn_run (nm sfx : String) (lo pt : Nat) {kr : Exp [.f64, .f64] .f64}
+    {f : Binary64 → Binary64 → Binary64} (name : String) (x y : Binary64)
+    (hk : kr.eval (.cons y (.cons x .nil)) = f x y) :
+    (krFn nm sfx lo pt kr name).run x y =
+      shell (ExecFloat.Binary.ofNatBits lo) (ExecFloat.Binary.ofNatBits pt) f x y := by
+  rw [Fn2D.run, show (krFn nm sfx lo pt kr name).body = shellIR nm sfx lo pt kr from rfl]
+  have hc := coldIR_eval lo pt x y
+  unfold shellIR shell
+  exact ite_eval _ _ _ _ rfl (ite_eval _ _ _ _ rfl (ite_eval _ _ _ _ rfl hk hc) hc) hc
 
 theorem xlFn_run (nm sfx : String) (lo pt : Nat) (l : Exp [.f64] .f64) (name : String)
     (x y : Binary64) :

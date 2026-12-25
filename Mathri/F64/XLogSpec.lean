@@ -74,9 +74,14 @@ private theorem prod_pos {a b : Binary64} {G : ℝ} (fa : Fin64 a) (fb : Fin64 b
 private theorem inf_neg : -(ExecFloat.Binary.ofNatBits 0x7ff0000000000000 : Binary64) =
     ExecFloat.Binary.ofNatBits 0xfff0000000000000 := by decide
 
-/-- **The signed product.** -/
-theorem sprod_spec {x L : Binary64} {G : ℝ} (fx : Fin64 x) (fL : Fin64 L) (hx : val x ≠ 0)
-    (h : |val L - G| ≤ (1 + 1 / 2 ^ 20) / 2 ^ 52 * |G|) : Close64 (sprod x L) (val x * G) 2 := by
+/-- **The signed product**, from the product of the magnitudes. -/
+theorem sprod_of {p : ℤ} {c : ℝ} (hp : (2 : ℝ) ^ p ≤ 4) (hc : c ≤ 1 / 2)
+    (hP : ∀ {a b : Binary64} {G : ℝ}, Fin64 a → Fin64 b → 0 < val a → 0 ≤ val b → 0 ≤ G →
+      |val b - G| ≤ c * G → (Fin64 (a * b) ∧ |val (a * b) - val a * G| ≤ 2 ^ p * ulp (val a * G)) ∨
+        (a * b = ExecFloat.Binary.ofNatBits 0x7ff0000000000000 ∧
+          max64 < val a * G + 2 ^ p * ulp (val a * G)))
+    {x L : Binary64} {G : ℝ} (fx : Fin64 x) (fL : Fin64 L) (hx : val x ≠ 0)
+    (h : |val L - G| ≤ c * |G|) : Close64 (sprod x L) (val x * G) p := by
   have z : Fin64 (d64 0) ∧ val (d64 0) = 0 := by
     have := of_decodes (w := 0) (q := 0) (by decide +kernel); exact_mod_cast this
   -- the magnitudes
@@ -104,9 +109,9 @@ theorem sprod_spec {x L : Binary64} {G : ℝ} (fx : Fin64 x) (fL : Fin64 L) (hx 
       rw [z.2] at k'
       rw [ite_eq_right (fun j => k (of_decide_eq_true j))]
       exact ⟨fL, k', (abs_of_nonneg k').symm⟩
-  have hbG : |val b - abs G| ≤ (1 + 1 / 2 ^ 20) / 2 ^ 52 * |G| := by
+  have hbG : |val b - abs G| ≤ c * |G| := by
     rw [vb]; exact (abs_abs_sub_abs_le _ _).trans h
-  have key := prod_pos fa fb a0 b0 (abs_nonneg G) hbG
+  have key := hP fa fb a0 b0 (abs_nonneg G) hbG
   rw [va, ← abs_mul] at key
   have us : ulp |val x * G| = ulp (val x * G) := by
     rcases abs_cases (val x * G) with ⟨e, -⟩ | ⟨e, -⟩ <;> rw [e]
@@ -114,8 +119,7 @@ theorem sprod_spec {x L : Binary64} {G : ℝ} (fx : Fin64 x) (fL : Fin64 L) (hx 
   rw [us] at key
   -- the sign of `L` is that of `G`
   have sL : (L < d64 0 → G < 0) ∧ (¬ L < d64 0 → 0 ≤ G) := by
-    have t : (1 + 1 / 2 ^ 20 : ℝ) / 2 ^ 52 ≤ 1 / 2 := by norm_num
-    have h' := h.trans (mul_le_mul_of_nonneg_right t (abs_nonneg G))
+    have h' := h.trans (mul_le_mul_of_nonneg_right hc (abs_nonneg G))
     obtain ⟨h1, h2⟩ := abs_le.1 h'
     constructor
     · intro k
@@ -133,13 +137,13 @@ theorem sprod_spec {x L : Binary64} {G : ℝ} (fx : Fin64 x) (fL : Fin64 L) (hx 
   have hs : sprod x L = if decide (x < d64 0) then (if decide (L < d64 0) then a * b else -(a * b))
       else if decide (L < d64 0) then -(a * b) else a * b := by rw [ha, hb]; rfl
   -- a product with the sign of a nonnegative, or of a negative, result
-  have cp : 0 ≤ val x * G → Close64 (a * b) (val x * G) 2 := fun hp => by
+  have cp : 0 ≤ val x * G → Close64 (a * b) (val x * G) p := fun hp => by
     rw [abs_of_nonneg hp] at key
     rcases key with k | ⟨k1, k2⟩
     · exact .inl k
     · refine .inr ⟨?_, by rw [abs_of_nonneg hp]; exact k2⟩
       rw [k1, infOf64, ite_eq_right (not_lt.2 hp)]
-  have cn : val x * G < 0 ∨ val x * G = 0 → Close64 (-(a * b)) (val x * G) 2 := fun hn => by
+  have cn : val x * G < 0 ∨ val x * G = 0 → Close64 (-(a * b)) (val x * G) p := fun hn => by
     have hn' : val x * G ≤ 0 := hn.elim le_of_lt le_of_eq
     rw [abs_of_nonpos hn'] at key
     rcases key with ⟨f, k⟩ | ⟨k1, k2⟩
@@ -160,8 +164,8 @@ theorem sprod_spec {x L : Binary64} {G : ℝ} (fx : Fin64 x) (fL : Fin64 L) (hx 
           exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
         have t5 : (1 : ℝ) / 2 ^ 500 ≤ 1 := by
           rw [div_le_one (by positivity)]; exact one_le_pow₀ (by norm_num)
-        rw [show (2 : ℝ) ^ (2 : ℤ) = 4 by norm_num] at k2
-        linarith only [k2, this, m1, t5]
+        have k3 := mul_le_mul_of_nonneg_right hp (ulp_nonneg 0)
+        linarith only [k2, k3, this, m1, t5]
   rw [hs]
   by_cases k : x < d64 0
   · have k' := (lt_iff fx z.1).1 k
@@ -181,6 +185,11 @@ theorem sprod_spec {x L : Binary64} {G : ℝ} (fx : Fin64 x) (fL : Fin64 L) (hx 
     · rw [ite_eq_right (fun i => j (of_decide_eq_true i))]
       exact cp (mul_nonneg k' (sL.2 j))
 
+/-- `sprod` around a logarithm within one ulp. -/
+theorem sprod_spec {x L : Binary64} {G : ℝ} (fx : Fin64 x) (fL : Fin64 L) (hx : val x ≠ 0)
+    (h : |val L - G| ≤ (1 + 1 / 2 ^ 20) / 2 ^ 52 * |G|) : Close64 (sprod x L) (val x * G) 2 :=
+  sprod_of (by norm_num) (by norm_num) prod_pos fx fL hx h
+
 /-- `l` is `g` on the binary64 numbers above `lo`, within one ulp or so. -/
 def IsLog (l : Binary64 → Binary64) (g : ℝ → ℝ) (lo : ℝ) : Prop :=
   ∀ y : Binary64, Fin64 y → lo < val y → Fin64 (l y) ∧
@@ -188,7 +197,8 @@ def IsLog (l : Binary64 → Binary64) (g : ℝ → ℝ) (lo : ℝ) : Prop :=
 
 /-! ## The special inputs -/
 
-private theorem pos_word {x : Binary64} (h : Pos x) : (wd x).toNat < (0x8000000000000000#64).toNat := by
+private theorem pos_word {x : Binary64} (h : Pos x) :
+    (wd x).toNat < (0x8000000000000000#64).toNat := by
   rw [wd_toNat]
   rcases h with rfl | ⟨f, h⟩
   · decide
@@ -196,7 +206,8 @@ private theorem pos_word {x : Binary64} (h : Pos x) : (wd x).toNat < (0x80000000
     have := (val_word_sign x f).2.1 (not_lt.1 hc)
     linarith only [this, h]
 
-private theorem neg_word {x : Binary64} (h : Neg x) : ¬ (wd x).toNat < (0x8000000000000000#64).toNat := by
+private theorem neg_word {x : Binary64} (h : Neg x) :
+    ¬ (wd x).toNat < (0x8000000000000000#64).toNat := by
   rw [wd_toNat]
   rcases h with rfl | ⟨f, h⟩
   · decide
@@ -267,7 +278,7 @@ private theorem shell_cold {lo pt x y : Binary64} (kr : Binary64 → Binary64 �
       omega
   all_goals rfl
 
-private theorem shell_main {lo pt x y : Binary64} (kr : Binary64 → Binary64 → Binary64) (fx : Fin64 x)
+theorem shell_main {lo pt x y : Binary64} (kr : Binary64 → Binary64 → Binary64) (fx : Fin64 x)
     (hx : val x ≠ 0) (fy : Fin64 y) (hy : lo < y) : shell lo pt kr x y = kr x y := by
   unfold shell
   have h0 : (wAbs y).toNat < (0x7ff0000000000000#64).toNat := (fin_iff_wAbs y).1 fy
@@ -290,7 +301,8 @@ theorem shell_ends {lo pt : Binary64} (flo : Fin64 lo) (fpt : Fin64 pt) (hlp : v
     ⟨by rintro rfl; exact absurd f (by decide), by rintro rfl; exact absurd f (by decide)⟩
   refine ⟨fun x y h => ?_, fun x y fx hx hy => ?_, fun x y hx hy => ?_, fun x y hx fy hy => ?_,
     fun x y h hy => ?_, fun x y h => ?_⟩
-  · rw [shell_cold kr (fun k => h.elim (fun h => nan_not_fin h k.1) (fun h => nan_not_fin h k.2.2.1))]
+  · rw [shell_cold kr (fun k => h.elim (fun h => nan_not_fin h k.1)
+        (fun h => nan_not_fin h k.2.2.1))]
     unfold cold
     by_cases h1 : (0x7ff0000000000000#64).toNat < (wAbs x).toNat
     · rw [ite_eq_left (decide_eq_true h1)]; exact qnan_nan
