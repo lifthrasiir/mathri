@@ -1,6 +1,6 @@
 /-
 The bracket of the fast path of `pow_cr`: `Mathri.Pow.F64.Fs.fsq` is within
-`7.2·2^-53·|tl| + 1.48·2^-62` of `(1 + Tt)·2^ts - 1`, for `ts` near `d + tl` and `rr` the rounding of `d`
+`7.8·2^-53·|tl| + 1.49·2^-62` of `(1 + Tt)·2^ts - 1`, for `ts` near `d + tl` and `rr` the rounding of `d`
 (`fsq_spec`).
 -/
 module
@@ -121,9 +121,9 @@ private theorem poly {r : Binary64} (fr : Fin64 r) (hr : |val r| ≤ 1 / 500 - 1
 /-- `re²·fE re` against `2^ρ - 1 - ρ·log 2`, and `2^ts` against `2^ρ`, for `re` next to `ρ`. -/
 private theorem expo {re ρ ts t : ℝ} (t0 : 0 ≤ t) (ht : t ≤ 1 / 64) (hρ : |ρ| ≤ 1 / 501)
     (δ1 : |re - ρ| ≤ 1 / 2 ^ 58) (re1 : |re| ≤ 1 / 500) (hfE : |fE re| ≤ 241 / 1000)
-    (hts : |ts - ρ| ≤ 495 / 100 / 2 ^ 53 * t + 1 / 2 ^ 69) :
+    (hts : |ts - ρ| ≤ 605 / 100 / 2 ^ 53 * t + 1 / 2 ^ 68) :
     |re ^ 2 * fE re - ((2 : ℝ) ^ ρ - 1 - ρ * Real.log 2)| ≤ 32 / 1000 / 2 ^ 62 ∧
-      |re ^ 2 * fE re| ≤ 1 / 1000000 ∧ |(2 : ℝ) ^ ts - (2 : ℝ) ^ ρ| ≤ 344 / 100 / 2 ^ 53 * t + 1 / 2 ^ 69 := by
+      |re ^ 2 * fE re| ≤ 1 / 1000000 ∧ |(2 : ℝ) ^ ts - (2 : ℝ) ^ ρ| ≤ 421 / 100 / 2 ^ 53 * t + 1 / 2 ^ 68 := by
   have hLl : |Real.log 2| ≤ 6932 / 10000 := by
     rw [abs_of_pos (by linarith only [Mathri.Real.log2_gt])]; exact Mathri.Real.log2_lt.le
   have hE := fE_spec re1
@@ -166,7 +166,7 @@ private theorem expo {re ρ ts t : ℝ} (t0 : 0 ≤ t) (ht : t ≤ 1 / 64) (hρ 
     rw [sub_add_cancel, abs_one] at a4
     linarith only [a1, a2, a3, a4, hG, P1]
   obtain ⟨-, n3⟩ := pow_near (δ := ts - ρ) (hts.trans (by linarith only [ht]))
-  have hS : |(2 : ℝ) ^ ts - (2 : ℝ) ^ ρ| ≤ 344 / 100 / 2 ^ 53 * t + 1 / 2 ^ 69 := by
+  have hS : |(2 : ℝ) ^ ts - (2 : ℝ) ^ ρ| ≤ 421 / 100 / 2 ^ 53 * t + 1 / 2 ^ 68 := by
     rw [show (2 : ℝ) ^ ts - (2 : ℝ) ^ ρ = (2 : ℝ) ^ ρ * ((2 : ℝ) ^ (ts - ρ) - 1) by
       rw [mul_sub, ← Mathri.Real.two_rpow_add, add_sub_cancel, mul_one]]
     have := pm hR n3
@@ -174,18 +174,19 @@ private theorem expo {re ρ ts t : ℝ} (t0 : 0 ≤ t) (ht : t ≤ 1 / 64) (hρ 
   exact ⟨hG, P1, hS⟩
 
 /-- The real-number part: roundings and the exponential. -/
-private theorem real {d tl rr re Tt ts LN g o X M q P : ℝ} (hd : |rr - d| ≤ 1 / 9007199254740992 * |d| + 1 / 2 ^ 200)
+private theorem real {d tl rr re Tt ts LN g o X M q P ω : ℝ} (hd : |rr - d| ≤ 1 / 9007199254740992 * |d| + 1 / 2 ^ 200)
     (hρ : |d + tl| ≤ 1 / 501) (ht : |tl| ≤ 1 / 64) (hT : |Tt| ≤ 1 / 2 ^ 53)
-    (hts : |ts - (d + tl)| ≤ 495 / 100 / 2 ^ 53 * |tl| + 1 / 2 ^ 69)
+    (hts : |ts - (d + tl)| ≤ 605 / 100 / 2 ^ 53 * |tl| + 1 / 2 ^ 68)
     (hLN : |LN - Real.log 2| ≤ 84 / 100 / 2 ^ 55) (hre : |re - (rr + tl)| ≤ 1 / 9007199254740992 * |rr + tl| + 1 / 2 ^ 200)
     (hP : |P - re ^ 2 * fE re| ≤ 1 / 2 ^ 70) (hfE : |fE re| ≤ 241 / 1000)
     (hg : |g - tl * LN| ≤ 1 / 9007199254740992 * |tl * LN| + 1 / 2 ^ 200)
-    (ho : |o - (rr * LN + 1)| ≤ 1 / 9007199254740992 * |rr * LN + 1| + 1 / 2 ^ 200)
+    (ho : |o - (rr * LN + 1)| ≤ ω) (hω : ω ≤ 13 / 1000)
     (hX : |X - (Tt * o + g)| ≤ 1 / 9007199254740992 * |Tt * o + g| + 1 / 2 ^ 200)
     (hM : |M - (P + X)| ≤ 1 / 9007199254740992 * |P + X| + 1 / 2 ^ 200)
     (hq : |rr * LN + M| ≤ 1 / 2 ^ 9 → |q - (rr * LN + M)| ≤ 1 / 2 ^ 63) :
     |q| ≤ 15 / 10000 ∧
-      |q - ((1 + Tt) * (2 : ℝ) ^ ts - 1)| ≤ 72 / 10 / 2 ^ 53 * |tl| + 148 / 100 / 2 ^ 62 := by
+      |q - ((1 + Tt) * (2 : ℝ) ^ ts - 1)| ≤
+        78 / 10 / 2 ^ 53 * |tl| + 1489 / 1000 / 2 ^ 62 + 1 / 2 ^ 53 * ω := by
   have t0 := abs_nonneg tl
   have l1 := Mathri.Real.log2_lt
   have l0 := Mathri.Real.log2_gt
@@ -212,18 +213,19 @@ private theorem real {d tl rr re Tt ts LN g o X M q P : ℝ} (hd : |rr - d| ≤ 
   have r1 : |rr * LN| ≤ 13 / 1000 := by linarith only [c2, d1, ht]
   have o1 : |rr * LN + 1| ≤ 102 / 100 := by
     have := abs_add_le (rr * LN) 1; rw [abs_one] at this; linarith only [this, r1]
-  have o2 : |o| ≤ 103 / 100 := by have := abs_le_of_sub ho; linarith only [this, ho, o1]
+  have o2 : |o| ≤ 104 / 100 := by have := abs_le_of_sub ho; linarith only [this, hω, o1]
   have c3 := pm hT o2
-  have c4 := pm hT (ho.trans (by linarith only [o1] : _ ≤ (1 / 2 ^ 52 : ℝ)))
+  have c4 := pm hT ho
   have g1 : |g| ≤ 6933 / 10000 * |tl| + 1 / 2 ^ 199 := by have := abs_le_of_sub hg; linarith only [this, c1, t0]
   have X1 := abs_add_le (Tt * o) g
-  have X2 : |X| ≤ 6934 / 10000 * |tl| + 104 / 100 / 2 ^ 53 := by
+  have X2 : |X| ≤ 6934 / 10000 * |tl| + 105 / 100 / 2 ^ 53 := by
     have := abs_le_of_sub hX; linarith only [this, X1, c3, g1, t0]
   have P2 : |P| ≤ 11 / 10000000 := by have := abs_le_of_sub hP; linarith only [this, P1]
   have M1 := abs_add_le P X
   -- the exact sum
   set I := rr * LN + re ^ 2 * fE re + Tt * (rr * LN + 1) + tl * LN with hI
-  have eM : |rr * LN + M - I| ≤ 2082 / 1000 / 2 ^ 53 * |tl| + 1 / 1000 / 2 ^ 62 + 1 / 2 ^ 70 := by
+  have eM : |rr * LN + M - I| ≤ 2082 / 1000 / 2 ^ 53 * |tl| + 1 / 1000 / 2 ^ 62 + 1 / 2 ^ 70 +
+      1 / 2 ^ 53 * ω := by
     have a1 := abs_add_le (M - (P + X)) ((P - re ^ 2 * fE re) + ((X - (Tt * o + g)) +
       (Tt * (o - (rr * LN + 1)) + (g - tl * LN))))
     rw [show M - (P + X) + ((P - re ^ 2 * fE re) + ((X - (Tt * o + g)) +
@@ -233,7 +235,7 @@ private theorem real {d tl rr re Tt ts LN g o X M q P : ℝ} (hd : |rr - d| ≤ 
     have a3 := abs_add_le (X - (Tt * o + g)) (Tt * (o - (rr * LN + 1)) + (g - tl * LN))
     have a4 := abs_add_le (Tt * (o - (rr * LN + 1))) (g - tl * LN)
     linarith only [a1, a2, a3, a4, hM, M1, P2, X2, hP, hX, X1, c3, c4, g1, hg, c1, t0]
-  have eI : |I - ((1 + Tt) * (2 : ℝ) ^ ts - 1)| ≤ 4832 / 1000 / 2 ^ 53 * |tl| + 966 / 1000 / 2 ^ 62 := by
+  have eI : |I - ((1 + Tt) * (2 : ℝ) ^ ts - 1)| ≤ 5610 / 1000 / 2 ^ 53 * |tl| + 976 / 1000 / 2 ^ 62 := by
     have b1 : |(rr - d) * LN| ≤ (1 / 9007199254740992 * |d| + 1 / 2 ^ 200) * (69321 / 100000) := pm hd hLN'
     have b2 := pm hρ hLN
     have b5 : |rr * LN + 1 - (2 : ℝ) ^ ts| ≤ 6934 / 10000 * |tl| + 2 / 1000000 := by
@@ -270,7 +272,7 @@ private theorem real {d tl rr re Tt ts LN g o X M q P : ℝ} (hd : |rr - d| ≤ 
     have a2 := abs_add_le ((rr + tl) * LN + re ^ 2 * fE re) (Tt * (rr * LN + 1))
     have a3 := abs_add_le ((rr + tl) * LN) (re ^ 2 * fE re)
     have a4 := pm hT o1
-    linarith only [a0, a1, a2, a3, a4, eM, P1, ht]
+    linarith only [a0, a1, a2, a3, a4, eM, P1, ht, hω]
   have hq' := hq (sz.trans (by norm_num))
   refine ⟨by have := abs_le_of_sub hq'; linarith only [this, sz], ?_⟩
   have a1 := abs_add_le (q - (rr * LN + M)) ((rr * LN + M - I) + (I - ((1 + Tt) * (2 : ℝ) ^ ts - 1)))
@@ -283,10 +285,10 @@ private theorem real {d tl rr re Tt ts LN g o X M q P : ℝ} (hd : |rr - d| ≤ 
 theorem fsq_spec {rr tl Tt : Binary64} {d ts : ℝ} (fr : Fin64 rr) (ft : Fin64 tl) (fT : Fin64 Tt)
     (hd : |val rr - d| ≤ 1 / 9007199254740992 * |d| + 1 / 2 ^ 200) (hρ : |d + val tl| ≤ 1 / 501)
     (ht : |val tl| ≤ 1 / 64) (hT : |val Tt| ≤ 1 / 2 ^ 53)
-    (hts : |ts - (d + val tl)| ≤ 495 / 100 / 2 ^ 53 * |val tl| + 1 / 2 ^ 69) :
+    (hts : |ts - (d + val tl)| ≤ 605 / 100 / 2 ^ 53 * |val tl| + 1 / 2 ^ 68) :
     Fin64 (fsq rr tl Tt) ∧ |val (fsq rr tl Tt)| ≤ 15 / 10000 ∧
       |val (fsq rr tl Tt) - ((1 + val Tt) * (2 : ℝ) ^ ts - 1)| ≤
-        72 / 10 / 2 ^ 53 * |val tl| + 148 / 100 / 2 ^ 62 := by
+        78 / 10 / 2 ^ 53 * |val tl| + 149 / 100 / 2 ^ 62 := by
   have hLN : Fin64 (d64 wLN) ∧ val (d64 wLN) = 6243314768165359 / 9007199254740992 := by
     have := of_decodes (w := wLN) (q := 6243314768165359 / 9007199254740992) (by decide +kernel)
     exact ⟨this.1, by rw [this.2]; norm_num⟩
@@ -313,10 +315,64 @@ theorem fsq_spec {rr tl Tt : Binary64} {d ts : ℝ} (fr : Fin64 rr) (ft : Fin64 
   obtain ⟨fM, eM, bM⟩ := rn_fma f2 fQ fX b2 bQ bX (by norm_num)
   obtain ⟨fq, -, -⟩ := rn_fma fr hLN.1 fM rb lb bM (by norm_num)
   refine ⟨fq, ?_⟩
-  refine real (LN := val (d64 wLN)) (re := val (rr + tl)) hd hρ ht hT hts (by rw [hLN.2]; exact LN_spec)
-    ere eP bE (weaken_η eg) eo (weaken_η eX) (weaken_η eM) fun h => ?_
-  unfold fsq fsX
-  rw [fma_val fq]
-  exact rn_small h
+  have o1 : |val rr * val (d64 wLN) + 1| ≤ 3 / 2 := by
+    have a := abs_add_le (val rr * val (d64 wLN)) 1
+    have b := pm rb lb
+    rw [abs_one] at a; linarith only [a, b]
+  have R := real (LN := val (d64 wLN)) (re := val (rr + tl)) hd hρ ht hT hts (by rw [hLN.2]; exact LN_spec)
+    ere eP bE (weaken_η eg) (eo.trans (by linarith only [o1] : _ ≤ (1 / 2 ^ 52 : ℝ))) (by norm_num)
+    (weaken_η eX) (weaken_η eM) (q := val (fsq rr tl Tt)) fun h => by
+      unfold fsq fsX
+      rw [fma_val fq]
+      exact rn_small h
+  exact ⟨R.1, R.2.trans (by linarith only [])⟩
+
+/-- **The bracket**, without `Tt·rr·log 2`. -/
+theorem fsq0_spec {rr tl Tt : Binary64} {d ts : ℝ} (fr : Fin64 rr) (ft : Fin64 tl) (fT : Fin64 Tt)
+    (hd : |val rr - d| ≤ 1 / 9007199254740992 * |d| + 1 / 2 ^ 200) (hρ : |d + val tl| ≤ 1 / 501)
+    (ht : |val tl| ≤ 1 / 64) (hT : |val Tt| ≤ 1 / 2 ^ 53)
+    (hts : |ts - (d + val tl)| ≤ 605 / 100 / 2 ^ 53 * |val tl| + 1 / 2 ^ 68) :
+    Fin64 (fsq0 rr tl Tt) ∧ |val (fsq0 rr tl Tt)| ≤ 15 / 10000 ∧
+      |val (fsq0 rr tl Tt) - ((1 + val Tt) * (2 : ℝ) ^ ts - 1)| ≤
+        78 / 10 / 2 ^ 53 * |val tl| + 8 / 2 ^ 62 := by
+  have hLN : Fin64 (d64 wLN) ∧ val (d64 wLN) = 6243314768165359 / 9007199254740992 := by
+    have := of_decodes (w := wLN) (q := 6243314768165359 / 9007199254740992) (by decide +kernel)
+    exact ⟨this.1, by rw [this.2]; norm_num⟩
+  have h1 : Fin64 (d64 w1) ∧ val (d64 w1) = 1 := by
+    have := of_decodes (w := w1) (q := 1) (by decide +kernel)
+    exact ⟨this.1, by rw [this.2]; norm_num⟩
+  have lb : |val (d64 wLN)| ≤ 7 / 10 := by rw [hLN.2, abs_of_pos (by norm_num)]; norm_num
+  have d1 : |d| ≤ 1 / 50 := by
+    have := abs_sub (d + val tl) (val tl); rw [add_sub_cancel_right] at this; linarith only [this, hρ, ht]
+  have rb : |val rr| ≤ 1 / 40 := by have := abs_le_of_sub hd; linarith only [this, d1]
+  obtain ⟨fre, ere, -⟩ := rn_add fr ft rb ht (by norm_num)
+  have ere := weaken_η ere
+  have hre : |val (rr + tl)| ≤ 1 / 500 - 1 / 2 ^ 200 := by
+    have a := abs_le_of_sub ere
+    have b := abs_add_le (val rr - d) (d + val tl)
+    rw [show val rr - d + (d + val tl) = val rr + val tl by ring] at b
+    linarith only [a, b, hd, d1, hρ]
+  obtain ⟨f2, fQ, b2, bQ, bE, eP⟩ := poly fre hre
+  obtain ⟨fX, eX, bX⟩ := rn_fma ft hLN.1 fT ht lb hT (by norm_num)
+  obtain ⟨fM, eM, bM⟩ := rn_fma f2 fQ fX b2 bQ bX (by norm_num)
+  obtain ⟨fq, -, -⟩ := rn_fma fr hLN.1 fM rb lb bM (by norm_num)
+  refine ⟨fq, ?_⟩
+  have o1 : |1 - (val rr * val (d64 wLN) + 1)| ≤ 1249 / 100000 := by
+    rw [show 1 - (val rr * val (d64 wLN) + 1) = -(val rr * val (d64 wLN)) by ring, abs_neg]
+    have rb' : |val rr| ≤ 178 / 10000 := by
+      have a := abs_le_of_sub hd
+      have b := abs_sub (d + val tl) (val tl)
+      rw [add_sub_cancel_right] at b
+      linarith only [a, b, hρ, ht]
+    exact (pm rb' lb).trans (by norm_num)
+  have R := real (LN := val (d64 wLN)) (re := val (rr + tl)) (g := val tl * val (d64 wLN)) (o := 1)
+    hd hρ ht hT hts (by rw [hLN.2]; exact LN_spec) ere eP bE
+    (by rw [sub_self, abs_zero]; positivity) o1 (by norm_num)
+    (by rw [mul_one, add_comm (val Tt)]; exact weaken_η eX) (weaken_η eM)
+    (q := val (fsq0 rr tl Tt)) fun h => by
+      unfold fsq0
+      rw [fma_val fq]
+      exact rn_small h
+  exact ⟨R.1, R.2.trans (by linarith only [])⟩
 
 end Mathri.Pow.F64.Fs
