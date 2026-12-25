@@ -46,16 +46,21 @@ def kC (t kf : Binary64) : Binary64 :=
 
 /-- The polynomial, in the context `[t, …]`. -/
 def qIR {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
-  .let_ "" (.mul64 (v# 0) (v# 0)) <|
-  .let_ "" (.mul64 (v# 0) (v# 0)) <|
+  .note (.rem "q with sin(pi*t) = t*q, a polynomial in s = t^2.") <|
+  .let_ "s" (.mul64 (v# 0) (v# 0)) <|
+  .let_ "s2" (.mul64 (v# 0) (v# 0)) <|
   fmaNIR nf (v# 0) (fmaNIR nf (v# 0) (.f64 w4) (fmaNIR nf (v# 1) (.f64 w3) (.f64 w2)))
     (fmaNIR nf (v# 1) (.f64 w1) (.f64 w0))
 
 def kSIR {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) .f64 :=
-  .let_ "" (qIR nf) (flipIR (.mul64 (v# 1) (v# 0)) (v# 2))
+  .let_ "q" (qIR nf) <|
+  .note (.rem "\nAdd the sign (-1)^K, from the low bit of kf.") <|
+  (flipIR (.mul64 (v# 1) (v# 0)) (v# 2))
 
 def kCIR {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) .f64 :=
-  .let_ "" (qIR nf) (fmaNIR nf (v# 1) (flipIR (v# 0) (v# 2)) (.f64 0))
+  .let_ "q" (qIR nf) <|
+  .note (.rem "\nThe sign (-1)^K, from the low bit of kf, goes to q; + 0 keeps a zero +0.") <|
+  (fmaNIR nf (v# 1) (flipIR (v# 0) (v# 2)) (.f64 0))
 
 theorem kSIR_eval {Γ : List Ty} : KerIR (kSIR nf (Γ := Γ)) (kS nf) := fun t kf ρ => by
   simp only [kSIR, qIR, flipIR, Exp.evalP, Env.get, fmaNIR_eval]; rfl

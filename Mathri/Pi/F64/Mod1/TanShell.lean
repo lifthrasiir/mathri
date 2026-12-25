@@ -50,10 +50,12 @@ def exactT (ux : BitVec 64) (kf : Binary64) : Binary64 :=
 `[t, kf, ax, ux, x]`. -/
 def tanMainIR {Γ : List Ty} (k : Exp (.f64 :: .f64 :: .u64 :: .u64 :: .f64 :: Γ) .f64) :
     Exp (.u64 :: .u64 :: .f64 :: Γ) .f64 :=
+  .note (.rem "Reduction: x = K/2 + t, exactly, with |t| <= 1/4; K is in the low bits of kf.") <|
   .let_ "kf" (.add64 (v# 2) (.f64 (wShift true))) <|
   .let_ "t" (.sub64 (v# 3) (.sub64 (v# 0) (.f64 (wShift true)))) <|
-  .let_ "" k <|
-  .ite (.expect (.ult (.word 0#64) (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))) true)
+  .let_ "y" k <|
+  .note (.rem "\nt = 0: a zero at an integer, a pole at a half-integer, with the signs of IEEE 754.") <|
+    .ite (.expect (.ult (.word 0#64) (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))) true)
     (v# 0)
     (.ite (.eq (.and (.bits64 (v# 2)) (.word 1#64)) (.word 0#64))
       (.ofBits64 (.shl (.iadd (.shr (v# 4) 63) (.and (.shr (.bits64 (v# 2)) 1) (.word 1#64))) 63))
@@ -85,11 +87,12 @@ theorem tanMainIR_eval {e : Exp [.f64, .f64, .u64, .u64, .f64] .f64} {k : Binary
 /-- `tanpi` around the kernel `k`, in the context `[t, kf, ax, ux, x]`. -/
 def tanIR (k : Exp [.f64, .f64, .u64, .u64, .f64] .f64) (slowName : String) (slow : Exp [.f64] .f64) :
     Exp [.f64] .f64 :=
-  .let_ "" (.bits64 (v# 0)) <|
-  .let_ "" (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
+  .let_ "ux" (.bits64 (v# 0)) <|
+  .let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
+  .note (.rem "2^-60 <= |x| < 2^43; all other arguments take the slow path.") <|
   .ite (.expect (.ult (.isub (v# 0) (.word wLoPi)) (.word wSpanPi)) true)
     (tanMainIR k)
-    (.call (ps := [.f64]) slowName .dontCare slow (.tcons (v# 2) .tnil))
+    (.call (ps := [.f64]) (params := ["x"]) slowName .dontCare slow (.tcons (v# 2) .tnil))
 
 private theorem tanIR_run {e : Exp [.f64, .f64, .u64, .u64, .f64] .f64}
     {k : Binary64 → Binary64 → Binary64} (hk : KerIR e k) (name slowName : String) (slow : Fn1D)
@@ -237,6 +240,7 @@ def quotF (n d kf : Binary64) : Binary64 :=
 
 /-- `quotF` of `n` (variable 1) and `d` (variable 0). -/
 def quotIR {Γ : List Ty} (n d kf : Exp Γ .f64) : Exp Γ .f64 :=
+  .note (.rem "n/d for even K, -d/n for odd K.") <|
   .div64
     (.ite (.eq (.and (.bits64 kf) (.word 1#64)) (.word 0#64)) n
       (.ofBits64 (.xor (.bits64 d) (.word 0x8000000000000000#64))))

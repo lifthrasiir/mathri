@@ -145,7 +145,7 @@ def inTinyIR : PiFn → Exp [.u64, .u64, .f64] (.tup [.f64, .f64])
       .let_ "c" (.f64 0x3ff0000000000000)
         (.let_ "e" (.or (v# 1) (.word 0x8000000000000000#64)) endsSIR)
   | _ => .note (.rem "|x| < 2^-60: the ends around pi*x rounded toward zero.") <|
-      .let_ "c" (.let_ "" (v# 1) (tinyZCallP _)) (.let_ "e" (.bits64 (v# 0)) endsSIR)
+      .let_ "c" (.let_ "ux" (v# 1) (tinyZCallP _)) (.let_ "e" (.bits64 (v# 0)) endsSIR)
 
 /-- The whole program, on a main path and a path below `2^-60`. -/
 def inIRG (fn : PiFn) (mainIR tinyIR : Exp [.u64, .u64, .f64] (.tup [.f64, .f64])) :

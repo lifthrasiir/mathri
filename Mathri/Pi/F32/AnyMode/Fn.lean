@@ -143,11 +143,11 @@ def pfValIRW {Γ : List Ty} (W : CRWords) : PiFn → Exp (.u32 :: .f64 :: Γ) .f
   | .sin => pfCleanIR (crKerIR W)
   | .cos =>
     .note (.rem "cos: the same kernel at the table index i + 64, a quarter period on.") <|
-    .let_ "" (v# 1) (.let_ "ic" (.iadd (v# 1) (.word 64#32)) (pfCleanIR (crKerIR W)))
+    .let_ "t" (v# 1) (.let_ "ic" (.iadd (v# 1) (.word 64#32)) (pfCleanIR (crKerIR W)))
   | .tan =>
     .note (.rem "tan = sin / cos.") <|
     .div64 (pfCleanIR (crKerIR W))
-      (.let_ "" (v# 1) (.let_ "ic" (.iadd (v# 1) (.word 64#32)) (pfCleanIR (crKerIR W))))
+      (.let_ "t" (v# 1) (.let_ "ic" (.iadd (v# 1) (.word 64#32)) (pfCleanIR (crKerIR W))))
 
 /-- `pfRndF` in MathriIR. -/
 def pfRndIR {Γ : List Ty} : PiFn → Exp Γ .f64 → Exp Γ .f32

@@ -54,16 +54,21 @@ def k0T (i : BitVec 32) (r : Binary64) : Binary64 := k1T i (rhoT r)
 
 /-- As terms, with the row's first entry at variable 0 and `r` at variable 1. -/
 def k3IR {Γ : List Ty} : Exp (.u32 :: .f64 :: Γ) .f64 :=
+  .note (.rem "A cubic in r from the row: (c3*r + c2)*r^2 + (c1*r + c0).") <|
   .fma64 (.fma64 (cfIR (v# 0) 3#32) (v# 1) (cfIR (v# 0) 2#32)) (.mul64 (v# 1) (v# 1))
     (.fma64 (cfIR (v# 0) 1#32) (v# 1) (cfIR (v# 0) 0#32))
 def k2IR {Γ : List Ty} : Exp (.u32 :: .f64 :: Γ) .f64 :=
+  .note (.rem "A quadratic in r from the row: (c2*r + c1)*r + c0.") <|
   .fma64 (.fma64 (cfIR (v# 0) 2#32) (v# 1) (cfIR (v# 0) 1#32)) (v# 1) (cfIR (v# 0) 0#32)
 def k1TIR {Γ : List Ty} : Exp (.u32 :: .f64 :: Γ) .f64 :=
+  .note (.rem "A quotient of two lines in r, from the rows of the numerator and the denominator.") <|
   .div64 (.fma64 (ctIR (v# 0) 1#32) (v# 1) (ctIR (v# 0) 0#32))
     (.fma64 (ctIR (v# 0) 257#32) (v# 1) (ctIR (v# 0) 256#32))
 
 def k0TIR {Γ : List Ty} : Exp (.u32 :: .f64 :: Γ) .f64 :=
-  .let_ "" (.fma64 (.mul64 (v# 1) (.f64 0x400a51a6625307d3)) (.mul64 (v# 1) (v# 1)) (v# 1))
+  .note (.rem "A quotient of two lines in rho = r + r^3*pi^2/3, from the rows of the numerator") <|
+  .note (.rem "and the denominator.") <|
+  .let_ "rho" (.fma64 (.mul64 (v# 1) (.f64 0x400a51a6625307d3)) (.mul64 (v# 1) (v# 1)) (v# 1))
     (.div64 (.fma64 (ctIR (v# 1) 1#32) (v# 0) (ctIR (v# 1) 0#32))
       (.fma64 (ctIR (v# 1) 257#32) (v# 0) (ctIR (v# 1) 256#32)))
 
@@ -72,9 +77,11 @@ shift of the row's index. -/
 def lowIR (C E : Nat) (sh : Nat) (zero : Bool) (k : Exp [.u32, .f64, .f32, .f32, .f32] .f64) (g : Fn1) (cold : String) :
     Exp [.f32] .f32 :=
   .ite (.expect (.ult (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 E))) true)
-    (.let_ "" (.add (v# 0) (.f32 C))
-    (.let_ "" (.sub (v# 1) (.sub (v# 0) (.f32 C)))
-      (let main := .let_ "" (.ext (v# 0)) (.let_ "" (.shl (.and (.bits (v# 2)) (.word 127#32)) sh) (.rnd k))
+    (.note (.rem "Reduction: x = K/N + r, exactly, with N rows to a unit; K is in the low bits of kf,") <|
+    .note (.rem "and the row is K mod 128.") <|
+    .let_ "kf" (.add (v# 0) (.f32 C))
+    (.let_ "rf" (.sub (v# 1) (.sub (v# 0) (.f32 C)))
+      (let main := .let_ "r" (.ext (v# 0)) (.let_ "j" (.shl (.and (.bits (v# 2)) (.word 127#32)) sh) (.rnd k))
        if zero then main
        else .ite (.expect (.lt (.f32 0) (.abs (v# 0))) true) main (g.cold cold (v# 2)))))
     (g.cold cold (v# 0))

@@ -48,10 +48,10 @@ noncomputable def pfPosGM (m : Mode) (K : Ker7) (W : CRWords) (fn : PiFn) (a : B
 def pfValIRG {Γ : List Ty} (k : KerImpl) (W : CRWords) : PiFn → Exp (.u32 :: .f64 :: Γ) .f64
   | .sin => pfCleanIR (k.IR W _)
   | .cos => .note (.rem "cos(pi*a) is the sine a quarter turn on: index + 64.") <|
-      .let_ "" (v# 1) (.let_ "ic" (.iadd (v# 1) (.word 64#32)) (pfCleanIR (k.IR W _)))
+      .let_ "t" (v# 1) (.let_ "ic" (.iadd (v# 1) (.word 64#32)) (pfCleanIR (k.IR W _)))
   | .tan => .note (.rem "tanpi = sine / cosine, the cosine at index + 64.") <|
       .div64 (pfCleanIR (k.IR W _))
-        (.let_ "" (v# 1) (.let_ "ic" (.iadd (v# 1) (.word 64#32)) (pfCleanIR (k.IR W _))))
+        (.let_ "t" (v# 1) (.let_ "ic" (.iadd (v# 1) (.word 64#32)) (pfCleanIR (k.IR W _))))
 
 /-- `pfRndBF` in MathriIR. -/
 def pfRndIRB {Γ : List Ty} : PiFn → Exp Γ .f64 → Exp Γ .f32

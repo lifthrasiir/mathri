@@ -74,13 +74,15 @@ def farF (fn : PiFn) (k : Binary64 → Binary64 → Binary64) (x : Binary64) : B
   else ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat
 
 def farIR (fn : PiFn) (k : Exp [.f64, .f64, .u64, .u64, .f64, .u64, .u64, .f64] .f64) : Exp [.f64] .f64 :=
-  .let_ "" (.bits64 (v# 0)) <|
-  .let_ "" (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
+  .note (.rem "The program for every argument, by the word of |x|: below 2^-60, below 2^53 (reduced") <|
+  .note (.rem "first by a multiple of 4, exactly), even integers, and infinities and NaN.") <|
+  .let_ "ux" (.bits64 (v# 0)) <|
+  .let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
   .ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
-    (.ite (.ult (v# 0) (.word 0x3c30000000000000#64)) (.let_ "" (ppTinyIR fn) (.flag .underflow (v# 0) (v# 0)))
+    (.ite (.ult (v# 0) (.word 0x3c30000000000000#64)) (.let_ "y" (ppTinyIR fn) (.flag .underflow (v# 0) (v# 0)))
       (.ite (.ult (v# 0) (.word 0x4340000000000000#64))
-        (.let_ "" (.sub64 (v# 2) (.sub64 (.add64 (v# 2) (.f64 wFour)) (.f64 wFour))) <|
-         .let_ "" (v# 2) <| .let_ "" (v# 2) <| mainIR fn k)
+        (.let_ "x4" (.sub64 (v# 2) (.sub64 (.add64 (v# 2) (.f64 wFour)) (.f64 wFour))) <|
+         .let_ "ux" (v# 2) <| .let_ "ax" (v# 2) <| mainIR fn k)
         (evenIR fn)))
     (.flag .invalid (v# 2) (.ofBits64 (.word 0x7ff8000000000000#64)))
 

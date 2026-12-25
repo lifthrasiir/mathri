@@ -87,7 +87,7 @@ theorem tauFn_spec {rest : Exp [.u32, .f64, .f64, .u64, .u64, .f64] .f64}
 /-- The program of an enclosure. -/
 def tauFnI (rest : Exp [.u32, .f64, .f64, .u64, .u64, .f64] (.tup [.f64, .f64]))
     (slow : Fn1DI) (sname name : String) : Fn1DI :=
-  ⟨name, rowShellIR (.let_ "" ppExactTanIR (.tcons (v# 0) (.tcons (v# 0) .tnil))) rest sname slow.body⟩
+  ⟨name, rowShellIR (.let_ "y" ppExactTanIR (.tcons (v# 0) (.tcons (v# 0) .tnil))) rest sname slow.body⟩
 
 /-- **Strict enclosures** from a rest and a `slow` that enclose strictly. -/
 theorem tauFnI_spec {rest : Exp [.u32, .f64, .f64, .u64, .u64, .f64] (.tup [.f64, .f64])}
@@ -100,15 +100,15 @@ theorem tauFnI_spec {rest : Exp [.u32, .f64, .f64, .u64, .u64, .f64] (.tup [.f64
     (hs : PiSpec64In .tan slow.run) (sname name : String) :
     PiSpec64In .tan (tauFnI rest slow sname name).run := by
   have key : ∀ x, _ := fun x => rowShell_out
-    (ex := .let_ "" ppExactTanIR (.tcons (v# 0) (.tcons (v# 0) .tnil))) (rest := rest)
+    (ex := .let_ "y" ppExactTanIR (.tcons (v# 0) (.tcons (v# 0) .tnil))) (rest := rest)
     (V := fun ux i => (ppExactTan ux i, ppExactTan ux i, ())) (R := fun x i t => ((R x i t).1, (R x i t).2, ()))
     (fun i t kf ax ux x => ⟨by simp only [Exp.evalP, Env.get, ppExactTanIR_eval], hr i t kf ax ux x⟩)
     sname slow.body x
-  have run_eq : ∀ {x a b : Binary64}, (rowShellIR (.let_ "" ppExactTanIR (.tcons (v# 0) (.tcons (v# 0) .tnil)))
+  have run_eq : ∀ {x a b : Binary64}, (rowShellIR (.let_ "y" ppExactTanIR (.tcons (v# 0) (.tcons (v# 0) .tnil)))
       rest sname slow.body).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) = (a, b, ()) →
       (tauFnI rest slow sname name).run x = (a, b) := by
     intro x a b h; unfold Fn1DI.run Exp.eval tauFnI; rw [h]
-  have run_slow : ∀ {x : Binary64}, (rowShellIR (.let_ "" ppExactTanIR (.tcons (v# 0) (.tcons (v# 0) .tnil)))
+  have run_slow : ∀ {x : Binary64}, (rowShellIR (.let_ "y" ppExactTanIR (.tcons (v# 0) (.tcons (v# 0) .tnil)))
       rest sname slow.body).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) =
         slow.body.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) →
       (tauFnI rest slow sname name).run x = slow.run x := by
@@ -139,22 +139,26 @@ theorem tauFnI_spec {rest : Exp [.u32, .f64, .f64, .u64, .u64, .f64] (.tup [.f64
 /-- `tauSide` on variables, its two values bound on top (`l`, then `h`). -/
 def tauSideIR {Γ : List Ty} {τ : Ty} (a0 a1 b0 b1 rh tl : Var Γ .f64) (k : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ) τ) :
     Exp Γ τ :=
-  .let_ "" (.mul64 (.var b0) (.var rh)) <|
-  .let_ "" (.fma64 (.var b0.succ) (.var rh.succ) (.neg64 (v# 0))) <|
-  .let_ "" (.add64 (.var a0.succ.succ) (v# 1)) <|
-  .let_ "" (.add64 (.sub64 (.var a0.succ.succ.succ) (v# 0)) (v# 2)) <|
-  .let_ "" (.fma64 (.var b0.succ.succ.succ.succ) (.var tl.succ.succ.succ.succ)
+  .note (.rem "\ns + c*tan(r), then c - s*tan(r), as h + l: u + up and h + hp are the leading product") <|
+  .note (.rem "and sum, exactly; the rest goes to l.") <|
+  .let_ "u" (.mul64 (.var b0) (.var rh)) <|
+  .let_ "up" (.fma64 (.var b0.succ) (.var rh.succ) (.neg64 (v# 0))) <|
+  .let_ "h" (.add64 (.var a0.succ.succ) (v# 1)) <|
+  .let_ "hp" (.add64 (.sub64 (.var a0.succ.succ.succ) (v# 0)) (v# 2)) <|
+  .let_ "l" (.fma64 (.var b0.succ.succ.succ.succ) (.var tl.succ.succ.succ.succ)
     (.add64 (.add64 (v# 0) (.var a1.succ.succ.succ.succ))
       (.fma64 (.var b1.succ.succ.succ.succ) (.var rh.succ.succ.succ.succ) (v# 2)))) k
 
 /-- The kernel, in the context `[t, i]`: `(q0, rr, inv)`. -/
 def tauKerIR (ws : List (BitVec 64)) : Exp [.f64, .u32] (.tup [.f64, .f64, .f64]) :=
+  .note (.rem "The rows of i: s0 + s1 = sin(i*pi/128) and c0 + c1 = cos(i*pi/128).") <|
   .let_ "j" (.shl (v# 1) 2) <|
   .let_ "s0" (.ofBits64 (.table "" ws (v# 0))) <|
   .let_ "s1" (.ofBits64 (.table "" ws (.iadd (v# 1) (.word 1#32)))) <|
   .let_ "c0" (.ofBits64 (.table "" ws (.iadd (v# 2) (.word 2#32)))) <|
   .let_ "c1" (.ofBits64 (.table "" ws (.iadd (v# 3) (.word 3#32)))) <|
   -- [rh, c1, c0, s1, s0, j, t, i]
+  .note (.rem "\nr = t*pi as rh + rl, and ra near tan(r).") <|
   .let_ "rh" (.mul64 (v# 5) (.f64 wPI)) <|
   -- [rl, rh, c1, …]
   .let_ "rl" (.fma64 (v# 6) (.f64 wPI2) (.fma64 (v# 6) (.f64 wPI) (.neg64 (v# 0)))) <|
@@ -165,12 +169,16 @@ def tauKerIR (ws : List (BitVec 64)) : Exp [.f64, .u32] (.tup [.f64, .f64, .f64]
   -- [ra, w, s, rl, rh, c1, c0, s1, s0, …]
   .let_ "ra" (.fma64 (v# 0) (.fma64 (v# 1) (.f64 wtE1) (.f64 wtE0)) (v# 3)) <|
   -- [ns0, ra, …], [cA, ns0, ra, …], [inv, cA, ns0, ra, …]
+  .note (.rem "\ntan = (s + c*tan(r))/(c - s*tan(r)): the quotient q0 of the leading parts, by the") <|
+  .note (.rem "reciprocal inv of the denominator cA.") <|
   .let_ "ns0" (.neg64 (v# 8)) <|
   .let_ "cA" (.fma64 (v# 0) (v# 1) (v# 7)) <|
   .let_ "inv" (.div64 (.f64 wtOne) (v# 0)) <|
   -- [q0, inv, cA, ns0, ra, w, s, rl, rh, c1, c0, s1, s0, …]
   .let_ "q0" (.mul64 (.fma64 (v# 9) (v# 3) (v# 11)) (v# 0)) <|
   -- [tl, q0, inv, cA, ns0, ra, w, s, rl, rh, c1, c0, s1, s0, …]
+  .note (.rem "\nThe correction rr*inv: rr is the numerator less q0 times the denominator, both as") <|
+  .note (.rem "double-doubles; rh + tl is tan(r).") <|
   .let_ "tl" (.fma64 (v# 5) (.fma64 (v# 6) (.fma64 (v# 6) (.fma64 (v# 6) (.f64 wtE3) (.f64 wtE2)) (.f64 wtE1))
     (.f64 wtE0)) (v# 7)) <|
   -- [ns1, tl, q0, inv, cA, ns0, ra, w, s, rl, rh, c1, c0, s1, s0, …]
@@ -202,7 +210,7 @@ theorem tauKerIR_eval (ws : List (BitVec 64)) (i : BitVec 32) (t : Binary64) :
 def tauRestIR {τ : Ty} (ws : List (BitVec 64))
     (k : Exp [.f64, .f64, .f64, .u32, .f64, .f64, .u64, .u64, .f64] τ) :
     Exp [.u32, .f64, .f64, .u64, .u64, .f64] τ :=
-  unpack3 (.call (ps := [.u32, .f64]) "pi64_tan" .hot (tauKerIR ws) (.tcons (v# 0) (.tcons (v# 1) .tnil))) k
+  unpack3 (.call (ps := [.u32, .f64]) (params := ["i", "t"]) "pi64_tan" .hot (tauKerIR ws) (.tcons (v# 0) (.tcons (v# 1) .tnil))) k
 
 theorem tauRestIR_eval {τ : Ty} (ws : List (BitVec 64))
     (k : Exp [.f64, .f64, .f64, .u32, .f64, .f64, .u64, .u64, .f64] τ) (i : BitVec 32) (t kf : Binary64)
@@ -211,7 +219,7 @@ theorem tauRestIR_eval {τ : Ty} (ws : List (BitVec 64))
       (.cons i (.cons t (.cons kf (.cons ax (.cons ux (.cons x .nil)))))) =
     k.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons (tauKer ws i t).2.2 (.cons (tauKer ws i t).2.1
       (.cons (tauKer ws i t).1 (.cons i (.cons t (.cons kf (.cons ax (.cons ux (.cons x .nil))))))))) := by
-  have h : (Exp.call (Γ := [.u32, .f64, .f64, .u64, .u64, .f64]) (ps := [.u32, .f64]) "pi64_tan" .hot (tauKerIR ws)
+  have h : (Exp.call (Γ := [.u32, .f64, .f64, .u64, .u64, .f64]) (ps := [.u32, .f64]) (params := ["i", "t"]) "pi64_tan" .hot (tauKerIR ws)
       (.tcons (v# 0) (.tcons (v# 1) .tnil))).evalP (fun w => ExecFloat.Binary.ofNatBits w)
       (.cons i (.cons t (.cons kf (.cons ax (.cons ux (.cons x .nil)))))) =
       ((tauKer ws i t).1, (tauKer ws i t).2.1, (tauKer ws i t).2.2, ()) := tauKerIR_eval ws i t
@@ -300,10 +308,12 @@ def wtauE : Nat := 0x3c01000000000000
 /-- The result where the test passes, else the second stage's, in the context of `tauRestIR`. -/
 def tauSelIR (sname : String) (slow : Exp [.f64] .f64) :
     Exp [.f64, .f64, .f64, .u32, .f64, .f64, .u64, .u64, .f64] .f64 :=
-  .let_ "" (.fma64 (v# 1) (v# 0) (v# 2))
-  (.let_ "" (.mul64 (v# 2) (v# 1))
-  (.let_ "" (.add64 (v# 4) (.fma64 (v# 4) (.neg64 (.f64 wtauE)) (v# 0)))
-  (.let_ "" (.add64 (v# 5) (.fma64 (v# 5) (.f64 wtauE) (v# 1)))
+  .note (.rem "\nThe quotient is q0 + p with p = rr*inv. Rounding test: lo and hi are q0 + p with") <|
+  .note (.rem "the error bound taken off and added. If they agree, v is correctly rounded.") <|
+  .let_ "v" (.fma64 (v# 1) (v# 0) (v# 2))
+  (.let_ "p" (.mul64 (v# 2) (v# 1))
+  (.let_ "lo" (.add64 (v# 4) (.fma64 (v# 4) (.neg64 (.f64 wtauE)) (v# 0)))
+  (.let_ "hi" (.add64 (v# 5) (.fma64 (v# 5) (.f64 wtauE) (v# 1)))
     (.ite (.expect (.eq (.bits64 (v# 1)) (.bits64 (v# 0))) true)
       (v# 3) (qkSlow sname slow (v# 12))))))
 
@@ -363,7 +373,7 @@ def wNbrTau : BitVec 64 := 0x03500c8000000000#64
 
 /-- The program of strict enclosures. -/
 def tauInFn (ws : List (BitVec 64)) (slow : Fn1DI) (sname name : String) : Fn1DI :=
-  tauFnI (tauRestIR ws (.let_ "" (.mul64 (v# 1) (v# 0)) (nbrABIR wNbrTau (.succ (.succ (.succ .zero)))
+  tauFnI (tauRestIR ws (.let_ "p" (.mul64 (v# 1) (v# 0)) (nbrABIR wNbrTau (.succ (.succ (.succ .zero)))
     (.succ (.succ (.succ .zero))) .zero (slow.cold sname (v# 12))))) slow sname name
 
 theorem tauInFn_spec (hok : T.ok = true)

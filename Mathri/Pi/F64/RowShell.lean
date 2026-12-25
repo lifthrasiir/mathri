@@ -25,8 +25,11 @@ set_option exponentiation.threshold 2000
 /-- The word of the exact result, in the context `[i, t, kf, ax, ux, x]`. -/
 def rowExactIR (cos : Bool) : Exp [.u32, .f64, .f64, .u64, .u64, .f64] .f64 :=
   if cos then
+    .note (.rem "cospi at a multiple of 1/2: +-1 or 0 from a table.") <|
     .ofBits64 (.table "" (ppTab .cos) (.and (.shr (v# 0) 6) (.word 3#32)))
   else
+    .note (.rem "sinpi at a multiple of 1/2: at an integer a zero with the sign of x (IEEE), at a") <|
+    .note (.rem "half-integer +-1 from a table.") <|
     .ite (.eq (.and (v# 0) (.word 64#32)) (.word 0#32))
       (.ofBits64 (.and (v# 4) (.word 0x8000000000000000#64)))
       (.ofBits64 (.table "" (ppTab .sin) (.and (.shr (v# 0) 6) (.word 3#32))))
@@ -42,15 +45,18 @@ theorem rowExactIR_eval (cos : Bool) (i : BitVec 32) (t kf : Binary64) (ax ux : 
 /-- The program: `ex` and `rest` in the context `[i, t, kf, ax, ux, x]`. -/
 def rowShellIR {τ : Ty} (ex rest : Exp [.u32, .f64, .f64, .u64, .u64, .f64] τ) (sname : String)
     (slow : Exp [.f64] τ) (hint : Inline := .cold) : Exp [.f64] τ :=
-  .let_ "" (.bits64 (v# 0)) <|
-  .let_ "" (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
+  .note (.rem "For 2^-60 <= |x| < 2^43: x = K/128 + t with |t| <= 1/256, computed exactly") <|
+  .note (.rem "(i = K mod 2^32).") <|
+  .let_ "ux" (.bits64 (v# 0)) <|
+  .let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
   .ite (.ult (.isub (v# 0) (.word wLoPi)) (.word wSpanPi))
-    (.let_ "" (.add64 (v# 2) (.f64 wC45)) <|
-     .let_ "" (.sub64 (v# 3) (.sub64 (v# 0) (.f64 wC45))) <|
-     .let_ "" (.trunc (.bits64 (v# 1))) <|
+    (.let_ "kf" (.add64 (v# 2) (.f64 wC45)) <|
+     .let_ "t" (.sub64 (v# 3) (.sub64 (v# 0) (.f64 wC45))) <|
+     .let_ "i" (.trunc (.bits64 (v# 1))) <|
+     .note (.rem "\nt = 0 and i a multiple of 64: 2*x is an integer, and the result is exact.") <|
      .ite (.ult (.or (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))
          (.zext (.and (v# 0) (.word 63#32)))) (.word 1#64)) ex rest)
-    (.call (ps := [.f64]) sname hint slow (.tcons (v# 2) .tnil))
+    (.call (ps := [.f64]) (params := ["x"]) sname hint slow (.tcons (v# 2) .tnil))
 
 /-- **The three ways out**: `slow`; an exact result, `V` of the word of `x` and the index, where `2x` is
 an integer; the rest `R x i t`. -/
@@ -222,7 +228,7 @@ theorem rowFn_spec {cos : Bool} {rest : Exp [.u32, .f64, .f64, .u64, .u64, .f64]
 /-- The program of an enclosure. -/
 def rowFnI (cos : Bool) (rest : Exp [.u32, .f64, .f64, .u64, .u64, .f64] (.tup [.f64, .f64]))
     (slow : Fn1DI) (sname name : String) : Fn1DI :=
-  ⟨name, rowShellIR (.let_ "" (rowExactIR cos) (.tcons (v# 0) (.tcons (v# 0) .tnil))) rest sname slow.body⟩
+  ⟨name, rowShellIR (.let_ "y" (rowExactIR cos) (.tcons (v# 0) (.tcons (v# 0) .tnil))) rest sname slow.body⟩
 
 private theorem enclX_point {r : Binary64} {v : ℝ} (hf : Fin64 r) (hv : val r = v) : EnclX r r v :=
   ⟨by rw [← hv]; exact encl_self hf, fun h => absurd rfl h,
@@ -240,15 +246,15 @@ theorem rowFnI_spec {cos : Bool} {rest : Exp [.u32, .f64, .f64, .u64, .u64, .f64
     (hs : PiSpec64In (ppFnOf cos) slow.run) (sname name : String) :
     PiSpec64In (ppFnOf cos) (rowFnI cos rest slow sname name).run := by
   have key : ∀ x, _ := fun x => rowShell_cases (cos := cos)
-    (ex := .let_ "" (rowExactIR cos) (.tcons (v# 0) (.tcons (v# 0) .tnil)))
+    (ex := .let_ "y" (rowExactIR cos) (.tcons (v# 0) (.tcons (v# 0) .tnil)))
     (rest := rest) (E := fun v => (v, v, ())) (R := fun x i t => ((R x i t).1, (R x i t).2, ()))
     (fun i t kf ax ux x => ⟨by simp only [Exp.evalP, Env.get, rowExactIR_eval], hr i t kf ax ux x⟩)
     sname slow.body x
-  have run_eq : ∀ {x a b : Binary64}, (rowShellIR (.let_ "" (rowExactIR cos) (.tcons (v# 0) (.tcons (v# 0) .tnil)))
+  have run_eq : ∀ {x a b : Binary64}, (rowShellIR (.let_ "y" (rowExactIR cos) (.tcons (v# 0) (.tcons (v# 0) .tnil)))
       rest sname slow.body).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) = (a, b, ()) →
       (rowFnI cos rest slow sname name).run x = (a, b) := by
     intro x a b h; unfold Fn1DI.run Exp.eval rowFnI; rw [h]
-  have run_slow : ∀ {x : Binary64}, (rowShellIR (.let_ "" (rowExactIR cos) (.tcons (v# 0) (.tcons (v# 0) .tnil)))
+  have run_slow : ∀ {x : Binary64}, (rowShellIR (.let_ "y" (rowExactIR cos) (.tcons (v# 0) (.tcons (v# 0) .tnil)))
       rest sname slow.body).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) =
         slow.body.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) →
       (rowFnI cos rest slow sname name).run x = slow.run x := by

@@ -284,7 +284,7 @@ set_option compiler.extract_closed false in
 /-- The accurate path as the C function `c64_sinpi_in_accurate` or `c64_cospi_in_accurate`, on
 the word on top of the context. -/
 def accZCallP (cos : Bool) (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
-  .call (ps := [.u64]) (if cos then "c64_cospi_in_accurate" else "c64_sinpi_in_accurate") .cold
+  .call (ps := [.u64]) (params := ["ux"]) (if cos then "c64_cospi_in_accurate" else "c64_sinpi_in_accurate") .cold
     (accZIRP cos [.u64]) (.tcons (v# 0) .tnil)
 
 theorem accZCallP_top (cos : Bool) (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} (w : BitVec 64)

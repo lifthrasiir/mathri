@@ -58,7 +58,7 @@ theorem rowKerIR_ok (W : List (BitVec 64)) : RowIR (rowKerIR W) (rowKer W) := ro
 def rowRestIR {τ : Ty} (cname : String) (e : Exp [.f64, .u32] (.tup [.f64, .f64])) (cos : Bool)
     (r : Exp [.f64, .f64, .u32, .f64, .f64, .u64, .u64, .f64] τ) :
     Exp [.u32, .f64, .f64, .u64, .u64, .f64] τ :=
-  unpack2 (.call (ps := [.u32, .f64]) cname .hot e
+  unpack2 (.call (ps := [.u32, .f64]) (params := ["i", "t"]) cname .hot e
     (.tcons (if cos then .iadd (v# 0) (.word 64#32) else v# 0) (.tcons (v# 1) .tnil))) r
 
 /-- `(h, l)` at the reduced `(i, t)`. -/
@@ -75,7 +75,7 @@ theorem rowRestIR_eval {τ : Ty} (he : RowIR e k) (cname : String) (cos : Bool)
       (.cons i (.cons t (.cons kf (.cons ax (.cons ux (.cons x .nil)))))) =
     r.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons (rowHL k cos i t).2 (.cons (rowHL k cos i t).1
       (.cons i (.cons t (.cons kf (.cons ax (.cons ux (.cons x .nil)))))))) := by
-  have h : (Exp.call (ps := [.u32, .f64]) cname .hot e
+  have h : (Exp.call (ps := [.u32, .f64]) (params := ["i", "t"]) cname .hot e
       (.tcons (if cos then .iadd (v# 0) (.word 64#32) else v# 0) (.tcons (v# 1) .tnil)) :
         Exp [.u32, .f64, .f64, .u64, .u64, .f64] (.tup [.f64, .f64])).evalP (fun w => ExecFloat.Binary.ofNatBits w)
         (.cons i (.cons t (.cons kf (.cons ax (.cons ux (.cons x .nil)))))) =
@@ -191,9 +191,11 @@ theorem ends_nf {m : ℕ} (hm : 60 ≤ m ∧ m ≤ 64) {h l E : Binary64} (fh : 
 /-- The result where the test passes, else the second stage's, in the context of `rowRestIR`. -/
 def rowSelIR (nf : Bool) (sname : String) (slow : Exp [.f64] .f64) :
     Exp [.f64, .f64, .u32, .f64, .f64, .u64, .u64, .f64] .f64 :=
-  .let_ "" (.add64 (v# 1) (v# 0))
-  (.let_ "" (rowLoIR nf (v# 2) (v# 1))
-  (.let_ "" (rowHiIR nf (v# 3) (v# 2))
+  .note (.rem "\nRounding test on the first stage's h + l: lo and hi are h + l with the error bound") <|
+  .note (.rem "taken off and added. If they agree, h + l is correctly rounded.") <|
+  .let_ "v" (.add64 (v# 1) (v# 0))
+  (.let_ "lo" (rowLoIR nf (v# 2) (v# 1))
+  (.let_ "hi" (rowHiIR nf (v# 3) (v# 2))
     (.ite (.expect (.eq (.bits64 (v# 1)) (.bits64 (v# 0))) true)
       (v# 2) (qkSlow sname slow (v# 10)))))
 

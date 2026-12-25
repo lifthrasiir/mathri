@@ -238,16 +238,20 @@ theorem rowKerN_ok {T : D1Tab} (hok : T.ok = true)
 
 /-- The kernel, in the context `[t, i]`: `(h, l)`. -/
 def rowKerNIR (W : List (BitVec 64)) : Exp [.f64, .u32] (.tup [.f64, .f64]) :=
+  .note (.rem "The row of i: sh + sl = sin(i*pi/128) and ph + pl = pi*cos(i*pi/128).") <|
   .let_ "j" (.shl (v# 1) 2) <|
   .let_ "sh" (.ofBits64 (.table "" W (v# 0))) <|
   .let_ "sl" (.ofBits64 (.table "" W (.iadd (v# 1) (.word 1#32)))) <|
   .let_ "ph" (.ofBits64 (.table "" W (.iadd (v# 2) (.word 2#32)))) <|
   .let_ "pl" (.ofBits64 (.table "" W (.iadd (v# 3) (.word 3#32)))) <|
+  .note (.rem "\ns = t^2; c and d: cos(pi*t) = 1 + s*c and sin(pi*t) = pi*t*(1 + s*d).") <|
   .let_ "s" (.mul64 (v# 5) (v# 5)) <|
   -- c: [c, s, pl, ph, sl, sh, j, t, i]
   .let_ "c" (.add64 (.mul64 (v# 0) (.add64 (.mul64 (v# 0) (.f64 wkC2)) (.f64 wkC1))) (.f64 wkC0)) <|
   .let_ "d" (.add64 (.mul64 (v# 1) (.add64 (.mul64 (v# 1) (.f64 wkD2)) (.f64 wkD1))) (.f64 wkD0)) <|
   -- a: [a, d, c, s, pl, ph, sl, sh, j, t, i]
+  .note (.rem "\nh + l = sh + sl + (ph + pl)*t + s*(...). a and b are the high parts of ph and t, so") <|
+  .note (.rem "that a*b is exact; u + up = ph*t and h + hp = sh + u, and the rest goes to l.") <|
   .let_ "a" (hiIR (v# 4) 27) <|
   .let_ "b" (hiIR (v# 9) 26) <|
   -- u: [u, b, a, d, c, s, pl, ph, sl, sh, j, t, i]

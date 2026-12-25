@@ -52,7 +52,7 @@ def ppnRestCRIRK (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f
   .note (.rem "the rounding: take the accurate path.") <|
   .ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word 0x7ff0000000000000#64))
     (.ofBits64 (.xor (.bits64 (v# 0)) (ppSgnIR fn (v# 15))))
-    (.let_ "" (v# 15) accIR)
+    (.let_ "ux" (v# 15) accIR)
 
 theorem ppnRestCRIRK_ok {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
     {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hk : D1KerIR kerIR ker) (fn : PiFn)

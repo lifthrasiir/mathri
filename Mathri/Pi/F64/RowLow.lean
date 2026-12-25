@@ -284,11 +284,14 @@ def lowLinIR (W : List (BitVec 64)) : LowDeg → Exp [.f64, .f64, .f64, .f64, .u
 
 /-- The kernel in the context `[t, i]`. -/
 def rowLowIR (n : LowDeg) (W : List (BitVec 64)) : Exp [.f64, .u32] .f64 :=
-  .let_ "" (.shl (v# 1) 2) <|
-  .let_ "" (.ofBits64 (.table "" W (v# 0))) <|
-  .let_ "" (.ofBits64 (.table "" W (.iadd (v# 1) (.word 2#32)))) <|
-  .let_ "" (.mul64 (v# 3) (v# 3)) <|
-  .let_ "" (.mul64 (v# 1) (v# 4)) <|
+  .note (.rem "The row of i, high parts: sh = sin(i*pi/128) and ph = pi*cos(i*pi/128).") <|
+  .let_ "j" (.shl (v# 1) 2) <|
+  .let_ "sh" (.ofBits64 (.table "" W (v# 0))) <|
+  .let_ "ph" (.ofBits64 (.table "" W (.iadd (v# 1) (.word 2#32)))) <|
+  .note (.rem "\nsh + ph*t + s*(sh*c + u*d), with u = ph*t, s = t^2 and") <|
+  .note (.rem "cos(pi*t) = 1 + s*c, sin(pi*t) = pi*t*(1 + s*d).") <|
+  .let_ "s" (.mul64 (v# 3) (v# 3)) <|
+  .let_ "u" (.mul64 (v# 1) (v# 4)) <|
   .add64 (v# 3) (.fma64 (v# 1) (.fma64 (v# 0) (lowPolyIR (v# 1) n).2 (.mul64 (v# 3) (lowPolyIR (v# 1) n).1))
     (lowLinIR W n))
 
@@ -301,7 +304,7 @@ theorem rowLowIR_eval (n : LowDeg) (W : List (BitVec 64)) (i : BitVec 32) (t : B
 `rowShellIR`. -/
 def rowLowCall (n : LowDeg) (W : List (BitVec 64)) (cos : Bool) (cname : String) :
     Exp [.u32, .f64, .f64, .u64, .u64, .f64] .f64 :=
-  .call (ps := [.u32, .f64]) cname .hot (rowLowIR n W)
+  .call (ps := [.u32, .f64]) (params := ["i", "t"]) cname .hot (rowLowIR n W)
     (.tcons (if cos then .iadd (v# 0) (.word 64#32) else v# 0) (.tcons (v# 1) .tnil))
 
 theorem rowLowCall_eval (n : LowDeg) (W : List (BitVec 64)) (cos : Bool) (cname : String) (i : BitVec 32)

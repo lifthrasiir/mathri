@@ -94,7 +94,7 @@ def ppRestCRIRK (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f6
   .note (.rem "the rounding: take the accurate path.") <|
   .ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word 0x7ff0000000000000#64))
     (.ofBits64 (.xor (.bits64 (v# 0)) (ppSgnIR fn (v# 12))))
-    (.let_ "" (v# 12) accIR)
+    (.let_ "ux" (v# 12) accIR)
 
 /-- The rest, in the context `RestCtx`. -/
 def ppRestCRIR (ws : List (BitVec 64)) (cos : Bool) : Exp RestCtx .f64 :=
@@ -131,7 +131,7 @@ def ppTinyCR (cos : Bool) (x : Binary64) : Binary64 :=
 def ppTinyCRIR (cos : Bool) : Exp [.u64, .u64, .f64] .f64 :=
   if cos then .note (.rem "|x| < 2^-60: cospi(x) = 1.") (.f64 0x3ff0000000000000)
   else .note (.rem "|x| < 2^-60: pi*x, correctly rounded in integers.") <|
-    .let_ "" (v# 1) (tinyCallP _)
+    .let_ "ux" (v# 1) (tinyCallP _)
 
 theorem ppTinyCRIR_ok (cos : Bool) : TinyIROK (ppTinyCRIR cos) (ppTinyCR cos) := by
   intro x

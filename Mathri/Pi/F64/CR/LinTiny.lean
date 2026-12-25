@@ -329,7 +329,7 @@ private theorem tinyIRP_eval (pool : ℕ → FloatLib.Floats.Binary32) {Γ : Lis
 set_option compiler.extract_closed false in
 /-- The word program as the C function `c64_pix_tiny`, on the word on top of the context. -/
 def tinyCallP (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
-  .call (ps := [.u64]) "c64_pix_tiny" .cold (tinyIRP [.u64]) (.tcons (v# 0) .tnil)
+  .call (ps := [.u64]) (params := ["ux"]) "c64_pix_tiny" .cold (tinyIRP [.u64]) (.tcons (v# 0) .tnil)
 
 theorem tinyCallP_eval (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} (ρ : Env Γ) {X : BitVec 64}
     (hX : X.toNat % 2 ^ 63 < 963 * 2 ^ 52) :

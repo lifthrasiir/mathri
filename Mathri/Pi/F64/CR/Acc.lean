@@ -447,7 +447,7 @@ set_option compiler.extract_closed false in
 /-- The accurate path as the C function `c64_sinpi_accurate` or `c64_cospi_accurate`, on the word
 on top of the context. -/
 def accCallP (cos : Bool) (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
-  .call (ps := [.u64]) (if cos then "c64_cospi_accurate" else "c64_sinpi_accurate") .cold
+  .call (ps := [.u64]) (params := ["ux"]) (if cos then "c64_cospi_accurate" else "c64_sinpi_accurate") .cold
     (accIRP cos [.u64]) (.tcons (v# 0) .tnil)
 
 /-- **The accurate path is `RN(f(x))`** (axioms `Mathri.TMD.sinpi_tmd`, `cospi_tmd`): with the word

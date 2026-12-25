@@ -157,7 +157,7 @@ set_option compiler.extract_closed false in
 /-- The accurate path of `tanpi_in` as the C function `c64_tanpi_in_accurate`, on the word on top
 of the context. -/
 def accZCallTP (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
-  .call (ps := [.u64]) "c64_tanpi_in_accurate" .cold (accZIRTP [.u64]) (.tcons (v# 0) .tnil)
+  .call (ps := [.u64]) (params := ["ux"]) "c64_tanpi_in_accurate" .cold (accZIRTP [.u64]) (.tcons (v# 0) .tnil)
 
 theorem accZCallTP_top (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} (w : BitVec 64)
     (ρ : Env Γ) : (accZCallTP Γ).evalP pool (.cons w ρ) = (accZCallTP []).evalP pool (.cons w .nil) := by

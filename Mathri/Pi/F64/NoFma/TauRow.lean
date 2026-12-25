@@ -70,6 +70,8 @@ theorem tanKerN_spec {T : D1Tab} (hok : T.ok = true)
 
 /-- One row (`rowSideN`) on `[d, c, s, b, t, pl, ph, sl, sh]`, `b = hi t`. -/
 def rowSideNIR : Exp [.f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64] (.tup [.f64, .f64]) :=
+  .note (.rem "h + l = sh + sl + (ph + pl)*t + s*(...). a and b are the high parts of ph and t, so") <|
+  .note (.rem "that a*b is exact; u + up = ph*t and h + hp = sh + u, and the rest goes to l.") <|
   .let_ "a" (hiIR (v# 6) 27) <|
   .let_ "u" (.mul64 (v# 0) (v# 4)) <|
   .let_ "up" (.add64 (.mul64 (v# 1) (.sub64 (v# 6) (v# 5))) (.mul64 (.sub64 (v# 8) (v# 1)) (v# 6))) <|
@@ -82,39 +84,45 @@ def rowSideNIR : Exp [.f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64] (.tu
 
 /-- The quotient (`tanQN true`) on `[cl, ch, sl, sh]`. -/
 def tanQNIR : Exp [.f64, .f64, .f64, .f64] (.tup [.f64, .f64]) :=
-  .let_ "" (.add64 (v# 3) (v# 2)) <|
-  .let_ "" (.add64 (.sub64 (v# 4) (v# 0)) (v# 3)) <|
-  .let_ "" (.add64 (v# 3) (v# 2)) <|
-  .let_ "" (.add64 (.sub64 (v# 4) (v# 0)) (v# 3)) <|
-  .let_ "" (.div64 (.f64 wTanOne) (v# 1)) <|
-  .let_ "" (.mul64 (v# 4) (v# 0)) <|
-  .let_ "" (resNIR true (v# 0) (v# 3) (v# 5)) <|
-  .let_ "" (fnmaNIR true (v# 1) (v# 3) (.add64 (v# 0) (v# 5))) <|
+  .note (.rem "(sh + sl)/(ch + cl) as q + r2*inv: both sums renormalized, inv = 1/cH, q = sH*inv,") <|
+  .note (.rem "r the exact residue sH - q*cH and r2 the residue of the full quotient.") <|
+  .let_ "sH" (.add64 (v# 3) (v# 2)) <|
+  .let_ "sL" (.add64 (.sub64 (v# 4) (v# 0)) (v# 3)) <|
+  .let_ "cH" (.add64 (v# 3) (v# 2)) <|
+  .let_ "cL" (.add64 (.sub64 (v# 4) (v# 0)) (v# 3)) <|
+  .let_ "inv" (.div64 (.f64 wTanOne) (v# 1)) <|
+  .let_ "q" (.mul64 (v# 4) (v# 0)) <|
+  .let_ "r" (resNIR true (v# 0) (v# 3) (v# 5)) <|
+  .let_ "r2" (fnmaNIR true (v# 1) (v# 3) (.add64 (v# 0) (v# 5))) <|
   .tcons (v# 2) (.tcons (.mul64 (v# 0) (v# 3)) .tnil)
 
 /-- The kernel, in the context `[t, i]`: `(q, ql)`. -/
 def tanKerNIR (W : List (BitVec 64)) : Exp [.f64, .u32] (.tup [.f64, .f64]) :=
+  .note (.rem "s = t^2; c and d: cos(pi*t) = 1 + s*c and sin(pi*t) = pi*t*(1 + s*d).") <|
   .let_ "s" (.mul64 (v# 0) (v# 0)) <|
   .let_ "c" (.add64 (.mul64 (v# 0) (.add64 (.mul64 (v# 0) (.f64 wkC2)) (.f64 wkC1))) (.f64 wkC0)) <|
   .let_ "d" (.add64 (.mul64 (v# 1) (.add64 (.mul64 (v# 1) (.f64 wkD2)) (.f64 wkD1))) (.f64 wkD0)) <|
   .let_ "b" (hiIR (v# 3) 26) <|
   -- [b, d, c, s, t, i]
+  .note (.rem "\nThe rows of i (sine) and i + 64 (cosine), and the quotient of the two sums.") <|
   .let_ "j" (.shl (v# 5) 2) <|
   .let_ "jp" (.shl (.iadd (v# 6) (.word 64#32)) 2) <|
   -- [j', j, b, d, c, s, t, i]
-  .unpack (names := ["sh", "sl"]) (.call (ps := [.f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64]) "pi64_side_nf" .hot rowSideNIR
+  .unpack (names := ["sh", "sl"]) (.call (ps := [.f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64])
+    (params := ["sh", "sl", "ph", "pl", "t", "b", "s", "c", "d"]) "pi64_side_nf" .hot rowSideNIR
     (.tcons (.ofBits64 (.table "" W (v# 1))) (.tcons (.ofBits64 (.table "" W (.iadd (v# 1) (.word 1#32))))
     (.tcons (.ofBits64 (.table "" W (.iadd (v# 1) (.word 2#32))))
     (.tcons (.ofBits64 (.table "" W (.iadd (v# 1) (.word 3#32))))
     (.tcons (v# 6) (.tcons (v# 2) (.tcons (v# 5) (.tcons (v# 4) (.tcons (v# 3) .tnil)))))))))) <|
   -- [sl, sh, j', j, b, d, c, s, t, i]
-  .unpack (names := ["ch", "cl"]) (.call (ps := [.f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64]) "pi64_side_nf" .hot rowSideNIR
+  .unpack (names := ["ch", "cl"]) (.call (ps := [.f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64])
+    (params := ["sh", "sl", "ph", "pl", "t", "b", "s", "c", "d"]) "pi64_side_nf" .hot rowSideNIR
     (.tcons (.ofBits64 (.table "" W (v# 2))) (.tcons (.ofBits64 (.table "" W (.iadd (v# 2) (.word 1#32))))
     (.tcons (.ofBits64 (.table "" W (.iadd (v# 2) (.word 2#32))))
     (.tcons (.ofBits64 (.table "" W (.iadd (v# 2) (.word 3#32))))
     (.tcons (v# 8) (.tcons (v# 4) (.tcons (v# 7) (.tcons (v# 6) (.tcons (v# 5) .tnil)))))))))) <|
   -- [cl, ch, sl, sh, …]
-  .call (ps := [.f64, .f64, .f64, .f64]) "pi64_quot_nf" .hot tanQNIR
+  .call (ps := [.f64, .f64, .f64, .f64]) (params := ["sh", "sl", "ch", "cl"]) "pi64_quot_nf" .hot tanQNIR
     (.tcons (v# 3) (.tcons (v# 2) (.tcons (v# 1) (.tcons (v# 0) .tnil))))
 
 theorem tanKerNIR_eval (W : List (BitVec 64)) (i : BitVec 32) (t : Binary64) :
@@ -158,9 +166,11 @@ private theorem wtanE_val : Fin64 (ExecFloat.Binary.ofNatBits wtanE : Binary64) 
 /-- The result where the test passes, else the second stage's, in the context of `tanRestNIR`. -/
 def tanSelNIR (sname : String) (slow : Exp [.f64] .f64) :
     Exp [.f64, .f64, .u32, .f64, .f64, .u64, .u64, .f64] .f64 :=
-  .let_ "" (.add64 (v# 1) (v# 0))
-  (.let_ "" (.add64 (v# 2) (.sub64 (v# 1) (.mul64 (v# 2) (.f64 wtanE))))
-  (.let_ "" (.add64 (v# 3) (.add64 (v# 2) (.mul64 (v# 3) (.f64 wtanE))))
+  .note (.rem "\nRounding test on the quotient h + l: lo and hi are h + l with the error bound") <|
+  .note (.rem "taken off and added. If they agree, h + l is correctly rounded.") <|
+  .let_ "v" (.add64 (v# 1) (v# 0))
+  (.let_ "lo" (.add64 (v# 2) (.sub64 (v# 1) (.mul64 (v# 2) (.f64 wtanE))))
+  (.let_ "hi" (.add64 (v# 3) (.add64 (v# 2) (.mul64 (v# 3) (.f64 wtanE))))
     (.ite (.expect (.eq (.bits64 (v# 1)) (.bits64 (v# 0))) true)
       (v# 2) (qkSlow sname slow (v# 10)))))
 
