@@ -1096,6 +1096,8 @@ def log2f : Fam where
     progV Log2.ofLog2f Log2.F32.P1.Gen.p1NoFma Log2.F32.P1.Gen.p1NoFmaSpmd,
     prog Log2.ofLog2f Log2.F32.P0.Gen.noFma,
     prog Log2.ofLog2fCR Log2.F32.CR.CellPoly.Gen.cr]
+  -- what the others run outside round-to-nearest (`altModes32`)
+  work := [prog Log2.ofLog2f Log2.F32.P0.Gen.certified]
 
 def logf : Fam where
   F := Log.logf
