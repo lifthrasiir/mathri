@@ -55,7 +55,7 @@ private theorem lfMain_one {e : Bool} {P : LFWords} (h : lfOneOK e P = true) (sl
   exact ⟨f, by rw [v]; norm_num⟩
 
 /-- The binary64 of value `1` is `1`. -/
-private theorem eq_one {x : Binary64} (hx : Fin64 x) (h : val x = 1) : x = d64 wOne64 := by
+theorem lf_eq_one {x : Binary64} (hx : Fin64 x) (h : val x = 1) : x = d64 wOne64 := by
   obtain ⟨w1, w2, wv⟩ := l64_word hx (by rw [h]; exact zpow_le_one_of_nonpos₀ (by norm_num) (by norm_num))
   have h1 : wordAbs wOne64 = 1 := by unfold wordAbs wOne64; norm_num
   rw [← ExecFloat.Binary.ofNatBits_toNatBits x]
@@ -73,7 +73,7 @@ theorem lfMain_spec {e : Bool} {P : LFWords} {L : ℝ} (hP : LFAll P L) (he : e 
   by_cases hx1 : val x = 1
   · have h2 := lfMain_one h1 slow
     generalize hy : d64 wOne64 = y at h2
-    have hxy : y = x := by rw [← hy]; exact (eq_one hx hx1).symm
+    have hxy : y = x := by rw [← hy]; exact (lf_eq_one hx hx1).symm
     subst hxy
     refine ⟨h2.1, ?_⟩
     rw [h2.2, hx1, Real.log_one, zero_div]
