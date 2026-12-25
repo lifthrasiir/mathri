@@ -1562,7 +1562,7 @@ every input (`GenFma`: one `fma` per Horner step). That one is the work version 
 variant without FMA. The SPMD versions run the cells inside the constant results (`Estrin.GenSpmd`).
 `p5` and `p16` are binary32 cells of `erfc`, of
 degree 6 and 3 (`Mathri.Erfc.pnFn`), each with a variant with FMA and one without. With FMA, rows of
-degree 3 and 1 (`Mathri.Erf.Row32`) come before them below `x = 2`; outside round-to-nearest they run
+degree 3 and 2 (`Mathri.Erf.Row32`) come before them below `x = 8.2`; outside round-to-nearest they run
 `cr` (`altModes32`). -/
 def erfcf : Fam where
   F := Erfc.erfcf
