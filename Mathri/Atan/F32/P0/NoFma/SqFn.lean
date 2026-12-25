@@ -46,7 +46,7 @@ def nfCoreIR {Γ : List Ty} : Exp (.bool :: .u32 :: Γ) .f64 :=
   (.let_ "u" (.ite (v# 5) (v# 4) (v# 0))
   -- [p, u, zh, w, …]
   (.note (.rem "arcsin u = u + u*w*P(w), without FMA.") <|
-   .let_ "p" (.let_ "" (v# 2) nfSqPolyIR)
+   .let_ "p" (.let_ "w" (v# 2) nfSqPolyIR)
   (.add64 (v# 1) (.mul64 (.mul64 (v# 1) (v# 3)) (v# 0)))))))))
 
 /-- `arcsin a`, on `[ax, …]`. -/

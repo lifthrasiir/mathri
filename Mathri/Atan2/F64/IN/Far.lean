@@ -19,7 +19,8 @@ open Mathri.Atan (A64CRWords wPI2h wPIh)
 def farMagInIR : Exp Flat (.tup [.f64, .f64]) :=
   .ite (.ult (v# 5) (.word 0x8000000000000000#64))
     (.ite (v# 2) (a2UpIR wPI2h)
-      (.let_ "" (.ofBits64 (v# 1)) (.let_ "" (.ofBits64 (v# 1)) (.let_ "" (v# 3) (.let_ "" (v# 3) a2TinyInIR)))))
+      (.let_ "a" (.note (.rem "x > 0, |y/x| below about 2^-55: the tiny branch.") (.ofBits64 (v# 1)))
+          (.let_ "b" (.ofBits64 (v# 1)) (.let_ "aw" (v# 3) (.let_ "bw" (v# 3) a2TinyInIR)))))
     (.ite (v# 2) (a2UpIR wPI2h) (a2UpIR wPIh))
 
 /-- The far quotients, and the program `S` for the rest. -/
@@ -27,7 +28,7 @@ def farInIR (S : Exp [.f64, .f64] (.tup [.f64, .f64])) (name : String) : Exp Fla
   .ite (.expect (.ult (.or (.or (.isub (v# 1) (.word 1#64)) (.isub (v# 0) (.word 0x0380000000000000#64)))
       (.or (.isub (.word 0x7fefffffffffffff#64) (v# 0))
         (.isub (.isub (v# 0) (v# 1)) (.word 0x0370000000000000#64)))) (.word 0x8000000000000000#64)) true)
-    (.ite (.ult (v# 6) (.word 0x8000000000000000#64)) farMagInIR (.unpack farMagInIR a2NegIR))
+    (.ite (.ult (v# 6) (.word 0x8000000000000000#64)) farMagInIR (.unpack (names := ["lo", "hi"]) farMagInIR a2NegIR))
     (restIR S name)
 
 /-- The magnitude's ends on the words. -/

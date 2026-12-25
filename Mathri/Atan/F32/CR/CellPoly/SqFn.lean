@@ -196,7 +196,7 @@ def asqKerIR {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
   (.let_ "u" (.ite (v# 5) (v# 4) (v# 0))
   -- [p, u, s, w, wB, wA, a, lo, C, K, ax]
   (.note (.rem "y = u*K*w*P(w) + (K*u + C), with K*w exact.") <|
-   .let_ "p" (.let_ "" (v# 2) asqPolyIR)
+   .let_ "p" (.let_ "w" (v# 2) asqPolyIR)
   (.fma64 (.mul64 (v# 1) (.mul64 (v# 9) (v# 3))) (v# 0) (.fma64 (v# 9) (v# 1) (v# 8))))))))))
 
 /-- The tables of `K` and `C` by the index `2·hi + neg` (`asqIdxIR`): loads, not selects of
@@ -225,7 +225,7 @@ def asqTabKerIR {Γ : List Ty} (KT CT : List (BitVec 64)) : Exp (.u32 :: .u32 ::
   (.let_ "K" (.ofBits64 (.table "" KT (v# 0)))
   -- [C, K, i, pos, lo, ax, ux]
   (.let_ "C" (.ofBits64 (.table "" CT (v# 1)))
-  (.let_ "" (v# 5) (.let_ "" (v# 2) (.let_ "" (v# 2) asqKerIR)))))))
+  (.let_ "ax" (v# 5) (.let_ "K" (v# 2) (.let_ "C" (v# 2) asqKerIR)))))))
 
 /-- `K` and `C` of `asinf` from `[ax, ux, …]`, then the kernel. -/
 def asqAsinKerIR {Γ : List Ty} : Exp (.u32 :: .u32 :: Γ) .f64 := asqTabKerIR asqAsinKT asqAsinCT

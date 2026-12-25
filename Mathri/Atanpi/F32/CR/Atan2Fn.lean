@@ -60,7 +60,7 @@ def a2pTailCRIR (fb : ∀ {Γ' : List Ty}, Exp (.f64 :: .f64 :: .bool :: .bool :
   (.ite (.eq (v# 0) (v# 1)) (v# 0)
     -- [a, b, xpos, inv, hi, lo, s, r, a, b, xpos, inv, …]
     (.note (.rem "Else the fallback decides.") <|
-      .bits (.rnd (.let_ "" (v# 7) (.let_ "" (v# 7) (.let_ "" (v# 7) (.let_ "" (v# 7) fb)))))))))
+      .bits (.rnd (.let_ "inv" (v# 7) (.let_ "xpos" (v# 7) (.let_ "b" (v# 7) (.let_ "a" (v# 7) fb)))))))))
 
 /-- The tail of `atan2pif_in`, in the context `[r, a, b, xpos, inv, …]`. -/
 def a2pTailInIR (fb : ∀ {Γ' : List Ty}, Exp (.f64 :: .f64 :: .bool :: .bool :: Γ') .f64)
@@ -73,7 +73,7 @@ def a2pTailInIR (fb : ∀ {Γ' : List Ty}, Exp (.f64 :: .f64 :: .bool :: .bool :
     F32.tailIR
     -- [a, b, xpos, inv, s, r, a, b, xpos, inv, …]
     (.note (.rem "Else the ends of the fallback value.") <|
-    .let_ "fb" (.let_ "" (v# 5) (.let_ "" (v# 5) (.let_ "" (v# 5) (.let_ "" (v# 5) fb))))
+    .let_ "fb" (.let_ "inv" (v# 5) (.let_ "xpos" (v# 5) (.let_ "b" (v# 5) (.let_ "a" (v# 5) fb))))
       F32.tailIR))
 
 /-! ## The programs compute the models -/

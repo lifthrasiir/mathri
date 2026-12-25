@@ -72,7 +72,7 @@ def a2pTinyBodyIR (w : Exp [.u64, .u64, .u64] .u64) : Exp [.f64, .f64] .f64 :=
 
 /-- The accurate path on `a`, `b`, around the word program `w`. -/
 def a2pTinyAccIR (w : Exp [.u64, .u64, .u64] .u64) {Γ : List Ty} (a b : Var Γ .f64) : Exp Γ .f64 :=
-  .call (ps := [.f64, .f64]) "atan2pi_tiny" .cold (a2pTinyBodyIR w)
+  .call (ps := [.f64, .f64]) (params := ["a", "b"]) "atan2pi_tiny" .cold (a2pTinyBodyIR w)
     (.tcons (.var a) (.tcons (.var b) .tnil))
 
 /-- **The tiny branch** of the correctly rounded `atan2pi`, around the word program `w`. -/

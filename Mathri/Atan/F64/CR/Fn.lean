@@ -213,7 +213,7 @@ def a64SelIR (sgn : Bool) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64)
   -- [ub, lb, e, l, h, ux, …]
   (.let_ "ub" (.add64 (v# 3) (.add64 (v# 2) (v# 1)))
   (.ite (.ult (.word 0#64) (.xor (.bits64 (v# 1)) (.bits64 (v# 0))))
-    (.let_ "" (v# 5) (acc _))
+    (.let_ "ux" (v# 5) (acc _))
     (if sgn then a64SgnIR (v# 1) (v# 5) else v# 1)))))
 
 end
@@ -248,7 +248,7 @@ def asin64CRIR (fm : Bool) (W : A64CRWords) (acc : (Γ : List Ty) → Exp (.u64 
   (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (v# 0) (.word 0x3ff0000000000000#64))
     (.ite (.ult (v# 0) (.word 0x3e50000000000000#64)) (.flag .underflow (v# 2) (v# 2))
-      (.let_ "" (v# 1) (a64SelIR true acc (.let_ "a" (.ofBits64 (v# 1)) (if spmd then a64AsinFVIR fm W else a64AsinFIR fm W)))))
+      (.let_ "ux" (v# 1) (a64SelIR true acc (.let_ "a" (.ofBits64 (v# 1)) (if spmd then a64AsinFVIR fm W else a64AsinFIR fm W)))))
     (.ite (.ult (v# 0) (.word 0x3ff0000000000001#64)) (a64SgnIR (.f64 wPI2h) (v# 1))
       (.flag .invalid (v# 2) (.ofBits64 (.word 0x7ff8000000000000#64))))))
 
@@ -260,7 +260,7 @@ def acos64CRIR (fm : Bool) (W : A64CRWords) (acc : (Γ : List Ty) → Exp (.u64 
   (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (v# 0) (.word 0x3ff0000000000000#64))
     (.ite (.ult (v# 0) (.word 0x3c80000000000000#64)) (.f64 wPI2h)
-      (.let_ "" (v# 1) (a64SelIR false acc (.let_ "a" (.ofBits64 (v# 1)) (if spmd then a64AcosFVIR fm W else a64AcosFIR fm W)))))
+      (.let_ "ux" (v# 1) (a64SelIR false acc (.let_ "a" (.ofBits64 (v# 1)) (if spmd then a64AcosFVIR fm W else a64AcosFIR fm W)))))
     (.ite (.ult (v# 0) (.word 0x3ff0000000000001#64))
       (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.f64 wZero64) (.f64 wPIh))
       (.flag .invalid (v# 2) (.ofBits64 (.word 0x7ff8000000000000#64))))))

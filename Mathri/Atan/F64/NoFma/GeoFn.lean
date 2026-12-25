@@ -43,17 +43,24 @@ def kerN (asn : Bool) (cs : List Col) (os : List SL.Op) (x : Binary64) : Binary6
 /-- The kernel, on `[x]`: `k` on the values after the operations. -/
 def kerNIR (asn : Bool) (cs : List Col) (os : List SL.Op) {t : Ty}
     (k : Exp (SL.Ctx [.u32, .f64, .f64] (SL.after os (SL.bump cs.length 2))) t) : Exp [.f64] t :=
-  .let_ "" (if asn then .sub64 (.f64 0x3fefffffffffffff) (.mul64 (v# 0) (v# 0))
+  .note (.rem "The cell of x^2: j is the exponent and the 4 leading bits of u = 1 + x^2 (atan) or
+      1 - x^2, modulo the number of rows.") <|
+  .let_ "u" (if asn then .sub64 (.f64 0x3fefffffffffffff) (.mul64 (v# 0) (v# 0))
     else .add64 (.f64 0x3ff0000000000000) (.mul64 (v# 0) (v# 0)))
-  (.let_ "" (.trunc (.and (.shr (.bits64 (v# 0)) 48) (.word (mask asn))))
-  (.let_ "" (v# 2)
-  (.let_ "" (hiIR (v# 0) 27)
-    (loadIR (Γ := [.f64, .f64]) cs 2 (SL.compile (Γ := [.u32, .f64, .f64]) os _ k)))))
+  (.let_ "j" (.trunc (.and (.shr (.bits64 (v# 0)) 48) (.word (mask asn))))
+  (.note (.rem "\nxh: x without its 27 low bits, so that its products by itself and by c0 are exact.
+      Then the row of the cell: a point w in it, and the coefficients of S near w.") <|
+   .let_ "x" (v# 2)
+  (.let_ "xh" (hiIR (v# 0) 27)
+    (loadIR (Γ := [.f64, .f64]) cs 2 (.note polyNote <|
+      SL.compile (Γ := [.u32, .f64, .f64]) os _ k)))))
 
 /-- `kerN` where the word of `|x|` is in `[lo, hi)`, `e` below, `slow` elsewhere. -/
 def fnN (lo hi : BitVec 64) (asn : Bool) (cs : List Col) (os : List SL.Op) (e : Exp [.f64] .f64)
     (slow : Fn1D) (cold name : String) : Fn1D :=
-  ⟨name, .ite (.expect (.ult (.isub (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word lo))
+  ⟨name, .note (.rem "Inside the range of the table the polynomial of the cell; below it the result is x
+      (pi/2 for acos), rounded; every other x takes the full program.") <|
+   .ite (.expect (.ult (.isub (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word lo))
     (.word (hi - lo))) true) (kerNIR asn cs os (SL.varIR _ 0))
     (.ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word lo)) e
       (slow.cold cold (v# 0)))⟩
@@ -71,11 +78,12 @@ theorem kerNIR_eval {asn : Bool} {cs : List Col} {os : List SL.Op} {t : Ty}
         (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) = uN asn x := by
     cases asn <;> rfl
   obtain ⟨τ, h1, h2⟩ := loadIR_eval (fun w => ExecFloat.Binary.ofNatBits w) (rowJ asn (uN asn x))
-    (.cons (uN asn x) (.cons x .nil)) cs 2 (SL.compile os _ k)
+    (.cons (uN asn x) (.cons x .nil)) cs 2 (.note polyNote (SL.compile os _ k))
     (Env.cons (hi x 27) (Env.cons x (Env.cons (rowJ asn (uN asn x)) (.cons (uN asn x) (.cons x .nil)))))
-    (ext_one _ _ _)
+    (i := 0) (ext_one _ _ _)
   refine ⟨τ, ?_, h2⟩
-  rw [← SL.compile_eval, ← h1]
+  rw [← SL.compile_eval]
+  refine Eq.trans ?_ h1
   simp only [kerNIR, Exp.evalP, hu]
   rfl
 

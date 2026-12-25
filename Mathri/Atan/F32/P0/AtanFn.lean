@@ -41,7 +41,7 @@ def atanKerGIR {Γ : List Ty} : Exp (.u32 :: Γ) .f64 :=
   .note (.rem "atan(a) in binary64, a = |x|: the core for a <= 1, else pi/2 - atan(1/a).") <|
   .let_ "a" (.ext (.ofBits (v# 0)))
   (.ite (.ult (v# 1) (.word 0x3f800001#32))
-    (.let_ "" (v# 0) core)
+    (.let_ "q" (v# 0) core)
     (.sub64 (.f64 wPI2) (.let_ "q" (.div64 (.f64 wOne) (v# 0)) core)))
 
 /-- `atanf` around `core`. -/

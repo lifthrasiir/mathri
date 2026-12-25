@@ -130,7 +130,7 @@ def atanKerIR (W : AtWords) {Γ : List Ty} : Exp (.u32 :: Γ) .f64 :=
   .note (.rem "atan(a) in binary64, a = |x|: the core for a <= 1, else pi/2 - atan(1/a).") <|
   .let_ "a" (.ext (.ofBits (v# 0)))
   (.ite (.ult (v# 1) (.word 0x3f800001#32))
-    (.let_ "" (v# 0) (atKIR W))
+    (.let_ "q" (v# 0) (atKIR W))
     (.sub64 (.f64 wPI2) (.let_ "q" (.div64 (.f64 wOne) (v# 0)) (atKIR W))))
 
 /-- `√(1 - a·a)`, in a context `[a, …]`. -/
@@ -212,7 +212,7 @@ def acosfIR (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) :
   .let_ "ux" (.bits (v# 0))
   (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
   (.ite (.ult (v# 0) (.word 0x3f800001#32))
-    (.let_ "" (v# 1) (atExIR ex H (.rnd (.let_ "" (v# 1) (acosKerIR W)))))
+    (.let_ "key" (v# 1) (atExIR ex H (.rnd (.let_ "ax" (v# 1) (acosKerIR W)))))
     (.flag .invalid (v# 2) (.ofBits (.word 0x7fc00000#32)))))
 
 /-! ## The programs compute the models -/

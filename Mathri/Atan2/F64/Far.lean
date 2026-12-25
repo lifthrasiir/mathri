@@ -28,7 +28,8 @@ def farValIR (c2 c1 : Nat) (tn : ∀ {Γ' : List Ty}, Exp (Tiny64Ctx Γ') .f64) 
       (.ite (.ult (v# 5) (.word 0x8000000000000000#64))
         (.ite (v# 2) (.f64 c2)
           -- [a, hi, lo, …], [b, a, hi, lo, …], [aw, b, a, hi, lo, …], [bw, aw, b, a, …]
-          (.let_ "a" (.ofBits64 (v# 1)) (.let_ "" (.ofBits64 (v# 1)) (.let_ "" (v# 3) (.let_ "" (v# 3) tn)))))
+          (.let_ "a" (.note (.rem "x > 0, |y/x| below about 2^-55: the tiny branch.") (.ofBits64 (v# 1)))
+              (.let_ "b" (.ofBits64 (v# 1)) (.let_ "aw" (v# 3) (.let_ "bw" (v# 3) tn)))))
         (.ite (v# 2) (.f64 c2) (.f64 c1)))) (.word 0x7fffffffffffffff#64))
     (.and (v# 6) (.word 0x8000000000000000#64)))
 

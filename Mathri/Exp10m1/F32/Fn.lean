@@ -191,13 +191,17 @@ theorem x1CRFn_runM (m : Mode) (W : X1Words) {X : List (Nat × Nat)} {H : ExHash
 
 /-- `x1CRIR` with `+∞` from the overflow threshold up in every mode. -/
 def x1DirIR (W : X1Words) (X : List (Nat × Nat)) (H : ExHash) : Exp [.f32] .f32 :=
-  .let_ "" (.bits (v# 0))
-  (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
+  .note (.rem "exp10m1f(x) = 10^x - 1, faithful in every rounding mode: the correctly") <|
+  .note (.rem "rounded program, but +inf in every mode past the overflow.") <|
+  .let_ "ux" (.bits (v# 0))
+  (.note (.rem "Finite x: +inf from 128*log10(2) up; below -8 the result is -1 or next.") <|
+    .ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
     (.ite (.lt (v# 1) (.f32 wXHI))
       (.ite (.lt (v# 1) (.f32 wXLO)) (.rnd (.opq64 (.f64 wM1c)))
         (cpExcIR H X (.rnd (x1KerIR W))))
       (.flag .overflow (.f32 0x7f000000) (.ofBits (.word 0x7f800000#32))))
-    (.ite (.eq (v# 0) (.word 0x7f800000#32))
+    (.note (.rem "\n+inf gives +inf, -inf gives -1, NaN gives NaN.") <|
+      .ite (.eq (v# 0) (.word 0x7f800000#32))
       (.ofBits (.word 0x7f800000#32))
       (.ite (.eq (v# 0) (.word 0xff800000#32)) (.ofBits (.word 0xbf800000#32))
         (.ofBits (.word 0x7fc00000#32)))))

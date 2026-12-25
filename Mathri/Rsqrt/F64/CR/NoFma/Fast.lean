@@ -30,13 +30,15 @@ noncomputable def rsFastNF (m : Mode) (x : Binary64) : Binary64 :=
 /-- The test and the result in the context `[k, y, w, x]`. -/
 def crKerNIR : Exp [.u64, .f64, .u64, .f64] .f64 :=
   -- [tl, dl, sg, pl, ph, sl, sh, p, s, t, k, y, w, x]
-  nKerIR (.ite (.expect (.ult (.and (.iadd (.bits64 (v# 0)) (.word 1024#64)) (.word 0x1ffffffffffff#64))
+  nKerIR (.note (.rem "tl near a multiple of 2^49 (rounding boundary): cold call, else p + tl, scaled") <|
+   .ite (.expect (.ult (.and (.iadd (.bits64 (v# 0)) (.word 1024#64)) (.word 0x1ffffffffffff#64))
       (.word 2048#64)) false)
     (slowIR (v# 13))
     (.ofBits64 (.iadd (.bits64 (.add64 (v# 7) (v# 0))) (v# 10))))
 
 /-- The program. -/
 def rsFastNIR : Exp [.f64] .f64 :=
+  .note (.rem "Fast path for positive normal x in round-to-nearest; else the integer program") <|
   .ite (.expect .isRn true) (nScaleIR crKerNIR (slowIR (v# 1))) (dirIR (v# 0))
 
 /-- The program. -/

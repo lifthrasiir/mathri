@@ -44,6 +44,8 @@ def ker910 (T : List (BitVec 64)) : M1Ker where
   x := .succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))
   ir := fun c =>
     -- s: [s, x]
+    .note (.rem "Reduction: x = k*log10(2)/512 + r, k an integer.") <|
+    .note (.rem "k is in the low bits of s = x*512/log10(2) + 1.5*2^52.") <|
     .let_ "s" (.fma64 (v# 0) (.f64 wQInv10) (.f64 wSH52))
     -- k: [k, s, x]
     (.let_ "k" (.sub64 (v# 0) (.f64 wSH52))
@@ -53,7 +55,9 @@ def ker910 (T : List (BitVec 64)) : M1Ker where
     (.let_ "v" (.bits64 (v# 2))
       (tab1IR T
         -- r2: [r2, t, i, v, r, k, s, x]
-        (.let_ "r2" (.mul64 (v# 3) (v# 3))
+        (.note (.rem "\nq = r*P(r), with r*P(r) = 10^r - 1.") <|
+          .note (.rem "10^x - 1 = (t - 1) + t*q.") <|
+          .let_ "r2" (.mul64 (v# 3) (v# 3))
         -- P: [P, r2, t, i, v, r, k, s, x]
         (.let_ "P" (.fma64 (v# 0) (.fma64 (v# 4) (.f64 quickW10.wC4) (.f64 quickW10.wC3))
             (.fma64 (v# 4) (.f64 quickW10.wC2) (.f64 quickW10.wC1)))

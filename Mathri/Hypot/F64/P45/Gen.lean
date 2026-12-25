@@ -47,6 +47,8 @@ set_option maxRecDepth 8000 in
 private theorem kerIR_eval (x y : Binary64) :
     kerIR.evalP (fun w => ExecFloat.Binary.ofNatBits w)
       (.cons (wAbs y) (.cons (wAbs x) (.cons y (.cons x .nil)))) = k4K x y := by
+  unfold kerIR maxIR lineIR k4K
+  simp only [Exp.evalP, Env.get, decide_eq_true_eq]
   rfl
 
 /-- The program. -/

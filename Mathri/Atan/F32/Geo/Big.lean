@@ -29,7 +29,7 @@ def bigA (x : Binary32) : Binary32 :=
 
 def bigFn : Fn1 := ⟨"mathri_atanf_big",
   .ite (.expect (.ult (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word 0x7f800001#32)) true)
-    (.let_ "" (.add (.f32 0x3fc90fdb) (.sub (.f32 0xb33bbd2e) (.div (.f32 0x3f800000) (.abs (v# 0)))))
+    (.let_ "r" (.add (.f32 0x3fc90fdb) (.sub (.f32 0xb33bbd2e) (.div (.f32 0x3f800000) (.abs (v# 0)))))
       (.ofBits (.xor (.bits (v# 0)) (.and (.bits (v# 1)) (.word 0x80000000#32)))))
     (.ofBits (.word 0x7fc00000#32))⟩
 

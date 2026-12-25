@@ -107,8 +107,8 @@ theorem wideInFn_or {R : Range} {hn : ℕ} (hN : R.lo ≤ hn ∧ hn ≤ R.hi) (h
       (wideInFn R hn ker slow slowName name).run x = F32.nbrSel32 (F32.nbrF32 wNbrW (K x)) (slow.run x) ∨
     (wideInFn R hn ker slow slowName name).run x = slow.run x := by
   unfold wideInFn Fn1I.run Exp.eval
-  rcases wideShell_run hN hR (.let_ "" (.bits (v# 0))
-    (.let_ "" ker (F32.nbrF32IR wNbrW .zero (slow.cold slowName (v# 5))))) slow.body x with ⟨h, e⟩ | e
+  rcases wideShell_run hN hR (.let_ "ux" (.bits (v# 0))
+    (.let_ "y" ker (F32.nbrF32IR wNbrW .zero (slow.cold slowName (v# 5))))) slow.body x with ⟨h, e⟩ | e
   · left
     obtain ⟨h1, h2, h3⟩ := range_mag hR h
     refine ⟨h1, h2, h3, ?_⟩
@@ -232,7 +232,9 @@ def wideCRFn (R : Range) (ker : Exp [.u32, .f32] .f64) (slow : Fn1) (slowName na
       -- y: [y, ux, x]
       (.let_ "y" ker
       -- w: [w, y, ux, x]
-      (.let_ "w" (.mul64 (v# 0) (.f64 wTest35))
+      (.note (.rem "\nRounding test: y - 2^-35*y and y + 2^-35*y round to the same float,") <|
+        .note (.rem "or the slower program (cold).") <|
+        .let_ "w" (.mul64 (v# 0) (.f64 wTest35))
       -- a: [a, w, y, ux, x]
       (.let_ "a" (.rnd (.sub64 (v# 1) (v# 0)))
         (.ite (.expect (.eq (.bits (v# 0)) (.bits (.rnd (.add64 (v# 2) (v# 1))))) true) (v# 0)

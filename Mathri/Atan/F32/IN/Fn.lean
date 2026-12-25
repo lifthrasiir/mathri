@@ -85,7 +85,7 @@ def acosInIR (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) :
       value; x = 1 gives [+0, +0]; |x| > 1 and NaN give NaN for both. The exceptions are
       looked up by ux.") <|
   .let_ "ux" (.bits (v# 0))
-  (.let_ "" (v# 0)
+  (.let_ "key" (v# 0)
   (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x3f800001#32))
     (.ite (.eq (v# 0) (.word 0x3f800000#32)) (endsWIR 0#32 0#32)
       (.let_ "y" (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32)) (acosKerIR W))

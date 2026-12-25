@@ -100,7 +100,7 @@ def a64AtanXIR (fm : Bool) (W : A64Words) : Exp (.f64 :: Γ) .f64 :=
     (.ite (.ult (.bits64 (v# 0)) (.word 0x406fe00000000000#64))
       (a64SumIR (a64KerXBIR fm W))
       -- [ql, qh, a, …]
-      (.unpack (a64DivSIR fm (.f64 wOne64) (.f64 wZero64) (v# 0))
+      (.unpack (names := ["qh", "ql"]) (a64DivSIR fm (.f64 wOne64) (.f64 wZero64) (v# 0))
         (a64CombSubIR wPI2h wPI2l (a64KerIR W (v# 1) (v# 0)))))
 
 end

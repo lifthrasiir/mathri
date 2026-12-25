@@ -24,13 +24,23 @@ public import Mathri.Atan.F32.CR.Row.Data
 public import Mathri.Atan.F32.Data
 public import Mathri.Atan.F32.IN.Gen
 public import Mathri.Atan.F32.IN.Inst
+public import Mathri.Atan.F32.P0.GeoAsinData
+public import Mathri.Atan.F32.P0.GeoAtanData
+public import Mathri.Atan.F32.P3.GeoAsinData
+public import Mathri.Atan.F32.P6.GeoAtanData
 public import Mathri.Atan.F64.CR.AccData
 public import Mathri.Atan.F64.CR.FastData
+public import Mathri.Atan.F64.CR.GeoAsinData
+public import Mathri.Atan.F64.CR.GeoAtanData
 public import Mathri.Atan.F64.CR.LinBase
-public import Mathri.Atan.F64.CR.RowData
 public import Mathri.Atan.F64.P0.Data
+public import Mathri.Atan.F64.P0.GeoAsinData
+public import Mathri.Atan.F64.P0.GeoAtanData
+public import Mathri.Atan.F64.P18.GeoAsinData
+public import Mathri.Atan.F64.P22.GeoAtanData
 public import Mathri.Atan.F64.XData
 public import Mathri.Atan2.F32.CR.Row.Data
+public import Mathri.Atan2.F32.P12.Row
 public import Mathri.Atan2.F64.CR.AccData
 public import Mathri.Atan2.F64.CR.ZData
 public import Mathri.Atan2.F64.CR.ZInst
@@ -39,6 +49,7 @@ public import Mathri.Atanpi.F32.CR.AcosData
 public import Mathri.Atanpi.F32.CR.ArcRow.Data
 public import Mathri.Atanpi.F32.CR.AsinData
 public import Mathri.Atanpi.F32.CR.Atan2Row.Data
+public import Mathri.Atanpi.F32.P12.Atan2Row
 public import Mathri.Atanpi.F32.CR.Data
 public import Mathri.Atanpi.F32.CR.Row.Data
 public import Mathri.Atanpi.F32.IN.AcosGen
@@ -317,8 +328,6 @@ def atanTables : List (String × List Nat) :=
   tab "atan_ext_hi" Mathri.Atan.F64.XData.Th ++
   -- low words of arctan t (same index)
   tab "atan_ext_lo" Mathri.Atan.F64.XData.Tl ++
-  -- rows of 8 coefficients of arcsin(sqrt w)/sqrt w around w = j/128
-  tab "asin_row" Mathri.Atan.F64.CR.RowData.T ++
   -- Newton seeds 2^12/sqrt z of the accurate square root
   tab "atan_rsqrt_seed" (Mathri.Atan.wTab Mathri.Atan.F64.CR.AccData.D.SD) ++
   -- Newton seeds 2^12/z of the accurate reciprocal
@@ -326,7 +335,27 @@ def atanTables : List (String × List Nat) :=
   -- floor(2^24/(t + 1025)), for the rotation index j
   tab "atan_rot_inv" (Mathri.Atan.wTab Mathri.Atan.F64.CR.AccData.D.Q) ++
   -- arctan(j/128)*2^190 as 6 limbs of 32 bits each
-  tab "atan_rot_angle" (limbTab Mathri.Atan.F64.CR.AccData.D.T 6 2048)
+  tab "atan_rot_angle" (limbTab Mathri.Atan.F64.CR.AccData.D.T 6 2048) ++
+  -- cells of x^2, 16 for each binade of 1 + x^2 (atan) or 1 - x^2 (asin, acos): a row is a point w
+  -- and the coefficients c0, c1, ... of f(x)/x in t = x^2 - w, the last ones in the table `_top`
+  tab "atan_cell_p0" Mathri.Atan.F64.P0.GeoAtanData.T ++
+  tab "atan_cell_p0_top" Mathri.Atan.F64.P0.GeoAtanData.U ++
+  tab "asin_cell_p0" Mathri.Atan.F64.P0.GeoAsinData.T ++
+  tab "asin_cell_p0_top" Mathri.Atan.F64.P0.GeoAsinData.U ++
+  tab "atan_cell_p22" Mathri.Atan.F64.P22.GeoAtanData.T ++
+  tab "atan_cell_p22_top" Mathri.Atan.F64.P22.GeoAtanData.U ++
+  tab "asin_cell_p18" Mathri.Atan.F64.P18.GeoAsinData.T ++
+  tab "asin_cell_p18_top" Mathri.Atan.F64.P18.GeoAsinData.U ++
+  tab "atan_cell_cr" Mathri.Atan.F64.CR.GeoAtanData.T ++
+  tab "atan_cell_cr_top" Mathri.Atan.F64.CR.GeoAtanData.U ++
+  tab "asin_cell_cr" Mathri.Atan.F64.CR.GeoAsinData.T ++
+  tab "asin_cell_cr_top" Mathri.Atan.F64.CR.GeoAsinData.U ++
+  tab "atanf_cell_p0" Mathri.Atan.F32.P0.GeoAtanData.T ++
+  tab "atanf_cell_p0_top" Mathri.Atan.F32.P0.GeoAtanData.U ++
+  tab "asinf_cell_p0" Mathri.Atan.F32.P0.GeoAsinData.T ++
+  tab "asinf_cell_p0_top" Mathri.Atan.F32.P0.GeoAsinData.U ++
+  tab "atanf_cell_p6" Mathri.Atan.F32.P6.GeoAtanData.T ++
+  tab "asinf_cell_p3" Mathri.Atan.F32.P3.GeoAsinData.T
 
 /-- Those of `Mathri.Atan2`. -/
 def atan2Tables : List (String × List Nat) :=
@@ -334,6 +363,9 @@ def atan2Tables : List (String × List Nat) :=
   tab "atan2f_row" Mathri.Atan2.F32.CR.Row.Data.K.T ++
   -- rows C, g by the signs of y, x and |y| > |x|
   tab "atan2f_quad" Mathri.Atan2.F32.CR.Row.Data.K.O ++
+  -- the rows of atan2f_row and atan2f_quad in binary32
+  tab "atan2f_row32" Mathri.Atan2.F32.P12.Row.T ++
+  tab "atan2f_quad32" Mathri.Atan2.F32.P12.Row.O ++
   -- arctan(j/128)*2^254, j <= 128, 8 limbs of 32 bits each
   tab "atan2_rot_atan" (limbTab Mathri.Atan2.F64.CR.AccData.D.T 8 2048) ++
   -- corrections G of the fast log2 used to pick the atan2 row
@@ -351,6 +383,9 @@ def atanpiTables : List (String × List Nat) :=
   tab "atan2pif_row" Mathri.Atanpi.F32.CR.Atan2Row.Data.K.T ++
   -- rows C, g of the quadrants, for atan2pif
   tab "atan2pif_quad" Mathri.Atanpi.F32.CR.Atan2Row.Data.K.O ++
+  -- the rows of atan2pif_row and atan2pif_quad in binary32
+  tab "atan2pif_row32" Mathri.Atanpi.F32.P12.Atan2Row.T ++
+  tab "atan2pif_quad32" Mathri.Atanpi.F32.P12.Atan2Row.O ++
   -- per row t = 2^(-j/32), atan(t)/pi as high and low words, and 0
   tab "atan2pi_rows" Mathri.Atanpi.F64.CR.Atan2ZData.T ++
   -- 0, +-1/2, +-1 by quadrant and octant
@@ -364,7 +399,7 @@ def atanpiTables : List (String × List Nat) :=
 
 /-- Those of `Mathri.Cbrt`. -/
 def cbrtTables : List (String × List Nat) :=
-  -- R[j], 9-bit reciprocals of the significand, indexed by its top 7 fraction bits (binary64 wor
+  -- R[j], 9-bit reciprocals of the significand, indexed by its top 7 fraction bits (binary64 words)
   tab "cbrt_inv" Mathri.Cbrt.Data.R ++
   -- G[128i+j] = cbrt(2^i/R[j]) as binary64 words, i < 3
   tab "cbrt_scale" Mathri.Cbrt.Data.G ++

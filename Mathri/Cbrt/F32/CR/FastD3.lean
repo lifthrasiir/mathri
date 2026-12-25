@@ -103,7 +103,7 @@ def uGLetsIR {τ : Ty} (tail : Exp [.f64, .u32, .u32, .u32, .u32, .u32, .f32] τ
         (.ofBits64 (.or
         (.iadd (.table "" Data.G (.iadd (.shl (.isub (v# 1) (.imul (v# 0) (.word 3#32))) 7) (v# 2)))
           (.shl (.isub (.zext (v# 0)) (.word 43#64)) 52))
-        (.shl (.zext (.and (v# 4) (.word 0x80000000#32))) 32)))
+        (.shl (.zext (.and (v# 4) (.word 0x80000000#32))) 32))))
       tail))))
     slow))
 
@@ -117,7 +117,8 @@ def uRIR {Γ : List Ty} : Exp (.f64 :: .u32 :: .u32 :: .u32 :: Γ) .f64 := .ofBi
 def uLetsIR {τ : Ty} (tail : Exp [.f64, .f64, .u32, .u32, .u32, .u32, .u32, .f32] τ)
     (slow : Exp [.u32, .u32, .f32] τ) : Exp [.f32] τ :=
   -- t: [t, g, k, N, j, a, u, x]
-  uGLetsIR (.let_ "" (.fma64 uSigIR uRIR (.f64 wNeg1)) tail) slow
+  uGLetsIR (.let_ "t" (.note (.rem "t = M*R[j] - 1, |t| <= 299/65536; P ~= cbrt(1 + t) - 1 is a cubic.")
+      (.fma64 uSigIR uRIR (.f64 wNeg1))) tail) slow
 
 /-- The program. -/
 def cbD3IR : Exp [.f32] .f32 :=
@@ -134,7 +135,8 @@ def cbD3IR : Exp [.f32] .f32 :=
         (.call (ps := [.u64, .u64]) (params := ["wy", "wd"]) "cbrtf_hard" .cold cbHardIR
           (.tcons (.bits64 (v# 0)) (.tcons (.bits64 (.ext (v# 9))) .tnil)))
         (.rnd (v# 0)))))
-    (.call (ps := [.f32]) "cbrtf_cr_slow" .cold cbIR (.tcons (v# 2) .tnil))
+    (.note (.rem "\nSubnormals, zero, infinities and NaN: the program without FMA.")
+      (.call (ps := [.f32]) (params := ["x"]) "cbrtf_cr_slow" .cold cbIR (.tcons (v# 2) .tnil)))
 
 /-- The program. -/
 def d3Fn : Fn1 := ⟨"mathri_cbrtf_cr", cbD3IR⟩

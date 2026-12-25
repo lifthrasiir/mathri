@@ -136,7 +136,7 @@ def intPairIR {Γ : List Ty} : Exp (.u64 :: Γ) (.tup [.f64, .u64]) :=
 /-- The integers or the exp path `ex`, on `x` on top of the context. -/
 def exIInIR (ex : Exp CrCtx .f64) : Exp CrCtx (.tup [.f64, .u64]) :=
   .ite (.eq (.shl (v# 2) 21) (.word 0#64))
-    (.ite (.let_ "" (v# 2) intRestInIR) (.let_ "" (v# 2) intPairIR) (.let_ "z" ex tagIR))
+    (.ite (.let_ "ux" (v# 2) intRestInIR) (.let_ "ux" (v# 2) intPairIR) (.let_ "z" ex tagIR))
     (.let_ "z" ex tagIR)
 
 /-- The whole program around the paths, as `inG`; `tiny` runs on the word on top of
@@ -153,14 +153,14 @@ def inIRG (tiny : Exp [.u64, .u64, .u64, .f64] .f64) (small ex : Exp CrCtx .f64)
       (.note (.rem "|x| < 2^-53: the accurate path (e = x); x = 0 is exact") <|
         .ite (.ult (v# 0) (.word wT53))
         (.ite (.ult (v# 0) (.word 1#64)) (.tcons (v# 2) (.tcons (.word 0#64) .tnil))
-          (.tcons (.let_ "" (v# 1) tiny) (.tcons (v# 1) .tnil)))
+          (.tcons (.let_ "ux" (v# 1) tiny) (.tcons (v# 1) .tnil)))
         (.note (.rem "\n|x| < 23/256: the small path; else the exp path or an integer") <|
-          .ite (.ult (v# 0) (.word wSm)) (.let_ "z" (.let_ "" (v# 2) small) tagIR)
-          (.ite (.ult (v# 1) (.word Exp2.wHi64)) (.let_ "" (v# 2) (exIInIR ex))
+          .ite (.ult (v# 0) (.word wSm)) (.let_ "z" (.let_ "x" (v# 2) small) tagIR)
+          (.ite (.ult (v# 1) (.word Exp2.wHi64)) (.let_ "x" (v# 2) (exIInIR ex))
             (.note (.rem "x >= 1024: the largest finite double") <|
               .ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.let_ "z" (.f64 wMaxZ) tagIR)
               (.note (.rem "x <= -54: just above -1") <|
-                .ite (.ult (v# 1) (.word wN54)) (.let_ "" (v# 2) (exIInIR ex))
+                .ite (.ult (v# 1) (.word wN54)) (.let_ "x" (v# 2) (exIInIR ex))
                 (.let_ "z" (.f64 wM1Z) tagIR))))))
       endsSIR)
     (.note (.rem "\nNot finite: -inf gives [-1, -1], +inf and NaN give [x, x]") <|
@@ -182,7 +182,7 @@ def smZIR (horIR : {Γ : List Ty} → Exp (.f64 :: Γ) .f64)
   (.let_ "zl" (.add64 (.mul64 (v# 2) (.f64 wL2L)) loIR)
   -- [w0, l0, s, zl, zh, c, x]
   (.note (.rem "\n(s + l0) ~ e^zh - 1 by the polynomial of expm1, w0 its error bound") <|
-    .unpack (names := ["s", "l0", "w0"]) (.let_ "" (v# 1) (emPolyIR horIR loIR))
+    .unpack (names := ["s", "l0", "w0"]) (.let_ "zh" (v# 1) (emPolyIR horIR loIR))
   -- q: [q, w0, l0, s, zl, zh, c, x]
   (.note (.rem "\ne^(zh + zl) - 1 ~ (e^zh - 1) + zl*(1 + (e^zh - 1))") <|
     .let_ "q" (.add64 (v# 2) (v# 1))

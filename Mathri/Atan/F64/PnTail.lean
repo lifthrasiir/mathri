@@ -54,7 +54,7 @@ def pnTailGB (nf : Bool) (name : String) (pB : Exp [.f64] .f64) :
   (.note (.rem "Result: s + (c + m*P(w)), with c the low parts and m = ku*w.") <|
   .let_ "m" (.mul64 (v# 5) (v# 6))
   -- [p, m, c, e, s, cl, ch, ku, w]
-  (.let_ "p" (.call (ps := [.f64]) name .hot pB (.tcons (v# 7) .tnil))
+  (.let_ "p" (.call (ps := [.f64]) (params := ["w"]) name .hot pB (.tcons (v# 7) .tnil))
   -- [t, p, m, c, e, s, …]
   (.let_ "t" (if nf then .add64 (.mul64 (v# 1) (v# 0)) (v# 2) else .fma64 (v# 1) (v# 0) (v# 2))
   (.add64 (v# 5) (v# 0)))))))

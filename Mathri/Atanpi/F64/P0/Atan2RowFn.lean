@@ -36,27 +36,32 @@ variable {Γ : List Ty}
 def kcLowIR (fm : Bool) : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64 :=
   if fm then .add64 (.fma64 (v# 5) (.f64 wIPl) (v# 2)) (.fma64 (v# 5) (.f64 wIPh) (.neg64 (v# 1)))
   else .sub64 (.add64 (.mul64 (v# 5) (.f64 wIPl)) (v# 2))
-    (.let_ "" (v# 5) (.let_ "" (v# 2) (.let_ "" (.f64 wIPh) z2RemIR)))
+    (.let_ "z" (v# 5) (.let_ "ph" (v# 2) (.let_ "K" (.f64 wIPh) z2RemIR)))
 
 /-- The kernel of `atan2pi`, on `[g, C, t, c, b, a, …]`. -/
 def kcPiIR (W : KcW) (fm : Bool) : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64 :=
-  .let_ "g" (kcNhIR fm) (.let_ "nh" (kcDIR fm)
+  .let_ "nh" (.note (.rem "z = nh/D, D = g*(c*a + b): the tangent left after the centre c, with the sign g.")
+      (kcNhIR fm)) (.let_ "D" (kcDIR fm)
   -- [D, nh, g, C, t, c, b, a], [R, D, nh, …], [z, R, D, nh, …], [s2, z, R, D, nh, g, C, t, …]
-  (.let_ "D" (.div64 (.f64 wOne64) (v# 0)) (.let_ "z" (.mul64 (v# 2) (v# 0)) (.let_ "s2" (.mul64 (v# 0) (v# 0))
+  (.let_ "R" (.div64 (.f64 wOne64) (v# 0)) (.let_ "z" (.mul64 (v# 2) (v# 0))
+      (.let_ "s2" (.mul64 (v# 0) (v# 0))
   -- [fh, s2, z, R, D, nh, g, C, t, …]
-  (.let_ "fh" (maIR fm (v# 5) (v# 7) (v# 6))
+  (.let_ "fh" (.note (.rem "fh + fl = g*t + C, the angle of the centre and the constant, over pi") <|
+      maIR fm (v# 5) (v# 7) (v# 6))
   -- [fl, fh, s2, z, R, D, nh, g, C, t, …]
   (.let_ "fl" (maIR fm (v# 6) (v# 8) (.sub64 (v# 7) (v# 0)))
   -- [ph, fl, fh, s2, z, R, D, nh, …]
-  (.let_ "ph" (.mul64 (v# 3) (.f64 wIPh))
+  (.let_ "ph" (.note (.rem "ph = z/pi rounded; low: its rounding error, z times the low word of 1/pi, and fl")
+      (.mul64 (v# 3) (.f64 wIPh)))
   -- [s, ph, fl, fh, s2, z, R, D, nh, …]
-  (.let_ "s" (.add64 (v# 2) (v# 0))
+  (.let_ "s" (.note (.rem "Result s + (fh - s + ph) + low + z^3*q(z^2) + r*R/pi, r = nh - z*D.")
+      (.add64 (v# 2) (v# 0)))
   -- [low, s, ph, fl, fh, s2, z, R, D, nh, …]
   (.let_ "low" (kcLowIR fm)
   -- [q, low, s, ph, fl, fh, s2, z, R, D, nh, …]
-  (.let_ "q" (.let_ "" (v# 5) (rp3IR W.p0 W.p1 W.p2 W.p3 fm))
+  (.let_ "q" (.let_ "s2" (v# 5) (rp3IR W.p0 W.p1 W.p2 W.p3 fm))
   -- [r, q, low, s, ph, fl, fh, s2, z, R, D, nh, …]
-  (.let_ "r" (.let_ "" (v# 7) (.let_ "" (v# 11) (.let_ "" (v# 11) (kcRemIR fm))))
+  (.let_ "r" (.let_ "z" (v# 7) (.let_ "nh" (v# 11) (.let_ "D" (v# 11) (kcRemIR fm))))
   (.add64 (v# 3) (.add64
     (maIR fm (.mul64 (v# 4) (v# 7)) (v# 1) (maIR fm (.mul64 (v# 9) (.f64 wIPh)) (v# 0) (v# 2)))
     (.add64 (.sub64 (v# 6) (v# 3)) (v# 4)))))))))))))))

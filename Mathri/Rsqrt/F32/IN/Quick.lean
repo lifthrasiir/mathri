@@ -54,16 +54,17 @@ def quickInF (slow : Binary32 → Binary32 × Binary32) (x : Binary32) : Binary3
 /-- The program. -/
 def quickInFn (slow : Fn1I) (slowName name : String) : Fn1I := ⟨name,
   -- w: [w, x]
-  .let_ "w" (.bits (v# 0))
+  .let_ "w" (.note (.rem "rsqrtf(x), finite x > 0, in binary64.") (.bits (v# 0)))
   (.ite (.expect (.ult (.isub (v# 0) (.word 1#32)) (.word 0x7f7fffff#32)) true)
     -- d: [d, w, x]
     (.let_ "d" (.ext (v# 1))
     -- s: [s, d, w, x]
-    (.let_ "s" (rsqrtScaleIR (.bits64 (v# 0)))
+    (.let_ "s" (.note (.rem "s: a power of two in the binade of 1/sqrt(x).") (rsqrtScaleIR (.bits64 (v# 0))))
     -- y: [y, s, d, w, x]
     (.let_ "y" (.mul64 (.sqrt64 (v# 1)) (.div64 (.f64 wOne64) (v# 1)))
-      (nbrF32SIR wNbrRF (.succ .zero) .zero (slow.cold slowName (v# 7))))))
-    (slow.cold slowName (v# 1)))⟩
+      (.note (.rem "lo, hi = y -+ w, rounded: they enclose 1/sqrt(x) if they are neighbours.")
+        (nbrF32SIR wNbrRF (.succ .zero) .zero (slow.cold slowName (v# 7)))))))
+    (.note (.rem "\n+-0, x < 0, infinities and NaN.") (slow.cold slowName (v# 1))))⟩
 
 theorem quickInFn_run (slow : Fn1I) (slowName name : String) (x : Binary32) :
     (quickInFn slow slowName name).run x = quickInF slow.run x := by

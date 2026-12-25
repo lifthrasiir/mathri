@@ -55,7 +55,7 @@ def genIRN (pIR : ∀ {Γ : List Ty}, Exp (.f64 :: Γ) .f64) {Γ : List Ty} :
   (.note (.rem "t = q + q*s*P(s), about arctan q, with s = q^2.") <|
   .let_ "s" (.mul64 (v# 1) (v# 1))
   -- P: [P, s, xpos, q, b, a, inv, …]
-  (.let_ "P" (.let_ "" (v# 0) pIR)
+  (.let_ "P" (.let_ "s" (v# 0) pIR)
   -- t: [t, P, s, xpos, q, b, a, inv, …]
   (.let_ "t" (.add64 (v# 3) (.mul64 (.mul64 (v# 3) (v# 1)) (v# 0)))
   -- π/2 - t, π/2 + t, π - t: [tn, tp, th, t, P, s, xpos, q, b, a, inv, …]

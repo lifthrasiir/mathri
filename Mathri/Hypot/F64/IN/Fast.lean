@@ -292,7 +292,7 @@ def inFastTail (nf : Bool) :
      .let_ "delta" (.add64 (.sub64 (v# 6) (v# 1)) (v# 3))
       (.ite (.lt64 (.mul64 (v# 2) (.f64 wTFast))
           (.ofBits64 (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))))
-        (.let_ "" (v# 2) (.let_ "wd" (.bits64 (v# 1)) endsIR))
+        (.let_ "c" (v# 2) (.let_ "wd" (.bits64 (v# 1)) endsIR))
         (inSlowCall nf (v# 17) (v# 16))))
 
 /-- The inner kernel body of `inFastIR` in context `[Y, X, c, ay, ax, y, x]`. -/

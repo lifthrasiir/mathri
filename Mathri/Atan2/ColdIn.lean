@@ -15,10 +15,10 @@ open Mathri.IR FloatLib.Floats
 variable {Γ : List Ty}
 
 def cold2I (g : Fn2I) (name : String) (x y : Exp Γ .f32) : Exp Γ (.tup [.f32, .f32]) :=
-  .call (ps := [.f32, .f32]) name .cold g.body (.tcons x (.tcons y .tnil))
+  .call (ps := [.f32, .f32]) (params := ["y", "x"]) name .cold g.body (.tcons x (.tcons y .tnil))
 
 def cold2DI (g : Fn2DI) (name : String) (x y : Exp Γ .f64) : Exp Γ (.tup [.f64, .f64]) :=
-  .call (ps := [.f64, .f64]) name .cold g.body (.tcons x (.tcons y .tnil))
+  .call (ps := [.f64, .f64]) (params := ["y", "x"]) name .cold g.body (.tcons x (.tcons y .tnil))
 
 theorem cold2I_eval (g : Fn2I) (name : String) (x y : Exp Γ .f32) (ρ : Env Γ) :
     (cold2I g name x y).evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ =

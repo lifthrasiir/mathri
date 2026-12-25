@@ -106,15 +106,18 @@ abbrev Z2Rest : List Ty := .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: FlatK
 def z2BodyIR (W : Z2W) (K : {Γ : List Ty} → Exp (Z2Ctx Γ) (.tup [.f64, .f64])) :
     Exp Z2Rest (.tup [.f64, .f64]) :=
   -- [hb, la, g, j, d, k, hi, lo, inv, ax, ay, ux, uy, x, y]
-  .let_ "sg" (.and (.xor (.xor (v# 11) (v# 12)) (.shl (v# 2) 63)) (.word 0x8000000000000000#64))
+  .let_ "sg" (.note (.rem "\nsg: sign of the angle inside the quadrant; q: quadrant and octant (8 cases).") <|
+    .and (.xor (.xor (v# 11) (v# 12)) (.shl (v# 2) 63)) (.word 0x8000000000000000#64))
   -- [sg, hb, la, g, j, …]
   (.let_ "q" (.or (.or (v# 3) (.shl (.shr (v# 12) 63) 1)) (.shl (.shr (v# 13) 63) 2))
   -- [q, sg, hb, la, g, j, …]
-  (.let_ "a" (.ofBits64 (v# 3)) (.let_ "b" (.ofBits64 (v# 3))
+  (.let_ "a" (.note (.rem "a = min(|x|, |y|) and b = max(|x|, |y|), scaled, then both times sg.")
+      (.ofBits64 (v# 3))) (.let_ "b" (.ofBits64 (v# 3))
   -- [b, a, q, sg, hb, la, g, j, …]
   (.let_ "as" (.ofBits64 (.xor (v# 5) (v# 3))) (.let_ "bs" (.ofBits64 (.xor (v# 5) (v# 4)))
   -- [bs, as, b, a, q, sg, hb, la, g, j, …]
-  (.let_ "t" (.ofBits64 (.table "" W.T (.trunc (v# 9))))
+  (.let_ "t" (.note (.rem "Row j: t and atan(t) = h + l, with the sign; c + cl = 0, +-pi/2 or +-pi by q.")
+      (.ofBits64 (.table "" W.T (.trunc (v# 9)))))
   -- [t, bs, as, b, a, q, sg, hb, la, g, j, …]
   (.let_ "h" (.ofBits64 (.xor (.table "" W.T (.trunc (.iadd (v# 10) (.word 1#64)))) (v# 6)))
   -- [h, t, bs, as, b, a, q, sg, hb, la, g, j, …]

@@ -126,7 +126,7 @@ def arcKIR {Γ : List Ty} (W : ACPWords)
       k = exponent and top four bits of t; i = the cell (0 below 2^-6, 193 from 64 up).") <|
   .let_ "k" (.trunc (.shr (.bits64 (v# 0)) 48))
   -- i: [i, k, t, …]
-  (.let_ "i" (.let_ "" (v# 0) arcIdxIR)
+  (.let_ "i" (.let_ "k" (v# 0) arcIdxIR)
   -- c: [c, i, k, t, …]
   (.let_ "c" (.ofBits64 (.table "" W.C (v# 0)))
   -- h: [h, c, i, k, t, …]

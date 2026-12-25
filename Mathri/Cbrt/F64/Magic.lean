@@ -48,7 +48,7 @@ def mgDIR (fma : Bool) (ws : List ℕ) : Exp [.f64] .f64 :=
   -- a: [a, w, x]
   (.let_ "a" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (.isub (v# 0) (.word 0x10000000000000#64)) (.word 0x7fe0000000000000#64))
-    (.let_ "" (v# 2) (mgCoreIR fma ws))
+    (.let_ "xs" (v# 2) (mgCoreIR fma ws))
     (.ite (.ult (.isub (v# 0) (.word 1#64)) (.word 0xfffffffffffff#64))
       (.let_ "xs" (.note (.rem "\nSubnormal x: cbrt(x) = 2^-18 * cbrt(x * 2^54).")
           (.mul64 (v# 2) (.f64 w54))) (.mul64 (mgCoreIR fma ws) (.f64 wm18)))

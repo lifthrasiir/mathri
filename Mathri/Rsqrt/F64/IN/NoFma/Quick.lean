@@ -19,7 +19,8 @@ def inKerNIR (slow : Fn1DI) (slowName : String) : Exp [.u64, .f64, .u64, .f64] (
   -- [tl, dl, sg, pl, ph, sl, sh, p, s, t, k, y, w, x]
   nKerIR
   -- e: [e, tl, dl, sg, pl, ph, sl, sh, p, s, t, k, …]
-  (.let_ "e" (nbrHalfIR wNbrR (v# 7))
+  (.let_ "e" (.note (.rem "\nlo, hi = p + (tl -+ e), scaled: they enclose 1/sqrt(x) if they are neighbours.") <|
+      nbrHalfIR wNbrR (v# 7))
   -- lo: [lo, e, tl, dl, sg, pl, ph, sl, sh, p, s, t, k, …]
   (.let_ "lo" (.ofBits64 (.iadd (.bits64 (.add64 (v# 8) (.sub64 (v# 1) (v# 0)))) (v# 11)))
   -- hi: [hi, lo, e, tl, dl, sg, pl, ph, sl, sh, p, s, t, k, y, w, x]
@@ -28,7 +29,8 @@ def inKerNIR (slow : Fn1DI) (slowName : String) : Exp [.u64, .f64, .u64, .f64] (
 
 /-- The program. -/
 def fastInNFn (slow : Fn1DI) (slowName name : String) : Fn1DI :=
-  ⟨name, nScaleIR (inKerNIR slow slowName) (slow.cold slowName (v# 1))⟩
+  ⟨name, .note (.rem "Fast path for positive normal x; else the integer program.") <|
+    nScaleIR (inKerNIR slow slowName) (slow.cold slowName (v# 1))⟩
 
 private theorem inKerN_eval (slow : Fn1DI) (slowName : String) (k w : BitVec 64) (y x : Binary64) :
     (inKerNIR slow slowName).evalP (fun w => ExecFloat.Binary.ofNatBits w)

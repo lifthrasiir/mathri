@@ -39,6 +39,8 @@ def ker92 (W : QuickWords) (T : List (BitVec 64)) : M1Ker where
   x := .succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))
   ir := fun c =>
     -- s: [s, x]
+    .note (.rem "Reduction: x = k/512 + r, k an integer.") <|
+    .note (.rem "k is in the low bits of s = x + 1.5*2^43. r is exact.") <|
     .let_ "s" (.add64 (v# 0) (.f64 wSH43))
     -- r: [r, s, x]
     (.let_ "r" (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH43)))
@@ -46,7 +48,9 @@ def ker92 (W : QuickWords) (T : List (BitVec 64)) : M1Ker where
     (.let_ "v" (.bits64 (v# 1))
       (tab1IR T
         -- r2: [r2, t, i, v, r, s, x]
-        (.let_ "r2" (.mul64 (v# 3) (v# 3))
+        (.note (.rem "\nq = r*P(r), with r*P(r) = 2^r - 1.") <|
+          .note (.rem "2^x - 1 = (t - 1) + t*q.") <|
+          .let_ "r2" (.mul64 (v# 3) (v# 3))
         -- P: [P, r2, t, i, v, r, s, x]
         (.let_ "P" (.fma64 (v# 0) (.fma64 (v# 4) (.f64 W.wC4) (.f64 W.wC3))
             (.fma64 (v# 4) (.f64 W.wC2) (.f64 W.wC1)))

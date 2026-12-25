@@ -38,6 +38,8 @@ def kerN10 (T : List (BitVec 64)) : M1Ker where
   x := .succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))
   ir := fun c =>
     -- s: [s, x]
+    .note (.rem "Reduction: x = k*log10(2)/512 + r, k an integer (log10(2)/512 in two parts).") <|
+    .note (.rem "k is in the low bits of s = x*512/log10(2) + 1.5*2^52. y = r*log 10.") <|
     .let_ "s" (.add64 (.mul64 (v# 0) (.f64 wQInv10)) (.f64 wSH52))
     -- k: [k, s, x]
     (.let_ "k" (.sub64 (v# 0) (.f64 wSH52))

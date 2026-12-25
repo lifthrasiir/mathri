@@ -56,9 +56,11 @@ def fastInF (T : Binary64 → Binary64) (slow : Binary64 → Binary64 × Binary6
 /-- The kernel and the test in the context `[k, y, w, x]`. -/
 def inKerIR (slow : Fn1DI) (slowName : String) : Exp [.u64, .f64, .u64, .f64] (.tup [.f64, .f64]) :=
   -- [tl, q, p, s, t, k, y, w, x]
+  .note (.rem "\nThe kernel of rsqrt_cr, on y in the place of x.") <|
   fastLetsIR
   -- e: [e, tl, q, p, s, t, k, …]
-  (.let_ "e" (nbrHalfIR wNbrR (v# 2))
+  (.let_ "e" (.note (.rem "\nlo, hi = p + (tl -+ e), scaled: they enclose 1/sqrt(x) if they are neighbours.") <|
+      nbrHalfIR wNbrR (v# 2))
   -- lo: [lo, e, tl, q, p, s, t, k, …]
   (.let_ "lo" (.ofBits64 (.iadd (.bits64 (.add64 (v# 3) (.sub64 (v# 1) (v# 0)))) (v# 6)))
   -- hi: [hi, lo, e, tl, q, p, s, t, k, y, w, x]
@@ -68,10 +70,12 @@ def inKerIR (slow : Fn1DI) (slowName : String) : Exp [.u64, .f64, .u64, .f64] (.
 /-- The program. -/
 def fastInFn (slow : Fn1DI) (slowName name : String) : Fn1DI := ⟨name,
   -- w: [w, x]
+  .note (.rem "Fast path for positive normal x; else the integer program.") <|
   .let_ "w" (.bits64 (v# 0))
   (.ite (.expect (.ult (.isub (v# 0) (.word 0x0010000000000000#64)) (.word 0x7fe0000000000000#64)) true)
     -- y: [y, w, x]
-    (.let_ "y" (.ofBits64 (.or (.and (v# 0) (.word 0x001fffffffffffff#64)) (.word 0x3fe0000000000000#64)))
+    (.note (.rem "y = x*4^-i in [1/2, 2); k = -i in the exponent field, added to the result") <|
+     .let_ "y" (.ofBits64 (.or (.and (v# 0) (.word 0x001fffffffffffff#64)) (.word 0x3fe0000000000000#64)))
     -- k: [k, y, w, x]
     (.let_ "k" (.isub (.word 0x1ff0000000000000#64) (.shr (.and (v# 1) (.word 0x7fe0000000000000#64)) 1))
       (inKerIR slow slowName)))

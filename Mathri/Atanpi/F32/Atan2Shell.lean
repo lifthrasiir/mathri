@@ -120,7 +120,8 @@ def atan2pfIR (gen : ∀ {Γ' : List Ty}, Exp (.u32 :: .u32 :: .u32 :: Γ') .u32
     (.rem "Finite nonzero y, x: the general case with the sign of y; else special values.") <|
   .ite a2pGeneralIR
     -- [ux, ax, ay, ux, uy, x, y], with `ax`, `ay` reordered for `gen`
-    (.ofBits (.xor (.let_ "" (v# 1) (.let_ "ax" (v# 1) (.let_ "" (v# 4) gen))) (.and (v# 3) (.word 0x80000000#32))))
+    (.ofBits (.xor (.let_ "ay" (v# 1) (.let_ "ax" (v# 1)
+        (.let_ "ux" (v# 4) gen))) (.and (v# 3) (.word 0x80000000#32))))
     atan2pfSIR))))
 
 /-- `atan2pif_in`, in the context `[x, y]` of `Mathri.IR.Fn2I`. -/
@@ -135,7 +136,7 @@ def atan2pfIRI (gen : ∀ {Γ' : List Ty}, Exp (.u32 :: .u32 :: .u32 :: Γ') (.t
       (.rem "General case: e = the ends of the magnitude, swapped and negated for negative y.") <|
   .ite a2pGeneralIR
     -- [e, ax, ay, ux, uy, x, y]
-    (.let_ "e" (.let_ "" (v# 1) (.let_ "" (v# 1) (.let_ "" (v# 4) gen)))
+    (.let_ "e" (.let_ "ay" (v# 1) (.let_ "ax" (v# 1) (.let_ "ux" (v# 4) gen)))
       (.ite (.ult (v# 4) (.word 0x80000000#32)) (v# 0)
         -- [hi, lo, e, ax, ay, ux, uy, x, y]
         (.unpack (names := ["lo", "hi"]) (v# 0)

@@ -107,9 +107,10 @@ def quotIR (fm : Bool) {Γ : List Ty} :
 def kerIR (K : Tab) (fm : Bool) {Γ : List Ty} :
     Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64 :=
   -- [h, g, C, t, c, b, a]
-  .let_ "s" (quotIR fm)
+  .let_ "h" (.note (.rem "h = (a - c*b)/(a*c + b) for a <= b, the two magnitudes, c from the table:")
+      (.note (.rem "arctan(a/b) = arctan c + arctan h.") (quotIR fm)))
   -- [s, h, g, C, t, c, b, a]
-  (.let_ "" (.mul64 (v# 0) (v# 0))
+  (.let_ "s" (.note (.rem "Result: (C + g*t) + g*h*p(h^2), p of degree 3.") (.mul64 (v# 0) (v# 0)))
   (maIR fm (.mul64 (v# 2) (v# 1))
     (maIR fm (.mul64 (v# 0) (v# 0)) (maIR fm (v# 0) (.f64 K.k3) (.f64 K.k2))
       (maIR fm (v# 0) (.f64 K.k1) (.f64 K.k0)))
@@ -130,7 +131,9 @@ def fastIR (K : Tab) (fm : Bool) {Γ : List Ty} (slow : Exp (.f64 :: .f64 :: .f6
   (.let_ "g" (.ofBits64 (.table "" K.O (.or (v# 5) (.word 1#32))))
   -- [v, g, C, t, c, b, a, j, i, hi, lo]
   (.let_ "v" (kerIR K fm)
-  (.ite (.expect (.ult (.word 192#64)
+  (.note (.rem "\nRounding test: the 29 bits of v below the binary32 result are farther than 96") <|
+   .note (.rem "ulps from the midpoint, else the slow path.") <|
+  .ite (.expect (.ult (.word 192#64)
       (.and (.iadd (.bits64 (v# 0)) (.word 0x10000060#64)) (.word 0x1fffffff#64))) true)
     (.rnd (v# 0)) slow)))))))
 
