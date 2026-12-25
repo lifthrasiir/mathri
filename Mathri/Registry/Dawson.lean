@@ -1,5 +1,5 @@
 /-
-The registration of `dawsonf` (docs/dawsonf.md).
+The registration of `dawsonf` (docs/dawsonf.md) and `dawson` (docs/dawson.md).
 -/
 module
 
@@ -7,6 +7,7 @@ public import Mathri.Registry.Base
 public import Mathri.Dawson.F32.P0.Gen
 public import Mathri.Dawson.F32.CR.Gen
 public import Mathri.Dawson.F32.IN.Gen
+public import Mathri.Dawson.F64.P4.Gen
 
 @[expose] public section
 
@@ -22,9 +23,17 @@ def dawsonfFam : Fam where
   work := [prog Dawson.ofDawsonf Dawson.F32.P0.Gen.p0]
   workNoFma := [prog Dawson.ofDawsonf Dawson.F32.P0.Gen.p0]
 
+/-- `dawson`: one program within 16 ulp, with no FMA, on every target. It is proved in
+round-to-nearest, which the C sets for the call. -/
+def dawsonFam : Fam where
+  F := Dawson.dawson64
+  ladder := [prog Dawson.ofDawson Dawson.F64.P4.Gen.p4]
+  ladderNoFma := [prog Dawson.ofDawson Dawson.F64.P4.Gen.p4]
+  minP := 4
+
 /-- What this module registers. -/
 def dawsonEntries : Entries where
-  fams := [dawsonfFam]
+  fams := [dawsonfFam, dawsonFam]
   inFams := [⟨Dawson.dawsonfIn, Dawson.ofDawsonfIn Dawson.F32.IN.Gen.certified⟩]
   crModes32 := [⟨Dawson.dawsonf, .mk Dawson.dawsonR, fun _ => True,
     Dawson.ofDawsonfCR Dawson.F32.CR.Gen.cr, rfl, fun {m} _ x hx _ h0 => by

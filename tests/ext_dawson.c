@@ -88,5 +88,25 @@ int main(void) {
   EXT_BITS(mathri_dawsonf_in(-INFINITY).hi, -0.0);
   EXT_BITS(mathri_dawsonf_in(-0.0f).lo, -0.0);
   EXT_BITS(mathri_dawsonf_in(-0.0f).hi, -0.0);
+
+  /* binary64 */
+  EXT1V(64, mathri_dawson_p4, ref_dawson, 4, -12.0, 12.0, NN / 2);
+  EXT1V(64, mathri_dawson_p4, ref_dawson, 4, -0x1.fffffffffffffp1023, 0x1.fffffffffffffp1023, NN / 2);
+  EXT1V(64, mathri_dawson_p4, ref_dawson, 4, 0.4375, 10.0625, NN / 2);
+  EXT1V(64, mathri_dawson_p4, ref_dawson, 4, 0x1p1018, 0x1.fffffffffffffp1023, NN / 4);
+  EXT1(64, mathri_dawson_p12, ref_dawson, 12, -12.0, 12.0, NN / 8);
+  static const double d[] = {0x1p-1074, 0x1p-1022, 0x1p-27, 0.4375, 0.5, 1.0, 10.0625, 0x1p30, 0x1p1021, 0x1p1022};
+  for (unsigned i = 0; i < sizeof d / sizeof *d; i++) {
+    EXT1(64, mathri_dawson_p4, ref_dawson, 4, nextafter(d[i], 0), nextafter(d[i], INFINITY), 6);
+    EXT1(64, mathri_dawson_p4, ref_dawson, 4, nextafter(-d[i], -INFINITY), nextafter(-d[i], 0), 6);
+  }
+  /* the ends of every cell */
+  for (int q = 7; q <= 161; q++)
+    EXT1(64, mathri_dawson_p4, ref_dawson, 4, nextafter(q / 16.0, 0), nextafter(q / 16.0, INFINITY), 4);
+  EXT_BITS(mathri_dawson_p4((double)NAN), NAN);
+  EXT_BITS(mathri_dawson_p4((double)INFINITY), 0.0);
+  EXT_BITS(mathri_dawson_p4(-(double)INFINITY), -0.0);
+  EXT_BITS(mathri_dawson_p4(0.0), 0.0);
+  EXT_BITS(mathri_dawson_p4(-0.0), -0.0);
   return ext_done();
 }
