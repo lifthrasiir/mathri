@@ -1,8 +1,9 @@
 /-
 Interval programs for every rounding mode made of two: `fast` in round-to-nearest-even and `g`, an
 interval program that keeps its promise in every mode, in the others (`Fn1DI.dualRn`, `Fn1I.dualRn`,
-`Fn2I.dualRn`; `…_spec`). The C is one predicted test of the mode, without the rounding-mode guard; the
-call of `g` is not a cold one, so that an SPMD version runs it on all its lanes at once. Usually `fast`
+`Fn2I.dualRn`; `…_spec`). The C is one test of the mode, without the rounding-mode guard. The test
+has no `expect`, with which Clang compiles the other arm for size, and the call of `g` is not a cold one,
+so that an SPMD version runs it on all its lanes at once. Usually `fast`
 calls `g` too, cold, where its own test fails.
 
 `Fn2I.cold`, `Fn2DI.cold`: the cold call (`Mathri.IR.Cold`) of an interval program of two arguments.
@@ -32,15 +33,15 @@ end calls
 
 /-- `fast` in round-to-nearest-even, `g` in the other modes, as the C function `mathri_<other>`. -/
 def Fn1DI.dualRn (name other : String) (fast g : Fn1DI) : Fn1DI :=
-  ⟨name, .ite (.expect .isRn true) fast.body
+  ⟨name, .ite .isRn fast.body
     (.call (ps := [.f64]) other .dontCare g.body (.tcons (v# 0) .tnil))⟩
 
 def Fn1I.dualRn (name other : String) (fast g : Fn1I) : Fn1I :=
-  ⟨name, .ite (.expect .isRn true) fast.body
+  ⟨name, .ite .isRn fast.body
     (.call (ps := [.f32]) other .dontCare g.body (.tcons (v# 0) .tnil))⟩
 
 def Fn2I.dualRn (name other : String) (fast g : Fn2I) : Fn2I :=
-  ⟨name, .ite (.expect .isRn true) fast.body
+  ⟨name, .ite .isRn fast.body
     (.call (ps := [.f32, .f32]) other .dontCare g.body (.tcons (v# 1) (.tcons (v# 0) .tnil)))⟩
 
 variable (name other : String) (m : Mode)
