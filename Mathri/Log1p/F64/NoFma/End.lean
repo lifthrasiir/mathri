@@ -299,14 +299,20 @@ private theorem v2cE {v2 e : Binary64} {W cE M : ℝ} (fv2 : Fin64 v2) (fe : Fin
   rw [abs_of_nonneg (by positivity : 0 ≤ cE * W / 2 ^ 53)] at this
   linarith only [this, hd, k1, hM0]
 
-/-- **The rounding test**: where it passes, `h + l` is `RN(Y)`. -/
-theorem lfOutN_spec {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5 : ℚ} {L : ℝ}
+/-- **The width of the rounding test**, `e = v2·cE + 2^-69·|h|`: small, and more than the error of `h + l`
+and the rounding of `l ∓ e`. -/
+theorem lfHLN_width {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5 : ℚ} {L : ℝ}
     (hP : LFPoly P G κ B φ cE p0 p1 p2 p3 p4 p5)
     (hcN : 63 / 10 * B + (φ + κ) + 1 / 100 ≤ 99 / 100 * cE) {v s t a : Binary64} {Y : ℝ}
     (H : LFPreN G κ v s t a Y) (hL : L ≤ 24 / 10) (hcL : cE * L ≤ 7)
-    (hvv : val v * val v ≤ 17 / 1000 * (|val s + val t| * L))
-    (hx : ¬ 0 < (lfOutN P v s t a).2.toNat) :
-    Fin64 (lfOutN P v s t a).1 ∧ val (lfOutN P v s t a).1 = Model.roundAt fmt Y := by
+    (hvv : val v * val v ≤ 17 / 1000 * (|val s + val t| * L)) :
+    let h := (lfHLN P v s t a).1
+    let l := (lfHLN P v s t a).2
+    let e := v * v * d64 P.cE + lfAbs h * d64 wP69
+    Fin64 h ∧ Fin64 l ∧ Fin64 e ∧ 99 / 100 * |val s + val t| ≤ |val h| ∧ |val h| ≤ 1102 ∧
+      0 ≤ val e ∧ val e ≤ 1 ∧ val e ≤ 1205 / 10000 / 2 ^ 53 * |val s + val t| ∧
+      |val h + val l - Y| + (|val l| + val e) / 2 ^ 53 + 1 / 2 ^ 190 ≤ val e := by
+  intro h l e
   obtain ⟨fv2, rv2, hW1, fh, rh, fl, c1, c2⟩ := lpnHL_spec hP H
   obtain ⟨hc0, hc1, hC, k1, h1, h2, hl, -, -⟩ := hl_nofma hP hcN H hL hcL hvv
   have hM0 := H.hM0
@@ -318,11 +324,6 @@ theorem lfOutN_spec {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p
   push_cast at wE
   obtain ⟨f69, w69⟩ := of_decodes (w := wP69) (q := 1 / 2 ^ 69) (by decide +kernel)
   push_cast at w69
-  unfold lfOutN at hx ⊢
-  dsimp only at hx ⊢
-  replace hx := lf_eq_of_xor hx
-  set h := (lfHLN P v s t a).1
-  set l := (lfHLN P v s t a).2
   set M := |val s + val t|
   obtain ⟨fp, rp, dp, bp⟩ := v2cE fv2 fE wE rv2 hW0 hW1 hc0 hc1 k1 hM0
   obtain ⟨fab, vab⟩ := lfAbs_spec fh
@@ -333,11 +334,10 @@ theorem lfOutN_spec {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p
   obtain ⟨ep, up⟩ := rp.abs_le bp
   obtain ⟨ew, uw⟩ := rw'.abs_le bh
   have h3 := abs_add_le (val (v * v * d64 P.cE)) (val (lfAbs h * d64 wP69))
-  have bs : |val (v * v * d64 P.cE) + val (lfAbs h * d64 wP69)| ≤ 13 / 100 * M / 2 ^ 53 := by
+  have bs : |val (v * v * d64 P.cE) + val (lfAbs h * d64 wP69)| ≤ 1201 / 10000 * M / 2 ^ 53 := by
     linarith only [h3, up, uw, hM0]
   obtain ⟨fe, re⟩ := lf_add fp fw (by linarith only [bs, hM1])
   obtain ⟨ee, ue⟩ := re.abs_le bs
-  set e := v * v * d64 P.cE + lfAbs h * d64 wP69
   -- `e` from below
   have lo : cE * (val v * val v) / 2 ^ 53 + 198 / 100 / 2 ^ 70 * M ≤ val e := by
     obtain ⟨x1, -⟩ := abs_le.1 ee
@@ -354,11 +354,27 @@ theorem lfOutN_spec {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p
   have hCW : (52 / 10 * (B : ℝ) + (φ + κ) + 103 / 100 * B) * (val v * val v) ≤
       99 / 100 * cE * (val v * val v) := by
     refine mul_le_mul_of_nonneg_right ?_ hW0; linarith only [hC]
-  refine ziv_mid fh fl fe c1 (by linarith only [lo, hcW, hM0]) ?_ (by linarith only [hl, hM1])
-    (by linarith only [h2, hM1]) ?_ hx
-  · have := le_abs_self (val e); linarith only [this, ue, hM1]
-  · have := le_abs_self (val e)
-    linarith only [this, ue, lo, c2, hCW, hM0, hcW]
+  have ha := le_abs_self (val e)
+  have h4 : |val h| ≤ 1102 := (rh.abs_le le_rfl).2.trans (by linarith only [hM1])
+  refine ⟨fh, fl, fe, h1, h4, by linarith only [lo, hcW, hM0], by linarith only [ha, ue, hM1],
+    by linarith only [ha, ue, hM0], ?_⟩
+  linarith only [ha, c1, ue, lo, c2, hCW, hM0, hcW]
+
+/-- **The rounding test**: where it passes, `h + l` is `RN(Y)`. -/
+theorem lfOutN_spec {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5 : ℚ} {L : ℝ}
+    (hP : LFPoly P G κ B φ cE p0 p1 p2 p3 p4 p5)
+    (hcN : 63 / 10 * B + (φ + κ) + 1 / 100 ≤ 99 / 100 * cE) {v s t a : Binary64} {Y : ℝ}
+    (H : LFPreN G κ v s t a Y) (hL : L ≤ 24 / 10) (hcL : cE * L ≤ 7)
+    (hvv : val v * val v ≤ 17 / 1000 * (|val s + val t| * L))
+    (hx : ¬ 0 < (lfOutN P v s t a).2.toNat) :
+    Fin64 (lfOutN P v s t a).1 ∧ val (lfOutN P v s t a).1 = Model.roundAt fmt Y := by
+  obtain ⟨fh, fl, fe, -, h2, w0, w1, -, w3⟩ := lfHLN_width hP hcN H hL hcL hvv
+  obtain ⟨-, -, -, -, -, -, hl, -, -⟩ := hl_nofma hP hcN H hL hcL hvv
+  have hM1 : |val s + val t| ≤ 1101 := (abs_add_le _ _).trans (by linarith only [H.hsb, H.htb])
+  unfold lfOutN at hx ⊢
+  dsimp only at hx ⊢
+  exact ziv_mid fh fl fe le_rfl w0 w1 (by linarith only [hl, hM1]) (by linarith only [h2])
+    (by linarith only [w3]) (lf_eq_of_xor hx)
 
 /-- **The interval end.** -/
 theorem lfHLN_in {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5 : ℚ} {L : ℝ}
