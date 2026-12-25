@@ -119,7 +119,7 @@ def ecrG (K : Exp [.u64, .u64, .f64] (.tup [.f64, .f64])) (B : Exp [.f64] .f64)
               "\nZiv's test: e bounds the error of s + l; |x|*Ks on the small path, else from a \
                   table\non the cell of x") <|
           .let_ "ek" (.mul64 (.ofBits64 (v# 2)) (.f64 Ks)) <|
-          .let_ "ec" (.let_ "" (v# 3) (.ofBits64 (.table "" zE e64IdxIR))) <|
+          .let_ "ec" (.let_ "ax" (v# 3) (.ofBits64 (.table "" zE e64IdxIR))) <|
           .let_ "e" (.ite (.ult (v# 4) (.word (BitVec.ofNat 64 wSmall64))) (v# 1) (v# 0)) <|
           -- lb: [lb, e, …]; ub: [ub, lb, e, ec, ek, l, s, ax, ux, x]
           .note (.rem

@@ -166,7 +166,7 @@ def e64CellIR (W : E64Words) : Exp (.u64 :: Γ) (.tup [.f64, .f64]) :=
   -- c1h: [c1h, c0l, c0h, z, i, …]
   .let_ "c1h" (.ofBits64 (.table "" (W.T.getD 2 []) (v# 3))) <|
   -- z: [z, c1h, c0l, c0h, z, i, …]
-  .let_ "" (v# 3) <|
+  .let_ "z" (v# 3) <|
   -- r: [r, z, c1h, c0l, c0h, z, i, …]
   .note (.rem "Tail r = c1l + z*Q_i(z) by Horner's scheme; then the head is summed as a pair s + l.") <|
   .let_ "r" (.add64 (.ofBits64 (.table "" (W.T.getD 3 []) (v# 5)))
@@ -250,7 +250,7 @@ def e64IRG (K : Exp [.u64, .u64, .f64] (.tup [.f64, .f64])) (dir : Bool) : Exp [
     (.ite (.ult (v# 0) (.word (BitVec.ofNat 64 wBig64)))
       (.ite (.ult (v# 0) (.word (BitVec.ofNat 64 wTiny64)))
         (.note (.rem "|x| < 2^-30: integer path")
-          (.ofBits64 (.let_ "" (v# 1) tinyIR)))
+          (.ofBits64 (.let_ "u" (v# 1) tinyIR)))
         (.note (.rem "2^-30 <= |x| < 95/16: erf(x) = s + l, rounded")
           (.unpack (names := ["s", "l"]) K (e64FinIR dir))))
       (.note (.rem "95/16 <= |x|: +-1, as erf(x) is within 2^-54 of it")

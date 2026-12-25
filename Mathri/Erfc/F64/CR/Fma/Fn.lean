@@ -44,7 +44,7 @@ def c64CellIRF (W : C64Words) : Exp (.u64 :: Γ) (.tup [.f64, .f64]) :=
   .let_ "c0h" (.ofBits64 (.table "" (W.T.getD 0 []) (v# 1))) <|
   .let_ "c0l" (.ofBits64 (.table "" (W.T.getD 1 []) (v# 2))) <|
   .let_ "c1h" (.ofBits64 (.table "" (W.T.getD 2 []) (v# 3))) <|
-  .let_ "" (v# 3) <|
+  .let_ "z" (v# 3) <|
   .let_ "r" (.fma64 (v# 0) (hornerFTIR (v# 0) (v# 5) (W.T.drop 4))
     (.ofBits64 (.table "" (W.T.getD 3 []) (v# 5)))) <|
   hddFIR
@@ -88,7 +88,7 @@ def cfPreF {τ : Ty} (W : C64Words) (T : Exp cfCtxF τ) : Exp [.u64, .u64, .f64]
   .let_ "th" (.ofBits64 (.table "" W.H (v# 0))) <|
   .let_ "tl" (.ofBits64 (.table "" W.L (v# 1))) <|
   -- [Pl, Ph, tl, th, …]
-  .unpack (names := ["Ph", "Pl"]) (.let_ "" (v# 12) (c64CellIRF W)) <|
+  .unpack (names := ["Ph", "Pl"]) (.let_ "ax" (v# 12) (c64CellIRF W)) <|
   -- Q1: [Q1, Pl, Ph, …]; Q2: [Q2, Q1, Pl, Ph, tl, th, …]
   .note (.rem "\nQ1 + Q2 = Ph + Pl (renormalized), then (th + tl)*(Q1 + Q2) as S + L.") <|
   .let_ "Q1" (.add64 (v# 1) (v# 0)) <|

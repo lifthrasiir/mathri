@@ -78,7 +78,7 @@ def csPre {τ : Ty} (K : Exp [.u64, .u64, .f64] (.tup [.f64, .f64])) (T : Exp cs
   -- ek: [ek, L, H, l, s, ax, …]; ec: [ec, ek, …]; e: [e, ec, ek, L, H, l, s, ax, ux, x]
   .note (.rem "e = error bound: |x|*Kc below 1/16, else from the table of erf's cells.") <|
   .let_ "ek" (.mul64 (.ofBits64 (v# 4)) (.f64 Kc)) <|
-  .let_ "ec" (.let_ "" (v# 5) (.ofBits64 (.table "" zEc e64IdxIR))) <|
+  .let_ "ec" (.let_ "ax" (v# 5) (.ofBits64 (.table "" zEc e64IdxIR))) <|
   .let_ "e" (.ite (.ult (v# 6) (.word (BitVec.ofNat 64 wSmall64))) (v# 1) (v# 0)) <|
   T
 
@@ -127,7 +127,7 @@ def cfPre {τ : Ty} (W : C64Words) (T : Exp cfCtx τ) : Exp [.u64, .u64, .f64] �
   .let_ "th" (.ofBits64 (.table "" W.H (v# 0))) <|
   .let_ "tl" (.ofBits64 (.table "" W.L (v# 1))) <|
   -- [Pl, Ph, tl, th, …]
-  .unpack (names := ["Ph", "Pl"]) (.let_ "" (v# 14) (c64CellIR W)) <|
+  .unpack (names := ["Ph", "Pl"]) (.let_ "ax" (v# 14) (c64CellIR W)) <|
   -- Q1: [Q1, Pl, Ph, …]; Q2: [Q2, Q1, Pl, Ph, tl, th, …]
   .note (.rem "\nQ1 + Q2 = Ph + Pl (renormalized), then (th + tl)*(Q1 + Q2) as S + L; P1 is the upper\nhalf of Q1, so that A = th*P1 and B are exact parts of the product.") <|
   .let_ "Q1" (.add64 (v# 1) (v# 0)) <|

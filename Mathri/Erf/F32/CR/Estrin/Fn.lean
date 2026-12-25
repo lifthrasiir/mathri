@@ -45,6 +45,7 @@ def estKer (W : EstW) (x : Binary32) : Binary64 :=
 
 /-- The kernel's IR, in the context `[h, i, …]`. -/
 def estIR {Γ : List Ty} (f : Bool) (T : List (BitVec 64)) : Exp (.f64 :: .u32 :: Γ) .f64 :=
+  .note (.rem "The polynomial of degree 7 of the row r in h, by Estrin's scheme.") <|
   .let_ "r" (.shl (v# 1) 3) <|
   .let_ "h2" (.mul64 (v# 1) (v# 1)) <|
   .let_ "h4" (.mul64 (v# 0) (v# 0)) <|
@@ -84,8 +85,8 @@ def estRnBody (f : Bool) (M I N : ℕ) (T : List (BitVec 64)) (slow : String) (g
       "\nInside the table: h = x - center (exact) and the polynomial of the cell, rounded to \
           float.\nElse the program of every rounding mode.") <|
   .ite (.expect (.ult (v# 0) (.word (BitVec.ofNat 32 N))) true)
-    (.rnd (.let_ "" (.ext (.sub (v# 2) (.sub (v# 1) (.f32 M)))) (estIR f T)))
-    (.call (ps := [.f32]) slow .dontCare g (.tcons (v# 2) .tnil))
+    (.rnd (.let_ "h" (.ext (.sub (v# 2) (.sub (v# 1) (.f32 M)))) (estIR f T)))
+    (.call (ps := [.f32]) (params := ["x"]) slow .dontCare g (.tcons (v# 2) .tnil))
 
 theorem estRnBody_evalP (f : Bool) (M I : ℕ) {N : ℕ} (T : List (BitVec 64)) (slow : String)
     (g : Exp [.f32] .f32) (pool : Nat → Binary32) (x : Binary32) :
@@ -117,7 +118,7 @@ theorem estRnFn_run (W : EstW) (hN : W.N < 2 ^ 32) (slow : String) (g : Fn1) (na
 
 /-- The program: to nearest the cells, in the other modes `g`. -/
 def estFn (W : EstW) (slow : String) (g : Fn1) (name : String) : Fn1 :=
-  F32.dualFn name (estRnFn W slow g name) ⟨name, .call (ps := [.f32]) slow .dontCare g.body (.tcons (v# 0) .tnil)⟩
+  F32.dualFn name (estRnFn W slow g name) ⟨name, .call (ps := [.f32]) (params := ["x"]) slow .dontCare g.body (.tcons (v# 0) .tnil)⟩
 
 theorem estFn_runM (W : EstW) (slow : String) (g : Fn1) (name : String) (m : Mode) :
     (estFn W slow g name).runM m =

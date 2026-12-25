@@ -19,21 +19,25 @@ open Mathri.IR Mathri.F64 Mathri.Atan Mathri.Erf FloatLib.Floats
 def erfcHeadIR {t : Ty} (f : Bool) (lo P : ℕ) (T : List (BitVec 64))
     (body : Exp [.f64, .f64, .f64, .f64, .u32, .u32, .f64, .f64, .u64, .u64, .u64, .f64] t)
     (out : Exp [.u64, .u64, .u64, .f64] t) : Exp [.f64] t :=
+  .note (.rem "ux = bits of x, ax = bits of |x|, m = all ones for x < 0. The rows of the table hold up to\n32.5/16 for x > 0 and to 95.5/16 for x < 0.") <|
   .let_ "ux" (.bits64 (v# 0)) <|
   .let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
   .let_ "m" (.isub (.word 0#64) (.shr (v# 1) 63)) <|
   -- [m, ax, ux, x]
   .ite (.expect (.ult (.isub (v# 1) (.word (BitVec.ofNat 64 lo)))
       (.iadd (.word (BitVec.ofNat 64 P)) (.and (v# 0) (.word (BitVec.ofNat 64 rcD))))) true)
-    (.let_ "m" (.ofBits64 (v# 1)) <|
-     .let_ "a" (.add64 (v# 0) (.f64 rwM)) <|
-     .let_ "S" (.shl (.trunc (.bits64 (v# 0))) 4) <|
-     .let_ "r" (.iadd (v# 0) (.and (.trunc (v# 3)) (.word 3#32))) <|
+    (.let_ "a" (.ofBits64 (v# 1)) <|
+     .note (.rem
+        "S = a + 1.5*2^48 holds 16*a, rounded, in its low bits: the cell j; z = a - j/16, exact. \
+            erfc(x) is\n1 - erf(a) or 1 + erf(a): zs is z with the sign that x has not, and the row has both h0, h1 (at r, rp).") <|
+     .let_ "S" (.add64 (v# 0) (.f64 rwM)) <|
+     .let_ "r" (.shl (.trunc (.bits64 (v# 0))) 4) <|
+     .let_ "rp" (.iadd (v# 0) (.and (.trunc (v# 3)) (.word 3#32))) <|
      -- [r', r, S, a, m, ax, ux, x]
-     .let_ "rp" (.sub64 (v# 3) (.sub64 (v# 2) (.f64 rwM))) <|
-     .let_ "" (.mul64 (.ofBits64 (.xor (.and (v# 7) (.word 0x8000000000000000#64))
+     .let_ "z" (.sub64 (v# 3) (.sub64 (v# 2) (.f64 rwM))) <|
+     .let_ "zs" (.mul64 (.ofBits64 (.xor (.and (v# 7) (.word 0x8000000000000000#64))
        (.word 0xbff0000000000000#64))) (v# 0)) <|
-     .unpack (rowKerIR f T) body)
+     .unpack (names := ["s", "l"]) (rowKerIR f T) body)
     out
 
 /-- What `erfcHeadIR` gives its `body`. -/
@@ -54,10 +58,10 @@ theorem erfcHeadIR_eval {t : Ty} (f : Bool) (lo P : ℕ) (T : List (BitVec 64))
       if (absW x - BitVec.ofNat 64 lo).toNat <
         (BitVec.ofNat 64 P + (rcM x &&& BitVec.ofNat 64 rcD)).toNat then A else B := by
   unfold erfcHeadIR
-  rw [let_eval, let_eval, let_eval]
+  rw [note_eval, let_eval, let_eval, let_eval]
   refine ite_eval (P := (absW x - BitVec.ofNat 64 lo).toNat <
     (BitVec.ofNat 64 P + (rcM x &&& BitVec.ofNat 64 rcD)).toNat) rfl ?_ ho
-  rw [let_eval, let_eval, let_eval, let_eval, let_eval, let_eval]
+  rw [let_eval, note_eval, let_eval, let_eval, let_eval, let_eval, let_eval]
   exact (rowKer_unpack f T body (rwZ (f64w (absW x).toNat)) (rcSg x * rwZ (f64w (absW x).toNat))
     (rwJ (f64w (absW x).toNat) <<< 4) (rcR x (rwJ (f64w (absW x).toNat) <<< 4)) _).trans hb
 

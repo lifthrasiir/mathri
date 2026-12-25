@@ -66,21 +66,26 @@ def cubIR (f : Bool) (k : ℕ) (T : List (BitVec 32)) : Exp (.f32 :: .u32 :: Γ)
 
 /-- The degree 2, on `[h, i, …]`. -/
 def sqIR (f : Bool) (k : ℕ) (T : List (BitVec 32)) : Exp (.f32 :: .u32 :: Γ) .f32 :=
-  .let_ "" (.shl (v# 1) k) <|
+  .let_ "r" (.shl (v# 1) k) <|
   fmaIR32 f (v# 1) (fmaIR32 f (v# 1) (r32IR T .zero 2) (r32IR T .zero 1)) (r32IR T .zero 0)
 
 /-- The degree 1, on `[h, i, …]`. -/
 def linIR (f : Bool) (k : ℕ) (T : List (BitVec 32)) : Exp (.f32 :: .u32 :: Γ) .f32 :=
-  .let_ "" (.shl (v# 1) k) <|
+  .let_ "r" (.shl (v# 1) k) <|
   fmaIR32 f (v# 1) (r32IR T .zero 1) (r32IR T .zero 0)
 
 /-- The program: `body` on `[h, i, s, x]` in a cell, `out` on `[i, s, x]` elsewhere. -/
 def row32IR (M I N : ℕ) (body : Exp [.f32, .u32, .f32, .f32] .f32) (out : Exp [.u32, .f32, .f32] .f32) :
     Exp [.f32] .f32 :=
-  .let_ "" (.add (v# 0) (.f32 M)) <|
-  .let_ "" (.isub (.bits (v# 0)) (.word (BitVec.ofNat 32 I))) <|
+  .note (.rem
+      "In binary32 arithmetic, for round-to-nearest. i = the cell whose center is nearest to x:\nadding M \
+          leaves it, rounded, in the low bits of s.") <|
+  .let_ "s" (.add (v# 0) (.f32 M)) <|
+  .let_ "i" (.isub (.bits (v# 0)) (.word (BitVec.ofNat 32 I))) <|
+  .note (.rem
+      "\nInside the table: h = x - center (exact) and the polynomial of the row r of the cell.") <|
   .ite (.expect (.ult (v# 0) (.word (BitVec.ofNat 32 N))) true)
-    (.let_ "" (.sub (v# 2) (.sub (v# 1) (.f32 M))) body) out
+    (.let_ "h" (.sub (v# 2) (.sub (v# 1) (.f32 M))) body) out
 
 end
 

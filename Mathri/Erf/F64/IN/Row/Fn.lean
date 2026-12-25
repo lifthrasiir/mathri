@@ -54,6 +54,7 @@ def erfInOut (g : Binary64 → Binary64 × Binary64) (x : Binary64) : Binary64 �
 
 /-- The same on `[ax, ux, x]`. -/
 def erfInOutIR (g : Fn1DI) (slow : String) : Exp [.u64, .u64, .f64] (.tup [.f64, .f64]) :=
+  .note (.rem "95.5/16 <= |x|, finite: [1 - 2^-53, 1] with the sign of x") <|
   .ite (.ult (.isub (v# 0) (.word (BitVec.ofNat 64 0x4017e00000000000)))
       (.word (BitVec.ofNat 64 (0x7ff0000000000000 - 0x4017e00000000000))))
     (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.tcons (.f64 erP1) (.tcons (.f64 eOne64) .tnil))
@@ -92,10 +93,11 @@ theorem oddEndIR_eval {Γ : List Ty} (a b : Var Γ .f64) {ux : Exp Γ .u64} {ρ 
 def erfRowInIR (T : List (BitVec 64)) (slow : Fn1DI) (slowName : String) :
     Exp [.f64, .f64, .f64, .f64, .u32, .u32, .f64, .f64, .u64, .u64, .f64] (.tup [.f64, .f64]) :=
   -- [l, s, z, z, r, …], then [wc, l, s, …], [w, wc, l, s, …], [lo, w, …], [hi, lo, w, …, ux, x]
-  .let_ "l" (.table "" T (.iadd (v# 4) (.word 12#32))) <|
-  .let_ "" (rowNwIR (v# 2) .zero) <|
-  .let_ "" (.add64 (v# 3) (.sub64 (v# 2) (v# 0))) <|
-  .let_ "" (.add64 (v# 4) (.add64 (v# 3) (v# 1))) <|
+  .note (.rem "\nw is a little less than half a unit of s. erf|x| lies between the roundings of\ns + (l - w) and s + (l + w): the ends if they are neighbours in one binade, else the slow program.") <|
+  .let_ "wc" (.table "" T (.iadd (v# 4) (.word 12#32))) <|
+  .let_ "w" (rowNwIR (v# 2) .zero) <|
+  .let_ "lo" (.add64 (v# 3) (.sub64 (v# 2) (v# 0))) <|
+  .let_ "hi" (.add64 (v# 4) (.add64 (v# 3) (v# 1))) <|
   .ite nbrTestIR
     (.tcons (oddEndIR (.succ .zero) .zero (v# 13)) (.tcons (oddEndIR .zero (.succ .zero) (v# 13)) .tnil))
     (dirCallDI slow slowName (v# 14))
@@ -118,11 +120,12 @@ theorem erfRowInFn_run (f : Bool) (T : List (BitVec 64)) (slow : Fn1DI) (slowNam
     unfold erfRowInF
     split_ifs <;> rfl
   · unfold erfRowInIR
-    rw [let_eval, let_eval, let_eval, let_eval]
+    rw [note_eval, let_eval, let_eval, let_eval, let_eval]
     refine ite_eval rfl ?_ rfl
     exact Prod.ext (oddEndIR_eval _ _ rfl)
       (Prod.ext (oddEndIR_eval _ _ rfl) rfl)
   · unfold erfInOutIR erfInOut
+    rw [note_eval]
     refine (ite_eval rfl (ite_eval (A := (f64w erP1, f64w eOne64, ())) (B := (f64w eMOne64, f64w erM1, ()))
       (P := ExecFloat.Binary.toNatBits x < 0x8000000000000000) ?_ rfl rfl)
         (B := ((slow.run x).1, (slow.run x).2, ())) rfl).trans ?_

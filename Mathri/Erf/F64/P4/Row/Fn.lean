@@ -52,24 +52,27 @@ def erfP4F (f : Bool) (T : List (BitVec 64)) (x : Binary64) : Binary64 :=
 /-- The program. -/
 def erfP4Fn (f : Bool) (T : List (BitVec 64)) (name : String) : Fn1D :=
   ⟨name,
+    .note (.rem "ux = bits of x, ax = bits of |x|. 2^-30 <= |x| < 95.5/16: the rows of the table.") <|
     .let_ "ux" (.bits64 (v# 0)) <|
     .let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
     -- [ax, ux, x]
     .ite (.expect (.ult (.isub (v# 0) (.word (BitVec.ofNat 64 erLo))) (.word (BitVec.ofNat 64 erN))) true)
-      (.let_ "ax" (.ofBits64 (v# 0)) <|
-       .let_ "a" (.add64 (v# 0) (.f64 rwM)) <|
-       .let_ "s" (.trunc (.bits64 (v# 0))) <|
-       .let_ "j" (.sub64 (v# 2) (.sub64 (v# 1) (.f64 rwM))) <|
+      (.let_ "a" (.ofBits64 (v# 0)) <|
+       .note (.rem
+          "S = a + 1.5*2^48 holds 16*a, rounded, in its low bits: the cell j; h = a - j/16, exact.") <|
+       .let_ "S" (.add64 (v# 0) (.f64 rwM)) <|
+       .let_ "j" (.trunc (.bits64 (v# 0))) <|
+       .let_ "h" (.sub64 (v# 2) (.sub64 (v# 1) (.f64 rwM))) <|
        -- [h, j, s, a, ax, ux, x]
-       .let_ "h" (estIR f T) (rowSgnIR .zero (v# 6)))
+       .let_ "y" (estIR f T) (rowSgnIR .zero (v# 6)))
       erfTailIR⟩
 
 theorem erfP4Fn_run (f : Bool) (T : List (BitVec 64)) (name : String) (x : Binary64) :
     (erfP4Fn f T name).run x = erfP4F f T x := by
-  change (Exp.let_ _ _ _).evalP rwPool (Env.cons (t := .f64) x .nil) = _
-  rw [let_eval, let_eval]
+  change (Exp.note _ (Exp.let_ _ _ _)).evalP rwPool (Env.cons (t := .f64) x .nil) = _
+  rw [note_eval, let_eval, let_eval]
   refine ite_eval (P := (absW x - BitVec.ofNat 64 erLo).toNat < erN) rfl ?_ (erfTailIR_eval x)
-  rw [let_eval, let_eval, let_eval, let_eval, let_eval]
+  rw [let_eval, note_eval, let_eval, let_eval, let_eval, let_eval]
   refine (rowSgnIR_eval _ rfl).trans ?_
   exact congrArg (a64Sgn · x) (estIR_evalP f T rwPool _ _ _)
 

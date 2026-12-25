@@ -41,20 +41,23 @@ instance (ux : BitVec 32) : Decidable (twoW ux) := by unfold twoW; infer_instanc
 
 /-- `near`, `zero`, `two` in the three ranges, elsewhere `out`, on `[ux, x]`. -/
 def shellTree {t : Ty} (near zero two out : Exp [.u32, .f32] t) : Exp [.u32, .f32] t :=
+  .note (.rem
+      "Constants for 0 < |x| < 2^-26, where erfc(x) is next to 1, for finite x >= 161/16, next \
+          to 0,\nand for finite x <= -2009/512, next to 2. Else the whole program.") <|
   .ite (.ult (.isub (.and (v# 0) (.word 0x7fffffff#32)) (.word 1#32)) (.word 0x327fffff#32)) near <|
   .ite (.ult (.isub (v# 0) (.word 0x41210000#32)) (.word 0x3e5f0000#32)) zero <|
   .ite (.ult (.isub (v# 0) (.word 0xc07b2000#32)) (.word 0x3f04e000#32)) two out
 
 /-- The rounding of the constants, elsewhere `g`. -/
 def erfcfShellFn (g : Fn1) (slow name : String) : Fn1 :=
-  ⟨name, .let_ "" (.bits (v# 0)) <| shellTree
+  ⟨name, .let_ "ux" (.bits (v# 0)) <| shellTree
     (.rnd (.opq64 (.ite (.ult (v# 0) (.word 0x80000000#32)) (.f64 Erf.wOneM) (.f64 wOneP))))
     (.rnd (.opq64 (.f64 wTiny64))) (.rnd (.opq64 (.f64 wTwoM)))
-    (.call (ps := [.f32]) slow .dontCare g.body (.tcons (v# 1) .tnil))⟩
+    (.call (ps := [.f32]) (params := ["x"]) slow .dontCare g.body (.tcons (v# 1) .tnil))⟩
 
 /-- The constant ends, elsewhere `g`'s. -/
 def erfcfInShellFn (g : Fn1I) (slow name : String) : Fn1I :=
-  ⟨name, .let_ "" (.bits (v# 0)) <| shellTree
+  ⟨name, .let_ "ux" (.bits (v# 0)) <| shellTree
     (.ite (.ult (v# 0) (.word 0x80000000#32)) (endsWIR 0x3f7fffff#32 0x3f800000#32)
       (endsWIR 0x3f800000#32 0x3f800001#32))
     (endsWIR 0#32 1#32) (endsWIR 0x3fffffff#32 0x40000000#32) (dirCallI g slow (v# 1))⟩
