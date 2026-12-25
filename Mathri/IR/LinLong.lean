@@ -21,14 +21,6 @@ variable {Γ₀ : List Ty}
 set_option maxRecDepth 20000
 set_option exponentiation.threshold 2000
 
-/-- The `n` words `l` are limbs worth `v`. -/
-def LV (vs : List (BitVec 64)) (l : List ℕ) (n v : ℕ) : Prop :=
-  Limbs vs l ∧ l.length = n ∧ lval vs l = v
-
-theorem LV.mono {a b : List (BitVec 64)} {l : List ℕ} {n v : ℕ} (h : LV a l n v) (e : Ext a b) :
-    LV b l n v :=
-  ⟨Limbs.mono h.1 e, h.2.1, by rw [lval_mono h.1 e, h.2.2]⟩
-
 theorem LV.lt {vs : List (BitVec 64)} {l : List ℕ} {n v : ℕ} (h : LV vs l n v) : v < 2 ^ (32 * n) := by
   have := lval_lt h.1; rwa [h.2.1, h.2.2] at this
 
@@ -206,24 +198,26 @@ theorem gMulLV_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {a b : List ℕ}
   rw [h3, lval_mono ha.1 hv, lval_mono hb.1 hv, ha.2.2, hb.2.2]
 
 /-- The truncated product `⌊a·b/2^(32k + r)⌋` in `n` limbs. -/
-def gMulShr (c : ℕ × ℕ × ℕ) (a b : List ℕ) (k r n : ℕ) : Gen (List ℕ) := do
-  let p ← mulLimbs c.1 a b
-  gShr c p k r n
+def gMulShr (c : ℕ × ℕ × ℕ) (a b : List ℕ) (k r n : ℕ) : Gen (List ℕ) :=
+  mulShrL c.1 (some (32 * k + r, (n + 1) / 2)) n a b
+
+/-- The product modulo `2^(32n)`. -/
+theorem gMulShr_spec_mod (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {a b : List ℕ} {na nb va vb : ℕ}
+    (_hab : na * nb ≤ 2 ^ 20) (k : ℕ) {r : ℕ} (_hr : r ≤ 32) (n : ℕ) :
+    Spec ρ₀ (gMulShr c a b k r n) (fun vs => Cst vs c ∧ LV vs a na va ∧ LV vs b nb vb)
+      (fun o vs => LV vs o n (va * vb / 2 ^ (32 * k + r) % 2 ^ (32 * n))) := by
+  refine Spec.start fun vs0 ⟨hc, ha, hb⟩ => ?_
+  refine Spec.last (mulShrL_spec ρ₀ (mask := c.1) (some (32 * k + r, (n + 1) / 2)) n a b)
+    (fun vs hv => ⟨hc.1.mono hv, Limbs.mono ha.1 hv, Limbs.mono hb.1 hv⟩) fun o vs hv h => h.eq ?_
+  rw [(ha.mono hv).2.2, (hb.mono hv).2.2, shrV, Nat.mod_mod_of_dvd _ (Nat.pow_dvd_pow 2 (by omega))]
 
 theorem gMulShr_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {a b : List ℕ} {na nb va vb : ℕ}
     (hab : na * nb ≤ 2 ^ 20) (k : ℕ) {r : ℕ} (hr : r ≤ 32) (n : ℕ)
     (hb : va * vb / 2 ^ (32 * k + r) < 2 ^ (32 * n)) :
     Spec ρ₀ (gMulShr c a b k r n) (fun vs => Cst vs c ∧ LV vs a na va ∧ LV vs b nb vb)
       (fun o vs => LV vs o n (va * vb / 2 ^ (32 * k + r))) := by
-  unfold gMulShr
-  refine Spec.start fun vs0 ⟨hc, ha, hb'⟩ => ?_
-  refine Spec.gen_step (mulLimbs_spec ρ₀ (mask := c.1) a b (by rw [ha.2.1, hb'.2.1]; exact hab))
-    (fun vs hv => ⟨hc.1.mono hv, Limbs.mono ha.1 hv, Limbs.mono hb'.1 hv⟩)
-    fun p vs1 e1 ⟨h1, h2, h3⟩ => ?_
-  have hP : LV vs1 p (na + nb) (va * vb) :=
-    ⟨h1, by rw [h2, ha.2.1, hb'.2.1], by rw [h3, lval_mono ha.1 e1, lval_mono hb'.1 e1, ha.2.2, hb'.2.2]⟩
-  exact Spec.last (gShr_spec' ρ₀ k hr n hb) (fun vs hv => ⟨hc.mono (by ext_tac), hP.mono hv⟩)
-    fun _ _ _ h => h
+  have h := gMulShr_spec_mod ρ₀ (c := c) (a := a) (b := b) (va := va) (vb := vb) hab k hr n
+  rwa [Nat.mod_eq_of_lt hb] at h
 
 /-- `a - b` on natural numbers (`0` below zero), for words. -/
 def gSubW (c : ℕ × ℕ × ℕ) (a b : ℕ) : Gen ℕ := do
@@ -376,58 +370,5 @@ theorem getD_lt_of_all {L : List ℕ} {b : ℕ} (h : L.all (fun v => decide (v <
   cases hL : L[i]? with
   | none => simpa using hb
   | some v => simpa using h v (List.mem_of_getElem? hL)
-
-private theorem args_range {vs : List (BitVec 64)} {a : List ℕ} {s k : ℕ} (h : s + k ≤ a.length) (i : ℕ)
-    (hi : i < k) :
-    (a.map (vs.getD · 0)).getD ((List.range' s k).getD i 0) 0 =
-      vs.getD (((a.drop s).take k).getD i 0) 0 := by
-  have e1 : (List.range' s k).getD i 0 = s + i := by
-    rw [List.getD_eq_getElem _ _ (by simpa using hi), List.getElem_range']; simp
-  have e2 : ((a.drop s).take k).getD i 0 = a.getD (s + i) 0 := by
-    rw [List.getD_eq_getElem _ _ (by simp; omega), List.getD_eq_getElem _ _ (by omega)]; simp
-  have hlt : s + i < a.length := by omega
-  rw [e1, e2]
-  simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hlt]
-
-theorem lval_args {vs : List (BitVec 64)} {a : List ℕ} {s k : ℕ} (h : s + k ≤ a.length) :
-    lval (a.map (vs.getD · 0)) (List.range' s k) = lval vs ((a.drop s).take k) :=
-  lval_reidx (by simp; omega) fun i hi => args_range h i (by simpa using hi)
-
-theorem limbs_args {vs : List (BitVec 64)} {a : List ℕ} {s k : ℕ} (h : s + k ≤ a.length)
-    (hl : Limbs vs ((a.drop s).take k)) :
-    Limbs (a.map (vs.getD · 0)) (List.range' s k) :=
-  Limbs.reidx (by simp; omega) hl fun i hi => by
-    simp only [List.length_range'] at hi
-    refine ⟨?_, args_range h i hi⟩
-    rw [List.getD_eq_getElem _ _ (by simpa using hi), List.getElem_range']; simp; omega
-
-/-- **A call on two numbers**: if the callee computes `f va vb` in `m` limbs from `va` at its words
-`0 … na - 1` and `vb` at `na … na + nb - 1`, the call does from `a` and `b`. -/
-theorem call2_spec (ρ₀ : Env Γ₀) {name : String} {hint : Inline} {g : Gen (List ℕ)} {na nb m va vb v : ℕ}
-    (hg : Spec (Γ₀ := []) .nil g
-      (fun vs => LV vs (List.range' 0 na) na va ∧ LV vs (List.range' na nb) nb vb)
-      (fun r vs => LV vs r m v))
-    {a b : List ℕ} (hal : a.length = na) (hbl : b.length = nb) :
-    Spec ρ₀ (Gen.call name hint (na + nb) g (a ++ b)) (fun vs => LV vs a na va ∧ LV vs b nb vb)
-      (fun r vs => LV vs r m v) := by
-  have hl : (a ++ b).length = na + nb := by simp [hal, hbl]
-  have tA : ((a ++ b).drop 0).take na = a := by simp [hal]
-  have tB : ((a ++ b).drop na).take nb = b := by
-    rw [show na = a.length from hal.symm, List.drop_left]; exact List.take_of_length_le (by omega)
-  refine Spec.intro fun vs0 ⟨hA, hB⟩ => ?_
-  refine Spec.conseq ((Spec.call (name := name) (hint := hint) hg hl).frame (ext_stable vs0))
-    (fun vs h => ?_) (fun r vs h => ?_)
-  · subst h
-    have aA := lval_args (vs := vs) (a := a ++ b) (s := 0) (k := na) (by omega)
-    have aB := lval_args (vs := vs) (a := a ++ b) (s := na) (k := nb) (by omega)
-    rw [tA] at aA; rw [tB] at aB
-    refine ⟨⟨fun ix hix => ?_, ⟨limbs_args (by omega) (by rw [tA]; exact hA.1), by simp, by rw [aA, hA.2.2]⟩,
-      ⟨limbs_args (by omega) (by rw [tB]; exact hB.1), by simp, by rw [aB, hB.2.2]⟩⟩, [], by simp⟩
-    rcases List.mem_append.1 hix with h | h
-    · exact (hA.1 ix h).1
-    · exact (hB.1 ix h).1
-  · obtain ⟨⟨cw, ⟨us, rfl⟩, ⟨hq1, hq2, hq3⟩, hrl, hrk⟩, -⟩ := h
-    exact ⟨Limbs.reidx (by rw [hrl]) hq1 hrk, by rw [hrl, hq2],
-      by rw [lval_reidx (by rw [hrl]) (fun k hk => (hrk k hk).2), hq3]⟩
 
 end Mathri.IR.Lin
