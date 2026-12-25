@@ -45,12 +45,12 @@ def estKer (W : EstW) (x : Binary32) : Binary64 :=
 
 /-- The kernel's IR, in the context `[h, i, …]`. -/
 def estIR {Γ : List Ty} (f : Bool) (T : List (BitVec 64)) : Exp (.f64 :: .u32 :: Γ) .f64 :=
-  .let_ (.shl (v# 1) 3) <|
-  .let_ (.mul64 (v# 1) (v# 1)) <|
-  .let_ (.mul64 (v# 0) (v# 0)) <|
+  .let_ "r" (.shl (v# 1) 3) <|
+  .let_ "h2" (.mul64 (v# 1) (v# 1)) <|
+  .let_ "h4" (.mul64 (v# 0) (v# 0)) <|
   -- [h4, h2, r, h, i, …]
   let c (n : ℕ) : Exp (.f64 :: .f64 :: .u32 :: .f64 :: .u32 :: Γ) .f64 :=
-    .ofBits64 (.table T (.iadd (v# 2) (.word (BitVec.ofNat 32 n))))
+    .ofBits64 (.table "" T (.iadd (v# 2) (.word (BitVec.ofNat 32 n))))
   let q (n : ℕ) : Exp (.f64 :: .f64 :: .u32 :: .f64 :: .u32 :: Γ) .f64 :=
     fmaIR f (v# 1) (fmaIR f (v# 3) (c (n + 3)) (c (n + 2))) (fmaIR f (v# 3) (c (n + 1)) (c n))
   fmaIR f (v# 0) (q 4) (q 0)
@@ -74,11 +74,17 @@ theorem estIR_evalP (f : Bool) (T : List (BitVec 64)) (pool : Nat → Binary32) 
 /-- The body to nearest, from the words `M` of the addend and `I` of the first cell. -/
 def estRnBody (f : Bool) (M I N : ℕ) (T : List (BitVec 64)) (slow : String) (g : Exp [.f32] .f32) :
     Exp [.f32] .f32 :=
-  .let_ (.add (v# 0) (.f32 M)) <|
-  .let_ (.isub (.bits (v# 0)) (.word (BitVec.ofNat 32 I))) <|
+  .note (.rem
+      "Round to nearest only. i = index of the cell whose center is nearest to x: adding\nM = \
+          1.5*2^(23-k) leaves x*2^k, rounded, in the low bits of s.") <|
+  .let_ "s" (.add (v# 0) (.f32 M)) <|
+  .let_ "i" (.isub (.bits (v# 0)) (.word (BitVec.ofNat 32 I))) <|
   -- [i, s, x]
+  .note (.rem
+      "\nInside the table: h = x - center (exact) and the polynomial of the cell, rounded to \
+          float.\nElse the program of every rounding mode.") <|
   .ite (.expect (.ult (v# 0) (.word (BitVec.ofNat 32 N))) true)
-    (.rnd (.let_ (.ext (.sub (v# 2) (.sub (v# 1) (.f32 M)))) (estIR f T)))
+    (.rnd (.let_ "" (.ext (.sub (v# 2) (.sub (v# 1) (.f32 M)))) (estIR f T)))
     (.call (ps := [.f32]) slow .dontCare g (.tcons (v# 2) .tnil))
 
 theorem estRnBody_evalP (f : Bool) (M I : ℕ) {N : ℕ} (T : List (BitVec 64)) (slow : String)

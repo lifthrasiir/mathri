@@ -108,13 +108,13 @@ theorem fseIn_spec (nf : Bool) {tl : Binary64} (ft : Fin64 tl) (ht : |val tl| < 
 /-- `(th, tl, v)` on `[ll, s0, r, y, …]`. -/
 def fkPIR (nf : Bool) {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: .f64 :: Γ) (.tup [.f64, .f64, .f64]) :=
   -- ph: [ll, s0, r, y]; sh: [ph, ll, s0, r, y]; r2: [sh, ph, ll, s0, r, y]
-  .let_ (.mul64 (v# 2) (.f64 wC1h))
-  (.let_ (.add64 (v# 2) (v# 0))
-  (.let_ (.mul64 (v# 4) (v# 4))
+  .let_ "ph" (.mul64 (v# 2) (.f64 wC1h))
+  (.let_ "sh" (.add64 (v# 2) (v# 0))
+  (.let_ "r2" (.mul64 (v# 4) (v# 4))
   -- lo: [r2, sh, ph, ll, s0, r, y]
-  (.let_ (fsLoIR nf (v# 0) (v# 5) (v# 1) (v# 4) (v# 2) (v# 3))
+  (.let_ "lo" (fsLoIR nf (v# 0) (v# 5) (v# 1) (v# 4) (v# 2) (v# 3))
   -- th: [lo, r2, sh, ph, ll, s0, r, y]; then [th, lo, r2, sh, …]
-  (.let_ (.mul64 (v# 7) (v# 2))
+  (.let_ "th" (.mul64 (v# 7) (v# 2))
   (.tcons (v# 0) (.tcons (maIR nf (v# 8) (v# 1) (pdTPIR nf (v# 8) (v# 3) (v# 0)))
     (.tcons (maIR nf (v# 8) (maIR nf (v# 2) (.f64 wC2) (v# 3)) (.f64 wSH44)) .tnil)))))))
 
@@ -138,13 +138,13 @@ abbrev EndCtx (Γ : List Ty) : List Ty :=
 def fkEIR (E : List (BitVec 64)) {Γ : List Ty} {t : Ty}
     (q : ∀ {Δ : List Ty}, Exp Δ .f64 → Exp Δ .f64 → Exp Δ .f64 → Exp Δ .f64 → Exp Δ .f64 → Exp Δ .f64)
     (last : Exp (EndCtx Γ) t) : Exp (.f64 :: .f64 :: .f64 :: Γ) t :=
-  .let_ (.sub64 (v# 2) (.sub64 (v# 0) (.f64 wSH44)))
-  (.let_ (.add64 (v# 0) (v# 2))
-  (.let_ (.mul64 (v# 0) (v# 0))
-  (.let_ (.bits64 (v# 3))
-  (.let_ (.shl (.and (v# 0) (.word 255#64)) 1)
-  (.let_ (.ofBits64 (.iadd (.shl (v# 1) 44) (.table E (.trunc (v# 0)))))
-  (.let_ (q (v# 5) (v# 4) (v# 3) (v# 7) (.ofBits64 (.table E (.trunc (.iadd (v# 1) (.word 1#64))))))
+  .let_ "" (.sub64 (v# 2) (.sub64 (v# 0) (.f64 wSH44)))
+  (.let_ "" (.add64 (v# 0) (v# 2))
+  (.let_ "" (.mul64 (v# 0) (v# 0))
+  (.let_ "" (.bits64 (v# 3))
+  (.let_ "" (.shl (.and (v# 0) (.word 255#64)) 1)
+  (.let_ "" (.ofBits64 (.iadd (.shl (v# 1) 44) (.table "" E (.trunc (v# 0)))))
+  (.let_ "" (q (v# 5) (v# 4) (v# 3) (v# 7) (.ofBits64 (.table "" E (.trunc (.iadd (v# 1) (.word 1#64))))))
     last))))))
 
 /-- `|tl|·2^-50 + w`, or with the factor for `nf`. -/
@@ -152,12 +152,12 @@ def widthIR (nf : Bool) {Γ : List Ty} (tl : Exp Γ .f64) (w : Nat) : Exp Γ .f6
   maIR nf (.ofBits64 (.and (.bits64 tl) (.word 0x7fffffffffffffff#64))) (.f64 (wW1 nf)) (.f64 w)
 
 def crLastIR (nf : Bool) {Γ : List Ty} : Exp (EndCtx Γ) (.tup [.f64, .u64]) := match nf with
-  | false => .let_ (widthIR false (v# 8) (wW2 false))
+  | false => .let_ "" (widthIR false (v# 8) (wW2 false))
     (.tcons (.fma64 (v# 2) (v# 1) (v# 2))
       (.tcons (.ite (.eq (.bits64 (.fma64 (v# 2) (.sub64 (v# 1) (v# 0)) (v# 2)))
         (.bits64 (.fma64 (v# 2) (.add64 (v# 1) (v# 0)) (v# 2)))) (.word 0#64) (.word 1#64)) .tnil))
-  | true => .let_ (widthIR true (v# 8) (wW2 true))
-    (.let_ (maIR true (v# 2) (.add64 (v# 1) (v# 0)) (v# 2))
+  | true => .let_ "" (widthIR true (v# 8) (wW2 true))
+    (.let_ "" (maIR true (v# 2) (.add64 (v# 1) (v# 0)) (v# 2))
     (.tcons (v# 0) (.tcons (.ite (.eq (.bits64 (maIR true (v# 3) (.sub64 (v# 2) (v# 1)) (v# 3)))
         (.bits64 (v# 0))) (.word 0#64) (.word 1#64)) .tnil)))
 
@@ -194,11 +194,11 @@ theorem nbrHi_eq (nf : Bool) (T q w : Binary64) : T + ma nf T q w = (nbrTQF nf T
 
 def inLastIR (nf : Bool) {Γ : List Ty} : Exp (EndCtx Γ) (.tup [.f64, .f64, .u64]) :=
   -- e: [q, T, …]; w: [e, q, T, …]; lo: [w, e, q, T, …]; hi: [lo, w, e, q, T, …]
-  .let_ (widthIR nf (v# 8) (wW3 nf))
-  (.let_ (nbrWIR nf (v# 2) (v# 0) (.ofBits64 (.isub (.and (.isub (.bits64 (v# 2)) (.shr (.bits64 (v# 6)) 63))
+  .let_ "e" (widthIR nf (v# 8) (wW3 nf))
+  (.let_ "" (nbrWIR nf (v# 2) (v# 0) (.ofBits64 (.isub (.and (.isub (.bits64 (v# 2)) (.shr (.bits64 (v# 6)) 63))
     (.word 0x7ff0000000000000#64)) (.word 0x0350000000000001#64))))
-  (.let_ (nbrLoIR nf (v# 3) (v# 2) (v# 0))
-  (.let_ (.add64 (v# 4) (maIR nf (v# 4) (v# 3) (v# 1)))
+  (.let_ "" (nbrLoIR nf (v# 3) (v# 2) (v# 0))
+  (.let_ "" (.add64 (v# 4) (maIR nf (v# 4) (v# 3) (v# 1)))
   (.tcons (v# 1) (.tcons (v# 0) (.tcons (.or (.isub (.isub (.bits64 (v# 0)) (.bits64 (v# 1)))
     (.word 1#64)) (.shr (.xor (.bits64 (v# 1)) (.bits64 (v# 0))) 52)) .tnil))))))
 
@@ -230,13 +230,13 @@ def dnIR (nf : Bool) (E : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :
     (.ite (.ult (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)) (.word wTl))
       -- rr: [v, tl, th]; re: [rr, v, tl]; e2: [re, rr, v, tl]; b: [e2, re, rr, v, tl]; j: [b, e2, re, rr, v, tl];
       -- T: [j, b, e2, re, rr, v, tl]; q: [T, j, b, e2, re, rr, v, tl]
-      (.let_ (.sub64 (v# 2) (.sub64 (v# 0) (.f64 wSH44)))
-      (.let_ (.add64 (v# 0) (v# 2))
-      (.let_ (.mul64 (v# 0) (v# 0))
-      (.let_ (.iadd (.bits64 (v# 3)) (.word 32768#64))
-      (.let_ (.shl (.and (v# 0) (.word 255#64)) 1)
-      (.let_ (.ofBits64 (.iadd (.shl (v# 1) 44) (.table E (.trunc (v# 0)))))
-      (.let_ (fsq0IR nf (v# 5) (v# 4) (v# 3) (v# 7) (.ofBits64 (.table E (.trunc (.iadd (v# 1) (.word 1#64))))))
+      (.let_ "rr" (.sub64 (v# 2) (.sub64 (v# 0) (.f64 wSH44)))
+      (.let_ "" (.add64 (v# 0) (v# 2))
+      (.let_ "" (.mul64 (v# 0) (v# 0))
+      (.let_ "" (.iadd (.bits64 (v# 3)) (.word 32768#64))
+      (.let_ "" (.shl (.and (v# 0) (.word 255#64)) 1)
+      (.let_ "" (.ofBits64 (.iadd (.shl (v# 1) 44) (.table "" E (.trunc (v# 0)))))
+      (.let_ "" (fsq0IR nf (v# 5) (v# 4) (v# 3) (v# 7) (.ofBits64 (.table "" E (.trunc (.iadd (v# 1) (.word 1#64))))))
       (.tcons (.mul64 (maIR nf (v# 1) (v# 0) (v# 1)) (.f64 wDn)) (.tcons (.word 0#64) .tnil)))))))))
       (.tcons (.f64 0) (.tcons (.word 1#64) .tnil)))
     (.tcons (.f64 0) (.tcons (.word 1#64) .tnil))

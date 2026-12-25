@@ -35,13 +35,15 @@ set_option maxRecDepth 20000
 
 /-- `l64AccW a`, context `[a]`. -/
 def tgL64B : Exp [.f64] .u64 :=
+  .note (.rem "Bits of a > 0 as input of the logarithm: a subnormal a is scaled by 2^52 and") <|
+  .note (.rem "marked by bit 63.") <|
   .ite (.ult (.bits64 (v# 0)) (.word 0x0010000000000000#64))
     (.or (.bits64 (.mul64 (v# 0) (.f64 0x4330000000000000))) (.word 0x8000000000000000#64))
     (.bits64 (v# 0))
 
 /-- The call of `tgL64B`. -/
 def tgL64IR {Γ : List Ty} (a : Exp Γ .f64) : Exp Γ .u64 :=
-  .call (ps := [.f64]) "gam64_l64" .hot tgL64B (.tcons a .tnil)
+  .call (ps := [.f64]) (params := ["a"]) "gam64_l64" .hot tgL64B (.tcons a .tnil)
 
 theorem tgL64IR_eval {Γ : List Ty} (a : Exp Γ .f64) (pool : Nat → Binary32) (ρ : Env Γ) :
     (tgL64IR a).evalP pool ρ = ow (Mathri.Log2.l64AccW (a.evalP pool ρ)) := by
@@ -54,8 +56,8 @@ theorem tgL64IR_eval {Γ : List Ty} (a : Exp Γ .f64) (pool : Nat → Binary32) 
   have e1 : (d64 Mathri.Log2.w2p52 : Binary64) = fw 0x4330000000000000 := rfl
   have eor : ∀ {Δ : List Ty} (a c : Exp Δ .u64) (σ : Env Δ) (q : Nat → Binary32),
       (Exp.or a c).evalP q σ = a.evalP q σ ||| c.evalP q σ := fun _ _ _ _ => rfl
-  simp only [tgL64B, ev_ite, ev_ult, ev_bits, ev_word, eor, ev_mul, ev_var, get0, ev_f64,
-    Mathri.Log2.wMinN, decide_eq_true_eq, e1]
+  simp only [tgL64B, ev_note, ev_ite, ev_ult, ev_bits, ev_word, eor, ev_mul, ev_var, get0,
+    ev_f64, Mathri.Log2.wMinN, decide_eq_true_eq, e1]
   split_ifs
   · rfl
   · rw [BitVec.or_zero]
@@ -65,27 +67,32 @@ theorem tgL64IR_eval {Γ : List Ty} (a : Exp Γ .f64) (pool : Nat → Binary32) 
 /-- **The accurate path** `tgamma_cell`: the sign word and the cell of `|Γ(x)|`. -/
 def tgCellBody : Exp [.f64] (.tup [.u64, .u64]) :=
   -- [w, x]
-  .let_ (.bits64 (v# 0)) <|
+  .note (.rem "Accurate path: inputs w = bits(x), r = bits(1/|x|), wt = bits(x - round(x)), and") <|
+  .note (.rem "the") <|
+  .note (.rem "logarithm inputs of |x| and |x - round(x)|.") <|
+  .let_ "w" (.bits64 (v# 0)) <|
   -- [r, w, x]
-  .let_ (.bits64 (.div64 (.f64 0x3ff0000000000000) (absD (v# 1)))) <|
+  .let_ "r" (.bits64 (.div64 (.f64 0x3ff0000000000000) (absD (v# 1)))) <|
   -- [wt, r, w, x]
-  .let_ (.bits64 (.sub64 (v# 2) (.sub64 (.add64 (v# 2) (.f64 0x4338000000000000))
+  .let_ "wt" (.bits64 (.sub64 (v# 2) (.sub64 (.add64 (v# 2) (.f64 0x4338000000000000))
     (.f64 0x4338000000000000)))) <|
   -- [lx, wt, r, w, x]
-  .let_ (tgL64IR (absD (v# 3))) <|
+  .let_ "lx" (tgL64IR (absD (v# 3))) <|
   -- [lt, lx, wt, r, w, x]
-  .let_ (tgL64IR (absD (.ofBits64 (v# 1)))) <|
+  .let_ "lt" (tgL64IR (absD (.ofBits64 (v# 1)))) <|
   -- [n, lt, lx, wt, r, w, x]
-  .let_ (tgAccIR Mathri.Pow.F64.CR.AccData.D _) <|
+  .note (.rem "\nn = the cell of |Gamma(x)| from the word program; s = the sign word of") <|
+  .note (.rem "Gamma(x).") <|
+  .let_ "n" (tgAccIR Mathri.Pow.F64.CR.AccData.D _) <|
   -- [s, n, lt, lx, wt, r, w, x]
-  .let_ (.ite (.lt64 (v# 6) (.f64 0))
-    (.call (ps := [.f64]) "gam64_tg_sign" .hot tgSignIRB (.tcons (v# 6) .tnil))
+  .let_ "s" (.ite (.lt64 (v# 6) (.f64 0))
+    (.call (ps := [.f64]) (params := ["x"]) "gam64_tg_sign" .hot tgSignIRB (.tcons (v# 6) .tnil))
     (.word 0#64)) <|
   .tcons (v# 0) (.tcons (v# 1) .tnil)
 
 /-- The call of the accurate path. -/
 def tgCellCall {Γ : List Ty} (x : Exp Γ .f64) : Exp Γ (.tup [.u64, .u64]) :=
-  .call (ps := [.f64]) "tgamma_cell" .cold tgCellBody (.tcons x .tnil)
+  .call (ps := [.f64]) (params := ["x"]) "tgamma_cell" .cold tgCellBody (.tcons x .tnil)
 
 /-- **The accurate path's words** are `tgSgn x` and `tgAccN x`. -/
 theorem tgCellBody_eval (x : Binary64)
@@ -140,14 +147,15 @@ theorem tgCellBody_eval (x : Binary64)
   have hs : ∀ ρ : Env [.u64, .u64, .u64, .u64, .u64, .u64, .f64],
       ρ.get (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))) = x →
       (Exp.ite (.lt64 (v# 6) (.f64 0))
-        (.call (ps := [.f64]) "gam64_tg_sign" .hot tgSignIRB (.tcons (v# 6) .tnil))
+        (.call (ps := [.f64]) (params := ["x"]) "gam64_tg_sign" .hot tgSignIRB
+          (.tcons (v# 6) .tnil))
         (.word 0#64)).evalP pool ρ = tgSgn x := by
     intro ρ h
     simp only [ev_ite, ev_lt, ev_call1, tgSignIRB_eval, ev_var, ev_f64, ev_word, h]
     rfl
   unfold tgCellBody
-  rw [ev_let, vw, ev_let, vr, ev_let, vwt, ev_let, vlx, ev_let, vlt, ev_let, hA, ev_let,
-    hs _ rfl]
+  rw [ev_note, ev_note, ev_note, ev_let, vw, ev_let, vr, ev_let, vwt, ev_let, vlx, ev_let, vlt,
+    ev_note, ev_note, ev_let, hA, ev_let, hs _ rfl]
   simp only [ev_tcons, ev_tnil, ev_var, get0, getS]
 
 /-! ## The tiny path -/
@@ -155,22 +163,27 @@ theorem tgCellBody_eval (x : Binary64)
 /-- `tgTinyW x`, context `[x]`. -/
 def tgTinyB : Exp [.f64] .u64 :=
   -- [a, x]
-  .let_ (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) <|
+  .note (.rem "Cell of |Gamma(x)| ~ 1/|x| for tiny |x|: a = bits of |x|, normalized if") <|
+  .note (.rem "subnormal (u),") <|
+  .note (.rem "j = the biased exponent of the result, f = the significand field of u.") <|
+  .let_ "a" (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) <|
   -- [u, a, x]
-  .let_ (.ite (.eq (.shr (v# 0) 52) (.word 0#64))
+  .let_ "u" (.ite (.eq (.shr (v# 0) 52) (.word 0#64))
     (.bits64 (.mul64 (absD (v# 1)) (.f64 0x4330000000000000))) (v# 0)) <|
   -- [j, u, a, x]
-  .let_ (.isub (.ite (.eq (.shr (v# 1) 52) (.word 0#64)) (.word 2096#64) (.word 2044#64))
+  .let_ "j" (.isub (.ite (.eq (.shr (v# 1) 52) (.word 0#64)) (.word 2096#64) (.word 2044#64))
     (.shr (v# 0) 52)) <|
   -- [f, j, u, a, x]
-  .let_ (.and (v# 1) (.word 0x000fffffffffffff#64)) <|
+  .let_ "f" (.and (v# 1) (.word 0x000fffffffffffff#64)) <|
+  .note (.rem "f = 0: x is a power of 2; else k comes from the reciprocal of the significand.") <|
+  .note (.rem "j > 2045 overflows.") <|
   .ite (.eq (v# 0) (.word 0#64))
     (.ite (.ult (.word 2045#64) (v# 1)) (.word 0xffe0000000000000#64)
       (.isub (.shl (.iadd (v# 1) (.word 2#64)) 53)
         (.xor (.shr (.bits64 (v# 4)) 63) (.word 1#64))))
     (.ite (.ult (.word 2045#64) (v# 1)) (.word 0xffe0000000000000#64)
       -- [k, f, j, u, a, x]
-      (.let_ (.isub (.bits64 (.div64 (.f64 0x3ff0000000000000)
+      (.let_ "k" (.isub (.bits64 (.div64 (.f64 0x3ff0000000000000)
           (.ofBits64 (.or (v# 0) (.word 0x3ff0000000000000#64)))))
           (.word 0x3fd0000000000000#64)) <|
         .iadd (.shl (v# 2) 53)
@@ -180,7 +193,7 @@ def tgTinyB : Exp [.f64] .u64 :=
 
 /-- The call of `tgTinyB`. -/
 def tgTinyIR {Γ : List Ty} (x : Exp Γ .f64) : Exp Γ .u64 :=
-  .call (ps := [.f64]) "gam64_tg_tiny" .hot tgTinyB (.tcons x .tnil)
+  .call (ps := [.f64]) (params := ["x"]) "gam64_tg_tiny" .hot tgTinyB (.tcons x .tnil)
 
 theorem tgTinyIR_eval {Γ : List Ty} (x : Exp Γ .f64) (ρ : Env Γ) :
     (tgTinyIR x).evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ =
@@ -199,7 +212,7 @@ theorem tgTinyIR_eval {Γ : List Ty} (x : Exp Γ .f64) (ρ : Env Γ) :
       (Exp.xor a c).evalP q σ = a.evalP q σ ^^^ c.evalP q σ := fun _ _ _ _ => rfl
   have emul : ∀ {Δ : List Ty} (a c : Exp Δ .u64) (σ : Env Δ) (q : Nat → Binary32),
       (Exp.imul a c).evalP q σ = a.evalP q σ * c.evalP q σ := fun _ _ _ _ => rfl
-  simp only [ev_let, ev_ite, ev_eq, ev_ult, ev_and, eor, exor, ev_iadd, ev_isub, emul,
+  simp only [ev_let, ev_note, ev_ite, ev_eq, ev_ult, ev_and, eor, exor, ev_iadd, ev_isub, emul,
     ev_shl, ev_shr, ev_bits, ev_word, ev_mul, ev_div, ev_ofBits, ev_var, get0, getS, ev_f64,
     absD_eval, decide_eq_true_eq, e1, e2]
   simp only [BitVec.ult, decide_eq_true_eq]
@@ -213,7 +226,8 @@ def tgTbl : List (BitVec 64) :=
 
 /-- The cell of `(n - 1)!` at the positive integer `x = n`. -/
 def tgTableIR {Γ : List Ty} (x : Exp Γ .f64) : Exp Γ .u64 :=
-  .table tgTbl (.trunc (.bits64 (.add64 x (.f64 0x4338000000000000))))
+  .note (.rem "(n - 1)! from a table, indexed by the low bits of n + 1.5*2^52.") <|
+  .table "" tgTbl (.trunc (.bits64 (.add64 x (.f64 0x4338000000000000))))
 
 private theorem tbl_len : tgTbl.length = 256 := by decide +kernel
 
@@ -227,7 +241,7 @@ theorem tgTableIR_eval {Γ : List Ty} (x : Exp Γ .f64) (pool : Nat → Binary32
       val (fw 0x4338000000000000) = (6755399441055744 : ℚ) :=
     of_decodes (by decide +kernel)
   unfold tgTableIR
-  rw [ev_table, ev_trunc, ev_bits, ev_add, ev_f64]
+  rw [ev_note, ev_table, ev_trunc, ev_bits, ev_add, ev_f64]
   set y := x.evalP pool ρ
   have n2 : (n : ℝ) ≤ 171 := by exact_mod_cast h2
   have n0 : (0 : ℝ) ≤ n := Nat.cast_nonneg n
@@ -273,6 +287,7 @@ def tgUnderW (a : BitVec 64) : BitVec 64 :=
 
 /-- `tgUnderW` of the word `a`. -/
 def tgUnderIR {Γ : List Ty} (a : Exp Γ .u64) : Exp Γ .u64 :=
+  .note (.rem "Sign of Gamma(x), x <= -184: negative when floor(|x|) is even (its parity bit).") <|
   .shl (.xor (.and (.shrv
     (.or (.and a (.word 0x000fffffffffffff#64)) (.word 0x0010000000000000#64))
     (.isub (.word 1075#64) (.shr a 52))) (.word 1#64)) (.word 1#64)) 63

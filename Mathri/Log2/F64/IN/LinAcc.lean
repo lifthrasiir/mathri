@@ -18,8 +18,10 @@ open Mathri.F64 Mathri.IR Mathri.IR.Lin Mathri.Exp2 FloatLib.Floats
 
 /-- The accurate path of `log2_in`, from the word `xb` of `W`. -/
 def gAccIn (D : L64AccData) (xb : ℕ) : Gen ℕ := do
-  let r ← gRed xb
-  let k ← gKer D r.1 r.2.1 r.2.2
+  let r ⇐ Gen.noted "Accurate path: reduce the argument (as in the _cr function)."
+    (gRed xb)
+  let k ⇐ Gen.noted "\nKernel: two fixed-point values that bracket log2(x)."
+    (gKer D r.1 r.2.1 r.2.2)
   gFinZ k.2.2.1 k.2.2.2 k.1 k.2.1
 
 /-- **The accurate path of `log2_in` as a word program.** -/
@@ -46,7 +48,7 @@ private theorem gAccIn_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {D : L64AccDat
 
 /-- The accurate path of `log2_in` on the input word `inp 0`. -/
 def gAccInX (D : L64AccData) : Gen ℕ := do
-  let x ← Gen.emit (.inp 0)
+  let x ⇐ Gen.emit (.inp 0)
   gAccIn D x
 
 /-- The accurate path of `log2_in` as MathriIR, on the word on top of the context. -/

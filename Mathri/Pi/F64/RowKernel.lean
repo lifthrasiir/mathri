@@ -206,21 +206,21 @@ theorem rowKer_rel {T : D1Tab} (hok : T.ok = true)
 
 /-- The kernel, in the context `[t, i]`: `(h, l)`. -/
 def rowKerIR (W : List (BitVec 64)) : Exp [.f64, .u32] (.tup [.f64, .f64]) :=
-  .let_ (.shl (v# 1) 2)
-  (.let_ (.ofBits64 (.table W (v# 0)))
-  (.let_ (.ofBits64 (.table W (.iadd (v# 1) (.word 1#32))))
-  (.let_ (.ofBits64 (.table W (.iadd (v# 2) (.word 2#32))))
-  (.let_ (.ofBits64 (.table W (.iadd (v# 3) (.word 3#32))))
-  (.let_ (.mul64 (v# 5) (v# 5))
+  .let_ "j" (.shl (v# 1) 2)
+  (.let_ "sh" (.ofBits64 (.table "" W (v# 0)))
+  (.let_ "sl" (.ofBits64 (.table "" W (.iadd (v# 1) (.word 1#32))))
+  (.let_ "ph" (.ofBits64 (.table "" W (.iadd (v# 2) (.word 2#32))))
+  (.let_ "pl" (.ofBits64 (.table "" W (.iadd (v# 3) (.word 3#32))))
+  (.let_ "s" (.mul64 (v# 5) (v# 5))
   -- c: [c, s, pl, ph, sl, sh, j, t, i]
-  (.let_ (.fma64 (v# 0) (.fma64 (v# 0) (.f64 wkC2) (.f64 wkC1)) (.f64 wkC0))
-  (.let_ (.fma64 (v# 1) (.fma64 (v# 1) (.f64 wkD2) (.f64 wkD1)) (.f64 wkD0))
+  (.let_ "c" (.fma64 (v# 0) (.fma64 (v# 0) (.f64 wkC2) (.f64 wkC1)) (.f64 wkC0))
+  (.let_ "d" (.fma64 (v# 1) (.fma64 (v# 1) (.f64 wkD2) (.f64 wkD1)) (.f64 wkD0))
   -- u: [u, d, c, s, pl, ph, sl, sh, j, t, i]
-  (.let_ (.mul64 (v# 4) (v# 8))
-  (.let_ (.fma64 (v# 5) (v# 9) (.neg64 (v# 0)))
+  (.let_ "u" (.mul64 (v# 4) (v# 8))
+  (.let_ "up" (.fma64 (v# 5) (v# 9) (.neg64 (v# 0)))
   -- h: [h, u', u, d, c, s, pl, ph, sl, sh, j, t, i]
-  (.let_ (.add64 (v# 8) (v# 1))
-  (.let_ (.add64 (.sub64 (v# 9) (v# 0)) (v# 2))
+  (.let_ "h" (.add64 (v# 8) (v# 1))
+  (.let_ "hp" (.add64 (.sub64 (v# 9) (v# 0)) (v# 2))
     (.tcons (v# 1) (.tcons (.fma64 (v# 6) (.fma64 (v# 3) (v# 4) (.mul64 (v# 10) (v# 5)))
       (.add64 (.add64 (v# 0) (v# 9)) (.fma64 (v# 7) (v# 12) (v# 2)))) .tnil)))))))))))))
 

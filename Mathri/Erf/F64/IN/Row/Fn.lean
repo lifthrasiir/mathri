@@ -92,10 +92,10 @@ theorem oddEndIR_eval {Γ : List Ty} (a b : Var Γ .f64) {ux : Exp Γ .u64} {ρ 
 def erfRowInIR (T : List (BitVec 64)) (slow : Fn1DI) (slowName : String) :
     Exp [.f64, .f64, .f64, .f64, .u32, .u32, .f64, .f64, .u64, .u64, .f64] (.tup [.f64, .f64]) :=
   -- [l, s, z, z, r, …], then [wc, l, s, …], [w, wc, l, s, …], [lo, w, …], [hi, lo, w, …, ux, x]
-  .let_ (.table T (.iadd (v# 4) (.word 12#32))) <|
-  .let_ (rowNwIR (v# 2) .zero) <|
-  .let_ (.add64 (v# 3) (.sub64 (v# 2) (v# 0))) <|
-  .let_ (.add64 (v# 4) (.add64 (v# 3) (v# 1))) <|
+  .let_ "l" (.table "" T (.iadd (v# 4) (.word 12#32))) <|
+  .let_ "" (rowNwIR (v# 2) .zero) <|
+  .let_ "" (.add64 (v# 3) (.sub64 (v# 2) (v# 0))) <|
+  .let_ "" (.add64 (v# 4) (.add64 (v# 3) (v# 1))) <|
   .ite nbrTestIR
     (.tcons (oddEndIR (.succ .zero) .zero (v# 13)) (.tcons (oddEndIR .zero (.succ .zero) (v# 13)) .tnil))
     (dirCallDI slow slowName (v# 14))

@@ -46,8 +46,8 @@ theorem ddIn_specR (nf : Bool) {T : List (BitVec 64)} (hT : ddTabOK T = true) {x
 /-- The program for `r` on `[i, u, ix, …]`. -/
 def rIR (nf : Bool) (T : List (BitVec 64)) {Γ : List Ty} : Exp (.u64 :: .u64 :: .u64 :: Γ) .f64 := match nf with
   | false => .fma64 (.ofBits64 (.iadd (.isub (v# 2) (.shl (.shr (v# 1) 52) 52)) (.word 0x4000000000000000#64)))
-      (.ofBits64 (.table T (.trunc (v# 0)))) (.f64 wM1)
-  | true => .let_ (.ofBits64 (.iadd (.isub (v# 2) (.shl (.shr (v# 1) 52) 52)) (.word 0x4000000000000000#64)))
-    (.let_ (.ofBits64 (.table T (.trunc (v# 1)))) (spRIR true (.succ .zero) .zero (.f64 wM1)))
+      (.ofBits64 (.table "" T (.trunc (v# 0)))) (.f64 wM1)
+  | true => .let_ "" (.ofBits64 (.iadd (.isub (v# 2) (.shl (.shr (v# 1) 52) 52)) (.word 0x4000000000000000#64)))
+    (.let_ "" (.ofBits64 (.table "" T (.trunc (v# 1)))) (spRIR true (.succ .zero) .zero (.f64 wM1)))
 
 end Mathri.Pow.F64.Dd

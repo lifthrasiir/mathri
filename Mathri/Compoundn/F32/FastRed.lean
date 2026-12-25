@@ -58,18 +58,18 @@ def cnfG : Exp [.u64, .f32] .bool :=
 
 def cnfRed (T : List (BitVec 64)) : FRed .u64 where
   g := cnfG
-  red := .let_ (.cvt64 (v# 0))
-    (.let_ (.add64 (.f64 0x3ff0000000000000) (.ext (v# 2)))
+  red := .let_ "y" (.cvt64 (v# 0))
+    (.let_ "X" (.add64 (.f64 0x3ff0000000000000) (.ext (v# 2)))
     -- ix: [X, y, n, x]; u: [ix, X, y, n, x]; j: [u, ix, X, …]
-    (.let_ (.bits64 (v# 0))
-    (.let_ (.iadd (v# 0) (.word wAdd))
-    (.let_ (.shl (.and (.trunc (.shr (v# 0) 45)) (.word 127#32)) 1)
+    (.let_ "ix" (.bits64 (v# 0))
+    (.let_ "u" (.iadd (v# 0) (.word wAdd))
+    (.let_ "j" (.shl (.and (.trunc (.shr (v# 0) 45)) (.word 127#32)) 1)
     -- w: [j, u, ix, X, y, n, x]; kt: [w, j, u, ix, X, y, n, x]
-    (.let_ (.let_ (.fma64 (.ofBits64 (.iadd (.isub (v# 2) (.shl (.shr (v# 1) 52) 52)) (.word 0x4000000000000000#64)))
-        (.ofBits64 (.table T (v# 0))) (.f64 wM1))
-      (.let_ (.ext (v# 7)) (.ite (.lt (.abs (v# 8)) (.f32 0x35800000)) (v# 0) (v# 1))))
-    (.let_ (.add64 (.sub64 (.ofBits64 (.iadd (.word 0x4338000000000000#64) (.shr (v# 2) 52))) (.f64 wK2))
-        (.ofBits64 (.table T (.iadd (v# 1) (.word 1#32)))))
+    (.let_ "w" (.let_ "z" (.fma64 (.ofBits64 (.iadd (.isub (v# 2) (.shl (.shr (v# 1) 52) 52)) (.word 0x4000000000000000#64)))
+        (.ofBits64 (.table "" T (v# 0))) (.f64 wM1))
+      (.let_ "" (.ext (v# 7)) (.ite (.lt (.abs (v# 8)) (.f32 0x35800000)) (v# 0) (v# 1))))
+    (.let_ "" (.add64 (.sub64 (.ofBits64 (.iadd (.word 0x4338000000000000#64) (.shr (v# 2) 52))) (.f64 wK2))
+        (.ofBits64 (.table "" T (.iadd (v# 1) (.word 1#32)))))
     (.tcons (v# 6) (.tcons (v# 1) (.tcons (v# 0) .tnil)))))))))
 
 theorem cnfRed_eval (T : List (BitVec 64)) (x : Binary32) (n : BitVec 64) :

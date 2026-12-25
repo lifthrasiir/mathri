@@ -31,27 +31,32 @@ open Mathri.IR Mathri.F32 FloatLib.Floats
 /-- The kernel path, on `x` on top of the context. -/
 def coshKerNIR {Γ : List Ty} : Exp (.f32 :: Γ) .f32 :=
   -- a: [x]
-  .let_ (.abs (v# 0))
+  .note (.rem "a = |x| = n*log 2 + r with n the nearest integer (t = n + shifter).") <|
+    .let_ "a" (.abs (v# 0))
   -- t: [a, x]
-  (.let_ (.add (.mul (v# 0) (.f32 0x3fb8aa3b)) (.f32 0x4b400000))
+  (.let_ "t" (.add (.mul (v# 0) (.f32 0x3fb8aa3b)) (.f32 0x4b400000))
   -- n: [t, a, x]
-  (.let_ (.sub (v# 0) (.f32 0x4b400000))
+  (.let_ "n" (.sub (v# 0) (.f32 0x4b400000))
   -- r: [n, t, a, x]
-  (.let_ (.sub (.sub (v# 2) (.mul (v# 0) (.f32 0x3f317200))) (.mul (v# 0) (.f32 0x35bfbe8e)))
+  (.let_ "r" (.sub (.sub (v# 2) (.mul (v# 0) (.f32 0x3f317200))) (.mul (v# 0) (.f32 0x35bfbe8e)))
   -- hi: [r, n, t, a, x]
-  (.let_ (.ofBits (.shl (.iadd (.bits (v# 2)) (.word wKh)) 23))
+  (.note (.rem "\nhi = 2^(n-1), m = 2^-n, from the bits of t.") <|
+    .let_ "hi" (.ofBits (.shl (.iadd (.bits (v# 2)) (.word wKh)) 23))
   -- m: [hi, r, n, t, a, x]
-  (.let_ (.ofBits (.shl (.isub (.word wKm) (.bits (v# 3))) 23))
+  (.let_ "m" (.ofBits (.shl (.isub (.word wKm) (.bits (v# 3))) 23))
   -- w: [m, hi, r, n, t, a, x]
-  (.let_ (.mul (v# 0) (v# 0))
+  (.note (.rem "w = m^2 = 4^-n; the result is hi*(cP*cosh r + cM*sinh r), cP = 1 + w, cM = 1 - \
+      w.") <|
+    .let_ "w" (.mul (v# 0) (v# 0))
   -- cP: [w, m, hi, r, n, t, a, x]
-  (.let_ (.add (.f32 0x3f800000) (v# 0))
+  (.let_ "cP" (.add (.f32 0x3f800000) (v# 0))
   -- cM: [cP, w, m, hi, r, n, t, a, x]
-  (.let_ (.sub (.f32 0x3f800000) (v# 1))
+  (.let_ "cM" (.sub (.f32 0x3f800000) (v# 1))
   -- s: [cM, cP, w, m, hi, r, n, t, a, x]
-  (.let_ (.mul (v# 5) (v# 5))
+  (.let_ "s" (.mul (v# 5) (v# 5))
   -- T: [s, cM, cP, w, m, hi, r, n, t, a, x]
-  (.let_ (.add
+  (.note (.rem "\nT = cP*(cosh r - 1) + cM*sinh r + w, so the result is hi*(1 + T).") <|
+    .let_ "T" (.add
       (.mul (.mul (v# 2) (v# 0))
         (.add (.mul (v# 0) (.add (.mul (v# 0) (.f32 wE6)) (.f32 wE4))) (.f32 wE2)))
       (.add (.mul (.mul (.mul (v# 1) (v# 6)) (v# 0)) (.add (.mul (v# 0) (.f32 wE5)) (.f32 wE3)))
@@ -68,6 +73,7 @@ private theorem coshKerNIR_eval {Γ : List Ty} (x : Binary32) (ρ : Env Γ) :
 
 /-- The whole program, around the program `slow` of the other inputs. -/
 def coshNIR (slow : Exp [.f32] .f32) : Exp [.f32] .f32 :=
+  .note (.rem "|x| < 87: the fast path in binary32; else the slow path.") <|
   .ite (.ult axIR (.word wThr87)) coshKerNIR slow
 
 /-- The function an instance names. -/

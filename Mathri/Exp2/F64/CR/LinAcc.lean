@@ -25,9 +25,11 @@ def RedOK (red : ℕ → Gen (List ℕ)) (W : BitVec 64) (YV : ℕ) : Prop :=
 
 /-- The accurate path, from the word `xb` of `x`, after the reduction `red`. -/
 def gAccG (red : ℕ → Gen (List ℕ)) (D : A64Data) (xb : ℕ) : Gen ℕ := do
-  let Y ← red xb
-  let o ← gSplit Y
-  let R ← gKer D o.1 o.2.1
+  let Y ⇐ Gen.noted "Accurate path of exp2 in integer arithmetic:" <|
+      Gen.noted "reduction, then kernel, then output word." <|
+      (red xb)
+  let o ⇐ gSplit Y
+  let R ⇐ gKer D o.1 o.2.1
   gOut R o.2.2
 
 /-- **The accurate path as a word program**: with `ie' = ⌊Y/2^128⌋` in `[973, 3071]`, `gAccG`
@@ -63,7 +65,7 @@ private theorem gAccG_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {red : ℕ → 
 
 /-- The accurate path on the input word `inp 0`. -/
 def gAccXG (red : ℕ → Gen (List ℕ)) (D : A64Data) : Gen ℕ := do
-  let x ← Gen.emit (.inp 0)
+  let x ⇐ Gen.emit (.inp 0)
   gAccG red D x
 
 /-- The accurate path as MathriIR, on the word on top of the context. -/
@@ -96,9 +98,9 @@ private theorem accIRG_eval (pool : ℕ → FloatLib.Floats.Binary32) {red : ℕ
 
 /-- A call on the word on top of the context runs its body on that word alone. Stated for any body:
 on `accIRG` itself the kernel would unfold the whole program to check it. -/
-theorem call_top (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} {t : Ty} (name : String) (h : Inline)
+theorem call_top {prm : List String} (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} {t : Ty} (name : String) (h : Inline)
     (body : Exp [.u64] t) (w : BitVec 64) (ρ : Env Γ) :
-    (Exp.call (ps := [.u64]) name h body (.tcons (v# 0) .tnil)).evalP pool (.cons w ρ) =
+    (Exp.call (ps := [.u64]) (params := prm) name h body (.tcons (v# 0) .tnil)).evalP pool (.cons w ρ) =
       body.evalP pool (.cons w .nil) := rfl
 
 set_option compiler.extract_closed false in

@@ -98,7 +98,7 @@ theorem isRound_of_eq (m : Mode) {a b : Binary64} {v : ℝ} (fa : Fin64 a) (fb :
 
 /-- The slow program `f` on `x`, a function that is never inlined. -/
 def slowIR (name : String) (f : Fn1) {Γ : List Ty} (x : Exp Γ .f32) : Exp Γ .f32 :=
-  .call (ps := [.f32]) name .cold f.body (.tcons x .tnil)
+  .call (ps := [.f32]) (params := ["x"]) name .cold f.body (.tcons x .tnil)
 
 theorem slowIR_evalM (m : Mode) (name : String) (f : Fn1) {Γ : List Ty} (x : Exp Γ .f32)
     (ρ : Env Γ) :
@@ -109,7 +109,9 @@ theorem slowIR_evalM (m : Mode) (name : String) (f : Fn1) {Γ : List Ty} (x : Ex
 and `y` as `v# 0`. -/
 def bracketIR {Γ : List Ty} (r : Exp Γ .f64) (h : Exp (.f32 :: .f64 :: Γ) .f64)
     (slow : Exp (.f32 :: .f64 :: Γ) .f32) : Exp Γ .f32 :=
-  .let_ r (.let_ (.rnd (v# 0)) (.ite (.expect (.lt (v# 0) (.rnd h)) false) slow (v# 0)))
+  .let_ "r" r (.let_ "y" (.rnd (v# 0))
+    (.note (.rem "r <= true value <= h: if both round to the same float, that is the answer") <|
+     .ite (.expect (.lt (v# 0) (.rnd h)) false) slow (v# 0)))
 
 theorem bracketIR_evalM (m : Mode) {Γ : List Ty} {r : Exp Γ .f64}
     {h : Exp (.f32 :: .f64 :: Γ) .f64} {slow : Exp (.f32 :: .f64 :: Γ) .f32} {ρ : Env Γ}
@@ -127,7 +129,9 @@ theorem bracketIR_evalM (m : Mode) {Γ : List Ty} {r : Exp Γ .f64}
 `y` as `v# 0`. -/
 def bracketEqIR {Γ : List Ty} (a : Exp Γ .f64) (b : Exp (.f32 :: Γ) .f64)
     (slow : Exp (.f32 :: Γ) .f32) : Exp Γ .f32 :=
-  .let_ (.rnd a) (.ite (.expect (.eq (.bits (v# 0)) (.bits (.rnd b))) true) (v# 0) slow)
+  .let_ "y" (.rnd a)
+    (.note (.rem "a and b enclose the true value: equal roundings give the correct result") <|
+     .ite (.expect (.eq (.bits (v# 0)) (.bits (.rnd b))) true) (v# 0) slow)
 
 theorem bracketEqIR_evalM (m : Mode) {Γ : List Ty} {a : Exp Γ .f64} {b : Exp (.f32 :: Γ) .f64}
     {slow : Exp (.f32 :: Γ) .f32} {ρ : Env Γ} {A B : Binary64} {S : Binary32}

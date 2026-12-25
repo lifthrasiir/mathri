@@ -174,14 +174,14 @@ def fkW (nf : Bool) (T : List (BitVec 64)) (x : Binary32) : Binary64 := match nf
 /-- `(w, kt)` on `[x, …]`, then `k` on `[kt, w, j, u, ix, x, …]`. -/
 def fkInIR (nf : Bool) (T : List (BitVec 64)) {Γ : List Ty} {t : Ty}
     (k : Exp (.f64 :: .f64 :: .u32 :: .u32 :: .u64 :: .f32 :: Γ) t) : Exp (.f32 :: Γ) t :=
-  .let_ (.bits64 (.ext (v# 0)))
-  (.let_ (.iadd (.bits (v# 1)) (.word 0x00ccaaaa#32))
-  (.let_ (.shl (.and (.shr (v# 0) 16) (.word 127#32)) 1)
-  (.let_ (maIR nf (.ofBits64 (.iadd (.isub (v# 2) (.and (.iadd (v# 2) (.word wAdd))
+  .let_ "" (.bits64 (.ext (v# 0)))
+  (.let_ "" (.iadd (.bits (v# 1)) (.word 0x00ccaaaa#32))
+  (.let_ "" (.shl (.and (.shr (v# 0) 16) (.word 127#32)) 1)
+  (.let_ "" (maIR nf (.ofBits64 (.iadd (.isub (v# 2) (.and (.iadd (v# 2) (.word wAdd))
       (.word 0xfff0000000000000#64))) (.word 0x4000000000000000#64)))
-      (.ofBits64 (.table T (v# 0))) (.f64 wM1))
-  (.let_ (.add64 (.sub64 (.ofBits64 (.iadd (.word 0x4338000000000000#64) (.zext (.shr (v# 2) 23))))
-      (.f64 wK)) (.ofBits64 (.table T (.iadd (v# 1) (.word 1#32)))))
+      (.ofBits64 (.table "" T (v# 0))) (.f64 wM1))
+  (.let_ "" (.add64 (.sub64 (.ofBits64 (.iadd (.word 0x4338000000000000#64) (.zext (.shr (v# 2) 23))))
+      (.f64 wK)) (.ofBits64 (.table "" T (.iadd (v# 1) (.word 1#32)))))
     k))))
 
 theorem fkInIR_eval (nf : Bool) (T : List (BitVec 64)) {Γ : List Ty} {t : Ty}
@@ -266,12 +266,12 @@ private theorem tiny_le {y : Binary32} (fy : F32.Fin32 y) (y0 : F32.val y ≠ 0)
 /-- `powf` and `powrf`: `y` as a binary64. -/
 def powfRed (T : List (BitVec 64)) (nf : Bool := false) : FRed .f32 where
   g := powfG'
-  red := .let_ (.ext (v# 0)) (.let_ (v# 2) (fkInIR nf T (.tcons (v# 6) (.tcons (v# 1) (.tcons (v# 0) .tnil)))))
+  red := .let_ "" (.ext (v# 0)) (.let_ "" (v# 2) (fkInIR nf T (.tcons (v# 6) (.tcons (v# 1) (.tcons (v# 0) .tnil)))))
 
 /-- `pownf`: `n` as a binary64. -/
 def pownfRed (T : List (BitVec 64)) (nf : Bool := false) : FRed .u64 where
   g := pownfG'
-  red := .let_ (.cvt64 (v# 0)) (.let_ (v# 2) (fkInIR nf T (.tcons (v# 6) (.tcons (v# 1) (.tcons (v# 0) .tnil)))))
+  red := .let_ "" (.cvt64 (v# 0)) (.let_ "" (v# 2) (fkInIR nf T (.tcons (v# 6) (.tcons (v# 1) (.tcons (v# 0) .tnil)))))
 
 variable {R Lh Ll : List (BitVec 64)}
 

@@ -47,15 +47,15 @@ def qK (x y : Binary64) : Binary64 := ExecFloat.Binary.fma (qD x y) (qW (qR x y)
 /-- The kernel past the test of the arguments. -/
 def p0QBodyIR : Exp [.f64, .f64] .f64 :=
   -- y2: [y2, y, x]
-  .let_ (.mul64 (v# 0) (v# 0))
+  .let_ "y2" (.mul64 (v# 0) (v# 0))
   -- r: [r, y2, y, x]
-  (.let_ (.fma64 (v# 2) (v# 2) (v# 0))
+  (.let_ "r" (.fma64 (v# 2) (v# 2) (v# 0))
   (.ite (.expect (.ult (.isub (.bits64 (v# 0)) (.word 0x07b0000000000000#64))
       (.word 0x76c0000000000000#64)) true)
     -- th: [th, r, y2, y, x]
-    (.let_ (.sqrt64 (v# 0))
+    (.let_ "th" (.sqrt64 (v# 0))
     -- d: [d, th, r, y2, y, x]
-    (.let_ (.sub64 (.fma64 (v# 3) (v# 3) (.neg64 (v# 2))) (.fma64 (v# 0) (v# 0) (.neg64 (v# 1))))
+    (.let_ "d" (.sub64 (.fma64 (v# 3) (v# 3) (.neg64 (v# 2))) (.fma64 (v# 0) (v# 0) (.neg64 (v# 1))))
       (.fma64 (v# 0) (.ofBits64 (.isub (.word 0x5fd6ec85e0000000#64) (.shr (.bits64 (v# 2)) 1)))
         (v# 1))))
     (crSlowCall false (v# 3) (v# 2))))

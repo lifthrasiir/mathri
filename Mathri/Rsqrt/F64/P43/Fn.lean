@@ -54,16 +54,20 @@ noncomputable def p43K (m : Mode) (x : Binary64) : Binary64 :=
 
 /-- The kernel in the context `[w, x]`. -/
 def kerIR : Exp [.u64, .f64] .f64 :=
-  .let_ (.ult (v# 0) (.word thrW))
-  (.let_ (.ite (v# 0) (.f64 sc108W) (.f64 oneW))
-  (.let_ (.ite (v# 1) (.f64 sc54W) (.f64 oneW))
-  (.let_ (.mul64 (v# 4) (v# 1))
-  (.let_ (.ofBits64 (.isub (.word magicW) (.shr (.bits64 (v# 0)) 1)))
-  (.let_ (.mul64 (v# 1) (.f64 halfW))
-  (.let_ (.mul64 (v# 0) (v# 1))
-  (.let_ (.mul64 (v# 0) (v# 2))
-  (.let_ (.sub64 (.f64 c1W) (v# 0))
-  (.let_ (.mul64 (v# 4) (v# 6))
+  .note (.rem "1/sqrt(x) by a bit-trick seed and one Newton step, without FMA.") <|
+  .note (.rem "x below 2^-1000 (all subnormals) is scaled by 2^108, the result by 2^54.") <|
+  .let_ "small" (.ult (v# 0) (.word thrW))
+  (.let_ "sc" (.ite (v# 0) (.f64 sc108W) (.f64 oneW))
+  (.let_ "sc2" (.ite (v# 1) (.f64 sc54W) (.f64 oneW))
+  (.let_ "xs" (.mul64 (v# 4) (v# 1))
+  (.note (.rem "\nSeed y from the bits: a magic constant minus half the word.") <|
+  .let_ "y" (.ofBits64 (.isub (.word magicW) (.shr (.bits64 (v# 0)) 1)))
+  (.note (.rem "\nNewton step y * (c1 - (xs/2) * y^2), c1 = 3/2 + 7408/2^23.") <|
+  .let_ "h" (.mul64 (v# 1) (.f64 halfW))
+  (.let_ "t1" (.mul64 (v# 0) (v# 1))
+  (.let_ "t2" (.mul64 (v# 0) (v# 2))
+  (.let_ "r" (.sub64 (.f64 c1W) (v# 0))
+  (.let_ "ys" (.mul64 (v# 4) (v# 6))
   (.mul64 (v# 0) (v# 1)))))))))))
 
 /-- The program. -/

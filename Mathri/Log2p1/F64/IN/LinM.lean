@@ -32,10 +32,13 @@ set_option exponentiation.threshold 2000
 
 /-- The main accurate path of `_in`, from the words `xb` of `X` and `tb` of `T`. -/
 def gAccMZ (D : L64AccData) (xb tb : ℕ) : Gen ℕ := do
-  let r ← gRed xb
-  let c ← gCst
-  let w ← gWT c D.Rn r.1 r.2.1 r.2.2 tb
-  let k ← gKerA D c r.1 r.2.1 w.1 w.2
+  let r ⇐ Gen.noted "Truncating accurate path: reduce X as log2 does."
+    (gRed xb)
+  let c ⇐ gCst
+  let w ⇐ Gen.noted "\n(a, neg) = |w| * 2^128 and its sign, w the reduced argument with T."
+    (gWT c D.Rn r.1 r.2.1 r.2.2 tb)
+  let k ⇐ Gen.noted "\nS1 - S2 ~ log2(1 + x) * 2^256, then truncate."
+    (gKerA D c r.1 r.2.1 w.1 w.2)
   gFinZ c.1 c.2.1 k.1 k.2
 
 /-- **The main accurate path as a word program.** -/
@@ -81,8 +84,8 @@ theorem gAccMZ_spec (ρ₀ : Env Γ₀) {D : L64AccData} (hD : L64LinOK D = true
 
 /-- The main accurate path of `_in` on the input words `inp 0` (`X`) and `inp 1` (`T`). -/
 def gAccMZX (D : L64AccData) : Gen ℕ := do
-  let xb ← Gen.emit (.inp 0)
-  let tb ← Gen.emit (.inp 1)
+  let xb ⇐ Gen.emit (.inp 0)
+  let tb ⇐ Gen.emit (.inp 1)
   gAccMZ D xb tb
 
 /-- The main accurate path of `_in` as MathriIR, on the two words on top of the context. -/
@@ -117,7 +120,7 @@ theorem accMZIR_eval (pool : ℕ → FloatLib.Floats.Binary32) {D : L64AccData} 
 
 /-- The small accurate path of `_in` on the input word `inp 0`. -/
 def gAccSZX (C : List ℕ) : Gen ℕ := do
-  let wb ← Gen.emit (.inp 0)
+  let wb ⇐ Gen.emit (.inp 0)
   gAccSZ C wb
 
 /-- The small accurate path of `_in` as MathriIR, on the word on top of the context. -/

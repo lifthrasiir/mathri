@@ -66,6 +66,8 @@ def acoshP26F (P : LQ64Words) : Binary64 → Binary64 := acoshS (acoshK26 P)
 
 /-- The arguments `(off, th)` for `asinh a`, on `[a, …]`. -/
 def asinhArg26IR {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
+  .note (.rem "asinh(a) = log(a + sqrt(a^2 + 1)) below 2^25; above, log(2a) = log(a) + log 2
+      (off = 1023).") <|
   .ite (.ult (.bits64 (v# 0)) (.word wBig))
     (.tcons (.f64 wOff1024)
       (.tcons (.add64 (v# 0) (.sqrt64 (.fma64 (v# 0) (v# 0) (.f64 wOne26)))) .tnil))
@@ -74,28 +76,33 @@ def asinhArg26IR {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
 /-- `r`, on `[x, …]`. -/
 def acoshR26IR {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- u: [x, …]
-  .let_ (.sub64 (v# 0) (.f64 wOne26))
+  .note (.rem "u = x - 1 and r = sqrt(u^2 + 2u) = sqrt(x^2 - 1).") <|
+  .let_ "u" (.sub64 (v# 0) (.f64 wOne26))
   -- [u, x, …]
   (.sqrt64 (.fma64 (v# 0) (v# 0) (.add64 (v# 0) (v# 0))))
 
 /-- The arguments `(off, th, r)` for `acosh x`, on `[x, …]`. -/
 def acoshArg26IR {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64, .f64]) :=
+  .note (.rem "acosh(x) = log(x + sqrt(x^2 - 1)) below 2^25; above, log(2x) = log(x) + log 2
+      (off = 1023).") <|
   .ite (.ult (.bits64 (v# 0)) (.word wBig))
     -- [r, x, …]
-    (.let_ acoshR26IR (.tcons (.f64 wOff1024) (.tcons (.add64 (v# 1) (v# 0)) (.tcons (v# 0) .tnil))))
+    (.let_ "r" acoshR26IR
+      (.tcons (.f64 wOff1024) (.tcons (.add64 (v# 1) (v# 0)) (.tcons (v# 0) .tnil))))
     (.tcons (.f64 wOff1023) (.tcons (v# 0) (.tcons (v# 0) .tnil)))
 
 /-- The kernel of `asinh_p26`, on `[a, …]`. -/
 def asinhK26IR (P : LQ64Words) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- [th, off, a, …] after the swap
-  .unpack asinhArg26IR (.let_ (v# 1) (.let_ (v# 1) (ln26IR P)))
+  .unpack (names := ["off", "th"]) asinhArg26IR (.let_ "" (v# 1) (.let_ "" (v# 1) (ln26IR P)))
 
 /-- The kernel of `acosh_p26`, on `[x, …]`. -/
 def acoshK26IR (P : LQ64Words) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- [r, th, off, x, …]
-  .unpack acoshArg26IR
-    (.ite (.ult (.bits64 (v# 0)) (.word (BitVec.ofNat 64 wTiny26))) (v# 0)
-      (.let_ (v# 2) (.let_ (v# 2) (ln26IR P))))
+  .unpack (names := ["off", "th", "r"]) acoshArg26IR
+    (.note (.rem "x close to 1 (r < 2^-13): r itself is acosh(x) within the accuracy.") <|
+     .ite (.ult (.bits64 (v# 0)) (.word (BitVec.ofNat 64 wTiny26))) (v# 0)
+      (.let_ "" (v# 2) (.let_ "" (v# 2) (ln26IR P))))
 
 /-- `asinh_p26`. -/
 def asinhP26IR (P : LQ64Words) : Exp [.f64] .f64 := asinhSIR wTiny26 (asinhK26IR P)

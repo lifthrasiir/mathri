@@ -90,60 +90,60 @@ def akFIR (h : Bool) (fB : Exp [.f64] .f64) (fname : String) : Exp (.f64 :: .f64
 /-- `asinpi` for a kernel without `ml`, on `[a, …]`. -/
 def asinpiArcFIR (h : Bool) (fB : Exp [.f64] .f64) (fname : String) : Exp (.f64 :: Γ) .f64 :=
   -- [oma, a]
-  .let_ (.sub64 (.f64 wOne64) (v# 0))
+  .let_ "oma" (.sub64 (.f64 wOne64) (v# 0))
   -- [m0, oma, a]
-  (.let_ (.sqrt64 (.add64 (v# 0) (v# 0)))
+  (.let_ "m0" (.sqrt64 (.add64 (v# 0) (v# 0)))
   -- [wA, m0, oma, a]
-  (.let_ (.mul64 (v# 2) (v# 2))
+  (.let_ "wA" (.mul64 (v# 2) (v# 2))
   -- [wB, wA, m0, oma, a]
-  (.let_ (.mul64 (v# 2) (.f64 wHalf64))
+  (.let_ "wB" (.mul64 (v# 2) (.f64 wHalf64))
   -- [nm, wB, wA, m0, oma, a]
-  (.let_ (.neg64 (v# 2))
+  (.let_ "nm" (.neg64 (v# 2))
   -- [w, nm, wB, wA, m0, oma, a]
-  (.let_ (.ite (.lt64 (v# 5) (.f64 wHalf64)) (v# 2) (v# 1))
+  (.let_ "w" (.ite (.lt64 (v# 5) (.f64 wHalf64)) (v# 2) (v# 1))
   -- [m, w, nm, wB, wA, m0, oma, a]
-  (.let_ (.ite (.lt64 (v# 6) (.f64 wHalf64)) (v# 6) (v# 1))
+  (.let_ "m" (.ite (.lt64 (v# 6) (.f64 wHalf64)) (v# 6) (v# 1))
   -- [C, m, w, nm, wB, wA, m0, oma, a]
-  (.let_ (.ite (.lt64 (v# 7) (.f64 wHalf64)) (.f64 wZero64) (.f64 wHalf64))
+  (.let_ "C" (.ite (.lt64 (v# 7) (.f64 wHalf64)) (.f64 wZero64) (.f64 wHalf64))
   (akFIR h fB fname))))))))
 
 /-- `acospi` for a kernel without `ml`, on `[a, x, …]`. -/
 def acospiArcFIR (h : Bool) (fB : Exp [.f64] .f64) (fname : String) : Exp (.f64 :: .f64 :: Γ) .f64 :=
   -- [oma, a, x]
-  .let_ (.sub64 (.f64 wOne64) (v# 0))
+  .let_ "oma" (.sub64 (.f64 wOne64) (v# 0))
   -- [m0, oma, a, x]
-  (.let_ (.sqrt64 (.add64 (v# 0) (v# 0)))
+  (.let_ "m0" (.sqrt64 (.add64 (v# 0) (v# 0)))
   -- [wA, m0, oma, a, x]
-  (.let_ (.mul64 (v# 2) (v# 2))
+  (.let_ "wA" (.mul64 (v# 2) (v# 2))
   -- [wB, wA, m0, oma, a, x]
-  (.let_ (.mul64 (v# 2) (.f64 wHalf64))
+  (.let_ "wB" (.mul64 (v# 2) (.f64 wHalf64))
   -- [nm0, wB, wA, m0, oma, a, x]
-  (.let_ (.neg64 (v# 2))
+  (.let_ "nm0" (.neg64 (v# 2))
   -- [nx, nm0, wB, wA, m0, oma, a, x]
-  (.let_ (.neg64 (v# 6))
+  (.let_ "nx" (.neg64 (v# 6))
   -- [hm, nx, nm0, wB, wA, m0, oma, a, x]
-  (.let_ (.ite (.lt64 (v# 7) (.f64 wZero64)) (v# 1) (v# 4))
+  (.let_ "hm" (.ite (.lt64 (v# 7) (.f64 wZero64)) (v# 1) (v# 4))
   -- [hC, hm, nx, nm0, wB, wA, m0, oma, a, x]
-  (.let_ (.ite (.lt64 (v# 8) (.f64 wZero64)) (.f64 wOne64) (.f64 wZero64))
+  (.let_ "hC" (.ite (.lt64 (v# 8) (.f64 wZero64)) (.f64 wOne64) (.f64 wZero64))
   -- [w, hC, hm, nx, nm0, wB, wA, m0, oma, a, x]
-  (.let_ (.ite (.lt64 (v# 8) (.f64 wHalf64)) (v# 5) (v# 4))
+  (.let_ "w" (.ite (.lt64 (v# 8) (.f64 wHalf64)) (v# 5) (v# 4))
   -- [m, w, hC, hm, nx, nm0, wB, wA, m0, oma, a, x]
-  (.let_ (.ite (.lt64 (v# 9) (.f64 wHalf64)) (v# 3) (v# 2))
+  (.let_ "m" (.ite (.lt64 (v# 9) (.f64 wHalf64)) (v# 3) (v# 2))
   -- [C, m, w, hC, hm, nx, nm0, wB, wA, m0, oma, a, x]
-  (.let_ (.ite (.lt64 (v# 10) (.f64 wHalf64)) (.f64 wHalf64) (v# 2))
+  (.let_ "C" (.ite (.lt64 (v# 10) (.f64 wHalf64)) (.f64 wHalf64) (v# 2))
   (akFIR h fB fname)))))))))))
 
 /-- The kernel `akG`, on `[C, ml, m, w, …]`. -/
 def akGIR (pB : Exp [.f64] .f64) (pname : String) :
     Exp (.f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64 :=
   -- [g, C, ml, m, w]
-  .let_ (.call (ps := [.f64]) pname .hot pB (.tcons (v# 3) .tnil))
+  .let_ "g" (.call (ps := [.f64]) pname .hot pB (.tcons (v# 3) .tnil))
   -- [p, g, C, ml, m, w]
-  (.let_ (.mul64 (v# 3) (.f64 wIPh))
+  (.let_ "p" (.mul64 (v# 3) (.f64 wIPh))
   -- [pl, p, g, C, ml, m, w]
-  (.let_ (.fma64 (v# 4) (.f64 wIPh) (.neg64 (v# 0)))
+  (.let_ "pl" (.fma64 (v# 4) (.f64 wIPh) (.neg64 (v# 0)))
   -- [s, pl, p, g, C, ml, m, w]
-  (.let_ (.add64 (v# 3) (v# 1))
+  (.let_ "s" (.add64 (v# 3) (v# 1))
   (.add64 (v# 0) (.fma64 (v# 6) (v# 3)
     (.fma64 (v# 5) (.f64 wIPh) (.add64 (v# 1) (.add64 (.sub64 (v# 4) (v# 0)) (v# 2)))))))))
 
@@ -152,21 +152,21 @@ def akGIR (pB : Exp [.f64] .f64) (pname : String) :
 def asinpiSelIR (ker : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 ::
     .f64 :: .f64 :: .f64 :: Γ) .f64) : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64 :=
   -- [wA, ml0, m0, q, oma, a]
-  .let_ (.mul64 (v# 4) (v# 4))
+  .let_ "wA" (.mul64 (v# 4) (v# 4))
   -- [wB, wA, ml0, m0, q, oma, a]
-  (.let_ (.mul64 (v# 4) (.f64 wHalf64))
+  (.let_ "wB" (.mul64 (v# 4) (.f64 wHalf64))
   -- [nm, wB, wA, ml0, m0, q, oma, a]
-  (.let_ (.neg64 (v# 3))
+  (.let_ "nm" (.neg64 (v# 3))
   -- [nl, nm, wB, wA, ml0, m0, q, oma, a]
-  (.let_ (.neg64 (v# 3))
+  (.let_ "nl" (.neg64 (v# 3))
   -- [w, nl, nm, wB, wA, ml0, m0, q, oma, a]
-  (.let_ (.ite (.lt64 (v# 8) (.f64 wHalf64)) (v# 3) (v# 2))
+  (.let_ "w" (.ite (.lt64 (v# 8) (.f64 wHalf64)) (v# 3) (v# 2))
   -- [m, w, nl, nm, wB, wA, ml0, m0, q, oma, a]
-  (.let_ (.ite (.lt64 (v# 9) (.f64 wHalf64)) (v# 9) (v# 2))
+  (.let_ "m" (.ite (.lt64 (v# 9) (.f64 wHalf64)) (v# 9) (v# 2))
   -- [ml, m, w, nl, nm, wB, wA, ml0, m0, q, oma, a]
-  (.let_ (.ite (.lt64 (v# 10) (.f64 wHalf64)) (.f64 wZero64) (v# 2))
+  (.let_ "ml" (.ite (.lt64 (v# 10) (.f64 wHalf64)) (.f64 wZero64) (v# 2))
   -- [C, ml, m, w, nl, …, a]
-  (.let_ (.ite (.lt64 (v# 11) (.f64 wHalf64)) (.f64 wZero64) (.f64 wHalf64)) ker)))))))
+  (.let_ "C" (.ite (.lt64 (v# 11) (.f64 wHalf64)) (.f64 wZero64) (.f64 wHalf64)) ker)))))))
 
 /-- `asinpi` for the kernel `akG`, on `[a, …]`. -/
 def asinpiArcGIR (pB : Exp [.f64] .f64) (pname : String) : Exp (.f64 :: Γ) .f64 :=
@@ -177,29 +177,29 @@ def acospiSelIR (ker : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64
     .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64) :
     Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64 :=
   -- [wA, ml0, m0, q, oma, a, x]
-  .let_ (.mul64 (v# 4) (v# 4))
+  .let_ "wA" (.mul64 (v# 4) (v# 4))
   -- [wB, wA, ml0, m0, q, oma, a, x]
-  (.let_ (.mul64 (v# 4) (.f64 wHalf64))
+  (.let_ "wB" (.mul64 (v# 4) (.f64 wHalf64))
   -- [nm0, wB, wA, ml0, m0, q, oma, a, x]
-  (.let_ (.neg64 (v# 3))
+  (.let_ "nm0" (.neg64 (v# 3))
   -- [nl0, nm0, wB, wA, ml0, m0, q, oma, a, x]
-  (.let_ (.neg64 (v# 3))
+  (.let_ "nl0" (.neg64 (v# 3))
   -- [nx, nl0, nm0, wB, wA, ml0, m0, q, oma, a, x]
-  (.let_ (.neg64 (v# 9))
+  (.let_ "nx" (.neg64 (v# 9))
   -- [hm, nx, nl0, nm0, wB, wA, ml0, m0, q, oma, a, x]
-  (.let_ (.ite (.lt64 (v# 10) (.f64 wZero64)) (v# 2) (v# 6))
+  (.let_ "hm" (.ite (.lt64 (v# 10) (.f64 wZero64)) (v# 2) (v# 6))
   -- [hl, hm, nx, nl0, nm0, wB, wA, ml0, m0, q, oma, a, x]
-  (.let_ (.ite (.lt64 (v# 11) (.f64 wZero64)) (v# 2) (v# 6))
+  (.let_ "hl" (.ite (.lt64 (v# 11) (.f64 wZero64)) (v# 2) (v# 6))
   -- [hC, hl, hm, nx, nl0, nm0, wB, wA, ml0, m0, q, oma, a, x]
-  (.let_ (.ite (.lt64 (v# 12) (.f64 wZero64)) (.f64 wOne64) (.f64 wZero64))
+  (.let_ "hC" (.ite (.lt64 (v# 12) (.f64 wZero64)) (.f64 wOne64) (.f64 wZero64))
   -- [w, hC, hl, hm, nx, nl0, nm0, wB, wA, ml0, m0, q, oma, a, x]
-  (.let_ (.ite (.lt64 (v# 12) (.f64 wHalf64)) (v# 7) (v# 6))
+  (.let_ "w" (.ite (.lt64 (v# 12) (.f64 wHalf64)) (v# 7) (v# 6))
   -- [m, w, hC, hl, hm, nx, nl0, nm0, wB, wA, ml0, m0, q, oma, a, x]
-  (.let_ (.ite (.lt64 (v# 13) (.f64 wHalf64)) (v# 4) (v# 3))
+  (.let_ "m" (.ite (.lt64 (v# 13) (.f64 wHalf64)) (v# 4) (v# 3))
   -- [ml, m, w, hC, hl, hm, nx, …, a, x]
-  (.let_ (.ite (.lt64 (v# 14) (.f64 wHalf64)) (.f64 wZero64) (v# 3))
+  (.let_ "ml" (.ite (.lt64 (v# 14) (.f64 wHalf64)) (.f64 wZero64) (v# 3))
   -- [C, ml, m, w, hC, hl, hm, nx, …, a, x]
-  (.let_ (.ite (.lt64 (v# 15) (.f64 wHalf64)) (.f64 wHalf64) (v# 3)) ker)))))))))))
+  (.let_ "C" (.ite (.lt64 (v# 15) (.f64 wHalf64)) (.f64 wHalf64) (v# 3)) ker)))))))))))
 
 /-- `acospi` for the kernel `akG`, on `[a, x, …]`. -/
 def acospiArcGIR (pB : Exp [.f64] .f64) (pname : String) : Exp (.f64 :: .f64 :: Γ) .f64 :=
@@ -217,12 +217,12 @@ def acospiOutIR : Exp [.u64, .u64, .f64] .f64 :=
 /-- `acospi` around the core `K` on `[a, x, |x|'s word, x's word, x]`, on constants in the SPMD lanes
 off its range. -/
 def quickAcospiIR (K : Exp [.f64, .f64, .u64, .u64, .f64] .f64) : Exp [.f64] .f64 :=
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .let_ "" (.bits64 (v# 0))
+  (.let_ "" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.expect (.ult (.isub (v# 0) (.word 0x3c80000000000000#64)) (.word 0x0370000000000000#64)) true)
-    (.let_ (.ite (.ult (.isub (v# 0) (.word 0x3c80000000000000#64)) (.word 0x0370000000000000#64)) (v# 2)
+    (.let_ "" (.ite (.ult (.isub (v# 0) (.word 0x3c80000000000000#64)) (.word 0x0370000000000000#64)) (v# 2)
       (.f64 0x3c80000000000000))
-    (.let_ (.ofBits64 (.ite (.ult (.isub (v# 1) (.word 0x3c80000000000000#64))
+    (.let_ "" (.ofBits64 (.ite (.ult (.isub (v# 1) (.word 0x3c80000000000000#64))
       (.word 0x0370000000000000#64)) (v# 1) (.word 0x3c80000000000000#64))) K))
     acospiOutIR))
 
@@ -320,8 +320,8 @@ private theorem coreArgs_eval {lo len : BitVec 64} {c : Nat} {K : Exp [.f64, .f6
     {k : Binary64 → Binary64 → Binary64} (pool : Nat → Binary32)
     (hK : ∀ (a x : Binary64) (ρ : Env [.u64, .u64, .f64]), K.evalP pool (.cons a (.cons x ρ)) = k a x)
     (w u : BitVec 64) (x : Binary64) (h : (w - lo).toNat < len.toNat) :
-    (Exp.let_ (.ite (.ult (.isub (v# 0) (.word lo)) (.word len)) (v# 2) (.f64 c))
-      (.let_ (.ofBits64 (.ite (.ult (.isub (v# 1) (.word lo)) (.word len)) (v# 1) (.word lo))) K)).evalP
+    (Exp.let_ "" (.ite (.ult (.isub (v# 0) (.word lo)) (.word len)) (v# 2) (.f64 c))
+      (.let_ "" (.ofBits64 (.ite (.ult (.isub (v# 1) (.word lo)) (.word len)) (v# 1) (.word lo))) K)).evalP
       pool (.cons w (.cons u (.cons x .nil))) = k (d64 w.toNat) x := by
   rw [a64let_eval, a64let_eval, hK]
   refine congrArg₂ (fun (v : BitVec 64) y => k (d64 v.toNat) y) ?_ ?_

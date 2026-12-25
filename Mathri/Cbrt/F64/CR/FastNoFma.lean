@@ -60,38 +60,38 @@ def n6LetsIR {Γ : List Ty} {τ : Ty}
       .u64 :: Γ) τ) : Exp (.u64 :: .u64 :: Γ) τ :=
   dGLetsIR
   -- mh: [mh, g, 2n, j, k, E, a, w, x]
-  (.let_ (.ofBits64 (.or (.and (.shl (.shr (v# 6) 27) 27) (.word 0xfffffffffffff#64))
+  (.let_ "mh" (.ofBits64 (.or (.and (.shl (.shr (v# 6) 27) 27) (.word 0xfffffffffffff#64))
       (.word 0x3ff0000000000000#64)))
   -- r: [r, mh, g, 2n, j, k, E, a, w, x]
-  (.let_ (.ofBits64 (.table Data.R (.trunc (v# 3))))
+  (.let_ "r" (.ofBits64 (.table "" Data.R (.trunc (v# 3))))
   -- t: [t, r, mh, g, 2n, j, k, E, a, w, x]
-  (.let_ (.add64 (.add64 (.mul64 (v# 1) (v# 0)) (.f64 wNeg1))
+  (.let_ "t" (.add64 (.add64 (.mul64 (v# 1) (v# 0)) (.f64 wNeg1))
       (.mul64 (.sub64 (.ofBits64 (.or (.and (v# 8) (.word 0xfffffffffffff#64))
         (.word 0x3ff0000000000000#64))) (v# 1)) (v# 0)))
   -- t2: [t2, t, r, mh, g, 2n, j, k, E, a, w, x]
-  (.let_ (.mul64 (v# 0) (v# 0))
+  (.let_ "t2" (.mul64 (v# 0) (v# 0))
   -- P: [P, t2, t, r, mh, g, 2n, j, k, E, a, w, x]
-  (.let_ (.add64
+  (.let_ "P" (.add64
       (.mul64 (v# 0)
         (.add64 (.mul64
           (.add64 (.mul64 (.f64 D6Data.wC6) (v# 0))
             (.add64 (.mul64 (.f64 D6Data.wC5) (v# 1)) (.f64 D6Data.wC4))) (v# 0))
           (.add64 (.mul64 (.f64 D6Data.wC3) (v# 1)) (.f64 D6Data.wC2))))
       (.add64 (.mul64 (.f64 D6Data.wC1) (v# 1))
-        (.ofBits64 (.table D6Data.T (.trunc (.iadd (v# 5) (.word 1#64)))))))
+        (.ofBits64 (.table "" D6Data.T (.trunc (.iadd (v# 5) (.word 1#64)))))))
     tail)))))
 
 /-- The program. -/
 def cbN6IR : Exp [.f64] .f64 :=
   -- w: [w, x]
-  .let_ (.bits64 (v# 0))
+  .let_ "w" (.bits64 (v# 0))
   -- a: [a, w, x]
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  (.let_ "a" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.expect (.ult (.isub (v# 0) (.word 0x10000000000000#64)) (.word 0x7fe0000000000000#64)) true)
     (.ite (.expect .isRn true)
       (n6LetsIR
       -- lo: [lo, P, t2, t, r, mh, g, 2n, j, k, E, a, w, x]
-      (.let_ (.add64 (v# 5) (.mul64 (v# 5) (.sub64 (v# 0) (.f64 wEpsN))))
+      (.let_ "lo" (.add64 (v# 5) (.mul64 (v# 5) (.sub64 (v# 0) (.f64 wEpsN))))
         (.ite (.expect (.eq (.bits64 (v# 0))
             (.bits64 (.add64 (v# 6) (.mul64 (v# 6) (.add64 (v# 1) (.f64 wEpsN)))))) true)
           (v# 0)

@@ -42,22 +42,29 @@ def cmfGIW (mag : Binary32 → BitVec 64 → BitVec 32) (x : Binary32) (n : BitV
 def cmfIRI (mag : ∀ {Γ : List Ty}, Exp Γ .f32 → Exp Γ .u64 → Exp Γ .u32) :
     Exp [.u64, .f32] (.tup [.f32, .f32]) :=
   -- ux: [n, x]
-  .let_ (.bits (v# 1))
+  .note (.rem "Interval compoundn: both ends of (1 + x)^n, with the special cases of C23") <|
+  .note (.rem "(Annex F) at both.") <|
+  .let_ "ux" (.bits (v# 1))
   -- [ux, n, x]
-  (.ite (.ult (v# 0) (.iadd (.word 0x7f800000#32) (.shl (.shr (v# 0) 31) 30)))
+  (.note (.rem "-1 < x < +inf. x = +-0 or n = 0 gives [1, 1].") <|
+   .ite (.ult (v# 0) (.iadd (.word 0x7f800000#32) (.shl (.shr (v# 0) 31) 30)))
     (.ite (.eq (.and (v# 0) (.word 0x7fffffff#32)) (.word 0#32))
       (dupIR (.ofBits (.word 0x3f800000#32)))
       (.ite (.eq (v# 1) (.word 0#64)) (dupIR (.ofBits (.word 0x3f800000#32)))
         (magPosIR (mag (v# 2) (v# 1)))))
-    (.ite (.eq (v# 1) (.word 0#64))
+    (.note (.rem "\nn = 0: 1, but NaN (invalid) for x < -1.") <|
+     .ite (.eq (v# 1) (.word 0#64))
       (.ite (.ult (.isub (v# 0) (.word 0xbf800001#32)) (.word 0x40000000#32))
         (.flag .invalid (v# 2) (dupIR (.ofBits (.word 0x7fc00000#32))))
         (dupIR (.ofBits (.word 0x3f800000#32))))
-      (.ite (.eq (v# 0) (.word 0xbf800000#32))
+      (.note (.rem "x = -1: +inf with divide-by-zero for n < 0, +0 for n > 0.") <|
+       .ite (.eq (v# 0) (.word 0xbf800000#32))
         (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 1))
           (.flag .divByZero (.f32 0) (dupIR (.ofBits (.word 0x7f800000#32))))
           (dupIR (.ofBits (.word 0#32))))
-        (.ite (.eq (v# 0) (.word 0x7f800000#32))
+        (.note (.rem "x = +inf: +0 for n < 0, +inf for n > 0. Otherwise x < -1 or NaN: NaN") <|
+         .note (.rem "(invalid unless x is NaN).") <|
+         .ite (.eq (v# 0) (.word 0x7f800000#32))
           (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 1)) (dupIR (.ofBits (.word 0#32)))
             (dupIR (.ofBits (.word 0x7f800000#32))))
           (.flag .invalid (v# 2) (dupIR (.ofBits (.word 0x7fc00000#32))))))))

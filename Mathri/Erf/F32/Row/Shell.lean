@@ -39,13 +39,13 @@ def shellIR : Exp [.u32, .f32] .bool :=
 
 /-- The rounding of `±(1 - 2^-40)`, elsewhere `g`. -/
 def erffShellFn (g : Fn1) (slow name : String) : Fn1 :=
-  ⟨name, .let_ (.bits (v# 0)) <|
+  ⟨name, .let_ "" (.bits (v# 0)) <|
     .ite shellIR (.rnd (.opq64 (.ite (.ult (v# 0) (.word 0x80000000#32)) (.f64 wOneM) (.f64 wMOneM))))
       (.call (ps := [.f32]) slow .dontCare g.body (.tcons (v# 1) .tnil))⟩
 
 /-- The ends next to `±1`, elsewhere `g`'s. -/
 def erffInShellFn (g : Fn1I) (slow name : String) : Fn1I :=
-  ⟨name, .let_ (.bits (v# 0)) <|
+  ⟨name, .let_ "" (.bits (v# 0)) <|
     .ite shellIR (.ite (.ult (v# 0) (.word 0x80000000#32)) (endsWIR 0x3f7fffff#32 0x3f800000#32)
         (endsWIR 0xbf800000#32 0xbf7fffff#32))
       (dirCallI g slow (v# 1))⟩

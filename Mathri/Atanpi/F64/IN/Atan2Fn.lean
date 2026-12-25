@@ -62,19 +62,23 @@ variable {Γ : List Ty}
 program `w` on `wa`, `wb` and the code. -/
 def a2pAccInIR (w : Exp [.u64, .u64, .u64] .u64) :
     Exp (.f64 :: .f64 :: .f64 :: .f64 :: Tail64Ctx Γ) .f64 :=
-  .call (ps := [.u64, .u64, .u64]) "atan2pi_in_accurate" .cold (.ofBits64 w)
+  .call (ps := [.u64, .u64, .u64]) (params := ["code", "wb", "wa"]) "atan2pi_in_accurate"
+    .cold (.ofBits64 w)
     (.tcons (a2CodeIR (v# 6) (v# 7)) (.tcons (.bits64 (v# 5)) (.tcons (.bits64 (v# 4)) .tnil)))
 
 /-- **The tail of `atan2pi_in`**, around the accurate path's word program `w`. -/
 def a2pTail64InIR (fm : Bool) (W : A64CRWords) (w : Exp [.u64, .u64, .u64] .u64) :
     Exp (Tail64Ctx Γ) (.tup [.f64, .f64]) :=
-  .unpack (Mathri.Atan.arcEndsIR
+  .unpack (names := ["lo", "hi"]) (Mathri.Atan.arcEndsIR
     -- [l, h, A, B, xpos, inv, …]
-    (.unpack (ap64MulZIR fm (a2FastIR fm W))
+    (.unpack (names := ["h", "l"]) (ap64MulZIR fm (a2FastIR fm W))
     -- [y, l, h, …]
-    (.let_ (.add64 (v# 1) (v# 0))
+    (.let_ "y" (.note (.rem "\ny = the rounded fast pair h + l of atan2(y, x)/pi, d = its error.")
+        (.add64 (v# 1) (v# 0)))
     -- [d, y, l, h, A, B, xpos, inv, …]
-    (.let_ (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
+    (.let_ "d"
+        (.note (.rem "If |d| > 2^-62*|y|, the sign of d gives the ends; else the accurate path.")
+        (.add64 (.sub64 (v# 2) (v# 0)) (v# 1)))
       (.ite (.lt64 (.mul64 (.ofBits64 (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)))
             (.f64 Mathri.Exp2.wE62))
           (.ofBits64 (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))))

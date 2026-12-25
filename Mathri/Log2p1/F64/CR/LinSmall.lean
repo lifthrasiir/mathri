@@ -28,52 +28,58 @@ set_option exponentiation.threshold 2000
 
 /-- The small accurate path, from the word `wb` of `x`. -/
 def gAccS (C : List ℕ) (wb : ℕ) : Gen ℕ := do
-  let c ← gCst
-  let e0 ← Gen.emit (.shr wb 52)
-  let c11 ← Gen.emit (.const (ow (2 ^ 11 - 1)))
-  let eT ← Gen.emit (.and e0 c11)
-  let c52 ← Gen.emit (.const (ow (2 ^ 52 - 1)))
-  let m ← Gen.emit (.and wb c52)
-  let h52 ← Gen.emit (.const (ow (2 ^ 52)))
-  let mx ← Gen.emit (.add m h52)
-  let sg ← Gen.emit (.shr wb 63)
+  let c ⇐ Gen.noted "Normal and subnormal results are both computed; a select picks one."
+    (gCst)
+  let e0 ⇐ Gen.noted "Unpack x: biased exponent eT, significand mx (and sign sg)."
+    (Gen.emit (.shr wb 52))
+  let c11 ⇐ Gen.emit (.const (ow (2 ^ 11 - 1)))
+  let eT ⇐ Gen.emit (.and e0 c11)
+  let c52 ⇐ Gen.emit (.const (ow (2 ^ 52 - 1)))
+  let m ⇐ Gen.emit (.and wb c52)
+  let h52 ⇐ Gen.emit (.const (ow (2 ^ 52)))
+  let mx ⇐ Gen.emit (.add m h52)
+  let sg ⇐ Gen.emit (.shr wb 63)
   -- `a`
-  let c819 ← Gen.emit (.const (ow 819))
-  let t ← gSubW c eT c819
-  let lt ← Gen.emit (.ltu eT c819)
-  let ms ← Gen.emit (.sel lt c.2.2 mx)
-  let ms0 ← Gen.emit (.and ms c.1)
-  let ms1 ← Gen.emit (.shr ms 32)
-  let P2 ← gPow2 c t 7
-  let a ← gMulShr c [ms0, ms1] P2 4 0 4
+  let c819 ⇐ Gen.noted "\na = floor(|x| * 2^128) = floor(mx * 2^(eT-819) / 2^128); 0 if eT < 819."
+    (Gen.emit (.const (ow 819)))
+  let t ⇐ gSubW c eT c819
+  let lt ⇐ Gen.emit (.ltu eT c819)
+  let ms ⇐ Gen.emit (.sel lt c.2.2 mx)
+  let ms0 ⇐ Gen.emit (.and ms c.1)
+  let ms1 ⇐ Gen.emit (.shr ms 32)
+  let P2 ⇐ gPow2 c t 7
+  let a ⇐ gMulShr c [ms0, ms1] P2 4 0 4
   -- `N` and the normal word
-  let H ← gHorL c.1 c.2.1 sg a C
-  let mx0 ← Gen.emit (.and mx c.1)
-  let mx1 ← Gen.emit (.shr mx 32)
-  let NH ← mulLimbs c.1 [mx0, mx1] H
-  let N2 ← gAdd c NH NH
-  let isSub ← Gen.emit (.ltu eT c.2.1)
-  let Cs ← constLimbs (2 ^ 180) 8
-  let N ← selLimbs isSub Cs (N2 ++ [c.2.2])
-  let bits ← gFixOut N sg
-  let es ← Gen.emit (.shl eT 52)
-  let b1 ← Gen.emit (.add bits es)
-  let c979 ← Gen.emit (.const (ow (979 * 2 ^ 52)))
-  let rN ← Gen.emit (.sub b1 c979)
+  let H ⇐ Gen.noted "\nH ~ log2(1 + x)/x, in fixed point, by Horner's scheme."
+    (gHorL c.1 c.2.1 sg a C)
+  let mx0 ⇐ Gen.noted "N = 2*mx*H (a dummy 2^180 for a subnormal x)."
+    (Gen.emit (.and mx c.1))
+  let mx1 ⇐ Gen.emit (.shr mx 32)
+  let NH ⇐ mulLimbs c.1 [mx0, mx1] H
+  let N2 ⇐ gAdd c NH NH
+  let isSub ⇐ Gen.emit (.ltu eT c.2.1)
+  let Cs ⇐ constLimbs (2 ^ 180) 8
+  let N ⇐ selLimbs isSub Cs (N2 ++ [c.2.2])
+  let bits ⇐ Gen.noted "Round +-N / 2^224 to binary64; adjust the exponent by eT - 979."
+    (gFixOut N sg)
+  let es ⇐ Gen.emit (.shl eT 52)
+  let b1 ⇐ Gen.emit (.add bits es)
+  let c979 ⇐ Gen.emit (.const (ow (979 * 2 ^ 52)))
+  let rN ⇐ Gen.emit (.sub b1 c979)
   -- the subnormal word
-  let m0 ← Gen.emit (.and m c.1)
-  let m1 ← Gen.emit (.shr m 32)
-  let K1 ← constLimbs (2 * C.getD 0 0 - 3) 5
-  let Q ← mulLimbs c.1 [m0, m1] K1
-  let R7 ← constLimbs (2 ^ 127) 7
-  let Q2 ← gAdd c Q R7
-  let q ← gShr c Q2 4 0 2
-  let qh ← Gen.emit (.shl (q.getD 1 0) 32)
-  let qw ← Gen.emit (.add (q.getD 0 0) qh)
-  let ss ← Gen.emit (.shl sg 63)
-  let rS ← Gen.emit (.add qw ss)
-  let r ← Gen.emit (.sel isSub rS rN)
-  return r
+  let m0 ⇐ Gen.noted "\nSubnormal x: log2(1 + x) ~ x/log 2, rounded to nearest."
+    (Gen.emit (.and m c.1))
+  let m1 ⇐ Gen.emit (.shr m 32)
+  let K1 ⇐ constLimbs (2 * C.getD 0 0 - 3) 5
+  let Q ⇐ mulLimbs c.1 [m0, m1] K1
+  let R7 ⇐ constLimbs (2 ^ 127) 7
+  let Q2 ⇐ gAdd c Q R7
+  let q ⇐ gShr c Q2 4 0 2
+  let qh ⇐ Gen.emit (.shl (q.getD 1 0) 32)
+  let qw ⇐ Gen.emit (.add (q.getD 0 0) qh)
+  let ss ⇐ Gen.emit (.shl sg 63)
+  let rS ⇐ Gen.emit (.add qw ss)
+  Gen.emit (.sel isSub rS rN)
 
 /-- `N` of the small accurate path, for a normal `x`. -/
 def lpN (C : List ℕ) (W : ℕ) : ℕ :=

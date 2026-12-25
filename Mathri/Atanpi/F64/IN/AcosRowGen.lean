@@ -30,7 +30,7 @@ def triple (W : RkW) (x : Binary64) : Binary64 × Binary64 × Binary64 :=
 /-- Its program, on `[|x|'s word, x's word, x]`. -/
 def tripleIR (W : RkW) : Exp [.u64, .u64, .f64] (.tup [.f64, .f64, .f64]) :=
   -- [x, ax, ux, x], then [a, x, ax, ux, x]
-  .let_ (v# 2) (.let_ (.ofBits64 (v# 1)) (acosRowIR W))
+  .let_ "x" (v# 2) (.let_ "" (.ofBits64 (v# 1)) (acosRowIR W))
 
 theorem tripleIR_eval (W : RkW) (x : Binary64) :
     (tripleIR W).evalP a64XPool (.cons (absW x) (.cons (bits64 x) (.cons x .nil))) =

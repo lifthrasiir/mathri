@@ -49,7 +49,7 @@ def ma32IR (nf : Bool) {Γ : List Ty} (a b c : Exp Γ .f32) : Exp Γ .f32 :=
 def horn2IR (nf : Bool) {Γ : List Ty} : List Nat → Exp (.f32 :: Γ) .f32
   | [c0, c1, c2, c3, c4, c5, c6] =>
     -- g: [f, …];  [g, f, …]
-    .let_ (.mul (v# 0) (v# 0))
+    .let_ "g" (.mul (v# 0) (v# 0))
       (ma32IR nf (v# 0)
         (ma32IR nf (v# 0) (ma32IR nf (v# 0) (.f32 c6) (ma32IR nf (v# 1) (.f32 c5) (.f32 c4)))
           (ma32IR nf (v# 1) (.f32 c3) (.f32 c2)))
@@ -60,7 +60,7 @@ def horn2IR (nf : Bool) {Γ : List Ty} : List Nat → Exp (.f32 :: Γ) .f32
 def l1p32H2FastIR (nf : Bool) (P : LP32Words) {Γ : List Ty} : Exp (.f32 :: Γ) .f32 :=
   l1p32RedIR P
     -- f: [kc, t, s, kk, u, x];  [f, kc, …]
-    (.let_ (ma32IR nf (v# 5) (v# 2) (v# 1)) (ma32IR nf (v# 0) (horn2IR nf P.cs) (v# 1)))
+    (.let_ "f" (ma32IR nf (v# 5) (v# 2) (v# 1)) (ma32IR nf (v# 0) (horn2IR nf P.cs) (v# 1)))
 
 private theorem hornIR_eval {Γ : List Ty} (f : Binary32) (ρ : Env Γ) :
     ∀ cs : List Nat, (lp32HornIR cs).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons f ρ) =

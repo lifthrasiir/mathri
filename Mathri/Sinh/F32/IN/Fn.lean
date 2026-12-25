@@ -81,24 +81,29 @@ abbrev coshInF (S : ShWords) (ex : List (BitVec 32 × BitVec 32)) : Binary32 →
 
 /-- `bigF`, in the context `[x]`. -/
 def bigIR (lo hi inf : BitVec 32) : Exp [.f32] (.tup [.f32, .f32]) :=
-  .let_ (.bits (v# 0))
+  .note (.rem "From the limit up: the ends (lo, hi), mirrored for negative x; an infinity is \
+      exact, NaN gives NaN.") <|
+    .let_ "ux" (.bits (v# 0))
   (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
     (.ite (.ult (v# 0) (.word 0x80000000#32)) (endsWIR lo hi)
       (endsWIR (hi ^^^ 0x80000000#32) (lo ^^^ 0x80000000#32)))
     (.ite (.eq (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
-      (.let_ (.xor (.word inf) (.and (v# 0) (.word 0x80000000#32)))
+      (.let_ "inf" (.xor (.word inf) (.and (v# 0) (.word 0x80000000#32)))
         (.tcons (.ofBits (v# 0)) (.tcons (.ofBits (v# 0)) .tnil)))
       (endsWIR 0x7fc00000#32 0x7fc00000#32)))
 
 /-- `bigEvenF`, in the context `[x]`. -/
 def bigEvenIR (lo hi : BitVec 32) : Exp [.f32] (.tup [.f32, .f32]) :=
-  .let_ (.and (.bits (v# 0)) (.word 0x7fffffff#32))
+  .note (.rem "cosh from the limit up: (lo, hi) for finite x, +inf exactly for infinity, NaN for \
+      NaN.") <|
+    .let_ "ax" (.and (.bits (v# 0)) (.word 0x7fffffff#32))
   (.ite (.ult (v# 0) (.word 0x7f800000#32)) (endsWIR lo hi)
     (.ite (.eq (v# 0) (.word 0x7f800000#32)) (endsWIR 0x7f800000#32 0x7f800000#32)
       (endsWIR 0x7fc00000#32 0x7fc00000#32)))
 
 /-- `coshTinyF`, in the context `[ax, ux, x]`. -/
 def coshTinyIR : Exp [.u32, .u32, .f32] (.tup [.f32, .f32]) :=
+  .note (.rem "Tiny |x|: cosh x is 1 at zero, else between 1 and the next float.") <|
   .ite (.ult (v# 0) (.word 1#32)) (endsWIR 0x3f800000#32 0x3f800000#32)
     (endsWIR 0x3f800000#32 0x3f800001#32)
 

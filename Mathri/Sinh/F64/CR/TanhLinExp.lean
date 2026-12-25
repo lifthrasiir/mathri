@@ -24,18 +24,20 @@ set_option exponentiation.threshold 2000
 
 /-- The exponential, from the word `xb` of `w`: the 7 limbs of `X1` and of `Y1`. -/
 def gThExp (I : ℕ) (E : A64Data) (c : ℕ × ℕ × ℕ) (xb : ℕ) : Gen (List ℕ × List ℕ) := do
-  let Y ← gRedEY I xb
-  let o ← gSplit Y
-  let R ← gKer E o.1 o.2.1
-  let t ← constLimbs (2 ^ 128) 6
-  let N ← gAdd c R t
-  let k ← Gen.emit (.const (ow 1979))
-  let s ← gSubW c o.2.2 k
-  let P2 ← gPow2 c s 6
-  let P ← gMulShr c N P2 0 0 7
-  let T ← constLimbs (2 ^ 197) 7
-  let X1 ← gAdd c T P
-  let Y1 ← gSubSat c T P
+  let Y ⇐ Gen.noted "Exp of m = -2a: reduction Y = 2^ie 2^f, then the kernel R of 2^f"
+    (gRedEY I xb)
+  let o ⇐ gSplit Y
+  let R ⇐ gKer E o.1 o.2.1
+  let t ⇐ Gen.noted "\nP = (2^128 + R) 2^(ie - 1979) = e^-2a (197 frac. bits)"
+    (constLimbs (2 ^ 128) 6)
+  let N ⇐ gAdd c R t
+  let k ⇐ Gen.emit (.const (ow 1979))
+  let s ⇐ gSubW c o.2.2 k
+  let P2 ⇐ gPow2 c s 6
+  let P ⇐ gMulShr c N P2 0 0 7
+  let T ⇐ Gen.noted "X1 = 1 + e^-2a and Y1 = 1 - e^-2a, scaled by 2^197" (constLimbs (2 ^ 197) 7)
+  let X1 ⇐ gAdd c T P
+  let Y1 ⇐ gSubSat c T P
   return (X1.take 7, Y1)
 
 /-- **The exponential as a word program**, given the facts of the analysis

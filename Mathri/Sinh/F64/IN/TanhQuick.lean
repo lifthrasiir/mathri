@@ -71,7 +71,7 @@ def tanhInQFn (f : Bool) (T : List (BitVec 64)) (slow : Fn1DI) (slowName name : 
   ⟨name, quickShellIR wQuickLoT wWideHiT
     (tqIR f T
       -- E: [E, Ts, l, …, x]
-      (.let_ (if f then .fma64 (tqAbsIR (v# 1)) (.f64 (tqWG f)) (tqHIR f (v# 15))
+      (.let_ "E" (if f then .fma64 (tqAbsIR (v# 1)) (.f64 (tqWG f)) (tqHIR f (v# 15))
           else .add64 (.mul64 (tqAbsIR (v# 1)) (.f64 (tqWG f))) (tqHIR f (v# 15)))
         (nbrABGIR (.succ .zero) (.succ .zero) (.succ (.succ .zero)) .zero
           (slow.cold slowName (v# 19)))))

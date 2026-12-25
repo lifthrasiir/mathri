@@ -68,18 +68,18 @@ abbrev QuickECtx : List Ty := [.f64, .f64, .f64, .f64, .u64, .u64, .f64, .f64, .
 /-- The kernel on `x`, then `k` on `q` (variable 0) and `t` (variable 3); `x` is variable 9. -/
 def quickEKerIR (T : List (BitVec 64)) {τ : Ty} (k : Exp QuickECtx τ) : Exp [.f64] τ :=
   -- s: [s, x]
-  .let_ (.fma64 (v# 0) (.f64 wQInv) (.f64 wSH52))
+  .let_ "s" (.fma64 (v# 0) (.f64 wQInv) (.f64 wSH52))
   -- k: [k, s, x]
-  (.let_ (.sub64 (v# 0) (.f64 wSH52))
+  (.let_ "k" (.sub64 (v# 0) (.f64 wSH52))
   -- r: [r, k, s, x]
-  (.let_ (.fma64 (.neg64 (v# 0)) (.f64 wQL2L) (.fma64 (.neg64 (v# 0)) (.f64 wQL2H) (v# 2)))
+  (.let_ "r" (.fma64 (.neg64 (v# 0)) (.f64 wQL2L) (.fma64 (.neg64 (v# 0)) (.f64 wQL2H) (v# 2)))
   -- v: [v, r, k, s, x]
-  (.let_ (.bits64 (v# 2))
+  (.let_ "v" (.bits64 (v# 2))
     (quickTabIR T
       -- r2: [r2, tr, t, i, v, r, k, s, x]
-      (.let_ (.mul64 (v# 4) (v# 4))
+      (.let_ "r2" (.mul64 (v# 4) (v# 4))
       -- q: [q, r2, tr, t, i, v, r, k, s, x]
-      (.let_ (.fma64 (v# 0) (.fma64 (v# 5) (.fma64 (v# 5) (.f64 wQC4) (.f64 wQC3)) (.f64 wQC2))
+      (.let_ "q" (.fma64 (v# 0) (.fma64 (v# 5) (.fma64 (v# 5) (.f64 wQC4) (.f64 wQC3)) (.f64 wQC2))
           (.add64 (v# 5) (v# 1))) k))))))
 
 /-- The program. -/

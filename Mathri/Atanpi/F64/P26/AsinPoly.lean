@@ -82,14 +82,14 @@ def pe (y : Binary64) : Binary64 :=
 
 /-- The program, on `[w]`. -/
 def peB : Exp [.f64] .f64 :=
-  .let_ (.fma64 (v# 0) (.f64 wD1) (.f64 wD0))
-  (.let_ (.fma64 (v# 1) (.f64 wD3) (.f64 wD2))
-  (.let_ (.fma64 (v# 2) (.f64 wD5) (.f64 wD4))
-  (.let_ (.mul64 (v# 3) (v# 3))
-  (.let_ (.fma64 (v# 0) (v# 2) (v# 3))
-  (.let_ (.fma64 (v# 1) (.f64 wD6) (v# 2))
-  (.let_ (.mul64 (v# 2) (v# 2))
-  (.let_ (.fma64 (v# 0) (v# 1) (v# 2))
+  .let_ "p0_0" (.fma64 (v# 0) (.f64 wD1) (.f64 wD0))
+  (.let_ "p0_1" (.fma64 (v# 1) (.f64 wD3) (.f64 wD2))
+  (.let_ "p0_2" (.fma64 (v# 2) (.f64 wD5) (.f64 wD4))
+  (.let_ "y2" (.mul64 (v# 3) (v# 3))
+  (.let_ "p1_0" (.fma64 (v# 0) (v# 2) (v# 3))
+  (.let_ "p1_1" (.fma64 (v# 1) (.f64 wD6) (v# 2))
+  (.let_ "y4" (.mul64 (v# 2) (v# 2))
+  (.let_ "p2_0" (.fma64 (v# 0) (v# 1) (v# 2))
   (v# 0))))))))
 
 set_option maxRecDepth 20000 in

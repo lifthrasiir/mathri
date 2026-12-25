@@ -34,21 +34,25 @@ kernel program `kerIR` and an accurate path `accIR` on the word on top of its co
 def ppnRestCRIRK (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) (fn : PiFn)
     (accIR : Exp NAccCtx .f64) : Exp RestCtx .f64 :=
   -- [p, i, t, …]
-  .let_ (.mul64 (hiIR (.f64 wP1) 27) (hiIR (v# 1) 26)) <|
+  .note (.rem "t*pi/128 as a double-double rh + rl without FMA: split both factors into high and") <|
+  .note (.rem "low parts, so that the product of the high parts is exact.") <|
+  .let_ "p" (.mul64 (hiIR (.f64 wP1) 27) (hiIR (v# 1) 26)) <|
   -- [l, p, i, t, …]
-  .let_ (.add64 (.add64 (.mul64 (hiIR (.f64 wP1) 27) (.sub64 (v# 2) (hiIR (v# 2) 26)))
+  .let_ "l" (.add64 (.add64 (.mul64 (hiIR (.f64 wP1) 27) (.sub64 (v# 2) (hiIR (v# 2) 26)))
       (.mul64 (.sub64 (.f64 wP1) (hiIR (.f64 wP1) 27)) (v# 2))) (.mul64 (v# 2) (.f64 wP2))) <|
   -- [i, l, p, i, t, …]
-  .let_ (v# 2) <|
+  .let_ "i" (v# 2) <|
   -- [rh, i, l, p, i, t, …]
-  .let_ (.add64 (v# 2) (v# 1)) <|
+  .let_ "rh" (.add64 (v# 2) (v# 1)) <|
   -- [rl, rh, i, l, p, i, t, kf, y, a2, n2, h, a, ax, ux, x]
-  .let_ (.add64 (.sub64 (v# 3) (v# 0)) (v# 2)) <|
+  .let_ "rl" (.add64 (.sub64 (v# 3) (v# 0)) (v# 2)) <|
   -- [k, rl, rh, i, l, p, i, t, kf, y, a2, n2, h, a, ax, ux, x]
-  .let_ kerIR <|
+  .let_ "k" kerIR <|
+  .note (.rem "A finite k is decided: add the sign. Otherwise the kernel could not decide") <|
+  .note (.rem "the rounding: take the accurate path.") <|
   .ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word 0x7ff0000000000000#64))
     (.ofBits64 (.xor (.bits64 (v# 0)) (ppSgnIR fn (v# 15))))
-    (.let_ (v# 15) accIR)
+    (.let_ "" (v# 15) accIR)
 
 theorem ppnRestCRIRK_ok {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
     {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hk : D1KerIR kerIR ker) (fn : PiFn)

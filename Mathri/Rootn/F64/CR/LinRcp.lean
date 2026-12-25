@@ -28,43 +28,46 @@ set_option maxRecDepth 20000
 
 /-- `V₀ = (2^52 + qw mod 2^52)·2^(217 + (qw/2^52 - 1023))` in 9 limbs. -/
 def gRcp0 (mask zr qw : ℕ) : Gen (List ℕ) := do
-  let cM ← Gen.emit (.const 0xfffffffffffff)
-  let m0 ← Gen.emit (.and qw cM)
-  let c52 ← Gen.emit (.const 0x10000000000000)
-  let m ← Gen.emit (.or m0 c52)
-  let lo ← Gen.emit (.and m mask)
-  let hi ← Gen.emit (.shr m 32)
-  let e ← Gen.emit (.shr qw 52)
-  let c1030 ← Gen.emit (.const (ow 1030))
+  let cM ⇐ Gen.noted "V0 = 1/n estimate from q0 = qw: its 53-bit significand shifted into 9 limbs"
+    (Gen.emit (.const 0xfffffffffffff))
+  let m0 ⇐ Gen.emit (.and qw cM)
+  let c52 ⇐ Gen.emit (.const 0x10000000000000)
+  let m ⇐ Gen.emit (.or m0 c52)
+  let lo ⇐ Gen.emit (.and m mask)
+  let hi ⇐ Gen.emit (.shr m 32)
+  let e ⇐ Gen.emit (.shr qw 52)
+  let c1030 ⇐ Gen.emit (.const (ow 1030))
   -- `7 - (e - 1023)`: the shift of `m·2^32` down to `m·2^(25 + e - 1023)`
-  let k ← Gen.emit (.sub c1030 e)
-  let W ← shrWin mask k [zr, lo, hi, zr]
+  let k ⇐ Gen.emit (.sub c1030 e)
+  let W ⇐ shrWin mask k [zr, lo, hi, zr]
   return List.replicate 6 zr ++ W
 
 /-- One Newton step: `rcpStep D V` in 9 limbs, from the 2 limbs `Dl` of `D` and the 9 limbs `V`. -/
 def gRcpStep (mask one zr : ℕ) (Dl V : List ℕ) : Gen (List ℕ) := do
-  let P ← mulLimbs mask Dl V
-  let C ← constLimbs (2 ^ 333) 11
-  let e1 ← subLimbs mask one C P
-  let e2 ← subLimbs mask one P C
+  let P ⇐ Gen.noted "\nNewton step: e = |2^333 - D*V|, then V +- floor(V*e / 2^333)"
+    (mulLimbs mask Dl V)
+  let C ⇐ constLimbs (2 ^ 333) 11
+  let e1 ⇐ subLimbs mask one C P
+  let e2 ⇐ subLimbs mask one P C
   -- `e1`'s top limb is `1` when `2^333 ≥ D·V`
   let pos := e1.getD 11 0
-  let E ← selLimbs pos (e1.take 9) (e2.take 9)
-  let Q ← mulLimbs mask V E
-  let c13 ← Gen.emit (.const (ow 13))
-  let c ← shrWin mask c13 (Q.drop 10 ++ [zr])
-  let Vp ← addRow mask none V (c ++ [zr])
-  let Vm ← subLimbs mask one V (c ++ [zr])
+  let E ⇐ selLimbs pos (e1.take 9) (e2.take 9)
+  let Q ⇐ mulLimbs mask V E
+  let c13 ⇐ Gen.emit (.const (ow 13))
+  let c ⇐ shrWin mask c13 (Q.drop 10 ++ [zr])
+  let Vp ⇐ addRow mask none V (c ++ [zr])
+  let Vm ⇐ subLimbs mask one V (c ++ [zr])
   selLimbs pos (Vp.take 9) (Vm.take 9)
 
 /-- **The reciprocal** in 9 limbs, from the word `Dw` of `D` and the word `qw` of `q0`. -/
 def gRcp (mask one Dw qw : ℕ) : Gen (List ℕ) := do
-  let zr ← Gen.emit (.const 0)
-  let d0 ← Gen.emit (.and Dw mask)
-  let d1 ← Gen.emit (.shr Dw 32)
-  let V0 ← gRcp0 mask zr qw
-  let V1 ← gRcpStep mask one zr [d0, d1] V0
-  let V2 ← gRcpStep mask one zr [d0, d1] V1
+  let zr ⇐ Gen.noted "Reciprocal of D (in [2^62, 2^64)) in 9 limbs: estimate V0, three Newton steps"
+    (Gen.emit (.const 0))
+  let d0 ⇐ Gen.emit (.and Dw mask)
+  let d1 ⇐ Gen.emit (.shr Dw 32)
+  let V0 ⇐ gRcp0 mask zr qw
+  let V1 ⇐ gRcpStep mask one zr [d0, d1] V0
+  let V2 ⇐ gRcpStep mask one zr [d0, d1] V1
   gRcpStep mask one zr [d0, d1] V2
 
 /-- Zero limbs have value `0`. -/

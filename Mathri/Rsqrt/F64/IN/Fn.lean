@@ -36,18 +36,20 @@ def rsKerInIR : Exp [.u64, .f64] (.tup [.f64, .f64]) :=
 /-- The program, on `x` in context `[w, x]` (`w` its word). -/
 def rsInIR : Exp [.f64] (.tup [.f64, .f64]) :=
   -- w: [w, x]
-  .let_ (.bits64 (v# 0))
+  .note (.rem "Enclosure [lo, hi] of 1/sqrt(x) in doubles, rounded down and up.") <|
+  .let_ "w" (.bits64 (v# 0))
   (.ite (.ult (.isub (v# 0) (.word 1#64)) (.word 0x7fefffffffffffff#64))
     rsKerInIR
-    (.ite (.eq (.shl (v# 0) 1) (.word 0#64))
+    (.note (.rem "+-0: [+-inf, +-inf] (divide by zero), +inf: [+0, +0], else NaN (invalid).") <|
+    .ite (.eq (.shl (v# 0) 1) (.word 0#64))
       (.flag .divByZero (v# 1)
-        (.let_
+        (.let_ "r"
           (.ofBits64 (.or (.and (v# 0) (.word 0x8000000000000000#64)) (.word 0x7ff0000000000000#64)))
           (.tcons (v# 0) (.tcons (v# 0) .tnil))))
       (.ite (.eq (v# 0) (.word 0x7ff0000000000000#64))
-        (.let_ (.ofBits64 (.word 0#64)) (.tcons (v# 0) (.tcons (v# 0) .tnil)))
+        (.let_ "r" (.ofBits64 (.word 0#64)) (.tcons (v# 0) (.tcons (v# 0) .tnil)))
         (.flag .invalid (v# 1)
-          (.let_ (.ofBits64 (.word 0x7ff8000000000000#64))
+          (.let_ "r" (.ofBits64 (.word 0x7ff8000000000000#64))
             (.tcons (v# 0) (.tcons (v# 0) .tnil)))))))
 
 /-- The program. -/

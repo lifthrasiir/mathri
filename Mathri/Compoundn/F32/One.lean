@@ -61,7 +61,7 @@ def cnfOne : Exp [.u64, .f32] .f32 := .rnd cnfX
 
 /-- The ends of `X`. -/
 def cnfOne2 : Exp [.u64, .f32] (.tup [.f32, .f32]) :=
-  .let_ cnfX (.let_ (.rnd (v# 0)) (.let_ (.ext (v# 0))
+  .let_ "" cnfX (.let_ "" (.rnd (v# 0)) (.let_ "" (.ext (v# 0))
     (.tcons (.ofBits (.isub (.bits (v# 1)) (.ite (.lt64 (v# 2) (v# 0)) (.word 1#32) (.word 0#32))))
       (.tcons (.ofBits (.iadd (.bits (v# 1)) (.ite (.lt64 (v# 0) (v# 2)) (.word 1#32) (.word 0#32)))) .tnil))))
 

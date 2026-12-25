@@ -15,7 +15,7 @@ open Mathri.IR Mathri.Kernel FloatLib.Floats
 /-- `s = a·a`, then `(a·P(s))/Q(s)`, `P` and `Q` by Horner's rule from `1`. -/
 def ratIR {Γ : List Ty} (ps qs : List Nat) : Exp (.f32 :: Γ) .f32 :=
   -- s: [a]
-  .let_ (.mul (v# 0) (v# 0))
+  .note (.rem "tanh a ~ a*P(s)/Q(s) with s = a*a.") <| .let_ "s" (.mul (v# 0) (v# 0))
   -- [s, a]
   (.div (.mul (v# 1) (hornerIR 0x3f800000 ps)) (hornerIR 0x3f800000 qs))
 

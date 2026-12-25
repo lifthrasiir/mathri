@@ -92,20 +92,22 @@ def pzGateIR {Γ : List Ty} (t : Exp Γ .f32) : Exp Γ .bool :=
 /-- The call of the fallback `slow` (the cold C function `name`) on `(x, y)`. -/
 def pzSlowIR (name : String) (slow : Exp [.f32, .f32] .f32) {Γ : List Ty} (x y : Exp Γ .f32) :
     Exp Γ .f32 :=
-  .call (ps := [.f32, .f32]) name .cold slow (.tcons x (.tcons y .tnil))
+  .call (ps := [.f32, .f32]) (params := ["x", "y"]) name .cold slow (.tcons x (.tcons y .tnil))
 
 /-- The call of the fallback `slow` (the cold C function `name`) on `(x, n)`. -/
 def pzSlowNIR (name : String) (slow : Exp [.u64, .f32] .f32) {Γ : List Ty} (x : Exp Γ .f32)
     (n : Exp Γ .u64) : Exp Γ .f32 :=
-  .call (ps := [.f32, .u64]) name .cold slow (.tcons x (.tcons n .tnil))
+  .call (ps := [.f32, .u64]) (params := ["x", "n"]) name .cold slow (.tcons x (.tcons n .tnil))
 
 /-- `powf` (and `powrf`), in the context `[y, x]`: `lg` and `ker` take their argument on top of
 the context. -/
 def pzIR (lg ker : ∀ {Δ : List Ty}, Exp (.f32 :: Δ) .f32) (name : String)
     (slow : Exp [.f32, .f32] .f32) : Exp [.f32, .f32] .f32 :=
+  .note (.rem "Fast path, all binary32: x positive normal and not 1, 2^-100 <= |y| < 2^120.") <|
   .ite (pzTestIR (.bits (v# 1)) (.bits (v# 0)))
     -- t: [y, x]
-    (.let_ (.mul (v# 0) (.let_ (v# 1) lg))
+    (.note (.rem "t = y*log2(x); 2^t by the fast exp2 if |t| < 125, else the faithful program.") <|
+    .let_ "t" (.mul (v# 0) (.let_ "" (v# 1) lg))
       -- [t, y, x]
       (.ite (pzGateIR (v# 0)) (Exp2.e2pFastIR ker) (pzSlowIR name slow (v# 2) (v# 1))))
     (pzSlowIR name slow (v# 1) (v# 0))
@@ -113,10 +115,11 @@ def pzIR (lg ker : ∀ {Δ : List Ty}, Exp (.f32 :: Δ) .f32) (name : String)
 /-- `pownf`, in the context `[n, x]`. -/
 def pznIR (lg ker : ∀ {Δ : List Ty}, Exp (.f32 :: Δ) .f32) (name : String)
     (slow : Exp [.u64, .f32] .f32) : Exp [.u64, .f32] .f32 :=
+  .note (.rem "Fast path: x positive normal, not 1; n = 0 gives 1; |n| < 2^24 (exact float).") <|
   .ite (pzTestNIR (.bits (v# 1)))
     (.ite (.eq (v# 0) (.word 0#64)) (.ofBits (.word 0x3f800000#32)) <| .ite (pzSmallNIR (v# 0))
       -- t: [n, x]
-      (.let_ (.mul (.cvt (v# 0)) (.let_ (v# 1) lg))
+      (.let_ "t" (.mul (.cvt (v# 0)) (.let_ "" (v# 1) lg))
         -- [t, n, x]
         (.ite (pzGateIR (v# 0)) (Exp2.e2pFastIR ker) (pzSlowNIR name slow (v# 2) (v# 1))))
       (pzSlowNIR name slow (v# 1) (v# 0)))

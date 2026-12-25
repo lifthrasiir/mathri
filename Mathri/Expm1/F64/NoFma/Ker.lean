@@ -46,9 +46,9 @@ def kerNIR (T : List (BitVec 64)) {Γ : List Ty} {τ : Ty}
     Exp (.u64 :: .f64 :: Γ) τ :=
   quickTabIR T
     -- w: [w, lam, t, i, v, y, …]
-    (.let_ (.mul64 (v# 4) (v# 4))
+    (.let_ "w" (.mul64 (v# 4) (v# 4))
     -- q: [q, w, lam, t, i, v, y, …]
-    (.let_ (.add64 (v# 5) (.add64
+    (.let_ "q" (.add64 (v# 5) (.add64
         (.mul64 (v# 0) (.add64 (.f64 wQC2) (.mul64 (v# 5) (.add64 (.f64 wQC3) (.mul64 (v# 5) (.f64 wQC4))))))
         (.add64 (v# 1) (.mul64 (v# 1) (v# 5))))) c))
 
@@ -278,13 +278,13 @@ def kerNE (T : List (BitVec 64)) : M1Ker where
   x := .succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))
   ir := fun c =>
     -- s: [s, x]
-    .let_ (.add64 (.mul64 (v# 0) (.f64 wQInv)) (.f64 wSH52))
+    .let_ "s" (.add64 (.mul64 (v# 0) (.f64 wQInv)) (.f64 wSH52))
     -- k: [k, s, x]
-    (.let_ (.sub64 (v# 0) (.f64 wSH52))
+    (.let_ "k" (.sub64 (v# 0) (.f64 wSH52))
     -- y: [y, k, s, x]
-    (.let_ (.sub64 (.sub64 (v# 2) (.mul64 (v# 0) (.f64 wPnL2H))) (.mul64 (v# 0) (.f64 wPnL2L)))
+    (.let_ "y" (.sub64 (.sub64 (v# 2) (.mul64 (v# 0) (.f64 wPnL2H))) (.mul64 (v# 0) (.f64 wPnL2L)))
     -- v: [v, y, k, s, x]
-    (.let_ (.bits64 (v# 2)) (kerNIR T c))))
+    (.let_ "v" (.bits64 (v# 2)) (kerNIR T c))))
   env := fun x =>
     let s := x * d64 wQInv + d64 wSH52
     let k := s - d64 wSH52

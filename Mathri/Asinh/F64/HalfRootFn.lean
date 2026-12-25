@@ -30,27 +30,27 @@ set_option exponentiation.threshold 2000
 /-- `hrKer` on `[X, M, N, …]`. -/
 def hrKerIR (H : HalfPoly) {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: Γ) .f64 :=
   -- kk: [X, M, N, …]
-  .let_ (.shr (.iadd (.bits64 (v# 0)) (.word wHrSel)) 52)
+  .let_ "kk" (.shr (.iadd (.bits64 (v# 0)) (.word wHrSel)) 52)
   -- P: [kk, X, M, N, …]
-  (.let_ (.ofBits64 (.shl (v# 0) 52))
+  (.let_ "P" (.ofBits64 (.shl (v# 0) 52))
   -- n1: [P, kk, X, M, N, …]
-  (.let_ (.sub64 (v# 2) (v# 0))
+  (.let_ "n1" (.sub64 (v# 2) (v# 0))
   -- d1: [n1, P, kk, X, M, N, …]
-  (.let_ (.add64 (v# 3) (v# 1))
+  (.let_ "d1" (.add64 (v# 3) (v# 1))
   -- n: [d1, n1, P, kk, X, M, N, …]
-  (.let_ (.ite (.ult (.word 0) (.isub (v# 3) (.word 1023#64))) (v# 1) (v# 6))
+  (.let_ "n" (.ite (.ult (.word 0) (.isub (v# 3) (.word 1023#64))) (v# 1) (v# 6))
   -- d: [n, d1, n1, P, kk, X, M, N, …]
-  (.let_ (.ite (.ult (.word 0) (.isub (v# 4) (.word 1023#64))) (v# 1) (v# 6))
+  (.let_ "d" (.ite (.ult (.word 0) (.isub (v# 4) (.word 1023#64))) (v# 1) (v# 6))
   -- s: [d, n, d1, n1, P, kk, X, M, N, …]
-  (.let_ (.div64 (v# 1) (v# 0))
+  (.let_ "s" (.div64 (v# 1) (v# 0))
   -- t: [s, d, n, d1, n1, P, kk, X, M, N, …]
-  (.let_ (.mul64 (v# 0) (v# 0))
+  (.let_ "t" (.mul64 (v# 0) (v# 0))
   -- sL: [t, s, d, n, d1, n1, P, kk, X, M, N, …]
-  (.let_ (.add64 (v# 1) (v# 1))
+  (.let_ "sL" (.add64 (v# 1) (v# 1))
   -- t: [sL, t, s, d, n, d1, n1, P, kk, X, M, N, …]
-  (.let_ (v# 1)
+  (.let_ "t" (v# 1)
   -- q: [t, sL, t, s, d, n, d1, n1, P, kk, X, M, N, …]
-  (.let_ (H.ir _)
+  (.let_ "q" (H.ir _)
   -- [q, t, sL, t, s, d, n, d1, n1, P, kk, X, M, N, …]
   (.fma64 (.sub64 (.ofBits64 (.iadd (v# 10) (.word 0x4330000000000000#64))) (.f64 wMag)) (.f64 wLn2h)
     (.fma64 (.mul64 (v# 2) (v# 1)) (v# 0) (v# 2)))))))))))))
@@ -67,28 +67,28 @@ def acHDomIR : Exp [.f64] .bool :=
 /-- `asinh` of `|x|`, with the sign of `x`; on `0` off the domain, as in `atHalfIR`. -/
 def asHalfIR (H : HalfPoly) : Exp [.f64] .f64 :=
   -- a: [x]
-  .let_ (.ite (.expect asHDomIR true) (.ofBits64 (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))) (.f64 0))
+  .let_ "a" (.ite (.expect asHDomIR true) (.ofBits64 (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))) (.f64 0))
   -- r: [a, x]
-  (.let_ (.sqrt64 (.fma64 (v# 0) (v# 0) (.f64 wOne64)))
+  (.let_ "r" (.sqrt64 (.fma64 (v# 0) (v# 0) (.f64 wOne64)))
   -- N: [r, a, x]
-  (.let_ (v# 1)
+  (.let_ "N" (v# 1)
   -- M: [N, r, a, x]
-  (.let_ (.add64 (.f64 wOne64) (v# 1))
+  (.let_ "M" (.add64 (.f64 wOne64) (v# 1))
   -- X: [M, N, r, a, x]
-  (.let_ (.add64 (v# 2) (v# 3))
+  (.let_ "X" (.add64 (v# 2) (v# 3))
   -- y: [X, M, N, r, a, x]
-  (.let_ (hrKerIR H)
+  (.let_ "y" (hrKerIR H)
   -- [y, X, M, N, r, a, x]
   (knSgnIR (v# 0) (v# 6)))))))
 
 /-- `acosh`. -/
 def acHalfIR (H : HalfPoly) : Exp [.f64] .f64 :=
   -- r: [x]
-  .let_ (.sqrt64 (.mul64 (.sub64 (v# 0) (.f64 wOne64)) (.add64 (v# 0) (.f64 wOne64))))
+  .let_ "r" (.sqrt64 (.mul64 (.sub64 (v# 0) (.f64 wOne64)) (.add64 (v# 0) (.f64 wOne64))))
   -- M: [r, x]
-  (.let_ (.add64 (v# 1) (.f64 wOne64))
+  (.let_ "M" (.add64 (v# 1) (.f64 wOne64))
   -- X: [M, r, x]
-  (.let_ (.add64 (v# 1) (v# 2))
+  (.let_ "X" (.add64 (v# 1) (v# 2))
   -- [X, M, r, x]
   (hrKerIR H)))
 

@@ -46,21 +46,25 @@ def acosh64F (K : Binary64 → Binary64 → Binary64) (W : L64Words) (x : Binary
 /-- `acosh x` on the kernel program `KIR` below `2^25`, on `[x, …]`. -/
 def acoshKIR (KIR : ∀ {Γ : List Ty}, Exp (.f64 :: .f64 :: Γ) .f64) (W : L64Words) {Γ : List Ty} :
     Exp (.f64 :: Γ) .f64 :=
+  .note (.rem "x < 2^25: acosh x = log(th + tl), th + tl ~ x + sqrt(x^2 - 1); larger x: log x +") <|
+  .note (.rem "log 2") <|
   .ite (.ult (.bits64 (v# 0)) (.word wBig))
     -- [th, tl, x, …]
-    (.unpack (acoshTIR false) (lnDDIR KIR))
+    (.unpack (names := ["tl", "th"]) (acoshTIR false) (lnDDIR KIR))
     -- [c, x, …], then [x, c, x, …]
-    (.let_ (.f64 wLnH) (.let_ (v# 1) (lnAddIR W)))
+    (.let_ "c" (.f64 wLnH) (.let_ "" (v# 1) (lnAddIR W)))
 
 /-- `acosh`. -/
 def acosh64IR (KIR : ∀ {Γ : List Ty}, Exp (.f64 :: .f64 :: Γ) .f64) (W : L64Words) :
     Exp [.f64] .f64 :=
   -- [ux, x]
-  .let_ (.bits64 (v# 0))
+  .note (.rem "\nacosh, binary64. The word ux of x: below 1 (x >= +0) is NaN, 1 is +0, then") <|
+  .note (.rem "finite x > 1; +inf returns x; NaN and negative x give NaN.") <|
+  .let_ "ux" (.bits64 (v# 0))
   (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
     (.ite (.ult (v# 0) (.word 0x3ff0000000000001#64))
       (.ite (.ult (v# 0) (.word 0x3ff0000000000000#64)) (.flag .invalid (v# 1) (.ofBits64 (.word 0x7ff8000000000000#64))) (.f64 0))
-      (.let_ (v# 1) (acoshKIR KIR W)))
+      (.let_ "" (v# 1) (acoshKIR KIR W)))
     (.ite (.ult (v# 0) (.word 0x7ff0000000000001#64)) (v# 1)
       (.flag .invalid (v# 1) (.ofBits64 (.word 0x7ff8000000000000#64)))))
 

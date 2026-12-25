@@ -3,7 +3,7 @@
 #define MATHRI_INLINE_ASIN_P2_NF_POLY_H
 #include "../internal.h"
 
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_asin_p2_nf_poly(double p0) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_asin_p2_nf_poly(double x) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[13] MATHRI_POOL_ALIGN(13 * sizeof(double)) = {0x1.323c87172e232p-5, 0x1.c5e5c78237aaep-6, -0x1.db4a55e4741eep-6, 0x1.79b9b4b6b65aep-7, 0x1.1af15e09350c2p-10, 0x1.cac21a14a2cap-7, 0x1.70c8fa2b78729p-7, 0x1.6e8c5930339dcp-6, 0x1.1c42638eb36f5p-6, 0x1.6db6db82af296p-5, 0x1.f1c7157fe987bp-6, 0x1.55555555556d3p-3, 0x1.333333331084fp-4};
   const double *k_f64 = k_f64_tab;
@@ -21,34 +21,36 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_asin_p2_nf_poly(d
   const double kd10 = k_f64[10];
   const double kd11 = k_f64[11];
   const double kd12 = k_f64[12];
-  const double v0 = p0 * kd12;
-  const double v1 = v0 + kd11;
-  const double v2 = p0 * kd10;
-  const double v3 = v2 + kd9;
-  const double v4 = p0 * kd8;
-  const double v5 = v4 + kd7;
-  const double v6 = p0 * kd6;
-  const double v7 = v6 + kd5;
-  const double v8 = p0 * kd4;
-  const double v9 = v8 + kd3;
-  const double v10 = p0 * kd2;
-  const double v11 = v10 + kd1;
-  const double v12 = p0 * p0;
-  const double v13 = v12 * v3;
-  const double v14 = v13 + v1;
-  const double v15 = v12 * v7;
-  const double v16 = v15 + v5;
-  const double v17 = v12 * v11;
-  const double v18 = v17 + v9;
-  const double v19 = v12 * v12;
-  const double v20 = v19 * v16;
-  const double v21 = v20 + v14;
-  const double v22 = v19 * kd0;
-  const double v23 = v22 + v18;
-  const double v24 = v19 * v19;
-  const double v25 = v24 * v23;
-  const double v26 = v25 + v21;
-  return v26;
+  // arcsin(z) = z + z^3*P(z^2): P(w) by Estrin's scheme, without FMA (q: the product of the
+  // multiply-add).
+  const double p0_0q = x * kd12;
+  const double p0_0 = p0_0q + kd11;
+  const double p0_1q = x * kd10;
+  const double p0_1 = p0_1q + kd9;
+  const double p0_2q = x * kd8;
+  const double p0_2 = p0_2q + kd7;
+  const double p0_3q = x * kd6;
+  const double p0_3 = p0_3q + kd5;
+  const double p0_4q = x * kd4;
+  const double p0_4 = p0_4q + kd3;
+  const double p0_5q = x * kd2;
+  const double p0_5 = p0_5q + kd1;
+  const double y2 = x * x;
+  const double p1_0q = y2 * p0_1;
+  const double p1_0 = p1_0q + p0_0;
+  const double p1_1q = y2 * p0_3;
+  const double p1_1 = p1_1q + p0_2;
+  const double p1_2q = y2 * p0_5;
+  const double p1_2 = p1_2q + p0_4;
+  const double y4 = y2 * y2;
+  const double p2_0q = y4 * p1_1;
+  const double p2_0 = p2_0q + p1_0;
+  const double p2_1q = y4 * kd0;
+  const double p2_1 = p2_1q + p1_2;
+  const double y8 = y4 * y4;
+  const double p3_0q = y8 * p2_1;
+  const double p3_0 = p3_0q + p2_0;
+  return p3_0;
 }
 
 #endif

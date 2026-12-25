@@ -25,41 +25,47 @@ set_option exponentiation.threshold 2000
 
 /-- `(a, neg)` of `lpAW`, from the words of `K`, `j`, `Z` and of `T`; `a` in 4 limbs. -/
 def gWT (c : ℕ × ℕ × ℕ) (Rn : List ℕ) (K j Z wT : ℕ) : Gen (List ℕ × ℕ) := do
-  let b ← Gen.emit (.shl j 1)
-  let R ← tabLimbs (limbTab Rn 2 256) b 0 2
-  let z0 ← Gen.emit (.and Z c.1)
-  let z1 ← Gen.emit (.shr Z 32)
-  let P ← mulLimbs c.1 [z0, z1] R
-  let e0 ← Gen.emit (.shr wT 52)
-  let c11 ← Gen.emit (.const (ow (2 ^ 11 - 1)))
-  let eT ← Gen.emit (.and e0 c11)
-  let c1155 ← Gen.emit (.const (ow 1155))
-  let e1 ← Gen.emit (.add eT c1155)
-  let s ← gSubW c e1 K
-  let lt ← Gen.emit (.ltu e1 K)
-  let c52 ← Gen.emit (.const (ow (2 ^ 52 - 1)))
-  let m0 ← Gen.emit (.and wT c52)
-  let h52 ← Gen.emit (.const (ow (2 ^ 52)))
-  let m1 ← Gen.emit (.add m0 h52)
-  let m ← Gen.emit (.sel lt c.2.2 m1)
-  let mlo ← Gen.emit (.and m c.1)
-  let mhi ← Gen.emit (.shr m 32)
-  let Q ← mulLimbs c.1 [mlo, mhi] R
-  let S ← gPow2 c s 3
-  let Tq ← gMulShr c Q S 3 1 3
-  let sT ← Gen.emit (.shr wT 63)
-  let Tp ← selLimbs sT (List.replicate 3 c.2.2) Tq
-  let Tn ← selLimbs sT Tq (List.replicate 3 c.2.2)
-  let A1 ← gAdd c (c.2.2 :: P) (Tp ++ [c.2.2, c.2.2])
-  let C0 ← constLimbs (2 ^ 128 - 2 ^ 124) 5
-  let Am ← gAdd c C0 (Tn ++ [c.2.2, c.2.2])
-  let E ← gSubSat c A1 Am
-  let c28 ← Gen.emit (.const (ow (2 ^ 28)))
-  let neg ← Gen.emit (.ltu (E.getD 3 0) c28)
-  let C4 ← constLimbs (2 ^ 124) 6
-  let dp ← gSubSat c E C4
-  let dn ← gSubSat c C4 E
-  let aa ← gAdd c dp dn
+  let b ⇐ Gen.noted "P = Z * Rn[j], the mantissa times the reciprocal, exactly."
+    (Gen.emit (.shl j 1))
+  let R ⇐ tabLimbs "" (limbTab Rn 2 256) b 0 2
+  let z0 ⇐ Gen.emit (.and Z c.1)
+  let z1 ⇐ Gen.emit (.shr Z 32)
+  let P ⇐ mulLimbs c.1 [z0, z1] R
+  let e0 ⇐ Gen.noted "\nTq = floor(m * Rn[j] * 2^s / 2^97), m the significand of T."
+    (Gen.emit (.shr wT 52))
+  let c11 ⇐ Gen.emit (.const (ow (2 ^ 11 - 1)))
+  let eT ⇐ Gen.emit (.and e0 c11)
+  let c1155 ⇐ Gen.noted "s = E_T + 1155 - K; m = 0 if T is negligible (E_T + 1155 < K)."
+    (Gen.emit (.const (ow 1155)))
+  let e1 ⇐ Gen.emit (.add eT c1155)
+  let s ⇐ gSubW c e1 K
+  let lt ⇐ Gen.emit (.ltu e1 K)
+  let c52 ⇐ Gen.emit (.const (ow (2 ^ 52 - 1)))
+  let m0 ⇐ Gen.emit (.and wT c52)
+  let h52 ⇐ Gen.emit (.const (ow (2 ^ 52)))
+  let m1 ⇐ Gen.emit (.add m0 h52)
+  let m ⇐ Gen.emit (.sel lt c.2.2 m1)
+  let mlo ⇐ Gen.emit (.and m c.1)
+  let mhi ⇐ Gen.emit (.shr m 32)
+  let Q ⇐ mulLimbs c.1 [mlo, mhi] R
+  let S ⇐ gPow2 c s 3
+  let Tq ⇐ gMulShr c Q S 3 1 3
+  let sT ⇐ Gen.noted "\nE = P*2^32 +- Tq - (2^128 - 2^124) = w*2^128 + 2^124, exact."
+    (Gen.emit (.shr wT 63))
+  let Tp ⇐ selLimbs sT (List.replicate 3 c.2.2) Tq
+  let Tn ⇐ selLimbs sT Tq (List.replicate 3 c.2.2)
+  let A1 ⇐ gAdd c (c.2.2 :: P) (Tp ++ [c.2.2, c.2.2])
+  let C0 ⇐ constLimbs (2 ^ 128 - 2 ^ 124) 5
+  let Am ⇐ gAdd c C0 (Tn ++ [c.2.2, c.2.2])
+  let E ⇐ gSubSat c A1 Am
+  let c28 ⇐ Gen.noted "w < 0 if E < 2^124 (top limb below 2^28)."
+    (Gen.emit (.const (ow (2 ^ 28))))
+  let neg ⇐ Gen.emit (.ltu (E.getD 3 0) c28)
+  let C4 ⇐ Gen.noted "a = |E - 2^124|."
+    (constLimbs (2 ^ 124) 6)
+  let dp ⇐ gSubSat c E C4
+  let dn ⇐ gSubSat c C4 E
+  let aa ⇐ gAdd c dp dn
   return (aa.take 4, neg)
 
 /-- Two words as two limbs. -/

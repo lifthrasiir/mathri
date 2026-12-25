@@ -27,17 +27,17 @@ def rowSgnIR (y : Var Γ .f64) (ux : Exp Γ .u64) : Exp Γ .f64 :=
 def erfHeadIR {t : Ty} (f : Bool) (T : List (BitVec 64))
     (body : Exp [.f64, .f64, .f64, .f64, .u32, .u32, .f64, .f64, .u64, .u64, .f64] t)
     (out : Exp [.u64, .u64, .f64] t) : Exp [.f64] t :=
-  .let_ (.bits64 (v# 0)) <|
-  .let_ (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
+  .let_ "ux" (.bits64 (v# 0)) <|
+  .let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
   -- [ax, ux, x]
   .ite (.expect (.ult (.isub (v# 0) (.word (BitVec.ofNat 64 erLo))) (.word (BitVec.ofNat 64 erN))) true)
-    (.let_ (.ofBits64 (v# 0)) <|
-     .let_ (.add64 (v# 0) (.f64 rwM)) <|
-     .let_ (.shl (.trunc (.bits64 (v# 0))) 4) <|
-     .let_ (v# 0) <|
+    (.let_ "ax" (.ofBits64 (v# 0)) <|
+     .let_ "a" (.add64 (v# 0) (.f64 rwM)) <|
+     .let_ "S" (.shl (.trunc (.bits64 (v# 0))) 4) <|
+     .let_ "r" (v# 0) <|
      -- [r', r, S, a, ax, ux, x]
-     .let_ (.sub64 (v# 3) (.sub64 (v# 2) (.f64 rwM))) <|
-     .let_ (v# 0) <|
+     .let_ "rp" (.sub64 (v# 3) (.sub64 (v# 2) (.f64 rwM))) <|
+     .let_ "" (v# 0) <|
      .unpack (rowKerIR f T) body)
     out
 

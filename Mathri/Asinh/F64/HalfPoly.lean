@@ -46,7 +46,7 @@ noncomputable def hq4 (t : Binary64) : Binary64 :=
 
 /-- `hq9` on `[t, …]`. -/
 def hq9IR {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
-  .let_ (.mul64 (v# 0) (v# 0)) (.let_ (.mul64 (v# 0) (v# 0))
+  .let_ "t2" (.mul64 (v# 0) (v# 0)) (.let_ "t4" (.mul64 (v# 0) (v# 0))
   -- [t4, t2, t, …]
   (.fma64 (v# 0)
     (.fma64 (v# 0) (.f64 (hw9 8)) (.fma64 (v# 1) (.fma64 (v# 2) (.f64 (hw9 7)) (.f64 (hw9 6)))

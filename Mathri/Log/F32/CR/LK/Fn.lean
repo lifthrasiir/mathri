@@ -81,13 +81,16 @@ end
 
 /-- The kernel at `v`. -/
 def lkKerIR (W : Words) {Γ : List Ty} (v : Exp Γ .f64) : Exp Γ .f64 :=
-  .let_ (.bits64 v)
-  (.let_ (.and (.trunc (.shr (v# 0) 43)) (.word 510#32))
-  (.let_ (.fma64
+  .note (.rem "v = 2^e * z, z in [1, 2): 2j picks the table row of z's top 8 fraction bits") <|
+  .let_ "iv" (.bits64 v)
+  (.let_ "ix" (.and (.trunc (.shr (v# 0) 43)) (.word 510#32))
+  (.note (.rem "w = z * P[j] - lambda, a small argument near 0") <|
+   .let_ "w" (.fma64
       (.ofBits64 (.or (.and (v# 1) (.word 0x000fffffffffffff#64)) (.word 0x3ff0000000000000#64)))
-      (.ofBits64 (.table W.tab (v# 0))) (.f64 W.nlam))
-    (.add64
-      (.fma64 (.cvt64 (.shr (v# 2) 52)) (.f64 W.k) (.ofBits64 (.table W.tab (.or (v# 1) (.word 1#32)))))
+      (.ofBits64 (.table "" W.tab (v# 0))) (.f64 W.nlam))
+    (.note (.rem "result = (e*k + L[j]) + (w + w^2*(q0 + w*q1)); e is the biased exponent of v") <|
+     .add64
+      (.fma64 (.cvt64 (.shr (v# 2) 52)) (.f64 W.k) (.ofBits64 (.table "" W.tab (.or (v# 1) (.word 1#32)))))
       (.fma64 (.mul64 (v# 0) (v# 0)) (.fma64 (v# 0) (.f64 W.q1) (.f64 W.q0)) (v# 0)))))
 
 theorem lkKerIR_evalM (m : Mode) (W : Words) {Γ : List Ty} (v : Exp Γ .f64) (ρ : Env Γ) :
@@ -107,8 +110,9 @@ def wordF (x : Binary32) : BitVec 32 := BitVec.ofNat 32 (ExecFloat.Binary.toNatB
 def lkFn (W : Words) (t : Exp [.u32, .f32] .bool) (a : Exp [.u32, .f32] .f64) (f : Fn1)
     (slow : String) (rest : Exp [.u32, .f32] .f32) (name : String) : Fn1 where
   name := name
-  body := .let_ (.bits (v# 0))
-    (.ite (.expect t true) (bracketIR (lkKerIR W a) lkHiIR (slowIR slow f (v# 3))) rest)
+  body := .let_ "ux" (.bits (v# 0))
+    (.note (.rem "fast path where the range test holds: kernel, then a rounding test") <|
+     .ite (.expect t true) (bracketIR (lkKerIR W a) lkHiIR (slowIR slow f (v# 3))) rest)
 
 /-- **The program in the mode `m` is the model.** -/
 theorem lkFn_runM (m : Mode) (W : Words) {t : Exp [.u32, .f32] .bool} {a : Exp [.u32, .f32] .f64}

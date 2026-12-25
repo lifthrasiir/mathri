@@ -68,49 +68,62 @@ def pqnMagW (P : LQ64Words) (W : E64Words) (T : List (BitVec 64)) (L : L64Words)
 
 /-- `2^t` by `exp2_p1`, `t` on top of the context: the fast path below `1012`, `exp2_p0` cold. -/
 def pqExpIR (W : E64Words) (T : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
+  .note (.rem "2^t: the fast path of exp2 for |t| < 1012, else a cold call (overflow,") <|
+  .note (.rem "underflow)") <|
   .ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word wP1))
     (p1FastIR W T)
-    (.call (ps := [.f64]) "pow_exp2_p12" .cold (e64ShellIRG wHi64 wLo64 (e64MainIR W) true)
+    (.call (ps := [.f64]) (params := ["t"]) "pow_exp2_p12" .cold (e64ShellIRG wHi64 wLo64
+      (e64MainIR W) true)
       (.tcons (v# 0) .tnil))
 
 /-- The core, context `[y, ax]`. -/
 def p12MagIR (P : LQ64Words) (W : E64Words) (T : List (BitVec 64)) : Exp [.f64, .u64] .u64 :=
+  .note (.rem "|x|^y as a binary64 word, ax = bits of |x| (finite, nonzero).") <|
+  .note (.rem "For |y| < 2^64 it is 2^(y*L), L ~ log2|x|.") <|
   .ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word wBig64))
     -- s: [y, ax]
-    (.let_ (.ult (v# 1) (.word wMinN))
+    (.note (.rem "Subnormal |x| is scaled by 2^52 first, and 52 is subtracted from the log")
+    (.let_ "s" (.ult (v# 1) (.word wMinN))
     -- x': [s, y, ax]
-    (.let_ (.ite (v# 0) (.mul64 (.ofBits64 (v# 2)) (.f64 w2p52)) (.ofBits64 (v# 2)))
+    (.let_ "xp" (.ite (v# 0) (.mul64 (.ofBits64 (v# 2)) (.f64 w2p52)) (.ofBits64 (v# 2)))
     -- L': [x', s, y, ax]
-    (.let_ (lq64FastIR P)
+    (.let_ "Lp" (lq64FastIR P)
     -- L: [L', x', s, y, ax]
-    (.let_ (.ite (v# 2) (.sub64 (v# 0) (.f64 wD52)) (v# 0))
+    (.let_ "L" (.ite (v# 2) (.sub64 (v# 0) (.f64 wD52)) (v# 0))
     -- t: [L, L', x', s, y, ax]
-    (.let_ (.mul64 (v# 4) (v# 0))
+    (.note (.rem "\nt = y*L") <|
+    .let_ "t" (.mul64 (v# 4) (v# 0))
     -- [t, L, L', x', s, y, ax]
-    (.and (.bits64 (pqExpIR W T)) (.word 0x7fffffffffffffff#64)))))))
+    (.and (.bits64 (pqExpIR W T)) (.word 0x7fffffffffffffff#64))))))))
+    (.note (.rem "\n|y| >= 2^64: 1 if |x| = 1, else +inf if (|x| < 1) equals (y < 0), else +0")
     (.ite (.eq (v# 1) (.word 0x3ff0000000000000#64)) (.word 0x3ff0000000000000#64)
     (.ite (.eq (.ite (.ult (v# 1) (.word 0x3ff0000000000000#64)) (.word 1#64) (.word 0#64))
         (.ite (.ult (.word 0x7fffffffffffffff#64) (.bits64 (v# 0))) (.word 1#64) (.word 0#64)))
       (.flag .overflow (.f64 0x7fe0000000000000) (.word 0x7ff0000000000000#64))
-      (.flag .underflow (.f64 1) (.word 0#64))))
+      (.flag .underflow (.f64 1) (.word 0#64)))))
 
 /-- The call of the core on `(ax, y)`, as the C function `pow_core_p12`. -/
 def pqCallIR (P : LQ64Words) (W : E64Words) (T : List (BitVec 64)) {Γ : List Ty} (ax : Exp Γ .u64)
     (y : Exp Γ .f64) : Exp Γ .u64 :=
-  .call (ps := [.u64, .f64]) "pow_core_p12" .hot (p12MagIR P W T) (.tcons ax (.tcons y .tnil))
+  .call (ps := [.u64, .f64]) (params := ["ax", "y"]) "pow_core_p12" .hot (p12MagIR P W T) (.tcons ax
+    (.tcons y .tnil))
 
 /-- `pown`'s core, context `[n, ax]`. -/
 def pqnMagIR (P : LQ64Words) (W : E64Words) (T : List (BitVec 64)) (L : L64Words) (E : E64Words) :
     Exp [.u64, .u64] .u64 :=
+  .note (.rem "|x|^n: for |n| <= 2^53 the conversion to double is exact and the core of pow") <|
+  .note (.rem "runs on it; larger n take a cold general core") <|
   .ite (.ult (.iadd (v# 0) (.word 0x20000000000000#64)) (.word 0x40000000000001#64))
     (pqCallIR P W T (v# 1) (.cvt64 (v# 0)))
-    (.call (ps := [.u64, .u64]) "pown_core_p12_big" .cold (pnMagWIR false L E)
+    (.call (ps := [.u64, .u64]) (params := ["ax", "n"]) "pown_core_p12_big" .cold
+      (pnMagWIR false L E)
       (.tcons (v# 1) (.tcons (v# 0) .tnil)))
 
 /-- The call of `pown`'s core on `(ax, n)`, as the C function `pown_core_p12`. -/
 def pqnCallIR (P : LQ64Words) (W : E64Words) (T : List (BitVec 64)) (L : L64Words) (E : E64Words)
     {Γ : List Ty} (ax : Exp Γ .u64) (n : Exp Γ .u64) : Exp Γ .u64 :=
-  .call (ps := [.u64, .u64]) "pown_core_p12" .hot (pqnMagIR P W T L E) (.tcons ax (.tcons n .tnil))
+  .call (ps := [.u64, .u64]) (params := ["ax", "n"]) "pown_core_p12" .hot (pqnMagIR P W T L E)
+    (.tcons ax (.tcons n .tnil))
 
 /-! ## The programs compute the models -/
 
@@ -151,7 +164,8 @@ private theorem pqnMagIR_eval (P : LQ64Words) (W : E64Words) (T : List (BitVec 6
     (pqnMagIR P W T L E).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons n (.cons ax .nil)) =
       pqnMagW P W T L E ax n := by
   have hc := pqCallIR_ok P W T (Γ' := [.u64, .u64]) (v# 1) (.cvt64 (v# 0)) (.cons n (.cons ax .nil))
-  have hb : (Exp.call (ps := [.u64, .u64]) "pown_core_p12_big" .cold (pnMagWIR false L E)
+  have hb : (Exp.call (ps := [.u64, .u64]) (params := ["ax", "n"]) "pown_core_p12_big" .cold
+      (pnMagWIR false L E)
       (.tcons (v# 1) (.tcons (v# 0) .tnil))).evalP (fun w => ExecFloat.Binary.ofNatBits w)
         (.cons n (.cons ax .nil)) = pnMagW false L E ax n :=
     pnCallIR_ok (nf := false) "pown_core_p12_big" L E (Γ' := [.u64, .u64]) (v# 1) (v# 0)
@@ -159,7 +173,8 @@ private theorem pqnMagIR_eval (P : LQ64Words) (W : E64Words) (T : List (BitVec 6
   unfold pqnMagIR
   beta_reduce at hc
   generalize pqCallIR P W T (v# 1) (.cvt64 (v# 0)) = C at hc ⊢
-  generalize (Exp.call (ps := [.u64, .u64]) "pown_core_p12_big" .cold (pnMagWIR false L E)
+  generalize (Exp.call (ps := [.u64, .u64]) (params := ["ax", "n"]) "pown_core_p12_big" .cold
+      (pnMagWIR false L E)
       (.tcons (v# 1) (.tcons (v# 0) .tnil)) : Exp [.u64, .u64] .u64) = D at hb ⊢
   simp only [Exp.evalP, Env.get] at hc ⊢
   rw [hc, hb]
@@ -170,7 +185,8 @@ theorem pqnCallIR_ok (P : LQ64Words) (W : E64Words) (T : List (BitVec 64)) (L : 
   intro Γ' ax n ρ
   unfold pqnCallIR
   rw [show ∀ (B : Exp [.u64, .u64] .u64),
-      (Exp.call (ps := [.u64, .u64]) "pown_core_p12" .hot B (.tcons ax (.tcons n .tnil))).evalP
+      (Exp.call (ps := [.u64, .u64]) (params := ["ax", "n"]) "pown_core_p12" .hot B (.tcons ax
+        (.tcons n .tnil))).evalP
         (fun w => ExecFloat.Binary.ofNatBits w) ρ =
       B.evalP (fun w => ExecFloat.Binary.ofNatBits w)
         (.cons (n.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ)

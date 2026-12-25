@@ -75,7 +75,7 @@ private theorem a64Mul_lt {a b : ℕ} (ha : a < 2 ^ 128) (hb : b < 2 ^ 128) : a6
 
 /-- `a64Mul` on 4-limb operands: the top 4 limbs of the full product. -/
 def gMul4 (mask : ℕ) (a b : List ℕ) : Gen (List ℕ) := do
-  let p ← mulLimbs mask a b
+  let p ⇐ mulLimbs mask a b
   return p.drop 4
 
 theorem gMul4_spec (ρ₀ : Env Γ₀) {mask : ℕ} (a b : List ℕ) (ha4 : a.length = 4) (hb4 : b.length = 4) :
@@ -98,10 +98,10 @@ def gHor (mask : ℕ) (U : List ℕ) : List ℕ → Gen (List ℕ)
   | [] => constLimbs 0 4
   | [c] => constLimbs c 4
   | c :: c' :: cs => do
-      let h ← gHor mask U (c' :: cs)
-      let m ← gMul4 mask U h
-      let k ← constLimbs c 4
-      let s ← addRow mask none k m
+      let h ⇐ gHor mask U (c' :: cs)
+      let m ⇐ gMul4 mask U h
+      let k ⇐ constLimbs c 4
+      let s ⇐ addRow mask none k m
       return s.take 4
 
 theorem gHor_spec (ρ₀ : Env Γ₀) {mask : ℕ} (U : List ℕ) (hU4 : U.length = 4) :
@@ -176,14 +176,18 @@ def a64R (D : A64Data) (i U : ℕ) : ℕ :=
 
 /-- The kernel: from the 4 limbs of `U` and the word of `i0`, the 6 limbs of `R`. -/
 def gKer (D : A64Data) (U : List ℕ) (i0 : ℕ) : Gen (List ℕ) := do
-  let mask ← Gen.emit (.const 0xffffffff)
-  let H ← gHor mask U D.K
-  let p ← gMul4 mask U H
-  let b ← Gen.emit (.shl i0 2)
-  let t ← tabLimbs (aTab D.A) b 0 4
-  let tp ← gMul4 mask t p
-  let s1 ← addRow mask none t p
-  let zr ← Gen.emit (.const 0)
+  let mask ⇐ Gen.emit (.const 0xffffffff)
+  let H ⇐ Gen.noted "Kernel: R = 2^(j/64 + u) - 1 in fixed point" <|
+      Gen.noted "2^-128, u < 2^-6 from U. Series H first." <|
+      (gHor mask U D.K)
+  let p ⇐ gMul4 mask U H
+  let b ⇐ Gen.noted "p = U*H = 2^u - 1; combine with the table" <|
+      Gen.noted "entry t = 2^(j/64) - 1 as R = t + p + t*p." <|
+      (Gen.emit (.shl i0 2))
+  let t ⇐ tabLimbs "" (aTab D.A) b 0 4
+  let tp ⇐ gMul4 mask t p
+  let s1 ⇐ addRow mask none t p
+  let zr ⇐ Gen.emit (.const 0)
   addRow mask none s1 (tp ++ [zr])
 
 theorem gKer_spec (ρ₀ : Env Γ₀) {D : A64Data} (hD : A64LinOK D = true) {U : List ℕ} {i0 I : ℕ}

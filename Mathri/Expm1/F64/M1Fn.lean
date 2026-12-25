@@ -72,7 +72,7 @@ def m1CRFn (K : M1Ker) (lo hi : BitVec 64) (D : Nat) (slow : Fn1D) (slowName nam
   ⟨name, quickShellIR lo hi
     (K.ir
       -- A: [A, …]
-      (.let_ (.sub64 (.var K.t) (.f64 wOne64))
+      (.let_ "A" (.sub64 (.var K.t) (.f64 wOne64))
         (.ite (.eq (.bits64 (.fma64 (.var K.t.succ) (.sub64 (.var K.q.succ) (.f64 D)) (v# 0)))
             (.bits64 (.fma64 (.var K.t.succ) (.add64 (.var K.q.succ) (.f64 D)) (v# 0))))
           (.fma64 (.var K.t.succ) (.var K.q.succ) (v# 0))

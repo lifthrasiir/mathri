@@ -8,7 +8,6 @@ nothing.
 module
 
 public import Mathri.Promise
-public import Mathri.IR.IntervalFails
 
 @[expose] public section
 

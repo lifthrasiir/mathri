@@ -100,49 +100,58 @@ theorem cnAB_le {mx be : ℕ} (hm : mx < 2 ^ 53) (h : mx * 2 ^ (be - 947) ≤ 2 
 on the selected `a`; gives its sign and the term. -/
 def gCnH (D : PAccData) (mask one zr isA be xneg mlo mhi c511 : ℕ) (wa : List ℕ) (w2 : ℕ) :
     Gen (ℕ × List ℕ) := do
-  let c1043 ← Gen.emit (.const (ow 1043))
-  let sB0 ← Gen.emit (.sub c1043 be)
-  let sB ← Gen.emit (.and sB0 c511)
-  let aB ← gShrV mask sB [zr, zr, zr, mlo, mhi, zr]
+  let c1043 ⇐ Gen.noted "\nFor |x| <= 2^-8: a = |x|*2^128, the significand shifted right by 1043 - be,"
+      (Gen.noted "with be the biased exponent."
+      (Gen.emit (.const (ow 1043))))
+  let sB0 ⇐ Gen.emit (.sub c1043 be)
+  let sB ⇐ Gen.emit (.and sB0 c511)
+  let aB ⇐ gShrV mask sB [zr, zr, zr, mlo, mhi, zr]
   -- the long Horner on the selected `a`, sign
-  let a ← selLimbs isA wa (aB.take 4)
-  let hneg ← Gen.emit (.sel isA w2 xneg)
-  let H ← gHorN mask one hneg a D.C
-  let aq ← mulLimbs mask a H
+  let a ⇐ Gen.noted "\nThe long Horner of log2(1 + a) on a = |x|, or on the reduced argument w when"
+      (Gen.noted "|x| > 2^-8, with its sign. The term is a*H/2^96."
+      (selLimbs isA wa (aB.take 4)))
+  let hneg ⇐ Gen.emit (.sel isA w2 xneg)
+  let H ⇐ gHorN mask one hneg a D.C
+  let aq ⇐ mulLimbs mask a H
   return (hneg, aq.drop 3)
 
 /-- `U` (arm C: `mx·2^(be - 787)`; arm A: `⌊mT·rcp(mX·2^11)/2^min(34 + eX - eT, 511)⌋`), the sign
 word of the short Horner, and the word of `T ≠ 0`. -/
 def gCnU (mask one zr isA be cF cH cA c511 mlo mhi xneg Xw Tw qw : ℕ) :
     Gen (List ℕ × ℕ × ℕ) := do
-  let c979 ← Gen.emit (.const (ow 979))
-  let sC0 ← Gen.emit (.sub c979 be)
-  let sC ← Gen.emit (.and sC0 c511)
-  let UC ← gShrV mask sC [zr, zr, zr, zr, zr, zr, mlo, mhi]
+  let c979 ⇐ Gen.noted "\nU: the argument of the short Horner, scaled by 2^288. For |x| < 2^-76, U ="
+      (Gen.noted "|x|*2^288 exactly."
+      (Gen.emit (.const (ow 979))))
+  let sC0 ⇐ Gen.emit (.sub c979 be)
+  let sC ⇐ Gen.emit (.and sC0 c511)
+  let UC ⇐ gShrV mask sC [zr, zr, zr, zr, zr, zr, mlo, mhi]
   -- arm A: `U = ⌊mT·rcp(mX·2^11)/2^min(34 + eX - eT, 511)⌋`
-  let fX ← Gen.emit (.and Xw cF)
-  let mX ← Gen.emit (.or fX cH)
-  let DX ← Gen.emit (.shl mX 11)
-  let V ← gRcp mask one DX qw
-  let aT ← Gen.emit (.and Tw cA)
-  let fT ← Gen.emit (.and aT cF)
-  let mT ← Gen.emit (.or fT cH)
-  let tlo ← Gen.emit (.and mT mask)
-  let thi ← Gen.emit (.shr mT 32)
-  let PT ← mulLimbs mask [tlo, thi] V
-  let eX ← Gen.emit (.shr Xw 52)
-  let eT ← Gen.emit (.shr aT 52)
-  let c34 ← Gen.emit (.const (ow 34))
-  let s0 ← Gen.emit (.add c34 eX)
-  let s1 ← Gen.emit (.sub s0 eT)
-  let sm ← Gen.emit (.ltu s1 c511)
-  let s ← Gen.emit (.sel sm s1 c511)
-  let UA ← gShrV mask s PT
-  let tneg ← Gen.emit (.shr Tw 63)
-  let tnz ← Gen.emit (.ltu zr aT)
+  let fX ⇐ Gen.noted "\nFor |x| > 2^-8, U = |T/X|*2^288: the significand of T times a reciprocal of"
+      (Gen.noted "that of X, shifted by the difference of the exponents."
+      (Gen.emit (.and Xw cF)))
+  let mX ⇐ Gen.emit (.or fX cH)
+  let DX ⇐ Gen.emit (.shl mX 11)
+  let V ⇐ gRcp mask one DX qw
+  let aT ⇐ Gen.emit (.and Tw cA)
+  let fT ⇐ Gen.emit (.and aT cF)
+  let mT ⇐ Gen.emit (.or fT cH)
+  let tlo ⇐ Gen.emit (.and mT mask)
+  let thi ⇐ Gen.emit (.shr mT 32)
+  let PT ⇐ mulLimbs mask [tlo, thi] V
+  let eX ⇐ Gen.emit (.shr Xw 52)
+  let eT ⇐ Gen.emit (.shr aT 52)
+  let c34 ⇐ Gen.emit (.const (ow 34))
+  let s0 ⇐ Gen.emit (.add c34 eX)
+  let s1 ⇐ Gen.emit (.sub s0 eT)
+  let sm ⇐ Gen.emit (.ltu s1 c511)
+  let s ⇐ Gen.emit (.sel sm s1 c511)
+  let UA ⇐ gShrV mask s PT
+  let tneg ⇐ Gen.noted "\nThe sign of the term, whether T != 0, and the choice of U and sign by the arm."
+      (Gen.emit (.shr Tw 63))
+  let tnz ⇐ Gen.emit (.ltu zr aT)
   -- the short Horner on the selected `U`, sign
-  let U ← selLimbs isA (UA.take 8) UC
-  let sneg ← Gen.emit (.sel isA tneg xneg)
+  let U ⇐ selLimbs isA (UA.take 8) UC
+  let sneg ⇐ Gen.emit (.sel isA tneg xneg)
   return (U, sneg, tnz)
 
 /-- **Arms B (and A's choice)**: the long Horner on the selected `a`, its sign and the term. -/

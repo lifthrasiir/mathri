@@ -50,17 +50,17 @@ def sh2Ker (ws : List (BitVec 64)) (i : BitVec 32) (kf rh : Binary64) : Binary64
     (sh2P kf rh).2.2
 
 def sh2KerIR (ws : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
-  .let_ (.shl (v# 2) 2)
-  (.let_ (.ofBits64 (.table ws (v# 0)))
-  (.let_ (.ofBits64 (.table ws (.iadd (v# 1) (.word (1#32)))))
-  (.let_ (.ofBits64 (.table ws (.iadd (v# 2) (.word (2#32)))))
+  .let_ "j" (.shl (v# 2) 2)
+  (.let_ "s" (.ofBits64 (.table "" ws (v# 0)))
+  (.let_ "sl" (.ofBits64 (.table "" ws (.iadd (v# 1) (.word (1#32)))))
+  (.let_ "c" (.ofBits64 (.table "" ws (.iadd (v# 2) (.word (2#32)))))
   -- r: [r, c, sl, s, j, rh, kf, i]
-  (.let_ (.fma64 (v# 5) (.f64 wNP2) (v# 4))
-  (.let_ (.mul64 (v# 0) (v# 0))
-  (.let_ (.fma64 (.mul64 (v# 1) (v# 0)) (.fma64 (v# 0) (.f64 wsS5) (.f64 wsS3))
+  (.let_ "r" (.fma64 (v# 5) (.f64 wNP2) (v# 4))
+  (.let_ "z" (.mul64 (v# 0) (v# 0))
+  (.let_ "sn" (.fma64 (.mul64 (v# 1) (v# 0)) (.fma64 (v# 0) (.f64 wsS5) (.f64 wsS3))
     (.fma64 (v# 7) (.f64 wNP3) (v# 1)))
   -- q: [q, sn, z, r, c, sl, s, …]
-  (.let_ (.fma64 (v# 1) (.fma64 (v# 1) (.f64 wqC6) (.f64 wqC4)) (.f64 wNH))
+  (.let_ "q" (.fma64 (v# 1) (.fma64 (v# 1) (.f64 wqC6) (.f64 wqC4)) (.f64 wNH))
     (.add64 (v# 6) (.fma64 (v# 4) (v# 1) (.fma64 (.mul64 (v# 6) (v# 2)) (v# 0) (v# 5)))))))))))
 
 theorem sh2KerIR_eval (ws : List (BitVec 64)) : D1KerIR (sh2KerIR ws) (sh2Ker ws) := by

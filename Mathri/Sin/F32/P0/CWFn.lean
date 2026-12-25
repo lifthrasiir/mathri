@@ -27,13 +27,16 @@ compiler then selects rather than branches on a quadrant bit, which is random.
 -/
 def sinQKIR {Γ : List Ty} (wMH wONE sc : Nat) (scs : List Nat) (cc : Nat) (ccs : List Nat) :
     Exp (.u32 :: .f32 :: .f32 :: Γ) .f32 :=
-  .let_ (.mul (v# 2) (v# 2))
-  (.let_ (.add (v# 3) (.fma (.mul (v# 3) (v# 0)) (hornerIR sc scs)
+  .note (.rem "\nBoth sin and cos of hi + lo; q picks one and its sign.") <|
+  .let_ "z" (.mul (v# 2) (v# 2))
+  (.let_ "s" (.add (v# 3) (.fma (.mul (v# 3) (v# 0)) (hornerIR sc scs)
       (.fma (.mul (.f32 wMH) (v# 2)) (v# 0) (v# 2))))
-  (.let_ (.let_ (.fma (v# 1) (.f32 wMH) (.f32 wONE))
-      (.add (v# 0) (.fma (.mul (v# 2) (v# 2)) (.let_ (v# 2) (hornerIR cc ccs))
+  (.note (.rem "cos: H = 1 - z/2, then z^2*Q(z) - hi*lo and the rounding error of H.") <|
+  .let_ "c" (.let_ "H" (.fma (v# 1) (.f32 wMH) (.f32 wONE))
+      (.add (v# 0) (.fma (.mul (v# 2) (v# 2)) (.let_ "" (v# 2) (hornerIR cc ccs))
         (.fma (.neg (v# 5)) (v# 4) (.fma (v# 2) (.f32 wMH) (.sub (.f32 wONE) (v# 0)))))))
-  (.let_ (.ite (.ult (.and (v# 3) (.word 1#32)) (.word 1#32)) (v# 1) (v# 0))
+  (.note (.rem "Quadrant: bit 0 of q takes sin or cos (a select), bit 1 flips the sign.") <|
+  .let_ "y" (.ite (.ult (.and (v# 3) (.word 1#32)) (.word 1#32)) (v# 1) (v# 0))
     (.ofBits (.xor (.bits (v# 0)) (.shl (.shr (v# 4) 1) 31))))))
 
 theorem sinQKIR_eval {Γ : List Ty} (pool : Nat → Binary32) (wMH wONE sc : Nat) (scs : List Nat)
@@ -51,15 +54,18 @@ theorem sinQKIR_eval {Γ : List Ty} (pool : Nat → Binary32) (wMH wONE sc : Nat
 -/
 def sinQIR (wT wIP wSH wP1 wP2 wP3 wMH wONE sc : Nat) (scs : List Nat) (cc : Nat)
     (ccs : List Nat) : Exp [.f32] .f32 :=
+  .note (.rem "Tiny |x|: sin x rounds to x.") <|
   .ite (.lt (.abs (v# 0)) (.f32 wT)) (.flag .underflow (v# 0) (v# 0))
-    (.let_ (.fma (v# 0) (.f32 wIP) (.f32 wSH))
-    (.let_ (.sub (v# 0) (.f32 wSH))
-    (.let_ (.fma (v# 0) (.f32 wP1) (v# 2))
-    (.let_ (.mul (v# 1) (.f32 wP2))
-    (.let_ (.fma (v# 2) (.f32 wP3) (.fma (v# 2) (.f32 wP2) (.neg (v# 0))))
-    (.let_ (.sub (v# 2) (v# 1))
-    (.let_ (.sub (.sub (.sub (v# 3) (v# 0)) (v# 2)) (v# 1))
-    (.let_ (.bits (v# 6))
+    (.note (.rem "\nReduction: x = j*pi/2 + (hi + lo), j = x*2/pi rounded by the shifter.") <|
+    .let_ "t" (.fma (v# 0) (.f32 wIP) (.f32 wSH))
+    (.let_ "j" (.sub (v# 0) (.f32 wSH))
+    (.note (.rem "pi/2 = p1 + p2 + p3; r1 = x - j*p1, ph + m = j*(p2 + p3).") <|
+    .let_ "r1" (.fma (v# 0) (.f32 wP1) (v# 2))
+    (.let_ "ph" (.mul (v# 1) (.f32 wP2))
+    (.let_ "m" (.fma (v# 2) (.f32 wP3) (.fma (v# 2) (.f32 wP2) (.neg (v# 0))))
+    (.let_ "hi" (.sub (v# 2) (v# 1))
+    (.let_ "lo" (.sub (.sub (.sub (v# 3) (v# 0)) (v# 2)) (v# 1))
+    (.let_ "q" (.bits (v# 6))
       (sinQKIR wMH wONE sc scs cc ccs)))))))))
 
 theorem sinQIR_eval (pool : Nat → Binary32) (wT wIP wSH wP1 wP2 wP3 wMH wONE sc : Nat)

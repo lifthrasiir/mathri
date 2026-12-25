@@ -83,13 +83,13 @@ def coshInQF (f : Bool) (T : List (BitVec 64)) (slow : Binary64 → Binary64 × 
 /-- `sinh_in`. -/
 def sinhInQFn (f : Bool) (T : List (BitVec 64)) (slow : Fn1DI) (slowName name : String) : Fn1DI :=
   ⟨name, quickShellIR wQuickLoS wWideHi
-    (.let_ (absIR64 (v# 0)) (wKerIR f true T
+    (.let_ "l" (absIR64 (v# 0)) (wKerIR f true T
       -- h': [h', l, h, S, …, x]
-      (.let_ (.ofBits64 (.xor (.bits64 (v# 1)) (.and (.bits64 (v# 20)) (.word wSgn64))))
+      (.let_ "hp" (.ofBits64 (.xor (.bits64 (v# 1)) (.and (.bits64 (v# 20)) (.word wSgn64))))
       -- l': [l', h', l, h, S, …, x]
-      (.let_ (.ofBits64 (.xor (.bits64 (v# 1)) (.and (.bits64 (v# 21)) (.word wSgn64))))
+      (.let_ "lp" (.ofBits64 (.xor (.bits64 (v# 1)) (.and (.bits64 (v# 21)) (.word wSgn64))))
       -- g: [g, l', h', l, h, S, …, x]
-      (.let_ (.mul64 (v# 4) (.f64 (wGW f)))
+      (.let_ "g" (.mul64 (v# 4) (.f64 (wGW f)))
         (nbrABGIR (.succ (.succ .zero)) (.succ (.succ .zero)) (.succ .zero) .zero
           (slow.cold slowName (v# 26))))))))
     (slow.far slowName (v# 0))⟩
@@ -97,11 +97,11 @@ def sinhInQFn (f : Bool) (T : List (BitVec 64)) (slow : Fn1DI) (slowName name : 
 /-- `cosh_in`. -/
 def coshInQFn (f : Bool) (T : List (BitVec 64)) (slow : Fn1DI) (slowName name : String) : Fn1DI :=
   ⟨name, quickShellIR wQuickLoC wWideHi
-    (.let_ (absIR64 (v# 0)) (wKerIR f false T
+    (.let_ "" (absIR64 (v# 0)) (wKerIR f false T
       (nbrABIR (wNbrC f) (.succ .zero) (.succ .zero) .zero (slow.cold slowName (v# 23)))))
     (.ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word wQuickLoC))
-      (.let_ (.ofBits64 (.word 0x3ff0000000000000#64))
-        (.let_ (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)) endsSIR))
+      (.let_ "" (.ofBits64 (.word 0x3ff0000000000000#64))
+        (.let_ "" (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)) endsSIR))
       (slow.far slowName (v# 0)))⟩
 
 theorem sinhInQFn_run (f : Bool) (T : List (BitVec 64)) (slow : Fn1DI) (slowName name : String) (x : Binary64) :

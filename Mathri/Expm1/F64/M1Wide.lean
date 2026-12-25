@@ -86,19 +86,19 @@ def m1MacIR (fma : Bool) {Γ : List Ty} (t q c : Exp Γ .f64) : Exp Γ .f64 :=
 /-- `A`, `b = A - t` and `e`, then `c` on `[e, b, A, …]`. -/
 def m1EIR {Γ : List Ty} {τ : Ty} (t : Var Γ .f64) (c : Exp (.f64 :: .f64 :: .f64 :: Γ) τ) : Exp Γ τ :=
   -- A: [A, …]
-  .let_ (.add64 (.var t) (.f64 wM1))
+  .let_ "A" (.add64 (.var t) (.f64 wM1))
   -- b: [b, A, …]
-  (.let_ (.sub64 (v# 0) (.var t.succ))
+  (.let_ "b" (.sub64 (v# 0) (.var t.succ))
   -- e: [e, b, A, …]
-  (.let_ (.add64 (.sub64 (.var t.succ.succ) (.sub64 (v# 1) (v# 0))) (.sub64 (.f64 wM1) (v# 0))) c))
+  (.let_ "e" (.add64 (.sub64 (.var t.succ.succ) (.sub64 (v# 1) (v# 0))) (.sub64 (.f64 wM1) (v# 0))) c))
 
 /-- The fast path of the correctly rounded program. -/
 def m1WCRIR (fma : Bool) (K : M1Ker) (D : Nat) (slow : Fn1D) (slowName : String) : Exp [.f64] .f64 :=
   (K.ir (m1EIR K.t
     -- d: [d, e, b, A, …]
-    (.let_ (.mul64 (.var K.t.succ.succ.succ) (.f64 D))
+    (.let_ "d" (.mul64 (.var K.t.succ.succ.succ) (.f64 D))
     -- y: [y, d, e, b, A, …]
-    (.let_ (.add64 (v# 3) (m1MacIR fma (.var K.t.succ.succ.succ.succ) (.var K.q.succ.succ.succ.succ)
+    (.let_ "y" (.add64 (v# 3) (m1MacIR fma (.var K.t.succ.succ.succ.succ) (.var K.q.succ.succ.succ.succ)
         (.sub64 (v# 1) (v# 0))))
       (.ite (.eq (.bits64 (v# 0)) (.bits64 (.add64 (v# 4)
           (m1MacIR fma (.var K.t.succ.succ.succ.succ.succ) (.var K.q.succ.succ.succ.succ.succ)
@@ -123,12 +123,12 @@ def m1WInFn (fma : Bool) (K : M1Ker) (lo hi hn : BitVec 64) (D : Nat) (slow : Fn
   ⟨name, m1Shell2IR lo hi hn
     (K.ir (m1EIR K.t
       -- w: [w, e, b, A, …]
-      (.let_ (.sub64 (Mathri.F64.nbrHalfIR wNbrMW (v# 2)) (.mul64 (.var K.t.succ.succ.succ) (.f64 D)))
+      (.let_ "w" (.sub64 (Mathri.F64.nbrHalfIR wNbrMW (v# 2)) (.mul64 (.var K.t.succ.succ.succ) (.f64 D)))
       -- lo: [lo, w, e, b, A, …]
-      (.let_ (.add64 (v# 3) (m1MacIR fma (.var K.t.succ.succ.succ.succ) (.var K.q.succ.succ.succ.succ)
+      (.let_ "lo" (.add64 (v# 3) (m1MacIR fma (.var K.t.succ.succ.succ.succ) (.var K.q.succ.succ.succ.succ)
           (.sub64 (v# 1) (v# 0))))
       -- hi: [hi, lo, w, e, b, A, …]
-      (.let_ (.add64 (v# 4) (m1MacIR fma (.var K.t.succ.succ.succ.succ.succ)
+      (.let_ "hi" (.add64 (v# 4) (m1MacIR fma (.var K.t.succ.succ.succ.succ.succ)
           (.var K.q.succ.succ.succ.succ.succ) (.add64 (v# 2) (v# 1))))
         (Mathri.F64.nbrEndSIR (slow.cold slowName (.var K.x.succ.succ.succ.succ.succ.succ))))))))
     slow.body⟩

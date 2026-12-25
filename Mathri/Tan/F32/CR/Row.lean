@@ -49,17 +49,19 @@ def ktan (i4 : BitVec 32) (r : Binary64) : Binary64 :=
 
 /-- The entry `i` past `a`. -/
 def ctIR {Γ : List Ty} (a : Exp Γ .u32) (i : BitVec 32) : Exp Γ .f64 :=
-  .ofBits64 (.table TT (.iadd a (.word i)))
+  .ofBits64 (.table "" TT (.iadd a (.word i)))
 
 /-- The kernel, with the row's first entry at variable 0 and `r` at variable 1. -/
 def ktanIR {Γ : List Ty} : Exp (.u32 :: .f64 :: Γ) .f64 :=
-  .let_ (.mul64 (v# 1) (v# 1))
-  (.let_ (.fma64 (ctIR (v# 1) 1#32) (v# 2) (ctIR (v# 1) 0#32))
-  (.let_ (.fma64 (ctIR (v# 2) 3#32) (v# 3) (ctIR (v# 2) 2#32))
-  (.let_ (.fma64 (ctIR (v# 3) 257#32) (v# 4) (ctIR (v# 3) 256#32))
-  (.let_ (.fma64 (ctIR (v# 4) 259#32) (v# 5) (ctIR (v# 4) 258#32))
-  (.let_ (.fma64 (v# 2) (v# 4) (v# 3))
-  (.let_ (.fma64 (v# 1) (v# 5) (v# 2))
+  .note (.rem "tan(pi*(j/128 + r)) = num/den: the sine of rows j and j + 64 (the cosine) as") <|
+  .note (.rem "cubics c0 + c1*r + c2*r^2 + c3*r^3. One division, no octant or sign handling.") <|
+  .let_ "r2" (.mul64 (v# 1) (v# 1))
+  (.let_ "n01" (.fma64 (ctIR (v# 1) 1#32) (v# 2) (ctIR (v# 1) 0#32))
+  (.let_ "n23" (.fma64 (ctIR (v# 2) 3#32) (v# 3) (ctIR (v# 2) 2#32))
+  (.let_ "d01" (.fma64 (ctIR (v# 3) 257#32) (v# 4) (ctIR (v# 3) 256#32))
+  (.let_ "d23" (.fma64 (ctIR (v# 4) 259#32) (v# 5) (ctIR (v# 4) 258#32))
+  (.let_ "num" (.fma64 (v# 2) (v# 4) (v# 3))
+  (.let_ "den" (.fma64 (v# 1) (v# 5) (v# 2))
     (.div64 (v# 1) (v# 0))))))))
 
 theorem ktanIR_eval {Γ : List Ty} (pool : Nat → Binary32) (i4 : BitVec 32) (r : Binary64)

@@ -38,7 +38,7 @@ theorem flatFn_fails (rest : Exp Flat .f64) (name : String) (y x : Binary64) :
 /-- `s + L` if the test accepts it, else a cold call of `R`. -/
 def z2CrSelIR (fm : Bool) (R : Fn2D) (cold : String) : Exp (.f64 :: .f64 :: Z2Rest) .f64 :=
   -- [r, L, s, …]
-  .let_ (.add64 (v# 1) (v# 0))
+  .let_ "r" (.add64 (v# 1) (v# 0))
   (.ite (.expect (.eq (.bits64 (maIR fm (.sub64 (v# 1) (.sub64 (v# 0) (v# 2))) (.f64 wCy) (v# 0)))
       (.bits64 (v# 0))) true)
     (v# 0) (R.cold cold (v# 17) (v# 16)))

@@ -59,24 +59,27 @@ noncomputable def fastAtanhKerM (fma : Bool) (m : Mode) (T : List (BitVec 64)) (
 
 /-- IR for `fastAsinhKerM`, context `[ax, …]`. -/
 def fastAsinhKerIR (fma : Bool) (T : List (BitVec 64)) {Γ : List Ty} : Exp (.u32 :: Γ) .f64 :=
-  .let_ (.ext (.ofBits (v# 0)))
-  (.let_ (.add64 (v# 0) (.sqrt64
+  .note (.rem "y = log(v) with v = a + sqrt(a^2 + 1), a = |x|; a^2 is exact in binary64") <|
+  .let_ "a" (.ext (.ofBits (v# 0)))
+  (.let_ "v" (.add64 (v# 0) (.sqrt64
       (if fma then .fma64 (v# 0) (v# 0) (.f64 wFastOne)
        else .add64 (.mul64 (v# 0) (v# 0)) (.f64 wFastOne))))
     (fastLogIR fma T))
 
 /-- IR for `fastAcoshKerM`, context `[ux, …]`. -/
 def fastAcoshKerIR (fma : Bool) (T : List (BitVec 64)) {Γ : List Ty} : Exp (.u32 :: Γ) .f64 :=
-  .let_ (.ext (.ofBits (v# 0)))
-  (.let_ (.add64 (v# 0) (.sqrt64
+  .note (.rem "y = log(v) with v = x + sqrt(x^2 - 1); x^2 is exact in binary64") <|
+  .let_ "a" (.ext (.ofBits (v# 0)))
+  (.let_ "v" (.add64 (v# 0) (.sqrt64
       (if fma then .fma64 (v# 0) (v# 0) (.f64 wFastMOne)
        else .sub64 (.mul64 (v# 0) (v# 0)) (.f64 wFastOne))))
     (fastLogIR fma T))
 
 /-- IR for `fastAtanhKerM`, context `[ax, …]`. -/
 def fastAtanhKerIR (fma : Bool) (T : List (BitVec 64)) {Γ : List Ty} : Exp (.u32 :: Γ) .f64 :=
-  .let_ (.ext (.ofBits (v# 0)))
-  (.mul64 (.let_ (.div64 (.add64 (.f64 wFastOne) (v# 0)) (.sub64 (.f64 wFastOne) (v# 0)))
+  .note (.rem "y = log(v)/2 with v = (1 + a)/(1 - a), a = |x|") <|
+  .let_ "a" (.ext (.ofBits (v# 0)))
+  (.mul64 (.let_ "v" (.div64 (.add64 (.f64 wFastOne) (v# 0)) (.sub64 (.f64 wFastOne) (v# 0)))
     (fastLogIR fma T)) (.f64 wHalf))
 
 /-- `acoshf` shell around `ker`, with `.abs` on the rounded result so `acoshf(1) = +0.0` in all modes. -/
@@ -89,36 +92,49 @@ def acoshfAbsGB (m : Mode) (ker : BitVec 32 → Binary64) (x : Binary32) : Binar
 
 /-- Fast `asinhf` program. -/
 def fastAsinhfIR (fma : Bool) (T : List (BitVec 64)) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  .note (.rem "asinhf, faithful in every rounding mode: a short binary64 logarithm, one") <|
+  .note (.rem "rounding to float (absolute value taken), then the sign of x") <|
+  .let_ "ux" (.bits (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
   (.ite (.ult (v# 0) (.word 0x7f800000#32))
-    (.ite (.ult (v# 0) (.word 0x39800000#32))
+    (.note (.rem "\nfinite x: |x| < 2^-12 returns x (underflow raised for a subnormal x)") <|
+    .ite (.ult (v# 0) (.word 0x39800000#32))
       (.flag .underflow (v# 2) (v# 2))
       (.ofBits (.xor (.bits (.abs (F32.rndBIR (fastAsinhKerIR fma T))))
         (.and (v# 1) (.word 0x80000000#32)))))
-    (.ite (.ult (v# 0) (.word 0x7f800001#32))
+    (.note (.rem "\n+-inf returns inf with the sign of x, NaN returns the quiet NaN") <|
+    .ite (.ult (v# 0) (.word 0x7f800001#32))
       (.ofBits (.xor (.word 0x7f800000#32) (.and (v# 1) (.word 0x80000000#32))))
       (.ofBits (.word 0x7fc00000#32)))))
 
 /-- Fast `acoshf` program (`.abs` guarantees `+0.0` at `1.0` in all rounding modes). -/
 def fastAcoshfIR (fma : Bool) (T : List (BitVec 64)) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
+  .note (.rem "acoshf, faithful in every rounding mode: for finite x >= 1 a short binary64") <|
+  .note (.rem "logarithm and one rounding to float; fabs makes acosh(1) = +0 also when rounding") <|
+  .note (.rem "down. ux - bits(1) < 0x40000000 (unsigned) selects 1 <= x < inf.") <|
+  .let_ "ux" (.bits (v# 0))
   (.ite (.ult (.isub (v# 0) (.word 0x3f800000#32)) (.word 0x40000000#32))
     (.abs (F32.rndBIR (fastAcoshKerIR fma T)))
-    (.ite (.ult (.isub (v# 0) (.word 0x3f800000#32)) (.word 0x40000001#32))
+    (.note (.rem "\n+inf returns +inf; x < 1 or NaN returns a quiet NaN") <|
+    .ite (.ult (.isub (v# 0) (.word 0x3f800000#32)) (.word 0x40000001#32))
       (.ofBits (.word 0x7f800000#32))
       (.flag .invalid (v# 1) (.ofBits (.word 0x7fc00000#32)))))
 
 /-- Fast `atanhf` program. -/
 def fastAtanhfIR (fma : Bool) (T : List (BitVec 64)) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  .note (.rem "atanhf, faithful in every rounding mode: a short binary64 logarithm, one") <|
+  .note (.rem "rounding to float (absolute value taken), then the sign of x") <|
+  .let_ "ux" (.bits (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
   (.ite (.ult (v# 0) (.word 0x3f800000#32))
-    (.ite (.ult (v# 0) (.word 0x39800000#32))
+    (.note (.rem "\n|x| < 1: |x| < 2^-12 returns x (underflow raised for a subnormal x)") <|
+    .ite (.ult (v# 0) (.word 0x39800000#32))
       (.flag .underflow (v# 2) (v# 2))
       (.ofBits (.xor (.bits (.abs (F32.rndBIR (fastAtanhKerIR fma T))))
         (.and (v# 1) (.word 0x80000000#32)))))
-    (.ite (.ult (v# 0) (.word 0x3f800001#32))
+    (.note (.rem "\n|x| = 1: inf with the sign of x, raising divide-by-zero; |x| > 1 or NaN:") <|
+    .note (.rem "quiet NaN") <|
+    .ite (.ult (v# 0) (.word 0x3f800001#32))
       (.flag .divByZero (.f32 0)
         (.ofBits (.xor (.word 0x7f800000#32) (.and (v# 1) (.word 0x80000000#32)))))
       (.flag .invalid (v# 2) (.ofBits (.word 0x7fc00000#32))))))

@@ -34,6 +34,7 @@ abbrev e10pCond (x : Binary32) : Prop :=
 
 /-- The whole program: `fast` on `|x| < 37.5`, `slow` otherwise. -/
 def e10pLIR (fast slow : Exp [.f32] .f32) : Exp [.f32] .f32 :=
+  .note (.rem "Fast path for |x| < 37.5; else (also NaN, inf) the slow program.") <|
   .ite (.ult (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word 0x42160000#32)) fast slow
 
 /-- The function an instance names. -/
@@ -126,10 +127,14 @@ theorem rel_ulp {v : ℝ} {X : ℝ} (hX : 0 < X) {ε : ℝ} {N : ℤ} (hε : ε 
 def e10pFastLIR {Γ : List Ty} (ker : ∀ {Δ : List Ty}, Exp (.f32 :: Δ) .f32) :
     Exp (.f32 :: Γ) .f32 :=
   -- t: context [t, x]
-  .let_ (.fma (v# 0) (.f32 0x40549a78) (.f32 0x4b400000))
+  .note (.rem "Reduction: 10^x = 2^n * 10^r.") <|
+  .note (.rem "Adding 1.5*2^23 leaves the integer n in the low bits of t.") <|
+  .let_ "t" (.fma (v# 0) (.f32 0x40549a78) (.f32 0x4b400000))
   -- r: context [r, t, x]
-  (.let_ (.fma (.sub (v# 0) (.f32 0x4b400000)) (.f32 0xbe9a209b) (v# 1))
-    (.mul ker (.ofBits (.shl (.iadd (.bits (v# 1)) (.word wK)) 23))))
+  (.note (.rem "r = x - n*log10(2) by one FMA.") <|
+    .let_ "r" (.fma (.sub (v# 0) (.f32 0x4b400000)) (.f32 0xbe9a209b) (v# 1))
+    (.note (.rem "The result is kernel(r) * 2^n, the power added to the exponent field.") <|
+      .mul ker (.ofBits (.shl (.iadd (.bits (v# 1)) (.word wK)) 23))))
 
 theorem e10pFastLIR_run {ker : ∀ {Δ : List Ty}, Exp (.f32 :: Δ) .f32} {K : Binary32 → Binary32}
     (hker : ∀ {Δ : List Ty} (r : Binary32) (ρ : Env Δ),

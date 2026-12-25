@@ -88,38 +88,42 @@ private theorem c64_Gm {low g8 : ℕ} (hl : low < 2 ^ 256) :
 /-- The reduction, from the word `xb` of `|x|`: the word of `j`, a word that is `0` when the reduced
 argument is negative and `1` otherwise, and the 7 limbs of `f`. -/
 def gRedB (Bn : ℕ) (xb : ℕ) : Gen (ℕ × ℕ × List ℕ) := do
-  let mask ← Gen.emit (.const 0xffffffff)
-  let one ← Gen.emit (.const 1)
-  let e ← Gen.emit (.shr xb 52)
-  let lo ← Gen.emit (.and xb mask)
-  let h0 ← Gen.emit (.shr xb 32)
-  let cm ← Gen.emit (.const 0xfffff)
-  let h1 ← Gen.emit (.and h0 cm)
-  let cb ← Gen.emit (.const 0x100000)
-  let hi ← Gen.emit (.add h1 cb)
-  let c2046 ← Gen.emit (.const 2046)
-  let s ← Gen.emit (.sub c2046 e)
-  let q ← Gen.emit (.shr s 5)
-  let c31 ← Gen.emit (.const 31)
-  let r ← Gen.emit (.and s c31)
-  let src ← tabLimbs (digitTab Bn 64) q 0 10
-  let W ← shrWin mask r src
-  let prod ← mulLimbs mask [lo, hi] W
-  let c23 ← Gen.emit (.const 0x800000)
-  let g8a ← Gen.emit (.add (prod.getD 8 0) c23)
-  let g8 ← Gen.emit (.and g8a mask)
-  let j ← Gen.emit (.shr g8 24)
-  let b23 ← Gen.emit (.shr g8 23)
-  let bit ← Gen.emit (.and b23 one)
-  let c7f ← Gen.emit (.const 0x7fffff)
-  let top ← Gen.emit (.and g8 c7f)
-  let cff ← Gen.emit (.const 0xffffff)
-  let gmt ← Gen.emit (.and g8 cff)
-  let h279 ← constLimbs (2 ^ 279) 9
-  let dn ← subLimbs mask one h279 (prod.take 8 ++ [gmt])
-  let D ← selLimbs bit (prod.take 8 ++ [top]) (dn.take 9)
-  let c24 ← Gen.emit (.const 24)
-  let f ← shrWin mask c24 (D.drop 1)
+  let mask ⇐ Gen.noted "Mantissa as limbs lo, hi of m = 2^52 + fraction." <|
+    Gen.emit (.const 0xffffffff)
+  let one ⇐ Gen.emit (.const 1)
+  let e ⇐ Gen.emit (.shr xb 52)
+  let lo ⇐ Gen.emit (.and xb mask)
+  let h0 ⇐ Gen.emit (.shr xb 32)
+  let cm ⇐ Gen.emit (.const 0xfffff)
+  let h1 ⇐ Gen.emit (.and h0 cm)
+  let cb ⇐ Gen.emit (.const 0x100000)
+  let hi ⇐ Gen.emit (.add h1 cb)
+  let c2046 ⇐ Gen.noted "\nWindow W: 288 bits of the constant B from bit s = 2046 - e on." <|
+    Gen.emit (.const 2046)
+  let s ⇐ Gen.emit (.sub c2046 e)
+  let q ⇐ Gen.emit (.shr s 5)
+  let c31 ⇐ Gen.emit (.const 31)
+  let r ⇐ Gen.emit (.and s c31)
+  let src ⇐ tabLimbs "" (digitTab Bn 64) q 0 10
+  let W ⇐ shrWin mask r src
+  let prod ⇐ Gen.noted "\nG = m*W + 2^279 mod 2^288: |x|*B/2^1251 = K+phi, K = G/2^280 % 256." <|
+    mulLimbs mask [lo, hi] W
+  let c23 ⇐ Gen.emit (.const 0x800000)
+  let g8a ⇐ Gen.emit (.add (prod.getD 8 0) c23)
+  let g8 ⇐ Gen.emit (.and g8a mask)
+  let j ⇐ Gen.noted "Index j = K mod 256; bit = 0 where phi < 0." <| Gen.emit (.shr g8 24)
+  let b23 ⇐ Gen.emit (.shr g8 23)
+  let bit ⇐ Gen.emit (.and b23 one)
+  let c7f ⇐ Gen.emit (.const 0x7fffff)
+  let top ⇐ Gen.emit (.and g8 c7f)
+  let cff ⇐ Gen.emit (.const 0xffffff)
+  let gmt ⇐ Gen.emit (.and g8 cff)
+  let h279 ⇐ Gen.noted "\nD = |G mod 2^280 - 2^279| (select by bit), f = D >> 56: |phi| * 2^224." <|
+    constLimbs (2 ^ 279) 9
+  let dn ⇐ subLimbs mask one h279 (prod.take 8 ++ [gmt])
+  let D ⇐ selLimbs bit (prod.take 8 ++ [top]) (dn.take 9)
+  let c24 ⇐ Gen.emit (.const 24)
+  let f ⇐ shrWin mask c24 (D.drop 1)
   return (j, bit, f)
 
 theorem gRedB_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) (Bn : ℕ) {xb e mant : ℕ} {X : BitVec 64}

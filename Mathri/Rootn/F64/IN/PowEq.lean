@@ -231,27 +231,29 @@ def ctzTab : List (BitVec 64) :=
 
 /-- `ctz(m)` for the word `m ≠ 0`. -/
 def gCtz (zr m : ℕ) : Gen ℕ := do
-  let nm ← Gen.emit (.sub zr m)
-  let lb ← Gen.emit (.and m nm)
-  let cD ← Gen.emit (.const 0x03f79d71b4ca8b09)
-  let p ← Gen.emit (.mul lb cD)
-  let i ← Gen.emit (.shr p 58)
-  Gen.emit (.tab ctzTab i)
+  let nm ⇐ Gen.noted "Count trailing zeros: isolate the lowest bit, then de Bruijn lookup"
+    (Gen.emit (.sub zr m))
+  let lb ⇐ Gen.emit (.and m nm)
+  let cD ⇐ Gen.emit (.const 0x03f79d71b4ca8b09)
+  let p ⇐ Gen.emit (.mul lb cD)
+  let i ⇐ Gen.emit (.shr p 58)
+  Gen.emit (.tab "" ctzTab i)
 
 /-- `min(a·b, 2^55)` for the words `a, b ≤ 2^55`: the product in 2×2 limbs. -/
 def gSatMul (mask zr a b : ℕ) : Gen ℕ := do
-  let a0 ← Gen.emit (.and a mask)
-  let a1 ← Gen.emit (.shr a 32)
-  let b0 ← Gen.emit (.and b mask)
-  let b1 ← Gen.emit (.shr b 32)
-  let P ← mulLimbs mask [a0, a1] [b0, b1]
-  let h ← Gen.emit (.or (P.getD 2 0) (P.getD 3 0))
-  let hi ← Gen.emit (.shl (P.getD 1 0) 32)
-  let lo ← Gen.emit (.or hi (P.getD 0 0))
-  let cap ← Gen.emit (.const 0x80000000000000)
-  let big ← Gen.emit (.ltu cap lo)
-  let ovf ← Gen.emit (.ltu zr h)
-  let o ← Gen.emit (.or big ovf)
+  let a0 ⇐ Gen.noted "a*b in 32-bit halves, saturated at 2^55"
+    (Gen.emit (.and a mask))
+  let a1 ⇐ Gen.emit (.shr a 32)
+  let b0 ⇐ Gen.emit (.and b mask)
+  let b1 ⇐ Gen.emit (.shr b 32)
+  let P ⇐ mulLimbs mask [a0, a1] [b0, b1]
+  let h ⇐ Gen.emit (.or (P.getD 2 0) (P.getD 3 0))
+  let hi ⇐ Gen.emit (.shl (P.getD 1 0) 32)
+  let lo ⇐ Gen.emit (.or hi (P.getD 0 0))
+  let cap ⇐ Gen.emit (.const 0x80000000000000)
+  let big ⇐ Gen.emit (.ltu cap lo)
+  let ovf ⇐ Gen.emit (.ltu zr h)
+  let o ⇐ Gen.emit (.or big ovf)
   Gen.emit (.sel o cap lo)
 
 /-- `powSat z n` for `n < 64`: square and multiply on the 6 bits of `n`. -/
@@ -259,71 +261,76 @@ def gPowSat (mask zr one n : ℕ) : ℕ → ℕ → ℕ → Gen ℕ
   | 0, p, _ => pure p
   | k + 1, p, s => do
       let i := 6 - (k + 1)
-      let b0 ← Gen.emit (.shr n i)
-      let b ← Gen.emit (.and b0 one)
-      let ps ← gSatMul mask zr p s
-      let p' ← Gen.emit (.sel b ps p)
-      let s' ← gSatMul mask zr s s
+      let b0 ⇐ Gen.emit (.shr n i)
+      let b ⇐ Gen.emit (.and b0 one)
+      let ps ⇐ gSatMul mask zr p s
+      let p' ⇐ Gen.emit (.sel b ps p)
+      let s' ⇐ gSatMul mask zr s s
       gPowSat mask zr one n k p' s'
 
 /-- `x ≠ y` as `1`/`0`. -/
 def gNe (zr x y : ℕ) : Gen ℕ := do
-  let d ← Gen.emit (.xor x y)
+  let d ⇐ Gen.emit (.xor x y)
   Gen.emit (.ltu zr d)
 
 /-- **The exact check** on the words `bw`, `nw` and `gM`, `gEw = gE + 4096`: `1` or `0`. -/
 def gPowEq (bw nw gM gEw : ℕ) : Gen ℕ := do
-  let mask ← Gen.emit (.const 0xffffffff)
-  let zr ← Gen.emit (.const 0)
-  let one ← Gen.emit (.const 1)
+  let mask ⇐ Gen.noted "Is B^n = gM*2^gE exactly? B = Zb*2^fb and G = Mg*2^eg with Zb, Mg odd"
+    (Gen.emit (.const 0xffffffff))
+  let zr ⇐ Gen.emit (.const 0)
+  let one ⇐ Gen.emit (.const 1)
   -- B: significand, exponent, odd part
-  let e0 ← Gen.emit (.shr bw 52)
-  let c2047 ← Gen.emit (.const 2047)
-  let eB ← Gen.emit (.and e0 c2047)
-  let cF ← Gen.emit (.const 0xfffffffffffff)
-  let f ← Gen.emit (.and bw cF)
-  let nz ← Gen.emit (.ltu zr eB)
-  let hb ← Gen.emit (.shl nz 52)
-  let mB ← Gen.emit (.or f hb)
-  let eB1 ← Gen.emit (.sel eB eB one)
-  let vB ← gCtz zr mB
-  let Zb ← Gen.emit (.shrv mB vB)
-  let c1075 ← Gen.emit (.const (ow 1075))
-  let fb0 ← Gen.emit (.add eB1 vB)
-  let fb ← Gen.emit (.sub fb0 c1075)
+  let e0 ⇐ Gen.noted "\nB from its word: significand mB, biased exponent, then Zb and fb"
+    (Gen.emit (.shr bw 52))
+  let c2047 ⇐ Gen.emit (.const 2047)
+  let eB ⇐ Gen.emit (.and e0 c2047)
+  let cF ⇐ Gen.emit (.const 0xfffffffffffff)
+  let f ⇐ Gen.emit (.and bw cF)
+  let nz ⇐ Gen.emit (.ltu zr eB)
+  let hb ⇐ Gen.emit (.shl nz 52)
+  let mB ⇐ Gen.emit (.or f hb)
+  let eB1 ⇐ Gen.emit (.sel eB eB one)
+  let vB ⇐ gCtz zr mB
+  let Zb ⇐ Gen.emit (.shrv mB vB)
+  let c1075 ⇐ Gen.emit (.const (ow 1075))
+  let fb0 ⇐ Gen.emit (.add eB1 vB)
+  let fb ⇐ Gen.emit (.sub fb0 c1075)
   -- G: odd part
-  let vG ← gCtz zr gM
-  let Mg ← Gen.emit (.shrv gM vG)
-  let c4096 ← Gen.emit (.const (ow 4096))
-  let eg0 ← Gen.emit (.add gEw vG)
-  let eg ← Gen.emit (.sub eg0 c4096)
+  let vG ⇐ Gen.noted "\nG: odd part Mg and exponent eg"
+    (gCtz zr gM)
+  let Mg ⇐ Gen.emit (.shrv gM vG)
+  let c4096 ⇐ Gen.emit (.const (ow 4096))
+  let eg0 ⇐ Gen.emit (.add gEw vG)
+  let eg ⇐ Gen.emit (.sub eg0 c4096)
   -- the exponents
-  let cH ← Gen.emit (.const 0x7fffffffffffffff)
-  let ng ← Gen.emit (.ltu cH nw)
-  let mn ← Gen.emit (.sub zr nw)
-  let an ← Gen.emit (.sel ng mn nw)
-  let c2100 ← Gen.emit (.const (ow 2100))
-  let sm ← Gen.emit (.ltu an c2100)
-  let fz ← Gen.emit (.ltu zr fb)
-  let nfz ← Gen.emit (.xor fz one)
-  let okS ← Gen.emit (.or nfz sm)
-  let pr ← Gen.emit (.mul nw fb)
-  let dE ← gNe zr pr eg
-  let eqE ← Gen.emit (.xor dE one)
-  let okE ← Gen.emit (.and eqE okS)
+  let cH ⇐ Gen.noted "\nExponents: n*fb = eg; |n| < 2100 makes the product exact (or fb = 0)"
+    (Gen.emit (.const 0x7fffffffffffffff))
+  let ng ⇐ Gen.emit (.ltu cH nw)
+  let mn ⇐ Gen.emit (.sub zr nw)
+  let an ⇐ Gen.emit (.sel ng mn nw)
+  let c2100 ⇐ Gen.emit (.const (ow 2100))
+  let sm ⇐ Gen.emit (.ltu an c2100)
+  let fz ⇐ Gen.emit (.ltu zr fb)
+  let nfz ⇐ Gen.emit (.xor fz one)
+  let okS ⇐ Gen.emit (.or nfz sm)
+  let pr ⇐ Gen.emit (.mul nw fb)
+  let dE ⇐ gNe zr pr eg
+  let eqE ⇐ Gen.emit (.xor dE one)
+  let okE ⇐ Gen.emit (.and eqE okS)
   -- the significands
-  let z1 ← gNe zr Zb one
-  let m1 ← gNe zr Mg one
-  let o1 ← Gen.emit (.or z1 m1)
-  let both1 ← Gen.emit (.xor o1 one)
-  let n1 ← Gen.emit (.sub nw one)
-  let c34 ← Gen.emit (.const (ow 34))
-  let le34 ← Gen.emit (.ltu n1 c34)
-  let pS ← gPowSat mask zr one nw 6 one Zb
-  let dP ← gNe zr pS Mg
-  let eqP ← Gen.emit (.xor dP one)
-  let okP ← Gen.emit (.and le34 eqP)
-  let okM ← Gen.emit (.or both1 okP)
+  let z1 ⇐ Gen.noted "\nOdd parts: both 1, or 0 < n <= 34 and Zb^n = Mg"
+    (gNe zr Zb one)
+  let m1 ⇐ gNe zr Mg one
+  let o1 ⇐ Gen.emit (.or z1 m1)
+  let both1 ⇐ Gen.emit (.xor o1 one)
+  let n1 ⇐ Gen.emit (.sub nw one)
+  let c34 ⇐ Gen.emit (.const (ow 34))
+  let le34 ⇐ Gen.emit (.ltu n1 c34)
+  let pS ⇐ gPowSat mask zr one nw 6 one Zb
+  let dP ⇐ gNe zr pS Mg
+  let eqP ⇐ Gen.emit (.xor dP one)
+  let okP ⇐ Gen.emit (.and le34 eqP)
+  let okM ⇐ Gen.emit (.or both1 okP)
   Gen.emit (.and okE okM)
 
 /-! ## The word program is the model -/
@@ -987,10 +994,10 @@ theorem gPowEq_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {bw nw gM gEw : ℕ} {
 
 /-- The inputs `inp 0` (`bw`), `inp 1` (`n`), `inp 2` (`gM`), `inp 3` (`gE + 4096`). -/
 def gPowEqX : Gen ℕ := do
-  let bw ← Gen.emit (.inp 0)
-  let nw ← Gen.emit (.inp 1)
-  let gM ← Gen.emit (.inp 2)
-  let gE ← Gen.emit (.inp 3)
+  let bw ⇐ Gen.emit (.inp 0)
+  let nw ⇐ Gen.emit (.inp 1)
+  let gM ⇐ Gen.emit (.inp 2)
+  let gE ⇐ Gen.emit (.inp 3)
   gPowEq bw nw gM gE
 
 /-- The exact check as MathriIR, on the four words on top of the context. -/

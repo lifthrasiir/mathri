@@ -42,8 +42,11 @@ def atanfGW (R : Binary64 → Binary32) (ker : BitVec 32 → Binary64) (x : Bina
 def atanfIRN (ker : Exp [.u32, .u32, .f32] .f64)
     (rd : Exp [.u32, .u32, .f32] .f64 → Exp [.u32, .u32, .f32] .f32) : Exp [.f32] .f32 :=
   -- [ux, x], then [ax, ux, x]
-  .let_ (.bits (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  .note (.rem "atanf: |x| < 2^-12 returns x (underflow flag); finite x is the binary64 kernel on
+      |x| rounded to binary32, made nonnegative and given the sign of x; +-inf gives +-pi/2,
+      NaN gives NaN.") <|
+  .let_ "ux" (.bits (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
   (.ite (.ult (v# 0) (.word 0x39800000#32))
     (.flag .underflow (v# 2) (v# 2))
     (.ite (.ult (v# 0) (.word 0x7f800000#32))

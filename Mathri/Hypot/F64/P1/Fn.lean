@@ -31,7 +31,7 @@ set_option exponentiation.threshold 2000
 /-- The kernel past the test of the arguments, `far` off the range. -/
 def p1BodyIR (far : Fn2D) : Exp [.f64, .f64] .f64 :=
   -- r: [r, y, x]
-  .let_ (.add64 (.mul64 (v# 1) (v# 1)) (.mul64 (v# 0) (v# 0)))
+  .let_ "r" (.add64 (.mul64 (v# 1) (v# 1)) (.mul64 (v# 0) (v# 0)))
   (.ite (.expect (.ult (.isub (.bits64 (v# 0)) (.word 0x07b0000000000000#64))
       (.word 0x76c0000000000000#64)) true)
     (.sqrt64 (v# 0)) (far.plain "hypot_p1_far" (v# 2) (v# 1)))

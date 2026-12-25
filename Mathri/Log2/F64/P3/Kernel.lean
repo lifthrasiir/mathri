@@ -28,7 +28,8 @@ def q5f (c1 c2 c3 c4 c5 : Nat) (w w2 : Binary64) : Binary64 :=
 /-- `q`, on `[w2, w, …]`. -/
 def q5IR (c1 c2 c3 c4 c5 : Nat) {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) .f64 :=
   -- w4: [w2, w]
-  .let_ (.mul64 (v# 0) (v# 0))
+  .note (.rem "q = C1 + C2*w + C3*w^2 + C4*w^3 + C5*w^4 by Estrin's scheme.") <|
+  .let_ "w4" (.mul64 (v# 0) (v# 0))
   -- [w4, w2, w]
   (.fma64 (v# 0) (.f64 c5)
     (.fma64 (v# 1) (.fma64 (v# 2) (.f64 c4) (.f64 c3)) (.fma64 (v# 2) (.f64 c2) (.f64 c1))))

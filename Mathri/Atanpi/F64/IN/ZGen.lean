@@ -41,7 +41,7 @@ def pair (Th Tl : List (BitVec 64)) (x : Binary64) : Binary64 × Binary64 :=
 /-- Its program, on `[|x|'s word, x's word, x]`. -/
 def pairIR (Th Tl : List (BitVec 64)) : Exp [.u64, .u64, .f64] (.tup [.f64, .f64]) :=
   -- [a, ax, ux, x]
-  .let_ (.ofBits64 (v# 0))
+  .let_ "a" (.ofBits64 (v# 0))
   (sgnPairIR (.ite (.expect (.ult (.bits64 (v# 0)) (.word 0x3f70200000000000#64)) false) ap64KZ0IR
     (ap64KYIR Th Tl)))
 

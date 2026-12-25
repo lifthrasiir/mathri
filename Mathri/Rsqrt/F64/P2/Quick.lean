@@ -31,10 +31,10 @@ def sideF (slow : Binary64 → Binary64) (x : Binary64) : Binary64 := if fRange 
 runs it too: `√x·(1/x)` would raise invalid at `±0` and overflow at a subnormal `x`. -/
 def sideFn (slow : Fn1D) (slowName name : String) : Fn1D := ⟨name,
   -- c: [c, x]
-  .let_ (.ult (.isub (.bits64 (v# 0)) (.word 0x07b0000000000000#64)) (.word 0x76c0000000000000#64))
+  .let_ "c" (.ult (.isub (.bits64 (v# 0)) (.word 0x07b0000000000000#64)) (.word 0x76c0000000000000#64))
   (.ite (.expect (v# 0) true)
     -- z: [z, c, x]
-    (.let_ (.ite (v# 0) (v# 1) (.f64 wOne64))
+    (.let_ "z" (.ite (v# 0) (v# 1) (.f64 wOne64))
       (.mul64 (.sqrt64 (v# 0)) (.div64 (.f64 wOne64) (v# 0))))
     (slow.cold slowName (v# 1)))⟩
 

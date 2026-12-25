@@ -43,22 +43,30 @@ noncomputable def l1InF (m : Mode) (W : CPWords) (E : List (Nat × Nat)) (x : Bi
 
 /-- The MathriIR of `mathri_log10p1f_in`. -/
 def l1InIR (W : CPWords) (E : List (Nat × Nat)) (H : ExHash) : Exp [.f32] (.tup [.f32, .f32]) :=
+  .note (.rem "Interval [lo, hi] enclosing log10(1 + x), in every rounding mode.") <|
   -- [ux, x]
-  .let_ (.bits (v# 0))
+  .let_ "ux" (.bits (v# 0))
   (.ite (.ult (v# 0) (.word 0xbf800000#32))
     (.ite (.ult (.isub (.and (v# 0) (.word 0x7fffffff#32)) (.word 3#32)) (.word 0x7f7ffffd#32))
       -- [slot, ux, x]
-      (.let_ (.and (.shr (v# 0) 24) (.word 15#32))
-        (.ite (.eq (v# 1) (.table exW (v# 0)))
-          (.let_ (.ofBits (.table exK (v# 0))) (.tcons (v# 0) (.tcons (v# 0) .tnil)))
+      (.note (.rem "\nExact cases x = 10^k - 1 (k = 1..7): [k, k]. Bits 24..27 of the word") <|
+       .note (.rem "index the two tables.") <|
+      .let_ "slot" (.and (.shr (v# 0) 24) (.word 15#32))
+        (.ite (.eq (v# 1) (.table "" exW (v# 0)))
+          (.let_ "k" (.ofBits (.table "" exK (v# 0))) (.tcons (v# 0) (.tcons (v# 0) .tnil)))
           -- [sw, slot, ux, x], then [key, sw, slot, ux, x]
-          (.let_ (.isub (.word 0#32) (.shr (v# 1) 31)) (.let_ (v# 2)
+          (.note (.rem "sw: all ones for negative x, else zero. The ends are those of +-K,") <|
+           .note (.rem "with the sign of x, or of a value listed for this word.") <|
+            .let_ "sw" (.isub (.word 0#32) (.shr (v# 1) 31)) (.let_ "" (v# 2)
             (cpSTailIR H E (l1KerDIR W))))))
-      (.ite (.ult (.isub (.and (v# 0) (.word 0x7fffffff#32)) (.word 1#32)) (.word 2#32))
+      (.note (.rem "\n|x| = 2^-149 or 2^-148: the result lies between a signed zero and 2^-149.") <|
+       .ite (.ult (.isub (.and (v# 0) (.word 0x7fffffff#32)) (.word 1#32)) (.word 2#32))
         (.ite (.ult (v# 0) (.word 0x80000000#32)) (endsWIR 0#32 1#32)
           (endsWIR 0x80000001#32 0x80000000#32))
-        (.tcons (v# 1) (.tcons (v# 1) .tnil))))
-    (.ite (.eq (v# 0) (.word 0xbf800000#32)) (endsWIR 0xff800000#32 0xff800000#32)
+        (.note (.rem "+-0, +inf and NaNs of positive sign: [x, x]") <|
+          .tcons (v# 1) (.tcons (v# 1) .tnil))))
+    (.note (.rem "\nx = -1: [-inf, -inf]. x < -1 and NaNs of negative sign: [NaN, NaN].") <|
+     .ite (.eq (v# 0) (.word 0xbf800000#32)) (endsWIR 0xff800000#32 0xff800000#32)
       (endsWIR 0x7fc00000#32 0x7fc00000#32)))
 
 /-- `mathri_log10p1f_in`. -/

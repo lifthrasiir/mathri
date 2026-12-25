@@ -43,28 +43,28 @@ def cnR (nf full : Bool) (T : List (BitVec 64)) (x X t : Binary64) : Binary64 :=
 
 /-- The program for `(y, r, s)` on `[n, x]`. -/
 def cnLIR (nf full : Bool) (T : List (BitVec 64)) : Exp [.u64, .f64] (.tup [.f64, .f64, .f64]) :=
-  .let_ (.cvt64 (v# 0))
-  (.let_ (.add64 (.f64 w1) (v# 2))
-  (.let_ (.sub64 (v# 0) (.f64 w1))
-  (.let_ (.add64 (.sub64 (.f64 w1) (.sub64 (v# 1) (v# 0))) (.sub64 (v# 4) (v# 0)))
+  .let_ "y" (.cvt64 (v# 0))
+  (.let_ "X" (.add64 (.f64 w1) (v# 2))
+  (.let_ "bb" (.sub64 (v# 0) (.f64 w1))
+  (.let_ "t" (.add64 (.sub64 (.f64 w1) (.sub64 (v# 1) (v# 0))) (.sub64 (v# 4) (v# 0)))
   -- ix: [t, bb, X, y, n, x]; u: [ix, t, …]; i: [u, ix, t, …]; e: [i, u, ix, t, …]
-  (.let_ (.bits64 (v# 2))
-  (.let_ (.iadd (v# 0) (.word wAdd))
-  (.let_ (.shl (.and (.shr (v# 0) 44) (.word 255#64)) 2)
-  (.let_ (.shl (.shr (v# 1) 52) 52)
+  (.let_ "ix" (.bits64 (v# 2))
+  (.let_ "u" (.iadd (v# 0) (.word wAdd))
+  (.let_ "i" (.shl (.and (.shr (v# 0) 44) (.word 255#64)) 2)
+  (.let_ "e" (.shl (.shr (v# 1) 52) 52)
   -- o: [e, i, u, ix, t, bb, X, y, n, x]; z: [o, e, i, u, ix, t, bb, X, y, n, x]
-  (.let_ (.shr (v# 2) 45)
-  (.let_ (.ofBits64 (.iadd (.isub (v# 4) (v# 1)) (.word 0x4000000000000000#64)))
+  (.let_ "o" (.shr (v# 2) 45)
+  (.let_ "z" (.ofBits64 (.iadd (.isub (v# 4) (v# 1)) (.word 0x4000000000000000#64)))
   -- z': [z, o, e, i, u, ix, t, bb, X, y, n, x]; c: [z', z, o, …]
-  (.let_ (.ite (.eq (v# 1) (.word wOne)) (v# 11) (v# 0))
-  (.let_ (.ite (.eq (v# 2) (.word wOne)) (.f64 0) (.f64 wM1))
+  (.let_ "zp" (.ite (.eq (v# 1) (.word wOne)) (v# 11) (v# 0))
+  (.let_ "c" (.ite (.eq (v# 2) (.word wOne)) (.f64 0) (.f64 wM1))
   -- r: [c, z', z, o, e, i, u, ix, t, bb, X, y, n, x]
-  (.let_ (spLIR nf (.ofBits64 (.table T (.trunc (v# 5)))) (.succ .zero) .zero)
+  (.let_ "r" (spLIR nf (.ofBits64 (.table "" T (.trunc (v# 5)))) (.succ .zero) .zero)
   -- [r, c, z', z, o, e, i, u, ix, t, bb, X, y, n, x]
   (.tcons (v# 12) (.tcons (if full then .add64 (v# 0) (.mul64 (.ite (.eq (v# 4) (.word wOne)) (.f64 0) (v# 9))
-      (.ofBits64 (.iadd (.isub (.table T (.trunc (v# 6))) (v# 5)) (.word 0x4000000000000000#64)))) else (v# 0))
+      (.ofBits64 (.iadd (.isub (.table "" T (.trunc (v# 6))) (v# 5)) (.word 0x4000000000000000#64)))) else (v# 0))
     (.tcons (.add64 (.sub64 (.ofBits64 (.iadd (.word 0x4338000000000000#64) (.shr (v# 7) 52))) (.f64 wK))
-      (.ofBits64 (.table T (.trunc (.iadd (v# 6) (.word 3#64)))))) .tnil)))))))))))))))
+      (.ofBits64 (.table "" T (.trunc (.iadd (v# 6) (.word 3#64)))))) .tnil)))))))))))))))
 
 theorem cnLIR_eval (nf full : Bool) (T : List (BitVec 64)) (x : Binary64) (n : BitVec 64) :
     (cnLIR nf full T).evalP P0 (.cons n (.cons x .nil)) = (cvt64F n,

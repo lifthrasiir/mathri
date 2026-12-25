@@ -41,21 +41,21 @@ def flatK (hi : BitVec 64) : BitVec 64 := ((hi >>> 52) <<< 52) - 0x3fe0000000000
 /-- The words, on `[x, y]`. -/
 def flatLetsIR {τ : Ty} (b : Exp Flat τ) : Exp [.f64, .f64] τ :=
   -- [uy, x, y], [ux, uy, x, y], [ay, ux, uy, x, y], [ax, ay, ux, uy, x, y]
-  .let_ (.bits64 (v# 1))
-  (.let_ (.bits64 (v# 1))
-  (.let_ (.and (v# 1) (.word 0x7fffffffffffffff#64))
-  (.let_ (.and (v# 1) (.word 0x7fffffffffffffff#64))
+  .let_ "uy" (.bits64 (v# 1))
+  (.let_ "" (.bits64 (v# 1))
+  (.let_ "" (.and (v# 1) (.word 0x7fffffffffffffff#64))
+  (.let_ "" (.and (v# 1) (.word 0x7fffffffffffffff#64))
   -- [inv, …], [lo, inv, …], [hi, lo, inv, …]
-  (.let_ (.ult (v# 0) (v# 1))
-  (.let_ (.ite (v# 0) (v# 1) (v# 2))
-  (.let_ (.ite (v# 1) (v# 3) (v# 2)) b))))))
+  (.let_ "inv" (.ult (v# 0) (v# 1))
+  (.let_ "" (.ite (v# 0) (v# 1) (v# 2))
+  (.let_ "" (.ite (v# 1) (v# 3) (v# 2)) b))))))
 
 /-- `near` below `k`, or `rest`, on `[x, y]`. -/
 def flatIR {τ : Ty} (near : Exp FlatK τ) (rest : Exp Flat τ) : Exp [.f64, .f64] τ :=
   flatLetsIR (.ite (.expect (.ult (.or (.or (.isub (v# 0) (.word 0x0380000000000000#64))
         (.isub (.word 0x7fefffffffffffff#64) (v# 0)))
         (.isub (.word 0x0370000000000000#64) (.isub (v# 0) (v# 1)))) (.word 0x8000000000000000#64)) true)
-    (.let_ (.isub (.shl (.shr (v# 0) 52) 52) (.word 0x3fe0000000000000#64)) near)
+    (.let_ "" (.isub (.shl (.shr (v# 0) 52) 52) (.word 0x3fe0000000000000#64)) near)
     rest)
 
 /-- The words of the smaller and the larger magnitude. -/

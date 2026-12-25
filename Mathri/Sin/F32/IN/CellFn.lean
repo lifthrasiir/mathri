@@ -45,10 +45,12 @@ def scpInTinyIR (cos : Bool) : Exp [.u32, .u32, .f32] (.tup [.f32, .f32]) :=
 /-- The MathriIR of the interval program. -/
 def scpInIR (cos : Bool) (W : ScpWords) (E : List (Nat × Nat)) (H : ExHash) :
     Exp [.f32] (.tup [.f32, .f32]) :=
-  .let_ (.bits (v# 0))
+  .note (.rem "Enclosure [lo, hi] of sin x or cos x: the floats rounded down and up.") <|
+  .let_ "ux" (.bits (v# 0))
   (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
     (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 wcpTiny)))
-      (.let_ (.and (v# 0) (.word 0x7fffffff#32)) (scpInTinyIR cos))
+      (.note (.rem "|x| < 2^-12: the ends are known directly.") <|
+      .let_ "ax" (.and (v# 0) (.word 0x7fffffff#32)) (scpInTinyIR cos))
       (F32.cpTail2IR H E (scpKerIR cos W)))
     (endsWIR 0x7fc00000#32 0x7fc00000#32))
 

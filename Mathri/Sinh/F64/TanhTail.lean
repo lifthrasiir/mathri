@@ -57,9 +57,9 @@ def tanhTailFn (slow : Fn1D) (slowName name : String) : Fn1D :=
 /-- The same for the interval program. -/
 def tanhTailInFn (slow : Fn1DI) (slowName name : String) : Fn1DI :=
   ⟨name, .ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word wSmallLo))
-    (.let_ (v# 0) (.let_ (.bits64 (.neg64 (v# 0))) endsSIR))
+    (.let_ "" (v# 0) (.let_ "" (.bits64 (.neg64 (v# 0))) endsSIR))
     (quickShellIR wWideHiT wInfT
-      (.let_ (sgnCIR 0x3fefffffffffffff#64) (.let_ (.bits64 (v# 0)) endsSIR))
+      (.let_ "" (sgnCIR 0x3fefffffffffffff#64) (.let_ "" (.bits64 (v# 0)) endsSIR))
       (slow.far slowName (v# 0)))⟩
 
 theorem tanhTailFn_run (slow : Fn1D) (slowName name : String) (x : Binary64) :

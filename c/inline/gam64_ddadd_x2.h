@@ -6,11 +6,14 @@
 #include "../inline/gam64_f2s_x2.h"
 
 struct mathri_gam64_ddadd_x2_r { mv_f64x2 r0; mv_f64x2 r1; };
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_gam64_ddadd_x2_r mathri_gam64_ddadd_x2(mv_f64x2 p0, mv_f64x2 p1, mv_f64x2 p2, mv_f64x2 p3, mv_mx2 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_gam64_ddadd_x2_r mathri_gam64_ddadd_x2(mv_f64x2 ah, mv_f64x2 al, mv_f64x2 bh, mv_f64x2 bl, mv_mx2 act) {
   (void)act;
-  const struct mathri_gam64_t2s_x2_r v0 = mathri_gam64_t2s_x2(p0, p2, act);
-  const struct mathri_gam64_f2s_x2_r v1 = mathri_gam64_f2s_x2(v0.r0, mv_add_f64x2(v0.r1, mv_add_f64x2(p1, p3)), act);
-  return (struct mathri_gam64_ddadd_x2_r){ v1.r0, v1.r1 };
+  // Sum of the double-doubles (ah, al) and (bh, bl).
+  const struct mathri_gam64_t2s_x2_r res = mathri_gam64_t2s_x2(ah, bh, act);
+  const mv_f64x2 s = res.r0;
+  const mv_f64x2 e = res.r1;
+  const struct mathri_gam64_f2s_x2_r res_1 = mathri_gam64_f2s_x2(s, mv_add_f64x2(e, mv_add_f64x2(al, bl)), act);
+  return (struct mathri_gam64_ddadd_x2_r){ res_1.r0, res_1.r1 };
 }
 
 #endif

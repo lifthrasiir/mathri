@@ -63,7 +63,7 @@ def k1TIR {Γ : List Ty} : Exp (.u32 :: .f64 :: Γ) .f64 :=
     (.fma64 (ctIR (v# 0) 257#32) (v# 1) (ctIR (v# 0) 256#32))
 
 def k0TIR {Γ : List Ty} : Exp (.u32 :: .f64 :: Γ) .f64 :=
-  .let_ (.fma64 (.mul64 (v# 1) (.f64 0x400a51a6625307d3)) (.mul64 (v# 1) (v# 1)) (v# 1))
+  .let_ "" (.fma64 (.mul64 (v# 1) (.f64 0x400a51a6625307d3)) (.mul64 (v# 1) (v# 1)) (v# 1))
     (.div64 (.fma64 (ctIR (v# 1) 1#32) (v# 0) (ctIR (v# 1) 0#32))
       (.fma64 (ctIR (v# 1) 257#32) (v# 0) (ctIR (v# 1) 256#32)))
 
@@ -72,9 +72,9 @@ shift of the row's index. -/
 def lowIR (C E : Nat) (sh : Nat) (zero : Bool) (k : Exp [.u32, .f64, .f32, .f32, .f32] .f64) (g : Fn1) (cold : String) :
     Exp [.f32] .f32 :=
   .ite (.expect (.ult (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 E))) true)
-    (.let_ (.add (v# 0) (.f32 C))
-    (.let_ (.sub (v# 1) (.sub (v# 0) (.f32 C)))
-      (let main := .let_ (.ext (v# 0)) (.let_ (.shl (.and (.bits (v# 2)) (.word 127#32)) sh) (.rnd k))
+    (.let_ "" (.add (v# 0) (.f32 C))
+    (.let_ "" (.sub (v# 1) (.sub (v# 0) (.f32 C)))
+      (let main := .let_ "" (.ext (v# 0)) (.let_ "" (.shl (.and (.bits (v# 2)) (.word 127#32)) sh) (.rnd k))
        if zero then main
        else .ite (.expect (.lt (.f32 0) (.abs (v# 0))) true) main (g.cold cold (v# 2)))))
     (g.cold cold (v# 0))

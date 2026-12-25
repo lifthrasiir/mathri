@@ -162,20 +162,20 @@ def erfcRowInF (f : Bool) (T : List (BitVec 64)) (g : Binary64 → Binary64 × B
 def erfcRowInFn (f : Bool) (T : List (BitVec 64)) (slow : Fn1DI) (slowName name : String) : Fn1DI :=
   ⟨name, erfcHeadIR f rcLo rcP T
     -- [l, s, zs, z, r', …], then [wc, l, s, …], [w, wc, l, s, …], [lo, w, …], [hi, lo, w, …, x]
-    (.let_ (.table T (.iadd (v# 4) (.word 12#32))) <|
-     .let_ (rowNwIR (v# 2) .zero) <|
-     .let_ (.add64 (v# 3) (.sub64 (v# 2) (v# 0))) <|
-     .let_ (.add64 (v# 4) (.add64 (v# 3) (v# 1))) <|
+    (.let_ "l" (.table "" T (.iadd (v# 4) (.word 12#32))) <|
+     .let_ "" (rowNwIR (v# 2) .zero) <|
+     .let_ "" (.add64 (v# 3) (.sub64 (v# 2) (v# 0))) <|
+     .let_ "" (.add64 (v# 4) (.add64 (v# 3) (v# 1))) <|
      nbrEndSIR (dirCallDI slow slowName (v# 15)))
     (erfcInTailIR slow slowName)⟩
 
 theorem erfcRowInFn_run (f : Bool) (T : List (BitVec 64)) (slow : Fn1DI) (slowName name : String)
     (x : Binary64) : (erfcRowInFn f T slow slowName name).run x = erfcRowInF f T slow.run x := by
   have h := erfcHeadIR_eval f rcLo rcP T (x := x)
-    (body := .let_ (.table T (.iadd (v# 4) (.word 12#32))) <|
-      .let_ (rowNwIR (v# 2) .zero) <|
-      .let_ (.add64 (v# 3) (.sub64 (v# 2) (v# 0))) <|
-      .let_ (.add64 (v# 4) (.add64 (v# 3) (v# 1))) <|
+    (body := .let_ "" (.table "" T (.iadd (v# 4) (.word 12#32))) <|
+      .let_ "" (rowNwIR (v# 2) .zero) <|
+      .let_ "" (.add64 (v# 3) (.sub64 (v# 2) (v# 0))) <|
+      .let_ "" (.add64 (v# 4) (.add64 (v# 3) (v# 1))) <|
       nbrEndSIR (dirCallDI slow slowName (v# 15)))
     (out := erfcInTailIR slow slowName)
     (A := ((nbrSelS (rowNbr (erfcRowK f T x (f64w (absW x).toNat)) (rcC T x)) (slow.run x)).1,

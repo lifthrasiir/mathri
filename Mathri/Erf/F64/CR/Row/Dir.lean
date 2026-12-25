@@ -19,7 +19,7 @@ variable {Γ : List Ty}
 /-- The program `g` as a function `dir`, on `x`, not a cold one: the SPMD versions run `g` itself on
 all lanes, where a cold call runs the scalar function lane by lane. -/
 def dirCall (g : Fn1D) (dir : String) (x : Exp Γ .f64) : Exp Γ .f64 :=
-  .call (ps := [.f64]) dir .dontCare g.body (.tcons x .tnil)
+  .call (ps := [.f64]) (params := ["x"]) dir .dontCare g.body (.tcons x .tnil)
 
 end
 

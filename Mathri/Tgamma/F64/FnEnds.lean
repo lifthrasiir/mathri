@@ -61,13 +61,13 @@ variable {Γ : List Ty}
 /-- `ddDiv`, context `[dl, dh, nl, nh, …]`. -/
 def ddDivIR (nf : Bool) : Exp (.f64 :: .f64 :: .f64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
   -- q1: [q1, dl, dh, nl, nh]; p: [p, q1, dl, dh, nl, nh]; e: [e, p, q1, dl, dh, nl, nh]
-  .let_ (.div64 (v# 3) (v# 1)) <|
-  .let_ (.mul64 (v# 0) (v# 2)) <|
-  .let_ (pdTPIR nf (v# 1) (v# 3) (v# 0)) <|
+  .let_ "q1" (.div64 (v# 3) (v# 1)) <|
+  .let_ "p" (.mul64 (v# 0) (v# 2)) <|
+  .let_ "e" (pdTPIR nf (v# 1) (v# 3) (v# 0)) <|
   -- r: [r, e, p, q1, dl, dh, nl, nh]
-  .let_ (.sub64 (.sub64 (v# 6) (v# 1)) (v# 0)) <|
+  .let_ "r" (.sub64 (.sub64 (v# 6) (v# 1)) (v# 0)) <|
   -- s: [s, r, e, p, q1, dl, dh, nl, nh]
-  .let_ (.sub64 (.add64 (v# 0) (v# 6)) (.mul64 (v# 3) (v# 4))) <|
+  .let_ "s" (.sub64 (.add64 (v# 0) (v# 6)) (.mul64 (v# 3) (v# 4))) <|
   .tcons (v# 4) (.tcons (.div64 (v# 0) (v# 6)) .tnil)
 
 theorem ddDivIR_evalP (nf : Bool) (pool : Nat → Binary32) (nh nl dh dl : Binary64) (ρ : Env Γ) :
@@ -80,16 +80,16 @@ theorem ddDivIR_evalP (nf : Bool) (pool : Nat → Binary32) (nh nl dh dl : Binar
 def tgPIR (nf : Bool) : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
   -- [g2, g1, t]; gh: [gh, g2, g1, t]; gl: [gl, gh, g2, g1, t]
   .unpack tgCellIR <|
-  .let_ (.add64 (v# 1) (v# 0)) <|
-  .let_ (.add64 (.sub64 (v# 2) (v# 0)) (v# 1)) <|
+  .let_ "" (.add64 (v# 1) (v# 0)) <|
+  .let_ "" (.add64 (.sub64 (v# 2) (v# 0)) (v# 1)) <|
   -- [-t, gl, gh, g2, g1, t]; [g2', g1', -t, gl, gh, …]
-  .let_ (.neg64 (v# 4)) <|
-  .unpack tgCellIR <|
+  .let_ "" (.neg64 (v# 4)) <|
+  .unpack (names := ["g1p", "g2p"]) tgCellIR <|
   -- gh': [gh', g2', g1', -t, gl, gh]; gl': [gl', gh', g2', g1', -t, gl, gh]
-  .let_ (.add64 (v# 1) (v# 0)) <|
-  .let_ (.add64 (.sub64 (v# 2) (v# 0)) (v# 1)) <|
+  .let_ "ghp" (.add64 (v# 1) (v# 0)) <|
+  .let_ "glp" (.add64 (.sub64 (v# 2) (v# 0)) (v# 1)) <|
   -- ph: [ph, gl', gh', g2', g1', -t, gl, gh]
-  .let_ (.mul64 (v# 6) (v# 1)) <|
+  .let_ "ph" (.mul64 (v# 6) (v# 1)) <|
   .tcons (v# 0) (.tcons (.add64 (pdTPIR nf (v# 7) (v# 2) (v# 0))
     (.add64 (.mul64 (v# 7) (v# 1)) (.mul64 (v# 6) (v# 2)))) .tnil)
 
@@ -101,14 +101,14 @@ theorem tgPIR_evalP (nf : Bool) (pool : Nat → Binary32) (t : Binary64) (ρ : E
 /-- `tgQ`, context `[x, …]`. -/
 def tgQIR (nf : Bool) : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
   -- t: [t, x]; [p2, p1, t, x]
-  .let_ (.sub64 (v# 0) (.sub64 (.add64 (v# 0) (.f64 wMagic)) (.f64 wMagic))) <|
-  .unpack (tgPIR nf) <|
+  .let_ "t" (.sub64 (v# 0) (.sub64 (.add64 (v# 0) (.f64 wMagic)) (.f64 wMagic))) <|
+  .unpack (names := ["p1", "p2"]) (tgPIR nf) <|
   -- at: [at, p2, p1, t, x]; dh: [dh, at, p2, p1, t, x]; dl: [dl, dh, at, p2, p1, t, x]
-  .let_ (.ite (.lt64 (v# 2) (.f64 wZero64)) (.neg64 (v# 2)) (v# 2)) <|
-  .let_ (.mul64 (v# 0) (.neg64 (v# 4))) <|
-  .let_ (pdTPIR nf (v# 1) (.neg64 (v# 5)) (v# 0)) <|
+  .let_ "at" (.ite (.lt64 (v# 2) (.f64 wZero64)) (.neg64 (v# 2)) (v# 2)) <|
+  .let_ "p2" (.mul64 (v# 0) (.neg64 (v# 4))) <|
+  .let_ "dh" (pdTPIR nf (v# 1) (.neg64 (v# 5)) (v# 0)) <|
   -- [dl, dh, p2, p1, …]
-  .let_ (v# 4) <| .let_ (v# 4) <| .let_ (v# 3) <| .let_ (v# 3) <|
+  .let_ "dl" (v# 4) <| .let_ "" (v# 4) <| .let_ "" (v# 3) <| .let_ "" (v# 3) <|
   ddDivIR nf
 
 theorem tgQIR_evalP (nf : Bool) (pool : Nat → Binary32) (x : Binary64) (ρ : Env Γ) :
@@ -123,22 +123,22 @@ theorem tgQIR_evalP (nf : Bool) (pool : Nat → Binary32) (x : Binary64) (ρ : E
 def tgXIR (nf : Bool) (L : L64Words) : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
   -- [q2, q1, x]; the kernel at q1: [q1, 1024, q2, q1, x], [r2, r1, q1, 1024, q2, q1, x]
   .unpack (tgQIR nf) <|
-  .let_ (.f64 w1024) <| .let_ (v# 2) <|
+  .let_ "" (.f64 w1024) <| .let_ "" (v# 2) <|
   .unpack (tgL2kIR nf L) <|
   -- hn: [hn, r2, r1, q1, 1024, q2, q1, x]; ln: [ln, hn, r2, r1, q1, 1024, q2, q1, x]
-  .let_ (.add64 (v# 1) (v# 0)) <|
-  .let_ (.add64 (.sub64 (v# 2) (v# 0)) (v# 1)) <|
+  .let_ "hn" (.add64 (v# 1) (v# 0)) <|
+  .let_ "ln" (.add64 (.sub64 (v# 2) (v# 0)) (v# 1)) <|
   -- c: [c, ln, hn, r2, r1, q1, 1024, q2, q1, x]
-  .let_ (.mul64 (.div64 (v# 6) (v# 7)) (.f64 wN1h)) <|
+  .let_ "c" (.mul64 (.div64 (v# 6) (v# 7)) (.f64 wN1h)) <|
   -- [-x, c, ln, hn, …]; [sl, sh, -x, c, ln, hn, …]
-  .let_ (.neg64 (v# 9)) <|
-  .unpack (tgStirIR nf L) <|
+  .let_ "" (.neg64 (v# 9)) <|
+  .unpack (names := ["sh", "sl"]) (tgStirIR nf L) <|
   -- cb: [cb, sl, sh, -x, c, ln, hn]; big: [big, cb, sl, sh, -x, c, ln, hn]
-  .let_ (.lt64 (v# 5) (v# 1)) <|
-  .let_ (.ite (v# 0) (.neg64 (v# 2)) (v# 6)) <|
+  .let_ "cb" (.lt64 (v# 5) (v# 1)) <|
+  .let_ "big" (.ite (v# 0) (.neg64 (v# 2)) (v# 6)) <|
   -- sm: [sm, big, cb, sl, sh, -x, c, ln, hn]; Xh: [Xh, sm, big, cb, sl, sh, -x, c, ln, hn]
-  .let_ (.ite (v# 1) (v# 7) (.neg64 (v# 3))) <|
-  .let_ (.add64 (v# 1) (v# 0)) <|
+  .let_ "sm" (.ite (v# 1) (v# 7) (.neg64 (v# 3))) <|
+  .let_ "" (.add64 (v# 1) (v# 0)) <|
   .tcons (v# 0) (.tcons (.add64 (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
     (.sub64 (.sub64 (v# 8) (v# 7)) (v# 4))) .tnil)
 
@@ -161,7 +161,7 @@ def tgNegIR (nf : Bool) (L : L64Words) (E : E64Words) (ename : String) : Exp [.f
     (-- [Xl, Xh, x]
     .unpack (tgXIR nf L) <|
     .or (.and (tgExpCall nf ename E (v# 1) (v# 0)) (.word 0x7fffffffffffffff#64))
-      (.let_ (.sub64 (v# 2) (.sub64 (.add64 (v# 2) (.f64 wMagic)) (.f64 wMagic))) <|
+      (.let_ "t" (.sub64 (v# 2) (.sub64 (.add64 (v# 2) (.f64 wMagic)) (.f64 wMagic))) <|
       -- [t, Xl, Xh, x]
       .ite (.eq (.and (.bits64 (.add64 (v# 3) (.f64 wMagic))) (.word 1#64)) (.word 1#64))
         (.ite (.lt64 (v# 0) (.f64 wZero64)) (.word 0#64) (.word 0x8000000000000000#64))

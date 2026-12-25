@@ -114,31 +114,39 @@ def acpIdxIR {Γ : List Ty} : Exp (.u32 :: Γ) .u32 :=
 /-- The kernel in a context `[ux, x]`. -/
 def acpKerIR (W : ACPWords) : Exp [.u32, .f32] .f64 :=
   -- ax: [ax, ux, x]
-  .let_ (.and (v# 0) (.word 0x7fffffff#32))
+  .note (.rem "arctan(a) for a = |x|, one polynomial for all cells.
+      i = the cell: 0 below 2^-6, the binade and top four bits of a, 193 from 64 up.") <|
+  .let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
   -- a: [a, ax, ux, x]
-  (.let_ (.ext (.ofBits (v# 0)))
+  (.let_ "a" (.ext (.ofBits (v# 0)))
   -- i: [i, a, ax, ux, x]
-  (.let_ (.let_ (v# 1) acpIdxIR)
+  (.let_ "i" (.let_ "" (v# 1) acpIdxIR)
   -- c: [c, i, a, ax, ux, x]
-  (.let_ (.ofBits64 (.table W.C (v# 0)))
+  (.let_ "c" (.ofBits64 (.table "" W.C (v# 0)))
   -- h: [h, c, i, a, ax, ux, x]
-  (.let_ (.ite (.ult (v# 3) (.word 0x42800000#32))
+  (.note (.rem "\nWith c = C[i]: atan(a) = atan(c) + atan(h), h = (a - c)/(1 + a*c) (a - c and
+      a*c exact); h = -1/a from a = 64 up, where atan(c) is pi/2.") <|
+   .let_ "h" (.ite (.ult (v# 3) (.word 0x42800000#32))
       (.div64 (.sub64 (v# 2) (v# 0)) (.add64 (.f64 wACPOne) (.mul64 (v# 2) (v# 0))))
       (.div64 (.f64 wACPM1) (v# 2)))
   -- r2: [r2, h, c, i, a, ax, ux, x]
-  (.let_ (.mul64 (v# 0) (v# 0))
+  (.note (.rem "atan(h) = h + h*q, q = r2*(c2 + r2*(c4 + r2*c6)), r2 = h^2.") <|
+   .let_ "r2" (.mul64 (v# 0) (v# 0))
   -- q: [q, r2, h, c, i, a, ax, ux, x]
-  (.let_ (.mul64 (v# 0) (.add64 (.f64 W.wC2) (.mul64 (v# 0) (.add64 (.f64 W.wC4)
+  (.let_ "q" (.mul64 (v# 0) (.add64 (.f64 W.wC2) (.mul64 (v# 0) (.add64 (.f64 W.wC4)
       (.mul64 (v# 0) (.f64 W.wC6))))))
-  (.add64 (.ofBits64 (.table W.T (v# 4))) (.add64 (v# 2) (.mul64 (v# 2) (v# 0))))))))))
+  (.add64 (.ofBits64 (.table "" W.T (v# 4))) (.add64 (v# 2) (.mul64 (v# 2) (v# 0))))))))))
 
 /-- `y` with the sign of `ux`, in a context `[ux, …]`. -/
 def acpSgnIR {Γ : List Ty} (y : Exp (.u32 :: Γ) .f64) : Exp (.u32 :: Γ) .f64 :=
-  .let_ y (.ite (.ult (v# 1) (.word 0x80000000#32)) (v# 0) (.neg64 (v# 0)))
+  .let_ "y" y (.ite (.ult (v# 1) (.word 0x80000000#32)) (v# 0) (.neg64 (v# 0)))
 
 /-- The MathriIR of the program. -/
 def acpIR (W : ACPWords) (E : List (Nat × Nat)) (H : ExHash) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
+  .note (.rem "atanf, correctly rounded in every rounding mode: |x| < 2^-12 is x*(1 - 2^-26);
+      finite x is the kernel with the sign of x, with listed exceptions; +-inf gives +-pi/2;
+      NaN gives NaN.") <|
+  .let_ "ux" (.bits (v# 0))
   (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x39800000#32))
     (.rnd (.mul64 (.ext (v# 1)) (.f64 wACPTiny)))
     (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))

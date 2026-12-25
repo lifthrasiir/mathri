@@ -32,13 +32,13 @@ def wide10N (T : List (BitVec 64)) (x : Binary32) : Binary64 :=
 /-- The kernel as a program, on `[ux, x]`. -/
 def wide10NIR (T : List (BitVec 64)) : Exp [.u32, .f32] .f64 :=
   -- X: [X, ux, x]
-  .let_ (.ext (v# 1))
+  .let_ "X" (.ext (v# 1))
   -- s: [s, X, ux, x]
-  (.let_ (.add64 (.mul64 (v# 0) (.f64 wQInv10)) (.f64 wSH52))
+  (.let_ "s" (.add64 (.mul64 (v# 0) (.f64 wQInv10)) (.f64 wSH52))
   -- r: [r, s, X, ux, x]
-  (.let_ (.sub64 (v# 1) (.mul64 (.sub64 (v# 0) (.f64 wSH52)) (.f64 wQL2H10)))
+  (.let_ "r" (.sub64 (v# 1) (.mul64 (.sub64 (v# 0) (.f64 wSH52)) (.f64 wQL2H10)))
   -- v: [v, r, s, X, ux, x]
-  (.let_ (.bits64 (v# 1)) (wideNIR T quickW10.wC1 quickW10.wC2 quickW10.wC3))))
+  (.let_ "v" (.bits64 (v# 1)) (wideNIR T quickW10.wC1 quickW10.wC2 quickW10.wC3))))
 
 /-- **The kernel** is within `2^-36·|10^x - 1|` of `10^x - 1`. -/
 theorem wide10N_ok {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 53) T = true) (hl : tailOK T = true)

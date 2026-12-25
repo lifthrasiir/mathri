@@ -84,40 +84,45 @@ def efCRF64 (E : E64eWords) (acc : BitVec 64 → Binary64) : Binary64 → Binary
 /-- The kernel on `x` on top of the context: the tuple `(th, fl, sb)`. -/
 def efKer64IR (E : E64eWords) : Ker64IR := fun {_} =>
   -- s: [s, x]
-  .let_ (.add64 (.mul64 (v# 0) (.f64 E.wInv)) (.f64 wSH52))
+  .note (.rem "Kernel for e^x: s = 1.5*2^52 + k with k about x*4096/log(2).") <|
+  .let_ "s" (.add64 (.mul64 (v# 0) (.f64 E.wInv)) (.f64 wSH52))
   -- kd: [kd, s, x]
-  (.let_ (.sub64 (v# 0) (.f64 wSH52))
+  (.let_ "kd" (.sub64 (v# 0) (.f64 wSH52))
   -- zh: [zh, kd, s, x]
-  (.let_ (.fma64 (.neg64 (v# 0)) (.f64 E.wL2H) (v# 2))
+  (.note (.rem "Cody-Waite reduction: z = x - k*log(2)/4096.") <|
+    .let_ "zh" (.fma64 (.neg64 (v# 0)) (.f64 E.wL2H) (v# 2))
   -- z: [z, zh, kd, s, x]
-  (.let_ (.fma64 (.neg64 (v# 1)) (.f64 E.wL2L) (v# 0))
+  (.let_ "z" (.fma64 (.neg64 (v# 1)) (.f64 E.wL2L) (v# 0))
   -- sb: [sb, z, zh, kd, s, x]
-  (.let_ (.bits64 (v# 3))
+  (.note (.rem "T0[i0]*T1[i1] = th + tl is 2^(j/4096), the indices from the low bits of s.") <|
+    .let_ "sb" (.bits64 (v# 3))
   -- t0h, t0l, t1h, t1l: [sb, z, …]
-  (.let_ (tabIR E.W.T0h (.shr (v# 0) 6))
-  (.let_ (tabIR E.W.T0l (.shr (v# 1) 6))
-  (.let_ (tabIR E.W.T1h (v# 2))
-  (.let_ (tabIR E.W.T1l (v# 3))
+  (.let_ "t0h" (tabIR E.W.T0h (.shr (v# 0) 6))
+  (.let_ "t0l" (tabIR E.W.T0l (.shr (v# 1) 6))
+  (.let_ "t1h" (tabIR E.W.T1h (v# 2))
+  (.let_ "t1l" (tabIR E.W.T1l (v# 3))
   -- th: [t1l, t1h, t0l, t0h, sb, z, …]
-  (.let_ (.mul64 (v# 3) (v# 1))
+  (.let_ "th" (.mul64 (v# 3) (v# 1))
   -- tl: [th, t1l, t1h, t0l, t0h, sb, z, …]
-  (.let_ (.add64
+  (.let_ "tl" (.add64
       (.fma64 (v# 4) (v# 2)
         (.neg64 (v# 0)))
       (.add64 (.mul64 (v# 4) (v# 1))
         (.mul64 (v# 3) (v# 2))))
   -- q: [tl, th, t1l, t1h, t0l, t0h, sb, z, …]
-  (.let_ (.mul64 (v# 7)
+  (.note (.rem "q is about (e^z - 1 - z)/z.") <|
+    .let_ "q" (.mul64 (v# 7)
       (.add64 (.f64 E.wC2)
         (.mul64 (v# 7)
           (.add64 (.f64 E.wC3)
             (.mul64 (v# 7)
               (.f64 E.wC4))))))
   -- tz: [q, tl, th, t1l, t1h, t0l, t0h, sb, z, …]
-  (.let_ (.mul64 (v# 2)
+  (.let_ "tz" (.mul64 (v# 2)
       (v# 8))
   -- [tz, q, tl, th, t1l, t1h, t0l, t0h, sb, …]
-  (.tcons (v# 3)
+  (.note (.rem "Return (th, fl, sb): th + fl is about the value before scaling by 2^ie.") <|
+    .tcons (v# 3)
     (.tcons (.add64 (.fma64 (v# 0) (v# 1) (v# 0))
         (v# 2))
     (.tcons (v# 8) .tnil)))))))))))))))

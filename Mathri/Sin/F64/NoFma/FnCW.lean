@@ -161,13 +161,16 @@ theorem nfCSinG_spec {cw : Binary64 → Binary64 × Binary64 × Binary64}
 
 /-- Cody–Waite without FMA (`nfCWF`), then the kernel, in the context `[ax, ux, x]`. -/
 def nfCWIR (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) : Exp [.u64, .u64, .f64] .f64 :=
-  .let_ (.add64 (.mul64 (v# 2) (.f64 wMK)) (.f64 wC))
-  (.let_ (.sub64 (v# 0) (.f64 wC))
-  (.let_ (.sub64 (v# 4) (.mul64 (v# 0) (.f64 wCW1)))
-  (.let_ (.mul64 (v# 1) (.f64 wCW2))
-  (.let_ (.trunc (.bits64 (v# 3)))
-  (.let_ (.sub64 (v# 2) (v# 1))
-  (.let_ (.sub64 (.sub64 (.sub64 (v# 3) (v# 0)) (v# 2)) (.mul64 (v# 4) (.f64 wCW3)))
+  .note (.rem "Cody-Waite reduction without FMA, |x| < 64: x = k*pi/128 + rh + rl.") <|
+    .let_ "kf0" (.add64 (.mul64 (v# 2) (.f64 wMK)) (.f64 wC))
+  (.note (.rem "kf = round(x*128/pi) as a double; the shifter leaves k in the low bits of kf0.") <|
+    .let_ "kf" (.sub64 (v# 0) (.f64 wC))
+  (.note (.rem "Subtract kf*pi/128 in pieces of the constant.") <|
+    .let_ "r1" (.sub64 (v# 4) (.mul64 (v# 0) (.f64 wCW1)))
+  (.let_ "w" (.mul64 (v# 1) (.f64 wCW2))
+  (.let_ "k" (.trunc (.bits64 (v# 3)))
+  (.let_ "rh" (.sub64 (v# 2) (v# 1))
+  (.let_ "rl" (.sub64 (.sub64 (.sub64 (v# 3) (v# 0)) (v# 2)) (.mul64 (v# 4) (.f64 wCW3)))
     (kerIR)))))))
 
 theorem nfCWIR_eval {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
@@ -180,13 +183,17 @@ theorem nfCWIR_eval {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ)
 
 /-- The short Cody–Waite without FMA (`nfCWF5`), then the kernel, in the context `[ax, ux, x]`. -/
 def nfCW5IR (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) : Exp [.u64, .u64, .f64] .f64 :=
-  .let_ (.add64 (.mul64 (v# 2) (.f64 wMK)) (.f64 wC))
-  (.let_ (.sub64 (v# 0) (.f64 wC))
-  (.let_ (.sub64 (v# 4) (.mul64 (v# 0) (.f64 wCW1)))
-  (.let_ (.mul64 (v# 1) (.f64 wCW2))
-  (.let_ (.trunc (.bits64 (v# 3)))
-  (.let_ (.sub64 (v# 2) (v# 1))
-  (.let_ (.neg64 (.mul64 (v# 4) (.f64 wCW3)))
+  .note (.rem "Short Cody-Waite reduction without FMA, |x| < 64: x = k*pi/128 + rh + rl, rl \
+      without the rounding error of rh.") <|
+    .let_ "kf0" (.add64 (.mul64 (v# 2) (.f64 wMK)) (.f64 wC))
+  (.note (.rem "kf = round(x*128/pi) as a double; the shifter leaves k in the low bits of kf0.") <|
+    .let_ "kf" (.sub64 (v# 0) (.f64 wC))
+  (.note (.rem "Subtract kf*pi/128 in pieces of the constant.") <|
+    .let_ "r1" (.sub64 (v# 4) (.mul64 (v# 0) (.f64 wCW1)))
+  (.let_ "w" (.mul64 (v# 1) (.f64 wCW2))
+  (.let_ "k" (.trunc (.bits64 (v# 3)))
+  (.let_ "rh" (.sub64 (v# 2) (v# 1))
+  (.let_ "rl" (.neg64 (.mul64 (v# 4) (.f64 wCW3)))
     (kerIR)))))))
 
 theorem nfCW5IR_eval {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
@@ -200,12 +207,14 @@ theorem nfCW5IR_eval {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ
 /-- The whole program, for a Cody–Waite program (with its kernel) and a kernel program. -/
 def nfCIR (cwIR : Exp [.u64, .u64, .f64] .f64)
     (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) : Exp [.f64] .f64 :=
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word (0x7fffffffffffffff#64)))
+  .let_ "ux" (.bits64 (v# 0))
+  (.note (.rem "ax: the bits of |x|.") <| .let_ "ax" (.and (v# 0) (.word (0x7fffffffffffffff#64)))
     (.ite (.ult (v# 0) (.word (0x7ff0000000000000#64))) (.ite (.ult (v# 0) (.word (0x3e50000000000000#64)))
-      (.flag .underflow (v# 2) (v# 2))
-      (.ite (.ult (v# 0) (.word (0x4050000000000000#64))) (cwIR) (nfPHIR kerIR)))
-      (.flag .invalid (v# 2) (.ofBits64 (.word (0x7ff8000000000000#64))))))
+      (.note (.rem "|x| < 2^-26: the result is x.") (.flag .underflow (v# 2) (v# 2)))
+      (.note (.rem "\nBelow |x| = 64 Cody-Waite reduction, else Payne-Hanek; then the kernel.") <|
+       .ite (.ult (v# 0) (.word (0x4050000000000000#64))) (cwIR) (nfPHIR kerIR)))
+      (.note (.rem "\nInfinity or NaN: the result is NaN.")
+        (.flag .invalid (v# 2) (.ofBits64 (.word (0x7ff8000000000000#64)))))))
 
 /-- The function of a Cody–Waite program and a kernel program. -/
 def nfCFn (name : String) (cwIR : Exp [.u64, .u64, .f64] .f64)

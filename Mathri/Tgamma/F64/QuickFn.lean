@@ -29,14 +29,14 @@ set_option exponentiation.threshold 2000
 /-- The end of `_cr`: `e = |q|·E_i` and the test. -/
 def tgQCrEnd (T : List (BitVec 64)) (slow : (Γ : List Ty) → Exp Γ .f64 → Exp Γ .f64) :
     Exp TgQCtx .f64 :=
-  .let_ (.mul64 (absD (v# 1)) (rowIR T (v# 5) 13)) <|
+  .let_ "" (.mul64 (absD (v# 1)) (rowIR T (v# 5) 13)) <|
     qCrIR .zero (.succ .zero) (.succ (.succ .zero)) (slow _ (v# 15))
 
 /-- The end of `_in`: the neighbour test with the word of the row. -/
 def tgQInEnd (T : List (BitVec 64))
     (slow : (Γ : List Ty) → Exp Γ .f64 → Exp Γ (.tup [.f64, .f64])) :
     Exp TgQCtx (.tup [.f64, .f64]) :=
-  .let_ (.table T (.iadd (v# 5) (.word (BitVec.ofNat 32 14)))) <|
+  .let_ "" (.table "" T (.iadd (v# 5) (.word (BitVec.ofNat 32 14)))) <|
     nbrABxIR .zero (.succ (.succ .zero)) (.succ .zero) (slow _ (v# 17))
 
 /-- `_cr` in front of `g`, the cold function `cold`. -/
@@ -94,7 +94,7 @@ theorem tgQIn_run (nf : Bool) (T : List (BitVec 64)) (g : Fn1DI) (wide cold name
     ((p.1, p.2, ()) : Ty.denote (.tup [.f64, .f64])) ((g.run x).1, (g.run x).2, ())
     (fun Γ y ρ hy => by rw [wideInIR_eval, hy])
     (fun ρ h0 h1 h4 h13 => by
-      have hK : (Exp.table T (.iadd (v# 5) (.word (BitVec.ofNat 32 14)))).evalP
+      have hK : (Exp.table "" T (.iadd (v# 5) (.word (BitVec.ofNat 32 14)))).evalP
           (fun w => ExecFloat.Binary.ofNatBits w) ρ = BitVec.ofNat 64 (tgQW T 14 x) := by
         unfold tgQW
         rw [ev_table, ev_iadd, ev_var, ev_word, h4, row16_getD T (tgQR x) (by norm_num : 14 < 16),

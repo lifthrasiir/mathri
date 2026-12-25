@@ -46,12 +46,16 @@ def acpGF (K : Binary64 → BitVec 64 → Binary64) (x : Binary64) : Binary64 :=
 
 /-- `acospi` around the function `K` on `a = |x|` and `x`'s word. -/
 def acp64IRk (K : (Γ : List Ty) → Exp (.f64 :: .u64 :: Γ) .f64) : Exp [.f64] .f64 :=
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .let_ "ux" (.note (.rem "acospi(x) = acos(x)/pi: special cases, else the core on |x| and x.")
+      (.bits64 (v# 0)))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (v# 0) (.word 0x3ff0000000000000#64))
-    (.ite (.ult (v# 0) (.word 0x3c80000000000000#64)) (.f64 wHalf64)
-      (.let_ (.ofBits64 (v# 0)) (.let_ (v# 2) (.let_ (v# 1) (K _)))))
-    (.ite (.ult (v# 0) (.word 0x3ff0000000000001#64))
+    (.ite (.note (.rem "|x| < 2^-55: acos(x)/pi rounds to 1/2.")
+        (.ult (v# 0) (.word 0x3c80000000000000#64)))
+      (.f64 wHalf64)
+      (.let_ "a" (.ofBits64 (v# 0)) (.let_ "" (v# 2) (.let_ "" (v# 1) (K _)))))
+    (.ite (.note (.rem "x = 1 gives 0, x = -1 gives 1; |x| > 1 and NaN give NaN.")
+        (.ult (v# 0) (.word 0x3ff0000000000001#64)))
       (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.f64 wZero64) (.f64 wOne64))
       (.flag .invalid (v# 2) (.ofBits64 (.word 0x7ff8000000000000#64))))))
 

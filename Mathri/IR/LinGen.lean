@@ -40,13 +40,66 @@ instance : Monad Gen where
 /-- Emit one instruction; its word's index. -/
 def emit (i : Ins) : Gen ℕ := fun n => ([.ins i], n)
 
+/-- The words a result refers to, which `named` names. -/
+class Idx (α : Type) where
+  idx : α → List ℕ
+
+instance (priority := low) {α : Type} : Idx α := ⟨fun _ => []⟩
+instance : Idx ℕ := ⟨fun i => [i]⟩
+instance : Idx (List ℕ) := ⟨id⟩
+
+/-- The name of the word `i` among the words `ids` called `nm`: `nm` for one word, `nm0`, `nm1`, …
+for several, `""` if it is none of them. -/
+def nameIn (nm : String) (ids : List ℕ) (i : ℕ) : String :=
+  match ids with
+  | [j] => if i = j then nm else ""
+  | _ => match ids.idxOf? i with
+    | some k => nm ++ toString k
+    | none => ""
+
+/-- The steps `p`, whose first word is the word `n`, with the name `f i` for the word `i` where that
+is not `""`. -/
+def rename (f : ℕ → String) : ℕ → List Step → List Step
+  | _, [] => []
+  | n, .ins i s :: p => .ins i (if (f n).isEmpty then s else f n) :: rename f (n + 1) p
+  | n, .call name hint body outs args ps nms :: p =>
+      .call name hint body outs args ps ((List.range outs.length).map fun k =>
+        if (f (n + k)).isEmpty then nms.getD k "" else f (n + k)) :: rename f (n + outs.length) p
+  | n, .note r :: p => .note r :: rename f n p
+
+/-- `g`, with the comment `s` above it in the C. -/
+def noted {α : Type} (s : String) (g : Gen α) : Gen α := fun n =>
+  (.note (.rem s) :: (g n).1, (g n).2)
+
+/-- `g`, its result's words called `nm` in the C. In a `do` block, `let x ⇐ g` is
+`let x ← named "x" g`. -/
+def named {α : Type} [Idx α] (nm : String) (g : Gen α) : Gen α := fun n =>
+  let r := g n
+  (rename (nameIn nm (Idx.idx r.2)) n r.1, r.2)
+
 /-- Call the program of `g`, run from its `n` arguments `args`: the indices of the words it
-returns (its result `outs`), appended in order. The C function is `name`. -/
-def call (name : String) (hint : Inline) (n : ℕ) (g : Gen (List ℕ)) (args : List ℕ) :
-    Gen (List ℕ) := fun m =>
-  ([.call name hint (g n).1 (g n).2 args], List.range' m (g n).2.length)
+returns (its result `outs`), appended in order. The C function is `name`, its parameters are called
+`params`. -/
+def call (name : String) (hint : Inline) (n : ℕ) (g : Gen (List ℕ)) (args : List ℕ)
+    (params : List String := []) : Gen (List ℕ) := fun m =>
+  ([.call name hint (g n).1 (g n).2 args params], List.range' m (g n).2.length)
 
 end Gen
+
+/-- `let x ⇐ g`: `let x ← g`, the words of `x` called `x` in the C. -/
+syntax "let " ident " ⇐ " term : doElem
+macro_rules
+  | `(doElem| let $x:ident ⇐ $g:term) => do
+    let nm := Lean.Syntax.mkStrLit (x.getId.eraseMacroScopes.toString.map fun c => if c = '\'' then 'p' else c)
+    `(doElem| let $x:ident ← Gen.named $nm $g)
+
+/-- Names do not change a run. -/
+theorem run_rename (ρ₀ : Env Γ₀) (f : ℕ → String) : ∀ (p : List Step) (n : ℕ) (vs : List (BitVec 64)),
+    run ρ₀ (Gen.rename f n p) vs = run ρ₀ p vs
+  | [], _, _ => rfl
+  | .ins _ _ :: p, n, vs => by simp only [Gen.rename, run, Step.out, run_rename ρ₀ f p]
+  | .call _ _ _ _ _ _ _ :: p, n, vs => by simp only [Gen.rename, run, Step.out, run_rename ρ₀ f p]
+  | .note _ :: p, n, vs => by simp only [Gen.rename, run, Step.out, run_rename ρ₀ f p]
 
 /-! ## Facts about words -/
 
@@ -161,9 +214,9 @@ private theorem emit_bind {i : Ins} {β : Type} {f : ℕ → Gen β} {P : List (
 /-- **A call**: if the callee meets `P ⇒ Q` from its arguments' words, the caller gets the words
 `outs` of a run of the callee from them, at the indices returned. -/
 theorem call {name : String} {hint : Inline} {n : ℕ} {g : Gen (List ℕ)} {args : List ℕ}
-    {P : List (BitVec 64) → Prop} {Q : List ℕ → List (BitVec 64) → Prop}
+    {params : List String} {P : List (BitVec 64) → Prop} {Q : List ℕ → List (BitVec 64) → Prop}
     (hg : Spec (Γ₀ := []) .nil g P Q) (hn : args.length = n) :
-    Spec ρ₀ (Gen.call name hint n g args)
+    Spec ρ₀ (Gen.call name hint n g args params)
       (fun vs => (∀ a ∈ args, a < vs.length) ∧ P (args.map (vs.getD · 0)))
       (fun r vs => ∃ cw, (∃ us, cw = args.map (vs.getD · 0) ++ us) ∧ Q (g n).2 cw ∧
         r.length = (g n).2.length ∧
@@ -184,6 +237,31 @@ theorem call {name : String} {hint : Inline} {n : ℕ} {g : Gen (List ℕ)} {arg
     rw [List.getD_append_right _ _ _ _ (by omega), List.getD_eq_getElem _ _ (by simp; omega)]
     simp only [List.getElem_map, Nat.add_sub_cancel_left, Nat.one_mul]
     rw [List.getD_eq_getElem _ _ hk]
+
+/-- A generator with its result named does what it does. -/
+theorem named {α : Type} [Gen.Idx α] {nm : String} {g : Gen α} {P : List (BitVec 64) → Prop}
+    {Q : α → List (BitVec 64) → Prop} (h : Spec ρ₀ g P Q) : Spec ρ₀ (Gen.named nm g) P Q :=
+  fun vs hp => by
+    obtain ⟨ws, h1, h2⟩ := h vs hp
+    exact ⟨ws, by rw [← h1]; exact run_rename ρ₀ _ _ _ _, h2⟩
+
+/-- A generator with a comment does what it does. -/
+theorem noted {α : Type} {s : String} {g : Gen α} {P : List (BitVec 64) → Prop}
+    {Q : α → List (BitVec 64) → Prop} (h : Spec ρ₀ g P Q) : Spec ρ₀ (Gen.noted s g) P Q :=
+  fun vs hp => by
+    obtain ⟨ws, h1, h2⟩ := h vs hp
+    exact ⟨ws, by rw [← h1]; simp only [Gen.noted, run, Step.out, List.append_nil], h2⟩
+
+/-- `g'` is `g`, possibly with names and comments (`Gen.named`, `Gen.noted`): what a proof about `g` says of `g'`. -/
+class NamedOf {α : Type} (g' : Gen α) (g : outParam (Gen α)) : Prop where
+  spec : ∀ {Γ₀ : List Ty} {ρ₀ : Env Γ₀} {P : List (BitVec 64) → Prop}
+    {Q : α → List (BitVec 64) → Prop}, Spec ρ₀ g P Q → Spec ρ₀ g' P Q
+
+instance (priority := low) {α : Type} (g : Gen α) : NamedOf g g := ⟨id⟩
+instance {α : Type} [Gen.Idx α] (nm : String) (g' g : Gen α) [NamedOf g' g] :
+    NamedOf (Gen.named nm g') g := ⟨fun h => named (NamedOf.spec h)⟩
+instance {α : Type} (s : String) (g' g : Gen α) [NamedOf g' g] :
+    NamedOf (Gen.noted s g') g := ⟨fun h => noted (NamedOf.spec h)⟩
 
 /-- Fix the starting words. -/
 theorem intro {α : Type} {g : Gen α} {P : List (BitVec 64) → Prop} {Q : α → List (BitVec 64) → Prop}
@@ -238,6 +316,9 @@ theorem sem_add (hx : Has vs i x) (hy : Has vs j y) : (Ins.add i j).sem ρ₀ vs
 theorem sem_sub (hx : Has vs i x) (hy : Has vs j y) : (Ins.sub i j).sem ρ₀ vs = x - y := by
   simp only [Ins.sem]; rw [hx.2, hy.2]
 theorem sem_mul (hx : Has vs i x) (hy : Has vs j y) : (Ins.mul i j).sem ρ₀ vs = x * y := by
+  simp only [Ins.sem]; rw [hx.2, hy.2]
+theorem sem_mulhi (hx : Has vs i x) (hy : Has vs j y) :
+    (Ins.mulhi i j).sem ρ₀ vs = BitVec.ofNat 64 (x.toNat * y.toNat / 2 ^ 64) := by
   simp only [Ins.sem]; rw [hx.2, hy.2]
 theorem sem_and (hx : Has vs i x) (hy : Has vs j y) : (Ins.and i j).sem ρ₀ vs = x &&& y := by
   simp only [Ins.sem]; rw [hx.2, hy.2]

@@ -3,14 +3,17 @@
 #include "../inline/gam64_lndd_nofma.h"
 #include "../inline/gam64_stir_nofma.h"
 
-MATHRI_HIDDEN struct mathri_gam64_lg_stir_nofma_r mathri_gam64_lg_stir_nofma(double p0) {
+MATHRI_HIDDEN struct mathri_gam64_lg_stir_nofma_r mathri_gam64_lg_stir_nofma(double x) {
   MATHRI_FP_EXCEPT
-  const struct mathri_gam64_lndd_nofma_r v0 = mathri_gam64_lndd_nofma(p0, 0.0);
-  if (mathri_bits64(p0) < UINT64_C(0x4330000000000000)) {
-    const struct mathri_gam64_stir_nofma_r v1 = mathri_gam64_stir_nofma(p0, v0.r0, v0.r1);
-    return (struct mathri_gam64_lg_stir_nofma_r){ v1.r0, v1.r1 };
+  // x >= 8.5: Stirling's series; another form from 2^52 on.
+  const struct mathri_gam64_lndd_nofma_r res = mathri_gam64_lndd_nofma(x, 0.0);
+  const double lh = res.r0;
+  const double ll = res.r1;
+  if (mathri_bits64(x) < UINT64_C(0x4330000000000000)) {
+    const struct mathri_gam64_stir_nofma_r res_1 = mathri_gam64_stir_nofma(x, lh, ll);
+    return (struct mathri_gam64_lg_stir_nofma_r){ res_1.r0, res_1.r1 };
   } else {
-    const struct mathri_gam64_lg_big_nofma_r v2 = mathri_gam64_lg_big_nofma(p0, v0.r0, v0.r1);
-    return (struct mathri_gam64_lg_stir_nofma_r){ v2.r0, v2.r1 };
+    const struct mathri_gam64_lg_big_nofma_r res_2 = mathri_gam64_lg_big_nofma(x, lh, ll);
+    return (struct mathri_gam64_lg_stir_nofma_r){ res_2.r0, res_2.r1 };
   }
 }

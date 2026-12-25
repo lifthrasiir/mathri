@@ -38,27 +38,27 @@ def hSgnIR {Γ : List Ty} (y x : Exp Γ .f32) : Exp Γ .f32 :=
 /-- `hrKerC` on `[2^23 + 128 - c, X, M, N, …]`. -/
 def hrKerIR (H : HalfPoly) {Γ : List Ty} : Exp (.u32 :: .f32 :: .f32 :: .f32 :: Γ) .f32 :=
   -- kk: [c, X, M, N, …]
-  .let_ (.shr (.iadd (.bits (v# 1)) (.word wHrSel)) 23)
+  .let_ "kk" (.shr (.iadd (.bits (v# 1)) (.word wHrSel)) 23)
   -- P: [kk, c, X, M, N, …]
-  (.let_ (.ofBits (.shl (v# 0) 23))
+  (.let_ "P" (.ofBits (.shl (v# 0) 23))
   -- n1: [P, kk, c, X, M, N, …]
-  (.let_ (.sub (v# 3) (v# 0))
+  (.let_ "n1" (.sub (v# 3) (v# 0))
   -- d1: [n1, P, kk, c, X, M, N, …]
-  (.let_ (.add (v# 4) (v# 1))
+  (.let_ "d1" (.add (v# 4) (v# 1))
   -- n: [d1, n1, P, kk, c, X, M, N, …]
-  (.let_ (.ite (.ult (.word 0) (.isub (v# 3) (.word 127#32))) (v# 1) (v# 7))
+  (.let_ "n" (.ite (.ult (.word 0) (.isub (v# 3) (.word 127#32))) (v# 1) (v# 7))
   -- d: [n, d1, n1, P, kk, c, X, M, N, …]
-  (.let_ (.ite (.ult (.word 0) (.isub (v# 4) (.word 127#32))) (v# 1) (v# 7))
+  (.let_ "d" (.ite (.ult (.word 0) (.isub (v# 4) (.word 127#32))) (v# 1) (v# 7))
   -- s: [d, n, d1, n1, P, kk, c, X, M, N, …]
-  (.let_ (.div (v# 1) (v# 0))
+  (.let_ "s" (.div (v# 1) (v# 0))
   -- t: [s, d, n, d1, n1, P, kk, c, X, M, N, …]
-  (.let_ (.mul (v# 0) (v# 0))
+  (.let_ "t" (.mul (v# 0) (v# 0))
   -- sL: [t, s, d, n, d1, n1, P, kk, c, X, M, N, …]
-  (.let_ (.add (v# 1) (v# 1))
+  (.let_ "sL" (.add (v# 1) (v# 1))
   -- t: [sL, t, s, d, n, d1, n1, P, kk, c, X, M, N, …]
-  (.let_ (v# 1)
+  (.let_ "t" (v# 1)
   -- q: [t, sL, t, s, d, n, d1, n1, P, kk, c, X, M, N, …]
-  (.let_ (H.ir _)
+  (.let_ "q" (H.ir _)
   -- [q, t, sL, t, s, d, n, d1, n1, P, kk, c, X, M, N, …]
   (.fma (.sub (.ofBits (.iadd (v# 10) (v# 11))) (.f32 wMag)) (.f32 wLn2h)
     (.fma (.mul (v# 2) (v# 1)) (v# 0) (v# 2)))))))))))))
@@ -92,7 +92,7 @@ def hrBigIR {Γ : List Ty} : Exp (.f32 :: Γ) (.tup [.f32, .f32, .f32, .u32]) :=
 def acArgIR {Γ : List Ty} : Exp (.f32 :: Γ) (.tup [.f32, .f32, .f32, .u32]) :=
   .ite (.expect (smallIR (v# 0)) true)
     -- r: [x, …]
-    (.let_ (.sqrt (.mul (.sub (v# 0) (.f32 wOne32)) (.add (v# 0) (.f32 wOne32))))
+    (.let_ "r" (.sqrt (.mul (.sub (v# 0) (.f32 wOne32)) (.add (v# 0) (.f32 wOne32))))
       -- [r, x, …]
       (.tcons (v# 0) (.tcons (.add (v# 1) (.f32 wOne32)) (.tcons (.add (v# 0) (v# 1)) (.tcons (.word 0x4b000001#32) .tnil)))))
     hrBigIR
@@ -100,19 +100,19 @@ def acArgIR {Γ : List Ty} : Exp (.f32 :: Γ) (.tup [.f32, .f32, .f32, .u32]) :=
 /-- `asinh` of `|x|`, with the sign of `x`. -/
 def asHalfIR (H : HalfPoly) : Exp [.f32] .f32 :=
   -- a: [x]
-  .let_ hAbsIR
+  .let_ "a" hAbsIR
   -- r: [a, x]
-  (.let_ (.sqrt (.fma (v# 0) (v# 0) (.f32 wOne32)))
+  (.let_ "r" (.sqrt (.fma (v# 0) (v# 0) (.f32 wOne32)))
   -- N: [r, a, x]
-  (.let_ (v# 1)
+  (.let_ "N" (v# 1)
   -- M: [N, r, a, x]
-  (.let_ (.add (.f32 wOne32) (v# 1))
+  (.let_ "M" (.add (.f32 wOne32) (v# 1))
   -- X: [M, N, r, a, x]
-  (.let_ (.add (v# 2) (v# 3))
+  (.let_ "X" (.add (v# 2) (v# 3))
   -- c: [X, M, N, r, a, x]
-  (.let_ (.word 0x4b000001#32)
+  (.let_ "c" (.word 0x4b000001#32)
   -- y: [c, X, M, N, r, a, x]
-  (.let_ (hrKerIR H)
+  (.let_ "y" (hrKerIR H)
   -- [y, c, X, M, N, r, a, x]
   (hSgnIR (v# 0) (v# 7))))))))
 
@@ -122,23 +122,23 @@ def acHalfIR (H : HalfPoly) : Exp [.f32] .f32 := .unpack acArgIR (hrKerIR H)
 /-- `atHalfT` of `|x|`, with the sign of `x`. -/
 def atHalfIR (H : HalfPoly) : Exp [.f32] .f32 :=
   -- a: [x]
-  .let_ hAbsIR
+  .let_ "a" hAbsIR
   -- kk: [a, x]
-  (.let_ (.shr (.iadd (.isub (.bits (.add (.f32 wOne32) (v# 0))) (.bits (.sub (.f32 wOne32) (v# 0))))
+  (.let_ "kk" (.shr (.iadd (.isub (.bits (.add (.f32 wOne32) (v# 0))) (.bits (.sub (.f32 wOne32) (v# 0))))
     (.word wAtSel)) 23)
   -- P: [kk, a, x]
-  (.let_ (.ofBits (.shl (v# 0) 23))
+  (.let_ "P" (.ofBits (.shl (v# 0) 23))
   -- A: [P, kk, a, x]
-  (.let_ (.add (.f32 wOne32) (v# 0))
+  (.let_ "A" (.add (.f32 wOne32) (v# 0))
   -- B: [A, P, kk, a, x]
-  (.let_ (.sub (.f32 wOne32) (v# 1))
+  (.let_ "B" (.sub (.f32 wOne32) (v# 1))
   -- s: [B, A, P, kk, a, x]
-  (.let_ (.div (.ite (.ult (.bits (v# 4)) (.word 0x3f7ffffe#32)) (.fma (v# 4) (v# 1) (v# 0)) (.f32 0))
+  (.let_ "s" (.div (.ite (.ult (.bits (v# 4)) (.word 0x3f7ffffe#32)) (.fma (v# 4) (v# 1) (v# 0)) (.f32 0))
     (.fma (v# 4) (v# 0) (v# 1)))
   -- t: [s, B, A, P, kk, a, x]
-  (.let_ (.mul (v# 0) (v# 0))
+  (.let_ "t" (.mul (v# 0) (v# 0))
   -- q: [t, s, B, A, P, kk, a, x]
-  (.let_ (H.ir _)
+  (.let_ "q" (H.ir _)
   -- [q, t, s, B, A, P, kk, a, x]
   (hSgnIR (.fma (.sub (.ofBits (.iadd (v# 6) (.word 0x4b000001#32))) (.f32 wMag)) (.f32 wHalfLn2)
     (.fma (.mul (v# 2) (v# 1)) (v# 0) (v# 2))) (v# 8)))))))))

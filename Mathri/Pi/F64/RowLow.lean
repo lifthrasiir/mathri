@@ -279,16 +279,16 @@ def lowPolyIR {Γ : List Ty} (s : Exp Γ .f64) : LowDeg → Exp Γ .f64 × Exp �
 
 /-- The first-order part in the context `[u, s, ph, sh, j, t, i]`. -/
 def lowLinIR (W : List (BitVec 64)) : LowDeg → Exp [.f64, .f64, .f64, .f64, .u32, .f64, .u32] .f64
-  | .three => .fma64 (v# 2) (v# 5) (.ofBits64 (.table W (.iadd (v# 4) (.word 1#32))))
+  | .three => .fma64 (v# 2) (v# 5) (.ofBits64 (.table "" W (.iadd (v# 4) (.word 1#32))))
   | _ => v# 0
 
 /-- The kernel in the context `[t, i]`. -/
 def rowLowIR (n : LowDeg) (W : List (BitVec 64)) : Exp [.f64, .u32] .f64 :=
-  .let_ (.shl (v# 1) 2) <|
-  .let_ (.ofBits64 (.table W (v# 0))) <|
-  .let_ (.ofBits64 (.table W (.iadd (v# 1) (.word 2#32)))) <|
-  .let_ (.mul64 (v# 3) (v# 3)) <|
-  .let_ (.mul64 (v# 1) (v# 4)) <|
+  .let_ "" (.shl (v# 1) 2) <|
+  .let_ "" (.ofBits64 (.table "" W (v# 0))) <|
+  .let_ "" (.ofBits64 (.table "" W (.iadd (v# 1) (.word 2#32)))) <|
+  .let_ "" (.mul64 (v# 3) (v# 3)) <|
+  .let_ "" (.mul64 (v# 1) (v# 4)) <|
   .add64 (v# 3) (.fma64 (v# 1) (.fma64 (v# 0) (lowPolyIR (v# 1) n).2 (.mul64 (v# 3) (lowPolyIR (v# 1) n).1))
     (lowLinIR W n))
 

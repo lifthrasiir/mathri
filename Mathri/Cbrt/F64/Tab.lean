@@ -73,25 +73,25 @@ def tabF (b : Bool) (d : Deg) (slow : Binary64 → Binary64) (x : Binary64) : Bi
 def tabVIR {Γ : List Ty} (b : Bool) : Deg → Exp (.f64 :: .f64 :: .u64 :: Γ) .f64
   | .d2 => maIR b (v# 1)
       (.mul64 (v# 0) (maIR b (.f64 TabPoly.w2_2) (v# 0) (.f64 TabPoly.w2_1))) (v# 1)
-  | .d3 => .let_ (.mul64 (v# 0) (v# 0))
+  | .d3 => .let_ "" (.mul64 (v# 0) (v# 0))
       (maIR b (v# 2) (maIR b (v# 0) (maIR b (.f64 TabPoly.w3_3) (v# 1) (.f64 TabPoly.w3_2))
         (maIR b (.f64 TabPoly.w3_1) (v# 1) (.f64 TabPoly.w3_0))) (v# 2))
-  | .d5 => .let_ (.mul64 (v# 0) (v# 0))
+  | .d5 => .let_ "" (.mul64 (v# 0) (v# 0))
       (maIR b (v# 2) (maIR b (v# 0)
         (maIR b (maIR b (.f64 TabPoly.w5_5) (v# 1) (.f64 TabPoly.w5_4)) (v# 0)
           (maIR b (.f64 TabPoly.w5_3) (v# 1) (.f64 TabPoly.w5_2)))
         (maIR b (.f64 TabPoly.w5_1) (v# 1)
-          (.ofBits64 (.table D6Data.T (.trunc (.iadd (v# 3) (.word 1#64))))))) (v# 2))
+          (.ofBits64 (.table "" D6Data.T (.trunc (.iadd (v# 3) (.word 1#64))))))) (v# 2))
 
 /-- The program. -/
 def tabFn (b : Bool) (d : Deg) (slow : Fn1D) (slowName name : String) : Fn1D := ⟨name,
   -- w: [w, x]
-  .let_ (.bits64 (v# 0))
+  .let_ "w" (.bits64 (v# 0))
   -- a: [a, w, x]
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  (.let_ "a" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.expect (.ult (.isub (v# 0) (.word 0x10000000000000#64)) (.word 0x7fe0000000000000#64)) true)
     -- t: [t, g, 2n, j, k, E, a, w, x]
-    (dGLetsIR (.let_ (maIR b dSigIR dRIR (.f64 wNeg1)) (tabVIR b d)))
+    (dGLetsIR (.let_ "" (maIR b dSigIR dRIR (.f64 wNeg1)) (tabVIR b d)))
     (slow.cold slowName (v# 2))))⟩
 
 theorem tabFn_run (b : Bool) (d : Deg) (slow : Fn1D) (slowName name : String) (x : Binary64) :

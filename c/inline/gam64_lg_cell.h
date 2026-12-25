@@ -7,42 +7,55 @@
 
 #if MATHRI_FMA
 struct mathri_gam64_lgcell_r { double r0; double r1; };
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_gam64_lgcell_r mathri_gam64_lgcell(double p0, uint32_t p1) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_gam64_lgcell_r mathri_gam64_lgcell(double z, uint32_t i) {
   MATHRI_FP_EXCEPT
-  const double v14 = p0 * p0;
-  const double v15 = v14 * v14;
-  const double v0 = mathri_fma(mathri_fma(mathri_double(mathri_tab_7d98d649[p1 & 63]), v15, mathri_fma(mathri_fma(mathri_double(mathri_tab_6146dd13[p1 & 63]), p0, mathri_double(mathri_tab_30084f86[p1 & 63])), v14, mathri_fma(mathri_double(mathri_tab_6e1b00c8[p1 & 63]), p0, mathri_double(mathri_tab_c6254032[p1 & 63])))), v15, mathri_fma(mathri_fma(mathri_double(mathri_tab_59d1e065[p1 & 63]), p0, mathri_double(mathri_tab_e68a98f2[p1 & 63])), v14, mathri_fma(mathri_double(mathri_tab_8ceca5e6[p1 & 63]), p0, mathri_double(mathri_tab_3e45b308[p1 & 63]))));
-  const double v1 = v0 * p0;
-  const struct mathri_gam64_t2s_r v2 = mathri_gam64_t2s(mathri_double(mathri_tab_3e2cfd47[p1 & 63]), v1);
-  const double v3 = v2.r1 + mathri_fma(v0, p0, -v1) + mathri_double(mathri_tab_08b1b1af[p1 & 63]);
-  const double v4 = v2.r0 * p0;
-  const struct mathri_gam64_t2s_r v5 = mathri_gam64_t2s(mathri_double(mathri_tab_30944144[p1 & 63]), v4);
-  const double v6 = mathri_fma(v3, p0, v5.r1 + mathri_fma(v2.r0, p0, -v4) + mathri_double(mathri_tab_1b73b523[p1 & 63]));
-  const double v7 = v5.r0 * p0;
-  const struct mathri_gam64_t2s_r v8 = mathri_gam64_t2s(mathri_double(mathri_tab_f893045a[p1 & 63]), v7);
-  const double v9 = mathri_fma(v6, p0, v8.r1 + mathri_fma(v5.r0, p0, -v7) + mathri_double(mathri_tab_5d40065a[p1 & 63]));
-  const double v10 = v8.r0 * p0;
-  const struct mathri_gam64_t2s_r v11 = mathri_gam64_t2s(mathri_double(mathri_tab_b89936c9[p1 & 63]), v10);
-  const double v12 = mathri_fma(v9, p0, v11.r1 + mathri_fma(v8.r0, p0, -v10) + mathri_double(mathri_tab_125420f0[p1 & 63]));
-  const struct mathri_gam64_f2s_r v13 = mathri_gam64_f2s(v11.r0, v12);
-  return (struct mathri_gam64_lgcell_r){ v13.r0, v13.r1 };
+  // Cell polynomial in z: the upper part p in double,
+  // Coefficients c4..c12 of the cell by Estrin's scheme.
+  const double z2 = z * z;
+  const double z4 = z2 * z2;
+  const double p = mathri_fma(mathri_fma(mathri_double(mathri_tab_lgamma_cr_cell16[i & 63]), z4, mathri_fma(mathri_fma(mathri_double(mathri_tab_lgamma_cr_cell15[i & 63]), z, mathri_double(mathri_tab_lgamma_cr_cell14[i & 63])), z2, mathri_fma(mathri_double(mathri_tab_lgamma_cr_cell13[i & 63]), z, mathri_double(mathri_tab_lgamma_cr_cell12[i & 63])))), z4, mathri_fma(mathri_fma(mathri_double(mathri_tab_lgamma_cr_cell11[i & 63]), z, mathri_double(mathri_tab_lgamma_cr_cell10[i & 63])), z2, mathri_fma(mathri_double(mathri_tab_lgamma_cr_cell9[i & 63]), z, mathri_double(mathri_tab_lgamma_cr_cell8[i & 63]))));
+  // then Horner steps in double-double with c3..c0 (words 0..7 of the row), not
+  // renormalised until the final Fast2Sum.
+  const double u3 = p * z;
+  const struct mathri_gam64_t2s_r res = mathri_gam64_t2s(mathri_double(mathri_tab_lgamma_cr_cell6[i & 63]), u3);
+  const double s3 = res.r0;
+  const double e3 = res.r1;
+  const double t3 = e3 + mathri_fma(p, z, -u3) + mathri_double(mathri_tab_lgamma_cr_cell7[i & 63]);
+  const double u2 = s3 * z;
+  const struct mathri_gam64_t2s_r res_1 = mathri_gam64_t2s(mathri_double(mathri_tab_lgamma_cr_cell4[i & 63]), u2);
+  const double s2 = res_1.r0;
+  const double e2 = res_1.r1;
+  const double t2 = mathri_fma(t3, z, e2 + mathri_fma(s3, z, -u2) + mathri_double(mathri_tab_lgamma_cr_cell5[i & 63]));
+  const double u1 = s2 * z;
+  const struct mathri_gam64_t2s_r res_2 = mathri_gam64_t2s(mathri_double(mathri_tab_lgamma_cr_cell2[i & 63]), u1);
+  const double s1 = res_2.r0;
+  const double e1 = res_2.r1;
+  const double t1 = mathri_fma(t2, z, e1 + mathri_fma(s2, z, -u1) + mathri_double(mathri_tab_lgamma_cr_cell3[i & 63]));
+  const double u0 = s1 * z;
+  const struct mathri_gam64_t2s_r res_3 = mathri_gam64_t2s(mathri_double(mathri_tab_lgamma_cell_c0_hi[i & 63]), u0);
+  const double s0 = res_3.r0;
+  const double e0 = res_3.r1;
+  const double t0 = mathri_fma(t1, z, e0 + mathri_fma(s1, z, -u0) + mathri_double(mathri_tab_lgamma_cr_cell1[i & 63]));
+  const struct mathri_gam64_f2s_r res_4 = mathri_gam64_f2s(s0, t0);
+  return (struct mathri_gam64_lgcell_r){ res_4.r0, res_4.r1 };
 }
 #endif
 
 #if MATHRI_FMA
 struct mathri_gam64_lg_cell_r { double r0; double r1; };
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_gam64_lg_cell_r mathri_gam64_lg_cell(double p0) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_gam64_lg_cell_r mathri_gam64_lg_cell(double t) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[2] MATHRI_POOL_ALIGN(2 * sizeof(double)) = {0x1.8p52, 0x1p5};
   const double *k_f64 = k_f64_tab;
   MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
   const double kd1 = k_f64[1];
-  const double v0 = kd1 * p0;
-  const double v1 = v0 + kd0;
-  const double v2 = v1 - kd0;
-  const struct mathri_gam64_lgcell_r v3 = mathri_gam64_lgcell(v0 - v2, (uint32_t)mathri_bits64(v1) + 16);
-  return (struct mathri_gam64_lg_cell_r){ v3.r0, v3.r1 };
+  // log Gamma(1 + t), |t| <= 1/2, from the cell k = round(64 t) of width 1/64.
+  const double y = kd1 * t;
+  const double s = y + kd0;
+  const double k = s - kd0;
+  const struct mathri_gam64_lgcell_r res = mathri_gam64_lgcell(y - k, (uint32_t)mathri_bits64(s) + 16);
+  return (struct mathri_gam64_lg_cell_r){ res.r0, res.r1 };
 }
 #endif
 

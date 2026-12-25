@@ -34,13 +34,13 @@ end
 
 /-- The kernel at `v`. -/
 def kerIR (nf : Bool) (W : Words) {Γ : List Ty} (v : Exp Γ .f64) : Exp Γ .f64 :=
-  .let_ (.bits64 v)
-  (.let_ (.and (.trunc (.shr (v# 0) 43)) (.word 510#32))
-  (.let_ (lpMaIR nf
+  .let_ "" (.bits64 v)
+  (.let_ "" (.and (.trunc (.shr (v# 0) 43)) (.word 510#32))
+  (.let_ "" (lpMaIR nf
       (.ofBits64 (.or (.and (v# 1) (.word 0x000fffffffffffff#64)) (.word 0x3ff0000000000000#64)))
-      (.ofBits64 (.table W.tab (v# 0))) (.f64 W.nlam))
+      (.ofBits64 (.table "" W.tab (v# 0))) (.f64 W.nlam))
     (.add64
-      (lpMaIR nf (.cvt64 (.shr (v# 2) 52)) (.f64 W.k) (.ofBits64 (.table W.tab (.or (v# 1) (.word 1#32)))))
+      (lpMaIR nf (.cvt64 (.shr (v# 2) 52)) (.f64 W.k) (.ofBits64 (.table "" W.tab (.or (v# 1) (.word 1#32)))))
       (lpMaIR nf (.mul64 (v# 0) (v# 0)) (lpMaIR nf (v# 0) (.f64 W.q1) (.f64 W.q0)) (v# 0)))))
 
 theorem kerIR_evalM (nf : Bool) (m : Mode) (W : Words) {Γ : List Ty} (v : Exp Γ .f64) (ρ : Env Γ) :

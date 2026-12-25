@@ -86,9 +86,11 @@ def quickF (W : QuickWords) (T : List (BitVec 64)) (slow rest : Binary64 → Bin
 def quickEndIR (C : Nat) {Γ : List Ty} (t : Var (.f64 :: Γ) .f64)
     (slow : Exp (.f64 :: .f64 :: .f64 :: Γ) .f64) : Exp (.f64 :: Γ) .f64 :=
   -- y: [y, q, …]
-  .let_ (.fma64 (.var t) (v# 0) (.var t))
+  .note (.rem "Rounding test: y = RN(t + t*q) and d its error; if y") <|
+  .note (.rem "+ C*d rounds to y, return y, else the second stage.") <|
+  .let_ "y" (.fma64 (.var t) (v# 0) (.var t))
   -- d: [d, y, q, …]
-  (.let_ (.fma64 (.var t.succ) (v# 1) (.sub64 (.var t.succ) (v# 0)))
+  (.let_ "d" (.fma64 (.var t.succ) (v# 1) (.sub64 (.var t.succ) (v# 0)))
     (.ite (.eq (.bits64 (.fma64 (v# 0) (.f64 C) (v# 1))) (.bits64 (v# 1))) (v# 1) slow))
 
 /-- `fast` where the word of `|x|` is in `[lo, hi)`, `slow` elsewhere. -/
@@ -100,11 +102,13 @@ def quickShellIR {τ : Ty} (lo hi : BitVec 64) (fast slow : Exp [.f64] τ) : Exp
 def quickTabIR (T : List (BitVec 64)) {Γ : List Ty} {τ : Ty}
     (k : Exp (.f64 :: .f64 :: .u64 :: .u64 :: Γ) τ) : Exp (.u64 :: Γ) τ :=
   -- i: [i, v, …]
-  .let_ (.shl (.and (v# 0) (.word 511#64)) 1)
+  .note (.rem "t = 2^(k/512) (high word of the table pair, plus the exponent)") <|
+  .note (.rem "and tr its relative tail, k being the low bits of v.") <|
+  .let_ "i" (.shl (.and (v# 0) (.word 511#64)) 1)
   -- t: [t, i, v, …]
-  (.let_ (.ofBits64 (.iadd (.table T (.trunc (v# 0))) (.shl (v# 1) 43)))
+  (.let_ "t" (.ofBits64 (.iadd (.table "" T (.trunc (v# 0))) (.shl (v# 1) 43)))
   -- tr: [tr, t, i, v, …]
-  (.let_ (.ofBits64 (.table T (.trunc (.iadd (v# 1) (.word 1#64))))) k))
+  (.let_ "tr" (.ofBits64 (.table "" T (.trunc (.iadd (v# 1) (.word 1#64))))) k))
 
 /-- The end of the kernel on `[tr, t, i, v, r]`: the polynomial and `q`, then `k` on `q` (variable 0)
 and `t` (variable 4). -/
@@ -112,12 +116,13 @@ def quickQIR (W : QuickWords) {Γ : List Ty} {τ : Ty}
     (k : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .u64 :: .u64 :: .f64 :: Γ) τ) :
     Exp (.f64 :: .f64 :: .u64 :: .u64 :: .f64 :: Γ) τ :=
   -- r2: [r2, tr, t, i, v, r, …]
-  .let_ (.mul64 (v# 4) (v# 4))
+  .note (.rem "P = (2^r - 1)/r by Estrin with FMA; q = tr + r*P.") <|
+  .let_ "r2" (.mul64 (v# 4) (v# 4))
   -- P: [P, r2, tr, t, i, v, r, …]
-  (.let_ (.fma64 (v# 0) (.fma64 (v# 5) (.f64 W.wC4) (.f64 W.wC3))
+  (.let_ "P" (.fma64 (v# 0) (.fma64 (v# 5) (.f64 W.wC4) (.f64 W.wC3))
       (.fma64 (v# 5) (.f64 W.wC2) (.f64 W.wC1)))
   -- q: [q, P, r2, tr, t, i, v, r, …]
-  (.let_ (.fma64 (v# 6) (v# 0) (v# 2)) k))
+  (.let_ "q" (.fma64 (v# 6) (v# 0) (v# 2)) k))
 
 /-- The kernel's context: `[q, P, r2, tr, t, i, v, r, s, x]`. -/
 abbrev QuickCtx : List Ty := [.f64, .f64, .f64, .f64, .f64, .u64, .u64, .f64, .f64, .f64]
@@ -125,11 +130,11 @@ abbrev QuickCtx : List Ty := [.f64, .f64, .f64, .f64, .f64, .u64, .u64, .f64, .f
 /-- The kernel on `x`, then `k` on `q` (variable 0) and `t` (variable 4); `x` is variable 9. -/
 def quickKerIR (W : QuickWords) (T : List (BitVec 64)) {τ : Ty} (k : Exp QuickCtx τ) : Exp [.f64] τ :=
   -- s: [s, x]
-  .let_ (.add64 (v# 0) (.f64 wSH43))
+  .let_ "s" (.add64 (v# 0) (.f64 wSH43))
   -- r: [r, s, x]
-  (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH43)))
+  (.let_ "r" (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH43)))
   -- v: [v, r, s, x]
-  (.let_ (.bits64 (v# 1)) (quickTabIR T (quickQIR W k))))
+  (.let_ "v" (.bits64 (v# 1)) (quickTabIR T (quickQIR W k))))
 
 /-- The program. -/
 def quickFn (W : QuickWords) (T : List (BitVec 64)) (slow : Fn1D) (slowName : String) (rest : Fn1D) (name : String) : Fn1D :=

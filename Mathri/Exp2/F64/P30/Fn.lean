@@ -71,11 +71,11 @@ def madIR (f : Bool) {Γ : List Ty} (a b c : Exp Γ .f64) : Exp Γ .f64 :=
 /-- The fast path. -/
 def p30IR (f : Bool) (V : P30Words) : Exp [.f64] .f64 :=
   -- s: [s, x]
-  .let_ (madIR f (v# 0) (.f64 V.wInv) (.f64 wSchS))
+  .let_ "s" (madIR f (v# 0) (.f64 V.wInv) (.f64 wSchS))
   -- z: [z, s, x]
-  (.let_ (madIR f (.neg64 (.sub64 (v# 0) (.f64 wSchS))) (.f64 V.wL) (v# 1))
+  (.let_ "z" (madIR f (.neg64 (.sub64 (v# 0) (.f64 wSchS))) (.f64 V.wL) (v# 1))
   -- w: [w, z, s, x]
-  (.let_ (.mul64 (v# 0) (v# 0))
+  (.let_ "w" (.mul64 (v# 0) (v# 0))
     (.ofBits64 (.iadd (.bits64 (madIR f (v# 0)
         (madIR f (v# 0) (madIR f (v# 1) (.f64 V.wC5) (.f64 V.wC4)) (madIR f (v# 1) (.f64 V.wC3) (.f64 V.wC2)))
         (madIR f (v# 1) (.f64 V.wC1) (.f64 0x3ff0000000000000))))

@@ -311,8 +311,8 @@ theorem tgP3K_spec (nf : Bool) {T : List (BitVec 64)} (hT : TgP3OK T) {x : Binar
 
 /-- `pCell`, on `[r, z]`, `r` the start of the row. -/
 def pCellB (nf : Bool) (T : List (BitVec 64)) : Exp [.u32, .f64] .f64 :=
-  .let_ (.mul64 (v# 1) (v# 1)) <|
-  .let_ (.mul64 (v# 0) (v# 0)) <|
+  .let_ "z2" (.mul64 (v# 1) (v# 1)) <|
+  .let_ "z4" (.mul64 (v# 0) (v# 0)) <|
   -- [z4, z2, r, z]
   pdMAIR nf (v# 3) (pdMAIR nf (v# 3) (pdMAIR nf
       (pdMAIR nf (rowIR T (v# 2) 12) (v# 0) (pdMAIR nf

@@ -65,11 +65,15 @@ def cnOverXBodyIR (ov : Exp [.u64, .u64, .u64, .u64, .u64] .u64)
     (eq : Exp [.u64, .u64, .u64, .u64] .u64) : Exp [.u64, .f64] .u64 :=
   cnXTQIR
   -- o: [q0, T, X, ax, x, n, x]
-  (.let_ (.call (ps := [.u64, .u64, .u64, .u64, .u64]) "compoundn_over_word" .dontCare ov
+  (.note (.rem "o: 0 or 1 from the estimate of the accurate path, 2 if it cannot tell.") <|
+   .let_ "o" (.call (ps := [.u64, .u64, .u64, .u64, .u64]) (params := ["n", "q0", "T", "X", "x"])
+      "compoundn_over_word" .dontCare ov
     (.tcons (v# 5) (.tcons (.bits64 (v# 0)) (.tcons (.bits64 (v# 1)) (.tcons (.bits64 (v# 2))
       (.tcons (.bits64 (v# 4)) .tnil))))))
   -- [o, q0, T, X, ax, x, n, x]
-  (.ite (.eq (v# 0) (.word 2#64))
+  (.note (.rem "Undecided: decide exactly. (1 + x)^n = 2^1024 if T = 0 and X^n = 2^1024; for") <|
+   .note (.rem "x > 0 with x^n = 2^1024, (1 + x)^n is above it for n > 0, below for n < 0.") <|
+   .ite (.eq (v# 0) (.word 2#64))
     (.ite (.eq (.ite (.eq (.and (.bits64 (v# 2)) (.word 0x7fffffffffffffff#64)) (.word 0#64))
           (eqG eq (.bits64 (v# 3)) (v# 6)) (.word 0#64)) (.word 1#64))
       (.word 1#64)
@@ -83,14 +87,18 @@ def cnOverXBodyIR (ov : Exp [.u64, .u64, .u64, .u64, .u64] .u64)
 /-- **`compoundn_over`**, on `[n, x]`. -/
 def cnOverMagIR (nf : Bool) (L : L64Words) (ov : Exp [.u64, .u64, .u64, .u64, .u64] .u64)
     (eq : Exp [.u64, .u64, .u64, .u64] .u64) : Exp [.u64, .f64] .u64 :=
+  .note (.rem "Whether (1 + x)^n reaches 2^1024. It does not for |x| < 2^-126, nor for n = 1.") <|
   .ite (.ult (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))
       (.word (BitVec.ofNat 64 wTiny126)))
     (.word 0#64)
     (.ite (.eq (v# 0) (.word 1#64)) (.word 0#64)
       (cnThTlIR nf L
-        (.ite (.lt64 (v# 1) (.f64 w1025))
+        (.note (.rem "th is n*log2(1 + x) nearly: yes from 1025 on, no below 1023, else look") <|
+         .note (.rem "closer.") <|
+         .ite (.lt64 (v# 1) (.f64 w1025))
           (.ite (.lt64 (v# 1) (.f64 w1023)) (.word 0#64)
-            (.call (ps := [.f64, .u64]) "compoundn_over_exact" .cold (cnOverXBodyIR ov eq)
+            (.call (ps := [.f64, .u64]) (params := ["x", "n"]) "compoundn_over_exact" .cold
+              (cnOverXBodyIR ov eq)
               (.tcons (v# 14) (.tcons (v# 13) .tnil))))
           (.word 1#64))))
 
@@ -110,7 +118,7 @@ structure CertifiedCompoundnOver where
 /-- The program the printer takes for `compoundn_over` and its parts; only the functions it calls
 are printed (`MathriEmit.withDir`). -/
 def CertifiedCompoundnOver.fn (c : CertifiedCompoundnOver) : Fn2ND :=
-  ⟨"mathri_compoundn_over_stub", .ofBits64 (.call (ps := [.f64, .u64]) "compoundn_over" .cold
+  ⟨"mathri_compoundn_over_stub", .ofBits64 (.call (ps := [.f64, .u64]) (params := ["x", "n"]) "compoundn_over" .cold
     c.prog (.tcons (v# 1) (.tcons (v# 0) .tnil)))⟩
 
 /-! ## The models -/

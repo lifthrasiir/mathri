@@ -48,10 +48,10 @@ def d3InF (slow : Binary32 → Binary32 × Binary32) (x : Binary32) : Binary32 �
 def d3InFn (slow : Fn1I) (slowName name : String) : Fn1I := ⟨name,
   uLetsIR
     -- P: [P, t, g, k, N, j, a, u, x]
-    (.let_ (.fma64 (.mul64 (v# 0) (v# 0)) (.fma64 (.f64 D3Data.wD3) (v# 0) (.f64 D3Data.wD2))
+    (.let_ "P" (.fma64 (.mul64 (v# 0) (v# 0)) (.fma64 (.f64 D3Data.wD3) (v# 0) (.f64 D3Data.wD2))
         (.fma64 (.f64 D3Data.wD1) (v# 0) (.f64 D3Data.wD0)))
     -- y: [y, P, t, g, k, N, j, a, u, x]
-    (.let_ (.fma64 (v# 2) (v# 0) (v# 2))
+    (.let_ "y" (.fma64 (v# 2) (v# 0) (v# 2))
       (nbrF32SIR wNbrCF (.succ (.succ (.succ .zero))) .zero (slow.cold slowName (v# 12)))))
     (slow.cold slowName (v# 2))⟩
 

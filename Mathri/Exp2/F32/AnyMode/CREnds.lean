@@ -35,6 +35,8 @@ open Mathri.IR FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 /-- The shell of `e2FGW` around a binary32 program `body` of `x`. -/
 def e2IRGC (hi lo : Nat) (body : Exp [.f32] .f32) : Exp [.f32] .f32 :=
+  .note (.rem "Special values around the binary32 program: overflow") <|
+  .note (.rem "from x >= hi, underflow below lo, +-inf and NaN.") <|
   .ite (.ult (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
     (.ite (.lt (v# 0) (.f32 hi))
       (.ite (.lt (v# 0) (.f32 lo)) (.flag .underflow (.f32 1) (.f32 0)) body)
@@ -49,7 +51,9 @@ def e2IRGC (hi lo : Nat) (body : Exp [.f32] .f32) : Exp [.f32] .f32 :=
 shell elsewhere. -/
 def e2FnGC (fw hi lo : Nat) (f : Fn1) (fname name : String) : Fn1 :=
   let c : Exp [.f32] .f32 := .call (ps := [.f32]) fname .hot f.body (.tcons (v# 0) .tnil)
-  ⟨name, .ite (.ult (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 fw))) c
+  ⟨name, .note (.rem "|x| below the bound keeps off the overflow and") <|
+    .note (.rem "underflow ends: call the program directly.") <|
+    .ite (.ult (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 fw))) c
     (e2IRGC hi lo c)⟩
 
 theorem e2FnGC_runM (m : Mode) (fw hi lo : Nat) (f : Fn1) (fname name : String) (x : Binary32) :
@@ -145,7 +149,7 @@ of the result tells:
 
 /-- The program `f` with `+∞` in place of the largest finite binary32. -/
 def e2FnGM (f : Fn1) (name : String) : Fn1 :=
-  ⟨name, .let_ f.body
+  ⟨name, .let_ "" f.body
     (.ite (.expect (.eq (.bits (v# 0)) (.word 0x7f7fffff#32)) false) (.ofBits (.word 0x7f800000#32)) (v# 0))⟩
 
 theorem e2FnGM_runM (m : Mode) (f : Fn1) (name : String) (x : Binary32) :

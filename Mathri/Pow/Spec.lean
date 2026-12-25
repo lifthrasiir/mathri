@@ -25,7 +25,6 @@ public import Mathri.F64.Directed
 public import Mathri.F64.EFT
 public import Mathri.IR
 public import Mathri.IR.IntervalN
-public import Mathri.IR.IntervalFails
 
 @[expose] public section
 

@@ -38,11 +38,12 @@ open Mathri.Exp2 (E64Words)
 `k`. -/
 def rtQ0IR {t : Ty} (k : Exp [.f64, .f64, .u64, .u64, .u64, .u64] t) : Exp [.u64, .u64, .u64] t :=
   -- N: [ax, n, W]
-  .let_ (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 1)) (.isub (.word 0#64) (v# 1)) (v# 1))
+  .note (.rem "N = |n|, dN = RN(N), q0 = 2/m with m the significand of dN") <|
+  .let_ "N" (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 1)) (.isub (.word 0#64) (v# 1)) (v# 1))
   -- dN: [N, ax, n, W]
-  (.let_ (.cvt64 (v# 0))
+  (.let_ "dN" (.cvt64 (v# 0))
   -- q0 = 2/m: [dN, N, ax, n, W]
-  (.let_ (.div64 (.f64 0x4000000000000000)
+  (.let_ "q0" (.div64 (.f64 0x4000000000000000)
       (.ofBits64 (.or (.and (.bits64 (v# 0)) (.word 0xfffffffffffff#64))
           (.word 0x3ff0000000000000#64))))
   k))
@@ -53,22 +54,25 @@ def rtAccBodyIR (nf : Bool) (acc : Exp [.u64, .u64, .u64, .u64] .u64) : Exp [.u6
     :=
   rtQ0IR
   -- aw: [q0, dN, N, ax, n, W]
-  (.let_ (.call (ps := [.u64, .u64, .u64, .u64]) (if nf then "rootn_accurate_word_nofma" else
+  (.let_ "aw" (.call (ps := [.u64, .u64, .u64, .u64]) (params := ["qw", "dw", "n", "W"]) (if nf then
+    "rootn_accurate_word_nofma" else
       "rootn_accurate_word") .dontCare acc
     (.tcons (.bits64 (v# 0)) (.tcons (.bits64 (v# 1)) (.tcons (v# 4) (.tcons (v# 5) .tnil)))))
   -- [aw, q0, dN, N, ax, n, W]
+  (.note (.rem "wUnd means undecided: report |x| and n; else raise the flags of the result")
   (.ite (.eq (v# 0) (.word wUnd))
     (.fail (.tcons (.ofBits64 (v# 4)) (.tcons (.cvt64 (v# 5)) .tnil)))
     (.ite (.ult (.word 0x7fefffffffffffff#64) (v# 0))
       (.flag .overflow (.f64 0x7fe0000000000000) (v# 0))
       (.ite (.ult (v# 0) (.word 0x0010000000000001#64)) (.flag .underflow (.f64 1) (v# 0))
-          (v# 0)))))
+          (v# 0))))))
 
 /-- The call of the accurate path on `W`, `n`, `ax`. -/
 def rtAccIR' (nf : Bool) (acc : Exp [.u64, .u64, .u64, .u64] .u64) {Γ : List Ty} (W n ax : Exp Γ
     .u64) :
     Exp Γ .u64 :=
-  .call (ps := [.u64, .u64, .u64]) (if nf then "rootn_accurate_nofma" else "rootn_accurate") .cold
+  .call (ps := [.u64, .u64, .u64]) (params := ["W", "n", "ax"]) (if nf then
+    "rootn_accurate_nofma" else "rootn_accurate") .cold
       (rtAccBodyIR nf acc)
     (.tcons W (.tcons n (.tcons ax .tnil)))
 
@@ -77,26 +81,30 @@ def rtAccIR' (nf : Bool) (acc : Exp [.u64, .u64, .u64, .u64] .u64) {Γ : List Ty
 def rtcBodyIR (nf : Bool) (acc : Exp [.u64, .u64, .u64, .u64] .u64) (E : E64Words) :
     Exp [.f64, .f64, .f64, .f64, .f64, .f64, .u64, .u64, .f64, .f64, .f64, .f64, .f64, .f64, .f64,
       .u64, .u64] .u64 :=
+  .note (.rem "2^(th + tl) with the overflow and underflow tests, as in pow_cr") <|
   .ite (.lt64 (v# 1) (.f64 w1025))
     (.ite (.lt64 (.f64 wM1076) (v# 1))
       (.ite (.lt64 (.f64 wM1021) (v# 1))
         (.ite (.lt64 (v# 1) (.f64 w1023))
           -- [th, tl, th, …], then the kernel: [sb, fl, th', th, tl, th, …]
-          (.let_ (v# 1)
-          (.unpack (pdEKIR nf E)
-          (.let_ (pdMAIR nf (.add64 (v# 2) (v# 1)) (.mul64 (v# 4) (.f64 E.wC1)) (v# 1))
-          (.let_ (.mul64 (v# 3)
+          (.note (.rem "\nFast path, then Ziv's test: if both ends of the error interval round") <|
+          .note (.rem "to the") <|
+          .note (.rem "same result it is correct, else the accurate path")
+          (.let_ "" (v# 1)
+          (.unpack (names := ["thp", "fl", "sb"]) (pdEKIR nf E)
+          (.let_ "flp" (pdMAIR nf (.add64 (v# 2) (v# 1)) (.mul64 (v# 4) (.f64 E.wC1)) (v# 1))
+          (.let_ "e" (.mul64 (v# 3)
               (pdMAIR nf (.ofBits64 (.and (.bits64 (v# 4)) (.word 0x7fffffffffffffff#64)))
                   (.f64 wZ63)
                 (.f64 wZ62)))
-          (.let_ (.add64 (v# 4) (.sub64 (v# 1) (v# 0)))
+          (.let_ "lb" (.add64 (v# 4) (.sub64 (v# 1) (v# 0)))
           -- ub: [lb, e, fl', sb, fl, th', th, tl, th, tl, p, th, nl, be, u, nh, ln, hn, l, h, x',
           -- a,
           -- n, ax]
-          (.let_ (.add64 (v# 5) (.add64 (v# 2) (v# 1)))
+          (.let_ "ub" (.add64 (v# 5) (.add64 (v# 2) (v# 1)))
           (.ite (.eq (.bits64 (v# 1)) (.bits64 (v# 0)))
             (.iadd (.bits64 (v# 1)) (.shl (.shr (v# 4) 12) 52))
-            (rtAccIR' nf acc (pcWIR (v# 21) (v# 24)) (v# 23) (v# 24)))))))))
+            (rtAccIR' nf acc (pcWIR (v# 21) (v# 24)) (v# 23) (v# 24))))))))))
           (rtAccIR' nf acc (pcWIR (v# 13) (v# 16)) (v# 15) (v# 16)))
         (rtAccIR' nf acc (pcWIR (v# 13) (v# 16)) (v# 15) (v# 16)))
       (.flag .underflow (.f64 1) (.word 0#64)))
@@ -107,16 +115,20 @@ def rtcBodyIR (nf : Bool) (acc : Exp [.u64, .u64, .u64, .u64] .u64) (E : E64Word
 def rtThTlIR (nf : Bool) (L : L64Words) {t : Ty}
     (k : Exp [.f64, .f64, .f64, .f64, .f64, .f64, .u64, .u64, .f64, .f64, .f64, .f64, .f64, .f64,
       .f64, .u64, .u64] t) : Exp [.u64, .u64] t :=
-  .let_ (.ite (.ult (v# 1) (.word wMinN)) (.f64 w1076) (.f64 w1024))
-  (.let_ (.ite (.ult (v# 2) (.word wMinN)) (.mul64 (.ofBits64 (v# 2)) (.f64 w2p52)) (.ofBits64
+  .note (.rem "th + tl = log2|x|/n in double-double, as in rootn_p0") <|
+  .note (.rem "Subnormal |x| is scaled by 2^52; a is the matching exponent offset") <|
+  .let_ "a" (.ite (.ult (v# 1) (.word wMinN)) (.f64 w1076) (.f64 w1024))
+  (.let_ "xp" (.ite (.ult (v# 2) (.word wMinN)) (.mul64 (.ofBits64 (v# 2)) (.f64 w2p52)) (.ofBits64
       (v# 2)))
-  (.unpack (l64KerNIR nf L)
-  (.let_ (.add64 (v# 1) (v# 0))
-  (.let_ (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
-  (.let_ (.cvt64 (v# 6))
-  (.let_ (.bits64 (v# 0))
-  (.let_ (.and (.shr (v# 0) 52) (.word 0x7ff#64))
-  (.let_ (.ite (.ult (.word 1075#64) (v# 0))
+  (.unpack (names := ["h", "l"]) (l64KerNIR nf L)
+  (.note (.rem "hn + ln ~ log2|x|")
+  (.let_ "hn" (.add64 (v# 1) (v# 0))
+  (.let_ "ln" (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
+  (.note (.rem "\nn = nh + nl: nh = (double)n rounded, nl the exact rest (0 if |n| < 2^53)")
+  (.let_ "nh" (.cvt64 (v# 6))
+  (.let_ "u" (.bits64 (v# 0))
+  (.let_ "be" (.and (.shr (v# 0) 52) (.word 0x7ff#64))
+  (.let_ "nl" (.ite (.ult (.word 1075#64) (v# 0))
       (.cvt64 (.isub (v# 9)
         (.ite (.eq (.shr (v# 1) 63) (.word 1#64))
           (.isub (.word 0#64) (.shlv (.or (.and (v# 1) (.word 0xfffffffffffff#64))
@@ -124,23 +136,26 @@ def rtThTlIR (nf : Bool) (L : L64Words) {t : Ty}
           (.shlv (.or (.and (v# 1) (.word 0xfffffffffffff#64)) (.word 0x10000000000000#64))
             (.isub (v# 0) (.word 1075#64))))))
       (.ofBits64 (.word 0#64)))
-  (.let_ (.div64 (v# 5) (v# 3))
-  (.let_ (.mul64 (v# 0) (v# 4))
-  (.let_ (.div64 (.add64 (.sub64 (.sub64 (v# 7) (v# 0)) (pdTPIR nf (v# 1) (v# 5) (v# 0)))
+  (.note (.rem "\nth = hn/nh, tl = its error: ((hn - th*nh) + ln - th*nl)/nh")
+  (.let_ "th" (.div64 (v# 5) (v# 3))
+  (.let_ "p" (.mul64 (v# 0) (v# 4))
+  (.let_ "tl" (.div64 (.add64 (.sub64 (.sub64 (v# 7) (v# 0)) (pdTPIR nf (v# 1) (v# 5) (v# 0)))
       (.sub64 (v# 6) (.mul64 (v# 1) (v# 2)))) (v# 5))
-  (.let_ (v# 2)
-  (.let_ (v# 1) k)))))))))))))
+  (.let_ "" (v# 2)
+  (.let_ "" (v# 1) k))))))))))))))))
 
 /-- **The core of `rootn_cr`**, context `[n, ax]`. -/
 def rtcMagWIR (nf : Bool) (acc : Exp [.u64, .u64, .u64, .u64] .u64) (L : L64Words) (E : E64Words) :
     Exp [.u64, .u64] .u64 :=
+  .note (.rem "Correctly rounded |x|^(1/n) as a word; n = 1 is exact") <|
   .ite (.eq (v# 0) (.word 1#64)) (v# 1)
     (.and (rtThTlIR nf L (rtcBodyIR nf acc E)) (.word 0x7fffffffffffffff#64))
 
 /-- The call of the core on `(ax, n)`, as the C function `name`. -/
 def rtcCallIR (nf : Bool) (name : String) (acc : Exp [.u64, .u64, .u64, .u64] .u64) (L : L64Words)
     (E : E64Words) {Γ : List Ty} (ax n : Exp Γ .u64) : Exp Γ .u64 :=
-  .call (ps := [.u64, .u64]) name .hot (rtcMagWIR nf acc L E) (.tcons ax (.tcons n .tnil))
+  .call (ps := [.u64, .u64]) (params := ["ax", "n"]) name .hot (rtcMagWIR nf acc L E) (.tcons ax
+    (.tcons n .tnil))
 
 /-! ## The models -/
 

@@ -67,9 +67,9 @@ def lfInRest (g : Binary64 → Binary64 × Binary64) (x : Binary64) : Binary64 �
 
 /-- `lfInRest`, on `[x]`, `g` printed as the cold function `cold`. -/
 def lfInRestIR (g : Fn1DI) (cold : String) : Exp [.f64] (.tup [.f64, .f64]) :=
-  .let_ (.bits64 (v# 0))
+  .let_ "" (.bits64 (v# 0))
     (.ite (.ult (.isub (v# 0) (.word 1#64)) (.word 0x7fefffffffffffff#64)) (g.cold cold (v# 1))
-      (.let_ (.ofBits64 (.ite (.ult (.and (v# 0) (.word 0x7fffffffffffffff#64)) (.word 1#64))
+      (.let_ "" (.ofBits64 (.ite (.ult (.and (v# 0) (.word 0x7fffffffffffffff#64)) (.word 1#64))
           (.word 0xfff0000000000000#64)
           (.ite (.eq (v# 0) (.word 0x7ff0000000000000#64)) (.word 0x7ff0000000000000#64)
             (.word 0x7ff8000000000000#64))))
@@ -79,11 +79,11 @@ def lfInRestIR (g : Fn1DI) (cold : String) : Exp [.f64] (.tup [.f64, .f64]) :=
 def lfInEndIR (P : LFWords) {Γ : List Ty} (slow : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ)
     (.tup [.f64, .f64])) : Exp (.f64 :: .f64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
   -- w: [l, v2, h, …]
-  .let_ (.fma64 (.neg64 (v# 1)) (.f64 P.cE) (nbrHalfIR wNbrLf (v# 2)))
+  .let_ "w" (.fma64 (.neg64 (v# 1)) (.f64 P.cE) (nbrHalfIR wNbrLf (v# 2)))
   -- lo: [w, l, v2, h, …]
-  (.let_ (.add64 (v# 3) (.sub64 (v# 1) (v# 0)))
+  (.let_ "lo" (.add64 (v# 3) (.sub64 (v# 1) (v# 0)))
   -- hi: [lo, w, l, v2, h, …]
-  (.let_ (.add64 (v# 4) (.add64 (v# 2) (v# 1)))
+  (.let_ "hi" (.add64 (v# 4) (.add64 (v# 2) (v# 1)))
     (nbrEndSIR slow)))
 
 theorem lfInEndIR_eval (P : LFWords) {Γ : List Ty}
@@ -346,11 +346,11 @@ def lfInQFnN (e : Bool) (P : LFWords) (N : LFWordsN) (g : Fn1DI) (cold name : St
   ⟨name, .ite (.expect (.ult (.isub (.bits64 (v# 0)) (.word wMinN)) (.word wNormW)) true)
     (lfCoreNIR e P N
       -- w: [l, v2, h, …]
-      (.let_ (.sub64 (nbrHalfIR wNbrLf (v# 2)) (.mul64 (v# 1) (.f64 N.cE)))
+      (.let_ "w" (.sub64 (nbrHalfIR wNbrLf (v# 2)) (.mul64 (v# 1) (.f64 N.cE)))
       -- lo: [w, l, v2, h, …]
-      (.let_ (.add64 (v# 3) (.sub64 (v# 1) (v# 0)))
+      (.let_ "lo" (.add64 (v# 3) (.sub64 (v# 1) (v# 0)))
       -- hi: [lo, w, l, v2, h, …]
-      (.let_ (.add64 (v# 4) (.add64 (v# 2) (v# 1)))
+      (.let_ "hi" (.add64 (v# 4) (.add64 (v# 2) (v# 1)))
         (nbrEndSIR (g.cold cold (v# 19))))))) (lfInRestIR g cold)⟩
 
 theorem lfInQFnN_run (e : Bool) (P : LFWords) (N : LFWordsN) (g : Fn1DI) (cold name : String)

@@ -20,48 +20,53 @@ set_option exponentiation.threshold 2000
 
 /-- The truncating word program, from the word `xb` of `x`. -/
 def gTinyPZ (xb : ℕ) : Gen ℕ := do
-  let xl ← Gen.emit (.shl xb 1)
-  let ax ← Gen.emit (.shr xl 1)
-  let xs ← Gen.emit (.shr xb 63)
-  let sw ← Gen.emit (.shl xs 63)
-  let e ← Gen.emit (.shr ax 52)
-  let al ← Gen.emit (.shl ax 12)
-  let f ← Gen.emit (.shr al 12)
-  let one ← Gen.emit (.const 1)
-  let z ← Gen.emit (.const 0)
-  let isz ← Gen.emit (.ltu e one)
-  let ch ← Gen.emit (.const 0x10000000000000)
-  let h ← Gen.emit (.sel isz z ch)
-  let m ← Gen.emit (.add f h)
-  let ee ← Gen.emit (.sel isz one e)
-  let mask ← Gen.emit (.const 0xffffffff)
-  let ml ← Gen.emit (.shl m 32)
-  let m0 ← Gen.emit (.shr ml 32)
-  let m1 ← Gen.emit (.shr m 32)
-  let cl ← constLimbs piC 4
-  let p ← mulLimbs mask [m0, m1] cl
-  let a3 ← Gen.emit (.shr (p.getD 3 0) 29)
-  let a4 ← Gen.emit (.shl (p.getD 4 0) 3)
-  let a5 ← Gen.emit (.shl (p.getD 5 0) 35)
-  let r1 ← Gen.emit (.add a3 a4)
-  let r ← Gen.emit (.add r1 a5)
-  let c54 ← Gen.emit (.const 0x40000000000000)
-  let c55 ← Gen.emit (.const 0x80000000000000)
-  let lt1 ← Gen.emit (.ltu r c54)
-  let lt2 ← Gen.emit (.ltu r c55)
-  let q0 ← Gen.emit (.shr r 1)
-  let q1 ← Gen.emit (.shr r 2)
-  let q2 ← Gen.emit (.shr r 3)
-  let em1 ← Gen.emit (.sub ee one)
-  let f0 ← Gen.emit (.shl em1 52)
-  let o0 ← Gen.emit (.add f0 q0)
-  let f1 ← Gen.emit (.shl ee 52)
-  let o1 ← Gen.emit (.add f1 q1)
-  let ep1 ← Gen.emit (.add ee one)
-  let f2 ← Gen.emit (.shl ep1 52)
-  let o2 ← Gen.emit (.add f2 q2)
-  let s12 ← Gen.emit (.sel lt2 o1 o2)
-  let s ← Gen.emit (.sel lt1 o0 s12)
+  let xl ⇐ Gen.noted "pi*x toward zero for |x| < 2^-60, in integers. First: the sign word sw."
+    (Gen.emit (.shl xb 1))
+  let ax ⇐ Gen.emit (.shr xl 1)
+  let xs ⇐ Gen.emit (.shr xb 63)
+  let sw ⇐ Gen.emit (.shl xs 63)
+  let e ⇐ Gen.noted "\nSignificand m of |x| and exponent ee (ee = 1 for subnormals)."
+    (Gen.emit (.shr ax 52))
+  let al ⇐ Gen.emit (.shl ax 12)
+  let f ⇐ Gen.emit (.shr al 12)
+  let one ⇐ Gen.emit (.const 1)
+  let z ⇐ Gen.emit (.const 0)
+  let isz ⇐ Gen.emit (.ltu e one)
+  let ch ⇐ Gen.emit (.const 0x10000000000000)
+  let h ⇐ Gen.emit (.sel isz z ch)
+  let m ⇐ Gen.emit (.add f h)
+  let ee ⇐ Gen.emit (.sel isz one e)
+  let mask ⇐ Gen.emit (.const 0xffffffff)
+  let ml ⇐ Gen.emit (.shl m 32)
+  let m0 ⇐ Gen.emit (.shr ml 32)
+  let m1 ⇐ Gen.emit (.shr m 32)
+  let cl ⇐ Gen.noted "\nP = m * floor(pi * 2^126), in 32-bit limbs; r = floor(P / 2^125)."
+    (constLimbs piC 4)
+  let p ⇐ mulLimbs mask [m0, m1] cl
+  let a3 ⇐ Gen.emit (.shr (p.getD 3 0) 29)
+  let a4 ⇐ Gen.emit (.shl (p.getD 4 0) 3)
+  let a5 ⇐ Gen.emit (.shl (p.getD 5 0) 35)
+  let r1 ⇐ Gen.emit (.add a3 a4)
+  let r ⇐ Gen.emit (.add r1 a5)
+  let c54 ⇐ Gen.noted
+    "\nr is below 2^54, below 2^55 or larger: cut it to 53 bits for each case and add the exponent."
+    (Gen.emit (.const 0x40000000000000))
+  let c55 ⇐ Gen.emit (.const 0x80000000000000)
+  let lt1 ⇐ Gen.emit (.ltu r c54)
+  let lt2 ⇐ Gen.emit (.ltu r c55)
+  let q0 ⇐ Gen.emit (.shr r 1)
+  let q1 ⇐ Gen.emit (.shr r 2)
+  let q2 ⇐ Gen.emit (.shr r 3)
+  let em1 ⇐ Gen.emit (.sub ee one)
+  let f0 ⇐ Gen.emit (.shl em1 52)
+  let o0 ⇐ Gen.emit (.add f0 q0)
+  let f1 ⇐ Gen.emit (.shl ee 52)
+  let o1 ⇐ Gen.emit (.add f1 q1)
+  let ep1 ⇐ Gen.emit (.add ee one)
+  let f2 ⇐ Gen.emit (.shl ep1 52)
+  let o2 ⇐ Gen.emit (.add f2 q2)
+  let s12 ⇐ Gen.emit (.sel lt2 o1 o2)
+  let s ⇐ Gen.emit (.sel lt1 o0 s12)
   Gen.emit (.add s sw)
 
 /-- A word given by its number. -/
@@ -283,7 +288,7 @@ private theorem tinyWordZ_lt {N : ℕ} (hN : N < 2 ^ 64) (hX : N % 2 ^ 63 < 963 
 
 /-- The word program on the input word `inp 0`. -/
 def gTinyPZX : Gen ℕ := do
-  let x ← Gen.emit (.inp 0)
+  let x ⇐ Gen.emit (.inp 0)
   gTinyPZ x
 
 /-- The word program as MathriIR, on the word on top of the context. -/

@@ -41,10 +41,10 @@ def pnCoefs (W : PnWords) (j : BitVec 32) : List Nat := W.T.map fun T => pnTab T
 def hornerWIR {Γ : List Ty} (fm : Bool) (r : Exp Γ .f32) (i : Exp Γ .u32) :
     List (List (BitVec 32)) → Exp Γ .f32
   | [] => .f32 0
-  | [T] => .ofBits (.table T i)
+  | [T] => .ofBits (.table "" T i)
   | T :: T' :: Ts =>
-    if fm then .fma r (hornerWIR fm r i (T' :: Ts)) (.ofBits (.table T i))
-    else .add (.ofBits (.table T i)) (.mul r (hornerWIR fm r i (T' :: Ts)))
+    if fm then .fma r (hornerWIR fm r i (T' :: Ts)) (.ofBits (.table "" T i))
+    else .add (.ofBits (.table "" T i)) (.mul r (hornerWIR fm r i (T' :: Ts)))
 
 theorem hornerWIR_evalP (pool : Nat → Binary32) (hp : ∀ w, pool w = ExecFloat.Binary.ofNatBits w)
     {Γ : List Ty} (fm : Bool) (r : Exp Γ .f32) (i : Exp Γ .u32) (ρ : Env Γ) :

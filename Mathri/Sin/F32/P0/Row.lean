@@ -34,9 +34,9 @@ def kcub (i8 : BitVec 32) (r : Binary64) : Binary64 :=
 
 /-- The kernel, with the row's first entry at variable 0 and `r` at variable 1. -/
 def kcubIR {Γ : List Ty} : Exp (.u32 :: .f64 :: Γ) .f64 :=
-  .let_ (.mul64 (v# 1) (v# 1))
-  (.let_ (.fma64 (cfIR (v# 1) 1#32) (v# 2) (cfIR (v# 1) 0#32))
-  (.let_ (.fma64 (cfIR (v# 2) 3#32) (v# 3) (cfIR (v# 2) 2#32))
+  .let_ "" (.mul64 (v# 1) (v# 1))
+  (.let_ "" (.fma64 (cfIR (v# 1) 1#32) (v# 2) (cfIR (v# 1) 0#32))
+  (.let_ "" (.fma64 (cfIR (v# 2) 3#32) (v# 3) (cfIR (v# 2) 2#32))
     (.fma64 (v# 0) (v# 2) (v# 1))))
 
 /-- The kernel without FMA. -/
@@ -48,9 +48,9 @@ def kcubN (i8 : BitVec 32) (r : Binary64) : Binary64 :=
 
 /-- The kernel without FMA, in the same context. -/
 def kcubNIR {Γ : List Ty} : Exp (.u32 :: .f64 :: Γ) .f64 :=
-  .let_ (.mul64 (v# 1) (v# 1))
-  (.let_ (.add64 (.mul64 (cfIR (v# 1) 1#32) (v# 2)) (cfIR (v# 1) 0#32))
-  (.let_ (.add64 (.mul64 (cfIR (v# 2) 3#32) (v# 3)) (cfIR (v# 2) 2#32))
+  .let_ "r2" (.mul64 (v# 1) (v# 1))
+  (.let_ "p01" (.add64 (.mul64 (cfIR (v# 1) 1#32) (v# 2)) (cfIR (v# 1) 0#32))
+  (.let_ "p23" (.add64 (.mul64 (cfIR (v# 2) 3#32) (v# 3)) (cfIR (v# 2) 2#32))
     (.add64 (.mul64 (v# 0) (v# 2)) (v# 1))))
 
 theorem kcubNIR_eval {Γ : List Ty} (pool : Nat → Binary32) (i8 : BitVec 32) (r : Binary64)

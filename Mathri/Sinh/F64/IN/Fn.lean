@@ -43,26 +43,30 @@ def hypInIRG (odd : Bool) (tinyW bigW bigC : BitVec 64)
     (tiny inf : Exp [.u64, .u64, .f64] (.tup [.f64, .f64]))
     (fast : Exp [.f64, .u64, .u64, .f64] .f64)
     (acc : Exp [.u64, .f64, .f64, .u64, .u64, .f64] .f64) : Exp [.f64] (.tup [.f64, .f64]) :=
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .note (.rem "Interval version: two doubles enclosing f(x). ux = bits of x, ax = bits of |x|.") <|
+  .let_ "ux" (.bits64 (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
     -- [ax, ux, x]
     (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
-      (.ite (.ult (v# 0) (.word tinyW)) tiny
-        (.let_
+      (.note (.rem "tiny |x|: known ends; else z = f(|x|) toward zero, then the ends") <|
+      .ite (.ult (v# 0) (.word tinyW)) tiny
+        (.let_ "z"
           (.ite (.ult (v# 0) (.word bigW))
-            (.let_ (.ofBits64 (v# 0))
+            (.let_ "a" (.ofBits64 (v# 0))
               -- [a, ax, ux, x]
-              (.let_ fast
+              (.note (.rem "fast path; non-finite means undecided: accurate path") <|
+              .let_ "y" fast
                 -- [y, a, ax, ux, x]
                 (.ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))
                     (.word 0x7ff0000000000000#64))
                   (v# 0)
-                  (.let_ (v# 2) acc))))
+                  (.let_ "" (v# 2) acc))))
             (.ofBits64 (.word bigC)))
           -- [za, ax, ux, x]
-          (.let_ (if odd then .ite (.ult (v# 2) (.word 0x8000000000000000#64)) (v# 0) (.neg64 (v# 0))
+          (.note (.rem "restore the sign for an odd f, then the ends of the interval around za") <|
+          .let_ "za" (if odd then .ite (.ult (v# 2) (.word 0x8000000000000000#64)) (v# 0) (.neg64 (v# 0))
               else v# 0)
-            (.let_ (.bits64 (v# 0)) endsSIR))))
+            (.let_ "uz" (.bits64 (v# 0)) endsSIR))))
       (.ite (.ult (v# 0) (.word 0x7ff0000000000001#64)) inf nanPairIR)))
 
 /-- The function. -/

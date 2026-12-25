@@ -53,21 +53,28 @@ def midMF (E : List (BitVec 64)) (slow : Binary64 → Binary64) : Binary64 → B
 def midMFn (E : List (BitVec 64)) (slow : Fn1D) (slowName name : String) : Fn1D :=
   ⟨name, quickShellIR wMidLoM wMidHiM
     -- [L, H, x]
-    (.unpack (midExpIR E wMid1)
-    -- m: [m, L, H, x]
-    (.let_ (.f64 wMidM1)
-    -- A: [A, m, L, H, x]
-    (.let_ (.ite (.ult (.bits64 (v# 3)) (.word 0x8000000000000000#64)) (v# 2) (v# 0))
-    -- B: [B, A, m, L, H, x]
-    (.let_ (.ite (.ult (.bits64 (v# 4)) (.word 0x8000000000000000#64)) (v# 1) (v# 3))
-    -- S: [S, B, A, m, L, H, x]
-    (.let_ (.add64 (v# 1) (v# 0))
-    -- T: [T, S, B, A, m, L, H, x]
-    (.let_ (.add64 (.sub64 (v# 1) (.sub64 (v# 0) (v# 2))) (v# 4))
-    -- g: [g, T, S, B, A, m, L, H, x]
-    (.let_ (.mul64 (v# 6) (.f64 wMidG))
-    -- lo: [lo, g, T, S, B, A, m, L, H, x]
-    (.let_ (.add64 (v# 2) (.sub64 (v# 1) (v# 0)))
+    (.note (.rem "expm1, second stage (1/16 <= |x| < 8).") <|
+     .note (.rem "First e^x = H + L as a double-double.") <|
+     .unpack (names := ["H", "L"]) (midExpIR E wMid1)
+    -- neg1: [neg1, L, H, x]
+    (.let_ "neg1" (.f64 wMidM1)
+    -- A: [A, neg1, L, H, x]
+    (.note (.rem "e^x - 1 = A + B + L, with {A, B} = {H, -1} ordered so that |B| <= |A|") <|
+     .note (.rem "(H first for x >= 0, -1 first for x < 0).") <|
+     .let_ "A" (.ite (.ult (.bits64 (v# 3)) (.word 0x8000000000000000#64)) (v# 2) (v# 0))
+    -- B: [B, A, neg1, L, H, x]
+    (.let_ "B" (.ite (.ult (.bits64 (v# 4)) (.word 0x8000000000000000#64)) (v# 1) (v# 3))
+    -- S: [S, B, A, neg1, L, H, x]
+    (.note (.rem "Fast2Sum: S + T = A + B + L, S = RN(A + B), T = its error plus L.") <|
+     .let_ "S" (.add64 (v# 1) (v# 0))
+    -- T: [T, S, B, A, neg1, L, H, x]
+    (.let_ "T" (.add64 (.sub64 (v# 1) (.sub64 (v# 0) (v# 2))) (v# 4))
+    -- g: [g, T, S, B, A, neg1, L, H, x]
+    (.note (.rem "Rounding test with half width g = H*2^-69: S + (T - g) is the result if") <|
+     .note (.rem "S + (T + g) rounds to the same; else the integer path of expm1 (cold).") <|
+     .let_ "g" (.mul64 (v# 6) (.f64 wMidG))
+    -- lo: [lo, g, T, S, B, A, neg1, L, H, x]
+    (.let_ "lo" (.add64 (v# 2) (.sub64 (v# 1) (v# 0)))
       (.ite (.eq (.bits64 (v# 0)) (.bits64 (.add64 (v# 3) (.add64 (v# 2) (v# 1)))))
         (v# 0) (slow.cold slowName (v# 9)))))))))))
     (slow.cold slowName (v# 0))⟩

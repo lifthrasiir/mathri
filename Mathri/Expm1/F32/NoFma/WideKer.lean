@@ -31,13 +31,13 @@ def wideEN (T : List (BitVec 64)) (x : Binary32) : Binary64 :=
 /-- The kernel as a program, on `[ux, x]`. -/
 def wideENIR (T : List (BitVec 64)) : Exp [.u32, .f32] .f64 :=
   -- X: [X, ux, x]
-  .let_ (.ext (v# 1))
+  .let_ "X" (.ext (v# 1))
   -- s: [s, X, ux, x]
-  (.let_ (.add64 (.mul64 (v# 0) (.f64 wQInv)) (.f64 wSH52))
+  (.let_ "s" (.add64 (.mul64 (v# 0) (.f64 wQInv)) (.f64 wSH52))
   -- r: [r, s, X, ux, x]
-  (.let_ (.sub64 (v# 1) (.mul64 (.sub64 (v# 0) (.f64 wSH52)) (.f64 wQL2H)))
+  (.let_ "r" (.sub64 (v# 1) (.mul64 (.sub64 (v# 0) (.f64 wSH52)) (.f64 wQL2H)))
   -- v: [v, r, s, X, ux, x]
-  (.let_ (.bits64 (v# 1)) (wideNIR T wOne64 wQC2 wWideE3))))
+  (.let_ "v" (.bits64 (v# 1)) (wideNIR T wOne64 wQC2 wWideE3))))
 
 /-- **The kernel** is within `2^-36·|e^x - 1|` of `e^x - 1`. -/
 theorem wideEN_ok {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 53) T = true) (hl : tailOK T = true)

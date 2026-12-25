@@ -44,19 +44,19 @@ def ker2 (W : QuickWords) (T : List (BitVec 64)) : M1Ker where
   x := .succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))
   ir := fun c =>
     -- s: [s, x]
-    .let_ (.add64 (v# 0) (.f64 wSH43))
+    .let_ "s" (.add64 (v# 0) (.f64 wSH43))
     -- r: [r, s, x]
-    (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH43)))
+    (.let_ "r" (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH43)))
     -- v: [v, r, s, x]
-    (.let_ (.bits64 (v# 1))
+    (.let_ "v" (.bits64 (v# 1))
       (quickTabIR T
         -- r2: [r2, lam, t, i, v, r, s, x]
-        (.let_ (.mul64 (v# 4) (v# 4))
+        (.let_ "r2" (.mul64 (v# 4) (v# 4))
         -- P: [P, r2, lam, t, i, v, r, s, x]
-        (.let_ (.fma64 (v# 0) (.fma64 (v# 5) (.f64 W.wC4) (.f64 W.wC3))
+        (.let_ "P" (.fma64 (v# 0) (.fma64 (v# 5) (.f64 W.wC4) (.f64 W.wC3))
             (.fma64 (v# 5) (.f64 W.wC2) (.f64 W.wC1)))
         -- q: [q, P, r2, lam, t, i, v, r, s, x]
-        (.let_ (.fma64 (v# 6) (v# 0) (.fma64 (v# 2) (.mul64 (v# 6) (.f64 W.wC1)) (v# 2))) c))))))
+        (.let_ "q" (.fma64 (v# 6) (v# 0) (.fma64 (v# 2) (.mul64 (v# 6) (.f64 W.wC1)) (v# 2))) c))))))
   env := fun x =>
     let s := x + d64 wSH43
     let r := x - (s - d64 wSH43)

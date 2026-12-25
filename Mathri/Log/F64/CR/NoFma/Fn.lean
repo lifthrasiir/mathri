@@ -43,7 +43,7 @@ def lf64FnN (e : Bool) (P : LFWords) (N : LFWordsN) (g : Fn1D) (cold name : Stri
   ⟨name, .ite (.expect (.ult (.isub (.bits64 (v# 0)) (.word wMinN)) (.word wNormW)) true)
     (lfCoreNIR e P N
       -- w: [l, v2, h, …]
-      (.let_ (.add64 (.mul64 (v# 1) (.f64 N.cE)) (.mul64 (.ofBits64 (.and (.bits64 (v# 2))
+      (.let_ "w" (.add64 (.mul64 (v# 1) (.f64 N.cE)) (.mul64 (.ofBits64 (.and (.bits64 (v# 2))
           (.word 0x7fffffffffffffff#64))) (.f64 wP70)))
         (.ite (.expect (.lt64 (.add64 (v# 3) (.sub64 (v# 1) (v# 0)))
             (.add64 (v# 3) (.add64 (v# 1) (v# 0)))) false)

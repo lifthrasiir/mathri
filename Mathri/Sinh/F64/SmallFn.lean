@@ -71,9 +71,9 @@ inductive SmallP
 /-- `n` of one of them, then `k` on `[n, z, x]`. -/
 def smallIR (p : SmallP) {τ : Ty} (k : Exp [.f64, .f64, .f64] τ) : Exp [.f64] τ :=
   -- z: [z, x]
-  .let_ (.mul64 (v# 0) (v# 0))
+  .let_ "z" (.mul64 (v# 0) (v# 0))
   -- n: [n, z, x]
-  (.let_ (match p with
+  (.let_ "n" (match p with
     | .sinh => .mul64 (.mul64 (v# 1) (v# 0)) (.add64 (.f64 wS3d) (.mul64 (v# 0) (.add64 (.f64 wS5d)
         (.mul64 (v# 0) (.add64 (.f64 wS7d) (.mul64 (v# 0) (.f64 wS9d)))))))
     | .tanh => .mul64 (v# 1) (.mul64 (v# 0) (.fma64 (v# 0) (.fma64 (v# 0) (.fma64 (v# 0) (.fma64 (v# 0)
@@ -101,7 +101,7 @@ def tinyFn (slow : Fn1D) (slowName name : String) : Fn1D :=
 /-- The same for an interval program: `x` and its neighbour away from 0, on the side of `sinh`. -/
 def tinyInFn (slow : Fn1DI) (slowName name : String) : Fn1DI :=
   ⟨name, .ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word wSmallLo))
-    (.let_ (v# 0) (.let_ (.bits64 (v# 0)) endsSIR)) (slow.far slowName (v# 0))⟩
+    (.let_ "" (v# 0) (.let_ "" (.bits64 (v# 0)) endsSIR)) (slow.far slowName (v# 0))⟩
 
 /-- The test of `tinyFn`. -/
 def tinyShellF {α : Type} (tiny slow : Binary64 → α) (x : Binary64) : α :=
@@ -125,7 +125,7 @@ theorem tinyInFn_run (slow : Fn1DI) (slowName name : String) (x : Binary64) :
 of its other lanes, which x86 hands to microcode. In scalar code the choice disappears. -/
 def maskShellIR {τ : Ty} (lo hi : BitVec 64) (c : Nat) (fast slow : Exp [.f64] τ) : Exp [.f64] τ :=
   quickShellIR lo hi
-    (.let_ (.ite (.ult (.isub (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word lo))
+    (.let_ "" (.ite (.ult (.isub (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word lo))
       (.word (hi - lo))) (v# 0) (.f64 c)) (fast.rename (Ren.ext Var.succ))) slow
 
 theorem maskShellIR_eval {τ : Ty} (lo hi : BitVec 64) (c : Nat) (fast slow : Exp [.f64] τ)

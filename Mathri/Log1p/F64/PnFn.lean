@@ -72,7 +72,9 @@ def l1p64TestIR {Γ : List Ty} : Exp (.f64 :: Γ) .bool :=
 
 /-- The program: `K` on `[1 + x, x]` where the test holds, `slow` elsewhere. -/
 def l1p64IR (K : Exp [.f64, .f64] .f64) (slow : Exp [.f64] .f64) : Exp [.f64] .f64 :=
-  .ite l1p64TestIR (.let_ (.add64 (.f64 wOne64) (v# 0)) K) slow
+  .note (.rem "Fast path for 2^-20 <= |x| < 2^1022, x > -1:")
+    <| .note (.rem "log of X = RN(1 + x) stands for log1p(x).")
+  <| .ite l1p64TestIR (.let_ "X" (.add64 (.f64 wOne64) (v# 0)) K) slow
 
 /-- `mathri_log1p_pN` with FMA. -/
 def l1p64Fn (P : LR64Words) (Q : LRQ) (slow : Exp [.f64] .f64) (name : String) : Fn1D :=

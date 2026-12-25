@@ -3,7 +3,7 @@
 #define MATHRI_INLINE_SIN_NFCR_KERNEL_X8_H
 #include "../internal.h"
 
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x8 mathri_sin_nfcr_kernel_x8(mv_u32x8 p0, mv_f64x8 p1, mv_f64x8 p2, mv_mx8 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x8 mathri_sin_nfcr_kernel_x8(mv_u32x8 i, mv_f64x8 rh, mv_f64x8 rl, mv_mx8 act) {
   static const mv_u64x8 mv_u64x8_k[1] MATHRI_POOL_ALIGN(1 * sizeof(mv_u64x8)) = {MV_K_u64x8(0)};
   const mv_u64x8 *k_u64x8 = mv_u64x8_k;
   MATHRI_OPAQUE(k_u64x8);
@@ -14,49 +14,61 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x8 mathri_sin_nfcr_kernel
   const mv_u32x8 *k_u32x8 = mv_u32x8_k;
   MATHRI_OPAQUE(k_u32x8);
   (void)act;
-  const mv_u32x8 v0 = mv_shl_u32x8(p0, 2);
-  const mv_f64x8 v1 = mv_ofbits_u64x8(mv_gather_u64x8(mathri_tab_3c8af90d, v0, 1023u));
-  const mv_f64x8 v2 = mv_ofbits_u64x8(mv_gather_u64x8(mathri_tab_3c8af90d, mv_add_u32x8(v0, k_u32x8[2]), 1023u));
-  const mv_f64x8 v3 = mv_ofbits_u64x8(mv_gather_u64x8(mathri_tab_3c8af90d, mv_add_u32x8(v0, k_u32x8[1]), 1023u));
-  const mv_f64x8 v4 = mv_ofbits_u64x8(mv_gather_u64x8(mathri_tab_3c8af90d, mv_add_u32x8(v0, k_u32x8[0]), 1023u));
-  const mv_f64x8 v5 = mv_mul_f64x8(p1, p1);
-  const mv_f64x8 v6 = mv_mul_f64x8(mv_mul_f64x8(p1, v5), mv_add_f64x8(mv_mul_f64x8(v5, mv_add_f64x8(mv_mul_f64x8(v5, k_f64x8[4]), k_f64x8[5])), k_f64x8[6]));
-  const mv_f64x8 v7 = mv_mul_f64x8(v5, mv_add_f64x8(mv_mul_f64x8(v5, mv_add_f64x8(mv_mul_f64x8(v5, k_f64x8[1]), k_f64x8[2])), k_f64x8[3]));
-  const mv_f64x8 v8 = mv_ofbits_u64x8(mv_shl_u64x8(mv_shr_u64x8(mv_bits_f64x8(v3), 27), 27));
-  const mv_f64x8 v9 = mv_ofbits_u64x8(mv_shl_u64x8(mv_shr_u64x8(mv_bits_f64x8(p1), 26), 26));
-  const mv_f64x8 v10 = mv_mul_f64x8(v8, v9);
-  const mv_f64x8 v11 = mv_add_f64x8(mv_mul_f64x8(v8, mv_sub_f64x8(p1, v9)), mv_mul_f64x8(mv_sub_f64x8(v3, v8), p1));
-  const mv_f64x8 v12 = mv_add_f64x8(v1, v10);
-  const mv_f64x8 v13 = mv_add_f64x8(mv_sub_f64x8(v1, v12), v10);
-  const mv_f64x8 v14 = mv_add_f64x8(mv_mul_f64x8(v3, mv_add_f64x8(p2, v6)), mv_add_f64x8(mv_mul_f64x8(v1, v7), mv_add_f64x8(mv_add_f64x8(v2, v13), mv_add_f64x8(mv_mul_f64x8(v4, p1), v11))));
-  const mv_f64x8 v15 = mv_mul_f64x8(v12, k_f64x8[0]);
-  const mv_f64x8 v16 = mv_add_f64x8(v12, mv_sub_f64x8(v14, v15));
-  const mv_f64x8 v17 = mv_add_f64x8(v12, mv_add_f64x8(v14, v15));
-  const mv_mdx8 v18 = mv_ult_u64x8(k_u64x8[0], mv_xor_u64x8(mv_bits_f64x8(v16), mv_bits_f64x8(v17)));
-  const mv_mdx8 v19 = mv_and_mdx8(mv_widen_mx8(act), v18);
-  mv_f64x8 v29 = mv_zero_f64x8();
-  if (mv_any_mdx8(v19)) {
-    uint32_t v21[8];
-    mv_store_u32x8(v21, p0);
-    double v22[8];
-    mv_store_f64x8(v22, p1);
-    double v23[8];
-    mv_store_f64x8(v23, p2);
-    double v25[8] = {0};
-    int32_t v27[8];
-    mv_store_mdx8(v27, v19);
+  // S = sin(i*pi/128) and C = cos(i*pi/128), each as two words (sh + sl, ch + cl), from the
+  // table entry i mod 256 of four words.
+  const mv_u32x8 idx = mv_shl_u32x8(i, 2);
+  const mv_f64x8 sh = mv_ofbits_u64x8(mv_gather_u64x8(mathri_tab_sin_sincos, idx, 1023u));
+  const mv_f64x8 sl = mv_ofbits_u64x8(mv_gather_u64x8(mathri_tab_sin_sincos, mv_add_u32x8(idx, k_u32x8[2]), 1023u));
+  const mv_f64x8 ch = mv_ofbits_u64x8(mv_gather_u64x8(mathri_tab_sin_sincos, mv_add_u32x8(idx, k_u32x8[1]), 1023u));
+  const mv_f64x8 cl = mv_ofbits_u64x8(mv_gather_u64x8(mathri_tab_sin_sincos, mv_add_u32x8(idx, k_u32x8[0]), 1023u));
+
+  // Polynomials: ps = sin(rh) - rh and pc = cos(rh) - 1, without FMA.
+  const mv_f64x8 z = mv_mul_f64x8(rh, rh);
+  const mv_f64x8 ps = mv_mul_f64x8(mv_mul_f64x8(rh, z), mv_add_f64x8(mv_mul_f64x8(z, mv_add_f64x8(mv_mul_f64x8(z, k_f64x8[4]), k_f64x8[5])), k_f64x8[6]));
+  const mv_f64x8 pc = mv_mul_f64x8(z, mv_add_f64x8(mv_mul_f64x8(z, mv_add_f64x8(mv_mul_f64x8(z, k_f64x8[1]), k_f64x8[2])), k_f64x8[3]));
+
+  // sin = S*cos(rh + rl) + C*sin(rh + rl). Without FMA, split ch and rh so that the product
+  // p = chh*rhh is exact, and pe is the rest of ch*rh.
+  const mv_f64x8 chh = mv_ofbits_u64x8(mv_shl_u64x8(mv_shr_u64x8(mv_bits_f64x8(ch), 27), 27));
+  const mv_f64x8 rhh = mv_ofbits_u64x8(mv_shl_u64x8(mv_shr_u64x8(mv_bits_f64x8(rh), 26), 26));
+  const mv_f64x8 p = mv_mul_f64x8(chh, rhh);
+  const mv_f64x8 pe = mv_add_f64x8(mv_mul_f64x8(chh, mv_sub_f64x8(rh, rhh)), mv_mul_f64x8(mv_sub_f64x8(ch, chh), rh));
+  // s0 + se = sh + p.
+  const mv_f64x8 s0 = mv_add_f64x8(sh, p);
+  const mv_f64x8 se = mv_add_f64x8(mv_sub_f64x8(sh, s0), p);
+  // t: all the small terms, so that sin is s0 + t.
+  const mv_f64x8 t = mv_add_f64x8(mv_mul_f64x8(ch, mv_add_f64x8(rl, ps)), mv_add_f64x8(mv_mul_f64x8(sh, pc), mv_add_f64x8(mv_add_f64x8(sl, se), mv_add_f64x8(mv_mul_f64x8(cl, rh), pe))));
+
+  // Rounding test: if s0 + (t - e) and s0 + (t + e), e = s0*3*2^-60, round to the same
+  // number, that is sin correctly rounded; else run the second, more accurate kernel.
+  const mv_f64x8 e = mv_mul_f64x8(s0, k_f64x8[0]);
+  const mv_f64x8 lb = mv_add_f64x8(s0, mv_sub_f64x8(t, e));
+  const mv_f64x8 ub = mv_add_f64x8(s0, mv_add_f64x8(t, e));
+  const mv_mdx8 v0 = mv_ult_u64x8(k_u64x8[0], mv_xor_u64x8(mv_bits_f64x8(lb), mv_bits_f64x8(ub)));
+  const mv_mdx8 v1 = mv_and_mdx8(mv_widen_mx8(act), v0);
+  mv_f64x8 v11 = mv_zero_f64x8();
+  if (mv_any_mdx8(v1)) {
+    uint32_t v3[8];
+    mv_store_u32x8(v3, i);
+    double v4[8];
+    mv_store_f64x8(v4, rh);
+    double v5[8];
+    mv_store_f64x8(v5, rl);
+    double v7[8] = {0};
+    int32_t v9[8];
+    mv_store_mdx8(v9, v1);
     MV_UNROLL
-    for (int v24 = 0; v24 < 8; v24++) {
-      if (v27[v24]) {
-        const double v26 = mathri_sin_nf_retry(v21[v24], v22[v24], v23[v24]);
-        v25[v24] = v26;
+    for (int v6 = 0; v6 < 8; v6++) {
+      if (v9[v6]) {
+        const double v8 = mathri_sin_nf_retry(v3[v6], v4[v6], v5[v6]);
+        v7[v6] = v8;
       }
     }
-    const mv_f64x8 v28 = mv_load_f64x8(v25);
-    v29 = v28;
+    const mv_f64x8 v10 = mv_load_f64x8(v7);
+    v11 = v10;
   }
-  v29 = mv_seld_f64x8(v18, v29, v16);
-  return v29;
+  v11 = mv_seld_f64x8(v0, v11, lb);
+  return v11;
 }
 
 #endif

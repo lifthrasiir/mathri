@@ -1325,6 +1325,7 @@ public import Mathri.Cos.Promise
 public import Mathri.Cos.Spec
 public import Mathri.Emit.C
 public import Mathri.Emit.CVec
+public import Mathri.Emit.Lower
 public import Mathri.Erf.ChebBnd
 public import Mathri.Erf.Estrin
 public import Mathri.Erf.EstrinF
@@ -3212,7 +3213,6 @@ public import Mathri.Hypot.SumReal
 public import Mathri.IR
 public import Mathri.IR.Cold
 public import Mathri.IR.IntervalN
-public import Mathri.IR.IntervalFails
 public import Mathri.IR.Lin
 public import Mathri.IR.LinGen
 public import Mathri.IR.LinLimb
@@ -4232,6 +4232,7 @@ public import Mathri.Real.SinTaylor
 public import Mathri.Real.Tanh
 public import Mathri.Registry
 public import Mathri.Registry.NoFma
+public import Mathri.Registry.Tables
 public import Mathri.Rootn.F32.CR.Cmp
 public import Mathri.Rootn.F32.CR.CmpSpec
 public import Mathri.Rootn.F32.CR.Core
@@ -4487,6 +4488,9 @@ public import Mathri.F64.Word
 public import Mathri.F64.Ziv
 public import Mathri.IR.LinShrV
 public import Mathri.IR.Mode64
+public import Mathri.IR.Prims
+public import Mathri.IR.RenameMode
+public import Mathri.IR.Same
 public import Mathri.Lgamma.F64.CR.Acc
 public import Mathri.Lgamma.F64.CR.AccCell
 public import Mathri.Lgamma.F64.CR.AccCert

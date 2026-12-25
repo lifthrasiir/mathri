@@ -49,28 +49,38 @@ noncomputable def lgW (nf : Bool) (L : L64Words) (x : Binary64) : Binary64 :=
 up), `qname` (from `-17.5` down) and `tname` (below `2^-56`). -/
 def lgIR (nf : Bool) (L : L64Words) (mname pname qname tname : String) : Exp [.f64] .f64 :=
   -- [b, x]; [a, b, x]
-  .let_ (.bits64 (v# 0)) <|
-  .let_ (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
+  .note (.rem "b = the bits of x, a = the bits of |x|") <|
+  .let_ "b" (.bits64 (v# 0)) <|
+  .let_ "a" (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
+  .note (.rem "\n|x| < 2^-56: +inf at zero (divide-by-zero), else -log|x|") <|
   .ite (.ult (v# 0) (.word 0x3c70000000000000#64))
     (.ite (.eq (v# 0) (.word 0#64))
       (.flag .divByZero (.f64 0) (.ofBits64 (.word 0x7ff0000000000000#64)))
-      (.call (ps := [.f64]) tname .dontCare (lgTinyIR nf L) (.tcons (v# 2) .tnil)))
-  (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
+      (.call (ps := [.f64]) (params := ["x"]) tname .dontCare
+        (lgTinyIR nf L) (.tcons (v# 2) .tnil)))
+  (.note (.rem "\nfinite x: middle range, large negative, large positive; poles give +inf") <|
+   .ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
     (.ite (.lt64 (v# 2) (.f64 w85))
       (.ite (.lt64 (.f64 wM175) (v# 2))
         (.ite (yNotIntDIR (v# 0))
-          (.call (ps := [.f64]) mname .dontCare (lgMidIR nf L) (.tcons (v# 2) .tnil))
-          (.ite (.lt64 (.f64 w25) (v# 2))
-            (.call (ps := [.f64]) mname .dontCare (lgMidIR nf L) (.tcons (v# 2) .tnil))
+          (.call (ps := [.f64]) (params := ["x"]) mname .dontCare
+            (lgMidIR nf L) (.tcons (v# 2) .tnil))
+          (.note (.rem "integers: from 3 on the middle path, at 1 and 2 exactly 0, else a pole") <|
+           .ite (.lt64 (.f64 w25) (v# 2))
+            (.call (ps := [.f64]) (params := ["x"]) mname .dontCare
+              (lgMidIR nf L) (.tcons (v# 2) .tnil))
             (.ite (.lt64 (.f64 0) (v# 2)) (.f64 0)
               (.flag .divByZero (.f64 0) (.ofBits64 (.word 0x7ff0000000000000#64))))))
         (.ite (yNotIntDIR (v# 0))
-          (.call (ps := [.f64]) qname .dontCare (lgNegWIR nf L) (.tcons (v# 2) .tnil))
+          (.call (ps := [.f64]) (params := ["x"]) qname .dontCare
+            (lgNegWIR nf L) (.tcons (v# 2) .tnil))
           (.flag .divByZero (.f64 0) (.ofBits64 (.word 0x7ff0000000000000#64)))))
       (.ite (.lt64 (v# 2) (.f64 w1015))
-        (.call (ps := [.f64]) pname .dontCare (lgPosWIR nf L) (.tcons (v# 2) .tnil))
+        (.call (ps := [.f64]) (params := ["x"]) pname .dontCare
+          (lgPosWIR nf L) (.tcons (v# 2) .tnil))
         (.flag .overflow (.f64 0x7fe0000000000000) (.ofBits64 (.word 0x7ff0000000000000#64)))))
-    (.ite (.eq (v# 0) (.word 0x7ff0000000000000#64)) (.ofBits64 (.word 0x7ff0000000000000#64))
+    (.note (.rem "\ninfinities give +inf; NaN is returned quieted") <|
+     .ite (.eq (v# 0) (.word 0x7ff0000000000000#64)) (.ofBits64 (.word 0x7ff0000000000000#64))
       (.add64 (v# 2) (v# 2))))
 
 set_option maxRecDepth 100000 in

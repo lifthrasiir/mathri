@@ -26,25 +26,25 @@ open Mathri.IR Mathri.F64 Mathri.Log FloatLib.Floats
 /-- `h` and `l` with the sign of `x`, on what the kernel gives. -/
 def asInEndIR (cE : Nat) (slow : Fn1DI) (cold : String) : Exp (KnCtx [.f64]) (.tup [.f64, .f64]) :=
   -- e: [l, v2, h, …, x]
-  .let_ (kwIR cE (v# 1) (v# 2))
+  .let_ "e" (kwIR cE (v# 1) (v# 2))
   -- h': [e, l, v2, h, …, x]
-  (.let_ (knSgnIR (v# 3) (v# 16))
+  (.let_ "hp" (knSgnIR (v# 3) (v# 16))
   -- l': [h', e, l, v2, h, …, x]
-  (.let_ (knSgnIR (v# 2) (v# 17))
+  (.let_ "lp" (knSgnIR (v# 2) (v# 17))
     (kendsIR (slow.cold cold (v# 21)))))
 
 /-- `h` and `l` as they are. -/
 def knInEndIR (cE : Nat) (slow : Fn1DI) (cold : String) : Exp (KnCtx [.f64]) (.tup [.f64, .f64]) :=
-  .let_ (kwIR cE (v# 1) (v# 2)) (.let_ (v# 3) (.let_ (v# 2) (kendsIR (slow.cold cold (v# 21)))))
+  .let_ "" (kwIR cE (v# 1) (v# 2)) (.let_ "" (v# 3) (.let_ "" (v# 2) (kendsIR (slow.cold cold (v# 21)))))
 
 /-- What `asinh_in` does off the domain of the fast path: for `|x| < 2^-26` the ends of `x` and of
 the step toward zero, in line, else the call. -/
 def asInOffIR (g : Fn1DI) (cold : String) : Exp [.f64] (.tup [.f64, .f64]) :=
-  .ite (tinyIR wT26) (.let_ (.bits64 (.neg64 (v# 0))) endsSIR) (g.cold cold (v# 0))
+  .ite (tinyIR wT26) (.let_ "" (.bits64 (.neg64 (v# 0))) endsSIR) (g.cold cold (v# 0))
 
 /-- What `atanh_in` does there: for `|x| < 2^-27` the ends of `x` and of the step away from zero. -/
 def atInOffIR (g : Fn1DI) (cold : String) : Exp [.f64] (.tup [.f64, .f64]) :=
-  .ite (tinyIR wT27) (.let_ (.bits64 (v# 0)) endsSIR) (g.cold cold (v# 0))
+  .ite (tinyIR wT27) (.let_ "" (.bits64 (v# 0)) endsSIR) (g.cold cold (v# 0))
 
 /-- `asinh_in`, `g` its slow path, printed as the cold function `cold`. -/
 def asinhQInFn (g : Fn1DI) (cold name : String) : Fn1DI :=

@@ -109,51 +109,52 @@ abbrev TqCtx : List Ty := [.f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64,
 variable 15. -/
 def tqKerIR (T : List (BitVec 64)) {τ : Ty} (k : Exp TqCtx τ) : Exp [.f64] τ :=
   -- i: [i, x]
-  (.let_ (.shl (.isub (.shr (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) 47)
+  (.let_ "i" (.shl (.isub (.shr (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) 47)
       (.word 0x7f60#64)) 2)
   -- T: [T, i, x]
-  (.let_ (.ofBits64 (.table T (.trunc (.iadd (v# 0) (.word 0#64)))))
+  (.let_ "T" (.ofBits64 (.table "" T (.trunc (.iadd (v# 0) (.word 0#64)))))
   -- Tl: [Tl, T, i, x]
-  (.let_ (.ofBits64 (.table T (.trunc (.iadd (v# 1) (.word 1#64)))))
+  (.let_ "Tl" (.ofBits64 (.table "" T (.trunc (.iadd (v# 1) (.word 1#64)))))
   -- A: [A, Tl, T, i, x]
-  (.let_ (.ofBits64 (.table T (.trunc (.iadd (v# 2) (.word 2#64)))))
+  (.let_ "A" (.ofBits64 (.table "" T (.trunc (.iadd (v# 2) (.word 2#64)))))
   -- Al: [Al, A, Tl, T, i, x]
-  (.let_ (.ofBits64 (.table T (.trunc (.iadd (v# 3) (.word 3#64)))))
+  (.let_ "Al" (.ofBits64 (.table "" T (.trunc (.iadd (v# 3) (.word 3#64)))))
   -- s: [s, Al, A, Tl, T, i, x]
-  (.let_ (.and (.bits64 (v# 5)) (.word wSgn64))
+  (.let_ "s" (.and (.bits64 (v# 5)) (.word wSgn64))
   -- r: [r, s, Al, A, Tl, T, i, x]
-  (.let_ (.sub64 (v# 6) (.ofBits64 (.or (.and (.bits64 (v# 6)) (.word 0xffff800000000000#64))
+  (.let_ "r" (.sub64 (v# 6) (.ofBits64 (.or (.and (.bits64 (v# 6)) (.word 0xffff800000000000#64))
       (.word 0x0000400000000000#64))))
   -- w: [w, r, s, Al, A, Tl, T, i, x]
-  (.let_ (.mul64 (v# 0) (v# 0))
+  (.let_ "w" (.mul64 (v# 0) (v# 0))
   -- v: [v, w, r, s, Al, A, Tl, T, i, x]
-  (.let_ (.mul64 (v# 6) (tqSgnIR (v# 1) (v# 2)))
+  (.let_ "v" (.mul64 (v# 6) (tqSgnIR (v# 1) (v# 2)))
   -- P: [P, v, w, r, s, Al, A, Tl, T, i, x]
-  (.let_ (.fma64 (v# 1) (.f64 tqW1) (.f64 wOne64))
+  (.let_ "P" (.fma64 (v# 1) (.f64 tqW1) (.f64 wOne64))
   -- Q: [Q, P, v, w, r, s, Al, A, Tl, T, i, x]
-  (.let_ (.fma64 (v# 2) (.fma64 (v# 2) (.f64 tqW2) (.f64 tqW3)) (.f64 wOne64))
+  (.let_ "Q" (.fma64 (v# 2) (.fma64 (v# 2) (.f64 tqW2) (.f64 tqW3)) (.f64 wOne64))
   -- h: [h, Q, P, v, w, r, s, Al, A, Tl, T, i, x]
-  (.let_ (.mul64 (v# 3) (.fma64 (v# 3) (.f64 tqW4) (.f64 tqW5)))
+  (.let_ "h" (.mul64 (v# 3) (.fma64 (v# 3) (.f64 tqW4) (.f64 tqW5)))
   -- g: [g, h, Q, P, v, w, r, s, Al, A, Tl, T, i, x]
-  (.let_ (.div64 (.fma64 (.neg64 (v# 3)) (v# 2) (v# 0)) (.fma64 (v# 3) (v# 2) (v# 1)))
+  (.let_ "g" (.div64 (.fma64 (.neg64 (v# 3)) (v# 2) (v# 0)) (.fma64 (v# 3) (v# 2) (v# 1)))
   -- l: [l, g, h, Q, P, v, w, r, s, Al, A, Tl, T, i, x]
-  (.let_ (.fma64 (v# 9) (v# 6) (.fma64 (.mul64 (v# 9) (v# 6)) (v# 0)
+  (.let_ "l" (.fma64 (v# 9) (v# 6) (.fma64 (.mul64 (v# 9) (v# 6)) (v# 0)
       (.fma64 (v# 6) (v# 8) (tqSgnIR (v# 10) (v# 7)))))
   -- Ts: [Ts, l, g, h, Q, P, v, w, r, s, Al, A, Tl, T, i, x]
-  (.let_ (tqSgnIR (v# 12) (v# 8))
+  (.let_ "Ts" (tqSgnIR (v# 12) (v# 8))
     k)))))))))))))))
 
 /-- The program. -/
 def tqFn (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String) : Fn1D :=
   ⟨name, quickShellIR wQuickLoT wQuickHiT (tqKerIR T
     -- y: [y, Ts, l, …, x]
-    (.let_ (.add64 (v# 0) (v# 1))
+    (.let_ "y" (.add64 (v# 0) (v# 1))
     -- d: [d, y, Ts, l, …, x]
-    (.let_ (.add64 (.sub64 (v# 1) (v# 0)) (v# 2))
+    (.note (.rem "rounding test: d = error of y (exact), E the error bound; else the slow path") <|
+    .let_ "d" (.add64 (.sub64 (v# 1) (v# 0)) (v# 2))
     -- E: [E, d, y, Ts, l, …, x]
-    (.let_ (.fma64 (tqAbsIR (v# 3)) (.f64 tqWE) (.f64 tqWF))
+    (.let_ "E" (.fma64 (tqAbsIR (v# 3)) (.f64 tqWE) (.f64 tqWF))
     -- ay: [ay, E, d, y, Ts, l, …, x]
-    (.let_ (tqAbsIR (v# 2))
+    (.let_ "ay" (tqAbsIR (v# 2))
       (.ite (.eq (.bits64 (.sub64 (v# 0) (.add64 (tqAbsIR (v# 2)) (v# 1)))) (.bits64 (v# 0)))
         (v# 3)
         (slow.cold slowName (v# 19))))))))

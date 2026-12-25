@@ -21,28 +21,28 @@ set_option exponentiation.threshold 2000
 /-- `qLn`: `v# 0` is `b`, `v# 1` is `a`. -/
 def qLnB (nf : Bool) : Exp [.f64, .f64] ddT :=
   -- [w]; [i, w]; [m, i, w]; [ml, m, i, w]; [R, ml, m, i, w]; [p, R, ml, m, i, w]
-  .let_ (.bits64 (v# 1)) <|
-  .let_ (.trunc (.and (.shr (v# 0) 44) (.word 255#64))) <|
-  .let_ (.ofBits64 (.iadd (.and (v# 1) (.word 0x000fffffffffffff#64)) (.word
+  .let_ "w" (.bits64 (v# 1)) <|
+  .let_ "i" (.trunc (.and (.shr (v# 0) 44) (.word 255#64))) <|
+  .let_ "m" (.ofBits64 (.iadd (.and (v# 1) (.word 0x000fffffffffffff#64)) (.word
       0x3ff0000000000000#64))) <|
-  .let_ (.mul64 (v# 3) (.ofBits64 (.isub (.word 0x7fe0000000000000#64)
+  .let_ "ml" (.mul64 (v# 3) (.ofBits64 (.isub (.word 0x7fe0000000000000#64)
     (.and (v# 2) (.word 0x7ff0000000000000#64))))) <|
-  .let_ (tabIR (words lnR) (v# 2)) <|
-  .let_ (.mul64 (v# 2) (v# 0)) <|
+  .let_ "R" (tabIR (words lnR) (v# 2)) <|
+  .let_ "p" (.mul64 (v# 2) (v# 0)) <|
   -- [W, p, R, ml, m, i, w]; [Wl, W, p, R, ml, m, i, w]
-  .let_ (.sub64 (v# 0) (.f64 0x3ff0000000000000)) <|
-  .let_ (pdMAIR nf (v# 3) (v# 2) (pdTPIR nf (v# 4) (v# 2) (v# 1))) <|
+  .let_ "W" (.sub64 (v# 0) (.f64 0x3ff0000000000000)) <|
+  .let_ "Wl" (pdMAIR nf (v# 3) (v# 2) (pdTPIR nf (v# 4) (v# 2) (v# 1))) <|
   -- [u2, Wl, W, …]; [u4, u2, Wl, W, …]
-  .let_ (.mul64 (v# 1) (v# 1)) <|
-  .let_ (.mul64 (v# 0) (v# 0)) <|
+  .let_ "u2" (.mul64 (v# 1) (v# 1)) <|
+  .let_ "u4" (.mul64 (v# 0) (v# 0)) <|
   -- [q, u4, u2, Wl, W, p, R, ml, m, i, w]
-  .let_ (pdMAIR nf (pdMAIR nf (.f64 (fc.getD 33 0)) (v# 0)
+  .let_ "q" (pdMAIR nf (pdMAIR nf (.f64 (fc.getD 33 0)) (v# 0)
         (pdMAIR nf (pdMAIR nf (.f64 (fc.getD 32 0)) (v# 3) (.f64 (fc.getD 31 0))) (v# 1)
           (pdMAIR nf (.f64 (fc.getD 30 0)) (v# 3) (.f64 (fc.getD 29 0))))) (v# 0)
       (pdMAIR nf (pdMAIR nf (.f64 (fc.getD 28 0)) (v# 3) (.f64 (fc.getD 27 0))) (v# 1)
         (pdMAIR nf (.f64 (fc.getD 26 0)) (v# 3) (.f64 0xbfe0000000000000)))) <|
   -- [ef, q, u4, u2, Wl, W, p, R, ml, m, i, w]
-  .let_ (.sub64 (.sub64 (.ofBits64 (.iadd (.word 0x4330000000000000#64) (.and (.shr (v# 10) 52)
+  .let_ "ef" (.sub64 (.sub64 (.ofBits64 (.iadd (.word 0x4330000000000000#64) (.and (.shr (v# 10) 52)
       (.word 2047#64)))) (.f64 0x4330000000000000)) (.f64 0x408ff80000000000)) <|
   -- [t0.2, t0.1, ef, …]; [t1.2, t1.1, t0.2, t0.1, ef, q, u4, u2, Wl, W, p, R, ml, m, i, w]
   .unpack (t2sIR (.mul64 (v# 0) (.f64 (fc.getD 0 0))) (tabIR (words lnTh) (v# 10))) <|

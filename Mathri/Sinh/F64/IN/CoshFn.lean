@@ -29,33 +29,38 @@ open Mathri.IR Mathri.Exp Mathri.Exp2 Mathri.F64 FloatLib.Floats
 /-- The middle path of `cosh_in` on `a` on top of the context. -/
 def chMidInIR (kerIR : Ker64IR) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- [sbp, flp, thp, a, …]
-  .unpack kerIR
+  .note (.rem "Middle path (|x| < 26): cosh a = (e^a + e^-a) / 2 from two exp kernels.") <|
+  .unpack (names := ["thp", "flp", "sbp"]) kerIR
   -- [na, sbp, flp, thp, a, …]
-  (.let_ (.neg64 (.var (.succ (.succ (.succ .zero)))))
+  (.let_ "na" (.neg64 (.var (.succ (.succ (.succ .zero)))))
   -- [sbn, fln, thn, na, sbp, flp, thp, a, …]
-  (.unpack kerIR
+  (.unpack (names := ["thn", "fln", "sbn"]) kerIR
   -- [qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
-  (.let_ (scaleIR (.f64 wHalf64) (.var (.succ (.succ (.succ (.succ .zero))))))
+  (.note (.rem "q = 2^(ie-1), by the exponent; P = thp qp and N = thn qn are exact") <|
+  .let_ "qp" (scaleIR (.f64 wHalf64) (.var (.succ (.succ (.succ (.succ .zero))))))
   -- [qn, qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
-  (.let_ (scaleIR (.f64 wHalf64) (.var (.succ .zero)))
+  (.let_ "qn" (scaleIR (.f64 wHalf64) (.var (.succ .zero)))
   -- [P, qn, qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
-  (.let_ (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))) (.var (.succ .zero)))
+  (.let_ "P" (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))) (.var (.succ .zero)))
   -- [N, P, qn, qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
-  (.let_ (.mul64 (.var (.succ (.succ (.succ (.succ (.succ .zero)))))) (.var (.succ .zero)))
+  (.let_ "N" (.mul64 (.var (.succ (.succ (.succ (.succ (.succ .zero)))))) (.var (.succ .zero)))
   -- [s, N, P, qn, qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
-  (.let_ (.add64 (.var (.succ .zero)) (.var .zero))
+  (.note (.rem "s + l ~ cosh a: s + e = P + N (Fast2Sum), l adds the low parts") <|
+  .let_ "s" (.add64 (.var (.succ .zero)) (.var .zero))
   -- [e, s, N, P, qn, qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
-  (.let_ (.ite (.lt64 (.var (.succ (.succ .zero))) (.var (.succ .zero))) (.sub64 (.var (.succ (.succ .zero))) (.sub64 (.var .zero) (.var (.succ .zero))))
+  (.let_ "e" (.ite (.lt64 (.var (.succ (.succ .zero))) (.var (.succ .zero))) (.sub64 (.var (.succ (.succ .zero))) (.sub64 (.var .zero) (.var (.succ .zero))))
       (.sub64 (.var (.succ .zero)) (.sub64 (.var .zero) (.var (.succ (.succ .zero))))))
   -- [l, e, s, N, P, qn, qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
-  (.let_ (.add64 (.var .zero) (.add64 (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))) (.var (.succ (.succ (.succ (.succ (.succ .zero))))))) (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))) (.var (.succ (.succ (.succ (.succ .zero))))))))
+  (.let_ "l" (.add64 (.var .zero) (.add64 (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))) (.var (.succ (.succ (.succ (.succ (.succ .zero))))))) (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))) (.var (.succ (.succ (.succ (.succ .zero))))))))
   -- [W, l, e, s, …]
-  (.let_ (.mul64 (.var (.succ (.succ .zero))) (.f64 wE62))
+  (.note (.rem "error bound W = s 2^-62: take y = s + l toward zero (d = exact error of y)") <|
+  .let_ "W" (.mul64 (.var (.succ (.succ .zero))) (.f64 wE62))
   -- [y, W, l, e, s, …]
-  (.let_ (.add64 (.var (.succ (.succ (.succ .zero)))) (.var (.succ .zero)))
+  (.let_ "y" (.add64 (.var (.succ (.succ (.succ .zero)))) (.var (.succ .zero)))
   -- [d, y, W, l, e, s, …]
-  (.let_ (.add64 (.sub64 (.var (.succ (.succ (.succ (.succ .zero))))) (.var .zero)) (.var (.succ (.succ .zero))))
-  (.ite (.ult (.and (.bits64 (.var (.succ (.succ .zero)))) (.word 0x7fffffffffffffff#64))
+  (.let_ "d" (.add64 (.sub64 (.var (.succ (.succ (.succ (.succ .zero))))) (.var .zero)) (.var (.succ (.succ .zero))))
+  (.note (.rem "if |W| >= |d| the sign is unsure: NaN, which sends to the accurate path") <|
+  .ite (.ult (.and (.bits64 (.var (.succ (.succ .zero)))) (.word 0x7fffffffffffffff#64))
       (.and (.bits64 (.var .zero)) (.word 0x7fffffffffffffff#64)))
     (.ofBits64 (.isub (.bits64 (.var (.succ .zero))) (.shr (.xor (.bits64 (.var .zero)) (.bits64 (.var (.succ .zero)))) 63)))
     (.ofBits64 (.word 0x7ff8000000000000#64)))))))))))))))
@@ -64,29 +69,33 @@ def chMidInIR (kerIR : Ker64IR) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
 def chBigInIRG (kerIR : Ker64IR) (lo : {Γ : List Ty} → Exp (.f64 :: .u64 :: .f64 :: .f64 :: Γ) .f64)
     {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- [h, a, …]
-  .let_ (.mul64 (.var .zero) (.f64 wHalf64))
+  .note (.rem "Big path (a >= 26): e^-a is negligible; cosh a ~ (e^(a/2))^2 / 2.") <|
+  .let_ "h" (.mul64 (.var .zero) (.f64 wHalf64))
   -- [sb, fl, th, h, a, …]
-  (.unpack kerIR
+  (.unpack (names := ["th", "fl", "sb"]) kerIR
   -- [hi, sb, fl, th, …]
-  (.let_ (.mul64 (.var (.succ (.succ .zero))) (.var (.succ (.succ .zero))))
+  (.note (.rem "(th + fl)^2 = hi + lo + m, with lo the exact error of hi = th^2") <|
+  .let_ "hi" (.mul64 (.var (.succ (.succ .zero))) (.var (.succ (.succ .zero))))
   -- [lo, hi, sb, fl, th, …]
-  (.let_ lo
+  (.let_ "lo" lo
   -- [m, lo, hi, sb, fl, th, …]
-  (.let_ (.mul64 (.var (.succ (.succ (.succ .zero)))) (.add64 (.add64 (.var (.succ (.succ (.succ (.succ .zero))))) (.var (.succ (.succ (.succ (.succ .zero)))))) (.var (.succ (.succ (.succ .zero))))))
+  (.let_ "m" (.mul64 (.var (.succ (.succ (.succ .zero)))) (.add64 (.add64 (.var (.succ (.succ (.succ (.succ .zero))))) (.var (.succ (.succ (.succ (.succ .zero)))))) (.var (.succ (.succ (.succ .zero))))))
   -- [K, m, lo, hi, sb, fl, th, …]
-  (.let_ (.shl (.shr (.var (.succ (.succ (.succ .zero)))) 12) 52)
+  (.let_ "K" (.shl (.shr (.var (.succ (.succ (.succ .zero)))) 12) 52)
   -- [t, K, m, lo, hi, …]
-  (.let_ (.add64 (.var (.succ (.succ .zero))) (.var (.succ .zero)))
+  (.let_ "t" (.add64 (.var (.succ (.succ .zero))) (.var (.succ .zero)))
   -- [W, t, K, m, lo, hi, …]
-  (.let_ (.mul64 (.var (.succ (.succ (.succ (.succ .zero))))) (.f64 wE61))
+  (.note (.rem "error bound W = hi 2^-61: y = hi + t toward zero, then scale by 2^(2 ie - 1)") <|
+  .let_ "W" (.mul64 (.var (.succ (.succ (.succ (.succ .zero))))) (.f64 wE61))
   -- [y, W, t, K, m, lo, hi, …]
-  (.let_ (.add64 (.var (.succ (.succ (.succ (.succ (.succ .zero)))))) (.var (.succ .zero)))
+  (.let_ "y" (.add64 (.var (.succ (.succ (.succ (.succ (.succ .zero)))))) (.var (.succ .zero)))
   -- [d, y, W, t, K, m, lo, hi, …]
-  (.let_ (.add64 (.sub64 (.var (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))) (.var .zero)) (.var (.succ (.succ .zero))))
-  (.ite (.ult (.and (.bits64 (.var (.succ (.succ .zero)))) (.word 0x7fffffffffffffff#64))
+  (.let_ "d" (.add64 (.sub64 (.var (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))) (.var .zero)) (.var (.succ (.succ .zero))))
+  (.note (.rem "if |W| >= |d| the sign is unsure: NaN, which sends to the accurate path") <|
+  .ite (.ult (.and (.bits64 (.var (.succ (.succ .zero)))) (.word 0x7fffffffffffffff#64))
       (.and (.bits64 (.var .zero)) (.word 0x7fffffffffffffff#64)))
     -- [z, d, y, W, t, K, …]
-    (.let_ (.ofBits64 (.isub (.bits64 (.var (.succ .zero))) (.shr (.xor (.bits64 (.var .zero)) (.bits64 (.var (.succ .zero)))) 63)))
+    (.let_ "z" (.ofBits64 (.isub (.bits64 (.var (.succ .zero))) (.shr (.xor (.bits64 (.var .zero)) (.bits64 (.var (.succ .zero)))) 63)))
       (.ofBits64 (.iadd (.iadd (.iadd (.bits64 (.var .zero)) (.var (.succ (.succ (.succ (.succ (.succ .zero))))))) (.var (.succ (.succ (.succ (.succ (.succ .zero))))))) (.word 0xfff0000000000000#64))))
     (.ofBits64 (.word 0x7ff8000000000000#64))))))))))))
 
@@ -132,14 +141,15 @@ def hardZ (l : List (ℕ × ℕ × ℕ)) : List (ℕ × ℕ) := l.map fun h => (
 /-- The accurate path of `cosh_in` on `[ax, y, a, ax, ux, x]`: the exceptions, then
 `cosh_accurate_in`. -/
 def chInAccIR (I : ℕ) (D : A64Data) : Exp [.u64, .f64, .f64, .u64, .u64, .f64] .f64 :=
-  .let_ (.var .zero) (excIR (.word 0#64) (hardZ Mathri.TMD.coshInHard) (chAccInCall I D _))
+  .let_ "" (.var .zero) (excIR (.word 0#64) (hardZ Mathri.TMD.coshInHard) (chAccInCall I D _))
 
 /-- `2^-26`. -/
 def wTinyIn64 : BitVec 64 := 0x3e50000000000000#64
 
 /-- `cosh` on `|x| < 2^-26`: `endsSF(1, ax)`. -/
 def chInTinyIR : Exp [.u64, .u64, .f64] (.tup [.f64, .f64]) :=
-  .let_ (.ofBits64 (.word 0x3ff0000000000000#64)) (.let_ (.var (.succ .zero)) endsSIR)
+  .note (.rem "|x| < 2^-26: cosh x lies just above 1") <|
+  .let_ "one" (.ofBits64 (.word 0x3ff0000000000000#64)) (.let_ "" (.var (.succ .zero)) endsSIR)
 
 /-- `cosh(±∞) = +∞`. -/
 def chInInfIR : Exp [.u64, .u64, .f64] (.tup [.f64, .f64]) :=

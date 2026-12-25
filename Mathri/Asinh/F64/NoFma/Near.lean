@@ -39,20 +39,20 @@ set_option exponentiation.threshold 2000
 def fsEndNIR {Γ : List Ty} (b s : Exp (.f64 :: .f64 :: Γ) .f64) (b' s' : Exp (.f64 :: .f64 :: .f64 :: Γ) .f64) :
     Exp (.f64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
   -- X: [r, n, …]
-  .let_ (.add64 b s)
+  .let_ "X" (.add64 b s)
     (.tcons (.add64 (.sub64 s' (.sub64 (v# 0) b')) (.div64 (v# 2) (.add64 (v# 1) (v# 1)))) (.tcons (v# 0) .tnil))
 
 /-- `(n, r)` of `asinh`, on `[a, …]`. -/
 def asnRNIR {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
   .ite (.expect (.lt64 (v# 0) (.f64 wP25)) true)
     -- a2h: [a, …]
-    (.let_ (.mul64 (v# 0) (v# 0))
+    (.let_ "a2h" (.mul64 (v# 0) (v# 0))
     -- bg: [a2h, a, …];  sm: [bg, a2h, a, …]
-    (.let_ (.ite (.lt64 (v# 0) (.f64 wOne64)) (.f64 wOne64) (v# 0))
-    (.let_ (.ite (.lt64 (v# 1) (.f64 wOne64)) (v# 1) (.f64 wOne64))
+    (.let_ "bg" (.ite (.lt64 (v# 0) (.f64 wOne64)) (.f64 wOne64) (v# 0))
+    (.let_ "sm" (.ite (.lt64 (v# 1) (.f64 wOne64)) (v# 1) (.f64 wOne64))
     -- sh: [sm, bg, a2h, a, …];  r: [sh, sm, bg, a2h, a, …]
-    (.let_ (.add64 (v# 1) (v# 0))
-    (.let_ (.sqrt64 (v# 0))
+    (.let_ "sh" (.add64 (v# 1) (v# 0))
+    (.let_ "r" (.sqrt64 (v# 0))
     -- [r, sh, sm, bg, a2h, a, …]
     (.tcons (.add64 (resNIR true (v# 0) (v# 0) (v# 1))
         (.add64 (.sub64 (v# 2) (.sub64 (v# 1) (v# 3))) (fmsNIR true (v# 5) (v# 5) (v# 4))))
@@ -67,15 +67,15 @@ def asnXIR {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
 def acnRNIR {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
   .ite (.expect (.lt64 (v# 0) (.f64 wP25)) true)
     -- u: [x, …];  a2h: [u, x, …];  w: [a2h, u, x, …]
-    (.let_ (.sub64 (v# 0) (.f64 wOne64))
-    (.let_ (.mul64 (v# 0) (v# 0))
-    (.let_ (.add64 (v# 1) (v# 1))
+    (.let_ "u" (.sub64 (v# 0) (.f64 wOne64))
+    (.let_ "a2h" (.mul64 (v# 0) (v# 0))
+    (.let_ "w" (.add64 (v# 1) (v# 1))
     -- bg: [w, a2h, u, x, …];  sm: [bg, w, a2h, u, x, …]
-    (.let_ (.ite (.lt64 (v# 1) (v# 0)) (v# 0) (v# 1))
-    (.let_ (.ite (.lt64 (v# 2) (v# 1)) (v# 2) (v# 1))
+    (.let_ "bg" (.ite (.lt64 (v# 1) (v# 0)) (v# 0) (v# 1))
+    (.let_ "sm" (.ite (.lt64 (v# 2) (v# 1)) (v# 2) (v# 1))
     -- sh: [sm, bg, w, a2h, u, x, …];  r: [sh, sm, bg, w, a2h, u, x, …]
-    (.let_ (.add64 (v# 1) (v# 0))
-    (.let_ (.sqrt64 (v# 0))
+    (.let_ "sh" (.add64 (v# 1) (v# 0))
+    (.let_ "r" (.sqrt64 (v# 0))
     -- [r, sh, sm, bg, w, a2h, u, x, …]
     (.tcons (.add64 (resNIR true (v# 0) (v# 0) (v# 1))
         (.add64 (.sub64 (v# 2) (.sub64 (v# 1) (v# 3))) (fmsNIR true (v# 6) (v# 6) (v# 5))))
@@ -172,21 +172,21 @@ abbrev NkCtx : List Ty := .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: LnCtx 
 /-- The end's words, `e`, then `h` and `l`, each through `nkFinIR`, bound around `body`. -/
 def nkTailIR (sg half : Bool) {t : Ty} (body : Exp NkCtx t) : Exp (.f64 :: .f64 :: .f64 :: LnCtx [.f64]) t :=
   -- e: [l0, v2, h0, a, t, s, v, d1, v2, d, lo, s, kf, v, zh, z, r, zw, iw, kk, u, ix, X, T, x]
-  .let_ (nkFinIR false half (.add64 (.mul64 (v# 1) (.f64 nkP.cE))
+  .let_ "e" (nkFinIR false half (.add64 (.mul64 (v# 1) (.f64 nkP.cE))
       (.mul64 (.ofBits64 (.and (.bits64 (v# 2)) (.word 0x7fffffffffffffff#64))) (.f64 wP69))) (v# 24))
   -- h: [e, l0, v2, h0, …]
-  (.let_ (nkFinIR sg half (v# 3) (v# 25))
+  (.let_ "h" (nkFinIR sg half (v# 3) (v# 25))
   -- l: [h, e, l0, …]
-  (.let_ (nkFinIR sg half (v# 2) (v# 26)) body))
+  (.let_ "l" (nkFinIR sg half (v# 2) (v# 26)) body))
 
 /-- The kernel's middle: `d1`, and the rest `lo + d1`. -/
 def nkMidIR {t : Ty} (body : Exp (LnCtx [.f64]) t) : Exp (LnFront [.f64]) t :=
   -- v2: [d, lo, s, kf, v, …];  d1: [v2, d, lo, s, kf, v, …]
-  .let_ (.mul64 (v# 4) (v# 4))
-  (.let_ (.mul64 (v# 1) (.add64 (.sub64 (.f64 wOne64) (v# 5)) (v# 0)))
+  .let_ "v2" (.mul64 (v# 4) (v# 4))
+  (.let_ "" (.mul64 (v# 1) (.add64 (.sub64 (.f64 wOne64) (v# 5)) (v# 0)))
   -- v, s, t: [d1, v2, d, lo, s, kf, v, …];  a: [t, s, v, d1, v2, d, lo, …]
-  (.let_ (v# 6) (.let_ (v# 5) (.let_ (v# 1)
-  (.let_ (.add64 (v# 6) (v# 3)) body)))))
+  (.let_ "" (v# 6) (.let_ "" (v# 5) (.let_ "" (v# 1)
+  (.let_ "" (.add64 (v# 6) (v# 3)) body)))))
 
 /-- The kernel on `[X, T, x]`, its results bound around `body`. -/
 def nkIR (sg half : Bool) {t : Ty} (body : Exp NkCtx t) : Exp [.f64, .f64, .f64] t :=

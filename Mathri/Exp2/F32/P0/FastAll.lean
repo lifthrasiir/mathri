@@ -28,7 +28,7 @@ set_option exponentiation.threshold 2000
 
 /-- The program; the kernel `ker` in the context `[ux, x]`. -/
 def p0AllFn (hi : ℕ) (ker : Exp [.u32, .f32] .f64) (slow : Fn1) (restName name : String) : Fn1 :=
-  ⟨name, .let_ (.bits (v# 0))
+  ⟨name, .let_ "" (.bits (v# 0))
     (.ite (.expect (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 hi))) true) (.rnd ker)
       (.call (ps := [.f32]) restName .dontCare slow.body (.tcons (v# 1) .tnil)))⟩
 

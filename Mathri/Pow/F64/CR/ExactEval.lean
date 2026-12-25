@@ -70,12 +70,14 @@ private theorem pxMulGo_eval {Γ : List Ty} (ρ : Env Γ) (n r : Exp Γ .u64) :
 
 /-! ## Failures through fail-free values -/
 
-private theorem eval_let {Γ : List Ty} {s t : Ty} (e : Exp Γ s) (body : Exp (s :: Γ) t) (ρ : Env Γ) :
-    (Exp.let_ e body).evalP pool ρ = body.evalP pool (.cons (e.evalP pool ρ) ρ) := rfl
+private theorem eval_let {nm : String} {Γ : List Ty} {s t : Ty} (e : Exp Γ s)
+    (body : Exp (s :: Γ) t) (ρ : Env Γ) :
+    (Exp.let_ nm e body).evalP pool ρ = body.evalP pool (.cons (e.evalP pool ρ) ρ) := rfl
 
-private theorem fails_let {Γ : List Ty} {s t : Ty} {e : Exp Γ s} {body : Exp (s :: Γ) t}
+private theorem fails_let {nm : String} {Γ : List Ty} {s t : Ty} {e : Exp Γ s}
+    {body : Exp (s :: Γ) t}
     (h : e.hasFail = false) (ρ : Env Γ) :
-    (Exp.let_ e body).failsP pool ρ = body.failsP pool (.cons (e.evalP pool ρ) ρ) := by
+    (Exp.let_ nm e body).failsP pool ρ = body.failsP pool (.cons (e.evalP pool ρ) ρ) := by
   simp only [Exp.failsP, Exp.failsP_of_hasFail pool e h ρ, Bool.false_or]
 
 private theorem fails_unpack {Γ ts : List Ty} {t : Ty} {e : Exp Γ (.tup ts)} {body : Exp (ts.reverseAux Γ) t}

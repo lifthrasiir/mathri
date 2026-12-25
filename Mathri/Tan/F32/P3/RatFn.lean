@@ -57,21 +57,30 @@ structure RatParams where
 
 /-- The Cody–Waite path on `x` (variable 0), its tiny inputs by a select. -/
 def tanRatCWIR (R : RatParams) : Exp [.f32] .f32 :=
-  .let_
-    (.let_ (.fma (v# 0) (.f32 R.wIP) (.f32 R.wSH))
-    (.let_ (.sub (v# 0) (.f32 R.wSH))
-    (.let_ (.fma (v# 0) (.f32 R.wP3)
+  .note (.rem
+      "tan x, |x| below the cutoff: reduce by pi/2, then r*P(r^2)/Q(r^2).") <|
+  .let_ "y"
+    (.note (.rem "\nk = x*2/pi rounded; the low bits of t = x*2/pi + 1.5*2^23 are k.") <|
+     .let_ "t" (.fma (v# 0) (.f32 R.wIP) (.f32 R.wSH))
+    (.let_ "k" (.sub (v# 0) (.f32 R.wSH))
+    (.note (.rem "r = x - k*pi/2, pi/2 in three parts.") <|
+     .let_ "r" (.fma (v# 0) (.f32 R.wP3)
               (.fma (v# 0) (.f32 R.wP2)
                 (.fma (v# 0) (.f32 R.wP1) (v# 2))))
-    (.let_ (oddPolyIR R.wa R.was)
-    (.let_ (.let_ (.mul (v# 1) (v# 1)) (hornerIR R.wONE R.wbs))
-    (.let_ (.ite (.ult (.and (.bits (v# 4)) (.word 1#32)) (.word 1#32)) (v# 1) (.neg (v# 0)))
-    (.let_ (.ite (.ult (.and (.bits (v# 5)) (.word 1#32)) (.word 1#32)) (v# 1) (v# 2))
+    (.note (.rem "\ntan r ~ n / d with n = r*P(r^2), d = Q(r^2).") <|
+     .let_ "n" (oddPolyIR R.wa R.was)
+    (.let_ "d" (.let_ "s" (.mul (v# 1) (v# 1)) (hornerIR R.wONE R.wbs))
+    (.note (.rem "k even: tan x = tan r = n/d; k odd: tan x = -cot r = -d/n.") <|
+     .let_ "num" (.ite (.ult (.and (.bits (v# 4)) (.word 1#32)) (.word 1#32)) (v# 1) (.neg (v# 0)))
+    (.let_ "den" (.ite (.ult (.and (.bits (v# 5)) (.word 1#32)) (.word 1#32)) (v# 1) (v# 2))
       (.div (v# 1) (v# 0)))))))))
-    (.ite (.lt (.abs (v# 1)) (.f32 R.wT)) (v# 1) (v# 0))
+    (.note (.rem "\nBelow T, x itself is tan x rounded (chosen by a select).") <|
+     .ite (.lt (.abs (v# 1)) (.f32 R.wT)) (v# 1) (v# 0))
 
 /-- The whole program: the rational path below `M`, `tanQFullIR` elsewhere. -/
 def tanRatFullIR (R : RatParams) (P : QParams) (Q : QPHParams) : Exp [.f32] .f32 :=
+  .note (.rem
+      "Rational path below the cutoff; else Payne-Hanek, and NaN if x is not finite.") <|
   .ite (.ult (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 R.wM)))
     (tanRatCWIR R) (tanQFullIR P Q)
 

@@ -29,9 +29,9 @@ set_option exponentiation.threshold 2000
 def gEStepC (v h k : List ℕ) : Gen (List ℕ) :=
   Gen.call "lg_estep" .cold 24
     (do
-      let c ← gCst
-      let m ← mulLimbs c.1 (List.range' 0 8) (List.range' 8 8)
-      let s ← gAdd c (List.range' 16 8) (m.drop 8)
+      let c ⇐ gCst
+      let m ⇐ mulLimbs c.1 (List.range' 0 8) (List.range' 8 8)
+      let s ⇐ gAdd c (List.range' 16 8) (m.drop 8)
       return s.take 8) (v ++ h ++ k)
 
 private theorem mem3 {vs : List (BitVec 64)} {x y z : List ℕ} {n m k a b c : ℕ}
@@ -138,10 +138,10 @@ theorem gHorEC_spec (ρ₀ : Env Γ₀) {mask : ℕ} (v : List ℕ) (hv8 : v.len
 def gLStepC (neg : ℕ) (a h k : List ℕ) : Gen (List ℕ) :=
   Gen.call "lg_lstep" .cold 25
     (do
-      let c ← gCst
-      let m ← mulLimbs c.1 (List.range' 0 4) (List.range' 4 10)
-      let s ← gAdd c (List.range' 14 10) (m.drop 4)
-      let t ← subLimbs c.1 c.2.1 (List.range' 14 10) (m.drop 4)
+      let c ⇐ gCst
+      let m ⇐ mulLimbs c.1 (List.range' 0 4) (List.range' 4 10)
+      let s ⇐ gAdd c (List.range' 14 10) (m.drop 4)
+      let t ⇐ subLimbs c.1 c.2.1 (List.range' 14 10) (m.drop 4)
       selLimbs 24 (s.take 10) (t.take 10)) (a ++ h ++ k ++ [neg])
 
 theorem gLStepC_spec (ρ₀ : Env Γ₀) {neg : ℕ} {nb : Bool} {a h k : List ℕ} {A H K : ℕ}

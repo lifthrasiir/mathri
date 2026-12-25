@@ -70,10 +70,10 @@ def shLowIR (ws : List (BitVec 64)) {Γ : List Ty}
     (sn : Exp (.f64 :: .f64 :: .f64 :: .u32 :: .f64 :: .f64 :: .u32 :: Γ) .f64)
     (cs : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .u32 :: .f64 :: .f64 :: .u32 :: Γ) .f64)
     (e : Exp (ShLowCtx (.f64 :: .f64 :: .u32 :: Γ)) .f64) : Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
-  .let_ (.shl (v# 2) 2)
-  (.let_ (.ofBits64 (.table ws (v# 0)))
-  (.let_ (.ofBits64 (.table ws (.iadd (v# 1) (.word (2#32)))))
-  (.let_ (.mul64 (v# 3) (v# 3)) (.let_ sn (.let_ cs e)))))
+  .let_ "" (.shl (v# 2) 2)
+  (.let_ "" (.ofBits64 (.table "" ws (v# 0)))
+  (.let_ "" (.ofBits64 (.table "" ws (.iadd (v# 1) (.word (2#32)))))
+  (.let_ "" (.mul64 (v# 3) (v# 3)) (.let_ "" sn (.let_ "" cs e)))))
 
 /-- The ends, `sin` and `tan`. -/
 def shLowSinE {Γ : List Ty} : Exp (ShLowCtx Γ) .f64 := .fma64 (v# 4) (v# 0) (.mul64 (v# 3) (v# 1))
@@ -84,14 +84,14 @@ def shLowTanE {Γ : List Ty} : Exp (ShLowCtx Γ) .f64 :=
 /-- The kernel of `p9`: `r1`, the row, `z`, the polynomials, and `e`. -/
 def sh9IR (ws : List (BitVec 64)) {Γ : List Ty}
     (e : Exp (ShLowCtx (.f64 :: .f64 :: .f64 :: .u32 :: Γ)) .f64) : Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
-  .let_ (.fma64 (v# 1) (.f64 wNP2) (v# 0))
-  (.let_ (.shl (v# 3) 2)
-  (.let_ (.ofBits64 (.table ws (v# 0)))
-  (.let_ (.ofBits64 (.table ws (.iadd (v# 1) (.word (2#32)))))
-  (.let_ (.mul64 (v# 3) (v# 3))
-  (.let_ (.fma64 (.mul64 (v# 4) (v# 0)) (.fma64 (v# 0) (.f64 wS2) (.f64 wS1))
+  .let_ "" (.fma64 (v# 1) (.f64 wNP2) (v# 0))
+  (.let_ "" (.shl (v# 3) 2)
+  (.let_ "" (.ofBits64 (.table "" ws (v# 0)))
+  (.let_ "" (.ofBits64 (.table "" ws (.iadd (v# 1) (.word (2#32)))))
+  (.let_ "" (.mul64 (v# 3) (v# 3))
+  (.let_ "" (.fma64 (.mul64 (v# 4) (v# 0)) (.fma64 (v# 0) (.f64 wS2) (.f64 wS1))
     (.fma64 (v# 6) (.f64 wNP3) (v# 4)))
-  (.let_ (.fma64 (v# 1) (.fma64 (v# 1) (.f64 wC2) (.f64 wNH)) (.f64 wONE)) e))))))
+  (.let_ "" (.fma64 (v# 1) (.fma64 (v# 1) (.f64 wC2) (.f64 wNH)) (.f64 wONE)) e))))))
 /-- `sn` and `cs` of `p26`. -/
 def sh26Sn {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: .u32 :: .f64 :: .f64 :: .u32 :: Γ) .f64 :=
   .fma64 (.mul64 (v# 4) (v# 0)) (.f64 wS1) (.fma64 (v# 5) (.f64 wNP2) (v# 4))

@@ -79,15 +79,15 @@ def crSlowIR {Γ : List Ty} (x y : Exp Γ .f32) : Exp Γ .f32 :=
 /-- The program on the sorted words, in the context `[l, h, c, wy, wx, y, x]`. -/
 def p1BodyIR : Exp SCtx .f32 :=
   -- m: [m, l, h, …]
-  .let_ (clampIR wClampP1 (v# 0) (v# 1))
+  .let_ "m" (clampIR wClampP1 (v# 0) (v# 1))
   -- k: [k, m, l, h, …]
-  (.let_ (.isub (.word 0xbf000000#32) (.and (v# 2) (.word 0x7f800000#32)))
+  (.let_ "k" (.isub (.word 0xbf000000#32) (.and (v# 2) (.word 0x7f800000#32)))
   -- Z: [Z, k, m, l, h, …]
-  (.let_ (.ofBits (.iadd (v# 1) (v# 0)))
+  (.let_ "Z" (.ofBits (.iadd (v# 1) (v# 0)))
   -- X: [X, Z, k, m, l, h, …]
-  (.let_ (.ofBits (.iadd (v# 4) (v# 1)))
+  (.let_ "X" (.ofBits (.iadd (v# 4) (v# 1)))
   -- o: [o, X, Z, k, m, l, h, c, wy, wx, y, x]
-  (.let_ (.isub (.bits (.sqrt (.add (.mul (v# 0) (v# 0)) (.mul (v# 1) (v# 1)))))
+  (.let_ "o" (.isub (.bits (.sqrt (.add (.mul (v# 0) (v# 0)) (.mul (v# 1) (v# 1)))))
       (.iadd (v# 2) (.word 0x80000000#32)))
   (.ite (.expect (.ult (.or (.isub (v# 4) (.word 0x00800000#32)) (.iadd (v# 0) (.word 0x00800000#32)))
       (.word 0x80000000#32)) true)

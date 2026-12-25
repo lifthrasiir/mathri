@@ -58,17 +58,17 @@ theorem armKerIR_evalM (nf : Bool) (m : Mode) (W : Words) (S : SmWords) (x : Bin
 /-- The program around the slow `f`, printed as the cold function `slow`. -/
 def armFn (nf : Bool) (W : Words) (S : SmWords) (f : Fn1) (slow name : String) : Fn1 where
   name := name
-  body := .let_ (.bits (v# 0)) (.ite (.expect armTestIR true)
+  body := .let_ "ux" (.bits (v# 0)) (.ite (.expect armTestIR true)
     -- X: [ux, x];  k: [X, ux, x]
-    (.let_ (.ext (v# 1))
-    (.let_ (armKerIR nf W S)
+    (.let_ "X" (.ext (v# 1))
+    (.let_ "k" (armKerIR nf W S)
     -- a, b, b' : [k, X, ux, x]
-    (.let_ (lpMaIR nf (v# 0) (.f64 wSmN) (v# 0))
-    (.let_ (lpMaIR nf (v# 1) (.f64 wSmE) (v# 1))
-    (.let_ (.add64 (v# 2) (.f64 wBr))
+    (.let_ "a" (lpMaIR nf (v# 0) (.f64 wSmN) (v# 0))
+    (.let_ "b" (lpMaIR nf (v# 1) (.f64 wSmE) (v# 1))
+    (.let_ "bp" (.add64 (v# 2) (.f64 wBr))
     -- A, B: [b', b, a, k, X, ux, x]
-    (.let_ (.rnd (.ite (armSmallIR (v# 5)) (v# 2) (v# 3)))
-    (.let_ (.rnd (.ite (armSmallIR (v# 6)) (v# 2) (v# 1)))
+    (.let_ "A" (.rnd (.ite (armSmallIR (v# 5)) (v# 2) (v# 3)))
+    (.let_ "B" (.rnd (.ite (armSmallIR (v# 6)) (v# 2) (v# 1)))
     -- [B, A, b', b, a, k, X, ux, x]
     (.ite (.expect (.eq (.bits (v# 1)) (.bits (v# 0))) true) (v# 1) (slowIR slow f (v# 8))))))))))
     (.ite armZeroIR (v# 1) (slowIR slow f (v# 1))))
@@ -128,16 +128,16 @@ theorem nbr32IR_evalM (m : Mode) {Γ : List Ty} {slow : Exp (.f32 :: .f32 :: Γ)
 
 /-- The program in round-to-nearest: `g` its slow path, printed as the cold function `cold`. -/
 def armInRnFn (nf : Bool) (W : Words) (S : SmWords) (g : Fn1I) (cold name : String) : Fn1I :=
-  ⟨name, .let_ (.bits (v# 0)) (.ite (.expect armTestIR true)
+  ⟨name, .let_ "ux" (.bits (v# 0)) (.ite (.expect armTestIR true)
     -- X: [ux, x];  k: [X, ux, x]
-    (.let_ (.ext (v# 1))
-    (.let_ (armKerIR nf W S)
+    (.let_ "X" (.ext (v# 1))
+    (.let_ "k" (armKerIR nf W S)
     -- w0: [k, X, ux, x];  w1: [w0, k, X, ux, x]
-    (.let_ (nbrHalfIR wNbrLP (v# 0))
-    (.let_ (.sub64 (v# 0) (.f64 wBr))
+    (.let_ "w0" (nbrHalfIR wNbrLP (v# 0))
+    (.let_ "w1" (.sub64 (v# 0) (.f64 wBr))
     -- lo: [w1, w0, k, X, ux, x], hi: [lo, w1, w0, k, X, ux, x]
-    (.let_ (.rnd (.sub64 (v# 2) (.ite (armSmallIR (v# 4)) (v# 1) (v# 0))))
-    (.let_ (.rnd (.add64 (v# 3) (v# 2)))
+    (.let_ "lo" (.rnd (.sub64 (v# 2) (.ite (armSmallIR (v# 4)) (v# 1) (v# 0))))
+    (.let_ "" (.rnd (.add64 (v# 3) (v# 2)))
     (nbr32IR (g.cold cold (v# 7)))))))))
     (.ite armZeroIR (.tcons (v# 1) (.tcons (v# 1) .tnil)) (g.cold cold (v# 1))))⟩
 

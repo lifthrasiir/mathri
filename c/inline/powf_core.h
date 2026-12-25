@@ -4,7 +4,7 @@
 #include "../internal.h"
 #include "../inline/powf_log2.h"
 
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED uint32_t mathri_powf_core(uint32_t p0, double p1) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED uint32_t mathri_powf_core(uint32_t ax, double yd) {
   MATHRI_FP_EXCEPT
   static const float k_f32_tab[1] MATHRI_POOL_ALIGN(1 * sizeof(float)) = {0x0.000002p-126f};
   const float *k_f32 = k_f32_tab;
@@ -21,23 +21,30 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED uint32_t mathri_powf_core(uint3
   const double kd5 = k_f64[5];
   const double kd6 = k_f64[6];
   const double kd7 = k_f64[7];
-  const double v11 = mathri_powf_log2(mathri_float(p0), p0);
-  const double v0 = v11;
-  const double v1 = p1 * v0;
-  if (v1 < kd0) {
+  // Magnitude of |x|^y, as binary32 bits: 2^(yd*log2|x|) with its special ranges.
+  const double L = mathri_powf_log2(mathri_float(ax), ax);
+  // t = yd*log2|x|, the binary exponent of the result.
+  const double t = yd * L;
+  // t < -151: |x|^y < 2^-150 rounds to zero.
+  if (t < kd0) {
     mathri_flag_underflow_f(kf0);
     return 0;
   } else {
-    if (v1 < kd1) {
-      const double v2 = v1 + kd7;
-      const double v3 = v1 - (v2 - kd7);
-      const uint64_t v4 = mathri_bits64(v2);
-      const double v9 = mathri_double(mathri_tab_15f6866a[v4 & 63]) * mathri_double(((v4 >> 6) << 52) + UINT64_C(0x3ff0000000000000));
-      const double v10 = v3 * v3;
-      const double v5 = v9 + v9 * (v3 * kd2 + v10 * (kd3 + v3 * kd4 + v10 * (kd5 + v3 * kd6)));
-      const double v8 = v5;
-      return mathri_bits(mathri_d2f(v8));
+    if (t < kd1) {
+      // s = t + SH rounds t for the exp2 core; r = t - (s - SH) is what remains.
+      const double s = t + kd7;
+      const double r = t - (s - kd7);
+      const uint64_t sb = mathri_bits64(s);
+      // E = 2^t by the exp2f core; the tail turns it into the result.
+      // 2^t = te*(1 + P(r)): te = table value of 2^(j/N) times 2^k from the word sb, P(r) about
+      // 2^r - 1 by Estrin's scheme.
+      const double te = mathri_double(mathri_tab_exp2_pow64_hi[sb & 63]) * mathri_double(((sb >> 6) << 52) + UINT64_C(0x3ff0000000000000));
+      const double r2 = r * r;
+      const double E = te + te * (r * kd2 + r2 * (kd3 + r * kd4 + r2 * (kd5 + r * kd6)));
+      const double v2 = E;
+      return mathri_bits(mathri_d2f(v2));
     } else {
+      // t >= 128: overflow to infinity.
       mathri_flag_overflow_f(0x1p127f);
       return 0x7f800000;
     }

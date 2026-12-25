@@ -18,23 +18,23 @@ open Mathri.Tgamma (row16 row16_getD)
 
 /-- The word `k` of the row that starts at `r`, as a binary64. -/
 def rowIR {Γ : List Ty} (T : List (BitVec 64)) (r : Exp Γ .u32) (k : ℕ) : Exp Γ .f64 :=
-  .ofBits64 (.table T (.iadd r (.word (BitVec.ofNat 32 k))))
+  .ofBits64 (.table "" T (.iadd r (.word (BitVec.ofNat 32 k))))
 
 /-- A cell, on `[r, z]`, `r` the start of its row (`Mathri.Lgamma.qCell`). -/
 def qCellB (nf : Bool) (T : List (BitVec 64)) : Exp [.u32, .f64] ddT :=
-  .let_ (.mul64 (v# 1) (v# 1)) <|
-  .let_ (.mul64 (v# 0) (v# 0)) <|
+  .let_ "r" (.mul64 (v# 1) (v# 1)) <|
+  .let_ "z2" (.mul64 (v# 0) (v# 0)) <|
   -- [z4, z2, r, z]
-  .let_ (pdMAIR nf
+  .let_ "z4" (pdMAIR nf
       (pdMAIR nf (rowIR T (v# 2) 12) (v# 0) (pdMAIR nf
         (pdMAIR nf (rowIR T (v# 2) 11) (v# 3) (rowIR T (v# 2) 10)) (v# 1)
         (pdMAIR nf (rowIR T (v# 2) 9) (v# 3) (rowIR T (v# 2) 8)))) (v# 0)
       (pdMAIR nf (pdMAIR nf (rowIR T (v# 2) 7) (v# 3) (rowIR T (v# 2) 6)) (v# 1)
         (pdMAIR nf (rowIR T (v# 2) 5) (v# 3) (rowIR T (v# 2) 4)))) <|
   -- [a, q, z4, z2, r, z]; [c1, a, …]; [p, c1, a, …]
-  .let_ (pdMAIR nf (v# 4) (v# 0) (rowIR T (v# 3) 3)) <|
-  .let_ (rowIR T (v# 4) 2) <|
-  .let_ (.mul64 (v# 6) (v# 0)) <|
+  .let_ "a" (pdMAIR nf (v# 4) (v# 0) (rowIR T (v# 3) 3)) <|
+  .let_ "" (rowIR T (v# 4) 2) <|
+  .let_ "" (.mul64 (v# 6) (v# 0)) <|
   -- [e, h, p, c1, a, q, z4, z2, r, z]
   .unpack (f2sIR (rowIR T (v# 6) 0) (v# 0)) <|
   .tcons (v# 1) (.tcons (pdMAIR nf (v# 9) (v# 4)
@@ -87,8 +87,8 @@ open Mathri.IR Mathri.F64 Mathri.Pow Mathri.Lgamma FloatLib.Floats
 
 /-- `qDiv`, on `[Dl, D, l, h]`. -/
 def qDivB (nf : Bool) : Exp [.f64, .f64, .f64, .f64] ddT :=
-  .let_ (.div64 (.f64 0x3ff0000000000000) (v# 1)) <|
-  .let_ (.mul64 (v# 4) (v# 0)) <|
+  .let_ "r" (.div64 (.f64 0x3ff0000000000000) (v# 1)) <|
+  .let_ "q" (.mul64 (v# 4) (v# 0)) <|
   -- [q, r, Dl, D, l, h]
   .tcons (v# 0) (.tcons (.mul64 (.add64
     (match nf with
@@ -132,17 +132,17 @@ with lanes in both. `z`, which is invalid at `±∞`, waits for the test. -/
 def qDomIR {τ : Ty} (e : Exp TgDCtx τ) (slow : (Γ : List Ty) → Exp Γ .f64 → Exp Γ τ) :
     Exp [.f64] τ :=
   -- [s, x]; [j, s, x]; [d1, j, s, x]; [x1, d1, …]; [d2, x1, d1, …]; [D, d2, x1, d1, j, s, x]
-  .let_ (.add64 (v# 0) (.f64 wQ47)) <|
-  .let_ (.isub (.bits64 (v# 0)) (.word (BitVec.ofNat 64 (wQ47 - 51)))) <|
-  .let_ (.ite (.ult (v# 0) (.word 64#64)) (v# 2) (.f64 0x3ff0000000000000)) <|
-  .let_ (.add64 (v# 3) (.f64 0x3ff0000000000000)) <|
-  .let_ (.ite (.ult (v# 2) (.word 32#64)) (v# 0) (.f64 0x3ff0000000000000)) <|
-  .let_ (.mul64 (v# 2) (v# 0)) <|
+  .let_ "s" (.add64 (v# 0) (.f64 wQ47)) <|
+  .let_ "j" (.isub (.bits64 (v# 0)) (.word (BitVec.ofNat 64 (wQ47 - 51)))) <|
+  .let_ "d1" (.ite (.ult (v# 0) (.word 64#64)) (v# 2) (.f64 0x3ff0000000000000)) <|
+  .let_ "x1" (.add64 (v# 3) (.f64 0x3ff0000000000000)) <|
+  .let_ "d2" (.ite (.ult (v# 2) (.word 32#64)) (v# 0) (.f64 0x3ff0000000000000)) <|
+  .let_ "D" (.mul64 (v# 2) (v# 0)) <|
   .ite (.expect (.ite (.ult (v# 4) (.word 128#64))
       (.lt64 (.f64 0x3c30000000000000) (absD (v# 0))) (.bconst false)) true)
     -- [z, D, d2, x1, d1, j, s, x]
-    (.let_ (.sub64 (v# 6) (.sub64 (v# 5) (.f64 wQ47))) <|
-      .let_ (.shl (.trunc (.iadd (v# 5) (.iadd
+    (.let_ "z" (.sub64 (v# 6) (.sub64 (v# 5) (.f64 wQ47))) <|
+      .let_ "" (.shl (.trunc (.iadd (v# 5) (.iadd
           (.ite (.ult (v# 5) (.word 64#64)) (.word 32#64) (.word 0#64))
           (.ite (.ult (v# 5) (.word 32#64)) (.word 32#64) (.word 0#64))))) 4) e)
     (slow _ (v# 6))
@@ -215,7 +215,7 @@ def qShellIR (nf : Bool) (name : String) (T : List (BitVec 64)) (ker : Exp TgKCt
     (e : Exp TgQCtx τ) (slow : (Γ : List Ty) → Exp Γ .f64 → Exp Γ τ) : Exp [.f64] τ :=
   qDomIR
     -- [Dl, r, z, D, d2, x1, d1, …]
-    (.let_ (pdTPIR nf (v# 5) (v# 3) (v# 2)) <|
+    (.let_ "Dl" (pdTPIR nf (v# 5) (v# 3) (v# 2)) <|
       .unpack (qCellIR nf name T (v# 2) (v# 1)) <|
       .unpack ker e) slow
 

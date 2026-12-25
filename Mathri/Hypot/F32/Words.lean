@@ -34,11 +34,11 @@ abbrev SCtx : List Ty := [.u32, .u32, .bool, .u32, .u32, .f32, .f32]
 
 /-- The words sorted, before `body`. -/
 def sortIR {τ : Ty} (body : Exp SCtx τ) : Exp [.f32, .f32] τ :=
-  .let_ (.and (.bits (v# 1)) (.word 0x7fffffff#32))
-  (.let_ (.and (.bits (v# 1)) (.word 0x7fffffff#32))
-  (.let_ (.ult (v# 1) (v# 0))
-  (.let_ (.ite (v# 0) (v# 1) (v# 2))
-  (.let_ (.ite (v# 1) (v# 3) (v# 2)) body))))
+  .let_ "" (.and (.bits (v# 1)) (.word 0x7fffffff#32))
+  (.let_ "" (.and (.bits (v# 1)) (.word 0x7fffffff#32))
+  (.let_ "" (.ult (v# 1) (v# 0))
+  (.let_ "" (.ite (v# 0) (v# 1) (v# 2))
+  (.let_ "" (.ite (v# 1) (v# 3) (v# 2)) body))))
 
 /-- The environment of `body`. -/
 def sEnv (x y : Binary32) : Env SCtx :=

@@ -75,12 +75,12 @@ set_option compiler.extract_closed false in
 ranges, and `erfc_p0` and `erfc_p5` share it. -/
 def bigCall (x : Exp Γ .f64) : Exp Γ .f64 :=
   .call (ps := [.f64]) "erfc_big" .dontCare
-    (.let_ (.bits64 (v# 0)) <| .let_ (.and (v# 0) (.word 0x7fffffffffffffff#64)) <| c64BigIR false words)
+    (.let_ "" (.bits64 (v# 0)) <| .let_ "" (.and (v# 0) (.word 0x7fffffffffffffff#64)) <| c64BigIR false words)
     (.tcons x .tnil)
 
 /-- `erfcEdge` on `[m, ax, ux, x]`. -/
 def erfcEdgeIR : Exp (.u64 :: .u64 :: .u64 :: .f64 :: Γ) .f64 :=
-  .let_ (.sub64 (.f64 wOne64) (.mul64
+  .let_ "" (.sub64 (.f64 wOne64) (.mul64
     (.ite (.ult (.isub (v# 1) (.word (BitVec.ofNat 64 rtLo))) (.word (BitVec.ofNat 64 (0x7ff0000000000001 - rtLo))))
       (.f64 0) (v# 3)) (.f64 wC1H))) <|
   .ite (.ult (.isub (v# 3) (.word (BitVec.ofNat 64 wZero))) (.word (BitVec.ofNat 64 (0x7ff0000000000001 - wZero))))
@@ -97,7 +97,7 @@ def erfcTail0IR : Exp [.u64, .u64, .u64, .f64] .f64 :=
 def erfcTail5IR : Exp [.u64, .u64, .u64, .f64] .f64 :=
   .ite (.ult (.isub (v# 1) (.word (BitVec.ofNat 64 w716)))
       (.isub (.word (BitVec.ofNat 64 (wZero - w716))) (.and (v# 0) (.word (BitVec.ofNat 64 rtD)))))
-    (.let_ (bigCall (.ofBits64 (v# 1))) <|
+    (.let_ "" (bigCall (.ofBits64 (v# 1))) <|
       .ite (.ult (v# 3) (.word 0x8000000000000000#64)) (v# 0) (.sub64 (.f64 wTwo) (v# 0)))
     erfcEdgeIR
 

@@ -146,11 +146,11 @@ def lpShellIR (q : Bool) (lo : BitVec 64) {τ : Ty} (fast : Exp [.f64, .f64, .f6
   .ite (.expect (.ult (.isub (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word lo))
       (.word (0x7fa0000000000000#64 - lo))) true)
     (.ite (.expect (.ult (.bits64 (v# 0)) (.word 0xbff0000000000000#64)) true)
-      (.let_ (.add64 (.f64 wOne64) (v# 0))
-      (.let_ (.sub64 (v# 0) (.f64 wOne64))
-      (.let_ (if q then .sub64 (v# 2) (v# 0) else
+      (.let_ "" (.add64 (.f64 wOne64) (v# 0))
+      (.let_ "" (.sub64 (v# 0) (.f64 wOne64))
+      (.let_ "" (if q then .sub64 (v# 2) (v# 0) else
           .add64 (.sub64 (.f64 wOne64) (.sub64 (v# 1) (v# 0))) (.sub64 (v# 2) (v# 0)))
-      (.let_ (v# 2) fast))))
+      (.let_ "" (v# 2) fast))))
       slow)
     slow
 
@@ -159,16 +159,16 @@ def lpDDKerIR (e : Bool) (P : LFWords) {Γ : List Ty} {τ : Ty} (body : Exp (LpC
     Exp (.f64 :: .f64 :: Γ) τ :=
   lfFrontIR P
     -- d: [lo, s, kf, v, iw, kk, u, ix, X, T, …]
-    (.let_ (.mul64 (v# 9) (.mul64 (.ofBits64 (.shl (.isub (.word 2047#64) (v# 5)) 52))
+    (.let_ "d" (.mul64 (v# 9) (.mul64 (.ofBits64 (.shl (.isub (.word 2047#64) (v# 5)) 52))
       (l64TabIR P.R (v# 4))))
     -- d1: [d, lo, s, kf, v, …]
-    (.let_ (.fma64 (.neg64 (v# 4)) (v# 0) (v# 0))
+    (.let_ "d1" (.fma64 (.neg64 (v# 4)) (v# 0) (v# 0))
     -- v, s: [d1, d, lo, s, kf, v, …]
-    (.let_ (v# 5) (.let_ (v# 4)
+    (.let_ "v" (v# 5) (.let_ "s" (v# 4)
     -- t: [s, v, d1, d, lo, …]
-    (.let_ (if e then v# 1 else .mul64 (v# 1) (.f64 P.c0h))
+    (.let_ "t" (if e then v# 1 else .mul64 (v# 1) (.f64 P.c0h))
     -- a: [t, s, v, d1, d, lo, …]
-    (.let_ (if e then .add64 (v# 5) (v# 3) else
+    (.let_ "a" (if e then .add64 (v# 5) (v# 3) else
         .add64 (.fma64 (v# 2) (.f64 P.c0h) (.neg64 (v# 0)))
           (.fma64 (v# 2) (.f64 P.c0l) (.fma64 (v# 3) (.f64 P.c0h) (v# 5))))
       body))))))
@@ -176,9 +176,9 @@ def lpDDKerIR (e : Bool) (P : LFWords) {Γ : List Ty} {τ : Ty} (body : Exp (LpC
 /-- `h`, `v2` and `l` on `[a, t, s, v, …]`, bound around `body`: `[l, v2, h, a, t, s, v, …]`. -/
 def lpHLIR (P : LFWords) {Γ : List Ty} {τ : Ty} (body : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 ::
     .f64 :: .f64 :: Γ) τ) : Exp (.f64 :: .f64 :: .f64 :: .f64 :: Γ) τ :=
-  .let_ (.add64 (v# 2) (v# 1))
-  (.let_ (.mul64 (v# 4) (v# 4))
-  (.let_ (.fma64 (v# 0)
+  .let_ "" (.add64 (v# 2) (v# 1))
+  (.let_ "" (.mul64 (v# 4) (v# 4))
+  (.let_ "" (.fma64 (v# 0)
       (.fma64 (v# 0)
         (.fma64 (v# 0) (.fma64 (v# 5) (.f64 P.p5) (.f64 P.p4)) (.fma64 (v# 5) (.f64 P.p3) (.f64 P.p2)))
         (.fma64 (v# 5) (.f64 P.p1) (.f64 P.p0)))
@@ -200,10 +200,10 @@ def lpSq0IR : Exp [.f64] .f64 := .ite (lpTinyIR 0x3c10000000000000#64) (.f64 wZe
 def lpTinyFIR (e : Bool) (k : TinyK) (P : LFWords) : Exp [.f64] .f64 :=
   match e, k with
   | true, .prod => v# 0
-  | true, _ => .let_ lpSq0IR (.add64 (v# 1) (.mul64 (.mul64 (v# 0) (v# 0)) (.f64 P.p0)))
-  | false, .fma => .let_ lpSq0IR (.fma64 (v# 1) (.f64 P.c0h) (.mul64 (.mul64 (v# 0) (v# 0)) (.f64 P.p0)))
+  | true, _ => .let_ "" lpSq0IR (.add64 (v# 1) (.mul64 (.mul64 (v# 0) (v# 0)) (.f64 P.p0)))
+  | false, .fma => .let_ "" lpSq0IR (.fma64 (v# 1) (.f64 P.c0h) (.mul64 (.mul64 (v# 0) (v# 0)) (.f64 P.p0)))
   | false, .sum =>
-    .let_ lpSq0IR (.add64 (.mul64 (v# 1) (.f64 P.c0h)) (.mul64 (.mul64 (v# 0) (v# 0)) (.f64 P.p0)))
+    .let_ "" lpSq0IR (.add64 (.mul64 (v# 1) (.f64 P.c0h)) (.mul64 (.mul64 (v# 0) (v# 0)) (.f64 P.p0)))
   | false, .prod => .mul64 (v# 0) (.f64 P.c0h)
 
 def lpRest1IR (e : Bool) (k : TinyK) (P : LFWords) (slow : Exp [.f64] .f64) : Exp [.f64] .f64 :=
@@ -219,7 +219,7 @@ def lpRestPIR (e : Bool) (k : TinyK) (P : LFWords) (slow : Exp [.f64] .f64) : Ex
 def lpRestInIR (e nf : Bool) (P : LFWords)
     (slow : ∀ {Γ : List Ty}, Exp Γ .f64 → Exp Γ (.tup [.f64, .f64])) : Exp [.f64] (.tup [.f64, .f64]) :=
   if e then .ite (lpTinyIR 0x3c90000000000000#64)
-    (.let_ (.iadd (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word 0x8000000000000000#64))
+    (.let_ "" (.iadd (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word 0x8000000000000000#64))
       endsSIR) (slow (v# 0))
   else .ite (.expect lpTnDomIR true) (lpTnInIR nf P (slow (v# 7))) (slow (v# 0))
 
@@ -237,10 +237,10 @@ def ddP0Fn (e : Bool) (P : LFWords) (lo : BitVec 64) (g : Fn1D) (cold name : Str
 def ddInFn (e : Bool) (P : LFWords) (lo : BitVec 64) (g : Fn1DI) (cold name : String) : Fn1DI :=
   ⟨name, lpShellIR false lo (lpDDKerIR e P (lpHLIR P
       -- w: [l, v2, h, …]
-      (.let_ (.fma64 (.neg64 (v# 1)) (.f64 P.cE) (nbrHalfIR wNbrD (v# 2)))
+      (.let_ "w" (.fma64 (.neg64 (v# 1)) (.f64 P.cE) (nbrHalfIR wNbrD (v# 2)))
       -- lo, hi: [w, l, v2, h, …]
-      (.let_ (.add64 (v# 3) (.sub64 (v# 1) (v# 0)))
-      (.let_ (.add64 (v# 4) (.add64 (v# 2) (v# 1)))
+      (.let_ "" (.add64 (v# 3) (.sub64 (v# 1) (v# 0)))
+      (.let_ "" (.add64 (v# 4) (.add64 (v# 2) (v# 1)))
         (nbrEndSIR (g.cold cold (v# 24)))))))) (lpRestInIR e false P (g.cold cold))⟩
 
 /-! ## Evaluation -/

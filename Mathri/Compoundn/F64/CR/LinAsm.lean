@@ -25,33 +25,40 @@ one's. -/
 def gCnAsm (D : PAccData) (mask one zr isA isC hneg sneg tnz K j : ℕ) (Mh M2 : List ℕ) :
     Gen (List ℕ × List ℕ) := do
   -- what counts
-  let notC ← Gen.emit (.xor isC one)
-  let useH ← Gen.emit (.or isA notC)
-  let tA ← Gen.emit (.and isA tnz)
-  let useS ← Gen.emit (.or isC tA)
-  let hpos0 ← Gen.emit (.xor hneg one)
-  let hp ← Gen.emit (.and useH hpos0)
-  let hn ← Gen.emit (.and useH hneg)
-  let spos0 ← Gen.emit (.xor sneg one)
-  let sp ← Gen.emit (.and useS spos0)
-  let sn ← Gen.emit (.and useS sneg)
+  let notC ⇐ Gen.noted "log2(1 + x)*2^320 = S1 - S2. The long term Mh counts unless |x| < 2^-76; the"
+      (Gen.noted "short term M2 counts then, and for |x| > 2^-8 when T != 0."
+      (Gen.emit (.xor isC one)))
+  let useH ⇐ Gen.emit (.or isA notC)
+  let tA ⇐ Gen.emit (.and isA tnz)
+  let useS ⇐ Gen.emit (.or isC tA)
+  let hpos0 ⇐ Gen.noted "Each counted term goes to S1 if positive, to S2 if negative."
+      (Gen.emit (.xor hneg one))
+  let hp ⇐ Gen.emit (.and useH hpos0)
+  let hn ⇐ Gen.emit (.and useH hneg)
+  let spos0 ⇐ Gen.emit (.xor sneg one)
+  let sp ⇐ Gen.emit (.and useS spos0)
+  let sn ⇐ Gen.emit (.and useS sneg)
   let Z11 := List.replicate 11 zr
   let Mh11 := (Mh ++ Z11).take 11
-  let Hp ← selLimbs hp Mh11 Z11
-  let Hn ← selLimbs hn Mh11 Z11
-  let Sp ← selLimbs sp M2 Z11
-  let Sn ← selLimbs sn M2 Z11
+  let Hp ⇐ selLimbs hp Mh11 Z11
+  let Hn ⇐ selLimbs hn Mh11 Z11
+  let Sp ⇐ selLimbs sp M2 Z11
+  let Sn ⇐ selLimbs sn M2 Z11
   -- the bases
-  let c11 ← Gen.emit (.const (ow 11))
-  let b ← Gen.emit (.mul j c11)
-  let Lm ← tabLimbs (limbTab D.Lam 11 2048) b 0 11
-  let XA ← addRow mask none Lm (List.replicate 10 zr ++ [K])
-  let C ← constLimbs (2049 * 2 ^ 320) 11
-  let B1 ← selLimbs isA (XA.take 11) C
-  let S1a ← addRow mask none B1 Hp
-  let S1 ← addRow mask none (S1a.take 11) Sp
-  let S2a ← addRow mask none C Hn
-  let S2 ← addRow mask none (S2a.take 11) Sn
+  let c11 ⇐ Gen.noted "\nThe bases: for |x| > 2^-8 the table entry of the reduction index j plus"
+      (Gen.noted "K*2^320; otherwise 2049*2^320."
+      (Gen.emit (.const (ow 11))))
+  let b ⇐ Gen.emit (.mul j c11)
+  let Lm ⇐ tabLimbs "" (limbTab D.Lam 11 2048) b 0 11
+  let XA ⇐ addRow mask none Lm (List.replicate 10 zr ++ [K])
+  let C ⇐ constLimbs (2049 * 2 ^ 320) 11
+  let B1 ⇐ selLimbs isA (XA.take 11) C
+  let S1a ⇐ Gen.noted "\nS1 = base + positive terms, S2 = 2049*2^320 + negative terms (11 limbs of 32"
+      (Gen.noted "bits)."
+      (addRow mask none B1 Hp))
+  let S1 ⇐ addRow mask none (S1a.take 11) Sp
+  let S2a ⇐ addRow mask none C Hn
+  let S2 ⇐ addRow mask none (S2a.take 11) Sn
   return (S1.take 11, S2.take 11)
 
 /-- The sums of the assembly fit 11 limbs. -/

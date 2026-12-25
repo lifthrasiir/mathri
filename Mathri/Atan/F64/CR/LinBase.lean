@@ -81,11 +81,12 @@ theorem seed_idx {Z : ℕ} (hZ : Z < 2 ^ 192) :
 /-- The seed `A[⌊Z/2^180⌋ mod 1024]·2^178` in `n ≥ 6` limbs, from the 6 limbs of `Z`, for `A` below
 `2^14`. -/
 def gSeed (c : ℕ × ℕ × ℕ) (A : List ℕ) (Z : List ℕ) (n : ℕ) : Gen (List ℕ) := do
-  let t ← Gen.emit (.shr (Z.getD 5 0) 20)
-  let m ← Gen.emit (.const (ow (2 ^ 10 - 1)))
-  let i ← Gen.emit (.and t m)
-  let a ← Gen.emit (.tab (wTab A) i)
-  let s ← Gen.emit (.shl a 18)
+  let t ⇐ Gen.noted "Newton seed: a table entry indexed by the top bits of Z, times 2^178." <|
+    Gen.emit (.shr (Z.getD 5 0) 20)
+  let m ⇐ Gen.emit (.const (ow (2 ^ 10 - 1)))
+  let i ⇐ Gen.emit (.and t m)
+  let a ⇐ Gen.emit (.tab "" (wTab A) i)
+  let s ⇐ Gen.emit (.shl a 18)
   return List.replicate 5 c.2.2 ++ [s] ++ List.replicate (n - 6) c.2.2
 
 theorem gSeed_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {A Z : List ℕ} {Zv : ℕ} (n : ℕ) (hn : 6 ≤ n)

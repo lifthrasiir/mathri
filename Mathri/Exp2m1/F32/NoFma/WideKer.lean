@@ -31,13 +31,13 @@ def wide2N (T : List (BitVec 64)) (x : Binary32) : Binary64 :=
 /-- The kernel as a program, on `[ux, x]`. -/
 def wide2NIR (T : List (BitVec 64)) : Exp [.u32, .f32] .f64 :=
   -- X: [X, ux, x]
-  .let_ (.ext (v# 1))
+  .let_ "X" (.ext (v# 1))
   -- s: [s, X, ux, x]
-  (.let_ (.add64 (v# 0) (.f64 wSH43))
+  (.let_ "s" (.add64 (v# 0) (.f64 wSH43))
   -- r: [r, s, X, ux, x]
-  (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH43)))
+  (.let_ "r" (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH43)))
   -- v: [v, r, s, X, ux, x]
-  (.let_ (.bits64 (v# 1)) (wideNIR T C.wC1 C.wC2 C.wC3))))
+  (.let_ "v" (.bits64 (v# 1)) (wideNIR T C.wC1 C.wC2 C.wC3))))
 
 /-- **The kernel** is within `2^-36·|2^x - 1|` of `2^x - 1`. -/
 theorem wide2N_ok {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 53) T = true) (hl : tailOK T = true)

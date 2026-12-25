@@ -45,32 +45,32 @@ variable {Γ : List Ty}
 /-- The program, on `[a, …]`. -/
 def atanNIR (Th Tl : List (BitVec 64)) : Exp (.f64 :: Γ) .f64 :=
   -- [tw, a], [t, tw, a]
-  .let_ (.ite (.ult (.bits64 (v# 0)) (.word 0x406fe00000000000#64))
+  .let_ "tw" (.ite (.ult (.bits64 (v# 0)) (.word 0x406fe00000000000#64))
     (.and (.iadd (.bits64 (v# 0)) (.word 0x200000000000#64)) (.word 0xffffc00000000000#64))
     (.word 0x406fc00000000000#64))
-  (.let_ (.ofBits64 (v# 0))
+  (.let_ "t" (.ofBits64 (v# 0))
   -- [j, t, tw, a]
-  (.let_ (.trunc (.shr (.isub (v# 1) (.word 0x3f70000000000000#64)) 46))
+  (.let_ "j" (.trunc (.shr (.isub (v# 1) (.word 0x3f70000000000000#64)) 46))
   -- [n0, j, t, tw, a], [d0, n0, …]
-  (.let_ (.sub64 (v# 3) (v# 1))
-  (.let_ (.add64 (.mul64 (v# 4) (v# 2)) (.f64 wOne64))
+  (.let_ "n0" (.sub64 (v# 3) (v# 1))
+  (.let_ "d0" (.add64 (.mul64 (v# 4) (v# 2)) (.f64 wOne64))
   -- [n, d0, n0, j, t, tw, a], [d, n, …]
-  (.let_ (.ite (.ult (.bits64 (v# 5)) (.word 0x3f70200000000000#64)) (v# 5) (v# 1))
-  (.let_ (.ite (.ult (.bits64 (v# 6)) (.word 0x3f70200000000000#64)) (.f64 wOne64) (v# 1))
+  (.let_ "n" (.ite (.ult (.bits64 (v# 5)) (.word 0x3f70200000000000#64)) (v# 5) (v# 1))
+  (.let_ "d" (.ite (.ult (.bits64 (v# 6)) (.word 0x3f70200000000000#64)) (.f64 wOne64) (v# 1))
   -- [z, d, n, d0, n0, j, t, tw, a], [w, z, …]
-  (.let_ (.div64 (v# 1) (v# 0))
-  (.let_ (.mul64 (v# 0) (v# 0))
+  (.let_ "z" (.div64 (v# 1) (v# 0))
+  (.let_ "w" (.mul64 (v# 0) (v# 0))
   -- [ah, w, z, d, n, d0, n0, j, t, tw, a]
-  (.let_ (.ofBits64 (.and (.bits64 (v# 9)) (.word 0xfffffffff8000000#64)))
+  (.let_ "ah" (.ofBits64 (.and (.bits64 (v# 9)) (.word 0xfffffffff8000000#64)))
   -- [h0, ah, …], [l0, h0, ah, …], [h1, l0, h0, ah, …], [l1, h1, l0, h0, ah, w, z, d, n, d0, n0, j, t, tw, a]
-  (.let_ (.mul64 (v# 0) (.f64 wIPn))
-  (.let_ (.mul64 (.sub64 (v# 11) (v# 1)) (.f64 wIPn))
-  (.let_ (.ofBits64 (.table Th (v# 9)))
-  (.let_ (.ofBits64 (.table Tl (v# 10)))
+  (.let_ "h0" (.mul64 (v# 0) (.f64 wIPn))
+  (.let_ "" (.mul64 (.sub64 (v# 11) (v# 1)) (.f64 wIPn))
+  (.let_ "" (.ofBits64 (.table "" Th (v# 9)))
+  (.let_ "l1" (.ofBits64 (.table "" Tl (v# 10)))
   -- [k, l1, …], [l, k, l1, …], [h, l, k, l1, h1, l0, h0, ah, w, z, d, n, d0, n0, j, t, tw, a]
-  (.let_ (.ite (.ult (.bits64 (v# 14)) (.word 0x3f70200000000000#64)) (.f64 F64.P0.NoFma.AsinPoly.wD0) (.f64 wIPh))
-  (.let_ (.ite (.ult (.bits64 (v# 15)) (.word 0x3f70200000000000#64)) (v# 3) (v# 1))
-  (.let_ (.ite (.ult (.bits64 (v# 16)) (.word 0x3f70200000000000#64)) (v# 5) (v# 3))
+  (.let_ "k" (.ite (.ult (.bits64 (v# 14)) (.word 0x3f70200000000000#64)) (.f64 F64.P0.NoFma.AsinPoly.wD0) (.f64 wIPh))
+  (.let_ "" (.ite (.ult (.bits64 (v# 15)) (.word 0x3f70200000000000#64)) (v# 3) (v# 1))
+  (.let_ "" (.ite (.ult (.bits64 (v# 16)) (.word 0x3f70200000000000#64)) (v# 5) (v# 3))
   (.add64 (v# 0) (.add64 (v# 1) (.mul64 (v# 9) (.add64 (v# 2) (.mul64 (v# 8)
     (.add64 (.add64 (.f64 F64.CR.ZData.wC3) (.mul64 (v# 8) (.f64 F64.CR.ZData.wC5)))
       (.mul64 (.mul64 (v# 8) (v# 8)) (.f64 F64.CR.ZData.wC7))))))))))))))))))))))))

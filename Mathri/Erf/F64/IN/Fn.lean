@@ -37,57 +37,68 @@ def nOneW : Nat := 0x7fdfffffffffffff
 /-- The cell word `n` on `x`: `0` when the accurate path cannot decide (it can not). -/
 def eaNBody : Exp [.f64] .u64 :=
   -- [ux, x]
-  .let_ (.bits64 (v# 0)) <|
+  .note (.rem "Accurate path: the number n of the cell of the 54-bit grid holding |erf(x)|.") <|
+  .let_ "ux" (.bits64 (v# 0)) <|
   .ite (.ult (.and (v# 0) (.word 0x7fffffffffffffff#64)) (.word (BitVec.ofNat 64 wSmall64)))
     (eaSmallIR _) (eaCellIR _)
 
 set_option compiler.extract_closed false in
 /-- The accurate path of body `B`, as the cold C function `erf_accurate_in`. -/
 def accNCall {Γ : List Ty} (B : Exp [.f64] .u64) (x : Exp Γ .f64) : Exp Γ .u64 :=
-  .call (ps := [.f64]) "erf_accurate_in" .cold B (.tcons x .tnil)
+  .call (ps := [.f64]) (params := ["x"]) "erf_accurate_in" .cold B (.tcons x .tnil)
 
 /-! ## The program -/
 
 /-- The ends of `±(1 - 2^-54, 1)`: the cell `0x7fdfffffffffffff` (`Mathri.Erf.nOne`), from the
 sign word `v# 0`. -/
 def bigEndsIR {Γ : List Ty} : Exp (.u64 :: Γ) (.tup [.f64, .f64]) :=
-  .let_ (.word (BitVec.ofNat 64 nOneW)) (.let_ (v# 1) cellInIR)
+  .let_ "n" (.word (BitVec.ofNat 64 nOneW)) (.let_ "" (v# 1) cellInIR)
 
 /-- The program, on the kernel `K` (in the context `[ax, ux, x]`), the accurate path `B` and the
 bounds `zE`, `Ks` of Ziv's test. -/
 def erf64InG (K : Exp [.u64, .u64, .f64] (.tup [.f64, .f64])) (B : Exp [.f64] .u64)
     (zE : List (BitVec 64)) (Ks : ℕ) : Exp [.f64] (.tup [.f64, .f64]) :=
   -- [ux, x], then [ax, ux, x]
-  .let_ (.bits64 (v# 0)) <|
-  .let_ (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
+  .note (.rem "Bounds lo, hi with erf(x) between them. ux = bits of x, ax = bits of |x|.") <|
+  .let_ "ux" (.bits64 (v# 0)) <|
+  .let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
   .ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
     (.ite (.ult (v# 0) (.word (BitVec.ofNat 64 wBig64)))
       (.ite (.ult (v# 0) (.word (BitVec.ofNat 64 wTiny64)))
+        (.note (.rem "0 < |x| < 2^-30: the ends of the cell found by the accurate path; x = 0: [x, x]") <|
         (.ite (.eq (v# 0) (.word 0#64)) (.tcons (v# 2) (.tcons (v# 2) .tnil))
           -- n: [n, ax, ux, x]; sg: [sg, n, ax, ux, x]
-          (.let_ (accNCall B (v# 2)) (.let_ (.and (v# 2) (.word 0x8000000000000000#64)) cellInIR)))
+          (.let_ "n" (accNCall B (v# 2)) (.let_ "sg" (.and (v# 2)
+            (.word 0x8000000000000000#64)) cellInIR))))
         -- Ziv's bound: [l, s, ax, ux, x]; ek: [ek, l, s, …]; ec: [ec, ek, l, s, …];
         -- e: [e, ec, ek, l, s, ax, ux, x]
-        (.unpack K <|
-          .let_ (.mul64 (.ofBits64 (v# 2)) (.f64 Ks)) <|
-          .let_ (.let_ (v# 3) (.ofBits64 (.table zE e64IdxIR))) <|
-          .let_ (.ite (.ult (v# 4) (.word (BitVec.ofNat 64 wSmall64))) (v# 1) (v# 0)) <|
+        (.note (.rem "2^-30 <= |x| < 95/16: erf(x) = s + l from the kernel of erf_p0.") <|
+        (.unpack (names := ["s", "l"]) K <|
+          .note (.rem "e = error bound of s + l (as in Ziv's test of erf_cr): |x|*Ks below 1/16, else from\nthe table of the cell.") <|
+          .let_ "ek" (.mul64 (.ofBits64 (v# 2)) (.f64 Ks)) <|
+          .let_ "ec" (.let_ "" (v# 3) (.ofBits64 (.table "" zE e64IdxIR))) <|
+          .let_ "e" (.ite (.ult (v# 4) (.word (BitVec.ofNat 64 wSmall64))) (v# 1) (v# 0)) <|
           -- y: [y, e, ec, ek, l, s, ax, ux, x]; d: [d, y, e, ec, ek, l, s, ax, ux, x]
-          .let_ (.add64 (v# 4) (v# 3)) <|
-          .let_ (.add64 (.sub64 (v# 5) (v# 0)) (v# 4)) <|
+          .note (.rem "y = s + l, and d = (s - y) + l is its error.") <|
+          .let_ "y" (.add64 (v# 4) (v# 3)) <|
+          .let_ "d" (.add64 (.sub64 (v# 5) (v# 0)) (v# 4)) <|
+          .note (.rem "If |d| > e, the sign of d is certain: the ends are y and its neighbour toward erf(x).\nElse take the accurate path.") <|
           .ite (.ult (.and (.bits64 (v# 2)) (.word 0x7fffffffffffffff#64))
               (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)))
             -- the ends: [yc, d, y, …], then [bd, yc, d, …]
-            (.let_ (v# 1) (.let_ (.bits64 (v# 1)) endsSIR))
-            (.let_ (accNCall B (v# 9))
-              (.let_ (.and (v# 9) (.word 0x8000000000000000#64)) cellInIR))))
+            (.let_ "" (v# 1) (.let_ "bd" (.bits64 (v# 1)) endsSIR))
+            (.let_ "n" (accNCall B (v# 9))
+              (.let_ "sg" (.and (v# 9) (.word 0x8000000000000000#64)) cellInIR)))))
       -- ±(1 - 2^-54, 1): [sg, ax, ux, x]
-      (.let_ (.and (v# 1) (.word 0x8000000000000000#64)) bigEndsIR))
+      (.note (.rem "95/16 <= |x|: [1 - 2^-53, 1] with the sign of x")
+        (.let_ "sg" (.and (v# 1) (.word 0x8000000000000000#64)) bigEndsIR)))
+    (.note (.rem "+-inf gives [+-1, +-1], NaN gives [NaN, NaN]")
     (.ite (.eq (v# 0) (.word 0x7ff0000000000000#64))
       (.ite (.ult (v# 1) (.word 0x8000000000000000#64))
         (.tcons (.f64 eOne64) (.tcons (.f64 eOne64) .tnil))
         (.tcons (.f64 eMOne64) (.tcons (.f64 eMOne64) .tnil)))
-      (.let_ (.ofBits64 (.word 0x7ff8000000000000#64)) (.tcons (v# 0) (.tcons (v# 0) .tnil))))
+      (.let_ "nan" (.ofBits64 (.word 0x7ff8000000000000#64)) (.tcons (v# 0) (.tcons
+        (v# 0) .tnil)))))
 
 /-! ## The model -/
 
@@ -160,7 +171,8 @@ theorem erfInG_evalM (K : Exp [.u64, .u64, .f64] (.tup [.f64, .f64])) (B : Exp [
 
 private theorem nBody_shape (m : Mode) (pool : Nat → Binary32) (S Cc : Exp [.u64, .f64] .u64)
     (x : Binary64) :
-    (Exp.let_ (.bits64 (v# 0)) <|
+    (.note (.rem "Accurate path: the number n of the cell of the 54-bit grid holding |erf(x)|.") <|
+    Exp.let_ "ux" (.bits64 (v# 0)) <|
       .ite (.ult (.and (v# 0) (.word 0x7fffffffffffffff#64)) (.word (BitVec.ofNat 64 wSmall64)))
         S Cc : Exp [.f64] .u64).evalM m pool (.cons x .nil) =
     if (bits64 x &&& 0x7fffffffffffffff#64).toNat < wSmall64 then

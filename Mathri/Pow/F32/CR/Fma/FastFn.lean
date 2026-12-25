@@ -129,34 +129,54 @@ def fkRun (T E : List (BitVec 64)) (x : Binary32) (yd : Binary64) : Binary32 × 
 /-- The kernel as a program on `[x, yd, …]`. -/
 def fkIR (T E : List (BitVec 64)) {Γ : List Ty} : Exp (.f32 :: .f64 :: Γ) (.tup [.f32, .u64]) :=
   -- ix: [x, yd]; u: [ix, x, yd]; j: [u, ix, x, yd]
-  .let_ (.bits64 (.ext (v# 0)))
-  (.let_ (.iadd (.bits (v# 1)) (.word 0x00ccaaaa#32))
-  (.let_ (.shl (.and (.shr (v# 0) 16) (.word 127#32)) 1)
+  .note (.rem "Fast kernel for x^yd, x positive normal: E = 2^(yd*log2 x) in binary64 with") <|
+  .note (.rem "relative error 2^-38.4, then a rounding test. Returns (result, flag); flag 0") <|
+  .note (.rem "means the result is correctly rounded.") <|
+  .note (.rem "") <|
+  .note (.rem "Reduction: z = x*2^-(k-128), w = z*R[j] - 1, log2 x = (k-128) + T[j] +") <|
+  .note (.rem "log2(1+w), with R[j] about 1/z.") <|
+  .let_ "ix" (.bits64 (.ext (v# 0)))
+  (.let_ "u" (.iadd (.bits (v# 1)) (.word 0x00ccaaaa#32))
+  (.let_ "j" (.shl (.and (.shr (v# 0) 16) (.word 127#32)) 1)
   -- w: [j, u, ix, x, yd]
-  (.let_ (.fma64 (.ofBits64 (.iadd (.isub (v# 2) (.and (.iadd (v# 2) (.word wAdd))
+  (.note (.rem "w = z*R[j] - 1, exact with the FMA.") <|
+  .let_ "w" (.fma64 (.ofBits64 (.iadd (.isub (v# 2) (.and (.iadd (v# 2) (.word wAdd))
       (.word 0xfff0000000000000#64))) (.word 0x4000000000000000#64)))
-      (.ofBits64 (.table T (v# 0))) (.f64 wM1))
+      (.ofBits64 (.table "" T (v# 0))) (.f64 wM1))
   -- kt: [w, j, u, ix, x, yd]
-  (.let_ (.add64 (.sub64 (.ofBits64 (.iadd (.word 0x4338000000000000#64) (.zext (.shr (v# 2) 23))))
-      (.f64 wK)) (.ofBits64 (.table T (.iadd (v# 1) (.word 1#32)))))
+  (.note (.rem "kt = (k - 128) + T[j], where T[j] is about -log2(R[j]).") <|
+  .let_ "kt" (.add64 (.sub64 (.ofBits64 (.iadd (.word 0x4338000000000000#64) (.zext (.shr (v# 2) 23))))
+      (.f64 wK)) (.ofBits64 (.table "" T (.iadd (v# 1) (.word 1#32)))))
   -- w2: [kt, w, j, u, ix, x, yd]
-  (.let_ (.mul64 (v# 1) (v# 1))
+  (.note (.rem "\nLogarithm times exponent: t = yd*g, with g = kt + w*p(w) about log2 x.") <|
+  .let_ "w2" (.mul64 (v# 1) (v# 1))
   -- t: [w2, kt, w, j, u, ix, x, yd]
-  (.let_ (.mul64 (v# 7) (.fma64 (v# 0) (.fma64 (v# 0) (.fma64 (v# 2) (.f64 wC5) (.f64 wC4))
+  (.let_ "t" (.mul64 (v# 7) (.fma64 (v# 0) (.fma64 (v# 0) (.fma64 (v# 2) (.f64 wC5) (.f64 wC4))
       (.fma64 (v# 2) (.f64 wC3) (.f64 wC2))) (.fma64 (v# 2) (.f64 wC1) (v# 1))))
   -- v: [t, …]; n: [v, t, …]; r: [n, v, t, …]; Tn: [r, n, v, t, …]
-  (.let_ (.add64 (v# 0) (.f64 wS))
-  (.let_ (.bits64 (v# 0))
-  (.ite (.ult (.isub (v# 0) (.word 0x42c7ffffffffc180#64)) (.word 32256#64))
-    (.let_ (.sub64 (v# 2) (.sub64 (v# 1) (.f64 wS)))
-    (.let_ (.ofBits64 (.iadd (.shl (v# 1) 45) (.table E (.trunc (.and (v# 1) (.word 127#64))))))
+  (.note (.rem "") <|
+   .note (.rem "Exponential: adding 3*2^44 rounds t to a multiple of 1/128; the low bits of v") <|
+   .note (.rem "hold n with t = n/128 + r.") <|
+  .let_ "v" (.add64 (v# 0) (.f64 wS))
+  (.let_ "n" (.bits64 (v# 0))
+  (.note (.rem "Continue only for -125 <= t < 127 (normal results), tested on the word before") <|
+   .note (.rem "the other operations so that they raise no spurious flags.") <|
+  .ite (.ult (.isub (v# 0) (.word 0x42c7ffffffffc180#64)) (.word 32256#64))
+    (.let_ "r" (.sub64 (v# 2) (.sub64 (v# 1) (.f64 wS)))
+    (.note (.rem "Tn = 2^(n/128): the table holds the words of 2^(i/128) less i*2^45, so one") <|
+     .note (.rem "shift of n adds the exponent and cancels i.") <|
+    .let_ "Tn" (.ofBits64 (.iadd (.shl (v# 1) 45) (.table "" E (.trunc (.and (v# 1) (.word 127#64))))))
     -- E: [Tn, r, n, v, t, …]
-    (.let_ (.fma64 (v# 0) (.mul64 (v# 1) (.fma64 (v# 1) (.fma64 (v# 1) (.f64 wE3) (.f64 wE2)) (.f64 wE1)))
+    (.note (.rem "E = Tn + Tn*r*(e1 + e2*r + e3*r^2), about 2^t.") <|
+    .let_ "E" (.fma64 (v# 0) (.mul64 (v# 1) (.fma64 (v# 1) (.fma64 (v# 1) (.f64 wE3) (.f64 wE2)) (.f64 wE1)))
         (v# 0))
-    (.tcons (.rnd (v# 0)) (.tcons
+    (.note (.rem "Rounding test on the low 29 bits of E (those below binary32 precision): flag") <|
+     .note (.rem "is 0 when E is more than 2^15 units of its last place from a midpoint.") <|
+    .tcons (.rnd (v# 0)) (.tcons
       (.ite (.ult (.word 65536#64) (.and (.iadd (.bits64 (v# 0)) (.word 0x10008000#64))
         (.word 0x1fffffff#64))) (.word 0#64) (.word 1#64)) .tnil)))))
-    (.tcons (.f32 0) (.tcons (.word 1#64) .tnil)))))))))))
+    (.note (.rem "Out of range: fail the test.") <|
+      .tcons (.f32 0) (.tcons (.word 1#64) .tnil)))))))))))
 
 theorem fkIR_eval (T E : List (BitVec 64)) {Γ : List Ty} (x : Binary32)
     (yd : Binary64) (ρ : Env Γ) :

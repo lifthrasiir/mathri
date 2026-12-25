@@ -34,7 +34,8 @@ noncomputable def rsShellF (k : Binary32 → Binary32) (x : Binary32) : Binary32
 inputs, the shell elsewhere. -/
 def rsOfKer (ker : Exp [.u32, .f32] .f32) : Exp [.f32] .f32 :=
   -- w: [w, x]
-  .let_ (.bits (v# 0))
+  .note (.rem "Kernel for 0 < x < inf; +-0, +inf, negative x and NaN go to the special cases") <|
+  .let_ "w" (.bits (v# 0))
   (.ite (.ult (.isub (v# 0) (.word 1#32)) (.word 0x7f7fffff#32)) ker rsShellIR)
 
 /-- **The program is its model** when the kernel is. -/

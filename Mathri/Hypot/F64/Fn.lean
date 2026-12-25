@@ -49,13 +49,15 @@ subnormal result of the kernel: an exact one too (an undeserved underflow, which
 allows), as the kernel need not raise it on an inexact one. -/
 def hShellIR (ker : Exp KCtx .f64) : Exp [.f64, .f64] .f64 :=
   -- [y, x]; wx: [wx, y, x]
-  .let_ (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))
+  .note (.rem "wx, wy are the words of |x|, |y|. Both finite: run the kernel.") <|
+  .let_ "wx" (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))
   -- wy: [wy, wx, y, x]
-  (.let_ (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))
+  (.let_ "wy" (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))
     (.ite (.ult (.or (.iadd (v# 1) (.word 0x10000000000000#64))
         (.iadd (v# 0) (.word 0x10000000000000#64))) (.word 0x8000000000000000#64))
-      (.let_ ker (.flag .underflow (v# 0) (v# 0)))
-      (.ite (.eq (v# 1) (.word 0x7ff0000000000000#64))
+      (.let_ "h" ker (.flag .underflow (v# 0) (v# 0)))
+      (.note (.rem "An infinity gives +inf, even with a NaN; else there is a NaN.") <|
+       .ite (.eq (v# 1) (.word 0x7ff0000000000000#64))
         (.ofBits64 (.word 0x7ff0000000000000#64))
         (.ite (.eq (v# 0) (.word 0x7ff0000000000000#64))
           (.ofBits64 (.word 0x7ff0000000000000#64))
@@ -105,12 +107,14 @@ def bothIR {Γ : List Ty} (w : BitVec 64) : Exp Γ (.tup [.f64, .f64]) :=
 
 /-- The whole interval program around a kernel in the context `[wy, wx, y, x]`. -/
 def hShellIRI (ker : Exp KCtx (.tup [.f64, .f64])) : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
-  .let_ (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))
-  (.let_ (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))
+  .note (.rem "wx, wy are the words of |x|, |y|. Both finite: run the kernel.") <|
+  .let_ "wx" (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))
+  (.let_ "wy" (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))
     (.ite (.ult (.or (.iadd (v# 1) (.word 0x10000000000000#64))
         (.iadd (v# 0) (.word 0x10000000000000#64))) (.word 0x8000000000000000#64))
       ker
-      (.ite (.eq (v# 1) (.word 0x7ff0000000000000#64))
+      (.note (.rem "An infinity gives +inf at both ends, even with a NaN; else there is a NaN.") <|
+       .ite (.eq (v# 1) (.word 0x7ff0000000000000#64))
         (bothIR 0x7ff0000000000000#64)
         (.ite (.eq (v# 0) (.word 0x7ff0000000000000#64))
           (bothIR 0x7ff0000000000000#64)

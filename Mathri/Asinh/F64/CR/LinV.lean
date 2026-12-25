@@ -21,11 +21,11 @@ set_option exponentiation.threshold 2000
 
 /-- `V` in 12 limbs. -/
 def gAsV (D : ArcAccData) (c : ℕ × ℕ × ℕ) (A P2 W : List ℕ) : Gen (List ℕ) := do
-  let S ← gAsSqrt D W
-  let T ← gAdd c A S
-  let AT ← mulLimbs c.1 A T
-  let V1 ← gAdd c (AT.take 12) (AT.take 12)
-  let V2 ← gAdd c (V1.take 12) P2
+  let S ⇐ Gen.noted "V = 2*A*(A + S) + P2 with S ~= sqrt(W)" (gAsSqrt D W)
+  let T ⇐ gAdd c A S
+  let AT ⇐ mulLimbs c.1 A T
+  let V1 ⇐ gAdd c (AT.take 12) (AT.take 12)
+  let V2 ⇐ gAdd c (V1.take 12) P2
   return V2.take 12
 
 theorem gAsV_spec (ρ₀ : Env Γ₀) {D : ArcAccData} (hD : ArcLinOK D = true) {c : ℕ × ℕ × ℕ}

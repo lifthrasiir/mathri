@@ -37,12 +37,15 @@ expression in that context). -/
 def cellPtInIR {Δ : List Ty} (sgE : Exp (.u64 :: .u64 :: .u64 :: Δ) .u64) :
     Exp (.u64 :: .u64 :: .u64 :: Δ) (.tup [.f64, .f64]) :=
   -- sg: [sg, Eb, side, b, …]
-  .let_ sgE
+  .note (.rem "Ends around the exact value beside the point b*2^(Eb - 1076); side (-1, 0, 1)") <|
+  .note (.rem "says where it lies. n: index of its cell on the grid of 54-bit points.") <|
+  .let_ "sg" sgE
   -- n: [n, sg, Eb, side, b, …]
-  (.let_ (.isub (.iadd (.shl (.isub (v# 1) (.word 1#64)) 53) (v# 3)) (.shr (v# 2) 63))
+  (.let_ "n" (.isub (.iadd (.shl (.isub (v# 1) (.word 1#64)) 53) (v# 3)) (.shr (v# 2) 63))
   -- [sg', n, sg, Eb, side, b, …]
-  (.let_ (v# 1)
-    (.ite (.eq (v# 4) (.word 0#64)) cellExIR cellInIR)))
+  (.let_ "" (v# 1)
+    (.note (.rem "side = 0: the value is the point itself.") <|
+     .ite (.eq (v# 4) (.word 0#64)) cellExIR cellInIR)))
 
 theorem cellPtInIR_evalM {Δ : List Ty} (m : Mode) (pool : Nat → Binary32)
     (sgE : Exp (.u64 :: .u64 :: .u64 :: Δ) .u64) (Eb side b : BitVec 64) (ρ : Env Δ) :

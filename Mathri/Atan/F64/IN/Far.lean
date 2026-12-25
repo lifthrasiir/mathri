@@ -74,30 +74,30 @@ def atanFarF (W : A64CRWords) (slow : Binary64 → Binary64 × Binary64) (x : Bi
 /-- The kernel, on `[a, …]`. -/
 def atanFarKIR {Γ : List Ty} (W : A64CRWords) : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
   -- [z, a, …], [S, z, a, …], [P, S, z, a, …], [e, P, S, z, a, …]
-  .let_ (.div64 (.f64 wNOne64) (v# 0))
-  (.let_ (.mul64 (v# 0) (v# 0))
-  (.let_ (a64ZPIR W)
-  (.let_ (.fma64 (v# 2) (v# 3) (.f64 wOne64))
+  .let_ "z" (.div64 (.f64 wNOne64) (v# 0))
+  (.let_ "S" (.mul64 (v# 0) (v# 0))
+  (.let_ "P" (a64ZPIR W)
+  (.let_ "e" (.fma64 (v# 2) (v# 3) (.f64 wOne64))
   -- [th, e, P, S, z, a, …]
-  (.let_ (.f64 wPI2h)
+  (.let_ "th" (.f64 wPI2h)
   -- [s2, s1, th, e, P, S, z, a, …]
-  (.unpack (a64F2SIR (v# 0) (v# 4))
+  (.unpack (names := ["s1", "s2"]) (a64F2SIR (v# 0) (v# 4))
   (.tcons (v# 1) (.tcons (.add64
     (.fma64 (.mul64 (v# 6) (v# 5)) (v# 4) (.fma64 (v# 6) (v# 3) (.f64 wPI2l))) (v# 0)) .tnil)))))))
 
 /-- `atanEdgeF`, on `[ax, ux, x]`. -/
 def atanEdgeIR : Exp [.u64, .u64, .f64] (.tup [.f64, .f64]) :=
   -- [c, ax, ux, x], then [e, c, ax, ux, x]
-  .let_ (.ite (.ult (v# 0) (.word 0x3e40000000000000#64)) (v# 2)
+  .let_ "c" (.ite (.ult (v# 0) (.word 0x3e40000000000000#64)) (v# 2)
     (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.f64 wPI2h) (.f64 wNPI2h)))
-  (.let_ (.ite (.ult (v# 1) (.word 0x3e40000000000000#64)) (.bits64 (.neg64 (v# 3))) (.bits64 (v# 0)))
+  (.let_ "" (.ite (.ult (v# 1) (.word 0x3e40000000000000#64)) (.bits64 (.neg64 (v# 3))) (.bits64 (v# 0)))
     endsSIR)
 
 /-- `atanFarF`, on `[ax, ux, x]`. -/
 def atanFarIR (W : A64CRWords) (slow : Fn1DI) (cold : String) :
     Exp [.u64, .u64, .f64] (.tup [.f64, .f64]) :=
   .ite (.ult (.isub (v# 0) (.word 0x406fe00000000000#64)) (.word 0x02e0200000000000#64))
-    (.let_ (.ofBits64 (v# 0)) (.unpack (atanFarKIR W) (znSgnIR wNbrAt slow cold)))
+    (.let_ "" (.ofBits64 (v# 0)) (.unpack (atanFarKIR W) (znSgnIR wNbrAt slow cold)))
     (.ite (.expect (.ult (v# 0) (.word 0x7ff0000000000001#64)) true) atanEdgeIR (slow.cold cold (v# 2)))
 
 /-! ## The programs compute the models -/

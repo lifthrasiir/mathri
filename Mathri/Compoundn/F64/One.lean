@@ -64,10 +64,10 @@ def cnOne : Exp [.u64, .f64] .f64 := .add64 (.f64 0x3ff0000000000000) cnXz
 
 /-- The ends of `1 + x'`. -/
 def cnOne2 : Exp [.u64, .f64] (.tup [.f64, .f64]) :=
-  .let_ cnXz
-  (.let_ (.add64 (.f64 0x3ff0000000000000) (v# 0))
-  (.let_ (.sub64 (v# 0) (.f64 0x3ff0000000000000))
-  (.let_ (.add64 (.sub64 (.f64 0x3ff0000000000000) (.sub64 (v# 1) (v# 0))) (.sub64 (v# 2) (v# 0)))
+  .let_ "" cnXz
+  (.let_ "" (.add64 (.f64 0x3ff0000000000000) (v# 0))
+  (.let_ "" (.sub64 (v# 0) (.f64 0x3ff0000000000000))
+  (.let_ "" (.add64 (.sub64 (.f64 0x3ff0000000000000) (.sub64 (v# 1) (v# 0))) (.sub64 (v# 2) (v# 0)))
   (.tcons (.ofBits64 (.isub (.bits64 (v# 2)) (.ite (.lt64 (v# 0) (.f64 0)) (.word 1#64) (.word 0#64))))
     (.tcons (.ofBits64 (.iadd (.bits64 (v# 2)) (.ite (.lt64 (.f64 0) (v# 0)) (.word 1#64) (.word 0#64)))) .tnil)))))
 

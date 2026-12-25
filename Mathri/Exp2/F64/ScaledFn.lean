@@ -91,7 +91,7 @@ def sclTIR {Γ : List Ty} (t : Var Γ .f64) : Exp Γ .f64 :=
 def sclSelIR {Γ : List Ty} (t h : Var (.f64 :: .f64 :: Γ) .f64)
     (slow : Exp (.u64 :: .f64 :: .f64 :: Γ) (.tup [.f64, .f64])) :
     Exp (.f64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
-  .let_ (.isub (.bits64 (.var t)) (.bits64 (.var h)))
+  .let_ "" (.isub (.bits64 (.var t)) (.bits64 (.var h)))
     (.ite (.eq (.or (.isub (.isub (.bits64 (v# 1)) (.bits64 (v# 2))) (.word 1#64))
         (.shr (.xor (.bits64 (v# 2)) (.bits64 (v# 1))) 52)) (.word 0#64))
       (.tcons (.ofBits64 (.iadd (.bits64 (v# 2)) (v# 0)))
@@ -137,8 +137,8 @@ def sclWIR {Γ : List Ty} (K : BitVec 64) (r : Var Γ .f64) : Exp (.f64 :: Γ) .
 def sclInIR (f : Bool) {Γ : List Ty} (K : BitVec 64) (t r q : Var Γ .f64)
     (slow : Exp (.u64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ) (.tup [.f64, .f64])) :
     Exp Γ (.tup [.f64, .f64]) :=
-  .let_ (sclTIR t) (.let_ (sclWIR K r) (.let_ (sclPIR f (.succ .zero) q.succ.succ)
-    (.let_ (sclLoIR f) (.let_ (sclHiIR f)
+  .let_ "" (sclTIR t) (.let_ "" (sclWIR K r) (.let_ "" (sclPIR f (.succ .zero) q.succ.succ)
+    (.let_ "" (sclLoIR f) (.let_ "" (sclHiIR f)
       (sclSelIR t.succ.succ.succ.succ.succ (.succ (.succ (.succ (.succ .zero)))) slow)))))
 
 theorem sclInIR_eval (f : Bool) {Γ : List Ty} (K : BitVec 64) (t r q : Var Γ .f64)
@@ -158,9 +158,9 @@ theorem sclInIR_eval (f : Bool) {Γ : List Ty} (K : BitVec 64) (t r q : Var Γ .
 def sclCREndIR (C : Nat) {Γ : List Ty} (t : Var Γ .f64)
     (slow : Exp (.f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64) : Exp (.f64 :: .f64 :: Γ) .f64 :=
   -- y: [y, p, h, …]
-  .let_ (.add64 (v# 1) (v# 0))
+  .let_ "y" (.add64 (v# 1) (v# 0))
   -- d: [d, y, p, h, …]
-  (.let_ (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
+  (.let_ "d" (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
     (.ite (.eq (.bits64 (.add64 (v# 1) (.mul64 (v# 0) (.f64 C)))) (.bits64 (v# 1)))
       (.ofBits64 (.iadd (.bits64 (v# 1)) (.isub (.bits64 (.var t.succ.succ.succ.succ)) (.bits64 (v# 3)))))
       slow))
@@ -177,7 +177,7 @@ theorem sclCREndIR_eval (C : Nat) {Γ : List Ty} (t : Var Γ .f64)
 /-- `sclCR`, `slow` on `[d, y, p, h, …]`. -/
 def sclCRIR (C : Nat) {Γ : List Ty} (t q : Var Γ .f64)
     (slow : Exp (.f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64) : Exp Γ .f64 :=
-  .let_ (sclTIR t) (.let_ (.mul64 (v# 0) (.var q.succ)) (sclCREndIR C t slow))
+  .let_ "" (sclTIR t) (.let_ "" (.mul64 (v# 0) (.var q.succ)) (sclCREndIR C t slow))
 
 theorem sclCRIR_eval (C : Nat) {Γ : List Ty} (t q : Var Γ .f64)
     {slow : Exp (.f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64} (ρ : Env Γ) {z : Binary64}

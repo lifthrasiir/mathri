@@ -57,14 +57,14 @@ def dmMain (e q4 : Bool) (P : LFWords) (X T : Binary64) : Binary64 :=
 def dmIR (e q4 : Bool) (P : LFWords) {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) .f64 :=
   lfFrontIR P
     -- d: [lo, s, kf, v, iw, kk, u, ix, X, T, …]
-    (.let_ (.mul64 (v# 9) (.mul64 (.ofBits64 (.shl (.isub (.word 2047#64) (v# 5)) 52))
+    (.let_ "d" (.mul64 (v# 9) (.mul64 (.ofBits64 (.shl (.isub (.word 2047#64) (v# 5)) 52))
       (l64TabIR P.R (v# 4))))
     -- v2: [d, lo, s, kf, v, …]
-    (.let_ (.mul64 (v# 4) (v# 4))
+    (.let_ "v2" (.mul64 (v# 4) (v# 4))
     -- h: [v2, d, lo, s, kf, v, …]
-    (.let_ (if e then .add64 (v# 3) (v# 5) else .fma64 (v# 5) (.f64 P.c0h) (v# 3))
+    (.let_ "h" (if e then .add64 (v# 3) (v# 5) else .fma64 (v# 5) (.f64 P.c0h) (v# 3))
     -- l0: [h, v2, d, lo, s, kf, v, …]
-    (.let_ (if e then .add64 (v# 3) (v# 2) else .fma64 (v# 2) (.f64 P.c0h) (v# 3))
+    (.let_ "l0" (if e then .add64 (v# 3) (v# 2) else .fma64 (v# 2) (.f64 P.c0h) (v# 3))
     -- [l0, h, v2, d, lo, s, kf, v, …]
     (.add64 (v# 1) (.fma64 (v# 2)
       (.fma64 (v# 2)

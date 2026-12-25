@@ -27,15 +27,17 @@ def LnPre (D : PAccData) (W : ℕ) : Prop :=
 
 /-- `lnW D W` from the word `w` of `W`. -/
 def gLn (c : ℕ × ℕ × ℕ) (D : PAccData) (w : ℕ) : Gen (List ℕ) := do
-  let r ← gRed w
-  let k ← gPLogG (fun _ _ neg a => gHorNC neg a D.C) D r.1 r.2.1 r.2.2
-  let d1 ← subLimbs c.1 c.2.1 k.1 k.2.1
-  let d2 ← subLimbs c.1 c.2.1 k.2.1 k.1
+  let r ⇐ gRed w
+  let k ⇐ gPLogG (fun _ _ neg a => gHorNC neg a D.C) D r.1 r.2.1 r.2.2
+  let d1 ⇐ subLimbs c.1 c.2.1 k.1 k.2.1
+  let d2 ⇐ subLimbs c.1 c.2.1 k.2.1 k.1
   let ge := d1.getD 11 0
-  let m ← selLimbs ge (d1.take 11) (d2.take 11)
-  let neg ← Gen.emit (.xor ge c.2.1)
-  let L ← constLimbs ln2W.toNat 8
-  let Q ← mulLimbs c.1 (m.drop 4) L
+  let m ⇐ selLimbs ge (d1.take 11) (d2.take 11)
+  let neg ⇐ Gen.emit (.xor ge c.2.1)
+  let L ⇐ Gen.noted "\ntimes ln 2: drop 128 bits, multiply by floor(ln 2" <|
+    Gen.noted "* 2^256), keep the top, then sign" <|
+    constLimbs ln2W.toNat 8
+  let Q ⇐ mulLimbs c.1 (m.drop 4) L
   gCneg c neg ((Q.drop 8).take 7 ++ [c.2.2])
 
 private theorem ln2W_bounds : 0 ≤ ln2W ∧ ln2W < 2 ^ 256 := by
@@ -176,8 +178,8 @@ theorem gLn_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {D : PAccData} (hL 
 def gLnC (D : PAccData) (w : ℕ) : Gen (List ℕ) :=
   Gen.call "lg_log" .dontCare 1
     (do
-      let c ← gCst
-      gLn c D 0) [w]
+      let c ⇐ gCst
+      gLn c D 0) [w] (params := ["w"])
 
 theorem gLnC_spec (ρ₀ : Env Γ₀) {D : PAccData} (hL : paLinOK D = true) {w W : ℕ}
     (hW : LnPre D W) (hb : |lnW D W| < 2 ^ 255) :

@@ -55,6 +55,8 @@ def coldIR (slow : Fn1) : Exp [.u32, .f32] .f32 :=
 /-- The test around the kernel `ker`, with `els` for the inputs outside; the context `[ux, x]`. -/
 def branchIR (R : Range) (ker : Exp [.u32, .f32] .f64) (els : Exp [.u32, .f32] .f32) :
     Exp [.u32, .f32] .f32 :=
+  .note (.rem "Fast path on lo <= |x| < hi (one unsigned compare), and ux & mask != 0 if there") <|
+  .note (.rem "is a mask: round the binary64 kernel to binary32. Else take the other branch.") <|
   .ite (.expect (.ult (.isub (.and (v# 0) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 R.lo)))
       (.word (BitVec.ofNat 32 (R.hi - R.lo)))) true)
     (if R.mask = 0 then .rnd ker
@@ -63,7 +65,7 @@ def branchIR (R : Range) (ker : Exp [.u32, .f32] .f64) (els : Exp [.u32, .f32] .
 
 /-- The MathriIR; the kernel `ker` in the context `[ux, x]`. -/
 def fastIR (R : Range) (ker : Exp [.u32, .f32] .f64) (slow : Fn1) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0)) (branchIR R ker (coldIR slow))
+  .let_ "ux" (.bits (v# 0)) (branchIR R ker (coldIR slow))
 
 /-- The program. -/
 def fastFn (R : Range) (ker : Exp [.u32, .f32] .f64) (slow : Fn1) (name : String) : Fn1 :=
@@ -72,7 +74,7 @@ def fastFn (R : Range) (ker : Exp [.u32, .f32] .f64) (slow : Fn1) (name : String
 /-- The program with a second fast path, tested after the first. -/
 def fast2Fn (R : Range) (ker : Exp [.u32, .f32] .f64) (R' : Range) (ker' : Exp [.u32, .f32] .f64)
     (slow : Fn1) (name : String) : Fn1 :=
-  ⟨name, .let_ (.bits (v# 0)) (branchIR R ker (branchIR R' ker' (coldIR slow)))⟩
+  ⟨name, .let_ "ux" (.bits (v# 0)) (branchIR R ker (branchIR R' ker' (coldIR slow)))⟩
 
 private theorem coldIR_evalM (m : Mode) (slow : Fn1) (ux : BitVec 32) (x : Binary32) :
     (coldIR slow).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) =

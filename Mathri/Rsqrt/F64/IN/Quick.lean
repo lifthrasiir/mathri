@@ -58,22 +58,22 @@ def inKerIR (slow : Fn1DI) (slowName : String) : Exp [.u64, .f64, .u64, .f64] (.
   -- [tl, q, p, s, t, k, y, w, x]
   fastLetsIR
   -- e: [e, tl, q, p, s, t, k, …]
-  (.let_ (nbrHalfIR wNbrR (v# 2))
+  (.let_ "e" (nbrHalfIR wNbrR (v# 2))
   -- lo: [lo, e, tl, q, p, s, t, k, …]
-  (.let_ (.ofBits64 (.iadd (.bits64 (.add64 (v# 3) (.sub64 (v# 1) (v# 0)))) (v# 6)))
+  (.let_ "lo" (.ofBits64 (.iadd (.bits64 (.add64 (v# 3) (.sub64 (v# 1) (v# 0)))) (v# 6)))
   -- hi: [hi, lo, e, tl, q, p, s, t, k, y, w, x]
-  (.let_ (.ofBits64 (.iadd (.bits64 (.add64 (v# 4) (.add64 (v# 2) (v# 1)))) (v# 7)))
+  (.let_ "hi" (.ofBits64 (.iadd (.bits64 (.add64 (v# 4) (.add64 (v# 2) (v# 1)))) (v# 7)))
     (nbrEndSIR (slow.cold slowName (v# 11))))))
 
 /-- The program. -/
 def fastInFn (slow : Fn1DI) (slowName name : String) : Fn1DI := ⟨name,
   -- w: [w, x]
-  .let_ (.bits64 (v# 0))
+  .let_ "w" (.bits64 (v# 0))
   (.ite (.expect (.ult (.isub (v# 0) (.word 0x0010000000000000#64)) (.word 0x7fe0000000000000#64)) true)
     -- y: [y, w, x]
-    (.let_ (.ofBits64 (.or (.and (v# 0) (.word 0x001fffffffffffff#64)) (.word 0x3fe0000000000000#64)))
+    (.let_ "y" (.ofBits64 (.or (.and (v# 0) (.word 0x001fffffffffffff#64)) (.word 0x3fe0000000000000#64)))
     -- k: [k, y, w, x]
-    (.let_ (.isub (.word 0x1ff0000000000000#64) (.shr (.and (v# 1) (.word 0x7fe0000000000000#64)) 1))
+    (.let_ "k" (.isub (.word 0x1ff0000000000000#64) (.shr (.and (v# 1) (.word 0x7fe0000000000000#64)) 1))
       (inKerIR slow slowName)))
     (slow.cold slowName (v# 1)))⟩
 

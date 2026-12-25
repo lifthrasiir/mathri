@@ -16,6 +16,7 @@ MATHRI_IMPL float mathri_impl_pownf_cr_d(float x, int64_t n) {
   MATHRI_RM_ENTRY(mathri_impl_pownf_cr_d, x, n);
   const uint64_t n_u = (uint64_t)n;
   if (mathri_bits(x) - 1 < 0x7f7fffff) {
+    // Fast path: x positive and finite; n = 0 gives 1 by a select.
     uint32_t v1;
     if (n_u == 0) {
       v1 = 0x3f800000;
@@ -25,8 +26,7 @@ MATHRI_IMPL float mathri_impl_pownf_cr_d(float x, int64_t n) {
     }
     return mathri_float(v1);
   } else {
-    const float v2 = mathri_pownf_cr_slow_fma(x, n_u);
-    return v2;
+    return mathri_pownf_cr_slow_fma(x, n_u);
   }
 }
 #endif
@@ -49,6 +49,7 @@ MATHRI_IMPL mathri_f32x4 mathri_impl_pownf_cr_d_x4(mathri_f32x4 x, mathri_i64x4 
   const mv_mx4 v2 = mv_not_mx4(v0);
   mv_f32x4 v16 = mv_zero_f32x4();
   if (mv_any_mx4(v1)) {
+    // Fast path: x positive and finite; n = 0 gives 1 by a select.
     const mv_mdx4 v3 = mv_eq_u64x4(nv, k_u64x4[0]);
     const mv_mx4 v7 = mv_narrow_mdx4(v3);
     const mv_mdx4 v5 = mv_andn_mdx4(mv_widen_mx4(v1), v3);
@@ -101,6 +102,7 @@ MATHRI_IMPL mathri_f32x8 mathri_impl_pownf_cr_d_x8(mathri_f32x8 x, mathri_i64x8 
   const mv_mx8 v2 = mv_not_mx8(v0);
   mv_f32x8 v16 = mv_zero_f32x8();
   if (mv_any_mx8(v1)) {
+    // Fast path: x positive and finite; n = 0 gives 1 by a select.
     const mv_mdx8 v3 = mv_eq_u64x8(nv, k_u64x8[0]);
     const mv_mx8 v7 = mv_narrow_mdx8(v3);
     const mv_mdx8 v5 = mv_andn_mdx8(mv_widen_mx8(v1), v3);
@@ -154,6 +156,7 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_pownf_cr_d_x16(mathri_f32x16 x, mathri_i64
   const mv_mx16 v2 = mv_not_mx16(v0);
   mv_f32x16 v16 = mv_zero_f32x16();
   if (mv_any_mx16(v1)) {
+    // Fast path: x positive and finite; n = 0 gives 1 by a select.
     const mv_mdx16 v3 = mv_eq_u64x16(nv, k_u64x16[0]);
     const mv_mx16 v7 = mv_narrow_mdx16(v3);
     const mv_mdx16 v5 = mv_andn_mdx16(mv_widen_mx16(v1), v3);

@@ -26,10 +26,10 @@ holds `1`. -/
 def gShr (one a : ℕ) : ℕ → ℕ → ℕ → Gen ℕ
   | x, _, 0 => return x
   | x, i, n + 1 => do
-      let b ← Gen.emit (.shr a i)
-      let bb ← Gen.emit (.and b one)
-      let y ← Gen.emit (.shr x (2 ^ i))
-      let z ← Gen.emit (.sel bb y x)
+      let b ⇐ Gen.emit (.shr a i)
+      let bb ⇐ Gen.emit (.and b one)
+      let y ⇐ Gen.emit (.shr x (2 ^ i))
+      let z ⇐ Gen.emit (.sel bb y x)
       gShr one a z (i + 1) n
 
 /-- One stage: the bit `i` of `A` adds `2^i` to the shift. -/
@@ -86,25 +86,30 @@ theorem out_J (R : ℕ) (h : R < 2 ^ 130) :
 
 /-- The output word from the 6 limbs of `R` and the word of `ie'`. -/
 def gOut (R : List ℕ) (ie : ℕ) : Gen ℕ := do
-  let one ← Gen.emit (.const 1)
-  let zr ← Gen.emit (.const 0)
-  let a2 ← Gen.emit (.shr (R.getD 2 0) 11)
-  let a3 ← Gen.emit (.shl (R.getD 3 0) 21)
-  let a4 ← Gen.emit (.shl (R.getD 4 0) 53)
-  let s1 ← Gen.emit (.add a2 a3)
-  let s2 ← Gen.emit (.add s1 a4)
-  let c53 ← Gen.emit (.const 0x20000000000000)
-  let J ← Gen.emit (.add s2 c53)
-  let c1026 ← Gen.emit (.const 1026)
-  let lt ← Gen.emit (.ltu ie c1026)
-  let d ← Gen.emit (.sub c1026 ie)
-  let a ← Gen.emit (.sel lt d zr)
-  let e1 ← Gen.emit (.sub ie c1026)
-  let E ← Gen.emit (.sel lt zr e1)
-  let sh ← gShr one a J 0 6
-  let q1 ← Gen.emit (.add sh one)
-  let q2 ← Gen.emit (.shr q1 1)
-  let e52 ← Gen.emit (.shl E 52)
+  let one ⇐ Gen.noted "\nOutput: J = 2^53 + floor(R / 2^75) holds the" <|
+      Gen.noted "53-bit significand and one rounding bit." <|
+      (Gen.emit (.const 1))
+  let zr ⇐ Gen.emit (.const 0)
+  let a2 ⇐ Gen.emit (.shr (R.getD 2 0) 11)
+  let a3 ⇐ Gen.emit (.shl (R.getD 3 0) 21)
+  let a4 ⇐ Gen.emit (.shl (R.getD 4 0) 53)
+  let s1 ⇐ Gen.emit (.add a2 a3)
+  let s2 ⇐ Gen.emit (.add s1 a4)
+  let c53 ⇐ Gen.emit (.const 0x20000000000000)
+  let J ⇐ Gen.emit (.add s2 c53)
+  let c1026 ⇐ Gen.noted "Biased exponent ie below 1026: subnormal result," <|
+      Gen.noted "shift J right by 1026 - ie; else E = ie - 1026." <|
+      (Gen.emit (.const 1026))
+  let lt ⇐ Gen.emit (.ltu ie c1026)
+  let d ⇐ Gen.emit (.sub c1026 ie)
+  let a ⇐ Gen.emit (.sel lt d zr)
+  let e1 ⇐ Gen.emit (.sub ie c1026)
+  let E ⇐ Gen.emit (.sel lt zr e1)
+  let sh ⇐ gShr one a J 0 6
+  let q1 ⇐ Gen.noted "Round to nearest on the last bit, then add the exponent field." <|
+      (Gen.emit (.add sh one))
+  let q2 ⇐ Gen.emit (.shr q1 1)
+  let e52 ⇐ Gen.emit (.shl E 52)
   Gen.emit (.add q2 e52)
 
 theorem gOut_spec (ρ₀ : Env Γ₀) {R : List ℕ} {ie IE : ℕ} (hR6 : R.length = 6)

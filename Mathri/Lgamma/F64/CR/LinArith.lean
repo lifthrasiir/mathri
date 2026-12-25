@@ -65,7 +65,7 @@ theorem LV.dropDiv {vs : List (BitVec 64)} {l : List ℕ} {n v : ℕ} (h : LV vs
 
 /-- `x + y` modulo `2^256`. -/
 def gSAdd (c : ℕ × ℕ × ℕ) (x y : List ℕ) : Gen (List ℕ) := do
-  let t ← gAdd c x y
+  let t ⇐ gAdd c x y
   return t.take 8
 
 theorem gSAdd_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {x y : List ℕ} {a b : ℤ} (h : |a + b| < 2 ^ 255) :
@@ -80,7 +80,7 @@ theorem gSAdd_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {x y : List ℕ} 
 
 /-- `x - y` modulo `2^256`. -/
 def gSSub (c : ℕ × ℕ × ℕ) (x y : List ℕ) : Gen (List ℕ) := do
-  let t ← subLimbs c.1 c.2.1 x y
+  let t ⇐ subLimbs c.1 c.2.1 x y
   return t.take 8
 
 theorem gSubL_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {x y : List ℕ} {n vx vy : ℕ} :
@@ -122,7 +122,7 @@ theorem gNeg_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {x : List ℕ} {a 
 
 /-- `-x` when the word `s` is `1`, `x` when it is `0`. -/
 def gCneg (c : ℕ × ℕ × ℕ) (s : ℕ) (x : List ℕ) : Gen (List ℕ) := do
-  let n ← gNeg c x
+  let n ⇐ gNeg c x
   selLimbs s n x
 
 theorem gCneg_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {s : ℕ} {b : Bool} {x : List ℕ} {a : ℤ} :
@@ -164,8 +164,8 @@ theorem gSign_spec (ρ₀ : Env Γ₀) {x : List ℕ} {a : ℤ} :
 
 /-- The sign and the magnitude. -/
 def gAbs (c : ℕ × ℕ × ℕ) (x : List ℕ) : Gen (ℕ × List ℕ) := do
-  let s ← gSign x
-  let m ← gCneg c s x
+  let s ⇐ gSign x
+  let m ⇐ gCneg c s x
   return (s, m)
 
 theorem gAbs_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {x : List ℕ} {a : ℤ} :
@@ -197,9 +197,9 @@ theorem gCneg_mag_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {s : ℕ} {b 
 
 /-- `⌊az·|H|/2^192⌋` with the sign of `sz` xor that of `H`. -/
 def gFmul (c : ℕ × ℕ × ℕ) (sz : ℕ) (az H : List ℕ) : Gen (List ℕ) := do
-  let h ← gAbs c H
-  let P ← gMulShr c az h.2 6 0 8
-  let t ← Gen.emit (.xor sz h.1)
+  let h ⇐ gAbs c H
+  let P ⇐ gMulShr c az h.2 6 0 8
+  let t ⇐ Gen.emit (.xor sz h.1)
   gCneg c t P
 
 theorem fmul_sign (z H : ℤ) : fmul z H =
@@ -287,8 +287,8 @@ theorem LV.args {vs : List (BitVec 64)} {a l : List ℕ} {s k v : ℕ} (h : LV v
 def gHStepC (sz : ℕ) (az H a : List ℕ) : Gen (List ℕ) :=
   Gen.call "lg_hstep" .cold 25
     (do
-      let c ← gCst
-      let P ← gFmul c 0 (List.range' 1 8) (List.range' 9 8)
+      let c ⇐ gCst
+      let P ⇐ gFmul c 0 (List.range' 1 8) (List.range' 9 8)
       gSAdd c (List.range' 17 8) P) ([sz] ++ az ++ H ++ a)
 
 theorem gHStepC_spec (ρ₀ : Env Γ₀) {sz : ℕ} {az Hl al : List ℕ} {z h a : ℤ}
@@ -439,10 +439,10 @@ theorem coefTab_val (rows : List (List ℤ)) {K N i k : ℕ} (hi : i < rows.leng
 `z` given by its sign `sz` and magnitude `az`. -/
 def gFhor (c : ℕ × ℕ × ℕ) (ws : List (BitVec 64)) (base sz : ℕ) (az : List ℕ) :
     ℕ → ℕ → Gen (List ℕ)
-  | o, 0 => tabLimbs ws base o 8
+  | o, 0 => tabLimbs "" ws base o 8
   | o, m + 1 => do
       let H ← gFhor c ws base sz az (o + 8) m
-      let a ← tabLimbs ws base o 8
+      let a ← tabLimbs "" ws base o 8
       gHStepC sz az H a
 
 theorem gFhor_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {ws : List (BitVec 64)}

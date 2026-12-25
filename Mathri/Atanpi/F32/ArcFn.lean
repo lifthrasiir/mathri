@@ -39,7 +39,7 @@ def g4 (c0 c1 c2 c3 c4 : Nat) (w : Binary32) : Binary32 :=
 
 /-- Its program, on `[w, …]`. -/
 def g4IR (c0 c1 c2 c3 c4 : Nat) {Γ : List Ty} : Exp (.f32 :: Γ) .f32 :=
-  .let_ (.mul (v# 0) (v# 0))
+  .let_ "" (.mul (v# 0) (v# 0))
   (.fma (v# 0) (.fma (v# 0) (.f32 c4) (.fma (v# 1) (.f32 c3) (.f32 c2)))
     (.fma (v# 1) (.f32 c1) (.f32 c0)))
 
@@ -96,79 +96,79 @@ def acosF (G : Binary32 → Binary32) (v : Bool) (x : Binary32) : Binary32 :=
 /-- `w` and `√(2 - 2a)`, on `[a, ax, ux, x]`. -/
 def argIR (P : Exp [.f32, .f32, .f32, .u32, .u32, .f32] .f32) : Exp [.f32, .u32, .u32, .f32] .f32 :=
   -- [r, a, ax, ux, x]
-  .let_ (.sqrt (.sub (.f32 0x40000000) (.mul (.f32 0x40000000) (v# 0))))
+  .let_ "r" (.sqrt (.sub (.f32 0x40000000) (.mul (.f32 0x40000000) (v# 0))))
   -- [w1, r, a, ax, ux, x]
-  (.let_ (.sub (.f32 0x3f000000) (.mul (.f32 0x3f000000) (v# 1))) P)
+  (.let_ "w1" (.sub (.f32 0x3f000000) (.mul (.f32 0x3f000000) (v# 1))) P)
 
 /-- `a·a`, for `v` that of `0` for a tiny `a`, on `[w1, r, a, ax, ux, x]`. -/
 def sqIR (v : Bool) : Exp [.f32, .f32, .f32, .u32, .u32, .f32] .f32 :=
   match v with
-  | true => .let_ (.ite (.ult (v# 3) (.word 0x32000000#32)) (.f32 0) (v# 2)) (.mul (v# 0) (v# 0))
+  | true => .let_ "" (.ite (.ult (v# 3) (.word 0x32000000#32)) (.f32 0) (v# 2)) (.mul (v# 0) (v# 0))
   | false => .mul (v# 2) (v# 2)
 
 /-- `asinpi a`, on `[w1, r, a, ax, ux, x]`; `g` the polynomial, on `[w, …]`. -/
 def asinKIR (v : Bool) (g : {Γ : List Ty} → Exp (.f32 :: Γ) .f32) : Exp [.f32, .f32, .f32, .u32, .u32, .f32] .f32 :=
   -- [w0, w1, r, a, ax, ux, x]
-  .let_ (sqIR v)
+  .let_ "w0" (sqIR v)
   -- [nr, w0, w1, r, a, ax, ux, x]
-  (.let_ (.neg (v# 2))
+  (.let_ "nr" (.neg (v# 2))
   -- [w, nr, …]
-  (.let_ (.ite (.ult (v# 5) (.word 0x3f000000#32)) (v# 1) (v# 2))
+  (.let_ "w" (.ite (.ult (v# 5) (.word 0x3f000000#32)) (v# 1) (v# 2))
   -- [m, w, nr, …]
-  (.let_ (.ite (.ult (v# 6) (.word 0x3f000000#32)) (v# 5) (v# 1))
+  (.let_ "m" (.ite (.ult (v# 6) (.word 0x3f000000#32)) (v# 5) (v# 1))
   -- [C, m, w, nr, …]
-  (.let_ (.ite (.ult (v# 7) (.word 0x3f000000#32)) (.f32 0) (.f32 0x3f000000))
+  (.let_ "C" (.ite (.ult (v# 7) (.word 0x3f000000#32)) (.f32 0) (.f32 0x3f000000))
   -- [G, C, m, w, nr, …]
-  (.let_ (.let_ (v# 2) g)
+  (.let_ "G" (.let_ "" (v# 2) g)
   (.fma (v# 2) (v# 0) (v# 1)))))))
 
 /-- `acospi x`, on `[w1, r, a, ax, ux, x]`. -/
 def acosKIR (v : Bool) (g : {Γ : List Ty} → Exp (.f32 :: Γ) .f32) : Exp [.f32, .f32, .f32, .u32, .u32, .f32] .f32 :=
   -- [w0, w1, r, a, ax, ux, x]
-  .let_ (sqIR v)
+  .let_ "w0" (sqIR v)
   -- [nx, w0, w1, r, a, ax, ux, x]
-  (.let_ (.neg (v# 6))
+  (.let_ "nx" (.neg (v# 6))
   -- [nr, nx, w0, w1, r, a, ax, ux, x]
-  (.let_ (.neg (v# 3))
+  (.let_ "nr" (.neg (v# 3))
   -- [mh, nr, nx, w0, w1, r, a, ax, ux, x]
-  (.let_ (.ite (.ult (.word 0x7fffffff#32) (v# 7)) (v# 0) (v# 4))
+  (.let_ "mh" (.ite (.ult (.word 0x7fffffff#32) (v# 7)) (v# 0) (v# 4))
   -- [Ch, mh, nr, nx, w0, w1, r, a, ax, ux, x]
-  (.let_ (.ite (.ult (.word 0x7fffffff#32) (v# 8)) (.f32 0x3f800000) (.f32 0))
+  (.let_ "Ch" (.ite (.ult (.word 0x7fffffff#32) (v# 8)) (.f32 0x3f800000) (.f32 0))
   -- [w, Ch, mh, nr, nx, w0, w1, r, a, ax, ux, x]
-  (.let_ (.ite (.ult (v# 8) (.word 0x3f000000#32)) (v# 4) (v# 5))
+  (.let_ "w" (.ite (.ult (v# 8) (.word 0x3f000000#32)) (v# 4) (v# 5))
   -- [m, w, Ch, mh, nr, nx, …]
-  (.let_ (.ite (.ult (v# 9) (.word 0x3f000000#32)) (v# 4) (v# 2))
+  (.let_ "m" (.ite (.ult (v# 9) (.word 0x3f000000#32)) (v# 4) (v# 2))
   -- [C, m, w, Ch, …]
-  (.let_ (.ite (.ult (v# 10) (.word 0x3f000000#32)) (.f32 0x3f000000) (v# 2))
+  (.let_ "C" (.ite (.ult (v# 10) (.word 0x3f000000#32)) (.f32 0x3f000000) (v# 2))
   -- [G, C, m, w, Ch, …]
-  (.let_ (.let_ (v# 2) g)
+  (.let_ "G" (.let_ "" (v# 2) g)
   (.fma (v# 2) (v# 0) (v# 1))))))))))
 
 /-- The shell with one branch: `K` on `[a, ax, ux, x]`, NaN from the word `lim` on. -/
 def shellIR (lim : BitVec 32) (K : Exp [.f32, .u32, .u32, .f32] .f32) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  .let_ "" (.bits (v# 0))
+  (.let_ "" (.and (v# 0) (.word 0x7fffffff#32))
   (.ite (.expect (.ult (v# 0) (.word lim)) true)
-    (.let_ (.ofBits (v# 0)) K)
+    (.let_ "" (.ofBits (v# 0)) K)
     (.flag .invalid (v# 2) (.ofBits (.word 0x7fc00000#32)))))
 
 /-- The shell with a branch for a word below `lo`: `T` on `[ax, ux, x]`. -/
 def shellSIR (lo len : BitVec 32) (K : Exp [.f32, .u32, .u32, .f32] .f32) (T : Exp [.u32, .u32, .f32] .f32) :
     Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  .let_ "" (.bits (v# 0))
+  (.let_ "" (.and (v# 0) (.word 0x7fffffff#32))
   (.ite (.expect (.ult (.isub (v# 0) (.word lo)) (.word len)) true)
-    (.let_ (.ofBits (v# 0)) K)
+    (.let_ "" (.ofBits (v# 0)) K)
     (.ite (.expect (.ult (v# 0) (.word lo)) true) T
       (.flag .invalid (v# 2) (.ofBits (.word 0x7fc00000#32))))))
 
 /-- `r` with the sign of `x`, for `r` on `[a, ax, ux, x]`. -/
 def signedIR (r : Exp [.f32, .u32, .u32, .f32] .f32) : Exp [.f32, .u32, .u32, .f32] .f32 :=
-  .let_ r (.ofBits (.xor (.bits (v# 0)) (.and (v# 3) (.word 0x80000000#32))))
+  .let_ "" r (.ofBits (.xor (.bits (v# 0)) (.and (v# 3) (.word 0x80000000#32))))
 
 /-- `RN(a·c0)` with the sign of `x`. -/
 def tinyIR (c0 : Nat) : Exp [.u32, .u32, .f32] .f32 :=
-  .let_ (.ofBits (v# 0)) (signedIR (.mul (v# 0) (.f32 c0)))
+  .let_ "" (.ofBits (v# 0)) (signedIR (.mul (v# 0) (.f32 c0)))
 
 /-- `asinpif`, for SPMD code. -/
 def asinFnV (name : String) (g : {Γ : List Ty} → Exp (.f32 :: Γ) .f32) : Fn1 :=

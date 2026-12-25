@@ -29,36 +29,36 @@ def tqLN (T : List (BitVec 64)) (x : Binary64) : Binary64 :=
 /-- The kernel, as `tqKerIR`. -/
 def tqKerNIR (T : List (BitVec 64)) {τ : Ty} (k : Exp TqCtx τ) : Exp [.f64] τ :=
   -- i: [i, x]
-  (.let_ (.shl (.isub (.shr (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) 47)
+  (.let_ "i" (.shl (.isub (.shr (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) 47)
       (.word 0x7f60#64)) 2)
   -- T, Tl, A, Al: [Al, A, Tl, T, i, x]
-  (.let_ (.ofBits64 (.table T (.trunc (.iadd (v# 0) (.word 0#64)))))
-  (.let_ (.ofBits64 (.table T (.trunc (.iadd (v# 1) (.word 1#64)))))
-  (.let_ (.ofBits64 (.table T (.trunc (.iadd (v# 2) (.word 2#64)))))
-  (.let_ (.ofBits64 (.table T (.trunc (.iadd (v# 3) (.word 3#64)))))
+  (.let_ "T" (.ofBits64 (.table "" T (.trunc (.iadd (v# 0) (.word 0#64)))))
+  (.let_ "Tl" (.ofBits64 (.table "" T (.trunc (.iadd (v# 1) (.word 1#64)))))
+  (.let_ "A" (.ofBits64 (.table "" T (.trunc (.iadd (v# 2) (.word 2#64)))))
+  (.let_ "Al" (.ofBits64 (.table "" T (.trunc (.iadd (v# 3) (.word 3#64)))))
   -- s: [s, Al, A, Tl, T, i, x]
-  (.let_ (.and (.bits64 (v# 5)) (.word wSgn64))
+  (.let_ "s" (.and (.bits64 (v# 5)) (.word wSgn64))
   -- r: [r, s, Al, A, Tl, T, i, x]
-  (.let_ (.sub64 (v# 6) (.ofBits64 (.or (.and (.bits64 (v# 6)) (.word 0xffff800000000000#64))
+  (.let_ "r" (.sub64 (v# 6) (.ofBits64 (.or (.and (.bits64 (v# 6)) (.word 0xffff800000000000#64))
       (.word 0x0000400000000000#64))))
   -- w: [w, r, s, Al, A, Tl, T, i, x]
-  (.let_ (.mul64 (v# 0) (v# 0))
+  (.let_ "w" (.mul64 (v# 0) (v# 0))
   -- vP: [vP, w, r, s, Al, A, Tl, T, i, x]
-  (.let_ (.mul64 (.mul64 (v# 6) (tqSgnIR (v# 1) (v# 2)))
+  (.let_ "vP" (.mul64 (.mul64 (v# 6) (tqSgnIR (v# 1) (v# 2)))
       (.add64 (.mul64 (v# 0) (.f64 tqW1)) (.f64 wOne64)))
   -- Q: [Q, vP, w, r, s, Al, A, Tl, T, i, x]
-  (.let_ (.add64 (.mul64 (v# 1) (.add64 (.mul64 (v# 1) (.f64 tqW2)) (.f64 tqW3))) (.f64 wOne64))
+  (.let_ "Q" (.add64 (.mul64 (v# 1) (.add64 (.mul64 (v# 1) (.f64 tqW2)) (.f64 tqW3))) (.f64 wOne64))
   -- h: [h, Q, vP, w, r, s, Al, A, Tl, T, i, x]
-  (.let_ (.mul64 (v# 2) (.add64 (.mul64 (v# 2) (.f64 tqW4)) (.f64 tqW5)))
+  (.let_ "h" (.mul64 (v# 2) (.add64 (.mul64 (v# 2) (.f64 tqW4)) (.f64 tqW5)))
   -- g: [g, h, Q, vP, w, r, s, Al, A, Tl, T, i, x]
-  (.let_ (.div64 (.sub64 (v# 0) (v# 2)) (.add64 (v# 2) (v# 1)))
+  (.let_ "g" (.div64 (.sub64 (v# 0) (v# 2)) (.add64 (v# 2) (v# 1)))
   -- z: [z, g, h, Q, vP, w, r, s, Al, A, Tl, T, i, x]
-  (.let_ (.mul64 (v# 8) (v# 5))
+  (.let_ "z" (.mul64 (v# 8) (v# 5))
   -- l: [l, z, g, h, Q, vP, w, r, s, Al, A, Tl, T, i, x]
-  (.let_ (.add64 (v# 0) (.add64 (.mul64 (v# 0) (v# 1))
+  (.let_ "l" (.add64 (v# 0) (.add64 (.mul64 (v# 0) (v# 1))
       (.add64 (.mul64 (v# 6) (v# 8)) (tqSgnIR (v# 10) (v# 7)))))
   -- Ts: [Ts, l, z, g, h, Q, vP, w, r, s, Al, A, Tl, T, i, x]
-  (.let_ (tqSgnIR (v# 12) (v# 8))
+  (.let_ "Ts" (tqSgnIR (v# 12) (v# 8))
     k)))))))))))))))
 
 end Mathri.Sinh

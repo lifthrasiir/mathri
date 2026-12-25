@@ -52,41 +52,41 @@ def lfCoreNIR (e : Bool) (P : LFWords) (N : LFWordsN) {Γ : List Ty} {t : Ty}
     (body : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 ::
       .f64 :: .u64 :: .u64 :: .u64 :: .u64 :: .f64 :: Γ) t) : Exp (.f64 :: Γ) t :=
   -- ix: [x]
-  .let_ (.bits64 (v# 0))
+  .let_ "ix" (.bits64 (v# 0))
   -- u: [ix, x]
-  (.let_ (.iadd (v# 0) (.word wAdd))
+  (.let_ "u" (.iadd (v# 0) (.word wAdd))
   -- kk: [u, ix, x]
-  (.let_ (.shr (v# 0) 52)
+  (.let_ "kk" (.shr (v# 0) 52)
   -- iw: [kk, u, ix, x]
-  (.let_ (.shr (v# 1) 45)
+  (.let_ "iw" (.shr (v# 1) 45)
   -- z: [iw, kk, u, ix, x]
-  (.let_ (.ofBits64 (.iadd (.isub (v# 3) (.shl (v# 1) 52)) (.word 0x4000000000000000#64)))
+  (.let_ "z" (.ofBits64 (.iadd (.isub (v# 3) (.shl (v# 1) 52)) (.word 0x4000000000000000#64)))
   -- zh: [z, iw, kk, u, ix, x]
-  (.let_ (hi27IR (v# 0))
+  (.let_ "zh" (hi27IR (v# 0))
   -- r: [zh, z, iw, kk, u, ix, x]
-  (.let_ (l64TabIR P.R (v# 2))
+  (.let_ "r" (l64TabIR P.R (v# 2))
   -- kf: [r, zh, z, iw, kk, u, ix, x]
-  (.let_ (.sub64 (.ofBits64 (.iadd (v# 4) (.word 0x4330000000000000#64))) (.f64 0x4330000000000000))
+  (.let_ "kf" (.sub64 (.ofBits64 (.iadd (v# 4) (.word 0x4330000000000000#64))) (.f64 0x4330000000000000))
   -- lo: [kf, r, zh, z, iw, kk, u, ix, x]
-  (.let_ (if P.wCL = 0 then l64TabIR P.Ll (v# 4)
+  (.let_ "lo" (if P.wCL = 0 then l64TabIR P.Ll (v# 4)
     else .add64 (.mul64 (v# 0) (.f64 P.wCL)) (l64TabIR P.Ll (v# 4)))
   -- v: [lo, kf, r, zh, z, iw, kk, u, ix, x]
-  (.let_ (.add64 (.add64 (.mul64 (v# 3) (v# 2)) (.f64 wMOne64)) (.mul64 (.sub64 (v# 4) (v# 3)) (v# 2)))
+  (.let_ "v" (.add64 (.add64 (.mul64 (v# 3) (v# 2)) (.f64 wMOne64)) (.mul64 (.sub64 (v# 4) (v# 3)) (v# 2)))
   -- s: [v, lo, kf, r, zh, z, iw, kk, u, ix, x]
-  (.let_ (.add64 (if P.wCH = 0x3ff0000000000000 then v# 2 else .mul64 (v# 2) (.f64 P.wCH))
+  (.let_ "s" (.add64 (if P.wCH = 0x3ff0000000000000 then v# 2 else .mul64 (v# 2) (.f64 P.wCH))
     (l64TabIR P.Lh (v# 6)))
   -- t: [s, v, lo, …]
-  (.let_ (if e then v# 1 else .mul64 (hi27IR (v# 1)) (.f64 N.c0h))
+  (.let_ "t" (if e then v# 1 else .mul64 (hi27IR (v# 1)) (.f64 N.c0h))
   -- a: [t, s, v, lo, …]
-  (.let_ (if e then v# 3
+  (.let_ "a" (if e then v# 3
     else .add64 (.mul64 (.sub64 (v# 2) (hi27IR (v# 2))) (.f64 N.c0h))
       (.add64 (.mul64 (v# 2) (.f64 N.c0l)) (v# 3)))
   -- h: [a, t, s, v, lo, …]
-  (.let_ (.add64 (v# 2) (v# 1))
+  (.let_ "h" (.add64 (v# 2) (v# 1))
   -- v2: [h, a, t, s, v, lo, …]
-  (.let_ (.mul64 (v# 4) (v# 4))
+  (.let_ "v2" (.mul64 (v# 4) (v# 4))
   -- l: [v2, h, a, t, s, v, lo, …]
-  (.let_ (.add64 (.mul64 (v# 0) (.add64
+  (.let_ "l" (.add64 (.mul64 (v# 0) (.add64
         (.mul64 (v# 0) (.add64 (.mul64 (v# 0) (.add64 (.mul64 (v# 5) (.f64 P.p5)) (.f64 P.p4)))
           (.add64 (.mul64 (v# 5) (.f64 P.p3)) (.f64 P.p2))))
         (.add64 (.mul64 (v# 5) (.f64 P.p1)) (.f64 P.p0))))

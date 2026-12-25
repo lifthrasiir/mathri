@@ -232,7 +232,7 @@ def nearIR1 (pn : Bool) : Exp [.u64, .f64] (.tup [.f64, .u64]) :=
 /-- The ends. -/
 def nearIR2 : Exp [.u64, .f64] (.tup [.f64, .f64, .u64]) :=
   .ite smallIR
-    (.let_ (.mul64 (.cvt64 (v# 0)) (v# 1))
+    (.let_ "" (.mul64 (.cvt64 (v# 0)) (v# 1))
     (.ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word 0x3c60000000000000#64))
       (.ite (.lt64 (.f64 0) (v# 0)) (.tcons (.f64 w1) (.tcons (.f64 0x3ff0000000000001) (.tcons (.word 0#64) .tnil)))
         (.tcons (.f64 0x3fefffffffffffff) (.tcons (.f64 w1) (.tcons (.word 0#64) .tnil))))

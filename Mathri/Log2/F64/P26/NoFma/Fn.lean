@@ -59,27 +59,32 @@ def lrnAIR (P : LR64Words) {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: .f64 ::
 /-- The fast path, on `x` on top of the context. -/
 def lr64nFastIR (P : LR64Words) (Q : LRQ) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- ix: [x]
-  .let_ (.bits64 (v# 0))
+  .note (.rem "Reduction: x = 2^(kk - 1024) * z with z in [0.7, 1.4); j selects the tables.") <|
+  .let_ "ix" (.bits64 (v# 0))
   -- u: [ix, x]
-  (.let_ (.iadd (v# 0) (.word wAdd))
+  (.let_ "u" (.iadd (v# 0) (.word wAdd))
   -- kk: [u, ix, x]
-  (.let_ (.shr (v# 0) 52)
+  (.let_ "kk" (.shr (v# 0) 52)
   -- iw: [kk, u, ix, x]
-  (.let_ (.shr (v# 1) 45)
+  (.let_ "iw" (.shr (v# 1) 45)
   -- z: [iw, kk, u, ix, x]
-  (.let_ (.ofBits64 (.iadd (.isub (v# 3) (.shl (v# 1) 52)) (.word 0x4000000000000000#64)))
+  (.let_ "z" (.ofBits64 (.iadd (.isub (v# 3) (.shl (v# 1) 52)) (.word 0x4000000000000000#64)))
   -- w: [z, iw, kk, u, ix, x]
-  (.let_ (.sub64 (.mul64 (v# 0) (l64TabIR P.R (v# 1))) (.f64 wOne64))
+  (.note (.rem "w = z*R[j] - 1 with a rounded product: fine at this accuracy.") <|
+   .let_ "w" (.sub64 (.mul64 (v# 0) (l64TabIR P.R (v# 1))) (.f64 wOne64))
   -- w2: [w, z, iw, kk, u, ix, x]
-  (.let_ (.mul64 (v# 0) (v# 0))
+  (.note (.rem "q: the low-degree polynomial for the terms from w^2 on.") <|
+   .let_ "w2" (.mul64 (v# 0) (v# 0))
   -- q: [w2, w, z, iw, kk, u, ix, x]
-  (.let_ Q.qIR
+  (.let_ "q" Q.qIR
   -- kf: [q, w2, w, z, iw, kk, u, ix, x]
-  (.let_ (.sub64 (.cvt64 (v# 5)) (.f64 w1024))
+  (.note (.rem "\ns = kf*C + T[j]: log_b of 2^kf and of 1/R[j].") <|
+   .let_ "kf" (.sub64 (.cvt64 (v# 5)) (.f64 w1024))
   -- s: [kf, q, w2, w, z, iw, kk, u, ix, x]
-  (.let_ (.add64 (.mul64 (v# 0) (.f64 P.wC)) (l64TabIR P.T (v# 5)))
+  (.let_ "s" (.add64 (.mul64 (v# 0) (.f64 P.wC)) (l64TabIR P.T (v# 5)))
   -- a: [s, kf, q, w2, w, z, iw, kk, u, ix, x]
-  (.let_ (lrnAIR P)
+  (.note (.rem "a = s + w*C0 (s + w if C0 = 1); result w^2 * q + a.") <|
+   .let_ "a" (lrnAIR P)
   -- [a, s, kf, q, w2, w, z, iw, kk, u, ix, x]
   (.add64 (.mul64 (v# 4) (v# 3)) (v# 0))))))))))))
 
@@ -96,6 +101,7 @@ private theorem lr64nFastIR_eval (P : LR64Words) (Q : LRQ) (pool : Nat → Binar
 
 /-- The whole program, around the program `slow` of the other inputs. -/
 def lr64nIR (P : LR64Words) (Q : LRQ) (slow : Exp [.f64] .f64) : Exp [.f64] .f64 :=
+  .note (.rem "x positive and normal: the fast path; other inputs: the fallback function.") <|
   .ite (.ult (.isub (.bits64 (v# 0)) (.word wMinN)) (.word wNormW)) (lr64nFastIR P Q) slow
 
 /-- The function an instance names. -/

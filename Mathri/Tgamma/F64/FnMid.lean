@@ -36,21 +36,21 @@ variable {Γ : List Ty}
 /-- The cell at `u`, context `[u]`. -/
 def tgCellB : Exp [.f64] (.tup [.f64, .f64]) :=
   -- y: [y, u, …]
-  .let_ (.mul64 (v# 0) (.f64 w32)) <|
+  .let_ "y" (.mul64 (v# 0) (.f64 w32)) <|
   -- s: [s, y, u, …]
-  .let_ (.add64 (v# 0) (.f64 wMagic)) <|
+  .let_ "s" (.add64 (v# 0) (.f64 wMagic)) <|
   -- z: [z, s, y, u, …]
-  .let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wMagic))) <|
+  .let_ "z" (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wMagic))) <|
   -- i: [i, z, s, y, u, …]
-  .let_ (.iadd (.trunc (.bits64 (v# 1))) (.word 16#32)) <|
+  .let_ "i" (.iadd (.trunc (.bits64 (v# 1))) (.word 16#32)) <|
   -- c0h: [c0h, i, z, …]; c0l: [c0l, c0h, i, z, …]; c1h: [c1h, c0l, c0h, i, z, …]
-  .let_ (.ofBits64 (.table (tgT.getD 0 []) (v# 0))) <|
-  .let_ (.ofBits64 (.table (tgT.getD 1 []) (v# 1))) <|
-  .let_ (.ofBits64 (.table (tgT.getD 2 []) (v# 2))) <|
+  .let_ "c0h" (.ofBits64 (.table "" (tgT.getD 0 []) (v# 0))) <|
+  .let_ "c0l" (.ofBits64 (.table "" (tgT.getD 1 []) (v# 1))) <|
+  .let_ "c1h" (.ofBits64 (.table "" (tgT.getD 2 []) (v# 2))) <|
   -- z: [z, c1h, c0l, c0h, i, z, …]
-  .let_ (v# 4) <|
+  .let_ "z" (v# 4) <|
   -- r: [r, z, c1h, c0l, c0h, i, …]
-  .let_ (.add64 (.ofBits64 (.table (tgT.getD 3 []) (v# 4)))
+  .let_ "r" (.add64 (.ofBits64 (.table "" (tgT.getD 3 []) (v# 4)))
     (.mul64 (v# 0) (hornerTIR (v# 0) (v# 4) (tgT.drop 4))))
   hddIR
 
@@ -86,7 +86,7 @@ def tgFacIR {Γ : List Ty} (k : ℕ) : Exp (.f64 :: .f64 :: .bool :: .f64 :: .f6
 def ddStepIR (nf : Bool) {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
   .call (ps := [.f64, .f64, .f64]) (if nf then "gam64_ddstep_nofma" else "gam64_ddstep") .hot
     -- [f, l, h]; [h', f, l, h]
-    (.let_ (.mul64 (v# 2) (v# 0)) <|
+    (.let_ "f" (.mul64 (v# 2) (v# 0)) <|
       .tcons (v# 0) (.tcons (pdMAIR nf (v# 2) (v# 1) (pdTPIR nf (v# 3) (v# 1) (v# 0))) .tnil))
     (.tcons (v# 2) (.tcons (v# 1) (.tcons (v# 0) .tnil)))
 
@@ -102,11 +102,11 @@ def tgChainIR (nf : Bool) : List ℕ → {Γ : List Ty} →
   | [], _ => .tcons (v# 1) (.tcons (v# 0) .tnil)
   | k :: ks, _ =>
     -- f: [f, l, h, pos, r, x, …]
-    .let_ (tgFacIR k) <|
+    .let_ "f" (tgFacIR k) <|
     -- [l', h', f, l, h, pos, r, x, …]
-    .unpack (ddStepIR nf) <|
+    .unpack (names := ["hp", "lp"]) (ddStepIR nf) <|
     -- [l', h', pos, r, x, l', h', f, l, h, pos, r, x, …]
-    .let_ (v# 7) <| .let_ (v# 7) <| .let_ (v# 7) <| .let_ (v# 4) <| .let_ (v# 4) <|
+    .let_ "lp" (v# 7) <| .let_ "" (v# 7) <| .let_ "" (v# 7) <| .let_ "" (v# 4) <| .let_ "" (v# 4) <|
     tgChainIR nf ks
 
 theorem tgChainIR_evalP (nf : Bool) (pool : Nat → Binary32) :
@@ -126,32 +126,32 @@ theorem tgChainIR_evalP (nf : Bool) (pool : Nat → Binary32) :
 /-- The middle path, context `[x]`. -/
 def tgMidIR (nf : Bool) : Exp [.f64] .f64 :=
   -- r: [r, x]; t: [t, r, x]
-  .let_ (.sub64 (.add64 (v# 0) (.f64 wMagic)) (.f64 wMagic)) <|
-  .let_ (.sub64 (v# 1) (v# 0)) <|
+  .let_ "r" (.sub64 (.add64 (v# 0) (.f64 wMagic)) (.f64 wMagic)) <|
+  .let_ "" (.sub64 (v# 1) (v# 0)) <|
   -- [g2, g1, t, r, x]
   .unpack tgCellIR <|
   -- gh: [gh, g2, g1, t, r, x]; gl: [gl, gh, g2, g1, t, r, x]
-  .let_ (.add64 (v# 1) (v# 0)) <|
-  .let_ (.add64 (.sub64 (v# 2) (v# 0)) (v# 1)) <|
+  .let_ "gh" (.add64 (v# 1) (v# 0)) <|
+  .let_ "gl" (.add64 (.sub64 (v# 2) (v# 0)) (v# 1)) <|
   -- pos: [pos, gl, gh, g2, g1, t, r, x]
-  .let_ (.expect (.lt64 (.f64 wHalf64) (v# 5)) true) <|
+  .let_ "pos" (.expect (.lt64 (.f64 wHalf64) (v# 5)) true) <|
   -- h0: [h0, pos, gl, gh, g2, g1, t, r, x]; l0: [l0, h0, pos, gl, gh, g2, g1, t, r, x]
-  .let_ (.ite (v# 0) (v# 2) (v# 5)) <|
-  .let_ (.ite (v# 1) (v# 2) (.f64 0)) <|
+  .let_ "h0" (.ite (v# 0) (v# 2) (v# 5)) <|
+  .let_ "h0" (.ite (v# 1) (v# 2) (.f64 0)) <|
   -- [l0, h0, pos, r, x, l0, h0, pos, gl, gh, …]
-  .let_ (v# 9) <| .let_ (v# 9) <| .let_ (v# 4) <| .let_ (v# 4) <| .let_ (v# 4) <|
+  .let_ "l0" (v# 9) <| .let_ "" (v# 9) <| .let_ "" (v# 4) <| .let_ "" (v# 4) <| .let_ "" (v# 4) <|
   -- [pl, ph, l0, h0, pos, r, x, l0, h0, pos, gl, gh, g2, g1, t, r, x]
   .unpack (tgChainIR nf (List.range 8)) <|
   .ite (v# 4) (.add64 (v# 1) (v# 0)) <|
     -- (gh + gl)/(ph + pl): q1: [q1, pl, ph, l0, h0, pos, r, x, l0, h0, pos, gl, gh, …]
-    .let_ (.div64 (v# 11) (v# 1)) <|
+    .let_ "q1" (.div64 (v# 11) (v# 1)) <|
     -- p: [p, q1, pl, ph, …]; e: [e, p, q1, pl, ph, …]
-    .let_ (.mul64 (v# 0) (v# 2)) <|
-    .let_ (pdTPIR nf (v# 1) (v# 3) (v# 0)) <|
+    .let_ "p" (.mul64 (v# 0) (v# 2)) <|
+    .let_ "e" (pdTPIR nf (v# 1) (v# 3) (v# 0)) <|
     -- r': [r', e, p, q1, pl, ph, l0, h0, pos, r, x, l0, h0, pos, gl, gh, …]
-    .let_ (.sub64 (.sub64 (v# 14) (v# 1)) (v# 0)) <|
+    .let_ "rp" (.sub64 (.sub64 (v# 14) (v# 1)) (v# 0)) <|
     -- s: [s, r', e, p, q1, pl, ph, …]
-    .let_ (.sub64 (.add64 (v# 0) (v# 14)) (.mul64 (v# 3) (v# 4))) <|
+    .let_ "s" (.sub64 (.add64 (v# 0) (v# 14)) (.mul64 (v# 3) (v# 4))) <|
     .add64 (v# 4) (.div64 (v# 0) (v# 6))
 
 set_option maxRecDepth 100000 in

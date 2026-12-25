@@ -42,53 +42,62 @@ def l64nMainF (W : L64Words) (x : Binary64) : Binary64 :=
 /-- The kernel on `x` on top of `a`: the tuple `(h, l)`. -/
 def l64nKerIR (W : L64Words) {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
   -- ix: [x, a]
-  (.let_ (.bits64 (v# 0))
+  (.note (.rem "Reduction: x' = 2^(kk - a) * z with z in about [0.7, 1.4).") <|
+   .note (.rem "The bits j of u above bit 45 select R = R[j], near 1/z, from the tables.") <|
+   .let_ "ix" (.bits64 (v# 0))
   -- u: [ix, x, a]
-  (.let_ (.iadd (v# 0) (.word wAdd))
+  (.let_ "u" (.iadd (v# 0) (.word wAdd))
   -- kk: [u, ix, x, a]
-  (.let_ (.shr (v# 0) 52)
+  (.let_ "kk" (.shr (v# 0) 52)
   -- iw: [kk, u, ix, x, a]
-  (.let_ (.shr (v# 1) 45)
+  (.let_ "iw" (.shr (v# 1) 45)
   -- z: [iw, kk, u, ix, x, a]
-  (.let_ (.ofBits64 (.iadd (.isub (v# 3) (.shl (v# 1) 52)) (.word 0x4000000000000000#64)))
+  (.let_ "z" (.ofBits64 (.iadd (.isub (v# 3) (.shl (v# 1) 52)) (.word 0x4000000000000000#64)))
   -- r: [z, iw, kk, u, ix, x, a]
-  (.let_ (l64TabIR W.R (v# 1))
+  (.let_ "r" (l64TabIR W.R (v# 1))
   -- s0: [r, z, iw, kk, u, ix, x, a]
-  (.let_ (.add64 (.sub64 (.cvt64 (v# 3)) (v# 7)) (l64TabIR W.Lh (v# 2)))
+  (.note (.rem "s0 + ll = (kk - a) - log2(R), from the two-part table.") <|
+   .let_ "s0" (.add64 (.sub64 (.cvt64 (v# 3)) (v# 7)) (l64TabIR W.Lh (v# 2)))
   -- ll: [s0, r, z, iw, kk, u, ix, x, a]
-  (.let_ (l64TabIR W.Ll (v# 3))
+  (.let_ "ll" (l64TabIR W.Ll (v# 3))
   -- zh: [ll, s0, r, z, iw, kk, u, ix, x, a]
-  (.let_ (hiIR (v# 3) 29)
+  (.note (.rem "\nWithout FMA: w = z*R - 1 = wh + zl. Splitting z = zh + zo and R at rh") <|
+   .note (.rem "makes A = zh*R - 1 and E = zo*R - B exact, with B = zo*R rounded.") <|
+   .let_ "zh" (hiIR (v# 3) 29)
   -- zo: [zh, ll, s0, r, z, iw, kk, u, ix, x, a]
-  (.let_ (.sub64 (v# 4) (v# 0))
+  (.let_ "zo" (.sub64 (v# 4) (v# 0))
   -- rh: [zo, zh, ll, s0, r, z, iw, kk, u, ix, x, a]
-  (.let_ (hiIR (v# 4) 31)
+  (.let_ "rh" (hiIR (v# 4) 31)
   -- A: [rh, zo, zh, ll, s0, r, z, iw, kk, u, ix, x, a]
-  (.let_ (.sub64 (.mul64 (v# 2) (v# 5)) (.f64 wOne64))
+  (.let_ "A" (.sub64 (.mul64 (v# 2) (v# 5)) (.f64 wOne64))
   -- B: [A, rh, zo, zh, ll, s0, r, z, iw, kk, u, ix, x, a]
-  (.let_ (.mul64 (v# 2) (v# 6))
+  (.let_ "B" (.mul64 (v# 2) (v# 6))
   -- E: [B, A, rh, zo, zh, ll, s0, r, z, iw, kk, u, ix, x, a]
-  (.let_ (.sub64 (.mul64 (v# 3) (.sub64 (v# 7) (v# 2))) (.sub64 (v# 0) (.mul64 (v# 3) (v# 2))))
+  (.let_ "E" (.sub64 (.mul64 (v# 3) (.sub64 (v# 7) (v# 2))) (.sub64 (v# 0) (.mul64 (v# 3) (v# 2))))
   -- wh: [E, B, A, rh, zo, zh, ll, s0, r, z, iw, kk, u, ix, x, a]
-  (.let_ (.add64 (v# 2) (v# 1))
+  (.let_ "wh" (.add64 (v# 2) (v# 1))
   -- zl: [wh, E, B, A, rh, zo, zh, ll, s0, r, z, iw, kk, u, ix, x, a]
-  (.let_ (.add64 (.add64 (.sub64 (v# 3) (v# 0)) (v# 2)) (v# 1))
+  (.let_ "zl" (.add64 (.add64 (.sub64 (v# 3) (v# 0)) (v# 2)) (v# 1))
   -- w1: [zl, wh, E, B, A, rh, zo, zh, ll, s0, r, z, iw, kk, u, ix, x, a]
-  (.let_ (hiIR (v# 1) 27)
+  (.note (.rem "\nth + t1 = wh * c1 exactly, c1 the high 23 bits of C1h; wh is split too.") <|
+   .let_ "w1" (hiIR (v# 1) 27)
   -- th: [w1, zl, wh, E, B, A, rh, zo, zh, ll, s0, r, z, iw, kk, u, ix, x, a]
-  (.let_ (.mul64 (v# 0) (.f64 (wC1a W)))
+  (.let_ "th" (.mul64 (v# 0) (.f64 (wC1a W)))
   -- t1: [th, w1, zl, wh, E, B, A, rh, zo, zh, ll, s0, r, z, iw, kk, u, ix, x, a]
-  (.let_ (.mul64 (.sub64 (v# 3) (v# 1)) (.f64 (wC1a W)))
+  (.let_ "t1" (.mul64 (.sub64 (v# 3) (v# 1)) (.f64 (wC1a W)))
   -- w2: [t1, th, w1, zl, wh, E, B, A, rh, zo, zh, ll, s0, r, z, iw, kk, u, ix, x, a]
-  (.let_ (.mul64 (v# 4) (v# 4))
+  (.note (.rem "q: the higher terms of the polynomial for log2(1 + w), by Estrin's scheme.") <|
+   .let_ "w2" (.mul64 (v# 4) (v# 4))
   -- q: [w2, t1, th, w1, zl, wh, E, B, A, rh, zo, zh, ll, s0, r, z, iw, kk, u, ix, x, a]
-  (.let_ (.add64 (.mul64 (v# 0) (.add64 (.mul64 (v# 0) (.add64 (.mul64 (v# 5) (.f64 W.wC7)) (.f64 W.wC6))) (.add64 (.mul64 (v# 5) (.f64 W.wC5)) (.f64 W.wC4)))) (.add64 (.mul64 (v# 5) (.f64 W.wC3)) (.f64 W.wC2h)))
+  (.let_ "q" (.add64 (.mul64 (v# 0) (.add64 (.mul64 (v# 0) (.add64 (.mul64 (v# 5) (.f64 W.wC7)) (.f64 W.wC6))) (.add64 (.mul64 (v# 5) (.f64 W.wC5)) (.f64 W.wC4)))) (.add64 (.mul64 (v# 5) (.f64 W.wC3)) (.f64 W.wC2h)))
   -- lo: [q, w2, t1, th, w1, zl, wh, E, B, A, rh, zo, zh, ll, s0, r, z, iw, kk, u, ix, x, a]
-  (.let_ (.add64 (.add64 (.mul64 (v# 6) (.f64 (wC1b W))) (.mul64 (v# 5) (.f64 W.wC1h))) (.mul64 (.mul64 (v# 6) (.add64 (v# 6) (.add64 (v# 5) (v# 5)))) (v# 0)))
+  (.note (.rem "lo: the small terms, with cl = (C1h - c1) + C1l the rest of the coefficient.") <|
+   .let_ "lo" (.add64 (.add64 (.mul64 (v# 6) (.f64 (wC1b W))) (.mul64 (v# 5) (.f64 W.wC1h))) (.mul64 (.mul64 (v# 6) (.add64 (v# 6) (.add64 (v# 5) (v# 5)))) (v# 0)))
   -- h: [lo, q, w2, t1, th, w1, zl, wh, E, B, A, rh, zo, zh, ll, s0, r, z, iw, kk, u, ix, x, a]
-  (.let_ (.add64 (v# 15) (v# 4))
+  (.note (.rem "\nh + e = s0 + th exactly; the result is h + l.") <|
+   .let_ "h" (.add64 (v# 15) (v# 4))
   -- e: [h, lo, q, w2, t1, th, w1, zl, wh, E, B, A, rh, zo, zh, ll, s0, r, z, iw, kk, u, ix, x, a]
-  (.let_ (.add64 (.sub64 (v# 16) (v# 0)) (v# 5))
+  (.let_ "e" (.add64 (.sub64 (v# 16) (v# 0)) (v# 5))
   -- [e, h, lo, q, w2, t1, th, w1, zl, wh, E, B, A, rh, zo, zh, ll, s0, r, z, iw, kk, u, ix, x, a]
   (.tcons (v# 1) (.tcons (.add64 (.add64 (.add64 (v# 0) (v# 5)) (v# 2)) (v# 16)) .tnil))))))))))))))))))))))))))
 
@@ -101,13 +110,15 @@ theorem l64nKerIR_eval (W : L64Words) (pool : Nat → Binary32) {Γ : List Ty} (
 
 /-- The main path. -/
 def l64nMainIR (W : L64Words) : Exp [.u64, .f64] .f64 :=
-  .let_ (.ite (.ult (v# 0) (.word wMinN)) (.f64 w1076) (.f64 w1024))
-  (.let_ (.ite (.ult (v# 1) (.word wMinN)) (.mul64 (v# 2)
+  .note (.rem "A subnormal x is scaled by 2^52; its exponent offset a is 1076, not 1024.") <|
+  .let_ "a" (.ite (.ult (v# 0) (.word wMinN)) (.f64 w1076) (.f64 w1024))
+  (.let_ "xp" (.ite (.ult (v# 1) (.word wMinN)) (.mul64 (v# 2)
       (.f64 w2p52)) (v# 2))
   -- [x', a, ux, x]
-  (.unpack (l64nKerIR W)
+  (.unpack (names := ["h", "l"]) (l64nKerIR W)
   -- [l, h, x', a, ux, x]
-  (.add64 (v# 1) (v# 0))))
+  (.note (.rem "Faithfully rounded log2(x).") <|
+   .add64 (v# 1) (v# 0))))
 
 private theorem l64nMainIR_eval (W : L64Words) (pool : Nat → Binary32) (x : Binary64) :
     (l64nMainIR W).evalP pool (.cons (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) (.cons x .nil)) =

@@ -47,14 +47,14 @@ def shellTree {t : Ty} (near zero two out : Exp [.u32, .f32] t) : Exp [.u32, .f3
 
 /-- The rounding of the constants, elsewhere `g`. -/
 def erfcfShellFn (g : Fn1) (slow name : String) : Fn1 :=
-  ⟨name, .let_ (.bits (v# 0)) <| shellTree
+  ⟨name, .let_ "" (.bits (v# 0)) <| shellTree
     (.rnd (.opq64 (.ite (.ult (v# 0) (.word 0x80000000#32)) (.f64 Erf.wOneM) (.f64 wOneP))))
     (.rnd (.opq64 (.f64 wTiny64))) (.rnd (.opq64 (.f64 wTwoM)))
     (.call (ps := [.f32]) slow .dontCare g.body (.tcons (v# 1) .tnil))⟩
 
 /-- The constant ends, elsewhere `g`'s. -/
 def erfcfInShellFn (g : Fn1I) (slow name : String) : Fn1I :=
-  ⟨name, .let_ (.bits (v# 0)) <| shellTree
+  ⟨name, .let_ "" (.bits (v# 0)) <| shellTree
     (.ite (.ult (v# 0) (.word 0x80000000#32)) (endsWIR 0x3f7fffff#32 0x3f800000#32)
       (endsWIR 0x3f800000#32 0x3f800001#32))
     (endsWIR 0#32 1#32) (endsWIR 0x3fffffff#32 0x40000000#32) (dirCallI g slow (v# 1))⟩

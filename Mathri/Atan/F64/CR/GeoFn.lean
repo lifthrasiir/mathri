@@ -108,8 +108,8 @@ def absIR (a : Exp Γ .f64) : Exp Γ .f64 := .ofBits64 (.and (.bits64 a) (.word 
 /-- The test on `s` and `L`, around `x`. -/
 def tryIR (co : Bool) (s L x : Var Γ .f64) (slow : Fn1D) (cold : String) : Exp Γ .f64 :=
   -- [y, …], then [e, y, …]
-  .let_ (.add64 (.var s) (.var L))
-  (.let_ (.fma64 (absIR (.var L.succ)) (.f64 wK1)
+  .let_ "y" (.add64 (.var s) (.var L))
+  (.let_ "" (.fma64 (absIR (.var L.succ)) (.f64 wK1)
       (if co then .f64 wK0c else .mul64 (absIR (.var s.succ)) (.f64 wK0)))
   (.ite (.expect (.eq
       (.bits64 (.add64 (.var s.succ.succ) (.sub64 (.var L.succ.succ) (v# 0))))

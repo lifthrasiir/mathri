@@ -35,7 +35,7 @@ open Mathri.Erf (eaSmallIR eaCellIR eaOutIR eaN eaIsSmall eaSmall eaCell eaOutW 
 
 /-- The path above `7/16` on the input word `inp 0`. -/
 def gEcuX : Gen ℕ := do
-  let x ← Gen.emit (.inp 0)
+  let x ⇐ Gen.emit (.inp 0)
   gEcuD x
 
 /-- The path above `7/16` as MathriIR, on the word on top of the context. -/
@@ -44,13 +44,14 @@ def ecuIR (Γ : List Ty) : Exp Γ .u64 := Lin.compile (fun _ e => e) Γ (gEcuX 0
 /-- `ecLow` in words, in the context `[n, ux, …]`. -/
 def ecLowIR {Γ : List Ty} : Exp (.u64 :: .u64 :: Γ) .u64 :=
   -- K: [K, n, ux, …]
-  .let_ (.shr (v# 0) 53) <|
+  .note (.rem "Cell of 1 - erf|x| (x > 0) or 1 + erf|x| (x < 0) from the cell n of erf|x|:\nK = exponent field of n, b = its 54-bit significand, shifted to the scale of the result.") <|
+  .let_ "K" (.shr (v# 0) 53) <|
   -- b: [b, K, n, ux, …]
-  .let_ (.iadd (.and (v# 1) (.word 0x1fffffffffffff#64)) (.word 0x20000000000000#64)) <|
+  .let_ "b" (.iadd (.and (v# 1) (.word 0x1fffffffffffff#64)) (.word 0x20000000000000#64)) <|
   -- pos: [pos, b, K, n, ux, …]
-  .let_ (.isub (.word 0x7fdfffffffffffff#64) (.shrv (v# 0) (.isub (.word 1022#64) (v# 1)))) <|
+  .let_ "pos" (.isub (.word 0x7fdfffffffffffff#64) (.shrv (v# 0) (.isub (.word 1022#64) (v# 1)))) <|
   -- neg: [neg, pos, b, K, n, ux, …]
-  .let_ (.iadd (.word 0x7fe0000000000000#64) (.shrv (v# 1) (.isub (.word 1023#64) (v# 2)))) <|
+  .let_ "neg" (.iadd (.word 0x7fe0000000000000#64) (.shrv (v# 1) (.isub (.word 1023#64) (v# 2)))) <|
   .ite (.ult (v# 5) (.word 0x8000000000000000#64)) (v# 1) (v# 0)
 
 /-- The cell word, in the context `[ux, x]`: `2^64 - 1` when undecided. -/
@@ -58,26 +59,29 @@ def eacNIR : Exp [.u64, .f64] .u64 :=
   .ite (.ult (.isub (v# 0) (.word 0x3fdc000000000000#64)) (.word 0x5f400000000000#64))
     (ecuIR _)
     -- [n, ux, x]
-    (.let_ (.ite (.ult (.and (v# 0) (.word 0x7fffffffffffffff#64)) (.word (BitVec.ofNat 64 wSmall64)))
+    (.let_ "n" (.ite (.ult (.and (v# 0) (.word 0x7fffffffffffffff#64)) (.word
+      (BitVec.ofNat 64 wSmall64)))
         (eaSmallIR _) (eaCellIR _))
       (.ite (.eq (v# 0) (.word 0#64)) (.word 0xffffffffffffffff#64) ecLowIR))
 
 /-- The body of `erfc_accurate`, on `x`. -/
 def eacBody : Exp [.f64] .f64 :=
   -- [ux, x], then [n, ux, x]
-  .let_ (.bits64 (v# 0)) <|
-  .let_ eacNIR <|
+  .let_ "ux" (.bits64 (v# 0)) <|
+  .note (.rem "Accurate path. n = number of the cell of erfc(x) on the 54-bit grid, 2^64 - 1 if\nundecided: from the fixed-point program for 7/16 <= x < 27.25, else from erf|x|.") <|
+  .let_ "n" eacNIR <|
   .ite (.eq (v# 0) (.word 0xffffffffffffffff#64)) (.fail (.tcons (v# 2) .tnil))
+    (.note (.rem "Else round a point of the cell in the caller's rounding mode (with underflow below\n2^-1022).") <|
     (.flag .underflow (.ofBits64 (.ite (.ult (v# 0) (.word 0x20000000000000#64)) (.word 1#64)
         (.word 0x3ff0000000000000#64)))
       -- [n, n, ux, x]: `eaOutIR`'s sign word is `n & 2^63`, `0` on every cell (`n < 2^63`) but not
       -- a constant, which the C compiler would fold into the probes in round-to-nearest
-      (.let_ (v# 0) eaOutIR))
+      (.let_ "n" (v# 0) eaOutIR)))
 
 set_option compiler.extract_closed false in
 /-- The accurate path, of body `B`, as the cold C function `erfc_accurate`. -/
 def eacCallG {Γ : List Ty} (B : Exp [.f64] .f64) (x : Exp Γ .f64) : Exp Γ .f64 :=
-  .call (ps := [.f64]) "erfc_accurate" .cold B (.tcons x .tnil)
+  .call (ps := [.f64]) (params := ["x"]) "erfc_accurate" .cold B (.tcons x .tnil)
 
 /-! ## The models -/
 
@@ -179,7 +183,8 @@ theorem dom_big {w : ℕ} (hd : EacDom w) (hu : ¬ eacUp w) : w % 2 ^ 63 < wBig6
 
 private theorem nIR_shape (U S C : Exp [.u64, .f64] .u64) (x : Binary64) :
     (Exp.ite (.ult (.isub (v# 0) (.word 0x3fdc000000000000#64)) (.word 0x5f400000000000#64)) U
-      (.let_ (.ite (.ult (.and (v# 0) (.word 0x7fffffffffffffff#64)) (.word (BitVec.ofNat 64 wSmall64)))
+      (.let_ "n" (.ite (.ult (.and (v# 0) (.word 0x7fffffffffffffff#64)) (.word
+        (BitVec.ofNat 64 wSmall64)))
           S C)
         (.ite (.eq (v# 0) (.word 0#64)) (.word 0xffffffffffffffff#64) ecLowIR))).evalM m pool
         (.cons (bits64 x) (.cons x .nil)) =
@@ -207,11 +212,13 @@ theorem eacNIR_evalM {x : Binary64} (fx : Fin64 x) (hd : EacDom (ExecFloat.Binar
       show (ow (bits64 x).toNat) = bits64 x from BitVec.eq_of_toNat_eq (by rw [ow_toNat (bits64 x).isLt])]
 
 private theorem body_shape (N : Exp [.u64, .f64] .u64) (x : Binary64) :
-    (Exp.let_ (.bits64 (v# 0)) <| .let_ N <|
+    (Exp.let_ "ux" (.bits64 (v# 0)) <| .note (.rem "Accurate path. n = number of the cell of erfc(x) on the 54-bit grid, 2^64 - 1 if\nundecided: from the fixed-point program for 7/16 <= x < 27.25, else from erf|x|.") <|
+      .let_ "n" N <|
       .ite (.eq (v# 0) (.word 0xffffffffffffffff#64)) (.fail (.tcons (v# 2) .tnil))
+        (.note (.rem "Else round a point of the cell in the caller's rounding mode (with underflow below\n2^-1022).") <|
         (.flag .underflow (.ofBits64 (.ite (.ult (v# 0) (.word 0x20000000000000#64)) (.word 1#64)
             (.word 0x3ff0000000000000#64)))
-          (.let_ (v# 0) (eaOutIR (Γ := [.u64, .f64]))))).evalM m pool
+          (.let_ "n" (v# 0) (eaOutIR (Γ := [.u64, .f64])))))).evalM m pool
         (.cons x .nil) =
     (let n := N.evalM m pool (.cons (bits64 x) (.cons x .nil))
      if n = 0xffffffffffffffff#64 then Ty.dflt (t := .f64)
@@ -228,7 +235,8 @@ theorem eacBody_evalM {x : Binary64} (fx : Fin64 x) (hd : EacDom (ExecFloat.Bina
 private theorem shape_nr (U S C : Exp [.u64, .f64] .u64) (hU : U.noRnd = true) (hS : S.noRnd = true)
     (hC : C.noRnd = true) :
     (Exp.ite (.ult (.isub (v# 0) (.word 0x3fdc000000000000#64)) (.word 0x5f400000000000#64)) U
-      (.let_ (.ite (.ult (.and (v# 0) (.word 0x7fffffffffffffff#64)) (.word (BitVec.ofNat 64 wSmall64)))
+      (.let_ "n" (.ite (.ult (.and (v# 0) (.word 0x7fffffffffffffff#64)) (.word
+        (BitVec.ofNat 64 wSmall64)))
           S C)
         (.ite (.eq (v# 0) (.word 0#64)) (.word 0xffffffffffffffff#64) ecLowIR))).noRnd = true := by
   simp only [Exp.noRnd, ecLowIR, hU, hS, hC, Bool.and_self]
@@ -236,7 +244,8 @@ private theorem shape_nr (U S C : Exp [.u64, .f64] .u64) (hU : U.noRnd = true) (
 private theorem shape_nf (U S C : Exp [.u64, .f64] .u64) (hU : U.hasFail = false) (hS : S.hasFail = false)
     (hC : C.hasFail = false) :
     (Exp.ite (.ult (.isub (v# 0) (.word 0x3fdc000000000000#64)) (.word 0x5f400000000000#64)) U
-      (.let_ (.ite (.ult (.and (v# 0) (.word 0x7fffffffffffffff#64)) (.word (BitVec.ofNat 64 wSmall64)))
+      (.let_ "n" (.ite (.ult (.and (v# 0) (.word 0x7fffffffffffffff#64)) (.word
+        (BitVec.ofNat 64 wSmall64)))
           S C)
         (.ite (.eq (v# 0) (.word 0#64)) (.word 0xffffffffffffffff#64) ecLowIR))).hasFail = false := by
   simp only [Exp.hasFail, ecLowIR, hU, hS, hC, Bool.or_self]
@@ -250,11 +259,13 @@ private theorem nIR_nf : eacNIR.hasFail = false :=
     (compile_nf _ (fun _ _ h => h) _ _ _)
 
 private theorem fails_shape (N : Exp [.u64, .f64] .u64) (hN : N.hasFail = false) (x : Binary64) :
-    (Exp.let_ (.bits64 (v# 0)) <| .let_ N <|
+    (Exp.let_ "ux" (.bits64 (v# 0)) <| .note (.rem "Accurate path. n = number of the cell of erfc(x) on the 54-bit grid, 2^64 - 1 if\nundecided: from the fixed-point program for 7/16 <= x < 27.25, else from erf|x|.") <|
+      .let_ "n" N <|
       .ite (.eq (v# 0) (.word 0xffffffffffffffff#64)) (.fail (.tcons (v# 2) .tnil))
+        (.note (.rem "Else round a point of the cell in the caller's rounding mode (with underflow below\n2^-1022).") <|
         (.flag .underflow (.ofBits64 (.ite (.ult (v# 0) (.word 0x20000000000000#64)) (.word 1#64)
             (.word 0x3ff0000000000000#64)))
-          (.let_ (v# 0) (eaOutIR (Γ := [.u64, .f64]))))).failsP pool
+          (.let_ "n" (v# 0) (eaOutIR (Γ := [.u64, .f64])))))).failsP pool
         (.cons x .nil) =
     decide (N.evalP pool (.cons (bits64 x) (.cons x .nil)) = 0xffffffffffffffff#64) := by
   simp only [Exp.failsP, Exp.evalP, Env.get, Exp.failsP_of_hasFail pool _ hN, Bool.false_or,

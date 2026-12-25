@@ -29,36 +29,44 @@ set_option exponentiation.threshold 2000
 
 /-- The sign word of `V` and `lgOut V E`, from the registers of `V` and the word of `E`. -/
 def gLgOut (c : ℕ × ℕ × ℕ) (V : List ℕ) (E : ℕ) : Gen (ℕ × ℕ) := do
-  let sa ← gAbs c V
-  let p ← gLg256 c.2.2 sa.2
-  let k124 ← Gen.emit (.const (ow 124))
-  let s1 ← gSubW c p k124
-  let mg ← gPow2 c s1 8
-  let ap ← gAdd c sa.2 mg
-  let am ← subLimbs c.1 c.2.1 sa.2 mg
-  let k53 ← Gen.emit (.const (ow 53))
-  let k ← gSubW c p k53
-  let hi ← gShrVar c ap k 8
-  let lo ← gShrVar c (am.take 8) k 8
-  let k32 ← Gen.emit (.shl (hi.getD 1 0) 32)
-  let hiw ← Gen.emit (.or (hi.getD 0 0) k32)
-  let l32 ← Gen.emit (.shl (lo.getD 1 0) 32)
-  let low ← Gen.emit (.or (lo.getD 0 0) l32)
-  let d ← Gen.emit (.xor hiw low)
-  let ne ← Gen.emit (.ltu c.2.2 d)
-  let pE ← Gen.emit (.add p E)
-  let k1215 ← Gen.emit (.const (ow 1215))
-  let ovf ← Gen.emit (.ltu k1215 pE)
-  let k830 ← Gen.emit (.const (ow 830))
-  let se ← Gen.emit (.add pE k830)
-  let sh ← Gen.emit (.shl se 53)
-  let cell ← Gen.emit (.add sh low)
-  let kund ← Gen.emit (.const (ow und))
-  let r1 ← Gen.emit (.sel ne kund cell)
-  let kovf ← Gen.emit (.const (ow (2047 * 2 ^ 53)))
-  let r2 ← Gen.emit (.sel ovf kovf r1)
-  let lt ← Gen.emit (.ltu p k124)
-  let res ← Gen.emit (.sel lt kund r2)
+  let sa ⇐ Gen.noted "Round L = V*2^(E - 192): sign of V, and the cell" <|
+    Gen.noted "of |L| among 54-bit significands." <|
+    gAbs c V
+  let p ⇐ gLg256 c.2.2 sa.2
+  let k124 ⇐ Gen.noted "\nmargin mg = 2^(p - 124), p the leading bit of" <|
+    Gen.noted "|V|, bounds the error of |V|" <|
+    Gen.emit (.const (ow 124))
+  let s1 ⇐ gSubW c p k124
+  let mg ⇐ gPow2 c s1 8
+  let ap ⇐ gAdd c sa.2 mg
+  let am ⇐ subLimbs c.1 c.2.1 sa.2 mg
+  let k53 ⇐ Gen.noted "hi, lo = (|V| + mg) and (|V| - mg), shifted down to 54 bits" <|
+    Gen.emit (.const (ow 53))
+  let k ⇐ gSubW c p k53
+  let hi ⇐ gShrVar c ap k 8
+  let lo ⇐ gShrVar c (am.take 8) k 8
+  let k32 ⇐ Gen.emit (.shl (hi.getD 1 0) 32)
+  let hiw ⇐ Gen.emit (.or (hi.getD 0 0) k32)
+  let l32 ⇐ Gen.emit (.shl (lo.getD 1 0) 32)
+  let low ⇐ Gen.emit (.or (lo.getD 0 0) l32)
+  let d ⇐ Gen.noted "ne: the interval meets a grid point, so the rounding cannot be decided" <|
+    Gen.emit (.xor hiw low)
+  let ne ⇐ Gen.emit (.ltu c.2.2 d)
+  let pE ⇐ Gen.noted "\nbinary exponent p + E - 192: from 1024 on the result overflows" <|
+    Gen.emit (.add p E)
+  let k1215 ⇐ Gen.emit (.const (ow 1215))
+  let ovf ⇐ Gen.emit (.ltu k1215 pE)
+  let k830 ⇐ Gen.emit (.const (ow 830))
+  let se ⇐ Gen.emit (.add pE k830)
+  let sh ⇐ Gen.emit (.shl se 53)
+  let cell ⇐ Gen.emit (.add sh low)
+  let kund ⇐ Gen.noted "The all-ones word means undecided; also when p < 124 (|V| too small)" <|
+    Gen.emit (.const (ow und))
+  let r1 ⇐ Gen.emit (.sel ne kund cell)
+  let kovf ⇐ Gen.emit (.const (ow (2047 * 2 ^ 53)))
+  let r2 ⇐ Gen.emit (.sel ovf kovf r1)
+  let lt ⇐ Gen.emit (.ltu p k124)
+  let res ⇐ Gen.emit (.sel lt kund r2)
   return (sa.1, res)
 
 private theorem limbs2 {vs : List (BitVec 64)} {l : List ℕ} {n v : ℕ} (h : LV vs l n v)
@@ -323,8 +331,8 @@ abbrev LgOutTy : Ty := .tup [.u64, .u64]
 /-- A path program followed by the output word, as MathriIR. -/
 def lgFin (Γ : List Ty) (P : Gen (List ℕ × ℕ)) : Exp Γ LgOutTy :=
   let G : Gen (ℕ × ℕ) := do
-    let v ← P
-    let c ← gCst
+    let v ⇐ P
+    let c ⇐ gCst
     gLgOut c v.1 v.2
   compileT stdPol (fun Γ' m σ =>
       .tcons ((σ (G 0).2.1).exp Γ' m) (.tcons ((σ (G 0).2.2).exp Γ' m) .tnil)) Γ (G 0).1
@@ -385,8 +393,8 @@ theorem lgAccIR_eval (pool : ℕ → Binary32) {D : PAccData} (hD : LgData D) {�
   set E := (lgV D w r wt).2 with hEd
   have hE : E < 2 ^ 12 := lgV_E D
   set G : Gen (ℕ × ℕ) := do
-    let v ← P
-    let c ← gCst
+    let v ⇐ P
+    let c ⇐ gCst
     gLgOut c v.1 v.2 with hGd
   -- the model's `V` is in range on every run of `P`
   have hV : |V| < 2 ^ 255 := by
@@ -396,7 +404,7 @@ theorem lgAccIR_eval (pool : ℕ → Binary32) {D : PAccData} (hD : LgData D) {�
       (fun o vs => Has vs o.1 (ow (if decide (V < 0) then 1 else 0)) ∧
         Has vs o.2 (ow (lgOut V E))) := by
     rw [hGd]
-    refine Spec.bind hP fun v => ?_
+    refine Spec.bind (Spec.named hP) fun v => ?_
     refine Spec.start fun vs1 ⟨hv1, hv2⟩ => ?_
     refine Spec.gen_step (gCst_spec ρ) (fun _ _ => trivial) fun c vs2 e2 hc => ?_
     exact Spec.last (gLgOut_spec ρ (c := c) (Vl := v.1) (er := v.2) (V := V) (E := E) hV hE)

@@ -42,18 +42,20 @@ def ksin (i8 : BitVec 32) (r : Binary64) : Binary64 :=
 
 /-- The coefficient `i` of the row that starts at the entry `a`. -/
 def cfIR {Γ : List Ty} (a : Exp Γ .u32) (i : BitVec 32) : Exp Γ .f64 :=
-  .ofBits64 (.table TS (.iadd a (.word i)))
+  .ofBits64 (.table "" TS (.iadd a (.word i)))
 
 /-- The kernel, with the row's first entry at variable 0 and `r` at variable 1. -/
 def ksinIR {Γ : List Ty} : Exp (.u32 :: .f64 :: Γ) .f64 :=
-  .let_ (.mul64 (v# 1) (v# 1))
-  (.let_ (.mul64 (v# 0) (v# 0))
-  (.let_ (.fma64 (cfIR (v# 2) 1#32) (v# 3) (cfIR (v# 2) 0#32))
-  (.let_ (.fma64 (cfIR (v# 3) 3#32) (v# 4) (cfIR (v# 3) 2#32))
-  (.let_ (.fma64 (cfIR (v# 4) 5#32) (v# 5) (cfIR (v# 4) 4#32))
-  (.let_ (.fma64 (cfIR (v# 5) 7#32) (v# 6) (cfIR (v# 5) 6#32))
-  (.let_ (.fma64 (v# 2) (v# 5) (v# 3))
-  (.let_ (.fma64 (v# 1) (v# 6) (v# 2))
+  .note (.rem "sin(pi*(j/64 + r)) by a degree-7 polynomial in r whose coefficients are row j;") <|
+  .note (.rem "Estrin's scheme on pairs.") <|
+  .let_ "r2" (.mul64 (v# 1) (v# 1))
+  (.let_ "r4" (.mul64 (v# 0) (v# 0))
+  (.let_ "p01" (.fma64 (cfIR (v# 2) 1#32) (v# 3) (cfIR (v# 2) 0#32))
+  (.let_ "p23" (.fma64 (cfIR (v# 3) 3#32) (v# 4) (cfIR (v# 3) 2#32))
+  (.let_ "p45" (.fma64 (cfIR (v# 4) 5#32) (v# 5) (cfIR (v# 4) 4#32))
+  (.let_ "p67" (.fma64 (cfIR (v# 5) 7#32) (v# 6) (cfIR (v# 5) 6#32))
+  (.let_ "lo" (.fma64 (v# 2) (v# 5) (v# 3))
+  (.let_ "hi" (.fma64 (v# 1) (v# 6) (v# 2))
     (.fma64 (v# 0) (v# 6) (v# 1)))))))))
 
 theorem ksinIR_eval {Γ : List Ty} (pool : Nat → Binary32) (i8 : BitVec 32) (r : Binary64)

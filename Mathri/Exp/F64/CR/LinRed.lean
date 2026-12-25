@@ -35,30 +35,35 @@ private theorem redE_P_lt {w I : ℕ} (hE' : w / 2 ^ 52 % 2048 ≤ 1032) (hI : I
 
 /-- `Y`, from the word `xb` of `x`: 5 limbs. -/
 def gRedEY (I xb : ℕ) : Gen (List ℕ) := do
-  let mask ← Gen.emit (.const 0xffffffff)
-  let one ← Gen.emit (.const 1)
-  let lo ← Gen.emit (.and xb mask)
-  let h0 ← Gen.emit (.shr xb 32)
-  let cm ← Gen.emit (.const 0xfffff)
-  let h1 ← Gen.emit (.and h0 cm)
-  let cb ← Gen.emit (.const 0x100000)
-  let hi ← Gen.emit (.add h1 cb)
-  let e0 ← Gen.emit (.shr xb 52)
-  let c7ff ← Gen.emit (.const 0x7ff)
-  let e ← Gen.emit (.and e0 c7ff)
-  let c967 ← Gen.emit (.const 967)
-  let s ← Gen.emit (.sub e c967)
-  let b ← Gen.emit (.shl s 2)
-  let T ← tabLimbs powTab b 0 3
-  let A ← mulLimbs mask [lo, hi] T
-  let Ic ← constLimbs I 5
-  let Q ← mulLimbs mask A Ic
+  let mask ⇐ Gen.noted "Reduction of the accurate path: Y = (x/log2 + 2048) * 2^128, from below."
+      (Gen.noted "m = hi:lo, the 53-bit significand of x." (Gen.emit (.const 0xffffffff)))
+  let one ⇐ Gen.emit (.const 1)
+  let lo ⇐ Gen.emit (.and xb mask)
+  let h0 ⇐ Gen.emit (.shr xb 32)
+  let cm ⇐ Gen.emit (.const 0xfffff)
+  let h1 ⇐ Gen.emit (.and h0 cm)
+  let cb ⇐ Gen.emit (.const 0x100000)
+  let hi ⇐ Gen.emit (.add h1 cb)
+  let e0 ⇐ Gen.noted "\ns = exponent field - 967."
+      (Gen.emit (.shr xb 52))
+  let c7ff ⇐ Gen.emit (.const 0x7ff)
+  let e ⇐ Gen.emit (.and e0 c7ff)
+  let c967 ⇐ Gen.emit (.const 967)
+  let s ⇐ Gen.emit (.sub e c967)
+  let b ⇐ Gen.emit (.shl s 2)
+  let T ⇐ Gen.noted "A = m * 2^s, with 2^s read from a table of powers of two."
+      (tabLimbs "" powTab b 0 3)
+  let A ⇐ mulLimbs mask [lo, hi] T
+  let Ic ⇐ Gen.noted "Q = A * I, where I is about 2^148/log 2."
+      (constLimbs I 5)
+  let Q ⇐ mulLimbs mask A Ic
   let P := (Q.drop 4).take 5
-  let h139 ← constLimbs (2 ^ 139) 5
-  let pl ← addRow mask none h139 P
-  let h139m ← constLimbs (2 ^ 139 - 2) 5
-  let mi ← subLimbs mask one h139m P
-  let sg ← Gen.emit (.shr xb 63)
+  let h139 ⇐ Gen.noted "\nP = floor(Q / 2^128). Y = 2^139 + P for x > 0,"
+      (Gen.noted "and 2^139 - 2 - P for x < 0; select by the sign bit." (constLimbs (2 ^ 139) 5))
+  let pl ⇐ addRow mask none h139 P
+  let h139m ⇐ constLimbs (2 ^ 139 - 2) 5
+  let mi ⇐ subLimbs mask one h139m P
+  let sg ⇐ Gen.emit (.shr xb 63)
   selLimbs sg (mi.take 5) (pl.take 5)
 
 theorem gRedEY_spec (ρ₀ : Env Γ₀) {I xb : ℕ} {W : BitVec 64} (hI : AE64Inst I)

@@ -240,13 +240,13 @@ theorem zc_mem {a : ℕ} (h : zIdxM a < 28) :
 def gZsel (a : ℕ) : ℕ → List (ℕ × ℕ) → Gen ℕ
   | i, [] => Gen.emit (.const (ow i))
   | i, r :: l => do
-      let rest ← gZsel a (i + 1) l
-      let lo ← Gen.emit (.const (ow r.1))
-      let hi ← Gen.emit (.const (ow r.2))
-      let o1 ← Gen.emit (.ltu a lo)
-      let o2 ← Gen.emit (.ltu hi a)
-      let out ← Gen.emit (.or o1 o2)
-      let ci ← Gen.emit (.const (ow i))
+      let rest ⇐ gZsel a (i + 1) l
+      let lo ⇐ Gen.emit (.const (ow r.1))
+      let hi ⇐ Gen.emit (.const (ow r.2))
+      let o1 ⇐ Gen.emit (.ltu a lo)
+      let o2 ⇐ Gen.emit (.ltu hi a)
+      let out ⇐ Gen.emit (.or o1 o2)
+      let ci ⇐ Gen.emit (.const (ow i))
       Gen.emit (.sel out rest ci)
 
 theorem gZsel_spec (ρ₀ : Env Γ₀) {a A : ℕ} (hA : A < 2 ^ 64) :
@@ -326,17 +326,21 @@ def zzTab : List (BitVec 64) :=
 
 /-- The value of the cell of index `idx` at `-xa` (`xa` the limbs of `|x|`). -/
 def gZ (c : ℕ × ℕ × ℕ) (idx : ℕ) (xa : List ℕ) : Gen (List ℕ) := do
-  let s ← Gen.emit (.tab zsTab idx)
-  let p ← gPow2 c s 8
-  let X ← mulLimbs c.1 xa p
-  let k8 ← Gen.emit (.const (ow 8))
-  let cb ← Gen.emit (.mul idx k8)
-  let C ← tabLimbs zcTab cb 0 8
-  let t ← gSAdd c (X.take 8) C
-  let u ← gNeg c t
-  let su ← gAbs c u
-  let k248 ← Gen.emit (.const (ow 248))
-  let base ← Gen.emit (.mul idx k248)
+  let s ⇐ Gen.noted "Zero cell idx at -|x|: u = x*2^s - C (fixed" <|
+    Gen.noted "point, 2^-192), C/2^s near a zero" <|
+    Gen.emit (.tab "" zsTab idx)
+  let p ⇐ gPow2 c s 8
+  let X ⇐ mulLimbs c.1 xa p
+  let k8 ⇐ Gen.emit (.const (ow 8))
+  let cb ⇐ Gen.emit (.mul idx k8)
+  let C ⇐ tabLimbs "" zcTab cb 0 8
+  let t ⇐ gSAdd c (X.take 8) C
+  let u ⇐ gNeg c t
+  let su ⇐ gAbs c u
+  let k248 ⇐ Gen.noted "\nHorner's scheme in u over the 31" <|
+    Gen.noted "coefficients of the cell (31 * 8 words)" <|
+    Gen.emit (.const (ow 248))
+  let base ⇐ Gen.emit (.mul idx k248)
   gFhor c zzTab base su.1 su.2 0 30
 
 private theorem zVal_eq {z : List ℤ} (hz : ZGood z) (u : ℤ) : zVal z u = fhor u

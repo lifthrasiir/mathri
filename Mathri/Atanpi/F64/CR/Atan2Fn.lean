@@ -59,8 +59,10 @@ theorem a2pAccWIR_eval (pool : Nat → Binary32) {D : A2AccData} (hL : A2LinOK D
 `wa`, `wb`, `code` as a binary64, or a failure when it is `0`. -/
 def a2pAccBodyIR (w : Exp [.u64, .u64, .u64] .u64) : Exp [.u64, .u64, .u64, .f64, .f64] .f64 :=
   -- [word, wa, wb, code, x, |y|]
-  .let_ (.call (ps := [.u64, .u64, .u64]) "atan2pi_accurate_word" .dontCare w
-      (.tcons (v# 2) (.tcons (v# 1) (.tcons (v# 0) .tnil))))
+  .let_ "word" (.note (.rem "Accurate path: the word of the result, 0 when it cannot decide.")
+      (.call (ps := [.u64, .u64, .u64]) (params := ["code", "wb", "wa"])
+        "atan2pi_accurate_word" .dontCare w
+      (.tcons (v# 2) (.tcons (v# 1) (.tcons (v# 0) .tnil)))))
     (.ite (.ult (.word 0#64) (v# 0)) (.ofBits64 (v# 0))
       (.fail (ps := [.f64, .f64]) (.tcons (v# 5) (.tcons (v# 4) .tnil))))
 
@@ -68,15 +70,18 @@ def a2pAccBodyIR (w : Exp [.u64, .u64, .u64] .u64) : Exp [.u64, .u64, .u64, .f64
 def a2pTail64CRIR (fm : Bool) (W : A64CRWords) (w : Exp [.u64, .u64, .u64] .u64) {Γ : List Ty} :
     Exp (Tail64Ctx Γ) .f64 :=
   -- [l, h, A, B, xpos, inv, |y|, x, …]
-  .unpack (ap64MulZIR fm (a2FastIR fm W))
+  .unpack (names := ["h", "l"]) (ap64MulZIR fm (a2FastIR fm W))
   -- [e, l, h, …]
-  (.let_ (.mul64 (v# 1) (.f64 wE62))
+  (.let_ "e" (.note (.rem "Ziv test on the fast (h, l) ~ atan2/pi: e = l*2^-62.")
+      (.mul64 (v# 1) (.f64 wE62)))
   -- [lb, e, l, h, …]
-  (.let_ (.add64 (v# 2) (.sub64 (v# 1) (v# 0)))
+  (.let_ "lb" (.add64 (v# 2) (.sub64 (v# 1) (v# 0)))
   -- [ub, lb, e, l, h, A, B, xpos, inv, |y|, x, …]
-  (.let_ (.add64 (v# 3) (.add64 (v# 2) (v# 1)))
+  (.let_ "ub" (.add64 (v# 3) (.add64 (v# 2) (v# 1)))
   (.ite (.ult (.word 0#64) (.xor (.bits64 (v# 1)) (.bits64 (v# 0))))
-    (.call (ps := [.f64, .f64, .u64, .u64, .u64]) "atan2pi_accurate" .cold (a2pAccBodyIR w)
+    (.note (.rem "h + (l - e) and h + (l + e) differ: the accurate path.") <|
+      .call (ps := [.f64, .f64, .u64, .u64, .u64]) (params := ["ay", "x", "code", "wb", "wa"])
+        "atan2pi_accurate" .cold (a2pAccBodyIR w)
       (.tcons (v# 9) (.tcons (v# 10) (.tcons (a2CodeIR (v# 7) (v# 8))
         (.tcons (.bits64 (v# 6)) (.tcons (.bits64 (v# 5)) .tnil))))))
     (v# 1)))))
@@ -171,15 +176,15 @@ theorem a2pTail64CRIR_ok (W : A64CRWords) (w : Exp [.u64, .u64, .u64] .u64) :
     iteF h
     rfl
 
-private theorem unpack_fails {Γ : List Ty} {ts : List Ty} {t : Ty} (c : Exp Γ (.tup ts))
+private theorem unpack_fails {nms : List String} {Γ : List Ty} {ts : List Ty} {t : Ty} (c : Exp Γ (.tup ts))
     (b : Exp (ts.reverseAux Γ) t) (ρ : Env Γ) :
-    (Exp.unpack c b).failsP a64Pool ρ =
+    (Exp.unpack c b nms).failsP a64Pool ρ =
       (c.failsP a64Pool ρ || b.failsP a64Pool (Env.pushT (c.evalP a64Pool ρ) ρ)) :=
   rfl
 
-private theorem let_nf {Γ : List Ty} {s t : Ty} (e : Exp Γ s) (b : Exp (s :: Γ) t)
+private theorem let_nf {nm : String} {Γ : List Ty} {s t : Ty} (e : Exp Γ s) (b : Exp (s :: Γ) t)
     (he : e.hasFail = false) (ρ : Env Γ) :
-    (Exp.let_ e b).failsP a64Pool ρ = b.failsP a64Pool (.cons (e.evalP a64Pool ρ) ρ) := by
+    (Exp.let_ nm e b).failsP a64Pool ρ = b.failsP a64Pool (.cons (e.evalP a64Pool ρ) ρ) := by
   simp [Exp.failsP, Exp.failsP_of_hasFail a64Pool e he]
 
 private theorem ite_nfT {Γ : List Ty} {t : Ty} (c : Exp Γ .bool) (a b : Exp Γ t)
@@ -192,10 +197,10 @@ private theorem ite_nfF {Γ : List Ty} {t : Ty} (c : Exp Γ .bool) (a b : Exp Γ
     (Exp.ite c a b).failsP a64Pool ρ = b.failsP a64Pool ρ := by
   simp [Exp.failsP, Exp.failsP_of_hasFail a64Pool c hc, h]
 
-private theorem call_nf {Γ ps : List Ty} {t : Ty} (name : String) (hint : Inline)
+private theorem call_nf {prm : List String} {Γ ps : List Ty} {t : Ty} (name : String) (hint : Inline)
     (body : Exp (ps.reverseAux []) t) (args : Exp Γ (.tup ps)) (ha : args.hasFail = false)
     (ρ : Env Γ) :
-    (Exp.call name hint body args).failsP a64Pool ρ =
+    (Exp.call name hint body args prm).failsP a64Pool ρ =
       body.failsP a64Pool (Env.pushT (args.evalP a64Pool ρ) .nil) := by
   simp [Exp.failsP, Exp.failsP_of_hasFail a64Pool args ha]
 
@@ -213,6 +218,7 @@ theorem a2pTail64CRIR_fails (W : A64CRWords) (w : Exp [.u64, .u64, .u64] .u64)
   by_cases h : 0 < (bits64 (ap64Ziv (a2pFastZ fm W A B xp iv)).1 ^^^
       bits64 (ap64Ziv (a2pFastZ fm W A B xp iv)).2).toNat
   · refine (ite_nfT _ _ _ (by rfl) _ (by exact decide_eq_true h)).trans ?_
+    rw [Exp.failsP]
     refine (call_nf _ _ _ _ (by rfl) _).trans ?_
     show (a2pAccBodyIR w).failsP a64Pool (.cons (bits64 A) (.cons (bits64 B)
       (.cons ((a2CodeIR (v# 7) (v# 8)).evalP a64Pool _) (.cons xv (.cons yv .nil))))) = _

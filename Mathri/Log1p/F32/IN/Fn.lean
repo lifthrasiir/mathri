@@ -57,34 +57,41 @@ noncomputable def lpInF (m : Mode) (W : CPWords) (E : List (Nat × Nat)) (x : Bi
 def lpSTailIR {Γ : List Ty} (H : ExHash) (E : List (Nat × Nat)) (k : Exp (.u32 :: .u32 :: Γ) .f64) :
     Exp (.u32 :: .u32 :: Γ) (.tup [.f32, .f32]) :=
   match E with
-  | [] => .let_ k tail2IR
+  | [] => .let_ "y" k tail2IR
   | _ :: _ =>
-    .let_ (.ite (.eq (.table (cpKeys H E) (cpSlotIR H)) (v# 0))
-        (.let_ (.ofBits64 (.table (cpVals H E) (cpSlotIR H)))
+    .note (.rem "If x is listed, take the ends from the stored value z, with the sign of x.") <|
+    .let_ "y" (.ite (.eq (.table "" (cpKeys H E) (cpSlotIR H)) (v# 0))
+        (.let_ "z" (.ofBits64 (.table "" (cpVals H E) (cpSlotIR H)))
           (.ite (.expect (.ult (v# 1) (v# 2)) false) (.neg64 (v# 0)) (v# 0)))
         k)
       tail2IR
 
 /-- The MathriIR of `mathri_log1pf_in`. -/
 def lpInIR (W : CPWords) (E : List (Nat × Nat)) (H : ExHash) : Exp [.f32] (.tup [.f32, .f32]) :=
+  .note (.rem "Interval [lo, hi] enclosing log(1 + x), in every rounding mode.") <|
   -- [ux, x]
-  .let_ (.bits (v# 0))
+  .let_ "ux" (.bits (v# 0))
   -- [ax, ux, x]
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
   -- [fast, ax, ux, x]
-  (.let_ (.and
+  (.note (.rem "One test for the fast path: 2^-25 <= |x| < inf and x > -1.") <|
+   .let_ "fast" (.and
       (.ite (.ult (.isub (v# 0) (.word 0x33000000#32)) (.word 0x4c800000#32)) (.word 1#32) (.word 0#32))
       (.ite (.ult (v# 1) (.word 0xbf800000#32)) (.word 1#32) (.word 0#32)))
   (.ite (.eq (v# 0) (.word 1#32))
-    -- [s, fast, ax, ux, x], then [ux, s, fast, ax, ux, x]
-    (.let_ (.isub (.word 0#32) (.shr (v# 2) 31))
-      (.let_ (v# 3) (lpSTailIR H E (lpKerIR W))))
-    (.ite (.ult (.isub (v# 1) (.word 1#32)) (.word 0x32ffffff#32))
+    -- [sw, fast, ax, ux, x], then [ux, sw, fast, ax, ux, x]
+    (.note (.rem "sw: all ones for negative x, else zero.") <|
+     .let_ "sw" (.isub (.word 0#32) (.shr (v# 2) 31))
+      (.let_ "" (v# 3) (lpSTailIR H E (lpKerIR W))))
+    (.note (.rem "\n0 < |x| < 2^-25. For x = 2^-149 the result is [0, 2^-149]; else the ends of") <|
+     .note (.rem "x*(1 -+ 2^-26), on the same side of the binary32 grid as log(1 + x).") <|
+     .ite (.ult (.isub (v# 1) (.word 1#32)) (.word 0x32ffffff#32))
       (.ite (.eq (v# 2) (.word 1#32)) (endsWIR 0#32 1#32)
-        (.let_ (.mul64 (.ext (v# 3))
+        (.let_ "y" (.mul64 (.ext (v# 3))
             (.ite (.ult (v# 2) (.word 0x80000000#32)) (.f64 wTp) (.f64 wTinyAt)))
           tail2IR))
-      (.ite (.eq (v# 2) (.word 0x7f800000#32)) (.tcons (v# 3) (.tcons (v# 3) .tnil))
+      (.note (.rem "\n+inf, then x = -1: [-inf, -inf], then +-0: [x, x], else [NaN, NaN].") <|
+       .ite (.eq (v# 2) (.word 0x7f800000#32)) (.tcons (v# 3) (.tcons (v# 3) .tnil))
         (.ite (.eq (v# 2) (.word 0xbf800000#32)) (endsWIR 0xff800000#32 0xff800000#32)
           (.ite (.eq (v# 1) (.word 0#32)) (.tcons (v# 3) (.tcons (v# 3) .tnil))
             (endsWIR 0x7fc00000#32 0x7fc00000#32))))))))

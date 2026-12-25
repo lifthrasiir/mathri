@@ -115,15 +115,17 @@ noncomputable def erfcCRF (m : Mode) (WE : ErfWords) (TE : List (BitVec 64)) (W 
 /-- The kernel of `7/16 ≤ a < 10.0625`, in the context `[ax, …]`. -/
 def erfcPosIR (TE : List (BitVec 64)) (W : ErfcWords) {Γ : List Ty} : Exp (.u32 :: Γ) .f64 :=
   -- za: [za, ax, …]
-  .let_ (.ext (.ofBits (v# 0))) <|
+  .note (.rem "erfc(a) for 7/16 <= a < 10.0625: exp(-a^2) times a polynomial for erfcx(a).\nza = a in binary64, i = cell of a, h = za - center (exact).") <|
+  .let_ "za" (.ext (.ofBits (v# 0))) <|
   -- i: [i, za, ax, …]
-  .let_ (.let_ (v# 1) erfIdxIR) <|
+  .let_ "i" (.let_ "" (v# 1) erfIdxIR) <|
   -- h: [h, i, za, ax, …]
-  .let_ (.sub64 (v# 1) (.ofBits64 (.table W.C (v# 0)))) <|
+  .let_ "h" (.sub64 (v# 1) (.ofBits64 (.table "" W.C (v# 0)))) <|
   -- P: [P, h, i, za, ax, …]
-  .let_ (hornerTIR (v# 0) (v# 1) W.T) <|
+  .note (.rem "P ~ erfcx(a) = exp(a^2)*erfc(a), degree 8 on the cell; E ~ exp(-za*za).") <|
+  .let_ "P" (hornerTIR (v# 0) (v# 1) W.T) <|
   -- E: [E, P, …]
-  .let_ (.let_ (.neg64 (.mul64 (v# 3) (v# 3))) (Exp.expEIR TE)) <|
+  .let_ "E" (.let_ "X" (.neg64 (.mul64 (v# 3) (v# 3))) (Exp.expEIR TE)) <|
   .mul64 (v# 0) (v# 1)
 
 theorem erfcPosIR_evalM (m : Mode) (TE : List (BitVec 64)) (W : ErfcWords) {Γ : List Ty}
@@ -137,9 +139,12 @@ theorem erfcPosIR_evalM (m : Mode) (TE : List (BitVec 64)) (W : ErfcWords) {Γ :
 def erfcValIR (WE : ErfWords) (TE : List (BitVec 64)) (W : ErfcWords) {Γ : List Ty} :
     Exp (.u32 :: Γ) .f64 :=
   -- ax: [ax, ux, …]
-  .let_ (.and (v# 0) (.word 0x7fffffff#32)) <|
+  .note (.rem "erfc(x) of a finite x as a binary64, to be rounded once to binary32.") <|
+  .let_ "ax" (.and (v# 0) (.word 0x7fffffff#32)) <|
+  .note (.rem "0 < |x| < 2^-26: a value just below or above 1, on the right side of it") <|
   .ite (.ult (.isub (v# 0) (.word 1#32)) (.word (BitVec.ofNat 32 wNear0)))
     (.opq64 (.ite (.ult (v# 1) (.word 0x80000000#32)) (.f64 Erf.wOneM) (.f64 wOneP))) <|
+  .note (.rem "x >= 0: 1 - K(a) (K the kernel of erff), E*P or tiny. x < 0: 1 + K(a) or 2.") <|
   .ite (.ult (v# 1) (.word 0x80000000#32))
     (.ite (.ult (v# 0) (.word (BitVec.ofNat 32 Erf.wSmall)))
       (.sub64 (.f64 wOne) (erfKerIR WE))
@@ -161,13 +166,16 @@ theorem erfcValIR_evalM (m : Mode) (WE : ErfWords) (TE : List (BitVec 64)) (W : 
 /-- The MathriIR of `mathri_erfcf_cr`. -/
 def erfcCRIR (WE : ErfWords) (TE : List (BitVec 64)) (W : ErfcWords) (X : List (Nat × Nat))
     (H : ExHash) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
+  .note (.rem "erfcf(x), correctly rounded in every rounding mode.") <|
+  .let_ "ux" (.bits (v# 0))
   (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
-    (cpExcIR H X (.rnd (erfcValIR WE TE W)))
+    (.note (.rem "Finite x: round the binary64 value, or the value listed for x if x is\none of the hard cases (a hash table on the word of x).")
+      (cpExcIR H X (.rnd (erfcValIR WE TE W))))
+    (.note (.rem "+inf gives +0, -inf gives 2, NaN gives NaN")
     (.ite (.eq (v# 0) (.word 0x7f800000#32))
       (.ofBits (.word 0x00000000#32))
       (.ite (.eq (v# 0) (.word 0xff800000#32)) (.ofBits (.word 0x40000000#32))
-        (.ofBits (.word 0x7fc00000#32)))))
+        (.ofBits (.word 0x7fc00000#32))))))
 
 /-- The program. -/
 def erfcCRFn (WE : ErfWords) (TE : List (BitVec 64)) (W : ErfcWords) (X : List (Nat × Nat))

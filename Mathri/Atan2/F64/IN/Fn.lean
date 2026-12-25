@@ -88,25 +88,29 @@ variable {Γ : List Ty}
 
 /-- The ends `[w, w⁺]` of the word `w`. -/
 def a2UpIR (w : Nat) : Exp Γ (.tup [.f64, .f64]) :=
-  .let_ (.f64 w) (a2PairIR (v# 0) (.ofBits64 (.iadd (.bits64 (v# 0)) (.word 1#64))))
+  .let_ "w" (.f64 w) (a2PairIR (v# 0) (.ofBits64 (.iadd (.bits64 (v# 0)) (.word 1#64))))
 
 /-- The accurate path's call on `[d, y, l, h, A, B, xpos, inv, …]`: the binary64 of the word program
 `w` on `wa`, `wb` and the code. -/
 def a2AccInIR (w : Exp [.u64, .u64, .u64] .u64) :
     Exp (.f64 :: .f64 :: .f64 :: .f64 :: Tail64Ctx Γ) .f64 :=
-  .call (ps := [.u64, .u64, .u64]) "atan2_in_accurate" .cold (.ofBits64 w)
+  .note (.rem "The fast path does not decide: take the accurate (truncated) path.") <|
+  .call (ps := [.u64, .u64, .u64]) (params := ["code", "wb", "wa"]) "atan2_in_accurate" .cold
+    (.ofBits64 w)
     (.tcons (a2CodeIR (v# 6) (v# 7)) (.tcons (.bits64 (v# 5)) (.tcons (.bits64 (v# 4)) .tnil)))
 
 /-- **The tail of `atan2_in`**, around the accurate path's word program `w`. -/
 def a2TailInIR (fm : Bool) (W : A64CRWords) (w : Exp [.u64, .u64, .u64] .u64) :
     Exp (Tail64Ctx Γ) (.tup [.f64, .f64]) :=
-  .unpack (Mathri.Atan.arcEndsIR
+  .unpack (names := ["lo", "hi"]) (Mathri.Atan.arcEndsIR
     -- [l, h, A, B, xpos, inv, …]
-    (.unpack (a2FastIR fm W)
+    (.unpack (names := ["h", "l"]) (a2FastIR fm W)
     -- [y, l, h, …]
-    (.let_ (.add64 (v# 1) (v# 0))
+    (.let_ "y" (.note
+        (.rem "y + d = h + l; d above 2^-62*|y| decides on which side of y the value is.")
+      (.add64 (v# 1) (v# 0)))
     -- [d, y, l, h, A, B, xpos, inv, …]
-    (.let_ (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
+    (.let_ "d" (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
       (.ite (.lt64 (.mul64 (.ofBits64 (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)))
             (.f64 Mathri.Exp2.wE62))
           (.ofBits64 (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))))
@@ -119,39 +123,45 @@ def a2GenInIR (tn : ∀ {Γ' : List Ty}, Exp (Tiny64Ctx Γ') (.tup [.f64, .f64])
     (tl : ∀ {Γ' : List Ty}, Exp (Tail64Ctx Γ') (.tup [.f64, .f64])) :
     Exp (.u64 :: .u64 :: .u64 :: Γ) (.tup [.f64, .f64]) :=
   -- [inv, ux, ax, ay]
-  .let_ (.ult (v# 1) (v# 2))
+  .note (.rem "General case: order |x|, |y| so that mn <= mx; inv: |y| > |x|.") <|
+  .let_ "inv" (.ult (v# 1) (v# 2))
   -- [mn, inv, ux, ax, ay]
-  (.let_ (.ite (v# 0) (v# 2) (v# 3))
+  (.let_ "mn" (.ite (v# 0) (v# 2) (v# 3))
   -- [mx, mn, inv, ux, ax, ay]
-  (.let_ (.ite (v# 1) (v# 4) (v# 3))
+  (.let_ "mx" (.ite (v# 1) (v# 4) (v# 3))
   -- [xpos, mx, mn, inv, ux, ax, ay]
-  (.let_ (.ult (v# 3) (.word 0x8000000000000000#64))
+  (.let_ "xpos" (.ult (v# 3) (.word 0x8000000000000000#64))
   -- [sc, xpos, mx, mn, inv, …]
-  (.let_ (.ult (v# 1) (.word (BitVec.ofNat 64 wScT)))
+  (.note (.rem "Scale both by 2^968 (exact) when b is tiny, so that they become normal.") <|
+  .let_ "sc" (.ult (v# 1) (.word (BitVec.ofNat 64 wScT)))
   -- [a, sc, xpos, mx, mn, inv, …]
-  (.let_ (.ite (v# 0) (.mul64 (.ofBits64 (v# 3)) (.f64 wSc)) (.ofBits64 (v# 3)))
+  (.let_ "a" (.ite (v# 0) (.mul64 (.ofBits64 (v# 3)) (.f64 wSc)) (.ofBits64 (v# 3)))
   -- [b, a, sc, xpos, mx, mn, inv, …]
-  (.let_ (.ite (v# 1) (.mul64 (.ofBits64 (v# 3)) (.f64 wSc)) (.ofBits64 (v# 3)))
+  (.let_ "b" (.ite (v# 1) (.mul64 (.ofBits64 (v# 3)) (.f64 wSc)) (.ofBits64 (v# 3)))
   -- [aw, b, a, sc, xpos, mx, mn, inv, …]
-  (.let_ (.bits64 (v# 1))
+  (.note
+    (.rem "\nUnless a/b <= about 2^-55, give A, B with B in [1/2, 1) and A/B = a/b to the tail.") <|
+  .let_ "aw" (.bits64 (v# 1))
   -- [bw, aw, b, a, sc, xpos, mx, mn, inv, …]
-  (.let_ (.bits64 (v# 1))
+  (.let_ "bw" (.bits64 (v# 1))
   (.ite (.ult (.isub (v# 0) (v# 1)) (.word (BitVec.ofNat 64 wTiny)))
-    (.let_ (.ofBits64 (v# 9)) (.let_ (.ofBits64 (v# 12)) (.let_ (v# 10) (.let_ (v# 8)
-      (.let_ (a2NormIR (v# 4) (v# 4)) (.let_ (a2NormIR (v# 6) (v# 5)) tl))))))
-    (.ite (v# 5) (.ite (v# 8) (a2UpIR wPI2h) tn)
+    (.let_ "x" (.ofBits64 (v# 9)) (.let_ "ay" (.ofBits64 (v# 12)) (.let_ "" (v# 10) (.let_ "" (v# 8)
+      (.let_ "B" (a2NormIR (v# 4) (v# 4)) (.let_ "A" (a2NormIR (v# 6) (v# 5)) tl))))))
+    (.note (.rem "a/b tiny: the tiny branch for x > 0 and |y| <= |x|, else ends at pi/2 or pi.") <|
+    .ite (v# 5) (.ite (v# 8) (a2UpIR wPI2h) tn)
       (.ite (v# 8) (a2UpIR wPI2h) (a2UpIR wPIh))))))))))))
 
 /-- The magnitude's ends, in a context `[ax, ay, ux, …]`. -/
 def a2MagInIR (gen : ∀ {Γ' : List Ty}, Exp (.u64 :: .u64 :: .u64 :: Γ') (.tup [.f64, .f64])) :
     Exp (.u64 :: .u64 :: .u64 :: Γ) (.tup [.f64, .f64]) :=
+  .note (.rem "Ends of the magnitude: infinities and zeros first, else the general case.") <|
   .ite (.ult (v# 1) (.word 0x7ff0000000000000#64))
     (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
       (.ite (.ult (v# 1) (.word 1#64))
         (.ite (.ult (v# 2) (.word 0x8000000000000000#64))
           (a2PairIR (.f64 wZero64) (.f64 wZero64)) (a2UpIR wPIh))
         (.ite (.ult (v# 0) (.word 1#64)) (a2UpIR wPI2h)
-          (.let_ (v# 1) (.let_ (v# 1) (.let_ (v# 4) gen)))))
+          (.let_ "" (v# 1) (.let_ "" (v# 1) (.let_ "" (v# 4) gen)))))
       (.ite (.ult (v# 2) (.word 0x8000000000000000#64))
         (a2PairIR (.f64 wZero64) (.f64 wZero64)) (a2UpIR wPIh)))
     (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64)) (a2UpIR wPI2h)
@@ -168,16 +178,17 @@ def a2NegIR {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
 def atan2InIR (gen : ∀ {Γ' : List Ty}, Exp (.u64 :: .u64 :: .u64 :: Γ') (.tup [.f64, .f64])) :
     Exp [.f64, .f64] (.tup [.f64, .f64]) :=
   -- [uy, x, y], [ux, uy, x, y], [ay, ux, uy, x, y], [ax, ay, ux, uy, x, y]
-  .let_ (.bits64 (v# 1))
-  (.let_ (.bits64 (v# 1))
-  (.let_ (.and (v# 1) (.word 0x7fffffffffffffff#64))
-  (.let_ (.and (v# 1) (.word 0x7fffffffffffffff#64))
+  .note (.rem "[lo, hi] of atan2(y, x): magnitude ends, swapped and negated for negative y.") <|
+  .let_ "uy" (.bits64 (v# 1))
+  (.let_ "ux" (.bits64 (v# 1))
+  (.let_ "ay" (.and (v# 1) (.word 0x7fffffffffffffff#64))
+  (.let_ "ax" (.and (v# 1) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (v# 1) (.word 0x7ff0000000000001#64))
     (.ite (.ult (v# 0) (.word 0x7ff0000000000001#64))
       (.ite (.ult (v# 3) (.word 0x8000000000000000#64)) (a2MagInIR gen)
-        (.unpack (a2MagInIR gen) a2NegIR))
-      (.let_ (.ofBits64 (.word 0x7ff8000000000000#64)) (a2PairIR (v# 0) (v# 0))))
-    (.let_ (.ofBits64 (.word 0x7ff8000000000000#64)) (a2PairIR (v# 0) (v# 0)))))))
+        (.unpack (names := ["lo", "hi"]) (a2MagInIR gen) a2NegIR))
+      (.let_ "nan" (.ofBits64 (.word 0x7ff8000000000000#64)) (a2PairIR (v# 0) (v# 0))))
+    (.let_ "nan" (.ofBits64 (.word 0x7ff8000000000000#64)) (a2PairIR (v# 0) (v# 0)))))))
 
 /-! ## The programs compute the models -/
 

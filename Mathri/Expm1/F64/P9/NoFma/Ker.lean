@@ -49,9 +49,9 @@ def ker9NIR (T : List (BitVec 64)) {Γ : List Ty} {τ : Ty}
     (c : Exp (.f64 :: .f64 :: .f64 :: .u64 :: .u64 :: .f64 :: Γ) τ) : Exp (.u64 :: .f64 :: Γ) τ :=
   tab1IR T
     -- w: [w, t, i, v, y, …]
-    (.let_ (.mul64 (v# 3) (v# 3))
+    (.let_ "w" (.mul64 (v# 3) (v# 3))
     -- q: [q, w, t, i, v, y, …]
-    (.let_ (.add64 (v# 4) (.mul64 (v# 0) (.add64 (.f64 wQC2) (.mul64 (v# 4)
+    (.let_ "q" (.add64 (v# 4) (.mul64 (v# 0) (.add64 (.f64 wQC2) (.mul64 (v# 4)
         (.add64 (.f64 wQC3) (.mul64 (v# 4) (.f64 wQC4))))))) c))
 
 /-- `q` with its roundings, relatively. -/
@@ -199,13 +199,13 @@ def ker9NE (T : List (BitVec 64)) : M1Ker where
   x := .succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))
   ir := fun c =>
     -- s: [s, x]
-    .let_ (.add64 (.mul64 (v# 0) (.f64 wQInv)) (.f64 wSH52))
+    .let_ "s" (.add64 (.mul64 (v# 0) (.f64 wQInv)) (.f64 wSH52))
     -- k: [k, s, x]
-    (.let_ (.sub64 (v# 0) (.f64 wSH52))
+    (.let_ "k" (.sub64 (v# 0) (.f64 wSH52))
     -- y: [y, k, s, x]
-    (.let_ (.sub64 (.sub64 (v# 2) (.mul64 (v# 0) (.f64 wPnL2H))) (.mul64 (v# 0) (.f64 wPnL2L)))
+    (.let_ "y" (.sub64 (.sub64 (v# 2) (.mul64 (v# 0) (.f64 wPnL2H))) (.mul64 (v# 0) (.f64 wPnL2L)))
     -- v: [v, y, k, s, x]
-    (.let_ (.bits64 (v# 2)) (ker9NIR T c))))
+    (.let_ "v" (.bits64 (v# 2)) (ker9NIR T c))))
   env := fun x =>
     let s := x * d64 wQInv + d64 wSH52
     let k := s - d64 wSH52

@@ -33,18 +33,22 @@ noncomputable def mainP (W : L64Words) (x : Binary64) : Binary64 × Binary64 :=
 
 /-- `mainP` on `[ax, x, …]`. -/
 def mainPIR (W : L64Words) {Γ : List Ty} : Exp (.u64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
+  .note (.rem "Main path: X + T = 1 + x exactly, so log10(1 + x) = log10(2) * log2(X + T).") <|
+  .note (.rem "c = T/X ~ log(1 + T/X) is the correction for T.") <|
   -- [T, X, ax, x, …]
-  .unpack log1pTIR
+  .unpack (names := ["X", "T"]) log1pTIR
   -- [c, T, X, …]
-  (.let_ (.div64 (v# 0) (v# 1))
+  (.let_ "c" (.div64 (v# 0) (v# 1))
   -- [a, c, T, X, …]
-  (.let_ (.f64 w1024)
+  (.let_ "a" (.f64 w1024)
   -- [X, a, c, T, X, …]
-  (.let_ (v# 3)
+  (.let_ "X" (v# 3)
   -- [l, h, X, a, c, T, X, …]
-  (.unpack (l64pKerIR W)
+  (.note (.rem "h + l ~ log2(X), by the kernel of log2_p0.") <|
+   .unpack (names := ["h", "l"]) (l64pKerIR W)
   -- [rh, l, h, X, a, c, …]
-  (.let_ (.mul64 (v# 1) (.f64 wLH))
+  (.note (.rem "Multiply by log10(2) = LH + LL: rh = h*LH, tl collects the rest and c/ln 10.") <|
+   .let_ "rh" (.mul64 (v# 1) (.f64 wLH))
   (.tcons (v# 0) (.tcons (fmaNIR false (v# 1) (.f64 wLH)
     (.add64 (.add64 (fmsNIR false (v# 2) (.f64 wLH) (v# 0)) (.mul64 (v# 2) (.f64 wLL)))
       (.mul64 (v# 5) (.f64 wC1h)))) .tnil)))))))
@@ -67,18 +71,24 @@ noncomputable def p0P (W : L64Words) (x : Binary64) : Binary64 :=
 
 /-- `p0P` as a program. -/
 def p0PIR (W : L64Words) : Exp [.f64] .f64 :=
+  .note (.rem "log10(1 + x), faithfully rounded. ux: bits of x, ax: bits of |x|.") <|
   -- [ux, x], then [ax, ux, x]
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
-  (.ite (.ult (v# 0) (.word 0x3c30000000000000#64)) (.mul64 (v# 2) (.f64 wC1h))
+  .let_ "ux" (.bits64 (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  (.note (.rem "\n|x| < 2^-60: x/ln 10") <|
+   .ite (.ult (v# 0) (.word 0x3c30000000000000#64)) (.mul64 (v# 2) (.f64 wC1h))
   (.ite (.ult (v# 0) (.word 0x3e10000000000000#64))
-    (.let_ (v# 2) (.unpack (smallTIR false) (.add64 (v# 1) (v# 0))))
-  (.ite (.ult (v# 1) (.word 0xbff0000000000000#64))
+    (.note (.rem "\n|x| < 2^-30: the series") <|
+     .let_ "" (v# 2) (.unpack (names := ["rh", "tl"]) (smallTIR false) (.add64 (v# 1) (v# 0))))
+  (.note (.rem "\nux < 0xbff0...: x > -1, including +inf and NaNs of positive sign.") <|
+   .ite (.ult (v# 1) (.word 0xbff0000000000000#64))
     (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
-      (.let_ (v# 2) (.let_ (v# 1) (.unpack (mainPIR W) (.add64 (v# 1) (v# 0)))))
+      (.let_ "" (v# 2) (.let_ "" (v# 1) (.unpack (names := ["rh", "tl"]) (mainPIR W)
+        (.add64 (v# 1) (v# 0)))))
       (.ite (.eq (v# 1) (.word 0x7ff0000000000000#64)) (v# 2)
         (.ofBits64 (.word 0x7ff8000000000000#64))))
-    (.ite (.eq (v# 1) (.word 0xbff0000000000000#64))
+    (.note (.rem "\nx = -1: -inf. x < -1, -inf and NaNs of negative sign: NaN.") <|
+     .ite (.eq (v# 1) (.word 0xbff0000000000000#64))
       (.ofBits64 (.word 0xfff0000000000000#64))
       (.ofBits64 (.word 0x7ff8000000000000#64)))))))
 

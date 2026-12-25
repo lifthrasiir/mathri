@@ -68,16 +68,16 @@ def under : (n : ℕ) → Var (SL.Ctx (.u32 :: Γ) n) .u32
 def loadIR {t : Ty} : (cs : List Col) → (n : ℕ) →
     Exp (SL.Ctx (.u32 :: Γ) (SL.bump cs.length n)) t → Exp (SL.Ctx (.u32 :: Γ) n) t
   | [], _, k => k
-  | c :: cs, n, k => .let_ (.ofBits64 (.table c.1
+  | c :: cs, n, k => .let_ "" (.ofBits64 (.table "" c.1
       (.or (.shl (.var (under n)) c.2.1) (.word (BitVec.ofNat 32 c.2.2))))) (loadIR cs (n + 1) k)
 
 /-- The kernel, on `[x]`: `k` on the values after the operations. -/
 def kerIR (asn : Bool) (cs : List Col) (os : List SL.Op) {t : Ty}
     (k : Exp (SL.Ctx [.u32, .f64, .f64] (SL.after os (SL.bump cs.length 1))) t) : Exp [.f64] t :=
-  .let_ (if asn then .fma64 (.neg64 (v# 0)) (v# 0) (.f64 0x3fefffffffffffff)
+  .let_ "" (if asn then .fma64 (.neg64 (v# 0)) (v# 0) (.f64 0x3fefffffffffffff)
     else .fma64 (v# 0) (v# 0) (.f64 0x3ff0000000000000))
-  (.let_ (.trunc (.and (.shr (.bits64 (v# 0)) 48) (.word (mask asn))))
-  (.let_ (v# 2)
+  (.let_ "" (.trunc (.and (.shr (.bits64 (v# 0)) 48) (.word (mask asn))))
+  (.let_ "" (v# 2)
     (loadIR (Γ := [.f64, .f64]) cs 1 (SL.compile (Γ := [.u32, .f64, .f64]) os _ k))))
 
 end

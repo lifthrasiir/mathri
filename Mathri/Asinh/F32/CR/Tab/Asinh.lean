@@ -69,21 +69,26 @@ end
 
 /-- The kernel, in the context `[ax, ux, x]`. -/
 def asKerIR (W : List (BitVec 64)) : Exp [.u32, .u32, .f32] .f64 :=
-  .let_ (.ext (v# 2))
-  (.let_ (.and (.shr (.isub (v# 1) (.word 0x3d800000#32)) 16) (.word 0x3f8#32))
-  (.let_ (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))
-  (.let_ (.sub64 (.ofBits64 (v# 0)) (.ofBits64 (.or (.and (v# 0) (.word 0xffff000000000000#64))
+  .note (.rem "arsinh |x| = G(|x|): a polynomial of degree 5 in d = |x| - centre of the cell of") <|
+  .note (.rem "|x|, a row of 8 words at idx per cell (c0..c5, by Estrin's scheme with FMA).") <|
+  .let_ "xd" (.ext (v# 2))
+  (.let_ "idx" (.and (.shr (.isub (v# 1) (.word 0x3d800000#32)) 16) (.word 0x3f8#32))
+  (.let_ "absw" (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))
+  (.note (.rem "d = |x| - centre of its cell (exact): the centre keeps the top bits of |x| and") <|
+  .note (.rem "sets bit 47") <|
+  .let_ "d" (.sub64 (.ofBits64 (v# 0)) (.ofBits64 (.or (.and (v# 0) (.word 0xffff000000000000#64))
       (.word 0x0000800000000000#64))))
-  (.let_ (.mul64 (v# 0) (v# 0))
-    (.ofBits64 (.xor (.bits64
+  (.let_ "d2" (.mul64 (v# 0) (v# 0))
+    (.note (.rem "the polynomial, with the sign of x put on by xor") <|
+    .ofBits64 (.xor (.bits64
       (.fma64 (v# 0)
         (.fma64 (v# 0)
-          (.fma64 (v# 1) (.ofBits64 (.table W (.or (v# 3) (.word 5#32))))
-            (.ofBits64 (.table W (.or (v# 3) (.word 4#32)))))
-          (.fma64 (v# 1) (.ofBits64 (.table W (.or (v# 3) (.word 3#32))))
-            (.ofBits64 (.table W (.or (v# 3) (.word 2#32))))))
-        (.fma64 (v# 1) (.ofBits64 (.table W (.or (v# 3) (.word 1#32))))
-          (.ofBits64 (.table W (v# 3))))))
+          (.fma64 (v# 1) (.ofBits64 (.table "" W (.or (v# 3) (.word 5#32))))
+            (.ofBits64 (.table "" W (.or (v# 3) (.word 4#32)))))
+          (.fma64 (v# 1) (.ofBits64 (.table "" W (.or (v# 3) (.word 3#32))))
+            (.ofBits64 (.table "" W (.or (v# 3) (.word 2#32))))))
+        (.fma64 (v# 1) (.ofBits64 (.table "" W (.or (v# 3) (.word 1#32))))
+          (.ofBits64 (.table "" W (v# 3))))))
       (.and (.bits64 (v# 4)) (.word wSgn64))))))))
 
 theorem asKerIR_evalM (m : Mode) (W : List (BitVec 64)) (ax ux : BitVec 32) (x : Binary32) :
@@ -94,8 +99,10 @@ theorem asKerIR_evalM (m : Mode) (W : List (BitVec 64)) (ax ux : BitVec 32) (x :
 
 /-- The small arguments' kernel at `x`. -/
 def oddIR (c1 c2 c3 c4 : Nat) {Γ : List Ty} (x : Exp Γ .f32) : Exp Γ .f64 :=
-  .let_ (.ext x)
-  (.let_ (.mul64 (v# 0) (v# 0))
+  .note (.rem "y = x + x^3*(c1 + c2*x^2 + c3*x^4 + c4*x^6), Taylor's polynomial of an odd") <|
+  .note (.rem "function") <|
+  .let_ "xd" (.ext x)
+  (.let_ "x2" (.mul64 (v# 0) (v# 0))
     (.fma64 (.mul64 (v# 1) (v# 0))
       (.fma64 (.mul64 (v# 0) (v# 0)) (.fma64 (v# 0) (.f64 c4) (.f64 c3))
         (.fma64 (v# 0) (.f64 c2) (.f64 c1))) (v# 1)))
@@ -103,7 +110,7 @@ def oddIR (c1 c2 c3 c4 : Nat) {Γ : List Ty} (x : Exp Γ .f32) : Exp Γ .f64 :=
 /-- `oddArm` at `x`, with the slow program's call `sl`. -/
 def oddArmIR (c1 c2 c3 c4 lo hi : Nat) {Γ : List Ty} (x : Exp Γ .f32)
     (sl : Exp (.f32 :: .f64 :: Γ) .f32) : Exp Γ .f32 :=
-  .let_ (oddIR c1 c2 c3 c4 x)
+  .let_ "r" (oddIR c1 c2 c3 c4 x)
     (bracketEqIR (.fma64 (v# 0) (.f64 lo) (v# 0)) (.fma64 (v# 1) (.f64 hi) (v# 1)) sl)
 
 theorem oddArmIR_evalM (m : Mode) (c1 c2 c3 c4 lo hi : Nat) {f : Binary32 → Binary32}
@@ -127,13 +134,20 @@ theorem oddArmIR_evalM (m : Mode) (c1 c2 c3 c4 lo hi : Nat) {f : Binary32 → Bi
 /-- `asinhf` with the table `W` and the slow program `f`. -/
 def asFn (W : List (BitVec 64)) (f : Fn1) (slow name : String) : Fn1 where
   name := name
-  body := .let_ (.bits (v# 0))
-    (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  body := .note (.rem "asinhf, correctly rounded: cell polynomials for 2^-4 <= |x| < 8,") <|
+    .note (.rem "Taylor's polynomial for 2^-12 <= |x| < 2^-4, the slow program elsewhere. A") <|
+    .note (.rem "result is taken only where both ends of the error bracket round to the same") <|
+    .note (.rem "float.") <|
+    .let_ "ux" (.bits (v# 0))
+    (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
     (.ite (.expect (.ult (.isub (v# 0) (.word 0x3d800000#32)) (.word 0x03800000#32)) true)
-      (.let_ (asKerIR W)
+      (.note (.rem "\n2^-4 <= |x| < 8: r is the cell polynomial; the other end of the bracket") <|
+      .note (.rem "is r*(1 + 2^-37)") <|
+      .let_ "r" (asKerIR W)
         (bracketEqIR (v# 0) (.fma64 (v# 1) (.f64 wA37) (v# 1)) (slowIR slow f (v# 4))))
       (.ite (.ult (.isub (v# 0) (.word 0x39800000#32)) (.word 0x04000000#32))
-        (oddArmIR 0xbfc5555555555555 0x3fb3333333333333 0xbfa6db6db6db6db7 0x3f9f1c71c71c71c7
+        (.note (.rem "\n2^-12 <= |x| < 2^-4: Taylor's polynomial, the bracket is r*(1 -+ 2^-39)") <|
+        oddArmIR 0xbfc5555555555555 0x3fb3333333333333 0xbfa6db6db6db6db7 0x3f9f1c71c71c71c7
           wAm39 wA39 (v# 2) (slowIR slow f (v# 4)))
         (slowIR slow f (v# 2)))))
 

@@ -58,11 +58,11 @@ abbrev SCtx : List Ty := [.u64, .u64, .bool, .u64, .u64, .f64, .f64]
 
 /-- `yes` on the far pairs, else `no`. -/
 def farIR {τ : Ty} (yes no : Exp SCtx τ) : Exp [.f64, .f64] τ :=
-  .let_ (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))
-  (.let_ (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))
-  (.let_ (.ult (v# 1) (v# 0))
-  (.let_ (.ite (v# 0) (v# 1) (v# 2))
-  (.let_ (.ite (v# 1) (v# 3) (v# 2))
+  .let_ "" (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))
+  (.let_ "" (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))
+  (.let_ "" (.ult (v# 1) (v# 0))
+  (.let_ "" (.ite (v# 0) (v# 1) (v# 2))
+  (.let_ "" (.ite (v# 1) (v# 3) (v# 2))
   (.ite (.ult (.word 0x7fffffffffffffff#64)
       (.and (.isub (.iadd (v# 0) (.word 0x01b0000000000000#64)) (v# 1))
         (.isub (v# 1) (.word 0x7ff0000000000000#64))))

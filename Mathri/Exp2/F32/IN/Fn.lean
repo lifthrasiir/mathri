@@ -53,6 +53,8 @@ def e2InFG (hi lo : Nat) (ker : Binary32 → Binary64)
 
 /-- The ends near 0, in the context `[ux, x]`. -/
 def e2TinyIR : Exp [.u32, .f32] (.tup [.f32, .f32]) :=
+  .note (.rem "Ends of 2^x for |x| < 2^-24: [1, 1] at zero,") <|
+  .note (.rem "else 1 and its neighbour on the side of x.") <|
   .ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 1#32)) (endsWIR 0x3f800000#32 0x3f800000#32)
     (.ite (.ult (v# 0) (.word 0x80000000#32)) (endsWIR 0x3f800000#32 0x3f800001#32)
       (endsWIR 0x3f7fffff#32 0x3f800000#32))
@@ -60,12 +62,14 @@ def e2TinyIR : Exp [.u32, .f32] (.tup [.f32, .f32]) :=
 /-- The whole program around a kernel `ker` (in the context `[ux, x]`), as `e2InFG`. -/
 def e2InIRG (hi lo : Nat) (ker : Exp [.u32, .f32] .f64)
     (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) : Exp [.f32] (.tup [.f32, .f32]) :=
-  .let_ (.bits (v# 0))
-  (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
+  .let_ "ux" (.bits (v# 0))
+  (.note (.rem "Interval version of 2^x: special values and thresholds") <|
+    .note (.rem "first; else the binary64 kernel y and the two ends from it.") <|
+    .ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
     (.ite (.lt (v# 1) (.f32 hi))
       (.ite (.lt (v# 1) (.f32 lo)) (endsWIR 0#32 1#32)
         (.ite (.lt (.abs (v# 1)) (.f32 0x33800000)) e2TinyIR
-          (.let_ ker (inTailIR .zero H ex))))
+          (.let_ "y" ker (inTailIR .zero H ex))))
       (endsWIR 0x7f7fffff#32 0x7f800000#32))
     (.ite (.eq (v# 0) (.word 0x7f800000#32))
       (endsWIR 0x7f800000#32 0x7f800000#32)

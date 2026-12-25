@@ -37,14 +37,20 @@ open FloatLib.Floats.Formats.BinaryInterchange FloatLib.Floats.Formats.Flocq Flo
 as in `sinQKIR`, then the quotient of the kernel at `qs` by the kernel at `qc`. -/
 def tanQKIR {Γ : List Ty} (wMH wONE sc : Nat) (scs : List Nat) (cc : Nat) (ccs : List Nat) :
     Exp (.u32 :: .u32 :: .f32 :: .f32 :: Γ) .f32 :=
-  .let_ (.mul (v# 3) (v# 3))
-  (.let_ (.add (v# 4) (.fma (.mul (v# 4) (v# 0)) (hornerIR sc scs)
+  .note (.rem
+      "\nKernel on hi + lo: s ~ sin(hi + lo) and c ~ cos(hi + lo), polynomials in z = hi^2.") <|
+  .let_ "z" (.mul (v# 3) (v# 3))
+  (.let_ "s" (.add (v# 4) (.fma (.mul (v# 4) (v# 0)) (hornerIR sc scs)
       (.fma (.mul (.f32 wMH) (v# 3)) (v# 0) (v# 3))))
-  (.let_ (.let_ (.fma (v# 1) (.f32 wMH) (.f32 wONE))
-      (.add (v# 0) (.fma (.mul (v# 2) (v# 2)) (.let_ (v# 2) (hornerIR cc ccs))
+  (.note (.rem
+       "c = w + tail, w = 1 - z/2; the tail holds the rounding error of w and the -hi*lo term.") <|
+   .let_ "c" (.let_ "w" (.fma (v# 1) (.f32 wMH) (.f32 wONE))
+      (.add (v# 0) (.fma (.mul (v# 2) (v# 2)) (.let_ "" (v# 2) (hornerIR cc ccs))
         (.fma (.neg (v# 6)) (v# 5) (.fma (v# 2) (.f32 wMH) (.sub (.f32 wONE) (v# 0)))))))
-  (.let_ (.ite (.ult (.and (v# 4) (.word 1#32)) (.word 1#32)) (v# 1) (v# 0))
-  (.let_ (.ite (.ult (.and (v# 4) (.word 1#32)) (.word 1#32)) (v# 2) (v# 1))
+  (.note (.rem
+       "\nQuadrants qs, qc: bit 0 picks s or c, bit 1 is the sign. num / den = tan x.") <|
+   .let_ "num" (.ite (.ult (.and (v# 4) (.word 1#32)) (.word 1#32)) (v# 1) (v# 0))
+  (.let_ "den" (.ite (.ult (.and (v# 4) (.word 1#32)) (.word 1#32)) (v# 2) (v# 1))
     (.div (.ofBits (.xor (.bits (v# 1)) (.shl (.shr (v# 6) 1) 31)))
       (.ofBits (.xor (.bits (v# 0)) (.shl (.shr (v# 5) 1) 31))))))))
 
@@ -67,16 +73,21 @@ def tanQF (T IP SH NP1 P2 P3 MH ONE sc : Binary32) (scs : List Binary32) (cc : B
 `hi`, `lo`, `q = bits(t)` and `q + 1`. -/
 def tanQIR (wT wIP wSH wP1 wP2 wP3 wMH wONE sc : Nat) (scs : List Nat) (cc : Nat)
     (ccs : List Nat) : Exp [.f32] .f32 :=
+  .note (.rem "Below T = 2^-12, x is tan x rounded to nearest.") <|
   .ite (.lt (.abs (v# 0)) (.f32 wT)) (.flag .underflow (v# 0) (v# 0))
-    (.let_ (.fma (v# 0) (.f32 wIP) (.f32 wSH))
-    (.let_ (.sub (v# 0) (.f32 wSH))
-    (.let_ (.fma (v# 0) (.f32 wP1) (v# 2))
-    (.let_ (.mul (v# 1) (.f32 wP2))
-    (.let_ (.fma (v# 2) (.f32 wP3) (.fma (v# 2) (.f32 wP2) (.neg (v# 0))))
-    (.let_ (.sub (v# 2) (v# 1))
-    (.let_ (.sub (.sub (.sub (v# 3) (v# 0)) (v# 2)) (v# 1))
-    (.let_ (.bits (v# 6))
-    (.let_ (.iadd (v# 0) (.word 1#32))
+    (.note (.rem
+          "\nCody-Waite: j = round(x*2/pi), in the low bits of t = x*2/pi + 1.5*2^23.") <|
+     .let_ "t" (.fma (v# 0) (.f32 wIP) (.f32 wSH))
+    (.let_ "j" (.sub (v# 0) (.f32 wSH))
+    (.note (.rem "hi + lo = x - j*pi/2, with pi/2 split into three parts.") <|
+     .let_ "r1" (.fma (v# 0) (.f32 wP1) (v# 2))
+    (.let_ "ph" (.mul (v# 1) (.f32 wP2))
+    (.let_ "m" (.fma (v# 2) (.f32 wP3) (.fma (v# 2) (.f32 wP2) (.neg (v# 0))))
+    (.let_ "hi" (.sub (v# 2) (v# 1))
+    (.let_ "lo" (.sub (.sub (.sub (v# 3) (v# 0)) (v# 2)) (v# 1))
+    (.note (.rem "The numerator takes quadrant j (sin), the denominator j + 1 (cos).") <|
+     .let_ "qs" (.bits (v# 6))
+    (.let_ "qc" (.iadd (v# 0) (.word 1#32))
       (tanQKIR wMH wONE sc scs cc ccs))))))))))
 
 private theorem tanQIR_eval (pool : Nat → Binary32) (wT wIP wSH wP1 wP2 wP3 wMH wONE sc : Nat)
@@ -90,20 +101,29 @@ private theorem tanQIR_eval (pool : Nat → Binary32) (wT wIP wSH wP1 wP2 wP3 wM
 `sinQPHIR` (`(G >> 62) ^ (sign << 1)`) and of `cosQPHIR` (`(G >> 62) + 1`). -/
 def tanQPHIR (HI MID : List (BitVec 64)) (wCh wCl wMH wONE sc : Nat) (scs : List Nat) (cc : Nat)
     (ccs : List Nat) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-  (.let_ (.isub (phGIR HI MID) (.word 0x2000000000000000#64))
-  (.let_ (.isub (.and (v# 0) (.word 0x3fffffffffffffff#64)) (.word 0x2000000000000000#64))
-  (.let_ (.and (v# 0) (.word 0x1fffffffff#64))
-  (.let_ (.cvt (.isub (v# 1) (v# 0)))
-  (.let_ (.cvt (.isub (v# 1) (.and (v# 2) (.word 0x1fff#64))))
-  (.let_ (.cvt (.and (v# 3) (.word 0x1fff#64)))
-  (.let_ (.add (v# 2) (v# 1))
-  (.let_ (.add (.sub (v# 2) (.sub (v# 0) (v# 3))) (v# 1))
-  (.let_ (.fma (v# 1) (.f32 wCl) (.mul (v# 0) (.f32 wCh)))
-  (.let_ (.fma (v# 2) (.f32 wCh) (v# 0))
-  (.let_ (.add (.fma (v# 3) (.f32 wCh) (.neg (v# 0))) (v# 1))
-  (.let_ (.xor (.trunc (.shr (v# 10) 62)) (.shl (.shr (v# 11) 31) 1))
-  (.let_ (.iadd (.trunc (.shr (v# 11) 62)) (.word 1#32))
+  .note (.rem
+      "\nPayne-Hanek, from a 96-bit table of 2/pi: G ~ |x|*(2/pi)*2^62 mod 2^64.") <|
+  .let_ "ux" (.bits (v# 0))
+  (.let_ "G" (.isub (phGIR HI MID) (.word 0x2000000000000000#64))
+  (.note (.rem
+       "F = (G mod 2^62) - 2^61 is the signed fraction (|x|*2/pi - k)*2^62.") <|
+   .let_ "F" (.isub (.and (v# 0) (.word 0x3fffffffffffffff#64)) (.word 0x2000000000000000#64))
+  (.note (.rem "Split F exactly into three floats a + b + c (high, middle and low 13 bits).") <|
+   .let_ "lw" (.and (v# 0) (.word 0x1fffffffff#64))
+  (.let_ "a" (.cvt (.isub (v# 1) (v# 0)))
+  (.let_ "b" (.cvt (.isub (v# 1) (.and (v# 2) (.word 0x1fff#64))))
+  (.let_ "c" (.cvt (.and (v# 3) (.word 0x1fff#64)))
+  (.note (.rem "Fast2Sum: s + l = a + b + c, up to the rounding of l.") <|
+   .let_ "s" (.add (v# 2) (v# 1))
+  (.let_ "l" (.add (.sub (v# 2) (.sub (v# 0) (v# 3))) (v# 1))
+  (.note (.rem "hi + lo ~ (s + l)*(Ch + Cl), with Ch + Cl ~ pi*2^-63: the reduced argument.") <|
+   .let_ "l0" (.fma (v# 1) (.f32 wCl) (.mul (v# 0) (.f32 wCh)))
+  (.let_ "hi" (.fma (v# 2) (.f32 wCh) (v# 0))
+  (.let_ "lo" (.add (.fma (v# 3) (.f32 wCh) (.neg (v# 0))) (v# 1))
+  (.note (.rem
+       "\nQuadrants: G >> 62, with the sign of x for sin; (G >> 62) + 1 for cos.") <|
+   .let_ "qs" (.xor (.trunc (.shr (v# 10) 62)) (.shl (.shr (v# 11) 31) 1))
+  (.let_ "qc" (.iadd (.trunc (.shr (v# 11) 62)) (.word 1#32))
     (tanQKIR wMH wONE sc scs cc ccs))))))))))))))
 
 private theorem tanQPHIR_eval (pool : Nat → Binary32) (HI MID : List (BitVec 64))
@@ -119,6 +139,8 @@ private theorem tanQPHIR_eval (pool : Nat → Binary32) (HI MID : List (BitVec 6
 
 /-- The whole program, on the constants of a `cos` instance of `mathri_sinf_p0`'s kernel. -/
 def tanQFullIR (P : QParams) (R : QPHParams) : Exp [.f32] .f32 :=
+  .note (.rem
+      "tan x = sin/cos: Cody-Waite below the cutoff, else Payne-Hanek; NaN if not finite.") <|
   .ite (.ult (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
     (.ite (.lt (.abs (v# 0)) (.f32 R.wM))
       (tanQIR P.wT P.wIP P.wSH P.wP1 P.wP2 P.wP3 P.wMH P.wONE P.sc P.scs P.cc P.ccs)

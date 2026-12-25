@@ -61,21 +61,24 @@ variable {Γ : List Ty}
 /-- `ap64MulZ` on a pair. -/
 def ap64MulZIR (fm : Bool) (k : Exp Γ (.tup [.f64, .f64])) : Exp Γ (.tup [.f64, .f64]) :=
   -- [L, H, …]
-  .unpack k (ap64MulSIR fm (a64F2SIR (v# 1) (v# 0)))
+  .unpack (names := ["h", "l"]) k (ap64MulSIR fm (a64F2SIR (v# 1) (v# 0)))
 
 /-- Ziv's test at `2^-62` on the pair `k`: the result with the sign of `ux`, or `acc`. -/
 def ap64SelIR (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64)
     (k : Exp (.u64 :: Γ) (.tup [.f64, .f64])) : Exp (.u64 :: Γ) .f64 :=
   -- [l, h, ux, …]
-  .unpack k
+  .unpack (names := ["h", "l"]) k
   -- [e, l, h, ux, …]
-  (.let_ (.mul64 (v# 1) (.f64 wE62))
+  (.let_ "e"
+      (.note (.rem "Ziv's test, margin 2^-62: do h + (l - h*2^-62) and h + (l + h*2^-62) agree?")
+      (.mul64 (v# 1) (.f64 wE62)))
   -- [lb, e, l, h, ux, …]
-  (.let_ (.add64 (v# 2) (.sub64 (v# 1) (v# 0)))
+  (.let_ "lb" (.add64 (v# 2) (.sub64 (v# 1) (v# 0)))
   -- [ub, lb, e, l, h, ux, …]
-  (.let_ (.add64 (v# 3) (.add64 (v# 2) (v# 1)))
+  (.let_ "ub" (.add64 (v# 3) (.add64 (v# 2) (v# 1)))
   (.ite (.ult (.word 0#64) (.xor (.bits64 (v# 1)) (.bits64 (v# 0))))
-    (.let_ (v# 5) (acc _))
+    (.let_ "" (v# 5) (.note (.rem "The two bounds round differently: the accurate path decides.")
+        (acc _)))
     (a64SgnIR (v# 1) (v# 5))))))
 
 end
@@ -85,28 +88,37 @@ end
 `atanpi_in`. -/
 def atanpiColdIR (D : ArcAccData) (z : Bool := false) : Exp [.u64] .f64 :=
   -- [ax, ux]
-  .let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .let_ "ax" (.note (.rem "Accurate path of atanpi (cold): ux = bits of x, ax = |x|.")
+      (.and (v# 0) (.word 0x7fffffffffffffff#64)))
   (.ite (.ult (v# 0) (.word (BitVec.ofNat 64 wTiny60)))
     -- [ux, ax, ux], then [r, ux, ax, ux]
-    (.let_ (v# 1) (.let_ (tinyIR z _) (.flag .underflow (v# 0) (v# 0))))
-    (.let_ (v# 1) (atanpiAccIR D _ z)))
+    (.let_ "ux" (v# 1) (.let_ "r"
+        (.note
+          (.rem "|x| < 2^-60: x/pi (atanpi(x) up to a relative x^2/3), with the underflow flag.")
+        (tinyIR z _)) (.flag .underflow (v# 0) (v# 0))))
+    (.let_ "" (v# 1)
+        (.note
+          (.rem "|x| >= 2^-60: atan's accurate path times 1/pi, rounded or, for _in, truncated.")
+        (atanpiAccIR D _ z))))
 
 /-- `atanpi` `cr`: the scalar program, or with `spmd` the SPMD one. -/
 def atanpi64CRIR (fm : Bool) (W : A64CRWords) (acc accT : (Γ : List Ty) → Exp (.u64 :: Γ) .f64)
     (spmd : Bool := false) : Exp [.f64] .f64 :=
   -- [ux, x], then [ax, ux, x]
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .let_ "ux" (.note (.rem "atanpi(x) = atan(x)/pi, correctly rounded.") (.bits64 (v# 0)))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (v# 0) (.word 0x7ff0000000000001#64))
     (.ite (.ult (v# 0) (.word 0x4350000000000000#64))
       (.ite (.ult (v# 0) (.word 0x3e40000000000000#64))
         -- [ux, ax, ux, x]
-        (.let_ (v# 1) (accT _))
+        (.let_ "ux" (v# 1) (accT _))
         -- [ux, ax, ux, x], then [a, ux, ax, ux, x]
-        (.let_ (v# 1) (ap64SelIR acc (ap64MulZIR fm
-          (.let_ (.ofBits64 (v# 1)) (if spmd then a64AtanFVIR fm W else a64AtanFIR fm W))))))
-      (a64SgnIR (.f64 wHalf64) (v# 1)))
-    (.ofBits64 (.word 0x7ff8000000000000#64))))
+        (.let_ "ux" (v# 1) (ap64SelIR acc (ap64MulZIR fm
+          (.let_ "a" (.note (.rem "\nFast path: atan(|x|) as h + l, times 1/pi, then Ziv's test.")
+              (.ofBits64 (v# 1))) (if spmd then a64AtanFVIR fm W else a64AtanFIR fm W))))))
+      (.note (.rem "|x| >= 2^54 or infinite: +-1/2 with the sign of x.")
+          (a64SgnIR (.f64 wHalf64) (v# 1))))
+    (.note (.rem "NaN input.") (.ofBits64 (.word 0x7ff8000000000000#64)))))
 
 /-! ## The program computes the model -/
 
@@ -205,7 +217,7 @@ theorem atanpiColdF_acc {D : ArcAccData} (hL : ArcLinOK D = true) {w : BitVec 64
 
 /-- The cold call of a shared body on the word on top of the context. -/
 def apCall (name : String) (body : Exp [.u64] .f64) (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
-  .call (ps := [.u64]) name .cold body (.tcons (v# 0) .tnil)
+  .call (ps := [.u64]) (params := ["ux"]) name .cold body (.tcons (v# 0) .tnil)
 
 /-- A cold call on the word on top of the context computes its body on that word alone. Stated
 for any body, so that the kernel never unfolds the accurate path itself. -/

@@ -34,10 +34,10 @@ def tnInFn (g : Binary32 → Binary32 × Binary32) (x : Binary32) : Binary32 × 
 /-- The program in round-to-nearest. -/
 def tnInIR (g : Fn1I) (cold : String) : Exp [.f32] (.tup [.f32, .f32]) :=
   .ite (.expect (inRangeIR (v# 0)) true)
-    (.let_ (.fma (v# 0) (.f32 0x3ea2f983) (.f32 0x47c00000))
-    (.let_ (redIR 0x47c00000)
-    (.let_ (.shl (.and (.bits (v# 1)) (.word 127#32)) 2)
-    (.let_ ktanIR
+    (.let_ "" (.fma (v# 0) (.f32 0x3ea2f983) (.f32 0x47c00000))
+    (.let_ "" (redIR 0x47c00000)
+    (.let_ "" (.shl (.and (.bits (v# 1)) (.word 127#32)) 2)
+    (.let_ "" ktanIR
     (nbrF32IR nbrK .zero (g.cold cold (v# 7)))))))
     (g.cold cold (v# 0))
 

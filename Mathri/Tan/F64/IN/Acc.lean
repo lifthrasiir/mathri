@@ -36,8 +36,13 @@ private theorem tanInZ_ok : ∀ p ∈ tanInZ, p.1 < 2 ^ 63 ∧ p.2 < 2 ^ 64 ∧
 
 /-- The body of the cold function on `[ux]`, for an accurate path `acc` on `[ux, ax, ux]`. -/
 def accTInIRG (acc : Exp [.u64, .u64, .u64] .f64) : Exp [.u64] .f64 :=
-  .let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
-    (excIR (.and (v# 1) (.word 0x8000000000000000#64)) tanInZ (.let_ (v# 1) acc))
+  .note (.rem "Accurate path of the interval tan, on the bits ux of x: the listed exceptions") <|
+  .note (.rem "first,") <|
+  .note (.rem "else the truncating accurate path. ax is the bits of |x|; tan is odd, so the") <|
+  .note (.rem "result word of") <|
+  .note (.rem "an exception takes the sign of x.") <|
+  .let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
+    (excIR (.and (v# 1) (.word 0x8000000000000000#64)) tanInZ (.let_ "" (v# 1) acc))
 
 set_option maxRecDepth 10000 in
 /-- **The cold function is a strict truncation of `tan x`** (axiom `Mathri.TMD.tan_in_tmd`), for an
@@ -96,7 +101,8 @@ set_option compiler.extract_closed false in
 /-- The accurate path of `tan_in` as the C function `c64_tan_in_accurate`, on the word on top of
 the context. It is cold, as `c64_tan_accurate`. -/
 def accTInCall (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
-  .call (ps := [.u64]) "c64_tan_in_accurate" .cold (accTInIRG (accTZIR _)) (.tcons (v# 0) .tnil)
+  .call (ps := [.u64]) (params := ["ux"]) "c64_tan_in_accurate" .cold (accTInIRG (accTZIR _))
+    (.tcons (v# 0) .tnil)
 
 /-- **The accurate path of `tan_in` is a strict truncation of `tan x`** (axiom
 `Mathri.TMD.tan_in_tmd`), on the word of a finite `x` with `|x| ≥ 2^-27` on top of the context. -/

@@ -58,8 +58,11 @@ noncomputable def tgW (nf : Bool) (L : L64Words) (E : E64Words) (x : Binary64) :
 def tgIRm (midIR : Exp [.f64] .f64) (nf : Bool) (L : L64Words) (E : E64Words)
     (mname ename pname qname : String) : Exp [.f64] .f64 :=
   -- [b, x]; [a, b, x]
-  .let_ (.bits64 (v# 0)) <|
-  .let_ (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
+  .note (.rem "b = bits of x, a = bits of |x|. |x| < 2^-56: Gamma(x) = 1/x. Then the middle") <|
+  .note (.rem "path") <|
+  .note (.rem "below 8.5, Stirling above, the reflection for x <= -8.5.") <|
+  .let_ "b" (.bits64 (v# 0)) <|
+  .let_ "a" (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
   .ite (.ult (v# 0) (.word 0x3c70000000000000#64))
     (.ite (.eq (v# 0) (.word 0#64))
       (.flag .divByZero (.f64 0)
@@ -72,17 +75,17 @@ def tgIRm (midIR : Exp [.f64] .f64) (nf : Bool) (L : L64Words) (E : E64Words)
   (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
     (.ite (.lt64 (.ofBits64 (v# 0)) (.f64 w85))
       (.ite (.ult (v# 1) (.word 0x8000000000000000#64))
-        (.call (ps := [.f64]) mname .dontCare midIR (.tcons (v# 2) .tnil))
+        (.call (ps := [.f64]) (params := ["x"]) mname .dontCare midIR (.tcons (v# 2) .tnil))
         (.ite (yNotIntDIR (v# 0))
-          (.call (ps := [.f64]) mname .dontCare midIR (.tcons (v# 2) .tnil))
+          (.call (ps := [.f64]) (params := ["x"]) mname .dontCare midIR (.tcons (v# 2) .tnil))
           (.flag .invalid (v# 2) (.ofBits64 (.word 0x7ff8000000000000#64)))))
     (.ite (.ult (v# 1) (.word 0x8000000000000000#64))
       (.ite (.lt64 (v# 2) (.f64 w172))
-        (.ofBits64 (.call (ps := [.f64]) pname .dontCare (tgPosIR nf L E ename)
+        (.ofBits64 (.call (ps := [.f64]) (params := ["x"]) pname .dontCare (tgPosIR nf L E ename)
           (.tcons (v# 2) .tnil)))
         (.flag .overflow (.f64 0x7fe0000000000000) (.ofBits64 (.word 0x7ff0000000000000#64))))
       (.ite (yNotIntDIR (v# 0))
-        (.ofBits64 (.call (ps := [.f64]) qname .dontCare (tgNegIR nf L E ename)
+        (.ofBits64 (.call (ps := [.f64]) (params := ["x"]) qname .dontCare (tgNegIR nf L E ename)
           (.tcons (v# 2) .tnil)))
         (.flag .invalid (v# 2) (.ofBits64 (.word 0x7ff8000000000000#64))))))
     (.ite (.eq (v# 1) (.word 0xfff0000000000000#64))

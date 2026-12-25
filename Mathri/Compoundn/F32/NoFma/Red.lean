@@ -190,20 +190,20 @@ private theorem big_log {s V v m : ℝ} (hs : 2 ^ 40 < s) (Xp : 2 ^ 40 * (999 / 
 /-- `cnfRed` without FMA. -/
 def cnfRedN (T : List (BitVec 64)) : FRed .u64 where
   g := cnfG
-  red := .let_ (.cvt64 (v# 0))
+  red := .let_ "y" (.cvt64 (v# 0))
     -- ix, the word of X: [y, n, x]; u: [ix, y, n, x]; R: [u, ix, y, n, x]
-    (.let_ (.and (.bits64 (.add64 (.f64 0x3ff0000000000000) (.ext (v# 2)))) (.word 0xffffffffffffffe0#64))
-    (.let_ (.iadd (v# 0) (.word wAdd))
-    (.let_ (.shl (.and (.trunc (.shr (v# 0) 45)) (.word 127#32)) 1)
+    (.let_ "ix" (.and (.bits64 (.add64 (.f64 0x3ff0000000000000) (.ext (v# 2)))) (.word 0xffffffffffffffe0#64))
+    (.let_ "u" (.iadd (v# 0) (.word wAdd))
+    (.let_ "j" (.shl (.and (.trunc (.shr (v# 0) 45)) (.word 127#32)) 1)
     -- z: [j, u, ix, y, n, x]; R: [z, j, …]; zh: [R, z, j, …]; w: [zh, R, z, j, u, ix, y, n, x]
-    (.let_ (.let_ (.ofBits64 (.iadd (.isub (v# 2) (.shl (.shr (v# 1) 52) 52)) (.word 0x4000000000000000#64)))
-      (.let_ (.ofBits64 (.table T (v# 1)))
-      (.let_ (.ofBits64 (.and (.bits64 (v# 1)) (.word 0xffffffffe0000000#64)))
-      (.let_ (.add64 (.add64 (.mul64 (v# 0) (v# 1)) (.f64 wM1)) (.mul64 (.sub64 (v# 2) (v# 0)) (v# 1)))
-      (.let_ (.ext (v# 9)) (.ite (.lt (.abs (v# 10)) (.f32 0x35800000)) (v# 0) (v# 1)))))))
+    (.let_ "z" (.let_ "" (.ofBits64 (.iadd (.isub (v# 2) (.shl (.shr (v# 1) 52) 52)) (.word 0x4000000000000000#64)))
+      (.let_ "" (.ofBits64 (.table "" T (v# 1)))
+      (.let_ "" (.ofBits64 (.and (.bits64 (v# 1)) (.word 0xffffffffe0000000#64)))
+      (.let_ "" (.add64 (.add64 (.mul64 (v# 0) (v# 1)) (.f64 wM1)) (.mul64 (.sub64 (v# 2) (v# 0)) (v# 1)))
+      (.let_ "" (.ext (v# 9)) (.ite (.lt (.abs (v# 10)) (.f32 0x35800000)) (v# 0) (v# 1)))))))
     -- kt: [w, j, u, ix, y, n, x]
-    (.let_ (.add64 (.sub64 (.ofBits64 (.iadd (.word 0x4338000000000000#64) (.shr (v# 2) 52))) (.f64 wK2))
-        (.ofBits64 (.table T (.iadd (v# 1) (.word 1#32)))))
+    (.let_ "kt" (.add64 (.sub64 (.ofBits64 (.iadd (.word 0x4338000000000000#64) (.shr (v# 2) 52))) (.f64 wK2))
+        (.ofBits64 (.table "" T (.iadd (v# 1) (.word 1#32)))))
     (.tcons (v# 5) (.tcons (v# 1) (.tcons (v# 0) .tnil))))))))
 
 theorem cnfRedN_eval (T : List (BitVec 64)) (x : Binary32) (n : BitVec 64) :

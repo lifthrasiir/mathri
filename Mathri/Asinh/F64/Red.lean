@@ -47,24 +47,30 @@ def asinhT (nf : Bool) (a : Binary64) : Binary64 × Binary64 :=
 /-- `(tl, th)`, on `[a, …]` (`unpack` binds `th` on top). -/
 def asinhTIR (nf : Bool) {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
   -- [a2h, a, …]
-  .let_ (.mul64 (v# 0) (v# 0))
+  .note (.rem "t = a + sqrt(1 + a^2) as a double-double th + tl, for 2^-26 <= a <= 2^25.
+      a^2 = a2h + a2l exactly.") <|
+  .let_ "a2h" (.mul64 (v# 0) (v# 0))
   -- [a2l, a2h, a, …]
-  (.let_ (fmsNIR nf (v# 1) (v# 1) (v# 0))
+  (.let_ "a2l" (fmsNIR nf (v# 1) (v# 1) (v# 0))
   -- [bg, a2l, a2h, a, …]
-  (.let_ (.ite (.lt64 (v# 1) (.f64 wOne64)) (.f64 wOne64) (v# 1))
+  (.note (.rem "sh + sl = 1 + a2h exactly: Fast2Sum, with the larger of 1 and a2h first.") <|
+   .let_ "bg" (.ite (.lt64 (v# 1) (.f64 wOne64)) (.f64 wOne64) (v# 1))
   -- [sm, bg, a2l, a2h, a, …]
-  (.let_ (.ite (.lt64 (v# 2) (.f64 wOne64)) (v# 2) (.f64 wOne64))
+  (.let_ "sm" (.ite (.lt64 (v# 2) (.f64 wOne64)) (v# 2) (.f64 wOne64))
   -- [sh, sm, bg, a2l, a2h, a, …]
-  (.let_ (.add64 (v# 1) (v# 0))
+  (.let_ "sh" (.add64 (v# 1) (v# 0))
   -- [sl, sh, sm, bg, a2l, a2h, a, …]
-  (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (v# 2)))
+  (.let_ "sl" (.sub64 (v# 1) (.sub64 (v# 0) (v# 2)))
   -- [r, sl, sh, sm, bg, a2l, a2h, a, …]
-  (.let_ (.sqrt64 (v# 1))
+  (.note (.rem "sqrt(1 + a^2) = r + rl: the square root of sh, and one Newton correction from
+      the exact residual sh - r^2 and the low parts.") <|
+   .let_ "r" (.sqrt64 (v# 1))
   -- [rl, r, sl, sh, sm, bg, a2l, a2h, a, …]
-  (.let_ (.div64 (.add64 (resNIR nf (v# 0) (v# 0) (v# 2)) (.add64 (v# 1) (v# 5)))
+  (.let_ "rl" (.div64 (.add64 (resNIR nf (v# 0) (v# 0) (v# 2)) (.add64 (v# 1) (v# 5)))
       (.add64 (v# 0) (v# 0)))
   -- [th, rl, r, sl, sh, sm, bg, a2l, a2h, a, …]
-  (.let_ (.add64 (v# 1) (v# 8))
+  (.note (.rem "t = th + tl by Fast2Sum, since r >= a.") <|
+   .let_ "th" (.add64 (v# 1) (v# 8))
   (.tcons (.add64 (.sub64 (v# 9) (.sub64 (v# 0) (v# 2))) (v# 1)) (.tcons (v# 0) .tnil))))))))))
 
 theorem asinhTIR_eval (nf : Bool) (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64)

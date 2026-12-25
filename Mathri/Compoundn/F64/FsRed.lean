@@ -70,33 +70,33 @@ def cnRed (T : List (BitVec 64)) (nf : Bool := false) : Red .u64 where
   g := cnG
   red :=
     -- y: [n, x]; X: [y, n, x]; bb: [X, y, n, x]; t: [bb, X, y, n, x]
-    .let_ (.cvt64 (v# 0))
-    (.let_ (.add64 (.f64 w1) (v# 2))
-    (.let_ (.sub64 (v# 0) (.f64 w1))
-    (.let_ (.add64 (.sub64 (.f64 w1) (.sub64 (v# 1) (v# 0))) (.sub64 (v# 4) (v# 0)))
+    .let_ "y" (.cvt64 (v# 0))
+    (.let_ "X" (.add64 (.f64 w1) (v# 2))
+    (.let_ "bb" (.sub64 (v# 0) (.f64 w1))
+    (.let_ "t" (.add64 (.sub64 (.f64 w1) (.sub64 (v# 1) (v# 0))) (.sub64 (v# 4) (v# 0)))
     -- ix: [t, bb, X, y, n, x]; u: [ix, t, …]; i: [u, ix, t, …]; e: [i, u, ix, t, …]
-    (.let_ (.bits64 (v# 2))
-    (.let_ (.iadd (v# 0) (.word wAdd))
-    (.let_ (.shl (.and (.shr (v# 0) 44) (.word 255#64)) 2)
-    (.let_ (.shl (.shr (v# 1) 52) 52)
+    (.let_ "ix" (.bits64 (v# 2))
+    (.let_ "u" (.iadd (v# 0) (.word wAdd))
+    (.let_ "i" (.shl (.and (.shr (v# 0) 44) (.word 255#64)) 2)
+    (.let_ "e" (.shl (.shr (v# 1) 52) 52)
     -- o: [e, i, u, ix, t, bb, X, y, n, x]; z: [o, e, i, u, ix, t, bb, X, y, n, x]
-    (.let_ (.shr (v# 2) 45)
-    (.let_ (.ofBits64 (.iadd (.isub (v# 4) (v# 1)) (.word 0x4000000000000000#64)))
+    (.let_ "o" (.shr (v# 2) 45)
+    (.let_ "z" (.ofBits64 (.iadd (.isub (v# 4) (v# 1)) (.word 0x4000000000000000#64)))
     -- z': [z, o, e, i, u, ix, t, bb, X, y, n, x]; c: [z', z, o, …]; t': [c, z', z, o, e, i, u, ix, t, …]
-    (.let_ (.ite (.eq (v# 1) (.word wOne)) (v# 11) (v# 0))
-    (.let_ (.ite (.eq (v# 2) (.word wOne)) (.f64 0) (.f64 wM1))
-    (.let_ (.ite (.eq (v# 3) (.word wOne)) (.f64 0) (v# 8))
+    (.let_ "zp" (.ite (.eq (v# 1) (.word wOne)) (v# 11) (v# 0))
+    (.let_ "c" (.ite (.eq (v# 2) (.word wOne)) (.f64 0) (.f64 wM1))
+    (.let_ "tp" (.ite (.eq (v# 3) (.word wOne)) (.f64 0) (v# 8))
     -- r: [t', c, z', z, o, e, i, u, ix, t, bb, X, y, n, x]
-    (.let_ (spLIR nf (.ofBits64 (.table T (.trunc (v# 6)))) (.succ (.succ .zero)) (.succ .zero))
+    (.let_ "r" (spLIR nf (.ofBits64 (.table "" T (.trunc (v# 6)))) (.succ (.succ .zero)) (.succ .zero))
     -- s0: [r, t', c, z', z, o, e, i, u, ix, t, bb, X, y, n, x]
-    (.let_ (.add64 (.sub64 (.ofBits64 (.iadd (.word 0x4338000000000000#64) (.shr (v# 8) 52))) (.f64 wK))
-      (.ofBits64 (.table T (.trunc (.iadd (v# 7) (.word 1#64))))))
+    (.let_ "s0" (.add64 (.sub64 (.ofBits64 (.iadd (.word 0x4338000000000000#64) (.shr (v# 8) 52))) (.f64 wK))
+      (.ofBits64 (.table "" T (.trunc (.iadd (v# 7) (.word 1#64))))))
     -- [s0, r, t', c, z', z, o, e, i, u, ix, t, bb, X, y, n, x]
     (.tcons (v# 14) (.tcons (v# 1) (.tcons (v# 0) (.tcons (maIR nf
-      (.mul64 (v# 2) (.ofBits64 (.iadd (.isub (.table T (.trunc (v# 8))) (v# 7))
+      (.mul64 (v# 2) (.ofBits64 (.iadd (.isub (.table "" T (.trunc (v# 8))) (v# 7))
         (.word 0x4000000000000000#64))))
       (maIR nf (.neg64 (v# 1)) (.sub64 (.f64 wC1h) (.mul64 (v# 1) (.f64 wC1h))) (.f64 wC1h))
-      (.ofBits64 (.table T (.trunc (.iadd (v# 8) (.word 2#64)))))) .tnil))))))))))))))))))
+      (.ofBits64 (.table "" T (.trunc (.iadd (v# 8) (.word 2#64)))))) .tnil))))))))))))))))))
   gF := rfl
   redF := by cases nf <;> rfl
 

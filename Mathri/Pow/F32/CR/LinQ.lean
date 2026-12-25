@@ -26,20 +26,22 @@ set_option exponentiation.threshold 2000
 
 /-- `Q` in 5 limbs, from the 9 limbs of `T` and the word `yb` of `y`. -/
 def gQ (c : ℕ × ℕ × ℕ) (T : List ℕ) (yb : ℕ) : Gen (List ℕ) := do
-  let cm ← Gen.emit (.const (ow (2 ^ 52 - 1)))
-  let fr ← Gen.emit (.and yb cm)
-  let c52 ← Gen.emit (.const (ow (2 ^ 52)))
-  let M ← Gen.emit (.add fr c52)
-  let lo ← Gen.emit (.and M c.1)
-  let hi ← Gen.emit (.shr M 32)
-  let e1 ← Gen.emit (.shr yb 52)
-  let c11 ← Gen.emit (.const (ow (2 ^ 11 - 1)))
-  let E ← Gen.emit (.and e1 c11)
-  let c851 ← Gen.emit (.const (ow 851))
-  let s ← gSubW c E c851
-  let pw ← gPow2 c s 10
-  let B ← mulLimbs c.1 [lo, hi] pw
-  let P ← mulLimbs c.1 T B
+  let cm ⇐ Gen.noted "M = 53-bit significand of y: |y| = M * 2^(E - 1075), E its exponent field."
+    (Gen.emit (.const (ow (2 ^ 52 - 1))))
+  let fr ⇐ Gen.emit (.and yb cm)
+  let c52 ⇐ Gen.emit (.const (ow (2 ^ 52)))
+  let M ⇐ Gen.emit (.add fr c52)
+  let lo ⇐ Gen.emit (.and M c.1)
+  let hi ⇐ Gen.emit (.shr M 32)
+  let e1 ⇐ Gen.emit (.shr yb 52)
+  let c11 ⇐ Gen.emit (.const (ow (2 ^ 11 - 1)))
+  let E ⇐ Gen.emit (.and e1 c11)
+  let c851 ⇐ Gen.emit (.const (ow 851))
+  let s ⇐ Gen.noted "Q = floor(T * M * 2^(E - 851) / 2^352) mod 2^160; 2^(E - 851) in 10 limbs."
+    (gSubW c E c851)
+  let pw ⇐ gPow2 c s 10
+  let B ⇐ mulLimbs c.1 [lo, hi] pw
+  let P ⇐ Gen.noted "Full product with T; Q is limbs 11 to 15." (mulLimbs c.1 T B)
   return (P.drop 11).take 5
 
 /-- The exponent field of `y`'s word. -/
@@ -105,11 +107,12 @@ theorem gQ_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {T : List ℕ} {yb T
 /-- `Y = 2^139 ± Q` in 5 limbs: `+` when the sign word `sl` of `S1 < S2` agrees with the sign of
 `y` (the top bit of `yb`). -/
 def gY (c : ℕ × ℕ × ℕ) (sl yb : ℕ) (Q : List ℕ) : Gen (List ℕ) := do
-  let sy ← Gen.emit (.shr yb 63)
-  let ng ← Gen.emit (.xor sl sy)
-  let C ← constLimbs (2 ^ 139) 5
-  let A ← gAdd c C Q
-  let B ← gSubSat c C Q
+  let sy ⇐ Gen.noted "Y = 2^139 + Q if t = y*log2|x| is positive, else 2^139 - Q."
+    (Gen.emit (.shr yb 63))
+  let ng ⇐ Gen.emit (.xor sl sy)
+  let C ⇐ constLimbs (2 ^ 139) 5
+  let A ⇐ Gen.noted "Both values, then select by the sign (without a branch)." (gAdd c C Q)
+  let B ⇐ gSubSat c C Q
   selLimbs ng B (A.take 5)
 
 /-- The sign selection: the words of two bits differ exactly when their `xor` is nonzero. -/

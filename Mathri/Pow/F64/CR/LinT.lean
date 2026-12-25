@@ -40,33 +40,43 @@ private theorem mul_pow_div186 (x d : ℕ) (hd : d ≤ 186) : x * 2 ^ d / 2 ^ 18
 
 /-- `Toff` from the 11 limbs of `S1`, `S2` and the words `Y`, `E` of `y`. -/
 def gPT (mask one : ℕ) (S1 S2 : List ℕ) (Y E : ℕ) : Gen (List ℕ) := do
-  let d1 ← subLimbs mask one S1 S2
-  let d2 ← subLimbs mask one S2 S1
-  let S ← selLimbs (d1.getD 11 0) (d1.take 11) (d2.take 11)
-  let y0 ← Gen.emit (.and Y mask)
-  let y1 ← Gen.emit (.shr Y 32)
-  let cE ← Gen.emit (.const (ow (2 ^ 11 - 1)))
-  let be ← Gen.emit (.and E cE)
-  let c953 ← Gen.emit (.const (ow 953))
-  let d ← Gen.emit (.sub be c953)
-  let c31 ← Gen.emit (.const (ow (2 ^ 5 - 1)))
-  let r ← Gen.emit (.and d c31)
-  let q ← Gen.emit (.shr d 5)
-  let p ← Gen.emit (.shlv one r)
-  let c5 ← Gen.emit (.const (ow 5))
-  let qb ← Gen.emit (.mul q c5)
-  let Q ← tabLimbs (limbTab powL 5 32) qb 0 5
-  let P1 ← mulLimbs mask [y0, y1] S
-  let P2 ← mulLimbs mask [p] P1
-  let P3 ← mulLimbs mask Q P2
-  let k26 ← Gen.emit (.const (ow 26))
-  let U ← shrWin mask k26 (P3.drop 5)
-  let sg ← Gen.emit (.shr E 11)
-  let ng ← Gen.emit (.xor (d1.getD 11 0) one)
-  let tn ← Gen.emit (.xor ng sg)
-  let C ← constLimbs (2048 * 2 ^ 256) 9
-  let A ← addRow mask none C (U.take 9)
-  let B ← subLimbs mask one C (U.take 9)
+  let d1 ⇐ Gen.noted "S = |S1 - S2|: form both differences;" <|
+      Gen.noted "the top limb of d1 is 1 where S1 >= S2" <|
+      subLimbs mask one S1 S2
+  let d2 ⇐ subLimbs mask one S2 S1
+  let S ⇐ selLimbs (d1.getD 11 0) (d1.take 11) (d2.take 11)
+  let y0 ⇐ Gen.noted "\nT = |y log2(x)| * 2^256 = floor(Y S / 2^(1139 - e))," <|
+      Gen.noted "e the exponent field of y" <|
+      Gen.noted "(953 <= e <= 1086). Split Y in two limbs" <|
+      Gen.emit (.and Y mask)
+  let y1 ⇐ Gen.emit (.shr Y 32)
+  let cE ⇐ Gen.noted "e - 953 = 32 q + r: shift left by multiplying by 2^r and 2^(32 q)," <|
+      Gen.noted "then shift right" <|
+      Gen.noted "by the constant 186" <|
+      Gen.emit (.const (ow (2 ^ 11 - 1)))
+  let be ⇐ Gen.emit (.and E cE)
+  let c953 ⇐ Gen.emit (.const (ow 953))
+  let d ⇐ Gen.emit (.sub be c953)
+  let c31 ⇐ Gen.emit (.const (ow (2 ^ 5 - 1)))
+  let r ⇐ Gen.emit (.and d c31)
+  let q ⇐ Gen.emit (.shr d 5)
+  let p ⇐ Gen.emit (.shlv one r)
+  let c5 ⇐ Gen.noted "Q = 2^(32 q), from a table of 5 entries of 5 limbs" <|
+      Gen.emit (.const (ow 5))
+  let qb ⇐ Gen.emit (.mul q c5)
+  let Q ⇐ tabLimbs "" (limbTab powL 5 32) qb 0 5
+  let P1 ⇐ mulLimbs mask [y0, y1] S
+  let P2 ⇐ mulLimbs mask [p] P1
+  let P3 ⇐ mulLimbs mask Q P2
+  let k26 ⇐ Gen.noted "Drop 5 limbs and 26 bits: 186 bits in all" <| Gen.emit (.const (ow 26))
+  let U ⇐ shrWin mask k26 (P3.drop 5)
+  let sg ⇐ Gen.noted "\nSign: tn = 1 where y log2(x) < 0 (the sign of y xor that of log2(x))" <|
+      Gen.emit (.shr E 11)
+  let ng ⇐ Gen.emit (.xor (d1.getD 11 0) one)
+  let tn ⇐ Gen.emit (.xor ng sg)
+  let C ⇐ Gen.noted "Tf = 2048 * 2^256 + T or - T, in 9 limbs" <| constLimbs (2048 * 2 ^ 256) 9
+  let A ⇐ addRow mask none C (U.take 9)
+  let B ⇐ subLimbs mask one C (U.take 9)
   selLimbs tn (B.take 9) (A.take 9)
 
 /-- **The exponent as a word program.** -/

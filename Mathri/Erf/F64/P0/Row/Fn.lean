@@ -30,7 +30,7 @@ def erfRowP0F (f : Bool) (T : List (BitVec 64)) (x : Binary64) : Binary64 :=
 def erfRowP0Fn (f : Bool) (T : List (BitVec 64)) (name : String) : Fn1D :=
   ⟨name, erfHeadIR f T
     -- [l, s, …], then [y, l, s, z, z, r, r, S, a, ax, ux, x]
-    (.let_ (.add64 (v# 1) (v# 0)) (rowSgnIR .zero (v# 10))) erfTailIR⟩
+    (.let_ "l" (.add64 (v# 1) (v# 0)) (rowSgnIR .zero (v# 10))) erfTailIR⟩
 
 theorem erfRowP0Fn_run (f : Bool) (T : List (BitVec 64)) (name : String) (x : Binary64) :
     (erfRowP0Fn f T name).run x = erfRowP0F f T x := by

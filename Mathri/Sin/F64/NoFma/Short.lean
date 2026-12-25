@@ -116,11 +116,11 @@ def shnF (lo : BitVec 64) (off : BitVec 32) (ker : BitVec 32 → Binary64 → Bi
 def shnIR (lo : BitVec 64) (off : BitVec 32) (kname : String)
     (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) (sname : String)
     (slow : Exp [.f64] .f64) : Exp [.f64] .f64 :=
-  .let_ (.and (.bits64 (v# 0)) (.word (0x7fffffffffffffff#64)))
+  .let_ "" (.and (.bits64 (v# 0)) (.word (0x7fffffffffffffff#64)))
   (.ite (.expect (.ult (.isub (v# 0) (.word lo)) (.word (wShnHi - lo))) true)
-    (.let_ (.add64 (.mul64 (v# 1) (.f64 wMK)) (.f64 wC))
-    (.let_ (.sub64 (v# 0) (.f64 wC))
-    (.let_ (.sub64 (v# 3) (.mul64 (v# 0) (.f64 wM1)))
+    (.let_ "kf0" (.add64 (.mul64 (v# 1) (.f64 wMK)) (.f64 wC))
+    (.let_ "kf" (.sub64 (v# 0) (.f64 wC))
+    (.let_ "" (.sub64 (v# 3) (.mul64 (v# 0) (.f64 wM1)))
       (shCall kname kerIR (shIdx off (.trunc (.bits64 (v# 2)))) (v# 1) (v# 0)))))
     (.call (ps := [.f64]) sname .dontCare slow (.tcons (v# 1) .tnil)))
 

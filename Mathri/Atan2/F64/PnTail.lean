@@ -40,21 +40,25 @@ polynomial a call `pname`. -/
 def a2TailPnIR (name pname : String) (pB : Exp [.f64] .f64) {Γ : List Ty} :
     Exp (Tail64Ctx Γ) .f64 :=
   -- [q, A, B, xpos, inv, …]
-  .let_ (.div64 (v# 0) (v# 1))
+  .let_ "q" (.note
+      (.rem "atan2 = ch + cl +- atan(A/B): q = A/B, the sign and constant by x > 0 and inv.")
+      (.div64 (v# 0) (v# 1)))
   -- [nq, q, A, B, xpos, inv, …]
-  (.let_ (.neg64 (v# 0))
+  (.let_ "nq" (.neg64 (v# 0))
   -- [ku, nq, q, A, B, xpos, inv, …]
-  (.let_ (.ite (v# 4) (.ite (v# 5) (v# 0) (v# 1)) (.ite (v# 5) (v# 1) (v# 0)))
+  (.let_ "ku" (.ite (v# 4) (.ite (v# 5) (v# 0) (v# 1)) (.ite (v# 5) (v# 1) (v# 0)))
   -- [ch, ku, nq, q, A, B, xpos, inv, …]
-  (.let_ (.ite (v# 5) (.ite (v# 6) (.f64 wPI2h) (.f64 wZero64))
+  (.let_ "ch" (.ite (v# 5) (.ite (v# 6) (.f64 wPI2h) (.f64 wZero64))
     (.ite (v# 6) (.f64 wPI2h) (.f64 wPIh)))
   -- [cl, ch, ku, nq, q, A, B, xpos, inv, …]
-  (.let_ (.ite (v# 6) (.ite (v# 7) (.f64 wPI2l) (.f64 wZero64))
+  (.let_ "cl" (.ite (v# 6) (.ite (v# 7) (.f64 wPI2l) (.f64 wZero64))
     (.ite (v# 7) (.f64 wPI2l) (.f64 wPIl)))
   -- [r, cl, ch, ku, nq, q, A, B, xpos, inv, …]
-  (.let_ (pnTailIR name pname pB (.mul64 (v# 2) (v# 2)) (v# 2) (v# 1) (v# 0))
+  (.let_ "r" (.note (.rem "r ~ ch + cl + ku + ku*w*P(w), w = ku^2")
+    (pnTailIR name pname pB (.mul64 (v# 2) (v# 2)) (v# 2) (v# 1) (v# 0)))
   -- [t, r, cl, ch, ku, nq, q, A, B, xpos, inv, …]
-  (.let_ (.ite (.lt64 (v# 5) (.f64 wPn27)) (v# 5) (v# 0))
+  (.let_ "t" (.note (.rem "For x > 0, |y| <= |x| and q < 2^-27 return q itself.")
+      (.ite (.lt64 (v# 5) (.f64 wPn27)) (v# 5) (v# 0)))
     (.ite (v# 9) (.ite (v# 10) (v# 1) (v# 0)) (v# 1))))))))
 
 set_option maxRecDepth 20000 in

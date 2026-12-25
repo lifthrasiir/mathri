@@ -31,9 +31,10 @@ set_option exponentiation.threshold 2000
 
 /-- The index of the zero cell of `|x|`. -/
 def lgZidxGen : Gen ℕ := do
-  let w ← Gen.emit (.inp 4)
-  let m ← Gen.emit (.const (ow (2 ^ 63 - 1)))
-  let a ← Gen.emit (.and w m)
+  let w ⇐ Gen.noted "Index of the zero cell of |x| (near a zero of log|Gamma|), 28 if none." <|
+    Gen.emit (.inp 4)
+  let m ⇐ Gen.emit (.const (ow (2 ^ 63 - 1)))
+  let a ⇐ Gen.emit (.and w m)
   gZIdx a
 
 /-- `lgZidxGen` as an expression. -/
@@ -69,7 +70,7 @@ private theorem lgZidxE_eval (pool : ℕ → Binary32) {Γ : List Ty} (ρ : Env 
       (fun o vs => Has vs o (ow (zIdxM (w % 2 ^ 63)))) := by
     unfold lgZidxGen
     refine Spec.start fun vs0 _ => ?_
-    refine Spec.emit_step (w := ow w) (fun _ _ => hρ.w) fun wr vs1 e1 hwr => ?_
+    refine Spec.emit_step (w := ow w) (fun _ _ => by exact hρ.w) fun wr vs1 e1 hwr => ?_
     refine Spec.emit_step (w := ow (2 ^ 63 - 1)) (fun _ _ => rfl) fun m vs2 e2 hm => ?_
     refine Spec.emit_step (w := ow (w % 2 ^ 63))
       (fun vs hv => by
@@ -263,15 +264,15 @@ def lgEngTup (Γ : List Ty) (P : Gen (List ℕ × ℕ)) : Exp Γ (.tup (List.rep
 
 /-- The registers of `(V, E)` read back from the 9 words on top of the context. -/
 def gEngIn : Gen (List ℕ × ℕ) := do
-  let a0 ← Gen.emit (.inp 8)
-  let a1 ← Gen.emit (.inp 7)
-  let a2 ← Gen.emit (.inp 6)
-  let a3 ← Gen.emit (.inp 5)
-  let a4 ← Gen.emit (.inp 4)
-  let a5 ← Gen.emit (.inp 3)
-  let a6 ← Gen.emit (.inp 2)
-  let a7 ← Gen.emit (.inp 1)
-  let e ← Gen.emit (.inp 0)
+  let a0 ⇐ Gen.emit (.inp 8)
+  let a1 ⇐ Gen.emit (.inp 7)
+  let a2 ⇐ Gen.emit (.inp 6)
+  let a3 ⇐ Gen.emit (.inp 5)
+  let a4 ⇐ Gen.emit (.inp 4)
+  let a5 ⇐ Gen.emit (.inp 3)
+  let a6 ⇐ Gen.emit (.inp 2)
+  let a7 ⇐ Gen.emit (.inp 1)
+  let e ⇐ Gen.emit (.inp 0)
   return ([a0, a1, a2, a3, a4, a5, a6, a7], e)
 
 /-- The body of `lg_engine`, on the parameters `w`, `r`, `wt`, `lx`, `lt`. -/

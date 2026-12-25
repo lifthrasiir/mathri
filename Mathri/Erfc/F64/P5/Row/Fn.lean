@@ -47,20 +47,20 @@ noncomputable def erfcP5F (f : Bool) (T : List (BitVec 64)) (x : Binary64) : Bin
 /-- The program. -/
 def erfcP5Fn (f : Bool) (T : List (BitVec 64)) (name : String) : Fn1D :=
   ⟨name,
-    .let_ (.bits64 (v# 0)) <|
-    .let_ (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
-    .let_ (.isub (.word 0#64) (.shr (v# 1) 63)) <|
+    .let_ "ux" (.bits64 (v# 0)) <|
+    .let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
+    .let_ "m" (.isub (.word 0#64) (.shr (v# 1) 63)) <|
     -- [m, ax, ux, x]
     .ite (.expect (.ult (.isub (v# 1) (.word (BitVec.ofNat 64 rtLo)))
         (.iadd (.word (BitVec.ofNat 64 r5P)) (.and (v# 0) (.word (BitVec.ofNat 64 r5D))))) true)
-      (.let_ (.add64 (v# 3) (.f64 (mag64W 5))) <|
-       .let_ (.trunc (.isub (.bits64 (v# 0)) (.word (BitVec.ofNat 64 (mag64W 5 - 125))))) <|
-       .let_ (.sub64 (v# 5) (.sub64 (v# 1) (.f64 (mag64W 5)))) (estIR f T))
+      (.let_ "" (.add64 (v# 3) (.f64 (mag64W 5))) <|
+       .let_ "" (.trunc (.isub (.bits64 (v# 0)) (.word (BitVec.ofNat 64 (mag64W 5 - 125))))) <|
+       .let_ "" (.sub64 (v# 5) (.sub64 (v# 1) (.f64 (mag64W 5)))) (estIR f T))
       erfcTail5IR⟩
 
 theorem erfcP5Fn_run (f : Bool) (T : List (BitVec 64)) (name : String) (x : Binary64) :
     (erfcP5Fn f T name).run x = erfcP5F f T x := by
-  change (Exp.let_ _ _).evalP rwPool (Env.cons (t := .f64) x .nil) = _
+  change (Exp.let_ _ _ _).evalP rwPool (Env.cons (t := .f64) x .nil) = _
   rw [let_eval, let_eval, let_eval]
   refine ite_eval (P := (absW x - BitVec.ofNat 64 rtLo).toNat <
     (BitVec.ofNat 64 r5P + (rcM x &&& BitVec.ofNat 64 r5D)).toNat) rfl ?_ (erfcTail5IR_eval x)

@@ -16,11 +16,11 @@ open Mathri.IR Mathri.Hypot.F32 Mathri.F64 FloatLib.Floats
 /-- The kernel in the context `[wy, wx, y, x]`. -/
 def kerIR : Exp KCtx .f32 :=
   -- c: [c, wy, wx, y, x]
-  .let_ (.ult (v# 1) (v# 0))
+  .let_ "c" (.ult (v# 1) (v# 0))
   -- h: [h, c, wy, wx, …]
-  (.let_ (.ite (v# 0) (v# 1) (v# 2))
+  (.let_ "h" (.ite (v# 0) (v# 1) (v# 2))
   -- l: [l, h, c, wy, wx, …]
-  (.let_ (.ite (v# 1) (v# 3) (v# 2))
+  (.let_ "l" (.ite (v# 1) (v# 3) (v# 2))
     (.add (.mul (.f32 wAlphaF) (.ofBits (v# 1)))
       (.mul (.f32 wBetaF) (.ofBits (clampIR wClampP20 (v# 0) (v# 1)))))))
 

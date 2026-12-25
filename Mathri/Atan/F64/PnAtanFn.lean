@@ -55,17 +55,21 @@ variable {Γ : List Ty}
 /-- `arctan a`, on `[a, …]`; the tail a call `name`, the polynomial a call `pname`. -/
 def pnAtanKGIR (nf : Bool) (name pname : String) (pB : Exp [.f64] .f64) : Exp (.f64 :: Γ) .f64 :=
   -- [lo, a]
-  .let_ (.ult (.bits64 (v# 0)) (.word 0x3ff0000000000001#64))
+  .note (.rem "arctan a for 2^-27 <= a < 2^54. lo: a <= 1. Above 1: arctan a = pi/2 -") <|
+  .note (.rem "arctan(1/a). The quotient is computed always and the arms are selected, so") <|
+  .note (.rem "there is no branch.") <|
+  .let_ "lo" (.ult (.bits64 (v# 0)) (.word 0x3ff0000000000001#64))
   -- [q, lo, a]
-  (.let_ (.div64 (.f64 wOne64) (v# 1))
+  (.let_ "q" (.div64 (.f64 wOne64) (v# 1))
   -- [nq, q, lo, a]
-  (.let_ (.neg64 (v# 0))
+  (.let_ "nq" (.neg64 (v# 0))
   -- [ku, nq, q, lo, a]
-  (.let_ (.ite (v# 2) (v# 3) (v# 0))
+  (.note (.rem "ku = a or -1/a and ch + cl = 0 or pi/2; the tail runs with w = ku^2.") <|
+  .let_ "ku" (.ite (v# 2) (v# 3) (v# 0))
   -- [ch, ku, nq, q, lo, a]
-  (.let_ (.ite (v# 3) (.f64 wZero64) (.f64 wPI2h))
+  (.let_ "ch" (.ite (v# 3) (.f64 wZero64) (.f64 wPI2h))
   -- [cl, ch, ku, nq, q, lo, a]
-  (.let_ (.ite (v# 4) (.f64 wZero64) (.f64 wPI2l))
+  (.let_ "cl" (.ite (v# 4) (.f64 wZero64) (.f64 wPI2l))
   (pnTailGIR nf name pname pB (.mul64 (v# 2) (v# 2)) (v# 2) (v# 1) (v# 0)))))))
 
 end

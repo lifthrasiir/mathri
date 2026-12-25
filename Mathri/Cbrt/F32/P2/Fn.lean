@@ -44,7 +44,7 @@ noncomputable def q2F (m : Mode) (b : Bool) (x : Binary32) : Binary32 :=
 def q2Fn (b : Bool) (slowName name : String) : Fn1 := ⟨name,
   uGLetsIR
     -- t: [t, g, k, N, j, a, u, x]
-    (.let_ (maIR b uSigIR uRIR (.f64 wNeg1))
+    (.let_ "t" (maIR b uSigIR uRIR (.f64 wNeg1))
       (.rnd (maIR b (v# 1)
         (.mul64 (v# 0) (maIR b (.f64 TabPoly.w2_2) (v# 0) (.f64 TabPoly.w2_1))) (v# 1))))
     (fn.cold slowName (v# 2))⟩

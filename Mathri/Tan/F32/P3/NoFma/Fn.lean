@@ -26,18 +26,26 @@ open FloatLib.Floats.Formats.BinaryInterchange
 /-- The Cody–Waite path on `x` (variable 0), its tiny inputs by a select: `tanRatCWIR` without
 FMA. -/
 def tanRatNfCWIR (R : RatParams) : Exp [.f32] .f32 :=
-  .let_
-    (.let_ (.add (.mul (v# 0) (.f32 R.wIP)) (.f32 R.wSH))
-    (.let_ (.sub (v# 0) (.f32 R.wSH))
-    (.let_ (.add (.mul (v# 0) (.f32 R.wP3))
+  .note (.rem
+      "tan x, |x| below the cutoff: reduce by pi/2, then r*P(r^2)/Q(r^2).") <|
+  .let_ "y"
+    (.note (.rem "\nk = x*2/pi rounded; the low bits of t = x*2/pi + 1.5*2^23 are k.") <|
+     .let_ "t" (.add (.mul (v# 0) (.f32 R.wIP)) (.f32 R.wSH))
+    (.let_ "k" (.sub (v# 0) (.f32 R.wSH))
+    (.note (.rem
+         "r = x - k*pi/2 without FMA: the parts of pi/2 are short, products with k exact.") <|
+     .let_ "r" (.add (.mul (v# 0) (.f32 R.wP3))
               (.add (.mul (v# 0) (.f32 R.wP2))
                 (.add (.mul (v# 0) (.f32 R.wP1)) (v# 2))))
-    (.let_ (oddPolyMIR R.wa R.was)
-    (.let_ (.let_ (.mul (v# 1) (v# 1)) (hornerMIR R.wONE R.wbs))
-    (.let_ (.ite (.ult (.and (.bits (v# 4)) (.word 1#32)) (.word 1#32)) (v# 1) (.neg (v# 0)))
-    (.let_ (.ite (.ult (.and (.bits (v# 5)) (.word 1#32)) (.word 1#32)) (v# 1) (v# 2))
+    (.note (.rem "\ntan r ~ n / d with n = r*P(r^2), d = Q(r^2).") <|
+     .let_ "n" (oddPolyMIR R.wa R.was)
+    (.let_ "d" (.let_ "s" (.mul (v# 1) (v# 1)) (hornerMIR R.wONE R.wbs))
+    (.note (.rem "k even: tan x = tan r = n/d; k odd: tan x = -cot r = -d/n.") <|
+     .let_ "num" (.ite (.ult (.and (.bits (v# 4)) (.word 1#32)) (.word 1#32)) (v# 1) (.neg (v# 0)))
+    (.let_ "den" (.ite (.ult (.and (.bits (v# 5)) (.word 1#32)) (.word 1#32)) (v# 1) (v# 2))
       (.div (v# 1) (v# 0)))))))))
-    (.ite (.lt (.abs (v# 1)) (.f32 R.wT)) (v# 1) (v# 0))
+    (.note (.rem "\nBelow T, x itself is tan x rounded (chosen by a select).") <|
+     .ite (.lt (.abs (v# 1)) (.f32 R.wT)) (v# 1) (v# 0))
 
 /-- The Cody–Waite path as a function of its constants. -/
 def tanRatNfF (T IP SH NP1 NP2 NP3 ONE a : Binary32) (as bs : List Binary32) (x : Binary32) :

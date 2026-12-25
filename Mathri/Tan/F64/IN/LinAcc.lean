@@ -28,9 +28,11 @@ theorem c64BitsZ_ge (N : ℕ) (s : Bool) : N.log2 * 2 ^ 52 ≤ c64BitsZ N s := b
 
 /-- The accurate path of `tan_in`, from the word `xb` of `x`. -/
 def gAccTZ (xb : ℕ) : Gen ℕ := do
-  let c ← Gen.emit (.const 0x7fffffffffffffff)
-  let ax ← Gen.emit (.and xb c)
-  let sx ← Gen.emit (.shr xb 63)
+  let c ⇐ Gen.noted "Accurate path of the interval tan: split x into ax and the sign sx,"
+    (Gen.noted "then truncate the quotient sin/cos toward zero." <|
+      Gen.emit (.const 0x7fffffffffffffff))
+  let ax ⇐ Gen.emit (.and xb c)
+  let sx ⇐ Gen.emit (.shr xb 63)
   gTanQG gOutZ c64Bn ax sx
 
 /-- **The accurate path of `tan_in` as a word program**: from the word `X` with exponent field in
@@ -68,7 +70,7 @@ private theorem gAccTZ_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {xb : ℕ} {X 
 
 /-- The accurate path of `tan_in` on the input word `inp 0`. -/
 def gAccTZX : Gen ℕ := do
-  let x ← Gen.emit (.inp 0)
+  let x ⇐ Gen.emit (.inp 0)
   gAccTZ x
 
 /-- The accurate path of `tan_in` as MathriIR, on the word on top of the context. -/

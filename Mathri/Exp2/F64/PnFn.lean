@@ -104,16 +104,16 @@ def pnYIR (f : Bool) {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 
 def pnEndIR (f d4 : Bool) (W : QuickWords) {Γ : List Ty} {τ : Ty} (z : Var (.f64 :: .f64 :: Γ) .f64)
     (k : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ) τ) : Exp (.f64 :: .f64 :: Γ) τ :=
   -- w: [w, l, t, …]
-  .let_ (.mul64 (.var z) (.var z))
+  .let_ "w" (.mul64 (.var z) (.var z))
   -- p: [p, w, l, t, …]
-  (.let_ (match f, d4 with
+  (.let_ "p" (match f, d4 with
     | true, true => .fma64 (.var z.succ) (.fma64 (.var z.succ) (.f64 W.wC4) (.f64 W.wC3)) (.f64 W.wC2)
     | true, false => .fma64 (.var z.succ) (.f64 W.wC3) (.f64 W.wC2)
     | false, true => .add64 (.f64 W.wC2) (.mul64 (.var z.succ)
         (.add64 (.f64 W.wC3) (.mul64 (.var z.succ) (.f64 W.wC4))))
     | false, false => .add64 (.f64 W.wC2) (.mul64 (.var z.succ) (.f64 W.wC3)))
   -- q: [q, p, w, l, t, …]
-  (.let_ (match f with
+  (.let_ "q" (match f with
     | true => .fma64 (v# 1) (v# 0) (v# 2)
     | false => .add64 (v# 2) (.mul64 (v# 1) (v# 0))) k))
 
@@ -136,7 +136,7 @@ theorem pn_idx1 {T : List (BitVec 64)} (hT : T.length = 1024) (v : BitVec 64) :
 
 /-- The table's tail, on `[t, i, …]`. -/
 def pnTrIR (T : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .u64 :: Γ) .f64 :=
-  .ofBits64 (.table T (.trunc (.iadd (v# 1) (.word 1#64))))
+  .ofBits64 (.table "" T (.trunc (.iadd (v# 1) (.word 1#64))))
 
 /-- `z·C1` with the tail or without, on `[t, i, …]`. -/
 def pnLinIR (f tl : Bool) (W : QuickWords) (T : List (BitVec 64)) {Γ : List Ty}
@@ -152,11 +152,11 @@ def pnTailIR (f d4 : Bool) (W : QuickWords) (T : List (BitVec 64)) {Γ : List Ty
     (z : Var Γ .f64) (l : Exp (.f64 :: .u64 :: .u64 :: Γ) .f64)
     (k : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .u64 :: .u64 :: Γ) τ) : Exp (.u64 :: Γ) τ :=
   -- i: [i, v, …]
-  .let_ (.shl (v# 0) 1)
+  .let_ "i" (.shl (v# 0) 1)
   -- t: [t, i, v, …]
-  (.let_ (.ofBits64 (.iadd (.table T (.trunc (v# 0))) (.shl (v# 1) 43)))
+  (.let_ "t" (.ofBits64 (.iadd (.table "" T (.trunc (v# 0))) (.shl (v# 1) 43)))
   -- l: [l, t, i, v, …]
-  (.let_ l (pnEndIR f d4 W z.succ.succ.succ.succ k)))
+  (.let_ "l" l (pnEndIR f d4 W z.succ.succ.succ.succ k)))
 
 /-- `fast` where the word of `|x|` is below `hi`, `slow` elsewhere. -/
 def pnShellIR (hi : BitVec 64) (fast slow : Exp [.f64] .f64) : Exp [.f64] .f64 :=
@@ -174,11 +174,11 @@ abbrev Pn2Ctx : List Ty := [.f64, .f64, .f64, .f64, .f64, .u64, .u64, .f64, .f64
 def pn2IR (f tl d4 : Bool) (W : QuickWords) (T : List (BitVec 64)) {τ : Ty} (k : Exp Pn2Ctx τ) :
     Exp [.f64] τ :=
   -- s: [s, x]
-  .let_ (.add64 (v# 0) (.f64 wSH43))
+  .let_ "s" (.add64 (v# 0) (.f64 wSH43))
   -- z: [z, s, x]
-  (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH43)))
+  (.let_ "z" (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH43)))
   -- v: [v, z, s, x]
-  (.let_ (.bits64 (v# 1)) (pnTailIR f d4 W T .zero (pnLinIR f tl W T (.succ (.succ (.succ .zero)))) k)))
+  (.let_ "v" (.bits64 (v# 1)) (pnTailIR f d4 W T .zero (pnLinIR f tl W T (.succ (.succ (.succ .zero)))) k)))
 
 /-- The program of `exp2`. -/
 def pn2Fn (f tl d4 : Bool) (W : QuickWords) (T : List (BitVec 64)) (slow : Fn1D)

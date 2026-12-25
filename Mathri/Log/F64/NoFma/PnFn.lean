@@ -135,24 +135,24 @@ def lnFastN (P : LR64Words) (C : List (BitVec 64)) (Q : LRQ) (x : Binary64) : Bi
 /-- The fast path, on `x` on top of the context. -/
 def lnFastNIR (P : LR64Words) (C : List (BitVec 64)) (Q : LRQ) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- ix: [x]
-  .let_ (.bits64 (v# 0))
+  .let_ "ix" (.bits64 (v# 0))
   -- u: [ix, x]
-  (.let_ (.iadd (v# 0) (.word wAdd9))
+  (.let_ "u" (.iadd (v# 0) (.word wAdd9))
   -- kk: [u, ix, x]
-  (.let_ (.shr (v# 0) 52)
+  (.let_ "kk" (.shr (v# 0) 52)
   -- iw: [kk, u, ix, x]
-  (.let_ (.shr (v# 1) 43)
+  (.let_ "iw" (.shr (v# 1) 43)
   -- w: [iw, kk, u, ix, x]
-  (.let_ (.mul64 (.sub64 (.ofBits64 (.iadd (.isub (v# 3) (.shl (v# 1) 52)) (.word 0x4000000000000000#64)))
+  (.let_ "w" (.mul64 (.sub64 (.ofBits64 (.iadd (.isub (v# 3) (.shl (v# 1) 52)) (.word 0x4000000000000000#64)))
       (l64TabIR C (v# 0))) (l64TabIR P.R (v# 0)))
   -- w2: [w, iw, kk, u, ix, x]
-  (.let_ (.mul64 (v# 0) (v# 0))
+  (.let_ "w2" (.mul64 (v# 0) (v# 0))
   -- q: [w2, w, iw, kk, u, ix, x]
-  (.let_ Q.qIR
+  (.let_ "q" Q.qIR
   -- kf: [q, w2, w, iw, kk, u, ix, x]
-  (.let_ (.sub64 (.ofBits64 (.iadd (v# 4) (.word 0x4330000000000000#64))) (.f64 0x4330000000000400))
+  (.let_ "kf" (.sub64 (.ofBits64 (.iadd (v# 4) (.word 0x4330000000000000#64))) (.f64 0x4330000000000400))
   -- s: [kf, q, w2, w, iw, kk, u, ix, x]
-  (.let_ (.add64 (if P.wC = 0x3ff0000000000000 then v# 0 else .mul64 (v# 0) (.f64 P.wC))
+  (.let_ "s" (.add64 (if P.wC = 0x3ff0000000000000 then v# 0 else .mul64 (v# 0) (.f64 P.wC))
       (l64TabIR P.T (v# 4)))
   -- [s, kf, q, w2, w, iw, kk, u, ix, x]
   (.add64 (.mul64 (v# 3) (v# 2))

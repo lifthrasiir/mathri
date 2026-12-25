@@ -73,18 +73,23 @@ def rowFn (fn : PiFn) (g : Binary32 → Binary32) (x : Binary32) : Binary32 :=
 
 /-- The kernel's arm, in the context `[r, kf, x]`. -/
 def rowMainIR : Exp [.f32, .f32, .f32] .f32 :=
-  .let_ (.ext (v# 0))
-  (.let_ (.shl (.and (.bits (v# 2)) (.word 127#32)) 3)
+  .note (.rem "i = 8j, the table row; sin(pi*(j/64 + r)) from it in binary64, then rounded.") <|
+  .let_ "rd" (.ext (v# 0))
+  (.let_ "i" (.shl (.and (.bits (v# 2)) (.word 127#32)) 3)
     (.rnd ksinIR))
 
 /-- The program in round-to-nearest. -/
 def rowIR (fn : PiFn) (g : Fn1) (cold : String) : Exp [.f32] .f32 :=
+  .note (.rem "Fast path: |x| < 2^16 (2^15 for cos) in round-to-nearest; else the cold call.") <|
   .ite (.expect (.ult (.and (.bits (v# 0)) (.word 0x7fffffff#32))
       (.word (BitVec.ofNat 32 (rowEnd fn)))) true)
-    (.let_ (.add (v# 0) (.f32 (rowC fn)))
-    (.let_ (.sub (v# 1) (.sub (v# 0) (.f32 (rowC fn))))
+    (.note (.rem "kf = x + C, r = x - (kf - C) exactly, |r| <= 2^-7.") <|
+     .note (.rem "x (+ 1/2 for cos) = j/64 + r modulo 2, j = bits(kf) mod 128.") <|
+     .let_ "kf" (.add (v# 0) (.f32 (rowC fn)))
+    (.let_ "r" (.sub (v# 1) (.sub (v# 0) (.f32 (rowC fn))))
       (match fn with
         | .cos => rowMainIR
+        -- r = 0: a zero of sin, whose sign the slow path gets right
         | _ => .ite (.expect (.lt (.f32 0) (.abs (v# 0))) true) rowMainIR (g.cold cold (v# 2)))))
     (g.cold cold (v# 0))
 

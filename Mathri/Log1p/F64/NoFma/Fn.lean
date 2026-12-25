@@ -49,26 +49,26 @@ abbrev LnFront (Γ : List Ty) : List Ty :=
 def lnFrontIR (P : LFWords) {Γ : List Ty} {τ : Ty} (body : Exp (LnFront Γ) τ) :
     Exp (.f64 :: .f64 :: Γ) τ :=
   -- ix: [X, T, …];  u;  kk;  iw: [kk, u, ix, X, T, …]
-  .let_ (.bits64 (v# 0))
-  (.let_ (.iadd (v# 0) (.word wAdd))
-  (.let_ (.shr (v# 0) 52)
-  (.let_ (.shr (v# 1) 45)
+  .let_ "ix" (.bits64 (v# 0))
+  (.let_ "u" (.iadd (v# 0) (.word wAdd))
+  (.let_ "kk" (.shr (v# 0) 52)
+  (.let_ "iw" (.shr (v# 1) 45)
   -- zw: [iw, kk, u, ix, …]
-  (.let_ (.iadd (.isub (v# 3) (.shl (v# 1) 52)) (.word 0x4000000000000000#64))
+  (.let_ "zw" (.iadd (.isub (v# 3) (.shl (v# 1) 52)) (.word 0x4000000000000000#64))
   -- r: [zw, iw, …];  z: [r, zw, …];  zh: [z, r, zw, …]
-  (.let_ (l64TabIR P.R (v# 1))
-  (.let_ (.ofBits64 (v# 1))
-  (.let_ (.ofBits64 (.and (v# 2) (.word 0xffffffffffffe000#64)))
+  (.let_ "r" (l64TabIR P.R (v# 1))
+  (.let_ "z" (.ofBits64 (v# 1))
+  (.let_ "zh" (.ofBits64 (.and (v# 2) (.word 0xffffffffffffe000#64)))
   -- v: [zh, z, r, zw, iw, kk, …]
-  (.let_ (.add64 (.add64 (.mul64 (v# 0) (v# 2)) (.f64 wMOne64)) (.mul64 (.sub64 (v# 1) (v# 0)) (v# 2)))
+  (.let_ "v" (.add64 (.add64 (.mul64 (v# 0) (v# 2)) (.f64 wMOne64)) (.mul64 (.sub64 (v# 1) (v# 0)) (v# 2)))
   -- kf: [v, zh, z, r, zw, iw, kk, …]
-  (.let_ (.cvt64 (v# 6))
+  (.let_ "kf" (.cvt64 (v# 6))
   -- s: [kf, v, zh, z, r, zw, iw, kk, …]
-  (.let_ (.add64 (.mul64 (v# 0) (.f64 P.wCH)) (l64TabIR P.Lh (v# 6)))
+  (.let_ "s" (.add64 (.mul64 (v# 0) (.f64 P.wCH)) (l64TabIR P.Lh (v# 6)))
   -- lo: [s, kf, v, zh, z, r, zw, iw, kk, …]
-  (.let_ (.add64 (.mul64 (v# 1) (.f64 P.wCL)) (l64TabIR P.Ll (v# 7)))
+  (.let_ "lo" (.add64 (.mul64 (v# 1) (.f64 P.wCL)) (l64TabIR P.Ll (v# 7)))
   -- d: [lo, s, kf, v, zh, z, r, zw, iw, kk, u, ix, X, T, …]
-  (.let_ (.mul64 (v# 13) (.mul64 (.ofBits64 (.shl (.isub (.word 2047#64) (v# 9)) 52)) (v# 6)))
+  (.let_ "d" (.mul64 (v# 13) (.mul64 (.ofBits64 (.shl (.isub (.word 2047#64) (v# 9)) 52)) (v# 6)))
     body))))))))))))
 
 /-- The context of the kernel's results: `[a, t, s, v, vh, d1]` on the front's. -/
@@ -80,15 +80,15 @@ def lnKerIR (e : Bool) (P : LFWords) (W : LNWords) {Γ : List Ty} {τ : Ty} (bod
     Exp (.f64 :: .f64 :: Γ) τ :=
   lnFrontIR P
     -- d1: [d, lo, s, kf, v, …]
-    (.let_ (.mul64 (v# 0) (.sub64 (.f64 wOne64) (v# 4)))
+    (.let_ "d1" (.mul64 (v# 0) (.sub64 (.f64 wOne64) (v# 4)))
     -- vh: [d1, d, lo, s, kf, v, …]
-    (.let_ (if e then v# 5 else .ofBits64 (.and (.bits64 (v# 5)) (.word 0xfffffffff8000000#64)))
+    (.let_ "vh" (if e then v# 5 else .ofBits64 (.and (.bits64 (v# 5)) (.word 0xfffffffff8000000#64)))
     -- v, s: [vh, d1, d, lo, s, kf, v, …]
-    (.let_ (v# 6) (.let_ (v# 5)
+    (.let_ "v" (v# 6) (.let_ "s" (v# 5)
     -- t: [s, v, vh, d1, d, lo, …]
-    (.let_ (if e then v# 2 else .mul64 (v# 2) (.f64 W.chh))
+    (.let_ "t" (if e then v# 2 else .mul64 (v# 2) (.f64 W.chh))
     -- a: [t, s, v, vh, d1, d, lo, …]
-    (.let_ (if e then .add64 (v# 6) (v# 4) else
+    (.let_ "a" (if e then .add64 (v# 6) (v# 4) else
         .add64 (.mul64 (.sub64 (v# 2) (v# 3)) (.f64 W.chh))
           (.add64 (.mul64 (v# 2) (.f64 W.c2)) (.add64 (.mul64 (v# 4) (.f64 P.c0h)) (v# 6))))
       body))))))
@@ -96,9 +96,9 @@ def lnKerIR (e : Bool) (P : LFWords) (W : LNWords) {Γ : List Ty} {τ : Ty} (bod
 /-- `h`, `v2` and `l` on `[a, t, s, v, …]`, bound around `body`: `[l, v2, h, a, t, s, v, …]`. -/
 def lnHLIR (P : LFWords) {Γ : List Ty} {τ : Ty} (body : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 ::
     .f64 :: .f64 :: Γ) τ) : Exp (.f64 :: .f64 :: .f64 :: .f64 :: Γ) τ :=
-  .let_ (.add64 (v# 2) (v# 1))
-  (.let_ (.mul64 (v# 4) (v# 4))
-  (.let_ (.add64 (.mul64 (v# 0)
+  .let_ "" (.add64 (v# 2) (v# 1))
+  (.let_ "" (.mul64 (v# 4) (v# 4))
+  (.let_ "" (.add64 (.mul64 (v# 0)
       (.add64 (.mul64 (v# 0)
         (.add64 (.mul64 (v# 0) (.add64 (.mul64 (v# 5) (.f64 P.p5)) (.f64 P.p4)))
           (.add64 (.mul64 (v# 5) (.f64 P.p3)) (.f64 P.p2))))
@@ -111,7 +111,7 @@ def dnCrFn (e : Bool) (P : LFWords) (W : LNWords) (lo : BitVec 64) (g : Fn1D) (c
     Fn1D :=
   ⟨name, lpShellIR false lo (lnKerIR e P W (lnHLIR P
       -- e: [l, v2, h, …]
-      (.let_ (.add64 (.mul64 (v# 1) (.f64 P.cE)) (.mul64 (.ofBits64 (.and (.bits64 (v# 2))
+      (.let_ "e" (.add64 (.mul64 (v# 1) (.f64 P.cE)) (.mul64 (.ofBits64 (.and (.bits64 (v# 2))
         (.word 0x7fffffffffffffff#64))) (.f64 wP69)))
       -- [e, l, v2, h, …]
       (.ite (.expect (.ult (.word 0#64) (.xor (.bits64 (.add64 (v# 3) (.sub64 (v# 1) (v# 0))))
@@ -130,10 +130,10 @@ def dnInFn (e : Bool) (P : LFWords) (W : LNWords) (lo : BitVec 64) (g : Fn1DI) (
     Fn1DI :=
   ⟨name, lpShellIR false lo (lnKerIR e P W (lnHLIR P
       -- w: [l, v2, h, …]
-      (.let_ (.sub64 (nbrHalfIR wNbrD (v# 2)) (.mul64 (v# 1) (.f64 P.cE)))
+      (.let_ "w" (.sub64 (nbrHalfIR wNbrD (v# 2)) (.mul64 (v# 1) (.f64 P.cE)))
       -- lo, hi: [w, l, v2, h, …]
-      (.let_ (.add64 (v# 3) (.sub64 (v# 1) (v# 0)))
-      (.let_ (.add64 (v# 4) (.add64 (v# 2) (v# 1)))
+      (.let_ "" (.add64 (v# 3) (.sub64 (v# 1) (v# 0)))
+      (.let_ "" (.add64 (v# 4) (.add64 (v# 2) (v# 1)))
         (nbrEndSIR (g.cold cold (v# 29)))))))) (lpRestInIR e true P (g.cold cold))⟩
 
 /-! ## Evaluation -/

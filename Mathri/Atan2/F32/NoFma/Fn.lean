@@ -41,24 +41,29 @@ def genFN (pe : Binary64 → Binary64) (ux ax ay : BitVec 32) : BitVec 32 :=
 def genIRN (pIR : ∀ {Γ : List Ty}, Exp (.f64 :: Γ) .f64) {Γ : List Ty} :
     Exp (.u32 :: .u32 :: .u32 :: Γ) .u32 :=
   -- inv: [inv, ux, ax, ay]
-  .let_ (.ult (v# 1) (v# 2))
+  .note (.rem "atan2f without FMA, general case, all in binary64. inv: |y| > |x|; a <= b: the") <|
+  .note (.rem "magnitudes; q = RN(a/b).") <|
+  .let_ "inv" (.ult (v# 1) (v# 2))
   -- a, b: [b, a, inv, ux, ax, ay]
-  (.let_ (.ext (.ofBits (.ite (v# 0) (v# 2) (v# 3))))
-  (.let_ (.ext (.ofBits (.ite (v# 1) (v# 4) (v# 3))))
+  (.let_ "a" (.ext (.ofBits (.ite (v# 0) (v# 2) (v# 3))))
+  (.let_ "b" (.ext (.ofBits (.ite (v# 1) (v# 4) (v# 3))))
   -- q: [q, b, a, inv, ux, …]
-  (.let_ (.div64 (v# 1) (v# 0))
+  (.let_ "q" (.div64 (v# 1) (v# 0))
   -- xpos: [xpos, q, b, a, inv, ux, …]
-  (.let_ (.ult (v# 4) (.word 0x80000000#32))
+  (.let_ "xpos" (.ult (v# 4) (.word 0x80000000#32))
   -- s: [s, xpos, q, b, a, inv, …]
-  (.let_ (.mul64 (v# 1) (v# 1))
+  (.note (.rem "t = q + q*s*P(s), about arctan q, with s = q^2.") <|
+  .let_ "s" (.mul64 (v# 1) (v# 1))
   -- P: [P, s, xpos, q, b, a, inv, …]
-  (.let_ (.let_ (v# 0) pIR)
+  (.let_ "P" (.let_ "" (v# 0) pIR)
   -- t: [t, P, s, xpos, q, b, a, inv, …]
-  (.let_ (.add64 (v# 3) (.mul64 (.mul64 (v# 3) (v# 1)) (v# 0)))
+  (.let_ "t" (.add64 (v# 3) (.mul64 (.mul64 (v# 3) (v# 1)) (v# 0)))
   -- π/2 - t, π/2 + t, π - t: [tn, tp, th, t, P, s, xpos, q, b, a, inv, …]
-  (.let_ (.sub64 (.f64 wPI2) (v# 0))
-  (.let_ (.add64 (.f64 wPI2) (v# 1))
-  (.let_ (.sub64 (.f64 wPI) (v# 2))
+  (.note (.rem "\nQuadrant: t, pi/2 - t, pi/2 + t or pi - t by x > 0 and inv, selected; then") <|
+   .note (.rem "round to binary32 and clear the sign.") <|
+  .let_ "th" (.sub64 (.f64 wPI2) (v# 0))
+  (.let_ "tp" (.add64 (.f64 wPI2) (v# 1))
+  (.let_ "tn" (.sub64 (.f64 wPI) (v# 2))
   (.and (.bits (.rnd (.ite (v# 6) (.ite (v# 10) (v# 2) (v# 3)) (.ite (v# 10) (v# 1) (v# 0)))))
     (.word 0x7fffffff#32))))))))))))
 

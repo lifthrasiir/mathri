@@ -3,42 +3,46 @@
 #define MATHRI_INLINE_HYPOTF_KER_X8_H
 #include "../internal.h"
 
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x8 mathri_hypotf_ker_x8(mv_f64x8 p0, mv_f64x8 p1, mv_mx8 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x8 mathri_hypotf_ker_x8(mv_f64x8 X, mv_f64x8 Y, mv_mx8 act) {
   static const mv_u64x8 mv_u64x8_k[3] MATHRI_POOL_ALIGN(3 * sizeof(mv_u64x8)) = {MV_K_u64x8(UINT64_C(0xfffffffff0000002)), MV_K_u64x8(0x1fffffff), MV_K_u64x8(5)};
   const mv_u64x8 *k_u64x8 = mv_u64x8_k;
   MATHRI_OPAQUE(k_u64x8);
   (void)act;
-  const mv_f64x8 v0 = mv_mul_f64x8(p0, p0);
-  const mv_f64x8 v1 = mv_mul_f64x8(p1, p1);
-  const mv_f64x8 v2 = mv_add_f64x8(v0, v1);
-  const mv_u64x8 v3 = mv_bits_f64x8(mv_sqrt_f64x8(v2));
-  const mv_mdx8 v4 = mv_ult_u64x8(mv_and_u64x8(mv_add_u64x8(v3, k_u64x8[0]), k_u64x8[1]), k_u64x8[2]);
-  const mv_mdx8 v5 = mv_and_mdx8(mv_widen_mx8(act), v4);
-  mv_f64x8 v16 = mv_zero_f64x8();
-  if (mv_any_mdx8(v5)) {
-    double v7[8];
-    mv_store_f64x8(v7, v0);
-    double v8[8];
-    mv_store_f64x8(v8, v1);
-    double v9[8];
-    mv_store_f64x8(v9, v2);
-    uint64_t v10[8];
-    mv_store_u64x8(v10, v3);
-    double v12[8] = {0};
-    int32_t v14[8];
-    mv_store_mdx8(v14, v5);
+  // A double z rounding to float like h = sqrt(X^2 + Y^2). P and Q are exact, so r =
+  // sqrt(RN(P + Q)) is within 1.5*2^-53*h of h.
+  const mv_f64x8 P = mv_mul_f64x8(X, X);
+  const mv_f64x8 Q = mv_mul_f64x8(Y, Y);
+  const mv_f64x8 s = mv_add_f64x8(P, Q);
+  const mv_u64x8 t = mv_bits_f64x8(mv_sqrt_f64x8(s));
+  // Only if the low 29 bits of r are within 2 of 2^28 can a midpoint of floats lie between
+  // r and h.
+  const mv_mdx8 v0 = mv_ult_u64x8(mv_and_u64x8(mv_add_u64x8(t, k_u64x8[0]), k_u64x8[1]), k_u64x8[2]);
+  const mv_mdx8 v1 = mv_and_mdx8(mv_widen_mx8(act), v0);
+  mv_f64x8 v12 = mv_zero_f64x8();
+  if (mv_any_mdx8(v1)) {
+    double v3[8];
+    mv_store_f64x8(v3, P);
+    double v4[8];
+    mv_store_f64x8(v4, Q);
+    double v5[8];
+    mv_store_f64x8(v5, s);
+    uint64_t v6[8];
+    mv_store_u64x8(v6, t);
+    double v8[8] = {0};
+    int32_t v10[8];
+    mv_store_mdx8(v10, v1);
     MV_UNROLL
-    for (int v11 = 0; v11 < 8; v11++) {
-      if (v14[v11]) {
-        const double v13 = mathri_hypotf_mid(v7[v11], v8[v11], v9[v11], v10[v11]);
-        v12[v11] = v13;
+    for (int v7 = 0; v7 < 8; v7++) {
+      if (v10[v7]) {
+        const double v9 = mathri_hypotf_mid(v3[v7], v4[v7], v5[v7], v6[v7]);
+        v8[v7] = v9;
       }
     }
-    const mv_f64x8 v15 = mv_load_f64x8(v12);
-    v16 = v15;
+    const mv_f64x8 v11 = mv_load_f64x8(v8);
+    v12 = v11;
   }
-  v16 = mv_seld_f64x8(v4, v16, mv_ofbits_u64x8(v3));
-  return v16;
+  v12 = mv_seld_f64x8(v0, v12, mv_ofbits_u64x8(t));
+  return v12;
 }
 
 #endif

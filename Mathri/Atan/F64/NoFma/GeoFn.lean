@@ -43,11 +43,11 @@ def kerN (asn : Bool) (cs : List Col) (os : List SL.Op) (x : Binary64) : Binary6
 /-- The kernel, on `[x]`: `k` on the values after the operations. -/
 def kerNIR (asn : Bool) (cs : List Col) (os : List SL.Op) {t : Ty}
     (k : Exp (SL.Ctx [.u32, .f64, .f64] (SL.after os (SL.bump cs.length 2))) t) : Exp [.f64] t :=
-  .let_ (if asn then .sub64 (.f64 0x3fefffffffffffff) (.mul64 (v# 0) (v# 0))
+  .let_ "" (if asn then .sub64 (.f64 0x3fefffffffffffff) (.mul64 (v# 0) (v# 0))
     else .add64 (.f64 0x3ff0000000000000) (.mul64 (v# 0) (v# 0)))
-  (.let_ (.trunc (.and (.shr (.bits64 (v# 0)) 48) (.word (mask asn))))
-  (.let_ (v# 2)
-  (.let_ (hiIR (v# 0) 27)
+  (.let_ "" (.trunc (.and (.shr (.bits64 (v# 0)) 48) (.word (mask asn))))
+  (.let_ "" (v# 2)
+  (.let_ "" (hiIR (v# 0) 27)
     (loadIR (Γ := [.f64, .f64]) cs 2 (SL.compile (Γ := [.u32, .f64, .f64]) os _ k)))))
 
 /-- `kerN` where the word of `|x|` is in `[lo, hi)`, `e` below, `slow` elsewhere. -/

@@ -177,22 +177,22 @@ abbrev lnF (P : LR64Words) (Q : LRQ) (slow : Binary64 → Binary64) : Binary64 �
 /-- The fast path, on `x` on top of the context. -/
 def lnFastIR (P : LR64Words) (Q : LRQ) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- ix: [x]
-  .let_ (.bits64 (v# 0))
+  .let_ "ix" (.bits64 (v# 0))
   -- u: [ix, x]
-  (.let_ (.iadd (v# 0) (.word wAdd9))
+  (.let_ "u" (.iadd (v# 0) (.word wAdd9))
   -- kk: [u, ix, x]
-  (.let_ (.shr (v# 0) 52)
+  (.let_ "kk" (.shr (v# 0) 52)
   -- iw: [kk, u, ix, x]
-  (.let_ (.shr (v# 1) 43)
+  (.let_ "iw" (.shr (v# 1) 43)
   -- w: [iw, kk, u, ix, x]
-  (.let_ (.fma64 (.ofBits64 (.iadd (.isub (v# 3) (.shl (v# 1) 52)) (.word 0x4000000000000000#64)))
+  (.let_ "w" (.fma64 (.ofBits64 (.iadd (.isub (v# 3) (.shl (v# 1) 52)) (.word 0x4000000000000000#64)))
       (l64TabIR P.R (v# 0)) (.f64 wMOne64))
   -- w2: [w, iw, kk, u, ix, x]
-  (.let_ (.mul64 (v# 0) (v# 0))
+  (.let_ "w2" (.mul64 (v# 0) (v# 0))
   -- q: [w2, w, iw, kk, u, ix, x]
-  (.let_ Q.qIR
+  (.let_ "q" Q.qIR
   -- s: [q, w2, w, iw, kk, u, ix, x]
-  (.let_ (.fma64 (.sub64 (.ofBits64 (.iadd (v# 4) (.word 0x4330000000000000#64)))
+  (.let_ "s" (.fma64 (.sub64 (.ofBits64 (.iadd (v# 4) (.word 0x4330000000000000#64)))
       (.f64 0x4330000000000400)) (.f64 P.wC) (l64TabIR P.T (v# 3)))
   -- [s, q, w2, w, iw, kk, u, ix, x]
   (.fma64 (v# 2) (v# 1)

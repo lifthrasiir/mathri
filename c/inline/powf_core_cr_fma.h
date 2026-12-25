@@ -4,7 +4,7 @@
 #include "../internal.h"
 
 #if MATHRI_FMA
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_powf_log2_fma(float p0, uint32_t p1) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_powf_log2_fma(float x, uint32_t ux) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[8] MATHRI_POOL_ALIGN(8 * sizeof(double)) = {0x1p10, 0x1.a61762a7aded9p-3, -0x1.ec709dc3a03fdp-3, 0x1.2776c50ef9bfep-2, -0x1.71547652b82fep-2, 0x1.ec709dc3a03fdp-2, -0x1.71547652b82fep-1, 0x1.71547652b82fep0};
   const double *k_f64 = k_f64_tab;
@@ -17,20 +17,29 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_powf_log2_fma(flo
   const double kd5 = k_f64[5];
   const double kd6 = k_f64[6];
   const double kd7 = k_f64[7];
-  (void)p1;
-  const uint64_t v0 = mathri_bits64(mathri_f2d(p0));
-  const uint64_t v1 = v0 + UINT64_C(0x19955555555555);
-  const uint64_t v2 = v1 >> 52;
-  const uint64_t v3 = v1 >> 45;
-  const double v4 = mathri_double(v0 - (v2 << 52) + UINT64_C(0x4000000000000000)) * mathri_double(mathri_tab_7f37d3e7[v3 & 127]) - 0x1p0;
-  const double v5 = mathri_double(mathri_tab_e94b3e09[v3 & 127]);
-  const double v6 = v4 * v4;
-  return mathri_i2d(v2) - kd0 + mathri_double(mathri_tab_a3766973[v3 & 127]) + mathri_fma(v4, mathri_fma(v4, mathri_fma(v6, mathri_fma(v6, mathri_fma(v4, kd1, kd2), mathri_fma(v4, kd3, kd4)), mathri_fma(v4, kd5, kd6)), kd7), v5);
+  (void)ux;
+  // log(x) in binary64, in the base of the tables:
+  // x = 2^k * z with z in [0.70, 1.40), and j the
+  // index of the interval of z.
+  const uint64_t ix = mathri_bits64(mathri_f2d(x));
+  const uint64_t u = ix + UINT64_C(0x19955555555555);
+  const uint64_t kk = u >> 52;
+  const uint64_t iw = u >> 45;
+
+  // w = z * R[j] - 1, exactly. Result: (k + Lh[j])
+  // + (poly(w) + Ll[j]), where k + Lh[j] is exact
+  // and Lh[j] + Ll[j] ~ -log(R[j]).
+  const double w = mathri_double(ix - (kk << 52) + UINT64_C(0x4000000000000000)) * mathri_double(mathri_tab_log2_inv[iw & 127]) - 0x1p0;
+  // log2 of |x| is ll + w*a1(w): ll from the table and
+  // a1 = C1 + w*C2 + ... + w^6*C7 by Estrin's scheme with FMA.
+  const double ll = mathri_double(mathri_tab_log2f_log_lo[iw & 127]);
+  const double w2 = w * w;
+  return mathri_i2d(kk) - kd0 + mathri_double(mathri_tab_log2f_log_hi[iw & 127]) + mathri_fma(w, mathri_fma(w, mathri_fma(w2, mathri_fma(w2, mathri_fma(w, kd1, kd2), mathri_fma(w, kd3, kd4)), mathri_fma(w, kd5, kd6)), kd7), ll);
 }
 #endif
 
 #if MATHRI_FMA
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED uint32_t mathri_powf_core_cr_fma(uint32_t p0, double p1) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED uint32_t mathri_powf_core_cr_fma(uint32_t ax, double yd) {
   MATHRI_FP_EXCEPT
   static const float k_f32_tab[1] MATHRI_POOL_ALIGN(1 * sizeof(float)) = {0x0.000002p-126f};
   const float *k_f32 = k_f32_tab;
@@ -49,32 +58,40 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED uint32_t mathri_powf_core_cr_fm
   const double kd7 = k_f64[7];
   const double kd8 = k_f64[8];
   const double kd9 = k_f64[9];
-  const double v14 = mathri_powf_log2_fma(mathri_float(p0), p0);
-  const double v0 = v14;
-  const double v1 = p1 * v0;
-  if (v1 < kd0) {
+  // The magnitude of |x|^y, as binary32 bits: 2^(yd*log2|x|).
+  const double L = mathri_powf_log2_fma(mathri_float(ax), ax);
+  // t = yd*log2|x|, the binary exponent of the result.
+  const double t = yd * L;
+  // t < -151: the result underflows to zero.
+  if (t < kd0) {
     mathri_flag_underflow_f(kf0);
     return 0;
   } else {
-    if (v1 < kd1) {
-      const double v2 = v1 + kd9;
-      const double v3 = v1 - (v2 - kd9);
-      const uint64_t v4 = mathri_bits64(v2);
-      const double v12 = mathri_double(mathri_tab_15f6866a[v4 & 63]) * mathri_double(((v4 >> 6) << 52) + UINT64_C(0x3ff0000000000000));
-      const double v13 = v12 * v3;
-      const double v5 = mathri_fma(v13, mathri_fma(v3, mathri_fma(v3, mathri_fma(v3, mathri_fma(v3, kd4, kd5), kd6), kd7), kd8), v12);
-      const uint32_t v6 = p0;
-      const double v7 = p1;
-      const double v8 = v5;
-      const uint32_t v9 = mathri_bits(mathri_d2f(v8 * kd3));
-      const uint32_t v10 = mathri_bits(mathri_d2f(v8 * kd2));
-      if (v10 == v9) {
-        return v10;
+    if (t < kd1) {
+      // s = t + shift rounds t for the exp2 core; r = t - (s - shift) remains.
+      const double s = t + kd9;
+      const double r = t - (s - kd9);
+      const uint64_t sb = mathri_bits64(s);
+      // E = 2^t as in exp2f; the tail rounds it to binary32.
+      // te = 2^(k/64) = T[k mod 64] * 2^floor(k/64), k being the low bits of sb.
+      const double te = mathri_double(mathri_tab_exp2_pow64_hi[sb & 63]) * mathri_double(((sb >> 6) << 52) + UINT64_C(0x3ff0000000000000));
+      const double tr = te * r;
+      // y = te + te*r*h(r), h(r) = c1 + c2*r + ... + c5*r^4 by Horner with FMA.
+      const double E = mathri_fma(tr, mathri_fma(r, mathri_fma(r, mathri_fma(r, mathri_fma(r, kd4, kd5), kd6), kd7), kd8), te);
+      const uint32_t v0 = ax;
+      const double v1 = yd;
+      const double v2 = E;
+      // Ziv test: E is within 2^-41 of |x|^y; round E*(1 - 2^-40) and E*(1 + 2^-40).
+      const uint32_t lo = mathri_bits(mathri_d2f(v2 * kd3));
+      const uint32_t hi = mathri_bits(mathri_d2f(v2 * kd2));
+      // If both round alike that is the result; else take the accurate path.
+      if (hi == lo) {
+        return hi;
       } else {
-        const uint32_t v11 = mathri_powf_accurate(mathri_bits64(v7), mathri_bits64(mathri_f2d(mathri_float(v6))));
-        return v11;
+        return mathri_powf_accurate(mathri_bits64(v1), mathri_bits64(mathri_f2d(mathri_float(v0))));
       }
     } else {
+      // t >= 128: overflow to infinity.
       mathri_flag_overflow_f(0x1p127f);
       return 0x7f800000;
     }

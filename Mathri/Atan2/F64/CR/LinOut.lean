@@ -80,33 +80,40 @@ private theorem a2Out_eq (Nv e : ℕ) :
 
 /-- The word `a2Out N e` from the 8 limbs of `N` and the word `ew` of `e`. -/
 def gA2Out (c : ℕ × ℕ × ℕ) (N : List ℕ) (ew : ℕ) : Gen ℕ := do
-  let c31 ← Gen.emit (.const (ow (2 ^ 31)))
-  let c30 ← Gen.emit (.const (ow (2 ^ 30)))
-  let c29 ← Gen.emit (.const (ow (2 ^ 29)))
-  let b1 ← Gen.emit (.ltu (N.getD 7 0) c31)
-  let b2 ← Gen.emit (.ltu (N.getD 7 0) c30)
-  let b3 ← Gen.emit (.ltu (N.getD 7 0) c29)
-  let k1 ← Gen.emit (.add b1 b2)
-  let k ← Gen.emit (.add k1 b3)
-  let p ← Gen.emit (.shlv c.2.1 k)
-  let Np ← mulLimbs c.1 [p] N
-  let CK ← constLimbs (2 ^ 202 + 2 ^ 27) 8
-  let v ← gAdd c (Np.take 8) CK
-  let m11 ← Gen.emit (.const (ow (2 ^ 11 - 1)))
-  let v6 ← Gen.emit (.and (v.getD 6 0) m11)
-  let y ← constLimbs (2 ^ 28 + 1) 7
-  let t ← subLimbs c.1 c.2.1 (v.take 6 ++ [v6]) y
-  let n7 ← Gen.emit (.shl (Np.getD 7 0) 21)
-  let n6 ← Gen.emit (.shr (Np.getD 6 0) 11)
-  let K ← Gen.emit (.add n7 n6)
-  let n6b ← Gen.emit (.shr (Np.getD 6 0) 10)
-  let b ← Gen.emit (.and n6b c.2.1)
-  let c1023 ← Gen.emit (.const (ow 1023))
-  let e1 ← Gen.emit (.sub c1023 k)
-  let e2 ← Gen.emit (.sub e1 ew)
-  let ex ← Gen.emit (.shl e2 52)
-  let w1 ← Gen.emit (.add ex K)
-  let w ← Gen.emit (.add w1 b)
+  let c31 ⇐ Gen.noted "The binary64 of N/2^(254 + e), or 0 if too near a midpoint. k: the" <|
+            Gen.noted "shift (0 to 3) that brings the top bit of N to bit 255."
+    (Gen.emit (.const (ow (2 ^ 31))))
+  let c30 ⇐ Gen.emit (.const (ow (2 ^ 30)))
+  let c29 ⇐ Gen.emit (.const (ow (2 ^ 29)))
+  let b1 ⇐ Gen.emit (.ltu (N.getD 7 0) c31)
+  let b2 ⇐ Gen.emit (.ltu (N.getD 7 0) c30)
+  let b3 ⇐ Gen.emit (.ltu (N.getD 7 0) c29)
+  let k1 ⇐ Gen.emit (.add b1 b2)
+  let k ⇐ Gen.emit (.add k1 b3)
+  let p ⇐ Gen.noted "Np = N * 2^k, in [2^255, 2^256)." (Gen.emit (.shlv c.2.1 k))
+  let Np ⇐ mulLimbs c.1 [p] N
+  let CK ⇐ Gen.noted "\nFailure test: the bits of Np below the 53 leading ones are within 2^27" <|
+           Gen.noted "of one half when (Np + 2^202 + 2^27) mod 2^203 <= 2^28 (the" <|
+           Gen.noted "subtraction of 2^28 + 1 borrows)."
+    (constLimbs (2 ^ 202 + 2 ^ 27) 8)
+  let v ⇐ gAdd c (Np.take 8) CK
+  let m11 ⇐ Gen.emit (.const (ow (2 ^ 11 - 1)))
+  let v6 ⇐ Gen.emit (.and (v.getD 6 0) m11)
+  let y ⇐ constLimbs (2 ^ 28 + 1) 7
+  let t ⇐ subLimbs c.1 c.2.1 (v.take 6 ++ [v6]) y
+  let n7 ⇐ Gen.noted "\nAssemble: K = the 53 leading bits of Np, b = bit 202 (rounding), and" <|
+           Gen.noted "the exponent field 1023 - k - e (the leading bit of K adds one)."
+    (Gen.emit (.shl (Np.getD 7 0) 21))
+  let n6 ⇐ Gen.emit (.shr (Np.getD 6 0) 11)
+  let K ⇐ Gen.emit (.add n7 n6)
+  let n6b ⇐ Gen.emit (.shr (Np.getD 6 0) 10)
+  let b ⇐ Gen.emit (.and n6b c.2.1)
+  let c1023 ⇐ Gen.emit (.const (ow 1023))
+  let e1 ⇐ Gen.emit (.sub c1023 k)
+  let e2 ⇐ Gen.emit (.sub e1 ew)
+  let ex ⇐ Gen.emit (.shl e2 52)
+  let w1 ⇐ Gen.emit (.add ex K)
+  let w ⇐ Gen.emit (.add w1 b)
   Gen.emit (.sel (t.getD 7 0) w c.2.2)
 
 /-- **The output as a word program.** -/

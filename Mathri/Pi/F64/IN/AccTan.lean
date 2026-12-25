@@ -83,9 +83,11 @@ private theorem ppTanZ_word {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 60 ≤ 
 
 /-- The accurate path of `tanpi_in`, from the word `xb` of `x`. -/
 def gAccTPZ (xb : ℕ) : Gen ℕ := do
-  let c ← Gen.emit (.const 0x7fffffffffffffff)
-  let ax ← Gen.emit (.and xb c)
-  let sx ← Gen.emit (.shr xb 63)
+  let c ⇐ Gen.noted
+    "Accurate path of tanpi_in: reduce |x| exactly, take the sine and the cosine and divide."
+    (Gen.emit (.const 0x7fffffffffffffff))
+  let ax ⇐ Gen.emit (.and xb c)
+  let sx ⇐ Gen.emit (.shr xb 63)
   gTanQG gOutZ ppBn ax sx
 
 /-- **The accurate path of `tanpi_in` as a word program**: it computes `ppTanBitsZ X`. -/
@@ -114,7 +116,7 @@ private theorem gAccTPZ_spec (ρ₀ : Env Γ₀) {xb : ℕ} {X : BitVec 64}
 
 /-- The accurate path of `tanpi_in` on the input word `inp 0`. -/
 def gAccTPZX : Gen ℕ := do
-  let x ← Gen.emit (.inp 0)
+  let x ⇐ Gen.emit (.inp 0)
   gAccTPZ x
 
 /-- The accurate path of `tanpi_in` as MathriIR, on the word on top of the context. -/

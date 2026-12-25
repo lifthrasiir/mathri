@@ -72,7 +72,7 @@ theorem lgQShellIR_nofail (nf : Bool) (T : List (BitVec 64)) {τ : Ty} (e : Exp 
 /-- The end of `_cr`: the test with `E_i`. -/
 def lgQCrEnd (T : List (BitVec 64)) (slow : (Γ : List Ty) → Exp Γ .f64 → Exp Γ .f64) :
     Exp TgQCtx .f64 :=
-  .let_ (rowIR T (v# 5) 13) <|
+  .let_ "" (rowIR T (v# 5) 13) <|
     qCrIR .zero (.succ .zero) (.succ (.succ .zero)) (slow _ (v# 15))
 
 /-- `t_i < |q|`. -/
@@ -88,9 +88,9 @@ def lgQInEnd (T : List (BitVec 64))
     Exp TgQCtx (.tup [.f64, .f64]) :=
   .ite (lgQFarIR T)
     -- [w, o, q, …]; [lo, w, o, q, …]; [hi, lo, …]
-    (.let_ (.sub64 (nbrHalfIR 0x0350000000000001#64 (v# 1)) (rowIR T (v# 5) 13)) <|
-      .let_ (.add64 (v# 2) (.sub64 (v# 1) (v# 0))) <|
-      .let_ (.add64 (v# 3) (.add64 (v# 2) (v# 1))) <|
+    (.let_ "" (.sub64 (nbrHalfIR 0x0350000000000001#64 (v# 1)) (rowIR T (v# 5) 13)) <|
+      .let_ "" (.add64 (v# 2) (.sub64 (v# 1) (v# 0))) <|
+      .let_ "" (.add64 (v# 3) (.add64 (v# 2) (v# 1))) <|
       nbrEndSIR (slow _ (v# 16)))
     (slow _ (v# 13))
 

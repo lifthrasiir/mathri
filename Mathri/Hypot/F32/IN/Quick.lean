@@ -83,19 +83,19 @@ def hfInF (slow : Binary32 → Binary32 → Binary32 × Binary32) (x y : Binary3
 /-- The program on the sorted words, in the context `[l, h, c, wy, wx, y, x]`. -/
 def inBodyIR (slow : Fn2I) (slowName : String) : Exp SCtx (.tup [.f32, .f32]) :=
   -- Y: [Y, l, h, …]
-  .let_ (.ext (.ofBits (clampIR wClampIn (v# 0) (v# 1))))
+  .let_ "Y" (.ext (.ofBits (clampIR wClampIn (v# 0) (v# 1))))
   -- X: [X, Y, l, h, …]
-  (.let_ (.ext (.ofBits (v# 2)))
+  (.let_ "X" (.ext (.ofBits (v# 2)))
   -- s: [s, X, Y, l, h, …]
-  (.let_ (.add64 (.mul64 (v# 0) (v# 0)) (.mul64 (v# 1) (v# 1)))
+  (.let_ "s" (.add64 (.mul64 (v# 0) (v# 0)) (.mul64 (v# 1) (v# 1)))
   -- r: [r, s, …]
-  (.let_ (.sqrt64 (v# 0))
+  (.let_ "r" (.sqrt64 (v# 0))
   -- w: [w, r, s, …]
-  (.let_ (nbrHalfIR wNbrHF (sqrtScaleIR (.bits64 (v# 1))))
+  (.let_ "w" (nbrHalfIR wNbrHF (sqrtScaleIR (.bits64 (v# 1))))
   -- lo: [lo, w, r, …]
-  (.let_ (.rnd (.sub64 (v# 1) (v# 0)))
+  (.let_ "lo" (.rnd (.sub64 (v# 1) (v# 0)))
   -- hi: [hi, lo, w, r, s, X, Y, l, h, c, wy, wx, y, x]
-  (.let_ (.rnd (.add64 (v# 2) (v# 1)))
+  (.let_ "hi" (.rnd (.add64 (v# 2) (v# 1)))
   (.ite (.expect (.eq (.or (.or (.and (.iadd (.isub (.bits (v# 0)) (.bits (v# 1))) (.word 1#32))
         (.word 0xfffffffd#32))
       (.shr (.xor (.bits (v# 1)) (.bits (v# 0))) 23))

@@ -64,24 +64,27 @@ private theorem b_top {Z : ℕ} (hZ : Z < 2 ^ 256) : Z / 2 ^ (32 * 7) % 2 ^ 32 /
 and the 9 limbs of `128·Y - j·X`. -/
 def gBRot (D : A2AccData) (c : ℕ × ℕ × ℕ) (X Y : List ℕ) :
     Gen (ℕ × List ℕ × List ℕ × List ℕ) := do
-  let yt ← Gen.emit (.shr (Y.getD 7 0) 20)
-  let xt ← Gen.emit (.shr (X.getD 7 0) 20)
-  let m ← Gen.emit (.const (ow (2 ^ 10 - 1)))
-  let xi ← Gen.emit (.and xt m)
-  let q ← Gen.emit (.tab (wTab D.Q) xi)
-  let jp ← Gen.emit (.mul yt q)
-  let j ← Gen.emit (.shr jp 17)
-  let c8 ← Gen.emit (.const (ow 8))
-  let b ← Gen.emit (.mul j c8)
-  let T ← tabLimbs (limbTab D.T 8 2048) b 0 8
-  let c128 ← Gen.emit (.const (ow 128))
-  let x128 ← mulLimbs c.1 [c128] X
-  let jy ← mulLimbs c.1 [j] Y
-  let X1 ← gAdd c x128 jy
-  let y128 ← mulLimbs c.1 [c128] Y
-  let jx ← mulLimbs c.1 [j] X
-  let Y1 ← gSubSat c y128 jx
-  let Dd ← gShr c X1 0 9 8
+  let yt ⇐ Gen.noted "Rotation: j is close to 128*Y/X from below, by a table of reciprocals" <|
+           Gen.noted "on the top bits, so that arctan(Y/X) = arctan(j/128) + arctan(Y1/X1)."
+    (Gen.emit (.shr (Y.getD 7 0) 20))
+  let xt ⇐ Gen.emit (.shr (X.getD 7 0) 20)
+  let m ⇐ Gen.emit (.const (ow (2 ^ 10 - 1)))
+  let xi ⇐ Gen.emit (.and xt m)
+  let q ⇐ Gen.emit (.tab "" (wTab D.Q) xi)
+  let jp ⇐ Gen.emit (.mul yt q)
+  let j ⇐ Gen.emit (.shr jp 17)
+  let c8 ⇐ Gen.emit (.const (ow 8))
+  let b ⇐ Gen.emit (.mul j c8)
+  let T ⇐ Gen.noted "T = arctan(j/128) * 2^254." (tabLimbs "" (limbTab D.T 8 2048) b 0 8)
+  let c128 ⇐ Gen.noted "Dd = X1/2^9 with X1 = 128*X + j*Y, and Y1 = 128*Y - j*X (0 if negative)."
+    (Gen.emit (.const (ow 128)))
+  let x128 ⇐ mulLimbs c.1 [c128] X
+  let jy ⇐ mulLimbs c.1 [j] Y
+  let X1 ⇐ gAdd c x128 jy
+  let y128 ⇐ mulLimbs c.1 [c128] Y
+  let jx ⇐ mulLimbs c.1 [j] X
+  let Y1 ⇐ gSubSat c y128 jx
+  let Dd ⇐ gShr c X1 0 9 8
   return (j, T, Dd, Y1)
 
 private theorem b_j_lt {Yv Q : ℕ} (hY : Yv < 2 ^ 255) (hQ : Q < 2 ^ 14) : Yv / 2 ^ 244 * Q / 2 ^ 17 < 256 := by
@@ -192,11 +195,12 @@ private theorem b_seed_idx {Z : ℕ} (hZ : Z < 2 ^ 256) :
 
 /-- The seed `RD[⌊D/2^244⌋ mod 1024]·2^242` in 9 limbs, from the 8 limbs of `D`. -/
 def gBSeed (c : ℕ × ℕ × ℕ) (A : List ℕ) (Z : List ℕ) : Gen (List ℕ) := do
-  let t ← Gen.emit (.shr (Z.getD 7 0) 20)
-  let m ← Gen.emit (.const (ow (2 ^ 10 - 1)))
-  let i ← Gen.emit (.and t m)
-  let a ← Gen.emit (.tab (wTab A) i)
-  let s ← Gen.emit (.shl a 18)
+  let t ⇐ Gen.noted "Seed of 1/Z: a table value on the top bits of Z, placed at its scale."
+    (Gen.emit (.shr (Z.getD 7 0) 20))
+  let m ⇐ Gen.emit (.const (ow (2 ^ 10 - 1)))
+  let i ⇐ Gen.emit (.and t m)
+  let a ⇐ Gen.emit (.tab "" (wTab A) i)
+  let s ⇐ Gen.emit (.shl a 18)
   return List.replicate 7 c.2.2 ++ [s] ++ List.replicate 1 c.2.2
 
 theorem gBSeed_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {A Z : List ℕ} {Zv : ℕ}
@@ -228,9 +232,10 @@ theorem gBSeed_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {A Z : List ℕ}
 
 /-- A Newton step of `1/D` on 9 limbs, `D` in 8. -/
 def gBRecStep (c : ℕ × ℕ × ℕ) (Dd R : List ℕ) : Gen (List ℕ) := do
-  let e ← gMulShr c Dd R 7 30 9
-  let k ← constLimbs (2 * bF) 9
-  let d ← gSubSat c k e
+  let e ⇐ Gen.noted "Newton step for 1/Dd at F = 2^254: R = R*(2*F - Dd*R/F)/F."
+    (gMulShr c Dd R 7 30 9)
+  let k ⇐ constLimbs (2 * bF) 9
+  let d ⇐ gSubSat c k e
   gMulShr c R (d.take 8) 7 30 9
 
 private theorem gBRecStep_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {Dd R : List ℕ} {Dv Rv : ℕ}
@@ -261,7 +266,7 @@ private theorem gBRecStep_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {Dd R
 def gBRecIter (c : ℕ × ℕ × ℕ) (Dd : List ℕ) : ℕ → List ℕ → Gen (List ℕ)
   | 0, R => pure R
   | n + 1, R => do
-      let R' ← gBRecStep c Dd R
+      let R' ⇐ gBRecStep c Dd R
       gBRecIter c Dd n R'
 
 theorem gBRecIter_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {Dd : List ℕ} {Dv : ℕ} (hD : 2 ^ 252 ≤ Dv) :

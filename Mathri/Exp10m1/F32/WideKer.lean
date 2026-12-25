@@ -54,13 +54,13 @@ def wide10 (T : List (BitVec 64)) (x : Binary32) : Binary64 :=
 /-- The kernel as a program, on `[ux, x]`. -/
 def wide10IR (T : List (BitVec 64)) : Exp [.u32, .f32] .f64 :=
   -- X: [X, ux, x]
-  .let_ (.ext (v# 1))
+  .let_ "X" (.ext (v# 1))
   -- s: [s, X, ux, x]
-  (.let_ (.fma64 (v# 0) (.f64 wQInv10) (.f64 wSH52))
+  (.let_ "s" (.fma64 (v# 0) (.f64 wQInv10) (.f64 wSH52))
   -- r: [r, s, X, ux, x]
-  (.let_ (.fma64 (.neg64 (.sub64 (v# 0) (.f64 wSH52))) (.f64 wQL2H10) (v# 1))
+  (.let_ "r" (.fma64 (.neg64 (.sub64 (v# 0) (.f64 wSH52))) (.f64 wQL2H10) (v# 1))
   -- v: [v, r, s, X, ux, x]
-  (.let_ (.bits64 (v# 1)) (wideIR T quickW10.wC1 quickW10.wC2 quickW10.wC3))))
+  (.let_ "v" (.bits64 (v# 1)) (wideIR T quickW10.wC1 quickW10.wC2 quickW10.wC3))))
 
 /-- The end of the kernel, with FMA and without, for a reduced argument `r` and a polynomial `b`. -/
 theorem wide10_fin {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 53) T = true) (hl : tailOK T = true)

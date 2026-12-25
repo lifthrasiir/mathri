@@ -229,25 +229,25 @@ def ltMAIR (nf : Bool) {Γ : List Ty} (a b c : Exp Γ .f32) : Exp Γ .f32 :=
 /-- The fast path, on `x` on top of the context. -/
 def ltFastIR (nf : Bool) (P : LTWords) {Γ : List Ty} : Exp (.f32 :: Γ) .f32 :=
   -- ix: [x]
-  .let_ (.bits (v# 0))
+  .let_ "ix" (.bits (v# 0))
   -- u: [ix, x]
-  (.let_ (.iadd (v# 0) (.word wAddT))
+  (.let_ "u" (.iadd (v# 0) (.word wAddT))
   -- kk: [u, ix, x]
-  (.let_ (.shr (v# 0) 23)
+  (.let_ "kk" (.shr (v# 0) 23)
   -- iw: [kk, u, ix, x]
-  (.let_ (.shr (v# 1) 15)
+  (.let_ "iw" (.shr (v# 1) 15)
   -- zw: [iw, kk, u, ix, x]
-  (.let_ (.iadd (.isub (v# 3) (.shl (v# 1) 23)) (.word 0x40000000#32))
+  (.let_ "zw" (.iadd (.isub (v# 3) (.shl (v# 1) 23)) (.word 0x40000000#32))
   -- w: [zw, iw, kk, u, ix, x]
-  (.let_ (if nf then .mul (.sub (.ofBits (v# 0))
+  (.let_ "w" (if nf then .mul (.sub (.ofBits (v# 0))
         (.ofBits (.and (.iadd (v# 0) (.word 0x4000#32)) (.word 0xffff8000#32))))
-      (.ofBits (.table P.R (v# 1)))
-    else .fma (.ofBits (v# 0)) (.ofBits (.table P.R (v# 1))) (.f32 wMOne32))
+      (.ofBits (.table "" P.R (v# 1)))
+    else .fma (.ofBits (v# 0)) (.ofBits (.table "" P.R (v# 1))) (.f32 wMOne32))
   -- w2: [w, zw, iw, kk, u, ix, x]
-  (.let_ (.mul (v# 0) (v# 0))
+  (.let_ "w2" (.mul (v# 0) (v# 0))
   -- s: [w2, w, zw, iw, kk, u, ix, x]
-  (.let_ (ltMAIR nf (.sub (.ofBits (.iadd (v# 4) (.word 0x4b000000#32))) (.f32 0x4b000080)) (.f32 P.wC)
-      (.ofBits (.table P.T (v# 3))))
+  (.let_ "s" (ltMAIR nf (.sub (.ofBits (.iadd (v# 4) (.word 0x4b000000#32))) (.f32 0x4b000080)) (.f32 P.wC)
+      (.ofBits (.table "" P.T (v# 3))))
   -- [s, w2, w, zw, iw, kk, u, ix, x]
   (ltMAIR nf (v# 1) (.f32 P.c1)
     (if P.addA then .add (v# 0) (v# 2) else ltMAIR nf (v# 2) (.f32 P.c0) (v# 0))))))))))

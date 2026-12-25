@@ -54,17 +54,20 @@ noncomputable def p14K (m : Mode) (x : Binary32) : Binary32 :=
 
 /-- The kernel in the context `[w, x]`. -/
 def kerIR : Exp [.u32, .f32] .f32 :=
-  .let_ (.ult (v# 0) (.word thrW))
-  (.let_ (.ite (v# 0) (.f32 sc48W) (.f32 oneW))
-  (.let_ (.ite (v# 1) (.f32 sc24W) (.f32 oneW))
-  (.let_ (.mul (v# 4) (v# 1))
-  (.let_ (.ofBits (.isub (.word magicW) (.shr (.bits (v# 0)) 1)))
-  (.let_ (.mul (v# 1) (.f32 halfW))
-  (.let_ (.mul (v# 0) (v# 1))
-  (.let_ (.mul (v# 0) (v# 2))
-  (.let_ (.sub (.f32 c1W) (v# 0))
-  (.let_ (.mul (v# 4) (v# 6))
-  (.mul (v# 0) (v# 1)))))))))))
+  .note (.rem "rsqrt by a bit-trick seed and one Newton step; x below 2^-100 is scaled by 2^48") <|
+  .let_ "c" (.ult (v# 0) (.word thrW))
+  (.let_ "sc" (.ite (v# 0) (.f32 sc48W) (.f32 oneW))
+  (.let_ "sc2" (.ite (v# 1) (.f32 sc24W) (.f32 oneW))
+  (.let_ "xs" (.mul (v# 4) (v# 1))
+  (.note (.rem "Seed y0 = bits(0x5f37642f - bits(x)/2)")
+  (.let_ "y" (.ofBits (.isub (.word magicW) (.shr (.bits (v# 0)) 1)))
+  (.note (.rem "Newton step y*(c1 - (x/2)*y*y), then undo the scaling")
+  (.let_ "h" (.mul (v# 1) (.f32 halfW))
+  (.let_ "t1" (.mul (v# 0) (v# 1))
+  (.let_ "t2" (.mul (v# 0) (v# 2))
+  (.let_ "r" (.sub (.f32 c1W) (v# 0))
+  (.let_ "ys" (.mul (v# 4) (v# 6))
+  (.mul (v# 0) (v# 1)))))))))))))
 
 /-- The program. -/
 def fn : Fn1 := ⟨"mathri_rsqrtf_p14", rsOfKer kerIR⟩

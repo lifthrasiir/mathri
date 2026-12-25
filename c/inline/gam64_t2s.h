@@ -4,11 +4,12 @@
 #include "../internal.h"
 
 struct mathri_gam64_t2s_r { double r0; double r1; };
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_gam64_t2s_r mathri_gam64_t2s(double p0, double p1) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_gam64_t2s_r mathri_gam64_t2s(double a, double b) {
   MATHRI_FP_EXCEPT
-  const double v0 = p0 + p1;
-  const double v1 = v0 - p0;
-  return (struct mathri_gam64_t2s_r){ v0, p0 - (v0 - v1) + (p1 - v1) };
+  // TwoSum: s + e = a + b exactly, for any a, b.
+  const double s = a + b;
+  const double bb = s - a;
+  return (struct mathri_gam64_t2s_r){ s, a - (s - bb) + (b - bb) };
 }
 
 #endif

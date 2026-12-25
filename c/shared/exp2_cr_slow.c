@@ -2,7 +2,7 @@
 #include "../internal.h"
 
 #if MATHRI_FMA
-MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_exp2_cr_slow(double p0) {
+MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_exp2_cr_slow(double x) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[8] MATHRI_POOL_ALIGN(8 * sizeof(double)) = {0x0.0000000000001p-1022, 0x1.62e42fefa39efp-1, 0x1.ebfbdff82c58fp-3, 0x1.c6b08d704a0cp-5, 0x1.3b2ab6fba4e77p-7, 0x1.8p40, 0x1p-63, 0x1p1023};
   const double *k_f64 = k_f64_tab;
@@ -15,79 +15,91 @@ MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_exp2_cr_slow(double p0) 
   const double kd5 = k_f64[5];
   const double kd6 = k_f64[6];
   const double kd7 = k_f64[7];
-  const uint64_t v0 = mathri_bits64(p0);
-  const uint64_t v1 = mathri_low64(v0, 63);
-  if (v1 < UINT64_C(0x7ff0000000000000)) {
-    int v3;
-    if (v1 < UINT64_C(0x4090000000000000)) {
-      v3 = v1 < UINT64_C(0x4090000000000000);
+  // Special values and range ends around the main path,
+  // on the word ux of x and ax = ux without the sign.
+  const uint64_t ux = mathri_bits64(x);
+  const uint64_t ax = mathri_low64(ux, 63);
+  if (ax < UINT64_C(0x7ff0000000000000)) {
+    int v1;
+    if (ax < UINT64_C(0x4090000000000000)) {
+      v1 = ax < UINT64_C(0x4090000000000000);
     } else {
-      int v2;
-      if (v0 < UINT64_C(0x8000000000000000)) {
-        v2 = v1 < UINT64_C(0x4090000000000000);
+      int v0;
+      if (ux < UINT64_C(0x8000000000000000)) {
+        v0 = ax < UINT64_C(0x4090000000000000);
       } else {
-        v2 = v0 < UINT64_C(0xc090cc0000000000);
+        v0 = ux < UINT64_C(0xc090cc0000000000);
       }
-      v3 = v2;
+      v1 = v0;
     }
-    if (v3) {
-      if (v1 < UINT64_C(0x3c70000000000000)) {
+    if (v1) {
+      // Finite x in the range of the main path.
+      // Very small |x|: the result rounds to 1.
+      if (ax < UINT64_C(0x3c70000000000000)) {
         return 0x1p0;
       } else {
-        const double v4 = p0;
-        double v28;
-        if (v0 < UINT64_C(0xc08ff00000000001)) {
-          const double v11 = v4 + kd5;
-          const double v12 = v4 - (v11 - kd5);
-          const uint64_t v13 = mathri_bits64(v11);
-          const double v14 = mathri_double(mathri_tab_15f6866a[(v13 >> 6) & 63]);
-          const double v15 = mathri_double(mathri_tab_c5a0945a[(v13 >> 6) & 63]);
-          const double v16 = mathri_double(mathri_tab_70f67dfb[v13 & 63]);
-          const double v17 = mathri_double(mathri_tab_0ede6b24[v13 & 63]);
-          const double v18 = v14 * v16;
-          const double v19 = mathri_fma(v14, v16, -v18) + (v14 * v17 + v15 * v16);
-          const double v20 = kd1 + (v12 * kd2 + v12 * v12 * (kd3 + v12 * kd4));
-          const double v21 = v18 * v12 * v20 + v19;
-          const double v22 = v18 * kd6;
-          const double v23 = v18 + (v21 - v22);
-          const double v24 = v18 + (v21 + v22);
-          double v25;
-          if (mathri_expect(0 < (mathri_bits64(v23) ^ mathri_bits64(v24)), 0)) {
-            v25 = mathri_double(UINT64_C(0x7ff8000000000000));
+        const double v2 = x;
+        // Correct rounding: the fast path where the result is normal, the accurate path where it
+        // gives NaN or x is out of that range.
+        double y;
+        if (ux < UINT64_C(0xc08ff00000000001)) {
+          // Kernel: 2^x = 2^floor(k/4096) * (th + fl), with k = about
+          // 4096*x in the low bits of s = x + big constant; z = x - k/4096.
+          const double s = v2 + kd5;
+          const double z = v2 - (s - kd5);
+          const uint64_t sb = mathri_bits64(s);
+          // th + tl = 2^(j/4096), j = k mod 4096, as the product of
+          // two double-double table entries (high and low 6 bits).
+          const double t0h = mathri_double(mathri_tab_exp2_pow64_hi[(sb >> 6) & 63]);
+          const double t0l = mathri_double(mathri_tab_exp2_pow64_lo[(sb >> 6) & 63]);
+          const double t1h = mathri_double(mathri_tab_exp2_pow4096_hi[sb & 63]);
+          const double t1l = mathri_double(mathri_tab_exp2_pow4096_lo[sb & 63]);
+          const double th = t0h * t1h;
+          const double tl = mathri_fma(t0h, t1h, -th) + (t0h * t1l + t0l * t1h);
+          // P = (2^z - 1)/z; fl = th*z*P + tl.
+          const double P = kd1 + (z * kd2 + z * z * (kd3 + z * kd4));
+          const double fl = th * z * P + tl;
+          // Test: round th + (fl - e) and th + (fl + e), e = th*2^-63.
+          // If they differ return NaN, else scale by the exponent.
+          const double e = th * kd6;
+          const double lb = th + (fl - e);
+          const double ub = th + (fl + e);
+          double y_1;
+          if (mathri_expect(0 < (mathri_bits64(lb) ^ mathri_bits64(ub)), 0)) {
+            y_1 = mathri_double(UINT64_C(0x7ff8000000000000));
           } else {
-            v25 = mathri_double(mathri_bits64(v23) + ((v13 >> 12) << 52));
+            y_1 = mathri_double(mathri_bits64(lb) + ((sb >> 12) << 52));
           }
-          const double v7 = v25;
-          double v10;
-          if (mathri_bits64(mathri_fabs(v7)) < UINT64_C(0x7ff0000000000000)) {
-            v10 = v7;
+          double v6;
+          if (mathri_abits64(y_1) < UINT64_C(0x7ff0000000000000)) {
+            v6 = y_1;
           } else {
-            const uint64_t v8 = v0;
-            const double v9 = mathri_exp2_accurate(v8);
-            v10 = v9;
+            const uint64_t v4 = ux;
+            const double v5 = mathri_exp2_accurate(v4);
+            v6 = v5;
           }
-          v28 = v10;
+          y = v6;
         } else {
-          const uint64_t v26 = v0;
-          const double v27 = mathri_exp2_accurate(v26);
-          v28 = v27;
+          const uint64_t v8 = ux;
+          const double v9 = mathri_exp2_accurate(v8);
+          y = v9;
         }
-        const double v5 = v28;
-        int v6;
-        if (mathri_expect(mathri_bits64(mathri_fabs(v5)) < UINT64_C(0x10000000000000), 0)) {
-          v6 = 0 < (v0 & ((UINT64_C(1) << ((1075 - ((v0 >> 52) & 0x7ff)) & 63)) - 1));
+        int v3;
+        if (mathri_expect(mathri_abits64(y) < UINT64_C(0x10000000000000), 0)) {
+          v3 = 0 < (ux & ((UINT64_C(1) << ((1075 - ((ux >> 52) & 0x7ff)) & 63)) - 1));
         } else {
-          v6 = mathri_bits64(mathri_fabs(v5)) < UINT64_C(0x10000000000000);
+          v3 = mathri_abits64(y) < UINT64_C(0x10000000000000);
         }
-        if (v6) {
+        if (v3) {
           mathri_flag_underflow_d(kd0);
-          return v5;
+          return y;
         } else {
-          return v5;
+          return y;
         }
       }
     } else {
-      if (v0 < UINT64_C(0x8000000000000000)) {
+      // Out of range: overflow to +inf, or underflow to 0.
+      if (ux < UINT64_C(0x8000000000000000)) {
         mathri_flag_overflow_d(kd7);
         return mathri_double(UINT64_C(0x7ff0000000000000));
       } else {
@@ -96,10 +108,11 @@ MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_exp2_cr_slow(double p0) 
       }
     }
   } else {
-    if (v0 == UINT64_C(0x7ff0000000000000)) {
+    // +inf, -inf and NaN.
+    if (ux == UINT64_C(0x7ff0000000000000)) {
       return mathri_double(UINT64_C(0x7ff0000000000000));
     } else {
-      if (v0 == UINT64_C(0xfff0000000000000)) {
+      if (ux == UINT64_C(0xfff0000000000000)) {
         return 0.0;
       } else {
         return mathri_double(UINT64_C(0x7ff8000000000000));

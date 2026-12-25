@@ -68,14 +68,14 @@ def rwFn (red : Nat → Binary32 → Binary64 × Binary64)
 
 /-- `r20` as a program, in the context `[xd, x]` (`xd` the binary64 of `x`), adding `[r, k0]`. -/
 def r20IR {t : Ty} (w : Nat) (body : Exp [.f64, .f64, .f64, .f32] t) : Exp [.f64, .f32] t :=
-  .let_ (.fma64 (v# 0) (.f64 0x3fd45f306dc9c883) (.f64 w))
-  (.let_ (.fma64 (v# 1) (.f64 0xbc76b01ec5417056)
+  .let_ "" (.fma64 (v# 0) (.f64 0x3fd45f306dc9c883) (.f64 w))
+  (.let_ "" (.fma64 (v# 1) (.f64 0xbc76b01ec5417056)
     (.fma64 (v# 1) (.f64 0x3fd45f306dc9c883) (.sub64 (.f64 w) (v# 0)))) body)
 
 /-- `r20N` as a program, in the same context. -/
 def r20NIR {t : Ty} (w : Nat) (body : Exp [.f64, .f64, .f64, .f32] t) : Exp [.f64, .f32] t :=
-  .let_ (.add64 (.mul64 (v# 0) (.f64 0x3fd45f306dc9c883)) (.f64 w))
-  (.let_ (.add64 (.add64 (.add64 (.mul64 (v# 1) (.f64 0x3fd45f306e000000)) (.sub64 (.f64 w) (v# 0)))
+  .let_ "" (.add64 (.mul64 (v# 0) (.f64 0x3fd45f306dc9c883)) (.f64 w))
+  (.let_ "" (.add64 (.add64 (.add64 (.mul64 (v# 1) (.f64 0x3fd45f306e000000)) (.sub64 (.f64 w) (v# 0)))
     (.mul64 (v# 1) (.f64 0xbdeb1bbead000000))) (.mul64 (v# 1) (.f64 0xbc080f62a0b82b2d))) body)
 
 /-- The program in round-to-nearest, on a kernel with the row's first entry at variable 0 and `r` at 1;
@@ -85,9 +85,9 @@ def rwIR (nf : Bool) (kerIR : {Γ : List Ty} → Exp (.u32 :: .f64 :: Γ) .f64) 
   .ite (.expect (.ult (if z then .and (.bits (v# 0)) (.word 0x7fffffff#32)
       else .isub (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word (rwLo z)))
       (.word (0x49800000#32 - rwLo z))) true)
-    (.let_ (.ext (v# 0))
+    (.let_ "" (.ext (v# 0))
       ((if nf then r20NIR (rwC c) else r20IR (rwC c))
-        (.let_ (.shl (.and (.trunc (.bits64 (v# 1))) (.word 127#32)) 3)
+        (.let_ "" (.shl (.and (.trunc (.bits64 (v# 1))) (.word 127#32)) 3)
           (.rnd kerIR))))
     (.call (ps := [.f32]) name .dontCare g.body (.tcons (v# 0) .tnil))
 

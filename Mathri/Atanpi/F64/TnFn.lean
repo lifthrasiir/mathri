@@ -98,19 +98,19 @@ def tnDomIR : Exp (.f64 :: Γ) .bool :=
 /-- `[l, h, X, K, x, …]` from `[x, …]`. -/
 def tnHLIR (nf : Bool) {τ : Ty} (body : Exp (.f64 :: .f64 :: .f64 :: .u64 :: .f64 :: Γ) τ) :
     Exp (.f64 :: Γ) τ :=
-  .let_ (.isub (.word 0x3ff0000000000000#64) (.and (.bits64 (v# 0)) (.word 0x7ff0000000000000#64)))
-  (.let_ (.ofBits64 (.iadd (.bits64 (v# 1)) (v# 0)))
-  (.let_ (.mul64 (v# 0) (.f64 wIPh))
-  (.let_ (fmaNIR nf (v# 1) (.f64 wIPl) (fmsNIR nf (v# 1) (.f64 wIPh) (v# 0)))
+  .let_ "" (.isub (.word 0x3ff0000000000000#64) (.and (.bits64 (v# 0)) (.word 0x7ff0000000000000#64)))
+  (.let_ "" (.ofBits64 (.iadd (.bits64 (v# 1)) (v# 0)))
+  (.let_ "" (.mul64 (v# 0) (.f64 wIPh))
+  (.let_ "" (fmaNIR nf (v# 1) (.f64 wIPl) (fmsNIR nf (v# 1) (.f64 wIPh) (v# 0)))
     body)))
 
 /-- `tnCr`, `slow` on `[ub, lb, E, l, h, X, K, x, …]`. -/
 def tnCrIR (nf : Bool) (slow : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .u64 :: .f64 :: Γ) .f64) :
     Exp (.f64 :: Γ) .f64 :=
   tnHLIR nf
-    (.let_ (.mul64 (v# 1) (.f64 tnE))
-    (.let_ (.add64 (v# 2) (.sub64 (v# 1) (v# 0)))
-    (.let_ (.add64 (v# 3) (.add64 (v# 2) (v# 1)))
+    (.let_ "" (.mul64 (v# 1) (.f64 tnE))
+    (.let_ "" (.add64 (v# 2) (.sub64 (v# 1) (v# 0)))
+    (.let_ "" (.add64 (v# 3) (.add64 (v# 2) (v# 1)))
     (.ite (.expect (.ult (.word 0#64) (.xor (.bits64 (v# 1)) (.bits64 (v# 0)))) false) slow
       (.ofBits64 (.isub (.bits64 (v# 1)) (v# 6)))))))
 
@@ -124,9 +124,9 @@ def tnInIR (nf : Bool)
     (slow : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .u64 :: .f64 :: Γ) (.tup [.f64, .f64])) :
     Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
   tnHLIR nf
-    (.let_ (nbrHalfIR tnW (v# 1))
-    (.let_ (.add64 (v# 2) (.sub64 (v# 1) (v# 0)))
-    (.let_ (.add64 (v# 3) (.add64 (v# 2) (v# 1)))
+    (.let_ "" (nbrHalfIR tnW (v# 1))
+    (.let_ "" (.add64 (v# 2) (.sub64 (v# 1) (v# 0)))
+    (.let_ "" (.add64 (v# 3) (.add64 (v# 2) (v# 1)))
     (.ite (.expect tnOKIR true)
       (.tcons (.ofBits64 (.isub (.bits64 (v# 1)) (v# 6)))
         (.tcons (.ofBits64 (.isub (.bits64 (v# 0)) (v# 6))) .tnil)) slow))))
@@ -134,14 +134,14 @@ def tnInIR (nf : Bool)
 /-- `tnSlowF`. -/
 def tnSlowIR (nf : Bool) (S : {Γ : List Ty} → Exp Γ .f64 → Exp Γ (.tup [.f64, .f64])) (e : Exp Γ .f64) :
     Exp Γ (.tup [.f64, .f64]) :=
-  .let_ e (.ite (.expect tnDomIR true) (tnInIR nf (S (v# 7))) (S (v# 0)))
+  .let_ "" e (.ite (.expect tnDomIR true) (tnInIR nf (S (v# 7))) (S (v# 0)))
 
 end
 
 /-- `tnAccF`, on `[w, …]`. -/
 def tnAccIR (nf : Bool) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
-  .let_ (.ofBits64 (v# 0))
-  (.ite (.expect tnDomIR true) (tnCrIR nf (.let_ (v# 8) (acc _))) (.let_ (v# 1) (acc _)))
+  .let_ "" (.ofBits64 (v# 0))
+  (.ite (.expect tnDomIR true) (tnCrIR nf (.let_ "" (v# 8) (acc _))) (.let_ "" (v# 1) (acc _)))
 
 /-! ## Evaluation -/
 

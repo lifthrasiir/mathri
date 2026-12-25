@@ -53,7 +53,7 @@ def wNbrAt : BitVec 64 := 0x0180120000000000#64
 /-- The kernel `k` with the neighbour test where `c`, else `els`. -/
 def nbrArmIR {Γ : List Ty} (K : BitVec 64) (c : Exp Γ .bool) (k : Exp Γ .f64)
     (slow : Exp (.f32 :: .f32 :: .f64 :: .f64 :: Γ) (.tup [.f32, .f32])) (els : Exp Γ (.tup [.f32, .f32])) :
-    Exp Γ (.tup [.f32, .f32]) := .ite c (.let_ k (nbrF32IR K .zero slow)) els
+    Exp Γ (.tup [.f32, .f32]) := .ite c (.let_ "" k (nbrF32IR K .zero slow)) els
 
 /-- What it computes. -/
 def nbrArm (K : BitVec 64) (c : Bool) (y : Binary64) (z e : Binary32 × Binary32) : Binary32 × Binary32 :=
@@ -161,9 +161,9 @@ def asBig (L : Words) (x : Binary32) : Binary64 :=
 /-- It, in the context `[ax, ux, x]`. -/
 def asBigIR (L : Words) : Exp [.u32, .u32, .f32] .f64 :=
   -- X, a: [ax, ux, x]
-  .let_ (.ext (v# 2)) (.let_ (.ofBits64 (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)))
+  .let_ "X" (.ext (v# 2)) (.let_ "a" (.ofBits64 (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)))
     -- y: [a, X, ax, ux, x]
-    (.let_ (bigKerIR L wOne64) (.ofBits64 (.xor (.bits64 (v# 0)) (.and (.bits64 (v# 2)) (.word wSgn64))))))
+    (.let_ "y" (bigKerIR L wOne64) (.ofBits64 (.xor (.bits64 (v# 0)) (.and (.bits64 (v# 2)) (.word wSgn64))))))
 
 private theorem asBigIR_evalM (L : Words) (ax ux : BitVec 32) (x : Binary32) :
     (asBigIR L).evalM .nearest (fun w => ExecFloat.Binary.ofNatBits w) (.cons ax (.cons ux (.cons x .nil))) =
@@ -185,8 +185,8 @@ def asInF (W : List (BitVec 64)) (L : Words) (f : Binary32 → Binary32 × Binar
 /-- The program in round-to-nearest, with the table `W`, the words `L` of `LK` and the slow program `g`. -/
 def asInRnFn (W : List (BitVec 64)) (L : Words) (g : Fn1I) (cold name : String) : Fn1I where
   name := name
-  body := .let_ (.bits (v# 0))
-    (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  body := .let_ "" (.bits (v# 0))
+    (.let_ "" (.and (v# 0) (.word 0x7fffffff#32))
     (nbrArmIR wNbrAs (.expect (.ult (.isub (v# 0) (.word 0x3d800000#32)) (.word 0x03800000#32)) true)
       (asKerIR W) (g.cold cold (v# 6))
       (nbrArmIR wNbrAs (.ult (.isub (v# 0) (.word 0x39800000#32)) (.word 0x04000000#32))
@@ -306,12 +306,12 @@ def acInF (W : List (BitVec 64)) (L : Words) (f : Binary32 → Binary32 × Binar
 /-- The program in round-to-nearest, with the table `W`, the words `L` of `LK` and the slow program `g`. -/
 def acInRnFn (W : List (BitVec 64)) (L : Words) (g : Fn1I) (cold name : String) : Fn1I where
   name := name
-  body := .let_ (.bits (v# 0))
+  body := .let_ "" (.bits (v# 0))
     (nbrArmIR wNbrAc (.expect (.ult (.isub (.isub (v# 0) (.word 0x3f800000#32)) (.word 1#32))
         (.word 0x017fffff#32)) true)
       (acKerIR W) (g.cold cold (v# 5))
       (nbrArmIR wNbrAs (.ult (.isub (v# 0) (.word 0x41000000#32)) (.word 0x3e800000#32))
-        (.let_ (.ext (v# 1)) (bigKerIR L wBigM1)) (g.cold cold (v# 5)) (g.cold cold (v# 1))))
+        (.let_ "" (.ext (v# 1)) (bigKerIR L wBigM1)) (g.cold cold (v# 5)) (g.cold cold (v# 1))))
 
 theorem acInRnFn_run (W : List (BitVec 64)) (L : Words) (g : Fn1I) (cold name : String) (x : Binary32) :
     (acInRnFn W L g cold name).run x = acInF W L g.run x := by
@@ -395,10 +395,10 @@ def atInF (W : Words) (f : Binary32 → Binary32 × Binary32) (x : Binary32) : B
 def atInRnFn (W : Words) (g : Fn1I) (cold name : String) : Fn1I where
   name := name
   -- ax: [ux, x]
-  body := .let_ (.bits (v# 0)) (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  body := .let_ "" (.bits (v# 0)) (.let_ "" (.and (v# 0) (.word 0x7fffffff#32))
     (.ite (.expect (.ult (.isub (v# 0) (.word 1#32)) (.word 0x397fffff#32)) false) tinyAbove1IR
     (nbrArmIR wNbrAt (.expect (.ult (.isub (v# 0) (.word 0x3d000000#32)) (.word 0x02800000#32)) true)
-      (.add64 (lkKerIR W (.let_ (.ext (v# 2))
+      (.add64 (lkKerIR W (.let_ "" (.ext (v# 2))
         (.div64 (.add64 (.f64 wOne64) (v# 0)) (.sub64 (.f64 wOne64) (v# 0))))) (.f64 wAt39))
       (g.cold cold (v# 6))
       (nbrArmIR wNbrAs (.ult (.isub (v# 0) (.word 0x39800000#32)) (.word 0x03800000#32))

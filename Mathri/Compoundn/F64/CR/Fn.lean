@@ -45,12 +45,14 @@ def wTiny126 : Nat := 0x3810000000000000
 /-- `X`, `T`, `q0` from `x`, on `[n, x]`: pushes `[q0, T, X, ax, x]`, then `k`. -/
 def cnXTQIR {t : Ty} (k : Exp [.f64, .f64, .f64, .u64, .f64, .u64, .f64] t) : Exp [.u64, .f64] t :=
   -- [x, n, x]; ax: [ax, x, n, x]
-  .let_ (v# 1)
-  (.let_ (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))
+  .note (.rem "X + T = 1 + x exactly, with X = 1 + x rounded; q0 = 2/m for m the significand") <|
+  .note (.rem "of X in [1, 2).") <|
+  .let_ "x" (v# 1)
+  (.let_ "ax" (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))
   -- [T, X, ax, x, n, x]
-  (.unpack Mathri.Log1p.log1pTIR
+  (.unpack (names := ["X", "T"]) Mathri.Log1p.log1pTIR
   -- q0: [q0, T, X, ax, x, n, x]
-  (.let_ (.div64 (.f64 0x4000000000000000)
+  (.let_ "q0" (.div64 (.f64 0x4000000000000000)
       (.ofBits64 (.or (.and (.bits64 (v# 1)) (.word 0xfffffffffffff#64))
           (.word 0x3ff0000000000000#64))))
   k)))
@@ -73,14 +75,19 @@ def cncAccBodyIR (nf : Bool) (acc : Exp [.u64, .u64, .u64, .u64, .u64] .u64)
     (eq : Exp [.u64, .u64, .u64, .u64] .u64) : Exp [.u64, .f64] .u64 :=
   cnXTQIR
   -- aw: [q0, T, X, ax, x, n, x]
-  (.let_ (.call (ps := [.u64, .u64, .u64, .u64, .u64]) (if nf then "compoundn_accurate_word_nofma"
-      else "compoundn_accurate_word") .dontCare acc
+  (.note (.rem "\naw is the result, or, with its top bit set, the upper neighbor u of a") <|
+   .note (.rem "midpoint G that (1 + x)^n is too close to (within 2^-248).") <|
+   .let_ "aw" (.call (ps := [.u64, .u64, .u64, .u64, .u64]) (params := ["n", "q0", "T", "X", "x"])
+      (if nf then "compoundn_accurate_word_nofma" else "compoundn_accurate_word") .dontCare acc
     (.tcons (v# 5) (.tcons (.bits64 (v# 0)) (.tcons (.bits64 (v# 1)) (.tcons (.bits64 (v# 2))
       (.tcons (.bits64 (v# 4)) .tnil))))))
   -- u: [aw, q0, T, X, ax, x, n, x]
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  (.let_ "u" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   -- r: [u, aw, q0, T, X, ax, x, n, x]
-  (.let_ (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 1))
+  (.note (.rem "\nDecide at the midpoint exactly. If (1 + x)^n = G (T = 0, X^n = G), round to") <|
+   .note (.rem "even. If x > 0 and x^n = G, (1 + x)^n is above G for n > 0, below for n < 0.") <|
+   .note (.rem "Otherwise fail.") <|
+   .let_ "r" (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 1))
     (.ite (.eq (.and (.bits64 (v# 3)) (.word 0x7fffffffffffffff#64)) (.word 0#64))
       (.ite (.eq (powEqCallIR eq (.bits64 (v# 4)) (v# 7) (midMIR (v# 0)) (midEIR (v# 0)))
           (.word 1#64))
@@ -99,7 +106,8 @@ def cncAccBodyIR (nf : Bool) (acc : Exp [.u64, .u64, .u64, .u64, .u64] .u64)
         (.fail (.tcons (v# 6) (.tcons (.cvt64 (v# 7)) .tnil)))))
     (v# 1))
   -- [r, u, aw, …]
-  (.ite (.ult (.word 0x7fefffffffffffff#64) (v# 0))
+  (.note (.rem "Raise the overflow or underflow exception.") <|
+   .ite (.ult (.word 0x7fefffffffffffff#64) (v# 0))
     (.flag .overflow (.f64 0x7fe0000000000000) (v# 0))
     (.ite (.ult (v# 0) (.word 0x0010000000000001#64)) (.flag .underflow (.f64 1) (v# 0)) (v# 0))))))
 
@@ -108,7 +116,8 @@ def cncAccIR (nf : Bool) (acc : Exp [.u64, .u64, .u64, .u64, .u64] .u64) (eq : E
     .u64, .u64]
     .u64)
     {Γ : List Ty} (x : Exp Γ .f64) (n : Exp Γ .u64) : Exp Γ .u64 :=
-  .call (ps := [.f64, .u64]) (if nf then "compoundn_accurate_nofma" else "compoundn_accurate") .cold
+  .call (ps := [.f64, .u64]) (params := ["x", "n"])
+      (if nf then "compoundn_accurate_nofma" else "compoundn_accurate") .cold
       (cncAccBodyIR nf acc eq) (.tcons x (.tcons n
       .tnil))
 
@@ -118,21 +127,27 @@ def cncBodyIR (nf : Bool) (acc : Exp [.u64, .u64, .u64, .u64, .u64] .u64)
     (eq : Exp [.u64, .u64, .u64, .u64] .u64) (E : E64Words) :
     Exp [.f64, .f64, .f64, .f64, .f64, .u64, .u64, .f64, .f64, .f64, .u64, .f64, .u64, .u64, .f64]
       .u64 :=
+  .note (.rem "2^(th + tl): +inf from th = 1025, 0 up to th = -1076. The fast path serves") <|
+  .note (.rem "-1021 < th < 1023; the rest takes the accurate path.") <|
   .ite (.lt64 (v# 1) (.f64 w1025))
     (.ite (.lt64 (.f64 wM1076) (v# 1))
       (.ite (.lt64 (.f64 wM1021) (v# 1))
         (.ite (.lt64 (v# 1) (.f64 w1023))
-          (.let_ (v# 1)
-          (.unpack (pdEKIR nf E)
-          (.let_ (pdMAIR nf (.add64 (v# 2) (v# 1)) (.mul64 (v# 4) (.f64 E.wC1)) (v# 1))
-          (.let_ (.mul64 (v# 3)
+          (.note (.rem "\n(thp, fl, sb) is the reduced 2^th; flp adds the effect of tl; e") <|
+           .note (.rem "bounds the error.") <|
+           .let_ "" (v# 1)
+          (.unpack (names := ["thp", "fl", "sb"]) (pdEKIR nf E)
+          (.let_ "flp" (pdMAIR nf (.add64 (v# 2) (v# 1)) (.mul64 (v# 4) (.f64 E.wC1)) (v# 1))
+          (.let_ "e" (.mul64 (v# 3)
               (pdMAIR nf (.ofBits64 (.and (.bits64 (v# 4)) (.word 0x7fffffffffffffff#64)))
                   (.f64 wZ63)
                 (.f64 wZ62)))
-          (.let_ (.add64 (v# 4) (.sub64 (v# 1) (v# 0)))
+          (.note (.rem "lb and ub are the ends of the result's significand. If they round") <|
+           .note (.rem "equally, add the exponent; else take the accurate path.") <|
+           .let_ "lb" (.add64 (v# 4) (.sub64 (v# 1) (v# 0)))
           -- ub: [lb, e, fl', sb, fl, th', th, tl, th, c, th0, nl, be, u, nh, ln, hn, ax, x, ax, n,
           -- x]
-          (.let_ (.add64 (v# 5) (.add64 (v# 2) (v# 1)))
+          (.let_ "ub" (.add64 (v# 5) (.add64 (v# 2) (v# 1)))
           (.ite (.eq (.bits64 (v# 1)) (.bits64 (v# 0)))
             (.iadd (.bits64 (v# 1)) (.shl (.shr (v# 4) 12) 52))
             (cncAccIR nf acc eq (v# 22) (v# 21)))))))))
@@ -147,13 +162,15 @@ def cnThTlIR (nf : Bool) (L : L64Words) {t : Ty}
     (k : Exp [.f64, .f64, .f64, .f64, .f64, .u64, .u64, .f64, .f64, .f64, .u64, .f64, .u64, .u64,
         .f64] t) :
     Exp [.u64, .f64] t :=
-  .let_ (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))
-  (.let_ (v# 2) (.let_ (v# 1)
-  (.unpack (cnHLIR nf L)
-  (.let_ (.cvt64 (v# 5))
-  (.let_ (.bits64 (v# 0))
-  (.let_ (.and (.shr (v# 0) 52) (.word 0x7ff#64))
-  (.let_ (.ite (.ult (.word 1075#64) (v# 0))
+  .note (.rem "hn + ln = log2(1 + x) as a double-double.") <|
+  .let_ "ax" (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))
+  (.let_ "" (v# 2) (.let_ "" (v# 1)
+  (.unpack (names := ["hn", "ln"]) (cnHLIR nf L)
+  (.note (.rem "\nn = nh + nl: nh = (double)n, nl the rest, nonzero only for |n| >= 2^53.") <|
+   .let_ "nh" (.cvt64 (v# 5))
+  (.let_ "u" (.bits64 (v# 0))
+  (.let_ "be" (.and (.shr (v# 0) 52) (.word 0x7ff#64))
+  (.let_ "nl" (.ite (.ult (.word 1075#64) (v# 0))
       (.cvt64 (.isub (v# 8)
         (.ite (.eq (.shr (v# 1) 63) (.word 1#64))
           (.isub (.word 0#64) (.shlv (.or (.and (v# 1) (.word 0xfffffffffffff#64))
@@ -161,10 +178,11 @@ def cnThTlIR (nf : Bool) (L : L64Words) {t : Ty}
           (.shlv (.or (.and (v# 1) (.word 0xfffffffffffff#64)) (.word 0x10000000000000#64))
             (.isub (v# 0) (.word 1075#64))))))
       (.ofBits64 (.word 0#64)))
-  (.let_ (.mul64 (v# 3) (v# 5))
-  (.let_ (.mul64 (v# 1) (v# 6))
-  (.let_ (.add64 (v# 1) (v# 0))
-  (.let_ (.add64 (.add64 (pdTPIR nf (v# 6) (v# 8) (v# 2)) (.mul64 (v# 6) (v# 7)))
+  (.note (.rem "th + tl = (nh + nl)*(hn + ln), that is n*log2(1 + x).") <|
+   .let_ "th0" (.mul64 (v# 3) (v# 5))
+  (.let_ "c" (.mul64 (v# 1) (v# 6))
+  (.let_ "th" (.add64 (v# 1) (v# 0))
+  (.let_ "tl" (.add64 (.add64 (pdTPIR nf (v# 6) (v# 8) (v# 2)) (.mul64 (v# 6) (v# 7)))
     (.add64 (.sub64 (v# 2) (v# 0)) (v# 1)))
   k)))))))))))
 
@@ -172,17 +190,20 @@ def cnThTlIR (nf : Bool) (L : L64Words) {t : Ty}
 def cncMagWIR (nf : Bool) (acc : Exp [.u64, .u64, .u64, .u64, .u64] .u64)
     (eq : Exp [.u64, .u64, .u64, .u64] .u64) (L : L64Words) (E : E64Words) : Exp [.u64, .f64]
         .u64 :=
+  .note (.rem "(1 + x)^n. For |x| < 2^-126 it rounds to 1.") <|
   .ite (.ult (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)) (.word
       (BitVec.ofNat 64 wTiny126)))
     (.word 0x3ff0000000000000#64)
-    (.ite (.eq (v# 0) (.word 1#64)) (.bits64 (.add64 (.f64 0x3ff0000000000000) (v# 1)))
+    (.note (.rem "n = 1: 1 + x, rounded.") <|
+     .ite (.eq (v# 0) (.word 1#64)) (.bits64 (.add64 (.f64 0x3ff0000000000000) (v# 1)))
       (.and (cnThTlIR nf L (cncBodyIR nf acc eq E)) (.word 0x7fffffffffffffff#64)))
 
 /-- The call of the core on `(x, n)`, as the C function `name`. -/
 def cncCallIR (nf : Bool) (name : String) (acc : Exp [.u64, .u64, .u64, .u64, .u64] .u64)
     (eq : Exp [.u64, .u64, .u64, .u64] .u64) (L : L64Words) (E : E64Words) {Γ : List Ty}
     (x : Exp Γ .f64) (n : Exp Γ .u64) : Exp Γ .u64 :=
-  .call (ps := [.f64, .u64]) name .hot (cncMagWIR nf acc eq L E) (.tcons x (.tcons n .tnil))
+  .call (ps := [.f64, .u64]) (params := ["x", "n"]) name .hot (cncMagWIR nf acc eq L E)
+    (.tcons x (.tcons n .tnil))
 
 /-! ## The models -/
 

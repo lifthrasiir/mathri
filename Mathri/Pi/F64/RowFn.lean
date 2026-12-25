@@ -191,9 +191,9 @@ theorem ends_nf {m : ℕ} (hm : 60 ≤ m ∧ m ≤ 64) {h l E : Binary64} (fh : 
 /-- The result where the test passes, else the second stage's, in the context of `rowRestIR`. -/
 def rowSelIR (nf : Bool) (sname : String) (slow : Exp [.f64] .f64) :
     Exp [.f64, .f64, .u32, .f64, .f64, .u64, .u64, .f64] .f64 :=
-  .let_ (.add64 (v# 1) (v# 0))
-  (.let_ (rowLoIR nf (v# 2) (v# 1))
-  (.let_ (rowHiIR nf (v# 3) (v# 2))
+  .let_ "" (.add64 (v# 1) (v# 0))
+  (.let_ "" (rowLoIR nf (v# 2) (v# 1))
+  (.let_ "" (rowHiIR nf (v# 3) (v# 2))
     (.ite (.expect (.eq (.bits64 (v# 1)) (.bits64 (v# 0))) true)
       (v# 2) (qkSlow sname slow (v# 10)))))
 

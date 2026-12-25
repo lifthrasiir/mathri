@@ -20,11 +20,19 @@ set_option maxRecDepth 20000
 
 /-- The accurate path of `log_in`, from the word `xb` of `W`. -/
 def gLnAccIn (D : L64AccData) (xb : ℕ) : Gen ℕ := do
-  let r ← gRed xb
-  let k ← gKer D r.1 r.2.1 r.2.2
-  let d ← gDiff k.2.2.1 k.2.2.2 k.1 k.2.1
-  let C ← constLimbs Mathri.Real.ln2N256 8
-  let P ← mulLimbs k.2.2.1 d.2 C
+  let r ⇐ Gen.noted "Accurate path of ln x in multi-word integer" <|
+    Gen.noted "arithmetic, on W: the bits of x" <|
+    Gen.noted "(of x * 2^52 with the sign bit set, for a" <|
+    Gen.noted "subnormal x). Table reduction first." <|
+    gRed xb
+  let k ⇐ Gen.noted "\nKernel: two fixed-point sums whose difference is log2(x)" <|
+    gKer D r.1 r.2.1 r.2.2
+  let d ⇐ Gen.noted "|difference| and its sign" <|
+    gDiff k.2.2.1 k.2.2.2 k.1 k.2.1
+  let C ⇐ Gen.noted "\nnatural log: times ln 2 as a 256-bit fraction," <|
+    Gen.noted "dropping 8 limbs. Truncate toward zero." <|
+    constLimbs Mathri.Real.ln2N256 8
+  let P ⇐ mulLimbs k.2.2.1 d.2 C
   gOutTZ k.2.2.1 k.2.2.2 d.1 (P.drop 8)
 
 /-- **The accurate path of `log_in` as a word program.** -/
@@ -66,7 +74,7 @@ private theorem gLnAccIn_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {D : L64AccD
 
 /-- The accurate path of `log_in` on the input word `inp 0`. -/
 def gLnAccInX (D : L64AccData) : Gen ℕ := do
-  let x ← Gen.emit (.inp 0)
+  let x ⇐ Gen.emit (.inp 0)
   gLnAccIn D x
 
 /-- The accurate path of `log_in` as MathriIR, on the word on top of the context. -/
@@ -101,7 +109,8 @@ private theorem lnAccInIR_eval (pool : ℕ → FloatLib.Floats.Binary32) {D : L6
 set_option compiler.extract_closed false in
 /-- The accurate path of `log_in` as the cold C function `log_accurate_in`. -/
 def lnAccInCall (D : L64AccData) (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
-  .call (ps := [.u64]) "log_accurate_in" .cold (lnAccInIR D [.u64]) (.tcons (v# 0) .tnil)
+  .call (ps := [.u64]) (params := ["w"]) "log_accurate_in" .cold
+    (lnAccInIR D [.u64]) (.tcons (v# 0) .tnil)
 
 /-- What `lnAccInCall` computes, as a function of the word. -/
 def lnAccInF (D : L64AccData) (w : BitVec 64) : Binary64 :=

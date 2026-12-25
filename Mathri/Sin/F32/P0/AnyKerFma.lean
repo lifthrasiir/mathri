@@ -22,12 +22,14 @@ open Mathri.IR Mathri.F64 FloatLib.Floats
 
 /-- The kernel with FMA, with the index at variable 0 and `t` at variable 1. -/
 def crKerFmaIR {Γ : List Ty} (W : CRWords) : Exp (.u32 :: .f64 :: Γ) .f64 :=
-  .let_ (.ofBits64 (.table W.SN (v# 0)))
-  (.let_ (.ofBits64 (.table W.CS (v# 1)))
+  .note (.rem "\nKernel: sin(2*pi*(i + t)/256), sn = sin, cs = cos*2*pi/256 at i, from tables.") <|
+  .let_ "sn" (.ofBits64 (.table "" W.SN (v# 0)))
+  (.let_ "cs" (.ofBits64 (.table "" W.CS (v# 1)))
   -- t2, cst: context [cst, t2, cs, sn, i, t, …]
-  (.let_ (.mul64 (v# 3) (v# 3))
-  (.let_ (.mul64 (v# 1) (v# 4))
-    (.add64
+  (.let_ "t2" (.mul64 (v# 3) (v# 3))
+  (.let_ "cst" (.mul64 (v# 1) (v# 4))
+  (.note (.rem "sn*cos(step*t) + cst*sin(step*t)/(step*t), step = 2*pi/256, one FMA per step.") <|
+    .add64
       (.fma64 (.mul64 (v# 3) (v# 1)) (.fma64 (.f64 W.wD1) (v# 1) (.f64 W.wD0)) (v# 3))
       (.fma64 (.mul64 (v# 0) (v# 1)) (.fma64 (.f64 W.wS1) (v# 1) (.f64 W.wS0)) (v# 0))))))
 

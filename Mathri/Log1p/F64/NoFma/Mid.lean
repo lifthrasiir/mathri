@@ -52,11 +52,11 @@ def dmMainN (e q4 : Bool) (P : LFWords) (X T : Binary64) : Binary64 :=
 def dmNIR (e q4 : Bool) (P : LFWords) {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) .f64 :=
   lnFrontIR P
     -- v2: [d, lo, s, kf, v, …]
-    (.let_ (.mul64 (v# 4) (v# 4))
+    (.let_ "v2" (.mul64 (v# 4) (v# 4))
     -- h: [v2, d, lo, s, kf, v, …]
-    (.let_ (.add64 (v# 3) (if e then v# 5 else .mul64 (v# 5) (.f64 P.c0h)))
+    (.let_ "h" (.add64 (v# 3) (if e then v# 5 else .mul64 (v# 5) (.f64 P.c0h)))
     -- l0: [h, v2, d, lo, s, kf, v, …]
-    (.let_ (.add64 (v# 3) (if e then v# 2 else .mul64 (v# 2) (.f64 P.c0h)))
+    (.let_ "l0" (.add64 (v# 3) (if e then v# 2 else .mul64 (v# 2) (.f64 P.c0h)))
     -- [l0, h, v2, d, lo, s, kf, v, …]
     (.add64 (v# 1) (.add64 (.mul64 (v# 2)
       (.add64 (.mul64 (v# 2)

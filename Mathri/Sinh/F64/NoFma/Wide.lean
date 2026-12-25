@@ -49,35 +49,35 @@ def nfCl (T : List (BitVec 64)) (a : Binary64) : Binary64 :=
 def wideKerNIR (sinh : Bool) (T : List (BitVec 64)) {τ : Ty} (k : Exp WideCtx τ) :
     Exp [.f64, .f64] τ :=
   -- s: [s, a, x]
-  .let_ (.add64 (.mul64 (v# 0) (.f64 wQInv)) (.f64 wQSHb))
+  .let_ "s" (.add64 (.mul64 (v# 0) (.f64 wQInv)) (.f64 wQSHb))
   -- k: [k, s, a, x]
-  (.let_ (.sub64 (v# 0) (.f64 wQSHb))
+  (.let_ "k" (.sub64 (v# 0) (.f64 wQSHb))
   -- r: [r, k, s, a, x]
-  (.let_ (.sub64 (.sub64 (v# 2) (.mul64 (v# 0) (.f64 wNL2H))) (.mul64 (v# 0) (.f64 wNL2L)))
+  (.let_ "r" (.sub64 (.sub64 (v# 2) (.mul64 (v# 0) (.f64 wNL2H))) (.mul64 (v# 0) (.f64 wNL2L)))
   -- v: [v, r, k, s, a, x]
-  (.let_ (.bits64 (v# 2))
+  (.let_ "v" (.bits64 (v# 2))
     (quickTabIR T
     -- u: [u, lp, tp, i, v, r, k, s, a, x]
-    (.let_ (.isub (.word 0xfffffffffffffc00#64) (v# 3))
+    (.let_ "u" (.isub (.word 0xfffffffffffffc00#64) (v# 3))
       (quickTabIR T
       -- r2: [r2, lm, tm, i', u, lp, tp, i, v, r, k, s, a, x]
-      (.let_ (.mul64 (v# 8) (v# 8))
+      (.let_ "r2" (.mul64 (v# 8) (v# 8))
       -- e: [e, r2, lm, tm, i', u, lp, tp, i, v, r, k, s, a, x]
-      (.let_ (.add64 (.mul64 (v# 0) (.f64 wQC4)) (.f64 wQC2))
+      (.let_ "e" (.add64 (.mul64 (v# 0) (.f64 wQC4)) (.f64 wQC2))
       -- o: [o, e, r2, lm, tm, i', u, lp, tp, i, v, r, k, s, a, x]
-      (.let_ (.mul64 (.f64 wQC3) (v# 10))
+      (.let_ "o" (.mul64 (.f64 wQC3) (v# 10))
       -- qp: [qp, o, e, r2, lm, tm, i', u, lp, tp, i, v, r, k, s, a, x]
-      (.let_ (.add64 (.mul64 (v# 2) (.add64 (v# 1) (v# 0)))
+      (.let_ "qp" (.add64 (.mul64 (v# 2) (.add64 (v# 1) (v# 0)))
           (.add64 (v# 11) (.add64 (.mul64 (v# 7) (v# 11)) (v# 7))))
       -- qm: [qm, qp, o, e, r2, lm, tm, i', u, lp, tp, i, v, r, k, s, a, x]
-      (.let_ (.add64 (.mul64 (v# 3) (.sub64 (v# 2) (v# 1)))
+      (.let_ "qm" (.add64 (.mul64 (v# 3) (.sub64 (v# 2) (v# 1)))
           (.sub64 (.sub64 (v# 4) (.mul64 (v# 4) (v# 12))) (v# 12)))
       -- S: [S, qm, qp, o, e, r2, lm, tm, i', u, lp, tp, i, v, r, k, s, a, x]
-      (.let_ (.add64 (v# 10) (v# 6))
+      (.let_ "S" (.add64 (v# 10) (v# 6))
       -- h: [h, S, qm, qp, o, e, r2, lm, tm, i', u, lp, tp, i, v, r, k, s, a, x]
-      (.let_ (if sinh then .sub64 (v# 11) (v# 7) else (v# 0))
+      (.let_ "h" (if sinh then .sub64 (v# 11) (v# 7) else (v# 0))
       -- l: [l, h, S, qm, qp, o, e, r2, lm, tm, i', u, lp, tp, i, v, r, k, s, a, x]
-      (.let_ (.add64 (.mul64 (v# 12) (v# 3))
+      (.let_ "l" (.add64 (.mul64 (v# 12) (v# 3))
           (if sinh then .sub64 (.sub64 (.sub64 (v# 12) (v# 0)) (v# 8)) (.mul64 (v# 8) (v# 2))
             else .add64 (.add64 (.sub64 (v# 12) (v# 0)) (v# 8)) (.mul64 (v# 8) (v# 2))))
         k))))))))))))))

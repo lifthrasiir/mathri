@@ -65,22 +65,27 @@ def efP9F (V : Ef64P9Words) (x : Binary64) : Binary64 :=
 /-- The fast path on `x` (variable 0). -/
 def efP9FastIR (V : Ef64P9Words) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- s: [s, x]
-  .let_ (.fma64 (v# 0) (.f64 V.wInv) (.f64 wSH52))
+  .note (.rem "e^x for |x| below the range end: s = 1.5*2^52 + n, n = x*256/log(2) rounded.") <|
+  .let_ "s" (.fma64 (v# 0) (.f64 V.wInv) (.f64 wSH52))
   -- n: [n, s, x]
-  (.let_ (.sub64 (v# 0) (.f64 wSH52))
+  (.let_ "n" (.sub64 (v# 0) (.f64 wSH52))
   -- z: [z, n, s, x]
-  (.let_ (.fma64 (.neg64 (v# 0)) (.f64 V.wL2H) (v# 2))
+  (.note (.rem "Reduction: z = x - n*log(2)/256.") <|
+    .let_ "z" (.fma64 (.neg64 (v# 0)) (.f64 V.wL2H) (v# 2))
   -- sb: [sb, z, n, s, x]
-  (.let_ (.bits64 (v# 2))
+  (.let_ "sb" (.bits64 (v# 2))
   -- t: [t, sb, z, n, s, x]
-  (.let_ (.ofBits64 (.iadd (.table V.T (.trunc (v# 0))) (.shl (.shr (v# 0) 8) 52)))
+  (.note (.rem "t = 2^(n/256): table entry j = n mod 256, n/256 added to the exponent.") <|
+    .let_ "t" (.ofBits64 (.iadd (.table "" V.T (.trunc (v# 0))) (.shl (.shr (v# 0) 8) 52)))
   -- q: [q, t, sb, z, …]
-  (.let_ (.fma64 (v# 2) (.fma64 (v# 2) (.f64 V.E.wC3) (.f64 V.wC2)) (.f64 wOne64))
+  (.note (.rem "q is about (e^z - 1)/z; the result is t + t*(z*q).") <|
+    .let_ "q" (.fma64 (v# 2) (.fma64 (v# 2) (.f64 V.E.wC3) (.f64 V.wC2)) (.f64 wOne64))
     (.fma64 (v# 1) (.mul64 (v# 3) (v# 0))
       (v# 1)))))))
 
 /-- The whole program. -/
 def efP9IR (V : Ef64P9Words) : Exp [.f64] .f64 :=
+  .note (.rem "Fast path for |x| < 700; else (also NaN, inf) the faithful program.") <|
   .ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word wP1E))
     (efP9FastIR V) (e64ShellIRG wHiE64 wLoE64 (e64MainIRG wSubE64 (efKer64IR V.E)))
 

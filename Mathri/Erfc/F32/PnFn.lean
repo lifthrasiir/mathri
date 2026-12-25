@@ -60,26 +60,31 @@ def pnF (fm : Bool) (W : PnWords) : Binary32 → Binary32 := erfcTopF (pnKerC fm
 /-- The kernel, in the context `[ux, …]`. -/
 def pnKerIR {Γ : List Ty} (fm : Bool) (W : PnWords) : Exp (.u32 :: Γ) .f32 :=
   -- j: [j, ux, …]
-  .let_ (.let_ (.iadd (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x800000#32)) pnIdxIR) <|
+  .note (.rem "j = floor(16*|x| + 1/2), the nearest center, from the word of 2*|x|.\nk = table index: j for x >= 0, 162 + j for x < 0. h = x - center (exact).") <|
+  .let_ "j" (.let_ "u2x" (.iadd (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x800000#32)) pnIdxIR) <|
   -- k: [k, j, ux, …]
-  .let_ (.ite (.ult (v# 1) (.word 0x80000000#32)) (v# 0) (.iadd (v# 0) (.word 162#32))) <|
+  .let_ "k" (.ite (.ult (v# 1) (.word 0x80000000#32)) (v# 0) (.iadd (v# 0) (.word 162#32))) <|
   -- h: [h, k, j, ux, …]
-  .let_ (.sub (.ofBits (v# 2)) (.ofBits (.table W.C (v# 0)))) <|
+  .let_ "h" (.sub (.ofBits (v# 2)) (.ofBits (.table "" W.C (v# 0)))) <|
+  .note (.rem "erfc(x) ~ G_k(h), by Horner's scheme.") <|
   hornerWIR fm (v# 0) (v# 1) W.T
 
 /-- The MathriIR of `mathri_erfcf_pN`. -/
 def pnIR (fm : Bool) (W : PnWords) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
+  .note (.rem "erfc(x) in binary32 arithmetic, for round-to-nearest.") <|
+  .let_ "ux" (.bits (v# 0))
   (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
     (.ite (.ite (.ult (v# 0) (.word 0x80000000#32)) (.ult (v# 0) (.word (BitVec.ofNat 32 wHi)))
         (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 wBig))))
       (pnKerIR fm W)
+      (.note (.rem "x >= 161/16: erfc(x) < 2^-150, so 0. Large negative x: 2.")
       (.ite (.ult (v# 0) (.word 0x80000000#32)) (.ofBits (.word 0#32))
-        (.ofBits (.word 0x40000000#32))))
+        (.ofBits (.word 0x40000000#32)))))
+    (.note (.rem "+inf gives +0, -inf gives 2, NaN gives NaN")
     (.ite (.eq (v# 0) (.word 0x7f800000#32))
       (.ofBits (.word 0#32))
       (.ite (.eq (v# 0) (.word 0xff800000#32)) (.ofBits (.word 0x40000000#32))
-        (.ofBits (.word 0x7fc00000#32)))))
+        (.ofBits (.word 0x7fc00000#32))))))
 
 /-- The program. -/
 def pnFn (fm : Bool) (W : PnWords) (name : String) : Fn1 := ⟨name, pnIR fm W⟩

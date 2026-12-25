@@ -46,23 +46,23 @@ variable {Γ : List Ty}
 def asinRowIR (W : RkW) : Exp (.f64 :: .u64 :: .u64 :: Γ) (.tup [.f64, .f64, .f64]) :=
   rkSqrtIR
   -- [nm, ml0, m0, q, oma, a]
-  (.let_ (.neg64 (v# 1))
+  (.let_ "nm" (.neg64 (v# 1))
   -- [nl, nm, ml0, m0, q, oma, a]
-  (.let_ (.neg64 (v# 1))
+  (.let_ "nl" (.neg64 (v# 1))
   -- [u, nl, nm, ml0, m0, q, oma, a]
-  (.let_ (.ite (.lt64 (v# 6) (.f64 Atan.wHalf64)) (v# 6) (v# 5))
+  (.let_ "u" (.ite (.lt64 (v# 6) (.f64 Atan.wHalf64)) (v# 6) (v# 5))
   -- [v, u, nl, nm, ml0, m0, q, oma, a]
-  (.let_ (.ite (.lt64 (v# 7) (.f64 Atan.wHalf64)) (v# 7) (.f64 Atan.wHalf64))
+  (.let_ "v" (.ite (.lt64 (v# 7) (.f64 Atan.wHalf64)) (v# 7) (.f64 Atan.wHalf64))
   -- [m, v, u, nl, nm, ml0, m0, q, oma, a]
-  (.let_ (.ite (.lt64 (v# 8) (.f64 Atan.wHalf64)) (v# 8) (v# 3))
+  (.let_ "m" (.ite (.lt64 (v# 8) (.f64 Atan.wHalf64)) (v# 8) (v# 3))
   -- [ml, m, v, u, nl, nm, ml0, m0, q, oma, a]
-  (.let_ (.ite (.lt64 (v# 9) (.f64 Atan.wHalf64)) (.f64 wZero64) (v# 3))
+  (.let_ "ml" (.ite (.lt64 (v# 9) (.f64 Atan.wHalf64)) (.f64 wZero64) (v# 3))
   -- [C, ml, m, v, u, nl, nm, …, a]
-  (.let_ (.ite (.lt64 (v# 10) (.f64 Atan.wHalf64)) (.f64 wZero64) (.f64 W.wCh))
+  (.let_ "C" (.ite (.lt64 (v# 10) (.f64 Atan.wHalf64)) (.f64 wZero64) (.f64 W.wCh))
   -- [Cl, C, ml, m, v, u, nl, nm, …, a]
-  (.let_ (.ite (.lt64 (v# 11) (.f64 Atan.wHalf64)) (.f64 wZero64) (.f64 W.wCl))
+  (.let_ "Cl" (.ite (.lt64 (v# 11) (.f64 Atan.wHalf64)) (.f64 wZero64) (.f64 W.wCl))
   -- [L, s, Cl, C, ml, m, v, u, nl, nm, ml0, m0, q, oma, a, ax, ux]
-  (.unpack (rkKerIR W.T)
+  (.unpack (names := ["s", "L"]) (rkKerIR W.T)
     (.tcons (a64SgnIR (v# 1) (v# 16)) (.tcons (a64SgnIR (v# 0) (v# 16))
       (.tcons (.ite (.lt64 (v# 14) (.f64 Atan.wHalf64)) (v# 14) (v# 11)) .tnil))))))))))))
 
@@ -70,33 +70,33 @@ def asinRowIR (W : RkW) : Exp (.f64 :: .u64 :: .u64 :: Γ) (.tup [.f64, .f64, .f
 def acosRowIR (W : RkW) : Exp (.f64 :: .f64 :: Γ) (.tup [.f64, .f64, .f64]) :=
   rkSqrtIR
   -- [nm0, ml0, m0, q, oma, a, x]
-  (.let_ (.neg64 (v# 1))
+  (.let_ "nm0" (.neg64 (v# 1))
   -- [nl0, nm0, ml0, m0, q, oma, a, x]
-  (.let_ (.neg64 (v# 1))
+  (.let_ "nl0" (.neg64 (v# 1))
   -- [nx, nl0, nm0, ml0, m0, q, oma, a, x]
-  (.let_ (.neg64 (v# 7))
+  (.let_ "nx" (.neg64 (v# 7))
   -- [nm, nx, nl0, nm0, ml0, m0, q, oma, a, x]
-  (.let_ (.ite (.lt64 (v# 8) (.f64 wZero64)) (v# 2) (v# 4))
+  (.let_ "nm" (.ite (.lt64 (v# 8) (.f64 wZero64)) (v# 2) (v# 4))
   -- [nl, nm, nx, nl0, nm0, ml0, m0, q, oma, a, x]
-  (.let_ (.ite (.lt64 (v# 9) (.f64 wZero64)) (v# 2) (v# 4))
+  (.let_ "nl" (.ite (.lt64 (v# 9) (.f64 wZero64)) (v# 2) (v# 4))
   -- [hC, nl, nm, nx, nl0, nm0, ml0, m0, q, oma, a, x]
-  (.let_ (.ite (.lt64 (v# 10) (.f64 wZero64)) (.f64 W.wDh) (.f64 wZero64))
+  (.let_ "hC" (.ite (.lt64 (v# 10) (.f64 wZero64)) (.f64 W.wDh) (.f64 wZero64))
   -- [hCl, hC, nl, nm, nx, nl0, nm0, ml0, m0, q, oma, a, x]
-  (.let_ (.ite (.lt64 (v# 11) (.f64 wZero64)) (.f64 W.wDl) (.f64 wZero64))
+  (.let_ "hCl" (.ite (.lt64 (v# 11) (.f64 wZero64)) (.f64 W.wDl) (.f64 wZero64))
   -- [u, hCl, hC, nl, nm, nx, nl0, nm0, ml0, m0, q, oma, a, x]
-  (.let_ (.ite (.lt64 (v# 11) (.f64 Atan.wHalf64)) (v# 11) (v# 10))
+  (.let_ "u" (.ite (.lt64 (v# 11) (.f64 Atan.wHalf64)) (v# 11) (v# 10))
   -- [v, u, hCl, hC, nl, nm, nx, nl0, nm0, ml0, m0, q, oma, a, x]
-  (.let_ (.ite (.lt64 (v# 12) (.f64 Atan.wHalf64)) (v# 12) (.f64 Atan.wHalf64))
+  (.let_ "v" (.ite (.lt64 (v# 12) (.f64 Atan.wHalf64)) (v# 12) (.f64 Atan.wHalf64))
   -- [m, v, u, hCl, hC, nl, nm, nx, …, a, x]
-  (.let_ (.ite (.lt64 (v# 13) (.f64 Atan.wHalf64)) (v# 6) (v# 5))
+  (.let_ "m" (.ite (.lt64 (v# 13) (.f64 Atan.wHalf64)) (v# 6) (v# 5))
   -- [ml, m, v, u, hCl, hC, nl, nm, nx, …, a, x]
-  (.let_ (.ite (.lt64 (v# 14) (.f64 Atan.wHalf64)) (.f64 wZero64) (v# 5))
+  (.let_ "ml" (.ite (.lt64 (v# 14) (.f64 Atan.wHalf64)) (.f64 wZero64) (v# 5))
   -- [C, ml, m, v, u, hCl, hC, nl, nm, nx, …, a, x]
-  (.let_ (.ite (.lt64 (v# 15) (.f64 Atan.wHalf64)) (.f64 W.wCh) (v# 5))
+  (.let_ "C" (.ite (.lt64 (v# 15) (.f64 Atan.wHalf64)) (.f64 W.wCh) (v# 5))
   -- [Cl, C, ml, m, v, u, hCl, hC, nl, nm, nx, …, a, x]
-  (.let_ (.ite (.lt64 (v# 16) (.f64 Atan.wHalf64)) (.f64 W.wCl) (v# 5))
+  (.let_ "Cl" (.ite (.lt64 (v# 16) (.f64 Atan.wHalf64)) (.f64 W.wCl) (v# 5))
   -- [L, s, Cl, C, ml, m, v, u, hCl, hC, nl, nm, nx, nl0, nm0, ml0, m0, q, oma, a, x]
-  (.unpack (rkKerIR W.T)
+  (.unpack (names := ["s", "L"]) (rkKerIR W.T)
     (.tcons (v# 1) (.tcons (v# 0)
       (.tcons (.ite (.lt64 (v# 19) (.f64 Atan.wHalf64)) (v# 19) (v# 16)) .tnil)))))))))))))))))
 

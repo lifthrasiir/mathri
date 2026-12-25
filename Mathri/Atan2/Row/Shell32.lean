@@ -48,12 +48,12 @@ private theorem outWt_spec {top lo hi : BitVec 32} (h1 : hi.toNat < 2 ^ 31) (ht 
 
 /-- The rows and the operands, on `[j, i, hi, lo, …]`. -/
 def fetch32 (K : Tab) {τ : Ty} (tail : Exp Ctx32 τ) : Exp Rest32 τ :=
-  .let_ (.ext (.ofBits (v# 3)))
-  (.let_ (.ext (.ofBits (v# 3)))
-  (.let_ (.ofBits64 (.table K.T (.or (v# 3) (.word 0#32))))
-  (.let_ (.ofBits64 (.table K.T (.or (v# 4) (.word 1#32))))
-  (.let_ (.ofBits64 (.table K.O (.or (v# 4) (.word 0#32))))
-  (.let_ (.ofBits64 (.table K.O (.or (v# 5) (.word 1#32)))) tail)))))
+  .let_ "" (.ext (.ofBits (v# 3)))
+  (.let_ "" (.ext (.ofBits (v# 3)))
+  (.let_ "" (.ofBits64 (.table "" K.T (.or (v# 3) (.word 0#32))))
+  (.let_ "" (.ofBits64 (.table "" K.T (.or (v# 4) (.word 1#32))))
+  (.let_ "" (.ofBits64 (.table "" K.O (.or (v# 4) (.word 0#32))))
+  (.let_ "" (.ofBits64 (.table "" K.O (.or (v# 5) (.word 1#32)))) tail)))))
 
 /-- The range test and the rows, on `[hi, lo, inv, …]`. -/
 def rowBody32 (K : Tab) (top : BitVec 32) {τ : Ty} (tail : Exp Ctx32 τ)
@@ -63,8 +63,8 @@ def rowBody32 (K : Tab) (top : BitVec 32) {τ : Ty} (tail : Exp Ctx32 τ)
         (.isub (.word top) (v# 0)))
         (.isub (.word 0x0c800000#32) (.isub (v# 0) (v# 1)))) (.word 0x80000000#32)) true)
     -- [i, hi, lo, inv, ax, ay, ux, uy, x, y], [j, i, hi, lo, …]
-    (.let_ (.shl (.shr (.isub (.iadd (v# 1) (.word 0x0c800000#32)) (v# 0)) 19) 1)
-    (.let_ (.shl (.or (.shl (.shr (v# 7) 31) 2) (.or (.shl (.shr (v# 6) 31) 1)
+    (.let_ "i" (.shl (.shr (.isub (.iadd (v# 1) (.word 0x0c800000#32)) (v# 0)) 19) 1)
+    (.let_ "" (.shl (.or (.shl (.shr (v# 7) 31) 2) (.or (.shl (.shr (v# 6) 31) 1)
         (.ite (v# 3) (.word 1#32) (.word 0#32)))) 1)
     (fetch32 K tail)))
     (slow (v# 8) (v# 7))
@@ -73,14 +73,14 @@ def rowBody32 (K : Tab) (top : BitVec 32) {τ : Ty} (tail : Exp Ctx32 τ)
 def rowIR32 (K : Tab) (top : BitVec 32) {τ : Ty} (tail : Exp Ctx32 τ)
     (slow : ∀ {Γ : List Ty}, Exp Γ .f32 → Exp Γ .f32 → Exp Γ τ) : Exp [.f32, .f32] τ :=
   -- [uy, x, y], [ux, uy, x, y], [ay, ux, uy, x, y], [ax, ay, ux, uy, x, y]
-  .let_ (.bits (v# 1))
-  (.let_ (.bits (v# 1))
-  (.let_ (.and (v# 1) (.word 0x7fffffff#32))
-  (.let_ (.and (v# 1) (.word 0x7fffffff#32))
+  .let_ "uy" (.bits (v# 1))
+  (.let_ "" (.bits (v# 1))
+  (.let_ "" (.and (v# 1) (.word 0x7fffffff#32))
+  (.let_ "" (.and (v# 1) (.word 0x7fffffff#32))
   -- [inv, …], [lo, inv, …], [hi, lo, inv, …]
-  (.let_ (.ult (v# 0) (v# 1))
-  (.let_ (.ite (v# 0) (v# 1) (v# 2))
-  (.let_ (.ite (v# 1) (v# 3) (v# 2)) (rowBody32 K top tail slow)))))))
+  (.let_ "inv" (.ult (v# 0) (v# 1))
+  (.let_ "" (.ite (v# 0) (v# 1) (v# 2))
+  (.let_ "" (.ite (v# 1) (v# 3) (v# 2)) (rowBody32 K top tail slow)))))))
 
 theorem fetch32_eval {K : Tab} (hT : K.T.length = 2 ^ 10) (hO : K.O.length = 2 ^ 4) {τ : Ty}
     (tail : Exp Ctx32 τ) {j i : BitVec 32} (hi : i.toNat < 2 ^ 9) (hj : j.toNat < 2 ^ 3)

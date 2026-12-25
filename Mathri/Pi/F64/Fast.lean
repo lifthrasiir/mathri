@@ -48,71 +48,86 @@ set_option exponentiation.threshold 2000
 /-- Exact value IR in context `[i, t128, kf, ax, ux, x]`. -/
 def ppExactValIR (cos : Bool) : Exp [.u32, .f64, .f64, .u64, .u64, .f64] .f64 :=
   if cos then
-    .ofBits64 (.table (ppTab .cos) (.and (.shr (v# 0) 6) (.word 3#32)))
+    .note (.rem "cospi at a multiple of 1/2: +-1 or 0 from a table.") <|
+    .ofBits64 (.table "" (ppTab .cos) (.and (.shr (v# 0) 6) (.word 3#32)))
   else
+    .note (.rem "sinpi at a multiple of 1/2: at an integer a zero with the sign of x (IEEE), at a") <|
+    .note (.rem "half-integer +-1 from a table.") <|
     .ite (.eq (.and (v# 0) (.word 64#32)) (.word 0#32))
       (.ofBits64 (.and (v# 4) (.word 0x8000000000000000#64)))
-      (.ofBits64 (.table (ppTab .sin) (.and (.shr (v# 0) 6) (.word 3#32))))
+      (.ofBits64 (.table "" (ppTab .sin) (.and (.shr (v# 0) 6) (.word 3#32))))
 
 /-- Double-double IR on `t128` in `v# 1` and `i` in `v# 0`, passing `[rl, rh, i, ...]` to `k`. -/
 def dd128FmaIR {Γ : List Ty} (k : Exp (.f64 :: .f64 :: .u32 :: .f64 :: Γ) .f64) :
     Exp (.u32 :: .f64 :: Γ) .f64 :=
   -- [rh, i, t128, …]
-  .let_ (.mul64 (v# 1) (.f64 wPI)) <|
+  .note (.rem "t*pi as a double-double rh + rl (rl by FMA).") <|
+  .let_ "rh" (.mul64 (v# 1) (.f64 wPI)) <|
   -- [rl, rh, i, t128, …]
-  .let_ (.fma64 (v# 2) (.f64 wPI2) (.fma64 (v# 2) (.f64 wPI) (.neg64 (v# 0)))) k
+  .let_ "rl" (.fma64 (v# 2) (.f64 wPI2) (.fma64 (v# 2) (.f64 wPI) (.neg64 (v# 0)))) k
 
 /-- NoFma double-double IR on `t128` in `v# 1` and `i` in `v# 0`, passing `[rl, rh, i, ...]` to `k`. -/
 def dd128NfIR {Γ : List Ty}
     (k : Exp (.f64 :: .f64 :: .u32 :: .f64 :: .f64 :: .u32 :: .f64 :: Γ) .f64) :
     Exp (.u32 :: .f64 :: Γ) .f64 :=
-  .let_ (.mul64 (hiIR (.f64 wPI) 27) (hiIR (v# 1) 26)) <|
-  .let_ (.add64 (.add64 (.mul64 (hiIR (.f64 wPI) 27) (.sub64 (v# 2) (hiIR (v# 2) 26)))
+  .note (.rem "t*pi as a double-double rh + rl without FMA: split both factors into high and low") <|
+  .note (.rem "parts, so that the product of the high parts is exact.") <|
+  .let_ "p" (.mul64 (hiIR (.f64 wPI) 27) (hiIR (v# 1) 26)) <|
+  .let_ "l" (.add64 (.add64 (.mul64 (hiIR (.f64 wPI) 27) (.sub64 (v# 2) (hiIR (v# 2) 26)))
       (.mul64 (.sub64 (.f64 wPI) (hiIR (.f64 wPI) 27)) (v# 2))) (.mul64 (v# 2) (.f64 wPI2))) <|
-  .let_ (v# 2) <|
-  .let_ (.add64 (v# 2) (v# 1)) <|
-  .let_ (.add64 (.sub64 (v# 3) (v# 0)) (v# 2)) k
+  .let_ "" (v# 2) <|
+  .let_ "rh" (.add64 (v# 2) (v# 1)) <|
+  .let_ "rl" (.add64 (.sub64 (v# 3) (v# 0)) (v# 2)) k
 
 /-- Short NoFma `rh = t128 * wPI, rl = -0` IR on `t128` in `v# 1` and `i` in `v# 0`. -/
 def dd128ShortIR {Γ : List Ty} (k : Exp (.f64 :: .f64 :: .u32 :: .f64 :: Γ) .f64) :
     Exp (.u32 :: .f64 :: Γ) .f64 :=
-  .let_ (.mul64 (v# 1) (.f64 wPI)) <|
-  .let_ (.f64 wNZ) k
+  .note (.rem "Short reduction: t*pi as one product, the low part -0.") <|
+  .let_ "rh" (.mul64 (v# 1) (.f64 wPI)) <|
+  .let_ "rl" (.f64 wNZ) k
 
 /-- Hot/cold wrapper for `sinpi` / `cospi` (`Fn1D`). -/
 def fastPiIR (cos : Bool) (restIR : Exp [.u32, .f64, .f64, .u64, .u64, .f64] .f64)
     (slowName : String) (slowBody : Exp [.f64] .f64) : Exp [.f64] .f64 :=
   -- [ux, x]
-  .let_ (.bits64 (v# 0)) <|
+  .note (.rem "For 2^-60 <= |x| < 2^43: x = K/128 + t128 with |t128| <= 1/256, computed exactly") <|
+  .note (.rem "(i = K mod 2^32). The result: the kernel at entry i (sinpi) or i + 64 (cospi).") <|
+  .let_ "ux" (.bits64 (v# 0)) <|
   -- [ax, ux, x]
-  .let_ (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
+  .let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
   .ite (.ult (.isub (v# 0) (.word wLoPi)) (.word wSpanPi))
     (-- [kf, ax, ux, x]
-     .let_ (.add64 (v# 2) (.f64 wC45)) <|
+     .let_ "kf" (.add64 (v# 2) (.f64 wC45)) <|
      -- [t128, kf, ax, ux, x]
-     .let_ (.sub64 (v# 3) (.sub64 (v# 0) (.f64 wC45))) <|
+     .let_ "t128" (.sub64 (v# 3) (.sub64 (v# 0) (.f64 wC45))) <|
      -- [i, t128, kf, ax, ux, x]
-     .let_ (.trunc (.bits64 (v# 1))) <|
+     .let_ "i" (.trunc (.bits64 (v# 1))) <|
      .ite (.ult (.or (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))
          (.zext (.and (v# 0) (.word 63#32)))) (.word 1#64))
-       (ppExactValIR cos)
+       (.note (.rem "x is a multiple of 1/2: the result is exact.") (ppExactValIR cos))
        restIR)
-    (.call (ps := [.f64]) slowName .cold slowBody (.tcons (v# 2) .tnil))
+    (.note (.rem "\nSmall, large or non-finite x: the general program.") <|
+      .call (ps := [.f64]) (params := ["x"]) slowName .cold slowBody (.tcons (v# 2) .tnil))
 
 /-- Hot/cold wrapper for `sinpi_in` / `cospi_in` (`Fn1DI`). -/
 def fastPiInIR (cos : Bool) (restIR : Exp [.u32, .f64, .f64, .u64, .u64, .f64] .f64)
     (slowName : String) (slowBody : Exp [.f64] (.tup [.f64, .f64])) : Exp [.f64] (.tup [.f64, .f64]) :=
-  .let_ (.bits64 (v# 0)) <|
-  .let_ (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
+  .note (.rem "For 2^-60 <= |x| < 2^43: x = K/128 + t128 with |t128| <= 1/256, computed exactly") <|
+  .note (.rem "(i = K mod 2^32). The kernel is taken at table entry i (sinpi) or i + 64 (cospi).") <|
+  .let_ "ux" (.bits64 (v# 0)) <|
+  .let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
   .ite (.ult (.isub (v# 0) (.word wLoPi)) (.word wSpanPi))
-    (.let_ (.add64 (v# 2) (.f64 wC45)) <|
-     .let_ (.sub64 (v# 3) (.sub64 (v# 0) (.f64 wC45))) <|
-     .let_ (.trunc (.bits64 (v# 1))) <|
+    (.let_ "kf" (.add64 (v# 2) (.f64 wC45)) <|
+     .let_ "t128" (.sub64 (v# 3) (.sub64 (v# 0) (.f64 wC45))) <|
+     .let_ "i" (.trunc (.bits64 (v# 1))) <|
      .ite (.ult (.or (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))
          (.zext (.and (v# 0) (.word 63#32)))) (.word 1#64))
-       (.let_ (ppExactValIR cos) (.tcons (v# 0) (.tcons (v# 0) .tnil)))
-       (.let_ restIR (.let_ (.bits64 (v# 0)) endsSIR)))
-    (.call (ps := [.f64]) slowName .cold slowBody (.tcons (v# 2) .tnil))
+       (.note (.rem "x is a multiple of 1/2: both ends are the exact value.") <|
+         .let_ "y" (ppExactValIR cos) (.tcons (v# 0) (.tcons (v# 0) .tnil)))
+       (.note (.rem "Otherwise the ends around the kernel value c (e: its bits).") <|
+         .let_ "c" restIR (.let_ "e" (.bits64 (v# 0)) endsSIR)))
+    (.note (.rem "\nSmall, large or non-finite x: the general program.") <|
+      .call (ps := [.f64]) (params := ["x"]) slowName .cold slowBody (.tcons (v# 2) .tnil))
 
 /-- Helper: `FastRest1` evaluates a rest in `[i, t128, kf, ax, ux, x]`. -/
 def FastRestOK (restIR : Exp [.u32, .f64, .f64, .u64, .u64, .f64] .f64)
@@ -635,20 +650,24 @@ def fastCRRestFmaIR (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ)
     (accIR : Exp [.u64, .f64, .f64, .f64, .u32, .f64, .f64, .u64, .u64, .f64] .f64) :
     Exp [.u32, .f64, .f64, .u64, .u64, .f64] .f64 :=
   dd128FmaIR
-    (.let_ kerIR
+    (.note (.rem "The kernel gives the value as far as it can decide it, or a non-finite one if it") <|
+      .note (.rem "cannot decide the rounding: then the accurate path is taken.") <|
+    .let_ "k" kerIR
       (.ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word 0x7ff0000000000000#64))
         (v# 0)
-        (.let_ (v# 7) accIR)))
+        (.let_ "" (v# 7) accIR)))
 
 /-- Abstract NoFma CR/IN rest IR so `Exp.evalP` never unfolds `kerIR` or `accIR`. -/
 def fastCRRestNfIR (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64)
     (accIR : Exp [.u64, .f64, .f64, .f64, .u32, .f64, .f64, .u32, .f64, .f64, .u64, .u64, .f64] .f64) :
     Exp [.u32, .f64, .f64, .u64, .u64, .f64] .f64 :=
   dd128NfIR
-    (.let_ kerIR
+    (.note (.rem "The kernel gives the value as far as it can decide it, or a non-finite one if it") <|
+      .note (.rem "cannot decide the rounding: then the accurate path is taken.") <|
+    .let_ "k" kerIR
       (.ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word 0x7ff0000000000000#64))
         (v# 0)
-        (.let_ (v# 10) accIR)))
+        (.let_ "" (v# 10) accIR)))
 
 theorem fastCRRestFma_ok {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
     {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hk : D1KerIR kerIR ker)

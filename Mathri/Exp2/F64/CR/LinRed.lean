@@ -75,36 +75,43 @@ private theorem red_i0 (Y : ℕ) : Y / 2 ^ 96 % 2 ^ 32 / 2 ^ 26 % 2 ^ 6 = Y / 2 
 
 /-- `Y = (x + 2048)·2^128`, from the word `xb` of `x`: 5 limbs. -/
 def gRedY (xb : ℕ) : Gen (List ℕ) := do
-  let mask ← Gen.emit (.const 0xffffffff)
-  let one ← Gen.emit (.const 1)
-  let lo ← Gen.emit (.and xb mask)
-  let h0 ← Gen.emit (.shr xb 32)
-  let cm ← Gen.emit (.const 0xfffff)
-  let h1 ← Gen.emit (.and h0 cm)
-  let cb ← Gen.emit (.const 0x100000)
-  let hi ← Gen.emit (.add h1 cb)
-  let e0 ← Gen.emit (.shr xb 52)
-  let c7ff ← Gen.emit (.const 0x7ff)
-  let e ← Gen.emit (.and e0 c7ff)
-  let c947 ← Gen.emit (.const 947)
-  let s ← Gen.emit (.sub e c947)
-  let b ← Gen.emit (.shl s 2)
-  let P ← tabLimbs powTab b 0 3
-  let X ← mulLimbs mask [lo, hi] P
-  let h139 ← constLimbs (2 ^ 139) 5
-  let pl ← addRow mask none h139 X
-  let mi ← subLimbs mask one h139 X
-  let sg ← Gen.emit (.shr xb 63)
+  let mask ⇐ Gen.noted "Y = (x + 2048) * 2^128 in 5 limbs of 32 bits, from the word xb of x." <|
+      (Gen.emit (.const 0xffffffff))
+  let one ⇐ Gen.emit (.const 1)
+  let lo ⇐ Gen.emit (.and xb mask)
+  let h0 ⇐ Gen.emit (.shr xb 32)
+  let cm ⇐ Gen.emit (.const 0xfffff)
+  let h1 ⇐ Gen.emit (.and h0 cm)
+  let cb ⇐ Gen.emit (.const 0x100000)
+  let hi ⇐ Gen.emit (.add h1 cb)
+  let e0 ⇐ Gen.noted "Exponent: X = |x| * 2^128 = mantissa * 2^s," <|
+      Gen.noted "s = e - 947, as a product with a power of 2." <|
+      (Gen.emit (.shr xb 52))
+  let c7ff ⇐ Gen.emit (.const 0x7ff)
+  let e ⇐ Gen.emit (.and e0 c7ff)
+  let c947 ⇐ Gen.emit (.const 947)
+  let s ⇐ Gen.emit (.sub e c947)
+  let b ⇐ Gen.emit (.shl s 2)
+  let P ⇐ tabLimbs "" powTab b 0 3
+  let X ⇐ mulLimbs mask [lo, hi] P
+  let h139 ⇐ Gen.noted "Add or subtract X from 2048 * 2^128" <|
+      Gen.noted "= 2^139 according to the sign of x." <|
+      (constLimbs (2 ^ 139) 5)
+  let pl ⇐ addRow mask none h139 X
+  let mi ⇐ subLimbs mask one h139 X
+  let sg ⇐ Gen.emit (.shr xb 63)
   selLimbs sg (mi.take 5) (pl.take 5)
 
 /-- The fields of `Y` (5 limbs): the 4 limbs of `U = Y mod 2^122`, the words of
 `i0 = ⌊Y/2^122⌋ mod 64` and `ie' = ⌊Y/2^128⌋`. -/
 def gSplit (Y : List ℕ) : Gen (List ℕ × ℕ × ℕ) := do
-  let c26 ← Gen.emit (.const 0x3ffffff)
-  let u3 ← Gen.emit (.and (Y.getD 3 0) c26)
-  let i1 ← Gen.emit (.shr (Y.getD 3 0) 26)
-  let c63 ← Gen.emit (.const 63)
-  let i0 ← Gen.emit (.and i1 c63)
+  let c26 ⇐ Gen.noted "Split Y: U = Y mod 2^122 (fraction), j = next" <|
+      Gen.noted "6 bits (table index), ie = floor(Y / 2^128)." <|
+      (Gen.emit (.const 0x3ffffff))
+  let u3 ⇐ Gen.emit (.and (Y.getD 3 0) c26)
+  let i1 ⇐ Gen.emit (.shr (Y.getD 3 0) 26)
+  let c63 ⇐ Gen.emit (.const 63)
+  let i0 ⇐ Gen.emit (.and i1 c63)
   return (Y.take 3 ++ [u3], i0, Y.getD 4 0)
 
 theorem gRedY_spec (ρ₀ : Env Γ₀) {xb : ℕ} {W : BitVec 64}

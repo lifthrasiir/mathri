@@ -5,7 +5,7 @@
 
 #if MATHRI_FMA
 struct mathri_trig64_tan_quick_r { double r0; double r1; double r2; };
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_trig64_tan_quick_r mathri_trig64_tan_quick(uint32_t p0, double p1, double p2, double p3) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_trig64_tan_quick_r mathri_trig64_tan_quick(uint32_t i, double rh, double rl, double r) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[6] MATHRI_POOL_ALIGN(6 * sizeof(double)) = {-0x1.6c165cada5f64p-10, -0x1.a01a01a01a01ap-13, 0x1.1111111111111p-7, -0x1.5555555555555p-3, -0x1.5554c9dd2dc4bp-3, 0x1.5555555549ad3p-5};
   const double *k_f64 = k_f64_tab;
@@ -16,33 +16,44 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_trig64_tan_quick_
   const double kd3 = k_f64[3];
   const double kd4 = k_f64[4];
   const double kd5 = k_f64[5];
-  const uint32_t v0 = p0 << 2;
-  const double v1 = mathri_double(mathri_tab_3c8af90d[v0 & 0x3ff]);
-  const double v2 = mathri_double(mathri_tab_3c8af90d[(v0 + 1) & 0x3ff]);
-  const double v3 = mathri_double(mathri_tab_3c8af90d[(v0 + 2) & 0x3ff]);
-  const double v4 = mathri_double(mathri_tab_3c8af90d[(v0 + 3) & 0x3ff]);
-  const double v5 = p3 * p3;
-  const double v6 = p3 * v5;
-  const double v7 = mathri_fma(v5, kd5, -0x1p-1);
-  const double v8 = mathri_fma(v6, kd4, p3);
-  const double v9 = mathri_fma(v3, v8, mathri_fma(v1 * v5, v7, v1));
-  const double v10 = mathri_fma(-v1, v8, mathri_fma(v3 * v5, v7, v3));
-  const double v11 = v9 / v10;
-  const double v12 = 0x1p0 / v10;
-  const double v13 = v5 * v5;
-  const double v14 = mathri_fma(v6, mathri_fma(v5, mathri_fma(v5, kd1, kd2), kd3), p2);
-  const double v15 = v5 * mathri_fma(v13, kd0, v7);
-  const double v16 = v3 * p1;
-  const double v17 = mathri_fma(v3, p1, -v16);
-  const double v18 = v1 + v16;
-  const double v19 = v1 - v18 + v16;
-  const double v20 = mathri_fma(v3, v14, mathri_fma(v1, v15, v19 + v2 + mathri_fma(v4, p1, v17)));
-  const double v21 = -v1 * p1;
-  const double v22 = mathri_fma(-v1, p1, -v21);
-  const double v23 = v3 + v21;
-  const double v24 = v3 - v23 + v21;
-  const double v25 = mathri_fma(-v1, v14, mathri_fma(v3, v15, v24 + v4 + mathri_fma(-v2, p1, v22)));
-  return (struct mathri_trig64_tan_quick_r){ v11, mathri_fma(-v11, v23, v18) + mathri_fma(-v11, v25, v20), v12 };
+  // First stage: tan(a + r) ~ q0 + rr*inv, a = i*pi/128, r = rh + rl, from table row i.
+  const uint32_t idx = i << 2;
+  const double sh = mathri_double(mathri_tab_sin_sincos[idx & 0x3ff]);
+  const double sl = mathri_double(mathri_tab_sin_sincos[(idx + 1) & 0x3ff]);
+  const double ch = mathri_double(mathri_tab_sin_sincos[(idx + 2) & 0x3ff]);
+  const double cl = mathri_double(mathri_tab_sin_sincos[(idx + 3) & 0x3ff]);
+  const double z = r * r;
+  const double r3 = r * z;
+
+  // Cheap sin and cos of a + r (to about 2^-34) give q0 = sA/cA and inv = 1/cA.
+  const double q1 = mathri_fma(z, kd5, -0x1p-1);
+  const double v1 = mathri_fma(r3, kd4, r);
+  const double sA = mathri_fma(ch, v1, mathri_fma(sh * z, q1, sh));
+  const double cA = mathri_fma(-sh, v1, mathri_fma(ch * z, q1, ch));
+  const double q0 = sA / cA;
+  const double inv = 0x1p0 / cA;
+
+  // Polynomials shared by both sides: v ~ sin(r) - r + rl, c ~ cos(r) - 1.
+  const double z4 = z * z;
+  const double v = mathri_fma(r3, mathri_fma(z, mathri_fma(z, kd1, kd2), kd3), rl);
+  const double c = z * mathri_fma(z4, kd0, q1);
+
+  // sin(a + r) as a double-double hs + ls.
+  const double p = ch * rh;
+  const double pe = mathri_fma(ch, rh, -p);
+  const double hs = sh + p;
+  const double he = sh - hs + p;
+  const double ls = mathri_fma(ch, v, mathri_fma(sh, c, he + sl + mathri_fma(cl, rh, pe)));
+
+  // cos(a + r) as hc + lc: the row (ch, cl, -sh, -sl) is that of a + pi/2.
+  const double p_1 = -sh * rh;
+  const double pe_1 = mathri_fma(-sh, rh, -p_1);
+  const double hc = ch + p_1;
+  const double he_1 = ch - hc + p_1;
+  const double lc = mathri_fma(-sh, v, mathri_fma(ch, c, he_1 + cl + mathri_fma(-sl, rh, pe_1)));
+
+  // rr = (hs + ls) - q0*(hc + lc), the remainder of q0, so that rr*inv corrects q0.
+  return (struct mathri_trig64_tan_quick_r){ q0, mathri_fma(-q0, hc, hs) + mathri_fma(-q0, lc, ls), inv };
 }
 #endif
 

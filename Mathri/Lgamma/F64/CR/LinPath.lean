@@ -26,95 +26,111 @@ of `V` and `E`. -/
 
 /-- The constants, `w` and `a`, the word of `|x|`. -/
 def lgPre : Gen ((ℕ × ℕ × ℕ) × ℕ × ℕ) := do
-  let c ← gCst
-  let w ← Gen.emit (.inp 4)
-  let m ← Gen.emit (.const (ow (2 ^ 63 - 1)))
-  let a ← Gen.emit (.and w m)
+  let c ⇐ Gen.noted "c = constants, w = the word of x, a = the word of |x|" <|
+    gCst
+  let w ⇐ Gen.emit (.inp 4)
+  let m ⇐ Gen.emit (.const (ow (2 ^ 63 - 1)))
+  let a ⇐ Gen.emit (.and w m)
   return (c, w, a)
 
 /-- A zero cell. -/
 def lgPZero : Gen (List ℕ × ℕ) := do
-  let p ← lgPre
-  let X ← gFix p.1 p.2.2
-  let idx ← gZIdx p.2.2
-  let V ← gZ p.1 idx X
-  let E ← Gen.emit (.const (ow 0))
+  let p ⇐ Gen.noted "x negative near a zero of log|Gamma|: polynomial of the zero cell." <|
+    Gen.noted "Result (V, E): log|Gamma(x)| ~ V*2^(E - 192)." <|
+    lgPre
+  let X ⇐ gFix p.1 p.2.2
+  let idx ⇐ Gen.noted "idx = the zero cell whose range of words holds |x|" <|
+    gZIdx p.2.2
+  let V ⇐ gZ p.1 idx X
+  let E ⇐ Gen.emit (.const (ow 0))
   return (V, E)
 
 /-- `1/2 ≤ x < 32`. -/
 def lgPCell : Gen (List ℕ × ℕ) := do
-  let p ← lgPre
-  let X ← gFix p.1 p.2.2
-  let V ← gCellC X
-  let E ← Gen.emit (.const (ow 0))
+  let p ⇐ Gen.noted "1/2 <= x < 32: log Gamma(x) from the cell table" <|
+    lgPre
+  let X ⇐ gFix p.1 p.2.2
+  let V ⇐ gCellC X
+  let E ⇐ Gen.emit (.const (ow 0))
   return (V, E)
 
 /-- `|x| < 1/2`: `log Γ(1 + x) - log |x|`. -/
 def lgPSmall (D : PAccData) : Gen (List ℕ × ℕ) := do
-  let p ← lgPre
-  let X ← gFix p.1 p.2.2
-  let s ← Gen.emit (.shr p.2.1 63)
-  let xf ← gCneg p.1 s X
-  let one ← constLimbs (2 ^ 192) 8
-  let A ← gSAdd p.1 one xf
-  let g ← gCellC A
-  let lx ← Gen.emit (.inp 1)
-  let l ← gLnC D lx
-  let V ← gSSub p.1 g l
-  let E ← Gen.emit (.const (ow 0))
+  let p ⇐ Gen.noted "|x| < 1/2: log|Gamma(x)| = log Gamma(1 + x) - log|x|" <|
+    lgPre
+  let X ⇐ gFix p.1 p.2.2
+  let s ⇐ Gen.noted "xf = x*2^192 signed, A = 1 + x" <|
+    Gen.emit (.shr p.2.1 63)
+  let xf ⇐ gCneg p.1 s X
+  let one ⇐ constLimbs (2 ^ 192) 8
+  let A ⇐ gSAdd p.1 one xf
+  let g ⇐ gCellC A
+  let lx ⇐ Gen.noted "\nl = log|x|" <|
+    Gen.emit (.inp 1)
+  let l ⇐ gLnC D lx
+  let V ⇐ gSSub p.1 g l
+  let E ⇐ Gen.emit (.const (ow 0))
   return (V, E)
 
 /-- `x ≥ 32`. -/
 def lgPStir (D : PAccData) : Gen (List ℕ × ℕ) := do
-  let p ← lgPre
-  let r ← Gen.emit (.inp 3)
-  let lx ← Gen.emit (.inp 1)
-  let ly ← gLnC D lx
-  let plus ← Gen.emit (.const (ow 0))
-  let o ← gStirC p.2.2 r plus ly
+  let p ⇐ Gen.noted "x >= 32: Stirling's series for log Gamma(x)" <|
+    lgPre
+  let r ⇐ Gen.noted "r = 1/|x| rounded, the start of the reciprocal; ly = log|x|" <|
+    Gen.emit (.inp 3)
+  let lx ⇐ Gen.emit (.inp 1)
+  let ly ⇐ gLnC D lx
+  let plus ⇐ Gen.emit (.const (ow 0))
+  let o ⇐ gStirC p.2.2 r plus ly
   return (o.take 8, o.getD 8 0)
 
 /-- `|t|` and `t` from `wt`, then `log Γ(1 + t) + log Γ(1 - t) - log |t|`. -/
 def lgPT (D : PAccData) (c : ℕ × ℕ × ℕ) : Gen (List ℕ) := do
-  let wt ← Gen.emit (.inp 2)
-  let m ← Gen.emit (.const (ow (2 ^ 63 - 1)))
-  let at' ← Gen.emit (.and wt m)
-  let st ← Gen.emit (.shr wt 63)
-  let Xt ← gFix c at'
-  let tf ← gCneg c st Xt
-  let one ← constLimbs (2 ^ 192) 8
-  let u1 ← gSAdd c one tf
-  let g1 ← gCellC u1
-  let u2 ← gSSub c one tf
-  let g2 ← gCellC u2
-  let lt ← Gen.emit (.inp 0)
-  let l ← gLnC D lt
-  let s ← gSAdd c g1 g2
+  let wt ⇐ Gen.noted "s = log Gamma(1 + t) + log Gamma(1 - t) - log|t|, with t = x - round(x)" <|
+    Gen.emit (.inp 2)
+  let m ⇐ Gen.emit (.const (ow (2 ^ 63 - 1)))
+  let at' ⇐ Gen.emit (.and wt m)
+  let st ⇐ Gen.emit (.shr wt 63)
+  let Xt ⇐ gFix c at'
+  let tf ⇐ gCneg c st Xt
+  let one ⇐ constLimbs (2 ^ 192) 8
+  let u1 ⇐ gSAdd c one tf
+  let g1 ⇐ gCellC u1
+  let u2 ⇐ gSSub c one tf
+  let g2 ⇐ gCellC u2
+  let lt ⇐ Gen.noted "\nl = log|t|" <|
+    Gen.emit (.inp 0)
+  let l ⇐ gLnC D lt
+  let s ⇐ gSAdd c g1 g2
   gSSub c s l
 
 /-- `-32 < x ≤ -1/2`: the reflection with the cell of `1 - x`. -/
 def lgPReflC (D : PAccData) : Gen (List ℕ × ℕ) := do
-  let p ← lgPre
-  let s ← lgPT D p.1
-  let X ← gFix p.1 p.2.2
-  let one ← constLimbs (2 ^ 192) 8
-  let u3 ← gSAdd p.1 one X
-  let g3 ← gCellC u3
-  let V ← gSSub p.1 s g3
-  let E ← Gen.emit (.const (ow 0))
+  let p ⇐ Gen.noted "-32 < x <= -1/2: reflection, log|Gamma(x)| = s - log Gamma(1 - x)" <|
+    lgPre
+  let s ⇐ lgPT D p.1
+  let X ⇐ Gen.noted "\n1 - x = 1 + |x| lies in the cell table" <|
+    gFix p.1 p.2.2
+  let one ⇐ constLimbs (2 ^ 192) 8
+  let u3 ⇐ gSAdd p.1 one X
+  let g3 ⇐ gCellC u3
+  let V ⇐ gSSub p.1 s g3
+  let E ⇐ Gen.emit (.const (ow 0))
   return (V, E)
 
 /-- `x ≤ -32`: the reflection with Stirling's series for `log Γ(1 - x)`. -/
 def lgPReflS (D : PAccData) : Gen (List ℕ × ℕ) := do
-  let p ← lgPre
-  let s ← lgPT D p.1
-  let r ← Gen.emit (.inp 3)
-  let lx ← Gen.emit (.inp 1)
-  let ly ← gLnC D lx
-  let plus ← Gen.emit (.const (ow 1))
-  let o ← gStirC p.2.2 r plus ly
-  let V ← gSSub p.1 s (o.take 8)
-  let E ← Gen.emit (.const (ow 0))
+  let p ⇐ Gen.noted "x <= -32: reflection, log|Gamma(x)| = s - log Gamma(1 - x)" <|
+    lgPre
+  let s ⇐ lgPT D p.1
+  let r ⇐ Gen.noted "\nlog Gamma(1 + |x|) by Stirling's series (plus = 1)" <|
+    Gen.emit (.inp 3)
+  let lx ⇐ Gen.emit (.inp 1)
+  let ly ⇐ gLnC D lx
+  let plus ⇐ Gen.emit (.const (ow 1))
+  let o ⇐ gStirC p.2.2 r plus ly
+  let V ⇐ gSSub p.1 s (o.take 8)
+  let E ⇐ Gen.emit (.const (ow 0))
   return (V, E)
 
 /-! ## The programs mean the model -/
@@ -138,7 +154,7 @@ theorem lgPre_spec {Γ : List Ty} (ρ : Env Γ) {w r wt lx lt : ℕ}
   unfold lgPre
   refine Spec.start fun vs0 _ => ?_
   refine Spec.gen_step (gCst_spec ρ) (fun _ _ => trivial) fun c vs1 e1 hc => ?_
-  refine Spec.emit_step (w := ow w) (fun _ _ => hρ.w) fun wr vs2 e2 hwr => ?_
+  refine Spec.emit_step (w := ow w) (fun _ _ => by exact hρ.w) fun wr vs2 e2 hwr => ?_
   refine Spec.emit_step (w := ow (2 ^ 63 - 1)) (fun _ _ => rfl) fun m vs3 e3 hm => ?_
   refine Spec.emit_step (w := ow (w % 2 ^ 63))
     (fun vs hv => by
@@ -244,7 +260,7 @@ theorem lgPSmall_spec {Γ : List Ty} (ρ : Env Γ) {D : PAccData} (hD : LgData D
     fun Al vs6 e6 hAl => ?_
   refine Spec.gen_step (gCellC_sv ρ (a := Al) (A := A) hA1 hA2)
     (fun vs hv => (hAl.mono hv).eq hAc.symm) fun g vs7 e7 hg => ?_
-  refine Spec.emit_step (w := ow lx) (fun _ _ => hρ.lx) fun lxr vs8 e8 hlx => ?_
+  refine Spec.emit_step (w := ow lx) (fun _ _ => by exact hρ.lx) fun lxr vs8 e8 hlx => ?_
   rw [hin.lx] at hlx
   refine Spec.gen_step (gLnC_lg ρ hD (w := lxr) hin.a0 hin.a1) (fun vs hv => hlx.mono hv)
     fun l vs9 e9 hl => ?_
@@ -274,8 +290,8 @@ theorem lgPStir_spec {Γ : List Ty} (ρ : Env Γ) {D : PAccData} (hD : LgData D)
   refine Spec.gen_step (lgPre_spec ρ hρ hw) (fun _ _ => trivial)
     fun ⟨c, wr, ar⟩ vs1 e1 ⟨hc, hwr, ha⟩ => ?_
   dsimp only at hc hwr ha ⊢
-  refine Spec.emit_step (w := ow r) (fun _ _ => hρ.r) fun rr vs2 e2 hrr => ?_
-  refine Spec.emit_step (w := ow lx) (fun _ _ => hρ.lx) fun lxr vs3 e3 hlx => ?_
+  refine Spec.emit_step (w := ow r) (fun _ _ => by exact hρ.r) fun rr vs2 e2 hrr => ?_
+  refine Spec.emit_step (w := ow lx) (fun _ _ => by exact hρ.lx) fun lxr vs3 e3 hlx => ?_
   rw [hin.lx] at hlx
   refine Spec.gen_step (gLnC_lg ρ hD (w := lxr) hin.a0 hin.a1) (fun vs hv => hlx.mono hv)
     fun ly vs4 e4 hly => ?_
@@ -320,7 +336,7 @@ theorem lgPT_spec {Γ : List Ty} (ρ : Env Γ) {D : PAccData} (hD : LgData D)
     le_trans (abs_sub _ _) (le_trans (add_le_add bs b3) (by norm_num))
   unfold lgPT
   refine Spec.start fun vs0 hc => ?_
-  refine Spec.emit_step (w := ow wt) (fun _ _ => hρ.wt) fun wtr vs1 e1 hwtr => ?_
+  refine Spec.emit_step (w := ow wt) (fun _ _ => by exact hρ.wt) fun wtr vs1 e1 hwtr => ?_
   refine Spec.emit_step (w := ow (2 ^ 63 - 1)) (fun _ _ => rfl) fun m vs2 e2 hm => ?_
   refine Spec.emit_step (w := ow (wt % 2 ^ 63))
     (fun vs hv => by
@@ -354,7 +370,7 @@ theorem lgPT_spec {Γ : List Ty} (ρ : Env Γ) {D : PAccData} (hD : LgData D)
     fun u2 vs10 e10 hu2 => ?_
   refine Spec.gen_step (gCellC_sv ρ (a := u2) (A := B) hB1 hB2)
     (fun vs hv => (hu2.mono hv).eq hBc.symm) fun g2 vs11 e11 hg2 => ?_
-  refine Spec.emit_step (w := ow lt) (fun _ _ => hρ.lt) fun ltr vs12 e12 hltr => ?_
+  refine Spec.emit_step (w := ow lt) (fun _ _ => by exact hρ.lt) fun ltr vs12 e12 hltr => ?_
   rw [hlt] at hltr
   refine Spec.gen_step (gLnC_lg ρ hD (w := ltr) t0 t2) (fun vs hv => hltr.mono hv)
     fun l vs13 e13 hl => ?_
@@ -437,8 +453,8 @@ theorem lgPReflS_spec {Γ : List Ty} (ρ : Env Γ) {D : PAccData} (hD : LgData D
   dsimp only at hc hwr ha ⊢
   refine Spec.gen_step (lgPT_spec ρ hD hρ (c := c) hwt t0 t1 hlt)
     (fun vs hv => hc.mono hv) fun s vs2 e2 ⟨hs, sb⟩ => ?_
-  refine Spec.emit_step (w := ow r) (fun _ _ => hρ.r) fun rr vs3 e3 hrr => ?_
-  refine Spec.emit_step (w := ow lx) (fun _ _ => hρ.lx) fun lxr vs4 e4 hlx => ?_
+  refine Spec.emit_step (w := ow r) (fun _ _ => by exact hρ.r) fun rr vs3 e3 hrr => ?_
+  refine Spec.emit_step (w := ow lx) (fun _ _ => by exact hρ.lx) fun lxr vs4 e4 hlx => ?_
   rw [hin.lx] at hlx
   refine Spec.gen_step (gLnC_lg ρ hD (w := lxr) hin.a0 hin.a1) (fun vs hv => hlx.mono hv)
     fun ly vs5 e5 hly => ?_

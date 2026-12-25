@@ -107,10 +107,10 @@ def ker (asn : Bool) (T : List (BitVec 32)) (U : Hi) (o : Out)
 
 /-- The word `k` of the row `j`, a variable. -/
 def at4IR {Γ : List Ty} (T : List (BitVec 32)) (j : Exp Γ .u32) (k : ℕ) : Exp Γ .f32 :=
-  .ofBits (.table T (.or (.shl j 2) (.word (BitVec.ofNat 32 k))))
+  .ofBits (.table "" T (.or (.shl j 2) (.word (BitVec.ofNat 32 k))))
 
 def at2IR {Γ : List Ty} (T : List (BitVec 32)) (j : Exp Γ .u32) (k : ℕ) : Exp Γ .f32 :=
-  .ofBits (.table T (.or (.shl j 1) (.word (BitVec.ofNat 32 k))))
+  .ofBits (.table "" T (.or (.shl j 1) (.word (BitVec.ofNat 32 k))))
 
 /-- The polynomial in a context `[t, j, …]`. -/
 def polyIR {Γ : List Ty} (T : List (BitVec 32)) (U : Hi) :
@@ -118,13 +118,13 @@ def polyIR {Γ : List Ty} (T : List (BitVec 32)) (U : Hi) :
   let l := .fma (v# 0) (at4IR T (v# 1) 3) (at4IR T (v# 1) 2)
   match U with
   | .c4 U => .fma (.mul (v# 0) (v# 0)) (.fma (v# 0) (at2IR U (v# 1) 1) (at2IR U (v# 1) 0)) l
-  | .c3 U => .fma (.mul (v# 0) (v# 0)) (.ofBits (.table U (v# 1))) l
+  | .c3 U => .fma (.mul (v# 0) (v# 0)) (.ofBits (.table "" U (v# 1))) l
   | .c2 => l
 
 /-- The result in a context `[q, c_0, t, j, u, x]`. -/
 def outIR : Out → Exp [.f32, .f32, .f32, .u32, .f32, .f32] .f32
   | .odd => .fma (v# 5) (v# 1) (.mul (.mul (v# 5) (v# 2)) (v# 0))
-  | .acos => .let_ (.mul (v# 5) (v# 1)) (.let_ (.sub (.f32 0x3fc90fdb) (v# 0))
+  | .acos => .let_ "" (.mul (v# 5) (v# 1)) (.let_ "" (.sub (.f32 0x3fc90fdb) (v# 0))
       (.add (v# 0) (.fma (.neg (.mul (v# 7) (v# 4))) (v# 2)
         (.add (.sub (.sub (.sub (.f32 0x3fc90fdb) (v# 0)) (v# 1)) (.fma (v# 7) (v# 3) (.neg (v# 1))))
           (.f32 0xb33bbd2e)))))
@@ -132,12 +132,12 @@ def outIR : Out → Exp [.f32, .f32, .f32, .u32, .f32, .f32] .f32
 
 def kerIR (asn : Bool) (T : List (BitVec 32)) (U : Hi) (o : Out) :
     Exp [.f32] .f32 :=
-  .let_ (if asn then .fma (.neg (v# 0)) (v# 0) (.f32 0x3f7fffff)
+  .let_ "" (if asn then .fma (.neg (v# 0)) (v# 0) (.f32 0x3f7fffff)
     else .fma (v# 0) (v# 0) (.f32 0x3f800000))
-  (.let_ (.and (.shr (.bits (v# 0)) 19) (.word (mask asn)))
-  (.let_ (.fma (v# 2) (v# 2) (.neg (at4IR T (v# 0) 0)))
-  (.let_ (at4IR T (v# 1) 1)
-  (.let_ (.let_ (v# 2) (.let_ (v# 2) (polyIR T U))) (outIR o)))))
+  (.let_ "" (.and (.shr (.bits (v# 0)) 19) (.word (mask asn)))
+  (.let_ "" (.fma (v# 2) (v# 2) (.neg (at4IR T (v# 0) 0)))
+  (.let_ "" (at4IR T (v# 1) 1)
+  (.let_ "" (.let_ "" (v# 2) (.let_ "" (v# 2) (polyIR T U))) (outIR o)))))
 
 /-- `e` where the word of `|x|` is below `lo`, `slow` elsewhere. -/
 def restF (lo : BitVec 32) (e : Exp [.f32] .f32) (slow : Fn1) (x : Binary32) : Binary32 :=

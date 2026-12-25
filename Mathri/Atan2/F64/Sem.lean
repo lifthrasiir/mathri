@@ -19,7 +19,7 @@ open Mathri.Atan (a64XPool)
 structure Sem (β : Ty → Type) where
   run : ∀ {Γ : List Ty} {t : Ty}, Exp Γ t → Env Γ → β t
   let_ : ∀ {Γ : List Ty} {s t : Ty} (e : Exp Γ s) (b : Exp (s :: Γ) t) (ρ : Env Γ), e.hasFail = false →
-    run (.let_ e b) ρ = run b (.cons (e.evalP a64XPool ρ) ρ)
+    run (.let_ "" e b) ρ = run b (.cons (e.evalP a64XPool ρ) ρ)
   unpack : ∀ {Γ ts : List Ty} {t : Ty} (e : Exp Γ (.tup ts)) (b : Exp (ts.reverseAux Γ) t) (ρ : Env Γ),
     e.hasFail = false → run (.unpack e b) ρ = run b (Env.pushT (e.evalP a64XPool ρ) ρ)
   iteT : ∀ {Γ : List Ty} {t : Ty} (c : Exp Γ .bool) (a b : Exp Γ t) (ρ : Env Γ), c.hasFail = false →

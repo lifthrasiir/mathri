@@ -185,9 +185,9 @@ theorem nbr_abg {s a b g : Binary64} {Y e B : ℝ} (fs : Fin64 s) (fa : Fin64 a)
 /-- The ends of `a + b` with the error bound `g`, `slow` in the context `[hi, lo, w, …]`. -/
 def nbrABGIR {Γ : List Ty} (s a b g : Var Γ .f64)
     (slow : Exp (.f64 :: .f64 :: .f64 :: Γ) (.tup [.f64, .f64])) : Exp Γ (.tup [.f64, .f64]) :=
-  .let_ (.sub64 (nbrHalfIR wNbrG (.var s)) (.var g))
-  (.let_ (.add64 (.var a.succ) (.sub64 (.var b.succ) (v# 0)))
-  (.let_ (.add64 (.var a.succ.succ) (.add64 (.var b.succ.succ) (v# 1)))
+  .let_ "" (.sub64 (nbrHalfIR wNbrG (.var s)) (.var g))
+  (.let_ "" (.add64 (.var a.succ) (.sub64 (.var b.succ) (v# 0)))
+  (.let_ "" (.add64 (.var a.succ.succ) (.add64 (.var b.succ.succ) (v# 1)))
     (nbrEndSIR slow)))
 
 theorem nbrABGIR_eval {Γ : List Ty} (s a b g : Var Γ .f64)

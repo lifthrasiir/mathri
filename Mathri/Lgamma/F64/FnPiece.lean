@@ -43,21 +43,21 @@ def absIR (a : Exp Γ .f64) : Exp Γ .f64 :=
 /-- The cell `L1` at `u` (`lgGc`), context `[u, …]`. -/
 def lgL1B : Exp [.f64] (.tup [.f64, .f64]) :=
   -- y: [y, u, …]
-  .let_ (.mul64 (v# 0) (.f64 w32)) <|
+  .let_ "y" (.mul64 (v# 0) (.f64 w32)) <|
   -- s: [s, y, u, …]
-  .let_ (.add64 (v# 0) (.f64 wMagic)) <|
+  .let_ "s" (.add64 (v# 0) (.f64 wMagic)) <|
   -- z: [z, s, y, u, …]
-  .let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wMagic))) <|
+  .let_ "z" (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wMagic))) <|
   -- i: [i, z, s, y, u, …]
-  .let_ (.iadd (.trunc (.bits64 (v# 1))) (.word 16#32)) <|
+  .let_ "i" (.iadd (.trunc (.bits64 (v# 1))) (.word 16#32)) <|
   -- c0h, c0l, c1h: [c1h, c0l, c0h, i, z, …]
-  .let_ (.ofBits64 (.table (lgT.getD 0 []) (v# 0))) <|
-  .let_ (.ofBits64 (.table (lgT.getD 1 []) (v# 1))) <|
-  .let_ (.ofBits64 (.table (lgT.getD 2 []) (v# 2))) <|
+  .let_ "c0h" (.ofBits64 (.table "" (lgT.getD 0 []) (v# 0))) <|
+  .let_ "c0l" (.ofBits64 (.table "" (lgT.getD 1 []) (v# 1))) <|
+  .let_ "c1h" (.ofBits64 (.table "" (lgT.getD 2 []) (v# 2))) <|
   -- z: [z, c1h, c0l, c0h, i, z, …]
-  .let_ (v# 4) <|
+  .let_ "z" (v# 4) <|
   -- r: [r, z, c1h, c0l, c0h, i, …]
-  .let_ (.add64 (.ofBits64 (.table (lgT.getD 3 []) (v# 4)))
+  .let_ "r" (.add64 (.ofBits64 (.table "" (lgT.getD 3 []) (v# 4)))
     (.mul64 (v# 0) (hornerTIR (v# 0) (v# 4) (lgT.drop 4))))
   hddIR
 
@@ -80,12 +80,12 @@ theorem lgCellIR_evalP (pool : Nat → Binary32) (u : Binary64) (ρ : Env Γ) :
 /-- `lnK`, context `[q]`. -/
 def lnKB (nf : Bool) (L : L64Words) : Exp [.f64] (.tup [.f64, .f64]) :=
   -- c: [c, q]; a: [a, c, q]; x': [x', a, c, q]
-  .let_ (.ult (.bits64 (v# 0)) (.word wMinN)) <|
-  .let_ (.ite (v# 0) (.f64 w1076) (.f64 w1024)) <|
-  .let_ (.ite (v# 1) (.mul64 (v# 2) (.f64 w2p52)) (v# 2)) <|
+  .let_ "c" (.ult (.bits64 (v# 0)) (.word wMinN)) <|
+  .let_ "" (.ite (v# 0) (.f64 w1076) (.f64 w1024)) <|
+  .let_ "" (.ite (v# 1) (.mul64 (v# 2) (.f64 w2p52)) (v# 2)) <|
   -- [r2, r1, x', a, c, q]; H: [H, r2, r1, …]
   .unpack (tgL2kIR nf L) <|
-  .let_ (.mul64 (v# 1) (.f64 wLN2H)) <|
+  .let_ "" (.mul64 (v# 1) (.f64 wLN2H)) <|
   .tcons (v# 0) (.tcons (.add64 (pdTPIR nf (v# 2) (.f64 wLN2H) (v# 0))
     (.add64 (.mul64 (v# 2) (.f64 wLN2L)) (.mul64 (v# 1) (.f64 wLN2H)))) .tnil)
 
@@ -111,7 +111,7 @@ theorem lnKIR_evalP (nf : Bool) (L : L64Words) (pool : Nat → Binary32) (q : Bi
 
 /-- `ln 2 × (h + l)`, then the sum, context `[l, h, …]`. -/
 def ln2AddIR (nf : Bool) : Exp (.f64 :: .f64 :: Γ) .f64 :=
-  .let_ (.mul64 (v# 1) (.f64 wLN2H)) <|
+  .let_ "" (.mul64 (v# 1) (.f64 wLN2H)) <|
   .add64 (v# 0) (.add64 (pdTPIR nf (v# 2) (.f64 wLN2H) (v# 0))
     (.add64 (.mul64 (v# 2) (.f64 wLN2L)) (.mul64 (v# 1) (.f64 wLN2H))))
 
@@ -124,7 +124,7 @@ theorem ln2AddIR_evalP (nf : Bool) (pool : Nat → Binary32) (h l : Binary64) (�
 def lgGzIR : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
   -- [g2, g1, t]; z: [z, g2, g1, t]
   .unpack lgCellIR <|
-  .let_ (.lt64 (absIR (v# 2)) (.f64 wT60)) <|
+  .let_ "" (.lt64 (absIR (v# 2)) (.f64 wT60)) <|
   .tcons (.ite (v# 0) (.f64 0) (v# 2)) (.tcons (.ite (v# 0) (.f64 0) (v# 1)) .tnil)
 
 theorem lgGzIR_evalP (pool : Nat → Binary32) (t : Binary64) (ρ : Env Γ) :
@@ -137,10 +137,10 @@ theorem lgGzIR_evalP (pool : Nat → Binary32) (t : Binary64) (ρ : Env Γ) :
 /-- `f2sS a b`, context `[b, a, …]`. -/
 def f2sSIR : Exp (.f64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
   -- sw: [sw, b, a]; big: [big, sw, b, a]; sm: [sm, big, sw, b, a]; s: [s, sm, big, …]
-  .let_ (.lt64 (absIR (v# 1)) (absIR (v# 0))) <|
-  .let_ (.ite (v# 0) (v# 1) (v# 2)) <|
-  .let_ (.ite (v# 1) (v# 3) (v# 2)) <|
-  .let_ (.add64 (v# 1) (v# 0)) <|
+  .let_ "sw" (.lt64 (absIR (v# 1)) (absIR (v# 0))) <|
+  .let_ "" (.ite (v# 0) (v# 1) (v# 2)) <|
+  .let_ "" (.ite (v# 1) (v# 3) (v# 2)) <|
+  .let_ "" (.add64 (v# 1) (v# 0)) <|
   .tcons (v# 0) (.tcons (.add64 (.sub64 (v# 2) (v# 0)) (v# 1)) .tnil)
 
 theorem f2sSIR_evalP (pool : Nat → Binary32) (a b : Binary64) (ρ : Env Γ) :

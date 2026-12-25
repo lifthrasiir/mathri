@@ -35,33 +35,33 @@ def atan2ZK (W : A64CRWords) (fm : Bool := true) : Z2Ker := fun t h l c cl as bs
 /-- `Mathri.Atan2.z2Rem`, on `[d, n, z, …]`. -/
 def z2RemIR {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: Γ) .f64 :=
   -- [zH, d, n, z], then [dH, zH, d, n, z]
-  .let_ (Mathri.NoFma.hiIR (v# 2) 27) (.let_ (Mathri.NoFma.hiIR (v# 1) 27)
+  .let_ "zH" (Mathri.NoFma.hiIR (v# 2) 27) (.let_ "" (Mathri.NoFma.hiIR (v# 1) 27)
   (.sub64 (.sub64 (.sub64 (v# 3) (.mul64 (v# 1) (v# 0))) (.mul64 (v# 1) (.sub64 (v# 2) (v# 0))))
     (.mul64 (.sub64 (v# 4) (v# 1)) (v# 2))))
 
 /-- `zh`, `res` and `dh` without FMA. -/
 def z2RedNIR {Γ : List Ty} : Exp (Z2Ctx Γ) (.tup [.f64, .f64, .f64]) :=
   -- [cl, c, l, h, t, bs, as, b, a, …]
-  .let_ (Mathri.NoFma.hiIR (v# 5) 27)
+  .let_ "bh" (Mathri.NoFma.hiIR (v# 5) 27)
   -- [bh, cl, c, l, h, t, bs, as, b, a]
-  (.let_ (.sub64 (v# 7) (.mul64 (v# 5) (v# 0)))
+  (.let_ "d1" (.sub64 (v# 7) (.mul64 (v# 5) (v# 0)))
   -- [d1, bh, cl, c, l, h, t, bs, as, b, a]
-  (.let_ (.mul64 (v# 6) (.sub64 (v# 7) (v# 1)))
+  (.let_ "q" (.mul64 (v# 6) (.sub64 (v# 7) (v# 1)))
   -- [q, d1, bh, cl, c, l, h, t, bs, as, b, a]
-  (.let_ (.sub64 (v# 1) (v# 0))
+  (.let_ "nh" (.sub64 (v# 1) (v# 0))
   -- [nh, q, d1, bh, cl, c, l, h, t, bs, as, b, a]
-  (.let_ (.sub64 (.sub64 (v# 2) (v# 0)) (v# 1))
+  (.let_ "nl" (.sub64 (.sub64 (v# 2) (v# 0)) (v# 1))
   -- [nl, nh, q, d1, bh, cl, c, l, h, t, bs, as, b, a]
-  (.let_ (.add64 (v# 12) (.mul64 (v# 9) (v# 13)))
+  (.let_ "dh" (.add64 (v# 12) (.mul64 (v# 9) (v# 13)))
   -- [dh, nl, nh, q, d1, bh, cl, c, l, h, t, bs, as, b, a]
-  (.let_ (Mathri.NoFma.hiIR (v# 14) 27)
+  (.let_ "ah" (Mathri.NoFma.hiIR (v# 14) 27)
   -- [ah, dh, nl, nh, q, d1, bh, cl, c, l, h, t, bs, as, b, a]
-  (.let_ (.add64 (.add64 (.sub64 (v# 14) (v# 1)) (.mul64 (v# 11) (v# 0)))
+  (.let_ "dl" (.add64 (.add64 (.sub64 (v# 14) (v# 1)) (.mul64 (v# 11) (v# 0)))
       (.mul64 (v# 11) (.sub64 (v# 15) (v# 0))))
   -- [dl, ah, dh, nl, nh, …]
-  (.let_ (.div64 (v# 4) (v# 2))
+  (.let_ "zh" (.div64 (v# 4) (v# 2))
   -- [zh, dl, ah, dh, nl, nh, …]
-  (.let_ (Mathri.NoFma.hiIR (v# 0) 27) (.let_ (Mathri.NoFma.hiIR (v# 4) 27)
+  (.let_ "zH" (Mathri.NoFma.hiIR (v# 0) 27) (.let_ "eH" (Mathri.NoFma.hiIR (v# 4) 27)
   -- [eH, zH, zh, dl, ah, dh, nl, nh, …]
   (.tcons (v# 2) (.tcons (.add64
       (.sub64 (.sub64 (.sub64 (v# 7) (.mul64 (v# 1) (v# 0))) (.mul64 (v# 1) (.sub64 (v# 5) (v# 0))))
@@ -72,15 +72,15 @@ def z2RedNIR {Γ : List Ty} : Exp (Z2Ctx Γ) (.tup [.f64, .f64, .f64]) :=
 def atan2ZKNIR (W : A64CRWords) {Γ : List Ty} : Exp (Z2Ctx Γ) (.tup [.f64, .f64]) :=
   .unpack z2RedNIR
   -- [dh, r, zh, cl, c, l, h, …]
-  (.let_ (.mul64 (v# 2) (v# 2))
+  (.let_ "s2" (.mul64 (v# 2) (v# 2))
   -- [s2, dh, r, zh, cl, c, l, h, …]
-  (.let_ (.add64 (v# 5) (v# 7))
+  (.let_ "fh" (.add64 (v# 5) (v# 7))
   -- [fh, s2, dh, r, zh, cl, c, l, h, …]
-  (.let_ (.add64 (.add64 (v# 5) (v# 7)) (.add64 (.sub64 (v# 6) (v# 0)) (v# 8)))
+  (.let_ "fl" (.add64 (.add64 (v# 5) (v# 7)) (.add64 (.sub64 (v# 6) (v# 0)) (v# 8)))
   -- [fl, fh, s2, dh, r, zh, …]
-  (.let_ (.add64 (v# 1) (v# 5))
+  (.let_ "s" (.add64 (v# 1) (v# 5))
   -- [s, fl, fh, s2, dh, r, zh, …]
-  (.let_ (maIR false (.mul64 (v# 3) (v# 3)) (maIR false (v# 3) (.f64 W.wC9) (.f64 W.wC7))
+  (.let_ "pp" (maIR false (.mul64 (v# 3) (v# 3)) (maIR false (v# 3) (.f64 W.wC9) (.f64 W.wC7))
       (maIR false (v# 3) (.f64 W.wC5) (.f64 W.wC3)))
   -- [pp, s, fl, fh, s2, dh, r, zh, …]
   (.tcons (v# 1) (.tcons (.add64
@@ -90,29 +90,33 @@ def atan2ZKNIR (W : A64CRWords) {Γ : List Ty} : Exp (Z2Ctx Γ) (.tup [.f64, .f6
 /-- The kernel of `atan2` with FMA. -/
 def atan2ZKFIR (W : A64CRWords) {Γ : List Ty} : Exp (Z2Ctx Γ) (.tup [.f64, .f64]) :=
   -- [cl, c, l, h, t, bs, as, b, a, …]
-  .let_ (.fma64 (.neg64 (v# 4)) (v# 5) (v# 6))
+  .let_ "nh" (.note (.rem "zh = (A - t*B)/(B*t + A), as double-doubles nh + nl over dh + dl.")
+      (.fma64 (.neg64 (v# 4)) (v# 5) (v# 6)))
   -- [nh, cl, c, l, h, t, bs, as, b, a]
-  (.let_ (.mul64 (v# 5) (v# 6))
+  (.let_ "p" (.mul64 (v# 5) (v# 6))
   -- [p, nh, cl, c, l, h, t, bs, as, b, a]
-  (.let_ (.sub64 (.sub64 (.sub64 (v# 8) (v# 0)) (v# 1)) (.fma64 (v# 6) (v# 7) (.neg64 (v# 0))))
+  (.let_ "nl" (.sub64 (.sub64 (.sub64 (v# 8) (v# 0)) (v# 1)) (.fma64 (v# 6) (v# 7) (.neg64 (v# 0))))
   -- [nl, p, nh, cl, c, l, h, t, bs, as, b, a]
-  (.let_ (.fma64 (v# 7) (v# 11) (v# 10))
+  (.let_ "dh" (.fma64 (v# 7) (v# 11) (v# 10))
   -- [dh, nl, p, nh, cl, c, l, h, t, bs, as, b, a]
-  (.let_ (.fma64 (v# 8) (v# 12) (.sub64 (v# 11) (v# 0)))
+  (.let_ "dl" (.fma64 (v# 8) (v# 12) (.sub64 (v# 11) (v# 0)))
   -- [dl, dh, nl, p, nh, cl, c, l, h, t, bs, as, b, a]
-  (.let_ (.div64 (v# 4) (v# 1))
+  (.let_ "zh" (.div64 (v# 4) (v# 1))
   -- [zh, dl, dh, nl, p, nh, cl, c, l, h, t, bs, as, b, a]
-  (.let_ (.add64 (.fma64 (.neg64 (v# 0)) (v# 2) (v# 5)) (.fma64 (.neg64 (v# 0)) (v# 1) (v# 3)))
+  (.note (.rem "r: remainder of the division, (nh + nl) - zh*(dh + dl)") <|
+  .let_ "r" (.add64 (.fma64 (.neg64 (v# 0)) (v# 2) (v# 5)) (.fma64 (.neg64 (v# 0)) (v# 1) (v# 3)))
   -- [r, zh, dl, dh, nl, p, nh, cl, c, l, h, t, bs, as, b, a]
-  (.let_ (.mul64 (v# 1) (v# 1))
+  (.let_ "s2" (.mul64 (v# 1) (v# 1))
   -- [s2, r, zh, dl, dh, nl, p, nh, cl, c, l, h, t, bs, as, b, …]
-  (.let_ (.add64 (v# 9) (v# 11))
+  (.note (.rem "fhi + flo: the constant c + cl plus atan(t) = h + l") <|
+  .let_ "fhi" (.add64 (v# 9) (v# 11))
   -- [fhi, s2, r, zh, dl, dh, nl, p, nh, cl, c, l, h, t, bs, as, …]
-  (.let_ (.add64 (.add64 (v# 9) (v# 11)) (.add64 (.sub64 (v# 10) (v# 0)) (v# 12)))
+  (.let_ "flo" (.add64 (.add64 (v# 9) (v# 11)) (.add64 (.sub64 (v# 10) (v# 0)) (v# 12)))
   -- [flo, fhi, s2, r, zh, dl, dh, nl, p, nh, cl, c, l, h, t, bs, …]
-  (.let_ (.add64 (v# 1) (v# 4))
+  (.note (.rem "\nResult s + L = fhi + flo + atan(zh) + r/dh; atan(z) ~ z + z^3*P(z^2).") <|
+  .let_ "s" (.add64 (v# 1) (v# 4))
   -- [s, flo, fhi, s2, r, zh, dl, dh, nl, p, nh, cl, c, l, h, t, …]
-  (.let_ (.fma64 (.mul64 (v# 3) (v# 3)) (.fma64 (v# 3) (.f64 W.wC9) (.f64 W.wC7))
+  (.let_ "pp" (.fma64 (.mul64 (v# 3) (v# 3)) (.fma64 (v# 3) (.f64 W.wC9) (.f64 W.wC7))
       (.fma64 (v# 3) (.f64 W.wC5) (.f64 W.wC3)))
   -- [pp, s, flo, fhi, s2, r, zh, dl, dh, nl, p, nh, cl, c, l, h, …]
   (.tcons (v# 1) (.tcons (.add64

@@ -31,8 +31,8 @@ def erfcRowF (f : Bool) (T : List (BitVec 64)) (g : Binary64 → Binary64) (x : 
 def erfcRowIR (f : Bool) (T : List (BitVec 64)) (g : Fn1D) (cold dir : String) : Exp [.f64] .f64 :=
   erfcHeadIR f rcLo rcP T
     -- [l, s, …], then [c, y, l, s, zs, z, r', r, S, a, m, ax, ux, x]
-    (.let_ (.add64 (v# 1) (v# 0)) <|
-     .let_ (rwIR T (v# 5) 12) <|
+    (.let_ "l" (.add64 (v# 1) (v# 0)) <|
+     .let_ "" (rwIR T (v# 5) 12) <|
      .ite (rowAccIR f) (v# 1) (g.cold cold (v# 13)))
     (dirCall g dir (v# 3))
 

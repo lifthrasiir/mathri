@@ -100,22 +100,22 @@ abbrev Ctx64 : List Ty := .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Rest64
 
 /-- The rows and the operands, on `[j, i, hi, lo, …]`. -/
 def fetch64 (K : Tab) {τ : Ty} (tail : Exp Ctx64 τ) : Exp Rest64 τ :=
-  .let_ (.ofBits64 (v# 3))
-  (.let_ (.ofBits64 (v# 3))
-  (.let_ (.ofBits64 (.table K.T (.or (v# 3) (.word 0#32))))
-  (.let_ (.ofBits64 (.table K.T (.or (v# 4) (.word 1#32))))
-  (.let_ (.ofBits64 (.table K.O (.or (v# 4) (.word 0#32))))
-  (.let_ (.ofBits64 (.table K.O (.or (v# 5) (.word 1#32)))) tail)))))
+  .let_ "" (.ofBits64 (v# 3))
+  (.let_ "" (.ofBits64 (v# 3))
+  (.let_ "" (.ofBits64 (.table "" K.T (.or (v# 3) (.word 0#32))))
+  (.let_ "" (.ofBits64 (.table "" K.T (.or (v# 4) (.word 1#32))))
+  (.let_ "" (.ofBits64 (.table "" K.O (.or (v# 4) (.word 0#32))))
+  (.let_ "" (.ofBits64 (.table "" K.O (.or (v# 5) (.word 1#32)))) tail)))))
 
 /-- The scaled words and the rows, below `k`. -/
 def rowNearIR (K : Tab) {τ : Ty} (tail : Exp Ctx64 τ) : Exp FlatK τ :=
   -- [lo', k, hi, lo, inv, …], [hi', lo', k, …]
-  .let_ (.isub (v# 2) (v# 0))
-  (.let_ (.isub (v# 2) (v# 1))
+  .let_ "lop" (.isub (v# 2) (v# 0))
+  (.let_ "hip" (.isub (v# 2) (v# 1))
   -- [i, hi', lo', k, hi, lo, inv, ax, ay, ux, uy, x, y], [j, i, hi', lo', …]
-  (.let_ (.shl (.trunc (.shr (.ite (.ult (.iadd (v# 1) (.word 0x0190000000000000#64)) (v# 0))
+  (.let_ "i" (.shl (.trunc (.shr (.ite (.ult (.iadd (v# 1) (.word 0x0190000000000000#64)) (v# 0))
       (.word 0#64) (.isub (.iadd (v# 1) (.word 0x0190000000000000#64)) (v# 0))) 48)) 1)
-  (.let_ (.shl (.or (.shl (.shr (.trunc (.shr (v# 10) 32)) 31) 2)
+  (.let_ "" (.shl (.or (.shl (.shr (.trunc (.shr (v# 10) 32)) 31) 2)
       (.or (.shl (.shr (.trunc (.shr (v# 9) 32)) 31) 1) (.ite (v# 6) (.word 1#32) (.word 0#32)))) 1)
   (fetch64 K tail))))
 

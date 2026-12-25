@@ -27,13 +27,15 @@ set_option exponentiation.threshold 2000
 
 /-- `⌊log2 d⌋` from the 3 limbs of `d ≥ 1`. -/
 def gAtLog3 (c : ℕ × ℕ × ℕ) (d : List ℕ) : Gen ℕ := do
-  let c1 ← Gen.emit (.sel (d.getD 1 0) (d.getD 1 0) (d.getD 0 0))
-  let cur ← Gen.emit (.sel (d.getD 2 0) (d.getD 2 0) c1)
-  let b32 ← Gen.emit (.const (ow 32))
-  let b64 ← Gen.emit (.const (ow 64))
-  let b1 ← Gen.emit (.sel (d.getD 1 0) b32 c.2.2)
-  let base ← Gen.emit (.sel (d.getD 2 0) b64 b1)
-  let lg ← Mathri.F64.gLog c.2.2 cur
+  let c1 ⇐ Gen.noted "floor(log2 d) for d != 0 in 3 limbs: cur is the top nonzero limb, base its \
+      bit\noffset, lg its bit length less 1"
+      (Gen.emit (.sel (d.getD 1 0) (d.getD 1 0) (d.getD 0 0)))
+  let cur ⇐ Gen.emit (.sel (d.getD 2 0) (d.getD 2 0) c1)
+  let b32 ⇐ Gen.emit (.const (ow 32))
+  let b64 ⇐ Gen.emit (.const (ow 64))
+  let b1 ⇐ Gen.emit (.sel (d.getD 1 0) b32 c.2.2)
+  let base ⇐ Gen.emit (.sel (d.getD 2 0) b64 b1)
+  let lg ⇐ Mathri.F64.gLog c.2.2 cur
   Gen.emit (.add base lg)
 
 private theorem atCR_log3 {v : ℕ} (h1 : 1 ≤ v) (h2 : v < 2 ^ (32 * 3)) :
@@ -114,32 +116,38 @@ private theorem gAtLog3_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {d : Li
 
 /-- `K` and `V` from the word of `E` and the 2 limbs of `M`. -/
 def gAtV (DA : ArcAccData) (c : ℕ × ℕ × ℕ) (E : ℕ) (m : List ℕ) : Gen (ℕ × List ℕ) := do
-  let c1075 ← Gen.emit (.const (ow 1075))
-  let s ← Gen.emit (.sub c1075 E)
-  let P ← gPow2 c s 3
-  let d ← gSubSat c P (m ++ [c.2.2])
-  let l ← gAtLog3 c d
-  let c189 ← Gen.emit (.const (ow 189))
-  let t ← Gen.emit (.sub c189 l)
-  let Pt ← gPow2 c t 6
-  let Dl ← mulLimbs c.1 d Pt
-  let R0 ← gSeed c DA.RD (Dl.take 6) 7
-  let R ← gRecIter c (Dl.take 6) 4 R0
-  let c138 ← Gen.emit (.const (ow 138))
-  let lt ← Gen.emit (.ltu t c138)
-  let tm ← Gen.emit (.sel lt t c138)
-  let c3 ← Gen.emit (.const (ow 3))
-  let mw ← Gen.emit (.sub tm c3)
-  let big ← Gen.emit (.ltu c138 t)
-  let tk ← Gen.emit (.sub t c138)
-  let K ← Gen.emit (.sel big tk c.2.2)
-  let c376 ← Gen.emit (.const (ow 376))
-  let e ← Gen.emit (.sub c376 K)
-  let Pm ← gPow2 c mw 5
-  let MR ← mulLimbs c.1 m R
-  let MRP ← mulLimbs c.1 MR Pm
-  let P0 ← gPow2 c e 12
-  let V ← gAdd c P0 (MRP.take 12)
+  let c1075 ⇐ Gen.noted "K and V = 2^(376 - K)*u for u = (1 + a)/(1 - a) = 1 + 2a/(1 - a), a = \
+      |x|.\ns = 1075 - E, so a = M/2^s and 1 - a = d/2^s with d = 2^s - M"
+      (Gen.emit (.const (ow 1075)))
+  let s ⇐ Gen.emit (.sub c1075 E)
+  let P ⇐ gPow2 c s 3
+  let d ⇐ gSubSat c P (m ++ [c.2.2])
+  let l ⇐ Gen.noted "\nNormalize: Dd = d*2^t in [2^189, 2^190), t = 189 - floor(log2 d)"
+      (gAtLog3 c d)
+  let c189 ⇐ Gen.emit (.const (ow 189))
+  let t ⇐ Gen.emit (.sub c189 l)
+  let Pt ⇐ gPow2 c t 6
+  let Dl ⇐ mulLimbs c.1 d Pt
+  let R0 ⇐ Gen.noted "\nR ~= 2^380/Dd: a table seed and 4 Newton steps"
+      (gSeed c DA.RD (Dl.take 6) 7)
+  let R ⇐ gRecIter c (Dl.take 6) 4 R0
+  let c138 ⇐ Gen.noted "\nK = max(t - 138, 0) keeps V in range; V = 2^(376 - K) + M*R*2^(min(t, \
+      138) - 3)"
+      (Gen.emit (.const (ow 138)))
+  let lt ⇐ Gen.emit (.ltu t c138)
+  let tm ⇐ Gen.emit (.sel lt t c138)
+  let c3 ⇐ Gen.emit (.const (ow 3))
+  let mw ⇐ Gen.emit (.sub tm c3)
+  let big ⇐ Gen.emit (.ltu c138 t)
+  let tk ⇐ Gen.emit (.sub t c138)
+  let K ⇐ Gen.emit (.sel big tk c.2.2)
+  let c376 ⇐ Gen.emit (.const (ow 376))
+  let e ⇐ Gen.emit (.sub c376 K)
+  let Pm ⇐ gPow2 c mw 5
+  let MR ⇐ mulLimbs c.1 m R
+  let MRP ⇐ mulLimbs c.1 MR Pm
+  let P0 ⇐ gPow2 c e 12
+  let V ⇐ gAdd c P0 (MRP.take 12)
   return (K, V.take 12)
 
 theorem gAtV_spec (ρ₀ : Env Γ₀) {DA : ArcAccData} (hDA : ArcLinOK DA = true) {c : ℕ × ℕ × ℕ}

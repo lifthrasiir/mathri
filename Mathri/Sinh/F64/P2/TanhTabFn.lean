@@ -45,20 +45,20 @@ def t2F (T : List (BitVec 64)) (x : Binary64) : Binary64 :=
 def tanhP2TabFn (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String) : Fn1D :=
   ⟨name, quickShellIR wQuickLoT wWideHiT
     -- i: [i, x]
-    (.let_ (.shl (.isub (.shr (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) 47)
+    (.let_ "i" (.shl (.isub (.shr (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) 47)
         (.word 0x7f60#64)) 2)
     -- Ts: [Ts, i, x]
-    (.let_ (tqSgnIR (.ofBits64 (.table T (.trunc (.iadd (v# 0) (.word 0#64)))))
+    (.let_ "Ts" (tqSgnIR (.ofBits64 (.table "" T (.trunc (.iadd (v# 0) (.word 0#64)))))
         (.and (.bits64 (v# 1)) (.word wSgn64)))
     -- A: [A, Ts, i, x]
-    (.let_ (.ofBits64 (.table T (.trunc (.iadd (v# 1) (.word 2#64)))))
+    (.let_ "A" (.ofBits64 (.table "" T (.trunc (.iadd (v# 1) (.word 2#64)))))
     -- r: [r, A, Ts, i, x]
-    (.let_ (.sub64 (v# 3) (.ofBits64 (.or (.and (.bits64 (v# 3)) (.word 0xffff800000000000#64))
+    (.let_ "r" (.sub64 (v# 3) (.ofBits64 (.or (.and (.bits64 (v# 3)) (.word 0xffff800000000000#64))
         (.word 0x0000400000000000#64))))
     -- w: [w, r, A, Ts, i, x]
-    (.let_ (.mul64 (v# 0) (v# 0))
+    (.let_ "w" (.mul64 (v# 0) (v# 0))
     -- n: [n, w, r, A, Ts, i, x]
-    (.let_ (.mul64 (v# 1) (.fma64 (v# 0) (.f64 tqW1) (.f64 wOne64)))
+    (.let_ "n" (.mul64 (v# 1) (.fma64 (v# 0) (.f64 tqW1) (.f64 wOne64)))
       (.add64 (v# 4) (.div64 (.mul64 (v# 3) (v# 0))
         (.fma64 (v# 4) (v# 0) (.fma64 (v# 1) (.fma64 (v# 1) (.f64 tqW2) (.f64 tqW3)) (.f64 wOne64)))))))))))
     (slow.far slowName (v# 0))⟩

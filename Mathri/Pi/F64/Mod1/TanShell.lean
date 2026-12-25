@@ -50,9 +50,9 @@ def exactT (ux : BitVec 64) (kf : Binary64) : Binary64 :=
 `[t, kf, ax, ux, x]`. -/
 def tanMainIR {Γ : List Ty} (k : Exp (.f64 :: .f64 :: .u64 :: .u64 :: .f64 :: Γ) .f64) :
     Exp (.u64 :: .u64 :: .f64 :: Γ) .f64 :=
-  .let_ (.add64 (v# 2) (.f64 (wShift true))) <|
-  .let_ (.sub64 (v# 3) (.sub64 (v# 0) (.f64 (wShift true)))) <|
-  .let_ k <|
+  .let_ "kf" (.add64 (v# 2) (.f64 (wShift true))) <|
+  .let_ "t" (.sub64 (v# 3) (.sub64 (v# 0) (.f64 (wShift true)))) <|
+  .let_ "" k <|
   .ite (.expect (.ult (.word 0#64) (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))) true)
     (v# 0)
     (.ite (.eq (.and (.bits64 (v# 2)) (.word 1#64)) (.word 0#64))
@@ -85,8 +85,8 @@ theorem tanMainIR_eval {e : Exp [.f64, .f64, .u64, .u64, .f64] .f64} {k : Binary
 /-- `tanpi` around the kernel `k`, in the context `[t, kf, ax, ux, x]`. -/
 def tanIR (k : Exp [.f64, .f64, .u64, .u64, .f64] .f64) (slowName : String) (slow : Exp [.f64] .f64) :
     Exp [.f64] .f64 :=
-  .let_ (.bits64 (v# 0)) <|
-  .let_ (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
+  .let_ "" (.bits64 (v# 0)) <|
+  .let_ "" (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
   .ite (.expect (.ult (.isub (v# 0) (.word wLoPi)) (.word wSpanPi)) true)
     (tanMainIR k)
     (.call (ps := [.f64]) slowName .dontCare slow (.tcons (v# 2) .tnil))

@@ -55,16 +55,19 @@ def hornIR {Γ : List Ty} (fma : Bool) : List ℕ → Exp (.f64 :: Γ) .f64
 /-- The core as MathriIR on `x` in `v# 0`. -/
 def mgCoreIR {Γ : List Ty} (fma : Bool) (ws : List ℕ) : Exp (.f64 :: Γ) .f64 :=
   -- ib: [ib, x, …]
-  .let_ (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))
+  .let_ "ib" (.note (.rem "Magic-constant cube root: r = magic - word(|x|)/3 ~= |x|^(-1/3).")
+      (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)))
   -- r: [r, ib, x, …]
-  (.let_ (.ofBits64 (.isub (.word 0x553c71c71c71c71c#64) (.umulhi (v# 0)
+  (.let_ "r" (.ofBits64 (.isub (.word 0x553c71c71c71c71c#64) (.umulhi (v# 0)
       (.word 0x5555555555555556#64))))
   -- r2: [r2, r, ib, x, …]
-  (.let_ (.mul64 (v# 0) (v# 0))
+  (.let_ "r2" (.mul64 (v# 0) (v# 0))
   -- u: [u, r2, r, ib, x, …]
-  (.let_ (.mul64 (.mul64 (.ofBits64 (v# 2)) (v# 1)) (v# 0))
+  (.let_ "u"
+      (.note (.rem "u = |x| r^3 is near 1; P(d) ~= u^(-2/3), d = u - 0.7283; cbrt(x) ~= x r^2 P.")
+      (.mul64 (.mul64 (.ofBits64 (v# 2)) (v# 1)) (v# 0)))
   -- d: [d, u, r2, r, ib, x, …]
-  (.let_ (.sub64 (v# 0) (.f64 midW))
+  (.let_ "d" (.sub64 (v# 0) (.f64 midW))
     (.mul64 (.mul64 (.mul64 (v# 5) (v# 3)) (v# 3)) (hornIR fma ws))))))
 
 theorem hornIR_evalM (m : Mode) (fma : Bool) {Γ : List Ty} (d : Binary64)

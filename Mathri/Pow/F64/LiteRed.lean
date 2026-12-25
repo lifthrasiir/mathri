@@ -411,12 +411,12 @@ theorem InS.congr {e c L : ℝ} {r r' s : Binary64} (H : InS e c L r s) (f : Fin
 /-- `(r, s)` on `[x, …]`, then `k` on `[s, r, i, u, ix, x, …]`. -/
 def ltInIR (nf : Bool) (T : List (BitVec 64)) {Γ : List Ty} {t : Ty}
     (k : Exp (.f64 :: .f64 :: .u64 :: .u64 :: .u64 :: .f64 :: Γ) t) : Exp (.f64 :: Γ) t :=
-  .let_ (.bits64 (v# 0))
-  (.let_ (.iadd (v# 0) (.word wAdd))
-  (.let_ (.shl (.and (.shr (v# 0) 44) (.word 255#64)) 2)
-  (.let_ (rIR nf T)
-  (.let_ (.add64 (.sub64 (.ofBits64 (.iadd (.word 0x4338000000000000#64) (.shr (v# 2) 52))) (.f64 wK))
-      (.ofBits64 (.table T (.trunc (.iadd (v# 1) (.word 3#64))))))
+  .let_ "" (.bits64 (v# 0))
+  (.let_ "" (.iadd (v# 0) (.word wAdd))
+  (.let_ "" (.shl (.and (.shr (v# 0) 44) (.word 255#64)) 2)
+  (.let_ "" (rIR nf T)
+  (.let_ "" (.add64 (.sub64 (.ofBits64 (.iadd (.word 0x4338000000000000#64) (.shr (v# 2) 52))) (.f64 wK))
+      (.ofBits64 (.table "" T (.trunc (.iadd (v# 1) (.word 3#64))))))
     k))))
 
 theorem ltInIR_eval (nf : Bool) (T : List (BitVec 64)) {pool : Nat → Binary32} {Γ : List Ty} {t : Ty}
@@ -436,13 +436,13 @@ theorem inS_r (nf : Bool) {T : List (BitVec 64)} (hT : ddTabOK T = true) (h4 : d
 
 def powL (nf : Bool) (T : List (BitVec 64)) : LRed .f64 where
   g := powG'
-  red := .let_ (v# 1) (ltInIR nf T (.tcons (v# 6) (.tcons (v# 1) (.tcons (v# 0) .tnil))))
+  red := .let_ "" (v# 1) (ltInIR nf T (.tcons (v# 6) (.tcons (v# 1) (.tcons (v# 0) .tnil))))
   gF := rfl
   redF := by cases nf <;> rfl
 
 def pownL (nf : Bool) (T : List (BitVec 64)) : LRed .u64 where
   g := pownG'
-  red := .let_ (.cvt64 (v# 0)) (.let_ (v# 2) (ltInIR nf T (.tcons (v# 6) (.tcons (v# 1) (.tcons (v# 0) .tnil)))))
+  red := .let_ "" (.cvt64 (v# 0)) (.let_ "" (v# 2) (ltInIR nf T (.tcons (v# 6) (.tcons (v# 1) (.tcons (v# 0) .tnil)))))
   gF := rfl
   redF := by cases nf <;> rfl
 

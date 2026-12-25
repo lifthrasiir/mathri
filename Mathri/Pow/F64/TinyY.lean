@@ -79,9 +79,9 @@ theorem tiny_close {x y : Binary64} (h : tinyG.evalP P0 (.cons y (.cons x .nil))
 
 /-- `1` and its neighbour on the side of `y·log2 x`, that of `y` or `-y`. -/
 def tinyIn : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
-  .let_ (.neg64 (v# 0))
-  (.let_ (v# 1)
-  (.let_ (.ite (.lt64 (.f64 0x3ff0000000000000) (v# 3)) (v# 0) (v# 1))
+  .let_ "" (.neg64 (v# 0))
+  (.let_ "" (v# 1)
+  (.let_ "" (.ite (.lt64 (.f64 0x3ff0000000000000) (v# 3)) (v# 0) (v# 1))
   (.tcons (.ite (.lt64 (.f64 0) (v# 0)) (.f64 0x3ff0000000000000) (.f64 0x3fefffffffffffff))
     (.tcons (.ite (.lt64 (.f64 0) (v# 0)) (.f64 0x3ff0000000000001) (.f64 0x3ff0000000000000)) .tnil))))
 

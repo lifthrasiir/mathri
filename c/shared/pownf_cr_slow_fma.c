@@ -3,44 +3,36 @@
 #include "../inline/powf_core_cr_fma.h"
 
 #if MATHRI_FMA
-MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD float mathri_pownf_cr_slow_fma(float p0, uint64_t p1) {
+MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD float mathri_pownf_cr_slow_fma(float x, uint64_t n) {
   MATHRI_FP_EXCEPT
-  const uint32_t v0 = mathri_bits(p0);
-  const uint32_t v1 = v0 & 0x7fffffff;
-  if (p1 == 0) {
+  // pownf: the special cases of C23 Annex F, then |x|^n with the sign.
+  const uint32_t ux = mathri_bits(x);
+  const uint32_t ax = ux & 0x7fffffff;
+  // n = 0 gives 1, even for a NaN x; then a NaN x gives NaN.
+  if (n == 0) {
     return mathri_float(0x3f800000);
   } else {
-    if (0x7f800000 < v1) {
+    if (0x7f800000 < ax) {
       return mathri_float(0x7fc00000);
     } else {
-      const uint64_t v2 = p1 & 1;
-      const uint32_t v3 = v0 & 0x80000000;
-      if (v1 == 0) {
-        if (UINT64_C(0x7fffffffffffffff) < p1) {
-          mathri_flag_divbyzero_f(p0);
-          const float v4 = mathri_self_eq64(v2, 1, mathri_float(v3 | 0x7f800000), mathri_float(0x7f800000));
-          return v4;
+      const uint64_t odd_arg = n & 1;
+      const uint32_t sx = ux & 0x80000000;
+      // x = +-0: infinity for n < 0, else zero; signed like x if n is odd.
+      if (ax == 0) {
+        if (UINT64_C(0x7fffffffffffffff) < n) {
+          mathri_flag_divbyzero_f(x);
+          return mathri_self_eq64(odd_arg, 1, mathri_float(sx | 0x7f800000), mathri_float(0x7f800000));
         } else {
-          const float v5 = mathri_self_eq64(v2, 1, p0, mathri_float(0));
-          return v5;
+          return mathri_self_eq64(odd_arg, 1, x, mathri_float(0));
         }
       } else {
-        if (v1 == 0x7f800000) {
-          float v6;
-          float v7;
-          if (v2 == 1) {
-            v6 = mathri_float(v3);
-            v7 = p0;
-          } else {
-            v6 = mathri_float(0);
-            v7 = mathri_float(0x7f800000);
-          }
-          const float v8 = mathri_self_lt64(UINT64_C(0x7fffffffffffffff), p1, v6, v7);
-          return v8;
+        // x = +-infinity: zero for n < 0, else infinity; signed like x if n is odd.
+        if (ax == 0x7f800000) {
+          return mathri_self_lt64(UINT64_C(0x7fffffffffffffff), n, mathri_self_eq64(odd_arg, 1, mathri_float(sx), mathri_float(0)), mathri_self_eq64(odd_arg, 1, x, mathri_float(0x7f800000)));
         } else {
-          const uint32_t v9 = mathri_powf_core_cr_fma(v1, mathri_i2d(p1));
-          const uint32_t v10 = mathri_sel32_eq64(v2, 1, v3, 0);
-          return mathri_float(v9 | v10);
+          // Finite nonzero x: |x|^n (n rounded to binary64), with the sign of x for odd n.
+          const uint32_t v0 = mathri_powf_core_cr_fma(ax, mathri_i2d(n));
+          return mathri_float(v0 | mathri_sel32_eq64(odd_arg, 1, sx, 0));
         }
       }
     }

@@ -110,27 +110,29 @@ theorem tgInProg_eval (nf : Bool) (x : Binary64) : (tg64InFn nf).run x = tgInV n
         trip (tgPoint (0x7ff0000000000000#64 ||| (tgB x &&& 0x8000000000000000#64))) := by
       simp only [tgPointIR, ev_tcons, ev_tnil, ev_ofBits, or_eval, ev_and, ev_word, ev_var, g1]
       rfl
-    have tiny : (Exp.let_ (tgTinyIR (v# 2))
-        (.let_ (.and (v# 2) (.word 0x8000000000000000#64)) tgInCellIR)).evalP pool0 σ =
+    have tiny : (Exp.let_ "n" (tgTinyIR (v# 2))
+        (.let_ "s" (.and (v# 2) (.word 0x8000000000000000#64)) tgInCellIR)).evalP pool0 σ =
         trip (tgPair (tgB x &&& 0x8000000000000000#64) (tgTinyW x)) := by
       rw [ev_let, tgTinyIR_eval, ev_let, ev_and, ev_word, ev_var, getS, g1, tgInCellIR_eval,
         ev_var, g2]
       rfl
-    have mid : (Exp.call (ps := [.f64]) (nm nf "gam64_tgin_main") .dontCare
+    have mid : (Exp.call (ps := [.f64]) (params := ["x"]) (nm nf "gam64_tgin_main") .dontCare
         (tg64InIR nf "gam64_tgin_acc" tgInAcc) (.tcons (v# 2) .tnil)).evalP pool0 σ =
         trip (tgInM nf x (tgInAccP x)) := by
       rw [ev_call1, ev_var, g2]
       exact tg64InIR_eval nf _ _ x (tgInAccP x) rfl
     have under : (Exp.flag .underflow (.f64 1)
-        (.let_ (.word 0#64) (.let_ (tgUnderIR (v# 1)) tgInCellIR))).evalP pool0 σ =
+        (.let_ "n" (.word 0#64) (.let_ "s" (tgUnderIR (v# 1)) tgInCellIR))).evalP pool0 σ =
         trip (tgPair (tgUnderW (tgA x)) 0#64) := by
       rw [flag_eval, ev_let, ev_word, ev_let, tgUnderIR_eval, ev_var, getS, g0, tgInCellIR_eval]
       rfl
-    have exact : (Exp.let_ (tgTableIR (v# 2)) (.let_ (.word 0#64) cellExIR)).evalP pool0 σ =
+    have exact : (Exp.let_ "n" (tgTableIR (v# 2))
+        (.let_ "s" (.word 0#64) cellExIR)).evalP pool0 σ =
         trip (tgPoint (cellExW 0#64 (tgTblW x))) := by
       rw [ev_let, table_eval x σ g2, ev_let, ev_word, cellExIR_eval]
       rfl
-    have cell : (Exp.let_ (tgTableIR (v# 2)) (.let_ (.word 0#64) tgInCellIR)).evalP pool0 σ =
+    have cell : (Exp.let_ "n" (tgTableIR (v# 2))
+        (.let_ "s" (.word 0#64) tgInCellIR)).evalP pool0 σ =
         trip (tgPair 0#64 (tgTblW x)) := by
       rw [ev_let, table_eval x σ g2, ev_let, ev_word, tgInCellIR_eval]
       rfl
@@ -154,9 +156,10 @@ theorem tgInProg_eval (nf : Bool) (x : Binary64) : (tg64InFn nf).run x = tgInV n
         pool0 (.cons (tgB x) (.cons x .nil)) = tgA x := by
       rw [ev_and, ev_var, get0, ev_word]
     unfold tgInProg tgInV
-    rw [ev_let, eb, ev_let, ea, ← hσ]
+    rw [ev_note, ev_note, ev_note, ev_let, eb, ev_let, ea, ← hσ]
     simp only [apply_ite trip]
     rw [ev_ite, ev_ite, ev_ite, ev_ite, ev_ite, ev_ite, ev_ite, ev_ite, ev_ite]
+    simp only [ev_note]
     rw [flag_eval, point, tiny, mid, under, exact, cell, bad, over, nanx]
     simp only [ev_ult, ev_eq, ev_word, ev_var, g0, g1, g2, ev_lt, ev_f64, yNotIntDIR_eval,
       decide_eq_true_eq]
@@ -169,8 +172,9 @@ theorem tgInProg_eval (nf : Bool) (x : Binary64) : (tg64InFn nf).run x = tgInV n
 -- The body is a variable: `simp` must not unfold the accurate program.
 private theorem in_call (B : Exp [.f64] (.tup [.u64, .u64])) (x : Binary64) (s n : BitVec 64)
     (h : B.evalP pool0 (.cons x .nil) = (s, (n, ()))) :
-    (Exp.unpack (.call (ps := [.f64]) "tgamma_cell" .cold B (.tcons (v# 0) .tnil))
-        (.let_ (v# 1) tgInCellIR)).evalP pool0 (.cons x .nil) = trip (tgPair s n) := by
+    (Exp.unpack (names := ["s", "n"])
+        (.call (ps := [.f64]) (params := ["x"]) "tgamma_cell" .cold B (.tcons (v# 0) .tnil))
+        (.let_ "" (v# 1) tgInCellIR)).evalP pool0 (.cons x .nil) = trip (tgPair s n) := by
   simp only [Exp.evalP, Env.get, Env.pushT, List.reverseAux]
   rw [h]
   exact tgInCellIR_eval s n _

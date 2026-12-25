@@ -18,12 +18,16 @@ open Mathri.IR Mathri.F32 Mathri.Exp2 FloatLib.Floats
 def e10pFastNIR {Γ : List Ty} (ker : ∀ {Δ : List Ty}, Exp (.f32 :: Δ) .f32) :
     Exp (.f32 :: Γ) .f32 :=
   -- t: context [t, x]
-  .let_ (.add (.mul (v# 0) (.f32 0x40549a78)) (.f32 0x4b400000))
+  .note (.rem "Reduction: 10^x = 2^n * 10^r.") <|
+  .note (.rem "Adding 1.5*2^23 leaves the integer n in the low bits of t.") <|
+  .let_ "t" (.add (.mul (v# 0) (.f32 0x40549a78)) (.f32 0x4b400000))
   -- n: context [n, t, x]
-  (.let_ (.sub (v# 0) (.f32 0x4b400000))
+  (.let_ "n" (.sub (v# 0) (.f32 0x4b400000))
   -- r: context [r, n, t, x]
-  (.let_ (.sub (.sub (v# 2) (.mul (v# 0) (.f32 0x3e9a2000))) (.mul (v# 0) (.f32 0x369a84fc)))
-    (.mul ker (.ofBits (.shl (.iadd (.bits (v# 2)) (.word wK)) 23)))))
+  (.note (.rem "r = x - n*log10(2), in two parts (no FMA).") <|
+    .let_ "r" (.sub (.sub (v# 2) (.mul (v# 0) (.f32 0x3e9a2000))) (.mul (v# 0) (.f32 0x369a84fc)))
+    (.note (.rem "The result is kernel(r) * 2^n, the power added to the exponent field.") <|
+      .mul ker (.ofBits (.shl (.iadd (.bits (v# 2)) (.word wK)) 23)))))
 
 theorem e10pFastNIR_run {ker : ∀ {Δ : List Ty}, Exp (.f32 :: Δ) .f32} {K : Binary32 → Binary32}
     (hker : ∀ {Δ : List Ty} (r : Binary32) (ρ : Env Δ),

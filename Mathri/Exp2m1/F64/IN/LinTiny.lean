@@ -55,18 +55,23 @@ structure T2ZOK (w : ℕ) : Prop where
 
 /-- `|x| < 2^-1021`, truncated, from the word `xb` of `x`. -/
 def gT0Z (xb : ℕ) : Gen ℕ := do
-  let c ← gCst
-  let m53 ← Gen.emit (.const (ow (2 ^ 53 - 1)))
-  let m ← Gen.emit (.and xb m53)
-  let lo ← Gen.emit (.and m c.1)
-  let hi ← Gen.emit (.shr m 32)
-  let Cl ← constLimbs wL128 4
-  let P ← gMulShr c [lo, hi] Cl 3 31 2
-  let ph ← Gen.emit (.shl (P.getD 1 0) 32)
-  let pw ← Gen.emit (.add (P.getD 0 0) ph)
-  let n ← Gen.emit (.shr pw 1)
-  let sg ← Gen.emit (.shr xb 63)
-  let ss ← Gen.emit (.shl sg 63)
+  let c ⇐ Gen.noted "|x| < 2^-1021: the result word is |x| * log 2 on the grid of 2^-1074,"
+    (Gen.noted "truncated, plus sign"
+      (gCst))
+  let m53 ⇐ Gen.noted "m = the low 53 bits of x, so |x| = m * 2^-1074; P = floor(m * log 2 *"
+    (Gen.noted "2^128 / 2^127)"
+      (Gen.emit (.const (ow (2 ^ 53 - 1)))))
+  let m ⇐ Gen.emit (.and xb m53)
+  let lo ⇐ Gen.emit (.and m c.1)
+  let hi ⇐ Gen.emit (.shr m 32)
+  let Cl ⇐ constLimbs wL128 4
+  let P ⇐ gMulShr c [lo, hi] Cl 3 31 2
+  let ph ⇐ Gen.emit (.shl (P.getD 1 0) 32)
+  let pw ⇐ Gen.emit (.add (P.getD 0 0) ph)
+  let n ⇐ Gen.noted "Drop the last bit (truncate) and put the sign back"
+    (Gen.emit (.shr pw 1))
+  let sg ⇐ Gen.emit (.shr xb 63)
+  let ss ⇐ Gen.emit (.shl sg 63)
   Gen.emit (.add n ss)
 
 theorem tw0Z_lt (w : ℕ) : tw0Z w < 2 ^ 64 := by
@@ -142,10 +147,14 @@ theorem gT0Z_spec (ρ₀ : Env Γ₀) {xb w : ℕ} (hw : w < 2 ^ 64) :
 
 /-- `2^-1021 ≤ |x| < 2^-128`, truncated, from the word `xb` of `x`. -/
 def gT1Z (xb : ℕ) : Gen ℕ := do
-  let c ← gCst
-  let d ← gDec c xb
-  let V ← gV0 c d.2.2.2.1
-  let o ← gArcOutZ c V d.2.2.2.2
+  let c ⇐ Gen.noted "2^-1021 <= |x| < 2^-128: the x^2 term is negligible; V0 = M * log 2 (2^190"
+    (Gen.noted "scale),"
+      (gCst))
+  let d ⇐ gDec c xb
+  let V ⇐ gV0 c d.2.2.2.1
+  let o ⇐ Gen.noted "Convert (truncating) V0 to binary64, then scale by 2^-(1023 - e), e the"
+    (Gen.noted "exponent of x"
+      (gArcOutZ c V d.2.2.2.2))
   gScale c o d.2.1
 
 theorem gT1Z_spec (ρ₀ : Env Γ₀) {xb w : ℕ} (hok : TOutZOK w (tV0 w)) :
@@ -166,20 +175,24 @@ theorem gT1Z_spec (ρ₀ : Env Γ₀) {xb w : ℕ} (hok : TOutZOK w (tV0 w)) :
 
 /-- `2^-128 ≤ |x| < 2^-53`, `x > 0`, truncated. -/
 def gT2PZ (xb : ℕ) : Gen ℕ := do
-  let c ← gCst
-  let o ← gT2Parts c xb
-  let A1 ← gAdd c o.1 o.2.1
-  let A2 ← gAdd c (A1.take 6) o.2.2.1
-  let r ← gArcOutZ c (A2.take 6) c.2.2
+  let c ⇐ Gen.noted "2^-128 <= |x| < 2^-53, x > 0: V = V0 + T1 + T2 ~ (2^x - 1) * 2^(1023 - e)"
+    (Gen.noted "* 2^190"
+      (gCst))
+  let o ⇐ gT2Parts c xb
+  let A1 ⇐ gAdd c o.1 o.2.1
+  let A2 ⇐ gAdd c (A1.take 6) o.2.2.1
+  let r ⇐ gArcOutZ c (A2.take 6) c.2.2
   gScale c r o.2.2.2.1
 
 /-- `2^-128 ≤ |x| < 2^-53`, `x < 0`, truncated. -/
 def gT2NZ (xb : ℕ) : Gen ℕ := do
-  let c ← gCst
-  let o ← gT2Parts c xb
-  let A1 ← gAdd c o.1 o.2.2.1
-  let V ← gSubSat c (A1.take 6) o.2.1
-  let r ← gArcOutZ c V c.2.1
+  let c ⇐ Gen.noted "2^-128 <= |x| < 2^-53, x < 0: V = V0 - T1 + T2 ~ (1 - 2^x) * 2^(1023 - e)"
+    (Gen.noted "* 2^190"
+      (gCst))
+  let o ⇐ gT2Parts c xb
+  let A1 ⇐ gAdd c o.1 o.2.2.1
+  let V ⇐ gSubSat c (A1.take 6) o.2.1
+  let r ⇐ gArcOutZ c V c.2.1
   gScale c r o.2.2.2.1
 
 theorem gT2PZ_spec (ρ₀ : Env Γ₀) {xb w : ℕ} (hok : T2ZOK w) (hs : arcS w = false) :

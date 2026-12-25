@@ -43,17 +43,21 @@ def lgM (P : Log2.LP32Words) (x : Binary32) : Binary32 :=
 /-- The kernel, on `x` on top of the context. -/
 def lgMIR (P : Log2.LP32Words) {Γ : List Ty} : Exp (.f32 :: Γ) .f32 :=
   -- ix: [x]
-  .let_ (.bits (v# 0))
+  .note (.rem "log2(x) for a positive normal x, in binary32 without FMA: x = 2^k*z, f = z - 1,") <|
+  .note (.rem "log2(x) = f*P(f) + k.") <|
+  .let_ "ix" (.bits (v# 0))
   -- kk: [ix, x]
-  (.let_ (.shr (.iadd (v# 0) (.word Log2.wAdd32)) 23)
+  (.let_ "kk" (.shr (.iadd (v# 0) (.word Log2.wAdd32)) 23)
   -- z: [kk, ix, x]
-  (.let_ (.ofBits (.iadd (.isub (v# 1) (.shl (v# 0) 23)) (.word 0x40000000#32)))
+  (.let_ "z" (.ofBits (.iadd (.isub (v# 1) (.shl (v# 0) 23)) (.word 0x40000000#32)))
   -- kf: [z, kk, ix, x]
-  (.let_ (.sub (.cvt (.zext (v# 1))) (.f32 Log2.w128f))
+  (.note (.rem "kf = k as a float; f is exact.") <|
+  .let_ "kf" (.sub (.cvt (.zext (v# 1))) (.f32 Log2.w128f))
   -- f: [kf, z, kk, ix, x]
-  (.let_ (.sub (v# 1) (.f32 Log2.wOne32))
+  (.let_ "f" (.sub (v# 1) (.f32 Log2.wOne32))
   -- [f, kf, z, kk, ix, x]
-  (.add (.mul (v# 0) (hornerMKIR P.cs.tail (.f32 (P.cs.headD 0)))) (v# 1))))))
+  (.note (.rem "P by Horner's rule, a product and a sum per step.") <|
+  .add (.mul (v# 0) (hornerMKIR P.cs.tail (.f32 (P.cs.headD 0)))) (v# 1))))))
 
 theorem lgM_ok (P : Log2.LP32Words) : PzOK (fun {Δ} => lgMIR P (Γ := Δ)) (lgM P) := by
   intro Δ a ρ

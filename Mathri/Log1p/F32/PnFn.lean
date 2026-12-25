@@ -94,29 +94,33 @@ private theorem hornnIR_eval {Γ : List Ty} (f : Binary32) (ρ : Env Γ) :
 /-- The reduction, on `x` on top of the context, around `k`, which sees `[kc, t, s, kk, u, x, …]`. -/
 def l1p32RedIR (P : LP32Words) {Γ : List Ty}
     (k : Exp (.f32 :: .f32 :: .f32 :: .u32 :: .f32 :: .f32 :: Γ) .f32) : Exp (.f32 :: Γ) .f32 :=
+  .note (.rem "Reduction: u = 1 + x rounded, kk = k + 128, u*2^-k in [0.70, 1.41), s = 2^-k,") <|
+  .note (.rem "kc = k*C (C: the log of 2 in the wanted base).") <|
   -- u: [x]
-  .let_ (.add (.f32 wOne32) (v# 0))
+  .let_ "u" (.add (.f32 wOne32) (v# 0))
   -- kk: [u, x]
-  (.let_ (.shr (.iadd (.bits (v# 0)) (.word wAdd32)) 23)
+  (.let_ "kk" (.shr (.iadd (.bits (v# 0)) (.word wAdd32)) 23)
   -- s: [kk, u, x]
-  (.let_ (.ofBits (.isub (.word wInfW32) (.shl (v# 0) 23)))
+  (.let_ "s" (.ofBits (.isub (.word wInfW32) (.shl (v# 0) 23)))
   -- t: [s, kk, u, x]
-  (.let_ (.sub (v# 0) (.f32 wOne32))
+  (.let_ "t" (.sub (v# 0) (.f32 wOne32))
   -- kc: [t, s, kk, u, x]
-  (.let_ (.mul (.sub (.cvt (.zext (v# 2))) (.f32 w128f)) (.f32 P.wCH)) k))))
+  (.let_ "kc" (.mul (.sub (.cvt (.zext (v# 2))) (.f32 w128f)) (.f32 P.wCH)) k))))
 
 /-- The fast path with FMA, on `x` on top of the context. -/
 def l1p32FastIR (P : LP32Words) {Γ : List Ty} : Exp (.f32 :: Γ) .f32 :=
   l1p32RedIR P
     -- f: [kc, t, s, kk, u, x]
-    (.let_ (.fma (v# 5) (v# 2) (v# 1))
+    (.note (.rem "f = (1 + x)*2^-k - 1, rounded once; the result is f*P(f) + kc.") <|
+     .let_ "f" (.fma (v# 5) (v# 2) (v# 1))
     -- [f, kc, …]
     (.fma (v# 0) (lp32HornIR P.cs) (v# 1)))
 
 /-- The fast path without FMA, on `x` on top of the context. -/
 def l1pn32FastIR (P : LP32Words) {Γ : List Ty} : Exp (.f32 :: Γ) .f32 :=
   l1p32RedIR P
-    (.let_ (.add (.mul (v# 5) (v# 2)) (v# 1))
+    (.note (.rem "f ~ (1 + x)*2^-k - 1 = x*s + t; the result is f*P(f) + kc.") <|
+     .let_ "f" (.add (.mul (v# 5) (v# 2)) (v# 1))
     (.add (.mul (v# 0) (lpn32HornIR P.cs)) (v# 1)))
 
 theorem l1p32FastIR_eval (P : LP32Words) {Γ : List Ty} (x : Binary32) (ρ : Env Γ) :
@@ -141,11 +145,13 @@ def l1p32TestIR {Γ : List Ty} : Exp (.f32 :: Γ) .bool :=
 
 /-- `mathri_log1pf_pN` with FMA, around the program `slow` of the other inputs. -/
 def l1p32Fn (P : LP32Words) (slow : Exp [.f32] .f32) (name : String) : Fn1 :=
-  ⟨name, .ite l1p32TestIR (l1p32FastIR P) slow⟩
+  ⟨name, .note (.rem "Fast path for 2^-24 <= |x| < 2^23 and x > -1, else log1pf_p0.") <|
+    .ite l1p32TestIR (l1p32FastIR P) slow⟩
 
 /-- `mathri_log1pf_pN` without FMA, around the program `slow` of the other inputs. -/
 def l1pn32Fn (P : LP32Words) (slow : Exp [.f32] .f32) (name : String) : Fn1 :=
-  ⟨name, .ite l1p32TestIR (l1pn32FastIR P) slow⟩
+  ⟨name, .note (.rem "Fast path for 2^-24 <= |x| < 2^23 and x > -1, else log1pf_p0.") <|
+    .ite l1p32TestIR (l1pn32FastIR P) slow⟩
 
 theorem l1p32Fn_run (P : LP32Words) {slow : Exp [.f32] .f32} {slowF : Binary32 → Binary32}
     (hs : ∀ x, slow.eval (.cons x .nil) = slowF x) (name : String) (x : Binary32) :

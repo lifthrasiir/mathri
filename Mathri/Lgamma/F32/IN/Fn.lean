@@ -53,6 +53,7 @@ noncomputable def lgInF (m : Mode) (W : CPWords) (TW : TgWords) (X : List (Nat �
 /-- The ends of `body` around the specials, in the context `[ux, …]`. -/
 def lgInEndsIR {Γ : List Ty} (body : Exp (.u32 :: Γ) (.tup [.f32, .f32])) :
     Exp (.u32 :: Γ) (.tup [.f32, .f32]) :=
+  .note (.rem "Special inputs: [+inf, +inf] at the poles and +-inf, [+0, +0] at 1 and 2, NaNs.") <|
   .ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
     (.ite (.eq (.and (v# 0) (.word 0x7fffffff#32)) (.word 0#32))
       (endsWIR 0x7f800000#32 0x7f800000#32)
@@ -67,14 +68,18 @@ def lgInEndsIR {Γ : List Ty} (body : Exp (.u32 :: Γ) (.tup [.f32, .f32])) :
 /-- The binary64 of the exception for the word in `v# 0`, else `k`. -/
 def lgInVIR {Γ : List Ty} (H : ExHash2) (K : List (BitVec 32)) (V : List (BitVec 64))
     (k : Exp (.u32 :: Γ) .f64) : Exp (.u32 :: Γ) .f64 :=
-  .ite (.eq (.table K (slot2IR H)) (v# 0)) (.ofBits64 (.table V (slot2IR H))) k
+  .note (.rem "The binary64 of a listed exception, found by the two-level hash.") <|
+  .ite (.eq (.table "" K (slot2IR H)) (v# 0)) (.ofBits64 (.table "" V (slot2IR H))) k
 
 /-- The MathriIR of `mathri_lgammaf_in`. -/
 def lgInIR (W : CPWords) (TW : TgWords) (H : ExHash2) (K : List (BitVec 32))
     (V : List (BitVec 64)) : Exp [.f32] (.tup [.f32, .f32]) :=
-  .let_ (.bits (v# 0))
-    (lgInEndsIR (.let_ (lgInVIR H K V (.let_ (.and (v# 0) (.word 0x7fffffff#32)) (coreIR W TW)))
-      tail2IR))
+  .let_ "ux" (.bits (v# 0))
+    (lgInEndsIR
+      (.note (.rem
+        "y: the binary64 of lgammaf_cr; its ends in the current rounding mode are returned.") <|
+       .let_ "y" (lgInVIR H K V (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32)) (coreIR W TW)))
+        tail2IR))
 
 def lgInFn (W : CPWords) (TW : TgWords) (H : ExHash2) (K : List (BitVec 32))
     (V : List (BitVec 64)) (name : String) : Fn1I := ⟨name, lgInIR W TW H K V⟩

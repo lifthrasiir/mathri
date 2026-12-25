@@ -4,7 +4,7 @@
 #include "../internal.h"
 
 struct mathri_sin_nf_pair_r { double r0; double r1; };
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_sin_nf_pair_r mathri_sin_nf_pair(uint32_t p0, double p1, double p2) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_sin_nf_pair_r mathri_sin_nf_pair(uint32_t i, double rh, double rl) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[5] MATHRI_POOL_ALIGN(5 * sizeof(double)) = {-0x1.6c16c16c16c17p-10, 0x1.5555555555555p-5, -0x1.a01a01a01a01ap-13, 0x1.1111111111111p-7, -0x1.5555555555555p-3};
   const double *k_f64 = k_f64_tab;
@@ -14,22 +14,31 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_sin_nf_pair_r mat
   const double kd2 = k_f64[2];
   const double kd3 = k_f64[3];
   const double kd4 = k_f64[4];
-  const uint32_t v0 = p0 << 2;
-  const double v1 = mathri_double(mathri_tab_3c8af90d[v0 & 0x3ff]);
-  const double v2 = mathri_double(mathri_tab_3c8af90d[(v0 + 1) & 0x3ff]);
-  const double v3 = mathri_double(mathri_tab_3c8af90d[(v0 + 2) & 0x3ff]);
-  const double v4 = mathri_double(mathri_tab_3c8af90d[(v0 + 3) & 0x3ff]);
-  const double v5 = p1 * p1;
-  const double v6 = p1 * v5 * (v5 * (v5 * kd2 + kd3) + kd4);
-  const double v7 = v5 * (v5 * (v5 * kd0 + kd1) + (-0x1p-1));
-  const double v8 = mathri_double((mathri_bits64(v3) >> 27) << 27);
-  const double v9 = mathri_double((mathri_bits64(p1) >> 26) << 26);
-  const double v10 = v8 * v9;
-  const double v11 = v8 * (p1 - v9) + (v3 - v8) * p1;
-  const double v12 = v1 + v10;
-  const double v13 = v1 - v12 + v10;
-  const double v14 = v3 * (p2 + v6) + (v1 * v7 + (v2 + v13 + (v4 * p1 + v11)));
-  return (struct mathri_sin_nf_pair_r){ v12, v14 };
+  // S = sin(i*pi/128) and C = cos(i*pi/128), each as two words (sh + sl, ch + cl), from the
+  // table entry i mod 256 of four words.
+  const uint32_t idx = i << 2;
+  const double sh = mathri_double(mathri_tab_sin_sincos[idx & 0x3ff]);
+  const double sl = mathri_double(mathri_tab_sin_sincos[(idx + 1) & 0x3ff]);
+  const double ch = mathri_double(mathri_tab_sin_sincos[(idx + 2) & 0x3ff]);
+  const double cl = mathri_double(mathri_tab_sin_sincos[(idx + 3) & 0x3ff]);
+
+  // Polynomials: ps = sin(rh) - rh and pc = cos(rh) - 1, without FMA.
+  const double z = rh * rh;
+  const double ps = rh * z * (z * (z * kd2 + kd3) + kd4);
+  const double pc = z * (z * (z * kd0 + kd1) + (-0x1p-1));
+
+  // sin = S*cos(rh + rl) + C*sin(rh + rl). Without FMA, split ch and rh so that the product
+  // p = chh*rhh is exact, and pe is the rest of ch*rh.
+  const double chh = mathri_double((mathri_bits64(ch) >> 27) << 27);
+  const double rhh = mathri_double((mathri_bits64(rh) >> 26) << 26);
+  const double p = chh * rhh;
+  const double pe = chh * (rh - rhh) + (ch - chh) * rh;
+  // s0 + se = sh + p.
+  const double s0 = sh + p;
+  const double se = sh - s0 + p;
+  // t: all the small terms, so that sin is s0 + t.
+  const double t = ch * (rl + ps) + (sh * pc + (sl + se + (cl * rh + pe)));
+  return (struct mathri_sin_nf_pair_r){ s0, t };
 }
 
 #endif

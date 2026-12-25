@@ -46,14 +46,19 @@ variable (S : Stage)
 
 /-- The stage in front of `slowBody`. -/
 def stageIR (slowName : String) (slowBody : Exp [.f64, .f64] .f64) : Exp [.f64, .f64] .f64 :=
+  .note (.rem "Fast stage for normal x > 0, x != 1 and 2^-70 <=") <|
+  .note (.rem "|y| < 2^64; the slow function elsewhere") <|
   .ite (pq64FastIR (.bits64 (v# 1)) (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)))
     -- [y, x]; [x, y, x]
-    (.let_ (v# 1)
-    (.unpack S.ir
+    (.let_ "" (v# 1)
+    (.unpack (names := ["value", "flag"]) S.ir
     -- [flag, value, x, y, x]
-    (.ite (.eq (v# 0) (.word 0#64)) (v# 1)
-      (.call (ps := [.f64, .f64]) slowName .cold slowBody (.tcons (v# 2) (.tcons (v# 3) .tnil))))))
-    (.call (ps := [.f64, .f64]) slowName .cold slowBody (.tcons (v# 1) (.tcons (v# 0) .tnil)))
+    (.note (.rem "flag = 0: the stage proved its value correctly rounded") <|
+     .ite (.eq (v# 0) (.word 0#64)) (v# 1)
+      (.call (ps := [.f64, .f64]) (params := ["x", "y"]) slowName .cold slowBody
+        (.tcons (v# 2) (.tcons (v# 3) .tnil))))))
+    (.call (ps := [.f64, .f64]) (params := ["x", "y"]) slowName .cold slowBody
+      (.tcons (v# 1) (.tcons (v# 0) .tnil)))
 
 /-- What `stageIR` computes around `slow`, and whether it fails. -/
 def stageRun {α : Type} (fast : Binary64 → α) (slow : Binary64 → Binary64 → α) (x y : Binary64) : α :=
@@ -63,15 +68,20 @@ def stageRun {α : Type} (fast : Binary64 → α) (slow : Binary64 → Binary64 
 
 /-- `stageIR` for `pown`, on `[n, x]`. -/
 def stageNIR (slowName : String) (slowBody : Exp [.u64, .f64] .f64) : Exp [.u64, .f64] .f64 :=
+  .note (.rem "Fast stage for normal x > 0, x != 1 and 0 < |n| <= 2^53, with y = n exact;") <|
+  .note (.rem "the slow function elsewhere") <|
   .ite (pq64FastNCRIR (.bits64 (v# 1)) (v# 0))
     -- [n, x]; [y, n, x]; [x, y, n, x]
-    (.let_ (.cvt64 (v# 0))
-    (.let_ (v# 2)
-    (.unpack S.ir
+    (.let_ "y" (.cvt64 (v# 0))
+    (.let_ "" (v# 2)
+    (.unpack (names := ["value", "flag"]) S.ir
     -- [flag, value, x, y, n, x]
-    (.ite (.eq (v# 0) (.word 0#64)) (v# 1)
-      (.call (ps := [.f64, .u64]) slowName .cold slowBody (.tcons (v# 2) (.tcons (v# 4) .tnil)))))))
-    (.call (ps := [.f64, .u64]) slowName .cold slowBody (.tcons (v# 1) (.tcons (v# 0) .tnil)))
+    (.note (.rem "flag = 0: the stage proved its value correctly rounded") <|
+     .ite (.eq (v# 0) (.word 0#64)) (v# 1)
+      (.call (ps := [.f64, .u64]) (params := ["x", "n"]) slowName .cold slowBody
+        (.tcons (v# 2) (.tcons (v# 4) .tnil)))))))
+    (.call (ps := [.f64, .u64]) (params := ["x", "n"]) slowName .cold slowBody
+      (.tcons (v# 1) (.tcons (v# 0) .tnil)))
 
 def stageNRun {α : Type} (fast : Binary64 → α) (slow : Binary64 → BitVec 64 → α) (x : Binary64)
     (n : BitVec 64) : α :=

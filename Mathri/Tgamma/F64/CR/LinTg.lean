@@ -61,16 +61,18 @@ theorem tgToff_eq (neg : Bool) (A : ℕ) :
 
 /-- `Toff` in 9 limbs, from `|V|` in 7 limbs and the sign word `s`. -/
 def gTgToff (c : ℕ × ℕ × ℕ) (A : List ℕ) (s : ℕ) : Gen (List ℕ) := do
-  let I ← constLimbs iln2W.toNat 8
-  let X ← mulLimbs c.1 A I
-  let B ← constLimbs (2 ^ 191 - 1) 15
-  let Z ← constLimbs 0 15
-  let D ← selLimbs s B Z
-  let Y ← addRow c.1 none X D
-  let Q ← gShr c Y 5 31 9
-  let K ← constLimbs (2048 * 2 ^ 256) 9
-  let P ← addRow c.1 none K Q
-  let M ← subLimbs c.1 c.2.1 K Q
+  let I ⇐ Gen.noted "Toff = floor(V * (2^255/ln 2) / 2^191) + 2048 * 2^256, V = +-|V| by s:"
+    (Gen.noted "log2|Gamma(x)| + 2048, scaled by 2^256." <| constLimbs iln2W.toNat 8)
+  let X ⇐ mulLimbs c.1 A I
+  let B ⇐ Gen.noted "For negative V add 2^191 - 1 before the shift, so that the floor is correct."
+    (constLimbs (2 ^ 191 - 1) 15)
+  let Z ⇐ constLimbs 0 15
+  let D ⇐ selLimbs s B Z
+  let Y ⇐ addRow c.1 none X D
+  let Q ⇐ gShr c Y 5 31 9
+  let K ⇐ constLimbs (2048 * 2 ^ 256) 9
+  let P ⇐ addRow c.1 none K Q
+  let M ⇐ subLimbs c.1 c.2.1 K Q
   selLimbs s (M.take 9) (P.take 9)
 
 theorem gTgToff_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {A : List ℕ} {s A' : ℕ} {S : BitVec 64}
@@ -213,32 +215,37 @@ private theorem gJ_spec (ρ₀ : Env Γ₀) {X : List ℕ} (hX : 9 ≤ X.length)
 
 /-- The cell from the 9 limbs of `R` and the word of `ie'`. -/
 def gTgOut (c : ℕ × ℕ × ℕ) (R : List ℕ) (ie : ℕ) : Gen ℕ := do
-  let Cp ← constLimbs (2 ^ 256 + 2 ^ 133) 9
-  let Cm ← constLimbs (2 ^ 256 - 2 ^ 133) 9
-  let Xp ← addRow c.1 none R Cp
-  let Xm ← addRow c.1 none R Cm
-  let wp ← Pow.gJ Xp
-  let wm ← Pow.gJ Xm
-  let c1026 ← Gen.emit (.const (ow 1026))
-  let lt ← Gen.emit (.ltu ie c1026)
-  let d ← Gen.emit (.sub c1026 ie)
-  let sh ← Gen.emit (.sel lt d c.2.2)
-  let Jp ← Gen.emit (.shrv wp sh)
-  let Jm ← Gen.emit (.shrv wm sh)
-  let x ← Gen.emit (.xor Jp Jm)
-  let nz ← Gen.emit (.ltu c.2.2 x)
-  let e1 ← Gen.emit (.sub ie c1026)
-  let E ← Gen.emit (.sel lt c.2.2 e1)
-  let e53 ← Gen.emit (.shl E 53)
-  let w ← Gen.emit (.add Jm e53)
-  let cU ← Gen.emit (.const (ow und))
-  let w1 ← Gen.emit (.sel nz cU w)
-  let c963 ← Gen.emit (.const (ow 963))
-  let lo ← Gen.emit (.ltu ie c963)
-  let w2 ← Gen.emit (.sel lo c.2.2 w1)
-  let c3072 ← Gen.emit (.const (ow 3072))
-  let hi ← Gen.emit (.ltu ie c3072)
-  let cI ← Gen.emit (.const (ow (2047 * 2 ^ 53)))
+  let Cp ⇐ Gen.noted "Cell of |Gamma(x)| = 2^(ie-2048) * N/2^256, N = 2^256 + R: take the leading"
+    (Gen.noted "bits of N + 2^133 and of N - 2^133 (the error bound); they must agree."
+      <| constLimbs (2 ^ 256 + 2 ^ 133) 9)
+  let Cm ⇐ constLimbs (2 ^ 256 - 2 ^ 133) 9
+  let Xp ⇐ addRow c.1 none R Cp
+  let Xm ⇐ addRow c.1 none R Cm
+  let wp ⇐ Pow.gJ Xp
+  let wm ⇐ Pow.gJ Xm
+  let c1026 ⇐ Gen.noted "Below ie = 1026 the result is subnormal: shift down by 1026 - ie more."
+    (Gen.emit (.const (ow 1026)))
+  let lt ⇐ Gen.emit (.ltu ie c1026)
+  let d ⇐ Gen.emit (.sub c1026 ie)
+  let sh ⇐ Gen.emit (.sel lt d c.2.2)
+  let Jp ⇐ Gen.emit (.shrv wp sh)
+  let Jm ⇐ Gen.emit (.shrv wm sh)
+  let x ⇐ Gen.emit (.xor Jp Jm)
+  let nz ⇐ Gen.emit (.ltu c.2.2 x)
+  let e1 ⇐ Gen.noted "Add the exponent; if the two shifted values differ the result is undecided."
+    (Gen.emit (.sub ie c1026))
+  let E ⇐ Gen.emit (.sel lt c.2.2 e1)
+  let e53 ⇐ Gen.emit (.shl E 53)
+  let w ⇐ Gen.emit (.add Jm e53)
+  let cU ⇐ Gen.emit (.const (ow und))
+  let w1 ⇐ Gen.emit (.sel nz cU w)
+  let c963 ⇐ Gen.noted "Zero below ie = 963, infinity from ie = 3072 on."
+    (Gen.emit (.const (ow 963)))
+  let lo ⇐ Gen.emit (.ltu ie c963)
+  let w2 ⇐ Gen.emit (.sel lo c.2.2 w1)
+  let c3072 ⇐ Gen.emit (.const (ow 3072))
+  let hi ⇐ Gen.emit (.ltu ie c3072)
+  let cI ⇐ Gen.emit (.const (ow (2047 * 2 ^ 53)))
   Gen.emit (.sel hi w2 cI)
 
 private theorem tgOut_words {R IE : ℕ} (hR : R < 7 * 2 ^ 256) :
@@ -440,8 +447,8 @@ theorem gTgOut_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {R : List ℕ} {
 
 /-- `tgCellA D (±A)` from `|V|` in 7 limbs and the sign word `s`. -/
 def gTgCell (D : Pow.PAccData) (c : ℕ × ℕ × ℕ) (A : List ℕ) (s : ℕ) : Gen ℕ := do
-  let T ← gTgToff c A s
-  let R ← Pow.gPExpG (fun v => gHorEC v D.E) c.1 D T
+  let T ⇐ gTgToff c A s
+  let R ⇐ Pow.gPExpG (fun v => gHorEC v D.E) c.1 D T
   gTgOut c R (T.getD 8 0)
 
 theorem gTgCell_spec (ρ₀ : Env Γ₀) {D : Pow.PAccData}

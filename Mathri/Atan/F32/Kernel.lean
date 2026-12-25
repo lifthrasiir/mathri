@@ -66,7 +66,8 @@ def atKF (W : AtWords) (q : Binary64) : Binary64 :=
 
 /-- `y` on `h`, in a context `[h, …]`. -/
 def atPolyIR (W : AtWords) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
-  .let_ (.mul64 (v# 0) (v# 0))
+  .note (.rem "arctan h = h + h^3 * (C1 + C2*h^2 + C3*h^4), S = h^2.") <|
+  .let_ "S" (.mul64 (v# 0) (v# 0))
     (.add64 (v# 1)
       (.mul64 (.mul64 (v# 1) (v# 0))
         (.add64 (.f64 W.wC1) (.mul64 (v# 0)
@@ -80,13 +81,18 @@ private theorem atPolyIR_eval (W : AtWords) (pool : Nat → Binary32) {Γ : List
 /-- `K(q)`, in a context `[q, …]`. -/
 def atKIR (W : AtWords) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- s: [s, q, …]
-  .let_ (.add64 (.mul64 (v# 0) (.f64 w64)) (.f64 wSH))
+  .note (.rem "arctan q for 0 <= q <= 1: with t = i/64 next to q, arctan q = arctan t + arctan
+      h, h = (q - t)/(1 + q*t), |h| <= 1/128.
+      s = 64q + 1.5*2^52 holds i = round(64q) in its low bits.") <|
+  .let_ "s" (.add64 (.mul64 (v# 0) (.f64 w64)) (.f64 wSH))
   -- t: [t, s, q, …]
-  (.let_ (.mul64 (.sub64 (v# 0) (.f64 wSH)) (.f64 wI64))
+  (.let_ "t" (.mul64 (.sub64 (v# 0) (.f64 wSH)) (.f64 wI64))
   -- h: [h, t, s, q, …]
-  (.let_ (.div64 (.sub64 (v# 2) (v# 0))
+  (.note (.rem "q - t is exact.") <|
+   .let_ "h" (.div64 (.sub64 (v# 2) (v# 0))
       (.add64 (.f64 wOne) (.mul64 (v# 2) (v# 0))))
-  (.add64 (.ofBits64 (.table W.T (.trunc (.bits64 (v# 2)))))
+  (.note (.rem "arctan(i/64) from the table plus arctan h.") <|
+   .add64 (.ofBits64 (.table "" W.T (.trunc (.bits64 (v# 2)))))
     (atPolyIR W))))
 
 theorem atKIR_eval (W : AtWords) (pool : Nat → Binary32) {Γ : List Ty} (q : Binary64)

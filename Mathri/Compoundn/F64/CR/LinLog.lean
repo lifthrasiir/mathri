@@ -1,6 +1,6 @@
 /-
-`compoundn_cr`'s `(S1, S2)` (`Mathri.Compoundn.cnLog`) as a straight-line word program (`gCnLog`),
-on the words of `x`, `X`, `T` and `qw`. The three arms share one long Horner and one short one,
+`compoundn_cr`'s `(S1, S2)` (`Mathri.Compoundn.cnLog`) as a straight-line word program (`gCnLogB`,
+called as a C function by `gCnLog`), on the words of `x`, `X`, `T` and `qw`. The three arms share one long Horner and one short one,
 fed by selections:
 
     pow's reduction of X (`gRed`) and `w` (`gW`); arm B's `a = |x|·2^128` (`gShrV`)
@@ -38,45 +38,52 @@ set_option exponentiation.threshold 2000
 set_option maxRecDepth 20000
 
 /-- `S1`, `S2` (11 limbs each), the mask and the word `1`, from the words `xw`, `Xw`, `Tw`, `qw`. -/
-def gCnLog (D : PAccData) (xw Xw Tw qw : ℕ) : Gen (List ℕ × List ℕ × ℕ × ℕ) := do
-  let mask ← Gen.emit (.const 0xffffffff)
-  let one ← Gen.emit (.const 1)
-  let zr ← Gen.emit (.const 0)
+def gCnLogB (D : PAccData) (xw Xw Tw qw : ℕ) : Gen (List ℕ × List ℕ × ℕ × ℕ) := do
+  let mask ⇐ Gen.noted "log2(1 + x) as a difference S1 - S2 scaled by 2^320, for 2^-126 <= |x|. Three"
+      (Gen.noted "cases share one long and one short Horner, fed by selections."
+      (Gen.emit (.const 0xffffffff)))
+  let one ⇐ Gen.emit (.const 1)
+  let zr ⇐ Gen.emit (.const 0)
   -- the arms
-  let cA ← Gen.emit (.const 0x7fffffffffffffff)
-  let ax ← Gen.emit (.and xw cA)
-  let cB ← Gen.emit (.const 0x3f70000000000000)
-  let isA ← Gen.emit (.ltu cB ax)
-  let be ← Gen.emit (.shr ax 52)
-  let c947 ← Gen.emit (.const (ow 947))
-  let isC ← Gen.emit (.ltu be c947)
-  let xneg ← Gen.emit (.shr xw 63)
-  let cF ← Gen.emit (.const 0xfffffffffffff)
-  let f ← Gen.emit (.and ax cF)
-  let cH ← Gen.emit (.const 0x10000000000000)
-  let mx ← Gen.emit (.or f cH)
-  let mlo ← Gen.emit (.and mx mask)
-  let mhi ← Gen.emit (.shr mx 32)
-  let c511 ← Gen.emit (.const (ow 511))
+  let cA ⇐ Gen.noted "\nThe cases: isA for |x| > 2^-8, isC for |x| < 2^-76, in between otherwise."
+      (Gen.emit (.const 0x7fffffffffffffff))
+  let ax ⇐ Gen.emit (.and xw cA)
+  let cB ⇐ Gen.emit (.const 0x3f70000000000000)
+  let isA ⇐ Gen.emit (.ltu cB ax)
+  let be ⇐ Gen.emit (.shr ax 52)
+  let c947 ⇐ Gen.emit (.const (ow 947))
+  let isC ⇐ Gen.emit (.ltu be c947)
+  let xneg ⇐ Gen.noted "Sign and significand of x, as two limbs." (Gen.emit (.shr xw 63))
+  let cF ⇐ Gen.emit (.const 0xfffffffffffff)
+  let f ⇐ Gen.emit (.and ax cF)
+  let cH ⇐ Gen.emit (.const 0x10000000000000)
+  let mx ⇐ Gen.emit (.or f cH)
+  let mlo ⇐ Gen.emit (.and mx mask)
+  let mhi ⇐ Gen.emit (.shr mx 32)
+  let c511 ⇐ Gen.emit (.const (ow 511))
   -- arm A: pow's reduction of X and `w`
-  let r ← gRed Xw
-  let w ← gW mask one D.Rn r.2.1 r.2.2
+  let r ⇐ Gen.noted "\nFor |x| > 2^-8: the reduction of X = 1 + x as in log2, and the reduced argument"
+      (Gen.noted "w."
+      (gRed Xw))
+  let w ⇐ gW mask one D.Rn r.2.1 r.2.2
   -- arm B: `a = mx·2^(be - 947)` = ⌊mx·2^96/2^(1043 - be)⌋
-  let H ← gCnH D mask one zr isA be xneg mlo mhi c511 w.1 w.2
+  let H ⇐ gCnH D mask one zr isA be xneg mlo mhi c511 w.1 w.2
   -- arms C and A: `U`
-  let U ← gCnU mask one zr isA be cF cH cA c511 mlo mhi xneg Xw Tw qw
-  let M2 ← gCnHs D mask one U.2.1 U.1
-  let S ← gCnAsm D mask one zr isA isC H.1 U.2.1 U.2.2 r.1 r.2.1 H.2 M2
+  let U ⇐ Gen.noted "\nThe argument U of the short Horner and its term M2."
+      (gCnU mask one zr isA be cF cH cA c511 mlo mhi xneg Xw Tw qw)
+  let M2 ⇐ gCnHs D mask one U.2.1 U.1
+  let S ⇐ Gen.noted "\nAdd up S1 and S2."
+      (gCnAsm D mask one zr isA isC H.1 U.2.1 U.2.2 r.1 r.2.1 H.2 M2)
   return (S.1, S.2, mask, one)
 
 /-- **`(S1, S2)` as a word program**, for `x` in the accurate path's domain (`CnWords`). -/
-theorem gCnLog_spec (ρ₀ : Env Γ₀) {D : PAccData} (hD : PAccOK D) (hL : paLinOK D = true)
+private theorem gCnLogB_spec (ρ₀ : Env Γ₀) {D : PAccData} (hD : PAccOK D) (hL : paLinOK D = true)
     {xb Xb Tb qb : ℕ}
     {x : FloatLib.Floats.Binary64} {xw Xw Tw qw : ℕ} (hxw : xw = ExecFloat.Binary.toNatBits x)
     (hx : Mathri.F64.Fin64 x) (h1 : -1 < Mathri.F64.val x) (h2 : 1 / 2 ^ 126 ≤ |Mathri.F64.val x|)
     (hw : CnWords x Xw Tw qw) (hqw : qw < 2 ^ 64)
     (hP : (l64W ((l64AccRed Xw).2.2 * D.Rn.getD (l64AccRed Xw).2.1 0)).1 ≤ 2 ^ 120) :
-    Spec ρ₀ (gCnLog D xb Xb Tb qb)
+    Spec ρ₀ (gCnLogB D xb Xb Tb qb)
       (fun vs => Has vs xb (ow xw) ∧ Has vs Xb (ow Xw) ∧ Has vs Tb (ow Tw) ∧ Has vs qb (ow qw))
       (fun o vs => Limbs vs o.1 ∧ o.1.length = 11 ∧ lval vs o.1 = (cnLog D xw Xw Tw qw).1 ∧
         Limbs vs o.2.1 ∧ o.2.1.length = 11 ∧ lval vs o.2.1 = (cnLog D xw Xw Tw qw).2 ∧
@@ -145,7 +152,7 @@ theorem gCnLog_spec (ρ₀ : Env Γ₀) {D : PAccData} (hD : PAccOK D) (hL : paL
       rw [hmx]; unfold cnMx; omega
     rw [hm, show be = 1015 by omega]
     norm_num
-  unfold gCnLog
+  unfold gCnLogB
   refine Spec.start fun vs0 ⟨hhx, hhX, hhT, hhq⟩ => ?_
   refine Spec.emit_step (w := 0xffffffff) (fun _ _ => rfl) fun mask v1 e1 hmask => ?_
   refine Spec.emit_step (w := 1) (fun _ _ => rfl) fun one v2 e2 hone => ?_
@@ -284,5 +291,79 @@ theorem gCnLog_spec (ρ₀ : Env Γ₀) {D : PAccData} (hD : PAccOK D) (hL : paL
   refine ⟨Limbs.mono hS1 hv, hS2, (lval_mono hS1 hv).trans (hS3.trans (congrArg Prod.fst key)),
     Limbs.mono hS4 hv, hS5, (lval_mono hS4 hv).trans (hS6.trans (congrArg Prod.snd key)),
     hmask.mono (by ext_tac), hone.mono (by ext_tac)⟩
+
+/-- `gCnLogB` as a call of the C function `compoundn_accurate_log`, which every accurate path of
+`compoundn` shares. -/
+def gCnLog (D : PAccData) (xw Xw Tw qw : ℕ) : Gen (List ℕ × List ℕ × ℕ × ℕ) := do
+  let S ← Gen.call "compoundn_accurate_log" .dontCare 4
+    (do
+      let k ← gCnLogB D 0 1 2 3
+      return k.1 ++ k.2.1) [xw, Xw, Tw, qw] (params := ["wx", "wX", "wT", "wq"])
+  let mask ⇐ Gen.emit (.const 0xffffffff)
+  let one ⇐ Gen.emit (.const 1)
+  return (S.take 11, S.drop 11, mask, one)
+
+/-- **`(S1, S2)` as a word program**, for `x` in the accurate path's domain (`CnWords`). -/
+theorem gCnLog_spec (ρ₀ : Env Γ₀) {D : PAccData} (hD : PAccOK D) (hL : paLinOK D = true)
+    {xb Xb Tb qb : ℕ}
+    {x : FloatLib.Floats.Binary64} {xw Xw Tw qw : ℕ} (hxw : xw = ExecFloat.Binary.toNatBits x)
+    (hx : Mathri.F64.Fin64 x) (h1 : -1 < Mathri.F64.val x) (h2 : 1 / 2 ^ 126 ≤ |Mathri.F64.val x|)
+    (hw : CnWords x Xw Tw qw) (hqw : qw < 2 ^ 64)
+    (hP : (l64W ((l64AccRed Xw).2.2 * D.Rn.getD (l64AccRed Xw).2.1 0)).1 ≤ 2 ^ 120) :
+    Spec ρ₀ (gCnLog D xb Xb Tb qb)
+      (fun vs => Has vs xb (ow xw) ∧ Has vs Xb (ow Xw) ∧ Has vs Tb (ow Tw) ∧ Has vs qb (ow qw))
+      (fun o vs => Limbs vs o.1 ∧ o.1.length = 11 ∧ lval vs o.1 = (cnLog D xw Xw Tw qw).1 ∧
+        Limbs vs o.2.1 ∧ o.2.1.length = 11 ∧ lval vs o.2.1 = (cnLog D xw Xw Tw qw).2 ∧
+        Has vs o.2.2.1 0xffffffff ∧ Has vs o.2.2.2 1) := by
+  have hbody : Spec (Γ₀ := []) .nil (do
+      let k ← gCnLogB D 0 1 2 3
+      return k.1 ++ k.2.1)
+      (fun vs => Has vs 0 (ow xw) ∧ Has vs 1 (ow Xw) ∧ Has vs 2 (ow Tw) ∧ Has vs 3 (ow qw))
+      (fun o vs => Limbs vs o ∧ o.length = 22 ∧ lval vs (o.take 11) = (cnLog D xw Xw Tw qw).1 ∧
+        lval vs (o.drop 11) = (cnLog D xw Xw Tw qw).2) := by
+    refine Spec.start fun vs0 h => ?_
+    refine Spec.gen_step (gCnLogB_spec .nil hD hL hxw hx h1 h2 hw hqw hP)
+      (fun vs hv => ⟨h.1.mono hv, h.2.1.mono hv, h.2.2.1.mono hv, h.2.2.2.mono hv⟩)
+      fun k vs1 e1 ⟨hk1, hk2, hk3, hk4, hk5, hk6, _⟩ => Spec.ret fun vs hv => ?_
+    refine ⟨Limbs.append (Limbs.mono hk1 hv) (Limbs.mono hk4 hv), by simp [hk2, hk5], ?_, ?_⟩
+    · rw [← hk2, List.take_left, lval_mono hk1 hv, hk3]
+    · rw [← hk2, List.drop_left, lval_mono hk4 hv, hk6]
+  have hcall : Spec ρ₀ (Gen.call "compoundn_accurate_log" .dontCare 4
+      (do
+        let k ← gCnLogB D 0 1 2 3
+        return k.1 ++ k.2.1) [xb, Xb, Tb, qb] (params := ["wx", "wX", "wT", "wq"]))
+      (fun vs => Has vs xb (ow xw) ∧ Has vs Xb (ow Xw) ∧ Has vs Tb (ow Tw) ∧ Has vs qb (ow qw))
+      (fun o vs => Limbs vs o ∧ o.length = 22 ∧ lval vs (o.take 11) = (cnLog D xw Xw Tw qw).1 ∧
+        lval vs (o.drop 11) = (cnLog D xw Xw Tw qw).2) := by
+    refine Spec.conseq (Spec.call hbody rfl) (fun vs ⟨a, b, c, d⟩ => ⟨fun i hi => ?_, ?_⟩)
+      fun o vs ⟨cw, _, ⟨hq1, hq2, hq3, hq4⟩, hl, hk⟩ => ?_
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
+      rcases hi with rfl | rfl | rfl | rfl
+      exacts [a.1, b.1, c.1, d.1]
+    · exact ⟨⟨by simp, a.2⟩, ⟨by simp, b.2⟩, ⟨by simp, c.2⟩, ⟨by simp, d.2⟩⟩
+    · have hl22 := hl.trans hq2
+      refine ⟨Limbs.reidx hl hq1 hk, hl22, ?_, ?_⟩
+      · rw [← hq3]
+        refine lval_reidx (by simp [hl]) fun i hi => ?_
+        simp only [List.length_take] at hi
+        have := (hk i (by omega)).2
+        simpa [List.getD_eq_getElem?_getD, List.getElem?_take, show i < 11 by omega] using this
+      · rw [← hq4]
+        refine lval_reidx (by simp [hl]) fun i hi => ?_
+        simp only [List.length_drop] at hi
+        have := (hk (11 + i) (by omega)).2
+        simpa [List.getD_eq_getElem?_getD, List.getElem?_drop] using this
+  unfold gCnLog
+  refine Spec.start fun vs0 h => ?_
+  refine Spec.gen_step hcall
+    (fun vs hv => ⟨h.1.mono hv, h.2.1.mono hv, h.2.2.1.mono hv, h.2.2.2.mono hv⟩)
+    fun S vs1 e1 ⟨hS1, hS2, hS3, hS4⟩ => ?_
+  refine Spec.emit_step (w := 0xffffffff) (fun _ _ => rfl) fun mask vs2 e2 hm => ?_
+  refine Spec.emit_step (w := 1) (fun _ _ => rfl) fun one vs3 e3 ho => Spec.ret fun vs hv => ?_
+  have hT := Limbs.take hS1 11
+  have hD := Limbs.drop hS1 11
+  exact ⟨Limbs.mono hT (by ext_tac), by simp [hS2], by rw [lval_mono hT (by ext_tac), hS3],
+    Limbs.mono hD (by ext_tac), by simp [hS2], by rw [lval_mono hD (by ext_tac), hS4],
+    hm.mono (by ext_tac), ho.mono hv⟩
 
 end Mathri.Compoundn

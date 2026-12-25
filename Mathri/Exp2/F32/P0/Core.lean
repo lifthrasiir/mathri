@@ -31,10 +31,13 @@ set_option exponentiation.threshold 2000
 /-- The core of the kernel with FMA, in a context `[sb, r, …]`. -/
 def e2CoreFmaIR (W : E2Words) {Γ : List Ty} : Exp (.u64 :: .f64 :: Γ) .f64 :=
   -- te: context [sb, r, …]
-  .let_ (.mul64 (.ofBits64 (.table W.T (.trunc (v# 0))))
+  .note (.rem "te = 2^(k/64) = T[k mod 64] * 2^floor(k/64), k being the low bits of sb.") <|
+  .let_ "te" (.mul64 (.ofBits64 (.table "" W.T (.trunc (v# 0))))
       (.ofBits64 (.iadd (.shl (.shr (v# 0) 6) 52) (.word wBias))))
   -- q: context [te, sb, r, ...]
-  (.let_ (.mul64 (v# 2)
+  (.note (.rem "q = r*(c1 + ... + c5*r^4) by Horner with") <|
+    .note (.rem "FMA, approximately 2^r - 1; y = te + te*q.") <|
+    .let_ "q" (.mul64 (v# 2)
       (.fma64 (v# 2) (.fma64 (v# 2) (.fma64 (v# 2) (.fma64 (v# 2) (.f64 W.wC5) (.f64 W.wC4))
         (.f64 W.wC3)) (.f64 W.wC2)) (.f64 W.wC1)))
     -- y: context [q, te, ...]

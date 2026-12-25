@@ -61,13 +61,13 @@ def mulAddIR {Γ : List Ty} (a b c : Exp Γ .f64) : Exp Γ .f64 := .add64 (.mul6
 
 /-- The kernel at `v`. -/
 def lkKerNIR (W : Words) {Γ : List Ty} (v : Exp Γ .f64) : Exp Γ .f64 :=
-  .let_ (.bits64 v)
-  (.let_ (.and (.trunc (.shr (v# 0) 43)) (.word 510#32))
-  (.let_ (mulAddIR
+  .let_ "" (.bits64 v)
+  (.let_ "" (.and (.trunc (.shr (v# 0) 43)) (.word 510#32))
+  (.let_ "" (mulAddIR
       (.ofBits64 (.or (.and (v# 1) (.word 0x000fffffffffffff#64)) (.word 0x3ff0000000000000#64)))
-      (.ofBits64 (.table W.tab (v# 0))) (.f64 W.nlam))
+      (.ofBits64 (.table "" W.tab (v# 0))) (.f64 W.nlam))
     (.add64
-      (mulAddIR (.cvt64 (.shr (v# 2) 52)) (.f64 W.k) (.ofBits64 (.table W.tab (.or (v# 1) (.word 1#32)))))
+      (mulAddIR (.cvt64 (.shr (v# 2) 52)) (.f64 W.k) (.ofBits64 (.table "" W.tab (.or (v# 1) (.word 1#32)))))
       (mulAddIR (.mul64 (v# 0) (v# 0)) (mulAddIR (v# 0) (.f64 W.q1) (.f64 W.q0)) (v# 0)))))
 
 theorem lkKerNIR_evalM (m : Mode) (W : Words) {Γ : List Ty} (v : Exp Γ .f64) (ρ : Env Γ) :
@@ -79,7 +79,7 @@ theorem lkKerNIR_evalM (m : Mode) (W : Words) {Γ : List Ty} (v : Exp Γ .f64) (
 /-- The logarithm of base `W` without FMA, with the slow program `f`. -/
 def logFnN (W : Words) (f : Fn1) (slow name : String) : Fn1 where
   name := name
-  body := .let_ (.bits (v# 0))
+  body := .let_ "" (.bits (v# 0))
     (.ite (.expect lkPosIR true) (bracketIR (lkKerNIR W (.ext (v# 1))) lkHiIR (slowIR slow f (v# 3))) lkEndIR)
 
 /-- **The program in the mode `m` is the model.** -/
@@ -92,7 +92,7 @@ theorem logFnN_runM (m : Mode) (W : Words) (f : Fn1) (slow name : String) :
   have hp : lkPosIR.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons (wordF x) (.cons x .nil)) =
       lkPos x := rfl
   have e : ∀ (t : Exp [.u32, .f32] .bool) (a b : Exp [.u32, .f32] .f32),
-      (Fn1.mk name (.let_ (.bits (v# 0)) (.ite (.expect t true) a b))).runM m x =
+      (Fn1.mk name (.let_ "" (.bits (v# 0)) (.ite (.expect t true) a b))).runM m x =
         if t.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons (wordF x) (.cons x .nil)) then
           a.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons (wordF x) (.cons x .nil))
         else b.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons (wordF x) (.cons x .nil)) :=

@@ -38,14 +38,14 @@ def kerN10 (T : List (BitVec 64)) : M1Ker where
   x := .succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))
   ir := fun c =>
     -- s: [s, x]
-    .let_ (.add64 (.mul64 (v# 0) (.f64 wQInv10)) (.f64 wSH52))
+    .let_ "s" (.add64 (.mul64 (v# 0) (.f64 wQInv10)) (.f64 wSH52))
     -- k: [k, s, x]
-    (.let_ (.sub64 (v# 0) (.f64 wSH52))
+    (.let_ "k" (.sub64 (v# 0) (.f64 wSH52))
     -- y: [y, k, s, x]
-    (.let_ (.mul64 (.sub64 (.sub64 (v# 2) (.mul64 (v# 0) (.f64 wPnL2H10))) (.mul64 (v# 0) (.f64 wPnL2L10)))
+    (.let_ "y" (.mul64 (.sub64 (.sub64 (v# 2) (.mul64 (v# 0) (.f64 wPnL2H10))) (.mul64 (v# 0) (.f64 wPnL2L10)))
         (.f64 wLn10))
     -- v: [v, y, k, s, x]
-    (.let_ (.bits64 (v# 2)) (kerNIR T c))))
+    (.let_ "v" (.bits64 (v# 2)) (kerNIR T c))))
   env := fun x =>
     let s := x * d64 wQInv10 + d64 wSH52
     let k := s - d64 wSH52

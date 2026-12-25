@@ -1072,6 +1072,21 @@ static inline double mathri_double(uint64_t u) {
   return v.f;
 }
 
+/* Conditions as words: 1 or 0, all ones or 0; mathri_nbitK and mathri_nmask32 of the condition's
+   negation, mathri_not. */
+#define mathri_bit32(c) ((uint32_t)(c))
+#define mathri_bit64(c) ((uint64_t)(c))
+#define mathri_nbit32(c) ((uint32_t)!(c))
+#define mathri_nbit64(c) ((uint64_t)!(c))
+#define mathri_mask32(c) (0 - (uint32_t)(c))
+#define mathri_nmask32(c) ((uint32_t)(c) - 1)
+#define mathri_not(c) (!(c))
+/* The double of a word with its sign flipped or cleared, and the word of a double without its sign,
+   the sign changed in the register of the double. */
+#define mathri_ndouble(u) (-mathri_double(u))
+#define mathri_adouble(u) mathri_fabs(mathri_double(u))
+#define mathri_abits64(v) mathri_bits64(mathri_fabs(v))
+
 /* The identity, opaque to the optimizer (IR `opq64`): keeps the compiler from packing independent
    scalar lines into vectors (SLP), whose lane moves cost latency. */
 static inline MATHRI_ALWAYS_INLINE double mathri_opq64(double a) {

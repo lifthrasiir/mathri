@@ -32,7 +32,7 @@ def gHor (c : ℕ × ℕ × ℕ) (u : List ℕ) : List ℕ → Gen (List ℕ)
   | [] => constLimbs 0 6
   | [a] => constLimbs a 6
   | a :: a' :: cs => do
-      let h ← gHor c u (a' :: cs)
+      let h ⇐ gHor c u (a' :: cs)
       let p ← gMulShr c u h 5 30 7
       let k ← constLimbs a 7
       let t ← gSubSat c k p
@@ -75,14 +75,20 @@ private theorem gHor_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {u : List 
 
 /-- The body of `gTheta`: `θ(X, Y)` from `X` at the words `0 … 5` and `Y` at `6 … 11`. -/
 def gThetaBody (D : ArcAccData) : Gen (List ℕ) := do
-  let c ← gCst
-  let r ← gRot D c (List.range' 0 6) (List.range' 6 6)
-  let R0 ← gSeed c D.RD r.2.2.1 7
-  let R ← gRecIter c r.2.2.1 4 R0
-  let rr ← gMulShr c r.2.2.2 R 6 7 6
-  let u ← gMulShr c rr rr 5 30 6
-  let h ← gHor c u D.C
-  let m ← gMulShr c rr h 5 30 6
+  let c ⇐ Gen.noted
+      "theta = atan(Y/X)*F, F = 2^190: rotate, then the series of the small angle."
+      gCst
+  let r ⇐ gRot D c (List.range' 0 6) (List.range' 6 6)
+  let R0 ⇐ Gen.noted
+      "R = 1/Dd (scaled): a table seed and four Newton steps."
+      (gSeed c D.RD r.2.2.1 7)
+  let R ⇐ gRecIter c r.2.2.1 4 R0
+  let rr ⇐ Gen.noted "rr = (Y1/X1)*F" (gMulShr c r.2.2.2 R 6 7 6)
+  let u ⇐ Gen.noted
+      "atan(rr/F)*F = rr*h/F, h the series in u = rr^2/F up to the r^21 term (Horner)."
+    (gMulShr c rr rr 5 30 6)
+  let h ⇐ gHor c u D.C
+  let m ⇐ Gen.noted "theta = T[j] + rr*h/F" (gMulShr c rr h 5 30 6)
   gAdd c r.2.1 m
 
 theorem e190 : (2 : ℕ) ^ (32 * 5 + 30) = aF := by norm_num [aF]
@@ -150,6 +156,7 @@ private theorem gThetaBody_spec {D : ArcAccData} (hD : ArcLinOK D = true) {Xv Yv
 `Y ≤ X`, the 7 limbs of `arcTheta D X Y`. -/
 def gTheta (D : ArcAccData) (X Y : List ℕ) : Gen (List ℕ) :=
   Gen.call "arc_theta" .dontCare (6 + 6) (gThetaBody D) (X ++ Y)
+    (params := ["x0", "x1", "x2", "x3", "x4", "x5", "y0", "y1", "y2", "y3", "y4", "y5"])
 
 theorem gTheta_spec (ρ₀ : Env Γ₀) {D : ArcAccData} (hD : ArcLinOK D = true) {X Y : List ℕ} {Xv Yv : ℕ}
     (hX : aF ≤ Xv) (hX2 : Xv < 2 * aF) (hYX : Yv ≤ Xv) :

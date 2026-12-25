@@ -25,7 +25,7 @@ Build contract, enforced by `c/prelude.h` where C can see it:
 * conversions round like IEEE 754 convertFormat and convertFromInt (C99 Annex F; `mathri_f2d`,
   `mathri_d2f`, `mathri_i2f`, `mathri_i2d`, one instruction on x86-64 and AArch64).
 * unary `-` on a `double` is IEEE 754 negate, which flips the sign bit and nothing else (Annex F),
-  so `ofBits64 (w ^ 0x8000…)` prints as `-mathri_double(w)`.
+  so `mathri_ndouble(w)` is `-mathri_double(w)`.
 
 The output calls no library function (`nm -u` of the object is empty) except where a program can
 fail (`fail`, below): bits move through a union,
@@ -48,19 +48,17 @@ Lets become `const` locals, and a let whose variable no printed code reads is dr
 printed first, so a chain of dead lets goes as a whole). A table becomes a `static const` array
 of the file, one per distinct table, its entries in the narrowest unsigned type that holds them
 (`table`); the pools of binary32 and binary64 constants that are not cheap to write in place are
-`static const` arrays at the top of the function (`f32K`, `f64K`). A conditional whose arms are
-cheap (`cheap`, `cheapMax`: a few operations on words, signs and bit casts) is a select, also where
-it is nested or yields a tuple: `mathri_sel…` of `c/prelude.h`, which is the target's select
-instruction and never a branch, whatever the compiler. On a comparison it takes the operands and
-compares itself (`selE`), so a `let` of a comparison is not a local but the comparison, repeated
-where it is read (`isCmp`). Any other conditional, and one whose condition the program calls
-predictable (`expect`) or that is (a test for a subnormal operand, `isTiny`; a choice that gives a NaN,
-`isNaNK`), is `if`/`else`, with a `return` in each arm in tail position and otherwise
-assigning a local, so that only the arm taken does its work (every node is pure, so the choice
-changes the work done, not the result). In a slow path (`Inline.cold`; not
-in its `Inline.dontCare` helpers, whose choices may be on bits nothing predicts, such as those of a
-quotient) neighbouring cheap choices on
-one condition are one `if` (`mergeSel`), and one alone is a select.
+`static const` arrays at the top of the function (`f32K`, `f64K`).
+
+What is printed is not the program but `Lower.lower` of it, which has the operations with C forms of
+their own as `prim` nodes and is proved to mean the same: which conditionals are selects, and which
+patterns are one operation, is decided there. A conditional (`ite`) is `if`/`else` here, with a
+`return` in each arm in tail position and otherwise assigning a local, so that only the arm taken
+does its work; between truth values at hand it is `?:`.
+
+A variable has the name the program gives it, with a suffix `_1`, `_2`, … where the function has it
+already (`nameVar`); one without a name is `v0`, `v1`, …. A remark (`note`) is a comment above the
+statement that computes its expression (`remLines`).
 
 `flag k a e` is a statement `mathri_flag_K_f(a);` (`_d` for binary64) before the statements of `e`, so a
 conditional with it in an arm is an `if`/`else`, and it runs only in the arm taken. Its operation
@@ -79,6 +77,7 @@ module
 
 public import Mathri.IR
 public import Mathri.IR.IntervalN
+public import Mathri.Emit.Lower
 
 @[expose] public section
 
@@ -188,12 +187,12 @@ def _root_.Mathri.IR.Exp.fp {Γ : List Ty} {t : Ty} : Exp Γ t → UInt64
   | .expect a v => mixs [28, a.fp, hash v]
   | .zext a => mixs [29, a.fp]
   | .trunc a => mixs [30, a.fp]
-  | @Exp.table _ n ws i => mixs [31, i.fp, hash n, hash (ws.map (·.toNat))]
+  | @Exp.table _ n name ws i => mixs [31, i.fp, hash n, hash (ws.map (·.toNat)), hash name]
   | .cvt a => mixs [32, a.fp]
   | .lt a b => mixs [33, a.fp, b.fp]
   | .lt64 a b => mixs [34, a.fp, b.fp]
   | .ite c a b => mixs [35, c.fp, a.fp, b.fp]
-  | .let_ a b => mixs [36, a.fp, b.fp]
+  | .let_ nm a b => mixs [36, a.fp, b.fp, hash nm]
   | .f64 w => mixs [37, hash w]
   | .add64 a b => mixs [38, a.fp, b.fp]
   | .sub64 a b => mixs [39, a.fp, b.fp]
@@ -212,9 +211,11 @@ def _root_.Mathri.IR.Exp.fp {Γ : List Ty} {t : Ty} : Exp Γ t → UInt64
   | .flag k a e => mixs [52, a.fp, e.fp, hash (reprStr k)]
   | .tnil => mixs [53]
   | .tcons a b => mixs [54, a.fp, b.fp]
-  | .unpack a b => mixs [55, a.fp, b.fp]
-  | @Exp.call _ ps t name hint body args =>
-    mixs [56, body.fp, args.fp, hash name, hash (reprStr hint ++ reprStr ps ++ reprStr t)]
+  | .unpack a b nms => mixs [55, a.fp, b.fp, hash nms]
+  | @Exp.call _ ps t name hint body args params =>
+    mixs [56, body.fp, args.fp, hash name, hash (reprStr hint ++ reprStr ps ++ reprStr t), hash params]
+  | @Exp.prim _ ps t p args => mixs [59, args.fp, hash p.name, hash p.imms, hash (reprStr ps ++ reprStr t)]
+  | .note n e => mixs [60, e.fp, hash n.key, hash n.vals, hash n.text]
   | .fail a => mixs [57, a.fp]
 
 /-- A function or table of the file, printed once. -/
@@ -251,6 +252,13 @@ def Fun.text (f : Fun) : String := f.struct_ ++ s!"static {f.attr}{f.proto}{f.bo
 /-- The functions of a file printed so far, each after those it names. -/
 abbrev Funs := Array Fun
 
+/-- The names of the library's tables (`Exp.table`): of each content (`tabId`), and the content of
+each name: two names for one content and one name for two are errors. The library's are in
+`Mathri.Registry.tables`; a program may name one too (`Exp.table`), which must agree. -/
+structure TabNames where
+  name : Std.HashMap UInt64 String := {}
+  key : Std.HashMap String UInt64 := {}
+
 /-- The printer's state: the next fresh name, and what it printed so far. -/
 structure St where
   n : Nat := 0
@@ -266,8 +274,6 @@ structure St where
   bnd : Std.HashMap String Nat := {}
   /-- The largest values of the named words (`maxBy`). -/
   vmax : Std.HashMap String Nat := {}
-  /-- The scalar printer's named right shifts of names: what is shifted, and by how much (`lowOf`). -/
-  shr : Std.HashMap String (String × Nat) := {}
   /-- The vector printer's masks of 64-bit lanes (`mv_mdxL`), by name or expression; every other
   mask is of 32-bit lanes (`mv_mxL`). -/
   md : Std.HashSet String := {}
@@ -275,22 +281,162 @@ structure St where
   sk : Array String := #[]
   /-- The scalar printer's pool of binary64 constants of the function: their literals (`f64K`). -/
   dk : Array String := #[]
-  /-- The function being printed is a slow path (`Inline.cold`): neighbouring choices on one
-  condition are one branch (`mergeSel`). -/
-  cold : Bool := false
-  /-- The scalar printer's names of what has a name already: a word that is another one, or the word
-  of a float (`rootOf`). -/
-  same : Std.HashMap String String := {}
-  /-- The scalar printer's bounds on words, from the branches around the code being printed: the word
-  (`rootOf`), its least and its largest value (`decided`). -/
-  known : List (String × Nat × Nat) := []
+  /-- The names given in the function being printed. -/
+  taken : Std.HashSet String := {}
+  /-- Those the printer made up (`fresh`), which a name of the program may replace (`rename`). -/
+  autos : Std.HashSet String := {}
+  /-- The names of the tables, for the whole library. -/
+  tabs : TabNames := {}
+  /-- The text of the remarks right above the expression being printed (`noteLines`). -/
+  rem? : Option String := none
 
 abbrev M := StateT St (Except String)
 
-def fresh : M String := do
+/-- What a C variable cannot be called: the keywords, what `<math.h>` and `<complex.h>` may define as
+macros, and the printer's own names in a function (`skPool`, `St.vk`). -/
+def reserved (v : String) : Bool :=
+  ["auto", "break", "case", "char", "const", "continue", "default", "do", "double", "else", "enum",
+    "extern", "float", "for", "goto", "if", "inline", "int", "long", "register", "restrict", "return",
+    "short", "signed", "sizeof", "static", "struct", "switch", "typedef", "union", "unsigned", "void",
+    "volatile", "while", "asm", "typeof", "bool", "true", "false", "nullptr", "constexpr", "alignas",
+    "alignof", "I", "NULL", "NAN", "INFINITY", "HUGE_VAL", "linux", "unix", "k_f32", "k_f64", "k_f32_tab",
+    "k_f64_tab"].contains v ||
+    ["kf", "kd", "mathri_", "MATHRI_", "mv_", "M_"].any fun p => v.startsWith p &&
+      (p.length > 2 || (v.drop p.length).toString.all (·.isDigit))
+
+/-- The name `nm` as a C identifier: a prime is a `p`, any other character C has not is left out. -/
+def cIdent (nm : String) : String :=
+  let s := (nm.map fun c => if c == '\'' then 'p' else c).toList.filter fun c => c.isAlphanum || c == '_'
+  String.ofList (s.dropWhile fun c => !c.isAlpha)
+
+/-- Take the name `v` in the function being printed. -/
+def take (v : String) : M String := do
+  modify fun st => { st with taken := st.taken.insert v }
+  return v
+
+/-- A name of the printer's own: `v0`, `v1`, … -/
+partial def fresh : M String := do
   let st ← get
   set { st with n := st.n + 1 }
-  return s!"v{st.n}"
+  let v := s!"v{st.n}"
+  if st.taken.contains v then fresh else
+    modify fun st => { st with autos := st.autos.insert v }
+    take v
+
+/-- The C name of a variable that the program calls `nm`: `nm`, or `nm_1`, `nm_2`, … when that is
+taken in the function; one of the printer's own if `nm` is empty. -/
+def nameVar (nm : String) : M String := do
+  let nm := cIdent nm
+  if nm.isEmpty then return ← fresh
+  let taken := (← get).taken
+  let nm := if reserved nm then nm ++ "_" else nm
+  if !taken.contains nm then return ← take nm
+  let rec go (fuel k : Nat) : String :=
+    match fuel with
+    | 0 => s!"{nm}_{k}"
+    | f + 1 => if taken.contains s!"{nm}_{k}" then go f (k + 1) else s!"{nm}_{k}"
+  take (go (taken.size + 1) 1)
+
+/-- The names of `n` components of a variable called `nm`: `nm` alone, `nm0`, `nm1`, … for several. -/
+def nameVars (nm : String) (n : Nat) : M (List String) :=
+  if n = 1 then return [← nameVar nm]
+  else (List.range n).mapM fun i => nameVar (if nm.isEmpty then "" else s!"{nm}{i}")
+
+/-- The names of the scalar components of a tuple of types `ts` whose components are called `nms`. -/
+def leafNames (ts : List Ty) (nms : List String) : List String :=
+  (ts.zip (List.range ts.length)).flatMap fun (t, i) =>
+    let nm := nms.getD i ""
+    let k := t.leaves.length
+    if k = 1 || nm.isEmpty then List.replicate k nm else (List.range k).map (s!"{nm}{·}")
+
+/-- The names of the `n` parameters of the function `fn`, called `params`. Without names, the only
+parameter is `x`, and several are `p0`, `p1`, …. -/
+def paramNames (fn : String) (params : List String) (n : Nat) : M (List String) := do
+  if !params.isEmpty && params.length != n then
+    throw s!"'{fn}': {params.length} names for {n} parameters"
+  (List.range n).mapM fun i => nameVar (match params[i]? with
+    | some p => if p.isEmpty then s!"p{i}" else p
+    | none => if n = 1 then "x" else s!"p{i}")
+
+/-- `s` with every identifier `v` replaced by `w`. -/
+def replaceIdent (v w s : String) : String := Id.run do
+  if (s.splitOn v).length ≤ 1 then return s
+  let mut out := ""
+  let mut cur := ""
+  for c in s.toList do
+    if c.isAlphanum || c == '_' then cur := cur.push c
+    else
+      out := (out ++ if cur == v then w else cur).push c
+      cur := ""
+  return out ++ if cur == v then w else cur
+
+/-- Whether a line is a comment or empty: no code. -/
+def isRem (l : String) : Bool :=
+  let l := l.trimAscii.toString
+  l.isEmpty || l.startsWith "//"
+
+/-- Whether the statements `s` do nothing. -/
+def noCode (s : Array String) : Bool := s.all isRem
+
+/-- The lines of a comment: each line of the text as `//` lines of at most 90 columns, an empty line
+as an empty line. -/
+def remLines (text : String) : Array String := Id.run do
+  let mut out := #[]
+  for l in text.splitOn "\n" do
+    let mut cur := ""
+    for w in l.splitOn " " do
+      if w.isEmpty then continue
+      if !cur.isEmpty && cur.length + w.length + 4 > 90 then
+        out := out.push s!"// {cur}"
+        cur := w
+      else cur := if cur.isEmpty then w else s!"{cur} {w}"
+    -- a backslash at the end of a line would continue the comment
+    while cur.endsWith "\\" do cur := (cur.dropEnd 1).toString
+    out := out.push (if cur.isEmpty then "" else s!"// {cur}")
+  return out
+
+/-- Whether an expression starts with a remark. -/
+def _root_.Mathri.IR.Exp.startsNote {Γ : List Ty} {t : Ty} : Exp Γ t → Bool
+  | .note _ _ => true
+  | _ => false
+
+/-- The text `a` with that of the remark right below it, `b`: on the same line when `a` ends in a
+line that the width of the Lean source broke (60 columns or more), as a new line otherwise. -/
+def joinRem (a b : String) : String :=
+  if a.isEmpty then b
+  else if ((a.splitOn "\n").getLast!).length ≥ 60 && !b.startsWith "\n" then s!"{a} {b}"
+  else s!"{a}\n{b}"
+
+/-- What a remark prints above the statements of its expression (`Exp.note`): nothing when that
+starts with a remark (`more`), which then prints both. The mark of the lowering for a choice that is
+to be a branch (`Lower.branch`) is no text of the C. -/
+def noteLines (n : Note) (more : Bool) : M (Array String) := do
+  if n.key == "branch" && !more then
+    let text := (← get).rem?
+    modify fun st => { st with rem? := none }
+    return (text.map remLines).getD #[]
+  if n.key == "branch" then return #[]
+  if n.key != "rem" then throw s!"unknown remark '{n.key}'"
+  let text := match (← get).rem? with
+    | some a => joinRem a n.text
+    | none => n.text
+  modify fun st => { st with rem? := if more then some text else none }
+  return if more then #[] else remLines text
+
+/-- The statements of a function, without empty lines where a block starts or ends, or in a row. -/
+def tidy (ls : Array String) : Array String := Id.run do
+  let mut out : Array String := #[]
+  let mut gap := false
+  for l in ls do
+    let t := l.trimAscii.toString
+    if t.isEmpty then gap := true
+    else
+      if gap && !t.startsWith "}" then
+        if let some p := out.back? then
+          if !p.endsWith "{" then out := out.push ""
+      gap := false
+      out := out.push l
+  return out
 
 /-- Record that the function being printed names the function or table `name` of `funs`. -/
 def noteRef (name : String) : M Unit :=
@@ -331,28 +477,50 @@ def tabInit (ws : List Nat) : String := Id.run do
   lines := lines.push cur
   return "{\n" ++ "\n".intercalate lines.toList ++ "\n}"
 
-/-- The C name of the `static const` table of `len` entries `ws` of `w` bits, printed once in the
-file: a `funs` entry, so that it comes before the first function that reads it, and with every
-program that does (`MathriEmit.calls`, through `Fun.refs`). Its name `tab_<h>` comes from a hash of
-its contents, so that it does not change when other tables come or go. -/
-def table (w len : Nat) (ws : List Nat) : M String := do
-  -- the initializer once: comparing whole texts, each rebuilt from `ws`, was quadratic
+/-- The key of a table's contents, `len` entries `ws` of `w` bits, and its initializer. -/
+def tabKey (w len : Nat) (ws : List Nat) : UInt64 × String :=
   let init := tabInit ws
-  let body := s!" = {init};\n"
-  let proto (n : String) := s!"const uint{w}_t mathri_{n}[{len}]"
-  let tab (n : String) : Fun := { name := n, proto := proto n, body }
+  (hash s!"{w} {len} {init}", init)
+
+/-- The identity of a table's contents, whatever the width it is kept in. -/
+def tabId (ws : List Nat) : UInt64 := hash s!"{ws.length} {hash ws}"
+
+/-- Record that the table of the contents `h` (`tabId`) is called `name`. -/
+def TabNames.add (T : TabNames) (h : UInt64) (name : String) : Except String TabNames := do
+  if !(name.all fun c => c.isAlphanum || c == '_') || name.startsWith "tab_" || name.startsWith "mathri_" then
+    throw s!"table name '{name}': an identifier, to which the printer adds mathri_tab_"
+  if let some g := T.name.get? h then
+    if g != name then throw s!"one table with two names: '{g}' and '{name}'"
+  if let some k := T.key.get? name then
+    if k != h then throw s!"two tables named '{name}'"
+  return { name := T.name.insert h name, key := T.key.insert name h }
+
+/-- The names of a list of tables. -/
+def TabNames.ofList (l : List (String × List Nat)) : Except String TabNames :=
+  l.foldlM (fun T (nm, ws) => T.add (tabId ws) nm) {}
+
+/-- The C name of the `static const` table of `len` entries `ws` of `w` bits, called `nm` where it is
+read, printed once in the file: a `funs` entry, so that it comes before the first function that reads
+it, and with every program that does (`MathriEmit.calls`, through `Fun.refs`). It is `tab_<name>`
+with the table's name (`TabNames`), or a hash of the contents if it has none, so that it does not
+change when other tables come or go. -/
+def table (nm : String) (w len : Nat) (ws : List Nat) : M String := do
+  -- the initializer once: comparing whole texts, each rebuilt from `ws`, was quadratic
+  let (h, init) := tabKey w len ws
+  -- the vector printer keeps 8- and 16-bit tables in 32 bits (its gathers read words)
+  let wide := w == 32 && tabWidth 64 ws true < 32
+  if !nm.isEmpty then
+    let T ← liftM (m := Except String) ((← get).tabs.add (tabId ws) nm)
+    modify ({ · with tabs := T })
   let st ← get
-  if let some f := st.funs.find? fun f =>
-      f.hint.isNone && f.body == body && f.proto == proto f.name && f.struct_.isEmpty then
-    noteRef f.name
-    return s!"mathri_{f.name}"
-  let h := hash s!"{w} {len} {init}"
-  let hex := String.ofList (Nat.toDigits 16 (h.toNat % 2 ^ 32 + 2 ^ 32)) |>.drop 1
-  -- a clash of two hashes (not seen) gets a suffix
-  let taken (n : String) := st.funs.any (·.name == n)
-  let n := (List.range 100).map (fun k => if k = 0 then s!"tab_{hex}" else s!"tab_{hex}_{k}")
-    |>.find? (!taken ·) |>.getD s!"tab_{hex}_x"
-  set { st with funs := st.funs.push (tab n) }
+  let n := match st.tabs.name.get? (tabId ws) with
+    | some n => if wide then s!"tab_{n}_w32" else s!"tab_{n}"
+    | none => "tab_" ++ (String.ofList (Nat.toDigits 16 (h.toNat % 2 ^ 32 + 2 ^ 32)) |>.drop 1).toString
+  let body := s!" = {init};\n"
+  let proto := s!"const uint{w}_t mathri_{n}[{len}]"
+  match st.funs.find? (·.name == n) with
+  | some f => if f.body != body || f.proto != proto then throw s!"two tables named '{n}'"
+  | none => set { st with funs := st.funs.push { name := n, proto, body } }
   noteRef n
   return s!"mathri_{n}"
 
@@ -430,14 +598,6 @@ The printer writes an operator's operands without parentheses where C parses the
 and it writes a word literal without suffix where C's conversions give the word its value
 (`CE.typed`). -/
 
-/-- A comparison as the selects of `c/prelude.h` take it, `mathri_selT_OPK(x, y, a, b)`: the operation
-and the type of its operands (`ltf`, `ltd`, `lt32`, `lt64`, `eq32`, `eq64`), and the operands. The
-test of a word's sign bit is `pos32` or `pos64`, true if it is clear, `y` empty. -/
-structure Cmp where
-  op : String
-  x : String
-  y : String
-
 /-- A printed C expression. -/
 structure CE where
   /-- Its text. -/
@@ -454,16 +614,6 @@ structure CE where
   typed : Bool := true
   /-- The value of a word literal printed without suffix. -/
   lit : Option Nat := none
-  /-- The comparison it is, so that a choice on it compares and selects in one (`selE`). -/
-  cmp : Option Cmp := none
-  /-- The value the program says it usually has (`expect`): a choice on it is an `if`. -/
-  usual : Option Bool := none
-  /-- The variables it reads, for a comparison put where its variable stood (`inlineCmp`). -/
-  deps : Std.HashSet String := {}
-  /-- For a value given the sign of a word (`mathri_xsgnT_K(v, w)`): `T_K`, `v` and `w`. -/
-  sgn : Option (String × String × String) := none
-  /-- For a select: its condition, as text and as a comparison, and its two arms (`choice`). -/
-  pick : Option (String × Option Cmp × String × String) := none
 
 /-- The binding strength of an infix operator: C's precedence, higher binds tighter. -/
 def prec : String → Nat
@@ -560,8 +710,9 @@ partial def boundBy {α : Type} (nm : α → String) {Γ : List Ty} {t : Ty} :
   | @Exp.shrv _ n a _, ns => return min n (← boundBy nm a ns)
   | .zext a, ns => return min 32 (← boundBy nm a ns)
   | .trunc a, ns => return min 32 (← boundBy nm a ns)
-  | @Exp.table _ n ws _, _ => return min n (ws.foldl (fun m w => max m (bitLen w.toNat)) 0)
+  | @Exp.table _ n _ ws _, _ => return min n (ws.foldl (fun m w => max m (bitLen w.toNat)) 0)
   | @Exp.ite _ _ _ a b, ns => return max (← boundBy nm a ns) (← boundBy nm b ns)
+  | .note _ a, ns => boundBy nm a ns
   | _, _ => return match t with | .bv n => n | _ => 64
 
 /-- Record a bound for a named word. -/
@@ -599,30 +750,14 @@ partial def maxBy {α : Type} (nm : α → String) {Γ : List Ty} {t : Ty} :
   | .shrv a _, ns => maxBy nm a ns
   | .zext a, ns => maxBy nm a ns
   | .trunc a, ns => return min (2 ^ 32 - 1) (← maxBy nm a ns)
-  | .table ws _, _ => return ws.foldl (fun m w => max m w.toNat) 0
+  | .table _ ws _, _ => return ws.foldl (fun m w => max m w.toNat) 0
   | .ite _ a b, ns => return max (← maxBy nm a ns) (← maxBy nm b ns)
+  | .note _ a, ns => maxBy nm a ns
   | _, _ => return match t with | .bv n => 2 ^ n - 1 | _ => 0
 
 /-- Record the largest value of a named word. -/
 def noteMax (v : String) (m : Nat) : M Unit :=
   modify fun st => { st with vmax := st.vmax.insert v m }
-
-/-- The name of a variable of one component. -/
-def nameOf {Γ : List Ty} {t : Ty} : Exp Γ t → List (List CE) → Option String
-  | .var i, ns => match ns.getD (Var.idx i) [] with | [v] => some v.s | _ => none
-  | _, _ => none
-
-/-- `k` if `a - b` is the low `k` bits of the 64-bit word `a`, `32 < k`: `b` is `(a >> k) << k`, the
-shift possibly named before. As `&` with a constant it needs `mathri_low64`, and compilers see it. -/
-def lowOf {Γ : List Ty} (n : Nat) (a b : Exp Γ (.bv n)) (ns : List (List CE)) : M (Option Nat) := do
-  let some v := nameOf a ns | return none
-  let .shl e k := b | return none
-  if n ≠ 64 || k ≤ 32 then return none
-  let sh := match e with
-    | .shr x j => (nameOf x ns).map (·, j)
-    | _ => none
-  let sh := sh <|> ((nameOf e ns).bind (← get).shr.get?)
-  return if sh == some (v, k) then some k else none
 
 /-- A shift of a word of `n` bits by the word `k`, modulo `n`: `k` goes unmasked when its largest
 value `m` (`maxBy`) is below `n`. -/
@@ -632,122 +767,15 @@ def shiftV (n : Nat) (o : String) (a k : CE) (m : Nat) : M CE := do
   let k := if m < n then k else binE "&" k { s := toString (n - 1), typed := false, lit := some (n - 1) } (typed := k.typed)
   return binE o (typedAs n a) k
 
-def indent (xs : Array String) : Array String := xs.map ("  " ++ ·)
+def indent (xs : Array String) : Array String := xs.map fun l => if l.isEmpty then l else "  " ++ l
 
-/-- Whether `e` is the constant NaN, or has one among its components. A program gives it for an
-invalid operand, or for a value it could not decide: the choice that gives it is predictable, so it
-is an `if`, and the result does not wait for its condition. -/
-def isNaNK {Γ : List Ty} {t : Ty} : Exp Γ t → Bool
-  | .f32 w => decide (0x7f800000 < w % 2 ^ 31)
-  | .f64 w => decide (0x7ff0000000000000 < w % 2 ^ 63)
-  | .ofBits (.word w) => decide (0x7f800000 < w.toNat % 2 ^ 31)
-  | .ofBits64 (.word w) => decide (0x7ff0000000000000 < w.toNat % 2 ^ 63)
-  | .tcons a b => isNaNK a || isNaNK b
-  | _ => false
-
-/-- Whether `e` is a constant. -/
-def isConstK {Γ : List Ty} {t : Ty} : Exp Γ t → Bool
-  | .f32 _ | .f64 _ | .word _ | .ofBits (.word _) | .ofBits64 (.word _) => true
-  | .tcons a b => isConstK a && isConstK b
-  | .tnil => true
-  | _ => false
-
-/-- The operations of an expression that costs little and that nothing forbids to evaluate where its
-value is not used, `none` for any other: no call, table, multiplication or floating-point arithmetic
-or comparison (they raise flags), only words, bit casts, signs and choices among such. A choice
-between two such arms is printed as a select (`mathri_sel…`), never as an `if`. -/
-def cheap {Γ : List Ty} {t : Ty} : Exp Γ t → Option Nat
-  | .var _ | .f32 _ | .word _ | .f64 _ | .tnil | .bconst _ => some 0
-  | .xor a b | .and a b | .or a b | .iadd a b | .isub a b | .ult a b | .eq a b =>
-    return (← cheap a) + (← cheap b) + 1
-  | .tcons a b | .let_ a b => return (← cheap a) + (← cheap b)
-  | .neg a | .abs a | .neg64 a | .bits a | .ofBits a | .bits64 a | .ofBits64 a | .shl a _ | .shr a _
-  | .zext a | .trunc a => return (← cheap a) + 1
-  | .ite c a b => if isNaNK a || isNaNK b then none else
-    return (← cheap c) + (← cheap a) + (← cheap b) + 1
-  | _ => none
-
-/-- The most operations the two arms of a choice printed as a select may have together. -/
-def cheapMax : Nat := 8
-
-/-- The select of `c/prelude.h` for a component of type `t`, if there is one. -/
-def selName : Ty → Option String
-  | .f32 => some "mathri_self"
-  | .f64 => some "mathri_seld"
-  | .bv 32 => some "mathri_sel32"
-  | .bv 64 => some "mathri_sel64"
-  | _ => none
-
-/-- The comparison of two `n`-bit words for a select, if there is one of that width. -/
-def wcmp (op : String) (n : Nat) (x y : CE) : Option Cmp :=
-  if n != 32 && n != 64 then none
-  else if op == "lt" && (y.s == s!"UINT64_C({natLit (2 ^ (n - 1))})" || y.lit == some (2 ^ (n - 1))) then
-    some ⟨s!"pos{n}", x.s, ""⟩
-  else some ⟨s!"{op}{n}", x.s, y.s⟩
+/-- An expression without the remarks around it. -/
+def _root_.Mathri.IR.Exp.bare {Γ : List Ty} {t : Ty} : Exp Γ t → Exp Γ t
+  | .note _ e => e.bare
+  | e => e
 
 /-- A C expression that is a name or a member of one: copying it costs nothing. -/
 def isAtom (x : String) : Bool := !x.isEmpty && x.all fun c => c.isAlphanum || c == '_' || c == '.'
-
-/-- The choice `c ? x : y` as the select `f` (`selName`): on a comparison, of its operands. The larger
-or the smaller of two numbers, a value or its negation, and a choice on a word's parity have forms
-of their own, shorter on x86. -/
-def selE1 (f : String) (c x y : CE) : CE :=
-  let t := (f.drop "mathri_sel".length).toString
-  let float := t == "f" || t == "d"
-  let general : CE := match c.cmp with
-    | some ⟨op, u, ""⟩ => { s := s!"{f}_{op}({u}, {x.s}, {y.s})" }
-    | some k => { s := s!"{f}_{k.op}({k.x}, {k.y}, {x.s}, {y.s})" }
-    | none => { s := s!"{f}({c.s}, {x.s}, {y.s})" }
-  match c.cmp with
-  | none => general
-  | some ⟨op, u, v⟩ =>
-    let neg (a b : CE) : Bool := float && isAtom b.s && a.s == s!"-{b.s}"
-    if v.isEmpty then
-      let k := op.drop "pos".length
-      let xsgn (v : String) : CE := { s := s!"mathri_xsgn{t}_{k}({v}, {u})", sgn := some (s!"{t}_{k}", v, u) }
-      if neg y x || neg x y then xsgn x.s
-      else general
-    else if float && op == s!"lt{t}" && x.s == v && y.s == u then { s := s!"mathri_max{t}({u}, {v})" }
-    else if float && op == s!"lt{t}" && x.s == u && y.s == v then { s := s!"mathri_min{t}({u}, {v})" }
-    else if op.startsWith "eq" && v == "0" && u.endsWith " & 1" && isAtom (u.dropEnd 4).toString then
-      { s := s!"{f}_even{op.drop 2}({u.dropEnd 4}, {x.s}, {y.s})" }
-    else if neg x y then { s := s!"mathri_neg{t}_{op}({u}, {v}, {y.s})" }
-    else if neg y x then { s := s!"mathri_neg{t}_{op}({u}, {v}, {y.s})" }
-    else general
-
-/-- `selE1`; of two values given the sign of one word, the choice first and then the sign, once. -/
-def selE (f : String) (c x y : CE) : CE :=
-  match x.sgn, y.sgn with
-  | some (k, a, w), some (k', b, w') =>
-    if k == k' && w == w' then
-      { s := s!"mathri_xsgn{k}({(selE1 f c { s := a } { s := b }).s}, {w})" }
-    else selE1 f c x y
-  | _, _ => selE1 f c x y
-
-/-- Whether `e` is a comparison: its variable stands for the comparison itself, repeated where it is
-read, so that each select compares its operands (`selE`). They get names (`cmpAtom`). -/
-def isCmp {Γ : List Ty} {t : Ty} : Exp Γ t → Bool
-  | .lt _ _ | .lt64 _ _ | .ult _ _ | .eq _ _ => true
-  | _ => false
-
-/-- Whether `e` is the negation of a variable: it is written where it is read, so that a choice
-between a value and its negation shows as one (`selE`). -/
-def isNegVar {Γ : List Ty} {t : Ty} : Exp Γ t → Bool
-  | .neg (.var _) | .neg64 (.var _) => true
-  | _ => false
-
-/-- What a choice on `e` is told of it (`expect`). -/
-def usualOf {Γ : List Ty} {t : Ty} : Exp Γ t → Option Bool
-  | .expect _ v => some v
-  | _ => none
-
-/-- Whether a comparison asks if a word is below the smallest normal number of its format: a test for
-a subnormal operand, predictable as `expect` is. -/
-def isTiny (c : CE) : Bool :=
-  match c.cmp with
-  | some ⟨"lt64", _, y⟩ => y == s!"UINT64_C({natLit (2 ^ 52)})"
-  | some ⟨"lt32", _, y⟩ => y == natLit (2 ^ 23)
-  | _ => false
 
 /-- Whether the variable `n` (de Bruijn) occurs in the expression. -/
 def uses {Γ : List Ty} {t : Ty} : Exp Γ t → Nat → Bool
@@ -759,15 +787,15 @@ def uses {Γ : List Ty} {t : Ty} : Exp Γ t → Nat → Bool
   | .mul64 a b, n | .div64 a b, n => uses a n || uses b n
   | .fma a b c, n | .fma64 a b c, n | .ite a b c, n => uses a n || uses b n || uses c n
   | .neg a, n | .abs a, n | .bits a, n | .ofBits a, n | .shl a _, n | .shr a _, n | .zext a, n
-  | .trunc a, n | .table _ a, n | .cvt a, n | .ext a, n | .rnd a, n | .bits64 a, n
+  | .trunc a, n | .table _ _ a, n | .cvt a, n | .ext a, n | .rnd a, n | .bits64 a, n
   | .ofBits64 a, n | .cvt64 a, n | .neg64 a, n | .sqrt a, n | .sqrt64 a, n
-  | .opq64 a, n | .expect a _, n => uses a n
+  | .opq64 a, n | .expect a _, n | .prim _ a, n | .note _ a, n => uses a n
   | .flag _ a e, n => uses a n || uses e n
-  | .let_ e body, n => uses e n || uses body (n + 1)
+  | .let_ _ e body, n => uses e n || uses body (n + 1)
   | .tnil, _ => false
   | .tcons a b, n => uses a n || uses b n
-  | @Exp.unpack _ ts _ e body, n => uses e n || uses body (n + ts.length)
-  | .call _ _ _ args, n => uses args n
+  | @Exp.unpack _ ts _ e body _, n => uses e n || uses body (n + ts.length)
+  | .call _ _ _ args _, n => uses args n
   | .fail args, n => uses args n
 
 /-- The one C expression of a scalar. -/
@@ -777,150 +805,6 @@ def one {α : Type} (v : List α) : M α :=
   | _ => throw "a tuple where a scalar is expected"
 
 def tyM (t : Ty) : M String := liftM (m := Except String) (tyC t)
-
-/-- Whether the name `v` occurs in the C text `s`. -/
-def names (s v : String) : Bool :=
-  (s.splitOn v).length > 1 &&
-    ((s.map fun c => if c.isAlphanum || c == '_' then c else ' ').splitOn " ").contains v
-
-/-- A choice of a slow path, as `choice` leaves it among the statements for `mergeSel`: the type and
-the name it defines, the condition, the select, and the two arms. -/
-structure Pend where
-  ty : String
-  v : String
-  c : String
-  sel : String
-  x : String
-  y : String
-
-/-- The line that stands for a choice of a slow path until `mergeSel`: its fields after a mark that
-no C line has. -/
-def Pend.line (p : Pend) : String := "\x01".intercalate ["", p.ty, p.v, p.c, p.sel, p.x, p.y]
-
-/-- The choice a line stands for, and the line's indentation. -/
-def Pend.of? (l : String) : Option (String × Pend) :=
-  match l.splitOn "\x01" with
-  | [ind, ty, v, c, sel, x, y] => some (ind, { ty, v, c, sel, x, y })
-  | _ => none
-
-/-- Neighbouring choices, as C: several on one condition are one `if` that assigns them all, and one
-alone is a select. -/
-def Pend.print (ind : String) (ps : Array Pend) : Array String :=
-  if h : ps.size = 0 then #[] else
-  if ps.size = 1 then #[s!"{ind}const {ps[0].ty} {ps[0].v} = {ps[0].sel};"] else
-    ps.map (fun p => s!"{ind}{p.ty} {p.v};") ++ #[s!"{ind}if ({ps[0].c}) \{"] ++
-      ps.map (fun p => s!"{ind}  {p.v} = {p.x};") ++ #[s!"{ind}} else \{"] ++
-      ps.map (fun p => s!"{ind}  {p.v} = {p.y};") ++ #[s!"{ind}}"]
-
-/-- Print the choices of a slow path (`Pend`) among its statements `ls`. Those that follow each other
-on the same condition, none reading another, become one `if`, a branch: in the word programs a
-choice between two numbers is one per limb, and as many selects cost more than the branch, which a
-slow path seldom mispredicts often enough to matter. A name that only renames a choice
-(`const T w = v;`) takes its place. -/
-def mergeSel (ls : Array String) : Array String := Id.run do
-  let mut out := #[]
-  let mut ind := ""
-  let mut run : Array Pend := #[]
-  for l in ls do
-    if let some (i, p) := Pend.of? l then
-      let joins := match run[0]? with
-        | some q => i == ind && p.c == q.c && !run.any fun q => names p.x q.v || names p.y q.v
-        | none => false
-      if !joins then
-        out := out ++ Pend.print ind run
-        run := #[]
-      ind := i
-      run := run.push p
-    else
-      if let some p := run.back? then
-        let pre := s!"{ind}const {p.ty} "
-        let post := s!" = {p.v};"
-        if l.startsWith pre && l.endsWith post then
-          let w := ((l.drop pre.length).dropEnd post.length).toString
-          if isAtom w then
-            run := run.pop.push { p with v := w }
-            continue
-      out := (out ++ Pend.print ind run).push l
-      run := #[]
-  return out ++ Pend.print ind run
-
-/-- The value of a word literal as printed (`natLit`, with `UINT64_C` or not). -/
-def litVal (s : String) : Option Nat :=
-  let s := if s.startsWith "UINT64_C(" then ((s.drop 9).dropEnd 1).toString else s
-  if s.startsWith "0x" then
-    (s.drop 2).toString.toList.foldlM (init := 0) fun n c =>
-      if c.isDigit then some (16 * n + (c.toNat - '0'.toNat))
-      else if 'a' ≤ c && c ≤ 'f' then some (16 * n + (c.toNat - 'a'.toNat + 10)) else none
-  else s.toNat?
-
-/-- The first name of the word printed as `x`, through the names given to it again and those of a
-float's word: two words with one root are equal. -/
-def rootOf (same : Std.HashMap String String) (x : String) : String :=
-  let name (x : String) := same.getD x x
-  match ["mathri_bits(", "mathri_bits64("].find? (fun f => x.startsWith f) with
-  | some f => s!"{f}{name ((x.drop f.length).dropEnd 1).toString})"
-  | none => name x
-
-/-- What a comparison of a word with a constant says of the word: its root, and the bounds where the
-comparison is true and where it is false. -/
-def boundsOf (same : Std.HashMap String String) (c : Cmp) :
-    Option (String × (Nat × Nat) × (Nat × Nat)) := do
-  let top := if c.op.endsWith "64" then 2 ^ 64 - 1 else 2 ^ 32 - 1
-  if c.op == "pos32" || c.op == "pos64" then
-    return (rootOf same c.x, (0, top / 2), (top / 2 + 1, top))
-  if c.op == "lt32" || c.op == "lt64" then
-    match litVal c.x, litVal c.y with
-    | none, some k => return (rootOf same c.x, (0, k - 1), (k, top))
-    | some k, none => return (rootOf same c.y, (k + 1, top), (0, k))
-    | _, _ => none
-  none
-
-/-- The value of a comparison that the branches around it decide. The compiler cannot fold it: the
-selects are instructions to it. -/
-def decided (c : CE) : M (Option Bool) := do
-  let st ← get
-  let some k := c.cmp | return none
-  let some (w, (l1, h1), (l0, h0)) := boundsOf st.same k | return none
-  let (lo, hi) := st.known.foldl (init := (0, 2 ^ 64 - 1)) fun (lo, hi) (w', l, h) =>
-    if w' == w then (max lo l, min hi h) else (lo, hi)
-  return if h1 < lo || hi < l1 then some false else if h0 < lo || hi < l0 then some true else none
-
-/-- Run `act`, which prints the arm of a choice on `c` taken where `c` is `v`, knowing that. -/
-def within {α : Type} (c : CE) (v : Bool) (act : M α) : M α := do
-  let st ← get
-  let some (w, t, f) := c.cmp.bind (boundsOf st.same) | act
-  set { st with known := (w, if v then t else f) :: st.known }
-  let r ← act
-  modify ({ · with known := st.known })
-  return r
-
-/-- The choice between `x` and `y` of type `ty` on `c`, both already evaluated: a select, and in a
-slow path a statement that `mergeSel` prints. Of two floats chosen on one condition `k`, two selects
-do where three would stand: `c ? (k ? a : b) : (k ? a : d)` is `k ? a : (c ? b : d)`, and
-`c ? (k ? a : -a) : (k ? -a : a)` is `c ? a : -a`, negated unless `k`. -/
-def choice (ty : Ty) (c x y : CE) : M (Array String × CE) := do
-  -- two arms alike
-  if x.s == y.s then return (#[], x)
-  let sel (c x y : CE) : CE :=
-    { selE ((selName ty).getD "") c x y with pick := some (c.s, c.cmp, x.s, y.s) }
-  if let (true, some (k, kc, a, b), some (k', _, a', b')) := (ty matches .f32 | .f64, x.pick, y.pick) then
-    if k == k' then
-      let k : CE := { s := k, cmp := kc }
-      if a == a' then return (#[], sel k { s := a } (sel c { s := b } { s := b' }))
-      if b == b' then return (#[], sel k (sel c { s := a } { s := a' }) { s := b })
-      if a == b' && b == a' && (isAtom a && b == s!"-{a}" || isAtom b && a == s!"-{b}") then
-        let v ← fresh
-        return (#[s!"const {← tyM ty} {v} = {(sel c { s := a } { s := b }).s};"], sel k { s := v } { s := s!"-{v}" })
-  let e := selE ((selName ty).getD "") c x y
-  if !(← get).cold then return (#[], sel c x y)
-  let v ← fresh
-  return (#[({ ty := ← tyM ty, v, c := c.s, sel := e.s, x := x.s, y := y.s } : Pend).line],
-    { s := v, typed := true })
-
-/-- Whether an operand of a comparison can be repeated as it is: a name or a constant. -/
-def cmpAtom (x : String) : Bool :=
-  isAtom x || x.startsWith "UINT64_C(" || x.startsWith "(-0x" || x.startsWith "-0x" ||
-    x.startsWith "mathri_float(0x" || x.startsWith "mathri_double(UINT64_C("
 
 /-- Split the components `xs` of a tuple of types `ts` into one list per component. -/
 def split {α : Type} : List Ty → List α → List (List α)
@@ -950,14 +834,16 @@ def finE (m : Mode) : Array String × List CE → M (Array String × List CE)
     if m.isSome && !r.isEmpty then return (s.push (← ret m (r.map (·.s))), []) else return (s, r)
 
 /-- The key of a called function (`Fun.key`): its body, parameters, result and hint. -/
-def callKey (ps : List Ty) (t : Ty) (hint : Inline) {Γ : List Ty} (body : Exp Γ t) : UInt64 :=
-  mixs [body.fp, hash (reprStr hint ++ reprStr ps ++ reprStr t)]
+def callKey (ps : List Ty) (t : Ty) (hint : Inline) (params : List String) {Γ : List Ty} (body : Exp Γ t) :
+    UInt64 :=
+  mixs [body.fp, hash (reprStr hint ++ reprStr ps ++ reprStr t), hash params]
 
 /-- Print the function `name`, whose body `print` prints, once for the file (a `static` C function, a `struct`
 for a tuple result), and give its C name and whether it returns a tuple. `fma`: whether the body
 has an FMA node. -/
 def funDef (ps : List Ty) (t : Ty) (name : String) (hint : Inline) (fails fma : Bool) (key : UInt64)
-    (print : Mode → List (List String) → M (Array String × List String)) : M (String × Bool) := do
+    (print : Mode → List (List String) → M (Array String × List String)) (params : List String := []) :
+    M (String × Bool) := do
   if name.isEmpty || !name.all (fun c => c.isAlphanum || c == '_') then
     throw s!"function name '{name}' is not a C identifier"
   -- the printer adds the prefix
@@ -966,19 +852,19 @@ def funDef (ps : List Ty) (t : Ty) (name : String) (hint : Inline) (fails fma : 
   let isTup := match t with | .tup _ => true | _ => false
   -- printed already: the same body, by its key
   if let some g := (← get).funs.find? (·.name == name) then
-    if g.key != key then throw s!"two functions named '{name}'"
+    if g.key != key then throw s!"two functions named '{name}' (or one with two sets of names or remarks)"
     noteRef name
     return (cname, isTup)
   -- the definition, printed with a fresh state but the file's functions
   let st ← get
-  set ({ funs := st.funs, cold := hint matches .cold } : St)
+  set ({ funs := st.funs, tabs := st.tabs } : St)
   let pts := Ty.leavesL ps
-  let pnames := (List.range pts.length).map (s!"p{·}")
+  let pnames ← paramNames name params pts.length
   let m' : Mode := some (if isTup then s!"{cname}_r" else "")
   let (lines, _) ← fin m' (← print m' (split ps pnames).reverse)
-  let lines := mergeSel lines
+  let lines := tidy lines
   let st' ← get
-  set { st with funs := st'.funs }
+  set { st with funs := st'.funs, tabs := st'.tabs }
   let rty ← if isTup then pure s!"struct {cname}_r" else tyM t
   let mut params := if fails then #["const char *mathri_fn"] else #[]
   let mut voids := #[]
@@ -1004,7 +890,7 @@ expression is left. The context's names are all of their IR types (`CE.typed`). 
 def exprE (mode : Mode) {Γ : List Ty} {t : Ty} : Exp Γ t → List (List CE) → M (Array String × List CE)
   | .var i, ns => do
     let vs := ns.getD (Var.idx i) []
-    modify fun st => { st with used := vs.foldl (fun u v => v.deps.fold (·.insert ·) (u.insert v.s)) st.used }
+    modify fun st => { st with used := vs.foldl (fun u v => u.insert v.s) st.used }
     return (#[], vs)
   | .f32 w, _ => return (#[], [{ s := ← f32K w }])
   | @Exp.word _ n w, _ => return (#[], [← liftM (m := Except String) (wordCE n w)])
@@ -1038,13 +924,13 @@ def exprE (mode : Mode) {Γ : List Ty} {t : Ty} : Exp Γ t → List (List CE) �
     let a ← one a
     let (s2, b) ← exprE none b ns
     let b ← one b
-    return (s1 ++ s2, [{ binE "<" a b with cmp := some ⟨"ltf", a.s, b.s⟩ }])
+    return (s1 ++ s2, [binE "<" a b])
   | .lt64 a b, ns => do
     let (s1, a) ← exprE none a ns
     let a ← one a
     let (s2, b) ← exprE none b ns
     let b ← one b
-    return (s1 ++ s2, [{ binE "<" a b with cmp := some ⟨"ltd", a.s, b.s⟩ }])
+    return (s1 ++ s2, [binE "<" a b])
   | .fma a b c, ns => do
     let (s1, a) ← exprE none a ns
     let a ← one a
@@ -1073,38 +959,6 @@ def exprE (mode : Mode) {Γ : List Ty} {t : Ty} : Exp Γ t → List (List CE) �
     let (s1, a) ← exprE none a ns
     let a ← one a
     return (s1, [{ s := s!"mathri_bits({a.s})" }])
-  | .ofBits (.xor (.bits a) (.and w (.word m))), ns => do
-    -- a sign given to a value: in the register the value is in
-    if m = 0x80000000#32 then
-      let (s1, a) ← exprE none a ns
-      let a ← one a
-      let (s2, w) ← exprE none w ns
-      let w ← one w
-      return (s1 ++ s2, [{ s := s!"mathri_flipsignf({a.s}, {w.s})" }])
-    else
-      let (s1, a) ← exprE none a ns
-      let a ← one a
-      let (s2, w) ← exprE none (.and w (.word m)) ns
-      let w ← one w
-      return (s1 ++ s2, [{ s := s!"mathri_xorf({a.s}, {w.s})" }])
-  | .ofBits (.xor (.bits a) w), ns => do
-    -- in the register the value is in
-    let (s1, a) ← exprE none a ns
-    let a ← one a
-    let (s2, w) ← exprE none w ns
-    let w ← one w
-    return (s1 ++ s2, [{ s := s!"mathri_xorf({a.s}, {w.s})" }])
-  | .ofBits64 (.xor (.bits64 a) (.and w (.word m))), ns => do
-    if m = 0x8000000000000000#64 then
-      let (s1, a) ← exprE none a ns
-      let a ← one a
-      let (s2, w) ← exprE none w ns
-      let w ← one w
-      return (s1 ++ s2, [{ s := s!"mathri_flipsignd({a.s}, {w.s})" }])
-    else
-      let (s1, a) ← exprE none (.xor (.bits64 a) (.and w (.word m))) ns
-      let a ← one a
-      return (s1, [{ s := s!"mathri_double({a.s})" }])
   | .ofBits a, ns => do
     let (s1, a) ← exprE none a ns
     let a ← one a
@@ -1113,31 +967,6 @@ def exprE (mode : Mode) {Γ : List Ty} {t : Ty} : Exp Γ t → List (List CE) �
     let (s1, a) ← exprE none a ns
     let a ← one a
     return (s1, [{ s := s!"mathri_bits64({a.s})" }])
-  | .ofBits64 (.xor a (.word w)), ns => do
-    -- the word with its sign flipped: the IEEE negation, one `fneg` of the double rather than an
-    -- integer `xor` and a move
-    if w = 0x8000000000000000#64 then
-      let (s1, a) ← exprE none a ns
-      let a ← one a
-      return (s1, [{ s := s!"-mathri_double({a.s})" }])
-    else
-      let (s1, a) ← exprE none (.xor a (.word w)) ns
-      let a ← one a
-      return (s1, [{ s := s!"mathri_double({a.s})" }])
-  | .ofBits64 (.and (.bits64 a) (.word 0x7fffffffffffffff#64)), ns => do
-    let (s1, a) ← exprE none a ns
-    let a ← one a
-    return (s1, [{ s := s!"mathri_fabs({a.s})" }])
-  | .ofBits64 (.and a (.word w)), ns => do
-    -- the word with its sign cleared: the IEEE absolute value, in the register it is in
-    if w = 0x7fffffffffffffff#64 then
-      let (s1, a) ← exprE none a ns
-      let a ← one a
-      return (s1, [{ s := s!"mathri_fabs(mathri_double({a.s}))" }])
-    else
-      let (s1, a) ← exprE none (.and a (.word w)) ns
-      let a ← one a
-      return (s1, [{ s := s!"mathri_double({a.s})" }])
   | .ofBits64 a, ns => do
     let (s1, a) ← exprE none a ns
     let a ← one a
@@ -1191,14 +1020,6 @@ def exprE (mode : Mode) {Γ : List Ty} {t : Ty} : Exp Γ t → List (List CE) �
   | @Exp.and _ n a b, ns => do
     let (s1, a) ← exprE none a ns
     let a ← one a
-    -- the low `k` bits, `32 < k < 64`: not `&` with the constant (`mathri_low64`)
-    if let (64, .word w) := (n, b) then
-      let k := bitLen w.toNat
-      if 32 < k && k < 64 && w.toNat + 1 == 2 ^ k then
-        -- of a double's word, all but the sign: the absolute value, in the register the double is in
-        if k == 63 && a.op.isEmpty && a.s.startsWith "mathri_bits64(" then
-          return (s1, [{ s := s!"mathri_bits64(mathri_fabs({(a.s.drop "mathri_bits64(".length)})" }])
-        return (s1, [{ s := s!"mathri_low64({a.s}, {k})" }])
     let (s2, b) ← exprE none b ns
     let b ← one b
     return (s1 ++ s2, [← ibit n "&" a b])
@@ -1208,44 +1029,24 @@ def exprE (mode : Mode) {Γ : List Ty} {t : Ty} : Exp Γ t → List (List CE) �
     let (s2, b) ← exprE none b ns
     let b ← one b
     return (s1 ++ s2, [← ibit n "|" a b])
-  | @Exp.ult _ n (.xor x y) (.word w), ns =>
-    if w.toNat == 1 then do
-      -- `(x ^ y) < 1` (as straight-line programs test equality) is `x == y`
-      let (s1, x) ← exprE none x ns
-      let x ← one x
-      let (s2, y) ← exprE none y ns
-      let y ← one y
-      return (s1 ++ s2, [{ ← ibit n "==" x y with cmp := wcmp "eq" n x y }])
-    else do
-      let (s1, x) ← exprE none x ns
-      let x ← one x
-      let (s2, y) ← exprE none y ns
-      let y ← one y
-      let xy ← ibit n "^" x y
-      let w ← liftM (m := Except String) (wordCE n w)
-      return (s1 ++ s2, [{ ← ibit n "<" xy w with cmp := wcmp "lt" n xy w }])
   | @Exp.ult _ n a b, ns => do
-    -- `a < 1` is the zero test `a == 0`
-    let zero := match b with | .word w => w.toNat == 1 | _ => false
     let (s1, a) ← exprE none a ns
     let a ← one a
-    if zero then
-      return (s1, [{ ← ibit n "==" a { s := "0" } with cmp := wcmp "eq" n a { s := "0" } }])
     let (s2, b) ← exprE none b ns
     let b ← one b
-    return (s1 ++ s2, [{ ← ibit n "<" a b with cmp := wcmp "lt" n a b }])
+    return (s1 ++ s2, [← ibit n "<" a b])
   | @Exp.eq _ n a b, ns => do
     let (s1, a) ← exprE none a ns
     let a ← one a
     let (s2, b) ← exprE none b ns
     let b ← one b
-    return (s1 ++ s2, [{ ← ibit n "==" a b with cmp := wcmp "eq" n a b }])
+    return (s1 ++ s2, [← ibit n "==" a b])
   | .bconst b, _ => return (#[], [{ s := if b then "1" else "0" }])
   | .isRn, _ => return (#[], [{ s := "mathri_is_rn()" }])
   | .expect c v, ns => do
     let (s1, c) ← exprE none c ns
     let c ← one c
-    return (s1, [{ s := s!"mathri_expect({c.s}, {if v then 1 else 0})", usual := some v }])
+    return (s1, [{ s := s!"mathri_expect({c.s}, {if v then 1 else 0})" }])
   | @Exp.umulhi _ n a b, ns => do
     -- the high half of the double-width product: through `uint64_t` for 32-bit words
     liftM (m := Except String) (wordC n)
@@ -1264,10 +1065,8 @@ def exprE (mode : Mode) {Γ : List Ty} {t : Ty} : Exp Γ t → List (List CE) �
     let b ← one b
     return (s1 ++ s2, [← iarith n "+" true a b])
   | @Exp.isub _ n a b, ns => do
-    let low ← lowOf n a b ns
     let (s1, a) ← exprE none a ns
     let a ← one a
-    if let some k := low then return (s1, [{ s := s!"mathri_low64({a.s}, {k})" }])
     let (s2, b) ← exprE none b ns
     let b ← one b
     return (s1 ++ s2, [← iarith n "-" false a b])
@@ -1306,7 +1105,7 @@ def exprE (mode : Mode) {Γ : List Ty} {t : Ty} : Exp Γ t → List (List CE) �
     let a ← one a
     if !a.typed then return (s1, [a])
     return (s1, [{ s := s!"(uint32_t){unary a}" }])
-  | @Exp.table _ n ws i, ns => do
+  | @Exp.table _ n nm ws i, ns => do
     let len := ws.length
     if len = 0 ∨ len &&& (len - 1) ≠ 0 then
       throw s!"table of {len} entries: the length must be a power of two"
@@ -1318,159 +1117,86 @@ def exprE (mode : Mode) {Γ : List Ty} {t : Ty} : Exp Γ t → List (List CE) �
     if (← maxBy (·.s) i ns) < len then
       let (s1, i) ← exprE none i ns
       let i ← one i
-      let v ← table w len vs
+      let v ← table nm w len vs
       return (s1, [{ s := s!"{v}[{i.s}]", typed := w = n }])
     -- the mask keeps less than 32 bits, so a 64-bit word's low word goes without its cast
     let (s1, i) ← match i with
       | .trunc a => exprE none a ns
       | i => exprE none i ns
     let i ← one i
-    let v ← table w len vs
+    let v ← table nm w len vs
     return (s1, [{ s := s!"{v}[{paren "&" false false i} & {natLit (len - 1)}]", typed := w = n }])
-  | .ite (.bconst k) a b, ns => do
-    -- a constant condition: its arm alone
-    if k then finE mode (← exprE mode a ns) else finE mode (← exprE mode b ns)
   | @Exp.ite _ t c a b, ns => do
-    -- both arms cheap, and the condition not one the program calls predictable (`expect`, `isTiny`) nor
-    -- one that gives a NaN: a select
-    let used := (← get).used
     let (s1, c) ← exprE none c ns
     let c ← one c
-    -- decided by a branch around it: its arm alone
-    if let (true, some k) := (s1.isEmpty, ← decided c) then
-      modify ({ · with used })
-      return ← if k then do finE mode (← exprE mode a ns) else do finE mode (← exprE mode b ns)
-    let test := c
-    let c := if c.usual.isNone && isTiny c then { c with usual := some false } else c
-    let isNaN := isNaNK a || isNaNK b
-    -- a NaN in place of a value at hand, and a subnormal operand: said to the compiler too, which
-    -- would make a select of the `if`
-    let rare := if c.usual == some false && isTiny c then some false
-      else if c.usual.isNone && isNaNK a && !isConstK b && (cheap b).isSome then some false
-      else if c.usual.isNone && isNaNK b && !isConstK a && (cheap a).isSome then some true
-      else none
-    let c := match rare with
-      | some v => { c with s := s!"mathri_expect({c.s}, {if v then 1 else 0})", usual := some v, cmp := none, op := "" }
-      | none => c
-    let flat := c.usual.isNone && !isNaN && t.leaves.all (selName · |>.isSome) &&
-      (match cheap a, cheap b with | some x, some y => x + y ≤ cheapMax | _, _ => false)
-    if flat then
-      let (s2, xs) ← exprE none a ns
-      let (s3, ys) ← exprE none b ns
-      -- the condition is used once per component
-      let (s1, c) ← if t.leaves.length ≤ 1 || isAtom c.s || c.cmp.isSome then pure (s1, c) else
-        let v ← fresh
-        pure (s1.push s!"const int {v} = {c.s};", ({ s := v } : CE))
-      let mut sels := #[]
-      let mut r : List CE := []
-      for (ty, x, y) in t.leaves.zip (xs.zip ys) do
-        match ty, x.lit, y.lit with
-        -- between 0 and 1, the condition's own value
-        | .bv n, some 1, some 0 => r := r ++ [{ s := s!"(uint{n}_t)({c.s})" }]
-        | .bv n, some 0, some 1 => r := r ++ [{ s := s!"(uint{n}_t)!({c.s})" }]
-        -- between all ones and 0, a mask by one subtraction
-        | .bv 32, some 0xffffffff, some 0 => r := r ++ [{ s := s!"0 - (uint32_t)({c.s})", op := "-" }]
-        | .bv 32, some 0, some 0xffffffff => r := r ++ [{ s := s!"(uint32_t)({c.s}) - 1", op := "-" }]
-        | _, _, _ =>
-          let (l, e) ← choice ty c x y
-          sels := sels ++ l
-          r := r ++ [e]
-      return ← finE mode (s1 ++ s2 ++ s3 ++ sels, r)
     if mode.isSome then
-      let (ta, _) ← within test true (do finE mode (← exprE mode a ns))
-      let (tb, _) ← within test false (do finE mode (← exprE mode b ns))
+      let (ta, _) ← finE mode (← exprE mode a ns)
+      let (tb, _) ← finE mode (← exprE mode b ns)
       return (s1 ++ #[s!"if ({c.s}) \{"] ++ indent ta ++ #["} else {"] ++ indent tb ++ #["}"], [])
-    let (s2, a) ← within test true (exprE none a ns)
-    let (s3, b) ← within test false (exprE none b ns)
-    if let ([a1], [b1]) := (a, b) then
-      if c.usual.isNone && !isNaN && s2.isEmpty && s3.isEmpty && !a1.s.contains ' ' && !b1.s.contains ' ' then
-        -- atoms after all (a constant folded): a select as well
-        if (selName t).isSome then
-          let (l, e) ← choice t c a1 b1
-          return ← finE mode (s1 ++ l, [e])
-        -- between truth values, the condition's own
-        if a1.s == "1" && b1.s == "0" then return ← finE mode (s1, [c])
-        if a1.s == "0" && b1.s == "1" then return ← finE mode (s1, [{ s := s!"!({c.s})" }])
-        let c' := if c.op == "?:" then s!"({c.s})" else c.s
-        return (s1, [{ s := s!"{c'} ? {a1.s} : {b1.s}", op := "?:", typed := a1.typed || b1.typed }])
-    -- arms with statements, or a tuple: run only the arm taken, assigning a local per component
+    let (s2, a) ← exprE none a ns
+    let (s3, b) ← exprE none b ns
+    if let (.bool, [a1], [b1]) := (t, a, b) then
+      -- between truth values at hand
+      if noCode s2 && noCode s3 && !a1.s.contains ' ' && !b1.s.contains ' ' then
+        return (s1, [{ s := s!"{if c.op == "?:" then s!"({c.s})" else c.s} ? {a1.s} : {b1.s}", op := "?:" }])
+    -- run only the arm taken, assigning a local per component
     let vs ← t.leaves.mapM fun _ => fresh
     let mut decls := #[]
     for (ty, v) in t.leaves.zip vs do decls := decls.push s!"{← tyM ty} {v};"
     let asg (xs : List CE) : Array String := ((vs.zip xs).map fun (v, x) => s!"{v} = {x.s};").toArray
     return (s1 ++ decls ++ #[s!"if ({c.s}) \{"] ++ indent (s2 ++ asg a) ++ #["} else {"] ++
       indent (s3 ++ asg b) ++ #["}"], vs.map ({ s := · }))
-  | @Exp.let_ _ s _ e body, ns => do
+  | .note n e, ns => do
+    let c ← noteLines n e.startsNote
+    let (s1, r) ← finE mode (← exprE mode e ns)
+    return (c ++ s1, r)
+  | .prim p args, ns => do
+    if p.name.isEmpty || !p.name.all (fun c => c.isAlphanum || c == '_') then
+      throw s!"primitive '{p.name}' is not a C identifier"
+    let (s1, xs) ← exprE none args ns
+    return (s1, [{ s := s!"mathri_{p.name}({", ".intercalate (xs.map (·.s) ++ p.imms.map natLit)})" }])
+  | @Exp.let_ _ s _ nm e body, ns => do
     -- A binding the body does not read is dropped below, once the body is printed: testing first
     -- with `uses` costs a walk of the body at every `let`, quadratic in a long program.
-    if isCmp e then
-      let used := (← get).used
-      modify ({ · with used := {} })
-      let (s1, c) ← exprE none e ns
-      let deps := (← get).used
-      modify ({ · with used })
-      if let [c@{ cmp := some k, .. }] := c then
-        let ty := if k.op.endsWith "32" then "uint32_t" else if k.op.endsWith "64" then "uint64_t"
-          else if k.op.endsWith "d" then "double" else "float"
-        -- the operands, named unless they can be repeated
-        let ops ← [k.x, k.y].mapM fun x => do
-          if x.isEmpty || cmpAtom x then pure (x, none) else return (← fresh, some x)
-        let names := ops.filterMap fun (v, x) => x.map (v, ·)
-        let c ← if names.isEmpty then pure { c with deps } else
-          let [(x, _), (y, _)] := ops | throw "a comparison of two operands"
-          let s := if k.op.startsWith "pos" then
-              s!"{x} < {if k.op == "pos64" then "UINT64_C(0x8000000000000000)" else "0x80000000"}"
-            else s!"{x} {if k.op.startsWith "lt" then "<" else "=="} {y}"
-          -- read where the comparison is: these two; what the named ones read, at their declaration
-          pure { c with s, cmp := some { k with x, y }, deps := ({} : Std.HashSet String).insertMany [x, y] }
-        let (s2, r) ← finE mode (← exprE mode body ([c] :: ns))
-        let used := (← get).used
-        let decls := (names.filter fun (v, _) => used.contains v).map fun (v, x) =>
-          s!"const {ty} {v} = {x};"
-        if names.isEmpty then return (s1 ++ s2, r)
-        if decls.isEmpty then return (s2, r)
-        modify fun st => { st with used := deps.fold (·.insert ·) st.used }
-        return (s1 ++ decls.toArray ++ s2, r)
-    if isNegVar e then
-      let used := (← get).used
-      modify ({ · with used := {} })
-      let (s1, c) ← exprE none e ns
-      let deps := (← get).used
-      modify ({ · with used })
-      if let (true, [c]) := (s1.isEmpty, c) then
-        if isAtom (c.s.drop 1).toString then
-          return ← finE mode (← exprE mode body ([{ c with deps }] :: ns))
-    let vs ← s.leaves.mapM fun _ => fresh
+    let vs ← nameVars nm s.leaves.length
     if let (.bv _, [v]) := (s, vs) then noteMax v (← maxBy (·.s) e ns)
-    let root := match e with
-      | .var _ => nameOf e ns
-      | .bits a => (nameOf a ns).map (s!"mathri_bits({·})")
-      | .bits64 a => (nameOf a ns).map (s!"mathri_bits64({·})")
-      | _ => none
-    if let ([v], some x) := (vs, root) then
-      modify fun st => { st with same := st.same.insert v (rootOf st.same x) }
-    if let ([v], some h) := (vs, match e with | .shr x k => (nameOf x ns).map (·, k) | _ => none) then
-      modify fun st => { st with shr := st.shr.insert v h }
-    let (s2, r) ← finE mode (← exprE mode body (vs.map ({ s := ·, usual := usualOf e }) :: ns))
+    let (s2, r) ← finE mode (← exprE mode body (vs.map ({ s := · }) :: ns))
     let used := (← get).used
     if !vs.any used.contains then return (s2, r)
+    let old := (← get).autos
     let (s1, es) ← exprE none e ns
+    let mut s1 := s1
     let mut decls := #[]
     for (ty, v, x) in s.leaves.zip (vs.zip es) do
-      if used.contains v then decls := decls.push s!"const {← tyM ty} {v} = {x.s};"
+      if used.contains v then
+        -- a variable of the printer's own that `e` ends in gets the name instead of a copy
+        if (← get).autos.contains x.s && !old.contains x.s && (es.filter (·.s == x.s)).length = 1 then
+          s1 := s1.map (replaceIdent x.s v)
+          modify fun st => { st with autos := st.autos.erase x.s }
+        else decls := decls.push s!"const {← tyM ty} {v} = {x.s};"
     return (s1 ++ decls ++ s2, r)
-  | @Exp.unpack _ ts _ e body, ns => do
+  | @Exp.unpack _ ts _ e body nms, ns => do
+    if !nms.isEmpty && nms.length != ts.length then
+      throw s!"{nms.length} names for a tuple of {ts.length} components: {nms}"
     if !(List.range ts.length).any (uses body) then
       return ← finE mode (← exprE mode body
         ((split ts ((Ty.leavesL ts).map fun _ => ({ s := "?" } : CE))).reverse ++ ns))
+    let old := (← get).autos
     let (s1, es) ← exprE none e ns
-    -- a component that is not a name of its type gets one, so that it is computed once
+    let mut s1 := s1
+    -- a component that is not a name of its type gets one, so that it is computed once; so does a
+    -- component of a call's result, if the program has a name for it
     let mut xs : Array CE := #[]
     let mut fresh_ := #[]
-    for (ty, x) in (Ty.leavesL ts).zip es do
-      if isAtom x.s && x.typed && x.lit.isNone then xs := xs.push x
+    for (ty, x, nm) in (Ty.leavesL ts).zip (es.zip (leafNames ts nms)) do
+      if !nm.isEmpty && (← get).autos.contains x.s && !old.contains x.s && (es.filter (·.s == x.s)).length = 1 then
+        let v ← nameVar nm
+        s1 := s1.map (replaceIdent x.s v)
+        modify fun st => { st with autos := st.autos.erase x.s }
+        xs := xs.push { x with s := v }
+      else if isAtom x.s && x.typed && x.lit.isNone && (nm.isEmpty || !x.s.contains '.') then xs := xs.push x
       else
-        let v ← fresh
+        let v ← nameVar nm
         xs := xs.push { s := v }
         fresh_ := fresh_.push (ty, v, x)
     let (s2, r) ← finE mode (← exprE mode body ((split ts xs.toList).reverse ++ ns))
@@ -1488,17 +1214,18 @@ def exprE (mode : Mode) {Γ : List Ty} {t : Ty} : Exp Γ t → List (List CE) �
     let (s1, a) ← exprE none a ns
     let (s2, b) ← exprE none b ns
     return (s1 ++ s2, a ++ b)
-  | @Exp.call _ ps t name hint body args, ns => do
+  | @Exp.call _ ps t name hint body args params, ns => do
     let (s1, xs0) ← exprE none args ns
     let fails := body.hasFail
-    let (cname, isTup) ← funDef ps t name hint fails body.hasFma (callKey ps t hint body)
+    let (cname, isTup) ← funDef ps t name hint fails body.hasFma (callKey ps t hint params body)
       (fun m ns' => do
         let (st, r) ← exprE m body (ns'.map (·.map ({ s := · })))
-        return (st, r.map (·.s)))
+        return (st, r.map (·.s))) params
     let rty ← if isTup then pure s!"struct {cname}_r" else tyM t
     -- the call (a function that can fail is given the name of the public function)
-    let v ← fresh
     let c := s!"{cname}({", ".intercalate ((if fails then ["mathri_fn"] else []) ++ xs0.map (·.s))})"
+    if mode.isSome && !isTup then return (s1.push s!"return {c};", [])
+    let v ← if isTup then nameVar "res" else fresh
     let (stmts, r) := if isTup then
         (s1.push s!"const {rty} {v} = {c};", (List.range t.leaves.length).map (s!"{v}.r{·}"))
       else (s1.push s!"const {rty} {v} = {c};", [v])
@@ -1678,65 +1405,68 @@ def bodyLines {Γ : List Ty} {t : Ty} (e : Exp Γ t) (ns : List (List String)) (
 rounding-mode guard (`guarded`), and the functions it calls that `funs` does not hold yet. The
 body's context holds the parameters last to first (`v# 0` is the last, as `call` binds them). A
 tuple result is returned as `struct rty` (`rty` the tag of a typedef'd struct). -/
-def defn {Γ : List Ty} {t : Ty} (rty name : String) (ps : List String) (body : Exp Γ t)
-    (funs : Funs) (aty : String := rty) (intArg : Bool := false) : Except String (Printed × Funs) := do
+def defn {Γ : List Ty} {t : Ty} (rty name : String) (ps : List String) (prog : Exp Γ t)
+    (funs : Funs) (aty : String := rty) (intArg : Bool := false) (tabs : TabNames := {}) :
+    Except String (Printed × Funs) := do
   let m : Mode := some (match t with | .tup _ => rty | _ => "")
+  let body := Lower.lower prog
   -- an integer parameter `n` (an `int64_t`) is read as the word `n_u`
   let names := if intArg then ps.dropLast ++ ps.getLast?.toList.map (· ++ "_u") else ps
-  let (lines, st) ← (bodyLines body (names.reverse.map ([·])) m).run { funs }
+  let (lines, st) ← (bodyLines body (names.reverse.map ([·])) m).run
+    { funs, tabs, taken := Std.HashSet.ofList (ps ++ names) }
   let conv := if intArg then ps.getLast?.toList.map fun n => s!"const uint64_t {n}_u = (uint64_t){n};"
     else []
-  let lines := skPool st.sk st.dk lines ++ conv.toArray ++ lines
+  let lines := tidy (skPool st.sk st.dk lines ++ conv.toArray ++ lines)
   return (⟨newFuns st.funs funs.size,
     guarded rty name aty ps lines body.hasFail (ity := if intArg then some "int64_t" else none),
     st.refs⟩, st.funs)
 
 /-- One `float name(float x)` definition. -/
-def fn1 (f : Fn1) (funs : Funs := #[]) : Except String (Printed × Funs) :=
-  defn "float" f.name (params 1) f.body funs
+def fn1 (f : Fn1) (funs : Funs := #[]) (tabs : TabNames := {}) : Except String (Printed × Funs) :=
+  defn "float" f.name (params 1) f.body funs (tabs := tabs)
 
 /-- One `double name(double x)` definition. -/
-def fn1d (f : Fn1D) (funs : Funs := #[]) : Except String (Printed × Funs) :=
-  defn "double" f.name (params 1) f.body funs
+def fn1d (f : Fn1D) (funs : Funs := #[]) (tabs : TabNames := {}) : Except String (Printed × Funs) :=
+  defn "double" f.name (params 1) f.body funs (tabs := tabs)
 
 /-- One `float name(float x, float y)` definition. -/
-def fn2 (f : Fn2) (funs : Funs := #[]) : Except String (Printed × Funs) :=
-  defn "float" f.name (params 2) f.body funs
+def fn2 (f : Fn2) (funs : Funs := #[]) (tabs : TabNames := {}) : Except String (Printed × Funs) :=
+  defn "float" f.name (params 2) f.body funs (tabs := tabs)
 
 /-- One `double name(double x, double y)` definition. -/
-def fn2d (f : Fn2D) (funs : Funs := #[]) : Except String (Printed × Funs) :=
-  defn "double" f.name (params 2) f.body funs
+def fn2d (f : Fn2D) (funs : Funs := #[]) (tabs : TabNames := {}) : Except String (Printed × Funs) :=
+  defn "double" f.name (params 2) f.body funs (tabs := tabs)
 
 /-- One `float name(float x, int64_t n)` definition. -/
-def fn2n (f : Fn2N) (funs : Funs := #[]) : Except String (Printed × Funs) :=
-  defn "float" f.name Sig.int.params f.body funs (intArg := true)
+def fn2n (f : Fn2N) (funs : Funs := #[]) (tabs : TabNames := {}) : Except String (Printed × Funs) :=
+  defn "float" f.name Sig.int.params f.body funs (intArg := true) (tabs := tabs)
 
 /-- One `double name(double x, int64_t n)` definition. -/
-def fn2nd (f : Fn2ND) (funs : Funs := #[]) : Except String (Printed × Funs) :=
-  defn "double" f.name Sig.int.params f.body funs (intArg := true)
+def fn2nd (f : Fn2ND) (funs : Funs := #[]) (tabs : TabNames := {}) : Except String (Printed × Funs) :=
+  defn "double" f.name Sig.int.params f.body funs (intArg := true) (tabs := tabs)
 
 /-- One `mathri_f32_in name(float x)` definition: the interval `[lo, hi]`. -/
-def fn1i (f : Fn1I) (funs : Funs := #[]) : Except String (Printed × Funs) :=
-  defn "mathri_f32_in" f.name (params 1) f.body funs "float"
+def fn1i (f : Fn1I) (funs : Funs := #[]) (tabs : TabNames := {}) : Except String (Printed × Funs) :=
+  defn "mathri_f32_in" f.name (params 1) f.body funs "float" (tabs := tabs)
 
 /-- One `mathri_f32_in name(float x, float y)` definition: the interval `[lo, hi]`. -/
-def fn2i (f : Fn2I) (funs : Funs := #[]) : Except String (Printed × Funs) :=
-  defn "mathri_f32_in" f.name (params 2) f.body funs "float"
+def fn2i (f : Fn2I) (funs : Funs := #[]) (tabs : TabNames := {}) : Except String (Printed × Funs) :=
+  defn "mathri_f32_in" f.name (params 2) f.body funs "float" (tabs := tabs)
 
 /-- One `mathri_f32_in name(float x, int64_t n)` definition: the interval `[lo, hi]`. -/
-def fn2ni (f : Fn2NI) (funs : Funs := #[]) : Except String (Printed × Funs) :=
-  defn "mathri_f32_in" f.name Sig.int.params f.body funs "float" (intArg := true)
+def fn2ni (f : Fn2NI) (funs : Funs := #[]) (tabs : TabNames := {}) : Except String (Printed × Funs) :=
+  defn "mathri_f32_in" f.name Sig.int.params f.body funs "float" (intArg := true) (tabs := tabs)
 
 /-- One `mathri_f64_in name(double x, int64_t n)` definition: the interval `[lo, hi]`. -/
-def fn2ndi (f : Fn2NDI) (funs : Funs := #[]) : Except String (Printed × Funs) :=
-  defn "mathri_f64_in" f.name Sig.int.params f.body funs "double" (intArg := true)
+def fn2ndi (f : Fn2NDI) (funs : Funs := #[]) (tabs : TabNames := {}) : Except String (Printed × Funs) :=
+  defn "mathri_f64_in" f.name Sig.int.params f.body funs "double" (intArg := true) (tabs := tabs)
 
 /-- One `mathri_f64_in name(double x, double y)` definition: the interval `[lo, hi]`. -/
-def fn2di (f : Fn2DI) (funs : Funs := #[]) : Except String (Printed × Funs) :=
-  defn "mathri_f64_in" f.name (params 2) f.body funs "double"
+def fn2di (f : Fn2DI) (funs : Funs := #[]) (tabs : TabNames := {}) : Except String (Printed × Funs) :=
+  defn "mathri_f64_in" f.name (params 2) f.body funs "double" (tabs := tabs)
 
 /-- One `mathri_f64_in name(double x)` definition: the interval `[lo, hi]`. -/
-def fn1di (f : Fn1DI) (funs : Funs := #[]) : Except String (Printed × Funs) :=
-  defn "mathri_f64_in" f.name (params 1) f.body funs "double"
+def fn1di (f : Fn1DI) (funs : Funs := #[]) (tabs : TabNames := {}) : Except String (Printed × Funs) :=
+  defn "mathri_f64_in" f.name (params 1) f.body funs "double" (tabs := tabs)
 
 end Mathri.Emit

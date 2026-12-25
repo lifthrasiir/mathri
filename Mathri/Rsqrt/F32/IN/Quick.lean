@@ -54,14 +54,14 @@ def quickInF (slow : Binary32 → Binary32 × Binary32) (x : Binary32) : Binary3
 /-- The program. -/
 def quickInFn (slow : Fn1I) (slowName name : String) : Fn1I := ⟨name,
   -- w: [w, x]
-  .let_ (.bits (v# 0))
+  .let_ "w" (.bits (v# 0))
   (.ite (.expect (.ult (.isub (v# 0) (.word 1#32)) (.word 0x7f7fffff#32)) true)
     -- d: [d, w, x]
-    (.let_ (.ext (v# 1))
+    (.let_ "d" (.ext (v# 1))
     -- s: [s, d, w, x]
-    (.let_ (rsqrtScaleIR (.bits64 (v# 0)))
+    (.let_ "s" (rsqrtScaleIR (.bits64 (v# 0)))
     -- y: [y, s, d, w, x]
-    (.let_ (.mul64 (.sqrt64 (v# 1)) (.div64 (.f64 wOne64) (v# 1)))
+    (.let_ "y" (.mul64 (.sqrt64 (v# 1)) (.div64 (.f64 wOne64) (v# 1)))
       (nbrF32SIR wNbrRF (.succ .zero) .zero (slow.cold slowName (v# 7))))))
     (slow.cold slowName (v# 1)))⟩
 

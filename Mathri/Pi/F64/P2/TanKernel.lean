@@ -57,10 +57,10 @@ def nF (t : Binary64) : Binary64 := fmaN nf t (pF nf (t * t)) (t * f64w four)
 def kT (t kf : Binary64) : Binary64 := quotF (nF nf t) (dF nf (t * t)) kf
 
 def kTIR {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) .f64 :=
-  .let_ (.mul64 (v# 0) (v# 0)) <|
-  .let_ (fmaNIR nf (v# 1) (fmaNIR nf (.mul64 (v# 0) (v# 0)) (fmaNIR nf (v# 0) (.f64 p3) (.f64 p2))
+  .let_ "" (.mul64 (v# 0) (v# 0)) <|
+  .let_ "" (fmaNIR nf (v# 1) (fmaNIR nf (.mul64 (v# 0) (v# 0)) (fmaNIR nf (v# 0) (.f64 p3) (.f64 p2))
       (fmaNIR nf (v# 0) (.f64 p1) (.f64 p0))) (.mul64 (v# 1) (.f64 four))) <|
-  .let_ (fmaNIR nf (v# 1) (fmaNIR nf (v# 1) (fmaNIR nf (v# 1) (.f64 q3) (.f64 q2)) (.f64 q1)) (.f64 q0)) <|
+  .let_ "" (fmaNIR nf (v# 1) (fmaNIR nf (v# 1) (fmaNIR nf (v# 1) (.f64 q3) (.f64 q2)) (.f64 q1)) (.f64 q0)) <|
   quotIR (v# 1) (v# 0) (v# 4)
 
 theorem kTIR_eval {Γ : List Ty} : KerIR (kTIR nf (Γ := Γ)) (kT nf) := fun t kf ρ => by

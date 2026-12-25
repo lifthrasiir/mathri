@@ -119,14 +119,16 @@ theorem erfRow_isRound (f : Bool) {T : List (BitVec 64)} (h : ErfRowOK T) {g : F
 section
 variable {Γ : List Ty} {t : Ty} {ρ : Env Γ}
 
-theorem noFail_let {s : Ty} {e : Exp Γ s} {b : Exp (s :: Γ) t} (he : e.hasFail = false)
-    (hb : ∀ v, b.failsP rwPool (.cons v ρ) = false) : (Exp.let_ e b).failsP rwPool ρ = false := by
+theorem noFail_let {nm : String} {s : Ty} {e : Exp Γ s} {b : Exp (s :: Γ) t}
+    (he : e.hasFail = false) (hb : ∀ v, b.failsP rwPool (.cons v ρ) = false) :
+    (Exp.let_ "" nm e b).failsP rwPool ρ = false := by
   show (e.failsP rwPool ρ || b.failsP rwPool _) = false
   rw [Exp.failsP_of_hasFail rwPool e he, hb]; rfl
 
-theorem noFail_unpack {ts : List Ty} {e : Exp Γ (.tup ts)} {b : Exp (ts.reverseAux Γ) t}
+theorem noFail_unpack {nms : List String} {ts : List Ty} {e : Exp Γ (.tup ts)}
+    {b : Exp (ts.reverseAux Γ) t}
     (he : e.hasFail = false) (hb : ∀ v, b.failsP rwPool (Env.pushT v ρ) = false) :
-    (Exp.unpack e b).failsP rwPool ρ = false := by
+    (Exp.unpack e b nms).failsP rwPool ρ = false := by
   show (e.failsP rwPool ρ || b.failsP rwPool _) = false
   rw [Exp.failsP_of_hasFail rwPool e he, hb]; rfl
 

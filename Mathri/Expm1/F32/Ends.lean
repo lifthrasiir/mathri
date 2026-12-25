@@ -47,24 +47,24 @@ def endsIR (R : Range) (c p : ℕ) (slow : Fn1) (slowName : String) : Exp [.f32]
       (.word (BitVec.ofNat 32 (p - R.hi)))) false)
     (slow.cold slowName (v# 0))
   -- a: [a, x]
-  (.let_ (.and (.bits (v# 0)) (.word 0x7fffffff#32))
+  (.let_ "a" (.and (.bits (v# 0)) (.word 0x7fffffff#32))
   -- b: [b, a, x]
-  (.let_ (.ite (.ult (.bits (v# 1)) (.word 0x7f800000#32)) (.f64 wOvf) (.f64 wOne64))
+  (.let_ "b" (.ite (.ult (.bits (v# 1)) (.word 0x7f800000#32)) (.f64 wOvf) (.f64 wOne64))
   -- X: [X, b, a, x]
-  (.let_ (.ext (v# 2))
+  (.let_ "X" (.ext (v# 2))
   -- m: [m, X, b, a, x]
-  (.let_ (.ite (.ult (v# 2) (.word (BitVec.ofNat 32 R.lo))) (v# 0) (v# 1))
+  (.let_ "m" (.ite (.ult (v# 2) (.word (BitVec.ofNat 32 R.lo))) (v# 0) (v# 1))
   -- y: [y, m, X, b, a, x]
-  (.let_ (.rnd (.mul64 (v# 0) (.f64 c)))
+  (.let_ "y" (.rnd (.mul64 (v# 0) (.f64 c)))
   -- z: [z, y, m, X, b, a, x]
-  (.let_ (.ite (.ult (.word 0x7f7fffff#32) (v# 4)) (v# 5) (v# 0))
+  (.let_ "z" (.ite (.ult (.word 0x7f7fffff#32) (v# 4)) (v# 5) (v# 0))
     (.ite (.ult (.isub (.bits (v# 6)) (.word (BitVec.ofNat 32 (2 ^ 31 + R.lo)))) (.word (BitVec.ofNat 32 (0x7f800001 - R.lo))))
       (.ofBits (.word 0xbf800000#32)) (v# 0))))))))
 
 /-- The kernel `ker` (on `[ux, x]`), rounded once, on the inputs of `R`; `endsIR` elsewhere. -/
 def wideP0Fn (R : Range) (ker : Exp [.u32, .f32] .f64) (c p : ℕ)
     (slow : Fn1) (slowName name : String) : Fn1 :=
-  ⟨name, .ite (.expect (inIR R.lo R.hi) true) (.let_ (.bits (v# 0)) (.rnd ker))
+  ⟨name, .ite (.expect (inIR R.lo R.hi) true) (.let_ "" (.bits (v# 0)) (.rnd ker))
     (endsIR R c p slow slowName)⟩
 
 /-- `endsIR` with `slow` on the inputs of `R` too. -/

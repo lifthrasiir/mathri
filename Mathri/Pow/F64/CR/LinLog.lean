@@ -43,11 +43,11 @@ def gHorN (mask one neg : ℕ) (a : List ℕ) : List ℕ → Gen (List ℕ)
   | [] => constLimbs 0 10
   | [c] => constLimbs c 10
   | c :: c' :: cs => do
-      let h ← gHorN mask one neg a (c' :: cs)
-      let m ← mulLimbs mask a h
-      let k ← constLimbs c 10
-      let s ← addRow mask none k (m.drop 4)
-      let t ← subLimbs mask one k (m.drop 4)
+      let h ⇐ gHorN mask one neg a (c' :: cs)
+      let m ⇐ mulLimbs mask a h
+      let k ⇐ constLimbs c 10
+      let s ⇐ addRow mask none k (m.drop 4)
+      let t ⇐ subLimbs mask one k (m.drop 4)
       selLimbs neg (s.take 10) (t.take 10)
 
 /-- The value of one step of `gHorN`. -/
@@ -168,21 +168,23 @@ private theorem bnd_S2P {M : ℕ} (hM : M < 2 ^ 344) : 2049 * 2 ^ 320 + M < 2 ^ 
 `hor mask one neg a` a program of Horner's scheme on `D.C` (`gHorN`, or one that calls a C function
 per step). -/
 def gPLogG (hor : ℕ → ℕ → ℕ → List ℕ → Gen (List ℕ)) (D : PAccData) (Kw j Z : ℕ) : Gen (List ℕ × List ℕ × ℕ × ℕ) := do
-  let mask ← Gen.emit (.const 0xffffffff)
-  let one ← Gen.emit (.const 1)
-  let w ← gW mask one D.Rn j Z
-  let H ← hor mask one w.2 w.1
-  let aq ← mulLimbs mask w.1 H
-  let c11 ← Gen.emit (.const (ow 11))
-  let b ← Gen.emit (.mul j c11)
-  let L ← tabLimbs (limbTab D.Lam 11 2048) b 0 11
-  let zr ← Gen.emit (.const 0)
-  let X ← addRow mask none L (List.replicate 10 zr ++ [Kw])
-  let Mp ← selLimbs w.2 (List.replicate 11 zr) (aq.drop 3)
-  let Mn ← selLimbs w.2 (aq.drop 3) (List.replicate 11 zr)
-  let S1 ← addRow mask none (X.take 11) Mp
-  let C ← constLimbs (2049 * 2 ^ 320) 11
-  let S2 ← addRow mask none C Mn
+  let mask ⇐ Gen.emit (.const 0xffffffff)
+  let one ⇐ Gen.emit (.const 1)
+  let w ⇐ gW mask one D.Rn j Z
+  let H ⇐ hor mask one w.2 w.1
+  let aq ⇐ mulLimbs mask w.1 H
+  let c11 ⇐ Gen.emit (.const (ow 11))
+  let b ⇐ Gen.emit (.mul j c11)
+  let L ⇐ tabLimbs "" (limbTab D.Lam 11 2048) b 0 11
+  let zr ⇐ Gen.noted "X = (k + 2048) * 2^320 + L" <| Gen.emit (.const 0)
+  let X ⇐ addRow mask none L (List.replicate 10 zr ++ [Kw])
+  let Mp ⇐ Gen.noted "M goes to S1 where w >= 0 and to S2 where w < 0, so both stay nonnegative" <|
+      selLimbs w.2 (List.replicate 11 zr) (aq.drop 3)
+  let Mn ⇐ selLimbs w.2 (aq.drop 3) (List.replicate 11 zr)
+  let S1 ⇐ addRow mask none (X.take 11) Mp
+  let C ⇐ Gen.noted "S1 - S2 = (k + 2048 - 2049) * 2^320 + L +- M = log2(x) * 2^320" <|
+      constLimbs (2049 * 2 ^ 320) 11
+  let S2 ⇐ addRow mask none C Mn
   return (S1.take 11, S2.take 11, mask, one)
 
 /-- **The logarithm as a word program**, for any program of Horner's scheme. -/

@@ -19,11 +19,11 @@ def inKerNIR (slow : Fn1DI) (slowName : String) : Exp [.u64, .f64, .u64, .f64] (
   -- [tl, dl, sg, pl, ph, sl, sh, p, s, t, k, y, w, x]
   nKerIR
   -- e: [e, tl, dl, sg, pl, ph, sl, sh, p, s, t, k, …]
-  (.let_ (nbrHalfIR wNbrR (v# 7))
+  (.let_ "e" (nbrHalfIR wNbrR (v# 7))
   -- lo: [lo, e, tl, dl, sg, pl, ph, sl, sh, p, s, t, k, …]
-  (.let_ (.ofBits64 (.iadd (.bits64 (.add64 (v# 8) (.sub64 (v# 1) (v# 0)))) (v# 11)))
+  (.let_ "lo" (.ofBits64 (.iadd (.bits64 (.add64 (v# 8) (.sub64 (v# 1) (v# 0)))) (v# 11)))
   -- hi: [hi, lo, e, tl, dl, sg, pl, ph, sl, sh, p, s, t, k, y, w, x]
-  (.let_ (.ofBits64 (.iadd (.bits64 (.add64 (v# 9) (.add64 (v# 2) (v# 1)))) (v# 12)))
+  (.let_ "hi" (.ofBits64 (.iadd (.bits64 (.add64 (v# 9) (.add64 (v# 2) (v# 1)))) (v# 12)))
     (nbrEndSIR (slow.cold slowName (v# 16))))))
 
 /-- The program. -/

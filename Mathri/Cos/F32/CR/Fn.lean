@@ -73,37 +73,45 @@ def crCosF (W : CRWords) (x : Binary32) : Binary32 :=
 
 /-- The fast path, in the context `[ax, ux, x]`: `crFastIR` with the index plus 64. -/
 def crCosFastIR (W : CRWords) : Exp [.u32, .u32, .f32] .f32 :=
-  .let_ (.ext (v# 2))
-  (.let_ (.add64 (.mul64 (v# 0) (.f64 wMK)) (.f64 wC))
-  (.let_ (.add64 (.sub64 (.mul64 (v# 1) (.f64 wMHI)) (.sub64 (v# 0) (.f64 wC)))
+  .note (.rem "|x| < 2^20: x*128/pi = K + t with K an integer. kf = x*128/pi + shifter holds") <|
+  .note (.rem "K in its low bits; t uses 128/pi in two parts.") <|
+  .let_ "X" (.ext (v# 2))
+  (.let_ "kf" (.add64 (.mul64 (v# 0) (.f64 wMK)) (.f64 wC))
+  (.let_ "t" (.add64 (.sub64 (.mul64 (v# 1) (.f64 wMHI)) (.sub64 (v# 0) (.f64 wC)))
     (.mul64 (v# 1) (.f64 wMLO)))
-  (.let_ (.iadd (.trunc (.bits64 (v# 1))) (.word 64#32))
+  (.note (.rem "cos x = sin(x + pi/2): the sine kernel at the table entry K + 64.") <|
+   .let_ "i" (.iadd (.trunc (.bits64 (v# 1))) (.word 64#32))
     (.rnd (crKerIR W)))))
 
 /-- The 128-bit Payne–Hanek path, in the context `[ax, ux, x]`: `crSlowIR` with the index plus 64
 and no sign. -/
 def crCosSlowIR (W : CRWords) : Exp [.u32, .u32, .f32] .f32 :=
-  .let_ (.zext (.iadd (.and (v# 1) (.word 0x7fffff#32)) (.word 0x800000#32)))
-  (.let_ (.and (.shr (v# 2) 23) (.word 0xff#32))
-  (.let_ (.imul (v# 1) (.table W.T3 (v# 0)))
-  (.let_ (.iadd (.imul (v# 2) (.table W.T2 (v# 1)))
+  .note (.rem "Payne-Hanek reduction of |x| = m*2^(b - 150): multiply m by the 128 bits of") <|
+  .note (.rem "the table row for b that matter modulo 256 steps.") <|
+  .let_ "m" (.zext (.iadd (.and (v# 1) (.word 0x7fffff#32)) (.word 0x800000#32)))
+  (.let_ "b" (.and (.shr (v# 2) 23) (.word 0xff#32))
+  (.note (.rem "The product in 32-bit limbs, lowest first, propagating the carries.") <|
+   .let_ "p3" (.imul (v# 1) (.table "" W.T3 (v# 0)))
+  (.let_ "p2" (.iadd (.imul (v# 2) (.table "" W.T2 (v# 1)))
     (.shr (v# 0) 32))
-  (.let_ (.iadd (.imul (v# 3) (.table W.T1 (v# 2)))
+  (.let_ "p1" (.iadd (.imul (v# 3) (.table "" W.T1 (v# 2)))
     (.shr (v# 0) 32))
-  (.let_ (.iadd (.imul (v# 4)
-      (.table W.T0 (v# 3)))
+  (.let_ "p0" (.iadd (.imul (v# 4)
+      (.table "" W.T0 (v# 3)))
     (.shr (v# 0) 32))
-  (.let_ (.iadd (.shl (v# 0) 32) (.and (v# 1) (.word 0xffffffff#64)))
-  (.let_ (.iadd (.shl (.and (v# 3) (.word 0xffffffff#64)) 32)
+  (.let_ "fhi" (.iadd (.shl (v# 0) 32) (.and (v# 1) (.word 0xffffffff#64)))
+  (.let_ "flo" (.iadd (.shl (.and (v# 3) (.word 0xffffffff#64)) 32)
     (.and (v# 4) (.word 0xffffffff#64)))
-  (.let_ (.iadd (v# 1) (.word 0x80000000000000#64))
-  (.let_ (.isub (.and (v# 0) (.word 0xffffffffffffff#64)) (.word 0x80000000000000#64))
-  (.let_ (.and (v# 3) (.word 0xff#64))
-  (.let_ (.add64
+  (.note (.rem "\nTop 8 bits of the rounded product: K. The rest, signed, is the fraction t.") <|
+   .let_ "r" (.iadd (v# 1) (.word 0x80000000000000#64))
+  (.let_ "rem" (.isub (.and (v# 0) (.word 0xffffffffffffff#64)) (.word 0x80000000000000#64))
+  (.let_ "lb" (.and (v# 3) (.word 0xff#64))
+  (.let_ "t" (.add64
       (.mul64 (.cvt64 (.isub (v# 1) (v# 0))) (.f64 w2m56))
       (.mul64 (.cvt64 (.iadd (.shl (v# 0) 45) (.shr (v# 3) 19)))
         (.f64 w2m101)))
-  (.let_ (.iadd (.trunc (.shr (v# 3) 56)) (.word 64#32))
+  (.note (.rem "cos x = sin(x + pi/2): the sine kernel at the table entry K + 64.") <|
+   .let_ "i" (.iadd (.trunc (.shr (v# 3) 56)) (.word 64#32))
     (.rnd (crKerIR W))))))))))))))
 
 /-- The exceptions one after another in front of `d`, in the context `[ax, ux, x]`. -/
@@ -120,13 +128,17 @@ def crCosExIR (l : List (BitVec 32 × BitVec 32)) (H : ExHash) (d : Exp [.u32, .
 
 /-- The whole program. -/
 def crCosIR (W : CRWords) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  .note (.rem "Correctly rounded cos x, on |x| since cos is even.") <|
+  .let_ "ux" (.bits (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
     (.ite (.ult (v# 0) (.word 0x7f800000#32))
-      (.ite (.lt (.abs (v# 2)) (.f32 0x39800000)) (.f32 0x3f800000)
+      (.note (.rem "|x| < 2^-12: cos x rounds to 1. A few hard inputs are listed; the others") <|
+       .note (.rem "use the fast reduction below 2^20, Payne-Hanek from there.") <|
+       .ite (.lt (.abs (v# 2)) (.f32 0x39800000)) (.f32 0x3f800000)
         (crCosExIR W.ex .empty (.ite (.lt (.abs (v# 2)) (.f32 0x49800000))
           (crCosFastIR W) (crCosSlowIR W))))
-      (.flag .invalid (v# 2) (.ofBits (.word 0x7fc00000#32)))))
+      (.note (.rem "Infinity or NaN.") <|
+       .flag .invalid (v# 2) (.ofBits (.word 0x7fc00000#32)))))
 
 theorem crCosExIR_eval (pool : Nat → Binary32) (l : List (BitVec 32 × BitVec 32)) (H : ExHash)
     (d : Exp [.u32, .u32, .f32] .f32) (ax ux : BitVec 32) (x : Binary32) :

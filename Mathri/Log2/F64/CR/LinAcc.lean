@@ -20,8 +20,11 @@ open Mathri.F64 Mathri.IR Mathri.IR.Lin Mathri.Exp2 FloatLib.Floats
 
 /-- The accurate path, from the word `xb` of `W`. -/
 def gAcc (D : L64AccData) (xb : ℕ) : Gen ℕ := do
-  let r ← gRed xb
-  let k ← gKer D r.1 r.2.1 r.2.2
+  let r ⇐ Gen.noted "Accurate path of log2(x) in multi-word integer"
+      <| Gen.noted "arithmetic (32-bit limbs), on W: the bits of x"
+      <| Gen.noted "(of x * 2^52 with the sign bit set, for a subnormal x)."
+      (gRed xb)
+  let k ⇐ gKer D r.1 r.2.1 r.2.2
   gFin k.2.2.1 k.2.2.2 k.1 k.2.1
 
 /-- What the word program needs of `W`: `|w|·2^128 ≤ 2^120`, and `S1 = S2` or `|S1 - S2| ≥ 2^194`. -/
@@ -56,7 +59,7 @@ private theorem gAcc_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {D : L64AccData}
 
 /-- The accurate path on the input word `inp 0`. -/
 def gAccX (D : L64AccData) : Gen ℕ := do
-  let x ← Gen.emit (.inp 0)
+  let x ⇐ Gen.emit (.inp 0)
   gAcc D x
 
 /-- The accurate path as MathriIR, on the word on top of the context. -/
@@ -93,14 +96,15 @@ private theorem accIR_eval (pool : ℕ → FloatLib.Floats.Binary32) {D : L64Acc
 /-- A call on the word on top of the context runs its body on that word alone. Stated for any body:
 on `accIR` itself the kernel would unfold the whole program to check it. -/
 theorem call_top (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} {t : Ty} (name : String) (h : Inline)
-    (body : Exp [.u64] t) (w : BitVec 64) (ρ : Env Γ) :
-    (Exp.call (ps := [.u64]) name h body (.tcons (v# 0) .tnil)).evalP pool (.cons w ρ) =
+    (body : Exp [.u64] t) (w : BitVec 64) (ρ : Env Γ) {names : List String} :
+    (Exp.call (ps := [.u64]) name h body (.tcons (v# 0) .tnil) names).evalP pool (.cons w ρ) =
       body.evalP pool (.cons w .nil) := rfl
 
 set_option compiler.extract_closed false in
 /-- The accurate path as the cold C function `log2_accurate`, on the word on top of the context. -/
 def accCall (D : L64AccData) (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
-  .call (ps := [.u64]) "log2_accurate" .cold (accIR D [.u64]) (.tcons (v# 0) .tnil)
+  .call (ps := [.u64]) (params := ["w"]) "log2_accurate" .cold
+    (accIR D [.u64]) (.tcons (v# 0) .tnil)
 
 /-- What `accCall` computes, as a function of the word. -/
 def accF (D : L64AccData) (w : BitVec 64) : Binary64 :=

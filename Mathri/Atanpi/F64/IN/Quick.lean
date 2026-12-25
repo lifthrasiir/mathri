@@ -39,8 +39,8 @@ def quickInF (lo len Kw : BitVec 64) (P : Binary64 → Binary64 × Binary64)
 /-- The program: `P` on `[|x|'s word, x's word, x]`, `S` the program of the slow path. -/
 def quickInIR (lo len Kw : BitVec 64) (P : Exp [.u64, .u64, .f64] (.tup [.f64, .f64])) 
     (S : {Γ : List Ty} → Exp Γ .f64 → Exp Γ (.tup [.f64, .f64])) : Exp [.f64] (.tup [.f64, .f64]) :=
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .let_ "" (.bits64 (v# 0))
+  (.let_ "" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.expect (.ult (.isub (v# 0) (.word lo)) (.word len)) true)
     -- [L, s, ax, ux, x], then [hi, lo, w, L, s, ax, ux, x]
     (.unpack P (nbrABIR Kw (.succ .zero) (.succ .zero) .zero (S (v# 7))))

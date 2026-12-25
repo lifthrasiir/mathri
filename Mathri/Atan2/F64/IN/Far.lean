@@ -19,7 +19,7 @@ open Mathri.Atan (A64CRWords wPI2h wPIh)
 def farMagInIR : Exp Flat (.tup [.f64, .f64]) :=
   .ite (.ult (v# 5) (.word 0x8000000000000000#64))
     (.ite (v# 2) (a2UpIR wPI2h)
-      (.let_ (.ofBits64 (v# 1)) (.let_ (.ofBits64 (v# 1)) (.let_ (v# 3) (.let_ (v# 3) a2TinyInIR)))))
+      (.let_ "" (.ofBits64 (v# 1)) (.let_ "" (.ofBits64 (v# 1)) (.let_ "" (v# 3) (.let_ "" (v# 3) a2TinyInIR)))))
     (.ite (v# 2) (a2UpIR wPI2h) (a2UpIR wPIh))
 
 /-- The far quotients, and the program `S` for the rest. -/

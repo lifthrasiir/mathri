@@ -61,8 +61,8 @@ def kC (t kf : Binary64) : Binary64 :=
 
 /-- `q1`, in the context `[t, …]`. -/
 def q1IR {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
-  .let_ (.mul64 (v# 0) (v# 0)) <|
-  .let_ (.mul64 (v# 0) (v# 0)) <|
+  .let_ "" (.mul64 (v# 0) (v# 0)) <|
+  .let_ "" (.mul64 (v# 0) (v# 0)) <|
   fmaNIR nf (v# 1)
     (fmaNIR nf (.mul64 (v# 0) (v# 0))
       (fmaNIR nf (v# 0) (fmaNIR nf (v# 1) (.f64 w8) (.f64 w7)) (fmaNIR nf (v# 1) (.f64 w6) (.f64 w5)))
@@ -70,10 +70,10 @@ def q1IR {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
     (.f64 w0)
 
 def kSIR {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) .f64 :=
-  .let_ (q1IR nf) (flipIR (fmaNIR nf (v# 1) (v# 0) (.add64 (v# 1) (v# 1))) (v# 2))
+  .let_ "" (q1IR nf) (flipIR (fmaNIR nf (v# 1) (v# 0) (.add64 (v# 1) (v# 1))) (v# 2))
 
 def kCIR {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) .f64 :=
-  .let_ (q1IR nf) (fmaNIR nf (v# 1) (flipIR (v# 0) (v# 2))
+  .let_ "" (q1IR nf) (fmaNIR nf (v# 1) (flipIR (v# 0) (v# 2))
     (fmaNIR nf (v# 1) (flipIR (.f64 0x4000000000000000) (v# 2)) (.f64 0)))
 
 theorem kSIR_eval {Γ : List Ty} : KerIR (kSIR nf (Γ := Γ)) (kS nf) := fun t kf ρ => by

@@ -74,12 +74,12 @@ def fastInF (fma : Bool) (r : InRange) (K : Binary32 → Binary64) (slow : Binar
 def fastInFn (fma : Bool) (r : InRange) (ker : Exp [.u32, .f32] .f64) (slow : Fn1I) (slowName restName name : String) :
     Fn1I :=
   ⟨name, .ite .isRn
-    (.let_ (.bits (v# 0))
+    (.let_ "ux" (.bits (v# 0))
       (.ite (.expect (.ult (.and (.bits (.sub (v# 1) (.f32 r.c))) (.word 0x7fffffff#32))
           (.word (BitVec.ofNat 32 r.R))) true)
         (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 r.T))) e2TinyIR
           -- y: [y, ux, x]
-          (.let_ ker (nbrEndsIR fma .zero (slow.cold slowName (v# 4)))))
+          (.let_ "y" ker (nbrEndsIR fma .zero (slow.cold slowName (v# 4)))))
         (.call (ps := [.f32]) restName .dontCare slow.body (.tcons (v# 1) .tnil))))
     slow.body⟩
 

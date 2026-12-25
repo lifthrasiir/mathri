@@ -77,16 +77,19 @@ def atan2fGI (gen : BitVec 32 → BitVec 32 → BitVec 32 → Ends32) (y x : Bin
 
 /-- The tiny branch, in a context `[xpos, q0, …]`. -/
 def a2fTinyInIR {Γ : List Ty} : Exp (.bool :: .f64 :: Γ) (.tup [.f32, .f32]) :=
-  .let_ (.ofBits64 (.isub (.bits64 (v# 1)) (.word 1#64))) F32.tailIR
+  .let_ "qd" (.note (.rem "Tiny case: the ends from the binary64 just below q0.")
+      (.ofBits64 (.isub (.bits64 (v# 1)) (.word 1#64)))) F32.tailIR
 
 /-- The gate on `r`, in the context `[r, a, b, xpos, inv, …]`, with `acc` (the word below `G`) when
 it fails. -/
 def tailInIR {Γ : List Ty} (acc : Exp (TailCtx Γ) .u32) : Exp (TailCtx Γ) (.tup [.f32, .f32]) :=
-  .ite (.ult (.isub (.and (.bits64 (v# 0)) (.word m63)) (.word k46))
-      (.and (.bits64 (.sub64 (v# 0) (.ext (.rnd (v# 0))))) (.word m63)))
+  .ite (.note (.rem "\nIf r is more than 2^-46*r from RN32(r), the ends follow from r; else") <|
+        .note (.rem "take the accurate path for the binary32 below the magnitude.")
+      (.ult (.isub (.and (.bits64 (v# 0)) (.word m63)) (.word k46))
+      (.and (.bits64 (.sub64 (v# 0) (.ext (.rnd (v# 0))))) (.word m63))))
     F32.tailIR
     -- [w, r, a, b, xpos, inv, …]
-    (.let_ acc (.tcons (.ofBits (v# 0)) (.tcons (.ofBits (.iadd (v# 0) (.word 1#32))) .tnil)))
+    (.let_ "w" acc (.tcons (.ofBits (v# 0)) (.tcons (.ofBits (.iadd (v# 0) (.word 1#32))) .tnil)))
 
 /-- The tail of `atan2f_in`, in the context `[r, a, b, xpos, inv, …]`. -/
 def a2fTailInIR (D : ArcAccData) {Γ : List Ty} : Exp (TailCtx Γ) (.tup [.f32, .f32]) :=
@@ -100,12 +103,14 @@ def endsBelowIR {Γ : List Ty} (w : BitVec 32) : Exp Γ (.tup [.f32, .f32]) := e
 `[ux, ax, ay, …]`). -/
 def a2fMagIRI {Γ : List Ty} (gen : ∀ {Γ' : List Ty}, Exp (.u32 :: .u32 :: .u32 :: Γ') (.tup [.f32, .f32])) :
     Exp (.u32 :: .u32 :: .u32 :: Γ) (.tup [.f32, .f32]) :=
+  .note (.rem "\nSpecial values: constants [w - 1, w] where the rounded constant w lies above") <|
+  .note (.rem "the value.") <|
   .ite (.ult (v# 1) (.word 0x7f800000#32))
     (.ite (.ult (v# 0) (.word 0x7f800000#32))
       (.ite (.ult (v# 1) (.word 1#32))
         (.ite (.ult (v# 2) (.word 0x80000000#32)) (endsWIR 0#32 0#32) (endsBelowIR wPIf))
         (.ite (.ult (v# 0) (.word 1#32)) (endsBelowIR wPI2f)
-          (.let_ (v# 1) (.let_ (v# 1) (.let_ (v# 4) gen)))))
+          (.let_ "" (v# 1) (.let_ "" (v# 1) (.let_ "" (v# 4) gen)))))
       (.ite (.ult (v# 2) (.word 0x80000000#32)) (endsWIR 0#32 0#32) (endsBelowIR wPIf)))
     (.ite (.ult (v# 0) (.word 0x7f800000#32)) (endsBelowIR wPI2f)
       (.ite (.ult (v# 2) (.word 0x80000000#32)) (endsBelowIR wPI4f) (endsBelowIR wPI34f)))
@@ -114,17 +119,20 @@ def a2fMagIRI {Γ : List Ty} (gen : ∀ {Γ' : List Ty}, Exp (.u32 :: .u32 :: .u
 def atan2fIRI (gen : ∀ {Γ' : List Ty}, Exp (.u32 :: .u32 :: .u32 :: Γ') (.tup [.f32, .f32])) :
     Exp [.f32, .f32] (.tup [.f32, .f32]) :=
   -- [uy, x, y], [ux, uy, x, y], [ay, ux, uy, x, y], [ax, ay, ux, uy, x, y]
-  .let_ (.bits (v# 1))
-  (.let_ (.bits (v# 1))
-  (.let_ (.and (v# 1) (.word 0x7fffffff#32))
-  (.let_ (.and (v# 1) (.word 0x7fffffff#32))
+  .note (.rem "atan2f_in: the interval [lo, hi] of binary32 around atan2(y, x). The ends of") <|
+  .note (.rem "the magnitude are computed, then negated and swapped when y is negative.") <|
+  .let_ "uy" (.bits (v# 1))
+  (.let_ "ux" (.bits (v# 1))
+  (.let_ "ay" (.and (v# 1) (.word 0x7fffffff#32))
+  (.let_ "ax" (.and (v# 1) (.word 0x7fffffff#32))
   (.ite (.ult (v# 1) (.word 0x7f800001#32))
     (.ite (.ult (v# 0) (.word 0x7f800001#32))
       -- [e, ax, ay, ux, uy, x, y]
-      (.let_ (a2fMagIRI gen)
-        (.ite (.ult (v# 4) (.word 0x80000000#32)) (v# 0)
+      (.let_ "e" (a2fMagIRI gen)
+        (.note (.rem "y negative: [-hi, -lo].") <|
+        .ite (.ult (v# 4) (.word 0x80000000#32)) (v# 0)
           -- [hi, lo, e, ax, ay, ux, uy, x, y]
-          (.unpack (v# 0)
+          (.unpack (names := ["lo", "hi"]) (v# 0)
             (.tcons (.ofBits (.xor (.bits (v# 0)) (.word 0x80000000#32)))
               (.tcons (.ofBits (.xor (.bits (v# 1)) (.word 0x80000000#32))) .tnil)))))
       (endsWIR 0x7fc00000#32 0x7fc00000#32))
@@ -143,7 +151,8 @@ private theorem callIn_eval (name : String) (B : Exp [.u64, .u64, .u64, .u64] .u
     {Γ : List Ty} (r a b : Binary64) (xp iv : Bool) (ρ : Env Γ) :
     (Exp.call (Γ := TailCtx Γ) (ps := [.u64, .u64, .u64, .u64]) name .cold B
       (.tcons (.ite (v# 4) (.word 1#64) (.word 0#64)) (.tcons (.ite (v# 3) (.word 0#64) (.word 1#64))
-        (.tcons (.bits64 (v# 2)) (.tcons (.bits64 (v# 1)) .tnil))))).evalP pool₀
+        (.tcons (.bits64 (v# 2)) (.tcons (.bits64 (v# 1)) .tnil))))
+      (params := ["inv", "xneg", "wb", "wa"])).evalP pool₀
         (.cons r (.cons a (.cons b (.cons xp (.cons iv ρ))))) =
       B.evalP pool₀ (accEnv a b xp iv) := by
   unfold accEnv

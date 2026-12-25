@@ -79,7 +79,7 @@ quotients next to a constant (`Moved`). -/
 def rowInFn32 (K : Tab) (cl : Bool) (pe : ∀ {Γ : List Ty}, Exp (.f64 :: Γ) .f64) (slow : Fn2I)
     (cold name : String) : Fn2I :=
   ⟨name, rowIR32W K cl
-    (.let_ (kerPIR pe) (.ite (.expect (.ult (.word wLo32) (.and (.bits64 (v# 0))
+    (.let_ "" (kerPIR pe) (.ite (.expect (.ult (.word wLo32) (.and (.bits64 (v# 0))
         (.word 0x7fffffffffffffff#64))) true)
       (nbrF32IR wN32 .zero (altIR cl (cold2I slow cold (v# 20) (v# 19)))) (cold2I slow cold (v# 17) (v# 16))))
     (cold2I slow cold)⟩
@@ -87,7 +87,7 @@ def rowInFn32 (K : Tab) (cl : Bool) (pe : ∀ {Γ : List Ty}, Exp (.f64 :: Γ) .
 private theorem tail_eval (pe : ∀ {Γ : List Ty}, Exp (.f64 :: Γ) .f64)
     (A B : Exp (.f64 :: Ctx32) (.tup [.f32, .f32])) (ρ : Env Ctx32)
     (h : wLo32.toNat < (absW ((kerPIR pe).eval ρ)).toNat) :
-    (Exp.let_ (kerPIR pe) (.ite (.expect (.ult (.word wLo32) (.and (.bits64 (v# 0))
+    (Exp.let_ "" (kerPIR pe) (.ite (.expect (.ult (.word wLo32) (.and (.bits64 (v# 0))
         (.word 0x7fffffffffffffff#64))) true) A B)).eval ρ = A.eval (.cons ((kerPIR pe).eval ρ) ρ) := by
   unfold Exp.eval at h ⊢
   simp only [Exp.evalP, Env.get, decide_eq_true_eq]
@@ -96,7 +96,7 @@ private theorem tail_eval (pe : ∀ {Γ : List Ty}, Exp (.f64 :: Γ) .f64)
 private theorem tail_eval' (pe : ∀ {Γ : List Ty}, Exp (.f64 :: Γ) .f64)
     (A B : Exp (.f64 :: Ctx32) (.tup [.f32, .f32])) (ρ : Env Ctx32)
     (h : ¬ wLo32.toNat < (absW ((kerPIR pe).eval ρ)).toNat) :
-    (Exp.let_ (kerPIR pe) (.ite (.expect (.ult (.word wLo32) (.and (.bits64 (v# 0))
+    (Exp.let_ "" (kerPIR pe) (.ite (.expect (.ult (.word wLo32) (.and (.bits64 (v# 0))
         (.word 0x7fffffffffffffff#64))) true) A B)).eval ρ = B.eval (.cons ((kerPIR pe).eval ρ) ρ) := by
   unfold Exp.eval at h ⊢
   simp only [Exp.evalP, Env.get, decide_eq_true_eq]
@@ -117,7 +117,7 @@ theorem rowInFn32_moved {K : Tab} {κ : ℝ} (hK : TabOK K κ)
         F32.EnclX ((rowInFn32 K cl pe slow cold name).run y x).1
           ((rowInFn32 K cl pe slow cold name).run y x).2 (κ * atan2R (F32.val y') (F32.val x'))) := by
   rcases rowIR32W_moved hK hz hT hO cl
-    (.let_ (kerPIR pe) (.ite (.expect (.ult (.word wLo32) (.and (.bits64 (v# 0))
+    (.let_ "" (kerPIR pe) (.ite (.expect (.ult (.word wLo32) (.and (.bits64 (v# 0))
         (.word 0x7fffffffffffffff#64))) true)
       (nbrF32IR wN32 .zero (altIR cl (cold2I slow cold (v# 20) (v# 19)))) (cold2I slow cold (v# 17) (v# 16))))
     (cold2I slow cold)

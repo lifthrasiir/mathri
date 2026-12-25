@@ -26,23 +26,26 @@ set_option exponentiation.threshold 2000
 
 /-- The sign, `2·ea`, `A`, `P2` and `W` from the word `xb` of `x`. -/
 def gAsW (c : ℕ × ℕ × ℕ) (xb : ℕ) : Gen (ℕ × ℕ × List ℕ × List ℕ × List ℕ) := do
-  let d ← gDec c xb
-  let c1023 ← Gen.emit (.const (ow 1023))
-  let lt ← Gen.emit (.ltu d.2.1 c1023)
-  let Em ← Gen.emit (.sel lt d.2.1 c1023)
-  let ea ← Gen.emit (.sub d.2.1 Em)
-  let c2 ← Gen.emit (.const (ow 2))
-  let Ep ← Gen.emit (.sub Em c2)
-  let A ← gA c Ep d.2.2.2.1
-  let ea2 ← Gen.emit (.add ea ea)
-  let c376 ← Gen.emit (.const (ow 376))
-  let c384 ← Gen.emit (.const (ow 384))
-  let big ← Gen.emit (.ltu c376 ea2)
-  let s0 ← Gen.emit (.sub c376 ea2)
-  let s ← Gen.emit (.sel big c384 s0)
-  let P2 ← gPow2 c s 12
-  let AA ← mulLimbs c.1 A A
-  let Wp ← gAdd c AA P2
+  let d ⇐ Gen.noted "Decode x, then A = M*2^(E' - 885) for E' = min(E, 1023) - 2, M the mantissa"
+      (gDec c xb)
+  let c1023 ⇐ Gen.emit (.const (ow 1023))
+  let lt ⇐ Gen.emit (.ltu d.2.1 c1023)
+  let Em ⇐ Gen.emit (.sel lt d.2.1 c1023)
+  let ea ⇐ Gen.emit (.sub d.2.1 Em)
+  let c2 ⇐ Gen.emit (.const (ow 2))
+  let Ep ⇐ Gen.emit (.sub Em c2)
+  let A ⇐ gA c Ep d.2.2.2.1
+  let ea2 ⇐ Gen.noted "\nea = max(E - 1023, 0) scales large x down; P2 = 2^(376 - 2*ea), and 0 \
+      when\nea > 188 (a shift by 384 leaves nothing in 12 limbs)"
+      (Gen.emit (.add ea ea))
+  let c376 ⇐ Gen.emit (.const (ow 376))
+  let c384 ⇐ Gen.emit (.const (ow 384))
+  let big ⇐ Gen.emit (.ltu c376 ea2)
+  let s0 ⇐ Gen.emit (.sub c376 ea2)
+  let s ⇐ Gen.emit (.sel big c384 s0)
+  let P2 ⇐ gPow2 c s 12
+  let AA ⇐ Gen.noted "\nW = A^2 + P2" (mulLimbs c.1 A A)
+  let Wp ⇐ gAdd c AA P2
   return (d.2.2.2.2, ea2, A, P2, Wp.take 12)
 
 /-- `P2` from `2^s`. -/

@@ -121,17 +121,17 @@ def wideArg (x : Binary32) : Binary32 :=
 /-- The binary64 program with the main path `m` (`Mod1D.sinMainIR` and so on), on every argument: a
 binary32 is never outside the range that `m` covers, but from `2^43` on. -/
 def wideD (m : Exp [.u64, .u64, .f64] .f64) : Exp [.f64] .f64 :=
-  .let_ (.bits64 (v# 0)) (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64)) m)
+  .let_ "" (.bits64 (v# 0)) (.let_ "" (.and (v# 0) (.word 0x7fffffffffffffff#64)) m)
 
 /-- `(float)m((double)x)`, with `x` reduced to a zero from `2^24` on; NaN for the infinities and NaN. No
 argument takes another program, so that the SPMD versions keep their speed on every input; the test of
 `2^24` is a branch in scalar code only, where a select would cost latency. -/
 def wideFn (m : Exp [.u64, .u64, .f64] .f64) (gname name : String) : Fn1 :=
-  ⟨name, .let_ (.bits (v# 0))
-    (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  ⟨name, .let_ "" (.bits (v# 0))
+    (.let_ "" (.and (v# 0) (.word 0x7fffffff#32))
     (.ite (.expect (.ult (v# 0) (.word 0x7f800000#32)) true)
-      (.let_ (.and (v# 1) (.word 0x80000000#32))
-      (.let_ (.ite (.expect (.ult (v# 1) (.word 0x4b800000#32)) true) (v# 2) (v# 0))
+      (.let_ "" (.and (v# 1) (.word 0x80000000#32))
+      (.let_ "" (.ite (.expect (.ult (v# 1) (.word 0x4b800000#32)) true) (v# 2) (v# 0))
         (.rnd (.call (ps := [.f64]) gname .hot (wideD m) (.tcons (.ext (.ofBits (v# 0))) .tnil)))))
       (.flag .invalid (v# 2) (.ofBits (.word 0x7fc00000#32)))))⟩
 
@@ -418,13 +418,13 @@ def wideLo : PiFn → BitVec 32
 branch on which lanes these are: the zero of the sign of `x`, or for `cospi` 1 and, for `x ≠ 0` below
 `2^-14`, `1⁻`. The infinities and NaN go to `slow`. -/
 def wideOutIR (w : PiFn) (slow : Fn1I) (sname : String) : Exp [.f32] (.tup [.f32, .f32]) :=
-  .let_ (.bits (v# 0)) <|
-  .let_ (.and (v# 0) (.word 0x7fffffff#32)) <|
+  .let_ "" (.bits (v# 0)) <|
+  .let_ "" (.and (v# 0) (.word 0x7fffffff#32)) <|
   .ite (.expect (.ult (v# 0) (.word 0x7f800000#32)) true)
     (match w with
       | .cos => .tcons (.ofBits (.ite (.ult (.isub (v# 0) (.word 1#32)) (.word 0x387fffff#32)) (.word 0x3f7fffff#32)
           (.word 0x3f800000#32))) (.tcons (.ofBits (.word 0x3f800000#32)) .tnil)
-      | _ => .let_ (.ofBits (.and (v# 1) (.word 0x80000000#32))) (.tcons (v# 0) (.tcons (v# 0) .tnil)))
+      | _ => .let_ "" (.ofBits (.and (v# 1) (.word 0x80000000#32))) (.tcons (v# 0) (.tcons (v# 0) .tnil)))
     (wideSlow slow sname (v# 2))
 
 /-- The ends of `y = g((double)x)` for `|x|` in `[lo, 2^24)`, where they fail `slow` of `x`, and out of the
@@ -433,7 +433,7 @@ def wideInFn (g : Fn1D) (lo : BitVec 32) (gname : String) (out : Exp [.f32] (.tu
     (sname name : String) : Fn1I :=
   ⟨name, .ite (.expect (.ult (.isub (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word lo))
       (.word (0x4b800000#32 - lo))) true)
-    (.let_ (.call (ps := [.f64]) gname .hot g.body (.tcons (.ext (v# 0)) .tnil))
+    (.let_ "" (.call (ps := [.f64]) gname .hot g.body (.tcons (.ext (v# 0)) .tnil))
       (.ite (.expect (.ult (.isub (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word wWideLo)) (.word wWideSpan)) true)
         (F32.nbrF32IR wNbrWide .zero (wideSlow slow sname (v# 4)))
         (wideSlow slow sname (v# 1))))

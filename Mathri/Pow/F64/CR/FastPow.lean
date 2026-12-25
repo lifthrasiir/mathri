@@ -28,13 +28,13 @@ set_option exponentiation.threshold 2000
 /-- `ddIn` on `[x, …]`, then `k` on `[ll, s0, r, i, u, ix, x, …]`. -/
 def ddInIR (nf : Bool) (T : List (BitVec 64)) {Γ : List Ty} {t : Ty}
     (k : Exp (.f64 :: .f64 :: .f64 :: .u64 :: .u64 :: .u64 :: .f64 :: Γ) t) : Exp (.f64 :: Γ) t :=
-  .let_ (.bits64 (v# 0))
-  (.let_ (.iadd (v# 0) (.word wAdd))
-  (.let_ (.shl (.and (.shr (v# 0) 44) (.word 255#64)) 2)
-  (.let_ (rIR nf T)
-  (.let_ (.add64 (.sub64 (.ofBits64 (.iadd (.word 0x4338000000000000#64) (.shr (v# 2) 52))) (.f64 wK))
-      (.ofBits64 (.table T (.trunc (.iadd (v# 1) (.word 1#64))))))
-  (.let_ (.ofBits64 (.table T (.trunc (.iadd (v# 2) (.word 2#64)))))
+  .let_ "" (.bits64 (v# 0))
+  (.let_ "" (.iadd (v# 0) (.word wAdd))
+  (.let_ "" (.shl (.and (.shr (v# 0) 44) (.word 255#64)) 2)
+  (.let_ "" (rIR nf T)
+  (.let_ "" (.add64 (.sub64 (.ofBits64 (.iadd (.word 0x4338000000000000#64) (.shr (v# 2) 52))) (.f64 wK))
+      (.ofBits64 (.table "" T (.trunc (.iadd (v# 1) (.word 1#64))))))
+  (.let_ "" (.ofBits64 (.table "" T (.trunc (.iadd (v# 2) (.word 2#64)))))
     k)))))
 
 theorem ddInIR_eval (nf : Bool) (T : List (BitVec 64)) {pool : Nat → Binary32} {Γ : List Ty} {t : Ty}
@@ -92,7 +92,7 @@ theorem powG'_norm {x y : Binary64} (h : powG'.evalP P0 (.cons y (.cons x .nil))
 
 def powRed (T : List (BitVec 64)) (nf : Bool := false) : Red .f64 where
   g := powG'
-  red := .let_ (v# 1) (ddInIR nf T (.tcons (v# 7) (.tcons (v# 2) (.tcons (v# 1) (.tcons (v# 0) .tnil)))))
+  red := .let_ "" (v# 1) (ddInIR nf T (.tcons (v# 7) (.tcons (v# 2) (.tcons (v# 1) (.tcons (v# 0) .tnil)))))
   gF := rfl
   redF := by cases nf <;> rfl
 
@@ -182,7 +182,7 @@ theorem pownGz_of {x : Binary64} {n : BitVec 64} (h : pownGz.evalP P0 (.cons n (
 
 def pownRed (T : List (BitVec 64)) (nf : Bool := false) : Red .u64 where
   g := pownG'
-  red := .let_ (.cvt64 (v# 0)) (.let_ (v# 2)
+  red := .let_ "" (.cvt64 (v# 0)) (.let_ "" (v# 2)
     (ddInIR nf T (.tcons (v# 7) (.tcons (v# 2) (.tcons (v# 1) (.tcons (v# 0) .tnil))))))
   gF := rfl
   redF := by cases nf <;> rfl

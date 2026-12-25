@@ -40,8 +40,8 @@ def erfTail (x : Binary64) : Binary64 :=
 
 /-- The program, on `[ax, ux, x]`. -/
 def erfTailIR : Exp [.u64, .u64, .f64] .f64 :=
-  .let_ (.ult (.isub (v# 0) (.word (BitVec.ofNat 64 erLo))) (.word (BitVec.ofNat 64 (0x7ff0000000000001 - erLo)))) <|
-  .let_ (.mul64 (.ite (v# 0) (.f64 0) (v# 3)) (.f64 erC)) <|
+  .let_ "large" (.ult (.isub (v# 0) (.word (BitVec.ofNat 64 erLo))) (.word (BitVec.ofNat 64 (0x7ff0000000000001 - erLo)))) <|
+  .let_ "y" (.mul64 (.ite (v# 0) (.f64 0) (v# 3)) (.f64 erC)) <|
   -- [y, large, ax, ux, x]
   .ite (v# 1) (.ite (.ult (v# 3) (.word 0x8000000000000000#64)) (.f64 eOne64) (.f64 eMOne64)) (v# 0)
 

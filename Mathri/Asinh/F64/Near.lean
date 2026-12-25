@@ -45,16 +45,16 @@ abbrev KnCtx (Γ : List Ty) : List Ty := .f64 :: .f64 :: .f64 :: .f64 :: .f64 ::
 def lfNearIR (P : LFWords) {Γ : List Ty} {t : Ty} (body : Exp (KnCtx Γ) t) : Exp (.f64 :: .f64 :: Γ) t :=
   lfFrontIR P
     -- d: [lo, s, kf, v, iw, kk, u, ix, X, T, …]
-    (.let_ (.mul64 (v# 9) (.mul64 (.ofBits64 (.shl (.isub (.word 2047#64) (v# 5)) 52))
+    (.let_ "d" (.mul64 (v# 9) (.mul64 (.ofBits64 (.shl (.isub (.word 2047#64) (v# 5)) 52))
       (l64TabIR P.R (v# 4))))
     -- a: [d, lo, s, kf, v, …]
-    (.let_ (.add64 (v# 1) (.fma64 (.neg64 (v# 4)) (v# 0) (v# 0)))
+    (.let_ "a" (.add64 (v# 1) (.fma64 (.neg64 (v# 4)) (v# 0) (v# 0)))
     -- h: [a, d, lo, s, kf, v, …]
-    (.let_ (.add64 (v# 3) (v# 5))
+    (.let_ "h" (.add64 (v# 3) (v# 5))
     -- v2: [h, a, d, lo, s, kf, v, …]
-    (.let_ (.mul64 (v# 6) (v# 6))
+    (.let_ "v2" (.mul64 (v# 6) (v# 6))
     -- l: [v2, h, a, d, lo, s, kf, v, …]
-    (.let_ (.fma64 (v# 0)
+    (.let_ "l" (.fma64 (v# 0)
         (.fma64 (v# 0)
           (.fma64 (v# 0) (.fma64 (v# 7) (.f64 P.p5) (.f64 P.p4)) (.fma64 (v# 7) (.f64 P.p3) (.f64 P.p2)))
           (.fma64 (v# 7) (.f64 P.p1) (.f64 P.p0)))
@@ -77,33 +77,33 @@ theorem lfNearIR_eval (P : LFWords) {Γ : List Ty} {t : Ty} (body : Exp (KnCtx �
 /-- The kernel `log(X + T)/2`, on `[X, T, …]`. -/
 def ahNearIR (P : LFWords) {Γ : List Ty} {t : Ty} (body : Exp (KnCtx Γ) t) : Exp (.f64 :: .f64 :: Γ) t :=
   -- ix: [X, T, …]
-  .let_ (.bits64 (v# 0))
+  .let_ "ix" (.bits64 (v# 0))
   -- u: [ix, X, T, …]
-  (.let_ (.iadd (v# 0) (.word wAdd))
+  (.let_ "u" (.iadd (v# 0) (.word wAdd))
   -- kk: [u, ix, X, T, …]
-  (.let_ (.shr (v# 0) 52)
+  (.let_ "kk" (.shr (v# 0) 52)
   -- iw: [kk, u, ix, X, T, …]
-  (.let_ (.shr (v# 1) 45)
+  (.let_ "iw" (.shr (v# 1) 45)
   -- w: [iw, kk, u, ix, X, T, …]
-  (.let_ (.fma64 (.ofBits64 (.iadd (.isub (v# 3) (.shl (v# 1) 52)) (.word 0x3ff0000000000000#64)))
+  (.let_ "w" (.fma64 (.ofBits64 (.iadd (.isub (v# 3) (.shl (v# 1) 52)) (.word 0x3ff0000000000000#64)))
       (l64TabIR P.R (v# 0)) (.f64 wMHalf64))
   -- kf: [w, iw, kk, u, ix, X, T, …]
-  (.let_ (.cvt64 (v# 2))
+  (.let_ "kf" (.cvt64 (v# 2))
   -- s: [kf, w, iw, kk, u, ix, X, T, …]
-  (.let_ (.fma64 (v# 0) (.f64 P.wCH) (l64TabIR P.Lh (v# 2)))
+  (.let_ "s" (.fma64 (v# 0) (.f64 P.wCH) (l64TabIR P.Lh (v# 2)))
   -- lo: [s, kf, w, iw, kk, u, ix, X, T, …]
-  (.let_ (.fma64 (v# 1) (.f64 P.wCL) (l64TabIR P.Ll (v# 3)))
+  (.let_ "lo" (.fma64 (v# 1) (.f64 P.wCL) (l64TabIR P.Ll (v# 3)))
   -- d: [lo, s, kf, w, iw, kk, u, ix, X, T, …]
-  (.let_ (.mul64 (v# 9) (.mul64 (.ofBits64 (.shl (.isub (.word 2046#64) (v# 5)) 52))
+  (.let_ "d" (.mul64 (v# 9) (.mul64 (.ofBits64 (.shl (.isub (.word 2046#64) (v# 5)) 52))
       (l64TabIR P.R (v# 4))))
   -- a: [d, lo, s, kf, w, …]
-  (.let_ (.add64 (v# 1) (.fma64 (.neg64 (.add64 (v# 4) (v# 4))) (v# 0) (v# 0)))
+  (.let_ "a" (.add64 (v# 1) (.fma64 (.neg64 (.add64 (v# 4) (v# 4))) (v# 0) (v# 0)))
   -- h: [a, d, lo, s, kf, w, …]
-  (.let_ (.add64 (v# 3) (v# 5))
+  (.let_ "h" (.add64 (v# 3) (v# 5))
   -- w2: [h, a, d, lo, s, kf, w, …]
-  (.let_ (.mul64 (v# 6) (v# 6))
+  (.let_ "w2" (.mul64 (v# 6) (v# 6))
   -- l: [w2, h, a, d, lo, s, kf, w, …]
-  (.let_ (.fma64 (v# 0)
+  (.let_ "l" (.fma64 (v# 0)
       (.fma64 (v# 0)
         (.fma64 (v# 0) (.fma64 (v# 7) (.f64 (ahWord 7 P.p5)) (.f64 (ahWord 6 P.p4)))
           (.fma64 (v# 7) (.f64 (ahWord 5 P.p3)) (.f64 (ahWord 4 P.p2))))
@@ -131,11 +131,11 @@ def kendsIR {Γ : List Ty}
     (slow : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ) (.tup [.f64, .f64])) :
     Exp (.f64 :: .f64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
   -- w: [l, h, e, …]
-  .let_ (.sub64 (nbrHalfIR wNbrK (v# 1)) (v# 2))
+  .let_ "w" (.sub64 (nbrHalfIR wNbrK (v# 1)) (v# 2))
   -- lo: [w, l, h, e, …]
-  (.let_ (.add64 (v# 2) (.sub64 (v# 1) (v# 0)))
+  (.let_ "lo" (.add64 (v# 2) (.sub64 (v# 1) (v# 0)))
   -- hi: [lo, w, l, h, e, …]
-  (.let_ (.add64 (v# 3) (.add64 (v# 2) (v# 1)))
+  (.let_ "hi" (.add64 (v# 3) (.add64 (v# 2) (v# 1)))
     (nbrEndSIR slow)))
 
 theorem kendsIR_eval {Γ : List Ty}

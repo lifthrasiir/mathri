@@ -78,45 +78,53 @@ def acospi64InF (fm : Bool) (acc : BitVec 64 → Binary64) (x : Binary64) : Bina
 def asinpi64InIR (fm : Bool) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) :
     Exp [.f64] (.tup [.f64, .f64]) :=
   -- [ux, x], then [ax, ux, x]
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .let_ "ux" (.note (.rem "asinpi_in: [lo, hi] around asin(x)/pi.") (.bits64 (v# 0)))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (v# 0) (.word 0x3ff0000000000000#64))
     (.ite (.ult (v# 0) (.word 0x3e50000000000000#64))
-      (.ite (.ult (v# 0) (.word 4#64))
+      (.ite (.note (.rem "|x| < 4*2^-1074: the ends are c (+-0 or +-2^-1074, sign of x) and -c.")
+          (.ult (v# 0) (.word 4#64)))
         -- [c, ax, ux, x]
-        (.let_ (.ofBits64 (.iadd (.isub (v# 1) (v# 0)) (.shr (.iadd (v# 0) (.word 3#64)) 2)))
+        (.let_ "c" (.ofBits64 (.iadd (.isub (v# 1) (v# 0)) (.shr (.iadd (v# 0) (.word 3#64)) 2)))
           (arcEndsIR (.tcons (v# 0) (.tcons (.bits64 (.neg64 (v# 0))) .tnil))))
         -- [ux, ax, ux, x]
-        (.let_ (v# 1) (arcEndsIR (Mathri.Log2.withBitsIR (acc _)))))
+        (.let_ "ux" (v# 1) (arcEndsIR (Mathri.Log2.withBitsIR (acc _)))))
       -- [ux, ax, ux, x], then [a, ux, ax, ux, x] for the fast path
-      (.let_ (v# 1) (arcEndsIR (arc64InSelIR acc (sgnPairIR (ap64MulZIR fm
-        (.let_ (.ofBits64 (v# 1)) (sqAsinCRIR fm))))))))
-    (.ite (.ult (v# 0) (.word 0x3ff0000000000001#64))
+      (.let_ "ux" (v# 1) (arcEndsIR (arc64InSelIR acc (sgnPairIR (ap64MulZIR fm
+        (.let_ "a"
+            (.note (.rem "\nFast path: asin(|x|)/pi with the sign of x, else the accurate path.")
+          (.ofBits64 (v# 1))) (sqAsinCRIR fm))))))))
+    (.ite (.note (.rem "\n|x| = 1: [+-1/2, +-1/2]. |x| > 1 and NaN: [NaN, NaN].")
+        (.ult (v# 0) (.word 0x3ff0000000000001#64)))
       -- [h, ax, ux, x]
-      (.let_ (a64SgnIR (.f64 wHalf64) (v# 1)) (arcPairIR (v# 0) (v# 0)))
-      (.let_ (.ofBits64 (.word 0x7ff8000000000000#64)) (arcPairIR (v# 0) (v# 0))))))
+      (.let_ "h" (a64SgnIR (.f64 wHalf64) (v# 1)) (arcPairIR (v# 0) (v# 0)))
+      (.let_ "nan" (.ofBits64 (.word 0x7ff8000000000000#64)) (arcPairIR (v# 0) (v# 0))))))
 
 /-- `acospi_in` with FMA in the fast path (`fm`) or without. -/
 def acospi64InIR (fm : Bool) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) :
     Exp [.f64] (.tup [.f64, .f64]) :=
   -- [ux, x], then [ax, ux, x]
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .let_ "ux" (.note (.rem "acospi_in: [lo, hi] around acos(x)/pi.") (.bits64 (v# 0)))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (v# 0) (.word 0x3ff0000000000000#64))
-    (.ite (.ult (v# 0) (.word 0x3c80000000000000#64))
+    (.ite (.note (.rem "|x| < 2^-55: acos(x)/pi is next to 1/2; x = 0 gives [1/2, 1/2].")
+        (.ult (v# 0) (.word 0x3c80000000000000#64)))
       (.ite (.eq (v# 0) (.word 0#64))
         (arcPairIR (.f64 wHalf64) (.f64 wHalf64))
         (.ite (.ult (v# 1) (.word 0x8000000000000000#64))
           (arcPairIR (.f64 wHalfD64) (.f64 wHalf64))
           (arcPairIR (.f64 wHalf64) (.f64 wHalfU64))))
       -- [ux, ax, ux, x], then [a, ux, ax, ux, x] for the fast path
-      (.let_ (v# 1) (arcEndsIR (arc64InSelIR acc (ap64MulZIR fm
-        (.let_ (.ofBits64 (v# 1)) (sqAcosCRIR fm)))))))
-    (.ite (.ult (v# 0) (.word 0x3ff0000000000001#64))
+      (.let_ "ux" (v# 1) (arcEndsIR (arc64InSelIR acc (ap64MulZIR fm
+        (.let_ "a" (.note (.rem "\nFast path: acos(x)/pi, else the accurate path.")
+            (.ofBits64 (v# 1)))
+          (sqAcosCRIR fm)))))))
+    (.ite (.note (.rem "\nx = 1 gives 0, x = -1 gives 1; |x| > 1 and NaN give NaN.")
+        (.ult (v# 0) (.word 0x3ff0000000000001#64)))
       (.ite (.ult (v# 1) (.word 0x8000000000000000#64))
         (arcPairIR (.f64 wZero64) (.f64 wZero64))
         (arcPairIR (.f64 wOne64) (.f64 wOne64)))
-      (.let_ (.ofBits64 (.word 0x7ff8000000000000#64)) (arcPairIR (v# 0) (v# 0))))))
+      (.let_ "nan" (.ofBits64 (.word 0x7ff8000000000000#64)) (arcPairIR (v# 0) (v# 0))))))
 
 /-! ## The programs compute the models -/
 

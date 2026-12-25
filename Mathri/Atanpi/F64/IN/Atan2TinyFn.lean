@@ -26,10 +26,11 @@ open Mathri.Atan2 (a2WordF Tiny64Ctx Tiny64InOK a2PairIR)
 /-- The cold function on `[b, a]`: the word of the accurate tiny path. -/
 def a2pTinyInBodyIR (w : Exp [.u64, .u64, .u64] .u64) : Exp [.f64, .f64] .u64 :=
   -- [sub, b, a]
-  .let_ (.ult (.bits64 (v# 1)) (.word 0x0010000000000000#64))
+  .let_ "sub" (.note (.rem "a1 = a*2^64 if a is subnormal; the word program gets that as a flag.")
+      (.ult (.bits64 (v# 1)) (.word 0x0010000000000000#64)))
   -- [a1, sub, b, a]
-  (.let_ (.ite (v# 0) (.mul64 (v# 2) (.f64 w2p64)) (v# 2))
-  (.call (ps := [.u64, .u64, .u64]) "atan2pi_in_tiny_word" .dontCare w
+  (.let_ "a1" (.ite (v# 0) (.mul64 (v# 2) (.f64 w2p64)) (v# 2))
+  (.call (ps := [.u64, .u64, .u64]) (params := ["s", "wb", "wa"]) "atan2pi_in_tiny_word" .dontCare w
     (.tcons (.ite (v# 1) (.word 1#64) (.word 0#64)) (.tcons (.bits64 (v# 2))
       (.tcons (.bits64 (v# 0)) .tnil)))))
 
@@ -37,10 +38,12 @@ def a2pTinyInBodyIR (w : Exp [.u64, .u64, .u64] .u64) : Exp [.f64, .f64] .u64 :=
 def a2pTinyInAccIR (w : Exp [.u64, .u64, .u64] .u64) {Γ : List Ty} (a b : Var Γ .f64) :
     Exp Γ (.tup [.f64, .f64]) :=
   -- [m, …]
-  .let_ (.call (ps := [.f64, .f64]) "atan2pi_in_tiny" .cold (a2pTinyInBodyIR w)
+  .let_ "m" (.call (ps := [.f64, .f64]) "atan2pi_in_tiny" .cold (a2pTinyInBodyIR w)
     (.tcons (.var a) (.tcons (.var b) .tnil)))
   -- [lo, m, …]
-  (.let_ (.ite (.ult (.and (v# 0) (.word 0x7fffffffffffffff#64)) (.word 0x7fefffffffffffff#64))
+  (.let_ "lo"
+      (.note (.rem "Ends: lo = |m| capped at the largest double, hi = lo + 1 - sign bit of m.") <|
+      .ite (.ult (.and (v# 0) (.word 0x7fffffffffffffff#64)) (.word 0x7fefffffffffffff#64))
       (.and (v# 0) (.word 0x7fffffffffffffff#64)) (.word 0x7fefffffffffffff#64))
     (a2PairIR (.ofBits64 (v# 0)) (.ofBits64 (.isub (.iadd (v# 0) (.word 1#64)) (.shr (v# 1) 63)))))
 
@@ -50,7 +53,7 @@ def a2pTinyInIR (fm : Bool) (w : Exp [.u64, .u64, .u64] .u64) {Γ : List Ty} :
     Exp (Tiny64Ctx Γ) (.tup [.f64, .f64]) :=
   a2pFixIR fm 1087#64 (a2pFixOrIR (a2pTinyInAccIR w fixVa fixVb)
     -- [lo, t, s, n - 1, K, …]
-    (.let_ (.iadd (.shl (v# 3) 52) (v# 0))
+    (.let_ "lo" (.iadd (.shl (v# 3) 52) (v# 0))
       (a2PairIR (.ofBits64 (v# 0)) (.ofBits64 (.iadd (v# 0) (.word 1#64))))))
 
 /-- The accurate path of the tiny branch: the ends of the word. -/
@@ -70,7 +73,7 @@ theorem a2pTinyInIR_ok (fm : Bool) (w : Exp [.u64, .u64, .u64] .u64) :
       (a2pTinyIn fm (a2WordF (fun w => ExecFloat.Binary.ofNatBits w) w)) := by
   intro Γ' a b ρ
   obtain ⟨f, s, p, B, A, w1, a1, sub, h⟩ := a2pFixIR_eval fm 1087#64 (a2pFixOrIR
-    (a2pTinyInAccIR w fixVa fixVb) (.let_ (.iadd (.shl (v# 3) 52) (v# 0))
+    (a2pTinyInAccIR w fixVa fixVb) (.let_ "" (.iadd (.shl (v# 3) 52) (v# 0))
       (a2PairIR (.ofBits64 (v# 0)) (.ofBits64 (.iadd (v# 0) (.word 1#64)))))) a b ρ
   refine Eq.trans h ?_
   rw [a2pFixOrIR_eval]

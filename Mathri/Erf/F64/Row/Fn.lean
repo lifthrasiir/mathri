@@ -42,21 +42,21 @@ variable {Γ : List Ty}
 
 /-- A word of the table. -/
 def rwIR (T : List (BitVec 64)) (r : Exp Γ .u32) (n : ℕ) : Exp Γ .f64 :=
-  .ofBits64 (.table T (.iadd r (.word (BitVec.ofNat 32 n))))
+  .ofBits64 (.table "" T (.iadd r (.word (BitVec.ofNat 32 n))))
 
 /-- The kernel, on `[zs, z, r', r, …]`. -/
 def rowKerIR (f : Bool) (T : List (BitVec 64)) :
     Exp (.f64 :: .f64 :: .u32 :: .u32 :: Γ) (.tup [.f64, .f64]) :=
-  .let_ (rwIR T (v# 3) 0) <| .let_ (rwIR T (v# 4) 1) <| .let_ (rwIR T (v# 5) 2) <|
-  .let_ (rwIR T (v# 6) 3) <| .let_ (rwIR T (v# 7) 4) <| .let_ (rwIR T (v# 8) 5) <|
-  .let_ (rwIR T (v# 9) 6) <| .let_ (rwIR T (v# 10) 7) <| .let_ (rwIR T (v# 11) 8) <|
-  .let_ (rwIR T (v# 12) 9) <| .let_ (rwIR T (v# 12) 10) <| .let_ (rwIR T (v# 13) 11) <|
-  .let_ (v# 13) <| .let_ (v# 13) <|
+  .let_ "" (rwIR T (v# 3) 0) <| .let_ "" (rwIR T (v# 4) 1) <| .let_ "" (rwIR T (v# 5) 2) <|
+  .let_ "" (rwIR T (v# 6) 3) <| .let_ "" (rwIR T (v# 7) 4) <| .let_ "" (rwIR T (v# 8) 5) <|
+  .let_ "" (rwIR T (v# 9) 6) <| .let_ "" (rwIR T (v# 10) 7) <| .let_ "" (rwIR T (v# 11) 8) <|
+  .let_ "" (rwIR T (v# 12) 9) <| .let_ "" (rwIR T (v# 12) 10) <| .let_ "" (rwIR T (v# 13) 11) <|
+  .let_ "" (v# 13) <| .let_ "" (v# 13) <|
   if f then
     SL.compile (Γ := .f64 :: .f64 :: .u32 :: .u32 :: Γ) rowOps 14
       (.tcons (SL.varIR (SL.after rowOps 14) 5) (.tcons (SL.varIR (SL.after rowOps 14) 0) .tnil))
   else
-    .let_ (.mul64 (v# 0) (v# 13)) <| .let_ (dkPCall (v# 1) (v# 14) (v# 0)) <|
+    .let_ "" (.mul64 (v# 0) (v# 13)) <| .let_ "" (dkPCall (v# 1) (v# 14) (v# 0)) <|
     SL.compile (Γ := .f64 :: .f64 :: .u32 :: .u32 :: Γ) rowOpsN 16
       (.tcons (SL.varIR (SL.after rowOpsN 16) 3) (.tcons (SL.varIR (SL.after rowOpsN 16) 0) .tnil))
 
@@ -96,6 +96,6 @@ theorem unpack_eval {Γ : List Ty} {ts : List Ty} {t : Ty} (c : Exp Γ (.tup ts)
     (Exp.unpack c b).evalP rwPool ρ = b.evalP rwPool (Env.pushT (c.evalP rwPool ρ) ρ) := rfl
 
 theorem let_eval {Γ : List Ty} {s t : Ty} (e : Exp Γ s) (b : Exp (s :: Γ) t) (ρ : Env Γ) :
-    (Exp.let_ e b).evalP rwPool ρ = b.evalP rwPool (.cons (e.evalP rwPool ρ) ρ) := rfl
+    (Exp.let_ "" e b).evalP rwPool ρ = b.evalP rwPool (.cons (e.evalP rwPool ρ) ρ) := rfl
 
 end Mathri.Erf

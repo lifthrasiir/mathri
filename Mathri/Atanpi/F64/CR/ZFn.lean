@@ -82,35 +82,48 @@ def ap64ZPIR : Exp (.f64 :: Γ) .f64 :=
 /-- The first stage, on `[a, …]`. -/
 def ap64KZIR (Th Tl : List (BitVec 64)) : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
   -- [tw, a, …]
-  .let_ (.and (.iadd (.bits64 (v# 0)) (.word 0x200000000000#64)) (.word 0xffffc00000000000#64))
+  .let_ "tw"
+      (.note (.rem "First stage with table: t = a rounded to 6 fraction bits, j = its index.")
+        (.and (.iadd (.bits64 (v# 0)) (.word 0x200000000000#64)) (.word 0xffffc00000000000#64)))
   -- [t, tw, a, …]
-  (.let_ (.ofBits64 (v# 0))
+  (.let_ "t" (.ofBits64 (v# 0))
   -- [j, t, tw, a, …]
-  (.let_ (.trunc (.shr (.isub (v# 1) (.word 0x3f70000000000000#64)) 46))
+  (.let_ "j" (.trunc (.shr (.isub (v# 1) (.word 0x3f70000000000000#64)) 46))
   -- [n, j, t, tw, a, …]
-  (.let_ (.sub64 (v# 3) (v# 1))
+  (.let_ "n"
+      (.note
+        (.rem "atan(a) = atan(t) + atan(z), z = (a - t)/(1 + a*t): n = a - t, dh + dl = 1 + a*t.")
+      (.sub64 (v# 3) (v# 1)))
   -- [dh, n, j, t, tw, a, …]
-  (.let_ (.fma64 (v# 4) (v# 2) (.f64 wOne64))
+  (.let_ "dh" (.fma64 (v# 4) (v# 2) (.f64 wOne64))
   -- [dl, dh, n, j, t, tw, a, …]
-  (.let_ (.fma64 (v# 5) (v# 3) (.sub64 (.f64 wOne64) (v# 0)))
+  (.let_ "dl" (.fma64 (v# 5) (v# 3) (.sub64 (.f64 wOne64) (v# 0)))
   -- [zh, dl, dh, n, j, …]
-  (.let_ (.div64 (v# 2) (v# 1))
+  (.let_ "zh" (.note (.rem "\nzh = n/dh approximates z, S = zh^2, P = the polynomial in S.")
+      (.div64 (v# 2) (v# 1)))
   -- [S, zh, dl, dh, n, j, …]
-  (.let_ (.mul64 (v# 0) (v# 0))
+  (.let_ "S" (.mul64 (v# 0) (v# 0))
   -- [P, S, zh, dl, dh, n, j, …]
-  (.let_ ap64ZPIR
+  (.let_ "P" ap64ZPIR
   -- [res, P, S, zh, dl, dh, n, j, …]
-  (.let_ (.fma64 (.neg64 (v# 2)) (v# 3) (.fma64 (.neg64 (v# 2)) (v# 4) (v# 5)))
+  (.let_ "res" (.note (.rem "res = the remainder n - zh*(dh + dl) of the division.")
+      (.fma64 (.neg64 (v# 2)) (v# 3) (.fma64 (.neg64 (v# 2)) (v# 4) (v# 5))))
   -- [ph, res, P, S, zh, dl, dh, n, j, …]
-  (.let_ (.mul64 (v# 3) (.f64 wIPh))
+  (.let_ "ph"
+      (.note
+        (.rem "\nph + pl = zh*K, K ~= 1/pi. (s, e) = Th[j] + ph exactly; the table is atan(t)/pi.")
+      (.mul64 (v# 3) (.f64 wIPh)))
   -- [pl, ph, res, P, S, zh, dl, dh, n, j, …]
-  (.let_ (.fma64 (v# 4) (.f64 wIPh) (.neg64 (v# 0)))
+  (.let_ "pl" (.fma64 (v# 4) (.f64 wIPh) (.neg64 (v# 0)))
   -- [th, pl, ph, res, P, S, zh, dl, dh, n, j, …]
-  (.let_ (.ofBits64 (.table Th (v# 9)))
+  (.let_ "th" (.ofBits64 (.table "" Th (v# 9)))
   -- [e, s, th, pl, ph, res, P, S, zh, dl, dh, n, j, …]
-  (.unpack (a64F2SIR (v# 0) (v# 2))
+  (.unpack (names := ["s", "e"]) (a64F2SIR (v# 0) (v# 2))
   -- [low, e, s, th, pl, ph, res, P, S, zh, dl, dh, n, j, …]
-  (.let_ (.add64 (.fma64 (v# 8) (.f64 wIPl) (.ofBits64 (.table Tl (v# 12)))) (v# 3))
+  (.let_ "low"
+      (.note
+        (.rem "The result is s + L: L collects the polynomial, the remainder and the low parts.")
+      (.add64 (.fma64 (v# 8) (.f64 wIPl) (.ofBits64 (.table "" Tl (v# 12)))) (v# 3)))
   (.tcons (v# 2) (.tcons (.add64
     (.fma64 (.mul64 (v# 9) (v# 8)) (v# 7)
       (.fma64 (.mul64 (.div64 (.f64 wOne64) (v# 11)) (.f64 wIPh)) (v# 6) (v# 0)))
@@ -119,9 +132,12 @@ def ap64KZIR (Th Tl : List (BitVec 64)) : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :
 /-- The first stage below the table, on `[a, …]`. -/
 def ap64KZ0IR : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
   -- [S, a, …], then [P, S, a, …], then [s, P, S, a, …]
-  .let_ (.mul64 (v# 0) (v# 0))
-  (.let_ ap64ZPIR
-  (.let_ (.mul64 (v# 2) (.f64 wIPh))
+  .let_ "S"
+      (.note
+        (.rem "\nBelow the table, a < 2^-8*(1 + 2^-7): s = a*K, L = polynomial and low part.")
+      (.mul64 (v# 0) (v# 0)))
+  (.let_ "P" ap64ZPIR
+  (.let_ "s" (.mul64 (v# 2) (.f64 wIPh))
   (.tcons (v# 0) (.tcons (.fma64 (.mul64 (v# 3) (v# 2)) (v# 1)
     (.fma64 (v# 3) (.f64 wIPl) (.fma64 (v# 3) (.f64 wIPh) (.neg64 (v# 0))))) .tnil))))
 
@@ -131,16 +147,19 @@ end
 def atanpi64ZIR (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) (rest : Exp [.f64] .f64) :
     Exp [.f64] .f64 :=
   -- [ux, x], then [ax, ux, x]
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .let_ "ux" (.note (.rem "atanpi(x) with FMA: first stage for 2^-27 <= |x| < 255.")
+      (.bits64 (v# 0)))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.expect (.ult (.isub (v# 0) (.word 0x3e40000000000000#64))
       (.word 0x022fe00000000000#64)) true)
     (.ite (.expect (.ult (v# 0) (.word 0x3f70200000000000#64)) false)
       -- [ux, ax, ux, x], then [a, ux, ax, ux, x]
-      (.let_ (v# 1) (a64ZSelIR wCy acc (.let_ (.ofBits64 (v# 1)) ap64KZ0IR)))
-      (.let_ (v# 1)
-        (a64ZSelIR wCz acc (.let_ (.ofBits64 (v# 1)) (ap64KZIR F64.CR.ZData.Th F64.CR.ZData.Tl)))))
-    (.call (ps := [.f64]) "atanpi_rest" .cold rest (.tcons (v# 2) .tnil))))
+      (.let_ "ux" (v# 1) (a64ZSelIR wCy acc (.let_ "a" (.ofBits64 (v# 1)) ap64KZ0IR)))
+      (.let_ "" (v# 1)
+        (a64ZSelIR wCz acc
+          (.let_ "a" (.ofBits64 (v# 1)) (ap64KZIR F64.CR.ZData.Th F64.CR.ZData.Tl)))))
+    (.note (.rem "\nOther inputs: |x| < 2^-27 or |x| >= 255, infinities and NaN.")
+      (.call (ps := [.f64]) (params := ["x"]) "atanpi_rest" .cold rest (.tcons (v# 2) .tnil)))))
 
 /-! ## The program computes the model -/
 

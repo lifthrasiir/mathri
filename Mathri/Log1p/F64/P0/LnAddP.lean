@@ -34,15 +34,17 @@ def lnAddP (W : L64Words) (x c : Binary64) : Binary64 :=
 /-- `lnAddP` on `[x, c, …]`. -/
 def lnAddPIR (W : L64Words) {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) .f64 :=
   -- [a, x, c, …]
-  .let_ (.f64 w1024)
+  .note (.rem "log(x) + c: log2(x) = h + l from log2_p0's kernel, times log(2), plus c.")
+  <| .let_ "a" (.f64 w1024)
   -- [x, a, x, c, …]
-  (.let_ (v# 1)
+  (.let_ "x" (v# 1)
   -- [l, h, x, a, x, c, …]
-  (.unpack (l64pKerIR W)
+  (.unpack (names := ["h", "l"]) (l64pKerIR W)
   -- [rh, l, h, x, a, x, c, …]
-  (.let_ (.mul64 (v# 1) (.f64 wLnH))
+  (.note (.rem "(h + l) * log(2) = rh + (t + l*LH), with log(2) = LH + LL; then add c.")
+  <| .let_ "rh" (.mul64 (v# 1) (.f64 wLnH))
   -- [t, rh, l, h, x, a, x, c, …]
-  (.let_ (.fma64 (v# 2) (.f64 wLnL) (.fma64 (v# 2) (.f64 wLnH) (.neg64 (v# 0))))
+  (.let_ "t" (.fma64 (v# 2) (.f64 wLnL) (.fma64 (v# 2) (.f64 wLnH) (.neg64 (v# 0))))
   (.add64 (v# 1) (.fma64 (v# 2) (.f64 wLnH) (.add64 (v# 0) (v# 7))))))))
 
 theorem lnAddPIR_eval (W : L64Words) (pool : Nat → Binary32) {Γ : List Ty} (x c : Binary64)

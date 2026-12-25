@@ -20,7 +20,8 @@ def hornerIR {Γ : List Ty} : Nat → List Nat → Exp (.f32 :: Γ) .f32
 
 /-- The kernel on `r` (variable 0): `s = r·r`, then `fma(s·r, Q(s), r)`. -/
 def oddPolyIR {Γ : List Ty} (c : Nat) (cs : List Nat) : Exp (.f32 :: Γ) .f32 :=
-  .let_ (.mul (v# 0) (v# 0))
+  .note (.rem "Odd polynomial for sin r: r + r^3 * Q(r^2), Q by Horner's rule.") <|
+  .let_ "s" (.mul (v# 0) (v# 0))
     (.fma (.mul (v# 0) (v# 1)) (hornerIR c cs) (v# 1))
 
 theorem hornerIR_eval {Γ : List Ty} (pool : Nat → Binary32) (s : Binary32) (ρ : Env Γ) :

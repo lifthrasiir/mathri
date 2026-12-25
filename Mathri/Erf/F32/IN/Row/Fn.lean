@@ -40,11 +40,11 @@ def estInF (W : EstW) (c : Binary32 → Prop) [DecidablePred c] (g : Binary32 �
 `[i, s, x]`. -/
 def estInBody (f : Bool) (M I : ℕ) (T : List (BitVec 64)) (c : Exp [.u32, .f32, .f32] .bool) (g : Fn1I)
     (slow : String) : Exp [.f32] (.tup [.f32, .f32]) :=
-  .let_ (.add (v# 0) (.f32 M)) <|
-  .let_ (.isub (.bits (v# 0)) (.word (BitVec.ofNat 32 I))) <|
+  .let_ "s" (.add (v# 0) (.f32 M)) <|
+  .let_ "i" (.isub (.bits (v# 0)) (.word (BitVec.ofNat 32 I))) <|
   .ite (.expect c true)
-    (.let_ (.ext (.sub (v# 2) (.sub (v# 1) (.f32 M)))) <|
-     .let_ (estIR f T) <|
+    (.let_ "h" (.ext (.sub (v# 2) (.sub (v# 1) (.f32 M)))) <|
+     .let_ "y" (estIR f T) <|
      -- [y, h, i, s, x], then [hi, lo, w, y, h, i, s, x]
      nbrF32IR wNbrF .zero (dirCallI g slow (v# 7)))
     (dirCallI g slow (v# 2))

@@ -78,16 +78,18 @@ def ArcPreAcos (D : ArcAccData) (w : ℕ) : Prop :=
 /-- From the word `xb` of `w`: the words of `w mod 2^63`, `E`, `M`, the 2 limbs of `M` and the
 word of the sign. -/
 def gDec (c : ℕ × ℕ × ℕ) (xb : ℕ) : Gen (ℕ × ℕ × ℕ × List ℕ × ℕ) := do
-  let cM ← Gen.emit (.const (ow (2 ^ 63 - 1)))
-  let ix ← Gen.emit (.and xb cM)
-  let sg ← Gen.emit (.shr xb 63)
-  let E ← Gen.emit (.shr ix 52)
-  let cF ← Gen.emit (.const (ow (2 ^ 52 - 1)))
-  let f ← Gen.emit (.and xb cF)
-  let c52 ← Gen.emit (.const (ow (2 ^ 52)))
-  let M ← Gen.emit (.add f c52)
-  let m0 ← Gen.emit (.and M c.1)
-  let m1 ← Gen.emit (.shr M 32)
+  let cM ⇐ Gen.noted
+      "Fields of x: ix = |x|, sg = sign, E = exponent, M = 53-bit significand (2 limbs)." <|
+      Gen.emit (.const (ow (2 ^ 63 - 1)))
+  let ix ⇐ Gen.emit (.and xb cM)
+  let sg ⇐ Gen.emit (.shr xb 63)
+  let E ⇐ Gen.emit (.shr ix 52)
+  let cF ⇐ Gen.emit (.const (ow (2 ^ 52 - 1)))
+  let f ⇐ Gen.emit (.and xb cF)
+  let c52 ⇐ Gen.emit (.const (ow (2 ^ 52)))
+  let M ⇐ Gen.emit (.add f c52)
+  let m0 ⇐ Gen.emit (.and M c.1)
+  let m1 ⇐ Gen.emit (.shr M 32)
   return (ix, E, M, [m0, m1], sg)
 
 theorem arcM_lt (w : ℕ) : arcM w < 2 ^ 53 := by
@@ -140,10 +142,12 @@ theorem gDec_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {xb w : ℕ} (hw :
 
 /-- `A = M·2^(E - 885)`, cut to 6 limbs, from the word of `E` and the 2 limbs of `M`. -/
 def gA (c : ℕ × ℕ × ℕ) (E : ℕ) (m : List ℕ) : Gen (List ℕ) := do
-  let c885 ← Gen.emit (.const (ow 885))
-  let s ← gSubW c E c885
-  let pw ← gPow2 c s 6
-  let p ← mulLimbs c.1 m pw
+  let c885 ⇐ Gen.noted
+      "A = |x|*F = M*2^(E - 885), F = 2^190, in 6 limbs." <|
+      Gen.emit (.const (ow 885))
+  let s ⇐ gSubW c E c885
+  let pw ⇐ gPow2 c s 6
+  let p ⇐ mulLimbs c.1 m pw
   return p.take 6
 
 theorem gA_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {E : ℕ} {m : List ℕ} {Ev Mv : ℕ} (hE : Ev < 2 ^ 11) :
@@ -170,9 +174,9 @@ theorem gA_val {Mv s : ℕ} (h : Mv * 2 ^ s < 2 ^ 192) (hM : 1 ≤ Mv) :
 
 /-- `M·2^138` in 6 limbs, from the word of `M < 2^53`. -/
 def gXB (c : ℕ × ℕ × ℕ) (M : ℕ) : Gen (List ℕ) := do
-  let t ← Gen.emit (.shl M 10)
-  let l4 ← Gen.emit (.and t c.1)
-  let l5 ← Gen.emit (.shr t 32)
+  let t ⇐ Gen.noted "M*2^138 in 6 limbs: the X of atan for |x| > 1." <| Gen.emit (.shl M 10)
+  let l4 ⇐ Gen.emit (.and t c.1)
+  let l5 ⇐ Gen.emit (.shr t 32)
   return [c.2.2, c.2.2, c.2.2, c.2.2, l4, l5]
 
 theorem gXB_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {M Mv : ℕ} (hM : Mv < 2 ^ 53) :

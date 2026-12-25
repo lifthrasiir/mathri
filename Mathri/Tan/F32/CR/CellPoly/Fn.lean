@@ -83,64 +83,85 @@ noncomputable def tcpF (m : Mode) (W : TcpWords) (E : List (Nat × Nat)) (x : Bi
 
 /-- The tail, in the context `[s, n, u, …]`. -/
 def tcpTailIR {Γ : List Ty} (cs : List Nat) : Exp (.u32 :: .u32 :: .f64 :: Γ) .f64 :=
-  .let_ (.mul64 (v# 2) (v# 2))
+  .note (.rem "\nb = pi*u/2: sn = u*Ps(S) ~ sin(b) and c = Pc(S) ~ cos(b), S = u*u. tan(x) is") <|
+  .note (.rem "sn/c when N is even and -c/sn when N is odd, with the sign of x.") <|
+  .let_ "S" (.mul64 (v# 2) (v# 2))
   -- [S, s, n, u]
-  (.let_ (.mul64 (v# 0) (v# 0))
-  (.let_ (.mul64 (v# 0) (v# 0))
+  (.let_ "S2" (.mul64 (v# 0) (v# 0))
+  (.let_ "S4" (.mul64 (v# 0) (v# 0))
   -- [S4, S2, S, s, n, u]
-  (.let_ (.mul64 (v# 5) (scpEstIR (.succ (.succ .zero)) (.succ .zero) .zero cs))
+  (.let_ "sn" (.mul64 (v# 5) (scpEstIR (.succ (.succ .zero)) (.succ .zero) .zero cs))
   -- [sn, S4, S2, S, s, n, u]
-  (.let_ (scpEstIR (.succ (.succ (.succ .zero))) (.succ (.succ .zero)) (.succ .zero) tcpPC)
+  (.let_ "c" (scpEstIR (.succ (.succ (.succ .zero))) (.succ (.succ .zero)) (.succ .zero) tcpPC)
   -- [c, sn, S4, S2, S, s, n, u]
-  (.let_ (.div64 (.ite (.eq (.and (v# 6) (.word 1#32)) (.word 1#32)) (v# 0) (v# 1))
+  (.note (.rem "Bit 0 of nb is the parity of N: it selects the quotient.") <|
+   .let_ "y" (.div64 (.ite (.eq (.and (v# 6) (.word 1#32)) (.word 1#32)) (v# 0) (v# 1))
       (.ite (.eq (.and (v# 6) (.word 1#32)) (.word 1#32)) (v# 1) (v# 0)))
   -- [y, c, sn, S4, S2, S, s, n, u]
   -- both signs, then a select
-  (.let_ (.neg64 (v# 0))
+  (.note (.rem "Negate when exactly one of N odd and x < 0 holds.") <|
+   .let_ "ny" (.neg64 (v# 0))
     (.ite (.eq (.and (.xor (v# 8) (v# 7)) (.word 1#32)) (.word 1#32)) (v# 0) (v# 1))))))))
 
 /-- The fast reduction, in the context `[ax, ux, x]`, then the tail. -/
 def tcpRedIR (cs : List Nat) : Exp [.u32, .u32, .f32] .f64 :=
-  .let_ (.ext (.abs (v# 2)))
-  (.let_ (.add64 (v# 0) (v# 0))
+  .note (.rem "Fast reduction (|x| < 2^20): 2|x|/pi = N + u, N an integer, |u| <= 65/128. It") <|
+  .note (.rem "reduces a2 = 2|x| by 1/pi.") <|
+  .let_ "a" (.ext (.abs (v# 2)))
+  (.let_ "a2" (.add64 (v# 0) (v# 0))
   -- [a2, a, ax, ux, x]
-  (.let_ (.add64 (.mul64 (v# 0) (.f64 wcpMK)) (.f64 wC30))
-  (.let_ (.shr (.iadd (.and (.bits64 (v# 0)) (.word 0xfffffffffffff#64)) (.word 0x200000#64)) 22)
+  (.note (.rem "kf = a2/pi + 1.5*2^30 has 22 fraction bits; n = N + 2^29 rounds them to nearest") <|
+   .note (.rem "by integer arithmetic, the same in every rounding mode.") <|
+   .let_ "kf" (.add64 (.mul64 (v# 0) (.f64 wcpMK)) (.f64 wC30))
+  (.let_ "n" (.shr (.iadd (.and (.bits64 (v# 0)) (.word 0xfffffffffffff#64))
+      (.word 0x200000#64)) 22)
   -- [n, kf, a2, a, ax, ux, x]
-  (.let_ (.cvt64 (.isub (v# 0) (.word 0x20000000#64)))
+  (.let_ "k" (.cvt64 (.isub (v# 0) (.word 0x20000000#64)))
   -- [h, n, kf, a2, a, ax, ux, x]
-  (.let_ (.add64 (.add64 (.sub64 (.mul64 (v# 3) (.f64 wcpM1)) (v# 0)) (.mul64 (v# 3) (.f64 wcpM2)))
+  (.note (.rem "u = a2/pi - N, with 1/pi in three parts.") <|
+   .let_ "u" (.add64 (.add64 (.sub64 (.mul64 (v# 3) (.f64 wcpM1)) (v# 0)) (.mul64 (v# 3)
+       (.f64 wcpM2)))
     (.mul64 (v# 3) (.f64 wcpM3)))
   -- [u, h, n, kf, a2, a, ax, ux, x]
-  (.let_ (.trunc (v# 2))
-  (.let_ (.shr (v# 8) 31)
+  (.let_ "nb" (.trunc (v# 2))
+  (.let_ "sgn" (.shr (v# 8) 31)
     (tcpTailIR cs))))))))
 
 /-- The Payne–Hanek reduction of `mathri_sinf_cr`, in the context `[ax, ux, x]`, then the tail. -/
 def tcpPHIR (W : TcpWords) : Exp [.u32, .u32, .f32] .f64 :=
-  .let_ (.zext (.iadd (.and (v# 1) (.word 0x7fffff#32)) (.word 0x800000#32)))
-  (.let_ (.and (.shr (v# 2) 23) (.word 0xff#32))
-  (.let_ (.imul (v# 1) (.table W.T3 (v# 0)))
-  (.let_ (.iadd (.imul (v# 2) (.table W.T2 (v# 1))) (.shr (v# 0) 32))
-  (.let_ (.iadd (.imul (v# 3) (.table W.T1 (v# 2))) (.shr (v# 0) 32))
-  (.let_ (.iadd (.imul (v# 4) (.table W.T0 (v# 3))) (.shr (v# 0) 32))
-  (.let_ (.iadd (.shl (v# 0) 32) (.and (v# 1) (.word 0xffffffff#64)))
-  (.let_ (.iadd (.shl (.and (v# 3) (.word 0xffffffff#64)) 32) (.and (v# 4) (.word 0xffffffff#64)))
-  (.let_ (.iadd (v# 1) (.word 0x80000000000000#64))
-  (.let_ (.isub (.and (v# 0) (.word 0xffffffffffffff#64)) (.word 0x80000000000000#64))
-  (.let_ (.and (v# 3) (.word 0xff#64))
-  (.let_ (.add64
+  .note (.rem "Payne-Hanek reduction of |x| = m*2^(b-150) (|x| >= 2^20): m is the 24-bit") <|
+  .note (.rem "significand, b the biased exponent; row b of the tables holds 128 bits of") <|
+  .note (.rem "2^(b-23)/pi.") <|
+  .let_ "m" (.zext (.iadd (.and (v# 1) (.word 0x7fffff#32)) (.word 0x800000#32)))
+  (.let_ "b" (.and (.shr (v# 2) 23) (.word 0xff#32))
+  (.note (.rem "F = m * row mod 2^128, limb by limb; F*2^-120 is |x|*128/pi modulo 256.") <|
+   .let_ "p3" (.imul (v# 1) (.table "" W.T3 (v# 0)))
+  (.let_ "p2" (.iadd (.imul (v# 2) (.table "" W.T2 (v# 1))) (.shr (v# 0) 32))
+  (.let_ "p1" (.iadd (.imul (v# 3) (.table "" W.T1 (v# 2))) (.shr (v# 0) 32))
+  (.let_ "p0" (.iadd (.imul (v# 4) (.table "" W.T0 (v# 3))) (.shr (v# 0) 32))
+  (.let_ "fhi" (.iadd (.shl (v# 0) 32) (.and (v# 1) (.word 0xffffffff#64)))
+  (.let_ "flo" (.iadd (.shl (.and (v# 3) (.word 0xffffffff#64)) 32) (.and (v# 4)
+      (.word 0xffffffff#64)))
+  (.note (.rem "idx = K mod 256 is the top byte of fhi rounded, and t = |x|*128/pi - K, summed") <|
+   .note (.rem "from two exact terms with one rounding.") <|
+   .let_ "r" (.iadd (v# 1) (.word 0x80000000000000#64))
+  (.let_ "rem" (.isub (.and (v# 0) (.word 0xffffffffffffff#64)) (.word 0x80000000000000#64))
+  (.let_ "lb" (.and (v# 3) (.word 0xff#64))
+  (.let_ "t" (.add64
       (.mul64 (.cvt64 (.isub (v# 1) (v# 0))) (.f64 w2m56))
       (.mul64 (.cvt64 (.iadd (.shl (v# 0) 45) (.shr (v# 3) 19))) (.f64 w2m101)))
-  (.let_ (.trunc (.shr (v# 3) 56))
+  (.let_ "idx" (.trunc (.shr (v# 3) 56))
   -- [idx, t, lb, rem, r, flo, fhi, p0, p1, p2, p3, b, m, ax, ux, x]
-  (.let_ (.and (.iadd (v# 0) (.word 32#32)) (.word 255#32))
+  (.note (.rem "\nRescale to the kernel's argument: w = (K + 32) mod 256, u = (w mod 64 - 32 +") <|
+   .note (.rem "t)/64, and N has the parity of w >> 6.") <|
+   .let_ "w" (.and (.iadd (v# 0) (.word 32#32)) (.word 255#32))
   -- [w, idx, t, …]
-  (.let_ (.mul64 (.add64 (.cvt64 (.isub (.zext (.and (v# 0) (.word 63#32))) (.word 32#64))) (v# 2))
+  (.let_ "u" (.mul64 (.add64 (.cvt64 (.isub (.zext (.and (v# 0) (.word 63#32))) (.word 32#64)))
+      (v# 2))
     (.f64 wcp2m6))
   -- [u, w, idx, t, …, ux, x]
-  (.let_ (.shr (v# 1) 6)
-  (.let_ (.shr (v# 17) 31)
+  (.let_ "nb" (.shr (v# 1) 6)
+  (.let_ "sgn" (.shr (v# 17) 31)
     (tcpTailIR W.cs)))))))))))))))))
 
 /-- The kernel, in the context `[ax, ux, x]`. -/
@@ -153,20 +174,26 @@ def tcpExcIR (H : ExHash) (E : List (Nat × Nat)) (k : Exp [.u32, .u32, .f32] .f
   match E with
   | [] => k
   | _ :: _ =>
-    .ite (.eq (.table (cpKeys H E) (cpSlotIR H)) (v# 0))
-      (.let_ (.ofBits64 (.table (cpVals H E) (cpSlotIR H)))
-        (.let_ (.neg64 (v# 0))
+    .note (.rem "Exceptions, by a perfect hash on ax: round the listed binary64 value z, with") <|
+    .note (.rem "the sign of x.") <|
+    .ite (.eq (.table "" (cpKeys H E) (cpSlotIR H)) (v# 0))
+      (.let_ "z" (.ofBits64 (.table "" (cpVals H E) (cpSlotIR H)))
+        (.let_ "nz" (.neg64 (v# 0))
           (.rnd (.ite (.eq (.shr (v# 3) 31) (.word 1#32)) (v# 0) (v# 1))))) k
 
 /-- The whole program. -/
 def tcpIR (W : TcpWords) (E : List (Nat × Nat)) (H : ExHash) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
+  .note (.rem "Binary32 tan, correctly rounded in every rounding mode: one polynomial kernel in") <|
+  .note (.rem "binary64, then one rounding to binary32.") <|
+  .let_ "ux" (.bits (v# 0))
   (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
     (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 wcpTiny)))
-      (.ite (.eq (.and (v# 0) (.word 0x7fffffff#32)) (.word 0#32))
+      (.note (.rem "Below 2^-12: x itself at zero, else rnd(x*(1 + 2^-28)), which is exact") <|
+       .note (.rem "before the rounding.") <|
+       .ite (.eq (.and (v# 0) (.word 0x7fffffff#32)) (.word 0#32))
         (v# 1)
         (.rnd (.mul64 (.ext (v# 1)) (.f64 wtcpTiny))))
-      (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+      (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
         (tcpExcIR H E (.rnd (tcpKerIR W)))))
     (.flag .invalid (v# 1) (.ofBits (.word 0x7fc00000#32))))
 

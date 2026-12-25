@@ -114,36 +114,41 @@ def paMidXIR (L : L64Words) (Q : DdWords)
     (k : Exp [.f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64,
       .f64, .u64, .u64, .u64] .u64) :
     Exp [.u64, .u64, .u64] .u64 :=
+  .note (.rem "Mid path: 2^(y*log2 x) in double-double, for 2^-60 <= |y| < 2^13 and x != 1.") <|
   .ite (.ult (.isub (.and (v# 2) (.word 0x7ff#64)) (.word 963#64)) (.word 73#64))
     (.ite (.eq (v# 0) (.word 0x3ff0000000000000#64)) (.word wUnd)
     -- ah: [W, Y, E]
-    (.let_ (.ofBits64 (.and (v# 0) (.word 0x7fffffffffffffff#64)))
+    (.note (.rem "log2 x = log2 x' + 1024 - a: x' = x, or x scaled by 2^52 read as a double if") <|
+     .note (.rem "x is subnormal (sign bit of W set); double-double log2 gives (Lh, Ll).") <|
+    .let_ "ah" (.ofBits64 (.and (v# 0) (.word 0x7fffffffffffffff#64)))
     -- a: [ah, W, Y, E]
-    (.let_ (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.f64 w1024) (.f64 w1076))
+    (.let_ "a" (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.f64 w1024) (.f64 w1076))
     -- al: [a, ah, W, Y, E]
-    (.let_ (.f64 0)
+    (.let_ "al" (.f64 0)
     -- ah again: [al, a, ah, W, Y, E]
-    (.let_ (v# 2)
+    (.let_ "" (v# 2)
     -- [ah, al, a, ah, W, Y, E]
-    (.unpack (ddLog2IR L Q)
+    (.unpack (names := ["Lh", "Ll"]) (ddLog2IR L Q)
     -- y: [Ll, Lh, ah, al, a, ah, W, Y(7), E(8)]
-    (.let_ (.ofBits64 (.or (.shl (v# 8) 52) (.and (v# 7) (.word 0xfffffffffffff#64))))
+    (.note (.rem "(Xh, Xl) = y*(Lh, Ll); y is rebuilt from its significand and exponent bits.") <|
+    .let_ "y" (.ofBits64 (.or (.shl (v# 8) 52) (.and (v# 7) (.word 0xfffffffffffff#64))))
     -- ph: [y, Ll, Lh]
-    (.let_ (.mul64 (v# 0) (v# 2))
+    (.let_ "ph" (.mul64 (v# 0) (v# 2))
     -- pl: [ph, y, Ll, Lh]
-    (.let_ (.fma64 (v# 1) (v# 3) (.neg64 (v# 0)))
+    (.let_ "pl" (.fma64 (v# 1) (v# 3) (.neg64 (v# 0)))
     -- pl2: [pl, ph, y, Ll]
-    (.let_ (.fma64 (v# 2) (v# 3) (v# 0))
+    (.let_ "pl2" (.fma64 (v# 2) (v# 3) (v# 0))
     -- Xh: [pl2, pl, ph, y]
-    (.let_ (.add64 (v# 2) (v# 0))
+    (.let_ "Xh" (.add64 (v# 2) (v# 0))
     -- Xl: [Xh, pl2, pl, ph, y]
-    (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (v# 3)))
+    (.let_ "Xl" (.sub64 (v# 1) (.sub64 (v# 0) (v# 3)))
     -- w: [Xl, Xh, pl2, pl, ph, y]
-    (.let_ (.add64 (.mul64 (.fma64 (absIR (v# 1)) (.f64 w2m98) (.mul64 (.f64 w2m94)
+    (.note (.rem "w bounds the relative error of 2^(Xh + Xl), for the rounding that follows.") <|
+    .let_ "w" (.add64 (.mul64 (.fma64 (absIR (v# 1)) (.f64 w2m98) (.mul64 (.f64 w2m94)
         (absIR (v# 5)))) (.f64 wLn2u)) (.f64 w2m93))
     -- [w, Xl, Xh, …]: then Xl, Xh again on top
-    (.let_ (v# 1)
-    (.let_ (v# 3) k)))))))))))))))
+    (.let_ "" (v# 1)
+    (.let_ "" (v# 3) k)))))))))))))))
     (.word wUnd)
 
 /-- `paMidXN` on `[W, Y, E]` where `paMidOK`, then `k`; else `wUnd`. -/
@@ -151,36 +156,41 @@ def paMidXNIR (L : L64Words) (Q : DdWords)
     (k : Exp [.f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64,
       .f64, .u64, .u64, .u64] .u64) :
     Exp [.u64, .u64, .u64] .u64 :=
+  .note (.rem "Mid path: 2^(y*log2 x) in double-double, for 2^-60 <= |y| < 2^13 and x != 1.") <|
   .ite (.ult (.isub (.and (v# 2) (.word 0x7ff#64)) (.word 963#64)) (.word 73#64))
     (.ite (.eq (v# 0) (.word 0x3ff0000000000000#64)) (.word wUnd)
     -- ah: [W, Y, E]
-    (.let_ (.ofBits64 (.and (v# 0) (.word 0x7fffffffffffffff#64)))
+    (.note (.rem "log2 x = log2 x' + 1024 - a: x' = x, or x scaled by 2^52 read as a double if") <|
+     .note (.rem "x is subnormal (sign bit of W set); double-double log2 gives (Lh, Ll).") <|
+    .let_ "ah" (.ofBits64 (.and (v# 0) (.word 0x7fffffffffffffff#64)))
     -- a: [ah, W, Y, E]
-    (.let_ (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.f64 w1024) (.f64 w1076))
+    (.let_ "a" (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.f64 w1024) (.f64 w1076))
     -- al: [a, ah, W, Y, E]
-    (.let_ (.f64 0)
+    (.let_ "al" (.f64 0)
     -- ah again: [al, a, ah, W, Y, E]
-    (.let_ (v# 2)
+    (.let_ "" (v# 2)
     -- [ah, al, a, ah, W, Y, E]
-    (.unpack (ddLog2NIR L Q)
+    (.unpack (names := ["Lh", "Ll"]) (ddLog2NIR L Q)
     -- y: [Ll, Lh, ah, al, a, ah, W, Y(7), E(8)]
-    (.let_ (.ofBits64 (.or (.shl (v# 8) 52) (.and (v# 7) (.word 0xfffffffffffff#64))))
+    (.note (.rem "(Xh, Xl) = y*(Lh, Ll); y is rebuilt from its significand and exponent bits.") <|
+    .let_ "y" (.ofBits64 (.or (.shl (v# 8) 52) (.and (v# 7) (.word 0xfffffffffffff#64))))
     -- ph: [y, Ll, Lh]
-    (.let_ (.mul64 (v# 0) (v# 2))
+    (.let_ "ph" (.mul64 (v# 0) (v# 2))
     -- pl: [ph, y, Ll, Lh]
-    (.let_ (dkPCall (v# 1) (v# 3) (v# 0))
+    (.let_ "pl" (dkPCall (v# 1) (v# 3) (v# 0))
     -- pl2: [pl, ph, y, Ll]
-    (.let_ (.add64 (.mul64 (v# 2) (v# 3)) (v# 0))
+    (.let_ "pl2" (.add64 (.mul64 (v# 2) (v# 3)) (v# 0))
     -- Xh: [pl2, pl, ph, y]
-    (.let_ (.add64 (v# 2) (v# 0))
+    (.let_ "Xh" (.add64 (v# 2) (v# 0))
     -- Xl: [Xh, pl2, pl, ph, y]
-    (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (v# 3)))
+    (.let_ "Xl" (.sub64 (v# 1) (.sub64 (v# 0) (v# 3)))
     -- w: [Xl, Xh, pl2, pl, ph, y]
-    (.let_ (.add64 (.mul64 (.add64 (.mul64 (absIR (v# 1)) (.f64 w2m98))
+    (.note (.rem "w bounds the relative error of 2^(Xh + Xl), for the rounding that follows.") <|
+    .let_ "w" (.add64 (.mul64 (.add64 (.mul64 (absIR (v# 1)) (.f64 w2m98))
         (.mul64 (.f64 w2m94) (absIR (v# 5)))) (.f64 wLn2u)) (.f64 w2m93))
     -- [w, Xl, Xh, …]: then Xl, Xh again on top
-    (.let_ (v# 1)
-    (.let_ (v# 3) k)))))))))))))))
+    (.let_ "" (v# 1)
+    (.let_ "" (v# 3) k)))))))))))))))
     (.word wUnd)
 
 /-- **`paMidW`** on `[W, Y, E]`. -/
@@ -203,11 +213,12 @@ def paMidInNIR (L : L64Words) (E : E64Words) (Q : DdWords) : Exp [.u64, .u64, .u
 `nm`, then, where it gives `wUnd`, `acc` as `na`. -/
 def paMidAccIR (nm na : String) (mid acc : Exp [.u64, .u64, .u64] .u64) :
     Exp [.u64, .u64, .u64] .u64 :=
-  .let_ (.call (ps := [.u64, .u64, .u64]) nm .dontCare mid
+  .note (.rem "Try the double-double mid path; where it cannot decide (wUnd), the integer path.") <|
+  .let_ "m" (.call (ps := [.u64, .u64, .u64]) (params := ["ye", "ym", "xw"]) nm .dontCare mid
       (.tcons (v# 2) (.tcons (v# 1) (.tcons (v# 0) .tnil))))
   -- [m, W, Y, E]
   (.ite (.eq (v# 0) (.word wUnd))
-    (.call (ps := [.u64, .u64, .u64]) na .cold acc
+    (.call (ps := [.u64, .u64, .u64]) (params := ["ye", "ym", "xw"]) na .cold acc
       (.tcons (v# 3) (.tcons (v# 2) (.tcons (v# 1) .tnil))))
     (v# 0))
 

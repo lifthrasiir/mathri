@@ -29,22 +29,22 @@ def wAtHi : BitVec 64 := 0x3feffffffffffffe#64
 the square of a tiny number would underflow, which is slow. -/
 def atHalfIR (H : HalfPoly) (lo : BitVec 64) : Exp [.f64] .f64 :=
   -- a: [x]
-  .let_ (.ite (.expect (tinyIR lo) false) (.f64 0) (.ofBits64 (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))))
+  .let_ "a" (.ite (.expect (tinyIR lo) false) (.f64 0) (.ofBits64 (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))))
   -- kk: [a, x]
-  (.let_ (.shr (.iadd (.isub (.bits64 (.add64 (.f64 wOne64) (v# 0))) (.bits64 (.sub64 (.f64 wOne64) (v# 0))))
+  (.let_ "kk" (.shr (.iadd (.isub (.bits64 (.add64 (.f64 wOne64) (v# 0))) (.bits64 (.sub64 (.f64 wOne64) (v# 0))))
     (.word wAtSel)) 52)
   -- P: [kk, a, x]
-  (.let_ (.ofBits64 (.shl (v# 0) 52))
+  (.let_ "P" (.ofBits64 (.shl (v# 0) 52))
   -- A: [P, kk, a, x]
-  (.let_ (.add64 (.f64 wOne64) (v# 0))
+  (.let_ "A" (.add64 (.f64 wOne64) (v# 0))
   -- B: [A, P, kk, a, x]
-  (.let_ (.sub64 (.f64 wOne64) (v# 1))
+  (.let_ "B" (.sub64 (.f64 wOne64) (v# 1))
   -- s: [B, A, P, kk, a, x]
-  (.let_ (.div64 (.fma64 (v# 4) (v# 1) (v# 0)) (.fma64 (v# 4) (v# 0) (v# 1)))
+  (.let_ "s" (.div64 (.fma64 (v# 4) (v# 1) (v# 0)) (.fma64 (v# 4) (v# 0) (v# 1)))
   -- t: [s, B, A, P, kk, a, x]
-  (.let_ (.mul64 (v# 0) (v# 0))
+  (.let_ "t" (.mul64 (v# 0) (v# 0))
   -- q: [t, s, B, A, P, kk, a, x]
-  (.let_ (H.ir _)
+  (.let_ "q" (H.ir _)
   -- [q, t, s, B, A, P, kk, a, x]
   (knSgnIR (.fma64 (.sub64 (.ofBits64 (.iadd (v# 6) (.word 0x4330000000000000#64))) (.f64 wMag)) (.f64 wHalfLn2)
     (.fma64 (.mul64 (v# 2) (v# 1)) (v# 0) (v# 2))) (v# 8)))))))))

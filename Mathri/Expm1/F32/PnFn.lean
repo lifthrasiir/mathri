@@ -65,21 +65,27 @@ def em1pF (fma : Bool) (T : Binary32 → Binary32) (R : Binary32 → Binary32 �
 def em1pFastIR (fma : Bool) (tIR : Exp [.f32] .f32) (rIR : Exp [.f32, .f32, .f32] .f32)
     (ker : ∀ {Δ : List Ty}, Exp (.f32 :: Δ) .f32) : Exp [.f32] .f32 :=
   -- t: [t, x]
-  .let_ tIR
+  .note (.rem "e^x - 1 = 2^n * e^r - 1 for 0 < |x| < 87. t = 1.5*2^23 + n") <|
+  .let_ "t" tIR
   -- n: [n, t, x]
-  (.let_ (.sub (v# 0) (.f32 0x4b400000))
+  (.let_ "n" (.sub (v# 0) (.f32 0x4b400000))
   -- r: [r, n, t, x]
-  (.let_ rIR
+  (.note (.rem "r ~ x - n*log 2 (exactly x for n = 0)") <|
+    .let_ "r" rIR
   -- q: [q, r, n, t, x]
-  (.let_ ker
+  (.note (.rem "q ~ e^r - 1") <|
+    .let_ "q" ker
   -- s: [s, q, r, n, t, x]
-  (.let_ (.ofBits (.shl (.iadd (.bits (v# 3)) (.word Mathri.Exp2.wK)) 23))
+  (.note (.rem "s = 2^n, from the bits of t; the result is q*s + (s - 1)") <|
+    .let_ "s" (.ofBits (.shl (.iadd (.bits (v# 3)) (.word Mathri.Exp2.wK)) 23))
     (if fma then .fma (v# 1) (v# 0) (.sub (v# 0) (.f32 0x3f800000))
      else .add (.mul (v# 1) (v# 0)) (.sub (v# 0) (.f32 0x3f800000)))))))
 
 /-- The whole program, with the program `slow` outside `0 < |x| < 87`. -/
 def em1pIR (fma : Bool) (tIR : Exp [.f32] .f32) (rIR : Exp [.f32, .f32, .f32] .f32)
     (ker : ∀ {Δ : List Ty}, Exp (.f32 :: Δ) .f32) (slow : Exp [.f32] .f32) : Exp [.f32] .f32 :=
+  .note (.rem "0 < |x| < 87 (one unsigned test); 0, NaN, infinity and large x take the slow") <|
+  .note (.rem "program") <|
   .ite (.ult (.isub (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word 1#32))
       (.word 0x42adffff#32))
     (em1pFastIR fma tIR rIR ker) slow
@@ -107,10 +113,12 @@ theorem em1pFn_run {fma : Bool} {tIR : Exp [.f32] .f32} {rIR : Exp [.f32, .f32, 
 
 /-- `fma(r·r, P(r), r)`, `P` by Horner's scheme with FMA on the words `c :: cs`. -/
 def em1KIR (c : Nat) (cs : List Nat) {Γ : List Ty} : Exp (.f32 :: Γ) .f32 :=
+  .note (.rem "e^r - 1 ~ r^2*P(r) + r, P by Horner with FMA") <|
   .fma (.mul (v# 0) (v# 0)) (Mathri.Exp2.hornerKIR cs (.f32 c)) (v# 0)
 
 /-- `r·r·P(r) + r`, `P` by Horner's scheme without FMA. -/
 def em1KNIR (c : Nat) (cs : List Nat) {Γ : List Ty} : Exp (.f32 :: Γ) .f32 :=
+  .note (.rem "e^r - 1 ~ r^2*P(r) + r, P by Horner") <|
   .add (.mul (.mul (v# 0) (v# 0)) (Mathri.Exp2.hornerNKIR cs (.f32 c))) (v# 0)
 
 theorem em1KIR_eval (c : Nat) (cs : List Nat) {Γ : List Ty} (r : Binary32) (ρ : Env Γ) :

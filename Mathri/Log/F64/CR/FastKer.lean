@@ -40,10 +40,10 @@ def lfFrontEIR (e : Bool) (P : LFWords) {Γ : List Ty} {t : Ty}
       .u64 :: .u64 :: .f64 :: Γ) t) : Exp (.f64 :: Γ) t :=
   lfFrontIR P
     -- [lo, s, kf, v, …, x]
-    (.let_ (v# 3) (.let_ (v# 2)
-      (if e then .let_ (v# 1) (.let_ (v# 3) body)
-      else .let_ (.mul64 (v# 1) (.f64 P.c0h))
-        (.let_ (.add64 (.fma64 (v# 2) (.f64 P.c0h) (.neg64 (v# 0))) (.fma64 (v# 2) (.f64 P.c0l) (v# 3)))
+    (.let_ "lo" (v# 3) (.let_ "" (v# 2)
+      (if e then .let_ "" (v# 1) (.let_ "" (v# 3) body)
+      else .let_ "" (.mul64 (v# 1) (.f64 P.c0h))
+        (.let_ "" (.add64 (.fma64 (v# 2) (.f64 P.c0h) (.neg64 (v# 0))) (.fma64 (v# 2) (.f64 P.c0l) (v# 3)))
           body))))
 
 /-- `h`, `v2` and `l` bound around `body`, on `[a, t, s, v]`. -/
@@ -51,11 +51,11 @@ def lfHLIR (P : LFWords) {Γ : List Ty} {t : Ty}
     (body : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ) t) :
     Exp (.f64 :: .f64 :: .f64 :: .f64 :: Γ) t :=
   -- h: [a, t, s, v]
-  .let_ (.add64 (v# 2) (v# 1))
+  .let_ "h" (.add64 (v# 2) (v# 1))
   -- v2: [h, a, t, s, v]
-  (.let_ (.mul64 (v# 4) (v# 4))
+  (.let_ "v2" (.mul64 (v# 4) (v# 4))
   -- l: [v2, h, a, t, s, v]
-  (.let_ (.fma64 (v# 0)
+  (.let_ "l" (.fma64 (v# 0)
       (.fma64 (v# 0)
         (.fma64 (v# 0) (.fma64 (v# 5) (.f64 P.p5) (.f64 P.p4)) (.fma64 (v# 5) (.f64 P.p3) (.f64 P.p2)))
         (.fma64 (v# 5) (.f64 P.p1) (.f64 P.p0)))

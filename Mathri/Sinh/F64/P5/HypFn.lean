@@ -70,28 +70,28 @@ def h5Cosh (T : List (BitVec 64)) (x : Binary64) : Binary64 :=
 
 /-- `2^(±n/512)/2` from the table by the word of variable 0. -/
 def h5TabIR (T : List (BitVec 64)) {Γ : List Ty} (v : Exp Γ .u64) : Exp Γ .f64 :=
-  .ofBits64 (.iadd (.table T (.trunc (.shl (.and v (.word 511#64)) 1))) (.shl v 43))
+  .ofBits64 (.iadd (.table "" T (.trunc (.shl (.and v (.word 511#64)) 1))) (.shl v 43))
 
 /-- The fast path on `x`. -/
 def h5IR (sinh : Bool) (T : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- s: [s, x]
-  .let_ (.fma64 (v# 0) (.f64 wQInv) (.f64 wQSHb))
+  .let_ "s" (.fma64 (v# 0) (.f64 wQInv) (.f64 wQSHb))
   -- k: [k, s, x]
-  (.let_ (.sub64 (v# 0) (.f64 wQSHb))
+  (.let_ "k" (.sub64 (v# 0) (.f64 wQSHb))
   -- r: [r, k, s, x]
-  (.let_ (.fma64 (.neg64 (v# 0)) (.f64 wQL2L) (.fma64 (.neg64 (v# 0)) (.f64 wQL2H) (v# 2)))
+  (.let_ "r" (.fma64 (.neg64 (v# 0)) (.f64 wQL2L) (.fma64 (.neg64 (v# 0)) (.f64 wQL2H) (v# 2)))
   -- v: [v, r, k, s, x]
-  (.let_ (.bits64 (v# 2))
+  (.let_ "v" (.bits64 (v# 2))
   -- u: [u, v, r, k, s, x]
-  (.let_ (.isub (.word 0xfffffffffffffc00#64) (v# 0))
+  (.let_ "u" (.isub (.word 0xfffffffffffffc00#64) (v# 0))
   -- tp: [tp, u, v, r, k, s, x]
-  (.let_ (h5TabIR T (v# 1))
+  (.let_ "tp" (h5TabIR T (v# 1))
   -- tm: [tm, tp, u, v, r, k, s, x]
-  (.let_ (h5TabIR T (v# 1))
+  (.let_ "tm" (h5TabIR T (v# 1))
   -- a: [a, tm, tp, u, v, r, k, s, x]
-  (.let_ (if sinh then .sub64 (v# 1) (v# 0) else .add64 (v# 1) (v# 0))
+  (.let_ "a" (if sinh then .sub64 (v# 1) (v# 0) else .add64 (v# 1) (v# 0))
   -- b: [b, a, tm, tp, u, v, r, k, s, x]
-  (.let_ (if sinh then .add64 (v# 2) (v# 1) else .sub64 (v# 2) (v# 1))
+  (.let_ "b" (if sinh then .add64 (v# 2) (v# 1) else .sub64 (v# 2) (v# 1))
     (.fma64 (v# 6) (.fma64 (v# 6)
       (.fma64 (.mul64 (v# 0) (v# 6)) (.f64 wH5C3) (.mul64 (v# 1) (.f64 wH5C2))) (v# 0)) (v# 1))))))))))
 
@@ -106,7 +106,7 @@ def h5ShellF {α : Type} (fast slow : Binary64 → α) (x : Binary64) : α :=
 /-- `cosh`, on `max(|x|, 2^-40)`. -/
 def coshP5Fn (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String) : Fn1D :=
   ⟨name, .ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word wH5Hi))
-    (.let_ (.ite (.lt64 (absIR64 (v# 0)) (.f64 wTinyC)) (.f64 wTinyC) (absIR64 (v# 0))) (h5IR false T))
+    (.let_ "" (.ite (.lt64 (absIR64 (v# 0)) (.f64 wTinyC)) (.f64 wTinyC) (absIR64 (v# 0))) (h5IR false T))
     (slow.far slowName (v# 0))⟩
 
 theorem sinhP5Fn_run (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String) (x : Binary64) :

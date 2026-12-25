@@ -47,14 +47,17 @@ noncomputable def pfPosGM (m : Mode) (K : Ker7) (W : CRWords) (fn : PiFn) (a : B
 /-- The value with the kernel `k`, with the index at variable 0 and `t` at variable 1. -/
 def pfValIRG {Γ : List Ty} (k : KerImpl) (W : CRWords) : PiFn → Exp (.u32 :: .f64 :: Γ) .f64
   | .sin => pfCleanIR (k.IR W _)
-  | .cos => .let_ (v# 1) (.let_ (.iadd (v# 1) (.word 64#32)) (pfCleanIR (k.IR W _)))
-  | .tan => .div64 (pfCleanIR (k.IR W _))
-      (.let_ (v# 1) (.let_ (.iadd (v# 1) (.word 64#32)) (pfCleanIR (k.IR W _))))
+  | .cos => .note (.rem "cos(pi*a) is the sine a quarter turn on: index + 64.") <|
+      .let_ "" (v# 1) (.let_ "ic" (.iadd (v# 1) (.word 64#32)) (pfCleanIR (k.IR W _)))
+  | .tan => .note (.rem "tanpi = sine / cosine, the cosine at index + 64.") <|
+      .div64 (pfCleanIR (k.IR W _))
+        (.let_ "" (v# 1) (.let_ "ic" (.iadd (v# 1) (.word 64#32)) (pfCleanIR (k.IR W _))))
 
 /-- `pfRndBF` in MathriIR. -/
 def pfRndIRB {Γ : List Ty} : PiFn → Exp Γ .f64 → Exp Γ .f32
-  | .tan, q => .let_ q
-      (.ite (.eq (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word 0x7ff0000000000000#64))
+  | .tan, q => .let_ "q" q
+      (.note (.rem "An infinite quotient (a pole) stays the infinity of its sign in every mode.") <|
+      .ite (.eq (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word 0x7ff0000000000000#64))
         (.ofBits (.and (.trunc (.shr (.bits64 (v# 0)) 32)) (.word 0xff800000#32)))
         (F32.rndBIR (v# 0)))
   | .sin, q => F32.rndBIR q
@@ -69,25 +72,30 @@ private theorem pfRndIRB_evalM {Γ : List Ty} (m : Mode) (pool : Nat → Binary3
 /-- The positive path, in the context `[ax, ux, x]`. -/
 def pfMainIRG (k : KerImpl) (W : CRWords) (fn : PiFn) : Exp [.u32, .u32, .f32] .f32 :=
   -- y, kf, d: context [d, kf, y, ax, ux, x]
-  .let_ (.mul64 (.ext (.abs (v# 2))) (.f64 w128))
-  (.let_ (.add64 (v# 0) (.f64 wC))
-  (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wC)))
+  .note (.rem "Reduction of a = |x|: t = 128*a - K, K an integer. In round-to-nearest kf holds K") <|
+  .note (.rem "and |t| <= 1/2; in the other modes kf is corrected (kfp) by the size of d.") <|
+  .let_ "y" (.mul64 (.ext (.abs (v# 2))) (.f64 w128))
+  (.let_ "kf" (.add64 (v# 0) (.f64 wC))
+  (.let_ "d" (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wC)))
   -- kf'
-  (.let_ (pfKfIR (v# 1) (v# 0))
+  (.let_ "kfp" (pfKfIR (v# 1) (v# 0))
   -- t, i
-  (.let_ (.sub64 (v# 3) (.sub64 (v# 0) (.f64 wC)))
-  (.let_ (.trunc (.bits64 (v# 1)))
-    (pfRndIRB fn (pfValIRG k W fn)))))))
+  (.let_ "t" (.sub64 (v# 3) (.sub64 (v# 0) (.f64 wC)))
+  (.let_ "i" (.trunc (.bits64 (v# 1)))
+    (.note (.rem "The value at the angle from the tables and polynomials, then one rounding in") <|
+      .note (.rem "the current mode.") <|
+    pfRndIRB fn (pfValIRG k W fn)))))))
 
 /-- The whole program. -/
 def pfIRG (k : KerImpl) (W : CRWords) (fn : PiFn) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  .let_ "ux" (.bits (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
     (.ite (.ult (v# 0) (.word 0x7f800000#32))
       (.ite (.lt (.abs (v# 2)) (.f32 0x4b800000))
         (pfSignIR fn (pfMainIRG k W fn))
         (pfBigIR fn))
-      (.flag .invalid (v# 2) (.ofBits (.word 0x7fc00000#32)))))
+      (.note (.rem "\nx is infinity or NaN: the result is NaN.") <|
+        .flag .invalid (v# 2) (.ofBits (.word 0x7fc00000#32)))))
 
 /-- The function an instance names: `mathri_{sin,cos,tan}pif_p0` with the kernel `k`. -/
 def pfFnG (k : KerImpl) (W : CRWords) (fn : PiFn) (name : String) : Fn1 := ⟨name, pfIRG k W fn⟩

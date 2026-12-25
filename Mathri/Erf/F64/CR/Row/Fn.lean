@@ -61,8 +61,8 @@ theorem rowAccIR_eval {Γ : List Ty} (f : Bool) (c y l s : Binary64) (ρ : Env �
 def erfRowIR (f : Bool) (T : List (BitVec 64)) (g : Fn1D) (cold dir : String) : Exp [.f64] .f64 :=
   erfHeadIR f T
     -- [l, s, …], then [c, y, l, s, z, z, r, r, S, a, ax, ux, x]
-    (.let_ (.add64 (v# 1) (v# 0)) <|
-     .let_ (rwIR T (v# 5) 12) <|
+    (.let_ "l" (.add64 (v# 1) (v# 0)) <|
+     .let_ "" (rwIR T (v# 5) 12) <|
      .ite (rowAccIR f) (rowSgnIR (.succ .zero) (v# 11)) (g.cold cold (v# 12)))
     (dirCall g dir (v# 2))
 

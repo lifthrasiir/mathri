@@ -56,20 +56,20 @@ def nInF (out slow : Binary64 → Binary64 → Binary64 × Binary64) (x y : Bina
 /-- The program past the test of the arguments. -/
 def nInBodyIR (out slow : Fn2DI) (outName slowName : String) : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
   -- [y, x]; x2: [x2, y, x]
-  .let_ (.mul64 (v# 1) (v# 1))
+  .let_ "y" (.mul64 (v# 1) (v# 1))
   -- y2: [y2, x2, y, x]
-  (.let_ (.mul64 (v# 1) (v# 1))
+  (.let_ "y2" (.mul64 (v# 1) (v# 1))
   -- r: [r, y2, x2, y, x]
-  (.let_ (.add64 (v# 1) (v# 0))
+  (.let_ "r" (.add64 (v# 1) (v# 0))
   (.ite (.expect (.ult (.isub (.bits64 (v# 0)) (.word 0x07b0000000000000#64))
       (.word 0x76c0000000000000#64)) true)
     (nLetsIR
     -- w: [w, d, y0, w', e, small, big, c, th, r, y2, x2, y, x]
-    (.let_ (nbrHalfIR wNbrH (v# 7))
+    (.let_ "w" (nbrHalfIR wNbrH (v# 7))
     -- lo: [lo, w, d, …]
-    (.let_ (.add64 (v# 8) (.fma64 (v# 1) (v# 2) (.neg64 (v# 0))))
+    (.let_ "lo" (.add64 (v# 8) (.fma64 (v# 1) (v# 2) (.neg64 (v# 0))))
     -- hi: [hi, lo, w, d, …]
-    (.let_ (.add64 (v# 9) (.fma64 (v# 2) (v# 3) (v# 1)))
+    (.let_ "hi" (.add64 (v# 9) (.fma64 (v# 2) (v# 3) (v# 1)))
       (nbrEndSIR (slow.plain slowName (v# 15) (v# 14)))))))
     (out.plain outName (v# 4) (v# 3)))))
 

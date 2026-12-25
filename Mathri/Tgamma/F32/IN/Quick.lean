@@ -40,12 +40,12 @@ word `K`, where the kernel's value passes `tst`. -/
 def poleInBody (M I C : ℕ) (K : BitVec 64) (ker : Exp PoleCtx .f64)
     (tst : Exp (.f64 :: PoleCtx) .bool) (cold : String)
     (g : Exp [.f32] (.tup [.f32, .f32])) : Exp [.f32] (.tup [.f32, .f32]) :=
-  .let_ (.add (v# 0) (.f32 M)) <|
-  .let_ (.isub (.bits (v# 0)) (.word (BitVec.ofNat 32 I))) <|
+  .let_ "" (.add (v# 0) (.f32 M)) <|
+  .let_ "" (.isub (.bits (v# 0)) (.word (BitVec.ofNat 32 I))) <|
   .ite (.expect (.ult (v# 0) (.word (BitVec.ofNat 32 44))) true)
-    (.let_ (.sub (v# 2) (.sub (.add (v# 1) (.f32 wN1)) (.f32 wN2))) <|
+    (.let_ "" (.sub (v# 2) (.sub (.add (v# 1) (.f32 wN1)) (.f32 wN2))) <|
       .ite (.expect (.lt (.f32 C) (.abs (v# 0))) true)
-        (.let_ ker <| .ite tst (nbrF32IR K .zero (coldIn cold g
+        (.let_ "" ker <| .ite tst (nbrF32IR K .zero (coldIn cold g
             (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))
           (coldIn cold g (.succ (.succ (.succ (.succ .zero))))))
         (coldIn cold g (.succ (.succ (.succ .zero)))))
@@ -121,10 +121,10 @@ def wNbrTg : BitVec 64 := 0x0180000100000000#64
 
 /-- The kernel, on `t`, `i`, `s`, `x`. -/
 def tgKerIR (M S : ℕ) (T : List (BitVec 64)) : Exp PoleCtx .f64 :=
-  .let_ (.ite (.lt (v# 2) (.f32 S)) (v# 0) (.ofBits (.word 0x3f800000#32))) <|
-  .let_ (.ext (.sub (v# 4) (.sub (v# 3) (.f32 M)))) <|
+  .let_ "d" (.ite (.lt (v# 2) (.f32 S)) (v# 0) (.ofBits (.word 0x3f800000#32))) <|
+  .let_ "h" (.ext (.sub (v# 4) (.sub (v# 3) (.f32 M)))) <|
   -- [h, d, t, i, s, x]
-  .mul64 (.let_ (v# 3) (.let_ (v# 1) (est14IR T)))
+  .mul64 (.let_ "" (v# 3) (.let_ "" (v# 1) (est14IR T)))
     (.div64 (.f64 0x3ff0000000000000) (.ext (v# 1)))
 
 theorem tgKerIR_eval (T : List (BitVec 64)) (x : Binary32) :

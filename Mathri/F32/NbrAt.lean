@@ -284,9 +284,9 @@ def rsqrtScaleIR {Γ : List Ty} (w : Exp Γ .u64) : Exp Γ .f64 :=
 /-- The ends of `y`, `w` from the binade of `s`, `slow` in the context `[hi, lo, w, …]`. -/
 def nbrF32SIR {Γ : List Ty} (K : BitVec 64) (s y : Var Γ .f64)
     (slow : Exp (.f32 :: .f32 :: .f64 :: Γ) (.tup [.f32, .f32])) : Exp Γ (.tup [.f32, .f32]) :=
-  .let_ (Mathri.F64.nbrHalfIR K (.var s))
-  (.let_ (.rnd (.sub64 (.var y.succ) (v# 0)))
-  (.let_ (.rnd (.add64 (.var y.succ.succ) (v# 1)))
+  .let_ "" (Mathri.F64.nbrHalfIR K (.var s))
+  (.let_ "" (.rnd (.sub64 (.var y.succ) (v# 0)))
+  (.let_ "" (.rnd (.add64 (.var y.succ.succ) (v# 1)))
   (.ite (.expect (.eq (.or (.and (.iadd (.isub (.bits (v# 0)) (.bits (v# 1))) (.word 1#32))
       (.word 0xfffffffd#32))
       (.shr (.xor (.bits (v# 1)) (.bits (v# 0))) 23)) (.word 0#32)) true)

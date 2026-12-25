@@ -45,12 +45,14 @@ subnormal result of the kernel: an exact one too (an undeserved underflow, which
 allows), as the kernel need not raise it on an inexact one. -/
 def hShellIR (ker : Exp KCtx .f32) : Exp [.f32, .f32] .f32 :=
   -- [y, x]; wx: [wx, y, x]
-  .let_ (.and (.bits (v# 1)) (.word 0x7fffffff#32))
+  .note (.rem "Special inputs of hypot around the kernel. wx, wy: bits of |x|, |y|.") <|
+  .let_ "wx" (.and (.bits (v# 1)) (.word 0x7fffffff#32))
   -- wy: [wy, wx, y, x]
-  (.let_ (.and (.bits (v# 1)) (.word 0x7fffffff#32))
-    (.ite (.ult (.or (.iadd (v# 1) (.word 0x800000#32))
+  (.let_ "wy" (.and (.bits (v# 1)) (.word 0x7fffffff#32))
+    (.note (.rem "Both finite (one test): kernel. Else +inf if one is infinite, else NaN.") <|
+     .ite (.ult (.or (.iadd (v# 1) (.word 0x800000#32))
         (.iadd (v# 0) (.word 0x800000#32))) (.word 0x80000000#32))
-      (.let_ ker (.flag .underflow (v# 0) (v# 0)))
+      (.let_ "h" ker (.flag .underflow (v# 0) (v# 0)))
       (.ite (.eq (v# 1) (.word 0x7f800000#32))
         (.ofBits (.word 0x7f800000#32))
         (.ite (.eq (v# 0) (.word 0x7f800000#32))
@@ -98,8 +100,9 @@ def bothIR {Γ : List Ty} (w : BitVec 32) : Exp Γ (.tup [.f32, .f32]) :=
 
 /-- The whole interval program around a kernel in the context `[wy, wx, y, x]`. -/
 def hShellIRI (ker : Exp KCtx (.tup [.f32, .f32])) : Exp [.f32, .f32] (.tup [.f32, .f32]) :=
-  .let_ (.and (.bits (v# 1)) (.word 0x7fffffff#32))
-  (.let_ (.and (.bits (v# 1)) (.word 0x7fffffff#32))
+  .note (.rem "Special inputs of the interval hypot: both ends are the special result.") <|
+  .let_ "wx" (.and (.bits (v# 1)) (.word 0x7fffffff#32))
+  (.let_ "wy" (.and (.bits (v# 1)) (.word 0x7fffffff#32))
     (.ite (.ult (.or (.iadd (v# 1) (.word 0x800000#32))
         (.iadd (v# 0) (.word 0x800000#32))) (.word 0x80000000#32))
       ker

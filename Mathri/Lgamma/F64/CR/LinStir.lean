@@ -38,47 +38,57 @@ theorem stirTab_length : stirTab.length = 256 := coefTab_length _ _ _
 
 /-- Stirling's value: `V` (8 limbs) and the word of `E`. -/
 def gStir (c : ℕ × ℕ × ℕ) (a r plus : ℕ) (ly : List ℕ) : Gen (List ℕ) := do
-  let p ← gME c a
-  let M0 ← Gen.emit (.and p.1 c.1)
-  let M1 ← Gen.emit (.shr p.1 32)
-  let q ← gME c r
-  let R0 ← Gen.emit (.and q.1 c.1)
-  let R1 ← Gen.emit (.shr q.1 32)
-  let es ← Gen.emit (.add q.2 p.2)
-  let k1906 ← Gen.emit (.const (ow 1906))
-  let sh ← gSubW c es k1906
-  let pw ← gPow2 c sh 8
-  let P ← mulLimbs c.1 [R0, R1] pw
-  let ρ1 ← gNewt c [M0, M1] (P.take 8)
-  let ρ2 ← gNewt c [M0, M1] ρ1
-  let k1023 ← Gen.emit (.const (ow 1023))
-  let s2 ← gSubW c p.2 k1023
-  let k256 ← Gen.emit (.const (ow 256))
-  let lt ← Gen.emit (.ltu s2 k256)
-  let m ← Gen.emit (.sel lt s2 k256)
-  let rl ← gShrVar c ρ2 m 8
-  let u ← gFmulC c c.2.2 rl rl
-  let H ← gFhor c stirTab c.2.2 c.2.2 u 0 18
-  let S ← gFmulC c c.2.2 rl H
-  let half ← gShr c ly 0 1 8
-  let K0 ← constLimbs hl2piW.toNat 8
-  let K ← gSAdd c K0 S
-  let h ← gCneg c plus half
-  let B ← gSSub c h K
-  let bA ← gAbs c B
-  let one ← constLimbs (2 ^ 192) 8
-  let lm ← gSSub c ly one
-  let MA ← mulLimbs c.1 [M0, M1] lm
-  let k1075 ← Gen.emit (.const (ow 1075))
-  let Ew ← gSubW c p.2 k1075
-  let mE ← gSubW c k1075 p.2
-  let MAs ← gShrVar c MA mE 8
-  let k193 ← Gen.emit (.const (ow 193))
-  let lt2 ← Gen.emit (.ltu Ew k193)
-  let eC ← Gen.emit (.sel lt2 Ew k256)
-  let Ba ← gShrVar c bA.2 eC 8
-  let Bs ← gCneg c bA.1 Ba
-  let V ← gSSub c MAs Bs
+  let p ⇐ Gen.noted "Stirling: L = y(log y - 1) -/+ log y/2 + log(2*pi)/2 + S(1/y), y=|x| >= 32" <|
+    Gen.noted "(- for log Gamma(y), + for log Gamma(1 + y): plus = 1). L ~ V*2^(E - 192)." <|
+    Gen.noted "p = significand M and biased exponent of y, M as two limbs" <|
+    gME c a
+  let M0 ⇐ Gen.emit (.and p.1 c.1)
+  let M1 ⇐ Gen.emit (.shr p.1 32)
+  let q ⇐ Gen.noted "\nfirst reciprocal rho0 ~ 2^244/M, from r = 1/y rounded" <|
+    gME c r
+  let R0 ⇐ Gen.emit (.and q.1 c.1)
+  let R1 ⇐ Gen.emit (.shr q.1 32)
+  let es ⇐ Gen.emit (.add q.2 p.2)
+  let k1906 ⇐ Gen.emit (.const (ow 1906))
+  let sh ⇐ gSubW c es k1906
+  let pw ⇐ gPow2 c sh 8
+  let P ⇐ mulLimbs c.1 [R0, R1] pw
+  let ρ1 ⇐ Gen.noted "two Newton steps" <|
+    gNewt c [M0, M1] (P.take 8)
+  let ρ2 ⇐ gNewt c [M0, M1] ρ1
+  let k1023 ⇐ Gen.noted "\n1/y in units of 2^-192: rho >> (exponent of y + 52)," <|
+    Gen.noted "the shift at most 256" <|
+    Gen.emit (.const (ow 1023))
+  let s2 ⇐ gSubW c p.2 k1023
+  let k256 ⇐ Gen.emit (.const (ow 256))
+  let lt ⇐ Gen.emit (.ltu s2 k256)
+  let m ⇐ Gen.emit (.sel lt s2 k256)
+  let rl ⇐ gShrVar c ρ2 m 8
+  let u ⇐ gFmulC c c.2.2 rl rl
+  let H ⇐ gFhor c stirTab c.2.2 c.2.2 u 0 18
+  let S ⇐ gFmulC c c.2.2 rl H
+  let half ⇐ gShr c ly 0 1 8
+  let K0 ⇐ constLimbs hl2piW.toNat 8
+  let K ⇐ gSAdd c K0 S
+  let h ⇐ gCneg c plus half
+  let B ⇐ gSSub c h K
+  let bA ⇐ gAbs c B
+  let one ⇐ Gen.noted "\nMA = M*(log y - 1), ie y(log y - 1) without the factor 2^(exponent)" <|
+    constLimbs (2 ^ 192) 8
+  let lm ⇐ gSSub c ly one
+  let MA ⇐ mulLimbs c.1 [M0, M1] lm
+  let k1075 ⇐ Gen.noted "y = M*2^Ew if the exponent is positive (MA then stays, B shifts down);" <|
+    Gen.noted "otherwise Ew = 0 and MA is shifted down by mE" <|
+    Gen.emit (.const (ow 1075))
+  let Ew ⇐ gSubW c p.2 k1075
+  let mE ⇐ gSubW c k1075 p.2
+  let MAs ⇐ gShrVar c MA mE 8
+  let k193 ⇐ Gen.emit (.const (ow 193))
+  let lt2 ⇐ Gen.emit (.ltu Ew k193)
+  let eC ⇐ Gen.emit (.sel lt2 Ew k256)
+  let Ba ⇐ gShrVar c bA.2 eC 8
+  let Bs ⇐ gCneg c bA.1 Ba
+  let V ⇐ gSSub c MAs Bs
   return V ++ [Ew]
 
 /-- `stirV` in the terms the program computes. -/

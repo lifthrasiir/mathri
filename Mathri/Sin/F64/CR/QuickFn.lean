@@ -18,21 +18,28 @@ set_option maxRecDepth 20000
 
 /-- The kernel, in the context `[r, rl, rh, i]`: `(h, l)`. -/
 def qkKerIR (ws : List (BitVec 64)) : Exp [.f64, .f64, .f64, .u32] (.tup [.f64, .f64]) :=
-  .let_ (.shl (v# 3) 2)
-  (.let_ (.ofBits64 (.table ws (v# 0)))
-  (.let_ (.ofBits64 (.table ws (.iadd (v# 1) (.word (1#32)))))
-  (.let_ (.ofBits64 (.table ws (.iadd (v# 2) (.word (2#32)))))
-  (.let_ (.ofBits64 (.table ws (.iadd (v# 3) (.word (3#32)))))
-  (.let_ (.mul64 (v# 5) (v# 5))
-  (.let_ (.mul64 (v# 6) (v# 0))
-  (.let_ (.mul64 (v# 1) (v# 1))
-  (.let_ (.fma64 (v# 1) (.fma64 (v# 2) (.fma64 (v# 2) (.f64 wS3) (.f64 wS2)) (.f64 wS1)) (v# 9))
-  (.let_ (.mul64 (v# 3) (.fma64 (v# 1) (.f64 wqC6) (.fma64 (v# 3) (.f64 wqC4) (.f64 wNH))))
-  (.let_ (.mul64 (v# 6) (v# 12))
-  (.let_ (.fma64 (v# 7) (v# 13) (.neg64 (v# 0)))
-  (.let_ (.add64 (v# 10) (v# 1))
-  (.let_ (.add64 (.sub64 (v# 11) (v# 0)) (v# 2))
-    (.tcons (v# 1) (.tcons (.fma64 (v# 10) (v# 5) (.fma64 (v# 12) (v# 4) (.add64 (.add64 (v# 0) (v# 11)) (.fma64 (v# 9) (v# 16) (v# 2))))) .tnil)))))))))))))))
+  .note (.rem "First stage kernel: h + l ~ sin(i*pi/128 + rh + rl), with r = rh + rl. The table \
+      row i mod 256 holds sin and cos of i*pi/128 as sh + sl and ch + cl.") <|
+    .let_ "j" (.shl (v# 3) 2)
+  (.let_ "sh" (.ofBits64 (.table "" ws (v# 0)))
+  (.let_ "sl" (.ofBits64 (.table "" ws (.iadd (v# 1) (.word (1#32)))))
+  (.let_ "ch" (.ofBits64 (.table "" ws (.iadd (v# 2) (.word (2#32)))))
+  (.let_ "cl" (.ofBits64 (.table "" ws (.iadd (v# 3) (.word (3#32)))))
+  (.note (.rem "\nPolynomials: v ~ sin r - r + rl and c ~ cos r - 1.") <|
+    .let_ "z" (.mul64 (v# 5) (v# 5))
+  (.let_ "r3" (.mul64 (v# 6) (v# 0))
+  (.let_ "z4" (.mul64 (v# 1) (v# 1))
+  (.let_ "v" (.fma64 (v# 1) (.fma64 (v# 2) (.fma64 (v# 2) (.f64 wS3) (.f64 wS2)) (.f64 wS1)) (v# 9))
+  (.let_ "c" (.mul64 (v# 3) (.fma64 (v# 1) (.f64 wqC6) (.fma64 (v# 3) (.f64 wqC4) (.f64 wNH))))
+  (.note (.rem "\nh + he = sh + ch*rh, the head of the result and its rounding error; pe is the \
+      error of the product ch*rh.") <|
+    .let_ "p" (.mul64 (v# 6) (v# 12))
+  (.let_ "pe" (.fma64 (v# 7) (v# 13) (.neg64 (v# 0)))
+  (.let_ "h" (.add64 (v# 10) (v# 1))
+  (.let_ "he" (.add64 (.sub64 (v# 11) (v# 0)) (v# 2))
+    (.note (.rem "l collects all below h: he, sl, cl*rh, sh*(cos r - 1) and ch*(sin r - r + \
+        rl).") <|
+     .tcons (v# 1) (.tcons (.fma64 (v# 10) (v# 5) (.fma64 (v# 12) (v# 4) (.add64 (.add64 (v# 0) (v# 11)) (.fma64 (v# 9) (v# 16) (v# 2))))) .tnil)))))))))))))))
 
 theorem qkKerIR_eval (ws : List (BitVec 64)) (i : BitVec 32) (rh rl r : Binary64) :
     (qkKerIR ws).evalP (fun w => ExecFloat.Binary.ofNatBits w)
@@ -43,7 +50,7 @@ theorem qkKerIR_eval (ws : List (BitVec 64)) (i : BitVec 32) (rh rl r : Binary64
 /-- The kernel as a call of `trig64_quick` on `i, rh, rl, r`. -/
 def qkCall {Γ : List Ty} (ws : List (BitVec 64)) (i : Exp Γ .u32) (rh rl r : Exp Γ .f64) :
     Exp Γ (.tup [.f64, .f64]) :=
-  .call (ps := [.u32, .f64, .f64, .f64]) "trig64_quick" .hot (qkKerIR ws)
+  .call (ps := [.u32, .f64, .f64, .f64]) (params := ["i", "rh", "rl", "r"]) "trig64_quick" .hot (qkKerIR ws)
     (.tcons i (.tcons rh (.tcons rl (.tcons r .tnil))))
 
 theorem qkCall_eval {Γ : List Ty} (ws : List (BitVec 64)) (i : Exp Γ .u32) (rh rl r : Exp Γ .f64)
@@ -60,7 +67,7 @@ theorem qkCall_eval {Γ : List Ty} (ws : List (BitVec 64)) (i : Exp Γ .u32) (rh
 
 /-- Bind a pair of doubles, its second component on top. -/
 def unpack2 {Γ : List Ty} {t : Ty} (e : Exp Γ (.tup [.f64, .f64])) (body : Exp (.f64 :: .f64 :: Γ) t) :
-    Exp Γ t := .unpack (ts := [.f64, .f64]) e body
+    Exp Γ t := .unpack (ts := [.f64, .f64]) (names := ["h", "l"]) e body
 
 theorem unpack2_eval {Γ : List Ty} {t : Ty} (pool : Nat → Binary32) (e : Exp Γ (.tup [.f64, .f64]))
     (body : Exp (.f64 :: .f64 :: Γ) t) (ρ : Env Γ) :
@@ -69,7 +76,7 @@ theorem unpack2_eval {Γ : List Ty} {t : Ty} (pool : Nat → Binary32) (e : Exp 
 
 /-- The second stage: the program `slow` on `x`, cold. -/
 def qkSlow {Γ : List Ty} (sname : String) (slow : Exp [.f64] .f64) (x : Exp Γ .f64) : Exp Γ .f64 :=
-  .call (ps := [.f64]) sname .cold slow (.tcons x .tnil)
+  .call (ps := [.f64]) (params := ["x"]) sname .cold slow (.tcons x .tnil)
 
 theorem qkSlow_eval {Γ : List Ty} (pool : Nat → Binary32) (sname : String) (slow : Exp [.f64] .f64)
     (x : Exp Γ .f64) (ρ : Env Γ) :
@@ -87,14 +94,18 @@ def qkSel (ax : BitVec 64) (h l s : Binary64) : Binary64 :=
 /-- `qkSel`, in the context `[l, h, r, rl, rh, kf, kf0, ax, x]`. -/
 def qkSelIR (sname : String) (slow : Exp [.f64] .f64) :
     Exp [.f64, .f64, .f64, .f64, .f64, .f64, .f64, .u64, .f64] .f64 :=
-  .let_ (.add64 (v# 1) (v# 0))
-  (.let_ (.add64 (v# 2) (.fma64 (v# 2) (.neg64 (.f64 wqE)) (v# 1)))
-  (.let_ (.add64 (v# 3) (.fma64 (v# 3) (.f64 wqE) (v# 2)))
+  .note (.rem "\nRounding test: y = h + l is the result if h + (l - 1.5*2^-62*h) and h + (l + \
+      1.5*2^-62*h) round to the same double.") <|
+    .let_ "y" (.add64 (v# 1) (v# 0))
+  (.let_ "lb" (.add64 (v# 2) (.fma64 (v# 2) (.neg64 (.f64 wqE)) (v# 1)))
+  (.let_ "ub" (.add64 (v# 3) (.fma64 (v# 3) (.f64 wqE) (v# 2)))
     (.ite (.expect (.eq (.bits64 (v# 1)) (.bits64 (v# 0))) true)
-      (.ite (.expect (.ult (v# 10) (.iadd (.and (.bits64 (v# 2)) (.word (0x7fffffffffffffff#64)))
+      (.note (.rem "The short reduction is precise enough only for |x| below about 2^37*|y|.") <|
+       .ite (.expect (.ult (v# 10) (.iadd (.and (.bits64 (v# 2)) (.word (0x7fffffffffffffff#64)))
           (.word (0x0250000000000000#64)))) true)
         (v# 2) (qkSlow sname slow (v# 11)))
-      (qkSlow sname slow (v# 11)))))
+      (.note (.rem "The test failed: the second, full stage.")
+        (qkSlow sname slow (v# 11))))))
 
 theorem qkSelIR_eval (sname : String) (slow : Exp [.f64] .f64) (l h r rl rh kf kf0 : Binary64)
     (ax : BitVec 64) (x : Binary64) :
@@ -119,16 +130,21 @@ theorem qkIdx_eval {Γ : List Ty} (pool : Nat → Binary32) (off : BitVec 32) (i
 /-- The whole program: `|x|` in `[lo, 2^30)` takes the first stage at the row `K + off`. -/
 def qkIR (lo : BitVec 64) (off : BitVec 32) (ws : List (BitVec 64)) (sname : String)
     (slow : Exp [.f64] .f64) : Exp [.f64] .f64 :=
-  .let_ (.and (.bits64 (v# 0)) (.word (0x7fffffffffffffff#64)))
+  .note (.rem "Two stages: a short one with a rounding test, and a full second stage, called \
+      cold, for every input the first cannot decide.") <|
+    .let_ "ax" (.and (.bits64 (v# 0)) (.word (0x7fffffffffffffff#64)))
   (.ite (.expect (.ult (.isub (v# 0) (.word lo)) (.word (0x41d0000000000000#64 - lo))) true)
-    (.let_ (.fma64 (v# 1) (.f64 wMK) (.f64 wC))
-    (.let_ (.sub64 (v# 0) (.f64 wC))
-    (.let_ (.fma64 (v# 0) (.f64 wNP1) (v# 3))
-    (.let_ (.mul64 (v# 1) (.f64 wqNP2))
-    (.let_ (.add64 (v# 1) (v# 0))
+    (.note (.rem "\nShort reduction: x = k*pi/128 + rh + rl with k = round(x*128/pi), in the low \
+        bits of kf0.") <|
+      .let_ "kf0" (.fma64 (v# 1) (.f64 wMK) (.f64 wC))
+    (.let_ "kf" (.sub64 (v# 0) (.f64 wC))
+    (.let_ "rh" (.fma64 (v# 0) (.f64 wNP1) (v# 3))
+    (.let_ "rl" (.mul64 (v# 1) (.f64 wqNP2))
+    (.let_ "r" (.add64 (v# 1) (v# 0))
     (unpack2 (qkCall ws (qkIdx off (.trunc (.bits64 (v# 4)))) (v# 2) (v# 1) (v# 0))
       (qkSelIR sname slow)))))))
-    (qkSlow sname slow (v# 1)))
+    (.note (.rem "\nOutside the range of the short reduction: the second stage.")
+      (qkSlow sname slow (v# 1))))
 
 /-- The function. -/
 def qkFn (name : String) (lo : BitVec 64) (off : BitVec 32) (ws : List (BitVec 64)) (sname : String)

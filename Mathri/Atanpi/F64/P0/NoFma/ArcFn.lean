@@ -47,24 +47,24 @@ variable {Γ : List Ty}
 /-- `body` on `[rkMlN a, rkM a, rkQ a, 1 - a, a, …]`. -/
 def rkSqrtNIR {t : Ty} (body : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ) t) : Exp (.f64 :: Γ) t :=
   -- [oma, a], [q, oma, a], [m0, q, oma, a]
-  .let_ (.sub64 (.f64 wOne64) (v# 0))
-  (.let_ (.add64 (v# 0) (v# 0))
-  (.let_ (.sqrt64 (v# 0))
+  .let_ "oma" (.sub64 (.f64 wOne64) (v# 0))
+  (.let_ "q" (.add64 (v# 0) (v# 0))
+  (.let_ "m0" (.sqrt64 (v# 0))
   -- [ml0, m0, q, oma, a], from [mh, m0, q, oma, a]
-  (.let_ (.let_ (.ofBits64 (.and (.bits64 (v# 0)) (.word 0xfffffffff8000000#64)))
+  (.let_ "ml0" (.let_ "" (.ofBits64 (.and (.bits64 (v# 0)) (.word 0xfffffffff8000000#64)))
     (.div64 (.sub64 (.sub64 (v# 2) (.mul64 (v# 0) (v# 0))) (.mul64 (.sub64 (v# 1) (v# 0)) (.add64 (v# 1) (v# 0))))
       (.add64 (v# 1) (v# 1)))) body)))
 
 /-- The kernel `akN`, on `[C, ml, m, w, …]`. -/
 def akNIR (pB : Exp [.f64] .f64) (pname : String) : Exp (.f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64 :=
   -- [g, C, ml, m, w]
-  .let_ (.call (ps := [.f64]) pname .hot pB (.tcons (v# 3) .tnil))
+  .let_ "g" (.call (ps := [.f64]) pname .hot pB (.tcons (v# 3) .tnil))
   -- [mh, g, C, ml, m, w]
-  (.let_ (.ofBits64 (.and (.bits64 (v# 3)) (.word 0xfffffffff8000000#64)))
+  (.let_ "mh" (.ofBits64 (.and (.bits64 (v# 3)) (.word 0xfffffffff8000000#64)))
   -- [p, mh, g, C, ml, m, w]
-  (.let_ (.mul64 (v# 0) (.f64 wIPn))
+  (.let_ "p" (.mul64 (v# 0) (.f64 wIPn))
   -- [s, p, mh, g, C, ml, m, w]
-  (.let_ (.add64 (v# 3) (v# 0))
+  (.let_ "s" (.add64 (v# 3) (v# 0))
   (.add64 (v# 0) (.add64 (.add64 (.add64 (.sub64 (v# 4) (v# 0)) (v# 1))
     (.mul64 (.add64 (.sub64 (v# 6) (v# 2)) (v# 5)) (.f64 wIPn))) (.mul64 (v# 6) (v# 3)))))))
 

@@ -25,8 +25,8 @@ def lgStepIR (nf : Bool) {Γ : List Ty} (h l a b x c : Exp Γ .f64) : Exp Γ (.t
   .call (ps := [.f64, .f64, .f64, .f64, .f64, .f64]) (if nf then "gam64_lgstep_nofma" else
     "gam64_lgstep") .hot
     -- [c, x, b, a, l, h]; [f, …, l, h]
-    (.let_ (.ite (.lt64 (v# 3) (v# 2)) (.sub64 (v# 1) (v# 0)) (.f64 Tgamma.wOne64)) <|
-      .let_ (v# 6) <| .let_ (v# 6) <| .let_ (v# 2) <| Tgamma.ddStepIR nf)
+    (.let_ "c" (.ite (.lt64 (v# 3) (v# 2)) (.sub64 (v# 1) (v# 0)) (.f64 Tgamma.wOne64)) <|
+      .let_ "" (v# 6) <| .let_ "" (v# 6) <| .let_ "" (v# 2) <| Tgamma.ddStepIR nf)
     (.tcons h (.tcons l (.tcons a (.tcons b (.tcons x (.tcons c .tnil))))))
 
 theorem lgStepIR_eval (nf : Bool) (pool : Nat → Binary32) {Γ : List Ty} (h l a b x c : Exp Γ .f64)
@@ -82,14 +82,14 @@ variable {Γ : List Ty}
 /-- `lgPi`, context `[x, …]`. -/
 def lgPiIR (nf : Bool) : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
   -- r: [r, x]
-  .let_ (.sub64 (.add64 (v# 0) (.f64 wMagic)) (.f64 wMagic)) <|
+  .let_ "r" (.sub64 (.add64 (v# 0) (.f64 wMagic)) (.f64 wMagic)) <|
   .ite (.lt64 (.f64 Tgamma.wHalf64) (v# 0))
     (-- [l0, h0, r, x]
-      .let_ (.f64 Tgamma.wOne64) <| .let_ (.f64 0) <|
+      .let_ "" (.f64 Tgamma.wOne64) <| .let_ "" (.f64 0) <|
         lgChainPIR nf (List.range 7) (.succ .zero) .zero (.succ (.succ .zero))
           (.succ (.succ (.succ .zero))))
     (-- [l0, t, r, x]
-      .let_ (.sub64 (v# 1) (v# 0)) <| .let_ (.f64 0) <|
+      .let_ "" (.sub64 (v# 1) (v# 0)) <| .let_ "" (.f64 0) <|
         lgChainNIR nf (List.range 17) (.succ .zero) .zero (.succ (.succ .zero))
           (.succ (.succ (.succ .zero))))
 
@@ -103,26 +103,26 @@ theorem lgPiIR_evalP (nf : Bool) (pool : Nat → Binary32) (x : Binary64) (ρ : 
 /-- `lgMidG`, context `[x, …]`. -/
 def lgMidGIR (nf : Bool) (L : L64Words) : Exp (.f64 :: Γ) .f64 :=
   -- r: [r, x]; t: [t, r, x]
-  .let_ (.sub64 (.add64 (v# 0) (.f64 wMagic)) (.f64 wMagic)) <|
-  .let_ (.sub64 (v# 1) (v# 0)) <|
+  .let_ "r" (.sub64 (.add64 (v# 0) (.f64 wMagic)) (.f64 wMagic)) <|
+  .let_ "" (.sub64 (v# 1) (v# 0)) <|
   -- [g2, g1, t, r, x]; [gl, gh, g2, g1, t, r, x]
   .unpack lgGzIR <|
-  .unpack f2sSIR <|
+  .unpack (names := ["gh", "gl", "x", "ph"]) f2sSIR <|
   -- [pl, ph, x, gl, gh, g2, g1, t, r, x]
-  .let_ (v# 6) <|
+  .let_ "pl" (v# 6) <|
   .unpack (lgPiIR nf) <|
   -- pos: [pos, pl, ph, …]; a: [a, pos, pl, ph, …]
-  .let_ (.lt64 (.f64 Tgamma.wHalf64) (v# 8)) <|
-  .let_ (absIR (v# 2)) <|
+  .let_ "pos" (.lt64 (.f64 Tgamma.wHalf64) (v# 8)) <|
+  .let_ "" (absIR (v# 2)) <|
   -- [l2, l1, a, pos, pl, ph, x, gl, gh, …]
   .unpack (lnSIR nf L) <|
   -- w: [w, l2, l1, a, pos, pl, ph, x, gl, gh, …]
-  .let_ (.add64 (v# 0) (.div64 (v# 4) (v# 5))) <|
+  .let_ "w" (.add64 (v# 0) (.div64 (v# 4) (v# 5))) <|
   -- A: [A, w, l2, l1, a, pos, …]; sw: [sw, A, w, l2, l1, a, pos, pl, ph, x, gl, gh, …]
-  .let_ (.ite (v# 4) (v# 2) (.neg64 (v# 2))) <|
-  .let_ (.ite (v# 5) (v# 1) (.neg64 (v# 1))) <|
+  .let_ "A" (.ite (v# 4) (v# 2) (.neg64 (v# 2))) <|
+  .let_ "A" (.ite (v# 5) (v# 1) (.neg64 (v# 1))) <|
   -- [gh, A, sw, A, w, l2, l1, a, pos, pl, ph, x, gl, gh, …]
-  .let_ (v# 1) <| .let_ (v# 12) <|
+  .let_ "gh" (v# 1) <| .let_ "" (v# 12) <|
   -- [S2, S1, gh, A, sw, A, w, l2, l1, a, pos, pl, ph, x, gl, …]
   .unpack f2sSIR <|
   .add64 (v# 1) (.add64 (v# 0) (.add64 (v# 14) (v# 4)))
@@ -140,14 +140,14 @@ end
 /-- **The middle path**, context `[x]`. -/
 def lgMidIR (nf : Bool) (L : L64Words) : Exp [.f64] .f64 :=
   -- s: [s, x]; r: [r, s, x]
-  .let_ (.add64 (v# 0) (.f64 wMagic)) <|
-  .let_ (.sub64 (v# 0) (.f64 wMagic)) <|
+  .let_ "s" (.add64 (v# 0) (.f64 wMagic)) <|
+  .let_ "r" (.sub64 (v# 0) (.f64 wMagic)) <|
   -- i: [i, r, s, x]
-  .let_ (.iadd (.iadd (.trunc (.bits64 (v# 1))) (.trunc (.bits64 (v# 1))))
+  .let_ "i" (.iadd (.iadd (.trunc (.bits64 (v# 1))) (.trunc (.bits64 (v# 1))))
     (.ite (.lt64 (v# 2) (v# 0)) (.word 35#32) (.word 34#32))) <|
   .ite (.lt64 (zTabIR 2 (v# 0)) (absIR (.sub64 (v# 3) (zTabIR 0 (v# 0)))))
-    (.let_ (v# 3) (lgMidGIR nf L))
-    (.let_ (v# 3) <| .let_ (v# 1) <| zCellIR nf)
+    (.let_ "" (v# 3) (lgMidGIR nf L))
+    (.let_ "" (v# 3) <| .let_ "" (v# 1) <| zCellIR nf)
 
 set_option maxRecDepth 100000 in
 theorem lgMidIR_evalP (nf : Bool) (L : L64Words) (pool : Nat → Binary32) (x : Binary64) :

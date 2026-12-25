@@ -63,16 +63,19 @@ noncomputable def atpInF (m : Mode) (W : ACPWords) (E : List (Nat × Nat)) (x : 
 
 /-- The MathriIR of `mathri_atanpif_in`. -/
 def atpInIR (W : ACPWords) (E : List (Nat × Nat)) (H : ExHash) : Exp [.f32] (.tup [.f32, .f32]) :=
-  .let_ (.bits (v# 0))
-  (.ite (.ult (.isub (.and (v# 0) (.word 0x7fffffff#32)) (.word 4#32)) (.word 0x4bfffffc#32))
+  .let_ "ux" (.note (.rem "Ends of atan(x)/pi.") (.bits (v# 0)))
+  (.note (.rem "From word 4 to 2^25: +-1 give +-1/4; else the ends of the kernel value.") <|
+  .ite (.ult (.isub (.and (v# 0) (.word 0x7fffffff#32)) (.word 4#32)) (.word 0x4bfffffc#32))
     (.ite (.eq (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x3f800000#32))
       (atpPmIR 0x3e800000#32 0xbe800000#32)
       (F32.cpTail2IR H E (atpKerIR W)))
-    (.ite (.ult (.isub (.and (v# 0) (.word 0x7fffffff#32)) (.word 1#32)) (.word 3#32)) atpTinyIR
+    (.note (.rem "Words 1..3: below 2^-149. Zeros give themselves.") <|
+      .ite (.ult (.isub (.and (v# 0) (.word 0x7fffffff#32)) (.word 1#32)) (.word 3#32)) atpTinyIR
       (.ite (.eq (.and (v# 0) (.word 0x7fffffff#32)) (.word 0#32))
         (.tcons (v# 1) (.tcons (v# 1) .tnil))
         (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
-          (.let_ (acpSgnIR (.opq64 (.f64 wAtpHalfLo))) tail2IR)
+          (.note (.rem "From 2^25 on: ends beside +-1/2; +-inf give +-1/2; NaN gives NaN.") <|
+          .let_ "y" (acpSgnIR (.opq64 (.f64 wAtpHalfLo))) tail2IR)
           (.ite (.eq (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
             (atpPmIR 0x3f000000#32 0xbf000000#32)
             (endsWIR 0x7fc00000#32 0x7fc00000#32))))))

@@ -29,36 +29,43 @@ open Mathri.IR Mathri.F64 Mathri.Exp Mathri.Exp2 FloatLib.Floats
 context). -/
 def shExpFmaIR (E : EfWords) {Γ : List Ty} : Exp (.f32 :: Γ) .f64 :=
   -- [xd, x, …]
-  .let_ (.ext (v# 0))
+  .note (.rem "e^x by the kernel of expf: t ~ x/log 2; adding the shifter rounds t to the table's \
+      grid as s.") <|
+    .let_ "xd" (.ext (v# 0))
   -- [t, xd, x, …]
-  (.let_ (.mul64 (v# 0) (.f64 E.wIH))
+  (.let_ "t" (.mul64 (v# 0) (.f64 E.wIH))
   -- [s, t, xd, x, …]
-  (.let_ (.add64 (v# 0) (.f64 wSH))
+  (.let_ "s" (.add64 (v# 0) (.f64 wSH))
   -- [r, s, t, xd, x, …]
-  (.let_ (.add64 (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH))) (.mul64 (v# 2) (.f64 E.wIL)))
+  (.note (.rem "r is the rest, with the low part of 1/log 2; sb, the bits of s, holds the table \
+      index and the exponent.") <|
+    .let_ "r" (.add64 (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH))) (.mul64 (v# 2) (.f64 E.wIL)))
   -- [sb, r, s, t, xd, x, …]
-  (.let_ (.bits64 (v# 1)) (e2CoreFmaIR E.W)))))
+  (.let_ "sb" (.bits64 (v# 1)) (e2CoreFmaIR E.W)))))
 
 /-- `E⁺` and `E⁻` by the `exp` kernel `ex`, then `body`, in a context `[ax, …]`. -/
 def shExpsGIR (ex : {Γ : List Ty} → Exp (.f32 :: Γ) .f64) {Γ : List Ty} {t : Ty}
     (body : Exp (.f64 :: .f64 :: .u32 :: Γ) t) : Exp (.u32 :: Γ) t :=
   -- [ep, ax, …]
-  .let_ (.let_ (.ofBits (v# 0)) ex)
+  .note (.rem "ep ~ e^a and en ~ e^-a.") <| .let_ "ep" (.let_ "a" (.ofBits (v# 0)) ex)
   -- [en, ep, ax, …]
-  (.let_ (.let_ (.ofBits (.or (v# 1) (.word 0x80000000#32))) ex) body)
+  (.let_ "en" (.let_ "na" (.ofBits (.or (v# 1) (.word 0x80000000#32))) ex) body)
 
 /-- `sinh a` from `ax` by the polynomial `poly`, in a context `[en, ep, ax, …]`. -/
 def shSinGIR (poly : {Γ : List Ty} → Exp (.f64 :: Γ) .f64) {Γ : List Ty} :
     Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
+  .note (.rem "\nsinh a: the polynomial below 1/8, where the difference would cancel, else (e^a - \
+      e^-a)/2.") <|
   .ite (.ult (v# 2) (.word 0x3e000000#32))
-    (.let_ (.ext (.ofBits (v# 2))) poly)
+    (.let_ "a" (.ext (.ofBits (v# 2))) poly)
     (.mul64 (.sub64 (v# 1) (v# 0)) (.f64 wHalf))
 
 /-- `sinh a`, in a context `[ax, …]`: the exponentials only off the polynomial. -/
 def sinhKerGIR (ex : {Γ : List Ty} → Exp (.f32 :: Γ) .f64)
     (poly : {Γ : List Ty} → Exp (.f64 :: Γ) .f64) {Γ : List Ty} : Exp (.u32 :: Γ) .f64 :=
+  .note (.rem "sinh a: the polynomial below 1/8, else (e^a - e^-a)/2.") <|
   .ite (.ult (v# 0) (.word 0x3e000000#32))
-    (.let_ (.ext (.ofBits (v# 0))) poly)
+    (.let_ "a" (.ext (.ofBits (v# 0))) poly)
     (shExpsGIR ex (.mul64 (.sub64 (v# 1) (v# 0)) (.f64 wHalf)))
 
 /-- `cosh a`, in a context `[ax, …]`. -/
@@ -80,22 +87,28 @@ itself, whose conversion is exact and raises nothing, so the shell raises it on 
 def oddIRB (lim big : BitVec 32) (ker : Exp [.u32, .u32, .f32] .f64)
     (fl : Exp [.u32, .u32, .f32] .f32 → Exp [.u32, .u32, .f32] .f32 := id) : Exp [.f32] .f32 :=
   -- [ux, x], then [ax, ux, x]
-  .let_ (.bits (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  .note (.rem "Odd function: compute on |x| (ax is its bits), then give the result the sign of \
+      x.") <|
+    .let_ "ux" (.bits (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
   (.ite (.ult (v# 0) (.word lim))
-    (.ofBits (.xor (.bits (.let_ (F32.rndBIR ker) (.flag .underflow (v# 0) (v# 0))))
+    (.ofBits (.xor (.bits (.note (.rem "Raise underflow from the rounded result: for a subnormal \
+        x the conversion alone may be exact.") <|
+      .let_ "y" (F32.rndBIR ker) (.flag .underflow (v# 0) (v# 0))))
       (.and (v# 1) (.word 0x80000000#32))))
-    (.ite (.ult (v# 0) (.word 0x7f800001#32))
+    (.note (.rem "\nAt and above the limit: a constant with the sign of x; NaN for NaN.") <|
+      .ite (.ult (v# 0) (.word 0x7f800001#32))
       (fl (.ofBits (.xor (.word big) (.and (v# 1) (.word 0x80000000#32)))))
       (.ofBits (.word 0x7fc00000#32)))))
 
 /-- `Mathri.Sinh.coshfIRW` with the kernel `ker` and the last rounding `Mathri.F32.rndBIR`. -/
 def coshfIRB (ker : Exp [.u32, .u32, .f32] .f64) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  .note (.rem "cosh is even: it depends only on |x| (ax is its bits).") <| .let_ "ux" (.bits (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
   (.ite (.ult (v# 0) (.word 0x42b2d4fd#32))
     (F32.rndBIR ker)
-    (.ite (.ult (v# 0) (.word 0x7f800001#32))
+    (.note (.rem "\n|x| at least 0x42b2d4fd (about 89.4): overflow to +inf; NaN for NaN.") <|
+      .ite (.ult (v# 0) (.word 0x7f800001#32))
       (ovfIR (.ofBits (.word 0x7f800000#32)))
       (.ofBits (.word 0x7fc00000#32)))))
 

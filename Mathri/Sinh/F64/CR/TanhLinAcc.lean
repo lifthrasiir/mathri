@@ -30,14 +30,14 @@ set_option exponentiation.threshold 2000
 
 /-- The series and the quotient, from the word `xb`. -/
 def gThSerW (D : ArcAccData) (xb : ℕ) : Gen ℕ := do
-  let c ← gCst
-  let o ← gThSer c xb
+  let c ⇐ gCst
+  let o ⇐ gThSer c xb
   gThDiv D c o.1 o.2
 
 /-- The exponential and the quotient, from the word `xb`. -/
 def gThExpW (I : ℕ) (E : A64Data) (D : ArcAccData) (xb : ℕ) : Gen ℕ := do
-  let c ← gCst
-  let o ← gThExp I E c xb
+  let c ⇐ gCst
+  let o ⇐ gThExp I E c xb
   gThDiv D c o.1 o.2
 
 /-- What the series needs of the word `w`, from the analysis. -/
@@ -94,17 +94,18 @@ private theorem gThExpW_spec (ρ₀ : Env Γ₀) {I : ℕ} {E : A64Data} (hI : A
 /-- The series branch as MathriIR, on the word on top of the context. -/
 def thSerIR (D : ArcAccData) (Γ : List Ty) : Exp Γ .f64 :=
   Lin.compile (fun _ e => .ofBits64 e) Γ
-    ((do let x ← Gen.emit (.inp 0); gThSerW D x : Gen ℕ) 0).1
-    ((do let x ← Gen.emit (.inp 0); gThSerW D x : Gen ℕ) 0).2
+    ((do let x ⇐ Gen.emit (.inp 0); gThSerW D x : Gen ℕ) 0).1
+    ((do let x ⇐ Gen.emit (.inp 0); gThSerW D x : Gen ℕ) 0).2
 
 /-- The exponential branch as MathriIR, on the word on top of the context. -/
 def thExpIRA (I : ℕ) (E : A64Data) (D : ArcAccData) (Γ : List Ty) : Exp Γ .f64 :=
   Lin.compile (fun _ e => .ofBits64 e) Γ
-    ((do let x ← Gen.emit (.inp 0); gThExpW I E D x : Gen ℕ) 0).1
-    ((do let x ← Gen.emit (.inp 0); gThExpW I E D x : Gen ℕ) 0).2
+    ((do let x ⇐ Gen.emit (.inp 0); gThExpW I E D x : Gen ℕ) 0).1
+    ((do let x ⇐ Gen.emit (.inp 0); gThExpW I E D x : Gen ℕ) 0).2
 
 /-- The body of `tanh_accurate` around its two branches. -/
 def thAccIRG (ser ex : Exp [.u64] .f64) : Exp [.u64] .f64 :=
+  .note (.rem "Accurate tanh: one listed hard case; else w < 2^63 is a (series), else -2a (exp)") <|
   .ite (.ult (.word 0#64) (.xor (.var .zero) (.word (BitVec.ofNat 64 wThHard))))
     (.ite (.ult (.var .zero) (.word 0x8000000000000000#64)) ser ex)
     (.ofBits64 (.word (BitVec.ofNat 64 wThHardR)))
@@ -124,7 +125,7 @@ def thAccIR (I : ℕ) (E : A64Data) (D : ArcAccData) : Exp [.u64] .f64 :=
 set_option compiler.extract_closed false in
 /-- The accurate path as the cold C function `tanh_accurate` on the word on top of the context. -/
 def thAccCall (I : ℕ) (E : A64Data) (D : ArcAccData) (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
-  .call (ps := [.u64]) "tanh_accurate" .cold (thAccIR I E D) (.tcons (.var .zero) .tnil)
+  .call (ps := [.u64]) (params := ["w"]) "tanh_accurate" .cold (thAccIR I E D) (.tcons (.var .zero) .tnil)
 
 /-- The accurate path, as a function of the word. -/
 def thAccF (I : ℕ) (E : A64Data) (D : ArcAccData) (w : BitVec 64) : Binary64 :=

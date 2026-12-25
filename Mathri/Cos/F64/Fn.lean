@@ -157,7 +157,7 @@ private theorem d1CosG_spec {cw : Binary64 → Binary64 × Binary64 × Binary64}
 `name` serves `cos` at `off = 64`, printed once for both. -/
 def kerCallAt (name : String) (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64)
     (off : BitVec 32) : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 := fun {_} =>
-  .call (ps := [.u32, .f64, .f64]) name .hot (kerIR (Γ := []))
+  .call (ps := [.u32, .f64, .f64]) (params := ["i", "rh", "rl"]) name .hot (kerIR (Γ := []))
     (.tcons (.iadd (v# 2) (.word off))
       (.tcons (v# 1) (.tcons (v# 0) .tnil)))
 
@@ -187,10 +187,14 @@ theorem d1PHIR_eval_ux {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: 
 family's dispatch with `ax` in both word slots, and `1` below `2^-27`. -/
 def d1CosIR (cwIR : Exp [.u64, .u64, .f64] .f64)
     (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) : Exp [.f64] .f64 :=
-  .let_ (.and (.bits64 (v# 0)) (.word (0x7fffffffffffffff#64)))
-  (.let_ (v# 0)
+  .note (.rem "cos is even; ax is the word of |x|") <|
+  .let_ "ax" (.and (.bits64 (v# 0)) (.word (0x7fffffffffffffff#64)))
+  (.let_ "" (v# 0)
     (.ite (.ult (v# 0) (.word (0x7ff0000000000000#64)))
-      (.ite (.ult (v# 0) (.word (0x3e40000000000000#64))) (.f64 wONE)
+      (.note (.rem
+          "\nNaN and infinities give NaN; below 2^-27 the result is 1;\nCody-Waite reduction \
+              below 2^30, else Payne-Hanek") <|
+       .ite (.ult (v# 0) (.word (0x3e40000000000000#64))) (.f64 wONE)
         (.ite (.ult (v# 0) (.word (0x41d0000000000000#64))) cwIR (d1PHIR kerIR)))
       (.flag .invalid (v# 2) (.ofBits64 (.word (0x7ff8000000000000#64))))))
 

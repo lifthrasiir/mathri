@@ -39,7 +39,7 @@ variable {Γ : List Ty}
 
 /-- The pair of `a` for a negative word, `b` for the others; each a pair of words. -/
 def constIR (a b : BitVec 32 × BitVec 32) (x : Exp Γ .f32) : Exp Γ (.tup [.f32, .f32]) :=
-  .let_ (.bits x)
+  .let_ "" (.bits x)
     (.tcons (.ofBits (.ite (.ult (.word 0x7fffffff#32) (v# 0)) (.word a.1) (.word b.1)))
       (.tcons (.ofBits (.ite (.ult (.word 0x7fffffff#32) (v# 0)) (.word a.2) (.word b.2))) .tnil))
 
@@ -79,22 +79,22 @@ def coreW (Th : List (BitVec 64)) (_ : BitVec 32) (w : BitVec 64) : Binary64 :=
 /-- Its program, on `[w, aw, x]`. -/
 def coreWKIR (Th : List (BitVec 64)) : Exp [.u64, .u32, .f32] .f64 :=
   -- [aw64, w, aw, x], [a, aw64, w, …]
-  .let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
-  (.let_ (.ofBits64 (v# 0))
+  .let_ "aw64" (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  (.let_ "a" (.ofBits64 (v# 0))
   -- [tw, a, aw64, w]
-  (.let_ (.ite (.ult (v# 1) (.word 0x406fe00000000000#64))
+  (.let_ "tw" (.ite (.ult (v# 1) (.word 0x406fe00000000000#64))
     (.and (.iadd (v# 1) (.word 0x200000000000#64)) (.word 0xffffc00000000000#64))
     (.word 0x406fc00000000000#64))
   -- [t, tw, a, aw64, w]
-  (.let_ (.ofBits64 (.ite (.ult (v# 2) (.word 0x3f70200000000000#64)) (.word 0#64) (v# 0)))
+  (.let_ "t" (.ofBits64 (.ite (.ult (v# 2) (.word 0x3f70200000000000#64)) (.word 0#64) (v# 0)))
   -- [z, t, tw, a, aw64, w], [S, z, …]
-  (.let_ (.div64 (.sub64 (v# 2) (v# 0)) (.fma64 (v# 2) (v# 0) (.f64 wOne64)))
-  (.let_ (.mul64 (v# 0) (v# 0))
+  (.let_ "z" (.div64 (.sub64 (v# 2) (v# 0)) (.fma64 (v# 2) (v# 0) (.f64 wOne64)))
+  (.let_ "S" (.mul64 (v# 0) (v# 0))
   -- [Q, S, z, t, tw, a, aw64, w]
-  (.let_ (.fma64 (v# 0) (.fma64 (v# 0) (.f64 F64.CR.ZData.wC5) (.f64 F64.CR.ZData.wC3)) (.f64 wIPh))
+  (.let_ "Q" (.fma64 (v# 0) (.fma64 (v# 0) (.f64 F64.CR.ZData.wC5) (.f64 F64.CR.ZData.wC3)) (.f64 wIPh))
   -- [T, Q, S, z, t, tw, a, aw64, w], [h, T, …]
-  (.let_ (.table Th (.trunc (.shr (.isub (v# 4) (.word 0x3f70000000000000#64)) 46)))
-  (.let_ (.ofBits64 (.ite (.ult (v# 7) (.word 0x3f70200000000000#64)) (.word 0#64) (v# 0)))
+  (.let_ "T" (.table "" Th (.trunc (.shr (.isub (v# 4) (.word 0x3f70000000000000#64)) 46)))
+  (.let_ "" (.ofBits64 (.ite (.ult (v# 7) (.word 0x3f70200000000000#64)) (.word 0#64) (v# 0)))
   (.ofBits64 (.or (.bits64 (.fma64 (v# 4) (v# 2) (v# 0)))
     (.and (v# 9) (.word 0x8000000000000000#64))))))))))))
 
@@ -118,14 +118,14 @@ def smallG (z : Binary64) : Binary64 :=
     (d64 F64.P0.AsinPoly.wD3) (d64 F64.P0.AsinPoly.wD2)) (d64 F64.P0.AsinPoly.wD1)) (d64 wIPh)
 
 def smallGIR {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
-  .let_ (.mul64 (v# 0) (v# 0))
+  .let_ "" (.mul64 (v# 0) (v# 0))
   (.fma64 (v# 0) (.fma64 (v# 0) (.fma64 (v# 0) (.f64 F64.P0.AsinPoly.wD3) (.f64 F64.P0.AsinPoly.wD2))
     (.f64 F64.P0.AsinPoly.wD1)) (.f64 wIPh))
 
 /-- The kernel of the rows, or the polynomial below `2^-6`, on `[w, aw, x]`. -/
 def arcWideKIR (T : List (BitVec 64)) (H : Option Nat) : Exp [.u64, .u32, .f32] .f64 :=
   .ite (.ult (v# 1) (.word 0x3c800000#32))
-    (.let_ (.ofBits64 (v# 0)) (.let_ smallGIR (match H with
+    (.let_ "" (.ofBits64 (v# 0)) (.let_ "" smallGIR (match H with
       | none => .mul64 (v# 1) (v# 0)
       | some _ => .fma64 (.neg64 (v# 1)) (v# 0) (.f64 wHalf64))))
     (arcRowKIR T H)
@@ -193,9 +193,9 @@ theorem rest_const {lo len : BitVec 32} {a b : BitVec 32 × BitVec 32} {c : BitV
 /-- The program in round-to-nearest; `P` is the kernel on `[w, aw, x]`, `S` the program of the slow path. -/
 def wideIn32RN (lo len : BitVec 32) (P : Exp [.u64, .u32, .f32] .f64)
     (S : {Γ : List Ty} → Exp Γ .f32 → Exp Γ (.tup [.f32, .f32])) : Exp [.f32] (.tup [.f32, .f32]) :=
-  .let_ (.and (.bits (v# 0)) (.word 0x7fffffff#32))
+  .let_ "" (.and (.bits (v# 0)) (.word 0x7fffffff#32))
     (.ite (.expect (.ult (.isub (v# 0) (.word lo)) (.word len)) true)
-      (.let_ (.bits64 (.ext (v# 1))) (.let_ P (nbrF32IR wNbrRow .zero (S (v# 6)))))
+      (.let_ "" (.bits64 (.ext (v# 1))) (.let_ "" P (nbrF32IR wNbrRow .zero (S (v# 6)))))
       (S (v# 1)))
 
 /-- The program for every mode: `slow` in the directed ones. -/

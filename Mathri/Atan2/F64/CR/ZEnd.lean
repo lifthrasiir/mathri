@@ -32,9 +32,9 @@ set_option exponentiation.threshold 2000
 def z2NearIR (W : Z2W) (K : {Γ : List Ty} → Exp (Z2Ctx Γ) (.tup [.f64, .f64])) {τ : Ty}
     (sel : Exp (.f64 :: .f64 :: Z2Rest) τ) : Exp FlatK τ :=
   -- [d, k, hi, lo, inv, ax, ay, …], [j, d, k, hi, lo, inv, ax, ay, …], [g, j, d, k, hi, lo, …]
-  .let_ (.isub (z2LIR (v# 1)) (z2LIR (v# 2))) (.let_ z2JIR (.let_ (.shr (.isub (v# 6) (v# 7)) 63)
+  .let_ "d" (.isub (z2LIR (v# 1)) (z2LIR (v# 2))) (.let_ "j" z2JIR (.let_ "g" (.shr (.isub (v# 6) (v# 7)) 63)
   -- [la, g, j, d, k, hi, lo, …], [hb, la, g, j, d, k, hi, lo, …]
-  (.let_ (.isub (v# 5) (v# 3)) (.let_ (.isub (v# 5) (v# 4)) (.unpack (z2BodyIR W K) sel)))))
+  (.let_ "la" (.isub (v# 5) (v# 3)) (.let_ "" (.isub (v# 5) (v# 4)) (.unpack (z2BodyIR W K) sel)))))
 
 private theorem z2Body_congr (W : Z2W) (k : Z2Ker) {ux ux' uy uy' : BitVec 64} (lo hi j g : BitVec 64)
     (hx : ux' >>> 63 = ux >>> 63) (hy : uy' >>> 63 = uy >>> 63) :

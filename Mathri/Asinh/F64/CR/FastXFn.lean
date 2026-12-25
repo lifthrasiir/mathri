@@ -30,20 +30,21 @@ def asDomIR : Exp [.f64] .bool :=
 /-- `(n, r)` of the root of `sh + sl`, on `[sl, sh, …]`. -/
 def fsSqrtIR {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
   -- r: [sl, sh, …]
-  .let_ (.sqrt64 (v# 1))
+  .note (.rem "r + rl ~= sqrt(sh + sl): r = sqrt(sh), rl = (sh - r^2 + sl)/(2r), a Newton step") <|
+  .let_ "r" (.sqrt64 (v# 1))
   -- [r, sl, sh, …]
   (.tcons (.add64 (.fma64 (.neg64 (v# 0)) (v# 0) (v# 2)) (v# 1)) (.tcons (v# 0) .tnil))
 
 /-- `(T, X)` below `2^50`, on `[a, …]`, `a = |x|`. -/
 def asXMIR {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
-  .unpack (.ite (.expect (.lt64 (v# 0) (.f64 wP25)) true)
+  .unpack (names := ["n", "r"]) (.ite (.expect (.lt64 (v# 0) (.f64 wP25)) true)
     -- sh: [a, …]
-    (.let_ (.fma64 (v# 0) (v# 0) (.f64 wOne64))
+    (.let_ "sh" (.fma64 (v# 0) (v# 0) (.f64 wOne64))
     -- sl: [sh, a, …]
-    (.let_ (.fma64 (v# 1) (v# 1) (.sub64 (.f64 wOne64) (v# 0))) fsSqrtIR))
+    (.let_ "sl" (.fma64 (v# 1) (v# 1) (.sub64 (.f64 wOne64) (v# 0))) fsSqrtIR))
     (.tcons (.f64 wOne64) (.tcons (v# 0) .tnil)))
   -- X: [r, n, a, …]
-  (.let_ (.add64 (v# 0) (v# 2))
+  (.let_ "X" (.add64 (v# 0) (v# 2))
   -- [X, r, n, a, …]
   (.tcons (.fma64 (v# 2) (.div64 (.f64 wHalfFs) (v# 1)) (.sub64 (v# 3) (.sub64 (v# 0) (v# 1))))
     (.tcons (v# 0) .tnil)))
@@ -54,7 +55,9 @@ def asXIR {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
 
 /-- `(T, X)`, on `x`. -/
 def asArgIR : Exp [.f64] (.tup [.f64, .f64]) :=
-  .let_ (.ofBits64 (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))) asXIR
+  .note (.rem "Fast path of asinh for 2^-26 <= |x| < 2^1000: log of a double-double, a \
+      rounding\ntest, and the slow path where the test fails") <|
+  .let_ "a" (.ofBits64 (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))) asXIR
 
 /-- `h + l` with the sign of `x`. -/
 def asFinIR : Exp FsCtx .f64 :=

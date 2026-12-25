@@ -312,8 +312,8 @@ def exact01 (slowName : String) (slow body : Exp [.u64, .f64] (.tup [.f64, .f64]
     Exp [.u64, .f64] (.tup [.f64, .f64]) :=
   .ite (.ult (v# 0) (.word 2#64))
     (.ite (.ult (.isub (.bits64 (v# 1)) (.word 0x0010000000000000#64)) (.word 0x7fe0000000000000#64))
-      (.let_ (.f64 0x3ff0000000000000) (.let_ (v# 2)
-        (.let_ (.ite (.eq (v# 2) (.word 0#64)) (v# 1) (v# 0)) (.tcons (v# 0) (.tcons (v# 0) .tnil)))))
+      (.let_ "" (.f64 0x3ff0000000000000) (.let_ "" (v# 2)
+        (.let_ "" (.ite (.eq (v# 2) (.word 0#64)) (v# 1) (v# 0)) (.tcons (v# 0) (.tcons (v# 0) .tnil)))))
       (.call (ps := [.f64, .u64]) slowName .cold slow (.tcons (v# 1) (.tcons (v# 0) .tnil))))
     body
 

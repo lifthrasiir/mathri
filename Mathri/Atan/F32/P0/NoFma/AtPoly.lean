@@ -50,47 +50,48 @@ def atPoly (s : Binary64) : Binary64 :=
 /-- `atPoly` on `[s, …]`. -/
 def atPolyIR {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- [s]
-  .let_ (.mul64 (.f64 wC1) (v# 0))
+  .note (.rem "P(s) by Estrin's scheme in binary64, without FMA.") <|
+  .let_ "m1" (.mul64 (.f64 wC1) (v# 0))
   -- [m1, s]
-  (.let_ (.add64 (.f64 wC0) (v# 0))
+  (.let_ "p0" (.add64 (.f64 wC0) (v# 0))
   -- [p0, m1, s]
-  (.let_ (.mul64 (.f64 wC3) (v# 2))
+  (.let_ "m3" (.mul64 (.f64 wC3) (v# 2))
   -- [m3, p0, m1, s]
-  (.let_ (.add64 (.f64 wC2) (v# 0))
+  (.let_ "p2" (.add64 (.f64 wC2) (v# 0))
   -- [p2, m3, p0, m1, …]
-  (.let_ (.mul64 (.f64 wC5) (v# 4))
+  (.let_ "m5" (.mul64 (.f64 wC5) (v# 4))
   -- [m5, p2, m3, p0, …]
-  (.let_ (.add64 (.f64 wC4) (v# 0))
+  (.let_ "p4" (.add64 (.f64 wC4) (v# 0))
   -- [p4, m5, p2, m3, …]
-  (.let_ (.mul64 (.f64 wC7) (v# 6))
+  (.let_ "m7" (.mul64 (.f64 wC7) (v# 6))
   -- [m7, p4, m5, p2, …]
-  (.let_ (.add64 (.f64 wC6) (v# 0))
+  (.let_ "p6" (.add64 (.f64 wC6) (v# 0))
   -- [p6, m7, p4, m5, …]
-  (.let_ (.mul64 (.f64 wC9) (v# 8))
+  (.let_ "m9" (.mul64 (.f64 wC9) (v# 8))
   -- [m9, p6, m7, p4, …]
-  (.let_ (.add64 (.f64 wC8) (v# 0))
+  (.let_ "p8" (.add64 (.f64 wC8) (v# 0))
   -- [p8, m9, p6, m7, …]
-  (.let_ (.mul64 (v# 10) (v# 10))
+  (.let_ "s2" (.mul64 (v# 10) (v# 10))
   -- [s2, p8, m9, p6, …]
-  (.let_ (.mul64 (v# 7) (v# 0))
+  (.let_ "p2x1" (.mul64 (v# 7) (v# 0))
   -- [p2x1, s2, p8, m9, …]
-  (.let_ (.add64 (v# 10) (v# 0))
+  (.let_ "p0y1" (.add64 (v# 10) (v# 0))
   -- [p0y1, p2x1, s2, p8, …]
-  (.let_ (.mul64 (v# 5) (v# 2))
+  (.let_ "p6x1" (.mul64 (v# 5) (v# 2))
   -- [p6x1, p0y1, p2x1, s2, …]
-  (.let_ (.add64 (v# 8) (v# 0))
+  (.let_ "p4y1" (.add64 (v# 8) (v# 0))
   -- [p4y1, p6x1, p0y1, p2x1, …]
-  (.let_ (.mul64 (v# 4) (v# 4))
+  (.let_ "s4" (.mul64 (v# 4) (v# 4))
   -- [s4, p4y1, p6x1, p0y1, …]
-  (.let_ (.mul64 (v# 1) (v# 0))
+  (.let_ "p4y1x2" (.mul64 (v# 1) (v# 0))
   -- [p4y1x2, s4, p4y1, p6x1, …]
-  (.let_ (.add64 (v# 4) (v# 0))
+  (.let_ "p0y1y2" (.add64 (v# 4) (v# 0))
   -- [p0y1y2, p4y1x2, s4, p4y1, …]
-  (.let_ (.mul64 (v# 2) (v# 2))
+  (.let_ "s8" (.mul64 (v# 2) (v# 2))
   -- [s8, p0y1y2, p4y1x2, s4, …]
-  (.let_ (.mul64 (v# 9) (v# 0))
+  (.let_ "p8x3" (.mul64 (v# 9) (v# 0))
   -- [p8x3, s8, p0y1y2, p4y1x2, …]
-  (.let_ (.add64 (v# 2) (v# 0))
+  (.let_ "p0y1y2y3" (.add64 (v# 2) (v# 0))
   (v# 0)))))))))))))))))))))
 
 set_option maxRecDepth 20000 in

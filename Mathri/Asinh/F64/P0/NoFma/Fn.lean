@@ -41,19 +41,24 @@ def asinhPNF (W : L64Words) (x : Binary64) : Binary64 :=
 
 /-- The arguments `(c, X)`, on `[a, …]`. -/
 def asPNArgIR {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
+  .note (.rem "Arguments (c, X) with asinh(a) ~= log(X) + c: as for asinh_cr below 2^1022, and\nX \
+      = a, c = log 2 from there up (log 2a)") <|
   .ite (.ult (.bits64 (v# 0)) (.word wHuge)) (asArgCRIR true)
     (.tcons (.f64 wLnH) (.tcons (v# 0) .tnil))
 
 /-- `asinh` without FMA. -/
 def asinhPNIR (W : L64Words) : Exp [.f64] .f64 :=
   -- [ux, x], then [ax, ux, x]
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .note (.rem "asinh(x) without FMA: log(X) + c for a = |x|, then the sign of x") <|
+  .let_ "ux" (.bits64 (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
-    (.ite (.ult (v# 0) (.word wTiny)) (.flag .underflow (v# 2) (v# 2))
-      (.ofBits64 (.xor (.bits64 (.let_ (.ofBits64 (v# 0)) (.unpack asPNArgIR (lnPNIR W))))
+    (.note (.rem "|x| < 2^-26: asinh(x) rounds to x") <|
+    .ite (.ult (v# 0) (.word wTiny)) (.flag .underflow (v# 2) (v# 2))
+      (.ofBits64 (.xor (.bits64 (.let_ "a" (.ofBits64 (v# 0))
+        (.unpack (names := ["c", "X"]) asPNArgIR (lnPNIR W))))
         (.and (v# 1) (.word 0x8000000000000000#64)))))
-    (v# 2)))
+    (.note (.rem "Infinities and NaN are returned as they are") <| v# 2)))
 
 private theorem asPNArgIR_eval (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64) (ρ : Env Γ) :
     asPNArgIR.evalP pool (.cons a ρ) = ((asPNArg a).1, (asPNArg a).2, ()) := by
@@ -93,19 +98,23 @@ def acoshPNF (W : L64Words) (x : Binary64) : Binary64 :=
 
 /-- The arguments `(c, X)`, on `[x, …]`. -/
 def acPNArgIR {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
+  .note (.rem "Arguments (c, X) with acosh(x) ~= log(X) + c: as for acosh_cr below 2^1022, and\nX \
+      = x, c = log 2 from there up (log 2x)") <|
   .ite (.ult (.bits64 (v# 0)) (.word wHuge)) (acCRArgIR true)
     (.tcons (.f64 wLnH) (.tcons (v# 0) .tnil))
 
 /-- `acosh` without FMA. -/
 def acoshPNIR (W : L64Words) : Exp [.f64] .f64 :=
   -- [ux, x]
-  .let_ (.bits64 (v# 0))
+  .note (.rem "acosh(x) without FMA as log(X) + c; NaN below 1, +0 at 1") <|
+  .let_ "ux" (.bits64 (v# 0))
   (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
     (.ite (.ult (v# 0) (.word 0x3ff0000000000001#64))
       (.ite (.ult (v# 0) (.word 0x3ff0000000000000#64))
         (.flag .invalid (v# 1) (.ofBits64 (.word 0x7ff8000000000000#64))) (.f64 0))
-      (.let_ (v# 1) (.unpack acPNArgIR (lnPNIR W))))
-    (.ite (.ult (v# 0) (.word 0x7ff0000000000001#64)) (v# 1)
+      (.let_ "" (v# 1) (.unpack (names := ["c", "X"]) acPNArgIR (lnPNIR W))))
+    (.note (.rem "+infinity is returned; NaN and negative x give NaN") <|
+    .ite (.ult (v# 0) (.word 0x7ff0000000000001#64)) (v# 1)
       (.flag .invalid (v# 1) (.ofBits64 (.word 0x7ff8000000000000#64)))))
 
 private theorem acPNArgIR_eval (pool : Nat → Binary32) {Γ : List Ty} (x : Binary64) (ρ : Env Γ) :
@@ -145,14 +154,17 @@ def atanhPNF (W : L64Words) (x : Binary64) : Binary64 :=
 /-- `atanh` without FMA. -/
 def atanhPNIR (W : L64Words) : Exp [.f64] .f64 :=
   -- [ux, x], then [ax, ux, x]
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .note (.rem "atanh(x) without FMA: (log(X) + c)/2 for a = |x|, then the sign of x") <|
+  .let_ "ux" (.bits64 (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (v# 0) (.word 0x3ff0000000000000#64))
-    (.ite (.ult (v# 0) (.word 0x3e50000000000000#64)) (.flag .underflow (v# 2) (v# 2))
-      (.ofBits64 (.xor (.bits64 (.let_ (.ofBits64 (v# 0))
-          (.mul64 (.unpack (atCRArgIR true) (lnPNIR W)) (.f64 wHalfAt))))
+    (.note (.rem "|x| < 2^-26: atanh(x) rounds to x") <|
+    .ite (.ult (v# 0) (.word 0x3e50000000000000#64)) (.flag .underflow (v# 2) (v# 2))
+      (.ofBits64 (.xor (.bits64 (.let_ "a" (.ofBits64 (v# 0))
+          (.mul64 (.unpack (names := ["c", "X"]) (atCRArgIR true) (lnPNIR W)) (.f64 wHalfAt))))
         (.and (v# 1) (.word 0x8000000000000000#64)))))
-    (.ite (.ult (v# 0) (.word 0x3ff0000000000001#64))
+    (.note (.rem "|x| = 1: +-infinity; |x| > 1, infinities and NaN: NaN") <|
+    .ite (.ult (v# 0) (.word 0x3ff0000000000001#64))
       (.flag .divByZero (.f64 0)
         (.ofBits64 (.xor (.word 0x7ff0000000000000#64) (.and (v# 1) (.word 0x8000000000000000#64)))))
       (.flag .invalid (v# 2) (.ofBits64 (.word 0x7ff8000000000000#64))))))

@@ -4,7 +4,7 @@
 #include "../internal.h"
 
 #if MATHRI_FMA
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_sq_poly(double p0) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_sq_poly(double x) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[14] MATHRI_POOL_ALIGN(14 * sizeof(double)) = {0x1.5555555555555p-3, 0x1.344bdb300858p-5, -0x1.107631ede3a45p-5, 0x1.f388139d1c36bp-6, -0x1.030855ffc425ap-9, 0x1.62c4c44a04acp-7, 0x1.311e0c873d024p-7, 0x1.7c7a40ebde1d5p-7, 0x1.c96a93ad30afbp-7, 0x1.1c5053cada7e5p-6, 0x1.6e8b90ef777edp-6, 0x1.f1c71cf68fa01p-6, 0x1.6db6db6c9e9d5p-5, 0x1.333333333433p-4};
   const double *k_f64 = k_f64_tab;
@@ -23,39 +23,45 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_sq_poly(double p0
   const double kd11 = k_f64[11];
   const double kd12 = k_f64[12];
   const double kd13 = k_f64[13];
-  const double v0 = p0 * p0;
-  const double v1 = v0 * v0;
-  const double v2 = v1 * v1;
-  const double v3 = mathri_fma(p0, kd12, kd13);
-  const double v4 = mathri_fma(p0, kd10, kd11);
-  const double v5 = mathri_fma(p0, kd8, kd9);
-  const double v6 = mathri_fma(p0, kd6, kd7);
-  const double v7 = mathri_fma(p0, kd4, kd5);
-  const double v8 = mathri_fma(p0, kd2, kd3);
-  const double v9 = mathri_fma(v0, v4, v3);
-  const double v10 = mathri_fma(v0, v6, v5);
-  const double v11 = mathri_fma(v0, v8, v7);
-  const double v12 = mathri_fma(v1, v10, v9);
-  const double v13 = mathri_fma(v1, kd1, v11);
-  const double v14 = mathri_fma(v2, v13, v12);
-  return mathri_fma(p0, v14, kd0);
+  // P(w), of degree 13, by Estrin's scheme with w2 = w^2, w4 = w^4, w8 = w^8: arcsin z = z
+  // + z*w*P(w), where w = z^2.
+  const double w2 = x * x;
+  const double w4 = w2 * w2;
+  const double w8 = w4 * w4;
+  const double p1 = mathri_fma(x, kd12, kd13);
+  const double p3 = mathri_fma(x, kd10, kd11);
+  const double p5 = mathri_fma(x, kd8, kd9);
+  const double p7 = mathri_fma(x, kd6, kd7);
+  const double p9 = mathri_fma(x, kd4, kd5);
+  const double p11 = mathri_fma(x, kd2, kd3);
+  const double q0 = mathri_fma(w2, p3, p1);
+  const double q1 = mathri_fma(w2, p7, p5);
+  const double q2 = mathri_fma(w2, p11, p9);
+  const double r0 = mathri_fma(w4, q1, q0);
+  const double r1 = mathri_fma(w4, kd1, q2);
+  const double p = mathri_fma(w8, r1, r0);
+  return mathri_fma(x, p, kd0);
 }
 #endif
 
 #if MATHRI_FMA
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_sq_tail(double p0, double p1, double p2, double p3, double p4, double p5) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_sq_tail(double w, double zh, double ku, double ch, double cl, double kq) {
   MATHRI_FP_EXCEPT
-  const double v0 = p3 + p2;
-  const double v1 = p3 - v0 + p2;
-  const double v2 = p1 * p5;
-  const double v3 = mathri_fma(-p1, p1, p0);
-  const double v4 = mathri_fma(v3, v2, p4);
-  const double v5 = v4 + v1;
-  const double v6 = p2 * p0;
-  const double v9 = mathri_sq_poly(p0);
-  const double v7 = v9;
-  const double v8 = mathri_fma(v6, v7, v5);
-  return v0 + v8;
+  // Tail: C + K*arcsin z, C = ch + cl, ku = K*z rounded. s + e = ch + ku exactly
+  // (Fast2Sum).
+  const double s = ch + ku;
+  const double e = ch - s + ku;
+  // h = zh*kq, d = w - zh^2 (FMA), so d*h is about K*(sqrt(w) - zh): the error of the
+  // rounded square root. It is zero when z = a (kq = 0).
+  const double h = zh * kq;
+  const double d = mathri_fma(-zh, zh, w);
+  const double c1 = mathri_fma(d, h, cl);
+  const double c2 = c1 + e;
+  // Result: s + (c2 + m*P(w)), with m = ku*w.
+  const double m = ku * w;
+  const double p = mathri_sq_poly(w);
+  const double t = mathri_fma(m, p, c2);
+  return s + t;
 }
 #endif
 

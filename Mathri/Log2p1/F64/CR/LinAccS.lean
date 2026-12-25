@@ -19,7 +19,7 @@ open Mathri.IR Mathri.IR.Lin Mathri.Log2 Mathri.F64 FloatLib.Floats
 
 /-- The small accurate path on the input word `inp 0`. -/
 def gAccSX (C : List ℕ) : Gen ℕ := do
-  let wb ← Gen.emit (.inp 0)
+  let wb ⇐ Gen.emit (.inp 0)
   gAccS C wb
 
 /-- The small accurate path as MathriIR, on the word on top of the context. -/

@@ -13,7 +13,8 @@ where `in use` is measured on the whole process tree as tools/leanw.py does (too
 private memory of every process plus the shared, memory-mapped .olean pages once), and an estimate
 is a module's peak private memory plus its Lake's. A module's private memory is that of the `lean`
 process below its `lake build`. Every second the total is measured; above the budget
-the newest module is killed, its estimate raised, and it is queued again. Each module's peak private
+the newest module is killed, its estimate raised, and it is queued again. A single module above 12 GB
+(or its own cap in tools/leancaps.txt) is a runaway proof: it is killed and counts as failed. Each module's peak private
 memory and time are kept in .lake/buildcost.json for the next run; unknown modules are assumed
 heavy. A final plain `lake build` catches whatever the test of `outdated` below missed. The whole run is
 under tools/leanw.py, with 15% above the budget as its cap: modules that start together can pass the
@@ -52,6 +53,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import leanw  # noqa: E402
 import memtree  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -66,6 +68,7 @@ DEFAULT = {'mem': 8.0 if WIN else 2.0, 'time': 10.0}
 MARGIN = 0.5  # GB kept free below the budget
 LAKE = 0.3  # GB: a Lake process of its own, and a lean process's start
 MIN_BUDGET = 8.0  # GB: the default budget is at least this
+RUNAWAY = 18.0 if WIN else 12.0  # GB: a module above it (or its line in tools/leancaps.txt) has failed
 BACKSTOP = 1.15  # the backstop's cap, relative to the budget
 
 
@@ -246,7 +249,7 @@ class Job:
     """`lake build M`, its output gathered in a thread."""
 
     def __init__(self, mod):
-        self.mod, self.t0, self.peak, self.out = mod, time.time(), 0, []
+        self.mod, self.t0, self.peak, self.out, self.runaway = mod, time.time(), 0, [], ''
         group = ({'creationflags': subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == 'nt' else
                  {'start_new_session': True})
         self.p = subprocess.Popen(['lake', 'build', mod], cwd=ROOT, stdout=subprocess.PIPE,
@@ -286,7 +289,12 @@ def schedule(deps, order, todo, costs, budget, jobs, dry):
         procs = {} if dry else memtree.processes()
         kids = memtree.children(procs)
         for m, us in ({} if dry else lean_usage(running, procs, kids)).items():
-            running[m].peak = max([running[m].peak] + [fp for _, fp in us])
+            j = running[m]
+            j.peak = max([j.peak] + [fp for _, fp in us])
+            cap = leanw.table_cap([m]) or RUNAWAY
+            if j.peak / GB > cap and j.p.poll() is None:
+                j.kill()
+                j.runaway = f'buildpar: killed {m} (memory {j.peak / GB:.1f} GB > {cap:g} GB)\n'
             for rss, fp in ([] if WIN else us):
                 if (rss - fp) / GB > shared:  # the largest seen
                     shared = costs['_shared'] = round((rss - fp) / GB, 2)
@@ -300,11 +308,11 @@ def schedule(deps, order, todo, costs, budget, jobs, dry):
                     j.reader.join()
                     rc = j.p.returncode
                     c = cost(costs, m)
-                    if j.peak:  # a lean ran: not just Lake finding the module up to date
+                    if j.peak and not j.runaway:  # a lean ran: not just Lake finding the module up to date
                         c = costs[m] = {**c, 'time': round(time.time() - j.t0, 1),
                                         'mem': round(j.peak / GB, 2)}
                         save_costs(costs)
-                    text = ''.join(j.out)
+                    text = ''.join(j.out) + j.runaway
                     note = f' ({c["time"]}s, {j.peak / GB:.1f} GB)' if j.peak else ' (no lean ran)'
                     print(f'{tag(rc == 0)} {"built" if rc == 0 else "FAILED"} {m}{note}', flush=True)
                     if rc != 0 or re.search(r'warning|error', text):

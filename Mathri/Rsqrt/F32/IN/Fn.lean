@@ -48,24 +48,28 @@ end
 
 /-- The cold path's ends, of the parameters `[wy, wd]` (context `[wd, wy]`). -/
 def rsHardInIR : Exp [.u64, .u64] (.tup [.f32, .f32]) :=
-  rsHardLets (.let_ rsHardZIR tail3IR)
+  rsHardLets (.note (.rem "Hard case: ends around z, the exactly decided binary64") <|
+    .let_ "z" rsHardZIR tail3IR)
 
 /-- The program, on `x` in context `[w, x]` (`w` its word). -/
 def rsInIR : Exp [.f32] (.tup [.f32, .f32]) :=
   -- w: [w, x]
-  .let_ (.bits (v# 0))
+  .note (.rem "Ends of rsqrt(x): y = sqrt(d)*(1/d) in binary64 with d = x") <|
+  .let_ "w" (.bits (v# 0))
   (.ite (.ult (.isub (v# 0) (.word 1#32)) (.word 0x7f7fffff#32))
     -- d: [d, w, x]
-    (.let_ (.ext (v# 1))
+    (.let_ "d" (.ext (v# 1))
     -- wy: [wy, d, w, x]
-    (.let_ (.bits64 (.mul64 (.sqrt64 (v# 0)) (.div64 (.f64 wOne64) (v# 0))))
+    (.let_ "wy" (.bits64 (.mul64 (.sqrt64 (v# 0)) (.div64 (.f64 wOne64) (v# 0))))
+      (.note (.rem "Near a binary32 value or midpoint: the hard path, else y decides both ends")
       (.ite (.ult (.and (.iadd (v# 0) (.word 32#64)) (.word 0xfffffff#64)) (.word 64#64))
-        (.call (ps := [.u64, .u64]) "rsqrtf_hard_in" .cold rsHardInIR
+        (.call (ps := [.u64, .u64]) (params := ["wy", "wd"]) "rsqrtf_hard_in" .cold rsHardInIR
           (.tcons (v# 0) (.tcons (.bits64 (v# 1)) .tnil)))
         -- y: [y, wy, d, w, x]
-        (.let_ (.ofBits64 (v# 0)) tail2IR))))
+        (.let_ "y" (.ofBits64 (v# 0)) tail2IR)))))
     -- r: [r, w, x]
-    (.let_ rsShellIR (.tcons (v# 0) (.tcons (v# 0) .tnil))))
+    (.note (.rem "Special inputs: the same value at both ends")
+    (.let_ "r" rsShellIR (.tcons (v# 0) (.tcons (v# 0) .tnil)))))
 
 /-- The program. -/
 def inFn : Fn1I := ⟨"mathri_rsqrtf_in", rsInIR⟩

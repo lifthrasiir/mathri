@@ -35,7 +35,7 @@ private theorem a64SelIR_eval (sgn : Bool) {acc : (Γ : List Ty) → Exp (.u64 :
     (hk : k.evalP a64Pool (.cons (bits64 x) ρ) = (H, L, ())) :
     (a64SelIR sgn acc k).evalP a64Pool (.cons (bits64 x) ρ) = a64Sel (H, L) accF x sgn := by
   unfold a64SelIR
-  rw [a64unpack_eval, hk]
+  rw [a64note_eval, a64unpack_eval, hk]
   unfold a64Sel
   by_cases h : 0 < (bits64 (a64Ziv (H, L)).1 ^^^ bits64 (a64Ziv (H, L)).2).toNat
   · rw [ite_eq_left h]
@@ -51,7 +51,7 @@ private theorem atan64CRIR_eval (W : A64CRWords) {acc : (Γ : List Ty) → Exp (
     {accF : BitVec 64 → Binary64} (hacc : ArcAccIR acc accF) (spmd : Bool) (x : Binary64) :
     (atan64CRIR fm W acc spmd).evalP a64Pool (.cons x .nil) = atan64CRF fm W accF x := by
   unfold atan64CRIR atan64CRF
-  rw [a64let_eval, a64let_eval]
+  rw [a64note_eval, a64let_eval, a64let_eval]
   by_cases h1 : (absW x).toNat < 0x7ff0000000000001
   · iteT h1; rw [ite_eq_left h1]
     by_cases h2 : (absW x).toNat < 0x4350000000000000
@@ -70,7 +70,7 @@ private theorem asin64CRIR_eval (W : A64CRWords) {acc : (Γ : List Ty) → Exp (
     {accF : BitVec 64 → Binary64} (hacc : ArcAccIR acc accF) (spmd : Bool) (x : Binary64) :
     (asin64CRIR fm W acc spmd).evalP a64Pool (.cons x .nil) = asin64CRF fm W accF x := by
   unfold asin64CRIR asin64CRF
-  rw [a64let_eval, a64let_eval]
+  rw [a64note_eval, a64let_eval, a64let_eval]
   by_cases h1 : (absW x).toNat < wOne64
   · iteT h1; rw [ite_eq_left h1]
     by_cases h3 : (absW x).toNat < 0x3e50000000000000
@@ -89,7 +89,7 @@ private theorem acos64CRIR_eval (W : A64CRWords) {acc : (Γ : List Ty) → Exp (
     {accF : BitVec 64 → Binary64} (hacc : ArcAccIR acc accF) (spmd : Bool) (x : Binary64) :
     (acos64CRIR fm W acc spmd).evalP a64Pool (.cons x .nil) = acos64CRF fm W accF x := by
   unfold acos64CRIR acos64CRF
-  rw [a64let_eval, a64let_eval]
+  rw [a64note_eval, a64let_eval, a64let_eval]
   by_cases h1 : (absW x).toNat < wOne64
   · iteT h1; rw [ite_eq_left h1]
     by_cases h3 : (absW x).toNat < 0x3c80000000000000

@@ -44,10 +44,10 @@ noncomputable def quadF (T : List (BitVec 64)) (m : Mode) (x : Binary32) : Binar
 
 /-- Its MathriIR, in the context `[ux, x]`. -/
 def quadIR (T : List (BitVec 64)) : Exp [.u32, .f32] .f64 :=
-  .let_ (.add (v# 1) (.f32 (FastM.wBig 7)))
-  (.let_ (.ext (.sub (v# 2) (.sub (v# 0) (.f32 (FastM.wBig 7)))))
-  (.let_ (scIR T 1 (v# 1))
-  (.let_ (scIR T 0 (v# 2))
+  .let_ "" (.add (v# 1) (.f32 (FastM.wBig 7)))
+  (.let_ "" (.ext (.sub (v# 2) (.sub (v# 0) (.f32 (FastM.wBig 7)))))
+  (.let_ "" (scIR T 1 (v# 1))
+  (.let_ "" (scIR T 0 (v# 2))
     (.fma64 (v# 2) (.fma64 (v# 1) (.mul64 (v# 2) (.f64 wHalf)) (v# 0)) (v# 1)))))
 
 theorem quadIR_evalM (T : List (BitVec 64)) (m : Mode) (ux : BitVec 32)
@@ -65,13 +65,13 @@ noncomputable def lowF (els : Binary32 → Binary32) (x : Binary32) : Binary32 :
 def lowIR (els : Exp [.u32, .f32] .f32) : Exp [.u32, .f32] .f32 :=
   .ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word wSmallHi))
     -- r: [r, ux, x], z: [z, r, ux, x]
-    (.rnd (.let_ (.ext (v# 1)) (.let_ (.mul64 (v# 0) (v# 0))
+    (.rnd (.let_ "" (.ext (v# 1)) (.let_ "" (.mul64 (v# 0) (v# 0))
       (.fma64 (v# 0) (.fma64 (v# 0) (.f64 wH1) (.f64 wH0)) (.f64 wOneS)))))
     els
 
 /-- The function. -/
 def quadFn (T : List (BitVec 64)) (slow : Fn1) (name : String) : Fn1 :=
-  ⟨name, .let_ (.bits (v# 0)) (branchIR range (quadIR T) (branchIR rangeB (bigIR true)
+  ⟨name, .let_ "" (.bits (v# 0)) (branchIR range (quadIR T) (branchIR rangeB (bigIR true)
     (lowIR (slow.far (slow.name.drop 7).toString (v# 1)))))⟩
 
 /-! ## The kernel's error -/

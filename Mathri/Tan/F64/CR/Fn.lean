@@ -323,11 +323,13 @@ private theorem tanFast_ok {cw : Binary64 → Binary64 × Binary64 × Binary64}
 /-- Ziv's test as a program on `[ql, q]` for width word `wE`, inlined. -/
 def tanZivGIR (wE : ℕ) : Exp [.f64, .f64] .f64 :=
   -- e: [e, ql, q]
-  .let_ (.mul64 (v# 1) (.f64 wE))
+  .note (.rem
+      "Ziv's test: keep RN(q + (ql - e)), e = q*E, if it is RN(q + (ql + e)); else NaN.") <|
+  .let_ "e" (.mul64 (v# 1) (.f64 wE))
   -- lb: [lb, e, ql, q]
-  (.let_ (.add64 (v# 2) (.sub64 (v# 1) (v# 0)))
+  (.let_ "lb" (.add64 (v# 2) (.sub64 (v# 1) (v# 0)))
   -- ub: [ub, lb, e, ql, q]
-  (.let_ (.add64 (v# 3)
+  (.let_ "ub" (.add64 (v# 3)
       (.add64 (v# 2) (v# 1)))
     (.ite (.ult (.word (0x0#64)) (.xor (.bits64 (v# 1)) (.bits64 (v# 0))))
       (.ofBits64 (.word (0x7ff8000000000000#64))) (v# 1))))
@@ -356,9 +358,9 @@ theorem tanZivIR_eval' (e : Env [.f64, .f64]) :
 /-- The kernel with its test as a program, in the context `[rl, rh, i, …]`: shared `(sin, cos)`
 pair and one-division quotient (`tanPairIR`), then Ziv's test (`wE3`). -/
 def tanKerZIR (ws : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
-  .unpack (tanPairIR ws)
+  .unpack (names := ["q", "ql"]) (tanPairIR ws)
     (.call (ps := [.f64, .f64]) "tan_cr_ziv" .hot tanZivIR
-      (.tcons (v# 1) (.tcons (v# 0) .tnil)))
+      (.tcons (v# 1) (.tcons (v# 0) .tnil)) (params := ["q", "ql"]))
 
 set_option maxRecDepth 100000 in
 theorem tanKerZIR_eval {ws : List (BitVec 64)} (hw : tabRot ws = true) :
@@ -379,6 +381,7 @@ def TanFastIR (fast : Exp [.u64, .u64, .f64] .f64) (F : Binary64 → Binary64) :
 /-- The fast path program for a kernel program: Cody–Waite below `2^30`, else Payne–Hanek. -/
 def tanFastIR (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) :
     Exp [.u64, .u64, .f64] .f64 :=
+  .note (.rem "Cody-Waite reduction below 2^30, Payne-Hanek above.") <|
   .ite (.ult (v# 0) (.word (0x41d0000000000000#64))) (d1CWIR kerIR) (d1PHIR kerIR)
 
 theorem tanFastIR_eval {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
@@ -393,17 +396,22 @@ theorem tanFastIR_eval {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: 
 context holds, on top, the word of `x`. -/
 def tanCRIRG (fast : Exp [.u64, .u64, .f64] .f64) (acc : Exp [.u64, .f64, .u64, .u64, .f64] .f64) :
     Exp [.f64] .f64 :=
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word (0x7fffffffffffffff#64)))
+  .note (.rem
+      "Correctly rounded tan: fast path with a test, accurate path if it fails.") <|
+  .let_ "ux" (.bits64 (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word (0x7fffffffffffffff#64)))
     (.ite (.ult (v# 0) (.word (0x7ff0000000000000#64)))
-      (.ite (.ult (v# 0) (.word (0x3e40000000000000#64)))
+      (.note (.rem "\nBelow 2^-27, x is tan x rounded to nearest.") <|
+       .ite (.ult (v# 0) (.word (0x3e40000000000000#64)))
         (.flag .underflow (v# 2) (v# 2))
-        (.let_ fast
+        (.note (.rem "\nThe fast path returns a non-finite value when its test fails.") <|
+         .let_ "y" fast
           (.ite (.ult (.and (.bits64 (v# 0)) (.word (0x7fffffffffffffff#64)))
               (.word (0x7ff0000000000000#64)))
             (v# 0)
-            (.let_ (v# 2) acc))))
-      (.flag .invalid (v# 2) (.ofBits64 (.word (0x7ff8000000000000#64))))))
+            (.let_ "" (v# 2) acc))))
+      (.note (.rem "\nNaN and infinities.") <|
+       .flag .invalid (v# 2) (.ofBits64 (.word (0x7ff8000000000000#64))))))
 
 /-- The function of a fast path and an accurate path. -/
 def tanCRFnG (name : String) (fast : Exp [.u64, .u64, .f64] .f64)

@@ -287,7 +287,7 @@ def shrWin (mask k : ℕ) : List ℕ → Gen (List ℕ)
   | _ => return []
 
 /-- Two limbs as one word: `s₁ << 32 | s₀ = s₀ + 2^32·s₁`. -/
-private theorem pair_toNat {S0 S1 : BitVec 64} (h0 : S0.toNat < 2 ^ 32) (h1 : S1.toNat < 2 ^ 32) :
+theorem pair_toNat {S0 S1 : BitVec 64} (h0 : S0.toNat < 2 ^ 32) (h1 : S1.toNat < 2 ^ 32) :
     (S1 <<< 32 ||| S0).toNat = S0.toNat + 2 ^ 32 * S1.toNat := by
   rw [BitVec.toNat_or, BitVec.toNat_shiftLeft, Nat.mod_eq_of_lt (by rw [Nat.shiftLeft_eq]; omega),
     ← Nat.shiftLeft_add_eq_or_of_lt h0, Nat.shiftLeft_eq]
@@ -363,18 +363,18 @@ def wsVal (ws : List (BitVec 64)) (s : ℕ) : ℕ → ℕ
   | k + 1 => (ws.getD s 0).toNat + 2 ^ 32 * wsVal ws (s + 1) k
 
 /-- The `k` words `ws[b + o], ws[b + o + 1], …` for the value `b` of the word `base`. -/
-def tabLimbs (ws : List (BitVec 64)) (base : ℕ) : ℕ → ℕ → Gen (List ℕ)
+def tabLimbs (nm : String) (ws : List (BitVec 64)) (base : ℕ) : ℕ → ℕ → Gen (List ℕ)
   | _, 0 => return []
   | o, k + 1 => do
       let c ← Gen.emit (.const (BitVec.ofNat 64 o))
       let ix ← Gen.emit (.add base c)
-      let w ← Gen.emit (.tab ws ix)
-      let r ← tabLimbs ws base (o + 1) k
+      let w ← Gen.emit (.tab nm ws ix)
+      let r ← tabLimbs nm ws base (o + 1) k
       return w :: r
 
-theorem tabLimbs_spec (ρ₀ : Env Γ₀) {ws : List (BitVec 64)} {base : ℕ} {b : BitVec 64}
+theorem tabLimbs_spec (ρ₀ : Env Γ₀) {nm : String} {ws : List (BitVec 64)} {base : ℕ} {b : BitVec 64}
     (hws : ∀ w ∈ ws, w.toNat < 2 ^ 32) : ∀ (o k : ℕ), b.toNat + o + k ≤ ws.length → ws.length ≤ 2 ^ 32 →
-      Spec ρ₀ (tabLimbs ws base o k) (fun vs => Has vs base b)
+      Spec ρ₀ (tabLimbs nm ws base o k) (fun vs => Has vs base b)
         (fun r vs => Limbs vs r ∧ r.length = k ∧ lval vs r = wsVal ws (b.toNat + o) k)
   | o, 0, _, _ => by
       unfold tabLimbs; exact Spec.pure fun vs _ => ⟨by simp [Limbs], rfl, rfl⟩
@@ -450,24 +450,24 @@ namespace Spec
 variable {ρ₀ : Env Γ₀}
 
 /-- Run a generator from the words `vsₖ`, then continue from where it stopped. -/
-theorem gen_step {α β : Type} {g : Gen α} {f : α → Gen β} {vsk : List (BitVec 64)}
+theorem gen_step {α β : Type} {g' g : Gen α} [NamedOf g' g] {f : α → Gen β} {vsk : List (BitVec 64)}
     {P : List (BitVec 64) → Prop} {Q : α → List (BitVec 64) → Prop} {R : β → List (BitVec 64) → Prop}
     (hg : Spec ρ₀ g P Q) (hP : ∀ vs, Ext vsk vs → P vs)
     (h : ∀ a vs1, Ext vsk vs1 → Q a vs1 → Spec ρ₀ (f a) (Ext vs1) R) :
-    Spec ρ₀ (g >>= f) (Ext vsk) R := by
-  refine bind (Q := fun a vs => Ext vsk vs ∧ Q a vs) ?_ fun a => ?_
+    Spec ρ₀ (g' >>= f) (Ext vsk) R := by
+  refine bind (g := g') (Q := fun a vs => Ext vsk vs ∧ Q a vs) ?_ fun a => ?_
   · intro vs hv
-    obtain ⟨ws, h1, h2⟩ := hg vs (hP vs hv)
+    obtain ⟨ws, h1, h2⟩ := NamedOf.spec (g' := g') hg vs (hP vs hv)
     exact ⟨ws, h1, hv.trans (Ext.app _ ws), h2⟩
   · intro vs ⟨he, hq⟩
     exact h a vs he hq vs (Ext.refl vs)
 
 /-- One instruction computing `w` from the words `vsₖ` on. -/
-theorem emit_step {β : Type} {i : Ins} {w : BitVec 64} {f : ℕ → Gen β} {vsk : List (BitVec 64)}
+theorem emit_step {β : Type} {g' : Gen ℕ} {i : Ins} [NamedOf g' (Gen.emit i)] {w : BitVec 64} {f : ℕ → Gen β} {vsk : List (BitVec 64)}
     {R : β → List (BitVec 64) → Prop} (hw : ∀ vs, Ext vsk vs → i.sem ρ₀ vs = w)
     (h : ∀ n vs1, Ext vsk vs1 → Has vs1 n w → Spec ρ₀ (f n) (Ext vs1) R) :
-    Spec ρ₀ (Gen.emit i >>= f) (Ext vsk) R :=
-  gen_step (P := fun vs => i.sem ρ₀ vs = w ∧ True) (Q := fun n vs => Has vs n w ∧ True)
+    Spec ρ₀ (g' >>= f) (Ext vsk) R :=
+  gen_step (g := Gen.emit i) (P := fun vs => i.sem ρ₀ vs = w ∧ True) (Q := fun n vs => Has vs n w ∧ True)
     (emit (fun _ _ _ => trivial)) (fun vs hv => ⟨hw vs hv, trivial⟩) (fun n vs1 he hq => h n vs1 he hq.1)
 
 /-- A generator ending a program. -/
@@ -523,3 +523,67 @@ theorem wsVal_digitTab {N n s k : ℕ} (h : s + k ≤ n) :
     wsVal (digitTab N n) s k = N / 2 ^ (32 * s) % 2 ^ (32 * k) :=
   wsVal_digits fun l hl => by
     rw [digitTab_getD (by omega), Nat.div_div_eq_div_mul, ← Nat.pow_add]; congr 4; ring
+
+/-! ## Calls on numbers in limbs -/
+
+/-- The `n` words `l` are limbs worth `v`. -/
+def LV (vs : List (BitVec 64)) (l : List ℕ) (n v : ℕ) : Prop :=
+  Limbs vs l ∧ l.length = n ∧ lval vs l = v
+
+theorem LV.mono {a b : List (BitVec 64)} {l : List ℕ} {n v : ℕ} (h : LV a l n v) (e : Ext a b) :
+    LV b l n v :=
+  ⟨Limbs.mono h.1 e, h.2.1, by rw [lval_mono h.1 e, h.2.2]⟩
+
+theorem args_range {vs : List (BitVec 64)} {a : List ℕ} {s k : ℕ} (h : s + k ≤ a.length) (i : ℕ)
+    (hi : i < k) :
+    (a.map (vs.getD · 0)).getD ((List.range' s k).getD i 0) 0 =
+      vs.getD (((a.drop s).take k).getD i 0) 0 := by
+  have e1 : (List.range' s k).getD i 0 = s + i := by
+    rw [List.getD_eq_getElem _ _ (by simpa using hi), List.getElem_range']; simp
+  have e2 : ((a.drop s).take k).getD i 0 = a.getD (s + i) 0 := by
+    rw [List.getD_eq_getElem _ _ (by simp; omega), List.getD_eq_getElem _ _ (by omega)]; simp
+  have hlt : s + i < a.length := by omega
+  rw [e1, e2]
+  simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hlt]
+
+theorem lval_args {vs : List (BitVec 64)} {a : List ℕ} {s k : ℕ} (h : s + k ≤ a.length) :
+    lval (a.map (vs.getD · 0)) (List.range' s k) = lval vs ((a.drop s).take k) :=
+  lval_reidx (by simp; omega) fun i hi => args_range h i (by simpa using hi)
+
+theorem limbs_args {vs : List (BitVec 64)} {a : List ℕ} {s k : ℕ} (h : s + k ≤ a.length)
+    (hl : Limbs vs ((a.drop s).take k)) :
+    Limbs (a.map (vs.getD · 0)) (List.range' s k) :=
+  Limbs.reidx (by simp; omega) hl fun i hi => by
+    simp only [List.length_range'] at hi
+    refine ⟨?_, args_range h i hi⟩
+    rw [List.getD_eq_getElem _ _ (by simpa using hi), List.getElem_range']; simp; omega
+
+/-- **A call on two numbers**: if the callee computes `f va vb` in `m` limbs from `va` at its words
+`0 … na - 1` and `vb` at `na … na + nb - 1`, the call does from `a` and `b`. -/
+theorem call2_spec (ρ₀ : Env Γ₀) {name : String} {hint : Inline} {params : List String}
+    {g : Gen (List ℕ)} {na nb m va vb v : ℕ}
+    (hg : Spec (Γ₀ := []) .nil g
+      (fun vs => LV vs (List.range' 0 na) na va ∧ LV vs (List.range' na nb) nb vb)
+      (fun r vs => LV vs r m v))
+    {a b : List ℕ} (hal : a.length = na) (hbl : b.length = nb) :
+    Spec ρ₀ (Gen.call name hint (na + nb) g (a ++ b) params) (fun vs => LV vs a na va ∧ LV vs b nb vb)
+      (fun r vs => LV vs r m v) := by
+  have hl : (a ++ b).length = na + nb := by simp [hal, hbl]
+  have tA : ((a ++ b).drop 0).take na = a := by simp [hal]
+  have tB : ((a ++ b).drop na).take nb = b := by
+    rw [show na = a.length from hal.symm, List.drop_left]; exact List.take_of_length_le (by omega)
+  refine Spec.intro fun vs0 ⟨hA, hB⟩ => ?_
+  refine Spec.conseq ((Spec.call (name := name) (hint := hint) hg hl).frame (ext_stable vs0))
+    (fun vs h => ?_) (fun r vs h => ?_)
+  · subst h
+    have aA := lval_args (vs := vs) (a := a ++ b) (s := 0) (k := na) (by omega)
+    have aB := lval_args (vs := vs) (a := a ++ b) (s := na) (k := nb) (by omega)
+    rw [tA] at aA; rw [tB] at aB
+    refine ⟨⟨fun ix hix => ?_, ⟨limbs_args (by omega) (by rw [tA]; exact hA.1), by simp, by rw [aA, hA.2.2]⟩,
+      ⟨limbs_args (by omega) (by rw [tB]; exact hB.1), by simp, by rw [aB, hB.2.2]⟩⟩, [], by simp⟩
+    rcases List.mem_append.1 hix with h | h
+    · exact (hA.1 ix h).1
+    · exact (hB.1 ix h).1
+  · obtain ⟨⟨cw, ⟨us, rfl⟩, ⟨hq1, hq2, hq3⟩, hrl, hrk⟩, -⟩ := h
+    exact ⟨Limbs.reidx (by rw [hrl]) hq1 hrk, by rw [hrl, hq2],
+      by rw [lval_reidx (by rw [hrl]) (fun k hk => (hrk k hk).2), hq3]⟩

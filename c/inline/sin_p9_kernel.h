@@ -4,7 +4,7 @@
 #include "../internal.h"
 
 #if MATHRI_FMA
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_sin_p9_kernel(uint32_t p0, double p1, double p2) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_sin_p9_kernel(uint32_t i, double rh, double rl) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[3] MATHRI_POOL_ALIGN(3 * sizeof(double)) = {0x1.5555555555555p-5, 0x1.1111111111111p-7, -0x1.5555555555555p-3};
   const double *k_f64 = k_f64_tab;
@@ -12,13 +12,19 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_sin_p9_kernel(uin
   const double kd0 = k_f64[0];
   const double kd1 = k_f64[1];
   const double kd2 = k_f64[2];
-  const uint32_t v0 = p0 << 2;
-  const double v1 = mathri_double(mathri_tab_3c8af90d[v0 & 0x3ff]);
-  const double v2 = mathri_double(mathri_tab_3c8af90d[(v0 + 2) & 0x3ff]);
-  const double v3 = p1 * p1;
-  const double v4 = p1 * v3 * mathri_fma(v3, kd1, kd2);
-  const double v5 = v3 * mathri_fma(v3, kd0, -0x1p-1);
-  return v1 + mathri_fma(v2, p1, mathri_fma(v1, v5, v2 * (p2 + v4)));
+  // S = sin(i*pi/128) and C = cos(i*pi/128), their high words, from the table entry i mod
+  // 256 of four words.
+  const uint32_t idx = i << 2;
+  const double sh = mathri_double(mathri_tab_sin_sincos[idx & 0x3ff]);
+  const double ch = mathri_double(mathri_tab_sin_sincos[(idx + 2) & 0x3ff]);
+
+  // Polynomials: ps = sin(rh) - rh and pc = cos(rh) - 1.
+  const double z = rh * rh;
+  const double ps = rh * z * mathri_fma(z, kd1, kd2);
+  const double pc = z * mathri_fma(z, kd0, -0x1p-1);
+
+  // sin = sh + ch*rh + sh*pc + ch*(rl + ps), within 2^9 ulps.
+  return sh + mathri_fma(ch, rh, mathri_fma(sh, pc, ch * (rl + ps)));
 }
 #endif
 

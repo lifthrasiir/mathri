@@ -44,21 +44,21 @@ def ker910 (T : List (BitVec 64)) : M1Ker where
   x := .succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))
   ir := fun c =>
     -- s: [s, x]
-    .let_ (.fma64 (v# 0) (.f64 wQInv10) (.f64 wSH52))
+    .let_ "s" (.fma64 (v# 0) (.f64 wQInv10) (.f64 wSH52))
     -- k: [k, s, x]
-    (.let_ (.sub64 (v# 0) (.f64 wSH52))
+    (.let_ "k" (.sub64 (v# 0) (.f64 wSH52))
     -- r: [r, k, s, x]
-    (.let_ (.fma64 (.neg64 (v# 0)) (.f64 wQL2H10) (v# 2))
+    (.let_ "r" (.fma64 (.neg64 (v# 0)) (.f64 wQL2H10) (v# 2))
     -- v: [v, r, k, s, x]
-    (.let_ (.bits64 (v# 2))
+    (.let_ "v" (.bits64 (v# 2))
       (tab1IR T
         -- r2: [r2, t, i, v, r, k, s, x]
-        (.let_ (.mul64 (v# 3) (v# 3))
+        (.let_ "r2" (.mul64 (v# 3) (v# 3))
         -- P: [P, r2, t, i, v, r, k, s, x]
-        (.let_ (.fma64 (v# 0) (.fma64 (v# 4) (.f64 quickW10.wC4) (.f64 quickW10.wC3))
+        (.let_ "P" (.fma64 (v# 0) (.fma64 (v# 4) (.f64 quickW10.wC4) (.f64 quickW10.wC3))
             (.fma64 (v# 4) (.f64 quickW10.wC2) (.f64 quickW10.wC1)))
         -- q: [q, P, r2, t, i, v, r, k, s, x]
-        (.let_ (.mul64 (v# 5) (v# 0)) c)))))))
+        (.let_ "q" (.mul64 (v# 5) (v# 0)) c)))))))
   env := fun x =>
     let s := ExecFloat.Binary.fma x (d64 wQInv10) (d64 wSH52)
     let k := s - d64 wSH52

@@ -26,17 +26,20 @@ def wT0 : BitVec 64 := 0x0020000000000000#64
 def wT1 : BitVec 64 := 0x37f0000000000000#64
 
 /-- A tiny branch: the program `g` on the word `x` (under `|x|`). -/
-def accTBr (g : ℕ → Gen ℕ) : Exp [.u64, .u64] .f64 := .let_ (v# 1) (emLinIR g [.u64, .u64, .u64])
+def accTBr (g : ℕ → Gen ℕ) : Exp [.u64, .u64] .f64 := .let_ "" (v# 1) (emLinIR g [.u64, .u64, .u64])
 
 /-- The body of `exp2m1_accurate_tiny`. -/
 def accTIR : Exp [.u64] .f64 :=
-  .let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
-  (.ite (.ult (v# 0) (.word wT0)) (accTBr gT0)
+  .let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  (.note (.rem "0 < |x| < 2^-53: below 2^-1021 (subnormal result), below 2^-128, else by the") <|
+  .note (.rem "sign of x") <|
+    .ite (.ult (v# 0) (.word wT0)) (accTBr gT0)
     (.ite (.ult (v# 0) (.word wT1)) (accTBr gT1)
       (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (accTBr gT2P) (accTBr gT2N))))
 
 /-- The body of `exp2m1_accurate_small`: the program of the sign of `x`. -/
 def accSIR : Exp [.u64] .f64 :=
+  .note (.rem "2^-53 <= |x| < 23/256: the series of e^|x*log 2|, one program per sign") <|
   .ite (.ult (v# 0) (.word 0x8000000000000000#64)) (emLinIR gE2SP [.u64]) (emLinIR gE2SN [.u64])
 
 set_option compiler.extract_closed false in

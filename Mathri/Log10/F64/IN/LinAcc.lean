@@ -21,15 +21,18 @@ set_option maxRecDepth 20000
 
 /-- The accurate path of `log10_in`, from the word `xb` of `W`. -/
 def gLgAccIn (D : L64AccData) (xb : ℕ) : Gen ℕ := do
-  let r ← gRed xb
-  let k ← gKer D r.1 r.2.1 r.2.2
-  let d ← gDiff k.2.2.1 k.2.2.2 k.1 k.2.1
-  let C ← constLimbs Mathri.Log10.lg2N256 8
-  let P ← mulLimbs k.2.2.1 d.2 C
-  let o ← gOutTZ k.2.2.1 k.2.2.2 d.1 (P.drop 8)
-  let hx ← Gen.emit (.const (BitVec.ofNat 64 Mathri.TMD.log10InHardX))
-  let dx ← Gen.emit (.xor xb hx)
-  let hy ← Gen.emit (.const (BitVec.ofNat 64 Mathri.TMD.log10InHardLo))
+  let r ⇐ Gen.noted "Accurate log10 in fixed point: reduce the argument of the word w." (gRed xb)
+  let k ⇐ Gen.noted "Kernel: log2 as a difference of two sums." (gKer D r.1 r.2.1 r.2.2)
+  let d ⇐ Gen.noted "Magnitude and sign of the difference." (gDiff k.2.2.1 k.2.2.2 k.1 k.2.1)
+  let C ⇐ Gen.noted
+    "\nTimes log10(2) = floor(log10(2) * 2^256) / 2^256; the 8 low limbs are dropped."
+    (constLimbs Mathri.Log10.lg2N256 8)
+  let P ⇐ mulLimbs k.2.2.1 d.2 C
+  let o ⇐ Gen.noted "Truncate toward zero to binary64." (gOutTZ k.2.2.1 k.2.2.2 d.1 (P.drop 8))
+  let hx ⇐ Gen.noted "\nOne hard input is listed: return its stored result instead."
+    (Gen.emit (.const (BitVec.ofNat 64 Mathri.TMD.log10InHardX)))
+  let dx ⇐ Gen.emit (.xor xb hx)
+  let hy ⇐ Gen.emit (.const (BitVec.ofNat 64 Mathri.TMD.log10InHardLo))
   Gen.emit (.sel dx o hy)
 
 private theorem xor_eq_zero64 {x y : BitVec 64} : x ^^^ y = 0 ↔ x = y :=
@@ -100,7 +103,7 @@ private theorem gLgAccIn_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {D : L64AccD
 
 /-- The accurate path of `log10_in` on the input word `inp 0`. -/
 def gLgAccInX (D : L64AccData) : Gen ℕ := do
-  let x ← Gen.emit (.inp 0)
+  let x ⇐ Gen.emit (.inp 0)
   gLgAccIn D x
 
 /-- The accurate path of `log10_in` as MathriIR, on the word on top of the context. -/
@@ -135,7 +138,8 @@ private theorem lgAccInIR_eval (pool : ℕ → FloatLib.Floats.Binary32) {D : L6
 set_option compiler.extract_closed false in
 /-- The accurate path of `log10_in` as the cold C function `log10_accurate_in`. -/
 def lgAccInCall (D : L64AccData) (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
-  .call (ps := [.u64]) "log10_accurate_in" .cold (lgAccInIR D [.u64]) (.tcons (v# 0) .tnil)
+  .call (ps := [.u64]) (params := ["w"]) "log10_accurate_in" .cold (lgAccInIR D [.u64])
+    (.tcons (v# 0) .tnil)
 
 /-- What `lgAccInCall` computes, as a function of the word. -/
 def lgAccInF (D : L64AccData) (w : BitVec 64) : Binary64 :=

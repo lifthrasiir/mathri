@@ -36,27 +36,36 @@ def ln26N (P : LQ64Words) (th off : Binary64) : Binary64 :=
 /-- The kernel, on `[th, off, …]`. -/
 def ln26NIR (P : LQ64Words) {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) .f64 :=
   -- ix: [th, off, …]
-  .let_ (.bits64 (v# 0))
+  .note (.rem "log(th) + (1024 - off)*log 2 for a finite th > 1, without FMA, with no low part
+      and a cubic.
+      th = 2^k * z from the bits of th: kk = k + 1024, j = low bits of iw selects the table
+      entry.") <|
+  .let_ "ix" (.bits64 (v# 0))
   -- u: [ix, th, off, …]
-  (.let_ (.iadd (v# 0) (.word wAdd))
+  (.let_ "u" (.iadd (v# 0) (.word wAdd))
   -- kk: [u, ix, th, off, …]
-  (.let_ (.shr (v# 0) 52)
+  (.let_ "kk" (.shr (v# 0) 52)
   -- iw: [kk, u, ix, th, off, …]
-  (.let_ (.shr (v# 1) 45)
+  (.let_ "iw" (.shr (v# 1) 45)
   -- z: [iw, kk, u, ix, th, off, …]
-  (.let_ (.ofBits64 (.iadd (.isub (v# 3) (.shl (v# 1) 52)) (.word 0x4000000000000000#64)))
+  (.let_ "z" (.ofBits64 (.iadd (.isub (v# 3) (.shl (v# 1) 52)) (.word 0x4000000000000000#64)))
   -- r: [z, iw, kk, u, ix, th, off, …]
-  (.let_ (l64TabIR P.R (v# 1))
+  (.note (.rem "\nR = R[j] is about 1/z, so w = z*R - 1 is small; the subtraction is exact.") <|
+   .let_ "r" (l64TabIR P.R (v# 1))
   -- w: [r, z, iw, kk, u, ix, th, off, …]
-  (.let_ (.sub64 (.mul64 (v# 1) (v# 0)) (.f64 wOne64))
+  (.let_ "w" (.sub64 (.mul64 (v# 1) (v# 0)) (.f64 wOne64))
   -- kf: [w, r, z, iw, kk, u, ix, th, off, …]
-  (.let_ (.sub64 (.cvt64 (v# 4)) (v# 8))
+  (.note (.rem "\nlog(th) + (1024 - off)*log 2 = (s + log(1 + w)), with kf = kk - off and s =
+      kf*log 2 - log R from the high words (exact).") <|
+   .let_ "kf" (.sub64 (.cvt64 (v# 4)) (v# 8))
   -- s: [kf, w, r, z, iw, kk, u, ix, th, off, …]
-  (.let_ (.add64 (.mul64 (v# 0) (.f64 P.wCH)) (l64TabIR P.Lh (v# 4)))
+  (.let_ "s" (.add64 (.mul64 (v# 0) (.f64 P.wCH)) (l64TabIR P.Lh (v# 4)))
   -- w2: [s, kf, w, …]
-  (.let_ (.mul64 (v# 2) (v# 2))
+  (.note (.rem "log(1 + w) = w + w^2 * (q1 + q2*w + q3*w^2), added to s with the small terms
+      first.") <|
+   .let_ "w2" (.mul64 (v# 2) (v# 2))
   -- p: [w2, s, kf, w, …]
-  (.let_ (.add64 (.mul64 (v# 0) (.f64 wQ3)) (.add64 (.mul64 (v# 3) (.f64 wQ2)) (.f64 wQ1)))
+  (.let_ "p" (.add64 (.mul64 (v# 0) (.f64 wQ3)) (.add64 (.mul64 (v# 3) (.f64 wQ2)) (.f64 wQ1)))
   -- [p, w2, s, kf, w, …]
   (.add64 (v# 2) (.add64 (.mul64 (v# 1) (v# 0)) (v# 4)))))))))))))
 

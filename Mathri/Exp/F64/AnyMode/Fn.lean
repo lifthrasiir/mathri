@@ -103,55 +103,64 @@ def expIdxIR (T : List (BitVec 64)) {Γ : List Ty} {t : Ty}
     (k : Exp (.f64 :: .f64 :: .bv 64 :: .u64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ) t) :
     Exp (.f64 :: .f64 :: .f64 :: .f64 :: Γ) t :=
   -- sb: [sb, z, k, s, x]
-  .let_ (.bits64 (v# 2))
+  .note (.rem "Table lookup: n is in the low bits of s; 2^(n/512) is about t*(1 + tr).") <|
+  .let_ "sb" (.bits64 (v# 2))
   -- idx = (sb & 511) << 1: [idx, sb, z, k, s, x]
-  (.let_ (.shl (.and (v# 0) (.word 511#64)) 1)
+  (.let_ "idx" (.shl (.and (v# 0) (.word 511#64)) 1)
   -- t: [t, idx, sb, z, k, s, x]
-  (.let_ (.ofBits64 (.iadd (.table T (.trunc (v# 0))) (.shl (.shr (v# 1) 9) 52)))
+  (.let_ "t" (.ofBits64 (.iadd (.table "" T (.trunc (v# 0))) (.shl (.shr (v# 1) 9) 52)))
   -- tr: [tr, t, idx, sb, z, k, s, x]
-  (.let_ (.ofBits64 (.table T (.trunc (.iadd (v# 1) (.word 1#64))))) k)))
+  (.let_ "tr" (.ofBits64 (.table "" T (.trunc (.iadd (v# 1) (.word 1#64))))) k)))
 
 /-- The program with FMA on `x` (variable 0). -/
 def expAnyIR (T : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- s: [s, x]
-  .let_ (.fma64 (v# 0) (.f64 wInvLn2) (.f64 wSH43))
+  .note (.rem "e^x for |x| < 690 in any rounding mode: s = 1.5*2^43 + n/512.") <|
+  .let_ "s" (.fma64 (v# 0) (.f64 wInvLn2) (.f64 wSH43))
   -- k: [k, s, x]
-  (.let_ (.sub64 (v# 0) (.f64 wSH43))
+  (.let_ "k" (.sub64 (v# 0) (.f64 wSH43))
   -- z: [z, k, s, x]
-  (.let_ (.fma64 (v# 0) (.f64 wNL2L) (.fma64 (v# 0) (.f64 wNL2H) (v# 2)))
+  (.note (.rem "z = x - n*log(2)/512, with the constant in two parts.") <|
+    .let_ "z" (.fma64 (v# 0) (.f64 wNL2L) (.fma64 (v# 0) (.f64 wNL2H) (v# 2)))
   (expIdxIR T
   -- z2: [z2, tr, t, idx, sb, z, k, s, x]
-  (.let_ (.mul64 (v# 4) (v# 4))
+  (.note (.rem "Polynomial: q is about e^z - 1 plus the table's tail tr.") <|
+    .let_ "z2" (.mul64 (v# 4) (v# 4))
   -- P: [P, z2, tr, t, idx, sb, z, ...]
-  (.let_ (.fma64 (v# 0) (.fma64 (v# 5) (.f64 wE5) (.f64 wE4)) (.fma64 (v# 5) (.f64 wE3) (.f64 wE2)))
+  (.let_ "P" (.fma64 (v# 0) (.fma64 (v# 5) (.f64 wE5) (.f64 wE4)) (.fma64 (v# 5) (.f64 wE3) (.f64 wE2)))
   -- q: [q, P, z2, tr, t, ...]
-  (.let_ (.fma64 (v# 1) (v# 0) (.add64 (v# 6) (v# 2)))
+  (.let_ "q" (.fma64 (v# 1) (v# 0) (.add64 (v# 6) (v# 2)))
   -- y: [y, q, P, z2, tr, t, ...]
-  (.let_ (.fma64 (v# 4) (v# 0) (v# 4))
+  (.note (.rem "Result y = t + t*q, its rounding error recovered so that it rounds in the mode.") <|
+    .let_ "y" (.fma64 (v# 4) (v# 0) (v# 4))
     (.fma64 (.f64 wTwo) (.fma64 (v# 5) (v# 1) (.sub64 (v# 5) (v# 0))) (v# 0)))))))))
 
 /-- The program without FMA on `x` (variable 0). -/
 def expnAnyIR (T : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- s: [s, x]
-  .let_ (.add64 (.mul64 (v# 0) (.f64 wInvLn2)) (.f64 wSH43))
+  .note (.rem "e^x for |x| < 690 in any rounding mode: s = 1.5*2^43 + n/512.") <|
+  .let_ "s" (.add64 (.mul64 (v# 0) (.f64 wInvLn2)) (.f64 wSH43))
   -- k: [k, s, x]
-  (.let_ (.sub64 (v# 0) (.f64 wSH43))
+  (.let_ "k" (.sub64 (v# 0) (.f64 wSH43))
   -- z: [z, k, s, x]
-  (.let_ (.add64 (.add64 (v# 2) (.mul64 (v# 0) (.f64 wNL2H))) (.mul64 (v# 0) (.f64 wNL2L)))
+  (.note (.rem "z = x - n*log(2)/512, with the constant in two parts.") <|
+    .let_ "z" (.add64 (.add64 (v# 2) (.mul64 (v# 0) (.f64 wNL2H))) (.mul64 (v# 0) (.f64 wNL2L)))
   (expIdxIR T
   -- z2: [z2, tr, t, idx, sb, z, k, s, x]
-  (.let_ (.mul64 (v# 4) (v# 4))
+  (.note (.rem "Polynomial: q is about e^z - 1 plus the table's tail tr.") <|
+    .let_ "z2" (.mul64 (v# 4) (v# 4))
   -- P: [P, z2, tr, t, idx, sb, z, ...]
-  (.let_ (.add64 (.add64 (.f64 wE2) (.mul64 (v# 5) (.f64 wE3)))
+  (.let_ "P" (.add64 (.add64 (.f64 wE2) (.mul64 (v# 5) (.f64 wE3)))
       (.mul64 (v# 0) (.add64 (.f64 wE4) (.mul64 (v# 5) (.f64 wE5)))))
   -- q: [q, P, z2, tr, t, ...]
-  (.let_ (.add64 (.add64 (v# 6) (v# 2)) (.mul64 (v# 1) (v# 0)))
+  (.let_ "q" (.add64 (.add64 (v# 6) (v# 2)) (.mul64 (v# 1) (v# 0)))
   -- a: [a, q, P, z2, tr, t, ...]
-  (.let_ (.mul64 (v# 4) (v# 0))
+  (.note (.rem "Result y = t + a with a = t*q; e is the error of that sum, added back.") <|
+    .let_ "a" (.mul64 (v# 4) (v# 0))
   -- y: [y, a, q, P, z2, tr, t, ...]
-  (.let_ (.add64 (v# 5) (v# 0))
+  (.let_ "y" (.add64 (v# 5) (v# 0))
   -- e: [e, y, a, q, P, z2, tr, t, ...]
-  (.let_ (.add64 (.sub64 (v# 6) (v# 0)) (v# 1))
+  (.let_ "e" (.add64 (.sub64 (v# 6) (v# 0)) (v# 1))
     (.add64 (v# 1) (.add64 (v# 0) (v# 0))))))))))))
 
 /-- The program with FMA, named `name`. -/

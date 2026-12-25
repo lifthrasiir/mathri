@@ -56,16 +56,20 @@ abbrev efF (E : EfWords) (ex : List (BitVec 32 × BitVec 32)) : Binary32 → Bin
 /-- The kernel, in the context `[ux, x]`. -/
 def efKerIR (E : EfWords) : Exp [.u32, .f32] .f64 :=
   -- xd: [xd, ux, x]
-  .let_ (.ext (v# 1))
+  .note (.rem "\nKernel in binary64: split x/log 2 = k/64 + r.") <|
+  .let_ "xd" (.ext (v# 1))
   -- t: [t, xd, ux, x]
-  (.let_ (.mul64 (v# 0) (.f64 E.wIH))
+  (.let_ "t" (.mul64 (v# 0) (.f64 E.wIH))
   -- s: [s, t, xd, ux, x]
-  (.let_ (.add64 (v# 0) (.f64 wSH))
+  (.note (.rem "Adding 1.5*2^46 rounds t to a multiple k/64 of 1/64; k is in the low bits of s.") <|
+    .let_ "s" (.add64 (v# 0) (.f64 wSH))
   -- r: [r, s, t, xd, ux, x]
-  (.let_ (.add64 (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH)))
+  (.note (.rem "r = (t - k/64) + x*IL, where IH + IL is about 1/log 2; t = x*IH is exact.") <|
+    .let_ "r" (.add64 (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH)))
       (.mul64 (v# 2) (.f64 E.wIL)))
   -- sb: [sb, r, s, t, xd, ux, x]
-  (.let_ (.bits64 (v# 1)) (e2CoreIR E.W)))))
+  (.note (.rem "e^x = 2^(k/64) * 2^r: table for 2^(k/64), polynomial for 2^r.") <|
+    .let_ "sb" (.bits64 (v# 1)) (e2CoreIR E.W)))))
 
 theorem efKerIR_eval (E : EfWords) (ux : BitVec 32) (x : Binary32) :
     (efKerIR E).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) =

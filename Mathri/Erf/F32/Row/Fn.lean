@@ -53,34 +53,34 @@ variable {Γ : List Ty}
 
 /-- The word `m` of the row that starts at `r`. -/
 def r32IR (T : List (BitVec 32)) (r : Var Γ .u32) (m : ℕ) : Exp Γ .f32 :=
-  .ofBits (.table T (.iadd (.var r) (.word (BitVec.ofNat 32 m))))
+  .ofBits (.table "" T (.iadd (.var r) (.word (BitVec.ofNat 32 m))))
 
 /-- `a·b + c`, one `fma` or a product and a sum. -/
 def fmaIR32 (f : Bool) (a b c : Exp Γ .f32) : Exp Γ .f32 := if f then .fma a b c else .add (.mul a b) c
 
 /-- The degree 3, on `[h, i, …]`. -/
 def cubIR (f : Bool) (k : ℕ) (T : List (BitVec 32)) : Exp (.f32 :: .u32 :: Γ) .f32 :=
-  .let_ (.shl (v# 1) k) <|
+  .let_ "r" (.shl (v# 1) k) <|
   -- [r, h, i, …]
   fmaIR32 f (v# 1) (fmaIR32 f (v# 1) (fmaIR32 f (v# 1) (r32IR T .zero 3) (r32IR T .zero 2)) (r32IR T .zero 1)) (r32IR T .zero 0)
 
 /-- The degree 2, on `[h, i, …]`. -/
 def sqIR (f : Bool) (k : ℕ) (T : List (BitVec 32)) : Exp (.f32 :: .u32 :: Γ) .f32 :=
-  .let_ (.shl (v# 1) k) <|
+  .let_ "" (.shl (v# 1) k) <|
   fmaIR32 f (v# 1) (fmaIR32 f (v# 1) (r32IR T .zero 2) (r32IR T .zero 1)) (r32IR T .zero 0)
 
 /-- The degree 1, on `[h, i, …]`. -/
 def linIR (f : Bool) (k : ℕ) (T : List (BitVec 32)) : Exp (.f32 :: .u32 :: Γ) .f32 :=
-  .let_ (.shl (v# 1) k) <|
+  .let_ "" (.shl (v# 1) k) <|
   fmaIR32 f (v# 1) (r32IR T .zero 1) (r32IR T .zero 0)
 
 /-- The program: `body` on `[h, i, s, x]` in a cell, `out` on `[i, s, x]` elsewhere. -/
 def row32IR (M I N : ℕ) (body : Exp [.f32, .u32, .f32, .f32] .f32) (out : Exp [.u32, .f32, .f32] .f32) :
     Exp [.f32] .f32 :=
-  .let_ (.add (v# 0) (.f32 M)) <|
-  .let_ (.isub (.bits (v# 0)) (.word (BitVec.ofNat 32 I))) <|
+  .let_ "" (.add (v# 0) (.f32 M)) <|
+  .let_ "" (.isub (.bits (v# 0)) (.word (BitVec.ofNat 32 I))) <|
   .ite (.expect (.ult (v# 0) (.word (BitVec.ofNat 32 N))) true)
-    (.let_ (.sub (v# 2) (.sub (v# 1) (.f32 M))) body) out
+    (.let_ "" (.sub (v# 2) (.sub (v# 1) (.f32 M))) body) out
 
 end
 

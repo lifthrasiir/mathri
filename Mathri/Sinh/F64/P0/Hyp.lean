@@ -67,14 +67,14 @@ def wideShellF {α : Type} (fast slow : Binary64 → α) (x : Binary64) : α :=
 /-- `sinh`. -/
 def sinhP0Fn (f : Bool) (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String) : Fn1D :=
   ⟨name, quickShellIR wQuickLoS wWideHi
-    (.let_ (absIR64 (v# 0)) (wKerIR f true T
+    (.let_ "" (absIR64 (v# 0)) (wKerIR f true T
       (.ofBits64 (.xor (.bits64 (.add64 (v# 1) (v# 0))) (.and (.bits64 (v# 20)) (.word wSgn64))))))
     (slow.far slowName (v# 0))⟩
 
 /-- `cosh`. -/
 def coshP0Fn (f : Bool) (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String) : Fn1D :=
   ⟨name, .ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word wWideHi))
-    (.let_ (.ite (.lt64 (absIR64 (v# 0)) (.f64 wTinyC)) (.f64 wTinyC) (absIR64 (v# 0)))
+    (.let_ "" (.ite (.lt64 (absIR64 (v# 0)) (.f64 wTinyC)) (.f64 wTinyC) (absIR64 (v# 0)))
       (wKerIR f false T (.add64 (v# 1) (v# 0))))
     (slow.far slowName (v# 0))⟩
 

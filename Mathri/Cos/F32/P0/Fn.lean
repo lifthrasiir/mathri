@@ -29,14 +29,21 @@ open Mathri.Sin Mathri.F32 Mathri.IR Mathri.Kernel Mathri.Real FloatLib.Floats
 def cosQIR (wIP wP1 wP2 wP3 wMH wONE sc : Nat) (scs : List Nat) (cc : Nat)
     (ccs : List Nat) : Exp [.f32] .f32 :=
   let wSH := 0x4B400001
-  .let_ (.fma (v# 0) (.f32 wIP) (.f32 wSH))
-  (.let_ (.sub (v# 0) (.f32 wSH))
-  (.let_ (.fma (v# 0) (.f32 wP1) (v# 2))
-  (.let_ (.mul (v# 1) (.f32 wP2))
-  (.let_ (.fma (v# 2) (.f32 wP3) (.fma (v# 2) (.f32 wP2) (.neg (v# 0))))
-  (.let_ (.sub (v# 2) (v# 1))
-  (.let_ (.sub (.sub (.sub (v# 3) (v# 0)) (v# 2)) (v# 1))
-  (.let_ (.bits (v# 6))
+  .note (.rem
+      "cos x = sin(x + pi/2). j = x*2/pi rounded to an integer; with SH = 1.5*2^23 + 1 the \
+          low\nbits of t hold j + 1, the quadrant of the cosine.") <|
+  .let_ "t" (.fma (v# 0) (.f32 wIP) (.f32 wSH))
+  (.let_ "j" (.sub (v# 0) (.f32 wSH))
+  (.note (.rem "\nCody-Waite reduction: hi + lo = x - j*pi/2, with pi/2 split into three \
+      parts") <|
+   .let_ "r1" (.fma (v# 0) (.f32 wP1) (v# 2))
+  (.let_ "ph" (.mul (v# 1) (.f32 wP2))
+  (.note (.rem "m = j*P3 plus the rounding error of ph = j*P2") <|
+   .let_ "m" (.fma (v# 2) (.f32 wP3) (.fma (v# 2) (.f32 wP2) (.neg (v# 0))))
+  (.let_ "hi" (.sub (v# 2) (v# 1))
+  (.let_ "lo" (.sub (.sub (.sub (v# 3) (v# 0)) (v# 2)) (v# 1))
+  (.note (.rem "\nKernel: the sine or cosine of hi + lo, as the quadrant word q says") <|
+   .let_ "q" (.bits (v# 6))
     (sinQKIR wMH wONE sc scs cc ccs))))))))
 
 private theorem cosQIR_eval (pool : Nat → Binary32) (wIP wP1 wP2 wP3 wMH wONE sc : Nat)
@@ -170,19 +177,27 @@ theorem cosQIR_spec (P : QParams) (name : String) (hP : P.ok = true) (hC : P.cos
 `(G >> 62) + 1` in place of the one that carries the sign of `x`. -/
 def cosQPHIR (HI MID : List (BitVec 64)) (wCh wCl wMH wONE sc : Nat) (scs : List Nat) (cc : Nat)
     (ccs : List Nat) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-  (.let_ (.isub (phGIR HI MID) (.word 0x2000000000000000#64))
-  (.let_ (.isub (.and (v# 0) (.word 0x3fffffffffffffff#64)) (.word 0x2000000000000000#64))
-  (.let_ (.and (v# 0) (.word 0x1fffffffff#64))
-  (.let_ (.cvt (.isub (v# 1) (v# 0)))
-  (.let_ (.cvt (.isub (v# 1) (.and (v# 2) (.word 0x1fff#64))))
-  (.let_ (.cvt (.and (v# 3) (.word 0x1fff#64)))
-  (.let_ (.add (v# 2) (v# 1))
-  (.let_ (.add (.sub (v# 2) (.sub (v# 0) (v# 3))) (v# 1))
-  (.let_ (.fma (v# 1) (.f32 wCl) (.mul (v# 0) (.f32 wCh)))
-  (.let_ (.fma (v# 2) (.f32 wCh) (v# 0))
-  (.let_ (.add (.fma (v# 3) (.f32 wCh) (.neg (v# 0))) (v# 1))
-  (.let_ (.iadd (.trunc (.shr (v# 10) 62)) (.word 1#32))
+  .note (.rem "Payne-Hanek reduction for large |x|") <|
+  .let_ "ux" (.bits (v# 0))
+  (.note (.rem
+      "G = |x|*2/pi mod 4 with 62 fraction bits, from a table of the bits of 2/pi, plus 1/2") <|
+   .let_ "G" (.isub (phGIR HI MID) (.word 0x2000000000000000#64))
+  (.note (.rem "F = the signed fraction: |x| = k*pi/2 + F*pi/2^63") <|
+   .let_ "F" (.isub (.and (v# 0) (.word 0x3fffffffffffffff#64)) (.word 0x2000000000000000#64))
+  (.note (.rem
+      "\nSplit F into three floats a + b + c that are exact, and normalize them into s + l") <|
+   .let_ "lw" (.and (v# 0) (.word 0x1fffffffff#64))
+  (.let_ "a" (.cvt (.isub (v# 1) (v# 0)))
+  (.let_ "b" (.cvt (.isub (v# 1) (.and (v# 2) (.word 0x1fff#64))))
+  (.let_ "c" (.cvt (.and (v# 3) (.word 0x1fff#64)))
+  (.let_ "s" (.add (v# 2) (v# 1))
+  (.let_ "l" (.add (.sub (v# 2) (.sub (v# 0) (v# 3))) (v# 1))
+  (.note (.rem "\nhi + lo = (s + l)*pi/2^63, with pi/2^63 = Ch + Cl") <|
+   .let_ "l0" (.fma (v# 1) (.f32 wCl) (.mul (v# 0) (.f32 wCh)))
+  (.let_ "hi" (.fma (v# 2) (.f32 wCh) (v# 0))
+  (.let_ "lo" (.add (.fma (v# 3) (.f32 wCh) (.neg (v# 0))) (v# 1))
+  (.note (.rem "\nQuadrant of cos x = sin(x + pi/2); no sign of x, cos is even") <|
+   .let_ "q" (.iadd (.trunc (.shr (v# 10) 62)) (.word 1#32))
     (sinQKIR wMH wONE sc scs cc ccs)))))))))))))
 
 private theorem cosQPHIR_eval (pool : Nat → Binary32) (HI MID : List (BitVec 64))
@@ -201,6 +216,8 @@ def _root_.Mathri.Sin.QPHParams.cosOK (R : QPHParams) : Bool :=
 
 /-- The whole program. -/
 def cosQFullIR (P : QParams) (R : QPHParams) : Exp [.f32] .f32 :=
+  .note (.rem
+      "Finite x: Cody-Waite below the bound, else Payne-Hanek. NaN and infinities give NaN.") <|
   .ite (.ult (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
     (.ite (.lt (.abs (v# 0)) (.f32 R.wM))
       (cosQIR P.wIP P.wP1 P.wP2 P.wP3 P.wMH P.wONE P.sc P.scs P.cc P.ccs)

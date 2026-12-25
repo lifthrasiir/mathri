@@ -46,13 +46,13 @@ def tqNF (T : List (BitVec 64)) (slow : Binary64 → Binary64) : Binary64 → Bi
 def tqNFn (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String) : Fn1D :=
   ⟨name, quickShellIR wQuickLoT wWideHiT (tqKerNIR T
     -- y: [y, Ts, l, …, x]
-    (.let_ (.add64 (v# 0) (v# 1))
+    (.let_ "y" (.add64 (v# 0) (v# 1))
     -- d: [d, y, Ts, l, …, x]
-    (.let_ (.add64 (.sub64 (v# 1) (v# 0)) (v# 2))
+    (.let_ "d" (.add64 (.sub64 (v# 1) (v# 0)) (v# 2))
     -- E: [E, d, y, Ts, l, …, x]
-    (.let_ (.add64 (.mul64 (tqAbsIR (v# 3)) (.f64 tqNWE)) (tqHIR false (v# 17)))
+    (.let_ "E" (.add64 (.mul64 (tqAbsIR (v# 3)) (.f64 tqNWE)) (tqHIR false (v# 17)))
     -- ay: [ay, E, d, y, Ts, l, …, x]
-    (.let_ (tqAbsIR (v# 2))
+    (.let_ "ay" (tqAbsIR (v# 2))
       (.ite (.eq (.bits64 (.sub64 (v# 0) (.add64 (tqAbsIR (v# 2)) (v# 1)))) (.bits64 (v# 0)))
         (v# 3)
         (slow.cold slowName (v# 19))))))))

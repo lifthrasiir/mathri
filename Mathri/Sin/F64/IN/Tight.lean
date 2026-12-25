@@ -117,10 +117,10 @@ theorem c64FastZT_spec {cw : Binary64 → Binary64 × Binary64 × Binary64}
 /-- The kernel as a program, in the context `[rl, rh, i, …]`. -/
 def c64FKerZTIR (ws : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
   .unpack (c64FKPIR ws)
-  (.let_ (.add64 (v# 1) (v# 0))
-  (.let_ (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
-  (.let_ (.bits64 (v# 0))
-  (.let_ (.bits64 (v# 2))
+  (.let_ "" (.add64 (v# 1) (v# 0))
+  (.let_ "" (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
+  (.let_ "" (.bits64 (v# 0))
+  (.let_ "" (.bits64 (v# 2))
     (.ite (.ult (.and (.bits64 (.mul64 (v# 5) (.f64 wZ69))) (.word 0x7fffffffffffffff#64))
         (.and (v# 1) (.word 0x7fffffffffffffff#64)))
       (.ofBits64 (.isub (v# 0) (.shr (.xor (v# 1) (v# 0)) 63)))

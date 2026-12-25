@@ -3,7 +3,7 @@
 #define MATHRI_INLINE_GAM64_TG_TINY_X4_H
 #include "../internal.h"
 
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_u64x4 mathri_gam64_tg_tiny_x4(mv_f64x4 p0, mv_mx4 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_u64x4 mathri_gam64_tg_tiny_x4(mv_f64x4 x, mv_mx4 act) {
   static const mv_u64x4 mv_u64x4_k[12] MATHRI_POOL_ALIGN(12 * sizeof(mv_u64x4)) = {MV_K_u64x4(0), MV_K_u64x4(2045), MV_K_u64x4(UINT64_C(0xffe0000000000000)), MV_K_u64x4(2), MV_K_u64x4(1), MV_K_u64x4(UINT64_C(0x10000000000000)), MV_K_u64x4(UINT64_C(0x3ff0000000000000)), MV_K_u64x4(UINT64_C(0x3fd0000000000000)), MV_K_u64x4(UINT64_C(0xfffffffffffff)), MV_K_u64x4(2096), MV_K_u64x4(2044), MV_K_u64x4(UINT64_C(0x7fffffffffffffff))};
   const mv_u64x4 *k_u64x4 = mv_u64x4_k;
   MATHRI_OPAQUE(k_u64x4);
@@ -11,32 +11,36 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_u64x4 mathri_gam64_tg_tiny_x
   const mv_f64x4 *k_f64x4 = mv_f64x4_k;
   MATHRI_OPAQUE(k_f64x4);
   (void)act;
-  const mv_u64x4 v0 = mv_and_u64x4(mv_bits_f64x4(p0), k_u64x4[11]);
-  const mv_mdx4 v19 = mv_eq_u64x4(mv_shr_u64x4(v0, 52), k_u64x4[0]);
-  const mv_u64x4 v1 = mv_seld_u64x4(v19, mv_bits_f64x4(mv_mul_f64x4(mv_ofbits_u64x4(mv_and_u64x4(mv_bits_f64x4(p0), k_u64x4[11])), k_f64x4[1])), v0);
-  const mv_mdx4 v16 = mv_eq_u64x4(mv_shr_u64x4(v0, 52), k_u64x4[0]);
-  const mv_u64x4 v2 = mv_sub_u64x4(mv_seld_u64x4(v16, k_u64x4[9], k_u64x4[10]), mv_shr_u64x4(v1, 52));
-  const mv_u64x4 v3 = mv_and_u64x4(v1, k_u64x4[8]);
-  const mv_mdx4 v4 = mv_eq_u64x4(v3, k_u64x4[0]);
-  const mv_mdx4 v5 = mv_and_mdx4(mv_widen_mx4(act), v4);
-  const mv_mdx4 v6 = mv_andn_mdx4(mv_widen_mx4(act), v4);
-  mv_u64x4 v15 = mv_zero_u64x4();
-  if (mv_any_mdx4(v5)) {
-    const mv_mdx4 v7 = mv_ult_u64x4(k_u64x4[1], v2);
-    v15 = mv_seld_u64x4(v7, k_u64x4[2], mv_sub_u64x4(mv_shl_u64x4(mv_add_u64x4(v2, k_u64x4[3]), 53), mv_xor_u64x4(mv_shr_u64x4(mv_bits_f64x4(p0), 63), k_u64x4[4])));
+  // Cell of |Gamma(x)| ~ 1/|x| for tiny |x|: a = bits of |x|, normalized if subnormal (u),
+  // j = the biased exponent of the result, f = the significand field of u.
+  const mv_u64x4 a = mv_and_u64x4(mv_bits_f64x4(x), k_u64x4[11]);
+  const mv_mdx4 v14 = mv_eq_u64x4(mv_shr_u64x4(a, 52), k_u64x4[0]);
+  const mv_u64x4 u = mv_seld_u64x4(v14, mv_bits_f64x4(mv_mul_f64x4(mv_ofbits_u64x4(mv_and_u64x4(mv_bits_f64x4(x), k_u64x4[11])), k_f64x4[1])), a);
+  const mv_mdx4 v11 = mv_eq_u64x4(mv_shr_u64x4(a, 52), k_u64x4[0]);
+  const mv_u64x4 j = mv_sub_u64x4(mv_seld_u64x4(v11, k_u64x4[9], k_u64x4[10]), mv_shr_u64x4(u, 52));
+  const mv_u64x4 f = mv_and_u64x4(u, k_u64x4[8]);
+  // f = 0: x is a power of 2; else k comes from the reciprocal of the significand. j > 2045
+  // overflows.
+  const mv_mdx4 v0 = mv_eq_u64x4(f, k_u64x4[0]);
+  const mv_mdx4 v1 = mv_and_mdx4(mv_widen_mx4(act), v0);
+  const mv_mdx4 v2 = mv_andn_mdx4(mv_widen_mx4(act), v0);
+  mv_u64x4 v10 = mv_zero_u64x4();
+  if (mv_any_mdx4(v1)) {
+    const mv_mdx4 v3 = mv_ult_u64x4(k_u64x4[1], j);
+    v10 = mv_seld_u64x4(v3, k_u64x4[2], mv_sub_u64x4(mv_shl_u64x4(mv_add_u64x4(j, k_u64x4[3]), 53), mv_xor_u64x4(mv_shr_u64x4(mv_bits_f64x4(x), 63), k_u64x4[4])));
   }
-  if (mv_any_mdx4(v6)) {
-    const mv_mdx4 v10 = mv_ult_u64x4(k_u64x4[1], v2);
-    const mv_mdx4 v12 = mv_andn_mdx4(v6, v10);
-    mv_u64x4 v14 = mv_zero_u64x4();
-    v14 = k_u64x4[2];
-    if (mv_any_mdx4(v12)) {
-      const mv_u64x4 v13 = mv_sub_u64x4(mv_bits_f64x4(mv_div_f64x4(k_f64x4[0], mv_ofbits_u64x4(mv_or_u64x4(v3, k_u64x4[6])))), k_u64x4[7]);
-      v14 = mv_seld_u64x4(v10, v14, mv_add_u64x4(mv_shl_u64x4(v2, 53), mv_sub_u64x4(mv_add_u64x4(v13, v13), mv_shr_u64x4(mv_sub_u64x4(k_u64x4[0], mv_mul_u64x4(v13, mv_or_u64x4(v3, k_u64x4[5]))), 63))));
+  if (mv_any_mdx4(v2)) {
+    const mv_mdx4 v6 = mv_ult_u64x4(k_u64x4[1], j);
+    const mv_mdx4 v8 = mv_andn_mdx4(v2, v6);
+    mv_u64x4 v9 = mv_zero_u64x4();
+    v9 = k_u64x4[2];
+    if (mv_any_mdx4(v8)) {
+      const mv_u64x4 k = mv_sub_u64x4(mv_bits_f64x4(mv_div_f64x4(k_f64x4[0], mv_ofbits_u64x4(mv_or_u64x4(f, k_u64x4[6])))), k_u64x4[7]);
+      v9 = mv_seld_u64x4(v6, v9, mv_add_u64x4(mv_shl_u64x4(j, 53), mv_sub_u64x4(mv_add_u64x4(k, k), mv_shr_u64x4(mv_sub_u64x4(k_u64x4[0], mv_mul_u64x4(k, mv_or_u64x4(f, k_u64x4[5]))), 63))));
     }
-    v15 = mv_seld_u64x4(v4, v15, v14);
+    v10 = mv_seld_u64x4(v0, v10, v9);
   }
-  return v15;
+  return v10;
 }
 
 #endif

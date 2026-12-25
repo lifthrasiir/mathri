@@ -26,19 +26,21 @@ def acDomIR : Exp [.f64] .bool :=
 
 /-- `(T, X)` below `2^50`, on `[x, …]`. -/
 def acXMIR {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
-  .unpack (.ite (.expect (.lt64 (v# 0) (.f64 wP25)) true)
+  .unpack (names := ["n", "r"]) (.ite (.expect (.lt64 (v# 0) (.f64 wP25)) true)
     -- g: [x, …]
-    (.let_ (.sub64 (v# 0) (.f64 wOne64))
+    (.note (.rem "x < 2^25: x^2 - 1 = (x - 1)*(x + 1) has no cancellation; g = x - 1 is exact") <|
+    .let_ "g" (.sub64 (v# 0) (.f64 wOne64))
     -- p: [g, x, …]
-    (.let_ (.add64 (v# 1) (.f64 wOne64))
+    (.let_ "p" (.add64 (v# 1) (.f64 wOne64))
     -- sh: [p, g, x, …]
-    (.let_ (.mul64 (v# 1) (v# 0))
+    (.note (.rem "sh + sl ~= x^2 - 1 (p plus the error of rounding x + 1)") <|
+    .let_ "sh" (.mul64 (v# 1) (v# 0))
     -- sl: [sh, p, g, x, …]
-    (.let_ (.fma64 (v# 2) (.sub64 (.f64 wOne64) (.sub64 (v# 1) (v# 3)))
+    (.let_ "sl" (.fma64 (v# 2) (.sub64 (.f64 wOne64) (.sub64 (v# 1) (v# 3)))
       (.fma64 (v# 2) (v# 1) (.neg64 (v# 0)))) fsSqrtIR))))
     (.tcons (.f64 wMOne64) (.tcons (v# 0) .tnil)))
   -- X: [r, n, x, …]
-  (.let_ (.add64 (v# 2) (v# 0))
+  (.let_ "X" (.add64 (v# 2) (v# 0))
   -- [X, r, n, x, …]
   (.tcons (.fma64 (v# 2) (.div64 (.f64 wHalfFs) (v# 1)) (.sub64 (v# 1) (.sub64 (v# 0) (v# 3))))
     (.tcons (v# 0) .tnil)))

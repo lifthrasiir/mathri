@@ -108,15 +108,15 @@ def a2pFixEndIR (C : BitVec 64) {Γ : List Ty} {t : Ty}
     (body : Exp (.u64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: Γ) t) :
     Exp (.u64 :: .u64 :: Γ) t :=
   -- [g, f, U, …]
-  .let_ (.iadd (.shr (v# 1) 62) (v# 0))
+  .let_ "g" (.iadd (.shr (v# 1) 62) (v# 0))
   -- [K, g, f, U, …]
-  (.let_ (.ite (.ult (v# 0) (.word 1080#64)) (.word 0#64) (.isub (v# 0) (.word 1079#64)))
+  (.let_ "K" (.ite (.ult (v# 0) (.word 1080#64)) (.word 0#64) (.isub (v# 0) (.word 1079#64)))
   -- [n - 1, K, g, f, U, …]
-  (.let_ (.iadd (.isub (.word C) (v# 2)) (v# 0))
+  (.let_ "" (.iadd (.isub (.word C) (v# 2)) (v# 0))
   -- [s, n - 1, K, g, f, U, …]
-  (.let_ (.ite (.ult (v# 0) (.word 63#64)) (v# 0) (.word 63#64))
+  (.let_ "s" (.ite (.ult (v# 0) (.word 63#64)) (v# 0) (.word 63#64))
   -- [t, s, n - 1, K, g, f, U, …]
-  (.let_ (.shrv (.shr (v# 5) 1) (v# 0)) body))))
+  (.let_ "t" (.shrv (.shr (v# 5) 1) (v# 0)) body))))
 
 /-- `fast` where the low bits of `U` are not all zero, or `slow`. -/
 def a2pFixOrIR {Γ : List Ty} {t : Ty} (slow fast : Exp (FixCtx Γ) t) : Exp (FixCtx Γ) t :=
@@ -125,7 +125,7 @@ def a2pFixOrIR {Γ : List Ty} {t : Ty} (slow fast : Exp (FixCtx Γ) t) : Exp (Fi
 /-- `Mathri.Atanpi.A2pFix.rn`, with underflow (`Flag`) where it is subnormal or zero. -/
 def a2pTinyRnIR {Γ : List Ty} : Exp (FixCtx Γ) .f64 :=
   -- [r, t, s, n - 1, K, …]
-  .let_ (.iadd (.shl (v# 3) 52) (.shr (.iadd (v# 0) (.word 1#64)) 1))
+  .let_ "r" (.iadd (.shl (v# 3) 52) (.shr (.iadd (v# 0) (.word 1#64)) 1))
     (.flag .underflow (.ofBits64 (.or (v# 0) (.word 1#64))) (.ofBits64 (v# 0)))
 
 /-- `U` from `word(p)` and `s`. -/
@@ -138,11 +138,11 @@ def a2pFixUIR {Γ : List Ty} : Exp (.u64 :: .f64 :: Γ) .u64 :=
 def a2pFixMidIR (C : BitVec 64) {Γ : List Ty} {t : Ty} (body : Exp (FixCtx Γ) t) :
     Exp (.f64 :: .f64 :: .f64 :: .f64 :: .u64 :: .f64 :: .bool :: Tiny64Ctx Γ) t :=
   -- [w, s, p, B, A, w1, a1, sub, wb, …]
-  .let_ (.bits64 (v# 1))
+  .let_ "w" (.bits64 (v# 1))
   -- [U, w, s, p, …]
-  (.let_ a2pFixUIR
+  (.let_ "U" a2pFixUIR
   -- [f, U, w, s, p, B, A, w1, a1, sub, wb, …]
-  (.let_ (.isub (.iadd (.shr (v# 6) 52) (.ite (v# 8) (.word 2034#64) (.word 2098#64)))
+  (.let_ "f" (.isub (.iadd (.shr (v# 6) 52) (.ite (v# 8) (.word 2034#64) (.word 2098#64)))
       (.shr (v# 9) 52))
     (a2pFixEndIR C body)))
 
@@ -150,17 +150,17 @@ def a2pFixMidIR (C : BitVec 64) {Γ : List Ty} {t : Ty} (body : Exp (FixCtx Γ) 
 def a2pFixIR (fm : Bool) (C : BitVec 64) {Γ : List Ty} {t : Ty} (body : Exp (FixCtx Γ) t) :
     Exp (Tiny64Ctx Γ) t :=
   -- [sub, wb, wa, b, a]
-  .let_ (.ult (v# 1) (.word 0x0010000000000000#64))
+  .let_ "sub" (.ult (v# 1) (.word 0x0010000000000000#64))
   -- [a1, sub, wb, wa, b, a]
-  (.let_ (.ite (v# 0) (.mul64 (v# 4) (.f64 w2p64)) (v# 4))
+  (.let_ "a1" (.ite (v# 0) (.mul64 (v# 4) (.f64 w2p64)) (v# 4))
   -- [w1, a1, sub, wb, …]
-  (.let_ (.bits64 (v# 0))
+  (.let_ "w1" (.bits64 (v# 0))
   -- [A, w1, a1, sub, wb, …]
-  (.let_ (a2NormIR (v# 0) (.iadd (v# 0) (.word 0x0010000000000000#64)))
+  (.let_ "A" (a2NormIR (v# 0) (.iadd (v# 0) (.word 0x0010000000000000#64)))
   -- [B, A, w1, a1, sub, wb, …]
-  (.let_ (a2NormIR (v# 4) (v# 4))
+  (.let_ "B" (a2NormIR (v# 4) (v# 4))
   -- [s, p, B, A, w1, a1, sub, wb, …]
-  (.unpack (ap64MulSIR fm (a64DivSIR fm (v# 1) (.f64 wZero64) (v# 0)))
+  (.unpack (names := ["p", "s"]) (ap64MulSIR fm (a64DivSIR fm (v# 1) (.f64 wZero64) (v# 0)))
     (a2pFixMidIR C body))))))
 
 section
@@ -287,7 +287,7 @@ theorem a2pTinyRnIR_eval {Γ : List Ty} (C : BitVec 64)
 
 private theorem let_nf {Γ : List Ty} {s t : Ty} (e : Exp Γ s) (b : Exp (s :: Γ) t)
     (he : e.hasFail = false) (ρ : Env Γ) :
-    (Exp.let_ e b).failsP (fun w => ExecFloat.Binary.ofNatBits w) ρ =
+    (Exp.let_ "" e b).failsP (fun w => ExecFloat.Binary.ofNatBits w) ρ =
       b.failsP (fun w => ExecFloat.Binary.ofNatBits w)
         (.cons (e.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ) ρ) := by
   simp [Exp.failsP, Exp.failsP_of_hasFail _ e he]

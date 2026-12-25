@@ -65,23 +65,30 @@ def hkF (X Y : Binary64) : Binary64 :=
 /-- The cold path, of the parameters `[P, Q, s, t]`. -/
 def hkSlowIR : Exp [.u64, .f64, .f64, .f64] .f64 :=
   -- [t, s, Q, P]
+  .note (.rem "r = sqrt(P + Q) is near a midpoint of floats: decide the side exactly.") <|
+  .note (.rem "Below 2^-126 no midpoint is near the true root, so r is already right.") <|
   .ite (.ult (v# 0) (.word wSub)) (.ofBits64 (v# 0))
   -- mb: [mb, t, s, Q, P]
-  (.let_ (.iadd (.shl (.shr (v# 0) 29) 29) (.word 0x10000000#64))
+  (.note (.rem "mb: bits of the midpoint m nearest r (low 29 bits = 2^28).") <|
+   .let_ "mb" (.iadd (.shl (.shr (v# 0) 29) 29) (.word 0x10000000#64))
   -- d: [d, mb, t, s, Q, P]
-  (.let_ (.sub64 (.mul64 (.ofBits64 (v# 0)) (.ofBits64 (v# 0))) (v# 2))
+  (.note (.rem "sign of X^2 + Y^2 - m^2 = sl - d, with sl = X^2 + Y^2 - s (Fast2Sum) and") <|
+   .note (.rem "d = m^2 - s, both exact.") <|
+   .let_ "d" (.sub64 (.mul64 (.ofBits64 (v# 0)) (.ofBits64 (v# 0))) (v# 2))
   -- c: [c, d, mb, t, s, Q, P]
-  (.let_ (.ult (.bits64 (v# 5))
+  (.let_ "c" (.ult (.bits64 (v# 5))
       (.bits64 (v# 4)))
   -- sl: [sl, c, d, mb, t, s, Q, P]
-  (.let_ (.sub64 (.ite (v# 0) (v# 6)
+  (.let_ "sl" (.sub64 (.ite (v# 0) (v# 6)
         (v# 5))
       (.sub64 (v# 4)
         (.ite (v# 0) (v# 5)
           (v# 6))))
   -- we: [we, sl, c, d, mb, t, s, Q, P]
-  (.let_ (.bits64 (.sub64 (v# 0) (v# 2)))
-    (.ite (.ult (.and (v# 0) (.word 0x7fffffffffffffff#64)) (.word 1#64))
+  (.let_ "we" (.bits64 (.sub64 (v# 0) (v# 2)))
+    (.note (.rem "Tie: m itself; else move m by one double toward the true root, so that the") <|
+     .note (.rem "rounding to float goes the right way.") <|
+     .ite (.ult (.and (v# 0) (.word 0x7fffffffffffffff#64)) (.word 1#64))
       (.ofBits64 (v# 4))
       (.ite (.ult (v# 0) (.word 0x8000000000000000#64))
         (.ofBits64 (.iadd (v# 4) (.word 1#64)))
@@ -90,15 +97,20 @@ def hkSlowIR : Exp [.u64, .f64, .f64, .f64] .f64 :=
 /-- The kernel, of the parameters `[X, Y]`. -/
 def hkIR : Exp [.f64, .f64] .f64 :=
   -- [Y, X]; P: [P, Y, X]
-  .let_ (.mul64 (v# 1) (v# 1))
+  .note (.rem "A double z rounding to float like h = sqrt(X^2 + Y^2). P and Q are exact,") <|
+  .note (.rem "so r = sqrt(RN(P + Q)) is within 1.5*2^-53*h of h.") <|
+  .let_ "P" (.mul64 (v# 1) (v# 1))
   -- Q: [Q, P, Y, X]
-  (.let_ (.mul64 (v# 1) (v# 1))
+  (.let_ "Q" (.mul64 (v# 1) (v# 1))
   -- s: [s, Q, P, Y, X]
-  (.let_ (.add64 (v# 1) (v# 0))
+  (.let_ "s" (.add64 (v# 1) (v# 0))
   -- t: [t, s, Q, P, Y, X]
-  (.let_ (.bits64 (.sqrt64 (v# 0)))
-    (.ite (.ult (.and (.iadd (v# 0) (.word wNear)) (.word 0x1fffffff#64)) (.word 5#64))
-      (.call (ps := [.f64, .f64, .f64, .u64]) "hypotf_mid" .cold hkSlowIR
+  (.let_ "t" (.bits64 (.sqrt64 (v# 0)))
+    (.note (.rem "Only if the low 29 bits of r are within 2 of 2^28 can a midpoint of floats") <|
+     .note (.rem "lie between r and h.") <|
+     .ite (.ult (.and (.iadd (v# 0) (.word wNear)) (.word 0x1fffffff#64)) (.word 5#64))
+      (.call (ps := [.f64, .f64, .f64, .u64]) (params := ["P", "Q", "s", "t"])
+        "hypotf_mid" .cold hkSlowIR
         (.tcons (v# 3)
           (.tcons (v# 2)
             (.tcons (v# 1) (.tcons (v# 0) .tnil)))))
@@ -106,7 +118,8 @@ def hkIR : Exp [.f64, .f64] .f64 :=
 
 /-- The kernel as a call, on two binary64 expressions. -/
 def hkCall {Γ : List Ty} (X Y : Exp Γ .f64) : Exp Γ .f64 :=
-  .call (ps := [.f64, .f64]) "hypotf_ker" .hot hkIR (.tcons X (.tcons Y .tnil))
+  .call (ps := [.f64, .f64]) (params := ["X", "Y"]) "hypotf_ker" .hot hkIR
+    (.tcons X (.tcons Y .tnil))
 
 theorem hkSlowIR_eval (P Q s : Binary64) (t : BitVec 64) :
     hkSlowIR.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons t (.cons s (.cons Q (.cons P .nil)))) =

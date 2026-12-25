@@ -55,23 +55,27 @@ variable {Γ : List Ty}
 /-- `arcsin a`, on `[a, …]`; the tail a call `name`, the polynomial a call `pname`. -/
 def pnAsinKGIR (nf : Bool) (name pname : String) (pB : Exp [.f64] .f64) : Exp (.f64 :: Γ) .f64 :=
   -- [lo, a]
-  .let_ (.ult (.bits64 (v# 0)) (.word 0x3fe0000000000000#64))
+  .note (.rem "arcsin a for 2^-26 <= a < 1. Below 1/2: w = a^2 and ku = a. From 1/2 up: arcsin") <|
+  .note (.rem "a = pi/2 - 2*arcsin(sqrt(w)) with w = (1 - a)/2 (exact), ku = -2*sqrt(w). Arms") <|
+  .note (.rem "are selected.") <|
+  .let_ "lo" (.ult (.bits64 (v# 0)) (.word 0x3fe0000000000000#64))
   -- [wA, lo, a]
-  (.let_ (.mul64 (v# 1) (v# 1))
+  (.let_ "wA" (.mul64 (v# 1) (v# 1))
   -- [wB, wA, lo, a]
-  (.let_ (.mul64 (.sub64 (.f64 wOne64) (v# 2)) (.f64 wHalf64))
+  (.let_ "wB" (.mul64 (.sub64 (.f64 wOne64) (v# 2)) (.f64 wHalf64))
   -- [w, wB, wA, lo, a]
-  (.let_ (.ite (v# 2) (v# 1) (v# 0))
+  (.let_ "w" (.ite (v# 2) (v# 1) (v# 0))
   -- [zh, w, wB, wA, lo, a]
-  (.let_ (.sqrt64 (v# 1))
+  (.let_ "zh" (.sqrt64 (v# 1))
   -- [k2, zh, w, wB, wA, lo, a]
-  (.let_ (.mul64 (v# 0) (.f64 wMTwo64))
+  (.let_ "k2" (.mul64 (v# 0) (.f64 wMTwo64))
   -- [ku, k2, zh, w, wB, wA, lo, a]
-  (.let_ (.ite (v# 5) (v# 6) (v# 0))
+  (.note (.rem "Select ku and the constant ch + cl (0 or pi/2) for the shared tail.") <|
+  .let_ "ku" (.ite (v# 5) (v# 6) (v# 0))
   -- [ch, ku, k2, zh, w, wB, wA, lo, a]
-  (.let_ (.ite (v# 6) (.f64 wZero64) (.f64 wPI2h))
+  (.let_ "ch" (.ite (v# 6) (.f64 wZero64) (.f64 wPI2h))
   -- [cl, ch, ku, k2, zh, w, wB, wA, lo, a]
-  (.let_ (.ite (v# 7) (.f64 wZero64) (.f64 wPI2l))
+  (.let_ "cl" (.ite (v# 7) (.f64 wZero64) (.f64 wPI2l))
   (pnTailGIR nf name pname pB (v# 5) (v# 2) (v# 1) (v# 0))))))))))
 
 end
