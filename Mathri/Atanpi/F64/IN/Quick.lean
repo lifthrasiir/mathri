@@ -39,17 +39,17 @@ def quickInF (lo len Kw : BitVec 64) (P : Binary64 → Binary64 × Binary64)
 /-- The program: `P` on `[|x|'s word, x's word, x]`, `S` the program of the slow path. -/
 def quickInIR (lo len Kw : BitVec 64) (P : Exp [.u64, .u64, .f64] (.tup [.f64, .f64])) 
     (S : {Γ : List Ty} → Exp Γ .f64 → Exp Γ (.tup [.f64, .f64])) : Exp [.f64] (.tup [.f64, .f64]) :=
-  .let_ "" (.bits64 (v# 0))
-  (.let_ "" (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .let_ "ux" (.bits64 (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.expect (.ult (.isub (v# 0) (.word lo)) (.word len)) true)
     -- [L, s, ax, ux, x], then [hi, lo, w, L, s, ax, ux, x]
-    (.unpack P (nbrABIR Kw (.succ .zero) (.succ .zero) .zero (S (v# 7))))
+    (.unpack (names := ["s", "L"]) P (nbrABIR Kw (.succ .zero) (.succ .zero) .zero (S (v# 7))))
     (S (v# 2))))
 
 /-- The pair of a kernel with the sign of `x`, whose word is variable 2 of the kernel's scope. -/
 def sgnPairIR {Γ : List Ty} {t s : Ty} (k : Exp (t :: s :: .u64 :: Γ) (.tup [.f64, .f64])) :
     Exp (t :: s :: .u64 :: Γ) (.tup [.f64, .f64]) :=
-  .unpack k (.tcons (a64SgnIR (v# 1) (v# 4)) (.tcons (a64SgnIR (v# 0) (v# 4)) .tnil))
+  .unpack (names := ["s", "L"]) k (.tcons (a64SgnIR (v# 1) (v# 4)) (.tcons (a64SgnIR (v# 0) (v# 4)) .tnil))
 
 theorem sgnPairIR_eval {Γ : List Ty} {t s : Ty} (pool : Nat → Binary32)
     {k : Exp (t :: s :: .u64 :: Γ) (.tup [.f64, .f64])} {a : t.denote} {b : s.denote} {x : Binary64}

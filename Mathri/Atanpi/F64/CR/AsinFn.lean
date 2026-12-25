@@ -66,7 +66,7 @@ def ap64SelUIR (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64)
   -- [l, h, ux, …]
   .unpack (names := ["h", "l"]) k
   -- [e, l, h, ux, …]
-  (.let_ "e" (.note (.rem "Ziv test: h + (l - e) and h + (l + e), e = l*2^-62, must round alike.")
+  (.let_ "e" (.note (.rem "Ziv test: h + (l - e) and h + (l + e), e = h*2^-62, must round alike.")
       (.mul64 (v# 1) (.f64 wE62)))
   -- [lb, e, l, h, ux, …]
   (.let_ "lb" (.add64 (v# 2) (.sub64 (v# 1) (v# 0)))
@@ -74,7 +74,7 @@ def ap64SelUIR (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64)
   (.let_ "ub" (.add64 (v# 3) (.add64 (v# 2) (v# 1)))
   (.ite (.ult (.word 0#64) (.xor (.bits64 (v# 1)) (.bits64 (v# 0))))
     (.note (.rem "They differ: the accurate path.") <|
-      .let_ "" (v# 5) (acc _))
+      .let_ "ux" (v# 5) (acc _))
     (v# 1)))))
 
 end
@@ -85,10 +85,10 @@ def asinpiColdIR (D : ArcAccData) (z : Bool := false) : Exp [.u64] .f64 :=
   -- [ax, ux]
   .let_ "ax" (.note (.rem "Accurate asin(x)/pi.") (.and (v# 0) (.word 0x7fffffffffffffff#64)))
   (.ite (.ult (v# 0) (.word (BitVec.ofNat 64 wTiny60)))
-    (.let_ "" (v# 1) (.let_ "r"
+    (.let_ "ux" (v# 1) (.let_ "r"
       (.note (.rem "Below 2^-60 asin(x)/pi = x/pi to 2^-121: the tiny path of atan(x)/pi.")
         (tinyIR z _)) (.flag .underflow (v# 0) (v# 0))))
-    (.let_ "" (v# 1) (asinpiAccIR D _ z)))
+    (.let_ "ux" (v# 1) (asinpiAccIR D _ z)))
 
 /-- The cold accurate path of `acospi` on the word on top of its context. -/
 def acospiColdIR (D : ArcAccData) (z : Bool := false) : Exp [.u64] .f64 :=
@@ -118,7 +118,7 @@ def acospi64CRIR (fm : Bool) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) : 
   (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (v# 0) (.word 0x3ff0000000000000#64))
     (.ite (.ult (v# 0) (.word 0x3c80000000000000#64)) (.f64 wHalf64)
-      (.let_ "" (v# 1) (ap64SelUIR acc (ap64MulZIR fm (.let_ "a"
+      (.let_ "ux" (v# 1) (ap64SelUIR acc (ap64MulZIR fm (.let_ "a"
         (.note (.rem "Fast acos(x)/pi as a double-double, then Ziv's test.") (.ofBits64 (v# 1)))
         (sqAcosCRIR fm))))))
     (.ite (.ult (v# 0) (.word 0x3ff0000000000001#64))

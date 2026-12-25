@@ -90,7 +90,8 @@ def akFIR (h : Bool) (fB : Exp [.f64] .f64) (fname : String) : Exp (.f64 :: .f64
 /-- `asinpi` for a kernel without `ml`, on `[a, …]`. -/
 def asinpiArcFIR (h : Bool) (fB : Exp [.f64] .f64) (fname : String) : Exp (.f64 :: Γ) .f64 :=
   -- [oma, a]
-  .let_ "oma" (.sub64 (.f64 wOne64) (v# 0))
+  .let_ "oma" (.note (.rem "asin(a)/pi = C + m*F(w): m = a, w = a^2 below 1/2; m = -sqrt(2(1 - a)), w = (1 - a)/2.")
+      (.sub64 (.f64 wOne64) (v# 0)))
   -- [m0, oma, a]
   (.let_ "m0" (.sqrt64 (.add64 (v# 0) (v# 0)))
   -- [wA, m0, oma, a]
@@ -110,7 +111,8 @@ def asinpiArcFIR (h : Bool) (fB : Exp [.f64] .f64) (fname : String) : Exp (.f64 
 /-- `acospi` for a kernel without `ml`, on `[a, x, …]`. -/
 def acospiArcFIR (h : Bool) (fB : Exp [.f64] .f64) (fname : String) : Exp (.f64 :: .f64 :: Γ) .f64 :=
   -- [oma, a, x]
-  .let_ "oma" (.sub64 (.f64 wOne64) (v# 0))
+  .let_ "oma" (.note (.rem "acos(x)/pi = C + m*F(w): m = -x, w = x^2 below 1/2; m = +-sqrt(2(1 - a)), w = (1 - a)/2.")
+      (.sub64 (.f64 wOne64) (v# 0)))
   -- [m0, oma, a, x]
   (.let_ "m0" (.sqrt64 (.add64 (v# 0) (v# 0)))
   -- [wA, m0, oma, a, x]
@@ -137,7 +139,8 @@ def acospiArcFIR (h : Bool) (fB : Exp [.f64] .f64) (fname : String) : Exp (.f64 
 def akGIR (pB : Exp [.f64] .f64) (pname : String) :
     Exp (.f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64 :=
   -- [g, C, ml, m, w]
-  .let_ "g" (.call (ps := [.f64]) pname .hot pB (.tcons (v# 3) .tnil))
+  .let_ "g" (.note (.rem "C + (m + ml)/pi + m*g(w): p + pl = m/pi, s = C + p; the rest is added last.")
+      (.call (ps := [.f64]) pname .hot pB (.tcons (v# 3) .tnil)))
   -- [p, g, C, ml, m, w]
   (.let_ "p" (.mul64 (v# 3) (.f64 wIPh))
   -- [pl, p, g, C, ml, m, w]
@@ -152,7 +155,8 @@ def akGIR (pB : Exp [.f64] .f64) (pname : String) :
 def asinpiSelIR (ker : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 ::
     .f64 :: .f64 :: .f64 :: Γ) .f64) : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64 :=
   -- [wA, ml0, m0, q, oma, a]
-  .let_ "wA" (.mul64 (v# 4) (v# 4))
+  .let_ "wA" (.note (.rem "asin: below 1/2 m = a, w = a^2, C = 0; from there m = -sqrt, w = (1 - a)/2, C = 1/2.")
+      (.mul64 (v# 4) (v# 4)))
   -- [wB, wA, ml0, m0, q, oma, a]
   (.let_ "wB" (.mul64 (v# 4) (.f64 wHalf64))
   -- [nm, wB, wA, ml0, m0, q, oma, a]
@@ -177,7 +181,8 @@ def acospiSelIR (ker : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64
     .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64) :
     Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64 :=
   -- [wA, ml0, m0, q, oma, a, x]
-  .let_ "wA" (.mul64 (v# 4) (v# 4))
+  .let_ "wA" (.note (.rem "acos: below 1/2 m = -x, w = x^2, C = 1/2; from there m = +-sqrt, w = (1 - a)/2, C = 0 or 1.")
+      (.mul64 (v# 4) (v# 4)))
   -- [wB, wA, ml0, m0, q, oma, a, x]
   (.let_ "wB" (.mul64 (v# 4) (.f64 wHalf64))
   -- [nm0, wB, wA, ml0, m0, q, oma, a, x]
@@ -209,7 +214,8 @@ end
 
 /-- `acospi` off `[2^-55, 1)`: `1/2` for a tiny `x`, `±1`, NaN, on `[|x|'s word, x's word, x]`. -/
 def acospiOutIR : Exp [.u64, .u64, .f64] .f64 :=
-  .ite (.ult (v# 0) (.word 0x3c80000000000000#64)) (.f64 wHalf64)
+  .ite (.note (.rem "|x| < 2^-55: 1/2. x = 1 gives 0, x = -1 gives 1; |x| > 1 and NaN give NaN.")
+      (.ult (v# 0) (.word 0x3c80000000000000#64))) (.f64 wHalf64)
     (.ite (.expect (.ult (v# 0) (.word 0x3ff0000000000001#64)) true)
       (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.f64 wZero64) (.f64 wOne64))
       (.flag .invalid (v# 2) (.ofBits64 (.word 0x7ff8000000000000#64))))
@@ -217,12 +223,12 @@ def acospiOutIR : Exp [.u64, .u64, .f64] .f64 :=
 /-- `acospi` around the core `K` on `[a, x, |x|'s word, x's word, x]`, on constants in the SPMD lanes
 off its range. -/
 def quickAcospiIR (K : Exp [.f64, .f64, .u64, .u64, .f64] .f64) : Exp [.f64] .f64 :=
-  .let_ "" (.bits64 (v# 0))
-  (.let_ "" (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .let_ "ux" (.note (.rem "acos(x)/pi for 2^-55 <= |x| < 1.") (.bits64 (v# 0)))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.expect (.ult (.isub (v# 0) (.word 0x3c80000000000000#64)) (.word 0x0370000000000000#64)) true)
-    (.let_ "" (.ite (.ult (.isub (v# 0) (.word 0x3c80000000000000#64)) (.word 0x0370000000000000#64)) (v# 2)
+    (.let_ "x" (.ite (.ult (.isub (v# 0) (.word 0x3c80000000000000#64)) (.word 0x0370000000000000#64)) (v# 2)
       (.f64 0x3c80000000000000))
-    (.let_ "" (.ofBits64 (.ite (.ult (.isub (v# 1) (.word 0x3c80000000000000#64))
+    (.let_ "a" (.ofBits64 (.ite (.ult (.isub (v# 1) (.word 0x3c80000000000000#64))
       (.word 0x0370000000000000#64)) (v# 1) (.word 0x3c80000000000000#64))) K))
     acospiOutIR))
 
@@ -320,8 +326,8 @@ private theorem coreArgs_eval {lo len : BitVec 64} {c : Nat} {K : Exp [.f64, .f6
     {k : Binary64 → Binary64 → Binary64} (pool : Nat → Binary32)
     (hK : ∀ (a x : Binary64) (ρ : Env [.u64, .u64, .f64]), K.evalP pool (.cons a (.cons x ρ)) = k a x)
     (w u : BitVec 64) (x : Binary64) (h : (w - lo).toNat < len.toNat) :
-    (Exp.let_ "" (.ite (.ult (.isub (v# 0) (.word lo)) (.word len)) (v# 2) (.f64 c))
-      (.let_ "" (.ofBits64 (.ite (.ult (.isub (v# 1) (.word lo)) (.word len)) (v# 1) (.word lo))) K)).evalP
+    (Exp.let_ "x" (.ite (.ult (.isub (v# 0) (.word lo)) (.word len)) (v# 2) (.f64 c))
+      (.let_ "a" (.ofBits64 (.ite (.ult (.isub (v# 1) (.word lo)) (.word len)) (v# 1) (.word lo))) K)).evalP
       pool (.cons w (.cons u (.cons x .nil))) = k (d64 w.toNat) x := by
   rw [a64let_eval, a64let_eval, hK]
   refine congrArg₂ (fun (v : BitVec 64) y => k (d64 v.toNat) y) ?_ ?_
