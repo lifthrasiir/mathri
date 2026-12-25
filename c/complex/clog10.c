@@ -38,8 +38,7 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_clog_sum5_1(doubl
   const double v9 = v6 + p4;
   const double v10 = v9 - v6;
   const double v11 = v6 - (v9 - v10) + (p4 - v10);
-  const double v12 = mathri_clog_sum5_0(v2, v5, v8, v11, v9);
-  return v12;
+  return mathri_clog_sum5_0(v2, v5, v8, v11, v9);
 }
 
 static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_clog_sum5_2(double p0, double p1, double p2, double p3, double p4) {
@@ -56,8 +55,7 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_clog_sum5_2(doubl
   const double v9 = v6 + p4;
   const double v10 = v9 - v6;
   const double v11 = v6 - (v9 - v10) + (p4 - v10);
-  const double v12 = mathri_clog_sum5_1(v2, v5, v8, v11, v9);
-  return v12;
+  return mathri_clog_sum5_1(v2, v5, v8, v11, v9);
 }
 
 static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_clog_sum5_3(double p0, double p1, double p2, double p3, double p4) {
@@ -74,8 +72,7 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_clog_sum5_3(doubl
   const double v9 = v6 + p4;
   const double v10 = v9 - v6;
   const double v11 = v6 - (v9 - v10) + (p4 - v10);
-  const double v12 = mathri_clog_sum5_2(v2, v5, v8, v11, v9);
-  return v12;
+  return mathri_clog_sum5_2(v2, v5, v8, v11, v9);
 }
 
 static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_clog_sum5_4(double p0, double p1, double p2, double p3, double p4) {
@@ -92,8 +89,7 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_clog_sum5_4(doubl
   const double v9 = v6 + p4;
   const double v10 = v9 - v6;
   const double v11 = v6 - (v9 - v10) + (p4 - v10);
-  const double v12 = mathri_clog_sum5_3(v2, v5, v8, v11, v9);
-  return v12;
+  return mathri_clog_sum5_3(v2, v5, v8, v11, v9);
 }
 
 static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_clog_sum5_5(double p0, double p1, double p2, double p3, double p4) {
@@ -110,17 +106,18 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_clog_sum5_5(doubl
   const double v9 = v6 + p4;
   const double v10 = v9 - v6;
   const double v11 = v6 - (v9 - v10) + (p4 - v10);
-  const double v12 = mathri_clog_sum5_4(v2, v5, v8, v11, v9);
-  return v12;
+  return mathri_clog_sum5_4(v2, v5, v8, v11, v9);
 }
 
 static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_clog_dk(double p0, double p1, double p2) {
   MATHRI_FP_EXCEPT
-  const double v0 = mathri_double(((mathri_bits64(p0) + 0x4000000) >> 27) << 27);
-  const double v1 = mathri_double(((mathri_bits64(p1) + 0x4000000) >> 27) << 27);
-  const double v2 = p0 - v0;
-  const double v3 = p1 - v1;
-  return v0 * v1 - p2 + (v0 * v3 + v2 * v1) + v2 * v3;
+  // Dekker's product without FMA: the error a*b - p of p = RN(a*b). a and b are split into
+  // 26-bit heads (ah, bh) and tails (al, bl).
+  const double ah = mathri_double(((mathri_bits64(p0) + 0x4000000) >> 27) << 27);
+  const double bh = mathri_double(((mathri_bits64(p1) + 0x4000000) >> 27) << 27);
+  const double al = p0 - ah;
+  const double bl = p1 - bh;
+  return ah * bh - p2 + (ah * bl + al * bh) + al * bl;
 }
 
 static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_clog_near(double p0, double p1) {
@@ -130,24 +127,20 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_clog_near(double 
   MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
   const double kd1 = k_f64[1];
-  const double v0 = p0 + p0;
-  const double v1 = p1 * p1;
-  const double v10 = mathri_clog_dk(p1, p1, v1);
-  const double v2 = v10;
-  const double v3 = p0 * p0;
+  const double D = p0 + p0;
+  const double p2 = p1 * p1;
+  const double e2 = mathri_clog_dk(p1, p1, p2);
+  const double v0 = p0 * p0;
   if (mathri_negd_ltd(p0, 0.0, p0) < kd0) {
-    const double v4 = mathri_clog_sum3(v0, v1, v2);
-    return v4 + v3;
+    const double v1 = mathri_clog_sum3(D, p2, e2);
+    return v1 + v0;
   } else {
-    const double v9 = mathri_clog_dk(p0, p0, v3);
-    const double v5 = v9;
-    const double v8 = mathri_clog_sum5_2(v0, v1, v3, v2, v5);
-    const double v6 = v8;
-    if (mathri_negd_ltd(v6, 0.0, v6) < kd1) {
-      const double v7 = mathri_clog_sum5_5(v0, v1, v3, v2, v5);
-      return v7;
+    const double v2 = mathri_clog_dk(p0, p0, v0);
+    const double r = mathri_clog_sum5_2(D, p2, v0, e2, v2);
+    if (mathri_negd_ltd(r, 0.0, r) < kd1) {
+      return mathri_clog_sum5_5(D, p2, v0, e2, v2);
     } else {
-      return v6;
+      return r;
     }
   }
 }
@@ -169,9 +162,9 @@ static MATHRI_NOINLINE struct mathri_c64 mathri_impl_clog10_pe3(double x, double
   const double v21 = mathri_atan2_cr(y, v0);
   const double v1 = v21 * kd5;
   double v20;
-  if (mathri_bits64(mathri_fabs(x)) < UINT64_C(0x7ff0000000000000)) {
+  if (mathri_abits64(x) < UINT64_C(0x7ff0000000000000)) {
     double v19;
-    if (mathri_bits64(mathri_fabs(y)) < UINT64_C(0x7ff0000000000000)) {
+    if (mathri_abits64(y) < UINT64_C(0x7ff0000000000000)) {
       const double v2 = mathri_negd_ltd(v0, 0.0, v0);
       const double v3 = mathri_negd_ltd(y, 0.0, y);
       const double v4 = mathri_maxd(v2, v3);
@@ -187,8 +180,7 @@ static MATHRI_NOINLINE struct mathri_c64 mathri_impl_clog10_pe3(double x, double
           const double v8 = mathri_log10_cr(v7);
           v17 = 0x1p-1 * v8 + (-kd2);
         } else {
-          const double v16 = mathri_clog_norm(v0, y);
-          const double v9 = v16;
+          const double v9 = mathri_clog_norm(v0, y);
           double v15;
           if (0x1p-1 < v9) {
             double v13;
@@ -211,11 +203,11 @@ static MATHRI_NOINLINE struct mathri_c64 mathri_impl_clog10_pe3(double x, double
       }
       v19 = v18;
     } else {
-      v19 = mathri_seld_eq64(mathri_bits64(mathri_fabs(y)), UINT64_C(0x7ff0000000000000), mathri_double(UINT64_C(0x7ff0000000000000)), v1);
+      v19 = mathri_seld_eq64(mathri_abits64(y), UINT64_C(0x7ff0000000000000), mathri_double(UINT64_C(0x7ff0000000000000)), v1);
     }
     v20 = v19;
   } else {
-    v20 = mathri_seld_eq64(mathri_bits64(mathri_fabs(x)), UINT64_C(0x7ff0000000000000), mathri_double(UINT64_C(0x7ff0000000000000)), mathri_seld_eq64(mathri_bits64(mathri_fabs(y)), UINT64_C(0x7ff0000000000000), mathri_double(UINT64_C(0x7ff0000000000000)), v1));
+    v20 = mathri_seld_eq64(mathri_abits64(x), UINT64_C(0x7ff0000000000000), mathri_double(UINT64_C(0x7ff0000000000000)), mathri_seld_eq64(mathri_abits64(y), UINT64_C(0x7ff0000000000000), mathri_double(UINT64_C(0x7ff0000000000000)), v1));
   }
   return (struct mathri_c64){ v20, v1 };
 }

@@ -11,21 +11,19 @@ static MATHRI_UNUSED struct mathri_cexpm1f_d_r mathri_cexpm1f_d(double p0, doubl
   MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
   const double kd1 = k_f64[1];
-  if (mathri_expect(mathri_bits64(mathri_fabs(p1)) < UINT64_C(0x7ff0000000000000), 1)) {
-    if (mathri_expect(mathri_bits64(mathri_fabs(p1)) == 0, 0)) {
+  if (mathri_expect(mathri_abits64(p1) < UINT64_C(0x7ff0000000000000), 1)) {
+    if (mathri_expect(mathri_abits64(p1) == 0, 0)) {
       const double v0 = mathri_expm1_cr(p0);
       return (struct mathri_cexpm1f_d_r){ v0, p1 };
     } else {
       const double v1 = mathri_cos_cr(p1);
       const double v2 = mathri_sin_cr(p1);
-      if (mathri_expect(mathri_bits64(mathri_fabs(p0)) < UINT64_C(0x7ff0000000000000), 1)) {
+      if (mathri_expect(mathri_abits64(p0) < UINT64_C(0x7ff0000000000000), 1)) {
         if (mathri_expect(kd0 < p0, 0)) {
-          const double v4 = mathri_exp_cr(p0 * 0x1p-1);
-          const double v3 = v4;
+          const double v3 = mathri_exp_cr(p0 * 0x1p-1);
           return (struct mathri_cexpm1f_d_r){ v3 * v1 * v3, v3 * v2 * v3 };
         } else {
-          const double v8 = mathri_exp_cr(p0);
-          const double v5 = v8;
+          const double v5 = mathri_exp_cr(p0);
           double v7;
           if (v1 < 0.0) {
             v7 = v5 * v1 - 0x1p0;
@@ -52,7 +50,7 @@ static MATHRI_UNUSED struct mathri_cexpm1f_d_r mathri_cexpm1f_d(double p0, doubl
       return (struct mathri_cexpm1f_d_r){ -0x1p0, 0.0 };
     } else {
       const double v9 = p1 - p1;
-      return (struct mathri_cexpm1f_d_r){ mathri_seld_lt64(mathri_bits64(mathri_fabs(p0)), UINT64_C(0x7ff0000000000000), v9, p0), v9 };
+      return (struct mathri_cexpm1f_d_r){ mathri_seld_lt64(mathri_abits64(p0), UINT64_C(0x7ff0000000000000), v9, p0), v9 };
     }
   }
 }
@@ -61,8 +59,8 @@ MATHRI_RM_RETRYR2(static MATHRI_NOINLINE, struct mathri_c32, float, mathri_impl_
 static MATHRI_NOINLINE struct mathri_c32 mathri_impl_cexpm1f_pn0(float x, float y) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_cexpm1f_pn0, x, y);
-  const struct mathri_cexpm1f_d_r v0 = mathri_cexpm1f_d(mathri_f2d(x), mathri_f2d(y));
-  return (struct mathri_c32){ mathri_d2f(v0.r0), mathri_d2f(v0.r1) };
+  const struct mathri_cexpm1f_d_r res = mathri_cexpm1f_d(mathri_f2d(x), mathri_f2d(y));
+  return (struct mathri_c32){ mathri_d2f(res.r0), mathri_d2f(res.r1) };
 }
 
 MATHRI_CGRID32_pn0(MATHRI_CDEF32, cexpm1f, mathri_impl_cexpm1f_pn0)

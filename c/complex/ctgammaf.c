@@ -75,8 +75,7 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_clog_sum5_1(doubl
   const double v9 = v6 + p4;
   const double v10 = v9 - v6;
   const double v11 = v6 - (v9 - v10) + (p4 - v10);
-  const double v12 = mathri_clog_sum5_0(v2, v5, v8, v11, v9);
-  return v12;
+  return mathri_clog_sum5_0(v2, v5, v8, v11, v9);
 }
 
 static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_clog_sum5_2(double p0, double p1, double p2, double p3, double p4) {
@@ -93,8 +92,7 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_clog_sum5_2(doubl
   const double v9 = v6 + p4;
   const double v10 = v9 - v6;
   const double v11 = v6 - (v9 - v10) + (p4 - v10);
-  const double v12 = mathri_clog_sum5_1(v2, v5, v8, v11, v9);
-  return v12;
+  return mathri_clog_sum5_1(v2, v5, v8, v11, v9);
 }
 
 static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_clog_sum5_3(double p0, double p1, double p2, double p3, double p4) {
@@ -111,8 +109,7 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_clog_sum5_3(doubl
   const double v9 = v6 + p4;
   const double v10 = v9 - v6;
   const double v11 = v6 - (v9 - v10) + (p4 - v10);
-  const double v12 = mathri_clog_sum5_2(v2, v5, v8, v11, v9);
-  return v12;
+  return mathri_clog_sum5_2(v2, v5, v8, v11, v9);
 }
 
 static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_clog_sum5_4(double p0, double p1, double p2, double p3, double p4) {
@@ -129,8 +126,7 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_clog_sum5_4(doubl
   const double v9 = v6 + p4;
   const double v10 = v9 - v6;
   const double v11 = v6 - (v9 - v10) + (p4 - v10);
-  const double v12 = mathri_clog_sum5_3(v2, v5, v8, v11, v9);
-  return v12;
+  return mathri_clog_sum5_3(v2, v5, v8, v11, v9);
 }
 
 static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_clog_sum5_5(double p0, double p1, double p2, double p3, double p4) {
@@ -147,17 +143,18 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_clog_sum5_5(doubl
   const double v9 = v6 + p4;
   const double v10 = v9 - v6;
   const double v11 = v6 - (v9 - v10) + (p4 - v10);
-  const double v12 = mathri_clog_sum5_4(v2, v5, v8, v11, v9);
-  return v12;
+  return mathri_clog_sum5_4(v2, v5, v8, v11, v9);
 }
 
 static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_clog_dk(double p0, double p1, double p2) {
   MATHRI_FP_EXCEPT
-  const double v0 = mathri_double(((mathri_bits64(p0) + 0x4000000) >> 27) << 27);
-  const double v1 = mathri_double(((mathri_bits64(p1) + 0x4000000) >> 27) << 27);
-  const double v2 = p0 - v0;
-  const double v3 = p1 - v1;
-  return v0 * v1 - p2 + (v0 * v3 + v2 * v1) + v2 * v3;
+  // Dekker's product without FMA: the error a*b - p of p = RN(a*b). a and b are split into
+  // 26-bit heads (ah, bh) and tails (al, bl).
+  const double ah = mathri_double(((mathri_bits64(p0) + 0x4000000) >> 27) << 27);
+  const double bh = mathri_double(((mathri_bits64(p1) + 0x4000000) >> 27) << 27);
+  const double al = p0 - ah;
+  const double bl = p1 - bh;
+  return ah * bh - p2 + (ah * bl + al * bh) + al * bl;
 }
 
 static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_clog_near(double p0, double p1) {
@@ -167,24 +164,20 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_clog_near(double 
   MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
   const double kd1 = k_f64[1];
-  const double v0 = p0 + p0;
-  const double v1 = p1 * p1;
-  const double v10 = mathri_clog_dk(p1, p1, v1);
-  const double v2 = v10;
-  const double v3 = p0 * p0;
+  const double D = p0 + p0;
+  const double p2 = p1 * p1;
+  const double e2 = mathri_clog_dk(p1, p1, p2);
+  const double v0 = p0 * p0;
   if (mathri_negd_ltd(p0, 0.0, p0) < kd0) {
-    const double v4 = mathri_clog_sum3(v0, v1, v2);
-    return v4 + v3;
+    const double v1 = mathri_clog_sum3(D, p2, e2);
+    return v1 + v0;
   } else {
-    const double v9 = mathri_clog_dk(p0, p0, v3);
-    const double v5 = v9;
-    const double v8 = mathri_clog_sum5_2(v0, v1, v3, v2, v5);
-    const double v6 = v8;
-    if (mathri_negd_ltd(v6, 0.0, v6) < kd1) {
-      const double v7 = mathri_clog_sum5_5(v0, v1, v3, v2, v5);
-      return v7;
+    const double v2 = mathri_clog_dk(p0, p0, v0);
+    const double r = mathri_clog_sum5_2(D, p2, v0, e2, v2);
+    if (mathri_negd_ltd(r, 0.0, r) < kd1) {
+      return mathri_clog_sum5_5(D, p2, v0, e2, v2);
     } else {
-      return v6;
+      return r;
     }
   }
 }
@@ -201,12 +194,11 @@ static MATHRI_UNUSED struct mathri_clog_pe3_parts_r mathri_clog_pe3_parts(double
   const double kd3 = k_f64[3];
   const double kd4 = k_f64[4];
   const double v0 = p0;
-  const double v21 = mathri_atan2_cr(p1, v0);
-  const double v1 = v21;
+  const double v1 = mathri_atan2_cr(p1, v0);
   double v20;
-  if (mathri_bits64(mathri_fabs(p0)) < UINT64_C(0x7ff0000000000000)) {
+  if (mathri_abits64(p0) < UINT64_C(0x7ff0000000000000)) {
     double v19;
-    if (mathri_bits64(mathri_fabs(p1)) < UINT64_C(0x7ff0000000000000)) {
+    if (mathri_abits64(p1) < UINT64_C(0x7ff0000000000000)) {
       const double v2 = mathri_negd_ltd(v0, 0.0, v0);
       const double v3 = mathri_negd_ltd(p1, 0.0, p1);
       const double v4 = mathri_maxd(v2, v3);
@@ -222,8 +214,7 @@ static MATHRI_UNUSED struct mathri_clog_pe3_parts_r mathri_clog_pe3_parts(double
           const double v8 = mathri_log_cr(v7);
           v17 = 0x1p-1 * v8 + (-kd2);
         } else {
-          const double v16 = mathri_clog_norm(v0, p1);
-          const double v9 = v16;
+          const double v9 = mathri_clog_norm(v0, p1);
           double v15;
           if (0x1p-1 < v9) {
             double v13;
@@ -246,11 +237,11 @@ static MATHRI_UNUSED struct mathri_clog_pe3_parts_r mathri_clog_pe3_parts(double
       }
       v19 = v18;
     } else {
-      v19 = mathri_seld_eq64(mathri_bits64(mathri_fabs(p1)), UINT64_C(0x7ff0000000000000), mathri_double(UINT64_C(0x7ff0000000000000)), v1);
+      v19 = mathri_seld_eq64(mathri_abits64(p1), UINT64_C(0x7ff0000000000000), mathri_double(UINT64_C(0x7ff0000000000000)), v1);
     }
     v20 = v19;
   } else {
-    v20 = mathri_seld_eq64(mathri_bits64(mathri_fabs(p0)), UINT64_C(0x7ff0000000000000), mathri_double(UINT64_C(0x7ff0000000000000)), mathri_seld_eq64(mathri_bits64(mathri_fabs(p1)), UINT64_C(0x7ff0000000000000), mathri_double(UINT64_C(0x7ff0000000000000)), v1));
+    v20 = mathri_seld_eq64(mathri_abits64(p0), UINT64_C(0x7ff0000000000000), mathri_double(UINT64_C(0x7ff0000000000000)), mathri_seld_eq64(mathri_abits64(p1), UINT64_C(0x7ff0000000000000), mathri_double(UINT64_C(0x7ff0000000000000)), v1));
   }
   return (struct mathri_clog_pe3_parts_r){ v20, v1 };
 }
@@ -276,30 +267,30 @@ static MATHRI_UNUSED struct mathri_ctgamma_stir_r mathri_ctgamma_stir(double p0,
   const double v0 = p0 * p0 + p1 * p1;
   const double v1 = p0 / v0;
   const double v2 = -(p1 / v0);
-  const struct mathri_ctgamma_mul_r v3 = mathri_ctgamma_mul(v1, v2, v1, v2);
-  const double v4 = kd5;
-  const double v5 = 0.0;
-  const struct mathri_ctgamma_mul_r v6 = mathri_ctgamma_mul(v3.r0, v3.r1, v4, v5);
-  const double v7 = v6.r0 + kd4;
-  const struct mathri_ctgamma_mul_r v8 = mathri_ctgamma_mul(v3.r0, v3.r1, v7, v6.r1);
-  const double v9 = v8.r0 + kd3;
-  const struct mathri_ctgamma_mul_r v10 = mathri_ctgamma_mul(v3.r0, v3.r1, v9, v8.r1);
-  const double v11 = v10.r0 + kd2;
-  const struct mathri_ctgamma_mul_r v12 = mathri_ctgamma_mul(v3.r0, v3.r1, v11, v10.r1);
-  const double v13 = v12.r0 + kd1;
-  const struct mathri_ctgamma_mul_r v14 = mathri_ctgamma_mul(v3.r0, v3.r1, v13, v12.r1);
-  const double v15 = v14.r0 + kd0;
-  const struct mathri_ctgamma_mul_r v16 = mathri_ctgamma_mul(v1, v2, v15, v14.r1);
-  return (struct mathri_ctgamma_stir_r){ v16.r0, v16.r1 };
+  const struct mathri_ctgamma_mul_r res = mathri_ctgamma_mul(v1, v2, v1, v2);
+  const double v3 = kd5;
+  const double v4 = 0.0;
+  const struct mathri_ctgamma_mul_r res_1 = mathri_ctgamma_mul(res.r0, res.r1, v3, v4);
+  const double v5 = res_1.r0 + kd4;
+  const struct mathri_ctgamma_mul_r res_2 = mathri_ctgamma_mul(res.r0, res.r1, v5, res_1.r1);
+  const double v6 = res_2.r0 + kd3;
+  const struct mathri_ctgamma_mul_r res_3 = mathri_ctgamma_mul(res.r0, res.r1, v6, res_2.r1);
+  const double v7 = res_3.r0 + kd2;
+  const struct mathri_ctgamma_mul_r res_4 = mathri_ctgamma_mul(res.r0, res.r1, v7, res_3.r1);
+  const double v8 = res_4.r0 + kd1;
+  const struct mathri_ctgamma_mul_r res_5 = mathri_ctgamma_mul(res.r0, res.r1, v8, res_4.r1);
+  const double v9 = res_5.r0 + kd0;
+  const struct mathri_ctgamma_mul_r res_6 = mathri_ctgamma_mul(v1, v2, v9, res_5.r1);
+  return (struct mathri_ctgamma_stir_r){ res_6.r0, res_6.r1 };
 }
 
 struct mathri_ctgamma_expo_r { double r0; double r1; };
 static MATHRI_UNUSED struct mathri_ctgamma_expo_r mathri_ctgamma_expo(double p0, double p1, double p2, double p3, double p4) {
   MATHRI_FP_EXCEPT
-  const struct mathri_clog_pe3_parts_r v0 = mathri_clog_pe3_parts(p3, p2);
-  const struct mathri_ctgamma_mul_r v1 = mathri_ctgamma_mul(p0, p2, v0.r0, v0.r1);
-  const struct mathri_ctgamma_stir_r v2 = mathri_ctgamma_stir(p3, p2);
-  return (struct mathri_ctgamma_expo_r){ v1.r0 - p1 + (v2.r0 + p4), v1.r1 - p2 + v2.r1 };
+  const struct mathri_clog_pe3_parts_r res = mathri_clog_pe3_parts(p3, p2);
+  const struct mathri_ctgamma_mul_r res_1 = mathri_ctgamma_mul(p0, p2, res.r0, res.r1);
+  const struct mathri_ctgamma_stir_r res_2 = mathri_ctgamma_stir(p3, p2);
+  return (struct mathri_ctgamma_expo_r){ res_1.r0 - p1 + (res_2.r0 + p4), res_1.r1 - p2 + res_2.r1 };
 }
 
 struct mathri_cexp_special_r { double r0; double r1; };
@@ -309,44 +300,62 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_cexp_special_r ma
   const double *k_f64 = k_f64_tab;
   MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
-  if (mathri_bits64(mathri_fabs(p1)) < UINT64_C(0x7ff0000000000000)) {
+  if (mathri_abits64(p1) < UINT64_C(0x7ff0000000000000)) {
     if (mathri_bits64(p0) == UINT64_C(0xfff0000000000000)) {
       const double v0 = mathri_cos_cr(p1);
-      const double v1 = mathri_seld_ltd(v0, 0.0, kd0, 0.0);
+      double v1;
+      if (v0 < 0.0) {
+        v1 = kd0;
+      } else {
+        v1 = 0.0;
+      }
       double v4;
-      if (mathri_bits64(mathri_fabs(p1)) == 0) {
+      if (mathri_abits64(p1) == 0) {
         v4 = p1;
       } else {
         const double v2 = mathri_sin_cr(p1);
-        const double v3 = mathri_seld_ltd(v2, 0.0, kd0, 0.0);
+        double v3;
+        if (v2 < 0.0) {
+          v3 = kd0;
+        } else {
+          v3 = 0.0;
+        }
         v4 = v3;
       }
       return (struct mathri_cexp_special_r){ v1, v4 };
     } else {
       if (mathri_bits64(p0) == UINT64_C(0x7ff0000000000000)) {
         const double v5 = mathri_cos_cr(p1);
-        const double v6 = mathri_seld_ltd(v5, 0.0, mathri_double(UINT64_C(0xfff0000000000000)), mathri_double(UINT64_C(0x7ff0000000000000)));
+        double v6;
+        if (v5 < 0.0) {
+          v6 = mathri_double(UINT64_C(0xfff0000000000000));
+        } else {
+          v6 = mathri_double(UINT64_C(0x7ff0000000000000));
+        }
         double v9;
-        if (mathri_bits64(mathri_fabs(p1)) == 0) {
+        if (mathri_abits64(p1) == 0) {
           v9 = p1;
         } else {
           const double v7 = mathri_sin_cr(p1);
-          const double v8 = mathri_seld_ltd(v7, 0.0, mathri_double(UINT64_C(0xfff0000000000000)), mathri_double(UINT64_C(0x7ff0000000000000)));
+          double v8;
+          if (v7 < 0.0) {
+            v8 = mathri_double(UINT64_C(0xfff0000000000000));
+          } else {
+            v8 = mathri_double(UINT64_C(0x7ff0000000000000));
+          }
           v9 = v8;
         }
         return (struct mathri_cexp_special_r){ v6, v9 };
       } else {
-        const double v10 = mathri_seld_eq64(mathri_bits64(mathri_fabs(p1)), 0, p1, p0);
-        return (struct mathri_cexp_special_r){ p0, v10 };
+        return (struct mathri_cexp_special_r){ p0, mathri_seld_eq64(mathri_abits64(p1), 0, p1, p0) };
       }
     }
   } else {
     if (mathri_bits64(p0) == UINT64_C(0xfff0000000000000)) {
       return (struct mathri_cexp_special_r){ 0.0, 0.0 };
     } else {
-      const double v11 = p1 - p1;
-      const double v12 = mathri_seld_lt64(mathri_bits64(mathri_fabs(p0)), UINT64_C(0x7ff0000000000000), v11, p0);
-      return (struct mathri_cexp_special_r){ v12, v11 };
+      const double v10 = p1 - p1;
+      return (struct mathri_cexp_special_r){ mathri_seld_lt64(mathri_abits64(p0), UINT64_C(0x7ff0000000000000), v10, p0), v10 };
     }
   }
 }
@@ -362,20 +371,18 @@ static MATHRI_UNUSED struct mathri_cexp_pe3_parts_r mathri_cexp_pe3_parts(double
   const double kd2 = k_f64[2];
   const double kd3 = k_f64[3];
   int v0;
-  if (mathri_bits64(mathri_fabs(p1)) < UINT64_C(0x7ff0000000000000)) {
-    v0 = mathri_bits64(mathri_fabs(p0)) < UINT64_C(0x7ff0000000000000);
+  if (mathri_abits64(p1) < UINT64_C(0x7ff0000000000000)) {
+    v0 = mathri_abits64(p0) < UINT64_C(0x7ff0000000000000);
   } else {
     v0 = 0;
   }
   if (mathri_expect(v0, 1)) {
     if (mathri_expect(kd0 < p0, 0)) {
-      const double v7 = mathri_exp_cr(kd3);
-      const double v1 = v7;
-      const double v6 = mathri_exp_cr(mathri_mind(kd1, p0) - kd2);
-      const double v2 = v6;
+      const double v1 = mathri_exp_cr(kd3);
+      const double v2 = mathri_exp_cr(mathri_mind(kd1, p0) - kd2);
       const double v3 = mathri_cos_cr(p1);
       double v5;
-      if (mathri_bits64(mathri_fabs(p1)) == 0) {
+      if (mathri_abits64(p1) == 0) {
         v5 = p1;
       } else {
         const double v4 = mathri_sin_cr(p1);
@@ -383,11 +390,10 @@ static MATHRI_UNUSED struct mathri_cexp_pe3_parts_r mathri_cexp_pe3_parts(double
       }
       return (struct mathri_cexp_pe3_parts_r){ v3 * v1 * v2 * v1, v5 };
     } else {
-      const double v12 = mathri_exp_cr(p0);
-      const double v8 = v12;
+      const double v8 = mathri_exp_cr(p0);
       const double v9 = mathri_cos_cr(p1);
       double v11;
-      if (mathri_bits64(mathri_fabs(p1)) == 0) {
+      if (mathri_abits64(p1) == 0) {
         v11 = p1;
       } else {
         const double v10 = mathri_sin_cr(p1);
@@ -396,44 +402,44 @@ static MATHRI_UNUSED struct mathri_cexp_pe3_parts_r mathri_cexp_pe3_parts(double
       return (struct mathri_cexp_pe3_parts_r){ v8 * v9, v11 };
     }
   } else {
-    const struct mathri_cexp_special_r v13 = mathri_cexp_special(p0, p1);
-    return (struct mathri_cexp_pe3_parts_r){ v13.r0, v13.r1 };
+    const struct mathri_cexp_special_r res = mathri_cexp_special(p0, p1);
+    return (struct mathri_cexp_pe3_parts_r){ res.r0, res.r1 };
   }
 }
 
 struct mathri_ctgamma_prod_r { double r0; double r1; };
 static MATHRI_UNUSED struct mathri_ctgamma_prod_r mathri_ctgamma_prod(double p0, double p1) {
   MATHRI_FP_EXCEPT
-  const struct mathri_ctgamma_mul_r v0 = mathri_ctgamma_mul(p0, p1, p0 + 0x1p0, p1);
-  const struct mathri_ctgamma_mul_r v1 = mathri_ctgamma_mul(v0.r0, v0.r1, p0 + 0x1p1, p1);
-  const struct mathri_ctgamma_mul_r v2 = mathri_ctgamma_mul(v1.r0, v1.r1, p0 + 0x1.8p1, p1);
-  const struct mathri_ctgamma_mul_r v3 = mathri_ctgamma_mul(v2.r0, v2.r1, p0 + 0x1p2, p1);
-  const struct mathri_ctgamma_mul_r v4 = mathri_ctgamma_mul(v3.r0, v3.r1, p0 + 0x1.4p2, p1);
-  const struct mathri_ctgamma_mul_r v5 = mathri_ctgamma_mul(v4.r0, v4.r1, p0 + 0x1.8p2, p1);
-  const struct mathri_ctgamma_mul_r v6 = mathri_ctgamma_mul(v5.r0, v5.r1, p0 + 0x1.cp2, p1);
-  const struct mathri_ctgamma_mul_r v7 = mathri_ctgamma_mul(v6.r0, v6.r1, p0 + 0x1p3, p1);
-  const struct mathri_ctgamma_mul_r v8 = mathri_ctgamma_mul(v7.r0, v7.r1, p0 + 0x1.2p3, p1);
-  const struct mathri_ctgamma_mul_r v9 = mathri_ctgamma_mul(v8.r0, v8.r1, p0 + 0x1.4p3, p1);
-  const struct mathri_ctgamma_mul_r v10 = mathri_ctgamma_mul(v9.r0, v9.r1, p0 + 0x1.6p3, p1);
-  return (struct mathri_ctgamma_prod_r){ v10.r0, v10.r1 };
+  const struct mathri_ctgamma_mul_r res = mathri_ctgamma_mul(p0, p1, p0 + 0x1p0, p1);
+  const struct mathri_ctgamma_mul_r res_1 = mathri_ctgamma_mul(res.r0, res.r1, p0 + 0x1p1, p1);
+  const struct mathri_ctgamma_mul_r res_2 = mathri_ctgamma_mul(res_1.r0, res_1.r1, p0 + 0x1.8p1, p1);
+  const struct mathri_ctgamma_mul_r res_3 = mathri_ctgamma_mul(res_2.r0, res_2.r1, p0 + 0x1p2, p1);
+  const struct mathri_ctgamma_mul_r res_4 = mathri_ctgamma_mul(res_3.r0, res_3.r1, p0 + 0x1.4p2, p1);
+  const struct mathri_ctgamma_mul_r res_5 = mathri_ctgamma_mul(res_4.r0, res_4.r1, p0 + 0x1.8p2, p1);
+  const struct mathri_ctgamma_mul_r res_6 = mathri_ctgamma_mul(res_5.r0, res_5.r1, p0 + 0x1.cp2, p1);
+  const struct mathri_ctgamma_mul_r res_7 = mathri_ctgamma_mul(res_6.r0, res_6.r1, p0 + 0x1p3, p1);
+  const struct mathri_ctgamma_mul_r res_8 = mathri_ctgamma_mul(res_7.r0, res_7.r1, p0 + 0x1.2p3, p1);
+  const struct mathri_ctgamma_mul_r res_9 = mathri_ctgamma_mul(res_8.r0, res_8.r1, p0 + 0x1.4p3, p1);
+  const struct mathri_ctgamma_mul_r res_10 = mathri_ctgamma_mul(res_9.r0, res_9.r1, p0 + 0x1.6p3, p1);
+  return (struct mathri_ctgamma_prod_r){ res_10.r0, res_10.r1 };
 }
 
 struct mathri_ctgamma_pow12_r { double r0; double r1; };
 static MATHRI_UNUSED struct mathri_ctgamma_pow12_r mathri_ctgamma_pow12(double p0, double p1) {
   MATHRI_FP_EXCEPT
-  const struct mathri_ctgamma_mul_r v0 = mathri_ctgamma_mul(p0, p1, p0, p1);
-  const struct mathri_ctgamma_mul_r v1 = mathri_ctgamma_mul(v0.r0, v0.r1, p0, p1);
-  const struct mathri_ctgamma_mul_r v2 = mathri_ctgamma_mul(v1.r0, v1.r1, v1.r0, v1.r1);
-  const struct mathri_ctgamma_mul_r v3 = mathri_ctgamma_mul(v2.r0, v2.r1, v2.r0, v2.r1);
-  return (struct mathri_ctgamma_pow12_r){ v3.r0, v3.r1 };
+  const struct mathri_ctgamma_mul_r res = mathri_ctgamma_mul(p0, p1, p0, p1);
+  const struct mathri_ctgamma_mul_r res_1 = mathri_ctgamma_mul(res.r0, res.r1, p0, p1);
+  const struct mathri_ctgamma_mul_r res_2 = mathri_ctgamma_mul(res_1.r0, res_1.r1, res_1.r0, res_1.r1);
+  const struct mathri_ctgamma_mul_r res_3 = mathri_ctgamma_mul(res_2.r0, res_2.r1, res_2.r0, res_2.r1);
+  return (struct mathri_ctgamma_pow12_r){ res_3.r0, res_3.r1 };
 }
 
 struct mathri_ctgamma_div_r { double r0; double r1; };
 static MATHRI_UNUSED struct mathri_ctgamma_div_r mathri_ctgamma_div(double p0, double p1, double p2, double p3, double p4) {
   MATHRI_FP_EXCEPT
-  const struct mathri_ctgamma_mul_r v0 = mathri_ctgamma_mul(p0, p1, p2, -p3);
-  const double v1 = p2 * p2 + p3 * p3;
-  return (struct mathri_ctgamma_div_r){ v0.r0 / v1 * p4, v0.r1 / v1 * p4 };
+  const struct mathri_ctgamma_mul_r res = mathri_ctgamma_mul(p0, p1, p2, -p3);
+  const double v0 = p2 * p2 + p3 * p3;
+  return (struct mathri_ctgamma_div_r){ res.r0 / v0 * p4, res.r1 / v0 * p4 };
 }
 
 struct mathri_ctgamma_rsmall_r { double r0; double r1; };
@@ -445,15 +451,15 @@ static MATHRI_UNUSED struct mathri_ctgamma_rsmall_r mathri_ctgamma_rsmall(double
   const double kd0 = k_f64[0];
   const double kd1 = k_f64[1];
   const double v0 = 0x1p0 - p0;
-  const double v1 = v0 + 0x1.8p3;
-  const struct mathri_ctgamma_expo_r v2 = mathri_ctgamma_expo(0x1p-1 - p0, v0, -p1, v1, 0.0);
-  const struct mathri_cexp_pe3_parts_r v3 = mathri_cexp_pe3_parts(-v2.r0, -v2.r1);
-  const struct mathri_ctgamma_prod_r v4 = mathri_ctgamma_prod(v0, -p1);
-  const struct mathri_ctgamma_mul_r v5 = mathri_ctgamma_mul(v4.r0, v4.r1, v3.r0, v3.r1);
-  const struct mathri_ctgamma_pow12_r v6 = mathri_ctgamma_pow12(v1, -p1);
-  const struct mathri_ctgamma_mul_r v7 = mathri_ctgamma_mul(v6.r0, v6.r1, p2 / p4, p3 / p4);
-  const struct mathri_ctgamma_div_r v8 = mathri_ctgamma_div(v5.r0, v5.r1, v7.r0, v7.r1, kd0);
-  return (struct mathri_ctgamma_rsmall_r){ v8.r0 / p4 * kd1, v8.r1 / p4 * kd1 };
+  const double v2 = v0 + 0x1.8p3;
+  const struct mathri_ctgamma_expo_r res = mathri_ctgamma_expo(0x1p-1 - p0, v0, -p1, v2, 0.0);
+  const struct mathri_cexp_pe3_parts_r res_1 = mathri_cexp_pe3_parts(-res.r0, -res.r1);
+  const struct mathri_ctgamma_prod_r res_2 = mathri_ctgamma_prod(v0, -p1);
+  const struct mathri_ctgamma_mul_r res_3 = mathri_ctgamma_mul(res_2.r0, res_2.r1, res_1.r0, res_1.r1);
+  const struct mathri_ctgamma_pow12_r res_4 = mathri_ctgamma_pow12(v2, -p1);
+  const struct mathri_ctgamma_mul_r res_5 = mathri_ctgamma_mul(res_4.r0, res_4.r1, p2 / p4, p3 / p4);
+  const struct mathri_ctgamma_div_r res_6 = mathri_ctgamma_div(res_3.r0, res_3.r1, res_5.r0, res_5.r1, kd0);
+  return (struct mathri_ctgamma_rsmall_r){ res_6.r0 / p4 * kd1, res_6.r1 / p4 * kd1 };
 }
 
 struct mathri_ctgamma_rpole_r { double r0; double r1; };
@@ -465,11 +471,11 @@ static MATHRI_UNUSED struct mathri_ctgamma_rpole_r mathri_ctgamma_rpole(double p
   const double kd0 = k_f64[0];
   const double kd1 = k_f64[1];
   const double v0 = 0x1p0 - p0;
-  const struct mathri_ctgamma_expo_r v1 = mathri_ctgamma_expo(0x1p-1 - p0, v0, -p1, v0, kd0);
-  const struct mathri_clog_pe3_parts_r v2 = mathri_clog_pe3_parts(p2 / p4, p3 / p4);
-  const double v3 = mathri_log_cr(p4);
-  const struct mathri_cexp_pe3_parts_r v4 = mathri_cexp_pe3_parts(kd1 - v3 - v2.r0 - v1.r0, -v2.r1 - v1.r1);
-  return (struct mathri_ctgamma_rpole_r){ v4.r0, v4.r1 };
+  const struct mathri_ctgamma_expo_r res = mathri_ctgamma_expo(0x1p-1 - p0, v0, -p1, v0, kd0);
+  const struct mathri_clog_pe3_parts_r res_1 = mathri_clog_pe3_parts(p2 / p4, p3 / p4);
+  const double v1 = mathri_log_cr(p4);
+  const struct mathri_cexp_pe3_parts_r res_2 = mathri_cexp_pe3_parts(kd1 - v1 - res_1.r0 - res.r0, -res_1.r1 - res.r1);
+  return (struct mathri_ctgamma_rpole_r){ res_2.r0, res_2.r1 };
 }
 
 struct mathri_ctgamma_rhigh_r { double r0; double r1; };
@@ -483,10 +489,10 @@ static MATHRI_UNUSED struct mathri_ctgamma_rhigh_r mathri_ctgamma_rhigh(double p
   const double kd2 = k_f64[2];
   const double v0 = 0x1p-1 - p0;
   const double v1 = 0x1p0 - p0;
-  const struct mathri_ctgamma_expo_r v2 = mathri_ctgamma_expo(v0, v1, -p1, v1, kd0);
-  const double v3 = kd2 * v0;
-  const struct mathri_cexp_pe3_parts_r v4 = mathri_cexp_pe3_parts(kd1 - kd2 * mathri_negd_ltd(p1, 0.0, p1) - v2.r0, mathri_negd_ltd(0.0, p1, v3) - v2.r1);
-  return (struct mathri_ctgamma_rhigh_r){ v4.r0, v4.r1 };
+  const struct mathri_ctgamma_expo_r res = mathri_ctgamma_expo(v0, v1, -p1, v1, kd0);
+  const double v2 = kd2 * v0;
+  const struct mathri_cexp_pe3_parts_r res_1 = mathri_cexp_pe3_parts(kd1 - kd2 * mathri_negd_ltd(p1, 0.0, p1) - res.r0, mathri_negd_ltd(0.0, p1, v2) - res.r1);
+  return (struct mathri_ctgamma_rhigh_r){ res_1.r0, res_1.r1 };
 }
 
 struct mathri_ctgamma_small_r { double r0; double r1; };
@@ -497,13 +503,13 @@ static MATHRI_UNUSED struct mathri_ctgamma_small_r mathri_ctgamma_small(double p
   MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
   const double v0 = p0 + 0x1.8p3;
-  const struct mathri_ctgamma_expo_r v1 = mathri_ctgamma_expo(p0 - 0x1p-1, p0, p1, v0, 0.0);
-  const struct mathri_cexp_pe3_parts_r v2 = mathri_cexp_pe3_parts(v1.r0, v1.r1);
-  const struct mathri_ctgamma_pow12_r v3 = mathri_ctgamma_pow12(v0, p1);
-  const struct mathri_ctgamma_mul_r v4 = mathri_ctgamma_mul(v3.r0, v3.r1, v2.r0, v2.r1);
-  const struct mathri_ctgamma_prod_r v5 = mathri_ctgamma_prod(p0, p1);
-  const struct mathri_ctgamma_div_r v6 = mathri_ctgamma_div(v4.r0, v4.r1, v5.r0, v5.r1, kd0);
-  return (struct mathri_ctgamma_small_r){ v6.r0, v6.r1 };
+  const struct mathri_ctgamma_expo_r res = mathri_ctgamma_expo(p0 - 0x1p-1, p0, p1, v0, 0.0);
+  const struct mathri_cexp_pe3_parts_r res_1 = mathri_cexp_pe3_parts(res.r0, res.r1);
+  const struct mathri_ctgamma_pow12_r res_2 = mathri_ctgamma_pow12(v0, p1);
+  const struct mathri_ctgamma_mul_r res_3 = mathri_ctgamma_mul(res_2.r0, res_2.r1, res_1.r0, res_1.r1);
+  const struct mathri_ctgamma_prod_r res_4 = mathri_ctgamma_prod(p0, p1);
+  const struct mathri_ctgamma_div_r res_5 = mathri_ctgamma_div(res_3.r0, res_3.r1, res_4.r0, res_4.r1, kd0);
+  return (struct mathri_ctgamma_small_r){ res_5.r0, res_5.r1 };
 }
 
 struct mathri_ctgamma_large_r { double r0; double r1; };
@@ -513,9 +519,9 @@ static MATHRI_UNUSED struct mathri_ctgamma_large_r mathri_ctgamma_large(double p
   const double *k_f64 = k_f64_tab;
   MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
-  const struct mathri_ctgamma_expo_r v0 = mathri_ctgamma_expo(p0 - 0x1p-1, p0, p1, p0, kd0);
-  const struct mathri_cexp_pe3_parts_r v1 = mathri_cexp_pe3_parts(v0.r0, v0.r1);
-  return (struct mathri_ctgamma_large_r){ v1.r0, v1.r1 };
+  const struct mathri_ctgamma_expo_r res = mathri_ctgamma_expo(p0 - 0x1p-1, p0, p1, p0, kd0);
+  const struct mathri_cexp_pe3_parts_r res_1 = mathri_cexp_pe3_parts(res.r0, res.r1);
+  return (struct mathri_ctgamma_large_r){ res_1.r0, res_1.r1 };
 }
 
 struct mathri_ctgamma_special_r { double r0; double r1; };
@@ -524,10 +530,10 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_ctgamma_special_r
   int v1;
   if (mathri_bits64(p0) == UINT64_C(0xfff0000000000000)) {
     int v0;
-    if (mathri_bits64(mathri_fabs(p1)) < UINT64_C(0x7ff0000000000000)) {
+    if (mathri_abits64(p1) < UINT64_C(0x7ff0000000000000)) {
       v0 = 1;
     } else {
-      v0 = mathri_bits64(mathri_fabs(p1)) == UINT64_C(0x7ff0000000000000);
+      v0 = mathri_abits64(p1) == UINT64_C(0x7ff0000000000000);
     }
     v1 = v0;
   } else {
@@ -538,8 +544,8 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_ctgamma_special_r
     v3 = 1;
   } else {
     int v2;
-    if (mathri_bits64(mathri_fabs(p0)) < UINT64_C(0x7ff0000000000000)) {
-      v2 = mathri_bits64(mathri_fabs(p1)) == UINT64_C(0x7ff0000000000000);
+    if (mathri_abits64(p0) < UINT64_C(0x7ff0000000000000)) {
+      v2 = mathri_abits64(p1) == UINT64_C(0x7ff0000000000000);
     } else {
       v2 = 0;
     }
@@ -550,7 +556,7 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_ctgamma_special_r
   } else {
     int v4;
     if (mathri_bits64(p0) == UINT64_C(0x7ff0000000000000)) {
-      v4 = mathri_bits64(mathri_fabs(p1)) < UINT64_C(0x7ff0000000000000);
+      v4 = mathri_abits64(p1) < UINT64_C(0x7ff0000000000000);
     } else {
       v4 = 0;
     }
@@ -568,73 +574,72 @@ struct mathri_ctgamma_pn8k_parts_r { double r0; double r1; };
 static MATHRI_UNUSED struct mathri_ctgamma_pn8k_parts_r mathri_ctgamma_pn8k_parts(double p0, double p1) {
   MATHRI_FP_EXCEPT
   int v0;
-  if (mathri_bits64(mathri_fabs(p0)) < UINT64_C(0x7ff0000000000000)) {
-    v0 = mathri_bits64(mathri_fabs(p1)) < UINT64_C(0x7ff0000000000000);
+  if (mathri_abits64(p0) < UINT64_C(0x7ff0000000000000)) {
+    v0 = mathri_abits64(p1) < UINT64_C(0x7ff0000000000000);
   } else {
     v0 = 0;
   }
   int v1;
   if (v0) {
-    v1 = !(mathri_bits64(mathri_fabs(p1)) == 0);
+    v1 = mathri_not(mathri_abits64(p1) == 0);
   } else {
     v1 = 0;
   }
   if (mathri_expect(v1, 1)) {
     if (p0 < 0x1p-1) {
       if (mathri_negd_ltd(p1, 0.0, p1) < 0x1.8p3) {
-        const struct mathri_ctgamma_pole_r v2 = mathri_ctgamma_pole(p0, p1);
+        const struct mathri_ctgamma_pole_r res = mathri_ctgamma_pole(p0, p1);
         if (-0x1.6p3 < p0) {
-          const struct mathri_ctgamma_rsmall_r v3 = mathri_ctgamma_rsmall(p0, p1, v2.r0, v2.r1, v2.r2);
-          return (struct mathri_ctgamma_pn8k_parts_r){ v3.r0, v3.r1 };
+          const struct mathri_ctgamma_rsmall_r res_1 = mathri_ctgamma_rsmall(p0, p1, res.r0, res.r1, res.r2);
+          return (struct mathri_ctgamma_pn8k_parts_r){ res_1.r0, res_1.r1 };
         } else {
-          const struct mathri_ctgamma_rpole_r v4 = mathri_ctgamma_rpole(p0, p1, v2.r0, v2.r1, v2.r2);
-          return (struct mathri_ctgamma_pn8k_parts_r){ v4.r0, v4.r1 };
+          const struct mathri_ctgamma_rpole_r res_2 = mathri_ctgamma_rpole(p0, p1, res.r0, res.r1, res.r2);
+          return (struct mathri_ctgamma_pn8k_parts_r){ res_2.r0, res_2.r1 };
         }
       } else {
-        const struct mathri_ctgamma_rhigh_r v5 = mathri_ctgamma_rhigh(p0, p1);
-        return (struct mathri_ctgamma_pn8k_parts_r){ v5.r0, v5.r1 };
+        const struct mathri_ctgamma_rhigh_r res_3 = mathri_ctgamma_rhigh(p0, p1);
+        return (struct mathri_ctgamma_pn8k_parts_r){ res_3.r0, res_3.r1 };
       }
     } else {
-      int v6;
+      int v2;
       if (mathri_negd_ltd(p1, 0.0, p1) < 0x1.8p3) {
-        v6 = p0 < 0x1.8p3;
+        v2 = p0 < 0x1.8p3;
       } else {
-        v6 = 0;
+        v2 = 0;
       }
-      if (v6) {
-        const struct mathri_ctgamma_small_r v7 = mathri_ctgamma_small(p0, p1);
-        return (struct mathri_ctgamma_pn8k_parts_r){ v7.r0, v7.r1 };
+      if (v2) {
+        const struct mathri_ctgamma_small_r res_4 = mathri_ctgamma_small(p0, p1);
+        return (struct mathri_ctgamma_pn8k_parts_r){ res_4.r0, res_4.r1 };
       } else {
-        const struct mathri_ctgamma_large_r v8 = mathri_ctgamma_large(p0, p1);
-        return (struct mathri_ctgamma_pn8k_parts_r){ v8.r0, v8.r1 };
+        const struct mathri_ctgamma_large_r res_5 = mathri_ctgamma_large(p0, p1);
+        return (struct mathri_ctgamma_pn8k_parts_r){ res_5.r0, res_5.r1 };
       }
     }
   } else {
-    if (mathri_bits64(mathri_fabs(p1)) == 0) {
-      const double v13 = mathri_tgamma_cr(p0);
-      const double v9 = v13;
-      int v11;
-      if (mathri_bits64(mathri_fabs(p0)) == 0) {
-        v11 = 1;
+    if (mathri_abits64(p1) == 0) {
+      const double v3 = mathri_tgamma_cr(p0);
+      int v5;
+      if (mathri_abits64(p0) == 0) {
+        v5 = 1;
       } else {
-        int v10;
-        if (mathri_bits64(mathri_fabs(v9)) < UINT64_C(0x7ff0000000000000)) {
-          v10 = 1;
+        int v4;
+        if (mathri_abits64(v3) < UINT64_C(0x7ff0000000000000)) {
+          v4 = 1;
         } else {
-          v10 = mathri_bits64(mathri_fabs(v9)) == UINT64_C(0x7ff0000000000000);
+          v4 = mathri_abits64(v3) == UINT64_C(0x7ff0000000000000);
         }
-        v11 = !(v10);
+        v5 = mathri_not(v4);
       }
-      double v12;
-      if (mathri_expect(v11, 0)) {
-        v12 = mathri_double(UINT64_C(0x7ff8000000000000));
+      double v6;
+      if (mathri_expect(v5, 0)) {
+        v6 = mathri_double(UINT64_C(0x7ff8000000000000));
       } else {
-        v12 = p1;
+        v6 = p1;
       }
-      return (struct mathri_ctgamma_pn8k_parts_r){ v9, v12 };
+      return (struct mathri_ctgamma_pn8k_parts_r){ v3, v6 };
     } else {
-      const struct mathri_ctgamma_special_r v14 = mathri_ctgamma_special(p0, p1);
-      return (struct mathri_ctgamma_pn8k_parts_r){ v14.r0, v14.r1 };
+      const struct mathri_ctgamma_special_r res_6 = mathri_ctgamma_special(p0, p1);
+      return (struct mathri_ctgamma_pn8k_parts_r){ res_6.r0, res_6.r1 };
     }
   }
 }
@@ -643,8 +648,8 @@ MATHRI_RM_RETRYR2(static MATHRI_NOINLINE, struct mathri_c32, float, mathri_impl_
 static MATHRI_NOINLINE struct mathri_c32 mathri_impl_ctgammaf_pn0k(float x, float y) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_ctgammaf_pn0k, x, y);
-  const struct mathri_ctgamma_pn8k_parts_r v0 = mathri_ctgamma_pn8k_parts(mathri_f2d(x), mathri_f2d(y));
-  return (struct mathri_c32){ mathri_d2f(v0.r0), mathri_d2f(v0.r1) };
+  const struct mathri_ctgamma_pn8k_parts_r res = mathri_ctgamma_pn8k_parts(mathri_f2d(x), mathri_f2d(y));
+  return (struct mathri_c32){ mathri_d2f(res.r0), mathri_d2f(res.r1) };
 }
 
 MATHRI_CGRID32_pn0k(MATHRI_CDEF32, ctgammaf, mathri_impl_ctgammaf_pn0k)

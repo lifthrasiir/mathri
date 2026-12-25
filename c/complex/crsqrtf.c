@@ -28,8 +28,7 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_crsqrtf_special_r
     v0 = (mathri_bits(p1) & 0x7fffffff) == 0x7f800000;
   }
   if (v0) {
-    const float v1 = mathri_negf_lt32(0x7fffffff, mathri_bits(p1), 0.0f);
-    return (struct mathri_crsqrtf_special_r){ 0.0f, -v1 };
+    return (struct mathri_crsqrtf_special_r){ 0.0f, -mathri_self_lt32(0x7fffffff, mathri_bits(p1), -0.0f, 0.0f) };
   } else {
     return (struct mathri_crsqrtf_special_r){ p0 - p1, p0 - p1 };
   }
@@ -56,19 +55,19 @@ static MATHRI_NOINLINE struct mathri_c32 mathri_impl_crsqrtf_pe0(float x, float 
       mathri_flag_divbyzero_f(x);
       return (struct mathri_c32){ mathri_float(0x7f800000), -y };
     } else {
-      const struct mathri_csqrt_parts_parts_r v2 = mathri_csqrt_parts_parts(mathri_f2d(x), mathri_fabs(mathri_f2d(y)));
-      const double v3 = v2.r0 * v2.r0 + v2.r1 * v2.r1;
-      double v4;
+      const struct mathri_csqrt_parts_parts_r res = mathri_csqrt_parts_parts(mathri_f2d(x), mathri_fabs(mathri_f2d(y)));
+      const double v2 = res.r0 * res.r0 + res.r1 * res.r1;
+      double v3;
       if (0x7fffffff < mathri_bits(y)) {
-        v4 = -(-mathri_fabs(v2.r1 / v3));
+        v3 = -(-mathri_fabs(res.r1 / v2));
       } else {
-        v4 = -mathri_fabs(v2.r1 / v3);
+        v3 = -mathri_fabs(res.r1 / v2);
       }
-      return (struct mathri_c32){ mathri_d2f(mathri_fabs(v2.r0 / v3)), mathri_d2f(v4) };
+      return (struct mathri_c32){ mathri_d2f(mathri_fabs(res.r0 / v2)), mathri_d2f(v3) };
     }
   } else {
-    const struct mathri_crsqrtf_special_r v5 = mathri_crsqrtf_special(x, y);
-    return (struct mathri_c32){ v5.r0, v5.r1 };
+    const struct mathri_crsqrtf_special_r res_1 = mathri_crsqrtf_special(x, y);
+    return (struct mathri_c32){ res_1.r0, res_1.r1 };
   }
 }
 

@@ -25,24 +25,22 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_csqrtf_special_r 
     return (struct mathri_csqrtf_special_r){ mathri_float(0x7f800000), p1 };
   } else {
     if (mathri_bits(p0) == 0x7f800000) {
-      float v1;
+      float v0;
       if ((mathri_bits(p1) & 0x7fffffff) < 0x7f800000) {
-        const float v0 = mathri_negf_lt32(0x7fffffff, mathri_bits(p1), 0.0f);
-        v1 = v0;
+        v0 = mathri_self_lt32(0x7fffffff, mathri_bits(p1), -0.0f, 0.0f);
       } else {
-        v1 = p1 - p1;
+        v0 = p1 - p1;
       }
-      return (struct mathri_csqrtf_special_r){ p0, v1 };
+      return (struct mathri_csqrtf_special_r){ p0, v0 };
     } else {
       if (mathri_bits(p0) == 0xff800000) {
-        float v2;
+        float v1;
         if ((mathri_bits(p1) & 0x7fffffff) < 0x7f800000) {
-          v2 = 0.0f;
+          v1 = 0.0f;
         } else {
-          v2 = p1 - p1;
+          v1 = p1 - p1;
         }
-        const float v3 = mathri_self_lt32(0x7fffffff, mathri_bits(p1), -mathri_float(0x7f800000), mathri_float(0x7f800000));
-        return (struct mathri_csqrtf_special_r){ v2, v3 };
+        return (struct mathri_csqrtf_special_r){ v1, mathri_self_lt32(0x7fffffff, mathri_bits(p1), -mathri_float(0x7f800000), mathri_float(0x7f800000)) };
       } else {
         return (struct mathri_csqrtf_special_r){ p0 - p1, p0 - p1 };
       }
@@ -61,11 +59,11 @@ static MATHRI_NOINLINE struct mathri_c32 mathri_impl_csqrtf_pe0(float x, float y
     v0 = 0;
   }
   if (mathri_expect(v0, 1)) {
-    const struct mathri_csqrt_parts_parts_r v1 = mathri_csqrt_parts_parts(mathri_f2d(x), mathri_fabs(mathri_f2d(y)));
-    return (struct mathri_c32){ mathri_d2f(v1.r0), mathri_d2f(mathri_negd_lt32(0x7fffffff, mathri_bits(y), v1.r1)) };
+    const struct mathri_csqrt_parts_parts_r res = mathri_csqrt_parts_parts(mathri_f2d(x), mathri_fabs(mathri_f2d(y)));
+    return (struct mathri_c32){ mathri_d2f(res.r0), mathri_d2f(mathri_negd_lt32(0x7fffffff, mathri_bits(y), res.r1)) };
   } else {
-    const struct mathri_csqrtf_special_r v2 = mathri_csqrtf_special(x, y);
-    return (struct mathri_c32){ v2.r0, v2.r1 };
+    const struct mathri_csqrtf_special_r res_1 = mathri_csqrtf_special(x, y);
+    return (struct mathri_c32){ res_1.r0, res_1.r1 };
   }
 }
 

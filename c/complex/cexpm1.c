@@ -12,21 +12,19 @@ static MATHRI_NOINLINE struct mathri_c64 mathri_impl_cexpm1_pn3(double x, double
   MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
   const double kd1 = k_f64[1];
-  if (mathri_expect(mathri_bits64(mathri_fabs(y)) < UINT64_C(0x7ff0000000000000), 1)) {
-    if (mathri_expect(mathri_bits64(mathri_fabs(y)) == 0, 0)) {
+  if (mathri_expect(mathri_abits64(y) < UINT64_C(0x7ff0000000000000), 1)) {
+    if (mathri_expect(mathri_abits64(y) == 0, 0)) {
       const double v0 = mathri_expm1_cr(x);
       return (struct mathri_c64){ v0, y };
     } else {
       const double v1 = mathri_cos_cr(y);
       const double v2 = mathri_sin_cr(y);
-      if (mathri_expect(mathri_bits64(mathri_fabs(x)) < UINT64_C(0x7ff0000000000000), 1)) {
+      if (mathri_expect(mathri_abits64(x) < UINT64_C(0x7ff0000000000000), 1)) {
         if (mathri_expect(kd0 < x, 0)) {
-          const double v4 = mathri_exp_cr(x * 0x1p-1);
-          const double v3 = v4;
+          const double v3 = mathri_exp_cr(x * 0x1p-1);
           return (struct mathri_c64){ v3 * v1 * v3, v3 * v2 * v3 };
         } else {
-          const double v8 = mathri_exp_cr(x);
-          const double v5 = v8;
+          const double v5 = mathri_exp_cr(x);
           double v7;
           if (v1 < 0.0) {
             v7 = v5 * v1 - 0x1p0;
@@ -53,7 +51,7 @@ static MATHRI_NOINLINE struct mathri_c64 mathri_impl_cexpm1_pn3(double x, double
       return (struct mathri_c64){ -0x1p0, 0.0 };
     } else {
       const double v9 = y - y;
-      return (struct mathri_c64){ mathri_seld_lt64(mathri_bits64(mathri_fabs(x)), UINT64_C(0x7ff0000000000000), v9, x), v9 };
+      return (struct mathri_c64){ mathri_seld_lt64(mathri_abits64(x), UINT64_C(0x7ff0000000000000), v9, x), v9 };
     }
   }
 }
