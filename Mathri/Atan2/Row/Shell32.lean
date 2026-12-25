@@ -82,7 +82,7 @@ def rowIR32 (K : Tab) (top : BitVec 32) {τ : Ty} (tail : Exp Ctx32 τ)
   (.let_ (.ite (v# 0) (v# 1) (v# 2))
   (.let_ (.ite (v# 1) (v# 3) (v# 2)) (rowBody32 K top tail slow)))))))
 
-private theorem fetch32_eval {K : Tab} (hT : K.T.length = 2 ^ 10) (hO : K.O.length = 2 ^ 4) {τ : Ty}
+theorem fetch32_eval {K : Tab} (hT : K.T.length = 2 ^ 10) (hO : K.O.length = 2 ^ 4) {τ : Ty}
     (tail : Exp Ctx32 τ) {j i : BitVec 32} (hi : i.toNat < 2 ^ 9) (hj : j.toNat < 2 ^ 3)
     (h l : BitVec 32) (ρ : Env [.bool, .u32, .u32, .u32, .u32, .f32, .f32]) :
     (fetch32 K tail).eval (.cons (j <<< 1) (.cons (i <<< 1) (.cons h (.cons l ρ)))) =
@@ -124,7 +124,8 @@ theorem rowArg32 {K : Tab} {κ : ℝ} (hK : TabOK K κ) {y x : Binary32} {lo hi 
     (((lo + 0x0c800000#32) - hi) >>> 19).toNat < 401 ∧
     ∃ H A₀ C₀ : ℝ, RowArg κ (κ * atan2R (F32.val y) (F32.val x)) H A₀ C₀ (ofW lo) (ofW hi)
       (at2 K.T (((lo + 0x0c800000#32) - hi) >>> 19) 0) (at2 K.T (((lo + 0x0c800000#32) - hi) >>> 19) 1)
-      (at2 K.O (octW (wordOf y) (wordOf x) inv) 0) (at2 K.O (octW (wordOf y) (wordOf x) inv) 1) := by
+      (at2 K.O (octW (wordOf y) (wordOf x) inv) 0) (at2 K.O (octW (wordOf y) (wordOf x) inv) 1) ∧
+      1 / 2 ^ 40 ≤ |κ * atan2R (F32.val y) (F32.val x)| := by
   have hi' : (((lo + 0x0c800000#32) - hi) >>> 19).toNat =
       (lo.toNat + 0x0c800000 - hi.toNat) / 2 ^ 19 := by bv_omega
   have hilt := row_lt h1
@@ -148,7 +149,7 @@ theorem rowArg32 {K : Tab} {κ : ℝ} (hK : TabOK K κ) {y x : Binary32} {lo hi 
     · rw [h]
     · exact (F32.wordAbs32_lt h).le
   refine ⟨hilt, ?_⟩
-  have R := rowArg hK (uy := wordOf y) (ux := wordOf x) (inv := inv) hilt fa fb hap hab
+  obtain ⟨H, A₀, C₀, R, h28⟩ := rowArg hK (uy := wordOf y) (ux := wordOf x) (inv := inv) hilt fa fb hap hab
     (ha0.trans hab) hb1 r1 r2
   have hxp : decide ((wordOf x).toNat < 2 ^ 31) = true ↔ 0 < F32.val x := by
     obtain ⟨hs0, hs1, -, -⟩ := F32.val_word_sign x fx
@@ -160,8 +161,8 @@ theorem rowArg32 {K : Tab} {κ : ℝ} (hK : TabOK K κ) {y x : Binary32} {lo hi 
       (κ * a2fG (decide ((wordOf x).toNat < 2 ^ 31)) inv (val (ofW lo) / val (ofW hi))) =
       κ * atan2R (F32.val y) (F32.val x) := by
     rw [atan2R_sgn fy hy0 hx0, ← a2fG_eq hx0 hy0 _ inv hxp, ← va, ← vb, ux_nat]; ring
-  rw [eF] at R
-  exact R
+  rw [eF] at R h28
+  exact ⟨H, A₀, C₀, R, le_trans (by norm_num) h28⟩
 
 /-- **The shell**: the slow path, or `tail` on the arguments of a kernel for `κ·atan2(y, x)`. -/
 theorem rowIR32_cases {K : Tab} {κ : ℝ} (hK : TabOK K κ) (hT : K.T.length = 2 ^ 10)
@@ -175,6 +176,7 @@ theorem rowIR32_cases {K : Tab} {κ : ℝ} (hK : TabOK K κ) (hT : K.T.length = 
           0x00800000 ≤ l.toNat ∧ l.toNat ≤ h.toNat ∧ h.toNat ≤ top.toNat ∧
           RowArg κ (κ * atan2R (F32.val y) (F32.val x)) H A₀ C₀ (ofW l) (ofW h) (at2 K.T i 0)
             (at2 K.T i 1) (at2 K.O j 0) (at2 K.O j 1) ∧
+          1 / 2 ^ 40 ≤ |κ * atan2R (F32.val y) (F32.val x)| ∧
           (rowIR32 K top tail slow).eval (.cons x (.cons y .nil)) =
             tail.eval (.cons (at2 K.O j 1) (.cons (at2 K.O j 0) (.cons (at2 K.T i 1) (.cons (at2 K.T i 0)
               (.cons (ofW h) (.cons (ofW l) (.cons (j <<< 1) (.cons (i <<< 1) (.cons h
@@ -209,11 +211,11 @@ theorem rowIR32_cases {K : Tab} {κ : ℝ} (hK : TabOK K κ) (hT : K.T.length = 
     · obtain ⟨h2, h3, h4⟩ := outWt_spec hy htop h
       obtain ⟨fx, hx0, ax, vx, ux⟩ := wx h2 (by omega)
       obtain ⟨fy, hy0, ay, vy, uy⟩ := wy (by omega) (by omega)
-      obtain ⟨i9, H, A₀, C₀, R⟩ := rowArg32 hK (inv := true) fy fx hy0 hx0 ax ay vx vy ux uy hi.le h2
+      obtain ⟨i9, H, A₀, C₀, R, h40⟩ := rowArg32 hK (inv := true) fy fx hy0 hx0 ax ay vx vy ux uy hi.le h2
         (by omega) h4
       rw [fetch32_eval hT hO tail (by omega) (octW_lt _ _ _)] at r
       exact .inr ⟨fy, fx, hy0, hx0, H, A₀, C₀, _, _, _, _, _, _, _, _, _, octW_lt _ _ _, i9, h2, hi.le, h3,
-        R, r⟩
+        R, h40, r⟩
     · exact .inl r
   · have r := run (wordOf y &&& 0x7fffffff#32) (wordOf x &&& 0x7fffffff#32) false
       (decide_eq_false hi).symm rfl rfl
@@ -221,11 +223,11 @@ theorem rowIR32_cases {K : Tab} {κ : ℝ} (hK : TabOK K κ) (hT : K.T.length = 
     · obtain ⟨h2, h3, h4⟩ := outWt_spec hx htop h
       obtain ⟨fx, hx0, ax, vx, ux⟩ := wx (by omega) (by omega)
       obtain ⟨fy, hy0, ay, vy, uy⟩ := wy h2 (by omega)
-      obtain ⟨i9, H, A₀, C₀, R⟩ := rowArg32 hK (inv := false) fy fx hy0 hx0 ay ax vy vx uy ux
+      obtain ⟨i9, H, A₀, C₀, R, h40⟩ := rowArg32 hK (inv := false) fy fx hy0 hx0 ay ax vy vx uy ux
         (not_lt.1 hi) h2 (by omega) h4
       rw [fetch32_eval hT hO tail (by omega) (octW_lt _ _ _)] at r
       exact .inr ⟨fy, fx, hy0, hx0, H, A₀, C₀, _, _, _, _, _, _, _, _, _, octW_lt _ _ _, i9, h2,
-        not_lt.1 hi, h3, R, r⟩
+        not_lt.1 hi, h3, R, h40, r⟩
     · exact .inl r
 
 end Mathri.Atan2.Row

@@ -215,7 +215,7 @@ theorem kerP_close (A : RowArg κ F H A₀ C₀ a b c t C g) {p : Binary64} (fp 
   have hF0 := A.F0
   have hFn := abs_nonneg F
   have eF := A.eF
-  have tiny : (1 : ℝ) / 2 ^ 440 + 4 / 2 ^ 1070 ≤ 0.001 / 2 ^ 53 * (1 / 2 ^ 40) := by norm_num
+  have tiny : (1 : ℝ) / 2 ^ 440 + 4 / 2 ^ 1070 ≤ 0.001 / 2 ^ 53 * (1 / 2 ^ 300) := by norm_num
   generalize quotF a b c = h at *
   generalize ExecFloat.Binary.fma g t C = z at *
   generalize ExecFloat.Binary.fma (g * h) p z = v at *

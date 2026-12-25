@@ -1,11 +1,11 @@
 /-
 The faithful binary32 programs on the rows of `Mathri.Atan2.Row`: the shell of
-`Mathri.Atan2.Row.rowIR32` around the kernel `kerPIR` with a polynomial of low degree, rounded to
+`Mathri.Atan2.Row.rowIR32W` around the kernel `kerPIR` with a polynomial of low degree, rounded to
 binary32 with no test (`rowFn32`, `rowFn32_close`).
 -/
 module
 
-public import Mathri.Atan2.Row.Shell32
+public import Mathri.Atan2.Row.Shell32W
 public import Mathri.Atan2.Row.PolyFn
 public import Mathri.IR.Cold
 import Mathri.F32.EFT
@@ -20,7 +20,7 @@ open Mathri.Real (atan2R)
 
 /-- The program: `pe` the polynomial, `slow` the program outside the range, a cold function `cold`. -/
 def rowFn32 (K : Tab) (pe : ∀ {Γ : List Ty}, Exp (.f64 :: Γ) .f64) (slow : Fn2) (cold name : String) :
-    Fn2 := ⟨name, rowIR32 K 0x7f7fffff#32 (.rnd (kerPIR pe)) (slow.cold cold)⟩
+    Fn2 := ⟨name, rowIR32W K false (.rnd (kerPIR pe)) (slow.cold cold)⟩
 
 /-- Within half of `2^-24` of `F`, relatively, a binary64 rounds to within an ulp of `F`. -/
 theorem rnd_close {v : Binary64} {F : ℝ} (fv : Fin64 v) (h : |val v - F| ≤ 1 / 2 ^ 25 * |F|)
@@ -38,7 +38,8 @@ theorem rnd_close {v : Binary64} {F : ℝ} (fv : Fin64 v) (h : |val v - F| ≤ 1
   linarith only [this]
 
 /-- **The program is faithful** outside its slow path. -/
-theorem rowFn32_close {K : Tab} {κ : ℝ} (hK : TabOK K κ) (hT : K.T.length = 2 ^ 10)
+theorem rowFn32_close {K : Tab} {κ : ℝ} (hK : TabOK K κ)
+    (hz : K.T.getD 0 0 = 0#64 ∧ K.T.getD 1 0 = 0#64) (hT : K.T.length = 2 ^ 10)
     (hO : K.O.length = 2 ^ 4) {pe : ∀ {Γ : List Ty}, Exp (.f64 :: Γ) .f64} {pf : Binary64 → Binary64}
     (he : PolyFnOK pe pf) {E₀ E₁ : ℝ} (hp : PolyP κ (fun h => pf (h * h)) E₀ E₁) (h00 : 0 ≤ E₀)
     (h01 : E₀ ≤ 1 / 8) (h10 : 0 ≤ E₁) (h11 : E₁ ≤ 1 / 8)
@@ -49,9 +50,9 @@ theorem rowFn32_close {K : Tab} {κ : ℝ} (hK : TabOK K κ) (hT : K.T.length = 
         F32.Fin32 ((rowFn32 K pe slow cold name).run y x) ∧
         |F32.val ((rowFn32 K pe slow cold name).run y x) - κ * atan2R (F32.val y) (F32.val x)| ≤
           F32.ulp (κ * atan2R (F32.val y) (F32.val x))) := by
-  rcases rowIR32_cases hK hT hO (top := 0x7f7fffff#32) (by decide) (.rnd (kerPIR pe)) (slow.cold cold) (f := slow.run)
+  rcases rowIR32W_cases hK hz hT hO (.rnd (kerPIR pe)) (slow.cold cold) (f := slow.run)
     (fun a b ρ => slow.cold_eval cold a b ρ) y x with h | ⟨fy, fx, y0, x0, H, A₀, C₀, i, j, h, l, ax, ay,
-      ux, uy, inv, -, -, -, -, -, A, e⟩
+      ux, uy, inv, A, e⟩
   · exact .inl h
   · refine .inr ⟨fy, fx, y0, x0, ?_⟩
     have e2 : (rowFn32 K pe slow cold name).run y x =

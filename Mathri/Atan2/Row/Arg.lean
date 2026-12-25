@@ -16,6 +16,8 @@ namespace Mathri.Atan2.Row
 
 open Mathri.F64 FloatLib.Floats _root_.Real
 
+set_option exponentiation.threshold 2000
+
 theorem two_neg600 : (1 : ℝ) / 2 ^ 600 = 2 ^ (-600 : ℤ) := by
   rw [show (-600 : ℤ) = -((600 : ℕ) : ℤ) from rfl, zpow_neg, zpow_natCast, one_div]
 
@@ -46,45 +48,41 @@ structure RowArg (κ F H A₀ C₀ : ℝ) (a b c t C g : Binary64) : Prop where
   H0 : |H| ≤ 0.0387
   eA : A₀ = arctan (val c)
   eF : F = C₀ + val g * (κ * (A₀ + arctan H))
-  F0 : 1 / 2 ^ 40 ≤ |F|
+  F0 : 1 / 2 ^ 300 ≤ |F|
   F4 : |F| ≤ 7
   et : |val t - κ * A₀| ≤ val t / 2 ^ 52
   eC : |val C - C₀| ≤ 1 / 2 ^ 53 * |C₀|
   cases : (val c = 0 ∧ val t = 0 ∧ C₀ = 0 ∧ |H| ≤ 1 / 32 ∧ κ * |H| ≤ 1.001 * |F|) ∨
     (κ * |H| ≤ 0.136 * |F| ∧ 2 * val t + |C₀| ≤ 4.02 * |F|)
 
-/-- **The arguments** of a quotient `a/b` in the row `i`, with the words `uy`, `ux` (the high ones in
-binary64) for the signs of `y` and `x`. -/
-theorem rowArg {K : Tab} {κ : ℝ} (hK : TabOK K κ) {i uy ux : BitVec 32} {inv : Bool}
+/-- `rowArg` on a row whose centre and reduced argument are as `RowOK` has them, for a quotient at
+least `δ`. -/
+private theorem rowArg_core {K : Tab} {κ : ℝ} (hK : TabOK K κ) {i uy ux : BitVec 32} {inv : Bool}
     {a b : Binary64} (hi : i.toNat < 401) (fa : Fin64 a) (fb : Fin64 b) (ha : 0 < val a)
-    (hab : val a ≤ val b) (hb0 : 1 / 2 ^ 600 ≤ val b) (hb1 : val b ≤ 2 ^ 600)
-    (r1 : (qlo i.toNat : ℝ) ≤ val a / val b) (r2 : val a / val b ≤ (qhi i.toNat : ℝ)) :
+    (hab : val a ≤ val b) (hb0 : 1 / 2 ^ 600 ≤ val b) (hb1 : val b ≤ 2 ^ 600) {δ : ℝ}
+    (hδ : 1 / 2 ^ 290 ≤ δ) (hQl : δ ≤ val a / val b)
+    (n1 : |(val a / val b - val (at2 K.T i 0)) / (1 + val (at2 K.T i 0) * (val a / val b))| ≤ 0.0387)
+    (n2 : |(val a / val b - val (at2 K.T i 0)) / (1 + val (at2 K.T i 0) * (val a / val b))| ≤
+      1.001 * arctan (val a / val b))
+    (hSs : (val (at2 K.T i 0) = 0 ∧ val (at2 K.T i 1) = 0 ∧ |(val a / val b - val (at2 K.T i 0)) /
+        (1 + val (at2 K.T i 0) * (val a / val b))| ≤ 1 / 32) ∨
+      |(val a / val b - val (at2 K.T i 0)) / (1 + val (at2 K.T i 0) * (val a / val b))| ≤
+        0.135 * arctan (val a / val b)) :
     ∃ H A₀ C₀ : ℝ, RowArg κ ((if uy.toNat < 2 ^ 31 then 1 else -1) *
         (κ * a2fG (decide (ux.toNat < 2 ^ 31)) inv (val a / val b))) H A₀ C₀ a b
-      (at2 K.T i 0) (at2 K.T i 1) (at2 K.O (octW uy ux inv) 0) (at2 K.O (octW uy ux inv) 1) := by
+      (at2 K.T i 0) (at2 K.T i 1) (at2 K.O (octW uy ux inv) 0) (at2 K.O (octW uy ux inv) 1) ∧
+      δ / 8 ≤ |(if uy.toNat < 2 ^ 31 then 1 else -1) *
+        (κ * a2fG (decide (ux.toNat < 2 ^ 31)) inv (val a / val b))| := by
   have hκ : 1 / 4 ≤ κ := hK.poly.pos
   have hκ0 : 0 < κ := by linarith only [hκ]
   have hκ1 := hK.poly.le
+  have hδ0 : 0 < δ := lt_of_lt_of_le (by positivity) hδ
   have hR := hK.rows _ hi
   obtain ⟨t0, t1⟩ := at2_eq K.T (i := i) (by omega)
   rw [← t0, ← t1] at hR
   have hbp : 0 < val b := lt_of_lt_of_le ha hab
   have hQ1 : val a / val b ≤ 1 := (div_le_one hbp).2 hab
   have hQ0 : 0 < val a / val b := div_pos ha hbp
-  obtain ⟨n1, n2, n3⟩ := hR.near _ r1 r2 hQ1
-  have hS := hR.split
-  have hQl : 1 / 2 ^ 25 ≤ val a / val b := by
-    refine le_trans ?_ r1
-    have : (1 : ℚ) / 2 ^ 25 ≤ qlo i.toNat := by
-      unfold qlo
-      have hk : ((i.toNat % 16 : ℕ) : ℚ) ≤ 15 := by exact_mod_cast (by omega : i.toNat % 16 ≤ 15)
-      have hk0 : (0 : ℚ) ≤ ((i.toNat % 16 : ℕ) : ℚ) := Nat.cast_nonneg _
-      refine (div_le_div_of_nonneg_left (by norm_num) (by positivity)
-        (pow_le_pow_right₀ (by norm_num) (Nat.sub_le 25 (i.toNat / 16)))).trans
-        (div_le_div_of_nonneg_right ?_ (by positivity))
-      rw [le_div_iff₀ (by linarith only [hk])]; linarith only [hk0]
-    have := (Rat.cast_le (K := ℝ)).2 this
-    push_cast at this; exact this
   have eH : (val a / val b - val (at2 K.T i 0)) / (1 + val (at2 K.T i 0) * (val a / val b)) =
       (val a - val (at2 K.T i 0) * val b) / (val (at2 K.T i 0) * val a + val b) := by
     field_simp; ring
@@ -101,16 +99,7 @@ theorem rowArg {K : Tab} {κ : ℝ} (hK : TabOK K κ) {i uy ux : BitVec 32} {inv
     rw [← arctan_one]; exact arctan_strictMono.monotone hcA
   have hlip := Mathri.Real.abs_arctan_le ((val a / val b - val (at2 K.T i 0)) /
       (1 + val (at2 K.T i 0) * (val a / val b)))
-  have hSs : (val (at2 K.T i 0) = 0 ∧ val (at2 K.T i 1) = 0 ∧ |(val a / val b - val (at2 K.T i 0)) /
-        (1 + val (at2 K.T i 0) * (val a / val b))| ≤ 1 / 32) ∨
-      |(val a / val b - val (at2 K.T i 0)) / (1 + val (at2 K.T i 0) * (val a / val b))| ≤
-        0.135 * arctan (val a / val b) := by
-    rcases hS with ⟨s1, s2, s3⟩ | s
-    · refine .inl ⟨s1, s2, ?_⟩
-      rw [s1, sub_zero, zero_mul, add_zero, div_one, abs_of_pos hQ0]; exact r2.trans s3
-    · exact .inr (s _ r1 r2 hQ1)
   rw [eH] at n1 n2 eA hlip hSs
-  clear hS
   generalize hH : (val a - val (at2 K.T i 0) * val b) / (val (at2 K.T i 0) * val a + val b) = H at *
   have hAA := Mathri.Real.div_one_add_sq_le_arctan hQ0.le
   have hA2 : val a / val b / 2 ≤ arctan (val a / val b) := le_trans
@@ -126,19 +115,23 @@ theorem rowArg {K : Tab} {κ : ℝ} (hK : TabOK K κ) {i uy ux : BitVec 32} {inv
   have t0' := hR.t0
   have t1' := hR.t1
   have fc := hR.fc
-  clear hR hAA o6 o7 r1 r2 t0 t1 n3
+  clear hR hAA o6 o7 t0 t1
   generalize at2 K.T i 0 = c at *
   generalize at2 K.T i 1 = t at *
   generalize at2 K.O (octW uy ux inv) 0 = C at *
   generalize at2 K.O (octW uy ux inv) 1 = g at *
   have hp := pi_gt_d2
   have hp2 := pi_lt_d2
-  refine ⟨H, arctan (val c), C₀, fa, fb, fc, ft, o0, o1, ha.le, hab, hb0, hb1, hc0, hcA, t0', t1', o2,
-    o3, hκ, hκ1, hH.symm, n1, rfl, rfl, ?_, ?_, cl, o4, ?_⟩
-  · refine le_trans ?_ g2
-    have : 1 / 4 * (1 / 2 ^ 25 / 2) ≤ κ * (arctan (val c) + arctan H) :=
-      mul_le_mul hκ (by linarith only [hQl, hA2]) (by positivity) hκ0.le
-    exact le_trans (by norm_num) this
+  have hF8 : δ / 8 ≤ |C₀ + val g * (κ * (arctan (val c) + arctan H))| := by
+    refine le_trans ?_ g2
+    have : 1 / 4 * (δ / 2) ≤ κ * (arctan (val c) + arctan H) :=
+      mul_le_mul hκ (by linarith only [hQl, hA2]) (by linarith only [hδ0]) hκ0.le
+    linarith only [this]
+  refine ⟨H, arctan (val c), C₀, ⟨fa, fb, fc, ft, o0, o1, ha.le, hab, hb0, hb1, hc0, hcA, t0', t1', o2,
+    o3, hκ, hκ1, hH.symm, n1, rfl, rfl, ?_, ?_, cl, o4, ?_⟩, hF8⟩
+  · refine le_trans ?_ hF8
+    have : (1 : ℝ) / 2 ^ 300 ≤ 1 / 2 ^ 290 / 8 := by norm_num
+    linarith only [this, hδ]
   · have h1 : κ * (arctan (val c) + arctan H) ≤ 1 * (π / 4) := mul_le_mul hκ1 hA4 hA0 (by norm_num)
     have h2 : κ * π ≤ 1 * π := mul_le_mul_of_nonneg_right hκ1 pi_pos.le
     refine (abs_add_le _ _).trans ?_
@@ -169,5 +162,75 @@ theorem rowArg {K : Tab} {κ : ℝ} (hK : TabOK K κ) {i uy ux : BitVec 32} {inv
       · have e1 := mul_le_mul_of_nonneg_left hA04 hκ0.le
         have e4 := abs_nonneg F
         linarith only [e1, g1, g3, c2, t0', e4]
+
+/-- **The arguments** of a quotient `a/b` in the row `i`, with the words `uy`, `ux` (the high ones in
+binary64) for the signs of `y` and `x`. -/
+theorem rowArg {K : Tab} {κ : ℝ} (hK : TabOK K κ) {i uy ux : BitVec 32} {inv : Bool}
+    {a b : Binary64} (hi : i.toNat < 401) (fa : Fin64 a) (fb : Fin64 b) (ha : 0 < val a)
+    (hab : val a ≤ val b) (hb0 : 1 / 2 ^ 600 ≤ val b) (hb1 : val b ≤ 2 ^ 600)
+    (r1 : (qlo i.toNat : ℝ) ≤ val a / val b) (r2 : val a / val b ≤ (qhi i.toNat : ℝ)) :
+    ∃ H A₀ C₀ : ℝ, RowArg κ ((if uy.toNat < 2 ^ 31 then 1 else -1) *
+        (κ * a2fG (decide (ux.toNat < 2 ^ 31)) inv (val a / val b))) H A₀ C₀ a b
+      (at2 K.T i 0) (at2 K.T i 1) (at2 K.O (octW uy ux inv) 0) (at2 K.O (octW uy ux inv) 1) ∧
+      1 / 2 ^ 28 ≤ |(if uy.toNat < 2 ^ 31 then 1 else -1) *
+        (κ * a2fG (decide (ux.toNat < 2 ^ 31)) inv (val a / val b))| := by
+  have hR := hK.rows _ hi
+  obtain ⟨t0, t1⟩ := at2_eq K.T (i := i) (by omega)
+  rw [← t0, ← t1] at hR
+  have hbp : 0 < val b := lt_of_lt_of_le ha hab
+  have hQ1 : val a / val b ≤ 1 := (div_le_one hbp).2 hab
+  have hQ0 : 0 < val a / val b := div_pos ha hbp
+  obtain ⟨n1, n2, -⟩ := hR.near _ r1 r2 hQ1
+  have hQl : 1 / 2 ^ 25 ≤ val a / val b := by
+    refine le_trans ?_ r1
+    have : (1 : ℚ) / 2 ^ 25 ≤ qlo i.toNat := by
+      unfold qlo
+      have hk : ((i.toNat % 16 : ℕ) : ℚ) ≤ 15 := by exact_mod_cast (by omega : i.toNat % 16 ≤ 15)
+      have hk0 : (0 : ℚ) ≤ ((i.toNat % 16 : ℕ) : ℚ) := Nat.cast_nonneg _
+      refine (div_le_div_of_nonneg_left (by norm_num) (by positivity)
+        (pow_le_pow_right₀ (by norm_num) (Nat.sub_le 25 (i.toNat / 16)))).trans
+        (div_le_div_of_nonneg_right ?_ (by positivity))
+      rw [le_div_iff₀ (by linarith only [hk])]; linarith only [hk0]
+    have := (Rat.cast_le (K := ℝ)).2 this
+    push_cast at this; exact this
+  obtain ⟨H, A₀, C₀, R, h⟩ := rowArg_core hK (uy := uy) (ux := ux) (inv := inv) hi fa fb ha hab hb0 hb1
+    (δ := 1 / 2 ^ 25) (by norm_num) hQl n1 n2 (by
+      rcases hR.split with ⟨s1, s2, s3⟩ | s
+      · refine .inl ⟨s1, s2, ?_⟩
+        rw [s1, sub_zero, zero_mul, add_zero, div_one, abs_of_pos hQ0]; exact r2.trans s3
+      · exact .inr (s _ r1 r2 hQ1))
+  exact ⟨H, A₀, C₀, R, le_trans (by norm_num) h⟩
+
+/-- **The arguments** of a quotient `a/b ≤ 1/32` in the row `0`, whose centre is `0`: however small
+the quotient is, `h` is the whole of it. -/
+theorem rowArg0 {K : Tab} {κ : ℝ} (hK : TabOK K κ) (hz : K.T.getD 0 0 = 0#64 ∧ K.T.getD 1 0 = 0#64)
+    {uy ux : BitVec 32} {inv : Bool} {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b) (ha : 0 < val a)
+    (hab : val a ≤ val b) (hb0 : 1 / 2 ^ 600 ≤ val b) (hb1 : val b ≤ 2 ^ 600)
+    (r1 : 1 / 2 ^ 290 ≤ val a / val b) (r2 : val a / val b ≤ 1 / 32) :
+    ∃ H A₀ C₀ : ℝ, RowArg κ ((if uy.toNat < 2 ^ 31 then 1 else -1) *
+        (κ * a2fG (decide (ux.toNat < 2 ^ 31)) inv (val a / val b))) H A₀ C₀ a b
+      (at2 K.T 0#32 0) (at2 K.T 0#32 1) (at2 K.O (octW uy ux inv) 0) (at2 K.O (octW uy ux inv) 1) := by
+  obtain ⟨t0, t1⟩ := at2_eq K.T (i := 0#32) (by decide)
+  have v0 : val (f64w 0) = 0 := by
+    have := (of_decodes (w := 0) (q := 0) (by decide +kernel)).2; rw [this]; norm_num
+  have c0 : val (at2 K.T 0#32 0) = 0 := by
+    rw [t0, show 2 * (0#32).toNat = 0 from rfl, hz.1]; exact v0
+  have c1 : val (at2 K.T 0#32 1) = 0 := by
+    rw [t1, show 2 * (0#32).toNat + 1 = 1 from rfl, hz.2]; exact v0
+  have hbp : 0 < val b := lt_of_lt_of_le ha hab
+  have hQ0 : 0 < val a / val b := div_pos ha hbp
+  have e : (val a / val b - val (at2 K.T 0#32 0)) / (1 + val (at2 K.T 0#32 0) * (val a / val b)) =
+      val a / val b := by rw [c0, sub_zero, zero_mul, add_zero, div_one]
+  have hA := Mathri.Real.div_one_add_sq_le_arctan hQ0.le
+  have hA2 : val a / val b ≤ 1.001 * arctan (val a / val b) := by
+    have h : val a / val b ≤ 1.001 * (val a / val b / (1 + (val a / val b) ^ 2)) := by
+      rw [mul_div_assoc', le_div_iff₀ (by positivity)]
+      nlinarith only [hQ0, r2, mul_le_mul r2 r2 hQ0.le (by norm_num : (0 : ℝ) ≤ 1 / 32)]
+    linarith only [h, hA]
+  obtain ⟨H, A₀, C₀, R, -⟩ := rowArg_core hK (uy := uy) (ux := ux) (inv := inv) (i := 0#32) (by decide)
+    fa fb ha hab hb0 hb1 le_rfl r1 (by rw [e, abs_of_pos hQ0]; linarith only [r2])
+    (by rw [e, abs_of_pos hQ0]; exact hA2)
+    (.inl ⟨c0, c1, by rw [e, abs_of_pos hQ0]; exact r2⟩)
+  exact ⟨H, A₀, C₀, R⟩
 
 end Mathri.Atan2.Row

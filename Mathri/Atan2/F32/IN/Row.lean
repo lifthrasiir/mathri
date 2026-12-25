@@ -19,11 +19,11 @@ open Mathri.Atan2 Mathri.Atan2.Row
 
 /-- `mathri_atan2f_in`. -/
 def certified : CertifiedAtan2fIn where
-  fn := rowInFn32 CR.Row.Data.K RowPoly.pe Gen.certified.fn "atan2f_in_slow" "mathri_atan2f_in"
+  fn := rowInFn32 CR.Row.Data.K false RowPoly.pe Gen.certified.fn "atan2f_in_slow" "mathri_atan2f_in"
   theorem_ := "Mathri.Atan2.F32.IN.Row.certified"
   sound := by
     refine spec32In_of (fun y x => ?_) Gen.certified.sound
-    have h := rowInFn32_cases CR.Row.tab (by decide +kernel) (by decide +kernel) RowPoly.pe_ok
+    have h := rowInFn32_cases CR.Row.tab (by decide +kernel) (by decide +kernel) (by decide +kernel) RowPoly.pe_ok
       RowPoly.poly (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
       Gen.certified.fn "atan2f_in_slow" "mathri_atan2f_in" y x
     rwa [one_mul] at h

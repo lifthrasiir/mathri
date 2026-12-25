@@ -54,7 +54,7 @@ theorem rowFnF32_close {K : Tab} {κ : ℝ} (hK : TabOK K κ) (hT : K.T.length =
           2 ^ (12 : ℤ) * F32.ulp (κ * atan2R (F32.val y) (F32.val x))) := by
   rcases rowIR32_cases hK hT hO (top := 0x7e800000#32) (by decide) (tailF32 T O k) (slow.cold cold)
     (f := slow.run) (fun a b ρ => slow.cold_eval cold a b ρ) y x with h | ⟨fy, fx, y0, x0, H, A₀, C₀,
-      i, j, h, l, ax, ay, ux, uy, inv, hj, hi, l1, l2, l3, A, e⟩
+      i, j, h, l, ax, ay, ux, uy, inv, hj, hi, l1, l2, l3, A, h40, e⟩
   · exact .inl h
   · refine .inr ⟨fy, fx, y0, x0, ?_⟩
     have t0 := table32_eq hT' (by norm_num) (i := i) (by omega) (k := 0) (by norm_num)
@@ -96,7 +96,7 @@ theorem rowFnF32_close {K : Tab} {κ : ℝ} (hK : TabOK K κ) (hT : K.T.length =
       rcases l3'.eq_or_lt with h4 | h4
       · rw [h4, e126]
       · exact ((F32.wordAbs32_lt h4).trans_eq e126).le
-    obtain ⟨f, v⟩ := ker32_close A (tab32_row h32 hi hj) fa fb va vb ha hb fk hk
+    obtain ⟨f, v⟩ := ker32_close A h40 (tab32_row h32 hi hj) fa fb va vb ha hb fk hk
     refine ⟨f, v.trans ?_⟩
     have := F32.ulp_ge (κ * atan2R (F32.val y) (F32.val x))
     rw [show (2 : ℝ) ^ (-24 : ℤ) = 1 / 2 ^ 24 by rw [zpow_neg, one_div]; norm_num] at this

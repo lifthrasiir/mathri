@@ -52,7 +52,7 @@ def atan2pif_p0 : CertifiedAtan2pif where
   p := 0
   theorem_ := "Mathri.Atanpi.F32.P0.Atan2Row.atan2pif_p0"
   sound := by
-    have h := rowFn32_close Mathri.Atanpi.F32.CR.Atan2Row.tab (by decide +kernel) (by decide +kernel)
+    have h := rowFn32_close Mathri.Atanpi.F32.CR.Atan2Row.tab (by decide +kernel) (by decide +kernel) (by decide +kernel)
       (rp1_ok 0x3fd45f30656ed092 0xbfbb257c353aa16e) poly (by norm_num) (by norm_num)
       (by norm_num) (by norm_num) (by norm_num) (by norm_num)
       Atan2Gen.p0.fn "atan2pif_p0_slow" "mathri_atan2pif_p0"

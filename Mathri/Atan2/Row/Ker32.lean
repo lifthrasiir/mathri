@@ -257,7 +257,7 @@ private theorem coef_real {κ k H : ℝ} (hκ : 0 ≤ κ) (hk : |k - κ * (1 - 1
 
 /-- **The kernel** is within `2^-12` of `F`, relatively. -/
 theorem ker32_close {κ F H A₀ C₀ : ℝ} {a b c t C g : Binary64} (A : RowArg κ F H A₀ C₀ a b c t C g)
-    {a' b' c' t' C' g' k : Binary32} (R : Row32 c t C g c' t' C' g') (fa : F32.Fin32 a')
+    (hF0 : 1 / 2 ^ 40 ≤ |F|) {a' b' c' t' C' g' k : Binary32} (R : Row32 c t C g c' t' C' g') (fa : F32.Fin32 a')
     (fb : F32.Fin32 b') (va : F32.val a' = F64.val a) (vb : F32.val b' = F64.val b)
     (ha : 1 / 2 ^ 126 ≤ F64.val a) (hb : F64.val b ≤ 2 ^ 126) (fk : F32.Fin32 k)
     (hk : |F32.val k - κ * (1 - 1 / 6144)| ≤ κ / 2 ^ 20) :
@@ -301,7 +301,6 @@ theorem ker32_close {κ F H A₀ C₀ : ℝ} {a b c t C g : Binary64} (A : RowAr
   clear r1 r2 f1 f2 hq hq1 hd
   -- sizes
   have hF := abs_nonneg F
-  have hF0 := A.F0
   have hHn := abs_nonneg H
   have hκH := mul_nonneg hκ hHn
   have hH0 := A.H0
