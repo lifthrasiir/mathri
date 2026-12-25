@@ -35,8 +35,10 @@ def absLt {Γ : List Ty} (a : Exp Γ .f64) (w : Nat) : Exp Γ .bool :=
 
 /-- Both parts on finite inputs, `|x| < 350`; the context is `[sin y · cos y, cos y, y, x]`. -/
 def smallE (sh ch : Fn1D) : Exp [.f64, .f64, .f64, .f64] (.tup [.f64, .f64]) :=
-  .let_ "" (call1 sh (v# 3)) <|                                          -- sinh x
-  .let_ "D" (.add64 (.mul64 (v# 0) (v# 0)) (.mul64 (v# 2) (v# 2))) <|     -- D
+  .note (.rem "D = sinh^2 x + cos^2 y, re = sinh x cosh x / D, im = sin y cos y / D.") <|
+  .note (.rem "Below 2^-30 the product sinh x cosh x is x.") <|
+  .let_ "sh" (call1 sh (v# 3)) <|
+  .let_ "D" (.add64 (.mul64 (v# 0) (v# 0)) (.mul64 (v# 2) (v# 2))) <|
   pairE
     (.ite (isZero64E (v# 5)) (v# 5)
       (.div64 (.ite (absLt (v# 5) 0x3e10000000000000) (v# 5) (.mul64 (v# 1) (call1 ch (v# 5))))
@@ -45,10 +47,12 @@ def smallE (sh ch : Fn1D) : Exp [.f64, .f64, .f64, .f64] (.tup [.f64, .f64]) :=
 
 /-- The imaginary part for `350 ≤ |x| < 700`. -/
 def midE (sh : Fn1D) : Exp [.f64, .f64, .f64, .f64] .f64 :=
-  .let_ "" (call1 sh (v# 3)) (.div64 (.div64 (v# 1) (v# 0)) (v# 0))
+  .note (.rem "Here im = sin y cos y / sinh^2 x, divided twice.") <|
+  .let_ "sh" (call1 sh (v# 3)) (.div64 (.div64 (v# 1) (v# 0)) (v# 0))
 
 /-- Both parts from `|x| = 350` up. -/
 def largeE (sh : Fn1D) : Exp [.f64, .f64, .f64, .f64] (.tup [.f64, .f64]) :=
+  .note (.rem "|x| >= 350: re = +-1. From 700 up im is below the least subnormal and keeps only the sign.") <|
   pairE
     (.ite (.lt64 (v# 3) (.f64 0)) (.f64 0xbff0000000000000) (.f64 0x3ff0000000000000))
     (.ite (isZero64E (v# 2)) (v# 2)
@@ -56,26 +60,31 @@ def largeE (sh : Fn1D) : Exp [.f64, .f64, .f64, .f64] (.tup [.f64, .f64]) :=
 
 /-- Both parts on finite inputs. -/
 def mainE (s c sh ch : Fn1D) : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
-  .let_ "" (call1 c (v# 0)) <|
-  .let_ "" (.ite (absLt (v# 1) 0x3e10000000000000) (v# 1) (.mul64 (call1 s (v# 1)) (v# 0))) <|
+  .note (.rem "c = cos y and sc = sin y cos y, with sin y = y below 2^-30.") <|
+  .let_ "c" (call1 c (v# 0)) <|
+  .let_ "sc" (.ite (absLt (v# 1) 0x3e10000000000000) (v# 1) (.mul64 (call1 s (v# 1)) (v# 0))) <|
   .ite (absLt (v# 3) 0x4075e00000000000) (smallE sh ch) (largeE sh)
 
 /-- `y` infinite (invalid) or NaN, `x` finite. -/
 def yE : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
+  .note (.rem "y infinite or NaN, x finite: NaN, invalid for an infinite y; re = x where x = +-0.") <|
   pairE (.ite (isZero64E (v# 1)) (v# 1) (.f64 0x7ff8000000000000)) (nan64E (v# 0))
 
 /-- The sign of `sin y · cos y`. -/
 def scE (s c : Fn1D) : Exp [.f64, .f64] .f64 :=
+  .note (.rem "sin y cos y, which is y below 2^-30.") <|
   .ite (absLt (v# 0) 0x3e10000000000000) (v# 0) (.mul64 (call1 s (v# 0)) (call1 c (v# 0)))
 
 /-- `x = ±∞`. -/
 def infE (s c : Fn1D) : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
+  .note (.rem "x = +-inf: re = +-1, im a zero with the sign of sin y cos y, +0 for y not finite.") <|
   pairE (.ite (isPInf64E (v# 1)) (.f64 0x3ff0000000000000) (.f64 0xbff0000000000000))
     (.ite (isZero64E (v# 0)) (v# 0) <|
      .ite (isFin64E (v# 0)) (zeroOf64E (scE s c)) (.f64 0))
 
 /-- `x` NaN. -/
 def nanXE : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
+  .note (.rem "x NaN: NaN, but im = y where y = +-0.") <|
   pairE (.f64 0x7ff8000000000000) (.ite (isZero64E (v# 0)) (v# 0) (.f64 0x7ff8000000000000))
 
 /-- `ctanh` from binary64 `sin`, `cos`, `sinh` and `cosh`. -/
@@ -98,6 +107,9 @@ variable {s c sh ch} {x y : Binary64}
 
 /-- The arguments, as the body sees them. -/
 def env (x y : Binary64) : IR.Env [.f64, .f64] := .cons y (.cons x .nil)
+
+private theorem note_ev {Γ : List IR.Ty} {t : IR.Ty} {n : IR.Note} {b : IR.Exp Γ t} {ρ : IR.Env Γ} :
+    (IR.Exp.note n b).eval ρ = b.eval ρ := rfl
 
 private theorem ite_t {Γ : List IR.Ty} {t : IR.Ty} {b : IR.Exp Γ .bool} {p q : IR.Exp Γ t}
     {ρ : IR.Env Γ} (h : b.eval ρ = true) : (IR.Exp.ite b p q).eval ρ = p.eval ρ := ite_eq_left h
@@ -155,7 +167,7 @@ private theorem sc_eval : (IR.Exp.ite (absLt (v# 1) 0x3e10000000000000) (v# 1)
 private theorem main_eval : (mainE s.fn c.fn sh.fn ch.fn).eval (env x y) =
     (IR.Exp.ite (absLt (v# 3) 0x4075e00000000000) (smallE sh.fn ch.fn) (largeE sh.fn)).eval
       (env4 (n2F s.fn.run c.fn.run y) (c.fn.run y) x y) := by
-  rw [← sc_eval (x := x), mainE, let_eval, let_eval]; rfl
+  rw [← sc_eval (x := x), mainE, note_ev, let_eval, let_eval]; rfl
 
 /-- `ite` on a zero test: `z` at a zero, else the other arm. -/
 private noncomputable def oz (z w : Binary64) : Binary64 := if val z = 0 then z else w
@@ -191,7 +203,7 @@ private theorem small_eval (N : Binary64) (hx : Fin64 x) (hy : Fin64 y) :
           (.mul64 (v# 1) (IR.call1 ch.fn (v# 5)))) (v# 0)))
         (.ite (IR.isZero64E (v# 4)) (v# 4) (.div64 (v# 2) (v# 0)))).eval
         (env6 (dF sh.fn.run c.fn.run x y) (sh.fn.run x) N (c.fn.run y) x y) := by
-    rw [smallE, let_eval, let_eval]; rfl
+    rw [smallE, note_ev, note_ev, let_eval, let_eval]; rfl
   rw [e, pair_eval, oz_eval _ _ _ (by exact hx), oz_eval _ _ _ (by exact hy), re_eval]
   rfl
 
@@ -207,7 +219,7 @@ private theorem large_eval (N C : Binary64) (hy : Fin64 y) :
     two ((largeE sh.fn).eval (env4 N C x y)) =
       (if decide (x < d64 0) = true then d64 0xbff0000000000000 else d64 0x3ff0000000000000,
         oz y (imL sh.fn.run N x)) := by
-  rw [largeE, pair_eval, oz_eval _ _ _ (by exact hy), imL_eval]
+  rw [largeE, note_ev, pair_eval, oz_eval _ _ _ (by exact hy), imL_eval]
   rfl
 
 private theorem run_small (hx : Fin64 x) (hy : Fin64 y)
@@ -333,23 +345,24 @@ private theorem ends : Ends64 (fn s c sh ch).run := by
     fun x y hx => ?_⟩
   · by_cases hy : Fin64 y
     · rw [run_small hx hy ((aF_lt hx t350).2 (by rw [h0, abs_zero]; norm_num))]; exact oz_t h0
-    · rw [run_y hx hy, yE, pair_eval]; exact ite_t ((IR.isZero64E_iff (env x y) (v# 1)).2 ⟨hx, h0⟩)
+    · rw [run_y hx hy, yE, note_ev, pair_eval]
+      exact ite_t ((IR.isZero64E_iff (env x y) (v# 1)).2 ⟨hx, h0⟩)
   · have hz := (IR.isZero64E_iff (env x y) (v# 0)).2 ⟨hy, h0⟩
     rcases IR.class64 x with hx | hx | hx | hx
     · by_cases h : decide (aF x < d64 0x4075e00000000000) = true
       · rw [run_small hx hy h]; exact oz_t h0
       · rw [run_large hx hy h]; exact oz_t h0
-    · rw [run_inf (.inl hx), infE, pair_eval]; exact ite_t hz
-    · rw [run_inf (.inr hx), infE, pair_eval]; exact ite_t hz
-    · rw [run_nan hx, nanXE, pair_eval]; exact ite_t hz
-  · rw [run_y hx hy, yE, pair_eval]
+    · rw [run_inf (.inl hx), infE, note_ev, pair_eval]; exact ite_t hz
+    · rw [run_inf (.inr hx), infE, note_ev, pair_eval]; exact ite_t hz
+    · rw [run_nan hx, nanXE, note_ev, pair_eval]; exact ite_t hz
+  · rw [run_y hx hy, yE, note_ev, pair_eval]
     refine ⟨fun h0 => ?_, IR.nan64E_isNaN (env x y) (v# 0)⟩
     have e : (IR.Exp.ite (IR.isZero64E (v# 1)) (v# 1) (.f64 0x7ff8000000000000)).eval (env x y) =
         d64 0x7ff8000000000000 :=
       ite_f (fun h => h0 ((IR.isZero64E_iff (env x y) (v# 1)).1 h).2)
     change NaN64 ((IR.Exp.ite (IR.isZero64E (v# 1)) (v# 1) (.f64 0x7ff8000000000000)).eval (env x y))
     rw [e]; exact nan_word
-  · rw [run_inf hx, infE, pair_eval]
+  · rw [run_inf hx, infE, note_ev, pair_eval]
     refine ⟨?_, fun hy h0 => ?_, fun hy => ?_⟩
     · by_cases hp : x = F64.inf64
       · rw [ite_eq_left hp]; exact ite_t ((IR.isPInf64E_iff (env x y) (v# 1)).2 hp)
@@ -364,7 +377,7 @@ private theorem ends : Ends64 (fn s c sh ch).run := by
       exact sign_of_rel (mul_ne_zero (sin_ne_zero hy h0) (cos_ne_zero hy)) hr
     · exact (ite_f (fun h => hy ((IR.isZero64E_iff (env x y) (v# 0)).1 h).1)).trans
         (ite_f (fun h => hy ((IR.isFin64E_iff (env x y) (v# 0)).1 h)))
-  · rw [run_nan hx, nanXE, pair_eval]
+  · rw [run_nan hx, nanXE, note_ev, pair_eval]
     refine ⟨nan_word, fun h => ?_⟩
     have e : (IR.Exp.ite (IR.isZero64E (v# 0)) (v# 0) (.f64 0x7ff8000000000000)).eval (env x y) =
         d64 0x7ff8000000000000 :=

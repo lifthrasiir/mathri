@@ -59,14 +59,18 @@ def shiftE (e : Fn1D) (m d : ℕ) : Exp [.f64, .f64, .f64, .f64] .f64 :=
 /-- Both parts for finite `x = v# 3`, at most `x₀`, and `y = v# 2`; `v# 1` and `v# 0` are the cosine
 and the sine. -/
 def smallE64 (e : Fn1D) (P : Par) : Exp [.f64, .f64, .f64, .f64] (.tup [.f64, .f64]) :=
-  .unpack (.tcons (call1 e (v# 3)) .tnil)
+  .note (.rem "e = B^x. Where |y| < 2^-90, sin(y log B) is y log B.") <|
+  .unpack (names := ["e"]) (.tcons (call1 e (v# 3)) .tnil)
     (pairE (.mul64 (v# 0) (v# 2)) (.ite (isZero64E (v# 3)) (v# 3)
       (.ite (tinyE (v# 3)) (.mul64 (.mul64 (v# 0) (.f64 P.cL)) (v# 3)) (.mul64 (v# 0) (v# 1)))))
 
 /-- Both parts above `x₀`. -/
 def bigE64' (e : Fn1D) (P : Par) : Exp [.f64, .f64, .f64, .f64] (.tup [.f64, .f64]) :=
-  .unpack (.tcons (shiftE e P.mD P.dD) .tnil)
-    (pairE (.mul64 (.mul64 (v# 2) (.f64 P.bD)) (v# 0)) (.ite (isZero64E (v# 3)) (v# 3)
+  .note (.rem "B^x may overflow where a part does not: a part is (G * B^D) * e with e = B^(x - D).") <|
+  .note (.rem "G is cos or sin. x is cut above, and x - D is exact.") <|
+  .unpack (names := ["e"]) (.tcons (shiftE e P.mD P.dD) .tnil)
+    (.note (.rem "Where |y| < 2^-90 the sine is y log B: ((y*B^H*log B) * B^H) * B^(x - 2H).") <|
+    pairE (.mul64 (.mul64 (v# 2) (.f64 P.bD)) (v# 0)) (.ite (isZero64E (v# 3)) (v# 3)
       (.ite (tinyE (v# 3))
         (.mul64 (.mul64 (.mul64 (v# 3) (.f64 P.lH)) (.f64 P.bH))
           (call1 e (.sub64 (.ite (.lt64 (.f64 P.mH) (v# 4)) (.f64 P.mH) (v# 4)) (.f64 P.dH))))
@@ -79,22 +83,29 @@ def sgnE : Exp [.f64, .f64, .f64, .f64] .f64 := .ite (tinyE (v# 2)) (v# 2) (v# 0
 def finYE64 (e : Fn1D) (P : Par) : Exp [.f64, .f64, .f64, .f64] (.tup [.f64, .f64]) :=
   .ite (.expect (isFin64E (v# 3)) true)
     (.ite (.expect (.lt64 (.f64 P.x0) (v# 3)) false) (bigE64' e P) (smallE64 e P))
-    (.ite (isNInf64E (v# 3)) (pairE (zeroOf64E (v# 1)) (orZ (zeroOf64E sgnE)))
-      (.ite (isPInf64E (v# 3)) (pairE (infOf64E (v# 1)) (orZ (infOf64E sgnE)))
-        (pairE (v# 3) (orZ (v# 3)))))
+    (.note (.rem "x infinite or NaN; signs from cos and the sine, and y = +-0 stays as it is.") <|
+    .ite (isNInf64E (v# 3))
+      (.note (.rem "x = -inf: zeros.") <| pairE (zeroOf64E (v# 1)) (orZ (zeroOf64E sgnE)))
+      (.ite (isPInf64E (v# 3))
+        (.note (.rem "x = +inf: infinities.") <| pairE (infOf64E (v# 1)) (orZ (infOf64E sgnE)))
+        (.note (.rem "x NaN.") <| pairE (v# 3) (orZ (v# 3)))))
 
 /-- Both parts where `y` is infinite or NaN; the invalid flag comes from `y - y`. -/
 def badYE64 : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
-  .ite (isNInf64E (v# 1)) (pairE (.f64 0) (.f64 0))
-    (.let_ "" (.sub64 (v# 0) (v# 0)) (pairE (.ite (isFin64E (v# 2)) (v# 0) (v# 2)) (v# 0)))
+  .ite (isNInf64E (v# 1)) (.note (.rem "x = -inf: +0 and +0.") <| pairE (.f64 0) (.f64 0))
+    (.note (.rem "y - y is NaN and raises invalid for an infinite y.") <|
+    .let_ "d" (.sub64 (v# 0) (v# 0)) (pairE (.ite (isFin64E (v# 2)) (v# 0) (v# 2)) (v# 0)))
 
 /-- The program, on the correctly rounded `B^x` (`e`), `sinpi` (`s`) and `cospi` (`c`), and the
 constants `T`, `P` of the base; `cis` names the function of the angle. -/
 def cexpBFn64 (name cisName : String) (e s c : Fn1D) (T : RedTab64) (P : Par) : Fn2DI where
   name := name
   body := .ite (.expect (isFin64E (v# 0)) true)
-    (.unpack (.call (ps := [.f64]) cisName .dontCare (cisBody64 s c T) (.tcons (v# 0) .tnil))
-      (finYE64 e P)) badYE64
+    (.note (.rem "y finite: (c, s) = (cos, sin)(y*log B), then the cases of x.") <|
+      .unpack (names := ["c", "s"])
+      (.call (ps := [.f64]) cisName .dontCare (cisBody64 s c T) (.tcons (v# 0) .tnil) (params := ["y"]))
+      (finYE64 e P))
+    (.note (.rem "y infinite or NaN.") <| badYE64)
 
 /-! ## What it computes -/
 
@@ -123,9 +134,9 @@ theorem ite_fe {Γ : List Ty} {t : Ty} {b : Exp Γ .bool} {p q : Exp Γ t} {ρ :
 /-- The environment of the arguments. -/
 abbrev env2 (x y : Binary64) : Env [.f64, .f64] := .cons y (.cons x .nil)
 
-theorem unpack_call (cn : String) (X : Exp [.f64] (.tup [.f64, .f64]))
+theorem unpack_call {ps ns : List String} (cn : String) (X : Exp [.f64] (.tup [.f64, .f64]))
     (k : Exp [.f64, .f64, .f64, .f64] (.tup [.f64, .f64])) (x y : Binary64) :
-    (Exp.unpack (.call (ps := [.f64]) cn .dontCare X (.tcons (v# 0) .tnil)) k).eval (env2 x y) =
+    (Exp.unpack (.call (ps := [.f64]) cn .dontCare X (.tcons (v# 0) .tnil) ps) k ns).eval (env2 x y) =
       k.eval (.cons (X.eval (.cons y .nil)).2.1 (.cons (X.eval (.cons y .nil)).1 (env2 x y))) := rfl
 
 theorem tiny_iff {Γ : List Ty} {ρ : Env Γ} {i : Exp Γ .f64} (hy : Fin64 (i.eval ρ)) :
@@ -166,7 +177,7 @@ theorem run_fin {x y : Binary64} (hy : Fin64 y) :
       ((finYE64 e P).eval (env s c T x y)).2.1) := by
   have h1 : (cexpBFn64 nm cn e s c T P).body.eval (env2 x y) = _ :=
     ite_te ((isFin64E_iff (env2 x y) (v# 0)).2 hy)
-  have h2 := unpack_call cn (cisBody64 s c T) (finYE64 e P) x y
+  have h2 := unpack_call (ps := ["y"]) (ns := ["c", "s"]) cn (cisBody64 s c T) (finYE64 e P) x y
   have h3 : env s c T x y = .cons ((cisBody64 s c T).eval (.cons y .nil)).2.1
       (.cons ((cisBody64 s c T).eval (.cons y .nil)).1 (env2 x y)) := by
     unfold env; rw [cis64]
@@ -181,6 +192,7 @@ theorem run_bad {x y : Binary64} (hy : ¬ Fin64 y) :
     ite_fe (fun h' => hy ((isFin64E_iff (env2 x y) (v# 0)).1 h'))
   unfold Fn2DI.run
   rw [h]
+  rfl
 
 theorem orZ_zero {x y : Binary64} {a} (hy : Fin64 y) (h : val y = 0) :
     (orZ a).eval (env s c T x y) = y :=
@@ -280,8 +292,9 @@ theorem run_ninf' {y : Binary64} (hy : ¬ Fin64 y) :
     ite_t ((isNInf64E_iff (env2 F64.ninf64 y) (v# 1)).2 rfl)
   rw [run_bad nm cn e s c T P hy, h1]; rfl
 
-theorem bad_eval (x y : Binary64) :
-    (Exp.let_ "" (.sub64 (v# 0) (v# 0)) (pairE (.ite (isFin64E (v# 2)) (v# 0) (v# 2)) (v# 0))).eval
+theorem bad_eval {r : Note} (x y : Binary64) :
+    (Exp.note r (Exp.let_ "d" (.sub64 (v# 0) (v# 0))
+      (pairE (.ite (isFin64E (v# 2)) (v# 0) (v# 2)) (v# 0)))).eval
       (env2 x y) = (if (isFin64E (v# 2)).eval (.cons (t := .f64) (y - y) (env2 x y)) = true
         then y - y else x, y - y, ()) := by rfl
 

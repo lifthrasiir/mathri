@@ -28,7 +28,8 @@ open Mathri.Complex.Sinh (sub_ev mul_ev add_ev lt_ev ltx_ev)
 
 /-- `x ≤ x₀`: `x = v# 3`, `C = v# 1`, `S = v# 0`. -/
 def smallE (e m : Fn1D) : Exp [.f64, .f64, .f64, .f64] (.tup [.f64, .f64]) :=
-  .let_ "" (call1 e (v# 3)) (pairE
+  .note (.rem "e^x*cos y - 1 and e^x*sin y, written so that the real part does not cancel.") <|
+  .let_ "e" (call1 e (v# 3)) (pairE
     (.ite (.lt64 (v# 2) (.f64 0)) (.sub64 (.mul64 (v# 0) (v# 2)) (.f64 0x3ff0000000000000))
       (.sub64 (.mul64 (call1 m (v# 4)) (v# 2))
         (.div64 (.mul64 (v# 1) (v# 1)) (.add64 (.f64 0x3ff0000000000000) (v# 2)))))
@@ -36,29 +37,39 @@ def smallE (e m : Fn1D) : Exp [.f64, .f64, .f64, .f64] (.tup [.f64, .f64]) :=
 
 /-- `x > x₀`. -/
 def bigE (e : Fn1D) : Exp [.f64, .f64, .f64, .f64] (.tup [.f64, .f64]) :=
-  .let_ "" (call1 e (.mul64 (v# 3) (.f64 0x3fe0000000000000)))
+  .note (.rem "B^x may overflow where a part does not: (B^(x/2) * cos) * B^(x/2), the -1 below an ulp.") <|
+  .let_ "e" (call1 e (.mul64 (v# 3) (.f64 0x3fe0000000000000)))
     (pairE (.mul64 (.mul64 (v# 0) (v# 2)) (v# 0)) (.mul64 (.mul64 (v# 0) (v# 1)) (v# 0)))
 
 /-- Both parts for a finite `y ≠ 0`; `x₀` is a word. -/
 def finE (e m : Fn1D) (x0 : ℕ) : Exp [.f64, .f64, .f64, .f64] (.tup [.f64, .f64]) :=
   .ite (.expect (isFin64E (v# 3)) true)
     (.ite (.expect (.lt64 (.f64 x0) (v# 3)) false) (bigE e) (smallE e m))
-    (.ite (isNInf64E (v# 3)) (pairE (.f64 0xbff0000000000000) (zeroOf64E (v# 0)))
-      (.ite (isPInf64E (v# 3)) (pairE (infOf64E (v# 1)) (infOf64E (v# 0))) (pairE (v# 3) (v# 3))))
+    (.note (.rem "x infinite or NaN; signs from cos y and sin y.") <|
+    .ite (isNInf64E (v# 3))
+      (.note (.rem "x = -inf: -1 and a zero.") <| pairE (.f64 0xbff0000000000000) (zeroOf64E (v# 0)))
+      (.ite (isPInf64E (v# 3))
+        (.note (.rem "x = +inf: infinities.") <| pairE (infOf64E (v# 1)) (infOf64E (v# 0)))
+        (.note (.rem "x NaN.") <| pairE (v# 3) (v# 3))))
 
 /-- Both parts where `y` is infinite or NaN; the invalid flag comes from `y - y`. -/
 def badE : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
-  .ite (isNInf64E (v# 1)) (pairE (.f64 0xbff0000000000000) (.f64 0))
-    (.let_ "" (.sub64 (v# 0) (v# 0)) (pairE (.ite (isFin64E (v# 2)) (v# 0) (v# 2)) (v# 0)))
+  .ite (isNInf64E (v# 1))
+    (.note (.rem "x = -inf: -1 and +0.") <| pairE (.f64 0xbff0000000000000) (.f64 0))
+    (.note (.rem "y - y is NaN and raises invalid for an infinite y.") <|
+    .let_ "d" (.sub64 (v# 0) (v# 0)) (pairE (.ite (isFin64E (v# 2)) (v# 0) (v# 2)) (v# 0)))
 
 /-- The program; `ang` computes the cosine and the sine of the angle from `y = v# 0`. -/
 def cm1Fn (name : String) (e m : Fn1D) (ang : Exp [.f64, .f64] (.tup [.f64, .f64])) (x0 : ℕ) :
     Fn2DI where
   name := name
   body := .ite (.expect (isFin64E (v# 0)) true)
-    (.ite (.expect (isZero64E (v# 0)) false) (pairE (call1 m (v# 1)) (v# 0))
-      (.unpack ang (finE e m x0)))
-    badE
+    (.ite (.expect (isZero64E (v# 0)) false)
+      (.note (.rem "y = +-0: B^x - 1, correctly rounded, and y itself.") <|
+        pairE (call1 m (v# 1)) (v# 0))
+      (.note (.rem "y finite: (c, s) = (cos, sin)(y*log B), then the cases of x.") <|
+        .unpack (names := ["c", "s"]) ang (finE e m x0)))
+    (.note (.rem "y infinite or NaN.") <| badE)
 
 /-! ## What it computes -/
 
@@ -75,6 +86,9 @@ def sinA (ang : Exp [.f64, .f64] (.tup [.f64, .f64])) (x y : Binary64) : Binary6
   (ang.eval (env2 x y)).2.1
 
 abbrev env4 (S C x y : Binary64) : Env [.f64, .f64, .f64, .f64] := .cons S (.cons C (env2 x y))
+
+private theorem note_ev {Γ : List Ty} {t : Ty} {n : Note} {b : Exp Γ t} {ρ : Env Γ} :
+    (Exp.note n b).eval ρ = b.eval ρ := rfl
 
 theorem ite_t {Γ : List Ty} {t : Ty} {b : Exp Γ .bool} {p q : Exp Γ t} {ρ : Env Γ}
     (h : b.eval ρ = true) : (Exp.ite b p q).eval ρ = p.eval ρ := ite_eq_left h
@@ -161,7 +175,7 @@ theorem big_eval (S C x y : Binary64) : (bigE e).eval (env4 S C x y) =
   have h : (call1 e (.mul64 (v# 3) (.f64 0x3fe0000000000000))).eval (env4 S C x y) =
       e.run (x * half64) := by rw [call1_eval, mul_ev]; rfl
   unfold bigE
-  rw [Sinh.let_ev h]
+  rw [note_ev, Sinh.let_ev h]
   rfl
 
 theorem run_big (hx : Fin64 x) (h : F64.d64 x0 < x) : (cm1Fn nm e m ang x0).run x y =
@@ -178,7 +192,9 @@ theorem run_ninf : (cm1Fn nm e m ang x0).run F64.ninf64 y =
   refine run_ne nm e m ang x0 hy h0 ?_
   generalize sinA ang F64.ninf64 y = S
   generalize cosA ang F64.ninf64 y = C
-  exact ((ite_xf (fun h => ninf_nf ((isFin64E_iff (env4 S C F64.ninf64 y) (v# 3)).1 h))).trans (ite_t ((isNInf64E_iff (env4 S C F64.ninf64 y) (v# 3)).2 rfl))).trans rfl
+  exact ((ite_xf (fun h => ninf_nf ((isFin64E_iff (env4 S C F64.ninf64 y) (v# 3)).1 h))).trans
+    (note_ev.trans ((ite_t ((isNInf64E_iff (env4 S C F64.ninf64 y) (v# 3)).2 rfl)).trans
+      note_ev))).trans rfl
 
 theorem run_pinf : (cm1Fn nm e m ang x0).run F64.inf64 y =
     ((infOf64E (v# 1)).eval (env4 (sinA ang F64.inf64 y) (cosA ang F64.inf64 y) F64.inf64 y),
@@ -186,7 +202,9 @@ theorem run_pinf : (cm1Fn nm e m ang x0).run F64.inf64 y =
   refine run_ne nm e m ang x0 hy h0 ?_
   generalize sinA ang F64.inf64 y = S
   generalize cosA ang F64.inf64 y = C
-  exact ((ite_xf (fun h => inf_nf ((isFin64E_iff (env4 S C F64.inf64 y) (v# 3)).1 h))).trans ((ite_f (fun h => inf_ne ((isNInf64E_iff (env4 S C F64.inf64 y) (v# 3)).1 h))).trans (ite_t ((isPInf64E_iff (env4 S C F64.inf64 y) (v# 3)).2 rfl)))).trans rfl
+  exact ((ite_xf (fun h => inf_nf ((isFin64E_iff (env4 S C F64.inf64 y) (v# 3)).1 h))).trans
+    (note_ev.trans ((ite_f (fun h => inf_ne ((isNInf64E_iff (env4 S C F64.inf64 y) (v# 3)).1 h))).trans
+      ((ite_t ((isPInf64E_iff (env4 S C F64.inf64 y) (v# 3)).2 rfl)).trans note_ev)))).trans rfl
 
 theorem run_nan (h1 : ¬ Fin64 x) (h2 : x ≠ F64.ninf64) (h3 : x ≠ F64.inf64) :
     (cm1Fn nm e m ang x0).run x y = (x, x) := by
@@ -194,24 +212,25 @@ theorem run_nan (h1 : ¬ Fin64 x) (h2 : x ≠ F64.ninf64) (h3 : x ≠ F64.inf64)
   generalize sinA ang x y = S
   generalize cosA ang x y = C
   exact ((ite_xf (fun h => h1 ((isFin64E_iff (env4 S C x y) (v# 3)).1 h))).trans
-    ((ite_f (fun h => h2 ((isNInf64E_iff (env4 S C x y) (v# 3)).1 h))).trans
-      (ite_f (fun h => h3 ((isPInf64E_iff (env4 S C x y) (v# 3)).1 h))))).trans rfl
+    (note_ev.trans ((ite_f (fun h => h2 ((isNInf64E_iff (env4 S C x y) (v# 3)).1 h))).trans
+      ((ite_f (fun h => h3 ((isPInf64E_iff (env4 S C x y) (v# 3)).1 h))).trans note_ev)))).trans rfl
 
 end
 
 theorem run_bad_ninf {y : Binary64} (hy : ¬ Fin64 y) : (cm1Fn nm e m ang x0).run F64.ninf64 y =
     (mone64, F64.zero64) :=
   run_of nm e m ang x0 (((ite_xf (fun h => hy ((isFin64E_iff (env2 F64.ninf64 y) (v# 0)).1 h))).trans
-    (ite_t ((isNInf64E_iff (env2 F64.ninf64 y) (v# 1)).2 rfl))).trans rfl)
+    (note_ev.trans ((ite_t ((isNInf64E_iff (env2 F64.ninf64 y) (v# 1)).2 rfl)).trans note_ev))).trans rfl)
 
 /-- `x` finite gives `y - y` twice, another `x` itself and `y - y`. -/
 theorem run_bad {x y : Binary64} (hy : ¬ Fin64 y) (hx : x ≠ F64.ninf64) :
     (Fin64 x → (cm1Fn nm e m ang x0).run x y = (y - y, y - y)) ∧
       (¬ Fin64 x → (cm1Fn nm e m ang x0).run x y = (x, y - y)) := by
-  have h1 := (ite_xf (p := .ite (.expect (isZero64E (v# 0)) false) (pairE (call1 m (v# 1)) (v# 0))
-      (.unpack ang (finE e m x0))) (q := badE) (w := true)
-      (fun h => hy ((isFin64E_iff (env2 x y) (v# 0)).1 h))).trans
-    (ite_f (fun h => hx ((isNInf64E_iff (env2 x y) (v# 1)).1 h)))
+  have h1 : (cm1Fn nm e m ang x0).body.eval (env2 x y) =
+      (Exp.let_ "d" (.sub64 (v# 0) (v# 0))
+        (pairE (.ite (isFin64E (v# 2)) (v# 0) (v# 2)) (v# 0))).eval (env2 x y) :=
+    (ite_xf (w := true) (fun h => hy ((isFin64E_iff (env2 x y) (v# 0)).1 h))).trans
+      (note_ev.trans ((ite_f (fun h => hx ((isNInf64E_iff (env2 x y) (v# 1)).1 h))).trans note_ev))
   have h2 := h1.trans (Sinh.let_ev (w := y - y) rfl)
   have hf := isFin64E_iff (.cons (t := .f64) (y - y) (env2 x y)) (v# 2)
   refine ⟨fun h => run_of nm e m ang x0 (h2.trans ?_), fun h => run_of nm e m ang x0 (h2.trans ?_)⟩

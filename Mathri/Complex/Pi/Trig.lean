@@ -204,7 +204,7 @@ theorem pi_mk (x y : ℝ) : (Real.pi : ℂ) * ⟨x, y⟩ = ⟨Real.pi * x, Real.
 
 /-- `a` cut to `[n, m]`, given by their words. -/
 def clampE {Γ : List IR.Ty} (m n : Nat) (a : IR.Exp Γ .f64) : IR.Exp Γ .f64 :=
-  .let_ "" a (.ite (.lt64 (.f64 m) (v# 0)) (.f64 m) (.ite (.lt64 (v# 0) (.f64 n)) (.f64 n) (v# 0)))
+  .let_ "w" a (.ite (.lt64 (.f64 m) (v# 0)) (.f64 m) (.ite (.lt64 (v# 0) (.f64 n)) (.f64 n) (v# 0)))
 
 def clampF (m n a : Binary64) : Binary64 := if m < a then m else if a < n then n else a
 

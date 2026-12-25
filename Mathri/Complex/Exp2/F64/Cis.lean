@@ -26,20 +26,25 @@ open Mathri.F64 (Fin64 val)
 /-- `win`, of the shift `v# 0`. -/
 def winE {Γ : List Ty} (T : List (BitVec 64)) : Exp (.u64 :: Γ) (.tup [.u64, .u64, .u64]) :=
   let wd {Δ : List Ty} (r r' a b : Exp Δ .u64) : Exp Δ .u64 := .or (.shrv a r) (.shlv (.shl b 1) r')
-  .let_ "" (.trunc (.shr (v# 0) 6)) (.let_ "" (.and (v# 1) (.word 63#64)) (.let_ "" (.isub (.word 63#64) (v# 0))
-    (.let_ "" (.table "" T (v# 2)) (.let_ "" (.table "" T (.iadd (v# 3) (.word 1#32)))
-      (.let_ "" (.table "" T (.iadd (v# 4) (.word 2#32))) (.let_ "" (.table "" T (.iadd (v# 5) (.word 3#32)))
+  .note (.rem "Three words of the table from bit s on: word q = s/64 on, shifted right by r = s%64.") <|
+  .let_ "q" (.trunc (.shr (v# 0) 6)) (.let_ "r" (.and (v# 1) (.word 63#64))
+    (.let_ "rp" (.isub (.word 63#64) (v# 0))
+    (.let_ "t0" (.table "" T (v# 2)) (.let_ "t1" (.table "" T (.iadd (v# 3) (.word 1#32)))
+      (.let_ "t2" (.table "" T (.iadd (v# 4) (.word 2#32)))
+      (.let_ "t3" (.table "" T (.iadd (v# 5) (.word 3#32)))
         (.tcons (wd (v# 5) (v# 4) (v# 3) (v# 2)) (.tcons (wd (v# 5) (v# 4) (v# 2) (v# 1))
           (.tcons (wd (v# 5) (v# 4) (v# 1) (v# 0)) .tnil)))))))))
 
 /-- `prod`: `M = v# 3`, `w₀ = v# 2`, `w₁ = v# 1`, `w₂ = v# 0`. -/
 def prodE {Γ : List Ty} : Exp (.u64 :: .u64 :: .u64 :: .u64 :: Γ) (.tup [.u64, .u64]) :=
-  .let_ "" (.umulhi (v# 3) (v# 2)) (.let_ "" (.iadd (.imul (v# 4) (v# 2)) (v# 0))
+  .note (.rem "The two words of M*(w0, w1, w2) that hold the quarter turns and the rest.") <|
+  .let_ "h0" (.umulhi (v# 3) (v# 2)) (.let_ "a" (.iadd (.imul (v# 4) (v# 2)) (v# 0))
     (.tcons (.iadd (.iadd (.imul (v# 5) (v# 2)) (.umulhi (v# 5) (v# 3)))
       (.ite (.ult (v# 0) (v# 1)) (.word 1#64) (.word 0#64))) (.tcons (v# 0) .tnil)))
 
 /-- `restP` and the quadrant, from `X = v# 0` and `A = v# 1` (the low word of `prod`). -/
 def restE {Γ : List Ty} : Exp (.u64 :: .u64 :: Γ) (.tup [.f64, .u64]) :=
+  .note (.rem "The rest, at most 1/4 half turn, from X*2^-63 + A*2^-127; k is the top two bits of X.") <|
   .tcons (.add64
     (.mul64 (.cvt64 (.iadd (.isub (.and (v# 0) (.word 0x3fffffffffffffff#64))
       (.word 0x2000000000000000#64)) (.shr (v# 1) 63))) (.f64 wM63))
@@ -47,32 +52,39 @@ def restE {Γ : List Ty} : Exp (.u64 :: .u64 :: Γ) (.tup [.f64, .u64]) :=
 
 /-- `redE64` from `1/4` up, from `ax = v# 0`. -/
 def bigE64 (T : List (BitVec 64)) : Exp [.u64, .f64] (.tup [.f64, .u64]) :=
-  .let_ "" (.isub (.word 2046#64) (.shr (v# 0) 52))
-    (.let_ "" (.iadd (.and (v# 1) (.word 0xfffffffffffff#64)) (.word 0x10000000000000#64))
-      (.unpack (.let_ "" (v# 1) (winE T)) (.unpack prodE
-        (.let_ "" (.iadd (v# 1) (.word 0x2000000000000000#64)) restE))))
+  .note (.rem "|y|*g from the significand M and the words of g that matter at its exponent.") <|
+  .let_ "shift" (.isub (.word 2046#64) (.shr (v# 0) 52))
+    (.let_ "M" (.iadd (.and (v# 1) (.word 0xfffffffffffff#64)) (.word 0x10000000000000#64))
+      (.unpack (names := ["w0", "w1", "w2"]) (.let_ "wshift" (v# 1) (winE T))
+        (.unpack (names := ["hi", "A"]) prodE
+        -- half a quarter turn added, so that the top two bits of `X` round to the nearest `k`
+        (.let_ "X" (.iadd (v# 1) (.word 0x2000000000000000#64)) restE))))
 
 /-- The rest and the quadrant of `|y|·log B`, `y = v# 0`. -/
 def redE64 (D : RedTab64) : Exp [.f64] (.tup [.f64, .u64]) :=
-  .let_ "" (mag64 (v# 0))
+  .let_ "ax" (mag64 (v# 0))
     (.ite (.ult (v# 0) (.word 0x3fd0000000000000#64))
-      (.tcons (.mul64 (.ofBits64 (v# 0)) (.f64 D.cw)) (.tcons (.word 0#64) .tnil))
+      (.note (.rem "Below 1/4 the rest is |y|*g itself, in quadrant 0.") <|
+        .tcons (.mul64 (.ofBits64 (v# 0)) (.f64 D.cw)) (.tcons (.word 0#64) .tnil))
       (bigE64 D.T))
 
 /-- The parts from `k = v# 0`, `p = v# 1`, `y = v# 2`. -/
 def outE64 (s c : Fn1D) : Exp [.u64, .f64, .f64] (.tup [.f64, .f64]) :=
-  .let_ "" (call1 c (v# 1)) (.let_ "" (call1 s (v# 2))
-    (.let_ "" (.eq (.and (v# 2) (.word 1#64)) (.word 0#64))
-      (.let_ "" (.ite (v# 0) (v# 2) (v# 1)) (.let_ "" (.ite (v# 1) (v# 2) (v# 3))
+  .let_ "c" (call1 c (v# 1)) (.let_ "s" (call1 s (v# 2))
+    (.let_ "even" (.eq (.and (v# 2) (.word 1#64)) (.word 0#64))
+      (.note (.rem "The quadrant k exchanges cosine and sine where it is odd, and sets the signs.") <|
+      .let_ "a" (.ite (v# 0) (v# 2) (v# 1)) (.let_ "b" (.ite (v# 1) (v# 2) (v# 3))
         (pairE
           (.ite (.eq (.and (.iadd (v# 5) (.word 1#64)) (.word 2#64)) (.word 0#64)) (v# 1)
             (.neg64 (v# 1)))
-          (.let_ "" (.ite (.eq (.and (v# 5) (.word 2#64)) (.word 0#64)) (v# 0) (.neg64 (v# 0)))
+          (.note (.rem "The sine is odd in y; the reduction was of |y|.") <|
+          .let_ "sn" (.ite (.eq (.and (v# 5) (.word 2#64)) (.word 0#64)) (v# 0) (.neg64 (v# 0)))
             (.ite (isNeg64E (v# 8)) (.neg64 (v# 0)) (v# 0))))))))
 
 /-- `(cos(y·log B), sin(y·log B))`, `y = v# 0`. -/
 def cisBody64 (s c : Fn1D) (D : RedTab64) : Exp [.f64] (.tup [.f64, .f64]) :=
-  .unpack (redE64 D) (outE64 s c)
+  .note (.rem "|y|*g = k/2 + p half turns, g = 2 log(B)/pi; then cospi and sinpi of p.") <|
+  .unpack (names := ["p", "k"]) (redE64 D) (outE64 s c)
 
 /-! ## What it computes -/
 
@@ -103,20 +115,20 @@ private theorem bigE64_eval (T : List (BitVec 64)) (ax : BitVec 64) (y : Binary6
     .cons (t := .u64) ((ax &&& 0xfffffffffffff#64) + 0x10000000000000#64)
       (.cons (t := .u64) (2046#64 - ax >>> 52) (.cons (t := .u64) ax (.cons (t := .f64) y .nil)))
   have h1 : (bigE64 T).eval (.cons (t := .u64) ax (.cons (t := .f64) y .nil)) =
-      (Exp.unpack prodE (.let_ "" (.iadd (v# 1) (.word 0x2000000000000000#64)) restE)).eval
+      (Exp.unpack prodE (.let_ "X" (.iadd (v# 1) (.word 0x2000000000000000#64)) restE)).eval
         (Env.pushT ((winE T).eval (.cons (t := .u64) (2046#64 - ax >>> 52) ρ)) ρ) := by rfl
   rw [h1, winE_eval]
   generalize win T (2046#64 - ax >>> 52) = w
-  have h2 : (Exp.unpack prodE (.let_ "" (.iadd (v# 1) (.word 0x2000000000000000#64)) restE)).eval
+  have h2 : (Exp.unpack prodE (.let_ "X" (.iadd (v# 1) (.word 0x2000000000000000#64)) restE)).eval
         (Env.pushT (ts := [.u64, .u64, .u64]) (w.1, w.2.1, w.2.2, ()) ρ) =
-      (Exp.let_ "" (.iadd (v# 1) (.word 0x2000000000000000#64)) restE).eval
+      (Exp.let_ "X" (.iadd (v# 1) (.word 0x2000000000000000#64)) restE).eval
         (Env.pushT (ts := [.u64, .u64]) (prodE.eval (.cons (t := .u64) w.2.2 (.cons (t := .u64) w.2.1
           (.cons (t := .u64) w.1 ρ)))) (.cons (t := .u64) w.2.2 (.cons (t := .u64) w.2.1
           (.cons (t := .u64) w.1 ρ)))) := by rfl
   rw [h2, prodE_eval]
   generalize prod _ w.1 w.2.1 w.2.2 = P
   have h3 : ∀ σ : Env [.u64, .u64, .u64, .u64, .u64, .u64, .f64],
-      (Exp.let_ "" (.iadd (v# 1) (.word 0x2000000000000000#64)) restE).eval
+      (Exp.let_ "X" (.iadd (v# 1) (.word 0x2000000000000000#64)) restE).eval
         (Env.pushT (ts := [.u64, .u64]) (P.1, P.2, ()) σ) =
       restE.eval (.cons (t := .u64) (P.1 + 0x2000000000000000#64) (.cons (t := .u64) P.2
         (.cons (t := .u64) P.1 σ))) := fun _ => by rfl

@@ -20,13 +20,18 @@ open Mathri.F64 (Fin64 val inf64 ninf64 zero64)
 /-- `(x, y) ↦ (b, a)` for `(a, b) = g y x`. -/
 def swapFn64 (n : String) (g : Fn2DI) : Fn2DI where
   name := n
-  body := .unpack (.call (ps := [.f64, .f64]) g.name .dontCare g.body (.tcons (v# 0) (.tcons (v# 1) .tnil)))
+  body := .note (.rem "g(y, x) with its parts exchanged.") <|
+    .unpack (names := ["re", "im"])
+    (.call (ps := [.f64, .f64]) g.name .dontCare g.body (.tcons (v# 0) (.tcons (v# 1) .tnil))
+      (params := ["x", "y"]))
     (pairE (v# 0) (v# 1))
 
 /-- `(x, y) ↦ g (-y) x`. -/
 def negFn64 (n : String) (g : Fn2DI) : Fn2DI where
   name := n
-  body := .call (ps := [.f64, .f64]) g.name .dontCare g.body (.tcons (.neg64 (v# 0)) (.tcons (v# 1) .tnil))
+  body := .note (.rem "g(-y, x).") <|
+    .call (ps := [.f64, .f64]) g.name .dontCare g.body (.tcons (.neg64 (v# 0)) (.tcons (v# 1) .tnil))
+      (params := ["x", "y"])
 
 theorem swapFn64_run (n : String) (g : Fn2DI) (x y : Binary64) :
     (swapFn64 n g).run x y = (g.run y x).swap := rfl

@@ -25,30 +25,39 @@ open Mathri.F64 (Fin64 val rndF extF inf64 ninf64 zero64)
 
 /-- `(rnd (f(πu) · g v), rnd (h(πu) · k v))` for finite `u = v# 1` and `v = v# 0`, `u` cut. -/
 def mainPiE (f g h k : Fn1D) : Exp [.f32, .f32] (.tup [.f32, .f32]) :=
-  .let_ "" (.mul64 (.f64 0x400921fb54442d18) (clampE 0x4050000000000000 0xc050000000000000 (.ext (v# 1)))) (.let_ "" (.ext (v# 1))
-    (pairE (.rnd (.mul64 (call1 f (v# 1)) (call1 g (v# 0))))
+  .note (.rem "t = pi*x, x cut to +-64, beyond which the parts overflow binary32.") <|
+  .let_ "t" (.mul64 (.f64 0x400921fb54442d18)
+    (clampE 0x4050000000000000 0xc050000000000000 (.ext (v# 1)))) (.let_ "yd" (.ext (v# 1))
+    (.note (.rem "Products of correctly rounded binary64 values, rounded once to binary32.") <|
+    pairE (.rnd (.mul64 (call1 f (v# 1)) (call1 g (v# 0))))
       (.rnd (.mul64 (call1 h (v# 1)) (call1 k (v# 0))))))
 
 /-- `sinh(π(u + iv))` where `u` or `v` is infinite or NaN; `s` and `c` are `sinpi` and `cospi`. -/
 def sinhPiSpecial (s c : Fn1D) : Exp [.f32, .f32] (.tup [.f32, .f32]) :=
   .ite (isFinE (v# 0))
-    (.ite (isZeroE (v# 0)) (pairE (v# 1) (v# 0))
-      (.let_ "" (.ext (v# 1)) (.let_ "" (.ext (v# 1))
-        (.let_ "" (call1 c (v# 0)) (.let_ "" (call1 s (v# 1))
+    (.ite (isZeroE (v# 0))
+      (.note (.rem "y = +-0 and x infinite or NaN: x and y.") <| pairE (v# 1) (v# 0))
+      (.note (.rem "y finite, x infinite or NaN: x*cos(pi*y) and x*x*sin(pi*y), a zero cos or sin kept.") <|
+      .let_ "xd" (.ext (v# 1)) (.let_ "yd" (.ext (v# 1))
+        (.let_ "c" (call1 c (v# 0)) (.let_ "s" (call1 s (v# 1))
           (pairE (.rnd (zmulE (v# 1) (v# 3))) (.rnd (zmulE (v# 0) (.mul64 (v# 3) (v# 3))))))))))
-    (.let_ "" (.sub (v# 0) (v# 0))
+    (.note (.rem "y infinite or NaN: y - y is NaN and raises invalid for an infinite y.") <|
+    .let_ "d" (.sub (v# 0) (v# 0))
       (pairE (.ite (isZeroE (v# 2)) (v# 2) (.ite (isFinE (v# 2)) (v# 0) (v# 2))) (v# 0)))
 
 /-- `cosh(π(u + iv))` where `u` or `v` is infinite or NaN. -/
 def coshPiSpecial (s c : Fn1D) : Exp [.f32, .f32] (.tup [.f32, .f32]) :=
   .ite (isFinE (v# 0))
     (.ite (isZeroE (v# 0))
-      (pairE (.mul (v# 1) (v# 1))
-        (.ite (isNegE (v# 1)) (.neg (v# 0)) (v# 0)))
-      (.let_ "" (.ext (v# 1)) (.let_ "" (.ext (v# 1))
-        (.let_ "" (call1 c (v# 0)) (.let_ "" (call1 s (v# 1))
+      (.note (.rem "y = +-0, x infinite or NaN: x*x, and a zero with the sign of x times that of y.") <|
+        pairE (.mul (v# 1) (v# 1))
+          (.ite (isNegE (v# 1)) (.neg (v# 0)) (v# 0)))
+      (.note (.rem "y finite, x infinite or NaN: x*x*cos(pi*y) and x*sin(pi*y), a zero cos or sin kept.") <|
+      .let_ "xd" (.ext (v# 1)) (.let_ "yd" (.ext (v# 1))
+        (.let_ "c" (call1 c (v# 0)) (.let_ "s" (call1 s (v# 1))
           (pairE (.rnd (zmulE (v# 1) (.mul64 (v# 3) (v# 3)))) (.rnd (zmulE (v# 0) (v# 3)))))))))
-    (.let_ "" (.sub (v# 0) (v# 0))
+    (.note (.rem "y infinite or NaN: y - y is NaN and raises invalid for an infinite y.") <|
+    .let_ "d" (.sub (v# 0) (v# 0))
       (pairE (.ite (isFinE (v# 2)) (v# 0) (.mul (v# 2) (v# 2)))
         (.ite (isZeroE (v# 2)) (v# 2) (v# 0))))
 
@@ -57,13 +66,18 @@ def coshPiSpecial (s c : Fn1D) : Exp [.f32, .f32] (.tup [.f32, .f32]) :=
 /-- `(x, y) ↦ (b, a)` for `(a, b) = g y x`. -/
 def swapFn32 (n : String) (g : Fn2I) : Fn2I where
   name := n
-  body := .unpack (.call (ps := [.f32, .f32]) g.name .dontCare g.body (.tcons (v# 0) (.tcons (v# 1) .tnil)))
+  body := .note (.rem "g(y, x) with its parts exchanged.") <|
+    .unpack (names := ["re", "im"])
+    (.call (ps := [.f32, .f32]) g.name .dontCare g.body (.tcons (v# 0) (.tcons (v# 1) .tnil))
+      (params := ["x", "y"]))
     (pairE (v# 0) (v# 1))
 
 /-- `(x, y) ↦ g (-y) x`. -/
 def negFn32 (n : String) (g : Fn2I) : Fn2I where
   name := n
-  body := .call (ps := [.f32, .f32]) g.name .dontCare g.body (.tcons (.neg (v# 0)) (.tcons (v# 1) .tnil))
+  body := .note (.rem "g(-y, x).") <|
+    .call (ps := [.f32, .f32]) g.name .dontCare g.body (.tcons (.neg (v# 0)) (.tcons (v# 1) .tnil))
+      (params := ["x", "y"])
 
 theorem swapFn32_run (n : String) (g : Fn2I) (x y : Binary32) :
     (swapFn32 n g).run x y = (g.run y x).swap := rfl

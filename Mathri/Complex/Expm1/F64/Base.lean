@@ -23,8 +23,10 @@ open Mathri.Complex.Exp2 (RedTab64 cisBody64 cis64 tinyE)
 /-- `(cos(y·log B), sin(y·log B))`, `y = v# 0`; `cL` is the word of `log B`, and `cn` the name of the
 function of the angle. -/
 def angB (cn : String) (s c : Fn1D) (T : RedTab64) (cL : ℕ) : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
-  .unpack (.call (ps := [.f64]) cn .dontCare (cisBody64 s c T) (.tcons (v# 0) .tnil))
-    (pairE (v# 1) (.ite (tinyE (v# 2)) (.mul64 (v# 2) (.f64 cL)) (v# 0)))
+  .unpack (names := ["c", "s"])
+    (.call (ps := [.f64]) cn .dontCare (cisBody64 s c T) (.tcons (v# 0) .tnil) (params := ["y"]))
+    (.note (.rem "Below 2^-90 sin(y log B) is y log B, which the reduction leaves out.") <|
+      pairE (v# 1) (.ite (tinyE (v# 2)) (.mul64 (v# 2) (.f64 cL)) (v# 0)))
 
 private theorem unpack_call (cn : String) (X : Exp [.f64] (.tup [.f64, .f64]))
     (k : Exp [.f64, .f64, .f64, .f64] (.tup [.f64, .f64])) (x y : Binary64) :

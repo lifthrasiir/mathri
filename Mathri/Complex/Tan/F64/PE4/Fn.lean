@@ -15,7 +15,10 @@ open Mathri.IR
 
 /-- `ctanh` on `(y, x)`, its parts exchanged. -/
 def body (f : Fn2DI) : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
-  .unpack (.call (ps := [.f64, .f64]) f.name .dontCare f.body (.tcons (v# 0) (.tcons (v# 1) .tnil)))
+  .note (.rem "tan(x + iy) is tanh(y + ix) with the parts exchanged.") <|
+  .unpack (names := ["re", "im"])
+    (.call (ps := [.f64, .f64]) f.name .dontCare f.body (.tcons (v# 0) (.tcons (v# 1) .tnil))
+      (params := ["x", "y"]))
     (pairE (v# 0) (v# 1))
 
 variable (s : Sin.CertifiedSin64CR) (c : Cos.CertifiedCos64CR) (sh : Sinh.CertifiedSinhCR)

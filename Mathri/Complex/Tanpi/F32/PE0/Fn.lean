@@ -31,9 +31,10 @@ open Mathri.IR
 
 /-- The quotients; the context is `[cos πv, sin πv, T, v, u]`. -/
 def quotE (sh ch : Fn1D) : Exp [.f64, .f64, .f64, .f32, .f32] (.tup [.f32, .f32]) :=
-  .let_ "" (call1 sh (v# 2)) <|                             -- sinh T
-  .let_ "" (call1 ch (v# 3)) <|                             -- cosh T
-  .let_ "" (.add64 (.mul64 (v# 1) (v# 1)) (.mul64 (v# 2) (v# 2))) <|
+  .note (.rem "D = sinh^2 t + cos^2 pi*y, re = sinh t cosh t / D, im = sin pi*y cos pi*y / D.") <|
+  .let_ "sh" (call1 sh (v# 2)) <|
+  .let_ "ch" (call1 ch (v# 3)) <|
+  .let_ "D" (.add64 (.mul64 (v# 1) (v# 1)) (.mul64 (v# 2) (v# 2))) <|
   pairE
     (.ite (isZeroE (v# 7)) (v# 7) (.rnd (.div64 (.mul64 (v# 2) (v# 1)) (v# 0))))
     (.ite (isZeroE (v# 6)) (v# 6) (.rnd (.div64 (.mul64 (v# 4) (v# 3)) (v# 0))))
@@ -44,23 +45,27 @@ def atPole : Exp [.f64, .f64, .f64, .f32, .f32] .bool :=
 
 /-- A pole: the infinity of the sign of `sin πv`. -/
 def poleE : Exp [.f64, .f64, .f64, .f32, .f32] (.tup [.f32, .f32]) :=
+  .note (.rem "A pole, x = +-0 and cos pi*y = 0: the infinity of the sign of sin pi*y; divide-by-zero.") <|
   pairE (v# 4) (.flag .divByZero (v# 4)
     (.ite (.lt64 (v# 1) (.f64 0)) (.f32 0xff800000) (.f32 0x7f800000)))
 
 /-- Both parts on finite inputs. -/
 def mainE (s c sh ch : Fn1D) : Exp [.f32, .f32] (.tup [.f32, .f32]) :=
-  .let_ "" (.mul64 (.f64 0x400921fb54442d18)
+  .note (.rem "t = pi*x, x cut to +-64: the quotients serve beyond. s, c = sinpi y, cospi y.") <|
+  .let_ "t" (.mul64 (.f64 0x400921fb54442d18)
     (clampE 0x4050000000000000 0xc050000000000000 (.ext (v# 1)))) <|
-  .let_ "" (call1 s (.ext (v# 1))) <|
-  .let_ "" (call1 c (.ext (v# 2))) <|
+  .let_ "s" (call1 s (.ext (v# 1))) <|
+  .let_ "c" (call1 c (.ext (v# 2))) <|
   .ite atPole poleE (quotE sh ch)
 
 /-- `v` infinite (invalid) or NaN, `u` finite. -/
 def yE : Exp [.f32, .f32] (.tup [.f32, .f32]) :=
+  .note (.rem "y infinite or NaN, x finite: NaN, invalid for an infinite y; re = x where x = +-0.") <|
   pairE (.ite (isZeroE (v# 1)) (v# 1) (.f32 0x7fc00000)) (nanE (v# 0))
 
 /-- `u = ±∞`. -/
 def infE (s c : Fn1D) : Exp [.f32, .f32] (.tup [.f32, .f32]) :=
+  .note (.rem "x = +-inf: re = +-1, im a zero with the sign of sin pi*y cos pi*y, +0 for y not finite.") <|
   pairE (.ite (isPInfE (v# 1)) (.f32 0x3f800000) (.f32 0xbf800000))
     (.ite (isZeroE (v# 0)) (v# 0) <|
      .ite (isFinE (v# 0))
@@ -68,6 +73,7 @@ def infE (s c : Fn1D) : Exp [.f32, .f32] (.tup [.f32, .f32]) :=
 
 /-- `u` NaN. -/
 def nanXE : Exp [.f32, .f32] (.tup [.f32, .f32]) :=
+  .note (.rem "x NaN: NaN, but im = y where y = +-0.") <|
   pairE (.f32 0x7fc00000) (.ite (isZeroE (v# 0)) (v# 0) (.f32 0x7fc00000))
 
 /-- `tanh (π(u + iv))` from binary64 `sinpi`, `cospi`, `sinh` and `cosh`. -/
@@ -93,6 +99,9 @@ variable {s c sh ch} {x y : Binary32}
 
 /-- The arguments, as the body sees them. -/
 def env (x y : Binary32) : IR.Env [.f32, .f32] := .cons y (.cons x .nil)
+
+private theorem note_ev {Γ : List IR.Ty} {t : IR.Ty} {n : IR.Note} {b : IR.Exp Γ t} {ρ : IR.Env Γ} :
+    (IR.Exp.note n b).eval ρ = b.eval ρ := rfl
 
 private theorem ite_t {Γ : List IR.Ty} {t : IR.Ty} {b : IR.Exp Γ .bool} {p q : IR.Exp Γ t}
     {ρ : IR.Env Γ} (h : b.eval ρ = true) : (IR.Exp.ite b p q).eval ρ = p.eval ρ := ite_eq_left h
@@ -153,14 +162,14 @@ private theorem arg_eval : (IR.Exp.mul64 (.f64 0x400921fb54442d18)
 private theorem main_eval : (mainE s.fn c.fn sh.fn ch.fn).eval (env x y) =
     (IR.Exp.ite atPole poleE (quotE sh.fn ch.fn)).eval
       (env5 (argF x) (s.fn.run (extF y)) (c.fn.run (extF y)) x y) := by
-  rw [mainE, let_eval, arg_eval, let_eval, let_eval]; rfl
+  rw [mainE, note_ev, let_eval, arg_eval, let_eval, let_eval]; rfl
 
 private theorem quot_eval (T S C : Binary64) :
     (quotE sh.fn ch.fn).eval (env5 T S C x y) =
       (IR.pairE (.ite (IR.isZeroE (v# 7)) (v# 7) (.rnd (.div64 (.mul64 (v# 2) (v# 1)) (v# 0))))
         (.ite (IR.isZeroE (v# 6)) (v# 6) (.rnd (.div64 (.mul64 (v# 4) (v# 3)) (v# 0))))).eval
         (env8 T S C (sh.fn.run T) (ch.fn.run T) (sh.fn.run T * sh.fn.run T + C * C) x y) := by
-  rw [quotE, let_eval, let_eval, let_eval]; rfl
+  rw [quotE, note_ev, let_eval, let_eval, let_eval]; rfl
 
 private theorem pole_iff (T S C : Binary64) (hx : F32.Fin32 x) :
     atPole.eval (env5 T S C x y) = true ↔ F32.val x = 0 ∧ Fin64 C ∧ val C = 0 := by
@@ -206,7 +215,7 @@ private theorem run_pole (hx : F32.Fin32 x) (hy : F32.Fin32 y)
     (h : F32.val x = 0 ∧ Fin64 (c.fn.run (extF y)) ∧ val (c.fn.run (extF y)) = 0) :
     (tanhFn s c sh ch).run x y =
       (x, if decide (s.fn.run (extF y) < d64 0) = true then F32.ninf32 else F32.inf32) := by
-  rw [run_main hx hy, main_eval, ite_t ((pole_iff _ _ _ hx).2 h), poleE, pair_eval]
+  rw [run_main hx hy, main_eval, ite_t ((pole_iff _ _ _ hx).2 h), poleE, note_ev, pair_eval]
   rfl
 
 end

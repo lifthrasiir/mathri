@@ -35,11 +35,14 @@ def ozE {Γ : List Ty} (a b : Exp Γ .f64) : Exp Γ .f64 := .ite (isZero64E a) a
 
 /-- From `|u| = 20` up to `222`, in `[S, C₀, S₀, l, p, c, s, v, u]`. -/
 def midE : Exp [.f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64] (.tup [.f64, .f64]) :=
+  .note (.rem "20 < |x| <= 222: re = +-1, and im = s*c/S/S, S = sinh pi*x.") <|
   pairE (oneE (v# 8)) (ozE (v# 7) (.div64 (.div64 (.mul64 (v# 6) (v# 5)) (v# 0)) (v# 0)))
 
 /-- Up to `|u| = 20`, in the same context. -/
 def lowE : Exp [.f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64] (.tup [.f64, .f64]) :=
-  .let_ "" (.add64 (.mul64 (v# 0) (v# 0)) (.mul64 (v# 5) (v# 5))) <|
+  .note (.rem "|x| <= 20: D = S^2 + c^2, re = S*C/D, im = s*c/D, S, C = sinh, cosh of pi*x.") <|
+  .note (.rem "Below 2^-30: re = pi*x/D, or 1/(pi*x) where c = 0.") <|
+  .let_ "D" (.add64 (.mul64 (v# 0) (v# 0)) (.mul64 (v# 5) (v# 5))) <|
   .ite (.expect (.lt64 (signE (v# 9) (v# 9)) (.f64 0x3e10000000000000)) false)
     (.ite (isZero64E (v# 6))
       (pairE (.mul64 (.div64 (.f64 0x3fd45f306dc9c883) (.mul64 (v# 9) (.f64 0x4630000000000000)))
@@ -52,17 +55,19 @@ def lowE : Exp [.f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64] (.tup [.f6
 
 /-- Up to `|u| = 222`, in `[c, s, v, u]`. -/
 def nearE (sh ch : Fn1D) : Exp [.f64, .f64, .f64, .f64] (.tup [.f64, .f64]) :=
-  .let_ "" (.mul64 (.f64 0x400921fb54442d18) (v# 3)) <|
-  .let_ "" (.add64 (F64.dkPCall (.f64 0x400921fb54442d18) (v# 4) (v# 0))
+  .note (.rem "p + l = pi*x as a double-double; S = sinh(p + l) from sinh and cosh of p.") <|
+  .let_ "p" (.mul64 (.f64 0x400921fb54442d18) (v# 3)) <|
+  .let_ "l" (.add64 (F64.dkPCall (.f64 0x400921fb54442d18) (v# 4) (v# 0))
     (.mul64 (.f64 0x3ca1a62633145c07) (v# 4))) <|
-  .let_ "" (call1 sh (v# 1)) <|
-  .let_ "" (call1 ch (v# 2)) <|
-  .let_ "" (.ite (.lt64 (signE (v# 7) (v# 7)) (.f64 0x3fb0000000000000)) (v# 1)
+  .let_ "S0" (call1 sh (v# 1)) <|
+  .let_ "C0" (call1 ch (v# 2)) <|
+  .let_ "S" (.ite (.lt64 (signE (v# 7) (v# 7)) (.f64 0x3fb0000000000000)) (v# 1)
     (.add64 (v# 1) (.mul64 (v# 0) (v# 2)))) <|
   .ite (.lt64 (.f64 0x4034000000000000) (signE (v# 8) (v# 8))) midE lowE
 
 /-- Beyond `|u| = 222`. -/
 def farE : Exp [.f64, .f64, .f64, .f64] (.tup [.f64, .f64]) :=
+  .note (.rem "|x| > 222: re = +-1, and im = s*c*2^-1074, which keeps only the sign.") <|
   pairE (oneE (v# 3)) (ozE (v# 2) (.mul64 (.mul64 (v# 1) (v# 0)) (.f64 1)))
 
 /-- `u = ±0` and `cos πv = 0`. -/
@@ -71,27 +76,32 @@ def atPole : Exp [.f64, .f64, .f64, .f64] .bool :=
 
 /-- A pole: the infinity of the sign of `sin πv`. -/
 def poleE : Exp [.f64, .f64, .f64, .f64] (.tup [.f64, .f64]) :=
+  .note (.rem "A pole, x = +-0 and cos pi*y = 0: the infinity of the sign of sin pi*y; divide-by-zero.") <|
   pairE (v# 3) (.flag .divByZero (v# 3)
     (.ite (.lt64 (v# 1) (.f64 0)) (.f64 0xfff0000000000000) (.f64 0x7ff0000000000000)))
 
 /-- Both parts on finite inputs. -/
 def mainE (s c sh ch : Fn1D) : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
-  .let_ "" (call1 s (v# 0)) <|
-  .let_ "" (call1 c (v# 1)) <|
+  .note (.rem "s, c = sinpi y, cospi y.") <|
+  .let_ "s" (call1 s (v# 0)) <|
+  .let_ "c" (call1 c (v# 1)) <|
   .ite atPole poleE
     (.ite (.expect (.lt64 (.f64 0x406bc00000000000) (signE (v# 3) (v# 3))) false) farE (nearE sh ch))
 
 /-- `v` infinite (invalid) or NaN, `u` finite. -/
 def yE : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
+  .note (.rem "y infinite or NaN, x finite: NaN, invalid for an infinite y; re = x where x = +-0.") <|
   pairE (.ite (isZero64E (v# 1)) (v# 1) (.f64 0x7ff8000000000000)) (nan64E (v# 0))
 
 /-- `v`, times `2^100` below `2^-900`: `Mathri.Complex.Pi.upF`. -/
 def upE : Exp [.f64, .f64] .f64 :=
+  .note (.rem "y, times 2^100 below 2^-900, for the sine of a tiny argument.") <|
   .ite (.lt64 (signE (v# 0) (v# 0)) (.f64 0x07b0000000000000))
     (.mul64 (v# 0) (.f64 0x4630000000000000)) (v# 0)
 
 /-- `u = ±∞`. -/
 def infE (s c : Fn1D) : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
+  .note (.rem "x = +-inf: re = +-1, im a zero with the sign of sin pi*y cos pi*y, +0 for y not finite.") <|
   pairE (.ite (isPInf64E (v# 1)) (.f64 0x3ff0000000000000) (.f64 0xbff0000000000000))
     (.ite (isZero64E (v# 0)) (v# 0) <|
      .ite (isFin64E (v# 0))
@@ -99,6 +109,7 @@ def infE (s c : Fn1D) : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
 
 /-- `u` NaN. -/
 def nanXE : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
+  .note (.rem "x NaN: NaN, but im = y where y = +-0.") <|
   pairE (.f64 0x7ff8000000000000) (.ite (isZero64E (v# 0)) (v# 0) (.f64 0x7ff8000000000000))
 
 /-- `tanh (π(u + iv))` from `sinpi`, `cospi`, `sinh` and `cosh`. -/
@@ -121,6 +132,9 @@ variable {s c sh ch} {x y : Binary64}
 
 /-- The arguments, as the body sees them. -/
 def env (x y : Binary64) : IR.Env [.f64, .f64] := .cons y (.cons x .nil)
+
+private theorem note_ev {Γ : List IR.Ty} {t : IR.Ty} {n : IR.Note} {b : IR.Exp Γ t} {ρ : IR.Env Γ} :
+    (IR.Exp.note n b).eval ρ = b.eval ρ := rfl
 
 theorem ite_t {Γ : List IR.Ty} {t : IR.Ty} {b : IR.Exp Γ .bool} {p q : IR.Exp Γ t}
     {ρ : IR.Env Γ} (h : b.eval ρ = true) : (IR.Exp.ite b p q).eval ρ = p.eval ρ := ite_eq_left h
@@ -256,7 +270,7 @@ private def env9 (Sh Ch S0 l p : Binary64) (S C : Binary64) (x y : Binary64) :
 private theorem main_eval : (mainE s.fn c.fn sh.fn ch.fn).eval (env x y) =
     (IR.Exp.ite atPole poleE (.ite (.expect (.lt64 (.f64 0x406bc00000000000) (signE (v# 3) (v# 3))) false)
       farE (nearE sh.fn ch.fn))).eval (env4 (s.fn.run y) (c.fn.run y) x y) := by
-  rw [mainE, let_eval, let_eval]; rfl
+  rw [mainE, note_ev, let_eval, let_eval]; rfl
 
 private theorem pole_iff (S C : Binary64) (hx : Fin64 x) :
     atPole.eval (env4 S C x y) = true ↔ val x = 0 ∧ Fin64 C ∧ val C = 0 := by
@@ -273,7 +287,7 @@ theorem run_pole (hx : Fin64 x) (hy : Fin64 y)
     (h : val x = 0 ∧ Fin64 (c.fn.run y) ∧ val (c.fn.run y) = 0) :
     (tanhFn s c sh ch).run x y =
       (x, if decide (s.fn.run y < d64 0) = true then F64.ninf64 else F64.inf64) := by
-  rw [run_main hx hy, main_eval, ite_t ((pole_iff _ _ hx).2 h), poleE, pair_eval]
+  rw [run_main hx hy, main_eval, ite_t ((pole_iff _ _ hx).2 h), poleE, note_ev, pair_eval]
   rfl
 
 private theorem far_iff (S C : Binary64) (hx : Fin64 x) :
@@ -285,7 +299,8 @@ theorem run_far (hx : Fin64 x) (hy : Fin64 y) (h : 222 < |val x|) :
     (tanhFn s c sh ch).run x y = (oneF x, oz y (s.fn.run y * c.fn.run y * d64 1)) := by
   rw [run_main hx hy, main_eval, ite_f (fun h' => by
     have := ((pole_iff _ _ hx).1 h').1; rw [this, abs_zero] at h; norm_num at h),
-    ite_t ((far_iff _ _ hx).2 h), farE, pair_eval, oneE_eval, oz_eval _ _ _ (by exact hy), mul_ev, mul_ev,
+    ite_t ((far_iff _ _ hx).2 h), farE, note_ev, pair_eval, oneE_eval,
+    oz_eval _ _ _ (by exact hy), mul_ev, mul_ev,
     const_ev]
   rfl
 
@@ -348,7 +363,7 @@ theorem run_mid (hx : Fin64 x) (hy : Fin64 y) (h1 : 20 < |val x|) (h2 : ¬ 222 <
   rw [run_main hx hy, main_eval, ite_f (fun h' => by
     have := ((pole_iff _ _ hx).1 h').1; rw [this, abs_zero] at h1; norm_num at h1),
     ite_f (fun h => h2 ((far_iff _ _ hx).1 h)), near_eval,
-    ite_t ((mid_iff _ _ _ _ _ _ _ hx).2 h1), midE, pair_eval, oneE_eval, oz_eval _ _ _ (by exact hy),
+    ite_t ((mid_iff _ _ _ _ _ _ _ hx).2 h1), midE, note_ev, pair_eval, oneE_eval, oz_eval _ _ _ (by exact hy),
     div_ev, div_ev, mul_ev]
   rfl
 
@@ -363,7 +378,7 @@ private theorem low_eval (Z A B l p S C : Binary64) : lowE.eval (env9 Z A B l p 
     (IR.pairE (.div64 (.mul64 (v# 1) (.add64 (v# 2) (.mul64 (v# 3) (v# 4)))) (v# 0))
       (ozE (v# 8) (.div64 (.mul64 (v# 7) (v# 6)) (v# 0))))).eval
       (env10 (Z * Z + C * C) Z A B l p S C x y) := by
-  rw [lowE, let_eval]; rfl
+  rw [lowE, note_ev, note_ev, let_eval]; rfl
 
 private theorem tiny_iff (D Z A B l p S C : Binary64) (hx : Fin64 x) :
     (IR.Exp.expect (.lt64 (signE (v# 9) (v# 9)) (.f64 0x3e10000000000000)) false).eval
@@ -425,7 +440,7 @@ theorem run_near (hx : Fin64 x) (hy : Fin64 y) (h1 : ¬ 20 < |val x|)
   unfold dF coshF; rfl
 
 theorem upE_eval : upE.eval (env x y) = upF y := by
-  rw [upE, lt_ite, signE_ev, mul_ev, const_ev]; rfl
+  rw [upE, note_ev, lt_ite, signE_ev, mul_ev, const_ev]; rfl
 
 end
 

@@ -24,6 +24,7 @@ def tinyE {Γ : List Ty} (v : Exp Γ .f64) : Exp Γ .bool :=
 /-- The last step for `|u| ≤ 222`, in `[k, s, c, l, p, a]`. -/
 def smallE (o : Bool) (sh ch : Fn1D) :
     Exp [.f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64] (.tup [.f64, .f64]) :=
+  .note (.rem "sinh and cosh of p + l from those of p, corrected to first order in l.") <|
   .let_ "S0" (call1 sh (v# 4)) (.let_ "C0" (call1 ch (v# 5))
     -- [C₀, S₀, k, s, c, l, p, a]
     (.let_ "S" (.ite (.lt64 (signE (v# 7) (v# 7)) (.f64 0x3fb0000000000000)) (v# 1)
@@ -36,6 +37,8 @@ def smallE (o : Bool) (sh ch : Fn1D) :
 /-- The last step for `|u| > 222`, in `[k, s, c, l, p, a]`. -/
 def farE (o : Bool) (e : Fn1D) :
     Exp [.f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64] (.tup [.f64, .f64]) :=
+  .note (.rem "sinh and cosh are +-e^|p+l|/2, which may overflow where a part does not.") <|
+  .note (.rem "A part is ((g*e^400) * e^(|p+l|-800)) * (H*k), g = cos or sin of pi*y, H = e^400/2.") <|
   .let_ "A" (call1 e (.f64 0x4079000000000000))
     (.let_ "B0" (call1 e (.sub64 (signE (v# 5) (v# 5)) (.f64 0x4089000000000000)))
       -- [B₀, A, k, s, c, l, p, a]
@@ -50,33 +53,41 @@ def farE (o : Bool) (e : Fn1D) :
 /-- `sinh(π(u + iv))` (`o`) or `cosh(π(u + iv))` for finite `u = v# 1` and `v = v# 0`; `s` is `sinpi`, `c`
 is `cospi` and `e` is `exp`. -/
 def mainPi64 (o : Bool) (sh ch s c e : Fn1D) : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
-  .let_ "" cutE (.let_ "" (.mul64 (.f64 0x400921fb54442d18) (v# 0))
-    (.let_ "" (.add64 (F64.dkPCall (.f64 0x400921fb54442d18) (v# 1) (v# 0))
+  .note (.rem "p + l = pi*a, a = x cut to +-480, as a double-double.") <|
+  .let_ "a" cutE (.let_ "p" (.mul64 (.f64 0x400921fb54442d18) (v# 0))
+    (.let_ "l" (.add64 (F64.dkPCall (.f64 0x400921fb54442d18) (v# 1) (v# 0))
         (.mul64 (.f64 0x3ca1a62633145c07) (v# 1)))
-      (.let_ "" (call1 c (v# 3))
-        (.let_ "" (call1 s (.ite (.expect (tinyE (v# 4)) false) (.mul64 (v# 4) (.f64 0x4630000000000000))
+      (.let_ "c" (call1 c (v# 3))
+        (.note (.rem "Tiny y: sinpi at y*2^100, and k = 2^-100 undoes the scale in the product.") <|
+        .let_ "s" (call1 s (.ite (.expect (tinyE (v# 4)) false) (.mul64 (v# 4) (.f64 0x4630000000000000))
             (v# 4)))
-          (.let_ "" (.ite (.expect (tinyE (v# 5)) false) (.f64 0x39b0000000000000) (.f64 0x3ff0000000000000))
+          (.let_ "k" (.ite (.expect (tinyE (v# 5)) false) (.f64 0x39b0000000000000) (.f64 0x3ff0000000000000))
             (.ite (.expect (.lt64 (.f64 0x406bc00000000000) (signE (v# 5) (v# 5))) false)
               (farE o e) (smallE o sh ch)))))))
 
 /-- `sinh(π(u + iv))` where `u` or `v` is infinite or NaN; `s` and `c` are `sinpi` and `cospi`. -/
 def sinhPiSpecial64 (s c : Fn1D) : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
   .ite (isFin64E (v# 0))
-    (.ite (isZero64E (v# 0)) (pairE (v# 1) (v# 0))
-      (.let_ "" (call1 c (v# 0)) (.let_ "" (call1 s (v# 1))
+    (.ite (isZero64E (v# 0))
+      (.note (.rem "y = +-0 and x infinite or NaN: x and y.") <| pairE (v# 1) (v# 0))
+      (.note (.rem "y finite, x infinite or NaN: x*cos(pi*y) and x*x*sin(pi*y), a zero cos or sin kept.") <|
+      .let_ "c" (call1 c (v# 0)) (.let_ "s" (call1 s (v# 1))
         (pairE (zmulE (v# 1) (v# 3)) (zmulE (v# 0) (.mul64 (v# 3) (v# 3)))))))
-    (.let_ "" (.sub64 (v# 0) (v# 0))
+    (.note (.rem "y infinite or NaN: y - y is NaN and raises invalid for an infinite y.") <|
+    .let_ "d" (.sub64 (v# 0) (v# 0))
       (pairE (.ite (isZero64E (v# 2)) (v# 2) (.ite (isFin64E (v# 2)) (v# 0) (v# 2))) (v# 0)))
 
 /-- `cosh(π(u + iv))` where `u` or `v` is infinite or NaN. -/
 def coshPiSpecial64 (s c : Fn1D) : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
   .ite (isFin64E (v# 0))
     (.ite (isZero64E (v# 0))
-      (pairE (.mul64 (v# 1) (v# 1)) (.ite (isNeg64E (v# 1)) (.neg64 (v# 0)) (v# 0)))
-      (.let_ "" (call1 c (v# 0)) (.let_ "" (call1 s (v# 1))
+      (.note (.rem "y = +-0, x infinite or NaN: x*x, and a zero with the sign of x times that of y.") <|
+        pairE (.mul64 (v# 1) (v# 1)) (.ite (isNeg64E (v# 1)) (.neg64 (v# 0)) (v# 0)))
+      (.note (.rem "y finite, x infinite or NaN: x*x*cos(pi*y) and x*sin(pi*y), a zero cos or sin kept.") <|
+      .let_ "c" (call1 c (v# 0)) (.let_ "s" (call1 s (v# 1))
         (pairE (zmulE (v# 1) (.mul64 (v# 3) (v# 3))) (zmulE (v# 0) (v# 3))))))
-    (.let_ "" (.sub64 (v# 0) (v# 0))
+    (.note (.rem "y infinite or NaN: y - y is NaN and raises invalid for an infinite y.") <|
+    .let_ "d" (.sub64 (v# 0) (v# 0))
       (pairE (.ite (isFin64E (v# 2)) (v# 0) (.mul64 (v# 2) (v# 2)))
         (.ite (isZero64E (v# 2)) (v# 2) (v# 0))))
 

@@ -17,14 +17,19 @@ open Mathri.IR FloatLib.Floats
 /-- `csinf` from a `csinhf`. -/
 def csinfFn (g : Fn2I) : Fn2I where
   name := "mathri_csinf_pe0"
-  body := .unpack (.call (ps := [.f32, .f32]) g.name .dontCare g.body (.tcons (v# 0) (.tcons (v# 1) .tnil)))
+  body := .note (.rem "sin(x + iy) is sinh(y + ix) with the parts exchanged.") <|
+    .unpack (names := ["re", "im"])
+    (.call (ps := [.f32, .f32]) g.name .dontCare g.body (.tcons (v# 0) (.tcons (v# 1) .tnil))
+      (params := ["x", "y"]))
     (pairE (v# 0) (v# 1))
 
 /-- `ccosf` from a `ccoshf`. -/
 def ccosfFn (g : Fn2I) : Fn2I where
   name := "mathri_ccosf_pe0"
-  body := .call (ps := [.f32, .f32]) g.name .dontCare g.body
+  body := .note (.rem "cos(x + iy) is cosh(-y + ix).") <|
+    .call (ps := [.f32, .f32]) g.name .dontCare g.body
     (.tcons (.neg (v# 0)) (.tcons (v# 1) .tnil))
+      (params := ["x", "y"])
 
 theorem csinfFn_run (g : Fn2I) (x y : Binary32) : (csinfFn g).run x y = (g.run y x).swap := rfl
 

@@ -34,36 +34,46 @@ def signE {Γ : List Ty} (a b : Exp Γ .f64) : Exp Γ .f64 := .ite (.lt64 a (.f6
 /-- `(f x · g y, h x · k y)` for finite `x = v# 1` and `y = v# 0`: `f` and `h` are `sinh` and `cosh`
 in either order, `e` is `exp`, and `fs` and `hs` say which of them is odd. -/
 def mainE64 (f g h k e : Fn1D) (fs hs : Bool) : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
-  .let_ "" (signE (v# 1) (v# 1)) (.let_ "" (call1 g (v# 1)) (.let_ "" (call1 k (v# 2))
+  .let_ "ax" (signE (v# 1) (v# 1)) (.let_ "gy" (call1 g (v# 1)) (.let_ "ky" (call1 k (v# 2))
     (.ite (.expect (.lt64 (.f64 0x4085e00000000000) (v# 2)) false)
-      (.let_ "" (call1 e (.f64 0x4079000000000000))
-        (.let_ "" (call1 e (.sub64 (.ite (.lt64 (.f64 0x4097700000000000) (v# 3))
+      (.note (.rem "|x| > 700: sinh and cosh are +-e^|x|/2, which overflows where a part need not.") <|
+      .note (.rem "A part is ((g*e^400) * e^(|x|-800)) * (e^400/2), g = cos y or sin y with its sign.") <|
+      .let_ "e400" (call1 e (.f64 0x4079000000000000))
+        (.note (.rem "|x| is cut at 1500, where every nonzero part overflows.") <|
+        .let_ "e" (call1 e (.sub64 (.ite (.lt64 (.f64 0x4097700000000000) (v# 3))
             (.f64 0x4097700000000000) (v# 3)) (.f64 0x4089000000000000)))
-          (.let_ "" (.mul64 (v# 1) (.f64 0x3fe0000000000000))
+          (.let_ "h400" (.mul64 (v# 1) (.f64 0x3fe0000000000000))
             (pairE
               (.mul64 (.mul64 (.mul64 (if fs then signE (v# 7) (v# 4) else v# 4) (v# 2)) (v# 1)) (v# 0))
               (.mul64 (.mul64 (.mul64 (if hs then signE (v# 7) (v# 3) else v# 3) (v# 2)) (v# 1))
                 (v# 0))))))
-      (pairE (.mul64 (call1 f (v# 4)) (v# 1)) (.mul64 (call1 h (v# 4)) (v# 0))))))
+      (.note (.rem "Up to 700: a product of the correctly rounded values for each part.") <|
+        pairE (.mul64 (call1 f (v# 4)) (v# 1)) (.mul64 (call1 h (v# 4)) (v# 0))))))
 
 /-- `csinh` where `x` or `y` is infinite or NaN. The invalid flag comes from `y - y`. -/
 def sinhSpecial64 (s c : Fn1D) : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
   .ite (isFin64E (v# 0))
-    (.ite (isZero64E (v# 0)) (pairE (v# 1) (v# 0))
-      (pairE (.mul64 (v# 1) (call1 c (v# 0)))
-        (.mul64 (.mul64 (v# 1) (v# 1)) (call1 s (v# 0)))))
-    (.let_ "" (.sub64 (v# 0) (v# 0))
+    (.ite (isZero64E (v# 0))
+      (.note (.rem "y = +-0 and x infinite or NaN: x and y.") <| pairE (v# 1) (v# 0))
+      (.note (.rem "y finite, x infinite or NaN: x*cos y and x*x*sin y, infinities or NaN.") <|
+        pairE (.mul64 (v# 1) (call1 c (v# 0)))
+          (.mul64 (.mul64 (v# 1) (v# 1)) (call1 s (v# 0)))))
+    (.note (.rem "y infinite or NaN: y - y is NaN and raises invalid for an infinite y.") <|
+    .let_ "d" (.sub64 (v# 0) (v# 0))
       (pairE (.ite (isZero64E (v# 2)) (v# 2) (.ite (isFin64E (v# 2)) (v# 0) (v# 2))) (v# 0)))
 
 /-- `ccosh` where `x` or `y` is infinite or NaN. -/
 def coshSpecial64 (s c : Fn1D) : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
   .ite (isFin64E (v# 0))
     (.ite (isZero64E (v# 0))
-      (pairE (.mul64 (v# 1) (v# 1))
-        (.ite (isNeg64E (v# 1)) (.neg64 (v# 0)) (v# 0)))
-      (pairE (.mul64 (.mul64 (v# 1) (v# 1)) (call1 c (v# 0)))
-        (.mul64 (v# 1) (call1 s (v# 0)))))
-    (.let_ "" (.sub64 (v# 0) (v# 0))
+      (.note (.rem "y = +-0, x infinite or NaN: x*x, and a zero with the sign of x times that of y.") <|
+        pairE (.mul64 (v# 1) (v# 1))
+          (.ite (isNeg64E (v# 1)) (.neg64 (v# 0)) (v# 0)))
+      (.note (.rem "y finite, x infinite or NaN: x*x*cos y and x*sin y, infinities or NaN.") <|
+        pairE (.mul64 (.mul64 (v# 1) (v# 1)) (call1 c (v# 0)))
+          (.mul64 (v# 1) (call1 s (v# 0)))))
+    (.note (.rem "y infinite or NaN: y - y is NaN and raises invalid for an infinite y.") <|
+    .let_ "d" (.sub64 (v# 0) (v# 0))
       (pairE (.ite (isFin64E (v# 2)) (v# 0) (.mul64 (v# 2) (v# 2)))
         (.ite (isZero64E (v# 2)) (v# 2) (v# 0))))
 
@@ -71,7 +81,9 @@ def coshSpecial64 (s c : Fn1D) : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
 def shellE64 (name : String) (main special : Exp [.f64, .f64] (.tup [.f64, .f64])) :
     Exp [.f64, .f64] (.tup [.f64, .f64]) :=
   .ite (.expect (.ite (isFin64E (v# 0)) (isFin64E (v# 1)) (.bconst false)) true) main
-    (.call (ps := [.f64, .f64]) name .cold special (.tcons (v# 1) (.tcons (v# 0) .tnil)))
+    (.note (.rem "An infinite or NaN argument.") <|
+      .call (ps := [.f64, .f64]) name .cold special (.tcons (v# 1) (.tcons (v# 0) .tnil))
+        (params := ["x", "y"]))
 
 /-! ## The values the main arm computes -/
 

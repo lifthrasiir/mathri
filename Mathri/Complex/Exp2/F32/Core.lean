@@ -28,9 +28,11 @@ open Mathri.F64 (Fin64 val rndF extF)
 /-- Both parts for finite `x = v# 3` and `y = v# 2`; `v# 1` and `v# 0` are the cosine and the
 sine. -/
 def mainE (e : Fn1D) (Kw : ℕ) : Exp [.f64, .f64, .f32, .f32] (.tup [.f32, .f32]) :=
-  .let_ "" (.ext (v# 3)) (.let_ ""
+  .note (.rem "B^x*cos and B^x*sin in binary64, rounded once; x is cut above, beyond binary32.") <|
+  .let_ "xd" (.ext (v# 3)) (.let_ "e"
     (call1 e (.ite (.lt64 (.f64 Kw) (v# 0)) (.f64 Kw) (v# 0)))
-    (pairE (.rnd (.mul64 (v# 0) (v# 3)))
+    (.note (.rem "Where y = +-0 the imaginary part is y itself.") <|
+    pairE (.rnd (.mul64 (v# 0) (v# 3)))
       (.ite (isZeroE (v# 4)) (v# 4) (.rnd (.mul64 (v# 0) (v# 2))))))
 
 /-- `y`, where it is a zero, else `a`. -/
@@ -40,22 +42,29 @@ def orZero (a : Exp [.f64, .f64, .f32, .f32] .f32) : Exp [.f64, .f64, .f32, .f32
 /-- Both parts for a finite `y`. -/
 def finYE (e : Fn1D) (Kw : ℕ) : Exp [.f64, .f64, .f32, .f32] (.tup [.f32, .f32]) :=
   .ite (.expect (isFinE (v# 3)) true) (mainE e Kw)
-    (.ite (isNInfE (v# 3)) (pairE (zeroOf32E (v# 1)) (orZero (zeroOf32E (v# 0))))
-      (.ite (isPInfE (v# 3)) (pairE (infOf32E (v# 1)) (orZero (infOf32E (v# 0))))
-        (pairE (v# 3) (orZero (v# 3)))))
+    (.note (.rem "x infinite or NaN; signs from cos and sin, and y = +-0 stays as it is.") <|
+    .ite (isNInfE (v# 3))
+      (.note (.rem "x = -inf: zeros.") <| pairE (zeroOf32E (v# 1)) (orZero (zeroOf32E (v# 0))))
+      (.ite (isPInfE (v# 3))
+        (.note (.rem "x = +inf: infinities.") <| pairE (infOf32E (v# 1)) (orZero (infOf32E (v# 0))))
+        (.note (.rem "x NaN.") <| pairE (v# 3) (orZero (v# 3)))))
 
 /-- Both parts where `y` is infinite or NaN; the invalid flag comes from `y - y`. -/
 def badYE : Exp [.f32, .f32] (.tup [.f32, .f32]) :=
-  .ite (isNInfE (v# 1)) (pairE (.f32 0) (.f32 0))
-    (.let_ "" (.sub (v# 0) (v# 0)) (pairE (.ite (isFinE (v# 2)) (v# 0) (v# 2)) (v# 0)))
+  .ite (isNInfE (v# 1)) (.note (.rem "x = -inf: +0 and +0.") <| pairE (.f32 0) (.f32 0))
+    (.note (.rem "y - y is NaN and raises invalid for an infinite y.") <|
+    .let_ "d" (.sub (v# 0) (v# 0)) (pairE (.ite (isFinE (v# 2)) (v# 0) (v# 2)) (v# 0)))
 
 /-- The program, on the correctly rounded `B^x` (`e`), `sinpi` (`s`) and `cospi` (`c`), and the
 table `T` of the base; `cis` names the function of the angle. -/
 def cexpBFn (name cisName : String) (e s c : Fn1D) (T : RedTab) (Kw : ℕ) : Fn2I where
   name := name
   body := .ite (.expect (isFinE (v# 0)) true)
-    (.unpack (.call (ps := [.f32]) cisName .dontCare (cisBody s c T) (.tcons (v# 0) .tnil))
-      (finYE e Kw)) badYE
+    (.note (.rem "y finite: (c, s) = (cos, sin)(y*log B), then the cases of x.") <|
+      .unpack (names := ["c", "s"])
+      (.call (ps := [.f32]) cisName .dontCare (cisBody s c T) (.tcons (v# 0) .tnil) (params := ["y"]))
+      (finYE e Kw))
+    (.note (.rem "y infinite or NaN.") <| badYE)
 
 private theorem ninf_nf : ¬ F32.Fin32 F32.ninf32 := by decide
 private theorem inf_nf : ¬ F32.Fin32 F32.inf32 := by decide
@@ -83,9 +92,9 @@ private theorem ite_fe {Γ : List Ty} {t : Ty} {b : Exp Γ .bool} {p q : Exp Γ 
 /-- The environment of the arguments. -/
 private abbrev env2 (x y : Binary32) : Env [.f32, .f32] := .cons y (.cons x .nil)
 
-private theorem unpack_call (cn : String) (X : Exp [.f32] (.tup [.f64, .f64]))
+private theorem unpack_call {ps ns : List String} (cn : String) (X : Exp [.f32] (.tup [.f64, .f64]))
     (k : Exp [.f64, .f64, .f32, .f32] (.tup [.f32, .f32])) (x y : Binary32) :
-    (Exp.unpack (.call (ps := [.f32]) cn .dontCare X (.tcons (v# 0) .tnil)) k).eval (env2 x y) =
+    (Exp.unpack (.call (ps := [.f32]) cn .dontCare X (.tcons (v# 0) .tnil) ps) k ns).eval (env2 x y) =
       k.eval (.cons (X.eval (.cons y .nil)).2.1 (.cons (X.eval (.cons y .nil)).1 (env2 x y))) := rfl
 
 section
@@ -101,7 +110,7 @@ private theorem run_fin {x y : Binary32} (hy : F32.Fin32 y) :
       ((finYE e Kw).eval (env s c T x y)).2.1) := by
   have h1 : (cexpBFn nm cn e s c T Kw).body.eval (env2 x y) = _ :=
     ite_te ((isFinE_iff (env2 x y) (v# 0)).2 hy)
-  have h2 := unpack_call cn (cisBody s c T) (finYE e Kw) x y
+  have h2 := unpack_call (ps := ["y"]) (ns := ["c", "s"]) cn (cisBody s c T) (finYE e Kw) x y
   have h3 : env s c T x y = .cons ((cisBody s c T).eval (.cons y .nil)).2.1
       (.cons ((cisBody s c T).eval (.cons y .nil)).1 (env2 x y)) := by
     unfold env; rw [cis]
@@ -116,6 +125,7 @@ private theorem run_bad {x y : Binary32} (hy : ¬ F32.Fin32 y) :
     ite_fe (fun h' => hy ((isFinE_iff (env2 x y) (v# 0)).1 h'))
   unfold Fn2I.run
   rw [h]
+  rfl
 
 private theorem orZero_zero {x y : Binary32} {a} (hy : F32.Fin32 y) (h : F32.val y = 0) :
     (orZero a).eval (env s c T x y) = y :=
@@ -187,8 +197,8 @@ private theorem run_ninf' {y : Binary32} (hy : ¬ F32.Fin32 y) :
     ite_t ((isNInfE_iff (env2 F32.ninf32 y) (v# 1)).2 rfl)
   rw [run_bad nm cn e s c T Kw hy, h1]; rfl
 
-private theorem bad_eval (x y : Binary32) :
-    (Exp.let_ "" (.sub (v# 0) (v# 0)) (pairE (.ite (isFinE (v# 2)) (v# 0) (v# 2)) (v# 0))).eval
+private theorem bad_eval {r : Note} (x y : Binary32) :
+    (Exp.note r (Exp.let_ "d" (.sub (v# 0) (v# 0)) (pairE (.ite (isFinE (v# 2)) (v# 0) (v# 2)) (v# 0)))).eval
       (env2 x y) = (if (isFinE (v# 2)).eval (.cons (t := .f32) (y - y) (env2 x y)) = true
         then y - y else x, y - y, ()) := by rfl
 

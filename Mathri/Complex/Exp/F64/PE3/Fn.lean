@@ -36,30 +36,39 @@ def orZeroE {Γ : List Ty} (y a : Exp Γ .f64) : Exp Γ .f64 := .ite (isZero64E 
 
 /-- Both parts for finite `x = v# 1`, at most 708, and `y = v# 0`. -/
 def smallE (e s c : Fn1D) : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
-  .let_ "" (call1 e (v# 1))
+  .note (.rem "e^x*cos y and e^x*sin y; where y = +-0 the imaginary part is y itself.") <|
+  .let_ "e" (call1 e (v# 1))
     (pairE (.mul64 (v# 0) (call1 c (v# 1)))
       (orZeroE (v# 1) (.mul64 (v# 0) (call1 s (v# 1)))))
 
 /-- Both parts for finite `x = v# 1` above 708 and `y = v# 0`: the bindings are `e^400` and
 `e^(min(x, 1500) - 800)`. -/
 def bigE (e s c : Fn1D) : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
-  .let_ "" (call1 e (.f64 0x4079000000000000)) (.let_ ""
+  .note (.rem "x > 708: e^x = e^400 * e^(x - 800) * e^400 may overflow where a part need not.") <|
+  .note (.rem "x is cut at 1500, where every nonzero part overflows. x - 800 is exact.") <|
+  .let_ "e400" (call1 e (.f64 0x4079000000000000)) (.let_ "e"
     (call1 e (.sub64 (.ite (.lt64 (.f64 0x4097700000000000) (v# 2)) (.f64 0x4097700000000000) (v# 2))
       (.f64 0x4089000000000000)))
-    (pairE (.mul64 (.mul64 (.mul64 (call1 c (v# 2)) (v# 1)) (v# 0)) (v# 1))
+    (.note (.rem "cos y and sin y are multiplied by one factor after the other.") <|
+    pairE (.mul64 (.mul64 (.mul64 (call1 c (v# 2)) (v# 1)) (v# 0)) (v# 1))
       (orZeroE (v# 2) (.mul64 (.mul64 (.mul64 (call1 s (v# 2)) (v# 1)) (v# 0)) (v# 1)))))
 
 /-- Both parts where `x` or `y` is infinite or NaN: with a finite `y`, at `x = -∞`, `x = +∞` and a
 NaN; then a `y` that is infinite or NaN, where the invalid flag comes from `y - y`. -/
 def specialE (s c : Fn1D) : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
   .ite (isFin64E (v# 0))
-    (.ite (isNInf64E (v# 1))
-      (pairE (zeroOf64E (call1 c (v# 0))) (orZeroE (v# 0) (zeroOf64E (call1 s (v# 0)))))
+    (.note (.rem "y finite, so x is -inf, +inf or NaN.") <|
+    .ite (isNInf64E (v# 1))
+      (.note (.rem "x = -inf: zeros with the signs of cos y and sin y.") <|
+        pairE (zeroOf64E (call1 c (v# 0))) (orZeroE (v# 0) (zeroOf64E (call1 s (v# 0)))))
       (.ite (isPInf64E (v# 1))
-        (pairE (infOf64E (call1 c (v# 0))) (orZeroE (v# 0) (infOf64E (call1 s (v# 0)))))
-        (pairE (v# 1) (orZeroE (v# 0) (v# 1)))))
-    (.ite (isNInf64E (v# 1)) (pairE (.f64 0) (.f64 0))
-      (.let_ "" (.sub64 (v# 0) (v# 0)) (pairE (.ite (isFin64E (v# 2)) (v# 0) (v# 2)) (v# 0))))
+        (.note (.rem "x = +inf: infinities with those signs.") <|
+          pairE (infOf64E (call1 c (v# 0))) (orZeroE (v# 0) (infOf64E (call1 s (v# 0)))))
+        (.note (.rem "x NaN.") <| pairE (v# 1) (orZeroE (v# 0) (v# 1)))))
+    (.note (.rem "y infinite or NaN.") <|
+    .ite (isNInf64E (v# 1)) (.note (.rem "x = -inf: +0 and +0.") <| pairE (.f64 0) (.f64 0))
+      (.note (.rem "y - y is NaN and raises invalid for an infinite y.") <|
+      .let_ "d" (.sub64 (v# 0) (v# 0)) (pairE (.ite (isFin64E (v# 2)) (v# 0) (v# 2)) (v# 0))))
 
 /-- `cexp` on the certified `exp`, `sin` and `cos`. -/
 def fn (e : Mathri.Exp.CertifiedExpCR) (s : Sin.CertifiedSin64CR)
@@ -68,8 +77,9 @@ def fn (e : Mathri.Exp.CertifiedExpCR) (s : Sin.CertifiedSin64CR)
   body := .ite (.expect (.ite (isFin64E (v# 0)) (isFin64E (v# 1)) (.bconst false)) true)
     (.ite (.expect (.lt64 (.f64 0x4086200000000000) (v# 1)) false)
       (bigE e.fn s.fn c.fn) (smallE e.fn s.fn c.fn))
-    (.call (ps := [.f64, .f64]) "mathri_cexp_special" .cold (specialE s.fn c.fn)
-      (.tcons (v# 1) (.tcons (v# 0) .tnil)))
+    (.note (.rem "An infinite or NaN argument.") <|
+      .call (ps := [.f64, .f64]) "mathri_cexp_special" .cold (specialE s.fn c.fn)
+      (.tcons (v# 1) (.tcons (v# 0) .tnil)) (params := ["x", "y"]))
 
 /-! ## What it computes -/
 
@@ -307,14 +317,18 @@ private abbrev envN (x y : Binary64) : Env [.f64, .f64, .f64] :=
   .cons (y - y : Binary64) (.cons y (.cons x .nil))
 
 private theorem let_n {x y : Binary64} {t : Ty} {b : Exp [.f64, .f64, .f64] t} :
-    (Exp.let_ "" (.sub64 (v# 0) (v# 0)) b).eval (env0 x y) = b.eval (envN x y) := rfl
+    (Exp.let_ "d" (.sub64 (v# 0) (v# 0)) b).eval (env0 x y) = b.eval (envN x y) := rfl
+
+private theorem note_ev {Γ : List Ty} {t : Ty} {n : Note} {b : Exp Γ t} {ρ : Env Γ} :
+    (Exp.note n b).eval ρ = b.eval ρ := rfl
 
 private theorem run_ninf {y : Binary64} (hy : Fin64 y) :
     (fn e s c).run F64.ninf64 y =
       ((zeroOf64E (call1 c.fn (v# 0))).eval (env0 F64.ninf64 y),
         (orZeroE (v# 0) (zeroOf64E (call1 s.fn (v# 0)))).eval (env0 F64.ninf64 y)) := by
   rw [special_run e s c (fun h => absurd h.1 (by decide))]
-  rw [specialE, ite_t ((isFin64E_iff (env0 F64.ninf64 y) (v# 0)).2 hy),
+  rw [specialE]
+  simp only [note_ev, ite_t ((isFin64E_iff (env0 F64.ninf64 y) (v# 0)).2 hy),
     ite_t ((isNInf64E_iff (env0 F64.ninf64 y) (v# 1)).2 rfl)]
   rfl
 
@@ -323,7 +337,8 @@ private theorem run_pinf {y : Binary64} (hy : Fin64 y) :
       ((infOf64E (call1 c.fn (v# 0))).eval (env0 F64.inf64 y),
         (orZeroE (v# 0) (infOf64E (call1 s.fn (v# 0)))).eval (env0 F64.inf64 y)) := by
   rw [special_run e s c (fun h => absurd h.1 (by decide))]
-  rw [specialE, ite_t ((isFin64E_iff (env0 F64.inf64 y) (v# 0)).2 hy),
+  rw [specialE]
+  simp only [note_ev, ite_t ((isFin64E_iff (env0 F64.inf64 y) (v# 0)).2 hy),
     ite_f (fun h => (show F64.inf64 ≠ F64.ninf64 by decide)
       ((isNInf64E_iff (env0 F64.inf64 y) (v# 1)).1 h)),
     ite_t ((isPInf64E_iff (env0 F64.inf64 y) (v# 1)).2 rfl)]
@@ -341,7 +356,8 @@ private theorem run_nan {x y : Binary64} (hx : NaN64 x) (hy : Fin64 y) :
     (fn e s c).run x y = (x, (orZeroE (v# 0) (v# 1)).eval (env0 x y)) := by
   obtain ⟨n0, n1, n2⟩ := nan_ne hx
   rw [special_run e s c (fun h => n0 h.1)]
-  rw [specialE, ite_t ((isFin64E_iff (env0 x y) (v# 0)).2 hy),
+  rw [specialE]
+  simp only [note_ev, ite_t ((isFin64E_iff (env0 x y) (v# 0)).2 hy),
     ite_f (fun h => n1 ((isNInf64E_iff (env0 x y) (v# 1)).1 h)),
     ite_f (fun h => n2 ((isPInf64E_iff (env0 x y) (v# 1)).1 h))]
   rfl
@@ -349,7 +365,8 @@ private theorem run_nan {x y : Binary64} (hx : NaN64 x) (hy : Fin64 y) :
 private theorem run_ninf' {y : Binary64} (hy : ¬ Fin64 y) :
     (fn e s c).run F64.ninf64 y = (F64.zero64, F64.zero64) := by
   rw [special_run e s c (fun h => hy h.2)]
-  rw [specialE, ite_f (fun h => hy ((isFin64E_iff (env0 F64.ninf64 y) (v# 0)).1 h)),
+  rw [specialE]
+  simp only [note_ev, ite_f (fun h => hy ((isFin64E_iff (env0 F64.ninf64 y) (v# 0)).1 h)),
     ite_t ((isNInf64E_iff (env0 F64.ninf64 y) (v# 1)).2 rfl)]
   rfl
 
@@ -358,7 +375,8 @@ private theorem run_ynan {x y : Binary64} (hx : x ≠ F64.ninf64) (hy : ¬ Fin64
       (¬ Fin64 x → ((fn e s c).run x y).1 = x) ∧
       ((fn e s c).run x y).2 = y - y := by
   rw [special_run e s c (fun h => hy h.2)]
-  rw [specialE, ite_f (fun h => hy ((isFin64E_iff (env0 x y) (v# 0)).1 h)),
+  rw [specialE]
+  simp only [note_ev, ite_f (fun h => hy ((isFin64E_iff (env0 x y) (v# 0)).1 h)),
     ite_f (fun h => hx ((isNInf64E_iff (env0 x y) (v# 1)).1 h)), let_n]
   have hf := isFin64E_iff (envN x y) (v# 2)
   exact ⟨fun h => ite_t (hf.2 h), fun h => ite_f (fun h' => h (hf.1 h')), rfl⟩

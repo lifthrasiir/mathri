@@ -26,35 +26,43 @@ open Mathri.F64 (Fin64 val rndF extF inf64 ninf64 zero64)
 
 /-- `a` cut to `[-200, 200]`. -/
 def cutE {Γ : List Ty} (a : Exp Γ .f64) : Exp Γ .f64 :=
-  .let_ "" a (.ite (.lt64 (.f64 0x4069000000000000) (v# 0)) (.f64 0x4069000000000000)
+  .let_ "w" a (.ite (.lt64 (.f64 0x4069000000000000) (v# 0)) (.f64 0x4069000000000000)
     (.ite (.lt64 (v# 0) (.f64 0xc069000000000000)) (.f64 0xc069000000000000) (v# 0)))
 
 /-- `(rnd (f x · g y), rnd (h x · k y))` for finite `x = v# 1` and `y = v# 0`, `x` cut. -/
 def mainE (f g h k : Fn1D) : Exp [.f32, .f32] (.tup [.f32, .f32]) :=
-  .let_ "" (cutE (.ext (v# 1))) (.let_ "" (.ext (v# 1))
-    (pairE (.rnd (.mul64 (call1 f (v# 1)) (call1 g (v# 0))))
+  .note (.rem "x cut to +-200, where every nonzero part already overflows binary32.") <|
+  .let_ "xd" (cutE (.ext (v# 1))) (.let_ "yd" (.ext (v# 1))
+    (.note (.rem "Products of correctly rounded binary64 values, rounded once to binary32.") <|
+    pairE (.rnd (.mul64 (call1 f (v# 1)) (call1 g (v# 0))))
       (.rnd (.mul64 (call1 h (v# 1)) (call1 k (v# 0))))))
 
 /-- `csinhf` where `x` or `y` is infinite or NaN. The invalid flag comes from `y - y`. -/
 def sinhSpecial (s c : Fn1D) : Exp [.f32, .f32] (.tup [.f32, .f32]) :=
   .ite (isFinE (v# 0))
-    (.ite (isZeroE (v# 0)) (pairE (v# 1) (v# 0))
-      (.let_ "" (.ext (v# 1)) (.let_ "" (.ext (v# 1))
+    (.ite (isZeroE (v# 0))
+      (.note (.rem "y = +-0 and x infinite or NaN: x and y.") <| pairE (v# 1) (v# 0))
+      (.note (.rem "y finite, x infinite or NaN: x*cos y and x*x*sin y, infinities or NaN.") <|
+      .let_ "xd" (.ext (v# 1)) (.let_ "yd" (.ext (v# 1))
         (pairE (.rnd (.mul64 (v# 1) (call1 c (v# 0))))
           (.rnd (.mul64 (.mul64 (v# 1) (v# 1)) (call1 s (v# 0))))))))
-    (.let_ "" (.sub (v# 0) (v# 0))
+    (.note (.rem "y infinite or NaN: y - y is NaN and raises invalid for an infinite y.") <|
+    .let_ "d" (.sub (v# 0) (v# 0))
       (pairE (.ite (isZeroE (v# 2)) (v# 2) (.ite (isFinE (v# 2)) (v# 0) (v# 2))) (v# 0)))
 
 /-- `ccoshf` where `x` or `y` is infinite or NaN. -/
 def coshSpecial (s c : Fn1D) : Exp [.f32, .f32] (.tup [.f32, .f32]) :=
   .ite (isFinE (v# 0))
     (.ite (isZeroE (v# 0))
-      (pairE (.mul (v# 1) (v# 1))
-        (.ite (isNegE (v# 1)) (.neg (v# 0)) (v# 0)))
-      (.let_ "" (.ext (v# 1)) (.let_ "" (.ext (v# 1))
+      (.note (.rem "y = +-0, x infinite or NaN: x*x, and a zero with the sign of x times that of y.") <|
+        pairE (.mul (v# 1) (v# 1))
+          (.ite (isNegE (v# 1)) (.neg (v# 0)) (v# 0)))
+      (.note (.rem "y finite, x infinite or NaN: x*x*cos y and x*sin y, infinities or NaN.") <|
+      .let_ "xd" (.ext (v# 1)) (.let_ "yd" (.ext (v# 1))
         (pairE (.rnd (.mul64 (.mul64 (v# 1) (v# 1)) (call1 c (v# 0))))
           (.rnd (.mul64 (v# 1) (call1 s (v# 0))))))))
-    (.let_ "" (.sub (v# 0) (v# 0))
+    (.note (.rem "y infinite or NaN: y - y is NaN and raises invalid for an infinite y.") <|
+    .let_ "d" (.sub (v# 0) (v# 0))
       (pairE (.ite (isFinE (v# 2)) (v# 0) (.mul (v# 2) (v# 2)))
         (.ite (isZeroE (v# 2)) (v# 2) (v# 0))))
 
@@ -62,7 +70,9 @@ def coshSpecial (s c : Fn1D) : Exp [.f32, .f32] (.tup [.f32, .f32]) :=
 def shellE (name : String) (main special : Exp [.f32, .f32] (.tup [.f32, .f32])) :
     Exp [.f32, .f32] (.tup [.f32, .f32]) :=
   .ite (.expect (.ite (isFinE (v# 0)) (isFinE (v# 1)) (.bconst false)) true) main
-    (.call (ps := [.f32, .f32]) name .cold special (.tcons (v# 1) (.tcons (v# 0) .tnil)))
+    (.note (.rem "An infinite or NaN argument.") <|
+      .call (ps := [.f32, .f32]) name .cold special (.tcons (v# 1) (.tcons (v# 0) .tnil))
+        (params := ["x", "y"]))
 
 /-! ## The cut -/
 

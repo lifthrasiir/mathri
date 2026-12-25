@@ -40,35 +40,41 @@ def RedTab.OK (T : RedTab) (g : ℝ) : Prop :=
 
 /-- `redX` of the word `v# 0`. -/
 def redXE {Γ : List Ty} (T : RedTab) : Exp (.u32 :: Γ) .u64 :=
-  .let_ "" (.zext (.iadd (.and (v# 0) (.word 0x7fffff#32)) (.word 0x800000#32)))
-    (.let_ "" (.shr (v# 1) 23)
+  .note (.rem "M*g in quarter turns from the words hi, lo of g at this exponent, plus half of one.") <|
+  .let_ "M" (.zext (.iadd (.and (v# 0) (.word 0x7fffff#32)) (.word 0x800000#32)))
+    (.let_ "i" (.shr (v# 1) 23)
       (.iadd (.iadd (.imul (v# 1) (.table "" T.hi (v# 0)))
         (.shr (.imul (v# 1) (.zext (.table "" T.lo (v# 0)))) 32)) (.word 0x2000000000000000#64)))
 
 /-- The rest `p` in half turns and the quadrant `k` of `|y|·log B`, `y = v# 0`. -/
 def redE (T : RedTab) : Exp [.f32] (.tup [.f64, .u64]) :=
-  .let_ "" (mag32 (v# 0))
+  .let_ "w" (mag32 (v# 0))
     (.ite (.ult (v# 0) (.word 0x3f000000#32))
-      (.tcons (.mul64 (.ext (.abs (v# 1))) (.f64 T.cw)) (.tcons (.word 0#64) .tnil))
-      (.let_ "" (redXE T)
+      (.note (.rem "Below 1/2 the rest is |y|*g itself, in quadrant 0.") <|
+        .tcons (.mul64 (.ext (.abs (v# 1))) (.f64 T.cw)) (.tcons (.word 0#64) .tnil))
+      (.note (.rem "The rest, in units of 2^-63 half turns, and the quadrant, the top two bits of X.") <|
+        .let_ "X" (redXE T)
         (.tcons (.mul64 (.cvt64 (.isub (.and (v# 0) (.word 0x3fffffffffffffff#64))
             (.word 0x2000000000000000#64))) (.f64 wM63))
           (.tcons (.shr (v# 0) 62) .tnil))))
 
 /-- The parts from `k = v# 0`, `p = v# 1`, `y = v# 2`. -/
 def outE (s c : Fn1D) : Exp [.u64, .f64, .f32] (.tup [.f64, .f64]) :=
-  .let_ "" (call1 c (v# 1)) (.let_ "" (call1 s (v# 2))
-    (.let_ "" (.eq (.and (v# 2) (.word 1#64)) (.word 0#64))
-      (.let_ "" (.ite (v# 0) (v# 2) (v# 1)) (.let_ "" (.ite (v# 1) (v# 2) (v# 3))
+  .let_ "c" (call1 c (v# 1)) (.let_ "s" (call1 s (v# 2))
+    (.let_ "even" (.eq (.and (v# 2) (.word 1#64)) (.word 0#64))
+      (.note (.rem "The quadrant k exchanges cosine and sine where it is odd, and sets the signs.") <|
+      .let_ "a" (.ite (v# 0) (v# 2) (v# 1)) (.let_ "b" (.ite (v# 1) (v# 2) (v# 3))
         (pairE
           (.ite (.eq (.and (.iadd (v# 5) (.word 1#64)) (.word 2#64)) (.word 0#64)) (v# 1)
             (.neg64 (v# 1)))
-          (.let_ "" (.ite (.eq (.and (v# 5) (.word 2#64)) (.word 0#64)) (v# 0) (.neg64 (v# 0)))
+          (.note (.rem "The sine is odd in y; the reduction was of |y|.") <|
+          .let_ "sn" (.ite (.eq (.and (v# 5) (.word 2#64)) (.word 0#64)) (v# 0) (.neg64 (v# 0)))
             (.ite (isNegE (v# 8)) (.neg64 (v# 0)) (v# 0))))))))
 
 /-- `(cos(y·log B), sin(y·log B))`, `y = v# 0`. -/
 def cisBody (s c : Fn1D) (T : RedTab) : Exp [.f32] (.tup [.f64, .f64]) :=
-  .unpack (redE T) (outE s c)
+  .note (.rem "|y|*g = k/2 + p half turns, g = 2 log(B)/pi; then cospi and sinpi of p.") <|
+  .unpack (names := ["p", "k"]) (redE T) (outE s c)
 
 /-! ## What it computes -/
 

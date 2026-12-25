@@ -28,7 +28,8 @@ open Mathri.F64 (Fin64 val rndF extF)
 
 /-- Both parts for finite `x = v# 1` and `y = v# 0`. -/
 def mainE (e s c : Fn1D) : Exp [.f32, .f32] (.tup [.f32, .f32]) :=
-  .let_ "" (.ext (v# 1)) (.let_ "" (.ext (v# 1)) (.let_ ""
+  .note (.rem "e^x*cos y and e^x*sin y in binary64, rounded once; x is cut to 400, beyond binary32.") <|
+  .let_ "xd" (.ext (v# 1)) (.let_ "yd" (.ext (v# 1)) (.let_ "e"
     (call1 e (.ite (.lt64 (.f64 0x4079000000000000) (v# 1)) (.f64 0x4079000000000000) (v# 1)))
     (pairE (.rnd (.mul64 (v# 0) (call1 c (v# 1))))
       (.ite (isZeroE (v# 3)) (v# 3) (.rnd (.mul64 (v# 0) (call1 s (v# 1))))))))
@@ -37,16 +38,21 @@ def mainE (e s c : Fn1D) : Exp [.f32, .f32] (.tup [.f32, .f32]) :=
 `y`, then a `y` that is infinite or NaN, where the invalid flag comes from `y - y`. -/
 def specialE (s c : Fn1D) : Exp [.f32, .f32] (.tup [.f32, .f32]) :=
   .ite (isFinE (v# 0))
-    (.let_ "" (.ext (v# 0))
+    (.note (.rem "y finite, so x is -inf, +inf or NaN.") <|
+    .let_ "yd" (.ext (v# 0))
       (.ite (isNInfE (v# 2))
-        (pairE (zeroOf32E (call1 c (v# 0)))
+        (.note (.rem "x = -inf: zeros with the signs of cos y and sin y.") <|
+        pairE (zeroOf32E (call1 c (v# 0)))
           (.ite (isZeroE (v# 1)) (v# 1) (zeroOf32E (call1 s (v# 0)))))
         (.ite (isPInfE (v# 2))
-          (pairE (infOf32E (call1 c (v# 0)))
+          (.note (.rem "x = +inf: infinities with those signs.") <|
+          pairE (infOf32E (call1 c (v# 0)))
             (.ite (isZeroE (v# 1)) (v# 1) (infOf32E (call1 s (v# 0)))))
-          (pairE (v# 2) (.ite (isZeroE (v# 1)) (v# 1) (v# 2))))))
-    (.ite (isNInfE (v# 1)) (pairE (.f32 0) (.f32 0))
-      (.let_ "" (.sub (v# 0) (v# 0)) (pairE (.ite (isFinE (v# 2)) (v# 0) (v# 2)) (v# 0))))
+          (.note (.rem "x NaN.") <| pairE (v# 2) (.ite (isZeroE (v# 1)) (v# 1) (v# 2))))))
+    (.note (.rem "y infinite or NaN.") <|
+    .ite (isNInfE (v# 1)) (.note (.rem "x = -inf: +0 and +0.") <| pairE (.f32 0) (.f32 0))
+      (.note (.rem "y - y is NaN and raises invalid for an infinite y.") <|
+      .let_ "d" (.sub (v# 0) (v# 0)) (pairE (.ite (isFinE (v# 2)) (v# 0) (v# 2)) (v# 0))))
 
 /-- `cexpf` on the certified `exp`, `sin` and `cos`. -/
 def fn (e : Mathri.Exp.CertifiedExpCR) (s : Sin.CertifiedSin64CR)
@@ -54,7 +60,9 @@ def fn (e : Mathri.Exp.CertifiedExpCR) (s : Sin.CertifiedSin64CR)
   name := "mathri_cexpf_pe0"
   body := .ite (.expect (.ite (isFinE (v# 0)) (isFinE (v# 1)) (.bconst false)) true)
     (mainE e.fn s.fn c.fn)
-    (.call (ps := [.f32, .f32]) "mathri_cexpf_special" .cold (specialE s.fn c.fn) (.tcons (v# 1) (.tcons (v# 0) .tnil)))
+    (.note (.rem "An infinite or NaN argument.") <|
+      .call (ps := [.f32, .f32]) "mathri_cexpf_special" .cold (specialE s.fn c.fn)
+      (.tcons (v# 1) (.tcons (v# 0) .tnil)) (params := ["x", "y"]))
 
 /-! ## What it computes -/
 
@@ -247,14 +255,14 @@ private abbrev env (x y : Binary32) : Env [.f64, .f32, .f32] :=
   .cons (extF y) (env0 x y)
 
 private theorem let_y {x y : Binary32} {t : Ty} {b : Exp [.f64, .f32, .f32] t} :
-    (Exp.let_ "" (.ext (v# 0)) b).eval (env0 x y) = b.eval (env x y) := rfl
+    (Exp.let_ "yd" (.ext (v# 0)) b).eval (env0 x y) = b.eval (env x y) := rfl
 
 /-- The environment of the last arm. -/
 private abbrev envN (x y : Binary32) : Env [.f32, .f32, .f32] :=
   .cons (y - y : Binary32) (.cons y (.cons x .nil))
 
 private theorem let_n {x y : Binary32} {t : Ty} {b : Exp [.f32, .f32, .f32] t} :
-    (Exp.let_ "" (.sub (v# 0) (v# 0)) b).eval (env0 x y) = b.eval (envN x y) := rfl
+    (Exp.let_ "d" (.sub (v# 0) (v# 0)) b).eval (env0 x y) = b.eval (envN x y) := rfl
 
 /-- `y` where it is a zero, else `a`. -/
 private abbrev orZero (a : Exp [.f64, .f32, .f32] .f32) : Exp [.f64, .f32, .f32] .f32 :=
@@ -268,12 +276,16 @@ private theorem orZero_ne {x y : Binary32} {a} (h : ¬ (F32.Fin32 y ∧ F32.val 
     (orZero a).eval (env x y) = a.eval (env x y) :=
   ite_f (fun h' => h ((isZeroE_iff (env x y) (v# 1)).1 h'))
 
+private theorem note_ev {Γ : List Ty} {t : Ty} {n : Note} {b : Exp Γ t} {ρ : Env Γ} :
+    (Exp.note n b).eval ρ = b.eval ρ := rfl
+
 private theorem run_ninf {y : Binary32} (hy : F32.Fin32 y) :
     (fn e s c).run F32.ninf32 y =
       ((zeroOf32E (call1 c.fn (v# 0))).eval (env F32.ninf32 y),
         (orZero (zeroOf32E (call1 s.fn (v# 0)))).eval (env F32.ninf32 y)) := by
   rw [special_run e s c (fun h => absurd h.1 (by decide))]
-  rw [specialE, ite_t ((isFinE_iff (env0 F32.ninf32 y) (v# 0)).2 hy), let_y,
+  rw [specialE]
+  simp only [note_ev, ite_t ((isFinE_iff (env0 F32.ninf32 y) (v# 0)).2 hy), let_y,
     ite_t ((isNInfE_iff (env F32.ninf32 y) (v# 2)).2 rfl)]
   rfl
 
@@ -282,7 +294,8 @@ private theorem run_pinf {y : Binary32} (hy : F32.Fin32 y) :
       ((infOf32E (call1 c.fn (v# 0))).eval (env F32.inf32 y),
         (orZero (infOf32E (call1 s.fn (v# 0)))).eval (env F32.inf32 y)) := by
   rw [special_run e s c (fun h => absurd h.1 (by decide))]
-  rw [specialE, ite_t ((isFinE_iff (env0 F32.inf32 y) (v# 0)).2 hy), let_y,
+  rw [specialE]
+  simp only [note_ev, ite_t ((isFinE_iff (env0 F32.inf32 y) (v# 0)).2 hy), let_y,
     ite_f (fun h => (show F32.inf32 ≠ F32.ninf32 by decide)
       ((isNInfE_iff (env F32.inf32 y) (v# 2)).1 h)),
     ite_t ((isPInfE_iff (env F32.inf32 y) (v# 2)).2 rfl)]
@@ -300,7 +313,8 @@ private theorem run_nan {x y : Binary32} (hx : NaN32 x) (hy : F32.Fin32 y) :
     (fn e s c).run x y = (x, (orZero (v# 2)).eval (env x y)) := by
   obtain ⟨n0, n1, n2⟩ := nan_ne hx
   rw [special_run e s c (fun h => n0 h.1)]
-  rw [specialE, ite_t ((isFinE_iff (env0 x y) (v# 0)).2 hy), let_y,
+  rw [specialE]
+  simp only [note_ev, ite_t ((isFinE_iff (env0 x y) (v# 0)).2 hy), let_y,
     ite_f (fun h => n1 ((isNInfE_iff (env x y) (v# 2)).1 h)),
     ite_f (fun h => n2 ((isPInfE_iff (env x y) (v# 2)).1 h))]
   rfl
@@ -308,7 +322,8 @@ private theorem run_nan {x y : Binary32} (hx : NaN32 x) (hy : F32.Fin32 y) :
 private theorem run_ninf' {y : Binary32} (hy : ¬ F32.Fin32 y) :
     (fn e s c).run F32.ninf32 y = (F32.zero32, F32.zero32) := by
   rw [special_run e s c (fun h => hy h.2)]
-  rw [specialE, ite_f (fun h => hy ((isFinE_iff (env0 F32.ninf32 y) (v# 0)).1 h)),
+  rw [specialE]
+  simp only [note_ev, ite_f (fun h => hy ((isFinE_iff (env0 F32.ninf32 y) (v# 0)).1 h)),
     ite_t ((isNInfE_iff (env0 F32.ninf32 y) (v# 1)).2 rfl)]
   rfl
 
@@ -317,7 +332,8 @@ private theorem run_ynan {x y : Binary32} (hx : x ≠ F32.ninf32) (hy : ¬ F32.F
       (¬ F32.Fin32 x → ((fn e s c).run x y).1 = x) ∧
       ((fn e s c).run x y).2 = y - y := by
   rw [special_run e s c (fun h => hy h.2)]
-  rw [specialE, ite_f (fun h => hy ((isFinE_iff (env0 x y) (v# 0)).1 h)),
+  rw [specialE]
+  simp only [note_ev, ite_f (fun h => hy ((isFinE_iff (env0 x y) (v# 0)).1 h)),
     ite_f (fun h => hx ((isNInfE_iff (env0 x y) (v# 1)).1 h)), let_n]
   have hf := isFinE_iff (envN x y) (v# 2)
   exact ⟨fun h => ite_t (hf.2 h), fun h => ite_f (fun h' => h (hf.1 h')), rfl⟩

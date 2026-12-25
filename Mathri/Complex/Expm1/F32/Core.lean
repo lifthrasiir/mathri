@@ -20,8 +20,9 @@ open Mathri.F64 (Fin64 val rndF extF)
 each part. -/
 def viaF64 (name sub : String) (K : Fn2DI) : Fn2I where
   name := name
-  body := .unpack (.call (ps := [.f64, .f64]) sub .dontCare K.body
-      (.tcons (.ext (v# 1)) (.tcons (.ext (v# 0)) .tnil)))
+  body := .note (.rem "The binary64 function, each part rounded once to binary32.") <|
+    .unpack (names := ["re", "im"]) (.call (ps := [.f64, .f64]) sub .dontCare K.body
+      (.tcons (.ext (v# 1)) (.tcons (.ext (v# 0)) .tnil)) (params := ["x", "y"]))
     (pairE (.rnd (v# 1)) (.rnd (v# 0)))
 
 theorem viaF64_run (name sub : String) (K : Fn2DI) (x y : Binary32) :

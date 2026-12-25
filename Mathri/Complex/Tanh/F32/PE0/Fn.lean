@@ -38,15 +38,17 @@ open Mathri.IR
 
 /-- Both parts on finite inputs, `|x| < 64`; the context is `[cos y, sin y, y, x]`. -/
 def smallE (sh ch : Fn1D) : Exp [.f64, .f64, .f32, .f32] (.tup [.f32, .f32]) :=
-  .let_ "" (call1 sh (.ext (v# 3))) <|                      -- sinh x
-  .let_ "" (call1 ch (.ext (v# 4))) <|                      -- cosh x
-  .let_ "" (.add64 (.mul64 (v# 1) (v# 1)) (.mul64 (v# 2) (v# 2))) <|
+  .note (.rem "D = sinh^2 x + cos^2 y, re = sinh x cosh x / D, im = sin y cos y / D.") <|
+  .let_ "sh" (call1 sh (.ext (v# 3))) <|
+  .let_ "ch" (call1 ch (.ext (v# 4))) <|
+  .let_ "D" (.add64 (.mul64 (v# 1) (v# 1)) (.mul64 (v# 2) (v# 2))) <|
   pairE
     (.ite (isZeroE (v# 6)) (v# 6) (.rnd (.div64 (.mul64 (v# 2) (v# 1)) (v# 0))))
     (.ite (isZeroE (v# 5)) (v# 5) (.rnd (.div64 (.mul64 (v# 4) (v# 3)) (v# 0))))
 
 /-- Both parts from `|x| = 64` up. -/
 def largeE : Exp [.f64, .f64, .f32, .f32] (.tup [.f32, .f32]) :=
+  .note (.rem "|x| >= 64: re = +-1, and im = sin y cos y 2^-200, below 2^-177, which keeps the sign.") <|
   pairE
     (.ite (.lt (v# 3) (.f32 0)) (.f32 0xbf800000) (.f32 0x3f800000))
     (.ite (isZeroE (v# 2)) (v# 2)
@@ -54,16 +56,18 @@ def largeE : Exp [.f64, .f64, .f32, .f32] (.tup [.f32, .f32]) :=
 
 /-- Both parts on finite inputs. -/
 def mainE (s c sh ch : Fn1D) : Exp [.f32, .f32] (.tup [.f32, .f32]) :=
-  .let_ "" (call1 s (.ext (v# 0))) <|
-  .let_ "" (call1 c (.ext (v# 1))) <|
+  .let_ "s" (call1 s (.ext (v# 0))) <|
+  .let_ "c" (call1 c (.ext (v# 1))) <|
   .ite (.lt (.abs (v# 3)) (.f32 0x42800000)) (smallE sh ch) largeE
 
 /-- `y` infinite (invalid) or NaN, `x` finite. -/
 def yE : Exp [.f32, .f32] (.tup [.f32, .f32]) :=
+  .note (.rem "y infinite or NaN, x finite: NaN, invalid for an infinite y; re = x where x = +-0.") <|
   pairE (.ite (isZeroE (v# 1)) (v# 1) (.f32 0x7fc00000)) (nanE (v# 0))
 
 /-- `x = ±∞`. -/
 def infE (s c : Fn1D) : Exp [.f32, .f32] (.tup [.f32, .f32]) :=
+  .note (.rem "x = +-inf: re = +-1, im a zero with the sign of sin y cos y, +0 for y not finite.") <|
   pairE (.ite (isPInfE (v# 1)) (.f32 0x3f800000) (.f32 0xbf800000))
     (.ite (isZeroE (v# 0)) (v# 0) <|
      .ite (isFinE (v# 0))
@@ -71,6 +75,7 @@ def infE (s c : Fn1D) : Exp [.f32, .f32] (.tup [.f32, .f32]) :=
 
 /-- `x` NaN. -/
 def nanXE : Exp [.f32, .f32] (.tup [.f32, .f32]) :=
+  .note (.rem "x NaN: NaN, but im = y where y = +-0.") <|
   pairE (.f32 0x7fc00000) (.ite (isZeroE (v# 0)) (v# 0) (.f32 0x7fc00000))
 
 /-- `ctanhf` from binary64 `sin`, `cos`, `sinh` and `cosh`. -/
@@ -93,6 +98,9 @@ variable {s c sh ch} {x y : Binary32}
 
 /-- The arguments, as the body sees them. -/
 def env (x y : Binary32) : IR.Env [.f32, .f32] := .cons y (.cons x .nil)
+
+private theorem note_ev {Γ : List IR.Ty} {t : IR.Ty} {n : IR.Note} {b : IR.Exp Γ t} {ρ : IR.Env Γ} :
+    (IR.Exp.note n b).eval ρ = b.eval ρ := rfl
 
 private theorem ite_t {Γ : List IR.Ty} {t : IR.Ty} {b : IR.Exp Γ .bool} {p q : IR.Exp Γ t}
     {ρ : IR.Env Γ} (h : b.eval ρ = true) : (IR.Exp.ite b p q).eval ρ = p.eval ρ := ite_eq_left h
@@ -155,7 +163,7 @@ private theorem small_eval (S C : Binary64) :
         (.ite (IR.isZeroE (v# 5)) (v# 5) (.rnd (.div64 (.mul64 (v# 4) (v# 3)) (v# 0))))).eval
         (env7 S C (sh.fn.run (extF x)) (ch.fn.run (extF x))
           (sh.fn.run (extF x) * sh.fn.run (extF x) + C * C) x y) := by
-  rw [smallE, let_eval, let_eval, let_eval]; rfl
+  rw [smallE, note_ev, let_eval, let_eval, let_eval]; rfl
 
 /-- `ite` on a zero test: `z` at a zero, else the other arm. -/
 private noncomputable def oz (z w : Binary32) : Binary32 := if F32.val z = 0 then z else w
@@ -192,7 +200,8 @@ private theorem run_large (hx : F32.Fin32 x) (hy : F32.Fin32 y)
       (if decide (x < (ExecFloat.Binary.ofNatBits 0 : Binary32)) = true
           then ExecFloat.Binary.ofNatBits 0xbf800000 else ExecFloat.Binary.ofNatBits 0x3f800000,
         oz y (rndF (s.fn.run (extF y) * c.fn.run (extF y) * d64 0x3370000000000000))) := by
-  rw [run_main hx hy, main_eval, ite_f (fun h' => h (of_decide_eq_true ((lt_test _ _).symm.trans h'))), largeE, pair_eval,
+  rw [run_main hx hy, main_eval, ite_f (fun h' => h (of_decide_eq_true ((lt_test _ _).symm.trans h'))),
+    largeE, note_ev, pair_eval,
     oz_eval _ _ _ (by exact hy)]
   rfl
 
