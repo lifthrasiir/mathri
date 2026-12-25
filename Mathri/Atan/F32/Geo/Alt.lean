@@ -8,8 +8,9 @@ module
 public import Mathri.Atan.F32.CrAlt
 public import Mathri.Atan.F32.P0.DirInst
 public import Mathri.Atan.F32.P0.GeoInst
-public import Mathri.Atan.F32.P3.Inst
+public import Mathri.Atan.F32.P3.AsinGen
 public import Mathri.Atan.F32.P6.AcosGen
+public import Mathri.Atan.F32.P6.AtanGen
 
 @[expose] public section
 
@@ -29,13 +30,13 @@ theorem acosf_p0_any (m : Mathri.IR.Mode) :
     AcosSpec32 (P0.GeoInst.acosf_p0.fn.runAlt CrAlt.acosfSq.fn m) 0 :=
   acosf_alt P0.GeoInst.acosf_p0 CrAlt.acosfSq CrAlt.acosfSq_any (by decide) m
 
-theorem atanf_p3_any (m : Mathri.IR.Mode) :
-    AtanSpec32 (P3.Inst.atanf_p3.fn.runAlt P0.DirInst.atanf_p0.fn m) 3 :=
-  atanf_alt P3.Inst.atanf_p3 P0.DirInst.atanf_p0 P0.DirInst.any (by decide) m
+theorem atanf_p6_any (m : Mathri.IR.Mode) :
+    AtanSpec32 (P6.AtanGen.certified.fn.runAlt P0.DirInst.atanf_p0.fn m) 6 :=
+  atanf_alt P6.AtanGen.certified P0.DirInst.atanf_p0 P0.DirInst.any (by decide) m
 
 theorem asinf_p3_any (m : Mathri.IR.Mode) :
-    AsinSpec32 (P3.Inst.asinf_p3.fn.runAlt CrAlt.asinfSq.fn m) 3 :=
-  asinf_alt P3.Inst.asinf_p3 CrAlt.asinfSq CrAlt.asinfSq_any (by decide) m
+    AsinSpec32 (P3.AsinGen.certified.fn.runAlt CrAlt.asinfSq.fn m) 3 :=
+  asinf_alt P3.AsinGen.certified CrAlt.asinfSq CrAlt.asinfSq_any (by decide) m
 
 theorem acosf_p6_any (m : Mathri.IR.Mode) :
     AcosSpec32 (P6.AcosGen.certified.fn.runAlt CrAlt.acosfSq.fn m) 6 :=

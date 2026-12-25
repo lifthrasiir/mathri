@@ -20,25 +20,25 @@ open Mathri.Atan Mathri.Atan.Geo
 
 /-- `mathri_atan_p0`. -/
 def atan_p0 : CertifiedAtan where
-  fn := fn wLoT wHiT false (cols8 GeoAtanData.T GeoAtanData.U) ops8 XInst.atan_p0.fn "atan_p0_full"
+  fn := fn wLoT wHiT false (cols8 GeoAtanData.T GeoAtanData.U) ops8 (.var .zero) XInst.atan_p0.fn "atan_p0_full"
     "mathri_atan_p0"
   p := 0
   theorem_ := "Mathri.Atan.F64.P0.GeoInst.atan_p0"
-  sound := atan_spec (A := Atan4.A) ⟨rfl, rfl⟩ rfl Atan4.ok le_rfl end_p0 (by norm_num) (ops8_ok _ _) (by decide)
+  sound := atan_spec (A := Atan4.A) ⟨rfl, rfl⟩ rfl Atan4.ok le_rfl (end_p0 (by norm_num)) (by norm_num) (ops8_ok _ _) (by decide)
     GeoAtanData.ok XInst.atan_p0.sound _ _
 
 /-- `mathri_asin_p0`. -/
 def asin_p0 : CertifiedAsin where
-  fn := fn wLoS wHiS true (cols8 GeoAsinData.T GeoAsinData.U) ops8 SqInst.asin_p0.fn "asin_p0_full"
+  fn := fn wLoS wHiS true (cols8 GeoAsinData.T GeoAsinData.U) ops8 (.var .zero) SqInst.asin_p0.fn "asin_p0_full"
     "mathri_asin_p0"
   p := 0
   theorem_ := "Mathri.Atan.F64.P0.GeoInst.asin_p0"
-  sound := asin_spec (A := Asin4.A) ⟨rfl, rfl⟩ rfl Asin4.ok le_rfl end_p0 (by norm_num) (ops8_ok _ _) (by decide)
+  sound := asin_spec (A := Asin4.A) ⟨rfl, rfl⟩ rfl Asin4.ok le_rfl (end_p0 (by norm_num)) (by norm_num) (ops8_ok _ _) (by decide)
     GeoAsinData.ok SqInst.asin_p0.sound _ _
 
 /-- `mathri_acos_p0`. -/
 def acos_p0 : CertifiedAcos where
-  fn := fn wLoC wHiS true (cols8 GeoAsinData.T GeoAsinData.U) ops8c SqInst.acos_p0.fn "acos_p0_full"
+  fn := fn wLoC wHiS true (cols8 GeoAsinData.T GeoAsinData.U) ops8c (.f64 0x3ff921fb54442d18) SqInst.acos_p0.fn "acos_p0_full"
     "mathri_acos_p0"
   p := 0
   theorem_ := "Mathri.Atan.F64.P0.GeoInst.acos_p0"

@@ -181,7 +181,7 @@ def lhs (C H : ℤ) (Q : List ℤ) : List ℤ := add (smul H Q) (mulLin (2 * C) 
 /-- The equation of `arctan` up to `2·E·2^-K`; the cell may start a little below 0. -/
 def atanOK (K S : ℕ) (C H : ℤ) (Q : List ℤ) (E : ℕ) : Bool :=
   force (lhs C H Q) fun L => decide ((l1 (add (mulLin ((2 ^ S : ℕ) + C) H L)
-    [-(H * (2 ^ (K + S) : ℕ))]) : ℤ) ≤ E * H * (2 ^ S : ℕ)) &&
+    [-(H * (2 ^ (K + S) : ℕ))]) : ℤ) ≤ E * H * ((2 ^ S : ℕ) + (C - H))) &&
     decide (2 * (H - C) ≤ (2 ^ S : ℕ)) && decide (0 < H)
 
 /-- The equation of `arcsin` up to `E·2^-K`, `V ≈ 2^K/√(1 - w)`. -/
@@ -238,13 +238,12 @@ theorem atanOK_spec {K S : ℕ} {C H : ℤ} {Q : List ℤ} {E : ℕ} (h : atanOK
   have hC' : 2 * ((H : ℝ) - C) ≤ 2 ^ S := by exact_mod_cast hC
   have hS : (0 : ℝ) < 2 ^ S := by positivity
   have r := ev_le_l1 (add (mulLin ((2 ^ S : ℕ) + C) H (lhs C H Q)) [-(H * (2 ^ (K + S) : ℕ))]) hy
-  have r' := r.trans (by exact_mod_cast h1 : _ ≤ (E * H * 2 ^ S : ℝ))
+  have r' := r.trans (by exact_mod_cast h1 : _ ≤ (E * H * (2 ^ S + (C - H)) : ℝ))
   rw [ev_add, ev_mulLin, ev_lhs] at r'
   simp only [ev, mul_zero, add_zero] at r'
   push_cast at r'
-  have hw : -(2 ^ S / 2) ≤ C + H * y := by
-    have := mul_le_mul_of_nonneg_left (abs_le.1 hy).1 hH'.le
-    linarith only [this, hC']
+  have hy1 := mul_le_mul_of_nonneg_left (abs_le.1 hy).1 hH'.le
+  have hw : -(2 ^ S / 2) ≤ C + H * y := by linarith only [hy1, hC']
   have hp : (0 : ℝ) < 2 ^ S + C + H * y := by linarith only [hS, hw]
   have e1 : (2 ^ S + C + H * y) * (H * ev Q y + 2 * (C + H * y) * ev (deriv Q) y) +
       -(H * 2 ^ (K + S)) = (ev Q y + 2 * ((C : ℝ) / 2 ^ S + H / 2 ^ S * y) / (H / 2 ^ S) *
@@ -255,8 +254,8 @@ theorem atanOK_spec {K S : ℕ} {C H : ℤ} {Q : List ℤ} {E : ℕ} (h : atanOK
     rw [hd, pow_add]; field_simp; ring
   rw [e1, abs_mul, abs_of_pos (mul_pos hp hH')] at r'
   refine le_of_mul_le_mul_right (r'.trans ?_) (mul_pos hp hH')
-  have : (E : ℝ) * H * 2 ^ S ≤ E * H * (2 * (2 ^ S + C + H * y)) :=
-    mul_le_mul_of_nonneg_left (by linarith only [hw]) (by positivity)
+  have : (E : ℝ) * H * (2 ^ S + (C - H)) ≤ E * H * (2 * (2 ^ S + C + H * y)) :=
+    mul_le_mul_of_nonneg_left (by linarith only [hy1, hp]) (by positivity)
   linarith only [this]
 
 /-- **The check of `arcsin`'s equation.** -/

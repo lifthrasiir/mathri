@@ -14,7 +14,7 @@ namespace Mathri.Atan.F64.P18.Gen
 open Mathri.Atan Mathri.Atan.Geo
 
 def certified : CertifiedAsin where
-  fn := fn wLoS wHiS true (cols4 GeoAsinData.T GeoAsinData.U) ops4 P0.SqInst.asin_p0.fn "asin_p0_full" "mathri_asin_p18"
+  fn := fn wLoS wHiS true (cols4 GeoAsinData.T GeoAsinData.U) ops4 (.var .zero) P0.SqInst.asin_p0.fn "asin_p0_full" "mathri_asin_p18"
   p := 18
   theorem_ := "Mathri.Atan.F64.P18.Gen.certified"
   sound := asin_spec (A := Asin4.A) ⟨rfl, rfl⟩ rfl Asin4.ok (by norm_num)

@@ -342,7 +342,7 @@ def U : List (BitVec 64) := [
   0x42785730686a5505#64, 0x42e252d9e9991ff9#64, 0x4273b1c4ead8bb35#64, 0x42e48ae9314ddb3e#64,
   0x426fe02e0d63de00#64, 0x42e292b3ffc8b8e8#64, 0x426a2a7a3236a57b#64, 0x42d154c65608e718#64]
 
-theorem cols : colsOK (cols8 T U) = true := by decide +kernel
+theorem cols : colsOK true (cols8 T U) = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
 private theorem rows0 : pair 8 (onCell true (rowOK Asin4.A 0 mid8 (2 ^ 55))) T U 0 = true := by decide +kernel

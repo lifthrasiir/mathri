@@ -7,7 +7,7 @@ neighbour test (`Mathri.F32.Nbr`):
       y = the kernel                             within 2^-49·|f(x)| of f(x)
       w = a little less than half a binary32 unit of y
       [(float)(y - w), (float)(y + w)] if they are adjacent in one binade, else slow(x)
-    else slow(x)
+    else out(x)                                  `Mathri.Atan.F32.IN.Low`
 
 `slow` is a whole interval version, called cold. The fast path rejects about one input in `2^22` and
 needs no axiom.
@@ -35,26 +35,33 @@ open Mathri.Atan.Row (abs32 mag64)
 def wNbrA : BitVec 64 := 0x0180000040000000#64
 
 /-- The Lean model. -/
-def inF (T : List (BitVec 64)) (H : Option Nat) (slow : Binary32 → Binary32 × Binary32)
+def inF (T : List (BitVec 64)) (H : Option Nat) (slow out : Binary32 → Binary32 × Binary32)
     (x : Binary32) : Binary32 × Binary32 :=
   let aw := wordOf x &&& 0x7fffffff#32
   if (aw - 0x3c800000#32).toNat < (0x03000000#32).toNat then
     nbrSel32 (nbrF32 wNbrA (ker T H aw (word64 (extF x)))) (slow x)
-  else slow x
+  else out x
 
-/-- The program. -/
-def inFn (T : List (BitVec 64)) (H : Option Nat) (slow : Fn1I) (cold name : String) : Fn1I :=
+/-- The program, with `out` on `[aw, x]` off the fast path. -/
+def inFn (T : List (BitVec 64)) (H : Option Nat) (slow : Fn1I) (out : Exp [.u32, .f32] (.tup [.f32, .f32]))
+    (cold name : String) : Fn1I :=
   ⟨name, .let_ (.and (.bits (v# 0)) (.word 0x7fffffff#32))
     (.ite (.expect (.ult (.isub (v# 0) (.word 0x3c800000#32)) (.word 0x03000000#32)) true)
       (.let_ (.bits64 (.ext (v# 1))) (.let_ (kerIR T H)
         (nbrF32IR wNbrA .zero (slow.cold cold (v# 6)))))
-      (slow.cold cold (v# 1)))⟩
+      out)⟩
 
 /-- **The program computes the model.** -/
 theorem inFn_run {T : List (BitVec 64)} (hT : T.length = 1024) (H : Option Nat) (slow : Fn1I)
-    (cold name : String) (x : Binary32) : (inFn T H slow cold name).run x = inF T H slow.run x := by
+    {out : Exp [.u32, .f32] (.tup [.f32, .f32])} {outF : Binary32 → Binary32 × Binary32}
+    (ho : ∀ x, out.evalP (fun w => ExecFloat.Binary.ofNatBits w)
+      (.cons (wordOf x &&& 0x7fffffff#32) (.cons x .nil)) = ((outF x).1, (outF x).2, ()))
+    (cold name : String) (x : Binary32) :
+    (inFn T H slow out cold name).run x = inF T H slow.run outF x := by
   unfold inFn Fn1I.run Exp.eval
   simp only [Exp.evalP, Env.get, decide_eq_true_eq]
+  have ho' := ho x
+  unfold wordOf at ho'
   unfold inF
   dsimp only
   split_ifs with h
@@ -64,18 +71,18 @@ theorem inFn_run {T : List (BitVec 64)} (hT : T.length = 1024) (H : Option Nat) 
     · rfl
     · generalize wordOf x &&& 0x7fffffff#32 = a at h ⊢
       bv_omega
-  · rfl
+  · rw [ho']
 
-/-- Off the range of the fast path the result is the slow path's. -/
-theorem inF_slow (T : List (BitVec 64)) (H : Option ℕ) (slow : Binary32 → Binary32 × Binary32)
+/-- Off the range of the fast path the result is `out`'s. -/
+theorem inF_out (T : List (BitVec 64)) (H : Option ℕ) (slow out : Binary32 → Binary32 × Binary32)
     {x : Binary32} (h : ¬ (0x3c800000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31 ∧
-      ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x3f800000)) : inF T H slow x = slow x := by
+      ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x3f800000)) : inF T H slow out x = out x := by
   unfold inF
   dsimp only
   rw [ite_eq_right (fun hc => h (by have := (range_iff _).1 hc; rwa [F32.ax_toNat] at this))]
 
 /-- The ends of a kernel within `2^-49` of a value of an ordinary size. -/
-private theorem ends_encl {y : Binary64} {F : ℝ} (fy : Fin64 y) (h1 : 1 / 2 ^ 20 ≤ |F|) (h2 : |F| ≤ 4)
+theorem ends_encl {y : Binary64} {F : ℝ} (fy : Fin64 y) (h1 : 1 / 2 ^ 20 ≤ |F|) (h2 : |F| ≤ 4)
     (hy : |val y - F| ≤ 1 / 2 ^ 49 * |F|) (hn : F32.nbrOK32 (nbrF32 wNbrA y).1 (nbrF32 wNbrA y).2) :
     F32.EnclX (nbrF32 wNbrA y).1 (nbrF32 wNbrA y).2 F := by
   have t1 := abs_sub_abs_le_abs_sub (val y) F
@@ -97,14 +104,14 @@ private theorem ends_encl {y : Binary64} {F : ℝ} (fy : Fin64 y) (h1 : 1 / 2 ^ 
 section
 
 variable {φ : Fam} (hφ : φ.OK 1) (hM : φ.M = 49) {T : List (BitVec 64)} {Xs : List Cert}
-  (h : ∀ i < 96, rowOK φ T Xs i = true) (slow : Binary32 → Binary32 × Binary32) {x : Binary32}
+  (h : ∀ i < 96, rowOK φ T Xs i = true) (slow out : Binary32 → Binary32 × Binary32) {x : Binary32}
   (hr : 0x3c800000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31 ∧
     ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x3f800000)
 include hφ hM h hr
 
 /-- The kernel at an input of the fast path. -/
 private theorem ker_fast (H : Option ℕ) :
-    ∃ (aw : BitVec 32) (W : BitVec 64), inF T H slow x = nbrSel32 (nbrF32 wNbrA (ker T H aw W)) (slow x) ∧
+    ∃ (aw : BitVec 32) (W : BitVec 64), inF T H slow out x = nbrSel32 (nbrF32 wNbrA (ker T H aw W)) (slow x) ∧
       (Fin64 (ker T none aw W) ∧
         |val (ker T none aw W) - arcsin (F32.val x)| ≤ 1 / 2 ^ 49 * |arcsin (F32.val x)|) ∧
       (Fin64 (ker T (some φ.H) aw W) ∧
@@ -129,8 +136,8 @@ private theorem ker_fast (H : Option ℕ) :
 
 /-- **The arcsine**, on the fast path. -/
 theorem asin_encl (hs : F32.EnclX (slow x).1 (slow x).2 (arcsin (F32.val x))) :
-    F32.EnclX (inF T none slow x).1 (inF T none slow x).2 (arcsin (F32.val x)) := by
-  obtain ⟨aw, W, e, ⟨fy, hy⟩, -⟩ := ker_fast hφ hM h slow hr none
+    F32.EnclX (inF T none slow out x).1 (inF T none slow out x).2 (arcsin (F32.val x)) := by
+  obtain ⟨aw, W, e, ⟨fy, hy⟩, -⟩ := ker_fast hφ hM h slow out hr none
   obtain ⟨-, -, x1, x2⟩ := fast_range hr
   rw [e]
   refine nbrSel32_enclX (ends_encl fy ?_ ?_ hy) hs
@@ -145,8 +152,8 @@ theorem asin_encl (hs : F32.EnclX (slow x).1 (slow x).2 (arcsin (F32.val x))) :
 
 /-- **The arccosine**, on the fast path. -/
 theorem acos_encl (hs : F32.EnclX (slow x).1 (slow x).2 (arccos (F32.val x))) :
-    F32.EnclX (inF T (some φ.H) slow x).1 (inF T (some φ.H) slow x).2 (arccos (F32.val x)) := by
-  obtain ⟨aw, W, e, -, ⟨fy, hy⟩⟩ := ker_fast hφ hM h slow hr (some φ.H)
+    F32.EnclX (inF T (some φ.H) slow out x).1 (inF T (some φ.H) slow out x).2 (arccos (F32.val x)) := by
+  obtain ⟨aw, W, e, -, ⟨fy, hy⟩⟩ := ker_fast hφ hM h slow out hr (some φ.H)
   obtain ⟨hx, -, x1, x2⟩ := fast_range hr
   obtain ⟨hv, -, -⟩ := Row.word_ext hx rfl (by omega)
   obtain ⟨-, -, -, -, -, -, hu⟩ := arg_spec hr.1 hr.2
@@ -165,34 +172,44 @@ theorem acos_encl (hs : F32.EnclX (slow x).1 (slow x).2 (arccos (F32.val x))) :
 
 end
 
-/-- **`asinf_in` with the fast path**, given a slow path that encloses. -/
+/-- **`asinf_in` with the fast path**, given a slow path and a program off it that
+enclose. -/
 theorem asinIn_spec {φ : Fam} (hφ : φ.OK 1) (hM : φ.M = 49) {T : List (BitVec 64)} {Xs : List Cert}
     (h : ∀ i < 96, rowOK φ T Xs i = true) (hT : T.length = 1024) {slow : Fn1I} (hS : AsinSpec32In slow.run)
-    (cold name : String) : AsinSpec32In (inFn T none slow cold name).run := by
-  rw [show (inFn T none slow cold name).run = inF T none slow.run from funext (inFn_run hT _ _ _ _)]
-  obtain ⟨s1, s2, s3⟩ := hS
+    {out : Exp [.u32, .f32] (.tup [.f32, .f32])} {outF : Binary32 → Binary32 × Binary32}
+    (ho : ∀ x, out.evalP (fun w => ExecFloat.Binary.ofNatBits w)
+      (.cons (wordOf x &&& 0x7fffffff#32) (.cons x .nil)) = ((outF x).1, (outF x).2, ()))
+    (hO : AsinSpec32In outF) (cold name : String) : AsinSpec32In (inFn T none slow out cold name).run := by
+  rw [show (inFn T none slow out cold name).run = inF T none slow.run outF from funext (inFn_run hT _ _ ho _ _)]
+  have s0 := hS.1
+  obtain ⟨s1, s2, s3⟩ := hO
   refine ⟨fun x hx h1 => ?_, fun x hx => ?_, fun x hx h0 => ?_⟩
   · by_cases hr : 0x3c800000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31 ∧
         ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x3f800000
-    · exact asin_encl hφ hM h _ hr (s1 x hx h1)
-    · rw [inF_slow _ _ _ hr]; exact s1 x hx h1
-  · rw [inF_slow _ _ _ fun hr => hx (by obtain ⟨a, -, -, b⟩ := fast_range hr; exact ⟨a, b.le⟩)]
+    · exact asin_encl hφ hM h _ _ hr (s0 x hx h1)
+    · rw [inF_out _ _ _ _ hr]; exact s1 x hx h1
+  · rw [inF_out _ _ _ _ fun hr => hx (by obtain ⟨a, -, -, b⟩ := fast_range hr; exact ⟨a, b.le⟩)]
     exact s2 x hx
-  · rw [inF_slow _ _ _ fun hr => (fast_range hr).2.1 h0]; exact s3 x hx h0
+  · rw [inF_out _ _ _ _ fun hr => (fast_range hr).2.1 h0]; exact s3 x hx h0
 
-/-- **`acosf_in` with the fast path**, given a slow path that encloses. -/
+/-- **`acosf_in` with the fast path**, given a slow path and a program off it that
+enclose. -/
 theorem acosIn_spec {φ : Fam} (hφ : φ.OK 1) (hM : φ.M = 49) {T : List (BitVec 64)} {Xs : List Cert}
     (h : ∀ i < 96, rowOK φ T Xs i = true) (hT : T.length = 1024) {slow : Fn1I} (hS : AcosSpec32In slow.run)
-    (cold name : String) : AcosSpec32In (inFn T (some φ.H) slow cold name).run := by
-  rw [show (inFn T (some φ.H) slow cold name).run = inF T (some φ.H) slow.run from
-    funext (inFn_run hT _ _ _ _)]
-  obtain ⟨s1, s2⟩ := hS
+    {out : Exp [.u32, .f32] (.tup [.f32, .f32])} {outF : Binary32 → Binary32 × Binary32}
+    (ho : ∀ x, out.evalP (fun w => ExecFloat.Binary.ofNatBits w)
+      (.cons (wordOf x &&& 0x7fffffff#32) (.cons x .nil)) = ((outF x).1, (outF x).2, ()))
+    (hO : AcosSpec32In outF) (cold name : String) : AcosSpec32In (inFn T (some φ.H) slow out cold name).run := by
+  rw [show (inFn T (some φ.H) slow out cold name).run = inF T (some φ.H) slow.run outF from
+    funext (inFn_run hT _ _ ho _ _)]
+  have s0 := hS.1
+  obtain ⟨s1, s2⟩ := hO
   refine ⟨fun x hx h1 => ?_, fun x hx => ?_⟩
   · by_cases hr : 0x3c800000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31 ∧
         ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x3f800000
-    · exact acos_encl hφ hM h _ hr (s1 x hx h1)
-    · rw [inF_slow _ _ _ hr]; exact s1 x hx h1
-  · rw [inF_slow _ _ _ fun hr => hx (by obtain ⟨a, -, -, b⟩ := fast_range hr; exact ⟨a, b.le⟩)]
+    · exact acos_encl hφ hM h _ _ hr (s0 x hx h1)
+    · rw [inF_out _ _ _ _ hr]; exact s1 x hx h1
+  · rw [inF_out _ _ _ _ fun hr => hx (by obtain ⟨a, -, -, b⟩ := fast_range hr; exact ⟨a, b.le⟩)]
     exact s2 x hx
 
 end Mathri.Atan.ArcRow

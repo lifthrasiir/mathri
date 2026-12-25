@@ -18,62 +18,62 @@ open Mathri.Atan.Geo Mathri.Atan.Geo32
 
 /-- The columns 0 to 3 of the rows. -/
 def T : List (BitVec 32) := [
-  0x3f7dee1f#32, 0x3fbe4ec7#32, 0x409b683a#32, 0x4329b2f3#32, 0x3f7dca4c#32, 0x3fbdf965#32, 0x4095c237#32, 0x4319b028#32,
+  0x3f7dee1f#32, 0x3fbe4ec7#32, 0x409b683a#32, 0x4329b2f3#32, 0x3f7dce63#32, 0x3fbe02fc#32, 0x4096603d#32, 0x431b6858#32,
   0x3f7dae34#32, 0x3fbdb88f#32, 0x4091b1ce#32, 0x430ed6c6#32, 0x3f7d8cbc#32, 0x3fbd6d8e#32, 0x408d3786#32, 0x43037492#32,
   0x3f7d723f#32, 0x3fbd33cc#32, 0x4089ec0a#32, 0x42f6f407#32, 0x3f7d56da#32, 0x3fbcf974#32, 0x4086b870#32, 0x42e80822#32,
   0x3f7d2e01#32, 0x3fbca4e7#32, 0x40824ae8#32, 0x42d4750a#32, 0x3f7d0fed#32, 0x3fbc6863#32, 0x407e892b#32, 0x42c7b612#32,
   0x3f7cedfd#32, 0x3fbc25c2#32, 0x407822ca#32, 0x42bac6dc#32, 0x3f7ccbab#32, 0x3fbbe40c#32, 0x40721396#32, 0x42af0abb#32,
-  0x3f7cb49a#32, 0x3fbbb8c6#32, 0x406e3753#32, 0x42a7d38b#32, 0x3f7c90d8#32, 0x3fbb7707#32, 0x406889ba#32, 0x429d9414#32,
+  0x3f7cae51#32, 0x3fbbad1a#32, 0x406d3116#32, 0x42a5f386#32, 0x3f7c90d8#32, 0x3fbb7707#32, 0x406889ba#32, 0x429d9414#32,
   0x3f7c70f0#32, 0x3fbb3daa#32, 0x4063c283#32, 0x429545f1#32, 0x3f7c5593#32, 0x3fbb0d65#32, 0x405fdc2e#32, 0x428eb332#32,
-  0x3f7c2a96#32, 0x3fbac332#32, 0x405a11fa#32, 0x42854f88#32, 0x3f7c1521#32, 0x3fba9edf#32, 0x40575295#32, 0x4280ff48#32,
-  0x3f7be7cf#32, 0x3fba539f#32, 0x4051cd86#32, 0x42713f7a#32, 0x3f7b9dba#32, 0x3fb9dca2#32, 0x40498529#32, 0x42597154#32,
+  0x3f7c2a96#32, 0x3fbac332#32, 0x405a11fa#32, 0x42854f88#32, 0x3f7c0e70#32, 0x3fba93a3#32, 0x40567bde#32, 0x427f6846#32,
+  0x3f7bdf2e#32, 0x3fba4583#32, 0x4050cae4#32, 0x426e477e#32, 0x3f7b9dba#32, 0x3fb9dca2#32, 0x40498529#32, 0x42597154#32,
   0x3f7b5e75#32, 0x3fb97aa3#32, 0x40431451#32, 0x42480338#32, 0x3f7b189a#32, 0x3fb911fb#32, 0x403c8cd8#32, 0x42374855#32,
-  0x3f7ae456#32, 0x3fb8c5ed#32, 0x40380457#32, 0x422c3b1a#32, 0x3f7aa6be#32, 0x3fb86e98#32, 0x40330453#32, 0x42208a8c#32,
+  0x3f7ae078#32, 0x3fb8c05f#32, 0x4037b144#32, 0x422b75ce#32, 0x3f7aa3fe#32, 0x3fb86ac0#32, 0x4032cd38#32, 0x42200ddc#32,
   0x3f7a5b87#32, 0x3fb80716#32, 0x402d5b8f#32, 0x4213f3b2#32, 0x3f7a2b86#32, 0x3fb7c6b6#32, 0x4029f9d7#32, 0x420cba4d#32,
-  0x3f79e226#32, 0x3fb766af#32, 0x40251db1#32, 0x4202c810#32, 0x3f799725#32, 0x3fb7074d#32, 0x40207ed9#32, 0x41f379fa#32,
-  0x3f7955cd#32, 0x3fb6b657#32, 0x401cb9e0#32, 0x41e556a5#32, 0x3f79231f#32, 0x3fb678d7#32, 0x4019f39e#32, 0x41db4a78#32,
-  0x3f78d9c0#32, 0x3fb621b2#32, 0x4016252d#32, 0x41cdf43c#32, 0x3f789cb1#32, 0x3fb5dacb#32, 0x401326d5#32, 0x41c3d819#32,
-  0x3f785673#32, 0x3fb58af2#32, 0x400fe2dd#32, 0x41b92d5b#32, 0x3f781288#32, 0x3fb53f66#32, 0x400ce525#32, 0x41afbc9a#32,
-  0x3f77be0c#32, 0x3fb4e393#32, 0x400961e1#32, 0x41a51974#32, 0x3f7738ee#32, 0x3fb45767#32, 0x400443c2#32, 0x41964995#32,
-  0x3f76b11f#32, 0x3fb3cda2#32, 0x3fff01a8#32, 0x418949d1#32, 0x3f764a46#32, 0x3fb3688a#32, 0x3ff855a4#32, 0x4180a1b5#32,
-  0x3f75c63e#32, 0x3fb2ea8b#32, 0x3ff05e42#32, 0x416d8394#32, 0x3f753598#32, 0x3fb26508#32, 0x3fe852d0#32, 0x415a9131#32,
-  0x3f74d194#32, 0x3fb20b4a#32, 0x3fe321e2#32, 0x414edb98#32, 0x3f7441de#32, 0x3fb18dc5#32, 0x3fdc253c#32, 0x413fc2c8#32,
-  0x3f73b1a0#32, 0x3fb11396#32, 0x3fd5a26b#32, 0x4132513b#32, 0x3f7336bf#32, 0x3fb0ae4d#32, 0x3fd07129#32, 0x41280aa5#32,
+  0x3f79e226#32, 0x3fb766af#32, 0x40251db1#32, 0x4202c810#32, 0x3f799f26#32, 0x3fb7115a#32, 0x4020f91c#32, 0x41f5519e#32,
+  0x3f7967ff#32, 0x3fb6ccb1#32, 0x401dc0da#32, 0x41e923d6#32, 0x3f791fa4#32, 0x3fb674a8#32, 0x4019c3fc#32, 0x41daa123#32,
+  0x3f78d9c0#32, 0x3fb621b2#32, 0x4016252d#32, 0x41cdf43c#32, 0x3f78a2b4#32, 0x3fb5e1b6#32, 0x40137099#32, 0x41c4cdb0#32,
+  0x3f785714#32, 0x3fb58ba7#32, 0x400fea24#32, 0x41b9440d#32, 0x3f781c56#32, 0x3fb54a35#32, 0x400d513e#32, 0x41b10fc9#32,
+  0x3f77be0c#32, 0x3fb4e393#32, 0x400961e1#32, 0x41a51974#32, 0x3f77390c#32, 0x3fb45786#32, 0x400444db#32, 0x41964ca1#32,
+  0x3f76c306#32, 0x3fb3df82#32, 0x40001b5a#32, 0x418ae73b#32, 0x3f7645aa#32, 0x3fb36412#32, 0x3ff80ba1#32, 0x41804481#32,
+  0x3f75c63e#32, 0x3fb2ea8b#32, 0x3ff05e42#32, 0x416d8394#32, 0x3f754247#32, 0x3fb2708f#32, 0x3fe900b5#32, 0x415c222e#32,
+  0x3f74d194#32, 0x3fb20b4a#32, 0x3fe321e2#32, 0x414edb98#32, 0x3f7440d6#32, 0x3fb18ce2#32, 0x3fdc18e0#32, 0x413fa8b0#32,
+  0x3f73bf14#32, 0x3fb11ed4#32, 0x3fd638db#32, 0x413382da#32, 0x3f73407b#32, 0x3fb0b63c#32, 0x3fd0d7a4#32, 0x4128d2c8#32,
   0x3f72bce9#32, 0x3fb04c44#32, 0x3fcb9587#32, 0x411ec5b6#32, 0x3f723af3#32, 0x3fafe62b#32, 0x3fc6b129#32, 0x4115c3f5#32,
-  0x3f71c1be#32, 0x3faf8920#32, 0x3fc26034#32, 0x410e1796#32, 0x3f713c56#32, 0x3faf2504#32, 0x3fbde045#32, 0x41065bdf#32,
+  0x3f71c1be#32, 0x3faf8920#32, 0x3fc26034#32, 0x410e1796#32, 0x3f71417c#32, 0x3faf28d6#32, 0x3fbe0b8d#32, 0x4106a519#32,
   0x3f70c1a0#32, 0x3faecaf3#32, 0x3fb9f343#32, 0x40ffa9bf#32, 0x3f70499d#32, 0x3fae74a4#32, 0x3fb64aea#32, 0x40f3dc14#32,
-  0x3f6f86aa#32, 0x3fadebfa#32, 0x3fb0b359#32, 0x40e287cf#32, 0x3f6e85bc#32, 0x3fad3e17#32, 0x3fa9eb4a#32, 0x40ce8388#32,
-  0x3f6d924b#32, 0x3fac9f58#32, 0x3fa4088a#32, 0x40be0ebc#32, 0x3f6c8a38#32, 0x3fabf935#32, 0x3f9e2a15#32, 0x40ae7dac#32,
-  0x3f6b92a2#32, 0x3fab62ba#32, 0x3f9916d2#32, 0x40a1ae19#32, 0x3f6a666d#32, 0x3faab293#32, 0x3f936b7d#32, 0x40941369#32,
-  0x3f698047#32, 0x3faa2fdf#32, 0x3f8f645e#32, 0x408adc17#32, 0x3f687396#32, 0x3fa99bb4#32, 0x3f8affd6#32, 0x4081366d#32,
+  0x3f6f86aa#32, 0x3fadebfa#32, 0x3fb0b359#32, 0x40e287cf#32, 0x3f6e7eef#32, 0x3fad3994#32, 0x3fa9bf73#32, 0x40ce062e#32,
+  0x3f6d8aa8#32, 0x3fac9a74#32, 0x3fa3db3d#32, 0x40bd946b#32, 0x3f6c7fc1#32, 0x3fabf2bf#32, 0x3f9df11b#32, 0x40adeb18#32,
+  0x3f6b7e96#32, 0x3fab56c1#32, 0x3f98b1d5#32, 0x40a0b6c3#32, 0x3f6a7cac#32, 0x3faabf67#32, 0x3f93d2c3#32, 0x40950664#32,
+  0x3f698047#32, 0x3faa2fdf#32, 0x3f8f645e#32, 0x408adc17#32, 0x3f688123#32, 0x3fa9a311#32, 0x3f8b36a7#32, 0x4081ac9f#32,
   0x3f6771b9#32, 0x3fa911b2#32, 0x3f8710af#32, 0x4071dce7#32, 0x3f668148#32, 0x3fa89479#32, 0x3f839ec3#32, 0x4063e897#32,
-  0x3f657aea#32, 0x3fa80f69#32, 0x3f801552#32, 0x40561a1f#32, 0x3f646359#32, 0x3fa7857d#32, 0x3f791759#32, 0x4048ce9c#32,
-  0x3f639cb2#32, 0x3fa725c6#32, 0x3f74540d#32, 0x404026dc#32, 0x3f6295f5#32, 0x3fa6a9f2#32, 0x3f6e5677#32, 0x403597f2#32,
-  0x3f6186b6#32, 0x3fa62d3e#32, 0x3f687e21#32, 0x402ba32d#32, 0x3f6073a6#32, 0x3fa5b1dc#32, 0x3f62e326#32, 0x4022673e#32,
-  0x3f5f0c8d#32, 0x3fa5152b#32, 0x3f5c032c#32, 0x40178657#32, 0x3f5ceab6#32, 0x3fa42fd1#32, 0x3f5269e2#32, 0x40090b26#32,
-  0x3f5b0a34#32, 0x3fa36e03#32, 0x3f4ab4f3#32, 0x3ffc161c#32, 0x3f58faa6#32, 0x3fa2a135#32, 0x3f42f03e#32, 0x3fe70306#32,
-  0x3f56e810#32, 0x3fa1daf6#32, 0x3f3bc3c0#32, 0x3fd48323#32, 0x3f54f3e5#32, 0x3fa126a0#32, 0x3f358471#32, 0x3fc52562#32,
-  0x3f52fb18#32, 0x3fa07695#32, 0x3f2fa91c#32, 0x3fb75ae0#32, 0x3f50ec31#32, 0x3f9fc4c5#32, 0x3f29f996#32, 0x3faa86b7#32,
-  0x3f4efeac#32, 0x3f9f235a#32, 0x3f250105#32, 0x3f9fc1fe#32, 0x3f4d230b#32, 0x3f9e8c2e#32, 0x3f20815c#32, 0x3f965cbf#32,
+  0x3f657f5d#32, 0x3fa811a3#32, 0x3f802436#32, 0x40565323#32, 0x3f648762#32, 0x3fa7970d#32, 0x3f79fa68#32, 0x404a7374#32,
+  0x3f637c7e#32, 0x3fa7166e#32, 0x3f73935a#32, 0x403ecf70#32, 0x3f626dce#32, 0x3fa6974a#32, 0x3f6d7390#32, 0x40340fe5#32,
+  0x3f6186b6#32, 0x3fa62d3e#32, 0x3f687e21#32, 0x402ba32d#32, 0x3f607728#32, 0x3fa5b36a#32, 0x3f62f4f5#32, 0x4022843c#32,
+  0x3f5f0138#32, 0x3fa5104d#32, 0x3f5bcd90#32, 0x40173356#32, 0x3f5d0b32#32, 0x3fa43d2f#32, 0x3f52f56c#32, 0x4009d7ec#32,
+  0x3f5b0152#32, 0x3fa36a7f#32, 0x3f4a91fc#32, 0x3ffbb511#32, 0x3f58faa6#32, 0x3fa2a135#32, 0x3f42f03e#32, 0x3fe70306#32,
+  0x3f57054b#32, 0x3fa1e5b1#32, 0x3f3c2509#32, 0x3fd5788d#32, 0x3f54fee3#32, 0x3fa12a86#32, 0x3f35a655#32, 0x3fc5771e#32,
+  0x3f52fb18#32, 0x3fa07695#32, 0x3f2fa91c#32, 0x3fb75ae0#32, 0x3f5100b6#32, 0x3f9fcb96#32, 0x3f2a3057#32, 0x3fab0000#32,
+  0x3f4efeac#32, 0x3f9f235a#32, 0x3f250105#32, 0x3f9fc1fe#32, 0x3f4cfb16#32, 0x3f9e7fab#32, 0x3f2023b6#32, 0x3f959d9c#32,
   0x3f4b016b#32, 0x3f9de3be#32, 0x3f1ba9d0#32, 0x3f8ca027#32, 0x3f48fad2#32, 0x3f9d4848#32, 0x3f1758d9#32, 0x3f844355#32,
-  0x3f4727f2#32, 0x3f9cbff6#32, 0x3f13ad87#32, 0x3f7ac595#32, 0x3f451469#32, 0x3f9c28b8#32, 0x3f0fba72#32, 0x3f6c72b7#32,
-  0x3f430177#32, 0x3f9b959f#32, 0x3f0c0137#32, 0x3f5f6377#32, 0x3f40d4c1#32, 0x3f9aff6a#32, 0x3f085151#32, 0x3f52df7d#32,
-  0x3f3e0cbc#32, 0x3f9a44f4#32, 0x3f03e558#32, 0x3f447537#32, 0x3f3a033e#32, 0x3f9940c4#32, 0x3efbff34#32, 0x3f321472#32,
+  0x3f4702ae#32, 0x3f9cb539#32, 0x3f1364ab#32, 0x3f79ba36#32, 0x3f450ad2#32, 0x3f9c2607#32, 0x3f0fa8bd#32, 0x3f6c33d3#32,
+  0x3f430177#32, 0x3f9b959f#32, 0x3f0c0137#32, 0x3f5f6377#32, 0x3f40f7ec#32, 0x3f9b08c9#32, 0x3f088b5c#32, 0x3f53a234#32,
+  0x3f3dfc18#32, 0x3f9a40ab#32, 0x3f03cbd2#32, 0x3f442391#32, 0x3f39ff05#32, 0x3f993fba#32, 0x3efbf374#32, 0x3f3202b2#32,
   0x3f35ff05#32, 0x3f98492b#32, 0x3ef15447#32, 0x3f2257f7#32, 0x3f320612#32, 0x3f975e5c#32, 0x3ee7af05#32, 0x3f14d3ad#32,
-  0x3f2e08e1#32, 0x3f967bcf#32, 0x3edec991#32, 0x3f08f327#32, 0x3f2a198f#32, 0x3f95a4af#32, 0x3ed6b153#32, 0x3efd4104#32,
-  0x3f26422c#32, 0x3f94da11#32, 0x3ecf5e04#32, 0x3eeb5a3e#32, 0x3f21d5cc#32, 0x3f93f921#32, 0x3ec78ea8#32, 0x3ed915bf#32,
-  0x3f1dc3a6#32, 0x3f933177#32, 0x3ec0e551#32, 0x3eca26fd#32, 0x3f1a0218#32, 0x3f927f0f#32, 0x3ebb2640#32, 0x3ebdc095#32,
-  0x3f15cd75#32, 0x3f91bd7e#32, 0x3eb52003#32, 0x3eb137a8#32, 0x3f11fe1a#32, 0x3f91136f#32, 0x3eb00185#32, 0x3ea6f14d#32,
-  0x3f0e414b#32, 0x3f907136#32, 0x3eab44aa#32, 0x3e9dbbb1#32, 0x3f0a0a04#32, 0x3f8fbf61#32, 0x3ea63b58#32, 0x3e944392#32,
-  0x3f05dc1f#32, 0x3f8f142d#32, 0x3ea1886e#32, 0x3e8bb7f9#32, 0x3f021d99#32, 0x3f8e7eda#32, 0x3e9d8ce4#32, 0x3e84b1fb#32,
-  0x3ef7fbde#32, 0x3f8d9262#32, 0x3e9774a1#32, 0x3e74b781#32, 0x3ee7ed9f#32, 0x3f8c69dc#32, 0x3e9029ce#32, 0x3e5d1dca#32,
-  0x3ed818df#32, 0x3f8b5321#32, 0x3e89a508#32, 0x3e491f71#32, 0x3ec817a4#32, 0x3f8a45db#32, 0x3e83a39b#32, 0x3e379cfd#32,
-  0x3eb80e1b#32, 0x3f894390#32, 0x3e7c447f#32, 0x3e2851e8#32, 0x3ea819ab#32, 0x3f884d18#32, 0x3e723438#32, 0x3e1af81a#32,
-  0x3e9868b9#32, 0x3f87641a#32, 0x3e6911d4#32, 0x3e0f5d3a#32, 0x3e87f51a#32, 0x3f867911#32, 0x3e603621#32, 0x3e0492c1#32,
-  0x3e6fde1d#32, 0x3f859c94#32, 0x3e58367b#32, 0x3df66efa#32, 0x3e500a87#32, 0x3f84c942#32, 0x3e50d162#32, 0x3de5c840#32,
-  0x3e2fe4f4#32, 0x3f83fb06#32, 0x3e49d8c4#32, 0x3dd6a6f8#32, 0x3e100d8c#32, 0x3f83356d#32, 0x3e436301#32, 0x3dc91e94#32,
-  0x3ddfe680#32, 0x3f827482#32, 0x3e3d4779#32, 0x3dbcc0f5#32, 0x3da002ae#32, 0x3f81ba6f#32, 0x3e37918e#32, 0x3db190f8#32,
-  0x3d40709a#32, 0x3f81062b#32, 0x3e32330a#32, 0x3da76045#32, 0x3c7fc0c5#32, 0x3f8055db#32, 0x3e2d1927#32, 0x3d9dfcdd#32,
+  0x3f2e005e#32, 0x3f9679f5#32, 0x3edeb75c#32, 0x3f08db69#32, 0x3f2a198f#32, 0x3f95a4af#32, 0x3ed6b153#32, 0x3efd4104#32,
+  0x3f25e64e#32, 0x3f94c77e#32, 0x3eceb5a7#32, 0x3ee9c936#32, 0x3f21f7cb#32, 0x3f93ffc2#32, 0x3ec7c862#32, 0x3ed99a20#32,
+  0x3f1dfb91#32, 0x3f933c02#32, 0x3ec13dcd#32, 0x3ecaea3e#32, 0x3f1a0218#32, 0x3f927f0f#32, 0x3ebb2640#32, 0x3ebdc095#32,
+  0x3f15f824#32, 0x3f91c50c#32, 0x3eb55b31#32, 0x3eb1b0e8#32, 0x3f11fe1a#32, 0x3f91136f#32, 0x3eb00185#32, 0x3ea6f14d#32,
+  0x3f0e013e#32, 0x3f906682#32, 0x3eaaf5e1#32, 0x3e9d25b1#32, 0x3f09fdc4#32, 0x3f8fbd64#32, 0x3ea62d29#32, 0x3e942956#32,
+  0x3f060813#32, 0x3f8f1b1d#32, 0x3ea1b878#32, 0x3e8c0e0c#32, 0x3f0208fa#32, 0x3f8e7bae#32, 0x3e9d7786#32, 0x3e848cf5#32,
+  0x3ef7fbde#32, 0x3f8d9262#32, 0x3e9774a1#32, 0x3e74b781#32, 0x3ee80617#32, 0x3f8c6b95#32, 0x3e903460#32, 0x3e5d3f11#32,
+  0x3ed7fbfb#32, 0x3f8b5130#32, 0x3e8999af#32, 0x3e48fd98#32, 0x3ec7f674#32, 0x3f8a43b9#32, 0x3e8397b5#32, 0x3e377b2c#32,
+  0x3eb80e1b#32, 0x3f894390#32, 0x3e7c447f#32, 0x3e2851e8#32, 0x3ea7fee9#32, 0x3f884b83#32, 0x3e722406#32, 0x3e1ae319#32,
+  0x3e9819f4#32, 0x3f875f9f#32, 0x3e68e5bf#32, 0x3e0f2688#32, 0x3e87fe2a#32, 0x3f867990#32, 0x3e603ad2#32, 0x3e049858#32,
+  0x3e6ffc02#32, 0x3f859d5e#32, 0x3e583dae#32, 0x3df67f81#32, 0x3e4ffbf8#32, 0x3f84c8e3#32, 0x3e50ce1e#32, 0x3de5c103#32,
+  0x3e3011a8#32, 0x3f83fc20#32, 0x3e49e223#32, 0x3dd6baed#32, 0x3e100d8c#32, 0x3f83356d#32, 0x3e436301#32, 0x3dc91e94#32,
+  0x3ddff1ff#32, 0x3f8274a4#32, 0x3e3d4888#32, 0x3dbcc30a#32, 0x3da00149#32, 0x3f81ba6b#32, 0x3e37916f#32, 0x3db190c7#32,
+  0x3d400592#32, 0x3f810596#32, 0x3e322eab#32, 0x3da75822#32, 0x3c7ff8f8#32, 0x3f8055ee#32, 0x3e2d19b2#32, 0x3d9dfde1#32,
   0x3f7ef726#32, 0x3fc14f71#32, 0x40e471f0#32, 0x43f1a06a#32, 0x3f7ee5bb#32, 0x3fc1125a#32, 0x40dc9cdf#32, 0x43db7ca5#32,
   0x3f7ed7e6#32, 0x3fc0e34c#32, 0x40d6e4ee#32, 0x43cc3d97#32, 0x3f7ecb13#32, 0x3fc0b8bd#32, 0x40d1f0dd#32, 0x43bf901e#32,
   0x3f7eb405#32, 0x3fc06e9c#32, 0x40c9c593#32, 0x43abda89#32, 0x3f7ea811#32, 0x3fc0494b#32, 0x40c5dd8e#32, 0x43a2f43d#32,
@@ -85,122 +85,122 @@ def T : List (BitVec 32) := [
 
 /-- The columns 4 to 4 of the rows. -/
 def U : List (BitVec 32) := [
-  0x46273b78#32, 0x46101147#32, 0x45fafd16#32, 0x45dbfadd#32, 0x45c139d8#32, 0x45abd419#32, 0x45997746#32, 0x45896e4c#32,
-  0x457801c7#32, 0x4560336f#32, 0x454b2857#32, 0x45393112#32, 0x45294fb5#32, 0x451b42c1#32, 0x450efd52#32, 0x4503d9a5#32,
-  0x44ea3741#32, 0x44cac27f#32, 0x44b03490#32, 0x449a90ed#32, 0x4487e924#32, 0x4470fa9a#32, 0x4457cb55#32, 0x4440d6cb#32,
-  0x442da2e4#32, 0x441d5aa4#32, 0x440eefb2#32, 0x4401f3b2#32, 0x43edfcd5#32, 0x43d9f0f2#32, 0x43c851f8#32, 0x43b8cb95#32,
-  0x43a475b3#32, 0x438de47d#32, 0x4376d283#32, 0x43576ac7#32, 0x433ddedf#32, 0x4328e479#32, 0x4316198a#32, 0x4306a25f#32,
-  0x42f2b416#32, 0x42db9307#32, 0x42c6e587#32, 0x42b53d35#32, 0x42a545a4#32, 0x4297b06d#32, 0x428b586f#32, 0x42804629#32,
-  0x426413af#32, 0x42448953#32, 0x422a8d5a#32, 0x421537a2#32, 0x420369da#32, 0x41e96e3c#32, 0x41cfd5ac#32, 0x41ba36f9#32,
-  0x41a75a46#32, 0x41970a04#32, 0x4188d093#32, 0x417962e3#32, 0x41632e39#32, 0x41501523#32, 0x413f0370#32, 0x41301db3#32,
-  0x411c2e81#32, 0x4106a646#32, 0x40e906fb#32, 0x40cbbb9a#32, 0x40b35c76#32, 0x409e9939#32, 0x408d15ef#32, 0x407c6df7#32,
-  0x40626a68#32, 0x404bbeb6#32, 0x4038ad25#32, 0x4027f713#32, 0x4018f818#32, 0x400bbe53#32, 0x40007f2c#32, 0x3fecae84#32,
-  0x3fd14a9a#32, 0x3fb3a06f#32, 0x3f9b71e0#32, 0x3f876d92#32, 0x3f6db876#32, 0x3f51aa3f#32, 0x3f39fce4#32, 0x3f2650ba#32,
-  0x3f153554#32, 0x3f06127c#32, 0x3ef2911b#32, 0x3edbbb42#32, 0x3ec7aaef#32, 0x3eb697c8#32, 0x3ea7542d#32, 0x3e993cb5#32,
-  0x3e87a2cd#32, 0x3e67fd2a#32, 0x3e47f794#32, 0x3e2dcec4#32, 0x3e18122f#32, 0x3e05cf4f#32, 0x3dece4d8#32, 0x3dd2d5c2#32,
-  0x3dbc91f1#32, 0x3da930d7#32, 0x3d987df0#32, 0x3d89f554#32, 0x3d7a85d8#32, 0x3d640f8e#32, 0x3d506d88#32, 0x3d3ed55d#32,
+  0x46273b78#32, 0x461024d1#32, 0x45fafd16#32, 0x45dbfadd#32, 0x45c139d8#32, 0x45abd419#32, 0x45997746#32, 0x45896e4c#32,
+  0x457801c7#32, 0x4560336f#32, 0x454b9830#32, 0x45393112#32, 0x45294fb5#32, 0x451b42c1#32, 0x450efd52#32, 0x450415c7#32,
+  0x44eadcaf#32, 0x44cac27f#32, 0x44b03490#32, 0x449a90ed#32, 0x448811ae#32, 0x44711f07#32, 0x4457cb55#32, 0x4440d6cb#32,
+  0x442da2e4#32, 0x441d2a8a#32, 0x440e60ca#32, 0x440227e8#32, 0x43edfcd5#32, 0x43d9e12e#32, 0x43c8ec70#32, 0x43b8c33a#32,
+  0x43a475b3#32, 0x438e02f1#32, 0x43764456#32, 0x43577fae#32, 0x433ddedf#32, 0x43288814#32, 0x4316198a#32, 0x4306c05a#32,
+  0x42f28ec2#32, 0x42db1a86#32, 0x42c6e587#32, 0x42b53d35#32, 0x42a545a4#32, 0x42979140#32, 0x428b586f#32, 0x42804629#32,
+  0x426413af#32, 0x4244a347#32, 0x422a93c2#32, 0x42157bdd#32, 0x42038dc1#32, 0x41e9498d#32, 0x41cfd5ac#32, 0x41ba1045#32,
+  0x41a75a46#32, 0x41970a04#32, 0x4188ea03#32, 0x41791765#32, 0x416354aa#32, 0x41508e1c#32, 0x413f0370#32, 0x41301f2c#32,
+  0x411c5545#32, 0x41065d3f#32, 0x40e92546#32, 0x40cbbb9a#32, 0x40b32018#32, 0x409e7dad#32, 0x408d15ef#32, 0x407c1c29#32,
+  0x40626a68#32, 0x404c2ea9#32, 0x4038ad25#32, 0x4027f713#32, 0x401922f2#32, 0x400bd89d#32, 0x40007f2c#32, 0x3fec8cbe#32,
+  0x3fd16ecf#32, 0x3fb3adfc#32, 0x3f9b71e0#32, 0x3f876d92#32, 0x3f6db339#32, 0x3f51aa3f#32, 0x3f3a5afa#32, 0x3f2644c1#32,
+  0x3f15006b#32, 0x3f06127c#32, 0x3ef2341c#32, 0x3edbbb42#32, 0x3ec7db3b#32, 0x3eb68783#32, 0x3ea70248#32, 0x3e9956d8#32,
+  0x3e87a2cd#32, 0x3e67fdc3#32, 0x3e48116d#32, 0x3e2dd8e4#32, 0x3e18122f#32, 0x3e05d82b#32, 0x3decfef5#32, 0x3dd2eaa8#32,
+  0x3dbc6b54#32, 0x3da92645#32, 0x3d988b10#32, 0x3d89f554#32, 0x3d7a98d9#32, 0x3d641332#32, 0x3d50437b#32, 0x3d3ec0d6#32,
   0x476cef7f#32, 0x474c973c#32, 0x4731a9e2#32, 0x471ba945#32, 0x4708f71e#32, 0x46f3ee40#32, 0x46d9a2af#32, 0x46c27ea9#32,
   0x46afbf4d#32, 0x469f8d45#32, 0x469070c0#32, 0x46838a41#32, 0x4670b6dc#32, 0x465c6ff9#32, 0x464acc28#32, 0x463b0e59#32]
 
-theorem len : lenOK T (some U) = true := by decide +kernel
+theorem len : lenOK true T (.c3 U) = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows0 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (some U) 0 = true := by decide +kernel
+private theorem rows0 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (.c3 U) 0 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows1 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (some U) 1 = true := by decide +kernel
+private theorem rows1 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (.c3 U) 1 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows2 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (some U) 2 = true := by decide +kernel
+private theorem rows2 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (.c3 U) 2 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows3 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (some U) 3 = true := by decide +kernel
+private theorem rows3 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (.c3 U) 3 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows4 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (some U) 4 = true := by decide +kernel
+private theorem rows4 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (.c3 U) 4 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows5 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (some U) 5 = true := by decide +kernel
+private theorem rows5 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (.c3 U) 5 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows6 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (some U) 6 = true := by decide +kernel
+private theorem rows6 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (.c3 U) 6 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows7 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (some U) 7 = true := by decide +kernel
+private theorem rows7 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (.c3 U) 7 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows8 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (some U) 8 = true := by decide +kernel
+private theorem rows8 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (.c3 U) 8 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows9 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (some U) 9 = true := by decide +kernel
+private theorem rows9 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (.c3 U) 9 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows10 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (some U) 10 = true := by decide +kernel
+private theorem rows10 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (.c3 U) 10 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows11 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (some U) 11 = true := by decide +kernel
+private theorem rows11 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (.c3 U) 11 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows12 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (some U) 12 = true := by decide +kernel
+private theorem rows12 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (.c3 U) 12 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows13 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (some U) 13 = true := by decide +kernel
+private theorem rows13 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (.c3 U) 13 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows14 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (some U) 14 = true := by decide +kernel
+private theorem rows14 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (.c3 U) 14 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows15 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (some U) 15 = true := by decide +kernel
+private theorem rows15 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (.c3 U) 15 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows16 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (some U) 16 = true := by decide +kernel
+private theorem rows16 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (.c3 U) 16 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows17 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (some U) 17 = true := by decide +kernel
+private theorem rows17 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (.c3 U) 17 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows18 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (some U) 18 = true := by decide +kernel
+private theorem rows18 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (.c3 U) 18 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows19 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (some U) 19 = true := by decide +kernel
+private theorem rows19 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (.c3 U) 19 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows20 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (some U) 20 = true := by decide +kernel
+private theorem rows20 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (.c3 U) 20 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows21 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (some U) 21 = true := by decide +kernel
+private theorem rows21 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (.c3 U) 21 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows22 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (some U) 22 = true := by decide +kernel
+private theorem rows22 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (.c3 U) 22 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows23 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (some U) 23 = true := by decide +kernel
+private theorem rows23 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (.c3 U) 23 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows24 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (some U) 24 = true := by decide +kernel
+private theorem rows24 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (.c3 U) 24 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows25 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (some U) 25 = true := by decide +kernel
+private theorem rows25 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (.c3 U) 25 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows26 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (some U) 26 = true := by decide +kernel
+private theorem rows26 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (.c3 U) 26 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows27 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (some U) 27 = true := by decide +kernel
+private theorem rows27 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (.c3 U) 27 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows28 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (some U) 28 = true := by decide +kernel
+private theorem rows28 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (.c3 U) 28 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows29 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (some U) 29 = true := by decide +kernel
+private theorem rows29 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (.c3 U) 29 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows30 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (some U) 30 = true := by decide +kernel
+private theorem rows30 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (.c3 U) 30 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows31 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (some U) 31 = true := by decide +kernel
+private theorem rows31 : four true (rowOK Asin4.A (5 * 2 ^ 23)) T (.c3 U) 31 = true := by decide +kernel
 
-theorem rows : ∀ j < 32, four true (rowOK Asin4.A (5 * 2 ^ 23)) T (some U) j = true := by
+theorem rows : ∀ j < 32, four true (rowOK Asin4.A (5 * 2 ^ 23)) T (.c3 U) j = true := by
   intro j hj
   interval_cases j
   · exact rows0
@@ -236,105 +236,105 @@ theorem rows : ∀ j < 32, four true (rowOK Asin4.A (5 * 2 ^ 23)) T (some U) j =
   · exact rows30
   · exact rows31
 
-theorem ok : TabOK true (rowOK Asin4.A (5 * 2 ^ 23)) T (some U) := tabOK len rows
+theorem ok : TabOK true (rowOK Asin4.A (5 * 2 ^ 23)) T (.c3 U) := tabOK len rows
 
 set_option maxRecDepth 100000 in
-private theorem rowsc0 : four true (rowOKc Asin4.A (2 ^ 25)) T (some U) 0 = true := by decide +kernel
+private theorem rowsc0 : four true (rowOKc Asin4.A (2 ^ 25)) T (.c3 U) 0 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc1 : four true (rowOKc Asin4.A (2 ^ 25)) T (some U) 1 = true := by decide +kernel
+private theorem rowsc1 : four true (rowOKc Asin4.A (2 ^ 25)) T (.c3 U) 1 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc2 : four true (rowOKc Asin4.A (2 ^ 25)) T (some U) 2 = true := by decide +kernel
+private theorem rowsc2 : four true (rowOKc Asin4.A (2 ^ 25)) T (.c3 U) 2 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc3 : four true (rowOKc Asin4.A (2 ^ 25)) T (some U) 3 = true := by decide +kernel
+private theorem rowsc3 : four true (rowOKc Asin4.A (2 ^ 25)) T (.c3 U) 3 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc4 : four true (rowOKc Asin4.A (2 ^ 25)) T (some U) 4 = true := by decide +kernel
+private theorem rowsc4 : four true (rowOKc Asin4.A (2 ^ 25)) T (.c3 U) 4 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc5 : four true (rowOKc Asin4.A (2 ^ 25)) T (some U) 5 = true := by decide +kernel
+private theorem rowsc5 : four true (rowOKc Asin4.A (2 ^ 25)) T (.c3 U) 5 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc6 : four true (rowOKc Asin4.A (2 ^ 25)) T (some U) 6 = true := by decide +kernel
+private theorem rowsc6 : four true (rowOKc Asin4.A (2 ^ 25)) T (.c3 U) 6 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc7 : four true (rowOKc Asin4.A (2 ^ 25)) T (some U) 7 = true := by decide +kernel
+private theorem rowsc7 : four true (rowOKc Asin4.A (2 ^ 25)) T (.c3 U) 7 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc8 : four true (rowOKc Asin4.A (2 ^ 25)) T (some U) 8 = true := by decide +kernel
+private theorem rowsc8 : four true (rowOKc Asin4.A (2 ^ 25)) T (.c3 U) 8 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc9 : four true (rowOKc Asin4.A (2 ^ 25)) T (some U) 9 = true := by decide +kernel
+private theorem rowsc9 : four true (rowOKc Asin4.A (2 ^ 25)) T (.c3 U) 9 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc10 : four true (rowOKc Asin4.A (2 ^ 25)) T (some U) 10 = true := by decide +kernel
+private theorem rowsc10 : four true (rowOKc Asin4.A (2 ^ 25)) T (.c3 U) 10 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc11 : four true (rowOKc Asin4.A (2 ^ 25)) T (some U) 11 = true := by decide +kernel
+private theorem rowsc11 : four true (rowOKc Asin4.A (2 ^ 25)) T (.c3 U) 11 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc12 : four true (rowOKc Asin4.A (2 ^ 25)) T (some U) 12 = true := by decide +kernel
+private theorem rowsc12 : four true (rowOKc Asin4.A (2 ^ 25)) T (.c3 U) 12 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc13 : four true (rowOKc Asin4.A (2 ^ 25)) T (some U) 13 = true := by decide +kernel
+private theorem rowsc13 : four true (rowOKc Asin4.A (2 ^ 25)) T (.c3 U) 13 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc14 : four true (rowOKc Asin4.A (2 ^ 25)) T (some U) 14 = true := by decide +kernel
+private theorem rowsc14 : four true (rowOKc Asin4.A (2 ^ 25)) T (.c3 U) 14 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc15 : four true (rowOKc Asin4.A (2 ^ 25)) T (some U) 15 = true := by decide +kernel
+private theorem rowsc15 : four true (rowOKc Asin4.A (2 ^ 25)) T (.c3 U) 15 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc16 : four true (rowOKc Asin4.A (2 ^ 25)) T (some U) 16 = true := by decide +kernel
+private theorem rowsc16 : four true (rowOKc Asin4.A (2 ^ 25)) T (.c3 U) 16 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc17 : four true (rowOKc Asin4.A (2 ^ 25)) T (some U) 17 = true := by decide +kernel
+private theorem rowsc17 : four true (rowOKc Asin4.A (2 ^ 25)) T (.c3 U) 17 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc18 : four true (rowOKc Asin4.A (2 ^ 25)) T (some U) 18 = true := by decide +kernel
+private theorem rowsc18 : four true (rowOKc Asin4.A (2 ^ 25)) T (.c3 U) 18 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc19 : four true (rowOKc Asin4.A (2 ^ 25)) T (some U) 19 = true := by decide +kernel
+private theorem rowsc19 : four true (rowOKc Asin4.A (2 ^ 25)) T (.c3 U) 19 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc20 : four true (rowOKc Asin4.A (2 ^ 25)) T (some U) 20 = true := by decide +kernel
+private theorem rowsc20 : four true (rowOKc Asin4.A (2 ^ 25)) T (.c3 U) 20 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc21 : four true (rowOKc Asin4.A (2 ^ 25)) T (some U) 21 = true := by decide +kernel
+private theorem rowsc21 : four true (rowOKc Asin4.A (2 ^ 25)) T (.c3 U) 21 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc22 : four true (rowOKc Asin4.A (2 ^ 25)) T (some U) 22 = true := by decide +kernel
+private theorem rowsc22 : four true (rowOKc Asin4.A (2 ^ 25)) T (.c3 U) 22 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc23 : four true (rowOKc Asin4.A (2 ^ 25)) T (some U) 23 = true := by decide +kernel
+private theorem rowsc23 : four true (rowOKc Asin4.A (2 ^ 25)) T (.c3 U) 23 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc24 : four true (rowOKc Asin4.A (2 ^ 25)) T (some U) 24 = true := by decide +kernel
+private theorem rowsc24 : four true (rowOKc Asin4.A (2 ^ 25)) T (.c3 U) 24 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc25 : four true (rowOKc Asin4.A (2 ^ 25)) T (some U) 25 = true := by decide +kernel
+private theorem rowsc25 : four true (rowOKc Asin4.A (2 ^ 25)) T (.c3 U) 25 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc26 : four true (rowOKc Asin4.A (2 ^ 25)) T (some U) 26 = true := by decide +kernel
+private theorem rowsc26 : four true (rowOKc Asin4.A (2 ^ 25)) T (.c3 U) 26 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc27 : four true (rowOKc Asin4.A (2 ^ 25)) T (some U) 27 = true := by decide +kernel
+private theorem rowsc27 : four true (rowOKc Asin4.A (2 ^ 25)) T (.c3 U) 27 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc28 : four true (rowOKc Asin4.A (2 ^ 25)) T (some U) 28 = true := by decide +kernel
+private theorem rowsc28 : four true (rowOKc Asin4.A (2 ^ 25)) T (.c3 U) 28 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc29 : four true (rowOKc Asin4.A (2 ^ 25)) T (some U) 29 = true := by decide +kernel
+private theorem rowsc29 : four true (rowOKc Asin4.A (2 ^ 25)) T (.c3 U) 29 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc30 : four true (rowOKc Asin4.A (2 ^ 25)) T (some U) 30 = true := by decide +kernel
+private theorem rowsc30 : four true (rowOKc Asin4.A (2 ^ 25)) T (.c3 U) 30 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc31 : four true (rowOKc Asin4.A (2 ^ 25)) T (some U) 31 = true := by decide +kernel
+private theorem rowsc31 : four true (rowOKc Asin4.A (2 ^ 25)) T (.c3 U) 31 = true := by decide +kernel
 
-theorem rowsc : ∀ j < 32, four true (rowOKc Asin4.A (2 ^ 25)) T (some U) j = true := by
+theorem rowsc : ∀ j < 32, four true (rowOKc Asin4.A (2 ^ 25)) T (.c3 U) j = true := by
   intro j hj
   interval_cases j
   · exact rowsc0
@@ -370,6 +370,6 @@ theorem rowsc : ∀ j < 32, four true (rowOKc Asin4.A (2 ^ 25)) T (some U) j = t
   · exact rowsc30
   · exact rowsc31
 
-theorem okc : TabOK true (rowOKc Asin4.A (2 ^ 25)) T (some U) := tabOK len rowsc
+theorem okc : TabOK true (rowOKc Asin4.A (2 ^ 25)) T (.c3 U) := tabOK len rowsc
 
 end Mathri.Atan.F32.P0.GeoAsinData

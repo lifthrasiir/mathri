@@ -17,9 +17,11 @@ public import Mathri.Atan.F64.Geo.Red
 public import Mathri.Atan.Spec
 import Mathri.Exp.F64.CR.QuickH
 import Mathri.Real.Atan
+import Mathri.Real.ArcTiny
 import Mathri.F64.EFT
 import Mathri.F64.Scale
 import Mathri.F64.Word
+import Mathri.F64.Bits
 
 @[expose] public section
 
@@ -149,8 +151,8 @@ def pair (k : ℕ) (f : ℕ → List ℕ → Bool) (T U : List (BitVec 64)) (j :
   if k = 8 then walk8 f 2 (2 * j) (T.drop (16 * j)) (U.drop (4 * j))
   else walk4 f 2 (2 * j) (T.drop (8 * j)) (U.drop (4 * j))
 
-theorem pairs8 {f : ℕ → List ℕ → Bool} {T U : List (BitVec 64)}
-    (h : ∀ j < 64, pair 8 f T U j = true) (r : ℕ) (hr : r < 128) : f r (rowWs (cols8 T U) r) = true := by
+theorem pairs8 {n : ℕ} {f : ℕ → List ℕ → Bool} {T U : List (BitVec 64)}
+    (h : ∀ j < n, pair 8 f T U j = true) (r : ℕ) (hr : r < 2 * n) : f r (rowWs (cols8 T U) r) = true := by
   have := walk8_spec 2 (by have := h (r / 2) (by omega); rwa [pair, ite_eq_left rfl] at this)
     (r % 2) (Nat.mod_lt _ (by norm_num))
   rw [show 2 * (r / 2) + r % 2 = r by omega] at this
@@ -158,8 +160,8 @@ theorem pairs8 {f : ℕ → List ℕ → Bool} {T U : List (BitVec 64)}
   simp only [rowWs, cols8, List.map_cons, List.map_nil, walk_drop, Nat.reducePow]
   rw [show 16 * (r / 2) + r % 2 * 8 = r * 8 by omega, show 4 * (r / 2) + r % 2 * 2 = r * 2 by omega]
 
-theorem pairs4 {f : ℕ → List ℕ → Bool} {T U : List (BitVec 64)}
-    (h : ∀ j < 64, pair 4 f T U j = true) (r : ℕ) (hr : r < 128) : f r (rowWs (cols4 T U) r) = true := by
+theorem pairs4 {n : ℕ} {f : ℕ → List ℕ → Bool} {T U : List (BitVec 64)}
+    (h : ∀ j < n, pair 4 f T U j = true) (r : ℕ) (hr : r < 2 * n) : f r (rowWs (cols4 T U) r) = true := by
   have := walk4_spec 2 (by have := h (r / 2) (by omega); rwa [pair, ite_eq_right (by norm_num)] at this)
     (r % 2) (Nat.mod_lt _ (by norm_num))
   rw [show 2 * (r / 2) + r % 2 = r by omega] at this
@@ -168,11 +170,12 @@ theorem pairs4 {f : ℕ → List ℕ → Bool} {T U : List (BitVec 64)}
   rw [show 8 * (r / 2) + r % 2 * 4 = r * 4 by omega, show 4 * (r / 2) + r % 2 * 2 = r * 2 by omega]
 
 /-- The cell of a row. -/
-def cellOf (asn : Bool) (r : ℕ) : ℕ := if asn then (111 + 128 - r) % 128 else (r + 16) % 128
+def cellOf (asn : Bool) (r : ℕ) : ℕ := if asn then (111 + 128 - r) % 128 else (r + 16) % 256
 
-theorem cellOf_rowOf (asn : Bool) {p : ℕ} (hp : p < 128) :
-    rowOf asn p < 128 ∧ cellOf asn (rowOf asn p) = p := by
-  unfold rowOf cellOf; cases asn <;> simp only [Bool.false_eq_true, ↓reduceIte] <;> omega
+theorem cellOf_rowOf (asn : Bool) {p : ℕ} (hp : p < nR asn) :
+    rowOf asn p < nR asn ∧ cellOf asn (rowOf asn p) = p := by
+  unfold nR at *; unfold rowOf cellOf
+  cases asn <;> simp only [Bool.false_eq_true, ↓reduceIte] at hp ⊢ <;> omega
 
 /-- A check of the row `r` that takes its cell. -/
 def onCell (asn : Bool) (ok : ℕ → List ℕ → Bool) (r : ℕ) (ws : List ℕ) : Bool :=
@@ -181,30 +184,31 @@ def onCell (asn : Bool) (ok : ℕ → List ℕ → Bool) (r : ℕ) (ws : List �
 theorem onCell_eq (asn : Bool) (ok : ℕ → List ℕ → Bool) (r : ℕ) (ws : List ℕ) :
     onCell asn ok r ws = ok (cellOf asn r) ws := Poly.forceN_eq _ _
 
-/-- 128 rows of `2^k` words. -/
-def colsOK (cs : List Col) : Bool :=
-  cs.all fun c => decide (c.1.length = 128 * 2 ^ c.2.1) && decide (c.2.2 < 2 ^ c.2.1) && decide (c.2.1 ≤ 3)
+/-- `nR` rows of `2^k` words. -/
+def colsOK (asn : Bool) (cs : List Col) : Bool :=
+  cs.all fun c => decide (c.1.length = nR asn * 2 ^ c.2.1) && decide (c.2.2 < 2 ^ c.2.1) && decide (c.2.1 ≤ 3)
 
-theorem col_at {c : Col} (h1 : c.1.length = 128 * 2 ^ c.2.1) (h2 : c.2.2 < 2 ^ c.2.1) (h3 : c.2.1 ≤ 3)
-    {j : BitVec 32} (hj : j.toNat < 128) :
+theorem col_at {N : ℕ} (hN : N ≤ 256) {c : Col} (h1 : c.1.length = N * 2 ^ c.2.1) (h2 : c.2.2 < 2 ^ c.2.1) (h3 : c.2.1 ≤ 3)
+    {j : BitVec 32} (hj : j.toNat < N) :
     c.at j = SL.word (c.1.getD (j.toNat * 2 ^ c.2.1 + c.2.2) 0).toNat := by
   unfold Col.at
   have hp : 2 ^ c.2.1 ≤ 8 := by
     calc 2 ^ c.2.1 ≤ 2 ^ 3 := Nat.pow_le_pow_right (by norm_num) h3
       _ = 8 := by norm_num
-  have hle : j.toNat * 2 ^ c.2.1 + c.2.2 < 128 * 2 ^ c.2.1 := by
+  have hle : j.toNat * 2 ^ c.2.1 + c.2.2 < N * 2 ^ c.2.1 := by
     calc j.toNat * 2 ^ c.2.1 + c.2.2 < j.toNat * 2 ^ c.2.1 + 2 ^ c.2.1 := by omega
       _ = (j.toNat + 1) * 2 ^ c.2.1 := by ring
-      _ ≤ 128 * 2 ^ c.2.1 := Nat.mul_le_mul_right _ (by omega)
-  have hle2 : 128 * 2 ^ c.2.1 ≤ 1024 := by omega
+      _ ≤ N * 2 ^ c.2.1 := Nat.mul_le_mul_right _ (by omega)
+  have hle2 : N * 2 ^ c.2.1 ≤ 2048 :=
+    (Nat.mul_le_mul hN hp).trans (by norm_num)
   have e : ((j <<< c.2.1) ||| BitVec.ofNat 32 c.2.2).toNat = j.toNat * 2 ^ c.2.1 + c.2.2 := by
     rw [BitVec.toNat_or, BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega : c.2.2 < 2 ^ 32),
       Nat.shiftLeft_eq, Nat.mod_eq_of_lt (by omega), ← Nat.shiftLeft_eq, Nat.shiftLeft_add_eq_or_of_lt h2]
   rw [e, h1, Nat.mod_eq_of_lt hle]
 
 /-- The kernel starts from the row of the cell. -/
-theorem inputs_eq {asn : Bool} {cs : List Col} (hc : colsOK cs = true) {x : Binary64} {p : ℕ}
-    (hr : (rowJ (uF asn x)).toNat = rowOf asn p) :
+theorem inputs_eq {asn : Bool} {cs : List Col} (hc : colsOK asn cs = true) {x : Binary64} {p : ℕ}
+    (hr : (rowJ asn (uF asn x)).toNat = rowOf asn p) :
     inputs asn cs x = (rowWs cs (rowOf asn p)).reverse.map SL.word ++ [x] := by
   unfold inputs rowWs
   congr 1
@@ -212,23 +216,26 @@ theorem inputs_eq {asn : Bool} {cs : List Col} (hc : colsOK cs = true) {x : Bina
   refine List.map_congr_left fun c hc' => ?_
   have := List.all_eq_true.1 hc c (List.mem_reverse.1 hc')
   simp only [Bool.and_eq_true, decide_eq_true_eq] at this
-  rw [col_at this.1.1 this.1.2 this.2 (by rw [hr]; unfold rowOf; split_ifs <;> omega), hr]
+  rw [col_at (by unfold nR; split_ifs <;> norm_num) this.1.1 this.1.2 this.2
+    (by rw [hr]; unfold rowOf nR; split_ifs <;> omega), hr]
   rfl
 
 /-- Every row passes. -/
 def TabOK (A : Anch) (k : ℕ) (mid : List SL.Op) (D : ℕ) (cs : List Col) : Prop :=
-  colsOK cs = true ∧ ∀ r < 128, rowOK A k mid D (cellOf A.asn r) (rowWs cs r) = true
+  colsOK A.asn cs = true ∧ ∀ r < nR A.asn, rowOK A k mid D (cellOf A.asn r) (rowWs cs r) = true
+
+theorem nR_two (asn : Bool) : nR asn = 2 * (nR asn / 2) := by cases asn <;> rfl
 
 /-- The two sizes, from their checks by pairs of rows. -/
 theorem tabOK8 {A : Anch} {k D : ℕ} {mid : List SL.Op} {T U : List (BitVec 64)}
-    (hc : colsOK (cols8 T U) = true)
-    (h : ∀ j < 64, pair 8 (onCell A.asn (rowOK A k mid D)) T U j = true) :
-    TabOK A k mid D (cols8 T U) := ⟨hc, fun r hr => (onCell_eq _ _ _ _).symm.trans (pairs8 h r hr)⟩
+    (hc : colsOK A.asn (cols8 T U) = true)
+    (h : ∀ j < nR A.asn / 2, pair 8 (onCell A.asn (rowOK A k mid D)) T U j = true) :
+    TabOK A k mid D (cols8 T U) := ⟨hc, fun r hr => (onCell_eq _ _ _ _).symm.trans (pairs8 h r (hr.trans_eq (nR_two _)))⟩
 
 theorem tabOK4 {A : Anch} {k D : ℕ} {mid : List SL.Op} {T U : List (BitVec 64)}
-    (hc : colsOK (cols4 T U) = true)
-    (h : ∀ j < 64, pair 4 (onCell A.asn (rowOK A k mid D)) T U j = true) :
-    TabOK A k mid D (cols4 T U) := ⟨hc, fun r hr => (onCell_eq _ _ _ _).symm.trans (pairs4 h r hr)⟩
+    (hc : colsOK A.asn (cols4 T U) = true)
+    (h : ∀ j < nR A.asn / 2, pair 4 (onCell A.asn (rowOK A k mid D)) T U j = true) :
+    TabOK A k mid D (cols4 T U) := ⟨hc, fun r hr => (onCell_eq _ _ _ _).symm.trans (pairs4 h r (hr.trans_eq (nR_two _)))⟩
 
 /-! ## The kernel -/
 
@@ -294,10 +301,10 @@ theorem ker_spec {A : Anch} (hS : Std A) (hA : ∀ p < A.N, A.ok p = true) {k D 
       have := hrow
       simp only [rowOK, Bool.and_eq_true] at this
       exact this.1.1.1
-    obtain ⟨fw, hwb⟩ := (ws_spec hA (by rw [hS.N]) hp hws hW).1
-    have hx256 : val x ^ 2 ≤ 254 + 1 / 2 := hx.trans (by unfold xMax; split_ifs <;> norm_num)
+    obtain ⟨fw, hwb⟩ := (ws_spec hA hS.le hp hws hW).1
+    have hx256 : val x ^ 2 ≤ 65535 := hx.trans (by unfold xMax; split_ifs <;> norm_num)
     obtain ⟨ft, et⟩ := red_t fx (hx256.trans (by norm_num)) fw hwb
-    obtain ⟨g1, g2, g3, g4, g5, g6⟩ := rowOK_spec hA (by rw [hS.N]) hp hD hrow fx ft
+    obtain ⟨g1, g2, g3, g4, g5, g6⟩ := rowOK_spec hA hS.le hp hD hrow fx ft
       (fun T => ho.ideal w c0 cw x _ T (by simpa using hlen)) h1 h0 hW et
     exact ⟨_, _, rfl, g1, g2, g3, g4, g5, g6⟩
 
@@ -321,27 +328,27 @@ private theorem near_real {D : ℕ} (hD : 2 ^ 20 ≤ D) {c X L f : ℝ} (hc : 0 
   constructor <;> linarith only [t1, t2, t3, h1, h2, k, ha]
 
 private theorem near_fin {c L x : Binary64} (fx : Fin64 x) (fc : Fin64 c) (fL : Fin64 L)
-    (h2 : val c ≤ 2) (hx : |val x| ≤ 16)
+    (h2 : val c ≤ 2) (hx : |val x| ≤ 256)
     (h : |val x * val c + val L| ≤ 9 / 8 * (val c * |val x|)) :
     Fin64 (ExecFloat.Binary.fma x c L) := by
   refine fma_fin fx fc fL (h.trans ?_)
   have := mul_le_mul h2 hx (abs_nonneg _) (by norm_num)
-  have h3 : (64 : ℝ) ≤ 2 ^ (1023 : ℤ) := by
-    calc (64 : ℝ) = 2 ^ (6 : ℤ) := by norm_num
+  have h3 : (1024 : ℝ) ≤ 2 ^ (1023 : ℤ) := by
+    calc (1024 : ℝ) = 2 ^ (10 : ℤ) := by norm_num
       _ ≤ _ := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
   linarith only [this, h3]
 
-/-- A kernel within `2^-55` ends faithful. -/
-theorem Near.faithful {D : ℕ} (hD : 2 ^ 55 ≤ D) {f : ℝ} {x y : Binary64} (h : Near D f x y)
-    (fx : Fin64 x) (hx : |val x| ≤ 16) : Fin64 y ∧ |val y - f| ≤ ulp f := by
+/-- A kernel within `2^-54/1.125` ends faithful. -/
+theorem Near.faithful {D : ℕ} (hD : 9 * 2 ^ 51 ≤ D) {f : ℝ} {x y : Binary64} (h : Near D f x y)
+    (fx : Fin64 x) (hx : |val x| ≤ 256) : Fin64 y ∧ |val y - f| ≤ ulp f := by
   obtain ⟨c, L, rfl, fc, fL, h0, h2, h3, h4⟩ := h
   obtain ⟨a1, a2⟩ := near_real (le_trans (by norm_num) hD) h0 (abs_nonneg _) h3 rfl h4
   have ff := near_fin fx fc fL h2 hx a2
   refine ⟨ff, ?_⟩
   rw [fma_val ff]
   refine Mathri.F64.faithful (h4.trans ?_)
-  have hD0 : (2 ^ 55 : ℝ) ≤ D := by exact_mod_cast hD
-  have hD1 : (1 : ℝ) / D ≤ 1 / 2 ^ 55 := one_div_le_one_div_of_le (by positivity) hD0
+  have hD0 : (9 * 2 ^ 51 : ℝ) ≤ D := by exact_mod_cast hD
+  have hD1 : (1 : ℝ) / D ≤ 1 / (9 * 2 ^ 51) := one_div_le_one_div_of_le (by positivity) hD0
   have k := mul_le_mul_of_nonneg_right hD1 (mul_nonneg h0.le (abs_nonneg (val x)))
   have g := ulp_ge f
   rw [zpow_neg] at g
@@ -351,7 +358,7 @@ theorem Near.faithful {D : ℕ} (hD : 2 ^ 55 ≤ D) {f : ℝ} {x y : Binary64} (
 /-- A kernel within `2^p` ulp but for the last rounding. -/
 theorem Near.within {D : ℕ} (hD : 2 ^ 20 ≤ D) {p : ℕ}
     (hp : 1067 / 1000 * (2 ^ 53 / (D : ℝ)) + 2 ≤ 2 ^ p) {f : ℝ} {x y : Binary64} (h : Near D f x y)
-    (fx : Fin64 x) (hx : |val x| ≤ 16) (hf : 1 / 2 ^ 100 ≤ |f|) :
+    (fx : Fin64 x) (hx : |val x| ≤ 256) (hf : 1 / 2 ^ 100 ≤ |f|) :
     Fin64 y ∧ |val y - f| ≤ 2 ^ (p : ℤ) * ulp f := by
   obtain ⟨c, L, rfl, fc, fL, h0, h2, h3, h4⟩ := h
   obtain ⟨a1, a2⟩ := near_real hD h0 (abs_nonneg _) h3 rfl h4
@@ -385,10 +392,10 @@ theorem Near.within {D : ℕ} (hD : 2 ^ 20 ≤ D) {p : ℕ}
 
 /-- What an end of the programs has to give. -/
 def EndOK (p : ℤ) (D : ℕ) : Prop := ∀ {f : ℝ} {x y : Binary64}, Near D f x y → Fin64 x →
-  |val x| ≤ 16 → 1 / 2 ^ 100 ≤ |f| → Fin64 y ∧ |val y - f| ≤ 2 ^ p * ulp f
+  |val x| ≤ 256 → 1 / 2 ^ 100 ≤ |f| → Fin64 y ∧ |val y - f| ≤ 2 ^ p * ulp f
 
-theorem end_p0 : EndOK 0 (2 ^ 55) := fun h fx hx _ => by
-  rw [zpow_zero, one_mul]; exact h.faithful le_rfl fx hx
+theorem end_p0 {D : ℕ} (hD : 9 * 2 ^ 51 ≤ D) : EndOK 0 D := fun h fx hx _ => by
+  rw [zpow_zero, one_mul]; exact h.faithful hD fx hx
 
 theorem end_pn {D p : ℕ} (hD : 2 ^ 20 ≤ D) (hp : 1067 / 1000 * (2 ^ 53 / (D : ℝ)) + 2 ≤ 2 ^ p) :
     EndOK p D := fun h fx hx hf => h.within hD hp fx hx hf
@@ -398,9 +405,9 @@ private theorem ulp_weaken {p : ℤ} (hp : 0 ≤ p) {z f : ℝ} (h : |z - f| ≤
   h.trans (mul_le_mul_of_nonneg_right (zpow_le_zpow_right₀ (by norm_num) hp)
     ((two_zpow_pos _).le.trans (ulp64_ge_min f)))
 
-/-- `2^-27`, `15.875`, `2^-26` and `0x3fefef8000000000`, just below `1 - 2^-9`. -/
+/-- `2^-27`, `255`, `2^-26` and `0x3fefef8000000000`, just below `1 - 2^-9`. -/
 def wLoT : BitVec 64 := 0x3e40000000000000#64
-def wHiT : BitVec 64 := 0x402fc00000000000#64
+def wHiT : BitVec 64 := 0x406fe00000000000#64
 def wLoS : BitVec 64 := 0x3e50000000000000#64
 def wHiS : BitVec 64 := 0x3fefef8000000000#64
 
@@ -415,20 +422,102 @@ theorem atan_big {x : ℝ} (h : 1 / 2 ^ 27 ≤ |x|) : 1 / 2 ^ 100 ≤ |Real.arct
     · rw [e, Real.arctan_neg, abs_of_neg (Real.arctan_lt_zero.2 h0)]
   rw [h2]; exact le_trans (by norm_num) h1
 
-/-- **`atan`**: a table that passes, with a faithful slow path. -/
-theorem atan_spec {A : Anch} (hS : Std A) (ha : A.asn = false) (hA : ∀ p < A.N, A.ok p = true)
-    {D : ℕ} {p : ℤ} (hp : 0 ≤ p) (he : EndOK p D) (hD : 0 < D) {os mid : List SL.Op} {cs : List Col}
-    (ho : OpsOK os mid cs) (hl : 2 ≤ cs.length) (hT : TabOK A 4 mid D cs) {slow : Fn1D}
-    (hs : AtanSpec64 slow.run 0) (cold name : String) :
-    AtanSpec64 (fn wLoT wHiT false cs os slow cold name).run p := by
+/-- What `outF` returns. -/
+theorem outF_eq {lo : BitVec 64} (h1 : 2 ^ 52 ≤ lo.toNat) (h2 : lo.toNat < 2047 * 2 ^ 52)
+    (e : Exp [.f64] .f64) (slow : Fn1D) (x : Binary64) :
+    (Fin64 x ∧ |val x| < wordAbs lo.toNat ∧ outF lo e slow x = e.eval (.cons x .nil)) ∨
+      outF lo e slow x = slow.run x := by
+  unfold outF
+  split_ifs with h
+  · rw [word64_abs_toNat] at h
+    have hw := Mathri.F64.toNatBits_lt64 x
+    have hf : Fin64 x := (fin_iff_word64 x).2 (by omega)
+    exact .inl ⟨hf, (word_cmp hf h1).1 h, rfl⟩
+  · exact .inr rfl
+
+theorem abs_le_arcsin {x : ℝ} (h1 : |x| ≤ 1) : |x| ≤ |Real.arcsin x| := by
+  have key : ∀ y : ℝ, 0 ≤ y → y ≤ 1 → y ≤ Real.arcsin y := fun y h0 h1 => by
+    have := Real.sin_le (Real.arcsin_nonneg.2 h0)
+    rwa [Real.sin_arcsin (by linarith only [h0]) h1] at this
+  rcases abs_cases x with ⟨e, h0⟩ | ⟨e, h0⟩
+  · rw [e]; exact (key x h0 (e ▸ h1)).trans (le_abs_self _)
+  · have := key (-x) (by linarith only [h0]) (e ▸ h1)
+    rw [Real.arcsin_neg] at this
+    rw [e]; exact this.trans (neg_le_abs _)
+
+/-- A function close to the identity at 0 rounds to `x` for a small `x`. -/
+private theorem tiny_id {f t : ℝ} (ht : |t| < 1 / 2 ^ 27 ∨ |t| < 1 / 2 ^ 26 ∧ |t| ≤ |f|)
+    (h : |f - t| ≤ |t| ^ 3 / 2) :
+    |t - f| ≤ 2 ^ (0 : ℤ) * ulp f := by
+  have g := ulp_ge f
+  rw [zpow_neg] at g
+  have h0 := abs_nonneg t
+  have h2 := abs_sub_abs_le_abs_sub t f
+  rw [abs_sub_comm] at h
+  rw [zpow_zero, one_mul]
+  have k : ∀ b : ℝ, |t| < b → |t| ^ 3 ≤ |t| * (b * b) := fun b hb => by
+    rw [pow_succ', pow_two]
+    exact mul_le_mul_of_nonneg_left (mul_self_le_mul_self h0 hb.le) h0
+  rcases ht with ht | ⟨ht, hf⟩
+  · have h1 := k _ ht
+    norm_num at g h1 ⊢
+    linarith only [g, h, h1, h2, h0]
+  · have h1 := k _ ht
+    norm_num at g h1 ⊢
+    linarith only [g, h, h1, hf]
+
+private theorem wa_loT : wordAbs wLoT.toNat = 1 / 2 ^ 27 := by
+  change wordAbs 0x3e40000000000000 = _; unfold wordAbs; norm_num
+private theorem wa_loS : wordAbs wLoS.toNat = 1 / 2 ^ 26 := by
+  change wordAbs 0x3e50000000000000 = _; unfold wordAbs; norm_num
+
+/-- `arctan x` rounds to `x` for a small `x`. -/
+private theorem tiny_atan {slow : Fn1D} (hs : AtanSpec64 slow.run 0) :
+    AtanSpec64 (outF wLoT (v# 0) slow) 0 := by
   obtain ⟨s1, s2, s3, s4, s5⟩ := hs
-  have sh := fun x => quickShell_ge (lo := wLoT) (hi := wHiT) (Lo := 1 / 2 ^ 27) (Hi := 127 / 8)
+  have ho := fun x => outF_eq (lo := wLoT) (by decide) (by decide) (v# 0) slow x
+  refine ⟨fun x fx => ?_, fun x hx => ?_, ?_, ?_, fun x fx h0 => ?_⟩
+  · rcases ho x with ⟨-, h, e⟩ | e
+    · rw [wa_loT] at h
+      rw [e]
+      exact ⟨fx, tiny_id (.inl h) (Mathri.Real.arctan_sub_le (h.trans (by norm_num)))⟩
+    · rw [e]; exact s1 x fx
+  · rw [(ho x).resolve_left fun h => absurd h.1 (sp64_nan_not_fin hx)]; exact s2 x hx
+  · rw [(ho _).resolve_left fun h => absurd h.1 (by decide)]; exact s3
+  · rw [(ho _).resolve_left fun h => absurd h.1 (by decide)]; exact s4
+  · rcases ho x with ⟨-, -, e⟩ | e
+    · exact e
+    · rw [e]; exact s5 x fx h0
+
+private theorem tiny_asin {slow : Fn1D} (hs : AsinSpec64 slow.run 0) :
+    AsinSpec64 (outF wLoS (v# 0) slow) 0 := by
+  obtain ⟨s1, s2, s3⟩ := hs
+  have ho := fun x => outF_eq (lo := wLoS) (by decide) (by decide) (v# 0) slow x
+  refine ⟨fun x fx hx1 => ?_, fun x hx => ?_, fun x fx h0 => ?_⟩
+  · rcases ho x with ⟨-, h, e⟩ | e
+    · rw [wa_loS] at h
+      rw [e]
+      exact ⟨fx, tiny_id (.inr ⟨h, abs_le_arcsin hx1⟩) (Mathri.Real.arcsin_sub_le (h.trans (by norm_num)))⟩
+    · rw [e]; exact s1 x fx hx1
+  · rw [(ho x).resolve_left fun h => hx ⟨h.1, by
+      have := h.2.1; rw [wa_loS] at this; norm_num at this; linarith only [this]⟩]; exact s2 x hx
+  · rcases ho x with ⟨-, -, e⟩ | e
+    · exact e
+    · rw [e]; exact s3 x fx h0
+
+/-- **`atan` around a kernel** within `2^p` ulp, with a faithful slow path. -/
+theorem atan_shell {K g : Binary64 → Binary64} {slow : Fn1D}
+    (hr : ∀ x, g x = quickShellF wLoT wHiT K (outF wLoT (v# 0) slow) x) {p : ℤ} (hp : 0 ≤ p)
+    (hk : ∀ x : Binary64, Fin64 x → |val x| ≤ 2 ^ 8 → 1 / 2 ^ 60 ≤ |val x| / 2 ^ 8 → val x ^ 2 ≤ xMax false →
+      1 / 2 ^ 100 ≤ |Real.arctan (val x)| →
+      Fin64 (K x) ∧ |val (K x) - Real.arctan (val x)| ≤ 2 ^ p * ulp (Real.arctan (val x)))
+    (hs : AtanSpec64 slow.run 0) : AtanSpec64 g p := by
+  obtain ⟨s1, s2, s3, s4, s5⟩ := tiny_atan hs
+  have sh := fun x => quickShell_ge (lo := wLoT) (hi := wHiT) (Lo := 1 / 2 ^ 27) (Hi := 255)
     (by decide) (by decide) (by decide)
     (by change wordAbs 0x3e40000000000000 = _; unfold wordAbs; norm_num)
-    (by change wordAbs 0x402fc00000000000 = _; unfold wordAbs; norm_num) (ker false cs os) slow.run x
-  have hr := fun x => fn_run wLoT wHiT false cs os slow cold name x
-  have hslow : ∀ x : Binary64, (Fin64 x → val x = 0) →
-      (fn wLoT wHiT false cs os slow cold name).run x = slow.run x := by
+    (by change wordAbs 0x406fe00000000000 = _; unfold wordAbs; norm_num) K (outF wLoT (v# 0) slow) x
+  have hslow : ∀ x : Binary64, (Fin64 x → val x = 0) → g x = outF wLoT (v# 0) slow x := by
     intro x hx
     rw [hr]
     refine (sh x).resolve_left fun h => ?_
@@ -439,59 +528,55 @@ theorem atan_spec {A : Anch} (hS : Std A) (ha : A.asn = false) (hA : ∀ p < A.N
   · rw [hr]
     rcases sh x with ⟨-, h1, h2, e⟩ | e
     · rw [e]
-      have k := ker_spec hS hA ho hl hT hD fx (by norm_num; linarith only [h2])
-        (by norm_num at h1 ⊢; linarith only [h1]) (by
-          rw [ha]; simp only [xMax, Bool.false_eq_true, ↓reduceIte]
+      exact hk x fx (by norm_num; linarith only [h2]) (by norm_num at h1 ⊢; linarith only [h1]) (by
+          simp only [xMax, Bool.false_eq_true, ↓reduceIte]
           rw [← sq_abs]
           have := mul_self_le_mul_self (abs_nonneg _) h2.le
-          rw [← sq] at this; norm_num at this ⊢; linarith only [this])
-      rw [ha] at k
-      simp only [F, Bool.false_eq_true, ↓reduceIte] at k
-      exact he k fx (by linarith only [h2]) (atan_big h1)
+          rw [← sq] at this; norm_num at this ⊢; linarith only [this]) (atan_big h1)
     · rw [e]; exact ⟨(s1 x fx).1, ulp_weaken hp (s1 x fx).2⟩
   · rw [hslow x fun f => absurd f (sp64_nan_not_fin hx)]; exact s2 x hx
   · rw [hslow _ fun f => absurd f (by decide)]; exact s3
   · rw [hslow _ fun f => absurd f (by decide)]; exact s4
   · rw [hslow x fun _ => h0]; exact s5 x fx h0
 
-theorem asin_big {x : ℝ} (h : 1 / 2 ^ 26 ≤ |x|) (h1 : |x| ≤ 1) : 1 / 2 ^ 100 ≤ |Real.arcsin x| := by
-  have key : ∀ y : ℝ, 0 ≤ y → y ≤ 1 → y ≤ Real.arcsin y := fun y h0 h1 => by
-    have := Real.sin_le (Real.arcsin_nonneg.2 h0)
-    rwa [Real.sin_arcsin (by linarith only [h0]) h1] at this
-  have h2 : |x| ≤ |Real.arcsin x| := by
-    rcases abs_cases x with ⟨e, h0⟩ | ⟨e, h0⟩
-    · rw [e]; exact (key x h0 (e ▸ h1)).trans (le_abs_self _)
-    · have := key (-x) (by linarith only [h0]) (e ▸ h1)
-      rw [Real.arcsin_neg] at this
-      rw [e]; exact this.trans (neg_le_abs _)
-  exact le_trans (le_trans (by norm_num) h) h2
-
-/-- **`asin`**: a table that passes, with a faithful slow path. -/
-theorem asin_spec {A : Anch} (hS : Std A) (ha : A.asn = true) (hA : ∀ p < A.N, A.ok p = true)
+/-- **`atan`**: a table that passes, with a faithful slow path. -/
+theorem atan_spec {A : Anch} (hS : Std A) (ha : A.asn = false) (hA : ∀ p < A.N, A.ok p = true)
     {D : ℕ} {p : ℤ} (hp : 0 ≤ p) (he : EndOK p D) (hD : 0 < D) {os mid : List SL.Op} {cs : List Col}
-    (ho : OpsOK os mid cs) (hl : 2 ≤ cs.length) (hT : TabOK A 0 mid D cs) {slow : Fn1D}
-    (hs : AsinSpec64 slow.run 0) (cold name : String) :
-    AsinSpec64 (fn wLoS wHiS true cs os slow cold name).run p := by
-  obtain ⟨s1, s2, s3⟩ := hs
+    (ho : OpsOK os mid cs) (hl : 2 ≤ cs.length) (hT : TabOK A 8 mid D cs) {slow : Fn1D}
+    (hs : AtanSpec64 slow.run 0) (cold name : String) :
+    AtanSpec64 (fn wLoT wHiT false cs os (v# 0) slow cold name).run p :=
+  atan_shell (fun x => fn_run wLoT wHiT false cs os (v# 0) slow cold name x) hp (fun x fx h1 h0 hx hf => by
+    have k := ker_spec hS hA ho hl hT hD fx h1 h0 (by rwa [ha])
+    rw [ha] at k
+    simp only [F, Bool.false_eq_true, ↓reduceIte] at k
+    exact he k fx (h1.trans (by norm_num)) hf) hs
+
+theorem asin_big {x : ℝ} (h : 1 / 2 ^ 26 ≤ |x|) (h1 : |x| ≤ 1) : 1 / 2 ^ 100 ≤ |Real.arcsin x| :=
+  le_trans (le_trans (by norm_num) h) (abs_le_arcsin h1)
+
+/-- **`asin` around a kernel** within `2^p` ulp, with a faithful slow path. -/
+theorem asin_shell {K g : Binary64 → Binary64} {slow : Fn1D}
+    (hr : ∀ x, g x = quickShellF wLoS wHiS K (outF wLoS (v# 0) slow) x) {p : ℤ} (hp : 0 ≤ p)
+    (hk : ∀ x : Binary64, Fin64 x → |val x| ≤ 1 → 1 / 2 ^ 60 ≤ |val x| → val x ^ 2 ≤ xMax true →
+      1 / 2 ^ 100 ≤ |Real.arcsin (val x)| →
+      Fin64 (K x) ∧ |val (K x) - Real.arcsin (val x)| ≤ 2 ^ p * ulp (Real.arcsin (val x)))
+    (hs : AsinSpec64 slow.run 0) : AsinSpec64 g p := by
+  obtain ⟨s1, s2, s3⟩ := tiny_asin hs
   have hHi : wordAbs wHiS.toNat = 16351 / 16384 := by
     change wordAbs 0x3fefef8000000000 = _; unfold wordAbs; norm_num
   have sh := fun x => quickShell_ge (lo := wLoS) (hi := wHiS) (Lo := 1 / 2 ^ 26)
     (Hi := 16351 / 16384) (by decide) (by decide) (by decide)
-    (by change wordAbs 0x3e50000000000000 = _; unfold wordAbs; norm_num) hHi (ker true cs os) slow.run x
-  have hr := fun x => fn_run wLoS wHiS true cs os slow cold name x
+    (by change wordAbs 0x3e50000000000000 = _; unfold wordAbs; norm_num) hHi K (outF wLoS (v# 0) slow) x
   refine ⟨fun x fx h1 => ?_, fun x hx => ?_, fun x fx h0 => ?_⟩
   · rw [hr]
     rcases sh x with ⟨-, h1, h2, e⟩ | e
     · rw [e]
-      have k := ker_spec hS hA ho hl hT hD fx (by norm_num at h2 ⊢; linarith only [h2])
-        (by norm_num at h1 ⊢; linarith only [h1]) (by
-          rw [ha]; simp only [xMax, ↓reduceIte]
+      exact hk x fx (by norm_num at h2 ⊢; linarith only [h2]) (by norm_num at h1 ⊢; linarith only [h1]) (by
+          simp only [xMax, ↓reduceIte]
           rw [← sq_abs]
           have := mul_self_le_mul_self (abs_nonneg _) h2.le
           rw [← sq] at this; norm_num at this ⊢; linarith only [this])
-      rw [ha] at k
-      simp only [F, ↓reduceIte] at k
-      exact he k fx (by norm_num at h2; linarith only [h2]) (asin_big h1 (by linarith only [h2]))
+        (asin_big h1 (by linarith only [h2]))
     · rw [e]; exact ⟨(s1 x fx h1).1, ulp_weaken hp (s1 x fx h1).2⟩
   · rw [hr, (sh x).resolve_left fun h => hx ⟨h.1, by
       have := h.2.2.1; norm_num at this; linarith only [this]⟩]
@@ -499,5 +584,17 @@ theorem asin_spec {A : Anch} (hS : Std A) (ha : A.asn = true) (hA : ∀ p < A.N,
   · rw [hr, (sh x).resolve_left fun h => by
       have := h.2.1; rw [h0, abs_zero] at this; norm_num at this]
     exact s3 x fx h0
+
+/-- **`asin`**: a table that passes, with a faithful slow path. -/
+theorem asin_spec {A : Anch} (hS : Std A) (ha : A.asn = true) (hA : ∀ p < A.N, A.ok p = true)
+    {D : ℕ} {p : ℤ} (hp : 0 ≤ p) (he : EndOK p D) (hD : 0 < D) {os mid : List SL.Op} {cs : List Col}
+    (ho : OpsOK os mid cs) (hl : 2 ≤ cs.length) (hT : TabOK A 0 mid D cs) {slow : Fn1D}
+    (hs : AsinSpec64 slow.run 0) (cold name : String) :
+    AsinSpec64 (fn wLoS wHiS true cs os (v# 0) slow cold name).run p :=
+  asin_shell (fun x => fn_run wLoS wHiS true cs os (v# 0) slow cold name x) hp (fun x fx h1 h0 hx hf => by
+    have k := ker_spec hS hA ho hl hT hD fx (by simpa using h1) (by simpa using h0) (by rwa [ha])
+    rw [ha] at k
+    simp only [F, ↓reduceIte] at k
+    exact he k fx (h1.trans (by norm_num)) hf) hs
 
 end Mathri.Atan.Geo

@@ -15,6 +15,7 @@ public import Mathri.Atan.F32.Geo.Tier
 import Mathri.F32.Decode
 import Mathri.F32.Cmp
 import Mathri.F32.Class
+import Mathri.Real.ArcTiny
 
 @[expose] public section
 
@@ -39,7 +40,7 @@ def rowOKc (A : Anch) (D : ℕ) (p : ℕ) (ws : List ℕ) : Bool :=
         let E := eQ T Q.mag Q.e
         let B := rowB A p w (c0 :: cs)
         let R := rowR A p
-        decide (0 < qn c0) && decide (T ≤ 32) && decide (Q.mag + Q.e ≤ 64) &&
+        decide (0 < qn c0) && decide (T ≤ 2048) && decide (Q.mag + Q.e ≤ 64) &&
           decide (R * qn c0 ≤ 31 / 20) && decide (R * (T * Q.mag + E) ≤ 1) &&
           decide ((R * (E + B) + (R * (T * Q.mag + E) + 1 / 2 ^ 20) / 2 ^ 24 + 1 / 2 ^ 38) * D ≤
             157079 / 100000 - R * (qn c0 + T * Q.mag + B))
@@ -60,7 +61,7 @@ def rowOKl (A : Anch) (D : ℕ) (p : ℕ) (ws : List ℕ) : Bool :=
         let E := eR T Q.mag Q.e (qn c0)
         let B := rowB A p w (c0 :: cs)
         let R := rowR A p
-        decide (0 < qn c0) && decide (T ≤ 32) && decide (Q.mag + Q.e ≤ 64) &&
+        decide (0 < qn c0) && decide (T ≤ 2048) && decide (Q.mag + Q.e ≤ 64) &&
           decide (qn c0 + T * Q.mag + E ≤ 4) &&
           decide ((R * (E + B) + 1 / 2 ^ 24) * D ≤ 157079 / 100000 - R * (qn c0 + T * Q.mag + B))
       | none => false
@@ -265,12 +266,12 @@ def NearF (D : ℕ) (f : ℝ) (x y : Binary32) : Prop :=
     |val (word 0x3fc90fdb) - val x * val r - f| ≤ 1 / D * f ∧ 1 / 2 ^ 60 ≤ f
 
 /-- The row an input of the fast path reads, and what holds there. -/
-private theorem row_facts {A : Anch} (hS : Std A 4) (ha : A.asn = true) (hA : ∀ p < A.N, A.ok p = true)
-    {ok : ℕ → List ℕ → Bool} {T : List (BitVec 32)} {U : Option (List (BitVec 32))}
+private theorem row_facts {A : Anch} (hS : Std A) (ha : A.asn = true) (hA : ∀ p < A.N, A.ok p = true)
+    {ok : ℕ → List ℕ → Bool} {T : List (BitVec 32)} {U : Hi}
     (hT : TabOK true ok T U) (hok : ∀ p w c0 ws, ok p (w :: c0 :: ws) = true → wsOK A w (c0 :: ws) = true)
     {x : Binary32} (fx : Fin32 x) (hx : val x ^ 2 ≤ xMax true) (o : Out) :
     ∃ p w c0 cs t, ok p (w :: c0 :: cs) = true ∧
-      ker true 4 T U o x = outF o x t (word c0) (polyF (cs.map word) t) ∧
+      ker true T U o x = outF o x t (word c0) (polyF (cs.map word) t) ∧
       |val x| ≤ rowR A p ∧ (∀ c ∈ c0 :: cs, numOK 160 c = true) ∧
       ∃ τ : ℝ, Fin32 t ∧ |val t - τ| ≤ u * |τ| + η ∧ |τ| ≤ rowT A p w ∧
         |val x * (val (word c0) + τ * pv (cs.map fun c => val (word c)) τ) - Real.arcsin (val x)| ≤
@@ -283,18 +284,18 @@ private theorem row_facts {A : Anch} (hS : Std A 4) (ha : A.asn = true) (hA : �
   obtain ⟨w, c0, cs, e, hk⟩ := ker_row hT.1 r1 hr o
   rw [e] at hrow
   have hws := hok _ _ _ _ hrow
-  obtain ⟨⟨fw, hwb⟩, hv, a1, a2⟩ := ws_spec hA hS.N hp hws hW
-  have hx1 : val x ^ 2 ≤ 16 := hx.trans (by simp only [xMax, ↓reduceIte]; norm_num)
+  obtain ⟨⟨fw, hwb⟩, hv, a1, a2⟩ := ws_spec hA hS.le (hS.N ▸ hp) hws hW
+  have hx1 : val x ^ 2 ≤ 65536 := hx.trans (by simp only [xMax, ↓reduceIte]; norm_num)
   obtain ⟨ft, et⟩ := red_t fx hx1 fw hwb
   refine ⟨p, w, c0, cs, _, hrow, hk, rowR_ge hW, hv, _, ft, et, a1, ?_⟩
   rw [ha] at a2
   exact a2
 
 /-- **The faithful kernel.** -/
-theorem ker_acos {A : Anch} (hS : Std A 4) (ha : A.asn = true) (hA : ∀ p < A.N, A.ok p = true) {D : ℕ}
-    (hD : 0 < D) {T : List (BitVec 32)} {U : Option (List (BitVec 32))}
+theorem ker_acos {A : Anch} (hS : Std A) (ha : A.asn = true) (hA : ∀ p < A.N, A.ok p = true) {D : ℕ}
+    (hD : 0 < D) {T : List (BitVec 32)} {U : Hi}
     (hT : TabOK true (rowOKc A D) T U) {x : Binary32} (fx : Fin32 x) (h1 : |val x| ≤ 1)
-    (hx : val x ^ 2 ≤ xMax true) : NearS D (Real.arccos (val x)) (ker true 4 T U .acos x) := by
+    (hx : val x ^ 2 ≤ xMax true) : NearS D (Real.arccos (val x)) (ker true T U .acos x) := by
   obtain ⟨p, w, c0, cs, t, hrow, hk, hR, hv, τ, ft, et, a1, a2⟩ := row_facts hS ha hA hT
     (fun p w c0 ws h => by simp only [rowOKc, Bool.and_eq_true] at h; exact h.1) fx hx .acos
   rw [hk]
@@ -319,7 +320,7 @@ theorem ker_acos {A : Anch} (hS : Std A 4) (ha : A.asn = true) (hA : ∀ p < A.N
   have hE0 := eQ_nonneg hT0 ((abs_nonneg _).trans hMg) ((abs_nonneg _).trans hqe)
   generalize Q.mag = M at *
   generalize Q.e = e at *
-  have hT' : (T : ℝ) ≤ 32 := by exact_mod_cast hTt
+  have hT' : (T : ℝ) ≤ 2048 := by exact_mod_cast hTt
   have hM' : (M : ℝ) + e ≤ 64 := by exact_mod_cast hM
   obtain ⟨fm, k⟩ := mq_err fx (h1.trans (by norm_num)) ft hT' a1 et hMg hqe hM'
   generalize eQ T M e = E at *
@@ -398,10 +399,10 @@ theorem ker_acos {A : Anch} (hS : Std A 4) (ha : A.asn = true) (hA : ∀ p < A.N
   exact (mul_le_mul_of_nonneg_right key hD'.le).trans (hE'.trans low)
 
 /-- **The kernel of the lower tiers.** -/
-theorem ker_acosLow {A : Anch} (hS : Std A 4) (ha : A.asn = true) (hA : ∀ p < A.N, A.ok p = true)
-    {D : ℕ} (hD : 0 < D) {T : List (BitVec 32)} {U : Option (List (BitVec 32))}
+theorem ker_acosLow {A : Anch} (hS : Std A) (ha : A.asn = true) (hA : ∀ p < A.N, A.ok p = true)
+    {D : ℕ} (hD : 0 < D) {T : List (BitVec 32)} {U : Hi}
     (hT : TabOK true (rowOKl A D) T U) {x : Binary32} (fx : Fin32 x)
-    (hx : val x ^ 2 ≤ xMax true) : NearF D (Real.arccos (val x)) x (ker true 4 T U .acosLow x) := by
+    (hx : val x ^ 2 ≤ xMax true) : NearF D (Real.arccos (val x)) x (ker true T U .acosLow x) := by
   obtain ⟨p, w, c0, cs, t, hrow, hk, hR, hv, τ, ft, et, a1, a2⟩ := row_facts hS ha hA hT
     (fun p w c0 ws h => by simp only [rowOKl, Bool.and_eq_true] at h; exact h.1) fx hx .acosLow
   rw [hk]
@@ -424,7 +425,7 @@ theorem ker_acosLow {A : Anch} (hS : Std A 4) (ha : A.asn = true) (hA : ∀ p < 
   have hqe := hQo.2.2.2.1
   generalize Q.mag = M at *
   generalize Q.e = e at *
-  have hT' : (T : ℝ) ≤ 32 := by exact_mod_cast hTt
+  have hT' : (T : ℝ) ≤ 2048 := by exact_mod_cast hTt
   have hM' : (M : ℝ) + e ≤ 64 := by exact_mod_cast hM
   have hT0 : (0 : ℝ) ≤ T := (abs_nonneg _).trans a1
   have hM0 : (0 : ℝ) ≤ M := (abs_nonneg _).trans hMg
@@ -574,17 +575,62 @@ theorem NearF.within {D : ℕ} (hD : 0 < D) {p : ℕ} (hp : 2 ^ 24 / (D : ℝ) +
 
 /-! ## The function -/
 
-/-- The whole function around a kernel, from `|x| = 0`. -/
-private theorem acos_shell {T : List (BitVec 32)} {U : Option (List (BitVec 32))} {o : Out} {p : ℤ}
+/-- `2^-26`. -/
+def wLoC : BitVec 32 := 0x32800000#32
+
+/-- `arccos x` rounds to `RN(π/2)` for a small `x`. -/
+private theorem tiny_acos {p : ℤ} (hp : 0 ≤ p) {slow : Fn1} (hs : AcosSpec32 slow.run p) :
+    AcosSpec32 (restF wLoC (.f32 0x3fc90fdb) slow) p := by
+  obtain ⟨s1, s2⟩ := hs
+  have ho := fun x => restF_eq (lo := wLoC) (by decide) (by decide) (.f32 0x3fc90fdb) slow x
+  have wa : wordAbs32 wLoC.toNat = 1 / 2 ^ 26 := by
+    change wordAbs32 0x32800000 = _; unfold wordAbs32; norm_num
+  refine ⟨fun x fx hx1 => ?_, fun x hx => ?_⟩
+  · rcases ho x with ⟨-, h, e⟩ | e
+    · rw [wa] at h
+      rw [e]
+      refine ⟨hi_spec.1, ulp_weaken hp ?_⟩
+      change |val (word 0x3fc90fdb) - _| ≤ _
+      have c1 := pi_near.1
+      have a := Mathri.Real.arcsin_sub_le (t := val x) (h.trans (by norm_num))
+      have hf := Real.arccos_eq_pi_div_two_sub_arcsin (val x)
+      have h4 : |val x| ^ 3 ≤ |val x| * (1 / 2 ^ 26) := by
+        have h5 : |val x| ^ 2 ≤ 1 / 2 ^ 26 := by
+          have := pow_le_pow_left₀ (abs_nonneg (val x)) h.le 2
+          norm_num at this ⊢; linarith only [this]
+        rw [pow_succ']; exact mul_le_mul_of_nonneg_left h5 (abs_nonneg _)
+      have g := ulp_ge_pow (E := 0) (v := Real.arccos (val x)) (by
+        rw [zpow_zero, abs_of_nonneg (Real.arccos_nonneg _), hf]
+        have := (abs_le.1 a).2
+        have := Real.pi_gt_three
+        have := le_abs_self (val x)
+        norm_num at h h4
+        linarith only [‹Real.arcsin (val x) - val x ≤ _›, h4, ‹3 < Real.pi›, ‹val x ≤ |val x|›, h])
+      have t1 := abs_add_le (val (word 0x3fc90fdb) - Real.pi / 2)
+        (Real.arcsin (val x) - val x + val x)
+      have t2 := abs_add_le (Real.arcsin (val x) - val x) (val x)
+      rw [zpow_zero, one_mul, hf]
+      rw [hf] at g
+      rw [show val (word 0x3fc90fdb) - (Real.pi / 2 - Real.arcsin (val x)) =
+        val (word 0x3fc90fdb) - Real.pi / 2 + (Real.arcsin (val x) - val x + val x) by ring]
+      norm_num at g h h4 c1
+      linarith only [t1, t2, a, h, h4, c1, g]
+    · rw [e]; exact s1 x fx hx1
+  · rw [(ho x).resolve_left fun h => hx ⟨h.1, by
+      have := h.2.1; rw [wa] at this; norm_num at this; linarith only [this]⟩]
+    exact s2 x hx
+
+/-- The whole function around a kernel. -/
+private theorem acos_shell {T : List (BitVec 32)} {U : Hi} {o : Out} {p : ℤ}
     (hp : 0 ≤ p)
     (hk : ∀ x : Binary32, Fin32 x → |val x| ≤ 1 → val x ^ 2 ≤ xMax true →
-      Fin32 (ker true 4 T U o x) ∧
-        |val (ker true 4 T U o x) - Real.arccos (val x)| ≤ 2 ^ p * ulp (Real.arccos (val x)))
-    {slow : Fn1} (hs : AcosSpec32 slow.run 0) (cold name : String) :
-    AcosSpec32 (fn 0#32 wHiS true 4 T U o slow cold name).run p := by
-  obtain ⟨s1, s2⟩ := hs
-  have hr := fun x => fn_run 0#32 wHiS true 4 T U o slow cold name x
-  have sh := fun x => shell (lo := 0#32) (hi := wHiS) (by decide) x
+      Fin32 (ker true T U o x) ∧
+        |val (ker true T U o x) - Real.arccos (val x)| ≤ 2 ^ p * ulp (Real.arccos (val x)))
+    {slow : Fn1} (hs : AcosSpec32 slow.run p) (cold name : String) :
+    AcosSpec32 (fn wLoC wHiS true T U o (.f32 0x3fc90fdb) slow cold name).run p := by
+  obtain ⟨s1, s2⟩ := tiny_acos hp hs
+  have hr := fun x => fn_run wLoC wHiS true T U o (.f32 0x3fc90fdb) slow cold name x
+  have sh := fun x => shell (lo := wLoC) (hi := wHiS) (by decide) x
   have hv : ∀ x : Binary32, ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x3f7f7000 →
       Fin32 x ∧ |val x| < 4087 / 4096 := fun x h => by
     have fx : Fin32 x := fin_of_magword (by omega)
@@ -594,27 +640,27 @@ private theorem acos_shell {T : List (BitVec 32)} {U : Option (List (BitVec 32))
     split_ifs with h
     · obtain ⟨-, h2⟩ := hv x ((sh x).1 h).2
       exact hk x fx h1 (sq_le h2 (by simp only [xMax, ↓reduceIte]; norm_num))
-    · exact ⟨(s1 x fx h1).1, ulp_weaken hp (s1 x fx h1).2⟩
+    · exact s1 x fx h1
   · rw [hr, ite_eq_right fun h => ?_]
     · exact s2 x hx
     · obtain ⟨fx, h2⟩ := hv x ((sh x).1 h).2
       exact hx ⟨fx, by linarith only [h2]⟩
 
 /-- **`acosf_p0`.** -/
-theorem acos_spec {A : Anch} (hS : Std A 4) (ha : A.asn = true) (hA : ∀ p < A.N, A.ok p = true) {D : ℕ}
-    (hD : 2 ^ 25 ≤ D) {T : List (BitVec 32)} {U : Option (List (BitVec 32))}
+theorem acos_spec {A : Anch} (hS : Std A) (ha : A.asn = true) (hA : ∀ p < A.N, A.ok p = true) {D : ℕ}
+    (hD : 2 ^ 25 ≤ D) {T : List (BitVec 32)} {U : Hi}
     (hT : TabOK true (rowOKc A D) T U) {slow : Fn1} (hs : AcosSpec32 slow.run 0) (cold name : String) :
-    AcosSpec32 (fn 0#32 wHiS true 4 T U .acos slow cold name).run 0 :=
+    AcosSpec32 (fn wLoC wHiS true T U .acos (.f32 0x3fc90fdb) slow cold name).run 0 :=
   acos_shell le_rfl (fun x fx h1 hx => by
     rw [zpow_zero, one_mul]
     exact (ker_acos hS ha hA (lt_of_lt_of_le (by norm_num) hD) hT fx h1 hx).faithful hD (f_le _)) hs _ _
 
 /-- **The lower tiers of `acosf`.** -/
-theorem acosLow_spec {A : Anch} (hS : Std A 4) (ha : A.asn = true) (hA : ∀ p < A.N, A.ok p = true)
+theorem acosLow_spec {A : Anch} (hS : Std A) (ha : A.asn = true) (hA : ∀ p < A.N, A.ok p = true)
     {D p : ℕ} (hD : 0 < D) (hp : 2 ^ 24 / (D : ℝ) + 3 ≤ 2 ^ p) {T : List (BitVec 32)}
-    {U : Option (List (BitVec 32))} (hT : TabOK true (rowOKl A D) T U) {slow : Fn1}
-    (hs : AcosSpec32 slow.run 0) (cold name : String) :
-    AcosSpec32 (fn 0#32 wHiS true 4 T U .acosLow slow cold name).run p :=
+    {U : Hi} (hT : TabOK true (rowOKl A D) T U) {slow : Fn1}
+    (hs : AcosSpec32 slow.run p) (cold name : String) :
+    AcosSpec32 (fn wLoC wHiS true T U .acosLow (.f32 0x3fc90fdb) slow cold name).run p :=
   acos_shell (by positivity) (fun x fx _ hx =>
     (ker_acosLow hS ha hA hD hT fx hx).within hD hp fx (f_le _)) hs _ _
 
