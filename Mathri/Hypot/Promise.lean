@@ -120,7 +120,9 @@ def hypotfIn : InFamily IR.Fn2I where
    when sqrt(x^2 + y^2) is a binary32; hi = +inf above the largest finite value); an infinite input
    gives [+inf, +inf] (with a NaN too), else a NaN gives [NaN, NaN]; two zeros give [+0, +0]."
 
-def ofHypotfIn (c : CertifiedHypotfIn) : InImpl hypotfIn := ⟨c.fn, c.theorem_, none, c.sound, none⟩
+/-- The interval `hypotf` with FMA, and its FMA-free variant. -/
+def ofHypotfIn (c n : CertifiedHypotfIn) : InImpl hypotfIn :=
+  ⟨c.fn, c.theorem_, none, c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
 
 /-- The interval version of `hypot`. -/
 def hypotIn : InFamily IR.Fn2DI where

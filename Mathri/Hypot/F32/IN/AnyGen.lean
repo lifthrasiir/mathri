@@ -53,6 +53,26 @@ def certified : CertifiedHypotfIn where
   theorem_ := "Mathri.Hypot.F32.IN.AnyGen.certified"
   sound := fn.runM_nearest ▸ spec .nearest
 
+/-- The program without FMA: the exact residual in every mode. The fast path uses no FMA either, but its
+steps on words lose there: GCC splits every comparison of a 256-bit integer vector into scalars on an x86
+with AVX and no AVX2. -/
+def certifiedNoFma : CertifiedHypotfIn where
+  fn := slowFn
+  theorem_ := "Mathri.Hypot.F32.IN.AnyGen.certifiedNoFma"
+  sound := slowFn.runM_nearest ▸ slowSpec .nearest
+
+/-- `mathri_hypotf_in` without FMA in every rounding mode. -/
+def anyNoFma : AnyModeIn where
+  F := hypotfIn
+  onRun f := HypotSpec32In f
+  promise_iff f := by
+    show HypotSpec32In f.run ↔ HypotSpec32In (f.runM .nearest)
+    rw [f.runM_nearest]
+  fn := slowFn
+  implThm := "Mathri.Hypot.F32.IN.AnyGen.certifiedNoFma"
+  anyMode := slowSpec
+  theorem_ := "Mathri.Hypot.F32.IN.AnyGen.slowSpec"
+
 /-- `mathri_hypotf_in` in every rounding mode. -/
 def any : AnyModeIn where
   F := hypotfIn
