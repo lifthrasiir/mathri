@@ -1,6 +1,7 @@
 /-
 `mathri_sinh_in`, the strict enclosure of the binary64 `sinh`: the kernel of `mathri_sinh_cr`'s first
-stage with the neighbour test (`Mathri.Sinh.sinhInQFn`), and `Mathri.Sinh.F64.IN.Inst.sinh_in` as the slow
+stage with the neighbour test (`Mathri.Sinh.sinhInQFn`), a polynomial with that test below `1/16`
+(`Mathri.Sinh.smallInFn`), and `Mathri.Sinh.F64.IN.Inst.sinh_in` as the slow
 path, which alone needs the axiom `Mathri.TMD.sinh_in_tmd`.
 -/
 module
@@ -8,6 +9,7 @@ module
 public import Mathri.Exp2.F64.CR.QuickHData
 public import Mathri.Sinh.F64.IN.Hyp
 public import Mathri.Sinh.F64.IN.Inst
+public import Mathri.Sinh.F64.Small
 
 @[expose] public section
 
@@ -15,9 +17,13 @@ namespace Mathri.Sinh.F64.IN.GenSinh
 
 open Mathri.Sinh Mathri.Exp2.F64.CR
 
+/-- The program from `1/16` up. -/
+def main : Mathri.IR.Fn1DI := sinhInQFn QuickHData.H512 Inst.sinh_in.fn "sinh_in_full" "mathri_sinh_in"
+
 def certified : CertifiedSinhIn where
-  fn := sinhInQFn QuickHData.H512 Inst.sinh_in.fn "sinh_in_full" "mathri_sinh_in"
+  fn := smallInFn false wQuickLoS wQuickHiH main Inst.sinh_in.fn "sinh_in_full" "mathri_sinh_in"
   theorem_ := "Mathri.Sinh.F64.IN.GenSinh.certified"
-  sound := sinhInQFn_spec QuickHData.tabOK QuickHData.shortOK Inst.sinh_in.sound _ _
+  sound := smallSinhIn_spec (sinhInQFn_spec QuickHData.tabOK QuickHData.shortOK Inst.sinh_in.sound _ _)
+    Inst.sinh_in.sound _ _
 
 end Mathri.Sinh.F64.IN.GenSinh

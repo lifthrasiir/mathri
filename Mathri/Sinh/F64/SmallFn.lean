@@ -1,0 +1,104 @@
+/-
+A path for small arguments, `2^-20 ≤ |x| < 1/16`, in front of which the `sinh` and `tanh` programs on
+tables leave them: the polynomials of `mathri_sinh_cr` and `mathri_tanh_cr` (`Mathri.Sinh.shPolyCRF`,
+`thPolyCRF`) on the signed `x`, `x + n ≈ f(x)` with `|n| ≤ 0.35·|x|³`.
+
+    if the table's range:  main(x)
+    else if 2^-20 ≤ |x| < 1/16:  x + n                  (`…_p0` and below)
+                                 the neighbour test on x + (n ∓ w)        (`…_in`)
+    else slow(x)
+
+`main` is a whole program that tests its range again, which the C compiler sees; so nothing of its
+proof is repeated here.
+-/
+module
+
+public import Mathri.F64.NbrIR
+public import Mathri.Sinh.F64.CR.SinhFastFn
+public import Mathri.Sinh.F64.CR.TanhFastPoly
+public import Mathri.Exp2.F64.CR.QuickFn
+
+@[expose] public section
+
+namespace Mathri.Sinh
+
+open Mathri.IR Mathri.F64 Mathri.Exp2 FloatLib.Floats
+
+/-- The word of `2^-20`. -/
+def wSmallLo : BitVec 64 := 0x3eb0000000000000#64
+/-- The word of `1/16`. -/
+def wSmallHi : BitVec 64 := 0x3fb0000000000000#64
+/-- `53·2^52 + δ·2^53` for `δ = 16/512`. -/
+def wNbrS : BitVec 64 := 0x0351000000000000#64
+
+/-! ## The polynomials -/
+
+/-- `n` for `sinh`. -/
+def shSmallF (x : Binary64) : Binary64 :=
+  let z := x * x
+  x * z * (d64 wS3d + z * (d64 wS5d + z * (d64 wS7d + z * d64 wS9d)))
+
+/-- `n` for `tanh`. -/
+def thSmallF (x : Binary64) : Binary64 :=
+  let z := x * x
+  let h13 := ExecFloat.Binary.fma z (d64 wTC15) (d64 wTC13)
+  let h11 := ExecFloat.Binary.fma z h13 (d64 wTC11)
+  let h9 := ExecFloat.Binary.fma z h11 (d64 wTC9)
+  let h7 := ExecFloat.Binary.fma z h9 (d64 wTC7)
+  let h5 := ExecFloat.Binary.fma z h7 (d64 wTC5)
+  let h3 := ExecFloat.Binary.fma z h5 (d64 wTC3)
+  x * (z * h3)
+
+/-- `n` of one of them, then `k` on `[n, z, x]`. -/
+def smallIR (tanh : Bool) {τ : Ty} (k : Exp [.f64, .f64, .f64] τ) : Exp [.f64] τ :=
+  -- z: [z, x]
+  .let_ (.mul64 (v# 0) (v# 0))
+  -- n: [n, z, x]
+  (.let_ (if tanh then
+      .mul64 (v# 1) (.mul64 (v# 0) (.fma64 (v# 0) (.fma64 (v# 0) (.fma64 (v# 0) (.fma64 (v# 0)
+        (.fma64 (v# 0) (.fma64 (v# 0) (.f64 wTC15) (.f64 wTC13)) (.f64 wTC11)) (.f64 wTC9))
+          (.f64 wTC7)) (.f64 wTC5)) (.f64 wTC3)))
+    else
+      .mul64 (.mul64 (v# 1) (v# 0)) (.add64 (.f64 wS3d) (.mul64 (v# 0) (.add64 (.f64 wS5d)
+        (.mul64 (v# 0) (.add64 (.f64 wS7d) (.mul64 (v# 0) (.f64 wS9d))))))))
+    k)
+
+/-- `n`. -/
+def smallN (tanh : Bool) (x : Binary64) : Binary64 := if tanh then thSmallF x else shSmallF x
+
+/-! ## The programs -/
+
+/-- `main` on `lo ≤ |x| < hi`, the polynomial below, `slow` elsewhere. -/
+def smallFn (tanh : Bool) (lo hi : BitVec 64) (main slow : Fn1D) (slowName name : String) : Fn1D :=
+  ⟨name, quickShellIR lo hi main.body (quickShellIR wSmallLo wSmallHi
+    (smallIR tanh (.add64 (v# 2) (v# 0))) (slow.cold slowName (v# 0)))⟩
+
+/-- The same for an interval program. -/
+def smallInFn (tanh : Bool) (lo hi : BitVec 64) (main slow : Fn1DI) (slowName name : String) :
+    Fn1DI :=
+  ⟨name, quickShellIR lo hi main.body (quickShellIR wSmallLo wSmallHi
+    (smallIR tanh (nbrABIR wNbrS (.succ (.succ .zero)) (.succ (.succ .zero)) .zero
+      (slow.cold slowName (v# 5)))) (slow.cold slowName (v# 0)))⟩
+
+theorem smallFn_run (tanh : Bool) (lo hi : BitVec 64) (main slow : Fn1D) (slowName name : String)
+    (x : Binary64) : (smallFn tanh lo hi main slow slowName name).run x =
+      quickShellF lo hi main.run
+        (quickShellF wSmallLo wSmallHi (fun x => x + smallN tanh x) slow.run) x := by
+  unfold smallFn quickShellIR smallIR quickShellF Fn1D.cold Fn1D.run Exp.eval smallN
+  cases tanh <;>
+    simp only [Exp.evalP, Env.get, Env.pushT, List.reverseAux, decide_eq_true_eq, Bool.false_eq_true,
+      ite_false, ite_true] <;> rfl
+
+theorem smallInFn_run (tanh : Bool) (lo hi : BitVec 64) (main slow : Fn1DI) (slowName name : String)
+    (x : Binary64) : (smallInFn tanh lo hi main slow slowName name).run x =
+      quickShellF lo hi main.run (quickShellF wSmallLo wSmallHi
+        (fun x => nbrSelS (nbrAB wNbrS x x (smallN tanh x)) (slow.run x)) slow.run) x := by
+  unfold smallInFn quickShellIR smallIR quickShellF Fn1DI.run smallN
+  cases tanh <;>
+    simp only [Exp.eval, Exp.evalP, Env.get, decide_eq_true_eq, Bool.false_eq_true,
+      ite_false, ite_true] <;> split_ifs <;>
+    first
+    | rfl
+    | (rw [nbrABIR_eval (z := slow.run x) wNbrS _ _ _ _ (fun a b c => rfl)]; rfl)
+
+end Mathri.Sinh
