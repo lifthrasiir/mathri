@@ -38,15 +38,16 @@ def InCell (n : ℕ) (a : Binary64) (v : ℝ) : Prop :=
 theorem maxR_ge : (2 : ℝ) ^ 127 ≤ F32.maxR := by
   rw [F32.maxR, F32.posMax_eq]; norm_num
 
-/-- **The kernel or the exception lies in the cell.** -/
-theorem pick_cell {D : ℝ → Prop} {F : ℝ → ℝ} {X near : List (ℕ × ℕ)} (hax : FCell D F near)
-    (hX : excOK X near = true) (hC : excCover near X = true) {x : Binary32}
-    (hx : F32.Fin32 x) (hD : D (F32.val x)) (hF0 : 0 < F (F32.val x)) (hF1 : F (F32.val x) ≤ 2 ^ 126)
-    {y : Binary64} (hy : Fin64 y) (he : |val y - F (F32.val x)| ≤ 1 / 2 ^ 50 * F (F32.val x)) :
-    ∃ n, InCell n (pick X (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) y) (F (F32.val x)) := by
+/-- **The kernel or the exception lies in the cell**, for a kernel within `ε·v` of `v` and an input
+that is listed or whose cell holds every real within `ε·v` of `v`. -/
+theorem pick_cell_eps {X near : List (ℕ × ℕ)} {x : Binary32} {v ε : ℝ} (hε0 : 0 ≤ ε) (hε1 : ε ≤ 1)
+    (hc : match near.lookup (ExecFloat.Binary.toNatBits x) with
+      | some n => F32.g25 n < v ∧ v < F32.g25 (n + 1)
+      | none => ∃ n : ℕ, F32.g25 n < v - ε * v ∧ v + ε * v < F32.g25 (n + 1))
+    (hX : excOK X near = true) (hC : excCover near X = true) (hF0 : 0 < v) (hF1 : v ≤ 2 ^ 126)
+    {y : Binary64} (hy : Fin64 y) (he : |val y - v| ≤ ε * v) :
+    ∃ n, InCell n (pick X (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) y) v := by
   have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := F32.bits32_lt x
-  have hc := hax x hx hD
-  set v := F (F32.val x)
   unfold pick
   cases hL : cpLook X (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) with
   | some z =>
@@ -83,12 +84,20 @@ theorem pick_cell {D : ℝ → Prop} {F : ℝ → ℝ} {X near : List (ℕ × �
     rw [hl] at hc
     obtain ⟨n, h1, h2⟩ := hc
     obtain ⟨hy1, hy2⟩ := abs_le.1 he
-    have hsm : 0 ≤ 1 / 2 ^ 50 * v := by positivity
-    have hsm' : 1 / 2 ^ 50 * v ≤ v := mul_le_of_le_one_left hF0.le (by norm_num)
+    have hsm : 0 ≤ ε * v := mul_nonneg hε0 hF0.le
+    have hsm' : ε * v ≤ v := mul_le_of_le_one_left hF0.le hε1
     have hm := maxR_ge
     have e : (2 : ℝ) ^ 127 = 2 * 2 ^ 126 := by norm_num
     exact ⟨n, hy, by linarith only [hy1, h1], by linarith only [hy2, h2],
       by linarith only [hy2, hsm', hF1, hm, e], by linarith only [h1, hsm], by linarith only [h2, hsm]⟩
+
+/-- `pick_cell_eps` on an axiom. -/
+theorem pick_cell {D : ℝ → Prop} {F : ℝ → ℝ} {X near : List (ℕ × ℕ)} (hax : FCell D F near)
+    (hX : excOK X near = true) (hC : excCover near X = true) {x : Binary32}
+    (hx : F32.Fin32 x) (hD : D (F32.val x)) (hF0 : 0 < F (F32.val x)) (hF1 : F (F32.val x) ≤ 2 ^ 126)
+    {y : Binary64} (hy : Fin64 y) (he : |val y - F (F32.val x)| ≤ 1 / 2 ^ 50 * F (F32.val x)) :
+    ∃ n, InCell n (pick X (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) y) (F (F32.val x)) :=
+  pick_cell_eps (by positivity) (by norm_num) (hax x hx hD) hX hC hF0 hF1 hy he
 
 /-- `y < c` on a constant. -/
 theorem lt_const {y : Binary64} (hy : Fin64 y) {w : ℕ} {q : ℚ} (h : decodes w q = true) :

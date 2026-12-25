@@ -101,7 +101,7 @@ def excCover (near X : List (ℕ × ℕ)) : Bool :=
 
 /-! ## The cells below `2^-149` -/
 
-private theorem g25_le2 {n : ℕ} (h : n ≤ 2) : F32.g25 n ≤ 2 ^ (-149 : ℤ) := by
+theorem g25_le2 {n : ℕ} (h : n ≤ 2) : F32.g25 n ≤ 2 ^ (-149 : ℤ) := by
   unfold F32.g25
   rw [ite_eq_left (by omega)]
   have : (n : ℝ) ≤ 2 := by exact_mod_cast h
@@ -109,7 +109,7 @@ private theorem g25_le2 {n : ℕ} (h : n ≤ 2) : F32.g25 n ≤ 2 ^ (-149 : ℤ)
         mul_le_mul_of_nonneg_right this (by positivity)
     _ = 2 ^ (-149 : ℤ) := by norm_num
 
-private theorem g25_ge2 {n : ℕ} (h : 2 ≤ n) : (2 : ℝ) ^ (-149 : ℤ) ≤ F32.g25 n := by
+theorem g25_ge2 {n : ℕ} (h : 2 ≤ n) : (2 : ℝ) ^ (-149 : ℤ) ≤ F32.g25 n := by
   unfold F32.g25
   by_cases hn : n < 2 ^ 24
   · rw [ite_eq_left hn]
