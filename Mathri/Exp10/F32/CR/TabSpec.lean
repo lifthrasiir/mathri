@@ -56,24 +56,24 @@ def kIR : Exp [.u32, .f32] .f64 :=
 theorem kIR_evalM (m : Mode) (ux : BitVec 32) (x : Binary32) :
     kIR.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) = kF m x := (rfl)
 
-private theorem c32 : F32.Fin32 (f32w wC32) ∧ F32.val (f32w wC32) = 1741647 / 524288 := by
+theorem c32 : F32.Fin32 (f32w wC32) ∧ F32.val (f32w wC32) = 1741647 / 524288 := by
   obtain ⟨h1, h2⟩ := F32.of_decodes (w := wC32) (q := 1741647 / 524288) (by decide +kernel)
   exact ⟨h1, h2.trans (by push_cast; norm_num)⟩
 
-private theorem l64 : Fin64 (f64w wL64) ∧
+theorem l64 : Fin64 (f64w wL64) ∧
     val (f64w wL64) = 5422874305198591 / 18014398509481984 := by
   obtain ⟨h1, h2⟩ := of_decodes (w := wL64) (q := 5422874305198591 / 18014398509481984)
     (by decide +kernel)
   exact ⟨h1, h2.trans (by push_cast; norm_num)⟩
 
-private theorem l10_bounds : 23 / 10 ≤ Real.log 10 ∧ Real.log 10 ≤ 2303 / 1000 := by
+theorem l10_bounds : 23 / 10 ≤ Real.log 10 ∧ Real.log 10 ≤ 2303 / 1000 := by
   obtain ⟨h1, h2⟩ := ln10_mem
   have n1 : (23 / 10 : ℝ) ≤ (ln10Lo : ℚ) := by unfold ln10Lo; push_cast; norm_num
   have n2 : ((ln10Hi : ℚ) : ℝ) ≤ 2303 / 1000 := by unfold ln10Hi; push_cast; norm_num
   exact ⟨n1.trans h1, h2.trans n2⟩
 
 /-- `log 2 - log 10·L64`. -/
-private theorem l64_ln : |Real.log 2 - Real.log 10 * (5422874305198591 / 18014398509481984)| ≤
+theorem l64_ln : |Real.log 2 - Real.log 10 * (5422874305198591 / 18014398509481984)| ≤
     291 / 10000 / 2 ^ 52 := by
   obtain ⟨h1, h2⟩ := Mathri.Real.ln2_mem
   obtain ⟨t1, t2⟩ := ln10_mem

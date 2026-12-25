@@ -54,17 +54,17 @@ def kIR : Exp [.u32, .f32] .f64 :=
 theorem kIR_evalM (m : Mode) (ux : BitVec 32) (x : Binary32) :
     kIR.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) = kF m x := (rfl)
 
-private theorem c32 : F32.Fin32 (f32w wC32) ∧ F32.val (f32w wC32) = 12102203 / 8388608 := by
+theorem c32 : F32.Fin32 (f32w wC32) ∧ F32.val (f32w wC32) = 12102203 / 8388608 := by
   obtain ⟨h1, h2⟩ := F32.of_decodes (w := wC32) (q := 12102203 / 8388608) (by decide +kernel)
   exact ⟨h1, h2.trans (by push_cast; norm_num)⟩
 
-private theorem c64 : Fin64 (f64w wC64) ∧ val (f64w wC64) = 3248660424278399 / 2251799813685248 := by
+theorem c64 : Fin64 (f64w wC64) ∧ val (f64w wC64) = 3248660424278399 / 2251799813685248 := by
   obtain ⟨h1, h2⟩ := of_decodes (w := wC64) (q := 3248660424278399 / 2251799813685248)
     (by decide +kernel)
   exact ⟨h1, h2.trans (by push_cast; norm_num)⟩
 
 /-- `C64·log 2` is within `1.43e-17` of 1. -/
-private theorem c64_ln2 :
+theorem c64_ln2 :
     |(3248660424278399 / 2251799813685248 : ℝ) * Real.log 2 - 1| ≤ 65 / 1000 / 2 ^ 52 := by
   obtain ⟨h1, h2⟩ := Mathri.Real.ln2_mem
   have a1 := mul_le_mul_of_nonneg_left h1 (by norm_num : (0 : ℝ) ≤ 3248660424278399 / 2251799813685248)
