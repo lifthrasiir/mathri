@@ -596,7 +596,6 @@ public import Mathri.Exp.F32.IN.GenTab
 public import Mathri.Exp.F32.IN.NoFma
 public import Mathri.Exp10.F32.IN.Gen
 public import Mathri.Exp10.F32.IN.GenTab
-public import Mathri.Exp10.F32.IN.NoFma
 public import Mathri.Exp2m1.F32.IN.Gen
 public import Mathri.Exp10m1.F32.IN.Gen
 public import Mathri.Expm1.F32.IN.Gen
@@ -2680,7 +2679,7 @@ structure InFam where
 def inFams : List InFam :=
   [⟨Exp2.exp2fIn, Exp2.ofExp2fInCell Exp2.F32.IN.GenTab.certified Exp2.F32.IN.NoFma.certified⟩,
    ⟨Exp.expfIn, Exp.ofExpfInCell Exp.F32.IN.GenTab.certified Exp.F32.IN.NoFma.certified⟩,
-   ⟨Exp10.exp10fIn, Exp10.ofExp10fInCell Exp10.F32.IN.GenTab.certified Exp10.F32.IN.NoFma.certified⟩,
+   ⟨Exp10.exp10fIn, Exp10.ofExp10fInCell Exp10.F32.IN.GenTab.certified Exp10.F32.IN.Gen.noFma⟩,
    ⟨Exp2m1.exp2m1fIn, Exp2m1.ofExp2m1fInCell Exp2m1.F32.IN.Gen.certified Exp2m1.F32.IN.Gen.noFma⟩,
    ⟨Exp10m1.exp10m1fIn,
      Exp10m1.ofExp10m1fInCell Exp10m1.F32.IN.Gen.certified Exp10m1.F32.IN.Gen.noFma⟩,
@@ -3618,7 +3617,7 @@ def anyModesIn : List AnyModeIn :=
    Expm1.F32.IN.Gen.any, Expm1.F32.IN.Gen.anyNoFma,
    Exp10m1.F32.IN.Gen.any, Exp10m1.F32.IN.Gen.anyNoFma,
    Exp2m1.F32.IN.Gen.any, Exp2m1.F32.IN.Gen.anyNoFma,
-   Exp10.F32.IN.GenTab.any, Exp10.F32.IN.NoFma.any,
+   Exp10.F32.IN.GenTab.any, Exp10.F32.IN.Gen.anyNoFma,
    Log10.F32.IN.Gen.any, Log10.F32.IN.Inst.anyNoFma,
    Log10p1.F32.IN.Gen.any, Log10p1.F32.IN.NoFma.any,
    Log1p.F32.IN.Gen.any, Log1p.F32.IN.NoFma.any,

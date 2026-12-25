@@ -155,7 +155,7 @@ def endsIR64 {Γ : List Ty} : Exp (.u64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
           (.tcons (.ofBits64 (.iadd (v# 2) (.isub (v# 1) (v# 0)))) .tnil))))
       (.tcons (.ofBits64 (.isub (v# 0) (.word 1#64))) (.tcons (v# 2) .tnil)))
 
-private theorem endsIR64_eval {Γ : List Ty} (c : Binary64) (e : BitVec 64) (ρ : Env Γ) :
+theorem endsIR64_eval {Γ : List Ty} (c : Binary64) (e : BitVec 64) (ρ : Env Γ) :
     endsIR64.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons e (.cons c ρ)) =
       ((endsF c e).1, (endsF c e).2, ()) := by
   simp only [endsIR64, endsF, Exp.evalP, Env.get, decide_eq_true_eq]

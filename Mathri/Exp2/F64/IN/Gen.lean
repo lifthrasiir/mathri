@@ -8,6 +8,7 @@ needs the axiom `Mathri.TMD.exp2_in_tmd` (`Mathri.Exp2.e64InFn_spec`): the kerne
 -/
 module
 
+public import Mathri.Exp2.F64.TinyRest
 public import Mathri.Exp2.F64.CR.QuickData
 public import Mathri.Exp2.F64.Inst
 public import Mathri.Exp2.F64.IN.Quick
@@ -45,9 +46,11 @@ def full : CertifiedExp2In where
 
 /-- The enclosure. -/
 def certified : CertifiedExp2In where
-  fn := quickInFn CR.QuickData.C CR.QuickData.T512 full.fn "exp2_in_full" "mathri_exp2_in"
+  fn := quickInFn CR.QuickData.C CR.QuickData.T512 full.fn "exp2_in_full"
+    (Mathri.Exp2.tinyIn Mathri.Exp2.wTinyI2 full.fn "exp2_in_rest") "mathri_exp2_in"
   theorem_ := "Mathri.Exp2.F64.IN.Gen.certified"
-  sound := quickInFn_spec CR.QuickData.inst full.sound _ _
+  sound := quickInFn_spec CR.QuickData.inst full.sound
+    (Mathri.Exp2.tinyIn_spec full.sound _) _ _
 
 /-- The FMA-free variant: the kernel of `mathri_exp2_p0`'s FMA-free variant. -/
 def inNoFma : CertifiedExp2In where

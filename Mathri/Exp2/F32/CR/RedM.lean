@@ -13,6 +13,8 @@ module
 public import Mathri.F64.Mode
 public import Mathri.IR.Mode
 import Mathri.F32.Bits
+import Mathri.F32.Decode
+import Mathri.F32.EFT
 import Mathri.F32.Ops
 import Mathri.F64.Err
 
@@ -258,6 +260,100 @@ theorem redAdd_spec (m : Mode) {b : ℕ} (hb : b ≤ 10) {x : Binary32} (hx : Fi
   rw [roundM32_of_onGrid m hg] at hrv
   exact ⟨k, hk, hbits, hrf, hrv, by unfold redR redS; rw [hrv]; exact hd, hki⟩
 
+/-- In round-to-nearest `big_round`'s `k` is the nearest one. -/
+private theorem near_mult {b : ℕ} (hb : b ≤ 10) {z : ℝ} (hz : |z| * 2 ^ b ≤ 2097152) {s : Binary32} {k : ℤ}
+    (hsv : F32.val s = Model.roundAt F32.fmt (z + 12582912 * (2 : ℝ) ^ (-(b : ℤ))))
+    (hs : F32.val s = (12582912 + k : ℤ) * (2 : ℝ) ^ (-(b : ℤ))) :
+    |z - k * (2 : ℝ) ^ (-(b : ℤ))| ≤ 2 ^ (-(b : ℤ)) / 2 := by
+  have hN : (0 : ℝ) < 2 ^ b := by positivity
+  have hp : (0 : ℝ) < 2 ^ (-(b : ℤ)) := by positivity
+  have hpN : (2 : ℝ) ^ b * 2 ^ (-(b : ℤ)) = 1 := by
+    rw [← zpow_natCast, ← zpow_add₀ (by norm_num)]; simp
+  set j : ℤ := round (z * 2 ^ b)
+  have hj := abs_sub_round (z * 2 ^ b)
+  have hy := abs_le.1 (show |z * 2 ^ b| ≤ 2097152 by rwa [abs_mul, abs_of_pos hN])
+  have hj' := abs_le.1 hj
+  have j1 : j ≤ 2097153 := by
+    have : (j : ℝ) ≤ 2097153 := by linarith only [hj'.1, hy.2]
+    exact_mod_cast this
+  have j2 : -2097153 ≤ j := by
+    have : (-2097153 : ℝ) ≤ j := by linarith only [hj'.2, hy.1]
+    exact_mod_cast this
+  have g : OnGrid (((12582912 + j : ℤ) : ℝ) * 2 ^ (-(b : ℤ))) :=
+    F32.onGrid_of_int _ _ (by rw [abs_lt]; constructor <;> omega) (by omega)
+  have h1 := F32.round_nearest g (z + 12582912 * (2 : ℝ) ^ (-(b : ℤ)))
+  rw [← hsv, hs] at h1
+  have e1 : ((12582912 + k : ℤ) : ℝ) * 2 ^ (-(b : ℤ)) - (z + 12582912 * (2 : ℝ) ^ (-(b : ℤ))) =
+      -(z - k * (2 : ℝ) ^ (-(b : ℤ))) := by push_cast; ring
+  have e2 : ((12582912 + j : ℤ) : ℝ) * 2 ^ (-(b : ℤ)) - (z + 12582912 * (2 : ℝ) ^ (-(b : ℤ))) =
+      -((z * 2 ^ b - j) * (2 : ℝ) ^ (-(b : ℤ))) := by
+    rw [sub_mul, mul_assoc z, hpN]; push_cast; ring
+  rw [e1, e2, abs_neg, abs_neg, abs_mul, abs_of_pos hp] at h1
+  have := mul_le_mul_of_nonneg_right hj hp.le
+  linarith only [h1, this]
+
+set_option maxRecDepth 4000 in
+/-- **The exact reduction in round-to-nearest**, for any `x` down to `0`: `k = 0` below `2^-b/2`, and
+from there `x - k/2^b` is exact. -/
+theorem redAdd_near {b : ℕ} (hb : b ≤ 10) {x : Binary32} (hx : Fin32 x)
+    (hhi : |F32.val x| * 2 ^ b ≤ 2097152) :
+    ∃ k : ℤ, |k| ≤ 2097153 ∧ (ExecFloat.Binary.toNatBits (redS .nearest b x) : ℤ) = wBig b + k ∧
+      Fin32 (redR .nearest b x) ∧ F32.val (redR .nearest b x) = F32.val x - k * (2 : ℝ) ^ (-(b : ℤ)) ∧
+      |F32.val (redR .nearest b x)| ≤ (2 : ℝ) ^ (-(b : ℤ)) := by
+  obtain ⟨hBf, hBv⟩ := big_spec hb
+  have hN : (0 : ℝ) < 2 ^ b := by positivity
+  have hN1 : (1 : ℝ) ≤ 2 ^ b := one_le_pow₀ (by norm_num)
+  have hp : (0 : ℝ) < 2 ^ (-(b : ℤ)) := by positivity
+  have hp1 : (2 : ℝ) ^ (-(b : ℤ)) ≤ 1 := zpow_le_one_of_nonpos₀ (by norm_num) (by omega)
+  have hpN : (2 : ℝ) ^ b * 2 ^ (-(b : ℤ)) = 1 := by
+    rw [← zpow_natCast, ← zpow_add₀ (by norm_num)]; simp
+  have hxa : |F32.val x| ≤ 2097152 := by
+    have := mul_le_mul_of_nonneg_left hN1 (abs_nonneg (F32.val x))
+    linarith only [this, hhi]
+  obtain ⟨hsf, hsv⟩ := addM32_spec .nearest hx hBf (by
+    rw [hBv]
+    refine (abs_add_le _ _).trans ?_
+    rw [abs_mul, abs_of_pos hp, abs_of_pos (by norm_num : (0 : ℝ) < 12582912)]
+    have : (14680064 : ℝ) ≤ 2 ^ (127 : ℤ) := by norm_num
+    linarith only [hxa, hp1, this])
+  rw [hBv] at hsv
+  obtain ⟨k, hk, -, -, hs, hbits⟩ := big_round .nearest hb hhi hsv
+  obtain ⟨hdf, hdv⟩ := big_sub .nearest hb hsf hk hs
+  have hd := near_mult hb hhi hsv hs
+  obtain ⟨hrf, hrv⟩ := subM32_spec .nearest hx hdf (by
+    rw [hdv]
+    exact hd.trans ((by linarith only [hp1, hp] : (2 : ℝ) ^ (-(b : ℤ)) / 2 ≤ 1).trans (by norm_num)))
+  rw [hdv] at hrv
+  have hg : OnGrid (F32.val x - k * (2 : ℝ) ^ (-(b : ℤ))) := by
+    by_cases hk0 : k = 0
+    · rw [hk0, Int.cast_zero, zero_mul, sub_zero]; exact F32.onGrid_val hx
+    -- `|x| ≥ 2^-b/2`: on the grid of `2^(-b-24)`
+    have e24 : (2 : ℝ) ^ (-(b : ℤ)) = 16777216 * 2 ^ (-(b : ℤ) - 24) := by
+      rw [show (16777216 : ℝ) = 2 ^ (24 : ℤ) by norm_num, ← zpow_add₀ (by norm_num)]; congr 1; ring
+    have e1 : (2 : ℝ) ^ (-(b : ℤ) - 1) = 2 ^ (-(b : ℤ)) / 2 := by rw [zpow_sub₀ (by norm_num), zpow_one]
+    have hlo : (2 : ℝ) ^ (-(b : ℤ) - 1) ≤ |F32.val x| := by
+      have h1 : (1 : ℝ) ≤ |(k : ℝ)| := by rw [← Int.cast_abs]; exact_mod_cast Int.one_le_abs hk0
+      have h2 := abs_sub_abs_le_abs_sub (k * (2 : ℝ) ^ (-(b : ℤ))) (F32.val x)
+      rw [abs_sub_comm, abs_mul, abs_of_pos hp] at h2
+      have h3 := mul_le_mul_of_nonneg_right h1 hp.le
+      rw [e1]; linarith only [h2, h3, hd]
+    obtain ⟨n, hn⟩ := F32.exists_int_of_le (F32.onGrid_val hx) (-(b : ℤ) - 1) hlo
+    rw [show -(b : ℤ) - 1 - 23 = -(b : ℤ) - 24 by ring] at hn
+    have e : F32.val x - k * (2 : ℝ) ^ (-(b : ℤ)) =
+        ((n - k * 16777216 : ℤ) : ℝ) * 2 ^ (-(b : ℤ) - 24) := by
+      rw [hn, e24]; push_cast; ring
+    have hq : (0 : ℝ) < 2 ^ (-(b : ℤ) - 24) := by positivity
+    have hn1 : |n - k * 16777216| ≤ 8388608 := by
+      have h1 := hd
+      rw [e, abs_mul, abs_of_pos hq, e24] at h1
+      have h2 := le_of_mul_le_mul_right (h1.trans_eq (by ring :
+        16777216 * (2 : ℝ) ^ (-(b : ℤ) - 24) / 2 = 8388608 * 2 ^ (-(b : ℤ) - 24))) hq
+      rw [← Int.cast_abs] at h2
+      exact_mod_cast h2
+    rw [e]; exact F32.onGrid_of_int _ _ (by omega) (by omega)
+  rw [roundM32_of_onGrid .nearest hg] at hrv
+  exact ⟨k, hk, hbits, hrf, hrv, by unfold redR redS; rw [hrv]; exact hd.trans (by linarith only [hp])⟩
+
 /-! ## `s = fma(x, C, B)`, `kd = s - B` -/
 
 /-- `s = fma(x, C, B)`. -/
@@ -301,5 +397,58 @@ theorem redFma_spec (m : Mode) {b : ℕ} (hb : b ≤ 10) {x : Binary32} (hx : Fi
   rw [e, abs_mul, abs_of_pos hp]
   have := mul_le_mul_of_nonneg_right hkx hp.le
   linarith only [this]
+
+/-- **The reduction by one FMA in round-to-nearest**: `k/2^b` is the multiple of `2^-b` nearest to `x·C`. -/
+theorem redFma_near {b : ℕ} (hb : b ≤ 10) {x : Binary32} (hx : Fin32 x) {wC : ℕ}
+    (hCf : Fin32 (f32w wC)) (hhi : |F32.val x * F32.val (f32w wC)| * 2 ^ b ≤ 2097152) :
+    ∃ k : ℤ, (ExecFloat.Binary.toNatBits (redFS .nearest b wC x) : ℤ) = wBig b + k ∧
+      F64.Fin64 (redKd .nearest b (redFS .nearest b wC x)) ∧
+      F64.val (redKd .nearest b (redFS .nearest b wC x)) = k * (2 : ℝ) ^ (-(b : ℤ)) ∧
+      |F32.val x * F32.val (f32w wC) - k * (2 : ℝ) ^ (-(b : ℤ))| ≤ (2 : ℝ) ^ (-(b : ℤ)) / 2 := by
+  obtain ⟨hBf, hBv⟩ := big_spec hb
+  have hp : (0 : ℝ) < 2 ^ (-(b : ℤ)) := by positivity
+  have hp1 : (2 : ℝ) ^ (-(b : ℤ)) ≤ 1 := zpow_le_one_of_nonpos₀ (by norm_num) (by omega)
+  have hza : |F32.val x * F32.val (f32w wC)| ≤ 2097152 := by
+    have := mul_le_mul_of_nonneg_left (one_le_pow₀ (by norm_num) : (1 : ℝ) ≤ 2 ^ b)
+      (abs_nonneg (F32.val x * F32.val (f32w wC)))
+    linarith only [this, hhi]
+  obtain ⟨hsf, hsv⟩ := fmaM32_spec .nearest hx hCf hBf (by
+    rw [hBv]
+    refine (abs_add_le _ _).trans ?_
+    rw [abs_mul (12582912 : ℝ), abs_of_pos hp, abs_of_pos (by norm_num : (0 : ℝ) < 12582912)]
+    have : (14680064 : ℝ) ≤ 2 ^ (127 : ℤ) := by norm_num
+    linarith only [hza, hp1, this])
+  rw [hBv] at hsv
+  obtain ⟨k, hk, -, -, hs, hbits⟩ := big_round .nearest hb hhi hsv
+  obtain ⟨hdf, hdv⟩ := big_sub .nearest hb hsf hk hs
+  obtain ⟨hef, hev⟩ := F64.extM_spec .nearest hdf
+  exact ⟨k, hbits, hef, hev.trans hdv, near_mult hb hhi hsv hs⟩
+
+/-- `2^-24`, added to `x` for the choice of `k` alone: no subnormal `x` then reaches the FMA, where it
+would cost a hundred cycles or more on x86-64. -/
+def wShift : ℕ := 0x33800000
+
+/-- `x + 2^-24`. -/
+def shiftF (x : Binary32) : Binary32 := x + f32w wShift
+
+theorem shiftF_spec {x : Binary32} (hx : Fin32 x) (hhi : |F32.val x| < 104) :
+    Fin32 (shiftF x) ∧ |F32.val (shiftF x) - F32.val x| ≤ 1 / 2 ^ 17 := by
+  obtain ⟨sf, sv⟩ := F32.of_decodes (w := wShift) (q := 1 / 2 ^ 24) (by decide +kernel)
+  have sv' : F32.val (f32w wShift) = 1 / 2 ^ 24 := by rw [f32w, sv]; push_cast; norm_num
+  have h1 : |F32.val x + 1 / 2 ^ 24| ≤ 105 := by
+    refine (abs_add_le _ _).trans ?_
+    rw [abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2 ^ 24)]
+    linarith only [hhi]
+  have hf : Fin32 (shiftF x) := F32.add_fin hx sf (by
+    rw [sv']; exact h1.trans (by norm_num))
+  refine ⟨hf, ?_⟩
+  have h2 := (Model.abs_roundAt_sub_le F32.fmt (F32.val x + 1 / 2 ^ 24)).trans (F32.halfUlp_le _)
+  have e : F32.val (shiftF x) = Model.roundAt F32.fmt (F32.val x + 1 / 2 ^ 24) := by
+    rw [← sv']; exact F32.add_val hf
+  rw [← e, F32.u_eq, F32.η_eq] at h2
+  have h3 := abs_add_le (F32.val (shiftF x) - (F32.val x + 1 / 2 ^ 24)) (1 / 2 ^ 24)
+  rw [abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2 ^ 24),
+    show F32.val (shiftF x) - (F32.val x + 1 / 2 ^ 24) + 1 / 2 ^ 24 = F32.val (shiftF x) - F32.val x by ring] at h3
+  linarith only [h1, h2, h3]
 
 end Mathri.FastM

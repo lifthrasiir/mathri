@@ -50,7 +50,7 @@ So `mathri_exp2_p0` is faithful with no axiom. On normal inputs `2^-56 ≤ |x| <
 
 ## `p1` and `p4`
 
-Both are the kernel of [`cr`'s first stage](#the-first-stage) without its rounding test and without the table's tail, on `|x| < 900`, and `mathri_exp2_p0`, out of line, elsewhere (`Mathri/Exp2/F64/PnFn.lean`, `Mathri.Exp2.pn2Fn`; certified in `Mathri/Exp2/F64/PnInst.lean`). The [timings](#timings) above are older than they are.
+Both are the kernel of [`cr`'s first stage](#the-first-stage) without its rounding test and without the table's tail, on `|x| < 1012`, and the program of `mathri_exp2_p0`, in place, elsewhere (`Mathri/Exp2/F64/PnFn.lean`, `Mathri.Exp2.pn2Fn`; certified in `Mathri/Exp2/F64/PnInst.lean`). The [timings](#timings) above are older than they are.
 
     s = x + 1.5·2^43;  z = x - (s - 1.5·2^43)          z = x - n/512, exact
     t = 2^(n/512)                                      one load, shifted into the exponent
@@ -67,7 +67,7 @@ Both are the kernel of [`cr`'s first stage](#the-first-stage) without its roundi
 
 ## `p30`
 
-With FMA the SPMD versions of `mathri_exp2_p30` … `_p48` run the table-free program of `exp` ([exp.md](exp.md#p30)) with the constants of base 2, on `|x| < 900` (`Mathri/Exp2/F64/P30/Gen.lean`). Scalar code, and every version without FMA, runs [`p4`](#p1-and-p4): there the program's two products by `1` are operations of their own, and it is no faster.
+With FMA the SPMD versions of `mathri_exp2_p30` … `_p48` run the table-free program of `exp` ([exp.md](exp.md#p30)) with the constants of base 2, on `|x| < 1012` (`Mathri/Exp2/F64/P30/Gen.lean`). Scalar code, and every version without FMA, runs [`p4`](#p1-and-p4): there the program's two products by `1` are operations of their own, and it is no faster.
 
 ## `p1`
 
@@ -97,7 +97,7 @@ and the faithful `mathri_exp2_p0` elsewhere. The word is within a factor `15/16 
 
 ### The first stage
 
-`mathri_exp2_cr` with FMA has two stages. The first, on `2^-54 ≤ |x| < 900`, is a short kernel in plain binary64 with a rounding test; on the 0.8% of the inputs where the test fails, and outside that range, the program calls the second stage out of line: the whole program `mathri_exp2_cr_dd` (a work version), described [below](#the-second-stage). The first stage ([`Mathri/Exp2/F64/CR/QuickFn.lean`](../Mathri/Exp2/F64/CR/QuickFn.lean), `Mathri.Exp2.quickFn`):
+`mathri_exp2_cr` with FMA has two stages. The first, on `2^-54 ≤ |x| < 920`, is a short kernel in plain binary64 with a rounding test; on the 0.8% of the inputs where the test fails, and outside that range, the program calls the second stage out of line: the whole program `mathri_exp2_cr_dd` (a work version), described [below](#the-second-stage). The first stage ([`Mathri/Exp2/F64/CR/QuickFn.lean`](../Mathri/Exp2/F64/CR/QuickFn.lean), `Mathri.Exp2.quickFn`):
 
     s  = x + 1.5·2^43;  r = x - (s - 1.5·2^43)         n = round(512x) in the word of s, r = x - n/512 exactly
     t  = ofBits(T[n mod 512] + (bits(s) <<< 43))       2^⌊n/512⌋·RN(2^((n mod 512)/512))
@@ -109,6 +109,7 @@ and the faithful `mathri_exp2_p0` elsewhere. The word is within a factor `15/16 
 
 * **One multiplication by the table.** An entry is one binary64 and a relative rest, 16 bytes, so `t + t·q` needs no product of double-doubles. The words of the table are stored with `j·2^43` taken off, so that adding the shifted word of `s` gives both the entry's exponent and its fraction with one addition.
 * **The test is off the result's path.** `y` is returned as it is computed; `d` and the comparison feed only a predicted branch.
+* **The range.** Below 920 no operation underflows: `r` is a multiple of `2^-43` at the largest `|x|`, so the bits of `t·q` stay above `2^-1074`. Up to 989 the results would still be right, but the products raise a spurious underflow flag from about 950 on.
 * **The error.** `t + t·q` is within `3.86·2^-63·t` of 2<sup>x</sup> (`quickQ_round`, `quickV_err`); the largest found is `3.42·2^-63`. When adding `(1 + 2^-7)·d` to `y` still rounds to `y`, everything within that error of `t + t·q` does (`resTest`): either `d/2^7` exceeds the error, or `|d|` is so small that 2<sup>x</sup> is closer to `y` than half the gap below it.
 * **The table** ([`tools/synth_exp2_quick.py`](../tools/synth_exp2_quick.py)) is checked by the kernel against 512th powers (`quickTabOK`), within `2^-74`. `exp` and `exp10` read the same one; `expm1`, `sinh` and `cosh` read its like with values of 42 bits.
 
@@ -145,7 +146,7 @@ It rests on `Mathri.TMD.exp2_tmd` in [`Mathri/Exp2/F64/CR/TMD.lean`](../Mathri/E
 
 ## Interval version
 
-With FMA and for 2<sup>-54</sup> ≤ |x| < 900, `mathri_exp2_in` runs the kernel of [`cr`'s first stage](#the-first-stage) and the neighbour test, as `mathri_exp_in` does ([exp.md](exp.md#interval-version); `Mathri/Exp2/F64/IN/Quick.lean`). Without FMA it does the same on the FMA-free first stage (`IN.NoFma.certified`). Where the test cannot tell, and elsewhere, it calls the program below, out of line.
+With FMA and for `|x| < 958`, `mathri_exp2_in` runs the kernel of [`cr`'s first stage](#the-first-stage) and the neighbour test, as `mathri_exp_in` does ([exp.md](exp.md#interval-version); `Mathri/Exp2/F64/IN/Quick.lean`). Without FMA it does the same on the FMA-free first stage, for `|x| < 1012` and on `t` scaled to `[1, 2)` (`IN.NoFma.certified`). Below 1.4375·2<sup>-53</sup> the ends are those next to 1. Where the test cannot tell it calls the program below, one lane at a time, and out of range that program's vector code.
 
 `mathri_exp2_in` (`Mathri/Exp2/F64/IN/`, theorem `Mathri.Exp2.F64.IN.Gen.certified`) returns an enclosure `[lo, hi]` of 2<sup>x</sup> with no finite binary64 strictly inside (`Exp2Spec64In`). It runs the kernel and the accurate path of `mathri_exp2_cr` without their last rounding: each returns a binary64 `c` and a word `e` whose sign is that of 2<sup>x</sup> - `c`, and the ends are `endsF(c, e)` (`Mathri/F64/Interval.lean`): `[c, c]` for `e = 0`, otherwise `c` and its neighbour on the side of `e`.
 
@@ -184,7 +185,7 @@ On an AMD Ryzen 7 9700X (Zen 5, `-O2 -march=native`), with `tests/bench_table.c`
 
 ## Without FMA
 
-Without FMA, `mathri_exp2_cr` and `mathri_exp2_in` have a first stage in plain binary64 as with FMA (`Mathri/Exp2/F64/NoFma/QuickFn.lean`, as [`exp`'s](exp.md#without-fma)), and the double-double program of this section as the slow path. On the machine of [`p1` and `p4`](#p1-and-p4), `cr` goes from 19.38 / 8.10 to 13.32 / 5.21 (x8: 40.42 / 3.15 to 32.70 / 2.75) and `in` from 21.66 / 10.21 to 13.41 / 7.85 (x8: 46.48 / 3.77 to 39.81 / 3.33).
+Without FMA, `mathri_exp2_cr` and `mathri_exp2_in` have a first stage in plain binary64 as with FMA (`Mathri/Exp2/F64/NoFma/QuickFn.lean`, as [`exp`'s](exp.md#without-fma), for `|x| < 1012`), and the double-double program of this section as the slow path. On the machine of [`p1` and `p4`](#p1-and-p4), `cr` goes from 19.38 / 8.10 to 13.32 / 5.21 (x8: 40.42 / 3.15 to 32.70 / 2.75) and `in` from 21.66 / 10.21 to 13.41 / 7.85 (x8: 46.48 / 3.77 to 39.81 / 3.33).
 
 Only the low part `tl` of the table product needs an FMA. Without it, `mathri_exp2_p0` and `mathri_exp2_cr` run the same programs with the product split as in `log2` ([log2.md](log2.md#without-fma), `Mathri.NoFma.nf_prod2`), then summed by Fast2Sum (`e64nTT` in `Mathri/Exp2/F64/NoFma/Kernel.lean`):
 

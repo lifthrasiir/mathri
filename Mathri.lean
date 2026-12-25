@@ -2365,6 +2365,7 @@ public import Mathri.Exp.F32.CR.Tiny
 public import Mathri.Exp.F32.Fn
 public import Mathri.Exp.F32.Inst
 public import Mathri.Exp.F32.Kernel
+public import Mathri.Exp.F32.NearTab
 public import Mathri.Exp.F32.NoFma.PnFn
 public import Mathri.Exp.F32.NoFma.PnRed
 public import Mathri.Exp.F32.P0.DirSpec
@@ -2464,6 +2465,7 @@ public import Mathri.Exp.F64.PnFn
 public import Mathri.Exp.F64.PnInst
 public import Mathri.Exp.F64.Red
 public import Mathri.Exp.F64.Spec
+public import Mathri.Exp.F64.TinyRest
 public import Mathri.Exp.Promise
 public import Mathri.Exp.Spec
 public import Mathri.Exp10.F32.CR.FastFn
@@ -2482,9 +2484,9 @@ public import Mathri.Exp10.F32.IN.Data
 public import Mathri.Exp10.F32.IN.Fn
 public import Mathri.Exp10.F32.IN.Gen
 public import Mathri.Exp10.F32.IN.GenTab
-public import Mathri.Exp10.F32.IN.NoFma
 public import Mathri.Exp10.F32.IN.Spec
 public import Mathri.Exp10.F32.Inst
+public import Mathri.Exp10.F32.NearTab
 public import Mathri.Exp10.F32.NoFma.PnFn
 public import Mathri.Exp10.F32.NoFma.PnRed
 public import Mathri.Exp10.F32.P0.DirSpec
@@ -2562,6 +2564,7 @@ public import Mathri.Exp10.F64.PnErr
 public import Mathri.Exp10.F64.PnInst
 public import Mathri.Exp10.F64.Red
 public import Mathri.Exp10.F64.Spec
+public import Mathri.Exp10.F64.TinyRest
 public import Mathri.Exp10.Promise
 public import Mathri.Exp10.Real
 public import Mathri.Exp10.Spec
@@ -2583,6 +2586,7 @@ public import Mathri.Exp2.F32.NoFma.PnPoly
 public import Mathri.Exp2.F32.P0.Core
 public import Mathri.Exp2.F32.P0.DirSpec
 public import Mathri.Exp2.F32.P0.Err
+public import Mathri.Exp2.F32.P0.FastAll
 public import Mathri.Exp2.F32.P0.Fn
 public import Mathri.Exp2.F32.P0.Gen
 public import Mathri.Exp2.F32.P0.GenDir
@@ -2668,12 +2672,15 @@ public import Mathri.Exp2.F64.P30.Err
 public import Mathri.Exp2.F64.P30.Fn
 public import Mathri.Exp2.F64.P30.Gen
 public import Mathri.Exp2.F64.P49.Gen
+public import Mathri.Exp2.F64.Rest
+public import Mathri.Exp2.F64.Scaled
+public import Mathri.Exp2.F64.ScaledCR
+public import Mathri.Exp2.F64.ScaledFn
 public import Mathri.Exp2.F64.SchRed
 public import Mathri.Exp2.F64.SchWord
 public import Mathri.Exp2.F64.Kernel
 public import Mathri.Exp2.F64.NoFma
 public import Mathri.Exp2.F64.NoFma.Kernel
-public import Mathri.Exp2.F64.NoFma.QuickEnd
 public import Mathri.Exp2.F64.NoFma.QuickFn
 public import Mathri.Exp2.F64.P0.Data
 public import Mathri.Exp2.F64.P0.Fn
@@ -2981,6 +2988,7 @@ public import Mathri.Exp2.F64.AnyMode.Poly
 public import Mathri.Exp2.F64.AnyMode.Red
 public import Mathri.Exp2.F64.AnyMode.Spec
 public import Mathri.Exp2.F64.AnyMode.Table
+public import Mathri.Exp2.F64.TinyRest
 public import Mathri.F32.Bits
 public import Mathri.F32.Cell
 public import Mathri.F32.CellInX
@@ -3001,6 +3009,7 @@ public import Mathri.F32.Nbr
 public import Mathri.F32.NbrAt
 public import Mathri.F32.NbrFast
 public import Mathri.F32.NbrIR
+public import Mathri.F32.NbrP
 public import Mathri.F32.NearClose
 public import Mathri.F32.Ops
 public import Mathri.F32.Ovf

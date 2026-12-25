@@ -51,16 +51,16 @@ So the program is faithful with no axiom (0.5000 ulp at most, exhaustively). `ma
 
 ## `p0` with FMA
 
-`mathri_expf_p0` with FMA is the kernel of the scalar `mathri_expf_cr` ([exptab.md](exptab.md)), its table of 2<sup>j/256</sup> and its reduction, with a quadratic in place of the quartic, for `2^-24 ≤ |x| < 86` (`Mathri.FastM.tail2F` in [`Mathri/Exp2/F32/P0/Tail2.lean`](../Mathri/Exp2/F32/P0/Tail2.lean); `Mathri.Exp.F32.P0.GenTab`):
+`mathri_expf_p0` with FMA is the kernel of the scalar `mathri_expf_cr` ([exptab.md](exptab.md)), its table of 2<sup>j/256</sup> and its reduction, with a quadratic in place of the quartic, for `|x| < 103.96875` (`Mathri.FastM.tail2F` in [`Mathri/Exp2/F32/P0/Tail2.lean`](../Mathri/Exp2/F32/P0/Tail2.lean); `Mathri.Exp.F32.P0.GenTab`):
 
     y = fma(te·r, fma(r, C2, C1), te)                  te = 2^(k/256),  C1 = log b,  C2 = (log b)²/2
 
-It is within 2<sup>-26</sup> relatively, half of what a faithful rounding to binary32 allows, with no axiom in round-to-nearest. Every other input runs the program of [Programs](#programs), out of line. Outside round-to-nearest the name runs `mathri_expf_p0_dir`, as the other `_pN` do (`Mathri.Registry.expf_p0_any`). The [timings](#timings) above are older than it is. On a 2.1 GHz Xeon (gcc `-O3 -march=native`, AVX-512), latency / throughput in ns per element, the minimum of 30 runs, before and after:
+It is within 2<sup>-26</sup> relatively, half of what a faithful rounding to binary32 allows, with no axiom in round-to-nearest. That one test passes every input whose result is not 0, and some beyond `+∞`: the conversion to binary32 rounds to a subnormal number, or to `+∞`, by itself (`Mathri.FastM.p0_rnd` in [`Mathri/Exp2/F32/P0/FastAll.lean`](../Mathri/Exp2/F32/P0/FastAll.lean)). The table index comes from `x + 2^-24`, so that no subnormal `x` reaches the FMA, where it would cost a hundred cycles or more on x86-64; the reduced argument is of `x` itself (`Mathri/Exp/F32/NearTab.lean`). The inputs beyond, NaN and the infinities run the program of [Programs](#programs), in the SPMD versions as a call with vector code of its own. Outside round-to-nearest the name runs `mathri_expf_p0_dir`, as the other `_pN` do (`Mathri.Registry.expf_p0_any`). The [timings](#timings) above are older than it is. On a 2.1 GHz Xeon (gcc `-O3 -march=native`, AVX-512), latency / throughput in ns per element, the minimum of 120 runs, before and after:
 
 | | x1 | x4 | x8 | x16 |
 |---|---|---|---|---|
-| `expf_p0`, before | 17.08 / 4.56 | 20.30 / 2.06 | 26.05 / 1.46 | 32.39 / 1.47 |
-| `expf_p0`, now | 11.48 / 3.96 | 13.84 / 1.30 | 19.25 / 1.12 | 26.19 / 0.95 |
+| `expf_p0`, before | 13.84 / 2.73 | 16.13 / 1.38 | 20.28 / 1.05 | 25.05 / 1.07 |
+| `expf_p0`, now | 9.76 / 1.86 | 11.20 / 0.84 | 15.59 / 0.76 | 20.38 / 0.73 |
 
 ## `p1` in binary32
 
@@ -139,14 +139,29 @@ The axiom is also proved, in the optional target `MathriTMD`: `Mathri.TMD.expf_c
 
 ## Interval version
 
-With FMA, for `2^-24 ≤ |x| < 86` and in round-to-nearest, `mathri_expf_in` runs the kernel of the scalar `cr` ([exptab.md](exptab.md)) and the binary32 neighbour test ([`Mathri/F32/NbrIR.lean`](../Mathri/F32/NbrIR.lean)): with `w` half a binary32 unit of the kernel value `y`, less a margin for its error, `lo` and `hi` are the roundings to binary32 of `y - w` and `y + w`. Where the test cannot tell, and for every other input, it calls the program below, out of line; in the directed modes that program runs in place, so that the SPMD versions keep its vector code (`Mathri.Exp.F32.IN.GenTab`, theorem `spec` in every rounding mode, on the same axiom). Without FMA it does the same with the kernel of the FMA-free `cr`, for `2^-24 ≤ |x| < 86` (`Mathri.Exp.F32.IN.NoFma`). On a 2.1 GHz Xeon (gcc `-O3 -march=native`, AVX-512), latency / throughput in ns per element, the minimum of 30 runs, before and after:
+With FMA, for `-103.1875 < x < 88.6875` and in round-to-nearest, `mathri_expf_in` runs the kernel of the scalar `cr` ([exptab.md](exptab.md)) and a binary32 neighbour test ([`Mathri/F32/NbrP.lean`](../Mathri/F32/NbrP.lean)):
+
+    lo = (float)(y - w₁);  hi = (float)(y + w₂)        w = 2^i·(1 - 2^-23), 2^i half a binary32 unit of y
+    [lo, hi]   if the word of hi is that of lo plus one
+
+With FMA each end is one operation before the conversion, as `fma(∓2^(i+24), 2^-24·(1 - 2^-23), y)`.
+`w₁` takes the unit of `y·(1 - 2^-25)` and `w₂` that of `y·(1 + 2^-26)`, which differ only next to a power of two, and neither is less than `2^-150·(1 - 2^-23)`, for the subnormal results. So the test decides e<sup>x</sup> down to `|x|` about `2^-46` on both sides of 1, and a branch gives the ends for a tiny `x`, below `2^-30`. The range is one test of `|x - c|`. Where the neighbour test cannot tell (about one input in 2<sup>23</sup>, and the exact values), it calls the program below, one lane at a time; for the inputs out of range it calls that program's vector code, and in the directed modes the program runs in place (`Mathri.FastM.fastInFn` in [`Mathri/Exp2/F32/IN/FastM.lean`](../Mathri/Exp2/F32/IN/FastM.lean); `Mathri.Exp.F32.IN.GenTab`, theorem `spec` in every rounding mode, on the same axiom). As in [`p0`](#p0-with-fma), the table index comes from `x + 2^-24`. Without FMA it does the same with the kernel of the FMA-free `cr` (`Mathri.Exp.F32.IN.NoFma`). On a 2.1 GHz Xeon (gcc `-O3 -march=native`, AVX-512), latency / throughput in ns per element, the minimum of 120 runs, before and after:
 
 | | x1 | x4 | x8 | x16 |
 |---|---|---|---|---|
-| `expf_in`, before | 27.81 / 10.34 | 33.24 / 4.15 | 44.04 / 3.17 | 58.10 / 2.77 |
-| `expf_in`, now | 16.46 / 7.55 | 18.35 / 2.56 | 24.78 / 1.71 | 32.79 / 1.40 |
-| `expf_in` without FMA, before | 27.94 / 15.74 | 32.61 / 6.25 | 44.27 / 4.37 | 59.93 / 3.35 |
-| `expf_in` without FMA, now | 22.79 / 14.71 | 23.72 / 4.52 | 32.54 / 2.95 | 41.26 / 2.08 |
+| `expf_in`, before | 22.45 / 7.17 | 26.08 / 2.98 | 34.02 / 2.26 | 45.08 / 2.04 |
+| `expf_in`, now | 15.23 / 5.32 | 18.09 / 2.35 | 21.58 / 1.32 | 26.77 / 1.12 |
+| `expf_in` without FMA, before | 24.02 / 8.36 | 28.48 / 3.41 | 42.17 / 2.58 | 51.93 / 2.33 |
+| `expf_in` without FMA, now | 22.69 / 7.61 | 23.46 / 2.81 | 30.54 / 1.79 | 38.86 / 1.49 |
+
+The same on inputs of either sign with `log2 |x|` uniform from `-30` to the end of the range, where vectors mix large, small and tiny arguments:
+
+| | x1 | x4 | x8 | x16 |
+|---|---|---|---|---|
+| `expf_in`, before | 25.29 / 8.45 | 36.67 / 4.74 | 49.63 / 3.23 | 58.88 / 2.70 |
+| `expf_in`, now | 18.28 / 6.08 | 21.68 / 2.69 | 27.79 / 1.70 | 35.13 / 1.45 |
+| `expf_in` without FMA, before | 24.65 / 8.48 | 36.27 / 4.71 | 50.01 / 3.22 | 59.69 / 2.70 |
+| `expf_in` without FMA, now | 23.99 / 7.81 | 25.60 / 2.97 | 33.99 / 2.01 | 43.39 / 1.69 |
 
 `mathri_expf_in` returns a strict enclosure `[lo, hi]` of `e^x` (`ExpSpec32In`, theorem `Mathri.Exp.F32.IN.Gen.spec`, in every rounding mode) (`Mathri.F32.EnclX`: `lo = hi` exactly when `e^x` is a binary32, so `lo` and `hi` are its directed roundings): the kernel of `mathri_expf_cr` ([Correct rounding](#correct-rounding)) inside the interval shell of `mathri_exp2f_in` ([exp2f.md](exp2f.md#interval-version)), with the thresholds `x ≥ 0x1.62e43p6` (`[0x1.fffffep127, +∞]`) and `x ≤ -0x1.9d1da0p6` (the binary32 values at or below `-149·log 2`: `[+0, 2^-149]`). As there, the ends of the kernel's binary64 are those of `e^x` in every mode wherever it lies inside the cell of `e^x` on the 25-bit grid, which the axiom of `mathri_expf_cr`, `Mathri.TMD.expf_cell` ([The axiom](#the-axiom)), gives with its margin 2<sup>-49</sup>·e<sup>x</sup> on every input it does not list. `expf_cr` has no rational check near the grid, so all 77 inputs the axiom lists are listed, each with the midpoint of its cell (`efCPExcOK`), behind a perfect hash of 256 slots (`Mathri/Exp/F32/IN/Gen.lean`). The program has no rounding-mode guard (`Mathri.Registry.anyModesIn`) and rests on no axiom but `expf_cell`; `MathriTMD.expf_in` and `expf_in_noFma` restate the theorem for the programs with a fast path, with the proved `expf_cell`.
 

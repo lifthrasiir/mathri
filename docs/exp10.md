@@ -45,7 +45,7 @@ So `mathri_exp10_p0` is faithful with no axiom (theorem `Mathri.Exp10.F64.P0.Gen
 
 ## `p0`, `p1` and `p4`
 
-They are those of `exp` ([exp.md](exp.md#p0-p1-and-p4)) with the constants of base 10, on `|x| < 270` (certified in `Mathri/Exp10/F64/PnInst.lean`), and the faithful program of [Programs](#programs), out of line, elsewhere. The first coefficient is `C1 = log 10`, so the low part of the reduction enters the linear term multiplied by it, `l = fma(z, C1, fma(-k, L', tr))` with `L' = C1·LG2L`. Without FMA `p0` and `p4` are the same programs with products and sums; `p1` stays [the one on 256 entries](#p1). None needs an axiom. The [timings](#timings) above are older than they are. On a 2.1 GHz Xeon (gcc `-O3 -march=native`, AVX-512), latency / throughput in ns per element, the minimum of 25 runs, before and after:
+They are those of `exp` ([exp.md](exp.md#p0-p1-and-p4)) with the constants of base 10, on `|x| < 304` (certified in `Mathri/Exp10/F64/PnInst.lean`), and the faithful program of [Programs](#programs), in place, elsewhere. The first coefficient is `C1 = log 10`, so the low part of the reduction enters the linear term multiplied by it, `l = fma(z, C1, fma(-k, L', tr))` with `L' = C1·LG2L`. Without FMA `p0` and `p4` are the same programs with products and sums; `p1` stays [the one on 256 entries](#p1). None needs an axiom. The [timings](#timings) above are older than they are. On a 2.1 GHz Xeon (gcc `-O3 -march=native`, AVX-512), latency / throughput in ns per element, the minimum of 25 runs, before and after:
 
 | | x1 | x2 | x4 | x8 |
 |---|---|---|---|---|
@@ -60,7 +60,7 @@ They are those of `exp` ([exp.md](exp.md#p0-p1-and-p4)) with the constants of ba
 
 ## `p30`
 
-The SPMD versions of `mathri_exp10_p30` … `_p48` run the table-free program of `exp` ([exp.md](exp.md#p30)) with the constants of base 10, on `|x| < 270` (`Mathri/Exp10/F64/P30/Gen.lean`), and scalar code [`p4`](#p0-p1-and-p4).
+The SPMD versions of `mathri_exp10_p30` … `_p48` run the table-free program of `exp` ([exp.md](exp.md#p30)) with the constants of base 10, on `|x| < 304` (`Mathri/Exp10/F64/P30/Gen.lean`), and scalar code [`p4`](#p0-p1-and-p4).
 
 ## `p1`
 
@@ -94,7 +94,7 @@ and the faithful `mathri_exp10_p0` elsewhere. The word is within a factor `15/16
 
 ### The first stage
 
-`mathri_exp10_cr` with FMA has two stages. The first, on `2^-54 ≤ |x| < 270`, is a short kernel in plain binary64 with a rounding test; on the 1% of the inputs where the test fails, and outside that range, the program calls the second stage out of line: the whole program `mathri_exp10_cr_dd` (a work version), described [below](#the-second-stage). The first stage ([`Mathri/Exp10/F64/CR/QuickFn.lean`](../Mathri/Exp10/F64/CR/QuickFn.lean), `Mathri.Exp10.quick10Fn`) is [`exp2`'s](exp2.md#the-first-stage), with the same table, on [`exp`'s reduction](exp.md#the-first-stage) with the constants of base 10 (`x - k·log10 2/512`):
+`mathri_exp10_cr` with FMA has two stages. The first, on `2^-54 ≤ |x| < 276`, is a short kernel in plain binary64 with a rounding test; on the 1% of the inputs where the test fails, and outside that range, the program calls the second stage out of line: the whole program `mathri_exp10_cr_dd` (a work version), described [below](#the-second-stage). The first stage ([`Mathri/Exp10/F64/CR/QuickFn.lean`](../Mathri/Exp10/F64/CR/QuickFn.lean), `Mathri.Exp10.quick10Fn`) is [`exp2`'s](exp2.md#the-first-stage), with the same table, on [`exp`'s reduction](exp.md#the-first-stage) with the constants of base 10 (`x - k·log10 2/512`):
 
     q = fma(r, fma(r², fma(r, D4, D3), fma(r, D2, D1)), tr)    (10^r - 1) + tr
 
@@ -116,7 +116,7 @@ It rests on `Mathri.TMD.exp10_tmd` in [`Mathri/Exp10/F64/CR/TMD.lean`](../Mathri
 
 ## Interval version
 
-With FMA and for 2<sup>-54</sup> ≤ |x| < 270, `mathri_exp10_in` runs the kernel of [`cr`'s first stage](#the-first-stage) and the neighbour test, as `mathri_exp_in` does ([exp.md](exp.md#interval-version); `Mathri/Exp10/F64/IN/Quick.lean`), and without FMA the same on the FMA-free first stage (`IN.NoFma.certified`). Elsewhere, and where the test cannot tell, it calls the interval version of the program with an accurate path, out of line, under the same axiom as before.
+With FMA and for `|x| < 304`, `mathri_exp10_in` runs the kernel of [`cr`'s first stage](#the-first-stage) and the neighbour test, as `mathri_exp_in` does ([exp.md](exp.md#interval-version); `Mathri/Exp10/F64/IN/Quick.lean`), and without FMA the same on the FMA-free first stage (`IN.NoFma.certified`). Below 1.734375·2<sup>-55</sup> the ends are those next to 1. Where the test cannot tell it calls the interval version of the program with an accurate path, one lane at a time, under the same axiom as before, and out of range that program's vector code.
 
 ## Directed rounding modes
 

@@ -1,6 +1,6 @@
 /-
 `mathri_expf_in` without FMA: in round-to-nearest the kernel of `mathri_expf_cr` without FMA (`efKerIR`)
-and the neighbour test (`Mathri.FastM.fastInFn`) on `2^-24 ≤ |x| < 86`; elsewhere, and in the other
+and the neighbour test (`Mathri.FastM.fastInFn`) on `-103.1875 < x < 88.6875`; elsewhere, and in the other
 modes, `Mathri.Exp.F32.IN.Gen.fn`, which alone needs the axiom `Mathri.TMD.expf_cell`.
 -/
 module
@@ -19,33 +19,37 @@ namespace Mathri.Exp.F32.IN.NoFma
 
 open Mathri.Exp Mathri.FastM
 
-/-- The fast path: `2^-24 ≤ |x| < 86`. -/
-def range : Range := ⟨0x33800000, 0x42ac0000, 0⟩
+/-- The fast path: `-103.1875 < x < 88.6875`, with the tiny branch below `2^-30`. -/
+def range : InRange := ⟨0xc0e80000, 0x42bfe000, 0x30800000⟩
+
+private theorem range_ok : range.OK (-(29 / 4)) (1535 / 16) (1 / 2 ^ 30) :=
+  ⟨by decide +kernel, by decide +kernel, by unfold range F32.wordAbs32; push_cast; norm_num,
+    by unfold range; norm_num, by unfold range; norm_num⟩
 
 /-- `mathri_expf_in` without FMA. -/
-def fn : Mathri.IR.Fn1I := fastInFn range (Mathri.Exp.efKerIR CR.Gen.E) Gen.fn "expf_in_nofma_full" "mathri_expf_in"
+def fn : Mathri.IR.Fn1I := fastInFn false range (Mathri.Exp.efKerIR CR.Gen.E) Gen.fn
+  "expf_in_nofma_full" "expf_in_nofma_rest" "mathri_expf_in"
 
 /-- The promise in every rounding mode from that of the slow path (`MathriTMD` gives it without the
 axiom). -/
 theorem spec_of (hG : ∀ m, ExpSpec32In (Gen.fn.runM m)) (m : Mathri.IR.Mode) : ExpSpec32In (fn.runM m) := by
-  have hR : range.ok := by unfold Range.ok range; norm_num
-  obtain ⟨h1, h2⟩ := fastInFn_spec hR (fun ux x => Mathri.Exp.efKerIR_evalM_cp .nearest CR.Gen.E ux x)
-    (Y := fun x => Real.exp (F32.val x)) (fun m x hx => (hG m).1 x hx) (fun x hx hlo hhi => by
-      rw [show F32.wordAbs32 range.lo = 1 / 2 ^ 24 by unfold range F32.wordAbs32; norm_num] at hlo
-      rw [show F32.wordAbs32 range.hi = 86 by unfold range F32.wordAbs32; norm_num] at hhi
+  obtain ⟨h1, h2⟩ := fastInFn_spec false range_ok (fun ux x => Mathri.Exp.efKerIR_evalM_cp .nearest CR.Gen.E ux x)
+    (Y := fun x => Real.exp (F32.val x)) (fun m x hx => (hG m).1 x hx) (fun x hx ht => by
+      have h := fastIn_tiny hx one_pos (by rw [mul_one]; push_cast at ht; exact ht.trans (by norm_num))
+      rwa [mul_one] at h) (fun x hx hlo hhi => by
+      push_cast at hlo hhi
       obtain ⟨a, b⟩ := abs_lt.1 hhi
       have hL := Real.log_two_gt_d9
-      have e : Real.exp (F32.val x) = (2 : ℝ) ^ (F32.val x / Real.log 2) := Mathri.Real.exp_eq_two_rpow _
       have hL0 : 0 < Real.log 2 := Mathri.Real.log2_pos
-      have l1 : -(12408 / 100) ≤ F32.val x / Real.log 2 := by
+      have l1 : -149 + 1 / 50 ≤ F32.val x / Real.log 2 := by
         rw [le_div_iff₀ hL0]; linarith only [a, hL]
-      have l2 : F32.val x / Real.log 2 ≤ 126 := by
+      have l2 : F32.val x / Real.log 2 ≤ 128 - 1 / 20 := by
         rw [div_le_iff₀ hL0]; linarith only [b, hL]
       obtain ⟨fy, hy⟩ := efCPKer_exp .nearest CR.Gen.ok.inst CR.Gen.ok.red CR.Gen.ok.poly hx
         (by linarith only [l1]) (by linarith only [l2])
-      refine fastIn_ker fy (hy.trans (mul_le_mul_of_nonneg_right (by norm_num) (Real.exp_pos _).le)) ?_ ?_
-      · rw [e]; exact low125 l1
-      · rw [e, ← Mathri.Real.two_rpow_int]; exact Mathri.Real.two_rpow_le (by push_cast; exact l2)) "expf_in_nofma_full" "mathri_expf_in" m
+      exact fastIn_ker fy (hy.trans (mul_le_mul_of_nonneg_right (by norm_num)
+        (Real.exp_pos _).le)) (Mathri.Real.exp_eq_two_rpow _) l1 l2)
+    "expf_in_nofma_full" "expf_in_nofma_rest" "mathri_expf_in" m
   obtain ⟨-, hnan, hinf, hninf⟩ := hG m
   refine ⟨h1, fun x hx => ?_, ?_, ?_⟩
   · unfold fn

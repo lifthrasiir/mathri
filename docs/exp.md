@@ -51,7 +51,7 @@ So `mathri_exp_p0` is faithful with no axiom. Both functions need an FMA (`zh`, 
 
 ## `p0`, `p1` and `p4`
 
-These three are the kernel of [`cr`'s first stage](#the-first-stage) without its rounding test, on `|x| < 620` (one comparison of the word, which also excludes NaN and ±∞), and the faithful program of [Programs](#programs), out of line, elsewhere (`Mathri/Exp/F64/PnFn.lean`, `Mathri.Exp.pnEFn`; certified in `Mathri/Exp/F64/PnInst.lean`). The [timings](#timings) above are older than they are.
+These three are the kernel of [`cr`'s first stage](#the-first-stage) without its rounding test, on `|x| < 700` (one comparison of the word, which also excludes NaN and ±∞), and the faithful program of [Programs](#programs), in place, elsewhere (`Mathri/Exp/F64/PnFn.lean`, `Mathri.Exp.pnEFn`; certified in `Mathri/Exp/F64/PnInst.lean`). The [timings](#timings) above are older than they are.
 
     s = fma(x, INV, 1.5·2^52);  k = s - 1.5·2^52       k = round(512x/log 2)
     z = fma(-k, L2H, x)                                exact
@@ -78,14 +78,14 @@ None needs an axiom. Outside round-to-nearest they run `p0`'s program of every m
 
 ## `p30`
 
-`mathri_exp_p30` … `_p48` run a program without a table in their SPMD versions, where a table costs a gather, and `p4` in scalar code, where it is the faster of the two. The program ([`Mathri/Exp2/F64/P30/Fn.lean`](../Mathri/Exp2/F64/P30/Fn.lean), `Mathri.Exp2.p30Fn`; certified in `Mathri/Exp/F64/P30/Gen.lean`) is, on `|x| < 620`,
+`mathri_exp_p30` … `_p48` run a program without a table in their SPMD versions, where a table costs a gather, and `p4` in scalar code, where it is the faster of the two. The program ([`Mathri/Exp2/F64/P30/Fn.lean`](../Mathri/Exp2/F64/P30/Fn.lean), `Mathri.Exp2.p30Fn`; certified in `Mathri/Exp/F64/P30/Gen.lean`) is, on `|x| < 700`,
 
     s = fma(x, 1/log 2, 1.5·2^52);  k = s - 1.5·2^52
     z = fma(-k, log 2, x);  w = z²                      one constant for log 2
     p = fma(w, fma(w, fma(z, C5, C4), fma(z, C3, C2)), fma(z, C1, 1))
     y = p·2^k                                           through the exponent field
 
-and `mathri_exp_p0`, out of line, elsewhere. `1 + C1·z + … + C5·z^5` is the relative minimax fit of e<sup>z</sup> on `|z| ≤ 0.3466` with constant term `1`: within 9.4·10<sup>-8</sup> (`Mathri.Exp2.p30_cert`, by `interval`), which is 2<sup>29.7</sup> ulp, and the roundings and the reduction add less than 2<sup>-34</sup> (`p30F_spec`). The largest error found is 2<sup>29.4</sup> ulp. `exp2` and `exp10` run the same program with their own constants, `Cᵢ·(log b)^i`. No axiom. Without FMA every fused step is a product and a sum (`p30NoFma`, for `exp` and `exp10`). On a 2.1 GHz Xeon (AVX-512, FMA, `-O3 -march=native`), latency / throughput in ns per element, the minimum of two runs:
+and the faithful program, in place, elsewhere. `1 + C1·z + … + C5·z^5` is the relative minimax fit of e<sup>z</sup> on `|z| ≤ 0.3466` with constant term `1`: within 9.4·10<sup>-8</sup> (`Mathri.Exp2.p30_cert`, by `interval`), which is 2<sup>29.7</sup> ulp, and the roundings and the reduction add less than 2<sup>-34</sup> (`p30F_spec`). The largest error found is 2<sup>29.4</sup> ulp. `exp2` and `exp10` run the same program with their own constants, `Cᵢ·(log b)^i`. No axiom. Without FMA every fused step is a product and a sum (`p30NoFma`, for `exp` and `exp10`). On a 2.1 GHz Xeon (AVX-512, FMA, `-O3 -march=native`), latency / throughput in ns per element, the minimum of two runs:
 
 | | x2 | x4 | x8 |
 |---|---|---|---|
@@ -139,7 +139,7 @@ and the faithful `mathri_exp_p0` elsewhere. The word is within a factor `15/16 �
 
 ### The first stage
 
-`mathri_exp_cr` with FMA has two stages. The first, on `2^-54 ≤ |x| < 620`, is a short kernel in plain binary64 with a rounding test; on the 0.8% of the inputs where the test fails, and outside that range, the program calls the second stage out of line: the whole program `mathri_exp_cr_dd` (a work version), described [below](#the-second-stage). The first stage ([`Mathri/Exp/F64/CR/QuickFn.lean`](../Mathri/Exp/F64/CR/QuickFn.lean), `Mathri.Exp.quickEFn`) is [`exp2`'s](exp2.md#the-first-stage), with the same table and test, on another reduction and polynomial:
+`mathri_exp_cr` with FMA has two stages. The first, on `2^-54 ≤ |x| < 637`, is a short kernel in plain binary64 with a rounding test; on the 0.8% of the inputs where the test fails, and outside that range, the program calls the second stage out of line: the whole program `mathri_exp_cr_dd` (a work version), described [below](#the-second-stage). The first stage ([`Mathri/Exp/F64/CR/QuickFn.lean`](../Mathri/Exp/F64/CR/QuickFn.lean), `Mathri.Exp.quickEFn`) is [`exp2`'s](exp2.md#the-first-stage), with the same table and test, on another reduction and polynomial:
 
     s = fma(x, INV, 1.5·2^52);  k = s - 1.5·2^52       k = round(512x/log 2)
     r = fma(-k, L2L, fma(-k, L2H, x))                  x - k·log 2/512, |r| ≤ 2^-10.52
@@ -162,13 +162,17 @@ It rests on `Mathri.TMD.exp_tmd` in [`Mathri/Exp/F64/CR/TMD.lean`](../Mathri/Exp
 
 ## Interval version
 
-`mathri_exp_in` (`Mathri/Exp/F64/IN/`, theorem `Mathri.Exp.F64.IN.Gen.certified`) returns an enclosure `[lo, hi]` of e<sup>x</sup> with no finite binary64 strictly inside (`ExpSpec64In`). With FMA and for 2<sup>-54</sup> ≤ |x| < 620 it runs the kernel of `cr`'s first stage, `t + t·q` within 3.64·2<sup>-63</sup>·t of e<sup>x</sup>, and the neighbour test ([`Mathri/F64/Nbr.lean`](../Mathri/F64/Nbr.lean)):
+`mathri_exp_in` (`Mathri/Exp/F64/IN/`, theorem `Mathri.Exp.F64.IN.Gen.certified`) returns an enclosure `[lo, hi]` of e<sup>x</sup> with no finite binary64 strictly inside (`ExpSpec64In`). With FMA and for `|x| < 700` it runs the kernel of `cr`'s first stage, `t + t·q` within 3.64·2<sup>-63</sup>·t of e<sup>x</sup>, and the neighbour test ([`Mathri/F64/Nbr.lean`](../Mathri/F64/Nbr.lean)):
 
     w  = 2^i·(1 - 5/512)                  2^i half a unit of t, from its exponent
     lo = t + fma(t, q, -w)
     hi = t + fma(t, q, w)
 
-When `hi` is the next binary64 after `lo`, in the same binade, e<sup>x</sup> lies strictly between them, with no axiom (`Mathri.F64.nbr_tq`). Otherwise (about 1% of the inputs), and outside that range, it calls the program below cold (`Mathri.Exp.F64.IN.Inst.full`), which alone rests on the axiom. That program runs the shell and the main path of `mathri_exp2_in` ([exp2.md](exp2.md#interval-version)) on `x/log 2`, around `cr`'s kernel and the accurate path above with the truncating output (`exp_accurate_in`), and a tiny path in front:
+When `hi` is the next binary64 after `lo`, in the same binade, e<sup>x</sup> lies strictly between them, with no axiom (`Mathri.F64.nbr_tq`). For an `x` below 2<sup>-53</sup>, the ends are those next to 1, by the sign of `x`. When the test cannot tell (about 1% of the inputs) it calls the program below (`Mathri.Exp.F64.IN.Inst.full`), which alone rests on the axiom, one lane at a time; for the inputs out of range, that program's vector code.
+
+The test runs on `t` scaled to `[1, 2)`, and the exponent is added to the words of the ends as an integer ([`Mathri/Exp2/F64/Scaled.lean`](../Mathri/Exp2/F64/Scaled.lean)). On `t` itself `t·q` and `w` were subnormal for the smallest results, and in a vector also in the lanes out of range, at a hundred cycles or more each on x86-64. For `t = 2^k` and `q < 0` the value lies in the binade below, and `w` is half its unit (`nbrHalfR` in [`Mathri/F64/Nbr.lean`](../Mathri/F64/Nbr.lean)).
+
+The slow program runs the shell and the main path of `mathri_exp2_in` ([exp2.md](exp2.md#interval-version)) on `x/log 2`, around `cr`'s kernel and the accurate path above with the truncating output (`exp_accurate_in`), and a tiny path in front:
 
     x ≥ 0x1.62e42fefa39fp9      → [MAX, +∞]              the least binary64 above 1024·log 2
     x < -0x1.74385446d71c3p9    → [+0, 2^-1074]          the greatest binary64 up to 1074·log 2
@@ -211,7 +215,7 @@ On an AMD Ryzen 7 9700X (Zen 5, `-O2 -march=native`), with `tests/bench_table.c`
 
 ## Without FMA
 
-Without FMA, `mathri_exp_cr` and `mathri_exp_in` too have a first stage in plain binary64 (`Mathri/Exp/F64/NoFma/QuickFn.lean`, `Mathri.Exp.quickENFn`; `CR.NoFma.cr`, `IN.NoFma.certified`): that of [cr](#the-first-stage) with products and sums. The rounding of `t·q` costs only about `2^-62·t`, as `|q| ≤ 2^-10`, so the rounding test (`quickEndN_spec`) and the neighbour test (`nbrN_spec`) work with slightly wider constants. On the machine of [`p0`, `p1` and `p4`](#p0-p1-and-p4), `cr` goes from 20.46 / 8.77 to 16.66 / 5.65 (x8: 42.84 / 3.35 to 34.68 / 2.99) and `in` from 23.32 / 11.12 to 16.62 / 8.36 (x8: 51.17 / 4.11 to 41.60 / 3.63).
+Without FMA, `mathri_exp_cr` and `mathri_exp_in` too have a first stage in plain binary64 (`Mathri/Exp/F64/NoFma/QuickFn.lean`, `Mathri.Exp.quickENFn`; `CR.NoFma.cr`, `IN.NoFma.certified`): that of [cr](#the-first-stage) with products and sums. The rounding of `t·q` costs only about `2^-62·t`, as `|q| ≤ 2^-10`, so the rounding test (`quickEndN_spec`) and the neighbour test (`nbrN_spec`) work with slightly wider constants; both run on `t` scaled to `[1, 2)`, for `|x| < 700`. On the machine of [`p0`, `p1` and `p4`](#p0-p1-and-p4), `cr` goes from 20.46 / 8.77 to 16.66 / 5.65 (x8: 42.84 / 3.35 to 34.68 / 2.99) and `in` from 23.32 / 11.12 to 16.62 / 8.36 (x8: 51.17 / 4.11 to 41.60 / 3.63).
 
 The rest of this section is the double-double program, now the slow path of `p0`, `cr` and `in`. It is that with FMA with three changes to the kernel (`efnKer64` in `Mathri/Exp/F64/NoFma/Kernel.lean`):
 

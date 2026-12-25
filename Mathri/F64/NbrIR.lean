@@ -59,6 +59,28 @@ theorem nbrTQIR_eval {Γ : List Ty} (K : BitVec 64) (t q : Var Γ .f64)
   dsimp only
   split_ifs <;> rfl
 
+/-- `nbrTQIR` with `w` from the side of `r` (`nbrHalfR`). -/
+def nbrTQRIR {Γ : List Ty} (K : BitVec 64) (t r q : Var Γ .f64)
+    (slow : Exp (.f64 :: .f64 :: .f64 :: Γ) (.tup [.f64, .f64])) : Exp Γ (.tup [.f64, .f64]) :=
+  .let_ (.ofBits64 (.isub (.and (.isub (.bits64 (.var t)) (.shr (.bits64 (.var r)) 63))
+    (.word 0x7ff0000000000000#64)) (.word K)))
+  (.let_ (.add64 (.var t.succ) (.fma64 (.var t.succ) (.var q.succ) (.neg64 (v# 0))))
+  (.let_ (.add64 (.var t.succ.succ) (.fma64 (.var t.succ.succ) (.var q.succ.succ) (v# 1)))
+    (nbrEndIR slow)))
+
+theorem nbrTQRIR_eval {Γ : List Ty} (K : BitVec 64) (t r q : Var Γ .f64)
+    {slow : Exp (.f64 :: .f64 :: .f64 :: Γ) (.tup [.f64, .f64])} (ρ : Env Γ)
+    {z : Binary64 × Binary64}
+    (hz : ∀ a b c, slow.evalP (fun w => ExecFloat.Binary.ofNatBits w)
+      (.cons a (.cons b (.cons c ρ))) = (z.1, z.2, ())) :
+    (nbrTQRIR K t r q slow).evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ =
+      ((nbrSel (nbrTQR K (ρ.get t) (ρ.get r) (ρ.get q)) z).1,
+        (nbrSel (nbrTQR K (ρ.get t) (ρ.get r) (ρ.get q)) z).2, ()) := by
+  simp only [nbrTQRIR, nbrEndIR, Exp.evalP, Env.get, decide_eq_true_eq, hz]
+  unfold nbrSel nbrTQR nbrOK nbrHalfR
+  dsimp only
+  split_ifs <;> rfl
+
 /-! ## Either sign -/
 
 /-- The ends `p` when they pass the neighbour test of either sign, `z` otherwise. -/

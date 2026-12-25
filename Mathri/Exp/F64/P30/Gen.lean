@@ -1,6 +1,6 @@
 /-
 `mathri_exp_p30`, within `2^30` ulp with no axiom: a degree-5 polynomial and no table
-(`Mathri.Exp2.F64.P30.Fn`) on `|x| < 620`, `mathri_exp_p0` elsewhere. For vectors: scalar code
+(`Mathri.Exp2.F64.P30.Fn`) on `|x| < 700`, `mathri_exp_p0` elsewhere. For vectors: scalar code
 runs `mathri_exp_p4`, as fast there. `p30NoFma` without FMA.
 -/
 module
@@ -22,7 +22,7 @@ def V : P30Words :=
   ⟨0x3ff71547652b82fe, 0x3fe62e42fefa39ef, 0x3fefffff62ba105b, 0x3fdfffdc51647534, 0x3fc555a6b020516b,
     0x3fa573a665abdfde, 0x3f80fa8254500d91⟩
 
-theorem inst : P30Inst V (Real.log 2) 1 620 (3248660424278399/2251799813685248) (6243314768165359/9007199254740992)
+theorem inst : P30Inst V (Real.log 2) 1 700 (3248660424278399/2251799813685248) (6243314768165359/9007199254740992)
     (9007196616134747/9007199254740992) (2251761500364109/4503599627370496)
     (6005148918763883/36028797018963968) (3019066509225967/72057594037927936)
     (4779037294595473/576460752303423488) := by
@@ -53,26 +53,26 @@ theorem inst : P30Inst V (Real.log 2) 1 620 (3248660424278399/2251799813685248) 
     h5 := by unfold p30b5; norm_num }
 
 /-- Within `2^30` ulp around a faithful `slow`. -/
-theorem spec (f : Bool) {slow : Fn1D} (hS : ExpSpec64 slow.run 0) (slowName name : String) :
-    ExpSpec64 (p30Fn wQuickHiE f V slow slowName name).run 30 := by
-  rw [show (p30Fn wQuickHiE f V slow slowName name).run = _ from
-    funext (p30Fn_run _ f V slow slowName name)]
+theorem spec (f : Bool) {slow : Fn1D} (hS : ExpSpec64 slow.run 0) (name : String) :
+    ExpSpec64 (p30Fn wPnHiE f V slow name).run 30 := by
+  rw [show (p30Fn wPnHiE f V slow name).run = _ from
+    funext (p30Fn_run _ f V slow name)]
   refine pnE_shell (p := 30) hS fun x hx hxa => ?_
   · have h := p30F_spec f inst hx hxa.le
     rwa [mul_one] at h
 
 /-- With FMA. -/
 def p30 : CertifiedExp where
-  fn := p30Fn wQuickHiE true V Mathri.Exp.F64.Inst.p0.fn "exp_p0_full" "mathri_exp_p30"
+  fn := p30Fn wPnHiE true V Mathri.Exp.F64.Inst.p0.fn "mathri_exp_p30"
   p := 30
   theorem_ := "Mathri.Exp.F64.P30.Gen.p30"
-  sound := spec true Mathri.Exp.F64.Inst.p0.sound _ _
+  sound := spec true Mathri.Exp.F64.Inst.p0.sound _
 
 /-- Without FMA. -/
 def p30NoFma : CertifiedExp where
-  fn := p30Fn wQuickHiE false V Mathri.Exp.F64.Inst.p0NoFma.fn "exp_p0_nofma_full" "mathri_exp_p30"
+  fn := p30Fn wPnHiE false V Mathri.Exp.F64.Inst.p0NoFma.fn "mathri_exp_p30"
   p := 30
   theorem_ := "Mathri.Exp.F64.P30.Gen.p30NoFma"
-  sound := spec false Mathri.Exp.F64.Inst.p0NoFma.sound _ _
+  sound := spec false Mathri.Exp.F64.Inst.p0NoFma.sound _
 
 end Mathri.Exp.F64.P30.Gen
