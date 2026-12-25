@@ -2672,8 +2672,12 @@ public import Mathri.Hypot.F32.Fn
 public import Mathri.Hypot.F32.IN.Quick
 public import Mathri.Hypot.F32.P1.Fn
 public import Mathri.Hypot.F32.P1.Gen
+public import Mathri.Hypot.F32.P20.DLine
+public import Mathri.Hypot.F32.P20.DSpec
 public import Mathri.Hypot.F32.P20.Fn
 public import Mathri.Hypot.F32.P20.Gen
+public import Mathri.Hypot.F32.P20.GenD
+public import Mathri.Hypot.F32.Words
 public import Mathri.Hypot.F64.CR.Clamp
 public import Mathri.Hypot.F64.CR.Err
 public import Mathri.Hypot.F64.CR.Fast
@@ -2700,6 +2704,7 @@ public import Mathri.Hypot.F64.CR.Tiny
 public import Mathri.Hypot.F64.CR.TinyRoot
 public import Mathri.Hypot.F64.Coarse
 public import Mathri.Hypot.F64.Dot
+public import Mathri.Hypot.F64.Far
 public import Mathri.Hypot.F64.Fn
 public import Mathri.Hypot.F64.Gate
 public import Mathri.Hypot.F64.IN.Fast
@@ -3598,6 +3603,7 @@ public import Mathri.Rsqrt.F64.CR.Spec
 public import Mathri.Rsqrt.F64.CR.Word
 public import Mathri.Rsqrt.F64.P2.Fn
 public import Mathri.Rsqrt.F64.P2.Gen
+public import Mathri.Rsqrt.F64.P2.GenDiv
 public import Mathri.Rsqrt.F64.P2.Quick
 public import Mathri.Rsqrt.F64.P2.Spec
 public import Mathri.Rsqrt.F64.P43.Core
