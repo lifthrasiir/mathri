@@ -9,173 +9,15 @@ one and the other modes take the program of `Mathri.Erfc.F64.CR.GenFma`, on `Mat
 module
 
 public import Mathri.Erfc.F64.CR.Row.Spec
-public import Mathri.Erfc.F64.CR.Row.Data
+public import Mathri.Erfc.F64.Row.Cert
 public import Mathri.Erfc.F64.CR.GenFma
-public import Mathri.Erfc.F64.CR.Row.Cert.Rows0
-public import Mathri.Erfc.F64.CR.Row.Cert.Rows1
-public import Mathri.Erfc.F64.CR.Row.Cert.Rows2
-public import Mathri.Erfc.F64.CR.Row.Cert.Rows3
-public import Mathri.Erfc.F64.CR.Row.Cert.Rows4
-public import Mathri.Erfc.F64.CR.Row.Cert.Rows5
-public import Mathri.Erfc.F64.CR.Row.Cert.Rows6
-public import Mathri.Erfc.F64.CR.Row.Cert.Rows7
-public import Mathri.Erfc.F64.CR.Row.Cert.Rows8
-public import Mathri.Erfc.F64.CR.Row.Cert.Rows9
-public import Mathri.Erfc.F64.CR.Row.Cert.Rows10
-public import Mathri.Erfc.F64.CR.Row.Cert.Rows11
 
 @[expose] public section
 
 namespace Mathri.Erfc.F64.CR.Row.Gen
 
 open Mathri.Erfc Mathri.Erf Mathri.F64
-
-private theorem pos : ∀ j : ℕ, j < 33 → ∃ C F,
-    polyOK j (rowW Data.T (BitVec.ofNat 32 j <<< 4) (BitVec.ofNat 32 j <<< 4)) C = true ∧
-    rowOK 1 (-1) (rowW Data.T (BitVec.ofNat 32 j <<< 4) (BitVec.ofNat 32 j <<< 4))
-      (rwAt Data.T (BitVec.ofNat 32 j <<< 4) 12) C.s0 C.eP F = true := by
-  intro j h
-  match j, h with
-  | 0, _ => exact Cert.c0
-  | 1, _ => exact Cert.c1
-  | 2, _ => exact Cert.c2
-  | 3, _ => exact Cert.c3
-  | 4, _ => exact Cert.c4
-  | 5, _ => exact Cert.c5
-  | 6, _ => exact Cert.c6
-  | 7, _ => exact Cert.c7
-  | 8, _ => exact Cert.c8
-  | 9, _ => exact Cert.c9
-  | 10, _ => exact Cert.c10
-  | 11, _ => exact Cert.c11
-  | 12, _ => exact Cert.c12
-  | 13, _ => exact Cert.c13
-  | 14, _ => exact Cert.c14
-  | 15, _ => exact Cert.c15
-  | 16, _ => exact Cert.c16
-  | 17, _ => exact Cert.c17
-  | 18, _ => exact Cert.c18
-  | 19, _ => exact Cert.c19
-  | 20, _ => exact Cert.c20
-  | 21, _ => exact Cert.c21
-  | 22, _ => exact Cert.c22
-  | 23, _ => exact Cert.c23
-  | 24, _ => exact Cert.c24
-  | 25, _ => exact Cert.c25
-  | 26, _ => exact Cert.c26
-  | 27, _ => exact Cert.c27
-  | 28, _ => exact Cert.c28
-  | 29, _ => exact Cert.c29
-  | 30, _ => exact Cert.c30
-  | 31, _ => exact Cert.c31
-  | 32, _ => exact Cert.c32
-  | n + 33, h => exact absurd h (by omega)
-
-private theorem neg : ∀ j : ℕ, j < 96 → ∃ C F,
-    polyOK j (rowW Data.T (BitVec.ofNat 32 j <<< 4) (BitVec.ofNat 32 j <<< 4 + 3#32)) C = true ∧
-    rowOK 1 1 (rowW Data.T (BitVec.ofNat 32 j <<< 4) (BitVec.ofNat 32 j <<< 4 + 3#32))
-      (rwAt Data.T (BitVec.ofNat 32 j <<< 4 + 3#32) 12) C.s0 C.eP F = true := by
-  intro j h
-  match j, h with
-  | 0, _ => exact Cert.n0
-  | 1, _ => exact Cert.n1
-  | 2, _ => exact Cert.n2
-  | 3, _ => exact Cert.n3
-  | 4, _ => exact Cert.n4
-  | 5, _ => exact Cert.n5
-  | 6, _ => exact Cert.n6
-  | 7, _ => exact Cert.n7
-  | 8, _ => exact Cert.n8
-  | 9, _ => exact Cert.n9
-  | 10, _ => exact Cert.n10
-  | 11, _ => exact Cert.n11
-  | 12, _ => exact Cert.n12
-  | 13, _ => exact Cert.n13
-  | 14, _ => exact Cert.n14
-  | 15, _ => exact Cert.n15
-  | 16, _ => exact Cert.n16
-  | 17, _ => exact Cert.n17
-  | 18, _ => exact Cert.n18
-  | 19, _ => exact Cert.n19
-  | 20, _ => exact Cert.n20
-  | 21, _ => exact Cert.n21
-  | 22, _ => exact Cert.n22
-  | 23, _ => exact Cert.n23
-  | 24, _ => exact Cert.n24
-  | 25, _ => exact Cert.n25
-  | 26, _ => exact Cert.n26
-  | 27, _ => exact Cert.n27
-  | 28, _ => exact Cert.n28
-  | 29, _ => exact Cert.n29
-  | 30, _ => exact Cert.n30
-  | 31, _ => exact Cert.n31
-  | 32, _ => exact Cert.n32
-  | 33, _ => exact Cert.n33
-  | 34, _ => exact Cert.n34
-  | 35, _ => exact Cert.n35
-  | 36, _ => exact Cert.n36
-  | 37, _ => exact Cert.n37
-  | 38, _ => exact Cert.n38
-  | 39, _ => exact Cert.n39
-  | 40, _ => exact Cert.n40
-  | 41, _ => exact Cert.n41
-  | 42, _ => exact Cert.n42
-  | 43, _ => exact Cert.n43
-  | 44, _ => exact Cert.n44
-  | 45, _ => exact Cert.n45
-  | 46, _ => exact Cert.n46
-  | 47, _ => exact Cert.n47
-  | 48, _ => exact Cert.n48
-  | 49, _ => exact Cert.n49
-  | 50, _ => exact Cert.n50
-  | 51, _ => exact Cert.n51
-  | 52, _ => exact Cert.n52
-  | 53, _ => exact Cert.n53
-  | 54, _ => exact Cert.n54
-  | 55, _ => exact Cert.n55
-  | 56, _ => exact Cert.n56
-  | 57, _ => exact Cert.n57
-  | 58, _ => exact Cert.n58
-  | 59, _ => exact Cert.n59
-  | 60, _ => exact Cert.n60
-  | 61, _ => exact Cert.n61
-  | 62, _ => exact Cert.n62
-  | 63, _ => exact Cert.n63
-  | 64, _ => exact Cert.n64
-  | 65, _ => exact Cert.n65
-  | 66, _ => exact Cert.n66
-  | 67, _ => exact Cert.n67
-  | 68, _ => exact Cert.n68
-  | 69, _ => exact Cert.n69
-  | 70, _ => exact Cert.n70
-  | 71, _ => exact Cert.n71
-  | 72, _ => exact Cert.n72
-  | 73, _ => exact Cert.n73
-  | 74, _ => exact Cert.n74
-  | 75, _ => exact Cert.n75
-  | 76, _ => exact Cert.n76
-  | 77, _ => exact Cert.n77
-  | 78, _ => exact Cert.n78
-  | 79, _ => exact Cert.n79
-  | 80, _ => exact Cert.n80
-  | 81, _ => exact Cert.n81
-  | 82, _ => exact Cert.n82
-  | 83, _ => exact Cert.n83
-  | 84, _ => exact Cert.n84
-  | 85, _ => exact Cert.n85
-  | 86, _ => exact Cert.n86
-  | 87, _ => exact Cert.n87
-  | 88, _ => exact Cert.n88
-  | 89, _ => exact Cert.n89
-  | 90, _ => exact Cert.n90
-  | 91, _ => exact Cert.n91
-  | 92, _ => exact Cert.n92
-  | 93, _ => exact Cert.n93
-  | 94, _ => exact Cert.n94
-  | 95, _ => exact Cert.n95
-  | n + 96, h => exact absurd h (by omega)
-
-theorem ok : ErfcRowOK Data.T := ⟨pos, neg⟩
+open Mathri.Erfc.F64.Row
 
 /-- `mathri_erfc_cr`, with FMA. -/
 def fn : Mathri.IR.Fn1D := erfcRowFn Data.T "erfc_cr_slow" "erfc_cr_dir" GenFma.fn "mathri_erfc_cr"
@@ -184,13 +26,13 @@ def fn : Mathri.IR.Fn1D := erfcRowFn Data.T "erfc_cr_slow" "erfc_cr_dir" GenFma.
 `Mathri.TMD.erfc_tmd` and `Mathri.TMD.erf_tmd`. -/
 theorem isRound (m : Mathri.IR.Mode) {x : FloatLib.Floats.Binary64} (hx : Fin64 x) :
     IsRound m (FloatLib.Numerics.erfc (val x)) (fn.runM m x) :=
-  erfcRow_isRound ok GenFma.isRound _ _ _ m hx
+  erfcRow_isRound Cert.ok GenFma.isRound _ _ _ m hx
 
 /-- `mathri_erfc_cr` with FMA in round-to-nearest, as the family promises; no run fails. -/
 def cr : CertifiedErfcCR where
   fn := fn
   theorem_ := "Mathri.Erfc.F64.CR.Row.Gen.cr"
-  sound := erfcRow_spec ok GenFma.cr.sound _ _ _
+  sound := erfcRow_spec Cert.ok GenFma.cr.sound _ _ _
   noFail := erfcRowFn_noFail _ _ _ _ GenFma.cr.noFail
 
 end Mathri.Erfc.F64.CR.Row.Gen
