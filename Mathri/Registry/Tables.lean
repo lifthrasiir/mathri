@@ -123,13 +123,19 @@ public import Mathri.Lgamma.F64.L1
 public import Mathri.Lgamma.F64.ZOk
 public import Mathri.Log.F32.CR.CellPoly.Gen
 public import Mathri.Log.F32.CR.LK.Data
-public import Mathri.Log.F32.IN.Gen
+public import Mathri.Log.F32.IN.Inst
+public import Mathri.Log.F32.P5.Data
 public import Mathri.Log.F64.CR.FastData
+public import Mathri.Log.F64.NoFma.PnTab
+public import Mathri.Log.F64.PnTab
 public import Mathri.Log10.F32.CR.Gen
 public import Mathri.Log10.F32.CR.LK.Data
 public import Mathri.Log10.F32.CR.Spec
-public import Mathri.Log10.F32.IN.Gen
+public import Mathri.Log10.F32.IN.Inst
+public import Mathri.Log10.F32.P5.Data
 public import Mathri.Log10.F64.CR.FastData
+public import Mathri.Log10.F64.NoFma.PnTab
+public import Mathri.Log10.F64.PnTab
 public import Mathri.Log10.F64.Pow
 public import Mathri.Log10p1.F32.CR.Gen
 public import Mathri.Log10p1.F32.Fn
@@ -139,10 +145,13 @@ public import Mathri.Log2.F32.CR.LK.Data
 public import Mathri.Log2.F32.Inst
 public import Mathri.Log2.F32.P1.Data
 public import Mathri.Log2.F32.P1.NoFma.Data
+public import Mathri.Log2.F32.P5.Data
 public import Mathri.Log2.F64.CR.FastData
 public import Mathri.Log2.F64.Data
+public import Mathri.Log2.F64.NoFma.PnTab
 public import Mathri.Log2.F64.P1.Data
 public import Mathri.Log2.F64.P3.Data
+public import Mathri.Log2.F64.PnTab
 public import Mathri.Log2p1.F32.CR.Data
 public import Mathri.Log2p1.F32.CR.Fma.Data
 public import Mathri.Pi.F32.CR.CellPoly.GenCos
@@ -293,7 +302,21 @@ def log2Tables : List (String × List Nat) :=
   -- R[j]*2^43 as integers, accurate path
   tab "log2_acc_inv" (limbTab Mathri.Log2.F64.Data.D.Rn 2 256) ++
   -- (1 - log2 R[j])*2^256 in 9 limbs, accurate path
-  tab "log2_acc_log" (limbTab Mathri.Log2.F64.Data.D.Lam 9 2048)
+  tab "log2_acc_log" (limbTab Mathri.Log2.F64.Data.D.Lam 9 2048) ++
+  -- reciprocals R[j] of the 512 intervals of the pN programs
+  tab "log2_pn_inv" Mathri.Log2.F64.PnTab.R ++
+  -- -log2 R[j]
+  tab "log2_pn_log" Mathri.Log2.F64.PnTab.T ++
+  -- centres C[j] of the 512 intervals of the pN programs without FMA
+  tab "log2_pn_nofma_center" Mathri.Log2.F64.NoFma.PnTab.C ++
+  -- 1/C[j]
+  tab "log2_pn_nofma_inv" Mathri.Log2.F64.NoFma.PnTab.R ++
+  -- log2 C[j]
+  tab "log2_pn_nofma_log" Mathri.Log2.F64.NoFma.PnTab.T ++
+  -- -log2 R[j]
+  tab "log2f_p5_log" Mathri.Log2.F32.P5.Data.P.T ++
+  -- log2 c[j], c[j] ~ 1/R[j] the centres, for the program without FMA
+  tab "log2f_p5_nofma_log" Mathri.Log2.F32.P5.Data.PN.T
 
 /-- Those of `Mathri.Atan`. -/
 def atanTables : List (String × List Nat) :=
@@ -619,7 +642,23 @@ def lgammaTables : List (String × List Nat) :=
 /-- Those of `Mathri.Log`. -/
 def logTables : List (String × List Nat) :=
   -- pairs P[j], L[j]: lambda*R[j] and -log(R[j]), natural log
-  tab "logf_pl" Mathri.Log.F32.CR.LK.Data.W.tab
+  tab "logf_pl" Mathri.Log.F32.CR.LK.Data.W.tab ++
+  -- reciprocals R[j] of the 512 intervals of the pN programs
+  tab "log_pn_inv" Mathri.Log.F64.PnTab.R ++
+  -- -log R[j]
+  tab "log_pn_log" Mathri.Log.F64.PnTab.T ++
+  -- centres C[j] of the 512 intervals of the pN programs without FMA
+  tab "log_pn_nofma_center" Mathri.Log.F64.NoFma.PnTab.C ++
+  -- 1/C[j]
+  tab "log_pn_nofma_inv" Mathri.Log.F64.NoFma.PnTab.R ++
+  -- log C[j]
+  tab "log_pn_nofma_log" Mathri.Log.F64.NoFma.PnTab.T ++
+  -- reciprocals R[j] of the 256 intervals of logf_p5, log2f_p5 and log10f_p5
+  tab "logf_p5_inv" Mathri.Log.F32.P5.Data.P.R ++
+  -- -log R[j]
+  tab "logf_p5_log" Mathri.Log.F32.P5.Data.P.T ++
+  -- log c[j], c[j] ~ 1/R[j] the centres, for the program without FMA
+  tab "logf_p5_nofma_log" Mathri.Log.F32.P5.Data.PN.T
 
 /-- Those of `Mathri.Log10`. -/
 def log10Tables : List (String × List Nat) :=
@@ -628,7 +667,21 @@ def log10Tables : List (String × List Nat) :=
   -- words of x = 10^k (k <= 22) indexed by exponent field mod 128
   tab "log10_exact_x" Mathri.Log10.lgPowT ++
   -- binary64 words of k at the slots of log10_exact_x
-  tab "log10_exact_k" Mathri.Log10.lgPowK
+  tab "log10_exact_k" Mathri.Log10.lgPowK ++
+  -- reciprocals R[j] of the 512 intervals of the pN programs
+  tab "log10_pn_inv" Mathri.Log10.F64.PnTab.R ++
+  -- -log10 R[j]
+  tab "log10_pn_log" Mathri.Log10.F64.PnTab.T ++
+  -- centres C[j] of the 512 intervals of the pN programs without FMA
+  tab "log10_pn_nofma_center" Mathri.Log10.F64.NoFma.PnTab.C ++
+  -- 1/C[j]
+  tab "log10_pn_nofma_inv" Mathri.Log10.F64.NoFma.PnTab.R ++
+  -- log10 C[j]
+  tab "log10_pn_nofma_log" Mathri.Log10.F64.NoFma.PnTab.T ++
+  -- -log10 R[j]
+  tab "log10f_p5_log" Mathri.Log10.F32.P5.Data.P.T ++
+  -- log10 c[j], c[j] ~ 1/R[j] the centres, for the program without FMA
+  tab "log10f_p5_nofma_log" Mathri.Log10.F32.P5.Data.PN.T
 
 /-- Those of `Mathri.Log10p1`. -/
 def log10p1Tables : List (String × List Nat) :=
@@ -896,10 +949,10 @@ def sharedTables : List (String × List Nat) :=
       Mathri.Log10.exactE)) ++
   -- words of x (or |x|) of the exceptions of log10f_in, by hash slot
   tab "log10f_in_exc_key"
-    (Mathri.CellPoly.cpKeys Mathri.Log10.F32.IN.Gen.H Mathri.Log10.F32.IN.Gen.E) ++
+    (Mathri.CellPoly.cpKeys Mathri.Log10.F32.IN.Inst.H Mathri.Log10.F32.IN.Inst.E) ++
   -- binary64 words of their results
   tab "log10f_in_exc_val"
-    (Mathri.CellPoly.cpVals Mathri.Log10.F32.IN.Gen.H Mathri.Log10.F32.IN.Gen.E) ++
+    (Mathri.CellPoly.cpVals Mathri.Log10.F32.IN.Inst.H Mathri.Log10.F32.IN.Inst.E) ++
   -- words of x (or |x|) of the exceptions of log10p1f_cr, by hash slot
   tab "log10p1f_cr_exc_key"
     (Mathri.CellPoly.cpKeys Mathri.Log10p1.F32.CR.Gen.log10p1fH
@@ -937,9 +990,9 @@ def sharedTables : List (String × List Nat) :=
   tab "logf_cr_exc_val"
     (Mathri.CellPoly.cpVals Mathri.Log.F32.CR.CellPoly.Gen.H Mathri.Log.F32.CR.CellPoly.Gen.E) ++
   -- words of x (or |x|) of the exceptions of logf_in, by hash slot
-  tab "logf_in_exc_key" (Mathri.CellPoly.cpKeys Mathri.Log.F32.IN.Gen.H Mathri.Log.F32.IN.Gen.E) ++
+  tab "logf_in_exc_key" (Mathri.CellPoly.cpKeys Mathri.Log.F32.IN.Inst.H Mathri.Log.F32.IN.Inst.E) ++
   -- binary64 words of their results
-  tab "logf_in_exc_val" (Mathri.CellPoly.cpVals Mathri.Log.F32.IN.Gen.H Mathri.Log.F32.IN.Gen.E) ++
+  tab "logf_in_exc_val" (Mathri.CellPoly.cpVals Mathri.Log.F32.IN.Inst.H Mathri.Log.F32.IN.Inst.E) ++
   -- pairs R[j], -log2 R[j] of the fast path of powf
   tab "powf_inv_log2"
     (Mathri.Pow.F32.Fast.fkTab Mathri.Log2.F64.Data.W.R Mathri.Log2.F64.Data.W.Lh
