@@ -425,13 +425,12 @@ public import Mathri.Erf.F64.CR.Gen
 public import Mathri.Erfc.Promise
 public import Mathri.Erfc.F32.CR.Gen
 public import Mathri.Erfc.F32.CR.Estrin.Gen
+public import Mathri.Erfc.F32.CR.Estrin.GenSpmd
 public import Mathri.Erfc.F32.CR.GenAll
 public import Mathri.Erfc.F32.CR.Any
-public import Mathri.Erfc.F32.P5.Gen
-public import Mathri.Erfc.F32.P5.GenRow
+public import Mathri.Erfc.F32.P5.Row.Gen
 public import Mathri.Erfc.F32.P5.NoFma.Gen
-public import Mathri.Erfc.F32.P16.Gen
-public import Mathri.Erfc.F32.P16.GenRow
+public import Mathri.Erfc.F32.P16.Row.Gen
 public import Mathri.Erfc.F32.P16.NoFma.Gen
 public import Mathri.Erfc.F32.IN.Gen
 public import Mathri.Erfc.F32.IN.Row.Gen
@@ -1559,17 +1558,16 @@ def erf : Fam where
   work := [prog Erf.ofErfCR Erf.F64.CR.GenAll.cr]
 
 /-- `cr` with FMA is a table of cells (`Estrin.Gen`) in round-to-nearest, before the program for
-every input (`GenFma`: one `fma` per Horner step). That one is the work version `cr_all` and what
-the SPMD versions run; it has a variant without FMA. `p5` and `p16` are binary32 cells of `erfc`, of
+every input (`GenFma`: one `fma` per Horner step). That one is the work version `cr_all`; it has a
+variant without FMA. The SPMD versions run the cells inside the constant results (`Estrin.GenSpmd`).
+`p5` and `p16` are binary32 cells of `erfc`, of
 degree 6 and 3 (`Mathri.Erfc.pnFn`), each with a variant with FMA and one without. With FMA, rows of
-degree 3 and 1 (`Mathri.Erf.Row32`, `GenRow`) come before them below `x = 2` in the scalar code: a vector
-with lanes on both sides would run both. Outside round-to-nearest they run `cr` (`altModes32`). -/
+degree 3 and 1 (`Mathri.Erf.Row32`) come before them below `x = 2`; outside round-to-nearest they run
+`cr` (`altModes32`). -/
 def erfcf : Fam where
   F := Erfc.erfcf
-  ladder := [rungAt (.p 16) (prog Erfc.ofErfcf Erfc.F32.P16.GenRow.p16)
-      (prog Erfc.ofErfcf Erfc.F32.P16.Gen.p16), rungAt (.p 5) (prog Erfc.ofErfcf Erfc.F32.P5.GenRow.p5)
-      (prog Erfc.ofErfcf Erfc.F32.P5.Gen.p5),
-    progV Erfc.ofErfcfCR Erfc.F32.CR.Estrin.Gen.cr Erfc.F32.CR.GenFma.cr]
+  ladder := [prog Erfc.ofErfcf Erfc.F32.P16.Row.Gen.p16, prog Erfc.ofErfcf Erfc.F32.P5.Row.Gen.p5,
+    progV Erfc.ofErfcfCR Erfc.F32.CR.Estrin.Gen.cr Erfc.F32.CR.Estrin.GenSpmd.cr]
   ladderNoFma := [prog Erfc.ofErfcf Erfc.F32.P16.NoFma.Gen.p16,
     prog Erfc.ofErfcf Erfc.F32.P5.NoFma.Gen.p5, prog Erfc.ofErfcfCR Erfc.F32.CR.Gen.cr]
   work := [prog Erfc.ofErfcfCR Erfc.F32.CR.GenAll.cr]
@@ -3318,10 +3316,10 @@ def crModes32Spmd : List CRMode32 :=
        rw [Erased.out_mk] at h0 ⊢; exact Erf.F32.CR.GenFma.isRound m x hx h0,
      "Mathri.Erf.F32.CR.GenFma.spec"⟩,
    ⟨Erfc.erfcf, .mk FloatLib.Numerics.erfc, fun _ => True,
-     Erfc.ofErfcfCR Erfc.F32.CR.GenFma.cr, rfl,
+     Erfc.ofErfcfCR Erfc.F32.CR.Estrin.GenSpmd.cr, rfl,
      fun {m} _ x hx _ _ => by
-       rw [Erased.out_mk]; exact Erfc.F32.CR.GenFma.isRound m x hx,
-     "Mathri.Erfc.F32.CR.GenFma.spec"⟩,
+       rw [Erased.out_mk]; exact Erfc.F32.CR.Estrin.GenSpmd.isRound m x hx,
+     "Mathri.Erfc.F32.CR.Estrin.GenSpmd.spec"⟩,
    ⟨Tgamma.tgammaf, .mk Real.Gamma, Tgamma.Reg, Tgamma.ofTgammafCR Tgamma.F32.CR.GenFma.cr, rfl,
      fun {m} _ x hx hd _ => by
        rw [Erased.out_mk]; exact (Tgamma.F32.CR.GenFma.spec m).1 x hx hd,
@@ -4110,18 +4108,12 @@ theorem tanhf_p0_rn_any (m : IR.Mode) :
 /-- The binary32 programs that run, outside round-to-nearest, a program of `anyModes32`
 (`Mathri.AltMode32`): printed with `MATHRI_RM_ALT` in place of the guard. -/
 def altModes32 : List AltMode32 :=
-  [Erfc.altErfcf Erfc.F32.P5.GenRow.p5 Erfc.F32.CR.Any.certified0Fma Erfc.F32.CR.Any.anyFma
-     "Mathri.Erfc.F32.CR.Any.anyFma" Erfc.F32.P5.GenRow.p5_any
-     "Mathri.Erfc.F32.P5.GenRow.p5_any",
-   Erfc.altErfcf Erfc.F32.P5.Gen.p5 Erfc.F32.CR.Any.certified0Fma Erfc.F32.CR.Any.anyFma
-     "Mathri.Erfc.F32.CR.Any.anyFma" Erfc.F32.P5.Gen.p5_any
-     "Mathri.Erfc.F32.P5.Gen.p5_any",
-   Erfc.altErfcf Erfc.F32.P16.GenRow.p16 Erfc.F32.CR.Any.certified0Fma Erfc.F32.CR.Any.anyFma
-     "Mathri.Erfc.F32.CR.Any.anyFma" Erfc.F32.P16.GenRow.p16_any
-     "Mathri.Erfc.F32.P16.GenRow.p16_any",
-   Erfc.altErfcf Erfc.F32.P16.Gen.p16 Erfc.F32.CR.Any.certified0Fma Erfc.F32.CR.Any.anyFma
-     "Mathri.Erfc.F32.CR.Any.anyFma" Erfc.F32.P16.Gen.p16_any
-     "Mathri.Erfc.F32.P16.Gen.p16_any",
+  [Erfc.altErfcf Erfc.F32.P5.Row.Gen.p5 Erfc.F32.CR.Any.certified0Fma Erfc.F32.CR.Any.anyFma
+     "Mathri.Erfc.F32.CR.Any.anyFma" Erfc.F32.P5.Row.Gen.p5_any
+     "Mathri.Erfc.F32.P5.Row.Gen.p5_any",
+   Erfc.altErfcf Erfc.F32.P16.Row.Gen.p16 Erfc.F32.CR.Any.certified0Fma Erfc.F32.CR.Any.anyFma
+     "Mathri.Erfc.F32.CR.Any.anyFma" Erfc.F32.P16.Row.Gen.p16_any
+     "Mathri.Erfc.F32.P16.Row.Gen.p16_any",
    Erf.altErff Erf.F32.P2.Row.Gen.p2 Erf.F32.CR.Any.certified0Fma Erf.F32.CR.Any.anyFma
      "Mathri.Erf.F32.CR.Any.anyFma" Erf.F32.P2.Row.Gen.p2_any "Mathri.Erf.F32.P2.Row.Gen.p2_any",
    Erf.altErff Erf.F32.P16.Row.Gen.p16 Erf.F32.CR.Any.certified0Fma Erf.F32.CR.Any.anyFma
