@@ -2,7 +2,8 @@
 The ends of a positive binary32 result, from `2^-149` to just below `2^128`, out of a binary64 kernel value
 `y` of known error, in round-to-nearest: `lo = (float)(y - w₁)` and `hi = (float)(y + w₂)`, for `w₁` and `w₂`
 a little less than half a binary32 unit of `y` (`nbrW`; below `2^-126` the unit stays `2^-149`). When the word
-of `hi` follows that of `lo`, the exact value is strictly between them (`nbr_enclX32P`).
+of `hi` follows that of `lo`, the exact value is strictly between them (`nbr_enclX32P`). `nbrF32F` forms the
+ends with one FMA each (`nbr_enclX32F`).
 
 At a power of two, where the unit changes, `w₁` takes the unit of `y·(1 - 2^-25)` and `w₂` that of
 `y·(1 + 2^-26)`. So a `y` as near to `2^k` as `2^-46` of it passes too, on either side; with one `w`
@@ -50,6 +51,22 @@ def nbrW (b : BitVec 64) : Binary64 := if nbrW0 b < d64 wNbrMin then d64 wNbrMin
 def nbrF32C (y : Binary64) : Binary32 × Binary32 :=
   (rndF (y - nbrW (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits y) - 0x8000000#64)),
     rndF (y + nbrW (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits y) + 0x8000000#64)))
+
+/-- `2^(i+24)` for the binary64 word `b`, `2^i` the half unit of its binade, or `2^-126`: `w` by the
+constant `2^-24·(1 - 2^-23)`, with which an FMA forms the ends. -/
+def nbrE (b : BitVec 64) : Binary64 :=
+  if (ExecFloat.Binary.ofNatBits (b &&& 0x7ff0000000000000#64).toNat : Binary64) < d64 0x3810000000000000
+  then d64 0x3810000000000000 else ExecFloat.Binary.ofNatBits (b &&& 0x7ff0000000000000#64).toNat
+
+/-- The word of `2^-24·(1 - 2^-23)`. -/
+def wNbrC : Nat := 0x3e6fffffc0000000
+
+/-- The ends by FMA. -/
+def nbrF32F (y : Binary64) : Binary32 × Binary32 :=
+  (rndF (ExecFloat.Binary.fma (-nbrE (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits y) - 0x8000000#64))
+      (d64 wNbrC) y),
+    rndF (ExecFloat.Binary.fma (nbrE (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits y) + 0x8000000#64))
+      (d64 wNbrC) y))
 
 /-- The test: the word of `hi` is that of `lo` plus one. -/
 def nbrNext (lo hi : Binary32) : Prop :=
@@ -101,6 +118,40 @@ private theorem nbrW_spec {b : BitVec 64} (h1 : 800 * 2 ^ 52 ≤ b.toNat) (h2 : 
       exact i1.trans_lt b2
     have := (zpow_lt_zpow_iff_right₀ (by norm_num : (1 : ℝ) < 2)).1 h3
     omega
+
+/-- `nbrE` for a word `b` in the binade from `2^(E - 1023)`. -/
+private theorem nbrE_spec {b : BitVec 64} (h1 : 800 * 2 ^ 52 ≤ b.toNat) (h2 : b.toNat < 2047 * 2 ^ 52) :
+    F64.Fin64 (nbrE b) ∧ ∃ i : ℤ, F64.val (nbrE b) = 2 ^ i * 2 ^ 24 ∧
+      (i + 1047 ≤ (b.toNat / 2 ^ 52 : ℕ) ∨ i = -150) := by
+  have hm : (b &&& 0x7ff0000000000000#64).toNat = b.toNat / 2 ^ 52 * 2 ^ 52 := by
+    have h : b.toNat &&& ((2 ^ 11 - 1) <<< 52) = ((b.toNat >>> 52) &&& (2 ^ 11 - 1)) <<< 52 := by
+      refine Nat.eq_of_testBit_eq fun i => ?_
+      simp only [Nat.testBit_and, Nat.testBit_shiftLeft, Nat.testBit_shiftRight]
+      by_cases k : 52 ≤ i
+      · simp only [k, decide_true, Bool.true_and, Nat.add_sub_cancel' k]
+      · simp only [k, decide_false, Bool.false_and, Bool.and_false]
+    rw [BitVec.toNat_and, show (0x7ff0000000000000#64).toNat = (2 ^ 11 - 1) <<< 52 by decide, h,
+      Nat.and_two_pow_sub_one_eq_mod, Nat.shiftRight_eq_div_pow, Nat.shiftLeft_eq,
+      Nat.mod_eq_of_lt (by omega)]
+  obtain ⟨E, hE⟩ : ∃ E, E = b.toNat / 2 ^ 52 := ⟨_, rfl⟩
+  rw [← hE] at hm ⊢
+  unfold nbrE
+  rw [hm]
+  have hb : ExecFloat.Binary.toNatBits (ExecFloat.Binary.ofNatBits (E * 2 ^ 52) : Binary64) = E * 2 ^ 52 :=
+    F64.toNatBits_ofNatBits64 _ (by omega)
+  have fb : F64.Fin64 (ExecFloat.Binary.ofNatBits (E * 2 ^ 52) : Binary64) :=
+    F64.fin_ofNatBits _ (by omega) (by omega)
+  have vb := F64.val_word fb (by rw [hb]; omega)
+  rw [hb, ite_eq_left (by omega), one_mul, Nat.mod_eq_of_lt (by omega)] at vb
+  obtain ⟨fm, vm⟩ := F64.of_decodes (w := 0x3810000000000000) (q := 1 / 2 ^ 126) (by decide +kernel)
+  split_ifs
+  · refine ⟨fm, -150, ?_, .inr rfl⟩
+    rw [d64, vm]; push_cast; norm_num
+  · refine ⟨fb, (E : ℤ) - 1047, ?_, .inl (by omega)⟩
+    rw [vb]; unfold F64.wordAbs
+    rw [show E * 2 ^ 52 / 2 ^ 52 = E by omega, show E * 2 ^ 52 % 2 ^ 52 = 0 by omega,
+      show (E : ℤ) - 1047 = (E : ℤ) - 1075 + 28 by ring, zpow_add₀ (by norm_num)]
+    norm_num; ring
 
 private theorem wordAbs_le {a c : ℕ} (ha : 2 ^ 52 ≤ a) (h : a ≤ c) : F64.wordAbs a ≤ F64.wordAbs c := by
   rcases h.eq_or_lt with h | h
@@ -216,12 +267,16 @@ private theorem unit_cases {i J : ℤ} (hJ : -149 ≤ J) {c V : ℝ} (h : 2 ^ i 
     rw [zpow_add₀ (by norm_num), zpow_one] at this
     linarith only [this]
 
-/-- **The ends of a positive `y`** enclose strictly when they pass the test, for `y` within `ε·y` of `Y`,
-from `2^-149` to just below `2^128`. -/
-theorem nbr_enclX32P {y : Binary64} {Y ε : ℝ} (fy : F64.Fin64 y)
-    (hy1 : (2 : ℝ) ^ (-149 : ℤ) ≤ F64.val y) (hy2 : F64.val y ≤ (1 - 1 / 2 ^ 20) * 2 ^ (128 : ℤ))
-    (hV : |F64.val y - Y| ≤ ε * F64.val y) (hε : ε ≤ 15 / 2 ^ 52)
-    (h : nbrNext (nbrF32C y).1 (nbrF32C y).2) : EnclX (nbrF32C y).1 (nbrF32C y).2 Y := by
+/-- The words of `y ∓ 2^-25·y`, and what the two half units are of `y` for them. -/
+private theorem word_spec {y : Binary64} (fy : F64.Fin64 y) (hy1 : (2 : ℝ) ^ (-149 : ℤ) ≤ F64.val y)
+    (hy2 : F64.val y ≤ (1 - 1 / 2 ^ 20) * 2 ^ (128 : ℤ)) {b₁ b₂ : BitVec 64}
+    (h₁ : b₁ = BitVec.ofNat 64 (ExecFloat.Binary.toNatBits y) - 0x8000000#64)
+    (h₂ : b₂ = BitVec.ofNat 64 (ExecFloat.Binary.toNatBits y) + 0x8000000#64) :
+    (800 * 2 ^ 52 ≤ b₁.toNat ∧ b₁.toNat < 2047 * 2 ^ 52 ∧ 800 * 2 ^ 52 ≤ b₂.toNat ∧ b₂.toNat < 2047 * 2 ^ 52) ∧
+      (∀ i : ℤ, i + 1047 ≤ (b₁.toNat / 2 ^ 52 : ℕ) ∨ i = -150 →
+        2 ^ i * (2 ^ 24 + 1 / 2) ≤ F64.val y ∨ i = -150) ∧
+      ∀ i : ℤ, i + 1047 ≤ (b₂.toNat / 2 ^ 52 : ℕ) ∨ i = -150 →
+        2 ^ i * (2 ^ 24 - 1 / 4) ≤ F64.val y ∨ i = -150 := by
   have hy0 : 0 < F64.val y := (two_zpow_pos _).trans_le hy1
   -- the word of `y`
   obtain ⟨n, hn⟩ : ∃ n, n = ExecFloat.Binary.toNatBits y := ⟨_, rfl⟩
@@ -249,18 +304,25 @@ theorem nbr_enclX32P {y : Binary64} {Y ε : ℝ} (fy : F64.Fin64 y)
     rw [BitVec.toNat_sub, BitVec.toNat_ofNat]; simp only [BitVec.toNat_ofNat]; omega
   have b2 : (BitVec.ofNat 64 n + 0x8000000#64).toNat = n + 2 ^ 27 := by
     rw [BitVec.toNat_add, BitVec.toNat_ofNat]; simp only [BitVec.toNat_ofNat]; omega
-  obtain ⟨f1, i₁, v1, s1⟩ := nbrW_spec (b := BitVec.ofNat 64 n - 0x8000000#64) (by omega) (by omega)
-  obtain ⟨f2, i₂, v2, s2⟩ := nbrW_spec (b := BitVec.ofNat 64 n + 0x8000000#64) (by omega) (by omega)
-  rw [b1] at s1
-  rw [b2] at s2
-  replace s1 := s1.imp_left fun k => lo_spec (by omega) k
-  replace s2 := s2.imp_left fun k => hi_spec (by omega) k
-  rw [← vy] at s1 s2
-  unfold nbrF32C at h ⊢
-  rw [← hn] at h ⊢
-  set w₁ := nbrW (BitVec.ofNat 64 n - 0x8000000#64)
-  set w₂ := nbrW (BitVec.ofNat 64 n + 0x8000000#64)
-  dsimp only at h ⊢
+  rw [← hn] at h₁ h₂
+  subst h₁ h₂
+  rw [b1, b2, vy]
+  exact ⟨by omega, fun i k => k.imp_left fun k => lo_spec (by omega) k,
+    fun i k => k.imp_left fun k => hi_spec (by omega) k⟩
+
+/-- **The two ends**: the roundings of `y - 2^i₁·(1 - 2^-23)` and `y + 2^i₂·(1 - 2^-23)` in binary64, then in
+binary32. -/
+private theorem ends_enclX {y A B : Binary64} {Y ε : ℝ} {i₁ i₂ : ℤ}
+    (hy1 : (2 : ℝ) ^ (-149 : ℤ) ≤ F64.val y) (hy2 : F64.val y ≤ (1 - 1 / 2 ^ 20) * 2 ^ (128 : ℤ))
+    (s1 : 2 ^ i₁ * (2 ^ 24 + 1 / 2) ≤ F64.val y ∨ i₁ = -150)
+    (s2 : 2 ^ i₂ * (2 ^ 24 - 1 / 4) ≤ F64.val y ∨ i₂ = -150)
+    (hA : |F64.val y - 2 ^ i₁ * (1 - 1 / 2 ^ 23)| ≤ 2 ^ (1023 : ℤ) →
+      F64.Fin64 A ∧ F64.val A = Model.roundAt F64.fmt (F64.val y - 2 ^ i₁ * (1 - 1 / 2 ^ 23)))
+    (hB : |F64.val y + 2 ^ i₂ * (1 - 1 / 2 ^ 23)| ≤ 2 ^ (1023 : ℤ) →
+      F64.Fin64 B ∧ F64.val B = Model.roundAt F64.fmt (F64.val y + 2 ^ i₂ * (1 - 1 / 2 ^ 23)))
+    (hV : |F64.val y - Y| ≤ ε * F64.val y) (hε : ε ≤ 15 / 2 ^ 52) (h : nbrNext (rndF A) (rndF B)) :
+    EnclX (rndF A) (rndF B) Y := by
+  have hy0 : 0 < F64.val y := (two_zpow_pos _).trans_le hy1
   have c150 : (2 : ℝ) ^ (-150 : ℤ) = 2 ^ (128 : ℤ) / 2 ^ 278 := by norm_num
   have c149 : (2 : ℝ) ^ (-149 : ℤ) = 2 * 2 ^ (-150 : ℤ) := by norm_num
   have z150 : (2 : ℝ) ^ (-150 : ℤ) ≤ F64.val y / 2 := by
@@ -291,34 +353,32 @@ theorem nbr_enclX32P {y : Binary64} {Y ε : ℝ} (fy : F64.Fin64 y)
     have e := F64.roundAt_err z
     rw [F64.u_val] at e
     exact e.trans (by linarith only [hz, hη, hy0])
-  have a1 : |F64.val y - F64.val w₁| ≤ F64.val y + F64.val y / 2 := by
-    rw [abs_le, v1]; constructor <;> linarith only [z1, p1, hy0]
-  have a2 : |F64.val y + F64.val w₂| ≤ F64.val y + F64.val y / 2 := by
-    rw [abs_le, v2]; constructor <;> linarith only [z2.1, p2, hy0]
-  have fl : F64.Fin64 (y - w₁) := F64.sub_fin fy f1 (a1.trans (by linarith only [hy2, hbig, hy0]))
-  have fh : F64.Fin64 (y + w₂) := F64.add_fin fy f2 (a2.trans (by linarith only [hy2, hbig, hy0]))
+  have a1 : |F64.val y - 2 ^ i₁ * (1 - 1 / 2 ^ 23)| ≤ F64.val y + F64.val y / 2 := by
+    rw [abs_le]; constructor <;> linarith only [z1, p1, hy0]
+  have a2 : |F64.val y + 2 ^ i₂ * (1 - 1 / 2 ^ 23)| ≤ F64.val y + F64.val y / 2 := by
+    rw [abs_le]; constructor <;> linarith only [z2.1, p2, hy0]
+  obtain ⟨fl, eA⟩ := hA (a1.trans (by linarith only [hy2, hbig, hy0]))
+  obtain ⟨fh, eB⟩ := hB (a2.trans (by linarith only [hy2, hbig, hy0]))
   have e1 := key _ a1
   have e2 := key _ a2
-  have hAB : F64.val (y - w₁) ≤ F64.val (y + w₂) := by
-    rw [F64.sub_val fl, F64.add_val fh, v1, v2]
+  have hAB : F64.val A ≤ F64.val B := by
+    rw [eA, eB]
     exact Model.roundAt_mono F64.fmt (by linarith only [p1, p2])
-  rw [← F64.sub_val fl] at e1
-  rw [← F64.add_val fh] at e2
+  rw [← eA] at e1
+  rw [← eB] at e2
   have hmax : ∀ z : Binary64, F64.Fin64 z → |F64.val z| ≤ (1 - 1 / 2 ^ 21) * 2 ^ (128 : ℤ) →
       Fin32 (rndF z) ∧ val (rndF z) = Model.roundAt fmt (F64.val z) := fun z fz hz =>
     F64.rnd_spec_max fz (hz.trans (by rw [posMax_eq]; norm_num))
-  rw [v1] at e1
-  rw [v2] at e2
   obtain ⟨gl, vl⟩ := hmax _ fl (by
     obtain ⟨q1, q2⟩ := abs_le.1 e1
     rw [abs_le]; constructor <;> linarith only [q1, q2, z1, p1, hy0, hy2, h128])
   obtain ⟨gh, vh⟩ := hmax _ fh (by
     obtain ⟨q1, q2⟩ := abs_le.1 e2
     rw [abs_le]; constructor <;> linarith only [q1, q2, z2.2, p2, hy0, hy2, h128])
-  have hle : val (rndF (y - w₁)) ≤ val (rndF (y + w₂)) := by
+  have hle : val (rndF A) ≤ val (rndF B) := by
     rw [vl, vh]; exact Model.roundAt_mono fmt hAB
-  set lo := rndF (y - w₁)
-  set hh := rndF (y + w₂)
+  set lo := rndF A
+  set hh := rndF B
   -- the words
   have t1 := bits32_lt lo
   have t2 := bits32_lt hh
@@ -347,7 +407,7 @@ theorem nbr_enclX32P {y : Binary64} {Y ε : ℝ} (fy : F64.Fin64 y)
     le_rfl (mul_le_mul_of_nonneg_right hε hy0.le) hV e1 e2 (unit_cases hJ s1) (unit_cases hJ s2)
     (le_mid hs eg vl.symm (round_nearest (onGrid_val gh) _))
     (by
-      have := mid_le hs (by rw [eg]; ring) vh.symm (round_nearest (onGrid_val gl) (F64.val (y + w₂)))
+      have := mid_le hs (by rw [eg]; ring) vh.symm (round_nearest (onGrid_val gl) (F64.val B))
       rw [eg] at this
       linarith only [this])
   rw [← eg] at h2
@@ -373,12 +433,76 @@ theorem nbr_enclX32P {y : Binary64} {Y ε : ℝ} (fy : F64.Fin64 y)
     rw [ExecFloat.Binary.ofNatBits_toNatBits] at this
     rw [this, decide_eq_false_iff_not]; omega
 
+/-- **The ends of a positive `y`** enclose strictly when they pass the test, for `y` within `ε·y` of `Y`,
+from `2^-149` to just below `2^128`. -/
+theorem nbr_enclX32P {y : Binary64} {Y ε : ℝ} (fy : F64.Fin64 y)
+    (hy1 : (2 : ℝ) ^ (-149 : ℤ) ≤ F64.val y) (hy2 : F64.val y ≤ (1 - 1 / 2 ^ 20) * 2 ^ (128 : ℤ))
+    (hV : |F64.val y - Y| ≤ ε * F64.val y) (hε : ε ≤ 15 / 2 ^ 52)
+    (h : nbrNext (nbrF32C y).1 (nbrF32C y).2) : EnclX (nbrF32C y).1 (nbrF32C y).2 Y := by
+  obtain ⟨⟨l1, l2, l3, l4⟩, c1, c2⟩ := word_spec fy hy1 hy2 rfl rfl
+  obtain ⟨f1, i₁, v1, s1⟩ := nbrW_spec l1 l2
+  obtain ⟨f2, i₂, v2, s2⟩ := nbrW_spec l3 l4
+  refine ends_enclX hy1 hy2 (c1 _ s1) (c2 _ s2) (fun k => ?_) (fun k => ?_) hV hε h
+  · rw [← v1] at k ⊢
+    have fl := F64.sub_fin fy f1 k
+    exact ⟨fl, F64.sub_val fl⟩
+  · rw [← v2] at k ⊢
+    have fl := F64.add_fin fy f2 k
+    exact ⟨fl, F64.add_val fl⟩
+
+/-- `nbr_enclX32P` for the ends by FMA. -/
+theorem nbr_enclX32F {y : Binary64} {Y ε : ℝ} (fy : F64.Fin64 y)
+    (hy1 : (2 : ℝ) ^ (-149 : ℤ) ≤ F64.val y) (hy2 : F64.val y ≤ (1 - 1 / 2 ^ 20) * 2 ^ (128 : ℤ))
+    (hV : |F64.val y - Y| ≤ ε * F64.val y) (hε : ε ≤ 15 / 2 ^ 52)
+    (h : nbrNext (nbrF32F y).1 (nbrF32F y).2) : EnclX (nbrF32F y).1 (nbrF32F y).2 Y := by
+  obtain ⟨⟨l1, l2, l3, l4⟩, c1, c2⟩ := word_spec fy hy1 hy2 rfl rfl
+  obtain ⟨f1, i₁, v1, s1⟩ := nbrE_spec l1 l2
+  obtain ⟨f2, i₂, v2, s2⟩ := nbrE_spec l3 l4
+  obtain ⟨fc, vc⟩ := F64.of_decodes (w := wNbrC) (q := (1 - 1 / 2 ^ 23) / 2 ^ 24) (by decide +kernel)
+  have vc' : F64.val (d64 wNbrC) = (1 - 1 / 2 ^ 23) / 2 ^ 24 := by rw [d64, vc]; push_cast; norm_num
+  refine ends_enclX hy1 hy2 (c1 _ s1) (c2 _ s2) (fun k => ?_) (fun k => ?_) hV hε h
+  · have e : F64.val y - 2 ^ i₁ * (1 - 1 / 2 ^ 23) =
+        F64.val (-nbrE (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits y) - 0x8000000#64)) *
+          F64.val (d64 wNbrC) + F64.val y := by rw [F64.val_neg f1, v1, vc']; ring
+    rw [e] at k ⊢
+    have fl := F64.fma_fin (F64.neg_fin f1) fc fy k
+    exact ⟨fl, F64.fma_val fl⟩
+  · have e : F64.val y + 2 ^ i₂ * (1 - 1 / 2 ^ 23) =
+        F64.val (nbrE (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits y) + 0x8000000#64)) *
+          F64.val (d64 wNbrC) + F64.val y := by rw [v2, vc']; ring
+    rw [e] at k ⊢
+    have fl := F64.fma_fin f2 fc fy k
+    exact ⟨fl, F64.fma_val fl⟩
+
 /-! ## The program -/
 
 /-- `w` for the word `b`. -/
 def nbrWIR {Γ : List Ty} (b : Exp Γ .u64) : Exp Γ .f64 :=
   .let_ (.ofBits64 (.isub (.and b (.word 0x7ff0000000000000#64)) (.word wNbrK)))
     (.ite (.lt64 (v# 0) (.f64 wNbrMin)) (.f64 wNbrMin) (v# 0))
+
+/-- `nbrE` for the word `b`. -/
+def nbrEIR {Γ : List Ty} (b : Exp Γ .u64) : Exp Γ .f64 :=
+  .let_ (.ofBits64 (.and b (.word 0x7ff0000000000000#64)))
+    (.ite (.lt64 (v# 0) (.f64 0x3810000000000000)) (.f64 0x3810000000000000) (v# 0))
+
+/-- The end by FMA of `y`, `slow` in the context `[hi, lo, …]`. -/
+def nbrF32FIR {Γ : List Ty} (y : Var Γ .f64)
+    (slow : Exp (.f32 :: .f32 :: Γ) (.tup [.f32, .f32])) : Exp Γ (.tup [.f32, .f32]) :=
+  .let_ (.rnd (.fma64 (.neg64 (nbrEIR (.isub (.bits64 (.var y)) (.word 0x8000000#64)))) (.f64 wNbrC) (.var y)))
+  (.let_ (.rnd (.fma64 (nbrEIR (.iadd (.bits64 (.var y.succ)) (.word 0x8000000#64))) (.f64 wNbrC)
+    (.var y.succ)))
+  (.ite (.eq (.isub (.bits (v# 0)) (.bits (v# 1))) (.word 1#32)) (.tcons (v# 1) (.tcons (v# 0) .tnil)) slow))
+
+theorem nbrF32FIR_eval {Γ : List Ty} (y : Var Γ .f64)
+    {slow : Exp (.f32 :: .f32 :: Γ) (.tup [.f32, .f32])} (ρ : Env Γ) {z : Binary32 × Binary32}
+    (hz : ∀ a b, slow.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons a (.cons b ρ)) = (z.1, z.2, ())) :
+    (nbrF32FIR y slow).evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ =
+      ((nbrSelC (nbrF32F (ρ.get y)) z).1, (nbrSelC (nbrF32F (ρ.get y)) z).2, ()) := by
+  simp only [nbrF32FIR, nbrEIR, Exp.evalP, Env.get, decide_eq_true_eq, hz]
+  unfold nbrSelC nbrF32F nbrNext nbrE rndF
+  dsimp only
+  split_ifs <;> rfl
 
 /-- The ends of `y`, `slow` in the context `[hi, lo, …]`. -/
 def nbrF32CIR {Γ : List Ty} (y : Var Γ .f64)
@@ -396,5 +520,32 @@ theorem nbrF32CIR_eval {Γ : List Ty} (y : Var Γ .f64)
   unfold nbrSelC nbrF32C nbrNext nbrW nbrW0 rndF
   dsimp only
   split_ifs <;> rfl
+
+/-- The ends by FMA or without. -/
+def nbrEnds (fma : Bool) (y : Binary64) : Binary32 × Binary32 := bif fma then nbrF32F y else nbrF32C y
+
+/-- The program of `nbrEnds`. -/
+def nbrEndsIR (fma : Bool) {Γ : List Ty} (y : Var Γ .f64)
+    (slow : Exp (.f32 :: .f32 :: Γ) (.tup [.f32, .f32])) : Exp Γ (.tup [.f32, .f32]) :=
+  bif fma then nbrF32FIR y slow else nbrF32CIR y slow
+
+theorem nbrEndsIR_eval (fma : Bool) {Γ : List Ty} (y : Var Γ .f64)
+    {slow : Exp (.f32 :: .f32 :: Γ) (.tup [.f32, .f32])} (ρ : Env Γ) {z : Binary32 × Binary32}
+    (hz : ∀ a b, slow.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons a (.cons b ρ)) = (z.1, z.2, ())) :
+    (nbrEndsIR fma y slow).evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ =
+      ((nbrSelC (nbrEnds fma (ρ.get y)) z).1, (nbrSelC (nbrEnds fma (ρ.get y)) z).2, ()) :=
+  match fma with
+  | true => nbrF32FIR_eval y ρ hz
+  | false => nbrF32CIR_eval y ρ hz
+
+/-- **The ends of a positive `y`** in either form. -/
+theorem nbrEnds_enclX (fma : Bool) {y : Binary64} {Y ε : ℝ} (fy : F64.Fin64 y)
+    (hy1 : (2 : ℝ) ^ (-149 : ℤ) ≤ F64.val y) (hy2 : F64.val y ≤ (1 - 1 / 2 ^ 20) * 2 ^ (128 : ℤ))
+    (hV : |F64.val y - Y| ≤ ε * F64.val y) (hε : ε ≤ 15 / 2 ^ 52)
+    (h : nbrNext (nbrEnds fma y).1 (nbrEnds fma y).2) :
+    EnclX (nbrEnds fma y).1 (nbrEnds fma y).2 Y :=
+  match fma with
+  | true => nbr_enclX32F fy hy1 hy2 hV hε h
+  | false => nbr_enclX32P fy hy1 hy2 hV hε h
 
 end Mathri.F32

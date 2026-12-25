@@ -37,7 +37,7 @@ import Mathri.Real.Exp2
 namespace Mathri.FastM
 
 open Mathri.IR Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
-open Mathri.F32 (nbrF32C nbrF32CIR nbrSelC nbrF32CIR_eval nbrSelC_enclX nbr_enclX32P)
+open Mathri.F32 (nbrEnds nbrEndsIR nbrSelC nbrEndsIR_eval nbrSelC_enclX nbrEnds_enclX)
 open Mathri.Exp2 (e2TinyF e2TinyIR)
 
 set_option exponentiation.threshold 2000
@@ -61,17 +61,17 @@ def InRange.tiny (r : InRange) (x : Binary32) : Prop :=
 
 instance (r : InRange) (x : Binary32) : Decidable (r.tiny x) := by unfold InRange.tiny; infer_instance
 
-/-- The model in round-to-nearest. -/
-def fastInF (r : InRange) (K : Binary32 → Binary64) (slow : Binary32 → Binary32 × Binary32)
+/-- The model in round-to-nearest, with the ends by FMA or without. -/
+def fastInF (fma : Bool) (r : InRange) (K : Binary32 → Binary64) (slow : Binary32 → Binary32 × Binary32)
     (x : Binary32) : Binary32 × Binary32 :=
   if r.mag x then
     if r.tiny x then ((e2TinyF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).1,
       (e2TinyF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).2.1)
-    else nbrSelC (nbrF32C (K x)) (slow x)
+    else nbrSelC (nbrEnds fma (K x)) (slow x)
   else slow x
 
 /-- The program; the kernel `ker` in the context `[ux, x]`. -/
-def fastInFn (r : InRange) (ker : Exp [.u32, .f32] .f64) (slow : Fn1I) (slowName restName name : String) :
+def fastInFn (fma : Bool) (r : InRange) (ker : Exp [.u32, .f32] .f64) (slow : Fn1I) (slowName restName name : String) :
     Fn1I :=
   ⟨name, .ite .isRn
     (.let_ (.bits (v# 0))
@@ -79,7 +79,7 @@ def fastInFn (r : InRange) (ker : Exp [.u32, .f32] .f64) (slow : Fn1I) (slowName
           (.word (BitVec.ofNat 32 r.R))) true)
         (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 r.T))) e2TinyIR
           -- y: [y, ux, x]
-          (.let_ ker (nbrF32CIR .zero (slow.cold slowName (v# 4)))))
+          (.let_ ker (nbrEndsIR fma .zero (slow.cold slowName (v# 4)))))
         (.call (ps := [.f32]) restName .dontCare slow.body (.tcons (v# 1) .tnil))))
     slow.body⟩
 
@@ -95,24 +95,24 @@ private theorem e2TinyIR_evalP (ux : BitVec 32) (x : Binary32) :
   simp only [e2TinyIR, e2TinyF, Exp.evalP, Env.get, decide_eq_true_eq]
   rfl
 
-theorem fastInFn_run (r : InRange) {ker : Exp [.u32, .f32] .f64} {K : Binary32 → Binary64}
+theorem fastInFn_run (fma : Bool) (r : InRange) {ker : Exp [.u32, .f32] .f64} {K : Binary32 → Binary64}
     (hK : ∀ ux x, ker.evalM .nearest (fun w => ExecFloat.Binary.ofNatBits w)
       (.cons ux (.cons x .nil)) = K x) (slow : Fn1I) (slowName restName name : String) (x : Binary32) :
-    (fastInFn r ker slow slowName restName name).run x = fastInF r K slow.run x := by
+    (fastInFn fma r ker slow slowName restName name).run x = fastInF fma r K slow.run x := by
   have hK' := fun ux x => (evalM_nearest' _ ker (.cons ux (.cons x .nil))).symm.trans (hK ux x)
   unfold fastInFn fastInF InRange.mag InRange.tiny Fn1I.run Exp.eval
   simp only [Exp.evalP, Env.get, decide_eq_true_eq, ite_true]
   split_ifs
   · rw [e2TinyIR_evalP]
-  · rw [nbrF32CIR_eval (z := slow.run x) _ _ (fun a b => rfl)]
+  · rw [nbrEndsIR_eval (z := slow.run x) _ _ _ (fun a b => rfl)]
     simp only [Env.get, hK']
     rfl
   · rfl
 
 /-- In the other modes the program is `slow`. -/
-theorem fastInFn_runM (r : InRange) (ker : Exp [.u32, .f32] .f64) (slow : Fn1I)
+theorem fastInFn_runM (fma : Bool) (r : InRange) (ker : Exp [.u32, .f32] .f64) (slow : Fn1I)
     (slowName restName name : String) {m : Mode} (hm : m ≠ .nearest) :
-    (fastInFn r ker slow slowName restName name).runM m = slow.runM m := by
+    (fastInFn fma r ker slow slowName restName name).runM m = slow.runM m := by
   funext x
   simp only [Fn1I.runM, fastInFn, Exp.evalM, hm, decide_false]; rfl
 
@@ -218,7 +218,7 @@ theorem InRange.mag_spec {r : InRange} {c R T : ℚ} (h : r.OK c R T) {x : Binar
 /-- **The program in every mode**: `slow`'s ends off the fast path and in the other modes, and in
 round-to-nearest on the fast path a strict enclosure of `Y x`, for a kernel within `15·2^-52·y` of it
 there. -/
-theorem fastInFn_spec {r : InRange} {c R T : ℚ} (hr : r.OK c R T) {ker : Exp [.u32, .f32] .f64}
+theorem fastInFn_spec (fma : Bool) {r : InRange} {c R T : ℚ} (hr : r.OK c R T) {ker : Exp [.u32, .f32] .f64}
     {K : Binary32 → Binary64} (hK : ∀ ux x, ker.evalM .nearest
       (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) = K x)
     {slow : Fn1I} {Y : Binary32 → ℝ}
@@ -230,9 +230,9 @@ theorem fastInFn_spec {r : InRange} {c R T : ℚ} (hr : r.OK c R T) {ker : Exp [
       Fin64 (K x) ∧ (2 : ℝ) ^ (-149 : ℤ) ≤ val (K x) ∧
         val (K x) ≤ (1 - 1 / 2 ^ 20) * 2 ^ (128 : ℤ) ∧ |val (K x) - Y x| ≤ 15 / 2 ^ 52 * val (K x))
     (slowName restName name : String) (m : Mode) :
-    (∀ x, F32.Fin32 x → F32.EnclX ((fastInFn r ker slow slowName restName name).runM m x).1
-      ((fastInFn r ker slow slowName restName name).runM m x).2 (Y x)) ∧
-    (∀ x, ¬ F32.Fin32 x → (fastInFn r ker slow slowName restName name).runM m x = slow.runM m x) := by
+    (∀ x, F32.Fin32 x → F32.EnclX ((fastInFn fma r ker slow slowName restName name).runM m x).1
+      ((fastInFn fma r ker slow slowName restName name).runM m x).2 (Y x)) ∧
+    (∀ x, ¬ F32.Fin32 x → (fastInFn fma r ker slow slowName restName name).runM m x = slow.runM m x) := by
   by_cases hm : m = .nearest
   · subst hm
     rw [Fn1I.runM_nearest]
@@ -250,17 +250,17 @@ theorem fastInFn_spec {r : InRange} {c R T : ℚ} (hr : r.OK c R T) {ker : Exp [
       · exact absurd hl (not_lt.2 (b h.symm).ge)
       · exact absurd hl (not_lt.2 (d h).le)
     refine ⟨fun x hx => ?_, fun x hx => ?_⟩
-    · rw [fastInFn_run r hK]
+    · rw [fastInFn_run fma r hK]
       unfold fastInF
       split_ifs with h h'
       · exact htiny x hx ((hw x hx).1 h')
       · obtain ⟨fy, y1, y2, hV⟩ := hfast x hx (not_lt.1 fun hc => h' ((hw x hx).2 hc)) (r.mag_spec hr h).2
-        exact nbrSelC_enclX (nbr_enclX32P fy y1 y2 hV le_rfl) (hin' x hx)
+        exact nbrSelC_enclX (nbrEnds_enclX fma fy y1 y2 hV le_rfl) (hin' x hx)
       · exact hin' x hx
-    · rw [fastInFn_run r hK]
+    · rw [fastInFn_run fma r hK]
       unfold fastInF
       rw [ite_eq_right (fun h => hx (r.mag_spec hr h).1)]
-  · rw [fastInFn_runM r ker slow slowName restName name hm]
+  · rw [fastInFn_runM fma r ker slow slowName restName name hm]
     exact ⟨fun x hx => hin m x hx, fun x _ => rfl⟩
 
 end Mathri.FastM

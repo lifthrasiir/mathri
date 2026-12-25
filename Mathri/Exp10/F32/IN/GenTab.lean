@@ -29,13 +29,13 @@ private theorem range_ok : range.OK (-(101 / 32)) (1333 / 32) (1 / 2 ^ 30) :=
     by unfold range; norm_num, by unfold range; norm_num⟩
 
 /-- `mathri_exp10f_in` with FMA. -/
-def fn : Mathri.IR.Fn1I := fastInFn range Mathri.Exp10.Tab.kNIR Gen.fn
+def fn : Mathri.IR.Fn1I := fastInFn true range Mathri.Exp10.Tab.kNIR Gen.fn
   "exp10f_in_full" "exp10f_in_rest" "mathri_exp10f_in"
 
 /-- The promise in every rounding mode from that of the slow path (`MathriTMD` gives it without the
 axiom). -/
 theorem spec_of (hG : ∀ m, Exp10Spec32In (Gen.fn.runM m)) (m : Mathri.IR.Mode) : Exp10Spec32In (fn.runM m) := by
-  obtain ⟨h1, h2⟩ := fastInFn_spec range_ok (fun ux x => Mathri.Exp10.Tab.kNIR_evalM ux x)
+  obtain ⟨h1, h2⟩ := fastInFn_spec true range_ok (fun ux x => Mathri.Exp10.Tab.kNIR_evalM ux x)
     (Y := fun x => (10 : ℝ) ^ F32.val x) (fun m x hx => (hG m).1 x hx) (fun x hx ht => by
       have hL : Real.log 10 ≤ 2303 / 1000 := by
         refine ln10_mem.2.trans ?_
