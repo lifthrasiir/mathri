@@ -391,7 +391,7 @@ Lean: the tests check them (tests/flags32.c, tests/flags_sample.c).
   within `2^-48` of the exact value. That is exact: `Θ` is at least `2^-30` from every integer for
   every such binary32 `x` (tests/compoundn_window.c enumerates them all, against MPFR). -/
 def dirOverflow : String → Except String String
-  | "sinf" | "cosf" | "tanf" | "atan2f" | "atan2pif" | "sin" | "cos" | "tan" | "sinpi" | "cospi"
+  | "sinf" | "cosf" | "tanf" | "atan2f" | "atan2pif" | "acotf" | "sin" | "cos" | "tan" | "sinpi" | "cospi"
   | "tanpi" | "log2" | "log" | "atan" | "asin" | "acos" | "atanpi" | "asinpi" | "acospi" | "tanh" | "asinh" | "acosh" | "atanh"
   | "atan2" | "atan2pi" =>
       pure "0"
