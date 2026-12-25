@@ -38,7 +38,7 @@ def accCInIRG (acc : Exp [.u64, .u64, .u64] .f64) : Exp [.u64] .f64 :=
       "Accurate path of cos(x), truncated. The listed hard inputs have their result in the \
           table;\nthe others run the integer path. cos is even.") <|
   .let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
-    (excIR (.word 0#64) cosInZ (.let_ "" (v# 1) acc))
+    (excIR (.word 0#64) cosInZ (.let_ "ux" (v# 1) acc))
 
 set_option maxRecDepth 10000 in
 /-- **The cold function is a strict truncation of `cos x`** (axiom `Mathri.TMD.cos_in_tmd`), for an

@@ -94,7 +94,7 @@ def absIR {Γ : List Ty} (v : Exp Γ .f64) : Exp Γ .f64 :=
 /-- The tiny arm, on `[ax, ux, x]`. -/
 def lpInTinyIR (C : List ℕ) : Exp [.u64, .u64, .f64] (.tup [.f64, .u64]) :=
   .note (.rem "|x| < 2^-60: the truncating accurate path.") <|
-  withBitsIR (.call (ps := [.u64]) "log2p1_accurate_small_in" .cold (accSZIR C [.u64])
+  withBitsIR (.call (ps := [.u64]) (params := ["ux"]) "log2p1_accurate_small_in" .cold (accSZIR C [.u64])
     (.tcons (v# 1) .tnil))
 
 /-- The small arm, on `[ax, ux, x]`. -/
@@ -115,14 +115,14 @@ def lpInSmallIR (nf : Bool) (C : List ℕ) : Exp [.u64, .u64, .f64] (.tup [.f64,
   (.let_ "d" (.add64 (.sub64 (v# 3) (v# 0)) (v# 1))
   (.ite (.lt64 (.mul64 (absIR (v# 1)) (.f64 Mathri.Exp2.wE62)) (absIR (v# 0)))
     (.tcons (v# 1) (.tcons (.bits64 (v# 0)) .tnil))
-    (withBitsIR (.call (ps := [.u64]) "log2p1_accurate_small_in" .cold (accSZIR C [.u64])
+    (withBitsIR (.call (ps := [.u64]) (params := ["ux"]) "log2p1_accurate_small_in" .cold (accSZIR C [.u64])
       (.tcons (v# 6) .tnil))))))))
 
 /-- The main arm, on `[ax, ux, x]`. -/
 def lpInMainIR (nf : Bool) (W : L64Words) (D : L64AccData) :
     Exp [.u64, .u64, .f64] (.tup [.f64, .u64]) :=
   -- [x, ax, ux, x], then [ax, x, ax, ux, x]
-  .let_ "x" (v# 2) (.let_ "" (v# 1)
+  .let_ "x" (v# 2) (.let_ "ax" (v# 1)
   -- [T, X, ax, x, ax, ux, x]
   (.note (.rem "1 + x = X + T exactly (X rounded, T the error).") <|
    .unpack (names := ["X", "T"]) Mathri.Log1p.log1pTIR
@@ -134,7 +134,7 @@ def lpInMainIR (nf : Bool) (W : L64Words) (D : L64AccData) :
   -- [c, T, X, …], [a, c, T, X, …], [X, a, c, T, X, …]
   (.note (.rem "\nElse c = T/X and (h, l) ~ log2(X) from the kernel of log2.") <|
    .let_ "c" (.div64 (.ite (.ult (v# 2) (.word 0x7fd0000000000000#64)) (v# 0) (.f64 wZero64)) (v# 1))
-  (.let_ "a" (.f64 w1024) (.let_ "" (v# 3)
+  (.let_ "a" (.f64 w1024) (.let_ "X" (v# 3)
   -- [l, h, X, a, c, T, X, ax, x, ax, ux, x]
   (.unpack (names := ["h", "l"]) (l64KerNIR nf W)
   -- [l', l, h, X, a, c, T, X, ax, x, ax, ux, x]
@@ -148,7 +148,7 @@ def lpInMainIR (nf : Bool) (W : L64Words) (D : L64AccData) :
     (.tcons (v# 1) (.tcons (.bits64 (v# 0)) .tnil))
     (.note (.rem "Undecided: the truncating accurate paths, the small one below 2^-8.") <|
      withBitsIR (.ite (.ult (v# 12) (.word 0x3f70000000000000#64))
-      (.call (ps := [.u64]) "log2p1_accurate_small_in" .cold (accSZIR D.C [.u64])
+      (.call (ps := [.u64]) (params := ["ux"]) "log2p1_accurate_small_in" .cold (accSZIR D.C [.u64])
         (.tcons (v# 13) .tnil))
       (.call (ps := [.u64, .u64]) (params := ["wT", "wX"]) "log2p1_accurate_in" .cold (accMZIR D [.u64, .u64])
         (.tcons (.bits64 (v# 8)) (.tcons (.bits64 (v# 9)) .tnil))))))))))))))))

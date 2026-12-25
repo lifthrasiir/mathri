@@ -19,8 +19,7 @@ set_option maxRecDepth 20000
 
 /-- The kernel, in the context `[r, rl, rh, i]`: `(q0, rr, inv)`. -/
 def tqKerIR (ws : List (BitVec 64)) : Exp [.f64, .f64, .f64, .u32] (.tup [.f64, .f64, .f64]) :=
-  .note (.rem
-      "First stage: tan(a + r) ~ q0 + rr*inv, a = i*pi/128, r = rh + rl, from table row i.") <|
+  .note (.rem "First stage: tan(a + r) ~ q0 + rr*inv, a = i*pi/128, r = rh + rl, from table row i.") <|
   .let_ "idx" (.shl (v# 3) 2)
   (.let_ "sh" (.ofBits64 (.table "" ws (v# 0)))
   (.let_ "sl" (.ofBits64 (.table "" ws (.iadd (v# 1) (.word (1#32)))))
@@ -28,14 +27,14 @@ def tqKerIR (ws : List (BitVec 64)) : Exp [.f64, .f64, .f64, .u32] (.tup [.f64, 
   (.let_ "cl" (.ofBits64 (.table "" ws (.iadd (v# 3) (.word (3#32)))))
   (.let_ "z" (.mul64 (v# 5) (v# 5))
   (.let_ "r3" (.mul64 (v# 6) (v# 0))
-  (.note (.rem
-       "\nCheap sin and cos of a + r (to about 2^-34) give q0 = sA/cA and inv = 1/cA.") <|
+  (.note (.rem "\nCheap sin and cos of a + r (to about 2^-34) give q0 = sA/cA, and inv = q0*sA + cA ~ 1/cA") <|
+   .note (.rem "without a second division, as sA^2 + cA^2 ~ 1.") <|
    .let_ "q1" (.fma64 (v# 1) (.f64 wqC4) (.f64 wNH))
   (.let_ "v1" (.fma64 (v# 1) (.f64 wtA3) (v# 8))
   (.let_ "sA" (.fma64 (v# 5) (v# 0) (.fma64 (.mul64 (v# 7) (v# 3)) (v# 1) (v# 7)))
   (.let_ "cA" (.fma64 (.neg64 (v# 8)) (v# 1) (.fma64 (.mul64 (v# 6) (v# 4)) (v# 2) (v# 6)))
   (.let_ "q0" (.div64 (v# 1) (v# 0))
-  (.let_ "inv" (.div64 (.f64 wt1) (v# 1))
+  (.let_ "inv" (.fma64 (v# 0) (v# 2) (v# 1))
   (.note (.rem "\nPolynomials shared by both sides: v ~ sin(r) - r + rl, c ~ cos(r) - 1.") <|
    .let_ "z4" (.mul64 (v# 7) (v# 7))
   (.let_ "v" (.fma64 (v# 7) (.fma64 (v# 8) (.fma64 (v# 8) (.f64 wS3) (.f64 wS2)) (.f64 wS1)) (v# 15))
@@ -52,8 +51,7 @@ def tqKerIR (ws : List (BitVec 64)) : Exp [.f64, .f64, .f64, .u32] (.tup [.f64, 
   (.let_ "hc" (.add64 (v# 19) (v# 1))
   (.let_ "he" (.add64 (.sub64 (v# 20) (v# 0)) (v# 2))
   (.let_ "lc" (.fma64 (.neg64 (v# 23)) (v# 10) (.fma64 (v# 21) (v# 9) (.add64 (.add64 (v# 0) (v# 20)) (.fma64 (.neg64 (v# 22)) (v# 27) (v# 2)))))
-    (.note (.rem
-         "\nrr = (hs + ls) - q0*(hc + lc), the remainder of q0, so that rr*inv corrects q0.") <|
+    (.note (.rem "\nrr = (hs + ls) - q0*(hc + lc), the remainder of q0, so that rr*inv corrects q0.") <|
      .tcons (v# 14) (.tcons (.add64 (.fma64 (.neg64 (v# 14)) (v# 2) (v# 7)) (.fma64 (.neg64 (v# 14)) (v# 0) (v# 5))) (.tcons (v# 13) .tnil))))))))))))))))))))))))))))
 
 theorem tqKerIR_eval (ws : List (BitVec 64)) (i : BitVec 32) (rh rl r : Binary64) :

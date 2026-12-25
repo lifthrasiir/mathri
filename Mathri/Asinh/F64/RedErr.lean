@@ -8,7 +8,8 @@ The errors of `a + √(1 + a²)` as a double-double (`Mathri.Asinh.F64.Red`), on
 * `red_newton`: `R + (q² - R²)/(2R)` is within `q/2^100` of `q`;
 * `red_rl`: `rl = RN(RN(RN(S1 - R²) + RN(S2 + Q))/(2R))` is within `q/2^100` of `(q² - R²)/(2R)`;
 * `red_t`: with `th = RN(R + a)`, `tl0 = R + a - th` and `tl = RN(tl0 + rl)`, `th + tl` is within
-  `(a + q)/2^98` of `a + q`, and `|tl| ≤ th/2^48`.
+  `(a + q)/2^98` of `a + q`, and `|tl| ≤ th/2^48`;
+* `red_tight`, `red_tl`: `R` within `2.005·2^-53·q`, and so `|tl| ≤ 13/4·2^-53·th`.
 -/
 module
 
@@ -160,5 +161,42 @@ theorem red_t {a q R rl th tl0 tl E : ℝ} (ha : 0 ≤ a) (hq : 1 ≤ q) (hR : |
     linarith only [this, htl, b1, hnew, r2, ha, hq, hE]
   · have := abs_add_le (tl0 + rl) (tl - (tl0 + rl)); rw [add_sub_cancel] at this
     linarith only [this, b1, htl, t1, r1, r2, ha, hq, hE]
+
+/-- **The square root, closely**: `R` is within `2.005·2^-53·q` of `q`. -/
+theorem red_tight {S S1 q q1 R E : ℝ} (hq : 1 / 2 ^ 26 ≤ q) (hS : q ^ 2 = S) (hq1 : 0 ≤ q1) (hS1 : q1 ^ 2 = S1)
+    (hs : |S1 - S| ≤ 2002 / 1000 * S / 2 ^ 53) (hR : |R - q1| ≤ 1 / 2 ^ 53 * |q1| + E) (hE : E ≤ 1 / 2 ^ 1000) :
+    |R - q| ≤ 2005 / 1000 * q / 2 ^ 53 := by
+  have hq0 : 0 < q := lt_of_lt_of_le (by norm_num) hq
+  have e : |q1 - q| * (q1 + q) ≤ 2002 / 1000 * q / 2 ^ 53 * q := by
+    rw [← abs_of_nonneg (show (0 : ℝ) ≤ q1 + q by linarith only [hq1, hq0]), ← abs_mul,
+      show (q1 - q) * (q1 + q) = S1 - S by rw [← hS, ← hS1]; ring]
+    exact hs.trans_eq (by rw [← hS]; ring)
+  have k0 : |q1 - q| ≤ 2002 / 1000 * q / 2 ^ 53 := by
+    have h := mul_le_mul_of_nonneg_left (show q ≤ q1 + q by linarith only [hq1]) (abs_nonneg (q1 - q))
+    exact le_of_mul_le_mul_right (h.trans e) hq0
+  have k1 : |q1 - q| ≤ 1002 / 1000 * q / 2 ^ 53 := by
+    have h := mul_le_mul_of_nonneg_left (show 1999 / 1000 * q ≤ q1 + q by
+      linarith only [(abs_le.1 k0).1, hq0]) (abs_nonneg (q1 - q))
+    refine le_of_mul_le_mul_right ((h.trans e).trans ?_) (show 0 < 1999 / 1000 * q by linarith only [hq0])
+    have := mul_pos hq0 hq0
+    linarith only [this]
+  rw [abs_of_nonneg hq1] at hR
+  obtain ⟨a1, a2⟩ := abs_le.1 k1
+  obtain ⟨r1, r2⟩ := abs_le.1 hR
+  rw [abs_le]; constructor <;> linarith only [r1, r2, a1, a2, hE, hq]
+
+/-- **The tail of `a + q`** is at most `13/4` half units of the head. -/
+theorem red_tl {a q R rl th tl0 tl E : ℝ} (ha : 0 ≤ a) (hq : 1 / 2 ^ 26 ≤ q)
+    (hR : |R - q| ≤ 2005 / 1000 * q / 2 ^ 53) (hn : |R + rl - q| ≤ q / 2 ^ 99) (h0 : tl0 = R + a - th)
+    (hth : |th - (R + a)| ≤ 1 / 2 ^ 53 * |R + a| + E) (htl : |tl - (tl0 + rl)| ≤ 1 / 2 ^ 53 * |tl0 + rl| + E)
+    (hE : E ≤ 1 / 2 ^ 1000) : |tl| ≤ 13 / 4 / 2 ^ 53 * th := by
+  obtain ⟨r1, r2⟩ := abs_le.1 hR
+  obtain ⟨n1, n2⟩ := abs_le.1 hn
+  rw [abs_of_nonneg (by linarith only [r1, hq, ha] : (0 : ℝ) ≤ R + a)] at hth
+  obtain ⟨t1, t2⟩ := abs_le.1 hth
+  have b : |tl0 + rl| ≤ 301 / 100 * (a + q) / 2 ^ 53 := by
+    rw [h0, abs_le]; constructor <;> linarith only [r1, r2, n1, n2, t1, t2, hE, hq, ha]
+  have := abs_sub_abs_le_abs_sub tl (tl0 + rl)
+  linarith only [this, htl, b, t1, r1, hE, hq, ha]
 
 end Mathri.Asinh

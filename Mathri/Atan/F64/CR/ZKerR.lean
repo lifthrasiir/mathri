@@ -45,9 +45,8 @@ private theorem kz_ser {h : ℝ} (hh : |h| ≤ 1 / 127) :
 /-- A step `RN(S·a + b)` of the polynomial. -/
 private theorem kz_step {S s a a' b b' r E : ℝ} (hS : |S - s| ≤ 1 / 2 ^ 66) (hs : |s| ≤ 1 / 16000)
     (ha : |a - a'| ≤ E) (hE : E ≤ 1 / 2 ^ 40) (ha' : |a'| ≤ 1) (hb : |b - b'| ≤ 1 / 2 ^ 55)
-    (hb' : |b'| ≤ 1 / 3) (hr : |r - (S * a + b)| ≤ u * |S * a + b| + η) :
+    (hb' : |b'| ≤ 1 / 3) (hr : |r - (S * a + b)| ≤ 1 / 9007199254740992 * |S * a + b| + 1 / 2 ^ 65) :
     |r - (s * a' + b')| ≤ E / 16000 + 1 / 2 ^ 55 + 3 / 2 ^ 56 := by
-  replace hr := weaken_η hr
   have e1 := err_mul hS ha hs (show |a| ≤ 2 by
     have := abs_le_of_sub ha; linarith only [this, hE, ha'])
   have k1 : |s * a'| ≤ 1 / 16000 * 1 := pm hs ha'
@@ -61,16 +60,18 @@ private theorem kz_step {S s a a' b b' r E : ℝ} (hS : |S - s| ≤ 1 / 2 ^ 66) 
   have := abs_add_le (r - (S * a + b)) (S * a + b - (s * a' + b'))
   linarith only [this, hr, k1, k2, k3, k4, hb', hE]
 
-/-- **The polynomial**: `T·P` against `κ·(arctan h - h)`, for coefficients near `κ·(-1)^k/(2k + 1)`. -/
+/-- **The polynomial**: `T·P` against `κ·(arctan h - h)`, for coefficients near `κ·(-1)^k/(2k + 1)`.
+Each step is off by `2^-65` more than a rounding, which leaves room for the second one of a product and a
+sum without FMA. -/
 theorem kz_polyS {κ h S T S2 C3 C5 C7 C9 a9 a5 P : ℝ} (hκ0 : 0 ≤ κ) (hκ1 : κ ≤ 1)
     (hh : |h| ≤ 1 / 127)
     (hc3 : |C3 - κ * (-1 / 3)| ≤ 1 / 2 ^ 55) (hc5 : |C5 - κ * (1 / 5)| ≤ 1 / 2 ^ 55)
     (hc7 : |C7 - κ * (-1 / 7)| ≤ 1 / 2 ^ 55) (hc9 : |C9 - κ * (1 / 9)| ≤ 1 / 2 ^ 55)
     (eS : |S - h * h| ≤ u * |h * h| + η) (eT : |T - h * S| ≤ u * |h * S| + η)
     (eS2 : |S2 - S * S| ≤ u * |S * S| + η)
-    (e9 : |a9 - (S * C9 + C7)| ≤ u * |S * C9 + C7| + η)
-    (e5 : |a5 - (S * C5 + C3)| ≤ u * |S * C5 + C3| + η)
-    (eP : |P - (S2 * a9 + a5)| ≤ u * |S2 * a9 + a5| + η) :
+    (e9 : |a9 - (S * C9 + C7)| ≤ 1 / 9007199254740992 * |S * C9 + C7| + 1 / 2 ^ 65)
+    (e5 : |a5 - (S * C5 + C3)| ≤ 1 / 9007199254740992 * |S * C5 + C3| + 1 / 2 ^ 65)
+    (eP : |P - (S2 * a9 + a5)| ≤ 1 / 9007199254740992 * |S2 * a9 + a5| + 1 / 2 ^ 65) :
     |T * P - κ * (Real.arctan h - h)| ≤ |h| * (h * h) / 2 ^ 52 + 1 / 2 ^ 190 ∧
       |T * P| ≤ |h| * (h * h) * (3335 / 10000) + 1 / 2 ^ 190 := by
   have hser := kz_ser hh
@@ -119,7 +120,6 @@ theorem kz_polyS {κ h S T S2 C3 C5 C7 C9 a9 a5 P : ℝ} (hκ0 : 0 ≤ κ) (hκ1
     have k1 : |s * s * (s * (κ * (1 / 9)) + κ * (-1 / 7))| ≤ 1 / 16000 * (1 / 16000) * (1 / 7) := pm hss b9
     have k2 := abs_add_le (s * s * (s * (κ * (1 / 9)) + κ * (-1 / 7))) (s * (κ * (1 / 5)) + κ * (-1 / 3))
     rw [hP9]; linarith only [k1, k2, b5]
-  replace eP := weaken_η eP
   have kP : |P - κ * kzP9 s| ≤ 1 / 2 ^ 53 := by
     rw [show P - κ * kzP9 s = (P - (S2 * a9 + a5)) + (S2 * a9 + a5 - κ * kzP9 s) by ring]
     have k1 := abs_add_le (P - (S2 * a9 + a5)) (S2 * a9 + a5 - κ * kzP9 s)
@@ -153,6 +153,10 @@ theorem kz_polyS {κ h S T S2 C3 C5 C7 C9 a9 a5 P : ℝ} (hκ0 : 0 ≤ κ) (hκ1
     have k2 : |h * s * (κ * kzP9 s)| ≤ |h| * s * (33334 / 100000) := pm hhs.le bP9
     linarith only [k, k2, hA]
 
+private theorem kz_w {v z : ℝ} (h : |v - z| ≤ u * |z| + η) :
+    |v - z| ≤ 1 / 9007199254740992 * |z| + 1 / 2 ^ 65 :=
+  (weaken_η h).trans (by linarith only [])
+
 /-- `kz_polyS` with a rounder bound. -/
 theorem kz_polyK {κ h S T S2 C3 C5 C7 C9 a9 a5 P : ℝ} (hκ0 : 0 ≤ κ) (hκ1 : κ ≤ 1)
     (hh : |h| ≤ 1 / 127)
@@ -165,7 +169,7 @@ theorem kz_polyK {κ h S T S2 C3 C5 C7 C9 a9 a5 P : ℝ} (hκ0 : 0 ≤ κ) (hκ1
     (eP : |P - (S2 * a9 + a5)| ≤ u * |S2 * a9 + a5| + η) :
     |T * P - κ * (Real.arctan h - h)| ≤ |h| * (h * h) / 2 ^ 51 + 1 / 2 ^ 190 ∧
       |T * P| ≤ |h| * (h * h) * (3335 / 10000) + 1 / 2 ^ 190 := by
-  obtain ⟨h1, h2⟩ := kz_polyS hκ0 hκ1 hh hc3 hc5 hc7 hc9 eS eT eS2 e9 e5 eP
+  obtain ⟨h1, h2⟩ := kz_polyS hκ0 hκ1 hh hc3 hc5 hc7 hc9 eS eT eS2 (kz_w e9) (kz_w e5) (kz_w eP)
   exact ⟨h1.trans (by linarith only [mul_nonneg (abs_nonneg h) (mul_self_nonneg h)]), h2⟩
 
 /-- **The polynomial**: `T·P` against `arctan h - h`. -/

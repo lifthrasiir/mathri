@@ -84,16 +84,16 @@ private theorem c_dec : F32.Fin32 (ExecFloat.Binary.ofNatBits 0x47c00000 : Binar
   obtain ⟨a, b⟩ := F32.of_decodes (w := 0x47c00000) (q := 98304) (by decide +kernel)
   exact ⟨a, b.trans (by norm_num)⟩
 
-private theorem lt_end {x : Binary32} (hx : F32.Fin32 x) :
+theorem tr_lt_end {x : Binary32} (hx : F32.Fin32 x) :
     rowIn 0x47000000 x = true ↔ |F32.val x| < 32768 := by
   rw [rowIn_fin (by decide) (by decide) hx]
   norm_num [F32.wordAbs32]
 
-private theorem not_lt_end {x : Binary32} (hx : ¬ F32.Fin32 x) : ¬ rowIn 0x47000000 x = true :=
+theorem tr_not_lt_end {x : Binary32} (hx : ¬ F32.Fin32 x) : ¬ rowIn 0x47000000 x = true :=
   rowIn_not_fin (by decide) hx
 
 /-- **The reduction**: `r = x - K/128` exactly, `|r| ≤ 1/256`, and the row is `K` modulo 128. -/
-private theorem red_spec {x : Binary32} (hx : F32.Fin32 x) (hb : |F32.val x| < 32768) :
+theorem trRed_spec {x : Binary32} (hx : F32.Fin32 x) (hb : |F32.val x| < 32768) :
     ∃ (K : ℤ) (j : ℕ), F32.Fin32 (trR x) ∧ F32.val (trR x) = F32.val x - K / 128 ∧
       |F32.val (trR x)| ≤ 1 / 256 ∧ |F32.val x * 128 - K| ≤ 1 / 2 ∧
       (trI x).toNat = 4 * j ∧ j < 128 ∧ (j : ℤ) = K % 128 := by
@@ -123,11 +123,11 @@ private theorem red_spec {x : Binary32} (hx : F32.Fin32 x) (hb : |F32.val x| < 3
     push_cast; rw [hw]; omega
 
 /-- At the multiples of `1/2` the remainder is zero. -/
-private theorem zero_of_half {x : Binary32} (hx : F32.Fin32 x) (hb : |F32.val x| < 32768) {n : ℤ}
+theorem tr_zero_of_half {x : Binary32} (hx : F32.Fin32 x) (hb : |F32.val x| < 32768) {n : ℤ}
     (hn : 2 * F32.val x = n) :
     ¬ (ExecFloat.Binary.ofNatBits 0 : Binary32) < ExecFloat.Binary.abs (trR x) := by
   intro h
-  obtain ⟨K, j, rf, rv, -, hK, -⟩ := red_spec hx hb
+  obtain ⟨K, j, rf, rv, -, hK, -⟩ := trRed_spec hx hb
   have hx2 : F32.val x = n / 2 := by linarith only [hn]
   have e : K = n * 64 := by
     have a : |((n * 64 - K : ℤ) : ℝ)| ≤ 1 / 2 := by
@@ -146,7 +146,7 @@ private theorem trF_val {x : Binary32} (hx : F32.Fin32 x) (hb : |F32.val x| < 32
     (hns : ∀ n : ℤ, 2 * F32.val x ≠ n) :
     ∃ v : ℝ, F32.Fin32 (trF x) ∧ F32.val (trF x) = Model.roundAt F32.fmt v ∧
       |v - pifR .tan (F32.val x)| ≤ pifB .tan (F32.val x) := by
-  obtain ⟨K, j, rf, rv, rb, -, hi, hj, hjK⟩ := red_spec hx hb
+  obtain ⟨K, j, rf, rv, rb, -, hi, hj, hjK⟩ := trRed_spec hx hb
   obtain ⟨ef, ev⟩ := ext_spec rf
   obtain ⟨t, ht⟩ : ∃ t : ℤ, (j : ℤ) = K - 128 * t := ⟨K / 128, by omega⟩
   have hjr : (j : ℝ) = K - 128 * t := by exact_mod_cast ht
@@ -248,22 +248,22 @@ theorem trFn_tan {g : Binary32 → Binary32} (hg : TanPiSpec32 g none) {hard : L
   refine ⟨fun x hx hn => ?_, fun x hx n hn => ?_, fun x hx n hn => ?_, fun x hx => ?_⟩
   · unfold trFn
     split_ifs with h1 h2
-    · exact trF_acc hT hH hx ((lt_end hx).1 h1) hn
+    · exact trF_acc hT hH hx ((tr_lt_end hx).1 h1) hn
     · exact hg.1 x hx hn
     · exact hg.1 x hx hn
   · unfold trFn
     split_ifs with h1 h2
-    · exact absurd h2 (zero_of_half hx ((lt_end hx).1 h1) (n := 2 * n) (by rw [hn]; push_cast; ring))
+    · exact absurd h2 (tr_zero_of_half hx ((tr_lt_end hx).1 h1) (n := 2 * n) (by rw [hn]; push_cast; ring))
     · exact hg.2.1 x hx n hn
     · exact hg.2.1 x hx n hn
   · unfold trFn
     split_ifs with h1 h2
-    · exact absurd h2 (zero_of_half hx ((lt_end hx).1 h1) (n := 2 * n + 1)
+    · exact absurd h2 (tr_zero_of_half hx ((tr_lt_end hx).1 h1) (n := 2 * n + 1)
         (by rw [hn]; push_cast; ring))
     · exact hg.2.2.1 x hx n hn
     · exact hg.2.2.1 x hx n hn
   · unfold trFn
-    rw [ite_eq_right (not_lt_end hx)]
+    rw [ite_eq_right (tr_not_lt_end hx)]
     exact hg.2.2.2 x hx
 
 end Mathri.Pi

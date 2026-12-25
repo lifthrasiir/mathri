@@ -160,15 +160,12 @@ def ztY (s L : Binary64) : Binary64 := s + L
 /-- `fma(r, c, y)`: equal to `y` when the test accepts. -/
 def ztT (s L c : Binary64) : Binary64 := ExecFloat.Binary.fma (L - (s + L - s)) c (s + L)
 
-/-- **The rounding test.** -/
-theorem zt_spec {s L c : Binary64} {f eps : ℝ} (fs : Fin64 s) (fL : Fin64 L) (fc : Fin64 c)
-    (h0 : 1 / 2 ^ 190 ≤ |val s|) (h1 : |val s| ≤ 2 ^ 20) (hL : |val L| ≤ |val s| / 4)
-    (hc : 1 ≤ val c) (hc2 : val c ≤ 2) (he : 2 ^ 54 * eps * val c < val c - 1)
-    (hf : |val s + val L - f| ≤ eps * |val (ztY s L)|) :
-    Fin64 (ztY s L) ∧ (val (ztT s L c) = val (ztY s L) →
-      val (ztY s L) = Model.roundAt fmt f) := by
-  unfold ztT
-  unfold ztY at *
+/-- The result `y` and its residual `L - (y - s)`, exact. -/
+theorem zt_parts {s L : Binary64} (fs : Fin64 s) (fL : Fin64 L) (h0 : 1 / 2 ^ 190 ≤ |val s|)
+    (h1 : |val s| ≤ 2 ^ 20) (hL : |val L| ≤ |val s| / 4) :
+    Fin64 (s + L) ∧ |val (s + L)| ≤ 2 ^ 21 ∧ 1 / 2 ^ 200 ≤ |val (s + L)| ∧
+      Fin64 (L - (s + L - s)) ∧ val (L - (s + L - s)) = val s + val L - val (s + L) ∧
+      |val (L - (s + L - s))| ≤ 1 := by
   have hS1 : |val s + val L| ≤ 5 / 4 * |val s| := by
     have := abs_add_le (val s) (val L); linarith only [this, hL]
   have hS0 : 3 / 4 * |val s| ≤ |val s + val L| := by
@@ -179,13 +176,10 @@ theorem zt_spec {s L c : Binary64} {f eps : ℝ} (fs : Fin64 s) (fL : Fin64 L) (
   rw [← vy] at hr
   have hyb : |val (s + L)| ≤ 2 ^ 21 := by
     have := abs_le_of_sub hr; linarith only [this, hS1, h1]
-  have hy0 : 1 / 2 ^ 900 ≤ |val (s + L)| := by
+  have hy0 : 1 / 2 ^ 200 ≤ |val (s + L)| := by
     have := abs_sub_abs_le_abs_sub (val s + val L) (val (s + L))
     rw [abs_sub_comm] at this
-    have k : (1 : ℝ) / 2 ^ 900 ≤ 1 / 2 ^ 200 := by
-      apply one_div_le_one_div_of_le (by positivity)
-      exact pow_le_pow_right₀ (by norm_num) (by norm_num)
-    linarith only [this, hr, hS0, hS1, h0, k]
+    linarith only [this, hr, hS0, hS1, h0]
   have hd : |val (s + L) - val s| ≤ |val s| / 2 := by
     have := abs_add_le (val (s + L) - (val s + val L)) (val L)
     rw [show val (s + L) - (val s + val L) + val L = val (s + L) - val s by ring] at this
@@ -196,8 +190,18 @@ theorem zt_spec {s L c : Binary64} {f eps : ℝ} (fs : Fin64 s) (fL : Fin64 L) (
   obtain ⟨fr, vr⟩ := sub_ex fL fd (by rw [eR, vy]; exact add_err_onGrid (onGrid_val fs) (onGrid_val fL))
     (by rw [eR, abs_sub_comm]; linarith only [hr, hS1, h1])
   rw [eR] at vr
-  have hrb : |val (L - (s + L - s))| ≤ 1 := by
-    rw [vr, abs_sub_comm]; linarith only [hr, hS1, h1]
+  exact ⟨fy, hyb, hy0, fr, vr, by rw [vr, abs_sub_comm]; linarith only [hr, hS1, h1]⟩
+
+/-- **The rounding test.** -/
+theorem zt_spec {s L c : Binary64} {f eps : ℝ} (fs : Fin64 s) (fL : Fin64 L) (fc : Fin64 c)
+    (h0 : 1 / 2 ^ 190 ≤ |val s|) (h1 : |val s| ≤ 2 ^ 20) (hL : |val L| ≤ |val s| / 4)
+    (hc : 1 ≤ val c) (hc2 : val c ≤ 2) (he : 2 ^ 54 * eps * val c < val c - 1)
+    (hf : |val s + val L - f| ≤ eps * |val (ztY s L)|) :
+    Fin64 (ztY s L) ∧ (val (ztT s L c) = val (ztY s L) →
+      val (ztY s L) = Model.roundAt fmt f) := by
+  unfold ztT
+  unfold ztY at *
+  obtain ⟨fy, hyb, hy0, fr, vr, hrb⟩ := zt_parts fs fL h0 h1 hL
   have ff := fma_fin fr fc fy (by
     refine le_trans ?_ (show (2 : ℝ) ^ 22 ≤ 2 ^ (1023 : ℤ) by norm_num)
     have k := pm hrb (show |val c| ≤ 2 by rw [abs_of_pos (by linarith only [hc])]; exact hc2)
@@ -205,19 +209,19 @@ theorem zt_spec {s L c : Binary64} {f eps : ℝ} (fs : Fin64 s) (fL : Fin64 L) (
     linarith only [this, k, hyb])
   refine ⟨fy, fun hacc => ?_⟩
   rw [fma_val ff] at hacc
-  exact zt_real (onGrid_val fy) hy0 hc he hacc (by rw [vr]; convert hf using 2; ring)
+  exact zt_real (onGrid_val fy) (le_trans (one_div_le_one_div_of_le (by positivity)
+    (pow_le_pow_right₀ (by norm_num) (by norm_num))) hy0) hc he hacc
+    (by rw [vr]; convert hf using 2; ring)
 
 /-- What the test asks of `(s, L)` around `f`: an error of `eps·|f|`. -/
 def ZNear (eps : ℝ) (s L : Binary64) (f : ℝ) : Prop :=
   Fin64 s ∧ Fin64 L ∧ |val s + val L - f| ≤ eps * |f| ∧ |val L| ≤ |f| / 2 ^ 8 ∧
     1 / 2 ^ 180 ≤ |f| ∧ |f| ≤ 2 ^ 12
 
-/-- **The rounding test for a relative error `eps`** of the result. -/
-theorem zt_near {s L c : Binary64} {f eps : ℝ} (h : ZNear eps s L f) (h0' : 0 ≤ eps)
-    (h1' : eps ≤ 1 / 2 ^ 55) (fc : Fin64 c) (hc : 1 ≤ val c) (hc2 : val c ≤ 2)
-    (he : 2 ^ 54 * (1001 / 1000 * eps) * val c < val c - 1)
-    (hacc : bits64 (ztT s L c) = bits64 (ztY s L)) :
-    Fin64 (ztY s L) ∧ val (ztY s L) = Model.roundAt fmt f := by
+/-- The conditions of the test, from an error relative to the result. -/
+theorem ZNear.pre {s L : Binary64} {f eps : ℝ} (h : ZNear eps s L f) (h0' : 0 ≤ eps)
+    (h1' : eps ≤ 1 / 2 ^ 55) : 1 / 2 ^ 190 ≤ |val s| ∧ |val s| ≤ 2 ^ 20 ∧ |val L| ≤ |val s| / 4 ∧
+      |val s + val L - f| ≤ 1001 / 1000 * eps * |val (ztY s L)| := by
   obtain ⟨fs, fL, hE, hL, h0, h1⟩ := h
   have hf0 := abs_nonneg f
   have hE' : |val s + val L - f| ≤ |f| / 2 ^ 55 :=
@@ -243,14 +247,25 @@ theorem zt_near {s L c : Binary64} {f eps : ℝ} (h : ZNear eps s L f) (h0' : 0 
     rw [abs_sub_comm f] at k2
     have k3 := abs_le_of_sub hE'
     linarith only [k1, k2, k3, hr, hE', h0, hf0]
-  obtain ⟨fy, h2⟩ := zt_spec (c := c) (f := f) (eps := 1001 / 1000 * eps) fs fL fc
-    (by linarith only [hs, hsf, h0]) (by linarith only [hs', hsf, h1]) hLs hc hc2 he
-    (hE.trans (by have := mul_le_mul_of_nonneg_left hy h0'; linarith only [this]))
-  refine ⟨fy, h2 ?_⟩
-  have hb := congrArg BitVec.toNat hacc
+  exact ⟨by linarith only [hs, hsf, h0], by linarith only [hs', hsf, h1], hLs,
+    hE.trans (by have := mul_le_mul_of_nonneg_left hy h0'; linarith only [this])⟩
+
+/-- Equal words, equal values. -/
+theorem zt_bits {a b : Binary64} (h : bits64 a = bits64 b) : a = b := by
+  have hb := congrArg BitVec.toNat h
   rw [sp64_bits, sp64_bits] at hb
-  rw [← ExecFloat.Binary.ofNatBits_toNatBits (ztT s L c), hb,
-    ExecFloat.Binary.ofNatBits_toNatBits]
+  rw [← ExecFloat.Binary.ofNatBits_toNatBits a, hb, ExecFloat.Binary.ofNatBits_toNatBits]
+
+/-- **The rounding test for a relative error `eps`** of the result. -/
+theorem zt_near {s L c : Binary64} {f eps : ℝ} (h : ZNear eps s L f) (h0' : 0 ≤ eps)
+    (h1' : eps ≤ 1 / 2 ^ 55) (fc : Fin64 c) (hc : 1 ≤ val c) (hc2 : val c ≤ 2)
+    (he : 2 ^ 54 * (1001 / 1000 * eps) * val c < val c - 1)
+    (hacc : bits64 (ztT s L c) = bits64 (ztY s L)) :
+    Fin64 (ztY s L) ∧ val (ztY s L) = Model.roundAt fmt f := by
+  obtain ⟨k0, k1, k2, k3⟩ := h.pre h0' h1'
+  obtain ⟨fy, h2⟩ := zt_spec (c := c) (f := f) (eps := 1001 / 1000 * eps) h.1 h.2.1 fc k0 k1 k2 hc hc2
+    he k3
+  exact ⟨fy, h2 (by rw [zt_bits hacc])⟩
 
 /-- `1 + 2^-13`, the constant of the test for an error of `2^-68`. -/
 def wCz : Nat := 0x3ff0008000000000

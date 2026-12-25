@@ -44,15 +44,21 @@ def l1p32S (x : Binary32) : Binary32 :=
 def l1p32Kc (P : LP32Words) (x : Binary32) : Binary32 :=
   (cvtF ((l1p32KK x).setWidth 64) - d32 w128f) * d32 P.wCH
 
-/-- The fast path with FMA. -/
-def l1p32Fast (P : LP32Words) (x : Binary32) : Binary32 :=
+/-- The fast path with FMA, `H` its polynomial. -/
+def l1p32FastH (H : Binary32 → Binary32) (P : LP32Words) (x : Binary32) : Binary32 :=
   let f := ExecFloat.Binary.fma x (l1p32S x) (l1p32S x - d32 wOne32)
-  ExecFloat.Binary.fma f (lp32Horn f P.cs) (l1p32Kc P x)
+  ExecFloat.Binary.fma f (H f) (l1p32Kc P x)
 
-/-- The fast path without FMA. -/
-def l1pn32Fast (P : LP32Words) (x : Binary32) : Binary32 :=
+/-- The fast path without FMA, `H` its polynomial. -/
+def l1pn32FastH (H : Binary32 → Binary32) (P : LP32Words) (x : Binary32) : Binary32 :=
   let f := x * l1p32S x + (l1p32S x - d32 wOne32)
-  f * lpn32Horn f P.cs + l1p32Kc P x
+  f * H f + l1p32Kc P x
+
+/-- The fast path with FMA, by Horner's scheme. -/
+def l1p32Fast (P : LP32Words) (x : Binary32) : Binary32 := l1p32FastH (fun f => lp32Horn f P.cs) P x
+
+/-- The fast path without FMA, by Horner's scheme. -/
+def l1pn32Fast (P : LP32Words) (x : Binary32) : Binary32 := l1pn32FastH (fun f => lpn32Horn f P.cs) P x
 
 /-- The test of the fast path: `2^-24 ≤ |x| < 2^23` and `x` above `-1`. -/
 def l1p32Test (x : Binary32) : BitVec 32 :=

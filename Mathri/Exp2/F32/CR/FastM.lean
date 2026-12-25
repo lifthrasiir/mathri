@@ -50,7 +50,7 @@ def fastF (R : Range) (K : Binary32 → Binary64) (slow : Binary32 → Binary32)
 
 /-- The program `slow` (`mathri_f`) as a cold function `f_slow`, `x` in `v# 1`. -/
 def coldIR (slow : Fn1) : Exp [.u32, .f32] .f32 :=
-  .call (ps := [.f32]) ((slow.name.drop 7).toString ++ "_slow") .cold slow.body (.tcons (v# 1) .tnil)
+  .call (ps := [.f32]) (params := ["x"]) ((slow.name.drop 7).toString ++ "_slow") .cold slow.body (.tcons (v# 1) .tnil)
 
 /-- The test around the kernel `ker`, with `els` for the inputs outside; the context `[ux, x]`. -/
 def branchIR (R : Range) (ker : Exp [.u32, .f32] .f64) (els : Exp [.u32, .f32] .f32) :
@@ -80,7 +80,7 @@ private theorem coldIR_evalM (m : Mode) (slow : Fn1) (ux : BitVec 32) (x : Binar
     (coldIR slow).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) =
       slow.runM m x := rfl
 
-private theorem branchIR_evalM (m : Mode) (R : Range) {ker : Exp [.u32, .f32] .f64}
+theorem branchIR_evalM (m : Mode) (R : Range) {ker : Exp [.u32, .f32] .f64}
     {K : Binary32 → Binary64}
     (hK : ∀ ux x, ker.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) =
       K x) (els : Exp [.u32, .f32] .f32) {g : Binary32 → Binary32} (x : Binary32)

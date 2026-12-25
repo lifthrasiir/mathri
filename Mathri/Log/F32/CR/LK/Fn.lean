@@ -141,12 +141,30 @@ def lkPos (x : Binary32) : Bool := decide ((wordF x - 1#32).toNat < (0x7f7fffff#
 
 def lkPosIR : Exp [.u32, .f32] .bool := .ult (.isub (v# 0) (.word 1#32)) (.word 0x7f7fffff#32)
 
+/-- The results off the positive finite inputs: `-∞` at `±0`, `+∞` at `+∞`, else NaN. -/
+def lkEnd (x : Binary32) : Binary32 :=
+  if (wordF x &&& 0x7fffffff#32).toNat < (1#32).toNat then ExecFloat.Binary.ofNatBits (0xff800000#32).toNat
+  else if wordF x = 0x7f800000#32 then ExecFloat.Binary.ofNatBits (0x7f800000#32).toNat
+  else ExecFloat.Binary.ofNatBits (0x7fc00000#32).toNat
+
+/-- `lkEnd` on `[ux, x]`, in line: a cold function runs lane by lane in SPMD code. -/
+def lkEndIR : Exp [.u32, .f32] .f32 :=
+  .ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 1#32))
+    (.flag .divByZero (v# 1) (.ofBits (.word 0xff800000#32)))
+    (.ite (.eq (v# 0) (.word 0x7f800000#32))
+      (.ofBits (.word 0x7f800000#32))
+      (.flag .invalid (v# 1) (.ofBits (.word 0x7fc00000#32))))
+
+theorem lkEndIR_evalM (m : Mode) (x : Binary32) :
+    lkEndIR.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons (wordF x) (.cons x .nil)) = lkEnd x := by
+  simp only [lkEndIR, lkEnd, Exp.evalM, Env.get, decide_eq_true_eq]
+
 /-- The logarithm of base `W`, with the slow program `f`. -/
 def logFn (W : Words) (f : Fn1) (slow name : String) : Fn1 :=
-  lkFn W lkPosIR (.ext (v# 1)) f slow (slowIR slow f (v# 1)) name
+  lkFn W lkPosIR (.ext (v# 1)) f slow lkEndIR name
 
 theorem logFn_runM (m : Mode) (W : Words) (f : Fn1) (slow name : String) :
-    (logFn W f slow name).runM m = lkShell m W lkPos (extM m) (f.runM m) (f.runM m) :=
-  lkFn_runM m W f slow name (fun _ => rfl) (fun _ => rfl) (fun _ => rfl)
+    (logFn W f slow name).runM m = lkShell m W lkPos (extM m) (f.runM m) lkEnd :=
+  lkFn_runM m W f slow name (fun _ => rfl) (fun _ => rfl) (lkEndIR_evalM m)
 
 end Mathri.Log.LK

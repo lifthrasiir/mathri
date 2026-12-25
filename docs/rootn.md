@@ -44,6 +44,24 @@ On an Apple M4, measured as in [timings.md](timings.md), `0 < x ≤ π/2` and th
 
 Before the short cut for `n = 1`, `mathri_rootnf_in` took 336 / 297 cycles on these inputs, and `mathri_rootnf_cr` about 430 outside round-to-nearest, because every call with `n = 1` took the comparison of the decoding step (about 400 ns).
 
+On a cloud x86-64 machine (an Intel Xeon virtual machine at 2.1 GHz nominal, no cycle counter), **not the M4 of the table above**, what each public name ran before the programs of [Programs](#programs) and what it runs now: the C of the emitter, clang 18 `-O3 -march=x86-64-v3`, the inputs and loops of `tests/bench_table.c`, round-to-nearest, latency / throughput in ns, both programs in one binary, the minimum of three runs. The clock drifted by up to 25% between runs, so compare within a row. The table above predates them (but for the SPMD versions of `rootnf_p14`), and is to be measured again.
+
+| Function | before | now | `_x4` before | `_x4` now |
+|---|---|---|---|---|
+| `mathri_rootn_p25` | 23.0 / 8.54 | 14.3 / 4.05 | 57.5 / 11.3 | 26.2 / 3.92 |
+| `mathri_rootn_p12` | 23.0 / 8.54 | 16.4 / 4.32 | 57.5 / 11.3 | 27.2 / 4.01 |
+| `mathri_rootn_p0` | 30.9 / 15.2 | 18.8 / 6.12 | 94.4 / 20.5 | 33.1 / 6.24 |
+| `mathri_rootn_cr` | 26.6 / 16.1 | 19.4 / 7.93 | 94.0 / 20.8 | 32.6 / 7.08 |
+| `mathri_rootn_in` | 29.5 / 18.4 | 19.3 / 9.43 | 104.8 / 22.9 | 38.2 / 7.74 |
+
+| Function | before | now | `_x8` before | `_x8` now |
+|---|---|---|---|---|
+| `mathri_rootnf_p14` | 19.1 / 5.41 | 14.6 / 3.51 | unchanged | |
+| `mathri_rootnf_p7` | 19.1 / 5.41 | 15.4 / 3.63 | 39.4 / 3.82 | 32.0 / 3.21 |
+| `mathri_rootnf_p0` | 19.1 / 5.41 | 15.8 / 4.05 | 39.4 / 3.82 | 32.2 / 3.27 |
+| `mathri_rootnf_cr` | 27.2 / 10.4 | 17.4 / 5.09 | 48.6 / 5.29 | 35.0 / 3.96 |
+| `mathri_rootnf_in` | 29.8 / 20.7 | 16.0 / 6.18 | 60.5 / 6.69 | 41.8 / 4.85 |
+
 ## What is proved
 
 `Mathri/Rootn/Spec.lean`. The real value is `rootR x n`: `x^(1/n)` (`Real.rpow`) for `x > 0`, and
@@ -66,7 +84,14 @@ encloses the root), and that no run with `-4 ≤ n ≤ 4` fails (`RootnNF64`)
 
 ## Programs
 
-Both formats run the powers' cores on the exponent `1/n`.
+Every tier is the kernel of a power on the exponent `1/n`, in front of a whole certified program that it calls cold, on a positive normal `x ≠ 1` and `n ≠ 0` (`|n| ≤ 2^53` in binary64; the binary32 kernels leave room for the rounding of a larger `n`):
+
+- **binary32** (`Mathri/Rootn/F32/FastFns.lean`, instances in `FastInst.lean`): `cr`, `in`, `p0`, `p7` and `p14` on the kernel of `powf_cr`, with the ends and polynomials of [powf.md](powf.md#one-kernel) and `y = RN(1/n)` in binary64. The division does not wait for the logarithm. `rootnf_in` answers `n = 1` first. The SPMD versions of `p14` keep the program below.
+- **binary64** (`Mathri/Rootn/F64/FsRed.lean`, `LiteRed.lean`, instances in `FsInst.lean`, `P12/LiteInst.lean`, `P25/Inst.lean`): the kernels of `pow` ([pow.md](pow.md#programs-with-fma)) with `y = RN(1/n)`. For `cr`, `in` and `p0` the residual `ρ = 1 - n·y`, exact by FMA, is added back into the low part of the logarithm as `ρ·log2 x`, so nothing divides a double-double; `p12` and `p25` go without it. `rootn_in` answers `n = 1` first.
+
+Without FMA the kernels are the FMA-free ones of [powf.md](powf.md#without-fma) and [pow.md](pow.md#without-fma) (`Mathri/Rootn/F32/NoFma.lean`, `Mathri/Rootn/F64/NoFma.lean`), with the same promises: `ρ` comes from Dekker's product, `(1 - n·y) - (n·y - RN(n·y))` with `1 - RN(n·y)` exact (`rhoF`, `rho_spec` in `FsRed.lean`), and `rootn_p12` takes `|t| < 640` instead of 768.
+
+The programs behind them run the powers' cores on the exponent `1/n` as well.
 
 **binary32** (`Mathri/Rootn/F32`): the core of `powf` (`pqMag` with FMA, `pwMag` without) on
 `yd = 1.0/(double)n`.
@@ -90,13 +115,13 @@ Both formats run the powers' cores on the exponent `1/n`.
   `2^-104`-relative to `hn`, and `nl ≠ 0` only when `|nh| ≥ 2^53` (`pnNl_cases`).
 - `|X| ≤ 1074`, so `pown`'s power of two (`pd_main`) gives `2^X` within an ulp, or `+∞` from
   `X ≥ 1024` (`n = -1` only).
-- `mathri_rootn_p0` runs the shell around the core `rootn_core` (`rootn_core_nofma` without FMA).
+- `rootn_p0` runs the shell around the core `rootn_core` (`rootn_core_nofma` without FMA).
 
 All four programs (two formats, with and without FMA) are proved with no axiom.
 
-### `_p14` (binary32) and `_p12` (binary64)
+### `_p14` (binary32, SPMD)
 
-**`mathri_rootnf_p14`** (`Mathri/Rootn/F32/P14`, with FMA and, in `P14/NoFma.lean`, without): within
+**`rootnf_p14`** (`Mathri/Rootn/F32/P14`, with FMA and, in `P14/NoFma.lean`, without): within
 `2^14` ulp, with no axiom, all in binary32 on the fast path. The core plugs into the same shell as
 `p0` (`rootnfQGN`):
 
@@ -110,22 +135,7 @@ All four programs (two formats, with and without FMA) are proved with no axiom.
   `powf` and `rootnf` share it.
 - It replaces `p0`'s binary64 chain by one binary32 logarithm, one division and one multiplication.
   That pays in the SPMD versions (throughput about twice `p0`'s), not in the scalar latency, which is a
-  few percent above `p0`'s: the ladders therefore run `p0` in scalar code and `p14` in the SPMD
-  versions (`rungAt (.p 14)`).
-
-**`mathri_rootn_p12`** (`Mathri/Rootn/F64/P12`, FMA only): within `2^12` ulp, with no axiom. The core
-`rqMagW` is `pow_p12`'s (`Mathri.Pow.pqMagS`) with a quotient in place of the product:
-
-    |n| ≤ 2^53     t = RN(log2|x| / (double)n),  2^t by `exp2_p1`'s fast path (`exp2_p0` cold from |t| ≥ 1012)
-    otherwise      `rootn_p0`'s core, as a cold call
-
-- `(double)n` is exact for `|n| ≤ 2^53`, so `t` is one rounding of `Y·L` with `Y = 1/n`. The
-  exponent lemma of `pow_p12` (`pq_t_real`, whose bound `5.001u·|X| + 2^-1000` takes `Y` and the
-  logarithm's `2^-51` relative error) and its power of two (`pq_exp`) apply unchanged
-  (`rq_t`, `rqMagW_p12` in `Mathri/Rootn/F64/P12/Spec.lean`).
-- The shell is `rootn_p0`'s (`rootnG`).
-- Without FMA the names run `p0`'s FMA-free program: `log2_p1` and `exp2_p1` need FMA, and the
-  FMA-free ladder of `pow` has the same shape.
+  few percent above `p0`'s: the ladders therefore run it in the SPMD versions alone (`rungAt (.p 14)`).
 
 ## Correct rounding (binary32)
 
@@ -200,11 +210,11 @@ it. `tools/tmd_rootnf.c in` decides it:
   `n = 595995026`.
 - It takes about 15 minutes on 3 threads.
 
-The same `_cr` and `_in` programs serve the FMA and the FMA-free ladders.
+These `_cr` and `_in` programs are those behind the kernel, with FMA and without.
 
 ## binary64 `_cr` and `_in`
 
-`mathri_rootn_cr` (`Mathri/Rootn/F64/CR`) and `mathri_rootn_in` (`Mathri/Rootn/F64/IN`) run the
+The programs behind the kernels, `rootn_cr` (`Mathri/Rootn/F64/CR`) and `rootn_in` (`Mathri/Rootn/F64/IN`), run the
 shell of `rootn_p0` around cores of three tiers, on the word of `|x|` and `n`. `n = 1` returns `|x|`
 at once (`[|x|, |x|]`). Every tier is proved with no axiom, so the programs are
 (`Mathri.Rootn.F64.CR.Inst.rootn_cr`, `Mathri.Rootn.F64.IN.Inst.rootn_in`, and `rootn_crNoFma`,
@@ -270,3 +280,11 @@ that fails. The overflow flag is raised for `n = -1` and `|x| ≤ 2^-1024`
   and representable `m` (the hardest cases).
 - `tests/flags_sample.c` with `-DROOTN`: the flags, where a subnormal result is exact for `n = 1`,
   and for `n = -1` when `x·y = 1`.
+- The programs on the powers' kernels, on the C of the emitter compiled for x86-64 with FMA: `cr` and
+  `in` equal bit for bit to the programs behind them on 12,000,000 adversarial pairs each in binary64
+  and 4,500,000 in binary32, special values included; against MPFR, `rootn_p0` within 0.501 ulp,
+  `rootn_p12` within `2^10.2` and `rootn_p25` within `2^20`, `rootnf_p0_f64` within 0.513, `rootnf_p7` and
+  `rootnf_p14_f64` within 62. The SPMD versions return the scalar bits; all pass `tests/rmode.c`. `cr` passes
+  `tests/flags_sample.c`; `_pN` and `_in` leave out the overflow or underflow flag of a result their kernel
+  takes as beyond the range, which only `cr` promises. The FMA-free programs passed the same tests (compiled for
+  x86-64-v2), and `cr` in the directed modes as well (`-DMATHRI_TEST_DIR`).

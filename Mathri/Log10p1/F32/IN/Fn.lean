@@ -57,7 +57,7 @@ def l1InIR (W : CPWords) (E : List (Nat × Nat)) (H : ExHash) : Exp [.f32] (.tup
           -- [sw, slot, ux, x], then [key, sw, slot, ux, x]
           (.note (.rem "sw: all ones for negative x, else zero. The ends are those of +-K,") <|
            .note (.rem "with the sign of x, or of a value listed for this word.") <|
-            .let_ "sw" (.isub (.word 0#32) (.shr (v# 1) 31)) (.let_ "" (v# 2)
+            .let_ "sw" (.isub (.word 0#32) (.shr (v# 1) 31)) (.let_ "key" (v# 2)
             (cpSTailIR H E (l1KerDIR W))))))
       (.note (.rem "\n|x| = 2^-149 or 2^-148: the result lies between a signed zero and 2^-149.") <|
        .ite (.ult (.isub (.and (v# 0) (.word 0x7fffffff#32)) (.word 1#32)) (.word 2#32))

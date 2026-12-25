@@ -34,6 +34,8 @@ On an Apple M4, measured as in [timings.md](timings.md) on `|x|` for the `|x| �
 
 With FMA the scalar `mathri_log2f_cr` has a faster program since these timings were taken; [logf.md](logf.md#the-fast-path-with-fma) times it on another machine.
 
+The M4 cells of `mathri_log2f_in` in round-to-nearest, with FMA, were taken before the program it now runs ([logf.md](logf.md#interval-version)). So were those of the names from `_p5` to `_p15` that run [`p5`](logf.md#within-25-ulp), scalar or SPMD, and without FMA those of `_cr`, `_in`, `_p0`, the scalar `_p1` to `_p4`, and `_p6` to `_p22` in the directed modes ([logf.md](logf.md#the-kernel-lk-without-fma)).
+
 ## Programs
 
 `mathri_log2f_p0` evaluates `log2 x` in binary64 and rounds once to binary32 (`_p1` stays in binary32, [below](#within-2-ulp)) (`Mathri/Log2/F32/Fn.lean`), as the previous `mathri_log2f_in` did: `mathri_log2f_cr` keeps the reduction and the tables below with a polynomial of its own ([Correct rounding](#correct-rounding)), and `mathri_powf_*` runs the kernel below. On a positive finite `x`, with `ix` the word of `x` converted to binary64:
@@ -143,7 +145,7 @@ On an AMD Zen 5 (MinGW gcc 15, `-O2 -march=native`, with `-DMATHRI_NO_FMA` for t
 | `mathri_log2f_p16` with FMA | 5.82 / 0.951* | 7.40 / 0.438 | 9.66 / 0.241 | 11.8 / 0.174 |
 | libm `log2f` | 34.2 / 26.4 | | | |
 
-Without FMA, Horner's scheme of degree 6 is a chain of twelve roundings: the scalar `p6` is slower than the FMA-free `p1` in both latency and throughput, so the scalar `mathri_log2f_p6` runs the FMA-free `p1` (within 2 ulp) and only its SPMD versions run the FMA-free `p6`, 3.8 times the throughput of `p1` at x16. `p16` is faster everywhere.
+Without FMA, Horner's scheme of degree 6 is a chain of twelve roundings, and the scalar `p6` is slow in latency and throughput. The scalar `mathri_log2f_p6` runs [`p5`](logf.md#within-25-ulp), with FMA and without, and only its SPMD versions run `p6`.
 
 `p6` and `p16` convert the exponent `kk - 128` by the same magic number as `p19` below (`kf = ofBits(kk + 0x4b000000) - 0x1.0001p23`, exact; the program is the same function as with the conversion of `kk`, `lm32F_eq`), which removes the 64-bit integer conversion that a SIMD loop cannot do in 32-bit lanes.
 
@@ -172,7 +174,7 @@ The generator's linear program holds `P(w)` within `2^-51·|w|` of `log2(1 + w)`
 
 With FMA the tail runs `fma(w, h, Ll[j])` with `h = fma(w², fma(w², fma(w, c6, c5), fma(w, c4, c3)), fma(w, c2, c1))` (Estrin's scheme, `Mathri.Log2.cpEstrinM` with `C.fma`), which shortens the dependency chain from six multiply-adds to three FMAs. `h` is within `2.9·2^-52` of `c1 + w·(c2 + …)` (`cpEstrin_real`), so `w·h` keeps Horner's bound `3·2^-52·|w|` on the polynomial (`cpTail_core`) and every theorem about the kernel holds for both tails. `Mathri.Log2.F32.CR.CellPoly.GenFma` reuses the instance's coefficients, tables, exceptions and checks and evaluates only its hard inputs again with the FMA tail. `Mathri.Log2.F32.CR.CellPoly.GenFma.cr` serves the targets with FMA; without FMA the program above stays (`Mathri.Registry.crModes32NoFma`).
 
-With FMA the scalar `mathri_log2f_cr` runs this program only where the fast path of [logf.md](logf.md#the-fast-path-with-fma) does not decide the rounding: the kernel `LK` in base 2 (`λ·log 2 = 1`), with the table of `Mathri/Log2/F32/CR/LK/Data.lean` (`Mathri.Log2.F32.CR.LK.Gen.spec`, every mode). At a power of two, whose logarithm is a binary32, the ends lie on both sides of it: a directed mode takes the slow program there.
+With FMA the scalar `mathri_log2f_cr`, and without FMA the SPMD versions too, run this program only where the fast path of [logf.md](logf.md#the-fast-path-with-fma) does not decide the rounding: the kernel `LK` in base 2 (`λ·log 2 = 1`), with the table of `Mathri/Log2/F32/CR/LK/Data.lean` (`Mathri.Log2.F32.CR.LK.Gen.spec`, every mode). At a power of two, whose logarithm is a binary32, the ends lie on both sides of it: a directed mode takes the slow program there.
 
 ### The proof
 
@@ -192,6 +194,8 @@ The modules are in [`Mathri/Log2/F32/CR/CellPoly/`](../Mathri/Log2/F32/CR/CellPo
 `Mathri.TMD.log2f_cell` is also proved, in the optional target `MathriTMD`: `Mathri.TMD.log2f_cell_proved` in [`Mathri/Log2/F32/CR/CellPoly/TMDProof.lean`](../Mathri/Log2/F32/CR/CellPoly/TMDProof.lean), restated with the function by `MathriTMD.log2f_cr`. The proof works from the output side, as the previous axiom's did, with the lanes on the 25-bit grid: if no cell holds `|log2 x| ± b(x)`, a point `μ` of the grid lies within `b(x)` of `|log2 x|` (`Mathri.Log.F32.CR.CellPoly.pt_of_not_cell`), so `x` lies within the margin of the lane `2^(±μ)` of a region of points `μ = (±q0 + J)·2^(k-48)` ([`Mathri/Log/F32/CR/CellPoly/Lanes.lean`](../Mathri/Log/F32/CR/CellPoly/Lanes.lean), shared with `logf`). Each region's check (`checkS`) passes except at lanes whose inputs are checked one by one (`Cert/Cells.lean`): the listed inputs in their cells with no margin (`nearCellOK`), the powers of two, and any other input near an excepted lane with room `b(x)` (`goodCellOK`, `Mathri.Log.F32.CR.CellPoly.gcellOK` with enclosures of `2^μ`). [`tools/gen_log2f_cert.py`](../tools/gen_log2f_cert.py) `cell` writes the 65 modules of [`Mathri/Log2/F32/CR/CellPoly/Cert/`](../Mathri/Log2/F32/CR/CellPoly/Cert), 11–87 s (median 20 s) and 3–6.5 GB each on a loaded machine, about 24 minutes in all.
 
 ## Interval version
+
+`mathri_log2f_in` first tries the kernel `LK` with a neighbour test in round-to-nearest ([logf.md](logf.md#interval-version)). What follows is its slow path.
 
 `mathri_log2f_in` returns a strict enclosure `[lo, hi]` of `log2 x` in every rounding mode (`Log2Spec32In`, theorem `Mathri.Log2.l2InCPFn_spec`, instance in [`Mathri/Log2/F32/IN/Gen.lean`](../Mathri/Log2/F32/IN/Gen.lean)) (`Mathri.F32.EnclX`: `lo = hi` exactly when `log2 x` is a binary32, so `lo` and `hi` are its directed roundings), with no axiom beyond that of `mathri_log2f_cr` (`Mathri.TMD.log2f_cell`) and no rounding-mode guard (`Mathri.Registry.anyModesIn`). It runs the FMA-free kernel of `mathri_log2f_cr` ([Correct rounding](#correct-rounding)) and takes the binary32 ends of its binary64 in the caller's mode by `Mathri.F32.tail2IR`, one comparison and two selects, as `mathri_exp2f_in` does ([exp2f.md](exp2f.md#interval-version)): the kernel lies strictly inside the rounding cell of `log2 x` by the axiom and the rational checks of `log2f_cr`, and is exact on the powers of two (`lcpKerM_pow2`), so no input is listed. The shell (`l2InMIR` in [`Mathri/Log2/F32/IN/CellFn.lean`](../Mathri/Log2/F32/IN/CellFn.lean), shared with `mathri_logf_in`) returns `[+0, +0]` at `x = 1`, where the kernel gives `-0` in round-down; `±0` give `[-∞, -∞]`, `+∞` gives `[+∞, +∞]`, negative inputs and NaN give `[NaN, NaN]`.
 

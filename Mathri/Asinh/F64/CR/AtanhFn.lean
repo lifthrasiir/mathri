@@ -66,7 +66,7 @@ def atCRSelIR (nf : Bool) (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 :: 
       c\nare the same binary64, that is the rounded value, else run the accurate path") <|
   .unpack (names := ["lb", "ub"]) (asnZivIR W)
   (.ite (.ult (.word 0#64) (.xor (.bits64 (v# 1)) (.bits64 (v# 0))))
-    (.let_ "" (v# 6) (acc _))
+    (.let_ "ux" (v# 6) (acc _))
     (.ofBits64 (.xor (.bits64 (.mul64 (v# 1) (.f64 wHalfAt)))
       (.and (v# 6) (.word 0x8000000000000000#64)))))
   else
@@ -93,7 +93,7 @@ def atCRSelIR (nf : Bool) (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 :: 
   -- [ub, lb, e, m, t, rh, l, h, X, A, X, c, a, ax, ux, x]
   (.let_ "ub" (.add64 (v# 4) (.fma64 (v# 5) (.f64 wLnH) (.add64 (v# 2) (v# 1))))
   (.ite (.ult (.word 0#64) (.xor (.bits64 (v# 1)) (.bits64 (v# 0))))
-    (.let_ "" (v# 14) (acc _))
+    (.let_ "ux" (v# 14) (acc _))
     (.ofBits64 (.xor (.bits64 (.mul64 (v# 1) (.f64 wHalfAt)))
       (.and (v# 14) (.word 0x8000000000000000#64)))))))))))))
 
@@ -109,7 +109,7 @@ def atanhCRIR (nf : Bool) (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 :: 
         accurate path") <|
     .ite (.ult (v# 0) (.word atCRwTiny)) (.flag .underflow (v# 2) (v# 2))
       (.ite (.ult (v# 0) (.word wTiny))
-        (.let_ "" (v# 1) (acc _))
+        (.let_ "ux" (v# 1) (acc _))
         -- [a, ax, ux, x], then [X, c, a, ax, ux, x]
         (.let_ "a" (.ofBits64 (v# 0)) (.unpack (names := ["c", "X"]) (atCRArgIR nf)
           (atCRSelIR nf W acc)))))

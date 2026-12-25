@@ -3,7 +3,7 @@ The binary64 `sin_in`: a strict enclosure of `sin x` (`SinSpec64In`), the base o
 in the directed rounding modes.
 
     |x| < 2^-26        → endsSF(x, bits(-x)): `RN(sin x) = x`, and `sin x - x` has the sign of `-x`
-    the fast path      → z = RZ(sin x) when its test passes (`c64FKerZ`), else NaN
+    the fast path      → z = RZ(sin x) when its test passes (`c64FKerZT`), else NaN
     otherwise          → z = the cold accurate path (`accInCall`), the exceptions first
     then               → endsSF(z, bits(z)), `[RZ, the next away from zero]`
     NaN, ±∞            → [NaN, NaN]
@@ -14,7 +14,7 @@ test, `Mathri.Sin.F64.IN.NoFma`) and in the accurate path.
 -/
 module
 
-public import Mathri.Sin.F64.IN.FastIR
+public import Mathri.Sin.F64.IN.Tight
 public import Mathri.Sin.F64.IN.Acc
 import Mathri.Sin.F64.CR.Fn
 public import Mathri.Sin.Spec
@@ -63,7 +63,7 @@ def s64InIRG (fast : Exp [.u64, .u64, .f64] .f64)
       (.ite (.ult (v# 0) (.word (0x3e50000000000000#64)))
         (.note (.rem "|x| < 2^-26: sin x is between x and the next double toward zero (zeros: \
             both ends are x).")
-          (.let_ "" (v# 2) (.let_ "e" (.bits64 (.neg64 (v# 3))) endsSIR)))
+          (.let_ "x" (v# 2) (.let_ "e" (.bits64 (.neg64 (v# 3))) endsSIR)))
         (.note (.rem "\nFast path: sin x rounded toward zero, or NaN when its test fails.") <|
           .let_ "y0" fast
           -- [y, ax, ux, x]
@@ -71,7 +71,7 @@ def s64InIRG (fast : Exp [.u64, .u64, .f64] .f64)
             .let_ "y" (.ite (.ult (.and (.bits64 (v# 0)) (.word (0x7fffffffffffffff#64)))
               (.word (0x7ff0000000000000#64)))
             (v# 0)
-            (.let_ "" (v# 2) acc))
+            (.let_ "ux" (v# 2) acc))
           (.note (.rem "sin x lies strictly beyond y, away from zero: the ends are y and the next \
               double out.") <|
             .let_ "e" (.bits64 (v# 0)) endsSIR))))
@@ -217,13 +217,13 @@ theorem s64InFnG_spec {fast : Exp [.u64, .u64, .f64] .f64} {F : Binary64 → Bin
 set_option compiler.extract_closed false in
 /-- The function, on the faithful family's table. -/
 def s64InFn (name : String) : Fn1DI :=
-  s64InFnG name (d1FastIR (kerCall "sin_in_kernel" (c64FKerZIR Mathri.Sin.F64.TableData.T.ws)))
+  s64InFnG name (d1FastIR (kerCall "sin_in_tight_kernel" (c64FKerZTIR Mathri.Sin.F64.TableData.T.ws)))
     (accInCall _)
 
 /-- **The binary64 `sin_in`** (axiom `Mathri.TMD.sin_in_tmd`). -/
 theorem s64InFn_spec (name : String) : SinSpec64In (s64InFn name).run :=
-  s64InFnG_spec (d1FastIR_eval (kerCall_eval _ (c64FKerZIR_eval _)))
-    (fun hx hlo => c64FastZ_spec c64CW_ok (c64FKerZ_ok Mathri.Sin.F64.TableData.T_ok d1TabCR_ok) hx hlo)
+  s64InFnG_spec (d1FastIR_eval (kerCall_eval _ (c64FKerZTIR_eval _)))
+    (fun hx hlo => c64FastZT_spec c64CWT_ok (c64FKerZT_ok Mathri.Sin.F64.TableData.T_ok d1TabCR_ok) hx hlo)
     (fun ρ _ hw hx hlo => accInCall_eval _ ρ hw hx hlo) name
 
 end Mathri.Sin

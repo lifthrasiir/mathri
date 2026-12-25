@@ -91,9 +91,9 @@ private theorem half_word'' : Fin64 (d64 wHalf64) ∧ val (d64 wHalf64) = 1 / 2 
     (fun h => by rw [h]; push_cast; ring)
 
 /-- `asinpi` `cr` off its domain, on `±0` and `±1`. -/
-private theorem asinpi64CRF_ends {acc : BitVec 64 → Binary64}
-    (h0 : ∀ x : Binary64, Fin64 x → val x = 0 → acc (bits64 x) = x) :
-    AsinpiEnds64 (asinpi64CRF fm acc) := by
+private theorem asinpi64CRF_ends {acc accT : BitVec 64 → Binary64}
+    (h0 : ∀ x : Binary64, Fin64 x → val x = 0 → accT (bits64 x) = x) :
+    AsinpiEnds64 (asinpi64CRF fm acc accT) := by
   refine ⟨fun x hx => ?_, fun x hx hz => ?_, ?_, ?_⟩
   · unfold asinpi64CRF; rw [sp64_absW]
     have h1 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < wOne64 + 1 := fun h => hx (sp64_dom h)
@@ -115,15 +115,17 @@ private theorem asinpi64CRF_ends {acc : BitVec 64 → Binary64}
     decide +kernel
 
 /-- **`asinpi` `cr` is correctly rounded**, given its accurate path on `|x| < 1`. -/
-theorem asinpi64CRF_spec {acc : BitVec 64 → Binary64}
+theorem asinpi64CRF_spec {acc accT : BitVec 64 → Binary64}
     (hacc : ∀ x : Binary64, Fin64 x → ExecFloat.Binary.toNatBits x % 2 ^ 63 < wOne64 →
       Fin64 (acc (bits64 x)) ∧ val (acc (bits64 x)) = Model.roundAt fmt (asinpiR (val x)))
-    (h0 : ∀ x : Binary64, Fin64 x → val x = 0 → acc (bits64 x) = x) :
-    AsinpiSpec64CR (asinpi64CRF fm acc) := by
+    (haccT : ∀ x : Binary64, Fin64 x → ExecFloat.Binary.toNatBits x % 2 ^ 63 < wOne64 →
+      Fin64 (accT (bits64 x)) ∧ val (accT (bits64 x)) = Model.roundAt fmt (asinpiR (val x)))
+    (h0 : ∀ x : Binary64, Fin64 x → val x = 0 → accT (bits64 x) = x) :
+    AsinpiSpec64CR (asinpi64CRF fm acc accT) := by
   refine ⟨fun x hx hx1 => ?_, asinpi64CRF_ends h0⟩
   unfold asinpi64CRF; rw [sp64_absW]
   split_ifs with h1 h2 h3
-  · exact hacc x hx h1
+  · exact haccT x hx h1
   · -- main
     have hn : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 := by omega
     obtain ⟨fa, ta, va, -⟩ := sp64_abs hx hn

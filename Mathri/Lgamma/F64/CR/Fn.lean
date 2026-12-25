@@ -95,13 +95,13 @@ def lgCellG {t : Ty} (B : Exp LgCtx t) : Exp [.f64] t :=
   .let_ "at" (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
   -- [lx, at, wt, tb, t, r, a, ax, w, x]; [lt, lx, at, wt, tb, t, r, a, ax, w, x]
   .let_ "lx" (lgLxIR (v# 6)) <|
-  .let_ "" (lgLxIR (v# 1)) <|
+  .let_ "lt" (lgLxIR (v# 1)) <|
   -- the five words `[lt, lx, wt, r, w]`
-  .let_ "" (v# 9) <|
-  .let_ "" (v# 7) <|
-  .let_ "" (v# 5) <|
-  .let_ "" (v# 4) <|
-  .let_ "" (v# 4) <|
+  .let_ "w" (v# 9) <|
+  .let_ "r" (v# 7) <|
+  .let_ "wt" (v# 5) <|
+  .let_ "lx" (v# 4) <|
+  .let_ "lt" (v# 4) <|
   B
 
 /-- The five words of `x` are the engine's. -/

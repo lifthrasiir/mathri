@@ -98,8 +98,8 @@ def expfIn : InFamily IR.Fn1I where
    largest finite value); +inf gives [+inf, +inf], -inf gives [+0, +0], NaN gives [NaN, NaN]."
 
 /-- An `expf_in` on the kernel of `expf_cr`, under its axiom. -/
-def ofExpfInCell (c : CertifiedExpfIn) : InImpl expfIn :=
-  ⟨c.fn, c.theorem_, some "Mathri.TMD.expf_cell", c.sound, none⟩
+def ofExpfInCell (c n : CertifiedExpfIn) : InImpl expfIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.expf_cell", c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
 
 /-- The interval version of `exp`. -/
 def expIn : InFamily IR.Fn1DI where

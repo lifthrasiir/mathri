@@ -127,8 +127,10 @@ private theorem toff_fields (T : ℕ) :
       T / 2 ^ 224 % 2 ^ 32 / 2 ^ 20 % 2 ^ 6 = T % 2 ^ 256 / 2 ^ 244 % 64 := by
   refine ⟨?_, ?_, ?_⟩ <;> omega
 
-/-- `R` from the 9 limbs of `Toff`, in 9 limbs. -/
-def gPExp (mask : ℕ) (D : PAccData) (Tf : List ℕ) : Gen (List ℕ) := do
+/-- `R` from the 9 limbs of `Toff`, in 9 limbs, with `hor` a program of Horner's scheme on `D.E`
+(`gHorE`, or one that calls a C function per step). -/
+def gPExpG (hor : List ℕ → Gen (List ℕ)) (mask : ℕ) (D : PAccData) (Tf : List ℕ) :
+    Gen (List ℕ) := do
   let i0 ⇐ Gen.noted "f = Tf mod 2^256 is the low 8 limbs. Split its top" <|
       Gen.noted "limb: f = i0 * 2^250 + i1 * 2^244 + v" <|
       Gen.emit (.shr (Tf.getD 7 0) 26)
@@ -147,7 +149,7 @@ def gPExp (mask : ℕ) (D : PAccData) (Tf : List ℕ) : Gen (List ℕ) := do
   let H ⇐ Gen.noted "\nPolynomial: pm / 2^256 ~ 2^(v / 2^256) - 1," <|
       Gen.noted "Taylor series by Horner's scheme," <|
       Gen.noted "every product truncated" <|
-      gHorE mask (Tf.take 7 ++ [v7]) D.E
+      hor (Tf.take 7 ++ [v7])
   let pm ⇐ mulLimbs mask (Tf.take 7 ++ [v7]) H
   let m1 ⇐ Gen.noted "\nR1 = (1 + t0)(1 + t1) - 1 = t0 + t1 + t0 t1, in 9 limbs" <|
       mulLimbs mask t0 t1
@@ -170,14 +172,17 @@ private theorem paMul_lt' {a b : ℕ} (ha : a < 2 ^ 288) (hb : b < 2 ^ 256) : pa
   rw [Nat.div_lt_iff_lt_mul (by positivity)]
   calc a * b < 2 ^ 288 * 2 ^ 256 := Nat.mul_lt_mul'' ha hb
 
-/-- **The exponential as a word program.** -/
-theorem gPExp_spec (ρ₀ : Env Γ₀) {mask : ℕ} {D : PAccData}
+/-- **The exponential as a word program**, for any program of Horner's scheme. -/
+theorem gPExpG_spec (ρ₀ : Env Γ₀) {hor : List ℕ → Gen (List ℕ)} {mask : ℕ} {D : PAccData}
+    (hhor : ∀ v : List ℕ, v.length = 8 → Spec ρ₀ (hor v)
+      (fun vs => Has vs mask 0xffffffff ∧ Limbs vs v ∧ lval vs v < 2 ^ 244)
+      (fun r vs => Limbs vs r ∧ r.length = 8 ∧ lval vs r = paHor (lval vs v) D.E))
     (hA0 : ∀ i < 64, D.A0.getD i 0 < 2 ^ 256) (hA1 : ∀ i < 64, D.A1.getD i 0 < 2 ^ 256)
-    (hE : paHorELinOK D.E = true) {Tf : List ℕ} (hTf : Tf.length = 9) :
-    Spec ρ₀ (gPExp mask D Tf) (fun vs => Has vs mask 0xffffffff ∧ Limbs vs Tf)
+    {Tf : List ℕ} (hTf : Tf.length = 9) :
+    Spec ρ₀ (gPExpG hor mask D Tf) (fun vs => Has vs mask 0xffffffff ∧ Limbs vs Tf)
       (fun o vs => Limbs vs o ∧ o.length = 9 ∧ lval vs o = paExp D (lval vs Tf) ∧
         lval vs o < 7 * 2 ^ 256) := by
-  unfold gPExp
+  unfold gPExpG
   refine Spec.start fun vs0 ⟨hm, hT⟩ => ?_
   set TV := lval vs0 Tf with hTV
   have hTlt : TV < 2 ^ 288 := by have := lval_lt hT; rwa [hTf] at this
@@ -236,7 +241,7 @@ theorem gPExp_spec (ρ₀ : Env Γ₀) {mask : ℕ} {D : PAccData}
   have hT0lt : T0 < 2 ^ 256 := hA0 _ hi0'
   have hT1lt : T1 < 2 ^ 256 := hA1 _ hi1'
   -- the polynomial
-  refine Spec.gen_step (gHorE_spec ρ₀ (mask := mask) vl hvn D.E hE)
+  refine Spec.gen_step (hhor vl hvn)
     (fun vs hv => ⟨hm.mono (by ext_tac), Limbs.mono hvL (by ext_tac), by rw [lval_mono hvL (by ext_tac), hvv]; exact hvlt⟩)
     fun H vs12 e12 ⟨hH1, hH2, hH3⟩ => ?_
   rw [lval_mono hvL (by ext_tac), hvv] at hH3
@@ -327,5 +332,18 @@ theorem gPExp_spec (ρ₀ : Env Γ₀) {mask : ℕ} {D : PAccData}
   refine ⟨Limbs.mono (Limbs.take hR1 9) hv, by simp [hR2, hs22], ?_, by rw [hRv]; omega⟩
   rw [hRv, lval_mono hT (show Ext vs0 vs by ext_tac), ← hTV]
   rfl
+
+/-- `R` from the 9 limbs of `Toff`, in 9 limbs. -/
+def gPExp (mask : ℕ) (D : PAccData) (Tf : List ℕ) : Gen (List ℕ) :=
+  gPExpG (fun v => gHorE mask v D.E) mask D Tf
+
+/-- **The exponential as a word program.** -/
+theorem gPExp_spec (ρ₀ : Env Γ₀) {mask : ℕ} {D : PAccData}
+    (hA0 : ∀ i < 64, D.A0.getD i 0 < 2 ^ 256) (hA1 : ∀ i < 64, D.A1.getD i 0 < 2 ^ 256)
+    (hE : paHorELinOK D.E = true) {Tf : List ℕ} (hTf : Tf.length = 9) :
+    Spec ρ₀ (gPExp mask D Tf) (fun vs => Has vs mask 0xffffffff ∧ Limbs vs Tf)
+      (fun o vs => Limbs vs o ∧ o.length = 9 ∧ lval vs o = paExp D (lval vs Tf) ∧
+        lval vs o < 7 * 2 ^ 256) :=
+  gPExpG_spec ρ₀ (fun v hv => gHorE_spec ρ₀ v hv D.E hE) hA0 hA1 hTf
 
 end Mathri.Pow

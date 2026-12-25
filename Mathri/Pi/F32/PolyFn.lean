@@ -147,7 +147,7 @@ def pqMainIR {Γ : List Ty} (nf : Bool) (ksIR kcIR : {Γ : List Ty} → Exp (.f3
   (.let_ "r" (pqFmaIR nf (.sub (v# 0) (.f32 0x4b400000)) (.f32 0xbf000000) (v# 1))
   (.note (.rem "s = sin(pi*r) and c = cos(pi*r).") <|
   .let_ "s" ksIR
-  (.let_ "c" (.let_ "" (v# 1) kcIR)
+  (.let_ "c" (.let_ "r" (v# 1) kcIR)
   (.note (.rem "The quadrant N mod 4 picks s or c and its sign. Adding +0 makes every zero +0,") <|
     .note (.rem "which gives the IEEE zeros and poles.") <|
   .let_ "q" (.bits (v# 3))

@@ -59,24 +59,24 @@ def kIR : Exp [.u32, .f32] .f64 :=
 theorem kIR_evalM (m : Mode) (ux : BitVec 32) (x : Binary32) :
     kIR.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) = kF m x := (rfl)
 
-private theorem c32 : F32.Fin32 (f32w wC32) ∧ F32.val (f32w wC32) = 1741647 / 524288 := by
+theorem c32 : F32.Fin32 (f32w wC32) ∧ F32.val (f32w wC32) = 1741647 / 524288 := by
   obtain ⟨h1, h2⟩ := F32.of_decodes (w := wC32) (q := 1741647 / 524288) (by decide +kernel)
   exact ⟨h1, h2.trans (by push_cast; norm_num)⟩
 
-private theorem l64 : Fin64 (f64w wL64) ∧
+theorem l64 : Fin64 (f64w wL64) ∧
     val (f64w wL64) = 5422874305198591 / 18014398509481984 := by
   obtain ⟨h1, h2⟩ := of_decodes (w := wL64) (q := 5422874305198591 / 18014398509481984)
     (by decide +kernel)
   exact ⟨h1, h2.trans (by push_cast; norm_num)⟩
 
-private theorem l10_bounds : 23 / 10 ≤ Real.log 10 ∧ Real.log 10 ≤ 2303 / 1000 := by
+theorem l10_bounds : 23 / 10 ≤ Real.log 10 ∧ Real.log 10 ≤ 2303 / 1000 := by
   obtain ⟨h1, h2⟩ := ln10_mem
   have n1 : (23 / 10 : ℝ) ≤ (ln10Lo : ℚ) := by unfold ln10Lo; push_cast; norm_num
   have n2 : ((ln10Hi : ℚ) : ℝ) ≤ 2303 / 1000 := by unfold ln10Hi; push_cast; norm_num
   exact ⟨n1.trans h1, h2.trans n2⟩
 
 /-- `log 2 - log 10·L64`. -/
-private theorem l64_ln : |Real.log 2 - Real.log 10 * (5422874305198591 / 18014398509481984)| ≤
+theorem l64_ln : |Real.log 2 - Real.log 10 * (5422874305198591 / 18014398509481984)| ≤
     291 / 10000 / 2 ^ 52 := by
   obtain ⟨h1, h2⟩ := Mathri.Real.ln2_mem
   obtain ⟨t1, t2⟩ := ln10_mem
@@ -89,7 +89,7 @@ private theorem l64_ln : |Real.log 2 - Real.log 10 * (5422874305198591 / 1801439
   rw [abs_le]; constructor <;> linarith only [h1, h2, t1, t2, n1, n2]
 
 /-- The reduction: `log 10·r` is within `3.7·2^-52` of `x·log 10 - (k/256)·log 2`. -/
-private theorem red (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hhi : |F32.val x| < 379 / 10) :
+theorem red (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hhi : |F32.val x| < 379 / 10) :
     ∃ k : ℤ, |k| ≤ 32400 ∧ (ExecFloat.Binary.toNatBits (redFS m 8 wC32 x) : ℤ) = wBig 8 + k ∧
       Fin64 (rF m x (redFS m 8 wC32 x)) ∧ |val (rF m x (redFS m 8 wC32 x))| ≤ 59 / 50000 ∧
       |Real.log 10 * val (rF m x (redFS m 8 wC32 x)) -

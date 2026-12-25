@@ -80,7 +80,7 @@ def log1pKIR (KIR : Exp [.f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .u64, .
   (.let_ "T" (.ite (.ult (v# 5) (.word 0x4340000000000000#64)) (v# 1) (.f64 wOne64))
   -- [c, T, X, …], then [X, c, T, X, …]
   (.note (.rem "log(1 + x) = log(X) + c with c = T/X.")
-    <| .let_ "c" (.div64 (v# 0) (v# 1)) (.let_ "" (v# 2) KIR)))))))
+    <| .let_ "c" (.div64 (v# 0) (v# 1)) (.let_ "X" (v# 2) KIR)))))))
 
 /-- `log1p`. -/
 def log1p64IR (KIR : Exp [.f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .u64, .u64, .f64] .f64) :

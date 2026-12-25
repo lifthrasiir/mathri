@@ -87,14 +87,14 @@ theorem lp0KerIR_eval (nf : Bool) (W : L64Words) (pool : Nat → Binary32) {Γ :
 /-- The main arm, on `[ax, ux, x]`. -/
 def lp0MainIR (nf : Bool) (W : L64Words) : Exp [.u64, .u64, .f64] .f64 :=
   -- [x, ax, ux, x], then [ax, x, ax, ux, x]
-  .let_ "x" (v# 2) (.let_ "" (v# 1)
+  .let_ "x" (v# 2) (.let_ "ax" (v# 1)
   -- [T, X, ax, x, ax, ux, x]
   (.note (.rem "1 + x = X + T exactly (X rounded, T the error).") <|
    .unpack (names := ["X", "T"]) Mathri.Log1p.log1pTIR
   -- [c, T, X, …], [a, c, T, X, …], [X, a, c, T, X, …]
   (.note (.rem "c = T/X (0 from |x| >= 2^1022, where T/X would underflow).") <|
    .let_ "c" (.div64 (.ite (.ult (v# 2) (.word 0x7fd0000000000000#64)) (v# 0) (.f64 wZero64)) (v# 1))
-  (.let_ "a" (.f64 w1024) (.let_ "" (v# 3)
+  (.let_ "a" (.f64 w1024) (.let_ "X" (v# 3)
   -- [l, h, X, a, c, …]
   (.note (.rem "\n(h, l) ~ log2(X) from the faithful log2 kernel.") <|
    .unpack (names := ["h", "l"]) (lp0KerIR nf W)

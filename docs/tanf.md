@@ -112,6 +112,8 @@ These are the programs as printed from Lean, built without the rounding-mode gua
 
 That program runs in round-to-nearest-even. In the other modes `mathri_tanf_in` runs the CellPoly program of `mathri_tanf_cr` ([CellPoly](#cellpoly)) with ends in place of its rounding, so it keeps the interval promise in every mode with no rounding-mode guard (theorem `Mathri.Tan.F32.IN.Inst.spec`, listed in `Mathri.Registry.anyModesIn`; the mode is tested once, `Mathri.F32.dualInFn`; proofs in `Mathri/Tan/F32/IN/Cell*.lean`, under `Mathri.TMD.tanf_cell`). The ends of the kernel's binary64, strictly inside the cell of `tan x`, come from one comparison and two selects (`Mathri.F32.tail2IR`); below 2<sup>-12</sup> they are those above.
 
+A faster scalar program is proved but not registered (`Mathri.Tan.F32.IN.RowInst`), as [for `sinf`](sinf.md#interval-version): 44.2 / 13.1 against 54.2 / 19.4, but slower at x16.
+
 ## Directed rounding modes
 
 `mathri_tanf_p0` and its SPMD versions have no rounding-mode guard, with FMA or without: the program and the FMA-free program of its SPMD versions are faithful in every rounding mode (theorems `Mathri.Tan.F32.P0.Gen.any` and `Mathri.Tan.F32.P0.NoFma.any`, listed in `Mathri.Registry.anyModes32` and `anyModes32NoFma`; proofs in `Mathri/Tan/F32/AnyMode/` and `Mathri/Tan/F32/P0/`). In a directed mode, the Cody–Waite reduction of `mathri_sinf_cr` takes the floor or the ceiling of `x·128/π` instead of the nearest integer. So `|t|` can approach 1 and the table index can name the neighbouring entry. Near a multiple of π the kernel then cancels, and the result is no longer faithful. The program therefore rounds the integer on the bits of its word, which is the same in every mode:

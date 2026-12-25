@@ -74,6 +74,7 @@ def kerIR : Exp [.u64, .f64] .f64 :=
 def fn : Fn1D := ⟨"mathri_rsqrt_p43", rsOfKer64 kerIR⟩
 
 theorem fn_runM (m : Mode) (x : Binary64) : fn.runM m x = rsShell64 (p43K m) x :=
-  rsOfKer64_runM kerIR p43K "mathri_rsqrt_p43" (fun _ _ => rfl) m x
+  rsOfKer64_runM kerIR p43K "mathri_rsqrt_p43"
+    (fun _ _ => by unfold kerIR p43K; simp only [Exp.evalM, Env.get]; rfl) m x
 
 end Mathri.Rsqrt.F64.P43

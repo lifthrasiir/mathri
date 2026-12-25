@@ -45,7 +45,7 @@ def tanQKIR {Γ : List Ty} (wMH wONE sc : Nat) (scs : List Nat) (cc : Nat) (ccs 
   (.note (.rem
        "c = w + tail, w = 1 - z/2; the tail holds the rounding error of w and the -hi*lo term.") <|
    .let_ "c" (.let_ "w" (.fma (v# 1) (.f32 wMH) (.f32 wONE))
-      (.add (v# 0) (.fma (.mul (v# 2) (v# 2)) (.let_ "" (v# 2) (hornerIR cc ccs))
+      (.add (v# 0) (.fma (.mul (v# 2) (v# 2)) (.let_ "z1" (v# 2) (hornerIR cc ccs))
         (.fma (.neg (v# 6)) (v# 5) (.fma (v# 2) (.f32 wMH) (.sub (.f32 wONE) (v# 0)))))))
   (.note (.rem
        "\nQuadrants qs, qc: bit 0 picks s or c, bit 1 is the sign. num / den = tan x.") <|

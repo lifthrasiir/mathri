@@ -17,7 +17,7 @@ open Mathri.IR Mathri.Atan Mathri.Atanpi Mathri.F64
 
 /-- The program outside the first stage's range. -/
 def rest : Exp [.f64] .f64 :=
-  atanpi64CRIR true Mathri.Atan.F64.CR.FastData.W (apCall "atanpi_accurate" Gen.body) false
+  atanpi64CRIR true Mathri.Atan.F64.CR.FastData.W (apCall "atanpi_accurate" Gen.body) (Gen.tn false) false
 
 /-- `mathri_atanpi_cr` with FMA, in two stages. -/
 def cr : CertifiedAtanpiCR where

@@ -72,7 +72,7 @@ theorem quickTaylor {t h : ℝ} (hh : 0 ≤ h) (h1 : h ≤ 1) (ht : |t| ≤ h) :
 /-- The largest distance of `c` to `L^i/k` for `L` in `[lo, hi]`. -/
 def coefD (lo hi c : ℚ) (i k : ℕ) : ℚ := max |c - lo ^ i / k| |c - hi ^ i / k|
 
-private theorem coefD_spec {lo hi : ℚ} (c : ℚ) (i k : ℕ) (hk : 0 < k) (h0 : 0 ≤ lo) {L : ℝ}
+theorem coefD_spec {lo hi : ℚ} (c : ℚ) (i k : ℕ) (hk : 0 < k) (h0 : 0 ≤ lo) {L : ℝ}
     (hL : L ∈ Set.Icc (lo : ℝ) hi) : |(c : ℝ) - L ^ i / k| ≤ (coefD lo hi c i k : ℝ) := by
   have h0' : (0 : ℝ) ≤ lo := by exact_mod_cast h0
   have hk' : (0 : ℝ) < k := by exact_mod_cast hk
@@ -102,7 +102,7 @@ def quickPolyOK (lo hi ρ B c1 c2 c3 c4 : ℚ) : Bool :=
       quickKap (hi * ρ) * (hi ^ 3 - lo ^ 3)) +
     ρ ^ 4 * coefD lo hi c4 4 24 + 1311 / 1200000 * (hi * ρ) ^ 5 + (hi * ρ) ^ 6 * (7 / 4320) ≤ B)
 
-private theorem quickTerm {z ρ : ℝ} (hz : |z| ≤ ρ) {i : ℕ} {a b : ℝ} (h : |a| ≤ b) :
+theorem quickTerm {z ρ : ℝ} (hz : |z| ≤ ρ) {i : ℕ} {a b : ℝ} (h : |a| ≤ b) :
     |z ^ i * a| ≤ ρ ^ i * b := by
   rw [abs_mul, abs_pow]
   have h0 := (abs_nonneg z).trans hz

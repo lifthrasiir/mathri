@@ -80,7 +80,7 @@ private theorem tinyE (x : Binary64) :
 set_option maxRecDepth 8000 in
 /-- **The tiny inputs**: `endsSF(x, e)`, `e` the word of `-|x|`, is `[x, x]` at `±0`
 and a strict enclosure of `log(1 + x)`. -/
-private theorem lpIn_tiny {x : Binary64} (hx : Fin64 x)
+theorem lpIn_tiny {x : Binary64} (hx : Fin64 x)
     (ht : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3c90000000000000) :
     (val x = 0 → endsSF x (absW x + 0x8000000000000000#64) = (x, x)) ∧
       EnclX (endsSF x (absW x + 0x8000000000000000#64)).1

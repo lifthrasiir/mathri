@@ -109,7 +109,7 @@ def lpKerIR {Γ : List Ty} (W : CPWords) : Exp (.u32 :: Γ) .f64 :=
         (.add64
           (.add64 (.mul64 (v# 0) (.f64 W.wL2L))
             (.ofBits64 (.table "" W.LL (.and (.trunc (.shr (v# 2) 45)) (.word 127#32)))))
-          (.add64 (v# 1) (.let_ "" (v# 1) lpPoly6IR)))))
+          (.add64 (v# 1) (.let_ "r" (v# 1) lpPoly6IR)))))
 
 /-- The MathriIR of `log1pf`. -/
 def log1pfCRIR (W : CPWords) (E : List (Nat × Nat)) (H : ExHash) : Exp [.f32] .f32 :=
@@ -127,7 +127,7 @@ def log1pfCRIR (W : CPWords) (E : List (Nat × Nat)) (H : ExHash) : Exp [.f32] .
     -- [sw, fast, ax, ux, x], then [ux, sw, fast, ax, ux, x]
     (.note (.rem "sw: all ones for negative x, else zero. Round y, with the listed exceptions.") <|
      .let_ "sw" (.isub (.word 0#32) (.shr (v# 2) 31))
-      (.let_ "" (v# 3) (cpExcSIR H E (.rnd (lpKerIR W)))))
+      (.let_ "ux" (v# 3) (cpExcSIR H E (.rnd (lpKerIR W)))))
     (.note (.rem "\n|x| < 2^-25: x*(1 - 2^-26) for x > 0, x*(1 + 2^-26) else, rounds correctly.") <|
      .ite (.ult (v# 1) (.word 0x33000000#32))
       (.rnd (.mul64 (.ext (v# 3))

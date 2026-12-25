@@ -43,9 +43,9 @@
 #endif
 
 #ifdef MATHRI_TEST_RMODE
-static double call_fn(double x) {
+static __typeof__(FN(0.0)) call_fn(double x) {
   fesetround(MATHRI_TEST_RMODE);
-  double y = FN(x);
+  __typeof__(FN(0.0)) y = FN(x);
   fesetround(FE_TONEAREST);
   return y;
 }
@@ -92,9 +92,9 @@ static double unif(uint64_t *s, double lo, double hi) {
   return lo + (double)(next(s) >> 11) * 0x1p-53 * (hi - lo);
 }
 
-enum { C_BITS, C_WIDE, C_MID, C_NEAR1, C_TINY, C_SUB, C_AROUND, C_FIXED, NCLASS };
+enum { C_BITS, C_WIDE, C_MID, C_FAST, C_NEAR1, C_TINY, C_SUB, C_AROUND, C_FIXED, NCLASS };
 static const char *names[NCLASS] = {
-    "any word", "log-uniform 2^[-30, 60]", "[-30, 30]", "1 + [-2^-10, 2^-10]", "|x| < 2^-20",
+    "any word", "log-uniform 2^[-30, 60]", "[-30, 30]", "[-4, 4]", "1 + [-2^-10, 2^-10]", "|x| < 2^-20",
     "subnormal", "around the branch points", "fixed cases"};
 
 /* The branch points of the programs and the ends of the ranges (both signs are taken, see run). */
@@ -109,6 +109,10 @@ static const uint64_t around[] = {
     0x3ff0000000000000, /* 1 */
     0x3fe0000000000000, /* 1/2 */
     0x4000000000000000, /* 2 */
+    0x400b333333333333, /* 3.4 */
+    0x4010000000000000, /* 4 */
+    0x4044000000000000, /* 40 */
+    0x3fb1000000000000, /* 17/256 */
 };
 #define NAROUND (sizeof around / sizeof around[0])
 
@@ -136,6 +140,7 @@ static double input(int cls, uint64_t *st, uint64_t it) {
   case C_BITS: return d_of(next(st));
   case C_WIDE: x = ldexp(1 + unif(st, 0, 1), (int)(next(st) % 91) - 30); break;
   case C_MID: return unif(st, -30, 30);
+  case C_FAST: return unif(st, -4, 4);
   case C_NEAR1: x = 1 + unif(st, -0x1p-10, 0x1p-10); break;
   case C_TINY: x = ldexp(unif(st, 1, 2), -20 - (int)(next(st) % 1055)); break;
   case C_SUB: return d_of(next(st) & 0x800fffffffffffffu);
@@ -203,7 +208,7 @@ static void *run(void *arg) {
     }
 #endif
 #ifdef MATHRI_TEST_IN
-    mathri_f64_in r = FN(xd);
+    mathri_f64_in r = call_fn(xd);
     j->count++;
     mpfr_set_d(x, xd, MPFR_RNDN); /* exact, +-inf and NaN included */
     int inex = MPFR_F(s, x, MPFR_RNDD);

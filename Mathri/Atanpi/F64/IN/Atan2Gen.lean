@@ -30,11 +30,11 @@ private theorem hK : Mathri.Atan.A64K2OK Mathri.Atan.F64.CR.FastData.W :=
 
 /-- The certificate of `mathri_atan2pi_in` with or without FMA. -/
 def cert (fm : Bool) (theorem_ : String) : CertifiedAtan2piIn where
-  fn := atan2pInFn (a2pTinyInIR tinyW) (a2pTail64InIR fm Mathri.Atan.F64.CR.FastData.W accW)
+  fn := atan2pInFn (a2pTinyInIR fm tinyW) (a2pTail64InIR fm Mathri.Atan.F64.CR.FastData.W accW)
     "mathri_atan2pi_in"
   theorem_ := theorem_
   sound := by
-    rw [funext₂ (atan2pInFn_run (a2pTinyInIR_ok _ _) (a2pTail64InIR_ok _ accW) _)]
+    rw [funext₂ (atan2pInFn_run (a2pTinyInIR_ok fm _) (a2pTail64InIR_ok _ accW) _)]
     exact atan2piIn_sound hK Mathri.Atan2.F64.CR.AccData.inst Mathri.Atan2.F64.CR.Inst.lin
 
 /-- `mathri_atan2pi_in` with FMA. -/

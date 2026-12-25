@@ -1,6 +1,7 @@
 """The rows of the first stages of the binary64 `erf_cr` and `erfc_cr` (`Mathri.Erf.rowKer`): the
 polynomials, and the data of their checks (`Mathri.Erf.polyOK`, `Mathri.Erf.rowOK`,
-`Mathri.Erf.zeroOK`), with the bounds of the rounding errors as `Mathri.IR.SL.absRun` computes them.
+`Mathri.Erf.zeroOK`), with the bounds of the rounding errors as `Mathri.IR.SL.absRun` computes them, for the forms
+with and without FMA at once.
 Used by tools/gen_erf_row.py and tools/gen_erfc_row.py.
 """
 import os
@@ -102,7 +103,7 @@ def cst(w):
 
 
 def ker(cfg, z, ws):
-    """`Mathri.Erf.rowKerOK`: the bounds of `l`."""
+    """`Mathri.Erf.rowKerOK`: the bounds of `l` with FMA."""
     R = cfg[0]
     c1h, c1l, k0, k1, k2, k3, k4, k5, k6, k7, h0, h1 = map(cst, ws)
 
@@ -129,6 +130,41 @@ def ker(cfg, z, ws):
     e, _ = split(x, rnd(cfg, x))
     t = add(e, add(pe, fma(z, c1l, h1)))
     return fma(mul(z, z), q, t)
+
+
+def ker_nf(cfg, z, ws):
+    """`Mathri.Erf.rowKerOKN`: the bounds of `l` without FMA, Dekker's error of `pe` below one unit."""
+    R = cfg[0]
+    c1h, c1l, k0, k1, k2, k3, k4, k5, k6, k7, h0, h1 = map(cst, ws)
+
+    def mul(a, b):
+        return rnd(cfg, mul_x(a, b))
+
+    def add(a, b):
+        return rnd(cfg, add_x(R, a, b))
+
+    def fma(a, b, c):
+        return add(mul(a, b), c)
+    x = mul_x(z, c1h)
+    pe, p = split(x, rnd(cfg, x))
+    pe = (pe[0], pe[1], pe[2] + 1, pe[3], 1074)
+    z2 = mul(z, z)
+    z4 = mul(z2, z2)
+    b1 = fma(z2, fma(z, k7, k6), fma(z, k5, k4))
+    b0 = fma(z2, fma(z, k3, k2), fma(z, k1, k0))
+    q = fma(z4, b1, b0)
+    t2 = add(pe, fma(z, c1l, h1))
+    ml = mul(mul(z, z), q)
+    x = add_x(R, h0, p)
+    e, _ = split(x, rnd(cfg, x))
+    return add(ml, add(e, t2))
+
+
+def ker2(cfg, z, ws, p):
+    """The bounds `Er` and `Lm` of both forms, in units `ρ^p`."""
+    ls = [ker(cfg, z, ws), ker_nf(cfg, z, ws)]
+    assert all(l[3] == p for l in ls)
+    return max(l[2] for l in ls), max(l[0] + l[2] for l in ls)
 
 
 CFG, Z = (2 ** 256, 0), (2 ** 251, 0, 0, 0, 112)
@@ -168,9 +204,7 @@ def poly_cert(j, ws):
 
 def fn_cert(k0, sg, ws, s0, eP):
     """`Mathri.Erf.RowF` of a row of `k0 + sg·erf` and the constant of its test."""
-    l = ker(CFG, Z, ws)
-    Er, Lm = l[2], l[0] + l[2]
-    assert l[3] == 0
+    Er, Lm = ker2(CFG, Z, ws, 0)
     E = -(-(Q(Er, 2 ** 256) + abs(dq(ws[10]) + dq(ws[11]) - (k0 + sg * s0)) + eP) * 2 ** 100 // 1)
     p = [Q(0), dq(ws[0]) + dq(ws[1])] + [dq(w) for w in ws[2:10]]
     lo = (abs(k0 + sg * s0) - pabs(p, R) - eP) * 2 ** 100 // 1
@@ -180,9 +214,7 @@ def fn_cert(k0, sg, ws, s0, eP):
 
 def zero_cert(ws, e1):
     """The same for the row of `erf` at zero, relative to `|z|`."""
-    l = ker(CFG0, Z0, ws)
-    Er, Lm = l[2], l[0] + l[2]
-    assert l[3] == 1
+    Er, Lm = ker2(CFG0, Z0, ws, 1)
     E = -(-(Q(Er, 2 ** 256) + e1) * 2 ** 100 // 1)
     p = [Q(0)] + [dq(ws[k]) for k in (3, 5, 7, 9)]
     lo = (dq(ws[0]) + dq(ws[1]) - e1 - pabs(p, Q(1, 1024))) * 2 ** 100 // 1

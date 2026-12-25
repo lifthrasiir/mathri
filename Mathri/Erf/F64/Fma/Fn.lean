@@ -50,7 +50,7 @@ def e64CellIRF (W : E64Words) : Exp (.u64 :: Γ) (.tup [.f64, .f64]) :=
   .let_ "c0h" (.ofBits64 (.table "" (W.T.getD 0 []) (v# 1))) <|
   .let_ "c0l" (.ofBits64 (.table "" (W.T.getD 1 []) (v# 2))) <|
   .let_ "c1h" (.ofBits64 (.table "" (W.T.getD 2 []) (v# 3))) <|
-  .let_ "" (v# 3) <|
+  .let_ "z" (v# 3) <|
   .let_ "r" (.fma64 (v# 0) (hornerFTIR (v# 0) (v# 5) (W.T.drop 4))
     (.ofBits64 (.table "" (W.T.getD 3 []) (v# 5)))) <|
   hddFIR
@@ -60,7 +60,7 @@ def e64SmallIRF (W : E64Words) : Exp (.u64 :: .u64 :: .f64 :: Γ) (.tup [.f64, .
   .note (.rem "Small path: erf x = c1h*x + x*(c1l + w*S(w)) with w = x^2") <|
   .let_ "w" (.mul64 (v# 2) (v# 2)) <|
   .let_ "c0h" (.f64 0) <| .let_ "c0l" (.f64 0) <| .let_ "c1h" (.f64 (W.S.getD 0 0)) <|
-  .let_ "" (v# 6) <|
+  .let_ "z" (v# 6) <|
   .let_ "r" (.fma64 (v# 4) (hornerFIR (v# 4) (W.S.drop 2)) (.f64 (W.S.getD 1 0))) <|
   hddFIR
 

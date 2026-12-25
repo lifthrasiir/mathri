@@ -46,7 +46,7 @@ def tfQIR {Γ : List Ty} (W : CRWords) : Exp (.u32 :: .f64 :: Γ) .f64 :=
   .note (.rem "tan = sin/cos: the sine kernel at index idx, and at idx + 64 (a quarter period") <|
   .note (.rem "further) for the cosine.") <|
   .div64 (crKerIR W)
-    (.let_ "" (v# 1)
+    (.let_ "idx" (v# 1)
       (.let_ "ic" (.iadd (v# 1) (.word 64#32)) (crKerIR W)))
 
 theorem tfQIR_eval {Γ : List Ty} (pool : Nat → Binary32) (W : CRWords) (i : BitVec 32)

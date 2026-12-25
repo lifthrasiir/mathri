@@ -29,7 +29,7 @@ def wNeg1 : Nat := 0xbff0000000000000
 def wEps : Nat := 0x3c2e000000000000
 
 /-- `P` of `t` and `lam`. -/
-def d6P (t lam : Binary64) : Binary64 :=
+noncomputable def d6P (t lam : Binary64) : Binary64 :=
   ExecFloat.Binary.fma (t * t)
     (ExecFloat.Binary.fma
       (ExecFloat.Binary.fma (d64 D6Data.wC6) (t * t)
@@ -55,13 +55,13 @@ def dL (w : BitVec 64) : Binary64 :=
     (D6Data.T.getD (((dN w + 1#64).setWidth 32).toNat % D6Data.T.length) 0).toNat
 
 /-- `P` of the word `w`. -/
-def dP (w : BitVec 64) : Binary64 :=
+noncomputable def dP (w : BitVec 64) : Binary64 :=
   d6P (ExecFloat.Binary.fma (cbSig w) (cbR w) (d64 wNeg1)) (dL w)
 
 /-- `lo`, the result. -/
-def dLo (w : BitVec 64) : Binary64 := ExecFloat.Binary.fma (dG w) (dP w - d64 wEps) (dG w)
+noncomputable def dLo (w : BitVec 64) : Binary64 := ExecFloat.Binary.fma (dG w) (dP w - d64 wEps) (dG w)
 /-- `hi`, to compare with. -/
-def dHi (w : BitVec 64) : Binary64 := ExecFloat.Binary.fma (dG w) (dP w + d64 wEps) (dG w)
+noncomputable def dHi (w : BitVec 64) : Binary64 := ExecFloat.Binary.fma (dG w) (dP w + d64 wEps) (dG w)
 
 /-- The word test of the normal numbers. -/
 def dNormal (w : BitVec 64) : Prop :=
@@ -86,6 +86,53 @@ which would run the lanes one by one. -/
 def cbDirIR {Γ : List Ty} (x : Exp Γ .f64) : Exp Γ .f64 :=
   .call (ps := [.f64]) (params := ["x"]) "cbrt_cr_dir" .dontCare cbIR (.tcons x .tnil)
 
+/-- The lets of the table reduction on the word `w` of a normal `x` and `a` of `|x|`, down to `g`. -/
+def dGLetsIR {Γ : List Ty} {τ : Ty}
+    (tail : Exp (.f64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: Γ) τ) :
+    Exp (.u64 :: .u64 :: Γ) τ :=
+  -- E: [E, a, w, x]
+  .let_ "E"
+    (.note (.rem "|x| = M * 2^(E - 1023), E = 3*k + i, j = top 7 fraction bits, M in [1, 2).")
+      (.shr (v# 0) 52))
+  -- k: [k, E, a, w, x]
+  (.let_ "k" (.shr (.imul (v# 0) (.word 0x5556#64)) 16)
+  -- j: [j, k, E, a, w, x]
+  (.let_ "j" (.and (.shr (v# 3) 45) (.word 127#64))
+  -- n2: [2n, j, k, E, a, w, x]
+  (.let_ "n2" (.shl (.iadd (.shl (.isub (v# 2) (.imul (v# 1) (.word 3#64))) 7) (v# 0)) 1)
+  -- g: [g, 2n, j, k, E, a, w, x]
+  (.let_ "g" (.note (.rem "g = +-cbrt(2^i/R[j]) * 2^(k - 341), from the table pair of i, j.") <|
+      .ofBits64 (.or
+      (.iadd (.table "" D6Data.T (.trunc (v# 0))) (.shl (.isub (v# 2) (.word 341#64)) 52))
+      (.and (v# 5) (.word 0x8000000000000000#64))))
+    tail))))
+
+/-- The significand in the context of `dGLetsIR`. -/
+def dSigIR {Γ : List Ty} :
+    Exp (.f64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: Γ) .f64 :=
+  .ofBits64 (.or (.and (v# 6) (.word 0xfffffffffffff#64)) (.word 0x3ff0000000000000#64))
+/-- `R[j]` in the context of `dGLetsIR`. -/
+def dRIR {Γ : List Ty} : Exp (.f64 :: .u64 :: .u64 :: Γ) .f64 :=
+  .ofBits64 (.table "" Data.R (.trunc (v# 2)))
+
+/-- The lets of the kernel on the word `w` of a normal `x` and `a` of `|x|`, down to `P` and `g`. -/
+def d6LetsIR {Γ : List Ty} {τ : Ty}
+    (tail : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: Γ) τ) :
+    Exp (.u64 :: .u64 :: Γ) τ :=
+  dGLetsIR
+  -- t: [t, g, 2n, j, k, E, a, w, x]
+  (.let_ "t" (.note (.rem "t = M*R[j] - 1, |t| <= 299/65536.") (.fma64 dSigIR dRIR (.f64 wNeg1)))
+  -- t2: [t2, t, g, 2n, j, k, E, a, w, x]
+  (.let_ "t2" (.mul64 (v# 0) (v# 0))
+  -- P: [P, t2, t, g, 2n, j, k, E, a, w, x]
+  (.let_ "P" (.note (.rem "\nP ~= cbrt(x)/g - 1, within 2^-60.5.") <| .fma64 (v# 0)
+      (.fma64
+        (.fma64 (.f64 D6Data.wC6) (v# 0) (.fma64 (.f64 D6Data.wC5) (v# 1) (.f64 D6Data.wC4)))
+        (v# 0) (.fma64 (.f64 D6Data.wC3) (v# 1) (.f64 D6Data.wC2)))
+      (.fma64 (.f64 D6Data.wC1) (v# 1)
+        (.ofBits64 (.table "" D6Data.T (.trunc (.iadd (v# 3) (.word 1#64)))))))
+    tail)))
+
 /-- The program. -/
 def cbD6IR : Exp [.f64] .f64 :=
   -- w: [w, x]
@@ -94,35 +141,7 @@ def cbD6IR : Exp [.f64] .f64 :=
   (.let_ "a" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.expect (.ult (.isub (v# 0) (.word 0x10000000000000#64)) (.word 0x7fe0000000000000#64)) true)
     (.ite (.expect .isRn true)
-      -- E: [E, a, w, x]
-      (.let_ "E"
-        (.note (.rem "|x| = M * 2^(E - 1023), E = 3*k + i, j = top 7 fraction bits, M in [1, 2).")
-          (.shr (v# 0) 52))
-      -- k: [k, E, a, w, x]
-      (.let_ "k" (.shr (.imul (v# 0) (.word 0x5556#64)) 16)
-      -- j: [j, k, E, a, w, x]
-      (.let_ "j" (.and (.shr (v# 3) 45) (.word 127#64))
-      -- n2: [2n, j, k, E, a, w, x]
-      (.let_ "n2" (.shl (.iadd (.shl (.isub (v# 2) (.imul (v# 1) (.word 3#64))) 7) (v# 0)) 1)
-      -- g: [g, 2n, j, k, E, a, w, x]
-      (.let_ "g"
-        (.note (.rem "g = +-cbrt(2^i/R[j]) * 2^(k - 341), from the table pair of i, j.") <|
-            .ofBits64 (.or
-          (.iadd (.table "" D6Data.T (.trunc (v# 0))) (.shl (.isub (v# 2) (.word 341#64)) 52))
-          (.and (v# 5) (.word 0x8000000000000000#64))))
-      -- t: [t, g, 2n, j, k, E, a, w, x]
-      (.let_ "t" (.note (.rem "t = M*R[j] - 1, |t| <= 299/65536.") <| .fma64
-          (.ofBits64 (.or (.and (v# 6) (.word 0xfffffffffffff#64)) (.word 0x3ff0000000000000#64)))
-          (.ofBits64 (.table "" Data.R (.trunc (v# 2)))) (.f64 wNeg1))
-      -- t2: [t2, t, g, 2n, j, k, E, a, w, x]
-      (.let_ "t2" (.mul64 (v# 0) (v# 0))
-      -- P: [P, t2, t, g, 2n, j, k, E, a, w, x]
-      (.let_ "P" (.note (.rem "\nP ~= cbrt(x)/g - 1, within 2^-60.5.") <| .fma64 (v# 0)
-          (.fma64
-            (.fma64 (.f64 D6Data.wC6) (v# 0) (.fma64 (.f64 D6Data.wC5) (v# 1) (.f64 D6Data.wC4)))
-            (v# 0) (.fma64 (.f64 D6Data.wC3) (v# 1) (.f64 D6Data.wC2)))
-          (.fma64 (.f64 D6Data.wC1) (v# 1)
-            (.ofBits64 (.table "" D6Data.T (.trunc (.iadd (v# 3) (.word 1#64)))))))
+      (d6LetsIR
       -- lo: [lo, P, t2, t, g, 2n, j, k, E, a, w, x]
       (.let_ "lo"
           (.note
@@ -131,10 +150,9 @@ def cbD6IR : Exp [.f64] .f64 :=
         (.ite (.expect (.eq (.bits64 (v# 0))
             (.bits64 (.fma64 (v# 4) (.add64 (v# 1) (.f64 wEps)) (v# 4)))) true)
           (v# 0)
-          (cbSlowIR (v# 11))))))))))))
+          (cbSlowIR (v# 11)))))
       (.note (.rem "Directed rounding modes: the integer program.") (cbDirIR (v# 2))))
-    (.note (.rem "\nSubnormals, zero, infinities and NaN: the integer program.")
-        (cbSlowIR (v# 2)))))
+    (.note (.rem "\nSubnormals, zero, infinities and NaN: the integer program.") (cbSlowIR (v# 2)))))
 
 /-- The program. -/
 def d6Fn : Fn1D := ⟨"mathri_cbrt_cr", cbD6IR⟩
@@ -144,7 +162,7 @@ private theorem slow_evalM (m : Mode) (x : Binary64) :
 
 /-- **The program in the mode `m` is its model.** -/
 theorem d6Fn_runM (m : Mode) (x : Binary64) : d6Fn.runM m x = cbD6F m x := by
-  unfold d6Fn Fn1D.runM cbD6IR cbSlowIR cbDirIR cbD6F
+  unfold d6Fn Fn1D.runM cbD6IR d6LetsIR dGLetsIR dSigIR dRIR cbSlowIR cbDirIR cbD6F
   simp only [Exp.evalM, Env.get, Env.pushT, decide_eq_true_eq]
   by_cases hm : m = .nearest
   · subst hm

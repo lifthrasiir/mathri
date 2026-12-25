@@ -97,7 +97,7 @@ def l64InMainIR (nf : Bool) (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 :
   <| .ite (.ult (.and (v# 1) (.word wFrac64)) (.word 1#64))
     (.tcons (.sub64 (.add64 (.cvt64 (.shr (v# 1) 52)) (.f64 wOne64)) (v# 3)) (.tcons (.word 0#64) .tnil))
     (.note (.rem "\n(h, l) ~ log2(x) from the fast kernel; y = RN(h + l), d its error.")
-    <| .let_ "" (v# 3) (.let_ "" (v# 3) (.unpack (names := ["h", "l"]) (l64KerNIR nf W)
+    <| .let_ "a" (v# 3) (.let_ "xp" (v# 3) (.unpack (names := ["h", "l"]) (l64KerNIR nf W)
     -- [l, h, x', a, w, ix, x', a, ux, x]
     (.let_ "y" (.add64 (v# 1) (v# 0))
     -- [y, l, h, …]
@@ -109,7 +109,7 @@ def l64InMainIR (nf : Bool) (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 :
             (.f64 Mathri.Exp2.wE62))
           (.ofBits64 (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))))
         (.tcons (v# 1) (.tcons (.bits64 (v# 0)) .tnil))
-        (withBitsIR (.let_ "" (v# 6) (acc _)))))))))))))
+        (withBitsIR (.let_ "w" (v# 6) (acc _)))))))))))))
 
 private theorem l64InMainIR_eval (nf : Bool) (W : L64Words) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
     {accF : BitVec 64 → Binary64} (hacc : AccIR64 acc accF) (x : Binary64) :

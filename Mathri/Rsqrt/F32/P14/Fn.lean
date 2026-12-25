@@ -73,6 +73,7 @@ def kerIR : Exp [.u32, .f32] .f32 :=
 def fn : Fn1 := ⟨"mathri_rsqrtf_p14", rsOfKer kerIR⟩
 
 theorem fn_runM (m : Mode) (x : Binary32) : fn.runM m x = rsShellF (p14K m) x :=
-  rsOfKer_runM kerIR p14K "mathri_rsqrtf_p14" (fun _ _ => rfl) m x
+  rsOfKer_runM kerIR p14K "mathri_rsqrtf_p14"
+    (fun _ _ => by unfold kerIR p14K; simp only [Exp.evalM, Env.get]; rfl) m x
 
 end Mathri.Rsqrt.F32.P14

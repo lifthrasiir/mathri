@@ -27,15 +27,6 @@ open Mathri.Atan (sp64_wa_as sp64_dom)
 
 set_option exponentiation.threshold 2000
 
-/-- **Tiny inputs**, of either sign. -/
-theorem atanh_tiny_abs {x : ℝ} (hx : |x| ≤ 1 / 2 ^ 26) :
-    |x - Real.artanh x| ≤ |Real.artanh x| / 2 ^ 53 := by
-  rcases le_total 0 x with h0 | h0
-  · exact atanh_tiny_real h0 (by rwa [abs_of_nonneg h0] at hx)
-  · have := atanh_tiny_real (v := -x) (by linarith only [h0]) (by rwa [abs_of_nonpos h0] at hx)
-    rwa [artanh_odd, abs_neg, show -x - -Real.artanh x = -(x - Real.artanh x) by ring,
-      abs_neg] at this
-
 /-- The word of `0.5`. -/
 theorem atanh_half_spec : Fin64 (d64 wHalfAt) ∧ val (d64 wHalfAt) = 2 ^ (-1 : ℤ) := by
   obtain ⟨f, v⟩ := of_decodes (w := wHalfAt) (q := 1 / 2) (by decide +kernel)

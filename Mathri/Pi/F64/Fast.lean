@@ -75,7 +75,7 @@ def dd128NfIR {Γ : List Ty}
   .let_ "p" (.mul64 (hiIR (.f64 wPI) 27) (hiIR (v# 1) 26)) <|
   .let_ "l" (.add64 (.add64 (.mul64 (hiIR (.f64 wPI) 27) (.sub64 (v# 2) (hiIR (v# 2) 26)))
       (.mul64 (.sub64 (.f64 wPI) (hiIR (.f64 wPI) 27)) (v# 2))) (.mul64 (v# 2) (.f64 wPI2))) <|
-  .let_ "" (v# 2) <|
+  .let_ "i" (v# 2) <|
   .let_ "rh" (.add64 (v# 2) (v# 1)) <|
   .let_ "rl" (.add64 (.sub64 (v# 3) (v# 0)) (v# 2)) k
 
@@ -655,7 +655,7 @@ def fastCRRestFmaIR (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ)
     .let_ "k" kerIR
       (.ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word 0x7ff0000000000000#64))
         (v# 0)
-        (.let_ "" (v# 7) accIR)))
+        (.let_ "ux" (v# 7) accIR)))
 
 /-- Abstract NoFma CR/IN rest IR so `Exp.evalP` never unfolds `kerIR` or `accIR`. -/
 def fastCRRestNfIR (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64)
@@ -667,7 +667,7 @@ def fastCRRestNfIR (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) 
     .let_ "k" kerIR
       (.ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word 0x7ff0000000000000#64))
         (v# 0)
-        (.let_ "" (v# 10) accIR)))
+        (.let_ "ux" (v# 10) accIR)))
 
 theorem fastCRRestFma_ok {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
     {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hk : D1KerIR kerIR ker)

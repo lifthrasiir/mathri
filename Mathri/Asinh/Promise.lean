@@ -130,9 +130,9 @@ def asinhfIn : InFamily IR.Fn1I where
    no finite binary32 strictly between lo and hi (lo == hi only at x = ±0, which gives [x, x]); ±inf
    give [x, x]; NaN gives [NaN, NaN]."
 
-/-- The interval version on the kernel of `asinhf_cr`, under the axiom of `asinhf_cr`. -/
-def ofAsinhfInCell (c : CertifiedAsinhfIn) : InImpl asinhfIn :=
-  ⟨c.fn, c.theorem_, some "Mathri.TMD.asinhf_cell", c.sound, none⟩
+/-- The interval version on the kernels of `asinhf_cr`, under the axiom of `asinhf_cr`, and its FMA-free variant. -/
+def ofAsinhfInCell (c n : CertifiedAsinhfIn) : InImpl asinhfIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.asinhf_cell", c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
 
 /-- The interval version of `acoshf`. -/
 def acoshfIn : InFamily IR.Fn1I where
@@ -143,9 +143,9 @@ def acoshfIn : InFamily IR.Fn1I where
    lo <= acosh(x) <= hi and no finite binary32 strictly between lo and hi (lo == hi only at x = 1,
    which gives [+0, +0]); +inf gives [+inf, +inf]; every other input gives [NaN, NaN]."
 
-/-- The interval version on the kernel of `acoshf_cr`, under the axiom of `acoshf_cr`. -/
-def ofAcoshfInCell (c : CertifiedAcoshfIn) : InImpl acoshfIn :=
-  ⟨c.fn, c.theorem_, some "Mathri.TMD.acoshf_cell", c.sound, none⟩
+/-- The interval version on the kernels of `acoshf_cr`, under the axiom of `acoshf_cr`, and its FMA-free variant. -/
+def ofAcoshfInCell (c n : CertifiedAcoshfIn) : InImpl acoshfIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.acoshf_cell", c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
 
 /-- The interval version of `atanhf`. -/
 def atanhfIn : InFamily IR.Fn1I where
@@ -156,9 +156,9 @@ def atanhfIn : InFamily IR.Fn1I where
    lo <= atanh(x) <= hi and no finite binary32 strictly between lo and hi (lo == hi only at x = ±0,
    which gives [x, x]); ±1 give [±inf, ±inf]; |x| > 1 and NaN give [NaN, NaN]."
 
-/-- The interval version on the kernel of `atanhf_cr`, under the axiom of `atanhf_cr`. -/
-def ofAtanhfInCell (c : CertifiedAtanhfIn) : InImpl atanhfIn :=
-  ⟨c.fn, c.theorem_, some "Mathri.TMD.atanhf_cell", c.sound, none⟩
+/-- The interval version on the kernels of `atanhf_cr`, under the axiom of `atanhf_cr`, and its FMA-free variant. -/
+def ofAtanhfInCell (c n : CertifiedAtanhfIn) : InImpl atanhfIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.atanhf_cell", c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
 
 /-- The promise of `mathri_asinh_<acc>`. -/
 def asinhPromise (f : IR.Fn1D) : Acc → Prop

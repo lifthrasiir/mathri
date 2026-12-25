@@ -93,8 +93,8 @@ def compoundnfIn : InFamily IR.Fn2NI where
    a strict enclosure [lo, hi] of (1 + x)^n, as mathri_powf_in's; n = 0, zeros, x = -1,
    infinities, NaN and x < -1 give the value of ISO C Annex F (F.10.4.2) at both ends."
 
-def ofCompoundnfIn (c : CertifiedCompoundnfIn) : InImpl compoundnfIn :=
-  ⟨c.fn, c.theorem_, some "Mathri.TMD.compoundnf_in_tmd", c.sound, none⟩
+def ofCompoundnfIn (c : CertifiedCompoundnfIn) (n : Option CertifiedCompoundnfIn := none) : InImpl compoundnfIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.compoundnf_in_tmd", c.sound, n.map fun n => ⟨n.fn, n.theorem_, n.sound⟩⟩
 
 /-- The promise of `mathri_compoundn_<acc>`: where a run does not fail, and a run fails only
 outside `CompoundnNF64`. -/

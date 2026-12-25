@@ -123,9 +123,9 @@ def e64InMainIRG (sub : BitVec 64) (kerIR : Ker64IR) (acc : (Γ : List Ty) → E
         .ite (.lt64 (.mul64 (v# 4) (.f64 wE62))
           (.ofBits64 (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))))
         (.tcons (scaleIR (v# 1) (v# 2)) (.tcons (.bits64 (v# 0)) .tnil))
-        (accSplitIR (.let_ "" (v# 7) (acc _)))))))
+        (accSplitIR (.let_ "ux" (v# 7) (acc _)))))))
     (.note (.rem "Below -1021 (subnormal results): the accurate path") <|
-      accSplitIR (.let_ "" (v# 2) (acc _)))
+      accSplitIR (.let_ "ux" (v# 2) (acc _)))
 
 theorem e64InMainIRG_eval (sub : BitVec 64) {kerIR : Ker64IR} {ker : Ker64}
     (hk : kerIR.Eval ker) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
@@ -169,7 +169,7 @@ def endsIR64 {Γ : List Ty} : Exp (.u64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
       (.note (.rem "c is infinite: the ends are [MAX, +inf]") <|
         .tcons (.ofBits64 (.isub (v# 0) (.word 1#64))) (.tcons (v# 2) .tnil)))
 
-private theorem endsIR64_eval {Γ : List Ty} (c : Binary64) (e : BitVec 64) (ρ : Env Γ) :
+theorem endsIR64_eval {Γ : List Ty} (c : Binary64) (e : BitVec 64) (ρ : Env Γ) :
     endsIR64.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons e (.cons c ρ)) =
       ((endsF c e).1, (endsF c e).2, ()) := by
   simp only [endsIR64, endsF, Exp.evalP, Env.get, decide_eq_true_eq]
@@ -193,8 +193,8 @@ def e64InShellIRG (hi lo : BitVec 64) (main : Exp MainCtx (.tup [.f64, .u64])) :
         (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.ult (v# 0) (.word hi)) (.ult (v# 1) (.word lo))))
       (.ite (.ult (v# 0) (.word wTiny64))
         (.note (.rem "|x| < 2^-56: 2^x is just off 1, on the side given by the sign of x") <|
-          .let_ "c" (.f64 wOne64) (.let_ "" (v# 2) endsIR64))
-        (.let_ "" (v# 2) (.unpack (names := ["c", "e"]) main endsIR64)))
+          .let_ "c" (.f64 wOne64) (.let_ "e" (v# 2) endsIR64))
+        (.let_ "x" (v# 2) (.unpack (names := ["c", "e"]) main endsIR64)))
       (.note (.rem "x >= 1024: [MAX, +inf]. x < -1074: [+0, 2^-1074]") <|
         .ite (.ult (v# 1) (.word 0x8000000000000000#64))
         (pairIR64 wMax64 0x7ff0000000000000#64)

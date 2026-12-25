@@ -79,11 +79,11 @@ def p0PIR (W : L64Words) : Exp [.f64] .f64 :=
    .ite (.ult (v# 0) (.word 0x3c30000000000000#64)) (.mul64 (v# 2) (.f64 wC1h))
   (.ite (.ult (v# 0) (.word 0x3e10000000000000#64))
     (.note (.rem "\n|x| < 2^-30: the series") <|
-     .let_ "" (v# 2) (.unpack (names := ["rh", "tl"]) (smallTIR false) (.add64 (v# 1) (v# 0))))
+     .let_ "x" (v# 2) (.unpack (names := ["rh", "tl"]) (smallTIR false) (.add64 (v# 1) (v# 0))))
   (.note (.rem "\nux < 0xbff0...: x > -1, including +inf and NaNs of positive sign.") <|
    .ite (.ult (v# 1) (.word 0xbff0000000000000#64))
     (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
-      (.let_ "" (v# 2) (.let_ "" (v# 1) (.unpack (names := ["rh", "tl"]) (mainPIR W)
+      (.let_ "x" (v# 2) (.let_ "ax" (v# 1) (.unpack (names := ["rh", "tl"]) (mainPIR W)
         (.add64 (v# 1) (v# 0)))))
       (.ite (.eq (v# 1) (.word 0x7ff0000000000000#64)) (v# 2)
         (.ofBits64 (.word 0x7ff8000000000000#64))))

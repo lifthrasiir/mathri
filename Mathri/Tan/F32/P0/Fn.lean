@@ -52,7 +52,7 @@ def tfQIRG {Γ : List Ty} (k : KerImpl) (W : CRWords) : Exp (.u32 :: .f64 :: Γ)
   .note (.rem "tan = sin/cos: the sine kernel at index idx, and at idx + 64 (a quarter period") <|
   .note (.rem "further) for the cosine.") <|
   .div64 (k.IR W _)
-    (.let_ "" (v# 1)
+    (.let_ "idx" (v# 1)
       (.let_ "ic" (.iadd (v# 1) (.word 64#32)) (k.IR W _)))
 
 private theorem tfQIRG_evalM {Γ : List Ty} (m : Mode) (pool : Nat → Binary32) (k : KerImpl)

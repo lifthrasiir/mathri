@@ -28,7 +28,7 @@ private theorem rows {j : ℕ} (hj : j ≤ 32) : RkRow RowData.T 1 j :=
     (by unfold RowData.wK; push_cast; norm_num) (by unfold RowData.wB; push_cast; norm_num)
     (by unfold RowData.wQ; push_cast; norm_num) (by unfold RowData.wD; push_cast; norm_num)
 
-private theorem inst : RkInst W 1 := by
+theorem inst : RkInst W 1 := by
   obtain ⟨p1, p2⟩ := Mathri.Real.pi_mem96
   obtain ⟨a1, v1⟩ := of_decodes (w := wPI2h) (q := 884279719003555 / 2 ^ 49) (by decide +kernel)
   obtain ⟨a2, v2⟩ := of_decodes (w := wPI2l) (q := 4967757600021511 / 2 ^ 106) (by decide +kernel)

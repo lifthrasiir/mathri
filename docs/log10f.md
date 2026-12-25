@@ -28,6 +28,8 @@ On an Apple M4, measured as in [timings.md](timings.md) on `|x|` for the `|x| �
 
 With FMA the scalar `mathri_log10f_cr` has a faster program since these timings were taken; [logf.md](logf.md#the-fast-path-with-fma) times it on another machine.
 
+The M4 cells of `mathri_log10f_in` in round-to-nearest and of the SPMD versions of `mathri_log10f_cr`, with FMA, were taken before the programs they now run ([logf.md](logf.md#interval-version)). So were those of the names from `_p5` to `_p16` that run [`p5`](logf.md#within-25-ulp), scalar or SPMD, and without FMA those of `_cr`, `_in`, `_p0` to `_p4`, and `_p7` to `_p22` in the directed modes ([logf.md](logf.md#the-kernel-lk-without-fma)).
+
 ## Programs
 
 `mathri_log10f_p0` is `mathri_logf_p0` ([logf.md](logf.md#programs)) with `log10 2` in place of `log 2`: the kernel of `mathri_log2f_p0` ([log2f.md](log2f.md#the-faithful-program)) times `LG2 = RN(log10 2) = 0x3fd34413509f79ff`, inside `log2f_p0`'s shell, with its last rounding (`Mathri/Log10/F32/P0/Spec.lean`). `LG2` is within 2<sup>-58</sup> of `log10 2` (`lg2S_err` in `Mathri/Log10/Err.lean`), and the product, rounded in the caller's mode, keeps the kernel within `2^-26·|log10 x| + 16η` of `log10 x` (`lgKerB_spec`): faithful in every rounding mode with no axiom and no mode switch (`Mathri.Log10.F32.P0.Gen.any`). Its FMA-free variant (`noFma`, `noFma_any`) runs the FMA-free kernel of `log2f_p0`, with the same bound. `x = 1` gives `+0` by a test of the word; the special inputs are `log2f`'s.
@@ -45,7 +47,7 @@ For `y` within `2^N` ulp of `log2 x`, `RN(y·C)` is within `2^(N+1)` ulp of `log
 
 with `0 ≤ C - λ ≤ 2^-26`. The special results of `log2f` (`-∞`, NaN, `+∞`, and `+0` at `x = 1`) keep under the product by `C > 0`. Without FMA they scale the FMA-free `mathri_log2f_p6` and `_p16` (`p7NoFma`, `p17NoFma` in `Mathri/Log10/F32/P7/Gen.lean`, `P17/Gen.lean`), with the same bounds.
 
-The scalar FMA-free `p6` is slower than the FMA-free `p0` in latency, so without FMA the scalar `mathri_log10f_p7` runs the FMA-free `p0` and only its SPMD versions run the FMA-free `p7` (`rungAt` in `Mathri.Registry.log10f`). Outside round-to-nearest `p7`, `p17` and `p20` with FMA return `mathri_log10f_cr`, correctly rounded in the caller's mode and so faithful, on `cr`'s axiom (`log10f_p7_any` and the like in [`Mathri/Log10/F32/CrAlt.lean`](../Mathri/Log10/F32/CrAlt.lean)), and without FMA `mathri_log10f_p0` (`Mathri.Registry.log10f_p7_nf_any`, `log10f_p17_nf_any`), with no mode switch (`MATHRI_RM_ALT`).
+The scalar `mathri_log10f_p7` runs [`p5`](logf.md#within-25-ulp), which has the shorter latency, with FMA and without, and only its SPMD versions run `p7` (`rungAt` in `Mathri.Registry.log10f`). Outside round-to-nearest `p5`, `p7`, `p17` and `p20` with FMA return `mathri_log10f_cr`, correctly rounded in the caller's mode and so faithful, on `cr`'s axiom (`log10f_p7_any` and the like in [`Mathri/Log10/F32/CrAlt.lean`](../Mathri/Log10/F32/CrAlt.lean)), and without FMA the FMA-free `mathri_log10f_cr` (`log10f_p7_nf_any` and the like there), with no mode switch (`MATHRI_RM_ALT`).
 
 ## `p20` in binary32
 
@@ -64,9 +66,11 @@ The proof (`lgcpFn_spec`) follows `logf`'s. The kernel is within `12·2^-52·|lo
 
 It rests on `Mathri.TMD.log10f_cell` in [`Mathri/Log10/F32/CR/TMD.lean`](../Mathri/Log10/F32/CR/TMD.lean): every positive finite binary32 `x` other than the powers of ten either has `log10 x` farther than the margin from the 25-bit grid of binary32 values and midpoints, or is one of 92 listed inputs with the cell of `log10 x`. It was decided over all positive words with MPFR (`tmd_log10f_cell.c log10f 48 50`, a variant of `tools/tmd_log2f_cell.c`). `Mathri.Log10.F32.CR.Gen` is written by `tools/gen_log10f_cr.py` from the C that `tools/cellpoly` writes.
 
-With FMA the scalar `mathri_log10f_cr` runs this program only where the fast path of [logf.md](logf.md#the-fast-path-with-fma) does not decide the rounding: the kernel `LK` in base 10, with the table of `Mathri/Log10/F32/CR/LK/Data.lean` (`Mathri.Log10.F32.CR.LK.Gen.spec`, every mode). At a power of ten with an exact logarithm the ends lie on both sides of it: a directed mode takes the slow program there, where it is an exception.
+`mathri_log10f_cr`, with FMA or without, runs this program only where the fast path of [logf.md](logf.md#the-fast-path-with-fma) does not decide the rounding: the kernel `LK` in base 10, with the table of `Mathri/Log10/F32/CR/LK/Data.lean` (`Mathri.Log10.F32.CR.LK.Gen.spec`, every mode). At a power of ten with an exact logarithm the ends lie on both sides of it: a directed mode takes the slow program there, where it is an exception.
 
 ## Interval version
+
+`mathri_log10f_in` first tries the kernel `LK` with a neighbour test in round-to-nearest ([logf.md](logf.md#interval-version)). What follows is its slow path.
 
 `mathri_log10f_in` returns a strict enclosure `[lo, hi]` of `log10 x` in every rounding mode (`Log10Spec32In`, theorem `Mathri.Log10.lgInCPFn_spec` in [`Mathri/Log10/F32/IN/CellSpec.lean`](../Mathri/Log10/F32/IN/CellSpec.lean), instance in [`Mathri/Log10/F32/IN/Gen.lean`](../Mathri/Log10/F32/IN/Gen.lean)) (`Mathri.F32.EnclX`: `lo = hi` exactly when `log10 x` is a binary32, so `lo` and `hi` are its directed roundings), with no axiom beyond that of `mathri_log10f_cr` (`Mathri.TMD.log10f_cell`) and no rounding-mode guard (`Mathri.Registry.anyModesIn`). As `mathri_logf_in` ([logf.md](logf.md#interval-version)), it runs the kernel of `mathri_log10f_cr` (with FMA, and the FMA-free one in the FMA-free build) inside the shell of `mathri_log2f_in` and takes the binary32 ends of its binary64 in the caller's mode, here by `Mathri.F32.tailFM` (`Mathri.F32.cpTailFM`): the powers of ten `10^k`, `k = 1 … 10`, are exceptions with the binary64 `k`, which `tailFM` returns as `[k, k]` (`exact_encl`). Every other input has its binary64 strictly inside the rounding cell of `log10 x`: the kernel by the axiom's margin, the 6 exceptions of `log10f_cr` and its 31 inputs evaluated in each mode by their listed binary64 (the evaluated inputs join the exceptions, 47 words under one perfect hash).
 

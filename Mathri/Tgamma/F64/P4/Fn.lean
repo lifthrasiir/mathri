@@ -45,7 +45,7 @@ def tgChainDIR : List ℕ → {Γ : List Ty} → Exp (.f64 :: .bool :: .f64 :: .
     -- h': [h', f, h, pos, r, x, …]
     .let_ "hp" (.mul64 (v# 1) (v# 0)) <|
     -- [h', pos, r, x, h', f, h, pos, r, x, …]
-    .let_ "" (v# 5) <| .let_ "" (v# 5) <| .let_ "" (v# 5) <| .let_ "" (v# 3) <|
+    .let_ "x" (v# 5) <| .let_ "r" (v# 5) <| .let_ "pos" (v# 5) <| .let_ "h" (v# 3) <|
     tgChainDIR ks
 
 theorem tgChainDIR_evalP (pool : Nat → Binary32) :
@@ -74,10 +74,9 @@ def tgMidDIR : Exp [.f64] .f64 :=
   -- h0: [h0, pos, gh, g2, g1, t, r, x]
   .let_ "h0" (.ite (v# 0) (v# 1) (v# 4)) <|
   -- [h0, pos, r, x, h0, pos, gh, …]
-  .let_ "" (v# 7) <| .let_ "" (v# 7) <| .let_ "" (v# 3) <| .let_ "" (v# 3) <|
+  .let_ "x" (v# 7) <| .let_ "r" (v# 7) <| .let_ "pos" (v# 3) <| .let_ "h0" (v# 3) <|
   -- p: [p, h0, pos, r, x, h0, pos, gh, …]
-  .note (.rem "Product of up to eight factors: from gh for r >= 1 (the result), from t for r <=") <|
-  .note (.rem "0") <|
+  .note (.rem "Product of up to eight factors: from gh for r >= 1 (the result), from t for r <= 0") <|
   .note (.rem "(then gh divided by it).") <|
   .let_ "p" (tgChainDIR (List.range 8)) <|
   .ite (v# 2) (v# 0) (.div64 (v# 7) (v# 0))

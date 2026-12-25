@@ -73,7 +73,7 @@ def ahAcSNIR (R : List Nat) {Γ : List Ty} : Exp (.f32 :: Γ) .f32 :=
   -- s: [t, x]
   (.let_ "s" (.sqrt (.add (v# 0) (v# 0)))
   -- [s, t, x]
-  (.add (.mul (.mul (v# 0) (v# 1)) (.let_ "" (v# 1) (lpn32HornIR R))) (v# 0)))
+  (.add (.mul (.mul (v# 0) (v# 1)) (.let_ "t" (v# 1) (lpn32HornIR R))) (v# 0)))
 
 private theorem ahAcSNIR_eval (R : List Nat) {Γ : List Ty} (x : Binary32) (ρ : Env Γ) :
     (ahAcSNIR R).eval (.cons x ρ) = ahAcSN R x := by
@@ -169,7 +169,7 @@ def ahAtanhNIR (W : AhWords) : Exp [.f32] .f32 :=
   (.let_ "sm" (.ult (v# 1) (.word 0x3e800000#32))
   -- ys: [sm, a, ax, x]
   (.note (.rem "small arm: odd polynomial; other arm: log((1 + a)/(1 - a))/2") <|
-  .let_ "ys" (.let_ "" (v# 1) (ahOddNIR W.qt))
+  .let_ "ys" (.let_ "a" (v# 1) (ahOddNIR W.qt))
   -- v: [ys, sm, a, ax, x]
   (.let_ "v" (.div (.add (.f32 Log2.wOne32) (v# 2)) (.sub (.f32 Log2.wOne32) (v# 2)))
   -- aw: [v, ys, sm, a, ax, x]

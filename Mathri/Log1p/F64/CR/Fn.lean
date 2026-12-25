@@ -72,8 +72,8 @@ def lpSelIR (nf : Bool) (W : L64Words) (accP accN : (Γ : List Ty) → Exp (.u64
   -- [ub, lb, X, c, T, X, ax, x, ax, ux, x]
   .unpack (names := ["lb", "ub"]) (asnZivIR W)
   (.ite (.ult (.word 0#64) (.xor (.bits64 (v# 1)) (.bits64 (v# 0))))
-    (.ite (.ult (v# 9) (.word 0x8000000000000000#64)) (.let_ "" (v# 9) (accP _))
-      (.let_ "" (v# 9) (accN _)))
+    (.ite (.ult (v# 9) (.word 0x8000000000000000#64)) (.let_ "ux" (v# 9) (accP _))
+      (.let_ "ux" (v# 9) (accN _)))
     (v# 1))
   else
   -- [A, X, c, …]
@@ -98,8 +98,8 @@ def lpSelIR (nf : Bool) (W : L64Words) (accP accN : (Γ : List Ty) → Exp (.u64
   -- [ub, lb, e, m, t, rh, l, h, X, A, X, c, T, X, ax, x, ax, ux, x]
   (.let_ "ub" (.add64 (v# 4) (.fma64 (v# 5) (.f64 wLnH) (.add64 (v# 2) (v# 1))))
   (.ite (.ult (.word 0#64) (.xor (.bits64 (v# 1)) (.bits64 (v# 0))))
-    (.ite (.ult (v# 17) (.word 0x8000000000000000#64)) (.let_ "" (v# 17) (accP _))
-      (.let_ "" (v# 17) (accN _)))
+    (.ite (.ult (v# 17) (.word 0x8000000000000000#64)) (.let_ "ux" (v# 17) (accP _))
+      (.let_ "ux" (v# 17) (accN _)))
     (v# 1))))))))))
 
 /-- `log1p_cr`. -/
@@ -115,15 +115,15 @@ def log1pCRIR (nf : Bool) (W : L64Words) (accP accN accS : (Γ : List Ty) → Ex
      .ite (.ult (v# 1) (.word 0xbff0000000000000#64))
       (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
         (.note (.rem "|x| < 2^-26: the accurate path by the series.") <|
-         .ite (.ult (v# 0) (.word lpwSmall)) (.let_ "" (v# 1) (accS _))
+         .ite (.ult (v# 0) (.word lpwSmall)) (.let_ "ux" (v# 1) (accS _))
           -- [ax, x, ax, ux, x], then [T, X, ax, x, ax, ux, x]
           (.note (.rem "\nX + T = 1 + x exactly, so log(1 + x) = log(X) + c with c ~ T/X.") <|
-           .let_ "" (v# 2) (.let_ "" (v# 1) (.unpack (names := ["X", "T"]) log1pTIR
+           .let_ "x" (v# 2) (.let_ "ax" (v# 1) (.unpack (names := ["X", "T"]) log1pTIR
           -- [c, T, X, …], then [X, c, T, X, ax, x, ax, ux, x]
           (.note (.rem "c = T/X, taken as 0 for huge x, where the quotient would underflow.") <|
            .let_ "c" (.ite (.ult (v# 2) (.word 0x7fd0000000000000#64)) (.div64 (v# 0) (v# 1))
             (.f64 wZero64))
-          (.let_ "" (v# 2) (lpSelIR nf W accP accN)))))))
+          (.let_ "X" (v# 2) (lpSelIR nf W accP accN)))))))
         (.note (.rem "+inf gives +inf, a NaN gives NaN.") <|
          .ite (.eq (v# 1) (.word 0x7ff0000000000000#64)) (v# 2)
           (.flag .invalid (v# 2) (.ofBits64 (.word 0x7ff8000000000000#64)))))

@@ -1,12 +1,17 @@
 /-
-`mathri_exp2_in`, the enclosure of the binary64 `exp2` under the axiom `Mathri.TMD.exp2_in_tmd`
-(`Mathri.Exp2.e64InFn_spec`): the kernel and the data of `mathri_exp2_cr` (`Mathri.Exp2.F64.Inst`),
-the accurate path with the truncating output (`exp2_accurate_in`), with FMA, and without
-(`inNoFma`: the FMA-free kernel of `Mathri.Exp2.F64.NoFma`).
+`mathri_exp2_in`, the strict enclosure of the binary64 `exp2`: the kernel of `mathri_exp2_cr`'s first
+stage with the neighbour test (`Mathri.Exp2.quickInFn`), and `full` as the slow path, which alone
+needs the axiom `Mathri.TMD.exp2_in_tmd` (`Mathri.Exp2.e64InFn_spec`): the kernel and the data of
+`mathri_exp2_cr_dd` (`Mathri.Exp2.F64.Inst`) and the accurate path with the truncating output
+(`exp2_accurate_in`). Without FMA (`inNoFma`), `full`'s program on the FMA-free kernel of
+`Mathri.Exp2.F64.NoFma`.
 -/
 module
 
+public import Mathri.Exp2.F64.TinyRest
+public import Mathri.Exp2.F64.CR.QuickData
 public import Mathri.Exp2.F64.Inst
+public import Mathri.Exp2.F64.IN.Quick
 public import Mathri.Exp2.F64.IN.Spec
 
 @[expose] public section
@@ -33,13 +38,19 @@ theorem accIn : E64InAccSpec accInF := by
   rw [hm, Nat.mod_eq_of_lt hlt]
   exact he
 
+/-- The enclosure over the whole range: the slow path. -/
+def full : CertifiedExp2In where
+  fn := e64InFn (e64KerIR W) (accInCall D) "mathri_exp2_in"
+  theorem_ := "Mathri.Exp2.F64.IN.Gen.full"
+  sound := e64InFn_spec (e64Ker_good ker) (e64KerIR_Eval W) (accInCall_ir D) accIn _
+
 /-- The enclosure. -/
 def certified : CertifiedExp2In where
-  fn := e64PreInFn W P0.Data.T0r (interleave64 W.T1h W.T1l)
-    (e64InFn (e64KerIR W) (accInCall D) "exp2_in_slow") "exp2_in_slow" "mathri_exp2_in"
+  fn := quickInFn CR.QuickData.C CR.QuickData.T512 full.fn "exp2_in_full"
+    (Mathri.Exp2.tinyIn Mathri.Exp2.wTinyI2 full.fn "exp2_in_rest") "mathri_exp2_in"
   theorem_ := "Mathri.Exp2.F64.IN.Gen.certified"
-  sound := e64PreInFn_spec inst P0.Data.tab0rOK
-    (e64InFn_spec (e64Ker_good ker) (e64KerIR_Eval W) (accInCall_ir D) accIn _) _ _
+  sound := quickInFn_spec CR.QuickData.inst full.sound
+    (Mathri.Exp2.tinyIn_spec full.sound _) _ _
 
 /-- The FMA-free variant: the kernel of `mathri_exp2_p0`'s FMA-free variant. -/
 def inNoFma : CertifiedExp2In where

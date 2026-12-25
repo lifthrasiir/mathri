@@ -27,7 +27,7 @@ open Mathri.F64 Mathri.NoFma FloatLib.Floats
 set_option exponentiation.threshold 2000
 
 /-- The polynomial on `S = RN(z·z)`, times `T = RN(z·S)`. -/
-private theorem poly_spec {W : A64CRWords} (hI : A64CRInst W) {z : Binary64} (fz : Fin64 z)
+theorem a64ZP_spec {W : A64CRWords} (hI : A64CRInst W) {z : Binary64} (fz : Fin64 z)
     (hz : |val z| ≤ 1 / 127) :
     Fin64 (a64ZP W (z * z)) ∧ Fin64 (z * (z * z)) ∧ |val (a64ZP W (z * z))| ≤ 64 ∧
       |val (z * (z * z))| ≤ 4 ∧
@@ -80,7 +80,7 @@ theorem a64KZ_spec {W : A64CRWords} (hI : A64CRInst W) {a : Binary64} (fa : Fin6
   generalize a64ZH a t = zh at *
   obtain ⟨hTh0, hTh1, hzT, hz1, hA0, hA1⟩ := kx_pre hQ0 hQt hTab hTl hz
   -- the polynomial
-  obtain ⟨fP, fT, bP, bT, hc, hcb⟩ := poly_spec hI gzh hz1
+  obtain ⟨fP, fT, bP, bT, hc, hcb⟩ := a64ZP_spec hI gzh hz1
   generalize a64ZP W (zh * zh) = P at *
   generalize zh * (zh * zh) = T at *
   -- Fast2Sum
@@ -116,7 +116,7 @@ theorem a64KZ0_spec {W : A64CRWords} (hI : A64CRInst W) {a : Binary64} (fa : Fin
   dsimp only
   have hq0 : 0 < val a := lt_of_lt_of_le (by positivity) h0
   have hz1 : |val a| ≤ 1 / 127 := by rw [abs_of_pos hq0]; linarith only [h1]
-  obtain ⟨fP, fT, bP, bT, hc, hcb⟩ := poly_spec hI fa hz1
+  obtain ⟨fP, fT, bP, bT, hc, hcb⟩ := a64ZP_spec hI fa hz1
   obtain ⟨fL, eL, -⟩ := rn_mul fT fP bT bP (by norm_num)
   obtain ⟨hE, hL, hA⟩ := kz_real0 h0 h1 hc hcb eL
   have hA' : |Real.arctan (val a)| = Real.arctan (val a) :=

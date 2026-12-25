@@ -189,6 +189,37 @@ theorem x1CRFn_runM (m : Mode) (W : X1Words) {X : List (Nat × Nat)} {H : ExHash
     x1KerIR_evalM m W _ x rfl]
   rfl
 
+/-- `x1CRIR` with `+∞` from the overflow threshold up in every mode. -/
+def x1DirIR (W : X1Words) (X : List (Nat × Nat)) (H : ExHash) : Exp [.f32] .f32 :=
+  .note (.rem "exp10m1f(x) = 10^x - 1, faithful in every rounding mode: the correctly") <|
+  .note (.rem "rounded program, but +inf in every mode past the overflow.") <|
+  .let_ "ux" (.bits (v# 0))
+  (.note (.rem "Finite x: +inf from 128*log10(2) up; below -8 the result is -1 or next.") <|
+    .ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
+    (.ite (.lt (v# 1) (.f32 wXHI))
+      (.ite (.lt (v# 1) (.f32 wXLO)) (.rnd (.opq64 (.f64 wM1c)))
+        (cpExcIR H X (.rnd (x1KerIR W))))
+      (.flag .overflow (.f32 0x7f000000) (.ofBits (.word 0x7f800000#32))))
+    (.note (.rem "\n+inf gives +inf, -inf gives -1, NaN gives NaN.") <|
+      .ite (.eq (v# 0) (.word 0x7f800000#32))
+      (.ofBits (.word 0x7f800000#32))
+      (.ite (.eq (v# 0) (.word 0xff800000#32)) (.ofBits (.word 0xbf800000#32))
+        (.ofBits (.word 0x7fc00000#32)))))
+
+def x1DirFn (W : X1Words) (X : List (Nat × Nat)) (H : ExHash) (name : String) : Fn1 :=
+  ⟨name, x1DirIR W X H⟩
+
+/-- `x1DirFn` in the mode `m`: the model of `mathri_exp10m1f_cr` but for its overflow. -/
+theorem x1DirFn_runM (m : Mode) (W : X1Words) {X : List (Nat × Nat)} {H : ExHash}
+    (hok : cpHashOK H X = true) (name : String) (x : Binary32) :
+    (x1DirFn W X H name).runM m x =
+      if (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat < (0x7f800000#32).toNat ∧
+          ¬ x < (ExecFloat.Binary.ofNatBits wXHI : Binary32)
+      then ExecFloat.Binary.ofNatBits 0x7f800000 else x1CRF m W X x := by
+  unfold x1DirFn Fn1.runM x1DirIR x1CRF
+  simp only [Exp.evalM, Env.get, decide_eq_true_eq, cpExcIR_evalM m hok, x1KerIR_evalM m W _ x rfl]
+  split_ifs <;> first | rfl | (exfalso; tauto)
+
 /-! ## `mathri_exp10m1f_p0` -/
 
 /-- The model of `x1P0IR` in the mode `m`. -/

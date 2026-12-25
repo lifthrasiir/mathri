@@ -101,7 +101,7 @@ theorem nfPHIR_eval_ux {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: 
 def nfCosIR (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) : Exp [.f64] .f64 :=
   .note (.rem "cos is even; ax is the word of |x|") <|
   .let_ "ax" (.and (.bits64 (v# 0)) (.word (0x7fffffffffffffff#64)))
-  (.let_ "" (v# 0)
+  (.let_ "a" (v# 0)
     (.ite (.ult (v# 0) (.word (0x7ff0000000000000#64)))
       (.note (.rem
           "\nNaN and infinities give NaN; below 2^-26 the result is 1; else Payne-Hanek") <|

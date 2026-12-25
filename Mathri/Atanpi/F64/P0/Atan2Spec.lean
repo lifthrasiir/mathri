@@ -14,7 +14,7 @@ module
 public import Mathri.Atanpi.F64.Atan2Fn
 public import Mathri.Atanpi.F64.Atan2ShellSpec
 public import Mathri.Atan.F64.CR.FastSpecKer
-import Mathri.Atanpi.F64.Atan2TinyWord
+import Mathri.Atanpi.F64.Atan2TinySpec
 import Mathri.Atanpi.F64.Atan2TinyErr
 import Mathri.Atan2.F64.Gen
 import Mathri.F64.Exact

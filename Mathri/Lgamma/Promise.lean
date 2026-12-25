@@ -66,9 +66,10 @@ def lgammafIn : InFamily IR.Fn1I where
    threshold x = 0x1.895f1cp121 up; 0, the negative integers and +-inf give [+inf, +inf]; NaN
    gives [NaN, NaN]."
 
-/-- The interval version on the kernel of `lgammaf_cr`, under the axiom of `lgammaf_cr`. -/
-def ofLgammafInCell (c : CertifiedLgammafIn) : InImpl lgammafIn :=
-  ⟨c.fn, c.theorem_, some "Mathri.TMD.lgammaf_cell", c.sound, none⟩
+/-- The interval version on the kernel of `lgammaf_cr` with FMA, and its FMA-free variant, under the
+axiom of `lgammaf_cr`. -/
+def ofLgammafInCell (c n : CertifiedLgammafIn) : InImpl lgammafIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.lgammaf_cell", c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
 
 /-- The promise of `mathri_lgammaf_<acc>`, of the function a program computes. -/
 def lgammafOn (g : Binary32 → Binary32) : Acc → Prop
@@ -96,6 +97,11 @@ private theorem close64_mono {z : Binary64} {r : ℝ} {m n : ℤ}
   · exact Or.inl (F64.close_mono h hmn)
   · exact Or.inr ⟨hz, by linarith only [hb, hp]⟩
 
+/-- Correct rounding is within `2^n` ulp, `0 ≤ n`. -/
+theorem lgammaSpec64_of_cr {f : Binary64 → Binary64} (h : LgammaSpec64CR f) {n : ℤ} (hn : 0 ≤ n) :
+    LgammaSpec64 f n :=
+  ⟨fun x hx hr => Mathri.F64.RN64.close (h.1 x hx hr) hn, h.2⟩
+
 /-- The promise of `mathri_lgamma_<acc>`. -/
 def lgammaPromise (f : IR.Fn1D) : Acc → Prop
   | .cr => LgammaSpec64CR f.run
@@ -120,8 +126,9 @@ def lgamma64 : Family IR.Fn1D where
    nearest-even (+inf from the overflow threshold up); 1 and 2 give +0, +-0, the negative integers
    and +-inf give +inf, NaN gives NaN."
 
+/-- A `pN` program, its cold path the program of `_cr`, on the axiom of `_cr`. -/
 def ofLgamma (c : CertifiedLgamma) : Impl lgamma64 :=
-  ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
+  ⟨c.fn, .p c.p, c.theorem_, some "Mathri.TMD.lgamma_tmd", c.sound, none⟩
 
 def ofLgammaCR (c : CertifiedLgammaCR) : Impl lgamma64 :=
   ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.lgamma_tmd", c.sound, some ⟨c.noFail⟩⟩

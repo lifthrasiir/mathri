@@ -64,23 +64,37 @@ def quickHEndF (S h l z : Binary64) : Binary64 :=
   if BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (h + (l - g))) =
       BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (h + (l + g))) then h + l else z
 
+/-- `S ≈ cosh x`, the scale of the errors. -/
+def quickHS (T : List (BitVec 64)) (x : Binary64) : Binary64 := (quickHF T x).1.1 + (quickHF T x).2.1
+
+/-- `h` for `sinh`. -/
+def quickSh (T : List (BitVec 64)) (x : Binary64) : Binary64 := (quickHF T x).1.1 - (quickHF T x).2.1
+
+/-- `l` for `sinh`: `h + l ≈ sinh x`. -/
+def quickSl (T : List (BitVec 64)) (x : Binary64) : Binary64 :=
+  ExecFloat.Binary.fma (quickHF T x).1.1 (quickHF T x).1.2 (-((quickHF T x).2.1 * (quickHF T x).2.2))
+
+/-- `l` for `cosh`: `S + l ≈ cosh x`. -/
+def quickCl (T : List (BitVec 64)) (x : Binary64) : Binary64 :=
+  ExecFloat.Binary.fma (quickHF T x).1.1 (quickHF T x).1.2 ((quickHF T x).2.1 * (quickHF T x).2.2)
+
 /-- `sinh`'s first stage. -/
 def quickSinhF (T : List (BitVec 64)) (x z : Binary64) : Binary64 :=
-  let p := (quickHF T x).1
-  let m := (quickHF T x).2
-  quickHEndF (p.1 + m.1) (p.1 - m.1) (ExecFloat.Binary.fma p.1 p.2 (-(m.1 * m.2))) z
+  quickHEndF (quickHS T x) (quickSh T x) (quickSl T x) z
 
 /-- `cosh`'s first stage. -/
 def quickCoshF (T : List (BitVec 64)) (x z : Binary64) : Binary64 :=
-  let p := (quickHF T x).1
-  let m := (quickHF T x).2
-  quickHEndF (p.1 + m.1) (p.1 + m.1) (ExecFloat.Binary.fma p.1 p.2 (m.1 * m.2)) z
+  quickHEndF (quickHS T x) (quickHS T x) (quickCl T x) z
 
 /-! ## The programs -/
 
-/-- The first stage of `sinh` or `cosh` on `x`, then `slow`. -/
-def quickHypIR (sinh : Bool) (T : List (BitVec 64)) (slow : Fn1D) (slowName : String) :
-    Exp [.f64] .f64 :=
+/-- What the kernel leaves in scope: `[l, h, S, …, x]`. -/
+abbrev QuickHCtx : List Ty := [.f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .u64, .u64,
+  .f64, .f64, .u64, .u64, .f64, .f64, .f64, .f64]
+
+/-- The kernel of `sinh` or `cosh` on `x`, then `k`, which finds `l`, `h` and `S` in the variables 0,
+1 and 2 and `x` in the variable 19. -/
+def quickHKerIR (sinh : Bool) (T : List (BitVec 64)) {τ : Ty} (k : Exp QuickHCtx τ) : Exp [.f64] τ :=
   -- s: [s, x]
   .note (.rem "First stage: e^x/2 and e^-x/2 from one reduction x = k log2/512 + r.") <|
   .let_ "s" (.fma64 (v# 0) (.f64 wQInv) (.f64 wQSHb))
@@ -115,13 +129,19 @@ def quickHypIR (sinh : Bool) (T : List (BitVec 64)) (slow : Fn1D) (slowName : St
       -- l: [l, h, S, qm, qp, o, e, r2, lm, tm, i', u, lp, tp, i, v, r, k, s, x]
       (.let_ "l" (.fma64 (v# 12) (v# 3)
           (if sinh then .neg64 (.mul64 (v# 8) (v# 2)) else .mul64 (v# 8) (v# 2)))
-      -- g: [g, l, h, S, …, x]
-      (.note (.rem "rounding test, half width g = S 0x1.64p-61; else the slow path") <|
-      .let_ "g" (.mul64 (v# 2) (.f64 wQuickG))
-        (.ite (.eq (.bits64 (.add64 (v# 2) (.sub64 (v# 1) (v# 0))))
-            (.bits64 (.add64 (v# 2) (.add64 (v# 1) (v# 0)))))
-          (.add64 (v# 2) (v# 1))
-          (slow.cold slowName (v# 20))))))))))))))))))
+        k))))))))))))))
+
+/-- The first stage of `sinh` or `cosh` on `x`, then `slow`. -/
+def quickHypIR (sinh : Bool) (T : List (BitVec 64)) (slow : Fn1D) (slowName : String) :
+    Exp [.f64] .f64 :=
+  quickHKerIR sinh T
+    -- g: [g, l, h, S, …, x]
+    (.note (.rem "rounding test, half width g = S 0x1.64p-61; else the slow path") <|
+    .let_ "g" (.mul64 (v# 2) (.f64 wQuickG))
+      (.ite (.eq (.bits64 (.add64 (v# 2) (.sub64 (v# 1) (v# 0))))
+          (.bits64 (.add64 (v# 2) (.add64 (v# 1) (v# 0)))))
+        (.add64 (v# 2) (v# 1))
+        (slow.cold slowName (v# 20))))
 
 /-- `sinh`. -/
 def quickSinhFn (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String) : Fn1D :=
@@ -134,14 +154,14 @@ def quickCoshFn (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String) : 
 theorem quickSinhFn_run (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String) (x : Binary64) :
     (quickSinhFn T slow slowName name).run x =
       quickShellF wQuickLoS wQuickHiH (fun x => quickSinhF T x (slow.run x)) slow.run x := by
-  unfold quickSinhFn quickHypIR quickShellIR quickTabIR quickShellF Fn1D.cold Fn1D.run Exp.eval
+  unfold quickSinhFn quickHypIR quickHKerIR quickShellIR quickTabIR quickShellF Fn1D.cold Fn1D.run Exp.eval
   simp only [Exp.evalP, Env.get, Env.pushT, List.reverseAux, decide_eq_true_eq, ite_true]
   rfl
 
 theorem quickCoshFn_run (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String) (x : Binary64) :
     (quickCoshFn T slow slowName name).run x =
       quickShellF wQuickLoC wQuickHiH (fun x => quickCoshF T x (slow.run x)) slow.run x := by
-  unfold quickCoshFn quickHypIR quickShellIR quickTabIR quickShellF Fn1D.cold Fn1D.run Exp.eval
+  unfold quickCoshFn quickHypIR quickHKerIR quickShellIR quickTabIR quickShellF Fn1D.cold Fn1D.run Exp.eval
   simp only [Exp.evalP, Env.get, Env.pushT, List.reverseAux, decide_eq_true_eq, Bool.false_eq_true,
     ite_false]
   rfl

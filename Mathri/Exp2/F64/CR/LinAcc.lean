@@ -106,7 +106,7 @@ theorem call_top {prm : List String} (pool : ℕ → FloatLib.Floats.Binary32) {
 set_option compiler.extract_closed false in
 /-- The accurate path as a cold C function `name` on the word on top of the context. -/
 def accCallG (name : String) (red : ℕ → Gen (List ℕ)) (D : A64Data) (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
-  .call (ps := [.u64]) name .cold (accIRG red D [.u64]) (.tcons (v# 0) .tnil)
+  .call (ps := [.u64]) (params := ["ux"]) name .cold (accIRG red D [.u64]) (.tcons (v# 0) .tnil)
 
 theorem accCallG_ir (name : String) (red : ℕ → Gen (List ℕ)) (D : A64Data) :
     AccIR (accCallG name red D)

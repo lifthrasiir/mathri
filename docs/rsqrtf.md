@@ -6,7 +6,7 @@ every `x < 0` (`-∞` included) and NaN give NaN (invalid). No input overflows o
 
 ## Timings
 
-On an Apple M4, measured as in [timings.md](timings.md) on `|x|` for the `|x| ≤ π/2` inputs of the other functions, latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ). The program uses no FMA: the FMA-free build runs the same code.
+On an Apple M4, measured as in [timings.md](timings.md) on `|x|` for the `|x| ≤ π/2` inputs of the other functions, latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ). The programs use no FMA: the FMA-free build runs the same code. **To be measured again**: `_in` and its SPMD versions.
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
@@ -23,6 +23,17 @@ On an Apple M4, measured as in [timings.md](timings.md) on `|x|` for the `|x| �
 | `mathri_rsqrtf_in_x4` | 47.3 / 3.7<br>(47.6 / 3.7) | 47.7 / 3.8<br>(47.3 / 3.7) | 47.6 / 3.8<br>(47.3 / 3.8) | 47.8 / 3.8<br>(47.4 / 3.7) |
 | `mathri_rsqrtf_in_x8` | 73.7 / 3.7<br>(73.8 / 3.6) | 73.4 / 3.7<br>(78.0 / 3.7) | 74.1 / 3.7<br>(73.6 / 3.7) | 75.4 / 3.7<br>(72.7 / 3.7) |
 | `mathri_rsqrtf_in_x16` | 93.5 / 4.2<br>(93.5 / 4.2) | 93.8 / 4.2<br>(93.3 / 4.2) | 93.3 / 4.2<br>(93.1 / 4.2) | 94.1 / 4.2<br>(93.0 / 4.2) |
+
+### `_in` on a cloud x86 machine
+
+The present programs beside those they replaced under the same names, in round-to-nearest, **nanoseconds** (not cycles), latency / throughput, before → now: a shared virtual machine (Intel Xeon at 2.10 GHz with AVX-512, no cycle counter), `-O3 -march=native`, a loop like that of `tools/bench_table.sh` over `0 < x ≤ π/2`, the minimum of 21 runs. Compare them with each other only.
+
+| Function | Program before | GCC 13.3 | Clang 18.1 |
+|---|---|---|---|
+| `mathri_rsqrtf_in` | the window test | 13.2 / 3.20 → 11.9 / 3.22 | 13.1 / 3.18 → 11.5 / 3.18 |
+| `mathri_rsqrtf_in_x4` | the window test | 17.9 / 1.88 → 14.5 / 1.88 | 18.0 / 1.29 → 14.6 / 1.31 |
+| `mathri_rsqrtf_in_x8` | the window test | 25.8 / 1.39 → 23.7 / 1.37 | 25.3 / 1.41 → 24.1 / 1.38 |
+| `mathri_rsqrtf_in_x16` | the window test | 40.4 / 1.38 → 35.1 / 1.37 | 40.6 / 1.39 → 35.5 / 1.37 |
 
 ## The program
 
@@ -63,6 +74,9 @@ exhaustive C test measures 1.49), that is within `2^2` ulp. It uses no FMA, so o
 both ladders. Outside round-to-nearest the name runs `mathri_rsqrtf_cr` (`altModes32`,
 `Mathri/Rsqrt/F32/CR/Any.lean`).
 
+`√x·(1/x)`, as in `mathri_rsqrt_p2` ([rsqrt.md](rsqrt.md)), gains nothing here: its SPMD versions raise undeserved
+flags out of the range, and an argument kept in the range for them costs more latency than the parallel division saves.
+
 ## `mathri_rsqrtf_p14`: a bit-trick seed and one Newton step
 
 `mathri_rsqrtf_p14` (`Mathri/Rsqrt/F32/P14/Fn.lean`, proofs `Core.lean`, `Spec.lean`) is within `2^14`
@@ -95,12 +109,18 @@ round-to-nearest. The proof uses no table-maker's-dilemma axiom. `Mathri.Rsqrt.F
 certified function, listed in `Mathri.Registry.crModes32`, so the C runs without the rounding-mode
 guard in every mode.
 
-The program has no FMA: the same program serves the ladder with FMA and the FMA-free one, and every
-name (`mathri_rsqrtf_p0` … run `cr`, `Mathri.Registry.rsqrtf`).
+The program has no FMA: the same program serves the ladder with FMA and the FMA-free one, and `_p0`
+and `_p1` run it too (`Mathri.Registry.rsqrtf`).
 
 ## `mathri_rsqrtf_in`
 
-`mathri_rsqrtf_in` (`Mathri/Rsqrt/F32/IN/Fn.lean`) runs the same program and takes, in place of its
+In round-to-nearest, `mathri_rsqrtf_in` (`Mathri/Rsqrt/F32/IN/Quick.lean`) computes the binary64 `y` of
+`mathri_rsqrtf_cr` and rounds `y - w` and `y + w` to binary32, `w` half a binary32 unit of the binade of `1/√x` less a
+`2^-22`nd part. If the two are neighbours in one binade, they enclose `1/√x` strictly (`Mathri.F32.nbr_enclX32S`);
+otherwise, on the exact results and about one other input in `2^22`, it calls the program below cold.
+
+That program, which also runs in the other modes (`Mathri/Rsqrt/F32/IN/Fn.lean`), is the one of `mathri_rsqrtf_cr`
+and takes, in place of its
 last rounding, the two binary32 ends of the same binary64, as `mathri_cbrtf_in` does
 ([cbrtf.md](cbrtf.md)): of `y` on the fast path (`Mathri.F32.tail2IR`), of `z` on the cold path
 (`Mathri.F32.tail3IR`), which is `[v, v]` when `1/√x` is a binary32 (`2^64` divides `X·B²`, so the

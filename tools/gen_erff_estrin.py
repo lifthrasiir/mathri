@@ -42,7 +42,7 @@ def cert_row(jw):
     c = mp.mpf(j) / 16
     return cert(ws, taylor(c), 1, 0, 1 / 32, Fraction(1, 2 ** 50),
                 lambda a, b: min(abs(mp.erf(c + a)), abs(mp.erf(c + b))),
-                8 if abs(j) == 1 else 4 if abs(j) < 8 else 1)
+                Fraction(1, 2 ** 66))
 
 
 def main():
@@ -106,6 +106,7 @@ round-to-nearest-even; from `|x| = 125/32` on, and in the other modes, the progr
 import Mathri.Erf.F32.CR.Estrin.Spec
 import Mathri.Erf.F32.CR.Estrin.Data
 import Mathri.Erf.F32.CR.GenFma
+import Mathri.Erf.F32.Row.Shell
 import Mathri.Erf.Promise
 {imps}
 
@@ -126,26 +127,29 @@ theorem cells : ∀ i < 125, i ≠ 62 → ∃ C, estCellOK Data.T i C = true := 
   match i, hi, h with
 {cases}
 
+/-- What runs outside the cells: a constant where it rounds as the result, else the program of every mode. -/
+def slow : Mathri.IR.Fn1 := erffShellFn GenFma.fn "erff_cr_slow" "erff_cr_shell"
+
 set_option maxRecDepth 100000 in
 /-- The inputs the axiom lists give what the program of every mode gives. -/
 theorem same : (Mathri.TMD.erffCellNear.all fun p =>
-    estSameOK ⟨4, 62, 125, Data.T⟩ GenFma.fn p.1 &&
-      estSameOK ⟨4, 62, 125, Data.T⟩ GenFma.fn (p.1 + 2 ^ 31)) = true := by decide +kernel
+    estSameOK ⟨4, 62, 125, Data.T, true⟩ slow p.1 &&
+      estSameOK ⟨4, 62, 125, Data.T, true⟩ slow (p.1 + 2 ^ 31)) = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem zeros : (estSameOK ⟨4, 62, 125, Data.T⟩ GenFma.fn 0 &&
-    estSameOK ⟨4, 62, 125, Data.T⟩ GenFma.fn (2 ^ 31)) = true := by decide +kernel
+theorem zeros : (estSameOK ⟨4, 62, 125, Data.T, true⟩ slow 0 &&
+    estSameOK ⟨4, 62, 125, Data.T, true⟩ slow (2 ^ 31)) = true := by decide +kernel
 
-theorem ok : EstErfOK Data.T Mathri.TMD.erffCellNear GenFma.fn :=
+theorem ok : EstErfOK true Data.T Mathri.TMD.erffCellNear slow :=
   ⟨cells, ⟨_, _, _, _, _, _, _, zero, row0⟩, same, zeros⟩
 
 /-- `mathri_erff_cr`, with FMA. -/
-def fn : Mathri.IR.Fn1 := estFn ⟨4, 62, 125, Data.T⟩ "erff_cr_slow" GenFma.fn "mathri_erff_cr"
+def fn : Mathri.IR.Fn1 := estFn ⟨4, 62, 125, Data.T, true⟩ "erff_cr_shell" slow "mathri_erff_cr"
 
 /-- **`mathri_erff_cr` with FMA is correctly rounded in every rounding mode**, under
 `Mathri.TMD.erff_cell`. -/
 theorem spec (m : Mathri.IR.Mode) : ErfSpec32RM m (fn.runM m) :=
-  estErf_spec ok Mathri.TMD.erff_cell GenFma.spec _ _ m
+  estErf_spec ok Mathri.TMD.erff_cell (fun m => erffShellFn_spec (GenFma.spec m) _ _) _ _ m
 
 /-- The directed modes, as `Mathri.CRMode32` states them. -/
 theorem isRound (m : Mathri.IR.Mode) (x : Binary32) (hx : Mathri.F32.Fin32 x)

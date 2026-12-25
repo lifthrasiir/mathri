@@ -137,13 +137,12 @@ private theorem tqWE_spec : Fin64 (d64 tqWE) ∧ val (d64 tqWE) = 3 / 2 ^ 54 ∧
   push_cast at h2 h3
   exact ⟨h2.1, h2.2, h3.1, h3.2⟩
 
-/-- **The end of the first stage**: `RN(Y)`, for `Ts + l` within the error of `tq_err` of `Y`. -/
-theorem tqEnd_spec {Ts l z : Binary64} {Y : ℝ} (fT : Fin64 Ts) (fl : Fin64 l)
-    (hT1 : 1 / 20 ≤ |val Ts|) (hT2 : |val Ts| ≤ 1) (hl : |val l| ≤ 34 / 1000)
-    (hV : |val Ts + val l - Y| ≤ 1 / 9007199254740992 * (145 / 100) * |val l| + 1 / 2 ^ 101)
+/-- **The end of a first stage**: `RN(Y)`, for `Ts + l` closer than `E` to `Y`. -/
+theorem tqEndE_spec {E Ts l z : Binary64} {Y : ℝ} (fT : Fin64 Ts) (fl : Fin64 l) (fE : Fin64 E)
+    (hT1 : 1 / 20 ≤ |val Ts|) (hT2 : |val Ts| ≤ 1) (hl : |val l| ≤ 35 / 1000)
+    (hE : |val E| ≤ 1 / 2 ^ 56) (hV : |val Ts + val l - Y| + 1 / 2 ^ 102 ≤ val E)
     (hz : Fin64 z ∧ val z = Model.roundAt fmt Y) :
-    Fin64 (tqEndF Ts l z) ∧ val (tqEndF Ts l z) = Model.roundAt fmt Y := by
-  obtain ⟨fE, vE, fF, vF⟩ := tqWE_spec
+    Fin64 (tqEndE E Ts l z) ∧ val (tqEndE E Ts l z) = Model.roundAt fmt Y := by
   -- the sum
   obtain ⟨fy, -, ay⟩ := rn_add fT fl hT2 hl (by norm_num)
   have vy := add_val fy
@@ -159,34 +158,21 @@ theorem tqEnd_spec {Ts l z : Binary64} {Y : ℝ} (fT : Fin64 Ts) (fl : Fin64 l)
   have vd := add_exact fd (by rw [ed]; exact gd2)
   rw [ed] at vd
   -- the half width
-  obtain ⟨fal, val_al⟩ := tqAbs_spec fl
   obtain ⟨fay, val_ay⟩ := tqAbs_spec fy
   obtain ⟨fad, val_ad⟩ := tqAbs_spec fd
-  unfold tqEndF
+  unfold tqEndE
   dsimp only
   set y := Ts + l
   set d := (Ts - y) + l
   have hd : |val d| ≤ 1 / 2 ^ 52 := by
     rw [vd, abs_sub_comm]; refine hs.trans ?_; norm_num [η]
-  have hal : |val (tqAbs l)| ≤ 34 / 1000 := by rw [val_al, abs_abs]; exact hl
-  have hTE : |val (d64 tqWE)| ≤ 3 / 2 ^ 54 := by rw [vE, abs_of_pos (by positivity)]
-  have hTF : |val (d64 tqWF)| ≤ 1 / 2 ^ 100 := by rw [vF, abs_of_pos (by positivity)]
-  obtain ⟨fEE, -, -⟩ := rn_fma fal fE fF hal hTE hTF (by norm_num)
-  have eE := rnd_lt 57 (by norm_num) (show |val (tqAbs l) * val (d64 tqWE) + val (d64 tqWF)| ≤ 1 / 2 ^ 57 from
-    (abs_add_le _ _).trans ((add_le_add (pm hal hTE) hTF).trans (by norm_num)))
-  rw [← fma_val fEE, vE, vF, val_al] at eE
-  set EE := ExecFloat.Binary.fma (tqAbs l) (d64 tqWE) (d64 tqWF)
-  have hEE : |val EE| ≤ 1 / 2 ^ 56 := by
-    have h1 := abs_le_of_sub eE
-    rw [abs_of_nonneg (by positivity : 0 ≤ |val l| * (3 / 2 ^ 54) + 1 / 2 ^ 100)] at h1
-    norm_num at h1 ⊢; linarith only [h1, hl]
   have had : |val (tqAbs d)| ≤ 1 / 2 ^ 52 := by rw [val_ad, abs_abs]; exact hd
-  obtain ⟨fs, -, as⟩ := rn_add fad fEE had hEE (by norm_num)
-  have es := rnd_lt 51 (by norm_num) (show |val (tqAbs d) + val EE| ≤ 1 / 2 ^ 51 from
-    (abs_add_le _ _).trans ((add_le_add had hEE).trans (by norm_num)))
+  obtain ⟨fs, -, as⟩ := rn_add fad fE had hE (by norm_num)
+  have es := rnd_lt 51 (by norm_num) (show |val (tqAbs d) + val E| ≤ 1 / 2 ^ 51 from
+    (abs_add_le _ _).trans ((add_le_add had hE).trans (by norm_num)))
   rw [← add_val fs, val_ad] at es
-  set s := tqAbs d + EE
-  have hayb : |val (tqAbs y)| ≤ 2 * (1 + 34 / 1000) + 1 := by rw [val_ay, abs_abs]; exact ay
+  set s := tqAbs d + E
+  have hayb : |val (tqAbs y)| ≤ 2 * (1 + 35 / 1000) + 1 := by rw [val_ay, abs_abs]; exact ay
   obtain ⟨ft, -, -⟩ := rn_sub fay fs hayb as (by norm_num)
   have vt := sub_val ft
   split_ifs with h
@@ -203,10 +189,31 @@ theorem tqEnd_spec {Ts l z : Binary64} {Y : ℝ} (fT : Fin64 Ts) (fl : Fin64 l)
     · have h1 := abs_add_le (Y - (val Ts + val l)) (val Ts + val l - val y)
       rw [show Y - (val Ts + val l) + (val Ts + val l - val y) = Y - val y by ring, ← vd,
         abs_sub_comm Y (val Ts + val l)] at h1
-      have h2 := (abs_le.1 eE).1
       have h3 := (abs_le.1 es).1
-      have h4 := abs_nonneg (val l)
-      norm_num at hV h1 h2 h3 ⊢; linarith only [hV, h1, h2, h3, h4]
+      norm_num at hV h1 h3 ⊢; linarith only [hV, h1, h3]
   · exact hz
+
+/-- **The end of the first stage** with FMA, for `Ts + l` within the error of `tq_err` of `Y`. -/
+theorem tqEnd_spec {Ts l z : Binary64} {Y : ℝ} (fT : Fin64 Ts) (fl : Fin64 l)
+    (hT1 : 1 / 20 ≤ |val Ts|) (hT2 : |val Ts| ≤ 1) (hl : |val l| ≤ 34 / 1000)
+    (hV : |val Ts + val l - Y| ≤ 1 / 9007199254740992 * (145 / 100) * |val l| + 1 / 2 ^ 101)
+    (hz : Fin64 z ∧ val z = Model.roundAt fmt Y) :
+    Fin64 (tqEndF Ts l z) ∧ val (tqEndF Ts l z) = Model.roundAt fmt Y := by
+  obtain ⟨fE, vE, fF, vF⟩ := tqWE_spec
+  obtain ⟨fal, val_al⟩ := tqAbs_spec fl
+  have hal : |val (tqAbs l)| ≤ 34 / 1000 := by rw [val_al, abs_abs]; exact hl
+  have hTE : |val (d64 tqWE)| ≤ 3 / 2 ^ 54 := by rw [vE, abs_of_pos (by positivity)]
+  have hTF : |val (d64 tqWF)| ≤ 1 / 2 ^ 100 := by rw [vF, abs_of_pos (by positivity)]
+  obtain ⟨fEE, -, -⟩ := rn_fma fal fE fF hal hTE hTF (by norm_num)
+  have eE := rnd_lt 57 (by norm_num) (show |val (tqAbs l) * val (d64 tqWE) + val (d64 tqWF)| ≤ 1 / 2 ^ 57 from
+    (abs_add_le _ _).trans ((add_le_add (pm hal hTE) hTF).trans (by norm_num)))
+  rw [← fma_val fEE, vE, vF, val_al] at eE
+  refine tqEndE_spec fT fl fEE hT1 hT2 (hl.trans (by norm_num)) ?_ ?_ hz
+  · have h1 := abs_le_of_sub eE
+    rw [abs_of_nonneg (by positivity : 0 ≤ |val l| * (3 / 2 ^ 54) + 1 / 2 ^ 100)] at h1
+    norm_num at h1 ⊢; linarith only [h1, hl]
+  · have h2 := (abs_le.1 eE).1
+    have h4 := abs_nonneg (val l)
+    norm_num at hV h2 ⊢; linarith only [hV, h2, h4]
 
 end Mathri.Sinh

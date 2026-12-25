@@ -6,8 +6,7 @@ by sign and magnitude, cut to `2^-192` and times `⌊log 2·2^256⌋`. It is cal
 -/
 module
 
-public import Mathri.Lgamma.F64.CR.LinArith
-public import Mathri.Pow.F64.CR.LinAcc
+public import Mathri.Lgamma.F64.CR.LinHor
 import Mathri.Lgamma.F64.CR.AccConsts
 
 @[expose] public section
@@ -32,7 +31,7 @@ def gLn (c : ℕ × ℕ × ℕ) (D : PAccData) (w : ℕ) : Gen (List ℕ) := do
     Gen.noted "Table reduction of v, as in pow's accurate logarithm." <|
     gRed w
   let k ⇐ Gen.noted "two 352-bit sums S1, S2; their difference is log2 v in fixed point" <|
-    gPLog D r.1 r.2.1 r.2.2
+    gPLogG (fun _ _ neg a => gHorNC neg a D.C) D r.1 r.2.1 r.2.2
   let d1 ⇐ Gen.noted "\n|S1 - S2|: subtract both ways and select; ge = 1 if S2 <= S1" <|
     subLimbs c.1 c.2.1 k.1 k.2.1
   let d2 ⇐ subLimbs c.1 c.2.1 k.2.1 k.1
@@ -111,8 +110,9 @@ theorem gLn_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {D : PAccData} (hL 
   unfold gLn
   refine Spec.start fun vs0 ⟨hc, hw⟩ => ?_
   refine Spec.gen_step (gRed_spec ρ₀ hW64) (fun vs hv => hw.mono hv) fun r vs1 e1 ⟨r1, r2, r3⟩ => ?_
-  refine Spec.gen_step (gPLog_spec ρ₀ (fun i hi => (hT i hi).1) (fun i hi => (hT i hi).2) hH hHL
-      hK hJ hZ ha)
+  refine Spec.gen_step (gPLogG_spec ρ₀ (hor := fun _ _ neg a => gHorNC neg a D.C)
+      (fun _ _ _ _ a h4 => gHorNC_spec ρ₀ a h4 D.C hH hHL)
+      (fun i hi => (hT i hi).1) (fun i hi => (hT i hi).2) hK hJ hZ ha)
     (fun vs hv => ⟨r1.mono hv, r2.mono hv, r3.mono hv⟩)
     fun k vs2 e2 ⟨k1, k2, k3, k4, k5, k6, _, _⟩ => ?_
   have hS1 : LV vs2 k.1 11 (paLog D W).1 := ⟨k1, k2, by rw [k3, paLog_S]⟩

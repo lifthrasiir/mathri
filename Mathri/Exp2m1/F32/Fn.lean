@@ -150,7 +150,7 @@ def mainIR {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   (.let_ "tl" (.mul64 (tabIR TL (v# 2)) (v# 1))
   -- q: [q, tl, th, sc, sb, r, ...]
   (.note (.rem "\nq = r*(C1 + r*P2(r)) ~ 2^r - 1") <|
-    .let_ "q" (.mul64 (v# 4) (.add64 (.f64 wC1) (.mul64 (v# 4) (.let_ "" (v# 4) p2IR))))
+    .let_ "q" (.mul64 (v# 4) (.add64 (.f64 wC1) (.mul64 (v# 4) (.let_ "r" (v# 4) p2IR))))
     (.note (.rem "y = (th - 1) + (th*q + tl) ~ 2^x - 1") <|
       .add64 (.sub64 (v# 2) (.f64 wOne64)) (.add64 (.mul64 (v# 2) (v# 0)) (v# 1)))))))))
 
@@ -193,6 +193,16 @@ def p0IR : Exp [.f32] .f32 :=
     (.flag .overflow (.f32 0x7f000000) (.ofBits (.word 0x7f800000#32)))
     (F32.rndWIR kerIR)
 
+/-- `crIR` with `+∞` from `128` up in every mode. -/
+def dirIR (E : List (Nat × Nat)) (H : ExHash) : Exp [.f32] .f32 :=
+  .note (.rem "2^x - 1, faithful in every rounding mode: the correctly rounded program, but") <|
+  .note (.rem "+inf in every mode from x = 128 up") <|
+  shellIR (.rnd (.opq64 (.f64 wNeg)))
+    (.flag .overflow (.f32 0x7f000000) (.ofBits (.word 0x7f800000#32)))
+    (cpExcIR H E (.rnd kerIR))
+
+def dirFn (E : List (Nat × Nat)) (H : ExHash) (name : String) : Fn1 := ⟨name, dirIR E H⟩
+
 def crFn (E : List (Nat × Nat)) (H : ExHash) (name : String) : Fn1 := ⟨name, crIR E H⟩
 
 def p0Fn (name : String) : Fn1 := ⟨name, p0IR⟩
@@ -227,6 +237,17 @@ theorem crFn_runM (m : Mode) {E : List (Nat × Nat)} {H : ExHash} (hok : cpHashO
   refine shellIR_evalM m (bigV := bigF m) (fun _ => rfl) (fun x => ?_) (fun x => ?_) x
   · simp only [Exp.evalM, Env.get, decide_eq_true_eq, bigF]
     rfl
+  rw [cpExcIR_evalM m hok]
+  simp only [Exp.evalM, kerIR_evalM]
+  rfl
+
+/-- `dirFn` in the mode `m`. -/
+theorem dirFn_runM (m : Mode) {E : List (Nat × Nat)} {H : ExHash} (hok : cpHashOK H E = true)
+    (name : String) (x : Binary32) : (dirFn E H name).runM m x =
+      shellF (rndM m (f64w wNeg)) (ExecFloat.Binary.ofNatBits 0x7f800000)
+        (fun x => cpExc m E (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (rndM m (kerM m x))) x := by
+  unfold dirFn Fn1.runM dirIR
+  refine shellIR_evalM m (bigV := fun _ => _) (fun _ => rfl) (fun _ => rfl) (fun x => ?_) x
   rw [cpExcIR_evalM m hok]
   simp only [Exp.evalM, kerIR_evalM]
   rfl

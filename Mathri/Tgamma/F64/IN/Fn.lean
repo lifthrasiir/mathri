@@ -30,7 +30,7 @@ def tgInCellIR {Γ : List Ty} : Exp (.u64 :: .u64 :: Γ) (.tup [.f64, .f64]) :=
   .note (.rem "largest.") <|
   .let_ "np" (.ite (.eq (v# 1) (.word 0xffe0000000000000#64)) (.word 0xffdfffffffffffff#64)
     (v# 1)) <|
-  .let_ "" (v# 1) cellInIR
+  .let_ "s" (v# 1) cellInIR
 
 theorem tgInCellIR_eval {Γ : List Ty} (s n : BitVec 64) (ρ : Env Γ) :
     tgInCellIR.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons s (.cons n ρ)) =
@@ -44,7 +44,7 @@ theorem tgInCellIR_eval {Γ : List Ty} (s n : BitVec 64) (ρ : Env Γ) :
 /-- `_in`'s accurate path: the ends of the cell of `tgamma_cell`. -/
 def tgInAcc : Exp [.f64] (.tup [.f64, .f64]) :=
   -- [n, s, x]; [s, n, s, x]
-  .unpack (names := ["s", "n"]) (tgCellCall (v# 0)) (.let_ "" (v# 1) tgInCellIR)
+  .unpack (names := ["s", "n"]) (tgCellCall (v# 0)) (.let_ "s" (v# 1) tgInCellIR)
 
 /-- The quiet NaNs with the invalid flag. -/
 def tgBadInIR {Γ : List Ty} (x : Exp Γ .f64) : Exp Γ (.tup [.f64, .f64]) :=

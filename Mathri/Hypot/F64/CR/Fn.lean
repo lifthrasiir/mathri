@@ -128,7 +128,7 @@ theorem kerIR_eval (nf : Bool) (x y : Binary64) :
 /-- The program, under the name `name`. -/
 def crFn (nf : Bool) (name : String) : Fn2D := ⟨name, hShellIR (kerIR nf)⟩
 
-private theorem crFn_run (nf : Bool) (name : String) : (crFn nf name).run = hypotCR nf := by
+theorem crFn_run (nf : Bool) (name : String) : (crFn nf name).run = hypotCR nf := by
   funext x y
   rw [Fn2D.run, show (crFn nf name).body = hShellIR (kerIR nf) from rfl]
   exact hShellIR_run (kerIR_eval nf) x y

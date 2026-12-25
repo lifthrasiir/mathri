@@ -6,6 +6,8 @@ Each function has its public names: `mathri_<f>_p0` (faithful, no axiom) and `ma
 
 On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md). Latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ).
 
+The cells with FMA of `_p0` and `_in`, in every mode, and those of `_cr` in the directed modes, which come from `_in`, are of the programs before [those on tables](#on-the-tables-of-cr) and wait for a new measurement, as do all the FMA-free cells of `_p0`, `_in` and `_cr` ([on the tables without FMA](#on-the-tables-without-fma)); `_p5` and `_p2` with FMA have none yet.
+
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
 | Apple `sinh` | 59.7 / 15.5 | 59.6 / 15.0 | 59.5 / 15.0 | 59.6 / 15.0 |
@@ -147,6 +149,31 @@ The bias of the shifter halves both exponentials, and the word of `e^-x` comes f
 
 (for `x > 0`; the program puts the sign of `x` on `T`, `Tl` and `r`). It is the addition formula `tanh(c + r) = T + (1 - T²)·τ/(1 + T·τ)`, `τ = tanh r`, written as `A·r·(1 + g)`: `g` stays below `1/30`, so the rounding of the quotient and of its two sides costs a quarter of a unit of `l`. `T + l` is within `1.45·2^-53·|l| + 2^-101` of `tanh x` (`tq_err`, [`TanhQuickErr.lean`](../Mathri/Sinh/F64/CR/TanhQuickErr.lean)); the largest error found is 0.78 of the test's width. The gap below `|y|` is at most the gap above, so one subtraction tests both sides (`rn_gap`, `tqEnd_spec`). The kernel checks the table ([`tools/synth_tanh64_quick.py`](../tools/synth_tanh64_quick.py)) against the 256th powers of an exponential series (`tqTabOK`). Timings on an x86 machine: [exp2.md](exp2.md#its-effect-on-x86).
 
+### On the tables of `cr`
+
+With FMA, `p0` and the tiers below it run on the tables and reductions of [the first stages of `cr`](#the-first-stages-of-cr), with no axiom, and on nearly the whole range: `sinh` and `cosh` up to 620 (`p5`: 40), `tanh` up to 20, where its table ends. A range that stopped at 3.4 or 4, as that of `cr` does, had a vector with lanes on both sides run two programs. The earlier program of the family (above) takes what is left, by a call without the cold hint (`Mathri/Promise/Far.lean`), so that the lanes that need it run it together: `cosh_p2` for `cosh_p5`, `tanh_p2` for `tanh_p2_tab`, else `p0`.
+
+* Past 3.4, `tp ∓ tm` is no longer exact. On `a = |x|`, `tp ≥ tm`, and a Fast2Sum gives what the sum rounds off, `d`, which takes the place of the missing addend in `l = fma(tp, qp, fma(∓tm, qm, d))` (`Mathri.Sinh.wideKerIR`; `wideSinhV`, `wideCoshV` in [`Wide.lean`](../Mathri/Sinh/F64/Wide.lean)).
+* `cosh` takes a tiny `x` as `max(|x|, 2^-40)`. `sinh` and `tanh` have `cr`'s polynomial, `x + n`, from `2^-27` to `1/16` and answer `x` (`_in`: `x` and its neighbour) below (`Small.lean`). `tanh` answers `±1` (`_in`: `±[1 - 2^-53, 1]`) from 20 up (`TanhTail.lean`).
+* In a vector, the table path and the polynomial take a constant in place of the lanes they do not answer (`maskShellIR` in `SmallFn.lean`): a product of subnormal numbers, or the square of a tiny one, goes through microcode on x86, even in a lane whose result is dropped.
+* From 4 up, `tanh`'s rows are up to `1/2` wide and the errors of its polynomials grow, but the slope `A ≤ 3/7^⌊c⌋` falls faster: `Ts + l` is within `1.45·2^-53·|l| + 10·2^-64` of `tanh x` (`tqVB`, [`TanhQuickB.lean`](../Mathri/Sinh/F64/CR/TanhQuickB.lean)). `cr` reads the same table up to 4.
+
+* `mathri_sinh_p0`, `mathri_cosh_p0` (`Mathri/Sinh/F64/P0/Hyp.lean`) and `mathri_tanh_p0` (`P0/TanhQuick.lean`) are the first stages without their rounding tests: `h + l` lies within `4.83·2^-63·cosh x` of `sinh x` or `cosh x`, and `Ts + l` within `1.45·2^-53·|l| + 2^-101` of `tanh x` below 4 (`tqV`), so the last addition is faithful (`add_faithful_big`). The largest errors against MPFR on 7·10^5 random inputs in each of eight ranges are 0.516, 0.502 and 0.508 ulp.
+* `mathri_sinh_p5` and `mathri_cosh_p5` (`Mathri/Sinh/F64/P5/`) are within 32 ulp, on `17/256 ≤ |x| < 40` and `|x| < 40`. They read `2^(±n/512)/2` to nearest from the table of `exp_cr`, one word each, and apply the addition theorem in plain binary64:
+
+      a = tp - tm,  b = tp + tm        (sinh; exchanged for cosh)
+      y = fma(r, fma(r, fma(b·r, 1/6, a·C2), b), a)
+
+  `C2 = 1/2 + 17·2^-30` spreads the error of `cosh r ≈ 1 + C2·r²` evenly, at most 13.6 ulp; the rest is the rounding of the table and of `a`, up to 16 times as large for `sinh` near `17/256`, where `tp` and `tm` cancel (`h5Sinh_spec`, `h5Cosh_spec`). The largest errors found are 16.3 and 14.8 ulp. `cosh_p5` runs in scalar code only: its SPMD versions are `cosh_p2`'s, whose latency is lower.
+* `mathri_tanh_p2_tab` (`Mathri/Sinh/F64/P2/TanhTab.lean`) is within 4 ulp: `p0` without the low words of the table and without the parts of the quotient, `T ≈ tanh c`, `A ≈ 1 - tanh² c`, `r = x - c`,
+
+      n = r·(1 + 2/21·r²),  q = 1 + r²·(3/7 + r²/105)
+      y = T + A·n/(q + T·n)
+
+  In exact numbers that is `p0`'s formula, whose error bound it takes (`tq_formula`, `tq_formulaB`). The largest error found is 1.02 ulp.
+
+`cosh_p2` stays under the `_p2` to `_p5` names of the SPMD versions; `sinh_p2` and `tanh_p2` are work versions with FMA. In the directed modes the programs run `sha`, `cha` and `tha` as before (`Mathri/Sinh/F64/AnyMode/TabInst.lean`).
+
 ### The second stages of `cr`
 
 With `a = |x|` and the double-double kernel that [`expm1`](expm1.md#the-second-stage-of-cr) uses, at `a` and `-a` ([`MidFn.lean`](../Mathri/Sinh/F64/CR/MidFn.lean)):
@@ -236,13 +263,27 @@ The proofs take `p0` as any faithful program (`h2CoshFn_spec`, `h2SinhFn_spec`, 
 
 ### Without FMA
 
-Without FMA, all six run the same programs with three changes (`Mathri/Sinh/F64/NoFma.lean`, the paths in `Mathri/Sinh/F64/NoFma/Fn.lean` and `Mathri/Sinh/F64/CR/NoFma/Fn.lean`):
+Without FMA the functions run the programs of the next section. Those call, for what they leave, the six earlier programs with three changes (`Mathri/Sinh/F64/NoFma.lean`, the paths in `Mathri/Sinh/F64/NoFma/Fn.lean` and `Mathri/Sinh/F64/CR/NoFma/Fn.lean`):
 
 * The kernel of `exp` is its FMA-free one ([exp.md](exp.md#without-fma), `efnKer64`), which meets the same `44·2^-69`. The proofs of the paths take any kernel that meets it (`ChKerGood`), so they apply unchanged.
 * `lo` of the big path of `cosh` and `sinh`, `th² - RN(th²)`, is Dekker's product, exact as the FMA's was (`SqGood dkE`).
 * `tanh`'s polynomial is Horner's scheme without FMA (`nfThPoly_spec`, `nfThPolyCR_spec`), and the one-division exp quotient forms `nh - q0·dh` from split products, within `2^-68` instead of exact (`nfThDivF_good`, `nfThDivCRF_good`, in `Mathri/Sinh/F64/NoFma/{Poly,Div}.lean`). Both stay within the faithful margin and within the `|l|·11/2^53` (polynomial) and `2^-63` (exp) widths of Ziv's test and `tanh_in`.
 
 On random inputs against MPFR the largest errors without FMA are 0.5002 (`cosh_p0`), 0.6884 (`sinh_p0`) and 0.5257 ulp (`tanh_p0`), and the `cr` programs round every CORE-MATH hard case correctly.
+
+#### On the tables without FMA
+
+`mathri_<f>_p0`, `_in` and `_cr` without FMA (`Mathri/Sinh/F64/{P0,IN,CR}/NoFma/Gen{Sinh,Cosh,Tanh}.lean`) run the kernels [on the tables of `cr`](#on-the-tables-of-cr) with every FMA replaced by a product and a sum. The products that needed the FMA's exactness are arranged so that they are exact or small:
+
+* The reduction of `sinh` and `cosh` takes `log 2/512` with 34 bits, so that `n·L2H` and `a - n·L2H` are exact up to 620 (`nfRed_spec`, `NoFma/WideRed.lean`). The low part of the reduction rounds once more, at the scale of `r`. `h + l` is within `5.56·2^-63·cosh a` of the result, `4.83` with FMA (`nfSinhV`, `nfCoshV`, `NoFma/Wide.lean`).
+* `tanh`'s `r = x - c` is exact as before. `A·r` is no longer added exactly: `Ts + l` is within `2.7·2^-53·|l| + 2^-100` of `tanh x` below 4 and `2.7·2^-53·|l| + 11·2^-64` up to 20 (`tqVN`, `tqVBN`, `NoFma/TanhKer.lean`), `1.45·2^-53·|l|` with FMA. `|l|` is at most `T/49`, so `p0` stays faithful.
+
+`p0` and `_in` are the programs with FMA with the kernel as a parameter (`WideSel.lean`, `TanhSel.lean`); the widths of the neighbour tests grow with the errors (7/512 of a unit for `cosh`, `S·0x1.ap-61` for `sinh`, `|l|·3.75·2^-53 + 2^-98` for `tanh`, from 4 up `+ 11.5·2^-64`). `cr` has a first stage only, on the whole range of the kernel, in front of the earlier program:
+
+    sinh, cosh:  h + l, if h + (l - g) = h + (l + g),  g = S·0x1.ap-61         1/16 (cosh: 2^-26) ≤ |x| < 620
+    tanh:        y, if |y| - (|d| + E) = |y|,  E = |l|·2.75·2^-53 + H          1/16 ≤ |x| < 20
+
+(`CR/NoFma/HypQuick.lean`, `TanhQuick.lean`; `H` is the constant of `tanh_in`'s test.) Against MPFR on 7·10^5 random inputs in each of eight ranges the largest errors of `p0` are 0.516 (`sinh`), 0.502 (`cosh`) and 0.513 ulp (`tanh`); `_in` and `cr` have no failure there nor on CORE-MATH's hard cases, for `_in` with their neighbours.
 
 #### `p2` without FMA
 
@@ -272,7 +313,7 @@ On an x86-64 desktop (Windows, gcc 15, `-O3 -march=native`), in ns, latency / th
 | `tanh_p2` | 15.6 / 6.35 | 14.7 / 6.49 | 24.8 / 7.84 | 21.3 / 9.53 |
 | `tanh_p2_x8` | 21.5 / 1.02 | 20.5 / 0.86 | 37.0 / 2.35 | |
 
-Without FMA the `p2` rung is now 2.3–2.9 times the throughput of `p0` in SPMD and as fast as the FMA programs within the noise; scalar `sinh` gains least (1.1 times `p0`). Each family's `ladderNoFma` in [`Mathri/Registry.lean`](../Mathri/Registry.lean) lists its `p2` program first (`prog Sinh.ofSinh Sinh.F64.P2.NoFma.sinh_p2NoFma`, and the same for `cosh` and `tanh`).
+The FMA-free `p0` of this table is the earlier program. The one [on the tables](#on-the-tables-without-fma) is faster than `sinh_p2` and `tanh_p2` in scalar code, where their names run it; the SPMD versions stay with `p2`, faster on four lanes (`rungAt` in [`Mathri/Registry.lean`](../Mathri/Registry.lean)). `cosh_p2` stays on both.
 
 ### Tests
 
@@ -307,7 +348,15 @@ In a directed mode `x·2^ie` by the word, `th2·D`, the scaling by `1/2` and the
 
 ## Interval versions
 
-`mathri_sinh_in`, `mathri_cosh_in` and `mathri_tanh_in` (`Mathri/Sinh/F64/IN/`, theorems `Mathri.Sinh.F64.IN.Inst.sinh_in`, `cosh_in`, `tanh_in`) return an enclosure `[lo, hi]` of f(x) with no finite binary64 strictly inside (`SinhSpec64In`, `CoshSpec64In`, `TanhSpec64In`). They share one shell on `a = |x|` (`Mathri.Sinh.hypInFnG`): a binary64 `z` that truncates f(a) strictly (`TruncOK`: RZ(f(a)), or f(a) itself), then `endsSF(±z, bits(±z))`, with the sign of `x` for `sinh` and `tanh`:
+With FMA, `mathri_sinh_in`, `mathri_cosh_in` and `mathri_tanh_in` (`Mathri.Sinh.F64.IN.GenSinh`, `GenCosh` and `GenTanh`) begin with the kernels [of `p0`](#on-the-tables-of-cr), on the same ranges, and the neighbour test ([optimizing.md](optimizing.md)), with no axiom: for the kernel value `h + l`, `lo = h + (l - w)` and `hi = h + (l + w)` are the ends when they are adjacent in one binade.
+
+    cosh:  w = half a unit of S, less 6/512 of it                        (`Mathri.F64.nbr_ab`)
+    sinh:  w = half a unit of h, less S·0x1.64p-61, S ≈ cosh x           (`Mathri.F64.nbr_abg`)
+    tanh:  w = half a unit of T, less |l|·2.5·2^-53 + 2^-99, from 4 up + 10.5·2^-64
+
+For `sinh` and `tanh` the error against the unit changes much over the range, so `w` takes the bound of each input (`Mathri/F64/NbrG.lean`). For `sinh` and `tanh`, `2^-27 ≤ |x| < 1/16` has its own path: the neighbour test on `x + n`, `n` the polynomial of `cr`, with `w` half a unit of `x`, less 16/512 of it (`smallSinhIn_spec`, `smallTanhIn_spec`). The inputs that the tests reject, and those outside the ranges, run the programs described below, the first called cold. Without FMA the same holds with [wider tests](#on-the-tables-without-fma).
+
+`mathri_sinh_in`, `mathri_cosh_in` and `mathri_tanh_in` of `Mathri/Sinh/F64/IN/Inst.lean` (theorems `Mathri.Sinh.F64.IN.Inst.sinh_in`, `cosh_in`, `tanh_in`) return an enclosure `[lo, hi]` of f(x) with no finite binary64 strictly inside (`SinhSpec64In`, `CoshSpec64In`, `TanhSpec64In`). They share one shell on `a = |x|` (`Mathri.Sinh.hypInFnG`): a binary64 `z` that truncates f(a) strictly (`TruncOK`: RZ(f(a)), or f(a) itself), then `endsSF(±z, bits(±z))`, with the sign of `x` for `sinh` and `tanh`:
 
     |x| < 2^-26     sinh: endsSF(x, bits(x)) = [x, x⁺] for x > 0        (sinh x - x has the sign of x)
                     tanh: endsSF(x, bits(-x)) = [x⁻, x] for x > 0       (tanh x - x that of -x)
@@ -325,7 +374,7 @@ The axioms (`Mathri.TMD.sinh_in_tmd`, `cosh_in_tmd`, `tanh_in_tmd` in [`Mathri/S
 
 The fast test of `tanh_in` and Ziv's test of `tanh_cr` share the same tightened bounds (`|l|·11/2^53` on the polynomial path, `2^-64` with FMA and `2^-63` without FMA on the exp path), keeping accurate-path fallbacks under 0.1% on `|x| ≤ π/2` (down from ~19% with the earlier `h·2^-56`).
 
-Without FMA, `sinh_in` and `cosh_in` run the kernel of `exp` without FMA and Dekker's square, as `cr` does; `tanh_in` the FMA-free polynomial and quotient of `cr` (`Mathri/Sinh/F64/IN/NoFma/`).
+Without FMA, those programs of `sinh_in` and `cosh_in` run the kernel of `exp` without FMA and Dekker's square, as `cr` does, and that of `tanh_in` the FMA-free polynomial and quotient of `cr` (`Mathri/Sinh/F64/IN/NoFma/`).
 
 `tests/random_hyp64.c` with `-DMATHRI_TEST_IN` checks that both ends are RD and RU of f(x) on every random input, and `tests/hard_sin64.c` on CORE-MATH's lists with their neighbours, with and without FMA; the SPMD versions agree with the scalar ones lane by lane.
 

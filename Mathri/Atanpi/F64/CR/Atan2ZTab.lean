@@ -45,7 +45,7 @@ theorem z2piWin_slot {T : List (BitVec 64)} {s n j : ℕ} (h : z2piWin T s n = t
 /-- **A row** that passes the check. -/
 theorem z2piRow_of {T : List (BitVec 64)} {j : ℕ} (hj : j < 225) (hS : z2piSlotAt T j = true) :
     Z2Row T (1 / Real.pi) j := by
-  obtain ⟨ft, -, -, t, h, l, vt, vh, vl, hr⟩ := Mathri.Atan2.F64.CR.ZData.rows (j := j) (by omega)
+  obtain ⟨ft, -, -, t, h, l, vt, vh, vl, hg, hr⟩ := Mathri.Atan2.F64.CR.ZData.rows (j := j) (by omega)
   unfold z2piSlotAt z2piSlot at hS
   simp only [Bool.and_eq_true, decide_eq_true_eq] at hS
   obtain ⟨e, hS⟩ := hS
@@ -55,7 +55,7 @@ theorem z2piRow_of {T : List (BitVec 64)} {j : ℕ} (hj : j < 225) (hS : z2piSlo
     have h0 : 0 ≤ Real.arctan t := Real.arctan_nonneg.2 t0.le
     unfold Z2Row
     rw [e]
-    exact ⟨ft, fh, fl, t, _, _, vt, rfl, rfl, Or.inl ⟨hj, t0, t1, h1, h2, p1, p2, by
+    exact ⟨ft, fh, fl, t, _, _, vt, rfl, rfl, hg, Or.inl ⟨hj, t0, t1, h1, h2, p1, p2, by
       rw [mul_comm (1 / Real.pi)]; linarith only [p3, h0]⟩⟩
   · exact absurd hj (by omega)
 

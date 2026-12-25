@@ -154,20 +154,20 @@ theorem qk_gate_word {x y : Binary64} (hx : Fin64 x) (hy : Fin64 y) (hlo : 1 / 2
   rw [e] at h2
   exact h2.le.trans (mul_le_mul_of_nonneg_left h1 (by norm_num))
 
-/-- **The first stage is correct where its tests pass.** -/
-theorem qk_ok {T : D1Tab} (hok : T.ok = true)
+/-- **The first stage's error where the gate passes**: `(h, l)` with `h + l` within `168·2^-69` of the result,
+relatively. -/
+theorem qk_near {T : D1Tab} (hok : T.ok = true)
     (hcr : d1TabCR T.qs Mathri.Sin.F64.CR.AccTableData.c64T = true) {off : BitVec 32}
     {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x|)
     (hhi : |val x| < 2 ^ 30)
-    (htest : BitVec.ofNat 64 (ExecFloat.Binary.toNatBits
-        (qkLo (ExecFloat.Binary.ofNatBits wqE) (qkHL T.ws off x).1 (qkHL T.ws off x).2)) =
-      BitVec.ofNat 64 (ExecFloat.Binary.toNatBits
-        (qkHi (ExecFloat.Binary.ofNatBits wqE) (qkHL T.ws off x).1 (qkHL T.ws off x).2)))
     (hgate : ExecFloat.Binary.toNatBits x % 2 ^ 63 <
       ExecFloat.Binary.toNatBits ((qkHL T.ws off x).1 + (qkHL T.ws off x).2) % 2 ^ 63 + 37 * 2 ^ 52) :
-    Fin64 ((qkHL T.ws off x).1 + (qkHL T.ws off x).2) ∧
-      val ((qkHL T.ws off x).1 + (qkHL T.ws off x).2) =
-        Model.roundAt fmt (Real.sin (val x + off.toNat * Real.pi / 128)) := by
+    Fin64 (qkHL T.ws off x).1 ∧ Fin64 (qkHL T.ws off x).2 ∧
+      Fin64 ((qkHL T.ws off x).1 + (qkHL T.ws off x).2) ∧
+      |val (qkHL T.ws off x).1 + val (qkHL T.ws off x).2 - Real.sin (val x + off.toNat * Real.pi / 128)| ≤
+        168 / 2 ^ 69 * |Real.sin (val x + off.toNat * Real.pi / 128)| ∧
+      |val (qkHL T.ws off x).2| ≤ 1 / 4000 * |Real.sin (val x + off.toNat * Real.pi / 128)| ∧
+      1 / 2 ^ 70 ≤ |Real.sin (val x + off.toNat * Real.pi / 128)| := by
   obtain ⟨K, hidx, frh, frl, fr, hr, hh, hrh0, hρ1, hrr, hL, hred⟩ := qkRed_spec hx hlo hhi
   have hi : ((((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (qkRed x).1)).setWidth 32 + off).toNat : ℕ) : ℤ)
       % 256 = (K + off.toNat) % 256 := by
@@ -207,8 +207,25 @@ theorem qk_ok {T : D1Tab} (hok : T.ok = true)
     rw [add_val fy]; exact weaken_η (roundAt_err _)
   obtain ⟨g1, g2, g3⟩ := qk_gate hv hX hr hρ1 hred hL hlo ey (qk_gate_word hx fy hlo hgate)
   obtain ⟨r1, r2⟩ := qk_rel hv hlb hX hr hρ1 g1 g2 g3
+  exact ⟨fh, fl, fy, r1, r2, g3⟩
+
+/-- **The first stage is correct where its tests pass.** -/
+theorem qk_ok {T : D1Tab} (hok : T.ok = true)
+    (hcr : d1TabCR T.qs Mathri.Sin.F64.CR.AccTableData.c64T = true) {off : BitVec 32}
+    {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x|)
+    (hhi : |val x| < 2 ^ 30)
+    (htest : BitVec.ofNat 64 (ExecFloat.Binary.toNatBits
+        (qkLo (ExecFloat.Binary.ofNatBits wqE) (qkHL T.ws off x).1 (qkHL T.ws off x).2)) =
+      BitVec.ofNat 64 (ExecFloat.Binary.toNatBits
+        (qkHi (ExecFloat.Binary.ofNatBits wqE) (qkHL T.ws off x).1 (qkHL T.ws off x).2)))
+    (hgate : ExecFloat.Binary.toNatBits x % 2 ^ 63 <
+      ExecFloat.Binary.toNatBits ((qkHL T.ws off x).1 + (qkHL T.ws off x).2) % 2 ^ 63 + 37 * 2 ^ 52) :
+    Fin64 ((qkHL T.ws off x).1 + (qkHL T.ws off x).2) ∧
+      val ((qkHL T.ws off x).1 + (qkHL T.ws off x).2) =
+        Model.roundAt fmt (Real.sin (val x + off.toNat * Real.pi / 128)) := by
+  obtain ⟨fh, fl, -, r1, r2, g3⟩ := qk_near hok hcr hx hlo hhi hgate
   obtain ⟨fE, vE⟩ := wqE_val
   exact qk_test fh fl fE vE (by norm_num) (by norm_num) (by norm_num) r1 r2 g3
-    ((Real.abs_sin_le_one X).trans (by norm_num)) (by rw [qk_eq_of_bits htest])
+    ((Real.abs_sin_le_one _).trans (by norm_num)) (by rw [qk_eq_of_bits htest])
 
 end Mathri.Sin

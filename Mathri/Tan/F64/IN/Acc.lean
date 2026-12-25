@@ -42,7 +42,7 @@ def accTInIRG (acc : Exp [.u64, .u64, .u64] .f64) : Exp [.u64] .f64 :=
   .note (.rem "result word of") <|
   .note (.rem "an exception takes the sign of x.") <|
   .let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
-    (excIR (.and (v# 1) (.word 0x8000000000000000#64)) tanInZ (.let_ "" (v# 1) acc))
+    (excIR (.and (v# 1) (.word 0x8000000000000000#64)) tanInZ (.let_ "ux" (v# 1) acc))
 
 set_option maxRecDepth 10000 in
 /-- **The cold function is a strict truncation of `tan x`** (axiom `Mathri.TMD.tan_in_tmd`), for an

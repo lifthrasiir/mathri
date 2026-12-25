@@ -68,6 +68,14 @@ The M4 rows of `_cr` with FMA in round-to-nearest are of the present program ([R
 | `asinf` | 25.2 / 5.6 | 30.0 / 10.2 | 27.8 / 9.8 |
 | `acosf` | 25.6 / 5.8 | 29.9 / 10.1 | 29.3 / 10.0 |
 
+The M4 rows of `_p0` in scalar code with FMA, and those of `mathri_asinf_in` and `mathri_acosf_in`, are of the programs before those on [cells of x²](#cells-of-x) and with the [neighbour test](#interval-version). The scalar programs beside the ones they replace, on a shared x86 virtual machine (time-stamp counter ticks, not core cycles; Clang 18, `-O3 -march=native`; all of them in one interleaved run, the minimum of 40 rounds), in round-to-nearest, latency / throughput:
+
+| Function | `_cr` | `_p0`, before | `_p0` | lower tiers, before | lower tier | `_in`, before | `_in` |
+|---|---|---|---|---|---|---|---|
+| `atanf` | 33.6 / 8.2 | 61.8 / 15.4 | 32.0 / 5.8 | 31.8 / 6.1 (`_p13`) | 27.7 / 4.4 (`_p6`) | 70.1 / 17.7 | — |
+| `asinf` | 36.9 / 8.1 | 46.9 / 8.8 | 31.7 / 5.2 | 33.9 / 6.5 (`_p6`) | 28.6 / 4.4 (`_p3`) | 106 / 36.2 | 46.9 / 14.5 |
+| `acosf` | 37.5 / 8.2 | 46.0 / 10.1 | 33.0 / 6.8 | 34.6 / 9.3 (`_p1`) | 27.9 / 4.0 (`_p6`) | 105 / 37.1 | 48.1 / 14.9 |
+
 ## Programs
 
 The three functions share one core, `K(q) ≈ arctan q` on `q ∈ [0, 1]` in binary64 (`Mathri/Atan/F32/Kernel.lean`), and round once to binary32 (`Mathri/Atan/F32/Fn.lean`):
@@ -151,6 +159,32 @@ The three are proved in round-to-nearest only (`Mathri.Atan.F32.P1.Inst`); in th
 Over all 2<sup>32</sup> words in round-to-nearest, the largest errors are 30.4 ulp (`asinf_p6`), 11.9 ulp (`atanf_p4`) and 3852 ulp (`atanf_p13`) against the double-precision libm.
 
 The same shorter polynomial gives an `acosf_p6` (28.7 ulp), which the generated modules still prove (`acosf_p6` in `Mathri.Atan.F32.P6.Inst`) but which is not in the ladder: it was measured under 10% faster than `acosf_p1` except at `x8`.
+
+### Cells of x²
+
+With FMA, the scalar names `mathri_atanf_pN`, `asinf_pN` and `acosf_pN` run the kernel of the binary64 [cells of x²](atan.md#cells-of-x) in binary32 arithmetic (`Mathri/Atan/F32/Geo/`), with no division and no square root:
+
+    u = fma(x, x, 1)                 (asinf, acosf: fma(-x, x, 1 - 2^-24))
+    j = (word(u) >> 19) & 127        16 cells for each binade of u; & 255 for atanf
+    w, c0, c1, c2 = T[j],  c3 = U[j]                        (atanf: c3, c4)
+    t = fma(x, x, -w),  q = fma(t·t, c3, fma(t, c2, c1))    atanf: fma(t, c4, c3) for c3; below p0: fma(t, c2, c1)
+    atanf, asinf:  fma(x, c0, (x·t)·q)
+    acosf_p0:      p = x·c0,  s = C - p,  s + fma(-(x·t), q, (((C - s) - p) - fma(x, c0, -p)) + Cl)
+    acosf_p6:      fma(-x, fma(t, q, c0), C)
+
+`w` is a binary32 near the middle of the cell for which `S(w)` is the binary32 `c0` up to about 2<sup>-36</sup>. The range is `2^-12 ≤ |x| < 255` for `atanf` and `|x| < 0x1.feep-1` for the others, from 2<sup>-12</sup> for `asinf` and 2<sup>-26</sup> for `acosf`. Below it the result is `x`, or `RN(π/2)` for `acosf`. From 255 on `atanf` is `C + (Cl - 1/|x|)` with the sign of `x` (`Mathri/Atan/F32/Geo/Big.lean`), and near 1 `asinf` and `acosf` call the former `p0`, which needs no axiom, as a cold function. A table takes 2.5 KB for `p0` and 2 KB below it, 6 and 4 KB for `atanf`; `acosf` uses those of `asinf`.
+
+The rows come from [`tools/gen_atan_geo.py`](../tools/gen_atan_geo.py). The kernel compares each with the certified polynomial of its cell, and bounds the roundings of `q` by the analyzer of [`p1`](#p1) and those of the products with `x` relatively to `|x|` (`mq_err`; `rowOK`, `rowOKc`, `rowOKl` in `Check.lean` and `Acos.lean`, four rows for each kernel check). Theorems `atan_spec`, `asin_spec`, `acos_spec` and `acosLow_spec`, with no axiom.
+
+| Program | Error proved | Largest over all 2<sup>32</sup> words |
+|---|---|---|
+| `mathri_atanf_p0_cells`, `asinf_p0_cells`, `acosf_p0_cells` | faithful | 0.671, 0.547, 0.575 ulp |
+| `mathri_asinf_p3` | 2<sup>3</sup> ulp | 3.54 ulp |
+| `mathri_atanf_p6`, `acosf_p6` | 2<sup>6</sup> ulp | 29.1, 19.1 ulp (every second word) |
+
+The names `_p0_cells` tell the programs from `mathri_atanf_p0`, `asinf_p0` and `acosf_p0`, which stay as the SPMD programs (of `asinf` and `acosf`) and the slow paths. The SPMD versions keep the programs without tables: `cr` for `atanf_p0`, and `p1`, `p4`, `p6` and `p13`. On x86 the cells were faster for `atanf_p0` on `|x| ≤ π/2`, but every lane off the range is a call of its own: on inputs log-uniform over the finite range `x4` took 21.5 against 5.2.
+
+Outside round-to-nearest they run `mathri_asinf_cr`, `mathri_acosf_cr` or `mathri_atanf_p0_dir` (`Mathri/Atan/F32/Geo/Alt.lean`). The last is the program of `atanf_cr` that rounds in every mode, with the words of `±RN(π/2)` at `±∞` that the promise of `pN` asks for (`Mathri.Atan.F32.P0.DirInst.any`), so it rests on `Mathri.TMD.atanf_cell` as `atanf_cr` does.
 
 ### Without FMA
 
@@ -297,6 +331,8 @@ The three axioms are also proved, in the optional target `MathriTMD`; `MathriTMD
 `mathri_atanf_in` returns a strict enclosure `[lo, hi]` of `arctan x` in every rounding mode (`AtanSpec32In` in `Mathri/Atan/Spec.lean`; theorem `Mathri.Atan.atInCPFn_spec`, instance in [`Mathri/Atan/F32/IN/Gen.lean`](../Mathri/Atan/F32/IN/Gen.lean)), with no axiom beyond that of `mathri_atanf_cr` (`Mathri.TMD.atanf_cell`) and no rounding-mode guard (`Mathri.Registry.anyModesIn`). It runs the FMA-free CellPoly kernel of `mathri_atanf_cr` with the sign of `x`, and takes the binary32 ends of its binary64 in the caller's mode by `Mathri.F32.tail2IR` (one comparison and two selects): the kernel lies strictly inside the rounding cell of `arctan x` by the axiom and the rational checks of `atanf_cr`. The exceptions of `atanf_cr` and its three hard inputs that its rational check skips (`0x3feefcfb`, `0x45cc6129`, `0x47b8d9fa`) are listed with a binary64 strictly inside their cells (`acpExcOK`). The shell ([`Mathri/Atan/F32/IN/CellFn.lean`](../Mathri/Atan/F32/IN/CellFn.lean)): below 2<sup>-12</sup>, `arctan x` lies strictly between `x` and its neighbour towards zero ([`Mathri/Real/ArcTiny.lean`](../Mathri/Real/ArcTiny.lean)); `±∞` give the binary32 numbers around `±π/2`; NaN gives NaN.
 
 `mathri_asinf_in` and `mathri_acosf_in` return strict enclosures of their functions (`AsinSpec32In`, `AcosSpec32In`; theorems `Mathri.Atan.asinInFn_spec`, `acosInFn_spec` in [`Mathri/Atan/F32/IN/Spec.lean`](../Mathri/Atan/F32/IN/Spec.lean)), in round-to-nearest behind the rounding-mode switch. They are the binary64 kernels of `Mathri.Atan.F32.Fn` without the final rounding, negated for a negative `x` in the odd `asin`, inside the interval shell of [`mathri_sinf_in`](sinf.md#interval-version) ([`Mathri/Atan/F32/IN/Fn.lean`](../Mathri/Atan/F32/IN/Fn.lean)). Below 2<sup>-12</sup>, `arcsin x` lies strictly between `x` and its neighbour away from zero. `±0` give `[x, x]` and `acosf(1)` gives `[+0, +0]`; both give NaN outside `[-1, 1]`.
+
+With FMA they first run the kernel of [`asinf_cr` and `acosf_cr`](#rows) and the neighbour test (`Mathri/Atan/F32/IN/Row.lean`, `Mathri.Atan.F32.IN.RowInst`): the binary64 kernel value gives both ends when no binary32 is within the kernel's error of it, with no axiom. Below 2<sup>-6</sup> (`Mathri/Atan/F32/IN/Low.lean`) the kernel is the Taylor polynomial of degree 7 of `arcsin` in binary64 (`Mathri.Real.arcsin_taylor7`), and for `asin` below 2<sup>-12</sup> the ends are `x` and its neighbour, so tiny inputs cost a vector no scalar call. The other inputs call the programs above, which are also the FMA-free ones.
 
 The strict axioms `Mathri.TMD.asinf_in_tmd` and `acosf_in_tmd` ([`Mathri/Atan/F32/IN/TMD.lean`](../Mathri/Atan/F32/IN/TMD.lean), `tools/tmd_atanf.c <f> in`) take the kernels' bound `12·2^-53·|F|` plus 2<sup>-150</sup>, on every input of the main paths. They list 4 and 16 hard inputs with their ends, which the programs take as exceptions:
 - keyed on the word of `|x|` for `asin`, for both signs;

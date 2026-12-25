@@ -16,6 +16,7 @@ module
 public import Mathri.Hypot.F64.CR.Fast
 import Mathri.F64.Class
 import Mathri.F64.EFT
+import Mathri.Hypot.F64.EvalStep
 
 @[expose] public section
 
@@ -63,7 +64,175 @@ private theorem roundAt_sub_le_half_ulp {z : ℝ} (hz : z ≠ 0) {E : ℤ} (hE :
     rw [show (E - 53 : ℤ) = (E - 54) + 1 by ring, zpow_add_one₀ (by norm_num)]; ring
   linarith only [hle, hu, this]
 
-set_option maxRecDepth 10000 in
+/-- The ranges of `S = A² + B²` and its root. -/
+private theorem p0_ranges {A B S h : ℝ} (hY : 2 ^ (-400 : ℤ) < B) (hYX : B ≤ A) (hX : A < 2 ^ (400 : ℤ))
+    (hS : S = A ^ 2 + B ^ 2) (hh : h = Real.sqrt S) :
+    S < 2 ^ (801 : ℤ) ∧ (2 : ℝ) ^ (-800 : ℤ) < S ∧ 0 < h ∧ h ^ 2 = S ∧ (2 : ℝ) ^ (-400 : ℤ) < h ∧
+      η ≤ S / 2 ^ 200 := by
+  have hY0 : 0 ≤ B := (two_zpow_pos _).le.trans hY.le
+  have hS1 : S < 2 ^ (801 : ℤ) := by
+    have hX2 : A ^ 2 < 2 ^ (800 : ℤ) := by
+      have : (2 : ℝ) ^ (800 : ℤ) = 2 ^ (400 : ℤ) * 2 ^ (400 : ℤ) := by
+        rw [← zpow_add₀ (by norm_num)]; norm_num
+      rw [this, sq]
+      exact mul_lt_mul'' hX hX (hY0.trans hYX) (hY0.trans hYX)
+    have hY2 : B ^ 2 ≤ A ^ 2 := pow_le_pow_left₀ hY0 hYX 2
+    have h801 : (2 : ℝ) ^ (801 : ℤ) = 2 ^ (800 : ℤ) + 2 ^ (800 : ℤ) := by
+      rw [show (801 : ℤ) = 800 + 1 by norm_num, zpow_add_one₀ (by norm_num)]; ring
+    rw [h801]
+    generalize (2 : ℝ) ^ (800 : ℤ) = T at hX2 ⊢
+    linarith only [hX2, hY2, hS]
+  have hS0 : (2 : ℝ) ^ (-800 : ℤ) < S := by
+    have : (2 : ℝ) ^ (-800 : ℤ) = 2 ^ (-400 : ℤ) * 2 ^ (-400 : ℤ) := by
+      rw [← zpow_add₀ (by norm_num)]; norm_num
+    have hY2 : (2 : ℝ) ^ (-800 : ℤ) < B ^ 2 := by
+      rw [this, sq]; exact mul_lt_mul'' hY hY (two_zpow_pos _).le (two_zpow_pos _).le
+    linarith only [hY2, sq_nonneg (A), hS]
+  have hSp : 0 < S := lt_trans (two_zpow_pos _) hS0
+  have hh0 : 0 < h := hh ▸ Real.sqrt_pos.2 hSp
+  have hhS : h ^ 2 = S := hh ▸ Real.sq_sqrt hSp.le
+  have hhlo : (2 : ℝ) ^ (-400 : ℤ) < h := by
+    have : B ≤ h := hh ▸ Real.le_sqrt_of_sq_le (by linarith only [sq_nonneg A, hS])
+    linarith only [hY, this]
+  have hηS : η ≤ S / 2 ^ 200 := by
+    refine le_trans ?_ (div_le_div_of_nonneg_right hS0.le (by norm_num))
+    rw [show η = (2 : ℝ) ^ (-1075 : ℤ) from rfl, show (2 : ℝ) ^ 200 = 2 ^ (200 : ℤ) by norm_num,
+      ← zpow_sub₀ (by norm_num)]
+    exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
+  exact ⟨hS1, hS0, hh0, hhS, hhlo, hηS⟩
+
+/-- `s = RN(r + e)`, from `r + e` near `S`. -/
+private theorem p0_sum (nf : Bool) {X Y : Binary64} {S : ℝ} (fr : Fin64 (sqR X Y)) (fe : Fin64 (sqE nf X Y))
+    (hSp : 0 < S) (hS1 : S < 2 ^ (801 : ℤ))
+    (bre : |val (sqR X Y) + val (sqE nf X Y) - S| ≤ S / 2 ^ 104) :
+    Fin64 (sqR X Y + sqE nf X Y) := by
+  have bre' := abs_le.1 bre
+  have hC : (2 : ℝ) ^ (801 : ℤ) * 2 ≤ 2 ^ (1023 : ℤ) := by
+    rw [show (1023 : ℤ) = 801 + 222 by norm_num, zpow_add₀ (by norm_num)]
+    have h222 : (2 : ℝ) ≤ (2 : ℝ) ^ (222 : ℤ) :=
+      calc (2 : ℝ) = (2 : ℝ) ^ (1 : ℤ) := (zpow_one 2).symm
+        _ ≤ (2 : ℝ) ^ (222 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
+    exact mul_le_mul_of_nonneg_left h222 (two_zpow_pos _).le
+  refine add_fin fr fe ?_
+  rw [abs_of_pos (by linarith only [bre'.1, hSp])]
+  generalize (2 : ℝ) ^ (1023 : ℤ) = C at hC ⊢
+  generalize (2 : ℝ) ^ (801 : ℤ) = T at hS1 hC
+  linarith only [bre'.2, hS1, hC, hSp]
+
+/-- `√s` is not far below `h`. -/
+private theorem p0_low {S h sv : ℝ} (hh0 : 0 < h) (hhS : h ^ 2 = S) (hs0 : 0 ≤ sv)
+    (hsv_lo : S * (1 - 2 / 2 ^ 53) ≤ sv) : 199 / 100 * h ≤ Real.sqrt sv + h := by
+  have hsv_s_lo : h * (1 - 2 / 2 ^ 53) ≤ Real.sqrt sv := by
+    by_contra hlt3; push Not at hlt3
+    have h1 := mul_self_lt_mul_self (Real.sqrt_nonneg _) hlt3
+    rw [Real.mul_self_sqrt hs0] at h1
+    have h2 : (h * (1 - 2 / 2 ^ 53)) * (h * (1 - 2 / 2 ^ 53)) ≤ S * (1 - 2 / 2 ^ 53) := by
+      rw [← hhS, sq]; nlinarith only [mul_pos hh0 hh0]
+    linarith only [h1, h2, hsv_lo]
+  linarith only [hsv_s_lo, hh0]
+
+/-- A distance of squares as one of the roots. -/
+private theorem p0_diff {S h sv D : ℝ} (hh0 : 0 < h) (hhS : h ^ 2 = S) (hs0 : 0 ≤ sv)
+    (hsum_lo : 199 / 100 * h ≤ Real.sqrt sv + h) (hdiff : |sv - S| ≤ D) :
+    |Real.sqrt sv - h| * (199 / 100 * h) ≤ D := by
+  have hid : (Real.sqrt sv - h) * (Real.sqrt sv + h) = sv - S := by
+    have hsq := Real.sq_sqrt hs0; linear_combination hsq - hhS
+  calc |Real.sqrt sv - h| * (199 / 100 * h)
+      ≤ |Real.sqrt sv - h| * (Real.sqrt sv + h) := mul_le_mul_of_nonneg_left hsum_lo (abs_nonneg _)
+    _ = |sv - S| := by rw [← hid, abs_mul, abs_of_nonneg (add_nonneg (Real.sqrt_nonneg _) hh0.le)]
+    _ ≤ D := hdiff
+
+/-- The binade of `h`: `2^52·P ≤ h < 2^53·P` for the unit `P = 2^c`. -/
+private theorem p0_unit {h : ℝ} (hh0 : 0 < h) (hhlo : (2 : ℝ) ^ (-400 : ℤ) < h) :
+    ∃ c : ℤ, -452 ≤ c ∧ ulp h = 2 ^ c ∧ h < 2 ^ 53 * 2 ^ c := by
+  obtain ⟨c, hc, huc, hlt, hE⟩ := ulp_spec h
+  rw [abs_of_pos hh0] at hlt
+  refine ⟨c, ?_, huc, ?_⟩
+  · have := hE (-400) (by rw [abs_of_pos hh0]; exact hhlo.le); omega
+  · rw [show (2 : ℝ) ^ 53 = 2 ^ (53 : ℤ) by norm_num, ← zpow_add₀ (by norm_num), add_comm]; exact hlt
+
+/-- Case 1: `h` is not near the top of its binade. -/
+private theorem p0_case1 {S h sv P : ℝ} (hh0 : 0 < h) (hhS : h ^ 2 = S) (hP : 0 < P)
+    (hmid : h ≤ 19 / 10 * (2 ^ 52 * P))
+    (hmul : |Real.sqrt sv - h| * (199 / 100 * h) ≤ 101 / 100 / 2 ^ 53 * S) :
+    |Real.sqrt sv - h| ≤ P / 2 := by
+  by_contra hgt; push Not at hgt
+  have h1 := mul_lt_mul_of_pos_right hgt (show 0 < 199 / 100 * h by positivity)
+  have h2 : 101 / 100 / 2 ^ 53 * h ≤ 199 / 100 * (P / 2) := by linarith only [hmid, hP]
+  have h3 := mul_le_mul_of_nonneg_right h2 hh0.le
+  rw [← hhS, sq] at hmul
+  linarith only [h1, h3, hmul]
+
+/-- Case 2: near the top, but `s` in the binade below `2^106·P²`. -/
+private theorem p0_case2 {h sv P : ℝ} (hh0 : 0 < h) (hP : 0 < P) (hmid : 19 / 10 * (2 ^ 52 * P) < h)
+    (hmul : |Real.sqrt sv - h| * (199 / 100 * h) ≤ 101 / 100 * (2 ^ 52 * (P * P))) :
+    |Real.sqrt sv - h| ≤ P / 2 := by
+  by_contra hgt; push Not at hgt
+  have h1 := mul_lt_mul_of_pos_right hgt (show 0 < 199 / 100 * h by positivity)
+  have h2 : P / 2 * (199 / 100 * (19 / 10 * (2 ^ 52 * P))) < P / 2 * (199 / 100 * h) :=
+    mul_lt_mul_of_pos_left (mul_lt_mul_of_pos_left hmid (by norm_num)) (by positivity)
+  linarith only [h1, h2, hmul, mul_pos hP hP]
+
+/-- Case 3: `r + e` just above a power of four rounds to it. -/
+private theorem p0_pow {z sv : ℝ} {c : ℤ} (hc_lo : -452 ≤ c) (vs : sv = Model.roundAt fmt z)
+    (hzlt : (2 : ℝ) ^ (2 * c + 106) ≤ z) (hz_ub : z ≤ (2 : ℝ) ^ (2 * c + 106) * (1 + 1 / 2 ^ 104)) :
+    sv = 2 ^ (2 * c + 106) := by
+  have hz_pos : 0 < z := (two_zpow_pos _).trans_le hzlt
+  have hclose : |z - 2 ^ (2 * c + 106)| ≤ 2 ^ (2 * c + 106) / 2 ^ 104 := by
+    rw [abs_of_nonneg (by linarith only [hzlt])]; linarith only [hz_ub]
+  have hge_s : (2 : ℝ) ^ (2 * c + 106) ≤ sv := by
+    have hg : OnGrid ((2 : ℝ) ^ (2 * c + 106)) := by
+      simpa using onGrid_of_int 1 (2 * c + 106) (by norm_num) (by omega)
+    rw [vs, ← roundAt_of_onGrid hg]
+    exact Model.roundAt_mono fmt hzlt
+  have hrs := roundAt_sub_le_half_ulp hz_pos.ne' (E := 2 * c + 107) (by omega) (by
+    rw [abs_of_pos hz_pos]
+    have : (2 : ℝ) ^ (2 * c + 107) = 2 * 2 ^ (2 * c + 106) := by
+      rw [show (2 * c + 107 : ℤ) = (2 * c + 106) + 1 by ring, zpow_add_one₀ (by norm_num)]; ring
+    linarith only [hz_ub, this, two_zpow_pos (2 * c + 106)])
+  rw [← vs, show (2 * c + 107 - 54 : ℤ) = 2 * c + 53 by ring] at hrs
+  have hge := hge_s
+  have hgrid := onGrid_roundAt z
+  rw [← vs] at hgrid
+  obtain ⟨k, hk⟩ := exists_int_of_le hgrid (2 * c + 106) (by
+    rw [abs_of_pos (lt_of_lt_of_le (two_zpow_pos _) hge)]; exact hge)
+  have hk_ge : (2 ^ 52 : ℤ) ≤ k := by
+    have h1 : (2 : ℝ) ^ (2 * c + 106) = (2 ^ 52 : ℝ) * 2 ^ (2 * c + 106 - 52) := by
+      rw [show (2 : ℝ) ^ 52 = 2 ^ (52 : ℤ) by norm_num, ← zpow_add₀ (by norm_num)]; congr 1; ring
+    rw [hk, h1] at hge
+    have : (2 ^ 52 : ℝ) ≤ (k : ℝ) := le_of_mul_le_mul_right hge (two_zpow_pos _)
+    exact_mod_cast this
+  have hk_le : k ≤ 2 ^ 52 := by
+    have h1 : sv < 2 ^ (2 * c + 106) + 2 ^ (2 * c + 54) := by
+      have hrs' := abs_le.1 hrs
+      have ha : (2 : ℝ) ^ (2 * c + 53) = 2 ^ (2 * c + 54) / 2 := by
+        rw [show (2 * c + 54 : ℤ) = (2 * c + 53) + 1 by ring, zpow_add_one₀ (by norm_num)]; ring
+      have hb : (2 : ℝ) ^ (2 * c + 106) / 2 ^ 104 = 2 ^ (2 * c + 2) := by
+        rw [show (2 : ℝ) ^ 104 = 2 ^ (104 : ℤ) by norm_num, ← zpow_sub₀ (by norm_num)]; congr 1; ring
+      have hc' : (2 : ℝ) ^ (2 * c + 2) < 2 ^ (2 * c + 53) := zpow_lt_zpow_right₀ (by norm_num) (by omega)
+      linarith only [hrs'.2, hclose, abs_le.1 hclose, ha, hb, hc']
+    have h2 : (2 : ℝ) ^ (2 * c + 106) + 2 ^ (2 * c + 54) = ((2 ^ 52 + 1 : ℤ) : ℝ) * 2 ^ (2 * c + 106 - 52) := by
+      have h52 : ((2 ^ 52 + 1 : ℤ) : ℝ) = (2 : ℝ) ^ (52 : ℤ) + 1 := by norm_num
+      rw [h52, show (2 * c + 106 - 52 : ℤ) = 2 * c + 54 by ring,
+        add_mul, ← zpow_add₀ (by norm_num), one_mul]
+      congr 2; ring
+    rw [hk, h2] at h1
+    have : (k : ℝ) < (2 ^ 52 + 1 : ℤ) := lt_of_mul_lt_mul_right h1 (two_zpow_pos _).le
+    have : k < 2 ^ 52 + 1 := by exact_mod_cast this
+    omega
+  have hkeq : k = 2 ^ 52 := by omega
+  rw [hk, hkeq, show ((2 ^ 52 : ℤ) : ℝ) = (2 : ℝ) ^ (52 : ℤ) by norm_num, ← zpow_add₀ (by norm_num)]
+  congr 1; ring
+
+/-- Case 3: `h` is within half a unit of the power of two. -/
+private theorem p0_case3 {S h P : ℝ} (hh0 : 0 < h) (hhS : h ^ 2 = S) (hP : 0 < P)
+    (hS_ge : 2 ^ 106 * (P * P) ≤ S * (1 + 1 / 2 ^ 104)) : 2 ^ 53 * P - P / 2 ≤ h := by
+  by_contra hlt4; push Not at hlt4
+  have h1 := mul_self_lt_mul_self hh0.le hlt4
+  rw [← sq h, hhS] at h1
+  have := mul_pos hP hP
+  linarith only [h1, hS_ge, this]
+
 /-- **Fast faithful kernel**: on `2^-400 < Y ≤ X < 2^400`, `√(r + e)` is finite and within
 `ulp(√(X² + Y²))` of `√(X² + Y²)`. -/
 theorem p0Ker_spec (nf : Bool) {X Y : Binary64} (fX : Fin64 X) (fY : Fin64 Y)
@@ -75,239 +244,69 @@ theorem p0Ker_spec (nf : Bool) {X Y : Binary64} (fX : Fin64 X) (fY : Fin64 Y)
     (zpow_le_zpow_right₀ (by norm_num) (by norm_num)).trans hY.le
   have hX424 : val X ≤ 2 ^ (424 : ℤ) :=
     hX.le.trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num))
-  obtain ⟨fr, fe, br, bre, be⟩ := sq_spec nf fX fY hY480 hYX hX424
-  have hY0 : 0 ≤ val Y := (two_zpow_pos _).le.trans hY480
-  set S := val X ^ 2 + val Y ^ 2 with hSdef
-  set h := Real.sqrt S with hhdef
-  have hS1 : S < 2 ^ (801 : ℤ) := by
-    have hX2 : val X ^ 2 < 2 ^ (800 : ℤ) := by
-      have : (2 : ℝ) ^ (800 : ℤ) = 2 ^ (400 : ℤ) * 2 ^ (400 : ℤ) := by
-        rw [← zpow_add₀ (by norm_num)]; norm_num
-      rw [this, sq]
-      exact mul_lt_mul'' hX hX (hY0.trans hYX) (hY0.trans hYX)
-    have hY2 : val Y ^ 2 ≤ val X ^ 2 := pow_le_pow_left₀ hY0 hYX 2
-    have h801 : (2 : ℝ) ^ (801 : ℤ) = 2 ^ (800 : ℤ) + 2 ^ (800 : ℤ) := by
-      rw [show (801 : ℤ) = 800 + 1 by norm_num, zpow_add_one₀ (by norm_num)]; ring
-    rw [h801]
-    generalize (2 : ℝ) ^ (800 : ℤ) = T at hX2 ⊢
-    linarith only [hX2, hY2, hSdef]
-  have hS0 : (2 : ℝ) ^ (-800 : ℤ) < S := by
-    have : (2 : ℝ) ^ (-800 : ℤ) = 2 ^ (-400 : ℤ) * 2 ^ (-400 : ℤ) := by
-      rw [← zpow_add₀ (by norm_num)]; norm_num
-    have hY2 : (2 : ℝ) ^ (-800 : ℤ) < val Y ^ 2 := by
-      rw [this, sq]; exact mul_lt_mul'' hY hY (two_zpow_pos _).le (two_zpow_pos _).le
-    linarith only [hY2, sq_nonneg (val X), hSdef]
-  have hSp : 0 < S := lt_trans (two_zpow_pos _) hS0
-  have hh0 : 0 < h := Real.sqrt_pos.2 hSp
-  have hhS : h ^ 2 = S := Real.sq_sqrt hSp.le
-  have hhlo : (2 : ℝ) ^ (-400 : ℤ) < h := by
-    have : val Y ≤ h := Real.le_sqrt_of_sq_le (by linarith only [sq_nonneg (val X)])
-    linarith only [hY, this]
-  -- `s = RN(r + e)`
-  set z := val (sqR X Y) + val (sqE nf X Y) with hzdef
+  obtain ⟨fr, fe, -, bre, -⟩ := sq_spec nf fX fY hY480 hYX hX424
+  obtain ⟨S, hS⟩ : ∃ S, S = val X ^ 2 + val Y ^ 2 := ⟨_, rfl⟩
+  rw [← hS] at bre ⊢
+  obtain ⟨h, hh⟩ : ∃ h, h = Real.sqrt S := ⟨_, rfl⟩
+  rw [← hh]
+  obtain ⟨hS1, hS0, hh0, hhS, hhlo, hηS⟩ := p0_ranges hY hYX hX hS hh
+  clear hS hh hY hYX hX fX fY hY480 hX424
+  have hSp : 0 < S := (two_zpow_pos _).trans hS0
+  have fs := p0_sum nf fr fe hSp hS1 bre
+  have vs := add_val fs
+  obtain ⟨sv, hsv⟩ : ∃ sv, sv = val (sqR X Y + sqE nf X Y) := ⟨_, rfl⟩
+  generalize val (sqR X Y) + val (sqE nf X Y) = z at bre vs
+  rw [← hsv] at vs
   have bre' := abs_le.1 bre
   have hz_pos : 0 < z := by linarith only [bre'.1, hSp]
-  have hC : (2 : ℝ) ^ (801 : ℤ) * 2 ≤ 2 ^ (1023 : ℤ) := by
-    rw [show (1023 : ℤ) = 801 + 222 by norm_num, zpow_add₀ (by norm_num)]
-    have h222 : (2 : ℝ) ≤ (2 : ℝ) ^ (222 : ℤ) :=
-      calc (2 : ℝ) = (2 : ℝ) ^ (1 : ℤ) := (zpow_one 2).symm
-        _ ≤ (2 : ℝ) ^ (222 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
-    exact mul_le_mul_of_nonneg_left h222 (two_zpow_pos _).le
-  have fs : Fin64 (sqR X Y + sqE nf X Y) := add_fin fr fe (by
-    rw [abs_of_pos hz_pos]
-    generalize (2 : ℝ) ^ (1023 : ℤ) = C at hC ⊢
-    generalize (2 : ℝ) ^ (801 : ℤ) = T at hS1 hC
-    linarith only [bre'.2, hS1, hC, hSp])
-  have vs : val (sqR X Y + sqE nf X Y) = Model.roundAt fmt z := add_val fs
-  have hηS : η ≤ S / 2 ^ 200 := by
-    refine le_trans ?_ (div_le_div_of_nonneg_right hS0.le (by norm_num))
-    rw [show η = (2 : ℝ) ^ (-1075 : ℤ) from rfl, show (2 : ℝ) ^ 200 = 2 ^ (200 : ℤ) by norm_num,
-      ← zpow_sub₀ (by norm_num)]
-    exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
-  have hu : u = 1 / 2 ^ 53 := by norm_num [u]
   have rs := round_err z
-  rw [← vs, abs_of_pos hz_pos, hu] at rs
-  have rs' := abs_le.1 rs
-  have hs0 : 0 ≤ val (sqR X Y + sqE nf X Y) := by linarith only [rs'.1, bre'.1, hηS, hSp]
-  have fsq : Fin64 (p0Ker nf X Y) := sqrt_fin fs hs0
-  have vsq : val (p0Ker nf X Y) = Model.roundAt fmt (Real.sqrt (val (sqR X Y + sqE nf X Y))) :=
-    sqrt_val fs hs0
+  rw [← vs, abs_of_pos hz_pos, show u = 1 / 2 ^ 53 by norm_num [u]] at rs
+  have hdiff : |sv - S| ≤ 101 / 100 / 2 ^ 53 * S := by
+    have := abs_sub_le sv z S
+    linarith only [this, rs, bre, bre'.2, hηS, hSp]
+  have hsv_lo : S * (1 - 2 / 2 ^ 53) ≤ sv := by linarith only [(abs_le.1 hdiff).1, hSp]
+  have hs0 : 0 ≤ sv := by linarith only [hsv_lo, hSp]
+  have fsq : Fin64 (p0Ker nf X Y) := sqrt_fin fs (hsv ▸ hs0)
+  have vsq : val (p0Ker nf X Y) = Model.roundAt fmt (Real.sqrt sv) := by
+    rw [hsv]; exact sqrt_val fs (hsv ▸ hs0)
   refine ⟨fsq, ?_⟩
   rw [vsq]
-  -- Show `|√s - h| ≤ ulp h / 2`, or directly handle `z ≥ 2^(2c+106)`
-  obtain ⟨c, hc, huc, hlt, hE⟩ := ulp_spec h
-  rw [abs_of_pos hh0] at hlt
-  have hc_lo : -452 ≤ c := by
-    have := hE (-400) (by rw [abs_of_pos hh0]; exact hhlo.le); omega
-  have h2c : (2 : ℝ) ^ (c + 52) ≤ h := by
-    by_contra hlt2
-    push Not at hlt2
-    have := ulp_le_of_lt hh0.ne' (E := c + 52) (by omega) (by rw [abs_of_pos hh0]; exact hlt2)
-    rw [huc, show c + 52 - 53 = c - 1 by ring] at this
-    have hlt' : (2 : ℝ) ^ (c - 1) < 2 ^ c := zpow_lt_zpow_right₀ (by norm_num) (by omega)
-    exact absurd (lt_of_le_of_lt this hlt') (lt_irrefl _)
-  have h2cp : (0 : ℝ) < 2 ^ c := two_zpow_pos c
-  have h2c52 : (2 : ℝ) ^ (c + 52) = 2 ^ 52 * 2 ^ c := by
-    rw [show (2 : ℝ) ^ 52 = 2 ^ (52 : ℤ) by norm_num, ← zpow_add₀ (by norm_num)]; congr 1; ring
-  have h2c53 : (2 : ℝ) ^ (c + 53) = 2 ^ 53 * 2 ^ c := by
-    rw [show (2 : ℝ) ^ 53 = 2 ^ (53 : ℤ) by norm_num, ← zpow_add₀ (by norm_num)]; congr 1; ring
-  set sv := val (sqR X Y + sqE nf X Y) with hsvdef
-  have hsv_lo : S * (1 - 2 / 2 ^ 53) ≤ sv := by linarith only [rs'.1, bre'.1, bre'.2, hηS, hSp]
-  have hsv_s_lo : h * (1 - 2 / 2 ^ 53) ≤ Real.sqrt sv := by
-    by_contra hlt3; push Not at hlt3
-    have h1 := mul_self_lt_mul_self (Real.sqrt_nonneg _) hlt3
-    rw [Real.mul_self_sqrt hs0] at h1
-    have h2 : (h * (1 - 2 / 2 ^ 53)) * (h * (1 - 2 / 2 ^ 53)) ≤ S * (1 - 2 / 2 ^ 53) := by
-      rw [← hhS, sq]; nlinarith only [mul_pos hh0 hh0]
-    linarith only [h1, h2, hsv_lo]
-  have hsum_lo : 199 / 100 * h ≤ Real.sqrt sv + h := by linarith only [hsv_s_lo, hh0]
-  -- Case 1: `h ≤ 19 / 10 * 2^(c+52)` (use `round_err`)
-  by_cases hmid : h ≤ 19 / 10 * 2 ^ (c + 52)
+  have hsum_lo := p0_low hh0 hhS hs0 hsv_lo
+  obtain ⟨c, hc_lo, huc, hlt⟩ := p0_unit hh0 hhlo
+  have hP := two_zpow_pos c
+  have e106 : (2 : ℝ) ^ (2 * c + 106) = 2 ^ 106 * (2 ^ c * 2 ^ c) := by
+    rw [show (2 : ℝ) ^ 106 = 2 ^ (106 : ℤ) by norm_num, ← zpow_add₀ (by norm_num),
+      ← zpow_add₀ (by norm_num)]; congr 1; ring
+  have hS_ub : S < 2 ^ 106 * (2 ^ c * 2 ^ c) := by
+    have := mul_lt_mul'' hlt hlt hh0.le hh0.le
+    rw [← hhS, sq]; linarith only [this]
+  by_cases hmid : h ≤ 19 / 10 * (2 ^ 52 * 2 ^ c)
   · refine faithful ?_
     rw [huc]
-    have hdiff : |sv - S| ≤ 101 / 100 / 2 ^ 53 * S := by
-      rw [abs_le]; constructor <;> linarith only [rs'.1, rs'.2, bre'.1, bre'.2, hηS, hSp]
-    have hid : (Real.sqrt sv - h) * (Real.sqrt sv + h) = sv - S := by
-      have hsq := Real.sq_sqrt hs0; linear_combination hsq - hhS
-    have hmul : |Real.sqrt sv - h| * (199 / 100 * h) ≤ 101 / 100 / 2 ^ 53 * (h * h) := by
-      calc |Real.sqrt sv - h| * (199 / 100 * h)
-          ≤ |Real.sqrt sv - h| * (Real.sqrt sv + h) := mul_le_mul_of_nonneg_left hsum_lo (abs_nonneg _)
-        _ = |sv - S| := by rw [← hid, abs_mul, abs_of_nonneg (add_nonneg (Real.sqrt_nonneg _) hh0.le)]
-        _ ≤ 101 / 100 / 2 ^ 53 * (h * h) := by rw [← sq, hhS]; exact hdiff
-    have hbound : |Real.sqrt sv - h| ≤ 2 ^ c / 2 := by
-      by_contra hgt; push Not at hgt
-      have h1 := mul_lt_mul_of_pos_right hgt (show 0 < 199 / 100 * h by positivity)
-      have h2 : 101 / 100 / 2 ^ 53 * h ≤ 199 / 100 * (2 ^ c / 2) := by
-        rw [h2c52] at hmid; linarith only [hmid, h2cp]
-      have h3 := mul_le_mul_of_nonneg_right h2 hh0.le
-      linarith only [h1, h3, hmul]
-    exact hbound
-  -- Case 2: `19 / 10 * 2^(c+52) < h < 2^(c+53)`
+    exact p0_case1 hh0 hhS hP hmid (p0_diff hh0 hhS hs0 hsum_lo hdiff)
   push Not at hmid
   by_cases hzlt : z < 2 ^ (2 * c + 106)
   · refine faithful ?_
     rw [huc]
     have hrs := roundAt_sub_le_half_ulp hz_pos.ne' (E := 2 * c + 106) (by omega)
       (by rw [abs_of_pos hz_pos]; exact hzlt)
-    rw [← vs, show (2 * c + 106 - 54 : ℤ) = 2 * c + 52 by ring] at hrs
-    have h2c52_sq : (2 : ℝ) ^ (2 * c + 52) = 2 ^ 52 * (2 ^ c * 2 ^ c) := by
+    rw [← vs, show (2 : ℝ) ^ (2 * c + 106 - 54) = 2 ^ 52 * (2 ^ c * 2 ^ c) by
       rw [show (2 : ℝ) ^ 52 = 2 ^ (52 : ℤ) by norm_num, ← zpow_add₀ (by norm_num),
-        ← zpow_add₀ (by norm_num)]; congr 1; ring
-    have hS_ub : S < 2 ^ 106 * (2 ^ c * 2 ^ c) := by
-      have hlt' : h < 2 ^ 53 * 2 ^ c := h2c53 ▸ hlt
-      rw [← hhS, sq]
-      have := mul_lt_mul'' hlt' hlt' hh0.le hh0.le
-      linarith only [this]
-    have hdiff : |sv - S| ≤ 101 / 100 * 2 ^ (2 * c + 52) := by
-      have hrs' := abs_le.1 hrs
-      rw [abs_le]
-      have hS104 : S / 2 ^ 104 ≤ 1 / 100 * 2 ^ (2 * c + 52) := by
-        rw [h2c52_sq]; nlinarith only [hS_ub, mul_pos h2cp h2cp]
-      constructor <;> linarith only [hrs'.1, hrs'.2, bre'.1, bre'.2, hS104]
-    have hid : (Real.sqrt sv - h) * (Real.sqrt sv + h) = sv - S := by
-      have hsq := Real.sq_sqrt hs0; linear_combination hsq - hhS
-    have hmul : |Real.sqrt sv - h| * (199 / 100 * h) ≤ 101 / 100 * 2 ^ (2 * c + 52) := by
-      calc |Real.sqrt sv - h| * (199 / 100 * h)
-          ≤ |Real.sqrt sv - h| * (Real.sqrt sv + h) := mul_le_mul_of_nonneg_left hsum_lo (abs_nonneg _)
-        _ = |sv - S| := by rw [← hid, abs_mul, abs_of_nonneg (add_nonneg (Real.sqrt_nonneg _) hh0.le)]
-        _ ≤ 101 / 100 * 2 ^ (2 * c + 52) := hdiff
-    by_contra hgt; push Not at hgt
-    have h1 := mul_lt_mul_of_pos_right hgt (show 0 < 199 / 100 * h by positivity)
-    have h2 : 2 ^ c / 2 * (199 / 100 * (19 / 10 * (2 ^ 52 * 2 ^ c))) < 2 ^ c / 2 * (199 / 100 * h) := by
-      rw [h2c52] at hmid
-      exact mul_lt_mul_of_pos_left (mul_lt_mul_of_pos_left hmid (by norm_num)) (by positivity)
-    rw [h2c52_sq] at hmul
-    nlinarith only [h1, h2, hmul, mul_pos h2cp h2cp]
-  -- Subcase 2b: `z ≥ 2^(2c+106)`, so `h` is within `2^-104 * h` of `2^(c+53)` and `√sv` rounds to `2^(c+53)`!
+        ← zpow_add₀ (by norm_num)]; congr 1; ring] at hrs
+    refine p0_case2 hh0 hP hmid (p0_diff hh0 hhS hs0 hsum_lo ?_)
+    have := abs_sub_le sv z S
+    linarith only [this, hrs, bre, hS_ub, mul_pos hP hP]
   push Not at hzlt
-  have h2c106 : (2 : ℝ) ^ (2 * c + 106) = (2 ^ (c + 53)) ^ 2 := by
-    rw [← zpow_natCast, ← zpow_mul]; congr 1; ring
-  have hge_s : (2 : ℝ) ^ (2 * c + 106) ≤ sv := by
-    rw [vs]
-    have hg : OnGrid ((2 : ℝ) ^ (2 * c + 106)) := by
-      simpa using onGrid_of_int 1 (2 * c + 106) (by norm_num) (by omega)
-    rw [← roundAt_of_onGrid hg]
-    exact Model.roundAt_mono fmt hzlt
-  have hsq_ge : (2 : ℝ) ^ (c + 53) ≤ Real.sqrt sv := by
-    rw [show (2 : ℝ) ^ (c + 53) = Real.sqrt ((2 ^ (c + 53)) ^ 2) from
-      (Real.sqrt_sq (two_zpow_pos _).le).symm]
-    exact Real.sqrt_le_sqrt (h2c106 ▸ hge_s)
-  have hS_ge : (2 : ℝ) ^ (2 * c + 106) * (1 - 2 / 2 ^ 104) ≤ S := by
-    have : S * (1 + 1 / 2 ^ 104) ≥ 2 ^ (2 * c + 106) := by linarith only [hzlt, bre'.2]
-    linarith only [this, hSp]
-  have hS_lt : S < 2 ^ (2 * c + 106) := by
-    rw [← hhS, h2c106]; exact pow_lt_pow_left₀ hlt hh0.le (by norm_num)
-  have hsv_ub : sv ≤ (2 : ℝ) ^ (2 * c + 106) * (1 + 2 / 2 ^ 53) := by
-    linarith only [rs'.2, bre'.2, hS_lt, hηS, hSp]
-  have hsq_ub : Real.sqrt sv ≤ (2 : ℝ) ^ (c + 53) * (1 + 2 / 2 ^ 53) := by
-    rw [show (2 : ℝ) ^ (c + 53) * (1 + 2 / 2 ^ 53) =
-      Real.sqrt (((2 : ℝ) ^ (c + 53) * (1 + 2 / 2 ^ 53)) ^ 2) from
-      (Real.sqrt_sq (by positivity)).symm]
-    refine Real.sqrt_le_sqrt ?_
-    rw [mul_pow, ← h2c106]
-    nlinarith only [hsv_ub, two_zpow_pos (2 * c + 106)]
-  have hrt_ub : Model.roundAt fmt (Real.sqrt sv) ≤ (2 : ℝ) ^ (c + 53) + 2 ^ c / 2 := by
-    -- Wait: `sv` is actually `2^(2c+106)` because `z ≤ 2^(2c+106) * (1 + 2^-104)`!
-    have hz_ub : z ≤ (2 : ℝ) ^ (2 * c + 106) * (1 + 1 / 2 ^ 104) := by linarith only [bre'.2, hS_lt]
-    have hclose : |z - 2 ^ (2 * c + 106)| ≤ 2 ^ (2 * c + 106) / 2 ^ 104 := by
-      rw [abs_of_nonneg (by linarith only [hzlt])]; linarith only [hz_ub]
-    have hgt_sv : sv = 2 ^ (2 * c + 106) := by
-      have hrs := roundAt_sub_le_half_ulp hz_pos.ne' (E := 2 * c + 107) (by omega) (by
-        rw [abs_of_pos hz_pos]
-        have : (2 : ℝ) ^ (2 * c + 107) = 2 * 2 ^ (2 * c + 106) := by
-          rw [show (2 * c + 107 : ℤ) = (2 * c + 106) + 1 by ring, zpow_add_one₀ (by norm_num)]; ring
-        linarith only [hz_ub, this, two_zpow_pos (2 * c + 106)])
-      rw [← vs, show (2 * c + 107 - 54 : ℤ) = 2 * c + 53 by ring] at hrs
-      have hge := hge_s
-      have hgrid := onGrid_roundAt z
-      rw [← vs] at hgrid
-      obtain ⟨k, hk⟩ := exists_int_of_le hgrid (2 * c + 106) (by
-        rw [abs_of_pos (lt_of_lt_of_le (two_zpow_pos _) hge)]; exact hge)
-      have hk_ge : (2 ^ 52 : ℤ) ≤ k := by
-        have h1 : (2 : ℝ) ^ (2 * c + 106) = (2 ^ 52 : ℝ) * 2 ^ (2 * c + 106 - 52) := by
-          rw [show (2 : ℝ) ^ 52 = 2 ^ (52 : ℤ) by norm_num, ← zpow_add₀ (by norm_num)]; congr 1; ring
-        rw [hk, h1] at hge
-        have : (2 ^ 52 : ℝ) ≤ (k : ℝ) := le_of_mul_le_mul_right hge (two_zpow_pos _)
-        exact_mod_cast this
-      have hk_le : k ≤ 2 ^ 52 := by
-        have h1 : sv < 2 ^ (2 * c + 106) + 2 ^ (2 * c + 54) := by
-          have hrs' := abs_le.1 hrs
-          have ha : (2 : ℝ) ^ (2 * c + 53) = 2 ^ (2 * c + 54) / 2 := by
-            rw [show (2 * c + 54 : ℤ) = (2 * c + 53) + 1 by ring, zpow_add_one₀ (by norm_num)]; ring
-          have hb : (2 : ℝ) ^ (2 * c + 106) / 2 ^ 104 = 2 ^ (2 * c + 2) := by
-            rw [show (2 : ℝ) ^ 104 = 2 ^ (104 : ℤ) by norm_num, ← zpow_sub₀ (by norm_num)]; congr 1; ring
-          have hc' : (2 : ℝ) ^ (2 * c + 2) < 2 ^ (2 * c + 53) := zpow_lt_zpow_right₀ (by norm_num) (by omega)
-          linarith only [hrs'.2, hclose, abs_le.1 hclose, ha, hb, hc']
-        have h2 : (2 : ℝ) ^ (2 * c + 106) + 2 ^ (2 * c + 54) = ((2 ^ 52 + 1 : ℤ) : ℝ) * 2 ^ (2 * c + 106 - 52) := by
-          have h52 : ((2 ^ 52 + 1 : ℤ) : ℝ) = (2 : ℝ) ^ (52 : ℤ) + 1 := by norm_num
-          rw [h52, show (2 * c + 106 - 52 : ℤ) = 2 * c + 54 by ring,
-            add_mul, ← zpow_add₀ (by norm_num), one_mul]
-          congr 2; ring
-        rw [hk, h2] at h1
-        have : (k : ℝ) < (2 ^ 52 + 1 : ℤ) := lt_of_mul_lt_mul_right h1 (two_zpow_pos _).le
-        have : k < 2 ^ 52 + 1 := by exact_mod_cast this
-        omega
-      have hkeq : k = 2 ^ 52 := by omega
-      rw [hk, hkeq, show ((2 ^ 52 : ℤ) : ℝ) = (2 : ℝ) ^ (52 : ℤ) by norm_num, ← zpow_add₀ (by norm_num)]
-      congr 1; ring
-    have hg53 : OnGrid ((2 : ℝ) ^ (c + 53)) := by
-      simpa using onGrid_of_int 1 (c + 53) (by norm_num) (by omega)
-    rw [hgt_sv, h2c106, Real.sqrt_sq (two_zpow_pos _).le, roundAt_of_onGrid hg53]
-    linarith only [h2cp]
-  have hrt_ge : (2 : ℝ) ^ (c + 53) ≤ Model.roundAt fmt (Real.sqrt sv) := by
-    have hg53 : OnGrid ((2 : ℝ) ^ (c + 53)) := by
-      simpa using onGrid_of_int 1 (c + 53) (by norm_num) (by omega)
-    rw [← roundAt_of_onGrid hg53]
-    exact Model.roundAt_mono fmt hsq_ge
-  have hh_close : (2 : ℝ) ^ (c + 53) - 2 ^ c / 2 ≤ h := by
-    by_contra hlt4; push Not at hlt4
-    have h1 := pow_lt_pow_left₀ hlt4 hh0.le (show 2 ≠ 0 by norm_num)
-    rw [hhS] at h1
-    have h2 : ((2 : ℝ) ^ (c + 53) - 2 ^ c / 2) ^ 2 ≤ (2 : ℝ) ^ (2 * c + 106) * (1 - 2 / 2 ^ 104) := by
-      rw [h2c106, h2c53]
-      nlinarith only [mul_pos h2cp h2cp]
-    linarith only [h1, h2, hS_ge]
-  rw [huc, abs_le]; constructor <;> linarith only [hrt_ge, hrt_ub, hh_close, hlt, h2cp]
+  rw [p0_pow hc_lo vs hzlt (by rw [e106]; linarith only [bre'.2, hS_ub]),
+    show (2 : ℝ) ^ (2 * c + 106) = (2 ^ (c + 53)) ^ 2 by
+      rw [← zpow_natCast, ← zpow_mul]; congr 1; ring,
+    Real.sqrt_sq (two_zpow_pos _).le,
+    roundAt_of_onGrid (by simpa using onGrid_of_int 1 (c + 53) (by norm_num) (by omega)), huc,
+    show (2 : ℝ) ^ (c + 53) = 2 ^ 53 * 2 ^ c by
+      rw [show (2 : ℝ) ^ 53 = 2 ^ (53 : ℤ) by norm_num, ← zpow_add₀ (by norm_num), add_comm],
+    abs_of_pos (by linarith only [hlt])]
+  have := p0_case3 hh0 hhS hP (by rw [← e106]; linarith only [hzlt, bre'.2])
+  linarith only [this, hP]
 
 /-! ## The `hypot_p0` model and MathriIR program -/
 
@@ -444,30 +443,28 @@ private theorem p0Body_eval (nf : Bool) (X Y : Binary64) (c : Bool) (ay ax y x :
     (p0Body nf).evalP (fun w => ExecFloat.Binary.ofNatBits w)
       (.cons Y (.cons X (.cons c (.cons ay (.cons ax (.cons y (.cons x .nil))))))) =
     p0Ker nf X Y := by
-  cases nf
-  · simp only [p0Body, Exp.evalP, Env.get, sqErrIR, p0Ker, sqR, sqE, sqEW, sqErr]
-  · simp only [p0Body, Exp.evalP, Env.get, sqErrIR]
-    rw [dkCall_eval (ρ := _) _ _ rfl, dkCall_eval (ρ := _) _ _ rfl]
-    simp only [Exp.evalP, Env.get, p0Ker, sqR, sqE, sqEW, sqErr]
+  unfold p0Body
+  refine note_step (note_step (let_step (v := X * X) rfl ?_))
+  refine let_step (v := Y * Y) rfl ?_
+  refine let_step (v := sqR X Y) rfl ?_
+  refine let_step (v := sqE nf X Y) (sqE_eval nf rfl rfl rfl rfl rfl) ?_
+  simp only [Exp.evalP, Env.get, p0Ker]
 
 private theorem p0Fn_run (nf : Bool) (name : String) : (p0Fn nf name).run = hypotP0 nf := by
   funext x y
-  unfold Fn2D.run p0Fn p0IR hypotP0 Exp.eval
-  simp only [Exp.evalP, Env.get]
-  let ρ : Env [.f64, .f64, .bool, .f64, .f64, .f64, .f64] :=
-    .cons (if decide (absW x < absW y) = true then absW x else absW y)
-      (.cons (if decide (absW x < absW y) = true then absW y else absW x)
-        (.cons (decide (absW x < absW y))
-          (.cons (absW y) (.cons (absW x) (.cons y (.cons x .nil))))))
-  change (if decide ((if decide (absW x < absW y) = true then absW y else absW x) <
-      ExecFloat.Binary.ofNatBits w2p400) = true then
-    if decide (ExecFloat.Binary.ofNatBits w2m400 <
-        (if decide (absW x < absW y) = true then absW x else absW y)) = true then
-      (p0Body nf).evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ
-    else (crSlowCall nf (v# 6) (v# 5)).evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ
-  else (crSlowCall nf (v# 6) (v# 5)).evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ) = _
-  rw [p0Body_eval, crSlowCall_eval]
-  simp only [ρ, Exp.evalP, Env.get, decide_eq_true_eq]
+  show (p0IR nf).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil)) =
+    if (if absW x < absW y then absW y else absW x) < ExecFloat.Binary.ofNatBits w2p400 then
+      if ExecFloat.Binary.ofNatBits w2m400 < (if absW x < absW y then absW x else absW y) then
+        p0Ker nf (if absW x < absW y then absW y else absW x) (if absW x < absW y then absW x else absW y)
+      else hypotCR nf x y
+    else hypotCR nf x y
+  unfold p0IR
+  refine note_step (let_step (v := absW x) rfl (let_step (v := absW y) rfl ?_))
+  refine let_step (v := decide (absW x < absW y)) rfl ?_
+  refine let_step (v := if absW x < absW y then absW y else absW x) (ite_step rfl rfl rfl) ?_
+  refine let_step (v := if absW x < absW y then absW x else absW y) (ite_step rfl rfl rfl) ?_
+  exact note_step (ite_step rfl (ite_step rfl (p0Body_eval nf _ _ _ _ _ _ _) (crSlowCall_eval nf _ _ _))
+    (crSlowCall_eval nf _ _ _))
 
 theorem p0Fn_spec (nf : Bool) (name : String) : HypotSpec64 (p0Fn nf name).run 0 := by
   rw [p0Fn_run]; exact hypotP0_spec nf

@@ -168,7 +168,7 @@ def shellEIR (W : T64Words) (kerIR : Ker64IR) : Exp [.f64] .f64 :=
       .ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
       (.ite (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.ult (v# 1) (.word Exp10.wHiT64))
           (.ult (v# 0) (.word wM54)))
-        (.let_ "" (v# 2) (.unpack (names := ["th", "fl", "sb"]) kerIR mainEIR))
+        (.let_ "x" (v# 2) (.unpack (names := ["th", "fl", "sb"]) kerIR mainEIR))
         (.note (.rem "Outside: overflow to +inf, or -1.") <|
           .ite (.ult (v# 1) (.word 0x8000000000000000#64))
           (.flag .overflow (.f64 0x7fe0000000000000) (.ofBits64 (.word 0x7ff0000000000000#64)))

@@ -117,7 +117,7 @@ def cpLogFIR {Γ : List Ty} (W : CPWords) : Exp (.f64 :: Γ) .f64 :=
       (.ofBits64 (.table "" W.LH (.and (.trunc (.shr (v# 2) 45)) (.word 127#32)))))
     (.add64 (.fma64 (v# 0) (.f64 W.wL2L)
         (.ofBits64 (.table "" W.LL (.and (.trunc (.shr (v# 2) 45)) (.word 127#32)))))
-      (.let_ "" (v# 1) (cpSFIR W))))))
+      (.let_ "r" (v# 1) (cpSFIR W))))))
 
 /-- The kernel `L(arg(|x|))` with FMA, with `ax` in `v# 0`. -/
 def cpKerFIR {Γ : List Ty} (W : CPWords) (arg : Exp (.f64 :: .u32 :: Γ) .f64) :
@@ -165,7 +165,7 @@ def cpAcoshFIR (W : CPWords) (E : List (Nat × Nat)) (H : ExHash) : Exp [.f32] .
   .note (.rem "+ u), rounded once. The domain is positive, so the word of x serves as ax and") <|
   .note (.rem "ux.") <|
   .let_ "ux" (.bits (v# 0))
-  (.let_ "" (v# 0)
+  (.let_ "ax" (v# 0)
   (.ite (.ult (.isub (v# 0) (.word 0x3f800001#32)) (.word 0x3fffffff#32))
     (cpExcSIR H E (.rnd (cpKerFIR W cpArgAcIR)))
     (.note (.rem "\nx = 1 gives +0; x = +inf gives +inf; x < 1 or NaN: quiet NaN, raising") <|

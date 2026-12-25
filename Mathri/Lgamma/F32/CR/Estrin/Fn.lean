@@ -90,7 +90,7 @@ def lgFastG (M S : ℕ) (T U : List (BitVec 64)) (Q : List ℕ) : Exp PoleCtx .f
   .let_ "w" (.bits (.ite (.lt (v# 2) (.f32 S)) (.abs (v# 0)) (.ofBits (.word 0x3f800000#32)))) <|
   -- [w, t, i, s, x]
   .note (.rem "h = x - (s - M) is the offset in the cell.") <|
-  .let_ "L" (.let_ "" (v# 2) (.let_ "h" (.ext (.sub (v# 5) (.sub (v# 4) (.f32 M)))) (est12IR T))) <|
+  .let_ "L" (.let_ "i" (v# 2) (.let_ "h" (.ext (.sub (v# 5) (.sub (v# 4) (.f32 M)))) (est12IR T))) <|
   .rnd (lgOutIR 0x40ce0000#32 0x3f320000#32 0x4330000000000000#64 0x4330000000000100 U Q)
 
 theorem lgFastG_evalP (M S : ℕ) (T U : List (BitVec 64)) (Q : List ℕ) (pool : Nat → Binary32)

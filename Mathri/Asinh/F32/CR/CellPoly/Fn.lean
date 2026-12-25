@@ -198,7 +198,7 @@ def cpLogIR {Γ : List Ty} (W : CPWords) : Exp (.f64 :: Γ) .f64 :=
       (.ofBits64 (.table "" W.LH (.and (.trunc (.shr (v# 2) 45)) (.word 127#32)))))
     (.add64 (.add64 (.mul64 (v# 0) (.f64 W.wL2L))
         (.ofBits64 (.table "" W.LL (.and (.trunc (.shr (v# 2) 45)) (.word 127#32)))))
-      (.add64 (v# 1) (.let_ "" (v# 1) (cpPolyIR W)))))))
+      (.add64 (v# 1) (.let_ "r" (v# 1) (cpPolyIR W)))))))
 
 /-- The exceptions with the sign of `x`: with `ax` in `v# 0` and `ux` in `v# 1`, the key at the
 slot of `ax`, and if it is `ax`, `rnd(±z)` for the `z` at that slot. -/
@@ -287,7 +287,7 @@ def cpAcoshIR (W : CPWords) (E : List (Nat × Nat)) (H : ExHash) : Exp [.f32] .f
   .note (.rem "and ux.") <|
   .let_ "ux" (.bits (v# 0))
   -- [ux, ux, x]
-  (.let_ "" (v# 0)
+  (.let_ "ax" (v# 0)
   (.ite (.ult (.isub (v# 0) (.word 0x3f800001#32)) (.word 0x3fffffff#32))
     (cpExcSIR H E (.rnd (cpKerIR W cpArgAcIR)))
     (.note (.rem "\nx = 1 gives +0; x = +inf gives +inf; x < 1 or NaN: quiet NaN, raising") <|

@@ -366,8 +366,8 @@ def tanPairIR (ws : List (BitVec 64)) {Γ : List Ty} :
    .let_ "idx" (.shl (v# 11) 2)
   -- [idx(0), rr(1), st(2), pcs(3), ne(4), n(5), me(6), m(7), ze(8), z(9), rl(10), rh(11), i(12)]
   (.unpack (names := ["sh", "sl"])
-    (.let_ "" (v# 11) (.let_ "" (v# 11) (.let_ "" (v# 11) (.let_ "" (v# 11) (.let_ "" (v# 9)
-    (.let_ "" (v# 8) (.let_ "" (v# 8) (.let_ "" (v# 8)
+    (.let_ "rh" (v# 11) (.let_ "rl" (v# 11) (.let_ "z" (v# 11) (.let_ "ze" (v# 11) (.let_ "n" (v# 9)
+    (.let_ "pcs" (v# 8) (.let_ "st" (v# 8) (.let_ "rr" (v# 8)
       (.let_ "sh" (.ofBits64 (.table "" ws (v# 8)))
       (.let_ "sl" (.ofBits64 (.table "" ws (.iadd (v# 9) (.word (1#32)))))
       (.let_ "ch" (.ofBits64 (.table "" ws (.iadd (v# 10) (.word (2#32)))))
@@ -381,8 +381,8 @@ def tanPairIR (ws : List (BitVec 64)) {Γ : List Ty} :
    .let_ "idx2" (.shl (.iadd (v# 14) (.word 64#32)) 2)
   -- [idx2(0), sl(1), sh(2), idx(3), rr(4), st(5), pcs(6), ne(7), n(8), me(9), m(10), ze(11), z(12), rl(13), rh(14), i(15)]
   (.unpack (names := ["ch", "cl"])
-    (.let_ "" (v# 14) (.let_ "" (v# 14) (.let_ "" (v# 14) (.let_ "" (v# 14) (.let_ "" (v# 12)
-    (.let_ "" (v# 11) (.let_ "" (v# 11) (.let_ "" (v# 11)
+    (.let_ "rh" (v# 14) (.let_ "rl" (v# 14) (.let_ "z" (v# 14) (.let_ "ze" (v# 14) (.let_ "n" (v# 12)
+    (.let_ "pcs" (v# 11) (.let_ "st" (v# 11) (.let_ "rr" (v# 11)
       (.let_ "sh" (.ofBits64 (.table "" ws (.iadd (v# 11) (.word (2#32)))))
       (.let_ "sl" (.ofBits64 (.table "" ws (.iadd (v# 12) (.word (3#32)))))
       (.let_ "ch" (.ofBits64 (.xor (.table "" ws (v# 13)) (.word 0x8000000000000000#64)))
@@ -442,8 +442,8 @@ def tanKerIR (ws : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32 
   (.note (.rem "\nsin(a + r): the table row of i.") <|
    .let_ "idx" (.shl (v# 11) 2)
   (.unpack (names := ["sh", "sl"])
-    (.let_ "" (v# 11) (.let_ "" (v# 11) (.let_ "" (v# 11) (.let_ "" (v# 11) (.let_ "" (v# 9)
-    (.let_ "" (v# 8) (.let_ "" (v# 8) (.let_ "" (v# 8)
+    (.let_ "rh" (v# 11) (.let_ "rl" (v# 11) (.let_ "z" (v# 11) (.let_ "ze" (v# 11) (.let_ "n" (v# 9)
+    (.let_ "pcs" (v# 8) (.let_ "st" (v# 8) (.let_ "rr" (v# 8)
       (.let_ "sh" (.ofBits64 (.table "" ws (v# 8)))
       (.let_ "sl" (.ofBits64 (.table "" ws (.iadd (v# 9) (.word (1#32)))))
       (.let_ "ch" (.ofBits64 (.table "" ws (.iadd (v# 10) (.word (2#32)))))
@@ -452,8 +452,8 @@ def tanKerIR (ws : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32 
   (.note (.rem "\ncos(a + r) = sin(a + pi/2 + r): the table entry i + 64.") <|
    .let_ "idx2" (.shl (.iadd (v# 14) (.word 64#32)) 2)
   (.unpack (names := ["ch", "cl"])
-    (.let_ "" (v# 14) (.let_ "" (v# 14) (.let_ "" (v# 14) (.let_ "" (v# 14) (.let_ "" (v# 12)
-    (.let_ "" (v# 11) (.let_ "" (v# 11) (.let_ "" (v# 11)
+    (.let_ "rh" (v# 14) (.let_ "rl" (v# 14) (.let_ "z" (v# 14) (.let_ "ze" (v# 14) (.let_ "n" (v# 12)
+    (.let_ "pcs" (v# 11) (.let_ "st" (v# 11) (.let_ "rr" (v# 11)
       (.let_ "sh" (.ofBits64 (.table "" ws (v# 8)))
       (.let_ "sl" (.ofBits64 (.table "" ws (.iadd (v# 9) (.word (1#32)))))
       (.let_ "ch" (.ofBits64 (.table "" ws (.iadd (v# 10) (.word (2#32)))))

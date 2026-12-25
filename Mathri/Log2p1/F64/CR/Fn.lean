@@ -80,7 +80,7 @@ noncomputable def lpCRF (nf : Bool) (W : L64Words) (D : L64AccData) : Binary64 �
 
 /-- The small accurate path as the cold C function `log2p1_accurate_small`, on `[ax, ux, x]`. -/
 def lpAccSCall (C : List ℕ) : Exp [.u64, .u64, .f64] .f64 :=
-  .call (ps := [.u64]) "log2p1_accurate_small" .cold (accSIR C [.u64]) (.tcons (v# 1) .tnil)
+  .call (ps := [.u64]) (params := ["ux"]) "log2p1_accurate_small" .cold (accSIR C [.u64]) (.tcons (v# 1) .tnil)
 
 /-- The tiny arm, `|x| < 2^-60`, on `[ax, ux, x]`. -/
 def lpCRTinyIR (C : List ℕ) : Exp [.u64, .u64, .f64] .f64 :=
@@ -109,20 +109,20 @@ def lpCRSmallIR (nf : Bool) (C : List ℕ) : Exp [.u64, .u64, .f64] .f64 :=
   -- [ub, lb, err, l, t, e, h, ax, ux, x]
   (.let_ "ub" (.add64 (v# 5) (.add64 (v# 2) (v# 1)))
   (.ite (.ult (.word 0#64) (.xor (.bits64 (v# 1)) (.bits64 (v# 0))))
-    (.call (ps := [.u64]) "log2p1_accurate_small" .cold (accSIR C [.u64]) (.tcons (v# 8) .tnil))
+    (.call (ps := [.u64]) (params := ["ux"]) "log2p1_accurate_small" .cold (accSIR C [.u64]) (.tcons (v# 8) .tnil))
     (v# 1))))))))
 
 /-- The main arm, `|x| ≥ 2^-25`, on `[ax, ux, x]`. -/
 def lpCRMainIR (nf : Bool) (W : L64Words) (D : L64AccData) : Exp [.u64, .u64, .f64] .f64 :=
   -- [x, ax, ux, x], then [ax, x, ax, ux, x]
-  .let_ "x" (v# 2) (.let_ "" (v# 1)
+  .let_ "x" (v# 2) (.let_ "ax" (v# 1)
   -- [T, X, ax, x, ax, ux, x]
   (.note (.rem "1 + x = X + T exactly (X rounded, T the error).") <|
    .unpack (names := ["X", "T"]) Mathri.Log1p.log1pTIR
   -- [c, T, X, …], [a, c, T, X, …], [X, a, c, T, X, …]
   (.note (.rem "c = T/X (0 from |x| >= 2^1022, where T/X would underflow).") <|
    .let_ "c" (.div64 (.ite (.ult (v# 2) (.word 0x7fd0000000000000#64)) (v# 0) (.f64 wZero64)) (v# 1))
-  (.let_ "a" (.f64 w1024) (.let_ "" (v# 3)
+  (.let_ "a" (.f64 w1024) (.let_ "X" (v# 3)
   -- [l, h, X, a, c, T, X, ax, x, ax, ux, x]
   (.note (.rem "\n(h, l) ~ log2(X), from the kernel of log2.") <|
    .unpack (names := ["h", "l"]) (l64KerNIR nf W)
@@ -139,7 +139,7 @@ def lpCRMainIR (nf : Bool) (W : L64Words) (D : L64AccData) : Exp [.u64, .u64, .f
   (.ite (.ult (.word 0#64) (.xor (.bits64 (v# 1)) (.bits64 (v# 0))))
     (.note (.rem "Undecided: small accurate path below 2^-8, else the main one.") <|
      .ite (.ult (v# 11) (.word 0x3f70000000000000#64))
-      (.call (ps := [.u64]) "log2p1_accurate_small" .cold (accSIR D.C [.u64]) (.tcons (v# 14) .tnil))
+      (.call (ps := [.u64]) (params := ["ux"]) "log2p1_accurate_small" .cold (accSIR D.C [.u64]) (.tcons (v# 14) .tnil))
       (.call (ps := [.u64, .u64]) (params := ["wT", "wX"]) "log2p1_accurate" .cold (accMIR D [.u64, .u64])
         (.tcons (.bits64 (v# 9)) (.tcons (.bits64 (v# 6)) .tnil))))
     (v# 1))))))))))))

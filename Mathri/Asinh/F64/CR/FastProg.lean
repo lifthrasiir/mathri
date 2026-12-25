@@ -68,9 +68,7 @@ theorem fsLog_spec {X T : Binary64} {Z : ℝ} (h : FsArg X T Z) (hZ0 : 0 < Z)
     have h2 := zpow_le_zpow_right₀ (by norm_num : (1 : ℝ) ≤ 2) (by norm_num : (-1022 : ℤ) ≤ -60)
     rw [show (2 : ℝ) ^ (-60 : ℤ) = 1 / 2 ^ 60 by norm_num] at h2
     exact h2.trans h.h0
-  have h1 : val X ≤ 2 ^ (1020 : ℤ) :=
-    h.h1.trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num))
-  exact lfDD_spec Mathri.Log.F64.CR.FastDDData.tab3 Mathri.Log.F64.CR.FastDDData.poly3 le_rfl h.fX h.fT h0 h1
+  exact lfDD_spec Mathri.Log.F64.CR.FastDDData.tab3 Mathri.Log.F64.CR.FastDDData.poly3 le_rfl h.fX h.fT h0 h.h1
     (by have := h.hT; push_cast; exact this) hY
     ((fsArg_log h hZ0).trans (by linarith only [hY])) ht
 

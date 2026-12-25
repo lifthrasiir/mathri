@@ -1,12 +1,12 @@
 /-
 `mathri_rsqrt_cr` (docs/rsqrt.md): the binary64 `rsqrt`, correctly rounded in every rounding
-mode, with no axiom: with FMA, a fast path in round-to-nearest before the integer program
-(`Mathri.Rsqrt.F64.fastFn_spec`); without, the integer program alone (`crNoFma`,
-`Mathri.Rsqrt.F64.fn_spec`).
+mode, with no axiom: a fast path in round-to-nearest before the integer program, with FMA
+(`Mathri.Rsqrt.F64.fastFn_spec`) and without (`crNoFma`, `Mathri.Rsqrt.F64.fastNFn_spec`).
 -/
 module
 
 public import Mathri.Rsqrt.F64.CR.FastSpec
+public import Mathri.Rsqrt.F64.CR.NoFma.Spec
 public import Mathri.Rsqrt.Promise
 
 @[expose] public section
@@ -26,13 +26,13 @@ def cr : CertifiedRsqrtCR where
   sound := Mathri.Rsqrt.F64.fastFn_cr
 
 /-- **The FMA-free `mathri_rsqrt_cr` is correctly rounded in every rounding mode**, with no axiom. -/
-theorem specNoFma (m : Mathri.IR.Mode) : RsqrtSpec64RM m (Mathri.Rsqrt.F64.fn.runM m) :=
-  Mathri.Rsqrt.F64.fn_spec m
+theorem specNoFma (m : Mathri.IR.Mode) : RsqrtSpec64RM m (Mathri.Rsqrt.F64.fastNFn.runM m) :=
+  Mathri.Rsqrt.F64.fastNFn_spec m
 
-/-- The FMA-free `mathri_rsqrt_cr`: the integer program. -/
+/-- The FMA-free `mathri_rsqrt_cr`. -/
 def crNoFma : CertifiedRsqrtCR where
-  fn := Mathri.Rsqrt.F64.fn
+  fn := Mathri.Rsqrt.F64.fastNFn
   theorem_ := "Mathri.Rsqrt.F64.CR.Gen.crNoFma"
-  sound := Mathri.Rsqrt.F64.fn_cr
+  sound := Mathri.Rsqrt.F64.fastNFn_cr
 
 end Mathri.Rsqrt.F64.CR.Gen

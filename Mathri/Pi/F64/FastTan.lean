@@ -53,7 +53,7 @@ def ppExactTanIR : Exp [.u32, .f64, .f64, .u64, .u64, .f64] .f64 :=
       (.ofBits64 (.iadd (.word 0x7ff0000000000000#64)
         (.shl (.zext (.and (.shr (v# 0) 7) (.word 1#32))) 63))))
 
-private theorem ppExactTanIR_eval (i : BitVec 32) (t128 kf : Binary64) (ax ux : BitVec 64)
+theorem ppExactTanIR_eval (i : BitVec 32) (t128 kf : Binary64) (ax ux : BitVec 64)
     (x : Binary64) :
     ppExactTanIR.evalP (fun w => ExecFloat.Binary.ofNatBits w)
       (.cons i (.cons t128 (.cons kf (.cons ax (.cons ux (.cons x .nil)))))) = ppExactTan ux i := by
@@ -62,7 +62,7 @@ private theorem ppExactTanIR_eval (i : BitVec 32) (t128 kf : Binary64) (ax ux : 
 
 /-- **The exact points**: at `x = n` the zero of sign `sign(x) xor (n mod 2)`, at `x = n + 1/2`
 the infinity of sign `n mod 2`. -/
-private theorem ppExactTan_spec {x t128 : Binary64} {i : BitVec 32} {K : ℤ}
+theorem ppExactTan_spec {x t128 : Binary64} {i : BitVec 32} {K : ℤ}
     (vt : val t128 = val x - (K : ℝ) / 128) (hidx : (i.toNat : ℤ) % 256 = K % 256)
     (htb : |val t128| ≤ 1 / 256) :
     (∀ n : ℤ, val x = n →

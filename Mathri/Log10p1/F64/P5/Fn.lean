@@ -46,7 +46,7 @@ def l10p1m64IR (K : Exp [.f64, .f64, .f64, .f64, .u64, .f64] .f64) (slow : Exp [
     (.let_ "c" (.div64 (v# 0) (v# 1))
     -- lx: [X, c, T, X, ax, x]
     (.note (.rem "lx ~ log(X), by the fast path of log.") <|
-     .let_ "lx" (.let_ "" (v# 2) K)
+     .let_ "lx" (.let_ "X" (v# 2) K)
     -- [lx, c, T, X, ax, x]
     (.mul64 (.add64 (v# 0) (v# 1)) (.f64 wInvLn10D))))))
     (.note (.rem "\nOtherwise log10p1_p0.") <| slow)

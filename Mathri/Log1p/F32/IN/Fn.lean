@@ -82,7 +82,7 @@ def lpInIR (W : CPWords) (E : List (Nat × Nat)) (H : ExHash) : Exp [.f32] (.tup
     -- [sw, fast, ax, ux, x], then [ux, sw, fast, ax, ux, x]
     (.note (.rem "sw: all ones for negative x, else zero.") <|
      .let_ "sw" (.isub (.word 0#32) (.shr (v# 2) 31))
-      (.let_ "" (v# 3) (lpSTailIR H E (lpKerIR W))))
+      (.let_ "ux" (v# 3) (lpSTailIR H E (lpKerIR W))))
     (.note (.rem "\n0 < |x| < 2^-25. For x = 2^-149 the result is [0, 2^-149]; else the ends of") <|
      .note (.rem "x*(1 -+ 2^-26), on the same side of the binary32 grid as log(1 + x).") <|
      .ite (.ult (.isub (v# 1) (.word 1#32)) (.word 0x32ffffff#32))

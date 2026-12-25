@@ -8,7 +8,9 @@ module
 
 public import Mathri.Log2.Promise
 public import Mathri.Log2.F32.CR.LK.Gen
+public import Mathri.Log2.F32.CR.LK.GenNoFma
 public import Mathri.Log2.F32.P1.Gen
+public import Mathri.Log2.F32.P5.Gen
 public import Mathri.Log2.F32.P6.Gen
 public import Mathri.Log2.F32.P16.Gen
 public import Mathri.Log2.F32.P19.Gen
@@ -47,6 +49,10 @@ theorem log2f_p1_any (m : Mathri.IR.Mode) :
     Log2Spec32 (P1.Gen.p1.fn.runAlt log2fFma.fn m) 1 :=
   log2f_alt P1.Gen.p1 log2fFma log2fFma_any (by decide) m
 
+theorem log2f_p5_any (m : Mathri.IR.Mode) :
+    Log2Spec32 (P5.Gen.p5.fn.runAlt log2fFma.fn m) 5 :=
+  log2f_alt P5.Gen.p5 log2fFma log2fFma_any (by decide) m
+
 theorem log2f_p6_any (m : Mathri.IR.Mode) :
     Log2Spec32 (P6.Gen.p6.fn.runAlt log2fFma.fn m) 6 :=
   log2f_alt P6.Gen.p6 log2fFma log2fFma_any (by decide) m
@@ -58,5 +64,31 @@ theorem log2f_p16_any (m : Mathri.IR.Mode) :
 theorem log2f_p19_any (m : Mathri.IR.Mode) :
     Log2Spec32 (P19.Gen.p19.fn.runAlt log2fFma.fn m) 19 :=
   log2f_alt P19.Gen.p19 log2fFma log2fFma_any (by decide) m
+
+/-! Without FMA. -/
+
+/-- `mathri_log2f_cr` without FMA as a `p0` program, as `log2fFma`. -/
+def log2fNoFma : CertifiedLog2f where
+  fn := CR.LK.GenNoFma.fn
+  p := 0
+  theorem_ := CR.LK.GenNoFma.cr.theorem_
+  sound := (funext CR.LK.GenNoFma.fn.runM_nearest :
+      CR.LK.GenNoFma.fn.runM .nearest = CR.LK.GenNoFma.fn.run) ▸
+    log2Spec32_of_RM (CR.LK.GenNoFma.spec .nearest)
+
+theorem log2fNoFma_any (m : Mathri.IR.Mode) : Log2Spec32 (log2fNoFma.fn.runM m) log2fNoFma.p :=
+  log2Spec32_of_RM (CR.LK.GenNoFma.spec m)
+
+theorem log2f_p6_nf_any (m : Mathri.IR.Mode) :
+    Log2Spec32 (P6.Gen.p6NoFma.fn.runAlt log2fNoFma.fn m) 6 :=
+  log2f_alt P6.Gen.p6NoFma log2fNoFma log2fNoFma_any (show (0 : ℤ) ≤ 6 by decide) m
+
+theorem log2f_p16_nf_any (m : Mathri.IR.Mode) :
+    Log2Spec32 (P16.Gen.p16NoFma.fn.runAlt log2fNoFma.fn m) 16 :=
+  log2f_alt P16.Gen.p16NoFma log2fNoFma log2fNoFma_any (show (0 : ℤ) ≤ 16 by decide) m
+
+theorem log2f_p19_nf_any (m : Mathri.IR.Mode) :
+    Log2Spec32 (P19.Gen.p19NoFma.fn.runAlt log2fNoFma.fn m) 19 :=
+  log2f_alt P19.Gen.p19NoFma log2fNoFma log2fNoFma_any (show (0 : ℤ) ≤ 19 by decide) m
 
 end Mathri.Log2.F32.CrAlt

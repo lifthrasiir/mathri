@@ -71,6 +71,23 @@ which would run the lanes one by one. -/
 def dirIR {Γ : List Ty} (x : Exp Γ .f64) : Exp Γ .f64 :=
   .call (ps := [.f64]) (params := ["x"]) "rsqrt_cr_dir" .dontCare rsIR (.tcons x .tnil)
 
+/-- The lets of the kernel on `x` below its word `w`, down to `tl` and `p`. -/
+def fastLetsIR {Γ : List Ty} {τ : Ty}
+    (tail : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .u64 :: .f64 :: Γ) τ) :
+    Exp (.u64 :: .f64 :: Γ) τ :=
+  -- t: [t, w, x]
+  .let_ "t" (.div64 (.f64 wOne64) (v# 1))
+  -- s: [s, t, w, x]
+  (.let_ "s" (.sqrt64 (v# 2))
+  -- p: [p, s, t, w, x]
+  (.let_ "p" (.mul64 (v# 0) (v# 1))
+  -- q: [q, p, s, t, w, x]
+  (.note (.rem "Correction tl = pe - p*q, with q = (s^2 - x)*t/2 + (t*x - 1), pe = s*t - p") <|
+   .let_ "q" (.fma64 (.fma64 (v# 1) (v# 1) (.neg64 (v# 4))) (.mul64 (.f64 wHalf) (v# 2))
+    (.fma64 (v# 2) (v# 4) (.f64 wNegOne)))
+  -- tl: [tl, q, p, s, t, w, x]
+  (.let_ "tl" (.fma64 (.neg64 (v# 1)) (v# 0) (.fma64 (v# 2) (v# 3) (.neg64 (v# 1)))) tail))))
+
 /-- The program. -/
 def rsFastIR : Exp [.f64] .f64 :=
   -- w: [w, x]
@@ -78,24 +95,13 @@ def rsFastIR : Exp [.f64] .f64 :=
   .let_ "w" (.bits64 (v# 0))
   (.ite (.expect (.ult (.isub (v# 0) (.word 0x07b0000000000000#64)) (.word 0x76c0000000000000#64)) true)
     (.ite (.expect .isRn true)
-      -- t: [t, w, x]
-      (.note (.rem "rsqrt(x) = sqrt(x)*(1/x): t = 1/x, s = sqrt(x), p = s*t")
-      (.let_ "t" (.div64 (.f64 wOne64) (v# 1))
-      -- s: [s, t, w, x]
-      (.let_ "s" (.sqrt64 (v# 2))
-      -- p: [p, s, t, w, x]
-      (.let_ "p" (.mul64 (v# 0) (v# 1))
-      -- q: [q, p, s, t, w, x]
-      (.note (.rem "Correction tl = pe - p*q, with q = (s^2 - x)*t/2 + (t*x - 1), pe = s*t - p")
-      (.let_ "q" (.fma64 (.fma64 (v# 1) (v# 1) (.neg64 (v# 4))) (.mul64 (.f64 wHalf) (v# 2))
-        (.fma64 (v# 2) (v# 4) (.f64 wNegOne)))
-      -- tl: [tl, q, p, s, t, w, x]
-      (.let_ "tl" (.fma64 (.neg64 (v# 1)) (v# 0) (.fma64 (v# 2) (v# 3) (.neg64 (v# 1))))
-      (.note (.rem "tl near a multiple of 2^49 (rounding boundary): cold call, else p + tl")
-      (.ite (.expect (.ult (.and (.iadd (.bits64 (v# 0)) (.word 1024#64)) (.word 0x1ffffffffffff#64))
+      (.note (.rem "rsqrt(x) = sqrt(x)*(1/x): t = 1/x, s = sqrt(x), p = s*t") <|
+       fastLetsIR
+      (.note (.rem "tl near a multiple of 2^49 (rounding boundary): cold call, else p + tl") <|
+       .ite (.expect (.ult (.and (.iadd (.bits64 (v# 0)) (.word 1024#64)) (.word 0x1ffffffffffff#64))
           (.word 2048#64)) false)
         (slowIR (v# 6))
-        (.add64 (v# 2) (v# 0)))))))))))
+        (.add64 (v# 2) (v# 0))))
       (dirIR (v# 1)))
     (slowIR (v# 1)))
 
@@ -107,7 +113,7 @@ private theorem slow_evalM (m : Mode) (x : Binary64) :
 
 /-- **The program in the mode `m` is its model.** -/
 theorem fastFn_runM (m : Mode) (x : Binary64) : fastFn.runM m x = rsFastF m x := by
-  unfold fastFn Fn1D.runM rsFastIR slowIR dirIR rsFastF
+  unfold fastFn Fn1D.runM rsFastIR fastLetsIR slowIR dirIR rsFastF
   simp only [Exp.evalM, Env.get, Env.pushT, decide_eq_true_eq]
   by_cases hm : m = .nearest
   · subst hm

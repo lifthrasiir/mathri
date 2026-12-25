@@ -2,7 +2,7 @@
 The output word of the accurate `lgamma` and its program in MathriIR.
 
 `gLgOut` is `Mathri.Lgamma.lgOut` on words, with the sign of `V`. `lgAccIR` is the engine
-(`Mathri.Lgamma.lgEngineIR`) followed by it: on the words `lt`, `lx`, `wt`, `r`, `w` on top of the
+(`Mathri.Lgamma.lgEngineC`) followed by it: on the words `lt`, `lx`, `wt`, `r`, `w` on top of the
 context it returns the pair of the sign of `log |Γ(x)|`'s approximation and the cell of its
 magnitude (`lgAccIR_eval`).
 -/
@@ -339,10 +339,11 @@ def lgFin (Γ : List Ty) (P : Gen (List ℕ × ℕ)) : Exp Γ LgOutTy :=
 
 /-- **The accurate path of `lgamma`** in MathriIR, on the words `lt`, `lx`, `wt`, `r`, `w` on top
 of the context: the sign word and the cell. -/
-def lgAccIR (D : PAccData) (Γ : List Ty) : Exp Γ LgOutTy := lgEngineIR D (lgFin Γ)
+def lgAccIR (D : PAccData) (Γ : List Ty) : Exp Γ LgOutTy :=
+  lgEngineC D (lgFin _ gEngIn)
 
 theorem lgAccIR_hasFail (D : PAccData) (Γ : List Ty) : (lgAccIR D Γ).hasFail = false := by
-  refine lgEngineIR_hasFail D _ fun P => ?_
+  refine lgEngineC_hasFail D _ ?_
   unfold lgFin
   rw [compileT_eq]
   refine compileI_nf _ _ _ _ (fun Γ' m σ => ?_) _ _ _ _
@@ -385,7 +386,10 @@ theorem lgAccIR_eval (pool : ℕ → Binary32) {D : PAccData} (hD : LgData D) {�
     (lgAccIR D Γ).evalP pool ρ =
       (ow (if decide ((lgV D w r wt).1 < 0) then 1 else 0),
         (ow (lgOut (lgV D w r wt).1 (lgV D w r wt).2), ())) := by
-  refine lgEngineIR_eval pool hD _ ρ hρ hin _ fun P hP => ?_
+  refine lgEngineC_eval pool hD _ ρ hρ hin _ fun ρ hP => ?_
+  generalize gEngIn = P at hP ⊢
+  clear hρ
+  generalize wordsCtx 9 Γ = Γ at ρ hP ⊢
   set V := (lgV D w r wt).1 with hVd
   set E := (lgV D w r wt).2 with hEd
   have hE : E < 2 ^ 12 := lgV_E D

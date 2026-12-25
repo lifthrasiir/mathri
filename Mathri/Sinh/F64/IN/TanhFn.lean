@@ -64,7 +64,7 @@ def thPolyInIR {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
       (.f64 wTC5)) (.f64 wTC3))
   -- [l, h3, z, a, …]
   (.let_ "l" (.mul64 (v# 2) (.mul64 (v# 1) (v# 0)))
-    (.let_ "" (v# 3) (.let_ "" (v# 1) (.let_ "err" (.mul64 (v# 0) (.f64 wEM11)) zStepWIR)))))
+    (.let_ "ah" (v# 3) (.let_ "al" (v# 1) (.let_ "err" (.mul64 (v# 0) (.f64 wEM11)) zStepWIR)))))
 
 /-- The polynomial path of `tanh_in` without FMA on `a` on top of the context. -/
 def nfThPolyInIR {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
@@ -75,7 +75,7 @@ def nfThPolyInIR {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   (.let_ "h3" nfThH3IR
   -- [l, h3, z, a, …]
   (.let_ "l" (.mul64 (v# 2) (.mul64 (v# 1) (v# 0)))
-    (.let_ "" (v# 3) (.let_ "" (v# 1) (.let_ "err" (.mul64 (v# 0) (.f64 wEM11)) zStepWIR)))))
+    (.let_ "ah" (v# 3) (.let_ "al" (v# 1) (.let_ "err" (.mul64 (v# 0) (.f64 wEM11)) zStepWIR)))))
 
 /-- The exp path of `tanh_in` on `a` on top of the context, with the quotient step `divIR` on
 `[dl, nl, dh, nh, …]`. -/
@@ -135,7 +135,7 @@ def nfThDivInIR {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64 :
   (.let_ "r" nfRemIR
   -- [l, r, q0, dl, nl, dh, nh, …]
   (.let_ "l" (.div64 (.add64 (v# 0) (.sub64 (v# 3) (.mul64 (v# 1) (v# 2)))) (v# 4))
-    (.let_ "" (v# 2) (.let_ "" (v# 1) (.let_ "err" (.f64 wE63) zStepWIR)))))
+    (.let_ "qh" (v# 2) (.let_ "ql" (v# 1) (.let_ "err" (.f64 wE63) zStepWIR)))))
 
 /-- The fast path of `tanh_in` on `[a, ax, ux, x]`. -/
 def thInFastIR (kerIR : Ker64IR) (poly : {Γ : List Ty} → Exp (.f64 :: Γ) .f64)
@@ -201,7 +201,7 @@ def thInAccIR (I : ℕ) (E : A64Data) (D : Mathri.Atan.ArcAccData) :
 def thInTinyIR : Exp [.u64, .u64, .f64] (.tup [.f64, .f64]) :=
   .note (.rem "|x| < 2^-26: tanh x lies just inside x, so the ends are x and its neighbour") <|
   .note (.rem "toward 0.") <|
-  .let_ "" (v# 2) (.let_ "unx" (.bits64 (.neg64 (v# 0))) endsSIR)
+  .let_ "c" (v# 2) (.let_ "unx" (.bits64 (.neg64 (v# 0))) endsSIR)
 
 /-- `tanh(±∞) = ±1`. -/
 def thInInfIR : Exp [.u64, .u64, .f64] (.tup [.f64, .f64]) :=

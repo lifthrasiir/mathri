@@ -21,6 +21,8 @@ public import Mathri.F32.Special
 import Mathri.F32.RoundUlp
 import Mathri.Exp2.F32.AnyMode.Spec
 import Mathri.F32.Cmp
+import Mathri.F32.Class
+import Mathri.F32.Sign
 import Mathri.F32.Bits
 import Mathri.F32.Word
 import Mathri.F32.Grid
@@ -48,7 +50,7 @@ def e2IRGC (hi lo : Nat) (body : Exp [.f32] .f32) : Exp [.f32] .f32 :=
 `|x|` below the word `fw`, where the caller knows it keeps the family's ends, and inside the
 shell elsewhere. -/
 def e2FnGC (fw hi lo : Nat) (f : Fn1) (fname name : String) : Fn1 :=
-  let c : Exp [.f32] .f32 := .call (ps := [.f32]) fname .hot f.body (.tcons (v# 0) .tnil)
+  let c : Exp [.f32] .f32 := .call (ps := [.f32]) (params := ["x"]) fname .hot f.body (.tcons (v# 0) .tnil)
   ⟨name, .note (.rem "|x| below the bound keeps off the overflow and") <|
     .note (.rem "underflow ends: call the program directly.") <|
     .ite (.ult (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 fw))) c
@@ -139,79 +141,117 @@ theorem e2FnGC_eq {fw hi lo : ℕ} {f : Fn1} {fname name : String} (m : Mode)
 
 `expm1`, `exp2m1` and `exp10m1` tend to `-1` below, where every rounding is within one ulp: their
 correctly rounded programs differ from the family's ends only above, by `MAX` for an overflow in
-round-down and round-toward-zero.
+round-down and round-toward-zero. They round no value below the overflow to `MAX`, so one comparison
+of the result tells:
 
-    |x| < fw (word):  body(x)
-    x finite:         x ≥ hi → +∞,  otherwise body(x)
-    x non-finite:     body(x)
+    y = body(x);  y = MAX → +∞,  otherwise y
 -/
 
-/-- The shell of the families with no lower end, around `fin`. -/
-def e2FGM (hi : Nat) (fin : Binary32 → Binary32) (x : Binary32) : Binary32 :=
-  if (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat <
-      (0x7f800000#32).toNat then
-    if x < (ExecFloat.Binary.ofNatBits hi : Binary32) then fin x
-    else ExecFloat.Binary.ofNatBits (0x7f800000#32).toNat
-  else fin x
+/-- The program `f` with `+∞` in place of the largest finite binary32. -/
+def e2FnGM (f : Fn1) (name : String) : Fn1 :=
+  ⟨name, .note (.rem "Overflow in every rounding mode: the largest finite value") <|
+    .note (.rem "is a result only in its place, so return +inf instead.") <|
+    .let_ "y" f.body
+    (.ite (.expect (.eq (.bits (v# 0)) (.word 0x7f7fffff#32)) false) (.ofBits (.word 0x7f800000#32)) (v# 0))⟩
 
-/-- The MathriIR of `e2FGM` around a binary32 program `body` of `x`. -/
-def e2IRGM (hi : Nat) (body : Exp [.f32] .f32) : Exp [.f32] .f32 :=
-  .note (.rem "Overflow from x >= hi for finite x; infinities") <|
-  .note (.rem "and NaN go to the body as they are.") <|
-  .ite (.ult (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
-    (.ite (.lt (v# 0) (.f32 hi)) body
-      (.flag .overflow (.f32 0x7f000000) (.ofBits (.word 0x7f800000#32))))
-    body
+theorem e2FnGM_runM (m : Mode) (f : Fn1) (name : String) (x : Binary32) :
+    (e2FnGM f name).runM m x =
+      if ExecFloat.Binary.toNatBits (f.runM m x) = 0x7f7fffff then F32.inf32 else f.runM m x := by
+  have e : (e2FnGM f name).runM m x =
+      if BitVec.ofNat 32 (ExecFloat.Binary.toNatBits (f.runM m x)) = 0x7f7fffff#32 then F32.inf32
+      else f.runM m x := by
+    unfold e2FnGM Fn1.runM
+    simp only [Exp.evalM, Env.get, decide_eq_true_eq]
+    rfl
+  have hw := F32.bits32_lt (f.runM m x)
+  rw [e]
+  refine if_congr ⟨fun h => ?_, fun h => by rw [h]⟩ rfl rfl
+  have := congrArg BitVec.toNat h
+  rwa [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hw] at this
 
-/-- The program `f` in the shell `e2FGM`, printed once as the C function `fname`, with
-`|x| < fw` (on the word) as the hot path. -/
-def e2FnGM (fw hi : Nat) (f : Fn1) (fname name : String) : Fn1 :=
-  let c : Exp [.f32] .f32 := .call (ps := [.f32]) fname .hot f.body (.tcons (v# 0) .tnil)
-  ⟨name, .note (.rem "|x| below the bound keeps off the overflow end: hot path.") <|
-    .ite (.ult (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 fw))) c
-    (e2IRGM hi c)⟩
+private theorem val_max {y : Binary32} (h : ExecFloat.Binary.toNatBits y = 0x7f7fffff) :
+    F32.Fin32 y ∧ F32.val y = F32.maxR := by
+  have hf : F32.Fin32 y := F32.fin_of_magword (by omega)
+  refine ⟨hf, ?_⟩
+  rw [← abs_of_nonneg ((F32.val_word_sign y hf).1 (by omega)), F32.abs_val_word hf (by omega), h,
+    F32.maxR, F32.posMax_eq]
+  norm_num [F32.wordAbs32]
 
-theorem e2FnGM_runM (m : Mode) (fw hi : Nat) (f : Fn1) (fname name : String) (x : Binary32) :
-    (e2FnGM fw hi f fname name).runM m x =
-      if (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat <
-          (BitVec.ofNat 32 fw).toNat
-      then f.runM m x else e2FGM hi (f.runM m) x := by
-  unfold e2FnGM Fn1.runM e2IRGM
-  simp only [Exp.evalM, Env.get, decide_eq_true_eq]
-  rfl
+private theorem word_max {y : Binary32} (hf : F32.Fin32 y) (h : F32.val y = F32.maxR) :
+    ExecFloat.Binary.toNatBits y = 0x7f7fffff := by
+  have hM : F32.maxR = F32.wordAbs32 0x7f7fffff := by
+    rw [F32.maxR, F32.posMax_eq]; norm_num [F32.wordAbs32]
+  have h0 : 0 < F32.maxR := by rw [F32.maxR, F32.posMax_eq]; positivity
+  have hw := F32.bits32_lt y
+  have hs : ExecFloat.Binary.toNatBits y < 2 ^ 31 := by
+    by_contra hc
+    exact absurd ((F32.val_word_sign y hf).2.1 (not_lt.1 hc)) (not_le.2 (h ▸ h0))
+  have ha : |F32.val y| = F32.wordAbs32 0x7f7fffff := by rw [h, abs_of_pos h0, hM]
+  obtain ⟨c1, -, c3⟩ := F32.word_cmp32 hf (c := 0x7f7fffff) (by norm_num)
+  rcases lt_trichotomy (ExecFloat.Binary.toNatBits y % 2 ^ 31) 0x7f7fffff with hl | he | hg
+  · exact absurd ha (c1 hl).ne
+  · omega
+  · exact absurd ha (c3 hg).ne'
 
-/-- **`e2FnGM` is `+∞` from `hi` up, and the program elsewhere**, when the hot path is below
-`hi`. -/
-theorem e2FnGM_eq {fw hi : ℕ} {f : Fn1} {fname name : String} (m : Mode)
-    (hfw : 2 ^ 23 ≤ fw) (hfw2 : fw ≤ 0x7f800000)
-    (hHf : F32.Fin32 (ExecFloat.Binary.ofNatBits hi : Binary32))
-    (hb : ∀ x : Binary32, F32.Fin32 x → |F32.val x| < F32.wordAbs32 fw →
-      F32.val x < F32.val (ExecFloat.Binary.ofNatBits hi : Binary32)) (x : Binary32) :
-    (e2FnGM fw hi f fname name).runM m x =
-      if F32.Fin32 x ∧ F32.val (ExecFloat.Binary.ofNatBits hi : Binary32) ≤ F32.val x
-      then F32.inf32 else f.runM m x := by
+/-- `e2FnGM` keeps a result that is NaN. -/
+theorem e2FnGM_nan {m : Mode} {f : Fn1} {name : String} {x : Binary32}
+    (h : ExecFloat.Binary.isNaN (f.runM m x) = true) : (e2FnGM f name).runM m x = f.runM m x := by
   rw [e2FnGM_runM]
-  by_cases h : (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat <
-      (BitVec.ofNat 32 fw).toNat
-  · obtain ⟨hx, ha⟩ := e2_hot hfw hfw2 h
-    have h1 := hb x hx ha
-    rw [ite_eq_left h, ite_eq_right (fun hc => absurd hc.2 (not_le.2 h1))]
-  · rw [ite_eq_right h]
-    unfold e2FGM
-    have hw := F32.bits32_lt x
-    have hinf : (0x7f800000#32).toNat = 0x7f800000 := rfl
-    rw [F32.word_abs_toNat _ hw, hinf]
-    by_cases hfx : F32.Fin32 x
-    · have hlt : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x7f800000 := by
-        have := (F32.fin_iff_word x).1 hfx; omega
-      rw [ite_eq_left hlt]
-      by_cases h2 : x < (ExecFloat.Binary.ofNatBits hi : Binary32)
-      · rw [ite_eq_left h2, ite_eq_right (fun hc => absurd ((F32.lt_iff hfx hHf).1 h2) (not_lt.2 hc.2))]
-      · rw [ite_eq_right h2, ite_eq_left ⟨hfx, not_lt.1 (fun hc => h2 ((F32.lt_iff hfx hHf).2 hc))⟩]
-        rfl
-    · have hlt : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x7f800000 := by
-        intro hc; exact hfx ((F32.fin_iff_word x).2 (by omega))
-      rw [ite_eq_right hlt, ite_eq_right (fun hc => hfx hc.1)]
+  refine ite_eq_right fun hc => ?_
+  have := Model.isFinite_eq_false_of_isNaN (x := ExecFloat.Binary.toModel (f.runM m x)) h
+  exact Bool.false_ne_true (this.symm.trans (val_max hc).1)
+
+/-- `e2FnGM` keeps a result that is not `MAX`. -/
+theorem e2FnGM_of_ne {m : Mode} {f : Fn1} {name : String} {x y : Binary32} (h : f.runM m x = y)
+    (hy : ExecFloat.Binary.toNatBits y ≠ 0x7f7fffff) : (e2FnGM f name).runM m x = y := by
+  rw [e2FnGM_runM, h]; exact ite_eq_right hy
+
+/-- `e2FnGM` keeps a zero. -/
+theorem e2FnGM_zero {m : Mode} {f : Fn1} {name : String} {x y : Binary32} (h : f.runM m x = y)
+    (hy : F32.val y = 0) : (e2FnGM f name).runM m x = y := by
+  refine e2FnGM_of_ne h fun hc => ?_
+  have h0 : 0 < F32.maxR := by rw [F32.maxR, F32.posMax_eq]; positivity
+  exact h0.ne' ((val_max hc).2.symm.trans hy)
+
+/-- **`e2FnGM` past the end**: a rounding of a value of at least `MAX` becomes `+∞`. -/
+theorem e2FnGM_top {m : Mode} {f : Fn1} {name : String} {x : Binary32} {v : ℝ}
+    (h : F32.IsRound m v (f.runM m x)) (hv : F32.maxR ≤ v) : (e2FnGM f name).runM m x = F32.inf32 := by
+  have hM : Model.roundAt F32.fmt F32.maxR m = F32.maxR := by
+    rw [F32.maxR, F32.posMax_eq]
+    exact Model.roundAt_of_genericFormat F32.fmt
+      ((F32.onGrid_iff _).2 ⟨16777215, 104, by norm_num, by norm_num, by norm_num⟩) _
+  have h0 : 0 < F32.maxR := by rw [F32.maxR, F32.posMax_eq]; positivity
+  have h1 : F32.maxR ≤ Model.roundAt F32.fmt v m := hM ▸ Model.roundAt_mono F32.fmt hv m
+  have hp := h0.trans_le h1
+  rw [e2FnGM_runM]
+  unfold F32.IsRound at h
+  split_ifs at h with c1 c2
+  · rw [abs_of_pos hp] at c1
+    exact ite_eq_left (word_max h.1 (h.2.1.trans (le_antisymm c1 h1)))
+  · exact ite_eq_left (word_max h.1 h.2)
+  · rw [h]; exact ite_self _
+
+/-- **`e2FnGM` below the end**: a rounding of a value of magnitude at most `2^128·(1 - 2^-21)` stays. -/
+theorem e2FnGM_main {m : Mode} {f : Fn1} {name : String} {x : Binary32} {v : ℝ}
+    (h : F32.IsRound m v (f.runM m x)) (hv : |v| ≤ 2 ^ 128 * (1 - 1 / 2 ^ 21)) :
+    (e2FnGM f name).runM m x = f.runM m x := by
+  have e : (2 : ℝ) ^ 128 * (1 - 1 / 2 ^ 21) = 2097151 * 2 ^ (107 : ℤ) := by norm_num
+  have hM : Model.roundAt F32.fmt (2097151 * 2 ^ (107 : ℤ)) m = 2097151 * 2 ^ (107 : ℤ) :=
+    Model.roundAt_of_genericFormat F32.fmt
+      ((F32.onGrid_iff _).2 ⟨2097151, 107, by norm_num, by norm_num, by norm_num⟩) _
+  have hN : Model.roundAt F32.fmt (-(2097151 * 2 ^ (107 : ℤ))) m = -(2097151 * 2 ^ (107 : ℤ)) :=
+    Model.roundAt_of_genericFormat F32.fmt
+      ((F32.onGrid_iff _).2 ⟨-2097151, 107, by norm_num, by norm_num, by norm_num⟩) _
+  rw [e] at hv
+  have h1 := hM ▸ Model.roundAt_mono F32.fmt (abs_le.1 hv).2 m
+  have h2 := hN ▸ Model.roundAt_mono F32.fmt (abs_le.1 hv).1 m
+  have hlt : (2097151 * 2 ^ (107 : ℤ) : ℝ) < F32.maxR := by
+    rw [F32.maxR, F32.posMax_eq]; norm_num
+  unfold F32.IsRound at h
+  rw [ite_eq_left ((abs_le.2 ⟨h2, h1⟩).trans hlt.le)] at h
+  rw [e2FnGM_runM]
+  refine ite_eq_right fun hc => ?_
+  exact absurd ((val_max hc).2.symm.trans h.2.1) (h1.trans_lt hlt).ne'
 
 /-- **The main range of a family with no lower end**: a function that rounds `g (val x)` in a mode on
 `x ≠ 0` and keeps `±0` is a finite binary32 within one ulp of `g (val x)`, where `g 0 = 0` and

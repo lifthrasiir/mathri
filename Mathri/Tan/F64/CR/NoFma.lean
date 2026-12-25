@@ -246,8 +246,8 @@ def nfTanPairIR (ws : List (BitVec 64)) {Γ : List Ty} :
   (.note (.rem "\nsin(a + r): the table row of i.") <|
    .let_ "idx" (.shl (v# 11) 2)
   (.unpack (names := ["sh", "sl"])
-    (.let_ "" (v# 11) (.let_ "" (v# 11) (.let_ "" (v# 11) (.let_ "" (v# 11) (.let_ "" (v# 9)
-    (.let_ "" (v# 8) (.let_ "" (v# 8) (.let_ "" (v# 8)
+    (.let_ "rh" (v# 11) (.let_ "rl" (v# 11) (.let_ "z" (v# 11) (.let_ "ze" (v# 11) (.let_ "n" (v# 9)
+    (.let_ "pcs" (v# 8) (.let_ "st" (v# 8) (.let_ "rr" (v# 8)
       (.let_ "sh" (.ofBits64 (.table "" ws (v# 8)))
       (.let_ "sl" (.ofBits64 (.table "" ws (.iadd (v# 9) (.word (1#32)))))
       (.let_ "ch" (.ofBits64 (.table "" ws (.iadd (v# 10) (.word (2#32)))))
@@ -257,8 +257,8 @@ def nfTanPairIR (ws : List (BitVec 64)) {Γ : List Ty} :
        "\ncos(a + r): entry i + 64, read from row i as (ch, cl, -sh, -sl).") <|
    .let_ "idx2" (.shl (.iadd (v# 14) (.word 64#32)) 2)
   (.unpack (names := ["ch", "cl"])
-    (.let_ "" (v# 14) (.let_ "" (v# 14) (.let_ "" (v# 14) (.let_ "" (v# 14) (.let_ "" (v# 12)
-    (.let_ "" (v# 11) (.let_ "" (v# 11) (.let_ "" (v# 11)
+    (.let_ "rh" (v# 14) (.let_ "rl" (v# 14) (.let_ "z" (v# 14) (.let_ "ze" (v# 14) (.let_ "n" (v# 12)
+    (.let_ "pcs" (v# 11) (.let_ "st" (v# 11) (.let_ "rr" (v# 11)
       (.let_ "sh" (.ofBits64 (.table "" ws (.iadd (v# 11) (.word (2#32)))))
       (.let_ "sl" (.ofBits64 (.table "" ws (.iadd (v# 12) (.word (3#32)))))
       (.let_ "ch" (.ofBits64 (.xor (.table "" ws (v# 13)) (.word 0x8000000000000000#64)))

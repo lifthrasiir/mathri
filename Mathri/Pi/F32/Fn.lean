@@ -69,7 +69,7 @@ def pfF (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 × BitVec 32)) (x : Bina
 def pfValIR {Γ : List Ty} (W : CRWords) : PiFn → Exp (.u32 :: .f64 :: Γ) .f64
   | .sin => crKerIR W
   | .cos => .note (.rem "cos(pi*a) is the sine a quarter turn on: index + 64.") <|
-      .let_ "" (v# 1) (.let_ "ic" (.iadd (v# 1) (.word 64#32)) (crKerIR W))
+      .let_ "t" (v# 1) (.let_ "ic" (.iadd (v# 1) (.word 64#32)) (crKerIR W))
   | .tan => tfQIR W
 
 theorem pfValIR_eval {Γ : List Ty} (pool : Nat → Binary32) (W : CRWords) (fn : PiFn)

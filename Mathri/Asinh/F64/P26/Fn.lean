@@ -1,11 +1,10 @@
 /-
-The binary64 `asinh_p26`, `acosh_p26` and `atanh_p26` as MathriIR programs, and their Lean models:
+The binary64 `asinh_p26` and `acosh_p26` as MathriIR programs, and their Lean models:
 single-word reductions, then the kernel `ln26` (`Mathri.Asinh.F64.P26.Kernel`):
 
     asinh:  a < 2^-13 → x;  a < 2^25 → ln26(a + √(a·a + 1), 1024);  else ln26(a, 1023)  (log 2a)
     acosh:  x < 2^25: u = x - 1, r = √(u·u + 2u), r < 2^-13 → r, else ln26(x + r, 1024);
             else ln26(x, 1023)                                                         (log 2x)
-    atanh:  a < 2^-13 → x;  ln26((1 + a)/(1 - a), 1024)/2
 
 The programs need FMA.
 -/
@@ -57,18 +56,11 @@ def acoshK26 (P : LQ64Words) (x : Binary64) : Binary64 :=
   if (F64.bits64 (acoshArg26 x).2.2).toNat < wTiny26 then (acoshArg26 x).2.2
   else ln26 P (acoshArg26 x).2.1 (acoshArg26 x).1
 
-/-- The kernel of `atanh_p26`, for `2^-13 ≤ a < 1`. -/
-def atanhK26 (P : LQ64Words) (a : Binary64) : Binary64 :=
-  ln26 P ((d64 wOne26 + a) / (d64 wOne26 - a)) (d64 wOff1024) * d64 wHalfP1
-
 /-- `asinh_p26`. -/
 def asinhP26F (P : LQ64Words) : Binary64 → Binary64 := asinhS wTiny26 (asinhK26 P)
 
 /-- `acosh_p26`. -/
 def acoshP26F (P : LQ64Words) : Binary64 → Binary64 := acoshS (acoshK26 P)
-
-/-- `atanh_p26`. -/
-def atanhP26F (P : LQ64Words) : Binary64 → Binary64 := atanhS wTiny26 (atanhK26 P)
 
 /-! ## The programs -/
 
@@ -102,7 +94,7 @@ def acoshArg26IR {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64, .f64]) :=
 /-- The kernel of `asinh_p26`, on `[a, …]`. -/
 def asinhK26IR (P : LQ64Words) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- [th, off, a, …] after the swap
-  .unpack (names := ["off", "th"]) asinhArg26IR (.let_ "" (v# 1) (.let_ "" (v# 1) (ln26IR P)))
+  .unpack (names := ["off", "th"]) asinhArg26IR (.let_ "off" (v# 1) (.let_ "th" (v# 1) (ln26IR P)))
 
 /-- The kernel of `acosh_p26`, on `[x, …]`. -/
 def acoshK26IR (P : LQ64Words) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
@@ -110,24 +102,13 @@ def acoshK26IR (P : LQ64Words) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   .unpack (names := ["off", "th", "r"]) acoshArg26IR
     (.note (.rem "x close to 1 (r < 2^-13): r itself is acosh(x) within the accuracy.") <|
      .ite (.ult (.bits64 (v# 0)) (.word (BitVec.ofNat 64 wTiny26))) (v# 0)
-      (.let_ "" (v# 2) (.let_ "" (v# 2) (ln26IR P))))
-
-/-- The kernel of `atanh_p26`, on `[a, …]`. -/
-def atanhK26IR (P : LQ64Words) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
-  .note (.rem "atanh(a) = log((1 + a)/(1 - a)) / 2.") <|
-  .mul64
-    (.let_ "th" (.div64 (.add64 (.f64 wOne26) (v# 0)) (.sub64 (.f64 wOne26) (v# 0)))
-      (.let_ "off" (.f64 wOff1024) (.let_ "" (v# 1) (ln26IR P))))
-    (.f64 wHalfP1)
+      (.let_ "off" (v# 2) (.let_ "th" (v# 2) (ln26IR P))))
 
 /-- `asinh_p26`. -/
 def asinhP26IR (P : LQ64Words) : Exp [.f64] .f64 := asinhSIR wTiny26 (asinhK26IR P)
 
 /-- `acosh_p26`. -/
 def acoshP26IR (P : LQ64Words) : Exp [.f64] .f64 := acoshSIR (acoshK26IR P)
-
-/-- `atanh_p26`. -/
-def atanhP26IR (P : LQ64Words) : Exp [.f64] .f64 := atanhSIR wTiny26 (atanhK26IR P)
 
 /-! ## The programs compute the models -/
 
@@ -158,10 +139,6 @@ private theorem acoshK26IR_eval (P : LQ64Words) (pool : Nat → Binary32) {Γ : 
     ln26IR_eval, acoshK26, decide_eq_true_eq, BitVec.toNat_ofNat]
   rfl
 
-private theorem atanhK26IR_eval (P : LQ64Words) (pool : Nat → Binary32) {Γ : List Ty}
-    (a : Binary64) (ρ : Env Γ) : (atanhK26IR P).evalP pool (.cons a ρ) = atanhK26 P a := by
-  simp only [atanhK26IR, atanhK26, Exp.evalP, Env.get, ln26IR_eval]
-
 theorem asinhP26IR_eval (P : LQ64Words) (x : Binary64) :
     (asinhP26IR P).eval (.cons x .nil) = asinhP26F P x :=
   asinhSIR_eval (by norm_num [wTiny26]) (fun pool a ρ => asinhK26IR_eval P pool a ρ) x
@@ -169,9 +146,5 @@ theorem asinhP26IR_eval (P : LQ64Words) (x : Binary64) :
 theorem acoshP26IR_eval (P : LQ64Words) (x : Binary64) :
     (acoshP26IR P).eval (.cons x .nil) = acoshP26F P x :=
   acoshSIR_eval (fun pool a ρ => acoshK26IR_eval P pool a ρ) x
-
-theorem atanhP26IR_eval (P : LQ64Words) (x : Binary64) :
-    (atanhP26IR P).eval (.cons x .nil) = atanhP26F P x :=
-  atanhSIR_eval (by norm_num [wTiny26]) (fun pool a ρ => atanhK26IR_eval P pool a ρ) x
 
 end Mathri.Asinh

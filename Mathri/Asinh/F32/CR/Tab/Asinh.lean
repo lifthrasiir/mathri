@@ -375,18 +375,18 @@ private theorem ratio {σ g y : ℝ} (hσ : σ = 1 ∨ σ = -1) :
   · rw [one_mul, one_mul]
   · rw [neg_one_mul, neg_one_mul, neg_div_neg_eq]
 
-/-- **The small arguments**: the arm gives the rounding of `F x` where `f x` is, for a function `F`
-near the polynomial with the coefficients `q1`, …, `q4`. -/
-theorem oddArm_isRound (m : Mode) {c1 c2 c3 c4 lo hi : Nat} {q1 q2 q3 q4 e : ℚ}
+/-- **The small arguments**: `r = oddM …` is near `F x`, for a function `F` near the polynomial with the
+coefficients `q1`, …, `q4`. -/
+theorem oddM_near (m : Mode) {c1 c2 c3 c4 : Nat} {q1 q2 q3 q4 e : ℚ}
     (h1 : cOK c1 q1 = true) (h2 : cOK c2 q2 = true) (h3 : cOK c3 q3 = true)
-    (h4 : cOK c4 q4 = true) (hlo : decodes lo (-e) = true) (hhi : decodes hi e = true)
-    (he1 : 1 / 2 ^ 46 ≤ e) (he2 : e ≤ 1 / 2 ^ 30) {F : ℝ → ℝ} {f : Binary32 → Binary32}
+    (h4 : cOK c4 q4 = true) (he1 : 1 / 2 ^ 46 ≤ e) {F : ℝ → ℝ}
     {x : Binary32} (hx : F32.Fin32 x) (lx : 1 / 2 ^ 12 ≤ |F32.val x|) (ux : |F32.val x| ≤ 1 / 16)
     (hF : |F32.val x + F32.val x ^ 3 * (q1 + q2 * F32.val x ^ 2 + q3 * F32.val x ^ 4 +
       q4 * F32.val x ^ 6) - F (F32.val x)| ≤ |F32.val x| * ((e : ℝ) * (3 / 4)))
-    (hP : |(q1 : ℝ) + q2 * F32.val x ^ 2 + q3 * F32.val x ^ 4 + q4 * F32.val x ^ 6| ≤ 1)
-    (hf : F32.IsRound m (F (F32.val x)) (f x)) :
-    F32.IsRound m (F (F32.val x)) (oddArm m c1 c2 c3 c4 lo hi f x) := by
+    (hP : |(q1 : ℝ) + q2 * F32.val x ^ 2 + q3 * F32.val x ^ 4 + q4 * F32.val x ^ 6| ≤ 1) :
+    Fin64 (oddM m c1 c2 c3 c4 (extM m x)) ∧ 1 / 2 ^ 13 ≤ |val (oddM m c1 c2 c3 c4 (extM m x))| ∧
+      |val (oddM m c1 c2 c3 c4 (extM m x))| ≤ 8 ∧
+      |F (F32.val x) / val (oddM m c1 c2 c3 c4 (extM m x)) - 1| ≤ (e : ℝ) - 1 / 2 ^ 50 := by
   obtain ⟨fX, vX⟩ := extM_spec m hx
   obtain ⟨fr, er⟩ := oddM_spec m h1 h2 h3 h4 fX (by rw [vX]; exact lx) (by rw [vX]; exact ux)
   rw [vX] at er
@@ -394,8 +394,6 @@ theorem oddArm_isRound (m : Mode) {c1 c2 c3 c4 lo hi : Nat} {q1 q2 q3 q4 e : ℚ
   set X := F32.val x
   have e1 : (1 : ℝ) / 2 ^ 46 ≤ e := by
     have := (Rat.cast_le (K := ℝ)).2 he1; push_cast at this; exact this
-  have e2 : (e : ℝ) ≤ 1 / 2 ^ 30 := by
-    have := (Rat.cast_le (K := ℝ)).2 he2; push_cast at this; exact this
   have x0 : 0 ≤ |X| := abs_nonneg X
   set T := X + X ^ 3 * ((q1 : ℝ) + q2 * X ^ 2 + q3 * X ^ 4 + q4 * X ^ 6) with hT
   have hTx : |T - X| ≤ |X| / 256 := by
@@ -416,6 +414,37 @@ theorem oddArm_isRound (m : Mode) {c1 c2 c3 c4 lo hi : Nat} {q1 q2 q3 q4 e : ℚ
   have r0 : 0 < |val r| := by linarith only [l1, lx, show (0 : ℝ) < 1 / 2 ^ 12 by norm_num]
   have rlo : 1 / 2 ^ 13 ≤ |val r| := by linarith only [l1, lx]
   have rhi : |val r| ≤ 8 := by linarith only [l2, ux]
+  refine ⟨fr, rlo, rhi, ?_⟩
+  have hr0 : val r ≠ 0 := abs_pos.1 r0
+  rw [div_sub_one hr0, abs_div, div_le_iff₀ r0, abs_sub_comm]
+  refine hrF.trans ?_
+  have k0 : 0 ≤ (e : ℝ) * (3 / 4) + 1 / 2 ^ 50 := by
+    linarith only [e1, show (0 : ℝ) < 1 / 2 ^ 46 by norm_num,
+      show (0 : ℝ) < 1 / 2 ^ 50 by norm_num]
+  refine (mul_le_mul_of_nonneg_right r1 k0).trans ?_
+  rw [show (|val r|) * (128 / 127) * ((e : ℝ) * (3 / 4) + 1 / 2 ^ 50) =
+    (128 / 127 * ((e : ℝ) * (3 / 4) + 1 / 2 ^ 50)) * (|val r|) by ring]
+  refine mul_le_mul_of_nonneg_right ?_ r0.le
+  linarith only [e1, show (1 : ℝ) / 2 ^ 46 = 16 * (1 / 2 ^ 50) by norm_num]
+
+/-- **The small arguments' arm**: it gives the rounding of `F x` where `f x` is, for a function `F`
+near the polynomial with the coefficients `q1`, …, `q4`. -/
+theorem oddArm_isRound (m : Mode) {c1 c2 c3 c4 lo hi : Nat} {q1 q2 q3 q4 e : ℚ}
+    (h1 : cOK c1 q1 = true) (h2 : cOK c2 q2 = true) (h3 : cOK c3 q3 = true)
+    (h4 : cOK c4 q4 = true) (hlo : decodes lo (-e) = true) (hhi : decodes hi e = true)
+    (he1 : 1 / 2 ^ 46 ≤ e) (he2 : e ≤ 1 / 2 ^ 30) {F : ℝ → ℝ} {f : Binary32 → Binary32}
+    {x : Binary32} (hx : F32.Fin32 x) (lx : 1 / 2 ^ 12 ≤ |F32.val x|) (ux : |F32.val x| ≤ 1 / 16)
+    (hF : |F32.val x + F32.val x ^ 3 * (q1 + q2 * F32.val x ^ 2 + q3 * F32.val x ^ 4 +
+      q4 * F32.val x ^ 6) - F (F32.val x)| ≤ |F32.val x| * ((e : ℝ) * (3 / 4)))
+    (hP : |(q1 : ℝ) + q2 * F32.val x ^ 2 + q3 * F32.val x ^ 4 + q4 * F32.val x ^ 6| ≤ 1)
+    (hf : F32.IsRound m (F (F32.val x)) (f x)) :
+    F32.IsRound m (F (F32.val x)) (oddArm m c1 c2 c3 c4 lo hi f x) := by
+  obtain ⟨fr, rlo, rhi, hv⟩ := oddM_near m h1 h2 h3 h4 he1 hx lx ux hF hP
+  set r := oddM m c1 c2 c3 c4 (extM m x)
+  have e1 : (1 : ℝ) / 2 ^ 46 ≤ e := by
+    have := (Rat.cast_le (K := ℝ)).2 he1; push_cast at this; exact this
+  have e2 : (e : ℝ) ≤ 1 / 2 ^ 30 := by
+    have := (Rat.cast_le (K := ℝ)).2 he2; push_cast at this; exact this
   have q30 : |((-e : ℚ) : ℝ)| ≤ 1 / 2 ^ 30 := by
     push_cast; rw [abs_neg, abs_of_nonneg (by linarith only [e1, show (0 : ℝ) < 1 / 2 ^ 46 by norm_num])]
     exact e2
@@ -423,22 +452,59 @@ theorem oddArm_isRound (m : Mode) {c1 c2 c3 c4 lo hi : Nat} {q1 q2 q3 q4 e : ℚ
     rw [abs_of_nonneg (by linarith only [e1, show (0 : ℝ) < 1 / 2 ^ 46 by norm_num])]; exact e2
   obtain ⟨fa, ea⟩ := upM_spec m hlo q30 fr rlo rhi
   obtain ⟨fb, eb⟩ := upM_spec m hhi q30' fr rlo rhi
-  have hv : |F X / val r - 1| ≤ (e : ℝ) - 1 / 2 ^ 50 := by
-    have hr0 : val r ≠ 0 := abs_pos.1 r0
-    rw [div_sub_one hr0, abs_div, div_le_iff₀ r0, abs_sub_comm]
-    refine hrF.trans ?_
-    have k0 : 0 ≤ (e : ℝ) * (3 / 4) + 1 / 2 ^ 50 := by
-      linarith only [e1, show (0 : ℝ) < 1 / 2 ^ 46 by norm_num,
-        show (0 : ℝ) < 1 / 2 ^ 50 by norm_num]
-    refine (mul_le_mul_of_nonneg_right r1 k0).trans ?_
-    rw [show (|val r|) * (128 / 127) * ((e : ℝ) * (3 / 4) + 1 / 2 ^ 50) =
-      (128 / 127 * ((e : ℝ) * (3 / 4) + 1 / 2 ^ 50)) * (|val r|) by ring]
-    refine mul_le_mul_of_nonneg_right ?_ r0.le
-    linarith only [e1, show (1 : ℝ) / 2 ^ 46 = 16 * (1 / 2 ^ 50) by norm_num]
   obtain ⟨v1, v2⟩ := abs_le.1 hv
   unfold oddArm
   exact eqOr_isRound m hf fa fb rlo rhi ea eb (by push_cast; linarith only [v1]) v2
     (q30.trans (by norm_num)) (q30'.trans (by norm_num))
+
+/-- What the arm of the small arguments of `asinhf` needs: `2^-12 ≤ |x| ≤ 1/16`, and Taylor's polynomial. -/
+theorem as_small {x : Binary32} (hx : F32.Fin32 x)
+    (h2 : ((F32.wordOf x &&& 0x7fffffff#32) - 0x39800000#32).toNat < (0x04000000#32).toNat) :
+    1 / 2 ^ 12 ≤ |F32.val x| ∧ |F32.val x| ≤ 1 / 16 ∧
+      |F32.val x + F32.val x ^ 3 * (((-1 / 6 : ℚ) : ℝ) + ((3 / 40 : ℚ) : ℝ) * F32.val x ^ 2 +
+        ((-5 / 112 : ℚ) : ℝ) * F32.val x ^ 4 + ((35 / 1152 : ℚ) : ℝ) * F32.val x ^ 6) -
+          Real.arsinh (F32.val x)| ≤ |F32.val x| * (((1 / 2 ^ 39 : ℚ) : ℝ) * (3 / 4)) ∧
+      |((-1 / 6 : ℚ) : ℝ) + ((3 / 40 : ℚ) : ℝ) * F32.val x ^ 2 + ((-5 / 112 : ℚ) : ℝ) * F32.val x ^ 4 +
+        ((35 / 1152 : ℚ) : ℝ) * F32.val x ^ 6| ≤ 1 := by
+  have ha := F32.ax_toNat x
+  rw [BitVec.toNat_sub, ha, show (0x39800000#32).toNat = 0x39800000 from rfl,
+    show (0x04000000#32).toNat = 0x04000000 from rfl] at h2
+  set w := ExecFloat.Binary.toNatBits x % 2 ^ 31 with hw
+  have hw31 : w < 2 ^ 31 := Nat.mod_lt _ (by norm_num)
+  have k1 : 0x39800000 ≤ w ∧ w < 0x3d800000 := by omega
+  have av := F32.abs_val_word hx (by omega)
+  rw [← hw] at av
+  have lx : 1 / 2 ^ 12 ≤ |F32.val x| := by
+    have e : F32.wordAbs32 0x39800000 = 1 / 2 ^ 12 := by unfold F32.wordAbs32; norm_num
+    rw [av, ← e]
+    rcases Nat.lt_or_ge 0x39800000 w with h | h
+    · exact (F32.wordAbs32_lt h).le
+    · rw [show w = 0x39800000 by omega]
+  have ux : |F32.val x| ≤ 1 / 16 := by
+    have e : F32.wordAbs32 0x3d800000 = 1 / 16 := by unfold F32.wordAbs32; norm_num
+    rw [av, ← e]; exact (F32.wordAbs32_lt k1.2).le
+  have x2 : F32.val x ^ 2 ≤ 1 / 256 := by
+    rw [← sq_abs]; exact (pow_le_pow_left₀ (abs_nonneg _) ux 2).trans (by norm_num)
+  have x20 : 0 ≤ F32.val x ^ 2 := sq_nonneg _
+  have x4 : F32.val x ^ 4 ≤ 1 := by
+    rw [show F32.val x ^ 4 = (F32.val x ^ 2) ^ 2 by ring]
+    exact pow_le_one₀ x20 (by linarith only [x2])
+  have x6 : F32.val x ^ 6 ≤ 1 := by
+    rw [show F32.val x ^ 6 = (F32.val x ^ 2) ^ 3 by ring]
+    exact pow_le_one₀ x20 (by linarith only [x2])
+  have x40 : 0 ≤ F32.val x ^ 4 := by positivity
+  have x60 : 0 ≤ F32.val x ^ 6 := by positivity
+  have x10 : F32.val x ^ 10 ≤ 1 / 2 ^ 40 := by
+    rw [show F32.val x ^ 10 = (F32.val x ^ 2) ^ 5 by ring]
+    exact (pow_le_pow_left₀ x20 x2 5).trans (by norm_num)
+  refine ⟨lx, ux, ?_, ?_⟩
+  · have t := arsinh_taylor ux
+    push_cast
+    refine t.trans ?_
+    refine mul_le_mul_of_nonneg_left (x10.trans ?_) (abs_nonneg _)
+    norm_num
+  · push_cast
+    rw [abs_le]; constructor <;> linarith only [x2, x20, x4, x6, x40, x60]
 
 /-- **The rounding of `arsinh x`** for `x ≠ 0`, where `f x` is. -/
 theorem asShell_isRound (m : Mode) {W : List (BitVec 64)} {t0 : List ℤ} {ts : List (List ℤ)}
@@ -475,48 +541,11 @@ theorem asShell_isRound (m : Mode) {W : List (BitVec 64)} {t0 : List ℤ} {ts : 
     · rw [hv, sub_le_iff_le_add, div_le_iff₀ gp]
       push_cast
       linarith only [g2, y1]
-  · have ha := F32.ax_toNat x
-    rw [BitVec.toNat_sub, ha, show (0x39800000#32).toNat = 0x39800000 from rfl,
-      show (0x04000000#32).toNat = 0x04000000 from rfl] at h2
-    set w := ExecFloat.Binary.toNatBits x % 2 ^ 31 with hw
-    have hw31 : w < 2 ^ 31 := Nat.mod_lt _ (by norm_num)
-    have k1 : 0x39800000 ≤ w ∧ w < 0x3d800000 := by omega
-    have av := F32.abs_val_word hx (by omega)
-    rw [← hw] at av
-    have lx : 1 / 2 ^ 12 ≤ |F32.val x| := by
-      have e : F32.wordAbs32 0x39800000 = 1 / 2 ^ 12 := by unfold F32.wordAbs32; norm_num
-      rw [av, ← e]
-      rcases Nat.lt_or_ge 0x39800000 w with h | h
-      · exact (F32.wordAbs32_lt h).le
-      · rw [show w = 0x39800000 by omega]
-    have ux : |F32.val x| ≤ 1 / 16 := by
-      have e : F32.wordAbs32 0x3d800000 = 1 / 16 := by unfold F32.wordAbs32; norm_num
-      rw [av, ← e]; exact (F32.wordAbs32_lt k1.2).le
-    have x2 : F32.val x ^ 2 ≤ 1 / 256 := by
-      rw [← sq_abs]; exact (pow_le_pow_left₀ (abs_nonneg _) ux 2).trans (by norm_num)
-    have x20 : 0 ≤ F32.val x ^ 2 := sq_nonneg _
-    have x4 : F32.val x ^ 4 ≤ 1 := by
-      rw [show F32.val x ^ 4 = (F32.val x ^ 2) ^ 2 by ring]
-      exact pow_le_one₀ x20 (by linarith only [x2])
-    have x6 : F32.val x ^ 6 ≤ 1 := by
-      rw [show F32.val x ^ 6 = (F32.val x ^ 2) ^ 3 by ring]
-      exact pow_le_one₀ x20 (by linarith only [x2])
-    have x40 : 0 ≤ F32.val x ^ 4 := by positivity
-    have x60 : 0 ≤ F32.val x ^ 6 := by positivity
-    have x10 : F32.val x ^ 10 ≤ 1 / 2 ^ 40 := by
-      rw [show F32.val x ^ 10 = (F32.val x ^ 2) ^ 5 by ring]
-      exact (pow_le_pow_left₀ x20 x2 5).trans (by norm_num)
-    refine oddArm_isRound m (q1 := -1 / 6) (q2 := 3 / 40) (q3 := -5 / 112) (q4 := 35 / 1152)
+  · obtain ⟨lx, ux, hF, hP⟩ := as_small hx h2
+    exact oddArm_isRound m (q1 := -1 / 6) (q2 := 3 / 40) (q3 := -5 / 112) (q4 := 35 / 1152)
       (e := 1 / 2 ^ 39) (F := Real.arsinh) (by decide +kernel) (by decide +kernel)
       (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-      (by norm_num) (by norm_num) hx lx ux ?_ ?_ hf
-    · have t := arsinh_taylor ux
-      push_cast
-      refine t.trans ?_
-      refine mul_le_mul_of_nonneg_left (x10.trans ?_) (abs_nonneg _)
-      norm_num
-    · push_cast
-      rw [abs_le]; constructor <;> linarith only [x2, x20, x4, x6, x40, x60]
+      (by norm_num) (by norm_num) hx lx ux hF hP hf
   · exact hf
 
 /-- On the zeros, the infinities and NaN the program is `f`. -/

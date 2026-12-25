@@ -61,9 +61,9 @@ noncomputable def log1pInF (nf : Bool) (W : L64Words) (accP accN accS : BitVec 6
 def lpZIR (nf : Bool) (W : L64Words) (accP accN accS : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) :
     Exp [.u64, .u64, .f64] .f64 :=
   .ite (.ult (v# 0) (.word lpwSmall))
-    (.note (.rem "\n|x| < 2^-26: the series.") (.let_ "" (v# 1) (accS _)))
+    (.note (.rem "\n|x| < 2^-26: the series.") (.let_ "ux" (v# 1) (accS _)))
     -- [ax, x, ax, ux, x], then [T, X, ax, x, ax, ux, x]
-    (.let_ "" (v# 2) (.let_ "" (v# 1) (.note (.rem "\n1 + x = X + T exactly.")
+    (.let_ "x" (v# 2) (.let_ "ax" (v# 1) (.note (.rem "\n1 + x = X + T exactly.")
     <| .unpack (names := ["X", "T"]) log1pTIR
     -- [c, T, X, …], then [X, c, T, X, ax, x, ax, ux, x]
     (.note (.rem "log(1 + x) = log(X) + c with c = T/X (0 for X >= 2^1022).")
@@ -75,8 +75,8 @@ def lpZIR (nf : Bool) (W : L64Words) (accP accN accS : (Γ : List Ty) → Exp (.
     <| .let_ "z0" (arZIRN nf "log1p_in_step" false W)
       (.ite finIR (v# 0)
         (.note (.rem "Fallback: the accurate path for the sign of x.")
-          (.ite (.ult (v# 8) (.word 0x8000000000000000#64)) (.let_ "" (v# 8) (accP _))
-            (.let_ "" (v# 8) (accN _)))))))))))
+          (.ite (.ult (v# 8) (.word 0x8000000000000000#64)) (.let_ "ux" (v# 8) (accP _))
+            (.let_ "ux" (v# 8) (accN _)))))))))))
 
 /-- `log1p_in`. -/
 def log1pInIR (nf : Bool) (W : L64Words) (accP accN accS : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) :
@@ -89,7 +89,7 @@ def log1pInIR (nf : Bool) (W : L64Words) (accP accN accS : (Γ : List Ty) → Ex
   (.ite (.ult (v# 0) (.word lpwTiny))
     (.note (.rem "|x| < 2^-54: log1p(x) < x (for x != 0) rounds")
       <| .note (.rem "to x, so the ends are next(x, -inf) and x.")
-      (.let_ "" (v# 2) (.let_ "e" (.iadd (v# 1) (.word 0x8000000000000000#64)) endsSIR)))
+      (.let_ "x" (v# 2) (.let_ "e" (.iadd (v# 1) (.word 0x8000000000000000#64)) endsSIR)))
     (.ite (.ult (v# 1) (.word 0xbff0000000000000#64))
       (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
         (.note (.rem "\nFinite x > -1: z, a strict truncation of")

@@ -10,6 +10,7 @@ Facts about `artanh` behind the binary64 `atanh` (`Mathri.Asinh.F64.AtanhFn`), o
 module
 
 public import Mathri.Asinh.F64.Core
+import Mathri.Asinh.Spec
 
 @[expose] public section
 
@@ -63,6 +64,15 @@ theorem atanh_tiny_real {v : ℝ} (hv0 : 0 ≤ v) (hv1 : v ≤ 1 / 2 ^ 26) :
   have hA0 : 0 ≤ Real.artanh v := Real.artanh_nonneg hv0
   rw [abs_of_nonpos l1, abs_of_nonneg hA0]
   linarith only [l2, hv0, l1]
+
+/-- **Tiny inputs**, of either sign. -/
+theorem atanh_tiny_abs {x : ℝ} (hx : |x| ≤ 1 / 2 ^ 26) :
+    |x - Real.artanh x| ≤ |Real.artanh x| / 2 ^ 53 := by
+  rcases le_total 0 x with h0 | h0
+  · exact atanh_tiny_real h0 (by rwa [abs_of_nonneg h0] at hx)
+  · have := atanh_tiny_real (v := -x) (by linarith only [h0]) (by rwa [abs_of_nonpos h0] at hx)
+    rwa [artanh_odd, abs_neg, show -x - -Real.artanh x = -(x - Real.artanh x) by ring,
+      abs_neg] at this
 
 /-- `log((1 + a)/(1 - a)) ≥ a`, for `0 ≤ a < 1`. -/
 theorem log_atanhT_ge {a : ℝ} (h0 : 0 ≤ a) (h1 : a < 1) : a ≤ Real.log ((1 + a) / (1 - a)) := by

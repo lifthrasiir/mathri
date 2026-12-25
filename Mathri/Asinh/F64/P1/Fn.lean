@@ -91,7 +91,7 @@ def acoshK1IR (P : LQ64Words) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
 def atanhK1IR (P : LQ64Words) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   .note (.rem "atanh(a) ~= log(q + ql)/2 with q + ql ~= (1 + a)/(1 - a)") <|
   .mul64 (.unpack (names := ["ql", "q"]) (atanhTIR false)
-      (.let_ "off" (.f64 wOff1024) (.let_ "" (v# 2) (.let_ "" (v# 2) (lnP1IR P)))))
+      (.let_ "off" (.f64 wOff1024) (.let_ "ql" (v# 2) (.let_ "q" (v# 2) (lnP1IR P)))))
     (.f64 wHalfP1)
 
 /-- `asinh_p1`. -/

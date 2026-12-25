@@ -331,7 +331,7 @@ def e64ShellIRG (hi lo : BitVec 64) (main : Exp MainCtx .f64) (intExact : Bool :
       (.note (.rem "\nFinite x in the range of the main path.") <|
         .note (.rem "Very small |x|: the result rounds to 1.") <|
         .ite (.ult (v# 0) (.word wTiny64)) (.f64 wOne64)
-        (.let_ "" (v# 2) (.let_ "y" main
+        (.let_ "x" (v# 2) (.let_ "y" main
           (.ite (e64TinyIR intExact) (.flag .underflow (.f64 1) (v# 0)) (v# 0)))))
       (.note (.rem "\nOut of range: overflow to +inf, or underflow to 0.") <|
         .ite (.ult (v# 1) (.word 0x8000000000000000#64))
@@ -379,8 +379,8 @@ def e64CRMainIRG (sub : BitVec 64) (kerIR : Ker64IR) (acc : (Γ : List Ty) → E
       (.ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))
           (.word 0x7ff0000000000000#64))
         (v# 0)
-        (.let_ "" (v# 3) (acc _))))
-    (.let_ "" (v# 2) (acc _))
+        (.let_ "ux" (v# 3) (acc _))))
+    (.let_ "ux" (v# 2) (acc _))
 
 /-- An accurate path program that computes `accF` of the word on top of its context. -/
 def AccIR (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) (accF : BitVec 64 → Binary64) : Prop :=

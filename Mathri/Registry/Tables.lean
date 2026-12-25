@@ -24,13 +24,23 @@ public import Mathri.Atan.F32.CR.Row.Data
 public import Mathri.Atan.F32.Data
 public import Mathri.Atan.F32.IN.Gen
 public import Mathri.Atan.F32.IN.Inst
+public import Mathri.Atan.F32.P0.GeoAsinData
+public import Mathri.Atan.F32.P0.GeoAtanData
+public import Mathri.Atan.F32.P3.GeoAsinData
+public import Mathri.Atan.F32.P6.GeoAtanData
 public import Mathri.Atan.F64.CR.AccData
 public import Mathri.Atan.F64.CR.FastData
+public import Mathri.Atan.F64.CR.GeoAsinData
+public import Mathri.Atan.F64.CR.GeoAtanData
 public import Mathri.Atan.F64.CR.LinBase
-public import Mathri.Atan.F64.CR.RowData
 public import Mathri.Atan.F64.P0.Data
+public import Mathri.Atan.F64.P0.GeoAsinData
+public import Mathri.Atan.F64.P0.GeoAtanData
+public import Mathri.Atan.F64.P18.GeoAsinData
+public import Mathri.Atan.F64.P22.GeoAtanData
 public import Mathri.Atan.F64.XData
 public import Mathri.Atan2.F32.CR.Row.Data
+public import Mathri.Atan2.F32.P12.Row
 public import Mathri.Atan2.F64.CR.AccData
 public import Mathri.Atan2.F64.CR.ZData
 public import Mathri.Atan2.F64.CR.ZInst
@@ -39,6 +49,7 @@ public import Mathri.Atanpi.F32.CR.AcosData
 public import Mathri.Atanpi.F32.CR.ArcRow.Data
 public import Mathri.Atanpi.F32.CR.AsinData
 public import Mathri.Atanpi.F32.CR.Atan2Row.Data
+public import Mathri.Atanpi.F32.P12.Atan2Row
 public import Mathri.Atanpi.F32.CR.Data
 public import Mathri.Atanpi.F32.CR.Row.Data
 public import Mathri.Atanpi.F32.IN.AcosGen
@@ -55,25 +66,26 @@ public import Mathri.Cos.F32.IN.Gen
 public import Mathri.Erf.F32.CR.Estrin.Data
 public import Mathri.Erf.F32.CR.Gen
 public import Mathri.Erf.F32.Data
-public import Mathri.Erf.F32.P16.Data
-public import Mathri.Erf.F32.P2.Data
+public import Mathri.Erf.F32.Row.Data
 public import Mathri.Erf.F64.CR.AccData
 public import Mathri.Erf.F64.CR.FastData
 public import Mathri.Erf.F64.CR.LinCell
-public import Mathri.Erf.F64.CR.Row.Data
 public import Mathri.Erf.F64.Data
 public import Mathri.Erf.F64.P4.Data
+public import Mathri.Erf.F64.P4.Row.Data
+public import Mathri.Erf.F64.Row.Data
 public import Mathri.Erfc.F32.CR.Estrin.Data
 public import Mathri.Erfc.F32.CR.Gen
 public import Mathri.Erfc.F32.Data
 public import Mathri.Erfc.F32.P16.Data
 public import Mathri.Erfc.F32.P5.Data
+public import Mathri.Erfc.F32.Row.Data
 public import Mathri.Erfc.F64.CR.AccData
 public import Mathri.Erfc.F64.CR.FastData
 public import Mathri.Erfc.F64.CR.LinAcc
-public import Mathri.Erfc.F64.CR.Row.Data
 public import Mathri.Erfc.F64.CR.SmallData
 public import Mathri.Erfc.F64.Data
+public import Mathri.Erfc.F64.Row.Data
 public import Mathri.Exp.F32.CR.Gen
 public import Mathri.Exp.F32.IN.Gen
 public import Mathri.Exp10.F32.CR.Gen
@@ -113,16 +125,23 @@ public import Mathri.Lgamma.F64.CR.LinCell
 public import Mathri.Lgamma.F64.CR.LinStir
 public import Mathri.Lgamma.F64.CR.LinZero
 public import Mathri.Lgamma.F64.L1
+public import Mathri.Lgamma.F64.QuickData
 public import Mathri.Lgamma.F64.ZOk
 public import Mathri.Log.F32.CR.CellPoly.Gen
 public import Mathri.Log.F32.CR.LK.Data
-public import Mathri.Log.F32.IN.Gen
+public import Mathri.Log.F32.IN.Inst
+public import Mathri.Log.F32.P5.Data
 public import Mathri.Log.F64.CR.FastData
+public import Mathri.Log.F64.NoFma.PnTab
+public import Mathri.Log.F64.PnTab
 public import Mathri.Log10.F32.CR.Gen
 public import Mathri.Log10.F32.CR.LK.Data
 public import Mathri.Log10.F32.CR.Spec
-public import Mathri.Log10.F32.IN.Gen
+public import Mathri.Log10.F32.IN.Inst
+public import Mathri.Log10.F32.P5.Data
 public import Mathri.Log10.F64.CR.FastData
+public import Mathri.Log10.F64.NoFma.PnTab
+public import Mathri.Log10.F64.PnTab
 public import Mathri.Log10.F64.Pow
 public import Mathri.Log10p1.F32.CR.Gen
 public import Mathri.Log10p1.F32.Fn
@@ -132,10 +151,13 @@ public import Mathri.Log2.F32.CR.LK.Data
 public import Mathri.Log2.F32.Inst
 public import Mathri.Log2.F32.P1.Data
 public import Mathri.Log2.F32.P1.NoFma.Data
+public import Mathri.Log2.F32.P5.Data
 public import Mathri.Log2.F64.CR.FastData
 public import Mathri.Log2.F64.Data
+public import Mathri.Log2.F64.NoFma.PnTab
 public import Mathri.Log2.F64.P1.Data
 public import Mathri.Log2.F64.P3.Data
+public import Mathri.Log2.F64.PnTab
 public import Mathri.Log2p1.F32.CR.Data
 public import Mathri.Log2p1.F32.CR.Fma.Data
 public import Mathri.Pi.F32.CR.CellPoly.GenCos
@@ -146,6 +168,7 @@ public import Mathri.Pi.F32.Inst
 public import Mathri.Pi.F64.CR.Acc
 public import Mathri.Pi.F64.Fn
 public import Mathri.Pi.F64.IN.Fn
+public import Mathri.Pi.F64.RowsData
 public import Mathri.Pow.F32.CR.Fma.FastFn
 public import Mathri.Pow.F64.CR.AccData
 public import Mathri.Pow.F64.CR.DdData
@@ -285,7 +308,21 @@ def log2Tables : List (String × List Nat) :=
   -- R[j]*2^43 as integers, accurate path
   tab "log2_acc_inv" (limbTab Mathri.Log2.F64.Data.D.Rn 2 256) ++
   -- (1 - log2 R[j])*2^256 in 9 limbs, accurate path
-  tab "log2_acc_log" (limbTab Mathri.Log2.F64.Data.D.Lam 9 2048)
+  tab "log2_acc_log" (limbTab Mathri.Log2.F64.Data.D.Lam 9 2048) ++
+  -- reciprocals R[j] of the 512 intervals of the pN programs
+  tab "log2_pn_inv" Mathri.Log2.F64.PnTab.R ++
+  -- -log2 R[j]
+  tab "log2_pn_log" Mathri.Log2.F64.PnTab.T ++
+  -- centres C[j] of the 512 intervals of the pN programs without FMA
+  tab "log2_pn_nofma_center" Mathri.Log2.F64.NoFma.PnTab.C ++
+  -- 1/C[j]
+  tab "log2_pn_nofma_inv" Mathri.Log2.F64.NoFma.PnTab.R ++
+  -- log2 C[j]
+  tab "log2_pn_nofma_log" Mathri.Log2.F64.NoFma.PnTab.T ++
+  -- -log2 R[j]
+  tab "log2f_p5_log" Mathri.Log2.F32.P5.Data.P.T ++
+  -- log2 c[j], c[j] ~ 1/R[j] the centres, for the program without FMA
+  tab "log2f_p5_nofma_log" Mathri.Log2.F32.P5.Data.PN.T
 
 /-- Those of `Mathri.Atan`. -/
 def atanTables : List (String × List Nat) :=
@@ -321,8 +358,6 @@ def atanTables : List (String × List Nat) :=
   tab "atan_ext_hi" Mathri.Atan.F64.XData.Th ++
   -- low words of arctan t (same index)
   tab "atan_ext_lo" Mathri.Atan.F64.XData.Tl ++
-  -- rows of 8 coefficients of arcsin(sqrt w)/sqrt w around w = j/128
-  tab "asin_row" Mathri.Atan.F64.CR.RowData.T ++
   -- Newton seeds 2^12/sqrt z of the accurate square root
   tab "atan_rsqrt_seed" (Mathri.Atan.wTab Mathri.Atan.F64.CR.AccData.D.SD) ++
   -- Newton seeds 2^12/z of the accurate reciprocal
@@ -330,7 +365,27 @@ def atanTables : List (String × List Nat) :=
   -- floor(2^24/(t + 1025)), for the rotation index j
   tab "atan_rot_inv" (Mathri.Atan.wTab Mathri.Atan.F64.CR.AccData.D.Q) ++
   -- arctan(j/128)*2^190 as 6 limbs of 32 bits each
-  tab "atan_rot_angle" (limbTab Mathri.Atan.F64.CR.AccData.D.T 6 2048)
+  tab "atan_rot_angle" (limbTab Mathri.Atan.F64.CR.AccData.D.T 6 2048) ++
+  -- cells of x^2, 16 for each binade of 1 + x^2 (atan) or 1 - x^2 (asin, acos): a row is a point w
+  -- and the coefficients c0, c1, ... of f(x)/x in t = x^2 - w, the last ones in the table `_top`
+  tab "atan_cell_p0" Mathri.Atan.F64.P0.GeoAtanData.T ++
+  tab "atan_cell_p0_top" Mathri.Atan.F64.P0.GeoAtanData.U ++
+  tab "asin_cell_p0" Mathri.Atan.F64.P0.GeoAsinData.T ++
+  tab "asin_cell_p0_top" Mathri.Atan.F64.P0.GeoAsinData.U ++
+  tab "atan_cell_p22" Mathri.Atan.F64.P22.GeoAtanData.T ++
+  tab "atan_cell_p22_top" Mathri.Atan.F64.P22.GeoAtanData.U ++
+  tab "asin_cell_p18" Mathri.Atan.F64.P18.GeoAsinData.T ++
+  tab "asin_cell_p18_top" Mathri.Atan.F64.P18.GeoAsinData.U ++
+  tab "atan_cell_cr" Mathri.Atan.F64.CR.GeoAtanData.T ++
+  tab "atan_cell_cr_top" Mathri.Atan.F64.CR.GeoAtanData.U ++
+  tab "asin_cell_cr" Mathri.Atan.F64.CR.GeoAsinData.T ++
+  tab "asin_cell_cr_top" Mathri.Atan.F64.CR.GeoAsinData.U ++
+  tab "atanf_cell_p0" Mathri.Atan.F32.P0.GeoAtanData.T ++
+  tab "atanf_cell_p0_top" Mathri.Atan.F32.P0.GeoAtanData.U ++
+  tab "asinf_cell_p0" Mathri.Atan.F32.P0.GeoAsinData.T ++
+  tab "asinf_cell_p0_top" Mathri.Atan.F32.P0.GeoAsinData.U ++
+  tab "atanf_cell_p6" Mathri.Atan.F32.P6.GeoAtanData.T ++
+  tab "asinf_cell_p3" Mathri.Atan.F32.P3.GeoAsinData.T
 
 /-- Those of `Mathri.Atan2`. -/
 def atan2Tables : List (String × List Nat) :=
@@ -338,6 +393,9 @@ def atan2Tables : List (String × List Nat) :=
   tab "atan2f_row" Mathri.Atan2.F32.CR.Row.Data.K.T ++
   -- rows C, g by the signs of y, x and |y| > |x|
   tab "atan2f_quad" Mathri.Atan2.F32.CR.Row.Data.K.O ++
+  -- the rows of atan2f_row and atan2f_quad in binary32
+  tab "atan2f_row32" Mathri.Atan2.F32.P12.Row.T ++
+  tab "atan2f_quad32" Mathri.Atan2.F32.P12.Row.O ++
   -- arctan(j/128)*2^254, j <= 128, 8 limbs of 32 bits each
   tab "atan2_rot_atan" (limbTab Mathri.Atan2.F64.CR.AccData.D.T 8 2048) ++
   -- corrections G of the fast log2 used to pick the atan2 row
@@ -355,6 +413,9 @@ def atanpiTables : List (String × List Nat) :=
   tab "atan2pif_row" Mathri.Atanpi.F32.CR.Atan2Row.Data.K.T ++
   -- rows C, g of the quadrants, for atan2pif
   tab "atan2pif_quad" Mathri.Atanpi.F32.CR.Atan2Row.Data.K.O ++
+  -- the rows of atan2pif_row and atan2pif_quad in binary32
+  tab "atan2pif_row32" Mathri.Atanpi.F32.P12.Atan2Row.T ++
+  tab "atan2pif_quad32" Mathri.Atanpi.F32.P12.Atan2Row.O ++
   -- per row t = 2^(-j/32), atan(t)/pi as high and low words, and 0
   tab "atan2pi_rows" Mathri.Atanpi.F64.CR.Atan2ZData.T ++
   -- 0, +-1/2, +-1 by quadrant and octant
@@ -368,7 +429,7 @@ def atanpiTables : List (String × List Nat) :=
 
 /-- Those of `Mathri.Cbrt`. -/
 def cbrtTables : List (String × List Nat) :=
-  -- R[j], 9-bit reciprocals of the significand, indexed by its top 7 fraction bits (binary64 wor
+  -- R[j], 9-bit reciprocals of the significand, indexed by its top 7 fraction bits (binary64 words)
   tab "cbrt_inv" Mathri.Cbrt.Data.R ++
   -- G[128i+j] = cbrt(2^i/R[j]) as binary64 words, i < 3
   tab "cbrt_scale" Mathri.Cbrt.Data.G ++
@@ -423,16 +484,8 @@ def erfTables : List (String × List Nat) :=
   tab "erff_center" Mathri.Erf.F32.Data.words.C ++
   -- binary64 cell polynomial coefficients, one table per degree
   tab "erff_coef" Mathri.Erf.F32.Data.words.T ++
-  -- binary32 centers j/8 (same words in P16)
-  tab "erff_pn_center" Mathri.Erf.F32.P2.Data.W.C ++
-  -- binary32 coefficients of G_j, one table per degree
-  tab "erff_p2_coef" Mathri.Erf.F32.P2.Data.W.T ++
-  -- binary32 coefficients of G_j, one table per degree
-  tab "erff_p16_coef" Mathri.Erf.F32.P16.Data.W.T ++
   -- 8 binary64 coefficients per cell (rows of 8)
   tab "erff_estrin_coef" Mathri.Erf.F32.CR.Estrin.Data.T ++
-  -- rows of 16 words: cell polynomial, erf(j/16) as h0 + h1, test constant
-  tab "erf_row" Mathri.Erf.F64.CR.Row.Data.T ++
   -- integer cell polynomials, 19 coefficients of four 32-bit limbs per cell
   tab "erf_acc_coef" (Mathri.Erf.eaTab Mathri.Erf.F64.CR.AccData.D) ++
   -- error bound of the cells for Ziv's test
@@ -442,7 +495,13 @@ def erfTables : List (String × List Nat) :=
   -- cell polynomial coefficients, one table per degree
   tab "erf_coef" Mathri.Erf.F64.Data.words.T ++
   -- erf_p4 cell coefficients (T[0] is erf_coef0)
-  (tab "erf_p4_coef" Mathri.Erf.F64.P4.Data.words.T).drop 1
+  (tab "erf_p4_coef" Mathri.Erf.F64.P4.Data.words.T).drop 1 ++
+  -- rows of erf_cr, erf_p0 and erf_in, 16 words per cell
+  tab "erf_row" Mathri.Erf.F64.Row.Data.T ++
+  -- rows of erf_p4, 8 binary64 coefficients per cell
+  tab "erf_p4_row" Mathri.Erf.F64.P4.Row.Data.T ++
+  -- rows of erff_p2 and erff_p16, 4 binary32 coefficients per cell
+  tab "erff_pn_row" Mathri.Erf.F32.Row.Data.T
 
 /-- Those of `Mathri.Erfc`. -/
 def erfcTables : List (String × List Nat) :=
@@ -461,8 +520,6 @@ def erfcTables : List (String × List Nat) :=
   -- erfc_p0 erfcx coefficients (T[0] and T[2] are erfc_coef0 and erfc_coef2)
   (tab "erfc_p0_coef" Mathri.Erfc.F64.Data.words.T).filter
     (fun t => t.1 != "erfc_p0_coef0" && t.1 != "erfc_p0_coef2") ++
-  -- rows of 16 words: cell polynomial, 1 -+ erf(j/16), test constant
-  tab "erfc_row" Mathri.Erfc.F64.CR.Row.Data.T ++
   -- centers of the cells
   tab "erfcf_center" Mathri.Erfc.F32.Data.words.C ++
   -- erfcx coefficients, one table per degree
@@ -476,7 +533,11 @@ def erfcTables : List (String × List Nat) :=
   -- cell coefficients, one table per degree
   tab "erfcf_p5_coef" Mathri.Erfc.F32.P5.Data.W.T ++
   -- cell coefficients, one table per degree
-  (tab "erfcf_p16_coef" Mathri.Erfc.F32.P16.Data.W.T).drop 1
+  (tab "erfcf_p16_coef" Mathri.Erfc.F32.P16.Data.W.T).drop 1 ++
+  -- rows of erfc_cr, erfc_p0 and erfc_in, 16 words per cell
+  tab "erfc_row" Mathri.Erfc.F64.Row.Data.T ++
+  -- rows of erfcf_p5 and erfcf_p16, 4 binary32 coefficients per cell
+  tab "erfcf_pn_row" Mathri.Erfc.F32.Row.Data.T
 
 /-- Those of `Mathri.Exp2`. -/
 def exp2Tables : List (String × List Nat) :=
@@ -533,8 +594,8 @@ def sinhTables : List (String × List Nat) :=
   tab "sinh_sinhcosh" Mathri.Sinh.Tab.SC ++
   -- 1/2 and -1/2, indexed by the sign bit
   tab "sinh_half_sign" Mathri.Sinh.Tab.halfT ++
-  -- tanh c = T + Tl, 1 - tanh^2 c = A + Al at interval midpoints c in [1/16, 4)
-  tab "tanh_rows" Mathri.Sinh.F64.CR.TanhQuickData.T192
+  -- tanh c = T + Tl, 1 - tanh^2 c = A + Al at interval midpoints c in [1/16, 20)
+  tab "tanh_rows" Mathri.Sinh.F64.CR.TanhQuickData.T264
 
 /-- Those of `Mathri.Hypot`. -/
 def hypotTables : List (String × List Nat) :=
@@ -592,12 +653,30 @@ def lgammaTables : List (String × List Nat) :=
   -- centre C of each accurate zero cell, 8 limbs
   tab "lgamma_zero_center" Mathri.Lgamma.zcTab ++
   -- accurate zero cell coefficients, 31 per cell, 8 limbs each
-  tab "lgamma_zero_acc_coef" Mathri.Lgamma.zzTab
+  tab "lgamma_zero_acc_coef" Mathri.Lgamma.zzTab ++
+  -- the quick kernel on -1.59 < x < 2.4, 64 cells x 16 words: 13 coefficients, then the error bounds
+  tab "lgamma_quick_cell" Mathri.Lgamma.F64.QuickData.lgT
 
 /-- Those of `Mathri.Log`. -/
 def logTables : List (String × List Nat) :=
   -- pairs P[j], L[j]: lambda*R[j] and -log(R[j]), natural log
-  tab "logf_pl" Mathri.Log.F32.CR.LK.Data.W.tab
+  tab "logf_pl" Mathri.Log.F32.CR.LK.Data.W.tab ++
+  -- reciprocals R[j] of the 512 intervals of the pN programs
+  tab "log_pn_inv" Mathri.Log.F64.PnTab.R ++
+  -- -log R[j]
+  tab "log_pn_log" Mathri.Log.F64.PnTab.T ++
+  -- centres C[j] of the 512 intervals of the pN programs without FMA
+  tab "log_pn_nofma_center" Mathri.Log.F64.NoFma.PnTab.C ++
+  -- 1/C[j]
+  tab "log_pn_nofma_inv" Mathri.Log.F64.NoFma.PnTab.R ++
+  -- log C[j]
+  tab "log_pn_nofma_log" Mathri.Log.F64.NoFma.PnTab.T ++
+  -- reciprocals R[j] of the 256 intervals of logf_p5, log2f_p5 and log10f_p5
+  tab "logf_p5_inv" Mathri.Log.F32.P5.Data.P.R ++
+  -- -log R[j]
+  tab "logf_p5_log" Mathri.Log.F32.P5.Data.P.T ++
+  -- log c[j], c[j] ~ 1/R[j] the centres, for the program without FMA
+  tab "logf_p5_nofma_log" Mathri.Log.F32.P5.Data.PN.T
 
 /-- Those of `Mathri.Log10`. -/
 def log10Tables : List (String × List Nat) :=
@@ -606,7 +685,21 @@ def log10Tables : List (String × List Nat) :=
   -- words of x = 10^k (k <= 22) indexed by exponent field mod 128
   tab "log10_exact_x" Mathri.Log10.lgPowT ++
   -- binary64 words of k at the slots of log10_exact_x
-  tab "log10_exact_k" Mathri.Log10.lgPowK
+  tab "log10_exact_k" Mathri.Log10.lgPowK ++
+  -- reciprocals R[j] of the 512 intervals of the pN programs
+  tab "log10_pn_inv" Mathri.Log10.F64.PnTab.R ++
+  -- -log10 R[j]
+  tab "log10_pn_log" Mathri.Log10.F64.PnTab.T ++
+  -- centres C[j] of the 512 intervals of the pN programs without FMA
+  tab "log10_pn_nofma_center" Mathri.Log10.F64.NoFma.PnTab.C ++
+  -- 1/C[j]
+  tab "log10_pn_nofma_inv" Mathri.Log10.F64.NoFma.PnTab.R ++
+  -- log10 C[j]
+  tab "log10_pn_nofma_log" Mathri.Log10.F64.NoFma.PnTab.T ++
+  -- -log10 R[j]
+  tab "log10f_p5_log" Mathri.Log10.F32.P5.Data.P.T ++
+  -- log10 c[j], c[j] ~ 1/R[j] the centres, for the program without FMA
+  tab "log10f_p5_nofma_log" Mathri.Log10.F32.P5.Data.PN.T
 
 /-- Those of `Mathri.Log10p1`. -/
 def log10p1Tables : List (String × List Nat) :=
@@ -648,6 +741,8 @@ def piTables : List (String × List Nat) :=
   -- binary64 words of their results
   tab "tanpif_exc_val"
     (Mathri.CellPoly.cpVals Mathri.Pi.F32.CR.CellPoly.GenTan.H Mathri.Pi.F32.CR.CellPoly.GenTan.E) ++
+  -- sin(i*pi/128) and pi*cos(i*pi/128) as double-doubles, a row of 4 words for each i < 256
+  tab "sinpi_rows" Mathri.Pi.F64.RowsData.W ++
   -- sinpi at the multiples of 1/2
   tab "sinpi_exact" (Mathri.Pi.ppTab .sin) ++
   -- cospi at the multiples of 1/2
@@ -682,7 +777,9 @@ def tgammaTables : List (String × List Nat) :=
   -- low words of the linear coefficient per cell
   tab "tgamma_cell_c1_lo" (Mathri.Tgamma.tgT.getD 3 []) ++
   -- the higher coefficients, a table per degree
-  tab "tgamma_cell_c" (Mathri.Tgamma.tgT.drop 4)
+  tab "tgamma_cell_c" (Mathri.Tgamma.tgT.drop 4) ++
+  -- the quick kernel on -1.59 < x < 2.4, 64 cells x 16 words: 13 coefficients, then the error bounds
+  tab "tgamma_quick_cell" Mathri.Lgamma.F64.QuickData.tgT
 
 /-- Exceptions, and what several families share. -/
 def sharedTables : List (String × List Nat) :=
@@ -872,10 +969,10 @@ def sharedTables : List (String × List Nat) :=
       Mathri.Log10.exactE)) ++
   -- words of x (or |x|) of the exceptions of log10f_in, by hash slot
   tab "log10f_in_exc_key"
-    (Mathri.CellPoly.cpKeys Mathri.Log10.F32.IN.Gen.H Mathri.Log10.F32.IN.Gen.E) ++
+    (Mathri.CellPoly.cpKeys Mathri.Log10.F32.IN.Inst.H Mathri.Log10.F32.IN.Inst.E) ++
   -- binary64 words of their results
   tab "log10f_in_exc_val"
-    (Mathri.CellPoly.cpVals Mathri.Log10.F32.IN.Gen.H Mathri.Log10.F32.IN.Gen.E) ++
+    (Mathri.CellPoly.cpVals Mathri.Log10.F32.IN.Inst.H Mathri.Log10.F32.IN.Inst.E) ++
   -- words of x (or |x|) of the exceptions of log10p1f_cr, by hash slot
   tab "log10p1f_cr_exc_key"
     (Mathri.CellPoly.cpKeys Mathri.Log10p1.F32.CR.Gen.log10p1fH
@@ -913,9 +1010,9 @@ def sharedTables : List (String × List Nat) :=
   tab "logf_cr_exc_val"
     (Mathri.CellPoly.cpVals Mathri.Log.F32.CR.CellPoly.Gen.H Mathri.Log.F32.CR.CellPoly.Gen.E) ++
   -- words of x (or |x|) of the exceptions of logf_in, by hash slot
-  tab "logf_in_exc_key" (Mathri.CellPoly.cpKeys Mathri.Log.F32.IN.Gen.H Mathri.Log.F32.IN.Gen.E) ++
+  tab "logf_in_exc_key" (Mathri.CellPoly.cpKeys Mathri.Log.F32.IN.Inst.H Mathri.Log.F32.IN.Inst.E) ++
   -- binary64 words of their results
-  tab "logf_in_exc_val" (Mathri.CellPoly.cpVals Mathri.Log.F32.IN.Gen.H Mathri.Log.F32.IN.Gen.E) ++
+  tab "logf_in_exc_val" (Mathri.CellPoly.cpVals Mathri.Log.F32.IN.Inst.H Mathri.Log.F32.IN.Inst.E) ++
   -- pairs R[j], -log2 R[j] of the fast path of powf
   tab "powf_inv_log2"
     (Mathri.Pow.F32.Fast.fkTab Mathri.Log2.F64.Data.W.R Mathri.Log2.F64.Data.W.Lh
@@ -1027,8 +1124,9 @@ def gammaCellTables : List (String × List Nat) :=
   (tabFrom "tgamma_cr_cell" 0
     ((List.range 17).map (Mathri.Lgamma.col Mathri.Lgamma.F64.CR.FastData.tgC))).filter
       (fun t => t.1 != "tgamma_cr_cell0" && t.1 != "tgamma_cr_cell4" && t.1 != "tgamma_cr_cell6") ++
-  -- lgamma_cr near a zero: the zero, the value there (high and low), and the scale
+  -- lgamma_cr near a zero: the zero, the value there (high and low), the radius, and the scale
   tab "lgamma_cr_zero_x" (Mathri.Lgamma.lgfZcol fun z => z.getD 0 0) ++
+  tab "lgamma_cr_zero_radius" (Mathri.Lgamma.lgfZcol fun z => z.getD 3 0) ++
   tab "lgamma_cr_zero_hi" (Mathri.Lgamma.lgfZcol fun z => z.getD 1 0) ++
   tab "lgamma_cr_zero_lo" (Mathri.Lgamma.lgfZcol fun z => z.getD 2 0) ++
   tab "lgamma_cr_zero_scale" (Mathri.Lgamma.lgfZcol Mathri.Lgamma.zfPow) ++

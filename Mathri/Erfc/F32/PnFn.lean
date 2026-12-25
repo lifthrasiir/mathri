@@ -16,6 +16,7 @@ round-to-nearest (outside it `mathri_erfcf_pN` runs `mathri_erfcf_cr`, `Mathri.E
 module
 
 public import Mathri.Erf.F32.PnIdx
+public import Mathri.Erf.F32.Fn
 
 @[expose] public section
 

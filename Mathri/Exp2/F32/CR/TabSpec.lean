@@ -47,7 +47,7 @@ theorem kIR_evalM (m : Mode) (ux : BitVec 32) (x : Binary32) :
     kIR.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) = kF m x := (rfl)
 
 /-- The reduction: `x = k/256 + r`. -/
-private theorem red (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hlo : 1 / 2 ^ 8 ≤ |F32.val x|)
+theorem red (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hlo : 1 / 2 ^ 8 ≤ |F32.val x|)
     (hhi : |F32.val x| < 126) : ∃ k : ℤ, |k| ≤ 32512 ∧
       (ExecFloat.Binary.toNatBits (redS m 8 x) : ℤ) = wBig 8 + k ∧
       Fin64 (extM m (redR m 8 x)) ∧ val (extM m (redR m 8 x)) = F32.val x - k / (2 ^ 8 : ℕ) ∧
@@ -68,6 +68,42 @@ private theorem red (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hlo : 1 / 2 ^ 
     rw [abs_le]; constructor <;> omega
   · have := hki (256 * i) (by rw [hi]; push_cast; ring)
     exact this
+
+/-- The reduction in round-to-nearest, for any `|x| < 151`. -/
+theorem red_near {x : Binary32} (hx : F32.Fin32 x) (hhi : |F32.val x| < 151) : ∃ k : ℤ, |k| ≤ 38912 ∧
+      (ExecFloat.Binary.toNatBits (redS .nearest 8 x) : ℤ) = wBig 8 + k ∧
+      Fin64 (extM .nearest (redR .nearest 8 x)) ∧
+      val (extM .nearest (redR .nearest 8 x)) = F32.val x - k / (2 ^ 8 : ℕ) ∧
+      |val (extM .nearest (redR .nearest 8 x))| ≤ 1 / 256 := by
+  have e8 : (2 : ℝ) ^ (-((8 : ℕ) : ℤ)) = 1 / 256 := by norm_num
+  obtain ⟨k, -, hb, hrf, hrv, hra⟩ := redAdd_near (b := 8) (by norm_num) hx (by linarith only [hhi])
+  obtain ⟨ef, ev⟩ := extM_spec .nearest hrf
+  rw [e8] at hrv hra
+  have hrv' : F32.val (redR .nearest 8 x) = F32.val x - k / (2 ^ 8 : ℕ) := by rw [hrv]; push_cast; ring
+  refine ⟨k, ?_, hb, ef, ev.trans hrv', by rw [ev]; exact hra⟩
+  rw [hrv, abs_le] at hra
+  have h1 := abs_lt.1 hhi
+  have a1 : (k : ℝ) < 38912 := by linarith only [hra.1, h1.2]
+  have a2 : (-38912 : ℝ) < k := by linarith only [hra.2, h1.1]
+  have a1' : k < 38912 := by exact_mod_cast a1
+  have a2' : -38912 < k := by exact_mod_cast a2
+  rw [abs_le]; constructor <;> omega
+
+/-- **The kernel in round-to-nearest**, for any `|x| < 151`. -/
+theorem kF_near {x : Binary32} (hx : F32.Fin32 x) (hhi : |F32.val x| < 151) :
+    Fin64 (kF .nearest x) ∧
+      |val (kF .nearest x) - (2 : ℝ) ^ F32.val x| ≤ 3 / 2 ^ 52 * (2 : ℝ) ^ F32.val x := by
+  obtain ⟨k, hk, hb, hrf, hrv, hra⟩ := red_near hx hhi
+  have hk' := abs_le.1 hk
+  obtain ⟨yf, ye⟩ := tail8_spec .nearest T8_ok (by norm_num) C2_ok C2_poly (by norm_num) ln2_near
+    (by norm_num) ln2_R hb (by omega) (by omega) hrf (hra.trans (by norm_num))
+  refine ⟨yf, ?_⟩
+  have e : (2 : ℝ) ^ ((k : ℝ) / (2 ^ 8 : ℕ)) * Real.exp (Real.log 2 * val (extM .nearest (redR .nearest 8 x))) =
+      (2 : ℝ) ^ F32.val x := by
+    rw [mul_comm (Real.log 2), ← Mathri.Real.two_rpow_eq, ← Mathri.Real.two_rpow_add, hrv]
+    congr 1; ring
+  rw [e] at ye
+  exact ye
 
 /-- **The kernel**: within `3·2^-52·2^x` of `2^x`. -/
 theorem kF_spec (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hlo : 1 / 2 ^ 8 ≤ |F32.val x|)

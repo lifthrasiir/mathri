@@ -40,7 +40,7 @@ def c64CosInIRG (fast : Exp [.u64, .u64, .f64] .f64) (acc : Exp [.u64, .f64, .u6
     Exp [.f64] (.tup [.f64, .f64]) :=
   .note (.rem "Enclosure of cos(x). cos is even; ax is the word of |x|.") <|
   .let_ "ax" (.and (.bits64 (v# 0)) (.word (0x7fffffffffffffff#64)))
-  (.let_ "" (v# 0)
+  (.let_ "a" (v# 0)
     -- [ax, ax, x]
     (.ite (.ult (v# 0) (.word (0x7ff0000000000000#64)))
       (.ite (.ult (v# 0) (.word (0x3e40000000000000#64)))
@@ -222,18 +222,67 @@ theorem c64CosFastZ_ok {cw : Binary64 → Binary64 × Binary64 × Binary64}
   rw [← Real.cos_abs] at hlow ⊢
   exact cosKerZ hk hidx frh frl hh hl hrh0 hr hred hlow
 
+/-- **A tight `sin_in` kernel at `K + 64` is a `cos_in` kernel.** -/
+private theorem cosKerZT {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hk : C64KerZTOK ker)
+    {i : BitVec 32} {K : ℤ} {rh rl : Binary64} {x t : ℝ}
+    (hi : (i.toNat : ℤ) % 256 = K % 256) (frh : Fin64 rh) (frl : Fin64 rl) (hh : |val rh| ≤ 1 / 80)
+    (ht0 : 0 ≤ t) (ht1 : t ≤ 1 / 2 ^ 76) (hts : t ≤ 1 / 2 ^ 22 * |Real.cos x|)
+    (hl : |val rl| ≤ 1 / 2 ^ 51 * |val rh| + t) (hrh0 : val rh = 0 ∨ 1 / 2 ^ 200 ≤ |val rh|)
+    (hr : |x - K * Real.pi / 128| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10))
+    (hred : |val rh + val rl - (x - K * Real.pi / 128)| ≤
+      1 / 2 ^ 102 * |x - K * Real.pi / 128| + 1 / 2 ^ 51 * t)
+    (hlow : 1 / 2 ^ 61 ≤ |Real.cos x|) :
+    ¬ Fin64 (ker (i + 64#32) rh rl) ∨ TruncOK (ker (i + 64#32) rh rl) (Real.cos x) := by
+  have h := hk (X := x + Real.pi / 2) (r := x - K * Real.pi / 128) (idx_add64 hi) frh frl hh ht0 ht1
+    (by rwa [Real.sin_add_pi_div_two]) hl hrh0 (by congr 1; push_cast; ring) hr hred
+    (by rwa [Real.sin_add_pi_div_two])
+  rwa [Real.sin_add_pi_div_two] at h
+
+set_option maxRecDepth 10000 in
+/-- **The fast path with the tight test is a strict truncation of `cos x` or not finite.** -/
+theorem c64CosFastZT_ok {cw : Binary64 → Binary64 × Binary64 × Binary64}
+    {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hcw : C64CWTOK cw) (hk : C64KerZTOK ker) :
+    CosFastZOK (c64CosFast cw ker) := by
+  intro x hx hlo
+  have c3 : (0x41d0000000000000#64).toNat = 1053 * 2 ^ 52 := rfl
+  have e30 : (2 : ℝ) ^ ((1053 : ℕ) - 1023 : ℤ) = 2 ^ 30 := by norm_num
+  have hfw := (fin_iff_word64 x).1 hx
+  have hw := toNatBits_lt64 x
+  have hlow := d1_cos_lower (onGrid_val hx) (abs_val_lt_1024 hx)
+  unfold c64CosFast
+  rw [word64_abs_toNat, c3]
+  by_cases hc : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 1053 * 2 ^ 52
+  · -- Cody–Waite
+    simp only [hc, ↓reduceIte]
+    have hhi := abs_lt_of_word hx (T := 1053) (by norm_num) (by omega)
+    rw [e30] at hhi
+    obtain ⟨K, t, hidx, frh, frl, hr, hh, ht0, ht1, hts, hl, hrh0, hred⟩ := hcw hx hlo hhi
+    refine cosKerZT hk (K := K) ?_ frh frl hh ht0 ht1 (hts.trans (mul_le_mul_of_nonneg_left
+      (mul_le_of_le_one_left (abs_nonneg _) (Real.abs_sin_le_one _)) (by norm_num))) hl hrh0 hr hred hlow
+    rw [BitVec.toNat_setWidth, BitVec.toNat_ofNat]
+    have := toNatBits_lt64 (cw x).1
+    omega
+  -- Payne–Hanek, on `|x|`
+  simp only [hc, ↓reduceIte]
+  obtain ⟨hlo30, -, -⟩ := le_abs_of_word hx (T := 1053) (by norm_num) (by omega)
+  rw [e30] at hlo30
+  obtain ⟨K, hidx, frh, frl, hr, hh, hl, hrh0, hred⟩ := d1PH_specT hx hlo30
+  rw [← Real.cos_abs] at hlow ⊢
+  exact cosKerZT hk hidx frh frl hh (t := 1 / 2 ^ 84) (by norm_num) (by norm_num)
+    (by linarith only [hlow]) hl hrh0 hr (hred.trans (add_le_add le_rfl (by norm_num))) hlow
+
 set_option compiler.extract_closed false in
-/-- The function, on the faithful family's table: the kernel is the `sin_in` one, `sin_in_kernel`,
+/-- The function, on the faithful family's table: the kernel is the `sin_in` one, `sin_in_tight_kernel`,
 printed once for both. -/
 def c64CosInFn (name : String) : Fn1DI :=
   c64CosInFnG name
-    (c64CosFastIR (kerCallAt "sin_in_kernel" (c64FKerZIR Mathri.Sin.F64.TableData.T.ws) 64#32))
+    (c64CosFastIR (kerCallAt "sin_in_tight_kernel" (c64FKerZTIR Mathri.Sin.F64.TableData.T.ws) 64#32))
     (accCInCall _)
 
 /-- **The binary64 `cos_in`** (axiom `Mathri.TMD.cos_in_tmd`). -/
 theorem c64CosInFn_spec (name : String) : CosSpec64In (c64CosInFn name).run :=
-  c64CosInFnG_spec (c64CosFastIR_eval (kerCallAt_eval _ _ (c64FKerZIR_eval _)))
-    (c64CosFastZ_ok c64CW_ok (c64FKerZ_ok Mathri.Sin.F64.TableData.T_ok d1TabCR_ok))
+  c64CosInFnG_spec (c64CosFastIR_eval (kerCallAt_eval _ _ (c64FKerZTIR_eval _)))
+    (c64CosFastZT_ok c64CWT_ok (c64FKerZT_ok Mathri.Sin.F64.TableData.T_ok d1TabCR_ok))
     (fun ρ _ hw hx hlo => accCInCall_eval _ ρ hw hx hlo) name
 
 end Mathri.Cos

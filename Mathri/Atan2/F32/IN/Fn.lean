@@ -110,7 +110,7 @@ def a2fMagIRI {Γ : List Ty} (gen : ∀ {Γ' : List Ty}, Exp (.u32 :: .u32 :: .u
       (.ite (.ult (v# 1) (.word 1#32))
         (.ite (.ult (v# 2) (.word 0x80000000#32)) (endsWIR 0#32 0#32) (endsBelowIR wPIf))
         (.ite (.ult (v# 0) (.word 1#32)) (endsBelowIR wPI2f)
-          (.let_ "" (v# 1) (.let_ "" (v# 1) (.let_ "" (v# 4) gen)))))
+          (.let_ "ay" (v# 1) (.let_ "ax" (v# 1) (.let_ "ux" (v# 4) gen)))))
       (.ite (.ult (v# 2) (.word 0x80000000#32)) (endsWIR 0#32 0#32) (endsBelowIR wPIf)))
     (.ite (.ult (v# 0) (.word 0x7f800000#32)) (endsBelowIR wPI2f)
       (.ite (.ult (v# 2) (.word 0x80000000#32)) (endsBelowIR wPI4f) (endsBelowIR wPI34f)))

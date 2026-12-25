@@ -98,7 +98,7 @@ def polyIR (T : List (BitVec 64)) {Γ : List Ty} :
   (.let_ "c3" (.ofBits64 (.table "" T (.or (v# 7) (.word 3#32))))
   (.let_ "c4" (.ofBits64 (.table "" T (.or (v# 8) (.word 4#32))))
   (.let_ "c5" (.ofBits64 (.table "" T (.or (v# 9) (.word 5#32))))
-  (.let_ "" (v# 9)
+  (.let_ "a" (v# 9)
   (SL.compile (Γ := .f64 :: .u64 :: .f64 :: .f64 :: .u32 :: Γ) ops 7
     (SL.varIR (SL.after ops 7) 0))))))))
 
@@ -123,7 +123,7 @@ def kerIR (T : List (BitVec 64)) (H : Option Nat) {Γ : List Ty} : Exp (.u64 :: 
   (.let_ "d" (.ofBits64 (.or (.table "" T (.or (v# 5) (.word 6#32)))
       (.and (v# 6) (.word 0x8000000000000000#64))))
   -- u, p, d on top
-  (.let_ "" (v# 2) (.let_ "" (v# 2) (.let_ "" (v# 2) (lastIR H))))))))))
+  (.let_ "u" (v# 2) (.let_ "p" (v# 2) (.let_ "d" (v# 2) (lastIR H))))))))))
 
 /-- The program in round-to-nearest, on `x`; `slow` is the slow path. -/
 def ir (T : List (BitVec 64)) (H : Option Nat) (slow : Exp [.u32, .f32] .f32) : Exp [.f32] .f32 :=
@@ -160,7 +160,7 @@ private theorem polyIR_eval {T : List (BitVec 64)} (hT : T.length = 1024) {Γ : 
     row_mod hT haw 3 (by norm_num), row_mod hT haw 4 (by norm_num), row_mod hT haw 5 (by norm_num)]
   exact ops_eval _ (Γ := .f64 :: .u64 :: .f64 :: .f64 :: .u32 :: Γ) _
 
-private theorem kerIR_eval {T : List (BitVec 64)} (hT : T.length = 1024) (H : Option Nat)
+theorem kerIR_eval {T : List (BitVec 64)} (hT : T.length = 1024) (H : Option Nat)
     {Γ : List Ty} (w : BitVec 64) (aw : BitVec 32) (ρ : Env Γ)
     (haw : ((aw >>> 19) - 1936#32).toNat < 96) :
     (kerIR T H).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons w (.cons aw ρ)) =

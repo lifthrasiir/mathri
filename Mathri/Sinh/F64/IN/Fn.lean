@@ -60,7 +60,7 @@ def hypInIRG (odd : Bool) (tinyW bigW bigC : BitVec 64)
                 (.ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))
                     (.word 0x7ff0000000000000#64))
                   (v# 0)
-                  (.let_ "" (v# 2) acc))))
+                  (.let_ "axw" (v# 2) acc))))
             (.ofBits64 (.word bigC)))
           -- [za, ax, ux, x]
           (.note (.rem "restore the sign for an odd f, then the ends of the interval around za") <|

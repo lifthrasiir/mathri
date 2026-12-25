@@ -297,7 +297,7 @@ def yFracZeroDIR {Γ : List Ty} : Exp (.u64 :: .u64 :: .u64 :: Γ) .bool :=
 def yNotIntDIR {Γ : List Ty} (ay : Exp Γ .u64) : Exp Γ .bool :=
   .note (.rem "y is not an integer: be its exponent field,") <|
   .note (.rem "s = 1075 - be its number of fraction bits") <|
-  .let_ "" ay (.let_ "be" (.shr (v# 0) 52)
+  .let_ "ay" ay (.let_ "be" (.shr (v# 0) 52)
     (.let_ "s" (.and (.isub (.word 1075#64) (v# 0)) (.word 63#64))
     (.ite (.ult (v# 1) (.word 1075#64))
       (.ite (.ult (.word 1022#64) (v# 1))
@@ -308,7 +308,7 @@ def yNotIntDIR {Γ : List Ty} (ay : Exp Γ .u64) : Exp Γ .bool :=
 def yOddDIR {Γ : List Ty} (ay : Exp Γ .u64) : Exp Γ .bool :=
   .note (.rem "y is an odd integer: the s = 1075 - be fraction") <|
   .note (.rem "bits are 0 and the bit above them is 1") <|
-  .let_ "" ay (.let_ "be" (.shr (v# 0) 52)
+  .let_ "ay" ay (.let_ "be" (.shr (v# 0) 52)
     (.let_ "s" (.and (.isub (.word 1075#64) (v# 0)) (.word 63#64))
     (.ite (.ult (v# 1) (.word 1076#64))
       (.ite (.ult (.word 1022#64) (v# 1))

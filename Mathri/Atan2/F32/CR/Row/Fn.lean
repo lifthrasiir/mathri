@@ -7,6 +7,7 @@ centres (docs/atan2f.md, "Rows"), in round-to-nearest. With `ay`, `ax` the words
     c, t = the row (lo - hi + 25·2^23)/2^19 of the table   c near lo/hi, t = κ·arctan c
     C, g = the row of the signs of y, x and of |y| > |x|   the result is C + g·κ·arctan(a/b)
     h = fma(-c, b, a)/fma(c, a, b)                         arctan(a/b) = arctan c + arctan h
+                                                           (without FMA, a - c·b and c·a + b)
     v = fma(g·h, p(h²), fma(g, t, C))                      p of degree 3
     rnd(v)                                                 or the slow path, if v is near a midpoint
 
@@ -40,19 +41,24 @@ structure Tab where
 def at2 (T : List (BitVec 64)) (i : BitVec 32) (k : Nat) : Binary64 :=
   f64w (T.getD ((i <<< 1) ||| BitVec.ofNat 32 k).toNat 0).toNat
 
+/-- `a·b + c`, with FMA or in two roundings. -/
+def ma (fm : Bool) (a b c : Binary64) : Binary64 := if fm then ExecFloat.Binary.fma a b c else a * b + c
+
 /-- `p(s)`. -/
-def polyF (K : Tab) (s : Binary64) : Binary64 :=
-  ExecFloat.Binary.fma (s * s) (ExecFloat.Binary.fma s (f64w K.k3) (f64w K.k2))
-    (ExecFloat.Binary.fma s (f64w K.k1) (f64w K.k0))
+def polyF (K : Tab) (s : Binary64) (fm : Bool := true) : Binary64 :=
+  ma fm (s * s) (ma fm s (f64w K.k3) (f64w K.k2)) (ma fm s (f64w K.k1) (f64w K.k0))
+
+/-- The numerator of `h`, `a - c·b`. -/
+def numF (fm : Bool) (a b c : Binary64) : Binary64 :=
+  if fm then ExecFloat.Binary.fma (-c) b a else a - c * b
 
 /-- `h`. -/
-def quotF (a b c : Binary64) : Binary64 :=
-  ExecFloat.Binary.fma (-c) b a / ExecFloat.Binary.fma c a b
+def quotF (a b c : Binary64) (fm : Bool := true) : Binary64 := numF fm a b c / ma fm c a b
 
 /-- `v`. -/
-def kerF (K : Tab) (a b c t C g : Binary64) : Binary64 :=
-  let h := quotF a b c
-  ExecFloat.Binary.fma (g * h) (polyF K (h * h)) (ExecFloat.Binary.fma g t C)
+def kerF (K : Tab) (a b c t C g : Binary64) (fm : Bool := true) : Binary64 :=
+  let h := quotF a b c fm
+  ma fm (g * h) (polyF K (h * h) fm) (ma fm g t C)
 
 /-- The low 29 bits of the word of `v` are farther than 96 from `2^28`. -/
 def gate (v : Binary64) : Prop :=
@@ -69,7 +75,8 @@ def outW (lo hi : BitVec 32) : BitVec 32 :=
   ((lo - 0x00800000#32) ||| (0x7f7fffff#32 - hi)) ||| (0x0c800000#32 - (hi - lo))
 
 /-- The model of `ir`. -/
-def model (K : Tab) (slow : Binary32 → Binary32 → Binary32) (y x : Binary32) : Binary32 :=
+def model (K : Tab) (slow : Binary32 → Binary32 → Binary32) (y x : Binary32) (fm : Bool := true) :
+    Binary32 :=
   let uy := wordOf y
   let ux := wordOf x
   let ay := uy &&& 0x7fffffff#32
@@ -80,29 +87,38 @@ def model (K : Tab) (slow : Binary32 → Binary32 → Binary32) (y x : Binary32)
   if (outW lo hi).toNat < (0x80000000#32).toNat then
     let i := ((lo + 0x0c800000#32) - hi) >>> 19
     let j := octW uy ux inv
-    let v := kerF K (ofW lo) (ofW hi) (at2 K.T i 0) (at2 K.T i 1) (at2 K.O j 0) (at2 K.O j 1)
+    let v := kerF K (ofW lo) (ofW hi) (at2 K.T i 0) (at2 K.T i 1) (at2 K.O j 0) (at2 K.O j 1) fm
     if gate v then rndF v else slow y x
   else slow y x
 
 /-! ## The program -/
 
+/-- `ma`. -/
+def maIR (fm : Bool) {Γ : List Ty} (a b c : Exp Γ .f64) : Exp Γ .f64 :=
+  if fm then .fma64 a b c else .add64 (.mul64 a b) c
+
+/-- `quotF`, in a context `[g, C, t, c, b, a, …]`. -/
+def quotIR (fm : Bool) {Γ : List Ty} :
+    Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64 :=
+  .div64 (if fm then .fma64 (.neg64 (v# 3)) (v# 4) (v# 5) else .sub64 (v# 5) (.mul64 (v# 3) (v# 4)))
+    (maIR fm (v# 3) (v# 5) (v# 4))
+
 /-- The kernel in a context `[g, C, t, c, b, a, …]`. -/
-def kerIR (K : Tab) {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64 :=
+def kerIR (K : Tab) (fm : Bool) {Γ : List Ty} :
+    Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64 :=
   -- [h, g, C, t, c, b, a]
-  .note (.rem "h = (b - c*a)/(a*c + b) for a, b = the two magnitudes, c from the table:") <|
-  .note (.rem "arctan(a/b) = arctan c + arctan h.") <|
-  .let_ "h" (.div64 (.fma64 (.neg64 (v# 3)) (v# 4) (v# 5)) (.fma64 (v# 3) (v# 5) (v# 4)))
+  .let_ "h" (.note (.rem "h = (a - c*b)/(a*c + b) for a <= b, the two magnitudes, c from the table:")
+      (.note (.rem "arctan(a/b) = arctan c + arctan h.") (quotIR fm)))
   -- [s, h, g, C, t, c, b, a]
-  (.note (.rem "Result: (C + g*t) + g*h*p(h^2), p of degree 3.") <|
-  .let_ "s" (.mul64 (v# 0) (v# 0))
-  (.fma64 (.mul64 (v# 2) (v# 1))
-    (.fma64 (.mul64 (v# 0) (v# 0)) (.fma64 (v# 0) (.f64 K.k3) (.f64 K.k2))
-      (.fma64 (v# 0) (.f64 K.k1) (.f64 K.k0)))
-    (.fma64 (v# 2) (v# 4) (v# 3))))
+  (.let_ "s" (.note (.rem "Result: (C + g*t) + g*h*p(h^2), p of degree 3.") (.mul64 (v# 0) (v# 0)))
+  (maIR fm (.mul64 (v# 2) (v# 1))
+    (maIR fm (.mul64 (v# 0) (v# 0)) (maIR fm (v# 0) (.f64 K.k3) (.f64 K.k2))
+      (maIR fm (v# 0) (.f64 K.k1) (.f64 K.k0)))
+    (maIR fm (v# 2) (v# 4) (v# 3))))
 
 /-- The fast path in a context `[j, i, hi, lo, …]`, `i` and `j` twice the rows; `slow` in the
 context of its rare arm. -/
-def fastIR (K : Tab) {Γ : List Ty} (slow : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 ::
+def fastIR (K : Tab) (fm : Bool) {Γ : List Ty} (slow : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 ::
     .f64 :: .u32 :: .u32 :: .u32 :: .u32 :: Γ) .f32) : Exp (.u32 :: .u32 :: .u32 :: .u32 :: Γ) .f32 :=
   -- [a, j, i, hi, lo], [b, a, j, i], [c, b, a, j, i], [t, c, b, a, j, i], [C, t, c, b, a, j]
   .note (.rem "c, t: the row of the table by (a - b) of the words, c near a/b, t = arctan c") <|
@@ -114,7 +130,7 @@ def fastIR (K : Tab) {Γ : List Ty} (slow : Exp (.f64 :: .f64 :: .f64 :: .f64 ::
   (.let_ "C" (.ofBits64 (.table "" K.O (.or (v# 4) (.word 0#32))))
   (.let_ "g" (.ofBits64 (.table "" K.O (.or (v# 5) (.word 1#32))))
   -- [v, g, C, t, c, b, a, j, i, hi, lo]
-  (.let_ "v" (kerIR K)
+  (.let_ "v" (kerIR K fm)
   (.note (.rem "\nRounding test: the 29 bits of v below the binary32 result are farther than 96") <|
    .note (.rem "ulps from the midpoint, else the slow path.") <|
   .ite (.expect (.ult (.word 192#64)
@@ -122,7 +138,7 @@ def fastIR (K : Tab) {Γ : List Ty} (slow : Exp (.f64 :: .f64 :: .f64 :: .f64 ::
     (.rnd (v# 0)) slow)))))))
 
 /-- The program from `[hi, lo, inv]` on. -/
-def bodyIR (K : Tab) (slow : ∀ {Γ : List Ty}, Exp Γ .f32 → Exp Γ .f32 → Exp Γ .f32) :
+def bodyIR (K : Tab) (fm : Bool) (slow : ∀ {Γ : List Ty}, Exp Γ .f32 → Exp Γ .f32 → Exp Γ .f32) :
     Exp [.u32, .u32, .bool, .u32, .u32, .u32, .u32, .f32, .f32] .f32 :=
   .note (.rem "The fast path needs the smaller magnitude at least 2^-126, the larger finite,") <|
   .note (.rem "and their words no more than 25 binades apart; the test is the sign bit of an") <|
@@ -135,11 +151,11 @@ def bodyIR (K : Tab) (slow : ∀ {Γ : List Ty}, Exp Γ .f32 → Exp Γ .f32 →
     .let_ "i" (.shl (.shr (.isub (.iadd (v# 1) (.word 0x0c800000#32)) (v# 0)) 19) 1)
     (.let_ "j" (.shl (.or (.shl (.shr (v# 7) 31) 2) (.or (.shl (.shr (v# 6) 31) 1)
         (.ite (v# 3) (.word 1#32) (.word 0#32)))) 1)
-    (fastIR K (slow (v# 17) (v# 16)))))
+    (fastIR K fm (slow (v# 17) (v# 16)))))
     (slow (v# 8) (v# 7))
 
 /-- The program in round-to-nearest, on `[x, y]`; `slow` is the slow path. -/
-def ir (K : Tab) (slow : ∀ {Γ : List Ty}, Exp Γ .f32 → Exp Γ .f32 → Exp Γ .f32) :
+def ir (K : Tab) (slow : ∀ {Γ : List Ty}, Exp Γ .f32 → Exp Γ .f32 → Exp Γ .f32) (fm : Bool := true) :
     Exp [.f32, .f32] .f32 :=
   -- [uy, x, y], [ux, uy, x, y], [ay, ux, uy, x, y], [ax, ay, ux, uy, x, y]
   .note (.rem "atan2 by one division and a table of 401 centres, in round-to-nearest. uy, ux:") <|
@@ -154,7 +170,7 @@ def ir (K : Tab) (slow : ∀ {Γ : List Ty}, Exp Γ .f32 → Exp Γ .f32 → Exp
   -- [lo, inv, ax, ay, ux, uy, x, y]
   (.let_ "lo" (.ite (v# 0) (v# 1) (v# 2))
   -- [hi, lo, inv, ax, ay, ux, uy, x, y]
-  (.let_ "hi" (.ite (v# 1) (v# 3) (v# 2)) (bodyIR K slow)))))))
+  (.let_ "hi" (.ite (v# 1) (v# 3) (v# 2)) (bodyIR K fm slow)))))))
 
 theorem idx_lt {i : BitVec 32} {n k : Nat} (hi : i.toNat < 2 ^ n) (hn : n < 31) (hk : k < 2) :
     ((i <<< 1) ||| BitVec.ofNat 32 k).toNat < 2 ^ (n + 1) := by
@@ -174,27 +190,28 @@ theorem octW_lt (uy ux : BitVec 32) (inv : Bool) : (octW uy ux inv).toNat < 2 ^ 
   · bv_omega
   · cases inv <;> decide
 
-private theorem table_eq {T : List (BitVec 64)} {n : Nat} (hT : T.length = 2 ^ (n + 1)) (hn : n < 31)
+theorem table_eq {T : List (BitVec 64)} {n : Nat} (hT : T.length = 2 ^ (n + 1)) (hn : n < 31)
     {i : BitVec 32} (hi : i.toNat < 2 ^ n) {k : Nat} (hk : k < 2) :
     (ExecFloat.Binary.ofNatBits (T.getD (((i <<< 1) ||| BitVec.ofNat 32 k).toNat % T.length) 0).toNat :
       Binary64) = at2 T i k := by
   rw [hT, Nat.mod_eq_of_lt (idx_lt hi hn hk)]; rfl
 
-private theorem kerIR_eval (K : Tab) (pool : Nat → Binary32) {Γ : List Ty} (a b c t C g : Binary64)
-    (ρ : Env Γ) : (kerIR K).evalP pool (.cons g (.cons C (.cons t (.cons c (.cons b (.cons a ρ)))))) =
-      kerF K a b c t C g := rfl
+private theorem kerIR_eval (K : Tab) (fm : Bool) (pool : Nat → Binary32) {Γ : List Ty}
+    (a b c t C g : Binary64) (ρ : Env Γ) :
+    (kerIR K fm).evalP pool (.cons g (.cons C (.cons t (.cons c (.cons b (.cons a ρ)))))) =
+      kerF K a b c t C g fm := by cases fm <;> rfl
 
-private theorem fastIR_eval {K : Tab} (hT : K.T.length = 2 ^ 10) (hO : K.O.length = 2 ^ 4)
+private theorem fastIR_eval {K : Tab} (fm : Bool) (hT : K.T.length = 2 ^ 10) (hO : K.O.length = 2 ^ 4)
     {Γ : List Ty} (slow : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 ::
       .f64 :: .u32 :: .u32 :: .u32 :: .u32 :: Γ) .f32) {j i : BitVec 32} (hi : i.toNat < 2 ^ 9)
     (hj : j.toNat < 2 ^ 3) (h l : BitVec 32) (ρ : Env Γ) {r : Binary32}
     (hs : ∀ (a b c d e f g : Binary64) (u v w z : BitVec 32),
       slow.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons a (.cons b (.cons c (.cons d (.cons e
         (.cons f (.cons g (.cons u (.cons v (.cons w (.cons z ρ))))))))))) = r) :
-    (fastIR K slow).evalP (fun w => ExecFloat.Binary.ofNatBits w)
+    (fastIR K fm slow).evalP (fun w => ExecFloat.Binary.ofNatBits w)
         (.cons (j <<< 1) (.cons (i <<< 1) (.cons h (.cons l ρ)))) =
-      if gate (kerF K (ofW l) (ofW h) (at2 K.T i 0) (at2 K.T i 1) (at2 K.O j 0) (at2 K.O j 1)) then
-        rndF (kerF K (ofW l) (ofW h) (at2 K.T i 0) (at2 K.T i 1) (at2 K.O j 0) (at2 K.O j 1))
+      if gate (kerF K (ofW l) (ofW h) (at2 K.T i 0) (at2 K.T i 1) (at2 K.O j 0) (at2 K.O j 1) fm) then
+        rndF (kerF K (ofW l) (ofW h) (at2 K.T i 0) (at2 K.T i 1) (at2 K.O j 0) (at2 K.O j 1) fm)
       else r := by
   have t0 := table_eq hT (by norm_num) hi (k := 0) (by norm_num)
   have t1 := table_eq hT (by norm_num) hi (k := 1) (by norm_num)
@@ -206,7 +223,7 @@ private theorem fastIR_eval {K : Tab} (hT : K.T.length = 2 ^ 10) (hO : K.O.lengt
   generalize at2 K.O j 0 = C at o0 ⊢
   generalize at2 K.O j 1 = g at o1 ⊢
   rw [t0, t1, o0, o1]
-  change (if decide (gate (kerF K (ofW l) (ofW h) c t C g)) = true then _ else _) = _
+  change (if decide (gate (kerF K (ofW l) (ofW h) c t C g fm)) = true then _ else _) = _
   simp only [decide_eq_true_eq]
   rfl
 
@@ -229,28 +246,28 @@ theorem outW_spec {lo hi : BitVec 32} (h1 : hi.toNat < 2 ^ 31)
 
 /-- The model from `lo`, `hi` on. -/
 def bodyF (K : Tab) (slow : Binary32 → Binary32 → Binary32) (y x : Binary32) (uy ux lo hi : BitVec 32)
-    (inv : Bool) : Binary32 :=
+    (inv : Bool) (fm : Bool := true) : Binary32 :=
   if (outW lo hi).toNat < (0x80000000#32).toNat then
     let i := ((lo + 0x0c800000#32) - hi) >>> 19
     let j := octW uy ux inv
-    let v := kerF K (ofW lo) (ofW hi) (at2 K.T i 0) (at2 K.T i 1) (at2 K.O j 0) (at2 K.O j 1)
+    let v := kerF K (ofW lo) (ofW hi) (at2 K.T i 0) (at2 K.T i 1) (at2 K.O j 0) (at2 K.O j 1) fm
     if gate v then rndF v else slow y x
   else slow y x
 
-private theorem bodyIR_eval {K : Tab} (hT : K.T.length = 2 ^ 10) (hO : K.O.length = 2 ^ 4)
+private theorem bodyIR_eval {K : Tab} (fm : Bool) (hT : K.T.length = 2 ^ 10) (hO : K.O.length = 2 ^ 4)
     (slow : ∀ {Γ : List Ty}, Exp Γ .f32 → Exp Γ .f32 → Exp Γ .f32)
     (f : Binary32 → Binary32 → Binary32) (hs : ∀ {Γ : List Ty} (a b : Exp Γ .f32) (ρ : Env Γ),
       (slow a b).eval ρ = f (a.eval ρ) (b.eval ρ)) (y x : Binary32) (uy ux ay ax lo hi : BitVec 32)
     (inv : Bool) (h0 : lo.toNat ≤ hi.toNat) (h1 : hi.toNat < 2 ^ 31) :
-    (bodyIR K slow).evalP (fun w => ExecFloat.Binary.ofNatBits w)
+    (bodyIR K fm slow).evalP (fun w => ExecFloat.Binary.ofNatBits w)
         (.cons hi (.cons lo (.cons inv (.cons ax (.cons ay (.cons ux (.cons uy (.cons x
-          (.cons y .nil))))))))) = bodyF K f y x uy ux lo hi inv := by
+          (.cons y .nil))))))))) = bodyF K f y x uy ux lo hi inv fm := by
   unfold Exp.eval at hs
   let ρ' : Env [.bool, .u32, .u32, .u32, .u32, .f32, .f32] :=
     .cons inv (.cons ax (.cons ay (.cons ux (.cons uy (.cons x (.cons y .nil))))))
-  have base : (bodyIR K slow).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons hi (.cons lo ρ')) =
+  have base : (bodyIR K fm slow).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons hi (.cons lo ρ')) =
       if (outW lo hi).toNat < (0x80000000#32).toNat then
-        (fastIR K (slow (v# 17) (v# 16))).evalP (fun w => ExecFloat.Binary.ofNatBits w)
+        (fastIR K fm (slow (v# 17) (v# 16))).evalP (fun w => ExecFloat.Binary.ofNatBits w)
           (.cons (octW uy ux inv <<< 1) (.cons ((((lo + 0x0c800000#32) - hi) >>> 19) <<< 1)
             (.cons hi (.cons lo ρ'))))
       else f y x := by
@@ -263,30 +280,30 @@ private theorem bodyIR_eval {K : Tab} (hT : K.T.length = 2 ^ 10) (hO : K.O.lengt
     have hi' : (((lo + 0x0c800000#32) - hi) >>> 19).toNat < 2 ^ 9 := by
       obtain ⟨h2, h3, h4⟩ := outW_spec h1 h
       clear h base; bv_omega
-    exact fastIR_eval hT hO _ hi' (octW_lt uy ux inv) hi lo ρ'
+    exact fastIR_eval fm hT hO _ hi' (octW_lt uy ux inv) hi lo ρ'
       (fun _ _ _ _ _ _ _ _ _ _ _ => by rw [hs]; rfl)
   · rw [ite_eq_right h, ite_eq_right h]
 
-theorem model_eq (K : Tab) (slow : Binary32 → Binary32 → Binary32) (y x : Binary32) :
-    model K slow y x =
+theorem model_eq (K : Tab) (slow : Binary32 → Binary32 → Binary32) (y x : Binary32)
+    (fm : Bool := true) : model K slow y x fm =
       let ay := wordOf y &&& 0x7fffffff#32
       let ax := wordOf x &&& 0x7fffffff#32
       let inv := decide (ax.toNat < ay.toNat)
-      bodyF K slow y x (wordOf y) (wordOf x) (if inv then ax else ay) (if inv then ay else ax) inv := rfl
+      bodyF K slow y x (wordOf y) (wordOf x) (if inv then ax else ay) (if inv then ay else ax) inv fm := rfl
 
 /-- **The program is the model.** -/
 theorem ir_eval {K : Tab} (hT : K.T.length = 2 ^ 10) (hO : K.O.length = 2 ^ 4)
     (slow : ∀ {Γ : List Ty}, Exp Γ .f32 → Exp Γ .f32 → Exp Γ .f32)
     (f : Binary32 → Binary32 → Binary32) (hs : ∀ {Γ : List Ty} (a b : Exp Γ .f32) (ρ : Env Γ),
-      (slow a b).eval ρ = f (a.eval ρ) (b.eval ρ)) (y x : Binary32) :
-    (ir K slow).eval (.cons x (.cons y .nil)) = model K f y x := by
-  rw [model_eq]
+      (slow a b).eval ρ = f (a.eval ρ) (b.eval ρ)) (y x : Binary32) (fm : Bool := true) :
+    (ir K slow fm).eval (.cons x (.cons y .nil)) = model K f y x fm := by
+  rw [model_eq (fm := fm)]
   dsimp only
   have hlt : ∀ a : BitVec 32, (a &&& 0x7fffffff#32).toNat < 2 ^ 31 := fun a => by
     rw [BitVec.toNat_and]; exact lt_of_le_of_lt Nat.and_le_right (by decide)
   have h1 := hlt (wordOf x)
   have h2 := hlt (wordOf y)
-  refine Eq.trans ?_ (bodyIR_eval hT hO slow f hs y x (wordOf y) (wordOf x) (wordOf y &&& 0x7fffffff#32)
+  refine Eq.trans ?_ (bodyIR_eval fm hT hO slow f hs y x (wordOf y) (wordOf x) (wordOf y &&& 0x7fffffff#32)
     (wordOf x &&& 0x7fffffff#32) _ _ _ ?_ ?_)
   · rfl
   · split_ifs with h
@@ -296,8 +313,8 @@ theorem ir_eval {K : Tab} (hT : K.T.length = 2 ^ 10) (hO : K.O.length = 2 ^ 4)
 
 /-- `ir` with a certified program behind a cold call as the slow path. -/
 theorem ir_cold_run {K : Tab} (hT : K.T.length = 2 ^ 10) (hO : K.O.length = 2 ^ 4) (g : Fn2)
-    (name cold : String) :
-    (⟨name, ir K (g.cold cold)⟩ : Fn2).run = model K g.run :=
-  funext fun y => funext fun x => ir_eval hT hO _ g.run (fun a b ρ => g.cold_eval cold a b ρ) y x
+    (name cold : String) (fm : Bool := true) :
+    (⟨name, ir K (g.cold cold) fm⟩ : Fn2).run = fun y x => model K g.run y x fm :=
+  funext fun y => funext fun x => ir_eval hT hO _ g.run (fun a b ρ => g.cold_eval cold a b ρ) y x fm
 
 end Mathri.Atan2.Row

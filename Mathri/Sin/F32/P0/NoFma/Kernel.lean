@@ -65,7 +65,7 @@ theorem nsKIR_evalM {Γ : List Ty} (m : Mode) (pool : Nat → Binary32) (P : NFP
 
 /-- The kernel at the index `i + 64`: `≈ sin(x + π/2) = cos x`. -/
 def ncKIR {Γ : List Ty} (P : NFPoly) : Exp (.u32 :: .f64 :: Γ) .f64 :=
-  .let_ "" (v# 1) (.let_ "i" (.iadd (v# 1) (.word 64#32)) (nsKIR P))
+  .let_ "t" (v# 1) (.let_ "i" (.iadd (v# 1) (.word 64#32)) (nsKIR P))
 
 theorem ncKIR_evalM {Γ : List Ty} (m : Mode) (pool : Nat → Binary32) (P : NFPoly) (i : BitVec 32)
     (t : Binary64) (ρ : Env Γ) :
