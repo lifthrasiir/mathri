@@ -480,10 +480,11 @@ class Check:
         return ''.join(w + '\n' for w in sorted(ws))
 
     def manifest(self, name, fields):
-        """The manifest's lines, split into `fields` fields (the last one takes the rest, if any)."""
+        """The manifest's lines, split into `fields` fields (the last one takes the rest, if any), but
+        for the functions of EXT."""
         rows = []
         for line in (self.src / name).read_text(encoding='utf-8').splitlines():
-            if line.strip():
+            if line.strip() and not EXT.match(line):
                 parts = line.split(None, fields - 1)
                 rows.append(parts + [''] * (fields - len(parts)))
         return rows
@@ -537,6 +538,15 @@ RANDOM2 = [('mathri_hypotf_in', 'random_hypotf_in.c'), ('mathri_hypotf_', 'rando
 LAYERS = [('mathri', None), ('mathri_ref', '-DMATHRI_VEC_REFERENCE'),
           ('mathri_nb', '-DMATHRI_VEC_NO_BUILTINS'), ('mathri_fb', '-DMATHRI_VEC_FALLBACK')]
 
+# The functions, either format, that tools/check_ext.py tests (tests/ext_*.c), not the checks here:
+# they have no reference table, harness or poles below.
+EXT = re.compile(r'mathri_(' + '|'.join("""
+    acosd acot acoth acsc acsch agm asec asech asind atand beta comp_ellint_1 comp_ellint_2 cosd
+    cosm1 cot coth csc csch dawson dilog entr erfcinv erfcx erfi erfinv expint expint_e1 expmx2
+    exprel expx2 fresnel_c fresnel_s gd gelu i0 i1 invgd lambertw0 lambertwm1 log1mexp log1pexp
+    log1pmx log_ndtr logaddexp logcosh logistic logit ndtr ndtri npdf rgamma sec sech shi silu
+    sinc sincpi sind sinhc softmax2 sqrt1pm1 tand trigamma xlog1py xlogy
+    """.split()) + r')f?_(cr|in|p[0-9]+)(_|\b)')
 
 # The poles of the functions (tests/flags32.c, tests/flags_sample.c: POLE), and those whose zero
 # result from a nonzero first argument is an underflow (ZERO_UF).
