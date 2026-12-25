@@ -958,6 +958,9 @@ public import Mathri.Compoundn.F32.IN.Fn
 public import Mathri.Compoundn.F32.IN.Shell
 public import Mathri.Compoundn.F32.IN.Spec
 public import Mathri.Compoundn.F32.IN.Gen
+public import Mathri.Compoundn.F32.NoFma
+public import Mathri.Compoundn.F32.NoFma.Red
+public import Mathri.Compoundn.F32.NoFma.Split
 public import Mathri.Compoundn.F32.One
 public import Mathri.Compoundn.F32.P0.Inst
 public import Mathri.Compoundn.F32.P0.Spec
@@ -3317,6 +3320,7 @@ public import Mathri.Pow.F32.CR.Fma.FastGate
 public import Mathri.Pow.F32.CR.Fma.FastLog
 public import Mathri.Pow.F32.CR.Fma.FastPoly
 public import Mathri.Pow.F32.CR.Fma.FastRed
+public import Mathri.Pow.F32.CR.Fma.FastRedN
 public import Mathri.Pow.F32.CR.Fma.FastSpec
 public import Mathri.Pow.F32.CR.Fma.FastStage
 public import Mathri.Pow.F32.CR.Fma.Fn
@@ -3342,6 +3346,7 @@ public import Mathri.Pow.F32.P0.Kernel
 public import Mathri.Pow.F32.P0.Mag
 public import Mathri.Pow.F32.P0.MagSpec
 public import Mathri.Pow.F32.P0.Spec
+public import Mathri.Pow.F32.NoFma
 public import Mathri.Pow.F32.NoFma.ExpCert
 public import Mathri.Pow.F32.NoFma.Horner
 public import Mathri.Pow.F32.P14.Inst
@@ -3559,6 +3564,7 @@ public import Mathri.Rootn.F32.IN.Spec
 public import Mathri.Rootn.F32.IN.TMD
 public import Mathri.Rootn.F32.IN.TailSpec
 public import Mathri.Rootn.F32.Fn
+public import Mathri.Rootn.F32.NoFma
 public import Mathri.Rootn.F32.P0.Inst
 public import Mathri.Rootn.F32.P0.Mag
 public import Mathri.Rootn.F32.P0.NoFma
