@@ -44,6 +44,24 @@ On an Apple M4, measured as in [timings.md](timings.md), `0 < x ≤ π/2` and th
 | `mathri_compoundnf_in_x8` | 282 / 28.9<br>(283 / 29.1) | 375 / 46.3<br>(375 / 46.3) | 374 / 46.5<br>(373 / 46.2) | 373 / 46.2<br>(374 / 46.2) |
 | `mathri_compoundnf_in_x16` | 398 / 23.6<br>(395 / 23.7) | 522 / 32.7<br>(522 / 32.6) | 524 / 32.7<br>(522 / 32.6) | 523 / 32.6<br>(521 / 32.6) |
 
+On a cloud x86-64 machine (an Intel Xeon virtual machine at 2.1 GHz nominal, no cycle counter), **not the M4 of the table above**, what each public name ran before the programs of [Programs with FMA](#programs-with-fma) and what it runs now: the C of the emitter, clang 18 `-O3 -march=x86-64-v3`, the inputs and loops of `tests/bench_table.c` with `n ≠ 0`, round-to-nearest, latency / throughput in ns, both programs in one binary, the minimum of at least three runs. The clock drifted by up to 25% between runs, so compare within a row. The table above predates them (but for the SPMD versions of `compoundnf_p14`), and is to be measured again.
+
+| Function | before | now | `_x4` before | `_x4` now |
+|---|---|---|---|---|
+| `mathri_compoundn_p25` | 25.6 / 8.93 | 15.9 / 5.16 | 45.1 / 7.41 | 30.1 / 4.40 |
+| `mathri_compoundn_p12` | 25.6 / 8.93 | 18.7 / 6.57 | 45.1 / 7.41 | 32.0 / 4.81 |
+| `mathri_compoundn_p0` | 35.3 / 24.9 | 21.5 / 8.71 | 53.5 / 10.5 | 36.1 / 6.86 |
+| `mathri_compoundn_cr` | 31.8 / 22.8 | 22.8 / 11.4 | 53.9 / 10.7 | 31.4 / 6.98 |
+| `mathri_compoundn_in` | 35.4 / 23.6 | 24.7 / 13.1 | 66.7 / 13.4 | 35.9 / 7.41 |
+
+| Function | before | now | `_x8` before | `_x8` now |
+|---|---|---|---|---|
+| `mathri_compoundnf_p14` | 20.2 / 4.41 | 15.9 / 3.93 | unchanged | |
+| `mathri_compoundnf_p7` | 27.8 / 8.90 | 16.2 / 4.03 | 51.0 / 5.26 | 35.2 / 4.11 |
+| `mathri_compoundnf_p0` | 27.8 / 8.90 | 17.0 / 4.24 | 51.0 / 5.26 | 34.7 / 4.19 |
+| `mathri_compoundnf_cr` | 32.0 / 14.0 | 19.5 / 6.92 | 64.6 / 7.88 | 49.9 / 6.16 |
+| `mathri_compoundnf_in` | 33.9 / 24.0 | 21.0 / 7.42 | 84.5 / 9.92 | 55.4 / 6.80 |
+
 ## What is proved
 
 The promise is in `Mathri/Compoundn/Spec.lean`.
@@ -80,6 +98,13 @@ form).
 No such search exists for the binary64 `compoundn`: its `_cr` uses the axioms of `pow`, and may fail
 where they do not apply.
 
+## Programs with FMA
+
+With FMA every tier is the kernel of a power on `1 + x`, in front of a whole certified program (the following sections) that it calls cold, for `0 < |n| ≤ 2^53`:
+
+- **binary32** (`Mathri/Compoundn/F32/FastRed.lean`, `FastFns.lean`, instances in `FastInst.lean`), for `2^-29 ≤ |x| < 2^29`: there `X = 1 + x` is a binary64, and `cr`, `in`, `p0`, `p7` and `p14` run the kernel of `powf_cr` on it, with the ends and polynomials of [powf.md](powf.md#scalar-code-with-fma-one-kernel). `p14` runs the program below in its SPMD versions.
+- **binary64** (`Mathri/Compoundn/F64/FsRed.lean`, `LiteRed.lean`, instances in `FsInst.lean`, `P12/LiteInst.lean`, `P25/Inst.lean`), for `2^-50 ≤ |x| ≤ 2^718`: the kernels of `pow` ([pow.md](pow.md#programs-with-fma)) on `X = RN(1 + x)`, with `X + t = 1 + x` exactly (2Sum). In the cells around `1` the reduced argument is `x` itself. Elsewhere `log2(1 + t/X)` enters the low part of the logarithm, as `t1·C1·(1 - r + r²)` with `t1 = t·2^-k·R` (`cr`, `in`, `p0`), or `t1` enters `r` (`p12`), or it is left out (`p25`): `|log2(1 + x)| ≥ 1/400` there, so it is below `2^-43` relatively.
+
 ## Programs: binary32
 
 The programs are in `Mathri/Compoundn/F32`.
@@ -109,7 +134,7 @@ Both programs are proved with no axiom:
 ### `mathri_compoundnf_cr`
 
 `Mathri/Compoundn/F32/CR` (`Gen.lean`; the program in `Fn.lean`, the slow path in `SlowIR.lean`).
-One FMA-free program serves both ladders. The fast path is `p0`'s FMA-free core with Ziv's test:
+It is the FMA-free program, and with FMA the one behind the kernel. The fast path is `p0`'s FMA-free core with Ziv's test:
 
     t = RN((double)n · L)          as in p0 (`|t - n·log2(1 + x)| ≤ 2^-39` in the middle range)
     t < -151 → +0, t ≥ 128 → +∞    (`cmT_spec`: then the result rounds there)
@@ -142,8 +167,8 @@ The theorem is `Mathri.Compoundn.F32.CR.Gen.compoundnf_cr`.
 ### `mathri_compoundnf_in`
 
 `Mathri/Compoundn/F32/IN` (`Gen.lean`): the same program, on words of `Mathri.Pow.InN` (the lower
-end of the enclosure, and whether the upper is the next binary32). One FMA-free program serves both
-ladders.
+end of the enclosure, and whether the upper is the next binary32). It is the FMA-free program, and with
+FMA the one behind the kernel.
 
     n = 1               1 + x in binary64, exact for |x| < 2^53, then its enclosing pair
                         (`cmOneIn`, `cmTailW`); x ≥ 2^53 gives (x, next above x)
@@ -184,7 +209,7 @@ all in binary32 on the fast path, in the shell of `p0` (`cmfG`):
 
 The bound is `pzBoundT14` (`Mathri/Pow/F32/PnBoundT.lean`) on the real-level lemma `pz_fastR`
 (`PnSpecR.lean`), shared with `rootnf_p14`. It replaces `p0`'s binary64 chain by binary32
-arithmetic and is faster in every configuration, scalar and SPMD, so `p14` runs everywhere.
+arithmetic. With FMA it runs in the SPMD versions; scalar code runs `compoundnf_p14_f64`.
 
 ## Programs: binary64
 
@@ -223,29 +248,6 @@ power of two is `pown`'s FMA-free one.
 Both programs are proved with no axiom:
 - `Mathri.Compoundn.F64.P0.Inst.compoundn_p0`;
 - `Mathri.Compoundn.F64.P0.Inst.compoundn_p0NoFma`.
-
-### `mathri_compoundn_p12` (FMA only)
-
-Within `2^12` ulp, with no axiom (`Mathri/Compoundn/F64/P12`). The core `cqMagW` is `pow_p12`'s
-(`Mathri.Pow.pqMagS`) on `log2(1 + x)`:
-
-    |x| < 2^-450 or |n| > 2^53   `p0`'s core, as a cold call
-    otherwise                    t = fma(nd, Lk, RN(nd·ck)),  nd = (double)n,
-                                 2^t by `exp2_p1`'s fast path (`exp2_p0` cold from |t| ≥ 1012)
-
-with `Lk + ck ≈ log2(1 + x)`:
-
-    |x| < 2^-25   Lk = RN(h + l) from `log2p1_cr`'s small arm (`cnSm`), ck = 0
-    otherwise     X + T = 1 + x (`log1pT`), c = RN(T/X), Lk = `log2_p1`'s fast path on X
-                  (`Mathri.Pow.p12Log`), ck = RN(c·K)
-
-- `(double)n` is exact for `|n| ≤ 2^53`. `ck` and `T/X` are below `2^-51`, so `Lk + ck` is within
-  `4.0005u·|ℓ| + 2^-1072` of `ℓ = log2(1 + x)` (`cq_main`, `cq_small`), and with the single
-  rounding of the fused `t` the exponent is within `5.001u·|X| + 2^-1000` of `X = n·ℓ`
-  (`cq_t_real`): the bound of `pow_p12`'s exponent, so its power of two (`pq_exp`) applies
-  unchanged (`cqMagW_p12` in `Mathri/Compoundn/F64/P12/Spec.lean`).
-- The shell is `compoundn_p0`'s (`compoundnG`).
-- Without FMA the names run `p0`'s FMA-free program (`log2_p1` and `exp2_p1` need FMA).
 
 ## binary64 `_cr` and `_in`
 
@@ -341,3 +343,10 @@ there. `tools/tmd_over64.c` decides the axiom: for a fixed `n`, `b ↦ b^n` incr
   - exact powers of two (`x = 2^k - 1`);
   - `x` near `-1`.
 - `tests/flags_sample.c` with `-DCOMPOUND`, using `POLE=6` for the pole at `(-1, n < 0)`.
+- The programs of [Programs with FMA](#programs-with-fma), on the C of the emitter compiled for x86-64
+  with FMA: `cr` and `in` equal bit for bit to the programs behind them on 12,000,000 adversarial pairs
+  each in binary64 and 4,500,000 in binary32, special values included; against 200-bit references,
+  `compoundn_p0` within 0.516 ulp, `compoundn_p12` within `2^10.3` and `compoundn_p25` within `2^23.7`,
+  `compoundnf_p0` within 0.513, `compoundnf_p7` within 61.9 and `compoundnf_p14_f64` within 7,625. The SPMD
+  versions return the scalar bits; all pass `tests/rmode.c`, all but `in` `tests/flags_sample.c`, and `in`
+  raises the flags of the program behind it.
