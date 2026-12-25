@@ -78,7 +78,7 @@ On a cloud x86-64 machine (an Intel Xeon virtual machine at 2.1 GHz nominal, no 
 | `mathri_pown_in` | 28.0 / 12.9 | 17.4 / 8.33 | 41.0 / 8.85 | 31.3 / 6.59 |
 | `mathri_pown_cr` | 17.7 / 7.20 | unchanged | 31.7 / 6.14 | unchanged |
 
-On other inputs, before → now: `x` uniform in (0, 1000) with `|y| ≤ 100`, and `x` log-uniform over the normal numbers with `|y| ≤ 4`, where many results are beyond the range of the format. These are medians, of 2 runs (scalar) or 4 (SPMD), since the clock drifts; with old and new run in alternation, no median was above 1.09 times the old one (`mathri_compoundn_p0_x4`, log-uniform).
+On other inputs, before → now: `x` uniform in (0, 1000) with `|y| ≤ 100`, and `x` log-uniform over the normal numbers with `|y| ≤ 4`, where many results are beyond the range of the format. These are medians, of 2 runs (scalar) or 4 (SPMD), since the clock drifts; with old and new run in alternation, no median was above 1.09 times the old one (`mathri_compoundn_p0_x4`, log-uniform). The same goes for the table above: `mathri_powr_p0_x4`, whose cell shows only the slower clock, takes in alternation 0.84 / 0.93 of the time of the program before it.
 
 | Function | uniform | uniform, `_x4` | log-uniform | log-uniform, `_x4` |
 |---|---|---|---|---|
