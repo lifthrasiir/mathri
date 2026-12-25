@@ -19,14 +19,14 @@ namespace Mathri.Tan
 open Mathri.F64
 
 /-- The first quotient and the inverse, from approximations good to `d`. -/
-theorem tq_q0 {s c sA cA q0 inv d : ℝ} (hd0 : 0 ≤ d) (hd : d ≤ 1 / 2 ^ 10) (hs0 : 1 / 2 ^ 62 ≤ |s|) (hc0 : 1 / 2 ^ 62 ≤ |c|)
+theorem tq_q0 {s c sA cA q0 inv d e : ℝ} (hd0 : 0 ≤ d) (hd : d ≤ 1 / 2 ^ 10) (hs0 : 1 / 2 ^ 62 ≤ |s|) (hc0 : 1 / 2 ^ 62 ≤ |c|)
     (h2 : |cA - c| ≤ d * |c|)
     (h : |sA - s| * |c| + |cA - c| * |s| ≤ d * (|s| * |c|))
     (hc1 : |c| ≤ 1)
     (hq : |q0 - sA / cA| ≤ 1 / 9007199254740992 * |sA / cA| + 1 / 2 ^ 200)
-    (hi : |inv - 1 / cA| ≤ 1 / 9007199254740992 * |1 / cA| + 1 / 2 ^ 200) :
+    (he0 : 0 ≤ e) (hi : |inv - 1 / cA| ≤ e * |1 / cA|) :
     |s - q0 * c| ≤ ((1 + 1 / 2 ^ 9) * d + 1 / 2 ^ 50) * |s| ∧
-      |inv * c - 1| ≤ (1 + 1 / 2 ^ 9) * d + 1 / 2 ^ 50 := by
+      |inv * c - 1| ≤ (1 + 1 / 2 ^ 9) * d + 2 * e := by
   have hcp : 0 < |c| := lt_of_lt_of_le (by norm_num) hc0
   have hdc : d * |c| ≤ 1 / 2 ^ 10 * |c| := mul_le_mul_of_nonneg_right hd hcp.le
   have hcA : (1 - 1 / 2 ^ 10) * |c| ≤ |cA| := by
@@ -70,10 +70,46 @@ theorem tq_q0 {s c sA cA q0 inv d : ℝ} (hd0 : 0 ≤ d) (hd : d ≤ 1 / 2 ^ 10)
     refine (abs_sub _ _).trans ?_
     linarith only [g1, k, gQ, hs0, hc1]
   · have k := mul_le_mul_of_nonneg_right hi hcp.le
-    rw [← abs_mul, add_mul, mul_assoc, ← abs_mul] at k
+    rw [← abs_mul, mul_assoc, ← abs_mul] at k
+    have k2 := mul_le_mul_of_nonneg_left gI he0
     rw [show inv * c - 1 = (I * c - 1) + (inv - I) * c by ring]
     refine (abs_add_le _ _).trans ?_
-    linarith only [g2, k, gI, hc1]
+    linarith only [g2, k, k2]
+
+/-- **The reciprocal without a division**: `1/c = c + s·(s/c)` where `s² + c² = 1`. -/
+theorem tq_inv {sA cA q0 inv κ : ℝ} (hc0 : 0 < |cA|) (hc1 : |cA| ≤ 2) (hκ1 : κ ≤ 1)
+    (hκ : |sA * sA + cA * cA - 1| ≤ κ)
+    (hq : |q0 - sA / cA| ≤ 1 / 9007199254740992 * |sA / cA| + 1 / 2 ^ 200)
+    (hi : |inv - (q0 * sA + cA)| ≤ 1 / 9007199254740992 * |q0 * sA + cA| + 1 / 2 ^ 200) :
+    |inv - 1 / cA| ≤ (κ + 1 / 2 ^ 50) * |1 / cA| := by
+  have hcA0 : cA ≠ 0 := abs_pos.1 hc0
+  obtain ⟨I, hI⟩ : ∃ I, I = 1 / cA := ⟨_, rfl⟩
+  have hQ : sA / cA = sA * I := by rw [hI]; ring
+  have hIc : cA * I = 1 := by rw [hI]; field_simp
+  rw [← hI]; rw [hQ, abs_mul] at hq
+  have hI0 := abs_nonneg I
+  have hI2 : 1 / 2 ≤ |I| := by
+    have h : |cA| * |I| = 1 := by rw [← abs_mul, hIc, abs_one]
+    have := mul_le_mul_of_nonneg_right hc1 hI0; linarith only [this, h]
+  obtain ⟨-, k1⟩ := abs_le.1 hκ
+  have hss : |sA| * |sA| ≤ 2 := by
+    rw [abs_mul_abs_self]; linarith only [k1, hκ1, mul_self_nonneg cA]
+  have hs2 : |sA| ≤ 2 := by
+    by_contra h; rw [not_le] at h
+    have := mul_le_mul h.le h.le (by norm_num) (abs_nonneg sA); linarith only [this, hss]
+  have e1 : q0 * sA + cA - I = (sA * sA + cA * cA - 1) * I + (q0 - sA * I) * sA := by
+    linear_combination (-cA) * hIc
+  have m1 := mul_le_mul_of_nonneg_right hκ hI0
+  have m2 := mul_le_mul_of_nonneg_right hq (abs_nonneg sA)
+  have m3 := mul_le_mul_of_nonneg_right hss hI0
+  have m4 := mul_le_mul_of_nonneg_right hκ1 hI0
+  have h1 : |q0 * sA + cA - I| ≤ κ * |I| + 1 / 2 ^ 52 * |I| + 1 / 2 ^ 199 := by
+    rw [e1]; refine (abs_add_le _ _).trans ?_
+    rw [abs_mul, abs_mul]; linarith only [m1, m2, m3, hs2]
+  have h2 := abs_le_of_sub h1
+  rw [show inv - I = (inv - (q0 * sA + cA)) + (q0 * sA + cA - I) by ring]
+  refine (abs_add_le _ _).trans ?_
+  linarith only [hi, h1, h2, m4, hI2]
 
 /-- **The corrected quotient.** `ŝ`, `ĉ` the accurate rows, `rr` their remainder. -/
 theorem tq_main {s c sH cH q0 inv rr M1 M2 : ℝ} (hc0 : 0 < |c|)

@@ -36,26 +36,43 @@ On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency
 
 ## Programs
 
-`mathri_tan_p0` runs the reductions with FMA of [`mathri_sin_*`](sin.md): Cody–Waite below 2<sup>30</sup>, Payne–Hanek above. Its kernel, the C function `tan_fm_kernel` (`fmTanKer` in `Mathri/Tan/F64/P0/XKer.lean`), runs the FMA-free pair kernel of `mathri_sin_cr` (`sin_nf_pair`, `Mathri.NoFma.nfCRKP`) at the table entries `k` and `k + 64`. This gives two double-doubles within 41·2<sup>-64</sup> relatively of `sin x` and `cos x`. That kernel is lighter than the fast kernel of `mathri_sin_cr` with FMA, which is more precise than a faithful `tan` needs. The pair kernel asks for a reduction within 2<sup>-69</sup>, and the reductions with FMA meet it (`TanKerOK` gives 2<sup>-102</sup>). The kernel divides the two as double-doubles (`fmTanQ` in `XQuot.lean`):
+With FMA, `mathri_tan_p0` runs [the first stage of `cr`](#the-first-stage-of-cr) without its rounding test ([`QuickUse.lean`](../Mathri/Tan/F64/CR/QuickUse.lean)): faithful with no axiom where its gates pass. Any other input goes to the slow path, the former program, described next.
+
+The slow path, `Mathri.Tan.F64.P0.XInst.certified`, runs the reductions with FMA of [`mathri_sin_*`](sin.md): Cody–Waite below 2<sup>30</sup>, Payne–Hanek above. Its kernel, the C function `tan_fm_kernel` (`fmTanKer` in `Mathri/Tan/F64/P0/XKer.lean`), runs the FMA-free pair kernel of `mathri_sin_cr` (`sin_nf_pair`, `Mathri.NoFma.nfCRKP`) at the table entries `k` and `k + 64`. This gives two double-doubles within 41·2<sup>-64</sup> relatively of `sin x` and `cos x`. That kernel is lighter than the fast kernel of `mathri_sin_cr` with FMA, which is more precise than a faithful `tan` needs. The pair kernel asks for a reduction within 2<sup>-69</sup>, and the reductions with FMA meet it (`TanKerOK` gives 2<sup>-102</sup>). The kernel divides the two as double-doubles (`fmTanQ` in `XQuot.lean`):
 
 * `q = sh/ch`;
 * the remainder `t = fma(-q, ch, sh)`;
 * `t2 = (t + sl) - q·cl` and the correction `ql = t2/(ch + cl)`;
 * `RN(q + ql)`.
 
-The quotient is within 2<sup>-56</sup>·|tan x| of `tan x` before the final rounding (`tqf_num` and `tqf_real` in `XQuotR.lean`, `tqf_spec`), so the result is faithful with no axiom (`fmTanKer_ok`). The program is `Mathri.Tan.F64.P0.XInst.certified`, and its SPMD versions run it too. Below 2<sup>-26</sup> it returns `x`.
+The quotient is within 2<sup>-56</sup>·|tan x| of `tan x` before the final rounding (`tqf_num` and `tqf_real` in `XQuotR.lean`, `tqf_spec`), so the result is faithful with no axiom (`fmTanKer_ok`). Below 2<sup>-26</sup> it returns `x`.
 
 The proofs are in `Mathri/Tan/`, with the lower bounds on `|sin x|` and `|cos x|` of the `sin` and `cos` functions. The IR has a division (`div`, `div64`) for it.
 
-`mathri_tan_p2`, `p10` and `p27` take the same reductions and compute `RN(s/c)`, where `s` and `c` are a `sin` kernel's results at `k` and `k + 64` (`Mathri/Tan/F64/Div.lean`). If each is within `E·|sin|`, the quotient is within `2E(1 + 2E) + 2^-53` relative:
+With FMA, `mathri_tan_p2`, `p10` and `p27` run the shell of [`mathri_sin_pN`](sin.md#the-pn-programs) for `2^-26 ≤ |x| < 2^20`, and compute `RN(s/c)`, where `s` and `c` are the row of `sin` and that of `cos`, `(c, -s)`, on the same polynomials ([`Mathri/Tan/F64/Short.lean`](../Mathri/Tan/F64/Short.lean)). `p10` and `p27` take the kernels of `mathri_sin_p9` and `p26`; `p2` has a row with one rounding fewer than `mathri_sin_p2`'s, whose two results leave room for the quotient within 4 ulps ([`P2/Short.lean`](../Mathri/Tan/F64/P2/Short.lean)). Any other input goes to the former program of the same tier, by a call that is not cold (`mathri_tan_p2_full` and so on, theorems `Mathri.Tan.F64.P2.GenFull.certified` …): the reductions of the slow path of `p0` and `RN(s/c)` for the results of a `sin` kernel at `k` and `k + 64` (`Mathri/Tan/F64/Div.lean`).
 
-| | `sin` kernel | `E` | `tan` |
-|---|---|---|---|
-| `mathri_tan_p2` | `mathri_sin_p0`'s | 23·2<sup>-57</sup> | 3.9·2<sup>-53</sup>, within 4 ulps |
-| `mathri_tan_p10` | `mathri_sin_p9`'s | 225·2<sup>-52</sup> | 2<sup>-43.2</sup> |
-| `mathri_tan_p27` | `mathri_sin_p26`'s | 15·2<sup>-31</sup> | 2<sup>-26.1</sup> |
+Against MPFR, on 1.12 million inputs in each of nine classes, the largest errors are 0.667 (`p0`), 2.69 (`p2`), 30.9 (`p10`) and 5.3·10<sup>6</sup> (`p27`) ulps.
 
-The `p = 2` kernel of `sin` (3.4·2<sup>-53</sup>) would give only 2<sup>3</sup> ulps. The relative bounds (`Mathri.Sin.D1KerRel`) come from the proofs of the `sin` kernels, whose ulp bounds now follow from them. On random inputs the largest errors are 1.9, 30 and 2<sup>22.4</sup> ulps. `mathri_tan_p27` uses the long Cody–Waite reduction, not the short one of `mathri_sin_p26`.
+The times of the new programs with FMA are on a cloud virtual machine with an Intel Xeon at 2.3 GHz (AVX-512; clang 18, `-O3 -march=native`), in ticks of the time stamp counter, latency / throughput per element, before and now, the two alternating in one process, the minimum of their runs (the M4 cells above are those of the former programs). For `|x| ≤ π/2` (`mathri_tan_cr` in an earlier session):
+
+| Function | scalar | x2 | x4 | x8 |
+|---|---|---|---|---|
+| `mathri_tan_cr` | 41.0 / 18.37 → 40.1 / 18.22 | 46.6 / 13.97 → 45.3 / 13.99 | 57.4 / 7.72 → 55.6 / 7.53 | 81.7 / 6.48 → 75.4 / 5.87 |
+| `mathri_tan_p0` | 47.0 / 19.09 → 38.6 / 15.32 | 61.7 / 15.70 → 40.1 / 11.11 | 67.0 / 8.70 → 48.1 / 6.26 | 98.7 / 6.59 → 65.8 / 4.38 |
+| `mathri_tan_p2` | 39.5 / 11.93 → 38.2 / 8.19 | 56.8 / 12.21 → 39.1 / 6.43 | 62.9 / 6.91 → 44.8 / 3.73 | 88.4 / 4.95 → 61.6 / 2.77 |
+| `mathri_tan_p10` | 38.1 / 8.30 → 32.9 / 6.83 | 42.2 / 7.85 → 33.0 / 4.39 | 48.5 / 4.21 → 37.0 / 2.76 | 66.2 / 3.07 → 52.1 / 1.97 |
+| `mathri_tan_p27` | 39.5 / 6.86 → 28.9 / 5.78 | 41.8 / 6.99 → 29.4 / 4.06 | 43.8 / 4.12 → 37.3 / 2.37 | 60.4 / 2.88 → 53.1 / 1.78 |
+| `mathri_tan_in` | 83.3 / 43.63 → 41.7 / 20.74 | 91.1 / 27.25 → 51.0 / 15.80 | 102.5 / 16.52 → 61.0 / 8.60 | 153.9 / 13.38 → 86.6 / 6.67 |
+
+For `|x| ≤ 2^20`, uniform:
+
+| Function | scalar | x2 | x4 | x8 |
+|---|---|---|---|---|
+| `mathri_tan_p0` | 47.0 / 19.07 → 38.6 / 15.32 | 61.7 / 15.69 → 40.1 / 11.10 | 70.0 / 8.55 → 48.0 / 6.27 | 98.6 / 6.56 → 65.7 / 4.36 |
+| `mathri_tan_p2` | 39.5 / 11.91 → 38.2 / 8.18 | 56.8 / 12.19 → 39.1 / 6.43 | 62.8 / 6.91 → 44.9 / 3.74 | 89.4 / 4.94 → 61.6 / 2.77 |
+| `mathri_tan_p10` | 38.1 / 8.17 → 32.9 / 6.83 | 42.2 / 7.84 → 33.0 / 4.39 | 48.4 / 4.20 → 37.0 / 2.65 | 66.1 / 3.06 → 52.2 / 1.99 |
+| `mathri_tan_p27` | 39.5 / 6.85 → 28.9 / 5.78 | 41.8 / 6.99 → 29.5 / 4.07 | 47.5 / 4.11 → 39.8 / 2.37 | 60.4 / 2.88 → 53.0 / 1.79 |
+| `mathri_tan_in` | 84.7 / 45.04 → 41.9 / 20.85 | 93.9 / 28.75 → 51.3 / 15.93 | 108.1 / 17.93 → 61.6 / 8.75 | 166.0 / 15.02 → 88.7 / 6.90 |
 
 ### The first stage of `cr`
 
@@ -64,7 +81,7 @@ The `p = 2` kernel of `sin` (3.4·2<sup>-53</sup>) would give only 2<sup>3</sup>
     (sh, sl), (ch, cl) = its kernel at the rows K and K + 64
     v1  = fma(r3, A3, r)                                sin r, to 4·10^-11
     sA  = fma( C, v1, fma(S·r2, q1, S));  cA = fma(-S, v1, fma(C·r2, q1, C))
-    q0  = sA/cA;  inv = 1/cA                            both start at the same time
+    q0  = sA/cA;  inv = fma(q0, sA, cA)                 1/c = c + s·(s/c), no second division
     rr  = fma(-q0, ch, sh) + fma(-q0, cl, sl)
     y   = fma(rr, inv, q0)                              the result
 
@@ -89,8 +106,8 @@ The proofs are in `Mathri/Tan/F64/CR/AccDiv.lean` (the division and its error), 
 
 ## Interval version
 
-`mathri_tan_in` (`Mathri/Tan/F64/IN/`, theorem `Mathri.Tan.F64.IN.Gen.certified`) is `mathri_sin_in`'s program for `tan` ([sin.md](sin.md#interval-version), `TanSpec64In`):
-* The fast path computes the quotient `q + ql` of `mathri_tan_cr_dd`, within `75·2^-69·|tan x|` of `tan x` by the bound for every reduction (`tanPair_spec`). It is followed by `sin_in`'s test and step toward zero with `e = 5/2^65` (`Mathri.Sin.zStep`), in place of Ziv's test.
+`mathri_tan_in` (`Mathri/Tan/F64/IN/`, theorem `Mathri.Tan.F64.IN.Gen.certified`) is `mathri_sin_in`'s program for `tan` ([sin.md](sin.md#interval-version), `TanSpec64In`). With FMA its first stage is that of `cr` with the neighbour test on `q0` and `rr·inv`: `lo = q0 + fma(rr, inv, -w)`, `hi = q0 + fma(rr, inv, w)` ([`QuickUse.lean`](../Mathri/Tan/F64/CR/QuickUse.lean)). The second stage:
+* The fast path computes the quotient `q + ql` of `mathri_tan_cr_dd`, within `2^-69·|tan x|` of `tan x`, as in [`cr`](#correct-rounding). It is followed by `sin_in`'s test and step toward zero, as narrow as `cr`'s (`Mathri.Sin.zStep`), in place of Ziv's test.
 * The accurate path truncates `cr`'s quotient instead of rounding it (`tanCoreG`, `Mathri/Tan/F64/IN/AccOut.lean`).
 * Below 2<sup>-27</sup>, `tan x` lies strictly between `x` and its neighbour away from zero, which are the ends; `±0` gives `[x, x]`.
 
@@ -135,7 +152,7 @@ The FMA-free `mathri_tan_p0` divides the two parts of the FMA-free correctly rou
 | `mathri_tan_cr` | 52.6 / 47.0 | 40.5 / 33.6 |
 | `mathri_tan_cr_x8` | 210.8 / 23.2* | 182.3 / 21.5 |
 
-The quotient of `mathri_tan_p0` is within only 2<sup>-56</sup>, too loose for a useful Ziv test. `mathri_tan_cr` and `mathri_tan_in` without FMA therefore run another fast path, as precise as the one with FMA ([`Mathri/Tan/F64/CR/NoFma.lean`](../Mathri/Tan/F64/CR/NoFma.lean), [`Mathri/Tan/F64/IN/NoFma.lean`](../Mathri/Tan/F64/IN/NoFma.lean)):
+The quotient of `mathri_tan_p0` is within only 2<sup>-56</sup>, too loose for a useful Ziv test. `mathri_tan_cr` and the second stage of `mathri_tan_in` without FMA therefore run another fast path, as precise as the one with FMA ([`Mathri/Tan/F64/CR/NoFma.lean`](../Mathri/Tan/F64/CR/NoFma.lean), [`Mathri/Tan/F64/IN/NoFma.lean`](../Mathri/Tan/F64/IN/NoFma.lean)):
 
 * the Payne–Hanek reduction without FMA of `mathri_sin`, on every `|x| ≥ 2^-26` (below, the fast path fails and the accurate path takes over), within 2<sup>-69</sup>·|r| + 2<sup>-126</sup>; `cr` reduces by Cody–Waite without FMA below 64 instead (`nfTanFastC`);
 * the shared `(sin, cos)` pair kernel of `mathri_sin_cr` without FMA (`nfTanPairIR`), computing the `r`-only polynomials and Dekker splits once and both table entries, within `51·2^-69·|sin X|` (`Mathri.NoFma.nfFKP_ok`);
@@ -144,3 +161,10 @@ The quotient of `mathri_tan_p0` is within only 2<sup>-56</sup>, too loose for a 
 
 Both run the same accurate paths, under the same axioms. Their timings are in parentheses in the table of [Timings](#timings).
 
+`mathri_tan_in` without FMA first runs, for `2^-27 ≤ |x|`, [the signed reduction of `mathri_sin_in`](sin.md#without-fma), the same quotient, within `103·2^-69·|tan x|`, and the neighbour test ([`Mathri/Tan/F64/IN/NoFma/Fn.lean`](../Mathri/Tan/F64/IN/NoFma/Fn.lean)). The 0.3% of the inputs that fail it run the program above; the tiny ones, NaN and the infinities a short one. In the setting of `mathri_sin_in`, before and now (the M4 cells above are those of the former program):
+
+| Function | scalar | x2 | x4 | x8 |
+|---|---|---|---|---|
+| `\|x\| ≤ π/2` | 156.9 / 103.54 → 107.9 / 72.25 | 165.8 / 65.10 → 114.3 / 41.70 | 194.5 / 38.51 → 133.0 / 25.56 | 301.3 / 30.85 → 214.6 / 21.61 |
+| `\|x\| ≤ 2^20` | 157.9 / 104.52 → 150.6 / 99.26 | 167.8 / 66.07 → 162.4 / 64.44 | 200.9 / 39.81 → 195.3 / 40.00 | 313.0 / 31.92 → 307.6 / 31.76 |
+| uniform exponents | 95.4 / 67.40 → 89.9 / 63.75 | 137.6 / 54.43 → 134.0 / 54.31 | 188.0 / 37.50 → 185.7 / 38.76 | 303.3 / 31.31 → 322.3 / 34.48 |
