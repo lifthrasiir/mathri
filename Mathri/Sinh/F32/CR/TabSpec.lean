@@ -145,7 +145,7 @@ private theorem maskBranchIR_evalM (m : Mode) {R : Range} (hR : R.mask = 0)
 /-- `bigIR` on the `x` of variable 0. -/
 def bigMIR (cosh : Bool) : Exp [.f32, .u32, .f32] .f64 :=
   .note (.rem "E = e^|x|, scaled; the result is E/2 -+ 1/(2 E)") <|
-  .let_ "E" (.call (ps := [.f32, .u32]) "expf_kernel" .hot Mathri.Exp.Tab.kIR
+  .let_ "E" (.call (ps := [.f32, .u32]) (params := ["a", "ux"]) "expf_kernel" .hot Mathri.Exp.Tab.kIR
     (.tcons (.abs (v# 0)) (.tcons (v# 1) .tnil)))
   (if cosh then .add64 (.mul64 (.f64 wHalf) (v# 0)) (.div64 (.f64 wHalf) (v# 0))
   else .let_ "h" (.ofBits64 (.table "" halfT (.shr (.bits (v# 1)) 31)))
@@ -154,13 +154,14 @@ def bigMIR (cosh : Bool) : Exp [.f32, .u32, .f32] .f64 :=
 private theorem bigMIR_evalM (cosh : Bool) (m : Mode) (y : Binary32) (ux : BitVec 32) (x : Binary32) :
     (bigMIR cosh).evalM m (fun w => ExecFloat.Binary.ofNatBits w)
       (.cons y (.cons ux (.cons x .nil))) = bigF cosh m y := by
-  have h : (Exp.call (Γ := [.f32, .u32, .f32]) (ps := [.f32, .u32]) "expf_kernel" .hot
+  have h : (Exp.call (Γ := [.f32, .u32, .f32]) (ps := [.f32, .u32])
+      (params := ["a", "ux"]) "expf_kernel" .hot
       Mathri.Exp.Tab.kIR (.tcons (.abs (v# 0)) (.tcons (v# 1) .tnil))).evalM m
         (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons ux (.cons x .nil))) =
       Mathri.Exp.Tab.kF m (ExecFloat.Binary.abs y) :=
     Mathri.Exp.Tab.kIR_evalM m ux (ExecFloat.Binary.abs y)
   unfold bigMIR bigF
-  rw [Exp.evalM, h]
+  rw [Exp.evalM, Exp.evalM, h]
   generalize Mathri.Exp.Tab.kF m (ExecFloat.Binary.abs y) = e
   cases cosh <;> rfl
 
