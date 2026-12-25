@@ -105,9 +105,10 @@ With FMA every tier has a program of its own on `2^-60 ≤ |x| < 2^43`:
 | Tiers | `sinpi`, `cospi` | `tanpi` |
 |---|---|---|
 | `cr`, `p0`, `in` | [one kernel](#the-kernel-of-cr-p0-and-in) on a table row | [one kernel](#the-kernel-of-cr-p0-and-in) on two table entries |
-| `p2` and `p3`, `p26` (`tanpi`: `p2`, `p19`) | [no table](#pn): one polynomial | [no table](#pn): one quotient |
+| `pN`, scalar | [the same rows, short polynomials](#pn-on-the-rows-of-cr): `p2`, `p7`, `p25` | [no table](#pn): one quotient, `p2`, `p19` |
+| `pN`, SPMD | [no table](#pn): one polynomial, `p2`, `p3`, `p26` | the same |
 
-Elsewhere, and where a test fails, they call, cold, the older program described next, which is also `p0` and `cr` [without FMA](#without-fma).
+Elsewhere `pN` runs [a light program on its own kernel](#far-arguments). `cr`, `p0` and `in` call there, and where a test fails, cold, the older program described next, which is also `p0` and `cr` [without FMA](#without-fma).
 
 That program runs on `a = |x|` and, for `sinpi` and `tanpi`, put the sign bit of `x` back at the end.
 
@@ -147,15 +148,29 @@ with one polynomial and one division, whose quotient `q0` is corrected once by i
 
 The certified functions are in [`Mathri/Pi/F64/RowInst.lean`](../Mathri/Pi/F64/RowInst.lean).
 
+### `pN` on the rows of `cr`
+
+In scalar code, `pN` of `sinpi` and `cospi` with FMA (`mathri_{sin,cos}pi_p2_row`, `_p7_row` and `_p25_row`, [`Mathri/Pi/F64/RowLow.lean`](../Mathri/Pi/F64/RowLow.lean)) takes the reduction, the row and the leading coefficients of the kernel above, and rounds once at the end without error-free sums:
+
+    y = S + fma(s, fma(u, d, S·c), m)
+
+| | `c`, `d` | `m` | Proved, in units of 2<sup>-53</sup> relative |
+|---|---|---|---|
+| `p2` | `C0`…`C2`, `D0`…`D2` | `fma(P, t, S')` | 3.91 |
+| `p7` | `C0`, `C1`, `D0`, `D1` | `u` | 122 |
+| `p25` | `C0`, `D0` | `u` | 2·10<sup>7</sup> |
+
+In `p2` four roundings of the size of a unit are left: of `P` in the table, of `m`, of the sum with `s·(…)` and of the last sum. The first three are relative to `|πt|`, at most 1.02 times the result. The polynomials are at the end of the dependence chain in the table-free programs and off it here, where they multiply `s ≤ 2^-16`, so the latency is below that of `p0`, which a table-free `p2` does not reach on the M4 by the estimate of [`tools/m4est.py`](optimizing.md). The SPMD versions keep the table-free programs, as a row is a gather in each lane.
+
 ### `pN`
 
-The `pN` programs have no table and no branch but the range test and `t = 0`: one shifted sum rounds `x` to a multiple of 1 (`tanpi`: of ½), and one polynomial, or one quotient, covers the whole remainder.
+The table-free `pN` programs have no table and no branch but the range test and `t = 0`: one shifted sum rounds `x` to a multiple of 1 (`tanpi`: of ½), and one polynomial, or one quotient, covers the whole remainder.
 
     sinpi:  kf = x + C;  t = x - (kf - C)                       |t| ≤ ½,  ±sin(πt)
     cospi:  kf = x + C;  r = x - (kf - C);  t = ½ - |r|          ±sin(πt)
     tanpi:  kf = x + 1.5·2^51;  t = x - (kf - 1.5·2^51)          |t| ≤ ¼,  n/d or -d/n
 
-`t` is exact in each, and the sign (for `tanpi` the parity of `K` too) is in the low bits of `kf`. The range is again `2^-60 ≤ |x| < 2^43`; the faithful program runs, cold, elsewhere. With `s = t²`:
+`t` is exact in each, and the sign (for `tanpi` the parity of `K` too) is in the low bits of `kf`. The range is again `2^-60 ≤ |x| < 2^43`; [elsewhere](#far-arguments) the kernel runs behind another reduction. With `s = t²`:
 
 | | Kernel | Bound |
 |---|---|---|
@@ -165,11 +180,20 @@ The `pN` programs have no table and no branch but the range test and `t = 0`: on
 | `mathri_tanpi_p2` | `n/d`, `n = 4t + t·(p0 + … + p3·s^3)`, `d` of degree 3 in `s` | 3.95·2<sup>-53</sup> |
 | `mathri_tanpi_p19` | `n/d`, `n = t·(p0 + p1·s + p2·s²)`, `d` of degree 2 in `s` | 2<sup>-34</sup> |
 
-Bounds are relative, `2^-53` relative being at most one ulp. In `p2` the exact `2t` (`4t`) carries most of the result, so that the last addition rounds nearly alone. The names in between run the next stronger program: `p9`, for instance, runs `p3`, faster than a kernel of `2^9` ulps on the table.
+Bounds are relative, `2^-53` relative being at most one ulp. In `p2` the exact `2t` (`4t`) carries most of the result, so that the last addition rounds nearly alone. The names in between run the next stronger program.
 
 The shells take the kernel as a parameter with its promise (`Mathri.Pi.Mod1D.SinKer`, `CosKer`, `TanKer`, in `Mathri/Pi/F64/Mod1/`), and the kernels (`Mathri/Pi/F64/P2/Kernel.lean`, `TanKernel.lean` and the like) bound the polynomials piece by piece in `s` against the series of `sin(πt)/t` and `tan(πt)` with rational enclosures of the powers of π ([`Mathri/Real/PiSeries.lean`](../Mathri/Real/PiSeries.lean)).
 
 On random and targeted inputs against MPFR the largest errors with FMA are 1.92, 3.91 and 4.79·10<sup>7</sup> ulps for `sinpi` and `cospi` (`p2` of `cospi` 2.11, `p3` 3.98), and 2.11 and 1.99·10<sup>5</sup> for `tanpi`.
+
+### Far arguments
+
+Outside `2^-60 ≤ |x| < 2^43` the `pN` programs call one of their own kernel (`Mathri.Pi.Mod1D.farFn`, [`Mathri/Pi/F64/Mod1/Far.lean`](../Mathri/Pi/F64/Mod1/Far.lean)). It has no table and no loop, and its choices are selects, so that the SPMD versions run it once for all lanes and not once for each lane out of the range:
+
+* below `2^-60`, `x·RN(π)` (`cospi`: 1);
+* below `2^53`, `x - 4m` for an integer `m`, exact, then the kernel;
+* from `2^53` on, where `x` is an even integer, the zero with the sign of `x` (`cospi`: 1);
+* for NaN and infinities, NaN.
 
 ### Kernel lower bounds
 

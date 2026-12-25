@@ -94,12 +94,15 @@ A table row is cheap in scalar code and a gather in each lane, so the scalar fun
 |---|---|---|---|---|
 | `{sin,cos}pif_p12`… | [`p11`](#the-first-columns-of-a-row) | `p12` | `p12` | `p12` |
 | `{sin,cos}pif_p2`…`_p11` | [`p0_row`](#the-first-columns-of-a-row) | `p2` | [`p0_wide`](#p0-on-the-binary64-kernels) (`cospif`: `cr`) | `p2` |
-| `{sin,cos}pif_p1` | `p0_row` | `p1` | `p0_wide` (`cospif`: `cr`) | `p0_wide` |
-| `{sin,cos}pif_p0` | `p0_row` | `cr`; x86: `p0_wide` | `p0_wide` (`cospif`: `cr`) | `p0_wide` |
+| `{sin,cos}pif_p1` | `p0_row` | `p0_wide`; x86: `p1` | `p0_wide` (`cospif`: `cr`) | `p0_wide` |
+| `{sin,cos}pif_p0` | `p0_row` | `p0_wide` | `p0_wide` (`cospif`: `cr`) | `p0_wide` |
 | `tanpif_p13`… | [`p10`](#the-first-columns-of-a-row) | `p13` | `p0_wide` | `p13` |
 | `tanpif_p10`…`_p12` | `p10` | `p4` | `p0_wide` | `p4` |
-| `tanpif_p4`…`_p9`, `_p3` | `p0_row` | `p4`, `p3` | `p0_wide` | `p4`, `p3` |
-| `tanpif_p0`…`_p2` | `p0_row` | `cr`; x86: `p0_wide` | `p0_wide` | `p0_wide` |
+| `tanpif_p4`…`_p9` | `p0_row` | `p4` | `p0_wide` | `p4` |
+| `tanpif_p3` | `p0_row` | `p0_wide`; x86: `p3` | `p0_wide` | `p3` |
+| `tanpif_p0`…`_p2` | `p0_row` | `p0_wide` | `p0_wide` | `p0_wide` |
+
+The SPMD `p1` and `p3` are faster than `p0_wide` at 8 lanes on x86, and slower or no faster on the M4 by the estimate of [`tools/m4est.py`](optimizing.md).
 
 All but `cr` and `mathri_{sin,cos,tan}pif_p0` are programs for round-to-nearest: in the other modes they run `mathri_{sin,cos,tan}pif_p0`.
 
