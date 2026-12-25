@@ -138,7 +138,7 @@ private theorem hypQ_end {r s p : Binary64} {ρ z lam l : ℝ} (fr : Fin64 r) (f
   rw [hρ] at ew
   exact ⟨gq, quickHQ_real hz hrz hlam ew ep hp el es eq⟩
 
-private theorem hypQ_plus {r lam : Binary64} {z : ℝ} (fr : Fin64 r) (fl : Fin64 lam)
+theorem hypQ_plus {r lam : Binary64} {z : ℝ} (fr : Fin64 r) (fl : Fin64 lam)
     (hz : |z| ≤ 67691 / 10 ^ 8) (hrz : |val r - z| ≤ 1 / 2 ^ 64 + 1 / 2 ^ 97)
     (hlam : |val lam| ≤ 1 / 2 ^ 42) :
     let q := ExecFloat.Binary.fma (r * r) (quickHPF false r) (r + ExecFloat.Binary.fma lam r lam)
@@ -163,7 +163,7 @@ private theorem hypQ_plus {r lam : Binary64} {z : ℝ} (fr : Fin64 r) (fl : Fin6
   · rw [show val lam * (1 + val r) = val lam * val r + val lam by ring]; exact el.trans (by norm_num)
   · have := abs_le_of_sub es; norm_num at this hs0 ⊢; linarith only [this, hs0]
 
-private theorem hypQ_minus {r lam : Binary64} {z : ℝ} (fr : Fin64 r) (fl : Fin64 lam)
+theorem hypQ_minus {r lam : Binary64} {z : ℝ} (fr : Fin64 r) (fl : Fin64 lam)
     (hz : |z| ≤ 67691 / 10 ^ 8) (hrz : |val r - z| ≤ 1 / 2 ^ 64 + 1 / 2 ^ 97)
     (hlam : |val lam| ≤ 1 / 2 ^ 42) :
     let q := ExecFloat.Binary.fma (r * r) (quickHPF true r) (ExecFloat.Binary.fma (-lam) r lam - r)
@@ -196,12 +196,12 @@ private theorem hypQ_minus {r lam : Binary64} {z : ℝ} (fr : Fin64 r) (fl : Fin
 
 /-! ## The kernel -/
 
-private theorem wQSHb_spec : Fin64 (d64 wQSHb) ∧ val (d64 wQSHb) = 6755399441055744 + ((-512 : ℤ) : ℝ) := by
+theorem wQSHb_spec : Fin64 (d64 wQSHb) ∧ val (d64 wQSHb) = 6755399441055744 + ((-512 : ℤ) : ℝ) := by
   have := of_decodes (w := wQSHb) (q := 6755399441055232) (by decide +kernel)
   refine ⟨this.1, by rw [this.2]; norm_num⟩
 
 /-- What the kernel gives for one of the exponentials, `X` with `e^X`. -/
-private def Half (t q : Binary64) (X : ℝ) : Prop :=
+def QuickHalf (t q : Binary64) (X : ℝ) : Prop :=
   Fin64 t ∧ Fin64 q ∧ 0 < val t ∧ val t ≤ 16 ∧ (∃ a : ℤ, val t = a / 2 ^ 47) ∧
     |val q| ≤ 679 / 10 ^ 6 ∧
     |val t * val q + val t - Real.exp X| ≤ 343 / 100 / 2 ^ 63 * val t
@@ -212,7 +212,7 @@ private theorem half_of {t q : Binary64} {X z h lam A : ℝ} {n k m : ℤ} {j : 
     (hT : |h * (1 + lam) - A| ≤ h * (1 + lam) / 2 ^ 74) (hz : |z| ≤ 67691 / 10 ^ 8)
     (hzX : z = X - n * (Real.log 2 / 512)) (hn : n = 512 * k + j) (hk1 : -6 ≤ k) (hk2 : k ≤ 3)
     (hq : |val q - (Real.exp z - 1 + lam * (1 + (Real.exp z - 1)))| ≤ 3425 / 1000 / 2 ^ 63) :
-    Half t q X := by
+    QuickHalf t q X := by
   have hk := two_zpow_pos k
   obtain ⟨hqa, hV⟩ := quickHV_err hk h1 hlam hT hz hq
   have vt' : val t = 2 ^ k * h := by rw [vt, mul_comm]
@@ -228,10 +228,10 @@ private theorem half_of {t q : Binary64} {X z h lam A : ℝ} {n k m : ℤ} {j : 
   · rw [vt', quickExp hzX hn, ← hA]; exact hV
 
 /-- **The kernel**: `e^x/2` and `e^-x/2`. -/
-private theorem quickHF_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42) T = true)
+theorem quickHF_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42) T = true)
     (hs : quickShortOK T = true) {x : Binary64} (hx : Fin64 x) (hxa : |val x| ≤ 34 / 10) :
-    Half (quickHF T x).1.1 (quickHF T x).1.2 (val x - Real.log 2) ∧
-      Half (quickHF T x).2.1 (quickHF T x).2.2 (-val x - Real.log 2) := by
+    QuickHalf (quickHF T x).1.1 (quickHF T x).1.2 (val x - Real.log 2) ∧
+      QuickHalf (quickHF T x).2.1 (quickHF T x).2.2 (-val x - Real.log 2) := by
   obtain ⟨fS, vS⟩ := wQSHb_spec
   obtain ⟨n, -, fr, hrz, hz, hmod⟩ := quickERed (b := -512) hx (hxa.trans (by norm_num)) fS vS
     (by norm_num)
@@ -263,7 +263,7 @@ private theorem quickHF_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42
 
 /-! ## The sums and the rounding test -/
 
-private theorem grid47 {a b : ℝ} (ha : ∃ i : ℤ, a = i / 2 ^ 47) (hb : ∃ i : ℤ, b = i / 2 ^ 47)
+theorem grid47 {a b : ℝ} (ha : ∃ i : ℤ, a = i / 2 ^ 47) (hb : ∃ i : ℤ, b = i / 2 ^ 47)
     (h : |a + b| ≤ 32) : OnGrid (a + b) := by
   obtain ⟨i, hi⟩ := ha
   obtain ⟨j, hj⟩ := hb
@@ -367,7 +367,7 @@ private theorem hypS_ge {tp qp tm qm X : ℝ} (h1 : 0 < tp) (h2 : 0 < tm)
   have a2 := (abs_le.1 hM).1
   norm_num at a1 a2 m1 m2 ⊢; linarith only [a1, a2, m1, m2, hc, h1, h2]
 
-private theorem exp_half (X : ℝ) : Real.exp (X - Real.log 2) = Real.exp X / 2 := by
+theorem exp_half (X : ℝ) : Real.exp (X - Real.log 2) = Real.exp X / 2 := by
   rw [Real.exp_sub, Real.exp_log (by norm_num)]
 
 /-- **The kernel of `sinh`** on the first stage's range. -/
