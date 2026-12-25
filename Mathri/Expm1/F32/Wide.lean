@@ -319,9 +319,11 @@ theorem wide_faithful {y : Binary64} {Y : ℝ} (fy : Fin64 y) (h : |val y - Y| �
 /-- `24·2^52 + 2^44`: half a binary32 unit of `y`'s binade, less `2^-9` of itself. -/
 def wNbrW : BitVec 64 := 0x0180100000000000#64
 
-/-- The neighbour test on the kernel `ker` (on `[ux, x]`) in round-to-nearest, `slow` elsewhere. -/
+/-- The neighbour test on the kernel `ker` (on `[ux, x]`) in round-to-nearest, `slow` elsewhere: its
+body in place in the other modes, since a cold call runs lane by lane in SPMD code, and no `expect`
+on the mode, which would have the compiler treat that arm as cold. -/
 def wideInFn (R : Range) (ker : Exp [.u32, .f32] .f64) (slow : Fn1I) (slowName name : String) : Fn1I :=
-  ⟨name, .ite (.expect .isRn true)
+  ⟨name, .ite .isRn
     -- ux: [ux, x]
     (.let_ (.bits (v# 0))
       (.ite (.expect (.ult (.isub (.and (v# 0) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 R.lo)))
@@ -329,7 +331,7 @@ def wideInFn (R : Range) (ker : Exp [.u32, .f32] .f64) (slow : Fn1I) (slowName n
         -- y: [y, ux, x]
         (.let_ ker (Mathri.F32.nbrF32IR wNbrW .zero (slow.cold slowName (v# 5))))
         (slow.cold slowName (v# 1))))
-    (slow.cold slowName (v# 0))⟩
+    slow.body⟩
 
 /-- In the other modes the program is `slow`. -/
 theorem wideInFn_runM {m : Mode} (hm : m ≠ .nearest) (R : Range) (ker : Exp [.u32, .f32] .f64)
