@@ -2095,6 +2095,7 @@ public import Mathri.Exp.F64.NoFma
 public import Mathri.Exp.F64.NoFma.Kernel
 public import Mathri.Exp.F64.NoFma.QuickFn
 public import Mathri.Exp.F64.NoFma.Red
+public import Mathri.Exp.F64.P0.WindowFn
 public import Mathri.Exp.F64.P1.Fn
 public import Mathri.Exp.F64.P1.Kernel
 public import Mathri.Exp.F64.P1.NoFma
