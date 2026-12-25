@@ -91,7 +91,7 @@ set_option compiler.extract_closed false in
 /-- The accurate path of `_in` as a cold C function `name` on the word on top of the context. -/
 def accInCallG (name : String) (red : ℕ → Gen (List ℕ)) (D : A64Data) (Γ : List Ty) :
     Exp (.u64 :: Γ) .f64 :=
-  .call (ps := [.u64]) name .cold (accInIRG red D [.u64]) (.tcons (v# 0) .tnil)
+  .call (ps := [.u64]) (params := ["ux"]) name .cold (accInIRG red D [.u64]) (.tcons (v# 0) .tnil)
 
 theorem accInCallG_ir (name : String) (red : ℕ → Gen (List ℕ)) (D : A64Data) :
     AccIR (accInCallG name red D)

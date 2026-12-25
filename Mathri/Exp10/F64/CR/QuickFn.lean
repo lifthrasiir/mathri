@@ -73,13 +73,16 @@ abbrev Quick10Ctx : List Ty := [.f64, .f64, .f64, .f64, .f64, .u64, .u64, .f64, 
 /-- The kernel on `x`, then `k` on `q` (variable 0) and `t` (variable 4); `x` is variable 10. -/
 def quick10KerIR (T : List (BitVec 64)) {τ : Ty} (k : Exp Quick10Ctx τ) : Exp [.f64] τ :=
   -- s: [s, x]
+  .note (.rem "Fast stage for 10^x: s = 1.5*2^52 + k, k = x*512/log10(2) rounded.") <|
   .let_ "s" (.fma64 (v# 0) (.f64 wQInv10) (.f64 wSH52))
   -- k: [k, s, x]
   (.let_ "k" (.sub64 (v# 0) (.f64 wSH52))
   -- r: [r, k, s, x]
-  (.let_ "r" (.fma64 (.neg64 (v# 0)) (.f64 wQL2L10) (.fma64 (.neg64 (v# 0)) (.f64 wQL2H10) (v# 2)))
+  (.note (.rem "r = x - k*log10(2)/512 by two FMAs.") <|
+    .let_ "r" (.fma64 (.neg64 (v# 0)) (.f64 wQL2L10) (.fma64 (.neg64 (v# 0)) (.f64 wQL2H10) (v# 2)))
   -- v: [v, r, k, s, x]
-  (.let_ "v" (.bits64 (v# 2)) (quickTabIR T (quickQIR quickW10 k)))))
+  (.note (.rem "2^(k/512) from a table by the bits of s, and a polynomial in r.") <|
+    .let_ "v" (.bits64 (v# 2)) (quickTabIR T (quickQIR quickW10 k)))))
 
 /-- The program. -/
 def quick10Fn (T : List (BitVec 64)) (slow : Fn1D) (slowName : String) (rest : Fn1D) (name : String) : Fn1D :=

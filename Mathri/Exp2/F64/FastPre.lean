@@ -224,7 +224,7 @@ private theorem e64PreKerIR_eval (W : E64Words) (T0r T1i : List (BitVec 64))
 def e64PreCRFn (W : E64Words) (T0r T1i : List (BitVec 64)) (slow : Fn1D)
     (slowName name : String) : Fn1D :=
   let slowCall {Γ : List Ty} (vx : Exp Γ .f64) : Exp Γ .f64 :=
-    .call (ps := [.f64]) slowName .cold slow.body (.tcons vx .tnil)
+    .call (ps := [.f64]) (params := ["x"]) slowName .cold slow.body (.tcons vx .tnil)
   ⟨name,
     .note (.rem "One unsigned compare selects 2^-56 <= |x| < 952;") <|
     .note (.rem "the kernel needs no scaling at the end there.") <|
@@ -253,7 +253,7 @@ theorem e64PreCRFn_run (W : E64Words) (T0r T1i : List (BitVec 64)) (slow : Fn1D)
 def e64PreInFn (W : E64Words) (T0r T1i : List (BitVec 64)) (slow : Fn1DI)
     (slowName name : String) : Fn1DI :=
   let slowCall {Γ : List Ty} (vx : Exp Γ .f64) : Exp Γ (.tup [.f64, .f64]) :=
-    .call (ps := [.f64]) slowName .cold slow.body (.tcons vx .tnil)
+    .call (ps := [.f64]) (params := ["x"]) slowName .cold slow.body (.tcons vx .tnil)
   ⟨name,
     .note (.rem "Same range test for the interval version.") <|
     .ite (.ult (.isub (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word wTiny64))

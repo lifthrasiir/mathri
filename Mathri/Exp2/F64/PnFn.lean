@@ -152,6 +152,8 @@ def pnTailIR (f d4 : Bool) (W : QuickWords) (T : List (BitVec 64)) {Γ : List Ty
     (z : Var Γ .f64) (l : Exp (.f64 :: .u64 :: .u64 :: Γ) .f64)
     (k : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .u64 :: .u64 :: Γ) τ) : Exp (.u64 :: Γ) τ :=
   -- i: [i, v, …]
+  .note (.rem "t = 2^(k/512) from a table, k into the exponent;") <|
+  .note (.rem "q = b^z - 1 by a polynomial with the linear term l.") <|
   .let_ "i" (.shl (v# 0) 1)
   -- t: [t, i, v, …]
   (.let_ "t" (.ofBits64 (.iadd (.table "" T (.trunc (v# 0))) (.shl (v# 1) 43)))
@@ -174,6 +176,7 @@ abbrev Pn2Ctx : List Ty := [.f64, .f64, .f64, .f64, .f64, .u64, .u64, .f64, .f64
 def pn2IR (f tl d4 : Bool) (W : QuickWords) (T : List (BitVec 64)) {τ : Ty} (k : Exp Pn2Ctx τ) :
     Exp [.f64] τ :=
   -- s: [s, x]
+  .note (.rem "s = x + 1.5*2^43 rounds x to k/512; z = x - k/512; v = bits(s).") <|
   .let_ "s" (.add64 (v# 0) (.f64 wSH43))
   -- z: [z, s, x]
   (.let_ "z" (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH43)))

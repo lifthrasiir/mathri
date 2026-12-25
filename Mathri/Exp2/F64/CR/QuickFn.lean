@@ -130,6 +130,8 @@ abbrev QuickCtx : List Ty := [.f64, .f64, .f64, .f64, .f64, .u64, .u64, .f64, .f
 /-- The kernel on `x`, then `k` on `q` (variable 0) and `t` (variable 4); `x` is variable 9. -/
 def quickKerIR (W : QuickWords) (T : List (BitVec 64)) {τ : Ty} (k : Exp QuickCtx τ) : Exp [.f64] τ :=
   -- s: [s, x]
+  .note (.rem "First stage: s = x + 1.5*2^43 rounds x to k/512; r = x - k/512,") <|
+  .note (.rem "v = word of s. Outside [lo, hi) of |x| go to the slow function.") <|
   .let_ "s" (.add64 (v# 0) (.f64 wSH43))
   -- r: [r, s, x]
   (.let_ "r" (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH43)))

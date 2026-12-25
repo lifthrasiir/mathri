@@ -39,9 +39,11 @@ noncomputable def kF (m : Mode) (x : Binary32) : Binary64 :=
 
 /-- The MathriIR of the kernel, in the context `[ux, x]`. -/
 def kIR : Exp [.u32, .f32] .f64 :=
-  .let_ "" (.add (v# 1) (.f32 (wBig 8)))
-  (.let_ "" (.ext (.sub (v# 2) (.sub (v# 0) (.f32 (wBig 8)))))
-  (.let_ "" (teIR T8 44 (v# 1)) (tail2IR w0 w1)))
+  .note (.rem "s = 1.5*2^15 + x rounds x to k/256; r = x - k/256;") <|
+  .note (.rem "te = 2^(k/256) from a table by the bits of s.") <|
+  .let_ "s" (.add (v# 1) (.f32 (wBig 8)))
+  (.let_ "r" (.ext (.sub (v# 2) (.sub (v# 0) (.f32 (wBig 8)))))
+  (.let_ "te" (teIR T8 44 (v# 1)) (tail2IR w0 w1)))
 
 theorem kIR_evalM (m : Mode) (ux : BitVec 32) (x : Binary32) :
     kIR.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) = kF m x := (rfl)

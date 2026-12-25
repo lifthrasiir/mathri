@@ -91,7 +91,9 @@ def sclTIR {Γ : List Ty} (t : Var Γ .f64) : Exp Γ .f64 :=
 def sclSelIR {Γ : List Ty} (t h : Var (.f64 :: .f64 :: Γ) .f64)
     (slow : Exp (.u64 :: .f64 :: .f64 :: Γ) (.tup [.f64, .f64])) :
     Exp (.f64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
-  .let_ "" (.isub (.bits64 (.var t)) (.bits64 (.var h)))
+  .note (.rem "The test on the scaled ends: neighbours in one binade; then") <|
+  .note (.rem "e, the exponent of t, goes back into the words of both.") <|
+  .let_ "e" (.isub (.bits64 (.var t)) (.bits64 (.var h)))
     (.ite (.eq (.or (.isub (.isub (.bits64 (v# 1)) (.bits64 (v# 2))) (.word 1#64))
         (.shr (.xor (.bits64 (v# 2)) (.bits64 (v# 1))) 52)) (.word 0#64))
       (.tcons (.ofBits64 (.iadd (.bits64 (v# 2)) (v# 0)))
@@ -137,8 +139,10 @@ def sclWIR {Γ : List Ty} (K : BitVec 64) (r : Var Γ .f64) : Exp (.f64 :: Γ) .
 def sclInIR (f : Bool) {Γ : List Ty} (K : BitVec 64) (t r q : Var Γ .f64)
     (slow : Exp (.u64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ) (.tup [.f64, .f64])) :
     Exp Γ (.tup [.f64, .f64]) :=
-  .let_ "" (sclTIR t) (.let_ "" (sclWIR K r) (.let_ "" (sclPIR f (.succ .zero) q.succ.succ)
-    (.let_ "" (sclLoIR f) (.let_ "" (sclHiIR f)
+  .note (.rem "h = t scaled into [1, 2), so that no step underflows; the ends") <|
+  .note (.rem "lo and hi are h + h*q less and plus the error bound w.") <|
+  .let_ "h" (sclTIR t) (.let_ "w" (sclWIR K r) (.let_ "p" (sclPIR f (.succ .zero) q.succ.succ)
+    (.let_ "lo" (sclLoIR f) (.let_ "hi" (sclHiIR f)
       (sclSelIR t.succ.succ.succ.succ.succ (.succ (.succ (.succ (.succ .zero)))) slow)))))
 
 theorem sclInIR_eval (f : Bool) {Γ : List Ty} (K : BitVec 64) (t r q : Var Γ .f64)
@@ -158,6 +162,8 @@ theorem sclInIR_eval (f : Bool) {Γ : List Ty} (K : BitVec 64) (t r q : Var Γ .
 def sclCREndIR (C : Nat) {Γ : List Ty} (t : Var Γ .f64)
     (slow : Exp (.f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64) : Exp (.f64 :: .f64 :: Γ) .f64 :=
   -- y: [y, p, h, …]
+  .note (.rem "Rounding test: y = RN(h + p) and d its error; if y + C*d rounds") <|
+  .note (.rem "to y, return y with the exponent of t, else the second stage.") <|
   .let_ "y" (.add64 (v# 1) (v# 0))
   -- d: [d, y, p, h, …]
   (.let_ "d" (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
@@ -177,7 +183,8 @@ theorem sclCREndIR_eval (C : Nat) {Γ : List Ty} (t : Var Γ .f64)
 /-- `sclCR`, `slow` on `[d, y, p, h, …]`. -/
 def sclCRIR (C : Nat) {Γ : List Ty} (t q : Var Γ .f64)
     (slow : Exp (.f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64) : Exp Γ .f64 :=
-  .let_ "" (sclTIR t) (.let_ "" (.mul64 (v# 0) (.var q.succ)) (sclCREndIR C t slow))
+  .note (.rem "h = t scaled into [1, 2), so that no step underflows; p = h*q.") <|
+  .let_ "h" (sclTIR t) (.let_ "p" (.mul64 (v# 0) (.var q.succ)) (sclCREndIR C t slow))
 
 theorem sclCRIR_eval (C : Nat) {Γ : List Ty} (t q : Var Γ .f64)
     {slow : Exp (.f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64} (ρ : Env Γ) {z : Binary64}

@@ -25,11 +25,11 @@ open Mathri.IR Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryIntercha
 
 /-- `slow` on `x`, as a function `nm`. -/
 def restD (slow : Fn1D) (nm : String) {Γ : List Ty} (x : Exp Γ .f64) : Exp Γ .f64 :=
-  .call (ps := [.f64]) nm .dontCare slow.body (.tcons x .tnil)
+  .call (ps := [.f64]) (params := ["x"]) nm .dontCare slow.body (.tcons x .tnil)
 
 /-- `slow` on `x`, as a function `nm`. -/
 def restDI (slow : Fn1DI) (nm : String) {Γ : List Ty} (x : Exp Γ .f64) : Exp Γ (.tup [.f64, .f64]) :=
-  .call (ps := [.f64]) nm .dontCare slow.body (.tcons x .tnil)
+  .call (ps := [.f64]) (params := ["x"]) nm .dontCare slow.body (.tcons x .tnil)
 
 /-- `x` is below the value of the word `lo` in magnitude. -/
 def tinyT (lo : BitVec 64) (x : Binary64) : Prop :=
@@ -39,13 +39,15 @@ instance (lo : BitVec 64) (x : Binary64) : Decidable (tinyT lo x) := by unfold t
 
 /-- `1` for a tiny `x`, else `slow`. -/
 def tinyCR (lo : BitVec 64) (slow : Fn1D) (nm : String) : Fn1D :=
-  ⟨slow.name, .ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word lo))
+  ⟨slow.name, .note (.rem "Tiny |x|: the result is next to 1.") <|
+    .ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word lo))
     (.f64 wOne64) (restD slow nm (v# 0))⟩
 
 /-- The ends around `1` for a tiny `x`, else `slow`. -/
 def tinyIn (lo : BitVec 64) (slow : Fn1DI) (nm : String) : Fn1DI :=
-  ⟨slow.name, .ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word lo))
-    (.let_ "" (.f64 wOne64) (.let_ "" (.bits64 (v# 1)) endsIR64)) (restDI slow nm (v# 0))⟩
+  ⟨slow.name, .note (.rem "Tiny |x|: the result is next to 1.") <|
+    .ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word lo))
+    (.let_ "c" (.f64 wOne64) (.let_ "e" (.bits64 (v# 1)) endsIR64)) (restDI slow nm (v# 0))⟩
 
 theorem tinyCR_run (lo : BitVec 64) (slow : Fn1D) (nm : String) (x : Binary64) :
     (tinyCR lo slow nm).run x = if tinyT lo x then d64 wOne64 else slow.run x := by

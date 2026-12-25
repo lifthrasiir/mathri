@@ -71,6 +71,8 @@ def madIR (f : Bool) {Γ : List Ty} (a b c : Exp Γ .f64) : Exp Γ .f64 :=
 /-- The fast path. -/
 def p30IR (f : Bool) (V : P30Words) : Exp [.f64] .f64 :=
   -- s: [s, x]
+  .note (.rem "s = 1.5*2^52 + k, k = x*log2(b) rounded; z = the rest of x;") <|
+  .note (.rem "b^x = 2^k * p(z), k into the exponent by the bits of s.") <|
   .let_ "s" (madIR f (v# 0) (.f64 V.wInv) (.f64 wSchS))
   -- z: [z, s, x]
   (.let_ "z" (madIR f (.neg64 (.sub64 (v# 0) (.f64 wSchS))) (.f64 V.wL) (v# 1))

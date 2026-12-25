@@ -94,6 +94,8 @@ abbrev PnECtx : List Ty :=
 def pnEIR (f e tl d4 : Bool) (V : PnWords) (T : List (BitVec 64)) {τ : Ty} (c : Exp PnECtx τ) :
     Exp [.f64] τ :=
   -- s: [s, x]
+  .note (.rem "s = 1.5*2^52 + k, k = x*512*log2(b) rounded;") <|
+  .note (.rem "z = x - k*log_b(2)/512; v = bits(s).") <|
   .let_ "s" (match f with
     | true => .fma64 (v# 0) (.f64 V.wInv) (.f64 wSH52)
     | false => .add64 (.mul64 (v# 0) (.f64 V.wInv)) (.f64 wSH52))
