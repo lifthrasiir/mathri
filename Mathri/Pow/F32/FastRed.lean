@@ -19,6 +19,7 @@ import Mathri.Pow.F32.Shell
 import Mathri.F32.EFT
 import Mathri.F32.Cmp
 import Mathri.F64.Cvt
+import Mathri.F64.Err
 
 @[expose] public section
 
@@ -41,7 +42,7 @@ def FRed.OK {α : Ty} (R : FRed α) (X : Binary32 → α.denote → ℝ) : Prop 
   ∀ (x : Binary32) (a : α.denote), R.g.evalP P0 (.cons a (.cons x .nil)) = true →
     let t := R.red.evalP P0 (.cons a (.cons x .nil))
     ∃ L : ℝ, InK L t.2.1 t.2.2.1 ∧ Fin64 t.1 ∧ 1 / 2 ^ 150 ≤ |val t.1| ∧ |val t.1| ≤ 2 ^ (128 : ℤ) ∧
-      |X x a - val t.1 * L| ≤ 1 / 2 ^ 52 * |val t.1 * L|
+      |X x a - val t.1 * L| ≤ 1 / 2 ^ 51 * |val t.1 * L|
 
 /-- What the polynomials of a tier are good for. -/
 def TierPN (S : Poly) (p : ℤ) : Prop := ∃ κ ε ρ : ℝ, TierOK S κ ε ∧ 0 ≤ κ ∧ κ ≤ 1 / 2 ^ 16 ∧ 0 ≤ ε ∧
@@ -79,7 +80,7 @@ private theorem kern (hR : R.OK X) {S : Poly} {κ ε : ℝ} (hS : TierOK S κ ε
     (hd : ∀ {Γ : List Ty} t (ρ : Env Γ), d.evalP P0 (.cons (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits
       (t + d64 wS))) (.cons (t + d64 wS) (.cons t ρ))) = D t) {x : Binary32} {a : α.denote}
     (hg : R.g.evalP P0 (.cons a (.cons x .nil)) = true) :
-    ∃ (t : Binary64) (L Y g : ℝ), Fin64 t ∧ |X x a - Y * L| ≤ 1 / 2 ^ 52 * |Y * L| ∧ TOK (X x a) Y L κ (val t) g ∧
+    ∃ (t : Binary64) (L Y g : ℝ), Fin64 t ∧ |X x a - Y * L| ≤ 1 / 2 ^ 51 * |Y * L| ∧ TOK (X x a) Y L κ (val t) g ∧
       (Exp.unpack R.red (fkKIR S E lo sz (@f) (@d))).evalP P0 (.cons a (.cons x .nil)) =
         if rng lo sz t = true then F (fkEP S.P E t) t else D t := by
   obtain ⟨L, H, fy, hy0, hy, hX⟩ := hR x a hg
@@ -164,12 +165,11 @@ theorem fkInIR_eval (T : List (BitVec 64)) {Γ : List Ty} {t : Ty}
 /-- The guard of `powf`. -/
 def powfG' : Exp [.f32, .f32] .bool := fkDomIR (.bits (v# 1)) (.and (.bits (v# 0)) (.word 0x7fffffff#32))
 
-/-- The guard of `pownf` and `rootnf`: `x` positive, normal and not `1`, `n ≠ 0`, `|n| ≤ 2^53`. -/
+/-- The guard of `pownf` and `rootnf`: `x` positive, normal and not `1`, `n ≠ 0`. A `|n| > 2^53` is rounded to a
+binary64, which the kernels leave room for. -/
 def pownfG' : Exp [.u64, .f32] .bool :=
-  .eq (.or (.or (.or (.ite (.ult (.isub (.bits (v# 1)) (.word 0x00800000#32)) (.word 0x7f000000#32))
+  .eq (.or (.or (.ite (.ult (.isub (.bits (v# 1)) (.word 0x00800000#32)) (.word 0x7f000000#32))
       (.word 0#32) (.word 1#32))
-    (.ite (.ult (.iadd (v# 0) (.word 0x20000000000000#64)) (.word 0x40000000000001#64)) (.word 0#32)
-      (.word 1#32)))
     (.ite (.eq (.bits (v# 1)) (.word 0x3f800000#32)) (.word 1#32) (.word 0#32)))
     (.ite (.eq (v# 0) (.word 0#64)) (.word 1#32) (.word 0#32))) (.word 0#32)
 
@@ -178,24 +178,22 @@ theorem powfG'_dom {x y : Binary32} (h : powfG'.evalP P0 (.cons y (.cons x .nil)
       ExecFloat.Binary.toNatBits x ≠ 0x3f800000 ∧ F32.val x ≠ 1 ∧ F32.Fin32 y ∧ F32.val y ≠ 0 :=
   dom_spec h
 
-private theorem or4 {a b c d : Prop} [Decidable a] [Decidable b] [Decidable c] [Decidable d]
-    (h : decide (((((if a then 0#32 else 1#32) ||| (if b then 0#32 else 1#32)) |||
-      (if c then 1#32 else 0#32)) ||| (if d then 1#32 else 0#32)) = 0#32) = true) : a ∧ b ∧ ¬ c ∧ ¬ d := by
-  obtain ⟨h123, h4⟩ := BitVec.or_eq_zero_iff.1 (of_decide_eq_true h)
-  obtain ⟨h12, h3⟩ := BitVec.or_eq_zero_iff.1 h123
+private theorem or3 {a c d : Prop} [Decidable a] [Decidable c] [Decidable d]
+    (h : decide ((((if a then 0#32 else 1#32) |||
+      (if c then 1#32 else 0#32)) ||| (if d then 1#32 else 0#32)) = 0#32) = true) : a ∧ ¬ c ∧ ¬ d := by
+  obtain ⟨h12, h3⟩ := BitVec.or_eq_zero_iff.1 (of_decide_eq_true h)
   obtain ⟨h1, h2⟩ := BitVec.or_eq_zero_iff.1 h12
-  refine ⟨?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_⟩
   · by_contra g; rw [ite_eq_right g] at h1; exact absurd h1 (by decide)
-  · by_contra g; rw [ite_eq_right g] at h2; exact absurd h2 (by decide)
+  · intro g; rw [ite_eq_left g] at h2; exact absurd h2 (by decide)
   · intro g; rw [ite_eq_left g] at h3; exact absurd h3 (by decide)
-  · intro g; rw [ite_eq_left g] at h4; exact absurd h4 (by decide)
 
 theorem pownfG'_dom {x : Binary32} {n : BitVec 64} (h : pownfG'.evalP P0 (.cons n (.cons x .nil)) = true) :
     2 ^ 23 ≤ ExecFloat.Binary.toNatBits x ∧ ExecFloat.Binary.toNatBits x < 255 * 2 ^ 23 ∧ F32.val x ≠ 1 ∧
-      |n.toInt| ≤ 2 ^ 53 ∧ n ≠ 0#64 := by
-  obtain ⟨a, b, c, d⟩ := or4 h
+      n ≠ 0#64 := by
+  obtain ⟨a, c, d⟩ := or3 h
   obtain ⟨x1, x2, -, x4⟩ := dom_x (of_decide_eq_true a) (fun e => c (decide_eq_true e))
-  exact ⟨x1, x2, x4, (pncSmall_iff n).1 b, fun e => d (decide_eq_true e)⟩
+  exact ⟨x1, x2, x4, fun e => d (decide_eq_true e)⟩
 
 /-- `|log2 x| ≤ 128`. -/
 theorem log_le128 {x : Binary32} (h1 : 2 ^ 23 ≤ ExecFloat.Binary.toNatBits x)
@@ -245,23 +243,19 @@ theorem powfRed_ok (hL : l64TabOK R Lh Ll = true) :
     exact le_trans (by norm_num) (tiny_le fy y0)
   rw [ve, sub_self, abs_zero]; positivity
 
-theorem cvt_128 {n : BitVec 64} (hn : |n.toInt| ≤ 2 ^ 53) (h0 : n ≠ 0#64) :
-    Fin64 (cvt64F n) ∧ val (cvt64F n) = n.toInt ∧ 1 ≤ |val (cvt64F n)| ∧ |val (cvt64F n)| ≤ 2 ^ (128 : ℤ) := by
-  obtain ⟨fy, vy⟩ := cvt64_small hn
-  rw [vy, ← Int.cast_abs]
-  refine ⟨fy, rfl, by exact_mod_cast Int.one_le_abs fun g => h0 (BitVec.eq_of_toInt_eq (by rw [g]; rfl)), ?_⟩
-  refine le_trans (by exact_mod_cast hn : _ ≤ (2 : ℝ) ^ 53) ?_
-  norm_num
+theorem cvt_mul' {n v : ℝ} (h : |n - v| ≤ 102 / 100 / 2 ^ 53 * |v|) (L : ℝ) :
+    |n * L - v * L| ≤ 1 / 2 ^ 51 * |v * L| :=
+  (cvt_mul h L).trans (mul_le_mul_of_nonneg_right (by norm_num) (abs_nonneg _))
 
 theorem pownfRed_ok (hL : l64TabOK R Lh Ll = true) :
     (pownfRed (fkTab R Lh Ll)).OK fun x n => n.toInt * Real.logb 2 (F32.val x) := by
   intro x n h
-  obtain ⟨x1, x2, x4, hn, h0⟩ := pownfG'_dom h
-  obtain ⟨fy, vy, y0, by'⟩ := cvt_128 hn h0
+  obtain ⟨x1, x2, x4, h0⟩ := pownfG'_dom h
+  obtain ⟨fy, ey, y0, by'⟩ := cvt64_near h0
   unfold pownfRed
   simp only [Exp.evalP, Env.get]
   rw [fkInIR_eval (fkTab R Lh Ll) x _ (f := fun w kt => (cvt64F n, w, kt, ())) (fun _ _ _ _ _ => rfl)]
-  refine ⟨_, (fkIn_spec hL x1 x2 x4).toK (log_le128 x1 x2), fy, le_trans (by norm_num) y0, by', ?_⟩
-  rw [vy, sub_self, abs_zero]; positivity
+  refine ⟨_, (fkIn_spec hL x1 x2 x4).toK (log_le128 x1 x2), fy, le_trans (by norm_num) y0,
+    by'.trans (by norm_num), cvt_mul' ey _⟩
 
 end Mathri.Pow.F32.Fast

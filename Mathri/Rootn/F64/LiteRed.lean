@@ -64,36 +64,38 @@ private theorem div_err {n : Binary64} {L : ℝ} (fn : Fin64 n) (hL : |L| ≤ 10
     exact (mul_le_mul ey2 hL (abs_nonneg _) (by positivity)).trans (by norm_num)
 
 theorem rootnL_ok {T : List (BitVec 64)} (hT : ddTabOK T = true) (h4 : ddTab4OK T = true) :
-    (rootnL T).OK (26 / 10 / 2 ^ 53) (53 / 100 / 2 ^ 53) (520 / 2 ^ 53) fun x n => 1 / (n.toInt : ℝ) * Real.logb 2 (val x) := by
+    (rootnL T).OK (26 / 10 / 2 ^ 53) (53 / 100 / 2 ^ 53) (520 / 2 ^ 53) 0 fun x n => 1 / (n.toInt : ℝ) * Real.logb 2 (val x) := by
   intro x n h
   obtain ⟨fn, hX, -, n1, -, vn⟩ := pownG'_red hT h
   obtain ⟨fx, hlo⟩ := pownG'_norm h
   unfold rootnL
   simp only [Exp.evalP, Env.get]
   rw [ltInIR_eval T x _ (f := fun r s => (d64 0x3ff0000000000000 / cvt64F n, r, s, ())) (fun _ _ _ _ _ => rfl)]
-  refine ⟨_, (inS_of hT h4 fx hlo hX).1, div_err fn ?_ vn n1⟩
-  have x0 : 0 < val x := (two_zpow_pos _).trans_le hlo
-  have a : (-1022 : ℝ) ≤ Real.logb 2 (val x) := by
-    rw [Real.le_logb_iff_rpow_le (by norm_num) x0]
-    have := Mathri.Real.two_rpow_int (-1022)
-    push_cast at this
-    rwa [this]
-  have hhi : val x < 2 ^ (1024 : ℝ) := by
-    have hw := (fin_iff_word64 x).1 fx
-    have := (word_cmp fx (c := 0x7ff0000000000000) (by norm_num)).1 (by omega)
-    rw [abs_of_pos x0] at this
-    refine this.trans_le (le_of_eq ?_)
-    have e := Mathri.Real.two_rpow_int 1024
-    push_cast at e
-    rw [e]; unfold wordAbs; norm_num
-  have b := (Real.logb_lt_iff_lt_rpow (by norm_num) x0).2 hhi
-  rw [abs_le]; constructor <;> linarith only [a, b]
+  have hL : |Real.logb 2 (val x)| ≤ 1024 := by
+    have x0 : 0 < val x := (two_zpow_pos _).trans_le hlo
+    have a : (-1022 : ℝ) ≤ Real.logb 2 (val x) := by
+      rw [Real.le_logb_iff_rpow_le (by norm_num) x0]
+      have := Mathri.Real.two_rpow_int (-1022)
+      push_cast at this
+      rwa [this]
+    have hhi : val x < 2 ^ (1024 : ℝ) := by
+      have hw := (fin_iff_word64 x).1 fx
+      have := (word_cmp fx (c := 0x7ff0000000000000) (by norm_num)).1 (by omega)
+      rw [abs_of_pos x0] at this
+      refine this.trans_le (le_of_eq ?_)
+      have e := Mathri.Real.two_rpow_int 1024
+      push_cast at e
+      rw [e]; unfold wordAbs; norm_num
+    have b := (Real.logb_lt_iff_lt_rpow (by norm_num) x0).2 hhi
+    rw [abs_le]; constructor <;> linarith only [a, b]
+  obtain ⟨g1, g2, g3⟩ := div_err fn (hL.trans (by norm_num)) vn n1
+  exact ⟨_, (inS_of hT h4 fx hlo hX).1, g1, g2, .of le_rfl g3⟩
 
 theorem rootnL_KOK {T E : List (BitVec 64)} (hT : ddTabOK T = true) (h4 : ddTab4OK T = true)
-    (hE : p0TabOK E = true) (hE' : ddExpOK E = true) {K : Tier} {p : ℤ} {e : ℝ} (hK : K.OK p e (53 / 100 / 2 ^ 53) (520 / 2 ^ 53))
-    (he : 26 / 10 / 2 ^ 53 ≤ e) : RootnKOK ((rootnL T).run E K) p :=
+    (hE : p0TabOK E = true) (hE' : ddExpOK E = true) {K : Tier} {p : ℤ} {e w : ℝ} (hK : K.OK p e (53 / 100 / 2 ^ 53) (520 / 2 ^ 53) w)
+    (he : 26 / 10 / 2 ^ 53 ≤ e) (hw : 0 ≤ w := by positivity) : RootnKOK ((rootnL T).run E K) p :=
   ⟨LRed.run_nf _ _ _ (hK.1 E), fun x n hg h => by
-    have := LRed.run_spec ((rootnL_ok hT h4).mono he le_rfl) hE hE' hK hg h
+    have := LRed.run_spec ((rootnL_ok hT h4).mono he le_rfl hw) hE hE' hK hg h
     rwa [rootnRed_X (pownG'_dom hg).2.1] at this⟩
 
 end Mathri.Rootn.F64

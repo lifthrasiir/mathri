@@ -218,6 +218,41 @@ theorem farPN_spec {X : ℝ} {t : Binary64} {p : ℤ} (hp : 0 ≤ p) (ft : Fin64
       exact h' ⟨by linarith only [g], by linarith only [not_le.1 hc]⟩
     exact high_close (x_ge hX this (by norm_num) (by norm_num))
 
+/-- `E` itself lies below `2^-126`. -/
+private theorem sub_low {X : ℝ} {ρ : ℝ} {e : Binary64} (H : EPN ρ X e) (hρ : ρ ≤ 9 / 10 / 2 ^ 38)
+    (hX : X ≤ -126 - 1 / 2048) : val e < 2 ^ (-126 : ℤ) ∧
+      |val (e + d64 0x3810000000000000) - (val e + 2 ^ (-126 : ℤ))| ≤ 1 / 2 ^ 38 * val (e + d64 0x3810000000000000) := by
+  obtain ⟨fe, e0, he⟩ := H
+  have M : Fin64 (d64 0x3810000000000000) ∧ val (d64 0x3810000000000000) = 2 ^ (-126 : ℤ) := by
+    have := cst (w := 0x3810000000000000) (q := 1 / 2 ^ 126) (by decide +kernel)
+    exact ⟨this.1, by rw [this.2]; norm_num⟩
+  have p := two_zpow_pos (-126)
+  have p1 : (2 : ℝ) ^ (-126 : ℤ) ≤ 1 := zpow_le_one_of_nonpos₀ (by norm_num) (by norm_num)
+  have V1 : (2 : ℝ) ^ X ≤ 2 ^ (-126 : ℤ) * (1 - 1 / 4096) := by
+    refine (Mathri.Real.two_rpow_le hX).trans ?_
+    rw [show (-126 - 1 / 2048 : ℝ) = ((-126 : ℤ) : ℝ) + -(1 / 2048) by push_cast; ring, Mathri.Real.two_rpow_add,
+      Mathri.Real.two_rpow_int]
+    refine mul_le_mul_of_nonneg_left ?_ p.le
+    have a := Real.add_one_le_exp (1 / 2048 * Real.log 2)
+    rw [← Mathri.Real.two_rpow_eq] at a
+    have l := Real.log_two_gt_d9
+    rw [Real.rpow_neg (by norm_num)]
+    refine inv_le_of_inv_le₀ (by norm_num) (le_trans ?_ (le_trans (by linarith only [l] : (1 + 6 / 20480 : ℝ) ≤ _) a))
+    norm_num
+  have he' := abs_le.1 (he.trans (mul_le_mul_of_nonneg_right (hρ.trans (by norm_num : _ ≤ (1 / 2 ^ 20 : ℝ))) e0.le))
+  have g1 : val e < 2 ^ (-126 : ℤ) := by
+    have g := he'.2
+    generalize (2 : ℝ) ^ (-126 : ℤ) = A at *
+    linarith only [g, V1, p]
+  refine ⟨g1, ?_⟩
+  obtain ⟨f, er, -⟩ := rn_add (A := 1) (B := 1) fe M.1 (by rw [abs_of_pos e0]; linarith only [g1, p1])
+    (by rw [M.2, abs_of_pos p]; exact p1) (by norm_num)
+  have ev := weaken_η er
+  rw [M.2, abs_of_pos (by linarith only [e0, p] : 0 < val e + (2 : ℝ) ^ (-126 : ℤ))] at ev
+  have k : (1 : ℝ) / 2 ^ 200 ≤ 1 / 2 ^ 70 * 2 ^ (-126 : ℤ) := by norm_num
+  generalize (2 : ℝ) ^ (-126 : ℤ) = A at *
+  linarith only [ev, (abs_le.1 ev).1, k, e0, p]
+
 /-- A subnormal result, with `2^-126` added. -/
 private theorem sub_add {X : ℝ} {ρ : ℝ} {e : Binary64} (H : EPN ρ X e) (hρ : ρ ≤ 9 / 10 / 2 ^ 38)
     (hX : X ≤ -126 - 1 / 2048) : (2 : ℝ) ^ X < 2 ^ (-126 : ℤ) ∧
@@ -284,7 +319,9 @@ theorem farCR_spec {T : List (BitVec 64)} {P : Binary64 → Binary64} (hρ : ρ 
   · obtain ⟨x1, x2⟩ := sub_t ft hX h1
     obtain ⟨v, f, b1, b2, b3⟩ := sub_add (hE x2) hρ x1
     have V0 := Mathri.Real.two_rpow_pos X
-    refine ⟨fun _ => subRN V0 v f b1 b2 b3 (of_decide_eq_true (flag_zero h)), fun g => absurd g (not_le.2 ?_)⟩
+    obtain ⟨g1, g2⟩ := sub_low (hE x2) hρ x1
+    refine ⟨fun _ => subRN V0 v (hE x2).fin (hE x2).pos g1 b1 f g2 b3 (of_decide_eq_true (flag_zero h)),
+      fun g => absurd g (not_le.2 ?_)⟩
     rw [abs_of_pos V0, ovf32_def]
     refine v.trans ?_
     norm_num

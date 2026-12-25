@@ -58,42 +58,25 @@ A cloud x86-64 machine (an Intel Xeon virtual machine at 2.1 GHz nominal, no cyc
 | `mathri_pown_cr` (`\|n\| ≤ 20`) | 52.7 / 36.5 | 24.9 / 12.3 | |
 | `mathri_pow_p0` | 29.2 / 12.2 | unchanged | |
 
-On a cloud x86-64 machine (an Intel Xeon virtual machine at 2.1 GHz nominal, no cycle counter), **not the M4 of the table above**, what each public name ran before the programs of [Programs with FMA](#programs-with-fma) and what it runs now: the C of the emitter, clang 18 `-O3 -march=x86-64-v3`, the inputs and loops of `tests/bench_table.c` with `n ≠ 0`, round-to-nearest, latency / throughput in ns, both programs in one binary, the minimum of at least three runs. The clock drifted by up to 25% between runs, so compare within a row. The table above of `_pN`, `_in` and their SPMD versions predates them, and is to be measured again.
+On a cloud x86-64 machine (an Intel Xeon virtual machine at 2.1 GHz nominal, no cycle counter), **not the M4 of the table above**, what each public name ran before the programs of [Programs with FMA](#programs-with-fma) and what it runs now: the C of the emitter, clang 18 `-O3 -march=x86-64-v3`, the inputs and loops of `tests/bench_table.c` with `n ≠ 0`, round-to-nearest, latency / throughput in ns, both programs in one binary, the minimum of at least three runs. The clock drifted by up to 25% between runs, so compare within a row; for `mathri_pown_p0_x4` even its row mixes two clock speeds, and in alternation it takes 0.90 / 0.97 of the time of the program before. The table above of `_pN`, `_in` and their SPMD versions predates them, and is to be measured again.
 
 | Function | before | now | `_x4` before | `_x4` now |
 |---|---|---|---|---|
-| `mathri_pow_p25` | 18.0 / 7.19 | 14.1 / 3.74 | 31.0 / 5.10 | 20.4 / 2.76 |
-| `mathri_pow_p12` | 18.0 / 7.19 | 16.1 / 4.18 | 31.0 / 5.10 | 21.3 / 2.92 |
-| `mathri_pow_p0` | 18.0 / 7.19 | 17.1 / 5.73 | 31.0 / 5.10 | 24.9 / 4.51 |
-| `mathri_pow_in` | 31.6 / 14.0 | 19.4 / 8.63 | 40.1 / 7.46 | 30.9 / 5.90 |
-| `mathri_pow_cr` | 18.0 / 7.19 | unchanged | 27.7 / 5.45 | unchanged |
-| `mathri_powr_p25` | 20.0 / 5.49 | 14.1 / 3.68 | 31.1 / 5.21 | 20.4 / 2.77 |
-| `mathri_powr_p12` | 20.0 / 5.49 | 16.1 / 4.12 | 31.1 / 5.21 | 25.6 / 3.57 |
-| `mathri_powr_p0` | 18.0 / 7.14 | 17.1 / 5.67 | 31.1 / 5.21 | 31.6 / 5.74 |
-| `mathri_powr_in` | 31.6 / 14.1 | 19.3 / 8.58 | 51.0 / 9.49 | 31.0 / 5.91 |
-| `mathri_powr_cr` | 18.0 / 7.14 | unchanged | 27.7 / 5.45 | unchanged |
-| `mathri_pown_p25` | 21.3 / 6.12 | 13.9 / 4.07 | 32.5 / 5.64 | 23.4 / 3.45 |
-| `mathri_pown_p12` | 21.3 / 6.12 | 16.1 / 4.28 | 32.5 / 5.64 | 22.8 / 3.41 |
-| `mathri_pown_p0` | 17.7 / 7.20 | 17.4 / 5.79 | 35.0 / 5.89 | 27.4 / 4.99 |
-| `mathri_pown_in` | 28.0 / 12.9 | 17.4 / 8.33 | 41.0 / 8.85 | 31.3 / 6.59 |
-| `mathri_pown_cr` | 17.7 / 7.20 | unchanged | 31.7 / 6.14 | unchanged |
-
-On other inputs, before → now: `x` uniform in (0, 1000) with `|y| ≤ 100`, and `x` log-uniform over the normal numbers with `|y| ≤ 4`, where many results are beyond the range of the format. These are medians, of 2 runs (scalar) or 4 (SPMD), since the clock drifts; with old and new run in alternation, no median was above 1.09 times the old one (`mathri_compoundn_p0_x4`, log-uniform). The same goes for the table above: `mathri_powr_p0_x4`, whose cell shows only the slower clock, takes in alternation 0.84 / 0.93 of the time of the program before it.
-
-| Function | uniform | uniform, `_x4` | log-uniform | log-uniform, `_x4` |
-|---|---|---|---|---|
-| `mathri_pow_p25` | 18 / 7.2 → 14 / 3.8 | 37 / 6.2 → 26 / 3.5 | 49 / 43 → 18 / 12.2 | 123 / 31 → 34 / 6.3 |
-| `mathri_pow_p12` | 18 / 7.2 → 16 / 4.1 | 37 / 6.2 → 27 / 3.7 | 49 / 43 → 19 / 12.5 | 123 / 31 → 36 / 6.9 |
-| `mathri_pow_p0` | 18 / 7.2 → 17 / 5.8 | 37 / 6.2 → 32 / 5.8 | 49 / 43 → 19 / 12.6 | 123 / 31 → 41 / 8.8 |
-| `mathri_pow_in` | 64 / 50 → 22 / 10.8 | 223 / 52 → 51 / 10.3 | 68 / 59 → 36 / 31 | 208 / 51 → 110 / 26 |
-| `mathri_powr_p25` | 20 / 5.5 → 14 / 3.7 | 33 / 5.6 → 23 / 3.1 | 28 / 20 → 17 / 12.1 | 115 / 29 → 26 / 4.9 |
-| `mathri_powr_p12` | 20 / 5.5 → 16 / 4.1 | 33 / 5.6 → 24 / 3.4 | 28 / 20 → 19 / 12.4 | 115 / 29 → 33 / 6.4 |
-| `mathri_powr_p0` | 18 / 7.2 → 17 / 5.7 | 33 / 5.6 → 29 / 5.3 | 48 / 43 → 18 / 12.2 | 115 / 29 → 38 / 8.3 |
-| `mathri_powr_in` | 63 / 50 → 22 / 10.7 | 221 / 51 → 50 / 10.0 | 68 / 59 → 36 / 31 | 260 / 64 → 110 / 26 |
-| `mathri_pown_p25` | 21 / 6.2 → 14 / 4.1 | 39 / 6.6 → 26 / 3.9 | 30 / 25 → 18 / 15.3 | 103 / 26 → 34 / 6.5 |
-| `mathri_pown_p12` | 21 / 6.2 → 16 / 4.3 | 39 / 6.6 → 28 / 4.1 | 30 / 25 → 18 / 14.5 | 103 / 26 → 35 / 6.9 |
-| `mathri_pown_p0` | 18 / 7.2 → 17 / 5.8 | 37 / 6.2 → 33 / 6.0 | 49 / 46 → 18 / 13.6 | 113 / 28 → 40 / 8.7 |
-| `mathri_pown_in` | 63 / 50 → 22 / 10.9 | 221 / 51 → 53 / 10.9 | 55 / 50 → 30 / 28 | 245 / 61 → 126 / 30 |
+| `mathri_pow_p25` | 18.0 / 7.21 | 14.2 / 3.78 | 37.5 / 6.27 | 26.2 / 3.54 |
+| `mathri_pow_p12` | 18.0 / 7.21 | 16.2 / 4.50 | 37.5 / 6.27 | 27.1 / 3.80 |
+| `mathri_pow_p0` | 18.0 / 7.21 | 17.8 / 5.66 | 37.5 / 6.27 | 31.6 / 5.54 |
+| `mathri_pow_in` | 31.6 / 14.1 | 19.5 / 9.15 | 46.7 / 9.26 | 36.2 / 6.98 |
+| `mathri_pow_cr` | 18.0 / 7.21 | unchanged | 33.4 / 6.56 | unchanged |
+| `mathri_powr_p25` | 20.0 / 5.47 | 13.9 / 3.78 | 32.4 / 6.20 | 24.6 / 3.53 |
+| `mathri_powr_p12` | 20.0 / 5.47 | 16.2 / 4.48 | 32.4 / 6.20 | 25.3 / 3.75 |
+| `mathri_powr_p0` | 18.0 / 7.14 | 17.7 / 5.64 | 32.4 / 6.20 | 27.5 / 5.24 |
+| `mathri_powr_in` | 31.8 / 13.9 | 19.2 / 9.01 | 43.7 / 9.37 | 34.6 / 7.07 |
+| `mathri_powr_cr` | 18.0 / 7.14 | unchanged | 31.8 / 6.60 | unchanged |
+| `mathri_pown_p25` | 21.2 / 6.12 | 14.1 / 3.94 | 33.6 / 6.62 | 24.4 / 3.81 |
+| `mathri_pown_p12` | 21.2 / 6.12 | 16.1 / 4.59 | 33.6 / 6.62 | 25.6 / 4.07 |
+| `mathri_pown_p0` | 17.7 / 7.25 | 17.4 / 6.02 | 30.6 / 5.14 | 28.7 / 5.85 |
+| `mathri_pown_in` | 28.0 / 12.8 | 17.2 / 8.32 | 41.3 / 8.91 | 33.0 / 7.07 |
+| `mathri_pown_cr` | 17.7 / 7.25 | unchanged | 27.9 / 5.41 | unchanged |
 
 ## What is proved
 
@@ -106,7 +89,12 @@ Every other input gets the value Annex F gives (`PowEnds64`, `PowrEnds64`). Only
 
 ## Programs with FMA
 
-Every tier is a fast path in front of a whole certified program, which it calls cold (`front1` and `front2` in `Mathri/Pow/F64/Front.lean`): on a positive normal `x ≠ 1` and `2^-70 ≤ |y| < 2^64` (`pown`: `n ≠ 0`, `|n| ≤ 2^53`) a short kernel runs, and where it cannot answer, or on any other input, the program behind it does. The kernels answer a result beyond the range of binary64 themselves: `+∞` for an exponent above 1033 and `+0` below -1085 (1025 and -1077 for `_p12` and `_p25`), with the enclosures `[2^1024 - 2^971, +∞]` and `[+0, 2^-1074]` for `_in` (`Mathri/Pow/F64/Far.lean`). The cold path costs an SPMD program a call per lane, so what is left to it matters there: exponents between the kernel's range (`|t| < 1012` for `_cr`'s, 1000 for `_pN`, 896 for `_in`) and those bounds, subnormal `x`, and the results `_in` cannot decide. That program is described below ([The program behind them](#the-program-behind-them)), or is `_cr`'s or `_in`'s. The special values carry over from it, since the kernel meets none (`Mathri/Pow/Patch.lean`).
+Every tier is a fast path in front of a whole certified program, which it calls cold (`front1` and `front2` in `Mathri/Pow/F64/Front.lean`): on a positive normal `x ≠ 1` and `2^-70 ≤ |y| < 2^64` (`pown`: `n ≠ 0`, `|n| ≤ 2^53`) a short kernel runs, and where it cannot answer, or on any other input, the program behind it does. The kernels answer a result beyond the range of binary64 themselves: `+∞` for an exponent above 1033 and `+0` below -1085 (1025 and -1077 for `_p12` and `_p25`), with the enclosures `[2^1024 - 2^971, +∞]` and `[+0, 2^-1074]` for `_in` (`Mathri/Pow/F64/Far.lean`). The cold path costs an SPMD program a call per lane, so what is left to it matters there: a wide input distribution that sends one lane in ten to it makes most x8 calls take it. Hence the arms beside the kernels, which cost the common path nothing:
+
+- `_pN` answer results next to and below `2^-1022` too: the kernel's exponential with `T·2^128`, scaled down by one more product, whose rounding fits in the promise (`Mathri/Pow/F64/Down.lean`);
+- for `0 < |y| < 2^-70`, below the guard, `_pN` of `pow` and `powr` return `1`, and `_in` `1` with its neighbour on the side of `y·log2 x` (`front1q`, `front2q`, `Mathri/Pow/F64/TinyY.lean`).
+
+Left to the cold path are the exponents between the kernel's range (`|t| < 1012` for `_cr`'s, 1020 for `_pN`, 896 for `_in`) and the bounds above, subnormal `x`, the results `_in` cannot decide, and for `_cr`, `_in` and `_p0` an `x` so close to `1` that `y·log2 x` leaves the low part of the logarithm too large (`|tl| ≥ 2^-6`). That program is described below ([The program behind them](#the-program-behind-them)), or is `_cr`'s or `_in`'s. The special values carry over from it, since the kernel meets none (`Mathri/Pow/Patch.lean`).
 
 The kernels share their reduction and tables (`CR/DdData.lean`: 256 rows `R`, `Lh`, `Ll`, `RN(Lh + Ll)`; `Exp2/F64/P0/Data.lean`: `2^(j/256)`):
 
@@ -121,15 +109,15 @@ The kernels share their reduction and tables (`CR/DdData.lean`: 256 rows `R`, `L
 | `_p12` | one binary64, degree 6 | exponential of degree 3 |
 | `_p25` | one binary64, degree 4 | exponential of degree 2 |
 
-**`_in` and `_p0`** (`CR/Fast{Ker,Red,Ends,Fns}.lean`, instances in `IN/FsInst.lean` and `P0/FsInst.lean`) take the kernel of `_cr`'s fast path, `T·(1 + q) ≈ 2^X` with a known error. `_p0` returns its sum. `_in` returns `RN(v - w)` and `RN(v + w)` for a `w` just below half an ulp of `v`, less the error of this very run (a width that grows with the exponent's low part, `Mathri/F64/NbrW.lean`): when their words differ by one, `x^y` lies strictly between them, with no integer step and no axiom. `pown_in` answers `n = 0` and `n = 1`, whose results are binary64 numbers, first.
+**`_in` and `_p0`** (`CR/Fast{Ker,Red,Ends,Fns}.lean`, instances in `IN/FsInst.lean` and `P0/FsInst.lean`) take the kernel of `_cr`'s fast path, `T·(1 + q) ≈ 2^X` with a known error. `_p0` returns its sum. `_in` returns `RN(v - w)` and `RN(v + w)` for a `w` just below half an ulp of `v`, less the error of this very run (a width that grows with the exponent's low part, `Mathri/F64/NbrW.lean`; for a power of two `T` and a result below it, half an ulp is that of the lower binade): when their words differ by one, `x^y` lies strictly between them, with no integer step and no axiom. `pown_in` answers `n = 0` and `n = 1`, whose results are binary64 numbers, first.
 
-**`_p12` and `_p25`** (`LiteKer.lean`, `LiteRed.lean`, `LitePoly.lean`; instances in `P12/LiteInst.lean` and `P25/Inst.lean`) compute in plain binary64, in one pass with one test:
+**`_p12` and `_p25`** (`LiteKer.lean`, `LiteRed.lean`, `LiteTier.lean`, `LitePoly.lean`; instances in `P12/LiteInst.lean` and `P25/Inst.lean`) compute in plain binary64, in one pass with one test:
 
     s = k + RN(Lh + Ll),  g = fma(r², Q(r), fma(r, C1, s)),  t = y·g
-    |t| < 1000                    else ±∞, 0 or the program behind
+    |t| < 1020                    else ±∞, 0, a subnormal result or the program behind
     n = RN(256·t),  2^t = fma(T, u·P(u), T),  T = 2^(n/256),  u = t - n/256
 
-`g` is within `4.7·2^-53` of `log2 x` relatively for `p12` and `2^-37.8` for `p25` (`ltL_spec`), and the result within `2^12` and `2^25` ulp (`tier12_ok`, `tier25_ok`): the error is that of `t`, so it grows with `|t|`. `RN(Lh + Ll)` and the sum with `k` lose at most `2^-53·(1.01·|log2 x| + 0.53)`, of which the constant is multiplied by `y`: `_p12` therefore takes `|t| < 1000` for `|y| < 2048` and `|t| < 768` beyond (`Lim` in `LiteKer.lean`). `rootn_p12`, whose exponents stay below 540 but for `n = ±1`, keeps 768. The range is tested before the exponential, whose scaled table word could otherwise be that of a signaling NaN and raise a flag. No axiom.
+`g` is within `4.7·2^-53` of `log2 x` relatively for `p12` and `2^-37.8` for `p25` (`ltL_spec`), and the result within `2^12` and `2^25` ulp (`tier12_ok`, `tier25_ok`): the error is that of `t`, so it grows with `|t|`. `RN(Lh + Ll)` and the sum with `k` lose at most `2^-53·(1.01·|log2 x| + 0.53)`, of which the constant is multiplied by `y`: `_p12` therefore takes `|t| < 1020` for `|y| < 1536` and `|t| < 768` beyond (`Lim` in `LiteKer.lean`). `rootn_p12`, whose exponents stay below 540 but for `n = ±1`, keeps 768. The range is tested before the exponential, whose scaled table word could otherwise be that of a signaling NaN and raise a flag. No axiom.
 
 ## The program behind them
 
@@ -300,4 +288,4 @@ With the fast path and the double-double stage above, on the C of the emitter co
 
 On the generated `c/` (clang, AVX-512), all three pass `tests/random_pow64.c` and `random_pown64.c` with `-DMATHRI_TEST_DIR` (round-down, round-up and round-toward-zero too), `tests/rmode.c`, `tests/flags_sample.c`, and `tests/vec2.c` at x2, x4 and x8.
 
-The programs of [Programs with FMA](#programs-with-fma), on the C of the emitter compiled for x86-64 with FMA: against MPFR, on 3,000,000 adversarial pairs each, `_p0` of `pow`, `powr` and `pown` stayed within 0.5285 ulp and `_in` gave the strict enclosure every time; on 600,000 pairs `_p12` stayed within `2^10.7` ulp and `_p25` within `2^23.8`. Their x2 and x4 versions return the scalar bits, special values included; they pass `tests/rmode.c`. `_pN` and `_in` leave out the overflow or underflow flag of a result their kernel takes as beyond the range, which only `_cr` promises, so `tests/flags_sample.c` reports it.
+The programs of [Programs with FMA](#programs-with-fma), on the C of the emitter compiled for x86-64 with FMA: against MPFR, on 3,000,000 adversarial pairs each, `_p0` of `pow`, `powr` and `pown` stayed within 0.5285 ulp (0.75 for results next to and below `2^-1022`, which are rounded twice) and `_in` gave the strict enclosure every time; `_p12` stayed within `2^11.1` ulp and `_p25` within `2^24`, results next to both ends of the range included. Their x2 and x4 versions return the scalar bits, special values included; they pass `tests/rmode.c`. `_pN` and `_in` leave out the overflow or underflow flag of a result their kernel takes as beyond the range, which only `_cr` promises, so `tests/flags_sample.c` reports it.

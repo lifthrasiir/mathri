@@ -166,7 +166,7 @@ structure TOK (X Y L κ : ℝ) (t g : ℝ) : Prop where
 
 theorem t_spec {S : Poly} {κ ε L X : ℝ} (hS : TierOK S κ ε)
     (hκ0 : 0 ≤ κ) (hκ : κ ≤ 1 / 2 ^ 16) {y w kt : Binary64} (H : InK L w kt) (fy : Fin64 y)
-    (hy0 : 1 / 2 ^ 150 ≤ |val y|) (hy : |val y| ≤ 2 ^ (128 : ℤ)) (hX : |X - val y * L| ≤ 1 / 2 ^ 52 * |val y * L|) :
+    (hy0 : 1 / 2 ^ 150 ≤ |val y|) (hy : |val y| ≤ 2 ^ (128 : ℤ)) (hX : |X - val y * L| ≤ 1 / 2 ^ 51 * |val y * L|) :
     Fin64 (y * ltL S w kt) ∧ TOK X (val y) L κ (val (y * ltL S w kt)) (val (ltL S w kt)) := by
   obtain ⟨fg, eg⟩ := fkL_spec hS hκ0 hκ H
   generalize ltL S w kt = g at *
@@ -242,7 +242,7 @@ theorem pow_near {d : ℝ} (h : |d| ≤ 1 / 256) : |(2 : ℝ) ^ d - 1| ≤ 696 /
 
 /-- From `L` and `2^t` to `2^X`. -/
 private theorem comb {L Y g t e κ ε ρ X : ℝ} (hκ0 : 0 ≤ κ) (hκ : κ ≤ 1 / 2 ^ 16) (hε0 : 0 ≤ ε)
-    (hε : ε ≤ 1 / 2 ^ 17) (hρ : 120 * κ + 102 / 100 * ε + 1 / 2 ^ 42 ≤ ρ) (hX : |X - Y * L| ≤ 1 / 2 ^ 52 * |Y * L|)
+    (hε : ε ≤ 1 / 2 ^ 17) (hρ : 120 * κ + 102 / 100 * ε + 1 / 2 ^ 42 ≤ ρ) (hX : |X - Y * L| ≤ 1 / 2 ^ 51 * |Y * L|)
     (H : TOK X Y L κ t g) (t1 : |t| ≤ 154) (e0 : 0 ≤ e)
     (he : |e - (2 : ℝ) ^ t| ≤ (101 / 100 * ε + 1 / 2 ^ 45) * e) : |e - (2 : ℝ) ^ X| ≤ ρ * e := by
   obtain ⟨hg, ht, -, -⟩ := H
@@ -266,7 +266,7 @@ private theorem comb {L Y g t e κ ε ρ X : ℝ} (hκ0 : 0 ≤ κ) (hκ : κ �
   have d2 := abs_add_le (Y * L - Y * g) (Y * g - t)
   rw [show X - Y * L + ((Y * L - Y * g) + (Y * g - t)) = X - t by ring] at d1
   rw [abs_sub_comm (Y * L), abs_sub_comm (Y * g) t] at d2
-  have d : |X - t| ≤ 170 * κ + 17 / 10 / 2 ^ 43 := by
+  have d : |X - t| ≤ 170 * κ + 20 / 10 / 2 ^ 43 := by
     rw [hγ] at m
     linarith only [d1, d2, m, hX, ht, a', yL, b, hκ0]
   have n := pow_near (d := X - t) (d.trans (by linarith only [hκ]))
@@ -302,7 +302,7 @@ def szA : BitVec 64 := 36096#64
 theorem fk_spec {T : List (BitVec 64)} (hT : p0TabOK T = true) {S : Poly} {κ ε ρ L X : ℝ} (hS : TierOK S κ ε)
     (hκ0 : 0 ≤ κ) (hκ : κ ≤ 1 / 2 ^ 16) (hε0 : 0 ≤ ε) (hε : ε ≤ 1 / 2 ^ 17)
     (hρ : 120 * κ + 102 / 100 * ε + 1 / 2 ^ 42 ≤ ρ) {t : Binary64} {Y g : ℝ} (ft : Fin64 t)
-    (hX : |X - Y * L| ≤ 1 / 2 ^ 52 * |Y * L|) (H : TOK X Y L κ (val t) g) (h : rng loA szA t = true) :
+    (hX : |X - Y * L| ≤ 1 / 2 ^ 51 * |Y * L|) (H : TOK X Y L κ (val t) g) (h : rng loA szA t = true) :
     EPN ρ X (fkEP S.P (fkExp T) t) := by
   obtain ⟨f, e0, t1, t2, err⟩ := fkEP_gen hT hS.p hε ft (K := -153) (β := 1 / 2 ^ 47) (a := -19584)
     (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by decide) (by decide) (of_decide_eq_true h)
@@ -315,7 +315,7 @@ theorem fk_spec {T : List (BitVec 64)} (hT : p0TabOK T = true) {S : Poly} {κ ε
 theorem fkN_spec {T : List (BitVec 64)} (hT : p0TabOK T = true) {S : Poly} {κ ε ρ L X : ℝ} (hS : TierOK S κ ε)
     (hκ0 : 0 ≤ κ) (hκ : κ ≤ 1 / 2 ^ 16) (hε0 : 0 ≤ ε) (hε : ε ≤ 1 / 2 ^ 17)
     (hρ : 120 * κ + 102 / 100 * ε + 1 / 2 ^ 42 ≤ ρ) {t : Binary64} {Y g : ℝ} (ft : Fin64 t)
-    (hX : |X - Y * L| ≤ 1 / 2 ^ 52 * |Y * L|) (H : TOK X Y L κ (val t) g) (h : rng loN szN t = true) :
+    (hX : |X - Y * L| ≤ 1 / 2 ^ 51 * |Y * L|) (H : TOK X Y L κ (val t) g) (h : rng loN szN t = true) :
     EOK ρ X (fkEP S.P (fkExp T) t) := by
   obtain ⟨f, e0, t1, t2, err⟩ := fkEP_gen hT hS.p hε ft (K := -126) (β := 1 / 2 ^ 47) (a := -16127)
     (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by decide) (by decide) (of_decide_eq_true h)

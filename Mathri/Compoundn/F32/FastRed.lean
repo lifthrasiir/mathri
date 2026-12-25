@@ -49,12 +49,10 @@ def cnfIn (T : List (BitVec 64)) (X : Binary64) : Binary64 × Binary64 :=
   let k : Binary64 := ExecFloat.Binary.ofNatBits (0x4338000000000000#64 + u >>> 52).toNat
   (ExecFloat.Binary.fma z (tab32 T j) (d64 wM1), (k - d64 wK2) + tab32 T (j + 1#32))
 
-/-- The guard: `x` finite, `x ≠ 0`, `-1 < x`, `n ≠ 0`, `|n| ≤ 2^53`. -/
+/-- The guard: `x` finite, `x ≠ 0`, `-1 < x`, `n ≠ 0`. -/
 def cnfG : Exp [.u64, .f32] .bool :=
-  .eq (.or (.or (.or (.ite (.ult (.isub (.and (.bits (v# 1)) (.word 0x7fffffff#32)) (.word 1#32))
+  .eq (.or (.or (.ite (.ult (.isub (.and (.bits (v# 1)) (.word 0x7fffffff#32)) (.word 1#32))
       (.word 0x7f7fffff#32)) (.word 0#32) (.word 1#32))
-    (.ite (.ult (.iadd (v# 0) (.word 0x20000000000000#64)) (.word 0x40000000000001#64)) (.word 0#32)
-      (.word 1#32)))
     (.ite (.ult (.bits (v# 1)) (.word 0xbf800000#32)) (.word 0#32) (.word 1#32)))
     (.ite (.eq (v# 0) (.word 0#64)) (.word 1#32) (.word 0#32))) (.word 0#32)
 
@@ -286,22 +284,20 @@ theorem cnfIn_spec {R Lh Ll : List (BitVec 64)} (hT : l64TabOK R Lh Ll = true) {
 
 /-! ## The guard -/
 
-private theorem or4 {a b c d : Prop} [Decidable a] [Decidable b] [Decidable c] [Decidable d]
-    (h : decide (((((if a then 0#32 else 1#32) ||| (if b then 0#32 else 1#32)) |||
-      (if c then 0#32 else 1#32)) ||| (if d then 1#32 else 0#32)) = 0#32) = true) : a ∧ b ∧ c ∧ ¬ d := by
-  obtain ⟨h123, h4⟩ := BitVec.or_eq_zero_iff.1 (of_decide_eq_true h)
-  obtain ⟨h12, h3⟩ := BitVec.or_eq_zero_iff.1 h123
+private theorem or3 {a c d : Prop} [Decidable a] [Decidable c] [Decidable d]
+    (h : decide ((((if a then 0#32 else 1#32) |||
+      (if c then 0#32 else 1#32)) ||| (if d then 1#32 else 0#32)) = 0#32) = true) : a ∧ c ∧ ¬ d := by
+  obtain ⟨h12, h3⟩ := BitVec.or_eq_zero_iff.1 (of_decide_eq_true h)
   obtain ⟨h1, h2⟩ := BitVec.or_eq_zero_iff.1 h12
-  refine ⟨?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_⟩
   · by_contra g; rw [ite_eq_right g] at h1; exact absurd h1 (by decide)
   · by_contra g; rw [ite_eq_right g] at h2; exact absurd h2 (by decide)
-  · by_contra g; rw [ite_eq_right g] at h3; exact absurd h3 (by decide)
-  · intro g; rw [ite_eq_left g] at h4; exact absurd h4 (by decide)
+  · intro g; rw [ite_eq_left g] at h3; exact absurd h3 (by decide)
 
 /-- What the guard gives. -/
 theorem cnfG_dom {x : Binary32} {n : BitVec 64} (h : cnfG.evalP P0 (.cons n (.cons x .nil)) = true) :
-    Mathri.F32.Fin32 x ∧ Mathri.F32.val x ≠ 0 ∧ -1 < Mathri.F32.val x ∧ |n.toInt| ≤ 2 ^ 53 ∧ n ≠ 0#64 := by
-  obtain ⟨h1, h2, h3, h4⟩ := or4 h
+    Mathri.F32.Fin32 x ∧ Mathri.F32.val x ≠ 0 ∧ -1 < Mathri.F32.val x ∧ n ≠ 0#64 := by
+  obtain ⟨h1, h3, h4⟩ := or3 h
   have h1 : ((wordOf x &&& 0x7fffffff#32) - 1#32).toNat < (0x7f7fffff#32).toNat := of_decide_eq_true h1
   have h3 : (wordOf x).toNat < (0xbf800000#32).toNat := of_decide_eq_true h3
   have hb := Mathri.F32.bits32_lt x
@@ -315,7 +311,7 @@ theorem cnfG_dom {x : Binary32} {n : BitVec 64} (h : cnfG.evalP P0 (.cons n (.co
     rwa [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hb] at h3
   clear h h1 h3 ha
   have fx : Mathri.F32.Fin32 x := Mathri.F32.fin_of_magword (by omega)
-  refine ⟨fx, fun e => ?_, ?_, (pncSmall_iff n).1 h2, fun e => h4 (decide_eq_true e)⟩
+  refine ⟨fx, fun e => ?_, ?_, fun e => h4 (decide_eq_true e)⟩
   · have := Mathri.F32.word_zero fx e; omega
   · by_cases hs : ExecFloat.Binary.toNatBits x < 2 ^ 31
     · linarith only [(Mathri.F32.val_word_sign x fx).1 hs]
@@ -399,8 +395,9 @@ private theorem small_iff {x : Binary32} (fx : Mathri.F32.Fin32 x) :
 theorem cnfRed_ok {R Lh Ll : List (BitVec 64)} (hL : l64TabOK R Lh Ll = true) :
     (cnfRed (fkTab R Lh Ll)).OK fun x n => n.toInt * Real.logb 2 (1 + Mathri.F32.val x) := by
   intro x n h
-  obtain ⟨fx, x0, x3, hn, h0⟩ := cnfG_dom h
-  obtain ⟨fy, vy, y0, by'⟩ := cvt_128 hn h0
+  obtain ⟨fx, x0, x3, h0⟩ := cnfG_dom h
+  obtain ⟨fy, ey, y0, by'⟩ := cvt64_near h0
+  have by' := by'.trans (by norm_num : _ ≤ (2 : ℝ) ^ (128 : ℤ))
   obtain ⟨fX, mx, eX, vR, vX⟩ := add_one fx x3
   have ab := above fx x3
   have t30 : (1 : ℝ) / 2 ^ 200 ≤ 1 / 2 ^ 100 * 2 ^ (-30 : ℤ) := by norm_num
@@ -430,7 +427,7 @@ theorem cnfRed_ok {R Lh Ll : List (BitVec 64)} (hL : l64TabOK R Lh Ll = true) :
       · have := Mathri.Real.abs_logb2_one_add_le (g.le.trans (by norm_num : (1 : ℝ) / 2 ^ 20 ≤ 1 / 256))
         linarith only [this, g]
       · rw [vk, ve, zero_add, sub_self, abs_zero]; positivity
-    · simp only [vy]; rw [sub_self, abs_zero]; positivity
+    · exact cvt_mul' ey _
   · have g : (2 : ℝ) ^ (-20 : ℤ) ≤ |s| := by
       by_contra hc
       exact hsm (small.2 (not_le.1 hc))
@@ -450,7 +447,7 @@ theorem cnfRed_ok {R Lh Ll : List (BitVec 64)} (hL : l64TabOK R Lh Ll = true) :
       have I := I (by rw [vX, add_sub_cancel_left]; exact le_trans (by norm_num) g)
       rw [vX] at I
       refine ⟨_, by rw [ite_eq_right hsm]; exact I, fy, y0', by', ?_⟩
-      simp only [vy]; rw [sub_self, abs_zero]; positivity
+      exact cvt_mul' ey _
     · -- a large `x`: the rounding of `1 + x` moves the logarithm by `2^-52`
       have Xp : 2 ^ 28 ≤ val (d64 0x3ff0000000000000 + extF x) := by linarith only [eX'.1, h29]
       have Xt : val (d64 0x3ff0000000000000 + extF x) ≤ 2 ^ (128 : ℤ) := by
@@ -464,7 +461,6 @@ theorem cnfRed_ok {R Lh Ll : List (BitVec 64)} (hL : l64TabOK R Lh Ll = true) :
       obtain ⟨I, -⟩ := cnfIn_spec hL fX (le_trans (by norm_num) Xp) Xt
       have I := I (by rw [abs_of_pos (by linarith only [Xp])]; linarith only [Xp])
       refine ⟨_, by rw [ite_eq_right hsm]; exact I, fy, y0', by', ?_⟩
-      simp only [vy]
       generalize val (d64 0x3ff0000000000000 + extF x) = V at *
       have p1 : 0 < 1 + s := by linarith only [h29]
       have p2 : 0 < V := by linarith only [Xp]
@@ -478,9 +474,20 @@ theorem cnfRed_ok {R Lh Ll : List (BitVec 64)} (hL : l64TabOK R Lh Ll = true) :
         rw [← Real.logb_mul p2.ne' this.ne']; congr 1; field_simp; ring
       have L1 : 28 ≤ Real.logb 2 V := (Real.le_logb_iff_rpow_le (by norm_num) p2).2 (by
         refine le_trans (le_of_eq ?_) Xp; norm_num)
-      rw [← mul_sub, abs_mul, abs_mul, e, add_sub_cancel_left, ← mul_assoc, mul_comm _ |((n.toInt : ℤ) : ℝ)|, mul_assoc]
-      refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
-      rw [abs_of_nonneg (by linarith only [L1] : 0 ≤ Real.logb 2 V)]
-      linarith only [l, d, L1]
+      have L0 : 0 ≤ Real.logb 2 V := by linarith only [L1]
+      rw [e]
+      generalize Real.logb 2 (1 + (1 + s - V) / V) = l' at *
+      generalize Real.logb 2 V = K at *
+      generalize val (cvt64F n) = v at *
+      have v0 := abs_nonneg v
+      have nb : |(n.toInt : ℝ)| ≤ 2 * |v| := by
+        have := abs_le_of_sub ey; linarith only [this, v0]
+      have t := abs_add_le (((n.toInt : ℝ) - v) * K) ((n.toInt : ℝ) * l')
+      rw [show ((n.toInt : ℝ) - v) * K + (n.toInt : ℝ) * l' = (n.toInt : ℝ) * (K + l') - v * K by ring,
+        abs_mul _ K, abs_mul _ l', abs_of_nonneg L0] at t
+      have q1 := mul_le_mul_of_nonneg_right ey L0
+      have q2 := mul_le_mul nb (by linarith only [l, d, L1] : |l'| ≤ 1 / 14 / 2 ^ 53 * K) (abs_nonneg _) (by positivity)
+      rw [abs_mul, abs_of_nonneg L0]
+      linarith only [t, q1, q2, mul_nonneg v0 L0]
 
 end Mathri.Compoundn.F32

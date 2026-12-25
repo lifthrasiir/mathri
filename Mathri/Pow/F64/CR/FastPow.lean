@@ -46,7 +46,7 @@ theorem ddInIR_eval (T : List (BitVec 64)) {pool : Nat → Binary32} {Γ : List 
   simp only [ddInIR, Exp.evalP, Env.get, hk]
   rfl
 
-private theorem ne_one {x : Binary64} (fx : Fin64 x) (hlo : (2 : ℝ) ^ (-1022 : ℤ) ≤ val x)
+theorem ne_one {x : Binary64} (fx : Fin64 x) (hlo : (2 : ℝ) ^ (-1022 : ℤ) ≤ val x)
     (h : ExecFloat.Binary.toNatBits x ≠ 0x3ff0000000000000) : val x ≠ 1 := by
   intro h1
   obtain ⟨a, b, -⟩ := pos_word fx hlo

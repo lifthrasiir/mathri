@@ -110,6 +110,16 @@ def fsT (E : List (BitVec 64)) (v : Binary64) : Binary64 :=
 def fsTt (E : List (BitVec 64)) (v : Binary64) : Binary64 :=
   tabAt E (((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits v) &&& 255#64) <<< 1) + 1#64)
 
+/-- The word of `v`, for `T·2^128`. -/
+def dnB (v : Binary64) : BitVec 64 := BitVec.ofNat 64 (ExecFloat.Binary.toNatBits v) + 32768#64
+
+/-- `T·2^128`, and `Tt`. -/
+def fsTd (E : List (BitVec 64)) (v : Binary64) : Binary64 :=
+  ExecFloat.Binary.ofNatBits
+    ((dnB v <<< 44) + E.getD ((((dnB v &&& 255#64) <<< 1).setWidth 32).toNat % E.length) 0).toNat
+
+def fsTtd (E : List (BitVec 64)) (v : Binary64) : Binary64 := tabAt E (((dnB v &&& 255#64) <<< 1) + 1#64)
+
 /-- The end of the program: the value and the flag. -/
 def fsEnd (T q e : Binary64) : Binary64 × BitVec 64 :=
   (ExecFloat.Binary.fma T q T,

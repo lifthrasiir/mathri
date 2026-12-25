@@ -10,6 +10,7 @@ public import Mathri.Pow.F32.FastFns
 import Mathri.Rootn.Patch
 import Mathri.F32.EndsX
 import Mathri.F64.Err
+import Mathri.Pow.F64.CR.SpecN
 import Mathri.F64.Word
 
 @[expose] public section
@@ -31,39 +32,52 @@ def rootnfRed (T : List (BitVec 64)) : FRed .u64 where
 
 variable {R Lh Ll E : List (BitVec 64)}
 
-private theorem div_err {n : Binary64} {L : ℝ} (fn : Fin64 n) (n1 : 1 ≤ |val n|) (n2 : |val n| ≤ 2 ^ 53) :
-    Fin64 (d64 0x3ff0000000000000 / n) ∧ 1 / 2 ^ 54 ≤ |val (d64 0x3ff0000000000000 / n)| ∧
-      |val (d64 0x3ff0000000000000 / n)| ≤ 2 ∧ |1 / val n * L - val (d64 0x3ff0000000000000 / n) * L| ≤
-        1 / 2 ^ 52 * |val (d64 0x3ff0000000000000 / n) * L| := by
+private theorem div_err {n : Binary64} {L : ℝ} (fn : Fin64 n) {m : ℝ} (hm : |m - val n| ≤ 102 / 100 / 2 ^ 53 * |val n|)
+    (n1 : 1 / 2 ≤ |val n|) (n2 : |val n| ≤ 2 ^ 64) :
+    Fin64 (d64 0x3ff0000000000000 / n) ∧ 1 / 2 ^ 65 ≤ |val (d64 0x3ff0000000000000 / n)| ∧
+      |val (d64 0x3ff0000000000000 / n)| ≤ 3 ∧ |1 / m * L - val (d64 0x3ff0000000000000 / n) * L| ≤
+        1 / 2 ^ 51 * |val (d64 0x3ff0000000000000 / n) * L| := by
   have h1 : Fin64 (d64 0x3ff0000000000000) ∧ val (d64 0x3ff0000000000000) = 1 := by
     have := of_decodes (w := 0x3ff0000000000000) (q := 1) (by decide +kernel)
     exact ⟨this.1, by rw [this.2]; norm_num⟩
   have n0 : val n ≠ 0 := fun h => by rw [h, abs_zero] at n1; norm_num at n1
   have hp : 0 < |val n| := by linarith only [n1]
-  have i1 : |1 / val n| ≤ 1 := by rw [abs_div, abs_one]; exact (div_le_one hp).2 n1
+  have i1 : |1 / val n| ≤ 2 := by rw [abs_div, abs_one, div_le_iff₀ hp]; linarith only [n1]
   have fy : Fin64 (d64 0x3ff0000000000000 / n) :=
-    div_fin h1.1 fn n0 (by rw [h1.2]; exact i1.trans (one_le_zpow₀ (by norm_num) (by norm_num)))
+    div_fin h1.1 fn n0 (by rw [h1.2]; exact i1.trans (le_trans (by norm_num : (2 : ℝ) ≤ 2 ^ (1 : ℤ)) (zpow_le_zpow_right₀ (by norm_num) (by norm_num))))
   have vy := div_val fn fy
   rw [h1.2] at vy
   have ey := weaken_η (roundAt_err (1 / val n))
   rw [← vy] at ey
   have b := abs_le_of_sub ey
-  have i2 : 1 / 2 ^ 53 ≤ |1 / val n| := by
+  have i2 : 1 / 2 ^ 64 ≤ |1 / val n| := by
     rw [abs_div, abs_one]; exact one_div_le_one_div_of_le hp n2
   have c := abs_sub_abs_le_abs_sub (1 / val n) (val (d64 0x3ff0000000000000 / n))
   rw [abs_sub_comm] at c
   refine ⟨fy, by linarith only [c, ey, i2], by linarith only [b, i1], ?_⟩
-  rw [← sub_mul, abs_mul, abs_mul, abs_sub_comm, ← mul_assoc]
-  exact mul_le_mul_of_nonneg_right (by linarith only [c, ey, i2]) (abs_nonneg _)
+  -- `1/m` against `1/n`
+  have m1 : |1 / m - 1 / val n| ≤ 103 / 100 / 2 ^ 53 * |1 / val n| := by
+    have hd := abs_sub_abs_le_abs_sub (val n) m
+    rw [abs_sub_comm (val n) m] at hd
+    have hm0 : (1 - 1 / 2 ^ 20) * |val n| ≤ |m| := by linarith only [hd, hm, hp]
+    have mp : 0 < |m| := by linarith only [hm0, hp]
+    have m0 := abs_pos.1 mp
+    rw [show 1 / m - 1 / val n = -(m - val n) / m * (1 / val n) by field_simp; ring, abs_mul, abs_div, abs_neg]
+    refine mul_le_mul_of_nonneg_right ?_ (abs_nonneg _)
+    rw [div_le_iff₀ mp]
+    linarith only [hm, hm0, hp]
+  have t := abs_sub_le (1 / m) (1 / val n) (val (d64 0x3ff0000000000000 / n))
+  rw [abs_sub_comm (1 / val n)] at t
+  rw [← sub_mul, abs_mul, abs_mul, ← mul_assoc]
+  exact mul_le_mul_of_nonneg_right (by linarith only [c, ey, i2, m1, t]) (abs_nonneg _)
 
 theorem rootnfRed_ok (hL : l64TabOK R Lh Ll = true) :
     (rootnfRed (fkTab R Lh Ll)).OK fun x n => 1 / (n.toInt : ℝ) * Real.logb 2 (Mathri.F32.val x) := by
   intro x n h
-  obtain ⟨x1, x2, x4, hn, h0⟩ := pownfG'_dom h
-  obtain ⟨fn, vn, n1, -⟩ := cvt_128 hn h0
-  obtain ⟨fy, y0, by', e⟩ := div_err (L := Real.logb 2 (Mathri.F32.val x)) fn n1
-    (by rw [vn, ← Int.cast_abs]; exact_mod_cast hn)
-  rw [vn] at e
+  obtain ⟨x1, x2, x4, h0⟩ := pownfG'_dom h
+  obtain ⟨fn, en, n1, n2⟩ := cvt64_near h0
+  obtain ⟨fy, y0, by', e⟩ := div_err (L := Real.logb 2 (Mathri.F32.val x)) fn en (le_trans (by norm_num) n1)
+    (n2.trans (le_of_eq (by norm_cast)))
   unfold rootnfRed
   simp only [Exp.evalP, Env.get]
   rw [fkInIR_eval (fkTab R Lh Ll) x _ (f := fun w kt => (d64 0x3ff0000000000000 / cvt64F n, w, kt, ()))

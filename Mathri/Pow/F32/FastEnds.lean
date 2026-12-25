@@ -4,8 +4,9 @@ an end works on `E`, outside, another part on `t`.
 
 * `endPN`, `farPN` (the `pN`): `E` rounded, for `t` from `-153` up to `129`, where the conversion to binary32 takes
   care of the subnormal results and of the overflow; `0` or `+∞` elsewhere. No input is left.
-* `endCR`, `farCR`: `E` rounded, behind the rounding test, for normal results. Elsewhere the subnormal ones, from
-  `E + 2^-126` (`Mathri.Pow.F32.FastSub`), `0` below `-151.5` and `+∞` above `128.5`.
+* `endCR`, `farCR`: `E` rounded, behind the rounding test, for normal results. Elsewhere the subnormal ones, by the
+  test on `E + 2^-126` (`Mathri.Pow.F32.FastSub`): the conversion raises their underflow at no cost, where an operation
+  for it would take several times the program; `0` below `-151.5` and `+∞` above `128.5`.
 * `endIN`, `farIN`: the binary32 neighbours of `E`, behind their test, with the same cases. For `|t| < 2^-30` they
   are those of `1` on the side of `t`.
 
@@ -131,7 +132,7 @@ def sub32IR {Γ : List Ty} (z : Exp Γ .f32) : Exp Γ .f32 := .ofBits (.isub (.b
 def farCR (S : Poly) (E : List (BitVec 64)) {Γ : List Ty} : Exp (.u64 :: .f64 :: .f64 :: Γ) (.tup [.f32, .u64]) :=
   .ite (.ult (.isub (v# 0) (.word loS)) (.word szS))
     (expIR S E (.let_ (.add64 (v# 0) (.f64 0x3810000000000000))
-      (.tcons (.flag .underflow (.f32 1) (sub32IR (.rnd (v# 0)))) (.tcons (gateCR (v# 0)) .tnil))))
+      (.tcons (.rnd (v# 1)) (.tcons (gateCR (v# 0)) .tnil))))
     (.ite (.lt64 (v# 2) (.f64 wU))
       (.tcons (.flag .underflow (.f32 1) (.f32 0)) (.tcons (.word 0#64) .tnil))
       (.ite (.lt64 (.f64 wO) (v# 2))
@@ -173,7 +174,7 @@ def farPNv (t : Binary64) : Binary32 × BitVec 64 × Unit :=
 
 def farCRv (P : Binary64 → Binary64) (E : List (BitVec 64)) (t : Binary64) : Binary32 × BitVec 64 × Unit :=
   if rng loS szS t then
-    (sub32 (rndF (fkEP P E t + d64 0x3810000000000000)), fkFlagC (fkEP P E t + d64 0x3810000000000000), ())
+    (rndF (fkEP P E t), fkFlagC (fkEP P E t + d64 0x3810000000000000), ())
   else if decide (t < d64 wU) then (w32 0, 0#64, ())
   else if decide (d64 wO < t) then (w32 0x7f800000, 0#64, ()) else (w32 0, 1#64, ())
 
@@ -216,7 +217,7 @@ theorem farCR_eval (S : Poly) (E : List (BitVec 64)) (t : Binary64) (ρ : Env Γ
       (.cons (t + d64 wS) (.cons t ρ))) = farCRv S.P E t := by
   unfold farCR
   simp only [Exp.evalP]
-  rw [expIR_eval S E (F := fun e _ => (sub32 (rndF (e + d64 0x3810000000000000)),
+  rw [expIR_eval S E (F := fun e _ => (rndF e,
     fkFlagC (e + d64 0x3810000000000000), ())) (fun _ _ _ _ _ _ _ => rfl)]
   rfl
 

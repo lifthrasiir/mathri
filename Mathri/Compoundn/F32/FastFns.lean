@@ -23,7 +23,7 @@ open Mathri.Pow.F64.Lite (Poly)
 theorem cnfEnds_patch {f f' : Binary32 → BitVec 64 → Binary32} (h : CompoundnEnds32 f)
     (H : ∀ x n, f' x n = f x n ∨ cnfG.evalP P0 (.cons n (.cons x .nil)) = true) : CompoundnEnds32 f' :=
   CompoundnEnds.patch h nan_fin32 fun x n => (H x n).imp_right fun g => by
-    obtain ⟨fx, x0, x3, -, h0⟩ := cnfG_dom g
+    obtain ⟨fx, x0, x3, h0⟩ := cnfG_dom g
     exact ⟨fx, x3, x0, h0⟩
 
 /-- `2^X` is the power. -/
