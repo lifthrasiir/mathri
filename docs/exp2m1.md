@@ -28,24 +28,26 @@ The SPMD `cr` computes both the small path and the exp path in every lane and se
 
 An earlier scratch run in round-to-nearest put CORE-MATH's `cr_exp2m1` (no SPMD version) next to `mathri_exp2m1_cr`: on `|x| ≤ π/2` 76.1 / 30.3 against 71.7 / 28.5 (86.2 / 30.3); on `|x| ≤ 60` 73.0 / 29.6 against 66.6 / 26.3 (80.1 / 27.7).
 
-The round-to-nearest cells with FMA of every Mathri program were measured on the programs before the [fast paths](#the-fast-paths) below: to be measured again.
+Every cell of a Mathri program, with FMA and without, in round-to-nearest and in the directed modes (which `cr` takes from `in`), was measured on the programs before the [fast paths](#the-fast-paths) below: to be measured again.
 
 ## Programs
 
-Three programs: `mathri_exp2m1_p9` (within 2^9 ulp, no axiom, which serves `p9` … `p51`; without FMA `mathri_exp2m1_p10`), `mathri_exp2m1_p0` (faithful, no axiom) and `mathri_exp2m1_cr` (correctly rounded to nearest under `Mathri.TMD.exp2m1_tmd`). All use FMA; without it each runs its own FMA-free program, proved separately. All are round-to-nearest programs: in another mode the C guard runs them in round-to-nearest, but `mathri_exp2m1_cr` takes the directed modes from the interval version `mathri_exp2m1_in` (strict enclosures under `Mathri.TMD.exp2m1_in_tmd`, with FMA and without; [`_in`](#_in-directed-rounding-modes)).
+Three programs: `mathri_exp2m1_p9` (within 2^9 ulp, no axiom, which serves `p9` … `p51`; without FMA [`mathri_exp2m1_p10`](#p10) serves the scalar functions from `p10` on), `mathri_exp2m1_p0` (faithful, no axiom) and `mathri_exp2m1_cr` (correctly rounded to nearest under `Mathri.TMD.exp2m1_tmd`). All use FMA; without it each runs its own FMA-free program, proved separately. All are round-to-nearest programs: in another mode the C guard runs them in round-to-nearest, but `mathri_exp2m1_cr` takes the directed modes from the interval version `mathri_exp2m1_in` (strict enclosures under `Mathri.TMD.exp2m1_in_tmd`, with FMA and without; [`_in`](#_in-directed-rounding-modes)).
 
 ### The fast paths
 
-With FMA each begins with one short kernel in plain binary64 (`Ker.lean`, `Quick.lean`), and ends as `expm1`'s: [expm1.md](expm1.md#the-fast-paths), with the ranges and the widths of the tests.
+Each begins with one short kernel in plain binary64 (`Ker.lean`, `Quick.lean`), and ends as `expm1`'s: [expm1.md](expm1.md#the-fast-paths), with the ranges and the widths of the tests. With FMA the kernel is
 
     s = x + SH;  r = x - (s - SH)          SH = 1.5·2^43: r = x - k/512 exactly, |r| ≤ 2^-10
     t, lam                                 2^(k/512) = t·(1 + lam), t with 42 bits
     P = fma(r², fma(r, C4, C3), fma(r, C2, C1))
     q = fma(r, P, fma(lam, r·C1, lam))     t + t·q within 3.66·2^-63·t of 2^x (ker2_ok)
 
-The sections below describe the slow paths, whole programs that run where a test fails and outside the range, and the FMA-free programs. The slow path of `cr` is the program of [`cr`](#cr).
+Without FMA the reduction is the same, and `y = r·RN(log 2)` goes to the polynomial of `e^y - 1` that the three functions share ([expm1.md](expm1.md#the-fast-paths); `NoFma/`): `t + t·q` within `3.17·2^-63·t` of `2^x` (`kerN2_ok`).
 
-`mathri_exp2m1_p9` (`P9/`) drops `lam` (`q = r·P`): within 2^9 ulp on `2^-54 ≤ |x| < 900` (`ker92_ok`), 226 ulp at most in 48 million inputs, with `mathri_exp2m1_p0` as its slow path.
+The sections below describe the slow paths, whole programs that run where a test fails and outside the range. The slow path of `cr` is the program of [`cr`](#cr).
+
+`mathri_exp2m1_p9` (`P9/`) drops `lam` (`q = r·P`): within 2^9 ulp on `2^-54 ≤ |x| < 900` (`ker92_ok`), 226 ulp at most in 48 million inputs, with `mathri_exp2m1_p0` as its slow path. Without FMA it has the polynomial in `y` and the same range (`ker9N2_ok`), 226 ulp at most in 16 million inputs.
 
 ### `p0`
 
@@ -87,7 +89,7 @@ Against CORE-MATH's `cr_exp2m1` (correctly rounded in every mode), with MPFR dec
 
 ### `p10`
 
-The tier without FMA; with FMA it is a work version. `mathri_exp2m1_p10` (`Mathri/Exp2m1/F64/PnFn.lean`, `P10/Gen.lean`) runs `mathri_exp2m1_p0` below `2^-7` in magnitude and `mathri_exp2_p1` ([exp2.md](exp2.md)) less one elsewhere:
+The scalar tier without FMA from `p10` on, where its latency is about 10% below `p9`'s; the SPMD versions run `p9`, and with FMA it is a work version. `mathri_exp2m1_p10` (`Mathri/Exp2m1/F64/PnFn.lean`, `P10/Gen.lean`) runs `mathri_exp2m1_p0` below `2^-7` in magnitude and `mathri_exp2_p1` ([exp2.md](exp2.md)) less one elsewhere:
 
     |x| < 2^-7:   the p0 program                    (bits(x) & 0x7fffffffffffffff) < bits(2^-7)
     otherwise:    exp2_p1(x) - 1

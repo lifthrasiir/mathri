@@ -275,8 +275,8 @@ theorem stepRed {x c S H Lo : Binary64} {Λ l N : ℝ} {M g : ℕ} {b : ℤ} (hx
   obtain ⟨n, h1, -, h2⟩ := stepRedH hx fc fS fH fL vS vH vL hb hg hΛ0 hΛ1 hΛ2 hXC hN hC hl hδ
   exact ⟨n, h1, h2⟩
 
-/-- **The reduction without FMA**: `H = M/2^m` with `M < 2^30`, so that `n·H` is exact. -/
-theorem stepRedN {x c S H Lo : Binary64} {Λ l N : ℝ} {M m g : ℕ} (hx : Fin64 x)
+/-- **The reduction without FMA**: `H = M/2^m` with `M < 2^30`, so that `n·H` is exact, with `s - S = n`. -/
+theorem stepRedNk {x c S H Lo : Binary64} {Λ l N : ℝ} {M m g : ℕ} (hx : Fin64 x)
     (fc : Fin64 c) (fS : Fin64 S) (fH : Fin64 H) (fL : Fin64 Lo)
     (vS : val S = 6755399441055744) (vH : val H = (M : ℝ) / 2 ^ m) (vL : val Lo = l)
     (hM : M < 2 ^ 30) (hm : m ≤ g + 52) (hg : g ≤ 30) (hΛ0 : 0 < Λ)
@@ -288,7 +288,7 @@ theorem stepRedN {x c S H Lo : Binary64} {Λ l N : ℝ} {M m g : ℕ} (hx : Fin6
     (hδ : (N + 1) * |(M : ℝ) / 2 ^ m + l - Λ| ≤ 1 / 2 ^ (g + 67)) :
     let s := x * c + S
     let r := (x - (s - S) * H) - (s - S) * Lo
-    ∃ n : ℤ, |(n : ℝ)| ≤ N + 1 ∧ Fin64 r ∧
+    ∃ n : ℤ, |(n : ℝ)| ≤ N + 1 ∧ (Fin64 (s - S) ∧ val (s - S) = n) ∧ Fin64 r ∧
       |val r - (val x - n * Λ)| ≤ 1 / 2 ^ (g + 54) + 1 / 2 ^ (g + 62) ∧
       |val x - n * Λ| ≤ Λ * (1 / 2 + 1 / 2 ^ 29) ∧
       (ExecFloat.Binary.toNatBits s : ℤ) % 4503599627370496 = 2251799813685248 + n := by
@@ -311,7 +311,7 @@ theorem stepRedN {x c S H Lo : Binary64} {Λ l N : ℝ} {M m g : ℕ} (hx : Fin6
   obtain ⟨n, hna, hnp, hndf, hndv, hmod⟩ := stepS (b := 0) hsf (add_val hsf) fS (by rw [vS]; norm_num)
     (by norm_num) hma hN
   rw [add_zero] at hmod
-  refine ⟨n, hna, ?_⟩
+  refine ⟨n, hna, ⟨hndf, hndv⟩, ?_⟩
   have hN0 : 0 ≤ N + 1 := (abs_nonneg _).trans hna
   -- n against X/Λ
   have hnY : |(n : ℝ) - X / Λ| ≤ 1 / 2 + 1 / 2 ^ 29 := by
@@ -425,5 +425,26 @@ theorem stepRedN {x c S H Lo : Binary64} {Λ l N : ℝ} {M m g : ℕ} (hx : Fin6
   have hδg : (1 : ℝ) / 2 ^ (g + 67) ≤ 3 / 8 * (1 / 2 ^ g / 2 ^ 62) := by
     rw [hGk]; linarith only [hG]
   linarith only [hr, hd, hη, η_le, hδg, hG, h200]
+
+/-- **The reduction without FMA** (`stepRedNk`). -/
+theorem stepRedN {x c S H Lo : Binary64} {Λ l N : ℝ} {M m g : ℕ} (hx : Fin64 x)
+    (fc : Fin64 c) (fS : Fin64 S) (fH : Fin64 H) (fL : Fin64 Lo)
+    (vS : val S = 6755399441055744) (vH : val H = (M : ℝ) / 2 ^ m) (vL : val Lo = l)
+    (hM : M < 2 ^ 30) (hm : m ≤ g + 52) (hg : g ≤ 30) (hΛ0 : 0 < Λ)
+    (hΛ1 : 1 / 2 ^ (g + 1) ≤ Λ * (1 / 2 - 1 / 2 ^ 29))
+    (hΛ2 : Λ * (1 / 2 + 1 / 2 ^ 29) ≤ 3 / 4 * (1 / 2 ^ g))
+    (hXC : |val x * val c| ≤ N - 1) (hN : N + 1 ≤ 2 ^ 20)
+    (hC : |val x * val c - val x / Λ| ≤ 1 / 2 ^ 30)
+    (hl : (N + 1) * |l| ≤ 1 / 2 ^ (g + 10))
+    (hδ : (N + 1) * |(M : ℝ) / 2 ^ m + l - Λ| ≤ 1 / 2 ^ (g + 67)) :
+    let s := x * c + S
+    let r := (x - (s - S) * H) - (s - S) * Lo
+    ∃ n : ℤ, |(n : ℝ)| ≤ N + 1 ∧ Fin64 r ∧
+      |val r - (val x - n * Λ)| ≤ 1 / 2 ^ (g + 54) + 1 / 2 ^ (g + 62) ∧
+      |val x - n * Λ| ≤ Λ * (1 / 2 + 1 / 2 ^ 29) ∧
+      (ExecFloat.Binary.toNatBits s : ℤ) % 4503599627370496 = 2251799813685248 + n := by
+  obtain ⟨n, h1, -, h2⟩ :=
+    stepRedNk hx fc fS fH fL vS vH vL hM hm hg hΛ0 hΛ1 hΛ2 hXC hN hC hl hδ
+  exact ⟨n, h1, h2⟩
 
 end Mathri.Exp

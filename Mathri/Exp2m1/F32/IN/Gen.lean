@@ -8,6 +8,7 @@ a binary32). Its listed inputs are the exceptions of `mathri_exp2m1f_cr`, their 
 kernel in binary64 arithmetic of `Mathri.Exp2m1.wide2` with the neighbour test comes first in
 round-to-nearest (`Mathri.Expm1.wideInFn`), and needs no axiom. The C runs both without the
 rounding-mode guard (`Mathri.Registry.anyModesIn`).
+Without FMA the same comes first on `Mathri.Exp2m1.wide2N`.
 -/
 module
 
@@ -15,6 +16,7 @@ public import Mathri.Exp2m1.F32.IN.Spec
 public import Mathri.Exp2m1.F32.CR.Gen
 public import Mathri.Promise.AnyModeIn
 public import Mathri.Exp2m1.Promise
+public import Mathri.Exp2m1.F32.NoFma.WideKer
 public import Mathri.Exp2m1.F32.WideKer
 public import Mathri.Exp2.F64.CR.QuickData
 public import Mathri.Expm1.F64.P9.Tail
@@ -25,20 +27,27 @@ namespace Mathri.Exp2m1.F32.IN.Gen
 
 open Mathri.Exp2m1
 
-/-- `mathri_exp2m1f_in` without FMA, and the slow path with it. -/
-def fnNoFma : Mathri.IR.Fn1I := e2m1fInFn CR.Gen.E CR.Gen.H "mathri_exp2m1f_in"
+/-- The program on the kernel of `mathri_exp2m1f_cr` without FMA: the slow path, with FMA and without. -/
+def fnCell : Mathri.IR.Fn1I := e2m1fInFn CR.Gen.E CR.Gen.H "mathri_exp2m1f_in_cell"
+
+theorem specCell (m : Mathri.IR.Mode) : Exp2m1Spec32In (fnCell.runM m) :=
+  e2m1fInFn_spec Mathri.TMD.exp2m1f_cell CR.Gen.excOK_ CR.Gen.nearOK CR.Gen.hashOK _ m
+
+/-- `mathri_exp2m1f_in` without FMA. -/
+def fnNoFma : Mathri.IR.Fn1I := Mathri.Expm1.wideInFn wide2R wide2Hn (wide2NIR Mathri.Exp2.F64.CR.QuickData.T512) fnCell
+  "exp2m1f_in_cell" "mathri_exp2m1f_in"
 
 /-- **`mathri_exp2m1f_in` without FMA keeps its promise in every rounding mode.** -/
 theorem specNoFma (m : Mathri.IR.Mode) : Exp2m1Spec32In (fnNoFma.runM m) :=
-  e2m1fInFn_spec Mathri.TMD.exp2m1f_cell CR.Gen.excOK_ CR.Gen.nearOK CR.Gen.hashOK _ m
+  wide2NIn_spec Mathri.Exp2.F64.CR.QuickData.tabOK Mathri.Expm1.F64.P9.Tail.tail512 specCell _ _ m
 
 /-- `mathri_exp2m1f_in` with FMA. -/
-def fn : Mathri.IR.Fn1I := Mathri.Expm1.wideInFn wide2R (wide2IR Mathri.Exp2.F64.CR.QuickData.T512) fnNoFma
+def fn : Mathri.IR.Fn1I := Mathri.Expm1.wideInFn wide2R wide2Hn (wide2IR Mathri.Exp2.F64.CR.QuickData.T512) fnCell
   "exp2m1f_in_cell" "mathri_exp2m1f_in"
 
 /-- **`mathri_exp2m1f_in` with FMA keeps its promise in every rounding mode.** -/
 theorem spec (m : Mathri.IR.Mode) : Exp2m1Spec32In (fn.runM m) :=
-  wide2In_spec Mathri.Exp2.F64.CR.QuickData.tabOK Mathri.Expm1.F64.P9.Tail.tail512 specNoFma _ _ m
+  wide2In_spec Mathri.Exp2.F64.CR.QuickData.tabOK Mathri.Expm1.F64.P9.Tail.tail512 specCell _ _ m
 
 /-- The enclosure with FMA. -/
 def certified : CertifiedExp2m1fIn where

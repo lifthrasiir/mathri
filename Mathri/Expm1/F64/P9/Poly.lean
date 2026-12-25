@@ -156,9 +156,11 @@ theorem rough_fin {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 53) T = true)
     (hU0 : 1 / 2 ^ 60 ≤ |U|) (hκ0 : 0 ≤ κ) (hκ1 : κ ≤ 48 / 100 / 2 ^ 53)
     (hκ : κ * (1 + |U|) ≤ 190 / 2 ^ 53)
     (hq : |val q - (Real.exp ρ - 1)| ≤ 9 / 10 / 2 ^ 47 * |ρ| + 1 / 2 ^ 190) :
-    Fin64 (ExecFloat.Binary.fma t q (t - d64 wOne64)) ∧
+    (Fin64 (ExecFloat.Binary.fma t q (t - d64 wOne64)) ∧
       |val (ExecFloat.Binary.fma t q (t - d64 wOne64)) - (Real.exp U - 1)| ≤
-        2 ^ (9 : ℤ) * ulp (Real.exp U - 1) := by
+        2 ^ (9 : ℤ) * ulp (Real.exp U - 1)) ∧
+    Fin64 ((t - d64 wOne64) + t * q) ∧
+      |val ((t - d64 wOne64) + t * q) - (Real.exp U - 1)| ≤ 2 ^ (9 : ℤ) * ulp (Real.exp U - 1) := by
   have hE := Mathri.Exp.quickEE hz
   obtain ⟨τ, hA, hτ, h1, h2, htail⟩ := rough_tail (k := k) hT hl hj (E := Real.exp z - 1)
     (hE.trans (by norm_num))

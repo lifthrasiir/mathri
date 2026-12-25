@@ -7,7 +7,7 @@ The kernel of the fast paths of the binary64 `exp10m1` (`Mathri.Expm1.M1Ker`):
     P = fma(r², fma(r, D4, D3), fma(r, D2, D1))            the polynomial of `exp10_cr`'s first stage
     q = fma(r, P, fma(lam, r·D1, lam))
 
-`t - 1` is exact and `t + t·q` within `4.82·2^-63·t` of `10^x`, with no axiom, for `|x| < 13/4`
+`t - 1` is exact and `t + t·q` within `4.82·2^-63·t` of `10^x`, with no axiom, for `|x| < 270`
 (`ker10_ok`).
 -/
 module
@@ -15,7 +15,7 @@ module
 public import Mathri.Exp10.F64.CR.QuickFn
 public import Mathri.Exp2.F64.CR.QuickTable
 public import Mathri.Exp2m1.F64.Ker
-public import Mathri.Expm1.F64.M1End
+public import Mathri.Expm1.F64.M1WideEnd
 import Mathri.Exp10.F64.CR.Quick
 import Mathri.Exp10.Real
 import Mathri.Expm1.F64.Ker
@@ -76,14 +76,14 @@ private theorem ln10_abs : |Real.log 10| ≤ 23025851 / 10 ^ 7 := by
   have := Mathri.Exp10.ln10_mem.2; unfold Mathri.Exp10.ln10Hi at this; push_cast at this
   norm_num at this ⊢; linarith only [this]
 
-/-- **The kernel keeps `M1OK`** on `|x| < 13/4`. -/
+/-- **The kernel keeps `M1W`** on `|x| < 270`. -/
 theorem ker10_ok {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42) T = true)
-    (hs : quickShortOK T = true) {x : Binary64} (hx : Fin64 x) (hxa : |val x| < 13 / 4) :
-    M1OK ((ker10 T).T x) ((ker10 T).Q x) ((10 : ℝ) ^ val x - 1) (482 / 100 / 2 ^ 63 : ℚ) := by
-  obtain ⟨n, -, fr, hrz, hz0, hmod⟩ := quick10Red hx (hxa.le.trans (by norm_num))
+    (hs : quickShortOK T = true) {x : Binary64} (hx : Fin64 x) (hxa : |val x| < 270) :
+    M1W ((ker10 T).T x) ((ker10 T).Q x) ((10 : ℝ) ^ val x - 1) (482 / 100 / 2 ^ 63 : ℚ) := by
+  obtain ⟨n, -, fr, hrz, hz0, hmod⟩ := quick10Red hx hxa.le
   have hT0 := Mathri.Exp10.log10_pos
   have hL0 := Mathri.Real.log2_pos
-  have hn : |n| ≤ 5631 := by
+  have hn : |n| ≤ 459966 := by
     obtain ⟨a, -⟩ := Mathri.Real.ln2_mem
     unfold Mathri.Real.ln2Lo at a; push_cast at a
     have hΛ : 587 / 10 ^ 6 ≤ Real.log 2 / (512 * Real.log 10) := by
@@ -93,17 +93,16 @@ theorem ker10_ok {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42) T = true)
     have h1 := abs_sub_abs_le_abs_sub (n * (Real.log 2 / (512 * Real.log 10))) (val x)
     rw [abs_sub_comm, abs_mul, abs_of_pos (by positivity : 0 < Real.log 2 / (512 * Real.log 10))] at h1
     have h3 := mul_le_mul_of_nonneg_left hΛ (abs_nonneg (n : ℝ))
-    have h2 : |(n : ℝ)| < 5632 := by
+    have h2 : |(n : ℝ)| < 459967 := by
       norm_num at hz0 h3 ⊢; linarith only [h1, hz0, hxa, h3]
     rw [← Int.cast_abs] at h2
-    have : |n| < 5632 := by exact_mod_cast h2
+    have : |n| < 459967 := by exact_mod_cast h2
     omega
   obtain ⟨n1, n2⟩ := abs_le.1 hn
   obtain ⟨k, j, h, lam, m, hj, hnk, hm, ft, ftr, vt, vtr, h1, h2, hlam, hTj⟩ :=
     quickTH_spec hT hs _ n (by omega) (by omega) hmod
-  have hk1 : -12 ≤ k := by omega
-  have hk2 : k ≤ 11 := by omega
-  change M1OK
+  have hk2 : k ≤ 999 := by omega
+  change M1W
     (quickTF T (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits
       (ExecFloat.Binary.fma x (d64 wQInv10) (d64 wSH52)))))
     (ker2QF quickW10
@@ -147,14 +146,12 @@ theorem ker10_ok {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42) T = true)
     rw [Real.rpow_def_of_pos (by norm_num), hxe, Real.exp_add, ← Mathri.Real.two_rpow_eq,
       Mathri.Real.two_rpow_add, Mathri.Real.two_rpow_int]
   have vt' : val (quickTF T v) = 2 ^ k * h := by rw [vt, mul_comm]
-  refine ⟨ft, fq, ?_, ?_, ?_, hqa, ?_⟩
+  refine ⟨ft, fq, ?_, ?_, hqa, ?_⟩
+  · rw [vt']; exact mul_pos hk (by linarith only [h1])
   · rw [vt']
-    have : (2 : ℝ) ^ (-12 : ℤ) ≤ 2 ^ k := zpow_le_zpow_right₀ (by norm_num) hk1
-    norm_num at this ⊢; nlinarith only [this, h1, hk]
-  · rw [vt']
-    have : (2 : ℝ) ^ k ≤ 2 ^ (11 : ℤ) := zpow_le_zpow_right₀ (by norm_num) hk2
-    norm_num at this ⊢; nlinarith only [this, h2, hk]
-  · rw [vt]; exact quickM_grid hm h1 h2 hk1 hk2
+    have : (2 : ℝ) ^ k ≤ 2 ^ (999 : ℤ) := zpow_le_zpow_right₀ (by norm_num) hk2
+    rw [show (2 : ℝ) ^ 1000 = 2 * 2 ^ (999 : ℤ) by norm_num]
+    nlinarith only [this, h2, hk]
   · rw [vt', sub_add_cancel, hX]
     refine hV.trans (mul_le_mul_of_nonneg_right ?_ (mul_nonneg hk.le (by linarith only [h1])))
     push_cast; norm_num

@@ -2,12 +2,14 @@
 `mathri_expm1f_p0_tab`: the faithful binary32 `expm1f` on the kernel in binary64 arithmetic
 `Mathri.Expm1.wideE` with FMA, in round-to-nearest, for `2^-50 ≤ |x|` up to near the overflow. The
 program of `Mathri.Expm1.F32.P0.Gen` is the cold path on the other inputs: no axiom.
+`noFma` is the same on `Mathri.Expm1.wideEN`.
 -/
 module
 
 public import Mathri.Expm1.F32.CR.GenTab
 public import Mathri.Expm1.F32.P0.DirSpec
 public import Mathri.Expm1.F32.P0.Gen
+public import Mathri.Expm1.F32.NoFma.WideKer
 public import Mathri.Expm1.F32.WideKer
 public import Mathri.Expm1.Promise
 public import Mathri.Exp2.F64.CR.QuickData
@@ -28,14 +30,21 @@ def certified : CertifiedExpm1f where
   sound := wideEP0_spec Mathri.Exp2.F64.CR.QuickData.tabOK Mathri.Expm1.F64.P9.Tail.tail512
     P0.Gen.certified.sound _
 
+/-- `mathri_expm1f_p0_tab` without FMA: faithful. -/
+def noFma : CertifiedExpm1f where
+  fn := Mathri.FastM.fastFn wideER (wideENIR Mathri.Exp2.F64.CR.QuickData.T512) P0.Gen.noFma.fn "mathri_expm1f_p0_tab"
+  p := 0
+  theorem_ := "Mathri.Expm1.F32.P0.GenTab.noFma"
+  sound := wideENP0_spec Mathri.Exp2.F64.CR.QuickData.tabOK Mathri.Expm1.F64.P9.Tail.tail512 P0.Gen.noFma.sound _
+
 /-- `mathri_expm1f_p0_tab_dir`: `mathri_expm1f_cr` with the family's `+∞` past its end, faithful in
 every rounding mode, which the `pN` tiers with FMA run outside round-to-nearest
 (`Mathri.Registry.altModes32`). -/
 def dirFn : Mathri.IR.Fn1 :=
-  Mathri.Exp2.e2FnGM 0x42b00000 Mathri.Exp.wHiE32 CR.GenTab.fn "expm1f_cr_core_tab" "mathri_expm1f_p0_tab_dir"
+  Mathri.Exp2.e2FnGM CR.GenTab.fn "mathri_expm1f_p0_tab_dir"
 
 theorem dir_any (m : Mathri.IR.Mode) : Expm1Spec32 (dirFn.runM m) 0 :=
-  e1FnGM_spec CR.GenTab.spec _ _ m
+  e1FnGM_spec CR.GenTab.spec _ m
 
 def dir : CertifiedExpm1f where
   fn := dirFn

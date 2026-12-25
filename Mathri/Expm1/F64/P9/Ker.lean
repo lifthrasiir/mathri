@@ -248,8 +248,8 @@ theorem ker9E_ok {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 53) T = true)
   obtain ⟨n1, n2⟩ := abs_le.1 hnZ
   obtain ⟨k, j, hj, hnk, ft, -, vt, -⟩ := quickT_entry hT _ n (by omega) (by omega) hmod
   obtain ⟨fq, hq⟩ := ker9Q_spec fr hr
-  refine rough_fin (κ := 336 / 10 ^ 19) hT hl hj (by omega) ft fq vt (quickExp rfl hnk) hz ?_
-    (le_trans (by norm_num) hxl) (by norm_num) (by norm_num) (by linarith only [hxa]) hq
+  refine (rough_fin (κ := 336 / 10 ^ 19) hT hl hj (by omega) ft fq vt (quickExp rfl hnk) hz ?_
+    (le_trans (by norm_num) hxl) (by norm_num) (by norm_num) (by linarith only [hxa]) hq).1
   by_cases hn0 : n = 0
   · exact .inl ⟨by rw [hn0]; simp, by rw [h0 hn0, hn0]; simp⟩
   · exact .inr (h1 hn0)
@@ -267,9 +267,9 @@ private theorem rngP9 : M1Rng quickMLoP9 quickMHiP9 (1 / 2 ^ 54) 620 := by
 
 /-- **`expm1_p9`**, given a faithful slow path. -/
 theorem quickMP9_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 53) T = true)
-    (hl : tailOK T = true) {slow : Fn1D} (hS : Expm1Spec64 slow.run 0) (slowName name : String) :
-    Expm1Spec64 (m1PFn (ker9E T) quickMLoP9 quickMHiP9 slow slowName name).run 9 := by
-  rw [funext (m1PFn_run (ker9E T) quickMLoP9 quickMHiP9 slowName name · slow)]
+    (hl : tailOK T = true) {slow : Fn1D} (hS : Expm1Spec64 slow.run 0) (name : String) :
+    Expm1Spec64 (m1PFn (ker9E T) quickMLoP9 quickMHiP9 slow name).run 9 := by
+  rw [funext (m1PFn_run (ker9E T) quickMLoP9 quickMHiP9 name · slow)]
   obtain ⟨hin, hhi, hnan, hinf, hninf, h0⟩ := hS
   have h : ∀ x : Binary64, (Fin64 x → |val x| < 1 / 2 ^ 54 ∨ 620 ≤ |val x|) →
       m1PF (ker9E T) quickMLoP9 quickMHiP9 slow.run x = slow.run x := fun x hx =>

@@ -322,7 +322,8 @@ private theorem rough_real {t τ z q U β : ℝ} (ht0 : 0 < t) (hτ : |τ| ≤ 1
     have h1 := mul_le_mul_of_nonneg_left hz2 ht0.le
     norm_num at htail; linarith only [a1, a2, h1, b2, htail, hY0]
 
-/-- **The end**: `fma(t, q, t - 1)` is within `2^9` ulp of `e^U - 1`. -/
+/-- **The end**: `fma(t, q, t - 1)` is within `2^9` ulp of `e^U - 1`, and so is `(t - 1) + t·q`, with
+one rounding more. -/
 theorem rough_end {t q : Binary64} {τ z U β : ℝ} (ft : Fin64 t) (fq : Fin64 q)
     (ht0 : 0 < val t) (ht2 : val t ≤ 2 ^ (1001 : ℤ)) (hqa : |val q| ≤ 1) (hτ : |τ| ≤ 1 / 2 ^ 52)
     (hU : val t * (1 + τ) * Real.exp z = Real.exp U) (hz : |z| ≤ 67691 / 10 ^ 8)
@@ -330,9 +331,11 @@ theorem rough_end {t q : Binary64} {τ z U β : ℝ} (ft : Fin64 t) (fq : Fin64 
     (hq : |val q - (Real.exp z - 1)| ≤ 1 / 2 ^ 47 * |z| + β * |U|)
     (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1 / 2 ^ 53) (hβ : β * (1 + |U|) ≤ 195 / 2 ^ 53)
     (htail : val t * |τ| * (1 + (Real.exp z - 1)) ≤ 261 / 2 ^ 53 * |Real.exp U - 1|) :
-    Fin64 (ExecFloat.Binary.fma t q (t - d64 wOne64)) ∧
+    (Fin64 (ExecFloat.Binary.fma t q (t - d64 wOne64)) ∧
       |val (ExecFloat.Binary.fma t q (t - d64 wOne64)) - (Real.exp U - 1)| ≤
-        2 ^ (9 : ℤ) * ulp (Real.exp U - 1) := by
+        2 ^ (9 : ℤ) * ulp (Real.exp U - 1)) ∧
+    Fin64 ((t - d64 wOne64) + t * q) ∧
+      |val ((t - d64 wOne64) + t * q) - (Real.exp U - 1)| ≤ 2 ^ (9 : ℤ) * ulp (Real.exp U - 1) := by
   obtain ⟨hR, hA⟩ := rough_real ht0 hτ hU hz hzU hq hβ0 hβ1 hβ htail
   obtain ⟨f1, v1⟩ : Fin64 (d64 wOne64) ∧ val (d64 wOne64) = 1 := by
     have := of_decodes (w := wOne64) (q := 1) (by decide +kernel)
@@ -360,7 +363,6 @@ theorem rough_end {t q : Binary64} {τ z U β : ℝ} (ft : Fin64 t) (fq : Fin64 
     linarith only [hm, hAa, ht1, hb, h1001, hη])
   have ey := roundAt_err (val t * val q + val A)
   rw [← fma_val fy, u_val] at ey
-  refine ⟨fy, ?_⟩
   -- `|Y|` against `η`
   have hYlo : 1 / 2 ^ 62 ≤ |Y| := by
     rcases le_total |U| 1 with h | h
@@ -393,24 +395,55 @@ theorem rough_end {t q : Binary64} {τ z U β : ℝ} (ft : Fin64 t) (fq : Fin64 
         have h3 : Real.exp U = Y + 1 := by ring
         linarith only [h3, this]
       norm_num; linarith only [h1, h3]
+  have hu := ulp_ge Y
+  rw [show (2 : ℝ) ^ (-53 : ℤ) = 1 / 2 ^ 53 by norm_num] at hu
+  rw [show (2 : ℝ) ^ (9 : ℤ) = 512 by norm_num]
+  have hsA : |val A - (val t - 1)| ≤ 5 / 2 ^ 53 * |Y| := by
+    norm_num at eA hη hYlo ⊢; linarith only [eA, hA, hη, hYlo]
   have hs : |val t * val q + val A| ≤ 5 * |Y| := by
     have e : val t * val q + val A = (val t * val q + (val t - 1) - Y) + (val A - (val t - 1)) + Y := by
       ring
     rw [e]
     refine (abs_add_le _ _).trans ?_
     have := abs_add_le (val t * val q + (val t - 1) - Y) (val A - (val t - 1))
-    norm_num at hR eA hη hYlo ⊢; linarith only [this, hR, eA, hA, hη, hYlo]
-  have hu := ulp_ge Y
-  rw [show (2 : ℝ) ^ (-53 : ℤ) = 1 / 2 ^ 53 by norm_num] at hu
-  have e : val (ExecFloat.Binary.fma t q A) - Y =
-      (val (ExecFloat.Binary.fma t q A) - (val t * val q + val A)) + (val A - (val t - 1)) +
-        (val t * val q + (val t - 1) - Y) := by ring
-  rw [e, show (2 : ℝ) ^ (9 : ℤ) = 512 by norm_num]
-  have a1 := abs_add_le ((val (ExecFloat.Binary.fma t q A) - (val t * val q + val A)) +
-    (val A - (val t - 1))) (val t * val q + (val t - 1) - Y)
-  have a2 := abs_add_le (val (ExecFloat.Binary.fma t q A) - (val t * val q + val A))
-    (val A - (val t - 1))
-  norm_num at hR eA ey hη hYlo hu ⊢
-  linarith only [a1, a2, hR, eA, ey, hA, hs, hη, hYlo, hu]
+    norm_num at hR hsA hYlo ⊢; linarith only [this, hR, hsA, hYlo]
+  refine ⟨⟨fy, ?_⟩, ?_⟩
+  · have e : val (ExecFloat.Binary.fma t q A) - Y =
+        (val (ExecFloat.Binary.fma t q A) - (val t * val q + val A)) + (val A - (val t - 1)) +
+          (val t * val q + (val t - 1) - Y) := by ring
+    rw [e]
+    have a1 := abs_add_le ((val (ExecFloat.Binary.fma t q A) - (val t * val q + val A)) +
+      (val A - (val t - 1))) (val t * val q + (val t - 1) - Y)
+    have a2 := abs_add_le (val (ExecFloat.Binary.fma t q A) - (val t * val q + val A))
+      (val A - (val t - 1))
+    norm_num at hR hsA ey hη hYlo hu ⊢
+    linarith only [a1, a2, hR, hsA, ey, hs, hη, hYlo, hu]
+  -- the product rounded
+  have hηY : η ≤ 1 / 2 ^ 70 * |Y| := by linarith only [hη, hYlo]
+  have hm' : |val t * val q| ≤ 11 * |Y| := by
+    have h1 := abs_sub (val t * val q + val A) (val A)
+    rw [add_sub_cancel_right] at h1
+    have h2 := abs_le_of_sub hsA
+    norm_num at h2 hYlo; linarith only [h1, h2, hs, hA, hYlo]
+  have fp : Fin64 (t * q) := mul_fin ft fq (by linarith only [hm, hb, h1001])
+  have ep := roundAt_err (val t * val q)
+  rw [← mul_val fp, u_val] at ep
+  have hpa := abs_le_of_sub ep
+  have fz : Fin64 (A + t * q) := add_fin fA fp (by
+    refine (abs_add_le _ _).trans ?_
+    norm_num at hη
+    linarith only [hm, hAa, hpa, ht1, hb, h1001, hη])
+  have ez := roundAt_err (val A + val (t * q))
+  rw [← add_val fz, u_val] at ez
+  refine ⟨fz, ?_⟩
+  have h1 : |val A + val (t * q)| ≤ 6 * |Y| := by
+    have := abs_add_le (val t * val q + val A) (val (t * q) - val t * val q)
+    rw [show val t * val q + val A + (val (t * q) - val t * val q) = val A + val (t * q) by ring] at this
+    linarith only [this, hs, ep, hm', hηY, abs_nonneg Y]
+  have e : val (A + t * q) - Y = (val (A + t * q) - (val A + val (t * q))) +
+      (val (t * q) - val t * val q) + (val A - (val t - 1)) + (val t * val q + (val t - 1) - Y) := by ring
+  rw [e]
+  refine (abs_add4 _ _ _ _).trans ?_
+  linarith only [hR, hsA, ep, ez, hm', h1, hηY, hu, abs_nonneg Y]
 
 end Mathri.Expm1

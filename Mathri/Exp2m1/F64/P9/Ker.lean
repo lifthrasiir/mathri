@@ -133,8 +133,8 @@ theorem ker92_ok {W : QuickWords} {T : List (BitVec 64)}
   have hL2 := Real.log_two_lt_d9
   rw [Mathri.Real.two_rpow_eq]
   have hUa : |val x * Real.log 2| = |val x| * Real.log 2 := by rw [abs_mul, abs_of_pos hL0]
-  refine rough_fin (κ := 0) (z := (val x - n / 512) * Real.log 2) hI.tab hl hj (by omega) ft fq vt ?_ ?_
-    ?_ ?_ (le_refl _) (by norm_num) (by rw [zero_mul]; norm_num) hq
+  refine (rough_fin (κ := 0) (z := (val x - n / 512) * Real.log 2) hI.tab hl hj (by omega) ft fq vt ?_ ?_
+    ?_ ?_ (le_refl _) (by norm_num) (by rw [zero_mul]; norm_num) hq).1
   · have hxe : val x * Real.log 2 = ((k : ℝ) + (j : ℝ) / 512) * Real.log 2 +
         (val x - n / 512) * Real.log 2 := by
       have : (n : ℝ) = 512 * k + j := by rw [hnk]; push_cast; ring
@@ -175,9 +175,9 @@ private theorem rngP9 : M1Rng quick2LoP9 quick2HiP9 (1 / 2 ^ 54) 900 := by
 theorem quick2P9_spec {W : QuickWords} {T : List (BitVec 64)}
     (hI : QuickInst W T (6243314768165359 / 9007199254740992) (8655072057804175 / 36028797018963968)
       (7998985218462123 / 144115188075855872) (5544473941134967 / 576460752303423488))
-    (hl : tailOK T = true) {slow : Fn1D} (hS : Exp2m1Spec64 slow.run 0) (slowName name : String) :
-    Exp2m1Spec64 (m1PFn (ker92 W T) quick2LoP9 quick2HiP9 slow slowName name).run 9 := by
-  rw [funext (m1PFn_run (ker92 W T) quick2LoP9 quick2HiP9 slowName name · slow)]
+    (hl : tailOK T = true) {slow : Fn1D} (hS : Exp2m1Spec64 slow.run 0) (name : String) :
+    Exp2m1Spec64 (m1PFn (ker92 W T) quick2LoP9 quick2HiP9 slow name).run 9 := by
+  rw [funext (m1PFn_run (ker92 W T) quick2LoP9 quick2HiP9 name · slow)]
   obtain ⟨hin, hhi, hnan, hinf, hninf, h0, h0'⟩ := hS
   have h : ∀ x : Binary64, (Fin64 x → |val x| < 1 / 2 ^ 54 ∨ 900 ≤ |val x|) →
       m1PF (ker92 W T) quick2LoP9 quick2HiP9 slow.run x = slow.run x := fun x hx =>

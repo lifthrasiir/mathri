@@ -122,7 +122,7 @@ private theorem ker910Q_spec {r : Binary64} (fr : Fin64 r) (hr : |val r| ≤ 294
 /-! ## The reduction -/
 
 /-- `Λ = log10 2/512` against the program's constants. -/
-private theorem step9 : ∃ Λ : ℝ, Λ = Real.log 2 / (512 * Real.log 10) ∧
+theorem step9 : ∃ Λ : ℝ, Λ = Real.log 2 / (512 * Real.log 10) ∧
     58794920 / 10 ^ 11 ≤ Λ ∧ Λ ≤ 58794922 / 10 ^ 11 ∧
     |((5422874305198591 : ℕ) : ℝ) / 2 ^ (11 + 52) - Λ| ≤ 54763 / 10 ^ 25 ∧
     |7480317065143153 / 4398046511104 - 1 / Λ| ≤ 1 / 2 ^ 40 := by
@@ -238,9 +238,9 @@ theorem ker910_ok {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 53) T = true)
   have hU2 := mul_le_mul_of_nonneg_left l2 hx0
   unfold e10m1
   rw [Real.rpow_def_of_pos (by norm_num), mul_comm (Real.log 10)]
-  refine rough_fin (κ := 940 / 10 ^ 20)
+  refine (rough_fin (κ := 940 / 10 ^ 20)
     (z := (val x - n * (Real.log 2 / (512 * Real.log 10))) * Real.log 10) hT hl hj (by omega) ft fq vt
-    ?_ ?_ ?_ ?_ (by norm_num) (by norm_num) ?_ hq
+    ?_ ?_ ?_ ?_ (by norm_num) (by norm_num) ?_ hq).1
   · have hxe : val x * Real.log 10 = ((k : ℝ) + (j : ℝ) / 512) * Real.log 2 +
         (val x - n * (Real.log 2 / (512 * Real.log 10))) * Real.log 10 := by
       have : (n : ℝ) = 512 * k + j := by rw [hnk]; push_cast; ring
@@ -272,9 +272,9 @@ private theorem rngP9 : M1Rng quick10mLoP9 quick10mHiP9 (1 / 2 ^ 54) 270 := by
 
 /-- **`exp10m1_p9`**, given a faithful slow path. -/
 theorem quick10mP9_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 53) T = true)
-    (hl : tailOK T = true) {slow : Fn1D} (hS : Exp10m1Spec64 slow.run 0) (slowName name : String) :
-    Exp10m1Spec64 (m1PFn (ker910 T) quick10mLoP9 quick10mHiP9 slow slowName name).run 9 := by
-  rw [funext (m1PFn_run (ker910 T) quick10mLoP9 quick10mHiP9 slowName name · slow)]
+    (hl : tailOK T = true) {slow : Fn1D} (hS : Exp10m1Spec64 slow.run 0) (name : String) :
+    Exp10m1Spec64 (m1PFn (ker910 T) quick10mLoP9 quick10mHiP9 slow name).run 9 := by
+  rw [funext (m1PFn_run (ker910 T) quick10mLoP9 quick10mHiP9 name · slow)]
   obtain ⟨hin, hhi, hnan, hinf, hninf, h0⟩ := hS
   have h : ∀ x : Binary64, (Fin64 x → |val x| < 1 / 2 ^ 54 ∨ 270 ≤ |val x|) →
       m1PF (ker910 T) quick10mLoP9 quick10mHiP9 slow.run x = slow.run x := fun x hx =>
