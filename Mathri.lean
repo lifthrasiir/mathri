@@ -2023,6 +2023,7 @@ public import Mathri.Exp.F32.P0.DirSpec
 public import Mathri.Exp.F32.P0.Fn
 public import Mathri.Exp.F32.P0.Gen
 public import Mathri.Exp.F32.P0.GenDir
+public import Mathri.Exp.F32.P0.GenTab
 public import Mathri.Exp.F32.P0.NoFma
 public import Mathri.Exp.F32.P0.NoFma.Fn
 public import Mathri.Exp.F32.P0.NoFma.Red
@@ -2131,6 +2132,7 @@ public import Mathri.Exp10.F32.Fn
 public import Mathri.Exp10.F32.IN.Data
 public import Mathri.Exp10.F32.IN.Fn
 public import Mathri.Exp10.F32.IN.Gen
+public import Mathri.Exp10.F32.IN.GenTab
 public import Mathri.Exp10.F32.IN.Spec
 public import Mathri.Exp10.F32.Inst
 public import Mathri.Exp10.F32.NoFma.PnFn
@@ -2138,6 +2140,7 @@ public import Mathri.Exp10.F32.NoFma.PnRed
 public import Mathri.Exp10.F32.P0.DirSpec
 public import Mathri.Exp10.F32.P0.Gen
 public import Mathri.Exp10.F32.P0.GenDir
+public import Mathri.Exp10.F32.P0.GenTab
 public import Mathri.Exp10.F32.P0.Spec
 public import Mathri.Exp10.F32.P16.Cert
 public import Mathri.Exp10.F32.P16.Gen
@@ -2232,6 +2235,7 @@ public import Mathri.Exp2.F32.P0.Err
 public import Mathri.Exp2.F32.P0.Fn
 public import Mathri.Exp2.F32.P0.Gen
 public import Mathri.Exp2.F32.P0.GenDir
+public import Mathri.Exp2.F32.P0.GenTab
 public import Mathri.Exp2.F32.P0.NoFma
 public import Mathri.Exp2.F32.P0.NoFma.Core
 public import Mathri.Exp2.F32.P0.NoFma.Data
@@ -2240,6 +2244,7 @@ public import Mathri.Exp2.F32.P0.NoFma.Poly
 public import Mathri.Exp2.F32.P0.NoFma.Red
 public import Mathri.Exp2.F32.P0.NoFma.Spec
 public import Mathri.Exp2.F32.P0.Spec
+public import Mathri.Exp2.F32.P0.Tail2
 public import Mathri.Exp2.F32.P1.Cert
 public import Mathri.Exp2.F32.P1.Estrin
 public import Mathri.Exp2.F32.P1.Fn
@@ -4398,6 +4403,7 @@ public import Mathri.Tgamma.F64.IN.Fn
 public import Mathri.Tgamma.F64.IN.Gen
 public import Mathri.Tgamma.F64.IN.Spec
 public import Mathri.Exp.F32.CR.TabSpec
+public import Mathri.Exp.F32.IN.GenTab
 public import Mathri.Exp10.F32.CR.Tab
 public import Mathri.Exp10.F32.CR.TabSpec
 public import Mathri.Exp10m1.F32.CR.Tab
@@ -4414,6 +4420,8 @@ public import Mathri.Exp2.F32.CR.TabM
 public import Mathri.Exp2.F32.CR.TabSpec
 public import Mathri.Exp2.F32.CR.Tail7
 public import Mathri.Exp2.F32.CR.Tail8
+public import Mathri.Exp2.F32.IN.FastM
+public import Mathri.Exp2.F32.IN.GenTab
 public import Mathri.Exp2m1.F32.CR.Tab
 public import Mathri.Exp2m1.F32.CR.TabSpec
 public import Mathri.Expm1.F32.CR.Tab

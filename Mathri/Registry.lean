@@ -105,6 +105,7 @@ public import Mathri.Exp.F32.CR.GenFma
 public import Mathri.Exp.F32.CR.GenTab
 public import Mathri.Exp.F32.CR.NoFma
 public import Mathri.Exp.F32.P0.Gen
+public import Mathri.Exp.F32.P0.GenTab
 public import Mathri.Exp.F32.P0.GenDir
 public import Mathri.Exp.F32.P6.Gen
 public import Mathri.Exp.F32.P16.Gen
@@ -121,6 +122,7 @@ public import Mathri.Exp2.F32.CR.GenFma
 public import Mathri.Exp2.F32.CR.GenTab
 public import Mathri.Exp2.F32.CR.NoFma
 public import Mathri.Exp2.F32.P0.Gen
+public import Mathri.Exp2.F32.P0.GenTab
 public import Mathri.Exp2.F32.P0.GenDir
 public import Mathri.Exp2.F32.P6.Gen
 public import Mathri.Exp2.F32.P16.Gen
@@ -483,11 +485,14 @@ public import Mathri.Hypot.F32.CR.Gen
 public import Mathri.Hypot.F32.CR.GenSq
 public import Mathri.Hypot.F32.IN.AnyGen
 public import Mathri.Exp.F32.IN.Gen
+public import Mathri.Exp.F32.IN.GenTab
 public import Mathri.Exp10.F32.IN.Gen
+public import Mathri.Exp10.F32.IN.GenTab
 public import Mathri.Exp2m1.F32.IN.Gen
 public import Mathri.Exp10m1.F32.IN.Gen
 public import Mathri.Expm1.F32.IN.Gen
 public import Mathri.Exp2.F32.IN.Gen
+public import Mathri.Exp2.F32.IN.GenTab
 public import Mathri.Log2.F32.IN.Gen
 public import Mathri.Log.F32.IN.Gen
 public import Mathri.Atan.F32.IN.Gen
@@ -517,6 +522,7 @@ public import Mathri.Exp10.F32.CR.GenFma
 public import Mathri.Exp10.F32.CR.GenTab
 public import Mathri.Exp10.F32.CR.NoFma
 public import Mathri.Exp10.F32.P0.Gen
+public import Mathri.Exp10.F32.P0.GenTab
 public import Mathri.Exp10.F32.P0.GenDir
 public import Mathri.Exp10.F32.P7.Gen
 public import Mathri.Exp10.F32.P16.Gen
@@ -893,16 +899,16 @@ def tanpif : Fam where
   work := [pi32 .tan Pi.F32.P0.Inst.tanpif_p0]
   workNoFma := [pi32 .tan Pi.F32.P0.Inst.tanpif_p0NoFma]
 
-/-- The work versions `Mathri.Exp2.F32.P0.GenDir` (`cr` inside the family's ends) are what `p1`,
-`p6`, `p16` and the FMA-free `p6`, `p16` run outside round-to-nearest (`altModes32`,
-`altModes32NoFma`). -/
+/-- `p0` is `cr`'s table with a quadratic (`Mathri.FastM.tail2F`). The work versions
+`Mathri.Exp2.F32.P0.GenDir` (`cr` inside the family's ends) are what `p0`, `p1`, `p6`, `p16` and the
+FMA-free `p6`, `p16` run outside round-to-nearest (`altModes32`, `altModes32NoFma`). -/
 def exp2f : Fam where
   F := Exp2.exp2f
   ladder := [
     prog Exp2.ofExp2f Exp2.F32.P20.Gen.p20,
     prog Exp2.ofExp2f Exp2.F32.P16.Gen.p16,
     prog Exp2.ofExp2f Exp2.F32.P6.Gen.p6,
-    prog Exp2.ofExp2f Exp2.F32.Inst.p1,
+    prog Exp2.ofExp2f Exp2.F32.Inst.p1, prog Exp2.ofExp2f Exp2.F32.P0.GenTab.certified,
     rungAt .cr (prog Exp2.ofExp2fCR Exp2.F32.CR.GenTab.cr)
       (prog Exp2.ofExp2fCR Exp2.F32.CR.GenTab.prev)]
   ladderNoFma := [prog Exp2.ofExp2f Exp2.F32.P20.Gen.p20NoFma,
@@ -910,28 +916,19 @@ def exp2f : Fam where
     rungAt (.p 6) (prog Exp2.ofExp2f Exp2.F32.P0.NoFma.certified)
       (prog Exp2.ofExp2f Exp2.F32.P6.NoFma.certified),
     prog Exp2.ofExp2f Exp2.F32.P0.NoFma.certified, prog Exp2.ofExp2fCR Exp2.F32.CR.NoFma.cr]
-  ladderX86 := [
-    prog Exp2.ofExp2f Exp2.F32.P20.Gen.p20,
-    prog Exp2.ofExp2f Exp2.F32.P16.Gen.p16,
-    prog Exp2.ofExp2f Exp2.F32.P6.Gen.p6,
-    prog Exp2.ofExp2f Exp2.F32.Inst.p1,
-    rungAt (.p 0) (prog Exp2.ofExp2fCR Exp2.F32.CR.GenTab.cr)
-      (prog Exp2.ofExp2f Exp2.F32.P0.Gen.certified),
-    rungAt .cr (prog Exp2.ofExp2fCR Exp2.F32.CR.GenTab.cr)
-      (prog Exp2.ofExp2fCR Exp2.F32.CR.GenTab.prev)]
   work := [prog Exp2.ofExp2f Exp2.F32.P0.GenDir.certified]
   workNoFma := [prog Exp2.ofExp2f Exp2.F32.P0.GenDir.noFma]
 
-/-- The work versions `Mathri.Exp.F32.P0.GenDir` (`cr` inside the family's ends) are what `p1`,
-`p6`, `p16` and the FMA-free `p6`, `p16` run outside round-to-nearest (`altModes32`,
-`altModes32NoFma`). -/
+/-- `p0` is `cr`'s table with a quadratic (`Mathri.FastM.tail2F`). The work versions
+`Mathri.Exp.F32.P0.GenDir` (`cr` inside the family's ends) are what `p0`, `p1`, `p6`, `p16` and the
+FMA-free `p6`, `p16` run outside round-to-nearest (`altModes32`, `altModes32NoFma`). -/
 def expf : Fam where
   F := Exp.expf
   ladder := [
     prog Exp.ofExpf Exp.F32.P20.Gen.p20,
     prog Exp.ofExpf Exp.F32.P16.Gen.p16,
     prog Exp.ofExpf Exp.F32.P6.Gen.p6,
-    prog Exp.ofExpf Exp.F32.Inst.p1,
+    prog Exp.ofExpf Exp.F32.Inst.p1, prog Exp.ofExpf Exp.F32.P0.GenTab.certified,
     rungAt .cr (prog Exp.ofExpfCR Exp.F32.CR.GenTab.cr)
       (prog Exp.ofExpfCR Exp.F32.CR.GenTab.prev)]
   ladderNoFma := [
@@ -942,18 +939,18 @@ def expf : Fam where
     rungAt (.p 0) (prog Exp.ofExpf Exp.F32.P0.NoFma.certified)
       (prog Exp.ofExpfCR Exp.F32.CR.NoFma.cr),
     prog Exp.ofExpfCR Exp.F32.CR.NoFma.cr]
-  work := [prog Exp.ofExpf Exp.F32.P0.GenDir.certified,
-    prog Exp.ofExpf Exp.F32.P0.Gen.certified]
+  work := [prog Exp.ofExpf Exp.F32.P0.GenDir.certified]
   workNoFma := [prog Exp.ofExpf Exp.F32.P0.GenDir.noFma]
 
-/-- `cr` (with its fast path) is faster than the `p0` programs (`Mathri.Exp10.F32.P0.Gen`) in every
-mode, with FMA and without, so they serve no name. The work versions `Mathri.Exp10.F32.P0.GenDir`
-(`cr` inside the family's ends) are what `p7`, `p16` and the FMA-free `p6`, `p16` run outside
-round-to-nearest (`altModes32`, `altModes32NoFma`). -/
+/-- `p0` is `cr`'s table with a quadratic (`Mathri.FastM.tail2F`). Without FMA `cr` (with its fast
+path) is faster than the `p0` program (`Mathri.Exp10.F32.P0.Gen`), so that serves no name. The work
+versions `Mathri.Exp10.F32.P0.GenDir` (`cr` inside the family's ends) are what `p0`, `p7`, `p16` and
+the FMA-free `p6`, `p16` run outside round-to-nearest (`altModes32`, `altModes32NoFma`). -/
 def exp10f : Fam where
   F := Exp10.exp10f
   ladder := [prog Exp10.ofExp10f Exp10.F32.P20.Gen.p20,
     prog Exp10.ofExp10f Exp10.F32.P16.Gen.p16, prog Exp10.ofExp10f Exp10.F32.P7.Gen.p7,
+    prog Exp10.ofExp10f Exp10.F32.P0.GenTab.certified,
     rungAt .cr (prog Exp10.ofExp10fCR Exp10.F32.CR.GenTab.cr)
       (prog Exp10.ofExp10fCR Exp10.F32.CR.GenTab.prev)]
   ladderNoFma := [prog Exp10.ofExp10f Exp10.F32.P20.Gen.p20NoFma,
@@ -2442,9 +2439,9 @@ structure InFam where
 
 /-- Every interval version, in the order of the C. -/
 def inFams : List InFam :=
-  [⟨Exp2.exp2fIn, Exp2.ofExp2fInCell Exp2.F32.IN.Gen.certified⟩,
-   ⟨Exp.expfIn, Exp.ofExpfInCell Exp.F32.IN.Gen.certified⟩,
-   ⟨Exp10.exp10fIn, Exp10.ofExp10fInCell Exp10.F32.IN.Gen.certified Exp10.F32.IN.Gen.noFma⟩,
+  [⟨Exp2.exp2fIn, Exp2.ofExp2fInCell Exp2.F32.IN.GenTab.certified Exp2.F32.IN.Gen.certified⟩,
+   ⟨Exp.expfIn, Exp.ofExpfInCell Exp.F32.IN.GenTab.certified Exp.F32.IN.Gen.certified⟩,
+   ⟨Exp10.exp10fIn, Exp10.ofExp10fInCell Exp10.F32.IN.GenTab.certified Exp10.F32.IN.Gen.noFma⟩,
    ⟨Exp2m1.exp2m1fIn, Exp2m1.ofExp2m1fInCell Exp2m1.F32.IN.Gen.certified⟩,
    ⟨Exp10m1.exp10m1fIn, Exp10m1.ofExp10m1fInCell Exp10m1.F32.IN.Gen.certified⟩,
    ⟨Expm1.expm1fIn, Expm1.ofExpm1fInCell Expm1.F32.IN.Gen.certified Expm1.F32.IN.Gen.noFma⟩,
@@ -3355,11 +3352,12 @@ def crModes32SpmdNoFma : List CRMode32 :=
 /-- The interval versions proved in every rounding mode (`Mathri.AnyModeIn`): `mathri-emit` prints
 them without the rounding-mode guard. -/
 def anyModesIn : List AnyModeIn :=
-  [Exp2.F32.IN.Gen.any, Exp.F32.IN.Gen.any, Log2.F32.IN.Gen.any, Log.F32.IN.Gen.any,
+  [Exp2.F32.IN.GenTab.any, Exp2.F32.IN.Gen.any, Exp.F32.IN.GenTab.any, Exp.F32.IN.Gen.any,
+   Log2.F32.IN.Gen.any, Log.F32.IN.Gen.any,
    Expm1.F32.IN.Gen.any, Expm1.F32.IN.Gen.anyNoFma,
    Exp10m1.F32.IN.Gen.any,
    Exp2m1.F32.IN.Gen.any,
-   Exp10.F32.IN.Gen.any, Exp10.F32.IN.Gen.anyNoFma,
+   Exp10.F32.IN.GenTab.any, Exp10.F32.IN.Gen.anyNoFma,
    Log10.F32.IN.Gen.any, Log10.F32.IN.Gen.anyNoFma,
    Log10p1.F32.IN.Gen.any,
    Log1p.F32.IN.Gen.any,
@@ -3405,8 +3403,6 @@ def anyModes32 : List AnyMode32 :=
      "Mathri.Cbrt.F32.P6.Gen.any",
    Cbrt.anyCbrtf Cbrt.F32.P3.Gen.p3 Cbrt.F32.P3.Gen.any
      "Mathri.Cbrt.F32.P3.Gen.any",
-   Exp2.anyExp2f Exp2.F32.P0.Gen.certified Exp2.F32.P0.Gen.any "Mathri.Exp2.F32.P0.Gen.any",
-   Exp.anyExpf Exp.F32.P0.Gen.certified Exp.F32.P0.Gen.any "Mathri.Exp.F32.P0.Gen.any",
    Exp2.anyExp2f Exp2.F32.P0.GenDir.certified Exp2.F32.P0.GenDir.any
      "Mathri.Exp2.F32.P0.GenDir.any" (some "Mathri.TMD.exp2f_cell"),
    Exp.anyExpf Exp.F32.P0.GenDir.certified Exp.F32.P0.GenDir.any
@@ -3524,6 +3520,25 @@ def anyModes32NoFma : List AnyMode32 :=
 def anyModes32Of2NoFma : List AnyMode32Of2 :=
   [Atan2.anyAtan2f Atan2.F32.P0.Gen.noFma Atan2.F32.P0.Gen.noFma_any
      "Mathri.Atan2.F32.P0.Gen.noFma_any"]
+
+/-- `mathri_exp2f_p0` keeps its promise in every rounding mode: `mathri_exp2f_p0_dir` outside
+round-to-nearest, on the axiom `Mathri.TMD.exp2f_cell`. -/
+theorem exp2f_p0_any (m : IR.Mode) :
+    Exp2.Exp2Spec32 (Exp2.F32.P0.GenTab.certified.fn.runAlt Exp2.F32.P0.GenDir.certified.fn m) 0 :=
+  Exp2.exp2f_alt _ _ Exp2.F32.P0.GenDir.any (by decide) m
+
+/-- `mathri_expf_p0` keeps its promise in every rounding mode: `mathri_expf_p0_dir` outside
+round-to-nearest, on the axiom `Mathri.TMD.expf_cell`. -/
+theorem expf_p0_any (m : IR.Mode) :
+    Exp.ExpSpec32 (Exp.F32.P0.GenTab.certified.fn.runAlt Exp.F32.P0.GenDir.certified.fn m) 0 :=
+  Exp.expf_alt _ _ Exp.F32.P0.GenDir.any (by decide) m
+
+/-- `mathri_exp10f_p0` keeps its promise in every rounding mode: `mathri_exp10f_p0_dir` outside
+round-to-nearest, on the axiom `Mathri.TMD.exp10f_cell`. -/
+theorem exp10f_p0_any (m : IR.Mode) :
+    Exp10.Exp10Spec32 (Exp10.F32.P0.GenTab.certified.fn.runAlt Exp10.F32.P0.GenDir.certified.fn m)
+      0 :=
+  Exp10.exp10f_alt _ _ Exp10.F32.P0.GenDir.any (by decide) m
 
 /-- `mathri_exp2f_p1` keeps its promise in every rounding mode: `mathri_exp2f_p0_dir` outside
 round-to-nearest, on the axiom `Mathri.TMD.exp2f_cell`. -/
@@ -4114,6 +4129,16 @@ def altModes32 : List AltMode32 :=
      "Mathri.Erf.F32.CR.Any.anyFma" Erf.F32.P16.Gen.p16_any "Mathri.Erf.F32.P16.Gen.p16_any",
    lgammafAny.alt (Lgamma.ofLgammaf Lgamma.F32.P0.GenFast.fast) rfl
      "Mathri.Registry.lgammaf_p0_any",
+   Exp2.altExp2f Exp2.F32.P0.GenTab.certified Exp2.F32.P0.GenDir.certified Exp2.F32.P0.GenDir.any
+     "Mathri.Exp2.F32.P0.GenDir.any" exp2f_p0_any "Mathri.Registry.exp2f_p0_any"
+     (some "Mathri.TMD.exp2f_cell"),
+   Exp.altExpf Exp.F32.P0.GenTab.certified Exp.F32.P0.GenDir.certified Exp.F32.P0.GenDir.any
+     "Mathri.Exp.F32.P0.GenDir.any" expf_p0_any "Mathri.Registry.expf_p0_any"
+     (some "Mathri.TMD.expf_cell"),
+   Exp10.altExp10f Exp10.F32.P0.GenTab.certified Exp10.F32.P0.GenDir.certified
+     Exp10.F32.P0.GenDir.any
+     "Mathri.Exp10.F32.P0.GenDir.any" exp10f_p0_any "Mathri.Registry.exp10f_p0_any"
+     (some "Mathri.TMD.exp10f_cell"),
    Exp2.altExp2f Exp2.F32.Inst.p1 Exp2.F32.P0.GenDir.certified Exp2.F32.P0.GenDir.any
      "Mathri.Exp2.F32.P0.GenDir.any" exp2f_p1_any "Mathri.Registry.exp2f_p1_any"
      (some "Mathri.TMD.exp2f_cell"),
