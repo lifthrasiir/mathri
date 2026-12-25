@@ -111,10 +111,11 @@ private theorem quickW10_spec :
   ⟨of_decodes (by decide +kernel), of_decodes (by decide +kernel), of_decodes (by decide +kernel),
     of_decodes (by decide +kernel)⟩
 
-/-- `q` against `(10^z - 1) + tr`, for `r` within its rounding of `z`. -/
-private theorem quick10Q_round {r tr : Binary64} {z : ℝ} (fr : Fin64 r) (ftr : Fin64 tr)
+/-- `q` against `(10^z - 1) + tr`, for `r` within its rounding of `z` and a tail `tr` as large as
+`2^-41` (`exp10m1`). -/
+theorem quick10Q_round {r tr : Binary64} {z : ℝ} (fr : Fin64 r) (ftr : Fin64 tr)
     (hz : |z| ≤ 293976 / 10 ^ 9) (hrz : |val r - z| ≤ 1 / 2 ^ 65 + 1 / 2 ^ 97)
-    (htr : |val tr| ≤ 1 / 2 ^ 53) :
+    (htr : |val tr| ≤ 1 / 2 ^ 41) :
     Fin64 (ExecFloat.Binary.fma r (quickPF quickW10 r) tr) ∧
       |val (ExecFloat.Binary.fma r (quickPF quickW10 r) tr) -
         ((Real.exp (z * Real.log 10) - 1) + val tr)| ≤ 432 / 100 / 2 ^ 63 := by
@@ -246,7 +247,8 @@ theorem quick10RedH {x : Binary64} (hx : Fin64 x) (hxa : |val x| ≤ 270) :
   refine ⟨n, hn.trans (by norm_num), hH, fr, hrz, hz.trans ?_, hm⟩
   norm_num at hΛ2 ⊢; linarith only [hΛ2]
 
-private theorem quick10Red {x : Binary64} (hx : Fin64 x) (hxa : |val x| ≤ 270) :
+/-- The reduction by `log10 2/512`. -/
+theorem quick10Red {x : Binary64} (hx : Fin64 x) (hxa : |val x| ≤ 270) :
     let s := ExecFloat.Binary.fma x (d64 wQInv10) (d64 wSH52)
     let r := ExecFloat.Binary.fma (-(s - d64 wSH52)) (d64 wQL2L10)
       (ExecFloat.Binary.fma (-(s - d64 wSH52)) (d64 wQL2H10) x)
@@ -281,7 +283,7 @@ theorem quick10TQ_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 53) T = 
     (ExecFloat.Binary.fma (-(s - d64 wSH52)) (d64 wQL2H10) x)
   set v := BitVec.ofNat 64 (ExecFloat.Binary.toNatBits s)
   set z := val x - n * (Real.log 2 / (512 * Real.log 10)) with hzd
-  obtain ⟨fq, hq⟩ := quick10Q_round fr ftr hz hrz (by rw [vtr]; exact htr)
+  obtain ⟨fq, hq⟩ := quick10Q_round fr ftr hz hrz (by rw [vtr]; exact htr.trans (by norm_num))
   rw [vtr] at hq
   have hk := two_zpow_pos k
   have hT0 := log10_pos

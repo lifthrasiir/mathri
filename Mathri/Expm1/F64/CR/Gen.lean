@@ -1,6 +1,6 @@
 /-
 `mathri_expm1_cr`: correctly rounded under the axiom `Mathri.TMD.expm1_tmd`. With FMA (`certified`) in
-three stages: a short kernel (`Mathri.Expm1.quickMFn`), a double-double one (`Mathri.Expm1.midMFn`), and
+three stages: a short kernel (`Mathri.Expm1.kerE`, `Mathri.Expm1.m1CRFn`), a double-double one (`Mathri.Expm1.midMFn`), and
 the program with an integer path, `Mathri.Expm1.F64.CR.GenDd`, which alone needs the axiom. Without
 (`noFma`) around the FMA-free kernel of `mathri_exp_p0` (`Mathri.Exp.F64.Inst`) and the reduction and
 kernel data of `exp`'s accurate path (`Mathri.Exp.F64.Inst.I`, `Mathri.Exp2.F64.Data.D`; docs/expm1.md).
@@ -14,8 +14,8 @@ public import Mathri.Exp2.F64.Inst
 public import Mathri.Exp2.F64.P0.Data
 public import Mathri.Expm1.F64.CR.GenDd
 public import Mathri.Expm1.F64.CR.Mid
-public import Mathri.Expm1.F64.CR.Quick
 public import Mathri.Expm1.F64.CR.Spec
+public import Mathri.Expm1.F64.Quick
 public import Mathri.Pow.F64.CR.DdData
 
 @[expose] public section
@@ -26,11 +26,11 @@ open Mathri.Expm1 Mathri.Exp Mathri.Exp.F64.Inst
 
 /-- The correctly rounded function with FMA. -/
 def certified : CertifiedExpm1CR where
-  fn := quickMFn Mathri.Exp2.F64.CR.QuickHData.H512
+  fn := m1CRFn (kerE Mathri.Exp2.F64.CR.QuickHData.H512) quickMLoCR quickMHi quickMDCR
     (midMFn Mathri.Exp2.F64.P0.Data.T256 GenDd.certified.fn "expm1_cr_full" "expm1_cr_mid")
     "expm1_cr_mid" "mathri_expm1_cr"
   theorem_ := "Mathri.Expm1.F64.CR.Gen.certified"
-  sound := quickMFn_spec Mathri.Exp2.F64.CR.QuickHData.tabOK Mathri.Exp2.F64.CR.QuickHData.shortOK
+  sound := quickMCR_spec Mathri.Exp2.F64.CR.QuickHData.tabOK Mathri.Exp2.F64.CR.QuickHData.shortOK
     (midMFn_spec Mathri.Exp2.F64.P0.Data.tab256OK Mathri.Pow.F64.CR.DdData.expOK
       GenDd.certified.sound _ _) _ _
 
