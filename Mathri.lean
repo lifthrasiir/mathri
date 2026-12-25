@@ -4291,14 +4291,13 @@ public import Mathri.Sinh.F64.SinhPoly
 public import Mathri.Sinh.F64.SinhSpec
 public import Mathri.Sinh.F64.Small
 public import Mathri.Sinh.F64.SmallFn
-public import Mathri.Sinh.F64.SmallSh
-public import Mathri.Sinh.F64.SmallShFn
 public import Mathri.Sinh.F64.Spec
 public import Mathri.Sinh.F64.TanhDiv
 public import Mathri.Sinh.F64.TanhFn
 public import Mathri.Sinh.F64.TanhKernel
 public import Mathri.Sinh.F64.TanhPoly
 public import Mathri.Sinh.F64.TanhSpec
+public import Mathri.Sinh.F64.TanhTail
 public import Mathri.Sinh.F64.Wide
 public import Mathri.Sinh.F64.WideFn
 public import Mathri.Sinh.Promise
