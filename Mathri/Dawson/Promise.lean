@@ -1,9 +1,10 @@
 /-
-The `dawsonf` family (`Mathri.Promise`).
+The `dawsonf` and `dawson` families (`Mathri.Promise`).
 -/
 module
 
 public import Mathri.Dawson.Spec
+public import Mathri.Dawson.F64.Spec
 public import Mathri.Promise
 
 @[expose] public section
@@ -49,5 +50,30 @@ def dawsonfIn : InFamily IR.Fn1I where
 /-- A `dawsonf_in` on the kernel of `dawsonf_cr`, under its axiom. -/
 def ofDawsonfIn (c : CertifiedDawsonfIn) : InImpl dawsonfIn :=
   ⟨c.fn, c.theorem_, some "Mathri.TMD.dawsonf_cell", c.sound, none⟩
+
+/-! ## binary64 -/
+
+/-- The promise of `mathri_dawson_<acc>`. No program is correctly rounded. -/
+def dawsonPromise (f : IR.Fn1D) : Acc → Prop
+  | .cr => False
+  | .p n => DawsonSpec64 f.run n
+
+theorem dawsonPromise_weaken {f : IR.Fn1D} :
+    ∀ {a b : Acc}, dawsonPromise f a → a.le b → dawsonPromise f b
+  | .cr, _, h, _ => h.elim
+  | .p _, .p _, h, hmn => ⟨fun x hx => F64.close_mono (h.1 x hx) hmn, h.2⟩
+  | .p _, .cr, _, h => h.elim
+
+/-- The `dawson` family. -/
+def dawson64 : Family IR.Fn1D where
+  name := "dawson"
+  progs := .f64
+  promise := dawsonPromise
+  weaken := dawsonPromise_weaken
+  noCR := some "no search of the hard cases of dawson was made"
+  doc := "dawson(x) = exp(-x^2) * (integral of exp(t^2) from 0 to x). For every finite binary64 x,
+   mathri_dawson_pN(x) is within 2^N ulp of dawson(x); +-inf give +-0, +-0 give +-0, NaN gives NaN."
+
+def ofDawson (c : CertifiedDawson) : Impl dawson64 := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
 end Mathri.Dawson
