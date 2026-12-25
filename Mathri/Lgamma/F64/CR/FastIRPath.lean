@@ -308,19 +308,58 @@ theorem lgfChainNIR'_eval (nf : Bool) {Γ : List Ty} (x r : Exp Γ .f64) (pool :
       ev_shr, ev_trunc, ev_table, ev_lt, ev_ult, ev_eq, ev_expect, ev_bconst, ev_ite, ev_let,
       ev_un2, ev_un3, ev_tcons, ev_tnil, Prod.mk.eta, fw_def, pr])
 
+/-- The chain of `n ≥ 2` (`n = round(x)`): `x - 1`, and the slots from `n = 3` on. -/
+def lgfPosIR (nf : Bool) {Γ : List Ty} (x n : Exp Γ .f64) : Exp Γ ddT :=
+  .ite (.lt64 (.f64 0x4004000000000000) n) (lgfChainPIR nf x n)
+    (.tcons (.sub64 x (.f64 0x3ff0000000000000)) (.tcons (.f64 0) .tnil))
+
+/-- The chain of `n ≤ 0` (`lgNegChain`), `t = x - n`. -/
+def lgfNegIR (nf : Bool) {Γ : List Ty} (x n t : Exp Γ .f64) : Exp Γ ddT :=
+  .ite (.lt64 (.f64 0xbfe0000000000000) n) (.tcons (absD t) (.tcons (.f64 0) .tnil))
+    (.ite (.lt64 (.f64 0xbff8000000000000) n) (ddMDIR nf (absD t) (.f64 0) (absD x))
+      (lgfChainNIR nf x n))
+
+theorem lgfPosIR_nofail (nf : Bool) {Γ : List Ty} (x n : Exp Γ .f64) :
+    (lgfPosIR nf x n).hasFail = (x.hasFail || n.hasFail) := by
+  simp only [lgfPosIR, Exp.hasFail, lgfChainPIR_nofail]
+  cases x.hasFail <;> cases n.hasFail <;> rfl
+
+theorem lgfNegIR_nofail (nf : Bool) {Γ : List Ty} (x n t : Exp Γ .f64) :
+    (lgfNegIR nf x n t).hasFail = (x.hasFail || n.hasFail || t.hasFail) := by
+  simp only [lgfNegIR, Exp.hasFail, absD_nofail, ddMDIR_nofail, lgfChainNIR_nofail]
+  cases x.hasFail <;> cases n.hasFail <;> cases t.hasFail <;> rfl
+
+theorem lgfPosIR_eval (nf : Bool) {Γ : List Ty} (x n : Exp Γ .f64) (pool : Nat → Binary32)
+    (ρ : Env Γ) : (lgfPosIR nf x n).evalP pool ρ =
+      pr (if decide (fw 0x4004000000000000 < n.evalP pool ρ) then
+        Mathri.Tgamma.ddChain nf (x.evalP pool ρ - fw 0x3ff0000000000000, fw 0)
+          ((List.range 6).map (lgSlotP (x.evalP pool ρ) (n.evalP pool ρ)))
+      else (x.evalP pool ρ - fw 0x3ff0000000000000, fw 0)) := by
+  simp only [lgfPosIR, ev_ite, ev_lt, ev_f64, ev_tcons, ev_tnil, ev_sub, lgfChainPIR'_eval]
+  split_ifs <;> rfl
+
+theorem lgfNegIR_eval (nf : Bool) {Γ : List Ty} (x n t : Exp Γ .f64) (pool : Nat → Binary32)
+    (ρ : Env Γ) (ht : t.evalP pool ρ = x.evalP pool ρ - n.evalP pool ρ) :
+    (lgfNegIR nf x n t).evalP pool ρ =
+      pr (lgNegChain nf (x.evalP pool ρ) (n.evalP pool ρ)
+        (x.evalP pool ρ - n.evalP pool ρ)) := by
+  simp only [lgfNegIR, lgNegChain, ev_ite, ev_lt, ev_f64, ev_tcons, ev_tnil, absD_eval,
+    ddMDIR_eval, lgfChainNIR'_eval, ht]
+  split_ifs <;> rfl
+
 def lgMidB (nf : Bool) : Exp [.f64] ddT :=
   .let_ (.add64 (v# 0) (.f64 0x4338000000000000)) <|
   .let_ (.sub64 (v# 0) (.f64 0x4338000000000000)) <|
   .let_ (.sub64 (v# 2) (v# 0)) <|
   .unpack (lgfCellIR nf (v# 0)) <|
   .ite (.lt64 (.f64 0x3ff8000000000000) (v# 3))
-    (.unpack (lgfChainPIR nf (v# 5) (v# 3)) <|
+    (.unpack (lgfPosIR nf (v# 5) (v# 3)) <|
     .unpack (f2sIR (v# 1) (v# 0)) <|
     .unpack (lnDDIR nf (v# 1) (v# 0)) <|
     ddAddIR (v# 7) (v# 6) (v# 1) (v# 0))
     (.ite (.lt64 (.f64 0x3fe0000000000000) (v# 3))
       (.tcons ((v# 1)) (.tcons ((v# 0)) .tnil))
-      (.unpack (lgfChainNIR nf (v# 5) (v# 3)) <|
+      (.unpack (lgfNegIR nf (v# 5) (v# 3) (v# 2)) <|
       .unpack (f2sIR (v# 1) (v# 0)) <|
       .unpack (lnDDIR nf (v# 1) (v# 0)) <|
       ddAddIR (v# 7) (v# 6) (.neg64 (v# 1)) (.neg64 (v# 0))))
@@ -330,11 +369,8 @@ def lgfMidIR (nf : Bool) {Γ : List Ty} (x : Exp Γ .f64) : Exp Γ ddT :=
 
 theorem lgMidB_nofail (nf : Bool) : (lgMidB nf).hasFail = false := by
   unfold lgMidB
-  cases nf <;> simp only [Exp.hasFail, tabIR_nofail, absD_nofail, pdMAIR_nofail, pdTPIR_nofail,
-      f2sIR_nofail, ddMulDIR_nofail, ddMulIR_nofail, ddAddIR_nofail, ddAddDIR_nofail,
-      lnDDIR_nofail, lgfStirIR_nofail, cellIR_nofail, lgfCellIR_nofail, lgLnAbsIR_nofail,
-      lgfTinyIR_nofail, lgfBigIR_nofail, lgStirIR_nofail, lgReflIR_nofail, lgfChainPIR_nofail,
-      lgfChainNIR_nofail, Bool.or_false]
+  cases nf <;> simp only [Exp.hasFail, f2sIR_nofail, ddAddIR_nofail, lnDDIR_nofail,
+      lgfCellIR_nofail, lgfPosIR_nofail, lgfNegIR_nofail, Bool.or_false]
 
 theorem lgfMidIR_nofail (nf : Bool) {Γ : List Ty} (x : Exp Γ .f64) :
     (lgfMidIR nf x).hasFail = (x.hasFail) := by
@@ -523,22 +559,19 @@ theorem lgfMidIR_eval (nf : Bool) {Γ : List Ty} (x : Exp Γ .f64) (pool : Nat �
   unfold lgMidB lgFastMid rnd52
   try dsimp only [List.reverseAux]
   by_cases h1 : fw 0x3ff8000000000000 < vx + fw 0x4338000000000000 - fw 0x4338000000000000
-  · simp only [lgfCellIR_eval, lgfChainPIR'_eval, f2sIR_eval, lnDDIR_eval, ddAddIR_eval, ev_var,
-    get0, getS, ev_f64, ev_word, ev_neg, ev_add, ev_sub, ev_mul, ev_div, ev_bits, ev_ofBits,
-    ev_and, ev_iadd, ev_shr, ev_trunc, ev_table, ev_lt, ev_ult, ev_eq, ev_expect, ev_bconst,
-    ev_ite, ev_let, ev_un2, ev_un3, ev_tcons, ev_tnil, Prod.mk.eta, pr, h1, decide_true,
-    ↓reduceIte]
+  · simp only [lgfCellIR_eval, ev_let, ev_un2, ev_ite, ev_lt, ev_f64, ev_var, get0, getS, ev_add,
+      ev_sub, h1, decide_true, ↓reduceIte]
+    simp only [lgfPosIR_eval, f2sIR_eval, lnDDIR_eval, ddAddIR_eval, ev_var, get0, getS, pr,
+      Prod.mk.eta]
   by_cases h2 : fw 0x3fe0000000000000 < vx + fw 0x4338000000000000 - fw 0x4338000000000000
-  · simp only [lgfCellIR_eval, ev_var, get0, getS, ev_f64, ev_word, ev_neg, ev_add, ev_sub, ev_mul,
-    ev_div, ev_bits, ev_ofBits, ev_and, ev_iadd, ev_shr, ev_trunc, ev_table, ev_lt, ev_ult, ev_eq,
-    ev_expect, ev_bconst, ev_ite, ev_let, ev_un2, ev_un3, ev_tcons, ev_tnil, Prod.mk.eta, pr, h1,
-    h2,
-      decide_true, decide_false, Bool.false_eq_true, ↓reduceIte]
-  · simp only [lgfCellIR_eval, lgfChainNIR'_eval, f2sIR_eval, lnDDIR_eval, ddAddIR_eval, ev_var,
-    get0, getS, ev_f64, ev_word, ev_neg, ev_add, ev_sub, ev_mul, ev_div, ev_bits, ev_ofBits,
-    ev_and, ev_iadd, ev_shr, ev_trunc, ev_table, ev_lt, ev_ult, ev_eq, ev_expect, ev_bconst,
-    ev_ite, ev_let, ev_un2, ev_un3, ev_tcons, ev_tnil, Prod.mk.eta, pr, ddNeg, h1, h2,
-    decide_false,
+  · simp only [lgfCellIR_eval, ev_let, ev_un2, ev_ite, ev_lt, ev_f64, ev_var, get0, getS, ev_add,
+      ev_sub, ev_tcons, ev_tnil, pr, Prod.mk.eta, h1, h2, decide_true, decide_false,
       Bool.false_eq_true, ↓reduceIte]
+  · simp only [lgfCellIR_eval, ev_let, ev_un2, ev_ite, ev_lt, ev_f64, ev_var, get0, getS, ev_add,
+      ev_sub, h1, h2, decide_false, Bool.false_eq_true, ↓reduceIte]
+    rw [lgfNegIR_eval]
+    · simp only [f2sIR_eval, lnDDIR_eval, ddAddIR_eval, ev_neg, ev_var, get0, getS, pr,
+        Prod.mk.eta, ddNeg]
+    · simp only [ev_var, get0, getS]
 
 end Mathri.Lgamma

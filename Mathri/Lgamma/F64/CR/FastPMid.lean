@@ -413,6 +413,14 @@ private theorem neg_vals {k : ℕ} (hk : k < 17) :
   push_cast at v1 v2
   exact ⟨⟨f1, v1⟩, ⟨f2, v2⟩⟩
 
+/-- A comparison of `n = M` with a constant. -/
+private theorem lt_int {w : ℕ} {q : ℚ} (h : decodes w q = true) {r : Binary64} (fr : Fin64 r)
+    {M : ℤ} (vr : val r = M) : fw w < r ↔ (q : ℝ) < M := by
+  obtain ⟨fa, va⟩ := of_decodes h
+  change Fin64 (fw w) at fa
+  change val (fw w) = _ at va
+  rw [lt_iff fa fr, va, vr]
+
 /-- The slots for `n ≥ 3`. -/
 private theorem slot_pos6 {x r : Binary64} (fr : Fin64 r) {M : ℤ} (vr : val r = M) :
     (List.range 6).map (lgSlotP x r) = (List.range 6).map fun j =>
@@ -455,6 +463,333 @@ private theorem slot_neg17 {x r : Binary64} (fr : Fin64 r) {M : ℤ} (vr : val r
   unfold lgSlotN
   simp only [decide_eq_true_eq, e]
   split_ifs <;> rfl
+
+private theorem big1023 (q : ℝ) (h : |q| ≤ 100) : |q| ≤ 2 ^ (1023 : ℤ) := by
+  have n : (100 : ℝ) ≤ 2 ^ (1023 : ℤ) := by norm_num
+  exact h.trans n
+
+/-- The middle path for `n ≥ 2`: up from `1 + t`. -/
+private theorem mid_up (nf : Bool) {x t : Binary64} (fx : Fin64 x) (hx1 : val x < 17 / 2)
+    (hxa : |val x| ≤ 18) {M : ℤ} (c2 : 2 ≤ M) (hM2 : M ≤ 8) (htb : |val t| ≤ 1 / 2)
+    (xt : val x = M + val t) (ht1 : 0 < 1 + val t)
+    {G : Binary64 × Binary64} {i : ℕ} (G1 : Fin64 G.1) (G2 : Fin64 G.2)
+    (Ge : |val G.1 + val G.2 - lgam (1 + val t)| ≤ (lgBud i : ℝ) / 2 ^ 72 - 1 / 2 ^ 77)
+    (Gh : |val G.1| ≤ 1) (Gl : |val G.2| ≤ 1 / 2 ^ 49)
+    (hfar : 1 / 64 ≤ |lgam (val x)|) (half : i = 0 → 1 / 50 ≤ |lgam (val x)|)
+    {kp : ℕ} (hkp : kp = if 3 ≤ M then 6 else 0) {fsp : List Binary64}
+    (hfsp : fsp = (List.range kp).map fun j => if j < M.toNat - 2 then
+      x - fw (lfPC.getD j 0) else fw 0x3ff0000000000000) :
+    Fin64 (ddAdd G (lnDD nf (f2s (ddChain nf (x - fw 0x3ff0000000000000, fw 0) fsp).1
+        (ddChain nf (x - fw 0x3ff0000000000000, fw 0) fsp).2))).1 ∧
+      Fin64 (ddAdd G (lnDD nf (f2s (ddChain nf (x - fw 0x3ff0000000000000, fw 0) fsp).1
+        (ddChain nf (x - fw 0x3ff0000000000000, fw 0) fsp).2))).2 ∧
+      |val (ddAdd G (lnDD nf (f2s (ddChain nf (x - fw 0x3ff0000000000000, fw 0) fsp).1
+        (ddChain nf (x - fw 0x3ff0000000000000, fw 0) fsp).2))).1 +
+        val (ddAdd G (lnDD nf (f2s (ddChain nf (x - fw 0x3ff0000000000000, fw 0) fsp).1
+        (ddChain nf (x - fw 0x3ff0000000000000, fw 0) fsp).2))).2 - lgam (val x)| ≤
+        |lgam (val x)| / 2 ^ 66 := by
+  set m := M.toNat - 2 with hm
+  have hmM : (m : ℤ) = M - 2 := by omega
+  have hmr : (m : ℝ) = M - 2 := by exact_mod_cast hmM
+  have hm6 : m ≤ 6 := by omega
+  have hmk : m ≤ kp := by rw [hkp]; split_ifs <;> omega
+  have hk6 : kp ≤ 6 := by rw [hkp]; split_ifs <;> omega
+  have hM2r : (2 : ℝ) ≤ M := by exact_mod_cast c2
+  have htl := (abs_le.1 htb).1
+  have x32 : 3 / 2 ≤ val x := by linarith only [xt, hM2r, htl]
+  have xab : |val x| = val x := abs_of_pos (by linarith only [x32])
+  have subJ : ∀ (J : ℕ), J ≤ M.toNat - 1 → 1 ≤ J → ∀ f : Binary64, Fin64 f → val f = J →
+      Fin64 (x - f) ∧ val (x - f) = val x - J := by
+    intro J hJ hJ1 f ff vf
+    have hJr : (J : ℝ) ≤ M - 1 := by
+      have : (J : ℤ) ≤ M - 1 := by omega
+      exact_mod_cast this
+    have J0 : (0 : ℝ) ≤ J := Nat.cast_nonneg _
+    have dlo : 1 / 2 ≤ val x - J := by linarith only [xt, hJr, htl]
+    have dhi : val x - J ≤ val x := by linarith only [J0]
+    have g : OnGrid (val x - J) := by
+      have := sub_int_grid_le (onGrid_val fx) (J := (J : ℤ)) (by rw [xab]; linarith only [x32])
+        (hxa.trans (by norm_num)) (by
+          rw [xab]; push_cast
+          rw [abs_of_nonneg (by linarith only [dlo])]; exact dhi)
+      simpa using this
+    have fd : Fin64 (x - f) := sub_fin fx ff (big1023 _ (by
+      rw [vf, abs_of_nonneg (by linarith only [dlo])]
+      linarith only [dhi, hx1]))
+    exact ⟨fd, by rw [sub_val fd, vf, roundAt_of_onGrid g]⟩
+  obtain ⟨f1, v1⟩ := one_val
+  have h0 := subJ 1 (by omega) le_rfl _ f1 (by rw [v1]; norm_num)
+  simp only [Nat.cast_one] at h0
+  have fac : ∀ j < m, Fin64 (x - fw (lfPC.getD j 0)) ∧
+      val (x - fw (lfPC.getD j 0)) = val x - (j + 2) := by
+    intro j hj
+    obtain ⟨⟨fo, ov⟩, -⟩ := pos_vals (show j < 6 by omega)
+    have ov' : val (fw (lfPC.getD j 0)) = ((j + 2 : ℕ) : ℝ) := by
+      rw [ov]; push_cast; ring
+    have := subJ (j + 2) (by omega) (by omega) _ fo ov'
+    exact ⟨this.1, by rw [this.2]; push_cast; ring⟩
+  have len : fsp.length = kp := by rw [hfsp, List.length_map, List.length_range]
+  set a : ℕ → ℝ := fun j => if j < m then val x - (j + 2) else 1 with ha
+  have hv : fsp.map val = (List.range fsp.length).map a := by
+    rw [len, hfsp, List.map_map]
+    refine List.map_congr_left fun j _ => ?_
+    simp only [Function.comp, ha]
+    split_ifs with hj
+    · exact (fac j hj).2
+    · exact one_val.2
+  have ab : ∀ j < fsp.length, 1 / 2 ≤ a j ∧ a j ≤ 18 - j := by
+    intro j hj
+    rw [len] at hj
+    have j0 := Nat.cast_nonneg (α := ℝ) j
+    have j5 : (j : ℝ) ≤ 5 := by exact_mod_cast (show j ≤ 5 by omega)
+    show 1 / 2 ≤ (if j < m then val x - (j + 2) else 1) ∧
+      (if j < m then val x - (j + 2) else 1) ≤ 18 - j
+    split_ifs with hjm
+    · have : (j : ℝ) + 2 ≤ M - 1 + 0 := by
+        have : (j : ℤ) + 2 ≤ M - 1 + 0 := by omega
+        exact_mod_cast this
+      exact ⟨by linarith only [this, xt, htl], by linarith only [hx1]⟩
+    · exact ⟨by norm_num, by linarith only [j5]⟩
+  have pr : ∀ i' ≤ fsp.length,
+      val (x - fw 0x3ff0000000000000) * ∏ j ∈ range i', a j ≤ 2 ^ 58 := by
+    intro i' hi'
+    rw [len] at hi'
+    have p := (prod_bd a i' (by omega) fun j hj => ab j (by rw [len]; omega)).2
+    have p' := p.trans (prod18 (by omega))
+    have p0 := (prod_bd a i' (by omega) fun j hj => ab j (by rw [len]; omega)).1
+    have q : val (x - fw 0x3ff0000000000000) ≤ 8 := by rw [h0.2]; linarith only [hx1]
+    have := mul_le_mul q p' (le_trans (by positivity) p0) (by norm_num)
+    exact this.trans (by norm_num)
+  have cl := chain_ln nf h0.1 fsp (a := a) (by rw [len]; omega) (fun f hf => by
+      rw [hfsp] at hf
+      obtain ⟨j, -, rfl⟩ := List.mem_map.1 hf
+      split_ifs with hj
+      · exact (fac j hj).1
+      · exact one_val.1) hv ab
+    (by rw [h0.2]; have k : (1 : ℝ) / 2 ^ 57 ≤ 1 / 2 := by norm_num
+        linarith only [k, x32])
+    pr
+  simp only at cl
+  obtain ⟨l1, l2, le, lh, ll⟩ := cl
+  have s := add_ln G1 G2 Ge Gh Gl l1 l2 le lh ll
+  refine ⟨s.1, s.2.1, final ?_ hfar half⟩
+  have eL : lgam (val x) = lgam (1 + val t) +
+      Real.log (val (x - fw 0x3ff0000000000000) * ∏ j ∈ range fsp.length, a j) := by
+    have u := lgam_up (x := val x) (t := val t) (k := m + 1) ht1 (by
+      push_cast; rw [hmr, xt]; ring)
+    have pm : ∏ j ∈ range fsp.length, a j = ∏ j ∈ range m, a j := by
+      have e1 : ∏ j ∈ range m, a j = ∏ j ∈ range m, (val x - (j + 2)) :=
+        Finset.prod_congr rfl fun j hj => ite_eq_left (mem_range.1 hj)
+      rw [len, e1]
+      exact Mathri.Tgamma.prod_pad (fun j : ℕ => val x - (j + 2)) hmk
+    rw [u, pm, h0.2]
+    have pa : ∏ j ∈ range m, a j ≠ 0 := by
+      refine (prod_pos fun j hj => ?_).ne'
+      exact lt_of_lt_of_le (by norm_num)
+        (ab j (by rw [len]; exact lt_of_lt_of_le (mem_range.1 hj) hmk)).1
+    have x1 : val x - 1 ≠ 0 := by
+      intro h; linarith only [h, x32]
+    rw [Real.log_mul x1 pa, Real.log_prod (fun j hj => by
+      exact (lt_of_lt_of_le (by norm_num : (0 : ℝ) < 1 / 2)
+        (ab j (by rw [len]; exact lt_of_lt_of_le (mem_range.1 hj) hmk)).1).ne')]
+    congr 1
+    rw [sum_range_succ, add_comm (∑ i ∈ range m, _)]
+    congr 1
+    · congr 1; rw [xt, hmr]; ring
+    · rw [← sum_range_reflect (fun i : ℕ => Real.log (1 + val t + i)) m]
+      refine sum_congr rfl fun j hj => ?_
+      have hj' := mem_range.1 hj
+      have c : ((m - 1 - j : ℕ) : ℝ) = m - 1 - j := by
+        have : ((m - 1 - j : ℕ) : ℤ) = (m : ℤ) - 1 - j := by omega
+        exact_mod_cast this
+      congr 1
+      show _ = if j < m then val x - (j + 2) else 1
+      rw [ite_eq_left hj', c, hmr, xt]; ring
+  rw [eL]; exact s.2.2
+
+/-- The middle path for `n ≤ 0`: down from `1 + t`. -/
+private theorem mid_down (nf : Bool) {x t : Binary64} (fx : Fin64 x) (ft : Fin64 t)
+    (hx0 : -35 / 2 < val x) (hx2 : (2 : ℝ) ^ (-56 : ℤ) ≤ |val x|)
+    (hint : ∀ n : ℕ, val x ≠ -n) (hxa : |val x| ≤ 18) {M : ℤ} (hM0 : M ≤ 0) (hM1 : -17 ≤ M)
+    (htb : |val t| ≤ 1 / 2) (xt : val x = M + val t) (ht1 : 0 < 1 + val t)
+    {G : Binary64 × Binary64} {i : ℕ} (G1 : Fin64 G.1) (G2 : Fin64 G.2)
+    (Ge : |val G.1 + val G.2 - lgam (1 + val t)| ≤ (lgBud i : ℝ) / 2 ^ 72 - 1 / 2 ^ 77)
+    (Gh : |val G.1| ≤ 1) (Gl : |val G.2| ≤ 1 / 2 ^ 49)
+    (hfar : 1 / 64 ≤ |lgam (val x)|) (half : i = 0 → 1 / 50 ≤ |lgam (val x)|)
+    {kn : ℕ} (hkn : kn = if 0 ≤ M then 0 else if -1 ≤ M then 1 else 17)
+    {F : ℕ → Binary64} (hF : F = fun j => if kn = 1 then ExecFloat.Binary.abs x
+      else ExecFloat.Binary.abs (x - fw (lfNC.getD j 0))) {fsn : List Binary64}
+    (hfsn : fsn = (List.range kn).map fun j => if j < (-M).toNat then F j
+      else ExecFloat.Binary.abs (fw 0x3ff0000000000000)) :
+    Fin64 (ddAdd G (ddNeg (lnDD nf (f2s (ddChain nf (ExecFloat.Binary.abs t, fw 0) fsn).1
+        (ddChain nf (ExecFloat.Binary.abs t, fw 0) fsn).2)))).1 ∧
+      Fin64 (ddAdd G (ddNeg (lnDD nf (f2s (ddChain nf (ExecFloat.Binary.abs t, fw 0) fsn).1
+        (ddChain nf (ExecFloat.Binary.abs t, fw 0) fsn).2)))).2 ∧
+      |val (ddAdd G (ddNeg (lnDD nf (f2s (ddChain nf (ExecFloat.Binary.abs t, fw 0) fsn).1
+        (ddChain nf (ExecFloat.Binary.abs t, fw 0) fsn).2)))).1 +
+        val (ddAdd G (ddNeg (lnDD nf (f2s (ddChain nf (ExecFloat.Binary.abs t, fw 0) fsn).1
+        (ddChain nf (ExecFloat.Binary.abs t, fw 0) fsn).2)))).2 - lgam (val x)| ≤
+        |lgam (val x)| / 2 ^ 66 := by
+  have vt : val t = val x - M := by linarith only [xt]
+  have hM : |val x - M| ≤ 1 / 2 := by rwa [← vt]
+  set m := (-M).toNat with hm
+  have hmM : (m : ℤ) = -M := by omega
+  have hmr : (m : ℝ) = -M := by exact_mod_cast hmM
+  have hmk : m ≤ kn := by rw [hkn]; split_ifs <;> omega
+  have hk17 : kn ≤ 17 := by rw [hkn]; split_ifs <;> omega
+  have et : M = 0 → val t = val x := fun h => by rw [vt, h]; simp
+  -- `|t| ≥ 2^-56`
+  have tlo : (2 : ℝ) ^ (-56 : ℤ) ≤ |val t| := by
+    by_cases h : M = 0
+    · rw [et h]; exact hx2
+    have x12 : (2 : ℝ) ^ (-1 : ℤ) ≤ |val x| := by
+      have : (M : ℝ) ≤ -1 := by exact_mod_cast (show M ≤ -1 by omega)
+      have h' := (abs_le.1 hM).2
+      have : val x ≤ -(1 / 2) := by linarith only [this, h']
+      rw [abs_of_neg (by linarith only [this]), show (2 : ℝ) ^ (-1 : ℤ) = 1 / 2 by norm_num]
+      linarith only [this]
+    obtain ⟨n, hn⟩ := exists_int_of_le (onGrid_val fx) (-1) x12
+    have en : val t = ((n - M * 2 ^ 53 : ℤ) : ℝ) * 2 ^ (-53 : ℤ) := by
+      rw [vt, hn]; push_cast
+      have : (2 : ℝ) ^ 53 * 2 ^ (-53 : ℤ) = 1 := by norm_num
+      linear_combination (M : ℝ) * this
+    have n0 : n - M * 2 ^ 53 ≠ 0 := by
+      intro h0
+      have : val t = 0 := by rw [en, h0]; simp
+      have : val x = M := by rw [xt, this, add_zero]
+      refine hint m ?_
+      rw [this, hmr]; ring
+    have h1 : (1 : ℝ) ≤ |((n - M * 2 ^ 53 : ℤ) : ℝ)| := by
+      rw [← Int.cast_abs]; exact_mod_cast Int.one_le_abs n0
+    rw [en, abs_mul, abs_of_pos (two_zpow_pos _)]
+    refine le_trans ?_ (le_mul_of_one_le_left (two_zpow_pos _).le h1)
+    exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
+  have h56 : (2 : ℝ) ^ (-56 : ℤ) = 1 / 2 ^ 56 := by norm_num
+  rw [h56] at tlo
+  have fat : Fin64 (ExecFloat.Binary.abs t) := abs_fin ft
+  have vat : val (ExecFloat.Binary.abs t) = |val t| := val_abs ft
+  have htl := abs_le.1 htb
+  have fac : ∀ j < m, Fin64 (F j) ∧ val (F j) = -(val x + j) ∧ 1 / 2 ≤ -(val x + j) := by
+    intro j hj
+    obtain ⟨⟨fo, ov⟩, -⟩ := neg_vals (show j < 17 by omega)
+    have hjr : (j : ℝ) + 1 ≤ -M := by
+      have : (j : ℤ) + 1 ≤ -M := by omega
+      exact_mod_cast this
+    have j0 := Nat.cast_nonneg (α := ℝ) j
+    have neg : 1 / 2 ≤ -(val x + j) := by linarith only [hjr, xt, htl.2]
+    have xneg : val x < 0 := by linarith only [neg, j0]
+    by_cases k1 : kn = 1
+    · have j00 : j = 0 := by omega
+      have Fx : F j = ExecFloat.Binary.abs x := by simp only [hF, k1, ↓reduceIte]
+      rw [Fx]
+      refine ⟨abs_fin fx, ?_, neg⟩
+      rw [val_abs fx, abs_of_neg xneg, j00, Nat.cast_zero, add_zero]
+    have Fx : F j = ExecFloat.Binary.abs (x - fw (lfNC.getD j 0)) := by
+      simp only [hF, k1, ↓reduceIte]
+    rw [Fx]
+    have g : OnGrid (val x + j) := by
+      rcases Nat.eq_zero_or_pos j with h | h
+      · rw [h]; simpa using onGrid_val fx
+      have hj1 : (1 : ℝ) ≤ j := by exact_mod_cast h
+      have := sub_int_grid_le (onGrid_val fx) (J := -(j : ℤ)) (by
+          rw [abs_of_neg xneg]; linarith only [neg, hj1])
+        (hxa.trans (by norm_num)) (by
+          push_cast
+          rw [sub_neg_eq_add, abs_of_neg (by linarith only [neg] : val x + j < 0),
+            abs_of_neg xneg]
+          linarith only [j0])
+      push_cast at this
+      rwa [sub_neg_eq_add] at this
+    have dv : val x - val (fw (lfNC.getD j 0)) = val x + j := by rw [ov, sub_neg_eq_add]
+    have fa : Fin64 (x - fw (lfNC.getD j 0)) := sub_fin fx fo (big1023 _ (by
+      rw [dv, abs_of_neg (by linarith only [neg] : val x + j < 0)]
+      linarith only [hx0, j0]))
+    have va : val (x - fw (lfNC.getD j 0)) = val x + j := by
+      rw [sub_val fa, dv, roundAt_of_onGrid g]
+    refine ⟨abs_fin fa, ?_, neg⟩
+    rw [val_abs fa, va, abs_of_neg (by linarith only [neg])]
+  have len : fsn.length = kn := by rw [hfsn, List.length_map, List.length_range]
+  set a : ℕ → ℝ := fun j => if j < m then -(val x + j) else 1 with ha
+  have hv : fsn.map val = (List.range fsn.length).map a := by
+    rw [len, hfsn, List.map_map]
+    refine List.map_congr_left fun j _ => ?_
+    simp only [Function.comp, ha]
+    split_ifs with hj
+    · exact (fac j hj).2.1
+    · rw [val_abs one_val.1, one_val.2, abs_one]
+  have ab : ∀ j < fsn.length, 1 / 2 ≤ a j ∧ a j ≤ 18 - j := by
+    intro j hj
+    rw [len] at hj
+    have j16 : (j : ℝ) ≤ 16 := by exact_mod_cast (show j ≤ 16 by omega)
+    show 1 / 2 ≤ (if j < m then -(val x + j) else 1) ∧
+      (if j < m then -(val x + j) else 1) ≤ 18 - j
+    split_ifs with hjm
+    · exact ⟨(fac j hjm).2.2, by linarith only [hx0]⟩
+    · exact ⟨by norm_num, by linarith only [j16]⟩
+  have pr : ∀ i' ≤ fsn.length, val (ExecFloat.Binary.abs t) * ∏ j ∈ range i', a j ≤ 2 ^ 58 := by
+    intro i' hi'
+    rw [len] at hi'
+    have p := (prod_bd a i' (by omega) fun j hj => ab j (by rw [len]; omega)).2
+    have p' := p.trans (prod18 (by omega))
+    have p0 := (prod_bd a i' (by omega) fun j hj => ab j (by rw [len]; omega)).1
+    have q : val (ExecFloat.Binary.abs t) ≤ 1 := by
+      rw [vat]; exact htb.trans (by norm_num)
+    have := mul_le_mul q p' (le_trans (by positivity) p0) zero_le_one
+    exact this.trans (by norm_num)
+  have cl := chain_ln nf fat fsn (a := a) (by rw [len]; exact hk17) (fun f hf => by
+      rw [hfsn] at hf
+      obtain ⟨j, -, rfl⟩ := List.mem_map.1 hf
+      split_ifs with hj
+      · exact (fac j hj).1
+      · exact abs_fin one_val.1) hv ab
+    (by
+      rw [vat]
+      have k : (1 : ℝ) / 2 ^ 57 ≤ 1 / 2 ^ 56 := by norm_num
+      exact k.trans tlo)
+    pr
+  simp only at cl
+  obtain ⟨l1, l2, le, lh, ll⟩ := cl
+  set L := lnDD nf (f2s (ddChain nf (ExecFloat.Binary.abs t, fw 0) fsn).1
+    (ddChain nf (ExecFloat.Binary.abs t, fw 0) fsn).2) with hL
+  have n1 : Fin64 (ddNeg L).1 := neg_fin l1
+  have n2 : Fin64 (ddNeg L).2 := neg_fin l2
+  have v1 : val (ddNeg L).1 = -val L.1 := val_neg l1
+  have v2 : val (ddNeg L).2 = -val L.2 := val_neg l2
+  set V := val (ExecFloat.Binary.abs t) * ∏ j ∈ range fsn.length, a j with hV
+  have le' : |val (ddNeg L).1 + val (ddNeg L).2 - -Real.log V| ≤ 1 / 2 ^ 78 + 1 / 2 ^ 86 := by
+    rw [v1, v2,
+      show -val L.1 + -val L.2 - -Real.log V = -(val L.1 + val L.2 - Real.log V) by ring,
+      abs_neg]
+    exact le
+  have s := add_ln G1 G2 Ge Gh Gl n1 n2 le' (by rw [v1, abs_neg]; exact lh)
+    (by rw [v2, abs_neg]; exact ll)
+  refine ⟨s.1, s.2.1, final ?_ hfar half⟩
+  have eL : lgam (val x) = lgam (1 + val t) + -Real.log V := by
+    have hne : ∀ j : ℕ, j < m + 1 → val x + j ≠ 0 := fun j _ h => hint j (by linarith only [h])
+    have d := lgam_down (x := val x) (t := val t) (m := m + 1) ht1 (by
+      push_cast; rw [hmr, xt]; ring) hne
+    have last : |val x + m| = |val t| := by rw [hmr, xt]; congr 1; ring
+    have pm : ∏ j ∈ range fsn.length, a j = ∏ j ∈ range m, a j := by
+      have e1 : ∏ j ∈ range m, a j = ∏ j ∈ range m, -(val x + j) :=
+        Finset.prod_congr rfl fun j hj => ite_eq_left (mem_range.1 hj)
+      rw [len, e1]
+      exact Mathri.Tgamma.prod_pad (fun j : ℕ => -(val x + j)) hmk
+    have each : ∑ j ∈ range m, Real.log (|val x + j|) = ∑ j ∈ range m, Real.log (a j) := by
+      refine sum_congr rfl fun j hj => ?_
+      have h := (fac j (mem_range.1 hj)).2.2
+      have aj : a j = -(val x + j) := ite_eq_left (mem_range.1 hj)
+      rw [aj, abs_of_neg (by linarith only [h])]
+    have t0 : |val t| ≠ 0 := (lt_of_lt_of_le (by positivity) tlo).ne'
+    have pa : ∏ j ∈ range m, a j ≠ 0 := by
+      refine (prod_pos fun j hj => ?_).ne'
+      exact lt_of_lt_of_le (by norm_num)
+        (ab j (by rw [len]; exact lt_of_lt_of_le (mem_range.1 hj) hmk)).1
+    have lp : Real.log (∏ j ∈ range m, a j) = ∑ j ∈ range m, Real.log (a j) :=
+      Real.log_prod fun j hj => (lt_of_lt_of_le (by norm_num : (0 : ℝ) < 1 / 2)
+        (ab j (by rw [len]; exact lt_of_lt_of_le (mem_range.1 hj) hmk)).1).ne'
+    rw [d, sum_range_succ, last, each, hV, pm, vat, Real.log_mul t0 pa, lp]
+    ring
+  rw [eL]; exact s.2.2
 
 /-- **The middle path**: within `2^-66·|L|` off the zero cells (measured `2^-70.1`): absolute
 `2^-72`, and `|L| ≥ 1/64` there (`Mathri.Lgamma.F64.Lower`). -/
@@ -518,156 +853,94 @@ theorem lgFastMid_spec (nf : Bool) {x : Binary64} (fx : Fin64 x) (hx0 : -35 / 2 
     · intro h
       have : (1 : ℝ) ≤ M := by exact_mod_cast h
       linarith only [this]
+  have c25 : (fw 0x4004000000000000 < (rnd52 x).1) ↔ 3 ≤ M := by
+    have h : decodes 0x4004000000000000 (5 / 2) = true := by decide +kernel
+    rw [lt_int h fn vn]
+    constructor
+    · intro h
+      have : (2 : ℝ) < M := by push_cast at h; linarith only [h]
+      have : 2 < M := by exact_mod_cast this
+      omega
+    · intro h
+      have : (3 : ℝ) ≤ M := by exact_mod_cast h
+      push_cast; linarith only [this]
+  have cm05 : (fw 0xbfe0000000000000 < (rnd52 x).1) ↔ 0 ≤ M := by
+    have h : decodes 0xbfe0000000000000 (-1 / 2) = true := by decide +kernel
+    rw [lt_int h fn vn]
+    constructor
+    · intro h
+      have : (-1 : ℝ) < M := by push_cast at h; linarith only [h]
+      have : -1 < M := by exact_mod_cast this
+      omega
+    · intro h
+      have : (0 : ℝ) ≤ M := by exact_mod_cast h
+      push_cast; linarith only [this]
+  have cm15 : (fw 0xbff8000000000000 < (rnd52 x).1) ↔ -1 ≤ M := by
+    have h : decodes 0xbff8000000000000 (-3 / 2) = true := by decide +kernel
+    rw [lt_int h fn vn]
+    constructor
+    · intro h
+      have : (-2 : ℝ) < M := by push_cast at h; linarith only [h]
+      have : -2 < M := by exact_mod_cast this
+      omega
+    · intro h
+      have : (-1 : ℝ) ≤ M := by exact_mod_cast h
+      push_cast; linarith only [this]
+  -- the slots of each sign: as many as the branch multiplies
+  set kp : ℕ := if 3 ≤ M then 6 else 0 with hkp
+  set kn : ℕ := if 0 ≤ M then 0 else if -1 ≤ M then 1 else 17 with hkn
+  set F : ℕ → Binary64 := fun j => if kn = 1 then ExecFloat.Binary.abs x
+    else ExecFloat.Binary.abs (x - fw (lfNC.getD j 0)) with hF
+  set fsp := (List.range kp).map fun j => if j < M.toNat - 2 then
+    x - fw (lfPC.getD j 0) else fw 0x3ff0000000000000 with hfsp
+  set fsn := (List.range kn).map fun j => if j < (-M).toNat then F j
+    else ExecFloat.Binary.abs (fw 0x3ff0000000000000) with hfsn
   have e : lgFastMid nf x =
       if 2 ≤ M then
-        ddAdd G (lnDD nf (f2s
-          (ddChain nf (x - fw 0x3ff0000000000000, fw 0)
-            ((List.range 6).map fun j => if j < M.toNat - 2 then
-              x - fw (lfPC.getD j 0) else fw 0x3ff0000000000000)).1
-          (ddChain nf (x - fw 0x3ff0000000000000, fw 0)
-            ((List.range 6).map fun j => if j < M.toNat - 2 then
-              x - fw (lfPC.getD j 0) else fw 0x3ff0000000000000)).2))
+        ddAdd G (lnDD nf (f2s (ddChain nf (x - fw 0x3ff0000000000000, fw 0) fsp).1
+          (ddChain nf (x - fw 0x3ff0000000000000, fw 0) fsp).2))
       else if M = 1 then G
-      else ddAdd G (ddNeg (lnDD nf (f2s
-        (ddChain nf (ExecFloat.Binary.abs t, fw 0)
-          ((List.range 17).map fun j => if j < (-M).toNat then
-            ExecFloat.Binary.abs (x - fw (lfNC.getD j 0))
-            else ExecFloat.Binary.abs (fw 0x3ff0000000000000))).1
-        (ddChain nf (ExecFloat.Binary.abs t, fw 0)
-          ((List.range 17).map fun j => if j < (-M).toNat then
-            ExecFloat.Binary.abs (x - fw (lfNC.getD j 0))
-            else ExecFloat.Binary.abs (fw 0x3ff0000000000000))).2))) := by
+      else ddAdd G (ddNeg (lnDD nf (f2s (ddChain nf (ExecFloat.Binary.abs t, fw 0) fsn).1
+        (ddChain nf (ExecFloat.Binary.abs t, fw 0) fsn).2))) := by
+    have ep : (if fw 0x4004000000000000 < (rnd52 x).1 then
+          ddChain nf (x - fw 0x3ff0000000000000, fw 0)
+            ((List.range 6).map (lgSlotP x (rnd52 x).1))
+        else (x - fw 0x3ff0000000000000, fw 0)) =
+        ddChain nf (x - fw 0x3ff0000000000000, fw 0) fsp := by
+      simp only [c25, hfsp, hkp]
+      by_cases h : 3 ≤ M
+      · simp only [h, ↓reduceIte, slot_pos6 fn vn]
+      · simp only [h, ↓reduceIte, List.range_zero, List.map_nil, ddChain]
+    have en : M ≤ 0 → lgNegChain nf x (rnd52 x).1 t =
+        ddChain nf (ExecFloat.Binary.abs t, fw 0) fsn := by
+      intro hM0
+      unfold lgNegChain
+      simp only [cm05, cm15, decide_eq_true_eq]
+      by_cases h0 : 0 ≤ M
+      · have k0 : kn = 0 := by rw [hkn, ite_eq_left h0]
+        simp only [h0, ↓reduceIte, hfsn, k0, List.range_zero, List.map_nil, ddChain]
+      by_cases h1 : -1 ≤ M
+      · have k1 : kn = 1 := by rw [hkn, ite_eq_right h0, ite_eq_left h1]
+        have m1 : 0 < (-M).toNat := by omega
+        have r1 : List.range 1 = [0] := rfl
+        simp only [h0, h1, ↓reduceIte, hfsn, hF, k1, r1, List.map_cons, List.map_nil, m1,
+          ddChain]
+      · have k17 : kn = 17 := by rw [hkn, ite_eq_right h0, ite_eq_right h1]
+        have k1 : ¬ (17 : ℕ) = 1 := by omega
+        simp only [h0, h1, ↓reduceIte, hfsn, hF, k17, k1, slot_neg17 fn vn]
     unfold lgFastMid
-    simp only [← ht, ← hG, c15, c05, decide_eq_true_eq]
+    simp only [← ht, ← hG, c15, c05, decide_eq_true_eq, ep]
     by_cases h2 : 2 ≤ M
-    · simp only [h2, ↓reduceIte, slot_pos6 fn vn]
+    · simp only [h2, ↓reduceIte]
     by_cases h1 : M = 1
     · have h3 : 1 ≤ M := by omega
       have h4 : ¬ (2 : ℤ) ≤ 1 := by omega
       simp only [h1, h4, le_refl, ↓reduceIte]
     · have h3 : ¬ 1 ≤ M := by omega
-      simp only [h2, h1, h3, ↓reduceIte, slot_neg17 fn vn]
-  have big1023 : ∀ q : ℝ, |q| ≤ 100 → |q| ≤ 2 ^ (1023 : ℤ) := fun q h => by
-    have n : (100 : ℝ) ≤ 2 ^ (1023 : ℤ) := by norm_num
-    exact h.trans n
+      simp only [h2, h1, h3, ↓reduceIte, en (by omega)]
   by_cases c2 : 2 ≤ M
   · rw [e, ite_eq_left c2]
-    set m := M.toNat - 2 with hm
-    have hmM : (m : ℤ) = M - 2 := by omega
-    have hmr : (m : ℝ) = M - 2 := by exact_mod_cast hmM
-    have hm6 : m ≤ 6 := by omega
-    have hM2r : (2 : ℝ) ≤ M := by exact_mod_cast c2
-    have htl := (abs_le.1 htb).1
-    have x32 : 3 / 2 ≤ val x := by linarith only [xt, hM2r, htl]
-    have xab : |val x| = val x := abs_of_pos (by linarith only [x32])
-    have subJ : ∀ (J : ℕ), J ≤ M.toNat - 1 → 1 ≤ J → ∀ f : Binary64, Fin64 f → val f = J →
-        Fin64 (x - f) ∧ val (x - f) = val x - J := by
-      intro J hJ hJ1 f ff vf
-      have hJr : (J : ℝ) ≤ M - 1 := by
-        have : (J : ℤ) ≤ M - 1 := by omega
-        exact_mod_cast this
-      have J0 : (0 : ℝ) ≤ J := Nat.cast_nonneg _
-      have dlo : 1 / 2 ≤ val x - J := by linarith only [xt, hJr, htl]
-      have dhi : val x - J ≤ val x := by linarith only [J0]
-      have g : OnGrid (val x - J) := by
-        have := sub_int_grid_le (onGrid_val fx) (J := (J : ℤ)) (by rw [xab]; linarith only [x32])
-          (hxa.trans (by norm_num)) (by
-            rw [xab]; push_cast
-            rw [abs_of_nonneg (by linarith only [dlo])]; exact dhi)
-        simpa using this
-      have fd : Fin64 (x - f) := sub_fin fx ff (big1023 _ (by
-        rw [vf, abs_of_nonneg (by linarith only [dlo])]
-        linarith only [dhi, hx1]))
-      exact ⟨fd, by rw [sub_val fd, vf, roundAt_of_onGrid g]⟩
-    obtain ⟨f1, v1⟩ := one_val
-    have h0 := subJ 1 (by omega) le_rfl _ f1 (by rw [v1]; norm_num)
-    simp only [Nat.cast_one] at h0
-    have fac : ∀ j < m, Fin64 (x - fw (lfPC.getD j 0)) ∧
-        val (x - fw (lfPC.getD j 0)) = val x - (j + 2) := by
-      intro j hj
-      obtain ⟨⟨fo, ov⟩, -⟩ := pos_vals (show j < 6 by omega)
-      have ov' : val (fw (lfPC.getD j 0)) = ((j + 2 : ℕ) : ℝ) := by
-        rw [ov]; push_cast; ring
-      have := subJ (j + 2) (by omega) (by omega) _ fo ov'
-      exact ⟨this.1, by rw [this.2]; push_cast; ring⟩
-    set fs := (List.range 6).map fun j => if j < m then
-      x - fw (lfPC.getD j 0) else fw 0x3ff0000000000000 with hfs
-    have len : fs.length = 6 := by rw [hfs, List.length_map, List.length_range]
-    set a : ℕ → ℝ := fun j => if j < m then val x - (j + 2) else 1 with ha
-    have hv : fs.map val = (List.range fs.length).map a := by
-      rw [len, hfs, List.map_map]
-      refine List.map_congr_left fun j _ => ?_
-      simp only [Function.comp, ha]
-      split_ifs with hj
-      · exact (fac j hj).2
-      · exact one_val.2
-    have ab : ∀ j < fs.length, 1 / 2 ≤ a j ∧ a j ≤ 18 - j := by
-      intro j hj
-      rw [len] at hj
-      have j0 := Nat.cast_nonneg (α := ℝ) j
-      have j5 : (j : ℝ) ≤ 5 := by exact_mod_cast (show j ≤ 5 by omega)
-      show 1 / 2 ≤ (if j < m then val x - (j + 2) else 1) ∧
-        (if j < m then val x - (j + 2) else 1) ≤ 18 - j
-      split_ifs with hjm
-      · have : (j : ℝ) + 2 ≤ M - 1 + 0 := by
-          have : (j : ℤ) + 2 ≤ M - 1 + 0 := by omega
-          exact_mod_cast this
-        exact ⟨by linarith only [this, xt, htl], by linarith only [hx1]⟩
-      · exact ⟨by norm_num, by linarith only [j5]⟩
-    have pr : ∀ i' ≤ fs.length, val (x - fw 0x3ff0000000000000) * ∏ j ∈ range i', a j ≤ 2 ^ 58 := by
-      intro i' hi'
-      rw [len] at hi'
-      have p := (prod_bd a i' (by omega) fun j hj => ab j (by rw [len]; omega)).2
-      have p' := p.trans (prod18 (by omega))
-      have p0 := (prod_bd a i' (by omega) fun j hj => ab j (by rw [len]; omega)).1
-      have q : val (x - fw 0x3ff0000000000000) ≤ 8 := by rw [h0.2]; linarith only [hx1]
-      have := mul_le_mul q p' (le_trans (by positivity) p0) (by norm_num)
-      exact this.trans (by norm_num)
-    have cl := chain_ln nf h0.1 fs (a := a) (by rw [len]; omega) (fun f hm => by
-        obtain ⟨j, -, rfl⟩ := List.mem_map.1 hm
-        split_ifs with hj
-        · exact (fac j hj).1
-        · exact one_val.1) hv ab
-      (by rw [h0.2]; have k : (1 : ℝ) / 2 ^ 57 ≤ 1 / 2 := by norm_num
-          linarith only [k, x32])
-      pr
-    simp only at cl
-    obtain ⟨l1, l2, le, lh, ll⟩ := cl
-    have s := add_ln G1 G2 Ge Gh Gl l1 l2 le lh ll
-    refine ⟨s.1, s.2.1, final ?_ hfar half⟩
-    have eL : lgam (val x) = lgam (1 + val t) +
-        Real.log (val (x - fw 0x3ff0000000000000) * ∏ j ∈ range fs.length, a j) := by
-      have u := lgam_up (x := val x) (t := val t) (k := m + 1) ht1 (by
-        push_cast; rw [hmr, xt]; ring)
-      have pm : ∏ j ∈ range fs.length, a j = ∏ j ∈ range m, a j := by
-        have e1 : ∏ j ∈ range m, a j = ∏ j ∈ range m, (val x - (j + 2)) :=
-          Finset.prod_congr rfl fun j hj => ite_eq_left (mem_range.1 hj)
-        rw [len, e1]
-        exact Mathri.Tgamma.prod_pad (fun j : ℕ => val x - (j + 2)) hm6
-      rw [u, pm, h0.2]
-      have pa : ∏ j ∈ range m, a j ≠ 0 := by
-        refine (prod_pos fun j hj => ?_).ne'
-        exact lt_of_lt_of_le (by norm_num)
-          (ab j (by rw [len]; exact lt_of_lt_of_le (mem_range.1 hj) hm6)).1
-      have x1 : val x - 1 ≠ 0 := by
-        intro h; linarith only [h, x32]
-      rw [Real.log_mul x1 pa, Real.log_prod (fun j hj => by
-        exact (lt_of_lt_of_le (by norm_num : (0 : ℝ) < 1 / 2)
-          (ab j (by rw [len]; exact lt_of_lt_of_le (mem_range.1 hj) hm6)).1).ne')]
-      congr 1
-      rw [sum_range_succ, add_comm (∑ i ∈ range m, _)]
-      congr 1
-      · congr 1; rw [xt, hmr]; ring
-      · rw [← sum_range_reflect (fun i : ℕ => Real.log (1 + val t + i)) m]
-        refine sum_congr rfl fun j hj => ?_
-        have hj' := mem_range.1 hj
-        have c : ((m - 1 - j : ℕ) : ℝ) = m - 1 - j := by
-          have : ((m - 1 - j : ℕ) : ℤ) = (m : ℤ) - 1 - j := by omega
-          exact_mod_cast this
-        congr 1
-        show _ = if j < m then val x - (j + 2) else 1
-        rw [ite_eq_left hj', c, hmr, xt]; ring
-    rw [eL]; exact s.2.2
+    exact mid_up nf fx hx1 hxa c2 hM2 htb xt ht1 G1 G2 Ge Gh Gl hfar half hkp hfsp
   by_cases c1 : M = 1
   · rw [e, ite_eq_right c2, ite_eq_left c1]
     refine ⟨G1, G2, final ?_ hfar half⟩
@@ -676,158 +949,7 @@ theorem lgFastMid_spec (nf : Bool) {x : Binary64} (fx : Fin64 x) (hx0 : -35 / 2 
     have k : (0 : ℝ) ≤ 1 / 2 ^ 77 := by positivity
     linarith only [Ge, k]
   · rw [e, ite_eq_right c2, ite_eq_right c1]
-    have hM0 : M ≤ 0 := by omega
-    set m := (-M).toNat with hm
-    have hmM : (m : ℤ) = -M := by omega
-    have hmr : (m : ℝ) = -M := by exact_mod_cast hmM
-    have hm17 : m ≤ 17 := by omega
-    have et : M = 0 → val t = val x := fun h => by rw [vt, h]; simp
-    -- `|t| ≥ 2^-56`
-    have tlo : (2 : ℝ) ^ (-56 : ℤ) ≤ |val t| := by
-      by_cases h : M = 0
-      · rw [et h]; exact hx2
-      have x12 : (2 : ℝ) ^ (-1 : ℤ) ≤ |val x| := by
-        have : (M : ℝ) ≤ -1 := by exact_mod_cast (show M ≤ -1 by omega)
-        have h' := (abs_le.1 hM).2
-        have : val x ≤ -(1 / 2) := by linarith only [this, h']
-        rw [abs_of_neg (by linarith only [this]), show (2 : ℝ) ^ (-1 : ℤ) = 1 / 2 by norm_num]
-        linarith only [this]
-      obtain ⟨n, hn⟩ := exists_int_of_le (onGrid_val fx) (-1) x12
-      have en : val t = ((n - M * 2 ^ 53 : ℤ) : ℝ) * 2 ^ (-53 : ℤ) := by
-        rw [vt, hn]; push_cast
-        have : (2 : ℝ) ^ 53 * 2 ^ (-53 : ℤ) = 1 := by norm_num
-        linear_combination (M : ℝ) * this
-      have n0 : n - M * 2 ^ 53 ≠ 0 := by
-        intro h0
-        have : val t = 0 := by rw [en, h0]; simp
-        have : val x = M := by rw [xt, this, add_zero]
-        refine hint m ?_
-        rw [this, hmr]; ring
-      have h1 : (1 : ℝ) ≤ |((n - M * 2 ^ 53 : ℤ) : ℝ)| := by
-        rw [← Int.cast_abs]; exact_mod_cast Int.one_le_abs n0
-      rw [en, abs_mul, abs_of_pos (two_zpow_pos _)]
-      refine le_trans ?_ (le_mul_of_one_le_left (two_zpow_pos _).le h1)
-      exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
-    have h56 : (2 : ℝ) ^ (-56 : ℤ) = 1 / 2 ^ 56 := by norm_num
-    rw [h56] at tlo
-    have fat : Fin64 (ExecFloat.Binary.abs t) := abs_fin ft
-    have vat : val (ExecFloat.Binary.abs t) = |val t| := val_abs ft
-    have htl := abs_le.1 htb
-    have fac : ∀ j < m, Fin64 (ExecFloat.Binary.abs (x - fw (lfNC.getD j 0))) ∧
-        val (ExecFloat.Binary.abs (x - fw (lfNC.getD j 0))) = -(val x + j) ∧
-        1 / 2 ≤ -(val x + j) := by
-      intro j hj
-      obtain ⟨⟨fo, ov⟩, -⟩ := neg_vals (show j < 17 by omega)
-      have hjr : (j : ℝ) + 1 ≤ -M := by
-        have : (j : ℤ) + 1 ≤ -M := by omega
-        exact_mod_cast this
-      have j0 := Nat.cast_nonneg (α := ℝ) j
-      have neg : 1 / 2 ≤ -(val x + j) := by linarith only [hjr, xt, htl.2]
-      have xneg : val x < 0 := by linarith only [neg, j0]
-      have g : OnGrid (val x + j) := by
-        rcases Nat.eq_zero_or_pos j with h | h
-        · rw [h]; simpa using onGrid_val fx
-        have hj1 : (1 : ℝ) ≤ j := by exact_mod_cast h
-        have := sub_int_grid_le (onGrid_val fx) (J := -(j : ℤ)) (by
-            rw [abs_of_neg xneg]; linarith only [neg, hj1])
-          (hxa.trans (by norm_num)) (by
-            push_cast
-            rw [sub_neg_eq_add, abs_of_neg (by linarith only [neg] : val x + j < 0),
-              abs_of_neg xneg]
-            linarith only [j0])
-        push_cast at this
-        rwa [sub_neg_eq_add] at this
-      have dv : val x - val (fw (lfNC.getD j 0)) = val x + j := by rw [ov, sub_neg_eq_add]
-      have fa : Fin64 (x - fw (lfNC.getD j 0)) := sub_fin fx fo (big1023 _ (by
-        rw [dv, abs_of_neg (by linarith only [neg] : val x + j < 0)]
-        linarith only [hx0, j0]))
-      have va : val (x - fw (lfNC.getD j 0)) = val x + j := by
-        rw [sub_val fa, dv, roundAt_of_onGrid g]
-      refine ⟨abs_fin fa, ?_, neg⟩
-      rw [val_abs fa, va, abs_of_neg (by linarith only [neg])]
-    set fs := (List.range 17).map fun j => if j < m then
-      ExecFloat.Binary.abs (x - fw (lfNC.getD j 0))
-      else ExecFloat.Binary.abs (fw 0x3ff0000000000000) with hfs
-    have len : fs.length = 17 := by rw [hfs, List.length_map, List.length_range]
-    set a : ℕ → ℝ := fun j => if j < m then -(val x + j) else 1 with ha
-    have hv : fs.map val = (List.range fs.length).map a := by
-      rw [len, hfs, List.map_map]
-      refine List.map_congr_left fun j _ => ?_
-      simp only [Function.comp, ha]
-      split_ifs with hj
-      · exact (fac j hj).2.1
-      · rw [val_abs one_val.1, one_val.2, abs_one]
-    have ab : ∀ j < fs.length, 1 / 2 ≤ a j ∧ a j ≤ 18 - j := by
-      intro j hj
-      rw [len] at hj
-      have j16 : (j : ℝ) ≤ 16 := by exact_mod_cast (show j ≤ 16 by omega)
-      show 1 / 2 ≤ (if j < m then -(val x + j) else 1) ∧
-        (if j < m then -(val x + j) else 1) ≤ 18 - j
-      split_ifs with hjm
-      · exact ⟨(fac j hjm).2.2, by linarith only [hx0]⟩
-      · exact ⟨by norm_num, by linarith only [j16]⟩
-    have pr : ∀ i' ≤ fs.length, val (ExecFloat.Binary.abs t) * ∏ j ∈ range i', a j ≤ 2 ^ 58 := by
-      intro i' hi'
-      rw [len] at hi'
-      have p := (prod_bd a i' (by omega) fun j hj => ab j (by rw [len]; omega)).2
-      have p' := p.trans (prod18 (by omega))
-      have p0 := (prod_bd a i' (by omega) fun j hj => ab j (by rw [len]; omega)).1
-      have q : val (ExecFloat.Binary.abs t) ≤ 1 := by
-        rw [vat]; exact htb.trans (by norm_num)
-      have := mul_le_mul q p' (le_trans (by positivity) p0) zero_le_one
-      exact this.trans (by norm_num)
-    have cl := chain_ln nf fat fs (a := a) (by rw [len]) (fun f hm => by
-        obtain ⟨j, -, rfl⟩ := List.mem_map.1 hm
-        split_ifs with hj
-        · exact (fac j hj).1
-        · exact abs_fin one_val.1) hv ab
-      (by
-        rw [vat]
-        have k : (1 : ℝ) / 2 ^ 57 ≤ 1 / 2 ^ 56 := by norm_num
-        exact k.trans tlo)
-      pr
-    simp only at cl
-    obtain ⟨l1, l2, le, lh, ll⟩ := cl
-    set L := lnDD nf (f2s (ddChain nf (ExecFloat.Binary.abs t, fw 0) fs).1
-      (ddChain nf (ExecFloat.Binary.abs t, fw 0) fs).2) with hL
-    have n1 : Fin64 (ddNeg L).1 := neg_fin l1
-    have n2 : Fin64 (ddNeg L).2 := neg_fin l2
-    have v1 : val (ddNeg L).1 = -val L.1 := val_neg l1
-    have v2 : val (ddNeg L).2 = -val L.2 := val_neg l2
-    set V := val (ExecFloat.Binary.abs t) * ∏ j ∈ range fs.length, a j with hV
-    have le' : |val (ddNeg L).1 + val (ddNeg L).2 - -Real.log V| ≤ 1 / 2 ^ 78 + 1 / 2 ^ 86 := by
-      rw [v1, v2,
-        show -val L.1 + -val L.2 - -Real.log V = -(val L.1 + val L.2 - Real.log V) by ring,
-        abs_neg]
-      exact le
-    have s := add_ln G1 G2 Ge Gh Gl n1 n2 le' (by rw [v1, abs_neg]; exact lh)
-      (by rw [v2, abs_neg]; exact ll)
-    refine ⟨s.1, s.2.1, final ?_ hfar half⟩
-    have eL : lgam (val x) = lgam (1 + val t) + -Real.log V := by
-      have hne : ∀ j : ℕ, j < m + 1 → val x + j ≠ 0 := fun j _ h => hint j (by linarith only [h])
-      have d := lgam_down (x := val x) (t := val t) (m := m + 1) ht1 (by
-        push_cast; rw [hmr, xt]; ring) hne
-      have last : |val x + m| = |val t| := by rw [hmr, xt]; congr 1; ring
-      have pm : ∏ j ∈ range fs.length, a j = ∏ j ∈ range m, a j := by
-        have e1 : ∏ j ∈ range m, a j = ∏ j ∈ range m, -(val x + j) :=
-          Finset.prod_congr rfl fun j hj => ite_eq_left (mem_range.1 hj)
-        rw [len, e1]
-        exact Mathri.Tgamma.prod_pad (fun j : ℕ => -(val x + j)) hm17
-      have each : ∑ j ∈ range m, Real.log (|val x + j|) = ∑ j ∈ range m, Real.log (a j) := by
-        refine sum_congr rfl fun j hj => ?_
-        have h := (fac j (mem_range.1 hj)).2.2
-        have aj : a j = -(val x + j) := ite_eq_left (mem_range.1 hj)
-        rw [aj, abs_of_neg (by linarith only [h])]
-      have t0 : |val t| ≠ 0 := (lt_of_lt_of_le (by positivity) tlo).ne'
-      have pa : ∏ j ∈ range m, a j ≠ 0 := by
-        refine (prod_pos fun j hj => ?_).ne'
-        exact lt_of_lt_of_le (by norm_num)
-          (ab j (by rw [len]; exact lt_of_lt_of_le (mem_range.1 hj) hm17)).1
-      have lp : Real.log (∏ j ∈ range m, a j) = ∑ j ∈ range m, Real.log (a j) :=
-        Real.log_prod fun j hj => (lt_of_lt_of_le (by norm_num : (0 : ℝ) < 1 / 2)
-          (ab j (by rw [len]; exact lt_of_lt_of_le (mem_range.1 hj) hm17)).1).ne'
-      rw [d, sum_range_succ, last, each, hV, pm, vat, Real.log_mul t0 pa, lp]
-      ring
-    rw [eL]; exact s.2.2
+    exact mid_down nf fx ft hx0 hx2 hint hxa (by omega) hM1 htb xt ht1 G1 G2 Ge Gh Gl hfar half
+      hkn hF hfsn
 
 end Mathri.Lgamma

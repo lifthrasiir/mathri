@@ -82,21 +82,32 @@ noncomputable def lgSlotN (x r : Binary64) (j : ℕ) : Binary64 :=
   ExecFloat.Binary.abs
     (if decide (r < fw (lfNA.getD j 0)) then x - fw (lfNC.getD j 0) else fw 0x3ff0000000000000)
 
+/-- The product of the chain for `r = round(x) ≤ 0`, `t = x - r`: `|t|`, `|x|·|t|` in one step
+and the chain from `r ≤ -2` on. -/
+noncomputable def lgNegChain (nf : Bool) (x r t : Binary64) : Binary64 × Binary64 :=
+  if decide (fw 0xbfe0000000000000 < r) then (ExecFloat.Binary.abs t, fw 0)
+  else if decide (fw 0xbff8000000000000 < r) then
+    Mathri.Tgamma.ddMD nf (ExecFloat.Binary.abs t) (fw 0) (ExecFloat.Binary.abs x)
+  else Mathri.Tgamma.ddChain nf (ExecFloat.Binary.abs t, fw 0)
+    ((List.range 17).map (lgSlotN x r))
+
 /-- The middle path off the zero cells, `-17.5 < x < 8.5`. The chains have 6 and 17 slots
-(`lgSlotP`, `lgSlotN`): a slot out of range multiplies by `1`. -/
+(`lgSlotP`, `lgSlotN`): a slot out of range multiplies by `1`. For `n = round(x)` from `-1` to `2`
+there is at most one product (`lgNegChain`). -/
 noncomputable def lgFastMid (nf : Bool) (x : Binary64) : Binary64 × Binary64 :=
   let n := rnd52 x
   let t := x - n.1
   let G := lgFCell nf t
   if decide (fw 0x3ff8000000000000 < n.1) then
-    let P := Mathri.Tgamma.ddChain nf (x - fw 0x3ff0000000000000, fw 0)
-      ((List.range 6).map (lgSlotP x n.1))
+    let P := if decide (fw 0x4004000000000000 < n.1) then
+        Mathri.Tgamma.ddChain nf (x - fw 0x3ff0000000000000, fw 0)
+          ((List.range 6).map (lgSlotP x n.1))
+      else (x - fw 0x3ff0000000000000, fw 0)
     -- the chain does not renormalise: `lnDD` wants `|l| ≤ 2^-50·h`
     ddAdd G (lnDD nf (f2s P.1 P.2))
   else if decide (fw 0x3fe0000000000000 < n.1) then G
   else
-    let D := Mathri.Tgamma.ddChain nf (ExecFloat.Binary.abs t, fw 0)
-      ((List.range 17).map (lgSlotN x n.1))
+    let D := lgNegChain nf x n.1 t
     ddAdd G (ddNeg (lnDD nf (f2s D.1 D.2)))
 
 /-- `log |x|`, `0 < |x| < 2^-56`: `lnDD` takes a normal number, so a subnormal is scaled by `2^54`
