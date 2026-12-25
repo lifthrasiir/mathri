@@ -2,14 +2,15 @@
 The tiers of `atanpif` in binary32 arithmetic with FMA and with `1/π` in the coefficients: one division
 and no table, for every `a = |x|`, `∞` included:
 
-    a ≤ 1:   t = a/1,  m = t,   C = 0
+    a ≤ 1:   t = a,    m = t,   C = 0
     a > 1:   t = 1/a,  m = -t,  C = 1/2
     fma(m, G(t²), C)   with the sign of x
 
 where `G(w) ≈ arctan(√w)/(π·√w)` on `[0, 1]` is a polynomial of degree 3, 6 or 8. For `t < 2^-15` the
 square is that of `0`: `m·G(0) + C` is as good, and no product underflows. In SPMD code every choice is
 a select, and the one branch is for NaN; scalar code has a branch for `a < 2^-12` and for a huge `a`
-instead, with `RN(a·c0)` and `fma(-1/a, c0, 1/2)` (or `1/2`) there, and divides before it selects.
+instead, with `RN(a·c0)` and `fma(-1/a, c0, 1/2)` (or `1/2`) there. Both divide before
+they select.
 -/
 module
 
@@ -74,12 +75,8 @@ theorem g8IR_is (c0 c1 c2 c3 c4 c5 c6 c7 c8 : Nat) :
 /-- `a > 1`. -/
 def hiB (ax : BitVec 32) : Bool := decide ((0x3f800000#32).toNat < ax.toNat)
 
-/-- `t`. -/
-def quo (a : Binary32) (hi : Bool) : Binary32 :=
-  (if hi then c32 0x3f800000 else a) / (if hi then a else c32 0x3f800000)
-
-/-- `t`, for scalar code: the division does not wait for the comparison. -/
-def quoS (a : Binary32) (hi : Bool) : Binary32 := if hi then c32 0x3f800000 / a else a
+/-- `t`: the division does not wait for the comparison. -/
+def quo (a : Binary32) (hi : Bool) : Binary32 := if hi then c32 0x3f800000 / a else a
 
 /-- `C ± t·G(s²)`, `s` for `t` or `0`. -/
 def foldG (G : Binary32 → Binary32) (t s : Binary32) (hi : Bool) : Binary32 :=
@@ -95,26 +92,24 @@ def foldS (G : Binary32 → Binary32) (c0 : Nat) (hi : BitVec 32) (half : Bool) 
     Binary32 :=
   if ax.toNat < (0x39800000#32).toNat then ofAx ax * c32 c0
   else if ax.toNat < hi.toNat then
-    foldG G (quoS (ofAx ax) (hiB ax)) (quoS (ofAx ax) (hiB ax)) (hiB ax)
+    foldG G (quo (ofAx ax) (hiB ax)) (quo (ofAx ax) (hiB ax)) (hiB ax)
   else if half then c32 0x3f000000
   else ExecFloat.Binary.fma (-(c32 0x3f800000 / ofAx ax)) (c32 c0) (c32 0x3f000000)
 
 /-- The core for SPMD code, on `[a, ax, ux, x]`. -/
 def foldKIR (g : {Γ : List Ty} → Exp (.f32 :: Γ) .f32) : Exp [.f32, .u32, .u32, .f32] .f32 :=
-  -- [n, a, ax, …], [d, n, a, ax, …]
-  .let_ (.ite (.ult (.word 0x3f800000#32) (v# 1)) (.f32 0x3f800000) (v# 0))
-  (.let_ (.ite (.ult (.word 0x3f800000#32) (v# 2)) (v# 1) (.f32 0x3f800000))
-  -- [t, d, n, a, ax, …], [nt, t, d, n, a, ax, …]
-  (.let_ (.div (v# 1) (v# 0))
+  -- [r, a, ax, …], [t, r, a, ax, …], [nt, t, r, a, ax, …]
+  .let_ (.div (.f32 0x3f800000) (v# 0))
+  (.let_ (.ite (.ult (.word 0x3f800000#32) (v# 2)) (v# 0) (v# 1))
   (.let_ (.neg (v# 0))
-  -- [m, nt, t, d, n, a, ax, …], [C, m, nt, t, d, n, a, ax, …]
-  (.let_ (.ite (.ult (.word 0x3f800000#32) (v# 5)) (v# 0) (v# 1))
-  (.let_ (.ite (.ult (.word 0x3f800000#32) (v# 6)) (.f32 0x3f000000) (.f32 0))
+  -- [m, nt, t, r, a, ax, …], [C, m, nt, t, r, a, ax, …]
+  (.let_ (.ite (.ult (.word 0x3f800000#32) (v# 4)) (v# 0) (v# 1))
+  (.let_ (.ite (.ult (.word 0x3f800000#32) (v# 5)) (.f32 0x3f000000) (.f32 0))
   -- [s, C, m, nt, t, …], [w, s, C, m, …], [G, w, s, C, m, …]
   (.let_ (.ite (.lt (v# 3) (.f32 0x38000000)) (.f32 0) (v# 3))
   (.let_ (.mul (v# 0) (v# 0))
   (.let_ g
-  (.fma (v# 4) (v# 0) (v# 3))))))))))
+  (.fma (v# 4) (v# 0) (v# 3)))))))))
 
 /-- The core for scalar code, on `[a, ax, ux, x]`. -/
 def foldKSIR (g : {Γ : List Ty} → Exp (.f32 :: Γ) .f32) : Exp [.f32, .u32, .u32, .f32] .f32 :=
@@ -165,8 +160,8 @@ private theorem foldKSIR_eval {g : {Γ : List Ty} → Exp (.f32 :: Γ) .f32} {G 
     (hg : PolyIs g G) (ax ux : BitVec 32) (x : Binary32) :
     (foldKSIR g).evalP (fun w => ExecFloat.Binary.ofNatBits w)
       (.cons (ofAx ax) (.cons ax (.cons ux (.cons x .nil)))) =
-        foldG G (quoS (ofAx ax) (hiB ax)) (quoS (ofAx ax) (hiB ax)) (hiB ax) := by
-  unfold foldKSIR foldG quoS hiB
+        foldG G (quo (ofAx ax) (hiB ax)) (quo (ofAx ax) (hiB ax)) (hiB ax) := by
+  unfold foldKSIR foldG quo hiB
   simp only [Exp.evalP, Env.get, decide_eq_true_eq, hg _ _]
   rfl
 
