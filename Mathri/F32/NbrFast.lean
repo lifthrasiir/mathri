@@ -70,14 +70,14 @@ def nbrBranchIR (R : Range) (ker : Exp [.u32, .f32] .f64) (slow : Fn1I) (slowNam
     (els : Exp [.u32, .f32] (.tup [.f32, .f32])) : Exp [.u32, .f32] (.tup [.f32, .f32]) :=
   .ite (.expect (.ult (.isub (.and (v# 0) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 R.lo)))
       (.word (BitVec.ofNat 32 (R.hi - R.lo)))) true)
-    (.let_ "" (.let_ "" (.ite (.ult (.isub (.and (v# 0) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 R.lo)))
+    (.let_ "y" (.let_ "xs" (.ite (.ult (.isub (.and (v# 0) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 R.lo)))
         (.word (BitVec.ofNat 32 (R.hi - R.lo)))) (v# 1) (.f32 R.lo)) (ker.rename maskRen))
       (nbrF32IR wNbr32 .zero (slow.cold slowName (v# 5)))) els
 
 /-- The program. -/
 def nbrFast2Fn (R : Range) (ker : Exp [.u32, .f32] .f64) (R' : Range) (ker' : Exp [.u32, .f32] .f64)
     (slow : Fn1I) (slowName name : String) : Fn1I :=
-  ⟨name, .let_ "" (.bits (v# 0)) (nbrBranchIR R ker slow slowName
+  ⟨name, .let_ "ux" (.bits (v# 0)) (nbrBranchIR R ker slow slowName
     (nbrBranchIR R' ker' slow slowName (slow.far slowName (v# 1))))⟩
 
 /-- The model of one fast path. -/
