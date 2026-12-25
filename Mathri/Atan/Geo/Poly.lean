@@ -55,19 +55,17 @@ def apxB (A : Anch) (p : ℕ) (m : ℤ) (cs : List ℤ) : ℕ :=
     force (A.pQ p) fun Q => force (add P (smul (-(2 ^ (146 + 64 * cs.length) : ℕ)) Q)) fun D =>
       supB D / 2 ^ (64 * cs.length) + 1
 
-/-- **A row** follows the function: `t = x² - w`. -/
-theorem apx_spec (hA : ∀ p < A.N, A.ok p = true) (hN : A.N ≤ 256) {p : ℕ} (hp : p < A.N) {m : ℤ}
+/-- **A row** follows the function, `t = x² - w`, up to the distance `δ` of the certified polynomial. -/
+theorem apx_spec_of {p : ℕ} (hH0 : 0 < A.H0 p) {δ : ℝ}
+    (hc : ∀ z : ℝ, 0 ≤ z → A.In p (z ^ 2) → |z * (A.Qv p (z ^ 2) / 2 ^ 110) - F A.asn z| ≤ δ * z) {m : ℤ}
     {cs : List ℤ} (hS64 : A.S ≤ 64) {x : ℝ} (hW : A.In p (x ^ 2)) :
     |x ^ 2 - m / 2 ^ 64| * 2 ^ 256 ≤ (tM A p m : ℝ) ∧
     |x * pv (cs.map fun m : ℤ => (m : ℝ) / 2 ^ 256) (x ^ 2 - m / 2 ^ 64) - F A.asn x| ≤
-      ((apxB A p m cs : ℝ) / 2 ^ 256 + 1 / 2 ^ 65) * |x| := by
+      ((apxB A p m cs : ℝ) / 2 ^ 256 + δ) * |x| := by
   obtain ⟨B, hB⟩ : ∃ B, apxB A p m cs = B := ⟨_, rfl⟩
   rw [hB]
   simp only [apxB, force_eq, forceZ_eq] at hB
   have hHp : (0 : ℝ) < A.H p := by
-    have := hA p hp
-    simp only [Anch.ok, Anch.geoOK, Bool.and_eq_true, decide_eq_true_eq] at this
-    have h1 := this.1.1.1
     unfold Anch.H; exact_mod_cast (by omega : 0 < 1025 * A.H0 p)
   have hS : (0 : ℝ) < 2 ^ A.S := by positivity
   set y : ℝ := (x ^ 2 - A.C p / 2 ^ A.S) / (A.H p / 2 ^ A.S) with hy
@@ -112,9 +110,9 @@ theorem apx_spec (hA : ∀ p < A.N, A.ok p = true) (hN : A.N ≤ 256) {p : ℕ} 
       have e2 : (B : ℝ) / 2 ^ 256 * (2 ^ 256 * 2 ^ (64 * cs.length)) =
           B * 2 ^ (64 * cs.length) := by field_simp
       rw [e2]; exact h2
-    have key : ∀ z : ℝ, 0 ≤ z → z ^ 2 = x ^ 2 → |z * P - F A.asn z| ≤ ((B : ℝ) / 2 ^ 256 + 1 / 2 ^ 65) * z := by
+    have key : ∀ z : ℝ, 0 ≤ z → z ^ 2 = x ^ 2 → |z * P - F A.asn z| ≤ ((B : ℝ) / 2 ^ 256 + δ) * z := by
       intro z hz e
-      have c := Anch.close hA hN hp hz (by rw [e]; exact hW)
+      have c := hc z hz (by rw [e]; exact hW)
       rw [e] at c
       have d : |z * P - z * (A.Qv p (x ^ 2) / 2 ^ 110)| ≤ (B : ℝ) / 2 ^ 256 * z := by
         rw [← mul_sub, abs_mul, abs_of_nonneg hz, mul_comm]
@@ -132,5 +130,17 @@ theorem apx_spec (hA : ∀ p < A.N, A.ok p = true) (hN : A.N ≤ 256) {p : ℕ} 
       rw [o] at k
       refine le_trans (le_of_eq (congrArg _ ?_)) k
       ring
+
+theorem H0_pos {e η p : ℕ} (h : A.okE e η p = true) : 0 < A.H0 p := by
+  simp only [Anch.okE, Anch.geoOK, Bool.and_eq_true, decide_eq_true_eq] at h
+  exact h.1.1.1
+
+/-- **A row** follows the function: `t = x² - w`. -/
+theorem apx_spec (hA : ∀ p < A.N, A.ok p = true) (hN : A.N ≤ 256) {p : ℕ} (hp : p < A.N) {m : ℤ}
+    {cs : List ℤ} (hS64 : A.S ≤ 64) {x : ℝ} (hW : A.In p (x ^ 2)) :
+    |x ^ 2 - m / 2 ^ 64| * 2 ^ 256 ≤ (tM A p m : ℝ) ∧
+    |x * pv (cs.map fun m : ℤ => (m : ℝ) / 2 ^ 256) (x ^ 2 - m / 2 ^ 64) - F A.asn x| ≤
+      ((apxB A p m cs : ℝ) / 2 ^ 256 + 1 / 2 ^ 65) * |x| :=
+  apx_spec_of (H0_pos (hA p hp)) (fun _ hz hz' => Anch.close hA hN hp hz hz') hS64 hW
 
 end Mathri.Atan.Geo

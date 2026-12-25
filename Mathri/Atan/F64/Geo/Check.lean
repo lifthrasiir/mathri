@@ -164,20 +164,22 @@ def wsOK (A : Anch) (w : ℕ) (cs : List ℕ) : Bool :=
 /-- The bound of the polynomial of a row. -/
 def rowB (A : Anch) (p w : ℕ) (cs : List ℕ) : ℕ := apxB A p (num 64 w) (cs.map (num 256)) + 2 ^ 191
 
-/-- What the words of a row give: `Σ c_k·t^k` against the function. -/
-theorem ws_spec {A : Anch} (hA : ∀ p < A.N, A.ok p = true) (hN : A.N ≤ 256) {p : ℕ} (hp : p < A.N)
+/-- What the words of a row give, `Σ c_k·t^k` against the function, up to the distance `d·2^-256` of the
+certified polynomial. -/
+theorem ws_spec_of {A : Anch} {p d : ℕ} (hH0 : 0 < A.H0 p)
+    (hc : ∀ z : ℝ, 0 ≤ z → A.In p (z ^ 2) → |z * (A.Qv p (z ^ 2) / 2 ^ 110) - F A.asn z| ≤ d / 2 ^ 256 * z)
     {w : ℕ} {cs : List ℕ} (h : wsOK A w cs = true) {x : ℝ} (hW : A.In p (x ^ 2)) :
     (Fin64 (SL.word w) ∧ |val (SL.word w)| ≤ 65536) ∧
     (∀ c ∈ cs, Fin64 (SL.word c) ∧ val (SL.word c) = (num 256 c : ℝ) / 2 ^ 256) ∧
     |x ^ 2 - val (SL.word w)| * 2 ^ 256 ≤ tM A p (num 64 w) ∧
     |x * pv (cs.map fun c => val (SL.word c)) (x ^ 2 - val (SL.word w)) - F A.asn x| * 2 ^ 256 ≤
-      rowB A p w cs * |x| := by
+      ((apxB A p (num 64 w) (cs.map (num 256)) + d : ℕ) : ℝ) * |x| := by
   simp only [wsOK, Bool.and_eq_true, decide_eq_true_eq] at h
   obtain ⟨⟨⟨hS, hw⟩, hwb⟩, hcs⟩ := h
   obtain ⟨fw, vw⟩ := num_val hw
   have hv : ∀ c ∈ cs, Fin64 (SL.word c) ∧ val (SL.word c) = (num 256 c : ℝ) / 2 ^ 256 :=
     fun c hc => num_val (List.all_eq_true.1 hcs c hc)
-  obtain ⟨a1, a2⟩ := apx_spec hA hN hp (m := num 64 w) (cs := cs.map (num 256)) hS hW
+  obtain ⟨a1, a2⟩ := apx_spec_of hH0 hc (m := num 64 w) (cs := cs.map (num 256)) hS hW
   refine ⟨⟨fw, ?_⟩, hv, by rw [vw]; exact a1, ?_⟩
   · rw [vw, abs_div, abs_of_pos (by positivity : (0 : ℝ) < 2 ^ 64), div_le_iff₀ (by positivity)]
     have : |(num 64 w : ℝ)| ≤ 2 ^ 80 := by exact_mod_cast hwb
@@ -186,7 +188,18 @@ theorem ws_spec {A : Anch} (hA : ∀ p < A.N, A.ok p = true) (hN : A.N ≤ 256) 
     rw [List.map_map] at a2
     rw [List.map_congr_left fun c hc => (hv c hc).2]
     refine (mul_le_mul_of_nonneg_right a2 (by positivity)).trans (le_of_eq ?_)
-    unfold rowB; push_cast; field_simp; norm_num [mul_comm]
+    push_cast; field_simp
+
+/-- What the words of a row give: `Σ c_k·t^k` against the function. -/
+theorem ws_spec {A : Anch} (hA : ∀ p < A.N, A.ok p = true) (hN : A.N ≤ 256) {p : ℕ} (hp : p < A.N)
+    {w : ℕ} {cs : List ℕ} (h : wsOK A w cs = true) {x : ℝ} (hW : A.In p (x ^ 2)) :
+    (Fin64 (SL.word w) ∧ |val (SL.word w)| ≤ 65536) ∧
+    (∀ c ∈ cs, Fin64 (SL.word c) ∧ val (SL.word c) = (num 256 c : ℝ) / 2 ^ 256) ∧
+    |x ^ 2 - val (SL.word w)| * 2 ^ 256 ≤ tM A p (num 64 w) ∧
+    |x * pv (cs.map fun c => val (SL.word c)) (x ^ 2 - val (SL.word w)) - F A.asn x| * 2 ^ 256 ≤
+      rowB A p w cs * |x| :=
+  ws_spec_of (d := 2 ^ 191) (H0_pos (hA p hp)) (fun _ hz hz' => (Anch.close hA hN hp hz hz').trans
+    (mul_le_mul_of_nonneg_right (by norm_num) hz)) h hW
 
 /-- The words of a row pass: all errors of `x·c_0 + L` within `x·c_0/D`. -/
 def rowOK (A : Anch) (k : ℕ) (mid : List SL.Op) (D : ℕ) (p : ℕ) (ws : List ℕ) : Bool :=
