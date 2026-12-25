@@ -5,7 +5,7 @@ The end of the binary32 `exp2f_p0`, `expf_p0` and `exp10f_p0` on the table of `2
     y = fma(te·r, fma(r, c1, c0), te)          te·(1 + r·(c0 + c1·r)), c0 ≈ L, c1 ≈ L²/2
 
 For `|L·r| ≤ 2.72·10^-3` it is within `2^-27` of `2^(k/256)·e^(L·r)`, relatively, in any rounding mode
-(`tail2_spec`): a quarter of what a faithful rounding to binary32 allows (`fastP0_close`).
+(`tail2_spec`): a quarter of what a faithful rounding to binary32 allows (`Mathri.FastM.p0_rnd`).
 -/
 module
 
@@ -210,25 +210,6 @@ theorem tail2_spec (m : Mode) {T : List (BitVec 64)} {ε : ℚ} (hT : tabOK T 8 
   rw [e]
   refine (abs_add_le _ _).trans ((add_le_add_left (abs_add_le _ _) _).trans ?_)
   linarith only [key, g1, g2, hG, hA]
-
-/-- **The rounding to binary32 is faithful** for a kernel value within `2^-26` of `Y`. -/
-theorem fastP0_close {y : Binary64} {Y : ℝ} (fy : Fin64 y) (hY0 : 0 < Y) (hY : Y ≤ 2 ^ (126 : ℤ))
-    (h : |val y - Y| ≤ 1 / 2 ^ 26 * Y) :
-    F32.Fin32 (rndM .nearest y) ∧ |F32.val (rndM .nearest y) - Y| ≤ F32.ulp Y := by
-  rw [show rndM .nearest y = rndF y from rfl]
-  have hr : |val y| ≤ 2 ^ (127 : ℤ) := by
-    have h1 := abs_le_of_sub h
-    rw [abs_of_pos hY0] at h1
-    have n : (2 : ℝ) ^ (127 : ℤ) = 2 * 2 ^ (126 : ℤ) := by norm_num
-    rw [n]; linarith only [h1, hY, hY0]
-  obtain ⟨f, v⟩ := rnd_spec fy hr
-  refine ⟨f, ?_⟩
-  rw [v]
-  refine F32.faithful (h.trans ?_)
-  have h2 := F32.half_ulp_rel Y
-  rw [abs_of_pos hY0] at h2
-  refine le_trans (mul_le_mul_of_nonneg_right ?_ hY0.le) h2
-  norm_num
 
 /-- A reduced argument within `2^-46` of the exact one keeps `2^-26`. -/
 theorem tail2_shift {X y t t' : ℝ} (hX : 0 < X) (ht : |t - t'| ≤ 1 / 2 ^ 46)
