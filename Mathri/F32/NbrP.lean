@@ -2,7 +2,7 @@
 The ends of a positive binary32 result, from `2^-149` to just below `2^128`, out of a binary64 kernel value
 `y` of known error, in round-to-nearest: `lo = (float)(y - w₁)` and `hi = (float)(y + w₂)`, for `w₁` and `w₂`
 a little less than half a binary32 unit of `y` (`nbrW`; below `2^-126` the unit stays `2^-149`). When the word
-of `hi` follows that of `lo`, the exact value is strictly between them (`nbr_enclX32P`). `nbrF32F` forms the
+of `hi` follows that of `lo`, the exact value is strictly between them (`nbr_enclX32C`). `nbrF32F` forms the
 ends with one FMA each (`nbr_enclX32F`).
 
 At a power of two, where the unit changes, `w₁` takes the unit of `y·(1 - 2^-25)` and `w₂` that of
@@ -435,7 +435,7 @@ private theorem ends_enclX {y A B : Binary64} {Y ε : ℝ} {i₁ i₂ : ℤ}
 
 /-- **The ends of a positive `y`** enclose strictly when they pass the test, for `y` within `ε·y` of `Y`,
 from `2^-149` to just below `2^128`. -/
-theorem nbr_enclX32P {y : Binary64} {Y ε : ℝ} (fy : F64.Fin64 y)
+theorem nbr_enclX32C {y : Binary64} {Y ε : ℝ} (fy : F64.Fin64 y)
     (hy1 : (2 : ℝ) ^ (-149 : ℤ) ≤ F64.val y) (hy2 : F64.val y ≤ (1 - 1 / 2 ^ 20) * 2 ^ (128 : ℤ))
     (hV : |F64.val y - Y| ≤ ε * F64.val y) (hε : ε ≤ 15 / 2 ^ 52)
     (h : nbrNext (nbrF32C y).1 (nbrF32C y).2) : EnclX (nbrF32C y).1 (nbrF32C y).2 Y := by
@@ -450,7 +450,7 @@ theorem nbr_enclX32P {y : Binary64} {Y ε : ℝ} (fy : F64.Fin64 y)
     have fl := F64.add_fin fy f2 k
     exact ⟨fl, F64.add_val fl⟩
 
-/-- `nbr_enclX32P` for the ends by FMA. -/
+/-- `nbr_enclX32C` for the ends by FMA. -/
 theorem nbr_enclX32F {y : Binary64} {Y ε : ℝ} (fy : F64.Fin64 y)
     (hy1 : (2 : ℝ) ^ (-149 : ℤ) ≤ F64.val y) (hy2 : F64.val y ≤ (1 - 1 / 2 ^ 20) * 2 ^ (128 : ℤ))
     (hV : |F64.val y - Y| ≤ ε * F64.val y) (hε : ε ≤ 15 / 2 ^ 52)
@@ -546,6 +546,6 @@ theorem nbrEnds_enclX (fma : Bool) {y : Binary64} {Y ε : ℝ} (fy : F64.Fin64 y
     EnclX (nbrEnds fma y).1 (nbrEnds fma y).2 Y :=
   match fma with
   | true => nbr_enclX32F fy hy1 hy2 hV hε h
-  | false => nbr_enclX32P fy hy1 hy2 hV hε h
+  | false => nbr_enclX32C fy hy1 hy2 hV hε h
 
 end Mathri.F32
