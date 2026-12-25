@@ -41,9 +41,9 @@ def RootnKOK (k : Exp [.u64, .f64] (.tup [.f64, .u64])) (p : ℤ) : Prop :=
     Close64 (k.evalP P0 (.cons n (.cons x .nil))).1 (rootR (val x) n.toInt) p
 
 theorem rootnP0_ok (hT : ddTabOK T = true) (hE : p0TabOK E = true) (hE' : ddExpOK E = true) {p : ℤ}
-    (hp : 0 ≤ p) : RootnKOK ((rootnRed T).p0 E) p :=
-  ⟨(rootnRed T).p0_nf E, fun x n hg h => by
-    have := Red.p0_spec (rootnRed_ok hT) hE hE' hp hg h
+    (hp : 0 ≤ p) (nf : Bool := false) : RootnKOK ((rootnRed T nf).p0 E nf) p :=
+  ⟨(rootnRed T nf).p0_nf E nf, fun x n hg h => by
+    have := Red.p0_spec nf (rootnRed_ok hT nf) hE hE' hp hg h
     rwa [rootnRed_X (pownG'_dom hg).2.1] at this⟩
 
 def rootnPN {k : Exp [.u64, .f64] (.tup [.f64, .u64])} {p : ℤ} (hk : RootnKOK k p)
@@ -69,18 +69,18 @@ def rootnPN {k : Exp [.u64, .f64] (.tup [.f64, .u64])} {p : ℤ} (hk : RootnKOK 
 
 variable (hT : ddTabOK T = true) (hE : p0TabOK E = true) (hE' : ddExpOK E = true)
 
-def rootnCR (name slowName thm : String) (C : CertifiedRootnCR) : CertifiedRootnCR where
-  fn := ⟨name, front1 pownG' ((rootnRed T).cr E) slowName C.fn.body⟩
+def rootnCR (name slowName thm : String) (C : CertifiedRootnCR) (nf : Bool := false) : CertifiedRootnCR where
+  fn := ⟨name, front1 pownG' ((rootnRed T nf).cr E nf) slowName C.fn.body⟩
   theorem_ := thm
   sound := by
-    have e : ∀ x n, Fn2ND.run ⟨name, front1 pownG' ((rootnRed T).cr E) slowName C.fn.body⟩ x n = _ :=
+    have e : ∀ x n, Fn2ND.run ⟨name, front1 pownG' ((rootnRed T nf).cr E nf) slowName C.fn.body⟩ x n = _ :=
       fun x n => front1_eval pownG' slowName _ C.fn.body _
-    have hf : ∀ x n, Fn2ND.fails ⟨name, front1 pownG' ((rootnRed T).cr E) slowName C.fn.body⟩ x n = _ :=
-      fun x n => front1_fails pownG' slowName rfl _ ((rootnRed T).cr_nf E) C.fn.body _
+    have hf : ∀ x n, Fn2ND.fails ⟨name, front1 pownG' ((rootnRed T nf).cr E nf) slowName C.fn.body⟩ x n = _ :=
+      fun x n => front1_fails pownG' slowName rfl _ ((rootnRed T nf).cr_nf E nf) C.fn.body _
     refine ⟨fun x n hd hF => ?_, rootnEnds_patch C.sound.2.1 fun x n => ?_, fun x n h1 h2 => ?_⟩
     · rw [hf] at hF; rw [e]
       split_ifs at hF ⊢ with h
-      · have := Red.cr_spec (rootnRed_ok hT) hE hE' h.1 h.2
+      · have := Red.cr_spec nf (rootnRed_ok hT nf) hE hE' h.1 h.2
         rwa [rootnRed_X (pownG'_dom h.1).2.1] at this
       · exact C.sound.1 x n hd hF
     · rw [e]; split_ifs with h
@@ -115,26 +115,26 @@ theorem exact1_dom {x : Binary64} {n : BitVec 64} (h : isOne x n = true) :
 theorem rootR_one {x : ℝ} (hx : 0 < x) : rootR x 1 = x := by
   unfold rootR; rw [ite_eq_right (not_lt.2 hx.le)]; norm_num
 
-def rootnIn (name slowName thm : String) (C : CertifiedRootnIn) : CertifiedRootnIn where
-  fn := ⟨name, exact1 (front2 pownG' ((rootnRed T).enc E) slowName C.fn.body)⟩
+def rootnIn (name slowName thm : String) (C : CertifiedRootnIn) (nf : Bool := false) : CertifiedRootnIn where
+  fn := ⟨name, exact1 (front2 pownG' ((rootnRed T nf).enc E nf) slowName C.fn.body)⟩
   theorem_ := thm
   sound := by
-    have e : ∀ x n, Exp.evalP P0 (exact1 (front2 pownG' ((rootnRed T).enc E) slowName C.fn.body))
+    have e : ∀ x n, Exp.evalP P0 (exact1 (front2 pownG' ((rootnRed T nf).enc E nf) slowName C.fn.body))
         (.cons n (.cons x .nil)) = if isOne x n = true then (x, x, ()) else _ :=
       fun x n => congrArg (fun z => if isOne x n = true then (x, x, ()) else z)
         (front2_eval pownG' slowName _ C.fn.body _)
-    have hf : ∀ x n, Fn2NDI.fails ⟨name, exact1 (front2 pownG' ((rootnRed T).enc E) slowName C.fn.body)⟩ x n =
+    have hf : ∀ x n, Fn2NDI.fails ⟨name, exact1 (front2 pownG' ((rootnRed T nf).enc E nf) slowName C.fn.body)⟩ x n =
         if isOne x n = true then false else _ := fun x n => by
-      have h : Fn2NDI.fails ⟨name, exact1 (front2 pownG' ((rootnRed T).enc E) slowName C.fn.body)⟩ x n =
-          if isOne x n = true then false else (front2 pownG' ((rootnRed T).enc E) slowName C.fn.body).failsP
+      have h : Fn2NDI.fails ⟨name, exact1 (front2 pownG' ((rootnRed T nf).enc E nf) slowName C.fn.body)⟩ x n =
+          if isOne x n = true then false else (front2 pownG' ((rootnRed T nf).enc E nf) slowName C.fn.body).failsP
             P0 (.cons n (.cons x .nil)) := by
         simp only [Fn2NDI.fails, exact1, Exp.failsP, Exp.evalP, Env.get, Bool.false_or, Bool.or_false, ite_self]
         rfl
-      rw [front2_fails pownG' slowName rfl _ ((rootnRed T).enc_nf E)] at h
+      rw [front2_fails pownG' slowName rfl _ ((rootnRed T nf).enc_nf E nf)] at h
       exact h
     obtain ⟨c1, c2, c3, c4⟩ := C.sound
     have ends : ∀ {g : Binary64 × Binary64 → Binary64}, RootnEnds64 (fun x n => g (C.fn.run x n)) →
-        RootnEnds64 (fun x n => g (Fn2NDI.run ⟨name, exact1 (front2 pownG' ((rootnRed T).enc E) slowName
+        RootnEnds64 (fun x n => g (Fn2NDI.run ⟨name, exact1 (front2 pownG' ((rootnRed T nf).enc E nf) slowName
           C.fn.body)⟩ x n)) := by
       intro g hc
       refine RootnEnds.patch hc nan_fin64 fun x n => ?_
@@ -151,7 +151,7 @@ def rootnIn (name slowName thm : String) (C : CertifiedRootnIn) : CertifiedRootn
       split_ifs at hF ⊢ with h1 h2
       · obtain ⟨fx, hp, h⟩ := exact1_dom h1
         rw [h, show (1#64).toInt = 1 from rfl, rootR_one hp]; exact enclX_self fx
-      · have := Red.enc_spec (rootnRed_ok hT) hE hE' h2.1 h2.2
+      · have := Red.enc_spec nf (rootnRed_ok hT nf) hE hE' h2.1 h2.2
         rwa [rootnRed_X (pownG'_dom h2.1).2.1] at this
       · exact c1 x n hd hF
     · rw [hf]; split_ifs <;> first | rfl | exact c4 x n h1 h2

@@ -179,9 +179,10 @@ open Mathri.Pow.F64.Fs in
 theorem th_far {y r s0 ll : Binary64} {L X : ℝ} (H : InL L r s0 ll) (fy : Fin64 y)
     (y1 : 1 / 2 ^ 70 ≤ |val y|) (y2 : |val y| ≤ 2 ^ 64) (hX : |X - val y * L| ≤ 1 / 2 ^ 90) :
     Fin64 (y * fsSh r s0) ∧ |X - val (y * fsSh r s0)| ≤ 1 / 127 * |val (y * fsSh r s0)| + 1 / 2 ^ 90 := by
-  obtain ⟨g1, -, -, s1, s2, l1, l2, l3, -⟩ := fsLog_spec H
+  obtain ⟨g1, -, -, s1, s2, l1, l2, l3, -⟩ := fsLog_spec false H
   generalize fsSh r s0 = sh at *
-  generalize fsLo r s0 ll = lo at *
+  rw [cL, ite_eq_right (by decide)] at l2
+  generalize fsLo false r s0 ll = lo at *
   have hy0 := abs_nonneg (val y)
   have hs0 := abs_nonneg (val sh)
   have m1 : |val y * val sh| = |val y| * |val sh| := abs_mul _ _

@@ -152,27 +152,69 @@ def pownPN {p : ℤ} (hk : PownKOK kn p) (name slowName thm : String) (C : Certi
 end PN
 
 include hT hE hE' in
-theorem powP0_ok {p : ℤ} (hp : 0 ≤ p) : PowKOK ((powRed T).p0 E) p :=
-  ⟨(powRed T).p0_nf E, fun x y hg h => by
-    have := Red.p0_spec (powRed_ok hT) hE hE' hp hg h
+theorem powP0_ok {p : ℤ} (hp : 0 ≤ p) (nf : Bool := false) : PowKOK ((powRed T nf).p0 E nf) p :=
+  ⟨(powRed T nf).p0_nf E nf, fun x y hg h => by
+    have := Red.p0_spec nf (powRed_ok hT nf) hE hE' hp hg h
     rwa [powRed_X (powG'_dom hg).2.1] at this⟩
 
 include hT hE hE' in
-theorem pownP0_ok {p : ℤ} (hp : 0 ≤ p) : PownKOK ((pownRed T).p0 E) p :=
-  ⟨(pownRed T).p0_nf E, fun x n hg h => by
-    have := Red.p0_spec (pownRed_ok hT) hE hE' hp hg h
+theorem pownP0_ok {p : ℤ} (hp : 0 ≤ p) (nf : Bool := false) : PownKOK ((pownRed T nf).p0 E nf) p :=
+  ⟨(pownRed T nf).p0_nf E nf, fun x n hg h => by
+    have := Red.p0_spec nf (pownRed_ok hT nf) hE hE' hp hg h
     rwa [pownRed_X (pownG'_dom hg).2.1] at this⟩
 
 /-! ## Correctly rounded -/
 
-def pownCR (name slowName thm : String) (C : CertifiedPownCR) : CertifiedPownCR where
-  fn := ⟨name, front1x pownGz is0 (.f64 0x3ff0000000000000) ((pownRed T).cr E) slowName C.fn.body⟩
+def powCR (name slowName thm : String) (C : CertifiedPowCR) (nf : Bool := false) : CertifiedPowCR where
+  fn := ⟨name, front1 powG' ((powRed T nf).cr E nf) slowName C.fn.body⟩
   theorem_ := thm
   sound := by
-    have e : ∀ x n, Fn2ND.run ⟨name, front1x pownGz is0 (.f64 0x3ff0000000000000) ((pownRed T).cr E) slowName
+    have e : ∀ x y, Fn2D.run ⟨name, front1 powG' ((powRed T nf).cr E nf) slowName C.fn.body⟩ x y = _ :=
+      fun x y => front1_eval powG' slowName _ C.fn.body _
+    have hf : ∀ x y, Fn2D.fails ⟨name, front1 powG' ((powRed T nf).cr E nf) slowName C.fn.body⟩ x y = _ :=
+      fun x y => front1_fails powG' slowName rfl _ ((powRed T nf).cr_nf E nf) C.fn.body _
+    refine ⟨fun x y hd hF => ?_, powEnds_patch C.sound.2.1 fun x y => ?_, fun x y hy => ?_⟩
+    · rw [hf] at hF; rw [e]
+      split_ifs at hF ⊢ with h
+      · have := Red.cr_spec nf (powRed_ok hT nf) hE hE' h.1 h.2
+        rwa [powRed_X (powG'_dom h.1).2.1] at this
+      · exact C.sound.1 x y hd hF
+    · rw [e]; split_ifs with h
+      · exact .inr (.inl h.1)
+      · exact .inl rfl
+    · rw [hf]; split_ifs
+      · rfl
+      · exact C.sound.2.2 x y hy
+
+def powrCR (name slowName thm : String) (C : CertifiedPowrCR) (nf : Bool := false) : CertifiedPowrCR where
+  fn := ⟨name, front1 powG' ((powRed T nf).cr E nf) slowName C.fn.body⟩
+  theorem_ := thm
+  sound := by
+    have e : ∀ x y, Fn2D.run ⟨name, front1 powG' ((powRed T nf).cr E nf) slowName C.fn.body⟩ x y = _ :=
+      fun x y => front1_eval powG' slowName _ C.fn.body _
+    have hf : ∀ x y, Fn2D.fails ⟨name, front1 powG' ((powRed T nf).cr E nf) slowName C.fn.body⟩ x y = _ :=
+      fun x y => front1_fails powG' slowName rfl _ ((powRed T nf).cr_nf E nf) C.fn.body _
+    refine ⟨fun x y hd hF => ?_, powrEnds_patch C.sound.2.1 fun x y => ?_, fun x y hy => ?_⟩
+    · rw [hf] at hF; rw [e]
+      split_ifs at hF ⊢ with h
+      · have := Red.cr_spec nf (powRed_ok hT nf) hE hE' h.1 h.2
+        rwa [powRed_X (powG'_dom h.1).2.1] at this
+      · exact C.sound.1 x y hd hF
+    · rw [e]; split_ifs with h
+      · exact .inr (.inl h.1)
+      · exact .inl rfl
+    · rw [hf]; split_ifs
+      · rfl
+      · exact C.sound.2.2 x y hy
+
+def pownCR (name slowName thm : String) (C : CertifiedPownCR) (nf : Bool := false) : CertifiedPownCR where
+  fn := ⟨name, front1x pownGz is0 (.f64 0x3ff0000000000000) ((pownRed T nf).cr E nf) slowName C.fn.body⟩
+  theorem_ := thm
+  sound := by
+    have e : ∀ x n, Fn2ND.run ⟨name, front1x pownGz is0 (.f64 0x3ff0000000000000) ((pownRed T nf).cr E nf) slowName
         C.fn.body⟩ x n = _ := fun x n => front1x_eval pownGz slowName _ _ _ C.fn.body _
-    have hf : ∀ x n, Fn2ND.fails ⟨name, front1x pownGz is0 (.f64 0x3ff0000000000000) ((pownRed T).cr E) slowName
-        C.fn.body⟩ x n = _ := fun x n => front1x_fails pownGz slowName rfl _ ((pownRed T).cr_nf E) is0 rfl _ rfl
+    have hf : ∀ x n, Fn2ND.fails ⟨name, front1x pownGz is0 (.f64 0x3ff0000000000000) ((pownRed T nf).cr E nf) slowName
+        C.fn.body⟩ x n = _ := fun x n => front1x_fails pownGz slowName rfl _ ((pownRed T nf).cr_nf E nf) is0 rfl _ rfl
           C.fn.body _
     refine ⟨fun x n fx hx hF => ?_, pownEnds_patch C.sound.2.1 fun x n => ?_, fun x n h1 h2 => ?_⟩
     · rw [hf] at hF; rw [e]
@@ -183,7 +225,7 @@ def pownCR (name slowName thm : String) (C : CertifiedPownCR) : CertifiedPownCR 
           have := roundAt_of_onGrid (onGrid_val one_fin.1)
           rw [one_fin.2] at this; exact this.symm
         · rw [abs_one]; exact one_lt_ovf
-      · have := Red.cr_spec (pownRed_ok hT) hE hE' (pownGz_of h.1 fun g => h1 ⟨h.1, decide_eq_true g⟩) h.2
+      · have := Red.cr_spec nf (pownRed_ok hT nf) hE hE' (pownGz_of h.1 fun g => h1 ⟨h.1, decide_eq_true g⟩) h.2
         rwa [pownRed_X (pownG'_dom (pownGz_of h.1 fun g => h1 ⟨h.1, decide_eq_true g⟩)).2.1] at this
       · exact C.sound.1 x n fx hx hF
     · rw [e]; split_ifs with h1 h
@@ -197,14 +239,14 @@ def pownCR (name slowName thm : String) (C : CertifiedPownCR) : CertifiedPownCR 
 
 /-! ## The interval versions -/
 
-def powIn (name slowName thm : String) (C : CertifiedPowIn) : CertifiedPowIn where
-  fn := ⟨name, front2q powG' ((powRed T).enc E) tinyG tinyIn slowName C.fn.body⟩
+def powIn (name slowName thm : String) (C : CertifiedPowIn) (nf : Bool := false) : CertifiedPowIn where
+  fn := ⟨name, front2q powG' ((powRed T nf).enc E nf) tinyG tinyIn slowName C.fn.body⟩
   theorem_ := thm
   sound := by
-    have e : ∀ x y, Exp.evalP P0 (front2q powG' ((powRed T).enc E) tinyG tinyIn slowName C.fn.body)
+    have e : ∀ x y, Exp.evalP P0 (front2q powG' ((powRed T nf).enc E nf) tinyG tinyIn slowName C.fn.body)
         (.cons y (.cons x .nil)) = _ := fun x y => front2q_eval powG' slowName _ _ _ C.fn.body _
-    have hf : ∀ x y, Fn2DI.fails ⟨name, front2q powG' ((powRed T).enc E) tinyG tinyIn slowName C.fn.body⟩ x y = _ :=
-      fun x y => front2q_fails powG' slowName rfl _ ((powRed T).enc_nf E) tinyG rfl _ rfl C.fn.body _
+    have hf : ∀ x y, Fn2DI.fails ⟨name, front2q powG' ((powRed T nf).enc E nf) tinyG tinyIn slowName C.fn.body⟩ x y = _ :=
+      fun x y => front2q_fails powG' slowName rfl _ ((powRed T nf).enc_nf E nf) tinyG rfl _ rfl C.fn.body _
     obtain ⟨c1, c2, c3, c4⟩ := C.sound
     refine ⟨fun x y hd hF => ?_, powEnds_patch c2 fun x y => ?_, powEnds_patch c3 fun x y => ?_,
       fun x y hy => ?_⟩
@@ -212,7 +254,7 @@ def powIn (name slowName thm : String) (C : CertifiedPowIn) : CertifiedPowIn whe
       unfold Fn2DI.run Exp.eval
       simp only [e]
       split_ifs at hF ⊢ with h h2
-      · have := Red.enc_spec (powRed_ok hT) hE hE' h.1 h.2
+      · have := Red.enc_spec nf (powRed_ok hT nf) hE hE' h.1 h.2
         rwa [powRed_X (powG'_dom h.1).2.1] at this
       · exact tiny_in h2.2
       · exact c1 x y hd hF
@@ -231,14 +273,14 @@ def powIn (name slowName thm : String) (C : CertifiedPowIn) : CertifiedPowIn whe
       · rfl
       · exact c4 x y hy
 
-def powrIn (name slowName thm : String) (C : CertifiedPowrIn) : CertifiedPowrIn where
-  fn := ⟨name, front2q powG' ((powRed T).enc E) tinyG tinyIn slowName C.fn.body⟩
+def powrIn (name slowName thm : String) (C : CertifiedPowrIn) (nf : Bool := false) : CertifiedPowrIn where
+  fn := ⟨name, front2q powG' ((powRed T nf).enc E nf) tinyG tinyIn slowName C.fn.body⟩
   theorem_ := thm
   sound := by
-    have e : ∀ x y, Exp.evalP P0 (front2q powG' ((powRed T).enc E) tinyG tinyIn slowName C.fn.body)
+    have e : ∀ x y, Exp.evalP P0 (front2q powG' ((powRed T nf).enc E nf) tinyG tinyIn slowName C.fn.body)
         (.cons y (.cons x .nil)) = _ := fun x y => front2q_eval powG' slowName _ _ _ C.fn.body _
-    have hf : ∀ x y, Fn2DI.fails ⟨name, front2q powG' ((powRed T).enc E) tinyG tinyIn slowName C.fn.body⟩ x y = _ :=
-      fun x y => front2q_fails powG' slowName rfl _ ((powRed T).enc_nf E) tinyG rfl _ rfl C.fn.body _
+    have hf : ∀ x y, Fn2DI.fails ⟨name, front2q powG' ((powRed T nf).enc E nf) tinyG tinyIn slowName C.fn.body⟩ x y = _ :=
+      fun x y => front2q_fails powG' slowName rfl _ ((powRed T nf).enc_nf E nf) tinyG rfl _ rfl C.fn.body _
     obtain ⟨c1, c2, c3, c4⟩ := C.sound
     refine ⟨fun x y hd hF => ?_, powrEnds_patch c2 fun x y => ?_, powrEnds_patch c3 fun x y => ?_,
       fun x y hy => ?_⟩
@@ -246,7 +288,7 @@ def powrIn (name slowName thm : String) (C : CertifiedPowrIn) : CertifiedPowrIn 
       unfold Fn2DI.run Exp.eval
       simp only [e]
       split_ifs at hF ⊢ with h h2
-      · have := Red.enc_spec (powRed_ok hT) hE hE' h.1 h.2
+      · have := Red.enc_spec nf (powRed_ok hT nf) hE hE' h.1 h.2
         rwa [powRed_X (powG'_dom h.1).2.1] at this
       · exact tiny_in h2.2
       · exact c1 x y hd hF
@@ -307,23 +349,23 @@ private theorem exact01_dom {x : Binary64} {n : BitVec 64} (h1 : n.toNat < 2)
   · exact .inl (BitVec.eq_of_toNat_eq h)
   · exact .inr (BitVec.eq_of_toNat_eq h)
 
-def pownIn (name slowName thm : String) (C : CertifiedPownIn) : CertifiedPownIn where
-  fn := ⟨name, exact01 slowName C.fn.body (front2 pownG' ((pownRed T).enc E) slowName C.fn.body)⟩
+def pownIn (name slowName thm : String) (C : CertifiedPownIn) (nf : Bool := false) : CertifiedPownIn where
+  fn := ⟨name, exact01 slowName C.fn.body (front2 pownG' ((pownRed T nf).enc E nf) slowName C.fn.body)⟩
   theorem_ := thm
   sound := by
-    have e : ∀ x n, Exp.evalP P0 (exact01 slowName C.fn.body (front2 pownG' ((pownRed T).enc E) slowName
+    have e : ∀ x n, Exp.evalP P0 (exact01 slowName C.fn.body (front2 pownG' ((pownRed T nf).enc E nf) slowName
         C.fn.body)) (.cons n (.cons x .nil)) = _ := fun x n => exact01_eval slowName C.fn.body _ x n
-    have hf : ∀ x n, Fn2NDI.fails ⟨name, exact01 slowName C.fn.body (front2 pownG' ((pownRed T).enc E)
+    have hf : ∀ x n, Fn2NDI.fails ⟨name, exact01 slowName C.fn.body (front2 pownG' ((pownRed T nf).enc E nf)
         slowName C.fn.body)⟩ x n = _ := fun x n => exact01_fails slowName C.fn.body _ x n
     simp only [front2_eval] at e
-    simp only [front2_fails pownG' slowName rfl _ ((pownRed T).enc_nf E)] at hf
+    simp only [front2_fails pownG' slowName rfl _ ((pownRed T nf).enc_nf E nf)] at hf
     have one : Fin64 (d64 0x3ff0000000000000) ∧ val (d64 0x3ff0000000000000) = 1 := by
       have := of_decodes (w := 0x3ff0000000000000) (q := 1) (by decide +kernel)
       exact ⟨this.1, by rw [this.2]; norm_num⟩
     obtain ⟨c1, c2, c3, c4⟩ := C.sound
     have ends : ∀ {g : Binary64 × Binary64 → Binary64}, (∀ a, g (a, a) = a) →
         PownEnds64 (fun x n => g (C.fn.run x n)) → PownEnds64 (fun x n => g (Fn2NDI.run ⟨name, exact01
-          slowName C.fn.body (front2 pownG' ((pownRed T).enc E) slowName C.fn.body)⟩ x n)) := by
+          slowName C.fn.body (front2 pownG' ((pownRed T nf).enc E nf) slowName C.fn.body)⟩ x n)) := by
       intro g hg hc
       have h0 : ∀ x : Binary64, g (C.fn.run x 0) = d64 0x3ff0000000000000 := hc.1
       refine PownEnds.patch hc nan_fin64 fun x n => ?_
@@ -349,7 +391,7 @@ def pownIn (name slowName thm : String) (C : CertifiedPownIn) : CertifiedPownIn 
         · exact absurd h h3
         · rw [h, show (1#64).toInt = 1 from rfl, zpow_one]; exact enclX_self fx
       · exact c1 x n fx hx hF
-      · have := Red.enc_spec (pownRed_ok hT) hE hE' h4.1 h4.2
+      · have := Red.enc_spec nf (pownRed_ok hT nf) hE hE' h4.1 h4.2
         rwa [pownRed_X (pownG'_dom h4.1).2.1] at this
       · exact c1 x n fx hx hF
     · rw [hf]; split_ifs <;> first | rfl | exact c4 x n h1 h2

@@ -25,7 +25,7 @@ open Mathri.IR Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryIntercha
 open Mathri.Log2 (wAdd)
 open Mathri.Exp2 (p0TabOK)
 open Mathri.Pow Mathri.Pow.F64 Mathri.Pow.F64.Fs Mathri.Pow.F64.Lite
-open Mathri.Pow.F64.Dd (ddIn ddIn_spec ddTabOK ddTab4OK ddExpOK tabAt wM1 wK kOf)
+open Mathri.Pow.F64.Dd (ddIn ddIn_spec ddTabOK ddTab4OK ddExpOK tabAt wM1 wK kOf rOf rOf_val)
 
 set_option exponentiation.threshold 2000
 
@@ -40,17 +40,6 @@ def cnR (nf full : Bool) (T : List (BitVec 64)) (x X t : Binary64) : Binary64 :=
     (if u >>> 45 = wOne then d64 0 else d64 wM1)
   if full then r + (if u >>> 45 = wOne then d64 0 else t) * (ExecFloat.Binary.ofNatBits
     (T.getD ((i.setWidth 32).toNat % T.length) 0 - e + 0x4000000000000000#64).toNat : Binary64) else r
-
-/-- `z'·R + c` on `[c, z', z, o, e, i, …]`. -/
-def cnrIR (nf : Bool) (T : List (BitVec 64)) {Γ : List Ty} :
-    Exp (.f64 :: .f64 :: .f64 :: .u64 :: .u64 :: .u64 :: Γ) .f64 := match nf with
-  | false => .fma64 (v# 1) (.ofBits64 (.table T (.trunc (v# 5)))) (v# 0)
-  | true => .let_ (.ofBits64 (.table T (.trunc (v# 5)))) (spRIR true (.succ (.succ .zero)) .zero (v# 1))
-
-theorem cnrIR_eval (nf : Bool) (T : List (BitVec 64)) {Γ : List Ty} (c z' z : Binary64) (o e i : BitVec 64)
-    (ρ : Env Γ) : (cnrIR nf T).evalP P0 (.cons c (.cons z' (.cons z (.cons o (.cons e (.cons i ρ)))))) =
-      spR nf z' (tabAt T i) c := by
-  cases nf <;> rfl
 
 /-- The program for `(y, r, s)` on `[n, x]`. -/
 def cnLIR (nf full : Bool) (T : List (BitVec 64)) : Exp [.u64, .f64] (.tup [.f64, .f64, .f64]) :=
@@ -70,7 +59,7 @@ def cnLIR (nf full : Bool) (T : List (BitVec 64)) : Exp [.u64, .f64] (.tup [.f64
   (.let_ (.ite (.eq (v# 1) (.word wOne)) (v# 11) (v# 0))
   (.let_ (.ite (.eq (v# 2) (.word wOne)) (.f64 0) (.f64 wM1))
   -- r: [c, z', z, o, e, i, u, ix, t, bb, X, y, n, x]
-  (.let_ (cnrIR nf T)
+  (.let_ (spLIR nf (.ofBits64 (.table T (.trunc (v# 5)))) (.succ .zero) .zero)
   -- [r, c, z', z, o, e, i, u, ix, t, bb, X, y, n, x]
   (.tcons (v# 12) (.tcons (if full then .add64 (v# 0) (.mul64 (.ite (.eq (v# 4) (.word wOne)) (.f64 0) (v# 9))
       (.ofBits64 (.iadd (.isub (.table T (.trunc (v# 6))) (v# 5)) (.word 0x4000000000000000#64)))) else (v# 0))
@@ -80,7 +69,7 @@ def cnLIR (nf full : Bool) (T : List (BitVec 64)) : Exp [.u64, .f64] (.tup [.f64
 theorem cnLIR_eval (nf full : Bool) (T : List (BitVec 64)) (x : Binary64) (n : BitVec 64) :
     (cnLIR nf full T).evalP P0 (.cons n (.cons x .nil)) = (cvt64F n,
       cnR nf full T x (t2s (d64 w1) x).1 (t2s (d64 w1) x).2, sOf T (t2s (d64 w1) x).1, ()) := by
-  cases full <;> simp only [cnLIR, cnrIR_eval, Bool.false_eq_true, ↓reduceIte, Exp.evalP, Env.get, decide_eq_true_eq] <;> rfl
+  cases full <;> simp only [cnLIR, spLIR_eval, Bool.false_eq_true, ↓reduceIte, Exp.evalP, Env.get, decide_eq_true_eq] <;> rfl
 
 /-- `cnG` without its bound of `|n|`: these kernels leave room for the rounding of `n`. -/
 def cnGL : Exp [.u64, .f64] .bool :=

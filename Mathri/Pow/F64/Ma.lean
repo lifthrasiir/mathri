@@ -49,22 +49,30 @@ private theorem weaken300 {a z : ℝ} (h : |a| ≤ u * |z| + η) :
   exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
 
 /-- `ma` with one rounding or two. -/
-theorem ma_err (nf : Bool) {a b c : Binary64} {A B C : ℝ} (fa : Fin64 a) (fb : Fin64 b) (fc : Fin64 c)
-    (hA : |val a| ≤ A) (hB : |val b| ≤ B) (hC : |val c| ≤ C) (h : A * B + C ≤ 2 ^ 60) :
+theorem ma_err' (nf : Bool) {a b c : Binary64} {A C : ℝ} (fa : Fin64 a) (fb : Fin64 b) (fc : Fin64 c)
+    (hA : |val a * val b| ≤ A) (hC : |val c| ≤ C) (h : A + C ≤ 2 ^ 60) :
     Fin64 (ma nf a b c) ∧ |val (ma nf a b c) - (val a * val b + val c)| ≤
       1 / 9007199254740992 * |val a * val b + val c| + xtr nf |val a * val b| + 3 / 2 ^ 300 := by
   have m0 := abs_nonneg (val a * val b)
   have c0 := (abs_nonneg _).trans hC
-  have mb := pm hA hB
+  have big : (2 : ℝ) ^ 60 * 4 ≤ 2 ^ (1023 : ℤ) := by
+    rw [show (2 : ℝ) ^ 60 * 4 = 2 ^ (62 : ℤ) by norm_num]; exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
+  have ab := abs_add_le (val a * val b) (val c)
   cases nf
-  · obtain ⟨f, e, -⟩ := rn_fma fa fb fc hA hB hC (h.trans (by norm_num))
+  · have f := fma_fin fa fb fc (ab.trans (by linarith only [hA, hC, h, big]))
+    have e := roundAt_err (val a * val b + val c)
+    rw [← fma_val f] at e
     refine ⟨f, (weaken300 e).trans ?_⟩
     rw [xtr, ite_eq_right (by decide)]
     linarith only []
-  · obtain ⟨f1, e1, -⟩ := rn_mul fa fb hA hB (by linarith only [h, c0])
+  · have f1 := mul_fin fa fb (hA.trans (by linarith only [h, c0, big]))
+    have e1 := roundAt_err (val a * val b)
+    rw [← mul_val f1] at e1
     have e1 := weaken300 e1
     have b1 := abs_le_of_sub e1
-    obtain ⟨f2, e2, -⟩ := rn_add f1 fc (le_refl |val (a * b)|) hC (by linarith only [b1, mb, h, c0])
+    have f2 := add_fin f1 fc ((abs_add_le _ _).trans (by linarith only [b1, hA, hC, h, c0, big]))
+    have e2 := roundAt_err (val (a * b) + val c)
+    rw [← add_val f2] at e2
     have e2 := weaken300 e2
     refine ⟨f2, ?_⟩
     have t := abs_add_le (val (a * b + c) - (val (a * b) + val c)) (val (a * b) - val a * val b)
@@ -75,6 +83,12 @@ theorem ma_err (nf : Bool) {a b c : Binary64} {A B C : ℝ} (fa : Fin64 a) (fb :
     change |val (a * b + c) - _| ≤ _
     rw [xtr, ite_eq_left rfl]
     linarith only [t, q, e1, e2, m0]
+
+theorem ma_err (nf : Bool) {a b c : Binary64} {A B C : ℝ} (fa : Fin64 a) (fb : Fin64 b) (fc : Fin64 c)
+    (hA : |val a| ≤ A) (hB : |val b| ≤ B) (hC : |val c| ≤ C) (h : A * B + C ≤ 2 ^ 60) :
+    Fin64 (ma nf a b c) ∧ |val (ma nf a b c) - (val a * val b + val c)| ≤
+      1 / 9007199254740992 * |val a * val b + val c| + xtr nf |val a * val b| + 3 / 2 ^ 300 :=
+  ma_err' nf fa fb fc (pm hA hB) hC h
 
 /-! ## `z·R + c` -/
 
@@ -106,6 +120,15 @@ theorem and_mask {m : BitVec 64} {k : ℕ} (hm : ∀ i : Fin 64, m.getLsbD i = d
   by_cases h : k ≤ i
   · rw [show k + (i - k) = i by omega]; simp [h, hi]
   · simp [h, hi]
+
+/-- With a program for `R`; `z` and `c` are variables. -/
+def spLIR (nf : Bool) {Γ : List Ty} (R : Exp Γ .f64) (z c : Var Γ .f64) : Exp Γ .f64 := match nf with
+  | false => .fma64 (.var z) R (.var c)
+  | true => .let_ R (spRIR true (.succ z) .zero (.var (.succ c)))
+
+theorem spLIR_eval (nf : Bool) {pool : Nat → Binary32} {Γ : List Ty} (R : Exp Γ .f64) (z c : Var Γ .f64) (ρ : Env Γ) :
+    (spLIR nf R z c).evalP pool ρ = spR nf (ρ.get z) (R.evalP pool ρ) (ρ.get c) := by
+  cases nf <;> rfl
 
 private theorem hi26_spec {z : Binary64} (fz : Fin64 z) (h : (2 : ℝ) ^ (-1022 : ℤ) ≤ |val z|) :
     ∃ Mh Ml k : ℤ, |Mh| < 2 ^ 26 ∧ |Ml| < 2 ^ 27 ∧ -1074 ≤ k ∧ Fin64 (hi26 z) ∧

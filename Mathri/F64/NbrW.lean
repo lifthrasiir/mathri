@@ -41,7 +41,7 @@ private theorem nbrW_eq (t s e : Binary64) : nbrW t s e = ExecFloat.Binary.fma t
   rw [toNatBits_ofNatBits64 _ (BitVec.isLt _), BitVec.ofNat_toNat, BitVec.setWidth_eq]
 
 /-- The binary64 of `nbrD t s` is `t` or the one below it: what the binade of the one says of the other. -/
-private theorem nbrD_spec {t s : Binary64} (ft : Fin64 t) (ht : (2 : ℝ) ^ (-899 : ℤ) ≤ val t) :
+theorem nbrD_spec {t s : Binary64} (ft : Fin64 t) (ht : (2 : ℝ) ^ (-899 : ℤ) ≤ val t) :
     Fin64 (ExecFloat.Binary.ofNatBits (nbrD t s).toNat : Binary64) ∧
       (2 : ℝ) ^ (-900 : ℤ) ≤ val (ExecFloat.Binary.ofNatBits (nbrD t s).toNat : Binary64) ∧
       val (ExecFloat.Binary.ofNatBits (nbrD t s).toNat : Binary64) ≤ val t ∧
@@ -137,6 +137,31 @@ theorem nbrW_spec {t s e : Binary64} (ft : Fin64 t) (fe : Fin64 e) (ht' : (2 : �
   · show val (ExecFloat.Binary.fma t (-e) (nbrHalf 0x0350000000000001#64 t')) + _ ≤ _
     linarith only [e3, z2, hη, hi, i1, t0]
 
+/-- The test on the ends `RN(A)` and `RN(B)`, `A` and `B` within `δ·t` of `t + t·q ∓ w`. -/
+theorem nbr_of_ends {t lo hi : Binary64} {Y ε δ v w A B : ℝ} {i : ℤ} (ht1 : (2 : ℝ) ^ (-900 : ℤ) ≤ val t)
+    (w1 : 3 / 4 * 2 ^ i ≤ w) (hV : |v + val t - Y| ≤ ε * val t) (w2 : w + (ε + δ) * val t < 2 ^ i)
+    (fl : Fin64 lo) (vl : val lo = Model.roundAt fmt A) (hA : |A - (v + val t + -w)| ≤ δ * val t)
+    (hl : val t / 4 ≤ val lo) (fh : Fin64 hi) (vh : val hi = Model.roundAt fmt B)
+    (hB : |B - (v + val t + w)| ≤ δ * val t) (h : nbrOK lo hi) : EnclX lo hi Y := by
+  have ht0 : 0 < val t := (two_zpow_pos _).trans_le ht1
+  have hi' := two_zpow_pos i
+  have hl0 : 0 < val lo := by linarith only [hl, ht0]
+  obtain ⟨-, w1'⟩ := word_pos fl hl0
+  have hn : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits lo := by
+    by_contra hc
+    have h1 := abs_val_lt_of_word (x := lo) (by omega)
+    rw [abs_of_pos hl0] at h1
+    have h2 : (2 : ℝ) ^ (-1022 : ℤ) * 4 ≤ 2 ^ (-900 : ℤ) := by
+      rw [show (-900 : ℤ) = -1022 + 122 by norm_num, zpow_add₀ (by norm_num)]
+      exact mul_le_mul_of_nonneg_left (by norm_num) (two_zpow_pos _).le
+    linarith only [h1, h2, hl, ht1]
+  have e1 : w = 2 ^ i * (1 - (1 - w / 2 ^ i)) := by field_simp; ring
+  have e2 : (1 - w / 2 ^ i) * 2 ^ i = 2 ^ i - w := by field_simp
+  refine (nbr_core (δ := 1 - w / 2 ^ i) fl fh hn (by omega) h vl vh
+    (by rwa [sub_eq_add_neg]) hB e1 ?_ hV (by rw [e2]; linarith only [w2])).1
+  have := (le_div_iff₀ hi').2 w1
+  linarith only [this]
+
 /-- **The test** encloses strictly, for `t + t·q` within `ε·t` of `Y`. -/
 theorem nbr_tqw {t q w : Binary64} {Y ε κ : ℝ} {i : ℤ} (ft : Fin64 t) (fq : Fin64 q) (fw : Fin64 w)
     (ht1 : (2 : ℝ) ^ (-900 : ℤ) ≤ val t) (ht2 : val t ≤ 2 ^ (1001 : ℤ)) (hκ : κ ≤ 1 / 2)
@@ -159,21 +184,6 @@ theorem nbr_tqw {t q w : Binary64} {Y ε κ : ℝ} {i : ℤ} (ft : Fin64 t) (fq 
   rw [val_neg fw] at hA
   unfold nbrTQW at h ⊢
   dsimp only at h ⊢
-  have hl0 : 0 < val (t + ExecFloat.Binary.fma t q (-w)) := by linarith only [hl, ht0]
-  obtain ⟨-, w1'⟩ := word_pos fl hl0
-  have hn : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits (t + ExecFloat.Binary.fma t q (-w)) := by
-    by_contra hc
-    have h1 := abs_val_lt_of_word (x := t + ExecFloat.Binary.fma t q (-w)) (by omega)
-    rw [abs_of_pos hl0] at h1
-    have h2 : (2 : ℝ) ^ (-1022 : ℤ) * 4 ≤ 2 ^ (-900 : ℤ) := by
-      rw [show (-900 : ℤ) = -1022 + 122 by norm_num, zpow_add₀ (by norm_num)]
-      exact mul_le_mul_of_nonneg_left (by norm_num) (two_zpow_pos _).le
-    linarith only [h1, h2, hl, ht1]
-  have e1 : val w = 2 ^ i * (1 - (1 - val w / 2 ^ i)) := by field_simp; ring
-  have e2 : (1 - val w / 2 ^ i) * 2 ^ i = 2 ^ i - val w := by field_simp
-  refine (nbr_core (δ := 1 - val w / 2 ^ i) fl fh hn (by omega) h vl vh
-    (by rwa [sub_eq_add_neg]) hB e1 ?_ hV (by rw [e2]; linarith only [w2])).1
-  have := (le_div_iff₀ hi).2 w1
-  linarith only [this]
+  exact nbr_of_ends ht1 w1 hV w2 fl vl hA hl fh vh hB h
 
 end Mathri.F64

@@ -4,7 +4,7 @@ The kernel of the fast paths of the binary64 powers (`Mathri.Pow.F64.Fs`), for a
 next to `y·L`, wherever the range test `fsRangeW` on `th` and `tl` passes.
 
 * `fk_parts`: the scaled table entry `T`, `Tt`, and `rr`, what `fsq_spec` asks for;
-* `fk_spec`: with `q = fsq rr tl Tt`, `ε` at most `7.8·2^-53·|tl| + 1.5·2^-62`;
+* `fk_spec`: with `q = fsq nf rr tl Tt`, `ε` at most `kE nf |tl| + 2^-88`;
 * `fk0_spec`: with `q = fsq0 rr tl Tt`, one operation less, `ε` at most `2^-55` (for `p0`).
 -/
 module
@@ -15,7 +15,7 @@ public import Mathri.Pow.F64.CR.DdTable
 public import Mathri.Exp2.F64.P0.Table
 import Mathri.Pow.F64.CR.DdRed
 import Mathri.Pow.F64.CR.FastMul
-import Mathri.Pow.F64.CR.FastExp
+public import Mathri.Pow.F64.CR.FastExp
 import Mathri.Exp2.F64.P1.Spec
 import Mathri.F64.Abs
 import Mathri.F64.Scale
@@ -167,22 +167,22 @@ structure Ker (X κ : ℝ) (T q : Binary64) : Prop where
   hV : |(2 : ℝ) ^ X - val T * (1 + val q)| ≤ val T * κ
 
 /-- The index `n`, and what does not depend on `T`. -/
-theorem fk_idx {y r s0 ll : Binary64} {L X : ℝ} (H : InL L r s0 ll) (fy : Fin64 y) (y1 : 1 / 2 ^ 70 ≤ |val y|)
+theorem fk_idx (nf : Bool) {y r s0 ll : Binary64} {L X : ℝ} (H : InL L r s0 ll) (fy : Fin64 y) (y1 : 1 / 2 ^ 70 ≤ |val y|)
     (y2 : |val y| ≤ 2 ^ 64) (hX : |X - val y * L| ≤ 1 / 2 ^ 90)
-    (a1 : |val (y * fsSh r s0)| < 1090) (a2 : |val (fsTl y (fsSh r s0) (fsLo r s0 ll))| < 1 / 64)
+    (a1 : |val (y * fsSh r s0)| < 1090) (a2 : |val (fsTl nf y (fsSh r s0) (fsLo nf r s0 ll))| < 1 / 64)
     (fP : Fin64 (y * fsSh r s0)) :
-    let v := fsV y (fsM r s0)
+    let v := fsV nf y (fsM nf r s0)
     let rr := y * fsSh r s0 - (v - d64 Exp2.wSH44)
-    let tl := fsTl y (fsSh r s0) (fsLo r s0 ll)
+    let tl := fsTl nf y (fsSh r s0) (fsLo nf r s0 ll)
     ∃ n : ℤ, (ExecFloat.Binary.toNatBits v : ℤ) % 4503599627370496 = 2251799813685248 + n ∧ Fin64 rr ∧ Fin64 tl ∧
       |val rr - (val (y * fsSh r s0) - n / 256)| ≤
         1 / 9007199254740992 * |val (y * fsSh r s0) - n / 256| + 1 / 2 ^ 200 ∧
       |val (y * fsSh r s0) - n / 256 + val tl| ≤ 1 / 501 ∧
-      |X - n / 256 - (val (y * fsSh r s0) - n / 256 + val tl)| ≤ 605 / 100 / 2 ^ 53 * |val tl| + 1 / 2 ^ 68 := by
+      |X - n / 256 - (val (y * fsSh r s0) - n / 256 + val tl)| ≤ cM nf / 2 ^ 53 * |val tl| + 1 / 2 ^ 68 := by
   intro v rr tl
-  obtain ⟨g1, g2, g3, s1, s2, l1, l2, l3, l4⟩ := fsLog_spec H
+  obtain ⟨g1, g2, g3, s1, s2, l1, l2, l3, l4⟩ := fsLog_spec nf H
   obtain ⟨ft, fv, m1, n, c2, c3, c4⟩ :=
-    fsMul_spec' fy g1 g2 g3 y1 y2 s1 s2 l1 l2 l3 l4 hX a1 a2
+    fsMul_spec' nf fy g1 g2 g3 y1 y2 s1 s2 l1 l2 l3 l4 hX a1 a2
   obtain ⟨fS, vS⟩ := wSH_spec
   have hn1 : |(n : ℝ) / 256| ≤ 1091 := by
     have t1 := abs_sub (val (y * fsSh r s0)) (val (y * fsSh r s0) - n / 256 + val tl)
@@ -212,7 +212,7 @@ theorem fk_idx {y r s0 ll : Binary64} {L X : ℝ} (H : InL L r s0 ll) (fy : Fin6
 /-- `T·(1 + q)` against `2^(X + k)`, for the entry `T` of `N + k`. -/
 theorem fk_up {X N k Tt d tl q κ : ℝ} {T : Binary64} (t0 : 0 < val T)
     (t3 : |val T * (1 + Tt) - (2 : ℝ) ^ (N + k)| ≤ val T / 2 ^ 89) (a2 : |tl| < 1 / 64) (c3 : |d + tl| ≤ 1 / 501)
-    (m1 : |X - N - (d + tl)| ≤ 605 / 100 / 2 ^ 53 * |tl| + 1 / 2 ^ 68)
+    (m1 : |X - N - (d + tl)| ≤ 811 / 100 / 2 ^ 53 * |tl| + 1 / 2 ^ 68)
     (q2 : |q - ((1 + Tt) * (2 : ℝ) ^ (X - N) - 1)| ≤ κ) :
     |(2 : ℝ) ^ (X + k) - val T * (1 + q)| ≤ val T * (κ + 1 / 2 ^ 88) := by
   have eX : (2 : ℝ) ^ (X + k) = (2 : ℝ) ^ (N + k) * (2 : ℝ) ^ (X - N) := by
@@ -236,26 +236,26 @@ theorem fk_up {X N k Tt d tl q κ : ℝ} {T : Binary64} (t0 : 0 < val T)
     rw [eX]; ring, abs_neg] at d
   linarith only [a, b, c, d]
 
-theorem fk_parts {E : List (BitVec 64)} (hE : p0TabOK E = true) (hE' : ddExpOK E = true)
+theorem fk_parts (nf : Bool) {E : List (BitVec 64)} (hE : p0TabOK E = true) (hE' : ddExpOK E = true)
     {y r s0 ll : Binary64} {L X : ℝ} (H : InL L r s0 ll) (fy : Fin64 y) (y1 : 1 / 2 ^ 70 ≤ |val y|)
     (y2 : |val y| ≤ 2 ^ 64) (hX : |X - val y * L| ≤ 1 / 2 ^ 90)
-    (a1 : |val (y * fsSh r s0)| < 1020) (a2 : |val (fsTl y (fsSh r s0) (fsLo r s0 ll))| < 1 / 64)
+    (a1 : |val (y * fsSh r s0)| < 1020) (a2 : |val (fsTl nf y (fsSh r s0) (fsLo nf r s0 ll))| < 1 / 64)
     (fP : Fin64 (y * fsSh r s0)) :
-    let v := fsV y (fsM r s0)
+    let v := fsV nf y (fsM nf r s0)
     let T := fsT (fsExp E) v
     let Tt := fsTt (fsExp E) v
     let rr := y * fsSh r s0 - (v - d64 Exp2.wSH44)
-    let tl := fsTl y (fsSh r s0) (fsLo r s0 ll)
+    let tl := fsTl nf y (fsSh r s0) (fsLo nf r s0 ll)
     ∃ N : ℝ, Fin64 rr ∧ Fin64 tl ∧ Fin64 Tt ∧ |val Tt| ≤ 1 / 2 ^ 53 ∧ Fin64 T ∧ 0 < val T ∧
       val T ≤ 2 ^ (1022 : ℤ) ∧
       |val rr - (val (y * fsSh r s0) - N)| ≤
         1 / 9007199254740992 * |val (y * fsSh r s0) - N| + 1 / 2 ^ 200 ∧
       |val (y * fsSh r s0) - N + val tl| ≤ 1 / 501 ∧
-      |X - N - (val (y * fsSh r s0) - N + val tl)| ≤ 605 / 100 / 2 ^ 53 * |val tl| + 1 / 2 ^ 68 ∧
+      |X - N - (val (y * fsSh r s0) - N + val tl)| ≤ cM nf / 2 ^ 53 * |val tl| + 1 / 2 ^ 68 ∧
       ∀ q κ : ℝ, |q - ((1 + val Tt) * (2 : ℝ) ^ (X - N) - 1)| ≤ κ →
         |(2 : ℝ) ^ X - val T * (1 + q)| ≤ val T * (κ + 1 / 2 ^ 88) := by
   intro v T Tt rr tl
-  obtain ⟨n, c4, fr, ft, er, c3, m1⟩ := fk_idx H fy y1 y2 hX (a1.trans (by norm_num)) a2 fP
+  obtain ⟨n, c4, fr, ft, er, c3, m1⟩ := fk_idx nf H fy y1 y2 hX (a1.trans (by norm_num)) a2 fP
   have c1 : |n| ≤ 261376 := by
     have t1 := abs_sub (val (y * fsSh r s0)) (val (y * fsSh r s0) - n / 256 + val tl)
     have t2 := abs_sub (val (y * fsSh r s0) - (val (y * fsSh r s0) - n / 256 + val tl)) (-val tl)
@@ -265,46 +265,51 @@ theorem fk_parts {E : List (BitVec 64)} (hE : p0TabOK E = true) (hE' : ddExpOK E
     rw [← Int.cast_abs] at this; exact_mod_cast this
   obtain ⟨fT, fTt, t0, t1, t2, t3⟩ := fsT_spec hE hE' c1 c4
   refine ⟨n / 256, fr, ft, fTt, t2, fT, t0, t1, er, c3, m1, fun q κ q2 => ?_⟩
-  have := fk_up (k := 0) t0 (by rw [add_zero]; exact t3) a2 c3 m1 q2
+  have := fk_up (k := 0) t0 (by rw [add_zero]; exact t3) a2 c3 (m1.trans (cM_le nf (abs_nonneg _))) q2
   rwa [add_zero] at this
 
 /-- `|X|` from the range test. -/
-theorem fk_X {y r s0 ll : Binary64} {L X : ℝ} (H : InL L r s0 ll) (fy : Fin64 y)
+theorem fk_X (nf : Bool) {y r s0 ll : Binary64} {L X : ℝ} (H : InL L r s0 ll) (fy : Fin64 y)
     (y1 : 1 / 2 ^ 70 ≤ |val y|) (y2 : |val y| ≤ 2 ^ 64) (hX : |X - val y * L| ≤ 1 / 2 ^ 90)
-    (a1 : |val (y * fsSh r s0)| < 1020) (a2 : |val (fsTl y (fsSh r s0) (fsLo r s0 ll))| < 1 / 64) :
+    (a1 : |val (y * fsSh r s0)| < 1020) (a2 : |val (fsTl nf y (fsSh r s0) (fsLo nf r s0 ll))| < 1 / 64) :
     |X| ≤ |val (y * fsSh r s0)| + 1 / 32 := by
-  obtain ⟨g1, g2, g3, s1, s2, l1, l2, l3, l4⟩ := fsLog_spec H
-  obtain ⟨-, -, m1, -⟩ := fsMul_spec' fy g1 g2 g3 y1 y2 s1 s2 l1 l2 l3 l4 hX (a1.trans (by norm_num)) a2
-  have b := abs_sub (val (y * fsSh r s0) + val (fsTl y (fsSh r s0) (fsLo r s0 ll)))
-    (val (y * fsSh r s0) + val (fsTl y (fsSh r s0) (fsLo r s0 ll)) - X)
+  obtain ⟨g1, g2, g3, s1, s2, l1, l2, l3, l4⟩ := fsLog_spec nf H
+  obtain ⟨-, -, m1, -⟩ := fsMul_spec' nf fy g1 g2 g3 y1 y2 s1 s2 l1 l2 l3 l4 hX (a1.trans (by norm_num)) a2
+  have b := abs_sub (val (y * fsSh r s0) + val (fsTl nf y (fsSh r s0) (fsLo nf r s0 ll)))
+    (val (y * fsSh r s0) + val (fsTl nf y (fsSh r s0) (fsLo nf r s0 ll)) - X)
   rw [sub_sub_cancel] at b
-  linarith only [b, abs_add_le (val (y * fsSh r s0)) (val (fsTl y (fsSh r s0) (fsLo r s0 ll))), a2, m1]
+  linarith only [b, abs_add_le (val (y * fsSh r s0)) (val (fsTl nf y (fsSh r s0) (fsLo nf r s0 ll))), a2,
+    m1.trans (cM_le nf (abs_nonneg _))]
 
 /-- **The kernel.** -/
-theorem fk_spec {E : List (BitVec 64)} (hE : p0TabOK E = true) (hE' : ddExpOK E = true)
+theorem fk_spec (nf : Bool) {E : List (BitVec 64)} (hE : p0TabOK E = true) (hE' : ddExpOK E = true)
     {y r s0 ll : Binary64} {L X : ℝ} (H : InL L r s0 ll) (fy : Fin64 y) (y1 : 1 / 2 ^ 70 ≤ |val y|)
     (y2 : |val y| ≤ 2 ^ 64) (hX : |X - val y * L| ≤ 1 / 2 ^ 90) (fP : Fin64 (y * fsSh r s0))
-    (a1 : |val (y * fsSh r s0)| < 1020) (a2 : |val (fsTl y (fsSh r s0) (fsLo r s0 ll))| < 1 / 64) :
-    Ker X (78 / 10 / 2 ^ 53 * |val (fsTl y (fsSh r s0) (fsLo r s0 ll))| + 149 / 100 / 2 ^ 62 + 1 / 2 ^ 88)
-      (fsT (fsExp E) (fsV y (fsM r s0)))
-      (fsq (y * fsSh r s0 - (fsV y (fsM r s0) - d64 Exp2.wSH44)) (fsTl y (fsSh r s0) (fsLo r s0 ll))
-        (fsTt (fsExp E) (fsV y (fsM r s0)))) := by
-  obtain ⟨N, fr, ft, fTt, t2, fT, t0, t1, er, c3, hts, hq⟩ := fk_parts hE hE' H fy y1 y2 hX a1 a2 fP
-  obtain ⟨fq, q1, q2⟩ := fsq_spec fr ft fTt er c3 a2.le t2 hts
+    (a1 : |val (y * fsSh r s0)| < 1020) (a2 : |val (fsTl nf y (fsSh r s0) (fsLo nf r s0 ll))| < 1 / 64) :
+    Ker X (kE nf |val (fsTl nf y (fsSh r s0) (fsLo nf r s0 ll))| + 1 / 2 ^ 88)
+      (fsT (fsExp E) (fsV nf y (fsM nf r s0)))
+      (fsq nf (y * fsSh r s0 - (fsV nf y (fsM nf r s0) - d64 Exp2.wSH44)) (fsTl nf y (fsSh r s0) (fsLo nf r s0 ll))
+        (fsTt (fsExp E) (fsV nf y (fsM nf r s0)))) := by
+  obtain ⟨N, fr, ft, fTt, t2, fT, t0, t1, er, c3, hts, hq⟩ := fk_parts nf hE hE' H fy y1 y2 hX a1 a2 fP
+  obtain ⟨fq, q1, q2⟩ := fsq_spec nf fr ft fTt er c3 a2.le t2 hts
   exact ⟨fT, fq, t0, t1, q1, hq _ _ q2⟩
 
+private theorem kE_small (nf : Bool) {t : ℝ} (ht : t ≤ 1 / 64) :
+    kE nf t + 7 / 2 ^ 62 + 1 / 2 ^ 88 ≤ 1 / 2 ^ 55 - 1 / 2 ^ 61 := by
+  unfold kE; split_ifs <;> linarith only [ht]
+
 /-- **The kernel, with the shorter `fsq0`.** -/
-theorem fk0_spec {E : List (BitVec 64)} (hE : p0TabOK E = true) (hE' : ddExpOK E = true)
+theorem fk0_spec (nf : Bool) {E : List (BitVec 64)} (hE : p0TabOK E = true) (hE' : ddExpOK E = true)
     {y r s0 ll : Binary64} {L X : ℝ} (H : InL L r s0 ll) (fy : Fin64 y) (y1 : 1 / 2 ^ 70 ≤ |val y|)
     (y2 : |val y| ≤ 2 ^ 64) (hX : |X - val y * L| ≤ 1 / 2 ^ 90) (fP : Fin64 (y * fsSh r s0))
-    (a1 : |val (y * fsSh r s0)| < 1020) (a2 : |val (fsTl y (fsSh r s0) (fsLo r s0 ll))| < 1 / 64) :
-    Ker X (1 / 2 ^ 55) (fsT (fsExp E) (fsV y (fsM r s0)))
-      (fsq0 (y * fsSh r s0 - (fsV y (fsM r s0) - d64 Exp2.wSH44)) (fsTl y (fsSh r s0) (fsLo r s0 ll))
-        (fsTt (fsExp E) (fsV y (fsM r s0)))) := by
-  obtain ⟨N, fr, ft, fTt, t2, fT, t0, t1, er, c3, hts, hq⟩ := fk_parts hE hE' H fy y1 y2 hX a1 a2 fP
-  obtain ⟨fq, q1, q2⟩ := fsq0_spec fr ft fTt er c3 a2.le t2 hts
+    (a1 : |val (y * fsSh r s0)| < 1020) (a2 : |val (fsTl nf y (fsSh r s0) (fsLo nf r s0 ll))| < 1 / 64) :
+    Ker X (1 / 2 ^ 55 - 1 / 2 ^ 61) (fsT (fsExp E) (fsV nf y (fsM nf r s0)))
+      (fsq0 nf (y * fsSh r s0 - (fsV nf y (fsM nf r s0) - d64 Exp2.wSH44)) (fsTl nf y (fsSh r s0) (fsLo nf r s0 ll))
+        (fsTt (fsExp E) (fsV nf y (fsM nf r s0)))) := by
+  obtain ⟨N, fr, ft, fTt, t2, fT, t0, t1, er, c3, hts, hq⟩ := fk_parts nf hE hE' H fy y1 y2 hX a1 a2 fP
+  obtain ⟨fq, q1, q2⟩ := fsq0_spec nf fr ft fTt er c3 a2.le t2 hts
   refine ⟨fT, fq, t0, t1, q1, (hq _ _ q2).trans (mul_le_mul_of_nonneg_left ?_ t0.le)⟩
-  linarith only [a2]
+  exact kE_small nf a2.le
 
 theorem fsTd_eq (E : List (BitVec 64)) (v : Binary64) :
     fsTd E v = fsT E (ExecFloat.Binary.ofNatBits (dnB v).toNat) ∧
@@ -315,16 +320,16 @@ theorem fsTd_eq (E : List (BitVec 64)) (v : Binary64) :
   exact ⟨rfl, rfl⟩
 
 /-- **The kernel for `2^(X + 128)`**, where `2^X` may be subnormal. -/
-theorem fk0d_spec {E : List (BitVec 64)} (hE : p0TabOK E = true) (hE' : ddExpOK E = true)
+theorem fk0d_spec (nf : Bool) {E : List (BitVec 64)} (hE : p0TabOK E = true) (hE' : ddExpOK E = true)
     {y r s0 ll : Binary64} {L X : ℝ} (H : InL L r s0 ll) (fy : Fin64 y) (y1 : 1 / 2 ^ 70 ≤ |val y|)
     (y2 : |val y| ≤ 2 ^ 64) (hX : |X - val y * L| ≤ 1 / 2 ^ 90) (fP : Fin64 (y * fsSh r s0))
     (a0 : -1085 ≤ val (y * fsSh r s0)) (a1 : val (y * fsSh r s0) ≤ 0)
-    (a2 : |val (fsTl y (fsSh r s0) (fsLo r s0 ll))| < 1 / 64) :
+    (a2 : |val (fsTl nf y (fsSh r s0) (fsLo nf r s0 ll))| < 1 / 64) :
     |X - val (y * fsSh r s0)| ≤ 1 / 32 ∧
-    Ker (X + 128) (1 / 2 ^ 55) (fsTd (fsExp E) (fsV y (fsM r s0)))
-      (fsq0 (y * fsSh r s0 - (fsV y (fsM r s0) - d64 Exp2.wSH44)) (fsTl y (fsSh r s0) (fsLo r s0 ll))
-        (fsTtd (fsExp E) (fsV y (fsM r s0)))) := by
-  obtain ⟨n, c4, fr, ft, er, c3, m1⟩ := fk_idx H fy y1 y2 hX
+    Ker (X + 128) (1 / 2 ^ 55 - 1 / 2 ^ 61) (fsTd (fsExp E) (fsV nf y (fsM nf r s0)))
+      (fsq0 nf (y * fsSh r s0 - (fsV nf y (fsM nf r s0) - d64 Exp2.wSH44)) (fsTl nf y (fsSh r s0) (fsLo nf r s0 ll))
+        (fsTtd (fsExp E) (fsV nf y (fsM nf r s0)))) := by
+  obtain ⟨n, c4, fr, ft, er, c3, m1⟩ := fk_idx nf H fy y1 y2 hX
     (by rw [abs_of_nonpos a1]; linarith only [a0]) a2 fP
   obtain ⟨x1, x2⟩ := abs_le.1 c3
   obtain ⟨z1, z2⟩ := abs_lt.1 a2
@@ -334,10 +339,10 @@ theorem fk0d_spec {E : List (BitVec 64)} (hE : p0TabOK E = true) (hE' : ddExpOK 
   have n2 : n ≤ 5 := by
     have : (n : ℝ) ≤ 5 := by linarith only [x1, a1, z2]
     exact_mod_cast this
-  have hb : (ExecFloat.Binary.toNatBits (ExecFloat.Binary.ofNatBits (dnB (fsV y (fsM r s0))).toNat : Binary64) : ℤ) %
+  have hb : (ExecFloat.Binary.toNatBits (ExecFloat.Binary.ofNatBits (dnB (fsV nf y (fsM nf r s0))).toNat : Binary64) : ℤ) %
       4503599627370496 = 2251799813685248 + (n + 32768) := by
     rw [toNatBits_ofNatBits64 _ (BitVec.isLt _)]
-    have := toNatBits_lt64 (fsV y (fsM r s0))
+    have := toNatBits_lt64 (fsV nf y (fsM nf r s0))
     unfold dnB
     rw [BitVec.toNat_add, BitVec.toNat_ofNat, show (32768#64).toNat = 32768 from rfl]
     clear er c3 m1 x1 x2 z1 z2
@@ -347,14 +352,14 @@ theorem fk0d_spec {E : List (BitVec 64)} (hE : p0TabOK E = true) (hE' : ddExpOK 
   rw [← (fsTd_eq _ _).1] at fT t0 t1
   rw [← (fsTd_eq _ _).2] at fTt t2
   rw [show ((n + 32768 : ℤ) : ℝ) / 256 = n / 256 + 128 by push_cast; ring] at t3
-  obtain ⟨fq, q1, q2⟩ := fsq0_spec fr ft fTt er c3 a2.le t2 m1
-  refine ⟨?_, fT, fq, t0, t1, q1, (fk_up t0 t3 a2 c3 m1 q2).trans (mul_le_mul_of_nonneg_left ?_ t0.le)⟩
-  · have a := abs_add_le (X - n / 256 - (val (y * fsSh r s0) - n / 256 + val (fsTl y (fsSh r s0) (fsLo r s0 ll))))
-      (val (fsTl y (fsSh r s0) (fsLo r s0 ll)))
-    rw [show X - n / 256 - (val (y * fsSh r s0) - n / 256 + val (fsTl y (fsSh r s0) (fsLo r s0 ll))) +
-      val (fsTl y (fsSh r s0) (fsLo r s0 ll)) = X - val (y * fsSh r s0) by ring] at a
-    linarith only [a, m1, a2]
-  · linarith only [a2]
+  obtain ⟨fq, q1, q2⟩ := fsq0_spec nf fr ft fTt er c3 a2.le t2 m1
+  refine ⟨?_, fT, fq, t0, t1, q1, (fk_up t0 t3 a2 c3 (m1.trans (cM_le nf (abs_nonneg _))) q2).trans (mul_le_mul_of_nonneg_left ?_ t0.le)⟩
+  · have a := abs_add_le (X - n / 256 - (val (y * fsSh r s0) - n / 256 + val (fsTl nf y (fsSh r s0) (fsLo nf r s0 ll))))
+      (val (fsTl nf y (fsSh r s0) (fsLo nf r s0 ll)))
+    rw [show X - n / 256 - (val (y * fsSh r s0) - n / 256 + val (fsTl nf y (fsSh r s0) (fsLo nf r s0 ll))) +
+      val (fsTl nf y (fsSh r s0) (fsLo nf r s0 ll)) = X - val (y * fsSh r s0) by ring] at a
+    linarith only [a, m1.trans (cM_le nf (abs_nonneg _)), a2]
+  · exact kE_small nf a2.le
 
 /-- `T` below the top of the range. -/
 theorem Ker.top {X κ : ℝ} {T q : Binary64} (K : Ker X κ T q) (hκ : κ ≤ 1 / 8) (hX : |X| ≤ 1020 + 1 / 32) :
@@ -373,6 +378,20 @@ theorem Ker.top {X κ : ℝ} {T q : Binary64} (K : Ker X κ T q) (hκ : κ ≤ 1
   rw [show (1021 : ℤ) = 1 + 1020 by norm_num, zpow_add₀ (by norm_num), zpow_one]
   generalize (2 : ℝ) ^ (1020 : ℤ) = A at *
   linarith only [h1, q1, p2, h3, t0]
+
+/-- `T` above the subnormal numbers. -/
+theorem Ker.low {X κ : ℝ} {T q : Binary64} (K : Ker X κ T q) (hκ : κ ≤ 1 / 8) (hX : -1001 ≤ X) :
+    (2 : ℝ) ^ (-1003 : ℤ) ≤ val T := by
+  have p1 := Mathri.Real.two_rpow_le hX
+  rw [show (-1001 : ℝ) = ((-1001 : ℤ) : ℝ) by norm_num, Mathri.Real.two_rpow_int] at p1
+  have t0 := K.t0
+  have h2 := (abs_le.1 (K.hV.trans (mul_le_mul_of_nonneg_left hκ t0.le))).2
+  have hq := mul_le_mul_of_nonneg_left K.q1 t0.le
+  rw [← abs_of_pos t0, ← abs_mul, abs_of_pos t0] at hq
+  have q2 := (abs_le.1 hq).2
+  have e1 : (2 : ℝ) ^ (-1001 : ℤ) = 4 * 2 ^ (-1003 : ℤ) := by
+    rw [show (-1001 : ℤ) = 2 + -1003 by norm_num, zpow_add₀ (by norm_num)]; norm_num
+  linarith only [h2, q2, p1, e1, t0]
 
 /-- `T` away from the ends of the range. -/
 theorem Ker.mid {X κ : ℝ} {T q : Binary64} (K : Ker X κ T q) (hκ : κ ≤ 1 / 8) (hX : |X| ≤ 897) :
