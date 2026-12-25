@@ -113,7 +113,7 @@ With FMA the tail runs `fma(w, h, Ll[j])` with `h = fma(w², fma(w², fma(w, c6,
 
 ### The fast path with FMA
 
-With FMA `mathri_logf_cr` first runs a shorter kernel, `LK`, and tests whether its result decides the rounding. The program above follows only where it does not, as the cold function `logf_cr_slow`. `mathri_log2f_cr` and `mathri_log10f_cr` do the same with their own tables, `log1pf`, `log2p1f` and `log10p1f` at `1 + x`, and `atanhf` at `(1 + x)/(1 - x)`. So do the SPMD versions of the three logarithms. The FMA-free build keeps the program above alone.
+With FMA `mathri_logf_cr` first runs a shorter kernel, `LK`, and tests whether its result decides the rounding. The program above follows only where it does not, as the cold function `logf_cr_slow`. `mathri_log2f_cr` and `mathri_log10f_cr` do the same with their own tables, `log1pf`, `log2p1f` and `log10p1f` at `1 + x`, and `atanhf` at `(1 + x)/(1 - x)`. So do the SPMD versions of `mathri_logf_cr` and `mathri_log10f_cr`. Those of `mathri_log2f_cr` keep the program above: there `LK` raised the latency at x16 by 8% (round-to-nearest) and 12% (round-up) with gcc 13 on the cloud machine below, though with clang 18 it gained up to 20% in throughput. The special inputs are in line. The FMA-free build keeps the program above alone.
 
 `LK` computes `λ·log v` for a positive binary64 `v` with `λ = 1/log b` (`Mathri/Log/F32/CR/LK/Fn.lean`):
 
@@ -171,18 +171,17 @@ With FMA, `mathri_logf_in` first runs the kernel `LK` of `cr`'s [fast path](#the
     lo = (float)(y - w),  hi = (float)(y + w)
     [lo, hi] if |y| ≥ 2^-10 and they are adjacent, with one sign and exponent, else the program below
 
-The fast path needs no axiom. The program below (`Mathri.Log.F32.IN.Inst.fn`) is called cold elsewhere, on 0.2% of the bench's inputs. It is also the whole program without FMA and, in line, outside round-to-nearest: called lane by lane there, the SPMD versions would take 1.5 to 7 times as long. The public names before and after, on the cloud machine of [log.md](log.md#the-tiers-and-in-on-the-fast-paths-kernel) and measured as there:
+The fast path needs no axiom. The special inputs are in line. The program below (`Mathri.Log.F32.IN.Inst.fn`) is called cold elsewhere, on 0.2% of the bench's inputs. It is also the whole program without FMA and, in line, outside round-to-nearest: called lane by lane there, the SPMD versions would take 1.5 to 7 times as long. The public names before and after, on the cloud machine of [log.md](log.md#the-tiers-and-in-on-the-fast-paths-kernel) and measured as there:
 
 | | scalar | x4 | x8 | x16 |
 |---|---|---|---|---|
 | `mathri_logf_cr` | 14.9 / 3.08 → 15.2 / 3.09 | 29.5 / 2.81 → 24.5 / 2.01 | 37.8 / 2.59 → 29.8 / 1.84 | 49.1 / 2.27 → 43.5 / 1.76 |
 | `mathri_logf_in` | 35.6 / 10.5 → 19.5 / 6.63 | 44.9 / 4.14 → 24.9 / 3.00 | 55.2 / 3.31 → 32.1 / 2.38 | 70.9 / 2.91 → 50.8 / 2.32 |
-| `mathri_log2f_cr` | 15.6 / 3.14 → 15.0 / 3.11 | 27.1 / 2.00 → 24.5 / 2.00 | 31.6 / 1.76 → 29.8 / 1.82 | 41.2 / 1.94 → 43.6 / 1.80 |
 | `mathri_log2f_in` | 36.6 / 11.5 → 19.6 / 6.57 | 41.5 / 3.76 → 25.2 / 2.91 | 50.9 / 2.84 → 31.6 / 2.26 | 62.8 / 2.28 → 47.4 / 2.28 |
 | `mathri_log10f_cr` | 15.2 / 3.26 → 14.1 / 3.21 | 29.3 / 2.78 → 22.8 / 1.98 | 37.7 / 2.56 → 28.7 / 1.83 | 47.9 / 2.25 → 43.3 / 1.82 |
 | `mathri_log10f_in` | 29.6 / 9.62 → 20.1 / 6.79 | 38.7 / 4.26 → 26.0 / 3.25 | 48.3 / 3.36 → 33.3 / 2.51 | 64.5 / 2.99 → 52.7 / 2.42 |
 
-The scalar `_cr` did not change; its SPMD versions moved to [`LK`](#the-fast-path-with-fma). In round-up `_in` takes as long as before, within 9%.
+The scalar `_cr` did not change on these inputs; its SPMD versions in the table moved to [`LK`](#the-fast-path-with-fma). In round-up `_in` takes as long as before, within 9%.
 
 `mathri_logf_in` returns a strict enclosure `[lo, hi]` of `log x` in every rounding mode (`LogSpec32In`, theorem `Mathri.Log.lInCPFn_spec`, instance in [`Mathri/Log/F32/IN/Gen.lean`](../Mathri/Log/F32/IN/Gen.lean)) (`Mathri.F32.EnclX`: `lo = hi` exactly when `log x` is a binary32, so `lo` and `hi` are its directed roundings), with no axiom beyond that of `mathri_logf_cr` (`Mathri.TMD.logf_cell`) and no rounding-mode guard (`Mathri.Registry.anyModesIn`). It runs the FMA-free kernel of `mathri_logf_cr` ([Correct rounding](#correct-rounding)) inside the shell of `mathri_log2f_in` (`Mathri.Log2.l2InMIR`, [log2f.md](log2f.md#interval-version)) and takes the binary32 ends of its binary64 in the caller's mode by `Mathri.F32.tail2IR`, one comparison and two selects: the kernel lies strictly inside the rounding cell of `log x` by the axiom and the rational checks of `logf_cr`, so it is no binary32. The exceptions of `logf_cr` and the inputs it evaluates in each mode are listed with a binary64 strictly inside their cells (`lcpIn_exc2` in [`Mathri/Log/F32/IN/CellSpec.lean`](../Mathri/Log/F32/IN/CellSpec.lean)).
 
