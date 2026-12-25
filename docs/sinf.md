@@ -75,13 +75,13 @@ With FMA, the scalar `mathri_sinf_p0`, `p3` and `p12` run one shell on the same 
 
 No axiom is used. Elsewhere, by a call that is not cold, they run the program of `mathri_sinf_cr` without FMA and without its hard cases (`Mathri.NoFma.sinfP0`), also faithful. Over all 2<sup>32</sup> inputs the largest error is 0.858 ulp for `p0` and `p3`, and 1323 ulp for `p12`. The SPMD versions keep the binary32 programs of [Programs](#programs): a row would be four gathers. Outside round-to-nearest all three return `mathri_sinf_p0_any` (theorems `Mathri.Registry.sinf_p0_scalar_any` and so on).
 
-On a cloud virtual machine with an Intel Xeon at 2.3 GHz (AVX-512; clang 18, `-O3 -march=native`), in ticks of the time stamp counter, latency / throughput, the former scalar program (for `p0` that of `cr`) and the new one, the minimum of 60 rounds in one process (the M4 cells above are those of the former programs):
+On a cloud virtual machine with an Intel Xeon at 2.3 GHz (AVX-512; clang 18, `-O3 -march=native`), in ticks of the time stamp counter, latency / throughput, `|x| ≤ π/2`, the former scalar program (for `p0` that of `cr`) and the new one, the minimum of 60 rounds in one process (the M4 cells above are those of the former programs):
 
-| Function | `\|x\| ≤ π/2` | `\|x\| ≤ 1000` | `\|x\| ≤ 2^20` | uniform exponents |
-|---|---|---|---|---|
-| `mathri_sinf_p0` | 28.3 / 6.99 → 24.2 / 4.46 | 28.3 / 6.99 → 24.2 / 4.46 | 29.8 / 10.00 → 24.2 / 4.46 | 34.0 / 19.40 → 31.9 / 17.22 |
-| `mathri_sinf_p3` | 29.2 / 4.95 → 24.2 / 4.47 | 29.2 / 4.98 → 24.2 / 4.46 | 35.6 / 7.25 → 24.2 / 4.46 | 58.1 / 34.60 → 32.1 / 17.36 |
-| `mathri_sinf_p12` | 24.8 / 4.62 → 23.7 / 4.06 | 24.8 / 4.63 → 23.7 / 4.06 | 31.0 / 6.64 → 23.7 / 4.07 | 46.4 / 26.91 → 32.2 / 17.20 |
+| Function | before | now |
+|---|---|---|
+| `mathri_sinf_p0` | 28.3 / 6.99 | 24.2 / 4.46 |
+| `mathri_sinf_p3` | 29.2 / 4.95 | 24.2 / 4.47 |
+| `mathri_sinf_p12` | 24.8 / 4.62 | 23.7 / 4.06 |
 
 ## Without FMA
 

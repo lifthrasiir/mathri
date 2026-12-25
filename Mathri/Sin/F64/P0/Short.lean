@@ -72,7 +72,7 @@ theorem sh0P_ok {i : BitVec 32} {kf rh : Binary64} {K k : ℤ} {ρ : ℝ} (h : S
   obtain ⟨gq, eq, -⟩ := rn_fma fz gc fN bz cc bN (by norm_num)
   replace ez := weaken_η ez; replace e3 := weaken_η e3
   rw [v5, v3] at ep; rw [v6, v4] at ec; rw [vN] at eq
-  obtain ⟨hs, hsb⟩ := shHi_sin hρ hr ez e3 (weaken_η ep)
+  obtain ⟨hs, hsb⟩ := shHi_sin hρ hr ez e3 (weaken_21 ep)
   have hz2 : |val (r * r)| ≤ 1 / 6000 := by
     have p := pm (br.trans (show _ ≤ (12286 / 10 ^ 6 : ℝ) by linarith only [hρ]))
       (br.trans (show _ ≤ (12286 / 10 ^ 6 : ℝ) by linarith only [hρ]))
@@ -86,7 +86,7 @@ theorem sh0P_ok {i : BitVec 32} {kf rh : Binary64} {K k : ℤ} {ρ : ℝ} (h : S
     have := abs_le_of_sub (weaken_η ec)
     linarith only [this, m, m2, k4]
   refine ⟨f1, gs, fz, gq, hz2.trans (by norm_num), ?_, br, ?_, ?_, fun s sz he =>
-    shHi_cos (s := s) (sz := sz) hρ hr ez e3 (weaken_η ec) (weaken_η eq) he⟩
+    shHi_cos (s := s) (sz := sz) hρ hr ez e3 (weaken_21 ec) (weaken_21 eq) he⟩
   · have m := pm hz2 cc'
     have m2 := abs_add_le (val (r * r) * val (ExecFloat.Binary.fma (r * r)
       (ExecFloat.Binary.ofNatBits wqC6) (ExecFloat.Binary.ofNatBits wqC4))) (-1 / 2)

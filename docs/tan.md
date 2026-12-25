@@ -64,15 +64,7 @@ The times of the new programs with FMA are on a cloud virtual machine with an In
 | `mathri_tan_p27` | 39.5 / 6.86 → 28.9 / 5.78 | 41.8 / 6.99 → 29.4 / 4.06 | 43.8 / 4.12 → 37.3 / 2.37 | 60.4 / 2.88 → 53.1 / 1.78 |
 | `mathri_tan_in` | 83.3 / 43.63 → 41.7 / 20.74 | 91.1 / 27.25 → 51.0 / 15.80 | 102.5 / 16.52 → 61.0 / 8.60 | 153.9 / 13.38 → 86.6 / 6.67 |
 
-For `|x| ≤ 2^20`, uniform:
-
-| Function | scalar | x2 | x4 | x8 |
-|---|---|---|---|---|
-| `mathri_tan_p0` | 47.0 / 19.07 → 38.6 / 15.32 | 61.7 / 15.69 → 40.1 / 11.10 | 70.0 / 8.55 → 48.0 / 6.27 | 98.6 / 6.56 → 65.7 / 4.36 |
-| `mathri_tan_p2` | 39.5 / 11.91 → 38.2 / 8.18 | 56.8 / 12.19 → 39.1 / 6.43 | 62.8 / 6.91 → 44.9 / 3.74 | 89.4 / 4.94 → 61.6 / 2.77 |
-| `mathri_tan_p10` | 38.1 / 8.17 → 32.9 / 6.83 | 42.2 / 7.84 → 33.0 / 4.39 | 48.4 / 4.20 → 37.0 / 2.65 | 66.1 / 3.06 → 52.2 / 1.99 |
-| `mathri_tan_p27` | 39.5 / 6.85 → 28.9 / 5.78 | 41.8 / 6.99 → 29.5 / 4.07 | 47.5 / 4.11 → 39.8 / 2.37 | 60.4 / 2.88 → 53.0 / 1.79 |
-| `mathri_tan_in` | 84.7 / 45.04 → 41.9 / 20.85 | 93.9 / 28.75 → 51.3 / 15.93 | 108.1 / 17.93 → 61.6 / 8.75 | 166.0 / 15.02 → 88.7 / 6.90 |
+Up to `|x| = 2^20` the times are the same.
 
 ### The first stage of `cr`
 
@@ -130,20 +122,17 @@ In a directed mode `mathri_tan_cr` runs the interval version alone, on top of th
 
 ## Without FMA
 
-The FMA-free `mathri_tan_p0` divides the two parts of the FMA-free correctly rounded kernel of `mathri_sin_cr`, at `k` and `k + 64`. The product `q·ch` is split by clearing bits, as in the FMA-free kernels. It reduces as [`mathri_sin_p0` without FMA](sin.md#pn-without-fma) does, by Cody–Waite below 64 (`Mathri.Tan.F64.P0.NoFma.certified`, through `Mathri.Tan.nfCTanG_gen`); the kernel asks `|rl| ≤ 2^-51·|rh| + 2^-76`, which `nfCW_oks` gives there. On 3.2 million inputs per class against MPFR its largest error is 0.667 ulps.
+The FMA-free `mathri_tan_p0` divides the two parts of the FMA-free correctly rounded kernel of `mathri_sin_cr`, at `k` and `k + 64`. The product `q·ch` is split by clearing bits, as in the FMA-free kernels. It reduces as the whole program of [`mathri_sin_p0` without FMA](sin.md#pn-without-fma) does, by Cody–Waite below 64 (`Mathri.Tan.F64.P0.NoFma.certified`, through `Mathri.Tan.nfCTanG_gen`); the kernel asks `|rl| ≤ 2^-51·|rh| + 2^-76`, which `nfCW_oks` gives there. On 3.2 million inputs per class against MPFR its largest error is 0.667 ulps.
 
-`mathri_tan_p2`, `p10` and `p27` have their own programs ([`Mathri/Tan/F64/NoFma/FnCW.lean`](../Mathri/Tan/F64/NoFma/FnCW.lean), theorems `Mathri.Tan.F64.P2.NoFma.certified` and so on): the reductions of [`mathri_sin_pN` without FMA](sin.md#pn-without-fma) and one division of two `sin` kernels without FMA at `k` and `k + 64`, as with FMA. `p2` divides the faithful kernel of `mathri_sin_p0` (`sin_nf_kernel`, within 23·2<sup>-57</sup> = 1.44·2<sup>-53</sup> relative, `nfKer_rel`): `RN(s/c)` is within (2·1.44 + 1)·2<sup>-53</sup>, under 4 ulps. `p10` and `p27` divide `d3nKer` and `d5nKer` of `mathri_sin_p9` and `p26`. On 3.2 million inputs per class against MPFR the largest errors are 1.93, 29.8 and 1.3·2<sup>22</sup> ulps. On an AMD Zen 5, measured as in [sin.md](sin.md#pn-without-fma), in ns, latency / throughput:
+`mathri_tan_p2`, `p10` and `p27` (theorems `Mathri.Tan.F64.P2.NoFma.certified` and so on) run the short reduction of [`mathri_sin_pN` without FMA](sin.md#pn-without-fma) for `2^-26 ≤ |x| < 2^11`, and compute `RN(s/c)` of two rows on the same polynomials, as with FMA. `p2` takes the row of `mathri_sin_p0`, within 1.44·2<sup>-53</sup> relatively: the quotient is within (2·1.44 + 1)·2<sup>-53</sup>, under 4 ulps ([`P2/NoFma/Short.lean`](../Mathri/Tan/F64/P2/NoFma/Short.lean)). `p10` and `p27` take those of `mathri_sin_p9` and `p26` ([`NoFma/Short.lean`](../Mathri/Tan/F64/NoFma/Short.lean)). The largest errors, tested as there, are 1.96, 31.2 and 5.3·10<sup>6</sup> ulps. Any other input goes to the former program of the same tier (`mathri_tan_p2_nf_full` and so on, [`Mathri/Tan/F64/NoFma/FnCW.lean`](../Mathri/Tan/F64/NoFma/FnCW.lean)), one division of two whole `sin` kernels without FMA. In the setting of that section, before and now, for `|x| ≤ π/2`:
 
-| Function | with FMA | without FMA |
-|---|---|---|
-| `mathri_tan_p27` | 11.3 / 2.64 | 10.2 / 2.35 |
-| `mathri_tan_p27_x8` | 22.1 / 1.66 | 22.1 / 1.69 |
-| `mathri_tan_p10` | 11.7 / 2.94 | 11.1 / 2.83 |
-| `mathri_tan_p10_x8` | 25.3 / 1.63 | 24.8 / 1.78 |
-| `mathri_tan_p2` | 12.3 / 3.74 | 12.8 / 5.17 |
-| `mathri_tan_p2_x8` | 31.4 / 2.59 | 29.9 / 2.43 |
+| Function | scalar | x2 | x4 | x8 |
+|---|---|---|---|---|
+| `mathri_tan_p2` | 42.0 / 18.65 → 39.7 / 15.83 | 55.6 / 15.09 → 42.6 / 10.76 | 62.5 / 8.09 → 50.1 / 5.88 | 101.8 / 6.31 → 80.7 / 4.59 |
+| `mathri_tan_p10` | 37.3 / 9.45 → 35.4 / 8.32 | 40.0 / 8.36 → 35.9 / 5.74 | 46.4 / 4.49 → 38.5 / 3.10 | 66.6 / 3.27 → 54.7 / 2.22 |
+| `mathri_tan_p27` | 34.6 / 7.47 → 32.9 / 7.32 | 37.3 / 7.32 → 33.8 / 5.08 | 43.3 / 3.92 → 38.2 / 2.88 | 64.1 / 2.89 → 54.2 / 2.11 |
 
-`p0` and `cr` without FMA, before and now, measured as in [sin.md](sin.md#pn-without-fma) (with FMA in that session: `p0` 19.9 / 11.9, `cr` 37.3 / 30.4):
+`p0` and `cr` without FMA, before and now, measured as in [sin.md](sin.md#pn-without-fma), in ns (with FMA in that session: `p0` 19.9 / 11.9, `cr` 37.3 / 30.4):
 
 | Function | without FMA, before | without FMA, now |
 |---|---|---|
@@ -165,6 +154,4 @@ Both run the same accurate paths, under the same axioms. Their timings are in pa
 
 | Function | scalar | x2 | x4 | x8 |
 |---|---|---|---|---|
-| `\|x\| ≤ π/2` | 156.9 / 103.54 → 107.9 / 72.25 | 165.8 / 65.10 → 114.3 / 41.70 | 194.5 / 38.51 → 133.0 / 25.56 | 301.3 / 30.85 → 214.6 / 21.61 |
-| `\|x\| ≤ 2^20` | 157.9 / 104.52 → 150.6 / 99.26 | 167.8 / 66.07 → 162.4 / 64.44 | 200.9 / 39.81 → 195.3 / 40.00 | 313.0 / 31.92 → 307.6 / 31.76 |
-| uniform exponents | 95.4 / 67.40 → 89.9 / 63.75 | 137.6 / 54.43 → 134.0 / 54.31 | 188.0 / 37.50 → 185.7 / 38.76 | 303.3 / 31.31 → 322.3 / 34.48 |
+| `mathri_tan_in` | 156.9 / 103.54 → 107.9 / 72.25 | 165.8 / 65.10 → 114.3 / 41.70 | 194.5 / 38.51 → 133.0 / 25.56 | 301.3 / 30.85 → 214.6 / 21.61 |

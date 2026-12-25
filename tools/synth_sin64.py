@@ -5,7 +5,7 @@ table entry `k + 64`, `Mathri.Cos.d1CosFn`), and for `tan` `Mathri/Tan/F64/P*/Ge
 two `sin` kernels at `k` and `k + 64` (`Mathri.Tan.tanDFn`).
 
 The programs of the public `pN` names are written by hand (`Mathri/Sin/F64/P*/Gen.lean`, …): they have a
-faster path below `2^14` (`Mathri.Sin.F64.Short`) and call the ones written here above it.
+faster path below `2^20` (`Mathri.Sin.F64.Short`) and call the ones written here above it.
 
 The only instance data is the table: entry `i < 256` is the double-double `sh + sl ≈ sin(iπ/128)`,
 `ch + cl ≈ cos(iπ/128)` (each part rounded to nearest from a 400-bit value; exact zeros and ±1 at

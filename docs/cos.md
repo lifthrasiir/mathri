@@ -52,15 +52,7 @@ Against MPFR, on 1.12 million inputs in each of nine classes, the largest errors
 | `mathri_cos_p26` | 30.2 / 5.71 → 20.4 / 4.83 | 30.9 / 4.98 → 21.8 / 4.00 | 32.9 / 2.85 → 29.8 / 2.37 | 40.8 / 2.08 → 37.5 / 1.71 |
 | `mathri_cos_in` | 59.2 / 30.65 → 36.8 / 13.92 | 66.1 / 20.74 → 43.5 / 11.10 | 77.0 / 12.45 → 52.4 / 6.34 | 107.6 / 9.31 → 73.7 / 4.82 |
 
-For `|x| ≤ 2^20`, uniform:
-
-| Function | scalar | x2 | x4 | x8 |
-|---|---|---|---|---|
-| `mathri_cos_p0` | 30.6 / 9.23 → 29.0 / 6.91 | 38.6 / 8.38 → 33.0 / 6.50 | 46.4 / 4.53 → 40.7 / 3.65 | 59.4 / 3.25 → 50.2 / 2.61 |
-| `mathri_cos_p2` | 34.2 / 8.08 → 27.0 / 6.14 | 37.3 / 7.67 → 27.1 / 5.18 | 40.9 / 4.26 → 33.1 / 2.97 | 49.6 / 3.00 → 39.8 / 2.18 |
-| `mathri_cos_p9` | 29.5 / 6.91 → 24.2 / 5.83 | 31.9 / 5.91 → 24.5 / 4.32 | 36.9 / 3.35 → 29.9 / 2.59 | 46.7 / 2.32 → 36.3 / 1.86 |
-| `mathri_cos_p26` | 30.1 / 5.72 → 20.4 / 4.83 | 30.9 / 4.99 → 21.8 / 4.00 | 32.3 / 2.85 → 29.4 / 2.37 | 40.5 / 2.08 → 36.8 / 1.71 |
-| `mathri_cos_in` | 59.0 / 30.50 → 36.8 / 13.91 | 65.7 / 20.56 → 43.5 / 11.13 | 76.3 / 12.29 → 52.3 / 6.33 | 106.3 / 9.14 → 74.3 / 4.80 |
+Up to `|x| = 2^20` the times are the same.
 
 The proofs (`Mathri/Cos/`) reuse those of the kernels. The new part is the bound `|cos x| ≥ 2^-61` for every finite double: no double is within 17·2<sup>-65</sup> (≈ 2<sup>-60.9</sup>) of an odd multiple of π/2 (`Mathri/F64/PiDistHCert.lean`).
 
@@ -95,30 +87,24 @@ As for `sin`, most of the cost is the mode switch; the round-to-nearest path is 
 
 | Function | scalar | x2 | x4 | x8 |
 |---|---|---|---|---|
-| `\|x\| ≤ π/2` | 116.7 / 83.16 → 46.0 / 24.48 | 162.3 / 68.32 → 57.1 / 19.05 | 248.0 / 54.64 → 79.6 / 13.73 | 449.7 / 52.04 → 139.1 / 13.73 |
-| `\|x\| ≤ 2^20` | 118.1 / 85.13 → 84.4 / 51.44 | 166.1 / 70.08 → 103.6 / 39.89 | 257.5 / 56.72 → 136.8 / 26.94 | 468.3 / 54.30 → 220.7 / 22.91 |
-| uniform exponents | 74.1 / 53.72 → 56.9 / 36.51 | 124.5 / 51.51 → 85.5 / 35.88 | 186.6 / 40.08 → 120.0 / 25.24 | 324.1 / 36.48 → 196.6 / 20.88 |
+| `mathri_cos_in` | 116.7 / 83.16 → 46.0 / 24.48 | 162.3 / 68.32 → 57.1 / 19.05 | 248.0 / 54.64 → 79.6 / 13.73 | 449.7 / 52.04 → 139.1 / 13.73 |
 
 
 The FMA-free programs of [`mathri_sin_*`](sin.md) run at the entry `k + 64`. For `mathri_cos_cr` the accurate path takes over below 2<sup>-26</sup>. Their timings are in parentheses in the table of [Timings](#timings).
 
-`mathri_cos_p0`, `p2`, `p9` and `p26` take the programs of [`mathri_sin_pN` without FMA](sin.md#pn-without-fma) ([`Mathri/Cos/F64/NoFma/FnCW.lean`](../Mathri/Cos/F64/NoFma/FnCW.lean), theorems `Mathri.Cos.F64.P0.NoFma.certified` and so on), with `1` below 2<sup>-27</sup>; `mathri_cos_cr` their reductions (`nfCosFastC`). On 3.2 million inputs per class against MPFR the largest errors are 0.5003, 0.999, 62.9 and 1.4·2<sup>23</sup> ulps, and `cr` is correctly rounded on each. On an AMD Zen 5, measured as there, in ns, latency / throughput:
+`mathri_cos_p0`, `p2`, `p9` and `p26` run the programs of [`mathri_sin_pN` without FMA](sin.md#pn-without-fma) ([`Mathri/Cos/F64/NoFma/Short.lean`](../Mathri/Cos/F64/NoFma/Short.lean), theorems `Mathri.Cos.F64.P0.NoFma.certified` and so on), the short ones from 2<sup>-27</sup> up, with `1` below; `mathri_cos_cr` the reductions of the whole programs (`nfCosFastC`), and is correctly rounded on 3.2 million inputs per class against MPFR. The largest errors of the `pN`, tested as there, are 0.679, 2.18, 64.4 and 1.2·10<sup>7</sup> ulps. In the setting of that section, before and now, for `|x| ≤ π/2`:
 
-| Function | with FMA | without FMA |
-|---|---|---|
-| `mathri_cos_p26` | 8.2 / 2.01 | 7.7 / 2.00 |
-| `mathri_cos_p26_x8` | 16.5 / 0.99 | 16.9 / 1.02 |
-| `mathri_cos_p9` | 9.1 / 2.17 | 8.6 / 2.13 |
-| `mathri_cos_p9_x8` | 18.3 / 1.10 | 17.8 / 1.12 |
-| `mathri_cos_p2` | 10.1 / 2.51 | 10.1 / 2.82 |
-| `mathri_cos_p2_x8` | 21.1 / 1.63 | 21.2 / 1.69 |
+| Function | scalar | x2 | x4 | x8 |
+|---|---|---|---|---|
+| `mathri_cos_p0` | 32.5 / 13.34 → 29.5 / 11.10 | 36.3 / 10.11 → 34.3 / 8.91 | 43.2 / 5.43 → 42.1 / 4.78 | 67.7 / 4.00 → 63.2 / 3.50 |
+| `mathri_cos_p2` | 33.8 / 10.09 → 28.7 / 7.90 | 36.0 / 8.76 → 30.3 / 6.56 | 39.1 / 4.70 → 33.7 / 3.51 | 61.7 / 3.43 → 48.8 / 2.51 |
+| `mathri_cos_p9` | 28.7 / 7.48 → 26.7 / 7.03 | 30.4 / 6.20 → 26.9 / 5.40 | 35.8 / 3.32 → 30.6 / 3.00 | 46.5 / 2.36 → 40.5 / 2.11 |
+| `mathri_cos_p26` | 25.9 / 6.14 → 24.5 / 5.96 | 28.0 / 5.56 → 24.9 / 4.84 | 32.7 / 3.09 → 30.3 / 2.74 | 43.2 / 2.18 → 38.7 / 1.95 |
 
-`p0` and `cr` without FMA, before and now, measured as in [sin.md](sin.md#pn-without-fma) (with FMA in that session: `p0` 10.4 / 4.94, `cr` 16.1 / 9.82):
+`cr` without FMA, before and now, measured as in [sin.md](sin.md#pn-without-fma), in ns (with FMA in that session: 16.1 / 9.82):
 
 | Function | without FMA, before | without FMA, now |
 |---|---|---|
-| `mathri_cos_p0` | 24.7 / 12.0* | 11.3 / 4.18* |
-| `mathri_cos_p0_x8` | 50.3 / 5.55* | 24.0 / 1.95* |
 | `mathri_cos_cr` | 45.2 / 35.2* | 31.3 / 25.7 |
 | `mathri_cos_cr_x8` | 211.3 / 26.0 | 186.6 / 22.6 |
 

@@ -1,5 +1,5 @@
 /-
-`mathri_tan_p10`: the binary64 `tan` within `2^10` ulps, on every input, with no axiom. Below `2^14` it
+`mathri_tan_p10`: the binary64 `tan` within `2^10` ulps, on every input, with no axiom. Below `2^20` it
 divides two rows on the polynomials of `mathri_sin_p9` (`Mathri.Tan.F64.Short`), and any other input
 goes to `mathri_tan_p10_full`.
 -/
