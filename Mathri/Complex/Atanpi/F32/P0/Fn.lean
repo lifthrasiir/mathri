@@ -2,7 +2,7 @@
 `mathri_catanpif_p0`: both parts of `atan (x + iy) / π` within one ulp, on every pair of binary32 inputs.
 
 The parts are those of `atanh (y + ix) / π` exchanged. These are the binary64 values of
-`mathri_catanpif_p0` (`Mathri.Complex.Atanpi.F32.P0.Fn`) times the rounded `1/π`
+`mathri_catanhf_p0` (`Mathri.Complex.Atanh.F32.P0.Fn`) times the rounded `1/π`
 (`Mathri.Complex.Atanpi.piScale`), and `±1/2` for `±π/2`.
 -/
 module

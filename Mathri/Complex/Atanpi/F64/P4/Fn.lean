@@ -2,7 +2,7 @@
 `mathri_catanpi_p4`: both parts of `atan (x + iy) / π` within 16 ulp (the proof's bound is 15.6), on
 every pair of binary64 inputs.
 
-The parts are those of `atanh (y + ix) / π` exchanged. These are the values of `mathri_catanpi_p4`
+The parts are those of `atanh (y + ix) / π` exchanged. These are the values of `mathri_catanh_p4`
 (`Mathri.Complex.Atanh.F64.P4.Core`) times the rounded `1/π` (`Mathri.Complex.Atanpi.piScale`), and
 `±1/2` for `±π/2`.
 -/
