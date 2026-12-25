@@ -173,6 +173,21 @@ def pownfG' : Exp [.u64, .f32] .bool :=
     (.ite (.eq (.bits (v# 1)) (.word 0x3f800000#32)) (.word 1#32) (.word 0#32)))
     (.ite (.eq (v# 0) (.word 0#64)) (.word 1#32) (.word 0#32))) (.word 0#32)
 
+/-- `pownfG'` without `n ≠ 0`. -/
+def pownfGz : Exp [.u64, .f32] .bool :=
+  .eq (.or (.ite (.ult (.isub (.bits (v# 1)) (.word 0x00800000#32)) (.word 0x7f000000#32))
+      (.word 0#32) (.word 1#32))
+    (.ite (.eq (.bits (v# 1)) (.word 0x3f800000#32)) (.word 1#32) (.word 0#32))) (.word 0#32)
+
+theorem pownfGz_of {x : Binary32} {n : BitVec 64} (h : pownfGz.evalP P0 (.cons n (.cons x .nil)) = true)
+    (hn : n ≠ 0#64) : pownfG'.evalP P0 (.cons n (.cons x .nil)) = true := by
+  have e : (if decide (n = 0#64) then 1#32 else 0#32 : BitVec 32) = 0#32 :=
+    ite_eq_right (by rw [decide_eq_true_iff]; exact hn)
+  refine decide_eq_true ?_
+  refine (congrArg₂ (· ||| ·) (of_decide_eq_true h) e).trans ?_
+  change (0#32 ||| 0#32 : BitVec 32) = 0#32
+  decide
+
 theorem powfG'_dom {x y : Binary32} (h : powfG'.evalP P0 (.cons y (.cons x .nil)) = true) :
     2 ^ 23 ≤ ExecFloat.Binary.toNatBits x ∧ ExecFloat.Binary.toNatBits x < 255 * 2 ^ 23 ∧
       ExecFloat.Binary.toNatBits x ≠ 0x3f800000 ∧ F32.val x ≠ 1 ∧ F32.Fin32 y ∧ F32.val y ≠ 0 :=

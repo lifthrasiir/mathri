@@ -161,6 +161,24 @@ theorem pownG'_red {T : List (BitVec 64)} (hT : ddTabOK T = true) {x : Binary64}
   exact ⟨fy, Real.logb_ne_zero_of_pos_of_ne_one (by norm_num) (lt_of_lt_of_le (two_zpow_pos _) hlo)
     (ne_one fx hlo hne'), ddIn_spec hT fx hlo, by rw [vy]; exact hn1, by rw [vy]; exact hn2, vy⟩
 
+/-- `pownG'` without `n ≠ 0`. -/
+def pownGz : Exp [.u64, .f64] .bool :=
+  .eq (.or (.or
+    (.ite (.ult (.isub (.bits64 (v# 1)) (.word 0x0010000000000000#64)) (.word 0x7fe0000000000000#64))
+      (.word 0#64) (.word 1#64))
+    (.ite (.ult (.iadd (v# 0) (.word 0x20000000000000#64)) (.word 0x40000000000001#64))
+      (.word 0#64) (.word 1#64)))
+    (.ite (.eq (.bits64 (v# 1)) (.word 0x3ff0000000000000#64)) (.word 1#64) (.word 0#64))) (.word 0#64)
+
+theorem pownGz_of {x : Binary64} {n : BitVec 64} (h : pownGz.evalP P0 (.cons n (.cons x .nil)) = true)
+    (hn : n ≠ 0#64) : pownG'.evalP P0 (.cons n (.cons x .nil)) = true := by
+  have e : (if decide (n = 0#64) then 1#64 else 0#64 : BitVec 64) = 0#64 :=
+    ite_eq_right (by rw [decide_eq_true_iff]; exact hn)
+  refine decide_eq_true ?_
+  refine (congrArg₂ (· ||| ·) (of_decide_eq_true h) e).trans ?_
+  change (0#64 ||| 0#64 : BitVec 64) = 0#64
+  decide
+
 def pownRed (T : List (BitVec 64)) : Red .u64 where
   g := pownG'
   red := .let_ (.cvt64 (v# 0)) (.let_ (v# 2)

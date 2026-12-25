@@ -3,7 +3,7 @@ The certified binary32 `pow`, `powr` and `pown` with a fast path of `Mathri.Pow.
 whole certified program, called cold (`Mathri.Pow.F64.front1`, `front2`): `powfPN`, `powrfPN`, `pownfPN`
 within `2^p` ulp, `powfIn`, `powrfIn`, `pownfIn` the interval versions.
 
-`pownfIn` answers `n = 0` and `n = 1`, where `x^n` is a binary32 and the test of the neighbours fails: `1` at both
+`pownfPN` answers `n = 0` beside the kernel (`front1x`). `pownfIn` answers `n = 0` and `n = 1`, where `x^n` is a binary32 and the test of the neighbours fails: `1` at both
 ends before the kernel, for a positive normal `x`, and `x` at both ends by a select after it (`exact1K`), which the
 SPMD versions, whose `n` may well be `1` in some lane, pay less than a branch.
 -/
@@ -24,7 +24,7 @@ open Mathri.IR Mathri.Pow Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.Bin
 open Mathri.F32 (wordOf)
 open Mathri.Log2 (l64TabOK)
 open Mathri.Exp2 (p0TabOK)
-open Mathri.Pow.F64 (front1 front2 front1_eval front2_eval)
+open Mathri.Pow.F64 (front1 front2 front1x front1_eval front2_eval front1x_eval)
 open Mathri.Pow.F64.Lite (Poly)
 
 theorem close_le {z : Binary32} {r : ℝ} {m n : ℤ} (h : Close32 z r m) (hmn : m ≤ n) : Close32 z r n := by
@@ -75,6 +75,15 @@ variable {R Lh Ll E : List (BitVec 64)} (hL : l64TabOK R Lh Ll = true) (hE : p0T
 
 /-! ## Within `2^p` ulp -/
 
+private theorem one32 : F32.Fin32 (ExecFloat.Binary.ofNatBits pw32.one : Binary32) ∧
+    F32.val (ExecFloat.Binary.ofNatBits pw32.one : Binary32) = 1 := by
+  have f : F32.Fin32 (ExecFloat.Binary.ofNatBits pw32.one : Binary32) :=
+    (F32.fin_iff_word _).2 (by rw [one_bits]; norm_num)
+  have h := F32.abs_val_word f (by rw [one_bits]; norm_num)
+  obtain ⟨s1, -, -, -⟩ := F32.val_word_sign _ f
+  rw [abs_of_nonneg (s1 (by rw [one_bits]; norm_num)), one_bits] at h
+  exact ⟨f, by rw [h]; unfold F32.wordAbs32; norm_num⟩
+
 section PN
 variable {S : Poly} {p : ℤ} (hS : TierPN S p) (name slowName thm : String)
 
@@ -111,21 +120,29 @@ def powrfPN (C : CertifiedPowrf) (hC : C.p ≤ p) : CertifiedPowrf where
       · exact .inl rfl
 
 def pownfPN (C : CertifiedPownf) (hC : C.p ≤ p) : CertifiedPownf where
-  fn := ⟨name, front1 pownfG' ((pownfRed (fkTab R Lh Ll)).pn (fkExp E) S) slowName C.fn.body⟩
+  fn := ⟨name, front1x pownfGz F64.is0 (.f32 0x3f800000) ((pownfRed (fkTab R Lh Ll)).pn (fkExp E) S) slowName
+    C.fn.body⟩
   p := p
   theorem_ := thm
   sound := by
-    have e : ∀ x n, Fn2N.run ⟨name, front1 pownfG' ((pownfRed (fkTab R Lh Ll)).pn (fkExp E) S) slowName
-        C.fn.body⟩ x n = _ := fun x n => front1_eval pownfG' slowName _ C.fn.body _
+    have e : ∀ x n, Fn2N.run ⟨name, front1x pownfGz F64.is0 (.f32 0x3f800000) ((pownfRed (fkTab R Lh Ll)).pn
+        (fkExp E) S) slowName C.fn.body⟩ x n = _ := fun x n => front1x_eval pownfGz slowName _ _ _ C.fn.body _
     refine ⟨fun x n fx hx => ?_, pownEnds_patch C.sound.2 fun x n => ?_⟩
-    · rw [e]; split_ifs with h
-      · have := FRed.pn_spec (pownfRed_ok hL) hE hS h.1
-        rw [two_X (pownfG'_ends h.1).2.1] at this
+    · rw [e]; split_ifs with h1 h
+      · rw [of_decide_eq_true (p := n = 0#64) h1.2, show (0#64).toInt = 0 from rfl, zpow_zero]
+        refine .inl ⟨one32.1, ?_⟩
+        change |F32.val (ExecFloat.Binary.ofNatBits pw32.one) - 1| ≤ _
+        rw [one32.2, sub_self, abs_zero]
+        exact mul_nonneg (by positivity) (le_trans (by positivity) (F32.ulp_ge 1))
+      · have g := pownfGz_of h.1 fun g => h1 ⟨h.1, decide_eq_true g⟩
+        have := FRed.pn_spec (pownfRed_ok hL) hE hS g
+        rw [two_X (pownfG'_ends g).2.1] at this
         unfold powR at this
         rwa [Real.rpow_intCast] at this
       · exact close_le (C.sound.1 x n fx hx) hC
-    · rw [e]; split_ifs with h
-      · exact .inr h.1
+    · rw [e]; split_ifs with h1 h
+      · left; rw [of_decide_eq_true (p := n = 0#64) h1.2]; exact (C.sound.2.1 x).symm
+      · exact .inr (pownfGz_of h.1 fun g => h1 ⟨h.1, decide_eq_true g⟩)
       · exact .inl rfl
 end PN
 
@@ -221,15 +238,6 @@ theorem normal_x {x : Binary32} (h : (wordOf x - 0x00800000#32).toNat < (0x7f000
   obtain ⟨a, b⟩ := sub_lt (c := 0x00800000) (d := 0x7f000000) (F32.bits32_lt x) (by norm_num) h
   obtain ⟨fx, px, -⟩ := word_pos (x := x) (by omega) (by omega)
   exact ⟨fx, px⟩
-
-private theorem one32 : F32.Fin32 (ExecFloat.Binary.ofNatBits pw32.one : Binary32) ∧
-    F32.val (ExecFloat.Binary.ofNatBits pw32.one : Binary32) = 1 := by
-  have f : F32.Fin32 (ExecFloat.Binary.ofNatBits pw32.one : Binary32) :=
-    (F32.fin_iff_word _).2 (by rw [one_bits]; norm_num)
-  have h := F32.abs_val_word f (by rw [one_bits]; norm_num)
-  obtain ⟨s1, -, -, -⟩ := F32.val_word_sign _ f
-  rw [abs_of_nonneg (s1 (by rw [one_bits]; norm_num)), one_bits] at h
-  exact ⟨f, by rw [h]; unfold F32.wordAbs32; norm_num⟩
 
 def pownfIn (C : CertifiedPownfIn) : CertifiedPownfIn where
   fn := ⟨name, exact0 (front2 pownfG' (exact1K ((pownfRed (fkTab R Lh Ll)).enc (fkExp E))) slowName C.fn.body)⟩
