@@ -106,12 +106,12 @@ def ltIR (E : List (BitVec 64)) (A : Lim) (S : Poly) {Γ : List Ty} :
     (.let_ (.bits64 (v# 1))
     (.let_ (.ofBits64 (.iadd (.shl (v# 0) 44) (.table E (.trunc (.shl (.and (v# 0) (.word 255#64)) 1)))))
     (.tcons (.fma64 (v# 0) (.mul64 (v# 2) (S.PIR (v# 2))) (v# 0)) (.tcons (.word 0#64) .tnil))))))
-    (Fs.farIR1 wH1 wL1 (v# 0)))))
+    (Fs.farIR0 wH1 wL1 (v# 0)))))
 
 theorem ltIR_eval (E : List (BitVec 64)) (A : Lim) (S : Poly) {Γ : List Ty}
     (y r s : Binary64) (ρ : Env Γ) : (ltIR E A S).evalP Fs.P0 (.cons s (.cons r (.cons y ρ))) =
       ltRun E A S y r s := by
-  simp only [ltIR, Fs.farIR1, Fs.farIR, Exp.evalP, Env.get, S.evQ, S.evP, A.ev, decide_eq_true_eq]
+  simp only [ltIR, Fs.farIR0, Fs.farIR, Exp.evalP, Env.get, S.evQ, S.evP, A.ev, decide_eq_true_eq]
   unfold ltRun Fs.farV Fs.farE
   simp only [decide_eq_true_eq]
   change (if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (y * ltL S r s)) &&& 0x7fffffffffffffff#64).toNat <

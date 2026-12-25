@@ -120,9 +120,10 @@ def bO : BitVec 64 := 0x4060100000000000#64
 def loS : BitVec 64 := 0x42c7ffffffffb440#64
 def szS : BitVec 64 := 3264#64
 
+/-- For `pN`, which promise no exceptions: an underflow can cost more than the whole program. -/
 def farPN {Γ : List Ty} : Exp (.u64 :: .f64 :: .f64 :: Γ) (.tup [.f32, .u64]) :=
-  .ite (.lt64 (v# 2) (.f64 0)) (.tcons (.flag .underflow (.f32 1) (.f32 0)) (.tcons (.word 0#64) .tnil))
-    (.tcons (.flag .overflow (.f32 0x7f000000) (.ofBits (.word 0x7f800000#32))) (.tcons (.word 0#64) .tnil))
+  .ite (.lt64 (v# 2) (.f64 0)) (.tcons (.f32 0) (.tcons (.word 0#64) .tnil))
+    (.tcons (.ofBits (.word 0x7f800000#32)) (.tcons (.word 0#64) .tnil))
 
 /-- `z - 2^-126` by its word. -/
 def sub32IR {Γ : List Ty} (z : Exp Γ .f32) : Exp Γ .f32 := .ofBits (.isub (.bits z) (.word 0x00800000#32))

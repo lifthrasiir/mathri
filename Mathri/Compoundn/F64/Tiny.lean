@@ -254,9 +254,9 @@ def nearIR2 : Exp [.u64, .f64] (.tup [.f64, .f64, .u64]) :=
       (.ite (.lt64 (.f64 0) (v# 0)) (.tcons (.f64 w1) (.tcons (.f64 0x3ff0000000000001) (.tcons (.word 0#64) .tnil)))
         (.tcons (.f64 0x3fefffffffffffff) (.tcons (.f64 w1) (.tcons (.word 0#64) .tnil))))
       (.tcons (.f64 0) (.tcons (.f64 0) (.tcons (.word 1#64) .tnil)))))
-    (hugeIR (.tcons (.flag .overflow (.f64 0x7fe0000000000000) (.f64 0x7fefffffffffffff)) (.tcons (.ofBits64 (.word 0x7ff0000000000000#64))
+    (hugeIR (.tcons (.f64 0x7fefffffffffffff) (.tcons (.ofBits64 (.word 0x7ff0000000000000#64))
         (.tcons (.word 0#64) .tnil)))
-      (.tcons (.flag .underflow (.f64 1) (.f64 0)) (.tcons (.f64 1) (.tcons (.word 0#64) .tnil)))
+      (.tcons (.f64 0) (.tcons (.f64 1) (.tcons (.word 0#64) .tnil)))
       (.tcons (.f64 0) (.tcons (.f64 0) (.tcons (.word 1#64) .tnil))))
 
 /-- What `hugeIR` gives above the range of `cnX`. -/

@@ -51,7 +51,7 @@ def cr : Exp [α, .f64] (.tup [.f64, .u64]) :=
 
 /-- The faithful fast path. -/
 def p0 : Exp [α, .f64] (.tup [.f64, .u64]) :=
-  .unpack R.red (fkIR (fsExp E) wTh0 wTl fsq0IR p0LastIR (farIR1 wHi wLo (v# 2)))
+  .unpack R.red (fkIR (fsExp E) wTh0 wTl fsq0IR p0LastIR (farIR0 wHi wLo (v# 2)))
 
 /-- The strict enclosure. -/
 def enc : Exp [α, .f64] (.tup [.f64, .f64, .u64]) :=

@@ -166,18 +166,24 @@ def farE {β : Type} (a b : Nat) (hi lo mid : β) (th : Binary64) : β :=
 def farIR {Γ : List Ty} {t : Ty} (a b : Nat) (th : Exp Γ .f64) (hi lo mid : Exp Γ t) : Exp Γ t :=
   .ite (.lt64 (.f64 a) th) hi (.ite (.lt64 th (.f64 b)) lo mid)
 
-/-- `+∞` or `+0`, raising their flags; else the flag of the cold path. -/
+/-- `+∞` or `+0`, raising their flags; else the flag of the cold path. For `cr`: the others promise no exceptions,
+and an underflow can cost more than the whole program. -/
 def farIR1 {Γ : List Ty} (a b : Nat) (th : Exp Γ .f64) : Exp Γ (.tup [.f64, .u64]) :=
   farIR a b th (.tcons (.flag .overflow (.f64 0x7fe0000000000000) (.ofBits64 (.word 0x7ff0000000000000#64)))
       (.tcons (.word 0#64) .tnil))
     (.tcons (.flag .underflow (.f64 1) (.f64 0)) (.tcons (.word 0#64) .tnil))
     (.tcons (.f64 0) (.tcons (.word 1#64) .tnil))
 
+/-- The same without the exceptions. -/
+def farIR0 {Γ : List Ty} (a b : Nat) (th : Exp Γ .f64) : Exp Γ (.tup [.f64, .u64]) :=
+  farIR a b th (.tcons (.ofBits64 (.word 0x7ff0000000000000#64)) (.tcons (.word 0#64) .tnil))
+    (.tcons (.f64 0) (.tcons (.word 0#64) .tnil)) (.tcons (.f64 0) (.tcons (.word 1#64) .tnil))
+
 /-- Their enclosures. -/
 def farIR2 {Γ : List Ty} (a b : Nat) (th : Exp Γ .f64) : Exp Γ (.tup [.f64, .f64, .u64]) :=
-  farIR a b th (.tcons (.flag .overflow (.f64 0x7fe0000000000000) (.f64 0x7fefffffffffffff))
+  farIR a b th (.tcons (.f64 0x7fefffffffffffff)
       (.tcons (.ofBits64 (.word 0x7ff0000000000000#64)) (.tcons (.word 0#64) .tnil)))
-    (.tcons (.flag .underflow (.f64 1) (.f64 0)) (.tcons (.f64 1) (.tcons (.word 0#64) .tnil)))
+    (.tcons (.f64 0) (.tcons (.f64 1) (.tcons (.word 0#64) .tnil)))
     (.tcons (.f64 0) (.tcons (.f64 0) (.tcons (.word 1#64) .tnil)))
 
 /-- What they compute. -/
