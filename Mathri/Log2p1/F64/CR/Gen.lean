@@ -1,43 +1,32 @@
 /-
-`mathri_log2p1_cr`: correctly rounded in round-to-nearest under the axiom `Mathri.TMD.log2p1_tmd`
-(`Mathri.Log2p1.lpCRF_cr`), on the kernel and accurate data of the binary64 `log2`
-(`Mathri.Log2.F64.Inst`, `Mathri.Log2.F64.Data`): with FMA (`certified`, log2's kernel), and its
-FMA-free variant under the same name (`noFma`, log2's kernel with Dekker's products). The accurate
-paths are word programs on that data, the table checked once more (`tabOK`).
+`mathri_log2p1_cr`, the correctly rounded binary64 `log2p1`: the kernel of `Mathri.Log1p.F64.DDFn` with its
+rounding test for `2^-23 ≤ |x| < 2^1019`, and
+`lpTnCr` for `2^-1018 ≤ |x| < 2^-40`, in front of the program without it
+(`Mathri.Log2p1.F64.CR.Inst.certified`, kept as the work version `mathri_log2p1_cr_base2`), under the axiom of its
+accurate paths. The FMA-free variant is that program's.
 -/
 module
 
-public import Mathri.Log2p1.F64.CR.Spec
-public import Mathri.Log2.F64.Inst
+public import Mathri.Log2p1.F64.DDProg
+public import Mathri.Log2p1.F64.DDData
+public import Mathri.Log2p1.F64.CR.Inst
 
 @[expose] public section
 
 namespace Mathri.Log2p1.F64.CR.Gen
 
-open Mathri.Log2p1 Mathri.Log2.F64.Data
+open Mathri.Log1p Mathri.Log2p1
 
-set_option maxRecDepth 100000 in
-/-- The table of `log2`'s accurate path is within `2^-8 - 2^-16` of its cells. -/
-theorem tabOK : lpTabOK D = true := by decide +kernel
+/-- The correctly rounded function. -/
+def cr : CertifiedLog2p1CR where
+  fn := ddCrFn false DDData.D 0x3e80000000000000#64 Inst.certified.fn "log2p1_slow" "mathri_log2p1_cr"
+  theorem_ := "Mathri.Log2p1.F64.CR.Gen.cr"
+  sound := crProg_spec DDData.inst Inst.certified.sound _ _
 
-/-- The correctly rounded function, with FMA. -/
-def certified : CertifiedLog2p1CR where
-  fn := lpCRFn false W D "mathri_log2p1_cr"
-  theorem_ := "Mathri.Log2p1.F64.CR.Gen.certified"
-  sound := by
-    rw [show (lpCRFn false W D "mathri_log2p1_cr").run = lpCRF false W D from
-      funext (lpCRFn_run false W D _)]
-    exact lpCRF_cr false Mathri.Log2.F64.Inst.inst Mathri.Log2.F64.Inst.accOK
-      Mathri.Log2.F64.Inst.linOK tabOK
-
-/-- The FMA-free variant. -/
-def noFma : CertifiedLog2p1CR where
-  fn := lpCRFn true W D "mathri_log2p1_cr"
-  theorem_ := "Mathri.Log2p1.F64.CR.Gen.noFma"
-  sound := by
-    rw [show (lpCRFn true W D "mathri_log2p1_cr").run = lpCRF true W D from
-      funext (lpCRFn_run true W D _)]
-    exact lpCRF_cr true Mathri.Log2.F64.Inst.inst Mathri.Log2.F64.Inst.accOK
-      Mathri.Log2.F64.Inst.linOK tabOK
+/-- The program without the fast path, its slow path. -/
+def base2 : CertifiedLog2p1CR where
+  fn := { Inst.certified.fn with name := "mathri_log2p1_cr_base2" }
+  theorem_ := "Mathri.Log2p1.F64.CR.Gen.base2"
+  sound := Inst.certified.sound
 
 end Mathri.Log2p1.F64.CR.Gen
