@@ -1,6 +1,6 @@
 /-
 `mathri_exprelf_p0`, `mathri_log1mexpf_p0`, `mathri_log1pmxf_p0` and `mathri_sqrt1pm1f_p0`
-(docs/exprelf.md), on the FMA-free binary64 `mathri_exp_p0`, `mathri_log1p_p0` and `mathri_log_p0`. No
+(docs/exprel.md), on the FMA-free binary64 `mathri_exp_p0`, `mathri_log1p_p0` and `mathri_log_p0`. No
 program has an FMA: each serves both ladders.
 -/
 module
