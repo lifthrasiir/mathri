@@ -150,6 +150,11 @@ def wide2R : Range := ⟨0x26800000, 0x42fc0000, 0⟩
 
 private theorem rOK : wide2R.ok := by unfold wide2R Range.ok; decide
 
+/-- The word of `24`: past it `b^x < 2^-24` for a negative `x`, where the neighbour test of `in` fails. -/
+def wide2Hn : Nat := 0x41c00000
+
+private theorem nOK : wide2R.lo ≤ wide2Hn ∧ wide2Hn ≤ wide2R.hi := by decide
+
 private theorem rLo : F32.wordAbs32 wide2R.lo = 1 / 2 ^ 50 := by
   change F32.wordAbs32 0x26800000 = _; unfold F32.wordAbs32; norm_num
 
@@ -233,14 +238,14 @@ theorem wide2In_of {ker : Exp [.u32, .f32] .f64} {K : Binary32 → Binary64}
       Fin64 (K x) ∧ |val (K x) - ((2 : ℝ) ^ F32.val x - 1)| ≤ 1 / 2 ^ 36 * |(2 : ℝ) ^ F32.val x - 1|)
     {slow : Fn1I} (hS : ∀ m : Mode, Exp2m1Spec32In (slow.runM m))
     (slowName name : String) (m : Mode) :
-    Exp2m1Spec32In ((wideInFn wide2R ker slow slowName name).runM m) := by
+    Exp2m1Spec32In ((wideInFn wide2R wide2Hn ker slow slowName name).runM m) := by
   by_cases hm : m = .nearest
   · subst hm
     have h0 := hS .nearest
     rw [Fn1I.runM_nearest] at h0 ⊢
-    have hor := fun x => wideInFn_or rOK hK slow slowName name x
+    have hor := fun x => wideInFn_or nOK rOK hK slow slowName name x
     have hout : ∀ x : Binary32, ¬ F32.Fin32 x →
-        (wideInFn wide2R ker slow slowName name).run x = slow.run x :=
+        (wideInFn wide2R wide2Hn ker slow slowName name).run x = slow.run x :=
       fun x hx => (hor x).resolve_left fun h => hx h.1
     obtain ⟨hin, hnan, hinf, hninf⟩ := h0
     refine ⟨fun x hx => ?_, fun x hx => ?_, ?_, ?_⟩
@@ -253,14 +258,14 @@ theorem wide2In_of {ker : Exp [.u32, .f32] .f64} {K : Binary32 → Binary64}
     · rw [hout x (F32.nan_not_fin hx)]; exact hnan x hx
     · rw [hout F32.inf32 (by decide)]; exact hinf
     · rw [hout F32.ninf32 (by decide)]; exact hninf
-  · rw [funext (wideInFn_runM hm wide2R ker slow slowName name)]; exact hS m
+  · rw [funext (wideInFn_runM hm wide2R wide2Hn ker slow slowName name)]; exact hS m
 
 /-- **`exp2m1f_in` on the kernel encloses strictly in every rounding mode**, given a slow path that
 does. -/
 theorem wide2In_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 53) T = true)
     (hl : tailOK T = true) {slow : Fn1I} (hS : ∀ m : Mode, Exp2m1Spec32In (slow.runM m))
     (slowName name : String) (m : Mode) :
-    Exp2m1Spec32In ((wideInFn wide2R (wide2IR T) slow slowName name).runM m) :=
+    Exp2m1Spec32In ((wideInFn wide2R wide2Hn (wide2IR T) slow slowName name).runM m) :=
   wide2In_of (K := wide2 T) (fun _ _ => rfl) (fun _ hx => wide2_ok hT hl hx) hS slowName name m
 
 private theorem zero_val : F32.val F32.zero32 = 0 ∧ F32.val nzero32 = 0 := by

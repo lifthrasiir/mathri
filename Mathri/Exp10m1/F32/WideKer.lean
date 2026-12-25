@@ -165,6 +165,11 @@ def wide10R : Range := ⟨0x26800000, 0x42180000, 0⟩
 
 private theorem rOK : wide10R.ok := by unfold wide10R Range.ok; decide
 
+/-- The word of `7.21875`: past it `b^x < 2^-24` for a negative `x`, where the neighbour test of `in` fails. -/
+def wide10Hn : Nat := 0x40e70000
+
+private theorem nOK : wide10R.lo ≤ wide10Hn ∧ wide10Hn ≤ wide10R.hi := by decide
+
 private theorem rLo : F32.wordAbs32 wide10R.lo = 1 / 2 ^ 50 := by
   change F32.wordAbs32 0x26800000 = _; unfold F32.wordAbs32; norm_num
 
@@ -258,14 +263,14 @@ theorem wide10In_of {ker : Exp [.u32, .f32] .f64} {K : Binary32 → Binary64}
       Fin64 (K x) ∧ |val (K x) - (e10m1 (F32.val x))| ≤ 1 / 2 ^ 36 * |e10m1 (F32.val x)|)
     {slow : Fn1I} (hS : ∀ m : Mode, Exp10m1Spec32In (slow.runM m))
     (slowName name : String) (m : Mode) :
-    Exp10m1Spec32In ((wideInFn wide10R ker slow slowName name).runM m) := by
+    Exp10m1Spec32In ((wideInFn wide10R wide10Hn ker slow slowName name).runM m) := by
   by_cases hm : m = .nearest
   · subst hm
     have h0 := hS .nearest
     rw [Fn1I.runM_nearest] at h0 ⊢
-    have hor := fun x => wideInFn_or rOK hK slow slowName name x
+    have hor := fun x => wideInFn_or nOK rOK hK slow slowName name x
     have hout : ∀ x : Binary32, ¬ F32.Fin32 x →
-        (wideInFn wide10R ker slow slowName name).run x = slow.run x :=
+        (wideInFn wide10R wide10Hn ker slow slowName name).run x = slow.run x :=
       fun x hx => (hor x).resolve_left fun h => hx h.1
     obtain ⟨hin, hnan, hinf, hninf⟩ := h0
     refine ⟨fun x hx => ?_, fun x hx => ?_, ?_, ?_⟩
@@ -278,14 +283,14 @@ theorem wide10In_of {ker : Exp [.u32, .f32] .f64} {K : Binary32 → Binary64}
     · rw [hout x (F32.nan_not_fin hx)]; exact hnan x hx
     · rw [hout F32.inf32 (by decide)]; exact hinf
     · rw [hout F32.ninf32 (by decide)]; exact hninf
-  · rw [funext (wideInFn_runM hm wide10R ker slow slowName name)]; exact hS m
+  · rw [funext (wideInFn_runM hm wide10R wide10Hn ker slow slowName name)]; exact hS m
 
 /-- **`exp10m1f_in` on the kernel encloses strictly in every rounding mode**, given a slow path that
 does. -/
 theorem wide10In_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 53) T = true)
     (hl : tailOK T = true) {slow : Fn1I} (hS : ∀ m : Mode, Exp10m1Spec32In (slow.runM m))
     (slowName name : String) (m : Mode) :
-    Exp10m1Spec32In ((wideInFn wide10R (wide10IR T) slow slowName name).runM m) :=
+    Exp10m1Spec32In ((wideInFn wide10R wide10Hn (wide10IR T) slow slowName name).runM m) :=
   wide10In_of (K := wide10 T) (fun _ _ => rfl) (fun _ hx => wide10_ok hT hl hx) hS slowName name m
 
 /-- **`exp10m1f` with the rounding test on a kernel is correctly rounded in every rounding mode**, given a

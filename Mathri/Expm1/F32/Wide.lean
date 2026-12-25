@@ -433,25 +433,54 @@ theorem wide_test {y : Binary64} {Y : ℝ} (fy : Fin64 y) (h : |val y - Y| ≤ 1
 /-- `24·2^52 + 2^44`: half a binary32 unit of `y`'s binade, less `2^-9` of itself. -/
 def wNbrW : BitVec 64 := 0x0180100000000000#64
 
-/-- The neighbour test on the kernel `ker` (on `[ux, x]`) in round-to-nearest, `slow` elsewhere: its
-body in place in the other modes, since a cold call runs lane by lane in SPMD code, and no `expect`
-on the mode, which would have the compiler treat that arm as cold. -/
-def wideInFn (R : Range) (ker : Exp [.u32, .f32] .f64) (slow : Fn1I) (slowName name : String) : Fn1I :=
-  ⟨name, .ite .isRn
+/-- The words of `|x|` from `R.lo` on that a kernel takes: to `R.hi`, to `hn` for a negative `x`, and none
+in a mode other than round-to-nearest. -/
+def wideSpanIR (R : Range) (hn : Nat) : Exp [.f32] .u32 :=
+  .ite .isRn (.ite (.ult (.word 0x7fffffff#32) (.bits (v# 0))) (.word (BitVec.ofNat 32 (hn - R.lo)))
+    (.word (BitVec.ofNat 32 (R.hi - R.lo)))) (.word 0#32)
+
+/-- `fast` where the word of `|x|` is less than `span` words past `R.lo`, `slow` elsewhere: in place, since a cold call runs lane by lane in SPMD code
+and the inputs of a vector often lie on both sides, and with no `expect`, which would have the compiler
+treat it as cold. -/
+def wideShellIR {τ : Ty} (R : Range) (span : Exp [.f32] .u32) (fast slow : Exp [.f32] τ) : Exp [.f32] τ :=
+  .ite (.ult (.isub (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 R.lo))) span)
+    fast slow
+
+/-- The neighbour test on the kernel `ker` (on `[ux, x]`) in round-to-nearest, `slow` elsewhere. For a
+negative `x` past `hn` the result is next to `-1` and the test fails. -/
+def wideInFn (R : Range) (hn : Nat) (ker : Exp [.u32, .f32] .f64) (slow : Fn1I) (slowName name : String) : Fn1I :=
+  ⟨name, wideShellIR R (wideSpanIR R hn)
     -- ux: [ux, x]
     (.let_ (.bits (v# 0))
-      (.ite (.expect (.ult (.isub (.and (v# 0) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 R.lo)))
-          (.word (BitVec.ofNat 32 (R.hi - R.lo)))) true)
-        -- y: [y, ux, x]
-        (.let_ ker (Mathri.F32.nbrF32IR wNbrW .zero (slow.cold slowName (v# 5))))
-        (slow.cold slowName (v# 1))))
+      -- y: [y, ux, x]
+      (.let_ ker (Mathri.F32.nbrF32IR wNbrW .zero (slow.cold slowName (v# 5)))))
     slow.body⟩
 
+/-- `wideShellIR` in round-to-nearest. -/
+theorem wideShell_run {τ : Ty} {R : Range} {hn : ℕ} (hN : R.lo ≤ hn ∧ hn ≤ R.hi) (hR : R.ok)
+    (fast slow : Exp [.f32] τ) (x : Binary32) :
+    R.mag (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) ∧
+        (wideShellIR R (wideSpanIR R hn) fast slow).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) =
+          fast.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) ∨
+      (wideShellIR R (wideSpanIR R hn) fast slow).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) =
+        slow.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) := by
+  obtain ⟨r1, r2, r3⟩ := hR
+  unfold wideShellIR wideSpanIR Range.mag
+  simp only [Exp.evalP, Env.get, decide_eq_true_eq, ite_true]
+  split_ifs with h1 h2 h2
+  · refine .inl ⟨lt_of_lt_of_le h2 ?_, rfl⟩
+    simp only [BitVec.toNat_ofNat]
+    omega
+  · exact .inr rfl
+  · exact .inl ⟨h2, rfl⟩
+  · exact .inr rfl
+
 /-- In the other modes the program is `slow`. -/
-theorem wideInFn_runM {m : Mode} (hm : m ≠ .nearest) (R : Range) (ker : Exp [.u32, .f32] .f64)
+theorem wideInFn_runM {m : Mode} (hm : m ≠ .nearest) (R : Range) (hn : Nat) (ker : Exp [.u32, .f32] .f64)
     (slow : Fn1I) (slowName name : String) (x : Binary32) :
-    (wideInFn R ker slow slowName name).runM m x = slow.runM m x := by
-  simp only [Fn1I.runM, wideInFn, Fn1I.cold, Exp.evalM, hm, decide_false]; rfl
+    (wideInFn R hn ker slow slowName name).runM m x = slow.runM m x := by
+  simp only [Fn1I.runM, wideInFn, wideShellIR, wideSpanIR, Exp.evalM, hm, decide_false]
+  simp
 
 /-- The inputs of `R`, from its test. -/
 private theorem range_mag {R : Range} (hR : R.ok) {x : Binary32}
@@ -471,28 +500,27 @@ private theorem range_mag {R : Range} (hR : R.ok) {x : Binary32}
 
 /-- **In round-to-nearest** it gives the ends of the kernel's value, when they pass the neighbour
 test, on the inputs of `R`, or `slow`. -/
-theorem wideInFn_or {R : Range} (hR : R.ok) {ker : Exp [.u32, .f32] .f64} {K : Binary32 → Binary64}
+theorem wideInFn_or {R : Range} {hn : ℕ} (hN : R.lo ≤ hn ∧ hn ≤ R.hi) (hR : R.ok) {ker : Exp [.u32, .f32] .f64} {K : Binary32 → Binary64}
     (hK : ∀ ux x, ker.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) = K x)
     (slow : Fn1I) (slowName name : String) (x : Binary32) :
     F32.Fin32 x ∧ F32.wordAbs32 R.lo ≤ |F32.val x| ∧ |F32.val x| < F32.wordAbs32 R.hi ∧
-      (wideInFn R ker slow slowName name).run x = F32.nbrSel32 (F32.nbrF32 wNbrW (K x)) (slow.run x) ∨
-    (wideInFn R ker slow slowName name).run x = slow.run x := by
-  have e : (wideInFn R ker slow slowName name).run x =
-      if R.mag (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))
-      then F32.nbrSel32 (F32.nbrF32 wNbrW (K x)) (slow.run x) else slow.run x := by
-    unfold wideInFn Fn1I.run Exp.eval Range.mag
-    simp only [Exp.evalP, Env.get, decide_eq_true_eq, ite_true]
-    split_ifs
-    · rw [F32.nbrF32IR_eval (z := slow.run x) wNbrW _ _ (fun a b c => rfl)]
-      simp only [Env.get, hK]
-      rfl
-    · rfl
-  rw [e]
-  split_ifs with h
+      (wideInFn R hn ker slow slowName name).run x = F32.nbrSel32 (F32.nbrF32 wNbrW (K x)) (slow.run x) ∨
+    (wideInFn R hn ker slow slowName name).run x = slow.run x := by
+  unfold wideInFn Fn1I.run Exp.eval
+  rcases wideShell_run hN hR (.let_ (.bits (v# 0))
+    (.let_ ker (F32.nbrF32IR wNbrW .zero (slow.cold slowName (v# 5))))) slow.body x with ⟨h, e⟩ | e
   · left
     obtain ⟨h1, h2, h3⟩ := range_mag hR h
-    exact ⟨h1, h2, h3, rfl⟩
-  · exact .inr rfl
+    refine ⟨h1, h2, h3, ?_⟩
+    dsimp only
+    rw [e]
+    simp only [Exp.evalP]
+    rw [F32.nbrF32IR_eval (z := slow.run x) wNbrW _ _ (fun a b c => rfl)]
+    simp only [Env.get, hK]
+    rfl
+  · right
+    dsimp only
+    rw [e]
 
 /-- **The ends of the kernel's value** enclose strictly when they pass the test. -/
 theorem wide_encl {y : Binary64} {Y : ℝ} {z : Binary32 × Binary32} (fy : Fin64 y)
@@ -511,30 +539,28 @@ theorem wide_encl {y : Binary64} {Y : ℝ} {z : Binary32 × Binary32} (fy : Fin6
 
 /-! ## The correctly rounded program -/
 
-/-- The rounding test on the kernel `ker` (on `[ux, x]`) in round-to-nearest, `slow` elsewhere: its
-body in place in the other modes, as in `wideInFn`. -/
+/-- The rounding test on the kernel `ker` (on `[ux, x]`) in round-to-nearest, `slow` elsewhere. A negative `x` has no limit of its own: the
+test passes next to `-1`. -/
 def wideCRFn (R : Range) (ker : Exp [.u32, .f32] .f64) (slow : Fn1) (slowName name : String) : Fn1 :=
-  ⟨name, .ite .isRn
+  ⟨name, wideShellIR R (.ite .isRn (.word (BitVec.ofNat 32 (R.hi - R.lo))) (.word 0#32))
     -- ux: [ux, x]
     (.let_ (.bits (v# 0))
-      (.ite (.expect (.ult (.isub (.and (v# 0) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 R.lo)))
-          (.word (BitVec.ofNat 32 (R.hi - R.lo)))) true)
-        -- y: [y, ux, x]
-        (.let_ ker
-        -- w: [w, y, ux, x]
-        (.let_ (.mul64 (v# 0) (.f64 wTest35))
-        -- a: [a, w, y, ux, x]
-        (.let_ (.rnd (.sub64 (v# 1) (v# 0)))
-          (.ite (.expect (.eq (.bits (v# 0)) (.bits (.rnd (.add64 (v# 2) (v# 1))))) true) (v# 0)
-            (slow.cold slowName (v# 4))))))
-        (slow.cold slowName (v# 1))))
+      -- y: [y, ux, x]
+      (.let_ ker
+      -- w: [w, y, ux, x]
+      (.let_ (.mul64 (v# 0) (.f64 wTest35))
+      -- a: [a, w, y, ux, x]
+      (.let_ (.rnd (.sub64 (v# 1) (v# 0)))
+        (.ite (.expect (.eq (.bits (v# 0)) (.bits (.rnd (.add64 (v# 2) (v# 1))))) true) (v# 0)
+          (slow.cold slowName (v# 4)))))))
     slow.body⟩
 
 /-- In the other modes the program is `slow`. -/
 theorem wideCRFn_runM {m : Mode} (hm : m ≠ .nearest) (R : Range) (ker : Exp [.u32, .f32] .f64)
     (slow : Fn1) (slowName name : String) (x : Binary32) :
     (wideCRFn R ker slow slowName name).runM m x = slow.runM m x := by
-  simp only [Fn1.runM, wideCRFn, Exp.evalM, hm, decide_false]; rfl
+  simp only [Fn1.runM, wideCRFn, wideShellIR, Exp.evalM, hm, decide_false]
+  simp
 
 /-- **In round-to-nearest** it gives a value that passed the rounding test, or `slow`. -/
 theorem wideCRFn_or {R : Range} (hR : R.ok) {ker : Exp [.u32, .f32] .f64} {K : Binary32 → Binary64}
@@ -550,7 +576,7 @@ theorem wideCRFn_or {R : Range} (hR : R.ok) {ker : Exp [.u32, .f32] .f64} {K : B
       then (if BitVec.ofNat 32 (ExecFloat.Binary.toNatBits (rndF (K x - K x * d64 wTest35))) =
           BitVec.ofNat 32 (ExecFloat.Binary.toNatBits (rndF (K x + K x * d64 wTest35)))
         then rndF (K x - K x * d64 wTest35) else slow.run x) else slow.run x := by
-    unfold wideCRFn Fn1.run Exp.eval Range.mag
+    unfold wideCRFn wideShellIR Fn1.run Exp.eval Range.mag
     simp only [Exp.evalP, Env.get, decide_eq_true_eq, ite_true, hK]
     rfl
   rw [e]

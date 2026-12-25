@@ -96,7 +96,7 @@ theorem wide10NP0_spec {slow : Fn1} (hS : Exp10m1Spec32 slow.run 0) (name : Stri
 /-- **`exp10m1f_in` on the kernel without FMA encloses strictly in every rounding mode**, given a slow path
 that does. -/
 theorem wide10NIn_spec {slow : Fn1I} (hS : ∀ m : Mode, Exp10m1Spec32In (slow.runM m)) (slowName name : String)
-    (m : Mode) : Exp10m1Spec32In ((wideInFn wide10R (wide10NIR T) slow slowName name).runM m) :=
+    (m : Mode) : Exp10m1Spec32In ((wideInFn wide10R wide10Hn (wide10NIR T) slow slowName name).runM m) :=
   wide10In_of (K := wide10N T) (fun _ _ => rfl) (fun _ hx => wide10N_ok hT hl hx) hS slowName name m
 
 /-- **`exp10m1f` with the rounding test on the kernel without FMA is correctly rounded in every rounding
