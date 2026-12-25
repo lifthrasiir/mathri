@@ -3271,6 +3271,7 @@ public import Mathri.Pi.F64.FastRed
 public import Mathri.Pi.F64.FastTan
 public import Mathri.Pi.F64.Fn
 public import Mathri.Pi.F64.Inst
+public import Mathri.Pi.F64.Mod1.Far
 public import Mathri.Pi.F64.Mod1.Ker
 public import Mathri.Pi.F64.Mod1.Red
 public import Mathri.Pi.F64.Mod1.Shell
