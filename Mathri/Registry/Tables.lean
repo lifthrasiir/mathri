@@ -153,6 +153,7 @@ public import Mathri.Pi.F32.Inst
 public import Mathri.Pi.F64.CR.Acc
 public import Mathri.Pi.F64.Fn
 public import Mathri.Pi.F64.IN.Fn
+public import Mathri.Pi.F64.RowsData
 public import Mathri.Pow.F32.CR.Fma.FastFn
 public import Mathri.Pow.F64.CR.AccData
 public import Mathri.Pow.F64.CR.DdData
@@ -669,6 +670,8 @@ def piTables : List (String × List Nat) :=
   -- binary64 words of their results
   tab "tanpif_exc_val"
     (Mathri.CellPoly.cpVals Mathri.Pi.F32.CR.CellPoly.GenTan.H Mathri.Pi.F32.CR.CellPoly.GenTan.E) ++
+  -- sin(i*pi/128) and pi*cos(i*pi/128) as double-doubles, a row of 4 words for each i < 256
+  tab "sinpi_rows" Mathri.Pi.F64.RowsData.W ++
   -- sinpi at the multiples of 1/2
   tab "sinpi_exact" (Mathri.Pi.ppTab .sin) ++
   -- cospi at the multiples of 1/2
