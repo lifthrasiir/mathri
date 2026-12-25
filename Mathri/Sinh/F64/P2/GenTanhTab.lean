@@ -16,21 +16,21 @@ namespace Mathri.Sinh.F64.P2.GenTanhTab
 
 open Mathri.Sinh Mathri.Sinh.F64.CR
 
-theorem tlOK : tqTlOK TanhQuickData.T192 = true := by decide +kernel
+theorem tlOK : tqTlOK TanhQuickData.T264 = true := by decide +kernel
 
 /-- The program from `1/16` up. -/
 def main : Mathri.IR.Fn1D :=
-  tanhP2TabFn TanhQuickData.T192 P2.Inst.tanh_p2.fn "tanh_p2_full" "mathri_tanh_p2_tab"
+  tanhP2TabFn TanhQuickData.T264 P2.Inst.tanh_p2.fn "tanh_p2_full" "mathri_tanh_p2_tab"
 
 /-- `x` below `2^-27`, then the earlier program. -/
 def tail : Mathri.IR.Fn1D := tinyFn P2.Inst.tanh_p2.fn "tanh_p2_full" "mathri_tanh_p2_tab"
 
 def certified : CertifiedTanh where
-  fn := smallFn true wQuickLoT wQuickHiT main tail "mathri_tanh_p2_tab"
+  fn := smallFn true wQuickLoT wWideHiT main tail "mathri_tanh_p2_tab"
   p := 2
   theorem_ := "Mathri.Sinh.F64.P2.GenTanhTab.certified"
   sound := smallTanh_spec (by norm_num)
-    (tanhP2TabFn_spec TanhQuickData.tabOK tlOK P2.Inst.tanh_p2.sound _ _)
+    (tanhP2TabFn_spec TanhQuickData.tabOK TanhQuickData.tabBOK tlOK P2.Inst.tanh_p2.sound _ _)
     (tinyTanh_spec (show (0 : ℤ) ≤ 2 by norm_num) P2.Inst.tanh_p2.sound _ _) _
 
 end Mathri.Sinh.F64.P2.GenTanhTab
