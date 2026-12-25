@@ -143,20 +143,8 @@ In round-down on the same inputs (the other two modes run the same code), where 
 | `in`, no FMA | 28.6 / 21.7 → 19.8 / 18.3 | 28.7 / 20.3 → 17.8 / 17.3 | 28.5 / 20.3 → 18.5 / 16.7 |
 | `p9`, no FMA | 16.0 / 12.1 → 16.2 / 11.8 | 13.1 / 11.4 → 14.0 / 10.6 | 15.3 / 12.0 → 16.2 / 11.7 |
 
-On other inputs, new over old, over latency and throughput, the three functions and all vector widths, least and greatest: uniform on `[-20, 20]`; uniform over the inputs with a finite result; and `|x|` log-uniform from `2^-60` to the overflow, either sign:
+The scalar `exp2m1` without FMA keeps `p10` from that accuracy on, for its latency. `expm1_cr` with FMA had its first stage before, from `1/16` up. [Earlier timings](exp2.md#its-effect-on-x86) are on another x86 machine.
 
-| | `±20` | whole range | log-uniform |
-|---|---|---|---|
-| `cr`, with FMA | 0.59–1.11 | 0.87–1.08 | 0.90–1.12 |
-| `p0`, with FMA | 0.34–0.92 | 0.56–1.00 | 0.71–1.22 |
-| `in`, with FMA | 0.39–0.77 | 0.77–1.29 | 0.86–1.12 |
-| `p9`, with FMA | 0.73–1.05 | 0.56–0.87 | 0.59–1.02 |
-| `cr`, without | 0.48–0.86 | 0.85–1.04 | 0.97–1.16 |
-| `p0`, without | 0.49–0.85 | 0.57–0.99 | 0.78–1.14 |
-| `in`, without | 0.30–0.65 | 0.77–0.99 | 0.95–1.08 |
-| `p9`, without | 0.74–1.10 | 0.72–1.20 | 0.49–0.92 |
-
-The cells above 1.16 are `expm1_in_x8` over the whole range (throughput; a lane past 620 brings in the slow program), `exp10m1_p9` without FMA over it (its range ends at 192), and `expm1_p0_x2` on log-uniform inputs, whose two lanes often want the kernel and the polynomial. The scalar `exp2m1` without FMA keeps `p10` from that accuracy on, for its latency. `expm1_cr` with FMA had its first stage before, from `1/16` up. [Earlier timings](exp2.md#its-effect-on-x86) are on another x86 machine.
 ### The second stage of `cr`
 
 A double-double kernel, shared with [`sinh`, `cosh` and `tanh`](sinh.md#the-second-stages-of-cr) ([`Mathri/Exp/F64/CR/MidFn.lean`](../Mathri/Exp/F64/CR/MidFn.lean), `Mathri.Exp.midExp`), so that few inputs reach the integer paths:
