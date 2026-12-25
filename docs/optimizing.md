@@ -42,3 +42,8 @@ The directed modes of `_cr` take their result from `_in` (`dirs64`), so they gai
 2. Prove it, print it with `emit1.py`, test the printed C (all inputs in binary32, about 10^7 random and special ones in binary64, every rounding mode), and time it against the program it replaces.
 3. Update the ladders (`Mathri/Registry.lean`), the `AltMode`, `Alt…` and `Dir…` entries keyed on a replaced program, `Mathri.lean` and the family's page in `docs/`.
 
+## Deferred until the IR and printer rework is in
+
+The IR and the printer (`Mathri/IR*`, `Mathri/Emit/`, `MathriEmit.lean`, `c/prelude.h`) are being reworked separately: the work on speed leaves them alone, and lists here what it would want of them.
+
+* Rows of a table: print `.table T (.iadd r (.word k))` as `(tab + (r & (len-1)))[k]` rather than `tab[(r + k) & (len-1)]`, when `r` is known to be a multiple of `2^s` with `k < 2^s ≤ len` (e.g. `r` let-bound to a `.shl _ s`), and as `(tab + r)[k]` where the sum is known to be below `len`. The values are the same. Clang 18 for AArch64 computes the index of every entry in the first form and loads the row off one address, in pairs, in the second: 97 against 68 instructions on the fast path of `erf_cr`, counted on C edited by hand, not timed. A 32-bit index masked first, `tab[(r & m) + k]`, does not help. x86-64 should not change.
