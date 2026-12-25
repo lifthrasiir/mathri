@@ -195,10 +195,10 @@ end {ns}.Gen
                 continue
             cases = '\n'.join(f'  | {i}, _ => exact Cert.c{i}' for i in range(n))
             prog = 'erfcfCubFn' if deg == 3 else 'erfcfLinFn'
-            put(f'{os.path.dirname(d)}/GenRow.lean', head + f'''`mathri_erfcf_p{tier}_row` with FMA (docs/erfcf.md): {n} cells of width 1/16 in binary32 arithmetic, for
+            put(f'{d}/Gen.lean', head + f'''`mathri_erfcf_p{tier}` with FMA (docs/erfcf.md): {n} cells of width 1/16 in binary32 arithmetic, for
 `-125/32 < x < {2 * n - 2 * J - 1}/32`, and the program of `Mathri.Erfc.F32.P{tier}.Gen` elsewhere, within `2^{tier}` ulp of
 `erfc x` in round-to-nearest, with no axiom. In the other modes it runs `mathri_erfcf_cr`, within one
-ulp in every mode (`p{tier}_any`). The scalar `mathri_erfcf_p{tier}` runs it (`Mathri.Registry.erfcf`).
+ulp in every mode (`p{tier}_any`).
 -/
 import {spec}
 import {tab}
@@ -208,9 +208,9 @@ import Mathri.Erfc.F32.Alt
 import Mathri.Erfc.F32.CR.Any
 {imps}
 
-namespace Mathri.Erfc.F32.P{tier}.GenRow
+namespace {ns}.Gen
 
-open {opens} FloatLib.Floats {ns}
+open {opens} FloatLib.Floats
 
 theorem cells : ∀ i < {n},
     ∃ C, row32OK {W} {scheme} {deg + 1} {pre} {r} {lowf} i C = true := by
@@ -232,13 +232,13 @@ theorem ok : ErfcfRowOK {W} {scheme} {deg + 1} {r} {tier} where
 /-- What runs outside the cells: `0`, `1` and `2` where they are the results, else the older program. -/
 def slow : Mathri.IR.Fn1 := erfcfShellFn P{tier}.Gen.fn "erfcf_p{tier}_full" "erfcf_p{tier}_shell"
 
-/-- `mathri_erfcf_p{tier}_row`, `2^{tier}` ulp in round-to-nearest. -/
+/-- `mathri_erfcf_p{tier}`, `2^{tier}` ulp in round-to-nearest. -/
 def p{tier} : CertifiedErfcf where
-  fn := {prog} Data.T {n} slow "erfcf_p{tier}_shell" "mathri_erfcf_p{tier}_row"
+  fn := {prog} Data.T {n} slow "erfcf_p{tier}_shell" "mathri_erfcf_p{tier}"
   p := {tier}
-  theorem_ := "Mathri.Erfc.F32.P{tier}.GenRow.p{tier}"
+  theorem_ := "{ns}.Gen.p{tier}"
   sound := by
-    rw [show ({prog} Data.T {n} slow "erfcf_p{tier}_shell" "mathri_erfcf_p{tier}_row").run = _ from
+    rw [show ({prog} Data.T {n} slow "erfcf_p{tier}_shell" "mathri_erfcf_p{tier}").run = _ from
       funext ({prog}_run Data.T (by norm_num) _ _ _)]
     exact erfcfRow_spec ok (erfcfShellFn_ulp (p := {tier}) P{tier}.Gen.p{tier}.sound _ _)
 
@@ -247,7 +247,7 @@ theorem p{tier}_any (m : Mathri.IR.Mode) :
     ErfcSpec32 (p{tier}.fn.runAlt Mathri.Erfc.F32.CR.Any.certified0Fma.fn m) {tier} :=
   erfcf_alt p{tier} Mathri.Erfc.F32.CR.Any.certified0Fma Mathri.Erfc.F32.CR.Any.anyFma (by decide) m
 
-end Mathri.Erfc.F32.P{tier}.GenRow
+end {ns}.Gen
 ''')
 
 
