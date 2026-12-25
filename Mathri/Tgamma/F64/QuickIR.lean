@@ -75,8 +75,7 @@ theorem rowIR_nofail {Γ : List Ty} (T : List (BitVec 64)) (r : Exp Γ .u32) (k 
 theorem qCellIR_nofail (nf : Bool) (name : String) (T : List (BitVec 64)) {Γ : List Ty}
     (z : Exp Γ .f64) (r : Exp Γ .u32) :
     (qCellIR nf name T z r).hasFail = (z.hasFail || r.hasFail) := by
-  simp [qCellIR, qCellB, Exp.hasFail, rowIR_nofail, pdMAIR_nofail, pdTPIR_nofail, f2sIR_nofail,
-    Bool.or_assoc]
+  simp [qCellIR, qCellB, Exp.hasFail, rowIR_nofail, pdMAIR_nofail, pdTPIR_nofail, f2sIR_nofail]
 
 end Mathri.Lgamma
 
