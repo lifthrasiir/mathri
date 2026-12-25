@@ -2587,6 +2587,7 @@ public import Mathri.F32.HashCheck
 public import Mathri.F32.InM1
 public import Mathri.F32.InMin
 public import Mathri.F32.IntWord
+public import Mathri.F32.MulOvf
 public import Mathri.F32.Nbr
 public import Mathri.F32.NbrFast
 public import Mathri.F32.NbrIR
@@ -4030,6 +4031,12 @@ public import Mathri.Sinh.F32.NoFma.OddPolyKer
 public import Mathri.Sinh.F32.NoFma.Rat
 public import Mathri.Sinh.F32.P0.Fn
 public import Mathri.Sinh.F32.P0.GenCoshTab
+public import Mathri.Sinh.F32.P0.GenCoshSel
+public import Mathri.Sinh.F32.P0.GenSinhSel
+public import Mathri.Sinh.F32.P0.Sel
+public import Mathri.Sinh.F32.P0.SelFn
+public import Mathri.Sinh.F32.P0.SelKer
+public import Mathri.Sinh.F32.P0.SelReal
 public import Mathri.Sinh.F32.P0.Inst
 public import Mathri.Sinh.F32.P0.Kernel
 public import Mathri.Sinh.F32.P0.NoFma.Err
