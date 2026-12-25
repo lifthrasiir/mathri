@@ -56,22 +56,40 @@ def thSmallF (x : Binary64) : Binary64 :=
   let h3 := ExecFloat.Binary.fma z h5 (d64 wTC3)
   x * (z * h3)
 
+/-- `n` for `tanh` without FMA. -/
+def thSmallNF (x : Binary64) : Binary64 :=
+  let z := x * x
+  x * (z * (z * (z * (z * (z * (z * (z * d64 wTC15 + d64 wTC13) + d64 wTC11) + d64 wTC9) + d64 wTC7) +
+    d64 wTC5) + d64 wTC3))
+
+/-- The polynomials: that of `sinh`, which needs no FMA, and that of `tanh` with and without. -/
+inductive SmallP
+  | sinh
+  | tanh
+  | tanhN
+
 /-- `n` of one of them, then `k` on `[n, z, x]`. -/
-def smallIR (tanh : Bool) {τ : Ty} (k : Exp [.f64, .f64, .f64] τ) : Exp [.f64] τ :=
+def smallIR (p : SmallP) {τ : Ty} (k : Exp [.f64, .f64, .f64] τ) : Exp [.f64] τ :=
   -- z: [z, x]
   .let_ (.mul64 (v# 0) (v# 0))
   -- n: [n, z, x]
-  (.let_ (if tanh then
-      .mul64 (v# 1) (.mul64 (v# 0) (.fma64 (v# 0) (.fma64 (v# 0) (.fma64 (v# 0) (.fma64 (v# 0)
+  (.let_ (match p with
+    | .sinh => .mul64 (.mul64 (v# 1) (v# 0)) (.add64 (.f64 wS3d) (.mul64 (v# 0) (.add64 (.f64 wS5d)
+        (.mul64 (v# 0) (.add64 (.f64 wS7d) (.mul64 (v# 0) (.f64 wS9d)))))))
+    | .tanh => .mul64 (v# 1) (.mul64 (v# 0) (.fma64 (v# 0) (.fma64 (v# 0) (.fma64 (v# 0) (.fma64 (v# 0)
         (.fma64 (v# 0) (.fma64 (v# 0) (.f64 wTC15) (.f64 wTC13)) (.f64 wTC11)) (.f64 wTC9))
           (.f64 wTC7)) (.f64 wTC5)) (.f64 wTC3)))
-    else
-      .mul64 (.mul64 (v# 1) (v# 0)) (.add64 (.f64 wS3d) (.mul64 (v# 0) (.add64 (.f64 wS5d)
-        (.mul64 (v# 0) (.add64 (.f64 wS7d) (.mul64 (v# 0) (.f64 wS9d))))))))
+    | .tanhN => .mul64 (v# 1) (.mul64 (v# 0) (.add64 (.mul64 (v# 0) (.add64 (.mul64 (v# 0) (.add64
+        (.mul64 (v# 0) (.add64 (.mul64 (v# 0) (.add64 (.mul64 (v# 0) (.add64 (.mul64 (v# 0) (.f64 wTC15))
+          (.f64 wTC13))) (.f64 wTC11))) (.f64 wTC9))) (.f64 wTC7))) (.f64 wTC5))) (.f64 wTC3))))
     k)
 
 /-- `n`. -/
-def smallN (tanh : Bool) (x : Binary64) : Binary64 := if tanh then thSmallF x else shSmallF x
+def smallN (p : SmallP) (x : Binary64) : Binary64 :=
+  match p with
+  | .sinh => shSmallF x
+  | .tanh => thSmallF x
+  | .tanhN => thSmallNF x
 
 /-! ## The programs -/
 
@@ -131,37 +149,37 @@ def wMaskM : Nat := 0x3ff0000000000000
 def wMaskS : Nat := 0x3fa0000000000000
 
 /-- `main` on `lo ≤ |x| < hi`, the polynomial below, `slow` elsewhere. -/
-def smallFn (tanh : Bool) (lo hi : BitVec 64) (main slow : Fn1D) (name : String) : Fn1D :=
+def smallFn (p : SmallP) (lo hi : BitVec 64) (main slow : Fn1D) (name : String) : Fn1D :=
   ⟨name, maskShellIR lo hi wMaskM main.body (maskShellIR wSmallLo wSmallHi wMaskS
-    (smallIR tanh (.add64 (v# 2) (v# 0))) slow.body)⟩
+    (smallIR p (.add64 (v# 2) (v# 0))) slow.body)⟩
 
 /-- The same for an interval program. -/
-def smallInFn (tanh : Bool) (lo hi : BitVec 64) (main slow : Fn1DI) (slowName name : String) :
+def smallInFn (p : SmallP) (lo hi : BitVec 64) (main slow : Fn1DI) (slowName name : String) :
     Fn1DI :=
   ⟨name, maskShellIR lo hi wMaskM main.body (maskShellIR wSmallLo wSmallHi wMaskS
-    (smallIR tanh (nbrABIR wNbrS (.succ (.succ .zero)) (.succ (.succ .zero)) .zero
+    (smallIR p (nbrABIR wNbrS (.succ (.succ .zero)) (.succ (.succ .zero)) .zero
       (slow.cold slowName (v# 5)))) slow.body)⟩
 
-theorem smallFn_run (tanh : Bool) (lo hi : BitVec 64) (main slow : Fn1D) (name : String)
-    (x : Binary64) : (smallFn tanh lo hi main slow name).run x =
+theorem smallFn_run (p : SmallP) (lo hi : BitVec 64) (main slow : Fn1D) (name : String)
+    (x : Binary64) : (smallFn p lo hi main slow name).run x =
       quickShellF lo hi main.run
-        (quickShellF wSmallLo wSmallHi (fun x => x + smallN tanh x) slow.run) x := by
+        (quickShellF wSmallLo wSmallHi (fun x => x + smallN p x) slow.run) x := by
   unfold smallFn Fn1D.run Exp.eval
   rw [maskShellIR_eval, funext (maskShellIR_eval wSmallLo wSmallHi wMaskS _ slow.body)]
   unfold smallIR smallN
-  cases tanh <;> rfl
+  cases p <;> rfl
 
-theorem smallInFn_run (tanh : Bool) (lo hi : BitVec 64) (main slow : Fn1DI) (slowName name : String)
-    (x : Binary64) : (smallInFn tanh lo hi main slow slowName name).run x =
+theorem smallInFn_run (p : SmallP) (lo hi : BitVec 64) (main slow : Fn1DI) (slowName name : String)
+    (x : Binary64) : (smallInFn p lo hi main slow slowName name).run x =
       quickShellF lo hi main.run (quickShellF wSmallLo wSmallHi
-        (fun x => nbrSelS (nbrAB wNbrS x x (smallN tanh x)) (slow.run x)) slow.run) x := by
-  have e : (fun x : Binary64 => (smallIR tanh (nbrABIR wNbrS (.succ (.succ .zero)) (.succ (.succ .zero))
+        (fun x => nbrSelS (nbrAB wNbrS x x (smallN p x)) (slow.run x)) slow.run) x := by
+  have e : (fun x : Binary64 => (smallIR p (nbrABIR wNbrS (.succ (.succ .zero)) (.succ (.succ .zero))
       .zero (slow.cold slowName (v# 5)))).evalP (fun w => ExecFloat.Binary.ofNatBits w)
-        (.cons x .nil)) = fun x => ((nbrSelS (nbrAB wNbrS x x (smallN tanh x)) (slow.run x)).1,
-          (nbrSelS (nbrAB wNbrS x x (smallN tanh x)) (slow.run x)).2, ()) := by
+        (.cons x .nil)) = fun x => ((nbrSelS (nbrAB wNbrS x x (smallN p x)) (slow.run x)).1,
+          (nbrSelS (nbrAB wNbrS x x (smallN p x)) (slow.run x)).2, ()) := by
     funext x
     unfold smallIR smallN
-    cases tanh <;> simp only [Exp.evalP, Bool.false_eq_true, ite_false, ite_true] <;>
+    cases p <;> simp only [Exp.evalP] <;>
       (rw [nbrABIR_eval (z := slow.run x) wNbrS _ _ _ _ (fun a b c => rfl)]; rfl)
   unfold smallInFn Fn1DI.run
   dsimp only

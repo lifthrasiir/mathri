@@ -18,15 +18,15 @@ namespace Mathri.Sinh.F64.IN.GenSinh
 open Mathri.Sinh Mathri.Exp2.F64.CR
 
 /-- The program from `1/16` up. -/
-def main : Mathri.IR.Fn1DI := sinhInQFn QuickHData.H512 Inst.sinh_in.fn "sinh_in_full" "mathri_sinh_in"
+def main : Mathri.IR.Fn1DI := sinhInQFn true QuickHData.H512 Inst.sinh_in.fn "sinh_in_full" "mathri_sinh_in"
 
 /-- `x` and its neighbour below `2^-27`, then the earlier program. -/
 def tail : Mathri.IR.Fn1DI := tinyInFn Inst.sinh_in.fn "sinh_in_full" "mathri_sinh_in"
 
 def certified : CertifiedSinhIn where
-  fn := smallInFn false wQuickLoS wWideHi main tail "sinh_in_tail" "mathri_sinh_in"
+  fn := smallInFn .sinh wQuickLoS wWideHi main tail "sinh_in_tail" "mathri_sinh_in"
   theorem_ := "Mathri.Sinh.F64.IN.GenSinh.certified"
-  sound := smallSinhIn_spec (sinhInQFn_spec QuickHData.tabOK QuickHData.shortOK Inst.sinh_in.sound _ _)
+  sound := smallSinhIn_spec (sinhInQFn_spec true QuickHData.tabOK QuickHData.shortOK Inst.sinh_in.sound _ _)
     (tinySinhIn_spec Inst.sinh_in.sound _ _) _ _
 
 end Mathri.Sinh.F64.IN.GenSinh

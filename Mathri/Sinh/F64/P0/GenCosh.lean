@@ -16,9 +16,9 @@ namespace Mathri.Sinh.F64.P0.GenCosh
 open Mathri.Sinh Mathri.Exp2.F64.CR
 
 def certified : CertifiedCosh where
-  fn := coshP0Fn QuickHData.H512 Inst.cosh_p0.fn "cosh_p0_full" "mathri_cosh_p0"
+  fn := coshP0Fn true QuickHData.H512 Inst.cosh_p0.fn "cosh_p0_full" "mathri_cosh_p0"
   p := 0
   theorem_ := "Mathri.Sinh.F64.P0.GenCosh.certified"
-  sound := coshP0Fn_spec QuickHData.tabOK QuickHData.shortOK Inst.cosh_p0.sound _ _
+  sound := coshP0Fn_spec true QuickHData.tabOK QuickHData.shortOK Inst.cosh_p0.sound _ _
 
 end Mathri.Sinh.F64.P0.GenCosh

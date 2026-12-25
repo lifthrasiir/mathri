@@ -27,10 +27,10 @@ def main : Mathri.IR.Fn1D :=
 def tail : Mathri.IR.Fn1D := tanhTailFn P2.Inst.tanh_p2.fn "tanh_p2_full" "mathri_tanh_p2_tab"
 
 def certified : CertifiedTanh where
-  fn := smallFn true wQuickLoT wWideHiT main tail "mathri_tanh_p2_tab"
+  fn := smallFn .tanh wQuickLoT wWideHiT main tail "mathri_tanh_p2_tab"
   p := 2
   theorem_ := "Mathri.Sinh.F64.P2.GenTanhTab.certified"
-  sound := smallTanh_spec (by norm_num)
+  sound := smallTanh_spec rfl (by norm_num)
     (tanhP2TabFn_spec TanhQuickData.tabOK TanhQuickData.tabBOK tlOK P2.Inst.tanh_p2.sound _ _)
     (tanhTail_spec (show (0 : ℤ) ≤ 2 by norm_num) P2.Inst.tanh_p2.sound _ _) _
 

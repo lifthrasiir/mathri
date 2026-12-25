@@ -76,12 +76,15 @@ def tqLF (T : List (BitVec 64)) (x : Binary64) : Binary64 :=
 /-- `|x|` through the word. -/
 def tqAbs (x : Binary64) : Binary64 := ExecFloat.Binary.ofNatBits (absW x).toNat
 
-/-- `RN(Ts + l)` when it passes the rounding test, else `z`. -/
-def tqEndF (Ts l z : Binary64) : Binary64 :=
+/-- `RN(Ts + l)` when it passes the rounding test of half width `E`, else `z`. -/
+def tqEndE (E Ts l z : Binary64) : Binary64 :=
   let y := Ts + l
   let d := (Ts - y) + l
-  let E := ExecFloat.Binary.fma (tqAbs l) (d64 tqWE) (d64 tqWF)
   if bits64 (tqAbs y - (tqAbs d + E)) = bits64 (tqAbs y) then y else z
+
+/-- The rounding test of the kernel below 4. -/
+def tqEndF (Ts l z : Binary64) : Binary64 :=
+  tqEndE (ExecFloat.Binary.fma (tqAbs l) (d64 tqWE) (d64 tqWF)) Ts l z
 
 /-- The whole function. -/
 def tqF (T : List (BitVec 64)) (slow : Binary64 → Binary64) : Binary64 → Binary64 :=

@@ -90,7 +90,7 @@ theorem stepS {s S : Binary64} {p N : ℝ} {b : ℤ} (hsf : Fin64 s)
     rw [this]; omega
 
 /-- `x - n·H` is a binary64 value. -/
-private theorem stepGrid {X : ℝ} (hX : OnGrid X) (n : ℤ) (M g : ℕ) (hg : g ≤ 100)
+theorem stepGrid {X : ℝ} (hX : OnGrid X) (n : ℤ) (M g : ℕ) (hg : g ≤ 100)
     (hlt : |-(n : ℝ) * ((M : ℝ) / 2 ^ (g + 52)) + X| < 1 / 2 ^ g)
     (hbig : n ≠ 0 → 1 / 2 ^ (g + 1) ≤ |X|) :
     OnGrid (-(n : ℝ) * ((M : ℝ) / 2 ^ (g + 52)) + X) := by
