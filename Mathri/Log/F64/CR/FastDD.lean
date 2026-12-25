@@ -36,9 +36,12 @@ def lfSc (X : Binary64) : Binary64 := ExecFloat.Binary.ofNatBits ((2047#64 - lfK
 /-- `d = T·(2^-k·R)`. -/
 def lfD (P : LFWords) (X T : Binary64) : Binary64 := T * (lfSc X * l64Tab P.R (lfI X))
 
+/-- `d1 = d·(1 - v)`. -/
+def lfD1 (P : LFWords) (X T : Binary64) : Binary64 :=
+  ExecFloat.Binary.fma (-(lfV P X)) (lfD P X T) (lfD P X T)
+
 /-- The rest `a`. -/
-def lfDA (P : LFWords) (X T : Binary64) : Binary64 :=
-  lfLo P X + ExecFloat.Binary.fma (-(lfV P X)) (lfD P X T) (lfD P X T)
+def lfDA (P : LFWords) (X T : Binary64) : Binary64 := lfLo P X + lfD1 P X T
 
 /-- `f` of `log(X + T)`, or `slow`. -/
 noncomputable def lfDD (P : LFWords) (X T : Binary64) (f : Binary64 → Binary64) (slow : Binary64) : Binary64 :=
@@ -80,29 +83,18 @@ private theorem lfSc_spec {X : Binary64} {k : ℤ} (hk : (lfK X).toNat = k + 102
   obtain ⟨f, v⟩ := lf_word_fin (a := (2047 - q) * 2 ^ 52) (by omega) (by omega)
   exact ⟨f, by rw [v, lf_wordAbs_exp, show ((2047 - q : ℕ) : ℤ) - 1023 = -k by omega]⟩
 
-set_option maxHeartbeats 1000000 in
-/-- **The kernel**: where the test passes, `h + l` is `RN(Y)`, for `Y` within `2^-71·|Y|` of
-`log(X + T)`. -/
-theorem lfDD_spec {P : LFWords} {Llo Lhi ch cl c0h c0l κ B φ cE p0 p1 p2 p3 p4 p5 : ℚ}
-    (hI : LFInst P 1 Llo Lhi ch cl c0h c0l) (hQ : LFPoly P (lfG 1) κ B φ cE p0 p1 p2 p3 p4 p5)
-    {X T : Binary64} {Y : ℝ} (hκ : κ ≤ 13 / 4) (fX : Fin64 X) (fT : Fin64 T)
-    (hX0 : 2 ^ (-1022 : ℤ) ≤ val X)
-    (hX1 : val X ≤ 2 ^ (1020 : ℤ)) (hT : |val T| ≤ κ / 2 ^ 53 * val X)
-    (hY0 : 1 / 2 ^ 27 ≤ |Y|) (hY : |Real.log (val X + val T) - Y| ≤ |Y| / 2 ^ 71)
-    (hs : ¬ 0 < (lfOut P (lfV P X) (lfS P X) (lfV P X) (lfDA P X T)).2.toNat) :
-    Fin64 (lfOut P (lfV P X) (lfS P X) (lfV P X) (lfDA P X T)).1 ∧
-      val (lfOut P (lfV P X) (lfS P X) (lfV P X) (lfDA P X T)).1 = Model.roundAt fmt Y := by
-  obtain ⟨k, r, h⟩ := lfRed_spec hI fX hX0
+/-- **`d`**, in any base: `T/X·(1 + v)` rounded, and `log(X + T)` in terms of `T/X`. -/
+theorem lfD_spec {P : LFWords} {L κ : ℝ} {X T : Binary64} {k : ℤ} {r : ℝ} (h : LFRed P L X k r)
+    (hκ' : κ ≤ 13 / 4) (hX0 : 2 ^ (-1022 : ℤ) ≤ val X) (hX1 : val X ≤ 2 ^ (1020 : ℤ)) (fT : Fin64 T)
+    (hT : |val T| ≤ κ / 2 ^ 53 * val X) :
+    Fin64 (lfD P X T) ∧ |val (lfD P X T)| ≤ 2 ∧ |val T / val X| ≤ κ / 2 ^ 53 ∧
+      Rnd (val (lfD P X T)) (val T / val X * (1 + val (lfV P X))) ∧
+      Real.log (val X + val T) = k * Real.log 2 - Real.log r + Real.log (1 + val (lfV P X)) +
+        Real.log (1 + val T / val X) := by
   have hv := h.hv
   have fv := h.fv
   have hr0 := h.hr0
   have hXp : 0 < val X := lt_of_lt_of_le (two_zpow_pos _) hX0
-  have hκ' : (κ : ℝ) ≤ 13 / 4 := by
-    have := (Rat.cast_le (K := ℝ)).2 hκ; push_cast at this; exact this
-  have hκ0 : 0 ≤ (κ : ℝ) := by
-    have hb := hQ.bnd
-    simp only [Bool.and_eq_true, decide_eq_true_eq] at hb
-    exact_mod_cast hb.1.1.1.1.1.1.1.1.2
   -- `k ≤ 1020`
   have hk : k ≤ 1020 := by
     by_contra hc
@@ -154,12 +146,24 @@ theorem lfDD_spec {P : LFWords} {Llo Lhi ch cl c0h c0l κ B φ cE p0 p1 p2 p3 p4
   -- `d`, `d1`
   have bD : |val T * val (lfSc X * l64Tab P.R (lfI X))| ≤ 1 := by
     rw [vsr, hD, abs_mul]
-    have := mul_le_mul hδ h1v (abs_nonneg _) (by positivity); linarith only [this, hκ']
+    have := mul_le_mul hδ h1v (abs_nonneg _) ((abs_nonneg _).trans hδ); linarith only [this, hκ']
   obtain ⟨fd, vd⟩ := mul_ok fT fsr (bD.trans (by norm_num))
   have rd : Rnd (val (lfD P X T)) (δ * (1 + val (lfV P X))) := by
     rw [Rnd, lfD, vd, vsr, hD]; exact rn_err _
   have bd : |val (lfD P X T)| ≤ 2 := by
     rw [vsr, hD] at bD; have := (rd.abs_le bD).2; linarith only [this]
+  exact ⟨fd, bd, hδ, rd, hℓ⟩
+
+/-- **The part of `T`**, in any base: `d1` is within `κ·2^-53·v²` and a little of `log(1 + T/X)`. -/
+theorem lfD1_spec {P : LFWords} {L κ : ℝ} {X T : Binary64} {k : ℤ} {r : ℝ} (h : LFRed P L X k r)
+    (hκ' : κ ≤ 13 / 4) (hX0 : 2 ^ (-1022 : ℤ) ≤ val X) (hX1 : val X ≤ 2 ^ (1020 : ℤ)) (fT : Fin64 T)
+    (hT : |val T| ≤ κ / 2 ^ 53 * val X) :
+    Fin64 (lfD1 P X T) ∧ |val (lfD1 P X T)| ≤ 83 / 100 / 2 ^ 51 ∧
+      |k * Real.log 2 - Real.log r + Real.log (1 + val (lfV P X)) + val (lfD1 P X T) -
+        Real.log (val X + val T)| ≤ 1 / 2 ^ 101 + κ / 2 ^ 53 * (val (lfV P X) * val (lfV P X)) := by
+  obtain ⟨fd, bd, hδ, rd, hℓ⟩ := lfD_spec h hκ' hX0 hX1 fT hT
+  have hv := h.hv
+  have fv := h.fv
   have fnv := neg_fin fv
   have bm : |val (-lfV P X) * val (lfD P X T) + val (lfD P X T)| ≤ 2 ^ 64 := by
     rw [val_neg fv]
@@ -167,13 +171,36 @@ theorem lfDD_spec {P : LFWords} {Llo Lhi ch cl c0h c0l κ B φ cE p0 p1 p2 p3 p4
     rw [abs_mul, abs_neg] at h1
     have h2 := mul_le_mul hv bd (abs_nonneg _) (by norm_num)
     linarith only [h1, h2, bd]
-  have fd1 : Fin64 (ExecFloat.Binary.fma (-lfV P X) (lfD P X T) (lfD P X T)) :=
+  have fd1 : Fin64 (lfD1 P X T) :=
     fma_fin fnv fd fd (big64 bm)
-  have rd1 : Rnd (val (ExecFloat.Binary.fma (-lfV P X) (lfD P X T) (lfD P X T)))
+  have rd1 : Rnd (val (lfD1 P X T))
       (-val (lfV P X) * val (lfD P X T) + val (lfD P X T)) := by
-    rw [Rnd, fma_val fd1, val_neg fv]; exact rn_err _
-  obtain ⟨b1, hreal⟩ := dd_real hκ' hv hδ rfl rd rd1 hℓ hY
-  set d1 := ExecFloat.Binary.fma (-lfV P X) (lfD P X T) (lfD P X T)
+    rw [Rnd, lfD1, fma_val fd1, val_neg fv]; exact rn_err _
+  obtain ⟨b1, hreal⟩ := dd_real0 hκ' hv hδ rfl rd rd1 hℓ
+  exact ⟨fd1, b1, hreal⟩
+
+/-- **The kernel** in base `e`: what the end of the fast path asks, for `Y` within `2^-71·|Y|` of
+`log(X + T)`. -/
+theorem lfDD_pre {P : LFWords} {Llo Lhi ch cl c0h c0l κ : ℚ}
+    (hI : LFInst P 1 Llo Lhi ch cl c0h c0l)
+    {X T : Binary64} {Y : ℝ} (hκ : κ ≤ 13 / 4) (hκ0 : 0 ≤ κ) (fX : Fin64 X) (fT : Fin64 T)
+    (hX0 : 2 ^ (-1022 : ℤ) ≤ val X)
+    (hX1 : val X ≤ 2 ^ (1020 : ℤ)) (hT : |val T| ≤ κ / 2 ^ 53 * val X)
+    (hY0 : 1 / 2 ^ 27 ≤ |Y|) (hY : |Real.log (val X + val T) - Y| ≤ |Y| / 2 ^ 71) :
+    LFPre (lfG 1) κ (lfV P X) (lfS P X) (lfV P X) (lfDA P X T) Y := by
+  obtain ⟨k, r, h⟩ := lfRed_spec hI fX hX0
+  have hv := h.hv
+  have fv := h.fv
+  have hκ' : (κ : ℝ) ≤ 13 / 4 := by
+    have := (Rat.cast_le (K := ℝ)).2 hκ; push_cast at this; exact this
+  replace hκ0 : 0 ≤ (κ : ℝ) := by exact_mod_cast hκ0
+  obtain ⟨fd1, b1, hreal0⟩ := lfD1_spec h hκ' hX0 hX1 fT hT
+  have hreal : |k * Real.log 2 - Real.log r + Real.log (1 + val (lfV P X)) + val (lfD1 P X T) - Y| ≤
+      |Y| / 2 ^ 71 + 1 / 2 ^ 101 + κ / 2 ^ 53 * (val (lfV P X) * val (lfV P X)) := by
+    have := abs_sub_le (k * Real.log 2 - Real.log r + Real.log (1 + val (lfV P X)) +
+      val (lfD1 P X T)) (Real.log (val X + val T)) Y
+    linarith only [this, hreal0, hY]
+  set d1 := lfD1 P X T
   have hlo1 : |val (lfLo P X)| ≤ 1 := by
     rcases h.hs with ⟨-, l0, -⟩ | ⟨-, l1, -⟩
     · rw [l0]; norm_num
@@ -181,7 +208,7 @@ theorem lfDD_spec {P : LFWords} {Llo Lhi ch cl c0h c0l κ B φ cE p0 p1 p2 p3 p4
   obtain ⟨fa, va⟩ := add_ok h.flo fd1 (by
     have := abs_add_le (val (lfLo P X)) (val d1); linarith only [this, hlo1, b1])
   have ra : Rnd (val (lfLo P X + d1)) (val (lfLo P X) + val d1) := by rw [Rnd, va]; exact rn_err _
-  unfold lfDA at hs ⊢
+  unfold lfDA
   have hG : lfG 1 (val (lfV P X)) = Real.log (1 + val (lfV P X)) - val (lfV P X) := by
     rw [lfG, div_one]
   have hvv : val (lfV P X) = 0 ∨ 1 / 2 ^ 100 ≤ |val (lfV P X)| :=
@@ -243,8 +270,8 @@ theorem lfDD_spec {P : LFWords} {Llo Lhi ch cl c0h c0l κ B φ cE p0 p1 p2 p3 p4
   have hlod : |val (lfLo P X) + val d1| ≤ |val (lfS P X) + val (lfV P X)| / 2 ^ 28 + 83 / 100 / 2 ^ 51 :=
     (abs_add_le _ _).trans (add_le_add hlo b1)
   obtain ⟨ea, ba⟩ := ra.abs_le hlod
-  refine lfOut_spec hQ fv h.fs fv fa hv h.hsg h.hsb hv1 hvv (by linarith only [hM, hY0])
-    (by linarith only [hM, hY0, ba]) ?_ hs
+  refine ⟨fv, h.fs, fv, fa, hv, h.hsg, h.hsb, hv1, hvv, by linarith only [hM, hY0],
+    by linarith only [hM, hY0, ba], ?_⟩
   rw [hG]
   have e : val (lfS P X) + val (lfV P X) + val (lfLo P X + d1) +
       (Real.log (1 + val (lfV P X)) - val (lfV P X)) - Y =
@@ -258,6 +285,20 @@ theorem lfDD_spec {P : LFWords} {Llo Lhi ch cl c0h c0l κ B φ cE p0 p1 p2 p3 p4
   have a2 := abs_add_le (val (lfLo P X + d1) - (val (lfLo P X) + val d1))
       (val (lfS P X) + val (lfLo P X) - (k * Real.log 2 - Real.log r))
   linarith only [a1, a2, ea, hs4, hreal, hM, hY0]
+
+/-- **The kernel**: where the test passes, `h + l` is `RN(Y)`. -/
+theorem lfDD_spec {P : LFWords} {Llo Lhi ch cl c0h c0l κ B φ cE p0 p1 p2 p3 p4 p5 : ℚ}
+    (hI : LFInst P 1 Llo Lhi ch cl c0h c0l) (hQ : LFPoly P (lfG 1) κ B φ cE p0 p1 p2 p3 p4 p5)
+    {X T : Binary64} {Y : ℝ} (hκ : κ ≤ 13 / 4) (fX : Fin64 X) (fT : Fin64 T)
+    (hX0 : 2 ^ (-1022 : ℤ) ≤ val X)
+    (hX1 : val X ≤ 2 ^ (1020 : ℤ)) (hT : |val T| ≤ κ / 2 ^ 53 * val X)
+    (hY0 : 1 / 2 ^ 27 ≤ |Y|) (hY : |Real.log (val X + val T) - Y| ≤ |Y| / 2 ^ 71)
+    (hs : ¬ 0 < (lfOut P (lfV P X) (lfS P X) (lfV P X) (lfDA P X T)).2.toNat) :
+    Fin64 (lfOut P (lfV P X) (lfS P X) (lfV P X) (lfDA P X T)).1 ∧
+      val (lfOut P (lfV P X) (lfS P X) (lfV P X) (lfDA P X T)).1 = Model.roundAt fmt Y := by
+  have hb := hQ.bnd
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at hb
+  exact lfOut_pre hQ (lfDD_pre hI hκ hb.1.1.1.1.1.1.1.1.2 fX fT hX0 hX1 hT hY0 hY) hs
 
 /-- `lfDD`, from its slow path. -/
 theorem lfDD_of {P : LFWords} {X T slow : Binary64} {f : Binary64 → Binary64} {Q : Binary64 → Prop}
