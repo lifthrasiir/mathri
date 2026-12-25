@@ -9,6 +9,7 @@ module
 public import Mathri.Log2.Promise
 public import Mathri.Log2.F32.CR.LK.Gen
 public import Mathri.Log2.F32.P1.Gen
+public import Mathri.Log2.F32.P5.Gen
 public import Mathri.Log2.F32.P6.Gen
 public import Mathri.Log2.F32.P16.Gen
 public import Mathri.Log2.F32.P19.Gen
@@ -46,6 +47,10 @@ theorem log2fFma_any (m : Mathri.IR.Mode) : Log2Spec32 (log2fFma.fn.runM m) log2
 theorem log2f_p1_any (m : Mathri.IR.Mode) :
     Log2Spec32 (P1.Gen.p1.fn.runAlt log2fFma.fn m) 1 :=
   log2f_alt P1.Gen.p1 log2fFma log2fFma_any (by decide) m
+
+theorem log2f_p5_any (m : Mathri.IR.Mode) :
+    Log2Spec32 (P5.Gen.p5.fn.runAlt log2fFma.fn m) 5 :=
+  log2f_alt P5.Gen.p5 log2fFma log2fFma_any (by decide) m
 
 theorem log2f_p6_any (m : Mathri.IR.Mode) :
     Log2Spec32 (P6.Gen.p6.fn.runAlt log2fFma.fn m) 6 :=

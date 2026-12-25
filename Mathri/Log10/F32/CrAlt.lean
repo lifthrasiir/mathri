@@ -8,6 +8,7 @@ module
 
 public import Mathri.Log10.Promise
 public import Mathri.Log10.F32.CR.LK.Gen
+public import Mathri.Log10.F32.P5.Gen
 public import Mathri.Log10.F32.P7.Gen
 public import Mathri.Log10.F32.P17.Gen
 public import Mathri.Log10.F32.P20.Gen
@@ -41,6 +42,10 @@ theorem log10fFma_any (m : Mathri.IR.Mode) : Log10Spec32 (log10fFma.fn.runM m) l
   log10Spec32_of_RM (CR.LK.Gen.spec m)
 
 /-! The programs that run `cr` outside round-to-nearest keep their promise in every mode. -/
+
+theorem log10f_p5_any (m : Mathri.IR.Mode) :
+    Log10Spec32 (P5.Gen.p5.fn.runAlt log10fFma.fn m) 5 :=
+  log10f_alt P5.Gen.p5 log10fFma log10fFma_any (show (0 : ℤ) ≤ 5 by decide) m
 
 theorem log10f_p7_any (m : Mathri.IR.Mode) :
     Log10Spec32 (P7.Gen.p7.fn.runAlt log10fFma.fn m) 7 :=
