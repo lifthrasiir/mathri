@@ -80,8 +80,8 @@ noncomputable def cbD3F (x : Binary32) : Binary32 :=
 
 end
 
-/-- The reduction of a normal `x`, down to `t` and `g`; `slow` on the other `x`. -/
-def uLetsIR {τ : Ty} (tail : Exp [.f64, .f64, .u32, .u32, .u32, .u32, .u32, .f32] τ)
+/-- The table reduction of a normal `x`, down to `g`; `slow` on the other `x`. -/
+def uGLetsIR {τ : Ty} (tail : Exp [.f64, .u32, .u32, .u32, .u32, .u32, .f32] τ)
     (slow : Exp [.u32, .u32, .f32] τ) : Exp [.f32] τ :=
   -- u: [u, x]
   .let_ (.bits (v# 0))
@@ -99,13 +99,20 @@ def uLetsIR {τ : Ty} (tail : Exp [.f64, .f64, .u32, .u32, .u32, .u32, .u32, .f3
         (.iadd (.table Data.G (.iadd (.shl (.isub (v# 1) (.imul (v# 0) (.word 3#32))) 7) (v# 2)))
           (.shl (.isub (.zext (v# 0)) (.word 43#64)) 52))
         (.shl (.zext (.and (v# 4) (.word 0x80000000#32))) 32)))
-    -- t: [t, g, k, N, j, a, u, x]
-    (.let_ (.fma64
-        (.ofBits64 (.or (.shl (.zext (.and (v# 5) (.word 0x7fffff#32))) 29)
-          (.word 0x3ff0000000000000#64)))
-        (.ofBits64 (.table Data.R (v# 3))) (.f64 wNeg1))
-      tail)))))
+      tail))))
     slow))
+
+/-- The significand in the context of `uGLetsIR`. -/
+def uSigIR {Γ : List Ty} : Exp (.f64 :: .u32 :: .u32 :: .u32 :: .u32 :: .u32 :: Γ) .f64 :=
+  .ofBits64 (.or (.shl (.zext (.and (v# 5) (.word 0x7fffff#32))) 29) (.word 0x3ff0000000000000#64))
+/-- `R[j]` in the context of `uGLetsIR`. -/
+def uRIR {Γ : List Ty} : Exp (.f64 :: .u32 :: .u32 :: .u32 :: Γ) .f64 := .ofBits64 (.table Data.R (v# 3))
+
+/-- The reduction of a normal `x`, down to `t` and `g`, with FMA; `slow` on the other `x`. -/
+def uLetsIR {τ : Ty} (tail : Exp [.f64, .f64, .u32, .u32, .u32, .u32, .u32, .f32] τ)
+    (slow : Exp [.u32, .u32, .f32] τ) : Exp [.f32] τ :=
+  -- t: [t, g, k, N, j, a, u, x]
+  uGLetsIR (.let_ (.fma64 uSigIR uRIR (.f64 wNeg1)) tail) slow
 
 /-- The program. -/
 def cbD3IR : Exp [.f32] .f32 :=
@@ -130,7 +137,7 @@ private theorem slow_evalM (m : Mode) (x : Binary32) :
 
 /-- **The program in the mode `m` is its model.** -/
 theorem d3Fn_runM (m : Mode) (x : Binary32) : d3Fn.runM m x = cbD3F m x := by
-  unfold d3Fn Fn1.runM cbD3IR uLetsIR cbD3F
+  unfold d3Fn Fn1.runM cbD3IR uLetsIR uGLetsIR uSigIR uRIR cbD3F
   simp only [Exp.evalM, Env.get, Env.pushT, decide_eq_true_eq]
   exact if_congr Iff.rfl (if_congr Iff.rfl (cbHardIR_evalM m _ _) rfl) (slow_evalM m x)
 

@@ -57,7 +57,7 @@ def d3InFn (slow : Fn1I) (slowName name : String) : Fn1I := ⟨name,
 
 theorem d3InFn_run (slow : Fn1I) (slowName name : String) (x : Binary32) :
     (d3InFn slow slowName name).run x = d3InF slow.run x := by
-  unfold d3InFn uLetsIR d3InF Fn1I.run Exp.eval
+  unfold d3InFn uLetsIR uGLetsIR uSigIR uRIR d3InF Fn1I.run Exp.eval
   simp only [Exp.evalP, Env.get, decide_eq_true_eq]
   by_cases h : uNormal (bits32 x)
   · rw [ite_eq_left h, ite_eq_left (show _ < _ from h),

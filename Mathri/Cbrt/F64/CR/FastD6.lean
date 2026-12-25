@@ -86,9 +86,9 @@ which would run the lanes one by one. -/
 def cbDirIR {Γ : List Ty} (x : Exp Γ .f64) : Exp Γ .f64 :=
   .call (ps := [.f64]) "cbrt_cr_dir" .dontCare cbIR (.tcons x .tnil)
 
-/-- The lets of the kernel on the word `w` of a normal `x` and `a` of `|x|`, down to `P` and `g`. -/
-def d6LetsIR {Γ : List Ty} {τ : Ty}
-    (tail : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: Γ) τ) :
+/-- The lets of the table reduction on the word `w` of a normal `x` and `a` of `|x|`, down to `g`. -/
+def dGLetsIR {Γ : List Ty} {τ : Ty}
+    (tail : Exp (.f64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: Γ) τ) :
     Exp (.u64 :: .u64 :: Γ) τ :=
   -- E: [E, a, w, x]
   .let_ (.shr (v# 0) 52)
@@ -102,10 +102,23 @@ def d6LetsIR {Γ : List Ty} {τ : Ty}
   (.let_ (.ofBits64 (.or
       (.iadd (.table D6Data.T (.trunc (v# 0))) (.shl (.isub (v# 2) (.word 341#64)) 52))
       (.and (v# 5) (.word 0x8000000000000000#64))))
+    tail))))
+
+/-- The significand in the context of `dGLetsIR`. -/
+def dSigIR {Γ : List Ty} :
+    Exp (.f64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: Γ) .f64 :=
+  .ofBits64 (.or (.and (v# 6) (.word 0xfffffffffffff#64)) (.word 0x3ff0000000000000#64))
+/-- `R[j]` in the context of `dGLetsIR`. -/
+def dRIR {Γ : List Ty} : Exp (.f64 :: .u64 :: .u64 :: Γ) .f64 :=
+  .ofBits64 (.table Data.R (.trunc (v# 2)))
+
+/-- The lets of the kernel on the word `w` of a normal `x` and `a` of `|x|`, down to `P` and `g`. -/
+def d6LetsIR {Γ : List Ty} {τ : Ty}
+    (tail : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: Γ) τ) :
+    Exp (.u64 :: .u64 :: Γ) τ :=
+  dGLetsIR
   -- t: [t, g, 2n, j, k, E, a, w, x]
-  (.let_ (.fma64
-      (.ofBits64 (.or (.and (v# 6) (.word 0xfffffffffffff#64)) (.word 0x3ff0000000000000#64)))
-      (.ofBits64 (.table Data.R (.trunc (v# 2)))) (.f64 wNeg1))
+  (.let_ (.fma64 dSigIR dRIR (.f64 wNeg1))
   -- t2: [t2, t, g, 2n, j, k, E, a, w, x]
   (.let_ (.mul64 (v# 0) (v# 0))
   -- P: [P, t2, t, g, 2n, j, k, E, a, w, x]
@@ -115,7 +128,7 @@ def d6LetsIR {Γ : List Ty} {τ : Ty}
         (v# 0) (.fma64 (.f64 D6Data.wC3) (v# 1) (.f64 D6Data.wC2)))
       (.fma64 (.f64 D6Data.wC1) (v# 1)
         (.ofBits64 (.table D6Data.T (.trunc (.iadd (v# 3) (.word 1#64)))))))
-    tail)))))))
+    tail)))
 
 /-- The program. -/
 def cbD6IR : Exp [.f64] .f64 :=
@@ -143,7 +156,7 @@ private theorem slow_evalM (m : Mode) (x : Binary64) :
 
 /-- **The program in the mode `m` is its model.** -/
 theorem d6Fn_runM (m : Mode) (x : Binary64) : d6Fn.runM m x = cbD6F m x := by
-  unfold d6Fn Fn1D.runM cbD6IR d6LetsIR cbSlowIR cbDirIR cbD6F
+  unfold d6Fn Fn1D.runM cbD6IR d6LetsIR dGLetsIR dSigIR dRIR cbSlowIR cbDirIR cbD6F
   simp only [Exp.evalM, Env.get, Env.pushT, decide_eq_true_eq]
   by_cases hm : m = .nearest
   · subst hm

@@ -52,7 +52,7 @@ def d6InFn (slow : Fn1DI) (slowName name : String) : Fn1DI := ⟨name,
 
 theorem d6InFn_run (slow : Fn1DI) (slowName name : String) (x : Binary64) :
     (d6InFn slow slowName name).run x = d6InF slow.run x := by
-  unfold d6InFn d6LetsIR d6InF Fn1DI.run Exp.eval
+  unfold d6InFn d6LetsIR dGLetsIR dSigIR dRIR d6InF Fn1DI.run Exp.eval
   simp only [Exp.evalP, Env.get, decide_eq_true_eq]
   by_cases h : dNormal (bits64 x)
   · rw [ite_eq_left h, ite_eq_left (show _ < _ from h),
