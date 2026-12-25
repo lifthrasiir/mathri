@@ -4183,6 +4183,8 @@ public import Mathri.Sinh.F64.CR.TanhLinDiv
 public import Mathri.Sinh.F64.CR.TanhLinExp
 public import Mathri.Sinh.F64.CR.TanhLinSer
 public import Mathri.Sinh.F64.CR.TanhQuick
+public import Mathri.Sinh.F64.CR.TanhQuickB
+public import Mathri.Sinh.F64.CR.TanhQuickBErr
 public import Mathri.Sinh.F64.CR.TanhQuickConv
 public import Mathri.Sinh.F64.CR.TanhQuickData
 public import Mathri.Sinh.F64.CR.TanhQuickErr
@@ -4279,7 +4281,6 @@ public import Mathri.Sinh.F64.P2.TanhPade
 public import Mathri.Sinh.F64.P2.TanhQ
 public import Mathri.Sinh.F64.P2.TanhTab
 public import Mathri.Sinh.F64.P2.TanhTabFn
-public import Mathri.Sinh.F64.P2.TanhTabReal
 public import Mathri.Sinh.F64.P5.GenCosh
 public import Mathri.Sinh.F64.P5.GenSinh
 public import Mathri.Sinh.F64.P5.Hyp
