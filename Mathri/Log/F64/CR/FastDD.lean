@@ -83,13 +83,43 @@ private theorem lfSc_spec {X : Binary64} {k : ℤ} (hk : (lfK X).toNat = k + 102
   obtain ⟨f, v⟩ := lf_word_fin (a := (2047 - q) * 2 ^ 52) (by omega) (by omega)
   exact ⟨f, by rw [v, lf_wordAbs_exp, show ((2047 - q : ℕ) : ℤ) - 1023 = -k by omega]⟩
 
+/-- `LFRed` for any `v`, `s` and `lo` of the right values: with FMA those of `lfV`, `lfS` and `lfLo`,
+without it other programs of the same exact `v` and `s`. -/
+structure LFRedV (P : LFWords) (L : ℝ) (X : Binary64) (k : ℤ) (r : ℝ) (v s lo : Binary64) : Prop where
+  hk : (lfK X).toNat = k + 1024
+  hk1 : -1022 ≤ k
+  fR : Fin64 (l64Tab P.R (lfI X))
+  vR : val (l64Tab P.R (lfI X)) = r
+  hr0 : 0 < r
+  hr1 : r ≤ 3 / 2
+  fv : Fin64 v
+  hv : |val v| ≤ 23 / 4000
+  v0 : val v = 0 ∨ 1 / 2 ^ 60 ≤ |val v|
+  hz : 7 / 10 ≤ val X * 2 ^ (-k) ∧ val X * 2 ^ (-k) ≤ 141 / 100
+  hX : val X * 2 ^ (-k) * r = 1 + val v
+  hlog : Real.log (val X) = k * Real.log 2 - Real.log r + Real.log (1 + val v)
+  fs : Fin64 s
+  hsg : ∃ n : ℤ, val s = n * 2 ^ (-42 : ℤ)
+  hsb : |val s| ≤ 1100
+  flo : Fin64 lo
+  hs : (val s = 0 ∧ val lo = 0 ∧ k * Real.log 2 - Real.log r = 0) ∨
+    (77 / 10000 ≤ |val s| * L ∧ |val lo| ≤ |val s| / 2 ^ 29 ∧ ∃ l : ℝ, |val lo - l| ≤ |val s| / 2 ^ 74 ∧
+      |(val s + l) * L - (k * Real.log 2 - Real.log r)| ≤ |val s| / 2 ^ 76)
+
+theorem LFRed.toV {P : LFWords} {L : ℝ} {X : Binary64} {k : ℤ} {r : ℝ} (h : LFRed P L X k r) :
+    LFRedV P L X k r (lfV P X) (lfS P X) (lfLo P X) :=
+  ⟨h.hk, h.hk1, h.fR, h.vR, h.hr0, h.hr1, h.fv, h.hv, h.v0, h.hz, h.hX, h.hlog, h.fs, h.hsg, h.hsb,
+    h.flo, h.hs.imp (fun h => ⟨h.1, h.2.1, h.2.2.1⟩) fun h => ⟨h.1,
+      h.2.1.trans (by linarith only [abs_nonneg (val (lfS P X))]), _,
+      by rw [sub_self, abs_zero]; positivity, h.2.2⟩⟩
+
 /-- **`d`**, in any base: `T/X·(1 + v)` rounded, and `log(X + T)` in terms of `T/X`. -/
-theorem lfD_spec {P : LFWords} {L κ : ℝ} {X T : Binary64} {k : ℤ} {r : ℝ} (h : LFRed P L X k r)
+theorem lfD_spec {P : LFWords} {L κ : ℝ} {X T v s lo : Binary64} {k : ℤ} {r : ℝ} (h : LFRedV P L X k r v s lo)
     (hκ' : κ ≤ 13 / 4) (hX0 : 2 ^ (-1022 : ℤ) ≤ val X) (hX1 : val X ≤ 2 ^ (1020 : ℤ)) (fT : Fin64 T)
     (hT : |val T| ≤ κ / 2 ^ 53 * val X) :
     Fin64 (lfD P X T) ∧ |val (lfD P X T)| ≤ 2 ∧ |val T / val X| ≤ κ / 2 ^ 53 ∧
-      Rnd (val (lfD P X T)) (val T / val X * (1 + val (lfV P X))) ∧
-      Real.log (val X + val T) = k * Real.log 2 - Real.log r + Real.log (1 + val (lfV P X)) +
+      Rnd (val (lfD P X T)) (val T / val X * (1 + val v)) ∧
+      Real.log (val X + val T) = k * Real.log 2 - Real.log r + Real.log (1 + val v) +
         Real.log (1 + val T / val X) := by
   have hv := h.hv
   have fv := h.fv
@@ -134,36 +164,44 @@ theorem lfD_spec {P : LFWords} {L κ : ℝ} {X T : Binary64} {k : ℤ} {r : ℝ}
   set δ := val T / val X with hδd
   have hδ : |δ| ≤ κ / 2 ^ 53 := by
     rw [hδd, abs_div, abs_of_pos hXp, div_le_iff₀ hXp]; exact hT
-  have hD : val T * (2 ^ (-k) * r) = δ * (1 + val (lfV P X)) := by
+  have hD : val T * (2 ^ (-k) * r) = δ * (1 + val v) := by
     rw [← h.hX, hδd]; field_simp
   have hδ1 : 0 < 1 + δ := by linarith only [(abs_le.1 hδ).1, hκ']
-  have hℓ : Real.log (val X + val T) = k * Real.log 2 - Real.log r + Real.log (1 + val (lfV P X)) +
+  have hℓ : Real.log (val X + val T) = k * Real.log 2 - Real.log r + Real.log (1 + val v) +
       Real.log (1 + δ) := by
     rw [← h.hlog, ← Real.log_mul hXp.ne' hδ1.ne']
     congr 1; rw [hδd]; field_simp
-  have h1v : |1 + val (lfV P X)| ≤ 2 := by
+  have h1v : |1 + val v| ≤ 2 := by
     rw [abs_le]; constructor <;> linarith only [(abs_le.1 hv).1, (abs_le.1 hv).2]
   -- `d`, `d1`
   have bD : |val T * val (lfSc X * l64Tab P.R (lfI X))| ≤ 1 := by
     rw [vsr, hD, abs_mul]
     have := mul_le_mul hδ h1v (abs_nonneg _) ((abs_nonneg _).trans hδ); linarith only [this, hκ']
   obtain ⟨fd, vd⟩ := mul_ok fT fsr (bD.trans (by norm_num))
-  have rd : Rnd (val (lfD P X T)) (δ * (1 + val (lfV P X))) := by
+  have rd : Rnd (val (lfD P X T)) (δ * (1 + val v)) := by
     rw [Rnd, lfD, vd, vsr, hD]; exact rn_err _
   have bd : |val (lfD P X T)| ≤ 2 := by
     rw [vsr, hD] at bD; have := (rd.abs_le bD).2; linarith only [this]
   exact ⟨fd, bd, hδ, rd, hℓ⟩
 
 /-- **The part of `T`**, in any base: `d1` is within `κ·2^-53·v²` and a little of `log(1 + T/X)`. -/
-theorem lfD1_spec {P : LFWords} {L κ : ℝ} {X T : Binary64} {k : ℤ} {r : ℝ} (h : LFRed P L X k r)
+theorem lfD1_spec {P : LFWords} {L κ : ℝ} {X T v s lo d1 : Binary64} {k : ℤ} {r : ℝ} (h : LFRedV P L X k r v s lo)
     (hκ' : κ ≤ 13 / 4) (hX0 : 2 ^ (-1022 : ℤ) ≤ val X) (hX1 : val X ≤ 2 ^ (1020 : ℤ)) (fT : Fin64 T)
-    (hT : |val T| ≤ κ / 2 ^ 53 * val X) :
-    Fin64 (lfD1 P X T) ∧ |val (lfD1 P X T)| ≤ 83 / 100 / 2 ^ 51 ∧
-      |k * Real.log 2 - Real.log r + Real.log (1 + val (lfV P X)) + val (lfD1 P X T) -
-        Real.log (val X + val T)| ≤ 1 / 2 ^ 101 + κ / 2 ^ 53 * (val (lfV P X) * val (lfV P X)) := by
-  obtain ⟨fd, bd, hδ, rd, hℓ⟩ := lfD_spec h hκ' hX0 hX1 fT hT
-  have hv := h.hv
-  have fv := h.fv
+    (hT : |val T| ≤ κ / 2 ^ 53 * val X)
+    (hd1 : |val d1 - (-val v * val (lfD P X T) + val (lfD P X T))| ≤
+      102 / 100 * |-val v * val (lfD P X T) + val (lfD P X T)| / 2 ^ 53 + 1 / 2 ^ 198) :
+    |val d1| ≤ 83 / 100 / 2 ^ 51 ∧
+      |k * Real.log 2 - Real.log r + Real.log (1 + val v) + val d1 -
+        Real.log (val X + val T)| ≤ 1 / 2 ^ 101 + κ / 2 ^ 53 * (val v * val v) := by
+  obtain ⟨-, -, hδ, rd, hℓ⟩ := lfD_spec h hκ' hX0 hX1 fT hT
+  exact dd_real0 hκ' h.hv hδ rfl rd hd1 hℓ
+
+/-- `d1` with FMA. -/
+theorem lfD1_fma {P : LFWords} {X T : Binary64} (fv : Fin64 (lfV P X)) (hv : |val (lfV P X)| ≤ 23 / 4000)
+    (fd : Fin64 (lfD P X T)) (bd : |val (lfD P X T)| ≤ 2) :
+    Fin64 (lfD1 P X T) ∧
+      |val (lfD1 P X T) - (-val (lfV P X) * val (lfD P X T) + val (lfD P X T))| ≤
+        102 / 100 * |-val (lfV P X) * val (lfD P X T) + val (lfD P X T)| / 2 ^ 53 + 1 / 2 ^ 198 := by
   have fnv := neg_fin fv
   have bm : |val (-lfV P X) * val (lfD P X T) + val (lfD P X T)| ≤ 2 ^ 64 := by
     rw [val_neg fv]
@@ -176,8 +214,119 @@ theorem lfD1_spec {P : LFWords} {L κ : ℝ} {X T : Binary64} {k : ℤ} {r : ℝ
   have rd1 : Rnd (val (lfD1 P X T))
       (-val (lfV P X) * val (lfD P X T) + val (lfD P X T)) := by
     rw [Rnd, lfD1, fma_val fd1, val_neg fv]; exact rn_err _
-  obtain ⟨b1, hreal⟩ := dd_real0 hκ' hv hδ rfl rd rd1 hℓ
-  exact ⟨fd1, b1, hreal⟩
+  refine ⟨fd1, ?_⟩
+  rw [Rnd] at rd1
+  linarith only [rd1, abs_nonneg (-val (lfV P X) * val (lfD P X T) + val (lfD P X T))]
+
+/-- **The kernel** in base `e`, on any `v`, `s`, `lo` and `d1` of the right values: what the end of the fast
+path asks, for `Y` within `2^-71·|Y|` of `log(X + T)`. -/
+theorem lfDD_preV {P : LFWords} {κ : ℚ} {X T v s lo d1 : Binary64} {k : ℤ} {r Y : ℝ}
+    (h : LFRedV P 1 X k r v s lo) (hκ : κ ≤ 13 / 4) (hκ0 : 0 ≤ κ) (fT : Fin64 T)
+    (hX0 : 2 ^ (-1022 : ℤ) ≤ val X)
+    (hX1 : val X ≤ 2 ^ (1020 : ℤ)) (hT : |val T| ≤ κ / 2 ^ 53 * val X) (fd1 : Fin64 d1)
+    (hd1 : |val d1 - (-val v * val (lfD P X T) + val (lfD P X T))| ≤
+      102 / 100 * |-val v * val (lfD P X T) + val (lfD P X T)| / 2 ^ 53 + 1 / 2 ^ 198)
+    (hY0 : 1 / 2 ^ 27 ≤ |Y|) (hY : |Real.log (val X + val T) - Y| ≤ |Y| / 2 ^ 71) :
+    LFPre (lfG 1) κ v s v (lo + d1) Y := by
+  have hv := h.hv
+  have fv := h.fv
+  have hκ' : (κ : ℝ) ≤ 13 / 4 := by
+    have := (Rat.cast_le (K := ℝ)).2 hκ; push_cast at this; exact this
+  replace hκ0 : 0 ≤ (κ : ℝ) := by exact_mod_cast hκ0
+  obtain ⟨b1, hreal0⟩ := lfD1_spec h hκ' hX0 hX1 fT hT hd1
+  have hreal : |k * Real.log 2 - Real.log r + Real.log (1 + val v) + val d1 - Y| ≤
+      |Y| / 2 ^ 71 + 1 / 2 ^ 101 + κ / 2 ^ 53 * (val v * val v) := by
+    have := abs_sub_le (k * Real.log 2 - Real.log r + Real.log (1 + val v) +
+      val d1) (Real.log (val X + val T)) Y
+    linarith only [this, hreal0, hY]
+  have hlo1 : |val lo| ≤ 1 := by
+    rcases h.hs with ⟨-, l0, -⟩ | ⟨-, l1, -⟩
+    · rw [l0]; norm_num
+    · linarith only [l1, h.hsb]
+  obtain ⟨fa, va⟩ := add_ok h.flo fd1 (by
+    have := abs_add_le (val lo) (val d1); linarith only [this, hlo1, b1])
+  have ra : Rnd (val (lo + d1)) (val lo + val d1) := by rw [Rnd, va]; exact rn_err _
+  have hG : lfG 1 (val v) = Real.log (1 + val v) - val v := by
+    rw [lfG, div_one]
+  have hvv : val v = 0 ∨ 1 / 2 ^ 100 ≤ |val v| :=
+    h.v0.imp_right fun h => le_trans (by norm_num) h
+  have hv1 : |val v| ≤ 1 := by linarith only [hv]
+  have hW : (κ : ℝ) / 2 ^ 53 * (val v * val v) ≤ 1 / 2 ^ 60 := by
+    have h1 := mul_le_mul hv hv (abs_nonneg _) (by norm_num)
+    rw [abs_mul_abs_self] at h1
+    have h2 := mul_le_mul_of_nonneg_right hκ' (mul_self_nonneg (val v))
+    linarith only [h1, h2]
+  have hℓv := log_rest hv
+  obtain ⟨hM, hs4, hlo⟩ : 98 / 100 * |Y| ≤ |val s + val v| ∧
+      |val s + val lo - (k * Real.log 2 - Real.log r)| ≤
+        5 / 4 * |val s + val v| / 2 ^ 72 ∧
+      |val lo| ≤ |val s + val v| / 2 ^ 27 := by
+    rcases h.hs with ⟨s0, l0, hk0⟩ | ⟨s1, l1, lx, e0, e1'⟩
+    · rw [s0, l0, hk0]
+      simp only [zero_add, add_zero, sub_zero, abs_zero]
+      rw [hk0] at hreal
+      refine ⟨?_, by positivity, by positivity⟩
+      have e : Y = val v + (Real.log (1 + val v) - val v) + val d1 -
+          (0 + Real.log (1 + val v) + val d1 - Y) := by ring
+      have a1 := abs_sub (val v + (Real.log (1 + val v) - val v) + val d1)
+        (0 + Real.log (1 + val v) + val d1 - Y)
+      rw [← e] at a1
+      have a2 := abs_add_le (val v + (Real.log (1 + val v) - val v)) (val d1)
+      have a3 := abs_add_le (val v) (Real.log (1 + val v) - val v)
+      have w1 : (κ : ℝ) / 2 ^ 53 * (val v * val v) ≤ 1 / 2 ^ 50 * |val v| := by
+        rw [← abs_mul_abs_self (val v)]
+        have := mul_le_mul (show (κ : ℝ) / 2 ^ 53 ≤ 1 / 2 ^ 50 by linarith only [hκ'])
+          (mul_le_mul_of_nonneg_right hv1 (abs_nonneg (val v))) (by positivity) (by norm_num)
+        linarith only [this]
+      linarith only [a1, a2, a3, hreal, b1, hℓv, hY0, w1]
+    · rw [mul_one] at s1 e1'
+      have e1 : |val s + val lo - (k * Real.log 2 - Real.log r)| ≤ 5 / 4 * |val s| / 2 ^ 74 := by
+        have := abs_add_le (val lo - lx) (val s + lx - (k * Real.log 2 - Real.log r))
+        rw [show val lo - lx + (val s + lx - (k * Real.log 2 - Real.log r)) =
+          val s + val lo - (k * Real.log 2 - Real.log r) by ring] at this
+        linarith only [this, e0, e1']
+      have hM : |val s| / 4 ≤ |val s + val v| := by
+        have := abs_sub_abs_le_abs_sub (val s) (-val v)
+        rw [abs_neg, sub_neg_eq_add] at this
+        linarith only [this, s1, hv]
+      refine ⟨?_, by linarith only [hM, e1], by linarith only [hM, l1]⟩
+      have e : Y = (val s + val v) +
+          (Real.log (1 + val v) - val v) + val d1 + (val lo -
+          (val s + val lo - (k * Real.log 2 - Real.log r))) -
+          (k * Real.log 2 - Real.log r + Real.log (1 + val v) + val d1 - Y) := by ring
+      have a1 := abs_sub ((val s + val v) +
+          (Real.log (1 + val v) - val v) + val d1 + (val lo -
+          (val s + val lo - (k * Real.log 2 - Real.log r))))
+        (k * Real.log 2 - Real.log r + Real.log (1 + val v) + val d1 - Y)
+      rw [← e] at a1
+      have a2 := abs_add_le ((val s + val v) +
+          (Real.log (1 + val v) - val v) + val d1) (val lo -
+          (val s + val lo - (k * Real.log 2 - Real.log r)))
+      have a3 := abs_add_le ((val s + val v) +
+          (Real.log (1 + val v) - val v)) (val d1)
+      have a4 := abs_add_le (val s + val v)
+          (Real.log (1 + val v) - val v)
+      have a5 := abs_sub (val lo)
+          (val s + val lo - (k * Real.log 2 - Real.log r))
+      linarith only [a1, a2, a3, a4, a5, hreal, b1, hℓv, hW, e1, l1, s1, hM, hv]
+  have hlod : |val lo + val d1| ≤ |val s + val v| / 2 ^ 27 + 83 / 100 / 2 ^ 51 :=
+    (abs_add_le _ _).trans (add_le_add hlo b1)
+  obtain ⟨ea, ba⟩ := ra.abs_le hlod
+  refine ⟨fv, h.fs, fv, fa, hv, h.hsg, h.hsb, hv1, hvv, by linarith only [hM, hY0],
+    by linarith only [hM, hY0, ba], ?_⟩
+  rw [hG]
+  have e : val s + val v + val (lo + d1) +
+      (Real.log (1 + val v) - val v) - Y =
+      (val (lo + d1) - (val lo + val d1)) +
+      (val s + val lo - (k * Real.log 2 - Real.log r)) +
+      (k * Real.log 2 - Real.log r + Real.log (1 + val v) + val d1 - Y) := by ring
+  rw [e]
+  have a1 := abs_add_le ((val (lo + d1) - (val lo + val d1)) +
+      (val s + val lo - (k * Real.log 2 - Real.log r)))
+      (k * Real.log 2 - Real.log r + Real.log (1 + val v) + val d1 - Y)
+  have a2 := abs_add_le (val (lo + d1) - (val lo + val d1))
+      (val s + val lo - (k * Real.log 2 - Real.log r))
+  linarith only [a1, a2, ea, hs4, hreal, hM, hY0]
 
 /-- **The kernel** in base `e`: what the end of the fast path asks, for `Y` within `2^-71·|Y|` of
 `log(X + T)`. -/
@@ -189,102 +338,11 @@ theorem lfDD_pre {P : LFWords} {Llo Lhi ch cl c0h c0l κ : ℚ}
     (hY0 : 1 / 2 ^ 27 ≤ |Y|) (hY : |Real.log (val X + val T) - Y| ≤ |Y| / 2 ^ 71) :
     LFPre (lfG 1) κ (lfV P X) (lfS P X) (lfV P X) (lfDA P X T) Y := by
   obtain ⟨k, r, h⟩ := lfRed_spec hI fX hX0
-  have hv := h.hv
-  have fv := h.fv
   have hκ' : (κ : ℝ) ≤ 13 / 4 := by
     have := (Rat.cast_le (K := ℝ)).2 hκ; push_cast at this; exact this
-  replace hκ0 : 0 ≤ (κ : ℝ) := by exact_mod_cast hκ0
-  obtain ⟨fd1, b1, hreal0⟩ := lfD1_spec h hκ' hX0 hX1 fT hT
-  have hreal : |k * Real.log 2 - Real.log r + Real.log (1 + val (lfV P X)) + val (lfD1 P X T) - Y| ≤
-      |Y| / 2 ^ 71 + 1 / 2 ^ 101 + κ / 2 ^ 53 * (val (lfV P X) * val (lfV P X)) := by
-    have := abs_sub_le (k * Real.log 2 - Real.log r + Real.log (1 + val (lfV P X)) +
-      val (lfD1 P X T)) (Real.log (val X + val T)) Y
-    linarith only [this, hreal0, hY]
-  set d1 := lfD1 P X T
-  have hlo1 : |val (lfLo P X)| ≤ 1 := by
-    rcases h.hs with ⟨-, l0, -⟩ | ⟨-, l1, -⟩
-    · rw [l0]; norm_num
-    · linarith only [l1, h.hsb]
-  obtain ⟨fa, va⟩ := add_ok h.flo fd1 (by
-    have := abs_add_le (val (lfLo P X)) (val d1); linarith only [this, hlo1, b1])
-  have ra : Rnd (val (lfLo P X + d1)) (val (lfLo P X) + val d1) := by rw [Rnd, va]; exact rn_err _
-  unfold lfDA
-  have hG : lfG 1 (val (lfV P X)) = Real.log (1 + val (lfV P X)) - val (lfV P X) := by
-    rw [lfG, div_one]
-  have hvv : val (lfV P X) = 0 ∨ 1 / 2 ^ 100 ≤ |val (lfV P X)| :=
-    h.v0.imp_right fun h => le_trans (by norm_num) h
-  have hv1 : |val (lfV P X)| ≤ 1 := by linarith only [hv]
-  have hW : (κ : ℝ) / 2 ^ 53 * (val (lfV P X) * val (lfV P X)) ≤ 1 / 2 ^ 60 := by
-    have h1 := mul_le_mul hv hv (abs_nonneg _) (by norm_num)
-    rw [abs_mul_abs_self] at h1
-    have h2 := mul_le_mul_of_nonneg_right hκ' (mul_self_nonneg (val (lfV P X)))
-    linarith only [h1, h2]
-  have hℓv := log_rest hv
-  obtain ⟨hM, hs4, hlo⟩ : 98 / 100 * |Y| ≤ |val (lfS P X) + val (lfV P X)| ∧
-      |val (lfS P X) + val (lfLo P X) - (k * Real.log 2 - Real.log r)| ≤
-        |val (lfS P X) + val (lfV P X)| / 2 ^ 74 ∧
-      |val (lfLo P X)| ≤ |val (lfS P X) + val (lfV P X)| / 2 ^ 28 := by
-    rcases h.hs with ⟨s0, l0, hk0, -⟩ | ⟨s1, l1, e1⟩
-    · rw [s0, l0, hk0]
-      simp only [zero_add, add_zero, sub_zero, abs_zero]
-      rw [hk0] at hreal
-      refine ⟨?_, by positivity, by positivity⟩
-      have e : Y = val (lfV P X) + (Real.log (1 + val (lfV P X)) - val (lfV P X)) + val d1 -
-          (0 + Real.log (1 + val (lfV P X)) + val d1 - Y) := by ring
-      have a1 := abs_sub (val (lfV P X) + (Real.log (1 + val (lfV P X)) - val (lfV P X)) + val d1)
-        (0 + Real.log (1 + val (lfV P X)) + val d1 - Y)
-      rw [← e] at a1
-      have a2 := abs_add_le (val (lfV P X) + (Real.log (1 + val (lfV P X)) - val (lfV P X))) (val d1)
-      have a3 := abs_add_le (val (lfV P X)) (Real.log (1 + val (lfV P X)) - val (lfV P X))
-      have w1 : (κ : ℝ) / 2 ^ 53 * (val (lfV P X) * val (lfV P X)) ≤ 1 / 2 ^ 50 * |val (lfV P X)| := by
-        rw [← abs_mul_abs_self (val (lfV P X))]
-        have := mul_le_mul (show (κ : ℝ) / 2 ^ 53 ≤ 1 / 2 ^ 50 by linarith only [hκ'])
-          (mul_le_mul_of_nonneg_right hv1 (abs_nonneg (val (lfV P X)))) (by positivity) (by norm_num)
-        linarith only [this]
-      linarith only [a1, a2, a3, hreal, b1, hℓv, hY0, w1]
-    · rw [mul_one] at s1 e1
-      have hM : |val (lfS P X)| / 4 ≤ |val (lfS P X) + val (lfV P X)| := by
-        have := abs_sub_abs_le_abs_sub (val (lfS P X)) (-val (lfV P X))
-        rw [abs_neg, sub_neg_eq_add] at this
-        linarith only [this, s1, hv]
-      refine ⟨?_, by linarith only [hM, e1], by linarith only [hM, l1]⟩
-      have e : Y = (val (lfS P X) + val (lfV P X)) +
-          (Real.log (1 + val (lfV P X)) - val (lfV P X)) + val d1 + (val (lfLo P X) -
-          (val (lfS P X) + val (lfLo P X) - (k * Real.log 2 - Real.log r))) -
-          (k * Real.log 2 - Real.log r + Real.log (1 + val (lfV P X)) + val d1 - Y) := by ring
-      have a1 := abs_sub ((val (lfS P X) + val (lfV P X)) +
-          (Real.log (1 + val (lfV P X)) - val (lfV P X)) + val d1 + (val (lfLo P X) -
-          (val (lfS P X) + val (lfLo P X) - (k * Real.log 2 - Real.log r))))
-        (k * Real.log 2 - Real.log r + Real.log (1 + val (lfV P X)) + val d1 - Y)
-      rw [← e] at a1
-      have a2 := abs_add_le ((val (lfS P X) + val (lfV P X)) +
-          (Real.log (1 + val (lfV P X)) - val (lfV P X)) + val d1) (val (lfLo P X) -
-          (val (lfS P X) + val (lfLo P X) - (k * Real.log 2 - Real.log r)))
-      have a3 := abs_add_le ((val (lfS P X) + val (lfV P X)) +
-          (Real.log (1 + val (lfV P X)) - val (lfV P X))) (val d1)
-      have a4 := abs_add_le (val (lfS P X) + val (lfV P X))
-          (Real.log (1 + val (lfV P X)) - val (lfV P X))
-      have a5 := abs_sub (val (lfLo P X))
-          (val (lfS P X) + val (lfLo P X) - (k * Real.log 2 - Real.log r))
-      linarith only [a1, a2, a3, a4, a5, hreal, b1, hℓv, hW, e1, l1, s1, hM, hv]
-  have hlod : |val (lfLo P X) + val d1| ≤ |val (lfS P X) + val (lfV P X)| / 2 ^ 28 + 83 / 100 / 2 ^ 51 :=
-    (abs_add_le _ _).trans (add_le_add hlo b1)
-  obtain ⟨ea, ba⟩ := ra.abs_le hlod
-  refine ⟨fv, h.fs, fv, fa, hv, h.hsg, h.hsb, hv1, hvv, by linarith only [hM, hY0],
-    by linarith only [hM, hY0, ba], ?_⟩
-  rw [hG]
-  have e : val (lfS P X) + val (lfV P X) + val (lfLo P X + d1) +
-      (Real.log (1 + val (lfV P X)) - val (lfV P X)) - Y =
-      (val (lfLo P X + d1) - (val (lfLo P X) + val d1)) +
-      (val (lfS P X) + val (lfLo P X) - (k * Real.log 2 - Real.log r)) +
-      (k * Real.log 2 - Real.log r + Real.log (1 + val (lfV P X)) + val d1 - Y) := by ring
-  rw [e]
-  have a1 := abs_add_le ((val (lfLo P X + d1) - (val (lfLo P X) + val d1)) +
-      (val (lfS P X) + val (lfLo P X) - (k * Real.log 2 - Real.log r)))
-      (k * Real.log 2 - Real.log r + Real.log (1 + val (lfV P X)) + val d1 - Y)
-  have a2 := abs_add_le (val (lfLo P X + d1) - (val (lfLo P X) + val d1))
-      (val (lfS P X) + val (lfLo P X) - (k * Real.log 2 - Real.log r))
-  linarith only [a1, a2, ea, hs4, hreal, hM, hY0]
+  obtain ⟨fd, bd, -⟩ := lfD_spec h.toV hκ' hX0 hX1 fT hT
+  obtain ⟨fd1, hd1⟩ := lfD1_fma h.fv h.hv fd bd
+  exact lfDD_preV h.toV hκ hκ0 fT hX0 hX1 hT fd1 hd1 hY0 hY
 
 /-- **The kernel**: where the test passes, `h + l` is `RN(Y)`. -/
 theorem lfDD_spec {P : LFWords} {Llo Lhi ch cl c0h c0l κ B φ cE p0 p1 p2 p3 p4 p5 : ℚ}

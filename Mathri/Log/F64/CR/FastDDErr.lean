@@ -31,7 +31,8 @@ private theorem log_one_add_sq {δ : ℝ} (h : |δ| ≤ 1 / 2 ^ 10) :
 
 /-- `log(X + T)` on real numbers: `K = k·log 2 - log r`, `D = T·2^-k·r`. -/
 theorem dd_real0 {τ v D d d1 K ℓ δ : ℝ} (hτ : τ ≤ 13 / 4) (hv : |v| ≤ 23 / 4000)
-    (hδ : |δ| ≤ τ / 2 ^ 53) (hD : D = δ * (1 + v)) (hd : Rnd d D) (hd1 : Rnd d1 (-v * d + d))
+    (hδ : |δ| ≤ τ / 2 ^ 53) (hD : D = δ * (1 + v)) (hd : Rnd d D)
+    (hd1 : |d1 - (-v * d + d)| ≤ 102 / 100 * |-v * d + d| / 2 ^ 53 + 1 / 2 ^ 198)
     (hℓ : ℓ = K + Real.log (1 + v) + Real.log (1 + δ)) :
     |d1| ≤ 83 / 100 / 2 ^ 51 ∧
       |K + Real.log (1 + v) + d1 - ℓ| ≤ 1 / 2 ^ 101 + τ / 2 ^ 53 * (v * v) := by
@@ -54,7 +55,10 @@ theorem dd_real0 {τ v D d d1 K ℓ δ : ℝ} (hτ : τ ≤ 13 / 4) (hv : |v| �
   have bm : |-v * d + d| ≤ 330 / 100 / 2 ^ 53 := by
     rw [hvd, abs_mul]
     have := mul_le_mul bd' h1v' (abs_nonneg _) (by norm_num); linarith only [this]
-  obtain ⟨e1, b1⟩ := hd1.abs_le bm
+  have e1 : |d1 - (-v * d + d)| ≤ 102 / 100 * (330 / 100 / 2 ^ 53) / 2 ^ 53 + 1 / 2 ^ 198 := by
+    linarith only [hd1, bm]
+  have b1 : |d1| ≤ 331 / 100 / 2 ^ 53 := by
+    have := abs_sub_abs_le_abs_sub d1 (-v * d + d); linarith only [this, e1, bm]
   refine ⟨by linarith only [b1], ?_⟩
   -- `d·(1 - v)` against `δ`
   have k1 : |d * (1 - v) - δ| ≤ (327 / 100 / 2 ^ 53 / 2 ^ 53 + 1 / 2 ^ 200) * (1006 / 1000) +
@@ -80,7 +84,8 @@ theorem dd_real {τ v D d d1 K Y ℓ δ : ℝ} (hτ : τ ≤ 13 / 4) (hv : |v| �
     (hℓ : ℓ = K + Real.log (1 + v) + Real.log (1 + δ)) (hY : |ℓ - Y| ≤ |Y| / 2 ^ 71) :
     |d1| ≤ 83 / 100 / 2 ^ 51 ∧
       |K + Real.log (1 + v) + d1 - Y| ≤ |Y| / 2 ^ 71 + 1 / 2 ^ 101 + τ / 2 ^ 53 * (v * v) := by
-  obtain ⟨h1, h2⟩ := dd_real0 hτ hv hδ hD hd hd1 hℓ
+  obtain ⟨h1, h2⟩ := dd_real0 (d1 := d1) hτ hv hδ hD hd
+    (by rw [Rnd] at hd1; linarith only [hd1, abs_nonneg (-v * d + d)]) hℓ
   have := abs_sub_le (K + Real.log (1 + v) + d1) ℓ Y
   exact ⟨h1, by linarith only [this, h2, hY]⟩
 

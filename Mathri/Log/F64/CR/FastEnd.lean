@@ -132,6 +132,27 @@ structure LFPre (G : ℝ → ℝ) (κ : ℝ) (v s t a : Binary64) (Y : ℝ) : Pr
   hY : |val s + val t + val a + G (val v) - Y| ≤
     9 / 10 / 2 ^ 70 * |val s + val t| + κ / 2 ^ 53 * (val v * val v)
 
+/-- `LFPre` with a larger rest `a`, up to `2^-20·|s + t|`: for the ends without FMA. -/
+structure LFPreN (G : ℝ → ℝ) (κ : ℝ) (v s t a : Binary64) (Y : ℝ) : Prop where
+  fv : Fin64 v
+  fs : Fin64 s
+  ft : Fin64 t
+  fa : Fin64 a
+  hv : |val v| ≤ 23 / 4000
+  hsg : ∃ n : ℤ, val s = n * 2 ^ (-42 : ℤ)
+  hsb : |val s| ≤ 1100
+  htb : |val t| ≤ 1
+  ht : val t = 0 ∨ 1 / 2 ^ 100 ≤ |val t|
+  hM0 : 1 / 2 ^ 60 ≤ |val s + val t|
+  ha : |val a| ≤ |val s + val t| / 2 ^ 20
+  hY : |val s + val t + val a + G (val v) - Y| ≤
+    9 / 10 / 2 ^ 70 * |val s + val t| + κ / 2 ^ 53 * (val v * val v)
+
+theorem LFPre.toN {G : ℝ → ℝ} {κ : ℝ} {v s t a : Binary64} {Y : ℝ} (h : LFPre G κ v s t a Y) :
+    LFPreN G κ v s t a Y :=
+  ⟨h.fv, h.fs, h.ft, h.fa, h.hv, h.hsg, h.hsb, h.htb, h.ht, h.hM0,
+    h.ha.trans (by linarith only [abs_nonneg (val s + val t)]), h.hY⟩
+
 /-- The head `h = s + t` and the tail `l`. -/
 noncomputable def lfHL (P : LFWords) (v s t a : Binary64) : Binary64 × Binary64 :=
   (s + t, lfL P v (v * v) (((s - (s + t)) + t) + a))
