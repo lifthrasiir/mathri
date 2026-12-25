@@ -1,12 +1,14 @@
 /-
-The registration of `cscf` (`Mathri.Registry.Base`): one program without FMA, correctly rounded in
-round-to-nearest, for both ladders; the directed modes take the interval version. No binary64.
+The registration of `cscf` and `csc` (`Mathri.Registry.Base`), each one program without FMA for both
+ladders. `cscf` is correctly rounded in round-to-nearest, and its directed modes take the interval
+version; `csc` is within one ulp.
 -/
 module
 
 public import Mathri.Registry.Base
 public import Mathri.Csc.Promise
 public import Mathri.Csc.F32.IN.Gen
+public import Mathri.Csc.F64.P0.Gen
 
 @[expose] public section
 
@@ -19,9 +21,14 @@ def cscf : Fam where
   ladder := [prog Csc.ofCscfCR Csc.F32.CR.Gen.certified]
   ladderNoFma := [prog Csc.ofCscfCR Csc.F32.CR.Gen.certified]
 
-/-- `cscf`. -/
+def csc : Fam where
+  F := Csc.csc
+  ladder := [prog Csc.ofCsc Csc.F64.P0.Gen.certified]
+  ladderNoFma := [prog Csc.ofCsc Csc.F64.P0.Gen.certified]
+
+/-- `cscf` and `csc`. -/
 def cscEntries : Entries where
-  fams := [cscf]
+  fams := [cscf, csc]
   inFams := [⟨Csc.cscfIn, Csc.ofCscfIn Csc.F32.IN.Gen.certified⟩]
   dirs32 := [⟨"cscf", .mk Mathri.Csc.cscR, fun v => v ≠ 0, Csc.cscfIn, Csc.ofCscfIn Csc.F32.IN.Gen.certified,
     fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx hd⟩]

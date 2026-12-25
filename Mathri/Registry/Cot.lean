@@ -1,12 +1,14 @@
 /-
-The registration of `cotf` (`Mathri.Registry.Base`): one program without FMA, correctly rounded in
-round-to-nearest, for both ladders; the directed modes take the interval version. No binary64.
+The registration of `cotf` and `cot` (`Mathri.Registry.Base`), each one program without FMA for both
+ladders. `cotf` is correctly rounded in round-to-nearest, and its directed modes take the interval
+version; `cot` is within one ulp.
 -/
 module
 
 public import Mathri.Registry.Base
 public import Mathri.Cot.Promise
 public import Mathri.Cot.F32.IN.Gen
+public import Mathri.Cot.F64.P0.Gen
 
 @[expose] public section
 
@@ -19,9 +21,14 @@ def cotf : Fam where
   ladder := [prog Cot.ofCotfCR Cot.F32.CR.Gen.certified]
   ladderNoFma := [prog Cot.ofCotfCR Cot.F32.CR.Gen.certified]
 
-/-- `cotf`. -/
+def cot : Fam where
+  F := Cot.cot
+  ladder := [prog Cot.ofCot Cot.F64.P0.Gen.certified]
+  ladderNoFma := [prog Cot.ofCot Cot.F64.P0.Gen.certified]
+
+/-- `cotf` and `cot`. -/
 def cotEntries : Entries where
-  fams := [cotf]
+  fams := [cotf, cot]
   inFams := [⟨Cot.cotfIn, Cot.ofCotfIn Cot.F32.IN.Gen.certified⟩]
   dirs32 := [⟨"cotf", .mk Real.cot, fun v => v ≠ 0, Cot.cotfIn, Cot.ofCotfIn Cot.F32.IN.Gen.certified,
     fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx hd⟩]

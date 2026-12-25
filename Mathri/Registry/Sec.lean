@@ -1,12 +1,14 @@
 /-
-The registration of `secf` (`Mathri.Registry.Base`): one program without FMA, correctly rounded in
-round-to-nearest, for both ladders; the directed modes take the interval version. No binary64.
+The registration of `secf` and `sec` (`Mathri.Registry.Base`), each one program without FMA for both
+ladders. `secf` is correctly rounded in round-to-nearest, and its directed modes take the interval
+version; `sec` is within one ulp.
 -/
 module
 
 public import Mathri.Registry.Base
 public import Mathri.Sec.Promise
 public import Mathri.Sec.F32.IN.Gen
+public import Mathri.Sec.F64.P0.Gen
 
 @[expose] public section
 
@@ -19,9 +21,14 @@ def secf : Fam where
   ladder := [prog Sec.ofSecfCR Sec.F32.CR.Gen.certified]
   ladderNoFma := [prog Sec.ofSecfCR Sec.F32.CR.Gen.certified]
 
-/-- `secf`. -/
+def sec : Fam where
+  F := Sec.sec
+  ladder := [prog Sec.ofSec Sec.F64.P0.Gen.certified]
+  ladderNoFma := [prog Sec.ofSec Sec.F64.P0.Gen.certified]
+
+/-- `secf` and `sec`. -/
 def secEntries : Entries where
-  fams := [secf]
+  fams := [secf, sec]
   inFams := [⟨Sec.secfIn, Sec.ofSecfIn Sec.F32.IN.Gen.certified⟩]
   dirs32 := [⟨"secf", .mk Mathri.Sec.secR, fun _ => True, Sec.secfIn, Sec.ofSecfIn Sec.F32.IN.Gen.certified,
     fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩]

@@ -1,4 +1,4 @@
-/* cscf against MPFR's csc (tests/ext.h): the public names on random finite arguments, the small and huge
+/* cscf and csc against MPFR's csc (tests/ext.h): the public names on random finite arguments, the small and huge
  * arguments on their own, around the powers of two (where 1/x is a binary32, and past 2^-128 the
  * overflow of cot and csc), around the multiples of pi/2, and the special values. */
 #include "ext.h"
@@ -30,6 +30,17 @@ static void at(float x) {
   EXT1IN(32, mathri_cscf_in, ref_csc, x, x, 1);
 }
 
+#define RANGES64(fn, acc) do { \
+    EXT1V(64, fn, ref_csc, acc, 0x1p-1074, 0x1.fffffffffffffp1023, 200000); \
+    EXT1V(64, fn, ref_csc, acc, -0x1.fffffffffffffp1023, -0x1p-1074, 200000); \
+    EXT1V(64, fn, ref_csc, acc, 0x1p-30, 64, 200000); EXT1V(64, fn, ref_csc, acc, -0x1p40, -0x1p-26, 200000); \
+    EXT1V(64, fn, ref_csc, acc, 0x1p-28, 0x1p-25, 50000); EXT1V(64, fn, ref_csc, acc, 0x1p-1026, 0x1p-1020, 50000); \
+  } while (0)
+static void at64(double x) {
+  if (x == 0 || !isfinite(x)) return;
+  EXT1(64, mathri_csc_p0, ref_csc, 0, x, x, 1);
+}
+
 int main(void) {
   RANGES(CR);
   P0(0x1.000002p-128, 0x1.fffffep127, 200000); P0(-0x1.fffffep127, -0x1.000002p-128, 200000);
@@ -52,5 +63,17 @@ int main(void) {
   EXT_BITS(mathri_cscf_cr(INFINITY), NAN); EXT_BITS(mathri_cscf_cr(-INFINITY), NAN);
   EXT_BITS(mathri_cscf_cr(NAN), NAN); EXT_BITS(mathri_cscf_in(NAN).lo, NAN);
   EXT_BITS(mathri_cscf_in(INFINITY).lo, NAN); EXT_BITS(mathri_cscf_in(-INFINITY).hi, NAN);
+  RANGES64(mathri_csc_p0, 0);
+  for (int e = -1074; e < 1024; e++)
+    for (int k = -2; k <= 2; k++) {
+      double x = ext_f64(ext_b64(ldexp(1, e)) + (uint64_t)k);
+      at64(x); at64(-x);
+    }
+  for (int i = 1; i < 20000; i++) {
+    double x = i * 0x1.921fb54442d18p0;
+    at64(x); at64(-x); at64(nextafter(x, 0)); at64(nextafter(x, INFINITY));
+  }
+  EXT_BITS(mathri_csc_p0(0.0), INFINITY); EXT_BITS(mathri_csc_p0(-0.0), -INFINITY);
+  EXT_BITS(mathri_csc_p0(INFINITY), NAN); EXT_BITS(mathri_csc_p0(-INFINITY), NAN); EXT_BITS(mathri_csc_p0(NAN), NAN);
   return ext_done();
 }
