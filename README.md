@@ -132,6 +132,10 @@ Here each timing reads **latency / (reciprocal) throughput** in core cycles of a
 
 Each program comes with a Lean theorem (named in `mathri.h`) stating its error bound in ulps of the exact result. Normally Lean's standard three axioms (`propext`, `Classical.choice`, `Quot.sound`) are enough, but `_cr` functions are prone to the [table-maker's dilemma](https://en.wikipedia.org/wiki/Rounding#Table-maker's_dilemma) (TMD) so they require additional TMD axioms, mostly adopted from CORE-MATH's lists of hard-to-round inputs. In order to save the checking time, binary32 functions also require TMD "axioms" which are separately proven from the optional target `MathriTMD` ([`MathriTMD.lean`](MathriTMD.lean)); they are denoted in parentheses. Where no search of hard-to-round inputs exists, there is no axiom either: a `_cr` function may then find that it cannot round its result, and reports the call on stderr and exits instead of returning (no input is known to do so). The theorem says that a run that returns is correctly rounded, and that no run fails where the axiom applies, which the table gives after its name.
 
+### Complex functions
+
+`mathri_complex.h` declares the complex versions of these functions by their ISO C names (`mathri_cexpf_p0`, `mathri_csqrt_p2`, …), those C23 only reserves (`cexp2`, `clog1p`, `csinpi`, …) included. As in GNU MPC, accuracy is per part: the real and the imaginary part are each within 2<sup>N</sup> ulp of the part of the exact value. They have no `_cr`, `_in` or vector versions. [docs/complex.md](docs/complex.md) lists the functions, their accuracy and the ones that are missing.
+
 ## Building
 
 The C sources in [`c/`](c/) are generated from the proofs and committed, so Lean is not needed to use them:
@@ -157,6 +161,8 @@ tools/buildpar.py                    # checks every proof within a memory budget
 tools/buildpar.py --root MathriTMD   # optional: proves the axioms in parentheses above (~10 minutes each)
 lake build mathri-emit               # the C printer
 .lake/build/bin/mathri-emit c        # writes c/
+lake build Mathri.Complex.Inst Mathri.Complex.Registry
+lake env lean --run MathriEmitComplex.lean c   # the same for the complex functions
 tools/reftab.py                      # downloads the reference tables for the exhaustive tests
 tools/check_c.py                     # tests binary32 against MPFR (exhaustively for one argument)
 tools/check_c64.py                   # tests binary64 on random and hard-to-round inputs against MPFR
