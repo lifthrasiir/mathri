@@ -1,6 +1,6 @@
 /-
 `mathri_log1p_p0`: faithful, the kernel of `mathri_log1p_cr`'s fast path without its rounding test
-(`Mathri.Log1p.ddP0Fn`) for `2^-26 ≤ |x| < 2^53`, with `Mathri.Log1p.F64.P0.Inst.log1p_p0` elsewhere. No axiom.
+(`Mathri.Log1p.ddP0Fn`) for `2^-26 ≤ |x| < 2^1019`, with `Mathri.Log1p.F64.P0.Inst.log1p_p0` elsewhere. No axiom.
 The FMA-free variant is a program of its own, in the same module as the latter.
 -/
 module

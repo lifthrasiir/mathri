@@ -1,6 +1,6 @@
 /-
 `mathri_log10p1_p12`: within 2^12 ulp, the kernel of `mathri_log10p1_cr`'s fast path without compensation and with a
-cubic (`Mathri.Log1p.F64.DDMid`) for `2^-26 ≤ |x| < 2^53`, with `Mathri.Log10p1.F64.P0.Inst.log10p1_p0` elsewhere.
+cubic (`Mathri.Log1p.F64.DDMid`) for `2^-26 ≤ |x| < 2^1019`, with `Mathri.Log10p1.F64.P0.Inst.log10p1_p0` elsewhere.
 It needs FMA. No axiom.
 -/
 module

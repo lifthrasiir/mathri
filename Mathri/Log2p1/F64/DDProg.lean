@@ -9,6 +9,7 @@ module
 public import Mathri.Log1p.F64.DDMid
 public import Mathri.Log1p.F64.NoFma.Mid
 public import Mathri.Log1p.F64.NoFma.Spec
+public import Mathri.Log1p.F64.DDTinyCr
 public import Mathri.Log2p1.Spec
 import Mathri.F64.Class
 import Mathri.F64.EFT
@@ -138,21 +139,65 @@ theorem in_of {lo : BitVec 64} (h0 : 0x3e50000000000000 ≤ lo.toNat) (h1 : lo.t
   · rw [off inf64 (fun h => absurd h.1 (by decide))]; exact hinf
   · rw [off ninf64 (fun h => absurd h.1 (by decide))]; exact hninf
 
+/-- **`cr` outside the domain**: the tiny inputs, in front of a correctly rounded program. -/
+theorem restCr_of (nf : Bool) {P : LFWords} (hP : TinyOK false P (Real.log 2)) {g : Binary64 → Binary64}
+    (hg : Log2p1Spec64CR g) : Log2p1Spec64CR (fun x => lpRestCr false nf P x (g x)) := by
+  have off : ∀ x : Binary64, ¬ (Fin64 x ∧ -1 < val x ∧ val x ≠ 0) →
+      (fun x => lpRestCr false nf P x (g x)) x = g x := fun x h => by
+    simp only [lpRestCr, Bool.false_eq_true, ↓reduceIte]
+    exact ite_eq_right fun hd => h (lpTnDom_in hd)
+  obtain ⟨hs, hz, hm1, hlt, hnan, hinf, hninf⟩ := hg
+  refine ⟨fun x hx h1 h0 => ?_, fun x hx h0 => ?_, fun x hx h1 => ?_, fun x hx h1 => ?_, fun x hx => ?_, ?_, ?_⟩
+  · show Fin64 (lpRestCr false nf P x (g x)) ∧ val (lpRestCr false nf P x (g x)) = Model.roundAt fmt (Real.log (1 + val x) / Real.log 2)
+    simp only [lpRestCr, Bool.false_eq_true, ↓reduceIte]
+    split_ifs with hd
+    · exact lpTnCr_spec nf hP hd (hs x hx h1 h0)
+    · exact hs x hx h1 h0
+  · rw [off x (fun h => h.2.2 h0)]; exact hz x hx h0
+  · rw [off x (fun h => absurd h.2.1 (by rw [h1]; exact lt_irrefl _))]; exact hm1 x hx h1
+  · rw [off x (fun h => absurd h.2.1 (not_lt.2 h1.le))]; exact hlt x hx h1
+  · rw [off x (fun h => nan_not_fin hx h.1)]; exact hnan x hx
+  · rw [off inf64 (fun h => absurd h.1 (by decide))]; exact hinf
+  · rw [off ninf64 (fun h => absurd h.1 (by decide))]; exact hninf
+
+/-- **`in` outside the domain**: the tiny inputs, in front of a strict enclosure. -/
+theorem restIn_of (nf : Bool) {P : LFWords} (hP : TinyOK false P (Real.log 2)) {g : Binary64 → Binary64 × Binary64}
+    (hg : Log2p1Spec64In g) : Log2p1Spec64In (fun x => lpRestIn false nf P x (g x)) := by
+  have off : ∀ x : Binary64, ¬ (Fin64 x ∧ -1 < val x ∧ val x ≠ 0) →
+      (fun x => lpRestIn false nf P x (g x)) x = g x := fun x h => by
+    simp only [lpRestIn, Bool.false_eq_true, ↓reduceIte]
+    exact ite_eq_right fun hd => h (lpTnDom_in hd)
+  obtain ⟨hs, hz, hm1, hlt, hnan, hinf, hninf⟩ := hg
+  refine ⟨fun x hx h1 h0 => ?_, fun x hx h0 => ?_, fun x hx h1 => ?_, fun x hx h1 => ?_, fun x hx => ?_, ?_, ?_⟩
+  · show EnclX (lpRestIn false nf P x (g x)).1 (lpRestIn false nf P x (g x)).2 (Real.log (1 + val x) / Real.log 2)
+    simp only [lpRestIn, Bool.false_eq_true, ↓reduceIte]
+    split_ifs with hd
+    · exact lpTnIn_spec nf hP hd (hs x hx h1 h0)
+    · exact hs x hx h1 h0
+  · rw [off x (fun h => h.2.2 h0)]; exact hz x hx h0
+  · rw [off x (fun h => absurd h.2.1 (by rw [h1]; exact lt_irrefl _))]; exact hm1 x hx h1
+  · rw [off x (fun h => absurd h.2.1 (not_lt.2 h1.le))]; exact hlt x hx h1
+  · rw [off x (fun h => nan_not_fin hx h.1)]; exact hnan x hx
+  · rw [off inf64 (fun h => absurd h.1 (by decide))]; exact hinf
+  · rw [off ninf64 (fun h => absurd h.1 (by decide))]; exact hninf
+
 /-- **`cr`**: the rounding test in front of a correctly rounded slow path. -/
 theorem crProg_spec {P : LFWords} {lo : BitVec 64} (hI : LpInst false P (Real.log 2) lo) {g : Fn1D}
     (hg : Log2p1Spec64CR g.run) (cold name : String) :
     Log2p1Spec64CR (ddCrFn false P lo g cold name).run :=
-  cr_of hI.lo_le' hI.lo_lt (f := (ddCrFn false P lo g cold name).run) (g := g.run) (r := fun x => lpRestCr false x (g.run x))
+  cr_of hI.lo_le' hI.lo_lt (f := (ddCrFn false P lo g cold name).run) (g := g.run) (r := fun x => lpRestCr false false P x (g.run x))
     (main := fun x => lpCr false P x (g.run x))
-    (ddCrFn_run false P lo g cold name) (fun _ hd hs => lpCr_spec hI hd hs) hg hg
+    (ddCrFn_run false P lo g cold name) (fun _ hd hs => lpCr_spec hI hd hs) hg
+    (restCr_of false hI.tiny hg)
 
 /-- **`cr`** without FMA. -/
 theorem crProgN_spec {P : LFWords} {W : LNWords} {lo : BitVec 64} (hI : LnInst false P W (Real.log 2) lo) {g : Fn1D}
     (hg : Log2p1Spec64CR g.run) (cold name : String) :
     Log2p1Spec64CR (dnCrFn false P W lo g cold name).run :=
-  cr_of hI.lo_le' hI.lo_lt (f := (dnCrFn false P W lo g cold name).run) (g := g.run) (r := fun x => lpRestCr false x (g.run x))
+  cr_of hI.lo_le' hI.lo_lt (f := (dnCrFn false P W lo g cold name).run) (g := g.run) (r := fun x => lpRestCr false true P x (g.run x))
     (main := fun x => lnCr false P W x (g.run x))
-    (dnCrFn_run false P W lo g cold name) (fun _ hd hs => lnCr_spec hI hd hs) hg hg
+    (dnCrFn_run false P W lo g cold name) (fun _ hd hs => lnCr_spec hI hd hs) hg
+    (restCr_of true hI.tiny hg)
 
 /-- **`p0`**: `h + l`, and a faithful program outside the domain. -/
 theorem p0Prog_spec {P : LFWords} {lo : BitVec 64} (hI : LpInst false P (Real.log 2) lo) {g : Fn1D}
@@ -178,17 +223,19 @@ theorem p0ProgN_spec {P : LFWords} {W : LNWords} {lo : BitVec 64} (hI : LnInst f
 theorem inProg_spec {P : LFWords} {lo : BitVec 64} (hI : LpInst false P (Real.log 2) lo) {g : Fn1DI}
     (hg : Log2p1Spec64In g.run) (cold name : String) :
     Log2p1Spec64In (ddInFn false P lo g cold name).run :=
-  in_of hI.lo_le' hI.lo_lt (f := (ddInFn false P lo g cold name).run) (g := g.run) (r := fun x => lpRestIn false x (g.run x))
+  in_of hI.lo_le' hI.lo_lt (f := (ddInFn false P lo g cold name).run) (g := g.run) (r := fun x => lpRestIn false false P x (g.run x))
     (main := lpIn false P)
-    (ddInFn_run false P lo g cold name) (fun _ hd hs => lpIn_spec hI hd hs) hg hg
+    (ddInFn_run false P lo g cold name) (fun _ hd hs => lpIn_spec hI hd hs) hg
+    (restIn_of false hI.tiny hg)
 
 /-- **`in`** without FMA. -/
 theorem inProgN_spec {P : LFWords} {W : LNWords} {lo : BitVec 64} (hI : LnInst false P W (Real.log 2) lo) {g : Fn1DI}
     (hg : Log2p1Spec64In g.run) (cold name : String) :
     Log2p1Spec64In (dnInFn false P W lo g cold name).run :=
-  in_of hI.lo_le' hI.lo_lt (f := (dnInFn false P W lo g cold name).run) (g := g.run) (r := fun x => lpRestIn false x (g.run x))
+  in_of hI.lo_le' hI.lo_lt (f := (dnInFn false P W lo g cold name).run) (g := g.run) (r := fun x => lpRestIn false true P x (g.run x))
     (main := lnIn false P W)
-    (dnInFn_run false P W lo g cold name) (fun _ hd hs => lnIn_spec hI hd hs) hg hg
+    (dnInFn_run false P W lo g cold name) (fun _ hd hs => lnIn_spec hI hd hs) hg
+    (restIn_of true hI.tiny hg)
 
 /-- **A middle tier**, and a faithful program outside the domain. -/
 theorem midProg_spec {P : LFWords} {lo : BitVec 64} {q4 : Bool} {N : ℕ} (hI : DmInst false q4 P (Real.log 2) lo 1 N)

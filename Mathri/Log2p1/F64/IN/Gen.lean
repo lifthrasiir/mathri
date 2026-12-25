@@ -1,6 +1,7 @@
 /-
 `mathri_log2p1_in`, the strict enclosure of the binary64 `log2p1`: the kernel of `mathri_log2p1_cr`'s fast path with
-the neighbour test (`Mathri.Log1p.ddInFn`) for `2^-23 ≤ |x| < 2^53`, and `Mathri.Log2p1.F64.IN.Inst.certified`
+the neighbour test (`Mathri.Log1p.ddInFn`) for `2^-23 ≤ |x| < 2^1019`,
+`lpTnIn` for `2^-1018 ≤ |x| < 2^-40`, and `Mathri.Log2p1.F64.IN.Inst.certified`
 elsewhere and where the test fails, which alone needs the axioms.
 -/
 module
