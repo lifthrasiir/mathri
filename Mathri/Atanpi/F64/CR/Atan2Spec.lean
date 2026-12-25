@@ -6,7 +6,7 @@ The correctly rounded binary64 `atan2pi` (`Mathri.Atanpi.atan2pG` around
   general case (`Mathri.Atan2.a2Gen_cases`) the tiny branch is `RN(arctan(Q)/π)`
   (`a2pTinyCR_rn`); the clamps `1/2`, `1` are `RN(1/2 ∓ t/π)`, `RN(1 - t/π)` for
   `0 ≤ t ≤ 2^-55` (`a2pClamp_rn`); the tail is `a2pTail64CR_rn`.
-* `atan2piCR_noFail`, on the axiom `Mathri.TMD.atan2pi_tmd`: no run fails (`a2pTinyCR_ne`,
+* `atan2piCR_noFail`, on the axiom `Mathri.TMD.atan2pi_tmd`: no run fails (`a2pTinyCR_nf`,
   `a2pTail64CR_nf`).
 * `atan2piCR_sound`: both, with the special values (`atan2pG_ends`).
 -/
@@ -33,7 +33,6 @@ open Mathri.IR Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryIntercha
 open Mathri.Atan (A64CRWords A64K2OK a64Pool wPI2h wPIh)
 open Mathri.Atan2 (A2AccData A2AccInst A2LinOK a2WordF a2AccM a2G a2F a2GenK a2Gen_cases
   a2GenK_map atan2Fails a2F_nonneg)
-open Mathri.Pow (paUnd)
 
 set_option exponentiation.threshold 2000
 
@@ -90,13 +89,6 @@ theorem a2pClamp_rn (xpos inv : Bool) (himp : xpos = true → inv = true) {t : �
 
 /-! ## The general case -/
 
-/-- The tiny branch's failures. -/
-def a2pTinyFails (wF : BitVec 64 → BitVec 64 → BitVec 64 → BitVec 64) (a b : Binary64) : Bool :=
-  !decide ((a2pTinyW wF a b).toNat < (BitVec.ofNat 64 paUnd).toNat)
-
-private theorem paUnd_w : (BitVec.ofNat 64 paUnd).toNat = paUnd := by
-  rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by unfold paUnd; norm_num)]
-
 section
 variable {W : A64CRWords} (hK : A64K2OK W) {D : A2AccData} (hI : A2AccInst D) (hL : A2LinOK D = true)
 include hK hI hL
@@ -105,19 +97,19 @@ include hK hI hL
 of `a2F/π` rounds alike, it does not fail. -/
 private theorem a2pGenCR {y x : Binary64} (hy : Fin64 y) (hx : Fin64 x) (hy0 : val y ≠ 0)
     (hx0 : val x ≠ 0) :
-    (a2GenK (fun _ => false) (a2pTinyFails (a2WordF a64Pool (a2tWIR gTOut D)))
+    (a2GenK (fun _ => false) (a2pTinyFails fm (a2WordF a64Pool (a2tWIR gTOut D)))
         (a2pTailFails fm W (a2WordF a64Pool (a2pAccWIR D)))
         (bits64 x) (bits64 x &&& 0x7fffffffffffffff#64) (bits64 y &&& 0x7fffffffffffffff#64) = false →
-      Fin64 (a2GenK a2pK (a2pTinyCR (a2WordF a64Pool (a2tWIR gTOut D)))
+      Fin64 (a2GenK a2pK (a2pTinyCR fm (a2WordF a64Pool (a2tWIR gTOut D)))
         (a2pTail64CR fm W (a2AccM (a2WordF a64Pool (a2pAccWIR D))))
         (bits64 x) (bits64 x &&& 0x7fffffffffffffff#64) (bits64 y &&& 0x7fffffffffffffff#64)) ∧
-      val (a2GenK a2pK (a2pTinyCR (a2WordF a64Pool (a2tWIR gTOut D)))
+      val (a2GenK a2pK (a2pTinyCR fm (a2WordF a64Pool (a2tWIR gTOut D)))
         (a2pTail64CR fm W (a2AccM (a2WordF a64Pool (a2pAccWIR D))))
         (bits64 x) (bits64 x &&& 0x7fffffffffffffff#64) (bits64 y &&& 0x7fffffffffffffff#64)) =
         Model.roundAt fmt (a2F (val y) (val x) / Real.pi)) ∧
     (Model.roundAt fmt (a2F (val y) (val x) / Real.pi - a2F (val y) (val x) / Real.pi / 2 ^ 224) =
         Model.roundAt fmt (a2F (val y) (val x) / Real.pi + a2F (val y) (val x) / Real.pi / 2 ^ 224) →
-      a2GenK (fun _ => false) (a2pTinyFails (a2WordF a64Pool (a2tWIR gTOut D)))
+      a2GenK (fun _ => false) (a2pTinyFails fm (a2WordF a64Pool (a2tWIR gTOut D)))
         (a2pTailFails fm W (a2WordF a64Pool (a2pAccWIR D)))
         (bits64 x) (bits64 x &&& 0x7fffffffffffffff#64) (bits64 y &&& 0x7fffffffffffffff#64) = false) := by
   set wT := a2WordF a64Pool (a2tWIR gTOut D)
@@ -125,15 +117,15 @@ private theorem a2pGenCR {y x : Binary64} (hy : Fin64 y) (hx : Fin64 x) (hy0 : v
   set tl := a2pTail64CR fm W (a2AccM wF)
   set tlF := a2pTailFails fm W wF
   obtain ⟨a, b, xpos, inv, fa, fb, ha, hab, -, hQm, hF, hout⟩ :=
-    a2Gen_cases (fun z => (a2pK z, false)) (fun a b => (a2pTinyCR wT a b, a2pTinyFails wT a b))
+    a2Gen_cases (fun z => (a2pK z, false)) (fun a b => (a2pTinyCR fm wT a b, a2pTinyFails fm wT a b))
       (fun A B xp iv => (tl A B xp iv, tlF A B xp iv)) hy hx hy0 hx0
-  set P := a2GenK (fun z => (a2pK z, false)) (fun a b => (a2pTinyCR wT a b, a2pTinyFails wT a b))
+  set P := a2GenK (fun z => (a2pK z, false)) (fun a b => (a2pTinyCR fm wT a b, a2pTinyFails fm wT a b))
       (fun A B xp iv => (tl A B xp iv, tlF A B xp iv)) (bits64 x)
       (bits64 x &&& 0x7fffffffffffffff#64) (bits64 y &&& 0x7fffffffffffffff#64)
-  have e1 : a2GenK a2pK (a2pTinyCR wT) tl (bits64 x) (bits64 x &&& 0x7fffffffffffffff#64)
+  have e1 : a2GenK a2pK (a2pTinyCR fm wT) tl (bits64 x) (bits64 x &&& 0x7fffffffffffffff#64)
       (bits64 y &&& 0x7fffffffffffffff#64) = P.1 := by
     rw [a2GenK_map Prod.fst]
-  have e2 : a2GenK (fun _ => false) (a2pTinyFails wT) tlF (bits64 x)
+  have e2 : a2GenK (fun _ => false) (a2pTinyFails fm wT) tlF (bits64 x)
       (bits64 x &&& 0x7fffffffffffffff#64) (bits64 y &&& 0x7fffffffffffffff#64) = P.2 := by
     rw [a2GenK_map Prod.snd]
   rw [e1, e2, hF]
@@ -149,9 +141,7 @@ private theorem a2pGenCR {y x : Binary64} (hy : Fin64 y) (hx : Fin64 x) (hy0 : v
     rw [eG]
     dsimp only
     refine ⟨fun hf => ?_, fun hT => ?_⟩
-    · have hlt : (a2pTinyW wT a b).toNat < paUnd := by
-        unfold a2pTinyFails at hf; rw [paUnd_w] at hf; simpa using hf
-      obtain ⟨h1, h2⟩ := (a2pTinyCR_rn a64Pool hI hL fa fb ha hb967 hQ hlt).1 (by
+    · obtain ⟨h1, h2⟩ := (a2pTinyCR_rn a64Pool hI hL fm fa fb ha hb967 hQ hf).1 (by
         have h3 : |Real.arctan (val a / val b) / Real.pi| ≤ 1 := by
           rw [abs_le]; constructor
           · have h4 : 0 ≤ Real.arctan (val a / val b) / Real.pi :=
@@ -163,8 +153,7 @@ private theorem a2pGenCR {y x : Binary64} (hy : Fin64 y) (hx : Fin64 x) (hy0 : v
       exact ⟨h1, h2⟩
     · have hA0 : 0 ≤ Real.arctan (val a / val b) / Real.pi :=
         div_nonneg (Real.arctan_nonneg.2 hQ0) Real.pi_pos.le
-      have hlt := a2pTinyCR_ne a64Pool hI hL fa fb ha hb967 hQ (by rw [abs_of_nonneg hA0]; exact hT)
-      unfold a2pTinyFails; rw [paUnd_w]; simpa using hlt
+      exact a2pTinyCR_nf a64Pool hI hL fm fa fb ha hb967 hQ (by rw [abs_of_nonneg hA0]; exact hT)
   · rw [hr]
     exact ⟨fun _ => a2pClamp_rn xpos inv himp (Real.arctan_nonneg.2 hQ0)
       ((Real.arctan_le_self hQ0).trans hQ), fun _ => rfl⟩
@@ -207,12 +196,12 @@ include hK hI hL
 
 /-- **A run that does not fail is correctly rounded**, with no axiom. -/
 theorem atan2piCR_exact {y x : Binary64}
-    (hf : atan2Fails (a2GenK (fun _ => false) (a2pTinyFails (a2WordF a64Pool (a2tWIR gTOut D)))
+    (hf : atan2Fails (a2GenK (fun _ => false) (a2pTinyFails fm (a2WordF a64Pool (a2tWIR gTOut D)))
       (a2pTailFails fm W (a2WordF a64Pool (a2pAccWIR D)))) y x = false)
     (hy : Fin64 y) (hx : Fin64 x) (hy0 : val y ≠ 0) (hx0 : val x ≠ 0) :
-    Fin64 (atan2pG (a2GenK a2pK (a2pTinyCR (a2WordF a64Pool (a2tWIR gTOut D)))
+    Fin64 (atan2pG (a2GenK a2pK (a2pTinyCR fm (a2WordF a64Pool (a2tWIR gTOut D)))
         (a2pTail64CR fm W (a2AccM (a2WordF a64Pool (a2pAccWIR D))))) y x) ∧
-      val (atan2pG (a2GenK a2pK (a2pTinyCR (a2WordF a64Pool (a2tWIR gTOut D)))
+      val (atan2pG (a2GenK a2pK (a2pTinyCR fm (a2WordF a64Pool (a2tWIR gTOut D)))
         (a2pTail64CR fm W (a2AccM (a2WordF a64Pool (a2pAccWIR D))))) y x) =
         Model.roundAt fmt (atan2piR (val y) (val x)) := by
   rw [Mathri.Atan2.atan2Fails_gen _ hy hx hy0 hx0] at hf
@@ -221,9 +210,9 @@ theorem atan2piCR_exact {y x : Binary64}
 
 /-- **No run fails**, on the axiom `Mathri.TMD.atan2pi_tmd`. -/
 theorem atan2piCR_noFail (y x : Binary64) :
-    atan2Fails (a2GenK (fun _ => false) (a2pTinyFails (a2WordF a64Pool (a2tWIR gTOut D)))
+    atan2Fails (a2GenK (fun _ => false) (a2pTinyFails fm (a2WordF a64Pool (a2tWIR gTOut D)))
       (a2pTailFails fm W (a2WordF a64Pool (a2pAccWIR D)))) y x = false := by
-  cases hf : atan2Fails (a2GenK (fun _ => false) (a2pTinyFails (a2WordF a64Pool (a2tWIR gTOut D)))
+  cases hf : atan2Fails (a2GenK (fun _ => false) (a2pTinyFails fm (a2WordF a64Pool (a2tWIR gTOut D)))
       (a2pTailFails fm W (a2WordF a64Pool (a2pAccWIR D)))) y x
   · rfl
   obtain ⟨hy, hx, hy0, hx0, hg⟩ := Mathri.Atan2.atan2Fails_true hf
@@ -244,7 +233,7 @@ theorem atan2piCR_noFail (y x : Binary64) :
 
 /-- **Correct rounding**, on the axiom. -/
 theorem atan2piCR_sound :
-    Atan2piSpec64CR (atan2pG (a2GenK a2pK (a2pTinyCR (a2WordF a64Pool (a2tWIR gTOut D)))
+    Atan2piSpec64CR (atan2pG (a2GenK a2pK (a2pTinyCR fm (a2WordF a64Pool (a2tWIR gTOut D)))
       (a2pTail64CR fm W (a2AccM (a2WordF a64Pool (a2pAccWIR D)))))) :=
   ⟨fun y x hy hx hy0 hx0 => atan2piCR_exact hK hI hL (atan2piCR_noFail hK hI hL y x) hy hx hy0 hx0,
     atan2pG_ends _⟩
