@@ -486,13 +486,16 @@ public import Mathri.Hypot.F32.CR.GenSq
 public import Mathri.Hypot.F32.IN.AnyGen
 public import Mathri.Exp.F32.IN.Gen
 public import Mathri.Exp.F32.IN.GenTab
+public import Mathri.Exp.F32.IN.NoFma
 public import Mathri.Exp10.F32.IN.Gen
 public import Mathri.Exp10.F32.IN.GenTab
+public import Mathri.Exp10.F32.IN.NoFma
 public import Mathri.Exp2m1.F32.IN.Gen
 public import Mathri.Exp10m1.F32.IN.Gen
 public import Mathri.Expm1.F32.IN.Gen
 public import Mathri.Exp2.F32.IN.Gen
 public import Mathri.Exp2.F32.IN.GenTab
+public import Mathri.Exp2.F32.IN.NoFma
 public import Mathri.Log2.F32.IN.Gen
 public import Mathri.Log.F32.IN.Gen
 public import Mathri.Atan.F32.IN.Gen
@@ -2439,9 +2442,9 @@ structure InFam where
 
 /-- Every interval version, in the order of the C. -/
 def inFams : List InFam :=
-  [⟨Exp2.exp2fIn, Exp2.ofExp2fInCell Exp2.F32.IN.GenTab.certified Exp2.F32.IN.Gen.certified⟩,
-   ⟨Exp.expfIn, Exp.ofExpfInCell Exp.F32.IN.GenTab.certified Exp.F32.IN.Gen.certified⟩,
-   ⟨Exp10.exp10fIn, Exp10.ofExp10fInCell Exp10.F32.IN.GenTab.certified Exp10.F32.IN.Gen.noFma⟩,
+  [⟨Exp2.exp2fIn, Exp2.ofExp2fInCell Exp2.F32.IN.GenTab.certified Exp2.F32.IN.NoFma.certified⟩,
+   ⟨Exp.expfIn, Exp.ofExpfInCell Exp.F32.IN.GenTab.certified Exp.F32.IN.NoFma.certified⟩,
+   ⟨Exp10.exp10fIn, Exp10.ofExp10fInCell Exp10.F32.IN.GenTab.certified Exp10.F32.IN.NoFma.certified⟩,
    ⟨Exp2m1.exp2m1fIn, Exp2m1.ofExp2m1fInCell Exp2m1.F32.IN.Gen.certified⟩,
    ⟨Exp10m1.exp10m1fIn, Exp10m1.ofExp10m1fInCell Exp10m1.F32.IN.Gen.certified⟩,
    ⟨Expm1.expm1fIn, Expm1.ofExpm1fInCell Expm1.F32.IN.Gen.certified Expm1.F32.IN.Gen.noFma⟩,
@@ -3352,12 +3355,12 @@ def crModes32SpmdNoFma : List CRMode32 :=
 /-- The interval versions proved in every rounding mode (`Mathri.AnyModeIn`): `mathri-emit` prints
 them without the rounding-mode guard. -/
 def anyModesIn : List AnyModeIn :=
-  [Exp2.F32.IN.GenTab.any, Exp2.F32.IN.Gen.any, Exp.F32.IN.GenTab.any, Exp.F32.IN.Gen.any,
+  [Exp2.F32.IN.GenTab.any, Exp2.F32.IN.NoFma.any, Exp.F32.IN.GenTab.any, Exp.F32.IN.NoFma.any,
    Log2.F32.IN.Gen.any, Log.F32.IN.Gen.any,
    Expm1.F32.IN.Gen.any, Expm1.F32.IN.Gen.anyNoFma,
    Exp10m1.F32.IN.Gen.any,
    Exp2m1.F32.IN.Gen.any,
-   Exp10.F32.IN.GenTab.any, Exp10.F32.IN.Gen.anyNoFma,
+   Exp10.F32.IN.GenTab.any, Exp10.F32.IN.NoFma.any,
    Log10.F32.IN.Gen.any, Log10.F32.IN.Gen.anyNoFma,
    Log10p1.F32.IN.Gen.any,
    Log1p.F32.IN.Gen.any,
