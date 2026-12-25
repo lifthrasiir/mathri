@@ -66,9 +66,9 @@ def pdRestIR (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) (.tup 
 
 /-- `unpack` of a pair whose value is known. -/
 theorem unpack2_eval {Γ : List Ty} {t : Ty} {e : Exp Γ (.tup [.f64, .f64])}
-    {body : Exp (.f64 :: .f64 :: Γ) t} {ρ : Env Γ} {x y : Binary64}
+    {body : Exp (.f64 :: .f64 :: Γ) t} {names : List String} {ρ : Env Γ} {x y : Binary64}
     (h : e.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ = (x, y, ())) :
-    (Exp.unpack e body).evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ =
+    (Exp.unpack e body names).evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ =
       body.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x ρ)) := by
   change body.evalP _ (Env.pushT (e.evalP _ ρ) ρ) = _
   rw [h]
@@ -82,8 +82,8 @@ theorem let_eval {Γ : List Ty} {s t : Ty} {e : Exp Γ s} {body : Exp (s :: Γ) 
 
 /-- The last three bindings. -/
 theorem pdTail_eval {Δ : List Ty} {body : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Δ) .f64}
-    {v : Var Δ .f64} {a T P : Binary64} {ρ : Env Δ} (ha : ρ.get v = a) :
-    (Exp.let_ "" (.var (.succ (.succ v))) (.let_ "" (v# 2) (.let_ "" (v# 2) body))).evalP
+    {v : Var Δ .f64} {n : String} {a T P : Binary64} {ρ : Env Δ} (ha : ρ.get v = a) :
+    (Exp.let_ n (.var (.succ (.succ v))) (.let_ "" (v# 2) (.let_ "" (v# 2) body))).evalP
         (fun w => ExecFloat.Binary.ofNatBits w) (.cons T (.cons P ρ)) =
       body.evalP (fun w => ExecFloat.Binary.ofNatBits w)
         (.cons T (.cons P (.cons a (.cons T (.cons P ρ))))) := by
