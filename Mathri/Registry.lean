@@ -180,6 +180,7 @@ public import Mathri.Atan.F32.CR.CellPoly.AsinGen
 public import Mathri.Atan.F32.CR.CellPoly.AcosGen
 public import Mathri.Atan.F32.CR.CellPoly.SqAsinGen
 public import Mathri.Atan.F32.CR.CellPoly.SqAcosGen
+public import Mathri.Log.F32.CrAlt
 public import Mathri.Log.F32.P0.Gen
 public import Mathri.Log.F64.Inst
 public import Mathri.Log.F64.CR.Gen
@@ -290,6 +291,7 @@ public import Mathri.Sinh.F32.CR.GenSinh
 public import Mathri.Sinh.F32.CR.GenCosh
 public import Mathri.Sinh.F32.CR.GenTanh
 public import Mathri.Sinh.F32.CR.CellPoly.GenTanhFma
+public import Mathri.Sinh.F32.TanhCrAlt
 public import Mathri.Sinh.F32.P0.Inst
 public import Mathri.Sinh.F32.P2.GenSinh
 public import Mathri.Sinh.F32.P2.GenCosh
@@ -562,6 +564,7 @@ public import Mathri.Exp10m1.F64.P8.Gen
 public import Mathri.Exp10m1.F64.CR.Gen
 public import Mathri.Exp10m1.F64.IN.Gen
 public import Mathri.Log10.Promise
+public import Mathri.Log10.F32.CrAlt
 public import Mathri.Log10.F32.P0.Gen
 public import Mathri.Log10.F32.CR.Gen
 public import Mathri.Log10.F32.CR.GenFma
@@ -588,6 +591,7 @@ public import Mathri.Log1p.F64.CR.Inst
 public import Mathri.Log1p.F64.CR.Gen
 public import Mathri.Log1p.F64.IN.Inst
 public import Mathri.Log2p1.Promise
+public import Mathri.Log2p1.F32.CrAlt
 public import Mathri.Log2p1.F32.P0.Gen
 public import Mathri.Log2p1.F32.P6.Gen
 public import Mathri.Log2p1.F32.P16.Gen
@@ -601,6 +605,7 @@ public import Mathri.Log2p1.F64.P5.Gen
 public import Mathri.Log2p1.F64.CR.Gen
 public import Mathri.Log2p1.F64.IN.Gen
 public import Mathri.Log10p1.Promise
+public import Mathri.Log10p1.F32.CrAlt
 public import Mathri.Log10p1.F32.Inst
 public import Mathri.Log10p1.F32.CR.LK.Gen
 public import Mathri.Log10p1.F32.IN.Gen
@@ -3880,30 +3885,6 @@ theorem tanpif_p13_any (m : IR.Mode) :
     (by simp only [Pi.F32.P0.Inst.tanpif_p0, Pi.F32.P13.Gen.tanpif_p13, Acc.ofOpt, Acc.le]
         norm_num) m
 
-/-- `mathri_logf_p1` keeps its promise in every rounding mode: `mathri_logf_p0` outside
-round-to-nearest. -/
-theorem logf_p1_any (m : IR.Mode) :
-    Log.LogSpec32 (Log.F32.P1.Gen.p1.fn.runAlt Log.F32.P0.Gen.certified.fn m) 1 :=
-  Log.logf_alt _ _ Log.F32.P0.Gen.any (by decide) m
-
-/-- `mathri_logf_p6` keeps its promise in every rounding mode: `mathri_logf_p0` outside
-round-to-nearest. -/
-theorem logf_p6_any (m : IR.Mode) :
-    Log.LogSpec32 (Log.F32.P6.Gen.p6.fn.runAlt Log.F32.P0.Gen.certified.fn m) 6 :=
-  Log.logf_alt _ _ Log.F32.P0.Gen.any (by decide) m
-
-/-- `mathri_logf_p19` keeps its promise in every rounding mode: `mathri_logf_p0` outside
-round-to-nearest. -/
-theorem logf_p19_any (m : IR.Mode) :
-    Log.LogSpec32 (Log.F32.P19.Gen.p19.fn.runAlt Log.F32.P0.Gen.certified.fn m) 19 :=
-  Log.logf_alt _ _ Log.F32.P0.Gen.any (by decide) m
-
-/-- `mathri_logf_p16` keeps its promise in every rounding mode: `mathri_logf_p0` outside
-round-to-nearest. -/
-theorem logf_p16_any (m : IR.Mode) :
-    Log.LogSpec32 (Log.F32.P16.Gen.p16.fn.runAlt Log.F32.P0.Gen.certified.fn m) 16 :=
-  Log.logf_alt _ _ Log.F32.P0.Gen.any (by decide) m
-
 /-- The FMA-free `mathri_logf_p6` keeps its promise in every rounding mode: the FMA-free
 `mathri_logf_p0` outside round-to-nearest. -/
 theorem logf_p6_nf_any (m : IR.Mode) :
@@ -3939,24 +3920,6 @@ theorem log2f_p19_nf_any (m : IR.Mode) :
 theorem log2f_p16_nf_any (m : IR.Mode) :
     Log2.Log2Spec32 (Log2.F32.P16.Gen.p16NoFma.fn.runAlt Log2.F32.P0.Gen.noFma.fn m) 16 :=
   Log2.log2f_alt _ _ Log2.F32.P0.Gen.noFma_any (by decide) m
-
-/-- `mathri_log10f_p7` keeps its promise in every rounding mode: `mathri_log10f_p0` outside
-round-to-nearest. -/
-theorem log10f_p7_any (m : IR.Mode) :
-    Log10.Log10Spec32 (Log10.F32.P7.Gen.p7.fn.runAlt Log10.F32.P0.Gen.certified.fn m) 7 :=
-  Log10.log10f_alt _ _ Log10.F32.P0.Gen.any (by decide) m
-
-/-- `mathri_log10f_p20` keeps its promise in every rounding mode: `mathri_log10f_p0` outside
-round-to-nearest. -/
-theorem log10f_p20_any (m : IR.Mode) :
-    Log10.Log10Spec32 (Log10.F32.P20.Gen.p20.fn.runAlt Log10.F32.P0.Gen.certified.fn m) 20 :=
-  Log10.log10f_alt _ _ Log10.F32.P0.Gen.any (by decide) m
-
-/-- `mathri_log10f_p17` keeps its promise in every rounding mode: `mathri_log10f_p0` outside
-round-to-nearest. -/
-theorem log10f_p17_any (m : IR.Mode) :
-    Log10.Log10Spec32 (Log10.F32.P17.Gen.p17.fn.runAlt Log10.F32.P0.Gen.certified.fn m) 17 :=
-  Log10.log10f_alt _ _ Log10.F32.P0.Gen.any (by decide) m
 
 /-- The FMA-free `mathri_log10f_p7` keeps its promise in every rounding mode: the FMA-free
 `mathri_log10f_p0` outside round-to-nearest. -/
@@ -4189,32 +4152,43 @@ def altModes32 : List AltMode32 :=
    Exp10.altExp10f Exp10.F32.P16.Gen.p16 Exp10.F32.P0.GenDir.certified Exp10.F32.P0.GenDir.any
      "Mathri.Exp10.F32.P0.GenDir.any" exp10f_p16_any "Mathri.Registry.exp10f_p16_any"
      (some "Mathri.TMD.exp10f_cell"),
-   Log.altLogf Log.F32.P1.Gen.p1 Log.F32.P0.Gen.certified Log.F32.P0.Gen.any
-     "Mathri.Log.F32.P0.Gen.any" logf_p1_any "Mathri.Registry.logf_p1_any",
-   Log.altLogf Log.F32.P6.Gen.p6 Log.F32.P0.Gen.certified Log.F32.P0.Gen.any
-     "Mathri.Log.F32.P0.Gen.any" logf_p6_any "Mathri.Registry.logf_p6_any",
-   Log.altLogf Log.F32.P19.Gen.p19 Log.F32.P0.Gen.certified Log.F32.P0.Gen.any
-     "Mathri.Log.F32.P0.Gen.any" logf_p19_any "Mathri.Registry.logf_p19_any",
-   Log.altLogf Log.F32.P16.Gen.p16 Log.F32.P0.Gen.certified Log.F32.P0.Gen.any
-     "Mathri.Log.F32.P0.Gen.any" logf_p16_any "Mathri.Registry.logf_p16_any",
+   -- `logf`: outside round-to-nearest, the `cr` program (`Mathri.Log.F32.CrAlt`)
+   Log.altLogf Log.F32.P1.Gen.p1 Log.F32.CrAlt.logfFma Log.F32.CrAlt.logfFma_any
+     "Mathri.Log.F32.CrAlt.logfFma_any" Log.F32.CrAlt.logf_p1_any
+       "Mathri.Log.F32.CrAlt.logf_p1_any",
+   Log.altLogf Log.F32.P6.Gen.p6 Log.F32.CrAlt.logfFma Log.F32.CrAlt.logfFma_any
+     "Mathri.Log.F32.CrAlt.logfFma_any" Log.F32.CrAlt.logf_p6_any
+       "Mathri.Log.F32.CrAlt.logf_p6_any",
+   Log.altLogf Log.F32.P19.Gen.p19 Log.F32.CrAlt.logfFma Log.F32.CrAlt.logfFma_any
+     "Mathri.Log.F32.CrAlt.logfFma_any" Log.F32.CrAlt.logf_p19_any
+       "Mathri.Log.F32.CrAlt.logf_p19_any",
+   Log.altLogf Log.F32.P16.Gen.p16 Log.F32.CrAlt.logfFma Log.F32.CrAlt.logfFma_any
+     "Mathri.Log.F32.CrAlt.logfFma_any" Log.F32.CrAlt.logf_p16_any
+       "Mathri.Log.F32.CrAlt.logf_p16_any",
    Log1p.altLog1pf Log1p.F32.P6.Gen.log1pf_p6 Log1p.F32.P0.Inst.log1pf_p0
      Log1p.F32.P0.Inst.log1pf_p0_any "Mathri.Log1p.F32.P0.Inst.log1pf_p0_any"
      Log1p.F32.P6.Gen.log1pf_p6_any "Mathri.Log1p.F32.P6.Gen.log1pf_p6_any",
    Log1p.altLog1pf Log1p.F32.P16.Gen.log1pf_p16 Log1p.F32.P0.Inst.log1pf_p0
      Log1p.F32.P0.Inst.log1pf_p0_any "Mathri.Log1p.F32.P0.Inst.log1pf_p0_any"
      Log1p.F32.P16.Gen.log1pf_p16_any "Mathri.Log1p.F32.P16.Gen.log1pf_p16_any",
-   Log2p1.altLog2p1f Log2p1.F32.P6.Gen.p6 Log2p1.F32.P0.Gen.certified
-     Log2p1.F32.P0.Gen.any "Mathri.Log2p1.F32.P0.Gen.any"
-     Log2p1.F32.P6.Gen.p6_any "Mathri.Log2p1.F32.P6.Gen.p6_any",
-   Log2p1.altLog2p1f Log2p1.F32.P16.Gen.p16 Log2p1.F32.P0.Gen.certified
-     Log2p1.F32.P0.Gen.any "Mathri.Log2p1.F32.P0.Gen.any"
-     Log2p1.F32.P16.Gen.p16_any "Mathri.Log2p1.F32.P16.Gen.p16_any",
-   Log10p1.altLog10p1f Log10p1.F32.P7.Gen.p7 Log10p1.F32.Inst.log10p1f_p0
-     Log10p1.F32.Inst.log10p1f_p0_any "Mathri.Log10p1.F32.Inst.log10p1f_p0_any"
-     Log10p1.F32.P7.Gen.p7_any "Mathri.Log10p1.F32.P7.Gen.p7_any",
-   Log10p1.altLog10p1f Log10p1.F32.P17.Gen.p17 Log10p1.F32.Inst.log10p1f_p0
-     Log10p1.F32.Inst.log10p1f_p0_any "Mathri.Log10p1.F32.Inst.log10p1f_p0_any"
-     Log10p1.F32.P17.Gen.p17_any "Mathri.Log10p1.F32.P17.Gen.p17_any",
+   -- `log2p1f`: outside round-to-nearest, the `cr` program (`Mathri.Log2p1.F32.CrAlt`)
+   Log2p1.altLog2p1f Log2p1.F32.P6.Gen.p6 Log2p1.F32.CrAlt.log2p1fFma
+     Log2p1.F32.CrAlt.log2p1fFma_any
+     "Mathri.Log2p1.F32.CrAlt.log2p1fFma_any" Log2p1.F32.CrAlt.log2p1f_p6_any
+       "Mathri.Log2p1.F32.CrAlt.log2p1f_p6_any",
+   Log2p1.altLog2p1f Log2p1.F32.P16.Gen.p16 Log2p1.F32.CrAlt.log2p1fFma
+     Log2p1.F32.CrAlt.log2p1fFma_any
+     "Mathri.Log2p1.F32.CrAlt.log2p1fFma_any" Log2p1.F32.CrAlt.log2p1f_p16_any
+       "Mathri.Log2p1.F32.CrAlt.log2p1f_p16_any",
+   -- `log10p1f`: outside round-to-nearest, the `cr` program (`Mathri.Log10p1.F32.CrAlt`)
+   Log10p1.altLog10p1f Log10p1.F32.P7.Gen.p7 Log10p1.F32.CrAlt.log10p1fFma
+     Log10p1.F32.CrAlt.log10p1fFma_any
+     "Mathri.Log10p1.F32.CrAlt.log10p1fFma_any" Log10p1.F32.CrAlt.log10p1f_p7_any
+       "Mathri.Log10p1.F32.CrAlt.log10p1f_p7_any",
+   Log10p1.altLog10p1f Log10p1.F32.P17.Gen.p17 Log10p1.F32.CrAlt.log10p1fFma
+     Log10p1.F32.CrAlt.log10p1fFma_any
+     "Mathri.Log10p1.F32.CrAlt.log10p1fFma_any" Log10p1.F32.CrAlt.log10p1f_p17_any
+       "Mathri.Log10p1.F32.CrAlt.log10p1f_p17_any",
    -- `log2f`: outside round-to-nearest, the `cr` program (`Mathri.Log2.F32.CrAlt`)
    Log2.altLog2f Log2.F32.P1.Gen.p1 Log2.F32.CrAlt.log2fFma Log2.F32.CrAlt.log2fFma_any
      "Mathri.Log2.F32.CrAlt.log2fFma_any" Log2.F32.CrAlt.log2f_p1_any
@@ -4228,12 +4202,16 @@ def altModes32 : List AltMode32 :=
    Log2.altLog2f Log2.F32.P16.Gen.p16 Log2.F32.CrAlt.log2fFma Log2.F32.CrAlt.log2fFma_any
      "Mathri.Log2.F32.CrAlt.log2fFma_any" Log2.F32.CrAlt.log2f_p16_any
        "Mathri.Log2.F32.CrAlt.log2f_p16_any",
-   Log10.altLog10f Log10.F32.P7.Gen.p7 Log10.F32.P0.Gen.certified Log10.F32.P0.Gen.any
-     "Mathri.Log10.F32.P0.Gen.any" log10f_p7_any "Mathri.Registry.log10f_p7_any",
-   Log10.altLog10f Log10.F32.P20.Gen.p20 Log10.F32.P0.Gen.certified Log10.F32.P0.Gen.any
-     "Mathri.Log10.F32.P0.Gen.any" log10f_p20_any "Mathri.Registry.log10f_p20_any",
-   Log10.altLog10f Log10.F32.P17.Gen.p17 Log10.F32.P0.Gen.certified Log10.F32.P0.Gen.any
-     "Mathri.Log10.F32.P0.Gen.any" log10f_p17_any "Mathri.Registry.log10f_p17_any",
+   -- `log10f`: outside round-to-nearest, the `cr` program (`Mathri.Log10.F32.CrAlt`)
+   Log10.altLog10f Log10.F32.P7.Gen.p7 Log10.F32.CrAlt.log10fFma Log10.F32.CrAlt.log10fFma_any
+     "Mathri.Log10.F32.CrAlt.log10fFma_any" Log10.F32.CrAlt.log10f_p7_any
+       "Mathri.Log10.F32.CrAlt.log10f_p7_any",
+   Log10.altLog10f Log10.F32.P20.Gen.p20 Log10.F32.CrAlt.log10fFma Log10.F32.CrAlt.log10fFma_any
+     "Mathri.Log10.F32.CrAlt.log10fFma_any" Log10.F32.CrAlt.log10f_p20_any
+       "Mathri.Log10.F32.CrAlt.log10f_p20_any",
+   Log10.altLog10f Log10.F32.P17.Gen.p17 Log10.F32.CrAlt.log10fFma Log10.F32.CrAlt.log10fFma_any
+     "Mathri.Log10.F32.CrAlt.log10fFma_any" Log10.F32.CrAlt.log10f_p17_any
+       "Mathri.Log10.F32.CrAlt.log10f_p17_any",
    Sin.altSinf Sin.F32.P0.Gen.certified Sin.F32.P0.GenAny.certified Sin.F32.P0.GenAny.any
      "Mathri.Sin.F32.P0.GenAny.any" sinf_p0_any "Mathri.Registry.sinf_p0_any",
    Sin.altSinf Sin.F32.P3.Gen.certified Sin.F32.P0.GenAny.certified Sin.F32.P0.GenAny.any
@@ -4342,15 +4320,19 @@ def altModes32 : List AltMode32 :=
    Sinh.altCoshf Sinh.F32.P2.GenCosh.coshf_p2 Sinh.F32.P0.Inst.coshf_p0
      Sinh.F32.P0.Inst.coshf_p0_any "Mathri.Sinh.F32.P0.Inst.coshf_p0_any"
      Sinh.F32.P2.GenCosh.coshf_p2_any "Mathri.Sinh.F32.P2.GenCosh.coshf_p2_any",
-   Sinh.altTanhf Sinh.F32.P3.GenTanh.tanhf_p3 Sinh.F32.P0.Inst.tanhf_p0
-     Sinh.F32.P0.Inst.tanhf_p0_any "Mathri.Sinh.F32.P0.Inst.tanhf_p0_any"
-     Sinh.F32.P3.GenTanh.tanhf_p3_any "Mathri.Sinh.F32.P3.GenTanh.tanhf_p3_any",
-   Sinh.altTanhf Sinh.F32.P6.GenTanh.tanhf_p6 Sinh.F32.P0.Inst.tanhf_p0
-     Sinh.F32.P0.Inst.tanhf_p0_any "Mathri.Sinh.F32.P0.Inst.tanhf_p0_any"
-     Sinh.F32.P6.GenTanh.tanhf_p6_any "Mathri.Sinh.F32.P6.GenTanh.tanhf_p6_any",
-   Sinh.altTanhf Sinh.F32.P17.GenTanh.tanhf_p17 Sinh.F32.P0.Inst.tanhf_p0
-     Sinh.F32.P0.Inst.tanhf_p0_any "Mathri.Sinh.F32.P0.Inst.tanhf_p0_any"
-     Sinh.F32.P17.GenTanh.tanhf_p17_any "Mathri.Sinh.F32.P17.GenTanh.tanhf_p17_any",
+   -- `tanhf`: outside round-to-nearest, the `cr` program (`Mathri.Sinh.F32.TanhCrAlt`)
+   Sinh.altTanhf Sinh.F32.P3.GenTanh.tanhf_p3 Sinh.F32.TanhCrAlt.tanhfFma
+     Sinh.F32.TanhCrAlt.tanhfFma_any
+     "Mathri.Sinh.F32.TanhCrAlt.tanhfFma_any" Sinh.F32.TanhCrAlt.tanhf_p3_any
+       "Mathri.Sinh.F32.TanhCrAlt.tanhf_p3_any",
+   Sinh.altTanhf Sinh.F32.P6.GenTanh.tanhf_p6 Sinh.F32.TanhCrAlt.tanhfFma
+     Sinh.F32.TanhCrAlt.tanhfFma_any
+     "Mathri.Sinh.F32.TanhCrAlt.tanhfFma_any" Sinh.F32.TanhCrAlt.tanhf_p6_any
+       "Mathri.Sinh.F32.TanhCrAlt.tanhf_p6_any",
+   Sinh.altTanhf Sinh.F32.P17.GenTanh.tanhf_p17 Sinh.F32.TanhCrAlt.tanhfFma
+     Sinh.F32.TanhCrAlt.tanhfFma_any
+     "Mathri.Sinh.F32.TanhCrAlt.tanhfFma_any" Sinh.F32.TanhCrAlt.tanhf_p17_any
+       "Mathri.Sinh.F32.TanhCrAlt.tanhf_p17_any",
    Sinh.altSinhf Sinh.F32.P0.NoFma.Inst.sinhf_p0 Sinh.F32.P0.Inst.sinhf_p0
      Sinh.F32.P0.Inst.sinhf_p0_any "Mathri.Sinh.F32.P0.Inst.sinhf_p0_any"
      sinhf_p0_rn_any "Mathri.Registry.sinhf_p0_rn_any",

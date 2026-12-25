@@ -104,10 +104,11 @@ With FMA the scalar `mathri_log10p1f_cr` runs the kernel `LK` of [logf.md](logf.
 
   in ulps of `Z`, within `2^(N+1)` ulp for `N ≥ 3`: `p17` from the kernel of `log1pf_p16`, `p7`
   from that of `log1pf_p6`. `|Y| ≥ 2^-25` keeps `Z` normal. No axiom, no new polynomial.
-* Outside round-to-nearest both run `mathri_log10p1f_p0` (`MATHRI_RM_ALT`; `p17_any`, `p7_any`,
-  with `Mathri.Log10p1.log10p1f_alt`).
+* Outside round-to-nearest both run `mathri_log10p1f_cr`, and without FMA `mathri_log10p1f_p0`
+  (`MATHRI_RM_ALT`; `Mathri.Log10p1.F32.CrAlt.log10p1f_p7_any`, `log10p1f_p17_any`, on `cr`'s
+  axiom, and `p7NoFma_any`, `p17NoFma_any`, on none).
 * Theorems: `Mathri.Log10p1.F32.P17.Gen.p17`, `p17NoFma`, `Mathri.Log10p1.F32.P7.Gen.p7`,
-  `p7NoFma`: `Log10p1Spec32 fn.run N`, with no axiom; `p17_any m` and the like:
+  `p7NoFma`: `Log10p1Spec32 fn.run N`, with no axiom; `p17NoFma_any m` and the like:
   `Log10p1Spec32 (fn.runAlt log10p1f_p0.fn m) N`.
 
 ## Interval version

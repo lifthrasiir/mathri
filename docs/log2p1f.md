@@ -43,8 +43,9 @@ arithmetic, with `C = RN(log2 2) = 1` and the polynomial fitted to `log2(1 + f)/
   every special input, `|x| < 2^-24` and `|x| ≥ 2^23` to `p0`. The polynomials and their checks:
   `tools/synth_log1p_pn32.py 2 Mathri.Log2p1.F32` (`P6/Data.lean`, `P16/Data.lean`), `φ = 1/654214`
   (degree 6) and `1/275` (degree 2).
-* Outside round-to-nearest both run `mathri_log2p1f_p0` (`MATHRI_RM_ALT`; `p6_any`, `p16_any`, with
-  `Mathri.Log2p1.log2p1f_alt`).
+* Outside round-to-nearest both run `mathri_log2p1f_cr`, and without FMA the FMA-free
+  `mathri_log2p1f_p0` (`MATHRI_RM_ALT`; `Mathri.Log2p1.F32.CrAlt.log2p1f_p6_any`, `log2p1f_p16_any`,
+  on `cr`'s axiom, and `p6NoFma_any`, `p16NoFma_any`, on none).
 * Faster than `p0`: no table, no binary64, no kernel call; `p16` is three FMAs of polynomial.
 
 ### `mathri_log2p1f_cr`, `mathri_log2p1f_p0`
@@ -117,8 +118,8 @@ and `Mathri.Log2p1.F32.CR.Gen.spec m` (without), under the axiom alone (`lpCR_sp
 round-to-nearest. `Mathri.Log2p1.F32.P0.Gen.any m` and `noFma_any m` give
 `Log2p1Spec32 (fn.runM m) 0` in every mode with no axiom.
 `Mathri.Log2p1.F32.P6.Gen.p6`, `p6NoFma`, `Mathri.Log2p1.F32.P16.Gen.p16`, `p16NoFma`:
-`Log2p1Spec32 fn.run N` with no axiom; `p6_any m` and the like: `Log2p1Spec32 (fn.runAlt p0.fn m) N`,
-`p0` outside round-to-nearest.
+`Log2p1Spec32 fn.run N` with no axiom; `p6NoFma_any m` and the like:
+`Log2p1Spec32 (fn.runAlt p0.fn m) N`, the fallback outside round-to-nearest (`cr` with FMA).
 
 ### With FMA: `LK` at `1 + x`
 

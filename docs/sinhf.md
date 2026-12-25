@@ -104,7 +104,7 @@ Faster programs in binary32 arithmetic with FMA, built on the reduction and the 
 
 `E2 … E6` are `mathri_expf_p1`'s coefficients, `S3 … S9` binary32 coefficients fitted to `sinh` on `[0, 1.25]`. Above the thresholds (`|x| ≥ 87` for `sinhf` and `coshf`, `|x| ≥ 10` for `tanhf`: overflow, `±∞`, NaN) and outside round-to-nearest, the programs run `mathri_<f>_p0`, whose promise is the stronger.
 
-The bounds hold with no axiom (`Mathri.Sinh.F32.P2.GenSinh.sinhf_p2`, `GenCosh.coshf_p2`, `Mathri.Sinh.F32.P3.GenTanh.tanhf_p3`, and their `…_any` in every mode):
+The bounds hold with no axiom (`Mathri.Sinh.F32.P2.GenSinh.sinhf_p2`, `GenCosh.coshf_p2`, `Mathri.Sinh.F32.P3.GenTanh.tanhf_p3`, and the `…_any` of `sinhf_p2` and `coshf_p2` in every mode; outside round-to-nearest `tanhf_p3` returns `mathri_tanhf_cr`, on its axiom):
 
 | | path | bound | how |
 |---|---|---|---|
@@ -121,7 +121,7 @@ No exponential: one approximation of `tanh` itself on `[0, Xc]`, clamped above, 
     tanhf_p6  (Xc = 7):    y = ±(a'·P(s))/Q(s)        P = fma(s, fma(s, fma(s, P3, P2), P1), 1), Q likewise
     tanhf_p17 (Xc ≈ 2.6):  y = ±fma(a'·s, H(s), a')    H = fma(s, fma(s, fma(s, H3, H2), H1), H0)
 
-The coefficients are binary32, fitted to `tanh` in relative error with the clamp's value counted against every `tanh t`, `t ≥ Xc` (`Coef.lean`). `±∞` and NaN, and every input outside round-to-nearest, go to `mathri_tanhf_p0` (a cold call). The bounds hold with no axiom (`Mathri.Sinh.F32.P6.GenTanh.tanhf_p6`, `Mathri.Sinh.F32.P17.GenTanh.tanhf_p17`, and their `…_any`), from three parts, relative to `tanh|x|` (`Mathri.Sinh.kerTanh`):
+The coefficients are binary32, fitted to `tanh` in relative error with the clamp's value counted against every `tanh t`, `t ≥ Xc` (`Coef.lean`). `±∞` and NaN go to `mathri_tanhf_p0` (a cold call), and every input outside round-to-nearest to `mathri_tanhf_cr` ([`Mathri/Sinh/F32/TanhCrAlt.lean`](../Mathri/Sinh/F32/TanhCrAlt.lean); there the promise rests on its axiom). The bounds hold with no axiom (`Mathri.Sinh.F32.P6.GenTanh.tanhf_p6`, `Mathri.Sinh.F32.P17.GenTanh.tanhf_p17`), from three parts, relative to `tanh|x|` (`Mathri.Sinh.kerTanh`):
 
 | | rounding of the kernel | approximation | at the clamp | bound |
 |---|---|---|---|---|
