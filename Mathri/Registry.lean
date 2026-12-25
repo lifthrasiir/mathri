@@ -1333,7 +1333,7 @@ def acospi : Fam where
     prog Atanpi.ofAcospi Atanpi.F64.P0.AcosGen.p0NoFma,
     prog Atanpi.ofAcospiCR Atanpi.F64.CR.AcosGen.crNoFma]
 
-/-- `p6` and `p4` run on the rows of `atan2pif_cr`, `p0` is the first stage of `cr`
+/-- `p6`, `p4` and `p0` run on the rows of `atan2pif_cr`, `cr` in two stages
 (docs/atan2pi.md). `cr` in the directed modes from `mathri_atan2pi_in` (`dirs64Of2`). -/
 def atan2pi : Fam where
   F := Atanpi.atan2pi
@@ -1341,7 +1341,7 @@ def atan2pi : Fam where
     prog Atanpi.ofAtan2pi Atanpi.F64.P6.Atan2Row.atan2pi_p6,
     prog Atanpi.ofAtan2pi Atanpi.F64.P4.Atan2Row.atan2pi_p4,
     prog Atanpi.ofAtan2pi Atanpi.F64.P0.Atan2Row.p0,
-    progV Atanpi.ofAtan2piCR Atanpi.F64.CR.Atan2ZGen.cr Atanpi.F64.CR.Atan2Gen.cr]
+    progV Atanpi.ofAtan2piCR Atanpi.F64.CR.Atan2ZGen.cr Atanpi.F64.CR.Atan2ZGen.crV]
   ladderNoFma := [prog Atanpi.ofAtan2pi Atanpi.F64.P6.NoFma.Atan2Row.atan2pi_p6,
     prog Atanpi.ofAtan2pi Atanpi.F64.P4.NoFma.Atan2Row.atan2pi_p4,
     prog Atanpi.ofAtan2pi Atanpi.F64.P0.Atan2Row.p0NoFma,
@@ -2315,14 +2315,13 @@ def acos : Fam where
       (progV Atan.ofAcosCR Atan.F64.CR.Inst.acos_crNoFma Atan.F64.CR.Inst.acos_crNoFma_spmd),
     progV Atan.ofAcosCR Atan.F64.CR.Inst.acos_crNoFma Atan.F64.CR.Inst.acos_crNoFma_spmd]
 
-/-- `p6` and `p3` run on the rows of `atan2f_cr`, the scalar `p0` is the first stage of `cr`
-(docs/atan2.md); the SPMD `p0` is a program of its own. -/
+/-- `p6`, `p3` and `p0` run on the rows of `atan2f_cr`, `cr` in two stages (docs/atan2.md). -/
 def atan2 : Fam where
   F := Atan2.atan2
   ladder := [prog Atan2.ofAtan2 Atan2.F64.P6.Row.atan2_p6,
     prog Atan2.ofAtan2 Atan2.F64.P3.Row.atan2_p3,
     prog Atan2.ofAtan2 Atan2.F64.P0.Row.atan2_p0,
-    progV Atan2.ofAtan2CR Atan2.F64.CR.ZInst.atan2_cr Atan2.F64.CR.Inst.atan2_cr]
+    progV Atan2.ofAtan2CR Atan2.F64.CR.ZInst.atan2_cr Atan2.F64.CR.ZInst.atan2_crV]
   ladderNoFma := [prog Atan2.ofAtan2 Atan2.F64.P6.NoFma.Row.atan2_p6,
     prog Atan2.ofAtan2 Atan2.F64.P4.NoFma.Row.atan2_p4,
     prog Atan2.ofAtan2 Atan2.F64.P0.Row.atan2_p0NoFma,
