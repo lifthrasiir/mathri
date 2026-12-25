@@ -21,6 +21,7 @@ module
 public import Mathri.Pi.F64.Rows
 public import Mathri.Pi.F64.FastDD
 public import Mathri.Pi.F64.TauReal
+public import Mathri.Pi.F64.TauSide
 public import Mathri.Pi.F64.TauQuot
 public import Mathri.Tan.F64.TableRot
 public import Mathri.F64.Near

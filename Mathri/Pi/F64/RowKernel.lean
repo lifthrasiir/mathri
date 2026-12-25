@@ -17,6 +17,7 @@ module
 
 public import Mathri.Pi.F64.Rows
 public import Mathri.Pi.F64.RowReal
+public import Mathri.Pi.F64.RowKerReal
 public import Mathri.F64.Near
 public import Mathri.IR
 import Mathri.Sin.F64.Kernel
