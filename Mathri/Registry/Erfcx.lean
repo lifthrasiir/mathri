@@ -1,11 +1,12 @@
 /-
-The registration of `erfcxf` (docs/erfcxf.md).
+The registration of `erfcxf` (docs/erfcxf.md) and `erfcx` (docs/erfcx.md).
 -/
 module
 
 public import Mathri.Registry.Base
 public import Mathri.Erfcx.F32.CR.Gen
 public import Mathri.Erfcx.F32.IN.Gen
+public import Mathri.Erfcx.F64.P3.Gen
 
 @[expose] public section
 
@@ -25,9 +26,17 @@ def erfcxfCRMode : CRMode32 :=
       rw [Erased.out_mk]; exact (Erfcx.F32.CR.Gen.spec m).1 x hx,
     "Mathri.Erfcx.F32.CR.Gen.spec"⟩
 
+/-- `erfcx`: one program within 8 ulp, with no FMA, on every target. It is proved in
+round-to-nearest, which the C sets for the call. -/
+def erfcxFam : Fam where
+  F := Erfcx.erfcx64
+  ladder := [prog Erfcx.ofErfcx Erfcx.F64.P3.Gen.p3]
+  ladderNoFma := [prog Erfcx.ofErfcx Erfcx.F64.P3.Gen.p3]
+  minP := 3
+
 /-- What this module registers. -/
 def erfcxEntries : Entries where
-  fams := [erfcxfFam]
+  fams := [erfcxfFam, erfcxFam]
   inFams := [⟨Erfcx.erfcxfIn, Erfcx.ofErfcxfIn Erfcx.F32.IN.Gen.certified⟩]
   crModes32 := [erfcxfCRMode]
   anyModesIn := [Erfcx.F32.IN.Gen.any]

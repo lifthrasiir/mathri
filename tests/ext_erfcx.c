@@ -4,7 +4,8 @@
 
 static void ref_erfcx(mpfr_t y, const mpfr_t x) {
   mpfr_t a, b, c, d;
-  mpfr_inits2(400, a, b, c, d, (mpfr_ptr)0);
+  /* x² is exact and nothing cancels: 200 bits do for the 8 ulp of binary64 (whose y has 2400) */
+  mpfr_inits2(mpfr_get_prec(y) > 400 ? 200 : 400, a, b, c, d, (mpfr_ptr)0);
   mpfr_sqr(a, x, MPFR_RNDN);
   if (mpfr_cmp_si(x, -100) < 0) {
     /* erfcx(x) > 2·e^(x²) - 1 > 2^10000, finite where MPFR's e^(x²) overflows: any such value rounds
@@ -79,5 +80,35 @@ int main(void) {
   EXT_BITS(mathri_erfcxf_in(-INFINITY).hi, INFINITY);
   EXT_BITS(mathri_erfcxf_in(-0.0f).lo, 1.0);
   EXT_BITS(mathri_erfcxf_in(0.0f).hi, 1.0);
+
+  /* binary64. In range every mode of ext.h applies; past -0x1.aa0f4d2e063cep+4 the overflow is
+   * checked in round-to-nearest alone, as above */
+  EXT1V(64, mathri_erfcx_p3, ref_erfcx, 3, -0x1.aa0f4d2e063cep+4, 30.0, NN / 4);
+  EXT1V(64, mathri_erfcx_p3, ref_erfcx, 3, -0.5, 0.5, NN / 4);
+  EXT1V(64, mathri_erfcx_p3, ref_erfcx, 3, 0x1p-60, 0x1.fffffffffffffp1023, NN / 4);
+  EXT1V(64, mathri_erfcx_p3, ref_erfcx, 3, -26.0, -0x1p-60, NN / 4);
+  EXT1V(64, mathri_erfcx_p3, ref_erfcx, 3, -0x1.aa0f4d2e063cep+4, -0x1.aap+4, NN / 16);
+  EXT1V(64, mathri_erfcx_p3, ref_erfcx, 3, 0x1p1018, 0x1.fffffffffffffp1023, NN / 16);
+  EXT1(64, mathri_erfcx_p10, ref_erfcx, 10, -26.0, 30.0, NN / 16);
+  static const double d[] = {
+    -0x1.aa0f4d2e063cep+4, -0x1.aa0f4d2e063cdp+4, -0x1.cp-2, -0x1.bffffffffffffp-2, 0x1.bffffffffffffp-2,
+    0x1.cp-2, 0x1.9ffffffffffffp4, 0x1.ap4, 0x1.a000000000001p4, 0x1.fffffffffffffp29, 0x1p30,
+    0x1.0000000000001p30, 0x1p-54, -0x1p-54, 0x1.fffffffffffffp-55, -0x1.fffffffffffffp-55, 0x1p-1074,
+    -0x1p-1074, 0x1p1023, 0x1.fffffffffffffp1023, 0x1p1021, 1.0, -1.0
+  };
+  for (unsigned i = 0; i < sizeof d / sizeof *d; i++) EXT1(64, mathri_erfcx_p3, ref_erfcx, 3, d[i], d[i], 1);
+  static const double o[] = { -0x1.aa0f4d2e063cfp+4, -27.0, -100.0, -0x1.fffffffffffffp1023 };
+  for (unsigned i = 0; i < sizeof o / sizeof *o; i++) {
+    ext_n++;
+    if (mathri_erfcx_p3(o[i]) != INFINITY) {
+      printf("BAD mathri_erfcx_p3 RN %a: no overflow\n", o[i]);
+      ext_nbad++;
+    }
+  }
+  EXT_BITS(mathri_erfcx_p3((double)NAN), NAN);
+  EXT_BITS(mathri_erfcx_p3((double)INFINITY), 0.0);
+  EXT_BITS(mathri_erfcx_p3(-(double)INFINITY), INFINITY);
+  EXT_BITS(mathri_erfcx_p3(0.0), 1.0);
+  EXT_BITS(mathri_erfcx_p3(-0.0), 1.0);
   return ext_done();
 }
