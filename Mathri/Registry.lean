@@ -94,6 +94,7 @@ public import Mathri.Pi.F32.P0.Inst
 public import Mathri.Pi.F32.IN.Inst
 public import Mathri.Pi.F32.IN.AnyInst
 public import Mathri.Atan.F32.IN.Inst
+public import Mathri.Atan.F32.IN.RowInst
 public import Mathri.Sinh.F32.IN.Inst
 public import Mathri.Asinh.F32.IN.Inst
 public import Mathri.Pi.F64.Inst
@@ -186,17 +187,22 @@ public import Mathri.Log.F64.Inst
 public import Mathri.Log.F64.CR.Gen
 public import Mathri.Atan.F32.Inst
 public import Mathri.Atan.F32.P0.Inst
+public import Mathri.Atan.F32.P0.GeoInst
+public import Mathri.Atan.F32.P0.DirInst
 public import Mathri.Atan.F32.P0.NoFma
 public import Mathri.Atan.F32.P0.Work
 public import Mathri.Atan.F32.P13.NoFma
 public import Mathri.Atan.F32.P1.Inst
+public import Mathri.Atan.F32.P3.Inst
 public import Mathri.Atan.F32.P4.Inst
 public import Mathri.Atan.F32.P6.Inst
+public import Mathri.Atan.F32.P6.AcosGen
 public import Mathri.Atan.F32.P1.NoFma.Inst
 public import Mathri.Atan.F32.P6.NoFma.Inst
 public import Mathri.Atan.F32.P13.Inst
 public import Mathri.Atan.F64.CR.Inst
 public import Mathri.Atan.F64.IN.Inst
+public import Mathri.Atan.F64.IN.NearInst
 public import Mathri.Atan2.F64.CR.Inst
 public import Mathri.Atan2.F64.CR.ZInst
 public import Mathri.Atan2.F64.IN.Inst
@@ -211,9 +217,13 @@ public import Mathri.Atan.F64.CR.XInst
 public import Mathri.Atan.F64.CR.ZInst
 public import Mathri.Atan.F64.CR.RowGen
 public import Mathri.Atan.F64.P0.SqInst
+public import Mathri.Atan.F64.P0.GeoInst
 public import Mathri.Atan.F64.P2.Inst
 public import Mathri.Atan.F64.P10.Inst
 public import Mathri.Atan.F64.P12.Inst
+public import Mathri.Atan.F64.P18.Gen
+public import Mathri.Atan.F64.P19.Gen
+public import Mathri.Atan.F64.P22.Gen
 public import Mathri.Atan.F64.P26.Inst
 public import Mathri.Atan.F64.P27.Inst
 public import Mathri.Atan.Promise
@@ -266,6 +276,7 @@ public import Mathri.Asinh.F32.CR.CellPoly.Inst
 public import Mathri.Asinh.F32.CR.CellPoly.FmaInst
 public import Mathri.Asinh.F32.CR.Tab.Gen
 public import Mathri.Atan.F32.CrAlt
+public import Mathri.Atan.F32.Geo.Alt
 public import Mathri.Asinh.F32.P0.Inst
 public import Mathri.Asinh.F32.P2.Inst
 public import Mathri.Asinh.F32.P6.Inst
@@ -1138,9 +1149,16 @@ def atanfRow : Rung Atan.atanf := progV Atan.ofAtanfCR Atan.F32.CR.Row.Gen.cr
 def atanf : Fam where
   F := Atan.atanf
   ladder := [
-    prog Atan.ofAtanf Atan.F32.P13.Inst.atanf_p13,
-    prog Atan.ofAtanf Atan.F32.P4.Inst.atanf_p4,
-    prog Atan.ofAtanf Atan.F32.P1.Inst.atanf_p1,
+    rungAt (.p 13) (prog Atan.ofAtanf Atan.F32.P3.Inst.atanf_p3)
+      (prog Atan.ofAtanf Atan.F32.P13.Inst.atanf_p13),
+    rungAt (.p 4) (prog Atan.ofAtanf Atan.F32.P3.Inst.atanf_p3)
+      (prog Atan.ofAtanf Atan.F32.P4.Inst.atanf_p4),
+    rungAt (.p 3) (prog Atan.ofAtanf Atan.F32.P3.Inst.atanf_p3)
+      (prog Atan.ofAtanf Atan.F32.P1.Inst.atanf_p1),
+    rungAt (.p 1) (prog Atan.ofAtanf Atan.F32.P0.GeoInst.atanf_p0)
+      (prog Atan.ofAtanf Atan.F32.P1.Inst.atanf_p1),
+    rungAt (.p 0) (prog Atan.ofAtanf Atan.F32.P0.GeoInst.atanf_p0)
+      atanfRow,
     atanfRow]
   ladderNoFma := [
     prog Atan.ofAtanf Atan.F32.P13.NoFma.atanf_p13,
@@ -1148,10 +1166,15 @@ def atanf : Fam where
       (prog Atan.ofAtanf Atan.F32.P0.NoFma.atanf_p0),
     prog Atan.ofAtanfCR Atan.F32.CR.CellPoly.Gen.cr]
   ladderX86 := [
-    prog Atan.ofAtanf Atan.F32.P13.Inst.atanf_p13,
-    prog Atan.ofAtanf Atan.F32.P4.Inst.atanf_p4,
-    rungAt (.p 1) atanfRow
+    rungAt (.p 13) (prog Atan.ofAtanf Atan.F32.P3.Inst.atanf_p3)
+      (prog Atan.ofAtanf Atan.F32.P13.Inst.atanf_p13),
+    rungAt (.p 4) (prog Atan.ofAtanf Atan.F32.P3.Inst.atanf_p3)
+      (prog Atan.ofAtanf Atan.F32.P4.Inst.atanf_p4),
+    rungAt (.p 3) (prog Atan.ofAtanf Atan.F32.P3.Inst.atanf_p3)
       (prog Atan.ofAtanf Atan.F32.P1.Inst.atanf_p1),
+    rungAt (.p 1) (prog Atan.ofAtanf Atan.F32.P0.GeoInst.atanf_p0)
+      (prog Atan.ofAtanf Atan.F32.P1.Inst.atanf_p1),
+    prog Atan.ofAtanf Atan.F32.P0.GeoInst.atanf_p0,
     atanfRow]
   ladderNoFmaX86 := [
     rungAt (.p 13) (prog Atan.ofAtanfCR Atan.F32.CR.CellPoly.Gen.cr)
@@ -1160,7 +1183,8 @@ def atanf : Fam where
       (prog Atan.ofAtanf Atan.F32.P0.NoFma.atanf_p0),
     prog Atan.ofAtanfCR Atan.F32.CR.CellPoly.Gen.cr]
   work := [prog Atan.ofAtanf Atan.F32.P0.Work.atanf_p0w,
-    prog Atan.ofAtanf Atan.F32.P0.Inst.atanf_p0]
+    prog Atan.ofAtanf Atan.F32.P0.Inst.atanf_p0,
+    prog Atan.ofAtanf Atan.F32.P0.DirInst.atanf_p0]
   workNoFma := [prog Atan.ofAtanf Atan.F32.P0.Work.atanf_p0w]
 
 /-- `mathri_atanpif_cr` with FMA: one polynomial for each cell in scalar code, the program it
@@ -1328,14 +1352,14 @@ def asinfRow : Rung Atan.asinf := progV Atan.ofAsinfCR Atan.F32.CR.ArcRow.AsinGe
 
 def asinf : Fam where
   F := Atan.asinf
-  ladder := [prog Atan.ofAsinf Atan.F32.P6.Inst.asinf_p6,
-    prog Atan.ofAsinf Atan.F32.P1.Inst.asinf_p1,
-    prog Atan.ofAsinf Atan.F32.Inst.asinf_p0,
-    asinfRow]
-  ladderX86 := [
-    prog Atan.ofAsinf Atan.F32.P6.Inst.asinf_p6,
-    prog Atan.ofAsinf Atan.F32.P1.Inst.asinf_p1,
-    rungAt (.p 0) asinfRow
+  ladder := [
+    rungAt (.p 6) (prog Atan.ofAsinf Atan.F32.P3.Inst.asinf_p3)
+      (prog Atan.ofAsinf Atan.F32.P6.Inst.asinf_p6),
+    rungAt (.p 3) (prog Atan.ofAsinf Atan.F32.P3.Inst.asinf_p3)
+      (prog Atan.ofAsinf Atan.F32.P1.Inst.asinf_p1),
+    rungAt (.p 1) (prog Atan.ofAsinf Atan.F32.P0.GeoInst.asinf_p0)
+      (prog Atan.ofAsinf Atan.F32.P1.Inst.asinf_p1),
+    rungAt (.p 0) (prog Atan.ofAsinf Atan.F32.P0.GeoInst.asinf_p0)
       (prog Atan.ofAsinf Atan.F32.Inst.asinf_p0),
     asinfRow]
   ladderNoFma := [prog Atan.ofAsinf Atan.F32.P6.NoFma.Inst.asinf_p6,
@@ -1354,14 +1378,11 @@ def acosfRow : Rung Atan.acosf := progV Atan.ofAcosfCR Atan.F32.CR.ArcRow.AcosGe
 def acosf : Fam where
   F := Atan.acosf
   ladder := [
-    rungAt (.p 1) acosfRow
+    rungAt (.p 6) (prog Atan.ofAcosf Atan.F32.P6.AcosGen.certified)
       (prog Atan.ofAcosf Atan.F32.P1.Inst.acosf_p1),
-    rungAt (.p 0) acosfRow
-      (prog Atan.ofAcosf Atan.F32.Inst.acosf_p0),
-    acosfRow]
-  ladderX86 := [
-    prog Atan.ofAcosf Atan.F32.P1.Inst.acosf_p1,
-    rungAt (.p 0) acosfRow
+    rungAt (.p 1) (prog Atan.ofAcosf Atan.F32.P0.GeoInst.acosf_p0)
+      (prog Atan.ofAcosf Atan.F32.P1.Inst.acosf_p1),
+    rungAt (.p 0) (prog Atan.ofAcosf Atan.F32.P0.GeoInst.acosf_p0)
       (prog Atan.ofAcosf Atan.F32.Inst.acosf_p0),
     acosfRow]
   ladderNoFma := [prog Atan.ofAcosf Atan.F32.P6.NoFma.Inst.acosf_p6,
@@ -2223,31 +2244,45 @@ def hypot : Fam where
     prog Hypot.ofHypotCR Hypot.F64.CR.Gen.certified]
   work := [prog Hypot.ofHypotCR Hypot.F64.CR.GenTab.certified]
 
+/-- `mathri_atan_p0` with FMA: one polynomial for each cell of `x²` in scalar code, the program it
+replaces in SPMD code (whose lanes would read a row of coefficients each). -/
+def atanCells : Rung Atan.atan :=
+  progV Atan.ofAtan Atan.F64.P0.GeoInst.atan_p0 Atan.F64.P0.XInst.atan_p0
+
 def atan : Fam where
   F := Atan.atan
-  ladder := [prog Atan.ofAtan Atan.F64.P27.Inst.atan_p27,
-    prog Atan.ofAtan Atan.F64.P12.Inst.atan_p12,
-    prog Atan.ofAtan Atan.F64.P0.XInst.atan_p0,
+  ladder := [
+    rungAt (.p 27) (prog Atan.ofAtan Atan.F64.P22.Gen.certified)
+      (prog Atan.ofAtan Atan.F64.P27.Inst.atan_p27),
+    rungAt (.p 22) (prog Atan.ofAtan Atan.F64.P22.Gen.certified)
+      (prog Atan.ofAtan Atan.F64.P12.Inst.atan_p12),
+    rungAt (.p 12) atanCells
+      (prog Atan.ofAtan Atan.F64.P12.Inst.atan_p12),
+    atanCells,
     progV Atan.ofAtanCR Atan.F64.CR.ZInst.atan_cr Atan.F64.CR.XInst.atan_cr]
   ladderNoFma := [
     rungAt (.p 27) (prog Atan.ofAtan Atan.F64.P0.XInst.atan_p0NoFma)
       (prog Atan.ofAtan Atan.F64.P27.Inst.atan_p27NoFma),
     prog Atan.ofAtan Atan.F64.P0.XInst.atan_p0NoFma,
     progV Atan.ofAtanCR Atan.F64.CR.Inst.atan_crNoFma Atan.F64.CR.Inst.atan_crNoFma_spmd]
-  ladderX86 := [
-    rungAt (.p 27) (prog Atan.ofAtan Atan.F64.P0.XInst.atan_p0)
-      (prog Atan.ofAtan Atan.F64.P27.Inst.atan_p27),
-    rungAt (.p 12) (prog Atan.ofAtan Atan.F64.P0.XInst.atan_p0)
-      (prog Atan.ofAtan Atan.F64.P12.Inst.atan_p12),
-    prog Atan.ofAtan Atan.F64.P0.XInst.atan_p0,
-    progV Atan.ofAtanCR Atan.F64.CR.ZInst.atan_cr Atan.F64.CR.XInst.atan_cr]
+
+/-- `mathri_asin_p0` with FMA: one polynomial for each cell of `x²` in scalar code, the program it
+replaces in SPMD code (whose lanes would read a row of coefficients each). -/
+def asinCells : Rung Atan.asin :=
+  progV Atan.ofAsin Atan.F64.P0.GeoInst.asin_p0 Atan.F64.P0.SqInst.asin_p0
 
 def asin : Fam where
   F := Atan.asin
-  ladder := [prog Atan.ofAsin Atan.F64.P26.Inst.asin_p26,
-    prog Atan.ofAsin Atan.F64.P10.Inst.asin_p10,
-    prog Atan.ofAsin Atan.F64.P2.Inst.asin_p2,
-    prog Atan.ofAsin Atan.F64.P0.SqInst.asin_p0,
+  ladder := [
+    rungAt (.p 26) (prog Atan.ofAsin Atan.F64.P18.Gen.certified)
+      (prog Atan.ofAsin Atan.F64.P26.Inst.asin_p26),
+    rungAt (.p 18) (prog Atan.ofAsin Atan.F64.P18.Gen.certified)
+      (prog Atan.ofAsin Atan.F64.P10.Inst.asin_p10),
+    rungAt (.p 10) asinCells
+      (prog Atan.ofAsin Atan.F64.P10.Inst.asin_p10),
+    rungAt (.p 2) asinCells
+      (prog Atan.ofAsin Atan.F64.P2.Inst.asin_p2),
+    asinCells,
     progV Atan.ofAsinCR Atan.F64.CR.RowGen.asin_cr Atan.F64.CR.Inst.asin_cr_spmd]
   ladderNoFma := [prog Atan.ofAsin Atan.F64.P26.Inst.asin_p26NoFma,
     prog Atan.ofAsin Atan.F64.P10.Inst.asin_p10NoFma,
@@ -2263,12 +2298,23 @@ def asin : Fam where
       (progV Atan.ofAsinCR Atan.F64.CR.Inst.asin_crNoFma Atan.F64.CR.Inst.asin_crNoFma_spmd),
     progV Atan.ofAsinCR Atan.F64.CR.Inst.asin_crNoFma Atan.F64.CR.Inst.asin_crNoFma_spmd]
 
+/-- `mathri_acos_p0` with FMA: one polynomial for each cell of `x²` in scalar code, the program it
+replaces in SPMD code (whose lanes would read a row of coefficients each). -/
+def acosCells : Rung Atan.acos :=
+  progV Atan.ofAcos Atan.F64.P0.GeoInst.acos_p0 Atan.F64.P0.SqInst.acos_p0
+
 def acos : Fam where
   F := Atan.acos
-  ladder := [prog Atan.ofAcos Atan.F64.P26.Inst.acos_p26,
-    prog Atan.ofAcos Atan.F64.P10.Inst.acos_p10,
-    prog Atan.ofAcos Atan.F64.P2.Inst.acos_p2,
-    prog Atan.ofAcos Atan.F64.P0.SqInst.acos_p0,
+  ladder := [
+    rungAt (.p 26) (prog Atan.ofAcos Atan.F64.P19.Gen.certified)
+      (prog Atan.ofAcos Atan.F64.P26.Inst.acos_p26),
+    rungAt (.p 19) (prog Atan.ofAcos Atan.F64.P19.Gen.certified)
+      (prog Atan.ofAcos Atan.F64.P10.Inst.acos_p10),
+    rungAt (.p 10) acosCells
+      (prog Atan.ofAcos Atan.F64.P10.Inst.acos_p10),
+    rungAt (.p 2) acosCells
+      (prog Atan.ofAcos Atan.F64.P2.Inst.acos_p2),
+    acosCells,
     progV Atan.ofAcosCR Atan.F64.CR.RowGen.acos_cr Atan.F64.CR.Inst.acos_cr_spmd]
   ladderNoFma := [prog Atan.ofAcos Atan.F64.P26.Inst.acos_p26NoFma,
     prog Atan.ofAcos Atan.F64.P2.Inst.acos_p2NoFma,
@@ -2486,8 +2532,8 @@ def inFams : List InFam :=
    ⟨Pow.pownIn, Pow.ofPownIn Pow.F64.IN.Inst.pown_in Pow.F64.IN.Inst.pown_inNoFma⟩,
    ⟨Pow.powrIn, Pow.ofPowrIn Pow.F64.IN.Inst.powr_in Pow.F64.IN.Inst.powr_inNoFma⟩,
    ⟨Atan.atanfIn, Atan.ofAtanfInCell Atan.F32.IN.Gen.certified⟩,
-   ⟨Atan.asinfIn, Atan.ofAsinfIn Atan.F32.IN.Inst.asinf_in⟩,
-   ⟨Atan.acosfIn, Atan.ofAcosfIn Atan.F32.IN.Inst.acosf_in⟩,
+   ⟨Atan.asinfIn, Atan.ofAsinfIn Atan.F32.IN.RowInst.asinf_in (some Atan.F32.IN.Inst.asinf_in)⟩,
+   ⟨Atan.acosfIn, Atan.ofAcosfIn Atan.F32.IN.RowInst.acosf_in (some Atan.F32.IN.Inst.acosf_in)⟩,
    ⟨Sinh.sinhfIn, Sinh.ofSinhfInCell Sinh.F32.IN.Inst.sinhf_in⟩,
    ⟨Sinh.coshfIn, Sinh.ofCoshfInCell Sinh.F32.IN.Inst.coshf_in⟩,
    ⟨Sinh.tanhfIn, Sinh.ofTanhfInCell Sinh.F32.IN.Inst.tanhf_in⟩,
@@ -2511,7 +2557,7 @@ def inFams : List InFam :=
    ⟨Sinh.sinhIn, Sinh.ofSinhIn Sinh.F64.IN.Inst.sinh_in Sinh.F64.IN.Inst.sinh_inNoFma⟩,
    ⟨Sinh.tanhIn, Sinh.ofTanhIn Sinh.F64.IN.Inst.tanh_in Sinh.F64.IN.Inst.tanh_inNoFma⟩,
    ⟨Atan.acosIn, Atan.ofAcosIn Atan.F64.IN.Inst.acos_in Atan.F64.IN.Inst.acos_inNoFma⟩,
-   ⟨Atan.atanIn, Atan.ofAtanIn Atan.F64.IN.Inst.atan_in Atan.F64.IN.Inst.atan_inNoFma⟩,
+   ⟨Atan.atanIn, Atan.ofAtanIn Atan.F64.IN.NearInst.atan_in Atan.F64.IN.Inst.atan_inNoFma⟩,
    ⟨Atan.asinIn, Atan.ofAsinIn Atan.F64.IN.Inst.asin_in Atan.F64.IN.Inst.asin_inNoFma⟩,
    ⟨Atanpi.atanpiIn, Atanpi.ofAtanpiIn Atanpi.F64.IN.Gen.atanpi_in
      Atanpi.F64.IN.Gen.atanpi_inNoFma⟩,
@@ -2625,7 +2671,7 @@ def dirs64 : List Dir64 :=
      Log.ofLogIn Log.F64.IN.Gen.certified Log.F64.IN.Gen.inNoFma,
      fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx hd⟩,
    ⟨"atan", .mk Real.arctan, fun _ => True, Atan.atanIn,
-     Atan.ofAtanIn Atan.F64.IN.Inst.atan_in Atan.F64.IN.Inst.atan_inNoFma,
+     Atan.ofAtanIn Atan.F64.IN.NearInst.atan_in Atan.F64.IN.Inst.atan_inNoFma,
      fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩,
    ⟨"asin", .mk Real.arcsin, (|·| ≤ 1), Atan.asinIn,
      Atan.ofAsinIn Atan.F64.IN.Inst.asin_in Atan.F64.IN.Inst.asin_inNoFma,
@@ -3442,6 +3488,8 @@ def anyModes32 : List AnyMode32 :=
      "Mathri.Pi.F32.P0.Inst.tanpif_p0_any",
    Atan.anyAtanf Atan.F32.P0.Inst.atanf_p0 Atan.F32.P0.Inst.atanf_p0_any
      "Mathri.Atan.F32.P0.Inst.atanf_p0_any",
+   Atan.anyAtanf Atan.F32.P0.DirInst.atanf_p0 Atan.F32.P0.DirInst.any
+     "Mathri.Atan.F32.P0.DirInst.any" (some "Mathri.TMD.atanf_cell"),
    atanfAny,
    asinfAny,
    acosfAny,
@@ -4311,6 +4359,25 @@ def altModes32 : List AltMode32 :=
    Atan.altAcosf Atan.F32.P1.Inst.acosf_p1 Atan.F32.CrAlt.acosfSq Atan.F32.CrAlt.acosfSq_any
      "Mathri.Atan.F32.CrAlt.acosfSq_any" Atan.F32.CrAlt.acosf_p1_any
        "Mathri.Atan.F32.CrAlt.acosf_p1_any",
+   -- the programs on cells of `x²` (`Mathri.Atan.F32.Geo.Alt`)
+   Atan.altAtanf Atan.F32.P0.GeoInst.atanf_p0 Atan.F32.P0.DirInst.atanf_p0 Atan.F32.P0.DirInst.any
+     "Mathri.Atan.F32.P0.DirInst.any" Atan.F32.Geo.Alt.atanf_p0_any
+       "Mathri.Atan.F32.Geo.Alt.atanf_p0_any",
+   Atan.altAtanf Atan.F32.P3.Inst.atanf_p3 Atan.F32.P0.DirInst.atanf_p0 Atan.F32.P0.DirInst.any
+     "Mathri.Atan.F32.P0.DirInst.any" Atan.F32.Geo.Alt.atanf_p3_any
+       "Mathri.Atan.F32.Geo.Alt.atanf_p3_any",
+   Atan.altAsinf Atan.F32.P0.GeoInst.asinf_p0 Atan.F32.CrAlt.asinfSq Atan.F32.CrAlt.asinfSq_any
+     "Mathri.Atan.F32.CrAlt.asinfSq_any" Atan.F32.Geo.Alt.asinf_p0_any
+       "Mathri.Atan.F32.Geo.Alt.asinf_p0_any",
+   Atan.altAsinf Atan.F32.P3.Inst.asinf_p3 Atan.F32.CrAlt.asinfSq Atan.F32.CrAlt.asinfSq_any
+     "Mathri.Atan.F32.CrAlt.asinfSq_any" Atan.F32.Geo.Alt.asinf_p3_any
+       "Mathri.Atan.F32.Geo.Alt.asinf_p3_any",
+   Atan.altAcosf Atan.F32.P0.GeoInst.acosf_p0 Atan.F32.CrAlt.acosfSq Atan.F32.CrAlt.acosfSq_any
+     "Mathri.Atan.F32.CrAlt.acosfSq_any" Atan.F32.Geo.Alt.acosf_p0_any
+       "Mathri.Atan.F32.Geo.Alt.acosf_p0_any",
+   Atan.altAcosf Atan.F32.P6.AcosGen.certified Atan.F32.CrAlt.acosfSq Atan.F32.CrAlt.acosfSq_any
+     "Mathri.Atan.F32.CrAlt.acosfSq_any" Atan.F32.Geo.Alt.acosf_p6_any
+       "Mathri.Atan.F32.Geo.Alt.acosf_p6_any",
    Atan.altAtanf Atan.F32.P1.Inst.atanf_p1 Atan.F32.P0.Inst.atanf_p0 Atan.F32.P0.Inst.atanf_p0_any
      "Mathri.Atan.F32.P0.Inst.atanf_p0_any" atanf_p1_any "Mathri.Registry.atanf_p1_any",
    Atan.altAtanf Atan.F32.P4.Inst.atanf_p4 Atan.F32.P0.Inst.atanf_p0 Atan.F32.P0.Inst.atanf_p0_any
