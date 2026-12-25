@@ -63,9 +63,9 @@ def main():
     r = subprocess.run(LEANW + ['lake', 'env', 'lean', '-M', '8000', t.name], cwd=ROOT,
                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     Path(t.name).unlink()
-    if r.returncode or 'error' in r.stdout[:400]:
+    if r.returncode or ': error' in r.stdout[:400]:
         sys.exit(r.stdout[-4000:] + r.stderr)
-    # the tables are static here: names other than those `internal.h` declares for the library's
+    # internal.h declares the library's tables under the same names
     text = '#include "internal.h"\n\n' + r.stdout.replace('mathri_tab_', a.prefix + 'tab_')
     if a.out:
         Path(a.out).write_text(text)

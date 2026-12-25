@@ -6,7 +6,7 @@ With `w` a little less than half a unit of `V`, take `lo = RN(V - w)` and `hi = 
 are adjacent (`hi` the next binary64 after `lo`) and in one binade, then `V` lies strictly between
 them, at least `δ·2^i` from both, for `w = 2^i·(1 - δ)`: a value within less than that of `V` is
 enclosed strictly by `[lo, hi]` (`nbr_core`). The test needs no knowledge of the binade of `V`
-against that of `w`: `2^j` is at least `δ·2^i` from `w` for every `j` (`half_sep`), and `2^j` is
+against that of `w`: `2^j` is at least `δ·2^i` from `w` for every `j` (`Mathri.Real.half_sep`), and `2^j` is
 half the gap that was found.
 
 * `nbrHalf K a`: `w`, from the exponent of `a`; `K = 53·2^52 + δ·2^53`.
@@ -25,6 +25,7 @@ import Mathri.F64.Exact
 import Mathri.F64.Interval
 import Mathri.F64.Scale
 import Mathri.F64.Word
+import Mathri.Real.Nbr
 
 @[expose] public section
 
@@ -69,18 +70,6 @@ private theorem nbrOK_words {lo hi : Binary64} (h : nbrOK lo hi)
   rw [Nat.shiftRight_eq_div_pow, Nat.shiftRight_eq_div_pow] at h4
   omega
 
-/-- `2^j` is at least `δ·2^i` from `2^i·(1 - δ)`. -/
-theorem half_sep {δ : ℝ} (hδ : δ ≤ 1 / 4) (i j : ℤ) :
-    δ * 2 ^ i ≤ |(2 : ℝ) ^ j - 2 ^ i * (1 - δ)| := by
-  have hp := two_zpow_pos i
-  rcases le_or_gt i j with h | h
-  · have : (2 : ℝ) ^ i ≤ 2 ^ j := zpow_le_zpow_right₀ (by norm_num) h
-    exact le_abs.2 (.inl (by linarith only [this]))
-  · have : (2 : ℝ) ^ (j + 1) ≤ 2 ^ i := zpow_le_zpow_right₀ (by norm_num) h
-    rw [zpow_add₀ (by norm_num), zpow_one] at this
-    have := mul_le_mul_of_nonneg_right hδ hp.le
-    exact le_abs.2 (.inr (by linarith only [this, ‹(2 : ℝ) ^ j * 2 ≤ 2 ^ i›]))
-
 /-- **The neighbour test**: `lo` and `hi`, the roundings of values within `ε` of `V - w` and
 `V + w`, are adjacent in one binade; then a `Y` within `e` of `V` is strictly between them. -/
 theorem nbr_core {lo hi : Binary64} {A B V w Y e ε δ : ℝ} {i : ℤ} (fl : Fin64 lo) (fh : Fin64 hi)
@@ -114,7 +103,7 @@ theorem nbr_core {lo hi : Binary64} {A B V w Y e ε δ : ℝ} {i : ℤ} (fl : Fi
   have g2 : OnGrid (((M + 2 : ℤ) : ℝ) * 2 ^ J) := onGrid_of_int_le _ _ (by rw [abs_le]; omega) hJ1
   push_cast at g1 g2
   have hx : (2 : ℝ) ^ J = 2 * 2 ^ (J - 1) := by rw [zpow_sub₀ (by norm_num), zpow_one]; ring
-  have hs := half_sep hδ i (J - 1)
+  have hs := Mathri.Real.half_sep hδ i (J - 1)
   rw [← hw] at hs
   set s := (2 : ℝ) ^ (J - 1)
   -- `A` rounds to `lo`, `B` to `hi`
@@ -174,11 +163,13 @@ theorem nbr_core {lo hi : Binary64} {A B V w Y e ε δ : ℝ} {i : ℤ} (fl : Fi
     rw [h] at this
     exact absurd this (not_le.2 hY2)
 
-/-- **`w`**: for `|a|` from `2^-900` up, `2^i·(1 - δ)` with `2^i` half the unit of `a`'s binade. -/
-theorem nbrHalf_spec {K : BitVec 64} {D : ℕ} (hK : K.toNat = 53 * 2 ^ 52 + D) (hD0 : 0 < D)
+/-- **`w`**: for `|a|` from `2^-900` up, `2^i·(1 - δ)` with `2^i = 2^-k·2^E` for `a` in the binade
+of `2^E`: half its unit for `k = 53`, half its binary32 unit for `k = 24`. -/
+theorem nbrHalf_spec' {k : ℕ} (hk1 : k ≤ 53) {K : BitVec 64} {D : ℕ}
+    (hK : K.toNat = k * 2 ^ 52 + D) (hD0 : 0 < D)
     (hD : D ≤ 2 ^ 51) {a : Binary64} (fa : Fin64 a) (ha : (2 : ℝ) ^ (-900 : ℤ) ≤ |val a|) :
     Fin64 (nbrHalf K a) ∧ ∃ i : ℤ, val (nbrHalf K a) = 2 ^ i * (1 - (D : ℝ) / 2 ^ 53) ∧
-      2 ^ i * 2 ^ 53 ≤ |val a| ∧ |val a| < 2 ^ i * 2 ^ 54 := by
+      2 ^ i * 2 ^ k ≤ |val a| ∧ |val a| < 2 ^ i * 2 ^ (k + 1) := by
   have hf := (fin_iff_word64 a).1 fa
   have hw := toNatBits_lt64 a
   have hn : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits a % 2 ^ 63 := by
@@ -206,36 +197,43 @@ theorem nbrHalf_spec {K : BitVec 64} {D : ℕ} (hK : K.toNat = 53 * 2 ^ 52 + D) 
     have : n &&& ((2 ^ 11 - 1) <<< 52) = ((n >>> 52) &&& (2 ^ 11 - 1)) <<< 52 := by
       rw [Nat.shiftLeft_and_distrib]
       apply Nat.eq_of_testBit_eq
-      intro k
+      intro j
       simp only [Nat.testBit_and, Nat.testBit_shiftLeft, Nat.testBit_shiftRight]
-      by_cases hk : 52 ≤ k
-      · simp [hk, Nat.add_sub_cancel' hk]
-      · simp [hk]
+      by_cases hj : 52 ≤ j
+      · simp [hj, Nat.add_sub_cancel' hj]
+      · simp [hj]
     rw [this, Nat.and_two_pow_sub_one_eq_mod, Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow]
     omega
   have hz : ((BitVec.ofNat 64 n &&& 0x7ff0000000000000#64) - K).toNat =
-      (E - 54) * 2 ^ 52 + (2 ^ 52 - D) := by
+      (E - (k + 1)) * 2 ^ 52 + (2 ^ 52 - D) := by
     rw [BitVec.toNat_sub, hm, hK]; omega
   unfold nbrHalf
   rw [hz]
-  set z := (E - 54) * 2 ^ 52 + (2 ^ 52 - D) with hzd
+  set z := (E - (k + 1)) * 2 ^ 52 + (2 ^ 52 - D) with hzd
   have hz1 : z < 0x7ff0000000000000 := by omega
   have fz := fin_of_word hz1
   have bz := bits_lt64 z (by omega)
-  refine ⟨fz, (E : ℤ) - 1076, ?_, ?_, ?_⟩
+  refine ⟨fz, (E : ℤ) - 1023 - k, ?_, ?_, ?_⟩
   · rw [val_eq_wordVal fz (by rw [bz]; omega), bz]
     unfold wordVal wordAbs
-    rw [ite_eq_right (by omega), show z / 2 ^ 52 = E - 54 by omega,
+    rw [ite_eq_right (by omega), show z / 2 ^ 52 = E - (k + 1) by omega,
       show 2 ^ 52 + z % 2 ^ 52 = 2 ^ 53 - D by omega, Nat.cast_sub (by omega),
-      show (((E - 54 : ℕ) : ℤ) - 1075) = ((E : ℤ) - 1076) + (-53) by omega,
+      show (((E - (k + 1) : ℕ) : ℤ) - 1075) = ((E : ℤ) - 1023 - k) + (-53) by omega,
       zpow_add₀ (by norm_num), zpow_neg]
     push_cast
     norm_num
     ring
-  · rw [← zpow_natCast (2 : ℝ) 53, ← zpow_add₀ (by norm_num)]
-    convert b1 using 2; push_cast; ring
-  · rw [← zpow_natCast (2 : ℝ) 54, ← zpow_add₀ (by norm_num)]
+  · rw [← zpow_natCast (2 : ℝ) k, ← zpow_add₀ (by norm_num)]
+    convert b1 using 2; ring
+  · rw [← zpow_natCast (2 : ℝ) (k + 1), ← zpow_add₀ (by norm_num)]
     convert b2 using 2; push_cast; ring
+
+/-- `w` for `k = 53`: `2^i` is half the unit of `a`'s binade. -/
+theorem nbrHalf_spec {K : BitVec 64} {D : ℕ} (hK : K.toNat = 53 * 2 ^ 52 + D) (hD0 : 0 < D)
+    (hD : D ≤ 2 ^ 51) {a : Binary64} (fa : Fin64 a) (ha : (2 : ℝ) ^ (-900 : ℤ) ≤ |val a|) :
+    Fin64 (nbrHalf K a) ∧ ∃ i : ℤ, val (nbrHalf K a) = 2 ^ i * (1 - (D : ℝ) / 2 ^ 53) ∧
+      2 ^ i * 2 ^ 53 ≤ |val a| ∧ |val a| < 2 ^ i * 2 ^ 54 :=
+  nbrHalf_spec' (k := 53) le_rfl hK hD0 hD fa ha
 
 /-- The ends of `t + t·q`: `t + (t·q - w)` and `t + (t·q + w)`. -/
 def nbrTQ (K : BitVec 64) (t q : Binary64) : Binary64 × Binary64 :=
