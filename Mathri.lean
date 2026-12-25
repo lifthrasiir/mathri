@@ -2860,6 +2860,7 @@ public import Mathri.Log1p.F64.DDEnd
 public import Mathri.Log1p.F64.DDFn
 public import Mathri.Log1p.F64.DDLg
 public import Mathri.Log1p.F64.DDMid
+public import Mathri.Log1p.F64.DDMidReal
 public import Mathri.Log1p.F64.DDProg
 public import Mathri.Log1p.F64.DDSpec
 public import Mathri.Log1p.F64.IN.Gen
