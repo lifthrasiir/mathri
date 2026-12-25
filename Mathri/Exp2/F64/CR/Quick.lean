@@ -350,9 +350,9 @@ theorem quickEnd_spec {C : ℕ} {c ε : ℚ} (hC : decodes C (1 + c) = true) (hc
 /-! ## The whole function -/
 
 /-- Outside the first stage's range (`|x| < H`, `H` the value of the word `hi`), `slow`. -/
-theorem quickShell_or {lo hi : BitVec 64} {H : ℝ} (h1 : 2 ^ 52 ≤ lo.toNat) (h2 : lo.toNat ≤ hi.toNat)
-    (h3 : hi.toNat < 2047 * 2 ^ 52) (hH : wordAbs hi.toNat = H) (fast slow : Binary64 → Binary64)
-    (x : Binary64) :
+theorem quickShell_or {α : Type} {lo hi : BitVec 64} {H : ℝ} (h1 : 2 ^ 52 ≤ lo.toNat)
+    (h2 : lo.toNat ≤ hi.toNat) (h3 : hi.toNat < 2047 * 2 ^ 52) (hH : wordAbs hi.toNat = H)
+    (fast slow : Binary64 → α) (x : Binary64) :
     Fin64 x ∧ |val x| < H ∧ quickShellF lo hi fast slow x = fast x ∨
       quickShellF lo hi fast slow x = slow x := by
   unfold quickShellF
@@ -373,9 +373,9 @@ private theorem wordAbs_quick : wordAbs wQuickHi.toNat = 900 := by
   unfold wordAbs; norm_num
 
 /-- What a two-stage function is outside the range of its first stage. -/
-theorem quickShell_slow {lo hi : BitVec 64} {H : ℝ} (h1 : 2 ^ 52 ≤ lo.toNat)
+theorem quickShell_slow {α : Type} {lo hi : BitVec 64} {H : ℝ} (h1 : 2 ^ 52 ≤ lo.toNat)
     (h2 : lo.toNat ≤ hi.toNat) (h3 : hi.toNat < 2047 * 2 ^ 52) (hH : wordAbs hi.toNat = H)
-    (fast slow : Binary64 → Binary64) {x : Binary64} (hx : Fin64 x → H ≤ |val x|) :
+    (fast slow : Binary64 → α) {x : Binary64} (hx : Fin64 x → H ≤ |val x|) :
     quickShellF lo hi fast slow x = slow x :=
   (quickShell_or h1 h2 h3 hH fast slow x).resolve_left
     fun h => absurd h.2.1 (not_lt.2 (hx h.1))

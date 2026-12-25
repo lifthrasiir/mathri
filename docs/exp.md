@@ -113,7 +113,13 @@ It rests on `Mathri.TMD.exp_tmd` in [`Mathri/Exp/F64/CR/TMD.lean`](../Mathri/Exp
 
 ## Interval version
 
-`mathri_exp_in` (`Mathri/Exp/F64/IN/`, theorem `Mathri.Exp.F64.IN.Gen.certified`) returns an enclosure `[lo, hi]` of e<sup>x</sup> with no finite binary64 strictly inside (`ExpSpec64In`). It runs the shell and the main path of `mathri_exp2_in` ([exp2.md](exp2.md#interval-version)) on `x/log 2`, around `cr`'s kernel and the accurate path above with the truncating output (`exp_accurate_in`), and a tiny path in front:
+`mathri_exp_in` (`Mathri/Exp/F64/IN/`, theorem `Mathri.Exp.F64.IN.Gen.certified`) returns an enclosure `[lo, hi]` of e<sup>x</sup> with no finite binary64 strictly inside (`ExpSpec64In`). With FMA and for 2<sup>-54</sup> ≤ |x| < 620 it runs the kernel of `cr`'s first stage, `t + t·q` within 3.64·2<sup>-63</sup>·t of e<sup>x</sup>, and the neighbour test ([`Mathri/F64/Nbr.lean`](../Mathri/F64/Nbr.lean)):
+
+    w  = 2^i·(1 - 5/512)                  2^i half a unit of t, from its exponent
+    lo = t + fma(t, q, -w)
+    hi = t + fma(t, q, w)
+
+When `hi` is the next binary64 after `lo`, in the same binade, e<sup>x</sup> lies strictly between them, with no axiom (`Mathri.F64.nbr_tq`). Otherwise (about 1% of the inputs), and outside that range, it calls the program below cold (`Mathri.Exp.F64.IN.Inst.full`), which alone rests on the axiom. That program runs the shell and the main path of `mathri_exp2_in` ([exp2.md](exp2.md#interval-version)) on `x/log 2`, around `cr`'s kernel and the accurate path above with the truncating output (`exp_accurate_in`), and a tiny path in front:
 
     x ≥ 0x1.62e42fefa39fp9      → [MAX, +∞]              the least binary64 above 1024·log 2
     x < -0x1.74385446d71c3p9    → [+0, 2^-1074]          the greatest binary64 up to 1074·log 2
@@ -132,7 +138,7 @@ With `g = e^x - 1 - x - x²/2`, `e^x - c = (D + p/2) + pl/2 + g`. Either `-D` an
 
 It rests on `Mathri.TMD.exp_in_tmd` in [`Mathri/Exp/F64/IN/TMD.lean`](../Mathri/Exp/F64/IN/TMD.lean), in two tiers: from `|x| ≥ 2^-38` up, no binary64 within 2<sup>-118</sup>·e<sup>x</sup> of e<sup>x</sup> (for the accurate path, which truncates); for `2^-53 ≤ |x| < 2^-38`, none within 2<sup>-160</sup>·e<sup>x</sup> (for the tiny path). Near `±2^-k`, e<sup>x</sup> comes much closer to the binary64 numbers around `1` than elsewhere. CORE-MATH's list holds the cases of every rounding mode down to 2<sup>-53</sup>; the closest are `-0x1.0000000002p-38` at 2<sup>-115.58</sup>·e<sup>x</sup> and `0x1.fffffffffffffp-53` at 2<sup>-157.58</sup>·e<sup>x</sup>, and `tools/tmd_exp.c in` re-checks the list along with the inputs around each `±2^k` for `-53 ≤ k ≤ -38`, the crossings of tiny inputs with `1 - 2^-53` and `1 + 2^-52`, and both ends of the range. Below 2<sup>-53</sup> no axiom is needed: e<sup>x</sup> lies between `1` and a neighbour of `1`, at least 2<sup>-114</sup> from both (`tiny_far`).
 
-Without FMA, `mathri_exp_in` runs the FMA-free kernel below, and Dekker's square for `pl` (`dkE`, `Mathri/F64/Dekker.lean`).
+Without FMA, `mathri_exp_in` is this program alone, on the FMA-free kernel below, and Dekker's square for `pl` (`dkE`, `Mathri/F64/Dekker.lean`).
 
 ## Directed rounding modes
 

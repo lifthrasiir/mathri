@@ -59,29 +59,36 @@ def quickEF (T : List (BitVec 64)) (slow : Binary64 → Binary64) : Binary64 →
 
 /-! ## The program -/
 
+/-- The kernel's context: `[q, r2, tr, t, i, v, r, k, s, x]`. -/
+abbrev QuickECtx : List Ty := [.f64, .f64, .f64, .f64, .u64, .u64, .f64, .f64, .f64, .f64]
+
+/-- The kernel on `x`, then `k` on `q` (variable 0) and `t` (variable 3); `x` is variable 9. -/
+def quickEKerIR (T : List (BitVec 64)) {τ : Ty} (k : Exp QuickECtx τ) : Exp [.f64] τ :=
+  -- s: [s, x]
+  .let_ (.fma64 (v# 0) (.f64 wQInv) (.f64 wSH52))
+  -- k: [k, s, x]
+  (.let_ (.sub64 (v# 0) (.f64 wSH52))
+  -- r: [r, k, s, x]
+  (.let_ (.fma64 (.neg64 (v# 0)) (.f64 wQL2L) (.fma64 (.neg64 (v# 0)) (.f64 wQL2H) (v# 2)))
+  -- v: [v, r, k, s, x]
+  (.let_ (.bits64 (v# 2))
+    (quickTabIR T
+      -- r2: [r2, tr, t, i, v, r, k, s, x]
+      (.let_ (.mul64 (v# 4) (v# 4))
+      -- q: [q, r2, tr, t, i, v, r, k, s, x]
+      (.let_ (.fma64 (v# 0) (.fma64 (v# 5) (.fma64 (v# 5) (.f64 wQC4) (.f64 wQC3)) (.f64 wQC2))
+          (.add64 (v# 5) (v# 1))) k))))))
+
 /-- The program. -/
 def quickEFn (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String) : Fn1D :=
   ⟨name, quickShellIR wQuickLo wQuickHiE
-    -- s: [s, x]
-    (.let_ (.fma64 (v# 0) (.f64 wQInv) (.f64 wSH52))
-    -- k: [k, s, x]
-    (.let_ (.sub64 (v# 0) (.f64 wSH52))
-    -- r: [r, k, s, x]
-    (.let_ (.fma64 (.neg64 (v# 0)) (.f64 wQL2L) (.fma64 (.neg64 (v# 0)) (.f64 wQL2H) (v# 2)))
-    -- v: [v, r, k, s, x]
-    (.let_ (.bits64 (v# 2))
-      (quickTabIR T
-        -- r2: [r2, tr, t, i, v, r, k, s, x]
-        (.let_ (.mul64 (v# 4) (v# 4))
-        -- q: [q, r2, tr, t, i, v, r, k, s, x]
-        (.let_ (.fma64 (v# 0) (.fma64 (v# 5) (.fma64 (v# 5) (.f64 wQC4) (.f64 wQC3)) (.f64 wQC2))
-            (.add64 (v# 5) (v# 1)))
-          (quickEndIR wQuickC (.succ (.succ (.succ .zero))) (slow.cold slowName (v# 11))))))))))
+    (quickEKerIR T
+      (quickEndIR wQuickC (.succ (.succ (.succ .zero))) (slow.cold slowName (v# 11))))
     (slow.cold slowName (v# 0))⟩
 
 theorem quickEFn_run (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String) (x : Binary64) :
     (quickEFn T slow slowName name).run x = quickEF T slow.run x := by
-  unfold quickEFn quickShellIR quickTabIR quickEndIR quickEF quickShellF Fn1D.cold Fn1D.run Exp.eval
+  unfold quickEFn quickShellIR quickEKerIR quickTabIR quickEndIR quickEF quickShellF Fn1D.cold Fn1D.run Exp.eval
   simp only [Exp.evalP, Env.get, Env.pushT, List.reverseAux, decide_eq_true_eq]
   rfl
 

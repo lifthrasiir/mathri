@@ -66,7 +66,7 @@ def quickEndF (C : Nat) (t q z : Binary64) : Binary64 :=
       BitVec.ofNat 64 (ExecFloat.Binary.toNatBits y) then y else z
 
 /-- `fast x` where the word of `|x|` is in `[lo, hi)`, `slow x` elsewhere. -/
-def quickShellF (lo hi : BitVec 64) (fast slow : Binary64 → Binary64) (x : Binary64) : Binary64 :=
+def quickShellF {α : Type} (lo hi : BitVec 64) (fast slow : Binary64 → α) (x : Binary64) : α :=
   if ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64) - lo).toNat <
       (hi - lo).toNat then fast x
   else slow x
@@ -89,7 +89,7 @@ def quickEndIR (C : Nat) {Γ : List Ty} (t : Var (.f64 :: Γ) .f64)
     (.ite (.eq (.bits64 (.fma64 (v# 0) (.f64 C) (v# 1))) (.bits64 (v# 1))) (v# 1) slow))
 
 /-- `fast` where the word of `|x|` is in `[lo, hi)`, `slow` elsewhere. -/
-def quickShellIR (lo hi : BitVec 64) (fast slow : Exp [.f64] .f64) : Exp [.f64] .f64 :=
+def quickShellIR {τ : Ty} (lo hi : BitVec 64) (fast slow : Exp [.f64] τ) : Exp [.f64] τ :=
   .ite (.ult (.isub (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word lo))
     (.word (hi - lo))) fast slow
 
