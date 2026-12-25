@@ -10,6 +10,7 @@ module
 
 public import Mathri.Exp2.F64.CR.QuickFn
 public import Mathri.Exp2.F64.Scaled
+public import Mathri.Exp2.F64.ScaledCR
 public import Mathri.Exp2.F64.TinyRest
 public import Mathri.Exp2.F64.PnErr
 public import Mathri.Exp2.Spec

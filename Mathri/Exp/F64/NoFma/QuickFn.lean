@@ -10,6 +10,7 @@ module
 
 public import Mathri.Exp.F64.PnErr
 public import Mathri.Exp2.F64.Scaled
+public import Mathri.Exp2.F64.ScaledCR
 public import Mathri.Exp.F64.TinyRest
 import Mathri.Exp2.F64.CR.Quick
 import Mathri.F64.Interval
