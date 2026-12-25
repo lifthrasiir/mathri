@@ -424,14 +424,24 @@ private def cnRow (o : Bool) (x t : Binary64) (r1 R Sc s0 l0 : Binary64) : Binar
   (r, s0, ExecFloat.Binary.fma ((if o then d64 0 else t) * Sc)
     (ExecFloat.Binary.fma (-r) (d64 wC1h - r * d64 wC1h) (d64 wC1h)) l0)
 
+/-- `2^-k·R` for `X`. -/
+def cnSc (T : List (BitVec 64)) (X : Binary64) : Binary64 :=
+  let u := BitVec.ofNat 64 (ExecFloat.Binary.toNatBits X) + wAdd
+  ExecFloat.Binary.ofNatBits (T.getD (((((u >>> 44) &&& 255#64) <<< 2).setWidth 32).toNat % T.length) 0 -
+    (u >>> 52) <<< 52 + 0x4000000000000000#64).toNat
+
+/-- Whether `X` is in a cell around `1`. -/
+def cnO (X : Binary64) : Bool := decide ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits X) + wAdd) >>> 45 = wOne)
+
+/-- `R` for `X`. -/
+def cnT (T : List (BitVec 64)) (X : Binary64) : Binary64 :=
+  tabAt T ((((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits X) + wAdd) >>> 44) &&& 255#64) <<< 2)
+
 private theorem cnIn_eq (T : List (BitVec 64)) (x X t : Binary64) :
-    let u := BitVec.ofNat 64 (ExecFloat.Binary.toNatBits X) + wAdd
-    let i := ((u >>> 44) &&& 255#64) <<< 2
-    cnIn T x X t = cnRow (decide (u >>> 45 = wOne)) x t (ddIn T X).1 (tabAt T i)
-      (ExecFloat.Binary.ofNatBits (T.getD ((i.setWidth 32).toNat % T.length) 0 - (u >>> 52) <<< 52 +
-        0x4000000000000000#64).toNat) (ddIn T X).2.1 (ddIn T X).2.2 := by
-  intro u i
-  unfold cnRow
+    cnIn T x X t = cnRow (cnO X) x t (ddIn T X).1 (cnT T X) (cnSc T X) (ddIn T X).2.1 (ddIn T X).2.2 := by
+  unfold cnO cnT
+  set u := BitVec.ofNat 64 (ExecFloat.Binary.toNatBits X) + wAdd
+  unfold cnRow cnSc
   by_cases h : u >>> 45 = wOne
   · simp only [h, decide_true, ↓reduceIte]
     unfold cnIn
@@ -473,6 +483,79 @@ private theorem s0_ne {q : ℕ} {Lh : ℝ} (hl : |Lh| < 1) (h : (((q : ℤ) - 10
   rw [hk, Int.cast_zero, zero_add] at h
   exact ⟨by omega, h⟩
 
+/-- The two kinds of cells. Around `1`, the row is that of `R = 1`; elsewhere `t1 = t·2^-k·R` is `t/X·(1 + r)`,
+`r` that of `ddIn` on `X`. -/
+theorem cn_cells {T : List (BitVec 64)} (hT : ddTabOK T = true) {x X t : Binary64}
+    (fX : Fin64 X) (ft : Fin64 t) (h1 : val X + val t = 1 + val x) (hX : 1 / 2 ^ 53 ≤ val X)
+    (hX2 : val X ≤ 2 ^ 720) (ht : |val t| ≤ (1 / 2 ^ 53 + 1 / 2 ^ 90) * val X) :
+    Fin64 (cnSc T X) ∧
+    ((cnO X = true ∧ Fin64 (cnT T X) ∧ val (cnT T X) = 1 ∧ val (ddIn T X).2.1 = 0 ∧ val (ddIn T X).2.2 = 0 ∧
+        |val x| ≤ 28 / 10000) ∨
+      (cnO X = false ∧ val (ddIn T X).2.1 ≠ 0 ∧ |val t / val X| ≤ 1 / 2 ^ 53 + 1 / 2 ^ 90 ∧
+        Fin64 (t * cnSc T X) ∧
+        |val (t * cnSc T X) - val t / val X * (1 + val (ddIn T X).1)| ≤ 1 / 2 ^ 105)) := by
+  have X0 : 0 < val X := lt_of_lt_of_le (by positivity) hX
+  have hXn : (2 : ℝ) ^ (-1022 : ℤ) ≤ val X :=
+    le_trans (le_trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num : (-1022 : ℤ) ≤ -53)) (by norm_num)) hX
+  obtain ⟨q, j, hq, hj, u52, u45, etab, H, z, z0, z1, z2, hz, fr, vr, br, -, fs, vs, el, -⟩ :=
+    ddIn_row hT fX hXn
+  obtain ⟨o1, o2⟩ := one_row hj H
+  obtain ⟨R1, S1, S2⟩ := ranges H.pos (H.lo.trans z1) (z2.trans H.hi) (H.red z z1 z2) hz hX hX2
+  have e0 : (2 : ℝ) ^ (-1022 : ℤ) ≤ 1 / 2 :=
+    le_trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num : (-1022 : ℤ) ≤ -1)) (by norm_num)
+  obtain ⟨fS, vS⟩ := scale_word H.fR (1024 - (q : ℤ)) (e0.trans R1) S1 S2
+  have hu := one_iff u45 hj
+  have eS : cnSc T X = ExecFloat.Binary.ofNatBits (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (tabW T (4 * j))) +
+      BitVec.ofInt 64 ((1024 - (q : ℤ)) * 2 ^ 52)).toNat := by
+    unfold cnSc
+    simp only
+    rw [tab_word, etab, scale_eq (W := BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (tabW T (4 * j)))) u52 hq]
+  rw [← eS] at fS vS
+  refine ⟨fS, ?_⟩
+  have eT : cnT T X = tabW T (4 * j) := etab
+  by_cases ho : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits X) + wAdd) >>> 45 = wOne
+  · obtain ⟨hq1, hj1⟩ := hu.1 ho
+    obtain ⟨vR, vLh, vLl⟩ := o1 hj1
+    refine .inl ⟨decide_eq_true ho, by rw [eT]; exact H.fR, by rw [eT]; exact vR, by rw [vs, vLh, hq1]; norm_num,
+      by rw [el]; exact vLl, ?_⟩
+    have c := one_cell hj1 z1 z2
+    have z14 := z2.trans H.hi
+    have hzX : z = val X := by rw [← hz, hq1]; norm_num
+    rw [hzX] at c z14
+    have t1 := abs_add_le (val X - 1) (val t)
+    rw [show val X - 1 + val t = val x by linarith only [h1]] at t1
+    linarith only [t1, c, ht, z14]
+  · refine .inr ⟨decide_eq_false ho, fun s0' => ?_, t1_spec ft fS X0 ht hz vS vr br⟩
+    rw [vs] at s0'
+    obtain ⟨h1, h2⟩ := s0_ne (by
+      rcases H.row with ⟨-, g, -⟩ | ⟨-, -, g, -⟩
+      · rw [g, abs_zero]; norm_num
+      · linarith only [g]) s0'
+    exact ho (hu.2 ⟨h1, o2 h2⟩)
+
+/-- `log2(1 + x)` from that of `X`. -/
+theorem log_split {x X t : ℝ} (X0 : 0 < X) (h1 : X + t = 1 + x) (hτ : |t / X| ≤ 1 / 2 ^ 53 + 1 / 2 ^ 90) :
+    Real.logb 2 (1 + x) = Real.logb 2 X + Real.logb 2 (1 + t / X) := by
+  have p : 0 < 1 + t / X := by
+    have := (abs_le.1 hτ).1
+    linarith only [this, show (1 : ℝ) / 2 ^ 53 + 1 / 2 ^ 90 < 1 by norm_num]
+  rw [← Real.logb_mul X0.ne' p.ne', ← h1]; congr 1; field_simp
+
+/-- `cnRow` stands for `L`, in both kinds of cells. -/
+private theorem row_ok {X L : ℝ} {o : Bool} {x t r1 R Sc s0 l0 : Binary64} (I : In X r1 s0 l0) (fx : Fin64 x)
+    (fS : Fin64 Sc) (hx : 1 / 2 ^ 50 ≤ |val x|) (e1 : L = Real.logb 2 (1 + val x))
+    (e2 : |val t / X| ≤ 1 / 2 ^ 53 + 1 / 2 ^ 90 → L = Real.logb 2 X + Real.logb 2 (1 + val t / X))
+    (h : (o = true ∧ Fin64 R ∧ val R = 1 ∧ val s0 = 0 ∧ val l0 = 0 ∧ |val x| ≤ 28 / 10000) ∨
+      (o = false ∧ val s0 ≠ 0 ∧ |val t / X| ≤ 1 / 2 ^ 53 + 1 / 2 ^ 90 ∧ Fin64 (t * Sc) ∧
+        |val (t * Sc) - val t / X * (1 + val r1)| ≤ 1 / 2 ^ 105)) :
+    ∃ r ll, cnRow o x t r1 R Sc s0 l0 = (r, s0, ll) ∧ InL L r s0 ll := by
+  rcases h with ⟨ho, fR, vR, h0, hl, xb⟩ | ⟨ho, h0, hτ, ft1, et1⟩
+  · subst ho
+    rw [e1]
+    exact ⟨_, _, cnRow_one x t r1 R Sc s0 l0, at_one fx fR vR fS I.fs h0 I.ft hl xb hx⟩
+  · subst ho
+    exact ⟨_, _, cnRow_off x t r1 R Sc s0 l0, off_one I h0 hτ ft1 et1 (e2 hτ)⟩
+
 /-- `(r, s0, ll)` stands for `log2(X + t)`. -/
 theorem cnIn_ok {T : List (BitVec 64)} (hT : ddTabOK T = true) {x X t : Binary64} (fx : Fin64 x)
     (fX : Fin64 X) (ft : Fin64 t) (h1 : val X + val t = 1 + val x) (hX : 1 / 2 ^ 53 ≤ val X)
@@ -481,60 +564,23 @@ theorem cnIn_ok {T : List (BitVec 64)} (hT : ddTabOK T = true) {x X t : Binary64
   have X0 : 0 < val X := lt_of_lt_of_le (by positivity) hX
   have hXn : (2 : ℝ) ^ (-1022 : ℤ) ≤ val X :=
     le_trans (le_trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num : (-1022 : ℤ) ≤ -53)) (by norm_num)) hX
-  have I := ddIn_spec hT fX hXn
-  obtain ⟨q, j, hq, hj, u52, u45, etab, H, z, z0, z1, z2, hz, fr, vr, br, -, fs, vs, el⟩ :=
-    ddIn_row hT fX hXn
-  obtain ⟨o1, o2⟩ := one_row hj H
-  obtain ⟨R1, S1, S2⟩ := ranges H.pos (H.lo.trans z1) (z2.trans H.hi) (H.red z z1 z2) hz hX hX2
-  have e0 : (2 : ℝ) ^ (-1022 : ℤ) ≤ 1 / 2 :=
-    le_trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num : (-1022 : ℤ) ≤ -1)) (by norm_num)
-  obtain ⟨fS, vS⟩ := scale_word H.fR (1024 - (q : ℤ)) (e0.trans R1) S1 S2
-  have hu := one_iff u45 hj
-  rw [cnIn_eq, tab_word, etab, scale_eq (W := BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (tabW T (4 * j)))) u52 hq]
-  generalize (ExecFloat.Binary.ofNatBits (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (tabW T (4 * j))) +
-    BitVec.ofInt 64 ((1024 - (q : ℤ)) * 2 ^ 52)).toNat : Binary64) = Sc at *
-  by_cases ho : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits X) + wAdd) >>> 45 = wOne
-  · obtain ⟨hq1, hj1⟩ := hu.1 ho
-    obtain ⟨vR, vLh, vLl⟩ := o1 hj1
-    rw [decide_eq_true ho, cnRow_one]
-    have xb : |val x| ≤ 28 / 10000 := by
-      have c := one_cell hj1 z1 z2
-      have z14 := z2.trans H.hi
-      have hzX : z = val X := by rw [← hz, hq1]; norm_num
-      rw [hzX] at c z14
-      have t1 := abs_add_le (val X - 1) (val t)
-      rw [show val X - 1 + val t = val x by linarith only [h1]] at t1
-      linarith only [t1, c, ht, z14]
-    exact at_one fx H.fR vR fS fs (by rw [vs, vLh, hq1]; norm_num) (by rw [el]; exact H.fl)
-      (by rw [el]; exact vLl) xb hx
-  · rw [decide_eq_false ho, cnRow_off]
-    obtain ⟨hτ, ft1, et1⟩ := t1_spec ft fS X0 ht hz vS vr br
-    refine off_one I (fun s0' => ?_) hτ ft1 et1 ?_
-    · rw [vs] at s0'
-      obtain ⟨h1, h2⟩ := s0_ne (by
-        rcases H.row with ⟨-, g, -⟩ | ⟨-, -, g, -⟩
-        · rw [g, abs_zero]; norm_num
-        · linarith only [g]) s0'
-      exact ho (hu.2 ⟨h1, o2 h2⟩)
-    · have p : 0 < 1 + val t / val X := by
-        have := (abs_le.1 hτ).1
-        linarith only [this, show (1 : ℝ) / 2 ^ 53 + 1 / 2 ^ 90 < 1 by norm_num]
-      rw [← Real.logb_mul X0.ne' p.ne', ← h1]; congr 1; field_simp
+  obtain ⟨fS, h⟩ := cn_cells hT fX ft h1 hX hX2 ht
+  obtain ⟨r, ll, e, H⟩ := row_ok (ddIn_spec hT fX hXn) fx fS hx rfl (log_split X0 h1) h
+  rw [cnIn_eq, e]
+  exact H
 
-theorem cnRed_ok {T : List (BitVec 64)} (hT : ddTabOK T = true) :
-    (cnRed T).OK fun x n => n.toInt * Real.logb 2 (1 + val x) := by
-  intro x n h
-  obtain ⟨fx, x1, x2, x3, hn0, hn⟩ := cnG_dom h
-  obtain ⟨fy, vy⟩ := cvt64_small hn
+/-- The exact sum `X + t = 1 + x`, on the guard. -/
+theorem cn_sum {x : Binary64} (fx : Fin64 x) (x1 : -1 + 1 / 2 ^ 53 ≤ val x) (x3 : |val x| ≤ 2 ^ 718) :
+    let X := (t2s (d64 w1) x).1
+    let t := (t2s (d64 w1) x).2
+    Fin64 X ∧ Fin64 t ∧ val X + val t = 1 + val x ∧ 1 / 2 ^ 53 ≤ val X ∧ val X ≤ 2 ^ 720 ∧
+      |val t| ≤ (1 / 2 ^ 53 + 1 / 2 ^ 90) * val X := by
+  intro X t
   have one : Fin64 (d64 w1) ∧ val (d64 w1) = 1 := by
     have := of_decodes (w := w1) (q := 1) (by decide +kernel)
     exact ⟨this.1, by rw [this.2]; norm_num⟩
   obtain ⟨fX, ft, vX, hs⟩ := t2s_spec one.1 fx (by rw [one.2, abs_one]; norm_num) (x3.trans (by norm_num))
   rw [one.2] at vX hs
-  have hn1 : (1 : ℝ) ≤ |(n.toInt : ℝ)| := by
-    rw [← Int.cast_abs]
-    exact_mod_cast Int.one_le_abs fun h => hn0 (BitVec.eq_of_toInt_eq (by rw [h]; rfl))
-  have hn2 : |(n.toInt : ℝ)| ≤ 2 ^ 53 := by rw [← Int.cast_abs]; exact_mod_cast hn
   have g53 : OnGrid ((1 : ℝ) / 2 ^ 53) := by
     have := onGrid_of_int 1 (-53) (by norm_num) (by norm_num)
     rwa [Int.cast_one, one_mul, show (2 : ℝ) ^ (-53 : ℤ) = 1 / 2 ^ 53 by norm_num] at this
@@ -548,12 +594,24 @@ theorem cnRed_ok {T : List (BitVec 64)} (hT : ddTabOK T = true) :
   rw [abs_of_pos p1] at ex
   have x4 := (abs_le.1 x3).2
   have a := le_abs_self (val (t2s (d64 w1) x).2)
-  rw [cnRed_eval]
-  refine ⟨_, cnIn_ok hT fx fX ft hs X1 ?_ ?_ x2, fy, ?_, ?_, ?_⟩
+  refine ⟨fX, ft, hs, X1, ?_, ?_⟩
   · have b := neg_abs_le (val (t2s (d64 w1) x).2)
     norm_num at ex x4 b hs ⊢
     linarith only [ex, x4, b, hs]
   · linarith only [ex, hs, a, X1]
+
+theorem cnRed_ok {T : List (BitVec 64)} (hT : ddTabOK T = true) :
+    (cnRed T).OK fun x n => n.toInt * Real.logb 2 (1 + val x) := by
+  intro x n h
+  obtain ⟨fx, x1, x2, x3, hn0, hn⟩ := cnG_dom h
+  obtain ⟨fy, vy⟩ := cvt64_small hn
+  obtain ⟨fX, ft, hs, X1, X2, ht⟩ := cn_sum fx x1 x3
+  have hn1 : (1 : ℝ) ≤ |(n.toInt : ℝ)| := by
+    rw [← Int.cast_abs]
+    exact_mod_cast Int.one_le_abs fun h => hn0 (BitVec.eq_of_toInt_eq (by rw [h]; rfl))
+  have hn2 : |(n.toInt : ℝ)| ≤ 2 ^ 53 := by rw [← Int.cast_abs]; exact_mod_cast hn
+  rw [cnRed_eval]
+  refine ⟨_, cnIn_ok hT fx fX ft hs X1 X2 ht x2, fy, ?_, ?_, ?_⟩
   · simp only [vy]; linarith only [hn1]
   · simp only [vy]; linarith only [hn2]
   · simp only [vy]; rw [sub_self, abs_zero]; positivity

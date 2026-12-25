@@ -164,6 +164,11 @@ private theorem cases {X z R lh ll s0 r : ℝ} {k : ℤ} {i : ℕ} (hz : 0 < z) 
         have a5 := abs_sub (lh + ll - (-Real.log R / Real.log 2)) ll
         linarith only [a1, a2, a3, a4, a5, b2, b3, b5, el, hr']
 
+/-- `k`, as `ddIn` computes it. -/
+def kOf (x : Binary64) : Binary64 :=
+  ExecFloat.Binary.ofNatBits (0x4338000000000000#64 +
+    ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) + wAdd) >>> 52)).toNat - d64 wK
+
 set_option maxRecDepth 8000 in
 /-- **The reduction, with its row**: `x = 2^(q - 1024)·z` in the `j`-th cell, the words that say so, and
 `r`, `s0` and `ll` from the row. -/
@@ -180,7 +185,9 @@ theorem ddIn_row {T : List (BitVec 64)} (hT : ddTabOK T = true) {x : Binary64} (
         |val (ddIn T x).1| ≤ 3 / 1024 ∧ (∃ n : ℤ, val (ddIn T x).1 = n / 2 ^ 61) ∧
         Fin64 (ddIn T x).2.1 ∧
         val (ddIn T x).2.1 = (((q : ℤ) - 1024 : ℤ) : ℝ) + val (tabW T (4 * j + 1)) ∧
-        (ddIn T x).2.2 = tabW T (4 * j + 2) := by
+        (ddIn T x).2.2 = tabW T (4 * j + 2) ∧
+        tabAt T ((((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) + wAdd) >>> 44) &&& 255#64) <<< 2 + 3#64) =
+          tabW T (4 * j + 3) ∧ Fin64 (kOf x) ∧ val (kOf x) = (((q : ℤ) - 1024 : ℤ) : ℝ) := by
   obtain ⟨hlen, hrow⟩ := ddTab_spec hT
   obtain ⟨w1, w2, hval⟩ := l64_word hx h
   obtain ⟨q, j, zw, q1, q2, hj, z1, z2, hq, hi, hzw, hv⟩ := red_word _ w2
@@ -195,10 +202,11 @@ theorem ddIn_row {T : List (BitVec 64)} (hT : ddTabOK T = true) {x : Binary64} (
     omega
   have hoff : wOff = 4604484950273206955 := rfl
   obtain ⟨fz, vz⟩ := f64_word (a := zw) (by omega) (by omega)
-  unfold ddIn
+  unfold ddIn kOf
   simp only [hzw, hi]
-  rw [← BitVec.ofNat_add, ← BitVec.ofNat_add, tabAt_ofNat hlen (by omega) (by norm_num),
-    tabAt_ofNat hlen (by omega) (by norm_num), tabAt_ofNat hlen (by omega) (by norm_num)]
+  rw [← BitVec.ofNat_add, ← BitVec.ofNat_add, ← BitVec.ofNat_add, tabAt_ofNat hlen (by omega) (by norm_num),
+    tabAt_ofNat hlen (by omega) (by norm_num), tabAt_ofNat hlen (by omega) (by norm_num),
+    tabAt_ofNat hlen (by omega) (by norm_num)]
   set z : Binary64 := ExecFloat.Binary.ofNatBits zw with hzd
   have c1 : (cLo j : ℝ) ≤ val z := by
     rw [vz, cLo, ← wordAbs_eq]
@@ -253,13 +261,13 @@ theorem ddIn_row {T : List (BitVec 64)} (hT : ddTabOK T = true) {x : Binary64} (
     (nl := nl) (by push_cast; rfl)
   rw [← hnl] at vs
   refine ⟨q, j, hq48, hj, hq, h45, rfl, H, val z, hz0, c1, c2, by rw [vz, hv, hval], fr, vr,
-    by rw [vr]; exact hw, ⟨n, by rw [vr, hn]⟩, fs, vs, rfl⟩
+    by rw [vr]; exact hw, ⟨n, by rw [vr, hn]⟩, fs, vs, rfl, rfl, fA, vA⟩
 
 /-- **The reduction.** -/
 theorem ddIn_spec {T : List (BitVec 64)} (hT : ddTabOK T = true) {x : Binary64} (hx : Fin64 x)
     (h : (2 : ℝ) ^ (-1022 : ℤ) ≤ val x) :
     In (val x) (ddIn T x).1 (ddIn T x).2.1 (ddIn T x).2.2 := by
-  obtain ⟨q, j, hq, hj, -, -, -, H, z, z0, c1, c2, hz, fr, vr, hr, gr, fs, vs, e⟩ := ddIn_row hT hx h
+  obtain ⟨q, j, hq, hj, -, -, -, H, z, z0, c1, c2, hz, fr, vr, hr, gr, fs, vs, e, -⟩ := ddIn_row hT hx h
   have hk : |((((q : ℤ) - 1024 : ℤ)) : ℝ)| ≤ 1024 := by
     rw [← Int.cast_abs]
     have : |(q : ℤ) - 1024| ≤ 1024 := by rw [abs_le]; constructor <;> omega

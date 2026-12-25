@@ -79,6 +79,16 @@ theorem powG'_dom {x y : Binary64} (h : powG'.evalP P0 (.cons y (.cons x .nil)) 
     Fin64 x ∧ 0 < val x ∧ ExecFloat.Binary.toNatBits x ≠ 0x3ff0000000000000 ∧ Fin64 y ∧ val y ≠ 0 :=
   LnCR.pz_fdom (powG'_eval x y ▸ h)
 
+/-- The normal `x ≠ 1` of the guard of `pow`. -/
+theorem powG'_norm {x y : Binary64} (h : powG'.evalP P0 (.cons y (.cons x .nil)) = true) :
+    Fin64 x ∧ (2 : ℝ) ^ (-1022 : ℤ) ≤ val x ∧ Real.logb 2 (val x) ≠ 0 := by
+  rw [powG'_eval] at h
+  obtain ⟨-, -, hne, -, -⟩ := LnCR.pz_fdom h
+  obtain ⟨hx1, hx2, -, -, -⟩ := pq64FastW_spec h
+  obtain ⟨fx, -, hlo⟩ := LnCR.pz_x hx1 hx2
+  exact ⟨fx, hlo, Real.logb_ne_zero_of_pos_of_ne_one (by norm_num) (lt_of_lt_of_le (two_zpow_pos _) hlo)
+    (ne_one fx hlo hne)⟩
+
 def powRed (T : List (BitVec 64)) : Red .f64 where
   g := powG'
   red := .let_ (v# 1) (ddInIR T (.tcons (v# 7) (.tcons (v# 2) (.tcons (v# 1) (.tcons (v# 0) .tnil)))))
@@ -125,6 +135,12 @@ theorem pownG'_dom {x : Binary64} {n : BitVec 64} (h : pownG'.evalP P0 (.cons n 
   obtain ⟨hx1, hx2, -, -, hn0⟩ := LnCR.fastN_spec (pownG'_eval x n ▸ h)
   obtain ⟨fx, hpos, -⟩ := LnCR.pz_x hx1 hx2
   exact ⟨fx, hpos, hn0⟩
+
+theorem pownG'_norm {x : Binary64} {n : BitVec 64} (h : pownG'.evalP P0 (.cons n (.cons x .nil)) = true) :
+    Fin64 x ∧ (2 : ℝ) ^ (-1022 : ℤ) ≤ val x := by
+  obtain ⟨hx1, hx2, -, -, -⟩ := LnCR.fastN_spec (pownG'_eval x n ▸ h)
+  obtain ⟨fx, -, hlo⟩ := LnCR.pz_x hx1 hx2
+  exact ⟨fx, hlo⟩
 
 /-- What the guard of `pown` gives the reductions. -/
 theorem pownG'_red {T : List (BitVec 64)} (hT : ddTabOK T = true) {x : Binary64} {n : BitVec 64}

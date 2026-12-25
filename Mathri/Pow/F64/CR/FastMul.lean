@@ -27,7 +27,7 @@ theorem wSH_spec : Fin64 (d64 wSH44) ∧ val (d64 wSH44) = 26388279066624 := by
   exact_mod_cast this
 
 /-- The multiple of `1/256` in `v = RN(Z + 3·2^43)`. -/
-private theorem index {v : Binary64} (fv : Fin64 v) {Z : ℝ}
+theorem fs_index {v : Binary64} (fv : Fin64 v) {Z : ℝ}
     (hv : val v = Model.roundAt fmt (Z + 26388279066624)) (hZ : |Z| ≤ 1020) :
     ∃ n : ℤ, |n| ≤ 261376 ∧ val v = 26388279066624 + n / 256 ∧ |Z - n / 256| ≤ 1 / 512 ∧
       (ExecFloat.Binary.toNatBits v : ℤ) % 4503599627370496 = 2251799813685248 + n := by
@@ -150,7 +150,7 @@ theorem fsMul_spec {y sh lo m : Binary64} {L R X : ℝ} (fy : Fin64 y) (fs : Fin
     norm_num))
   have vV := fma_val fV
   rw [vS] at vV
-  obtain ⟨n, c1, c2, c3, c4⟩ := index fV vV b3
+  obtain ⟨n, c1, c2, c3, c4⟩ := fs_index fV vV b3
   refine ⟨fT, fV, E, n, c1, c2, ?_, c4⟩
   have a := abs_sub (val y * val m - n / 256) (val y * val m - (val (y * sh) + val tl))
   rw [show val y * val m - n / 256 - (val y * val m - (val (y * sh) + val tl)) =
