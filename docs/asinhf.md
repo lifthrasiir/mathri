@@ -102,24 +102,24 @@ On the cloud machine of [log.md](log.md#the-fast-path-of-cr) (Intel Xeon, 2.1 GH
 
 | | scalar | x4 | x8 | x16 |
 |---|---|---|---|---|
-| `mathri_asinhf_p3` | 47.2 / 10.2 | 45.9 / 2.6 | 45.7 / 1.3 | 63.0 / 1.2 |
-| `p6` | 53.2 / 11.8 | 49.5 / 2.9 | 48.8 / 1.5 | 61.7 / 1.1 |
-| `mathri_acoshf_p3` | 44.8 / 10.1 | 46.9 / 2.7 | 46.1 / 1.4 | 63.6 / 1.2 |
-| `p2` | 45.8 / 12.4 | 52.3 / 4.5 | 54.3 / 2.4 | 75.7 / 2.2 |
-| `p6` | 53.9 / 10.9 | 47.4 / 2.8 | 46.8 / 1.4 | 58.9 / 1.2 |
-| `mathri_atanhf_p2` | 38.0 / 8.0 | 38.5 / 2.4 | 39.0 / 1.2 | 53.2 / 1.0 |
-| `p2` before | 42.4 / 11.1 | 53.9 / 4.2 | 56.8 / 2.3 | 77.5 / 1.9 |
-| `p6` | 41.1 / 11.7 | 46.3 / 2.5 | 45.9 / 1.3 | 54.9 / 1.0 |
+| `mathri_asinhf_p3` | 46.4 / 10.2 | 46.5 / 2.7 | 46.8 / 1.3 | 64.8 / 1.1 |
+| `p6` | 53.6 / 11.9 | 49.4 / 2.9 | 48.9 / 1.4 | 61.4 / 1.1 |
+| `mathri_acoshf_p3` | 44.9 / 9.7 | 46.5 / 2.7 | 46.5 / 1.4 | 63.1 / 1.2 |
+| `p2` | 45.8 / 12.4 | 52.2 / 4.5 | 54.2 / 2.4 | 75.7 / 2.2 |
+| `p6` | 53.9 / 10.9 | 47.4 / 2.9 | 46.8 / 1.4 | 59.0 / 1.2 |
+| `mathri_atanhf_p2` | 38.8 / 7.9 | 39.0 / 2.4 | 39.7 / 1.2 | 53.1 / 0.9 |
+| `p2` before | 42.2 / 10.9 | 53.7 / 4.2 | 56.4 / 2.3 | 77.0 / 1.9 |
+| `p6` | 40.9 / 11.3 | 46.2 / 2.5 | 45.9 / 1.3 | 54.9 / 1.0 |
 
 Over other inputs, the program before → the one now: `|x| ≤ 1000` (uniform), and inputs uniform in the exponent over the whole finite domain. For `p3` "before" is `p6`, whose place it takes for `asinhf`:
 
 | | scalar | x4 | x8 | x16 |
 |---|---|---|---|---|
-| `asinhf_p3`, `\|x\| ≤ 1000` | 53.8 / 11.8 → 48.2 / 10.2 | 50.1 / 2.8 → 46.7 / 2.5 | 49.9 / 1.4 → 45.8 / 1.2 | 60.6 / 1.1 → 62.6 / 1.1 |
-| `asinhf_p3`, exponent | 44.0 / 21.3 → 40.4 / 21.9 | 112.0 / 23.3 → 64.1 / 7.1 | 177.1 / 20.6 → 91.1 / 4.4 | 301.3 / 18.2 → 118.8 / 4.1 |
-| `acoshf_p3`, `\|x\| ≤ 1000` | 53.9 / 11.1 → 44.8 / 10.1 | 47.5 / 2.9 → 46.9 / 2.7 | 46.8 / 1.4 → 46.1 / 1.4 | 59.0 / 1.2 → 63.6 / 1.3 |
-| `acoshf_p3`, exponent | 53.9 / 11.1 → 36.1 / 8.2 | 47.4 / 2.8 → 44.2 / 3.8 | 46.8 / 1.4 → 50.0 / 2.2 | 59.0 / 1.2 → 63.8 / 1.3 |
-| `atanhf_p2`, exponent | 20.9 / 19.1 → 6.8 / 4.1 | 60.8 / 13.0 → 19.1 / 2.5 | 147.9 / 17.7 → 30.8 / 1.6 | 314.3 / 19.4 → 46.3 / 1.0 |
+| `asinhf_p3`, `\|x\| ≤ 1000` | 53.7 / 11.9 → 46.5 / 10.1 | 49.7 / 2.8 → 46.9 / 2.6 | 49.8 / 1.4 → 46.3 / 1.3 | 60.6 / 1.1 → 64.3 / 1.2 |
+| `asinhf_p3`, exponent | 44.5 / 21.1 → 41.2 / 21.7 | 112.4 / 23.2 → 64.6 / 6.6 | 176.9 / 20.6 → 90.9 / 4.5 | 301.5 / 18.2 → 117.2 / 4.2 |
+| `acoshf_p3`, `\|x\| ≤ 1000` | 53.9 / 11.0 → 44.9 / 9.7 | 47.4 / 2.8 → 46.5 / 2.7 | 46.8 / 1.4 → 46.5 / 1.4 | 58.9 / 1.2 → 63.1 / 1.2 |
+| `acoshf_p3`, exponent | 53.9 / 11.0 → 36.6 / 8.2 | 47.4 / 2.8 → 44.7 / 3.8 | 46.8 / 1.4 → 50.9 / 2.1 | 59.0 / 1.2 → 64.8 / 1.3 |
+| `atanhf_p2`, exponent | 20.9 / 18.9 → 6.9 / 4.2 | 61.1 / 13.2 → 19.8 / 2.5 | 147.1 / 17.6 → 30.6 / 1.5 | 312.5 / 19.5 → 47.4 / 1.0 |
 
 `p6` of `asinhf` and `atanhf` and `asinhf_p2` are work versions with FMA since. The SPMD versions of `mathri_acoshf_p6` keep its program, which over the whole range is a little faster than `p3`, and those of `mathri_acoshf_p2` theirs, which has less latency than `p0`. In scalar code `mathri_asinhf_cr` and `mathri_acoshf_cr` are faster than `p3`, and the public names run them (on the M4, `asinhf_p0`).
 
@@ -243,22 +243,22 @@ On the machine of [the half-angle kernel](#the-half-angle-kernel), TSC cycles, l
 
 | | scalar | x4 | x8 | x16 |
 |---|---|---|---|---|
-| `mathri_asinhf_in` | 33.2 / 11.4 | 51.5 / 5.9 | 64.4 / 4.3 | 91.9 / 4.4 |
-| before | 78.1 / 28.7 | 95.2 / 10.2 | 138.4 / 7.2 | 167.2 / 6.9 |
-| `mathri_acoshf_in` | 32.2 / 10.6 | 46.2 / 4.3 | 57.8 / 3.1 | 81.8 / 2.9 |
-| before | 65.2 / 23.2 | 81.1 / 7.9 | 116.4 / 5.5 | 142.2 / 5.5 |
-| `mathri_atanhf_in` | 45.5 / 15.0 | 63.5 / 6.0 | 84.6 / 4.3 | 104.5 / 4.2 |
-| before | 65.4 / 23.5 | 78.6 / 7.2 | 108.5 / 4.9 | 128.8 / 4.5 |
+| `mathri_asinhf_in` | 33.3 / 11.4 | 51.4 / 5.9 | 64.5 / 4.2 | 91.6 / 4.4 |
+| before | 78.2 / 28.7 | 95.1 / 10.2 | 138.3 / 7.2 | 167.1 / 6.7 |
+| `mathri_acoshf_in` | 32.2 / 10.6 | 46.2 / 4.3 | 57.8 / 3.1 | 81.7 / 2.9 |
+| before | 66.0 / 23.2 | 81.2 / 7.9 | 116.4 / 5.5 | 142.2 / 5.5 |
+| `mathri_atanhf_in` | 45.6 / 15.0 | 63.6 / 6.0 | 84.3 / 4.3 | 104.6 / 4.0 |
+| before | 64.3 / 23.5 | 78.6 / 7.2 | 108.5 / 4.9 | 128.6 / 4.6 |
 
 Before → now on the wider inputs:
 
 | | scalar | x4 | x8 | x16 |
 |---|---|---|---|---|
-| `asinhf_in`, `\|x\| ≤ 1000` | 78.3 / 28.8 → 52.4 / 17.1 | 95.2 / 10.1 → 73.6 / 7.1 | 139.2 / 7.1 → 103.8 / 5.0 | 167.0 / 6.7 → 127.5 / 4.4 |
-| `asinhf_in`, exponent | 51.1 / 21.3 → 37.9 / 15.9 | 93.6 / 10.2 → 77.4 / 8.3 | 141.1 / 7.6 → 117.2 / 6.2 | 170.1 / 7.0 → 159.1 / 6.1 |
-| `acoshf_in`, `\|x\| ≤ 1000` | 65.2 / 23.2 → 50.6 / 16.0 | 81.2 / 7.9 → 68.3 / 5.9 | 116.4 / 5.5 → 93.0 / 4.2 | 142.2 / 5.5 → 120.3 / 4.0 |
-| `acoshf_in`, exponent | 65.3 / 23.2 → 50.5 / 16.0 | 81.2 / 7.9 → 70.0 / 6.2 | 116.4 / 5.5 → 97.6 / 4.6 | 142.2 / 5.5 → 133.6 / 4.7 |
-| `atanhf_in`, exponent | 15.5 / 5.3 → 12.3 / 5.4 | 36.5 / 3.6 → 28.1 / 3.8 | 71.5 / 3.4 → 52.3 / 2.8 | 106.6 / 3.8 → 74.6 / 2.6 |
+| `asinhf_in`, `\|x\| ≤ 1000` | 78.2 / 28.7 → 52.4 / 17.1 | 95.2 / 10.1 → 73.6 / 7.2 | 139.1 / 7.1 → 104.3 / 5.0 | 167.2 / 6.7 → 130.0 / 6.7 |
+| `asinhf_in`, exponent | 51.8 / 21.6 → 38.1 / 16.2 | 93.6 / 10.2 → 77.3 / 8.3 | 141.2 / 7.6 → 117.3 / 6.2 | 170.1 / 7.0 → 158.8 / 6.2 |
+| `acoshf_in`, `\|x\| ≤ 1000` | 65.3 / 23.2 → 50.6 / 16.0 | 81.2 / 7.9 → 68.5 / 5.9 | 116.4 / 5.5 → 93.0 / 4.2 | 142.1 / 5.5 → 120.0 / 4.0 |
+| `acoshf_in`, exponent | 65.3 / 23.2 → 50.6 / 16.0 | 81.1 / 7.9 → 70.2 / 6.3 | 116.4 / 5.5 → 97.5 / 4.7 | 142.2 / 5.5 → 132.6 / 4.7 |
+| `atanhf_in`, exponent | 15.6 / 5.3 → 12.3 / 5.5 | 36.2 / 3.6 → 27.9 / 3.9 | 71.4 / 3.4 → 53.0 / 2.8 | 107.5 / 3.9 → 73.7 / 2.6 |
 
 `mathri_asinhf_in`, `mathri_acoshf_in` and `mathri_atanhf_in` return strict enclosures `[lo, hi]` of their functions in every rounding mode (`AsinhSpec32In`, `AcoshSpec32In`, `AtanhSpec32In` in `Mathri/Asinh/Spec.lean`; theorems `Mathri.Asinh.cpAsInFn_spec`, `cpAcInFn_spec`, `cpAtInFn_spec`, instances in [`Mathri/Asinh/F32/IN/Inst.lean`](../Mathri/Asinh/F32/IN/Inst.lean)). They run the FMA-free [CellPoly](#cellpoly) kernels of `mathri_<f>_cr` (`Mathri.Asinh.F32.CR.CellPoly.Inst`), with no axiom beyond theirs (`Mathri.TMD.asinhf_cell`, `acoshf_cell`, `atanhf_cell`), and no rounding-mode guard (`Mathri.Registry.anyModesIn`): the kernel's binary64 `y`, or the binary64 listed for the word of `|x|` among the exceptions of the `cr` program, takes the sign of `x`, and its binary32 ends in the caller's mode come from `Mathri.F32.tail2IR` (one comparison and two selects). `y` lies strictly inside the rounding cell of `f(|x|)` by the `cr` axioms and the rational checks of the `cr` programs, so no input is listed beyond the `cr` exceptions (`cp_main_in` in `CellMain.lean`). The shells ([`Mathri/Asinh/F32/IN/CellFn.lean`](../Mathri/Asinh/F32/IN/CellFn.lean)) handle the rest. Below 2<sup>-12</sup> the ends need no kernel ([`Mathri/Real/HypTiny.lean`](../Mathri/Real/HypTiny.lean)):
 
