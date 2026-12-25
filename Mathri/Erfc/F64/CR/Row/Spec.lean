@@ -107,11 +107,12 @@ theorem erfcRowFn_noFail (f : Bool) (T : List (BitVec 64)) (cold dir : String) {
     (hg : ∀ x, g.fails x = false) (x : Binary64) : (erfcRowFn f T cold dir g name).fails x = false := by
   unfold Fn1D.fails erfcRowFn rowRn erfcRowIR
   refine noFail_ite rfl ?_ (noFail_dir hg _ rfl)
-  refine noFail_let rfl fun _ => noFail_let rfl fun _ => noFail_let rfl fun _ =>
+  refine noFail_note <| noFail_let rfl fun _ => noFail_let rfl fun _ => noFail_let rfl fun _ =>
     noFail_ite rfl ?_ (noFail_dir hg _ rfl)
-  refine noFail_let rfl fun _ => noFail_let rfl fun _ => noFail_let rfl fun _ =>
+  refine noFail_let rfl fun _ => noFail_note <| noFail_let rfl fun _ => noFail_let rfl fun _ =>
     noFail_let rfl fun _ => noFail_let rfl fun _ => noFail_let rfl fun _ => ?_
-  refine noFail_unpack (by cases f <;> rfl) fun _ => noFail_let rfl fun _ => noFail_let rfl fun _ => ?_
+  refine noFail_unpack (by cases f <;> rfl) fun _ => noFail_note <| noFail_let rfl fun _ =>
+    noFail_let rfl fun _ => ?_
   exact noFail_ite (by cases f <;> rfl) (Exp.failsP_of_hasFail _ _ rfl _) (noFail_cold hg _ rfl)
 
 end Mathri.Erfc

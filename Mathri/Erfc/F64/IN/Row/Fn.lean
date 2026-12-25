@@ -55,6 +55,8 @@ def erfcInTail (g : Binary64 → Binary64 × Binary64) (x : Binary64) : Binary64
 
 /-- The same on `[m, ax, ux, x]`. -/
 def erfcInTailIR (g : Fn1DI) (slow : String) : Exp [.u64, .u64, .u64, .f64] (.tup [.f64, .f64]) :=
+  .note (.rem
+      "0 < |x| < 2^-55, finite x >= 27.25, finite x <= -95/16: the numbers next to 1, 0 or 2.") <|
   .ite (.ult (.isub (v# 1) (.word 1#64)) (.word (BitVec.ofNat 64 (riLo - 1))))
     (.ite (.ult (v# 2) (.word 0x8000000000000000#64)) (.tcons (.f64 rtB1) (.tcons (.f64 wOne64) .tnil))
       (.tcons (.f64 wOne64) (.tcons (.f64 rtA1) .tnil))) <|
@@ -76,6 +78,7 @@ theorem erfcInTailIR_eval (g : Fn1DI) (slow : String) (x : Binary64) :
       decide (ExecFloat.Binary.toNatBits x < 0x8000000000000000) := by
     show decide ((bits64 x).toNat < _) = _
     rw [sp64_bits]; rfl
+  rw [note_eval]
   simp only [apply_ite tup2]
   exact ite_eval rfl (ite_eval hs rfl rfl) (ite_eval rfl rfl (ite_eval rfl rfl rfl))
 
@@ -158,24 +161,30 @@ def erfcRowInF (f : Bool) (T : List (BitVec 64)) (g : Binary64 → Binary64 × B
     nbrSelS (rowNbr (erfcRowK f T x (f64w (absW x).toNat)) (rcC T x)) (g x)
   else erfcInTail g x
 
+/-- The remark on the neighbour test. -/
+def erfcNbrRem : String :=
+  "\nw is a little less than half a unit of s. erfc(x) lies between the roundings of s \
+          + (l - w) and s + (l + w): the ends if they are neighbours in one binade, else the \
+          slow program."
+
 /-- The program. -/
 def erfcRowInFn (f : Bool) (T : List (BitVec 64)) (slow : Fn1DI) (slowName name : String) : Fn1DI :=
   ⟨name, erfcHeadIR f rcLo rcP T
     -- [l, s, zs, z, r', …], then [wc, l, s, …], [w, wc, l, s, …], [lo, w, …], [hi, lo, w, …, x]
-    (.let_ "l" (.table "" T (.iadd (v# 4) (.word 12#32))) <|
-     .let_ "" (rowNwIR (v# 2) .zero) <|
-     .let_ "" (.add64 (v# 3) (.sub64 (v# 2) (v# 0))) <|
-     .let_ "" (.add64 (v# 4) (.add64 (v# 3) (v# 1))) <|
+    (.note (.rem erfcNbrRem) <| .let_ "wc" (.table "" T (.iadd (v# 4) (.word 12#32))) <|
+     .let_ "w" (rowNwIR (v# 2) .zero) <|
+     .let_ "lo" (.add64 (v# 3) (.sub64 (v# 2) (v# 0))) <|
+     .let_ "hi" (.add64 (v# 4) (.add64 (v# 3) (v# 1))) <|
      nbrEndSIR (dirCallDI slow slowName (v# 15)))
     (erfcInTailIR slow slowName)⟩
 
 theorem erfcRowInFn_run (f : Bool) (T : List (BitVec 64)) (slow : Fn1DI) (slowName name : String)
     (x : Binary64) : (erfcRowInFn f T slow slowName name).run x = erfcRowInF f T slow.run x := by
   have h := erfcHeadIR_eval f rcLo rcP T (x := x)
-    (body := .let_ "" (.table "" T (.iadd (v# 4) (.word 12#32))) <|
-      .let_ "" (rowNwIR (v# 2) .zero) <|
-      .let_ "" (.add64 (v# 3) (.sub64 (v# 2) (v# 0))) <|
-      .let_ "" (.add64 (v# 4) (.add64 (v# 3) (v# 1))) <|
+    (body := .note (.rem erfcNbrRem) <| .let_ "wc" (.table "" T (.iadd (v# 4) (.word 12#32))) <|
+      .let_ "w" (rowNwIR (v# 2) .zero) <|
+      .let_ "lo" (.add64 (v# 3) (.sub64 (v# 2) (v# 0))) <|
+      .let_ "hi" (.add64 (v# 4) (.add64 (v# 3) (v# 1))) <|
       nbrEndSIR (dirCallDI slow slowName (v# 15)))
     (out := erfcInTailIR slow slowName)
     (A := ((nbrSelS (rowNbr (erfcRowK f T x (f64w (absW x).toNat)) (rcC T x)) (slow.run x)).1,
@@ -184,7 +193,7 @@ theorem erfcRowInFn_run (f : Bool) (T : List (BitVec 64)) (slow : Fn1DI) (slowNa
   · refine (congrArg (fun r : Ty.denoteL [.f64, .f64] => ((r.1, r.2.1) : Binary64 × Binary64)) h).trans ?_
     unfold erfcRowInF
     split_ifs <;> rfl
-  · rw [let_eval, let_eval, let_eval, let_eval]
+  · rw [note_eval, let_eval, let_eval, let_eval, let_eval]
     exact nbrEndSIR_eval _ _ _ (z := slow.run x) rfl
 
 /-- **`erfc_in` with the fast path encloses strictly**, given a slow path that does. -/

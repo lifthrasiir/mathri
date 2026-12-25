@@ -27,27 +27,30 @@ def rowSgnIR (y : Var Γ .f64) (ux : Exp Γ .u64) : Exp Γ .f64 :=
 def erfHeadIR {t : Ty} (f : Bool) (T : List (BitVec 64))
     (body : Exp [.f64, .f64, .f64, .f64, .u32, .u32, .f64, .f64, .u64, .u64, .f64] t)
     (out : Exp [.u64, .u64, .f64] t) : Exp [.f64] t :=
+  .note (.rem "ux = bits of x, ax = bits of |x|. 2^-30 <= |x| < 95.5/16: the rows of the table.") <|
   .let_ "ux" (.bits64 (v# 0)) <|
   .let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
   -- [ax, ux, x]
   .ite (.expect (.ult (.isub (v# 0) (.word (BitVec.ofNat 64 erLo))) (.word (BitVec.ofNat 64 erN))) true)
-    (.let_ "ax" (.ofBits64 (v# 0)) <|
-     .let_ "a" (.add64 (v# 0) (.f64 rwM)) <|
-     .let_ "S" (.shl (.trunc (.bits64 (v# 0))) 4) <|
-     .let_ "r" (v# 0) <|
+    (.let_ "a" (.ofBits64 (v# 0)) <|
+     .note (.rem
+        "S = a + 1.5*2^48 holds 16*a, rounded, in its low bits: the cell j; z = a - j/16, exact.") <|
+     .let_ "S" (.add64 (v# 0) (.f64 rwM)) <|
+     .let_ "r" (.shl (.trunc (.bits64 (v# 0))) 4) <|
+     .let_ "rp" (v# 0) <|
      -- [r', r, S, a, ax, ux, x]
-     .let_ "rp" (.sub64 (v# 3) (.sub64 (v# 2) (.f64 rwM))) <|
-     .let_ "" (v# 0) <|
-     .unpack (rowKerIR f T) body)
+     .let_ "z" (.sub64 (v# 3) (.sub64 (v# 2) (.f64 rwM))) <|
+     .let_ "zs" (v# 0) <|
+     .unpack (names := ["s", "l"]) (rowKerIR f T) body)
     out
 
 end
 
 /-- The kernel's value, bound for the rest of a program. -/
-theorem rowKer_unpack {Γ : List Ty} {t : Ty} (f : Bool) (T : List (BitVec 64))
+theorem rowKer_unpack {nms : List String} {Γ : List Ty} {t : Ty} (f : Bool) (T : List (BitVec 64))
     (body : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .u32 :: .u32 :: Γ) t) (z zs : Binary64)
     (r r' : BitVec 32) (ρ : Env Γ) :
-    (Exp.unpack (rowKerIR f T) body).evalP rwPool (.cons zs (.cons z (.cons r' (.cons r ρ)))) =
+    (Exp.unpack (rowKerIR f T) body nms).evalP rwPool (.cons zs (.cons z (.cons r' (.cons r ρ)))) =
       body.evalP rwPool (.cons (rowKerF f (rowW T r r') z zs).2 (.cons (rowKerF f (rowW T r r') z zs).1
         (.cons zs (.cons z (.cons r' (.cons r ρ)))))) := by
   change body.evalP rwPool (Env.pushT ((rowKerIR f T).evalP rwPool _) _) = _
@@ -71,9 +74,9 @@ theorem erfHeadIR_eval {t : Ty} (f : Bool) (T : List (BitVec 64))
     (erfHeadIR f T body out).evalP rwPool (.cons x .nil) =
       if (absW x - BitVec.ofNat 64 erLo).toNat < erN then A else B := by
   unfold erfHeadIR
-  rw [let_eval, let_eval]
+  rw [note_eval, let_eval, let_eval]
   refine ite_eval (P := (absW x - BitVec.ofNat 64 erLo).toNat < erN) rfl ?_ ho
-  rw [let_eval, let_eval, let_eval, let_eval, let_eval, let_eval]
+  rw [let_eval, note_eval, let_eval, let_eval, let_eval, let_eval, let_eval]
   exact (rowKer_unpack f T body (rwZ (f64w (absW x).toNat)) (rwZ (f64w (absW x).toNat))
     (rwJ (f64w (absW x).toNat) <<< 4) (rwJ (f64w (absW x).toNat) <<< 4) _).trans hb
 

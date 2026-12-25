@@ -34,7 +34,7 @@ def erfKerFIR {Γ : List Ty} (W : ErfWords) : Exp (.u32 :: Γ) .f64 :=
   .ite (.ult (v# 1) (.word (BitVec.ofNat 32 wSmall)))
     (.let_ "w" (.mul64 (v# 0) (v# 0)) (.mul64 (v# 1) (hornerFIR (v# 0) W.Q)))
     (.note (.rem "\nElse the cell i = floor(16*|x|) - 7, taken from the bits of ax") <|
-     .let_ "i" (.let_ "" (v# 1) erfIdxIR) <|
+     .let_ "i" (.let_ "ax" (v# 1) erfIdxIR) <|
       .note (.rem
           "h = za - center of the cell i (exact), then the cell's polynomial of degree 7") <|
       .let_ "h" (.sub64 (v# 1) (.ofBits64 (.table "" W.C (v# 0)))) <|

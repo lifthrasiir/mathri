@@ -118,7 +118,7 @@ def erfcPosIR (TE : List (BitVec 64)) (W : ErfcWords) {Γ : List Ty} : Exp (.u32
   .note (.rem "erfc(a) for 7/16 <= a < 10.0625: exp(-a^2) times a polynomial for erfcx(a).\nza = a in binary64, i = cell of a, h = za - center (exact).") <|
   .let_ "za" (.ext (.ofBits (v# 0))) <|
   -- i: [i, za, ax, …]
-  .let_ "i" (.let_ "" (v# 1) erfIdxIR) <|
+  .let_ "i" (.let_ "ax" (v# 1) erfIdxIR) <|
   -- h: [h, i, za, ax, …]
   .let_ "h" (.sub64 (v# 1) (.ofBits64 (.table "" W.C (v# 0)))) <|
   -- P: [P, h, i, za, ax, …]

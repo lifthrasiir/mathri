@@ -31,8 +31,11 @@ def erfcRowF (f : Bool) (T : List (BitVec 64)) (g : Binary64 → Binary64) (x : 
 def erfcRowIR (f : Bool) (T : List (BitVec 64)) (g : Fn1D) (cold dir : String) : Exp [.f64] .f64 :=
   erfcHeadIR f rcLo rcP T
     -- [l, s, …], then [c, y, l, s, zs, z, r', r, S, a, m, ax, ux, x]
-    (.let_ "l" (.add64 (v# 1) (v# 0)) <|
-     .let_ "" (rwIR T (v# 5) 12) <|
+    (.note (.rem
+        "\nRounding test: y = s + l is right if y plus the rest times the row's constant c is \
+          still y (all but about 1%). Else the program of every rounding mode.") <|
+     .let_ "y" (.add64 (v# 1) (v# 0)) <|
+     .let_ "c" (rwIR T (v# 5) 12) <|
      .ite (rowAccIR f) (v# 1) (g.cold cold (v# 13)))
     (dirCall g dir (v# 3))
 
@@ -41,7 +44,7 @@ theorem erfcRowIR_eval (f : Bool) (T : List (BitVec 64)) (g : Fn1D) (cold dir : 
     (erfcRowIR f T g cold dir).eval (.cons x .nil) = erfcRowF f T g.run x := by
   unfold erfcRowF
   refine erfcHeadIR_eval f rcLo rcP T ?_ rfl
-  rw [let_eval, let_eval]
+  rw [note_eval, let_eval, let_eval]
   exact ite_eval (rowAccIR_eval f _ _ _ _ _) rfl rfl
 
 end Mathri.Erfc

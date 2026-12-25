@@ -47,24 +47,27 @@ noncomputable def erfcP5F (f : Bool) (T : List (BitVec 64)) (x : Binary64) : Bin
 /-- The program. -/
 def erfcP5Fn (f : Bool) (T : List (BitVec 64)) (name : String) : Fn1D :=
   ⟨name,
+    .note (.rem "ux = bits of x, ax = bits of |x|, m = all ones for x < 0. The cells hold 2^-30 <= \
+          |x|, -125/32 < x < 191/64.") <|
     .let_ "ux" (.bits64 (v# 0)) <|
     .let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
     .let_ "m" (.isub (.word 0#64) (.shr (v# 1) 63)) <|
     -- [m, ax, ux, x]
     .ite (.expect (.ult (.isub (v# 1) (.word (BitVec.ofNat 64 rtLo)))
         (.iadd (.word (BitVec.ofNat 64 r5P)) (.and (v# 0) (.word (BitVec.ofNat 64 r5D))))) true)
-      (.let_ "" (.add64 (v# 3) (.f64 (mag64W 5))) <|
-       .let_ "" (.trunc (.isub (.bits64 (v# 0)) (.word (BitVec.ofNat 64 (mag64W 5 - 125))))) <|
-       .let_ "" (.sub64 (v# 5) (.sub64 (v# 1) (.f64 (mag64W 5)))) (estIR f T))
+      (.note (.rem "s = x + 1.5*2^47 holds 32*x, rounded, in its low bits: the cell i; h = x - center, exact.") <|
+       .let_ "s" (.add64 (v# 3) (.f64 (mag64W 5))) <|
+       .let_ "i" (.trunc (.isub (.bits64 (v# 0)) (.word (BitVec.ofNat 64 (mag64W 5 - 125))))) <|
+       .let_ "h" (.sub64 (v# 5) (.sub64 (v# 1) (.f64 (mag64W 5)))) (estIR f T))
       erfcTail5IR⟩
 
 theorem erfcP5Fn_run (f : Bool) (T : List (BitVec 64)) (name : String) (x : Binary64) :
     (erfcP5Fn f T name).run x = erfcP5F f T x := by
-  change (Exp.let_ _ _ _).evalP rwPool (Env.cons (t := .f64) x .nil) = _
-  rw [let_eval, let_eval, let_eval]
+  change (Exp.note _ (Exp.let_ _ _ _)).evalP rwPool (Env.cons (t := .f64) x .nil) = _
+  rw [note_eval, let_eval, let_eval, let_eval]
   refine ite_eval (P := (absW x - BitVec.ofNat 64 rtLo).toNat <
     (BitVec.ofNat 64 r5P + (rcM x &&& BitVec.ofNat 64 r5D)).toNat) rfl ?_ (erfcTail5IR_eval x)
-  rw [let_eval, let_eval, let_eval]
+  rw [note_eval, let_eval, let_eval, let_eval]
   exact estIR_evalP f T rwPool _ _ _
 
 /-- The range, on the word. -/

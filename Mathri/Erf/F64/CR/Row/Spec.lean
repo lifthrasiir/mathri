@@ -121,9 +121,12 @@ variable {Γ : List Ty} {t : Ty} {ρ : Env Γ}
 
 theorem noFail_let {nm : String} {s : Ty} {e : Exp Γ s} {b : Exp (s :: Γ) t}
     (he : e.hasFail = false) (hb : ∀ v, b.failsP rwPool (.cons v ρ) = false) :
-    (Exp.let_ "" nm e b).failsP rwPool ρ = false := by
+    (Exp.let_ nm e b).failsP rwPool ρ = false := by
   show (e.failsP rwPool ρ || b.failsP rwPool _) = false
   rw [Exp.failsP_of_hasFail rwPool e he, hb]; rfl
+
+theorem noFail_note {n : Note} {e : Exp Γ t} (he : e.failsP rwPool ρ = false) :
+    (Exp.note n e).failsP rwPool ρ = false := he
 
 theorem noFail_unpack {nms : List String} {ts : List Ty} {e : Exp Γ (.tup ts)}
     {b : Exp (ts.reverseAux Γ) t}
@@ -155,10 +158,11 @@ theorem erfRowFn_noFail (f : Bool) (T : List (BitVec 64)) (cold dir : String) {g
     (hg : ∀ x, g.fails x = false) (x : Binary64) : (erfRowFn f T cold dir g name).fails x = false := by
   unfold Fn1D.fails erfRowFn rowRn erfRowIR
   refine noFail_ite rfl ?_ (noFail_dir hg _ rfl)
-  refine noFail_let rfl fun _ => noFail_let rfl fun _ => noFail_ite rfl ?_ (noFail_dir hg _ rfl)
-  refine noFail_let rfl fun _ => noFail_let rfl fun _ => noFail_let rfl fun _ =>
+  refine noFail_note <| noFail_let rfl fun _ => noFail_let rfl fun _ => noFail_ite rfl ?_ (noFail_dir hg _ rfl)
+  refine noFail_let rfl fun _ => noFail_note <| noFail_let rfl fun _ => noFail_let rfl fun _ =>
     noFail_let rfl fun _ => noFail_let rfl fun _ => noFail_let rfl fun _ => ?_
-  refine noFail_unpack (by cases f <;> rfl) fun _ => noFail_let rfl fun _ => noFail_let rfl fun _ => ?_
+  refine noFail_unpack (by cases f <;> rfl) fun _ => noFail_note <| noFail_let rfl fun _ =>
+    noFail_let rfl fun _ => ?_
   exact noFail_ite (by cases f <;> rfl) (Exp.failsP_of_hasFail _ _ rfl _) (noFail_cold hg _ rfl)
 
 end Mathri.Erf

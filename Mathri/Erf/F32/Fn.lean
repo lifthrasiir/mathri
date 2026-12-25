@@ -123,7 +123,7 @@ def erfKerIR {Γ : List Ty} (W : ErfWords) : Exp (.u32 :: Γ) .f64 :=
     (.let_ "w" (.mul64 (v# 0) (v# 0)) (.mul64 (v# 1) (hornerIR (v# 0) W.Q)))
     -- i: [i, za, ax, …]
     (.note (.rem "\nElse the cell i = floor(16*|x|) - 7, taken from the bits of ax") <|
-     .let_ "i" (.let_ "" (v# 1) erfIdxIR) <|
+     .let_ "i" (.let_ "ax" (v# 1) erfIdxIR) <|
       -- h: [h, i, za, ax, …]
       .note (.rem
           "h = za - center of the cell i (exact), then the cell's polynomial of degree 7") <|

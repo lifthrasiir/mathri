@@ -195,7 +195,7 @@ def c64CellIR (W : C64Words) : Exp (.u64 :: Γ) (.tup [.f64, .f64]) :=
   -- c1h: [c1h, c0l, c0h, z, i, …]
   .let_ "c1h" (.ofBits64 (.table "" (W.T.getD 2 []) (v# 3))) <|
   -- z: [z, c1h, c0l, c0h, z, i, …]
-  .let_ "" (v# 3) <|
+  .let_ "z" (v# 3) <|
   -- r: [r, z, c1h, c0l, c0h, z, i, …]
   .let_ "r" (.add64 (.ofBits64 (.table "" (W.T.getD 3 []) (v# 5)))
     (.mul64 (v# 0) (hornerTIR (v# 0) (v# 5) (W.T.drop 4))))
@@ -203,7 +203,7 @@ def c64CellIR (W : C64Words) : Exp (.u64 :: Γ) (.tup [.f64, .f64]) :=
 
 /-- The last step of the big path, in the context `[f1, K, L, S, …]`. -/
 def c64BigFinIR (dir : Bool) : Exp (.f64 :: .u64 :: .f64 :: .f64 :: Γ) .f64 :=
-  .mul64 (.mul64 (.let_ "" (v# 3) (.let_ "" (v# 3) (e64FinIR dir))) (v# 0)) (.f64 wM600)
+  .mul64 (.mul64 (.let_ "s" (v# 3) (.let_ "l" (v# 3) (e64FinIR dir))) (v# 0)) (.f64 wM600)
 
 /-- The big path, in the context `[ax, ux, x, …]`. -/
 def c64BigIR (dir : Bool) (W : C64Words) : Exp (.u64 :: .u64 :: .f64 :: Γ) .f64 :=
@@ -237,7 +237,7 @@ def c64BigIR (dir : Bool) (W : C64Words) : Exp (.u64 :: .u64 :: .f64 :: Γ) .f64
   -- u: [u, tl, th, j, w, z, n, kf, sh, Xl, Xh, xl, xh, ax, ux, x, …]
   .let_ "u" (.add64 (.mul64 (v# 1) (v# 3)) (.mul64 (v# 0) (.add64 (.f64 wOne64) (v# 3)))) <|
   -- [Pl, Ph, u, tl, th, j, w, z, n, …]
-  .unpack (names := ["Ph", "Pl"]) (.let_ "" (v# 13) (c64CellIR W)) <|
+  .unpack (names := ["Ph", "Pl"]) (.let_ "ax" (v# 13) (c64CellIR W)) <|
   -- P1: [P1, Pl, Ph, u, tl, th, …]
   .note (.rem "\n(th + u)*(Ph + Pl) as S + L, with P1 the upper half of Ph.") <|
   .let_ "P1" (NoFma.hiIR (v# 1) 26) <|

@@ -22,7 +22,7 @@ open Mathri.IR Mathri.F32 Mathri.Erf FloatLib.Floats FloatLib.Numerics
 
 /-- The program `g` as a function `name`, not a cold one: the SPMD versions run it on all lanes. -/
 def dirCall32 {Γ : List Ty} (g : Fn1) (name : String) (x : Exp Γ .f32) : Exp Γ .f32 :=
-  .call (ps := [.f32]) name .dontCare g.body (.tcons x .tnil)
+  .call (ps := [.f32]) (params := ["x"]) name .dontCare g.body (.tcons x .tnil)
 
 /-- The rows of `erfcf`, 4 words each: `p5` uses all of them, `p16` the first three. -/
 def erfcfW (N : ℕ) (T : List (BitVec 32)) : Row32 := ⟨250, N, 2, T, 6⟩

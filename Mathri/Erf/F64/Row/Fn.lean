@@ -47,16 +47,19 @@ def rwIR (T : List (BitVec 64)) (r : Exp Γ .u32) (n : ℕ) : Exp Γ .f64 :=
 /-- The kernel, on `[zs, z, r', r, …]`. -/
 def rowKerIR (f : Bool) (T : List (BitVec 64)) :
     Exp (.f64 :: .f64 :: .u32 :: .u32 :: Γ) (.tup [.f64, .f64]) :=
-  .let_ "" (rwIR T (v# 3) 0) <| .let_ "" (rwIR T (v# 4) 1) <| .let_ "" (rwIR T (v# 5) 2) <|
-  .let_ "" (rwIR T (v# 6) 3) <| .let_ "" (rwIR T (v# 7) 4) <| .let_ "" (rwIR T (v# 8) 5) <|
-  .let_ "" (rwIR T (v# 9) 6) <| .let_ "" (rwIR T (v# 10) 7) <| .let_ "" (rwIR T (v# 11) 8) <|
-  .let_ "" (rwIR T (v# 12) 9) <| .let_ "" (rwIR T (v# 12) 10) <| .let_ "" (rwIR T (v# 13) 11) <|
-  .let_ "" (v# 13) <| .let_ "" (v# 13) <|
+  .note (.rem
+      "The row: s + l = h0 + h1 + c1*zs + zs*z*(k0 + k1*z + ... + k7*z^7), c1 = c1h + c1l, \
+          the polynomial by Estrin's scheme, the products with zs with their errors.") <|
+  .let_ "c1h" (rwIR T (v# 3) 0) <| .let_ "c1l" (rwIR T (v# 4) 1) <| .let_ "k0" (rwIR T (v# 5) 2) <|
+  .let_ "k1" (rwIR T (v# 6) 3) <| .let_ "k2" (rwIR T (v# 7) 4) <| .let_ "k3" (rwIR T (v# 8) 5) <|
+  .let_ "k4" (rwIR T (v# 9) 6) <| .let_ "k5" (rwIR T (v# 10) 7) <| .let_ "k6" (rwIR T (v# 11) 8) <|
+  .let_ "k7" (rwIR T (v# 12) 9) <| .let_ "h0" (rwIR T (v# 12) 10) <| .let_ "h1" (rwIR T (v# 13) 11) <|
+  .let_ "z" (v# 13) <| .let_ "zs" (v# 13) <|
   if f then
     SL.compile (Γ := .f64 :: .f64 :: .u32 :: .u32 :: Γ) rowOps 14
       (.tcons (SL.varIR (SL.after rowOps 14) 5) (.tcons (SL.varIR (SL.after rowOps 14) 0) .tnil))
   else
-    .let_ "" (.mul64 (v# 0) (v# 13)) <| .let_ "" (dkPCall (v# 1) (v# 14) (v# 0)) <|
+    .let_ "p" (.mul64 (v# 0) (v# 13)) <| .let_ "pe" (dkPCall (v# 1) (v# 14) (v# 0)) <|
     SL.compile (Γ := .f64 :: .f64 :: .u32 :: .u32 :: Γ) rowOpsN 16
       (.tcons (SL.varIR (SL.after rowOpsN 16) 3) (.tcons (SL.varIR (SL.after rowOpsN 16) 0) .tnil))
 
@@ -91,11 +94,14 @@ theorem ite_eval {Γ : List Ty} {t : Ty} {c : Exp Γ .bool} {a b : Exp Γ t} {ρ
   rw [hc, ha, hb]
   by_cases h : P <;> simp [h]
 
-theorem unpack_eval {Γ : List Ty} {ts : List Ty} {t : Ty} (c : Exp Γ (.tup ts))
+theorem unpack_eval {nms : List String} {Γ : List Ty} {ts : List Ty} {t : Ty} (c : Exp Γ (.tup ts))
     (b : Exp (ts.reverseAux Γ) t) (ρ : Env Γ) :
-    (Exp.unpack c b).evalP rwPool ρ = b.evalP rwPool (Env.pushT (c.evalP rwPool ρ) ρ) := rfl
+    (Exp.unpack c b nms).evalP rwPool ρ = b.evalP rwPool (Env.pushT (c.evalP rwPool ρ) ρ) := rfl
 
-theorem let_eval {Γ : List Ty} {s t : Ty} (e : Exp Γ s) (b : Exp (s :: Γ) t) (ρ : Env Γ) :
-    (Exp.let_ "" e b).evalP rwPool ρ = b.evalP rwPool (.cons (e.evalP rwPool ρ) ρ) := rfl
+theorem let_eval {nm : String} {Γ : List Ty} {s t : Ty} (e : Exp Γ s) (b : Exp (s :: Γ) t) (ρ : Env Γ) :
+    (Exp.let_ nm e b).evalP rwPool ρ = b.evalP rwPool (.cons (e.evalP rwPool ρ) ρ) := rfl
+
+theorem note_eval {Γ : List Ty} {t : Ty} (n : Note) (e : Exp Γ t) (ρ : Env Γ) :
+    (Exp.note n e).evalP rwPool ρ = e.evalP rwPool ρ := rfl
 
 end Mathri.Erf

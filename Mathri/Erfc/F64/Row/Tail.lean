@@ -27,7 +27,7 @@ import Mathri.F64.Class
 import Mathri.F64.Scale
 import Mathri.F64.Word
 import Mathri.F64.Err
-import all Mathri.IR.Mode64
+import Mathri.IR.Mode
 
 @[expose] public section
 
@@ -74,13 +74,16 @@ set_option compiler.extract_closed false in
 /-- The big path on `x`, a function of its own: its constants are then loaded after the tests of the
 ranges, and `erfc_p0` and `erfc_p5` share it. -/
 def bigCall (x : Exp Γ .f64) : Exp Γ .f64 :=
-  .call (ps := [.f64]) "erfc_big" .dontCare
-    (.let_ "" (.bits64 (v# 0)) <| .let_ "" (.and (v# 0) (.word 0x7fffffffffffffff#64)) <| c64BigIR false words)
+  .call (ps := [.f64]) (params := ["x"]) "erfc_big" .dontCare
+    (.let_ "ux" (.bits64 (v# 0)) <| .let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64)) <| c64BigIR false words)
     (.tcons x .tnil)
 
 /-- `erfcEdge` on `[m, ax, ux, x]`. -/
 def erfcEdgeIR : Exp (.u64 :: .u64 :: .u64 :: .f64 :: Γ) .f64 :=
-  .let_ "" (.sub64 (.f64 wOne64) (.mul64
+  .note (.rem
+      "x >= 27.25: +0. x <= -95/16: 2. |x| < 2^-30 and NaN: 1 - x*(2/sqrt(pi)); x is 0 in \
+          the product where that is not the result, so that it cannot overflow.") <|
+  .let_ "y" (.sub64 (.f64 wOne64) (.mul64
     (.ite (.ult (.isub (v# 1) (.word (BitVec.ofNat 64 rtLo))) (.word (BitVec.ofNat 64 (0x7ff0000000000001 - rtLo))))
       (.f64 0) (v# 3)) (.f64 wC1H))) <|
   .ite (.ult (.isub (v# 3) (.word (BitVec.ofNat 64 wZero))) (.word (BitVec.ofNat 64 (0x7ff0000000000001 - wZero))))
@@ -97,7 +100,8 @@ def erfcTail0IR : Exp [.u64, .u64, .u64, .f64] .f64 :=
 def erfcTail5IR : Exp [.u64, .u64, .u64, .f64] .f64 :=
   .ite (.ult (.isub (v# 1) (.word (BitVec.ofNat 64 w716)))
       (.isub (.word (BitVec.ofNat 64 (wZero - w716))) (.and (v# 0) (.word (BitVec.ofNat 64 rtD)))))
-    (.let_ "" (bigCall (.ofBits64 (v# 1))) <|
+    (.note (.rem "v ~ erfc|x|; erfc(x) = 2 - erfc|x| for x < 0.") <|
+     .let_ "v" (bigCall (.ofBits64 (v# 1))) <|
       .ite (.ult (v# 3) (.word 0x8000000000000000#64)) (v# 0) (.sub64 (.f64 wTwo) (v# 0)))
     erfcEdgeIR
 
@@ -114,13 +118,13 @@ private theorem mask_hs (x : Binary64) :
 private theorem big_evalP {Γ : List Ty} (ax ux : BitVec 64) (x : Binary64) (ρ : Env Γ) :
     (c64BigIR false words).evalP rwPool (.cons ax (.cons ux (.cons x ρ))) =
       c64BigF false .nearest words x ax :=
-  (Exp.evalM_nearest' _ _ _).symm.trans (c64BigIR_evalM false .nearest rwPool words ax ux x ρ)
+  (Exp.evalM_nearest _ _ _).symm.trans (c64BigIR_evalM false .nearest rwPool words ax ux x ρ)
 
 theorem erfcEdgeIR_eval (x : Binary64) :
     (erfcEdgeIR (Γ := [])).evalP rwPool (.cons (rcM x) (.cons (absW x) (.cons (bits64 x) (.cons x .nil)))) =
       erfcEdge x := by
   unfold erfcEdgeIR
-  rw [let_eval]
+  rw [note_eval, let_eval]
   exact ite_eval rfl rfl (ite_eval rfl rfl (congrArg (f64w wOne64 - · * f64w wC1H)
     (ite_eval (P := (absW x - BitVec.ofNat 64 rtLo).toNat < 0x7ff0000000000001 - rtLo) rfl rfl rfl)))
 
@@ -133,7 +137,7 @@ theorem erfcTail5IR_eval (x : Binary64) :
     erfcTail5IR.evalP rwPool (.cons (rcM x) (.cons (absW x) (.cons (bits64 x) (.cons x .nil)))) =
       erfcTail5 x := by
   refine ite_eval rfl ?_ (erfcEdgeIR_eval x)
-  rw [let_eval]
+  rw [note_eval, let_eval]
   refine ite_eval (mask_hs x) ?_ ?_
   · exact big_evalP _ _ _ _
   · exact congrArg (f64w wTwo - ·) (big_evalP _ _ _ _)
