@@ -943,6 +943,8 @@ public import Mathri.Atanpi.F64.PnMul
 public import Mathri.Atanpi.F64.PnShell
 public import Mathri.Atanpi.F64.TinyCell
 public import Mathri.Atanpi.F64.TinySpec
+public import Mathri.Atanpi.F64.TnFn
+public import Mathri.Atanpi.F64.TnSpec
 public import Mathri.Atanpi.F64.Ziv
 public import Mathri.Atanpi.F64.ArcFn
 public import Mathri.Atanpi.F64.ArcKer
