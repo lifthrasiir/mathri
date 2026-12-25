@@ -2,7 +2,7 @@
 
 ## Timings
 
-On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ). A cell with one timing is of a program that uses no FMA, or that was timed with FMA only. The `_cr` cells with FMA are of the program that `mathri_erff_cr_all` runs now, before the present `mathri_erff_cr` ([below](#the-cells-of-_cr-with-fma)), which has not been measured on the M4.
+On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ). A cell with one timing is of a program that uses no FMA, or that was timed with FMA only. In round-to-nearest only the `_cr` cells with FMA are of the present programs; the other cells were measured before the programs on tables of rows ([below](#the-cells-of-_cr)) and their FMA-free forms.
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
@@ -53,19 +53,19 @@ From `0x1.f64p1 = 2009/512` on, `1 - 2^-25 < erf |x| < 1` (`Mathri.Erf.erf_big32
 
 The `p0` program has no FMA. With FMA, `mathri_erff_cr` runs `Mathri.Erf.F32.CR.GenFma`, the same program with Horner's scheme one `fma` per step, in the small path and in the cells (`Mathri.Exp10m1.hornerFM`, `Mathri/Erf/F32/FmaFn.lean`). An FMA step stays within the bound of the two-rounding step (`hornerFM_err`), so the certificates, the exceptions and the axiom `Mathri.TMD.erff_cell` are those of the FMA-free `Gen`, and the variant is correctly rounded in every mode as well (`GenFma.spec`). There is no product to split (`za·za` and `x - c` are exact): the gain is the contraction alone.
 
-## The cells of `_cr` with FMA
+## The cells of `_cr`
 
-With FMA, `mathri_erff_cr` in round-to-nearest is one table row and one polynomial, for every `|x| < 3.90625` of either sign (`Mathri.Erf.F32.CR.Estrin.Gen`, written by [`tools/gen_erff_estrin.py`](../tools/gen_erff_estrin.py)):
+`mathri_erff_cr` in round-to-nearest is one table row and one polynomial, for every `|x| < 3.90625` of either sign (`Mathri.Erf.F32.CR.Estrin.Gen` with FMA, `Estrin.NoFma` without; written by [`tools/gen_erff_estrin.py`](../tools/gen_erff_estrin.py)):
 
     s = x + 1.5·2^19,  i = word(s) - (word(1.5·2^19) - 62)      the cell centred on (i - 62)/16, i < 125
     h = x - (s - 1.5·2^19)                                      exact, |h| ≤ 1/32
-    (float)(c0 + c1·h + … + c7·h^7)                             Estrin's scheme with FMA
+    (float)(c0 + c1·h + … + c7·h^7)                             Estrin's scheme
 
-The table has 125 rows of 8 words. The one comparison `i < 125` also sends NaN, `±∞` and the large inputs away. They, and every input in the other rounding modes, go to the function `erff_cr_shell`: `±(1 - 2^-40)` rounded for `|x| ≥ 2009/512` (`Mathri.Erf.erffShellFn`), and elsewhere the program of the section above (`erff_cr_slow`; the work version `mathri_erff_cr_all`). The FMA-free build keeps that program alone.
+The table has 125 rows of 8 words. The one comparison `i < 125` also sends NaN, `±∞` and the large inputs away. They, and every input in the other rounding modes, go to the function `erff_cr_shell`: `±(1 - 2^-40)` rounded for `|x| ≥ 2009/512` (`Mathri.Erf.erffShellFn`), and elsewhere the program of the section above (`erff_cr_slow`; with FMA, the work version `mathri_erff_cr_all`). Without FMA each `fma` of the scheme is a product and a sum. One bound of two roundings holds for both forms (`Mathri.Erf.Tr.bnd2`, `Mathri.Erf.fmaF_rn`), so one set of certificates serves the two programs.
 
 There is no list of exceptions and no new axiom. The kernel is within `2^-50` of `erf x`, relative, inside the margin of `Mathri.TMD.erff_cell`; the inputs which that axiom lists are run one by one by the kernel of Lean, and give what the program above gives. Around `0` the row is odd but for terms of `2^-1000` that keep the sign of `-0`, and its bound is relative down to the least subnormal (`Row0`).
 
-The proof is in [`Mathri/Erf/F32/CR/Estrin/`](../Mathri/Erf/F32/CR/Estrin): `Fn` (the program), `Check` and `Spec` (a cell, and correct rounding from the checks), and the certificates `Cert/Cells<k>`. A certificate bounds the rounding errors of the scheme on the cell (`Mathri.Erf.Tr.bnd`, [`Mathri/Erf/Estrin.lean`](../Mathri/Erf/Estrin.lean)) and the distance of its polynomial to a Taylor polynomial of `erf` by the sum of the Chebyshev coefficients of the difference, in integers ([`Mathri/Erf/ChebBnd.lean`](../Mathri/Erf/ChebBnd.lean)). `erfcf` shares all of it ([erfcf.md](erfcf.md#the-cells-of-_cr-with-fma)).
+The proof is in [`Mathri/Erf/F32/CR/Estrin/`](../Mathri/Erf/F32/CR/Estrin): `Fn` (the program), `Check` and `Spec` (a cell, and correct rounding from the checks), and the certificates `Cert/Cells<k>`. A certificate bounds the rounding errors of the scheme on the cell (`Mathri.Erf.Tr.bnd2`, [`Mathri/Erf/EstrinF.lean`](../Mathri/Erf/EstrinF.lean)) and the distance of its polynomial to a Taylor polynomial of `erf` by the sum of the Chebyshev coefficients of the difference, in integers ([`Mathri/Erf/ChebBnd.lean`](../Mathri/Erf/ChebBnd.lean)). `erfcf` shares all of it ([erfcf.md](erfcf.md#the-cells-of-_cr)).
 
 Its effect, on a cloud virtual machine with an Intel Xeon at 2.1 GHz (AVX-512; clang 18.1.3, `-O3 -march=native`), not comparable with the M4 timings above. In ticks of the time stamp counter, as the machine gives no cycle counter; round-to-nearest, `|x| ≤ π/2`, latency / throughput. Each cell is the minimum of ten runs, five in each of two link orders. The latencies vary by up to 19% between runs; three to five of the ten throughputs of each program were between 1.15 and 2.03 times the minimum. The new program was timed as printed from Lean, before `c/` had it.
 
@@ -77,36 +77,21 @@ The SPMD versions run the program for every input alone: near `0`, where half th
 
 The printed C agrees with CORE-MATH on all 2<sup>32</sup> inputs in round-to-nearest.
 
-## `_p2`, `_p16` and `_in` with FMA
+## `_p2`, `_p16` and `_in`
 
-With FMA, `mathri_erff_p2` and `mathri_erff_p16` (`Mathri.Erf.F32.P2.Row.Gen`, `P16.Row.Gen`, written by [`tools/gen_erf_row32.py`](../tools/gen_erf_row32.py)) read the cell as `_cr` does, but compute in binary32:
+`mathri_erff_p2` and `mathri_erff_p16` (`Mathri.Erf.F32.P2.Row.Gen` and `P16.Row.Gen` with FMA, `Row.NoFma` without; written by [`tools/gen_erf_row32.py`](../tools/gen_erf_row32.py)) read the cell as `_cr` does, but compute in binary32:
 
     s = x + 1.5·2^19,  i = word(s) - (word(1.5·2^19) - 62)      the cell centred on (i - 62)/16, i < 125
     h = x - (s - 1.5·2^19)                                      exact, |h| ≤ 1/32
-    p2:   ((c3·h + c2)·h + c1)·h + c0                           three FMAs
+    p2:   ((c3·h + c2)·h + c1)·h + c0                           three products and sums, FMAs where there are
     p16:  c1·h + c0                                             on the same table
     otherwise ±1, or x for NaN
 
-The table has 125 rows of 4 binary32 words for both signs of `x`: no absolute value, no sign to put back. The row at zero is `-0, c1, -2^-100, c3`: its signs give `±0` at `±0`, and it is accurate relative to `x` down to the least subnormal (`Mathri.Erf.cub0_spec`). A certificate (`Mathri.Erf.cell32OK`) adds the rounding errors of the scheme in binary32 (`Mathri.Erf.Tr.bnd32`) to the distance of its polynomial to a Taylor polynomial of `erf`, on 1 to 64 pieces of the cell. There is no axiom. Outside round-to-nearest both run `mathri_erff_cr`, as before.
+The table has 125 rows of 4 binary32 words for both signs of `x`: no absolute value, no sign to put back. The row at zero is `-0, c1, -2^-100, c3`: its signs give `±0` at `±0`, and it is accurate relative to `x` down to the least subnormal (`Mathri.Erf.cub0_spec`). A certificate (`Mathri.Erf.cell32OK`) adds the rounding errors of the scheme in binary32, with FMA or without (`Mathri.Erf.Tr.bnd32`), to the distance of its polynomial to a Taylor polynomial of `erf`, on up to 4 pieces of the cell, and compares the sum with the ulp of `erf` there (`Mathri.Erf.up2`). There is no axiom. The programs are proved in round-to-nearest only; outside it both run `mathri_erff_cr` (`Mathri.Erf.F32.CR.Any`, within one ulp in every mode; `Mathri.Erf.altErff`, `Mathri.Registry.altModes32`).
 
 `mathri_erff_in` (`Mathri.Erf.F32.IN.Row.Gen`) takes the binary64 kernel value `y` of `_cr` in round-to-nearest, for `2^-124 ≤ |x| < 125/32`, and the neighbour test of binary32 ([optimizing.md](optimizing.md)): `lo = (float)(y - w)`, `hi = (float)(y + w)`. What passes is proved without an axiom. From `2009/512` on the ends are constants (`Mathri.Erf.erffInShellFn`); what fails the test (2^-22 of the inputs), the other inputs and the other modes take the interval program [below](#interval-version), `mathri_erff_in_full`.
 
 Horner's scheme needs no `h²` alone: for the tiny inputs `h²` is subnormal, which costs an x86 processor a microcode assist.
-
-## The `pN` programs without FMA
-
-Without FMA, `mathri_erff_p2` and `mathri_erff_p16` evaluate `erf |x|` in binary32 arithmetic (`Mathri/Erf/F32/PnFn.lean`), on `a = |x|`:
-
-    a < 0x1.f64p1:  j = ⌊8a + 1/2⌋            0 below 1/16, else from the word: ((mantissa + 2^23) >> (146 - exponent) + 1) >> 1
-                    h = a - j/8               exact, |h| ≤ 1/16
-                    y = a·G_j(h)              G_j of degree 4 (p2) or 1 (p16), Horner's scheme, coefficients binary32
-    a ≥ 0x1.f64p1:  y = 1                     erf a > 1 - 2^-25
-
-The 32 cells have a table of 32 words per coefficient and a table of the centers `j/8`. In cell 0 only the even coefficients are nonzero (`G_0(h) = Q(h²)`). The polynomials are Chebyshev interpolants of `erf(j/8 + h)/(j/8 + h)` with each coefficient rounded to binary32, from [`tools/gen_erff_pn.py`](../tools/gen_erff_pn.py) (`Mathri/Erf/F32/P2/Data.lean`, `P16/Data.lean`): `p2` needs degree 4 (error `2^-24` relatively: 0.93 for the polynomial, about 3.1 with the roundings), degree 3 gives `p4`, degree 2 `p9`, degree 1 `p16`; `p4` and `p9` do not beat their neighbour by 10% and are not shipped.
-
-Each cell is proved by `Mathri.Erf.PCell.spec` (`Mathri/Erf/F32/PnCell.lean`): `|fl(a·ĝ) - erf a| ≤ ρ·erf a + η` from the bound of the polynomial (a certificate on rationals, `decide +kernel`, `Cert/Cells<k>.lean`, as for `cr`; the cells at `j ≥ 1` on `2^s` pieces of `[-1/16, 1/16]` about their centers (`Mathri.Real.abs_sub_erf_le_cellErr`), cell 0 by `abs_sub_erf_div_le`), from the error of Horner's scheme in binary32 (`Mathri/Erf/F32/PnHorner.lean`) and from the rounding of the product. `PnSpec.lean` turns it into `ErfSpec32 _ p` (`ρ·2^24 + 1/2 ≤ 2^p`) with the index (`PnIdx.lean`: `j ≤ 31`, `|a - j/8| ≤ 1/16`, `h` exact), the tail and the ends. There is no axiom.
-
-The programs are proved in round-to-nearest only. Outside it they run `mathri_erff_cr` (`Mathri.Erf.F32.CR.Any`, within one ulp in every mode; faster there than `p0`): `Mathri.Erf.altErff`, `Mathri.Registry.altModes32`.
 
 ## The `p0` program
 
