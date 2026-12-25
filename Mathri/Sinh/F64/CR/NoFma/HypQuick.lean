@@ -53,6 +53,7 @@ def nfCoshF (T : List (BitVec 64)) (x z : Binary64) : Binary64 :=
 /-- The test and the result, after the kernel. -/
 def nfEndIR (sinh : Bool) (slow : Fn1D) (slowName : String) : Exp WideCtx .f64 :=
   -- g: [g, l, h, S, …, a, x]
+  .note (.rem "rounding test on h + l, half width g; else the slow path") <|
   .let_ "g" (.mul64 (v# 2) (.f64 (wGW false)))
     (.ite (.eq (.bits64 (.add64 (v# 2) (.sub64 (v# 1) (v# 0))))
         (.bits64 (.add64 (v# 2) (.add64 (v# 1) (v# 0)))))
@@ -63,13 +64,13 @@ def nfEndIR (sinh : Bool) (slow : Fn1D) (slowName : String) : Exp WideCtx .f64 :
 /-- `sinh`. -/
 def nfSinhQFn (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String) : Fn1D :=
   ⟨name, quickShellIR wQuickLoS wWideHi
-    (.let_ "" (absIR64 (v# 0)) (wideKerNIR true T (nfEndIR true slow slowName)))
+    (.let_ "a" (absIR64 (v# 0)) (wideKerNIR true T (nfEndIR true slow slowName)))
     (slow.far slowName (v# 0))⟩
 
 /-- `cosh`. -/
 def nfCoshQFn (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String) : Fn1D :=
   ⟨name, quickShellIR wQuickLoC wWideHi
-    (.let_ "" (absIR64 (v# 0)) (wideKerNIR false T (nfEndIR false slow slowName)))
+    (.let_ "a" (absIR64 (v# 0)) (wideKerNIR false T (nfEndIR false slow slowName)))
     (slow.far slowName (v# 0))⟩
 
 theorem nfSinhQFn_run (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String) (x : Binary64) :

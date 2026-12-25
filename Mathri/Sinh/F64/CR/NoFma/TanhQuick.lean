@@ -48,7 +48,8 @@ def tqNFn (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String) : Fn1D :
     -- y: [y, Ts, l, …, x]
     (.let_ "y" (.add64 (v# 0) (v# 1))
     -- d: [d, y, Ts, l, …, x]
-    (.let_ "d" (.add64 (.sub64 (v# 1) (v# 0)) (v# 2))
+    (.note (.rem "rounding test: d = error of y (exact), E the error bound; else the slow path") <|
+    .let_ "d" (.add64 (.sub64 (v# 1) (v# 0)) (v# 2))
     -- E: [E, d, y, Ts, l, …, x]
     (.let_ "E" (.add64 (.mul64 (tqAbsIR (v# 3)) (.f64 tqNWE)) (tqHIR false (v# 17)))
     -- ay: [ay, E, d, y, Ts, l, …, x]

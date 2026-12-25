@@ -42,6 +42,7 @@ abbrev WideCtx : List Ty := [.f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .f6
 def wideKerIR (sinh : Bool) (T : List (BitVec 64)) {τ : Ty} (k : Exp WideCtx τ) :
     Exp [.f64, .f64] τ :=
   -- s: [s, a, x]
+  .note (.rem "e^a/2 and e^-a/2 from one reduction a = k log2/512 + r") <|
   .let_ "s" (.fma64 (v# 0) (.f64 wQInv) (.f64 wQSHb))
   -- k: [k, s, a, x]
   (.let_ "k" (.sub64 (v# 0) (.f64 wQSHb))
@@ -51,10 +52,12 @@ def wideKerIR (sinh : Bool) (T : List (BitVec 64)) {τ : Ty} (k : Exp WideCtx τ
   (.let_ "v" (.bits64 (v# 2))
     (quickTabIR T
     -- u: [u, lp, tp, i, v, r, k, s, a, x]
-    (.let_ "u" (.isub (.word 0xfffffffffffffc00#64) (v# 3))
+    (.note (.rem "v ends in n - 512, u = -1024 - v in -n - 512: tp, tm = 2^(+-n/512)/2") <|
+    .let_ "u" (.isub (.word 0xfffffffffffffc00#64) (v# 3))
       (quickTabIR T
       -- r2: [r2, lm, tm, i', u, lp, tp, i, v, r, k, s, a, x]
-      (.let_ "r2" (.mul64 (v# 8) (v# 8))
+      (.note (.rem "e^(+-r) - 1 = r^2 (e +- o) +- r: even part e, odd part o") <|
+      .let_ "r2" (.mul64 (v# 8) (v# 8))
       -- e: [e, r2, lm, tm, i', u, lp, tp, i, v, r, k, s, a, x]
       (.let_ "e" (.fma64 (v# 0) (.f64 wQC4) (.f64 wQC2))
       -- o: [o, e, r2, lm, tm, i', u, lp, tp, i, v, r, k, s, a, x]
@@ -65,7 +68,8 @@ def wideKerIR (sinh : Bool) (T : List (BitVec 64)) {τ : Ty} (k : Exp WideCtx τ
       (.let_ "qm" (.fma64 (v# 3) (.sub64 (v# 2) (v# 1))
           (.sub64 (.fma64 (.neg64 (v# 4)) (v# 12) (v# 4)) (v# 12)))
       -- S: [S, qm, qp, o, e, r2, lm, tm, i', u, lp, tp, i, v, r, k, s, a, x]
-      (.let_ "S" (.add64 (v# 10) (v# 6))
+      (.note (.rem "h + l: (tp + tp qp) - (tm + tm qm) for sinh, the sum of the two for cosh") <|
+      .let_ "S" (.add64 (v# 10) (v# 6))
       -- h: [h, S, qm, qp, o, e, r2, lm, tm, i', u, lp, tp, i, v, r, k, s, a, x]
       (.let_ "h" (if sinh then .sub64 (v# 11) (v# 7) else (v# 0))
       -- l: [l, h, S, qm, qp, o, e, r2, lm, tm, i', u, lp, tp, i, v, r, k, s, a, x]

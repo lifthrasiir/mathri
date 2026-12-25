@@ -51,15 +51,17 @@ def sgnCF (c : BitVec 64) (x : Binary64) : Binary64 :=
 /-- `x` below `2^-27`, `±1` from 20, `slow` on `±∞` and NaN. -/
 def tanhTailFn (slow : Fn1D) (slowName name : String) : Fn1D :=
   ⟨name, .ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word wSmallLo))
-    (.flag .underflow (v# 0) (v# 0))
+    (.note (.rem "tanh x rounds to x below 2^-27 and to +-1 from 20 on") <| .flag .underflow (v# 0) (v# 0))
     (quickShellIR wWideHiT wInfT (sgnCIR 0x3ff0000000000000#64) (slow.far slowName (v# 0)))⟩
 
 /-- The same for the interval program. -/
 def tanhTailInFn (slow : Fn1DI) (slowName name : String) : Fn1DI :=
   ⟨name, .ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word wSmallLo))
-    (.let_ "" (v# 0) (.let_ "" (.bits64 (.neg64 (v# 0))) endsSIR))
+    (.note (.rem "|x| < 2^-27: tanh x lies just inside x") <|
+      .let_ "c" (v# 0) (.let_ "e" (.bits64 (.neg64 (v# 0))) endsSIR))
     (quickShellIR wWideHiT wInfT
-      (.let_ "" (sgnCIR 0x3fefffffffffffff#64) (.let_ "" (.bits64 (v# 0)) endsSIR))
+      (.note (.rem "|x| >= 20: between 1 - 2^-53 and 1, with the sign of x") <|
+      .let_ "c" (sgnCIR 0x3fefffffffffffff#64) (.let_ "e" (.bits64 (v# 0)) endsSIR))
       (slow.far slowName (v# 0)))⟩
 
 theorem tanhTailFn_run (slow : Fn1D) (slowName name : String) (x : Binary64) :

@@ -146,7 +146,7 @@ theorem shInFastIR_dk {kerIR : Ker64IR} {ker : Ker64} (hk : kerIR.Eval ker) :
 `S` below the word `cut` and `B` above. -/
 def accIR2 (hard : List (ℕ × ℕ)) (cut : BitVec 64) (S B : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) :
     Exp [.u64, .f64, .f64, .u64, .u64, .f64] .f64 :=
-  .let_ "" (.var .zero) (excIR (.word 0#64) hard (.ite (.ult (.var .zero) (.word cut)) (S _) (B _)))
+  .let_ "w" (.var .zero) (excIR (.word 0#64) hard (.ite (.ult (.var .zero) (.word cut)) (S _) (B _)))
 
 /-- The accurate paths of `sinh_in`: the exceptions, then `sinh_accurate_small_in` below `1/16`
 and `sinh_accurate_in` above. -/
@@ -155,7 +155,8 @@ def shInAccIR (I : ℕ) (D : A64Data) : Exp [.u64, .f64, .f64, .u64, .u64, .f64]
 
 /-- `sinh` on `|x| < 2^-26`: `endsSF(x, ux)`. -/
 def shInTinyIR : Exp [.u64, .u64, .f64] (.tup [.f64, .f64]) :=
-  .let_ "" (.var (.succ (.succ .zero))) (.let_ "" (.var (.succ (.succ .zero))) endsSIR)
+  .note (.rem "|x| < 2^-26: sinh x lies just beyond x, away from 0") <|
+  .let_ "c" (.var (.succ (.succ .zero))) (.let_ "e" (.var (.succ (.succ .zero))) endsSIR)
 
 /-- `sinh(±∞) = ±∞`. -/
 def shInInfIR : Exp [.u64, .u64, .f64] (.tup [.f64, .f64]) :=

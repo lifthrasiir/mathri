@@ -114,7 +114,7 @@ def chaIR (E : E64eWords) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
       withKer E
   (.ite (.lt64 (.f64 wT22) (v# 3))
     (.note (.rem "a > 22: e^-a is negligible, cosh a = e^a/2.") <|
-     .mul64 (scaleIR (.let_ "" (v# 2) (.let_ "" (v# 2) fixIR)) (v# 0)) (.f64 wHalfC))
+     .mul64 (scaleIR (.let_ "h" (v# 2) (.let_ "l" (v# 2) fixIR)) (v# 0)) (.f64 wHalfC))
   -- na: [na, sb, fl, th, a, …]
   (.note (.rem "\nElse the kernel again, on -a, for e^-a.") <|
       .let_ "na" (.neg64 (v# 3))
@@ -132,7 +132,7 @@ def chaIR (E : E64eWords) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   (.let_ "e" (.add64 (.sub64 (v# 9) (v# 0)) (v# 1))
   -- l: [l, e, h, N, D, sb2, fl2, th2, na, sb, fl, th, …]
   (.let_ "l" (.add64 (.fma64 (v# 5) (v# 3) (v# 9)) (v# 0))
-    (.mul64 (scaleIR (.let_ "" (v# 2) (.let_ "" (v# 1) fixIR)) (v# 9)) (.f64 wHalfC))))))))))))))
+    (.mul64 (scaleIR (.let_ "hh" (v# 2) (.let_ "ll" (v# 1) fixIR)) (v# 9)) (.f64 wHalfC))))))))))))))
 
 /-- The program, named `name`. -/
 def chaFn (E : E64eWords) (name : String) : Fn1D := ⟨name, chaIR E⟩

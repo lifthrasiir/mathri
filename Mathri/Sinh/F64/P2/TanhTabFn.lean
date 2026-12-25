@@ -45,7 +45,8 @@ def t2F (T : List (BitVec 64)) (x : Binary64) : Binary64 :=
 def tanhP2TabFn (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String) : Fn1D :=
   ⟨name, quickShellIR wQuickLoT wWideHiT
     -- i: [i, x]
-    (.let_ "i" (.shl (.isub (.shr (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) 47)
+    (.note (.rem "tanh c = T and 1 - tanh^2 c = A at the midpoint c of the interval of |x|, row i") <|
+    .let_ "i" (.shl (.isub (.shr (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) 47)
         (.word 0x7f60#64)) 2)
     -- Ts: [Ts, i, x]
     (.let_ "Ts" (tqSgnIR (.ofBits64 (.table "" T (.trunc (.iadd (v# 0) (.word 0#64)))))
@@ -53,7 +54,8 @@ def tanhP2TabFn (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String) : 
     -- A: [A, Ts, i, x]
     (.let_ "A" (.ofBits64 (.table "" T (.trunc (.iadd (v# 1) (.word 2#64)))))
     -- r: [r, A, Ts, i, x]
-    (.let_ "r" (.sub64 (v# 3) (.ofBits64 (.or (.and (.bits64 (v# 3)) (.word 0xffff800000000000#64))
+    (.note (.rem "r = x - c, exact; tanh(c + r) = T + A n/(q + T n), tanh r ~ n/q") <|
+    .let_ "r" (.sub64 (v# 3) (.ofBits64 (.or (.and (.bits64 (v# 3)) (.word 0xffff800000000000#64))
         (.word 0x0000400000000000#64))))
     -- w: [w, r, A, Ts, i, x]
     (.let_ "w" (.mul64 (v# 0) (v# 0))

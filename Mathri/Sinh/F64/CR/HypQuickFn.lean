@@ -136,7 +136,8 @@ def quickHypIR (sinh : Bool) (T : List (BitVec 64)) (slow : Fn1D) (slowName : St
     Exp [.f64] .f64 :=
   quickHKerIR sinh T
     -- g: [g, l, h, S, …, x]
-    (.let_ "g" (.mul64 (v# 2) (.f64 wQuickG))
+    (.note (.rem "rounding test, half width g = S 0x1.64p-61; else the slow path") <|
+    .let_ "g" (.mul64 (v# 2) (.f64 wQuickG))
       (.ite (.eq (.bits64 (.add64 (v# 2) (.sub64 (v# 1) (v# 0))))
           (.bits64 (.add64 (v# 2) (.add64 (v# 1) (v# 0)))))
         (.add64 (v# 2) (v# 1))
