@@ -93,6 +93,11 @@ def fsq (rr tl Tt : Binary64) : Binary64 :=
     (fsQe (rr + tl) ((rr + tl) * (rr + tl)))
     (fsX rr tl Tt))
 
+/-- `q` without the product of `Tt` and `rr·log 2`, for `p0`. -/
+def fsq0 (rr tl Tt : Binary64) : Binary64 :=
+  ExecFloat.Binary.fma rr (d64 wLN) (ExecFloat.Binary.fma ((rr + tl) * (rr + tl))
+    (fsQe (rr + tl) ((rr + tl) * (rr + tl))) (ExecFloat.Binary.fma tl (d64 wLN) Tt))
+
 /-- The width. -/
 def fse (tl : Binary64) : Binary64 := ExecFloat.Binary.fma (ExecFloat.Binary.abs tl) (d64 wW1) (d64 wW2)
 

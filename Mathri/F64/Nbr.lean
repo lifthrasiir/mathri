@@ -240,7 +240,7 @@ def nbrTQ (K : BitVec 64) (t q : Binary64) : Binary64 × Binary64 :=
   (t + ExecFloat.Binary.fma t q (-nbrHalf K t), t + ExecFloat.Binary.fma t q (nbrHalf K t))
 
 /-- One end, `t + RN(t·q + c)` for `c = ±w`. -/
-private theorem nbr_end {t q c : Binary64} {κ : ℝ} (ft : Fin64 t) (fq : Fin64 q) (fc : Fin64 c)
+theorem nbr_end {t q c : Binary64} {κ : ℝ} (ft : Fin64 t) (fq : Fin64 q) (fc : Fin64 c)
     (ht1 : (2 : ℝ) ^ (-900 : ℤ) ≤ val t) (ht2 : val t ≤ 2 ^ (1001 : ℤ)) (hκ : κ ≤ 1 / 2)
     (hq : |val q| ≤ κ) (hc : |val c| ≤ val t / 2 ^ 53) :
     Fin64 (t + ExecFloat.Binary.fma t q c) ∧ ∃ A : ℝ,

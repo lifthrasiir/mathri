@@ -1,6 +1,6 @@
 /-
 The product and the index of the fast path of `pow_cr` (`Mathri.Pow.F64.Fs`): `th + tl` is within
-`4.95·2^-53·|tl| + 2^-69` of `y·log2 x` for `|th| < 1012` and `|tl| < 2^-6`, and within `1/501` of the
+`6.05·2^-53·|tl| + 2^-68` of `X = y·L` for `|th| < 1012` and `|tl| < 2^-6`, and within `1/501` of the
 multiple `n/256` that `v` holds (`fsMul_spec`).
 -/
 module
@@ -27,7 +27,7 @@ theorem wSH_spec : Fin64 (d64 wSH44) ∧ val (d64 wSH44) = 26388279066624 := by
   exact_mod_cast this
 
 /-- The multiple of `1/256` in `v = RN(Z + 3·2^43)`. -/
-private theorem index {v : Binary64} (fv : Fin64 v) {Z : ℝ}
+theorem fs_index {v : Binary64} (fv : Fin64 v) {Z : ℝ}
     (hv : val v = Model.roundAt fmt (Z + 26388279066624)) (hZ : |Z| ≤ 1020) :
     ∃ n : ℤ, |n| ≤ 261376 ∧ val v = 26388279066624 + n / 256 ∧ |Z - n / 256| ≤ 1 / 512 ∧
       (ExecFloat.Binary.toNatBits v : ℤ) % 4503599627370496 = 2251799813685248 + n := by
@@ -57,16 +57,16 @@ private theorem index {v : Binary64} (fv : Fin64 v) {Z : ℝ}
   ring
 
 /-- **The product and the index.** -/
-theorem fsMul_spec {y sh lo m : Binary64} {L R : ℝ} (fy : Fin64 y) (fs : Fin64 sh) (fl : Fin64 lo)
+theorem fsMul_spec {y sh lo m : Binary64} {L R X : ℝ} (fy : Fin64 y) (fs : Fin64 sh) (fl : Fin64 lo)
     (fm : Fin64 m) (y1 : 1 / 2 ^ 70 ≤ |val y|) (y2 : |val y| ≤ 2 ^ 64) (s1 : 1 / 2 ^ 62 ≤ |val sh|)
     (s2 : |val sh| ≤ 1101) (hl : |val lo| ≤ |val sh| / 2 ^ 7)
-    (hL : |val sh + val lo - L| ≤ 275 / 100 / 2 ^ 53 * R + |val sh| / 2 ^ 80)
-    (hR : R ≤ 10 / 7 * |val lo| + |val sh| / 2 ^ 29)
+    (hL : |val sh + val lo - L| ≤ 350 / 100 / 2 ^ 53 * R + |val sh| / 2 ^ 80)
+    (hR : R ≤ 10 / 7 * |val lo| + |val sh| / 2 ^ 28)
     (hm : |val m - (val sh + val lo)| ≤ 22 / 10000 * |val lo| + |val sh| / 2 ^ 28)
-    (h1 : |val (y * sh)| < 1012) (h2 : |val (fsTl y sh lo)| < 1 / 64) :
+    (hX : |X - val y * L| ≤ 1 / 2 ^ 90) (h1 : |val (y * sh)| < 1012) (h2 : |val (fsTl y sh lo)| < 1 / 64) :
     Fin64 (fsTl y sh lo) ∧ Fin64 (fsV y m) ∧
-      |val (y * sh) + val (fsTl y sh lo) - val y * L| ≤
-        495 / 100 / 2 ^ 53 * |val (fsTl y sh lo)| + 1 / 2 ^ 69 ∧
+      |val (y * sh) + val (fsTl y sh lo) - X| ≤
+        605 / 100 / 2 ^ 53 * |val (fsTl y sh lo)| + 1 / 2 ^ 68 ∧
       ∃ n : ℤ, |n| ≤ 261376 ∧ val (fsV y m) = 26388279066624 + n / 256 ∧
         |val (y * sh) - n / 256 + val (fsTl y sh lo)| ≤ 1 / 501 ∧
         (ExecFloat.Binary.toNatBits (fsV y m) : ℤ) % 4503599627370496 = 2251799813685248 + n := by
@@ -118,7 +118,7 @@ theorem fsMul_spec {y sh lo m : Binary64} {L R : ℝ} (fy : Fin64 y) (fs : Fin64
     rw [add_sub_cancel_right] at a2
     linarith only [a1, a2, eT, bD, t0, abs_nonneg (val y * val lo + val td)]
   have n1 : |val y| * |val lo| = |val y * val lo| := (abs_mul _ _).symm
-  have E : |val (y * sh) + val tl - val y * L| ≤ 495 / 100 / 2 ^ 53 * |val tl| + 1 / 2 ^ 69 := by
+  have E : |val (y * sh) + val tl - X| ≤ 605 / 100 / 2 ^ 53 * |val tl| + 1 / 2 ^ 68 := by
     have a1 := mul_le_mul_of_nonneg_left hL hy0
     have a2 := mul_le_mul_of_nonneg_left hR hy0
     rw [← abs_mul] at a1
@@ -127,7 +127,9 @@ theorem fsMul_spec {y sh lo m : Binary64} {L R : ℝ} (fy : Fin64 y) (fs : Fin64
     have a3 := abs_add_le (val tl - (val y * val lo + val td)) (val y * (val sh + val lo - L))
     rw [show val tl - (val y * val lo + val td) + val y * (val sh + val lo - L) =
       val (y * sh) + val tl - val y * L by rw [vD]; ring] at a3
-    linarith only [a1, a2, a3, eT, bS, bD, w1, q1, t0]
+    have a4 := abs_sub (val (y * sh) + val tl - val y * L) (X - val y * L)
+    rw [sub_sub_sub_cancel_right] at a4
+    linarith only [a4, hX, a1, a2, a3, eT, bS, bD, w1, q1, t0]
   -- `v`
   have b1 := mul_le_mul_of_nonneg_left hm hy0
   rw [← abs_mul, mul_add, mul_left_comm, n1, mul_div_assoc', ← m1] at b1
@@ -148,7 +150,7 @@ theorem fsMul_spec {y sh lo m : Binary64} {L R : ℝ} (fy : Fin64 y) (fs : Fin64
     norm_num))
   have vV := fma_val fV
   rw [vS] at vV
-  obtain ⟨n, c1, c2, c3, c4⟩ := index fV vV b3
+  obtain ⟨n, c1, c2, c3, c4⟩ := fs_index fV vV b3
   refine ⟨fT, fV, E, n, c1, c2, ?_, c4⟩
   have a := abs_sub (val y * val m - n / 256) (val y * val m - (val (y * sh) + val tl))
   rw [show val y * val m - n / 256 - (val y * val m - (val (y * sh) + val tl)) =

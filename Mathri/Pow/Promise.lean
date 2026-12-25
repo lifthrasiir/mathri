@@ -127,8 +127,8 @@ def powfIn : InFamily IR.Fn2I where
    strictly between them ([largest finite, +-inf] beyond it, [0, 2^-149] below the least
    subnormal, the signs of x^y); every other input gives the value of ISO C Annex F at both ends."
 
-def ofPowfIn (c : CertifiedPowfIn) : InImpl powfIn :=
-  ⟨c.fn, c.theorem_, some "Mathri.TMD.powf_in_tmd", c.sound, none⟩
+def ofPowfIn (c : CertifiedPowfIn) (n : Option CertifiedPowfIn := none) : InImpl powfIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.powf_in_tmd", c.sound, n.map fun n => ⟨n.fn, n.theorem_, n.sound⟩⟩
 
 /-- The interval version of `powrf`. -/
 def powrfIn : InFamily IR.Fn2I where
@@ -139,8 +139,8 @@ def powrfIn : InFamily IR.Fn2I where
    x^y, as mathri_powf_in's; every other input gives the value of ISO C Annex F (F.10.4.7) at both
    ends."
 
-def ofPowrfIn (c : CertifiedPowrfIn) : InImpl powrfIn :=
-  ⟨c.fn, c.theorem_, some "Mathri.TMD.powf_in_tmd", c.sound, none⟩
+def ofPowrfIn (c : CertifiedPowrfIn) (n : Option CertifiedPowrfIn := none) : InImpl powrfIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.powf_in_tmd", c.sound, n.map fun n => ⟨n.fn, n.theorem_, n.sound⟩⟩
 
 /-- The interval version of `pownf`. -/
 def pownfIn : InFamily IR.Fn2NI where
@@ -151,8 +151,8 @@ def pownfIn : InFamily IR.Fn2NI where
    enclosure [lo, hi] of x^n, as mathri_powf_in's; n = 0, zeros, infinities and NaN give the value
    of ISO C Annex F (F.10.4.6) at both ends."
 
-def ofPownfIn (c : CertifiedPownfIn) : InImpl pownfIn :=
-  ⟨c.fn, c.theorem_, some "Mathri.TMD.powf_in_tmd, Mathri.TMD.pownf_in_tmd", c.sound, none⟩
+def ofPownfIn (c : CertifiedPownfIn) (n : Option CertifiedPownfIn := none) : InImpl pownfIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.powf_in_tmd, Mathri.TMD.pownf_in_tmd", c.sound, n.map fun n => ⟨n.fn, n.theorem_, n.sound⟩⟩
 
 /-- The interval version of `pow`. -/
 def powIn : InFamily IR.Fn2DI where

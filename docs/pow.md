@@ -58,7 +58,42 @@ A cloud x86-64 machine (an Intel Xeon virtual machine at 2.1 GHz nominal, no cyc
 | `mathri_pown_cr` (`\|n\| ≤ 20`) | 52.7 / 36.5 | 24.9 / 12.3 | |
 | `mathri_pow_p0` | 29.2 / 12.2 | unchanged | |
 
-On this machine `mathri_pow_cr` is faster than `mathri_pow_p0` (25.3 / 10.7 against 29.2 / 12.2 ns), as on the M4.
+On a cloud x86-64 machine (an Intel Xeon virtual machine at 2.1 GHz nominal, no cycle counter), **not the M4 of the table above**, what each public name ran before the programs of [Programs with FMA](#programs-with-fma) and what it runs now: the C of the emitter, clang 18 `-O3 -march=x86-64-v3`, the inputs and loops of `tests/bench_table.c` with `n ≠ 0`, round-to-nearest, latency / throughput in ns, both programs in one binary, the minimum of at least three runs. The clock drifted by up to 25% between runs, so compare within a row. The table above of `_pN`, `_in` and their SPMD versions predates them, and is to be measured again.
+
+| Function | before | now | `_x4` before | `_x4` now |
+|---|---|---|---|---|
+| `mathri_pow_p25` | 18.0 / 7.19 | 14.1 / 3.74 | 31.0 / 5.10 | 20.4 / 2.76 |
+| `mathri_pow_p12` | 18.0 / 7.19 | 16.1 / 4.18 | 31.0 / 5.10 | 21.3 / 2.92 |
+| `mathri_pow_p0` | 18.0 / 7.19 | 17.1 / 5.73 | 31.0 / 5.10 | 24.9 / 4.51 |
+| `mathri_pow_in` | 31.6 / 14.0 | 19.4 / 8.63 | 40.1 / 7.46 | 30.9 / 5.90 |
+| `mathri_pow_cr` | 18.0 / 7.19 | unchanged | 27.7 / 5.45 | unchanged |
+| `mathri_powr_p25` | 20.0 / 5.49 | 14.1 / 3.68 | 31.1 / 5.21 | 20.4 / 2.77 |
+| `mathri_powr_p12` | 20.0 / 5.49 | 16.1 / 4.12 | 31.1 / 5.21 | 25.6 / 3.57 |
+| `mathri_powr_p0` | 18.0 / 7.14 | 17.1 / 5.67 | 31.1 / 5.21 | 31.6 / 5.74 |
+| `mathri_powr_in` | 31.6 / 14.1 | 19.3 / 8.58 | 51.0 / 9.49 | 31.0 / 5.91 |
+| `mathri_powr_cr` | 18.0 / 7.14 | unchanged | 27.7 / 5.45 | unchanged |
+| `mathri_pown_p25` | 21.3 / 6.12 | 13.9 / 4.07 | 32.5 / 5.64 | 23.4 / 3.45 |
+| `mathri_pown_p12` | 21.3 / 6.12 | 16.1 / 4.28 | 32.5 / 5.64 | 22.8 / 3.41 |
+| `mathri_pown_p0` | 17.7 / 7.20 | 17.4 / 5.79 | 35.0 / 5.89 | 27.4 / 4.99 |
+| `mathri_pown_in` | 28.0 / 12.9 | 17.4 / 8.33 | 41.0 / 8.85 | 31.3 / 6.59 |
+| `mathri_pown_cr` | 17.7 / 7.20 | unchanged | 31.7 / 6.14 | unchanged |
+
+On other inputs, before → now: `x` uniform in (0, 1000) with `|y| ≤ 100`, and `x` log-uniform over the normal numbers with `|y| ≤ 4`, where many results are beyond the range of the format. These are medians, of 2 runs (scalar) or 4 (SPMD), since the clock drifts; with old and new run in alternation, no median was above 1.09 times the old one (`mathri_compoundn_p0_x4`, log-uniform). The same goes for the table above: `mathri_powr_p0_x4`, whose cell shows only the slower clock, takes in alternation 0.84 / 0.93 of the time of the program before it.
+
+| Function | uniform | uniform, `_x4` | log-uniform | log-uniform, `_x4` |
+|---|---|---|---|---|
+| `mathri_pow_p25` | 18 / 7.2 → 14 / 3.8 | 37 / 6.2 → 26 / 3.5 | 49 / 43 → 18 / 12.2 | 123 / 31 → 34 / 6.3 |
+| `mathri_pow_p12` | 18 / 7.2 → 16 / 4.1 | 37 / 6.2 → 27 / 3.7 | 49 / 43 → 19 / 12.5 | 123 / 31 → 36 / 6.9 |
+| `mathri_pow_p0` | 18 / 7.2 → 17 / 5.8 | 37 / 6.2 → 32 / 5.8 | 49 / 43 → 19 / 12.6 | 123 / 31 → 41 / 8.8 |
+| `mathri_pow_in` | 64 / 50 → 22 / 10.8 | 223 / 52 → 51 / 10.3 | 68 / 59 → 36 / 31 | 208 / 51 → 110 / 26 |
+| `mathri_powr_p25` | 20 / 5.5 → 14 / 3.7 | 33 / 5.6 → 23 / 3.1 | 28 / 20 → 17 / 12.1 | 115 / 29 → 26 / 4.9 |
+| `mathri_powr_p12` | 20 / 5.5 → 16 / 4.1 | 33 / 5.6 → 24 / 3.4 | 28 / 20 → 19 / 12.4 | 115 / 29 → 33 / 6.4 |
+| `mathri_powr_p0` | 18 / 7.2 → 17 / 5.7 | 33 / 5.6 → 29 / 5.3 | 48 / 43 → 18 / 12.2 | 115 / 29 → 38 / 8.3 |
+| `mathri_powr_in` | 63 / 50 → 22 / 10.7 | 221 / 51 → 50 / 10.0 | 68 / 59 → 36 / 31 | 260 / 64 → 110 / 26 |
+| `mathri_pown_p25` | 21 / 6.2 → 14 / 4.1 | 39 / 6.6 → 26 / 3.9 | 30 / 25 → 18 / 15.3 | 103 / 26 → 34 / 6.5 |
+| `mathri_pown_p12` | 21 / 6.2 → 16 / 4.3 | 39 / 6.6 → 28 / 4.1 | 30 / 25 → 18 / 14.5 | 103 / 26 → 35 / 6.9 |
+| `mathri_pown_p0` | 18 / 7.2 → 17 / 5.8 | 37 / 6.2 → 33 / 6.0 | 49 / 46 → 18 / 13.6 | 113 / 28 → 40 / 8.7 |
+| `mathri_pown_in` | 63 / 50 → 22 / 10.9 | 221 / 51 → 53 / 10.9 | 55 / 50 → 30 / 28 | 245 / 61 → 126 / 30 |
 
 ## What is proved
 
@@ -69,7 +104,34 @@ On this machine `mathri_pow_cr` is faster than `mathri_pow_p0` (25.3 / 10.7 agai
 
 Every other input gets the value Annex F gives (`PowEnds64`, `PowrEnds64`). Only `_cr` promises Annex F's flags as well (see the [README](../README.md)); `tests/flags_sample.c` checks them.
 
-## Program
+## Programs with FMA
+
+Every tier is a fast path in front of a whole certified program, which it calls cold (`front1` and `front2` in `Mathri/Pow/F64/Front.lean`): on a positive normal `x ≠ 1` and `2^-70 ≤ |y| < 2^64` (`pown`: `n ≠ 0`, `|n| ≤ 2^53`) a short kernel runs, and where it cannot answer, or on any other input, the program behind it does. The kernels answer a result beyond the range of binary64 themselves: `+∞` for an exponent above 1033 and `+0` below -1085 (1025 and -1077 for `_p12` and `_p25`), with the enclosures `[2^1024 - 2^971, +∞]` and `[+0, 2^-1074]` for `_in` (`Mathri/Pow/F64/Far.lean`). The cold path costs an SPMD program a call per lane, so what is left to it matters there: exponents between the kernel's range (`|t| < 1012` for `_cr`'s, 1000 for `_pN`, 896 for `_in`) and those bounds, subnormal `x`, and the results `_in` cannot decide. That program is described below ([The program behind them](#the-program-behind-them)), or is `_cr`'s or `_in`'s. The special values carry over from it, since the kernel meets none (`Mathri/Pow/Patch.lean`).
+
+The kernels share their reduction and tables (`CR/DdData.lean`: 256 rows `R`, `Lh`, `Ll`, `RN(Lh + Ll)`; `Exp2/F64/P0/Data.lean`: `2^(j/256)`):
+
+    x = 2^k·z,  r = z·R - 1       exact, |r| ≤ 29/10000
+    log2 x = k + Lh + Ll + log2(1 + r)
+
+| | logarithm | result |
+|---|---|---|
+| `_cr` | a double-double sum | the fast path of [Correct rounding](#correct-rounding), unchanged |
+| `_in` | the same | the two neighbours of the kernel's value |
+| `_p0` | the same | the kernel's value, no rounding test |
+| `_p12` | one binary64, degree 6 | exponential of degree 3 |
+| `_p25` | one binary64, degree 4 | exponential of degree 2 |
+
+**`_in` and `_p0`** (`CR/Fast{Ker,Red,Ends,Fns}.lean`, instances in `IN/FsInst.lean` and `P0/FsInst.lean`) take the kernel of `_cr`'s fast path, `T·(1 + q) ≈ 2^X` with a known error. `_p0` returns its sum. `_in` returns `RN(v - w)` and `RN(v + w)` for a `w` just below half an ulp of `v`, less the error of this very run (a width that grows with the exponent's low part, `Mathri/F64/NbrW.lean`): when their words differ by one, `x^y` lies strictly between them, with no integer step and no axiom. `pown_in` answers `n = 0` and `n = 1`, whose results are binary64 numbers, first.
+
+**`_p12` and `_p25`** (`LiteKer.lean`, `LiteRed.lean`, `LitePoly.lean`; instances in `P12/LiteInst.lean` and `P25/Inst.lean`) compute in plain binary64, in one pass with one test:
+
+    s = k + RN(Lh + Ll),  g = fma(r², Q(r), fma(r, C1, s)),  t = y·g
+    |t| < 1000                    else ±∞, 0 or the program behind
+    n = RN(256·t),  2^t = fma(T, u·P(u), T),  T = 2^(n/256),  u = t - n/256
+
+`g` is within `4.7·2^-53` of `log2 x` relatively for `p12` and `2^-37.8` for `p25` (`ltL_spec`), and the result within `2^12` and `2^25` ulp (`tier12_ok`, `tier25_ok`): the error is that of `t`, so it grows with `|t|`. `RN(Lh + Ll)` and the sum with `k` lose at most `2^-53·(1.01·|log2 x| + 0.53)`, of which the constant is multiplied by `y`: `_p12` therefore takes `|t| < 1000` for `|y| < 2048` and `|t| < 768` beyond (`Lim` in `LiteKer.lean`). `rootn_p12`, whose exponents stay below 540 but for `n = ±1`, keeps 768. The range is tested before the exponential, whose scaled table word could otherwise be that of a signaling NaN and raise a flag. No axiom.
+
+## The program behind them
 
 `Mathri/Pow/F64/Fn.lean`. The core, `pdMag`, takes the word `ax` of `|x|` (finite, nonzero) and `y`:
 
@@ -91,7 +153,7 @@ The errors (`Err.lean`, `Core.lean`: `pd_comp`) add up to less than `7·2^-57` r
 
 The shells (`Shell.lean`, `ShellR.lean`, `Word.lean`) are those of `powf` and `powrf` on binary64 words: special values, the sign, and whether `y` is an integer and odd, from its word. `pow_p0` and `powr_p0` (`P0/Spec.lean`) prove the promise with no axiom, and `P0/Inst.lean` certifies `mathri_pow_p0` and `mathri_powr_p0` with the tables and coefficients of the binary64 `log2` (whose polynomial tail uses Estrin's scheme) and `exp2`. In `P0/Inst.lean`, `CR/Inst.lean` and `IN/Inst.lean`, positive-normal wrappers (`P0/FastWrap.lean`, `CR/FastWrap.lean` and `IN/FastWrap.lean` under `Mathri/Pow/F64/`, sharing `Mathri/Pow/F64/FastWrap.lean`) test for finite positive normal `x` and finite `y` (or `|n| ≤ 2^53` for `pown`) up front so the common path skips the special-case shell, calling the full shell only as a cold fallback (`*_slow`).
 
-With FMA, `mathri_pow_p0` and `mathri_powr_p0` take a shorter fast path first (`P0/Ln*.lean`, `pfMagW`, `pfFastIR`), on positive normal `x ≠ 1` and `2^-70 ≤ |y| < 2^64` (`pq64FastW`):
+With FMA, `P0/Inst.lean`'s `pow_p0` and `powr_p0` take a shorter fast path first (`P0/Ln*.lean`, `pfMagW`, `pfFastIR`), on positive normal `x ≠ 1` and `2^-70 ≤ |y| < 2^64` (`pq64FastW`):
 
     H + L ≈ log x         the kernel of log2 (its table, l64KerB) around a body in
                           natural logarithms (pfBody: Ah + Al = s0·ln 2 + Ll·LN2H,
@@ -103,22 +165,7 @@ With FMA, `mathri_pow_p0` and `mathri_powr_p0` take a shorter fast path first (`
                           folded into the polynomial: q = r·Q(r) + (tl·(E1 + 2E2·r) + tr),
                           result t + t·q (pfE_spec, faithful)
 
-The log2 kernel's body contract (`L64BodyOKS` in `Mathri/Log2/F64/Spec.lean`) carries the factors `a`, `b`, `m` of its error terms so that the low part `L` is bounded by `2^-47·|log x|`, which keeps `|tl| ≤ 2^-36` and the cross term `tl·r` of `2^(r + tl)` within the budget. The body needs `2·|z·R - 1| + 2^-40 ≤ |Lh|` on every entry but the one around `1` (`l64OrdOK`, checked on the table in `P0/LnOrd.lean`), so that `Lh·ln 2 + wh` is a Fast2Sum. The errors add up to about `40·2^-60` relatively (`pfE_spec`), below `2^-54`. The other inputs, and `|th| ≥ 1012`, run the shell in a cold call (`pow_p0_slow`, `powr_p0_slow`) around the core `pow_ln_core`, which takes the same fast path on `|x|` and falls back to the core above (`pow_core`). With FMA, `mathri_pown_p0` takes the same fast path on `y = n` as a binary64 (exact for `0 < |n| ≤ 2^53`, `pq64FastNCRW`) and runs `pown_p0`'s core otherwise (`P0/LnWrapN.lean`, `pfnMagW`); the FMA-free programs keep `pow_core` alone.
-
-### Within `2^12` ulp: `p12`
-
-`mathri_pow_p12`, `mathri_powr_p12` and `mathri_pown_p12` (`Mathri/Pow/F64/P12/`) run the same shells around a core of single binary64s, `pqMagW` (`P12/Fn.lean`), built from the fast paths of `log2_p1` and `exp2_p1`:
-
-    |y| ≥ 2^64        → as p0 (+∞, +0 or 1)
-    L = log2_p1's fast path on a (Mathri.Log2.lq64Fast), within 2 ulp;
-        subnormal a scaled by 2^52 first, then L - 52
-    t = y·L
-    |t| < 1012        → exp2_p1's fast path: one table of 2^(i/256), a polynomial of degree 4
-    otherwise         → exp2_p1's slow path (p0's exp2), cold: pow_exp2_p12
-
-`L` is within `2^-51·|log2 a| + 2^-1072` of `log2 a` (`pq_log`, `P12/Core.lean`: below `2^-1022`, `log2(a·2^52)` lies in `[-1022, -970)`, where 2 ulp and the subtraction stay below `2^-51·1022`). With `|y| < 2^64`, `t` is within `5.001u·|X| + 2^-1000` of `X = y·log2 a` (`pq_t`), and `2^t` within `3748·2^-53·2^X` of `2^X`, which with the 2 ulp of `exp2_p1` stays below `2^12` ulp of `a^y` (`pq_exp`, `P12/Spec.lean`). The error grows with `|X|`: it is the price of computing `y·log2 a` in a single binary64. The tests' largest is about 1270 ulp, at `|X|` near 1074 (subnormal results).
-
-`pown` (`pqnMagW`) runs that core on `(double)n` for `|n| ≤ 2^53` (exact), and `p0`'s core, cold (`pown_core_p12_big`), above. Without FMA, the three names run `p0`'s FMA-free programs (`pow_p12NoFma`, … in `P12/Inst.lean`), whose ulp is within `2^12` ulp.
+The log2 kernel's body contract (`L64BodyOKS` in `Mathri/Log2/F64/Spec.lean`) carries the factors `a`, `b`, `m` of its error terms so that the low part `L` is bounded by `2^-47·|log x|`, which keeps `|tl| ≤ 2^-36` and the cross term `tl·r` of `2^(r + tl)` within the budget. The body needs `2·|z·R - 1| + 2^-40 ≤ |Lh|` on every entry but the one around `1` (`l64OrdOK`, checked on the table in `P0/LnOrd.lean`), so that `Lh·ln 2 + wh` is a Fast2Sum. The errors add up to about `40·2^-60` relatively (`pfE_spec`), below `2^-54`. The other inputs, and `|th| ≥ 1012`, run the shell in a cold call (`pow_p0_slow`, `powr_p0_slow`) around the core `pow_ln_core`, which takes the same fast path on `|x|` and falls back to the core above (`pow_core`). With FMA, the `pown_p0` of `P0/LnInstN.lean` takes the same fast path on `y = n` as a binary64 (exact for `0 < |n| ≤ 2^53`, `pq64FastNCRW`) and runs `pown_p0`'s core otherwise (`P0/LnWrapN.lean`, `pfnMagW`); the FMA-free programs keep `pow_core` alone.
 
 ## Correct rounding
 
@@ -217,13 +264,13 @@ Without FMA (`-DMATHRI_NO_FMA`, or a target without the instruction), the six fu
 
 The proofs are the FMA programs', on `nf` (`pdLK_main`, `pdEK_spec`, `pdTP_spec`, `pdMA_spec` state each operation's bound for both). The mid path is a program of its own, `pow_mid_nofma` (`paMidNIR`): `ddLog2N`, `ddRoundWN` and Dekker's product, exact here since `|y| ≥ 2^-60` and `|log2 x| ≥ 2^-53` for `x ≠ 1`, within the bounds of the FMA one (`paMidN_spec`, `paMidInN_spec`). The integer and exact paths are integer programs, shared.
 
-The FMA-free programs passed the same tests as with FMA (`tests/random_pow64.c` with CORE-MATH's `pow.wc`, 13,466,190 pairs each for `pow` and `powr`, `p0` and `cr`; `tests/random_pown64.c`, 14,000,304 pairs each for `pown`), with 0 bad and no run failing. Their timings are in parentheses in the table of [Tests and timings](#tests-and-timings).
+The FMA-free programs passed the same tests as with FMA (`tests/random_pow64.c` with CORE-MATH's `pow.wc`, 13,466,190 pairs each for `pow` and `powr`, `p0` and `cr`; `tests/random_pown64.c`, 14,000,304 pairs each for `pown`), with 0 bad and no run failing. Their timings are in parentheses in the table of [Timings](#timings).
 
 ## The interval versions and the directed modes
 
 `mathri_pow_in`, `mathri_powr_in` and `mathri_pown_in` (`Mathri/Pow/F64/IN/`, axiom `Mathri.TMD.pow_in_tmd`) return, where a run does not fail, `[lo, hi]` with `lo ≤ x^y ≤ hi`, `lo = hi` exactly when `x^y` is a binary64, and no finite binary64 strictly between (`PowSpec64In`, `PowrSpec64In`, `PownSpec64In` in `Pow/Spec.lean`, with `Mathri.F64.EnclX`). Above the largest finite value the ends are `[0x1.fffffffffffffp1023, +∞]`, below the least subnormal `[+0, 0x1p-1074]`, negated and swapped for a negative `x^y`. Every other input gives Annex F's value at both ends. In round-down, round-up and round-toward-zero, `mathri_pow_cr` and `mathri_powr_cr` (`Mathri.Dir64Of2F` in `Promise/Dir64F.lean`, `dirs64Of2F` in `Registry.lean`) return the end the mode selects, or abort where the interval version fails,, with the exception flags taken from the ends and the arguments, with no run of the round-to-nearest program (`MATHRI_RM_DIRN2` in `c/internal.h`: `pow_cr` holds a failing node).
 
-The core (`pcMagInWIR`, `IN/Fn.lean`) is that of `pow_cr` with the ends of `|x|^y` as one word `m` (`InN64`, `Mathri/F64/EndsW.lean`): `[m, m + 1]`, or `[L, L]` for `m = L + 2^63`, or `[largest finite, +∞]` for `m = 0x7ff0000000000000`:
+With FMA the neighbour test of [Programs with FMA](#programs-with-fma) answers first. The program behind it, which is the FMA-free `_in` as well, is the following. The core (`pcMagInWIR`, `IN/Fn.lean`) is that of `pow_cr` with the ends of `|x|^y` as one word `m` (`InN64`, `Mathri/F64/EndsW.lean`): `[m, m + 1]`, or `[L, L]` for `m = L + 2^63`, or `[largest finite, +∞]` for `m = 0x7ff0000000000000`:
 
     y = 1                     → [|x|, |x|]
     |y| ≥ 2^64                → [1, 1] for |x| = 1, else [largest finite, +∞] or [0, 2^-1074]
@@ -252,3 +299,5 @@ The shells are those of `pow`, `powr` and `pown` run around each end (`IN/Shell.
 With the fast path and the double-double stage above, on the C of the emitter compiled for x86-64 with FMA: `mathri_pow_cr` and `mathri_powr_cr` on 3,563,136 and 5,535,694 tests against MPFR, `mathri_pown_cr` on 7,000,304 pairs, no result wrong and no run failing; `mathri_pow_cr` equal to CORE-MATH's `cr_pow` on 30,000,000 random pairs and on the 1,003,595 pairs of `pow.wc`. The C prototype of the design (`tests/proto/pow.c`, `check_pow.c`) measures the errors of both stages against their widths: at most 0.41 for the fast path and 0.08 for the double-double stage, on 2,000,000 pairs.
 
 On the generated `c/` (clang, AVX-512), all three pass `tests/random_pow64.c` and `random_pown64.c` with `-DMATHRI_TEST_DIR` (round-down, round-up and round-toward-zero too), `tests/rmode.c`, `tests/flags_sample.c`, and `tests/vec2.c` at x2, x4 and x8.
+
+The programs of [Programs with FMA](#programs-with-fma), on the C of the emitter compiled for x86-64 with FMA: against MPFR, on 3,000,000 adversarial pairs each, `_p0` of `pow`, `powr` and `pown` stayed within 0.5285 ulp and `_in` gave the strict enclosure every time; on 600,000 pairs `_p12` stayed within `2^10.7` ulp and `_p25` within `2^23.8`. Their x2 and x4 versions return the scalar bits, special values included; they pass `tests/rmode.c`. `_pN` and `_in` leave out the overflow or underflow flag of a result their kernel takes as beyond the range, which only `_cr` promises, so `tests/flags_sample.c` reports it.
