@@ -9,7 +9,7 @@ public import Mathri.Atan2.F32.CR.Row.Red
 public import Mathri.Atan2.Spec
 import Mathri.Atan2.F32.CR.Row.Gate
 import Mathri.Atan2.F32.Spec
-import Mathri.Atan2.F32.Kernel
+public import Mathri.Atan2.F32.Kernel
 import Mathri.Atan.F32.AsinKer
 import Mathri.F32.Class
 import Mathri.Real.Atan
@@ -41,7 +41,7 @@ structure TabOK (K : Tab) (κ : ℝ) : Prop where
   rows : ∀ i < 401, RowOK κ i (f64w (K.T.getD (2 * i) 0).toNat) (f64w (K.T.getD (2 * i + 1) 0).toNat)
   oct : ∃ h : ℚ, octsOK K.O h = true ∧ |(h : ℝ) - κ * (Real.pi / 2)| ≤ 1 / 2 ^ 53 * (κ * (Real.pi / 2))
 
-private theorem at2_eq (T : List (BitVec 64)) {i : BitVec 32} (hi : i.toNat < 2 ^ 9) :
+theorem at2_eq (T : List (BitVec 64)) {i : BitVec 32} (hi : i.toNat < 2 ^ 9) :
     at2 T i 0 = f64w (T.getD (2 * i.toNat) 0).toNat ∧
       at2 T i 1 = f64w (T.getD (2 * i.toNat + 1) 0).toNat := by
   have e : ∀ k < 2, ((i <<< 1) ||| BitVec.ofNat 32 k).toNat = 2 * i.toNat + k := fun k hk => by
@@ -61,7 +61,9 @@ private theorem oct_real {κ h s g' : ℝ} {n : ℝ} (hκ : 0 < κ) (hs : s = 1 
       |s * (n * (κ * (Real.pi / 2)))| ≤ κ * Real.pi ∧
       ∀ A : ℝ, A ≤ Real.pi / 4 → 0 ≤ A →
         |s * (n * (κ * (Real.pi / 2)))| ≤ 2 * |s * (n * (κ * (Real.pi / 2))) + s * g' * (κ * A)| ∧
-        κ * A ≤ |s * (n * (κ * (Real.pi / 2))) + s * g' * (κ * A)| := by
+        κ * A ≤ |s * (n * (κ * (Real.pi / 2))) + s * g' * (κ * A)| ∧
+        (s * (n * (κ * (Real.pi / 2))) = 0 ∨
+          κ * (Real.pi / 2) / 2 ≤ |s * (n * (κ * (Real.pi / 2))) + s * g' * (κ * A)|) := by
   have hp := Real.pi_pos
   have hP : 0 < κ * (Real.pi / 2) := by positivity
   have s1 : |s| = 1 := by rcases hs with h | h <;> rw [h] <;> simp
@@ -88,16 +90,18 @@ private theorem oct_real {κ h s g' : ℝ} {n : ℝ} (hκ : 0 < κ) (hs : s = 1 
       rcases hn with ⟨h1, h2⟩ | ⟨h1, h2 | h2⟩ | ⟨h1, h2⟩ <;> rw [h1, h2] <;>
         linarith only [hκA, hκA0, hP]
     rw [e0, e1]
-    rcases hn with ⟨h1, h2⟩ | ⟨h1, h2 | h2⟩ | ⟨h1, h2⟩ <;> rw [h1, h2] <;> constructor <;>
-      linarith only [hκA, hκA0, hP]
+    rcases hn with ⟨h1, h2⟩ | ⟨h1, h2 | h2⟩ | ⟨h1, h2⟩ <;> rw [h1, h2]
+    · refine ⟨?_, ?_, .inl (by ring)⟩ <;> linarith only [hκA, hκA0, hP]
+    all_goals refine ⟨?_, ?_, .inr ?_⟩ <;> linarith only [hκA, hκA0, hP]
 
 /-- The row `C, g` as numbers: `C ≈ C₀` and `C₀ + g·κ·arctan Q` is `±κ·G`. -/
-private theorem oct_spec {K : Tab} {κ : ℝ} (hK : TabOK K κ) (uy ux : BitVec 32) (inv : Bool) :
+theorem oct_spec {K : Tab} {κ : ℝ} (hK : TabOK K κ) (uy ux : BitVec 32) (inv : Bool) :
     ∃ C₀ : ℝ, Fin64 (at2 K.O (octW uy ux inv) 0) ∧ Fin64 (at2 K.O (octW uy ux inv) 1) ∧
       |val (at2 K.O (octW uy ux inv) 1)| = 1 ∧ |val (at2 K.O (octW uy ux inv) 0)| ≤ 4 ∧
       |val (at2 K.O (octW uy ux inv) 0) - C₀| ≤ 1 / 2 ^ 53 * |C₀| ∧ |C₀| ≤ κ * Real.pi ∧
       (∀ A : ℝ, A ≤ Real.pi / 4 → 0 ≤ A → |C₀| ≤ 2 * |C₀ + val (at2 K.O (octW uy ux inv) 1) * (κ * A)| ∧
-        κ * A ≤ |C₀ + val (at2 K.O (octW uy ux inv) 1) * (κ * A)|) ∧
+        κ * A ≤ |C₀ + val (at2 K.O (octW uy ux inv) 1) * (κ * A)| ∧
+        (C₀ = 0 ∨ κ * (Real.pi / 2) / 2 ≤ |C₀ + val (at2 K.O (octW uy ux inv) 1) * (κ * A)|)) ∧
       ∀ Q : ℝ, C₀ + val (at2 K.O (octW uy ux inv) 1) * (κ * Real.arctan Q) =
         (if uy.toNat < 2 ^ 31 then 1 else -1) * (κ * a2fG (decide (ux.toNat < 2 ^ 31)) inv Q) := by
   obtain ⟨h, ho, hh⟩ := hK.oct
@@ -132,7 +136,7 @@ private theorem oct_spec {K : Tab} {κ : ℝ} (hK : TabOK K κ) (uy ux : BitVec 
       (_ : ∀ Q, a2fG xp inv Q = n * (Real.pi / 2) + g' * Real.arctan Q),
       ∃ C₀ : ℝ, |g| = 1 ∧ |C| ≤ 4 ∧ |C - C₀| ≤ 1 / 2 ^ 53 * |C₀| ∧ |C₀| ≤ κ * Real.pi ∧
         (∀ A : ℝ, A ≤ Real.pi / 4 → 0 ≤ A → |C₀| ≤ 2 * |C₀ + g * (κ * A)| ∧
-          κ * A ≤ |C₀ + g * (κ * A)|) ∧
+          κ * A ≤ |C₀ + g * (κ * A)| ∧ (C₀ = 0 ∨ κ * (Real.pi / 2) / 2 ≤ |C₀ + g * (κ * A)|)) ∧
         ∀ Q : ℝ, C₀ + g * (κ * Real.arctan Q) = s * (κ * a2fG xp inv Q) :=
     fun {C g n g' s xp} hs hn hC hg hG => by
       obtain ⟨r1, r2, r3, r4, r5⟩ := oct_real hκ hs hn h4 hh
@@ -243,7 +247,7 @@ private theorem fast_val {K : Tab} {κ : ℝ} (hK : TabOK K κ) {y x : Binary32}
   have hA0 : 0 ≤ Real.arctan Q := Real.arctan_nonneg.2 hQ0.le
   -- the signs
   obtain ⟨C₀, o0, o1, o2, o3, o4, -, o6, o7⟩ := oct_spec hK (wordOf y) (wordOf x) inv
-  obtain ⟨g1, g2⟩ := o6 _ hA4 hA0
+  obtain ⟨g1, g2, -⟩ := o6 _ hA4 hA0
   have hc0 := hR.c0
   have eH : (Q - val (at2 K.T (((lo + 0x0c800000#32) - hi) >>> 19) 0)) /
       ((1 : ℝ) + val (at2 K.T (((lo + 0x0c800000#32) - hi) >>> 19) 0) * Q) =
@@ -299,7 +303,7 @@ private theorem fast_val {K : Tab} {κ : ℝ} (hK : TabOK K κ) {y x : Binary32}
   obtain ⟨w1, w2⟩ := rnd_spec fv hvb
   exact ⟨w1, by rw [w2, ← hr, eF]⟩
 
-private theorem word_facts {x : Binary32} (h0 : 0x00800000 ≤ (wordOf x &&& 0x7fffffff#32).toNat)
+theorem word_facts {x : Binary32} (h0 : 0x00800000 ≤ (wordOf x &&& 0x7fffffff#32).toNat)
     (h1 : (wordOf x &&& 0x7fffffff#32).toNat < 0x7f800000) :
     F32.Fin32 x ∧ F32.val x ≠ 0 ∧ Fin64 (ofW (wordOf x &&& 0x7fffffff#32)) ∧
       val (ofW (wordOf x &&& 0x7fffffff#32)) = |F32.val x| ∧

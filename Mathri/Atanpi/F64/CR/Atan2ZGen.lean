@@ -75,7 +75,7 @@ private theorem con (nx ny gt : Bool) : Z2C (1 / Real.pi) (d64 (W.wC.getD (z2q n
   · exact n2
   · exact n1
 
-private theorem inst : Z2Inst W (1 / Real.pi) where
+theorem inst : Z2Inst W (1 / Real.pi) where
   κ0 := by rw [le_div_iff₀ Real.pi_pos]; linarith only [Real.pi_lt_d2]
   κ1 := by rw [div_le_one Real.pi_pos]; linarith only [Real.pi_gt_three]
   len := Atan2ZData.len
@@ -92,7 +92,7 @@ private theorem coef : Z2Coef cW (1 / Real.pi) :=
 
 private theorem real (y x : ℝ) : 1 / Real.pi * atan2R y x = atan2piR y x := by unfold atan2piR; ring
 
-private theorem ker : Z2KerOK (1 / Real.pi) (atan2piZK cW) :=
+theorem ker : Z2KerOK (1 / Real.pi) (atan2piZK cW) :=
   fun _ _ _ _ _ _ _ _ _ _ _ _ hA => atan2piZK_spec coef hA
 
 theorem exact_ {c : CertifiedAtan2piCR} {name cold : String} {y x : Binary64}

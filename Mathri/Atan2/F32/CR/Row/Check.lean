@@ -56,6 +56,8 @@ structure RowOK (κ : ℝ) (i : ℕ) (c t : Binary64) : Prop where
   near : ∀ q : ℝ, (qlo i : ℝ) ≤ q → q ≤ (qhi i : ℝ) → q ≤ 1 →
     |(q - val c) / (1 + val c * q)| ≤ 0.0387 ∧
       |(q - val c) / (1 + val c * q)| ≤ 1.001 * arctan q ∧ arctan (val c) ≤ 9 / 4 * arctan q
+  split : (val c = 0 ∧ val t = 0 ∧ (qhi i : ℝ) ≤ 1 / 32) ∨ ∀ q : ℝ, (qlo i : ℝ) ≤ q → q ≤ (qhi i : ℝ) →
+    q ≤ 1 → |(q - val c) / (1 + val c * q)| ≤ 0.135 * arctan q
 
 theorem qlo_pos (i : ℕ) : 0 < qlo i := by
   unfold qlo
@@ -73,7 +75,7 @@ private theorem row_near {c L H q : ℝ} (hc0 : 0 ≤ c) (hL : 0 < L)
     (h3 : H - c ≤ 387 / 10000 * (1 + c * H)) (h4 : c - L ≤ 387 / 10000 * (1 + c * L)) (hc1 : c ≤ 1)
     (q0 : L ≤ q) (q1 : q ≤ H) (q2 : q ≤ 1) :
     |(q - c) / (1 + c * q)| ≤ 0.0387 ∧ |(q - c) / (1 + c * q)| ≤ 1.001 * arctan q ∧
-      arctan c ≤ 9 / 4 * arctan q := by
+      arctan c ≤ 9 / 4 * arctan q ∧ |(q - c) / (1 + c * q)| ≤ 0.135 * arctan q := by
   have hq : 0 < q := lt_of_lt_of_le hL q0
   have hcq := mul_nonneg hc0 hq.le
   have hD : 0 < 1 + c * q := by linarith only [hcq]
@@ -86,7 +88,7 @@ private theorem row_near {c L H q : ℝ} (hc0 : 0 ≤ c) (hL : 0 < L)
   have a2 : |(q - c) / (1 + c * q)| ≤ 12 / 100 * q := by
     rw [abs_div, abs_of_pos hD]
     exact (div_le_self (abs_nonneg _) (by linarith only [hcq])).trans a1
-  refine ⟨?_, by linarith only [a2, hA2, hq], ?_⟩
+  refine ⟨?_, by linarith only [a2, hA2, hq], ?_, ?_⟩
   · rw [abs_div, abs_of_pos hD, div_le_iff₀ hD, abs_le]
     have e1 : 0 ≤ (H - q) * (1 - 387 / 10000 * c) :=
       mul_nonneg (by linarith only [q1]) (by linarith only [hc1])
@@ -97,6 +99,17 @@ private theorem row_near {c L H q : ℝ} (hc0 : 0 ≤ c) (hL : 0 < L)
     · linarith only [e1, h3]
   · have := arctan_le hc0
     linarith only [this, h2, q0, hA2, hq]
+  · have h5 : 88 / 100 * q ≤ c := by linarith only [h1, q0, q1]
+    have h6 := mul_le_mul_of_nonneg_right h5 hq.le
+    have h7 : q * q ≤ 1 := (mul_le_mul q2 q2 hq.le (by norm_num)).trans (by norm_num)
+    have h8 : 12 / 100 * q / (1 + c * q) ≤ 0.135 * (q / (1 + q ^ 2)) := by
+      rw [← mul_div_assoc, div_le_div_iff₀ hD (by positivity)]
+      have := mul_le_mul_of_nonneg_left
+        (by linarith only [h6, h7] : 12 / 100 * (1 + q ^ 2) ≤ 0.135 * (1 + c * q)) hq.le
+      linarith only [this]
+    rw [abs_div, abs_of_pos hD]
+    refine (div_le_div_of_nonneg_right a1 hD.le).trans (h8.trans ?_)
+    linarith only [hA]
 
 private theorem row_zero {i : ℕ} (h : qhi i ≤ 1 / 32) {q : ℝ} (q0 : (qlo i : ℝ) ≤ q)
     (q1 : q ≤ (qhi i : ℝ)) :
@@ -124,9 +137,10 @@ private theorem rowQ_spec {κ : ℝ} {kl kh : ℚ} (h0 : 0 ≤ kl) (h1 : (kl : �
     obtain ⟨ht, hh⟩ := h
     rw [hc, Rat.cast_zero] at vc
     rw [ht, Rat.cast_zero] at vt
-    refine ⟨fc, ft, vc.ge, by rw [vc]; norm_num, vt.ge, by rw [vt]; norm_num, ?_, ?_⟩
+    refine ⟨fc, ft, vc.ge, by rw [vc]; norm_num, vt.ge, by rw [vt]; norm_num, ?_, ?_, .inl ⟨vc, vt, ?_⟩⟩
     · rw [vc, vt]; simp
     · intro q q0 q1 _; rw [vc]; exact row_zero hh q0 q1
+    · have := (Rat.cast_le (K := ℝ)).2 hh; push_cast at this; exact this
   · simp only [Bool.and_eq_true, decide_eq_true_eq] at h
     obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨a1, a2⟩, a3⟩, a4⟩, a5⟩, a6⟩, a7⟩, a8⟩, a9⟩, a10⟩, a11⟩ := h
     obtain ⟨u1, u2⟩ := Enclosure.contains_atan cq d
@@ -146,7 +160,7 @@ private theorem rowQ_spec {κ : ℝ} {kl kh : ℚ} (h0 : 0 ≤ kl) (h1 : (kl : �
     push_cast at b0 b1 b2 b3 b4 b5 b6 b7 b8 b9 b10 b11
     have hA : 0 ≤ arctan (cq : ℝ) := arctan_nonneg.2 b1
     refine ⟨fc, ft, by rw [vc]; exact b1, by rw [vc]; exact b2, by rw [vt]; exact b3,
-      by rw [vt]; exact b4, ?_, ?_⟩
+      by rw [vt]; exact b4, ?_, ?_, .inr ?_⟩
     · rw [vc, vt, abs_le]
       have e1 := mul_le_mul h1 u1 b9 (b0.trans h1)
       have e2 := mul_le_mul h2 u2 hA ((b0.trans h1).trans h2)
@@ -155,7 +169,11 @@ private theorem rowQ_spec {κ : ℝ} {kl kh : ℚ} (h0 : 0 ≤ kl) (h1 : (kl : �
       · linarith only [e1, b10]
     · intro q q0 q1 q2
       rw [vc]
-      exact row_near b1 (by exact_mod_cast qlo_pos i) b5 b6 b7 b8 b2 q0 q1 q2
+      obtain ⟨n1, n2, n3, -⟩ := row_near b1 (by exact_mod_cast qlo_pos i) b5 b6 b7 b8 b2 q0 q1 q2
+      exact ⟨n1, n2, n3⟩
+    · intro q q0 q1 q2
+      rw [vc]
+      exact (row_near b1 (by exact_mod_cast qlo_pos i) b5 b6 b7 b8 b2 q0 q1 q2).2.2.2
 
 theorem rowsOK_spec {κ : ℝ} {kl kh : ℚ} (h0 : 0 ≤ kl) (h1 : (kl : ℝ) ≤ κ) (h2 : κ ≤ kh) {d : ℕ} :
     ∀ (n i : ℕ) (T : List (BitVec 64)), rowsOK kl kh d n i T = true → ∀ m < n,

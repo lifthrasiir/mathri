@@ -213,4 +213,5 @@ theorem le_kh : 1 / Real.pi ≤ (kh : ℝ) := (div_le_iff₀ Real.pi_pos).2 k_re
 ''')
 
 
-main()
+if __name__ == '__main__':
+    main()

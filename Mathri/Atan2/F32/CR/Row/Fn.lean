@@ -160,7 +160,7 @@ theorem octW_lt (uy ux : BitVec 32) (inv : Bool) : (octW uy ux inv).toNat < 2 ^ 
   · bv_omega
   · cases inv <;> decide
 
-private theorem table_eq {T : List (BitVec 64)} {n : Nat} (hT : T.length = 2 ^ (n + 1)) (hn : n < 31)
+theorem table_eq {T : List (BitVec 64)} {n : Nat} (hT : T.length = 2 ^ (n + 1)) (hn : n < 31)
     {i : BitVec 32} (hi : i.toNat < 2 ^ n) {k : Nat} (hk : k < 2) :
     (ExecFloat.Binary.ofNatBits (T.getD (((i <<< 1) ||| BitVec.ofNat 32 k).toNat % T.length) 0).toNat :
       Binary64) = at2 T i k := by

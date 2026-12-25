@@ -44,6 +44,20 @@ The M4 rows of `_cr` with FMA in round-to-nearest are of the present program ([R
 |---|---|---|---|
 | `atan2pif` | 31.4 / 8.4 | 60.0 / 21.2 | 46.2 / 15.7 |
 
+**To be measured again on the M4**: with FMA, the rows of `_p0`, of `_in` and of `_cr` in the directed modes, scalar and SPMD, are of the programs before [the present ones](#the-_pn-programs); so are the scalar rows of `_p3` and `_p6`, which run `_p0` now. `_p12` has not been measured there.
+
+On x86-64 with AVX-512 (Xeon at 2.1 GHz, clang 18, `-O3 -march=native`; ticks of the 2.1 GHz time-stamp counter, latency/throughput, the public names), the programs before → the present ones, for `|x|, |y| ≤ 1`:
+
+| | scalar | `_x4` | `_x8` | `_x16` |
+|---|---|---|---|---|
+| `_p0` | 37.4/9.4 → 35.5/8.2 | 67.2/4.7 → 47.7/3.6 | 93.4/3.6 → 59.2/2.8 | 107.1/3.7 → 72.3/2.6 |
+| `_p3` | 37.4/9.4 → 35.6/8.2 | 38.4/3.2 → 39.8/3.2 | 38.6/1.7 → 39.8/1.7 | 49.3/1.3 → 50.9/1.3 |
+| `_p6` | 35.0/11.5 → 34.7/8.0 | 32.3/2.7 → 32.4/2.7 | 32.7/1.4 → 32.7/1.4 | 43.9/1.0 → 43.8/1.1 |
+| `_p12` | 35.0/11.5 → 27.7/6.4 | 32.3/2.7 → 32.4/2.7 | 32.7/1.4 → 32.7/1.4 | 42.5/1.0 → 43.9/1.1 |
+| `_in` | 76.5/35.7 → 52.9/22.8 | 82.8/9.3 → 62.7/7.0 | 110.2/6.5 → 80.7/4.7 | 129.8/5.2 → 94.1/4.0 |
+| `_cr` | 37.4/9.4 → 37.6/9.4 | 69.2/5.8 → 69.3/5.8 | 94.8/4.3 → 97.3/4.4 | 115.5/3.9 → 114.5/3.9 |
+| `_cr` in RD | 82.5/52.6 → 61.6/41.4 | 93.5/11.3 → 68.3/10.2 | 129.3/7.8 → 92.6/6.2 | 149.7/6.2 → 105.2/4.7 |
+
 ## Programs
 
 `mathri_atan2pif_p0`, `_cr` and `_in` share the shell and the general case (`Mathri/Atanpi/F32/Atan2Shell.lean`, `Atan2Body.lean`). The shell works on the magnitude words and puts the sign of `y` back at the end (a xor on the word; for `_in` the ends are negated and swapped). The special values are constants: `0`, `1`, `1/2`, `1/4`, `3/4` are binary32, so every special value is exact. On finite nonzero `y` and `x` the general case is that of [`atan2f`](atan2f.md#programs), with one change: the tiny branch (`x > 0`, `|y| ≤ |x|`, `q0 = RN64(a/b) < 2^-26`) calls the tail as well, with `r = q0`. Every branch thus calls the tail on `r` within `12·2^-53·G` of the magnitude `G` of `atan2(y, x)` (`Mathri.Atanpi.a2pBody_cases`; in the tiny branch `arctan Q` is below `Q` by less than `Q³/3`). The tail multiplies by `RN(1/π)`:
@@ -55,11 +69,13 @@ The M4 rows of `_cr` with FMA in round-to-nearest are of the present program ([R
 
 The products of the test lie below and above `v` (`ziv_pass'`), and the gate is `atan2f_in`'s (`gate_enclX`; `Mathri/Atanpi/F32/Atan2Fast.lean`). `_p0` is faithful with no axiom: `RN32` of a binary64 within `2^-25` (relative) of `v` (`Mathri.F32.NearLast.faithful`, `Mathri/Atanpi/F32/P0/Atan2Gen.lean`).
 
-`_p0`, `_cr` and `_in` have no FMA: each is its own FMA-free program. Outside round-to-nearest `_p0` runs itself in round-to-nearest (the rounding-mode guard, `MATHRI_RM_RETRY2`), so it is faithful in every mode, and `_cr` takes the end of `_in` that the mode selects (`atan2pif` in `Mathri.Registry.dirs32Of2`).
+`_p0`, `_cr` and `_in` here have no FMA: they are the programs of the build without it. With FMA `_p0` and `_in` run on the [rows](#rows), as `_cr` in scalar code. Outside round-to-nearest `_p0` runs itself in round-to-nearest (the rounding-mode guard, `MATHRI_RM_RETRY2`), so it is faithful in every mode, and `_cr` takes the end of `_in` that the mode selects (`atan2pif` in `Mathri.Registry.dirs32Of2`).
 
 ## The `_pN` programs
 
-The faster names are the shell of `_p0` (the special values of C23 F.10.1.5 exact, NaN, the sign of
+With FMA, `mathri_atan2pif_p0` and, in scalar code, `mathri_atan2pif_p12` are the programs of [`atan2f`](atan2f.md#the-_pn-programs) on the [rows](#rows) of `mathri_atan2pif_cr`, with the coefficients over `π` (`Mathri/Atanpi/F32/P0/Atan2Row.lean`, `P12/Atan2Row.lean`): 1 and 2<sup>12</sup> ulp, no axiom. `_p0` also runs the scalar `_p3` and `_p6`. In the other rounding modes they run themselves in round-to-nearest.
+
+The names below are those of the SPMD versions with FMA and of the build without it. They are the shell of `_p0` (the special values of C23 F.10.1.5 exact, NaN, the sign of
 `y`) around the general case of an [`atan2f`](atan2f.md#the-_pn-programs) tier times `RN(1/π)` in binary32
 (`Mathri/Atanpi/F32/Atan2Tier.lean`): `Mathri.Atanpi.Pn.atan2pfScaled_spec` proves the result within
 `2^M` ulp of `atan2pi` when the general case is within `2^N` ulp of `atan2`, `1.2734·2^N + 1.688 ≤ 2^M`
@@ -102,6 +118,12 @@ The axiom `Mathri.TMD.atan2pif_tmd` (`Mathri/Atanpi/F32/CR/Atan2TMD.lean`) says 
 ## Rows
 
 With FMA, `mathri_atan2pif_cr` in scalar code runs the row program of `mathri_atan2f_cr` ([atan2f.md](atan2f.md#rows)) with the tables of `arctan/π` (`Mathri/Atanpi/F32/CR/Atan2Row/`): one division, a table of 401 centres and a rounding test, proved with no axiom. The program above is its slow path, which still needs `Mathri.TMD.atan2pif_tmd`. The directed rounding modes, the SPMD versions and the build without FMA are unchanged. It was tested as `mathri_atan2f_cr`: 0 wrong.
+
+## The interval version with FMA
+
+With FMA, `mathri_atan2pif_in` and its SPMD versions are [`atan2f_in`'s](atan2f.md#interval-version) on the rows of `mathri_atan2pif_cr` with the neighbour test (`Mathri/Atanpi/F32/IN/Atan2Row.lean`), and call the program above on the rejected inputs, about one in a million, on results below `2^-124` and outside the shell. The exact values `±1/4` and `±3/4`, at `|y| = |x|`, are among the rejected: a value that is a binary32 is never strictly between two neighbours.
+
+Next to `±1/2` (`x` small against `y`) and `±1` (`y` small against `x < 0`) the result comes too near a binary32 for the test. No binary32 lies within `2^-25` of them, so the shell takes quotients below about `2^-25` there as `2^-25`, whose ends are the same (`Mathri.Atan2.Row.Moved`, `near_enclX` in `IN/Atan2Near.lean`). The test leaves pairs on both sides of a power of two, and results just above one, to its slow path; the program gives those next to `1/2` and next below `1` itself (`Mathri.Atan2.Row.nearIR`, `NearOne.lean`).
 
 ## Tests
 

@@ -194,7 +194,7 @@ def Z2KOK (K : {Γ : List Ty} → Exp (Z2Ctx Γ) (.tup [.f64, .f64])) (k : Z2Ker
     (K (Γ := Γ)).evalP a64XPool (.cons cl (.cons c (.cons l (.cons h (.cons t (.cons bs (.cons as
       (.cons b (.cons a ρ))))))))) = ((k t h l c cl as bs a b).1, (k t h l c cl as bs a b).2, ())
 
-private theorem z2BodyIR_eval {Γ : List Ty} (W : Z2W)
+theorem z2BodyIR_eval {Γ : List Ty} (W : Z2W)
     {K : {Γ : List Ty} → Exp (Z2Ctx Γ) (.tup [.f64, .f64])} {k : Z2Ker} (hK : Z2KOK K k)
     (g j d wy wx uy ux : BitVec 64) (ρ : Env Γ) :
     (z2BodyIR W K).evalP a64XPool (.cons g (.cons j (.cons d (.cons wy (.cons wx (.cons uy
@@ -203,7 +203,7 @@ private theorem z2BodyIR_eval {Γ : List Ty} (W : Z2W)
   simp only [Exp.evalP, Env.get, hK _ _ _ _ _ _ _ _ _ _]
   rfl
 
-private theorem z2DIR_eval {Γ : List Ty} (G : List (BitVec 64)) (wy wx : BitVec 64) (ρ : Env Γ) :
+theorem z2DIR_eval {Γ : List Ty} (G : List (BitVec 64)) (wy wx : BitVec 64) (ρ : Env Γ) :
     (z2DIR G).evalP a64XPool (.cons wy (.cons wx ρ)) = z2DW G wx wy := rfl
 
 private theorem z2JIR_eval {Γ : List Ty} (d : BitVec 64) (ρ : Env Γ) :
@@ -274,7 +274,7 @@ private theorem z2SelIR_F {name : String} {rest : Exp [.f64, .f64] .f64} {s L x 
     · exact decide_eq_false h
     · rfl
 
-private theorem z2_unpack_eval {Δ : List Ty} {t : Ty} (e : Exp Δ (.tup [.f64, .f64]))
+theorem z2_unpack_eval {Δ : List Ty} {t : Ty} (e : Exp Δ (.tup [.f64, .f64]))
     (b : Exp (.f64 :: .f64 :: Δ) t) (ρ : Env Δ) {s L : Binary64}
     (h : e.evalP a64XPool ρ = (s, L, ())) :
     (Exp.unpack e b).evalP a64XPool ρ = b.evalP a64XPool (.cons L (.cons s ρ)) := by
