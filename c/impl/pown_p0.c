@@ -1386,6 +1386,21 @@ MATHRI_IMPL mathri_f64x8 mathri_impl_pown_p0_x8(mathri_f64x8 x, mathri_i64x8 n) 
 #endif
 
 /* The public names that run it. */
+#if MATHRI_FMA
+MATHRI_THUNKV64_n(pown, p0, pown_p0)
+MATHRI_THUNKV64_n(pown, p1, pown_p0)
+MATHRI_THUNKV64_n(pown, p2, pown_p0)
+MATHRI_THUNKV64_n(pown, p3, pown_p0)
+MATHRI_THUNKV64_n(pown, p4, pown_p0)
+MATHRI_THUNKV64_n(pown, p5, pown_p0)
+MATHRI_THUNKV64_n(pown, p6, pown_p0)
+MATHRI_THUNKV64_n(pown, p7, pown_p0)
+MATHRI_THUNKV64_n(pown, p8, pown_p0)
+MATHRI_THUNKV64_n(pown, p9, pown_p0)
+MATHRI_THUNKV64_n(pown, p10, pown_p0)
+MATHRI_THUNKV64_n(pown, p11, pown_p0)
+#endif
+#if !MATHRI_FMA
 MATHRI_THUNK64_n(pown, p0, pown_p0)
 MATHRI_THUNK64_n(pown, p1, pown_p0)
 MATHRI_THUNK64_n(pown, p2, pown_p0)
@@ -1398,7 +1413,6 @@ MATHRI_THUNK64_n(pown, p8, pown_p0)
 MATHRI_THUNK64_n(pown, p9, pown_p0)
 MATHRI_THUNK64_n(pown, p10, pown_p0)
 MATHRI_THUNK64_n(pown, p11, pown_p0)
-#if !MATHRI_FMA
 MATHRI_THUNK64_n(pown, p12, pown_p0)
 MATHRI_THUNK64_n(pown, p13, pown_p0)
 MATHRI_THUNK64_n(pown, p14, pown_p0)

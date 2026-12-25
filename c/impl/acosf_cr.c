@@ -670,4 +670,28 @@ MATHRI_IMPL_ALT mathri_f32x16 mathri_impl_acosf_cr_x16(mathri_f32x16 x) {
 MATHRI_THUNK32(acosf, cr, acosf_cr)
 #if MATHRI_FMA
 MATHRI_THUNKS32(acosf, p0, acosf_cr)
+#if !MATHRI_X86
+MATHRI_THUNKS32(acosf, p1, acosf_cr)
+MATHRI_THUNKS32(acosf, p2, acosf_cr)
+MATHRI_THUNKS32(acosf, p3, acosf_cr)
+MATHRI_THUNKS32(acosf, p4, acosf_cr)
+MATHRI_THUNKS32(acosf, p5, acosf_cr)
+MATHRI_THUNKS32(acosf, p6, acosf_cr)
+MATHRI_THUNKS32(acosf, p7, acosf_cr)
+MATHRI_THUNKS32(acosf, p8, acosf_cr)
+MATHRI_THUNKS32(acosf, p9, acosf_cr)
+MATHRI_THUNKS32(acosf, p10, acosf_cr)
+MATHRI_THUNKS32(acosf, p11, acosf_cr)
+MATHRI_THUNKS32(acosf, p12, acosf_cr)
+MATHRI_THUNKS32(acosf, p13, acosf_cr)
+MATHRI_THUNKS32(acosf, p14, acosf_cr)
+MATHRI_THUNKS32(acosf, p15, acosf_cr)
+MATHRI_THUNKS32(acosf, p16, acosf_cr)
+MATHRI_THUNKS32(acosf, p17, acosf_cr)
+MATHRI_THUNKS32(acosf, p18, acosf_cr)
+MATHRI_THUNKS32(acosf, p19, acosf_cr)
+MATHRI_THUNKS32(acosf, p20, acosf_cr)
+MATHRI_THUNKS32(acosf, p21, acosf_cr)
+MATHRI_THUNKS32(acosf, p22, acosf_cr)
+#endif
 #endif

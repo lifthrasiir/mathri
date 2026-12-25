@@ -450,12 +450,13 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_acosf_p1_x16(mathri_f32x16 x) {
 #endif
 
 /* The public names that run it. */
+#if MATHRI_FMA
+#if MATHRI_X86
 MATHRI_THUNK32(acosf, p1, acosf_p1)
 MATHRI_THUNK32(acosf, p2, acosf_p1)
 MATHRI_THUNK32(acosf, p3, acosf_p1)
 MATHRI_THUNK32(acosf, p4, acosf_p1)
 MATHRI_THUNK32(acosf, p5, acosf_p1)
-#if MATHRI_FMA
 MATHRI_THUNK32(acosf, p6, acosf_p1)
 MATHRI_THUNK32(acosf, p7, acosf_p1)
 MATHRI_THUNK32(acosf, p8, acosf_p1)
@@ -473,4 +474,36 @@ MATHRI_THUNK32(acosf, p19, acosf_p1)
 MATHRI_THUNK32(acosf, p20, acosf_p1)
 MATHRI_THUNK32(acosf, p21, acosf_p1)
 MATHRI_THUNK32(acosf, p22, acosf_p1)
+#endif
+#if !MATHRI_X86
+MATHRI_THUNKV32(acosf, p1, acosf_p1)
+MATHRI_THUNKV32(acosf, p2, acosf_p1)
+MATHRI_THUNKV32(acosf, p3, acosf_p1)
+MATHRI_THUNKV32(acosf, p4, acosf_p1)
+MATHRI_THUNKV32(acosf, p5, acosf_p1)
+MATHRI_THUNKV32(acosf, p6, acosf_p1)
+MATHRI_THUNKV32(acosf, p7, acosf_p1)
+MATHRI_THUNKV32(acosf, p8, acosf_p1)
+MATHRI_THUNKV32(acosf, p9, acosf_p1)
+MATHRI_THUNKV32(acosf, p10, acosf_p1)
+MATHRI_THUNKV32(acosf, p11, acosf_p1)
+MATHRI_THUNKV32(acosf, p12, acosf_p1)
+MATHRI_THUNKV32(acosf, p13, acosf_p1)
+MATHRI_THUNKV32(acosf, p14, acosf_p1)
+MATHRI_THUNKV32(acosf, p15, acosf_p1)
+MATHRI_THUNKV32(acosf, p16, acosf_p1)
+MATHRI_THUNKV32(acosf, p17, acosf_p1)
+MATHRI_THUNKV32(acosf, p18, acosf_p1)
+MATHRI_THUNKV32(acosf, p19, acosf_p1)
+MATHRI_THUNKV32(acosf, p20, acosf_p1)
+MATHRI_THUNKV32(acosf, p21, acosf_p1)
+MATHRI_THUNKV32(acosf, p22, acosf_p1)
+#endif
+#endif
+#if !MATHRI_FMA
+MATHRI_THUNK32(acosf, p1, acosf_p1)
+MATHRI_THUNK32(acosf, p2, acosf_p1)
+MATHRI_THUNK32(acosf, p3, acosf_p1)
+MATHRI_THUNK32(acosf, p4, acosf_p1)
+MATHRI_THUNK32(acosf, p5, acosf_p1)
 #endif

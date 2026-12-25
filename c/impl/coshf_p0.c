@@ -4,6 +4,7 @@
 /* mathri_impl_coshf_p0: mathri_coshf_p0, within 2^0 ulp.
    Lean: Mathri.Sinh.F32.P0.Inst.coshf_p0
    Without hardware FMA: an FMA-free program, Lean: Mathri.Sinh.F32.P0.NoFma.Inst.coshf_p0
+   With hardware FMA, its public names run it only on x86 (MATHRI_X86).
    In every rounding mode, without the rounding-mode guard (with hardware FMA; the FMA-free program keeps it), Lean: Mathri.Sinh.F32.P0.Inst.coshf_p0_any
    Without hardware FMA, in every rounding mode, without the rounding-mode guard: mathri_coshf_p0_any outside round-to-nearest, Lean: Mathri.Registry.coshf_p0_nf_any */
 #if MATHRI_FMA
@@ -476,9 +477,15 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_coshf_p0_x16(mathri_f32x16 x) {
 #endif
 
 /* The public names that run it. */
+#if MATHRI_FMA
+#if MATHRI_X86
+MATHRI_THUNKV32(coshf, p0, coshf_p0)
+MATHRI_THUNKV32(coshf, p1, coshf_p0)
+#endif
+#endif
+#if !MATHRI_FMA
 MATHRI_THUNK32(coshf, p0, coshf_p0)
 MATHRI_THUNK32(coshf, p1, coshf_p0)
-#if !MATHRI_FMA
 #if !MATHRI_X86
 MATHRI_THUNKS32(coshf, p2, coshf_p0)
 MATHRI_THUNKS32(coshf, p3, coshf_p0)

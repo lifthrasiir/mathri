@@ -385,6 +385,7 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_atan2pif_p6_x16(mathri_f32x16 x, mathri_f3
 
 /* The public names that run it. */
 #if MATHRI_FMA
+#if MATHRI_X86
 MATHRI_THUNK32_2(atan2pif, p6, atan2pif_p6)
 MATHRI_THUNK32_2(atan2pif, p7, atan2pif_p6)
 MATHRI_THUNK32_2(atan2pif, p8, atan2pif_p6)
@@ -402,4 +403,24 @@ MATHRI_THUNK32_2(atan2pif, p19, atan2pif_p6)
 MATHRI_THUNK32_2(atan2pif, p20, atan2pif_p6)
 MATHRI_THUNK32_2(atan2pif, p21, atan2pif_p6)
 MATHRI_THUNK32_2(atan2pif, p22, atan2pif_p6)
+#endif
+#if !MATHRI_X86
+MATHRI_THUNKV32_2(atan2pif, p6, atan2pif_p6)
+MATHRI_THUNKV32_2(atan2pif, p7, atan2pif_p6)
+MATHRI_THUNKV32_2(atan2pif, p8, atan2pif_p6)
+MATHRI_THUNKV32_2(atan2pif, p9, atan2pif_p6)
+MATHRI_THUNKV32_2(atan2pif, p10, atan2pif_p6)
+MATHRI_THUNKV32_2(atan2pif, p11, atan2pif_p6)
+MATHRI_THUNKV32_2(atan2pif, p12, atan2pif_p6)
+MATHRI_THUNKV32_2(atan2pif, p13, atan2pif_p6)
+MATHRI_THUNKV32_2(atan2pif, p14, atan2pif_p6)
+MATHRI_THUNKV32_2(atan2pif, p15, atan2pif_p6)
+MATHRI_THUNKV32_2(atan2pif, p16, atan2pif_p6)
+MATHRI_THUNKV32_2(atan2pif, p17, atan2pif_p6)
+MATHRI_THUNKV32_2(atan2pif, p18, atan2pif_p6)
+MATHRI_THUNKV32_2(atan2pif, p19, atan2pif_p6)
+MATHRI_THUNKV32_2(atan2pif, p20, atan2pif_p6)
+MATHRI_THUNKV32_2(atan2pif, p21, atan2pif_p6)
+MATHRI_THUNKV32_2(atan2pif, p22, atan2pif_p6)
+#endif
 #endif

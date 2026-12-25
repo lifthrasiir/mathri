@@ -586,3 +586,21 @@ MATHRI_IMPL_ALT mathri_f32x16 mathri_impl_erff_cr_x16(mathri_f32x16 x) {
 MATHRI_THUNK32(erff, cr, erff_cr)
 MATHRI_THUNK32(erff, p0, erff_cr)
 MATHRI_THUNK32(erff, p1, erff_cr)
+#if MATHRI_FMA
+#if MATHRI_X86
+MATHRI_THUNKS32(erff, p2, erff_cr)
+MATHRI_THUNKS32(erff, p3, erff_cr)
+MATHRI_THUNKS32(erff, p4, erff_cr)
+MATHRI_THUNKS32(erff, p5, erff_cr)
+MATHRI_THUNKS32(erff, p6, erff_cr)
+MATHRI_THUNKS32(erff, p7, erff_cr)
+MATHRI_THUNKS32(erff, p8, erff_cr)
+MATHRI_THUNKS32(erff, p9, erff_cr)
+MATHRI_THUNKS32(erff, p10, erff_cr)
+MATHRI_THUNKS32(erff, p11, erff_cr)
+MATHRI_THUNKS32(erff, p12, erff_cr)
+MATHRI_THUNKS32(erff, p13, erff_cr)
+MATHRI_THUNKS32(erff, p14, erff_cr)
+MATHRI_THUNKS32(erff, p15, erff_cr)
+#endif
+#endif

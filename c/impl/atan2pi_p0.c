@@ -1366,11 +1366,17 @@ MATHRI_IMPL mathri_f64x8 mathri_impl_atan2pi_p0_x8(mathri_f64x8 x, mathri_f64x8 
 #endif
 
 /* The public names that run it. */
+#if MATHRI_FMA
+MATHRI_THUNKV64_2(atan2pi, p0, atan2pi_p0)
+MATHRI_THUNKV64_2(atan2pi, p1, atan2pi_p0)
+MATHRI_THUNKV64_2(atan2pi, p2, atan2pi_p0)
+MATHRI_THUNKV64_2(atan2pi, p3, atan2pi_p0)
+#endif
+#if !MATHRI_FMA
 MATHRI_THUNK64_2(atan2pi, p0, atan2pi_p0)
 MATHRI_THUNK64_2(atan2pi, p1, atan2pi_p0)
 MATHRI_THUNK64_2(atan2pi, p2, atan2pi_p0)
 MATHRI_THUNK64_2(atan2pi, p3, atan2pi_p0)
-#if !MATHRI_FMA
 MATHRI_THUNK64_2(atan2pi, p4, atan2pi_p0)
 MATHRI_THUNK64_2(atan2pi, p5, atan2pi_p0)
 MATHRI_THUNK64_2(atan2pi, p6, atan2pi_p0)

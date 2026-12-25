@@ -821,3 +821,17 @@ MATHRI_IMPL mathri_f64x8 mathri_impl_log10_cr_x8(mathri_f64x8 x) {
 
 /* The public names that run it. */
 MATHRI_THUNK64(log10, cr, log10_cr)
+#if MATHRI_FMA
+#if MATHRI_X86
+MATHRI_THUNKS64(log10, p0, log10_cr)
+MATHRI_THUNKS64(log10, p1, log10_cr)
+MATHRI_THUNKS64(log10, p2, log10_cr)
+MATHRI_THUNKS64(log10, p3, log10_cr)
+#endif
+#if !MATHRI_X86
+MATHRI_THUNK64(log10, p0, log10_cr)
+MATHRI_THUNK64(log10, p1, log10_cr)
+MATHRI_THUNK64(log10, p2, log10_cr)
+MATHRI_THUNK64(log10, p3, log10_cr)
+#endif
+#endif

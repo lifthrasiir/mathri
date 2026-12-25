@@ -446,3 +446,21 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_atanhf_cr_x16(mathri_f32x16 x) {
 
 /* The public names that run it. */
 MATHRI_THUNK32(atanhf, cr, atanhf_cr)
+#if MATHRI_FMA
+MATHRI_THUNKS32(atanhf, p0, atanhf_cr)
+MATHRI_THUNKS32(atanhf, p1, atanhf_cr)
+MATHRI_THUNKS32(atanhf, p2, atanhf_cr)
+MATHRI_THUNKS32(atanhf, p3, atanhf_cr)
+MATHRI_THUNKS32(atanhf, p4, atanhf_cr)
+MATHRI_THUNKS32(atanhf, p5, atanhf_cr)
+MATHRI_THUNKS32(atanhf, p6, atanhf_cr)
+MATHRI_THUNKS32(atanhf, p7, atanhf_cr)
+MATHRI_THUNKS32(atanhf, p8, atanhf_cr)
+MATHRI_THUNKS32(atanhf, p9, atanhf_cr)
+MATHRI_THUNKS32(atanhf, p10, atanhf_cr)
+MATHRI_THUNKS32(atanhf, p11, atanhf_cr)
+MATHRI_THUNKS32(atanhf, p12, atanhf_cr)
+MATHRI_THUNKS32(atanhf, p13, atanhf_cr)
+MATHRI_THUNKS32(atanhf, p14, atanhf_cr)
+MATHRI_THUNKS32(atanhf, p15, atanhf_cr)
+#endif

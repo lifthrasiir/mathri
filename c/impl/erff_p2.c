@@ -382,6 +382,24 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_erff_p2_x16(mathri_f32x16 x) {
 #endif
 
 /* The public names that run it. */
+#if MATHRI_FMA
+#if MATHRI_X86
+MATHRI_THUNKV32(erff, p2, erff_p2)
+MATHRI_THUNKV32(erff, p3, erff_p2)
+MATHRI_THUNKV32(erff, p4, erff_p2)
+MATHRI_THUNKV32(erff, p5, erff_p2)
+MATHRI_THUNKV32(erff, p6, erff_p2)
+MATHRI_THUNKV32(erff, p7, erff_p2)
+MATHRI_THUNKV32(erff, p8, erff_p2)
+MATHRI_THUNKV32(erff, p9, erff_p2)
+MATHRI_THUNKV32(erff, p10, erff_p2)
+MATHRI_THUNKV32(erff, p11, erff_p2)
+MATHRI_THUNKV32(erff, p12, erff_p2)
+MATHRI_THUNKV32(erff, p13, erff_p2)
+MATHRI_THUNKV32(erff, p14, erff_p2)
+MATHRI_THUNKV32(erff, p15, erff_p2)
+#endif
+#if !MATHRI_X86
 MATHRI_THUNK32(erff, p2, erff_p2)
 MATHRI_THUNK32(erff, p3, erff_p2)
 MATHRI_THUNK32(erff, p4, erff_p2)
@@ -396,3 +414,21 @@ MATHRI_THUNK32(erff, p12, erff_p2)
 MATHRI_THUNK32(erff, p13, erff_p2)
 MATHRI_THUNK32(erff, p14, erff_p2)
 MATHRI_THUNK32(erff, p15, erff_p2)
+#endif
+#endif
+#if !MATHRI_FMA
+MATHRI_THUNK32(erff, p2, erff_p2)
+MATHRI_THUNK32(erff, p3, erff_p2)
+MATHRI_THUNK32(erff, p4, erff_p2)
+MATHRI_THUNK32(erff, p5, erff_p2)
+MATHRI_THUNK32(erff, p6, erff_p2)
+MATHRI_THUNK32(erff, p7, erff_p2)
+MATHRI_THUNK32(erff, p8, erff_p2)
+MATHRI_THUNK32(erff, p9, erff_p2)
+MATHRI_THUNK32(erff, p10, erff_p2)
+MATHRI_THUNK32(erff, p11, erff_p2)
+MATHRI_THUNK32(erff, p12, erff_p2)
+MATHRI_THUNK32(erff, p13, erff_p2)
+MATHRI_THUNK32(erff, p14, erff_p2)
+MATHRI_THUNK32(erff, p15, erff_p2)
+#endif

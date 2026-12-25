@@ -4,12 +4,12 @@
 /* mathri_impl_logf_p1: mathri_logf_p1, within 2^1 ulp.
    Lean: Mathri.Log.F32.P1.Gen.p1
    Without hardware FMA: an FMA-free program, Lean: Mathri.Log.F32.P1.Gen.p1NoFma
-   In every rounding mode, without the rounding-mode guard (with hardware FMA; the FMA-free program keeps it): mathri_logf_p0 outside round-to-nearest, Lean: Mathri.Registry.logf_p1_any */
+   In every rounding mode, without the rounding-mode guard (with hardware FMA; the FMA-free program keeps it): mathri_logf_cr outside round-to-nearest, Lean: Mathri.Log.F32.CrAlt.logf_p1_any */
 #if MATHRI_FMA
-MATHRI_IMPL_ALT float mathri_impl_logf_p0(float x);
+MATHRI_IMPL_ALT float mathri_impl_logf_cr(float x);
 MATHRI_IMPL float mathri_impl_logf_p1(float x) {
   MATHRI_FP_EXCEPT
-  MATHRI_RM_ALT(mathri_impl_logf_p0, x);
+  MATHRI_RM_ALT(mathri_impl_logf_cr, x);
   static const float k_f32_tab[6] MATHRI_POOL_ALIGN(6 * sizeof(float)) = {-0x1.fe0494p-3f, 0x1.5564p-2f, -0x1.000006p-1f, 0x1.7f7d1cp-20f, 0x1.62e4p-1f, 0x0.000002p-126f};
   const float *k_f32 = k_f32_tab;
   MATHRI_OPAQUE(k_f32);
@@ -179,9 +179,9 @@ MATHRI_IMPL float mathri_impl_logf_p1(float x) {
    Lean: Mathri.Log.F32.P1.Gen.p1
    Without hardware FMA, Lean: Mathri.Log.F32.P1.Gen.p1NoFmaSpmd */
 #if MATHRI_FMA
-MATHRI_IMPL_ALT mathri_f32x4 mathri_impl_logf_p0_x4(mathri_f32x4 x);
+MATHRI_IMPL_ALT mathri_f32x4 mathri_impl_logf_cr_x4(mathri_f32x4 x);
 MATHRI_IMPL mathri_f32x4 mathri_impl_logf_p1_x4(mathri_f32x4 x) {
-  MATHRI_RM_ALT(mathri_impl_logf_p0_x4, x);
+  MATHRI_RM_ALT(mathri_impl_logf_cr_x4, x);
   const mv_f32x4 xv = mv_in_f32x4(x);
   static const mv_u32x4 mv_u32x4_k[11] MATHRI_POOL_ALIGN(11 * sizeof(mv_u32x4)) = {MV_K_u32x4(0x800000), MV_K_u32x4(0x7f000000), MV_K_u32x4(0x40000000), MV_K_u32x4(0xcc8000), MV_K_u32x4(1), MV_K_u32x4(0x7f7fffff), MV_K_u32x4(0x3f800000), MV_K_u32x4(0x7fffffff), MV_K_u32x4(0xff800000), MV_K_u32x4(0x7f800000), MV_K_u32x4(0x7fc00000)};
   const mv_u32x4 *k_u32x4 = mv_u32x4_k;
@@ -376,9 +376,9 @@ MATHRI_IMPL mathri_f32x4 mathri_impl_logf_p1_x4(mathri_f32x4 x) {
    Without hardware FMA, Lean: Mathri.Log.F32.P1.Gen.p1NoFmaSpmd */
 #ifdef MATHRI_VEC256
 #if MATHRI_FMA
-MATHRI_IMPL_ALT mathri_f32x8 mathri_impl_logf_p0_x8(mathri_f32x8 x);
+MATHRI_IMPL_ALT mathri_f32x8 mathri_impl_logf_cr_x8(mathri_f32x8 x);
 MATHRI_IMPL mathri_f32x8 mathri_impl_logf_p1_x8(mathri_f32x8 x) {
-  MATHRI_RM_ALT(mathri_impl_logf_p0_x8, x);
+  MATHRI_RM_ALT(mathri_impl_logf_cr_x8, x);
   const mv_f32x8 xv = mv_in_f32x8(x);
   static const mv_u32x8 mv_u32x8_k[11] MATHRI_POOL_ALIGN(11 * sizeof(mv_u32x8)) = {MV_K_u32x8(0x800000), MV_K_u32x8(0x7f000000), MV_K_u32x8(0x40000000), MV_K_u32x8(0xcc8000), MV_K_u32x8(1), MV_K_u32x8(0x7f7fffff), MV_K_u32x8(0x3f800000), MV_K_u32x8(0x7fffffff), MV_K_u32x8(0xff800000), MV_K_u32x8(0x7f800000), MV_K_u32x8(0x7fc00000)};
   const mv_u32x8 *k_u32x8 = mv_u32x8_k;
@@ -574,9 +574,9 @@ MATHRI_IMPL mathri_f32x8 mathri_impl_logf_p1_x8(mathri_f32x8 x) {
    Without hardware FMA, Lean: Mathri.Log.F32.P1.Gen.p1NoFmaSpmd */
 #ifdef MATHRI_VEC512
 #if MATHRI_FMA
-MATHRI_IMPL_ALT mathri_f32x16 mathri_impl_logf_p0_x16(mathri_f32x16 x);
+MATHRI_IMPL_ALT mathri_f32x16 mathri_impl_logf_cr_x16(mathri_f32x16 x);
 MATHRI_IMPL mathri_f32x16 mathri_impl_logf_p1_x16(mathri_f32x16 x) {
-  MATHRI_RM_ALT(mathri_impl_logf_p0_x16, x);
+  MATHRI_RM_ALT(mathri_impl_logf_cr_x16, x);
   const mv_f32x16 xv = mv_in_f32x16(x);
   static const mv_u32x16 mv_u32x16_k[11] MATHRI_POOL_ALIGN(11 * sizeof(mv_u32x16)) = {MV_K_u32x16(0x800000), MV_K_u32x16(0x7f000000), MV_K_u32x16(0x40000000), MV_K_u32x16(0xcc8000), MV_K_u32x16(1), MV_K_u32x16(0x7f7fffff), MV_K_u32x16(0x3f800000), MV_K_u32x16(0x7fffffff), MV_K_u32x16(0xff800000), MV_K_u32x16(0x7f800000), MV_K_u32x16(0x7fc00000)};
   const mv_u32x16 *k_u32x16 = mv_u32x16_k;
@@ -768,12 +768,28 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_logf_p1_x16(mathri_f32x16 x) {
 #endif
 
 /* The public names that run it. */
+#if MATHRI_FMA
+#if MATHRI_X86
 MATHRI_THUNK32(logf, p1, logf_p1)
 MATHRI_THUNK32(logf, p2, logf_p1)
 MATHRI_THUNK32(logf, p3, logf_p1)
 MATHRI_THUNK32(logf, p4, logf_p1)
 MATHRI_THUNK32(logf, p5, logf_p1)
+#endif
+#if !MATHRI_X86
+MATHRI_THUNKV32(logf, p1, logf_p1)
+MATHRI_THUNKV32(logf, p2, logf_p1)
+MATHRI_THUNKV32(logf, p3, logf_p1)
+MATHRI_THUNKV32(logf, p4, logf_p1)
+MATHRI_THUNKV32(logf, p5, logf_p1)
+#endif
+#endif
 #if !MATHRI_FMA
+MATHRI_THUNK32(logf, p1, logf_p1)
+MATHRI_THUNK32(logf, p2, logf_p1)
+MATHRI_THUNK32(logf, p3, logf_p1)
+MATHRI_THUNK32(logf, p4, logf_p1)
+MATHRI_THUNK32(logf, p5, logf_p1)
 MATHRI_THUNKS32(logf, p6, logf_p1)
 MATHRI_THUNKS32(logf, p7, logf_p1)
 MATHRI_THUNKS32(logf, p8, logf_p1)

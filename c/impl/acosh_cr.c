@@ -1079,3 +1079,36 @@ MATHRI_IMPL mathri_f64x8 mathri_impl_acosh_cr_x8(mathri_f64x8 x) {
 
 /* The public names that run it. */
 MATHRI_THUNK64(acosh, cr, acosh_cr)
+#if MATHRI_FMA
+#if MATHRI_X86
+MATHRI_THUNKS64(acosh, p0, acosh_cr)
+MATHRI_THUNKS64(acosh, p1, acosh_cr)
+MATHRI_THUNKS64(acosh, p2, acosh_cr)
+MATHRI_THUNKS64(acosh, p3, acosh_cr)
+MATHRI_THUNKS64(acosh, p4, acosh_cr)
+MATHRI_THUNKS64(acosh, p5, acosh_cr)
+MATHRI_THUNKS64(acosh, p6, acosh_cr)
+MATHRI_THUNKS64(acosh, p7, acosh_cr)
+MATHRI_THUNKS64(acosh, p8, acosh_cr)
+MATHRI_THUNKS64(acosh, p9, acosh_cr)
+MATHRI_THUNKS64(acosh, p10, acosh_cr)
+MATHRI_THUNKS64(acosh, p11, acosh_cr)
+MATHRI_THUNKS64(acosh, p12, acosh_cr)
+MATHRI_THUNKS64(acosh, p13, acosh_cr)
+MATHRI_THUNKS64(acosh, p14, acosh_cr)
+MATHRI_THUNKS64(acosh, p15, acosh_cr)
+MATHRI_THUNKS64(acosh, p16, acosh_cr)
+MATHRI_THUNKS64(acosh, p17, acosh_cr)
+MATHRI_THUNKS64(acosh, p18, acosh_cr)
+MATHRI_THUNKS64(acosh, p19, acosh_cr)
+MATHRI_THUNKS64(acosh, p20, acosh_cr)
+MATHRI_THUNKS64(acosh, p21, acosh_cr)
+MATHRI_THUNKS64(acosh, p22, acosh_cr)
+MATHRI_THUNKS64(acosh, p23, acosh_cr)
+MATHRI_THUNKS64(acosh, p24, acosh_cr)
+MATHRI_THUNKS64(acosh, p25, acosh_cr)
+#endif
+#if !MATHRI_X86
+MATHRI_THUNK64(acosh, p0, acosh_cr)
+#endif
+#endif

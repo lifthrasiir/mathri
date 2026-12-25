@@ -680,6 +680,35 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_sinhf_cr_x16(mathri_f32x16 x) {
 /* The public names that run it. */
 #if MATHRI_FMA
 MATHRI_THUNKS32(sinhf, cr, sinhf_cr)
+#if MATHRI_X86
+MATHRI_THUNKS32(sinhf, p0, sinhf_cr)
+MATHRI_THUNKS32(sinhf, p1, sinhf_cr)
+#endif
+#if !MATHRI_X86
+MATHRI_THUNKS32(sinhf, p0, sinhf_cr)
+MATHRI_THUNKS32(sinhf, p1, sinhf_cr)
+MATHRI_THUNKS32(sinhf, p2, sinhf_cr)
+MATHRI_THUNKS32(sinhf, p3, sinhf_cr)
+MATHRI_THUNKS32(sinhf, p4, sinhf_cr)
+MATHRI_THUNKS32(sinhf, p5, sinhf_cr)
+MATHRI_THUNKS32(sinhf, p6, sinhf_cr)
+MATHRI_THUNKS32(sinhf, p7, sinhf_cr)
+MATHRI_THUNKS32(sinhf, p8, sinhf_cr)
+MATHRI_THUNKS32(sinhf, p9, sinhf_cr)
+MATHRI_THUNKS32(sinhf, p10, sinhf_cr)
+MATHRI_THUNKS32(sinhf, p11, sinhf_cr)
+MATHRI_THUNKS32(sinhf, p12, sinhf_cr)
+MATHRI_THUNKS32(sinhf, p13, sinhf_cr)
+MATHRI_THUNKS32(sinhf, p14, sinhf_cr)
+MATHRI_THUNKS32(sinhf, p15, sinhf_cr)
+MATHRI_THUNKS32(sinhf, p16, sinhf_cr)
+MATHRI_THUNKS32(sinhf, p17, sinhf_cr)
+MATHRI_THUNKS32(sinhf, p18, sinhf_cr)
+MATHRI_THUNKS32(sinhf, p19, sinhf_cr)
+MATHRI_THUNKS32(sinhf, p20, sinhf_cr)
+MATHRI_THUNKS32(sinhf, p21, sinhf_cr)
+MATHRI_THUNKS32(sinhf, p22, sinhf_cr)
+#endif
 #endif
 #if !MATHRI_FMA
 MATHRI_THUNK32(sinhf, cr, sinhf_cr)

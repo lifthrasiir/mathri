@@ -817,7 +817,6 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_log1pf_p6_x16(mathri_f32x16 x) {
 
 /* The public names that run it. */
 #if MATHRI_FMA
-#if MATHRI_X86
 MATHRI_THUNKV32(log1pf, p6, log1pf_p6)
 MATHRI_THUNKV32(log1pf, p7, log1pf_p6)
 MATHRI_THUNKV32(log1pf, p8, log1pf_p6)
@@ -838,29 +837,6 @@ MATHRI_THUNKV32(logp1f, p12, log1pf_p6)
 MATHRI_THUNKV32(logp1f, p13, log1pf_p6)
 MATHRI_THUNKV32(logp1f, p14, log1pf_p6)
 MATHRI_THUNKV32(logp1f, p15, log1pf_p6)
-#endif
-#if !MATHRI_X86
-MATHRI_THUNK32(log1pf, p6, log1pf_p6)
-MATHRI_THUNK32(log1pf, p7, log1pf_p6)
-MATHRI_THUNK32(log1pf, p8, log1pf_p6)
-MATHRI_THUNK32(log1pf, p9, log1pf_p6)
-MATHRI_THUNK32(log1pf, p10, log1pf_p6)
-MATHRI_THUNK32(log1pf, p11, log1pf_p6)
-MATHRI_THUNK32(log1pf, p12, log1pf_p6)
-MATHRI_THUNK32(log1pf, p13, log1pf_p6)
-MATHRI_THUNK32(log1pf, p14, log1pf_p6)
-MATHRI_THUNK32(log1pf, p15, log1pf_p6)
-MATHRI_THUNK32(logp1f, p6, log1pf_p6)
-MATHRI_THUNK32(logp1f, p7, log1pf_p6)
-MATHRI_THUNK32(logp1f, p8, log1pf_p6)
-MATHRI_THUNK32(logp1f, p9, log1pf_p6)
-MATHRI_THUNK32(logp1f, p10, log1pf_p6)
-MATHRI_THUNK32(logp1f, p11, log1pf_p6)
-MATHRI_THUNK32(logp1f, p12, log1pf_p6)
-MATHRI_THUNK32(logp1f, p13, log1pf_p6)
-MATHRI_THUNK32(logp1f, p14, log1pf_p6)
-MATHRI_THUNK32(logp1f, p15, log1pf_p6)
-#endif
 #endif
 #if !MATHRI_FMA
 MATHRI_THUNKV32(log1pf, p6, log1pf_p6)

@@ -584,6 +584,42 @@ MATHRI_IMPL_ALT mathri_f32x16 mathri_impl_asinhf_p0_x16(mathri_f32x16 x) {
 #endif
 
 /* The public names that run it. */
+#if MATHRI_FMA
+#if MATHRI_X86
+MATHRI_THUNKV32(asinhf, p0, asinhf_p0)
+MATHRI_THUNKV32(asinhf, p1, asinhf_p0)
+MATHRI_THUNKV32(asinhf, p2, asinhf_p0)
+MATHRI_THUNKV32(asinhf, p3, asinhf_p0)
+MATHRI_THUNKV32(asinhf, p4, asinhf_p0)
+MATHRI_THUNKV32(asinhf, p5, asinhf_p0)
+#endif
+#if !MATHRI_X86
+MATHRI_THUNK32(asinhf, p0, asinhf_p0)
+MATHRI_THUNK32(asinhf, p1, asinhf_p0)
+MATHRI_THUNK32(asinhf, p2, asinhf_p0)
+MATHRI_THUNK32(asinhf, p3, asinhf_p0)
+MATHRI_THUNK32(asinhf, p4, asinhf_p0)
+MATHRI_THUNK32(asinhf, p5, asinhf_p0)
+MATHRI_THUNKS32(asinhf, p6, asinhf_p0)
+MATHRI_THUNKS32(asinhf, p7, asinhf_p0)
+MATHRI_THUNKS32(asinhf, p8, asinhf_p0)
+MATHRI_THUNKS32(asinhf, p9, asinhf_p0)
+MATHRI_THUNKS32(asinhf, p10, asinhf_p0)
+MATHRI_THUNKS32(asinhf, p11, asinhf_p0)
+MATHRI_THUNKS32(asinhf, p12, asinhf_p0)
+MATHRI_THUNKS32(asinhf, p13, asinhf_p0)
+MATHRI_THUNKS32(asinhf, p14, asinhf_p0)
+MATHRI_THUNKS32(asinhf, p15, asinhf_p0)
+MATHRI_THUNKS32(asinhf, p16, asinhf_p0)
+MATHRI_THUNKS32(asinhf, p17, asinhf_p0)
+MATHRI_THUNKS32(asinhf, p18, asinhf_p0)
+MATHRI_THUNKS32(asinhf, p19, asinhf_p0)
+MATHRI_THUNKS32(asinhf, p20, asinhf_p0)
+MATHRI_THUNKS32(asinhf, p21, asinhf_p0)
+MATHRI_THUNKS32(asinhf, p22, asinhf_p0)
+#endif
+#endif
+#if !MATHRI_FMA
 MATHRI_THUNK32(asinhf, p0, asinhf_p0)
 MATHRI_THUNK32(asinhf, p1, asinhf_p0)
 MATHRI_THUNK32(asinhf, p2, asinhf_p0)
@@ -608,4 +644,5 @@ MATHRI_THUNKS32(asinhf, p19, asinhf_p0)
 MATHRI_THUNKS32(asinhf, p20, asinhf_p0)
 MATHRI_THUNKS32(asinhf, p21, asinhf_p0)
 MATHRI_THUNKS32(asinhf, p22, asinhf_p0)
+#endif
 #endif

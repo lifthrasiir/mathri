@@ -1066,3 +1066,13 @@ MATHRI_IMPL mathri_f64x8 mathri_impl_tan_cr_x8(mathri_f64x8 x) {
 
 /* The public names that run it. */
 MATHRI_THUNK64(tan, cr, tan_cr)
+#if MATHRI_FMA
+#if MATHRI_X86
+MATHRI_THUNKS64(tan, p0, tan_cr)
+MATHRI_THUNKS64(tan, p1, tan_cr)
+#endif
+#if !MATHRI_X86
+MATHRI_THUNK64(tan, p0, tan_cr)
+MATHRI_THUNK64(tan, p1, tan_cr)
+#endif
+#endif

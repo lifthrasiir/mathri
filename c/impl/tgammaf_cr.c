@@ -2051,3 +2051,28 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_tgammaf_cr_x16(mathri_f32x16 x) {
 
 /* The public names that run it. */
 MATHRI_THUNK32(tgammaf, cr, tgammaf_cr)
+#if MATHRI_FMA
+MATHRI_THUNKS32(tgammaf, p0, tgammaf_cr)
+MATHRI_THUNKS32(tgammaf, p1, tgammaf_cr)
+MATHRI_THUNKS32(tgammaf, p2, tgammaf_cr)
+MATHRI_THUNKS32(tgammaf, p3, tgammaf_cr)
+MATHRI_THUNKS32(tgammaf, p4, tgammaf_cr)
+MATHRI_THUNKS32(tgammaf, p5, tgammaf_cr)
+MATHRI_THUNKS32(tgammaf, p6, tgammaf_cr)
+MATHRI_THUNKS32(tgammaf, p7, tgammaf_cr)
+MATHRI_THUNKS32(tgammaf, p8, tgammaf_cr)
+MATHRI_THUNKS32(tgammaf, p9, tgammaf_cr)
+MATHRI_THUNKS32(tgammaf, p10, tgammaf_cr)
+MATHRI_THUNKS32(tgammaf, p11, tgammaf_cr)
+MATHRI_THUNKS32(tgammaf, p12, tgammaf_cr)
+MATHRI_THUNKS32(tgammaf, p13, tgammaf_cr)
+MATHRI_THUNKS32(tgammaf, p14, tgammaf_cr)
+MATHRI_THUNKS32(tgammaf, p15, tgammaf_cr)
+MATHRI_THUNKS32(tgammaf, p16, tgammaf_cr)
+MATHRI_THUNKS32(tgammaf, p17, tgammaf_cr)
+MATHRI_THUNKS32(tgammaf, p18, tgammaf_cr)
+MATHRI_THUNKS32(tgammaf, p19, tgammaf_cr)
+MATHRI_THUNKS32(tgammaf, p20, tgammaf_cr)
+MATHRI_THUNKS32(tgammaf, p21, tgammaf_cr)
+MATHRI_THUNKS32(tgammaf, p22, tgammaf_cr)
+#endif

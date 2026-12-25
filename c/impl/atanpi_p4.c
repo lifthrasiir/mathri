@@ -410,6 +410,18 @@ MATHRI_IMPL mathri_f64x8 mathri_impl_atanpi_p4_x8(mathri_f64x8 x) {
 
 /* The public names that run it. */
 #if MATHRI_FMA
+#if MATHRI_X86
+MATHRI_THUNKV64(atanpi, p4, atanpi_p4)
+MATHRI_THUNKV64(atanpi, p5, atanpi_p4)
+MATHRI_THUNKV64(atanpi, p6, atanpi_p4)
+MATHRI_THUNKV64(atanpi, p7, atanpi_p4)
+MATHRI_THUNKV64(atanpi, p8, atanpi_p4)
+MATHRI_THUNKV64(atanpi, p9, atanpi_p4)
+MATHRI_THUNKV64(atanpi, p10, atanpi_p4)
+MATHRI_THUNKV64(atanpi, p11, atanpi_p4)
+MATHRI_THUNKV64(atanpi, p12, atanpi_p4)
+#endif
+#if !MATHRI_X86
 MATHRI_THUNK64(atanpi, p4, atanpi_p4)
 MATHRI_THUNK64(atanpi, p5, atanpi_p4)
 MATHRI_THUNK64(atanpi, p6, atanpi_p4)
@@ -419,4 +431,5 @@ MATHRI_THUNK64(atanpi, p9, atanpi_p4)
 MATHRI_THUNK64(atanpi, p10, atanpi_p4)
 MATHRI_THUNK64(atanpi, p11, atanpi_p4)
 MATHRI_THUNK64(atanpi, p12, atanpi_p4)
+#endif
 #endif

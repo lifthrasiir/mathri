@@ -1037,3 +1037,6 @@ MATHRI_IMPL mathri_f64x8 mathri_impl_asinh_cr_x8(mathri_f64x8 x) {
 
 /* The public names that run it. */
 MATHRI_THUNK64(asinh, cr, asinh_cr)
+#if MATHRI_FMA
+MATHRI_THUNKS64(asinh, p0, asinh_cr)
+#endif

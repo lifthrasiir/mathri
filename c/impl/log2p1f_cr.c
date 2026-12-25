@@ -216,7 +216,7 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x16 mathri_log2p1f_cr_ker
    In the directed rounding modes: correctly rounded in that mode, by the same program without the rounding-mode guard (with hardware FMA), Lean: Mathri.Log2p1.F32.CR.LK.Gen.spec
    Without hardware FMA, in the directed rounding modes: correctly rounded in that mode, by the same program without the rounding-mode guard, Lean: Mathri.Log2p1.F32.CR.Gen.spec */
 #if MATHRI_FMA
-MATHRI_IMPL float mathri_impl_log2p1f_cr(float x) {
+MATHRI_IMPL_ALT float mathri_impl_log2p1f_cr(float x) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[4] MATHRI_POOL_ALIGN(4 * sizeof(double)) = {0x1p-38, 0x1.47fd6b2f4d882p-3, -0x1.62e4551a45f57p-2, -0x1.71547652b82fep0};
   const double *k_f64 = k_f64_tab;
@@ -310,7 +310,7 @@ MATHRI_IMPL float mathri_impl_log2p1f_cr(float x) {
    Lean: Mathri.Log2p1.F32.CR.GenFma.cr (axiom: Mathri.TMD.log2p1f_cell)
    In the directed rounding modes: correctly rounded in that mode, without the rounding-mode guard, Lean: Mathri.Log2p1.F32.CR.GenFma.spec */
 #if MATHRI_FMA
-MATHRI_IMPL mathri_f32x4 mathri_impl_log2p1f_cr_x4(mathri_f32x4 x) {
+MATHRI_IMPL_ALT mathri_f32x4 mathri_impl_log2p1f_cr_x4(mathri_f32x4 x) {
   const mv_f32x4 xv = mv_in_f32x4(x);
   static const mv_u32x4 mv_u32x4_k[10] MATHRI_POOL_ALIGN(10 * sizeof(mv_u32x4)) = {MV_K_u32x4(0x7fffffff), MV_K_u32x4(0), MV_K_u32x4(0x7f800000), MV_K_u32x4(0xe0862887), MV_K_u32x4(0x39000000), MV_K_u32x4(0x4b800000), MV_K_u32x4(0x34000000), MV_K_u32x4(0xbf800000), MV_K_u32x4(0xff800000), MV_K_u32x4(0x7fc00000)};
   const mv_u32x4 *k_u32x4 = mv_u32x4_k;
@@ -448,7 +448,7 @@ MATHRI_IMPL mathri_f32x4 mathri_impl_log2p1f_cr_x4(mathri_f32x4 x) {
    In the directed rounding modes: correctly rounded in that mode, without the rounding-mode guard, Lean: Mathri.Log2p1.F32.CR.GenFma.spec */
 #ifdef MATHRI_VEC256
 #if MATHRI_FMA
-MATHRI_IMPL mathri_f32x8 mathri_impl_log2p1f_cr_x8(mathri_f32x8 x) {
+MATHRI_IMPL_ALT mathri_f32x8 mathri_impl_log2p1f_cr_x8(mathri_f32x8 x) {
   const mv_f32x8 xv = mv_in_f32x8(x);
   static const mv_u32x8 mv_u32x8_k[10] MATHRI_POOL_ALIGN(10 * sizeof(mv_u32x8)) = {MV_K_u32x8(0x7fffffff), MV_K_u32x8(0), MV_K_u32x8(0x7f800000), MV_K_u32x8(0xe0862887), MV_K_u32x8(0x39000000), MV_K_u32x8(0x4b800000), MV_K_u32x8(0x34000000), MV_K_u32x8(0xbf800000), MV_K_u32x8(0xff800000), MV_K_u32x8(0x7fc00000)};
   const mv_u32x8 *k_u32x8 = mv_u32x8_k;
@@ -587,7 +587,7 @@ MATHRI_IMPL mathri_f32x8 mathri_impl_log2p1f_cr_x8(mathri_f32x8 x) {
    In the directed rounding modes: correctly rounded in that mode, without the rounding-mode guard, Lean: Mathri.Log2p1.F32.CR.GenFma.spec */
 #ifdef MATHRI_VEC512
 #if MATHRI_FMA
-MATHRI_IMPL mathri_f32x16 mathri_impl_log2p1f_cr_x16(mathri_f32x16 x) {
+MATHRI_IMPL_ALT mathri_f32x16 mathri_impl_log2p1f_cr_x16(mathri_f32x16 x) {
   const mv_f32x16 xv = mv_in_f32x16(x);
   static const mv_u32x16 mv_u32x16_k[10] MATHRI_POOL_ALIGN(10 * sizeof(mv_u32x16)) = {MV_K_u32x16(0x7fffffff), MV_K_u32x16(0), MV_K_u32x16(0x7f800000), MV_K_u32x16(0xe0862887), MV_K_u32x16(0x39000000), MV_K_u32x16(0x4b800000), MV_K_u32x16(0x34000000), MV_K_u32x16(0xbf800000), MV_K_u32x16(0xff800000), MV_K_u32x16(0x7fc00000)};
   const mv_u32x16 *k_u32x16 = mv_u32x16_k;
@@ -723,3 +723,23 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_log2p1f_cr_x16(mathri_f32x16 x) {
 
 /* The public names that run it. */
 MATHRI_THUNK32(log2p1f, cr, log2p1f_cr)
+#if MATHRI_FMA
+MATHRI_THUNKS32(log2p1f, p0, log2p1f_cr)
+MATHRI_THUNKS32(log2p1f, p1, log2p1f_cr)
+MATHRI_THUNKS32(log2p1f, p2, log2p1f_cr)
+MATHRI_THUNKS32(log2p1f, p3, log2p1f_cr)
+MATHRI_THUNKS32(log2p1f, p4, log2p1f_cr)
+MATHRI_THUNKS32(log2p1f, p5, log2p1f_cr)
+#if !MATHRI_X86
+MATHRI_THUNKS32(log2p1f, p6, log2p1f_cr)
+MATHRI_THUNKS32(log2p1f, p7, log2p1f_cr)
+MATHRI_THUNKS32(log2p1f, p8, log2p1f_cr)
+MATHRI_THUNKS32(log2p1f, p9, log2p1f_cr)
+MATHRI_THUNKS32(log2p1f, p10, log2p1f_cr)
+MATHRI_THUNKS32(log2p1f, p11, log2p1f_cr)
+MATHRI_THUNKS32(log2p1f, p12, log2p1f_cr)
+MATHRI_THUNKS32(log2p1f, p13, log2p1f_cr)
+MATHRI_THUNKS32(log2p1f, p14, log2p1f_cr)
+MATHRI_THUNKS32(log2p1f, p15, log2p1f_cr)
+#endif
+#endif

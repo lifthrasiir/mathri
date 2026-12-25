@@ -1104,12 +1104,6 @@ MATHRI_THUNK32(tanpif, cr, tanpif_cr)
 MATHRI_THUNK32(tanpif, p0, tanpif_cr)
 MATHRI_THUNK32(tanpif, p1, tanpif_cr)
 MATHRI_THUNK32(tanpif, p2, tanpif_cr)
-#if MATHRI_FMA
-#if MATHRI_X86
-MATHRI_THUNKS32(tanpif, p3, tanpif_cr)
-#endif
-#endif
-#if !MATHRI_FMA
 MATHRI_THUNKS32(tanpif, p3, tanpif_cr)
 MATHRI_THUNKS32(tanpif, p4, tanpif_cr)
 MATHRI_THUNKS32(tanpif, p5, tanpif_cr)
@@ -1120,4 +1114,15 @@ MATHRI_THUNKS32(tanpif, p9, tanpif_cr)
 MATHRI_THUNKS32(tanpif, p10, tanpif_cr)
 MATHRI_THUNKS32(tanpif, p11, tanpif_cr)
 MATHRI_THUNKS32(tanpif, p12, tanpif_cr)
+#if MATHRI_FMA
+MATHRI_THUNKS32(tanpif, p13, tanpif_cr)
+MATHRI_THUNKS32(tanpif, p14, tanpif_cr)
+MATHRI_THUNKS32(tanpif, p15, tanpif_cr)
+MATHRI_THUNKS32(tanpif, p16, tanpif_cr)
+MATHRI_THUNKS32(tanpif, p17, tanpif_cr)
+MATHRI_THUNKS32(tanpif, p18, tanpif_cr)
+MATHRI_THUNKS32(tanpif, p19, tanpif_cr)
+MATHRI_THUNKS32(tanpif, p20, tanpif_cr)
+MATHRI_THUNKS32(tanpif, p21, tanpif_cr)
+MATHRI_THUNKS32(tanpif, p22, tanpif_cr)
 #endif

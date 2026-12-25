@@ -7188,3 +7188,9 @@ MATHRI_IMPL mathri_f64x8 mathri_impl_atan2pi_cr_x8(mathri_f64x8 x, mathri_f64x8 
 
 /* The public names that run it. */
 MATHRI_THUNKN64_2(atan2pi, cr, atan2pi_cr)
+#if MATHRI_FMA
+MATHRI_THUNKNS64_2(atan2pi, p0, atan2pi_cr)
+MATHRI_THUNKNS64_2(atan2pi, p1, atan2pi_cr)
+MATHRI_THUNKNS64_2(atan2pi, p2, atan2pi_cr)
+MATHRI_THUNKNS64_2(atan2pi, p3, atan2pi_cr)
+#endif

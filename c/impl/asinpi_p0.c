@@ -482,6 +482,13 @@ MATHRI_IMPL mathri_f64x8 mathri_impl_asinpi_p0_x8(mathri_f64x8 x) {
 #endif
 
 /* The public names that run it. */
+#if MATHRI_FMA
+MATHRI_THUNKV64(asinpi, p0, asinpi_p0)
+MATHRI_THUNKV64(asinpi, p1, asinpi_p0)
+MATHRI_THUNKV64(asinpi, p2, asinpi_p0)
+#endif
+#if !MATHRI_FMA
 MATHRI_THUNK64(asinpi, p0, asinpi_p0)
 MATHRI_THUNK64(asinpi, p1, asinpi_p0)
 MATHRI_THUNK64(asinpi, p2, asinpi_p0)
+#endif

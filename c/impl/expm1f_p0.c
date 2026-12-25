@@ -4,6 +4,7 @@
 /* mathri_impl_expm1f_p0: mathri_expm1f_p0, within 2^0 ulp.
    Lean: Mathri.Expm1.F32.P0.Gen.certified
    Without hardware FMA: an FMA-free program, Lean: Mathri.Expm1.F32.P0.Gen.noFma
+   With hardware FMA, its public names run it only on x86 (MATHRI_X86).
    In every rounding mode, without the rounding-mode guard, Lean: Mathri.Expm1.F32.P0.Gen.any
    Without hardware FMA, in every rounding mode, without the rounding-mode guard, Lean: Mathri.Expm1.F32.P0.Gen.noFma_any */
 #if MATHRI_FMA
@@ -876,6 +877,15 @@ MATHRI_IMPL_ALT mathri_f32x16 mathri_impl_expm1f_p0_x16(mathri_f32x16 x) {
 #endif
 
 /* The public names that run it. */
+#if MATHRI_FMA
+#if MATHRI_X86
+MATHRI_THUNKV32(expm1f, p0, expm1f_p0)
+MATHRI_THUNKV32(expm1f, p1, expm1f_p0)
+MATHRI_THUNKV32(expm1f, p2, expm1f_p0)
+#endif
+#endif
+#if !MATHRI_FMA
 MATHRI_THUNK32(expm1f, p0, expm1f_p0)
 MATHRI_THUNK32(expm1f, p1, expm1f_p0)
 MATHRI_THUNK32(expm1f, p2, expm1f_p0)
+#endif

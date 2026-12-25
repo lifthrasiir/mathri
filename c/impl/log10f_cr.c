@@ -54,7 +54,7 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED float mathri_log10f_cr_slow(flo
    In the directed rounding modes: correctly rounded in that mode, by the same program without the rounding-mode guard (with hardware FMA), Lean: Mathri.Log10.F32.CR.LK.Gen.spec
    Without hardware FMA, in the directed rounding modes: correctly rounded in that mode, by the same program without the rounding-mode guard, Lean: Mathri.Log10.F32.CR.Gen.spec */
 #if MATHRI_FMA
-MATHRI_IMPL float mathri_impl_log10f_cr(float x) {
+MATHRI_IMPL_ALT float mathri_impl_log10f_cr(float x) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[5] MATHRI_POOL_ALIGN(5 * sizeof(double)) = {0x1p-38, 0x1.34413509f79ffp-2, 0x1.c46df6ddf79c5p0, -0x1.26bb3a9910ddap0, -0x1.bcb7b1526e50ep-2};
   const double *k_f64 = k_f64_tab;
@@ -133,7 +133,7 @@ MATHRI_IMPL float mathri_impl_log10f_cr(float x) {
    Lean: Mathri.Log10.F32.CR.GenFma.cr (axiom: Mathri.TMD.log10f_cell)
    In the directed rounding modes: correctly rounded in that mode, without the rounding-mode guard, Lean: Mathri.Log10.F32.CR.GenFma.spec */
 #if MATHRI_FMA
-MATHRI_IMPL mathri_f32x4 mathri_impl_log10f_cr_x4(mathri_f32x4 x) {
+MATHRI_IMPL_ALT mathri_f32x4 mathri_impl_log10f_cr_x4(mathri_f32x4 x) {
   const mv_f32x4 xv = mv_in_f32x4(x);
   static const mv_u32x4 mv_u32x4_k[8] MATHRI_POOL_ALIGN(8 * sizeof(mv_u32x4)) = {MV_K_u32x4(1), MV_K_u32x4(0x7f7fffff), MV_K_u32x4(0x3f800000), MV_K_u32x4(0x170331dd), MV_K_u32x4(0x7fffffff), MV_K_u32x4(0xff800000), MV_K_u32x4(0x7f800000), MV_K_u32x4(0x7fc00000)};
   const mv_u32x4 *k_u32x4 = mv_u32x4_k;
@@ -257,7 +257,7 @@ MATHRI_IMPL mathri_f32x4 mathri_impl_log10f_cr_x4(mathri_f32x4 x) {
    In the directed rounding modes: correctly rounded in that mode, without the rounding-mode guard, Lean: Mathri.Log10.F32.CR.GenFma.spec */
 #ifdef MATHRI_VEC256
 #if MATHRI_FMA
-MATHRI_IMPL mathri_f32x8 mathri_impl_log10f_cr_x8(mathri_f32x8 x) {
+MATHRI_IMPL_ALT mathri_f32x8 mathri_impl_log10f_cr_x8(mathri_f32x8 x) {
   const mv_f32x8 xv = mv_in_f32x8(x);
   static const mv_u32x8 mv_u32x8_k[8] MATHRI_POOL_ALIGN(8 * sizeof(mv_u32x8)) = {MV_K_u32x8(1), MV_K_u32x8(0x7f7fffff), MV_K_u32x8(0x3f800000), MV_K_u32x8(0x170331dd), MV_K_u32x8(0x7fffffff), MV_K_u32x8(0xff800000), MV_K_u32x8(0x7f800000), MV_K_u32x8(0x7fc00000)};
   const mv_u32x8 *k_u32x8 = mv_u32x8_k;
@@ -382,7 +382,7 @@ MATHRI_IMPL mathri_f32x8 mathri_impl_log10f_cr_x8(mathri_f32x8 x) {
    In the directed rounding modes: correctly rounded in that mode, without the rounding-mode guard, Lean: Mathri.Log10.F32.CR.GenFma.spec */
 #ifdef MATHRI_VEC512
 #if MATHRI_FMA
-MATHRI_IMPL mathri_f32x16 mathri_impl_log10f_cr_x16(mathri_f32x16 x) {
+MATHRI_IMPL_ALT mathri_f32x16 mathri_impl_log10f_cr_x16(mathri_f32x16 x) {
   const mv_f32x16 xv = mv_in_f32x16(x);
   static const mv_u32x16 mv_u32x16_k[8] MATHRI_POOL_ALIGN(8 * sizeof(mv_u32x16)) = {MV_K_u32x16(1), MV_K_u32x16(0x7f7fffff), MV_K_u32x16(0x3f800000), MV_K_u32x16(0x170331dd), MV_K_u32x16(0x7fffffff), MV_K_u32x16(0xff800000), MV_K_u32x16(0x7f800000), MV_K_u32x16(0x7fc00000)};
   const mv_u32x16 *k_u32x16 = mv_u32x16_k;
@@ -504,3 +504,12 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_log10f_cr_x16(mathri_f32x16 x) {
 
 /* The public names that run it. */
 MATHRI_THUNK32(log10f, cr, log10f_cr)
+#if MATHRI_FMA
+MATHRI_THUNKS32(log10f, p0, log10f_cr)
+MATHRI_THUNKS32(log10f, p1, log10f_cr)
+MATHRI_THUNKS32(log10f, p2, log10f_cr)
+MATHRI_THUNKS32(log10f, p3, log10f_cr)
+MATHRI_THUNKS32(log10f, p4, log10f_cr)
+MATHRI_THUNKS32(log10f, p5, log10f_cr)
+MATHRI_THUNKS32(log10f, p6, log10f_cr)
+#endif

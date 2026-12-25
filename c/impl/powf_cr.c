@@ -647,3 +647,14 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_powf_cr_x16(mathri_f32x16 x, mathri_f32x16
 
 /* The public names that run it. */
 MATHRI_THUNK32_2(powf, cr, powf_cr)
+#if MATHRI_FMA
+MATHRI_THUNKS32_2(powf, p0, powf_cr)
+MATHRI_THUNKS32_2(powf, p1, powf_cr)
+MATHRI_THUNKS32_2(powf, p2, powf_cr)
+MATHRI_THUNKS32_2(powf, p3, powf_cr)
+MATHRI_THUNKS32_2(powf, p4, powf_cr)
+MATHRI_THUNKS32_2(powf, p5, powf_cr)
+MATHRI_THUNKS32_2(powf, p6, powf_cr)
+MATHRI_THUNKS32_2(powf, p7, powf_cr)
+MATHRI_THUNKS32_2(powf, p8, powf_cr)
+#endif

@@ -1187,3 +1187,17 @@ MATHRI_IMPL mathri_f64x8 mathri_impl_powr_cr_x8(mathri_f64x8 x, mathri_f64x8 y) 
 
 /* The public names that run it. */
 MATHRI_THUNKN64_2(powr, cr, powr_cr)
+#if MATHRI_FMA
+MATHRI_THUNKNS64_2(powr, p0, powr_cr)
+MATHRI_THUNKNS64_2(powr, p1, powr_cr)
+MATHRI_THUNKNS64_2(powr, p2, powr_cr)
+MATHRI_THUNKNS64_2(powr, p3, powr_cr)
+MATHRI_THUNKNS64_2(powr, p4, powr_cr)
+MATHRI_THUNKNS64_2(powr, p5, powr_cr)
+MATHRI_THUNKNS64_2(powr, p6, powr_cr)
+MATHRI_THUNKNS64_2(powr, p7, powr_cr)
+MATHRI_THUNKNS64_2(powr, p8, powr_cr)
+MATHRI_THUNKNS64_2(powr, p9, powr_cr)
+MATHRI_THUNKNS64_2(powr, p10, powr_cr)
+MATHRI_THUNKNS64_2(powr, p11, powr_cr)
+#endif

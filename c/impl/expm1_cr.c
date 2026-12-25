@@ -1546,3 +1546,27 @@ MATHRI_IMPL mathri_f64x8 mathri_impl_expm1_cr_x8(mathri_f64x8 x) {
 
 /* The public names that run it. */
 MATHRI_THUNK64(expm1, cr, expm1_cr)
+#if MATHRI_FMA
+#if MATHRI_X86
+MATHRI_THUNKS64(expm1, p0, expm1_cr)
+MATHRI_THUNKS64(expm1, p1, expm1_cr)
+MATHRI_THUNKS64(expm1, p2, expm1_cr)
+MATHRI_THUNKS64(expm1, p3, expm1_cr)
+MATHRI_THUNKS64(expm1, p4, expm1_cr)
+MATHRI_THUNKS64(expm1, p5, expm1_cr)
+MATHRI_THUNKS64(expm1, p6, expm1_cr)
+MATHRI_THUNKS64(expm1, p7, expm1_cr)
+MATHRI_THUNKS64(expm1, p8, expm1_cr)
+#endif
+#if !MATHRI_X86
+MATHRI_THUNK64(expm1, p0, expm1_cr)
+MATHRI_THUNK64(expm1, p1, expm1_cr)
+MATHRI_THUNK64(expm1, p2, expm1_cr)
+MATHRI_THUNK64(expm1, p3, expm1_cr)
+MATHRI_THUNK64(expm1, p4, expm1_cr)
+MATHRI_THUNK64(expm1, p5, expm1_cr)
+MATHRI_THUNK64(expm1, p6, expm1_cr)
+MATHRI_THUNK64(expm1, p7, expm1_cr)
+MATHRI_THUNK64(expm1, p8, expm1_cr)
+#endif
+#endif
