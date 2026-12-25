@@ -33,7 +33,7 @@ Each program begins with one short kernel in plain binary64 (`Mathri/Exp10m1/F64
     P = fma(r², fma(r, D4, D3), fma(r, D2, D1))
     q = fma(r, P, fma(lam, r·D1, lam))     t + t·q within 4.82·2^-63·t of 10^x (ker10_ok)
 
-Without FMA the reduction is the FMA-free one of `exp10`'s `pN` tiers, and `y = r·RN(log 10)` goes to the polynomial of `e^y - 1` that the three functions share ([expm1.md](expm1.md#the-fast-paths-without-fma); `NoFma/`): `t + t·q` within `4.13·2^-63·t` of `10^x` (`kerN10_ok`).
+Without FMA the reduction is the FMA-free one of `exp10`'s `pN` tiers, and `y = r·RN(log 10)` goes to the polynomial of `e^y - 1` that the three functions share ([expm1.md](expm1.md#the-fast-paths); `NoFma/`): `t + t·q` within `4.13·2^-63·t` of `10^x` (`kerN10_ok`).
 
 The sections below describe the slow paths, whole programs that run where a test fails and outside the range. The slow path of `cr` is the program of [Correct rounding](#correct-rounding).
 

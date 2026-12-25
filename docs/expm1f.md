@@ -34,15 +34,17 @@ The SPMD versions of `cr` gain little over the scalar function, probably because
 
 The round-to-nearest cells of `p0`, `in` and the scalar `p3`, with FMA and without, those of `cr` without FMA, and the directed cells of `p0`, `p3` and `p14` were measured on the programs before the [binary64 kernel](#p0) below: to be measured again.
 
-On x86-64 (a Xeon at 2.1 GHz, a shared virtual machine; clang 18, `-O3 -march=native`; ns, latency / throughput, in round-to-nearest), before and after the binary64 kernel: `p0` 14.7 / 2.7 → 10.3 / 2.0, `in` 24.3 / 8.2 → 13.5 / 4.7, with `cr` at 11.7 / 2.4 and `p3` before at 12.0 / 2.1.
+On x86-64 (a Xeon at 2.1 GHz, a shared virtual machine; clang 18, `-O3 -march=native`; ns, latency / throughput, in round-to-nearest), before and after the binary64 kernel: `p0` 14.7 / 2.7 → 10.3 / 2.0, `in` 23.6 / 7.6 → 14.1 / 4.6, with `cr` at 11.7 / 2.4 and `p3` before at 12.0 / 2.1.
 
 Built for plain x86-64 (SSE2, `MATHRI_FMA=0`), in round-to-nearest, before and after (`p3` before at 18.2 / 3.6):
 
 | | scalar | `_x4` |
 |---|---|---|
-| `cr` | 31.5 / 9.0 → 13.6 / 3.9 | 37.4 / 5.8 → 16.6 / 2.6 |
-| `p0` | 16.1 / 4.0 → 11.8 / 2.5 | 19.2 / 2.7 → 14.8 / 1.6 |
-| `in` | 28.8 / 10.1 → 14.7 / 5.6 | 37.9 / 7.4 → 18.3 / 3.0 |
+| `cr` | 24.7 / 7.0 → 13.6 / 3.7 | 28.9 / 4.5 → 16.0 / 2.4 |
+| `p0` | 15.0 / 3.3 → 11.6 / 2.3 | 18.7 / 2.5 → 14.0 / 1.6 |
+| `in` | 27.8 / 9.6 → 14.4 / 5.2 | 37.1 / 6.6 → 18.9 / 2.8 |
+
+On inputs uniform on `[-20, 20]`, uniform over those with a finite result, and log-uniform from `2^-30`, the new programs take 0.34 to 1.09 of the time of the old, over all cells.
 
 In the directed modes `p0` pays for a test of the rounding mode that it did not have: with FMA its latency is the same and throughput about 15% worse (2.2 → 2.6), `_x4`, `_x8` and `_x16` 15% to 31% better.
 
@@ -117,7 +119,7 @@ Without FMA both keep the degrees, evaluate `r·r·P(r) + r` and `q·s + (s - 1)
 
 With FMA, the scalar `mathri_expm1f_cr` runs a kernel on a larger table for `2^-8 ≤ |x| < 17.25`, in every rounding mode: [exptab.md](exptab.md), `Mathri.Expm1.F32.CR.GenTab`. For every other input, and in the SPMD versions, it runs the program of this section, which is also the certified `mathri_expm1f_cr_cp`.
 
-Without FMA, in round-to-nearest and on `2^-50 ≤ |x| < 88`, `cr` first rounds the kernel of [`p0`](#p0) twice, `RN(y - y·2^-35)` and `RN(y + y·2^-35)` (`Mathri.Expm1.wideCRFn`, `Mathri.Expm1.F32.CR.NoFma`). `y` is within `2^-36` of the function, so where the two agree they are the result (`wide_test`; no axiom). Where they differ, on every other input and in the other modes it runs the FMA-free program of this section. On every binary32 word in round-to-nearest, and in the other modes on every 16th block of `2^16` words (SPMD versions included), the results are the same as before. The [timings](#timings) above are older than the table.
+Without FMA, in round-to-nearest and on `2^-50 ≤ |x| < 88`, `cr` first rounds the kernel of [`p0`](#p0) twice, `RN(y - y·2^-35)` and `RN(y + y·2^-35)` (`Mathri.Expm1.wideCRFn`, `Mathri.Expm1.F32.CR.NoFma`). `y` is within `2^-36` of the function, so where the two agree they are the result (`wide_test`; no axiom). Where they differ it calls the FMA-free program of this section, which also follows in place for every other input and in the other modes. On every binary32 word in round-to-nearest, and in the other modes on every 16th block of `2^16` words (SPMD versions included), the results are the same as before. The [timings](#timings) above are older than the table.
 
 `mathri_expm1f_cr` is one program for every rounding mode, with no guard, in the scheme of [cellpoly.md](cellpoly.md): a binary64 `y` that lies in the cell of the 25-bit grid that holds `e^x - 1`, with its sign, rounds as `e^x - 1` in every mode (`Mathri.F32.isRound_of_cell_signed`). It runs the kernel of the CellPoly `sinhf` ([sinhf.md](sinhf.md); `Mathri.Sinh.hcpRedM`, `hcpEmOf`) on `|x|`: with FMA on the words `GenSinhFma.W`, whose polynomial is evaluated with FMA (Estrin's scheme, `Mathri.Sinh.hcpPolyFM`), without FMA on `GenSinh.W` (Horner's scheme); the error bound below holds for both. The kernel returns `em ≈ e^|x| - 1` within `10·2^-52·(e^|x| - 1)` in any mode (`Mathri.Sinh.hcpEmMain`); near 0 a polynomial takes over (`Mathri/Expm1/F32/CR/Fn.lean`):
 
@@ -175,4 +177,4 @@ Below `2^-25`, `x < e^x - 1 ≤ x + x²`, and no binary32 but `x` lies within `x
 
 The modules, under [`Mathri/Expm1/F32/IN/`](../Mathri/Expm1/F32/IN): `Fn` (the program on the shell and `e1InFn_runM`), `Spec` (`e1Tiny_enclX`, `e1In_body`, `e1InFn_spec`), `Data` (generated: the table and its hash), `Gen` (the checks of the table and the two certified programs).
 
-In round-to-nearest and on `2^-50 ≤ |x| < 88`, the kernel of [`p0`](#p0) comes first: its `y` in binary64, within `2^-36` of the function, gives both ends where the neighbour test of `Mathri.F32.Nbr` passes (`Mathri.Expm1.wideInFn`, `Mathri.Expm1.wideEIn_spec`; no axiom). The program described above is its slow path, and the program of the other rounding modes. The FMA-free version is the same on the FMA-free kernel. On every binary32 word in round-to-nearest, and in the other modes on every 16th block of `2^16` words (SPMD versions included), the ends are the same as before, with FMA and without.
+In round-to-nearest and on `2^-50 ≤ |x| < 88`, the kernel of [`p0`](#p0) comes first: its `y` in binary64, within `2^-36` of the function, gives both ends where the neighbour test of `Mathri.F32.Nbr` passes (`Mathri.Expm1.wideInFn`, `Mathri.Expm1.wideEIn_spec`; no axiom). The program described above is the program of the other rounding modes, of `x ≤ -16.625`, where the result is next to `-1` and the test would fail, and of the inputs outside the range, in place; where the test fails it is called. The FMA-free version is the same on the FMA-free kernel. On every binary32 word in round-to-nearest, and in the other modes on every 16th block of `2^16` words (SPMD versions included), the ends are the same as before, with FMA and without.

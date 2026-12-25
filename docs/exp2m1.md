@@ -43,7 +43,7 @@ Each begins with one short kernel in plain binary64 (`Ker.lean`, `Quick.lean`), 
     P = fma(r², fma(r, C4, C3), fma(r, C2, C1))
     q = fma(r, P, fma(lam, r·C1, lam))     t + t·q within 3.66·2^-63·t of 2^x (ker2_ok)
 
-Without FMA the reduction is the same, and `y = r·RN(log 2)` goes to the polynomial of `e^y - 1` that the three functions share ([expm1.md](expm1.md#the-fast-paths-without-fma); `NoFma/`): `t + t·q` within `3.17·2^-63·t` of `2^x` (`kerN2_ok`).
+Without FMA the reduction is the same, and `y = r·RN(log 2)` goes to the polynomial of `e^y - 1` that the three functions share ([expm1.md](expm1.md#the-fast-paths); `NoFma/`): `t + t·q` within `3.17·2^-63·t` of `2^x` (`kerN2_ok`).
 
 The sections below describe the slow paths, whole programs that run where a test fails and outside the range. The slow path of `cr` is the program of [`cr`](#cr).
 
