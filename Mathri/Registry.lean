@@ -2237,8 +2237,6 @@ def hypot : Fam where
     prog Hypot.ofHypot Hypot.F64.P0.Gen.certified,
     prog Hypot.ofHypotCR Hypot.F64.CR.Gen.certified]
   ladderNoFma := List.reduceOption [some (prog Hypot.ofHypot Hypot.F64.P49.Gen.certified),
-    some (rungAt (.p 45) (prog Hypot.ofHypot Hypot.F64.P1.Gen.certified)
-      (prog Hypot.ofHypot Hypot.F64.P45.Gen.certified)),
     some (prog Hypot.ofHypot Hypot.F64.P1.Gen.certified),
     some (prog Hypot.ofHypot Hypot.F64.P0.Gen.p0NoFma),
     auto Hypot.ofHypotCR NoFma.forHypotCR Hypot.F64.CR.Gen.certified]
@@ -2249,6 +2247,14 @@ def hypot : Fam where
     prog Hypot.ofHypot Hypot.F64.P1.Gen.certified,
     prog Hypot.ofHypot Hypot.F64.P0.Gen.certified,
     prog Hypot.ofHypotCR Hypot.F64.CR.Gen.certified]
+  -- without AVX2, GCC compares the lanes of the two range tests of `p1` one by one
+  ladderNoFmaX86 := List.reduceOption [some (prog Hypot.ofHypot Hypot.F64.P49.Gen.certified),
+    some (rungAt (.p 45) (prog Hypot.ofHypot Hypot.F64.P1.Gen.certified)
+      (prog Hypot.ofHypot Hypot.F64.P45.Gen.certified)),
+    some (rungAt (.p 1) (prog Hypot.ofHypot Hypot.F64.P1.Gen.certified)
+      (prog Hypot.ofHypot Hypot.F64.P0.Gen.p0NoFma)),
+    some (prog Hypot.ofHypot Hypot.F64.P0.Gen.p0NoFma),
+    auto Hypot.ofHypotCR NoFma.forHypotCR Hypot.F64.CR.Gen.certified]
   work := [prog Hypot.ofHypotCR Hypot.F64.CR.GenTab.certified]
 
 def atan : Fam where
