@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Write the polynomials of the binary64 `asinpi` and `acospi` tiers with `1/π` folded in.
+"""Write the polynomials of the binary64 `asinpi`, `acospi` and `atanpi` tiers with `1/π` folded in.
 
 * `Mathri.Atanpi.F64.P0.AsinPoly`: `g(w) ≈ Kl + w·P(w)/π`, `Kl = RN(1/π - RN(1/π))` and `P` the
   polynomial of `asin_p0` (`Mathri.Atan.F64.P0.SqData.sqP`), for `asinpi` and `acospi`, `_p0` and `_p2`;
 * `Mathri.Atanpi.F64.P26.AsinPoly`: `F(w) ≈ RN(1/π) + w·P(w)/π`, `P` the polynomial of `asin_p26`
-  (`Mathri.Atan.F64.P26.AsinData.csL`), for `_p26`.
+  (`Mathri.Atan.F64.P26.AsinData.csL`), for `_p26`;
+* `Mathri.Atanpi.F64.P27.AtanPoly`: the same of the polynomial of `atan_p27`
+  (`Mathri.Atan.F64.P27.AtanData.csL`), for `atanpi_p27`.
 
 Each coefficient after the first is the binary64 nearest to that of `P` times `1/π`. A module holds the
 words, the evaluation by Estrin's scheme (`pe`, the program `peB`), its error (`pe_err`) and the distance
@@ -38,13 +40,14 @@ def coefs(path, name):
     return out
 
 
-def emit(mod, what, orig_mod, orig, orig_unfold, head, cs, opens):
+def emit(mod, what, orig_mod, orig, orig_unfold, head, cs, opens, bmax=F(1, 4)):
+    b = str(bmax).replace('/', ' / ')
     ds = [float(head)] + [float(c * PIQ) for c in cs]
     dq = [F(d) for d in ds]
     n = len(ds)
-    ops, res, B = estrin_bounds(dq, F(1, 4), F(0))
+    ops, res, B = estrin_bounds(dq, bmax, F(0))
     EP = B[res][1]
-    ND = up(hb_abs([d - PIQ * c for d, c in zip(dq[1:], cs)], F(1, 4)))
+    ND = up(hb_abs([d - PIQ * c for d, c in zip(dq[1:], cs)], bmax))
     ns = 'Mathri.Atanpi.F64.' + mod
     out = []
     w = out.append
@@ -54,7 +57,7 @@ def emit(mod, what, orig_mod, orig, orig_unfold, head, cs, opens):
     w('')
     for ln in what:
         w(ln)
-    w(f'`pe` evaluates it by Estrin\'s scheme, within `{qlit(EP)}` on `[0, 1/4]` (`pe_err`), and is within')
+    w(f'`pe` evaluates it by Estrin\'s scheme, within `{qlit(EP)}` on `[0, {b}]` (`pe_err`), and is within')
     w(f'`{qlit(ND)}`, after its first coefficient, of `P` times `piQ` (`near`).')
     w('-/')
     w(f'import {orig_mod}')
@@ -106,12 +109,12 @@ def emit(mod, what, orig_mod, orig, orig_unfold, head, cs, opens):
     w('theorem peB_eval (pool : Nat → Binary32) (w : Binary64) : peB.evalP pool (.cons w .nil) = pe w := by')
     w('  simp only [peB, pe, Exp.evalP, Env.get]')
     w('')
-    w(f'/-- **The evaluation**: within `{qlit(EP)}` on `[0, 1/4]`. -/')
-    w('theorem pe_err {w : Binary64} (fw : Fin64 w) (h0 : 0 ≤ val w) (h1 : val w ≤ 1 / 4) :')
+    w(f'/-- **The evaluation**: within `{qlit(EP)}` on `[0, {b}]`. -/')
+    w(f'theorem pe_err {{w : Binary64}} (fw : Fin64 w) (h0 : 0 ≤ val w) (h1 : val w ≤ {b}) :')
     w(f'    Fin64 (pe w) ∧ |val (pe w) - hb csL (val w)| ≤ {qlit(EP)} := by')
     w('  have f_y := fw')
     w('  have e_y := sq_self (val w)')
-    w('  have b_y : |val w| ≤ 1 / 4 := by rw [abs_of_nonneg h0]; exact h1')
+    w(f'  have b_y : |val w| ≤ {b} := by rw [abs_of_nonneg h0]; exact h1')
     for k in range(n):
         w(f'  have b_c{k} : |val (d64 wD{k})| ≤ {qlit(B[("c", k)][0])} := by rw [d{k}_spec.2]; norm_num')
 
@@ -142,12 +145,12 @@ def emit(mod, what, orig_mod, orig, orig_unfold, head, cs, opens):
     w(f'def dfL : List ℚ := List.zipWith (fun d c => d - piQ * c) csT {orig}')
     w('')
     w(f'/-- **The coefficients**: within `{qlit(ND)}` of `P` times `piQ`. -/')
-    w('theorem near {v : ℝ} (h0 : 0 ≤ v) (h1 : v ≤ 1 / 4) :')
+    w(f'theorem near {{v : ℝ}} (h0 : 0 ≤ v) (h1 : v ≤ {b}) :')
     w(f'    |hb csT v - piQ * hb {orig} v| ≤ {qlit(ND)} := by')
     w(f'  have e : hb csT v - piQ * hb {orig} v = hb dfL v := by')
     w(f'    simp only [dfL, csT, {orig_unfold}, List.zipWith, hb]; push_cast; ring')
-    w('  have h := hb_abs_le dfL (b := 1 / 4) h0 (by norm_num; exact h1)')
-    w(f'  have : hbAbs dfL (1 / 4) ≤ {qlit(ND)} := by decide +kernel')
+    w(f'  have h := hb_abs_le dfL (b := {b}) h0 (by norm_num; exact h1)')
+    w(f'  have : hbAbs dfL ({b}) ≤ {qlit(ND)} := by decide +kernel')
     w('  rw [e]')
     w('  exact h.trans (((Rat.cast_le (K := ℝ)).2 this).trans (by norm_num))')
     w('')
@@ -172,6 +175,13 @@ def main():
           '`1/π` and rounded: `arcsin(z)/π ≈ z·F(z²)`.'],
          'Mathri.Atan.F64.P26.AsinData', 'Mathri.Atan.F64.P26.AsinData.csL',
          'Mathri.Atan.F64.P26.AsinData.csL', IPH, p26, '')
+    p27 = coefs('Mathri/Atan/F64/P27/AtanData.lean', 'csL')
+    emit('P27.AtanPoly',
+         ['The polynomial `F(w) ≈ RN(1/π) + w·P(w)/π` of the binary64 `atanpi_p27`, `P` that of `atan_p27`',
+          '(`Mathri.Atan.F64.P27.AtanData.csL`: `arctan z ≈ z + z³·P(z²)`), each coefficient times `1/π` and',
+          'rounded: `arctan(z)/π ≈ z·F(z²)`.'],
+         'Mathri.Atan.F64.P27.AtanData', 'Mathri.Atan.F64.P27.AtanData.csL',
+         'Mathri.Atan.F64.P27.AtanData.csL', IPH, p27, '', F(1))
 
 
 if __name__ == '__main__':

@@ -5,7 +5,7 @@ Do not edit: rerun the script.
 The polynomial `g(w) ≈ Kl + w·P(w)/π` of the binary64 `asinpi` and `acospi`, `_p0` and `_p2`, `P`
 that of `asin_p0` (`Mathri.Atan.F64.P0.SqData.sqP`: `arcsin z ≈ z + z³·P(z²)`), each coefficient
 times `1/π` and rounded, `Kl = RN(1/π - RN(1/π))`: `arcsin(z)/π ≈ z·(RN(1/π) + g(z²))`.
-`pe` evaluates it by Estrin's scheme, within `16629333 / 2 ^ 81` on `[0, 1/4]` (`pe_err`), and is within
+`pe` evaluates it by Estrin's scheme, within `16629333 / 2 ^ 81` on `[0, 1 / 4]` (`pe_err`), and is within
 `5777795 / 2 ^ 82`, after its first coefficient, of `P` times `piQ` (`near`).
 -/
 module
@@ -154,7 +154,7 @@ set_option maxRecDepth 20000 in
 theorem peB_eval (pool : Nat → Binary32) (w : Binary64) : peB.evalP pool (.cons w .nil) = pe w := by
   simp only [peB, pe, Exp.evalP, Env.get]
 
-/-- **The evaluation**: within `16629333 / 2 ^ 81` on `[0, 1/4]`. -/
+/-- **The evaluation**: within `16629333 / 2 ^ 81` on `[0, 1 / 4]`. -/
 theorem pe_err {w : Binary64} (fw : Fin64 w) (h0 : 0 ≤ val w) (h1 : val w ≤ 1 / 4) :
     Fin64 (pe w) ∧ |val (pe w) - hb csL (val w)| ≤ 16629333 / 2 ^ 81 := by
   have f_y := fw

@@ -5,7 +5,7 @@ Do not edit: rerun the script.
 The polynomial `F(w) ≈ RN(1/π) + w·P(w)/π` of the binary64 `asinpi` and `acospi` `_p26`, `P` that of
 `asin_p26` (`Mathri.Atan.F64.P26.AsinData.csL`: `arcsin z ≈ z + z³·P(z²)`), each coefficient times
 `1/π` and rounded: `arcsin(z)/π ≈ z·F(z²)`.
-`pe` evaluates it by Estrin's scheme, within `16808353 / 2 ^ 77` on `[0, 1/4]` (`pe_err`), and is within
+`pe` evaluates it by Estrin's scheme, within `16808353 / 2 ^ 77` on `[0, 1 / 4]` (`pe_err`), and is within
 `13377425 / 2 ^ 83`, after its first coefficient, of `P` times `piQ` (`near`).
 -/
 module
@@ -96,7 +96,7 @@ set_option maxRecDepth 20000 in
 theorem peB_eval (pool : Nat → Binary32) (w : Binary64) : peB.evalP pool (.cons w .nil) = pe w := by
   simp only [peB, pe, Exp.evalP, Env.get]
 
-/-- **The evaluation**: within `16808353 / 2 ^ 77` on `[0, 1/4]`. -/
+/-- **The evaluation**: within `16808353 / 2 ^ 77` on `[0, 1 / 4]`. -/
 theorem pe_err {w : Binary64} (fw : Fin64 w) (h0 : 0 ≤ val w) (h1 : val w ≤ 1 / 4) :
     Fin64 (pe w) ∧ |val (pe w) - hb csL (val w)| ≤ 16808353 / 2 ^ 77 := by
   have f_y := fw
