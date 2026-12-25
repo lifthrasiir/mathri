@@ -41,10 +41,10 @@ def noFma : CertifiedExp2m1f where
 in every rounding mode, which the `pN` tiers with FMA run outside round-to-nearest
 (`Mathri.Registry.altModes32`). -/
 def dirFn : Mathri.IR.Fn1 :=
-  Mathri.Exp2.e2FnGM 0x43000000 wHi CR.GenTab.fn "exp2m1f_cr_core_tab" "mathri_exp2m1f_p0_tab_dir"
+  Mathri.Exp2.e2FnGM CR.GenTab.fn "mathri_exp2m1f_p0_tab_dir"
 
 theorem dir_any (m : Mathri.IR.Mode) : Exp2m1Spec32 (dirFn.runM m) 0 :=
-  e2m1FnGM_spec CR.GenTab.spec _ _ m
+  e2m1FnGM_spec CR.GenTab.spec _ m
 
 def dir : CertifiedExp2m1f where
   fn := dirFn
