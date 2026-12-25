@@ -6,7 +6,7 @@ every `x < 0` (`-∞` included) and NaN give NaN (invalid). No input overflows o
 
 ## Timings
 
-On an Apple M4, measured as in [timings.md](timings.md) on `|x|` for the `|x| ≤ π/2` inputs of the other functions, latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ). The `_cr` rows with FMA are of the program that `mathri_rsqrt_cr_int` runs now, before the present `mathri_rsqrt_cr` (below), which has not been measured on the M4. **To be measured again**: with FMA, `_in` and its SPMD versions; with FMA and without, the scalar `_p2` in round-to-nearest.
+On an Apple M4, measured as in [timings.md](timings.md) on `|x|` for the `|x| ≤ π/2` inputs of the other functions, latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ). The `_cr` rows with FMA are of the program that `mathri_rsqrt_cr_int` runs now, before the present `mathri_rsqrt_cr` (below), which has not been measured on the M4. **To be measured again**: with FMA, `_in` and its SPMD versions; without FMA, `_cr`, `_in` and their SPMD versions; with FMA and without, the scalar `_p2` in round-to-nearest.
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
@@ -52,6 +52,21 @@ The present programs beside those they replaced under the same names, in round-t
 | `mathri_rsqrt_in_x4` | the integer program | 38.4 / 6.17 → 16.4 / 2.19 | 38.5 / 5.45 → 15.6 / 1.41 |
 | `mathri_rsqrt_in_x8` | the integer program | 47.4 / 3.59 → 25.3 / 1.48 | 47.4 / 3.49 → 24.7 / 1.47 |
 
+### Without FMA on a cloud x86 machine
+
+The FMA-free `_cr` and `_in` beside the integer program they ran before, as above but with `-march=sandybridge` (AVX, no FMA), the minimum of six runs.
+
+| Function | Program before | GCC 13.3 | Clang 18.1 |
+|---|---|---|---|
+| `mathri_rsqrt_cr` | the integer program | 23.4 / 8.70 → 20.8 / 6.42 | 22.9 / 7.80 → 19.6 / 5.78 |
+| `mathri_rsqrt_cr_x2` | the integer program | 42.7 / 17.7 → 17.5 / 4.58 | 40.6 / 16.0 → 17.5 / 3.74 |
+| `mathri_rsqrt_cr_x4` | the integer program | 87.1 / 20.6 → 36.2 / 7.58 | 79.2 / 18.4 → 23.5 / 3.40 |
+| `mathri_rsqrt_in` | the integer program | 22.8 / 8.24 → 22.2 / 8.40 | 21.0 / 8.22 → 20.7 / 8.57 |
+| `mathri_rsqrt_in_x2` | the integer program | 45.0 / 19.5 → 20.3 / 5.44 | 43.2 / 19.4 → 18.6 / 4.65 |
+| `mathri_rsqrt_in_x4` | the integer program | 90.5 / 21.9 → 34.2 / 8.31 | 90.4 / 21.8 → 23.9 / 4.01 |
+
+With `-march=x86-64` (SSE2) the ratios are nearly the same, and so are they on `x` log-uniform over every finite positive binary64: the scalar `_in` gains nothing, `_x2` takes less than half the time.
+
 ## `mathri_rsqrt_cr` with FMA
 
 With FMA and in round-to-nearest, `mathri_rsqrt_cr` (`Mathri/Rsqrt/F64/CR/Fast.lean`) takes the
@@ -73,9 +88,25 @@ them has a word within 1024 of a multiple of `2^49` (`mant_round`). So away from
 cold call, and so do the exact results (`x = 4^k`, `tl = 0`) and the other `x`. The directed modes run the
 integer program too, but not by a cold call, so that an SPMD version runs it on all its lanes at once.
 
+## `mathri_rsqrt_cr` without FMA
+
+Without FMA (`Mathri/Rsqrt/F64/CR/NoFma/Fast.lean`) the fast path scales first, on every positive normal `x`
+(`Mathri/Rsqrt/F64/Scale.lean`): `y = x·4^-i` in `[1/2, 2)` comes from the word of `x`, and `-i` is added to
+the exponent of the result. The kernel (`Mathri/Rsqrt/F64/NoFma/Ker.lean`) has two residuals in the place of three:
+
+    t  = 1/y,  s = √y,  p = s·t
+    sg = s² - y                          exact
+    dl = RN(s·p - 1)                     the error of the whole of p, taken with the computed root
+    tl = p·(sg·(t/2) - dl)
+
+Each is a product by Dekker's halves, `((ah·bh - c) + (ah·bl + al·bh)) + al·bl` with `ah` the word of `a` rounded to 26
+bits. For a `c` near `ab` every step but the last sum is exact (`Mathri.F64.dkP_resid`). Only `s` and `p` are split. `p + tl`
+keeps the bounds of the kernel with FMA (`nfma_err` in `NoFma/KerErr.lean`), so the test on `tl` is the same
+(`rn_of_err`), and `RN(1/√y)` scales exactly (`addExp_rn`). A subnormal `x` takes the cold call.
+
 ## The integer program
 
-`Mathri.Rsqrt.F64.fn` (`Mathri/Rsqrt/F64/CR/Fn.lean`), which is `mathri_rsqrt_cr` without FMA and the
+`Mathri.Rsqrt.F64.fn` (`Mathri/Rsqrt/F64/CR/Fn.lean`), the cold path of both and the
 work version `mathri_rsqrt_cr_int`, works on the word of `x`, a subnormal `x` scaled by `2^54` first
 (exactly). With `x = m·4^k`, `m = M·2^-52 ∈ [1, 4)` (`M` of 53 or 54 bits) and
 `f = 1/√m ∈ (1/2, 1]`:
@@ -128,9 +159,9 @@ every version.
 
 ## Correct rounding in every mode, with no axiom
 
-`Mathri.Rsqrt.F64.fn_spec` (`CR/Spec.lean`), for the integer program, and `fastFn_spec`
-(`CR/FastSpec.lean`), for the one with FMA, give `IsRound m (1/√x) (mathri_rsqrt_cr x)` for every finite
-`x > 0` in each of the six modes, and the ends; `fn_cr` and `fastFn_cr` the family's promise `cr` in
+`Mathri.Rsqrt.F64.fn_spec` (`CR/Spec.lean`), for the integer program, `fastFn_spec`
+(`CR/FastSpec.lean`), for the one with FMA, and `fastNFn_spec` (`CR/NoFma/Spec.lean`), for the one without, give `IsRound m (1/√x) (mathri_rsqrt_cr x)` for every finite
+`x > 0` in each of the six modes, and the ends; `fn_cr`, `fastFn_cr` and `fastNFn_cr` the family's promise `cr` in
 round-to-nearest. The proofs use no table-maker's-dilemma axiom. That of the integer program:
 
 - `CR/Ker.lean`: the error of `r0`;
@@ -146,7 +177,7 @@ round-to-nearest. The proofs use no table-maker's-dilemma axiom. That of the int
 
 ## `mathri_rsqrt_in`
 
-With FMA and in round-to-nearest, on every positive normal `x`, `mathri_rsqrt_in` (`Mathri/Rsqrt/F64/IN/Quick.lean`) makes
+In round-to-nearest, on every positive normal `x`, `mathri_rsqrt_in` (`Mathri/Rsqrt/F64/IN/Quick.lean`) makes
 `y = x·4^-i` in `[1/2, 2)` from the word of `x`, runs the kernel of `mathri_rsqrt_cr` on `y`, down to `p` and `tl`, and
 rounds twice: `p + (tl - w)` and `p + (tl + w)`, `w` half a unit of the binade of `p` less a `2^-43`rd part. With `-i` added
 to their exponents they are `lo` and `hi`. If the two are neighbours in one binade, they enclose `1/√x` strictly, since
@@ -154,7 +185,9 @@ to their exponents they are `lo` and `hi`. If the two are neighbours in one bina
 about one other input in `2^42`, and on the other `x`, it calls the program below cold. Without the scaling, one in fourteen of the
 log-uniform `x` would be out of the range of the residuals, and a vector with one such lane would run both programs.
 
-That program, which also runs in the other modes and without FMA (`Mathri/Rsqrt/F64/IN/Fn.lean`), is the integer
+Without FMA (`IN/NoFma/Quick.lean`) the kernel is that of `cr` without FMA, and the rest is the same.
+
+The cold program, which also runs in the other modes (`Mathri/Rsqrt/F64/IN/Fn.lean`), is the integer
 program of `mathri_rsqrt_cr` up to the point `b`, the
 side and the scale, and replaces the last rounded addition by the end words of the cell of the
 54-bit grid that holds `1/√x` (`Mathri.F64.cellPtIn`, shared with `mathri_cbrt_in`,
