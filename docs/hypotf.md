@@ -26,7 +26,7 @@ On an Apple M4, `|x|, |y| ≤ 1`, measured as in [timings.md](timings.md) with t
 
 The latency of `_in` is chained through `lo`, and its throughput includes storing both ends.
 
-**To be measured again**: `_in` and `_p20` with their SPMD versions, with FMA and without. `_p1` has no row yet.
+**To be measured again**: `_in` with FMA and `_p20`, with their SPMD versions. `_p1`, which only the SPMD versions run, has no row yet.
 
 ### On a cloud x86 machine
 
@@ -46,22 +46,38 @@ The present `mathri_hypotf_cr` with FMA beside the program before it (`mathri_hy
 
 ### The tiers and `_in` on a cloud x86 machine
 
-The present programs beside those they replaced under the same names, in round-to-nearest, **nanoseconds** (not cycles), latency / throughput, before → now: a shared virtual machine (Intel Xeon at 2.10 GHz with AVX-512, no cycle counter), `-O3 -march=native`, a loop like that of `tools/bench_table.sh` over `0 ≤ x, y ≤ 1`, the minimum of 21 runs. Compare them with each other only.
+The present programs beside those they replaced under the same names, in round-to-nearest, **nanoseconds** (not cycles), latency / throughput, before → now: a shared virtual machine (Intel Xeon at 2.10 GHz with AVX-512, no cycle counter), `-O3 -march=native`, a loop like that of `tools/bench_table.sh` over `0 ≤ x, y ≤ 1`, the minimum of eight runs or more. Compare them with each other only.
 
 | Function | Program before | GCC 13.3 | Clang 18.1 |
 |---|---|---|---|
-| `mathri_hypotf_p1` | `_cr` | 9.82 / 1.56 → 6.31 / 1.26 | 9.86 / 1.57 → 6.43 / 1.17 |
-| `mathri_hypotf_p1_x4` | `_cr` | 12.1 / 0.82 → 6.31 / 0.54 | 12.2 / 0.83 → 6.44 / 0.54 |
-| `mathri_hypotf_p1_x8` | `_cr` | 17.4 / 0.87 → 6.35 / 0.39 | 16.9 / 0.87 → 6.47 / 0.29 |
-| `mathri_hypotf_p1_x16` | `_cr` | 24.5 / 0.83 → 9.94 / 0.24 | 24.3 / 0.83 → 10.1 / 0.22 |
-| `mathri_hypotf_p20` | `_p20` in binary64 | 8.59 / 2.12 → 5.92 / 1.75 | 8.61 / 2.15 → 5.21 / 1.42 |
-| `mathri_hypotf_p20_x4` | `_p20` in binary64 | 9.53 / 0.64 → 6.31 / 0.49 | 9.51 / 0.66 → 4.98 / 0.45 |
-| `mathri_hypotf_p20_x8` | `_p20` in binary64 | 10.4 / 0.41 → 5.12 / 0.26 | 10.4 / 0.42 → 5.09 / 0.25 |
-| `mathri_hypotf_p20_x16` | `_p20` in binary64 | 12.7 / 0.33 → 6.74 / 0.20 | 12.6 / 0.33 → 6.66 / 0.17 |
-| `mathri_hypotf_in` | the exact test | 18.9 / 5.87 → 12.0 / 4.08 | 18.9 / 5.81 → 12.3 / 4.09 |
-| `mathri_hypotf_in_x4` | the exact test | 19.1 / 1.88 → 13.6 / 1.94 | 19.1 / 1.49 → 13.6 / 1.13 |
-| `mathri_hypotf_in_x8` | the exact test | 27.6 / 1.02 → 20.9 / 1.09 | 27.5 / 0.96 → 20.5 / 0.89 |
-| `mathri_hypotf_in_x16` | the exact test | 37.8 / 1.04 → 27.5 / 0.85 | 37.7 / 1.06 → 27.5 / 0.86 |
+| `mathri_hypotf_p1_x4` | `_cr` | 10.8 / 0.82 → 11.4 / 0.87 | 10.8 / 0.83 → 7.95 / 0.66 |
+| `mathri_hypotf_p1_x8` | `_cr` | 15.6 / 0.87 → 8.73 / 0.42 | 15.7 / 0.87 → 8.00 / 0.36 |
+| `mathri_hypotf_p1_x16` | `_cr` | 22.5 / 0.83 → 12.2 / 0.30 | 22.5 / 0.83 → 11.6 / 0.27 |
+| `mathri_hypotf_p20` | `_p20` in binary64 | 9.34 / 2.30 → 6.83 / 1.91 | 8.78 / 2.33 → 6.62 / 1.84 |
+| `mathri_hypotf_p20_x4` | `_p20` in binary64 | 9.03 / 0.76 → 7.72 / 0.63 | 8.33 / 0.71 → 4.38 / 0.52 |
+| `mathri_hypotf_p20_x8` | `_p20` in binary64 | 10.0 / 0.44 → 5.29 / 0.29 | 9.80 / 0.49 → 4.28 / 0.27 |
+| `mathri_hypotf_p20_x16` | `_p20` in binary64 | 11.5 / 0.35 → 6.38 / 0.22 | 11.0 / 0.34 → 5.41 / 0.20 |
+| `mathri_hypotf_in` | the exact test | 19.0 / 5.88 → 14.8 / 5.03 | 21.0 / 6.45 → 16.5 / 5.62 |
+| `mathri_hypotf_in_x4` | the exact test | 18.1 / 1.89 → 17.2 / 1.88 | 20.0 / 1.66 → 15.7 / 1.42 |
+| `mathri_hypotf_in_x8` | the exact test | 25.6 / 1.03 → 22.2 / 1.09 | 28.1 / 1.05 → 23.3 / 0.96 |
+| `mathri_hypotf_in_x16` | the exact test | 35.8 / 1.09 → 28.0 / 0.86 | 39.2 / 1.15 → 30.4 / 0.91 |
+
+The same measurement away from those inputs (GCC, before → now, the minimum of eight runs), for words of `x` and `y` uniform over the finite binary32 (log-uniform), and for
+`|x| ≤ 1000` with `|y|` down to `2^-63` (small `y`).
+
+| Function | Log-uniform | Small `y` |
+|---|---|---|
+| `mathri_hypotf_p1_x4` | 11.7 / 0.93 → 12.4 / 0.97 | 10.9 / 0.89 → 11.4 / 0.94 |
+| `mathri_hypotf_p1_x8` | 16.5 / 0.92 → 9.78 / 0.46 | 16.1 / 0.92 → 9.01 / 0.45 |
+| `mathri_hypotf_p1_x16` | 23.9 / 0.88 → 13.2 / 0.33 | 22.9 / 0.84 → 12.4 / 0.32 |
+| `mathri_hypotf_p20` | 10.5 / 2.58 → 7.49 / 2.24 | 9.34 / 2.30 → 6.64 / 1.91 |
+| `mathri_hypotf_p20_x4` | 10.0 / 0.77 → 8.93 / 0.80 | 9.01 / 0.68 → 7.71 / 0.63 |
+| `mathri_hypotf_p20_x8` | 10.5 / 0.51 → 6.49 / 0.43 | 9.9 / 0.44 → 5.29 / 0.29 |
+| `mathri_hypotf_p20_x16` | 13.3 / 0.41 → 8.83 / 0.32 | 11.4 / 0.35 → 6.33 / 0.21 |
+| `mathri_hypotf_in` | 19.2 / 7.08 → 14.9 / 6.10 | 19.3 / 7.11 → 15.0 / 6.10 |
+| `mathri_hypotf_in_x4` | 18.5 / 2.23 → 17.6 / 2.28 | 19.8 / 2.28 → 17.6 / 2.29 |
+| `mathri_hypotf_in_x8` | 26.0 / 1.25 → 22.4 / 1.31 | 26.5 / 1.26 → 22.8 / 1.31 |
+| `mathri_hypotf_in_x16` | 36.1 / 1.28 → 29.0 / 1.04 | 38.1 / 1.30 → 30.6 / 1.05 |
 
 ## Directed rounding modes
 
@@ -69,17 +85,18 @@ In round-down, round-up and round-toward-zero, `mathri_hypotf_cr` and its SPMD v
 
 ## Programs
 
-Three programs (`Mathri.Registry.hypotf`):
+Four programs (`Mathri.Registry.hypotf`):
 
 | Names | Program | Theorem |
 |---|---|---|
 | `_cr`, `_p0` | `mathri_hypotf_cr` | `Mathri.Hypot.F32.hfFastFn_spec`; without FMA `Mathri.Hypot.F32.hypotfCR_spec` |
-| `_p1` … `_p19` | `mathri_hypotf_p1` | `Mathri.Hypot.F32.p1Fn_spec` |
+| `_p1` … `_p19` | `mathri_hypotf_cr`; SPMD `mathri_hypotf_p1` | `Mathri.Hypot.F32.p1Fn_spec` |
 | `_p20` … `_p22` | `mathri_hypotf_p20` | `Mathri.Hypot.F32.hypotfP20_spec` |
+| `_p20` … `_p22`, SPMD on x86 without FMA | `mathri_hypotf_p20_d` | `Mathri.Hypot.F32.P20.D.hypotfP20_spec` |
 
-`mathri_hypotf_cr` has a variant with FMA (below) and one without, which give the same bits; `mathri_hypotf_p1` and `mathri_hypotf_p20` use no FMA.
+`mathri_hypotf_cr` has a variant with FMA (below) and one without, which give the same bits; the others use no FMA.
 
-`mathri_hypotf_cr` and `mathri_hypotf_p20` share one shell (`hShell` in `Mathri/Hypot/F32/Fn.lean`), which sends the finite pairs to a kernel and decides the rest from the words:
+`mathri_hypotf_cr` and the two `p20` share one shell (`hShell` in `Mathri/Hypot/F32/Fn.lean`), which sends the finite pairs to a kernel and decides the rest from the words:
 
     wx = bits(x) & 0x7fffffff, wy = bits(y) & 0x7fffffff
     x, y finite         → the kernel (wx + 2^23 and wy + 2^23 both below 2^31)
@@ -116,18 +133,33 @@ The squares of binary32 inputs are integers times a fixed power of two, so the d
 
 ### Within 2 ulp
 
-`mathri_hypotf_p1` (`Mathri/Hypot/F32/P1/Fn.lean`) is `√(x·x + y·y)` in binary32, where `|x|, |y| < 2^63` and
-`x² + y² ≥ 2^-90`, two tests of words; elsewhere the program of `mathri_hypotf_cr` without FMA, called cold. The three
-roundings below the root move it by at most one ulp, and a real within one ulp rounds to within two
-(`Mathri.F32.rn_two`). No conversion to binary64, so an SPMD version holds twice the lanes in a register.
+`mathri_hypotf_p1` (`Mathri/Hypot/F32/P1/Fn.lean`) takes the root in binary32 of a sum scaled by words, `h ≥ l` those of
+`|x|` and `|y|`, with `2^E ≤ |h| < 2^(E+1)`:
+
+    m = max(l, h - 24·2^23)                       the smaller, held to 2^-24 of the larger
+    X = |h|·2^-(E+1),  Z = |m|·2^-(E+1)           one word added to both; X in [1/2, 1)
+    √(X·X + Z·Z)·2^(E+1)                          the exponent added to the word of the root
+    m subnormal, or the result not finite         → the program of _cr without FMA, called cold
+
+The three roundings below the root move it by at most one ulp, the clamp by less than `2^-49`, and a real within one ulp
+rounds to within two (`Mathri.F32.rn_two`). Every pair takes this one path but those with a subnormal `l` beside
+`|h| < 2^-101` and the special ones: no square underflows, which x86 takes a hundred cycles for, and no lane waits for the
+slow path of another. No conversion to binary64, so an SPMD version holds twice the lanes in a register. Scalar code gains
+nothing from that, and `mathri_hypotf_cr` is as short, so the scalar names run `cr`. The unscaled `√(x·x + y·y)` is
+faster on arguments near 1 (6.3 ns in scalar code on the machine above), but behind its test of the range up to nine
+times slower than `cr` on log-uniform ones.
 
 ### Interval version
 
-In round-to-nearest, `mathri_hypotf_in` (`Mathri/Hypot/F32/IN/Quick.lean`) computes the binary64 `r = √(x² + y²)` of
-`mathri_hypotf_cr`, without FMA, and rounds `r - w` and `r + w` to binary32, `w` half a binary32 unit of the binade of the
-norm less a `2^-25`th part, where `2^-125 ≤ r < 3·2^126`. If the two are neighbours in one binade, they enclose the norm
-strictly (`Mathri.F32.nbr_enclX32S`). Otherwise, on the norms that are a binary32 or as close to one and on about one
-other pair in `2^25`, it calls the program below cold.
+With FMA and in round-to-nearest, `mathri_hypotf_in` (`Mathri/Hypot/F32/IN/Quick.lean`) computes the binary64
+`r = √(X² + Y²)` of `mathri_hypotf_cr`, itself without FMA, on `X = max(|x|, |y|)` and `Y = max(min(|x|, |y|), 2^-13·X)`,
+and rounds `r - w` and `r + w` to binary32, `w` half a binary32 unit of the binade of the norm less a `2^-25`th part. If
+the two are neighbours in one binade, they enclose `√(X² + Y²)` strictly (`Mathri.F32.nbr_enclX32P`), and the norm with
+it: where `2^-13·X` replaced the smaller argument, both lie between `X` and the next binary32 (`enclX_clamp`). Without
+the clamp, a norm that close to `X` would fail the test. The same final test sends a zero argument, `X < 2^-125`, the
+infinities and the NaN to the program below, called cold, as it does the norms that are a binary32 or as close to one and
+about one other pair in `2^25`. At `(±MAX, ±0)` the fast path raises an overflow that is not due. An FMA-free build runs
+the program below alone: GCC compares the lanes of 256-bit integer vectors one by one on an x86 without AVX2.
 
 That program (`Mathri/Hypot/F32/IN/AnyGen.lean`), which also runs in the other modes, has the same shell with both ends (`hShellI`), around a kernel that returns the pair (`ikIRA` in `IN/AnyKer.lean`):
 
@@ -152,12 +184,15 @@ This program has no fast path of its own: the exact test is a handful of operati
 
 `mathri_hypotf_p20` (`Mathri/Hypot/F32/P20/`) is the alpha-max-plus-beta-min approximation, in binary32:
 
-    M = max(|x|, |y|), m = min(|x|, |y|)          binary32 comparison
+    M = max(|x|, |y|), m = min(|x|, |y|)          comparison of words
+    m = max(m, 2^-24·M)                           so that β·m is not subnormal, which x86 takes 100 cycles for
     z = α·M + β·m                                  α = 62943/65536, β = 3259/8192
 
-`α` and `β` round the minimax pair `2cos(π/8)/(1 + cos(π/8))` and `2sin(π/8)/(1 + cos(π/8))`, which makes the relative error equal at `m = 0`, at `m = M` and at the tangent point in between. For `0 ≤ m ≤ M`, `α·M + β·m` is within `h/25` of `h` (`ab_real`; the worst case is 3.957%). The upper bound is a positive semidefinite quadratic form; the lower one splits `(αM + βm)² - (24/25)²(M² + m²)` into nonnegative terms on `0 ≤ m ≤ M`. The binary32 evaluation adds `h/2^21` and `2^-148` (`dot_spec` in `Mathri/Hypot/F32/Dot.lean`).
+`α` and `β` round the minimax pair `2cos(π/8)/(1 + cos(π/8))` and `2sin(π/8)/(1 + cos(π/8))`, which makes the relative error equal at `m = 0`, at `m = M` and at the tangent point in between. For `0 ≤ m ≤ M`, `α·M + β·m` is within `h/25` of `h` (`ab_real`; the worst case is 3.957%). The upper bound is a positive semidefinite quadratic form; the lower one splits `(αM + βm)² - (24/25)²(M² + m²)` into nonnegative terms on `0 ≤ m ≤ M`. The clamp moves `h` by less than `h/2^24` (`norm_clamp`), and the binary32 evaluation adds `h/2^21` and `2^-148` (`dot_spec` in `Mathri/Hypot/F32/Dot.lean`).
 
-`coarse_spec` (`Mathri/Hypot/F32/Coarse.lean`) turns this into a bound of 2<sup>20</sup> ulp, since `2^24·(1/25 + 2^-21) + 2 < 2^20`, and handles the overflow: where the last addition gives `+∞`, `h` is near enough to the largest finite value for `+∞` to be within the bound.
+`coarse_spec` (`Mathri/Hypot/F32/Coarse.lean`) turns this into a bound of 2<sup>20</sup> ulp, since `2^24·(1/25 + 2^-20) + 2 < 2^20`, and handles the overflow: where the last addition gives `+∞`, `h` is near enough to the largest finite value for `+∞` to be within the bound.
+
+`mathri_hypotf_p20_d` (`P20/DLine.lean`, `P20/DSpec.lean`) computes the same line in binary64 from comparisons of floats, for the SPMD versions on x86 without FMA, where the comparisons of words are slow (above).
 
 ### No program within 2<sup>16</sup> ulp
 

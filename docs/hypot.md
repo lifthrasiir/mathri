@@ -32,7 +32,7 @@ On an Apple M4, `|x|, |y| ≤ 1`, measured as in [timings.md](timings.md) with t
 | `mathri_hypot_p49_x4` | 39.8 / 2.5<br>(39.8 / 2.5) | 141 / 31.6<br>(139 / 31.1) | 141 / 31.6<br>(139 / 31.1) | 141 / 31.5<br>(139 / 31.1) |
 | `mathri_hypot_p49_x8` | 41.3 / 2.8<br>(41.2 / 2.8) | 152 / 17.8<br>(150 / 17.7) | 151 / 17.7<br>(153 / 17.7) | 151 / 17.8<br>(153 / 17.7) |
 
-**To be measured again**: with FMA, `_in` and its SPMD versions, and `_p0`; with and without FMA, the scalar `_p45` and, with FMA, its SPMD versions, whose names run `mathri_hypot_p1` now. `_p1` has no row yet.
+**To be measured again**: with FMA, `_in` and its SPMD versions, and `_p0`; with and without FMA, `_p45` and its SPMD versions, whose names run `mathri_hypot_p1` on the M4 now. `_p1` has no row yet.
 
 ### On a cloud x86 machine
 
@@ -52,7 +52,7 @@ The present `mathri_hypot_cr` with FMA beside the program before it (`mathri_hyp
 
 ### The tiers and `_in` on a cloud x86 machine
 
-The present programs beside those they replaced under the same names, in round-to-nearest, **nanoseconds** (not cycles), latency / throughput, before → now: a shared virtual machine (Intel Xeon at 2.10 GHz with AVX-512, no cycle counter), `-O3 -march=native`, a loop like that of `tools/bench_table.sh` over `0 ≤ x, y ≤ 1`, the minimum of 21 runs. Compare them with each other only.
+The present programs beside those they replaced under the same names, in round-to-nearest, **nanoseconds** (not cycles), latency / throughput, before → now: a shared virtual machine (Intel Xeon at 2.10 GHz with AVX-512, no cycle counter), `-O3 -march=native`, a loop like that of `tools/bench_table.sh` over `0 ≤ x, y ≤ 1`, the minimum of eight runs or more. Compare them with each other only.
 
 | Function | Program before | GCC 13.3 | Clang 18.1 |
 |---|---|---|---|
@@ -60,15 +60,33 @@ The present programs beside those they replaced under the same names, in round-t
 | `mathri_hypot_p0_x2` | `_p0` | 13.3 / 1.69 → 9.93 / 1.44 | 13.2 / 1.72 → 9.76 / 1.23 |
 | `mathri_hypot_p0_x4` | `_p0` | 13.3 / 0.96 → 10.1 / 0.88 | 13.2 / 0.97 → 9.83 / 0.75 |
 | `mathri_hypot_p0_x8` | `_p0` | 19.4 / 0.81 → 16.1 / 0.81 | 19.0 / 0.81 → 15.9 / 0.82 |
-| `mathri_hypot_p1` | `_p0` | 11.8 / 2.03 → 7.77 / 1.50 | 11.8 / 2.04 → 8.00 / 1.50 |
-| `mathri_hypot_p1_x2` | `_p0` | 13.3 / 1.69 → 7.81 / 1.19 | 13.2 / 1.72 → 8.02 / 1.01 |
-| `mathri_hypot_p1_x4` | `_p0` | 13.3 / 0.96 → 7.84 / 0.75 | 13.3 / 0.97 → 8.03 / 0.75 |
-| `mathri_hypot_p1_x8` | `_p0` | 19.7 / 0.81 → 13.7 / 0.81 | 19.1 / 0.81 → 14.3 / 0.81 |
-| `mathri_hypot_p45` | `_p45` | 10.2 / 3.42 → 7.77 / 1.50 | 10.0 / 3.36 → 8.00 / 1.50 |
-| `mathri_hypot_in` | the table and the exact cases | 19.2 / 7.24 → 13.0 / 4.95 | 19.2 / 7.25 → 12.4 / 4.66 |
-| `mathri_hypot_in_x2` | the table and the exact cases | 21.4 / 5.96 → 13.9 / 4.62 | 21.2 / 5.88 → 13.8 / 2.82 |
-| `mathri_hypot_in_x4` | the table and the exact cases | 23.7 / 4.19 → 14.9 / 2.50 | 23.8 / 3.67 → 14.7 / 1.58 |
-| `mathri_hypot_in_x8` | the table and the exact cases | 34.4 / 2.89 → 23.8 / 1.56 | 34.6 / 2.67 → 23.4 / 1.30 |
+| `mathri_hypot_p1` | `_p0` | 11.8 / 2.30 → 7.85 / 1.67 | 14.2 / 2.45 → 10.0 / 1.82 |
+| `mathri_hypot_p1_x2` | `_p0` | 12.3 / 1.89 → 6.76 / 1.32 | 14.7 / 2.08 → 8.40 / 1.29 |
+| `mathri_hypot_p1_x4` | `_p0` | 12.4 / 1.06 → 7.00 / 0.84 | 14.8 / 1.17 → 8.46 / 0.91 |
+| `mathri_hypot_p1_x8` | `_p0` | 17.1 / 0.89 → 11.8 / 0.82 | 21.0 / 1.00 → 14.8 / 1.00 |
+| `mathri_hypot_in` | the table and the exact cases | 20.6 / 8.98 → 13.6 / 6.25 | 18.9 / 7.22 → 13.2 / 4.90 |
+| `mathri_hypot_in_x2` | the table and the exact cases | 20.9 / 7.87 → 13.0 / 5.63 | 20.0 / 5.84 → 12.6 / 2.75 |
+| `mathri_hypot_in_x4` | the table and the exact cases | 24.5 / 5.19 → 14.2 / 3.22 | 22.5 / 3.70 → 13.5 / 1.56 |
+| `mathri_hypot_in_x8` | the table and the exact cases | 37.6 / 3.83 → 23.4 / 2.11 | 32.2 / 2.68 → 21.9 / 1.26 |
+
+Away from those inputs the programs before could cost far more, one slow call for each lane, so the table below has
+the same measurement (GCC, before → now, the minimum of eight runs) for words of `x` and `y` uniform over the finite binary64 (log-uniform), and for
+`|x| ≤ 1000` with `|y|` down to `2^-63` (small `y`).
+
+| Function | Log-uniform | Small `y` |
+|---|---|---|
+| `mathri_hypot_p0` | 13.1 / 11.6 → 14.1 / 9.83 | 11.7 / 2.07 → 10.8 / 2.00 |
+| `mathri_hypot_p0_x2` | 28.8 / 12.7 → 23.7 / 10.5 | 12.2 / 1.74 → 9.20 / 1.44 |
+| `mathri_hypot_p0_x4` | 59.1 / 14.1 → 46.9 / 11.2 | 12.4 / 0.96 → 9.41 / 0.88 |
+| `mathri_hypot_p0_x8` | 133 / 16.1 → 100 / 12.0 | 17.5 / 0.82 → 15.1 / 0.81 |
+| `mathri_hypot_p1` | 13.9 / 12.4 → 11.5 / 7.74 | 12.7 / 2.23 → 8.63 / 1.63 |
+| `mathri_hypot_p1_x2` | 31.1 / 13.7 → 15.4 / 6.75 | 13.1 / 1.84 → 7.35 / 1.29 |
+| `mathri_hypot_p1_x4` | 65.5 / 15.7 → 20.9 / 4.54 | 13.4 / 1.04 → 7.41 / 0.82 |
+| `mathri_hypot_p1_x8` | 138 / 16.8 → 35.8 / 3.90 | 18.2 / 0.86 → 12.9 / 0.86 |
+| `mathri_hypot_in` | 15.8 / 14.5 → 13.2 / 10.1 | 15.9 / 14.1 → 16.2 / 12.7 |
+| `mathri_hypot_in_x2` | 38.5 / 16.9 → 23.0 / 10.0 | 38.3 / 16.4 → 19.1 / 6.24 |
+| `mathri_hypot_in_x4` | 79.6 / 19.2 → 35.4 / 8.34 | 56.1 / 13.7 → 19.8 / 3.17 |
+| `mathri_hypot_in_x8` | 191 / 23.1 → 63.6 / 7.33 | 96.4 / 11.9 → 26.3 / 2.00 |
 
 ## Programs
 
@@ -79,7 +97,7 @@ Five programs (`Mathri.Registry.hypot`), and the interval version `mathri_hypot_
 | `_cr` | `mathri_hypot_cr` | `Mathri.Hypot.F64.nFastFn_spec`; without FMA `Mathri.Hypot.F64.crFastFn_spec` |
 | `_p0` | `mathri_hypot_p0` | `Mathri.Hypot.F64.p0QFn_spec`; without FMA `Mathri.Hypot.F64.hypotP0_spec` |
 | `_p1` … `_p48` | `mathri_hypot_p1` | `Mathri.Hypot.F64.p1Fn_spec` |
-| `_p45` … `_p48`, SPMD on x86 | `mathri_hypot_p45` | `Mathri.Hypot.F64.hypotP45_spec` |
+| `_p45` … `_p48` on x86 | `mathri_hypot_p45` | `Mathri.Hypot.F64.hypotP45_spec` |
 | `_p49` … `_p51` | `mathri_hypot_p49` | `Mathri.Hypot.F64.hypotP49_spec` |
 
 `mathri_hypot_cr` and `mathri_hypot_p0` use FMA; their FMA-free variants (`crNoFma` in `Mathri/Hypot/F64/CR/Gen.lean`, `p0NoFma` in `Mathri/Hypot/F64/P0/Gen.lean`) have the same names and promises. The other three use no FMA.
@@ -177,9 +195,14 @@ without a fast path, cold.
 `mathri_hypot_p1` (`Mathri/Hypot/F64/P1/Fn.lean`) is `√(x·x + y·y)` in the same range (`gateF` in `F64/Gate.lean`, a
 test of words, so that no square overflows), without FMA. The three roundings below the root move it by at most one ulp
 (`Mathri.Hypot.sqrt_sum_real`), and a real within one ulp rounds to within two, also across a power of two
-(`Mathri.F64.rn_two`). It serves every name up to `_p48`, but for SPMD versions on x86: from `_p45` on, eight square
-roots of AVX-512 are slower than the four lines of `mathri_hypot_p45`; and without FMA `mathri_hypot_p0` serves `_p1` to
-`_p44`, since without AVX2 GCC compares the lanes of two range tests one by one.
+(`Mathri.F64.rn_two`). Out of the range (`Mathri/Hypot/F64/Far.lean`, `farFn`), where one of `|x|`, `|y|` is above `2^27` times the other, that
+one is the norm rounded, known from the words alone; the rest go to the program of `mathri_hypot_cr` without a fast path,
+called cold.
+
+It serves every name up to `_p48`, but for two on x86: the names from `_p45` on run `mathri_hypot_p45`, faster than eight
+square roots of AVX-512, and up to 3 times faster than `mathri_hypot_p1` on log-uniform arguments (on arguments near 1 its
+scalar and narrow versions are slower than `mathri_hypot_p1`); and without FMA `mathri_hypot_p0` serves the SPMD versions
+of `_p1` to `_p44`, since without AVX2 GCC compares the lanes of two range tests one by one.
 
 ### Interval version
 
@@ -190,10 +213,12 @@ With FMA and in round-to-nearest, `mathri_hypot_in` (`Mathri/Hypot/F64/IN/Quick.
     w  = half a unit of the binade of th, less a 2^-7th part
     lo = th + (d·y0 - w),  hi = th + (d·y0 + w)   one FMA each before the sum
     lo and hi neighbours in one binade  → [lo, hi]
+    otherwise, X = max(|x|, |y|) above 2^27·min(|x|, |y|)  → [X, X⁺], or [X, X] when the other is 0
     otherwise                           → the program below, called cold
 
-Neighbours on the two sides of `h` enclose it strictly (`Mathri.F64.NbrS`). About 0.8% of the pairs take the cold call,
-and so do those whose norm is a binary64 or as close to one.
+Neighbours on the two sides of `h` enclose it strictly (`Mathri.F64.NbrS`). About 0.8% of the pairs fail the test, and
+so do those whose norm is a binary64 or as close to one. Those with one argument far below the other, in the range or out of it, get
+their ends from the words (`farInFn` in `Mathri/Hypot/F64/Far.lean`): the norm is above `X` by less than half its unit.
 
 Out of the range it calls the part of that program without a fast path, which tells a NaN by its word: a comparison of
 floats would raise invalid. The program, for the rest, for the other modes and without FMA:
