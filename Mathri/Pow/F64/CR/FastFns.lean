@@ -69,7 +69,7 @@ def PownKOK (p : ℤ) : Prop := kn.hasFail = false ∧ ∀ (x : Binary64) (n : B
 
 variable {k kn}
 
-def powPN {p : ℤ} (hk : PowKOK k p) (name slowName thm : String) (C : CertifiedPow) (hC : C.p = p) :
+def powPN {p : ℤ} (hk : PowKOK k p) (name slowName thm : String) (C : CertifiedPow) (hC : C.p ≤ p) :
     CertifiedPow where
   fn := ⟨name, front1 powG' k slowName C.fn.body⟩
   p := p
@@ -77,11 +77,10 @@ def powPN {p : ℤ} (hk : PowKOK k p) (name slowName thm : String) (C : Certifie
   sound := by
     have e : ∀ x y, Fn2D.run ⟨name, front1 powG' k slowName C.fn.body⟩ x y = _ :=
       fun x y => front1_eval powG' slowName k C.fn.body _
-    subst hC
     refine ⟨fun x y hd => ?_, powEnds_patch C.sound.2 fun x y => ?_⟩
     · rw [e]; split_ifs with h
       · exact hk.2 x y h.1 h.2
-      · exact C.sound.1 x y hd
+      · exact (C.sound.1 x y hd).mono hC
     · rw [e]; split_ifs with h
       · exact .inr h.1
       · exact .inl rfl
@@ -91,7 +90,7 @@ def powPN {p : ℤ} (hk : PowKOK k p) (name slowName thm : String) (C : Certifie
     · rfl
     · exact C.noFail x y
 
-def powrPN {p : ℤ} (hk : PowKOK k p) (name slowName thm : String) (C : CertifiedPowr) (hC : C.p = p) :
+def powrPN {p : ℤ} (hk : PowKOK k p) (name slowName thm : String) (C : CertifiedPowr) (hC : C.p ≤ p) :
     CertifiedPowr where
   fn := ⟨name, front1 powG' k slowName C.fn.body⟩
   p := p
@@ -99,11 +98,10 @@ def powrPN {p : ℤ} (hk : PowKOK k p) (name slowName thm : String) (C : Certifi
   sound := by
     have e : ∀ x y, Fn2D.run ⟨name, front1 powG' k slowName C.fn.body⟩ x y = _ :=
       fun x y => front1_eval powG' slowName k C.fn.body _
-    subst hC
     refine ⟨fun x y hd => ?_, powrEnds_patch C.sound.2 fun x y => ?_⟩
     · rw [e]; split_ifs with h
       · exact hk.2 x y h.1 h.2
-      · exact C.sound.1 x y hd
+      · exact (C.sound.1 x y hd).mono hC
     · rw [e]; split_ifs with h
       · exact .inr h.1
       · exact .inl rfl
@@ -113,7 +111,7 @@ def powrPN {p : ℤ} (hk : PowKOK k p) (name slowName thm : String) (C : Certifi
     · rfl
     · exact C.noFail x y
 
-def pownPN {p : ℤ} (hk : PownKOK kn p) (name slowName thm : String) (C : CertifiedPown) (hC : C.p = p) :
+def pownPN {p : ℤ} (hk : PownKOK kn p) (name slowName thm : String) (C : CertifiedPown) (hC : C.p ≤ p) :
     CertifiedPown where
   fn := ⟨name, front1 pownG' kn slowName C.fn.body⟩
   p := p
@@ -121,11 +119,10 @@ def pownPN {p : ℤ} (hk : PownKOK kn p) (name slowName thm : String) (C : Certi
   sound := by
     have e : ∀ x n, Fn2ND.run ⟨name, front1 pownG' kn slowName C.fn.body⟩ x n = _ :=
       fun x n => front1_eval pownG' slowName kn C.fn.body _
-    subst hC
     refine ⟨fun x n fx hx => ?_, pownEnds_patch C.sound.2 fun x n => ?_⟩
     · rw [e]; split_ifs with h
       · exact hk.2 x n h.1 h.2
-      · exact C.sound.1 x n fx hx
+      · exact (C.sound.1 x n fx hx).mono hC
     · rw [e]; split_ifs with h
       · exact .inr h.1
       · exact .inl rfl

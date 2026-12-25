@@ -28,6 +28,6 @@ def rootn_in : CertifiedRootnIn :=
 
 def rootn_p0 : CertifiedRootn :=
   rootnPN (rootnP0_ok DdData.ok Exp2.F64.P0.Data.tab256OK DdData.expOK le_rfl) "mathri_rootn_p0"
-    "rootn_p0_full" "Mathri.Rootn.F64.FsInst.rootn_p0" P0.Inst.rootn_p0 rfl
+    "rootn_p0_full" "Mathri.Rootn.F64.FsInst.rootn_p0" P0.Inst.rootn_p0 le_rfl
 
 end Mathri.Rootn.F64.FsInst

@@ -28,6 +28,6 @@ def compoundn_in : CertifiedCompoundnIn :=
 
 def compoundn_p0 : CertifiedCompoundn :=
   compoundnPN (compoundnP0_ok DdData.ok Exp2.F64.P0.Data.tab256OK DdData.expOK le_rfl) "mathri_compoundn_p0"
-    "compoundn_p0_full" "Mathri.Compoundn.F64.FsInst.compoundn_p0" P0.Inst.compoundn_p0 rfl
+    "compoundn_p0_full" "Mathri.Compoundn.F64.FsInst.compoundn_p0" P0.Inst.compoundn_p0 le_rfl
 
 end Mathri.Compoundn.F64.FsInst

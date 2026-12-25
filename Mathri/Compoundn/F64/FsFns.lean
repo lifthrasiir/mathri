@@ -55,18 +55,17 @@ theorem compoundnP0_ok (hT : ddTabOK T = true) (hE : p0TabOK E = true) (hE' : dd
     exact close_of_ulp hp this⟩
 
 def compoundnPN {k : Exp [.u64, .f64] (.tup [.f64, .u64])} {p : ℤ} (hk : CompoundnKOK k p)
-    (name slowName thm : String) (C : CertifiedCompoundn) (hC : C.p = p) : CertifiedCompoundn where
+    (name slowName thm : String) (C : CertifiedCompoundn) (hC : C.p ≤ p) : CertifiedCompoundn where
   fn := ⟨name, front1 cnG k slowName C.fn.body⟩
   p := p
   theorem_ := thm
   sound := by
     have e : ∀ x n, Fn2ND.run ⟨name, front1 cnG k slowName C.fn.body⟩ x n = _ :=
       fun x n => front1_eval cnG slowName k C.fn.body _
-    subst hC
     refine ⟨fun x n hd => ?_, compoundnEnds_patch C.sound.2 fun x n => ?_⟩
     · rw [e]; split_ifs with h
       · exact hk.2 x n h.1 h.2
-      · exact C.sound.1 x n hd
+      · exact (C.sound.1 x n hd).mono hC
     · rw [e]; split_ifs with h
       · exact .inr h.1
       · exact .inl rfl
