@@ -1,10 +1,10 @@
 /-
-A cell of the first stage of `erf_cr` and `erfc_cr` with FMA (docs/erf.md): the kernel's value is near
+A cell of the rows of the binary64 `erf` and `erfc`, with FMA or without (docs/erf.md): the kernel's value is near
 `κ + σ·erf (j/16 + z)`, `|z| ≤ 1/32` (`rowOK_val`), from two checks:
 
 * `polyOK`: the row's polynomial is `erf (j/16 + z) - erf (j/16)` within `eP` (`Mathri.Erf.RowC.eP`,
   about `2^-65`). The two functions share it;
-* `rowOK`: the rounding errors (`Mathri.Erf.rowKerOK`), the constant `h0 + h1`, a lower bound of the
+* `rowOK`: the rounding errors (`Mathri.Erf.rowKerOK2`), the constant `h0 + h1`, a lower bound of the
   function's magnitude and the constant of the rounding test.
 -/
 module
@@ -133,12 +133,12 @@ def rowZ : SL.AV := ⟨2 ^ 251, 0, 0, 0, 112⟩
 rounding test, `s0` is `erf (j/16)` and `eP` the error of the polynomial. -/
 def rowOK (κ σ : ℚ) (ws : List ℕ) (wc : ℕ) (s0 eP : ℚ) (F : RowF) : Bool :=
   decide (ws.length = 12) && isFinW (ws.getD 10 0) && isFinW (ws.getD 11 0) && isFinW wc &&
-    rowKerOK rowCfg rowZ rowZ ws 0 F.Er F.Lm &&
+    rowKerOK2 rowCfg rowZ rowZ ws 0 F.Er F.Lm &&
     decide ((F.Er : ℚ) / 2 ^ 256 + |dq (ws.getD 10 0) + dq (ws.getD 11 0) - (κ + σ * s0)| +
       eP ≤ F.E / 2 ^ 100) &&
     decide ((F.lo : ℚ) / 2 ^ 100 + pabs (rowPoly ws) (1 / 32) + eP ≤ |κ + σ * s0|) &&
     decide (0 < F.lo) && decide ((F.Lm : ℚ) / 2 ^ 256 ≤ F.lo / 2 ^ 100 / 8) &&
-    decide ((F.E : ℚ) / 2 ^ 100 ≤ F.lo / 2 ^ 100 / 2 ^ 40) && decide (1 ≤ dq wc) &&
+    decide ((F.E : ℚ) / 2 ^ 100 ≤ F.lo / 2 ^ 100 / 2 ^ 40) && decide (1 + 1 / 2 ^ 30 ≤ dq wc) &&
     decide (dq wc ≤ 7 / 6) &&
     decide (2 ^ 54 * (1001 / 1000 * (F.E / 2 ^ 100)) * dq wc < (dq wc - 1) * (F.lo / 2 ^ 100)) &&
     decide ((F.E : ℚ) / 2 ^ 100 + F.Lm / 2 ^ 256 / 2 ^ 53 ≤ (3 / 2 * (dq wc - 1) / 2 ^ 54 - 1 / 2 ^ 100) *
@@ -157,11 +157,11 @@ theorem rowZ_good {z : Binary64} (fz : Fin64 z) (hz : |val z| ≤ 1 / 32)
   exact this.trans (le_of_eq (by norm_num))
 
 /-- **A cell**: the kernel's value against `κ + σ·erf (j/16 + z)`. -/
-theorem rowOK_val {κ σ : ℚ} {ws : List ℕ} {wc j : ℕ} {C : RowC} {F : RowF}
+theorem rowOK_val (f₀ : Bool) {κ σ : ℚ} {ws : List ℕ} {wc j : ℕ} {C : RowC} {F : RowF}
     (hp : polyOK j ws C = true) (h : rowOK κ σ ws wc C.s0 C.eP F = true) (hσ : σ = 1 ∨ σ = -1)
     {z zs : Binary64} (fz : Fin64 z) (hz : |val z| ≤ 1 / 32) (hg : ∃ k : ℤ, val z * 2 ^ 112 = k)
     (fzs : Fin64 zs) (hzs : val zs = σ * val z) {f : ℝ} (hf : f = κ + σ * erf (j / 16 + val z))
-    (hf4 : |f| ≤ 4) : RowVal (rowKer ws z zs) wc f := by
+    (hf4 : |f| ≤ 4) : RowVal (rowKerF f₀ ws z zs) wc f := by
   simp only [rowOK, Bool.and_eq_true, decide_eq_true_eq] at h
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hl, f0⟩, f1⟩, fc⟩, hk⟩, hE⟩, hlo⟩, hlo0⟩, hL⟩, hE2⟩, hc1⟩, hc2⟩, he⟩, hn⟩ := h
   have hfin : rowFin ws = true := by
@@ -175,7 +175,9 @@ theorem rowOK_val {κ σ : ℚ} {ws : List ℕ} {wc j : ℕ} {C : RowC} {F : Row
     rcases hσr with h | h
     · exact ⟨k, by rw [hzs, h, one_mul]; exact hk⟩
     · exact ⟨-k, by rw [hzs, h]; push_cast; rw [← hk]; ring⟩
-  obtain ⟨fs, fl, k1, k2⟩ := ker_close rowCfg_ok hl hk (rowZ_good fz hz hg) (rowZ_good fzs hzsa hgs)
+  obtain ⟨fs, fl, k1, k2⟩ :=
+    kerF_close f₀ rowCfg_ok (by norm_num) hl hk (rowZ_good fz hz hg) (rowZ_good fzs hzsa hgs)
+      (hzsa.trans (by norm_num))
   rw [pow_zero, mul_one] at k1 k2
   rw [wv_dq f0, wv_dq f1, hzs, rowP_eq hfin] at k1
   have hP := polyOK_spec hp hz

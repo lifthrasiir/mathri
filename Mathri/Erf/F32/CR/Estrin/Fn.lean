@@ -5,7 +5,7 @@ shared by `mathri_erff_cr` and `mathri_erfcf_cr` (docs/erff.md, docs/erfcf.md).
     round-to-nearest-even only (`Mathri.F32.dualFn`):
     s = x + 1.5·2^(23-k),   i = word(s) - (word(1.5·2^(23-k)) - J)
     i < N:      h = (double)(x - (s - 1.5·2^(23-k)))        exact
-                y = Σ T[8i + n]·hⁿ, n = 0 … 7               Estrin's scheme with FMA
+                y = Σ T[8i + n]·hⁿ, n = 0 … 7               Estrin's scheme, with FMA or without
                 (float)y
     otherwise, and in the other modes: the program `g` of every mode, a function of its own that the
                 SPMD versions run on all lanes
@@ -16,7 +16,7 @@ checks the inputs next to a midpoint one by one.
 module
 
 public import Mathri.Erf.F32.MagicRed
-public import Mathri.Erf.Estrin
+public import Mathri.Erf.EstrinF
 public import Mathri.F32.Dual
 public import Mathri.IR.Mode
 
@@ -30,19 +30,21 @@ open Mathri.IR Mathri.F64 FloatLib.Floats
 def rowOf (T : List (BitVec 64)) (i : BitVec 32) : List ℕ :=
   (List.range 8).map fun n => (T.getD ((i <<< 3 + BitVec.ofNat 32 n).toNat % T.length) 0).toNat
 
-/-- An instance: cells of width `2^-k`, the first centred on `-J·2^-k`, `N` of them, and the rows. -/
+/-- An instance: cells of width `2^-k`, the first centred on `-J·2^-k`, `N` of them, the rows, and
+whether the scheme runs with FMA. -/
 structure EstW where
   k : ℕ
   J : ℕ
   N : ℕ
   T : List (BitVec 64)
+  f : Bool
 
 /-- The kernel. -/
 def estKer (W : EstW) (x : Binary32) : Binary64 :=
-  Tr.est8.flt (extF (x - magT W.k x)) (rowOf W.T (magI W.k W.J x))
+  Tr.est8.fltF W.f (extF (x - magT W.k x)) (rowOf W.T (magI W.k W.J x))
 
 /-- The kernel's IR, in the context `[h, i, …]`. -/
-def estIR {Γ : List Ty} (T : List (BitVec 64)) : Exp (.f64 :: .u32 :: Γ) .f64 :=
+def estIR {Γ : List Ty} (f : Bool) (T : List (BitVec 64)) : Exp (.f64 :: .u32 :: Γ) .f64 :=
   .let_ (.shl (v# 1) 3) <|
   .let_ (.mul64 (v# 1) (v# 1)) <|
   .let_ (.mul64 (v# 0) (v# 0)) <|
@@ -50,8 +52,8 @@ def estIR {Γ : List Ty} (T : List (BitVec 64)) : Exp (.f64 :: .u32 :: Γ) .f64 
   let c (n : ℕ) : Exp (.f64 :: .f64 :: .u32 :: .f64 :: .u32 :: Γ) .f64 :=
     .ofBits64 (.table T (.iadd (v# 2) (.word (BitVec.ofNat 32 n))))
   let q (n : ℕ) : Exp (.f64 :: .f64 :: .u32 :: .f64 :: .u32 :: Γ) .f64 :=
-    .fma64 (v# 1) (.fma64 (v# 3) (c (n + 3)) (c (n + 2))) (.fma64 (v# 3) (c (n + 1)) (c n))
-  .fma64 (v# 0) (q 4) (q 0)
+    fmaIR f (v# 1) (fmaIR f (v# 3) (c (n + 3)) (c (n + 2))) (fmaIR f (v# 3) (c (n + 1)) (c n))
+  fmaIR f (v# 0) (q 4) (q 0)
 
 theorem rowOf_getD (T : List (BitVec 64)) (i : BitVec 32) {n : ℕ} (hn : n < 8) :
     (rowOf T i).getD n 0 = (T.getD ((i <<< 3 + BitVec.ofNat 32 n).toNat % T.length) 0).toNat := by
@@ -59,32 +61,32 @@ theorem rowOf_getD (T : List (BitVec 64)) (i : BitVec 32) {n : ℕ} (hn : n < 8)
   simp only [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hn,
     Option.map_some, Option.getD_some]
 
-theorem estIR_evalP (T : List (BitVec 64)) (pool : Nat → Binary32) {Γ : List Ty} (h : Binary64)
+theorem estIR_evalP (f : Bool) (T : List (BitVec 64)) (pool : Nat → Binary32) {Γ : List Ty} (h : Binary64)
     (i : BitVec 32) (ρ : Env Γ) :
-    (estIR T).evalP pool (.cons h (.cons i ρ)) = Tr.est8.flt h (rowOf T i) := by
-  simp only [Tr.est8, Tr.quad, Tr.h4, Tr.h2, Tr.flt, Nat.reduceAdd,
+    (estIR f T).evalP pool (.cons h (.cons i ρ)) = Tr.est8.fltF f h (rowOf T i) := by
+  simp only [Tr.est8, Tr.quad, Tr.h4, Tr.h2, Tr.fltF, Nat.reduceAdd,
     rowOf_getD T i (show 0 < 8 by norm_num), rowOf_getD T i (show 1 < 8 by norm_num),
     rowOf_getD T i (show 2 < 8 by norm_num), rowOf_getD T i (show 3 < 8 by norm_num),
     rowOf_getD T i (show 4 < 8 by norm_num), rowOf_getD T i (show 5 < 8 by norm_num),
     rowOf_getD T i (show 6 < 8 by norm_num), rowOf_getD T i (show 7 < 8 by norm_num)]
-  simp only [estIR, Exp.evalP, Env.get, Nat.reduceAdd, f64w]
+  simp only [estIR, fmaIR_evalP, Exp.evalP, Env.get, Nat.reduceAdd, f64w]
 
 /-- The body to nearest, from the words `M` of the addend and `I` of the first cell. -/
-def estRnBody (M I N : ℕ) (T : List (BitVec 64)) (slow : String) (g : Exp [.f32] .f32) :
+def estRnBody (f : Bool) (M I N : ℕ) (T : List (BitVec 64)) (slow : String) (g : Exp [.f32] .f32) :
     Exp [.f32] .f32 :=
   .let_ (.add (v# 0) (.f32 M)) <|
   .let_ (.isub (.bits (v# 0)) (.word (BitVec.ofNat 32 I))) <|
   -- [i, s, x]
   .ite (.expect (.ult (v# 0) (.word (BitVec.ofNat 32 N))) true)
-    (.rnd (.let_ (.ext (.sub (v# 2) (.sub (v# 1) (.f32 M)))) (estIR T)))
+    (.rnd (.let_ (.ext (.sub (v# 2) (.sub (v# 1) (.f32 M)))) (estIR f T)))
     (.call (ps := [.f32]) slow .dontCare g (.tcons (v# 2) .tnil))
 
-theorem estRnBody_evalP (M I : ℕ) {N : ℕ} (T : List (BitVec 64)) (slow : String)
+theorem estRnBody_evalP (f : Bool) (M I : ℕ) {N : ℕ} (T : List (BitVec 64)) (slow : String)
     (g : Exp [.f32] .f32) (pool : Nat → Binary32) (x : Binary32) :
-    (estRnBody M I N T slow g).evalP pool (.cons x .nil) =
+    (estRnBody f M I N T slow g).evalP pool (.cons x .nil) =
       if (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits (x + pool M)) - BitVec.ofNat 32 I).toNat <
           (BitVec.ofNat 32 N).toNat then
-        rndF (Tr.est8.flt (extF (x - (x + pool M - pool M)))
+        rndF (Tr.est8.fltF f (extF (x - (x + pool M - pool M)))
           (rowOf T (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits (x + pool M)) - BitVec.ofNat 32 I)))
       else g.evalP pool (.cons x .nil) := by
   simp only [estRnBody, Exp.evalP, Env.get, decide_eq_true_eq, estIR_evalP, Env.pushT, rndF, extF]
@@ -92,7 +94,7 @@ theorem estRnBody_evalP (M I : ℕ) {N : ℕ} (T : List (BitVec 64)) (slow : Str
 
 /-- The program to nearest: the cells, and elsewhere the function `g`, called `slow`. -/
 def estRnFn (W : EstW) (slow : String) (g : Fn1) (name : String) : Fn1 :=
-  ⟨name, estRnBody (magW W.k) (magW W.k - W.J) W.N W.T slow g.body⟩
+  ⟨name, estRnBody W.f (magW W.k) (magW W.k - W.J) W.N W.T slow g.body⟩
 
 private theorem run_mk (name : String) (b : Exp [.f32] .f32) (x : Binary32) :
     Fn1.run ⟨name, b⟩ x = b.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) := rfl

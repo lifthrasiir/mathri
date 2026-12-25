@@ -16,7 +16,7 @@ open Mathri.IR Mathri.F64 Mathri.Atan Mathri.Erf FloatLib.Floats
 
 /-- `erfc` on the range of the rows from the word `lo` on, `P` the length for `x > 0`: `body` on the kernel's value, in the context
 `[l, s, zs, z, r', r, S, a, m, ax, ux, x]`; elsewhere `out`, in `[m, ax, ux, x]`. -/
-def erfcHeadIR {t : Ty} (lo P : ℕ) (T : List (BitVec 64))
+def erfcHeadIR {t : Ty} (f : Bool) (lo P : ℕ) (T : List (BitVec 64))
     (body : Exp [.f64, .f64, .f64, .f64, .u32, .u32, .f64, .f64, .u64, .u64, .u64, .f64] t)
     (out : Exp [.u64, .u64, .u64, .f64] t) : Exp [.f64] t :=
   .let_ (.bits64 (v# 0)) <|
@@ -33,24 +33,24 @@ def erfcHeadIR {t : Ty} (lo P : ℕ) (T : List (BitVec 64))
      .let_ (.sub64 (v# 3) (.sub64 (v# 2) (.f64 rwM))) <|
      .let_ (.mul64 (.ofBits64 (.xor (.and (v# 7) (.word 0x8000000000000000#64))
        (.word 0xbff0000000000000#64))) (v# 0)) <|
-     .unpack (rowKerIR T) body)
+     .unpack (rowKerIR f T) body)
     out
 
 /-- What `erfcHeadIR` gives its `body`. -/
-def erfcHeadEnv (T : List (BitVec 64)) (x : Binary64) :
+def erfcHeadEnv (f : Bool) (T : List (BitVec 64)) (x : Binary64) :
     Env [.f64, .f64, .f64, .f64, .u32, .u32, .f64, .f64, .u64, .u64, .u64, .f64] :=
-  .cons (erfcRowK T x (f64w (absW x).toNat)).2 <| .cons (erfcRowK T x (f64w (absW x).toNat)).1 <|
+  .cons (erfcRowK f T x (f64w (absW x).toNat)).2 <| .cons (erfcRowK f T x (f64w (absW x).toNat)).1 <|
   .cons (rcSg x * rwZ (f64w (absW x).toNat)) <| .cons (rwZ (f64w (absW x).toNat)) <|
   .cons (rcR x (rwJ (f64w (absW x).toNat) <<< 4)) <| .cons (rwJ (f64w (absW x).toNat) <<< 4) <|
   .cons (rwS (f64w (absW x).toNat)) <| .cons (f64w (absW x).toNat) <|
   .cons (rcM x) <| .cons (absW x) <| .cons (bits64 x) <| .cons x .nil
 
-theorem erfcHeadIR_eval {t : Ty} (lo P : ℕ) (T : List (BitVec 64))
+theorem erfcHeadIR_eval {t : Ty} (f : Bool) (lo P : ℕ) (T : List (BitVec 64))
     {body : Exp [.f64, .f64, .f64, .f64, .u32, .u32, .f64, .f64, .u64, .u64, .u64, .f64] t}
     {out : Exp [.u64, .u64, .u64, .f64] t} {x : Binary64} {A B : t.denote}
-    (hb : body.evalP rwPool (erfcHeadEnv T x) = A)
+    (hb : body.evalP rwPool (erfcHeadEnv f T x) = A)
     (ho : out.evalP rwPool (.cons (rcM x) (.cons (absW x) (.cons (bits64 x) (.cons x .nil)))) = B) :
-    (erfcHeadIR lo P T body out).evalP rwPool (.cons x .nil) =
+    (erfcHeadIR f lo P T body out).evalP rwPool (.cons x .nil) =
       if (absW x - BitVec.ofNat 64 lo).toNat <
         (BitVec.ofNat 64 P + (rcM x &&& BitVec.ofNat 64 rcD)).toNat then A else B := by
   unfold erfcHeadIR
@@ -58,7 +58,7 @@ theorem erfcHeadIR_eval {t : Ty} (lo P : ℕ) (T : List (BitVec 64))
   refine ite_eval (P := (absW x - BitVec.ofNat 64 lo).toNat <
     (BitVec.ofNat 64 P + (rcM x &&& BitVec.ofNat 64 rcD)).toNat) rfl ?_ ho
   rw [let_eval, let_eval, let_eval, let_eval, let_eval, let_eval]
-  exact (rowKer_unpack T body (rwZ (f64w (absW x).toNat)) (rcSg x * rwZ (f64w (absW x).toNat))
+  exact (rowKer_unpack f T body (rwZ (f64w (absW x).toNat)) (rcSg x * rwZ (f64w (absW x).toNat))
     (rwJ (f64w (absW x).toNat) <<< 4) (rcR x (rwJ (f64w (absW x).toNat) <<< 4)) _).trans hb
 
 end Mathri.Erfc

@@ -77,7 +77,7 @@ private theorem word_const {wc : ℕ} (hw : wc < 2 ^ 64) (fc : Fin64 (f64w wc)) 
 theorem RowVal.nbr {k : Binary64 × Binary64} {wc : BitVec 64} {f : ℝ} (h : RowVal k wc.toNat f)
     (hn : nbrOKS (rowNbr k wc).1 (rowNbr k wc).2) : EnclX (rowNbr k wc).1 (rowNbr k wc).2 f := by
   obtain ⟨E, L, lo, fs, fl, fc, hE, h0, hlo, hf, hL, hL8, hE2, hc1, hc2, he, hk⟩ := h
-  obtain ⟨d, hd, hd2, hv⟩ := word_const wc.isLt fc hc1 hc2
+  obtain ⟨d, hd, hd2, hv⟩ := word_const wc.isLt fc (le_trans (by norm_num) hc1) hc2
   have hE0 : 0 ≤ E := (abs_nonneg _).trans hE
   have hL0 : 0 ≤ L := (abs_nonneg _).trans hL
   have l0 : 0 < lo := lt_of_lt_of_le (by positivity) h0

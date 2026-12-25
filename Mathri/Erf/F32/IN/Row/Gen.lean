@@ -1,5 +1,5 @@
 /-
-`mathri_erff_in` with FMA, the strict enclosure of the binary32 `erf`: in round-to-nearest the cells of
+`mathri_erff_in`, with FMA and without, the strict enclosure of the binary32 `erf`: in round-to-nearest the cells of
 `mathri_erff_cr` with the neighbour test (`Mathri.Erf.estInFn`), for `2^-124 ≤ |x| < 125/32`; elsewhere, and in
 the other modes, the program of `Mathri.Erf.F32.IN.Gen`, which alone needs the axiom
 `Mathri.TMD.erff_cell`. The C runs it without the rounding-mode guard (`Mathri.Registry.anyModesIn`).
@@ -7,6 +7,7 @@ the other modes, the program of `Mathri.Erf.F32.IN.Gen`, which alone needs the a
 module
 
 public import Mathri.Erf.F32.CR.Estrin.Gen
+public import Mathri.Erf.F32.CR.Estrin.NoFma
 public import Mathri.Erf.F32.IN.Gen
 public import Mathri.Erf.F32.IN.Row.Fn
 public import Mathri.Erf.F32.Row.Shell
@@ -39,16 +40,28 @@ def inC (x : Binary32) : Prop :=
 
 instance : DecidablePred inC := fun x => by unfold inC; infer_instance
 
-/-- The cells. -/
-def W : EstW := ⟨4, 62, 125, CR.Estrin.Data.T⟩
+/-- The cells, with FMA or without. -/
+def W (f : Bool) : EstW := ⟨4, 62, 125, CR.Estrin.Data.T, f⟩
 
 /-- What runs elsewhere: constant ends where they serve, and the older program. -/
-def slow : Fn1I := erffInShellFn IN.Gen.fn "erff_in_full" "erff_in_shell"
+def slow (f : Bool) : Fn1I :=
+  if f then erffInShellFn IN.Gen.fn "erff_in_full" "erff_in_shell"
+  else erffInShellFn IN.Gen.fnNoFma "erff_in_nf_full" "erff_in_nf_shell"
 
-theorem slow_spec (m : IR.Mode) : ErfSpec32In (slow.runM m) := erffInShellFn_spec (IN.Gen.spec m) _ _
+theorem slow_spec (f : Bool) (m : IR.Mode) : ErfSpec32In ((slow f).runM m) := by
+  cases f
+  · exact erffInShellFn_spec (IN.Gen.specNoFma m) _ _
+  · exact erffInShellFn_spec (IN.Gen.spec m) _ _
 
-/-- `mathri_erff_in` with FMA. -/
-def fn : Fn1I := estInFn W inIR slow "erff_in_shell" "mathri_erff_in"
+/-- The checks of the cells. -/
+theorem est_ok (f : Bool) : ∃ g, EstErfOK f CR.Estrin.Data.T Mathri.TMD.erffCellNear g := by
+  cases f
+  · exact ⟨_, CR.Estrin.NoFma.ok⟩
+  · exact ⟨_, CR.Estrin.Gen.ok⟩
+
+/-- The program, with FMA or without. -/
+def prog (f : Bool) : Fn1I :=
+  estInFn (W f) inIR (slow f) (if f then "erff_in_shell" else "erff_in_nf_shell") "mathri_erff_in"
 
 private theorem inC_spec {x : Binary32} (h : inC x) :
     Fin32 x ∧ 1 / 2 ^ 124 ≤ |val x| ∧ |val x| < 125 / 32 := by
@@ -72,17 +85,17 @@ private theorem low {a : ℝ} (ha : 1 / 2 ^ 124 ≤ a) : 1 / 2 ^ 124 ≤ erf a :
   have h := le_erf_small (x := 1 / 2 ^ 124) (by positivity) (by norm_num)
   exact h.trans (FloatLib.Numerics.strictMono_erf.monotone ha)
 
-/-- **`mathri_erff_in` with FMA keeps its promise in every rounding mode.** -/
-theorem spec (m : IR.Mode) : ErfSpec32In (fn.runM m) := by
-  unfold fn
-  rw [estInFn_runM W slow _ _ m (c := inC) (fun x => rfl)]
+/-- **The program keeps its promise in every rounding mode.** -/
+theorem prog_spec (f : Bool) (m : IR.Mode) : ErfSpec32In ((prog f).runM m) := by
+  unfold prog
+  rw [estInFn_runM (W f) (slow f) _ _ m (c := inC) (fun x => rfl)]
   split_ifs with hm
   swap
-  · exact slow_spec m
-  have hg := slow_spec .nearest
-  rw [show slow.runM .nearest = slow.run from slow.runM_nearest] at hg
+  · exact slow_spec f m
+  have hg := slow_spec f .nearest
+  rw [show (slow f).runM .nearest = (slow f).run from (slow f).runM_nearest] at hg
   obtain ⟨g1, g2, g3, g4, g5⟩ := hg
-  have off : ∀ x : Binary32, ¬ inC x → estInF W inC slow.run x = slow.run x :=
+  have off : ∀ x : Binary32, ¬ inC x → estInF (W f) inC (slow f).run x = (slow f).run x :=
     fun x hx => ite_eq_right hx
   refine ⟨fun x hx => ?_, ?_, ?_, fun x hx => ?_, fun x hx h0 => ?_⟩
   · unfold estInF
@@ -92,7 +105,7 @@ theorem spec (m : IR.Mode) : ErfSpec32In (fn.runM m) := by
     refine nbrSel32_enclX (fun hn => ?_) (g1 x hx)
     obtain ⟨-, x1, x2⟩ := inC_spec hc
     have hx0 : val x ≠ 0 := fun e => by rw [e, abs_zero] at x1; norm_num at x1
-    obtain ⟨-, -, yf, ye⟩ := estKer_spec CR.Estrin.Gen.ok (magic_lt hx x2) hx0
+    obtain ⟨-, -, yf, ye⟩ := estKer_spec (est_ok f).choose_spec (magic_lt hx x2) hx0
     have hB : (erfB : ℝ) = 1 / 2 ^ 50 := by unfold erfB; push_cast; ring
     rw [hB] at ye
     have hl : 1 / 2 ^ 124 ≤ |erf (val x)| := by
@@ -117,11 +130,29 @@ theorem spec (m : IR.Mode) : ErfSpec32In (fn.runM m) := by
       rw [h0, abs_zero] at this; norm_num at this]
     exact g5 x hx h0
 
+/-- `mathri_erff_in` with FMA. -/
+def fn : Fn1I := prog true
+
+/-- `mathri_erff_in` without FMA. -/
+def fnNoFma : Fn1I := prog false
+
+/-- **`mathri_erff_in` with FMA keeps its promise in every rounding mode.** -/
+theorem spec (m : IR.Mode) : ErfSpec32In (fn.runM m) := prog_spec true m
+
+/-- **`mathri_erff_in` without FMA keeps its promise in every rounding mode.** -/
+theorem specNoFma (m : IR.Mode) : ErfSpec32In (fnNoFma.runM m) := prog_spec false m
+
 /-- The enclosure with FMA. -/
 def certified : CertifiedErffIn where
   fn := fn
   theorem_ := "Mathri.Erf.F32.IN.Row.Gen.certified"
   sound := fn.runM_nearest ▸ spec .nearest
+
+/-- The enclosure without FMA. -/
+def noFma : CertifiedErffIn where
+  fn := fnNoFma
+  theorem_ := "Mathri.Erf.F32.IN.Row.Gen.noFma"
+  sound := fnNoFma.runM_nearest ▸ specNoFma .nearest
 
 /-- `mathri_erff_in` with FMA in every rounding mode. -/
 def any : AnyModeIn where
@@ -134,5 +165,17 @@ def any : AnyModeIn where
   implThm := "Mathri.Erf.F32.IN.Row.Gen.certified"
   anyMode := spec
   theorem_ := "Mathri.Erf.F32.IN.Row.Gen.spec"
+
+/-- `mathri_erff_in` without FMA in every rounding mode. -/
+def anyNoFma : AnyModeIn where
+  F := erffIn
+  onRun f := ErfSpec32In f
+  promise_iff f := by
+    show ErfSpec32In f.run ↔ ErfSpec32In (f.runM .nearest)
+    rw [f.runM_nearest]
+  fn := fnNoFma
+  implThm := "Mathri.Erf.F32.IN.Row.Gen.noFma"
+  anyMode := specNoFma
+  theorem_ := "Mathri.Erf.F32.IN.Row.Gen.specNoFma"
 
 end Mathri.Erf.F32.IN.Row.Gen

@@ -189,18 +189,18 @@ def slow : Mathri.IR.Fn1 := erffShellFn GenFma.fn "erff_cr_slow" "erff_cr_shell"
 set_option maxRecDepth 100000 in
 /-- The inputs the axiom lists give what the program of every mode gives. -/
 theorem same : (Mathri.TMD.erffCellNear.all fun p =>
-    estSameOK ⟨4, 62, 125, Data.T⟩ slow p.1 &&
-      estSameOK ⟨4, 62, 125, Data.T⟩ slow (p.1 + 2 ^ 31)) = true := by decide +kernel
+    estSameOK ⟨4, 62, 125, Data.T, true⟩ slow p.1 &&
+      estSameOK ⟨4, 62, 125, Data.T, true⟩ slow (p.1 + 2 ^ 31)) = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem zeros : (estSameOK ⟨4, 62, 125, Data.T⟩ slow 0 &&
-    estSameOK ⟨4, 62, 125, Data.T⟩ slow (2 ^ 31)) = true := by decide +kernel
+theorem zeros : (estSameOK ⟨4, 62, 125, Data.T, true⟩ slow 0 &&
+    estSameOK ⟨4, 62, 125, Data.T, true⟩ slow (2 ^ 31)) = true := by decide +kernel
 
-theorem ok : EstErfOK Data.T Mathri.TMD.erffCellNear slow :=
+theorem ok : EstErfOK true Data.T Mathri.TMD.erffCellNear slow :=
   ⟨cells, ⟨_, _, _, _, _, _, _, zero, row0⟩, same, zeros⟩
 
 /-- `mathri_erff_cr`, with FMA. -/
-def fn : Mathri.IR.Fn1 := estFn ⟨4, 62, 125, Data.T⟩ "erff_cr_shell" slow "mathri_erff_cr"
+def fn : Mathri.IR.Fn1 := estFn ⟨4, 62, 125, Data.T, true⟩ "erff_cr_shell" slow "mathri_erff_cr"
 
 /-- **`mathri_erff_cr` with FMA is correctly rounded in every rounding mode**, under
 `Mathri.TMD.erff_cell`. -/

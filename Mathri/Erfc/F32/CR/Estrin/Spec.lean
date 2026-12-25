@@ -29,16 +29,16 @@ open Mathri.IR (Mode Fn1)
 open Mathri.F32 (inf32 ninf32)
 
 /-- The checks of an instance. -/
-structure EstErfcOK (T : List (BitVec 64)) (near : List (ℕ × ℕ)) (g : Fn1) : Prop where
+structure EstErfcOK (f : Bool) (T : List (BitVec 64)) (near : List (ℕ × ℕ)) (g : Fn1) : Prop where
   cells : ∀ i < 221, ∃ C, estCellOK T i C = true
-  same : (near.all fun p => estSameOK ⟨5, 125, 221, T⟩ g p.1) = true
-  zeros : (estSameOK ⟨5, 125, 221, T⟩ g 0 && estSameOK ⟨5, 125, 221, T⟩ g (2 ^ 31)) = true
+  same : (near.all fun p => estSameOK ⟨5, 125, 221, T, f⟩ g p.1) = true
+  zeros : (estSameOK ⟨5, 125, 221, T, f⟩ g 0 && estSameOK ⟨5, 125, 221, T, f⟩ g (2 ^ 31)) = true
 
 /-- **The kernel** in a cell: relative accuracy `2^-49`. -/
-theorem estKer_spec {T : List (BitVec 64)} {near : List (ℕ × ℕ)} {g : Fn1}
-    (h : EstErfcOK T near g) {x : Binary32} (hi : (magI 5 125 x).toNat < 221) :
-    F32.Fin32 x ∧ |F32.val x| ≤ 251 / 64 ∧ Fin64 (estKer ⟨5, 125, 221, T⟩ x) ∧
-      |val (estKer ⟨5, 125, 221, T⟩ x) - erfc (F32.val x)| ≤ 1 / 2 ^ 49 * erfc (F32.val x) := by
+theorem estKer_spec {f : Bool} {T : List (BitVec 64)} {near : List (ℕ × ℕ)} {g : Fn1}
+    (h : EstErfcOK f T near g) {x : Binary32} (hi : (magI 5 125 x).toNat < 221) :
+    F32.Fin32 x ∧ |F32.val x| ≤ 251 / 64 ∧ Fin64 (estKer ⟨5, 125, 221, T, f⟩ x) ∧
+      |val (estKer ⟨5, 125, 221, T, f⟩ x) - erfc (F32.val x)| ≤ 1 / 2 ^ 49 * erfc (F32.val x) := by
   obtain ⟨hx, -, -, hd, hrf, hrv⟩ := magic_red (Or.inr (Or.inr rfl)) (by norm_num) (by norm_num) hi
   set i := (magI 5 125 x).toNat with hid
   have hib : magI 5 125 x = BitVec.ofNat 32 i := by rw [hid, BitVec.ofNat_toNat, BitVec.setWidth_eq]
@@ -64,7 +64,7 @@ theorem estKer_spec {T : List (BitVec 64)} {near : List (ℕ × ℕ)} {g : Fn1}
   rw [hib]
   obtain ⟨C, hS⟩ := h.cells i hi
   obtain ⟨hS1, hS2⟩ := Bool.and_eq_true_iff.1 hS
-  obtain ⟨yf, a, b, -, hb, hy⟩ := cellOK_spec hS1 hS2 ef hd'
+  obtain ⟨yf, a, b, -, hb, hy⟩ := cellOK_spec f hS1 hS2 ef hd'
   have e : (estC i : ℝ) + val (extF (x - magT 5 x)) = F32.val x := by rw [ev]; ring
   have hl : (erfcLow (estC i) a b : ℝ) ≤ erfc (F32.val x) := by
     have h1 := ((Enclosure.converges_erf (estC i + b)).contains 90).2
@@ -111,10 +111,10 @@ private theorem abs_erf_tiny {x : ℝ} (hx : |x| < 1 / 2 ^ 26) : |erf x| < 3 / 5
 
 /-- **`mathri_erfcf_cr` in every mode**, from the checks, the axiom's statement and the program `g`
 of every mode. -/
-theorem estErfc_spec {T : List (BitVec 64)} {near : List (ℕ × ℕ)} {g : Fn1}
-    (h : EstErfcOK T near g) (hax : Mathri.TMD.ErfcfCell near)
+theorem estErfc_spec {f : Bool} {T : List (BitVec 64)} {near : List (ℕ × ℕ)} {g : Fn1}
+    (h : EstErfcOK f T near g) (hax : Mathri.TMD.ErfcfCell near)
     (hg : ∀ m, ErfcSpec32RM m (g.runM m)) (cold name : String) (m : Mode) :
-    ErfcSpec32RM m ((estFn ⟨5, 125, 221, T⟩ cold g name).runM m) := by
+    ErfcSpec32RM m ((estFn ⟨5, 125, 221, T, f⟩ cold g name).runM m) := by
   rw [estFn_runM]
   split_ifs with hm
   swap
@@ -123,21 +123,21 @@ theorem estErfc_spec {T : List (BitVec 64)} {near : List (ℕ × ℕ)} {g : Fn1}
   have hgn := hg .nearest
   rw [show g.runM .nearest = g.run from funext g.runM_nearest] at hgn
   obtain ⟨g1, g2, g3, g4, g5⟩ := hgn
-  have hrun := estRnFn_run ⟨5, 125, 221, T⟩ (by norm_num) cold g name
+  have hrun := estRnFn_run ⟨5, 125, 221, T, f⟩ (by norm_num) cold g name
   -- off the cells
   have off : ∀ x : Binary32, ¬ F32.Fin32 x →
-      (estRnFn ⟨5, 125, 221, T⟩ cold g name).run x = g.run x := fun x hx => by
+      (estRnFn ⟨5, 125, 221, T, f⟩ cold g name).run x = g.run x := fun x hx => by
     rw [hrun, ite_eq_right]
     intro hi
     exact hx (magic_red (Or.inr (Or.inr rfl)) (by norm_num) (by norm_num) hi).1
   -- next to zero the result is `1`
   have tiny : ∀ x : Binary32, (magI 5 125 x).toNat < 221 → |F32.val x| < 1 / 2 ^ 26 →
-      F32.Fin32 (rndF (estKer ⟨5, 125, 221, T⟩ x)) ∧
-        F32.val (rndF (estKer ⟨5, 125, 221, T⟩ x)) = 1 := fun x hi hs => by
+      F32.Fin32 (rndF (estKer ⟨5, 125, 221, T, f⟩ x)) ∧
+        F32.val (rndF (estKer ⟨5, 125, 221, T, f⟩ x)) = 1 := fun x hi hs => by
     obtain ⟨-, -, yf, ye⟩ := estKer_spec h hi
     have h1 := abs_erf_tiny hs
-    have h2 : |val (estKer ⟨5, 125, 221, T⟩ x) - 1| < 1 / 2 ^ 25 := by
-      have h3 := abs_sub_le (val (estKer ⟨5, 125, 221, T⟩ x)) (erfc (F32.val x)) 1
+    have h2 : |val (estKer ⟨5, 125, 221, T, f⟩ x) - 1| < 1 / 2 ^ 25 := by
+      have h3 := abs_sub_le (val (estKer ⟨5, 125, 221, T, f⟩ x)) (erfc (F32.val x)) 1
       have h4 : |erfc (F32.val x) - 1| = |erf (F32.val x)| := by
         unfold erfc; rw [show 1 - erf (F32.val x) - 1 = -erf (F32.val x) by ring, abs_neg]
       rw [h4] at h3
@@ -145,8 +145,8 @@ theorem estErfc_spec {T : List (BitVec 64)} {near : List (ℕ × ℕ)} {g : Fn1}
         (by positivity : (0 : ℝ) ≤ 1 / 2 ^ 49)
       have h6 : (1 : ℝ) / 2 ^ 49 * 2 + 3 / 5 / 2 ^ 25 < 1 / 2 ^ 25 := by norm_num
       linarith only [h3, h5, h6, h1, ye]
-    have hb : |val (estKer ⟨5, 125, 221, T⟩ x)| ≤ 2 ^ (127 : ℤ) := by
-      have := abs_sub_abs_le_abs_sub (val (estKer ⟨5, 125, 221, T⟩ x)) 1
+    have hb : |val (estKer ⟨5, 125, 221, T, f⟩ x)| ≤ 2 ^ (127 : ℤ) := by
+      have := abs_sub_abs_le_abs_sub (val (estKer ⟨5, 125, 221, T, f⟩ x)) 1
       rw [abs_one] at this
       have h7 : (1 : ℝ) / 2 ^ 25 + 1 ≤ 2 ^ (127 : ℤ) := by norm_num
       linarith only [this, h2, h7]
@@ -204,7 +204,7 @@ theorem estErfc_spec {T : List (BitVec 64)} {near : List (ℕ × ℕ)} {g : Fn1}
     simp only [Bool.and_eq_true] at hz
     have hwz := F32.word_zero hx h0
     have hb := F32.bits32_lt x
-    have : estSameOK ⟨5, 125, 221, T⟩ g (ExecFloat.Binary.toNatBits x) = true := by
+    have : estSameOK ⟨5, 125, 221, T, f⟩ g (ExecFloat.Binary.toNatBits x) = true := by
       rcases (by omega : ExecFloat.Binary.toNatBits x = 0 ∨
         ExecFloat.Binary.toNatBits x = 2 ^ 31) with e | e <;> rw [e]
       · exact hz.1

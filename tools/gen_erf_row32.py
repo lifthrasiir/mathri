@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Write the binary32 rows of the `pN` tiers of `erff` and `erfcf` with FMA (docs/erff.md, docs/erfcf.md):
+"""Write the binary32 rows of the `pN` tiers of `erff` (docs/erff.md):
 
 * `Mathri/Erf/F32/Row/Data.lean`: 125 rows of degree 3, for `mathri_erff_p2`, whose first two words serve
   `mathri_erff_p16`; `Mathri/Erf/F32/P2/Row/`, `Mathri/Erf/F32/P16/Row/`: the checks (`Cert/Cells<k>.lean`)
-  and the programs (`Gen.lean`);
-* `Mathri/Erfc/F32/P5/Row/`, `Mathri/Erfc/F32/P16/Row/`: the rows (`Data.lean`) of degree 3 and 1, the
-  checks and the programs.
+  and the programs with FMA (`Gen.lean`; those without, `NoFma.lean`, are written by hand).
+
+Those of `erfcf` are narrower cells, by tools/gen_erfcf_row32.py.
 
     .venv/bin/python tools/gen_erf_row32.py
 """
@@ -22,35 +22,30 @@ from erfrow32 import cert32, fit32  # noqa: E402
 
 J = 62
 NZ, NT = 0x80000000, 0x8d800000
-# family, tier, cells, degree, bound of the relative error, words a row, size of the table
-TIERS = [('Erf', 2, 125, 3, Q(4, 2 ** 24), 4, 512), ('Erf', 16, 125, 1, Q(1, 256), 4, 512),
-         ('Erfc', 5, 99, 3, Q(32, 2 ** 24), 4, 512), ('Erfc', 16, 93, 1, Q(1, 256), 2, 256)]
+# tier, cells, degree, bound of the relative error
+TIERS = [(2, 125, 3, Q(4, 2 ** 24)), (16, 125, 1, Q(1, 256))]
 CHUNK = 12
 
 
-def fun(fam, i):
-    c = mp.mpf(i - J) / 16
-    return (lambda h: mp.erf(c + h)) if fam == 'Erf' else (lambda h: mp.erfc(c + h))
-
-
 def row(a):
-    fam, deg, i = a
-    if fam == 'Erf' and i == J:
+    deg, i = a
+    if i == J:
         w = fit32(mp.erf, [1, 3])
         return [NZ, w[1], NT, w[3]]
-    if fam == 'Erf' and i < J:
-        return [w ^ 0x80000000 if k % 2 == 0 else w for k, w in enumerate(row((fam, deg, 2 * J - i)))]
-    return fit32(fun(fam, i), range(deg + 1))
+    if i < J:
+        return [w ^ 0x80000000 if k % 2 == 0 else w for k, w in enumerate(row((deg, 2 * J - i)))]
+    c = mp.mpf(i - J) / 16
+    return fit32(lambda h: mp.erf(c + h), range(deg + 1))
 
 
 def cert(a):
-    fam, rho, i, ws = a
-    if fam == 'Erf' and i == J:
+    rho, i, ws = a
+    if i == J:
         return None
-    f = fun(fam, i)
-    low = (lambda x, y: min(abs(f(x)), abs(f(y)))) if fam == 'Erf' else (lambda x, y: f(y))
-    r = cert32(ws, mp.mpf(i - J) / 16, *((0, 1) if fam == 'Erf' else (1, -1)), rho, low)
-    assert r, (fam, i)
+    c = mp.mpf(i - J) / 16
+    # 2^24·ulp, `Mathri.Erf.up2`
+    r = cert32(ws, c, 0, 1, rho, lambda x, y: mp.mpf(2) ** mp.ceil(mp.log(min(abs(mp.erf(c + x)), abs(mp.erf(c + y))), 2)))
+    assert r, i
     return r
 
 
@@ -77,31 +72,19 @@ end {ns}
 
 def main():
     with Pool() as p:
-        data = {}
-        for fam, tier, n, deg, rho, width, size in TIERS:
-            low = fam.lower() + 'f'
-            d, ns = f'Mathri/{fam}/F32/P{tier}/Row', f'Mathri.{fam}.F32.P{tier}.Row'
+        for tier, n, deg, rho in TIERS:
+            d, ns = f'Mathri/Erf/F32/P{tier}/Row', f'Mathri.Erf.F32.P{tier}.Row'
             scheme = 'Tr.cub' if deg == 3 else 'Tr.lin'
-            if fam == 'Erf' and tier == 16:
-                rows = data['Erf']
-            else:
-                rows = p.map(row, [(fam, deg, i) for i in range(n)], chunksize=4)
-            if fam == 'Erf':
-                tab, spec = 'Mathri.Erf.F32.Row.Data', 'Mathri.Erf.F32.Row.Erff'
-                if tier == 2:
-                    data['Erf'] = rows
-                    table('Mathri/Erf/F32/Row/Data.lean', tab, 'Mathri.Erf.F32.Row.Fn', '''The rows of `mathri_erff_p2` and `mathri_erff_p16` with FMA (`Mathri.Erf.erffW`): 4 coefficients of `erf`
-around `(i - 62)/16`, `i < 125`, padded with zeros to a power of two.''', rows, size)
-                W, pre = '(erffW Data.T)', '0 1'
-            else:
-                tab, spec = f'{ns}.Data', 'Mathri.Erfc.F32.Row.Spec'
-                table(f'{d}/Data.lean', tab, 'Mathri.Erf.F32.Row.Fn', f'''The rows of `mathri_{low}_p{tier}` with FMA (`Mathri.Erf.Row32`): {deg + 1} coefficients of `erfc` around
-`(i - 62)/16`, `i < {n}`, padded with zeros to a power of two.''', rows, size)
-                W, pre = f'⟨62, {n}, {1 if width == 2 else 2}, Data.T⟩', '1 (-1)'
-            lowf = 'erfLow32' if fam == 'Erf' else 'erfcLow32'
-            opens = 'Mathri.Erf Mathri.Erf.F32.Row' if fam == 'Erf' else 'Mathri.Erf Mathri.Erfc'
+            if tier == 2:
+                rows = p.map(row, [(deg, i) for i in range(n)], chunksize=4)
+                table('Mathri/Erf/F32/Row/Data.lean', 'Mathri.Erf.F32.Row.Data', 'Mathri.Erf.F32.Row.Fn',
+                      '''The rows of `mathri_erff_p2` and `mathri_erff_p16` (`Mathri.Erf.erffW`): 4 coefficients of `erf`
+around `(i - 62)/16`, `i < 125`, padded with zeros to a power of two.''', rows, 512)
+            tab, spec = 'Mathri.Erf.F32.Row.Data', 'Mathri.Erf.F32.Row.Erff'
+            W, pre, lowf = '(erffW Data.T)', '0 1', 'erfLow32'
+            opens = 'Mathri.Erf Mathri.Erf.F32.Row'
             r = f'({rho.numerator} / {rho.denominator})'
-            certs = p.map(cert, [(fam, rho, i, rows[i][:deg + 1]) for i in range(n)], chunksize=2)
+            certs = p.map(cert, [(rho, i, rows[i][:deg + 1]) for i in range(n)], chunksize=2)
             parts = [list(range(k, min(k + CHUNK, n))) for k in range(0, n, CHUNK)]
             for k, part in enumerate(parts):
                 body = '\n'.join(f'''set_option maxRecDepth 100000 in
@@ -112,7 +95,7 @@ theorem c{i} : ∃ C, row32OK {W} {scheme} {deg + 1} {pre} {r} {lowf} {i} C = tr
                 put(f'{d}/Cert/Cells{k}.lean', f'''/-
 Generated by `tools/gen_erf_row32.py`; do not edit.
 
-The checks of the cells {part[0]} … {part[-1]} of `mathri_{low}_p{tier}` with FMA (`Mathri.Erf.row32OK`).
+The checks of the cells {part[0]} … {part[-1]} of `mathri_erff_p{tier}` (`Mathri.Erf.row32OK`).
 -/
 import {spec}
 import {tab}
@@ -129,14 +112,13 @@ end {ns}.Cert
 Generated by `tools/gen_erf_row32.py`; do not edit.
 
 '''
-            if fam == 'Erf':
-                cases = '\n'.join(f'  | {i}, _, h => exact absurd rfl h' if i == J else
-                                  f'  | {i}, _, _ => exact Cert.c{i}' for i in range(n))
-                w = rows[J]
-                z = ('wNZ32, 0x%08x, wNT32, 0x%08x' % (w[1], w[3])) if deg == 3 else 'wNZ32, 0x%08x' % w[1]
-                name = 'cub0_spec' if deg == 3 else 'lin0_spec'
-                prog = 'erffCubFn' if deg == 3 else 'erffLinFn'
-                put(f'{d}/Gen.lean', head + f'''`mathri_erff_p{tier}` with FMA (docs/erff.md): 125 cells of width 1/16 in binary32 arithmetic, within
+            cases = '\n'.join(f'  | {i}, _, h => exact absurd rfl h' if i == J else
+                              f'  | {i}, _, _ => exact Cert.c{i}' for i in range(n))
+            w = rows[J]
+            z = ('wNZ32, 0x%08x, wNT32, 0x%08x' % (w[1], w[3])) if deg == 3 else 'wNZ32, 0x%08x' % w[1]
+            name = 'cub0_spec' if deg == 3 else 'lin0_spec'
+            prog = 'erffCubFn' if deg == 3 else 'erffLinFn'
+            put(f'{d}/Gen.lean', head + f'''`mathri_erff_p{tier}` with FMA (docs/erff.md): 125 cells of width 1/16 in binary32 arithmetic, within
 `2^{tier}` ulp of `erf x` in round-to-nearest, with no axiom. In the other modes it runs `mathri_erff_cr`,
 within one ulp in every mode (`p{tier}_any`).
 -/
@@ -164,88 +146,32 @@ set_option maxRecDepth 100000 in
 theorem zero : zero32OK 0x{w[1]:08x} 0x{w[3]:08x} 5 60 16 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem ok : ErffRowOK Data.T {scheme} {deg + 1} {r} {tier} where
+/-- The checks, for the form with FMA and the one without. -/
+theorem ok (f : Bool) : ErffRowOK f Data.T {scheme} {deg + 1} {r} {tier} where
   real := fun h _ hl => Tr.{'cub' if deg == 3 else 'lin'}_real h (by simpa using hl)
   cells := cells
   zero := fun h hf h0 h1 => by
     rw [row0]
-    obtain ⟨k1, k2⟩ := {name} zero hf h0 h1
+    obtain ⟨k1, k2⟩ := {name} f zero hf h0 h1
     exact ⟨k1, k2.trans (le_of_eq (by norm_num))⟩
-  zeros := by decide +kernel
+  zeros := by cases f <;> decide +kernel
   nonneg := by norm_num
   bound := by norm_num
   two := by norm_num
 
 /-- `mathri_erff_p{tier}`, `2^{tier}` ulp in round-to-nearest. -/
 def p{tier} : CertifiedErff where
-  fn := {prog} Data.T "mathri_erff_p{tier}"
+  fn := {prog} true Data.T "mathri_erff_p{tier}"
   p := {tier}
   theorem_ := "{ns}.Gen.p{tier}"
   sound := by
-    rw [show ({prog} Data.T "mathri_erff_p{tier}").run = _ from funext ({prog}_run Data.T _)]
-    exact erffRow_spec ok
+    rw [show ({prog} true Data.T "mathri_erff_p{tier}").run = _ from funext ({prog}_run true Data.T _)]
+    exact erffRow_spec (ok true)
 
 /-- `p{tier}`, with `mathri_erff_cr` outside round-to-nearest, keeps its promise in every mode. -/
 theorem p{tier}_any (m : Mathri.IR.Mode) :
     ErfSpec32 (p{tier}.fn.runAlt Mathri.Erf.F32.CR.Any.certified0Fma.fn m) {tier} :=
   erff_alt p{tier} Mathri.Erf.F32.CR.Any.certified0Fma Mathri.Erf.F32.CR.Any.anyFma (by decide) m
-
-end {ns}.Gen
-''')
-                continue
-            cases = '\n'.join(f'  | {i}, _ => exact Cert.c{i}' for i in range(n))
-            prog = 'erfcfCubFn' if deg == 3 else 'erfcfLinFn'
-            put(f'{d}/Gen.lean', head + f'''`mathri_erfcf_p{tier}` with FMA (docs/erfcf.md): {n} cells of width 1/16 in binary32 arithmetic, for
-`-125/32 < x < {2 * n - 2 * J - 1}/32`, and the program of `Mathri.Erfc.F32.P{tier}.Gen` elsewhere, within `2^{tier}` ulp of
-`erfc x` in round-to-nearest, with no axiom. In the other modes it runs `mathri_erfcf_cr`, within one
-ulp in every mode (`p{tier}_any`).
--/
-import {spec}
-import {tab}
-import Mathri.Erfc.F32.P{tier}.Gen
-import Mathri.Erfc.F32.Row.Shell
-import Mathri.Erfc.F32.Alt
-import Mathri.Erfc.F32.CR.Any
-{imps}
-
-namespace {ns}.Gen
-
-open {opens} FloatLib.Floats
-
-theorem cells : ∀ i < {n},
-    ∃ C, row32OK {W} {scheme} {deg + 1} {pre} {r} {lowf} i C = true := by
-  intro i hi
-  match i, hi with
-{cases}
-  | n + {n}, h => exact absurd h (by omega)
-
-set_option maxRecDepth 100000 in
-theorem ok : ErfcfRowOK {W} {scheme} {deg + 1} {r} {tier} where
-  real := fun h _ hl => Tr.{'cub' if deg == 3 else 'lin'}_real h (by simpa using hl)
-  J := by norm_num
-  N := by norm_num
-  cells := cells
-  ones := by decide +kernel
-  nonneg := by norm_num
-  bound := by norm_num
-
-/-- What runs outside the cells: `0`, `1` and `2` where they are the results, else the older program. -/
-def slow : Mathri.IR.Fn1 := erfcfShellFn P{tier}.Gen.fn "erfcf_p{tier}_full" "erfcf_p{tier}_shell"
-
-/-- `mathri_erfcf_p{tier}`, `2^{tier}` ulp in round-to-nearest. -/
-def p{tier} : CertifiedErfcf where
-  fn := {prog} Data.T {n} slow "erfcf_p{tier}_shell" "mathri_erfcf_p{tier}"
-  p := {tier}
-  theorem_ := "{ns}.Gen.p{tier}"
-  sound := by
-    rw [show ({prog} Data.T {n} slow "erfcf_p{tier}_shell" "mathri_erfcf_p{tier}").run = _ from
-      funext ({prog}_run Data.T (by norm_num) _ _ _)]
-    exact erfcfRow_spec ok (erfcfShellFn_ulp (p := {tier}) P{tier}.Gen.p{tier}.sound _ _)
-
-/-- `p{tier}`, with `mathri_erfcf_cr` outside round-to-nearest, keeps its promise in every mode. -/
-theorem p{tier}_any (m : Mathri.IR.Mode) :
-    ErfcSpec32 (p{tier}.fn.runAlt Mathri.Erfc.F32.CR.Any.certified0Fma.fn m) {tier} :=
-  erfcf_alt p{tier} Mathri.Erfc.F32.CR.Any.certified0Fma Mathri.Erfc.F32.CR.Any.anyFma (by decide) m
 
 end {ns}.Gen
 ''')

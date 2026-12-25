@@ -17,8 +17,8 @@ open Mathri.Erf Mathri.Erf.F64.Row
 
 /-- `mathri_erf_in` with FMA. -/
 def erf_in : CertifiedErfIn where
-  fn := erfRowInFn Data.T GenFma.fn "erf_in_full" "mathri_erf_in"
+  fn := erfRowInFn true Data.T GenFma.fn "erf_in_full" "mathri_erf_in"
   theorem_ := "Mathri.Erf.F64.IN.Row.Gen.erf_in"
-  sound := erfRowInFn_spec Cert.ok GenFma.erf_in.sound _ _
+  sound := erfRowInFn_spec true Cert.ok GenFma.erf_in.sound _ _
 
 end Mathri.Erf.F64.IN.Row.Gen

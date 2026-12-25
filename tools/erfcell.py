@@ -57,23 +57,62 @@ def cheb_ok(A, K, s, n, e, t):
     return z * 2 ** (s + 1) <= e * 2 ** (K + (s + 1) * d)
 
 
-def cert(ws, S, sg, k0, r, B, low, m):
-    """The data of a cell's check (`Mathri.Erf.CellC`), with the fewest parts that pass: the function
-    `k0 + sg·erf` on `[-r, r]` around the center, erf given by S; low(a, b) bounds its magnitude."""
+def _rnd(lo, hi, e):
+    """`Mathri.Erf.ernd`."""
+    return lo, hi, e + (max(abs(lo), abs(hi)) + e) / 2 ** 53 + Fraction(1, 2 ** 200)
+
+
+def _mul(x, y):
+    p = [x[0] * y[0], x[0] * y[1], x[1] * y[0], x[1] * y[1]]
+    mx, my = max(abs(x[0]), abs(x[1])), max(abs(y[0]), abs(y[1]))
+    return _rnd(min(p), max(p), x[2] * my + y[2] * mx + x[2] * y[2])
+
+
+def _fma(x, y, z):
+    """`Mathri.Erf.bfma2`: the product rounded, then the sum."""
+    p = _mul(x, y)
+    return _rnd(p[0] + z[0], p[1] + z[1], p[2] + z[2])
+
+
+def rounding(cs, a, b):
+    """The rounding error of `Mathri.Erf.Tr.est8` on [a, b] (`Mathri.Erf.Tr.bnd2`)."""
+    h, c = (a, b, Fraction(0)), [(x, x, Fraction(0)) for x in cs]
+    h2 = _mul(h, h)
+    h4 = _mul(h2, h2)
+
+    def quad(i):
+        return _fma(h2, _fma(h, c[i + 3], c[i + 2]), _fma(h, c[i + 1], c[i]))
+    return _fma(h4, quad(4), quad(0))[2]
+
+
+def lows(low, r, m):
+    """The lower bounds on the m pieces of [-r, r], multiples of 2^-80."""
+    r = mp.mpf(r.numerator) / r.denominator
+    return [int(low(-r + 2 * r * p / m, -r + 2 * r * (p + 1) / m) * mp.mpf(2) ** 80) - 2 ** 12 for p in range(m)]
+
+
+def cert(ws, S, sg, k0, r, B, low, e0):
+    """The data of a cell's check (`Mathri.Erf.CellC`), with the fewest pieces and parts that pass: the function
+    `k0 + sg·erf` on `[-r, r]` around the center, erf given by S within e0; low(a, b) bounds its magnitude."""
     n = max(len(S), 8)
     A = [(dq(ws[k]) if k < 8 else 0) - sg * Fraction(S[k], 2 ** 100) - (k0 if k == 0 else 0)
          for k in range(n)]
     A = [a * 2 ** 160 for a in A]
     assert all(a.denominator == 1 for a in A)
     A = [a.numerator for a in A]
-    L = [int(low(mp.mpf(-r + 2 * r * p / m), mp.mpf(-r + 2 * r * (p + 1) / m)) * mp.mpf(2) ** 80) - 2 ** 12
-         for p in range(m)]
+    cs, r = [dq(w) for w in ws], Fraction(r)
+    m, L = 1, None
+    while L is None or any(rounding(cs, -r + 2 * r * Fraction(p, m), -r + 2 * r * Fraction(p + 1, m)) + e0 >
+                           B * Fraction(9 * L[p], 2 ** 84) for p in range(m)):
+        m = m if L is None else 2 * m
+        assert m <= 64
+        L = lows(low, r, m)
     s = 0
     while 2 ** s * r < m:
         s += 1
     while True:
         q = int(2 ** s * r) // m
-        if all(cheb_ok(A, 160, s, m * q, B * Fraction(L[p], 2 ** 81), p * q + t)
+        if all(cheb_ok(A, 160, s, m * q, B * Fraction(7 * L[p], 2 ** 84), p * q + t)
                for p in range(m) for t in range(q)):
             break
         s += 1

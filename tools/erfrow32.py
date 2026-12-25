@@ -30,11 +30,11 @@ def dq32(w):
     return Q(struct.unpack('<f', struct.pack('<I', w))[0])
 
 
-def fit32(f, powers, it=25):
+def fit32(f, powers, it=25, r=mp.mpf(1) / 32):
     """Words of the binary32 coefficients of `powers`, rounded one after the other, each before the
-    next fit, the error relative to |f| on [-1/32, 1/32]."""
+    next fit, the error relative to |f| on [-r, r]."""
     n = 32
-    xs = [mp.mpf(1) / 32 * mp.cos(mp.pi * (2 * k + 1) / (2 * n)) for k in range(n)]
+    xs = [r * mp.cos(mp.pi * (2 * k + 1) / (2 * n)) for k in range(n)]
     ys = [f(x) for x in xs]
     sc = [abs(y) for y in ys]
     out, todo = {}, list(powers)
@@ -48,11 +48,16 @@ def fit32(f, powers, it=25):
 
 # Mathri.Erf.Tr.bnd32: a bound is (lo, hi, e)
 
+def _rnd(lo, hi, e):
+    return lo, hi, e + (max(abs(lo), abs(hi)) + e) / 2 ** 24 + Q(1, 2 ** 150)
+
+
 def _fma(x, y, z):
+    """x·y + z, the product rounded, then the sum: what bounds the form with FMA too."""
     p = [x[0] * y[0], x[0] * y[1], x[1] * y[0], x[1] * y[1]]
     mx, my = max(abs(x[0]), abs(x[1])), max(abs(y[0]), abs(y[1]))
-    lo, hi, e = min(p) + z[0], max(p) + z[1], x[2] * my + y[2] * mx + x[2] * y[2] + z[2]
-    return lo, hi, e + (max(abs(lo), abs(hi)) + e) / 2 ** 24 + Q(1, 2 ** 150)
+    lo, hi, e = _rnd(min(p), max(p), x[2] * my + y[2] * mx + x[2] * y[2])
+    return _rnd(lo + z[0], hi + z[1], e + z[2])
 
 
 def bnd(a, b, cs):

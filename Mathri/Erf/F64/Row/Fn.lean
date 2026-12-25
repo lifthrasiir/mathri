@@ -1,5 +1,5 @@
 /-
-The rows of the binary64 `erf` and `erfc` with FMA (docs/erf.md) as Lean models and MathriIR
+The rows of the binary64 `erf` and `erfc`, with FMA or without (the flag `f`; docs/erf.md) as Lean models and MathriIR
 pieces: the words of a row, the kernel `Mathri.Erf.rowKer` on them, and `erf`'s range and kernel value.
 A row has 16 words: `c1h, c1l, k0, …, k7, h0, h1, C`, and three more that only `erfc` uses.
 -/
@@ -32,8 +32,8 @@ def erLo : ℕ := 0x3e10000000000000
 def erN : ℕ := 0x4017e00000000000 - 0x3e10000000000000
 
 /-- The kernel of `erf` on `a`. -/
-def erfRowK (T : List (BitVec 64)) (a : Binary64) : Binary64 × Binary64 :=
-  rowKer (rowW T (rwJ a <<< 4) (rwJ a <<< 4)) (rwZ a) (rwZ a)
+def erfRowK (f : Bool) (T : List (BitVec 64)) (a : Binary64) : Binary64 × Binary64 :=
+  rowKerF f (rowW T (rwJ a <<< 4) (rwJ a <<< 4)) (rwZ a) (rwZ a)
 
 /-! ## The program -/
 
@@ -45,15 +45,20 @@ def rwIR (T : List (BitVec 64)) (r : Exp Γ .u32) (n : ℕ) : Exp Γ .f64 :=
   .ofBits64 (.table T (.iadd r (.word (BitVec.ofNat 32 n))))
 
 /-- The kernel, on `[zs, z, r', r, …]`. -/
-def rowKerIR (T : List (BitVec 64)) :
+def rowKerIR (f : Bool) (T : List (BitVec 64)) :
     Exp (.f64 :: .f64 :: .u32 :: .u32 :: Γ) (.tup [.f64, .f64]) :=
   .let_ (rwIR T (v# 3) 0) <| .let_ (rwIR T (v# 4) 1) <| .let_ (rwIR T (v# 5) 2) <|
   .let_ (rwIR T (v# 6) 3) <| .let_ (rwIR T (v# 7) 4) <| .let_ (rwIR T (v# 8) 5) <|
   .let_ (rwIR T (v# 9) 6) <| .let_ (rwIR T (v# 10) 7) <| .let_ (rwIR T (v# 11) 8) <|
   .let_ (rwIR T (v# 12) 9) <| .let_ (rwIR T (v# 12) 10) <| .let_ (rwIR T (v# 13) 11) <|
   .let_ (v# 13) <| .let_ (v# 13) <|
-  SL.compile (Γ := .f64 :: .f64 :: .u32 :: .u32 :: Γ) rowOps 14
-    (.tcons (SL.varIR (SL.after rowOps 14) 5) (.tcons (SL.varIR (SL.after rowOps 14) 0) .tnil))
+  if f then
+    SL.compile (Γ := .f64 :: .f64 :: .u32 :: .u32 :: Γ) rowOps 14
+      (.tcons (SL.varIR (SL.after rowOps 14) 5) (.tcons (SL.varIR (SL.after rowOps 14) 0) .tnil))
+  else
+    .let_ (.mul64 (v# 0) (v# 13)) <| .let_ (dkPCall (v# 1) (v# 14) (v# 0)) <|
+    SL.compile (Γ := .f64 :: .f64 :: .u32 :: .u32 :: Γ) rowOpsN 16
+      (.tcons (SL.varIR (SL.after rowOpsN 16) 3) (.tcons (SL.varIR (SL.after rowOpsN 16) 0) .tnil))
 
 end
 
@@ -62,19 +67,22 @@ end
 /-- The pool of constants. -/
 abbrev rwPool : ℕ → Binary32 := fun w => ExecFloat.Binary.ofNatBits w
 
-private theorem ker_eval {Γ : List Ty} (ops : List SL.Op) (n : ℕ) (ρ : Env (SL.Ctx Γ n)) :
-    (SL.compile ops n (.tcons (SL.varIR (SL.after ops n) 5)
+private theorem ker_eval {Γ : List Ty} (ops : List SL.Op) (n i : ℕ) (ρ : Env (SL.Ctx Γ n)) :
+    (SL.compile ops n (.tcons (SL.varIR (SL.after ops n) i)
       (.tcons (SL.varIR (SL.after ops n) 0) .tnil))).evalP rwPool ρ =
-      ((kerOf ops (SL.vals n ρ)).1, (kerOf ops (SL.vals n ρ)).2, ()) := by
+      ((SL.run ops (SL.vals n ρ)).getD i (SL.word 0), (SL.run ops (SL.vals n ρ)).getD 0 (SL.word 0), ()) := by
   rw [SL.compile_eval]
-  simp only [Exp.evalP, SL.varIR_run, kerOf]
+  simp only [Exp.evalP, SL.varIR_run]
 
-theorem rowKerIR_eval {Γ : List Ty} (T : List (BitVec 64)) (z zs : Binary64) (r r' : BitVec 32)
+theorem rowKerIR_eval {Γ : List Ty} (f : Bool) (T : List (BitVec 64)) (z zs : Binary64) (r r' : BitVec 32)
     (ρ : Env Γ) :
-    (rowKerIR T).evalP rwPool (.cons zs (.cons z (.cons r' (.cons r ρ)))) =
-      ((rowKer (rowW T r r') z zs).1, (rowKer (rowW T r r') z zs).2, ()) := by
-  simp only [rowKerIR, rwIR, Exp.evalP, Env.get]
-  exact ker_eval (Γ := .f64 :: .f64 :: .u32 :: .u32 :: Γ) rowOps 14 _
+    (rowKerIR f T).evalP rwPool (.cons zs (.cons z (.cons r' (.cons r ρ)))) =
+      ((rowKerF f (rowW T r r') z zs).1, (rowKerF f (rowW T r r') z zs).2, ()) := by
+  cases f
+  · simp only [rowKerIR, rwIR, Bool.false_eq_true, ↓reduceIte, Exp.evalP, Env.get, dkPCall_eval]
+    exact ker_eval (Γ := .f64 :: .f64 :: .u32 :: .u32 :: Γ) rowOpsN 16 3 _
+  · simp only [rowKerIR, rwIR, ↓reduceIte, Exp.evalP, Env.get]
+    exact ker_eval (Γ := .f64 :: .f64 :: .u32 :: .u32 :: Γ) rowOps 14 5 _
 
 theorem ite_eval {Γ : List Ty} {t : Ty} {c : Exp Γ .bool} {a b : Exp Γ t} {ρ : Env Γ} {P : Prop}
     [Decidable P] {A B : t.denote} (hc : c.evalP rwPool ρ = decide P) (ha : a.evalP rwPool ρ = A)

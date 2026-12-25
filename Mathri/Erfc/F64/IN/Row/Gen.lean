@@ -18,8 +18,8 @@ open Mathri.Erfc Mathri.Erfc.F64.Row
 
 /-- `mathri_erfc_in` with FMA. -/
 def erfc_in : CertifiedErfcIn where
-  fn := erfcRowInFn Data.T GenFma.fn "erfc_in_full" "mathri_erfc_in"
+  fn := erfcRowInFn true Data.T GenFma.fn "erfc_in_full" "mathri_erfc_in"
   theorem_ := "Mathri.Erfc.F64.IN.Row.Gen.erfc_in"
-  sound := erfcRowInFn_spec Cert.ok GenFma.erfc_in.sound _ _
+  sound := erfcRowInFn_spec true Cert.ok GenFma.erfc_in.sound _ _
 
 end Mathri.Erfc.F64.IN.Row.Gen

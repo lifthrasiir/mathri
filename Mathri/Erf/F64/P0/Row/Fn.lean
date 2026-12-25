@@ -21,29 +21,29 @@ namespace Mathri.Erf
 
 open Mathri.IR Mathri.F64 Mathri.Atan FloatLib.Floats
 /-- The Lean model. -/
-def erfRowP0F (T : List (BitVec 64)) (x : Binary64) : Binary64 :=
+def erfRowP0F (f : Bool) (T : List (BitVec 64)) (x : Binary64) : Binary64 :=
   if (absW x - BitVec.ofNat 64 erLo).toNat < erN then
-    a64Sgn (ztY (erfRowK T (f64w (absW x).toNat)).1 (erfRowK T (f64w (absW x).toNat)).2) x
+    a64Sgn (ztY (erfRowK f T (f64w (absW x).toNat)).1 (erfRowK f T (f64w (absW x).toNat)).2) x
   else erfTail x
 
 /-- The program. -/
-def erfRowP0Fn (T : List (BitVec 64)) (name : String) : Fn1D :=
-  ⟨name, erfHeadIR T
+def erfRowP0Fn (f : Bool) (T : List (BitVec 64)) (name : String) : Fn1D :=
+  ⟨name, erfHeadIR f T
     -- [l, s, …], then [y, l, s, z, z, r, r, S, a, ax, ux, x]
     (.let_ (.add64 (v# 1) (v# 0)) (rowSgnIR .zero (v# 10))) erfTailIR⟩
 
-theorem erfRowP0Fn_run (T : List (BitVec 64)) (name : String) (x : Binary64) :
-    (erfRowP0Fn T name).run x = erfRowP0F T x := by
-  refine erfHeadIR_eval T ?_ (erfTailIR_eval x)
+theorem erfRowP0Fn_run (f : Bool) (T : List (BitVec 64)) (name : String) (x : Binary64) :
+    (erfRowP0Fn f T name).run x = erfRowP0F f T x := by
+  refine erfHeadIR_eval f T ?_ (erfTailIR_eval x)
   rw [let_eval]
   exact rowSgnIR_eval _ rfl
 
 /-- **The program is faithful.** -/
-theorem erfRowP0Fn_spec {T : List (BitVec 64)} (hT : ErfRowOK T) (name : String) :
-    ErfSpec64 (erfRowP0Fn T name).run 0 := by
-  rw [show (erfRowP0Fn T name).run = erfRowP0F T from funext (erfRowP0Fn_run T name)]
+theorem erfRowP0Fn_spec (f : Bool) {T : List (BitVec 64)} (hT : ErfRowOK T) (name : String) :
+    ErfSpec64 (erfRowP0Fn f T name).run 0 := by
+  rw [show (erfRowP0Fn f T name).run = erfRowP0F f T from funext (erfRowP0Fn_run f T name)]
   refine erfSpec64_tail (p := 0) (fun x hr => ite_eq_right hr) fun x hr => ?_
-  obtain ⟨hx, -, hv⟩ := erfRow_val hT hr
+  obtain ⟨hx, -, hv⟩ := erfRow_val f hT hr
   obtain ⟨k1, k2⟩ := hv.faithful
   unfold erfRowP0F
   rw [ite_eq_left hr]

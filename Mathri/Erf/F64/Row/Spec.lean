@@ -54,9 +54,9 @@ theorem row_grid {a : ℝ} (ha : OnGrid a) (h0 : 1 / 2 ^ 60 ≤ |a|) (j : ℕ) :
   push_cast; ring
 
 /-- **The kernel's value** of `erf |x|` on the range of the rows. -/
-theorem erfRow_val {T : List (BitVec 64)} (h : ErfRowOK T) {x : Binary64}
+theorem erfRow_val (f : Bool) {T : List (BitVec 64)} (h : ErfRowOK T) {x : Binary64}
     (hr : (absW x - BitVec.ofNat 64 erLo).toNat < erN) :
-    Fin64 x ∧ val x ≠ 0 ∧ RowVal (erfRowK T (f64w (absW x).toNat))
+    Fin64 x ∧ val x ≠ 0 ∧ RowVal (erfRowK f T (f64w (absW x).toNat))
       (rwAt T (rwJ (f64w (absW x).toNat) <<< 4) 12) (erf |val x|) := by
   obtain ⟨hx, fa, va, a0, a1⟩ := row_range (lo := erLo) (hi := 0x4017e00000000000)
     (by unfold erLo; norm_num) (by unfold erLo; norm_num) (by norm_num) hr
@@ -84,10 +84,10 @@ theorem erfRow_val {T : List (BitVec 64)} (h : ErfRowOK T) {x : Binary64}
   rcases Nat.eq_zero_or_pos j with rfl | hj1
   · obtain ⟨F, N, n, m, e₁, h0⟩ := h.zero
     have ez : val (rwZ a) = val a := by rw [vz]; simp
-    have := zeroOK_val h0 fz (by rw [ez, abs_of_nonneg a0']; exact a0) (by rw [vz]; exact hd) hg
+    have := zeroOK_val f h0 fz (by rw [ez, abs_of_nonneg a0']; exact a0) (by rw [vz]; exact hd) hg
     rwa [ez] at this
   · obtain ⟨C, F, hp, hk⟩ := h.cells j hj1 hj96
-    refine rowOK_val hp hk (Or.inl rfl) fz (by rw [vz]; exact hd) hg fz (by push_cast; ring)
+    refine rowOK_val f hp hk (Or.inl rfl) fz (by rw [vz]; exact hd) hg fz (by push_cast; ring)
       (f := erf (val a)) (by rw [vz]; push_cast; rw [zero_add, one_mul]; congr 1; ring) ?_
     have h1 := FloatLib.Numerics.erf_lt_one (val a)
     have h2 := FloatLib.Numerics.erf_lt_one (-val a)
