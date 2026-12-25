@@ -346,7 +346,7 @@ Lean: the tests check them (tests/flags32.c, tests/flags_sample.c).
   above `1024 log10 2`, and below `2^1024` (by a relative `2^-42`) at the binary64 before it.
 - `log10`, `log1p`, `log2p1`, `log10p1`: `0`, as `log`.
 - `acotf`, `logisticf`, `logitf`, `sindf`, `cosdf`, `tandf`, `secf`, `sechf`, `erfinvf`, `erfcinvf`,
-  `ndtrif`, `log1mexpf`, `sincpif`: `0`, bounded far below `2^128` where finite. `log1pexpf`: `0`, since `log(1 + e^x)` is above the largest finite value only at that value, by less than its ulp: rounding
+  `ndtrif`, `log1mexpf`, `sincpif`, `asecf`: `0`, bounded far below `2^128` where finite. `log1pexpf`: `0`, since `log(1 + e^x)` is above the largest finite value only at that value, by less than its ulp: rounding
   up gives `+∞`, the upper end of the interval version, and the other modes do not overflow.
 - `hypot`, `hypotf`: homogeneous, so the interval version on the halved arguments against `2^1023`
   (`2^127`); halving is exact but for a subnormal argument, which moves the result by far less than
@@ -402,7 +402,7 @@ def dirOverflow : String → Except String String
   | "tanpi" | "log2" | "log" | "atan" | "asin" | "acos" | "atanpi" | "asinpi" | "acospi" | "tanh" | "asinh" | "acosh" | "atanh"
   | "atan2" | "atan2pi" | "logisticf" | "log1pexpf" | "logitf"
   | "sindf" | "cosdf" | "tandf" | "secf" | "sechf" | "erfinvf" | "erfcinvf" | "ndtrif"
-  | "log1mexpf" | "sincpif" =>
+  | "log1mexpf" | "sincpif" | "asecf" =>
       pure "0"
   | "sinhcf" => pure "mathri_fabsf(x) >= 0x1.77d5dcp6f"
   | "i0f" => pure "mathri_fabsf(x) >= 0x1.6f9a64p6f"
