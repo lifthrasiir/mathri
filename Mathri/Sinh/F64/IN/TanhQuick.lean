@@ -14,7 +14,7 @@ test with that error (`Mathri.F64.nbr_abg`):
 -/
 module
 
-public import Mathri.F64.Far
+public import Mathri.Promise.Far
 public import Mathri.F64.NbrG
 public import Mathri.Sinh.F64.CR.TanhQuickFn
 public import Mathri.Sinh.F64.IN.Promise

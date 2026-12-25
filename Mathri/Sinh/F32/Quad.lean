@@ -11,7 +11,7 @@ programs run the second path of `_cr`, `±(E/2 ∓ 1/(2E))`; elsewhere `slow`. N
 -/
 module
 
-public import Mathri.F32.Far
+public import Mathri.Promise.Far
 public import Mathri.Sinh.F32.CR.TabSpec
 public import Mathri.Sinh.Spec
 import Mathri.F32.Class

@@ -13,7 +13,7 @@ The kernels are those of the programs `Mathri.FastM.fast2Fn`, with a relative er
 -/
 module
 
-public import Mathri.F32.Far
+public import Mathri.Promise.Far
 public import Mathri.Exp2.F32.CR.FastM
 public import Mathri.F32.NbrIR
 public import Mathri.IR.Cold
