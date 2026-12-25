@@ -10,7 +10,7 @@ public import Mathri.F64.EFT
 namespace Mathri.F64
 
 /-- `ulp v ≤ 2^-52·|v|` from `2^-1000` up. -/
-theorem ulp_le_rel {v : ℝ} (h : (2 : ℝ) ^ (-1000 : ℤ) ≤ |v|) : ulp v ≤ 1 / 2 ^ 52 * |v| := by
+theorem ulp_le_rel_mul {v : ℝ} (h : (2 : ℝ) ^ (-1000 : ℤ) ≤ |v|) : ulp v ≤ 1 / 2 ^ 52 * |v| := by
   have hv0 : 0 < |v| := lt_of_lt_of_le (zpow_pos (by norm_num) _) h
   obtain ⟨n, h1, h2⟩ := exists_mem_Ico_zpow (x := |v|) (y := (2 : ℝ)) hv0 (by norm_num)
   have hn : -1001 ≤ n := by

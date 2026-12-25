@@ -116,7 +116,7 @@ private theorem soft_spec {e l : Binary64 → Binary64} (he : ExpSpec64 e 1) (hl
       have k2 := (Real.exp_le_exp.2 h2).trans (exp_neg_nat_le 199)
       have : 0 < Real.exp D / 2 ^ 44 := by positivity
       rw [abs_le]; constructor <;> linarith only [k1, k2, pT, pF, this]
-  have hu := ulp_le_rel (v := Real.exp (val c)) (by
+  have hu := ulp_le_rel_mul (v := Real.exp (val c)) (by
     rw [abs_of_pos pT]
     have : (0 : ℝ) < 1 / 2 ^ 400 := by positivity
     exact m1000.trans (by linarith only [hTlo, this]))
@@ -140,7 +140,7 @@ private theorem soft_spec {e l : Binary64 → Binary64} (he : ExpSpec64 e 1) (hl
     linarith only [this]
   have g1 := lo _ pE hE1
   have pl : 0 < Real.log (1 + val E) := by linarith only [g1, pE]
-  have hu2 := ulp_le_rel (v := Real.log (1 + val E)) (by
+  have hu2 := ulp_le_rel_mul (v := Real.log (1 + val E)) (by
     rw [abs_of_pos pl]
     have : (2 : ℝ) ^ (-1000 : ℤ) ≤ 1 / 2 ^ 400 / 8 := by
       rw [show (2 : ℝ) ^ (-1000 : ℤ) = 1 / 2 ^ 1000 by rw [zpow_neg, one_div]; rfl,

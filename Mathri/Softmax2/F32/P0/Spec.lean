@@ -167,7 +167,7 @@ private theorem sm2_div {e : Binary64 → Binary64} (he : ExpSpec64 e 1) {c : Bi
   have hL : 6931 / 10000 < Real.log 2 := by have := Real.log_two_gt_d9; linarith only [this]
   obtain ⟨fe, ve⟩ := he.1 c fc (by linarith only [(abs_le.1 hc).2, hL])
   have p := Real.exp_pos (val c)
-  have hu := ulp_le_rel (v := Real.exp (val c)) (by
+  have hu := ulp_le_rel_mul (v := Real.exp (val c)) (by
     rw [abs_of_pos p]
     refine le_trans ?_ r1
     rw [show (2 : ℝ) ^ (-1000 : ℤ) = 1 / 2 ^ 1000 by norm_num [zpow_neg]]
