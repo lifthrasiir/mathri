@@ -675,6 +675,7 @@ public import Mathri.Atan2.Row.End32
 public import Mathri.Atan2.Row.End64
 public import Mathri.Atan2.Row.EndF32
 public import Mathri.Atan2.Row.In32
+public import Mathri.Atan2.Row.NearOne
 public import Mathri.Atan2.Row.Ker
 public import Mathri.Atan2.Row.Ker32
 public import Mathri.Atan2.Row.Poly
