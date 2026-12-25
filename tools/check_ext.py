@@ -59,9 +59,14 @@ def main():
                 e = d / t.stem
                 links.append([*base, *extra, t, lib, '-o', e, '-lmpfr', '-lgmp', '-lm'])
                 exes.append((f'{t.stem} ({v})', e))
-        for cmd, p in zip(links, ex.map(run, links)):
+        built = []
+        for exe, p in zip(exes, ex.map(run, links)):
             if p.returncode:
-                sys.exit(f'{shlex.join(map(str, cmd))}\n{p.stdout}')
+                print(f'{exe[0]}: FAILED to compile\n{p.stdout}', end='', flush=True)
+                bad += 1
+            else:
+                built.append(exe)
+        exes = built
         for (name, _), p in zip(exes, ex.map(run, [[e] for _, e in exes])):
             print(f'{name}: {"ok" if p.returncode == 0 else "FAILED"}\n{p.stdout}', end='', flush=True)
             bad += p.returncode != 0

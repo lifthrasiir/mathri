@@ -3,7 +3,7 @@
 
 /* The SPMD versions, on L pairs at a time (tests/ext.h has them for one argument only). */
 #define LANES(bits, L, fn, ref, lo, hi, lo2, hi2, n) do { \
-    EXT_VARS; \
+    EXT_VARS(bits); \
     for (long i = 4; i < (n); i += L) { \
       mathri_f##bits##x##L a, b, y; \
       for (int k = 0; k < L; k++) { \
