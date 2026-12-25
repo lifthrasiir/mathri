@@ -288,7 +288,7 @@ The rows are its own (24 KB, `GeoAtanData.lean`): the rows of `atan_p0` stop at 
 
 Two things differ from `asin` in the proof. `c0` falls to about 2<sup>-7.4</sup> for large `x`, so the certified polynomials have to be within 2<sup>-71</sup> of `S`, not 2<sup>-65</sup>: they are, and `Mathri/Atan/Geo/Atan4Fine.lean` checks it (`Anch.close_of`). And the part of the error of `t` that is not relative to `x² - w` is 2<sup>-74</sup>·x² without FMA (`t_split8`), so the check of a row also bounds `|q|·x²` by `2·c0`.
 
-With FMA the same first stage is proved on the same table (`Mathri.Atan.F64.CR.GeoGen.atan_cr`, `crAtan_spec`; it rejects 6.3%), and not registered: on the x86 machine it takes 40.0 / 14.7 against the 42.3 / 11.5 of the program with one division, 5% less latency for 28% more time per element. It is a candidate for the M4.
+With FMA the same first stage is proved on the same table (`Mathri.Atan.F64.CR.GeoGen.atan_cr`, `crAtan_spec`; it rejects 6.3%), and not registered: on the x86 machine it takes 40.0 / 14.7 against the 42.3 / 11.5 of the program with one division, 5% less latency for 28% more time per element. On the M4 `tools/m4est.py` estimates 21% less latency for 60% more time per element.
 
 ### The fast path
 
