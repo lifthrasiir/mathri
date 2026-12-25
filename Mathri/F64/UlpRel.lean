@@ -33,9 +33,9 @@ theorem ulp_le_add (v : ℝ) : ulp v ≤ 1 / 2 ^ 52 * |v| + 1 / 2 ^ 500 := by
     rw [show (1 : ℝ) / 2 ^ 500 = 2 ^ (-500 : ℤ) by rw [zpow_neg, one_div]; rfl]
     exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
   rcases le_total (1 / 2 ^ 500) |v| with h | h
-  · linarith only [ulp_le_rel (h5.trans h), p5]
+  · linarith only [ulp_le_rel_mul (h5.trans h), p5]
   · have h1 : ulp v ≤ ulp (1 / 2 ^ 500) := Model.ulpAt_mono fmt (by rwa [abs_of_pos p5])
-    have h2 := ulp_le_rel (v := 1 / 2 ^ 500) (by rwa [abs_of_pos p5])
+    have h2 := ulp_le_rel_mul (v := 1 / 2 ^ 500) (by rwa [abs_of_pos p5])
     rw [abs_of_pos p5] at h2
     linarith only [h1, h2, p5, abs_nonneg v]
 
