@@ -139,6 +139,13 @@ def power(x, y, u, v, one):
     k = mp.hypot(u, v) * mp.hypot(a, b)
     if k > mpf(2) ** 40: return None
     return cexp(u * a - v * b, u * b + v * a), k
+def ctgamma(x, y):
+    """`gamma(x + iy)` and the condition `|z log z|`; None at a pole."""
+    if y == 0 and x <= 0 and x == mp.floor(x): return None
+    k = mp.hypot(x, y) * mp.hypot(*clog(x, y))
+    if k > mpf(2) ** 40: return None
+    w = mp.gamma(mpc(x, y))
+    return (w.real, w.imag), k
 POWER = {'cpow': 0, 'cpowr': 0, 'cpown': 0, 'ccompoundn': 1}
 
 
@@ -272,7 +279,10 @@ def main():
             if lim is not None and abs(v[lim]) > 5000: v[lim] = mp.sign(v[lim]) * 5000
             cond = None
             try:
-                if base in POWER:
+                if base == 'ctgamma':
+                    w = ctgamma(*v)
+                    if w is not None: w, cond = w
+                elif base in POWER:
                     w = power(v[0], v[1], *((mpf(n), mpf(0)) if sfx == '_n' else map(mpf, uv)), POWER[base])
                     if w is not None: w, cond = w
                 else: w = rootn(v[0], v[1], n) if sfx == '_n' else REF[base](*v)
