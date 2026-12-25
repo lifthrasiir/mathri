@@ -48,54 +48,65 @@ The programs with FMA beside those before them, in round-to-nearest, **nanosecon
 
 | Function | scalar | `_x2` | `_x4` | `_x8` |
 |---|---|---|---|---|
-| `_p0`, before | 25.4 / 7.11 | 30.7 / 6.94 | 33.2 / 3.98 | 57.3 / 3.79 |
-| `_p4`, before | 19.3 / 5.80 | 20.0 / 3.85 | 21.4 / 1.98 | 29.1 / 1.49 |
-| `_p13`, before | 17.6 / 4.79 | 18.2 / 3.02 | 19.4 / 1.55 | 26.8 / 1.34 |
-| `_p28`, before | 17.1 / 3.85 | 17.5 / 2.70 | 18.5 / 1.37 | 25.6 / 1.23 |
-| `_p0` | 14.1 / 2.44 | 14.4 / 1.76 | 15.9 / 1.05 | 21.7 / 0.80 |
-| `_in`, before | 38.9 / 19.28 | 43.4 / 13.49 | 45.5 / 8.14 | 78.4 / 7.44 |
-| `_in` | 18.2 / 7.01 | 19.1 / 4.32 | 21.3 / 2.53 | 34.6 / 4.20 |
+| `_p0`, before | 16.4 / 4.79 | 28.9 / 6.57 | 31.7 / 3.81 | 54.1 / 3.47 |
+| `_p0` | 15.4 / 3.05 | 14.7 / 1.79 | 14.9 / 1.08 | 20.0 / 0.83 |
+| `_p28`, before | 16.9 / 3.88 | 17.7 / 2.67 | 18.9 / 1.39 | 25.8 / 1.23 |
+| `_p27` | 15.6 / 3.22 | 15.3 / 1.64 | 16.6 / 0.94 | 20.4 / 0.70 |
+| `_in`, before | 37.0 / 18.40 | 41.8 / 12.78 | 44.0 / 7.99 | 76.9 / 7.09 |
+| `_in` | 17.0 / 7.07 | 18.4 / 4.31 | 20.6 / 2.59 | 29.1 / 2.11 |
 
-The M4 cells above with FMA of `_p0`, `_p4`, `_p13`, `_p28` and `_in` are of the programs before the present ones and wait to be measured again.
+The same `_in` on other inputs:
+
+| Inputs | scalar | `_x2` | `_x4` | `_x8` |
+|---|---|---|---|---|
+| `|x| ≤ 1000`, before | 33.5 / 18.93 | 41.1 / 14.92 | 45.6 / 7.96 | 80.1 / 7.69 |
+| `|x| ≤ 1000` | 18.3 / 9.57 | 20.2 / 5.90 | 23.0 / 3.42 | 33.9 / 2.67 |
+| finite, log-uniform, before | 22.1 / 17.24 | 39.8 / 17.17 | 72.5 / 16.77 | 158.9 / 19.60 |
+| finite, log-uniform | 14.2 / 9.95 | 27.2 / 10.93 | 47.9 / 10.97 | 105.8 / 13.99 |
+
+The programs without FMA beside those before them, on the same machine, `-march=x86-64-v2` (SSE4.1, the minimum of 24 runs), nanoseconds, latency / throughput per element:
+
+| Function | scalar | `_x2` |
+|---|---|---|
+| `_p0`, before | 25.7 / 8.25 | 32.0 / 9.30 |
+| `_p13`, before | 18.8 / 6.60 | 20.4 / 4.53 |
+| `_p28`, before | 16.2 / 4.81 | 17.6 / 3.71 |
+| `_p0` | 17.2 / 3.92 | 18.1 / 3.12 |
+
+The M4 cells above of `_p0`, `_p13` and `_p28`, and those with FMA of `_p4` and `_in`, are of the programs before the present ones and wait to be measured again.
 
 ## `mathri_atanpi_p0`
 
-With FMA, `mathri_atanpi_p0` (`Mathri/Atanpi/F64/P0/ZFn.lean`, `ZGen.lean`) is one table step in plain binary64 on `2^-27 ≤ |x| < 255`, on the table of `mathri_atanpi_cr`'s first stage (`Th + Tl ≈ arctan(t)/π`), with `K = RN(1/π)`:
+`mathri_atanpi_p0` is one table step in plain binary64, on the table of `mathri_atanpi_cr`'s first stage (`Th + Tl ≈ arctan(t)/π`), with `K = RN(1/π)`. Every operation it needs is on the way: no input takes another program, which in SPMD code would run once per lane.
 
-    z = (a - t)/fma(a, t, 1),  S = z·z,  Q = fma(S, fma(S, C5, C3), K)
-    Th[j] + fma(z, Q, Tl[j])
-    below the table, S = a·a:  fma(a, K, fma(a·S, P(S), a·Kl))
+With FMA (`Mathri/Atanpi/F64/P0/ZFn.lean`, `ZGen.lean`), on `2^-80 ≤ a = |x| < 2^54`:
 
-`z` is at most `2^-6.9·arctan a`, so only the last rounding counts and the result is faithful (`Mathri.Atanpi.ap64Q_ok`, no axiom). The program below runs elsewhere, called cold, and in the build without FMA. It is faster than the `_p4`, `_p13` and `_p28` with FMA in every cell on x86, so with FMA their names run `_p0` too, and they are work versions (`Mathri.Registry.atanpi`).
+    below the table:  fma(a, K, fma(a·S, P(S), a·Kl)),   S = a·a
+    a < 255:          z = (a - t)/fma(a, t, 1),  Th[j] + fma(z, Q(z²), Tl[j])
+    a ≥ 255:          z = -1/a,                  1/2 + z·Q(z²)
+    a < 2^-80:  x/RN(π);   a ≥ 2^54, ±∞:  ±1/2;   NaN
 
-Without FMA:
+`z` is at most `2^-6.9·arctan a`, so only the last rounding counts and the result is faithful (`ap64W_ok`, `ap64U_ok` in `P0/ZKerF.lean`, no axiom). The scalar program branches for the first range (`p0`); the SPMD one chooses the three by selects and divides once (`p0V`).
 
+Without FMA (`Mathri/Atanpi/F64/P0/NoFma/AtanFn.lean`, `AtanKer.lean`), on `2^-60 ≤ a < 2^54`, one path with selects for scalar and SPMD code:
 
-`mathri_atanpi_p0` (`Mathri/Atanpi/F64/Fn.lean`) runs the double-double kernel of `mathri_atan_p0` ([atan.md](atan.md)) on `a = |x|` and then multiplies by `1/π` as a double-double:
+    t the point of the table next to a, t = 254 (its last) from 255 on, t = 0 below the table
+    z = (a - t)/(a·t + 1)
+    y = h + (l + z·(k + z²·(C3 + z²·C5 + z⁴·C7)))
 
-    |x| < 2^-28:          x / RN(π)
-    2^-28 ≤ |x| < 2^54:   ±RN(p + s),  (p, s) = (H + L)·(IPh + IPl)
-                            (H, L) = K(a)                  a ≤ 1
-                            (H, L) = π/2 - K(1/a)          a > 1, as a double-double (ap64Comb)
-    |x| ≥ 2^54, ±∞:       ±1/2
-    NaN:                  NaN
+On the table `h + l` is its entry and `k = K`. Below it `k = 1/π - Kn`, `Kn` the 27 leading bits of `1/π`, and `h = ah·Kn`, `l = (a - ah)·Kn`, `ah` the 26 leading bits of `a`: the head product is exact, and `y` is rounded once. The theorem is `Mathri.Atanpi.atanN_ok`. It replaces the FMA-free `_p13` and `_p28` too.
 
-`K` is the core of `atan_p0` (`Mathri.Atan.A64KerOK`: `H + L` within `2^-56` relative of `arctan Q`). `1/a` is `a64DivS`, within `2^-65` relative. `π/2 - K(1/a)` keeps the low word: `ap64Comb` computes the steps of `atan`'s `a64CombSub` but not its last rounding (`Mathri.Atanpi.ap64Comb_spec`, `Mathri/Atanpi/F64/Ker.lean`). The product `ap64Mul` is `H·IPh` exactly (an FMA, or Dekker's product without FMA), plus `L·IPh + H·IPl`. `IPh + IPl` is within `2^-66` of `1/π` (`Mathri/Atanpi/F64/Mul.lean`, `MulReal.lean`).
+## `mathri_atanpi_p27`
 
-The error is proved, with no axiom, by `Mathri.Atanpi.atp64F_faithful` (`Mathri/Atanpi/F64/P0/Spec.lean`). Before the last rounding, `p + s` is within `2^-54` relative of `atanpi a`:
+Within 2<sup>27</sup> ulp, with FMA: one division, one polynomial and no table (`Mathri/Atanpi/F64/P27/Fold.lean`, `Gen.lean`), on `2^-60 ≤ a < 2^54`:
 
-- `a ≤ 1`: the kernel contributes `18·2^-60`. The product contributes `30·2^-60`: the roundings of `L·IPh`, of the two sums and of the dropped `L·IPl`, with `|L| ≤ arctan a/16`.
-- `a > 1`: `π/2 - K(1/a)` is within `26·2^-60·arctan a`, since `arctan(1/a) ≤ π/4 ≤ arctan a`. The product adds the same `30·2^-60`.
+    a ≤ 1:  z = a,     C = 0
+    a > 1:  z = -1/a,  C = 1/2
+    fma(z, F(z²), C)
 
-The last rounding is then faithful (`Mathri.Atan.sp64_faith`).
+`-1/a` is computed for every `a` and then chosen or not, so the division does not wait for the comparison. `_p0` in scalar code is as fast on the inputs of the tables but not where `a` is as often below its table as on it: there its branch is mispredicted, and `_p27` has none.
 
-Below `2^-28`, `x/RN(π)` is within `0.703·2^-54` of `x/π`, and `x/π` is within `2^-56·17/16` relative of `atanpi x`. The division is one IEEE operation, so the result is faithful down to the subnormals. From `2^54` on, `atanpi a` lies in `(1/2 - 2^-54/π, 1/2]`, within an ulp of `1/2`.
-
-The program is the same with FMA and without it (`Mathri.Atanpi.F64.P0.Gen.p0` and `p0NoFma`); only `a64ProdF` changes.
-
-## `mathri_atanpi_p4`, `_p13`, `_p28`
-
-Within 2<sup>4</sup>, 2<sup>13</sup> and 2<sup>28</sup> ulp, with FMA: the core of `atan_p3`, `atan_p12` and `atan_p27` ([atan.md](atan.md); the polynomial `Mathri.Atan.F64.P<N>.AtanPoly`) on `a = |x|`, times `RN(1/π)` (`Mathri/Atanpi/F64/PnFn.lean`, `PnAtanShell.lean`). The core is within `2^p` ulp of `T = arctan a` and `T ≤ π/2 < 4`. Since `ulp T ≤ 4·ulp(T/π)`, a product within `2^p` ulp of `T` times `RN(1/π)` is within `2^(p+1)` ulp of `T/π`, which `pn_mulpi` (`PnMul.lean`) proves for `2 ≤ p ≤ 40` (the rounding of the product and the error `2^-55` of `RN(1/π)` take a fraction of an ulp). So `p3` gives `p4` and so on. The shell is that of `atan_p3`: below `2^-27` the result is `x/RN(π)`, from `2^54` on it is `1/2`. The modules `Mathri.Atanpi.F64.P4.Gen`, `P13.Gen` and `P28.Gen` are written by `tools/gen_atanpi64_pn.py`. Without FMA, `p13` and `p28` have programs of their own (`p13NoFma`, `p28NoFma`) on the FMA-free polynomial (`AtanPolyNf`) and tail of `atan_p12` and `atan_p27` ([atan.md](atan.md)), at the same proved bounds; the names `_p4` to `_p12` run `p0` (the shifted polynomial of `atan_p3` has no FMA-free form).
+`F` is the polynomial of `atan_p27` with `1/π` in the coefficients, written by [`tools/gen_asinpi64_poly.py`](../tools/gen_asinpi64_poly.py) (`foldK_ok`, no axiom). The `_p4`, `_p13` and `_p28` with FMA before it, `atan`'s cores times `RN(1/π)` (`Mathri/Atanpi/F64/PnFn.lean`, `PnMul.lean`, `tools/gen_atanpi64_pn.py`), are work versions: `_p0` is faster than the first two in every cell.
 
 ## `mathri_atanpi_cr`
 
@@ -123,7 +134,7 @@ The accurate path (`Mathri/Atanpi/F64/LinAcc.lean`, a straight-line word program
 
 ## `mathri_atanpi_in`
 
-With FMA the fast path (`Mathri/Atanpi/F64/IN/Quick.lean`, `ZGen.lean`) is the first stage of `mathri_atanpi_cr`, `s + L`, on `2^-27 ≤ |x| < 255`, and one test. With `w` a little less than half an ulp of `s`, `lo = s + (L - w)` and `hi = s + (L + w)`: when they are neighbours in one binade, `atanpi x` is strictly between them (`Mathri/F64/NbrS.lean`). About 0.1% of the inputs fail and take the program below, called cold, which alone needs the axiom.
+With FMA the fast path (`Mathri/Atanpi/F64/IN/Quick.lean`, `ZGen.lean`) is the first stage of `mathri_atanpi_cr`, `s + L`, and one test, on `2^-122 ≤ |x| < 2^54/π`. From `|x| = 255` on, beyond the table, it takes the same steps on `-1/|x|` over `1/2` (`ap64KY`, `ZWideFn.lean`, `ZWideSpec.lean`), chosen by selects. With `w` a little less than half an ulp of `s`, `lo = s + (L - w)` and `hi = s + (L + w)`: when they are neighbours in one binade, `atanpi x` is strictly between them (`Mathri/F64/NbrS.lean`). From `2^54/π` on the ends are `[1/2 - 2^-54, 1/2]` (`Const.lean`, `ConstSpec.lean`). About 0.1% of the inputs fail the test and, with those below `2^-122`, take the program below, called cold, which alone needs the axiom and is the one without FMA.
 
 
 `mathri_atanpi_in` (`Mathri/Atanpi/F64/IN/Fn.lean`) gives a strict enclosure, under the axiom `Mathri.TMD.atanpi_in_tmd` (`Mathri/Atanpi/F64/IN/TMD.lean`, no binary64 within `2^-118·|atanpi x|`). In the directed modes `mathri_atanpi_cr` returns the end the mode selects (the `dirs64` entry `"atanpi"`).

@@ -712,6 +712,57 @@ private theorem arcsin_const {a : ℝ} (h0 : 0 < a) (h1 : a < 3 / 2 ^ 25) :
   rw [show a * (a ^ 2) ^ 2 = a ^ 5 by ring] at a5
   linarith only [v1, a3, a5, h1, Real.pi_gt_d2]
 
+/-- The slow path of `acospif_in` around `slow`. -/
+def acosWideSlow (slow : Binary32 → Binary32 × Binary32) : Binary32 → Binary32 × Binary32 :=
+  constF 0x00000001#32 0x33bfffff#32 (constPair (0x3f000000#32, 0x3f000001#32) (0x3effffff#32, 0x3f000000#32)) slow
+
+/-- **`acospif_in` on every ordinary input**, for a kernel `K` near `acospi x`, `P` its program. -/
+theorem acosWide_specK {P : Exp [.u64, .u32, .f32] .f64} {K : BitVec 32 → BitVec 64 → Binary64}
+    (hP : ∀ (aw : BitVec 32) (w : BitVec 64) (x : Binary32),
+      (aw - 0x33c00000#32).toNat < (0x0bc00000#32).toNat →
+      P.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons w (.cons aw (.cons x .nil))) = K aw w)
+    (hK : ∀ x : Binary32, 0x33c00000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31 →
+      ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x3f800000 →
+      ∃ y, K (wordOf x &&& 0x7fffffff#32) (Atan.Row.word64 (extF x)) = y ∧ Fin64 y ∧
+        1 / 2 ^ 124 ≤ |acospiR (F32.val x)| ∧ |acospiR (F32.val x)| ≤ 4 ∧
+          |val y - acospiR (F32.val x)| ≤ 1 / 2 ^ 48 * |acospiR (F32.val x)|)
+    {slow : Fn1I} (hS : ∀ m, AcospiSpec32In (slow.runM m)) (cold name : String) (m : Mode) : AcospiSpec32In
+      ((wideIn32 0x33c00000#32 0x0bc00000#32 P
+        (constSlowIR 0x00000001#32 0x33bfffff#32 (0x3f000000#32, 0x3f000001#32) (0x3effffff#32, 0x3f000000#32) slow
+          cold) slow cold name).runM m) := by
+  refine wideIn32_spec _ cold name ?_ hS m
+  obtain ⟨s1, s2⟩ := slow.runM_nearest ▸ hS .nearest
+  have l1 : (0x33c00000#32).toNat = 0x33c00000 ∧ (0x0bc00000#32).toNat = 0x0bc00000 := ⟨rfl, rfl⟩
+  have l2 : (0x00000001#32).toNat = 1 ∧ (0x33bfffff#32).toNat = 0x33bfffff := ⟨rfl, rfl⟩
+  rw [show Fn1I.run _ = _ from funext (wideIn32RN_run (s := acosWideSlow slow.run)
+    (rest_const (fun _ => rfl) slow cold) name hP)]
+  have out : ∀ {x : Binary32}, ¬ ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x3f800000 →
+      rowInF32 0x33c00000#32 0x0bc00000#32 K (acosWideSlow slow.run) x = slow.run x := by
+    intro x h
+    rw [rowInF32_slow (by decide) _ _ (by rw [l1.1, l1.2]; omega)]
+    exact constF_slow (by decide) _ _ (by rw [l2.1, l2.2]; omega)
+  refine ⟨fun x hx h1 => rowInF32_encl (by decide) (fun w0 w1 => hK x w0 w1)
+    (constF_encl (by decide) (fun w0 w1 => ?_) (s1 x hx h1)), fun x hx => ?_⟩
+  · rw [l2.1] at w0
+    rw [l2.1, l2.2] at w1
+    have h1 := (wide_cmp hx (c := 0x33c00000) (v := 3 / 2 ^ 25) (by norm_num)
+      (by unfold F32.wordAbs32; norm_num)).1 (by omega)
+    have hsx := F32.val_word_sign x hx
+    obtain ⟨a1, a2⟩ := arcsin_const (abs_pos.2 (hsx.2.2.1 (by omega))) h1
+    have e : acospiR (F32.val x) = 1 / 2 - arcsin (F32.val x) / π := by
+      unfold acospiR; rw [arccos_eq_pi_div_two_sub_arcsin]; field_simp
+    rw [e]
+    refine ⟨fun hs => ?_, fun hs => ?_⟩
+    · rw [abs_of_nonpos (hsx.2.1 hs), arcsin_neg, neg_div] at a1 a2
+      exact half_above (by linarith only [a1]) (by linarith only [a2])
+    · rw [abs_of_nonneg (hsx.1 hs)] at a1 a2
+      exact half_below (by linarith only [a2]) (by linarith only [a1])
+  · rw [out fun hr => hx (by
+      have hf := (F32.fin_iff_word x).2 (by omega)
+      exact ⟨hf, ((wide_cmp hf (c := 0x3f800000) (v := 1) (by norm_num)
+        (by unfold F32.wordAbs32; norm_num)).1 hr).le⟩)]
+    exact s2 x hx
+
 section
 variable {φ : Atan.ArcRow.Fam} (hφ : φ.OK (1 / π)) (hM : φ.M = 48)
   {T : List (BitVec 64)} {Xs : List Atan.ArcRow.Cert}
@@ -719,7 +770,7 @@ variable {φ : Atan.ArcRow.Fam} (hφ : φ.OK (1 / π)) (hM : φ.M = 48)
 include hφ hM h
 
 /-- The kernels near `asinpi x` and `acospi x`. -/
-private theorem arcWideK_near {x : Binary32} (hw0 : 0x02800000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31)
+theorem arcWideK_near {x : Binary32} (hw0 : 0x02800000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31)
     (hw1 : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x3f800000) :
     (∃ y, arcWideK T none (wordOf x &&& 0x7fffffff#32) (Atan.Row.word64 (extF x)) = y ∧
       Fin64 y ∧ 1 / 2 ^ 124 ≤ |asinpiR (F32.val x)| ∧ |asinpiR (F32.val x)| ≤ 4 ∧
@@ -772,50 +823,16 @@ theorem asinWide_spec (hT : T.length = 1024) {slow : Fn1I} (hS : ∀ m, AsinpiSp
     exact s2 x hx
   · rw [out (by have := F32.word_zero hx h0; omega)]; exact s3 x hx h0
 
-/-- The slow path of `acospif_in` around `slow`. -/
-def acosWideSlow (slow : Binary32 → Binary32 × Binary32) : Binary32 → Binary32 × Binary32 :=
-  constF 0x00000001#32 0x33bfffff#32 (constPair (0x3f000000#32, 0x3f000001#32) (0x3effffff#32, 0x3f000000#32)) slow
-
-/-- **`acospif_in` on every ordinary input**. -/
+/-- **`acospif_in` on every ordinary input**, for the rows. -/
 theorem acosWide_spec (hT : T.length = 1024) {slow : Fn1I} (hS : ∀ m, AcospiSpec32In (slow.runM m))
     (cold name : String) (m : Mode) : AcospiSpec32In
       ((wideIn32 0x33c00000#32 0x0bc00000#32 (arcWideKIR T (some φ.H))
         (constSlowIR 0x00000001#32 0x33bfffff#32 (0x3f000000#32, 0x3f000001#32) (0x3effffff#32, 0x3f000000#32) slow
           cold) slow cold name).runM m) := by
-  refine wideIn32_spec _ cold name ?_ hS m
-  obtain ⟨s1, s2⟩ := slow.runM_nearest ▸ hS .nearest
   have l1 : (0x33c00000#32).toNat = 0x33c00000 ∧ (0x0bc00000#32).toNat = 0x0bc00000 := ⟨rfl, rfl⟩
-  have l2 : (0x00000001#32).toNat = 1 ∧ (0x33bfffff#32).toNat = 0x33bfffff := ⟨rfl, rfl⟩
-  rw [show Fn1I.run _ = _ from funext (wideIn32RN_run (s := acosWideSlow slow.run)
-    (rest_const (fun _ => rfl) slow cold) name
-    (fun aw w x h => arcWideKIR_eval hT (some φ.H) aw w x (by rw [BitVec.toNat_sub, l1.1, l1.2] at h; omega)))]
-  have out : ∀ {x : Binary32}, ¬ ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x3f800000 →
-      rowInF32 0x33c00000#32 0x0bc00000#32 (arcWideK T (some φ.H)) (acosWideSlow slow.run) x = slow.run x := by
-    intro x h
-    rw [rowInF32_slow (by decide) _ _ (by rw [l1.1, l1.2]; omega)]
-    exact constF_slow (by decide) _ _ (by rw [l2.1, l2.2]; omega)
-  refine ⟨fun x hx h1 => rowInF32_encl (by decide)
-    (fun w0 w1 => (arcWideK_near hφ hM h (le_trans (by decide) w0) w1).2)
-    (constF_encl (by decide) (fun w0 w1 => ?_) (s1 x hx h1)), fun x hx => ?_⟩
-  · rw [l2.1] at w0
-    rw [l2.1, l2.2] at w1
-    have h1 := (wide_cmp hx (c := 0x33c00000) (v := 3 / 2 ^ 25) (by norm_num)
-      (by unfold F32.wordAbs32; norm_num)).1 (by omega)
-    have hsx := F32.val_word_sign x hx
-    obtain ⟨a1, a2⟩ := arcsin_const (abs_pos.2 (hsx.2.2.1 (by omega))) h1
-    have e : acospiR (F32.val x) = 1 / 2 - arcsin (F32.val x) / π := by
-      unfold acospiR; rw [arccos_eq_pi_div_two_sub_arcsin]; field_simp
-    rw [e]
-    refine ⟨fun hs => ?_, fun hs => ?_⟩
-    · rw [abs_of_nonpos (hsx.2.1 hs), arcsin_neg, neg_div] at a1 a2
-      exact half_above (by linarith only [a1]) (by linarith only [a2])
-    · rw [abs_of_nonneg (hsx.1 hs)] at a1 a2
-      exact half_below (by linarith only [a2]) (by linarith only [a1])
-  · rw [out fun hr => hx (by
-      have hf := (F32.fin_iff_word x).2 (by omega)
-      exact ⟨hf, ((wide_cmp hf (c := 0x3f800000) (v := 1) (by norm_num)
-        (by unfold F32.wordAbs32; norm_num)).1 hr).le⟩)]
-    exact s2 x hx
+  exact acosWide_specK
+    (fun aw w x h => arcWideKIR_eval hT (some φ.H) aw w x (by rw [BitVec.toNat_sub, l1.1, l1.2] at h; omega))
+    (fun x w0 w1 => (arcWideK_near hφ hM h (le_trans (by decide) w0) w1).2) hS cold name m
 
 end
 

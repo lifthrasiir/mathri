@@ -51,17 +51,23 @@ def akG (ge : Binary64 → Binary64) : ArcKer := fun w m ml C =>
 def arcW (a : Binary64) : Binary64 :=
   if rkLo a = true then a * a else (d64 wOne64 - a) * d64 wHalf64
 
-/-- `asinpi` on `a = |x|`. -/
-def asinpiArc (ker : ArcKer) (a : Binary64) : Binary64 :=
-  ker (arcW a) (if rkLo a = true then a else -rkM a) (if rkLo a = true then d64 wZero64 else -rkMl a)
+/-- `asinpi` on `a = |x|`, with the correction `mlF a` of the square root `rkM a`. -/
+def asinpiArcW (mlF : Binary64 → Binary64) (ker : ArcKer) (a : Binary64) : Binary64 :=
+  ker (arcW a) (if rkLo a = true then a else -rkM a) (if rkLo a = true then d64 wZero64 else -mlF a)
     (if rkLo a = true then d64 wZero64 else d64 wHalf64)
 
-/-- `acospi` on `x`, `a = |x|`. -/
-def acospiArc (ker : ArcKer) (a x : Binary64) : Binary64 :=
+/-- `acospi` on `x`, `a = |x|`, with the correction `mlF a` of the square root `rkM a`. -/
+def acospiArcW (mlF : Binary64 → Binary64) (ker : ArcKer) (a x : Binary64) : Binary64 :=
   let neg := decide (x < d64 wZero64)
   ker (arcW a) (if rkLo a = true then -x else if neg = true then -rkM a else rkM a)
-    (if rkLo a = true then d64 wZero64 else if neg = true then -rkMl a else rkMl a)
+    (if rkLo a = true then d64 wZero64 else if neg = true then -mlF a else mlF a)
     (if rkLo a = true then d64 wHalf64 else if neg = true then d64 wOne64 else d64 wZero64)
+
+/-- `asinpi` on `a = |x|`. -/
+abbrev asinpiArc : ArcKer → Binary64 → Binary64 := asinpiArcW rkMl
+
+/-- `acospi` on `x`, `a = |x|`. -/
+abbrev acospiArc : ArcKer → Binary64 → Binary64 → Binary64 := acospiArcW rkMl
 
 /-- `acospi`: the core on `2^-55 ≤ |x| < 1`, `rest` elsewhere. -/
 def quickAcospiF (K : Binary64 → Binary64 → Binary64) (rest : Binary64 → Binary64) (x : Binary64) :
@@ -141,11 +147,12 @@ def akGIR (pB : Exp [.f64] .f64) (pname : String) :
   (.add64 (v# 0) (.fma64 (v# 6) (v# 3)
     (.fma64 (v# 5) (.f64 wIPh) (.add64 (v# 1) (.add64 (.sub64 (v# 4) (v# 0)) (v# 2)))))))))
 
-/-- `asinpi` for the kernel `akG`, on `[a, …]`. -/
-def asinpiArcGIR (pB : Exp [.f64] .f64) (pname : String) : Exp (.f64 :: Γ) .f64 :=
-  rkSqrtIR
+/-- The arguments of a kernel `ker` on `[C, ml, m, w, …]` for `asinpi`, after the square root, on
+`[ml0, m0, q, oma, a, …]`. -/
+def asinpiSelIR (ker : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 ::
+    .f64 :: .f64 :: .f64 :: Γ) .f64) : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64 :=
   -- [wA, ml0, m0, q, oma, a]
-  (.let_ (.mul64 (v# 4) (v# 4))
+  .let_ (.mul64 (v# 4) (v# 4))
   -- [wB, wA, ml0, m0, q, oma, a]
   (.let_ (.mul64 (v# 4) (.f64 wHalf64))
   -- [nm, wB, wA, ml0, m0, q, oma, a]
@@ -159,14 +166,18 @@ def asinpiArcGIR (pB : Exp [.f64] .f64) (pname : String) : Exp (.f64 :: Γ) .f64
   -- [ml, m, w, nl, nm, wB, wA, ml0, m0, q, oma, a]
   (.let_ (.ite (.lt64 (v# 10) (.f64 wHalf64)) (.f64 wZero64) (v# 2))
   -- [C, ml, m, w, nl, …, a]
-  (.let_ (.ite (.lt64 (v# 11) (.f64 wHalf64)) (.f64 wZero64) (.f64 wHalf64))
-  (akGIR pB pname)))))))))
+  (.let_ (.ite (.lt64 (v# 11) (.f64 wHalf64)) (.f64 wZero64) (.f64 wHalf64)) ker)))))))
 
-/-- `acospi` for the kernel `akG`, on `[a, x, …]`. -/
-def acospiArcGIR (pB : Exp [.f64] .f64) (pname : String) : Exp (.f64 :: .f64 :: Γ) .f64 :=
-  rkSqrtIR
+/-- `asinpi` for the kernel `akG`, on `[a, …]`. -/
+def asinpiArcGIR (pB : Exp [.f64] .f64) (pname : String) : Exp (.f64 :: Γ) .f64 :=
+  rkSqrtIR (asinpiSelIR (akGIR pB pname))
+
+/-- The same for `acospi`, on `[ml0, m0, q, oma, a, x, …]`. -/
+def acospiSelIR (ker : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 ::
+    .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64) :
+    Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64 :=
   -- [wA, ml0, m0, q, oma, a, x]
-  (.let_ (.mul64 (v# 4) (v# 4))
+  .let_ (.mul64 (v# 4) (v# 4))
   -- [wB, wA, ml0, m0, q, oma, a, x]
   (.let_ (.mul64 (v# 4) (.f64 wHalf64))
   -- [nm0, wB, wA, ml0, m0, q, oma, a, x]
@@ -188,8 +199,11 @@ def acospiArcGIR (pB : Exp [.f64] .f64) (pname : String) : Exp (.f64 :: .f64 :: 
   -- [ml, m, w, hC, hl, hm, nx, …, a, x]
   (.let_ (.ite (.lt64 (v# 14) (.f64 wHalf64)) (.f64 wZero64) (v# 3))
   -- [C, ml, m, w, hC, hl, hm, nx, …, a, x]
-  (.let_ (.ite (.lt64 (v# 15) (.f64 wHalf64)) (.f64 wHalf64) (v# 3))
-  (akGIR pB pname)))))))))))))
+  (.let_ (.ite (.lt64 (v# 15) (.f64 wHalf64)) (.f64 wHalf64) (v# 3)) ker)))))))))))
+
+/-- `acospi` for the kernel `akG`, on `[a, x, …]`. -/
+def acospiArcGIR (pB : Exp [.f64] .f64) (pname : String) : Exp (.f64 :: .f64 :: Γ) .f64 :=
+  rkSqrtIR (acospiSelIR (akGIR pB pname))
 
 end
 
@@ -214,6 +228,41 @@ def quickAcospiIR (K : Exp [.f64, .f64, .u64, .u64, .f64] .f64) : Exp [.f64] .f6
 
 /-! ## The programs compute the models -/
 
+/-- `Mathri.Atan.rkSqrtIR_eval` with any pool. -/
+private theorem sqrtIR_eval {Γ : List Ty} {t : Ty} (pool : Nat → Binary32)
+    (body : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ) t) (a : Binary64) (ρ : Env Γ) :
+    (rkSqrtIR body).evalP pool (.cons a ρ) = body.evalP pool
+      (.cons (rkMl a) (.cons (rkM a) (.cons (rkQ a) (.cons (d64 wOne64 - a) (.cons a ρ))))) := rfl
+
+/-- The arguments of the kernel for `asinpi`, with the square root `m0` and its correction `ml0`. -/
+theorem asinpiSelIR_eval {pool : Nat → Binary32} {Γ : List Ty} {k : ArcKer}
+    {ker : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 ::
+      .f64 :: .f64 :: .f64 :: Γ) .f64}
+    (hk : ∀ w m ml C ρ, ker.evalP pool (.cons C (.cons ml (.cons m (.cons w ρ)))) = k w m ml C)
+    (ml0 m0 q a : Binary64) (ρ : Env Γ) :
+    (asinpiSelIR ker).evalP pool (.cons ml0 (.cons m0 (.cons q (.cons (d64 wOne64 - a) (.cons a ρ))))) =
+      k (arcW a) (if rkLo a = true then a else -m0) (if rkLo a = true then d64 wZero64 else -ml0)
+        (if rkLo a = true then d64 wZero64 else d64 wHalf64) := by
+  unfold asinpiSelIR arcW rkLo
+  simp only [Exp.evalP, Env.get, hk]
+  rfl
+
+/-- The arguments of the kernel for `acospi`. -/
+theorem acospiSelIR_eval {pool : Nat → Binary32} {Γ : List Ty} {k : ArcKer}
+    {ker : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 ::
+      .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64}
+    (hk : ∀ w m ml C ρ, ker.evalP pool (.cons C (.cons ml (.cons m (.cons w ρ)))) = k w m ml C)
+    (ml0 m0 q a x : Binary64) (ρ : Env Γ) :
+    (acospiSelIR ker).evalP pool
+        (.cons ml0 (.cons m0 (.cons q (.cons (d64 wOne64 - a) (.cons a (.cons x ρ)))))) =
+      k (arcW a) (if rkLo a = true then -x else if decide (x < d64 wZero64) = true then -m0 else m0)
+        (if rkLo a = true then d64 wZero64 else if decide (x < d64 wZero64) = true then -ml0 else ml0)
+        (if rkLo a = true then d64 wHalf64 else if decide (x < d64 wZero64) = true then d64 wOne64
+          else d64 wZero64) := by
+  unfold acospiSelIR arcW rkLo
+  simp only [Exp.evalP, Env.get, hk]
+  rfl
+
 section
 variable {pool : Nat → Binary32} {Γ : List Ty} {pB : Exp [.f64] .f64} {pe : Binary64 → Binary64}
   (hp : ∀ (pool : Nat → Binary32) w, pB.evalP pool (.cons w .nil) = pe w)
@@ -221,13 +270,13 @@ include hp
 
 theorem asinpiArcFIR_eval (h : Bool) (n : String) (a : Binary64) (ρ : Env Γ) :
     (asinpiArcFIR h pB n).evalP pool (.cons a ρ) = asinpiArc (if h then akH pe else akF pe) a := by
-  unfold asinpiArcFIR akFIR asinpiArc akF akH arcW rkLo rkM rkQ
+  unfold asinpiArcFIR akFIR asinpiArc asinpiArcW akF akH arcW rkLo rkM rkQ
   cases h <;> simp only [Exp.evalP, Env.get, Env.pushT, List.reverseAux, hp] <;> rfl
 
 theorem acospiArcFIR_eval (h : Bool) (n : String) (a x : Binary64) (ρ : Env Γ) :
     (acospiArcFIR h pB n).evalP pool (.cons a (.cons x ρ)) =
       acospiArc (if h then akH pe else akF pe) a x := by
-  unfold acospiArcFIR akFIR acospiArc akF akH arcW rkLo rkM rkQ
+  unfold acospiArcFIR akFIR acospiArc acospiArcW akF akH arcW rkLo rkM rkQ
   cases h <;> simp only [Exp.evalP, Env.get, Env.pushT, List.reverseAux, hp] <;> rfl
 
 private theorem akGIR_eval (n : String) (w m ml C : Binary64) (ρ : Env Γ) :
@@ -236,16 +285,12 @@ private theorem akGIR_eval (n : String) (w m ml C : Binary64) (ρ : Env Γ) :
   simp only [Exp.evalP, Env.get, Env.pushT, List.reverseAux, hp]
 
 theorem asinpiArcGIR_eval (n : String) (a : Binary64) (ρ : Env Γ) :
-    (asinpiArcGIR pB n).evalP pool (.cons a ρ) = asinpiArc (akG pe) a := by
-  unfold asinpiArcGIR asinpiArc arcW rkLo rkSqrtIR
-  simp only [Exp.evalP, Env.get, akGIR_eval hp]
-  rfl
+    (asinpiArcGIR pB n).evalP pool (.cons a ρ) = asinpiArc (akG pe) a :=
+  (sqrtIR_eval _ _ _ _).trans (asinpiSelIR_eval (akGIR_eval hp n) _ _ _ _ _)
 
 theorem acospiArcGIR_eval (n : String) (a x : Binary64) (ρ : Env Γ) :
-    (acospiArcGIR pB n).evalP pool (.cons a (.cons x ρ)) = acospiArc (akG pe) a x := by
-  unfold acospiArcGIR acospiArc arcW rkLo rkSqrtIR
-  simp only [Exp.evalP, Env.get, akGIR_eval hp]
-  rfl
+    (acospiArcGIR pB n).evalP pool (.cons a (.cons x ρ)) = acospiArc (akG pe) a x :=
+  (sqrtIR_eval _ _ _ _).trans (acospiSelIR_eval (akGIR_eval hp n) _ _ _ _ _ _)
 
 end
 

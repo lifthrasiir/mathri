@@ -48,18 +48,24 @@ def ArcGOK (ge : Binary64 → Binary64) (d0 d1 : ℝ) : Prop :=
   ∀ (w : Binary64) (z ω : ℝ), ArcNear w z ω →
     Fin64 (ge w) ∧ |val (ge w)| ≤ 1 / 64 ∧ |val (d64 wIPh) + val (ge w) - arcS z| ≤ d0 + ω * d1
 
-/-- The promise of a kernel. -/
-def ArcKerOK (ker : ArcKer) (δ0 δ1 ρ : ℝ) : Prop :=
+/-- The promise of a kernel, for `m + ml` within `ν` of `M`, relative. -/
+def ArcKerOKv (ν : ℝ) (ker : ArcKer) (δ0 δ1 ρ : ℝ) : Prop :=
   ∀ (w m ml C : Binary64) (z ω M : ℝ), ArcNear w z ω → Fin64 m → Fin64 ml → Fin64 C → |M| ≤ 1 →
-    |val m + val ml - M| ≤ |M| / 2 ^ 100 + 1 / 2 ^ 190 →
-    |val ml| ≤ |M| * (1001 / 1000 / 2 ^ 53) + 1 / 2 ^ 190 →
+    |val m + val ml - M| ≤ |M| * ν + 1 / 2 ^ 190 →
+    |val ml| ≤ |M| * (1001 / 1000 / 2 ^ 53) + 1 / 2 ^ 190 → 1 / 2 ^ 60 ≤ |val m| →
     (val C = 0 ∨ (1 / 2 ≤ val C ∧ val C ≤ 1)) →
     Fin64 (ker w m ml C) ∧ ∃ v : ℝ, val (ker w m ml C) = Model.roundAt fmt v ∧
       |v - (val C + M * arcS z)| ≤ |M| * (δ0 + ω * δ1) + ρ * |val C + M * arcS z| +
         val C / 2 ^ 97 + 1 / 2 ^ 180
 
+/-- The promise of a kernel, for the square root corrected with FMA (`Mathri.Atan.rkMl`). -/
+abbrev ArcKerOK (ker : ArcKer) (δ0 δ1 ρ : ℝ) : Prop := ArcKerOKv (1 / 2 ^ 100) ker δ0 δ1 ρ
+
+private theorem arc_weak {x M : ℝ} (h : x ≤ |M| / 2 ^ 100 + 1 / 2 ^ 190) : x ≤ |M| / 2 ^ 73 + 1 / 2 ^ 190 := by
+  linarith only [h, abs_nonneg M]
+
 /-- The size of `m`, against `M`. -/
-private theorem arc_m {m ml M : ℝ} (h1 : |m + ml - M| ≤ |M| / 2 ^ 100 + 1 / 2 ^ 190)
+theorem arc_m {m ml M : ℝ} (h1 : |m + ml - M| ≤ |M| / 2 ^ 73 + 1 / 2 ^ 190)
     (h2 : |ml| ≤ |M| * (1001 / 1000 / 2 ^ 53) + 1 / 2 ^ 190) :
     |m| ≤ |M| * (10001 / 10000) + 1 / 2 ^ 188 := by
   have k := abs_sub (m + ml - M) ml
@@ -67,7 +73,7 @@ private theorem arc_m {m ml M : ℝ} (h1 : |m + ml - M| ≤ |M| / 2 ^ 100 + 1 / 
   have := abs_le_of_sub k
   linarith only [this, h1, h2, abs_nonneg M]
 
-private theorem C_le {C : ℝ} (h : C = 0 ∨ (1 / 2 ≤ C ∧ C ≤ 1)) : 0 ≤ C ∧ C ≤ 1 := by
+theorem arc_C_le {C : ℝ} (h : C = 0 ∨ (1 / 2 ≤ C ∧ C ≤ 1)) : 0 ≤ C ∧ C ≤ 1 := by
   rcases h with h | h <;> constructor <;> linarith only [h]
 
 private theorem abs_C {C : ℝ} (h0 : 0 ≤ C) (h1 : C ≤ 1) : |C| ≤ 1 := by rwa [abs_of_nonneg h0]
@@ -76,10 +82,11 @@ private theorem abs_C {C : ℝ} (h0 : 0 ≤ C) (h1 : C ≤ 1) : |C| ≤ 1 := by 
 theorem akF_ok {fe : Binary64 → Binary64} {d0 d1 : ℝ} (hF : ArcFOK fe d0 d1) (hd0 : 0 ≤ d0)
     (hd1 : 0 ≤ d1) (hd : d0 + d1 ≤ 1 / 2 ^ 10) :
     ArcKerOK (akF fe) (1001 / 1000 * d0 + 51 / 100 / 2 ^ 53) (1001 / 1000 * d1) 0 := by
-  intro w m ml C z ω M hw fm fml fC hM1 hm hml hC
+  intro w m ml C z ω M hw fm fml fC hM1 hm hml _ hC
+  rw [mul_one_div] at hm
   obtain ⟨fF, bF, hE⟩ := hF w z ω hw
-  have hma := arc_m hm hml
-  obtain ⟨hC0, hC1⟩ := C_le hC
+  have hma := arc_m (arc_weak hm) hml
+  obtain ⟨hC0, hC1⟩ := arc_C_le hC
   have hω := mul_le_mul_of_nonneg_right hw.ω1 hd1
   have hω0 := mul_nonneg hw.ω0 hd1
   have bS : |arcS z| ≤ 502 / 1000 := by
@@ -117,11 +124,12 @@ theorem akH_ok {ge : Binary64 → Binary64} {d0 d1 : ℝ} (hG : ArcGOK ge d0 d1)
     (hd1 : 0 ≤ d1) (hd : d0 + d1 ≤ 1 / 2 ^ 20) :
     ArcKerOK (akH ge) (1001 / 1000 * d0 + 353 / 1000 / 2 ^ 53) (1001 / 1000 * d1)
       (1 / 2 ^ 53) := by
-  intro w m ml C z ω M hw fm fml fC hM1 hm hml hC
+  intro w m ml C z ω M hw fm fml fC hM1 hm hml _ hC
+  rw [mul_one_div] at hm
   obtain ⟨fg, bg, hE⟩ := hG w z ω hw
   obtain ⟨fK, bK⟩ := K_abs
-  have hma := arc_m hm hml
-  obtain ⟨hC0, hC1⟩ := C_le hC
+  have hma := arc_m (arc_weak hm) hml
+  obtain ⟨hC0, hC1⟩ := arc_C_le hC
   have hω := mul_le_mul_of_nonneg_right hw.ω1 hd1
   have hω0 := mul_nonneg hw.ω0 hd1
   have hKg := abs_add_le (val (d64 wIPh)) (val (ge w))
@@ -171,11 +179,12 @@ theorem akH_ok {ge : Binary64 → Binary64} {d0 d1 : ℝ} (hG : ArcGOK ge d0 d1)
 theorem akG_ok {ge : Binary64 → Binary64} {d0 d1 : ℝ} (hG : ArcGOK ge d0 d1) (hd0 : 0 ≤ d0)
     (hd1 : 0 ≤ d1) (hd : d0 + d1 ≤ 1 / 2 ^ 20) :
     ArcKerOK (akG ge) (1001 / 1000 * d0 + 2003 / 1000 / 2 ^ 59) (1001 / 1000 * d1) 0 := by
-  intro w m ml C z ω M hw fm fml fC hM1 hm hml hC
+  intro w m ml C z ω M hw fm fml fC hM1 hm hml _ hC
+  rw [mul_one_div] at hm
   obtain ⟨fg, bg, hE⟩ := hG w z ω hw
   obtain ⟨fK, bK⟩ := K_abs
-  have hma := arc_m hm hml
-  obtain ⟨hC0, hC1⟩ := C_le hC
+  have hma := arc_m (arc_weak hm) hml
+  obtain ⟨hC0, hC1⟩ := arc_C_le hC
   have hω := mul_le_mul_of_nonneg_right hw.ω1 hd1
   have hω0 := mul_nonneg hw.ω0 hd1
   have hM0 := abs_nonneg M

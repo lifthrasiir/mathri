@@ -2,9 +2,11 @@
 The core of the binary64 `atanpi_p27` with FMA: one division, one polynomial and no table, the same
 operations for every `a = |x|`:
 
-    a ≤ 1:  z = a/1,   C = 0
+    a ≤ 1:  z = a,     C = 0
     a > 1:  z = -1/a,  C = 1/2
     fma(z, F(z²), C),  F(w) ≈ arctan(√w)/(π·√w) on [0, 1]
+
+`-1/a` is computed for every `a` and then chosen or not: the division does not wait for the comparison.
 
 With `c` a square below `2^-100` is `0` for `F`, whose powers of it would underflow, at a hundred cycles on
 x86. `F` is the polynomial of `atan_p27` with `1/π` in the coefficients (`Mathri.Atanpi.F64.P27.AtanPoly`),
@@ -47,21 +49,19 @@ def foldW (c : Bool) (z : Binary64) : Binary64 :=
 /-- The core around the polynomial `F`. -/
 def foldK (c : Bool) (F : Binary64 → Binary64) (a : Binary64) : Binary64 :=
   let hi := decide (d64 wOne64 < a)
-  let z := (if hi = true then d64 wMOneW else a) / (if hi = true then a else d64 wOne64)
+  let z := if hi = true then d64 wMOneW / a else a
   ExecFloat.Binary.fma z (F (foldW c z)) (if hi = true then d64 wHalf64 else d64 wZero64)
 
 /-- `foldK`, on `[a, …]`. -/
 def foldKIR {Γ : List Ty} (c : Bool) (pB : Exp [.f64] .f64) (pname : String) : Exp (.f64 :: Γ) .f64 :=
-  -- [n, a], [d, n, a], [C, d, n, a]
-  .let_ (.ite (.lt64 (.f64 wOne64) (v# 0)) (.f64 wMOneW) (v# 0))
-  (.let_ (.ite (.lt64 (.f64 wOne64) (v# 1)) (v# 1) (.f64 wOne64))
-  (.let_ (.ite (.lt64 (.f64 wOne64) (v# 2)) (.f64 wHalf64) (.f64 wZero64))
-  -- [z, C, d, n, a], [S, z, C, …]
-  (.let_ (.div64 (v# 2) (v# 1))
+  -- [q, a], [C, q, a], [z, C, q, a], [S, z, C, …]
+  .let_ (.div64 (.f64 wMOneW) (v# 0))
+  (.let_ (.ite (.lt64 (.f64 wOne64) (v# 1)) (.f64 wHalf64) (.f64 wZero64))
+  (.let_ (.ite (.lt64 (.f64 wOne64) (v# 2)) (v# 1) (v# 2))
   (.let_ (match c with
     | false => .mul64 (v# 0) (v# 0)
     | true => .let_ (.mul64 (v# 0) (v# 0)) (.ite (.lt64 (v# 0) (.f64 wP100)) (.f64 wZero64) (v# 0)))
-  (.fma64 (v# 1) (.call (ps := [.f64]) pname .hot pB (.tcons (v# 0) .tnil)) (v# 2))))))
+  (.fma64 (v# 1) (.call (ps := [.f64]) pname .hot pB (.tcons (v# 0) .tnil)) (v# 2)))))
 
 theorem foldKIR_eval {Γ : List Ty} {pB : Exp [.f64] .f64} {F : Binary64 → Binary64}
     (hp : ∀ (pool : Nat → Binary32) w, pB.evalP pool (.cons w .nil) = F w)
@@ -283,17 +283,11 @@ theorem foldK_ok (c : Bool) : QuickCoreOK atanpiR 0x3690000000000000#64 0x116000
     simp only [Bool.false_eq_true, ↓reduceIte]
     have h' := not_lt.1 h
     have hz1 : |val a| ≤ 1 := by rw [abs_of_pos hap]; exact h'
-    obtain ⟨gz, vz⟩ := div_ok fa fo (by rw [vo]; norm_num) (by
-      rw [vo, div_one]; exact hz1.trans (by norm_num))
-    rw [vo, div_one, roundAt_of_onGrid (onGrid_val fa)] at vz
-    generalize a / d64 wOne64 = z at *
-    rw [← vz] at hz1
-    obtain ⟨fF, bF, hF⟩ := poly_arc' gz hz1 c
-    obtain ⟨fy, -, -⟩ := rn_fma gz fF fz0 hz1 bF (C := 1) (by rw [vz0]; norm_num) (by norm_num)
+    obtain ⟨fF, bF, hF⟩ := poly_arc' fa hz1 c
+    obtain ⟨fy, -, -⟩ := rn_fma fa fF fz0 hz1 bF (C := 1) (by rw [vz0]; norm_num) (by norm_num)
     refine ⟨fy, ?_⟩
     rw [fma_val fy, vz0, add_zero, hR]
-    rw [vz, abs_of_pos hap] at hF
-    rw [vz]
+    rw [abs_of_pos hap] at hF
     have hA := pn_arctan_ge hap.le
     have hA2 : val a ^ 3 ≤ val a := by
       have := pow_le_one₀ (n := 2) hap.le h'
