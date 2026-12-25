@@ -92,7 +92,7 @@ theorem call1_evalM (name : String) (f : Fn1D) {Γ : List Ty} (a : Exp Γ .f64) 
 
 /-- `tailM`, on `[za, …]`. -/
 def tailIR (E : Fn1D) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
-  .mul64 (call1 "log_ndtrf_erfc" E (.mul64 (v# 0) (.f64 wC))) (.f64 wHalf)
+  .mul64 (call1 "log_ndtrf_erfc_frame" E (.mul64 (v# 0) (.f64 wC))) (.f64 wHalf)
 
 /-- `farM`, on `[za, …]`. -/
 def farIR (L : Fn1D) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
@@ -102,7 +102,7 @@ def farIR (L : Fn1D) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   .let_ "v" (.div64 (.f64 wOne) (v# 0)) <|
   -- g: [g, v, s, za, …]
   .let_ "g" (.sub64 (.f64 wOne) (.mul64 (v# 0) (.sub64 (.f64 wOne) (.mul64 (v# 0) (.f64 wThree))))) <|
-  .sub64 (call1 "log_ndtrf_log" L (.mul64 (.div64 (.f64 wC') (v# 3)) (v# 0)))
+  .sub64 (call1 "log_ndtrf_log_frame" L (.mul64 (.div64 (.f64 wC') (v# 3)) (v# 0)))
     (.mul64 (v# 2) (.f64 wHalf))
 
 /-- The binary64 value, in the context `[ux, …]`. -/
@@ -113,8 +113,8 @@ def valIR (E L1 L : Fn1D) {Γ : List Ty} : Exp (.u32 :: Γ) .f64 :=
   .let_ "za" (.ext (.ofBits (v# 0))) <|
   .ite (.ult (v# 2) (.word 0x80000000#32))
     (.ite (.ult (v# 1) (.word (BitVec.ofNat 32 wTop)))
-      (call1 "log_ndtrf_log1p" L1 (.neg64 (tailIR E))) (.opq64 (.f64 wNTiny)))
-    (.ite (.ult (v# 1) (.word (BitVec.ofNat 32 wFar))) (call1 "log_ndtrf_log" L (tailIR E))
+      (call1 "log_ndtrf_log1p_frame" L1 (.neg64 (tailIR E))) (.opq64 (.f64 wNTiny)))
+    (.ite (.ult (v# 1) (.word (BitVec.ofNat 32 wFar))) (call1 "log_ndtrf_log_frame" L (tailIR E))
       (.ite (.ult (v# 1) (.word (BitVec.ofNat 32 wEnd))) (farIR L)
         (.opq64 (.ite (.eq (v# 1) (.word (BitVec.ofNat 32 wEnd))) (.f64 wNMax) (.f64 wNBig)))))
 

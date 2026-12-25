@@ -17,10 +17,10 @@ open Mathri.Exprel Mathri.Logistic Data
 
 /-- `mathri_log1mexpf_cr`. -/
 def log1mexpf_cr : Certified32CR LmDom log1mexp LmEnds where
-  fn := log1mexpCRFn F64.Inst.log1mexp_p3.fn log1mexpX log1mexpH "mathri_log1mexpf_cr"
+  fn := log1mexpCRFn F64.Inst.log1mexp_frame.fn log1mexpX log1mexpH "mathri_log1mexpf_cr"
   theorem_ := "Mathri.Exprel.F32.CR.Inst.log1mexpf_cr"
   sound := by
     rw [log1mexpCRFn_run _ log1mexpHash]
-    exact lm_cr F64.Inst.log1mexp_p3.sound Mathri.TMD.log1mexpf_cell log1mexpExc log1mexpCover
+    exact lm_cr F64.Inst.log1mexp_frame.sound Mathri.TMD.log1mexpf_cell log1mexpExc log1mexpCover
 
 end Mathri.Exprel.F32.CR.Inst

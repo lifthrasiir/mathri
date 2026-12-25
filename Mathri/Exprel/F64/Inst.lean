@@ -44,4 +44,15 @@ def log1mexp_p3 : Certified64 LmDom log1mexp LmEnds64 where
     exact lmD_spec Mathri.Exp.F64.Inst.p0NoFma.sound Mathri.Expm1.F64.P0.Gen.noFma.sound
       Mathri.Log1p.F64.P0.Inst.log1p_p0NoFma.sound Mathri.Log.F64.Inst.p0NoFma.sound
 
+/-- `log1mexp_p3` for the binary32 functions, its parts C functions of their own (`partIR`). -/
+def log1mexp_frame : Certified64 LmDom log1mexp LmEnds64 where
+  fn := log1mexpFn64 Mathri.Exp.F64.Inst.p0NoFma.fn Mathri.Expm1.F64.P0.Gen.noFma.fn
+    Mathri.Log1p.F64.P0.Inst.log1p_p0NoFma.fn Mathri.Log.F64.Inst.p0NoFma.fn "mathri_log1mexp_p3" true
+  p := 3
+  theorem_ := "Mathri.Exprel.F64.Inst.log1mexp_frame"
+  sound := by
+    rw [log1mexpFn64_run (wide := true)]
+    exact lmD_spec Mathri.Exp.F64.Inst.p0NoFma.sound Mathri.Expm1.F64.P0.Gen.noFma.sound
+      Mathri.Log1p.F64.P0.Inst.log1p_p0NoFma.sound Mathri.Log.F64.Inst.p0NoFma.sound
+
 end Mathri.Exprel.F64.Inst
