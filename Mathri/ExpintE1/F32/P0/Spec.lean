@@ -44,29 +44,22 @@ private theorem rnd_near {y : Binary64} {F : ℝ} (hF : 0 < F) (hF2 : F ≤ 2 ^ 
   rw [abs_of_pos hF]
   exact mul_le_mul_of_nonneg_right (by norm_num) hF.le
 
-/-- **Every finite positive input.** -/
-theorem e1F_fin {L : Binary64 → Binary64} (hL : Mathri.Log.LogSpec64 L 1) {x : Binary32}
-    (hx : F32.Fin32 x) (hp : 0 < F32.val x) :
-    F32.Fin32 (e1F L x) ∧ |F32.val (e1F L x) - expintE1R (F32.val x)| ≤
-      F32.ulp (expintE1R (F32.val x)) := by
-  have hw := F32.bits32_lt x
-  obtain ⟨s1, s2, -, s4⟩ := F32.val_word_sign x hx
-  have hsg : ExecFloat.Binary.toNatBits x < 2 ^ 31 := by
-    by_contra h; linarith only [s2 (by omega), hp]
-  have hmod : ExecFloat.Binary.toNatBits x % 2 ^ 31 = ExecFloat.Binary.toNatBits x :=
-    Nat.mod_eq_of_lt hsg
+/-- **The kernel**, by the word of `x > 0`: near `E₁(x)`, or `2^-200` where `E₁(x)` is at most
+`2^-149`. -/
+theorem valF_spec {L : Binary64 → Binary64} (hL : Mathri.Log.LogSpec64 L 1) {x : Binary32}
+    (hx : F32.Fin32 x) (hp : 0 < F32.val x) (hsg : ExecFloat.Binary.toNatBits x < 2 ^ 31) :
+    (Fin64 (valF L (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))) ∧
+      |val (valF L (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))) - expintE1R (F32.val x)| ≤
+        1 / 2 ^ 26 * expintE1R (F32.val x) ∧ expintE1R (F32.val x) ≤ 2 ^ 120) ∨
+    (valF L (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) = f64w wTiny ∧
+      expintE1R (F32.val x) ≤ 1 / 2 ^ 149) := by
   have hU : (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)).toNat = ExecFloat.Binary.toNatBits x := by
     rw [BitVec.toNat_ofNat]; omega
-  have hnz : ¬ BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32 = 0#32 := by
-    intro hz
-    have := congrArg BitVec.toNat hz
-    rw [F32.word_abs_toNat _ hw] at this
-    exact hp.ne' (s4 this)
   have hcmp : ∀ c : ℕ, 2 ^ 23 ≤ c → (ExecFloat.Binary.toNatBits x ≤ c → F32.val x ≤ F32.wordAbs32 c) ∧
       (c ≤ ExecFloat.Binary.toNatBits x → F32.wordAbs32 c ≤ F32.val x) := by
     intro c hc
     have h := F32.word_cmp32 hx hc
-    rw [hmod, abs_of_pos hp] at h
+    rw [Nat.mod_eq_of_lt hsg, abs_of_pos hp] at h
     constructor <;> intro h'
     · rcases h'.lt_or_eq with h' | h'
       · exact (h.1 h').le
@@ -74,51 +67,75 @@ theorem e1F_fin {L : Binary64 → Binary64} (hL : Mathri.Log.LogSpec64 L 1) {x :
     · rcases h'.lt_or_eq with h' | h'
       · exact (h.2.2 h').le
       · exact (h.2.1 h'.symm).ge
-  have hE := expintE1R_pos hp
-  unfold e1F
-  dsimp only
-  rw [ite_eq_right hnz, hU, ite_eq_left (by
-    have := F32.fin_ax hx; rwa [F32.ax_toNat, hmod] at this)]
   unfold valF
   dsimp only
   rw [hU, ExecFloat.Binary.ofNatBits_toNatBits]
   by_cases h1 : ExecFloat.Binary.toNatBits x < wFar
-  · rw [ite_eq_left h1]
+  · left
+    rw [ite_eq_left h1]
     unfold wFar at h1
     have h4 := (hcmp 0x40800000 (by norm_num)).1 h1.le
     rw [wa_far] at h4
     obtain ⟨f, e⟩ := near_spec hL hx hp h4
-    exact rnd_near hE (e1_le hx hp h4) f e
+    exact ⟨f, e, e1_le hx hp h4⟩
   · rw [ite_eq_right h1]
     unfold wFar at h1
     have h4 := (hcmp 0x40800000 (by norm_num)).2 (by omega)
     rw [wa_far] at h4
     by_cases h2 : ExecFloat.Binary.toNatBits x < wEnd
-    · rw [ite_eq_left h2]
+    · left
+      rw [ite_eq_left h2]
       unfold wEnd at h2
       have h5 := (hcmp 0x43000000 (by norm_num)).1 h2.le
       rw [wa_end] at h5
       obtain ⟨f, e⟩ := large_spec hx h4 h5
-      refine rnd_near hE ?_ f e
+      refine ⟨f, e, ?_⟩
       refine (expintE1R_le hp).trans ((div_le_self (Real.exp_pos _).le (by linarith only [h4])).trans ?_)
       exact (Real.exp_le_one_iff.2 (by linarith only [hp])).trans (by norm_num)
-    · rw [ite_eq_right h2]
+    · right
+      rw [ite_eq_right h2]
       unfold wEnd at h2
       have h5 := (hcmp 0x43000000 (by norm_num)).2 (by omega)
       rw [wa_end] at h5
-      have hz : rndM .nearest (f64w wTiny) = ExecFloat.Binary.ofNatBits 0x00000000 := by
-        float_decide [rndM, f64w, wTiny]
-      obtain ⟨zf, zv⟩ := F32.of_decodes (w := 0x00000000) (q := 0) (by decide +kernel)
-      rw [hz]
-      refine ⟨zf, ?_⟩
-      rw [zv, Rat.cast_zero, zero_sub, abs_neg, abs_of_pos hE]
-      obtain ⟨c, hc, hcv, -, -⟩ := F32.ulp_spec (expintE1R (F32.val x))
-      have h6 : (2 : ℝ) ^ (-149 : ℤ) ≤ 2 ^ c := zpow_le_zpow_right₀ (by norm_num) hc
-      have h7 : (1 : ℝ) / 2 ^ 149 = 2 ^ (-149 : ℤ) := by norm_num
-      rw [hcv]
-      calc expintE1R (F32.val x) ≤ 1 / 2 ^ 149 := tail_real h5
-        _ = 2 ^ (-149 : ℤ) := h7
-        _ ≤ 2 ^ c := h6
+      exact ⟨rfl, tail_real h5⟩
+
+/-- **Every finite positive input.** -/
+theorem e1F_fin {L : Binary64 → Binary64} (hL : Mathri.Log.LogSpec64 L 1) {x : Binary32}
+    (hx : F32.Fin32 x) (hp : 0 < F32.val x) :
+    F32.Fin32 (e1F L x) ∧ |F32.val (e1F L x) - expintE1R (F32.val x)| ≤
+      F32.ulp (expintE1R (F32.val x)) := by
+  have hw := F32.bits32_lt x
+  obtain ⟨-, s2, -, s4⟩ := F32.val_word_sign x hx
+  have hsg : ExecFloat.Binary.toNatBits x < 2 ^ 31 := by
+    by_contra h; linarith only [s2 (by omega), hp]
+  have hU : (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)).toNat = ExecFloat.Binary.toNatBits x := by
+    rw [BitVec.toNat_ofNat]; omega
+  have hnz : ¬ BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32 = 0#32 := by
+    intro hz
+    have := congrArg BitVec.toNat hz
+    rw [F32.word_abs_toNat _ hw] at this
+    exact hp.ne' (s4 this)
+  have hE := expintE1R_pos hp
+  unfold e1F
+  dsimp only
+  rw [ite_eq_right hnz, hU, ite_eq_left (by
+    have := F32.fin_ax hx; rwa [F32.ax_toNat, Nat.mod_eq_of_lt hsg] at this)]
+  rcases valF_spec hL hx hp hsg with ⟨f, e, b⟩ | ⟨e, b⟩
+  · exact rnd_near hE b f e
+  · rw [e]
+    have hz : rndM .nearest (f64w wTiny) = ExecFloat.Binary.ofNatBits 0x00000000 := by
+      float_decide [rndM, f64w, wTiny]
+    obtain ⟨zf, zv⟩ := F32.of_decodes (w := 0x00000000) (q := 0) (by decide +kernel)
+    rw [hz]
+    refine ⟨zf, ?_⟩
+    rw [zv, Rat.cast_zero, zero_sub, abs_neg, abs_of_pos hE]
+    obtain ⟨c, hc, hcv, -, -⟩ := F32.ulp_spec (expintE1R (F32.val x))
+    have h6 : (2 : ℝ) ^ (-149 : ℤ) ≤ 2 ^ c := zpow_le_zpow_right₀ (by norm_num) hc
+    have h7 : (1 : ℝ) / 2 ^ 149 = 2 ^ (-149 : ℤ) := by norm_num
+    rw [hcv]
+    calc expintE1R (F32.val x) ≤ 1 / 2 ^ 149 := b
+      _ = 2 ^ (-149 : ℤ) := h7
+      _ ≤ 2 ^ c := h6
 
 /-- The other inputs. -/
 theorem e1F_ends (L : Binary64 → Binary64) : ExpintE1Ends32 (e1F L) := by
