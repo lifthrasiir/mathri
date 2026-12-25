@@ -33,7 +33,7 @@ structure LpInst (e : Bool) (P : LFWords) (L : ℝ) (lo : BitVec 64) : Prop wher
   lo_lt : lo.toNat < 0x4340000000000000
   inst : ∃ Llo Lhi ch cl c0h c0l κ B φ cE p0 p1 p2 p3 p4 p5 : ℚ,
     LFInst P L Llo Lhi ch cl c0h c0l ∧ LFPoly P (lfG L) κ B φ cE p0 p1 p2 p3 p4 p5 ∧
-      κ ≤ 13 / 4 ∧ (101 / 100 : ℝ) ≤ κ * L ∧ (cE : ℝ) * L ≤ 52 / 10
+      κ ≤ 13 / 4 ∧ (101 / 100 : ℝ) ≤ κ * L ∧ (cE : ℝ) * L ≤ 7
 
 private theorem wa_53 : wordAbs 0x4340000000000000 = 2 ^ 53 := by unfold wordAbs; norm_num
 private theorem wa_26 : wordAbs 0x3e50000000000000 = 1 / 2 ^ 26 := by unfold wordAbs; norm_num
@@ -123,7 +123,7 @@ theorem lpArg {lo : BitVec 64} {x : Binary64} (hl0 : 0x3e50000000000000 ≤ lo.t
 /-- **The kernel on `x`**: what the ends ask for. -/
 theorem lpPre {e : Bool} {P : LFWords} {L : ℝ} {lo : BitVec 64} (hI : LpInst e P L lo) {x : Binary64}
     (hd : lpDom lo x) : ∃ κ B φ cE p0 p1 p2 p3 p4 p5 : ℚ,
-      LFPoly P (lfG L) κ B φ cE p0 p1 p2 p3 p4 p5 ∧ L ≤ 24 / 10 ∧ (cE : ℝ) * L ≤ 52 / 10 ∧
+      LFPoly P (lfG L) κ B φ cE p0 p1 p2 p3 p4 p5 ∧ L ≤ 24 / 10 ∧ (cE : ℝ) * L ≤ 7 ∧
       LFPre (lfG L) κ (lfV P (lfOnePlus x).1) (lfS P (lfOnePlus x).1) (lpT e P (lfOnePlus x).1)
         (lpA e P (lfOnePlus x).1 (lfOnePlus x).2) (Real.log (1 + val x) / L) ∧
       val (lfV P (lfOnePlus x).1) * val (lfV P (lfOnePlus x).1) ≤
