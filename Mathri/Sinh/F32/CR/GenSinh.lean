@@ -122,12 +122,4 @@ def cr : CertifiedSinhfCR where
   theorem_ := "Mathri.Sinh.F32.CR.GenSinh.cr"
   sound := (funext fn.runM_nearest : fn.runM .nearest = fn.run) ▸ sinhSpec32CR_of_RM (spec .nearest)
 
-/-- The program `Mathri.Sinh.F32.CR.CellPoly.GenSinhFma.fn` under a name of its own: the SPMD versions run it. -/
-def prev : CertifiedSinhfCR where
-  fn := ⟨"mathri_sinhf_cr_cp", Mathri.Sinh.F32.CR.CellPoly.GenSinhFma.fn.body⟩
-  theorem_ := "Mathri.Sinh.F32.CR.CellPoly.GenSinhFma.cr"
-  sound := Mathri.Sinh.F32.CR.CellPoly.GenSinhFma.cr.sound
-
-theorem prev_spec (m : Mode) : SinhSpec32RM m (prev.fn.runM m) := Mathri.Sinh.F32.CR.CellPoly.GenSinhFma.spec m
-
 end Mathri.Sinh.F32.CR.GenSinh
