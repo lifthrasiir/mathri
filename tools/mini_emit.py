@@ -24,6 +24,7 @@ def main():
     if out == ROOT / 'c':
         sys.exit('mini_emit: DIR must not be c/')
     subprocess.run(['lake', 'build', 'Mathri.Emit.C', 'Mathri.Emit.CVec', 'Mathri.Registry.Base',
+                    'Mathri.Promise.Alt64', 'Mathri.Promise.AltDir64',
                     *(f'Mathri.Registry.{f}' for f in funcs)], cwd=ROOT, check=True)
     reg = (ROOT / 'Mathri/Registry.lean').read_text(encoding='utf-8')
     fields = re.findall(r'^  (\w+) : List \w+ := \[\]$',
@@ -36,7 +37,8 @@ def main():
         defs.append(f'def {n} : List {t} := ' + (f'more.flatMap (·.{n})' if n in fields else '[]'))
     ents = ', '.join(f'{f[0].lower()}{f[1:]}Entries' for f in funcs)
     s = (ROOT / 'MathriEmit.lean').read_text(encoding='utf-8')
-    s = s.replace('import Mathri.Registry\n', 'import Mathri.Registry.Base\n' + ''.join(
+    s = s.replace('import Mathri.Registry\n', 'import Mathri.Registry.Base\n'
+                  'import Mathri.Promise.Alt64\nimport Mathri.Promise.AltDir64\n' + ''.join(
         f'import Mathri.Registry.{f}\n' for f in funcs), 1)
     s = s.replace('open Mathri Mathri.Emit\n', 'namespace Mathri.Registry\n'
                   f'def more : List Entries := [{ents}]\n' + '\n'.join(defs) +
@@ -44,6 +46,9 @@ def main():
     # the work versions on a domain are of `sinf` and `cosf`
     s = re.sub(r'/-- [^/]*?-/\ndef prog(Sin|Cos)M .*?\n\n', '', s, flags=re.S)
     s = re.sub(r'^  progs := progs \+\+ \(Registry\.sinfDomain.*\n', '', s, flags=re.M)
+    # the overflow test of `compoundn`, a program of its own
+    s = re.sub(r'let withOver \(c : Code\) : Code := .*?(?=\n  return )', 'let withOver (c : Code) : Code := c',
+               s, flags=re.S)
     s = s.replace('"abi/exports.txt"', '"abi/none"')
     for d in ('impl', 'shared', 'inline', 'table'):
         (out / d).mkdir(parents=True, exist_ok=True)
