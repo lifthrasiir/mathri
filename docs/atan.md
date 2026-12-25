@@ -64,7 +64,7 @@ The present scalar `_cr` with FMA beside the program before it, in round-to-near
 
 The SPMD versions run the program before, at its speed.
 
-The M4 rows of `_p0`, of `asin_cr` and `acos_cr` in round-to-nearest and of `atan_in` with FMA above are of the programs before those on [cells of x²](#cells-of-x) and with the [neighbour test](#interval-versions); the SPMD versions of `_p0` still run them. The scalar programs beside the ones they replace, on another shared virtual machine (time-stamp counter ticks, not core cycles; Clang 18, `-O3 -march=native`; all of them in one interleaved run, the minimum of 40 rounds), in round-to-nearest, latency / throughput:
+The M4 rows of `_p0`, of `asin_cr` and `acos_cr` in round-to-nearest, of `atan_cr` in round-to-nearest without FMA and of `atan_in` with FMA above are of the programs before those on [cells of x²](#cells-of-x) and with the [neighbour test](#interval-versions); the SPMD versions of `_p0` still run them. The scalar programs beside the ones they replace, on another shared virtual machine (time-stamp counter ticks, not core cycles; Clang 18, `-O3 -march=native`; all of them in one interleaved run, the minimum of 40 rounds), in round-to-nearest, latency / throughput:
 
 | Function | `_cr` | `_p0`, before | `_p0` | lower tiers, before | lower tier | `_in`, before | `_in` |
 |---|---|---|---|---|---|---|---|
@@ -144,7 +144,7 @@ The result before its last rounding is within 2<sup>-56</sup>·arctan a of `arct
     S = zh·zh,  c = zh·(S·(C3 + … + S·C11))
     (H, e) = Fast2Sum(Th[j], zh),  L = e + (Tl[j] + (zl + c))
 
-`H + L` is within 2<sup>-68</sup>·arctan a of `arctan a`, and `|L| ≤ 2^-12·arctan a` (`kx_real` in `CR/XKerR.lean`, the quotient `zh + zl` within 2<sup>-97</sup> in `CR/XKerQ.lean`, `a64KX_spec` in `CR/XKerF.lean`). That is inside the 37·2<sup>-69</sup> that Ziv's test of the fast path allows (`ZivIn`), so the test and the accurate path are unchanged (`atan64CRXF_spec` in `CR/XSpec.lean`). Above 255 the fast path is `π/2 − K2(1/a)`, as before. The program is `Mathri.Atan.F64.CR.XInst.atan_cr`. Its SPMD versions run it too, and the accurate path is `atan_accurate` of `Mathri.Atan.F64.CR.Inst`. Without FMA, `mathri_atan_cr` keeps the program of `CR.Inst` (`atan_crNoFma`).
+`H + L` is within 2<sup>-68</sup>·arctan a of `arctan a`, and `|L| ≤ 2^-12·arctan a` (`kx_real` in `CR/XKerR.lean`, the quotient `zh + zl` within 2<sup>-97</sup> in `CR/XKerQ.lean`, `a64KX_spec` in `CR/XKerF.lean`). That is inside the 37·2<sup>-69</sup> that Ziv's test of the fast path allows (`ZivIn`), so the test and the accurate path are unchanged (`atan64CRXF_spec` in `CR/XSpec.lean`). Above 255 the fast path is `π/2 − K2(1/a)`, as before. The program is `Mathri.Atan.F64.CR.XInst.atan_cr`. Its SPMD versions run it too, and the accurate path is `atan_accurate` of `Mathri.Atan.F64.CR.Inst`. Without FMA, the program of `CR.Inst` (`atan_crNoFma`) is that of the SPMD versions of `mathri_atan_cr` and the slow path of the scalar one ([below](#atan-on-cells-of-x)).
 
 ### Cells of x²
 
@@ -190,6 +190,8 @@ The range is `2^-27 ≤ |x| < 255` for `atan`, `2^-26 ≤ |x| < 0x1.fef8p-1`, ju
 `atan_p0` without FMA stays as it was: on its cells it gained 16% of latency and lost 11 to 29% of throughput. `asin_p2` and `asin_p10` run `asin_p0` (latency up 7 to 9%, throughput a fifth to a third less time); `acos_p2`, whose latency is 11% below that of `acos_p0`, stays.
 
 The lanes of an SPMD version would load a row each, so the SPMD versions keep the programs without tables: those of `p0` through `Rung.spmd`, and below it `rungAt` pairs a scalar program with the `p2`, `p10`, `p12`, `p26` or `p27` of the [next sections](#within-2n-ulp-atan_p3-_p12-_p27-asin_p2-acos_p2-_p10-_p26). A name between two of the new tiers, such as `asin_p10`, runs `p0` in scalar code.
+
+`atan_p0`, `atan_p22`, `asin_p0` and `asin_p18` return a subnormal `x` as it is and do not raise the underflow flag for it, which the programs before them did; only the `_cr` functions promise flags.
 
 ### Faithful
 
@@ -276,9 +278,17 @@ The scalar `mathri_asin_cr` and `mathri_acos_cr` with FMA (`Mathri/Atan/F64/CR/G
 
 `t`, `x·t` and `q` each have a relative error of a few units of 2<sup>-53</sup>, so the error of `s + L` is at most 6.11·2<sup>-53</sup>·|L| and a constant part from the polynomial and from what `L` adds to (`geo_real`): it vanishes towards the middle of a cell, where `L` does. A test with a constant bound, as above, would have to allow for the ends of the cells everywhere and reject more inputs; this one rejects 2.6% of those of `asin` and 1.3% of those of `acos`, for `x` uniform in the range. An accepted result is the rounding of `f` because rounding is monotone (`geo_test`). The kernel checks for each row that the polynomial is within 2<sup>-61</sup> of `S`, that `q` is within 3.1·2<sup>-53</sup> of its value, relatively, and that the two splits are exact (`rowOK9`, `rowOK9c`).
 
-Without FMA (`Mathri/Atan/F64/CR/NoFma/Geo*.lean`, `Mathri.Atan.F64.CR.NoFma.GeoGen`) the same first stage runs on the same table, with `t` and `x·c0` from the halves of `x` as in [`asin_p0`](#cells-of-x) without FMA. The error is then at most 8.4·2<sup>-53</sup>·|L| (`asin`) and 9.4·2<sup>-53</sup>·|L| (`acos`), and the test allows 11·2<sup>-53</sup>·|L| (`geo_realN`). Built for `x86-64-v2` on the same machine, `asin_cr` takes 53 / 22.0 where it took 87 / 62.5, and `acos_cr` 52 / 20.5 where it took 87 / 63.5.
+Without FMA (`Mathri/Atan/F64/CR/NoFma/Geo*.lean`, `Mathri.Atan.F64.CR.NoFma.GeoGen`) the same first stage runs on the same table, with `t` and `x·c0` from the halves of `x` as in [`asin_p0`](#cells-of-x) without FMA. The kernel then checks `q` within 3.2·2<sup>-53</sup>, the error is at most 8.5·2<sup>-53</sup>·|L| (`asin`) and 9.5·2<sup>-53</sup>·|L| (`acos`), and the test allows 11·2<sup>-53</sup>·|L| (`geo_realN`). Built for `x86-64-v2` on the same machine, `asin_cr` takes 53 / 22.0 where it took 87 / 62.5, and `acos_cr` 52 / 20.5 where it took 87 / 63.5.
 
-`atan` on its cells, written the same way, gains 4 ticks of latency (44 to 40) and loses 13% of the throughput, so `atan_cr` keeps its one division.
+### atan on cells of x²
+
+Without FMA the scalar `mathri_atan_cr` runs the first stage of `asin_cr` above on `2^-27 ≤ |x| < 255` (`Mathri.Atan.F64.CR.NoFma.GeoGen.atan_cr`, `GeoAtanSpec.lean`), and the program of `CR.Inst` elsewhere and on a rejected input, 8.9% of them for `x` uniform in the timed range. Built for `x86-64-v2` on the same machine it takes 55.7 / 24.3 where it took 90.1 / 36.0; the SPMD versions keep the program before.
+
+The rows are its own (24 KB, `GeoAtanData.lean`): the rows of `atan_p0` stop at degree 8, which leaves an error of 2<sup>-55.8</sup>, relatively, and 128 rows of twice the width leave 2<sup>-57.4</sup> with one coefficient more than these and still 2<sup>-60.9</sup> with two, where 256 rows of degree 9 leave 2<sup>-61.6</sup> and the test allows 2<sup>-60</sup>. A table of half the binades would end at 16 (see [above](#cells-of-x)).
+
+Two things differ from `asin` in the proof. `c0` falls to about 2<sup>-7.4</sup> for large `x`, so the certified polynomials have to be within 2<sup>-71</sup> of `S`, not 2<sup>-65</sup>: they are, and `Mathri/Atan/Geo/Atan4Fine.lean` checks it (`Anch.close_of`). And the part of the error of `t` that is not relative to `x² - w` is 2<sup>-74</sup>·x² without FMA (`t_split8`), so the check of a row also bounds `|q|·x²` by `2·c0`.
+
+With FMA the same first stage is proved on the same table (`Mathri.Atan.F64.CR.GeoGen.atan_cr`, `crAtan_spec`; it rejects 6.3%), and not registered: on the x86 machine it takes 40.0 / 14.7 against the 42.3 / 11.5 of the program with one division, 5% less latency for 28% more time per element. It is a candidate for the M4.
 
 ### The fast path
 
@@ -323,6 +333,8 @@ The accurate path (`Mathri/Atan/F64/CR/Acc.lean`) is a model on natural numbers 
            else the accurate path, truncated: c = RZ(f(x)), e = bits(c)
 
 With FMA, the scalar and SPMD versions of `mathri_atan_in` run the first stage of [`atan_cr`](#the-two-stage-programs-with-fma) and the neighbour test instead (`Mathri/Atan/F64/IN/Near.lean`, `Mathri.Atan.F64.IN.NearInst.atan_in`). The test (`Mathri/F64/Nbr*.lean`) takes the binary64 `y` nearest to the kernel's `a + b` and the sign of the rest, and one step of `y` in that direction gives the other end, when the rest is not too small to tell the side of `y` on which f(x) lies; that fails for 0.9% of the inputs, which call the program above as a cold function, and it alone needs the axiom. Outside the first stage's range (`Mathri/Atan/F64/IN/Far.lean`) `255 ≤ |x| < 2^54` has a kernel of its own, π/2 + arctan z with z = -1/|x|, the first stage's polynomial and the same test, and the tiny and the huge inputs are one choice of words without a branch, so only a NaN or a failed test costs a vector a scalar call. `asin_in` and `acos_in` have the same programs (`NearInst.asin_in`, `acos_in`, whose test fails for 2 to 3%), faster in scalar code but slower at `x4` and `x8`, so they are proved and not registered.
+
+Deferred until an interval version can have a scalar program apart from its SPMD one: registering `NearInst.asin_in` and `acos_in`, and first stages on [cells of x²](#cells-of-x) without FMA for all three. A C prototype of the latter, unproved, took 66 / 30 for `atan_in`, 63 / 28 for `asin_in` and 63 / 25 for `acos_in` on an x86 virtual machine (`x86-64-v2`, time-stamp counter ticks), where the present programs took 97 / 45, 94 / 68 and 96 / 68.
 
 The tiny branches need no axiom: there `RN(f(x)) = x` (as in `cr`), so no binary64 lies between `x` and f(x), and atan x - x has the sign of -x, asin x - x that of x (`atan_tiny_encl`, `asin_tiny_encl`). Neither does the fast test: it asks of `(h, l)` what Ziv's test of `cr` asks (`ZivIn`, `Mathri.Log2.l64InFast_encl`). The accurate paths compute the same `V` as `cr`'s and truncate `V/F` toward zero (`arcOutZ` and `gArcOutZ` in `AccOut.lean` and `LinAcc.lean`: `Mathri.Log2.c64BitsZ` where `arcOut` has `c64Bits`); they are the cold functions `atan_accurate_in`, `asin_accurate_in` and `acos_accurate_in`. `V` is within 2<sup>-133</sup>·|f|·F of |f|·F (`θ` is within 2<sup>-139</sup>; the 2<sup>-130</sup> of `cr` is a loose bound), so the truncation is RZ(f(x)) when no binary64 lies within 2<sup>-133</sup>·|f(x)| of f(x).
 

@@ -5,6 +5,7 @@
 
 * `Mathri/Atan/Geo/Anch<A>.lean`: for a set of cells, `S` at the centres and the ends of the cells,
   from which Lean computes certified polynomials (`Mathri.Atan.Geo.Anch`), and their checks;
+  `Anch<A>Fine.lean` (`Atan4Fine`): the finer check that `atan_cr` needs (`Mathri.Atan.Geo.Fine`);
 * `Mathri/Atan/F64/<P>/Geo<Func>Data.lean`: the rows of a binary64 tier (`Mathri.Atan.F64.Geo.Tier`) and their
   checks. A row is `w, c_0, …, c_n`: `w` near the middle of the cell with `S(w)` a number of 26 bits
   up to about `2^-63` (found by trying the numbers near `S` of the middle), then the coefficients of
@@ -126,6 +127,17 @@ def gen_anch(a):
     write(f'Mathri/Atan/Geo/{a.name}.lean', t, private_imports=r'Mathlib\.Tactic\.IntervalCases')
 
 
+def gen_fine(a):
+    name = a.name + 'Fine'
+    t = HEAD % (f'The certified polynomials of `Mathri.Atan.Geo.{a.name}` pass the finer check of '
+                '`Mathri.Atan.Geo.Fine`.')
+    t += f'import Mathri.Atan.F64.CR.GeoAtanSpec\nimport Mathri.Atan.Geo.{a.name}\nimport Mathlib.Tactic.IntervalCases\n\n'
+    t += f'namespace Mathri.Atan.Geo.{name}\n\nopen Mathri.Atan.Geo\n\n'
+    t += by_blocks('okE', lambda i: f'{a.name}.A.okE (2 ^ 36) (2 ^ 26) {i}', a.N, 32) + '\n'
+    t += f'theorem ok : Fine {a.name}.A := okE\n\nend Mathri.Atan.Geo.{name}\n'
+    write(f'Mathri/Atan/Geo/{name}.lean', t, private_imports=r'Mathlib\.Tactic\.IntervalCases')
+
+
 def rnd(x, p):
     if x == 0:
         return mp.mpf(0)
@@ -194,7 +206,7 @@ def table(name, rows, cols, conv, bits):
 class Tier64:
     """A binary64 table: the function, the module's directory, the degree; `rowOK` checks that
     all errors are within `x·c_0/D`, `|x| ≤ 2^k`, and `rowOKc` or `rowOKr` those of `acos` within
-    `arccos x/Dc`. Degree 9 is the table of `asin_cr` and `acos_cr`, with checks of its own."""
+    `arccos x/Dc`. Degree 9 are the tables of `asin_cr` and `acos_cr`, and of `atan_cr`, with checks of their own."""
 
     def __init__(self, path, asn, n, D, k, Dc=None):
         self.path, self.asn, self.n, self.D, self.k, self.Dc = path, asn, n, D, k, Dc
@@ -206,6 +218,7 @@ TIERS64 = {
     'AtanP22': Tier64('Mathri/Atan/F64/P22/GeoAtanData.lean', False, 4, '9 * 2 ^ 28', 8),
     'AsinP18': Tier64('Mathri/Atan/F64/P18/GeoAsinData.lean', True, 4, '35 * 2 ^ 30', 0, '17 * 2 ^ 30'),
     'AsinCR': Tier64('Mathri/Atan/F64/CR/GeoAsinData.lean', True, 9, None, 0),
+    'AtanCR': Tier64('Mathri/Atan/F64/CR/GeoAtanData.lean', False, 9, None, 8),
 }
 
 
@@ -214,6 +227,8 @@ TIERS64 = {
 CERTS64 = {
     'AsinCRNoFma': ('Mathri/Atan/F64/CR/NoFma/GeoAsinCert.lean', 'Mathri.Atan.F64.CR.GeoAsinData', True, 9,
                     (('ok', 'rowOK9n Asin4.A'), ('okc', 'rowOK9nc Asin4.A'))),
+    'AtanCRNoFma': ('Mathri/Atan/F64/CR/NoFma/GeoAtanCert.lean', 'Mathri.Atan.F64.CR.GeoAtanData', False, 9,
+                    (('ok', 'rowOK9nT Atan4.A'),)),
     'AsinP0NoFma': ('Mathri/Atan/F64/P0/NoFma/GeoAsinCert.lean', 'Mathri.Atan.F64.P0.GeoAsinData', True, 8,
                     (('ok', 'rowOK8n Asin4.A (9 * 2 ^ 51)'), ('okc', 'rowOK8nc Asin4.A (2 ^ 54)'))),
     'AtanP22NoFma': ('Mathri/Atan/F64/P22/NoFma/GeoAtanCert.lean', 'Mathri.Atan.F64.P22.GeoAtanData', False, 4,
@@ -259,7 +274,7 @@ def gen_tier64(name, t):
     ns = t.path[:-5].replace('/', '.')
     txt = HEAD % (f'The rows of `x·S(x²) = {f} x` with coefficients to `t^{t.n}` '
                   '(`Mathri.Atan.Geo.fn`), checked by\nthe kernel: `ok`.')
-    lib = 'CR.GeoSpec' if t.n == 9 else 'Geo.Acos' if t.Dc else 'Geo.Tier'
+    lib = f'CR.Geo{"" if t.asn else "Atan"}Spec' if t.n == 9 else 'Geo.Acos' if t.Dc else 'Geo.Tier'
     txt += f'import Mathri.Atan.F64.{lib}\nimport Mathri.Atan.Geo.{a.name}\n'
     txt += 'import Mathlib.Tactic.IntervalCases\n\n'
     txt += f'namespace {ns}\n\nopen Mathri.Atan.Geo\n\n'
@@ -273,7 +288,8 @@ def gen_tier64(name, t):
     def check(thm, ok):
         return pairs(thm, f'pair {t.n} (onCell {f} ({ok})) T U', a.N // 2) + '\n'
     if t.n == 9:
-        for thm, ok, okn in (('rows', 'rowOK9', 'ok'), ('rowsc', 'rowOK9c', 'okc')):
+        for thm, ok, okn in ((('rows', 'rowOK9', 'ok'), ('rowsc', 'rowOK9c', 'okc')) if t.asn
+                             else (('rows', 'rowOK9T', 'ok'),)):
             txt += pairs(thm, f'pair9 (onCell {f} ({ok} {a.name}.A)) T U', a.N // 2) + '\n'
             txt += f'theorem {okn} : TabOKc {a.name}.A ({ok} {a.name}.A) (cols9 T U) := tabOK9 cols {thm}\n\n'
         write(t.path, txt + f'end {ns}\n', private_imports=r'Mathlib\.Tactic\.IntervalCases')
@@ -294,7 +310,7 @@ def gen_cert64(path, data, asn, n, checks):
     ns = path[:-5].replace('/', '.')
     f = str(asn).lower()
     txt = HEAD % f'The checks of the rows of `{data}` for the programs without FMA\n(`Mathri.Atan.Geo.fnN`).'
-    txt += f'import {data}\nimport Mathri.Atan.F64.{"CR." if n == 9 else ""}NoFma.GeoSpec\nimport Mathri.Atan.Geo.{a.name}\n'
+    txt += f'import {data}\nimport Mathri.Atan.F64.{"CR." if n == 9 else ""}NoFma.Geo{"Atan" if n == 9 and not asn else ""}Spec\nimport Mathri.Atan.Geo.{a.name}\n'
     txt += 'import Mathlib.Tactic.IntervalCases\n\n'
     txt += f'namespace {ns}\n\nopen Mathri.Atan.Geo {data}\n\n'
     for thm, ok in checks:
@@ -351,6 +367,8 @@ def main():
     for a in ANCHS.values():
         if not want or a.name in want:
             gen_anch(a)
+    if not want or 'Atan4Fine' in want:
+        gen_fine(ANCHS['Atan4'])
     for name, t in TIERS64.items():
         if not want or name in want:
             gen_tier64(name, t)

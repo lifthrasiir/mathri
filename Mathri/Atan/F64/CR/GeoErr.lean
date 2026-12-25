@@ -24,23 +24,23 @@ open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 set_option exponentiation.threshold 2000
 
 /-- **The error of `L`**, relative to `L`. -/
-theorem geo_real {x T t m q Q G L : ℝ} (hx : |x| ≤ 1) (hQ : |Q| ≤ 2 ^ 20)
+theorem geo_real {x T t m q Q G L : ℝ} (hx : |x| ≤ 2 ^ 8) (hQ : |Q| ≤ 2 ^ 20)
     (et : |t - T| ≤ 1 / 9007199254740992 * |T| + 1 / 2 ^ 300)
     (em : |m - x * t| ≤ 1 / 9007199254740992 * |x * t| + 1 / 2 ^ 300)
     (eq : |q - Q| ≤ 31 / 10 / 9007199254740992 * |Q|)
     (eL : |L - (m * q + G)| ≤ 1 / 9007199254740992 * |m * q + G| + 1 / 2 ^ 300) :
     |L - (x * (T * Q) + G)| ≤
-      611 / 100 / 9007199254740992 * |L| + 511 / 100 / 9007199254740992 * |G| + 1 / 2 ^ 270 := by
+      611 / 100 / 9007199254740992 * |L| + 511 / 100 / 9007199254740992 * |G| + 1 / 2 ^ 260 := by
   -- `m` against `x·T`
   have a0 := abs_nonneg (x * T)
-  have hxt : |x * (t - T)| ≤ 1 / 9007199254740992 * |x * T| + 1 / 2 ^ 300 := by
+  have hxt : |x * (t - T)| ≤ 1 / 9007199254740992 * |x * T| + 1 / 2 ^ 292 := by
     rw [abs_mul, abs_mul]
     have k1 := mul_le_mul_of_nonneg_left et (abs_nonneg x)
     have k2 := mul_le_mul_of_nonneg_right hx (by positivity : (0 : ℝ) ≤ 1 / 2 ^ 300)
     linarith only [k1, k2]
   have hxt2 : |x * t| ≤ |x * T| + |x * (t - T)| := by
     have := abs_add_le (x * T) (x * (t - T)); rwa [show x * T + x * (t - T) = x * t by ring] at this
-  have hm : |m - x * T| ≤ 2000001 / 1000000 / 9007199254740992 * |x * T| + 3 / 2 ^ 300 := by
+  have hm : |m - x * T| ≤ 2000001 / 1000000 / 9007199254740992 * |x * T| + 3 / 2 ^ 292 := by
     have := abs_add_le (m - x * t) (x * (t - T))
     rw [show m - x * t + x * (t - T) = m - x * T by ring] at this
     linarith only [this, em, hxt, hxt2, a0]
@@ -49,11 +49,11 @@ theorem geo_real {x T t m q Q G L : ℝ} (hx : |x| ≤ 1) (hQ : |Q| ≤ 2 ^ 20)
   have hq : |q| ≤ 1000001 / 1000000 * |Q| := by
     have := abs_le_of_sub eq; linarith only [this, hQ0]
   have hP0 : 0 ≤ |x * T| * |Q| := mul_nonneg a0 hQ0
-  have hM : |m * q - x * (T * Q)| ≤ 51001 / 10000 / 9007199254740992 * (|x * T| * |Q|) + 1 / 2 ^ 278 := by
+  have hM : |m * q - x * (T * Q)| ≤ 51001 / 10000 / 9007199254740992 * (|x * T| * |Q|) + 1 / 2 ^ 270 := by
     have e : m * q - x * (T * Q) = (m - x * T) * q + x * T * (q - Q) := by ring
     have k := abs_add_le ((m - x * T) * q) (x * T * (q - Q))
     have k1 : |(m - x * T) * q| ≤
-        (2000001 / 1000000 / 9007199254740992 * |x * T| + 3 / 2 ^ 300) * (1000001 / 1000000 * |Q|) :=
+        (2000001 / 1000000 / 9007199254740992 * |x * T| + 3 / 2 ^ 292) * (1000001 / 1000000 * |Q|) :=
       pm hm hq
     have k2 : |x * T * (q - Q)| ≤ |x * T| * (31 / 10 / 9007199254740992 * |Q|) := pm le_rfl eq
     rw [e]
@@ -61,7 +61,7 @@ theorem geo_real {x T t m q Q G L : ℝ} (hx : |x| ≤ 1) (hQ : |Q| ≤ 2 ^ 20)
   have hPe : |x * (T * Q)| = |x * T| * |Q| := by rw [← mul_assoc, abs_mul]
   rw [← hPe] at hM
   have hP := abs_nonneg (x * (T * Q))
-  have hPM : |x * (T * Q)| ≤ 1000001 / 1000000 * |m * q| + 1 / 2 ^ 277 := by
+  have hPM : |x * (T * Q)| ≤ 1000001 / 1000000 * |m * q| + 1 / 2 ^ 269 := by
     have := abs_sub_abs_le_abs_sub (x * (T * Q)) (m * q)
     rw [abs_sub_comm] at this
     linarith only [this, hM, hP]
