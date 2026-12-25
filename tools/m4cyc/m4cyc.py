@@ -247,7 +247,8 @@ TYPES = {'double': ('d', True), 'float': ('f', True),
 TINY = {'double': 2.0 ** -200, 'float': 2.0 ** -100}
 TINY_C = {'double': '0x1p-200', 'float': '0x1p-100f'}
 
-CC = 'zig cc -target aarch64-linux-musl -mcpu=apple_m1'
+# without SHA3: the emulator does not know EOR3, which the compiler takes for a three-way exclusive or
+CC = 'zig cc -target aarch64-linux-musl -mcpu=apple_m1-sha3'
 # without fuse-literals, FP constants needing more than two integer moves are loaded from memory instead
 CFLAGS = ('-O3 -fno-sanitize=all -ffp-contract=off -fno-math-errno '
           '-Xclang -target-feature -Xclang -fuse-literals')
