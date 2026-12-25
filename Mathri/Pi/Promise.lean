@@ -120,8 +120,9 @@ def pi32In (w : PiFn) : InFamily IR.Fn1I where
    {piSpecialIn w};
    NaN and infinities give [NaN, NaN]."
 
-def ofPi32In (c : CertifiedPi32In) : InImpl (pi32In c.which) :=
-  ⟨c.fn, c.theorem_, some c.axiom_, c.sound, none⟩
+/-- The binary32 interval version of `c.which`, and its FMA-free variant `n`. -/
+def ofPi32In (c n : CertifiedPi32In) (h : n.which = c.which := by rfl) : InImpl (pi32In c.which) :=
+  ⟨c.fn, c.theorem_, some c.axiom_, c.sound, some ⟨n.fn, n.theorem_, h ▸ n.sound⟩⟩
 
 /-- The binary64 family of `w`: `sinpi`, `cospi` or `tanpi`. -/
 def pi64 (w : PiFn) : Family IR.Fn1D where
