@@ -1,11 +1,12 @@
 /-
-The binary64 `sinpi` and `cospi` within `2^2` ulps, without a table (`Mathri.Pi.F64.P2.Kernel`), no
-axiom: one program with FMA and, on products and sums in its place, one without (`…NoFma`). Outside
+The binary64 `sinpi`, `cospi` and `tanpi` within `2^2` ulps, without a table (`Mathri.Pi.F64.P2.Kernel`,
+`Mathri.Pi.F64.P2.TanKernel`), no axiom: one program with FMA and, on products and sums in its place, one without (`…NoFma`). Outside
 `2^-60 ≤ |x| < 2^43` they call the slow path of the faithful programs.
 -/
 module
 
 public import Mathri.Pi.F64.P2.Kernel
+public import Mathri.Pi.F64.P2.TanKernel
 public import Mathri.Pi.F64.Inst
 public import Mathri.Pi.Promise
 
@@ -52,5 +53,21 @@ def cospi_p2NoFma : CertifiedPi64 where
   theorem_ := "Mathri.Pi.F64.P2.Inst.cospi_p2NoFma"
   sound := cosIR_spec (Kernel.kCIR_eval true) (by unfold Kernel.ε; norm_num) Kernel.kC_ok ok (by norm_num) _
     (slow_ok (ppnCosFn_spec nf_ok _)) _ _
+
+def tanpi_p2 : CertifiedPi64 where
+  which := .tan
+  fn := ⟨"mathri_tanpi_p2", tanIR (TanKernel.kTIR false) "tanpi_p0_slow" (ppFn T.ws .tan "mathri_tanpi_p0").body⟩
+  p := some 2
+  theorem_ := "Mathri.Pi.F64.P2.Inst.tanpi_p2"
+  sound := tanIR_spec (TanKernel.kTIR_eval false) TanKernel.kT_ok (by unfold TanKernel.ε; norm_num) _
+    (slow_ok (ppFn_spec ker_ok d1_ok .tan _)) _ _
+
+def tanpi_p2NoFma : CertifiedPi64 where
+  which := .tan
+  fn := ⟨"mathri_tanpi_p2", tanIR (TanKernel.kTIR true) "tanpi_p0_nf_slow" (ppnTanFn T.ws "mathri_tanpi_p0").body⟩
+  p := some 2
+  theorem_ := "Mathri.Pi.F64.P2.Inst.tanpi_p2NoFma"
+  sound := tanIR_spec (TanKernel.kTIR_eval true) TanKernel.kT_ok (by unfold TanKernel.ε; norm_num) _
+    (slow_ok (ppnTanFn_spec nfp_ok _)) _ _
 
 end Mathri.Pi.F64.P2.Inst

@@ -4,7 +4,7 @@ shifted sum `kf`, whose low bit is the parity of `k`:
 
     2^-60 ≤ |x| < 2^43:
       sinpi:  kf = x + C;  t = x - (kf - C);              t ≠ 0: kS(t, kf), else a zero with x's sign
-      cospi:  a = |x|;  kf = (a - 1/2) + C;  t = ((kf - C) + 1/2) - a;  kC(t, kf)
+      cospi:  kf = x + C;  r = x - (kf - C);  t = 1/2 - |r|;  kC(t, kf)
     otherwise: a whole program, called cold.
 
 `kS(t, kf)` and `kC(t, kf)` are `(-1)^k·sin(πt)` within `ε`, and `kC` is `+0` at a zero `t`
@@ -56,15 +56,15 @@ def sinIR (k : Exp [.f64, .f64, .u64, .u64, .f64] .f64) (slowName : String) (slo
        (v# 0) (.ofBits64 (.and (v# 4) (.word 0x8000000000000000#64))))
     (.call (ps := [.f64]) slowName .cold slow (.tcons (v# 2) .tnil))
 
-/-- `cospi` around the kernel `k`, in the context `[t, kf, a, ax, ux, x]`. -/
-def cosIR (k : Exp [.f64, .f64, .f64, .u64, .u64, .f64] .f64) (slowName : String)
+/-- `cospi` around the kernel `k`, in the context `[t, kf, ax, ux, x]`. -/
+def cosIR (k : Exp [.f64, .f64, .u64, .u64, .f64] .f64) (slowName : String)
     (slow : Exp [.f64] .f64) : Exp [.f64] .f64 :=
   .let_ (.bits64 (v# 0)) <|
   .let_ (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
   .ite (.ult (.isub (v# 0) (.word wLoPi)) (.word wSpanPi))
-    (.let_ (.ofBits64 (v# 0)) <|
-     .let_ (.add64 (.sub64 (v# 0) (.f64 0x3fe0000000000000)) (.f64 (wShift false))) <|
-     .let_ (.sub64 (.add64 (.sub64 (v# 0) (.f64 (wShift false))) (.f64 0x3fe0000000000000)) (v# 1)) k)
+    (.let_ (.add64 (v# 2) (.f64 (wShift false))) <|
+     .let_ (.sub64 (.f64 0x3fe0000000000000) (.ofBits64
+       (.and (.bits64 (.sub64 (v# 3) (.sub64 (v# 0) (.f64 (wShift false))))) (.word 0x7fffffffffffffff#64)))) k)
     (.call (ps := [.f64]) slowName .cold slow (.tcons (v# 2) .tnil))
 
 /-- The kernel's program. -/
@@ -72,7 +72,7 @@ def KerIR {Γ : List Ty} (e : Exp (.f64 :: .f64 :: Γ) .f64) (k : Binary64 → B
   ∀ (t kf : Binary64) (ρ : Env Γ),
     e.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons t (.cons kf ρ)) = k t kf
 
-/-- `|x|` from the magnitude word. -/
+/-- `|x|`, by its word. -/
 def magF (x : Binary64) : Binary64 :=
   ExecFloat.Binary.ofNatBits (bits64 x &&& 0x7fffffffffffffff#64).toNat
 
@@ -89,11 +89,12 @@ private theorem sinIR_run {e : Exp [.f64, .f64, .u64, .u64, .f64] .f64}
   simp only [Exp.evalP, Env.get, Env.pushT, decide_eq_true_eq]
   rw [hk]; rfl
 
-private theorem cosIR_run {e : Exp [.f64, .f64, .f64, .u64, .u64, .f64] .f64}
+private theorem cosIR_run {e : Exp [.f64, .f64, .u64, .u64, .f64] .f64}
     {k : Binary64 → Binary64 → Binary64} (hk : KerIR e k) (name slowName : String) (slow : Fn1D)
     (x : Binary64) : (Fn1D.mk name (cosIR e slowName slow.body)).run x =
       if ((bits64 x &&& 0x7fffffffffffffff#64) - wLoPi).toNat < wSpanPi.toNat then
-        k (tCos (magF x)) (magF x - f64w 0x3fe0000000000000 + f64w (wShift false))
+        let kf := x + f64w (wShift false)
+        k (f64w 0x3fe0000000000000 - magF (x - (kf - f64w (wShift false)))) kf
       else slow.run x := by
   unfold Fn1D.run Exp.eval cosIR
   simp only [Exp.evalP, Env.get, Env.pushT, decide_eq_true_eq]
@@ -128,7 +129,7 @@ theorem sin_shift (K : ℤ) (r : ℝ) :
   · rw [h.neg_one_zpow, ite_eq_right (by obtain ⟨k, hk⟩ := h; omega)]
   · rw [h.neg_one_zpow, ite_eq_left (by obtain ⟨k, hk⟩ := h; omega)]
 
-private theorem acc_rel {y : Binary64} {v ε : ℝ} {p : ℤ} (fy : Fin64 y) (h : |val y - v| ≤ ε * |v|)
+theorem acc_rel {y : Binary64} {v ε : ℝ} {p : ℤ} (fy : Fin64 y) (h : |val y - v| ≤ ε * |v|)
     (hp : ε * 2 ^ 53 ≤ 2 ^ p) : Acc64 (some p) y v := by
   refine ⟨fy, h.trans ?_⟩
   have h1 := mul_le_mul_of_nonneg_left (ulp_ge v) (two_zpow_pos p).le
@@ -193,10 +194,16 @@ theorem sinIR_spec {e : Exp [.f64, .f64, .u64, .u64, .f64] .f64} {k : Binary64 �
 /-! ### `cospi` -/
 
 theorem cos_shift (K : ℤ) (r : ℝ) :
-    Real.cos (Real.pi * (K + 1 / 2 - r)) = sgn K * Real.sin (Real.pi * r) := by
-  rw [show Real.pi * (K + 1 / 2 - r) = -(Real.pi * (r + ((-K : ℤ) : ℝ)) - Real.pi / 2) by push_cast; ring,
-    Real.cos_neg, Real.cos_sub_pi_div_two, sin_shift]
-  congr 1; unfold sgn; congr 1; apply propext; omega
+    Real.cos (Real.pi * (r + K)) = sgn K * Real.sin (Real.pi * (1 / 2 - |r|)) := by
+  rw [show Real.pi * (r + K) = Real.pi * r + K * Real.pi by ring, Real.cos_add_int_mul_pi,
+    show Real.pi * (1 / 2 - |r|) = Real.pi / 2 - Real.pi * |r| by ring, Real.sin_pi_div_two_sub]
+  congr 1
+  · unfold sgn
+    rcases Int.even_or_odd K with h | h
+    · rw [h.neg_one_zpow, ite_eq_right (by obtain ⟨k, hk⟩ := h; omega)]
+    · rw [h.neg_one_zpow, ite_eq_left (by obtain ⟨k, hk⟩ := h; omega)]
+  · rcases abs_choice r with h | h <;> rw [h]
+    rw [mul_neg, Real.cos_neg]
 
 /-- What the error of `t`, within `2^-55` for `1/4 ≤ |t| ≤ 1/2`, does to `sin(πt)`. -/
 theorem sin_moved {t z : ℝ} (hd : |t - z| ≤ 2 ^ (-55 : ℤ)) :
@@ -242,7 +249,7 @@ private theorem circle {a M s c : ℝ} (ha : a ≤ M - 12 / 100) (hM : 4 ≤ M) 
   linarith only [h1, h2, h3, h4, hs]
 
 /-- **`cospi`** around a kernel. -/
-theorem cosIR_spec {e : Exp [.f64, .f64, .f64, .u64, .u64, .f64] .f64}
+theorem cosIR_spec {e : Exp [.f64, .f64, .u64, .u64, .f64] .f64}
     {k : Binary64 → Binary64 → Binary64} (he : KerIR e k) {ε : ℝ} (h0 : 0 ≤ ε)
     (hk : CosKer k ε) {p : ℤ} (hp : ε * 2 ^ 53 ≤ 2 ^ p - 12 / 100) (hp2 : 2 ≤ p) (slow : Fn1D)
     (hslow : PiSpec64 .cos slow.run (some p)) (name slowName : String) :
@@ -260,22 +267,18 @@ theorem cosIR_spec {e : Exp [.f64, .f64, .f64, .u64, .u64, .f64] .f64}
   · rw [hrun x]
     split_ifs with hf
     · obtain ⟨hlo, hhi⟩ := (ax_fast_iff hx).1 hf
+      obtain ⟨K, hw, fr, vr, hrb, -⟩ := red_exact false hx hlo hhi
+      simp only [stepE, Bool.false_eq_true, ↓reduceIte, zpow_zero, mul_one] at vr hrb
+      dsimp only
       rw [hmag]
-      have fa := abs_fin hx
-      have va := val_abs hx
-      set a := ExecFloat.Binary.abs x
-      obtain ⟨K, hw, ft, htb, ht0, hz⟩ := red_cos fa (by rw [va]; exact abs_nonneg _) (by rw [va]; exact hhi)
-      have hcv : Real.cos (Real.pi * val x) = Real.cos (Real.pi * val a) := by
-        rw [va]; rcases abs_choice (val x) with e | e <;> rw [e]
-        rw [mul_neg, Real.cos_neg]
-      have hv : Real.cos (Real.pi * val a) = sgn K * Real.sin (Real.pi * (K + 1 / 2 - val a)) := by
-        rw [← cos_shift]; congr 1; ring
-      have hne : Real.cos (Real.pi * val a) ≠ 0 := by
-        rw [← hcv]
+      set kf := x + f64w (wShift false)
+      obtain ⟨ft, htb, ht0, hz⟩ := half_sub fr (vr ▸ hrb)
+      have hv : Real.cos (Real.pi * val x) = sgn K * Real.sin (Real.pi * (1 / 2 - |val (x - (kf - f64w (wShift false)))|)) := by
+        rw [vr, ← cos_shift, sub_add_cancel]
+      have hne : Real.cos (Real.pi * val x) ≠ 0 := by
         have := cos_pi_lower64_signed (onGrid_val hx) hnh
         intro h; rw [h, abs_zero] at this; norm_num at this
-      rw [hcv]
-      set t := tCos a
+      set t := f64w 0x3fe0000000000000 - ExecFloat.Binary.abs (x - (kf - f64w (wShift false)))
       rcases hz with hz | ⟨ht4, hz⟩
       · rw [← hz] at hv
         have ht : val t ≠ 0 := fun h => hne (by rw [hv, h]; simp)
@@ -286,8 +289,8 @@ theorem cosIR_spec {e : Exp [.f64, .f64, .f64, .u64, .u64, .f64] .f64}
         obtain ⟨fy, hy⟩ := hk.1 ft htb (ht0.resolve_left ht) hw
         refine ⟨fy, ?_⟩
         have hm := sin_moved hz
-        set y := val (k t (a - f64w 0x3fe0000000000000 + f64w (wShift false)))
-        set z := (K : ℝ) + 1 / 2 - val a
+        set y := val (k t kf)
+        set z := 1 / 2 - |val (x - (kf - f64w (wShift false)))|
         rw [hv]
         have h1 : |y - sgn K * Real.sin (Real.pi * z)| ≤
             ε * |Real.sin (Real.pi * val t)| + (79 / 100 / 2 ^ 53 * |Real.cos (Real.pi * val t)| +
@@ -331,32 +334,28 @@ theorem cosIR_spec {e : Exp [.f64, .f64, .f64, .u64, .u64, .f64] .f64}
   · rw [hrun x]
     split_ifs with hf
     · obtain ⟨hlo, hhi⟩ := (ax_fast_iff hx).1 hf
+      obtain ⟨K, -, fr, vr, hrb, -⟩ := red_exact false hx hlo hhi
+      simp only [stepE, Bool.false_eq_true, ↓reduceIte, zpow_zero, mul_one] at vr hrb
+      dsimp only
       rw [hmag]
-      have fa := abs_fin hx
-      have va := val_abs hx
-      set a := ExecFloat.Binary.abs x
-      obtain ⟨K, -, ft, htb, -, hz⟩ := red_cos fa (by rw [va]; exact abs_nonneg _) (by rw [va]; exact hhi)
+      set kf := x + f64w (wShift false)
+      obtain ⟨ft, -, -, hz⟩ := half_sub fr (vr ▸ hrb)
       refine hk.2 _ _ ft ?_
-      -- `a` is a half-integer, `K + 1/2 - a` an integer, at most `1/2 + 2^-55`
-      obtain ⟨m, hm⟩ : ∃ m : ℤ, (K : ℝ) + 1 / 2 - val a = m := by
-        rw [va, hn]
-        rcases abs_choice ((n : ℝ) + 1 / 2) with e | e <;> rw [e]
-        · exact ⟨K - n, by push_cast; ring⟩
-        · exact ⟨K + n + 1, by push_cast; ring⟩
-      have hb : |(m : ℝ)| < 1 := by
-        rw [← hm]
-        rcases hz with hz | ⟨-, hz⟩
-        · rw [← hz]; linarith only [htb]
-        · have := abs_sub_abs_le_abs_sub ((K : ℝ) + 1 / 2 - val a) (val (tCos a))
-          rw [abs_sub_comm ((K : ℝ) + 1 / 2 - val a)] at this
-          have h55 : (2 : ℝ) ^ (-55 : ℤ) ≤ 1 / 4 := by norm_num
-          linarith only [this, hz, htb, h55]
-      have hm0 : m = 0 := by rw [← Int.cast_abs] at hb; exact Int.abs_lt_one_iff.1 (by exact_mod_cast hb)
-      rw [hm0, Int.cast_zero] at hm
+      -- `|r| = 1/2`
+      have hm : |val x - K| = 1 / 2 := by
+        obtain ⟨m, hm⟩ : ∃ m : ℤ, val x - K = m + 1 / 2 := ⟨n - K, by rw [hn]; push_cast; ring⟩
+        rw [hm] at hrb ⊢
+        obtain ⟨h1, h2⟩ := abs_le.1 hrb
+        have h3 : (-2 : ℝ) < m := by linarith only [h1]
+        have h4 : (m : ℝ) < 1 := by linarith only [h2]
+        have h3' : (-2 : ℤ) < m := by exact_mod_cast h3
+        have h4' : m < 1 := by exact_mod_cast h4
+        rcases (by omega : m = 0 ∨ m = -1) with e | e <;> rw [e] <;> norm_num [abs_of_neg, abs_of_pos]
+      rw [vr, hm, sub_self] at hz
       rcases hz with hz | ⟨h4', hz⟩
-      · rw [hz, hm]
+      · exact hz
       · exfalso
-        rw [hm, sub_zero] at hz
+        rw [sub_zero] at hz
         norm_num at hz h4'; linarith only [hz, h4']
     · exact hslow.2.1 x hx n hn
   · rw [hrun x, ite_eq_right (fast_nan hnf)]; exact hslow.2.2 x hnf

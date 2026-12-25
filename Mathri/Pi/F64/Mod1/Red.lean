@@ -5,8 +5,8 @@ nearest multiple of a step `2^e` (1, or 1/2 for `tanpi`), read off the sum with 
     kf = y + C;  k = kf - C;  t = x - k          C = 1.5·2^(52+e)
 
 `k = K·2^e`, `|y - k| ≤ 2^e/2`, and the low bits of `kf`'s word are those of `K` (`shift_spec`). For
-`y = x` with `|x| ≥ 2^-60` the difference is exact (`red_exact`). `cospi` takes `y = a - 1/2` and
-`t = (k + 1/2) - a` on `a = |x|`, exact but for `a < 1/4`, where it is within `2^-55` (`red_cos`).
+`y = x` with `|x| ≥ 2^-60` the difference is exact (`red_exact`). `cospi` takes `1/2 - |t|`, exact
+but for `|t| < 1/4`, where it is within `2^-55` (`half_sub`).
 The signs: `flipD y s` flips the sign of `y` by the sign word `s` (`flipD_spec`).
 -/
 module
@@ -17,7 +17,7 @@ import Mathri.F64.Bits
 import Mathri.F64.Near
 import Mathri.F64.Err
 import Mathri.F64.EndsZ
-import Mathri.F64.Next
+import Mathri.F64.Abs
 import Mathri.F64.FastSum
 import Mathri.F64.Exact
 
@@ -191,195 +191,64 @@ theorem half_val : Fin64 (f64w 0x3fe0000000000000) ∧ val (f64w 0x3fe0000000000
     of_decodes (by decide +kernel)
   refine ⟨h.1, h.2.trans (by norm_num)⟩
 
-/-- The program's `t` of `cospi`, on `a = |x|`. -/
-def tCos (a : Binary64) : Binary64 :=
-  (a - f64w 0x3fe0000000000000 + f64w (wShift false) - f64w (wShift false) +
-    f64w 0x3fe0000000000000) - a
-
 private theorem grid_half : OnGrid (1 / 2 : ℝ) := by
   have := onGrid_of_int 1 (-1) (by norm_num) (by norm_num); convert this using 1; norm_num
 
 private theorem grid_quarter : OnGrid (1 / 4 : ℝ) := by
   have := onGrid_of_int 1 (-2) (by norm_num) (by norm_num); convert this using 1; norm_num
 
-/-- `a - 1/2` is exact from `a = 1/4` on. -/
-private theorem sub_half_grid {a : ℝ} (ga : OnGrid a) (h : 1 / 4 ≤ a) (h43 : a < 2 ^ 43) : OnGrid (a - 1 / 2) := by
-  rcases le_or_gt a 1 with h1 | h1
-  · have := sterbenz ga grid_half (by linarith only [h1]) (by linarith only [h])
-    rw [← this]; exact onGrid_roundAt _
-  · obtain ⟨E, hE0, hE1, hE2⟩ : ∃ E : ℤ, 0 ≤ E ∧ (2 : ℝ) ^ E ≤ a ∧ a < 2 ^ (E + 1) := by
-      obtain ⟨E, h2, h3⟩ := exists_binade (show a ≠ 0 by linarith only [h1])
-      rw [abs_of_pos (by linarith only [h1])] at h2 h3
-      refine ⟨E, ?_, h2, h3⟩
-      by_contra hn; push Not at hn
-      have : (2 : ℝ) ^ (E + 1) ≤ 2 ^ (0 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by omega)
-      rw [zpow_zero] at this; linarith only [this, h3, h1]
-    have hE43 : E < 43 := by
-      have : (2 : ℝ) ^ E < 2 ^ (43 : ℤ) := hE1.trans_lt (by norm_num at h43 ⊢; exact h43)
-      exact (zpow_lt_zpow_iff_right₀ (by norm_num)).1 this
-    obtain ⟨n, hn⟩ := exists_int_of_le ga E (by rwa [abs_of_pos (by linarith only [h1])])
-    obtain ⟨j, hj⟩ : ∃ j : ℕ, (j : ℤ) = 51 - E := ⟨(51 - E).toNat, by omega⟩
-    have hp := two_zpow_pos (E - 52)
-    have e2 : (1 / 2 : ℝ) = ((2 ^ j : ℤ) : ℝ) * 2 ^ (E - 52) := by
-      push_cast; rw [← zpow_natCast, ← zpow_add₀ (by norm_num), hj, show 51 - E + (E - 52) = -1 by ring]
-      norm_num
-    have hn2 : (n : ℝ) < 2 ^ 53 := by
-      rw [hn, show E + 1 = 53 + (E - 52) by ring, zpow_add₀ (by norm_num)] at hE2
-      have := lt_of_mul_lt_mul_right hE2 hp.le
-      norm_num at this ⊢; exact this
-    have hj0 : (0 : ℝ) < ((2 ^ j : ℤ) : ℝ) := by positivity
-    have hnj : 0 < ((n - 2 ^ j : ℤ) : ℝ) := by
-      have : 0 < ((n - 2 ^ j : ℤ) : ℝ) * 2 ^ (E - 52) := by
-        push_cast at e2 ⊢; rw [sub_mul, ← e2, ← hn]; linarith only [h1]
-      exact pos_of_mul_pos_left this hp.le
-    have hb : |n - 2 ^ j| < 2 ^ 53 := by
-      have h3 : 0 < n - 2 ^ j := by exact_mod_cast hnj
-      have h4 : ((n - 2 ^ j : ℤ) : ℝ) < 2 ^ 53 := by
-        push_cast at hj0 ⊢; linarith only [hn2, hj0]
-      rw [abs_of_pos h3]; exact_mod_cast h4
-    have := onGrid_of_int (n - 2 ^ j) (E - 52) hb (by omega)
-    rwa [show ((n - 2 ^ j : ℤ) : ℝ) * 2 ^ (E - 52) = a - 1 / 2 by
-      push_cast at e2 ⊢; rw [sub_mul, ← e2, ← hn]] at this
-
-/-- **The reduction of `cospi`** on `a ≥ 0`: `t = K + 1/2 - a`, exact, or, for `a < 1/4`,
-within `2^-55`; and `|t| ≤ 1/2`. -/
-theorem red_cos {a : Binary64} (fa : Fin64 a) (h0 : 0 ≤ val a) (hhi : val a < 2 ^ 43) :
-    ∃ K : ℤ, (ExecFloat.Binary.toNatBits (a - f64w 0x3fe0000000000000 + f64w (wShift false)) : ℤ) % 4 =
-        K % 4 ∧ Fin64 (tCos a) ∧ |val (tCos a)| ≤ 1 / 2 ∧
-      (val (tCos a) = 0 ∨ (2 : ℝ) ^ (-112 : ℤ) ≤ |val (tCos a)|) ∧
-      (val (tCos a) = K + 1 / 2 - val a ∨
-        (1 / 4 ≤ |val (tCos a)| ∧ |val (tCos a) - (K + 1 / 2 - val a)| ≤ 2 ^ (-55 : ℤ))) := by
+/-- **The reduction of `cospi`**, from that of `sinpi`: `t = 1/2 - |r|` for `|r| ≤ 1/2`, exact, or,
+for `|r| < 1/4`, within `2^-55`; `0 ≤ t ≤ 1/2`, and 0 or at least `2^-54`. -/
+theorem half_sub {r : Binary64} (fr : Fin64 r) (h : |val r| ≤ 1 / 2) :
+    Fin64 (f64w 0x3fe0000000000000 - ExecFloat.Binary.abs r) ∧
+      |val (f64w 0x3fe0000000000000 - ExecFloat.Binary.abs r)| ≤ 1 / 2 ∧
+      (val (f64w 0x3fe0000000000000 - ExecFloat.Binary.abs r) = 0 ∨
+        (2 : ℝ) ^ (-112 : ℤ) ≤ |val (f64w 0x3fe0000000000000 - ExecFloat.Binary.abs r)|) ∧
+      (val (f64w 0x3fe0000000000000 - ExecFloat.Binary.abs r) = 1 / 2 - |val r| ∨
+        (1 / 4 ≤ |val (f64w 0x3fe0000000000000 - ExecFloat.Binary.abs r)| ∧
+          |val (f64w 0x3fe0000000000000 - ExecFloat.Binary.abs r) - (1 / 2 - |val r|)| ≤ 2 ^ (-55 : ℤ))) := by
   obtain ⟨fh, vh⟩ := half_val
-  set hf := f64w 0x3fe0000000000000 with hhf
-  have hz : |val a - val hf| ≤ 2 ^ 43 := by
-    rw [vh, abs_le]; constructor <;> linarith only [h0, hhi]
-  have fy : Fin64 (a - hf) := sub_fin fa fh (hz.trans (by norm_num))
-  have vy : val (a - hf) = Model.roundAt fmt (val a - 1 / 2) := by rw [sub_val fy, vh]
-  have hy : |val (a - hf)| ≤ 2 ^ 44 := by
-    have := round_err (val a - 1 / 2)
-    rw [← vy] at this
-    rw [vh] at hz
-    have h1 := abs_le_of_sub this
-    have h2 : u * |val a - 1 / 2| ≤ 1 / 4 :=
-      (mul_le_mul_of_nonneg_left hz (by positivity : (0 : ℝ) ≤ u)).trans (by norm_num)
-    have hη : η ≤ 1 / 4 := by norm_num
-    linarith only [h1, h2, hη, hz]
-  obtain ⟨K, hKb, hw, fk, vk, hK⟩ := shift_spec false fy hy
-  simp only [stepE, Bool.false_eq_true, ↓reduceIte, zpow_zero, mul_one] at vk hK
-  have ht : tCos a = (a - hf + f64w (wShift false) - f64w (wShift false) + hf) - a := rfl
-  set k := a - hf + f64w (wShift false) - f64w (wShift false)
-  have hKi := abs_le.1 hKb
-  have hKr : |(K : ℝ)| ≤ 2 ^ 46 := by rw [← Int.cast_abs]; exact_mod_cast hKb
-  have hKr' := abs_le.1 hKr
-  -- `c = K + 1/2`, exact
-  have gc : OnGrid ((K : ℝ) + 1 / 2) := by
-    have := onGrid_of_int (2 * K + 1) (-1) (by rw [abs_lt]; omega) (by norm_num)
-    convert this using 1; push_cast; norm_num; ring
-  have fc : Fin64 (k + hf) := add_fin fk fh (by
-    rw [vk, vh]
-    have : |(K : ℝ) + 1 / 2| ≤ 2 ^ 47 := by
-      rw [abs_le]; constructor <;> linarith only [hKr'.1, hKr'.2]
-    exact this.trans (by norm_num))
-  have vc : val (k + hf) = K + 1 / 2 := by
-    rw [add_exact fc (by rw [vk, vh]; exact gc), vk, vh]
-  have ft : Fin64 (tCos a) := by
-    rw [ht]; refine sub_fin fc fa ?_
-    rw [vc]
-    have : |(K : ℝ) + 1 / 2 - val a| ≤ 2 ^ 48 := by
-      rw [abs_le]; constructor <;> linarith only [hKr'.1, hKr'.2, h0, hhi]
-    exact this.trans (by norm_num)
-  set T := Model.roundAt fmt (val a - (K + 1 / 2)) with vt
-  have vT : val (tCos a) = -T := by
-    rw [ht] at ft ⊢
-    rw [sub_val ft, vc, vt, ← Model.roundAt_neg_nearest, neg_sub]
-  -- the statement on `T`
-  suffices h : |T| ≤ 1 / 2 ∧ (T = 0 ∨ (2 : ℝ) ^ (-112 : ℤ) ≤ |T|) ∧ (T = val a - (K + 1 / 2) ∨
-      (1 / 4 ≤ |T| ∧ |T - (val a - (K + 1 / 2))| ≤ 2 ^ (-55 : ℤ))) by
-    obtain ⟨h1, h2, h3⟩ := h
-    refine ⟨K, hw, ft, by rw [vT, abs_neg]; exact h1, by rw [vT, abs_neg, neg_eq_zero]; exact h2, ?_⟩
-    rw [vT, abs_neg]
-    refine h3.imp (fun h => by rw [h]; ring) (fun h => ⟨h.1, ?_⟩)
-    rw [show -T - ((K : ℝ) + 1 / 2 - val a) = -(T - (val a - (K + 1 / 2))) by ring, abs_neg]
-    exact h.2
-  have hKa := abs_le.1 hK
-  rcases lt_or_ge (val a) (1 / 4) with h4 | h4
-  · -- `a < 1/4`: `y ∈ [-1/2, -1/4]`, and `K` is 0 or -1
-    have hy1 : -(1 / 2) ≤ val (a - hf) := by
-      rw [vy]; exact rn_ge (onGrid_neg grid_half) (by linarith only [h0])
-    have hy2 : val (a - hf) ≤ -(1 / 4) := by
-      rw [vy]; exact rn_le (onGrid_neg grid_quarter) (by linarith only [h4])
-    have hKc : K = 0 ∨ K = -1 := by
-      have h3 : (-2 : ℝ) < K := by linarith only [hKa.1, hKa.2, hy1]
-      have h5 : (K : ℝ) < 1 := by linarith only [hKa.1, hKa.2, hy2]
-      have h3' : (-2 : ℤ) < K := by exact_mod_cast h3
-      have h5' : K < 1 := by exact_mod_cast h5
-      omega
-    have key : 1 / 4 ≤ |T| ∧ |T| ≤ 1 / 2 ∧
-        |T - (val a - (K + 1 / 2))| ≤ 2 ^ (-55 : ℤ) := by
-      rcases eq_or_lt_of_le h0 with ha0 | ha0
-      · -- `a = 0`
-        have hv : T = -(K + 1 / 2) := by
-          rw [vt, ← ha0, zero_sub, roundAt_of_onGrid (onGrid_neg gc)]
-        rw [hv, ← ha0]
-        refine ⟨?_, ?_, by rw [zero_sub, sub_self, abs_zero]; positivity⟩ <;>
-          rcases hKc with h | h <;> rw [h] <;> norm_num
-      have e1 : |val (a - hf) - (val a - 1 / 2)| ≤ 2 ^ (-55 : ℤ) := by
-        have := rnd_half (z := val a - 1 / 2) (-1) (by norm_num) (by
-          rw [abs_lt]; constructor <;> norm_num <;> linarith only [ha0, h4])
-        rw [← vy] at this; simpa using this
-      rcases hKc with h | h
-      · -- `K = 0`: `t = y`
-        have hv : T = val (a - hf) := by rw [vt, vy, h]; norm_num
-        rw [hv]
-        refine ⟨?_, ?_, by rw [h]; simpa using e1⟩
-        · rw [abs_of_nonpos (by linarith only [hy2])]; linarith only [hy2]
-        · rw [abs_of_nonpos (by linarith only [hy2])]; linarith only [hy1]
-      · -- `K = -1`: `y = -1/2`, so that `a ≤ 2^-55` and `t = 1/2`
-        rw [h] at hKa vt ⊢; push_cast at hKa vt ⊢
-        have hye : val (a - hf) = -(1 / 2) := by linarith only [hKa.2, hy1]
-        rw [hye] at e1
-        have ha2 := (abs_le.1 e1).1
-        have hv : T = 1 / 2 := by
-          rw [vt]
-          refine le_antisymm (rn_le_of_lt (E := -1) grid_half (by norm_num) ?_)
-            (rn_ge grid_half (by linarith only [ha0]))
-          norm_num at ha2 ⊢; linarith only [ha2]
-        rw [hv]
-        refine ⟨by norm_num [abs_le], by norm_num [abs_le], ?_⟩
-        rw [show (1 / 2 : ℝ) - (val a - (-1 + 1 / 2)) = -(1 / 2) - (val a - 1 / 2) - 0 by ring, sub_zero]
-        exact e1
-    exact ⟨key.2.1, .inr ((by norm_num : (2 : ℝ) ^ (-112 : ℤ) ≤ 1 / 4).trans key.1),
-      .inr ⟨key.1, key.2.2⟩⟩
-  · -- `a ≥ 1/4`: `y = a - 1/2`, and all is exact
-    have gy := sub_half_grid (onGrid_val fa) h4 hhi
-    have hye : val (a - hf) = val a - 1 / 2 := by rw [vy, roundAt_of_onGrid gy]
-    rw [hye] at hK
-    have hx60 : (2 : ℝ) ^ (-60 : ℤ) ≤ |val a| := by
-      rw [abs_of_nonneg h0]; exact le_trans (by norm_num) h4
-    -- `t` as a multiple of `2^-54`
-    obtain ⟨n, hn⟩ := exists_int_of_le (onGrid_val fa) (-2) (by
-      rw [abs_of_nonneg h0]; exact le_trans (by norm_num) h4)
-    have hm : val a - (K + 1 / 2) = ((n - K * 2 ^ 54 - 2 ^ 53 : ℤ) : ℝ) * 2 ^ (-54 : ℤ) := by
+  have fa := abs_fin fr
+  have va := val_abs fr
+  have ga : OnGrid |val r| := by rw [← va]; exact onGrid_val fa
+  have ha0 := abs_nonneg (val r)
+  have hz : |val (f64w 0x3fe0000000000000) - val (ExecFloat.Binary.abs r)| ≤ 1 / 2 := by
+    rw [vh, va, abs_le]; constructor <;> linarith only [h, ha0]
+  have ft : Fin64 (f64w 0x3fe0000000000000 - ExecFloat.Binary.abs r) := sub_fin fh fa (hz.trans (by norm_num))
+  have vt : val (f64w 0x3fe0000000000000 - ExecFloat.Binary.abs r) =
+      Model.roundAt fmt (1 / 2 - |val r|) := by rw [sub_val ft, vh, va]
+  refine ⟨ft, ?_⟩
+  rw [vt]
+  set a := |val r|
+  have h1 : 0 ≤ Model.roundAt fmt (1 / 2 - a) := rn_ge onGrid_zero (by linarith only [h])
+  have h2 : Model.roundAt fmt (1 / 2 - a) ≤ 1 / 2 := rn_le grid_half (by linarith only [ha0])
+  rw [abs_of_nonneg h1]
+  refine ⟨h2, ?_⟩
+  rcases le_or_gt (1 / 4) a with h4 | h4
+  · -- exact
+    have e : Model.roundAt fmt (1 / 2 - a) = 1 / 2 - a :=
+      sterbenz grid_half ga (by linarith only [h4]) (by linarith only [h])
+    rw [e]
+    refine ⟨?_, .inl rfl⟩
+    obtain ⟨n, hn⟩ := exists_int_of_le ga (-2) (by
+      rw [abs_of_nonneg ha0]; exact le_trans (by norm_num) h4)
+    have hm : 1 / 2 - a = ((2 ^ 53 - n : ℤ) : ℝ) * 2 ^ (-54 : ℤ) := by
       rw [hn]; push_cast; norm_num; ring
-    have hK' : |val a - (K + 1 / 2)| ≤ 1 / 2 := by
-      rw [show val a - ((K : ℝ) + 1 / 2) = val a - 1 / 2 - K by ring]; exact hK
-    set m := n - K * 2 ^ 54 - 2 ^ 53
-    have hp : (0 : ℝ) < 2 ^ (-54 : ℤ) := by positivity
-    have hm1 : |(m : ℝ)| ≤ 2 ^ 53 := by
-      rw [hm, abs_mul, abs_of_pos hp] at hK'
-      exact le_of_mul_le_mul_right (hK'.trans (by norm_num)) hp
-    have hm2 : |m| ≤ 2 ^ 53 := by rw [← Int.cast_abs] at hm1; exact_mod_cast hm1
-    have hv : T = val a - (K + 1 / 2) := by
-      rw [vt, hm, roundAt_of_onGrid (onGrid_of_int_le _ _ hm2 (by norm_num))]
-    refine ⟨hv ▸ hK', ?_, .inl hv⟩
-    rw [hv, hm]
-    by_cases hm0 : m = 0
-    · left; rw [hm0]; simp
+    by_cases h0 : (2 ^ 53 - n : ℤ) = 0
+    · left; rw [hm, h0]; simp
     · right
-      have : (1 : ℝ) ≤ |(m : ℝ)| := by exact_mod_cast Int.one_le_abs hm0
-      rw [abs_mul, abs_of_pos hp]
+      have k : (1 : ℝ) ≤ |((2 ^ 53 - n : ℤ) : ℝ)| := by exact_mod_cast Int.one_le_abs h0
+      have hp : (0 : ℝ) < 2 ^ (-54 : ℤ) := by positivity
+      rw [← abs_of_nonneg (show 0 ≤ 1 / 2 - a by linarith only [h]), hm, abs_mul, abs_of_pos hp]
       calc (2 : ℝ) ^ (-112 : ℤ) ≤ 1 * 2 ^ (-54 : ℤ) := by norm_num
-        _ ≤ _ := mul_le_mul_of_nonneg_right this hp.le
+        _ ≤ _ := mul_le_mul_of_nonneg_right k hp.le
+  · have h3 : 1 / 4 ≤ Model.roundAt fmt (1 / 2 - a) := rn_ge grid_quarter (by linarith only [h4])
+    refine ⟨.inr (le_trans (by norm_num) h3), .inr ⟨h3, ?_⟩⟩
+    rcases eq_or_lt_of_le ha0 with h0 | h0
+    · rw [← h0, sub_zero, roundAt_of_onGrid grid_half, sub_self, abs_zero]; positivity
+    · have := rnd_half (z := 1 / 2 - a) (-1) (by norm_num) (by
+        rw [abs_of_nonneg (by linarith only [h])]; norm_num; linarith only [h0])
+      simpa using this
 
 /-! ## Zeros -/
 
