@@ -18,8 +18,6 @@ public import Mathri.Log.F32.Inst
 public import Mathri.Log.F64.Inst
 public import Mathri.Log2.F64.P1.Gen
 public import Mathri.Log.F64.P1.Gen
-import Mathri.Exp2.F64.Inst
-public import Mathri.Exp.F64.Inst
 public import Mathri.Hypot.F64.CR.Gen
 public import Mathri.Asinh.F64.CR.NoFma
 public import Mathri.Sinh.F64.NoFma
@@ -74,22 +72,6 @@ def forLog2CR (_ : Mathri.Log2.CertifiedLog2CR) : Option Mathri.Log2.CertifiedLo
 and `log`'s head, then the accurate path. -/
 def forLogCR (_ : Mathri.Log.CertifiedLogCR) : Option Mathri.Log.CertifiedLogCR :=
   some Mathri.Log.F64.Inst.crNoFma
-
-/-- The binary64 `exp2_p0`'s variant: the table product without FMA. -/
-def forExp2P0 (_ : Mathri.Exp2.CertifiedExp2) : Option Mathri.Exp2.CertifiedExp2 :=
-  some Mathri.Exp2.F64.Inst.p0NoFma
-
-/-- The binary64 `exp2_cr`'s variant: the table product without FMA. -/
-def forExp2CR (_ : Mathri.Exp2.CertifiedExp2CR) : Option Mathri.Exp2.CertifiedExp2CR :=
-  some Mathri.Exp2.F64.Inst.crNoFma
-
-/-- The binary64 `exp_p0`'s variant: the reduction and the table product without FMA. -/
-def forExpP0 (_ : Mathri.Exp.CertifiedExp) : Option Mathri.Exp.CertifiedExp :=
-  some Mathri.Exp.F64.Inst.p0NoFma
-
-/-- The binary64 `exp_cr`'s variant: the reduction and the table product without FMA. -/
-def forExpCR (_ : Mathri.Exp.CertifiedExpCR) : Option Mathri.Exp.CertifiedExpCR :=
-  some Mathri.Exp.F64.Inst.crNoFma
 
 /-- The correctly rounded binary64 `hypot`'s variant: the errors of the squares by Dekker's
 square. -/
