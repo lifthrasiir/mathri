@@ -1,7 +1,6 @@
 /-
-The cell of the binary32 `erf` tiers (`Mathri.Erf.pnIdx`): for a finite `a ≥ 0` below `0x1.f64p1`,
-`j = ⌊8a + 1/2⌋` (`0` below `1/16`) is at most `31`, within `1/16` of `a` and `a - j/8` is a grid
-point (so the subtraction is exact).
+The cell of `Mathri.Erf.pnIdx`: for a finite `a ≥ 0` below `2^13`, `j = ⌊8a + 1/2⌋` (`0` below `1/16`) has `j/8` within
+`1/16` of `a`, and `a - j/8` is a grid point (so the subtraction is exact).
 -/
 module
 
@@ -165,27 +164,5 @@ theorem pnIdx_cell {a : Binary32} (ha : Fin32 a) (ax : BitVec 32)
     refine ⟨hr, ?_, fun _ => ⟨_, hint, hd⟩⟩
     rw [hd]
     exact onGrid_of_int _ _ hint (by omega)
-
-/-- **The cell**: for a finite `a`, `0 ≤ a < 0x1.f64p1`, `j < 32`, `|a - j/8| ≤ 1/16` and the
-difference is a grid point. -/
-theorem pnIdx_spec {a : Binary32} (ha : Fin32 a) (ax : BitVec 32)
-    (hax : ax.toNat = ExecFloat.Binary.toNatBits a)
-    (hlt : ExecFloat.Binary.toNatBits a < wBig) :
-    (pnIdx ax).toNat < 32 ∧ |val a - ((pnIdx ax).toNat : ℝ) / 8| ≤ 1 / 16 ∧
-      OnGrid (val a - ((pnIdx ax).toNat : ℝ) / 8) := by
-  have hw31 : ExecFloat.Binary.toNatBits a < 2 ^ 31 := by unfold wBig at hlt; omega
-  obtain ⟨hr, hg, -⟩ := pnIdx_cell ha ax hax hw31 (by unfold wBig at hlt; omega)
-  refine ⟨?_, hr, hg⟩
-  have hbig : |val a| < 2009 / 512 := by
-    have hc := word_cmp32 ha (c := wBig) (by unfold wBig; norm_num)
-    have hv' : wordAbs32 wBig = 2009 / 512 := by unfold wordAbs32 wBig; norm_num
-    rw [hv'] at hc
-    exact hc.1 (by rw [Nat.mod_eq_of_lt hw31]; exact hlt)
-  have hpos : 0 ≤ val a := (val_word_sign a ha).1 hw31
-  rw [abs_of_nonneg hpos] at hbig
-  have : ((pnIdx ax).toNat : ℝ) < 32 := by
-    have := (abs_le.1 hr).1
-    linarith only [this, hbig]
-  exact_mod_cast this
 
 end Mathri.Erf
