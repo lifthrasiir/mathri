@@ -29,7 +29,7 @@ set_option exponentiation.threshold 2000
 
 /-- **The error on real numbers**: `x ≈ h + v·T`, `T ≈ piQ·P(v)`, `k + h ≈ 1/π`, `v ≈ z²`,
 `z + z³·P(z²) ≈ arcsin z`. -/
-private theorem arc_poly {x k h v T Pv PZ z ω EP ND EH ε : ℝ} (z0 : 0 < z) (z1 : z ≤ 1 / 2)
+theorem arc_poly {x k h v T Pv PZ z ω EP ND EH ε : ℝ} (z0 : 0 < z) (z1 : z ≤ 1 / 2)
     (v0 : 0 ≤ v) (v1 : v ≤ 1 / 4) (hω : 0 ≤ ω) (hv : |v - z * z| ≤ ω * (1 / 2 ^ 55 + 1 / 2 ^ 200))
     (he : |x - (h + v * T)| ≤ EP) (hn : |T - piQ * Pv| ≤ ND)
     (hL : |v * Pv - z * z * PZ| ≤ 1 / 4 * |v - z * z|) (hP : |PZ| ≤ 1 / 5)
@@ -63,7 +63,7 @@ private theorem arc_poly {x k h v T Pv PZ z ω EP ND EH ε : ℝ} (z0 : 0 < z) (
 section P0
 open Mathri.Atanpi.F64.P0 Mathri.Atan.F64.P0.SqData
 
-private theorem sq_lip4 {x y : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1 / 4) (hy0 : 0 ≤ y) (hy1 : y ≤ 1 / 4) :
+theorem sq_lip4 {x y : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1 / 4) (hy0 : 0 ≤ y) (hy1 : y ≤ 1 / 4) :
     |x * hb sqP x - y * hb sqP y| ≤ 1 / 4 * |x - y| := by
   have h := hb_lip (0 :: sqP) (b := 1 / 4) hx0 (by norm_num; exact hx1) hy0 (by norm_num; exact hy1)
   have : hbLip (0 :: sqP) (1 / 4) ≤ 1 / 4 := by decide +kernel

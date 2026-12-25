@@ -160,17 +160,17 @@ private theorem near_hi {a : Binary64} (fa : Fin64 a) (h0 : 1 / 2 ≤ val a) (h1
   · rw [ew]; linarith only [h0]
 
 section
-variable {ker : ArcKer} {δ0 δ1 ρ : ℝ} (hk : ArcKerOK ker δ0 δ1 ρ) {p : ℤ} (hf : ArcFin δ0 δ1 ρ p)
+variable {ker : ArcKer} {ν δ0 δ1 ρ : ℝ} (hk : ArcKerOKv ν ker δ0 δ1 ρ) {p : ℤ} (hf : ArcFin δ0 δ1 ρ p)
 include hk hf
 
 /-- The arms with `C = 0`: `|M| ≤ 3.142·f`. -/
 private theorem arm_rel {w m ml C : Binary64} {z ω M f : ℝ} (hδ0 : 0 ≤ δ0) (hδ1 : 0 ≤ δ1)
     (hw : ArcNear w z ω) (fm : Fin64 m) (fml : Fin64 ml) (fC : Fin64 C) (hM1 : |M| ≤ 1)
-    (hm : |val m + val ml - M| ≤ |M| / 2 ^ 100 + 1 / 2 ^ 190)
-    (hml : |val ml| ≤ |M| * (1001 / 1000 / 2 ^ 53) + 1 / 2 ^ 190) (vC : val C = 0)
+    (hm : |val m + val ml - M| ≤ |M| * ν + 1 / 2 ^ 190)
+    (hml : |val ml| ≤ |M| * (1001 / 1000 / 2 ^ 53) + 1 / 2 ^ 190) (hm0 : 1 / 2 ^ 60 ≤ |val m|) (vC : val C = 0)
     (hfe : M * arcS z = f) (h0 : 1 / 2 ^ 84 ≤ f) (h1 : f ≤ 1) (hMf : |M| ≤ 3142 / 1000 * f) :
     Fin64 (ker w m ml C) ∧ |val (ker w m ml C) - f| ≤ 2 ^ p * ulp f := by
-  obtain ⟨fy, v, vy, hv⟩ := hk w m ml C z ω M hw fm fml fC hM1 hm hml (Or.inl vC)
+  obtain ⟨fy, v, vy, hv⟩ := hk w m ml C z ω M hw fm fml fC hM1 hm hml hm0 (Or.inl vC)
   refine ⟨fy, ?_⟩
   rw [vy]
   refine hf v f h0 h1 (Or.inr ?_)
@@ -185,12 +185,13 @@ private theorem arm_rel {w m ml C : Binary64} {z ω M f : ℝ} (hδ0 : 0 ≤ δ0
 /-- The arms with `C ≥ 1/2`: `f ≥ 1/6`. -/
 private theorem arm_abs {w m ml C : Binary64} {z ω M f : ℝ}
     (hw : ArcNear w z ω) (fm : Fin64 m) (fml : Fin64 ml) (fC : Fin64 C) (hM1 : |M| ≤ 1)
-    (hm : |val m + val ml - M| ≤ |M| / 2 ^ 100 + 1 / 2 ^ 190)
-    (hml : |val ml| ≤ |M| * (1001 / 1000 / 2 ^ 53) + 1 / 2 ^ 190) (hC : 1 / 2 ≤ val C ∧ val C ≤ 1)
+    (hm : |val m + val ml - M| ≤ |M| * ν + 1 / 2 ^ 190)
+    (hml : |val ml| ≤ |M| * (1001 / 1000 / 2 ^ 53) + 1 / 2 ^ 190) (hm0 : 1 / 2 ^ 60 ≤ |val m|)
+    (hC : 1 / 2 ≤ val C ∧ val C ≤ 1)
     (hfe : val C + M * arcS z = f) (h0 : 1 / 6 ≤ f) (h1 : f ≤ 1)
     (hM : |M| * (δ0 + ω * δ1) ≤ δ0) :
     Fin64 (ker w m ml C) ∧ |val (ker w m ml C) - f| ≤ 2 ^ p * ulp f := by
-  obtain ⟨fy, v, vy, hv⟩ := hk w m ml C z ω M hw fm fml fC hM1 hm hml (Or.inr hC)
+  obtain ⟨fy, v, vy, hv⟩ := hk w m ml C z ω M hw fm fml fC hM1 hm hml hm0 (Or.inr hC)
   refine ⟨fy, ?_⟩
   rw [vy]
   refine hf v f (by linarith only [h0]) h1 (Or.inl ⟨h0, ?_⟩)
@@ -199,28 +200,49 @@ private theorem arm_abs {w m ml C : Binary64} {z ω M f : ℝ}
 
 end
 
+/-- What the programs need of the correction `mlF a` of the square root `rkM a`. -/
+def SqOK (mlF : Binary64 → Binary64) (ν : ℝ) : Prop :=
+  ∀ a : Binary64, Fin64 a → 1 / 2 ≤ val a → val a < 1 →
+    Fin64 (rkM a) ∧ Fin64 (mlF a) ∧
+      |val (rkM a) + val (mlF a) - √(2 * (1 - val a))| ≤ √(2 * (1 - val a)) * ν + 1 / 2 ^ 190 ∧
+      |val (mlF a)| ≤ √(2 * (1 - val a)) * (1001 / 1000 / 2 ^ 53) + 1 / 2 ^ 190
+
+theorem sqOK_fma : SqOK rkMl (1 / 2 ^ 100) := by
+  intro a fa h0 h1
+  obtain ⟨g1, g2, -, g4, g5⟩ := rr_sqrt fa h0 h1
+  exact ⟨g1, g2, by rw [mul_one_div]; exact g4, g5⟩
+
 /-- The square root and its correction against `M = ±2z`. -/
-private theorem sqrt_M {a : Binary64} (fa : Fin64 a) (h0 : 1 / 2 ≤ val a) (h1 : val a < 1) {σ : ℝ}
-    (hσ : |σ| = 1) {m ml : Binary64} (vm : val m = σ * val (rkM a)) (vl : val ml = σ * val (rkMl a)) :
+private theorem sqrt_M {mlF : Binary64 → Binary64} {ν : ℝ} (hq : SqOK mlF ν) (hν : ν ≤ 1 / 2 ^ 20) {a : Binary64} (fa : Fin64 a) (h0 : 1 / 2 ≤ val a) (h1 : val a < 1) {σ : ℝ}
+    (hσ : |σ| = 1) {m ml : Binary64} (vm : val m = σ * val (rkM a)) (vl : val ml = σ * val (mlF a)) :
     |σ * (2 * √((1 - val a) / 2))| ≤ 1 ∧
       |val m + val ml - σ * (2 * √((1 - val a) / 2))| ≤
-        |σ * (2 * √((1 - val a) / 2))| / 2 ^ 100 + 1 / 2 ^ 190 ∧
-      |val ml| ≤ |σ * (2 * √((1 - val a) / 2))| * (1001 / 1000 / 2 ^ 53) + 1 / 2 ^ 190 := by
+        |σ * (2 * √((1 - val a) / 2))| * ν + 1 / 2 ^ 190 ∧
+      |val ml| ≤ |σ * (2 * √((1 - val a) / 2))| * (1001 / 1000 / 2 ^ 53) + 1 / 2 ^ 190 ∧
+      1 / 2 ^ 60 ≤ |val m| := by
   obtain ⟨z0, z1, -, z2⟩ := arc_hi_z h0 h1
-  obtain ⟨-, -, -, g4, g5⟩ := rr_sqrt fa h0 h1
+  obtain ⟨-, -, g4, g5⟩ := hq a fa h0 h1
   rw [z2] at g4 g5
   have e : |σ * (2 * √((1 - val a) / 2))| = 2 * √((1 - val a) / 2) := by
     rw [abs_mul, hσ, one_mul, abs_of_pos (by linarith only [z0])]
   rw [e, vm, vl]
-  refine ⟨by linarith only [z1], ?_, ?_⟩
-  · rw [show σ * val (rkM a) + σ * val (rkMl a) - σ * (2 * √((1 - val a) / 2)) =
-      σ * (val (rkM a) + val (rkMl a) - 2 * √((1 - val a) / 2)) by ring, abs_mul, hσ, one_mul]
+  refine ⟨by linarith only [z1], ?_, ?_, ?_⟩
+  · rw [show σ * val (rkM a) + σ * val (mlF a) - σ * (2 * √((1 - val a) / 2)) =
+      σ * (val (rkM a) + val (mlF a) - 2 * √((1 - val a) / 2)) by ring, abs_mul, hσ, one_mul]
     exact g4
   · rw [abs_mul, hσ, one_mul]; exact g5
+  · rw [abs_mul, hσ, one_mul]
+    obtain ⟨-, -, h54⟩ := sq_wB fa h0 h1
+    have hzl : 1 / 2 ^ 27 ≤ √((1 - val a) / 2) := Real.le_sqrt_of_sq_le (le_trans (by norm_num) h54)
+    have k1 := (abs_le.1 g4).1
+    have k2 := (abs_le.1 g5).2
+    have k3 := mul_le_mul_of_nonneg_left hν (show 0 ≤ 2 * √((1 - val a) / 2) by linarith only [z0])
+    refine le_trans ?_ (le_abs_self _)
+    linarith only [k1, k2, k3, hzl]
 
 /-- `m = ±a`, without a correction. -/
-private theorem lo_M (m : Binary64) :
-    |val m + val (d64 wZero64) - val m| ≤ |val m| / 2 ^ 100 + 1 / 2 ^ 190 ∧
+private theorem lo_M {ν : ℝ} (hν : 0 ≤ ν) (m : Binary64) :
+    |val m + val (d64 wZero64) - val m| ≤ |val m| * ν + 1 / 2 ^ 190 ∧
       |val (d64 wZero64)| ≤ |val m| * (1001 / 1000 / 2 ^ 53) + 1 / 2 ^ 190 := by
   rw [sp64_zero64.2, add_zero, sub_self, abs_zero]
   constructor <;> positivity
@@ -233,9 +255,10 @@ theorem arc_nonneg {z : ℝ} (h0 : 0 ≤ z) : 0 ≤ Real.arcsin z / Real.pi :=
   div_nonneg (Real.arcsin_nonneg.2 h0) Real.pi_pos.le
 
 /-- **`asinpi`** around a kernel, on `2^-26 ≤ a < 1`. -/
-theorem asinpiArc_ok {ker : ArcKer} {δ0 δ1 ρ : ℝ} (hk : ArcKerOK ker δ0 δ1 ρ) {p : ℤ}
+theorem asinpiArcW_ok {mlF : Binary64 → Binary64} {ν : ℝ} (hq : SqOK mlF ν) (hν0 : 0 ≤ ν)
+    (hν : ν ≤ 1 / 2 ^ 20) {ker : ArcKer} {δ0 δ1 ρ : ℝ} (hk : ArcKerOKv ν ker δ0 δ1 ρ) {p : ℤ}
     (hf : ArcFin δ0 δ1 ρ p) (hδ0 : 0 ≤ δ0) (hδ1 : 0 ≤ δ1) :
-    QuickCoreOK asinpiR 0x3e50000000000000#64 0x01a0000000000000#64 (asinpiArc ker) p := by
+    QuickCoreOK asinpiR 0x3e50000000000000#64 0x01a0000000000000#64 (asinpiArcW mlF ker) p := by
   intro a w fa ta h0 h1 va
   have h0' : 0x3e50000000000000 ≤ w := h0
   have h1' : w < 0x3ff0000000000000 := h1
@@ -245,14 +268,15 @@ theorem asinpiArc_ok {ker : ArcKer} {δ0 δ1 ρ : ℝ} (hk : ArcKerOK ker δ0 δ
   have hap : 0 < val a := lt_of_lt_of_le (by positivity) ha0
   obtain ⟨fz, vz⟩ := sp64_zero64
   obtain ⟨fh, vh⟩ := sq_half
-  unfold asinpiArc
+  unfold asinpiArcW
   by_cases hlo : val a < 1 / 2
   · rw [(arc_lo_iff fa).2 hlo]
     simp only [↓reduceIte]
     have hm1 : |val a| ≤ 1 := by rw [abs_of_pos hap]; exact ha1.le
-    obtain ⟨m1, m2⟩ := lo_M a
+    obtain ⟨m1, m2⟩ := lo_M hν0 a
     have hl := arc_le_arc hap.le ha1.le
-    refine arm_rel hk hf hδ0 hδ1 (near_lo fa hap hlo) fa fz fz hm1 m1 m2 vz (f := asinpiR (val a)) ?_
+    refine arm_rel hk hf hδ0 hδ1 (near_lo fa hap hlo) fa fz fz hm1 m1 m2
+      (by rw [abs_of_pos hap]; linarith only [ha0]) vz (f := asinpiR (val a)) ?_
       ?_ ?_ (by rw [abs_of_pos hap]; exact hl)
     · have := mul_arcS (c := 1) hap; rw [one_mul, one_mul] at this; exact this
     · change _ ≤ Real.arcsin (val a) / Real.pi; linarith only [hl, ha0]
@@ -261,10 +285,10 @@ theorem asinpiArc_ok {ker : ArcKer} {δ0 δ1 ρ : ℝ} (hk : ArcKerOK ker δ0 δ
     have hf' : rkLo a = false := Bool.eq_false_iff.2 fun h => hlo ((arc_lo_iff fa).1 h)
     rw [hf']
     simp only [Bool.false_eq_true, ↓reduceIte]
-    obtain ⟨g1, g2, -, -, -⟩ := rr_sqrt fa h12 ha1
+    obtain ⟨g1, g2, -, -⟩ := hq a fa h12 ha1
     obtain ⟨z0, z1, -, -⟩ := arc_hi_z h12 ha1
-    obtain ⟨M1, M2, M3⟩ := sqrt_M fa h12 ha1 (σ := -1) (by norm_num)
-      (m := -rkM a) (ml := -rkMl a) (by rw [val_neg g1]; ring) (by rw [val_neg g2]; ring)
+    obtain ⟨M1, M2, M3, M4⟩ := sqrt_M hq hν fa h12 ha1 (σ := -1) (by norm_num)
+      (m := -rkM a) (ml := -mlF a) (by rw [val_neg g1]; ring) (by rw [val_neg g2]; ring)
     have t := arc_third z1
     have t0 := arc_nonneg z0.le
     have e : val (d64 wHalf64) + -1 * (2 * √((1 - val a) / 2)) * arcS √((1 - val a) / 2) =
@@ -276,16 +300,23 @@ theorem asinpiArc_ok {ker : ArcKer} {δ0 δ1 ρ : ℝ} (hk : ArcKerOK ker δ0 δ
       ring
     have ef : asinpiR (val a) = 1 / 2 - 2 * (Real.arcsin √((1 - val a) / 2) / Real.pi) := by
       unfold asinpiR; rw [sq_halve h12 ha1.le]; field_simp
-    refine arm_abs hk hf (near_hi fa h12 ha1) (neg_fin g1) (neg_fin g2) fh M1 M2 M3
+    refine arm_abs hk hf (near_hi fa h12 ha1) (neg_fin g1) (neg_fin g2) fh M1 M2 M3 M4
       (by rw [show val (d64 wHalf64) = 1 / 2 from vh]; norm_num) e (by rw [ef]; linarith only [t])
       (by rw [ef]; linarith only [t0]) ?_
     rw [zero_mul, add_zero]
     exact mul_le_of_le_one_left hδ0 M1
 
+/-- `asinpiArcW_ok` for the correction with FMA. -/
+theorem asinpiArc_ok {ker : ArcKer} {δ0 δ1 ρ : ℝ} (hk : ArcKerOK ker δ0 δ1 ρ) {p : ℤ}
+    (hf : ArcFin δ0 δ1 ρ p) (hδ0 : 0 ≤ δ0) (hδ1 : 0 ≤ δ1) :
+    QuickCoreOK asinpiR 0x3e50000000000000#64 0x01a0000000000000#64 (asinpiArc ker) p :=
+  asinpiArcW_ok sqOK_fma (by positivity) (by norm_num) hk hf hδ0 hδ1
+
 /-- **`acospi`** around a kernel on `2^-55 ≤ |x| < 1`. -/
-theorem quickAcospi_spec {ker : ArcKer} {δ0 δ1 ρ : ℝ} (hk : ArcKerOK ker δ0 δ1 ρ) {p : ℤ}
+theorem quickAcospiW_spec {mlF : Binary64 → Binary64} {ν : ℝ} (hq : SqOK mlF ν) (hν0 : 0 ≤ ν)
+    (hν : ν ≤ 1 / 2 ^ 20) {ker : ArcKer} {δ0 δ1 ρ : ℝ} (hk : ArcKerOKv ν ker δ0 δ1 ρ) {p : ℤ}
     (hf : ArcFin δ0 δ1 ρ p) (hδ0 : 0 ≤ δ0) (hδ1 : 0 ≤ δ1) (h10 : δ1 ≤ δ0) (hp0 : 0 ≤ p) :
-    AcospiSpec64 (quickAcospiF (acospiArc ker) (acp64F true)) p := by
+    AcospiSpec64 (quickAcospiF (acospiArcW mlF ker) (acp64F true)) p := by
   have hr : AcospiSpec64 (acp64F true) p := acospiSpec64_mono hp0 acp64F_faithful
   have hin : ∀ x : Binary64, (absW x - 0x3c80000000000000#64).toNat < (0x0370000000000000#64).toNat ↔
       0x3c80000000000000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 ∧
@@ -316,12 +347,12 @@ theorem quickAcospi_spec {ker : ArcKer} {δ0 δ1 ρ : ℝ} (hk : ArcKerOK ker δ
   obtain ⟨fh, vh⟩ := sq_half
   obtain ⟨fo, vo⟩ := wOne64_spec
   have hh : val (d64 wHalf64) = 1 / 2 := vh
-  unfold acospiArc
+  unfold acospiArcW
   by_cases hlo : val a < 1 / 2
   · rw [(arc_lo_iff fa).2 hlo]
     simp only [↓reduceIte]
     have em : |val (-x)| = val a := by rw [val_neg hx, abs_neg, hxa]
-    obtain ⟨m1, m2⟩ := lo_M (-x)
+    obtain ⟨m1, m2⟩ := lo_M hν0 (-x)
     have t := arc_third hlo.le
     have t0 := arc_nonneg hap.le
     have hodd : val (-x) * arcS (val a) = -(Real.arcsin (val x) / Real.pi) := by
@@ -345,6 +376,7 @@ theorem quickAcospi_spec {ker : ArcKer} {δ0 δ1 ρ : ℝ} (hk : ArcKerOK ker δ
           abs_of_nonneg t0]; exact t
     have hb' := abs_le.1 hb
     refine arm_abs hk hf (near_lo fa hap hlo) (neg_fin hx) fz fh (by rw [em]; exact ha1.le) m1 m2
+      (by rw [em]; linarith only [ha0])
       (by rw [hh]; norm_num) e (by rw [← e, hodd, hh]; linarith only [hb'.2])
       (by rw [← e, hodd, hh]; linarith only [hb'.1]) ?_
     rw [em, one_mul]
@@ -355,7 +387,7 @@ theorem quickAcospi_spec {ker : ArcKer} {δ0 δ1 ρ : ℝ} (hk : ArcKerOK ker δ
   have hf' : rkLo a = false := Bool.eq_false_iff.2 fun h => hlo ((arc_lo_iff fa).1 h)
   rw [hf']
   simp only [Bool.false_eq_true, ↓reduceIte]
-  obtain ⟨g1, g2, -, -, -⟩ := rr_sqrt fa h12 ha1
+  obtain ⟨g1, g2, -, -⟩ := hq a fa h12 ha1
   obtain ⟨z0, z1, zz, -⟩ := arc_hi_z h12 ha1
   have t := arc_third z1
   have t0 := arc_nonneg z0.le
@@ -365,13 +397,13 @@ theorem quickAcospi_spec {ker : ArcKer} {δ0 δ1 ρ : ℝ} (hk : ArcKerOK ker δ
   · rw [hneg.2 hs]
     simp only [↓reduceIte]
     have hxv : val x = -val a := by rw [abs_of_neg hs] at hxa; linarith only [hxa]
-    obtain ⟨M1, M2, M3⟩ := sqrt_M fa h12 ha1 (σ := -1) (by norm_num)
-      (m := -rkM a) (ml := -rkMl a) (by rw [val_neg g1]; ring) (by rw [val_neg g2]; ring)
+    obtain ⟨M1, M2, M3, M4⟩ := sqrt_M hq hν fa h12 ha1 (σ := -1) (by norm_num)
+      (m := -rkM a) (ml := -mlF a) (by rw [val_neg g1]; ring) (by rw [val_neg g2]; ring)
     have ef : acospiR (val x) = 1 - 2 * (Real.arcsin √((1 - val a) / 2) / Real.pi) := by
       unfold acospiR
       rw [hxv, Real.arccos_neg, Real.arccos_eq_pi_div_two_sub_arcsin, sq_halve h12 ha1.le]
       field_simp; ring
-    refine arm_abs hk hf (near_hi fa h12 ha1) (neg_fin g1) (neg_fin g2) fo M1 M2 M3
+    refine arm_abs hk hf (near_hi fa h12 ha1) (neg_fin g1) (neg_fin g2) fo M1 M2 M3 M4
       (by rw [vo]; norm_num) (f := acospiR (val x)) ?_ (by rw [ef]; linarith only [t])
       (by rw [ef]; linarith only [t0]) ?_
     · rw [show -1 * (2 * √((1 - val a) / 2)) = -2 * √((1 - val a) / 2) by ring, mul_arcS z0, vo, ef]
@@ -380,8 +412,8 @@ theorem quickAcospi_spec {ker : ArcKer} {δ0 δ1 ρ : ℝ} (hk : ArcKerOK ker δ
   · rw [Bool.eq_false_iff.2 fun h => hs (hneg.1 h)]
     simp only [Bool.false_eq_true, ↓reduceIte]
     have hxv : val x = val a := by rw [abs_of_nonneg (not_lt.1 hs)] at hxa; exact hxa
-    obtain ⟨M1, M2, M3⟩ := sqrt_M fa h12 ha1 (σ := 1) (by norm_num)
-      (m := rkM a) (ml := rkMl a) (one_mul _).symm (one_mul _).symm
+    obtain ⟨M1, M2, M3, M4⟩ := sqrt_M hq hν fa h12 ha1 (σ := 1) (by norm_num)
+      (m := rkM a) (ml := mlF a) (one_mul _).symm (one_mul _).symm
     have ef : acospiR (val x) = 2 * (Real.arcsin √((1 - val a) / 2) / Real.pi) := by
       unfold acospiR
       rw [hxv, Real.arccos_eq_pi_div_two_sub_arcsin, sq_halve h12 ha1.le]
@@ -390,9 +422,15 @@ theorem quickAcospi_spec {ker : ArcKer} {δ0 δ1 ρ : ℝ} (hk : ArcKerOK ker δ
     have hzl : 1 / 2 ^ 27 ≤ √((1 - val a) / 2) :=
       Real.le_sqrt_of_sq_le (le_trans (by norm_num) h54)
     have hl := arc_le_arc z0.le (by linarith only [z1])
-    refine arm_rel hk hf hδ0 hδ1 (near_hi fa h12 ha1) g1 g2 fz M1 M2 M3 vz (f := acospiR (val x)) ?_
+    refine arm_rel hk hf hδ0 hδ1 (near_hi fa h12 ha1) g1 g2 fz M1 M2 M3 M4 vz (f := acospiR (val x)) ?_
       (by rw [ef]; linarith only [hl, hzl]) (by rw [ef]; linarith only [t]) ?_
     · rw [one_mul, mul_arcS z0, ef]
     · rw [one_mul, abs_of_pos (by linarith only [z0]), ef]; linarith only [hl]
+
+/-- `quickAcospiW_spec` for the correction with FMA. -/
+theorem quickAcospi_spec {ker : ArcKer} {δ0 δ1 ρ : ℝ} (hk : ArcKerOK ker δ0 δ1 ρ) {p : ℤ}
+    (hf : ArcFin δ0 δ1 ρ p) (hδ0 : 0 ≤ δ0) (hδ1 : 0 ≤ δ1) (h10 : δ1 ≤ δ0) (hp0 : 0 ≤ p) :
+    AcospiSpec64 (quickAcospiF (acospiArc ker) (acp64F true)) p :=
+  quickAcospiW_spec sqOK_fma (by positivity) (by norm_num) hk hf hδ0 hδ1 h10 hp0
 
 end Mathri.Atanpi
