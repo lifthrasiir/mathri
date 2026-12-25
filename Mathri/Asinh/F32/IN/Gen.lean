@@ -27,9 +27,6 @@ private theorem not_fin_nan {x : Binary32} (h : ExecFloat.Binary.isNaN x = true)
     (x := ExecFloat.Binary.toModel x) h
   exact Bool.false_ne_true (this.symm.trans hf)
 
-/-- `g` as the program of the other modes, a call. -/
-def rest (g : Fn1I) (cold : String) : Fn1I := ⟨cold, g.cold cold (v# 0)⟩
-
 /-! ## `asinhf_in` -/
 
 /-- The program in round-to-nearest-even. -/
@@ -46,10 +43,10 @@ theorem asinhRn_spec : AsinhSpec32In asinhRn.run := by
   · rw [e x fun h => h.2 h0]; exact h5 x hx h0
 
 /-- The program. -/
-def asinhFn : Fn1I := F32.dualInFn "mathri_asinhf_in" asinhRn (rest Inst.asinhFn "asinhf_in_full")
+def asinhFn : Fn1I := F32.dualInFn "mathri_asinhf_in" asinhRn Inst.asinhFn
 
 theorem asinhf_spec (m : Mode) : AsinhSpec32In (asinhFn.runM m) :=
-  F32.dualInFn_spec (g := rest Inst.asinhFn "asinhf_in_full") _ _ asinhRn_spec (fun m _ => Inst.asinhf_spec m) m
+  F32.dualInFn_spec _ _ asinhRn_spec (fun m _ => Inst.asinhf_spec m) m
 
 /-- The enclosure of `arsinh x`. -/
 def asinhf_in : CertifiedAsinhfIn where
@@ -83,10 +80,10 @@ theorem acoshRn_spec : AcoshSpec32In acoshRn.run := by
   rw [e x fun h => hx ⟨h.1, h.2.le⟩]; exact h3 x hx hi
 
 /-- The program. -/
-def acoshFn : Fn1I := F32.dualInFn "mathri_acoshf_in" acoshRn (rest Inst.acoshFn "acoshf_in_full")
+def acoshFn : Fn1I := F32.dualInFn "mathri_acoshf_in" acoshRn Inst.acoshFn
 
 theorem acoshf_spec (m : Mode) : AcoshSpec32In (acoshFn.runM m) :=
-  F32.dualInFn_spec (g := rest Inst.acoshFn "acoshf_in_full") _ _ acoshRn_spec (fun m _ => Inst.acoshf_spec m) m
+  F32.dualInFn_spec _ _ acoshRn_spec (fun m _ => Inst.acoshf_spec m) m
 
 /-- The enclosure of `arcosh x`. -/
 def acoshf_in : CertifiedAcoshfIn where
@@ -129,10 +126,10 @@ theorem atanhRn_spec : AtanhSpec32In atanhRn.run := by
   · rw [e x fun h => h.2.2 h0]; exact h5 x hx h0
 
 /-- The program. -/
-def atanhFn : Fn1I := F32.dualInFn "mathri_atanhf_in" atanhRn (rest Inst.atanhFn "atanhf_in_full")
+def atanhFn : Fn1I := F32.dualInFn "mathri_atanhf_in" atanhRn Inst.atanhFn
 
 theorem atanhf_spec (m : Mode) : AtanhSpec32In (atanhFn.runM m) :=
-  F32.dualInFn_spec (g := rest Inst.atanhFn "atanhf_in_full") _ _ atanhRn_spec (fun m _ => Inst.atanhf_spec m) m
+  F32.dualInFn_spec _ _ atanhRn_spec (fun m _ => Inst.atanhf_spec m) m
 
 /-- The enclosure of `artanh x`. -/
 def atanhf_in : CertifiedAtanhfIn where
