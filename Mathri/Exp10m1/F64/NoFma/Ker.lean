@@ -1,7 +1,7 @@
 /-
 The kernel without FMA of the fast paths of the binary64 `exp10m1`: the reduction of `exp10`'s `pN`
 tiers (`Mathri.Exp10.pnTn_lin`), `y = r·RN(log 10)`, and `Mathri.Expm1.kerNQF`. `t + t·q` is within
-`4.13·2^-63·t` of `10^x` for `|x| < 18` (`kerN10_ok`). No axiom.
+`4.13·2^-63·t` of `10^x` for `|x| < 270` (`kerN10_ok`). No axiom.
 -/
 module
 
@@ -56,12 +56,12 @@ def kerN10 (T : List (BitVec 64)) : M1Ker where
   ir_eval := fun _ _ => rfl
   x_get := fun _ => rfl
 
-/-- **The kernel keeps `M1W`** on `|x| < 18`. -/
+/-- **The kernel keeps `M1W`** on `|x| < 270`. -/
 theorem kerN10_ok {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42) T = true)
-    (hs : quickShortOK T = true) {x : Binary64} (hx : Fin64 x) (hxa : |val x| < 18) :
+    (hs : quickShortOK T = true) {x : Binary64} (hx : Fin64 x) (hxa : |val x| < 270) :
     M1W ((kerN10 T).T x) ((kerN10 T).Q x) ((10 : ℝ) ^ val x - 1) (413 / 100 / 2 ^ 63 : ℚ) := by
   obtain ⟨-, -, n, -, hz, fr, hrz, -, -, hmod⟩ := pnTn_lin false Mathri.Exp10.F64.PnInst.inst.coef
-    Mathri.Exp2.F64.CR.QuickData.tabOK hx (hxa.trans (by norm_num))
+    Mathri.Exp2.F64.CR.QuickData.tabOK hx hxa
   have hz0 : |val x - n * (Real.log 2 / (512 * Real.log 10))| ≤ 293976 / 10 ^ 9 := by
     unfold ρpT at hz; push_cast at hz; exact hz
   have hT0 := Mathri.Exp10.log10_pos
@@ -70,7 +70,7 @@ theorem kerN10_ok {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42) T = true)
   push_cast at a b
   have hL : |Real.log 10| ≤ 23025851 / 10 ^ 7 := by
     rw [abs_of_pos hT0]; norm_num at b ⊢; linarith only [b]
-  have hn : |n| ≤ 30664 := by
+  have hn : |n| ≤ 459966 := by
     obtain ⟨a, -⟩ := Mathri.Real.ln2_mem
     unfold Mathri.Real.ln2Lo at a; push_cast at a
     have hΛ : 587 / 10 ^ 6 ≤ Real.log 2 / (512 * Real.log 10) := by
@@ -80,10 +80,10 @@ theorem kerN10_ok {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42) T = true)
     have h1 := abs_sub_abs_le_abs_sub (n * (Real.log 2 / (512 * Real.log 10))) (val x)
     rw [abs_sub_comm, abs_mul, abs_of_nonneg (le_trans (by norm_num) hΛ)] at h1
     have h3 := mul_le_mul_of_nonneg_left hΛ (abs_nonneg (n : ℝ))
-    have h2 : |(n : ℝ)| < 30665 := by
+    have h2 : |(n : ℝ)| < 459967 := by
       norm_num at hz0 h3 ⊢; linarith only [h1, hz0, hxa, h3]
     rw [← Int.cast_abs] at h2
-    have : |n| < 30665 := by exact_mod_cast h2
+    have : |n| < 459967 := by exact_mod_cast h2
     omega
   obtain ⟨n1, n2⟩ := abs_le.1 hn
   obtain ⟨fL, vL⟩ := of_decodes (w := wLn10) (q := 2592480341699211 / 1125899906842624) (by decide +kernel)

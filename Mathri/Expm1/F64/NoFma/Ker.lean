@@ -10,7 +10,7 @@ so FMA would gain nothing in it.
 
 * `kerNQ`: `q` against `e^z - 1 + lam·e^z`, within `(δ + 2.44)·2^-63` for `y` within `δ·2^-63` of `z`;
 * `kerN_ok`: then `t + t·q` is within `(δ + 2.445)·2^-63·t` of `b^x`, and `t - 1` exact (`M1W`);
-* `kerNE`, `kerNE_ok`: the kernel of `expm1`, for `|x| < 25`.
+* `kerNE`, `kerNE_ok`: the kernel of `expm1`, for `|x| < 620`.
 -/
 module
 
@@ -241,7 +241,7 @@ theorem kerNQ {y lam : Binary64} {z δ : ℝ} (fy : Fin64 y) (fl : Fin64 lam)
 
 /-- **A kernel on this `q` keeps `M1W`**: `v` ends in `n`, and `Y = b^x`. -/
 theorem kerN_ok {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42) T = true)
-    (hs : quickShortOK T = true) {w : ℕ} {n : ℤ} (hn1 : -30720 ≤ n) (hn2 : n < 30720)
+    (hs : quickShortOK T = true) {w : ℕ} {n : ℤ} (hn1 : -512000 ≤ n) (hn2 : n < 512000)
     (hmod : (w : ℤ) % 4503599627370496 = 2251799813685248 + n) {y : Binary64} {z δ Y : ℝ} {ε : ℚ}
     (fy : Fin64 y) (hz : |z| ≤ 67691 / 10 ^ 8) (hyz : |val y - z| ≤ δ / 2 ^ 63) (hδ : δ ≤ 2)
     (hY : ∀ (k : ℤ) (j : ℕ), n = 512 * k + j → Y = 2 ^ k * 2 ^ ((j : ℝ) / 512) * Real.exp z)
@@ -249,8 +249,7 @@ theorem kerN_ok {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42) T = true)
     M1W (quickTF T (BitVec.ofNat 64 w)) (kerNQF y (quickTrF T (BitVec.ofNat 64 w))) (Y - 1) ε := by
   obtain ⟨k, j, h, lam, m, hj, hnk, hm, ft, ftr, vt, vtr, h1, h2, hlam, hTj⟩ :=
     quickTH_spec hT hs w n (by omega) (by omega) hmod
-  have hk1 : -60 ≤ k := by omega
-  have hk2 : k ≤ 59 := by omega
+  have hk2 : k ≤ 999 := by omega
   set v := BitVec.ofNat 64 w
   obtain ⟨fq, hq⟩ := kerNQ fy ftr hz hyz hδ (by rw [vtr]; exact hlam)
   rw [vtr] at hq
@@ -258,12 +257,11 @@ theorem kerN_ok {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42) T = true)
   obtain ⟨hqa, hV⟩ := kerB_V hk h1 hlam hTj hz (by linarith only [hδ]) hq
   have vt' : val (quickTF T v) = 2 ^ k * h := by rw [vt, mul_comm]
   refine ⟨ft, fq, ?_, ?_, hqa, ?_⟩
+  · rw [vt']; exact mul_pos hk (by linarith only [h1])
   · rw [vt']
-    have : (2 : ℝ) ^ (-60 : ℤ) ≤ 2 ^ k := zpow_le_zpow_right₀ (by norm_num) hk1
-    norm_num at this ⊢; nlinarith only [this, h1, hk]
-  · rw [vt']
-    have : (2 : ℝ) ^ k ≤ 2 ^ (59 : ℤ) := zpow_le_zpow_right₀ (by norm_num) hk2
-    norm_num at this ⊢; nlinarith only [this, h2, hk]
+    have : (2 : ℝ) ^ k ≤ 2 ^ (999 : ℤ) := zpow_le_zpow_right₀ (by norm_num) hk2
+    rw [show (2 : ℝ) ^ 1000 = 2 * 2 ^ (999 : ℤ) by norm_num]
+    nlinarith only [this, h2, hk]
   · rw [vt', sub_add_cancel, hY k j hnk]
     refine hV.trans (mul_le_mul_of_nonneg_right (le_trans (le_of_eq ?_) hε)
       (mul_nonneg hk.le (by linarith only [h1])))
@@ -297,15 +295,15 @@ def kerNE (T : List (BitVec 64)) : M1Ker where
   ir_eval := fun _ _ => rfl
   x_get := fun _ => rfl
 
-/-- **The kernel keeps `M1W`** on `|x| < 25`. -/
+/-- **The kernel keeps `M1W`** on `|x| < 620`. -/
 theorem kerNE_ok {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42) T = true)
-    (hs : quickShortOK T = true) {x : Binary64} (hx : Fin64 x) (hxa : |val x| < 25) :
+    (hs : quickShortOK T = true) {x : Binary64} (hx : Fin64 x) (hxa : |val x| < 620) :
     M1W ((kerNE T).T x) ((kerNE T).Q x) (Real.exp (val x) - 1) (296 / 100 / 2 ^ 63 : ℚ) := by
   obtain ⟨-, -, n, -, hz, fy, hyz, -, -, hmod⟩ := pnEn_lin false (W := Mathri.Exp2.F64.CR.QuickData.C)
-    Mathri.Exp2.F64.CR.QuickData.tabOK hx (hxa.trans (by norm_num))
+    Mathri.Exp2.F64.CR.QuickData.tabOK hx hxa
   have hz : |val x - n * (Real.log 2 / 512)| ≤ 67691 / 10 ^ 8 := by
     unfold ρpE at hz; push_cast at hz; exact hz
-  obtain ⟨n1, n2⟩ := abs_le.1 (quickN (N := 18467) hxa.le hz (by norm_num))
+  obtain ⟨n1, n2⟩ := abs_le.1 (quickN (N := 457970) hxa.le hz (by norm_num))
   exact kerN_ok (δ := 502 / 1000) hT hs (by omega) (by omega) hmod fy hz
     (hyz.trans (by norm_num)) (by norm_num) (fun k j h => quickExp rfl h) (by push_cast; norm_num)
 

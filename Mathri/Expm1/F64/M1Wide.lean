@@ -1,6 +1,6 @@
 /-
 The fast paths of the binary64 `b^x - 1` (`Mathri.Expm1.F64.M1Fn`) past the range where `t - 1` is
-exact: `A = RN(t - 1)` with its error `e` by two-sum, for `2^-60 ≤ t ≤ 2^60`,
+exact: `A = RN(t - 1)` with its error `e` by two-sum, up to `t = 2^1000`,
 
     A = t - 1;  e = (t - (A - (A - t))) + (-1 - (A - t))      A + e = t - 1 exactly
     pN:  A + (t·q + e)
@@ -10,7 +10,9 @@ exact: `A = RN(t - 1)` with its error `e` by two-sum, for `2^-60 ≤ t ≤ 2^60`
 
 with `t·q + c` one FMA, or a product and a sum (`m1Mac`): the same models and proofs serve both. So a
 vector whose inputs are spread over `±20` stays on the fast path, where the narrow one would run the
-slow program as well.
+slow program as well. A negative `x` has a limit of
+its own (`hn`): `cr` needs `t ≥ 2^-37`, below which the rounding of `e`, at the scale of `-1`, would pass
+`D·t`, and past about `t = 2^-53` the neighbour test fails and `pN` returns `-1` at once (`m1NegFn`).
 
 The proofs are in `Mathri.Expm1.F64.M1WideEnd` and `M1WideIn`.
 -/
@@ -29,6 +31,8 @@ open Mathri.IR Mathri.F64 Mathri.Exp2 FloatLib.Floats
 
 /-- The word of `-1`. -/
 def wM1 : Nat := 0xbff0000000000000
+/-- The word of `2^-60`. -/
+def wM60 : Nat := 0x3c30000000000000
 
 /-- `53·2^52 + 16`: `nbrHalf` is then `2^i·(1 - 2^-49)`. -/
 def wNbrMW : BitVec 64 := 0x0350000000000010#64
@@ -101,27 +105,22 @@ def m1WCRIR (fma : Bool) (K : M1Ker) (D : Nat) (slow : Fn1D) (slowName : String)
             (.add64 (v# 2) (v# 1)))))) (v# 0)
         (slow.cold slowName (.var K.x.succ.succ.succ.succ.succ)))))))
 
-/-- Correctly rounded, given a correctly rounded `slow`. -/
-def m1WCRFn (fma : Bool) (K : M1Ker) (lo hi : BitVec 64) (D : Nat) (slow : Fn1D) (slowName name : String) :
-    Fn1D :=
-  ⟨name, quickShellIR lo hi (m1WCRIR fma K D slow slowName) slow.body⟩
-
-/-- `m1WCRFn` with another limit for a negative `x`. -/
-def m1WCR2Fn (fma : Bool) (K : M1Ker) (lo hi hn : BitVec 64) (D : Nat) (slow : Fn1D)
+/-- Correctly rounded, given a correctly rounded `slow`: on `[lo, hi)`, or `[lo, hn)` for a negative `x`. -/
+def m1WCRFn (fma : Bool) (K : M1Ker) (lo hi hn : BitVec 64) (D : Nat) (slow : Fn1D)
     (slowName name : String) : Fn1D :=
   ⟨name, m1Shell2IR lo hi hn (m1WCRIR fma K D slow slowName) slow.body⟩
 
 /-- The kernel's result, with no test. -/
-def m1WPFn (fma : Bool) (K : M1Ker) (lo hi : BitVec 64) (slow : Fn1D) (name : String) : Fn1D :=
-  ⟨name, quickShellIR lo hi
+def m1WPFn (fma : Bool) (K : M1Ker) (lo hi hn : BitVec 64) (slow : Fn1D) (name : String) : Fn1D :=
+  ⟨name, m1Shell2IR lo hi hn
     (K.ir (m1EIR K.t
       (.add64 (v# 2) (m1MacIR fma (.var K.t.succ.succ.succ) (.var K.q.succ.succ.succ) (v# 0)))))
     slow.body⟩
 
 /-- The two ends, with the neighbour test. -/
-def m1WInFn (fma : Bool) (K : M1Ker) (lo hi : BitVec 64) (D : Nat) (slow : Fn1DI) (slowName name : String) :
-    Fn1DI :=
-  ⟨name, quickShellIR lo hi
+def m1WInFn (fma : Bool) (K : M1Ker) (lo hi hn : BitVec 64) (D : Nat) (slow : Fn1DI)
+    (slowName name : String) : Fn1DI :=
+  ⟨name, m1Shell2IR lo hi hn
     (K.ir (m1EIR K.t
       -- w: [w, e, b, A, …]
       (.let_ (.sub64 (Mathri.F64.nbrHalfIR wNbrMW (v# 2)) (.mul64 (.var K.t.succ.succ.succ) (.f64 D)))
@@ -141,39 +140,44 @@ theorem m1MacIR_eval (fma : Bool) {Γ : List Ty} (t q c : Exp Γ .f64) (ρ : Env
         (c.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ) := by
   cases fma <;> rfl
 
+/-- `-1`, inexact, below `-Hn` (its word `wn`), where `-1` is faithful, and at `-∞`; `slow` elsewhere. One
+floating-point comparison: false on NaN, where it may raise invalid. -/
+def m1NegFn (wn : Nat) (slow : Fn1D) : Fn1D :=
+  ⟨slow.name, .ite (.lt64 (v# 0) (.f64 wn)) (.add64 (.f64 wM1) (.f64 wM60)) slow.body⟩
+
 section run
 variable (K : M1Ker) (lo hi : BitVec 64) (D : Nat) (slowName name : String) (x : Binary64)
 
-theorem m1WCRFn_run (fma : Bool) (slow : Fn1D) :
-    (m1WCRFn fma K lo hi D slow slowName name).run x =
-      quickShellF lo hi (fun x => m1WCR fma D (K.T x) (K.Q x) (slow.run x)) slow.run x := by
-  unfold m1WCRFn m1WCRIR quickShellIR m1EIR quickShellF Fn1D.run Exp.eval
-  simp only [Exp.evalP, Env.get, decide_eq_true_eq, K.ir_eval, m1MacIR_eval, Fn1D.cold_eval, K.x_get]
-  rfl
-
-theorem m1WCR2Fn_run (fma : Bool) (hn : BitVec 64) (slow : Fn1D) :
-    (m1WCR2Fn fma K lo hi hn D slow slowName name).run x =
+theorem m1WCRFn_run (fma : Bool) (hn : BitVec 64) (slow : Fn1D) :
+    (m1WCRFn fma K lo hi hn D slow slowName name).run x =
       m1Shell2F lo hi hn (fun x => m1WCR fma D (K.T x) (K.Q x) (slow.run x)) slow.run x := by
-  unfold m1WCR2Fn m1WCRIR m1Shell2IR m1EIR m1Shell2F Fn1D.run Exp.eval
+  unfold m1WCRFn m1WCRIR m1Shell2IR m1EIR m1Shell2F Fn1D.run Exp.eval
   simp only [Exp.evalP, Env.get, decide_eq_true_eq, K.ir_eval, m1MacIR_eval, Fn1D.cold_eval, K.x_get]
   rfl
 
-theorem m1WPFn_run (fma : Bool) (slow : Fn1D) :
-    (m1WPFn fma K lo hi slow name).run x =
-      quickShellF lo hi (fun x => m1WP fma (K.T x) (K.Q x)) slow.run x := by
-  unfold m1WPFn quickShellIR m1EIR quickShellF Fn1D.run Exp.eval
+theorem m1WPFn_run (fma : Bool) (hn : BitVec 64) (slow : Fn1D) :
+    (m1WPFn fma K lo hi hn slow name).run x =
+      m1Shell2F lo hi hn (fun x => m1WP fma (K.T x) (K.Q x)) slow.run x := by
+  unfold m1WPFn m1Shell2IR m1EIR m1Shell2F Fn1D.run Exp.eval
   simp only [Exp.evalP, Env.get, decide_eq_true_eq, K.ir_eval, m1MacIR_eval]
   rfl
 
-theorem m1WInFn_run (fma : Bool) (slow : Fn1DI) :
-    (m1WInFn fma K lo hi D slow slowName name).run x =
-      quickShellF lo hi (fun x => nbrSelS (m1WIn fma D (K.T x) (K.Q x)) (slow.run x)) slow.run x := by
-  unfold m1WInFn quickShellIR m1EIR quickShellF Fn1DI.run Exp.eval
+theorem m1WInFn_run (fma : Bool) (hn : BitVec 64) (slow : Fn1DI) :
+    (m1WInFn fma K lo hi hn D slow slowName name).run x =
+      m1Shell2F lo hi hn (fun x => nbrSelS (m1WIn fma D (K.T x) (K.Q x)) (slow.run x)) slow.run x := by
+  unfold m1WInFn m1Shell2IR m1EIR m1Shell2F Fn1DI.run Exp.eval
   simp only [Exp.evalP, Env.get, decide_eq_true_eq, K.ir_eval, Mathri.F64.nbrEndSIR,
     Mathri.F64.nbrHalfIR, m1MacIR_eval, Fn1DI.cold_eval, K.x_get]
   unfold nbrSelS m1WIn nbrOKS m1E nbrHalf M1Ker.T M1Ker.Q
   dsimp only
+  generalize (if (0x7fffffffffffffff#64).toNat < (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)).toNat
+    then hn - lo else hi - lo) = sp
   split_ifs <;> rfl
+
+theorem m1NegFn_run (wn : Nat) (slow : Fn1D) :
+    (m1NegFn wn slow).run x = if x < d64 wn then d64 wM1 + d64 wM60 else slow.run x := by
+  unfold m1NegFn Fn1D.run Exp.eval
+  simp only [Exp.evalP, Env.get, decide_eq_true_eq]
 
 end run
 

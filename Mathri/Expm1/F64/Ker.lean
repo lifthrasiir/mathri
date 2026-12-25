@@ -6,7 +6,7 @@ The kernel of the fast paths of the binary64 `expm1` (`Mathri.Expm1.M1Ker`):
     t, lam                                  2^(k/512) = t·(1 + lam), t with 42 bits, from the word of s
     q = fma(r², fma(r, fma(r, C4, C3), 1/2), r + fma(lam, r, lam))
 
-`t + t·q` is within `3.43·2^-63·t` of `e^x` (`quickMTQ_core`), with no axiom, for `|x| < 25` (`kerE_okW`),
+`t + t·q` is within `3.43·2^-63·t` of `e^x` (`quickMTQ_core`), with no axiom, for `|x| < 620` (`kerE_okW`),
 and `t - 1` exact for `|x| < 8` (`quickM_grid`, `kerE_ok`).
 -/
 module
@@ -200,7 +200,7 @@ theorem quickM_grid {h : ℝ} {m k : ℤ} (hm : h = m / 2 ^ 41) (h1 : 1 ≤ h)
 /-- The kernel on `|x| < B`, for a bound `N` on `n = round(x·512/log 2)`: `t = 2^k·h`, `h` with 42 bits. -/
 private theorem quickMTQ_core {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42) T = true)
     (hs : quickShortOK T = true) {x : Binary64} (hx : Fin64 x) {B : ℝ} {N : ℤ} (hxa : |val x| < B)
-    (hB : B ≤ 620) (hN : B + 67691 / 10 ^ 8 < (N + 1) * (693147 / 10 ^ 6 / 512)) (hN2 : N ≤ 30719) :
+    (hB : B ≤ 620) (hN : B + 67691 / 10 ^ 8 < (N + 1) * (693147 / 10 ^ 6 / 512)) (hN2 : N ≤ 511999) :
     ∃ (k m : ℤ) (h : ℝ), h = m / 2 ^ 41 ∧ 1 ≤ h ∧ h ≤ 1998 / 1000 ∧ -N ≤ 512 * k + 511 ∧ 512 * k ≤ N ∧
       Fin64 (quickMTQ T x).1 ∧ Fin64 (quickMTQ T x).2 ∧ val (quickMTQ T x).1 = h * 2 ^ k ∧
       |val (quickMTQ T x).2| ≤ 679 / 10 ^ 6 ∧
@@ -248,21 +248,20 @@ theorem kerE_ok {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42) T = true)
   · change OnGrid (val (quickMTQ T x).1 - 1)
     rw [vt]; exact quickM_grid hm h1 h2 hk1 hk2
 
-/-- **The kernel keeps `M1W`** on `|x| < 25`. -/
+/-- **The kernel keeps `M1W`** on `|x| < 620`. -/
 theorem kerE_okW {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42) T = true)
-    (hs : quickShortOK T = true) {x : Binary64} (hx : Fin64 x) (hxa : |val x| < 25) :
+    (hs : quickShortOK T = true) {x : Binary64} (hx : Fin64 x) (hxa : |val x| < 620) :
     M1W ((kerE T).T x) ((kerE T).Q x) (Real.exp (val x) - 1) (343 / 100 / 2 ^ 63 : ℚ) := by
   obtain ⟨k, m, h, -, h1, h2, n1, n2, ft, fq, vt, hq, hV⟩ :=
-    quickMTQ_core hT hs hx (N := 18467) hxa (by norm_num) (by norm_num) (by norm_num)
+    quickMTQ_core hT hs hx (N := 457970) hxa (by norm_num) (by norm_num) (by norm_num)
   have hk := two_zpow_pos k
   refine ⟨ft, fq, ?_, ?_, hq, by rw [sub_add_cancel]; push_cast; exact hV⟩
-  · change _ ≤ val (quickMTQ T x).1
-    rw [vt]
-    have : (2 : ℝ) ^ (-60 : ℤ) ≤ 2 ^ k := zpow_le_zpow_right₀ (by norm_num) (by omega)
-    norm_num at this ⊢; nlinarith only [this, h1, hk]
+  · change 0 < val (quickMTQ T x).1
+    rw [vt]; exact mul_pos (by linarith only [h1]) hk
   · change val (quickMTQ T x).1 ≤ _
     rw [vt]
-    have : (2 : ℝ) ^ k ≤ 2 ^ (59 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by omega)
-    norm_num at this ⊢; nlinarith only [this, h2, hk]
+    have : (2 : ℝ) ^ k ≤ 2 ^ (999 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by omega)
+    rw [show (2 : ℝ) ^ 1000 = 2 * 2 ^ (999 : ℤ) by norm_num]
+    nlinarith only [this, h2, hk]
 
 end Mathri.Expm1

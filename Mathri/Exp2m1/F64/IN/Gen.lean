@@ -34,7 +34,7 @@ def full : CertifiedExp2m1In where
 
 /-- The interval function with FMA; `D = 0x1.17p-61`. -/
 def certified : CertifiedExp2m1In where
-  fn := m1WInFn true (ker2 Mathri.Exp2.F64.CR.QuickData.C Mathri.Exp2.F64.CR.QuickHData.H512) quick2LoIn quick2HiW
+  fn := m1WInFn true (ker2 Mathri.Exp2.F64.CR.QuickData.C Mathri.Exp2.F64.CR.QuickHData.H512) quick2LoIn quick2HiW quick2HpW
     0x3c21700000000000 full.fn "exp2m1_in_full" "mathri_exp2m1_in"
   theorem_ := "Mathri.Exp2m1.F64.IN.Gen.certified"
   sound := quick2In_spec true (fun _ => ker2_ok Mathri.Exp2.F64.CR.QuickData.inst Mathri.Exp2.F64.CR.QuickHData.tabOK Mathri.Exp2.F64.CR.QuickHData.shortOK)
@@ -52,7 +52,7 @@ def fullNoFma : CertifiedExp2m1In where
 
 /-- The interval function without FMA; `D = 0x1.25p-61`. -/
 def inNoFma : CertifiedExp2m1In where
-  fn := m1WInFn false (kerN2 Mathri.Exp2.F64.CR.QuickHData.H512) quick2LoIn quick2HiW
+  fn := m1WInFn false (kerN2 Mathri.Exp2.F64.CR.QuickHData.H512) quick2LoIn quick2HiW quick2HpW
     0x3c22500000000000 fullNoFma.fn "exp2m1_in_full" "mathri_exp2m1_in"
   theorem_ := "Mathri.Exp2m1.F64.IN.Gen.inNoFma"
   sound := quick2In_spec false (fun _ => kerN2_ok Mathri.Exp2.F64.CR.QuickHData.tabOK Mathri.Exp2.F64.CR.QuickHData.shortOK)

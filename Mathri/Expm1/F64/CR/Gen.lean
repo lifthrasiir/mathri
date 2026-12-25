@@ -46,7 +46,7 @@ def fullNoFma : CertifiedExpm1CR where
 
 /-- The correctly rounded function without FMA; `D = 0x1.2p-61`. -/
 def noFma : CertifiedExpm1CR where
-  fn := m1WCRFn false (kerNE Mathri.Exp2.F64.CR.QuickHData.H512) quickMLoCR quickMHiW
+  fn := m1WCRFn false (kerNE Mathri.Exp2.F64.CR.QuickHData.H512) quickMLoCR quickMHiW quickMHnW
     0x3c22000000000000 fullNoFma.fn "expm1_cr_full" "mathri_expm1_cr"
   theorem_ := "Mathri.Expm1.F64.CR.Gen.noFma"
   sound := quickMCR_spec false (fun _ => kerNE_ok Mathri.Exp2.F64.CR.QuickHData.tabOK Mathri.Exp2.F64.CR.QuickHData.shortOK)

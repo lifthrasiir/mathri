@@ -1,7 +1,7 @@
 /-
 The kernel without FMA of the fast paths of the binary64 `exp2m1`: the reduction of
 `Mathri.Exp2m1.ker2`, which needs no FMA, `y = r·RN(log 2)`, and `Mathri.Expm1.kerNQF`. `t + t·q` is
-within `3.17·2^-63·t` of `2^x` for `|x| < 36` (`kerN2_ok`). No axiom.
+within `3.17·2^-63·t` of `2^x` for `|x| < 900` (`kerN2_ok`). No axiom.
 -/
 module
 
@@ -48,17 +48,17 @@ def kerN2 (T : List (BitVec 64)) : M1Ker where
   ir_eval := fun _ _ => rfl
   x_get := fun _ => rfl
 
-/-- **The kernel keeps `M1W`** on `|x| < 36`. -/
+/-- **The kernel keeps `M1W`** on `|x| < 900`. -/
 theorem kerN2_ok {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42) T = true)
-    (hs : quickShortOK T = true) {x : Binary64} (hx : Fin64 x) (hxa : |val x| < 36) :
+    (hs : quickShortOK T = true) {x : Binary64} (hx : Fin64 x) (hxa : |val x| < 900) :
     M1W ((kerN2 T).T x) ((kerN2 T).Q x) ((2 : ℝ) ^ val x - 1) (317 / 100 / 2 ^ 63 : ℚ) := by
-  obtain ⟨n, -, -, hrf, hrv, hnX, hmod⟩ := quickRed hx (hxa.trans (by norm_num))
-  have hn : |n| ≤ 18432 := by
+  obtain ⟨n, -, -, hrf, hrv, hnX, hmod⟩ := quickRed hx hxa
+  have hn : |n| ≤ 460800 := by
     have h1 := abs_sub_abs_le_abs_sub ((n : ℝ) / 512) (val x)
     rw [abs_sub_comm, abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 512)] at h1
-    have h2 : |(n : ℝ)| < 18433 := by linarith only [h1, hnX, hxa]
+    have h2 : |(n : ℝ)| < 460801 := by linarith only [h1, hnX, hxa]
     rw [← Int.cast_abs] at h2
-    have : |n| < 18433 := by exact_mod_cast h2
+    have : |n| < 460801 := by exact_mod_cast h2
     omega
   obtain ⟨n1, n2⟩ := abs_le.1 hn
   obtain ⟨fL, vL⟩ := of_decodes (w := wLn2) (q := 6243314768165359 / 9007199254740992) (by decide +kernel)

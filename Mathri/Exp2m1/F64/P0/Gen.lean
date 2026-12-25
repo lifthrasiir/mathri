@@ -31,7 +31,8 @@ def full : CertifiedExp2m1 where
 
 /-- `mathri_exp2m1_p0`: faithful. -/
 def certified : CertifiedExp2m1 where
-  fn := m1WPFn true (ker2 Mathri.Exp2.F64.CR.QuickData.C Mathri.Exp2.F64.CR.QuickHData.H512) quick2LoP0 quick2HiW full.fn
+  fn := m1WPFn true (ker2 Mathri.Exp2.F64.CR.QuickData.C Mathri.Exp2.F64.CR.QuickHData.H512) quick2LoP0 quick2HiW quick2HpW
+    (m1NegFn quick2wn full.fn)
     "mathri_exp2m1_p0"
   p := 0
   theorem_ := "Mathri.Exp2m1.F64.P0.Gen.certified"
@@ -48,7 +49,8 @@ def fullNoFma : CertifiedExp2m1 where
 
 /-- The faithful function without FMA. -/
 def noFma : CertifiedExp2m1 where
-  fn := m1WPFn false (kerN2 Mathri.Exp2.F64.CR.QuickHData.H512) quick2LoP0 quick2HiW fullNoFma.fn
+  fn := m1WPFn false (kerN2 Mathri.Exp2.F64.CR.QuickHData.H512) quick2LoP0 quick2HiW quick2HpW
+    (m1NegFn quick2wn fullNoFma.fn)
     "mathri_exp2m1_p0"
   p := 0
   theorem_ := "Mathri.Exp2m1.F64.P0.Gen.noFma"

@@ -10,6 +10,7 @@ public import Mathri.Expm1.F64.M1End
 public import Mathri.Expm1.F64.M1WideEnd
 import Mathri.Exp2.F64.CR.Quick
 import Mathri.F64.Bits
+import Mathri.F64.Class
 import Mathri.F64.EFT
 import Mathri.F64.Err
 import Mathri.F64.NbrS
@@ -32,7 +33,7 @@ theorem m1WIn_spec (fma : Bool) {D : ℕ} {d ε : ℚ} (hD : decodes D d = true)
     (hn : nbrOKS (m1WIn fma D t q).1 (m1WIn fma D t q).2) :
     EnclX (m1WIn fma D t q).1 (m1WIn fma D t q).2 Y := by
   obtain ⟨ht0, hε⟩ := ε_nn h
-  obtain ⟨ft, fq, t1, t2, hq, hV⟩ := h
+  obtain ⟨ft, fq, -, t2, hq, hV⟩ := h
   have hd' : (ε : ℝ) + macβ fma / 2 ^ 53 ≤ d := by
     have := (Rat.cast_le (K := ℝ)).2 hd; push_cast at this; exact this
   have β0 : (679 : ℝ) / 10 ^ 6 ≤ macβ fma := by cases fma <;> unfold macβ <;> norm_num
@@ -43,14 +44,20 @@ theorem m1WIn_spec (fma : Bool) {D : ℕ} {d ε : ℚ} (hD : decodes D d = true)
     have : (0 : ℝ) < d := lt_of_lt_of_le (by positivity) hd1
     exact_mod_cast this
   obtain ⟨fA, fe, hAe, he, hA61⟩ := m1E_spec ft ht0 t2
-  obtain ⟨fd, ed⟩ := m1W_prodD hD hd0 hd2 ft t1 t2
+  obtain ⟨fd, ed⟩ := m1W_prodD hD hd0 hd2 ft ht0 t2
   have hdt0 : 0 < (d : ℝ) * val t := mul_pos (by exact_mod_cast hd0) ht0
-  have hη : 1 / 2 ^ 200 ≤ val t / 2 ^ 140 := by norm_num at t1 ⊢; linarith only [t1]
+  have hN : 4 * (2 : ℝ) ^ 1000 + 4 ≤ 2 ^ 1010 := by norm_num
+  have hN1 : (2 : ℝ) ^ 20 ≤ 2 ^ 1000 := pow_le_pow_right₀ (by norm_num) (by norm_num)
   have hη2 := η_le
   -- `|t - 1|` against `t` and `|A|`
   have hT1 : 4071 / 10 ^ 6 * val t ≤ |val t - 1| := by
     have := mul_le_mul_of_nonneg_right hd1 ht0.le
     norm_num at this hA ⊢; linarith only [this, hA, ht0]
+  have hT0 : 1 / 1000 ≤ |val t - 1| := by
+    rcases le_total (val t) (1 / 2) with h1 | h1
+    · refine le_trans ?_ (neg_le_abs _); linarith only [h1]
+    · linarith only [hT1, h1]
+  have hη : 1 / 2 ^ 200 ≤ |val t - 1| / 2 ^ 180 := by norm_num at hT0 ⊢; linarith only [hT0]
   have hTA : |val t - 1| ≤ |val (t + d64 wM1)| + |val (m1E t (t + d64 wM1))| := by
     rw [← hAe]; exact abs_add_le _ _
   unfold m1WIn at hn ⊢
@@ -59,13 +66,14 @@ theorem m1WIn_spec (fma : Bool) {D : ℕ} {d ε : ℚ} (hD : decodes D d = true)
   set e := m1E t A
   set g := t * d64 D
   have hT2 : |val t - 1| ≤ (1 + 1 / 2 ^ 50) * |val A| := by
-    norm_num at he hTA hη hT1 ⊢; linarith only [he, hTA, hη, hT1, ht0]
+    norm_num at he hTA hη ⊢; linarith only [he, hTA, hη, hT0]
   have hAt : 407 / 10 ^ 5 * val t ≤ |val A| := by
     norm_num at hT1 hT2 ⊢; linarith only [hT1, hT2, ht0]
+  have hA0 : 1 / 2000 ≤ |val A| := by norm_num at hT0 hT2 ⊢; linarith only [hT0, hT2]
   obtain ⟨fw0, i, vw0, i1, i2⟩ := nbrHalf_spec (K := wNbrMW) (D := 16) (by decide) (by norm_num)
     (by norm_num) fA (by
       have : (2 : ℝ) ^ (-900 : ℤ) ≤ 2 ^ (-70 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
-      norm_num at this t1 hAt ⊢; linarith only [this, t1, hAt])
+      norm_num at this ⊢; linarith only [this, hA0])
   have hi := two_zpow_pos i
   push_cast at vw0
   set I : ℝ := 2 ^ i with hI
@@ -79,7 +87,7 @@ theorem m1WIn_spec (fma : Bool) {D : ℕ} {d ε : ℚ} (hD : decodes D d = true)
     norm_num at a1 a2 he i1 hη ⊢; linarith only [a1, a2, he, i1, hη, ht0]
   have hIA : I ≤ |val A| / 2 ^ 53 := by norm_num at i1 ⊢; linarith only [i1]
   have hηI : (1 : ℝ) / 2 ^ 200 ≤ I / 2 ^ 70 := by
-    norm_num at hη i2 hAt t1 ⊢; linarith only [hη, i2, hAt, t1]
+    norm_num at i2 hA0 ⊢; linarith only [i2, hA0]
   have heI : |val e| ≤ 201 / 100 * I := by
     norm_num at he hT2 i2 hηI ⊢; linarith only [he, hT2, i2, hηI, hi]
   -- `w`
@@ -90,9 +98,12 @@ theorem m1WIn_spec (fma : Bool) {D : ℕ} {d ε : ℚ} (hD : decodes D d = true)
   have hw0a : |val (nbrHalf wNbrMW A)| ≤ I := by
     rw [vw0, abs_of_nonneg (mul_nonneg hi.le (by norm_num))]
     norm_num; linarith only [hi]
-  have hI10 : I ≤ 2 ^ 9 := by norm_num at hIt t2 ⊢; linarith only [hIt, t2]
-  obtain ⟨fw, ew, -⟩ := rn_sub fw0 fd hw0a hga (by norm_num at hI10 ⊢; linarith only [hI10])
-  rw [vw0, u_val] at ew
+  have hI10 : 4 * I ≤ 2 ^ 1000 := by
+    generalize (2 : ℝ) ^ 1000 = N at t2 hN1
+    norm_num at hIt t2 hN1 ⊢; linarith only [hIt, t2, hN1]
+  have hI11 : 4 * I ≤ 2 ^ 1010 := by linarith only [hI10, hN, hN1, pow_pos (by norm_num : (0 : ℝ) < 2) 1000]
+  obtain ⟨fw, ew⟩ := rnW_sub fw0 fd hw0a hga (by linarith only [hI11, hi])
+  rw [vw0] at ew
   have hw1 : |I * (1 - 16 / 2 ^ 53) - val g| ≤ I := by
     rw [abs_le]; constructor <;> norm_num at e1 e2 hdt hηI ⊢ <;>
       linarith only [e1, e2, hdt, hdt0, hηI, hi]
@@ -106,29 +117,28 @@ theorem m1WIn_spec (fma : Bool) {D : ℕ} {d ε : ℚ} (hD : decodes D d = true)
   have hwa : |val w| ≤ 101 / 100 * I := by
     rw [abs_le]; constructor <;> norm_num at w1 w2 hdt ⊢ <;> linarith only [w1, w2, hdt, hdt0, hi]
   -- `e ∓ w`
-  have hS : 201 / 100 * I + 101 / 100 * I ≤ 2 ^ 64 := by norm_num at hI10 ⊢; linarith only [hI10]
-  obtain ⟨fm, em, -⟩ := rn_sub fe fw heI hwa hS
-  obtain ⟨fa, ea, -⟩ := rn_add fe fw heI hwa hS
+  have hS : 201 / 100 * I + 101 / 100 * I ≤ 2 ^ 1010 := by linarith only [hI11, hi]
+  obtain ⟨fm, em⟩ := rnW_sub fe fw heI hwa hS
+  obtain ⟨fa, ea⟩ := rnW_add fe fw heI hwa hS
   have s1 := (abs_sub (val e) (val w)).trans (add_le_add heI hwa)
   have s2 := (abs_add_le (val e) (val w)).trans (add_le_add heI hwa)
-  rw [u_val] at em ea
   have c1 : |val (e - w)| ≤ 303 / 100 * I := by
     have := abs_le_of_sub em; norm_num at this s1 hηI hη2 ⊢; linarith only [this, s1, hηI, hη2, hi]
   have c2 : |val (e + w)| ≤ 303 / 100 * I := by
     have := abs_le_of_sub ea; norm_num at this s2 hηI hη2 ⊢; linarith only [this, s2, hηI, hη2, hi]
-  have hc : 303 / 100 * I ≤ 2 ^ 20 := by norm_num at hI10 ⊢; linarith only [hI10]
-  obtain ⟨ff, ef⟩ := m1Mac_spec fma ft fq fm t1 t2 hq (c1.trans hc)
-  obtain ⟨fg, eg⟩ := m1Mac_spec fma ft fq fa t1 t2 hq (c2.trans hc)
+  have hc : 303 / 100 * I ≤ 2 ^ 1000 := by linarith only [hI10, hi]
+  obtain ⟨ff, ef⟩ := m1Mac_spec fma ft fq fm ht0 t2 hq (c1.trans hc)
+  obtain ⟨fg, eg⟩ := m1Mac_spec fma ft fq fa ht0 t2 hq (c2.trans hc)
   have hm : |val t * val q| ≤ 679 / 10 ^ 6 * val t := by
     rw [abs_mul, abs_of_pos ht0, mul_comm]; exact mul_le_mul_of_nonneg_right hq ht0.le
   have βt : (macβ fma : ℝ) * val t ≤ 13583 / 10 ^ 7 * val t :=
     mul_le_mul_of_nonneg_right (mac_nn fma).2 ht0.le
   have big : ∀ c : Binary64, |val c| ≤ 303 / 100 * I →
-      |val (m1Mac fma t q c) - (val t * val q + val c)| ≤ (macβ fma * val t + |val c|) / 2 ^ 53 →
+      |val (m1Mac fma t q c) - (val t * val q + val c)| ≤ (macβ fma * val t + |val c|) / 2 ^ 53 + 1 / 2 ^ 198 →
       |val (m1Mac fma t q c)| ≤ 68 / 10 ^ 5 * val t + 304 / 100 * I := fun c h1 h2 => by
     have k1 := abs_le_of_sub h2
     have k2 := abs_add_le (val t * val q) (val c)
-    norm_num at k1 k2 h1 hm βt ⊢; linarith only [k1, k2, h1, hm, βt, ht0, hi]
+    norm_num at k1 k2 h1 hm βt hηI ⊢; linarith only [k1, k2, h1, hm, βt, hηI, ht0, hi]
   have hf := big _ c1 ef
   have hg := big _ c2 eg
   have ef : |val (m1Mac fma t q (e - w)) - (val t * val q + val e - (I * (1 - 16 / 2 ^ 53) - d * val t))| ≤
@@ -145,10 +155,12 @@ theorem m1WIn_spec (fma : Bool) {D : ℕ} {d ε : ℚ} (hD : decodes D d = true)
       linarith only [x1, x2, y1, y2, w1, w2, s2, c2, hηI, hη2, hi]
   set f := m1Mac fma t q (e - w)
   set g' := m1Mac fma t q (e + w)
-  have hB : 2 ^ 61 + (68 / 10 ^ 5 * val t + 304 / 100 * I) ≤ 2 ^ 64 := by
-    norm_num at t2 hI10 ⊢; linarith only [t2, hI10]
-  obtain ⟨fl, el, -⟩ := rn_add fA ff hA61 hf hB
-  obtain ⟨fh, -, -⟩ := rn_add fA fg hA61 hg hB
+  have hB : 2 ^ 1001 + (68 / 10 ^ 5 * val t + 304 / 100 * I) ≤ (2 : ℝ) ^ 1010 := by
+    rw [pow_succ]
+    generalize (2 : ℝ) ^ 1000 = N at t2 hN hI10
+    norm_num at t2 ⊢; linarith only [t2, hN, hI10, hi, ht0]
+  obtain ⟨fl, el⟩ := rnW_add fA ff hA61 hf hB
+  obtain ⟨fh, -⟩ := rnW_add fA fg hA61 hg hB
   refine (nbrS_core (V := val t * val q + (val A + val e)) (w := I * (1 - 16 / 2 ^ 53) - d * val t)
     (δ := 16 / 2 ^ 53 + d * val t / I) (e := ε * val t) (i := i)
     (ε := macβ fma * val t / 2 ^ 53 + I / 2 ^ 53 * 8)
@@ -158,10 +170,9 @@ theorem m1WIn_spec (fma : Bool) {D : ℕ} {d ε : ℚ} (hD : decodes D d = true)
     have h2 := abs_sub_abs_le_abs_sub (val A + val f) (val (A + f))
     rw [abs_sub_comm] at h2
     have h3 := abs_add_le (val A) (val f)
-    rw [u_val] at el
     have h5 : (2 : ℝ) ^ (-1022 : ℤ) ≤ 2 ^ (-80 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
-    norm_num at h1 h2 h3 h5 hη2 hAt hf hIA t1 el ⊢
-    linarith only [h1, h2, h3, h5, hη2, hAt, hf, hIA, t1, el, hi]
+    norm_num at h1 h2 h3 h5 hAt hf hIA el ⊢
+    linarith only [h1, h2, h3, h5, hAt, hf, hIA, hA0, el, hi]
   · rw [show val A + val f - (val t * val q + (val A + val e) - (I * (1 - 16 / 2 ^ 53) - d * val t)) =
       val f - (val t * val q + val e - (I * (1 - 16 / 2 ^ 53) - d * val t)) by ring]
     exact ef
@@ -264,5 +275,58 @@ theorem m1Shell2 {α : Type} {lo hi hn : BitVec 64} {Lo Hi Hn : ℝ} (R : M1Rng 
       rw [← hh]
       unfold wordAbs; positivity
     linarith only [h0, h1]
+
+theorem m1Shell2_out {α : Type} {lo hi hn : BitVec 64} {Lo Hi Hn : ℝ} (R : M1Rng lo hi Lo Hi)
+    (R' : M1Rng lo hn Lo Hn) (hH : Hn ≤ Hi) (fast slow : Binary64 → α) {x : Binary64}
+    (hx : Fin64 x → |val x| < Lo ∨ Hi ≤ |val x|) : m1Shell2F lo hi hn fast slow x = slow x :=
+  (m1Shell2 R R' hH fast slow x).resolve_left fun h =>
+    (hx h.1).elim (fun a => absurd h.2.1 (not_le.2 a)) (fun a => absurd h.2.2.1 (not_lt.2 a))
+
+/-- `-1 + 2^-60` rounds to `-1`. -/
+theorem m1Neg_one : d64 wM1 + d64 wM60 = d64 wM1 := by decide +kernel
+
+/-- A binary64 that is not finite and not NaN is an infinity. -/
+private theorem nonfin_cases {x : Binary64} (hf : ¬ Fin64 x) (hn : ExecFloat.Binary.isNaN x = false) :
+    x = inf64 ∨ x = ninf64 := by
+  have hw := toNatBits_lt64 x
+  have h1 := mt (fin_iff_word64 x).2 hf
+  have h2 := word_not_nan hn
+  rcases (by omega : ExecFloat.Binary.toNatBits x = 0x7ff0000000000000 ∨
+      ExecFloat.Binary.toNatBits x = 0xfff0000000000000) with h | h
+  · left; rw [← ExecFloat.Binary.ofNatBits_toNatBits x, h]; rfl
+  · right; rw [← ExecFloat.Binary.ofNatBits_toNatBits x, h]; rfl
+
+/-- `m1NegFn`, for the word `wn` of `-Hn`: `-1` on `x < -Hn` and at `-∞`, or `slow`. -/
+theorem m1Neg_spec {wn : ℕ} {h : ℚ} (hD : decodes wn (-h) = true) (hI : ¬ inf64 < d64 wn) (slow : Fn1D) (x : Binary64) :
+    (Fin64 x ∧ val x < -h ∨ x = ninf64) ∧ (m1NegFn wn slow).run x = d64 wM1 ∨
+      (m1NegFn wn slow).run x = slow.run x := by
+  obtain ⟨fw, vw⟩ := of_decodes hD
+  have vw : val (d64 wn) = -h := by have : val (d64 wn) = ((-h : ℚ) : ℝ) := vw; rw [this]; push_cast; rfl
+  rw [m1NegFn_run, m1Neg_one]
+  split_ifs with hc
+  · refine .inl ⟨?_, rfl⟩
+    by_cases hf : Fin64 x
+    · exact .inl ⟨hf, by rw [← vw]; exact (lt_iff hf fw).1 hc⟩
+    · right
+      have hn : ExecFloat.Binary.isNaN x = false := by
+        by_contra h
+        exact ExecFloat.Binary.not_lt_of_isNaN (.inl (by simpa using h)) hc
+      rcases nonfin_cases (hf) hn with h | h
+      · rw [h] at hc; exact absurd hc hI
+      · exact h
+  · exact .inr rfl
+
+/-- `-1` is faithful for `Y = b^x - 1` with `0 < b^x ≤ 9/10·2^-53`. -/
+theorem m1Neg_faithful {Y : ℝ} (h0 : 0 < Y + 1) (h : Y + 1 ≤ 9 / 10 / 2 ^ 53) :
+    Fin64 (d64 wM1) ∧ |val (d64 wM1) - Y| ≤ ulp Y := by
+  obtain ⟨f1, v1⟩ : Fin64 (d64 wM1) ∧ val (d64 wM1) = -1 := by
+    have := of_decodes (w := wM1) (q := -1) (by decide +kernel); exact_mod_cast this
+  refine ⟨f1, ?_⟩
+  have hu := ulp_ge Y
+  rw [show (2 : ℝ) ^ (-53 : ℤ) = 1 / 2 ^ 53 by norm_num] at hu
+  have hY : |Y| = -Y := abs_of_nonpos (by norm_num at h; linarith only [h])
+  rw [hY] at hu
+  rw [v1, show -1 - Y = -(Y + 1) by ring, abs_neg, abs_of_pos h0]
+  norm_num at h hu ⊢; linarith only [h, hu]
 
 end Mathri.Expm1
