@@ -20,7 +20,7 @@ namespace Mathri.Sinh.F64.CR.GenTanh
 open Mathri.Sinh
 
 def certified : CertifiedTanhCR where
-  fn := tqFn TanhQuickData.T192
+  fn := tqFn TanhQuickData.T264
     (midTanhFn Mathri.Exp2.F64.P0.Data.T256 Inst.tanh_cr.fn "tanh_cr_full" "tanh_cr_mid")
     "tanh_cr_mid" "mathri_tanh_cr"
   theorem_ := "Mathri.Sinh.F64.CR.GenTanh.certified"
