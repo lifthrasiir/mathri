@@ -95,6 +95,8 @@ public import Mathri.Pi.F32.IN.Inst
 public import Mathri.Pi.F32.IN.AnyInst
 public import Mathri.Atan.F32.IN.Inst
 public import Mathri.Sinh.F32.IN.Inst
+public import Mathri.Sinh.F32.IN.GenSinh
+public import Mathri.Sinh.F32.IN.GenCosh
 public import Mathri.Asinh.F32.IN.Inst
 public import Mathri.Pi.F64.Inst
 public import Mathri.Pi.F64.IN.Inst
@@ -298,7 +300,6 @@ public import Mathri.Sinh.F32.CR.CellPoly.GenTanhFma
 public import Mathri.Sinh.F32.TanhCrAlt
 public import Mathri.Sinh.F32.P0.Inst
 public import Mathri.Sinh.F32.P0.GenCoshTab
-public import Mathri.Sinh.F32.P5.GenSinh
 public import Mathri.Sinh.F32.P2.GenSinh
 public import Mathri.Sinh.F32.P2.GenCosh
 public import Mathri.Sinh.F32.P2.NoFma.GenCosh
@@ -1708,16 +1709,12 @@ def atan2f : Fam where
 def sinhf : Fam where
   F := Sinh.sinhf
   ladder := [
-    rungAt (.p 5) (prog Sinh.ofSinhf Sinh.F32.P5.GenSinh.sinhf_p5)
-      (prog Sinh.ofSinhf Sinh.F32.P2.GenSinh.sinhf_p2),
     rungAt (.p 2) (prog (Sinh.ofSinhfCR · "Mathri.TMD.sinhf_cell") Sinh.F32.CR.GenSinh.cr)
       (prog Sinh.ofSinhf Sinh.F32.P2.GenSinh.sinhf_p2),
     -- the CellPoly program with FMA in the SPMD versions
     rungAt .cr (prog (Sinh.ofSinhfCR · "Mathri.TMD.sinhf_cell") Sinh.F32.CR.GenSinh.cr)
       (prog (Sinh.ofSinhfCR · "Mathri.TMD.sinhf_cell") Sinh.F32.CR.GenSinh.prev)]
   ladderX86 := [
-    rungAt (.p 5) (prog Sinh.ofSinhf Sinh.F32.P5.GenSinh.sinhf_p5)
-      (prog Sinh.ofSinhf Sinh.F32.P2.GenSinh.sinhf_p2),
     prog Sinh.ofSinhf Sinh.F32.P2.GenSinh.sinhf_p2,
     rungAt (.p 0) (prog (Sinh.ofSinhfCR · "Mathri.TMD.sinhf_cell") Sinh.F32.CR.GenSinh.cr)
       (prog Sinh.ofSinhf Sinh.F32.P0.NoFma.Inst.sinhf_p0),
@@ -2494,8 +2491,8 @@ def inFams : List InFam :=
    ⟨Atan.atanfIn, Atan.ofAtanfInCell Atan.F32.IN.Gen.certified⟩,
    ⟨Atan.asinfIn, Atan.ofAsinfIn Atan.F32.IN.Inst.asinf_in⟩,
    ⟨Atan.acosfIn, Atan.ofAcosfIn Atan.F32.IN.Inst.acosf_in⟩,
-   ⟨Sinh.sinhfIn, Sinh.ofSinhfInCell Sinh.F32.IN.Inst.sinhf_in⟩,
-   ⟨Sinh.coshfIn, Sinh.ofCoshfInCell Sinh.F32.IN.Inst.coshf_in⟩,
+   ⟨Sinh.sinhfIn, Sinh.ofSinhfInCell Sinh.F32.IN.GenSinh.certified Sinh.F32.IN.Inst.sinhf_in⟩,
+   ⟨Sinh.coshfIn, Sinh.ofCoshfInCell Sinh.F32.IN.GenCosh.certified Sinh.F32.IN.Inst.coshf_in⟩,
    ⟨Sinh.tanhfIn, Sinh.ofTanhfInCell Sinh.F32.IN.Inst.tanhf_in⟩,
    ⟨Asinh.asinhfIn, Asinh.ofAsinhfInCell Asinh.F32.IN.Inst.asinhf_in⟩,
    ⟨Asinh.acoshfIn, Asinh.ofAcoshfInCell Asinh.F32.IN.Inst.acoshf_in⟩,
@@ -3384,7 +3381,7 @@ def anyModesIn : List AnyModeIn :=
    Atan.F32.IN.Gen.any, Asinh.F32.IN.Inst.asinhAny, Asinh.F32.IN.Inst.acoshAny,
    Asinh.F32.IN.Inst.atanhAny, Sinh.F32.IN.Inst.tanhAny, Sin.F32.IN.Inst.any, Cos.F32.IN.Inst.any,
    Sinh.F32.IN.Inst.sinhAny, Sinh.F32.IN.Inst.coshAny,
-   Hypot.F32.IN.AnyGen.any,
+   Sinh.F32.IN.GenSinh.any, Sinh.F32.IN.GenCosh.any, Hypot.F32.IN.AnyGen.any,
    Tan.F32.IN.Inst.any, Pi.F32.IN.AnyInst.sinAny, Pi.F32.IN.AnyInst.cosAny,
    Pi.F32.IN.AnyInst.tanAny,
    Atanpi.F32.IN.Gen.any, Atanpi.F32.IN.AsinGen.any, Atanpi.F32.IN.AcosGen.any,
@@ -4345,9 +4342,6 @@ def altModes32 : List AltMode32 :=
    Atanpi.altAcospif Atanpi.F32.P7.Inst.acospif_p7 Atanpi.acospifCrFma Atanpi.acospifCrFma_any
      "Mathri.Atanpi.acospifCrFma_any" Atanpi.F32.P7.Inst.acospif_p7_any
      "Mathri.Atanpi.F32.P7.Inst.acospif_p7_any",
-   Sinh.altSinhf Sinh.F32.P5.GenSinh.sinhf_p5 Sinh.F32.P0.Inst.sinhf_p0
-     Sinh.F32.P0.Inst.sinhf_p0_any "Mathri.Sinh.F32.P0.Inst.sinhf_p0_any"
-     Sinh.F32.P5.GenSinh.sinhf_p5_any "Mathri.Sinh.F32.P5.GenSinh.sinhf_p5_any",
    Sinh.altCoshf Sinh.F32.P0.GenCoshTab.certified Sinh.F32.P0.Inst.coshf_p0
      Sinh.F32.P0.Inst.coshf_p0_any "Mathri.Sinh.F32.P0.Inst.coshf_p0_any"
      Sinh.F32.P0.GenCoshTab.any "Mathri.Sinh.F32.P0.GenCoshTab.any",
