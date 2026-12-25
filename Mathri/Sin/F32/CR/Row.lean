@@ -12,7 +12,7 @@ module
 public import Mathri.Sin.F32.CR.RowData
 public import Mathri.F64.Ops
 public import Mathri.Sin.F32.CR.RowKernel
-import Mathri.Sin.F32.CR.RowEnt
+public import Mathri.Sin.F32.CR.RowEnt
 import Mathri.Sin.F32.CR.Table
 import Mathri.Real.PiBounds
 
