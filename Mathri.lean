@@ -2871,6 +2871,8 @@ public import Mathri.Log1p.F64.DDProg
 public import Mathri.Log1p.F64.DDQuick
 public import Mathri.Log1p.F64.DDSpec
 public import Mathri.Log1p.F64.DDTiny
+public import Mathri.Log1p.F64.DDTinyCr
+public import Mathri.Log1p.F64.DDTinyFn
 public import Mathri.Log1p.F64.IN.Gen
 public import Mathri.Log1p.F64.NoFma.End
 public import Mathri.Log1p.F64.NoFma.Fn
