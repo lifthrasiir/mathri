@@ -38,7 +38,7 @@ open Mathri.IR Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryIntercha
 set_option exponentiation.threshold 2000
 
 /-- `24·2^52 + δ·2^53` for `δ = 2^-20`. -/
-def wNbrLK : BitVec 64 := 0x0180000200000000#64
+def wNbrQ : BitVec 64 := 0x0180000200000000#64
 
 /-! ## The model -/
 
@@ -46,10 +46,10 @@ section
 variable (m : Mode)
 
 /-- `w`, from the kernel value. -/
-def lkInW (y : Binary64) : Binary64 := sub64M m (nbrHalf wNbrLK y) (f64w wBr)
+def lkInW (y : Binary64) : Binary64 := sub64M m (nbrHalf wNbrQ y) (f64w wBr)
 
 /-- The ends. -/
-def lkInEnds (y : Binary64) : Binary32 × Binary32 :=
+def lkQEnds (y : Binary64) : Binary32 × Binary32 :=
   (rndM m (sub64M m y (lkInW m y)), rndM m (add64M m y (lkInW m y)))
 
 /-- The test: the ends are neighbours, and `|y| ≥ 2^-10`, by its exponent. -/
@@ -65,7 +65,7 @@ instance (y : Binary64) (lo hi : Binary32) : Decidable (lkInOK y lo hi) := by
 
 /-- The ends where they pass, else `z`. -/
 def lkInSel (y : Binary64) (z : Binary32 × Binary32) : Binary32 × Binary32 :=
-  if lkInOK y (lkInEnds m y).1 (lkInEnds m y).2 then lkInEnds m y else z
+  if lkInOK y (lkQEnds m y).1 (lkQEnds m y).2 then lkQEnds m y else z
 
 /-- The kernel with FMA, or without (`nf`). -/
 def lkKerB (W : Words) (nf : Bool) (v : Binary64) : Binary64 := if nf then lkKerNM m W v else lkKerM m W v
@@ -87,7 +87,7 @@ def lkInEndIR {Γ : List Ty} (slow : Exp (.f32 :: .f32 :: .f64 :: .u64 :: .f64 :
   -- e: [y, …]
   .let_ (.and (.bits64 (v# 0)) (.word 0x7ff0000000000000#64))
   -- w: [e, y, …]
-  (.let_ (.sub64 (.ofBits64 (.isub (v# 0) (.word wNbrLK))) (.f64 wBr))
+  (.let_ (.sub64 (.ofBits64 (.isub (v# 0) (.word wNbrQ))) (.f64 wBr))
   -- lo: [w, e, y, …]
   (.let_ (.rnd (.sub64 (v# 2) (v# 0)))
   -- hi: [lo, w, e, y, …]
@@ -106,8 +106,8 @@ theorem lkInEndIR_evalM (m : Mode) {Γ : List Ty}
     (lkInEndIR slow).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons y ρ) =
       ((lkInSel m y z).1, (lkInSel m y z).2, ()) := by
   simp only [lkInEndIR, Exp.evalM, Env.get, decide_eq_true_eq, hz]
-  change (if lkInOK y (lkInEnds m y).1 (lkInEnds m y).2 then
-    ((lkInEnds m y).1, (lkInEnds m y).2, ()) else (z.1, z.2, ())) = _
+  change (if lkInOK y (lkQEnds m y).1 (lkQEnds m y).2 then
+    ((lkQEnds m y).1, (lkQEnds m y).2, ()) else (z.1, z.2, ())) = _
   unfold lkInSel
   split_ifs <;> rfl
 
@@ -245,19 +245,19 @@ private theorem lkIn_width {U H w δ : ℝ} (hH0 : 1 / 2 ^ 10 ≤ H) (hH1 : H �
   · rw [e1]; linarith only [w2, hU, hU1]
 
 /-- **The ends enclose strictly** where they pass the test. -/
-theorem lkInEnds_spec {y : Binary64} {Y : ℝ} (fy : Fin64 y) (hy : |val y| ≤ 180)
+theorem lkQEnds_spec {y : Binary64} {Y : ℝ} (fy : Fin64 y) (hy : |val y| ≤ 180)
     (h1 : val y + 1 / 2 ^ 43 ≤ Y) (h2 : Y ≤ val y + 1 / 2 ^ 38 - 1 / 2 ^ 43)
-    (ht : lkInOK y (lkInEnds .nearest y).1 (lkInEnds .nearest y).2) :
-    F32.EnclX (lkInEnds .nearest y).1 (lkInEnds .nearest y).2 Y := by
+    (ht : lkInOK y (lkQEnds .nearest y).1 (lkQEnds .nearest y).2) :
+    F32.EnclX (lkQEnds .nearest y).1 (lkQEnds .nearest y).2 Y := by
   obtain ⟨ht, he⟩ := BitVec.or_eq_zero_iff.1 ht
   have hy0 := expo_ge fy he
-  have ht : F32.nbrOK32 (lkInEnds .nearest y).1 (lkInEnds .nearest y).2 := ht
+  have ht : F32.nbrOK32 (lkQEnds .nearest y).1 (lkQEnds .nearest y).2 := ht
   have p900 : (2 : ℝ) ^ (-900 : ℤ) ≤ 1 / 2 ^ 10 := by
     rw [show (1 : ℝ) / 2 ^ 10 = 2 ^ (-10 : ℤ) by norm_num]
     exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
-  obtain ⟨fu, i, vu, i1, i2⟩ := nbrHalf_spec' (k := 24) (by norm_num) (K := wNbrLK) (D := 2 ^ 33)
+  obtain ⟨fu, i, vu, i1, i2⟩ := nbrHalf_spec' (k := 24) (by norm_num) (K := wNbrQ) (D := 2 ^ 33)
     (by decide) (by norm_num) (by norm_num) fy (p900.trans hy0)
-  have vu' : val (nbrHalf wNbrLK y) = 2 ^ i * (1 - 1 / 2 ^ 20) := by rw [vu]; norm_num
+  have vu' : val (nbrHalf wNbrQ y) = 2 ^ i * (1 - 1 / 2 ^ 20) := by rw [vu]; norm_num
   obtain ⟨fb, vb⟩ := of_decodes (w := wBr) (q := 1 / 2 ^ 38) (by decide +kernel)
   push_cast at vb
   have hi := two_zpow_pos i
@@ -265,13 +265,13 @@ theorem lkInEnds_spec {y : Binary64} {Y : ℝ} (fy : Fin64 y) (hy : |val y| ≤ 
   have big : ∀ {x : ℝ}, |x| ≤ 2 ^ 12 → |x| ≤ 2 ^ 64 := fun h => h.trans (by norm_num)
   obtain ⟨fw, vw⟩ := sub_ok fu fb (big (by
     rw [vu', vb, abs_le]; constructor <;> linarith only [hi, hU]))
-  have rw' := rn_err (val (nbrHalf wNbrLK y) - val (f64w wBr))
+  have rw' := rn_err (val (nbrHalf wNbrQ y) - val (f64w wBr))
   rw [← vw, vu', vb] at rw'
-  have hends : lkInEnds .nearest y = (rndF (y - (nbrHalf wNbrLK y - f64w wBr)),
-      rndF (y + (nbrHalf wNbrLK y - f64w wBr))) := rfl
+  have hends : lkQEnds .nearest y = (rndF (y - (nbrHalf wNbrQ y - f64w wBr)),
+      rndF (y + (nbrHalf wNbrQ y - f64w wBr))) := rfl
   rw [hends] at ht ⊢
   dsimp only at ht ⊢
-  set w := nbrHalf wNbrLK y - f64w wBr
+  set w := nbrHalf wNbrQ y - f64w wBr
   obtain ⟨-, e2, d1, w0, w1, hlast⟩ := lkIn_width hy0 hy i1 i2 rw' rfl
   have hwa : |val w| ≤ 1 := by rw [abs_of_nonneg w0]; exact w1.trans hU
   have hw2 : |val w| ≤ |val y| / 2 ^ 24 := by rw [abs_of_nonneg w0]; linarith only [w1, i1]
@@ -345,7 +345,7 @@ theorem lkInF_pos (nf : Bool) (m : Mode) {W : Words} {lam : ℝ} (h : OK lam W) 
     rw [vv] at k1 k2
     unfold lkInSel
     split_ifs with h3
-    · exact lkInEnds_spec fy hy k1 k2 h3
+    · exact lkQEnds_spec fy hy k1 k2 h3
     · exact hg
   · exact absurd (lkPos_iff.2 ⟨hx, hpos⟩) h1
   · exact hg

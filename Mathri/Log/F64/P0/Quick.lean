@@ -24,7 +24,7 @@ import Mathri.F64.Bits
 
 namespace Mathri.Log
 
-open Mathri.IR Mathri.F64 Mathri.Log2 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.Log.LFN Mathri.IR Mathri.F64 Mathri.Log2 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 set_option exponentiation.threshold 2000
 

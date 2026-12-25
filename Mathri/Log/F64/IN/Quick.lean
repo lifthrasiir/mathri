@@ -33,18 +33,18 @@ import Mathri.F64.Interval
 
 namespace Mathri.Log
 
-open Mathri.IR Mathri.F64 Mathri.Log2 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.Log.LFN Mathri.IR Mathri.F64 Mathri.Log2 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 set_option exponentiation.threshold 2000
 
 /-- `53·2^52 + δ·2^53` for `δ = 2^-13`. -/
-def wNbrL : BitVec 64 := 0x0350010000000000#64
+def wNbrLf : BitVec 64 := 0x0350010000000000#64
 
 /-! ## The Lean model -/
 
 /-- `w`, from the `h` and the `v²` of the kernel. -/
 noncomputable def lfInW (P : LFWords) (v2 h : Binary64) : Binary64 :=
-  ExecFloat.Binary.fma (-v2) (d64 P.cE) (nbrHalf wNbrL h)
+  ExecFloat.Binary.fma (-v2) (d64 P.cE) (nbrHalf wNbrLf h)
 
 /-- The ends. -/
 noncomputable def lfInEnds (e : Bool) (P : LFWords) (x : Binary64) : Binary64 × Binary64 :=
@@ -79,7 +79,7 @@ def lfInRestIR (g : Fn1DI) (cold : String) : Exp [.f64] (.tup [.f64, .f64]) :=
 def lfInEndIR (P : LFWords) {Γ : List Ty} (slow : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ)
     (.tup [.f64, .f64])) : Exp (.f64 :: .f64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
   -- w: [l, v2, h, …]
-  .let_ (.fma64 (.neg64 (v# 1)) (.f64 P.cE) (nbrHalfIR wNbrL (v# 2)))
+  .let_ (.fma64 (.neg64 (v# 1)) (.f64 P.cE) (nbrHalfIR wNbrLf (v# 2)))
   -- lo: [w, l, v2, h, …]
   (.let_ (.add64 (v# 3) (.sub64 (v# 1) (v# 0)))
   -- hi: [lo, w, l, v2, h, …]
@@ -165,7 +165,7 @@ private theorem in_width {U H M l q w δ δ' : ℝ} (hM0 : 1 / 2 ^ 60 ≤ M) (hM
 /-- **The ends of a kernel** under `LFNearP`, for a `w` within two roundings of the width, enclose
 strictly when they pass the test. -/
 theorem lfNear_ends {E : Nat} {hd l v2 w : Binary64} {Y c δ M : ℝ} (h : LFNearP E hd l v2 Y c δ M)
-    (hw : ∀ U : ℝ, Fin64 (nbrHalf wNbrL hd) → val (nbrHalf wNbrL hd) = U → 0 < U → U ≤ 1 →
+    (hw : ∀ U : ℝ, Fin64 (nbrHalf wNbrLf hd) → val (nbrHalf wNbrLf hd) = U → 0 < U → U ≤ 1 →
       val v2 * (c / 2 ^ 53) ≤ U / 2 → Fin64 w ∧
         |val w - (-(val v2 * (c / 2 ^ 53)) + U)| ≤ |-(val v2 * (c / 2 ^ 53)) + U| / 2 ^ 51 + 1 / 2 ^ 198)
     (ht : nbrOKS (hd + (l - w)) (hd + (l + w))) : EnclX (hd + (l - w)) (hd + (l + w)) Y := by
@@ -182,9 +182,9 @@ theorem lfNear_ends {E : Nat} {hd l v2 w : Binary64} {Y c δ M : ℝ} (h : LFNea
   have p900 : (2 : ℝ) ^ (-900 : ℤ) ≤ 1 / 2 ^ 62 := by
     rw [show (1 : ℝ) / 2 ^ 62 = 2 ^ (-62 : ℤ) by norm_num]
     exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
-  obtain ⟨fu, i, vu, i1, i2⟩ := nbrHalf_spec (K := wNbrL) (D := 2 ^ 40) (by decide) (by norm_num)
+  obtain ⟨fu, i, vu, i1, i2⟩ := nbrHalf_spec (K := wNbrLf) (D := 2 ^ 40) (by decide) (by norm_num)
     (by norm_num) fh (p900.trans (by linarith only [hh2, hM0]))
-  have vu' : val (nbrHalf wNbrL hd) = 2 ^ i * (1 - 1 / 2 ^ 13) := by rw [vu]; norm_num
+  have vu' : val (nbrHalf wNbrLf hd) = 2 ^ i * (1 - 1 / 2 ^ 13) := by rw [vu]; norm_num
   have hi := two_zpow_pos i
   have hU : (2 : ℝ) ^ i ≤ 1 := by linarith only [i1, hh1, hM1]
   -- `w`
@@ -245,7 +245,7 @@ theorem lfInEnds_spec {e : Bool} {P : LFWords} {L : ℝ} (hP : LFAll P L) (he : 
     exact absurd ht h1
   obtain ⟨c, δ, M, h⟩ := lfCore_near hP he hW hx hn hx1
   refine lfNear_ends h (fun U fu vu hU0 hU1 hqU => ?_) ht
-  have e0 : val (-(lfV P x * lfV P x)) * val (d64 P.cE) + val (nbrHalf wNbrL (lfCore e P x).1) =
+  have e0 : val (-(lfV P x * lfV P x)) * val (d64 P.cE) + val (nbrHalf wNbrLf (lfCore e P x).1) =
       -(val (lfV P x * lfV P x) * (c / 2 ^ 53)) + U := by
     rw [val_neg h.fv2, h.vE, vu]; ring
   have fw : Fin64 (lfInW P (lfV P x * lfV P x) (lfCore e P x).1) := fma_fin (neg_fin h.fv2) h.fE fu
@@ -334,7 +334,7 @@ theorem lfInQFn_log {P : LFWords} (hP : LFAll P 1) (hW : LFWidth P 1) (h1 : lfIn
 /-! ## Without FMA -/
 
 /-- `w` without FMA. -/
-def lfInWN (N : LFWordsN) (v2 h : Binary64) : Binary64 := nbrHalf wNbrL h - v2 * d64 N.cE
+def lfInWN (N : LFWordsN) (v2 h : Binary64) : Binary64 := nbrHalf wNbrLf h - v2 * d64 N.cE
 
 /-- The ends without FMA. -/
 def lfInEndsN (e : Bool) (P : LFWords) (N : LFWordsN) (x : Binary64) : Binary64 × Binary64 :=
@@ -346,7 +346,7 @@ def lfInQFnN (e : Bool) (P : LFWords) (N : LFWordsN) (g : Fn1DI) (cold name : St
   ⟨name, .ite (.expect (.ult (.isub (.bits64 (v# 0)) (.word wMinN)) (.word wNormW)) true)
     (lfCoreNIR e P N
       -- w: [l, v2, h, …]
-      (.let_ (.sub64 (nbrHalfIR wNbrL (v# 2)) (.mul64 (v# 1) (.f64 N.cE)))
+      (.let_ (.sub64 (nbrHalfIR wNbrLf (v# 2)) (.mul64 (v# 1) (.f64 N.cE)))
       -- lo: [w, l, v2, h, …]
       (.let_ (.add64 (v# 3) (.sub64 (v# 1) (v# 0)))
       -- hi: [lo, w, l, v2, h, …]

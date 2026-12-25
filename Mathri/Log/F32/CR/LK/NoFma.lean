@@ -33,19 +33,19 @@ section
 variable (m : Mode) (W : Words)
 
 /-- `a·b + c`, rounded twice. -/
-def maM (a b c : Binary64) : Binary64 := add64M m (mul64M m a b) c
+def mulAddM (a b c : Binary64) : Binary64 := add64M m (mul64M m a b) c
 
 /-- `T`, the part of the exponent and the table. -/
 def lkTNM (iv : BitVec 64) : Binary64 :=
-  maM m (cvt64M m (iv >>> 52)) (f64w W.k) (tabAt W.tab (rowIx iv ||| 1#32))
+  mulAddM m (cvt64M m (iv >>> 52)) (f64w W.k) (tabAt W.tab (rowIx iv ||| 1#32))
 
 /-- The polynomial `w + w²·(q0 + w·q1)`. -/
-def lkPNM (w : Binary64) : Binary64 := maM m (mul64M m w w) (maM m w (f64w W.q1) (f64w W.q0)) w
+def lkPNM (w : Binary64) : Binary64 := mulAddM m (mul64M m w w) (mulAddM m w (f64w W.q1) (f64w W.q0)) w
 
 /-- **The kernel.** -/
 def lkKerNM (v : Binary64) : Binary64 :=
   add64M m (lkTNM m W (bits64 v))
-    (lkPNM m W (maM m (sigF (bits64 v)) (tabAt W.tab (rowIx (bits64 v))) (f64w W.nlam)))
+    (lkPNM m W (mulAddM m (sigF (bits64 v)) (tabAt W.tab (rowIx (bits64 v))) (f64w W.nlam)))
 
 /-- The logarithm: `f` where the bracket test fails, `lkEnd` off the positive finite inputs. -/
 def logShellN (f : Binary32 → Binary32) (x : Binary32) : Binary32 :=
@@ -57,23 +57,23 @@ def logShellN (f : Binary32 → Binary32) (x : Binary32) : Binary32 :=
 end
 
 /-- `a·b + c`. -/
-def maIR {Γ : List Ty} (a b c : Exp Γ .f64) : Exp Γ .f64 := .add64 (.mul64 a b) c
+def mulAddIR {Γ : List Ty} (a b c : Exp Γ .f64) : Exp Γ .f64 := .add64 (.mul64 a b) c
 
 /-- The kernel at `v`. -/
 def lkKerNIR (W : Words) {Γ : List Ty} (v : Exp Γ .f64) : Exp Γ .f64 :=
   .let_ (.bits64 v)
   (.let_ (.and (.trunc (.shr (v# 0) 43)) (.word 510#32))
-  (.let_ (maIR
+  (.let_ (mulAddIR
       (.ofBits64 (.or (.and (v# 1) (.word 0x000fffffffffffff#64)) (.word 0x3ff0000000000000#64)))
       (.ofBits64 (.table W.tab (v# 0))) (.f64 W.nlam))
     (.add64
-      (maIR (.cvt64 (.shr (v# 2) 52)) (.f64 W.k) (.ofBits64 (.table W.tab (.or (v# 1) (.word 1#32)))))
-      (maIR (.mul64 (v# 0) (v# 0)) (maIR (v# 0) (.f64 W.q1) (.f64 W.q0)) (v# 0)))))
+      (mulAddIR (.cvt64 (.shr (v# 2) 52)) (.f64 W.k) (.ofBits64 (.table W.tab (.or (v# 1) (.word 1#32)))))
+      (mulAddIR (.mul64 (v# 0) (v# 0)) (mulAddIR (v# 0) (.f64 W.q1) (.f64 W.q0)) (v# 0)))))
 
 theorem lkKerNIR_evalM (m : Mode) (W : Words) {Γ : List Ty} (v : Exp Γ .f64) (ρ : Env Γ) :
     (lkKerNIR W v).evalM m (fun w => ExecFloat.Binary.ofNatBits w) ρ =
       lkKerNM m W (v.evalM m (fun w => ExecFloat.Binary.ofNatBits w) ρ) := by
-  simp only [lkKerNIR, maIR, Exp.evalM, Env.get]
+  simp only [lkKerNIR, mulAddIR, Exp.evalM, Env.get]
   rfl
 
 /-- The logarithm of base `W` without FMA, with the slow program `f`. -/
@@ -103,10 +103,10 @@ theorem logFnN_runM (m : Mode) (W : Words) (f : Fn1) (slow name : String) :
 /-! ## The operations -/
 
 /-- A product and a sum in any mode: finite, two roundings. -/
-theorem rm_ma (m : Mode) {a b c : Binary64} {A B C : ℝ} (fa : Fin64 a) (fb : Fin64 b) (fc : Fin64 c)
+theorem rm_mulAdd (m : Mode) {a b c : Binary64} {A B C : ℝ} (fa : Fin64 a) (fb : Fin64 b) (fc : Fin64 c)
     (ha : |val a| ≤ A) (hb : |val b| ≤ B) (hc : |val c| ≤ C) (hB : A * B + C + 1 ≤ 2 ^ 60)
     (hC : 0 ≤ C) (hA : A * B ≤ 2 ^ 50) :
-    Fin64 (maM m a b c) ∧ |val (maM m a b c) - (val a * val b + val c)| ≤
+    Fin64 (mulAddM m a b c) ∧ |val (mulAddM m a b c) - (val a * val b + val c)| ≤
       A * B / 2 ^ 52 + (|val a * val b + val c| + 1) / 2 ^ 52 := by
   have hp := pm ha hb
   have hAB : 0 ≤ A * B := (abs_nonneg _).trans hp
@@ -124,10 +124,10 @@ theorem rm_ma (m : Mode) {a b c : Binary64} {A B C : ℝ} (fa : Fin64 a) (fb : F
     linarith only [h, e1', this, show (1 : ℝ) / 2 ^ 190 ≤ 1 / 4 by norm_num]
   have e2' := rnd_le e2 hs
   refine ⟨f2, ?_⟩
-  have t := abs_sub_le (val (maM m a b c)) (val (mul64M m a b) + val c) (val a * val b + val c)
+  have t := abs_sub_le (val (mulAddM m a b c)) (val (mul64M m a b) + val c) (val a * val b + val c)
   rw [show val (mul64M m a b) + val c - (val a * val b + val c) = val (mul64M m a b) - val a * val b by
     ring] at t
-  change |val (maM m a b c) - _| ≤ _ at e2'
+  change |val (mulAddM m a b c) - _| ≤ _ at e2'
   linarith only [t, e1', e2', show (2 : ℝ) * (1 / 2 ^ 190) ≤ 1 / 2 / 2 ^ 52 by norm_num]
 
 /-- `w` against `λ·ω`, `ω = z·R - 1`. -/
@@ -136,7 +136,7 @@ private theorem lkN_w (m : Mode) {Z P N : Binary64} {lam r : ℝ} (l1 : lam ≤ 
     (hω : |val Z * r - 1| ≤ 1 / 509)
     (fP : Fin64 P) (hP : |val P - lam * r| ≤ 1 / 2 ^ 52)
     (fN : Fin64 N) (hN : |val N + lam| ≤ 1 / 2 ^ 52) :
-    Fin64 (maM m Z P N) ∧ |val (maM m Z P N) - lam * (val Z * r - 1)| ≤ 1 / 2 ^ 48 := by
+    Fin64 (mulAddM m Z P N) ∧ |val (mulAddM m Z P N) - lam * (val Z * r - 1)| ≤ 1 / 2 ^ 48 := by
   have hlr : lam * r ≤ 3 / 2 := by
     have := mul_le_mul l1 r1 r0.le (by norm_num); linarith only [this]
   have hlr0 : 0 < lam * r := mul_pos l0 r0
@@ -147,7 +147,7 @@ private theorem lkN_w (m : Mode) {Z P N : Binary64} {lam r : ℝ} (l1 : lam ≤ 
   have aN : |val N| ≤ 2 := by
     rw [abs_le] at hN ⊢; constructor <;> linarith only [hN.1, hN.2, l0, l1,
       show (1 : ℝ) / 2 ^ 52 ≤ 1 / 2 by norm_num]
-  obtain ⟨f, e⟩ := rm_ma m fZ fP fN aZ aP aN (by norm_num) (by norm_num) (by norm_num)
+  obtain ⟨f, e⟩ := rm_mulAdd m fZ fP fN aZ aP aN (by norm_num) (by norm_num) (by norm_num)
   refine ⟨f, ?_⟩
   have hd : |val Z * (val P - lam * r)| ≤ 2 * (1 / 2 ^ 52) := pm aZ hP
   have hl : |lam * (val Z * r - 1)| ≤ 3 / 2 * (1 / 509) :=
@@ -160,7 +160,7 @@ private theorem lkN_w (m : Mode) {Z P N : Binary64} {lam r : ℝ} (l1 : lam ≤ 
   have hzb : |val Z * val P + val N| ≤ 1 / 100 :=
     (abs_le_of_sub hz).trans (by linarith only [hl,
       show (3 : ℝ) / 2 * (1 / 509) + 3 / 2 ^ 52 ≤ 1 / 100 by norm_num])
-  have t := abs_sub_le (val (maM m Z P N)) (val Z * val P + val N) (lam * (val Z * r - 1))
+  have t := abs_sub_le (val (mulAddM m Z P N)) (val Z * val P + val N) (lam * (val Z * r - 1))
   linarith only [t, e, hz, hzb]
 
 /-- The polynomial in any mode against `λ·log (1 + ω)`. -/
@@ -187,21 +187,21 @@ private theorem lkN_poly (m : Mode) {W : Words} {lam : ℝ} (h : OK lam W) {w : 
   have aw : |val w| ≤ 1 / 338 := (abs_le_of_sub hw).trans (by
     linarith only [pm al ho, show (3 : ℝ) / 2 * (1 / 509) + 1 / 2 ^ 48 ≤ 1 / 338 by norm_num])
   obtain ⟨fs, es, -⟩ := rm_mul m fw fw aw aw (by norm_num)
-  obtain ⟨fq, eq⟩ := rm_ma m fw f1 f0 aw b1 b0 (by norm_num) (by norm_num) (by norm_num)
+  obtain ⟨fq, eq⟩ := rm_mulAdd m fw f1 f0 aw b1 b0 (by norm_num) (by norm_num) (by norm_num)
   have es' := rnd_le es (pm aw aw)
   have zq : |val w * val (f64w W.q1) + val (f64w W.q0)| ≤ 3 :=
     (abs_add_le _ _).trans (by linarith only [pm aw b1, b0, show (1 : ℝ) / 338 * 3 + 2 ≤ 3 by norm_num])
-  have eq' : |val (maM m w (f64w W.q1) (f64w W.q0)) -
+  have eq' : |val (mulAddM m w (f64w W.q1) (f64w W.q0)) -
       (val w * val (f64w W.q1) + val (f64w W.q0))| ≤ 5 / 2 ^ 52 :=
     eq.trans (by linarith only [zq])
   set s := val (mul64M m w w) with hs
-  set q := val (maM m w (f64w W.q1) (f64w W.q0)) with hq
+  set q := val (mulAddM m w (f64w W.q1) (f64w W.q0)) with hq
   have as' : |s| ≤ 1 / 50000 := (abs_le_of_sub es').trans (by
     linarith only [pm aw aw, show (1 : ℝ) / 338 * (1 / 338) + (1 / 338 * (1 / 338) / 2 ^ 52 +
       1 / 2 ^ 190) ≤ 1 / 50000 by norm_num])
   have aq : |q| ≤ 4 := (abs_le_of_sub eq').trans (by
     linarith only [zq, show (3 : ℝ) + 5 / 2 ^ 52 ≤ 4 by norm_num])
-  obtain ⟨fp, ep⟩ := rm_ma m fs fq fw as' aq aw (by norm_num) (by norm_num) (by norm_num)
+  obtain ⟨fp, ep⟩ := rm_mulAdd m fs fq fw as' aq aw (by norm_num) (by norm_num) (by norm_num)
   have zp : |s * q + val w| ≤ 1 / 200 := (abs_add_le _ _).trans (by
     linarith only [pm as' aq, aw, show (1 : ℝ) / 50000 * 4 + 1 / 338 ≤ 1 / 200 by norm_num])
   have ep' : |val (lkPNM m W w) - (s * q + val w)| ≤ 2 / 2 ^ 52 := ep.trans (by linarith only [zp])
@@ -227,10 +227,10 @@ private theorem lkN_T (m : Mode) {W : Words} {lam : ℝ} (h : OK lam W) {E : ℕ
     (fL : Fin64 L)
     (hL : |val L - (-(lam * Real.log r) - 1023 * (lam * Real.log 2) - 1 / 2 ^ 39)| ≤ 1 / 2 ^ 43)
     (hr : |lam * Real.log r| ≤ 2) :
-    Fin64 (maM m A (f64w W.k) L) ∧
-      |val (maM m A (f64w W.k) L) -
+    Fin64 (mulAddM m A (f64w W.k) L) ∧
+      |val (mulAddM m A (f64w W.k) L) -
         (((E : ℝ) - 1023) * (lam * Real.log 2) - lam * Real.log r - 1 / 2 ^ 39)| ≤ 56 / 10 ^ 14 ∧
-      |val (maM m A (f64w W.k) L)| ≤ 170 := by
+      |val (mulAddM m A (f64w W.k) L)| ≤ 170 := by
   obtain ⟨l0, l1, -, ⟨fk, hk⟩, -, -, -, -⟩ := h
   have hln := Mathri.Real.log2_lt
   have hln0 := Mathri.Real.log2_pos
@@ -248,7 +248,7 @@ private theorem lkN_T (m : Mode) {W : Words} {lam : ℝ} (h : OK lam W) {E : ℕ
     rw [abs_le] at hL hr ⊢
     constructor <;> linarith only [hL.1, hL.2, hr.1, hr.2, c0, c1,
       show (0 : ℝ) < 1 / 2 ^ 39 by norm_num, show (1 : ℝ) / 2 ^ 39 + 1 / 2 ^ 43 ≤ 1 by norm_num]
-  obtain ⟨f, e⟩ := rm_ma m fA fk fL aA aK aL (by norm_num) (by norm_num) (by norm_num)
+  obtain ⟨f, e⟩ := rm_mulAdd m fA fk fL aA aK aL (by norm_num) (by norm_num) (by norm_num)
   have d1 : |(E : ℝ) * (val (f64w W.k) - c)| ≤ 1151 * (1 / 2 ^ 53) := pm (vA ▸ aA) hk
   have e0 : val A * val (f64w W.k) + val L = ((E : ℝ) - 1023) * c - lam * Real.log r - 1 / 2 ^ 39 +
       ((E : ℝ) * (val (f64w W.k) - c) + (val L - (-(lam * Real.log r) - 1023 * c - 1 / 2 ^ 39))) := by
@@ -308,10 +308,10 @@ theorem lkKerNM_spec (m : Mode) {W : Words} {lam : ℝ} (h : OK lam W) {v : Bina
   obtain ⟨fA, vA⟩ := cvt64M_small m (a := bits64 v >>> 52) (by rw [kE]; omega)
   rw [kE] at vA
   obtain ⟨fT, eT, bT⟩ := lkN_T m h hE1 hE2 fA vA fL hL hlr
-  have hT : lkTNM m W (bits64 v) = maM m (cvt64M m (bits64 v >>> 52)) (f64w W.k)
+  have hT : lkTNM m W (bits64 v) = mulAddM m (cvt64M m (bits64 v >>> 52)) (f64w W.k)
       (ExecFloat.Binary.ofNatBits (W.tab.getD (2 * j + 1) 0).toNat) := by
     unfold lkTNM; rw [tL]
-  have hK : lkKerNM m W v = add64M m (lkTNM m W (bits64 v)) (lkPNM m W (maM m Z
+  have hK : lkKerNM m W v = add64M m (lkTNM m W (bits64 v)) (lkPNM m W (mulAddM m Z
       (ExecFloat.Binary.ofNatBits (W.tab.getD (2 * j) 0).toNat) (f64w W.nlam))) := by
     unfold lkKerNM; rw [tP]
   rw [← hT] at fT eT bT
@@ -326,7 +326,7 @@ theorem lkKerNM_spec (m : Mode) {W : Words} {lam : ℝ} (h : OK lam W) {v : Bina
       show 1 + (val Z * r - 1) = val Z * r by ring, Real.log_mul hz0.ne' r0.ne']
     push_cast; ring
   have f : Fin64 (lkKerNM m W v) := by rw [hK]; exact f
-  have e' : |val (lkKerNM m W v) - (val (lkTNM m W (bits64 v)) + val (lkPNM m W (maM m Z
+  have e' : |val (lkKerNM m W v) - (val (lkTNM m W (bits64 v)) + val (lkPNM m W (mulAddM m Z
       (ExecFloat.Binary.ofNatBits (W.tab.getD (2 * j) 0).toNat) (f64w W.nlam))))| ≤
         171 / 2 ^ 52 + 1 / 2 ^ 190 := by rw [hK]; exact e'
   refine ⟨f, (abs_le_of_sub e').trans (by

@@ -7,7 +7,7 @@ The fast path of the correctly rounded binary64 `log`, `log2` and `log10` withou
     h + l     unless h + (l - e) < h + (l + e), else the slow path
 
 The rest of the inputs, the slow path's own shell included, is the slow path's
-(`Mathri.Log.lf64FnN_cr`).
+(`Mathri.Log.LFN.lf64FnN_cr`).
 -/
 module
 
@@ -18,7 +18,7 @@ import Mathri.F64.Exact
 
 @[expose] public section
 
-namespace Mathri.Log
+namespace Mathri.Log.LFN
 
 open Mathri.IR Mathri.F64 Mathri.Log2 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
@@ -158,4 +158,4 @@ theorem lf64FnN_log {P : LFWords} {N : LFWordsN} (hP : LFAllN P N 1) (h1 : lfOne
   have h := lf64FnN_cr hP (fun _ => rfl) h1 (g := g) (by simpa only [div_one] using hg) cold name
   simpa only [div_one] using h
 
-end Mathri.Log
+end Mathri.Log.LFN

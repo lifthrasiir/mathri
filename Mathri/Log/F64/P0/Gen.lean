@@ -13,7 +13,7 @@ public import Mathri.Log.F64.CR.NoFma.Data
 
 namespace Mathri.Log.F64.P0.Gen
 
-open Mathri.Log Mathri.Log Mathri.Log.F64.CR
+open Mathri.Log Mathri.Log.LFN Mathri.Log Mathri.Log.F64.CR
 
 /-- The faithful function. -/
 def certified : CertifiedLog where

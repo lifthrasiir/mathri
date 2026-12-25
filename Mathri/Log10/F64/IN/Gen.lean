@@ -14,7 +14,7 @@ public import Mathri.Log10.F64.CR.NoFma.Data
 
 namespace Mathri.Log10.F64.IN.Gen
 
-open Mathri.Log Mathri.Log10 Mathri.Log10.F64.CR
+open Mathri.Log Mathri.Log.LFN Mathri.Log10 Mathri.Log10.F64.CR
 
 set_option maxRecDepth 100000 in
 /-- At `x = 1`, whose result is exact, the neighbour test fails. -/

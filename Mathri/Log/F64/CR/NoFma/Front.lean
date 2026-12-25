@@ -16,7 +16,7 @@ import Mathri.F64.Exact
 
 @[expose] public section
 
-namespace Mathri.Log
+namespace Mathri.Log.LFN
 
 open Mathri.IR Mathri.F64 Mathri.Log2 Mathri.NoFma FloatLib.Floats
 open FloatLib.Floats.Formats.BinaryInterchange
@@ -327,4 +327,4 @@ theorem lfPre_lg {N : LFWordsN} {L : ℝ} {Llo Lhi c0h c0l : ℚ} {g : ℕ}
     have := mul_le_mul_of_nonneg_right hM hL0.le
     linarith only [this, s1]
 
-end Mathri.Log
+end Mathri.Log.LFN
