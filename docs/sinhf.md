@@ -125,6 +125,20 @@ With FMA the scalar `mathri_coshf_p0` (`mathri_coshf_p0_tab` is the program's na
 
 The missing term `B·r³/6` is within `2^-26·cosh x`, so the result is faithful (`quadC_spec`). Below `2^-7` it runs the polynomial of `_cr`, up to 88 the second path of `_cr`, whose error bound needs no axiom, and elsewhere (all the lanes of a vector together) and in the other rounding modes `mathri_coshf_p0` of [`Mathri/Sinh/F32/P0/Inst.lean`](../Mathri/Sinh/F32/P0/Inst.lean). The SPMD versions of the name `p0` with FMA run `_cr`, which is faster than that program. Exhaustively the largest error is 0.647 ulp (at `0x1.fd0014p+0`).
 
+### `mathri_sinhf_p0_sel`
+
+The SPMD versions of `mathri_sinhf_p0` with FMA on x86-64 run a program with no table, no branch and no call ([`Mathri/Sinh/F32/P0/SelFn.lean`](../Mathri/Sinh/F32/P0/SelFn.lean)), so that a vector whose lanes are far apart costs no more than one whose lanes are near. One reduction by `log 2`, in binary64, serves `e^x/2` and `e^-x/2`:
+
+    s = fma(x, 1/log 2, 1.5·2^52);  n = s - 1.5·2^52;  r = fma(n, -log 2, x)       |r| ≤ 0.3467
+    tp, tm = 2^(n-1), 2^(-n-1), from the word of s;  A = tp + tm,  B = tp - tm
+    S = r + r³·(S3 + S5·r²)                               sinh r, within 1.43·10^-8·|r|
+    C = r²·(1/2 + r²·(1/24 + C6·r²))                      cosh r - 1, within 1.3·10^-9
+    y = RN(fma(A, S, fma(B, C, B)))                       2^-12 ≤ |x| < 0x1.65a9fap6
+
+`A·S + B·C + B` is within `2^-25·|sinh x|` of `sinh x` (`sinh_ker`, [`SelKer.lean`](../Mathri/Sinh/F32/P0/SelKer.lean)), half an ulp at most, so the rounding is faithful (`sinhF_spec`, [`Sel.lean`](../Mathri/Sinh/F32/P0/Sel.lean)), with no axiom. Below `2^-12` the result is `x`; from the overflow threshold up `RN(x·2^122)`, `±∞` with the overflow flag, or NaN. All three are computed in every lane, and selects choose. In place of an `x` it does not answer the kernel takes 1: it would raise flags, or go through microcode on a subnormal. The exhaustive check finds at most 0.6994 ulp (at `0x1.fe42f4p-4`), the flags of Annex F, and the same results on 4, 8 and 16 lanes.
+
+Exchanging `A` and `B` gives `coshf`, `Mathri.Sinh.F32.P0.GenCoshSel` (0.5693 ulp), which is not registered: `coshf_p0`'s SPMD versions run `_cr`, whose latency on four lanes is lower for tiny `x`.
+
 ### `mathri_tanhf_p6`, `mathri_tanhf_p17`
 
 No exponential: one approximation of `tanh` itself on `[0, Xc]`, clamped above, in binary32 arithmetic with FMA and no branch on finite inputs (`Mathri/Sinh/F32/P6`, `P17`). With `a = |x|` and `a' = min(a, Xc)`, `s = a'·a'`:
@@ -235,7 +249,7 @@ In the other modes, and for `mathri_tanhf_in` in every mode, they run the [CellP
 
 ## Directed rounding modes
 
-`mathri_sinhf_p0`, `mathri_coshf_p0`, `mathri_tanhf_p0` and their SPMD versions have no rounding-mode guard, with FMA or without. `mathri_sinhf_p0` and `mathri_tanhf_p0` with FMA and without, and `mathri_coshf_p0` without FMA, run the faster programs of [Without FMA](#without-fma) (which need no FMA and beat the FMA table programs in round-to-nearest), proved in round-to-nearest, and outside it the table programs `mathri_<f>_p0_any` (`MATHRI_RM_ALT`). With FMA these are faithful in every rounding mode (theorems `Mathri.Sinh.F32.P0.Inst.{sinhf,tanhf}_p0_any`, listed in `Mathri.Registry.anyModes32`; proofs in `Mathri/Sinh/F32/AnyMode/` and `Mathri/Sinh/F32/P0/`; the entries `Mathri.Registry.{sinhf,tanhf}_p0_rn_any` of `altModes32`); without FMA they are FMA-free (`…_p0NoFma`, faithful in every mode by `…_p0NoFma_any`, in `anyModes32NoFma`). With FMA `mathri_coshf_p0` is the table program itself, faithful in every mode (`Mathri.Sinh.F32.P0.Inst.coshf_p0_any`): the call outside round-to-nearest cost its SPMD versions 12–14% of latency there (the x8 argument passes through memory), against 9–10% for `sinhf` and `tanhf`. With FMA the exponentials run the kernel of `mathri_expf_p0` (`Mathri.Exp.efKerFmaM`, [expf.md](expf.md#directed-rounding-modes)), and the polynomial below 1/8 runs Horner's scheme in `a²` one FMA per step, with its last step one FMA:
+`mathri_sinhf_p0`, `mathri_coshf_p0`, `mathri_tanhf_p0` and their SPMD versions have no rounding-mode guard, with FMA or without. `mathri_tanhf_p0` with FMA and without, and `mathri_sinhf_p0` and `mathri_coshf_p0` without FMA, run the faster programs of [Without FMA](#without-fma) (which need no FMA and beat the FMA table programs in round-to-nearest), proved in round-to-nearest, and outside it the table programs `mathri_<f>_p0_any` (`MATHRI_RM_ALT`). With FMA these are faithful in every rounding mode (theorems `Mathri.Sinh.F32.P0.Inst.{sinhf,tanhf}_p0_any`, listed in `Mathri.Registry.anyModes32`; proofs in `Mathri/Sinh/F32/AnyMode/` and `Mathri/Sinh/F32/P0/`; the entries `Mathri.Sinh.F32.P0.GenSinhSel.any` and `Mathri.Registry.tanhf_p0_rn_any` of `altModes32`); without FMA they are FMA-free (`…_p0NoFma`, faithful in every mode by `…_p0NoFma_any`, in `anyModes32NoFma`). With FMA `mathri_coshf_p0` is the table program itself, faithful in every mode (`Mathri.Sinh.F32.P0.Inst.coshf_p0_any`): the call outside round-to-nearest cost its SPMD versions 12–14% of latency there (the x8 argument passes through memory), against 9–10% for `sinhf` and `tanhf`. With FMA the exponentials run the kernel of `mathri_expf_p0` (`Mathri.Exp.efKerFmaM`, [expf.md](expf.md#directed-rounding-modes)), and the polynomial below 1/8 runs Horner's scheme in `a²` one FMA per step, with its last step one FMA:
 
     a2 = a·a,  q = fma(a2, fma(a2, fma(a2, S9, S7), S5), S3),  y = fma(a·a2, q, a)
 

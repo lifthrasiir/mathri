@@ -364,6 +364,7 @@ public import Mathri.Sinh.F32.CR.CellPoly.GenTanhFma
 public import Mathri.Sinh.F32.TanhCrAlt
 public import Mathri.Sinh.F32.P0.Inst
 public import Mathri.Sinh.F32.P0.GenCoshTab
+public import Mathri.Sinh.F32.P0.GenSinhSel
 public import Mathri.Sinh.F32.P2.GenSinh
 public import Mathri.Sinh.F32.P2.GenCosh
 public import Mathri.Sinh.F32.P2.NoFma.GenCosh
@@ -1893,13 +1894,13 @@ def sinhf : Fam where
   ladderX86 := [
     prog Sinh.ofSinhf Sinh.F32.P2.GenSinh.sinhf_p2,
     rungAt (.p 0) (prog (Sinh.ofSinhfCR · "Mathri.TMD.sinhf_cell") Sinh.F32.CR.GenSinh.cr)
-      (prog Sinh.ofSinhf Sinh.F32.P0.NoFma.Inst.sinhf_p0),
+      (prog Sinh.ofSinhf Sinh.F32.P0.GenSinhSel.certified),
     prog (Sinh.ofSinhfCR · "Mathri.TMD.sinhf_cell") Sinh.F32.CR.GenSinh.cr]
   ladderNoFma := [prog Sinh.ofSinhf Sinh.F32.P0.NoFma.Inst.sinhf_p0,
     { impl := Sinh.ofSinhfCR Sinh.F32.CR.CellPoly.Inst.sinhf_cr
         "Mathri.TMD.sinhf_tmd, Mathri.TMD.sinhf_cell"
       spmd := some (Sinh.ofSinhfCR Sinh.F32.CR.CellPoly.GenSinh.cr "Mathri.TMD.sinhf_cell") }]
-  -- the fallbacks of `p0` (the FMA-free program in both ladders) outside round-to-nearest
+  -- the fallbacks of `p0` and `p2` outside round-to-nearest
   -- (`altModes32`), each under the name `mathri_sinhf_p0_any`
   work := [prog Sinh.ofSinhf Sinh.F32.P0.Inst.sinhf_p0]
   workNoFma := [prog Sinh.ofSinhf Sinh.F32.P0.Inst.sinhf_p0NoFma]
@@ -4446,14 +4447,15 @@ theorem tanpif_p3_nf_any (m : IR.Mode) :
         Acc.ofOpt, Acc.le]
       norm_num) m
 
-/-- `mathri_sinhf_p0` (the FMA-free `Mathri.Sinh.F32.P0.NoFma.Inst.sinhf_p0`, in both ladders)
-keeps its promise in every rounding mode: `mathri_sinhf_p0_any`
-(`Mathri.Sinh.F32.P0.Inst.sinhf_p0`) outside round-to-nearest. -/
-theorem sinhf_p0_rn_any (m : IR.Mode) :
-    Sinh.SinhSpec32 (Sinh.F32.P0.NoFma.Inst.sinhf_p0.fn.runAlt Sinh.F32.P0.Inst.sinhf_p0.fn m) 0 :=
-  Sinh.sinhf_alt _ _ Sinh.F32.P0.Inst.sinhf_p0_any (by decide) m
+/-- `mathri_sinhf_p0` without FMA keeps its promise in every rounding mode: `mathri_sinhf_p0_any`
+(`Mathri.Sinh.F32.P0.Inst.sinhf_p0NoFma`) outside round-to-nearest. -/
+theorem sinhf_p0_nf_any (m : IR.Mode) :
+    Sinh.SinhSpec32 (Sinh.F32.P0.NoFma.Inst.sinhf_p0.fn.runAlt Sinh.F32.P0.Inst.sinhf_p0NoFma.fn m) 0 :=
+  Sinh.sinhf_alt _ _ Sinh.F32.P0.Inst.sinhf_p0NoFma_any (by decide) m
 
-/-- `mathri_tanhf_p0` in every mode, as `sinhf_p0_rn_any`. -/
+/-- `mathri_tanhf_p0` (the FMA-free `Mathri.Sinh.F32.P0.NoFma.Inst.tanhf_p0`, in both ladders)
+keeps its promise in every rounding mode: `mathri_tanhf_p0_any` (`Mathri.Sinh.F32.P0.Inst.tanhf_p0`)
+outside round-to-nearest. -/
 theorem tanhf_p0_rn_any (m : IR.Mode) :
     Sinh.TanhSpec32 (Sinh.F32.P0.NoFma.Inst.tanhf_p0.fn.runAlt Sinh.F32.P0.Inst.tanhf_p0.fn m) 0 :=
   Sinh.tanhf_alt _ _ Sinh.F32.P0.Inst.tanhf_p0_any (by decide) m
@@ -4789,9 +4791,9 @@ def altModes32 : List AltMode32 :=
      Sinh.F32.TanhCrAlt.tanhfFma_any
      "Mathri.Sinh.F32.TanhCrAlt.tanhfFma_any" Sinh.F32.TanhCrAlt.tanhf_p17_any
        "Mathri.Sinh.F32.TanhCrAlt.tanhf_p17_any",
-   Sinh.altSinhf Sinh.F32.P0.NoFma.Inst.sinhf_p0 Sinh.F32.P0.Inst.sinhf_p0
+   Sinh.altSinhf Sinh.F32.P0.GenSinhSel.certified Sinh.F32.P0.Inst.sinhf_p0
      Sinh.F32.P0.Inst.sinhf_p0_any "Mathri.Sinh.F32.P0.Inst.sinhf_p0_any"
-     sinhf_p0_rn_any "Mathri.Registry.sinhf_p0_rn_any",
+     Sinh.F32.P0.GenSinhSel.any "Mathri.Sinh.F32.P0.GenSinhSel.any",
    Sinh.altTanhf Sinh.F32.P0.NoFma.Inst.tanhf_p0 Sinh.F32.P0.Inst.tanhf_p0
      Sinh.F32.P0.Inst.tanhf_p0_any "Mathri.Sinh.F32.P0.Inst.tanhf_p0_any"
      tanhf_p0_rn_any "Mathri.Registry.tanhf_p0_rn_any",
@@ -4982,6 +4984,9 @@ def altModes32NoFma : List AltMode32 :=
      Exp10.F32.P0.GenDir.noFma_any
      "Mathri.Exp10.F32.P0.GenDir.noFma_any" exp10f_p6nf_any "Mathri.Registry.exp10f_p6nf_any"
      (some "Mathri.TMD.exp10f_cell"),
+   Sinh.altSinhf Sinh.F32.P0.NoFma.Inst.sinhf_p0 Sinh.F32.P0.Inst.sinhf_p0NoFma
+     Sinh.F32.P0.Inst.sinhf_p0NoFma_any "Mathri.Sinh.F32.P0.Inst.sinhf_p0NoFma_any"
+     sinhf_p0_nf_any "Mathri.Registry.sinhf_p0_nf_any",
    Sinh.altCoshf Sinh.F32.P0.NoFma.Inst.coshf_p0 Sinh.F32.P0.Inst.coshf_p0NoFma
      Sinh.F32.P0.Inst.coshf_p0NoFma_any "Mathri.Sinh.F32.P0.Inst.coshf_p0NoFma_any"
      coshf_p0_nf_any "Mathri.Registry.coshf_p0_nf_any",
