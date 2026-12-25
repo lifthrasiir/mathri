@@ -30,6 +30,9 @@ structure Red (u : BitVec 64) (v W V : ℝ) : Prop where
   w : |W| ≤ 16 / 10000
   fs : Fin64 (cbSig u)
   fr : Fin64 (cbR u)
+  r1 : 1 / 2 < val (cbR u)
+  r2 : val (cbR u) ≤ 1
+  rM : ∃ n : ℤ, val (cbR u) = n / 2 ^ 9
   t : |val (cbSig u) * val (cbR u) - 1| ≤ 299 / 65536
   wc : |(1 + W) ^ 3 - val (cbSig u) * val (cbR u)| ≤ 1 / 2 ^ 51
   fl : Fin64 (dL u)
@@ -97,7 +100,10 @@ private theorem w_red' {w : ℕ} (hw : w < 2 ^ 64) (h1 : 2 ^ 52 ≤ w % 2 ^ 63)
     (mul_pos g0 l0) r0 (by linarith only [a1]) hMr
     (hl.cube.trans (by linarith only [a1])) (by norm_num)
   have hsg : |(if w < 2 ^ 63 then (1 : ℝ) else -1)| = 1 := by split_ifs <;> simp
-  rw [← eR] at hMr hW3 hV3
+  have r1 := hR.r1
+  have r2 := hR.r2
+  have rM := hR.rM
+  rw [← eR] at hMr hW3 hV3 r1 r2 rM
   rw [← eL] at fl hV3 ls l0
   have hls := hl.small
   rw [← eL] at hls
@@ -128,8 +134,8 @@ private theorem w_red' {w : ℕ} (hw : w < 2 ^ 64) (h1 : 2 ^ 52 ≤ w % 2 ^ 63)
   have hab : |val (dG (BitVec.ofNat 64 w))| = G * K := by
     rw [vG, abs_mul, hsg, one_mul, abs_of_pos (mul_pos g0 k0)]
   have vc := hV3.trans (show _ ≤ (1 : ℝ) / 2 ^ 90 by norm_num)
-  refine ⟨Y / G - 1, Y / (G * (1 + val (dL (BitVec.ofNat 64 w)))) - 1, fG, ?_, ?_, ?_, hW1, fs, fr, hMr,
-    by rwa [add_sub_cancel], fl, hls, ?_,
+  refine ⟨Y / G - 1, Y / (G * (1 + val (dL (BitVec.ofNat 64 w)))) - 1, fG, ?_, ?_, ?_, hW1, fs, fr, r1, r2, rM,
+    hMr, by rwa [add_sub_cancel], fl, hls, ?_,
     small_of_cube (div_pos hy0 (mul_pos g0 l0)) hMr (vc.trans (by norm_num)), by rwa [add_sub_cancel]⟩
   · rw [hab]
     have := mul_le_mul hG1 k1 (two_zpow_pos _).le g0.le
