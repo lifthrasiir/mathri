@@ -8,7 +8,8 @@ is not faithful in the directed modes. With FMA only: the program of every mode 
 module
 
 public import Mathri.Asinh.F64.AnyMode.AsinhFn
-public import Mathri.Asinh.F64.Inst
+public import Mathri.Asinh.F64.P0.Gen
+public import Mathri.Asinh.F64.P3.Gen
 public import Mathri.Asinh.Promise
 public import Mathri.Promise.Alt64
 public import Mathri.Asinh.F64.P26.Inst
@@ -103,9 +104,9 @@ theorem anyAsinh_zero (name : String) (m : Mode) (_ : m = .down ∨ m = .up ∨ 
 
 /-- `mathri_asinh_p0`, `anyAsinh` (as `mathri_asinh_p0_any`) outside round-to-nearest. -/
 def asinh_p0 : AltMode64 :=
-  ⟨asinh, asinhOn64, fun _ a => by cases a <;> exact Iff.rfl, ofAsinh Asinh.F64.Inst.asinh_p0,
+  ⟨asinh, asinhOn64, fun _ a => by cases a <;> exact Iff.rfl, ofAsinh Asinh.F64.P0.Gen.asinh_p0,
     anyAsinh "mathri_asinh_p0_any", wAsinhAny,
-    fun m hm => asinh_alt64_spec le_rfl Asinh.F64.Inst.asinh_p0.sound (anyAsinh_spec _)
+    fun m hm => asinh_alt64_spec le_rfl Asinh.F64.P0.Gen.asinh_p0.sound (anyAsinh_spec _)
       (anyAsinh_zero _) m hm,
     "Mathri.Asinh.F64.AnyMode.AsinhInst.asinh_p0"⟩
 
@@ -116,6 +117,14 @@ def asinh_p1 : AltMode64 :=
     fun m hm => asinh_alt64_spec (by decide) Asinh.F64.P1.Inst.asinh_p1.sound (anyAsinh_spec _)
       (anyAsinh_zero _) m hm,
     "Mathri.Asinh.F64.AnyMode.AsinhInst.asinh_p1"⟩
+
+/-- `mathri_asinh_p3`, `anyAsinh` (as `mathri_asinh_p3_any`) outside round-to-nearest. -/
+def asinh_p3 : AltMode64 :=
+  ⟨asinh, asinhOn64, fun _ a => by cases a <;> exact Iff.rfl, ofAsinh Asinh.F64.P3.Gen.asinh_p3,
+    anyAsinh "mathri_asinh_p3_any", wAsinhAny,
+    fun m hm => asinh_alt64_spec (by decide) Asinh.F64.P3.Gen.asinh_p3.sound (anyAsinh_spec _)
+      (anyAsinh_zero _) m hm,
+    "Mathri.Asinh.F64.AnyMode.AsinhInst.asinh_p3"⟩
 
 /-- `mathri_asinh_p26`, `anyAsinh` (as `mathri_asinh_p26_any`) outside round-to-nearest. -/
 def asinh_p26 : AltMode64 :=

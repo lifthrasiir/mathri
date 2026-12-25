@@ -9,7 +9,8 @@ mode needs it.
 module
 
 public import Mathri.Asinh.F64.AnyMode.AcoshFn
-public import Mathri.Asinh.F64.Inst
+public import Mathri.Asinh.F64.P0.Gen
+public import Mathri.Asinh.F64.P3.Gen
 public import Mathri.Asinh.Promise
 public import Mathri.Promise.Alt64
 public import Mathri.Asinh.F64.P1.Inst
@@ -102,9 +103,9 @@ theorem anyAcosh_nan (name : String) (m : Mode) (_ : m = .down ∨ m = .up ∨ m
 
 /-- `mathri_acosh_p0`, `anyAcosh` (as `mathri_acosh_p0_any`) outside round-to-nearest. -/
 def acosh_p0 : AltMode64 :=
-  ⟨acosh, acoshOn64, fun _ a => by cases a <;> exact Iff.rfl, ofAcosh Asinh.F64.Inst.acosh_p0,
+  ⟨acosh, acoshOn64, fun _ a => by cases a <;> exact Iff.rfl, ofAcosh Asinh.F64.P0.Gen.acosh_p0,
     anyAcosh "mathri_acosh_p0_any", wAcoshAny,
-    fun m hm => acosh_alt64_spec le_rfl Asinh.F64.Inst.acosh_p0.sound (anyAcosh_spec _)
+    fun m hm => acosh_alt64_spec le_rfl Asinh.F64.P0.Gen.acosh_p0.sound (anyAcosh_spec _)
       (anyAcosh_nan _) m hm,
     "Mathri.Asinh.F64.AnyMode.AcoshInst.acosh_p0"⟩
 
@@ -115,6 +116,14 @@ def acosh_p1 : AltMode64 :=
     fun m hm => acosh_alt64_spec (by decide) Asinh.F64.P1.Inst.acosh_p1.sound (anyAcosh_spec _)
       (anyAcosh_nan _) m hm,
     "Mathri.Asinh.F64.AnyMode.AcoshInst.acosh_p1"⟩
+
+/-- `mathri_acosh_p3`, `anyAcosh` (as `mathri_acosh_p3_any`) outside round-to-nearest. -/
+def acosh_p3 : AltMode64 :=
+  ⟨acosh, acoshOn64, fun _ a => by cases a <;> exact Iff.rfl, ofAcosh Asinh.F64.P3.Gen.acosh_p3,
+    anyAcosh "mathri_acosh_p3_any", wAcoshAny,
+    fun m hm => acosh_alt64_spec (by decide) Asinh.F64.P3.Gen.acosh_p3.sound (anyAcosh_spec _)
+      (anyAcosh_nan _) m hm,
+    "Mathri.Asinh.F64.AnyMode.AcoshInst.acosh_p3"⟩
 
 /-- `mathri_acosh_p26`, `anyAcosh` (as `mathri_acosh_p26_any`) outside round-to-nearest. -/
 def acosh_p26 : AltMode64 :=
