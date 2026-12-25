@@ -4,6 +4,7 @@ mode) keeps the promise of `mathri_exp2m1f_p0` in `m` with `+∞` for `MAX` (`Ma
 `e2m1FnGM_spec`. Below `128`, `2^x - 1` is between `-1` and `2^128·(1 - 2^-21)`, so its rounding in
 any direction is finite, not `MAX`, and within one ulp (`Mathri.Exp2.m1Dir_main`); from there up a
 rounding toward zero or down is `MAX`, not the family's `+∞`.
+`e2m1DirTop_spec` says it of a program that returns the `+∞` itself.
 -/
 module
 
@@ -12,6 +13,7 @@ public import Mathri.Exp2.F32.AnyMode.CREnds
 import Mathri.Exp2.F32.Spec
 import Mathri.Exp2m1.F32.Shell
 import Mathri.Expm1.F32.Word
+import Mathri.F32.Class
 import Mathri.F32.Cmp
 import Mathri.F32.Decode
 
@@ -70,11 +72,24 @@ theorem e2m1FnGM_spec {f : Fn1} (h : ∀ m : Mode, Exp2m1Spec32RM m (f.runM m)) 
   · exact e2FnGM_zero hz zero_val.2
   · exact e2FnGM_zero hnz nzero_val.2
 
-/-- The same in round-to-nearest. -/
-theorem e2m1FnGM_spec_rn {f : Fn1} (h : ∀ m : Mode, Exp2m1Spec32RM m (f.runM m)) (name : String) :
-    Exp2m1Spec32 (e2FnGM f name).run 0 := by
-  have := e2m1FnGM_spec h name .nearest
-  rwa [show (e2FnGM f name).runM .nearest = (e2FnGM f name).run from
-    funext (Fn1.runM_nearest _)] at this
+/-- A program that is `f` but for `+∞` past the family's end keeps `p0`'s promise in the mode `m`. -/
+theorem e2m1DirTop_spec {f : Fn1} (h : ∀ m : Mode, Exp2m1Spec32RM m (f.runM m)) (m : Mode)
+    {g : Binary32 → Binary32} (h1 : ∀ x : Binary32, F32.Fin32 x → 128 ≤ F32.val x → g x = F32.inf32)
+    (h2 : ∀ x : Binary32, (F32.Fin32 x → F32.val x < 128) → g x = f.runM m x) : Exp2m1Spec32 g 0 := by
+  have hs := e2m1FnGM_spec h "" m
+  obtain ⟨-, hnan, hinf, hninf, hz, hnz⟩ := h m
+  refine ⟨fun x hx hlt => ?_, h1, fun x hx => ?_, ?_, ?_, ?_, ?_⟩
+  · have e : (e2FnGM f "").runM m x = f.runM m x := by
+      have h3 := (hs.1 x hx hlt).1
+      rw [e2FnGM_runM] at h3 ⊢
+      split_ifs at h3 ⊢
+      · exact absurd h3 (by decide)
+      · rfl
+    rw [h2 x fun _ => hlt, ← e]; exact hs.1 x hx hlt
+  · rw [h2 x fun hf => absurd hf (F32.nan_not_fin hx)]; exact hnan x hx
+  · rw [h2 _ fun hf => absurd hf (by decide)]; exact hinf
+  · rw [h2 _ fun hf => absurd hf (by decide)]; exact hninf
+  · rw [h2 _ fun _ => by rw [zero_val.2]; norm_num]; exact hz
+  · rw [h2 _ fun _ => by rw [nzero_val.2]; norm_num]; exact hnz
 
 end Mathri.Exp2m1
