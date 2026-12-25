@@ -43,8 +43,8 @@ def nfHPF (sub : Bool) (r : Binary64) : Binary64 :=
 
 /-- The kernel: `(tp, qp, tm, qm)`. -/
 def nfHF (T : List (BitVec 64)) (x : Binary64) : (Binary64 × Binary64) × (Binary64 × Binary64) :=
-  let r := nfR x
-  let v := BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (nfS x))
+  let r := nfRR x
+  let v := BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (nfRS x))
   let u := 0xfffffffffffffc00#64 - v
   let lp := quickTrF T v
   let lm := quickTrF T u
@@ -228,12 +228,12 @@ theorem nfHF_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42) T = true)
     obtain ⟨a, b⟩ := abs_le.1 hN
     exact ⟨by have : ((-458001 : ℤ) : ℝ) ≤ n := by push_cast; exact a
               exact_mod_cast this, by exact_mod_cast b⟩
-  have hw := toNatBits_lt64 (nfS x)
-  have hr : |val (nfR x)| ≤ 6770 / 10 ^ 7 := by have := abs_le_of_sub hrz; linarith only [this, hz]
+  have hw := toNatBits_lt64 (nfRS x)
+  have hr : |val (nfRR x)| ≤ 6770 / 10 ^ 7 := by have := abs_le_of_sub hrz; linarith only [this, hz]
   unfold nfHF
   dsimp only
-  set w := ExecFloat.Binary.toNatBits (nfS x)
-  set r := nfR x
+  set w := ExecFloat.Binary.toNatBits (nfRS x)
+  set r := nfRR x
   have hu : 0xfffffffffffffc00#64 - BitVec.ofNat 64 w = BitVec.ofNat 64 (2 ^ 65 - 1024 - w) := by
     apply BitVec.eq_of_toNat_eq
     rw [BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat, BitVec.toNat_ofNat]

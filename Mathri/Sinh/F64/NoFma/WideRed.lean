@@ -35,11 +35,11 @@ def wNL2H : Nat := 0x3f562e42fef80000
 def wNL2L : Nat := 0x3d21cf79abc9e3b4
 
 /-- `s`. -/
-def nfS (x : Binary64) : Binary64 := x * d64 wQInv + d64 wQSHb
+def nfRS (x : Binary64) : Binary64 := x * d64 wQInv + d64 wQSHb
 
 /-- `r`. -/
-def nfR (x : Binary64) : Binary64 :=
-  (x - (nfS x - d64 wQSHb) * d64 wNL2H) - (nfS x - d64 wQSHb) * d64 wNL2L
+def nfRR (x : Binary64) : Binary64 :=
+  (x - (nfRS x - d64 wQSHb) * d64 wNL2H) - (nfRS x - d64 wQSHb) * d64 wNL2L
 
 private theorem nl2 : (Fin64 (d64 wNL2H) ∧ val (d64 wNL2H) = 11908177887 / 2 ^ 43) ∧
     (Fin64 (d64 wNL2L) ∧ val (d64 wNL2L) = 1253299021052141 / 2 ^ 95) := by
@@ -51,10 +51,10 @@ private theorem le_1023 {a : ℝ} (h : a ≤ 2 ^ 64) : a ≤ (2 : ℝ) ^ (1023 :
 
 /-- **The reduction.** -/
 theorem nfRed_spec {x : Binary64} (hx : Fin64 x) (hxa : |val x| ≤ 620) :
-    ∃ n : ℤ, ∃ z : ℝ, |(n : ℝ)| ≤ 458001 ∧ Fin64 (nfR x) ∧ |val (nfR x) - z| ≤ 1 / 2 ^ 64 + 1 / 2 ^ 97 ∧
+    ∃ n : ℤ, ∃ z : ℝ, |(n : ℝ)| ≤ 458001 ∧ Fin64 (nfRR x) ∧ |val (nfRR x) - z| ≤ 1 / 2 ^ 64 + 1 / 2 ^ 97 ∧
       |z - (val x - n * (Real.log 2 / 512))| ≤ 1 / 2 ^ 77 ∧ |z| ≤ 67691 / 10 ^ 8 ∧
       |val x - n * (Real.log 2 / 512)| ≤ 67691 / 10 ^ 8 ∧
-      (ExecFloat.Binary.toNatBits (nfS x) : ℤ) % 4503599627370496 = 2251799813685248 + (-512) + n := by
+      (ExecFloat.Binary.toNatBits (nfRS x) : ℤ) % 4503599627370496 = 2251799813685248 + (-512) + n := by
   obtain ⟨f1, v1'⟩ := of_decodes (w := wQInv) (q := 3248660424278399 / 4398046511104) (by decide +kernel)
   have v1 : val (d64 wQInv) = 3248660424278399 / 4398046511104 := v1'.trans (by push_cast; rfl)
   obtain ⟨⟨fH, vH⟩, ⟨fL, vL⟩⟩ := nl2
@@ -85,11 +85,11 @@ theorem nfRed_spec {x : Binary64} (hx : Fin64 x) (hxa : |val x| ≤ 620) :
     norm_num [-abs_mul] at ep' hXC ⊢; linarith only [ep', hXC]
   have hpN : |val (x * d64 wQInv)| ≤ 458000 := by
     have := abs_le_of_sub epa; norm_num [-abs_mul] at this hXC; linarith only [this, hXC]
-  have hsf : Fin64 (nfS x) := add_fin fp fS (by
+  have hsf : Fin64 (nfRS x) := add_fin fp fS (by
     rw [vS]; refine le_1023 ((abs_add_le _ _).trans ?_)
     refine (add_le_add hpN le_rfl).trans ?_; norm_num [abs_of_pos])
   obtain ⟨n, hn, hnp, hkf, hkv, hmod⟩ := stepS_of (N := 458000) fS vS (by norm_num) hsf
-    (by unfold nfS at hsf ⊢; rw [add_val hsf, vS]) hpN (by norm_num)
+    (by unfold nfRS at hsf ⊢; rw [add_val hsf, vS]) hpN (by norm_num)
   have hn' : |(n : ℝ)| ≤ 458001 := hn.trans (by norm_num)
   -- n against X/Λ
   have hY : |(n : ℝ) - X * (512 / L)| ≤ 1 / 2 + 1 / 2 ^ 31 := by
@@ -129,9 +129,9 @@ theorem nfRed_spec {x : Binary64} (hx : Fin64 x) (hxa : |val x| ≤ 620) :
     rw [show ((n * 11908177887 : ℤ) : ℝ) * 2 ^ (-43 : ℤ) = (n : ℝ) * (11908177887 / 2 ^ 43) by
       push_cast; norm_num; ring] at this
     exact this
-  have fkH : Fin64 ((nfS x - d64 wQSHb) * d64 wNL2H) := mul_fin hkf fH (by
+  have fkH : Fin64 ((nfRS x - d64 wQSHb) * d64 wNL2H) := mul_fin hkf fH (by
     rw [hkv, vH]; exact le_1023 (hkH.trans (by norm_num)))
-  have vkH : val ((nfS x - d64 wQSHb) * d64 wNL2H) = n * (11908177887 / 2 ^ 43) := by
+  have vkH : val ((nfRS x - d64 wQSHb) * d64 wNL2H) = n * (11908177887 / 2 ^ 43) := by
     rw [mul_exact fkH (by rw [hkv, vH]; exact g1), hkv, vH]
   have hd : |(n : ℝ) * (L / 512 - 11908177887 / 2 ^ 43)| ≤ 458001 * (1 / 2 ^ 44) := by
     refine pm hn' ?_
@@ -142,9 +142,9 @@ theorem nfRed_spec {x : Binary64} (hx : Fin64 x) (hxa : |val x| ≤ 620) :
     rw [show X - n * (11908177887 / 2 ^ 43) =
       (X - n * (L / 512)) + n * (L / 512 - 11908177887 / 2 ^ 43) by ring]
     refine lt_of_le_of_lt ((abs_add_le _ _).trans (add_le_add hzt hd)) (by norm_num)
-  have fzh : Fin64 (x - (nfS x - d64 wQSHb) * d64 wNL2H) := sub_fin hx fkH (by
+  have fzh : Fin64 (x - (nfRS x - d64 wQSHb) * d64 wNL2H) := sub_fin hx fkH (by
     rw [vkH]; exact le_1023 (hzha.le.trans (by norm_num)))
-  have vzh : val (x - (nfS x - d64 wQSHb) * d64 wNL2H) = X - n * (11908177887 / 2 ^ 43) := by
+  have vzh : val (x - (nfRS x - d64 wQSHb) * d64 wNL2H) = X - n * (11908177887 / 2 ^ 43) := by
     rw [sub_exact fzh (by
       rw [vkH, ← ez]; exact stepGrid (onGrid_val hx) n _ 10 (by norm_num) (by rw [ez]; exact hzha) hbig),
       vkH]
@@ -156,11 +156,11 @@ theorem nfRed_spec {x : Binary64} (hx : Fin64 x) (hxa : |val x| ≤ 620) :
   have hkL : |(n : ℝ) * (1253299021052141 / 2 ^ 95)| ≤ 458001 * (1 / 2 ^ 44) :=
     pm hn' (by rw [← vL]; exact hl)
   -- r
-  have hzz : |val (x - (nfS x - d64 wQSHb) * d64 wNL2H) - val ((nfS x - d64 wQSHb) * d64 wNL2L) -
+  have hzz : |val (x - (nfRS x - d64 wQSHb) * d64 wNL2H) - val ((nfRS x - d64 wQSHb) * d64 wNL2L) -
       (X - n * (L / 512))| ≤ 1 / 2 ^ 77 := by
-    have e : val (x - (nfS x - d64 wQSHb) * d64 wNL2H) - val ((nfS x - d64 wQSHb) * d64 wNL2L) -
+    have e : val (x - (nfRS x - d64 wQSHb) * d64 wNL2H) - val ((nfRS x - d64 wQSHb) * d64 wNL2L) -
         (X - n * (L / 512)) =
-        -(val ((nfS x - d64 wQSHb) * d64 wNL2L) - n * (1253299021052141 / 2 ^ 95)) +
+        -(val ((nfRS x - d64 wQSHb) * d64 wNL2L) - n * (1253299021052141 / 2 ^ 95)) +
         n * (L / 512 - 11908177887 / 2 ^ 43 - 1253299021052141 / 2 ^ 95) := by rw [vzh]; ring
     have h1 : |(n : ℝ) * (L / 512 - 11908177887 / 2 ^ 43 - 1253299021052141 / 2 ^ 95)| ≤
         458001 * (1 / 2 ^ 97) := by
@@ -168,10 +168,10 @@ theorem nfRed_spec {x : Binary64} (hx : Fin64 x) (hxa : |val x| ≤ 620) :
       rw [abs_le]; norm_num at l1' l2' ⊢; constructor <;> linarith only [l1', l2']
     rw [e]; refine (abs_add_le _ _).trans ?_
     rw [abs_neg]; norm_num [-abs_mul] at ekL' hkL h1 ⊢; linarith only [ekL', hkL, h1]
-  have hza : |val (x - (nfS x - d64 wQSHb) * d64 wNL2H) - val ((nfS x - d64 wQSHb) * d64 wNL2L)| ≤
+  have hza : |val (x - (nfRS x - d64 wQSHb) * d64 wNL2H) - val ((nfRS x - d64 wQSHb) * d64 wNL2L)| ≤
       67691 / 10 ^ 8 := by
     have := abs_le_of_sub hzz; norm_num at this hzt ⊢; linarith only [this, hzt]
-  have fr : Fin64 (nfR x) := sub_fin fzh fkL (le_1023 (hza.trans (by norm_num)))
+  have fr : Fin64 (nfRR x) := sub_fin fzh fkL (le_1023 (hza.trans (by norm_num)))
   have er := rnd_lt 10 (by norm_num) (hza.trans (by norm_num))
   rw [← sub_val fr] at er
   exact ⟨n, _, hn', fr, er.trans (by norm_num), hzz, hza, hzt.trans (by norm_num), hmod⟩
