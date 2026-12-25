@@ -21,7 +21,7 @@ open Mathri.Sinh Mathri.Exp2.F64.CR
 def main : Mathri.IR.Fn1DI := sinhInQFn QuickHData.H512 Inst.sinh_in.fn "sinh_in_full" "mathri_sinh_in"
 
 /-- `x` and its neighbour below `2^-27`, then the earlier program. -/
-def tail : Mathri.IR.Fn1DI := tinyInFn false Inst.sinh_in.fn "sinh_in_full" "mathri_sinh_in"
+def tail : Mathri.IR.Fn1DI := tinyInFn Inst.sinh_in.fn "sinh_in_full" "mathri_sinh_in"
 
 def certified : CertifiedSinhIn where
   fn := smallInFn false wQuickLoS wWideHi main tail "sinh_in_tail" "mathri_sinh_in"

@@ -284,6 +284,45 @@ private theorem small_comp {α : Type} {P : Binary64 → α → Prop} {lo hi : B
 private theorem small_ne {x : Binary64} (h : 1 / 2 ^ 27 ≤ |val x|) (h0 : val x = 0) : False := by
   rw [h0, abs_zero] at h; norm_num at h
 
+/-- **`sinh`** within `2^p` ulp with the path for small arguments. -/
+theorem smallSinh_spec {p : ℤ} (hp : 0 ≤ p) {lo hi : BitVec 64} {main slow : Fn1D}
+    (hm : SinhSpec64 main.run p) (hs : SinhSpec64 slow.run 0) (name : String) :
+    SinhSpec64 (smallFn false lo hi main slow name).run p := by
+  rw [funext (smallFn_run false lo hi main slow name)]
+  obtain ⟨m1, m2, m3, m4, m5, m6, m7⟩ := hm
+  obtain ⟨s1, s2, s3, s4, s5, s6, s7⟩ := hs
+  have up : ∀ Y : ℝ, 2 ^ (0 : ℤ) * ulp Y ≤ 2 ^ p * ulp Y := fun Y =>
+    mul_le_mul_of_nonneg_right (zpow_le_zpow_right₀ (by norm_num) hp)
+      ((by positivity : (0 : ℝ) ≤ 2 ^ (-53 : ℤ) * |Y|).trans (ulp_ge Y))
+  have lt1 : ∀ x : Binary64, |val x| ≤ 1 / 16 → |Real.sinh (val x)| < 2 := fun x hx => by
+    have h1 : |Real.sinh (val x)| ≤ Real.sinh 1 := by
+      rw [Real.abs_sinh]; exact Real.sinh_le_sinh.2 (hx.trans (by norm_num))
+    refine lt_of_le_of_lt h1 ?_
+    rw [Real.sinh_eq]
+    have := Real.exp_one_lt_d9
+    have := Real.exp_pos (-1)
+    linarith only [‹Real.exp 1 < _›, this]
+  have two : (2 : ℝ) ≤ 2 ^ 1024 := le_self_pow₀ (by norm_num) (by norm_num)
+  refine ⟨small_comp (P := fun x y => Fin64 x → |Real.sinh (val x)| < 2 ^ 1024 →
+      Fin64 y ∧ |val y - Real.sinh (val x)| ≤ 2 ^ p * ulp (Real.sinh (val x))) m1
+      (fun x hx h => ⟨(s1 x hx h).1, (s1 x hx h).2.trans (up _)⟩) (fun x hx a b _ _ => ?_),
+    small_comp (P := fun x y => Fin64 x → 2 ^ 1024 ≤ Real.sinh (val x) → y = inf64) m2 s2
+      (fun x _ _ b _ h => ?_),
+    small_comp (P := fun x y => Fin64 x → Real.sinh (val x) ≤ -2 ^ 1024 → y = ninf64) m3 s3
+      (fun x _ _ b _ h => ?_),
+    small_comp (P := fun x y => x = inf64 → y = inf64) (fun x h => h ▸ m4) (fun x h => h ▸ s4)
+      (fun x hx _ _ h => absurd (h ▸ hx) (by decide)) inf64 rfl,
+    small_comp (P := fun x y => x = ninf64 → y = ninf64) (fun x h => h ▸ m5) (fun x h => h ▸ s5)
+      (fun x hx _ _ h => absurd (h ▸ hx) (by decide)) ninf64 rfl,
+    small_comp (P := fun x y => ExecFloat.Binary.isNaN x = true → ExecFloat.Binary.isNaN y = true)
+      m6 s6 (fun x hx _ _ h => absurd hx (not_fin_of_nan h)),
+    small_comp (P := fun x y => Fin64 x → val x = 0 → y = x) m7 s7
+      (fun x _ a _ _ h => (small_ne a h).elim)⟩
+  · obtain ⟨f, e⟩ := small_faithful false hx a b
+    exact ⟨f, (le_of_le_of_eq e (by rw [zpow_zero, one_mul]; rfl)).trans (up _)⟩
+  · linarith only [h, two, (abs_lt.1 (lt1 x b)).2]
+  · linarith only [h, two, (abs_lt.1 (lt1 x b)).1]
+
 /-- **`tanh`** within `2^p` ulp with the path for small arguments. -/
 theorem smallTanh_spec {p : ℤ} (hp : 0 ≤ p) {lo hi : BitVec 64} {main slow : Fn1D}
     (hm : TanhSpec64 main.run p) (hs : TanhSpec64 slow.run p) (name : String) :
@@ -362,9 +401,50 @@ private theorem tiny_comp {α : Type} {P : Binary64 → α → Prop} {tiny slow 
     exact h x hx this
   · exact hs x
 
-theorem tinyTanh_spec {p : ℤ} (hp : 0 ≤ p) {slow : Fn1D} (hs : TanhSpec64 slow.run p)
-    (slowName name : String) : TanhSpec64 (tinyFn slow slowName name).run p := by
+private theorem sinh_tiny_ulp {X : ℝ} (h : |X| < 1 / 2 ^ 27) : |X - Real.sinh X| ≤ ulp (Real.sinh X) := by
+  have a0 := abs_nonneg X
+  have h1 := sinh_sub_small a0 (h.trans (by norm_num))
+  have h2 : |X - Real.sinh X| = abs (Real.sinh |X| - |X|) := by
+    rcases le_total 0 X with hX | hX
+    · rw [abs_of_nonneg hX, abs_sub_comm]
+    · rw [abs_of_nonpos hX, Real.sinh_neg]; congr 1; ring
+  have h3 : |X| ≤ |Real.sinh X| := by rw [Real.abs_sinh]; exact Real.self_le_sinh_iff.2 a0
+  have h4 := ulp_ge (Real.sinh X)
+  rw [zpow_neg] at h4
+  rw [h2]; norm_num at h1 h4 ⊢; linarith only [h1, h3, h4, a0]
+
+private theorem lt1_sinh {X : ℝ} (h : |X| < 1 / 2 ^ 27) : |Real.sinh X| < 2 := by
+  have h1 : |Real.sinh X| ≤ Real.sinh 1 := by
+    rw [Real.abs_sinh]; exact Real.sinh_le_sinh.2 (h.le.trans (by norm_num))
+  refine lt_of_le_of_lt h1 ?_
+  rw [Real.sinh_eq]
+  have e1 := Real.exp_one_lt_d9
+  have e2 := Real.exp_pos (-1)
+  linarith only [e1, e2]
+
+theorem tinySinh_spec {slow : Fn1D} (hs : SinhSpec64 slow.run 0) (slowName name : String) :
+    SinhSpec64 (tinyFn slow slowName name).run 0 := by
   rw [funext (tinyFn_run slow slowName name)]
+  obtain ⟨s1, s2, s3, s4, s5, s6, s7⟩ := hs
+  have two : (2 : ℝ) ≤ 2 ^ 1024 := le_self_pow₀ (by norm_num) (by norm_num)
+  exact ⟨tiny_comp (P := fun x y => Fin64 x → |Real.sinh (val x)| < 2 ^ 1024 →
+      Fin64 y ∧ |val y - Real.sinh (val x)| ≤ 2 ^ (0 : ℤ) * ulp (Real.sinh (val x))) s1
+      (fun x hx a _ _ => ⟨hx, by rw [zpow_zero, one_mul]; exact sinh_tiny_ulp a⟩),
+    tiny_comp (P := fun x y => Fin64 x → 2 ^ 1024 ≤ Real.sinh (val x) → y = inf64) s2
+      (fun x _ a _ h => by linarith only [h, two, (abs_lt.1 (lt1_sinh a)).2]),
+    tiny_comp (P := fun x y => Fin64 x → Real.sinh (val x) ≤ -2 ^ 1024 → y = ninf64) s3
+      (fun x _ a _ h => by linarith only [h, two, (abs_lt.1 (lt1_sinh a)).1]),
+    tiny_comp (P := fun x y => x = inf64 → y = inf64) (fun x h => h ▸ s4)
+      (fun x hx _ h => absurd (h ▸ hx) (by decide)) inf64 rfl,
+    tiny_comp (P := fun x y => x = ninf64 → y = ninf64) (fun x h => h ▸ s5)
+      (fun x hx _ h => absurd (h ▸ hx) (by decide)) ninf64 rfl,
+    tiny_comp (P := fun x y => ExecFloat.Binary.isNaN x = true → ExecFloat.Binary.isNaN y = true)
+      s6 (fun x hx _ h => absurd hx (not_fin_of_nan h)),
+    tiny_comp (P := fun x y => Fin64 x → val x = 0 → y = x) s7 (fun x _ _ _ _ => rfl)⟩
+
+/-- `x` in front of a `tanh`. -/
+theorem tinyTanh_shell {p : ℤ} (hp : 0 ≤ p) {slow : Binary64 → Binary64} (hs : TanhSpec64 slow p) :
+    TanhSpec64 (tinyShellF (fun x => x) slow) p := by
   obtain ⟨s1, s4, s5, s6, s7⟩ := hs
   exact ⟨tiny_comp (P := fun x y => Fin64 x →
       Fin64 y ∧ |val y - Real.tanh (val x)| ≤ 2 ^ p * ulp (Real.tanh (val x))) s1
@@ -379,8 +459,8 @@ theorem tinyTanh_spec {p : ℤ} (hp : 0 ≤ p) {slow : Fn1D} (hs : TanhSpec64 sl
     tiny_comp (P := fun x y => Fin64 x → val x = 0 → y = x) s7 (fun x _ _ _ _ => rfl)⟩
 
 theorem tinySinhIn_spec {slow : Fn1DI} (hs : SinhSpec64In slow.run) (slowName name : String) :
-    SinhSpec64In (tinyInFn false slow slowName name).run := by
-  rw [funext (tinyInFn_run false slow slowName name)]
+    SinhSpec64In (tinyInFn slow slowName name).run := by
+  rw [funext (tinyInFn_run slow slowName name)]
   obtain ⟨s1, s4, s5, s6, s7⟩ := hs
   exact ⟨tiny_comp (P := fun x (y : Binary64 × Binary64) => Fin64 x → EnclX y.1 y.2 (Real.sinh (val x))) s1
       (fun x hx a _ => sinh_tiny_encl hx (a.trans (by norm_num))),
@@ -394,9 +474,10 @@ theorem tinySinhIn_spec {slow : Fn1DI} (hs : SinhSpec64In slow.run) (slowName na
     tiny_comp (P := fun x (y : Binary64 × Binary64) => Fin64 x → val x = 0 → y = (x, x)) s7
       (fun x hx _ _ h => endsSF_zero_mag x (mag_zero hx h))⟩
 
-theorem tinyTanhIn_spec {slow : Fn1DI} (hs : TanhSpec64In slow.run) (slowName name : String) :
-    TanhSpec64In (tinyInFn true slow slowName name).run := by
-  rw [funext (tinyInFn_run true slow slowName name)]
+/-- `x` and its neighbour in front of `tanh_in`. -/
+theorem tinyTanhIn_shell {slow : Binary64 → Binary64 × Binary64} (hs : TanhSpec64In slow) :
+    TanhSpec64In (tinyShellF (fun x =>
+      endsSF x (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (-x)))) slow) := by
   obtain ⟨s1, s4, s5, s6, s7⟩ := hs
   exact ⟨tiny_comp (P := fun x (y : Binary64 × Binary64) => Fin64 x → EnclX y.1 y.2 (Real.tanh (val x))) s1
       (fun x hx a _ => tanh_tiny_encl hx (a.trans (by norm_num))),
