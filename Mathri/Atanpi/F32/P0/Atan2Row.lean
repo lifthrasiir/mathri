@@ -31,7 +31,7 @@ private theorem c1 : polyG 1571 100 70400000000000000000 Mathri.Atanpi.F32.CR.At
   decide +kernel
 
 /-- The polynomial, near `κ·arctan h/h`. -/
-theorem poly : PolyP (1 / Real.pi) (fun h => rp1 0x3fd45f30656ed092 0xbfbb257c353aa16e (h * h))
+theorem poly (fm : Bool := true) : PolyP (1 / Real.pi) (fun h => rp1 0x3fd45f30656ed092 0xbfbb257c353aa16e (h * h) fm)
     (1101763251 / 5 / 2 ^ 53) (160921436833 / 100 / 2 ^ 53) :=
   polyP_of (κ := 1 / Real.pi) (kl := Mathri.Atanpi.F32.CR.Atan2Row.kl) (kh := Mathri.Atanpi.F32.CR.Atan2Row.kh)
     (r := 321 / 1000 / 2 ^ 53) Mathri.Atanpi.F32.CR.Atan2Row.kl_le Mathri.Atanpi.F32.CR.Atan2Row.le_kh

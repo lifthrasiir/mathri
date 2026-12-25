@@ -2,7 +2,7 @@
 """Write `Mathri/Atan2/F64/CR/ZData.lean` and `Mathri/Atanpi/F64/CR/Atan2ZData.lean`: the rows of the
 two-stage binary64 `atan2` and `atan2pi`.
 
-Row `j < 225` is `t = RN(2^(-j/32))`, `arctan t` (over pi in the second file) as a double-double and a
+Row `j < 225` is `t = 2^(-j/32)` rounded to a multiple of `2^-24`, `arctan t` (over pi in the second file) as a double-double and a
 zero word; rows 225 to 255 are zero. Lean checks the rows of `atan2` against FloatLib's enclosure of
 the arctangent and those of `atan2pi` against them, times a rational within 2^-128 of `1/pi`.
 
@@ -79,8 +79,8 @@ end {ns}
 def main():
     module('Mathri/Atan2/F64/CR/ZData.lean', 'Mathri.Atan2.F64.CR.ZData', 'Mathri.Atan2',
            'import Mathri.Atan2.F64.CR.ZTab',
-           '''The rows of the two-stage binary64 `atan2`: `t = RN(2^(-j/32))` and the double-double of `arctan t`
-for `j < 225`, zero from there on. The kernel checks them against FloatLib's enclosure of the
+           '''The rows of the two-stage binary64 `atan2`: `t`, `2^(-j/32)` rounded to a multiple of `2^-24`, and the
+double-double of `arctan t` for `j < 225`, zero from there on. The kernel checks them against FloatLib's enclosure of the
 arctangent (`Mathri.Atan2.z2Slot`).''',
            'Rows of `t`, `Th`, `Tl`, `0`.', atan2_rows(),
            lambda s: f'z2Win 51 T {s} {WIN}', 'z2Win_slot',

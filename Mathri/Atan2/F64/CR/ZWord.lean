@@ -305,7 +305,7 @@ theorem z2_arg {W : Z2W} {κ : ℝ} (hI : Z2Inst W κ) {y x : Binary64} (hy : Fi
   have hab : wordAbs wa ≤ wordAbs wb := by rw [← ea, ← eb]; exact ab
   have hq0 : 1 / 2 ^ 60 ≤ val a / val b := by
     rw [ea, eb]; exact z2_low hab rfl (by rw [eD]; omega)
-  obtain ⟨ft, fh, fl, t, h, l, vt, vh, vl, hr⟩ := hI.row j (by omega)
+  obtain ⟨ft, fh, fl, t, h, l, vt, vh, vl, hg24, hr⟩ := hI.row j (by omega)
   obtain ⟨fh', vh'⟩ := z2_flipW fh (nx ^^ ny ^^ gt)
   obtain ⟨fl', vl'⟩ := z2_flipW fl (nx ^^ ny ^^ gt)
   obtain ⟨fas, vas⟩ := z2_flip fa (nx ^^ ny ^^ gt)
@@ -318,7 +318,7 @@ theorem z2_arg {W : Z2W} {κ : ℝ} (hI : Z2Inst W κ) {y x : Binary64} (hy : Fi
   rw [← va, ← vb] at q1 q2
   refine ⟨z2σ nx ny gt, z2Cs κ nx ny gt, _, _, _, _, _, _, _, a, b,
     { hσ := hσ, ft := ft, fh := fh', fl := fl', fas := fas, fbs := fbs, fa := fa, fb := fb, va := vas,
-      vb := vbs, a0 := a0, ab := ab, b0 := b0, b1 := b1, q0 := hq0, at_ := ?_, hC := hI.con nx ny gt,
+      vb := vbs, a0 := a0, ab := ab, b0 := b0, b1 := b1, q0 := hq0, gt := by rw [vt]; exact hg24, at_ := ?_, hC := hI.con nx ny gt,
       hf := q1, hAF := q2, hCF := q3, hF1 := q4 }, fun K => ?_⟩
   · rw [vt, vh', vl']
     rcases hr with ⟨hj2, t0, t1, r1, r2, r3, r4, r5⟩ | ⟨hj2, t0, r1, r2⟩

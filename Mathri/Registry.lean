@@ -256,9 +256,11 @@ public import Mathri.Atan2.F64.IN.Inst
 public import Mathri.Atan2.F64.IN.Z
 public import Mathri.Atan2.F64.P0.Inst
 public import Mathri.Atan2.F64.P0.XInst
-public import Mathri.Atan2.F64.P0.Z
+public import Mathri.Atan2.F64.P0.Row
 public import Mathri.Atan2.F64.P3.Row
+public import Mathri.Atan2.F64.P4.NoFma.Row
 public import Mathri.Atan2.F64.P6.Row
+public import Mathri.Atan2.F64.P6.NoFma.Row
 public import Mathri.Atan2.F64.P12.Inst
 public import Mathri.Atan2.F64.P27.Inst
 public import Mathri.Atan.F64.P0.Inst
@@ -308,6 +310,7 @@ public import Mathri.Atanpi.F32.IN.AsinGen
 public import Mathri.Atanpi.F32.IN.AcosGen
 public import Mathri.Atanpi.F32.P0.Atan2Gen
 public import Mathri.Atanpi.F32.P0.Atan2Row
+public import Mathri.Atanpi.F32.P0.NoFma.Atan2Row
 public import Mathri.Atanpi.F32.P12.Atan2Row
 public import Mathri.Atanpi.F64.P0.NoFma
 public import Mathri.Atanpi.F64.P0.ZGen
@@ -317,9 +320,12 @@ public import Mathri.Atanpi.F64.P2.AsinGen
 public import Mathri.Atanpi.F64.P2.AcosGen
 public import Mathri.Atanpi.F64.P26.AsinGen
 public import Mathri.Atanpi.F64.P26.AcosGen
+public import Mathri.Atanpi.F32.P12.NoFma.Atan2Row
 public import Mathri.Atanpi.F64.P4.Gen
 public import Mathri.Atanpi.F64.P4.Atan2Row
+public import Mathri.Atanpi.F64.P4.NoFma.Atan2Row
 public import Mathri.Atanpi.F64.P6.Atan2Row
+public import Mathri.Atanpi.F64.P6.NoFma.Atan2Row
 public import Mathri.Atanpi.F64.P13.Atan2Gen
 public import Mathri.Atanpi.F64.P13.Gen
 public import Mathri.Atanpi.F64.P28.Gen
@@ -340,7 +346,7 @@ public import Mathri.Atanpi.F64.CR.AcosGen
 public import Mathri.Atanpi.F64.IN.AsinGen
 public import Mathri.Atanpi.F64.IN.AcosGen
 public import Mathri.Atanpi.F64.P0.Atan2Gen
-public import Mathri.Atanpi.F64.P0.Atan2Z
+public import Mathri.Atanpi.F64.P0.Atan2Row
 public import Mathri.Atanpi.F64.CR.Atan2Gen
 public import Mathri.Atanpi.F64.CR.Atan2ZGen
 public import Mathri.Atanpi.F64.IN.Atan2Gen
@@ -459,7 +465,9 @@ public import Mathri.Atan2.F32.P5.Gen
 public import Mathri.Atan2.F32.Pn.Alt
 public import Mathri.Atan2.F32.P0.NoFma
 public import Mathri.Atan2.F32.P0.Row
+public import Mathri.Atan2.F32.P0.NoFma.Row
 public import Mathri.Atan2.F32.P12.Row
+public import Mathri.Atan2.F32.P12.NoFma.Row
 public import Mathri.Atan2.F32.P13.NoFma
 public import Mathri.Atan2.F32.IN.Gen
 public import Mathri.Atan2.F32.IN.Row
@@ -1477,6 +1485,11 @@ replaces in SPMD code (whose lanes would read the table each). -/
 def atan2pifRow : Rung Atanpi.atan2pif := progV Atanpi.ofAtan2pifCR Atanpi.F32.CR.Atan2Row.Gen.cr
   Atanpi.F32.CR.Atan2Gen.cr
 
+/-- `mathri_atan2pif_p0` without FMA: the rows of `cr` in scalar code, the program they replace in SPMD
+code. -/
+def atan2pifP0NoFma : Rung Atanpi.atan2pif := progV Atanpi.ofAtan2pif
+  Atanpi.F32.P0.NoFma.Atan2Row.atan2pif_p0 Atanpi.F32.P0.Atan2Gen.p0
+
 /-- With FMA, `p0` and the scalar `p12` run on the rows of `cr` (docs/atan2pif.md): `p0` in place of
 the scalar `p3` and `p6`, which are programs of the SPMD versions alone. `p6`, `p3` and the FMA-free
 `p13`, `p2` are the shell of the FMA-free `p0` around a binary32 general case
@@ -1493,10 +1506,15 @@ def atan2pif : Fam where
       (prog Atanpi.ofAtan2pif Atanpi.F32.P3.Atan2Gen.atan2pif_p3),
     prog Atanpi.ofAtan2pif Atanpi.F32.P0.Atan2Row.atan2pif_p0,
     atan2pifRow]
-  ladderNoFma := [prog Atanpi.ofAtan2pif Atanpi.F32.P13.Atan2NoFma.atan2pif_p13,
-    prog Atanpi.ofAtan2pif Atanpi.F32.P2.Atan2NoFma.atan2pif_p2,
-    prog Atanpi.ofAtan2pif Atanpi.F32.P0.Atan2Gen.p0,
-    prog Atanpi.ofAtan2pifCR Atanpi.F32.CR.Atan2Gen.cr]
+  ladderNoFma := [
+    rungAt (.p 13) (prog Atanpi.ofAtan2pif Atanpi.F32.P12.NoFma.Atan2Row.atan2pif_p12)
+      (prog Atanpi.ofAtan2pif Atanpi.F32.P13.Atan2NoFma.atan2pif_p13),
+    rungAt (.p 12) (prog Atanpi.ofAtan2pif Atanpi.F32.P12.NoFma.Atan2Row.atan2pif_p12)
+      (prog Atanpi.ofAtan2pif Atanpi.F32.P2.Atan2NoFma.atan2pif_p2),
+    rungAt (.p 2) atan2pifP0NoFma
+      (prog Atanpi.ofAtan2pif Atanpi.F32.P2.Atan2NoFma.atan2pif_p2),
+    atan2pifP0NoFma,
+    progV Atanpi.ofAtan2pifCR Atanpi.F32.CR.Atan2Row.Gen.crNoFma Atanpi.F32.CR.Atan2Gen.cr]
 
 /-- `p27` is one division and one polynomial; `p0` is a table, with selects for everything in SPMD code. The
 `p4`, `p13` and `p28` before them are work versions. -/
@@ -1548,10 +1566,12 @@ def atan2pi : Fam where
   ladder := [
     prog Atanpi.ofAtan2pi Atanpi.F64.P6.Atan2Row.atan2pi_p6,
     prog Atanpi.ofAtan2pi Atanpi.F64.P4.Atan2Row.atan2pi_p4,
-    prog Atanpi.ofAtan2pi Atanpi.F64.P0.Atan2Z.p0,
+    prog Atanpi.ofAtan2pi Atanpi.F64.P0.Atan2Row.p0,
     progV Atanpi.ofAtan2piCR Atanpi.F64.CR.Atan2ZGen.cr Atanpi.F64.CR.Atan2Gen.cr]
-  ladderNoFma := [prog Atanpi.ofAtan2pi Atanpi.F64.P0.Atan2Gen.p0NoFma,
-    prog Atanpi.ofAtan2piCR Atanpi.F64.CR.Atan2Gen.crNoFma]
+  ladderNoFma := [prog Atanpi.ofAtan2pi Atanpi.F64.P6.NoFma.Atan2Row.atan2pi_p6,
+    prog Atanpi.ofAtan2pi Atanpi.F64.P4.NoFma.Atan2Row.atan2pi_p4,
+    prog Atanpi.ofAtan2pi Atanpi.F64.P0.Atan2Row.p0NoFma,
+    prog Atanpi.ofAtan2piCR Atanpi.F64.CR.Atan2ZGen.crNoFma]
   work := [prog Atanpi.ofAtan2pi Atanpi.F64.P13.Atan2Gen.p13]
 
 /-- `mathri_asinf_cr` with FMA: one polynomial for each cell in scalar code, the program it replaces
@@ -1903,6 +1923,12 @@ replaces in SPMD code (whose lanes would read the table each). -/
 def atan2fRow : Rung Atan2.atan2f := progV Atan2.ofAtan2fCR Atan2.F32.CR.Row.Gen.cr
   Atan2.F32.Inst.atan2f_cr
 
+/-- `mathri_atan2f_p0` without FMA: the rows of `cr` in scalar code, the program they replace in SPMD
+code. With a program of their own the SPMD versions cannot take an entry of `altModes32Of2NoFma`, so
+outside round-to-nearest it runs itself in round-to-nearest. -/
+def atan2fP0NoFma : Rung Atan2.atan2f := progV Atan2.ofAtan2f Atan2.F32.P0.NoFma.Row.atan2f_p0
+  Atan2.F32.P0.NoFma.atan2f_p0
+
 /-- With FMA, `p0` and the scalar `p12` run on the rows of `cr` (docs/atan2f.md): `p0` in place of
 the scalar `p2` and `p5`, which are programs of the SPMD versions alone. -/
 def atan2f : Fam where
@@ -1916,9 +1942,12 @@ def atan2f : Fam where
       (prog Atan2.ofAtan2f Atan2.F32.P2.Gen.certified),
     prog Atan2.ofAtan2f Atan2.F32.P0.Row.atan2f_p0,
     atan2fRow]
-  ladderNoFma := [prog Atan2.ofAtan2f Atan2.F32.P13.NoFma.atan2f_p13,
-    prog Atan2.ofAtan2f Atan2.F32.P0.NoFma.atan2f_p0,
-    prog Atan2.ofAtan2fCR Atan2.F32.Inst.atan2f_cr]
+  ladderNoFma := [
+    rungAt (.p 13) (prog Atan2.ofAtan2f Atan2.F32.P12.NoFma.Row.atan2f_p12)
+      (prog Atan2.ofAtan2f Atan2.F32.P13.NoFma.atan2f_p13),
+    rungAt (.p 12) (prog Atan2.ofAtan2f Atan2.F32.P12.NoFma.Row.atan2f_p12) atan2fP0NoFma,
+    atan2fP0NoFma,
+    progV Atan2.ofAtan2fCR Atan2.F32.CR.Row.Gen.crNoFma Atan2.F32.Inst.atan2f_cr]
   -- `mathri_atan2f_p0_any`, the fallback outside round-to-nearest (`altModes32Of2`,
   -- `altModes32Of2NoFma`)
   work := [prog Atan2.ofAtan2f Atan2.F32.P0.Gen.certified]
@@ -2557,10 +2586,12 @@ def atan2 : Fam where
   F := Atan2.atan2
   ladder := [prog Atan2.ofAtan2 Atan2.F64.P6.Row.atan2_p6,
     prog Atan2.ofAtan2 Atan2.F64.P3.Row.atan2_p3,
-    progV Atan2.ofAtan2 Atan2.F64.P0.Z.atan2_p0 Atan2.F64.P0.XInst.atan2_p0,
+    prog Atan2.ofAtan2 Atan2.F64.P0.Row.atan2_p0,
     progV Atan2.ofAtan2CR Atan2.F64.CR.ZInst.atan2_cr Atan2.F64.CR.Inst.atan2_cr]
-  ladderNoFma := [prog Atan2.ofAtan2 Atan2.F64.P0.Inst.atan2_p0NoFma,
-    prog Atan2.ofAtan2CR Atan2.F64.CR.Inst.atan2_crNoFma]
+  ladderNoFma := [prog Atan2.ofAtan2 Atan2.F64.P6.NoFma.Row.atan2_p6,
+    prog Atan2.ofAtan2 Atan2.F64.P4.NoFma.Row.atan2_p4,
+    prog Atan2.ofAtan2 Atan2.F64.P0.Row.atan2_p0NoFma,
+    prog Atan2.ofAtan2CR Atan2.F64.CR.ZInst.atan2_crNoFma]
   work := [prog Atan2.ofAtan2 Atan2.F64.P27.Inst.atan2_p27,
     prog Atan2.ofAtan2 Atan2.F64.P12.Inst.atan2_p12]
 
@@ -2781,7 +2812,7 @@ def inFams : List InFam :=
    ⟨Atanpi.acospiIn, Atanpi.ofAcospiIn Atanpi.F64.IN.AcosRowGen.acospi_in
      Atanpi.F64.IN.AcosGen.acospi_inNoFma⟩,
    ⟨Atanpi.atan2piIn,
-     Atanpi.ofAtan2piIn Atanpi.F64.IN.Atan2Z.atan2pi_in Atanpi.F64.IN.Atan2Gen.atan2pi_inNoFma⟩,
+     Atanpi.ofAtan2piIn Atanpi.F64.IN.Atan2Z.atan2pi_in Atanpi.F64.IN.Atan2Z.atan2pi_inNoFma⟩,
    ⟨Sin.sinIn, Sin.ofSinIn Sin.F64.IN.Gen.certified Sin.F64.IN.Gen.inNoFma⟩,
    ⟨Cos.cosIn, Cos.ofCosIn Cos.F64.IN.Gen.certified Cos.F64.IN.Gen.inNoFma⟩,
    ⟨Tan.tanIn, Tan.ofTanIn Tan.F64.IN.Gen.certified Tan.F64.IN.Gen.inNoFma⟩,
@@ -2792,7 +2823,7 @@ def inFams : List InFam :=
    ⟨Asinh.asinhIn, Asinh.ofAsinhIn Asinh.F64.IN.Gen.asinh_in Asinh.F64.IN.Inst.asinh_inNoFma⟩,
    ⟨Asinh.acoshIn, Asinh.ofAcoshIn Asinh.F64.IN.Gen.acosh_in Asinh.F64.IN.Inst.acosh_inNoFma⟩,
    ⟨Asinh.atanhIn, Asinh.ofAtanhIn Asinh.F64.IN.Gen.atanh_in Asinh.F64.IN.Inst.atanh_inNoFma⟩,
-   ⟨Atan2.atan2In, Atan2.ofAtan2In Atan2.F64.IN.Z.atan2_in Atan2.F64.IN.Inst.atan2_inNoFma⟩,
+   ⟨Atan2.atan2In, Atan2.ofAtan2In Atan2.F64.IN.Z.atan2_in Atan2.F64.IN.Z.atan2_inNoFma⟩,
    ⟨Exp10.exp10In, Exp10.ofExp10In Exp10.F64.IN.Gen.certified Exp10.F64.IN.NoFma.certified⟩,
    ⟨Exp2m1.exp2m1In, Exp2m1.ofExp2m1In Exp2m1.F64.IN.Gen.certified Exp2m1.F64.IN.Gen.inNoFma⟩,
    ⟨Expm1.expm1In, Expm1.ofExpm1In Expm1.F64.IN.Gen.certified Expm1.F64.IN.Gen.inNoFma⟩,
@@ -2967,10 +2998,10 @@ def dirs64Of2 : List Dir64Of2 :=
      Hypot.ofHypotIn Hypot.F64.IN.Gen.certified Hypot.F64.IN.Gen.inNoFma,
      fun _ h x y hx hy _ => by rw [Erased.out_mk]; exact h.1 x y hx hy⟩,
    ⟨"atan2", .mk Real.atan2R, fun vy vx => vy ≠ 0 ∧ vx ≠ 0, Atan2.atan2In,
-     Atan2.ofAtan2In Atan2.F64.IN.Z.atan2_in Atan2.F64.IN.Inst.atan2_inNoFma,
+     Atan2.ofAtan2In Atan2.F64.IN.Z.atan2_in Atan2.F64.IN.Z.atan2_inNoFma,
      fun _ h y x hy hx hd => by rw [Erased.out_mk]; exact h.1 y x hy hx hd.1 hd.2⟩,
    ⟨"atan2pi", .mk Atanpi.atan2piR, fun vy vx => vy ≠ 0 ∧ vx ≠ 0, Atanpi.atan2piIn,
-     Atanpi.ofAtan2piIn Atanpi.F64.IN.Atan2Z.atan2pi_in Atanpi.F64.IN.Atan2Gen.atan2pi_inNoFma,
+     Atanpi.ofAtan2piIn Atanpi.F64.IN.Atan2Z.atan2pi_in Atanpi.F64.IN.Atan2Z.atan2pi_inNoFma,
      fun _ h y x hy hx hd => by rw [Erased.out_mk]; exact h.1 y x hy hx hd.1 hd.2⟩]
 
 /-- The binary64 families of two arguments whose `mathri_<func>_cr` takes the directed rounding
@@ -5299,9 +5330,9 @@ def altModes32Of2NoFma : List AltMode32Of2 :=
   [Atan2.altAtan2f Atan2.F32.P13.NoFma.atan2f_p13 Atan2.F32.P0.Gen.noFma
      Atan2.F32.P0.Gen.noFma_any "Mathri.Atan2.F32.P0.Gen.noFma_any"
      Atan2.F32.P13.NoFma.atan2f_p13_any "Mathri.Atan2.F32.P13.NoFma.atan2f_p13_any",
-   Atan2.altAtan2f Atan2.F32.P0.NoFma.atan2f_p0 Atan2.F32.P0.Gen.noFma
+   Atan2.altAtan2f Atan2.F32.P12.NoFma.Row.atan2f_p12 Atan2.F32.P0.Gen.noFma
      Atan2.F32.P0.Gen.noFma_any "Mathri.Atan2.F32.P0.Gen.noFma_any"
-     Atan2.F32.P0.NoFma.atan2f_p0_any "Mathri.Atan2.F32.P0.NoFma.atan2f_p0_any"]
+     Atan2.F32.P12.NoFma.Row.atan2f_p12_any "Mathri.Atan2.F32.P12.NoFma.Row.atan2f_p12_any"]
 
 /-- The correctly rounded binary64 programs that round in every mode themselves
 (`Mathri.CRMode64`): printed without the rounding-mode guard, as `crModes32` for binary32. A

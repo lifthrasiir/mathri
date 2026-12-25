@@ -76,7 +76,8 @@ def atan_octaves(scale=mp.mpf(1)):
 
 
 def atan2_rows(scale=mp.mpf(1)):
-    ts = [rn(mp.mpf(2) ** (mp.mpf(-j) / 32)) for j in range(225)]
+    # multiples of 2^-24: products by t are exact on split operands
+    ts = [mp.nint(mp.mpf(2) ** (24 + mp.mpf(-j) / 32)) / mp.mpf(2) ** 24 for j in range(225)]
     return [(t, *dd(mp.atan(t) * scale)) for t in ts] + [(mp.mpf(0),) * 3]
 
 

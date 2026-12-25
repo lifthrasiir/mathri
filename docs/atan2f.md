@@ -40,9 +40,9 @@ On an Apple M4, `|x|, |y| ≤ 1`, measured as in [timings.md](timings.md) with t
 
 The latency of `_in` is chained through `lo`, and its throughput includes storing both ends.
 
-**To be measured again on the M4**: with FMA, the rows of `_p0`, of `_in` and of `_cr` in the directed modes, scalar and SPMD, are of the programs before [the present ones](#the-_pn-programs); so are the scalar rows of `_p2` and `_p5`, which run `_p0` now. `_p12` has not been measured there.
+**To be measured again on the M4**: with FMA, the rows of `_p0`, of `_in` and of `_cr` in the directed modes, scalar and SPMD, are of the programs before [the present ones](#the-_pn-programs); so are the scalar rows of `_p2` and `_p5`, which run `_p0` now. `_p12` has not been measured there. Without FMA the scalar rows of `_p0`, `_p13` and `_cr` are of the programs before.
 
-The M4 rows of `_cr` with FMA in round-to-nearest are of the present program ([Rows](#rows)); the SPMD versions and the build without FMA still run the former one. Both were also measured on a cloud x86 machine (an Intel Xeon virtual machine at 2.1 GHz, clang 18, `-O3 -march=x86-64-v3`, by [`tests/proto/atrig32_bench.c`](../tests/proto/atrig32_bench.c) on the C printed from Lean; time-stamp counter ticks, as the machine gives no cycle counter; the minimum of 10 runs, whose medians are 10–30% higher on this shared machine), latency / throughput:
+The M4 rows of `_cr` with FMA in round-to-nearest are of the present program ([Rows](#rows)); the SPMD versions still run the former one. Both were also measured on a cloud x86 machine (an Intel Xeon virtual machine at 2.1 GHz, clang 18, `-O3 -march=x86-64-v3`, by [`tests/proto/atrig32_bench.c`](../tests/proto/atrig32_bench.c) on the C printed from Lean; time-stamp counter ticks, as the machine gives no cycle counter; the minimum of 10 runs, whose medians are 10–30% higher on this shared machine), latency / throughput:
 
 | Function | new | former `_cr` | CORE-MATH |
 |---|---|---|---|
@@ -59,6 +59,20 @@ On x86-64 with AVX-512 (Xeon at 2.1 GHz, clang 18, `-O3 -march=native`; ticks of
 | `_in` | 72.8/31.6 → 45.5/16.4 | 84.7/10.3 → 57.2/6.0 | 117.2/7.4 → 73.2/4.1 | 135.3/5.9 → 86.8/3.4 |
 | `_cr` | 37.4/9.3 → 37.6/9.4 | 71.9/7.0 → 72.1/7.0 | 97.3/5.1 → 97.5/5.1 | 117.5/4.2 → 117.6/4.3 |
 | `_cr` in RD | 82.0/51.7 → 53.8/38.7 | 89.8/11.9 → 61.3/9.7 | 134.8/8.8 → 85.2/5.7 | 153.8/6.8 → 101.9/4.2 |
+
+Without FMA, on the same machine with `-O3 -march=x86-64-v2`, before → present:
+
+| | scalar | `_x4` |
+|---|---|---|
+| `_p0` | 52.7/17.4 → 40.2/9.7 | 66.7/11.5 → 65.9/10.9 |
+| `_p2` | 52.0/16.9 → 40.4/9.7 | 65.6/10.9 → 66.2/10.9 |
+| `_p5` | 51.5/16.9 → 40.4/9.7 | 64.4/10.9 → 66.0/10.9 |
+| `_p12` | 52.1/16.9 → 32.1/6.8 | 65.4/10.9 → 66.6/11.5 |
+| `_p13` | 46.3/12.6 → 32.7/7.0 | 59.4/8.7 → 61.3/8.9 |
+| `_cr` | 68.1/25.3 → 43.5/11.2 | 90.1/15.5 → 90.3/15.1 |
+| `_in` | 77.7/35.7 → 78.4/37.1 | 109.2/22.8 → 110.0/23.9 |
+
+The `_x4` programs and `_in` have not changed there.
 
 ## Directed rounding modes
 
@@ -84,18 +98,20 @@ Below `2^-60` the core is skipped (the clamp): `K = 0`, `r` is `RN64(π/2)` or `
 
 The special values follow C99 Annex F (`Mathri.Atan2.Atan2Ends32` in `Mathri/Atan2/Spec.lean`): NaN in gives NaN; `atan2(±0, x)` is `±0` for `x` with a clear sign bit (`+0` included) and `±RN(π)` otherwise; `atan2(±y, ±0)` is `±RN(π/2)`; `atan2(±∞, x)` is `±RN(π/2)`, `±RN(π/4)` or `±RN(3π/4)`; `atan2(±y, ±∞)` is `±0` or `±RN(π)`. Apple's libm returns `RD(π)` for `atan2f(±0, -x)`; glibc and CORE-MATH return `RN(π)`, as here.
 
-Without FMA `_cr` and `_in` run these programs, which use none, and `_p0` the FMA-free polynomial program of [the `_pN` programs](#the-_pn-programs); with FMA the three run on the [rows](#rows). `_p0_any` runs the core with FMA of `mathri_atanf_p0`, and the FMA-free core without FMA.
+Without FMA the SPMD `_cr` and `_in` run these programs, which use none, and the SPMD `_p0` the FMA-free polynomial program of [the `_pN` programs](#the-_pn-programs); the scalar `_cr` and `_p0`, and with FMA the three, run on the [rows](#rows). `_p0_any` runs the core with FMA of `mathri_atanf_p0`, and the FMA-free core without FMA.
 
 ## The `_pN` programs
 
-With FMA two programs run on the [rows](#rows) of `mathri_atan2f_cr`, with less work after the division and no rounding test:
+Two programs run on the [rows](#rows) of `mathri_atan2f_cr`, with less work after the division and no rounding test. The table gives them with FMA:
 
 | Program | Kernel | Bound | Runs the names |
 |---|---|---|---|
 | `mathri_atan2f_p0` | the rows' kernel in binary64 with `p` of degree 1 (`Mathri.Atan2.Row.rowFn32`, `F32/P0/Row.lean`) | 1 ulp | `_p0`, `_p1`, and the scalar `_p2` to `_p11` |
 | `mathri_atan2f_p12` | in binary32, `v = fma(g, fma(h, k, t), C)`, `k ≈ 1 - 1/6144` (`rowFnF32`, `F32/P12/Row.lean`) | 2<sup>12</sup> ulp | the scalar `_p12` and above |
 
-The kernel of `_p0` is within `2^-25.3` of `atan2(y, x)`, relatively, below the half ulp that a faithful rounding allows (`2^-25`). The error of its polynomial counts in full only in the row of the centre 0, where `h` is the whole result; in the others `|h|` is at most 0.136 of it (`Mathri.Atan2.Row.RowArg.cases`), so the fit weights the two ranges accordingly ([`tools/gen_atan2_row_pn.py`](../tools/gen_atan2_row_pn.py)). `_p0` has no lower end to its quotients: below the rows it takes the row of the centre 0, which is exact however small the quotient is, and the smaller operand may be subnormal (`Mathri.Atan2.Row.rowIR32W`, `Shell32W.lean`). Only `max(|x|, |y|) < 2^-99` and the special values call the FMA-free `_p0`, cold. The far quotients matter to the SPMD versions, which call a cold function once for each lane. `_p12` has tables of its own, those of `_cr` rounded to binary32, takes `|x|` and `|y|` below `2^126`, for the denominator of `h`, and calls `_p5`, cold, below the rows and for subnormal operands. No axiom. In the other rounding modes they run `mathri_atan2f_p0_any`.
+The kernel of `_p0` is within `2^-25.3` of `atan2(y, x)`, relatively, below the half ulp that a faithful rounding allows (`2^-25`). The error of its polynomial counts in full only in the row of the centre 0, where `h` is the whole result; in the others `|h|` is at most 0.136 of it (`Mathri.Atan2.Row.RowArg.cases`), so the fit weights the two ranges accordingly ([`tools/gen_atan2_row_pn.py`](../tools/gen_atan2_row_pn.py)). `_p0` has no lower end to its quotients: below the rows it takes the row of the centre 0, which is exact however small the quotient is, and the smaller operand may be subnormal (`Mathri.Atan2.Row.rowIR32W`, `Shell32W.lean`). Only `max(|x|, |y|) < 2^-99` and the special values call the FMA-free `_p0`, cold. The far quotients matter to the SPMD versions, which call a cold function once for each lane. `_p12` has tables of its own, those of `_cr` rounded to binary32, takes `|x|` and `|y|` below `2^126`, for the denominator of `h`, and calls `_p0`, cold, below the rows and for subnormal operands. No axiom. In the other rounding modes they run `mathri_atan2f_p0_any`.
+
+Without FMA the scalar functions run both, with `a - c·b`, `c·a + b` and the other sums of products in two roundings (`F32/P0/NoFma/Row.lean`, `P12/NoFma/Row.lean`): `_p0` runs the names up to `_p11` and `_p12` those above, `_p13` included. `c·b` and `c·a`, with a centre of 24 bits, are exact in binary64. The SPMD versions keep the polynomial programs of the last paragraph below: without FMA there is no gather either, and the lookups cost more than the division saves.
 
 The SPMD versions of `_p2` to `_p4` and of `_p5` and above run the programs below, which read no table.
 
@@ -108,7 +124,7 @@ The SPMD versions of `_p2` to `_p4` and of `_p5` and above run the programs belo
 
 The choices are selects of constants, so the general case has no branch. The proof is that of `atanf_p1`'s tiers (`Mathri.Atan2.Pn.A2Tier`, around `Mathri.Atan.F32.P1`'s analyzer): the four quadrants are four kinds of `r`, each checked on pieces of the values of `q` (`Pcs.lean`) against `G = C + D + k·arctan(a/b)` with the polynomial's error, `|arctan(a/b) - arctan q|` (`q` within an ulp of `a/b`) and those of `C` and `D`. `p2` takes `p1`'s polynomial in `q² - S0` (degree 10), whose 2 ulp the quotient's rounding pushes to 4 at `q` near 1. Below `2^-12` in the first octant the analyzer's floor for tiny values is too coarse, and `q` itself is within `2^2` ulp of `arctan(a/b)` (`tiny_close`); in the other quadrants `G ≥ π/4`. Outside round-to-nearest both run `mathri_atan2f_p0_any` (`MATHRI_RM_ALT`, `Mathri.Registry.altModes32Of2`).
 
-`mathri_atan2f_p0` and `mathri_atan2f_p13` without FMA run `atanf`'s FMA-free kernel, in binary64 (`Mathri/Atan2/F32/NoFma/`, `P13/NoFma.lean`, `P0/NoFma.lean`; without FMA `_p2` and `_p5` run `_p0`). With `q = RN64(a/b)`, `t = q + q·s·P(s)`, `s = q·q`, with the polynomials of the FMA-free `atanf_p13` (degree 4) and `atanf_p0` (degree 9), then `r = t, π/2 - t, π - t` or `π/2 + t` in binary64 (all computed, then selected), and the conversion to binary32. `t` is within `B·q + 2^-189` of `arctan q` (`Mathri.Atan.atNT_abs`, `B` the polynomial's bound), so `r` is within `(B + 2^-52)·Q + 2^-188` of `arctan Q` in the first octant and within `B + 2^-49` of `G ≥ π/4` elsewhere; the conversion makes it `1/2 + 2^25·c` ulp with `c = 3/2·(B + 2^-48)` (`Mathri.Atan2.NoFma.atan2fN_spec`). That is 0.95 ulp for degree 9 and `2^11.66` ulp for degree 4. Below `Q = 2^-130` the bound is absolute and stays under an ulp of the subnormal result, so there is no tiny branch. These are round-to-nearest programs: in the other modes both run the FMA-free `mathri_atan2f_p0_any` (`Mathri.Atan2.F32.P0.Gen.noFma`, `Mathri.Registry.altModes32Of2NoFma`).
+The SPMD `mathri_atan2f_p0` and `mathri_atan2f_p13` without FMA run `atanf`'s FMA-free kernel, in binary64 (`Mathri/Atan2/F32/NoFma/`, `P13/NoFma.lean`, `P0/NoFma.lean`; without FMA `_p2` and `_p5` run `_p0`). With `q = RN64(a/b)`, `t = q + q·s·P(s)`, `s = q·q`, with the polynomials of the FMA-free `atanf_p13` (degree 4) and `atanf_p0` (degree 9), then `r = t, π/2 - t, π - t` or `π/2 + t` in binary64 (all computed, then selected), and the conversion to binary32. `t` is within `B·q + 2^-189` of `arctan q` (`Mathri.Atan.atNT_abs`, `B` the polynomial's bound), so `r` is within `(B + 2^-52)·Q + 2^-188` of `arctan Q` in the first octant and within `B + 2^-49` of `G ≥ π/4` elsewhere; the conversion makes it `1/2 + 2^25·c` ulp with `c = 3/2·(B + 2^-48)` (`Mathri.Atan2.NoFma.atan2fN_spec`). That is 0.95 ulp for degree 9 and `2^11.66` ulp for degree 4. Below `Q = 2^-130` the bound is absolute and stays under an ulp of the subnormal result, so there is no tiny branch. These are round-to-nearest programs: in the other modes both run the FMA-free `mathri_atan2f_p0_any` (`Mathri.Atan2.F32.P0.Gen.noFma`, `Mathri.Registry.altModes32Of2NoFma`).
 
 ## Correct rounding
 
@@ -125,7 +141,7 @@ The axiom `Mathri.TMD.atan2f_tmd` in [`Mathri/Atan2/F32/CR/TMD.lean`](../Mathri/
 
 ## Rows
 
-With FMA, `mathri_atan2f_cr` in scalar code runs a program with one division and a table of 401 centres ([`Mathri/Atan2/F32/CR/Row/Fn.lean`](../Mathri/Atan2/F32/CR/Row/Fn.lean)). With `lo ≤ hi` the words of `|y|` and `|x|` in order, `a` and `b` their values:
+`mathri_atan2f_cr` in scalar code, with FMA and without, runs a program with one division and a table of 401 centres ([`Mathri/Atan2/F32/CR/Row/Fn.lean`](../Mathri/Atan2/F32/CR/Row/Fn.lean)). With `lo ≤ hi` the words of `|y|` and `|x|` in order, `a` and `b` their values:
 
     lo ≥ 2^-126, hi finite, hi - lo ≤ 25·2^23                    else the slow path
     c, t = row (lo - hi + 25·2^23)/2^19 of the table             c ≈ a/b, t = RN(arctan c)
@@ -134,11 +150,11 @@ With FMA, `mathri_atan2f_cr` in scalar code runs a program with one division and
     v = fma(g·h, p(h²), fma(g, t, C))                            p of degree 3
     RN32(v), unless the low 29 bits of v are within 96 of 2^28   else the slow path
 
-The difference of the two words bounds `log2(a/b)` closely enough to choose the centre before the quotient is known, so the division runs once, on the reduced argument, `|h| ≤ 0.0387`. Below 2<sup>-5</sup> the centre is 0. The last test keeps `v` away from the midpoints of binary32. The slow path is the program of [Correct rounding](#correct-rounding); it is called for about one input in three million by that test, for the special values, and for quotients below about 2<sup>-25</sup>. The directed rounding modes come from `mathri_atan2f_in`, and the SPMD versions and the build without FMA keep the former program.
+The difference of the two words bounds `log2(a/b)` closely enough to choose the centre before the quotient is known, so the division runs once, on the reduced argument, `|h| ≤ 0.0387`. Below 2<sup>-5</sup> the centre is 0. A centre is a multiple of `2^-24`, chosen among those near the middle of its row for an angle within `2^-60` of a binary64 value, relatively: the binary64 `mathri_atan2_p0` takes `t` for `arctan c` ([atan2.md](atan2.md#programs)). The last test keeps `v` away from the midpoints of binary32. The slow path is the program of [Correct rounding](#correct-rounding); it is called for about one input in three million by that test, for the special values, and for quotients below about 2<sup>-25</sup>. The directed rounding modes come from `mathri_atan2f_in`, and the SPMD versions keep the former program. Without FMA (`Mathri.Atan2.F32.CR.Row.Gen.crNoFma`) `a - c·b` is still exact but for one rounding, and the other sums of products take a second one, which the rounding test covers too.
 
 The fast path is proved with no axiom (`Mathri.Atan2.Row.model_cases` in [`Spec.lean`](../Mathri/Atan2/F32/CR/Row/Spec.lean)); `mathri_atan2f_cr` still rests on `Mathri.TMD.atan2f_tmd` through its slow path. Every error is relative to a term that the result bounds, so one analysis serves every row (`ker_spec` in [`Ker.lean`](../Mathri/Atan2/F32/CR/Row/Ker.lean)): `v` lies within `90·2^-53` of the result, relatively, of which the polynomial has up to `50·2^-53`. Lean's kernel checks for each row that the centre serves every quotient whose words differ by that much (`rowQ` in [`Check.lean`](../Mathri/Atan2/F32/CR/Row/Check.lean), `quot_range` in [`Red.lean`](../Mathri/Atan2/F32/CR/Row/Red.lean)) and that `t` is `arctan c`, and it bounds the polynomial's error by its Chebyshev coefficients. The rounding test covers `96·2^-53` ([`Gate.lean`](../Mathri/Atan2/F32/CR/Row/Gate.lean)). The tables are from [`tools/gen_atan2f_row.py`](../tools/gen_atan2f_row.py).
 
-Tested in round-to-nearest against CORE-MATH, with GCC and clang: 3·10<sup>9</sup> random pairs of several distributions, its list of hard cases, the special values and the edges of the rows: 0 wrong; and by `tools/check_c.py` against MPFR, in the directed modes too, on 4.3·10<sup>7</sup> tests: 0 bad.
+Tested on the first centres, of 20 bits, in round-to-nearest against CORE-MATH, with GCC and clang: 3·10<sup>9</sup> random pairs of several distributions, its list of hard cases, the special values and the edges of the rows: 0 wrong; and by `tools/check_c.py` against MPFR, in the directed modes too, on 4.3·10<sup>7</sup> tests: 0 bad. On the present ones, by `tests/random_atan2f.c` against MPFR in the four modes: 1.3·10<sup>8</sup> tests with FMA (10228547 of them hard ratios) and 4.3·10<sup>7</sup> without: 0 bad.
 
 ## Interval version
 

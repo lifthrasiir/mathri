@@ -19,14 +19,12 @@ open Mathri.Real (atan2R)
 
 set_option exponentiation.threshold 2000
 
-/-- The rounding test for the kernels' error. -/
-private theorem z2_test {s L : Binary64} {f : ℝ} (h : ZNear (19 / 10 / 2 ^ 64) s L f)
-    (hacc : bits64 (ztT s L (d64 wCy)) = bits64 (ztY s L)) :
-    Fin64 (ztY s L) ∧ val (ztY s L) = Model.roundAt fmt f := by
-  have hd := of_decodes (w := wCy) (q := 1 + 1 / 2 ^ 9) (by decide +kernel)
-  have vc : val (d64 wCy) = 1 + 1 / 2 ^ 9 := by rw [hd.2]; push_cast; ring
-  exact zt_near h (by norm_num) (by norm_num) hd.1 (by rw [vc]; norm_num) (by rw [vc]; norm_num)
-    (by rw [vc]; norm_num) hacc
+private theorem z2Corr_DW (wx wy : BitVec 64) : (z2DW z2Corr wx wy).toNat < 2 ^ 63 :=
+  z2DW_lt (fun g hg => by
+    obtain ⟨k, hk, rfl⟩ := List.getElem_of_mem hg
+    have := z2Corr_le k hk
+    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hk, Option.getD_some] at this
+    exact this.trans_lt (by norm_num)) wx wy
 
 /-- A kernel's error bound. -/
 def Z2KerOK (κ : ℝ) (k : Z2Ker) : Prop :=
@@ -61,28 +59,28 @@ theorem A2Ends.congr {B : Type} {nan fin : B → Bool} {v : B → ℝ} {bits : B
 
 section
 variable {W : Z2W} {κ : ℝ} {K : {Γ : List Ty} → Exp (Z2Ctx Γ) (.tup [.f64, .f64])} {k : Z2Ker}
-  {cold name name' : String} {rest : Exp [.f64, .f64] .f64}
+  {cold name name' : String} {rest : Exp [.f64, .f64] .f64} {fm : Bool}
 
 /-- **Correct rounding** where a run does not fail. -/
 theorem z2_exact (hI : Z2Inst W κ) (hK : Z2KOK K k) (hKf : ∀ Γ, (K (Γ := Γ)).hasFail = false)
     (hk : Z2KerOK κ k) {y x : Binary64} (hy : Fin64 y) (hx : Fin64 x) (hy0 : val y ≠ 0) (hx0 : val x ≠ 0)
     (hr : (⟨name', rest⟩ : Fn2D).fails y x = false → Fin64 ((⟨name', rest⟩ : Fn2D).run y x) ∧
       val ((⟨name', rest⟩ : Fn2D).run y x) = Model.roundAt fmt (κ * atan2R (val y) (val x)))
-    (hf : (⟨name, atan2ZIR z2Corr W K cold rest⟩ : Fn2D).fails y x = false) :
-    Fin64 ((⟨name, atan2ZIR z2Corr W K cold rest⟩ : Fn2D).run y x) ∧
-      val ((⟨name, atan2ZIR z2Corr W K cold rest⟩ : Fn2D).run y x) =
+    (hf : (⟨name, atan2ZIR z2Corr W K cold rest fm⟩ : Fn2D).fails y x = false) :
+    Fin64 ((⟨name, atan2ZIR z2Corr W K cold rest fm⟩ : Fn2D).run y x) ∧
+      val ((⟨name, atan2ZIR z2Corr W K cold rest fm⟩ : Fn2D).run y x) =
         Model.roundAt fmt (κ * atan2R (val y) (val x)) := by
-  rcases atan2ZIR_run z2Corr W hK hKf cold rest name name' y x with ⟨⟨h1, h2⟩, h3, -⟩ | ⟨h1, h2⟩
+  rcases atan2ZIR_run z2Corr z2Corr_DW W hK hKf cold rest name name' fm y x with ⟨⟨h1, h2⟩, h3, -⟩ | ⟨h1, h2⟩
   · rw [h3]
     obtain ⟨σ, Cs, t, h, l, c, cl, as, bs, a, b, hA, hE⟩ := z2_arg hI hy hx hy0 hx0 h1
     rw [hE k] at h2 ⊢
-    exact z2_test (hk _ _ _ _ _ _ _ _ _ _ _ _ hA) h2
+    exact z2_test fm (hk _ _ _ _ _ _ _ _ _ _ _ _ hA) h2
   · rw [h1]; exact hr (by rw [← h2]; exact hf)
 
 theorem z2_nofail (hK : Z2KOK K k) (hKf : ∀ Γ, (K (Γ := Γ)).hasFail = false)
     (hr : ∀ y x, (⟨name', rest⟩ : Fn2D).fails y x = false) (y x : Binary64) :
-    (⟨name, atan2ZIR z2Corr W K cold rest⟩ : Fn2D).fails y x = false := by
-  rcases atan2ZIR_run z2Corr W hK hKf cold rest name name' y x with ⟨-, -, h⟩ | ⟨-, h⟩
+    (⟨name, atan2ZIR z2Corr W K cold rest fm⟩ : Fn2D).fails y x = false := by
+  rcases atan2ZIR_run z2Corr z2Corr_DW W hK hKf cold rest name name' fm y x with ⟨-, -, h⟩ | ⟨-, h⟩
   · exact h
   · rw [h]; exact hr y x
 
@@ -91,10 +89,10 @@ theorem z2_ends (hK : Z2KOK K k) (hKf : ∀ Γ, (K (Γ := Γ)).hasFail = false) 
     (hr : A2Ends ExecFloat.Binary.isNaN ExecFloat.Binary.isFinite F64.val ExecFloat.Binary.toNatBits
       ExecFloat.Binary.ofNatBits A (⟨name', rest⟩ : Fn2D).run) :
     A2Ends ExecFloat.Binary.isNaN ExecFloat.Binary.isFinite F64.val ExecFloat.Binary.toNatBits
-      ExecFloat.Binary.ofNatBits A (⟨name, atan2ZIR z2Corr W K cold rest⟩ : Fn2D).run := by
+      ExecFloat.Binary.ofNatBits A (⟨name, atan2ZIR z2Corr W K cold rest fm⟩ : Fn2D).run := by
   refine A2Ends.congr (fun x hx => by
     have := sp64_nan_not_fin hx; exact Bool.eq_false_iff.2 this) (fun y x h => ?_) hr
-  rcases atan2ZIR_run z2Corr W hK hKf cold rest name name' y x with ⟨⟨⟨h1, -⟩, -⟩, -, -⟩ | ⟨h1, -⟩
+  rcases atan2ZIR_run z2Corr z2Corr_DW W hK hKf cold rest name name' fm y x with ⟨⟨⟨h1, -⟩, -⟩, -, -⟩ | ⟨h1, -⟩
   · rw [BitVec.toNat_or] at h1
     obtain ⟨fx, x0⟩ := z2_in_fin (Nat.left_le_or.trans_lt h1)
     obtain ⟨fy, y0⟩ := z2_in_fin (Nat.right_le_or.trans_lt h1)

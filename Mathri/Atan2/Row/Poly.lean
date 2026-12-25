@@ -1,6 +1,6 @@
 /-
 The polynomials of the row kernels, of any degree: `polyG` checks by integers that `Σ a_k·s^k/2^P` is
-near `κ·arctan h/h`, `s = h²`, for `s ≤ 2m/2^21` (`polyG_atan`), and `fma_step` bounds one step of its
+near `κ·arctan h/h`, `s = h²`, for `s ≤ 2m/2^21` (`polyG_atan`), and `ma_step` bounds one step of its
 evaluation in binary64. `PolyP κ p E₀ E₁` is what `Mathri.Atan2.Row.kerP_close` needs of `p`.
 -/
 module
@@ -181,29 +181,26 @@ theorem polyG_atan {κ : ℝ} {kl kh : ℚ} {m P E : ℕ} {k : ℤ} {a : List �
 
 /-! ## The evaluation -/
 
-/-- One step `fma(s, p, q)` of a polynomial, from the errors of its parts. -/
-theorem fma_step {s p q : Binary64} {σ P Q es ep eq S Pm Qm e M : ℝ} (fs : Fin64 s) (fp : Fin64 p)
-    (fq : Fin64 q) (hs : |val s| ≤ S) (es' : |val s - σ| ≤ es) (hp : |val p| ≤ Pm)
+/-- One step `s·p + q` of a polynomial (`Mathri.Atan2.Row.ma`), from the errors of its parts. -/
+theorem ma_step (fm : Bool) {s p q : Binary64} {σ P Q es ep eq S Pm Qm e M : ℝ} (fs : Fin64 s)
+    (fp : Fin64 p) (fq : Fin64 q) (hs : |val s| ≤ S) (es' : |val s - σ| ≤ es) (hp : |val p| ≤ Pm)
     (ep' : |val p - P| ≤ ep) (hq : |val q| ≤ Qm) (eq' : |val q - Q| ≤ eq) (hb : S * Pm + Qm ≤ 2 ^ 60)
-    (he : 1 / 2 ^ 53 * (S * Pm + Qm) + 1 / 2 ^ 200 + S * ep + es * (Pm + ep) + eq ≤ e)
-    (hM : S * Pm + Qm + (1 / 2 ^ 53 * (S * Pm + Qm) + 1 / 2 ^ 200) ≤ M) :
-    Fin64 (ExecFloat.Binary.fma s p q) ∧ |val (ExecFloat.Binary.fma s p q)| ≤ M ∧
-      |val (ExecFloat.Binary.fma s p q) - (σ * P + Q)| ≤ e := by
-  obtain ⟨f, r, -⟩ := rn_fma fs fp fq hs hp hq (hb.trans (by norm_num))
-  rw [u_val] at r
-  have hη : η ≤ 1 / 2 ^ 200 := by
-    unfold η
-    rw [one_div, ← zpow_natCast, ← zpow_neg]
-    exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
+    (he : 1 / 2 ^ 53 * (S * Pm + Qm) + 1.001 / 2 ^ 53 * (S * Pm) + 1 / 2 ^ 200 + S * ep +
+      es * (Pm + ep) + eq ≤ e)
+    (hM : S * Pm + Qm + (1 / 2 ^ 53 * (S * Pm + Qm) + 1.001 / 2 ^ 53 * (S * Pm) + 1 / 2 ^ 200) ≤ M) :
+    Fin64 (ma fm s p q) ∧ |val (ma fm s p q)| ≤ M ∧ |val (ma fm s p q) - (σ * P + Q)| ≤ e := by
+  obtain ⟨f, r, -⟩ := rn_ma fm fs fp fq hs hp hq (hb.trans (by norm_num))
+  have hη : (1 : ℝ) / 2 ^ 1060 ≤ 1 / 2 ^ 200 := by norm_num
   have hS := (abs_nonneg _).trans hs
-  have hpq : |val s * val p + val q| ≤ S * Pm + Qm := by
-    refine (abs_add_le _ _).trans (add_le_add ?_ hq)
+  have hsp : |val s * val p| ≤ S * Pm := by
     rw [abs_mul]; exact mul_le_mul hs hp (abs_nonneg _) hS
+  have hpq : |val s * val p + val q| ≤ S * Pm + Qm := (abs_add_le _ _).trans (add_le_add hsp hq)
+  have r1 := mul_le_of_le_one_left (by positivity : 0 ≤ 1.001 / 2 ^ 53 * |val s * val p|) (nof_01 fm).2
   refine ⟨f, ?_, ?_⟩
-  · have := abs_sub_abs_le_abs_sub (val (ExecFloat.Binary.fma s p q)) (val s * val p + val q)
-    linarith only [this, r, hη, hpq, hM]
-  · have e1 : val (ExecFloat.Binary.fma s p q) - (σ * P + Q) =
-        (val (ExecFloat.Binary.fma s p q) - (val s * val p + val q)) + val s * (val p - P) +
+  · have := abs_sub_abs_le_abs_sub (val (ma fm s p q)) (val s * val p + val q)
+    linarith only [this, r, r1, hη, hsp, hpq, hM]
+  · have e1 : val (ma fm s p q) - (σ * P + Q) =
+        (val (ma fm s p q) - (val s * val p + val q)) + val s * (val p - P) +
           ((val s - σ) * P + (val q - Q)) := by ring
     have hP : |P| ≤ Pm + ep := by
       have := abs_sub_abs_le_abs_sub P (val p); rw [abs_sub_comm] at this
@@ -215,7 +212,7 @@ theorem fma_step {s p q : Binary64} {σ P Q es ep eq S Pm Qm e M : ℝ} (fs : Fi
     rw [e1]
     refine (abs_add_three _ _ _).trans ?_
     have a3 := abs_add_le ((val s - σ) * P) (val q - Q)
-    linarith only [a1, a2, a3, r, hη, hpq, he, eq']
+    linarith only [a1, a2, a3, r, r1, hη, hsp, hpq, he, eq']
 
 /-- `h·h`, for the `h` of the kernels. -/
 theorem sq_step {h : Binary64} (fh : Fin64 h) (hh : |val h| ≤ 0.0387 + 1 / 2 ^ 40) :
@@ -305,16 +302,20 @@ theorem polyP_of {κ : ℝ} {p : Binary64 → Binary64} {kl kh : ℚ} {P m₀ e�
 /-- **The kernel with a polynomial of `h`.** -/
 theorem RowArg.close {κ F H A₀ C₀ : ℝ} {a b c t C g : Binary64} (A : RowArg κ F H A₀ C₀ a b c t C g)
     {p : Binary64 → Binary64} {E₀ E₁ B : ℝ} (hp : PolyP κ p E₀ E₁) (h00 : 0 ≤ E₀) (h01 : E₀ ≤ 1 / 8)
-    (h10 : 0 ≤ E₁) (h11 : E₁ ≤ 1 / 8) (hB0 : 1.002 * E₀ + 2.1 / 2 ^ 53 ≤ B)
-    (hB1 : 0.137 * E₁ + 6.8 / 2 ^ 53 ≤ B) :
-    Fin64 (kerP (quotF a b c) (p (quotF a b c)) t C g) ∧
-      |val (kerP (quotF a b c) (p (quotF a b c)) t C g) - F| ≤ B * |F| := by
-  obtain ⟨fh, q1, -⟩ := A.quot
-  have hh : |val (quotF a b c)| ≤ 0.0387 + 1 / 2 ^ 40 := by
-    have := abs_sub_abs_le_abs_sub (val (quotF a b c)) H
-    have h2 : (4 : ℝ) / 2 ^ 53 * 0.0387 + 1 / 2 ^ 450 ≤ 1 / 2 ^ 40 := by norm_num
-    linarith only [this, q1, A.H0, h2]
+    (h10 : 0 ≤ E₁) (h11 : E₁ ≤ 1 / 8) (fm : Bool)
+    (hB0 : 1.002 * E₀ + (2.1 + 1.2 * nof fm) / 2 ^ 53 ≤ B)
+    (hB1 : 0.137 * E₁ + (6.8 + 5.5 * nof fm) / 2 ^ 53 ≤ B) :
+    Fin64 (kerP (quotF a b c fm) (p (quotF a b c fm)) t C g fm) ∧
+      |val (kerP (quotF a b c fm) (p (quotF a b c fm)) t C g fm) - F| ≤ B * |F| := by
+  obtain ⟨fh, q1, -⟩ := A.quot fm
+  have hh : |val (quotF a b c fm)| ≤ 0.0387 + 1 / 2 ^ 40 := by
+    obtain ⟨n0, n1⟩ := nof_01 fm
+    have := abs_sub_abs_le_abs_sub (val (quotF a b c fm)) H
+    have h2 : (5.2 : ℝ) / 2 ^ 53 * 0.0387 + 1.1 / 2 ^ 53 + 1 / 2 ^ 450 ≤ 1 / 2 ^ 40 := by norm_num
+    have h3 := mul_le_of_le_one_left (abs_nonneg H) n1
+    have h4 := (mul_le_of_le_one_left A.c0 n1).trans A.c1
+    linarith only [this, q1, A.H0, h2, h3, h4]
   obtain ⟨f, b, r0, r1⟩ := hp _ fh hh
-  exact kerP_close A f h00 h01 h10 h11 b r0 r1 hB0 hB1
+  exact kerP_close fm A f h00 h01 h10 h11 b r0 r1 hB0 hB1
 
 end Mathri.Atan2.Row

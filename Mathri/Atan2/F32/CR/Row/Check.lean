@@ -7,6 +7,7 @@ module
 
 public import Mathri.Atan2.F32.CR.Row.Ker
 public import Mathri.Real.PolyBound
+public import Mathri.Atan2.Grid24
 public import FloatLib.Numerics.Enclosure.Trigonometric.AtanProof
 import Mathri.Real.Atan
 
@@ -33,7 +34,7 @@ def rowQ (kl kh : ℚ) (d i : ℕ) (c t : ℚ) : Bool :=
     decide (0 ≤ c) && decide (c ≤ 1) && decide (0 ≤ t) && decide (t ≤ 1) &&
     decide (H - c ≤ 12 / 100 * L) && decide (c - L ≤ 12 / 100 * L) &&
     decide (H - c ≤ 387 / 10000 * (1 + c * H)) && decide (c - L ≤ 387 / 10000 * (1 + c * L)) &&
-    decide (0 ≤ U.lo) && decide (t - t / 2 ^ 52 ≤ kl * U.lo) && decide (kh * U.hi ≤ t + t / 2 ^ 52)
+    decide (0 ≤ U.lo) && decide (t - t / 2 ^ 60 ≤ kl * U.lo) && decide (kh * U.hi ≤ t + t / 2 ^ 60) && grid24 c
 
 /-- The check of the first `n` rows of `T`, the first of them the row `i`. -/
 def rowsOK (kl kh : ℚ) (d : ℕ) : ℕ → ℕ → List (BitVec 64) → Bool
@@ -53,6 +54,8 @@ structure RowOK (κ : ℝ) (i : ℕ) (c t : Binary64) : Prop where
   t0 : 0 ≤ val t
   t1 : val t ≤ 1
   close : |val t - κ * arctan (val c)| ≤ val t / 2 ^ 52
+  close60 : |val t - κ * arctan (val c)| ≤ val t / 2 ^ 60
+  gc : Mathri.NoFma.IsMul (-24) (val c)
   near : ∀ q : ℝ, (qlo i : ℝ) ≤ q → q ≤ (qhi i : ℝ) → q ≤ 1 →
     |(q - val c) / (1 + val c * q)| ≤ 0.0387 ∧
       |(q - val c) / (1 + val c * q)| ≤ 1.001 * arctan q ∧ arctan (val c) ≤ 9 / 4 * arctan q
@@ -137,12 +140,13 @@ private theorem rowQ_spec {κ : ℝ} {kl kh : ℚ} (h0 : 0 ≤ kl) (h1 : (kl : �
     obtain ⟨ht, hh⟩ := h
     rw [hc, Rat.cast_zero] at vc
     rw [ht, Rat.cast_zero] at vt
-    refine ⟨fc, ft, vc.ge, by rw [vc]; norm_num, vt.ge, by rw [vt]; norm_num, ?_, ?_, .inl ⟨vc, vt, ?_⟩⟩
+    refine ⟨fc, ft, vc.ge, by rw [vc]; norm_num, vt.ge, by rw [vt]; norm_num, ?_, ?_, ⟨0, by rw [vc]; simp⟩, ?_, .inl ⟨vc, vt, ?_⟩⟩
+    · rw [vc, vt]; simp
     · rw [vc, vt]; simp
     · intro q q0 q1 _; rw [vc]; exact row_zero hh q0 q1
     · have := (Rat.cast_le (K := ℝ)).2 hh; push_cast at this; exact this
   · simp only [Bool.and_eq_true, decide_eq_true_eq] at h
-    obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨a1, a2⟩, a3⟩, a4⟩, a5⟩, a6⟩, a7⟩, a8⟩, a9⟩, a10⟩, a11⟩ := h
+    obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨a1, a2⟩, a3⟩, a4⟩, a5⟩, a6⟩, a7⟩, a8⟩, a9⟩, a10⟩, a11⟩, a12⟩ := h
     obtain ⟨u1, u2⟩ := Enclosure.contains_atan cq d
     have b1 := (Rat.cast_le (K := ℝ)).2 a1
     have b2 := (Rat.cast_le (K := ℝ)).2 a2
@@ -159,14 +163,16 @@ private theorem rowQ_spec {κ : ℝ} {kl kh : ℚ} (h0 : 0 ≤ kl) (h1 : (kl : �
     clear a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 h0
     push_cast at b0 b1 b2 b3 b4 b5 b6 b7 b8 b9 b10 b11
     have hA : 0 ≤ arctan (cq : ℝ) := arctan_nonneg.2 b1
-    refine ⟨fc, ft, by rw [vc]; exact b1, by rw [vc]; exact b2, by rw [vt]; exact b3,
-      by rw [vt]; exact b4, ?_, ?_, .inr ?_⟩
-    · rw [vc, vt, abs_le]
+    have h60 : |val t - κ * arctan (val c)| ≤ val t / 2 ^ 60 := by
+      rw [vc, vt, abs_le]
       have e1 := mul_le_mul h1 u1 b9 (b0.trans h1)
       have e2 := mul_le_mul h2 u2 hA ((b0.trans h1).trans h2)
       constructor
       · linarith only [e2, b11]
       · linarith only [e1, b10]
+    refine ⟨fc, ft, by rw [vc]; exact b1, by rw [vc]; exact b2, by rw [vt]; exact b3,
+      by rw [vt]; exact b4, h60.trans (by rw [vt]; linarith only [b3]), h60,
+      by rw [vc]; exact grid24_spec a12, ?_, .inr ?_⟩
     · intro q q0 q1 q2
       rw [vc]
       obtain ⟨n1, n2, n3, -⟩ := row_near b1 (by exact_mod_cast qlo_pos i) b5 b6 b7 b8 b2 q0 q1 q2

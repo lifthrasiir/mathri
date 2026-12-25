@@ -22,7 +22,7 @@ On an Apple M4, `|x|, |y| ≤ 1`, measured as in [timings.md](timings.md) with t
 | `mathri_atan2_in_x4` | 348 / 74.2<br>(342 / 74.3) | 436 / 108<br>(438 / 109) | 436 / 108<br>(436 / 109) | 435 / 108<br>(437 / 109) |
 | `mathri_atan2_in_x8` | 578 / 71.8<br>(590 / 73.1) | 688 / 85.9<br>(697 / 86.9) | 686 / 85.8<br>(698 / 86.9) | 687 / 86.0<br>(699 / 86.8) |
 
-**To be measured again on the M4**: with FMA, the rows of `_p0`, of `_in` and of `_cr` in the directed modes, scalar and SPMD, are of the programs before the present ones (below). `_p3` and `_p6` have not been measured there.
+**To be measured again on the M4**: with FMA, the rows of `_p0`, of `_in` and of `_cr` in the directed modes, scalar and SPMD, are of the programs before the present ones (below). `_p3` and `_p6` have not been measured there. Without FMA every row is of the programs before.
 
 ### On a cloud x86 machine
 
@@ -36,7 +36,7 @@ On x86-64 with AVX-512 (Xeon at 2.1 GHz, clang 18, `-O3 -march=native`; ticks of
 
 | | scalar | `_x2` | `_x4` | `_x8` |
 |---|---|---|---|---|
-| `_p0` | 60.1/21.8 → 47.1/19.8 | 66.1/15.1 → 66.1/15.0 | 66.0/8.1 → 66.0/8.0 | 88.4/5.7 → 91.5/5.8 |
+| `_p0` | 60.1/21.8 → 46.3/12.6 | 66.1/15.1 → 52.2/10.4 | 66.0/8.1 → 59.7/5.8 | 88.4/5.7 → 81.3/4.3 |
 | `_p3` | 53.7/20.3 → 38.1/10.0 | 59.0/13.2 → 44.2/8.1 | 58.9/6.9 → 53.2/4.3 | 71.2/4.7 → 64.7/3.0 |
 | `_p6` | 53.7/20.4 → 35.1/9.7 | 59.0/13.2 → 42.0/7.9 | 58.9/6.9 → 50.9/4.1 | 71.3/4.8 → 62.2/3.0 |
 | `_p12` | 50.4/17.7 → 35.1/9.7 | 53.6/12.6 → 42.0/7.9 | 53.4/6.4 → 51.0/4.1 | 65.8/4.3 → 62.1/3.0 |
@@ -45,7 +45,19 @@ On x86-64 with AVX-512 (Xeon at 2.1 GHz, clang 18, `-O3 -march=native`; ticks of
 | `_cr` | 52.2/24.1 → 51.2/23.3 | 104.8/32.2 → 102.1/31.5 | 116.0/18.9 → 115.8/18.9 | 178.2/15.8 → 172.2/15.2 |
 | `_cr` in RD | 118.6/81.4 → 69.3/57.4 | 159.0/60.8 → 96.1/31.7 | 198.5/41.0 → 137.1/22.9 | 283.1/31.0 → 197.6/19.2 |
 
-The SPMD versions run the program before, at its speed.
+Without FMA, on the same machine with `-O3 -march=x86-64-v2`, before → present:
+
+| | scalar | `_x2` |
+|---|---|---|
+| `_p0` | 73.3/28.5 → 51.4/20.2 | 95.0/30.0 → 62.2/15.9 |
+| `_p3` | 72.2/28.5 → 51.4/20.2 | 100.5/30.9 → 63.4/16.4 |
+| `_p6` | 72.0/28.5 → 44.1/11.7 | 100.7/31.2 → 53.0/12.5 |
+| `_p12` | 71.1/27.9 → 42.9/12.1 | 95.2/30.7 → 52.2/11.9 |
+| `_p27` | 73.3/28.7 → 42.8/11.4 | 97.8/30.6 → 53.8/12.2 |
+| `_cr` | 91.8/50.5 → 64.4/33.8 | 122.5/44.4 → 80.1/27.9 |
+| `_in` | 109.8/64.3 → 72.0/43.5 | 166.9/71.6 → 99.5/38.2 |
+
+The SPMD versions of `_cr` with FMA run the program before, at its speed.
 
 ## Programs
 
@@ -61,11 +73,20 @@ On finite nonzero `x`, `y`, the general case (`a2Gen`) takes `a ≤ b`, the smal
 
 The magnitude of `atan2(y, x)` is `arctan Q`, `π/2 - arctan Q`, `π/2 + arctan Q` or `π - arctan Q`, by `x > 0` and `inv` (`a2G`). The clamp is right for both accuracies: for `t ≤ 2^-55`, `π/2 ± t` and `π - t` round to nearest as `π/2` and `π` (`a2Clamp_rn` in `Mathri/Atan2/F64/CR/Spec.lean`). `Mathri.Atan2.a2Gen_cases` (`Mathri/Atan2/F64/Gen.lean`) states the three cases for any tiny branch and tail, so the two accuracies share the shell, the case split and its proof.
 
-`mathri_atan2_p0` is faithful with no axiom (`Mathri/Atan2/F64/P0/Spec.lean`). Its tiny branch returns `RN(a/b)`, within `2^-54` relatively of `arctan Q`. Its tail runs the reduction and the core of the binary64 [`atan`](atan.md) (`a64DivS`, `a64Ker`) on `A/B` and combines the result `K` with `π/2` or `π`, rounding once.
+The first `mathri_atan2_p0` (`Mathri.Atan2.F64.P0.Inst`) is faithful with no axiom (`Mathri/Atan2/F64/P0/Spec.lean`). Its tiny branch returns `RN(a/b)`, within `2^-54` relatively of `arctan Q`. Its tail runs the reduction and the core of the binary64 [`atan`](atan.md) (`a64DivS`, `a64Ker`) on `A/B` and combines the result `K` with `π/2` or `π`, rounding once.
 
-With FMA, `mathri_atan2_p0` is the first stage of [the two-stage `mathri_atan2_cr`](#the-two-stage-program-with-fma) without its rounding test: `RN(s + L)`, `s + L` within `1.9·2^-64` of `atan2(y, x)`, relatively (`Mathri.Atan2.z2P0Fn`, `Mathri/Atan2/F64/CR/ZEnd.lean`, `P0/Z.lean`). It runs in the [frame](#the-frame-with-fma) for every magnitude, with the far quotients of the program of the next paragraphs, `Mathri.Atan2.F64.P0.XInst.atan2_p0`, which it replaced in scalar code. The SPMD versions still run that one: the first stage is 10–20% slower there on x4 and x8.
+The present `mathri_atan2_p0`, with FMA and without, scalar and SPMD (`Mathri/Atan2/F64/P0/Row.lean`), is faithful with one division. It runs in the [frame](#the-frame) on the [rows](atan2f.md#rows) of `mathri_atan2f_cr`, as `_p3` and `_p6` below, but keeps what each step loses (`P0/RowFn.lean`):
 
-That program is the shell above with the tail `a2TailX` in `Mathri/Atan2/F64/P0/XFn.lean`, which uses the reduction of the binary64 `atan_p0` on the extended table ([atan.md](atan.md#atan-one-division-up-to-255)), applied to the quotient. It starts from `q0 = RN(A/B)`:
+    c, t, C, g = the rows of the quotient and of the signs
+    nh = RN(a - c·b),  D = g·RN(c·a + b),  R = 1/D
+    z = nh·R,  r = nh - z·D                               the remainder of the division
+    fh = g·t + C,  fl = C·kl + (g·t + (C - fh))           C·(1 + kl) = 0, ±π/2 or ±π to 2^-90
+    s = fh + z,  e = (fh - s) + z                         exact
+    s + (z³·q(z²) + (R·r + fl) + e)                       q of degree 3
+
+`s` and the terms after it are within `0.49·2^-53` of the result, relatively (`kc_sum` in `P0/RowReal.lean`), which leaves the last rounding its half ulp. Two facts make one rounding of `nh` and of `D` enough. Where the centre is 0 both are exact, and the quotient is the whole result; elsewhere the quotient is at most 0.136 of it, so the `2.52·2^-53` that they cost count for `0.35·2^-53` (`kc_red` in `P0/RowRed.lean`). And the angle of a centre is within `2^-60` of its table word, as the generator chooses the centres for it ([Rows](atan2f.md#rows)). Without FMA the products by `c`, of 24 bits, are exact on an operand split by clearing the low 27 bits of its word, so `nh` is still rounded once, and the remainder splits `z` and `D` the same way (`Mathri/Atan2/F64/CR/ZOps.lean`, `ZRemN.lean`).
+
+Its far quotients are those of the programs that it replaced: without FMA the one above, with FMA `Mathri.Atan2.F64.P0.XInst.atan2_p0`. That is the shell above with the tail `a2TailX` in `Mathri/Atan2/F64/P0/XFn.lean`, which uses the reduction of the binary64 `atan_p0` on the extended table ([atan.md](atan.md#atan-one-division-up-to-255)), applied to the quotient. It starts from `q0 = RN(A/B)`:
 
     q0 < 2^-8·(1 + 2^-7):  K = a64Ker(a64DivS(A, B)), as before
     otherwise:             t = q0 rounded to 7 significant bits, j its index from 2^-8
@@ -73,7 +94,7 @@ That program is the shell above with the tail `a2TailX` in `Mathri/Atan2/F64/P0/
                            K = (Th[j], Tl[j] + (z + z·(S·(C3 + S·(C5 + S·C7))))),  S = z·z
     K, π/2 - K, π/2 + K, π - K: all four computed, one chosen by selects on x > 0 and inv
 
-Two divisions in a row, `q0` and `z`, replace three: the double-double `A/B` (two) and `h`. The selects replace the branch on `x > 0` and `inv`, which is unpredictable. The bound has two parts. First, `t` is within `(2^-7 + 2^-50)·Q` of `Q`, as `q0` is within `2^-53·Q` of `Q`. Second, `z` is within `6·2^-53·|H| + 2^-197` of `H = (Q − t)/(1 + Q·t)`, as each FMA rounds once (`a2X_Qt` and `a2X_red`, then `a2XB_real`, in `XKerR.lean`). Together they put `K` within 2<sup>-56</sup>·arctan Q of `arctan Q` (`a2KX_near` in `XSpec.lean`), as the old core. The proof of the shell carries over (`atan2G_p0X`). Without FMA, `mathri_atan2_p0` keeps the program of `P0/Inst.lean`.
+Two divisions in a row, `q0` and `z`, replace three: the double-double `A/B` (two) and `h`. The selects replace the branch on `x > 0` and `inv`, which is unpredictable. The bound has two parts. First, `t` is within `(2^-7 + 2^-50)·Q` of `Q`, as `q0` is within `2^-53·Q` of `Q`. Second, `z` is within `6·2^-53·|H| + 2^-197` of `H = (Q − t)/(1 + Q·t)`, as each FMA rounds once (`a2X_Qt` and `a2X_red`, then `a2XB_real`, in `XKerR.lean`). Together they put `K` within 2<sup>-56</sup>·arctan Q of `arctan Q` (`a2KX_near` in `XSpec.lean`), as the old core. The proof of the shell carries over (`atan2G_p0X`).
 
 `mathri_atan2_p3` and `mathri_atan2_p6` with FMA (`Mathri/Atan2/F64/P3/Row.lean`, `P6/Row.lean`) are within `2^3` and `2^6` ulp with no axiom. They are the [rows](atan2f.md#rows) of `mathri_atan2f_cr`, the same table of 401 centres and one division, on binary64 operands (`Mathri.Atan2.Row.rowFn64`):
 
@@ -84,9 +105,9 @@ Two divisions in a row, `q0` and `z`, replace three: the double-double `A/B` (tw
 
 The bound (`Mathri.Atan2.Row.kerP_close`) takes two cases. In the row of the centre 0, for `|y/x| ≤ 1/32` and `x > 0`, `h` is `RN(a/b)`, and `v` has two roundings besides those of `p`: `4.2·2^-53` in all for `_p3`. Elsewhere `|h|` is at most 0.136 of the result, and the table and the constant dominate: `7.1·2^-53`. A quotient below the rows takes the row of the centre 0 (`Mathri.Atan2.Row.rowArg0`). The far quotients of both are those of the former `mathri_atan2_p3`, below. `_p6` runs the names from `_p6` on, `_p12` and `_p27` included: it is faster than the programs those had, which are now work versions (`Mathri.Registry.atan2`).
 
-### The frame with FMA
+### The frame
 
-`_p0`, `_p3`, `_p6` and `_in` with FMA, and those of `atan2pi`, share the frame `Mathri.Atan2.flatIR` (`Mathri/Atan2/F64/Flat.lean`):
+`_p0`, the `_pN` on the rows and `_in`, and those of `atan2pi`, share the frame `Mathri.Atan2.flatIR` (`Mathri/Atan2/F64/Flat.lean`):
 
     lo, hi = the words of the smaller and the larger magnitude
     56·2^52 ≤ hi < 2047·2^52 and hi - lo ≤ 55·2^52:   the kernel, on the words less k,
@@ -107,7 +128,9 @@ The former `mathri_atan2_p3`, and `mathri_atan2_p12` and `mathri_atan2_p27` (`Ma
 - the case `arctan Q` is relative, since `arctan Q ≥ (100/135)·Q` on `[0, 1]` (`atan_ge_lin`);
 - the cases `π/2 ± arctan Q` and `π - arctan Q` are absolute, with the result at least `1/2`.
 
-Below `q = 2^-27`, `q` itself is within 2 ulp of `arctan Q`. Without FMA, each name runs the faithful FMA-free `mathri_atan2_p0`.
+Below `q = 2^-27`, `q` itself is within 2 ulp of `arctan Q`.
+
+Without FMA the rows serve too: `mathri_atan2_p4`, with the polynomial of `_p3`, and `mathri_atan2_p6` (`P4/NoFma/Row.lean`, `P6/NoFma/Row.lean`), with `a - c·b`, `c·a + b` and each step of the polynomial in two roundings. The bound of `Mathri.Atan2.Row.kerP_close` counts both cases. `_p3` runs `_p0` there.
 
 ## Correct rounding
 
@@ -125,9 +148,9 @@ Below `q = 2^-27`, `q` itself is within 2 ulp of `arctan Q`. Without FMA, each n
 
   It rounds `N` from its bits (`a2Out`), or returns the word `0` when `N` is within `2^27` units of a midpoint. Then the function fails (`Mathri.IR.Exp.fail`, with `|y|` and `x`) rather than return a result. A run that does not fail is correctly rounded with no axiom (`a2Out_round`, `atan2CR_exact`).
 
-### The two-stage program with FMA
+### The two-stage program
 
-The scalar `mathri_atan2_cr` with FMA (`Mathri.Atan2.F64.CR.ZInst.atan2_cr`) puts a first stage with the test of `atan_cr` ([atan.md](atan.md#the-two-stage-programs-with-fma)) in front of this program. It covers `|x|` and `|y|` in `[2^-511, 2^513)` with a quotient of at least about `2^-54`; the rest, and an input that fails the test, take a cold call of the program above.
+`mathri_atan2_cr` with FMA in scalar code, and without FMA in scalar and SPMD code (`Mathri.Atan2.F64.CR.ZInst.atan2_cr`, `atan2_crNoFma`), puts a first stage with the test of `atan_cr` ([atan.md](atan.md#the-two-stage-programs-with-fma)) in front of this program. It covers `|x|` and `|y|` in `[2^-511, 2^513)` with a quotient of at least about `2^-54`; the rest, and an input that fails the test, take a cold call of the program above. The range is one comparison, as pairs outside it are common among operands spread over the whole format.
 
 The table point comes from the words of the operands, so the only divisions are two by the same denominator, side by side (`ZLog.lean`):
 
@@ -140,7 +163,9 @@ With `A` the smaller and `B` the larger of `|x|`, `|y|`, and `Q = A/B`, `|Q - t|
 
 The sign of the angle in the result is folded into `A`, `B` and the row's words, and the constant of the quadrant (`0`, `±π/2`, `±π`) comes from a table of 8, so neither the quadrant nor the octant is a branch. `s + L` is within `1.9·2^-64·|f|` of the result (`atan2ZK_spec` in `ZKerF.lean`); the test takes `c = 1 + 2^-9`, and 0.2% of the pairs with `|x|, |y| ≤ 1` fail it. Nearly all of that bound comes from `t = 0` with `x > |y|`; everywhere else the error is far smaller, so a constant per row would let fewer pairs fail.
 
-[`tools/gen_atan2_64_z.py`](../tools/gen_atan2_64_z.py) writes the rows, which the kernel checks against FloatLib's enclosure of the arctangent. As before, the program can fail only in the accurate path, and `exact` (a run that does not fail is correctly rounded) rests on no axiom.
+[`tools/gen_atan2_64_z.py`](../tools/gen_atan2_64_z.py) writes the rows, which the kernel checks against FloatLib's enclosure of the arctangent. Each `t` is a multiple of `2^-24`, so that without FMA its products by the parts of a split operand are exact (`ZOps.lean`): `A - t·B` is rounded once as with FMA, the low parts and the remainder of `h` are off by about `2^-77` (`ZRedN.lean`, `ZRemN.lean`), and the bound of `s + L` is the same. The rounding test, `RN(r·c + y) = y` for the exact residual `r`, rounds `r·c` first there (`ZTestN.lean`).
+
+As before, the program can fail only in the accurate path, and `exact` (a run that does not fail is correctly rounded) rests on no axiom.
 
 ### The axiom
 
@@ -152,9 +177,9 @@ The test (`tests/random_atan2.c`) checks both functions against MPFR, bit for bi
 
 ### Interval version
 
-With FMA, `mathri_atan2_in` and its SPMD versions run the first stage of [`mathri_atan2_cr`](#the-two-stage-program-with-fma) with the neighbour test ([optimizing.md](optimizing.md#the-neighbour-test-in)) in place of its rounding test: `lo = s + (L - w)`, `hi = s + (L + w)`, `w` a little less than half a unit of `s` (`Mathri.Atan2.z2InFn`, `Mathri/Atan2/F64/CR/ZEnd.lean`, `IN/Z.lean`). About 1% of the inputs fail it and call the program below, cold, which alone needs the axiom. It runs in [the frame](#the-frame-with-fma), with the far quotients of the program below. Without FMA `mathri_atan2_in` is the program below.
+`mathri_atan2_in` and its SPMD versions, with FMA and without, run the first stage of [`mathri_atan2_cr`](#the-two-stage-program) with the neighbour test ([optimizing.md](optimizing.md#the-neighbour-test-in)) in place of its rounding test: `lo = s + (L - w)`, `hi = s + (L + w)`, `w` a little less than half a unit of `s` (`Mathri.Atan2.z2InFn`, `Mathri/Atan2/F64/CR/ZEnd.lean`, `IN/Z.lean`). About 1% of the inputs fail it and call the program below, cold, which alone needs the axiom. It runs in [the frame](#the-frame), with the far quotients of the program below.
 
-`mathri_atan2_in` (`Mathri/Atan2/F64/IN/`, instances in `Inst.lean`) runs the shell and the case split of `mathri_atan2_cr` with ends in place of values (`atan2GIn` and `a2GenIn` in `IN/Fn.lean`). The constants `RN(π/2)`, `RN(π)`, `RN(π/4)` and `RN(3π/4)` all lie below their values, so each one's ends are its word `w` and `w + 1` (`a2Up`). The magnitude's ends `[lo, hi]` take the sign of `y` as `[-hi, -lo]` (`a2Neg`, `enclX_neg64`).
+That program (`Mathri/Atan2/F64/IN/`, instances in `Inst.lean`) runs the shell and the case split of `mathri_atan2_cr` with ends in place of values (`atan2GIn` and `a2GenIn` in `IN/Fn.lean`). The constants `RN(π/2)`, `RN(π)`, `RN(π/4)` and `RN(3π/4)` all lie below their values, so each one's ends are its word `w` and `w + 1` (`a2Up`). The magnitude's ends `[lo, hi]` take the sign of `y` as `[-hi, -lo]` (`a2Neg`, `enclX_neg64`).
 
     special words      → as atan2, with [w, w⁺] for each RN constant and [±0, ±0] for a zero
     the clamps         → [w, w⁺], w = RN(π/2) or RN(π): π/2 ± t and π - t, t ≤ 2^-55, lie inside

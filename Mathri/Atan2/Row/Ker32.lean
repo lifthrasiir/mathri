@@ -1,13 +1,13 @@
 /-
 The kernel of the rows in binary32 arithmetic, with one coefficient:
-`v = fma(g, fma(h, k, t), C)`, `h = fma(-c, b, a)/fma(c, a, b)`, all binary32 (`ker32`). It is within
-`2^-12` of `F = κ·atan2(y, x)`, relatively (`ker32_close`): `k ≈ κ·(1 - 1/6144)` halves the error of
+`v = ma(g, ma(h, k, t), C)`, `h = (a - c·b)/ma(c, a, b)`, all binary32, `ma` an `fma` or a product and
+a sum (`ker32`, `Mathri.Atan2.Row.Quot32`). It is within `2^-12` of `F = κ·atan2(y, x)`, relatively (`ker32_close`): `k ≈ κ·(1 - 1/6144)` halves the error of
 `κ·h` against `κ·arctan h` for `|h| ≤ 1/32`. Its tables are those of `Mathri.Atan2.Row` rounded to
 binary32 (`tab32OK`).
 -/
 module
 
-public import Mathri.Atan2.Row.Arg
+public import Mathri.Atan2.Row.Quot32
 public import Mathri.F32.Decode
 import Mathri.Atan2.F32.Pn.Spec
 import Mathri.F32.EFT
@@ -132,86 +132,9 @@ theorem tab32_row {K : Tab} {T O : List (BitVec 32)} (h : tab32OK K T O = true) 
 
 /-! ## The kernel -/
 
-/-- `h`. -/
-def quot32 (a b c : Binary32) : Binary32 :=
-  ExecFloat.Binary.fma (-c) b a / ExecFloat.Binary.fma c a b
-
 /-- `v`. -/
-def ker32 (k a b c t C g : Binary32) : Binary32 :=
-  ExecFloat.Binary.fma g (ExecFloat.Binary.fma (quot32 a b c) k t) C
-
-private theorem rn_err (z : ℝ) : |Model.roundAt F32.fmt z - z| ≤ 1 / 2 ^ 24 * |z| + 1 / 2 ^ 150 := by
-  have := (Model.abs_roundAt_sub_le F32.fmt z).trans (F32.halfUlp_le z)
-  rw [F32.u_eq, F32.η_eq] at this
-  refine this.trans (le_of_eq ?_); norm_num
-
-private theorem p127 {z : ℝ} (h : |z| ≤ 2 ^ 127) : |z| ≤ 2 ^ (127 : ℤ) := by
-  rwa [show (2 : ℝ) ^ (127 : ℤ) = 2 ^ 127 from zpow_natCast _ _]
-
-private theorem fma32 {a b c : Binary32} (ha : F32.Fin32 a) (hb : F32.Fin32 b) (hc : F32.Fin32 c)
-    (h : |F32.val a * F32.val b + F32.val c| ≤ 2 ^ 127) :
-    F32.Fin32 (ExecFloat.Binary.fma a b c) ∧ |F32.val (ExecFloat.Binary.fma a b c) -
-      (F32.val a * F32.val b + F32.val c)| ≤
-        1 / 2 ^ 24 * |F32.val a * F32.val b + F32.val c| + 1 / 2 ^ 150 := by
-  have f := F32.fma_fin ha hb hc (p127 h)
-  exact ⟨f, by rw [F32.fma_val f]; exact rn_err _⟩
-
-/-- The quotient, on real numbers, for `a ≥ 2^-126`. -/
-private theorem quot_real {a b c n d r H : ℝ} (ha : 1 / 2 ^ 126 ≤ a) (hab : a ≤ b) (hc0 : 0 ≤ c)
-    (hH : H = (a - c * b) / (c * a + b)) (hH1 : |H| ≤ 0.0387)
-    (hn : |n - (a - c * b)| ≤ 1 / 2 ^ 24 * |a - c * b| + 1 / 2 ^ 150)
-    (hd : |d - (c * a + b)| ≤ 1 / 2 ^ 24 * |c * a + b| + 1 / 2 ^ 150)
-    (hr : |r - n / d| ≤ 1 / 2 ^ 24 * |n / d| + 1 / 2 ^ 150) :
-    0 < d ∧ |n / d| ≤ 1 ∧ |r - H| ≤ (5 * |H| + 2 * (a / b)) / 2 ^ 24 + 1 / 2 ^ 150 := by
-  have ha0 : 0 < a := lt_of_lt_of_le (by positivity) ha
-  have hb0 : 0 < b := ha0.trans_le hab
-  have hca := mul_nonneg hc0 ha0.le
-  obtain ⟨D, hD⟩ : ∃ D, D = c * a + b := ⟨_, rfl⟩
-  have hDb : b ≤ D := by linarith only [hD, hca]
-  have hD0 : 0 < D := hb0.trans_le hDb
-  have tn : (1 : ℝ) / 2 ^ 150 ≤ 1 / 2 ^ 24 * a := by
-    have := mul_le_mul_of_nonneg_left ha (by positivity : (0 : ℝ) ≤ 1 / 2 ^ 24)
-    exact le_trans (by norm_num) this
-  rw [← hD] at hH hd
-  rw [abs_of_pos hD0] at hd
-  have hN : a - c * b = H * D := by rw [hH]; field_simp
-  rw [hN, abs_mul, abs_of_pos hD0] at hn
-  have hd1 : |d - D| ≤ 2 / 2 ^ 24 * D := by linarith only [hd, tn, hab, hDb]
-  have hd2 : 0.999 * D ≤ d := by
-    have : (2 : ℝ) / 2 ^ 24 * D ≤ 0.001 * D := mul_le_mul_of_nonneg_right (by norm_num) hD0.le
-    linarith only [(abs_le.1 hd1).1, this]
-  have hdp : 0 < d := by linarith only [hd2, hD0]
-  have hQ : a ≤ a / b * D := by
-    rw [div_mul_eq_mul_div, le_div_iff₀ hb0]; exact mul_le_mul_of_nonneg_left hDb ha0.le
-  have hQ0 : 0 < a / b := div_pos ha0 hb0
-  have hQ1 : a / b ≤ 1 := (div_le_one hb0).2 hab
-  have hHn := abs_nonneg H
-  have key : |n / d - H| ≤ (3.1 * |H| + 1.1 * (a / b)) / 2 ^ 24 := by
-    have e : n / d - H = ((n - H * D) - H * (d - D)) / d := by field_simp; ring
-    rw [e, abs_div, abs_of_pos hdp, div_le_iff₀ hdp]
-    refine (abs_sub _ _).trans ?_
-    rw [abs_mul]
-    have h1 := mul_le_mul_of_nonneg_left hd1 hHn
-    have h2 := mul_le_mul_of_nonneg_left hd2
-      (by positivity : 0 ≤ (3.1 * |H| + 1.1 * (a / b)) / 2 ^ 24)
-    have h3 := mul_nonneg hHn hD0.le
-    have h4 := mul_nonneg hQ0.le hD0.le
-    linarith only [hn, h1, h2, h3, h4, tn, hQ]
-  have c1 : (1 : ℝ) / 2 ^ 24 ≤ 0.0001 := by norm_num
-  have hnd : |n / d| ≤ |H| + (3.1 * |H| + 1.1 * (a / b)) / 2 ^ 24 := by
-    have := abs_sub_abs_le_abs_sub (n / d) H; linarith only [this, key]
-  have hs : (3.1 * |H| + 1.1 * (a / b)) / 2 ^ 24 ≤ 0.001 := by
-    have : (3.1 * |H| + 1.1 * (a / b)) * (1 / 2 ^ 24) ≤ 5 * 0.0001 :=
-      mul_le_mul (by linarith only [hH1, hQ1]) c1 (by positivity) (by norm_num)
-    linarith only [this]
-  refine ⟨hdp, by linarith only [hnd, hs, hH1], ?_⟩
-  have t := abs_sub_le r (n / d) H
-  have h5 : 1 / 2 ^ 24 * |n / d| ≤ 1 / 2 ^ 24 * (1.001 * |H| + 0.001 * (a / b)) := by
-    refine mul_le_mul_of_nonneg_left (hnd.trans ?_) (by positivity)
-    have : (3.1 * |H| + 1.1 * (a / b)) * (1 / 2 ^ 24) ≤ (3.1 * |H| + 1.1 * (a / b)) * 0.0001 :=
-      mul_le_mul_of_nonneg_left c1 (by positivity)
-    linarith only [this, hHn, hQ0]
-  linarith only [t, key, h5, hr, hHn, hQ0]
+def ker32 (fm : Bool) (k a b c t C g : Binary32) : Binary32 :=
+  ma32 fm g (ma32 fm (quot32 fm a b c) k t) C
 
 /-- `k·H` against `κ·arctan H`. -/
 private theorem coef_real {κ k H : ℝ} (hκ : 0 ≤ κ) (hk : |k - κ * (1 - 1 / 6144)| ≤ κ / 2 ^ 20)
@@ -255,14 +178,15 @@ private theorem coef_real {κ k H : ℝ} (hκ : 0 ≤ κ) (hk : |k - κ * (1 - 1
   exact ⟨key _ _ ((sq _ hH).trans (by norm_num : _ ≤ (0.001498 : ℝ))) (by norm_num) (by norm_num) (by norm_num),
     fun h => key _ _ (sq _ h) (by norm_num) (by norm_num) (by norm_num)⟩
 
-/-- **The kernel** is within `2^-12` of `F`, relatively. -/
-theorem ker32_close {κ F H A₀ C₀ : ℝ} {a b c t C g : Binary64} (A : RowArg κ F H A₀ C₀ a b c t C g)
+/-- `w = ma(h, k, t)`, near `κ·(A₀ + arctan H)`. -/
+private theorem ker32_w (fm : Bool) {κ F H A₀ C₀ : ℝ} {a b c t C g : Binary64} (A : RowArg κ F H A₀ C₀ a b c t C g)
     (hF0 : 1 / 2 ^ 40 ≤ |F|) {a' b' c' t' C' g' k : Binary32} (R : Row32 c t C g c' t' C' g') (fa : F32.Fin32 a')
     (fb : F32.Fin32 b') (va : F32.val a' = F64.val a) (vb : F32.val b' = F64.val b)
-    (ha : 1 / 2 ^ 126 ≤ F64.val a) (hb : F64.val b ≤ 2 ^ 126) (fk : F32.Fin32 k)
+    (ha : 1 / 2 ^ 126 ≤ F64.val a) (hb : F64.val b ≤ 2 ^ 125) (fk : F32.Fin32 k)
     (hk : |F32.val k - κ * (1 - 1 / 6144)| ≤ κ / 2 ^ 20) :
-    F32.Fin32 (ker32 k a' b' c' t' C' g') ∧
-      |F32.val (ker32 k a' b' c' t' C' g') - F| ≤ 1 / 2 ^ 12 * |F| := by
+    F32.Fin32 (ma32 fm (quot32 fm a' b' c') k t') ∧
+      |F32.val (ma32 fm (quot32 fm a' b' c') k t') - κ * (A₀ + arctan H)| ≤
+        (1.68 / 10 ^ 4 + 52 / 2 ^ 24) * |F| ∧ |κ * (A₀ + arctan H)| ≤ 3.1 * |F| := by
   have ha0 : 0 < F64.val a := lt_of_lt_of_le (by positivity) ha
   have hb0 : 0 < F64.val b := ha0.trans_le A.ab
   have hκ : 0 ≤ κ := by linarith only [A.κ0]
@@ -271,34 +195,8 @@ theorem ker32_close {κ F H A₀ C₀ : ℝ} {a b c t C g : Binary64} (A : RowAr
   have hca0 := mul_nonneg A.c0 ha0.le
   have hca1 := mul_le_of_le_one_left ha0.le A.c1
   have hab := A.ab
-  have p2 : (2 : ℝ) ^ 127 = 2 * 2 ^ 126 := by norm_num
-  have e1 : F32.val (-c') * F32.val b' + F32.val a' = F64.val a - F64.val c * F64.val b := by
-    rw [F32.val_neg R.fc, R.c, va, vb]; ring
-  have e2 : F32.val c' * F32.val a' + F32.val b' = F64.val c * F64.val a + F64.val b := by
-    rw [R.c, va, vb]
-  obtain ⟨f1, r1⟩ := fma32 (F32.neg_fin R.fc) fb fa (by
-    rw [e1, abs_le]; constructor <;> linarith only [hcb0, hcb1, ha0, hab, hb, p2, hb0])
-  obtain ⟨f2, r2⟩ := fma32 R.fc fa fb (by
-    rw [e2, abs_le]; constructor <;> linarith only [hca0, hca1, hab, hb, p2, hb0])
-  rw [e1] at r1
-  rw [e2] at r2
-  unfold ker32 quot32
-  generalize ExecFloat.Binary.fma (-c') b' a' = n at *
-  generalize ExecFloat.Binary.fma c' a' b' = d at *
-  -- the quotient
-  have q0 : 0 < F32.val d ∧ |F32.val n / F32.val d| ≤ 1 ∧
-      ∀ r : ℝ, |r - F32.val n / F32.val d| ≤ 1 / 2 ^ 24 * |F32.val n / F32.val d| + 1 / 2 ^ 150 →
-        |r - H| ≤ (5 * |H| + 2 * (F64.val a / F64.val b)) / 2 ^ 24 + 1 / 2 ^ 150 := by
-    have h0 := quot_real ha hab A.c0 A.eH A.H0 r1 r2 (r := F32.val n / F32.val d) (by
-      rw [sub_self, abs_zero]; positivity)
-    exact ⟨h0.1, h0.2.1, fun r hr => (quot_real ha hab A.c0 A.eH A.H0 r1 r2 hr).2.2⟩
-  obtain ⟨hd, hq1, hq⟩ := q0
-  have f3 := Pn.div_fin32 f1 f2 hd.ne' (p127 (hq1.trans (by norm_num)))
-  have r3 : |F32.val (n / d) - H| ≤
-      (5 * |H| + 2 * (F64.val a / F64.val b)) / 2 ^ 24 + 1 / 2 ^ 150 :=
-    hq (F32.val (n / d)) (by rw [Pn.div_val32 f2 f3]; exact rn_err _)
-  generalize n / d = h at *
-  clear r1 r2 f1 f2 hq hq1 hd
+  obtain ⟨f3, r3⟩ := quot32_err fm A R.fc R.c fa fb va vb ha hb
+  generalize quot32 fm a' b' c' = h at *
   -- sizes
   have hF := abs_nonneg F
   have hHn := abs_nonneg H
@@ -344,7 +242,7 @@ theorem ker32_close {κ F H A₀ C₀ : ℝ} {a b c t C g : Binary64} (A : RowAr
       rw [div_eq_mul_inv]; exact mul_le_mul_of_nonneg_left (by norm_num) hκ
     linarith only [h1, h2, hk, hκ]
   have tiny : (1 : ℝ) / 2 ^ 150 ≤ 0.001 / 2 ^ 24 * (1 / 2 ^ 40) := by norm_num
-  have hhk : |(F32.val h - H) * F32.val k| ≤ 20 / 2 ^ 24 * |F| := by
+  have hhk : |(F32.val h - H) * F32.val k| ≤ 40 / 2 ^ 24 * |F| := by
     rw [abs_mul]
     refine (mul_le_mul r3 hk1 (abs_nonneg _) (by positivity)).trans ?_
     have h1 : 1 / 2 ^ 150 * (1.001 * κ) ≤ 1 / 2 ^ 150 * 2 :=
@@ -355,7 +253,7 @@ theorem ker32_close {κ F H A₀ C₀ : ℝ} {a b c t C g : Binary64} (A : RowAr
     rcases A.cases with ⟨-, -, -, h1, h2⟩ | ⟨h2, -⟩
     · linarith only [c2 h1, h2, hF]
     · linarith only [c1, h2, hF]
-  -- `w = fma(h, k, t)`
+  -- `w = ma(h, k, t)`
   have tt := R.t
   rw [abs_of_nonneg ht0] at tt
   have c24 : (1 : ℝ) / 2 ^ 24 ≤ 0.0000001 := by norm_num
@@ -370,7 +268,7 @@ theorem ker32_close {κ F H A₀ C₀ : ℝ} {a b c t C g : Binary64} (A : RowAr
   have et2 : F64.val t / 2 ^ 52 ≤ 0.001 / 2 ^ 24 * F64.val t := by
     rw [div_eq_mul_inv, mul_comm]; exact mul_le_mul_of_nonneg_right (by norm_num) ht0
   have hw0 : |F32.val h * F32.val k + F32.val t' - κ * (A₀ + arctan H)| ≤
-      (1.68 / 10 ^ 4 + 22.1 / 2 ^ 24) * |F| := by
+      (1.68 / 10 ^ 4 + 42.1 / 2 ^ 24) * |F| := by
     rw [ew]
     refine (abs_add_le _ _).trans ?_
     have h1 := abs_add_le ((F32.val h - H) * F32.val k) (F32.val k * H - κ * arctan H)
@@ -387,9 +285,44 @@ theorem ker32_close {κ F H A₀ C₀ : ℝ} {a b c t C g : Binary64} (A : RowAr
     have h2 := g24 hF
     linarith only [h1, h2, hw0, hW, hF]
   have hF7 := A.F4
-  have big : (100 : ℝ) ≤ 2 ^ 127 := by norm_num
-  obtain ⟨fw, rw'⟩ := fma32 f3 fk R.ft (by linarith only [hw1, hF7, big])
-  generalize ExecFloat.Binary.fma h k t' = w at *
+  have big : (100 : ℝ) ≤ 2 ^ 126 := by norm_num
+  have hhk2 : |F32.val h * F32.val k| ≤ 6 * |F| := by
+    have h1 := abs_sub_abs_le_abs_sub (F32.val h * F32.val k) (-F32.val t')
+    rw [sub_neg_eq_add, abs_neg] at h1
+    have h2 := abs_sub_abs_le_abs_sub (F32.val t') (F64.val t)
+    rw [abs_of_nonneg ht0] at h2
+    have h3 := g24 ht0
+    linarith only [h1, h2, h3, hw1, tt, tF, hF]
+  obtain ⟨fw, rw'⟩ := ma32_err fm f3 fk R.ft (by linarith only [hhk2, hF7, big])
+    (by linarith only [hw1, hF7, big])
+  generalize ma32 fm h k t' = w at *
+  refine ⟨fw, ?_, hW⟩
+  have h1 := abs_sub_le (F32.val w) (F32.val h * F32.val k + F32.val t') (κ * (A₀ + arctan H))
+  linarith only [h1, rw', hw0, hw1, hhk2, tiny, hF0, hF]
+
+/-- **The kernel** is within `2^-12` of `F`, relatively. -/
+theorem ker32_close (fm : Bool) {κ F H A₀ C₀ : ℝ} {a b c t C g : Binary64} (A : RowArg κ F H A₀ C₀ a b c t C g)
+    (hF0 : 1 / 2 ^ 40 ≤ |F|) {a' b' c' t' C' g' k : Binary32} (R : Row32 c t C g c' t' C' g') (fa : F32.Fin32 a')
+    (fb : F32.Fin32 b') (va : F32.val a' = F64.val a) (vb : F32.val b' = F64.val b)
+    (ha : 1 / 2 ^ 126 ≤ F64.val a) (hb : F64.val b ≤ 2 ^ 125) (fk : F32.Fin32 k)
+    (hk : |F32.val k - κ * (1 - 1 / 6144)| ≤ κ / 2 ^ 20) :
+    F32.Fin32 (ker32 fm k a' b' c' t' C' g') ∧
+      |F32.val (ker32 fm k a' b' c' t' C' g') - F| ≤ 1 / 2 ^ 12 * |F| := by
+  obtain ⟨fw, hw2, hW⟩ := ker32_w fm A hF0 R fa fb va vb ha hb fk hk
+  unfold ker32
+  generalize ma32 fm (quot32 fm a' b' c') k t' = w at *
+  have hF := abs_nonneg F
+  have ht0 := A.t0
+  have hF7 := A.F4
+  have big : (100 : ℝ) ≤ 2 ^ 126 := by norm_num
+  have tiny : (1 : ℝ) / 2 ^ 150 ≤ 0.001 / 2 ^ 24 * (1 / 2 ^ 40) := by norm_num
+  have c24 : (1 : ℝ) / 2 ^ 24 ≤ 0.0000001 := by norm_num
+  have g24 : ∀ {x : ℝ}, 0 ≤ x → 1 / 2 ^ 24 * x ≤ 0.0000001 * x := fun h =>
+    mul_le_mul_of_nonneg_right c24 h
+  have CF : |C₀| ≤ 4.02 * |F| := by
+    rcases A.cases with ⟨-, h2, h3, -, -⟩ | ⟨-, h2⟩
+    · rw [h3, abs_zero]; linarith only [hF]
+    · linarith only [h2, abs_nonneg C₀, ht0]
   -- `v`
   have hC := R.C
   have hC0 := A.eC
@@ -399,13 +332,10 @@ theorem ker32_close {κ F H A₀ C₀ : ℝ} {a b c t C g : Binary64} (A : RowAr
     have h1 := abs_sub_abs_le_abs_sub (F64.val C) C₀
     have h2 := g24 (abs_nonneg C₀)
     linarith only [h1, h2, c53, hC0, abs_nonneg C₀]
-  have hw2 : |F32.val w - κ * (A₀ + arctan H)| ≤ (1.68 / 10 ^ 4 + 25.4 / 2 ^ 24) * |F| := by
-    have h1 := abs_sub_le (F32.val w) (F32.val h * F32.val k + F32.val t') (κ * (A₀ + arctan H))
-    linarith only [h1, rw', hw0, hw1, tiny, hF0, hF]
   have ev : F32.val g' * F32.val w + F32.val C' - F =
       F64.val g * (F32.val w - κ * (A₀ + arctan H)) + ((F32.val C' - F64.val C) + (F64.val C - C₀)) := by
     rw [R.g, A.eF]; ring
-  have hv0 : |F32.val g' * F32.val w + F32.val C' - F| ≤ (1.68 / 10 ^ 4 + 29.6 / 2 ^ 24) * |F| := by
+  have hv0 : |F32.val g' * F32.val w + F32.val C' - F| ≤ (1.68 / 10 ^ 4 + 57 / 2 ^ 24) * |F| := by
     rw [ev]
     refine (abs_add_le _ _).trans ?_
     rw [abs_mul, A.g1, one_mul]
@@ -415,11 +345,17 @@ theorem ker32_close {κ F H A₀ C₀ : ℝ} {a b c t C g : Binary64} (A : RowAr
     have h1 := abs_sub_abs_le_abs_sub (F32.val g' * F32.val w + F32.val C') F
     have h2 := g24 hF
     linarith only [h1, h2, hv0, hF]
-  obtain ⟨fv, rv⟩ := fma32 R.fg fw R.fC (by linarith only [hv1, hF7, big])
+  have hgw : |F32.val g' * F32.val w| ≤ 3.3 * |F| := by
+    rw [R.g, abs_mul, A.g1, one_mul]
+    have h1 := abs_sub_abs_le_abs_sub (F32.val w) (κ * (A₀ + arctan H))
+    have h2 := g24 hF
+    linarith only [h1, h2, hw2, hW, hF]
+  obtain ⟨fv, rv⟩ := ma32_err fm R.fg fw R.fC (by linarith only [hgw, hF7, big])
+    (by linarith only [hv1, hF7, big])
   refine ⟨fv, ?_⟩
-  have h1 := abs_sub_le (F32.val (ExecFloat.Binary.fma g' w C')) (F32.val g' * F32.val w + F32.val C') F
+  have h1 := abs_sub_le (F32.val (ma32 fm g' w C')) (F32.val g' * F32.val w + F32.val C') F
   have h2 := mul_le_mul_of_nonneg_right
-    (by norm_num : (1.68 : ℝ) / 10 ^ 4 + 30.8 / 2 ^ 24 ≤ 1 / 2 ^ 12) hF
-  linarith only [h1, rv, hv0, hv1, tiny, hF0, hF, h2]
+    (by norm_num : (1.68 : ℝ) / 10 ^ 4 + 62 / 2 ^ 24 ≤ 1 / 2 ^ 12) hF
+  linarith only [h1, rv, hv0, hv1, hgw, tiny, hF0, hF, h2]
 
 end Mathri.Atan2.Row

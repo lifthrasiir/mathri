@@ -39,20 +39,20 @@ private theorem hK : Mathri.Atan.A64K2OK Mathri.Atan.F64.CR.FastData.W :=
 
 /-- The certificate of `mathri_atan2pi_cr` with or without FMA. -/
 def cert (fm : Bool) (theorem_ : String) : CertifiedAtan2piCR where
-  fn := atan2pFn (a2pTinyCRIR tinyW) (a2pTail64CRIR fm Mathri.Atan.F64.CR.FastData.W accW)
+  fn := atan2pFn (a2pTinyCRIR fm tinyW) (a2pTail64CRIR fm Mathri.Atan.F64.CR.FastData.W accW)
     "mathri_atan2pi_cr"
   theorem_ := theorem_
   sound := by
-    rw [funext₂ (atan2pFn_run (a2pTinyCRIR_ok _ _) (a2pTail64CRIR_ok _ accW) _)]
+    rw [funext₂ (atan2pFn_run (a2pTinyCRIR_ok fm _) (a2pTail64CRIR_ok _ accW) _)]
     exact atan2piCR_sound hK Mathri.Atan2.F64.CR.AccData.inst Mathri.Atan2.F64.CR.Inst.lin
   noFail := fun y x => by
-    rw [atan2pFn_fails (fun a b ρ => a2pTinyCRIR_fails _ tinyW tinyW_nf a b ρ)
+    rw [atan2pFn_fails (fun a b ρ => a2pTinyCRIR_fails fm tinyW tinyW_nf a b ρ)
       (a2pTail64CRIR_fails _ accW accW_nf)]
     exact atan2piCR_noFail hK Mathri.Atan2.F64.CR.AccData.inst Mathri.Atan2.F64.CR.Inst.lin y x
   exact := fun y x hf hy hx hy0 hx0 => by
-    rw [atan2pFn_fails (fun a b ρ => a2pTinyCRIR_fails _ tinyW tinyW_nf a b ρ)
+    rw [atan2pFn_fails (fun a b ρ => a2pTinyCRIR_fails fm tinyW tinyW_nf a b ρ)
       (a2pTail64CRIR_fails _ accW accW_nf)] at hf
-    rw [atan2pFn_run (a2pTinyCRIR_ok _ _) (a2pTail64CRIR_ok _ accW)]
+    rw [atan2pFn_run (a2pTinyCRIR_ok fm _) (a2pTail64CRIR_ok _ accW)]
     exact atan2piCR_exact hK Mathri.Atan2.F64.CR.AccData.inst Mathri.Atan2.F64.CR.Inst.lin hf hy hx hy0 hx0
 
 /-- `mathri_atan2pi_cr` with FMA. -/
