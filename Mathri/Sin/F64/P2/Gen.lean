@@ -17,7 +17,7 @@ open Mathri.Sin Mathri.Sin Mathri.Sin.F64 Mathri.Sin.F64.TableData
 
 /-- The certified function. -/
 def certified : CertifiedSin64 where
-  fn := shFn "mathri_sin_p2" 0x3e50000000000000#64 0#32 "sin_p2_kernel" (sh2KerIR T.ws) "sin_p2_full"
+  fn := shFn "mathri_sin_p2" 0x3e50000000000000#64 0#32 "sin_p2_short_kernel" (sh2KerIR T.ws) "sin_p2_full"
     P2.GenFull.certified.fn
   p := 2
   theorem_ := "Mathri.Sin.F64.P2.Gen.certified"

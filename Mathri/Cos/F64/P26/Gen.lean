@@ -18,7 +18,7 @@ open Mathri.Sin Mathri.Cos Mathri.Cos.F64 Mathri.Sin.F64.TableData
 
 /-- The certified function. -/
 def certified : CertifiedCos64 where
-  fn := shFn "mathri_cos_p26" 0x3e40000000000000#64 64#32 "sin_p26_kernel" (shLowIR T.ws sh26Sn sh26Cs shLowSinE) "cos_p26_full"
+  fn := shFn "mathri_cos_p26" 0x3e40000000000000#64 64#32 "sin_p26_short_kernel" (shLowIR T.ws sh26Sn sh26Cs shLowSinE) "cos_p26_full"
     P26.GenFull.certified.fn
   p := 26
   theorem_ := "Mathri.Cos.F64.P26.Gen.certified"

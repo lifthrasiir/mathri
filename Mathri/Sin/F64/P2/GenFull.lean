@@ -17,7 +17,7 @@ open Mathri.Sin Mathri.Sin.F64.TableData
 
 /-- The certified function. -/
 def certified : CertifiedSin64 where
-  fn := d1Fn "mathri_sin_p2_full" (d1CWIR (kerCall "sin_p2_full_kernel" (d2KerIR T.ws))) (kerCall "sin_p2_full_kernel" (d2KerIR T.ws))
+  fn := d1Fn "mathri_sin_p2_full" (d1CWIR (kerCall "sin_p2_kernel" (d2KerIR T.ws))) (kerCall "sin_p2_kernel" (d2KerIR T.ws))
   p := 2
   theorem_ := "Mathri.Sin.F64.P2.GenFull.certified"
   sound := d1Fn_spec (d1CWIR_eval (kerCall_eval _ (d2KerIR_eval T.ws))) (kerCall_eval _ (d2KerIR_eval T.ws))

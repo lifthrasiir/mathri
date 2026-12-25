@@ -18,7 +18,7 @@ open Mathri.Sin Mathri.Cos Mathri.Sin.F64.TableData
 
 /-- The certified function. -/
 def certified : CertifiedCos64 where
-  fn := d1CosFn "mathri_cos_p26_full" (d1CW5IR (kerCallAt "sin_p26_full_kernel" (d5KerIR T.ws) 64#32)) (kerCallAt "sin_p26_full_kernel" (d5KerIR T.ws) 64#32)
+  fn := d1CosFn "mathri_cos_p26_full" (d1CW5IR (kerCallAt "sin_p26_kernel" (d5KerIR T.ws) 64#32)) (kerCallAt "sin_p26_kernel" (d5KerIR T.ws) 64#32)
   p := 26
   theorem_ := "Mathri.Cos.F64.P26.GenFull.certified"
   sound := d1CosFn_spec (d1CW5IR_eval (kerCallAt_eval _ _ (d5KerIR_eval T.ws))) (kerCallAt_eval _ _ (d5KerIR_eval T.ws))

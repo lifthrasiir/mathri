@@ -17,10 +17,10 @@ open Mathri.Sin Mathri.Tan Mathri.Sin.F64.TableData
 
 /-- The certified function. -/
 def certified : CertifiedTan64 where
-  fn := tanDFn "mathri_tan_p10_full" "tan_p10_full_kernel" "sin_p9_full_kernel" (d3KerIR T.ws)
+  fn := tanDFn "mathri_tan_p10_full" "tan_p10_kernel" "sin_p9_kernel" (d3KerIR T.ws)
   p := 10
   theorem_ := "Mathri.Tan.F64.P10.GenFull.certified"
   sound := tanDFn_spec (d3KerIR_eval T.ws) (d3Ker_rel T_ok) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num) (by norm_num) "mathri_tan_p10_full" "tan_p10_full_kernel" "sin_p9_full_kernel"
+    (by norm_num) (by norm_num) "mathri_tan_p10_full" "tan_p10_kernel" "sin_p9_kernel"
 
 end Mathri.Tan.F64.P10.GenFull

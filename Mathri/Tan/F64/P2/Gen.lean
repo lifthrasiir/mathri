@@ -18,7 +18,7 @@ open Mathri.Sin Mathri.Tan Mathri.Sin.F64.TableData
 
 /-- The certified function. -/
 def certified : CertifiedTan64 where
-  fn := shFn "mathri_tan_p2" 0x3e50000000000000#64 0#32 "tan_p2_kernel" (sh2TanIR T.ws) "tan_p2_full"
+  fn := shFn "mathri_tan_p2" 0x3e50000000000000#64 0#32 "tan_p2_short_kernel" (sh2TanIR T.ws) "tan_p2_full"
     GenFull.certified.fn
   p := 2
   theorem_ := "Mathri.Tan.F64.P2.Gen.certified"
