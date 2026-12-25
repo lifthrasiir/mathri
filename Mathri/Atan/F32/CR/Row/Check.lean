@@ -140,7 +140,8 @@ theorem coefP_val {H k w : ℕ} (hk : k < 8) (h : coefOK k w = true) :
     ring
 
 /-- **A row that passes**: for the reduced argument `r = h·x`, `|x| ≤ 1`, a multiple of `2^-28`, the
-kernel is within `2^-M·κ·arctan(c + r)` of `κ·arctan(c + r)`, which is positive. -/
+kernel, and its polynomial without rounding, are within `2^-M·κ·arctan(c + r)` of `κ·arctan(c + r)`,
+which is positive. -/
 theorem rowOKw_spec {M : ℕ} {k0 : ℤ} {ek : ℕ} {ws : List ℕ} {i : ℕ}
     (h : rowOKw M k0 ek i ws = true) {κ : ℝ} (hκ : |κ * 2 ^ 256 - k0| ≤ (ek : ℝ)) (h0 : 0 ≤ κ)
     (h1 : κ ≤ 1) {r : Binary64} (hr : Fin64 r) {x : ℝ} (hx : |x| ≤ 1)
@@ -148,7 +149,9 @@ theorem rowOKw_spec {M : ℕ} {k0 : ℤ} {ek : ℕ} {ws : List ℕ} {i : ℕ}
     let t := fun k => SL.word (ws.getD k 0)
     let y := (SL.run ops [r, t 7, t 6, t 5, t 4, t 3, t 2, t 1, t 0]).getD 0 (SL.word 0)
     let A := κ * arctan ((cellC i + cellH i * x) / 2 ^ 10)
-    Fin64 y ∧ 0 < A ∧ |val y - A| ≤ 1 / 2 ^ M * A := by
+    Fin64 y ∧ 0 < A ∧ |val y - A| ≤ 1 / 2 ^ M * A ∧
+      |val (t 0) + val r * (val (t 1) + val r * (val (t 2) + val r * (val (t 3) + val r *
+        (val (t 4) + val r * (val (t 5) + val r * (val (t 6) + val r * val (t 7))))))) - A| ≤ 1 / 2 ^ M * A := by
   intro t y A
   unfold rowOKw at h
   simp only [forceAVs_eq, absRunF_eq] at h
@@ -243,7 +246,7 @@ theorem rowOKw_spec {M : ℕ} {k0 : ℤ} {ek : ℕ} {ws : List ℕ} {i : ℕ}
     rw [abs_mul, abs_of_pos hS, abs_of_nonneg (mul_nonneg hAn hS.le)] at h2
     linarith only [h2, happ']
   have hAl : ((B : ℝ) + Y.e) * 2 ^ M ≤ A * SL.S := by linarith only [hQA, hl, hBl']
-  refine ⟨fy, ?_, ?_⟩
+  refine ⟨fy, ?_, ?_, ?_⟩
   · have h2 : 0 < ((B : ℝ) + Y.e) * 2 ^ M :=
       mul_pos (add_pos_of_pos_of_nonneg hB0' (Nat.cast_nonneg _)) hM
     exact (mul_pos_iff_of_pos_right hS).1 (h2.trans_le hAl)
@@ -260,6 +263,15 @@ theorem rowOKw_spec {M : ℕ} {k0 : ℤ} {ek : ℕ} {ws : List ℕ} {i : ℕ}
       have := mul_le_mul_of_nonneg_right h2 hM.le
       linarith only [this, hAl]
     exact le_of_mul_le_mul_right h3 hS
+  · have h3 : |Q - A| * SL.S ≤ (1 / 2 ^ M * A) * SL.S := by
+      rw [div_mul_eq_mul_div, one_mul, div_mul_eq_mul_div, le_div_iff₀ hM]
+      have h4 : |Q - A| * SL.S ≤ B := by
+        have h5 := happ'
+        rwa [← sub_mul, abs_mul, abs_of_pos hS] at h5
+      have h5 := mul_le_mul_of_nonneg_right h4 hM.le
+      have h6 : (0 : ℝ) ≤ Y.e * 2 ^ M := by positivity
+      linarith only [h5, h6, hAl]
+    exact le_of_mul_le_mul_right h3 hS
 
 /-- **A row that passes**, on the table. -/
 theorem rowOK_spec {M : ℕ} {k0 : ℤ} {ek : ℕ} {T : List (BitVec 64)} {i : ℕ}
@@ -269,7 +281,9 @@ theorem rowOK_spec {M : ℕ} {k0 : ℤ} {ek : ℕ} {T : List (BitVec 64)} {i : �
     let t := fun k => SL.word (T.getD (8 * i + k) 0).toNat
     let y := (SL.run ops [r, t 7, t 6, t 5, t 4, t 3, t 2, t 1, t 0]).getD 0 (SL.word 0)
     let A := κ * arctan ((cellC i + cellH i * x) / 2 ^ 10)
-    Fin64 y ∧ 0 < A ∧ |val y - A| ≤ 1 / 2 ^ M * A := by
+    Fin64 y ∧ 0 < A ∧ |val y - A| ≤ 1 / 2 ^ M * A ∧
+      |val (t 0) + val r * (val (t 1) + val r * (val (t 2) + val r * (val (t 3) + val r *
+        (val (t 4) + val r * (val (t 5) + val r * (val (t 6) + val r * val (t 7))))))) - A| ≤ 1 / 2 ^ M * A := by
   rw [rowOK, Poly.forceN_eq, forceWs_eq] at h
   exact rowOKw_spec h hκ h0 h1 hr hx hv hn
 
