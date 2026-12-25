@@ -111,9 +111,11 @@ With FMA the scalar `mathri_log10p1f_cr` runs the kernel `LK` of [logf.md](logf.
   `p7NoFma`: `Log10p1Spec32 fn.run N`, with no axiom; `p17NoFma_any m` and the like:
   `Log10p1Spec32 (fn.runAlt log10p1f_p0.fn m) N`.
 
+On x86 with FMA the SPMD versions of `mathri_log10p1f_cr` and `mathri_log10p1f_p0` run `mathri_log10p1f_cr_v` ([log1pf.md](log1pf.md#both-arms-of-the-kernel-cr_v)), `LK` with a second arm for `|x| < 2^-7`: correctly rounded in every mode, and faster there than the previous programs of both.
+
 ## Interval version
 
-With FMA, `mathri_log10p1f_in` runs the kernel `LK` of `_cr` ([logf.md](logf.md#the-fast-path-with-fma)) for `2^-7 ≤ |x|`, `-1 < x < ∞`, on `1 + x` in binary64: the bracket `r ≤ Y ≤ r + 2^-38`, and the ends `RN32(r - (w - 2^-38))`, `RN32(r + w)`, accepted when they are neighbours (`Mathri.Log10p1.F32.IN.Gen.certified`, `Mathri/Log1p/F32/IN/LK.lean`, with the axiom of `_cr`). Where they are not, for the other inputs and in the other rounding modes, it calls the program below as a cold function (`Mathri.Log10p1.F32.IN.Inst`), which is the whole program without FMA. On x86-64 it was tested on all 2<sup>32</sup> inputs: the scalar and x16 versions, and x4 and x8 on a sample, with no wrong end, and the other modes on a sample.
+With FMA, `mathri_log10p1f_in` runs the two arms of `mathri_log10p1f_cr_v` ([log1pf.md](log1pf.md#both-arms-of-the-kernel-cr_v)) in round-to-nearest, with the neighbour test for their ends: with `w0` just below half a binary32 unit of `k`, `RN32(k - (w0 - 2^-38))` and `RN32(k + w0)` from `|x| = 2^-7` on, `RN32(k ∓ w0)` below, accepted when they are neighbours (`Mathri.Log10p1.F32.IN.Gen.certified`, `armInF_spec` in `Mathri/Log1p/F32/CR/LK/Arms.lean`, with the axiom of `_cr`). Where they are not, for `|x| < 2^-120` and in the other rounding modes, it calls the program below as a cold function (`Mathri.Log10p1.F32.IN.Inst`), which is the whole program without FMA. On x86-64 it was tested on all 2<sup>32</sup> inputs: the scalar and x16 versions, and x4 and x8 on a sample, with no difference from the program below, and the other modes on a sample.
 
 `mathri_log10p1f_in` returns a strict enclosure `[lo, hi]` of `log10(1 + x)` in every rounding
 mode (`Log10p1Spec32In`; theorem `Mathri.Log10p1.l1InFn_spec` in

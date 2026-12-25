@@ -136,9 +136,32 @@ in binary32 arithmetic, with the part of `1 + x` that `RN(1 + x)` loses kept in 
     `P0/Spec.lean`);
   - `x` itself, below `2^-25`, is within an ulp (`tiny_faithful`).
 
+### Both arms of the kernel (`cr_v`)
+
+`LK` at `1 + x` cannot serve `|x| < 2^-7`: its bracket, `2^-38`, is absolute, and too wide for a small result. The scalar `_cr` leaves those inputs to its cold function. In SPMD code a cold call runs lane by lane, and small arguments are what `log1p` is for, so the programs there have a second arm (`Mathri/Log1p/F32/CR/LK/Arms.lean`, for `log1pf`, `log2p1f` and `log10p1f`), with `λ = 1/log b` and `x` exact in binary64:
+
+    2^-7 ≤ |x|, -1 < x < ∞:    k = LK at 1 + x                                 a = k,            b = k + 2^-38
+    2^-120 ≤ |x| < 2^-7:       k = x·λ + x²·λ(-1/2 + x/3 - x²/4 + x³/5 - x⁴/6)    a = k - k·2^-41,  b = k + k·2^-41
+    rnd(a), if rnd(b) is the same, else the program above, cold
+
+`±0` give `x`, the other inputs the cold function. The polynomial is within `0.6·2^-41` of `λ·log(1 + x)`, relatively (`smKerM_spec`: Taylor's remainder and the roundings, in any rounding mode), so the ends enclose the result, and equal roundings are its rounding (`armShell_isRound`). An arm runs only for a vector with a lane in it.
+
+`mathri_log1pf_cr_v`, `mathri_log2p1f_cr_v` and `mathri_log10p1f_cr_v` (`Mathri.<Func>.F32.CR.GenV`) are correctly rounded in every mode under the axiom of `_cr`. On x86 with FMA the SPMD versions of `_cr` run them, and those of `log2p1f_p0` and `log10p1f_p0` too (`ladderX86`); they have not been measured on the M4, whose SPMD versions run the program above. On a cloud x86 machine (Intel Xeon at 2.3 GHz with AVX-512, clang, `-O3 -march=native`), in TSC cycles, latency / throughput, on the inputs of [timings.md](timings.md) and on `|x|` log-uniform in `[2^-30, 2^-7]`:
+
+| | x4 before | x4 | x8 before | x8 | x16 before | x16 |
+|---|---|---|---|---|---|---|
+| `log1pf_cr` | 51.7 / 4.77 | 45.8 / 3.39 | 66.8 / 3.16 | 54.9 / 2.17 | 82.3 / 2.92 | 60.8 / 2.15 |
+| `log2p1f_cr` | 62.0 / 5.71 | 45.4 / 3.39 | 80.2 / 4.03 | 55.0 / 2.22 | 93.8 / 3.98 | 60.6 / 2.11 |
+| `log10p1f_cr` | 69.4 / 7.38 | 45.7 / 3.36 | 95.4 / 4.89 | 55.0 / 2.18 | 111 / 4.52 | 61.0 / 2.14 |
+| small `x`: `log1pf_cr` | 54.8 / 5.82 | 26.0 / 1.97 | 72.1 / 3.55 | 29.8 / 1.30 | 89.9 / 3.54 | 34.8 / 1.19 |
+| small `x`: `log2p1f_cr` | 61.8 / 7.17 | 26.3 / 1.98 | 83.6 / 4.50 | 29.5 / 1.30 | 100 / 4.05 | 34.6 / 1.19 |
+| small `x`: `log10p1f_cr` | 66.5 / 8.91 | 26.0 / 2.00 | 97.6 / 5.50 | 29.7 / 1.30 | 117 / 5.02 | 34.6 / 1.19 |
+
+Tested there on all 2<sup>32</sup> inputs in each of the four rounding modes against the scalar `_cr` of before: the x16 versions on every input, the scalar, x4 and x8 ones on a sample, with no difference.
+
 ## Interval version
 
-With FMA, `mathri_log1pf_in` runs the kernel `LK` of `_cr` ([logf.md](logf.md#the-fast-path-with-fma)) for `2^-7 ≤ |x|`, `-1 < x < ∞`, on `1 + x` in binary64: the bracket `r ≤ Y ≤ r + 2^-38`, and the ends `RN32(r - (w - 2^-38))`, `RN32(r + w)`, accepted when they are neighbours (`Mathri.Log1p.F32.IN.Gen.certified`, `Mathri/Log1p/F32/IN/LK.lean`, with the axiom of `_cr`). Where they are not, for the other inputs and in the other rounding modes, it calls the program below as a cold function (`Mathri.Log1p.F32.IN.Inst`), which is the whole program without FMA. On x86-64 it was tested on all 2<sup>32</sup> inputs: the scalar and x16 versions, and x4 and x8 on a sample, with no wrong end, and the other modes on a sample.
+With FMA, `mathri_log1pf_in` runs the two arms of `mathri_log1pf_cr_v` (above) in round-to-nearest, with the neighbour test for their ends: with `w0` just below half a binary32 unit of `k`, `RN32(k - (w0 - 2^-38))` and `RN32(k + w0)` from `|x| = 2^-7` on, `RN32(k ∓ w0)` below, accepted when they are neighbours (`Mathri.Log1p.F32.IN.Gen.certified`, `armInF_spec` in `Mathri/Log1p/F32/CR/LK/Arms.lean`, with the axiom of `_cr`). Where they are not, for `|x| < 2^-120` and in the other rounding modes, it calls the program below as a cold function (`Mathri.Log1p.F32.IN.Inst`), which is the whole program without FMA. On x86-64 it was tested on all 2<sup>32</sup> inputs: the scalar and x16 versions, and x4 and x8 on a sample, with no difference from the program below, and the other modes on a sample.
 
 `mathri_log1pf_in` returns a strict enclosure `[lo, hi]` of `log(1 + x)` in every rounding mode
 (`Log1pSpec32In`; theorem `Mathri.Log1p.lpInFn_spec` in
