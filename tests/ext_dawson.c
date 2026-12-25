@@ -41,19 +41,52 @@ static void ref_dawson(mpfr_t y, const mpfr_t x) {
 #define NN 60000
 
 int main(void) {
+  EXT1V(32, mathri_dawsonf_cr, ref_dawson, EXT_CR, -12.0f, 12.0f, NN);
+  EXT1V(32, mathri_dawsonf_cr, ref_dawson, EXT_CR, -0x1.fffffep127f, 0x1.fffffep127f, NN);
+  EXT1IN(32, mathri_dawsonf_in, ref_dawson, -12.0f, 12.0f, NN);
+  EXT1IN(32, mathri_dawsonf_in, ref_dawson, -0x1.fffffep127f, 0x1.fffffep127f, NN);
+  /* every input the axiom lists, and every power of two, both signs */
+  static const uint32_t near[] = {
+    0x39d352c7, 0x3a7a8d33, 0x3a88b9a0, 0x3ac37de2, 0x3ad7a328, 0x3b024ac8, 0x3b50b93e, 0x3be836bc,
+    0x3c249d59, 0x3c635eba, 0x3c66d2df, 0x3c7c5754, 0x3d67ac02, 0x3e25376e, 0x3eb76414, 0x3eb96fa7,
+    0x3f365150, 0x4057bae2, 0x413346cb, 0x414bad43, 0x417f799e, 0x4306f206, 0x4367ad8a, 0x4618e832,
+    0x4900f818, 0x490f9623, 0x49910cf9, 0x4b4100c1
+  };
+  for (unsigned i = 0; i < sizeof near / sizeof *near; i++) {
+    float x = ext_f32(near[i]);
+    EXT1(32, mathri_dawsonf_cr, ref_dawson, EXT_CR, x, x, 1);
+    EXT1(32, mathri_dawsonf_cr, ref_dawson, EXT_CR, -x, -x, 1);
+    EXT1IN(32, mathri_dawsonf_in, ref_dawson, x, x, 1);
+    EXT1IN(32, mathri_dawsonf_in, ref_dawson, -x, -x, 1);
+  }
+  for (int k = -149; k < 128; k++) {
+    float x = ldexpf(1, k);
+    EXT1(32, mathri_dawsonf_cr, ref_dawson, EXT_CR, x, x, 1);
+    EXT1(32, mathri_dawsonf_cr, ref_dawson, EXT_CR, -x, -x, 1);
+    EXT1IN(32, mathri_dawsonf_in, ref_dawson, x, x, 1);
+    EXT1IN(32, mathri_dawsonf_in, ref_dawson, -x, -x, 1);
+  }
   EXT1V(32, mathri_dawsonf_p0, ref_dawson, 0, -12.0f, 12.0f, NN);
   EXT1V(32, mathri_dawsonf_p0, ref_dawson, 0, -0x1.fffffep127f, 0x1.fffffep127f, NN);
   EXT1V(32, mathri_dawsonf_p5, ref_dawson, 5, -0x1.fffffep127f, 0x1.fffffep127f, NN / 8);
   /* the ends of the program's branches */
   static const float w[] = {0x1p-149f, 0x1p-126f, 0x1p-13f, 0.4375f, 0.5f, 10.0625f, 0x1p24f, 0x1p126f, 0x1p127f};
   for (unsigned i = 0; i < sizeof w / sizeof *w; i++) {
-    EXT1(32, mathri_dawsonf_p0, ref_dawson, 0, nextafterf(w[i], 0), nextafterf(w[i], INFINITY), 6);
-    EXT1(32, mathri_dawsonf_p0, ref_dawson, 0, nextafterf(-w[i], -INFINITY), nextafterf(-w[i], 0), 6);
+    EXT1(32, mathri_dawsonf_cr, ref_dawson, EXT_CR, nextafterf(w[i], 0), nextafterf(w[i], INFINITY), 6);
+    EXT1(32, mathri_dawsonf_cr, ref_dawson, EXT_CR, nextafterf(-w[i], -INFINITY), nextafterf(-w[i], 0), 6);
   }
-  EXT_BITS(mathri_dawsonf_p0(NAN), NAN);
-  EXT_BITS(mathri_dawsonf_p0(INFINITY), 0.0);
-  EXT_BITS(mathri_dawsonf_p0(-INFINITY), -0.0);
-  EXT_BITS(mathri_dawsonf_p0(0.0f), 0.0);
-  EXT_BITS(mathri_dawsonf_p0(-0.0f), -0.0);
+  EXT_BITS(mathri_dawsonf_cr(NAN), NAN);
+  EXT_BITS(mathri_dawsonf_cr(INFINITY), 0.0);
+  EXT_BITS(mathri_dawsonf_cr(-INFINITY), -0.0);
+  EXT_BITS(mathri_dawsonf_cr(0.0f), 0.0);
+  EXT_BITS(mathri_dawsonf_cr(-0.0f), -0.0);
+  EXT_BITS(mathri_dawsonf_in(NAN).lo, NAN);
+  EXT_BITS(mathri_dawsonf_in(NAN).hi, NAN);
+  EXT_BITS(mathri_dawsonf_in(INFINITY).lo, 0.0);
+  EXT_BITS(mathri_dawsonf_in(INFINITY).hi, 0.0);
+  EXT_BITS(mathri_dawsonf_in(-INFINITY).lo, -0.0);
+  EXT_BITS(mathri_dawsonf_in(-INFINITY).hi, -0.0);
+  EXT_BITS(mathri_dawsonf_in(-0.0f).lo, -0.0);
+  EXT_BITS(mathri_dawsonf_in(-0.0f).hi, -0.0);
   return ext_done();
 }

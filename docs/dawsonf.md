@@ -8,7 +8,9 @@ Not measured yet.
 
 ## What it promises
 
-`mathri_dawsonf_p0` is within an ulp of `F(x)` for every finite binary32 (`Mathri.Dawson.F32.P0.Gen.p0`). `±0` give `±0`, `±∞` give `±0`, NaN gives NaN. The theorem uses no axiom beyond Lean's three. It is proved in round-to-nearest, which the C sets for the call. Every other name `mathri_dawsonf_pN` runs it.
+`mathri_dawsonf_cr` is correctly rounded, in every rounding mode, for every finite binary32 (`Mathri.Dawson.F32.CR.Gen.spec`), and `mathri_dawsonf_in` gives the strict enclosure (`Mathri.Dawson.F32.IN.Gen.spec`). `±0` give `±0`, `±∞` give `±0`, NaN gives NaN. Every name `mathri_dawsonf_p0`, `_p1`, … runs `mathri_dawsonf_cr`.
+
+Besides Lean's three axioms, the theorems use `Mathri.TMD.dawsonf_cell` ([below](#correct-rounding)). The work version `p0`, the same kernel without the exceptions, is proved within an ulp in round-to-nearest with no axiom (`Mathri.Dawson.F32.P0.Gen.p0`).
 
 ## The program
 
@@ -17,11 +19,12 @@ On `a = |x|`, in binary64, with the sign of `x` put back before the one rounding
     0 < a < 2^-13:          y = a·(1 - 2^-40)
     a < 7/16:               y = a·Q(a·a)            13 terms of Σ_k (-2)^k a^(2k)/(2k+1)!!
     7/16 ≤ a < 10.0625:     y = P_i(a - c_i)        i = ⌊16a⌋ - 7, c_i = (2i + 15)/32, degree 8
-    a ≥ 10.0625:            y = (1/2)/a·A(32/(a·a)) 13 terms of Σ_k (2k-1)!!/(2a²)^k
+    a ≥ 10.0625:            y = (1/2)/a·A(32/(a·a)) 13 terms of Σ_k (2k-1)!!/(2a²)^k,
+                                                    the first 1 + 2^-52 for 1
 
 The cells are laid out as those of `erfcf` ([erfcf.md](erfcf.md)) and share its table of centres. `P_i` interpolates `F` at 9 Chebyshev nodes ([`tools/gen_dawsonf.py`](../tools/gen_dawsonf.py)). The program has no FMA: the same code serves both ladders.
 
-Every binary64 operation is bounded in every rounding mode: from `a = 2^-13` on, `y` is within `2^-49·F(a)` of `F(a)` (`Mathri.Dawson.val_spec`).
+Every binary64 operation is bounded in every rounding mode: from `a = 2^-13` on, `y` is within `2^-49·F(a)` of `F(a)` (`Mathri.Dawson.val_spec`). The program runs without the rounding-mode guard.
 
 ## The proof
 
@@ -31,8 +34,21 @@ Every binary64 operation is bounded in every rounding mode: from `a = 2^-13` on,
 - on each cell, a Taylor polynomial `T_i` of degree 17 has a residual below `2^-76`, and meets that of the cell before it within `2^-76`: from `7/16` on, `T_i` stays within `2^-67` of `F` (`tay_spec`). `P_i` is compared with `T_i` on 4 pieces of the cell. All of it is a check on rationals (`decide +kernel`, `Mathri/Dawson/F32/Cert/`, 50 to 80 s per module on a shared cloud machine);
 - the asymptotic expansion leaves its last term; its bound `2^-55/(2x)`, checked at `10.0625` against the last cell, holds from there on (`abs_asym_sub_le`).
 
+## Correct rounding
+
+The axiom `Mathri.TMD.dawsonf_cell` (`Mathri/Dawson/F32/CR/TMD.lean`) says that `[F(x) - 2^-49·F(x), F(x) + 2^-49·F(x)]` lies in one cell of the 25-bit grid (binary32's values and their midpoints), which rounds as `F(x)` does in every mode, except at 28 listed inputs. These are exceptions returning a binary64 inside the cell, read through a perfect hash of the word of `|x|` ([`tools/gen_dawsonf_cr.py`](../tools/gen_dawsonf_cr.py)). It covers `x ≥ 2^-13` but the powers of two from `2^24` on. The rest is proved (`Mathri/Dawson/F32/CR/Grid.lean`):
+
+- below `2^-13`, `F(x)` and `y` lie in the cell just below `x` (`cell_near`);
+- at `x = 2^k`, `k ≥ 24`, `F(x) = 1/(2x)·(1 + 1/(2x²) + …)` lies above the grid point `1/(2x)` by less than any fixed margin. `F(x) > 1/(2x)` follows from the differential equation (`gt_real`), and `y > 1/(2x)` in every mode since the expansion starts from `1 + 2^-52` (`cell_pow`).
+
+The axiom comes from [`tools/tmd_dawsonf_cell.c`](../tools/tmd_dawsonf_cell.c) `49`, which decides every binary32 of that range with MPFR: 1182793728 inputs, 28 listed, in 330 s on a cloud virtual machine with 4 cores (2 threads, shared with a build). An input is enclosed at 64 bits, by a Taylor polynomial of `F` around the centre of its block of 512 neighbours (`x < 12`; the remainder is bounded by Cauchy's estimate) or by the asymptotic expansion, and again at 400 bits or more where that enclosure, widened by the margin, meets the grid. The first input of every block is enclosed both ways, and the two are compared.
+
+## Interval version
+
+`mathri_dawsonf_in` runs the same kernel and exceptions on `|x|`, takes the binary32 ends of the binary64 in the caller's mode (`Mathri.Erfc.erfcEnds`, as `mathri_erfcf_in`), and negates and swaps them for `x < 0` (`Mathri/Dawson/F32/IN/Spec.lean`). `±0` give `[x, x]`, `+∞` `[+0, +0]`, `-∞` `[-0, -0]`, NaN NaN.
+
 ## Tests
 
-`tests/ext_dawson.c` compares the printed C with MPFR on random inputs and at the ends of the program's branches, in RN, RD, RU and RZ, the SPMD versions included:
+`tests/ext_dawson.c` compares the printed C with MPFR on random inputs, on every input the axiom lists, on every power of two and at the ends of the program's branches, in RN, RD, RU and RZ, the SPMD versions included:
 
     tools/leanw.py python3 tools/mini_emit.py build/mini Dawson && tools/check_ext.py --c build/mini dawson

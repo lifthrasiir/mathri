@@ -5,20 +5,32 @@ module
 
 public import Mathri.Registry.Base
 public import Mathri.Dawson.F32.P0.Gen
+public import Mathri.Dawson.F32.CR.Gen
+public import Mathri.Dawson.F32.IN.Gen
 
 @[expose] public section
 
 namespace Mathri.Registry
 
-/-- `dawsonf`: one program, with no FMA, for every accuracy on every target. It is proved in
-round-to-nearest, which the C sets for the call. -/
+/-- `dawsonf`: one program, correctly rounded in every rounding mode, with no FMA, for every accuracy
+on every target. `p0` is the same kernel without the exceptions of `cr`, and rests on no axiom: a
+work version. -/
 def dawsonfFam : Fam where
   F := Dawson.dawsonf
-  ladder := [prog Dawson.ofDawsonf Dawson.F32.P0.Gen.p0]
-  ladderNoFma := [prog Dawson.ofDawsonf Dawson.F32.P0.Gen.p0]
+  ladder := [prog Dawson.ofDawsonfCR Dawson.F32.CR.Gen.cr]
+  ladderNoFma := [prog Dawson.ofDawsonfCR Dawson.F32.CR.Gen.cr]
+  work := [prog Dawson.ofDawsonf Dawson.F32.P0.Gen.p0]
+  workNoFma := [prog Dawson.ofDawsonf Dawson.F32.P0.Gen.p0]
 
 /-- What this module registers. -/
 def dawsonEntries : Entries where
   fams := [dawsonfFam]
+  inFams := [⟨Dawson.dawsonfIn, Dawson.ofDawsonfIn Dawson.F32.IN.Gen.certified⟩]
+  crModes32 := [⟨Dawson.dawsonf, .mk Dawson.dawsonR, fun _ => True,
+    Dawson.ofDawsonfCR Dawson.F32.CR.Gen.cr, rfl, fun {m} _ x hx _ h0 => by
+      rw [Erased.out_mk] at h0 ⊢
+      exact (Dawson.F32.CR.Gen.spec m).1 x hx fun e => h0 (by rw [e, Dawson.dawsonR_zero]),
+    "Mathri.Dawson.F32.CR.Gen.spec"⟩]
+  anyModesIn := [Dawson.F32.IN.Gen.any]
 
 end Mathri.Registry
