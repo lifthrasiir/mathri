@@ -24,6 +24,7 @@ import Mathri.Sinh.F32.Poly
 import Mathri.Sinh.F64.CR.SinhFastPoly
 import Mathri.Sinh.F64.AnyMode.TanhPath
 import Mathri.Sinh.F64.IN.Tiny
+import Mathri.Sinh.F64.NoFma.Poly
 import Mathri.Sinh.F64.P0.Hyp
 import Mathri.Sinh.F64.Wide
 import Mathri.Sinh.F64.SinhPoly
@@ -207,18 +208,104 @@ private theorem thSmall_spec {x : Binary64} (fx : Fin64 x) (h0 : 1 / 2 ^ 27 ≤ 
   · rw [← sgn_abs' hσ (val (x * w)), abs_le]
     norm_num at k2 k3 ⊢; constructor <;> linarith only [k2, k3, hT0]
 
+private theorem thSmallN_spec {x : Binary64} (fx : Fin64 x) (h0 : 1 / 2 ^ 27 ≤ |val x|)
+    (h1 : |val x| ≤ 1 / 16) : Small Real.tanh x (thSmallNF x) := by
+  have ha0 : 0 < |val x| := lt_of_lt_of_le (by norm_num) h0
+  have aa : |val x| ≤ 1 / 8 := h1.trans (by norm_num)
+  obtain ⟨s, hsd⟩ : ∃ s, s = |val x| ^ 2 := ⟨_, rfl⟩
+  have hs0 : 1 / 2 ^ 54 ≤ s := by
+    have : (1 / 2 ^ 27 : ℝ) ^ 2 ≤ |val x| ^ 2 := pow_le_pow_left₀ (by norm_num) h0 2
+    rw [hsd]; norm_num at this ⊢; linarith only [this]
+  have hs1 : s ≤ 1 / 64 := by
+    have := pow_le_pow_left₀ ha0.le aa 2
+    rw [hsd]; norm_num at this ⊢; linarith only [this]
+  have hsp : 0 ≤ s := le_trans (by norm_num) hs0
+  obtain ⟨fz, ez, -⟩ := rn_mul fx fx aa aa (by norm_num)
+  have ez' := weaken_η ez
+  rw [show val x * val x = s by rw [hsd, sq_abs, sq]] at ez'
+  have hz : |val (x * x) - s| ≤ s / 2 ^ 52 := by
+    rw [abs_of_nonneg hsp] at ez'
+    norm_num at ez' hs0 ⊢; linarith only [ez', hs0]
+  have az : |val (x * x)| ≤ 1 := by
+    have := abs_le_of_sub hz
+    rw [abs_of_nonneg hsp] at this; norm_num at this; linarith only [this, hs1, hsp]
+  obtain ⟨f3, v3⟩ := tc3
+  have c3 : |val (d64 wTC3)| ≤ 34 / 100 := by rw [v3, abs_le]; constructor <;> norm_num
+  obtain ⟨g5, d5, b5, a5⟩ := nf_th_h5 fz hz az hsp hs1
+  unfold thSmallNF Small
+  dsimp only
+  unfold nfThH5 at g5 d5 a5
+  obtain ⟨m3, e3, am3⟩ := rn_mul fz g5 az a5 (by norm_num)
+  obtain ⟨g3, e3', -⟩ := rn_add m3 f3 am3 (c3.trans (by norm_num : (34 : ℝ) / 100 ≤ 1)) (by norm_num)
+  obtain ⟨-, -, a3⟩ := nf_th_step hz hsp hs1 d5 b5 c3 (weaken_η e3) (weaken_η e3')
+  obtain ⟨gw, ew, aw⟩ := rn_mul fz g3 az a3 (by norm_num)
+  obtain ⟨gl, el, -⟩ := rn_mul fx gw aa (B := 3) (by linarith only [aw]) (by norm_num)
+  have e3'' := weaken_η e3'
+  rw [v3] at e3''
+  have d3 := nf_th_d3 ez' hsp hs1 d5 b5 (weaken_η e3) e3''
+  obtain ⟨σ, hσ, hs⟩ := sgn_ex (val x)
+  set w := x * x * _
+  -- `tanh |x|` against the exact polynomial
+  have hp : |(|val x|) * (1 + |val x| ^ 2 * thP (|val x| ^ 2))| ≤ 1 := by
+    have hP := abs_le.1 (thP_small (sq_nonneg |val x|) (by rw [← hsd]; exact hs1))
+    rw [← hsd] at hP ⊢
+    have h2 : |1 + s * thP s| ≤ 2 := by
+      rw [abs_le]; constructor <;> linarith only [hP.1, hP.2, hs1, hsp]
+    have h3 : |(|val x|)| ≤ 1 / 8 := by rw [abs_abs]; exact aa
+    exact (pm h3 h2).trans (by norm_num)
+  have g := tanh_poly_hb thR ha0.le aa hp (by
+      rw [show |val x| * expSd (|val x| ^ 2) - |val x| * (1 + |val x| ^ 2 * thP (|val x| ^ 2)) *
+        expCs (|val x| ^ 2) = |val x| * (expSd (|val x| ^ 2) - (1 + |val x| ^ 2 * thP (|val x| ^ 2)) *
+        expCs (|val x| ^ 2)) by ring, thR_eq]
+      ring) thR_abs
+  rw [← hsd] at g
+  have hP : -6004799503160661 / 2 ^ 54 + s * (val (d64 wTC5) + s * (val (d64 wTC7) +
+      s * (val (d64 wTC9) + s * (val (d64 wTC11) + s * (val (d64 wTC13) + s * val (d64 wTC15)))))) =
+      thP s := by
+    obtain ⟨-, v5⟩ := tc5
+    obtain ⟨-, v7⟩ := tc7
+    obtain ⟨-, v9⟩ := tc9
+    obtain ⟨-, v11⟩ := tc11
+    obtain ⟨-, v13⟩ := tc13
+    obtain ⟨-, v15⟩ := tc15
+    rw [v5, v7, v9, v11, v13, v15, thP]
+  rw [← hP] at g
+  push_cast at g
+  obtain ⟨k1, k2, k3, -, -⟩ := thCR_polyR3 (l := σ * val (x * w)) (le_trans (by norm_num) h0)
+    (lt_of_le_of_lt h1 (by norm_num)) hsd ez' b5 d3 (weaken_η ew)
+    (by rw [show σ * val (x * w) - |val x| * val w = σ * (val (x * w) - val x * val w) by rw [hs]; ring,
+          show |val x| * val w = σ * (val x * val w) by rw [hs]; ring, sgn_abs' hσ, sgn_abs' hσ]
+        exact weaken_η el) g
+  have hth : Real.tanh |val x| = σ * Real.tanh (val x) := by
+    rcases hσ with h | h <;> rw [hs, h]
+    · rw [one_mul, one_mul]
+    · rw [neg_one_mul, neg_one_mul, Real.tanh_neg]
+  have has : |val x| * s = |val x| ^ 3 := by rw [hsd]; ring
+  rw [has] at k1 k2 k3
+  rw [hth, show |val x| + σ * val (x * w) - σ * Real.tanh (val x) =
+    σ * (val x + val (x * w) - Real.tanh (val x)) by rw [hs]; ring, sgn_abs' hσ] at k1
+  have hT0 : 0 ≤ |val x| ^ 3 := by positivity
+  refine ⟨gl, ?_, ?_⟩
+  · norm_num at k1 ⊢; linarith only [k1, hT0]
+  · rw [← sgn_abs' hσ (val (x * w)), abs_le]
+    norm_num at k2 k3 ⊢; constructor <;> linarith only [k2, k3, hT0]
+
 /-- The function of a polynomial. -/
-noncomputable def smallR (tanh : Bool) (t : ℝ) : ℝ := if tanh then Real.tanh t else Real.sinh t
+noncomputable def smallR (p : SmallP) (t : ℝ) : ℝ :=
+  match p with
+  | .sinh => Real.sinh t
+  | _ => Real.tanh t
 
 /-- **The polynomials**, relatively to `|x|`. -/
-theorem small_spec (tanh : Bool) {x : Binary64} (fx : Fin64 x) (h0 : 1 / 2 ^ 27 ≤ |val x|)
+theorem small_spec (p : SmallP) {x : Binary64} (fx : Fin64 x) (h0 : 1 / 2 ^ 27 ≤ |val x|)
     (h1 : |val x| ≤ 1 / 16) :
-    Fin64 (smallN tanh x) ∧ |val x + val (smallN tanh x) - smallR tanh (val x)| ≤
-      31 / 10 / 2 ^ 61 * |val x| ∧ |val (smallN tanh x)| ≤ 37 / 100 / 2 ^ 8 * |val x| := by
-  have h : Small (smallR tanh) x (smallN tanh x) := by
-    cases tanh with
-    | false => exact shSmall_spec fx h0 h1
-    | true => exact thSmall_spec fx h0 h1
+    Fin64 (smallN p x) ∧ |val x + val (smallN p x) - smallR p (val x)| ≤
+      31 / 10 / 2 ^ 61 * |val x| ∧ |val (smallN p x)| ≤ 37 / 100 / 2 ^ 8 * |val x| := by
+  have h : Small (smallR p) x (smallN p x) := by
+    cases p with
+    | sinh => exact shSmall_spec fx h0 h1
+    | tanh => exact thSmall_spec fx h0 h1
+    | tanhN => exact thSmallN_spec fx h0 h1
   obtain ⟨f, e, n⟩ := h
   have h3 : |val x| ^ 3 ≤ 1 / 256 * |val x| := by
     have h2 := pow_le_pow_left₀ (abs_nonneg (val x)) h1 2
@@ -236,24 +323,24 @@ private theorem wordAbs_small : wordAbs wSmallLo.toNat = 1 / 2 ^ 27 ∧ wordAbs 
   unfold wordAbs; norm_num
 
 /-- `x + n` is faithful. -/
-private theorem small_faithful (tanh : Bool) {x : Binary64} (fx : Fin64 x) (h0 : 1 / 2 ^ 27 ≤ |val x|)
-    (h1 : |val x| ≤ 1 / 16) : Fin64 (x + smallN tanh x) ∧
-      |val (x + smallN tanh x) - smallR tanh (val x)| ≤ ulp (smallR tanh (val x)) := by
-  obtain ⟨f, e, n⟩ := small_spec tanh fx h0 h1
+private theorem small_faithful (p : SmallP) {x : Binary64} (fx : Fin64 x) (h0 : 1 / 2 ^ 27 ≤ |val x|)
+    (h1 : |val x| ≤ 1 / 16) : Fin64 (x + smallN p x) ∧
+      |val (x + smallN p x) - smallR p (val x)| ≤ ulp (smallR p (val x)) := by
+  obtain ⟨f, e, n⟩ := small_spec p fx h0 h1
   refine add_faithful_big fx f ((abs_add_le _ _).trans (le_trans (b := 1) (by linarith only [n, h1])
     (one_le_zpow₀ (by norm_num) (by norm_num)))) (e.trans ?_)
-  have a1 := abs_sub_abs_le_abs_sub (val x) (smallR tanh (val x))
-  have a2 := abs_sub (val x + val (smallN tanh x) - smallR tanh (val x)) (val (smallN tanh x))
-  rw [show val x + val (smallN tanh x) - smallR tanh (val x) - val (smallN tanh x) =
-    val x - smallR tanh (val x) by ring] at a2
+  have a1 := abs_sub_abs_le_abs_sub (val x) (smallR p (val x))
+  have a2 := abs_sub (val x + val (smallN p x) - smallR p (val x)) (val (smallN p x))
+  rw [show val x + val (smallN p x) - smallR p (val x) - val (smallN p x) =
+    val x - smallR p (val x) by ring] at a2
   norm_num at e n ⊢; linarith only [a1, a2, e, n, abs_nonneg (val x)]
 
 /-- The neighbour test on `x + n`. -/
-private theorem small_encl (tanh : Bool) {x : Binary64} (fx : Fin64 x) (h0 : 1 / 2 ^ 27 ≤ |val x|)
-    (h1 : |val x| ≤ 1 / 16) {z : Binary64 × Binary64} (hz : EnclX z.1 z.2 (smallR tanh (val x))) :
-    EnclX (nbrSelS (nbrAB wNbrS x x (smallN tanh x)) z).1
-      (nbrSelS (nbrAB wNbrS x x (smallN tanh x)) z).2 (smallR tanh (val x)) := by
-  obtain ⟨f, e, n⟩ := small_spec tanh fx h0 h1
+private theorem small_encl (p : SmallP) {x : Binary64} (fx : Fin64 x) (h0 : 1 / 2 ^ 27 ≤ |val x|)
+    (h1 : |val x| ≤ 1 / 16) {z : Binary64 × Binary64} (hz : EnclX z.1 z.2 (smallR p (val x))) :
+    EnclX (nbrSelS (nbrAB wNbrS x x (smallN p x)) z).1
+      (nbrSelS (nbrAB wNbrS x x (smallN p x)) z).2 (smallR p (val x)) := by
+  obtain ⟨f, e, n⟩ := small_spec p fx h0 h1
   have hx0 := abs_nonneg (val x)
   refine nbrSelS_enclX (fun h => nbr_ab (D := 2 ^ 48) (ε := 31 / 10 / 2 ^ 61) (κ := 37 / 100 / 2 ^ 8)
     (by decide) (by norm_num) (by norm_num) fx fx f ?_ (by linarith only [hx0]) ?_ (by norm_num) n e ?_ h) hz
@@ -287,8 +374,8 @@ private theorem small_ne {x : Binary64} (h : 1 / 2 ^ 27 ≤ |val x|) (h0 : val x
 /-- **`sinh`** within `2^p` ulp with the path for small arguments. -/
 theorem smallSinh_spec {p : ℤ} (hp : 0 ≤ p) {lo hi : BitVec 64} {main slow : Fn1D}
     (hm : SinhSpec64 main.run p) (hs : SinhSpec64 slow.run 0) (name : String) :
-    SinhSpec64 (smallFn false lo hi main slow name).run p := by
-  rw [funext (smallFn_run false lo hi main slow name)]
+    SinhSpec64 (smallFn .sinh lo hi main slow name).run p := by
+  rw [funext (smallFn_run .sinh lo hi main slow name)]
   obtain ⟨m1, m2, m3, m4, m5, m6, m7⟩ := hm
   obtain ⟨s1, s2, s3, s4, s5, s6, s7⟩ := hs
   have up : ∀ Y : ℝ, 2 ^ (0 : ℤ) * ulp Y ≤ 2 ^ p * ulp Y := fun Y =>
@@ -318,16 +405,16 @@ theorem smallSinh_spec {p : ℤ} (hp : 0 ≤ p) {lo hi : BitVec 64} {main slow :
       m6 s6 (fun x hx _ _ h => absurd hx (not_fin_of_nan h)),
     small_comp (P := fun x y => Fin64 x → val x = 0 → y = x) m7 s7
       (fun x _ a _ _ h => (small_ne a h).elim)⟩
-  · obtain ⟨f, e⟩ := small_faithful false hx a b
+  · obtain ⟨f, e⟩ := small_faithful .sinh hx a b
     exact ⟨f, (le_of_le_of_eq e (by rw [zpow_zero, one_mul]; rfl)).trans (up _)⟩
   · linarith only [h, two, (abs_lt.1 (lt1 x b)).2]
   · linarith only [h, two, (abs_lt.1 (lt1 x b)).1]
 
 /-- **`tanh`** within `2^p` ulp with the path for small arguments. -/
-theorem smallTanh_spec {p : ℤ} (hp : 0 ≤ p) {lo hi : BitVec 64} {main slow : Fn1D}
+theorem smallTanh_spec {k : SmallP} (hk : smallR k = Real.tanh) {p : ℤ} (hp : 0 ≤ p) {lo hi : BitVec 64} {main slow : Fn1D}
     (hm : TanhSpec64 main.run p) (hs : TanhSpec64 slow.run p) (name : String) :
-    TanhSpec64 (smallFn true lo hi main slow name).run p := by
-  rw [funext (smallFn_run true lo hi main slow name)]
+    TanhSpec64 (smallFn k lo hi main slow name).run p := by
+  rw [funext (smallFn_run k lo hi main slow name)]
   obtain ⟨m1, m4, m5, m6, m7⟩ := hm
   obtain ⟨s1, s4, s5, s6, s7⟩ := hs
   have up : ∀ Y : ℝ, 2 ^ (0 : ℤ) * ulp Y ≤ 2 ^ p * ulp Y := fun Y =>
@@ -344,18 +431,19 @@ theorem smallTanh_spec {p : ℤ} (hp : 0 ≤ p) {lo hi : BitVec 64} {main slow :
       m6 s6 (fun x hx _ _ h => absurd hx (not_fin_of_nan h)),
     small_comp (P := fun x y => Fin64 x → val x = 0 → y = x) m7 s7
       (fun x _ a _ _ h => (small_ne a h).elim)⟩
-  obtain ⟨f, e⟩ := small_faithful true hx a b
-  exact ⟨f, (le_of_le_of_eq e (by rw [zpow_zero, one_mul]; rfl)).trans (up _)⟩
+  obtain ⟨f, e⟩ := small_faithful k hx a b
+  rw [hk] at e
+  exact ⟨f, (le_of_le_of_eq e (by rw [zpow_zero, one_mul])).trans (up _)⟩
 
 /-- **`sinh_in`** with the path for small arguments. -/
 theorem smallSinhIn_spec {lo hi : BitVec 64} {main slow : Fn1DI} (hm : SinhSpec64In main.run)
     (hs : SinhSpec64In slow.run) (slowName name : String) :
-    SinhSpec64In (smallInFn false lo hi main slow slowName name).run := by
-  rw [funext (smallInFn_run false lo hi main slow slowName name)]
+    SinhSpec64In (smallInFn .sinh lo hi main slow slowName name).run := by
+  rw [funext (smallInFn_run .sinh lo hi main slow slowName name)]
   obtain ⟨m1, m4, m5, m6, m7⟩ := hm
   obtain ⟨s1, s4, s5, s6, s7⟩ := hs
   exact ⟨small_comp (P := fun x (y : Binary64 × Binary64) => Fin64 x → EnclX y.1 y.2 (Real.sinh (val x))) m1 s1
-      (fun x hx a b _ => small_encl false hx a b (s1 x hx)),
+      (fun x hx a b _ => small_encl .sinh hx a b (s1 x hx)),
     small_comp (P := fun x (y : Binary64 × Binary64) => x = inf64 → y = (inf64, inf64)) (fun x h => h ▸ m4) (fun x h => h ▸ s4)
       (fun x hx _ _ h => absurd (h ▸ hx) (by decide)) inf64 rfl,
     small_comp (P := fun x (y : Binary64 × Binary64) => x = ninf64 → y = (ninf64, ninf64)) (fun x h => h ▸ m5)
@@ -367,14 +455,14 @@ theorem smallSinhIn_spec {lo hi : BitVec 64} {main slow : Fn1DI} (hm : SinhSpec6
       (fun x _ a _ _ h => (small_ne a h).elim)⟩
 
 /-- **`tanh_in`** with the path for small arguments. -/
-theorem smallTanhIn_spec {lo hi : BitVec 64} {main slow : Fn1DI} (hm : TanhSpec64In main.run)
+theorem smallTanhIn_spec {k : SmallP} (hk : smallR k = Real.tanh) {lo hi : BitVec 64} {main slow : Fn1DI} (hm : TanhSpec64In main.run)
     (hs : TanhSpec64In slow.run) (slowName name : String) :
-    TanhSpec64In (smallInFn true lo hi main slow slowName name).run := by
-  rw [funext (smallInFn_run true lo hi main slow slowName name)]
+    TanhSpec64In (smallInFn k lo hi main slow slowName name).run := by
+  rw [funext (smallInFn_run k lo hi main slow slowName name)]
   obtain ⟨m1, m4, m5, m6, m7⟩ := hm
   obtain ⟨s1, s4, s5, s6, s7⟩ := hs
   exact ⟨small_comp (P := fun x (y : Binary64 × Binary64) => Fin64 x → EnclX y.1 y.2 (Real.tanh (val x))) m1 s1
-      (fun x hx a b _ => small_encl true hx a b (s1 x hx)),
+      (fun x hx a b _ => hk ▸ small_encl k hx a b (hk ▸ s1 x hx)),
     small_comp (P := fun x (y : Binary64 × Binary64) => x = inf64 → y = (one64, one64)) (fun x h => h ▸ m4) (fun x h => h ▸ s4)
       (fun x hx _ _ h => absurd (h ▸ hx) (by decide)) inf64 rfl,
     small_comp (P := fun x (y : Binary64 × Binary64) => x = ninf64 → y = (none64, none64)) (fun x h => h ▸ m5)

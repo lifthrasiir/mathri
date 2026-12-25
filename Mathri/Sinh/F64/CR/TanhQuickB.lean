@@ -33,16 +33,6 @@ set_option exponentiation.threshold 2000
 /-- The unit of the relative errors. -/
 local notation "e₅₃" => (1 / 9007199254740992 : ℝ)
 
-private theorem rnd_two {v : ℝ} (h : |v| ≤ 2) :
-    |Model.roundAt fmt v - v| ≤ e₅₃ * (1001 / 1000) := by
-  have h1 := rnd_binade v 0 (by norm_num) (by norm_num; exact h)
-  have h2 := η_le
-  norm_num at h1 h2 ⊢; linarith only [h1, h2]
-
-private theorem rnd_m {v : ℝ} (m : ℕ) (hm : m ≤ 1000) (h : |v| ≤ 1 / 2 ^ m) {B : ℝ}
-    (hB : 1 / 2 ^ (m + 54) + 1 / 2 ^ 200 ≤ B) : |Model.roundAt fmt v - v| ≤ B :=
-  (rnd_lt m hm h).trans hB
-
 /-- The polynomials `P` and `Q` for `|R| ≤ 1/4`. -/
 theorem tqPQ_spec {w : Binary64} {R : ℝ} (hR : |R| ≤ 1 / 4) (fw : Fin64 w) (ew : |val w - R ^ 2| ≤ e₅₃ / 31) :
     (Fin64 (ExecFloat.Binary.fma w (d64 tqW1) (d64 wOne64)) ∧

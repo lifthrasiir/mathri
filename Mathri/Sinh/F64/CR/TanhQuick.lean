@@ -56,13 +56,13 @@ theorem tqW_spec : (Fin64 (d64 tqW1) ∧ |val (d64 tqW1) - 2 / 21| ≤ 1 / 2 ^ 5
 /-! ## The quotient -/
 
 /-- Rounding below `2`. -/
-private theorem rnd_two {v : ℝ} (h : |v| ≤ 2) :
+theorem rnd_two {v : ℝ} (h : |v| ≤ 2) :
     |Model.roundAt fmt v - v| ≤ e₅₃ * (1001 / 1000) := by
   have h1 := rnd_binade v 0 (by norm_num) (by norm_num; exact h)
   have h2 := η_le
   norm_num at h1 h2 ⊢; linarith only [h1, h2]
 
-private theorem rnd_m {v : ℝ} (m : ℕ) (hm : m ≤ 1000) (h : |v| ≤ 1 / 2 ^ m) {B : ℝ}
+theorem rnd_m {v : ℝ} (m : ℕ) (hm : m ≤ 1000) (h : |v| ≤ 1 / 2 ^ m) {B : ℝ}
     (hB : 1 / 2 ^ (m + 54) + 1 / 2 ^ 200 ≤ B) : |Model.roundAt fmt v - v| ≤ B :=
   (rnd_lt m hm h).trans hB
 
@@ -202,7 +202,7 @@ theorem sgn_abs {σ a b : ℝ} (hσ : σ = 1 ∨ σ = -1) : |σ * a - b| = |a - 
 /-! ## The function -/
 
 /-- `tanh` moves by at most a 60th of itself within a row. -/
-private theorem tanh_row {c R : ℝ} (hc0 : 0 < c) (hR : |R| ≤ c / 65) (hR2 : |R| ≤ 1 / 32) :
+theorem tanh_row {c R : ℝ} (hc0 : 0 < c) (hR : |R| ≤ c / 65) (hR2 : |R| ≤ 1 / 32) :
     |Real.tanh (c + R) - Real.tanh c| ≤ Real.tanh c / 60 := by
   have p1 := Real.cosh_pos c
   have p2 := Real.cosh_pos (c + R)

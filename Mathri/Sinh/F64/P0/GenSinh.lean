@@ -23,7 +23,7 @@ def main : Mathri.IR.Fn1D := sinhP0Fn true QuickHData.H512 Inst.sinh_p0.fn "sinh
 def tail : Mathri.IR.Fn1D := tinyFn Inst.sinh_p0.fn "sinh_p0_full" "mathri_sinh_p0"
 
 def certified : CertifiedSinh where
-  fn := smallFn false wQuickLoS wWideHi main tail "mathri_sinh_p0"
+  fn := smallFn .sinh wQuickLoS wWideHi main tail "mathri_sinh_p0"
   p := 0
   theorem_ := "Mathri.Sinh.F64.P0.GenSinh.certified"
   sound := smallSinh_spec le_rfl

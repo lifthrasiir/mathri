@@ -24,7 +24,7 @@ def main : Mathri.IR.Fn1DI := sinhInQFn true QuickHData.H512 Inst.sinh_in.fn "si
 def tail : Mathri.IR.Fn1DI := tinyInFn Inst.sinh_in.fn "sinh_in_full" "mathri_sinh_in"
 
 def certified : CertifiedSinhIn where
-  fn := smallInFn false wQuickLoS wWideHi main tail "sinh_in_tail" "mathri_sinh_in"
+  fn := smallInFn .sinh wQuickLoS wWideHi main tail "sinh_in_tail" "mathri_sinh_in"
   theorem_ := "Mathri.Sinh.F64.IN.GenSinh.certified"
   sound := smallSinhIn_spec (sinhInQFn_spec true QuickHData.tabOK QuickHData.shortOK Inst.sinh_in.sound _ _)
     (tinySinhIn_spec Inst.sinh_in.sound _ _) _ _
