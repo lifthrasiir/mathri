@@ -311,6 +311,7 @@ theorem tgP3K_spec (nf : Bool) {T : List (BitVec 64)} (hT : TgP3OK T) {x : Binar
 
 /-- `pCell`, on `[r, z]`, `r` the start of the row. -/
 def pCellB (nf : Bool) (T : List (BitVec 64)) : Exp [.u32, .f64] .f64 :=
+  .note (.rem "The cell of Gamma at z, a polynomial of degree 10 in plain binary64; its row starts at r.") <|
   .let_ "z2" (.mul64 (v# 1) (v# 1)) <|
   .let_ "z4" (.mul64 (v# 0) (v# 0)) <|
   -- [z4, z2, r, z]
@@ -324,7 +325,8 @@ def pCellB (nf : Bool) (T : List (BitVec 64)) : Exp [.u32, .f64] .f64 :=
 
 /-- The end of the program, after the reduction `[r, z, D, d₂, x₁, d₁, …]`. -/
 def tgP3End (nf : Bool) (T : List (BitVec 64)) : Exp TgDCtx .f64 :=
-  .div64 (.call (ps := [.f64, .u32]) (nm nf "gam64_tg_pcell") .hot (pCellB nf T)
+  .note (.rem "Gamma(x) = cell / D.") <|
+  .div64 (.call (ps := [.f64, .u32]) (params := ["z", "r"]) (nm nf "gam64_tg_pcell") .hot (pCellB nf T)
     (.tcons (v# 1) (.tcons (v# 0) .tnil))) (v# 2)
 
 /-- The program in front of `g`, the function `wide`. -/
@@ -338,7 +340,7 @@ theorem tgP3_run (nf : Bool) (T : List (BitVec 64)) (g : Fn1D) (cold name : Stri
     (fun w => ExecFloat.Binary.ofNatBits w) x (tgP3K nf T x) (g.run x)
     (fun Γ y ρ hy => by rw [wideIR_eval, hy]) fun ρ h0 h5 h1 _ _ _ => ?_
   unfold tgP3End
-  rw [ev_div, ev_var, h1, ev_callC, ev_var, ev_var, h0, h5]
+  rw [ev_note, ev_div, ev_var, h1, ev_callC, ev_var, ev_var, h0, h5]
   unfold tgP3K
   congr 1
   generalize qZ x = vz
@@ -350,7 +352,7 @@ theorem tgP3_run (nf : Bool) (T : List (BitVec 64)) (g : Fn1D) (cold name : Stri
       fw ((row16 T 13 i).getD 11 0), fw ((row16 T 13 i).getD 12 0)] := rfl
   unfold pCellB pCell
   rw [hd]
-  simp only [rowIR, ev_let, ev_mul, ev_var, get0, getS, ev_ofBits, ev_table, ev_iadd, ev_word,
+  simp only [rowIR, ev_note, ev_let, ev_mul, ev_var, get0, getS, ev_ofBits, ev_table, ev_iadd, ev_word,
     pdMAIR_eval, tailD, r 0 (by norm_num), r 2 (by norm_num), r 4 (by norm_num),
     r 5 (by norm_num), r 6 (by norm_num), r 7 (by norm_num), r 8 (by norm_num), r 9 (by norm_num),
     r 10 (by norm_num), r 11 (by norm_num), r 12 (by norm_num)]

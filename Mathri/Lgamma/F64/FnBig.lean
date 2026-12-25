@@ -31,15 +31,19 @@ variable {Γ : List Ty}
 /-- `lgBig nf L neg y E`, context `[E, y, …]`. -/
 def lgBigIR (nf : Bool) (L : L64Words) (neg : Bool) : Exp (.f64 :: .f64 :: Γ) .f64 :=
   -- P: [P, E, y]; s: [s, P, E, y]
+  .note (.rem "natural Stirling: (y + h)(log y - 1) + h + log(2*pi)/2 + 1/(12y) - ... + E,") <|
+  .note (.rem "h = 1/2 (reflection) or -1/2; y is scaled by P = 2^-520 above 2^500, no overflow") <|
   .let_ "P" (.ite (.lt64 (.f64 wP500) (v# 1)) (.f64 wM520) (.f64 F64.wOne64)) <|
-  .let_ "L1" (.mul64 (v# 2) (v# 0)) <|
+  .let_ "s" (.mul64 (v# 2) (v# 0)) <|
   -- [L2, L1, y', s, P, E, y]; D: [D, L2, L1, y', s, P, E, y]
-  .let_ "L2" (v# 3) <| .unpack (lnKIR nf L) <|
+  .let_ "y" (v# 3) <| .unpack (names := ["L1", "L2"]) (lnKIR nf L) <|
+  .note (.rem "\nph + pl = s*(log y - 1), the main term, exactly") <|
   .let_ "D" (.sub64 (v# 1) (.f64 F64.wOne64)) <|
   -- ph: [ph, D, …]; pl: [pl, ph, D, L2, L1, y', s, P, E, y]
   .let_ "ph" (.mul64 (v# 4) (v# 0)) <|
   .let_ "pl" (pdTPIR nf (v# 5) (v# 1) (v# 0)) <|
   -- a: [a, pl, ph, D, L2, L1, y', s, P, E, y]
+  .note (.rem "\nsmaller terms, all scaled by P") <|
   .let_ "a" (.add64 (v# 6) (.mul64 (if neg then .f64 Tgamma.wHalf64 else .f64 wMHalf) (v# 7))) <|
   -- q: [q, a, pl, ph, D, L2, L1, y', s, P, E, y]
   .let_ "q" (.div64 (.f64 F64.wOne64) (v# 10)) <|
@@ -66,8 +70,9 @@ noncomputable def lgPosW (nf : Bool) (L : L64Words) (x : Binary64) : Binary64 :=
   if decide (f64w w184 < x) then lgBig nf L false x (f64w 0) else lgPos nf L x
 
 def lgPosWIR (nf : Bool) (L : L64Words) : Exp [.f64] .f64 :=
-  .ite (.lt64 (.f64 w184) (v# 0)) (.let_ "" (.f64 0) (lgBigIR nf L false))
-    (.unpack (tgStirIR nf L) (ln2AddIR nf))
+  .note (.rem "x >= 8.5: the natural Stirling series above 184, the base-2 one times ln 2 below") <|
+  .ite (.lt64 (.f64 w184) (v# 0)) (.let_ "E" (.f64 0) (lgBigIR nf L false))
+    (.unpack (names := ["h", "l"]) (tgStirIR nf L) (ln2AddIR nf))
 
 set_option maxRecDepth 100000 in
 theorem lgPosWIR_evalP (nf : Bool) (L : L64Words) (pool : Nat → Binary32) (x : Binary64) :
@@ -82,16 +87,21 @@ noncomputable def lgNegW (nf : Bool) (L : L64Words) (x : Binary64) : Binary64 :=
   if decide (absX x < f64w w184) then lgNeg nf L x else lgBigN nf L x
 
 def lgNegWIR (nf : Bool) (L : L64Words) : Exp [.f64] .f64 :=
-  .ite (.lt64 (absIR (v# 0)) (.f64 w184)) (.unpack (tgXIR nf L) (ln2AddIR nf))
+  .note (.rem "x <= -17.5, not an integer: reflection") <|
+  .ite (.lt64 (absIR (v# 0)) (.f64 w184)) (.unpack (names := ["h", "l"]) (tgXIR nf L) (ln2AddIR nf))
     (-- t: [t, x]
-    .let_ "" (.ite (.lt64 (absIR (v# 0)) (.f64 w2p51))
+    .note (.rem "x <= -184: log|Gamma(x)| = -(natural Stirling series at y = -x, with E)") <|
+    .note (.rem "t = x - round(x); from 2^51 on a non-integer x is a half-integer") <|
+    .let_ "t" (.ite (.lt64 (absIR (v# 0)) (.f64 w2p51))
       (.sub64 (v# 0) (.sub64 (.add64 (v# 0) (.f64 wMagic)) (.f64 wMagic))) (.f64 Tgamma.wHalf64)) <|
     -- [g12, g11, t, x]; [g22, g21, mt, g12, g11, t, x]; [Lt2, Lt1, at, g22, g21, mt, g12, g11, t, x]
-    .unpack lgCellIR <| .let_ "" (.neg64 (v# 2)) <| .unpack lgCellIR <|
-    .let_ "" (absIR (v# 5)) <| .unpack (lnKIR nf L) <|
+    .note (.rem "\nE = log|t| - log Gamma(1 + t) - log Gamma(1 - t)") <|
+    .unpack (names := ["g11", "g12"]) lgCellIR <| .let_ "mt" (.neg64 (v# 2)) <|
+    .unpack (names := ["g21", "g22"]) lgCellIR <|
+    .let_ "at" (absIR (v# 5)) <| .unpack (names := ["Lt1", "Lt2"]) (lnKIR nf L) <|
     -- E: [E, …, x] (x at 10); [E, y, E, …]
     .let_ "E" (.add64 (.sub64 (v# 1) (.add64 (v# 7) (v# 4))) (.sub64 (v# 0) (.add64 (v# 6) (v# 3)))) <|
-    .let_ "" (.neg64 (v# 10)) <| .let_ "" (v# 1) <|
+    .let_ "y" (.neg64 (v# 10)) <| .let_ "E" (v# 1) <|
     .neg64 (lgBigIR nf L true))
 
 set_option maxRecDepth 100000 in
@@ -104,7 +114,8 @@ theorem lgNegWIR_evalP (nf : Bool) (L : L64Words) (x : Binary64) :
 
 /-- `-log |x|` below `2^-56`, context `[x]`. -/
 def lgTinyIR (nf : Bool) (L : L64Words) : Exp [.f64] .f64 :=
-  .let_ "" (absIR (v# 0)) <| .unpack (lnKIR nf L) <| .add64 (.neg64 (v# 1)) (.neg64 (v# 0))
+  .note (.rem "|x| < 2^-56: log|Gamma(x)| = -log|x| to working precision") <|
+  .let_ "ax" (absIR (v# 0)) <| .unpack (names := ["L1", "L2"]) (lnKIR nf L) <| .add64 (.neg64 (v# 1)) (.neg64 (v# 0))
 
 theorem lgTinyIR_evalP (nf : Bool) (L : L64Words) (pool : Nat → Binary32) (x : Binary64) :
     (lgTinyIR nf L).evalP pool (.cons x .nil) = lgTiny nf L x := by

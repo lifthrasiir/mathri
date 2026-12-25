@@ -26,6 +26,7 @@ def zTabIR (r : ℕ) (i : Exp Γ .u32) : Exp Γ .f64 := .ofBits64 (.table "" (ZT
 /-- The polynomial of the zero cell `i` at `u` (`DCell.eval`), context `[u, i, …]`. -/
 def zPolyIR : Exp (.f64 :: .u32 :: Γ) (.tup [.f64, .f64]) :=
   -- [c0h, u, i]; [c0l, c0h, u, i]; [c1h, c0l, c0h, u, i]; z: [z, c1h, c0l, c0h, u, i]
+  .note (.rem "polynomial of zero cell i at u, as hi + lo: c0h + c0l + c1h*z + z*r") <|
   .let_ "c0h" (zTabIR 5 (v# 1)) <|
   .let_ "c0l" (zTabIR 6 (v# 2)) <|
   .let_ "c1h" (zTabIR 7 (v# 3)) <|
@@ -37,20 +38,23 @@ def zPolyIR : Exp (.f64 :: .u32 :: Γ) (.tup [.f64, .f64]) :=
 /-- The zero cell of the index `i` at `x` (`zCellAt`), context `[i, x, …]`. -/
 def zCellIR (nf : Bool) : Exp (.u32 :: .f64 :: Γ) .f64 :=
   -- h1: [h1, i, x]; cl: [cl, h1, i, x]; hs: [hs, cl, h1, i, x]; h2: [h2, hs, cl, h1, i, x]
+  .note (.rem "near a zero of log|Gamma|: h = x - c, c = ch + cl the zero, as hs + h2") <|
   .let_ "h1" (.sub64 (v# 1) (zTabIR 0 (v# 0))) <|
   .let_ "cl" (zTabIR 1 (v# 1)) <|
   .let_ "hs" (.sub64 (v# 1) (v# 0)) <|
   .let_ "h2" (.sub64 (.sub64 (v# 2) (v# 0)) (v# 1)) <|
   -- S: [S, h2, hs, cl, h1, i, x]; u: [u, S, h2, hs, cl, h1, i, x]
+  .note (.rem "u = h*S, S the cell's scale factor") <|
   .let_ "S" (zTabIR 3 (v# 4)) <|
-  .let_ "i" (.mul64 (v# 2) (v# 0)) <|
+  .let_ "u" (.mul64 (v# 2) (v# 0)) <|
   -- [u, i, u, S, …]; [a2, a1, u, i, u, S, h2, hs, cl, h1, i, x]
-  .let_ "u" (v# 6) <| .let_ "" (v# 1) <|
-  .unpack zPolyIR <|
+  .let_ "i" (v# 6) <| .let_ "u" (v# 1) <|
+  .unpack (names := ["a1", "a2"]) zPolyIR <|
   -- ah: [ah, a2, a1, …]; al: [al, ah, a2, a1, …]
   .let_ "ah" (.add64 (v# 1) (v# 0)) <|
   .let_ "al" (.add64 (.sub64 (v# 2) (v# 0)) (v# 1)) <|
   -- p: [p, al, ah, a2, a1, u, i, u, S, h2, hs, cl, h1, i, x]
+  .note (.rem "value = u*(ah + al) + tail of h*S + constant term, small terms summed first") <|
   .let_ "p" (.mul64 (v# 4) (v# 1)) <|
   .add64 (v# 0) (.add64 (.add64 (pdTPIR nf (v# 5) (v# 2) (v# 0)) (.mul64 (v# 5) (v# 1)))
     (.add64 (.mul64 (.mul64 (v# 9) (v# 8)) (v# 2)) (zTabIR 4 (v# 6))))

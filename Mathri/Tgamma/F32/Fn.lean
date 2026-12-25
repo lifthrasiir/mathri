@@ -108,7 +108,7 @@ def genIR {Γ : List Ty} (W : TgWords) : Exp (.f64 :: Γ) .f64 :=
   -- [z', ko', p, ko, …]: the products' context
   .note (.rem "For -5 <= k <= 3 balanced products of masked factors: at most 3 in N, 5 in D.") <|
   .note (.rem "Else one product of |k| factors, in N or in D by the sign of k.") <|
-  .let_ "zp" (.let_ "" (v# 1) (.let_ "" (v# 8)
+  .let_ "y" (.let_ "ko" (v# 1) (.let_ "zp" (v# 8)
       (.ite (.ult (.isub (v# 1) (.word 59#32)) (.word 9#32))
       (.div64 (.mul64 (v# 2 : Exp (.f64 :: .u32 :: .f64 :: _) .f64) (numIR 3 2)) (denPIR 5 3))
       (.let_ "u" (.add64 (v# 4) (.f64 (wInt 3))) <| .let_ "prod" prodBIR <|

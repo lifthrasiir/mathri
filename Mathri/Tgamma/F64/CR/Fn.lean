@@ -59,7 +59,7 @@ theorem tgTinyFlagIR_eval {Γ : List Ty} (r : Exp (.u64 :: Γ) .f64) (pool : Nat
 /-- `_cr`'s accurate path: the cell of `tgamma_cell`, rounded. -/
 def tgCrAcc : Exp [.f64] .f64 :=
   -- [n, s, x]; [s, n, s, x]
-  .unpack (names := ["s", "n"]) (tgCellCall (v# 0)) (.let_ "" (v# 1) tgCrFin)
+  .unpack (names := ["s", "n"]) (tgCellCall (v# 0)) (.let_ "s" (v# 1) tgCrFin)
 
 /-- The quiet NaN with the invalid flag. -/
 def tgBadIR {Γ : List Ty} (x : Exp Γ .f64) : Exp Γ .f64 :=

@@ -174,7 +174,7 @@ private theorem in_call (B : Exp [.f64] (.tup [.u64, .u64])) (x : Binary64) (s n
     (h : B.evalP pool0 (.cons x .nil) = (s, (n, ()))) :
     (Exp.unpack (names := ["s", "n"])
         (.call (ps := [.f64]) (params := ["x"]) "tgamma_cell" .cold B (.tcons (v# 0) .tnil))
-        (.let_ "" (v# 1) tgInCellIR)).evalP pool0 (.cons x .nil) = trip (tgPair s n) := by
+        (.let_ "s" (v# 1) tgInCellIR)).evalP pool0 (.cons x .nil) = trip (tgPair s n) := by
   simp only [Exp.evalP, Env.get, Env.pushT, List.reverseAux]
   rw [h]
   exact tgInCellIR_eval s n _

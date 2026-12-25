@@ -27,9 +27,11 @@ def wNbrLg : BitVec 64 := 0x0180100000000000#64
 
 /-- The kernel, on `t`, `i`, `s`, `x`. -/
 def lgKerIR (M S : ℕ) (T U : List (BitVec 64)) (Q : List ℕ) : Exp PoleCtx .f64 :=
-  .let_ "t" (.bits (.ite (.lt (v# 2) (.f32 S)) (.abs (v# 0)) (.ofBits (.word 0x3f800000#32)))) <|
+  .note (.rem "v = |t| next to a pole (t = x - n), else 1: its log is subtracted below.") <|
+  .let_ "w" (.bits (.ite (.lt (v# 2) (.f32 S)) (.abs (v# 0)) (.ofBits (.word 0x3f800000#32)))) <|
   -- [w, t, i, s, x]
-  .let_ "w" (.let_ "" (v# 2) (.let_ "" (.ext (.sub (v# 5) (.sub (v# 4) (.f32 M)))) (est12IR T))) <|
+  .note (.rem "h = x - (s - M) is the offset in the cell.") <|
+  .let_ "L" (.let_ "i" (v# 2) (.let_ "h" (.ext (.sub (v# 5) (.sub (v# 4) (.f32 M)))) (est12IR T))) <|
   lgOutIR 0x40ce0000#32 0x3f320000#32 0x4330000000000000#64 0x4330000000000100 U Q
 
 theorem lgKerIR_eval (T U : List (BitVec 64)) (Q : List ℕ) (x : Binary32) :

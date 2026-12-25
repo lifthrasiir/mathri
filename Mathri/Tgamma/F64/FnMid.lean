@@ -36,6 +36,8 @@ variable {Γ : List Ty}
 /-- The cell at `u`, context `[u]`. -/
 def tgCellB : Exp [.f64] (.tup [.f64, .f64]) :=
   -- y: [y, u, …]
+  .note (.rem "Gamma(1 + u), |u| <= 1/2, as a double-double: y = 32*u, k = round(y), z = y - k,") <|
+  .note (.rem "cell index k + 16; the two leading coefficients are double-doubles.") <|
   .let_ "y" (.mul64 (v# 0) (.f64 w32)) <|
   -- s: [s, y, u, …]
   .let_ "s" (.add64 (v# 0) (.f64 wMagic)) <|
@@ -56,7 +58,7 @@ def tgCellB : Exp [.f64] (.tup [.f64, .f64]) :=
 
 /-- The cell as a C function, context `[u, …]`. -/
 def tgCellIR : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
-  .call (ps := [.f64]) "gam64_g1" .hot tgCellB (.tcons (v# 0) .tnil)
+  .call (ps := [.f64]) (params := ["u"]) "gam64_g1" .hot tgCellB (.tcons (v# 0) .tnil)
 
 private theorem tgCellB_evalP (pool : Nat → Binary32) (u : Binary64) :
     tgCellB.evalP pool (.cons u .nil) = ((tgGc u).1, (tgGc u).2, ()) := by
@@ -84,9 +86,10 @@ def tgFacIR {Γ : List Ty} (k : ℕ) : Exp (.f64 :: .f64 :: .bool :: .f64 :: .f6
 
 /-- `ddMD`, a step of the chain, as a C function, context `[f, l, h, …]`. -/
 def ddStepIR (nf : Bool) {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
-  .call (ps := [.f64, .f64, .f64]) (if nf then "gam64_ddstep_nofma" else "gam64_ddstep") .hot
+  .call (ps := [.f64, .f64, .f64]) (params := ["h", "l", "f"]) (if nf then "gam64_ddstep_nofma" else "gam64_ddstep") .hot
     -- [f, l, h]; [h', f, l, h]
-    (.let_ "f" (.mul64 (v# 2) (v# 0)) <|
+    (.note (.rem "Multiply the double-double (h, l) by the factor f.") <|
+      .let_ "hp" (.mul64 (v# 2) (v# 0)) <|
       .tcons (v# 0) (.tcons (pdMAIR nf (v# 2) (v# 1) (pdTPIR nf (v# 3) (v# 1) (v# 0))) .tnil))
     (.tcons (v# 2) (.tcons (v# 1) (.tcons (v# 0) .tnil)))
 
@@ -106,7 +109,8 @@ def tgChainIR (nf : Bool) : List ℕ → {Γ : List Ty} →
     -- [l', h', f, l, h, pos, r, x, …]
     .unpack (names := ["hp", "lp"]) (ddStepIR nf) <|
     -- [l', h', pos, r, x, l', h', f, l, h, pos, r, x, …]
-    .let_ "lp" (v# 7) <| .let_ "" (v# 7) <| .let_ "" (v# 7) <| .let_ "" (v# 4) <| .let_ "" (v# 4) <|
+    .let_ "x" (v# 7) <| .let_ "r" (v# 7) <| .let_ "pos" (v# 7) <| .let_ "h" (v# 4) <|
+    .let_ "l" (v# 4) <|
     tgChainIR nf ks
 
 theorem tgChainIR_evalP (nf : Bool) (pool : Nat → Binary32) :
@@ -126,24 +130,29 @@ theorem tgChainIR_evalP (nf : Bool) (pool : Nat → Binary32) :
 /-- The middle path, context `[x]`. -/
 def tgMidIR (nf : Bool) : Exp [.f64] .f64 :=
   -- r: [r, x]; t: [t, r, x]
+  .note (.rem "Middle path: r = round(x), t = x - r, then the cell of Gamma(1 + t).") <|
   .let_ "r" (.sub64 (.add64 (v# 0) (.f64 wMagic)) (.f64 wMagic)) <|
-  .let_ "" (.sub64 (v# 1) (v# 0)) <|
+  .let_ "t" (.sub64 (v# 1) (v# 0)) <|
   -- [g2, g1, t, r, x]
-  .unpack tgCellIR <|
+  .unpack (names := ["g1", "g2"]) tgCellIR <|
   -- gh: [gh, g2, g1, t, r, x]; gl: [gl, gh, g2, g1, t, r, x]
   .let_ "gh" (.add64 (v# 1) (v# 0)) <|
   .let_ "gl" (.add64 (.sub64 (v# 2) (v# 0)) (v# 1)) <|
   -- pos: [pos, gl, gh, g2, g1, t, r, x]
   .let_ "pos" (.expect (.lt64 (.f64 wHalf64) (v# 5)) true) <|
   -- h0: [h0, pos, gl, gh, g2, g1, t, r, x]; l0: [l0, h0, pos, gl, gh, g2, g1, t, r, x]
+  .note (.rem "x >= 1/2 rounds to r >= 1: multiply the cell by factors; else divide it by them.") <|
   .let_ "h0" (.ite (v# 0) (v# 2) (v# 5)) <|
-  .let_ "h0" (.ite (v# 1) (v# 2) (.f64 0)) <|
+  .let_ "l0" (.ite (v# 1) (v# 2) (.f64 0)) <|
   -- [l0, h0, pos, r, x, l0, h0, pos, gl, gh, …]
-  .let_ "l0" (v# 9) <| .let_ "" (v# 9) <| .let_ "" (v# 4) <| .let_ "" (v# 4) <| .let_ "" (v# 4) <|
+  .let_ "x" (v# 9) <| .let_ "r" (v# 9) <| .let_ "pos" (v# 4) <| .let_ "h0" (v# 4) <|
+  .let_ "l0" (v# 4) <|
   -- [pl, ph, l0, h0, pos, r, x, l0, h0, pos, gl, gh, g2, g1, t, r, x]
-  .unpack (tgChainIR nf (List.range 8)) <|
+  .note (.rem "Up to eight factors x - k (r >= 1) or x + k (r <= -1); unused ones are 1.") <|
+  .unpack (names := ["ph", "pl"]) (tgChainIR nf (List.range 8)) <|
   .ite (v# 4) (.add64 (v# 1) (v# 0)) <|
     -- (gh + gl)/(ph + pl): q1: [q1, pl, ph, l0, h0, pos, r, x, l0, h0, pos, gl, gh, …]
+    .note (.rem "(gh + gl)/(ph + pl): q1 = gh/ph plus the residual divided by ph.") <|
     .let_ "q1" (.div64 (v# 11) (v# 1)) <|
     -- p: [p, q1, pl, ph, …]; e: [e, p, q1, pl, ph, …]
     .let_ "p" (.mul64 (v# 0) (v# 2)) <|

@@ -33,7 +33,8 @@ def tgPosW (nf : Bool) (L : L64Words) (E : E64Words) (x : Binary64) : BitVec 64 
 
 /-- The positive path, context `[x]`, the power of two as the C function `ename`. -/
 def tgPosIR (nf : Bool) (L : L64Words) (E : E64Words) (ename : String) : Exp [.f64] .u64 :=
-  .unpack (tgStirIR nf L) (tgExpCall nf ename E (v# 1) (v# 0))
+  .note (.rem "x >= 8.5: log2 Gamma(x) = th + tl by Stirling's series, then 2 to that power.") <|
+  .unpack (names := ["th", "tl"]) (tgStirIR nf L) (tgExpCall nf ename E (v# 1) (v# 0))
 
 theorem tgPosIR_evalP (nf : Bool) (L : L64Words) (E : E64Words) (ename : String) (x : Binary64) :
     (tgPosIR nf L E ename).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) =
@@ -61,6 +62,7 @@ variable {Γ : List Ty}
 /-- `ddDiv`, context `[dl, dh, nl, nh, …]`. -/
 def ddDivIR (nf : Bool) : Exp (.f64 :: .f64 :: .f64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
   -- q1: [q1, dl, dh, nl, nh]; p: [p, q1, dl, dh, nl, nh]; e: [e, p, q1, dl, dh, nl, nh]
+  .note (.rem "(nh + nl)/(dh + dl) as a double-double: q1 = nh/dh, then its residual by dh.") <|
   .let_ "q1" (.div64 (v# 3) (v# 1)) <|
   .let_ "p" (.mul64 (v# 0) (v# 2)) <|
   .let_ "e" (pdTPIR nf (v# 1) (v# 3) (v# 0)) <|
@@ -79,11 +81,12 @@ theorem ddDivIR_evalP (nf : Bool) (pool : Nat → Binary32) (nh nl dh dl : Binar
 /-- `tgP`, context `[t, …]`. -/
 def tgPIR (nf : Bool) : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
   -- [g2, g1, t]; gh: [gh, g2, g1, t]; gl: [gl, gh, g2, g1, t]
-  .unpack tgCellIR <|
-  .let_ "" (.add64 (v# 1) (v# 0)) <|
-  .let_ "" (.add64 (.sub64 (v# 2) (v# 0)) (v# 1)) <|
+  .note (.rem "Gamma(1 + t) * Gamma(1 - t) as a double-double, from the two cells.") <|
+  .unpack (names := ["g1", "g2"]) tgCellIR <|
+  .let_ "gh" (.add64 (v# 1) (v# 0)) <|
+  .let_ "gl" (.add64 (.sub64 (v# 2) (v# 0)) (v# 1)) <|
   -- [-t, gl, gh, g2, g1, t]; [g2', g1', -t, gl, gh, …]
-  .let_ "" (.neg64 (v# 4)) <|
+  .let_ "mt" (.neg64 (v# 4)) <|
   .unpack (names := ["g1p", "g2p"]) tgCellIR <|
   -- gh': [gh', g2', g1', -t, gl, gh]; gl': [gl', gh', g2', g1', -t, gl, gh]
   .let_ "ghp" (.add64 (v# 1) (v# 0)) <|
@@ -101,14 +104,15 @@ theorem tgPIR_evalP (nf : Bool) (pool : Nat → Binary32) (t : Binary64) (ρ : E
 /-- `tgQ`, context `[x, …]`. -/
 def tgQIR (nf : Bool) : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
   -- t: [t, x]; [p2, p1, t, x]
+  .note (.rem "Reflection: Q = Gamma(1+t) Gamma(1-t) / (|t| * -x), t = x - round(x).") <|
   .let_ "t" (.sub64 (v# 0) (.sub64 (.add64 (v# 0) (.f64 wMagic)) (.f64 wMagic))) <|
   .unpack (names := ["p1", "p2"]) (tgPIR nf) <|
   -- at: [at, p2, p1, t, x]; dh: [dh, at, p2, p1, t, x]; dl: [dl, dh, at, p2, p1, t, x]
   .let_ "at" (.ite (.lt64 (v# 2) (.f64 wZero64)) (.neg64 (v# 2)) (v# 2)) <|
-  .let_ "p2" (.mul64 (v# 0) (.neg64 (v# 4))) <|
-  .let_ "dh" (pdTPIR nf (v# 1) (.neg64 (v# 5)) (v# 0)) <|
+  .let_ "dh" (.mul64 (v# 0) (.neg64 (v# 4))) <|
+  .let_ "dl" (pdTPIR nf (v# 1) (.neg64 (v# 5)) (v# 0)) <|
   -- [dl, dh, p2, p1, …]
-  .let_ "dl" (v# 4) <| .let_ "" (v# 4) <| .let_ "" (v# 3) <| .let_ "" (v# 3) <|
+  .let_ "p1" (v# 4) <| .let_ "p2" (v# 4) <| .let_ "dh" (v# 3) <| .let_ "dl" (v# 3) <|
   ddDivIR nf
 
 theorem tgQIR_evalP (nf : Bool) (pool : Nat → Binary32) (x : Binary64) (ρ : Env Γ) :
@@ -122,23 +126,25 @@ theorem tgQIR_evalP (nf : Bool) (pool : Nat → Binary32) (x : Binary64) (ρ : E
 /-- `tgX`, context `[x, …]`. -/
 def tgXIR (nf : Bool) (L : L64Words) : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
   -- [q2, q1, x]; the kernel at q1: [q1, 1024, q2, q1, x], [r2, r1, q1, 1024, q2, q1, x]
-  .unpack (tgQIR nf) <|
-  .let_ "" (.f64 w1024) <| .let_ "" (v# 2) <|
-  .unpack (tgL2kIR nf L) <|
+  .note (.rem "log2|Gamma(x)| = log2(Q) - log2 Gamma(-x), x <= -8.5; log2(Q) from q1 and q2/q1.") <|
+  .unpack (names := ["q1", "q2"]) (tgQIR nf) <|
+  .let_ "off" (.f64 w1024) <| .let_ "q1" (v# 2) <|
+  .unpack (names := ["r1", "r2"]) (tgL2kIR nf L) <|
   -- hn: [hn, r2, r1, q1, 1024, q2, q1, x]; ln: [ln, hn, r2, r1, q1, 1024, q2, q1, x]
   .let_ "hn" (.add64 (v# 1) (v# 0)) <|
   .let_ "ln" (.add64 (.sub64 (v# 2) (v# 0)) (v# 1)) <|
   -- c: [c, ln, hn, r2, r1, q1, 1024, q2, q1, x]
   .let_ "c" (.mul64 (.div64 (v# 6) (v# 7)) (.f64 wN1h)) <|
   -- [-x, c, ln, hn, …]; [sl, sh, -x, c, ln, hn, …]
-  .let_ "" (.neg64 (v# 9)) <|
+  .let_ "mx" (.neg64 (v# 9)) <|
   .unpack (names := ["sh", "sl"]) (tgStirIR nf L) <|
   -- cb: [cb, sl, sh, -x, c, ln, hn]; big: [big, cb, sl, sh, -x, c, ln, hn]
+  .note (.rem "Exact sum of the two exponents: add the larger first (two-sum).") <|
   .let_ "cb" (.lt64 (v# 5) (v# 1)) <|
   .let_ "big" (.ite (v# 0) (.neg64 (v# 2)) (v# 6)) <|
   -- sm: [sm, big, cb, sl, sh, -x, c, ln, hn]; Xh: [Xh, sm, big, cb, sl, sh, -x, c, ln, hn]
   .let_ "sm" (.ite (v# 1) (v# 7) (.neg64 (v# 3))) <|
-  .let_ "" (.add64 (v# 1) (v# 0)) <|
+  .let_ "Xh" (.add64 (v# 1) (v# 0)) <|
   .tcons (v# 0) (.tcons (.add64 (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
     (.sub64 (.sub64 (v# 8) (v# 7)) (v# 4))) .tnil)
 
@@ -157,11 +163,13 @@ end
 
 /-- The negative path, context `[x]`, the power of two as the C function `ename`. -/
 def tgNegIR (nf : Bool) (L : L64Words) (E : E64Words) (ename : String) : Exp [.f64] .u64 :=
+  .note (.rem "x > -184: the magnitude 2^(Xh + Xl), then the sign of Gamma(x). Below, +0.") <|
   .ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word (BitVec.ofNat 64 w184)))
     (-- [Xl, Xh, x]
-    .unpack (tgXIR nf L) <|
+    .unpack (names := ["Xh", "Xl"]) (tgXIR nf L) <|
     .or (.and (tgExpCall nf ename E (v# 1) (v# 0)) (.word 0x7fffffffffffffff#64))
-      (.let_ "t" (.sub64 (v# 2) (.sub64 (.add64 (v# 2) (.f64 wMagic)) (.f64 wMagic))) <|
+      (.note (.rem "Sign from the parity of round(x) and the sign of t = x - round(x).") <|
+       .let_ "t" (.sub64 (v# 2) (.sub64 (.add64 (v# 2) (.f64 wMagic)) (.f64 wMagic))) <|
       -- [t, Xl, Xh, x]
       .ite (.eq (.and (.bits64 (.add64 (v# 3) (.f64 wMagic))) (.word 1#64)) (.word 1#64))
         (.ite (.lt64 (v# 0) (.f64 wZero64)) (.word 0#64) (.word 0x8000000000000000#64))

@@ -103,7 +103,7 @@ theorem lgIR_evalP (nf : Bool) (L : L64Words) (mname pname qname tname : String)
       (Exp.flag k a b).evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ =
         b.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ := fun _ _ _ _ => rfl
   unfold lgIR
-  simp only [ev_let, ev_ite, ev_call1, ev_ult, ev_eq, ev_lt, ev_and, ev_bits, ev_ofBits, ev_word,
+  simp only [ev_note, ev_let, ev_ite, ev_call1, ev_ult, ev_eq, ev_lt, ev_and, ev_bits, ev_ofBits, ev_word,
     ev_f64, ev_var, ev_add, get0, getS, hm, hp, hq, ht, fl, yNotIntDIR_eval]
   rfl
 

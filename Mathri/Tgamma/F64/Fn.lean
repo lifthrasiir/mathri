@@ -58,8 +58,7 @@ noncomputable def tgW (nf : Bool) (L : L64Words) (E : E64Words) (x : Binary64) :
 def tgIRm (midIR : Exp [.f64] .f64) (nf : Bool) (L : L64Words) (E : E64Words)
     (mname ename pname qname : String) : Exp [.f64] .f64 :=
   -- [b, x]; [a, b, x]
-  .note (.rem "b = bits of x, a = bits of |x|. |x| < 2^-56: Gamma(x) = 1/x. Then the middle") <|
-  .note (.rem "path") <|
+  .note (.rem "b = bits of x, a = bits of |x|. |x| < 2^-56: Gamma(x) = 1/x. Then the middle path") <|
   .note (.rem "below 8.5, Stirling above, the reflection for x <= -8.5.") <|
   .let_ "b" (.bits64 (v# 0)) <|
   .let_ "a" (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
