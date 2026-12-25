@@ -18,6 +18,7 @@ module
 
 public import Mathri.Rsqrt.F64.CR.Fast
 public import Mathri.Rsqrt.F64.Spec
+public import Mathri.Rsqrt.F64.Scale
 public import Mathri.F64.NbrIR
 public import Mathri.F64.Interval
 public import Mathri.Promise.DualIn
@@ -40,30 +41,16 @@ set_option exponentiation.threshold 2000
 /-- `53·2^52 + δ·2^53` for `δ = 2^-43`. -/
 def wNbrR : BitVec 64 := 0x0350000000000400#64
 
-/-- `y`, from the word of `x`. -/
-def yW (w : BitVec 64) : Binary64 := ExecFloat.Binary.ofNatBits
-  ((w &&& 0x001fffffffffffff#64) ||| 0x3fe0000000000000#64).toNat
+/-- The ends for `y`, from the correction `T y` of `p`. -/
+def yEnds (T : Binary64 → Binary64) (y : Binary64) : Binary64 × Binary64 :=
+  nbrAB wNbrR (fP y) (fP y) (T y)
 
-/-- `-i` in the exponent field. -/
-def kW (w : BitVec 64) : BitVec 64 := 0x1ff0000000000000#64 - ((w &&& 0x7fe0000000000000#64) >>> 1)
-
-/-- `z` with `k` added to its word. -/
-def addExp (z : Binary64) (k : BitVec 64) : Binary64 := ExecFloat.Binary.ofNatBits (bits64 z + k).toNat
-
-/-- The positive normal `x`, by the word. -/
-def nRange (w : BitVec 64) : Prop :=
-  (w - 0x0010000000000000#64).toNat < (0x7fe0000000000000#64).toNat
-
-instance (w : BitVec 64) : Decidable (nRange w) := inferInstanceAs (Decidable (_ < _))
-
-/-- The ends for `y`. -/
-def yEnds (y : Binary64) : Binary64 × Binary64 := nbrAB wNbrR (fP y) (fP y) (fTl y)
-
-/-- The Lean model. -/
-def fastInF (slow : Binary64 → Binary64 × Binary64) (x : Binary64) : Binary64 × Binary64 :=
+/-- The Lean model, for any correction `T`: `fTl`, or `nTl` without FMA. -/
+def fastInF (T : Binary64 → Binary64) (slow : Binary64 → Binary64 × Binary64) (x : Binary64) :
+    Binary64 × Binary64 :=
   if nRange (bits64 x) then
-    nbrSelS (addExp (yEnds (yW (bits64 x))).1 (kW (bits64 x)),
-      addExp (yEnds (yW (bits64 x))).2 (kW (bits64 x))) (slow x)
+    nbrSelS (addExp (yEnds T (yW (bits64 x))).1 (kW (bits64 x)),
+      addExp (yEnds T (yW (bits64 x))).2 (kW (bits64 x))) (slow x)
   else slow x
 
 /-- The kernel and the test in the context `[k, y, w, x]`. -/
@@ -93,8 +80,8 @@ def fastInFn (slow : Fn1DI) (slowName name : String) : Fn1DI := ⟨name,
 private theorem inKer_eval (slow : Fn1DI) (slowName : String) (k w : BitVec 64) (y x : Binary64) :
     (inKerIR slow slowName).evalP (fun w => ExecFloat.Binary.ofNatBits w)
         (.cons k (.cons y (.cons w (.cons x .nil)))) =
-      ((nbrSelS (addExp (yEnds y).1 k, addExp (yEnds y).2 k) (slow.run x)).1,
-        (nbrSelS (addExp (yEnds y).1 k, addExp (yEnds y).2 k) (slow.run x)).2, ()) := by
+      ((nbrSelS (addExp (yEnds fTl y).1 k, addExp (yEnds fTl y).2 k) (slow.run x)).1,
+        (nbrSelS (addExp (yEnds fTl y).1 k, addExp (yEnds fTl y).2 k) (slow.run x)).2, ()) := by
   unfold inKerIR fastLetsIR nbrHalfIR
   simp only [Exp.evalP, Env.get]
   rw [nbrEndSIR_eval (z := slow.run x) _ _ _ rfl]
@@ -105,7 +92,7 @@ private theorem pair_eta (p : Binary64 × Binary64) :
       p := rfl
 
 theorem fastInFn_run (slow : Fn1DI) (slowName name : String) (x : Binary64) :
-    (fastInFn slow slowName name).run x = fastInF slow.run x := by
+    (fastInFn slow slowName name).run x = fastInF fTl slow.run x := by
   unfold fastInFn fastInF Fn1DI.run Exp.eval
   simp only [Exp.evalP, Env.get, inKer_eval, decide_eq_true_eq]
   by_cases h : nRange (bits64 x)
@@ -113,55 +100,6 @@ theorem fastInFn_run (slow : Fn1DI) (slowName name : String) (x : Binary64) :
     unfold yW kW bits64
     exact pair_eta _
   · rw [ite_eq_right h, ite_eq_right (show ¬ _ < _ from h)]; rfl
-
-/-! ## Words -/
-
-private theorem val_nw {n : ℕ} (h1 : 2 ^ 52 ≤ n) (h2 : n < 2047 * 2 ^ 52) :
-    Fin64 (ExecFloat.Binary.ofNatBits n : Binary64) ∧
-      val (ExecFloat.Binary.ofNatBits n : Binary64) = wordAbs n := by
-  have f := fin_of_word (n := n) (by omega)
-  have b := bits_lt64 n (by omega)
-  refine ⟨f, ?_⟩
-  rw [val_eq_wordVal f (by rw [b]; omega), b, wordVal, ite_eq_right (by omega)]
-
-private theorem wordAbs_shift {a b : ℕ} {k : ℤ} (h1 : a % 2 ^ 52 = b % 2 ^ 52)
-    (h2 : ((b / 2 ^ 52 : ℕ) : ℤ) = ((a / 2 ^ 52 : ℕ) : ℤ) + k) :
-    wordAbs b = wordAbs a * 2 ^ k := by
-  unfold wordAbs
-  rw [h1, h2, mul_assoc, ← zpow_add₀ (by norm_num)]
-  congr 2; ring
-
-private theorem yw_toNat (w : BitVec 64) :
-    ((w &&& 0x001fffffffffffff#64) ||| 0x3fe0000000000000#64).toNat =
-      1022 * 2 ^ 52 + w.toNat % 2 ^ 53 := by
-  rw [BitVec.toNat_or, BitVec.toNat_and,
-    show (0x001fffffffffffff#64).toNat = 2 ^ 53 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod,
-    show (0x3fe0000000000000#64).toNat = 2 ^ 53 * 511 from rfl, Nat.or_comm,
-    ← Nat.two_pow_add_eq_or_of_lt (Nat.mod_lt _ (by norm_num)), show 2 ^ 53 * 511 = 1022 * 2 ^ 52 by norm_num]
-
-private theorem kw_toNat {w : BitVec 64} (h : w.toNat < 2 ^ 63) :
-    (kW w).toNat = (2 ^ 64 + 511 * 2 ^ 52 - w.toNat / 2 ^ 53 * 2 ^ 52) % 2 ^ 64 := by
-  have e : w.toNat &&& ((2 ^ 10 - 1) <<< 53) = ((w.toNat >>> 53) &&& (2 ^ 10 - 1)) <<< 53 := by
-    apply Nat.eq_of_testBit_eq
-    intro i
-    simp only [Nat.testBit_and, Nat.testBit_shiftLeft, Nat.testBit_shiftRight]
-    by_cases hi : 53 ≤ i
-    · simp only [hi, decide_true, Bool.true_and, Nat.add_sub_cancel' hi]
-    · simp only [hi, decide_false, Bool.false_and, Bool.and_false]
-  unfold kW
-  rw [BitVec.toNat_sub, BitVec.toNat_ushiftRight, BitVec.toNat_and,
-    show (0x7fe0000000000000#64).toNat = (2 ^ 10 - 1) <<< 53 from rfl, e,
-    Nat.and_two_pow_sub_one_eq_mod, Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow,
-    Nat.shiftRight_eq_div_pow, show (0x1ff0000000000000#64).toNat = 511 * 2 ^ 52 from rfl]
-  omega
-
-private theorem nRange_iff {w : BitVec 64} (h : nRange w) :
-    2 ^ 52 ≤ w.toNat ∧ w.toNat < 2047 * 2 ^ 52 := by
-  unfold nRange at h
-  rw [BitVec.toNat_sub, show (0x0010000000000000#64).toNat = 2 ^ 52 from rfl,
-    show (0x7fe0000000000000#64).toNat = 2046 * 2 ^ 52 from rfl] at h
-  have := w.isLt
-  omega
 
 /-- The test does not see an exponent added to both words. -/
 private theorem nbrOKS_shift {lo hi : Binary64} {k : BitVec 64} (hk : k.toNat % 2 ^ 52 = 0)
@@ -285,13 +223,15 @@ private theorem enclX_scale {lo hi : Binary64} {v : ℝ} {k : BitVec 64} {j : �
 
 /-! ## The promise -/
 
-/-- The ends for `y` in `[1/2, 2)`. -/
-private theorem yEnds_encl {y : Binary64} (fy : Fin64 y) (h1 : 1 / 2 ≤ val y) (h2 : val y ≤ 2)
-    (h : nbrOKS (yEnds y).1 (yEnds y).2) : EnclX (yEnds y).1 (yEnds y).2 (rsqrtR (val y)) := by
+/-- The ends for `y`, given the error of the kernel as `fast_err` states it. -/
+private theorem yEnds_encl {T : Binary64 → Binary64} {y : Binary64} (fy : Fin64 y) (h1 : 1 / 2 ≤ val y)
+    (hT : Fin64 (fP y) ∧ Fin64 (T y) ∧
+      |val (fP y) + val (T y) - rsqrtR (val y)| ≤ 1 / 2 ^ 101 * rsqrtR (val y) ∧
+      |val (T y)| ≤ 32 / 10 / 2 ^ 53 * rsqrtR (val y) ∧
+      |val (fP y) - rsqrtR (val y)| ≤ 32 / 10 / 2 ^ 53 * rsqrtR (val y))
+    (h : nbrOKS (yEnds T y).1 (yEnds T y).2) : EnclX (yEnds T y).1 (yEnds T y).2 (rsqrtR (val y)) := by
   have hpos : 0 < val y := by linarith only [h1]
-  obtain ⟨fp, ft, e, bt, bp⟩ := fast_err fy
-    ((show (2 : ℝ) ^ (-900 : ℤ) ≤ 1 / 2 by norm_num).trans h1)
-    (h2.trans (show (2 : ℝ) ≤ 2 ^ (1000 : ℤ) by norm_num))
+  obtain ⟨fp, ft, e, bt, bp⟩ := hT
   obtain ⟨r1, r2⟩ := rsqrt_range fy hpos
   set Y := rsqrtR (val y)
   have hY0 : 0 < Y := (two_zpow_pos _).trans_le r1
@@ -313,52 +253,15 @@ private theorem yEnds_encl {y : Binary64} (fy : Fin64 y) (h1 : 1 / 2 ≤ val y) 
   · rw [hap]; linarith only [e, p1, hY0]
   · exact mul_le_mul_of_nonneg_right (by norm_num) (abs_nonneg _)
 
-/-- In the range `x` is positive and normal, and `y = x·4^(511 - j)`. -/
-private theorem range_spec {x : Binary64} (h : nRange (bits64 x)) :
-    Fin64 x ∧ 0 < val x ∧ ∃ j : ℕ, j ≤ 1023 ∧
-      (kW (bits64 x)).toNat = (2 ^ 64 + 511 * 2 ^ 52 - j * 2 ^ 52) % 2 ^ 64 ∧
-      Fin64 (yW (bits64 x)) ∧ 1 / 2 ≤ val (yW (bits64 x)) ∧ val (yW (bits64 x)) < 2 ∧
-      rsqrtR (val x) = rsqrtR (val (yW (bits64 x))) * 2 ^ (511 - (j : ℤ)) := by
-  obtain ⟨h1, h2⟩ := nRange_iff h
-  have hb : (bits64 x).toNat = ExecFloat.Binary.toNatBits x := by
-    rw [bits64, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (toNatBits_lt64 x)]
-  have hk := kw_toNat (w := bits64 x) (by omega)
-  have hy := yw_toNat (bits64 x)
-  rw [hb] at h1 h2 hk hy
-  obtain ⟨fx, vx⟩ := val_nw h1 h2
-  rw [ExecFloat.Binary.ofNatBits_toNatBits] at fx vx
-  obtain ⟨n, hn⟩ : ∃ n, n = ExecFloat.Binary.toNatBits x := ⟨_, rfl⟩
-  rw [← hn] at h1 h2 hk hy vx
-  obtain ⟨fy, vy⟩ := val_nw (n := 1022 * 2 ^ 52 + n % 2 ^ 53) (by omega) (by omega)
-  have ey : yW (bits64 x) = ExecFloat.Binary.ofNatBits (1022 * 2 ^ 52 + n % 2 ^ 53) := by
-    unfold yW; rw [hy]
-  rw [ey]
-  have b := wordAbs_bounds (1022 * 2 ^ 52 + n % 2 ^ 53)
-  have p : 0 < wordAbs n := (two_zpow_pos _).trans_le (wordAbs_bounds n).1
-  refine ⟨fx, by rw [vx]; exact p, n / 2 ^ 53, by omega, hk, fy, ?_, ?_, ?_⟩
-  · rw [vy]
-    refine le_trans ?_ b.1
-    rw [show (1 : ℝ) / 2 = 2 ^ (-1 : ℤ) by norm_num]
-    exact zpow_le_zpow_right₀ (by norm_num) (by omega)
-  · rw [vy]
-    refine b.2.trans_le ?_
-    calc _ ≤ (2 : ℝ) ^ (1 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by omega)
-      _ = 2 := by norm_num
-  · have e : wordAbs (1022 * 2 ^ 52 + n % 2 ^ 53) =
-        wordAbs n * 2 ^ (2 * (511 - ((n / 2 ^ 53 : ℕ) : ℤ))) := wordAbs_shift (by omega) (by omega)
-    rw [vx, vy, e]
-    unfold rsqrtR
-    have hp := two_zpow_pos (511 - ((n / 2 ^ 53 : ℕ) : ℤ))
-    rw [two_mul, zpow_add₀ (by norm_num), ← sq, Real.sqrt_mul p.le, Real.sqrt_sq hp.le, mul_inv,
-      mul_assoc, inv_mul_cancel₀ hp.ne', mul_one]
-
-/-- **The fast path encloses strictly**, given a slow path that does. -/
-theorem fastInFn_spec {slow : Fn1DI} (hS : RsqrtSpec64In slow.run) (slowName name : String) :
-    RsqrtSpec64In (fastInFn slow slowName name).run := by
-  rw [show (fastInFn slow slowName name).run = fastInF slow.run from
-    funext (fastInFn_run slow slowName name)]
+/-- **The model encloses strictly**, given the error of the kernel on `[1/2, 2]` and a slow path that does. -/
+theorem fastInF_spec {T : Binary64 → Binary64} {slow : Binary64 → Binary64 × Binary64}
+    (hT : ∀ y : Binary64, Fin64 y → 1 / 2 ≤ val y → val y ≤ 2 → Fin64 (fP y) ∧ Fin64 (T y) ∧
+      |val (fP y) + val (T y) - rsqrtR (val y)| ≤ 1 / 2 ^ 101 * rsqrtR (val y) ∧
+      |val (T y)| ≤ 32 / 10 / 2 ^ 53 * rsqrtR (val y) ∧
+      |val (fP y) - rsqrtR (val y)| ≤ 32 / 10 / 2 ^ 53 * rsqrtR (val y))
+    (hS : RsqrtSpec64In slow) : RsqrtSpec64In (fastInF T slow) := by
   obtain ⟨hin, e1, e2, e3, e4, e5, e6⟩ := hS
-  have hslow : ∀ {x : Binary64}, ¬ nRange (bits64 x) → fastInF slow.run x = slow.run x := fun h => by
+  have hslow : ∀ {x : Binary64}, ¬ nRange (bits64 x) → fastInF T slow x = slow x := fun h => by
     unfold fastInF; rw [ite_eq_right h]
   refine ⟨fun x hx hpos => ?_, ?_, ?_, ?_, fun x hx hneg => ?_, ?_, fun x hx => ?_⟩
   · by_cases h : nRange (bits64 x)
@@ -367,15 +270,9 @@ theorem fastInFn_spec {slow : Fn1DI} (hS : RsqrtSpec64In slow.run) (slowName nam
       obtain ⟨-, -, j, hj, hk, fy, y1, y2, hr⟩ := range_spec h
       refine nbrSelS_enclX (fun hn => ?_) (hin x hx hpos)
       have hn' := nbrOKS_shift (by rw [hk]; clear * - hj; omega) hn
-      have hy0 : 0 < Real.sqrt (val (yW (bits64 x))) := Real.sqrt_pos.2 (by linarith only [y1])
+      obtain ⟨u1, u2⟩ := rsqrtR_unit y1 y2.le
       rw [hr]
-      refine enclX_scale hj hk (yEnds_encl fy y1 y2.le hn') hn' ?_ ?_
-      · unfold rsqrtR
-        rw [le_inv_comm₀ (by norm_num) hy0, Real.sqrt_le_left (by norm_num)]
-        norm_num; linarith only [y2]
-      · unfold rsqrtR
-        rw [inv_le_comm₀ hy0 (by norm_num)]
-        exact Real.le_sqrt_of_sq_le (by norm_num; linarith only [y1])
+      exact enclX_scale hj hk (yEnds_encl fy y1 (hT _ fy y1 y2.le) hn') hn' u1 u2
     · rw [hslow h]; exact hin x hx hpos
   · rw [hslow (by unfold nRange zero64; decide)]; exact e1
   · rw [hslow (by unfold nRange nzero64; decide)]; exact e2
@@ -383,5 +280,14 @@ theorem fastInFn_spec {slow : Fn1DI} (hS : RsqrtSpec64In slow.run) (slowName nam
   · rw [hslow (fun h => absurd (range_spec h).2.1 (not_lt.2 hneg.le))]; exact e4 x hx hneg
   · rw [hslow (by unfold nRange ninf64; decide)]; exact e5
   · rw [hslow (fun h => sp64_nan_not_fin hx (range_spec h).1)]; exact e6 x hx
+
+/-- **The fast path encloses strictly**, given a slow path that does. -/
+theorem fastInFn_spec {slow : Fn1DI} (hS : RsqrtSpec64In slow.run) (slowName name : String) :
+    RsqrtSpec64In (fastInFn slow slowName name).run := by
+  rw [show (fastInFn slow slowName name).run = fastInF fTl slow.run from
+    funext (fastInFn_run slow slowName name)]
+  exact fastInF_spec (fun y fy h1 h2 => fast_err fy
+    ((show (2 : ℝ) ^ (-900 : ℤ) ≤ 1 / 2 by norm_num).trans h1)
+    (h2.trans (show (2 : ℝ) ≤ 2 ^ (1000 : ℤ) by norm_num))) hS
 
 end Mathri.Rsqrt.F64
