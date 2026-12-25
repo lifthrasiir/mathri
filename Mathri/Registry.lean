@@ -4362,6 +4362,7 @@ instead. -/
 def altModes32NoFma : List AltMode32 :=
   -- not the FMA-free `logf_p1`, `log2f_p1`: their SPMD versions, a program of their own, keep the
   -- guard, and outside round-to-nearest the scalar function would disagree with them
+  -- nor the FMA-free `logf_p5`, `log2f_p5`: at x4 `cr` takes 13–16% longer than the guard
   [Erfc.altErfcf Erfc.F32.P5.NoFma.Gen.p5 Erfc.F32.CR.Any.certified0 Erfc.F32.CR.Any.any
      "Mathri.Erfc.F32.CR.Any.any" Erfc.F32.P5.NoFma.Gen.p5_any
      "Mathri.Erfc.F32.P5.NoFma.Gen.p5_any",
@@ -4389,9 +4390,6 @@ def altModes32NoFma : List AltMode32 :=
    Log.altLogf Log.F32.P6.Gen.p6NoFma Log.F32.CrAlt.logfNoFma Log.F32.CrAlt.logfNoFma_any
      "Mathri.Log.F32.CrAlt.logfNoFma_any" Log.F32.CrAlt.logf_p6_nf_any
        "Mathri.Log.F32.CrAlt.logf_p6_nf_any",
-   Log.altLogf Log.F32.P5.Gen.p5NoFma Log.F32.CrAlt.logfNoFma Log.F32.CrAlt.logfNoFma_any
-     "Mathri.Log.F32.CrAlt.logfNoFma_any" Log.F32.CrAlt.logf_p5_nf_any
-       "Mathri.Log.F32.CrAlt.logf_p5_nf_any",
    Log.altLogf Log.F32.P19.Gen.p19NoFma Log.F32.CrAlt.logfNoFma Log.F32.CrAlt.logfNoFma_any
      "Mathri.Log.F32.CrAlt.logfNoFma_any" Log.F32.CrAlt.logf_p19_nf_any
        "Mathri.Log.F32.CrAlt.logf_p19_nf_any",
@@ -4419,9 +4417,6 @@ def altModes32NoFma : List AltMode32 :=
    Log2.altLog2f Log2.F32.P6.Gen.p6NoFma Log2.F32.CrAlt.log2fNoFma Log2.F32.CrAlt.log2fNoFma_any
      "Mathri.Log2.F32.CrAlt.log2fNoFma_any" Log2.F32.CrAlt.log2f_p6_nf_any
        "Mathri.Log2.F32.CrAlt.log2f_p6_nf_any",
-   Log2.altLog2f Log2.F32.P5.Gen.p5NoFma Log2.F32.CrAlt.log2fNoFma Log2.F32.CrAlt.log2fNoFma_any
-     "Mathri.Log2.F32.CrAlt.log2fNoFma_any" Log2.F32.CrAlt.log2f_p5_nf_any
-       "Mathri.Log2.F32.CrAlt.log2f_p5_nf_any",
    Log2.altLog2f Log2.F32.P19.Gen.p19NoFma Log2.F32.CrAlt.log2fNoFma Log2.F32.CrAlt.log2fNoFma_any
      "Mathri.Log2.F32.CrAlt.log2fNoFma_any" Log2.F32.CrAlt.log2f_p19_nf_any
        "Mathri.Log2.F32.CrAlt.log2f_p19_nf_any",
