@@ -61,33 +61,38 @@ def ltL (S : Poly) (r s : Binary64) : Binary64 :=
 
 def ltRun (E : List (BitVec 64)) (A : BitVec 64) (S : Poly) (y r s : Binary64) : Binary64 × BitVec 64 :=
   let t := y * ltL S r s
-  let v := t + d64 wSH44
-  let rr := t - (v - d64 wSH44)
-  (ExecFloat.Binary.fma (fsT E v) (rr * S.P rr) (fsT E v),
-    if decide ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits t) &&& 0x7fffffffffffffff#64).toNat < A.toNat)
-      then 0#64 else 1#64)
+  if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits t) &&& 0x7fffffffffffffff#64).toNat < A.toNat then
+    let v := t + d64 wSH44
+    let rr := t - (v - d64 wSH44)
+    (ExecFloat.Binary.fma (fsT E v) (rr * S.P rr) (fsT E v), 0#64)
+  else (d64 0, 1#64)
 
-/-- On `[s, r, y, …]`. -/
+/-- On `[s, r, y, …]`. The test comes before the exponential: where it fails, the word of `T` may be that of an
+infinity or a NaN, and the operations on it would raise flags. -/
 def ltIR (E : List (BitVec 64)) (A : BitVec 64) (S : Poly) {Γ : List Ty} :
     Exp (.f64 :: .f64 :: .f64 :: Γ) (.tup [.f64, .u64]) :=
   -- r2: [s, r, y]; l: [r2, s, r, y]; t: [l, r2, s, r, y]; v: [t, l, …]; rr: [v, t, …]
   .let_ (.mul64 (v# 1) (v# 1))
   (.let_ (.fma64 (v# 0) (S.QIR (v# 2) (v# 0)) (.fma64 (v# 2) (.f64 wC1h) (v# 1)))
   (.let_ (.mul64 (v# 4) (v# 0))
-  (.let_ (.add64 (v# 0) (.f64 wSH44))
-  (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH44)))
-  -- b: [rr, v, t, …]; T: [b, rr, v, t, …]; then [T, b, rr, v, t, …]
-  (.let_ (.bits64 (v# 1))
-  (.let_ (.ofBits64 (.iadd (.shl (v# 0) 44) (.table E (.trunc (.shl (.and (v# 0) (.word 255#64)) 1)))))
-  (.tcons (.fma64 (v# 0) (.mul64 (v# 2) (S.PIR (v# 2))) (v# 0))
-    (.tcons (.ite (.ult (.and (.bits64 (v# 4)) (.word 0x7fffffffffffffff#64)) (.word A)) (.word 0#64)
-      (.word 1#64)) .tnil))))))))
+  (.ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word A))
+    (.let_ (.add64 (v# 0) (.f64 wSH44))
+    (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH44)))
+    -- b: [rr, v, t, …]; T: [b, rr, v, t, …]; then [T, b, rr, v, t, …]
+    (.let_ (.bits64 (v# 1))
+    (.let_ (.ofBits64 (.iadd (.shl (v# 0) 44) (.table E (.trunc (.shl (.and (v# 0) (.word 255#64)) 1)))))
+    (.tcons (.fma64 (v# 0) (.mul64 (v# 2) (S.PIR (v# 2))) (v# 0)) (.tcons (.word 0#64) .tnil))))))
+    (.tcons (.f64 0) (.tcons (.word 1#64) .tnil)))))
 
 theorem ltIR_eval (E : List (BitVec 64)) (A : BitVec 64) (S : Poly) {pool : Nat → Binary32} {Γ : List Ty}
     (y r s : Binary64) (ρ : Env Γ) : (ltIR E A S).evalP pool (.cons s (.cons r (.cons y ρ))) =
       ((ltRun E A S y r s).1, (ltRun E A S y r s).2, ()) := by
-  simp only [ltIR, Exp.evalP, Env.get, S.evQ, S.evP]
-  rfl
+  simp only [ltIR, Exp.evalP, Env.get, S.evQ, S.evP, decide_eq_true_eq]
+  unfold ltRun
+  simp only []
+  change (if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (y * ltL S r s)) &&& 0x7fffffffffffffff#64).toNat <
+    A.toNat then _ else _) = _
+  split_ifs <;> rfl
 
 /-! ## The errors -/
 
@@ -347,7 +352,12 @@ theorem lt_spec {E : List (BitVec 64)} (hE : p0TabOK E = true) (hE' : ddExpOK E 
       |val (ltRun (fsExp E) A S y r s).1 - (2 : ℝ) ^ X| ≤ 2 ^ p * ulp ((2 : ℝ) ^ X) := by
   unfold ltRun at h ⊢
   simp only at h ⊢
-  obtain ⟨ft, ht⟩ := Fs.fs_lt hA0 hA (Fs.ite_zero h)
+  by_cases hc : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (y * ltL S r s)) &&& 0x7fffffffffffffff#64).toNat <
+    A.toNat
+  swap
+  · rw [ite_eq_right hc] at h; exact absurd h (by decide)
+  rw [ite_eq_left hc]
+  obtain ⟨ft, ht⟩ := Fs.fs_lt hA0 hA hc
   rw [hAr] at ht
   obtain ⟨fl, el⟩ := ltL_spec hS hκ0 (hκ.trans (by norm_num)) (he.trans (by norm_num)) H
   clear h
