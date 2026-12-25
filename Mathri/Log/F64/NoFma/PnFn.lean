@@ -135,6 +135,7 @@ def lnFastN (P : LR64Words) (C : List (BitVec 64)) (Q : LRQ) (x : Binary64) : Bi
 /-- The fast path, on `x` on top of the context. -/
 def lnFastNIR (P : LR64Words) (C : List (BitVec 64)) (Q : LRQ) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- ix: [x]
+  .note (.rem "x = 2^kk * z, z near 1; iw = table index") <|
   .let_ "ix" (.bits64 (v# 0))
   -- u: [ix, x]
   (.let_ "u" (.iadd (v# 0) (.word wAdd9))
@@ -143,14 +144,16 @@ def lnFastNIR (P : LR64Words) (C : List (BitVec 64)) (Q : LRQ) {Γ : List Ty} : 
   -- iw: [kk, u, ix, x]
   (.let_ "iw" (.shr (v# 1) 43)
   -- w: [iw, kk, u, ix, x]
-  (.let_ "w" (.mul64 (.sub64 (.ofBits64 (.iadd (.isub (v# 3) (.shl (v# 1) 52)) (.word 0x4000000000000000#64)))
+  (.note (.rem "w = (z - C[iw])*R[iw], small, R = 1/C; q the polynomial in w after its first term") <|
+   .let_ "w" (.mul64 (.sub64 (.ofBits64 (.iadd (.isub (v# 3) (.shl (v# 1) 52)) (.word 0x4000000000000000#64)))
       (l64TabIR C (v# 0))) (l64TabIR P.R (v# 0)))
   -- w2: [w, iw, kk, u, ix, x]
   (.let_ "w2" (.mul64 (v# 0) (v# 0))
   -- q: [w2, w, iw, kk, u, ix, x]
   (.let_ "q" Q.qIR
   -- kf: [q, w2, w, iw, kk, u, ix, x]
-  (.let_ "kf" (.sub64 (.ofBits64 (.iadd (v# 4) (.word 0x4330000000000000#64))) (.f64 0x4330000000000400))
+  (.note (.rem "s = kf * log(2) + log(C[iw]) in the result's base; the result is s + c0*w + w^2*q") <|
+   .let_ "kf" (.sub64 (.ofBits64 (.iadd (v# 4) (.word 0x4330000000000000#64))) (.f64 0x4330000000000400))
   -- s: [kf, q, w2, w, iw, kk, u, ix, x]
   (.let_ "s" (.add64 (if P.wC = 0x3ff0000000000000 then v# 0 else .mul64 (v# 0) (.f64 P.wC))
       (l64TabIR P.T (v# 4)))
@@ -170,7 +173,8 @@ private theorem lnFastNIR_eval (P : LR64Words) (C : List (BitVec 64)) (Q : LRQ) 
 
 /-- The program, `g` its slow path, in line and without a hint, as `Mathri.Log.lnFn`. -/
 def lnFnN (P : LR64Words) (C : List (BitVec 64)) (Q : LRQ) (g : Fn1D) (name : String) : Fn1D :=
-  ⟨name, .ite (.ult (.isub (.bits64 (v# 0)) (.word wMinN)) (.word wNormW)) (lnFastNIR P C Q) g.body⟩
+  ⟨name, .note (.rem "Fast path on positive normal x; the general program on all other inputs") <|
+    .ite (.ult (.isub (.bits64 (v# 0)) (.word wMinN)) (.word wNormW)) (lnFastNIR P C Q) g.body⟩
 
 theorem lnFnN_run (P : LR64Words) (C : List (BitVec 64)) (Q : LRQ) (g : Fn1D) (name : String)
     (x : Binary64) : (lnFnN P C Q g name).run x = lq64G (lnFastN P C Q) g.run x := by

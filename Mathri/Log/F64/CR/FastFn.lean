@@ -122,7 +122,7 @@ theorem lfFrontIR_eval (P : LFWords) (pool : Nat → Binary32) {Γ : List Ty} {t
 def lfLnIR (P : LFWords) (g : Fn1D) (name : String) : Exp [.f64] .f64 :=
   lfFrontIR P
     -- s, t = v, a = lo on top: [lo, s, kf, v, …, x]
-    (.let_ "" (v# 3) (.let_ "" (v# 2) (.let_ "" (v# 1) (.let_ "" (v# 3)
+    (.let_ "v" (v# 3) (.let_ "s" (v# 2) (.let_ "t" (v# 1) (.let_ "a" (v# 3)
       (lfEndIR P (g.cold name (v# 16)) (.add64 (v# 3) (v# 1)))))))
 
 /-- The fast path in another base, on `x`. -/
@@ -130,7 +130,7 @@ def lfLgIR (P : LFWords) (g : Fn1D) (name : String) : Exp [.f64] .f64 :=
   lfFrontIR P
     -- [lo, s, kf, v, …, x]
     (.note (.rem "\nbase other than e: t + a = v times the slope c0h + c0l of the log at 1") <|
-     .let_ "" (v# 3) (.let_ "" (v# 2) (.let_ "t" (.mul64 (v# 1) (.f64 P.c0h))
+     .let_ "v" (v# 3) (.let_ "s" (v# 2) (.let_ "t" (.mul64 (v# 1) (.f64 P.c0h))
       (.let_ "a" (.add64 (.fma64 (v# 2) (.f64 P.c0h) (.neg64 (v# 0)))
           (.fma64 (v# 2) (.f64 P.c0l) (v# 3)))
         (lfEndIR P (g.cold name (v# 16)) (.add64 (v# 3) (v# 1)))))))

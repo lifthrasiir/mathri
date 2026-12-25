@@ -61,12 +61,15 @@ def mulAddIR {Γ : List Ty} (a b c : Exp Γ .f64) : Exp Γ .f64 := .add64 (.mul6
 
 /-- The kernel at `v`. -/
 def lkKerNIR (W : Words) {Γ : List Ty} (v : Exp Γ .f64) : Exp Γ .f64 :=
-  .let_ "" (.bits64 v)
-  (.let_ "" (.and (.trunc (.shr (v# 0) 43)) (.word 510#32))
-  (.let_ "" (mulAddIR
+  .note (.rem "v = 2^e * z, z in [1, 2): 2j picks the table row of z's top 8 fraction bits") <|
+  .let_ "iv" (.bits64 v)
+  (.let_ "ix" (.and (.trunc (.shr (v# 0) 43)) (.word 510#32))
+  (.note (.rem "w = z * P[j] - lambda, a small argument near 0; no FMA, so two roundings") <|
+   .let_ "w" (mulAddIR
       (.ofBits64 (.or (.and (v# 1) (.word 0x000fffffffffffff#64)) (.word 0x3ff0000000000000#64)))
       (.ofBits64 (.table "" W.tab (v# 0))) (.f64 W.nlam))
-    (.add64
+    (.note (.rem "result = (e*k + L[j]) + (w + w^2*(q0 + w*q1)); e is the biased exponent of v") <|
+     .add64
       (mulAddIR (.cvt64 (.shr (v# 2) 52)) (.f64 W.k) (.ofBits64 (.table "" W.tab (.or (v# 1) (.word 1#32)))))
       (mulAddIR (.mul64 (v# 0) (v# 0)) (mulAddIR (v# 0) (.f64 W.q1) (.f64 W.q0)) (v# 0)))))
 
@@ -79,8 +82,9 @@ theorem lkKerNIR_evalM (m : Mode) (W : Words) {Γ : List Ty} (v : Exp Γ .f64) (
 /-- The logarithm of base `W` without FMA, with the slow program `f`. -/
 def logFnN (W : Words) (f : Fn1) (slow name : String) : Fn1 where
   name := name
-  body := .let_ "" (.bits (v# 0))
-    (.ite (.expect lkPosIR true) (bracketIR (lkKerNIR W (.ext (v# 1))) lkHiIR (slowIR slow f (v# 3))) lkEndIR)
+  body := .let_ "ux" (.bits (v# 0))
+    (.note (.rem "fast path on positive finite x: kernel, then a rounding test") <|
+     .ite (.expect lkPosIR true) (bracketIR (lkKerNIR W (.ext (v# 1))) lkHiIR (slowIR slow f (v# 3))) lkEndIR)
 
 /-- **The program in the mode `m` is the model.** -/
 theorem logFnN_runM (m : Mode) (W : Words) (f : Fn1) (slow name : String) :
@@ -91,12 +95,12 @@ theorem logFnN_runM (m : Mode) (W : Words) (f : Fn1) (slow name : String) :
     (lkKerNIR_evalM m W _ _) rfl (slowIR_evalM m slow f _ _)
   have hp : lkPosIR.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons (wordF x) (.cons x .nil)) =
       lkPos x := rfl
-  have e : ∀ (t : Exp [.u32, .f32] .bool) (a b : Exp [.u32, .f32] .f32),
-      (Fn1.mk name (.let_ "" (.bits (v# 0)) (.ite (.expect t true) a b))).runM m x =
+  have e : ∀ (r : Note) (t : Exp [.u32, .f32] .bool) (a b : Exp [.u32, .f32] .f32),
+      (Fn1.mk name (.let_ "ux" (.bits (v# 0)) (.note r (.ite (.expect t true) a b)))).runM m x =
         if t.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons (wordF x) (.cons x .nil)) then
           a.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons (wordF x) (.cons x .nil))
         else b.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons (wordF x) (.cons x .nil)) :=
-    fun _ _ _ => rfl
+    fun _ _ _ _ => rfl
   rw [logFnN, e, hb, hp, lkEndIR_evalM]
   rfl
 

@@ -40,10 +40,11 @@ def lfFrontEIR (e : Bool) (P : LFWords) {Γ : List Ty} {t : Ty}
       .u64 :: .u64 :: .f64 :: Γ) t) : Exp (.f64 :: Γ) t :=
   lfFrontIR P
     -- [lo, s, kf, v, …, x]
-    (.let_ "lo" (v# 3) (.let_ "" (v# 2)
-      (if e then .let_ "" (v# 1) (.let_ "" (v# 3) body)
-      else .let_ "" (.mul64 (v# 1) (.f64 P.c0h))
-        (.let_ "" (.add64 (.fma64 (v# 2) (.f64 P.c0h) (.neg64 (v# 0))) (.fma64 (v# 2) (.f64 P.c0l) (v# 3)))
+    (.let_ "v" (v# 3) (.let_ "s" (v# 2)
+      (if e then .let_ "t" (v# 1) (.let_ "a" (v# 3) body)
+      else .note (.rem "\nbase other than e: t + a = v times the slope c0h + c0l of the log at 1") <|
+       .let_ "t" (.mul64 (v# 1) (.f64 P.c0h))
+        (.let_ "a" (.add64 (.fma64 (v# 2) (.f64 P.c0h) (.neg64 (v# 0))) (.fma64 (v# 2) (.f64 P.c0l) (v# 3)))
           body))))
 
 /-- `h`, `v2` and `l` bound around `body`, on `[a, t, s, v]`. -/
@@ -51,6 +52,7 @@ def lfHLIR (P : LFWords) {Γ : List Ty} {t : Ty}
     (body : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ) t) :
     Exp (.f64 :: .f64 :: .f64 :: .f64 :: Γ) t :=
   -- h: [a, t, s, v]
+  .note (.rem "\nh + l ~ log from s (table, exponent), t ~ v/ln b, a (low part), poly in v") <|
   .let_ "h" (.add64 (v# 2) (v# 1))
   -- v2: [h, a, t, s, v]
   (.let_ "v2" (.mul64 (v# 4) (v# 4))

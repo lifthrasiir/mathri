@@ -40,10 +40,12 @@ def lf64MainN (e : Bool) (P : LFWords) (N : LFWordsN) (x slow : Binary64) : Bina
 
 /-- The program, `g` its slow path, printed as the cold function `cold`. -/
 def lf64FnN (e : Bool) (P : LFWords) (N : LFWordsN) (g : Fn1D) (cold name : String) : Fn1D :=
-  ⟨name, .ite (.expect (.ult (.isub (.bits64 (v# 0)) (.word wMinN)) (.word wNormW)) true)
+  ⟨name, .note (.rem "Fast path on positive normal x; the slow function on all other inputs") <|
+    .ite (.expect (.ult (.isub (.bits64 (v# 0)) (.word wMinN)) (.word wNormW)) true)
     (lfCoreNIR e P N
       -- w: [l, v2, h, …]
-      (.let_ "w" (.add64 (.mul64 (v# 1) (.f64 N.cE)) (.mul64 (.ofBits64 (.and (.bits64 (v# 2))
+      (.note (.rem "Ziv's test: if h + (l - w) and h + (l + w) round apart, the slow path") <|
+       .let_ "w" (.add64 (.mul64 (v# 1) (.f64 N.cE)) (.mul64 (.ofBits64 (.and (.bits64 (v# 2))
           (.word 0x7fffffffffffffff#64))) (.f64 wP70)))
         (.ite (.expect (.lt64 (.add64 (v# 3) (.sub64 (v# 1) (v# 0)))
             (.add64 (v# 3) (.add64 (v# 1) (v# 0)))) false)

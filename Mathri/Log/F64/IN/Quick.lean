@@ -67,9 +67,10 @@ def lfInRest (g : Binary64 → Binary64 × Binary64) (x : Binary64) : Binary64 �
 
 /-- `lfInRest`, on `[x]`, `g` printed as the cold function `cold`. -/
 def lfInRestIR (g : Fn1DI) (cold : String) : Exp [.f64] (.tup [.f64, .f64]) :=
-  .let_ "" (.bits64 (v# 0))
+  .note (.rem "subnormal x: the slow function; else -inf at 0, +inf at +inf, NaN") <|
+  .let_ "ix" (.bits64 (v# 0))
     (.ite (.ult (.isub (v# 0) (.word 1#64)) (.word 0x7fefffffffffffff#64)) (g.cold cold (v# 1))
-      (.let_ "" (.ofBits64 (.ite (.ult (.and (v# 0) (.word 0x7fffffffffffffff#64)) (.word 1#64))
+      (.let_ "y" (.ofBits64 (.ite (.ult (.and (v# 0) (.word 0x7fffffffffffffff#64)) (.word 1#64))
           (.word 0xfff0000000000000#64)
           (.ite (.eq (v# 0) (.word 0x7ff0000000000000#64)) (.word 0x7ff0000000000000#64)
             (.word 0x7ff8000000000000#64))))
@@ -78,6 +79,7 @@ def lfInRestIR (g : Fn1DI) (cold : String) : Exp [.f64] (.tup [.f64, .f64]) :=
 /-- The ends from `[l, v2, h, …]`, with `slow` in the context `[hi, lo, w, l, v2, h, …]`. -/
 def lfInEndIR (P : LFWords) {Γ : List Ty} (slow : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ)
     (.tup [.f64, .f64])) : Exp (.f64 :: .f64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
+  .note (.rem "\nlo, hi = h + (l -+ w), w about half an ulp of h less the error of h + l") <|
   -- w: [l, v2, h, …]
   .let_ "w" (.fma64 (.neg64 (v# 1)) (.f64 P.cE) (nbrHalfIR wNbrLf (v# 2)))
   -- lo: [w, l, v2, h, …]
@@ -101,7 +103,8 @@ theorem lfInEndIR_eval (P : LFWords) {Γ : List Ty}
 
 /-- The program, `g` its slow path, printed as the cold function `cold`. -/
 def lfInQFn (e : Bool) (P : LFWords) (g : Fn1DI) (cold name : String) : Fn1DI :=
-  ⟨name, .ite (.expect (.ult (.isub (.bits64 (v# 0)) (.word wMinN)) (.word wNormW)) true)
+  ⟨name, .note (.rem "Fast path on positive normal x") <|
+    .ite (.expect (.ult (.isub (.bits64 (v# 0)) (.word wMinN)) (.word wNormW)) true)
     (lfCoreIR e P (lfInEndIR P (g.cold cold (v# 18)))) (lfInRestIR g cold)⟩
 
 /-- For the kernel, which would unfold `p` in an `rfl`. -/
@@ -343,10 +346,12 @@ def lfInEndsN (e : Bool) (P : LFWords) (N : LFWordsN) (x : Binary64) : Binary64 
 
 /-- The program without FMA, `g` its slow path, printed as the cold function `cold`. -/
 def lfInQFnN (e : Bool) (P : LFWords) (N : LFWordsN) (g : Fn1DI) (cold name : String) : Fn1DI :=
-  ⟨name, .ite (.expect (.ult (.isub (.bits64 (v# 0)) (.word wMinN)) (.word wNormW)) true)
+  ⟨name, .note (.rem "Fast path on positive normal x") <|
+    .ite (.expect (.ult (.isub (.bits64 (v# 0)) (.word wMinN)) (.word wNormW)) true)
     (lfCoreNIR e P N
       -- w: [l, v2, h, …]
-      (.let_ "w" (.sub64 (nbrHalfIR wNbrLf (v# 2)) (.mul64 (v# 1) (.f64 N.cE)))
+      (.note (.rem "\nlo, hi = h + (l -+ w), w about half an ulp of h less the error of h + l") <|
+       .let_ "w" (.sub64 (nbrHalfIR wNbrLf (v# 2)) (.mul64 (v# 1) (.f64 N.cE)))
       -- lo: [w, l, v2, h, …]
       (.let_ "lo" (.add64 (v# 3) (.sub64 (v# 1) (v# 0)))
       -- hi: [lo, w, l, v2, h, …]

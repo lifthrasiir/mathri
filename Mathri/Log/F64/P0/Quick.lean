@@ -35,7 +35,8 @@ noncomputable def lfP0F (e : Bool) (P : LFWords) (slow : Binary64 → Binary64) 
 /-- The program, `g` its slow path on the positive subnormal inputs, printed as the cold function
 `cold`. -/
 def lfP0Fn (e : Bool) (P : LFWords) (g : Fn1D) (cold name : String) : Fn1D :=
-  ⟨name, .ite (.expect (.ult (.isub (.bits64 (v# 0)) (.word wMinN)) (.word wNormW)) true)
+  ⟨name, .note (.rem "Fast path on positive normal x") <|
+    .ite (.expect (.ult (.isub (.bits64 (v# 0)) (.word wMinN)) (.word wNormW)) true)
     (lfCoreIR e P (.add64 (v# 2) (v# 0))) (l64ShellIR (g.cold cold (v# 1)))⟩
 
 theorem lfP0Fn_run (e : Bool) (P : LFWords) (g : Fn1D) (cold name : String) (x : Binary64) :
@@ -140,7 +141,8 @@ theorem lfP0Fn_log {P : LFWords} (hP : LFAll P 1) (hW : LFWidth P 1) (h1 : lfOne
 
 /-- The program on the kernel without FMA. -/
 def lfP0FnN (e : Bool) (P : LFWords) (N : LFWordsN) (g : Fn1D) (cold name : String) : Fn1D :=
-  ⟨name, .ite (.expect (.ult (.isub (.bits64 (v# 0)) (.word wMinN)) (.word wNormW)) true)
+  ⟨name, .note (.rem "Fast path on positive normal x") <|
+    .ite (.expect (.ult (.isub (.bits64 (v# 0)) (.word wMinN)) (.word wNormW)) true)
     (lfCoreNIR e P N (.add64 (v# 2) (v# 0))) (l64ShellIR (g.cold cold (v# 1)))⟩
 
 theorem lfP0FnN_run (e : Bool) (P : LFWords) (N : LFWordsN) (g : Fn1D) (cold name : String)

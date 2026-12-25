@@ -52,6 +52,7 @@ def lfCoreNIR (e : Bool) (P : LFWords) (N : LFWordsN) {Γ : List Ty} {t : Ty}
     (body : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 ::
       .f64 :: .u64 :: .u64 :: .u64 :: .u64 :: .f64 :: Γ) t) : Exp (.f64 :: Γ) t :=
   -- ix: [x]
+  .note (.rem "x = 2^kk * z, z near 1; iw = table index; zh = the high 26 bits of z") <|
   .let_ "ix" (.bits64 (v# 0))
   -- u: [ix, x]
   (.let_ "u" (.iadd (v# 0) (.word wAdd))
@@ -66,12 +67,14 @@ def lfCoreNIR (e : Bool) (P : LFWords) (N : LFWordsN) {Γ : List Ty} {t : Ty}
   -- r: [zh, z, iw, kk, u, ix, x]
   (.let_ "r" (l64TabIR P.R (v# 2))
   -- kf: [r, zh, z, iw, kk, u, ix, x]
-  (.let_ "kf" (.sub64 (.ofBits64 (.iadd (v# 4) (.word 0x4330000000000000#64))) (.f64 0x4330000000000000))
+  (.note (.rem "\ns + lo = kk * log(2) - log(R[iw]), from the tables, in the result's base") <|
+   .let_ "kf" (.sub64 (.ofBits64 (.iadd (v# 4) (.word 0x4330000000000000#64))) (.f64 0x4330000000000000))
   -- lo: [kf, r, zh, z, iw, kk, u, ix, x]
   (.let_ "lo" (if P.wCL = 0 then l64TabIR P.Ll (v# 4)
     else .add64 (.mul64 (v# 0) (.f64 P.wCL)) (l64TabIR P.Ll (v# 4)))
   -- v: [lo, kf, r, zh, z, iw, kk, u, ix, x]
-  (.let_ "v" (.add64 (.add64 (.mul64 (v# 3) (v# 2)) (.f64 wMOne64)) (.mul64 (.sub64 (v# 4) (v# 3)) (v# 2)))
+  (.note (.rem "v = z*R[iw] - 1, small: exact by the split of z") <|
+   .let_ "v" (.add64 (.add64 (.mul64 (v# 3) (v# 2)) (.f64 wMOne64)) (.mul64 (.sub64 (v# 4) (v# 3)) (v# 2)))
   -- s: [v, lo, kf, r, zh, z, iw, kk, u, ix, x]
   (.let_ "s" (.add64 (if P.wCH = 0x3ff0000000000000 then v# 2 else .mul64 (v# 2) (.f64 P.wCH))
     (l64TabIR P.Lh (v# 6)))
@@ -82,7 +85,8 @@ def lfCoreNIR (e : Bool) (P : LFWords) (N : LFWordsN) {Γ : List Ty} {t : Ty}
     else .add64 (.mul64 (.sub64 (v# 2) (hi27IR (v# 2))) (.f64 N.c0h))
       (.add64 (.mul64 (v# 2) (.f64 N.c0l)) (v# 3)))
   -- h: [a, t, s, v, lo, …]
-  (.let_ "h" (.add64 (v# 2) (v# 1))
+  (.note (.rem "\nh + l ~ log from s (table, exponent), t ~ v/ln b, a (low part), poly in v") <|
+   .let_ "h" (.add64 (v# 2) (v# 1))
   -- v2: [h, a, t, s, v, lo, …]
   (.let_ "v2" (.mul64 (v# 4) (v# 4))
   -- l: [v2, h, a, t, s, v, lo, …]

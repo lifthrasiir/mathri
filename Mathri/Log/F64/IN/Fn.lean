@@ -74,7 +74,7 @@ def lnInMainIR (nf : Bool) (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 ::
       (.ite (.ult (v# 2) (.word wMinN)) (.word 0x8000000000000000#64) (.word 0#64)))
   -- [w, x', a, ux, x]
     (if nf then
-    (.let_ "" (v# 2) (.let_ "" (v# 2) (.unpack (names := ["h", "l"]) (l64dKerIR W)
+    (.let_ "a" (v# 2) (.let_ "xp" (v# 2) (.unpack (names := ["h", "l"]) (l64dKerIR W)
     -- [l, h, x', a, w, x', a, ux, x]
     (.note (.rem "\n(h + l) * ln 2 without FMA: rh = h1*LHa is exact for the head h1 of h") <|
      .let_ "h1" (hiIR (v# 1) 27)
@@ -95,9 +95,9 @@ def lnInMainIR (nf : Bool) (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 ::
             (.f64 Mathri.Exp2.wE62))
           (.ofBits64 (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))))
         (.tcons (v# 1) (.tcons (.bits64 (v# 0)) .tnil))
-        (withBitsIR (.let_ "" (v# 9) (acc _))))))))))))
+        (withBitsIR (.let_ "w" (v# 9) (acc _))))))))))))
     else
-    (.let_ "" (v# 2) (.let_ "" (v# 2) (.unpack (names := ["h", "l"]) (l64KerIR W)
+    (.let_ "a" (v# 2) (.let_ "xp" (v# 2) (.unpack (names := ["h", "l"]) (l64KerIR W)
     -- [l, h, x', a, w, x', a, ux, x]
     (.note (.rem "\nln x = (h + l) * ln 2: rh + t = h*(LH + LL), lp adds l*LH") <|
      .let_ "rh" (.mul64 (v# 1) (.f64 wLnH))
@@ -116,7 +116,7 @@ def lnInMainIR (nf : Bool) (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 ::
             (.f64 Mathri.Exp2.wE62))
           (.ofBits64 (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))))
         (.tcons (v# 1) (.tcons (.bits64 (v# 0)) .tnil))
-        (withBitsIR (.let_ "" (v# 9) (acc _))))))))))))))))
+        (withBitsIR (.let_ "w" (v# 9) (acc _))))))))))))))))
 
 private theorem lnInMainIR_eval (nf : Bool) (W : L64Words) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
     {accF : BitVec 64 → Binary64} (hacc : AccIR64 acc accF) (x : Binary64) :

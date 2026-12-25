@@ -177,6 +177,7 @@ abbrev lnF (P : LR64Words) (Q : LRQ) (slow : Binary64 → Binary64) : Binary64 �
 /-- The fast path, on `x` on top of the context. -/
 def lnFastIR (P : LR64Words) (Q : LRQ) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- ix: [x]
+  .note (.rem "x = 2^kk * z, z near 1; iw = table index") <|
   .let_ "ix" (.bits64 (v# 0))
   -- u: [ix, x]
   (.let_ "u" (.iadd (v# 0) (.word wAdd9))
@@ -185,14 +186,16 @@ def lnFastIR (P : LR64Words) (Q : LRQ) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- iw: [kk, u, ix, x]
   (.let_ "iw" (.shr (v# 1) 43)
   -- w: [iw, kk, u, ix, x]
-  (.let_ "w" (.fma64 (.ofBits64 (.iadd (.isub (v# 3) (.shl (v# 1) 52)) (.word 0x4000000000000000#64)))
+  (.note (.rem "w = z*R[iw] - 1, small; q the polynomial in w after its first term") <|
+   .let_ "w" (.fma64 (.ofBits64 (.iadd (.isub (v# 3) (.shl (v# 1) 52)) (.word 0x4000000000000000#64)))
       (l64TabIR P.R (v# 0)) (.f64 wMOne64))
   -- w2: [w, iw, kk, u, ix, x]
   (.let_ "w2" (.mul64 (v# 0) (v# 0))
   -- q: [w2, w, iw, kk, u, ix, x]
   (.let_ "q" Q.qIR
   -- s: [q, w2, w, iw, kk, u, ix, x]
-  (.let_ "s" (.fma64 (.sub64 (.ofBits64 (.iadd (v# 4) (.word 0x4330000000000000#64)))
+  (.note (.rem "s = kk * log(2) - log(R[iw]) in the result's base; the result is s + c0*w + w^2*q") <|
+   .let_ "s" (.fma64 (.sub64 (.ofBits64 (.iadd (v# 4) (.word 0x4330000000000000#64)))
       (.f64 0x4330000000000400)) (.f64 P.wC) (l64TabIR P.T (v# 3)))
   -- [s, q, w2, w, iw, kk, u, ix, x]
   (.fma64 (v# 2) (v# 1)
@@ -212,7 +215,8 @@ theorem lnFastIR_eval (P : LR64Words) (Q : LRQ) (pool : Nat → Binary32) {Γ : 
 keeps the constants' loads ahead of it instead of folding them into the arithmetic (10% of the
 throughput). -/
 def lnFn (P : LR64Words) (Q : LRQ) (g : Fn1D) (name : String) : Fn1D :=
-  ⟨name, .ite (.ult (.isub (.bits64 (v# 0)) (.word wMinN)) (.word wNormW)) (lnFastIR P Q) g.body⟩
+  ⟨name, .note (.rem "Fast path on positive normal x; the general program on all other inputs") <|
+    .ite (.ult (.isub (.bits64 (v# 0)) (.word wMinN)) (.word wNormW)) (lnFastIR P Q) g.body⟩
 
 theorem lnFn_run (P : LR64Words) (Q : LRQ) (g : Fn1D) (name : String) (x : Binary64) :
     (lnFn P Q g name).run x = lnF P Q g.run x := by

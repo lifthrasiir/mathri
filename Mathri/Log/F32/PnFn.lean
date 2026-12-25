@@ -229,6 +229,7 @@ def ltMAIR (nf : Bool) {Γ : List Ty} (a b c : Exp Γ .f32) : Exp Γ .f32 :=
 /-- The fast path, on `x` on top of the context. -/
 def ltFastIR (nf : Bool) (P : LTWords) {Γ : List Ty} : Exp (.f32 :: Γ) .f32 :=
   -- ix: [x]
+  .note (.rem "x = 2^kk * z, z near 1, zw its word; iw = table index") <|
   .let_ "ix" (.bits (v# 0))
   -- u: [ix, x]
   (.let_ "u" (.iadd (v# 0) (.word wAddT))
@@ -239,14 +240,16 @@ def ltFastIR (nf : Bool) (P : LTWords) {Γ : List Ty} : Exp (.f32 :: Γ) .f32 :=
   -- zw: [iw, kk, u, ix, x]
   (.let_ "zw" (.iadd (.isub (v# 3) (.shl (v# 1) 23)) (.word 0x40000000#32))
   -- w: [zw, iw, kk, u, ix, x]
-  (.let_ "w" (if nf then .mul (.sub (.ofBits (v# 0))
+  (.note (.rem "w ~ z*R[iw] - 1, small") <|
+   .let_ "w" (if nf then .mul (.sub (.ofBits (v# 0))
         (.ofBits (.and (.iadd (v# 0) (.word 0x4000#32)) (.word 0xffff8000#32))))
       (.ofBits (.table "" P.R (v# 1)))
     else .fma (.ofBits (v# 0)) (.ofBits (.table "" P.R (v# 1))) (.f32 wMOne32))
   -- w2: [w, zw, iw, kk, u, ix, x]
   (.let_ "w2" (.mul (v# 0) (v# 0))
   -- s: [w2, w, zw, iw, kk, u, ix, x]
-  (.let_ "s" (ltMAIR nf (.sub (.ofBits (.iadd (v# 4) (.word 0x4b000000#32))) (.f32 0x4b000080)) (.f32 P.wC)
+  (.note (.rem "s = kk * log(2) - log(R[iw]) in the result's base; the result is s + c0*w + c1*w^2") <|
+   .let_ "s" (ltMAIR nf (.sub (.ofBits (.iadd (v# 4) (.word 0x4b000000#32))) (.f32 0x4b000080)) (.f32 P.wC)
       (.ofBits (.table "" P.T (v# 3))))
   -- [s, w2, w, zw, iw, kk, u, ix, x]
   (ltMAIR nf (v# 1) (.f32 P.c1)
@@ -261,7 +264,8 @@ private theorem ltFastIR_eval (nf : Bool) (P : LTWords) {Γ : List Ty} (x : Bina
 
 /-- The program, `g` its slow path. -/
 def ltFn (nf : Bool) (P : LTWords) (g : Fn1) (name : String) : Fn1 :=
-  ⟨name, .ite (.ult (.isub (.bits (v# 0)) (.word wMinN32)) (.word wNormW32)) (ltFastIR nf P) g.body⟩
+  ⟨name, .note (.rem "Fast path on positive normal x; the general program on all other inputs") <|
+    .ite (.ult (.isub (.bits (v# 0)) (.word wMinN32)) (.word wNormW32)) (ltFastIR nf P) g.body⟩
 
 theorem ltFn_run (nf : Bool) (P : LTWords) (g : Fn1) (name : String) (x : Binary32) :
     (ltFn nf P g name).run x = ltF nf P g.run x := by
