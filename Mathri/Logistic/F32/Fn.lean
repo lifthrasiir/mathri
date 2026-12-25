@@ -208,7 +208,7 @@ def ltIR (L : Fn1D) (X : List (Nat × Nat)) (H : ExHash) {t : Ty}
           (.let_ "n" (.neg64 (v# 0)) (.ite (.lt64 (v# 3) (.f64 wHalf)) (v# 0) (v# 1))))
         out))
   (.ite (.eq (.and (v# 0) (.word 0x7fffffff#32)) (.word 0#32)) (.flag .divByZero (v# 2) (c 0xff800000#32))
-  (.ite (.eq (v# 0) (.word 0x3f800000#32)) (.flag .divByZero (v# 2) (c 0x7f800000#32))
+  (.ite (.eq (v# 0) (.word 0x3f800000#32)) (.flag .divByZero (.f32 0) (c 0x7f800000#32))
   (.ite (.ult (.word 0x7f800000#32) (.and (v# 0) (.word 0x7fffffff#32))) (c 0x7fc00000#32)
     (.flag .invalid (v# 2) (c 0x7fc00000#32)))))))
 

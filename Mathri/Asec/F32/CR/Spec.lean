@@ -21,12 +21,23 @@ open FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange Mathri.F64
 open Mathri.TMD (AsecCell)
 open Mathri.Sech (zOf cell_rn word_fin word_nan word_lo32 ax_eq fw range_word)
 
+/-- The program, but for NaN. -/
+private theorem crF_num (X : List (ℕ × ℕ)) (g : Binary64 → Binary64) (x : Binary32)
+    (h : ExecFloat.Binary.toNatBits x % 2 ^ 31 ≤ 0x7f800000) :
+    asecCRF X g x =
+      rndF (zOf X (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (g (extF x))) := by
+  unfold asecCRF
+  dsimp only
+  rw [word_lo32, ite_eq_right (by exact not_lt.2 h)]
+  rfl
+
 /-- Off the searched range the program rounds the kernel. -/
 private theorem crF_off {X near : List (ℕ × ℕ)} (ok : AsecOK X near) (g : Binary64 → Binary64)
     (x : Binary32) (h : ExecFloat.Binary.toNatBits x % 2 ^ 31 ≤ 0x3f800000 ∨
-      0x4c800000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31) :
+      0x4c800000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31)
+    (h' : ExecFloat.Binary.toNatBits x % 2 ^ 31 ≤ 0x7f800000) :
     asecCRF X g x = rndF (g (extF x)) := by
-  unfold asecCRF; rw [zOf_off ok x h]; rfl
+  rw [crF_num X g x h', zOf_off ok x h]
 
 /-- The word of a finite `|x| < 1`. -/
 private theorem word_lt_one {x : Binary32} (hx : F32.Fin32 x) (h : |F32.val x| < 1) :
@@ -38,13 +49,19 @@ private theorem word_lt_one {x : Binary32} (hx : F32.Fin32 x) (h : |F32.val x| <
 theorem asecCR_spec {X near : List (ℕ × ℕ)} (ok : AsecOK X near) (hax : AsecCell near)
     {g : Binary64 → Binary64} (hg : AsecSpec64 g 0) : AsecSpec32CR (asecCRF X g) := by
   obtain ⟨-, e1, e2, e3, e4, e5⟩ := asecf_ok (by norm_num) hg
-  refine ⟨fun x hx h1 hne => cell_rn (asec_cell ok hax hg hx h1 hne).1, ?_, ?_, ?_,
+  refine ⟨fun x hx h1 hne => ?_, ?_, ?_, ?_,
     fun x hx h => ?_, fun x hx => ?_⟩
-  · rw [crF_off ok g _ (by decide)]; exact e1
-  · rw [crF_off ok g _ (by decide)]; exact e2
-  · rw [crF_off ok g _ (by decide)]; exact e3
-  · rw [crF_off ok g x (.inl (word_lt_one hx h).le)]; exact e4 x hx h
-  · rw [crF_off ok g x (.inr (by have := word_nan hx; omega))]; exact e5 x hx
+  · rw [crF_num X g x (word_fin hx).le]; exact cell_rn (asec_cell ok hax hg hx h1 hne).1
+  · rw [crF_off ok g _ (by decide) (by decide)]; exact e1
+  · rw [crF_off ok g _ (by decide) (by decide)]; exact e2
+  · rw [crF_off ok g _ (by decide) (by decide)]; exact e3
+  · have hw := word_lt_one hx h
+    rw [crF_off ok g x (.inl hw.le) (by omega)]; exact e4 x hx h
+  · have hw := word_nan hx
+    unfold asecCRF
+    dsimp only
+    rw [word_lo32, ite_eq_left (by exact hw)]
+    decide
 
 theorem asecIn_spec {X near : List (ℕ × ℕ)} (ok : AsecOK X near) (hax : AsecCell near)
     {g : Binary64 → Binary64} (hg : AsecSpec64 g 0) :

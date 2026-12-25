@@ -3,10 +3,11 @@
 
     ux = bits(x)
     y = the binary64 listed for ux (docs/asec.md), else g((double)x)
-    asecf_cr:  rnd(y)
+    asecf_cr:  rnd(y), but NaN for NaN
     asecf_in:  the ends of y, but [+0, +0] at 1, constants at ±∞ and NaN for |x| < 1 and NaN
 
-The binary64 program gives the special inputs of `_cr` itself.
+The binary64 program gives the other special inputs of `_cr` itself; its comparisons would raise
+invalid for a quiet NaN.
 -/
 module
 
@@ -33,7 +34,9 @@ theorem kerIR32_eval (nm : String) (g : Fn1D) (ux : BitVec 32) (x : Binary32) :
 
 /-- The MathriIR of `mathri_asecf_cr`. -/
 def asecCRIR (X : List (Nat × Nat)) (H : ExHash) (k : Exp [.u32, .f32] .f64) : Exp [.f32] .f32 :=
-  .let_ "" (.bits (v# 0)) (cpExcIR H X (.rnd k))
+  .let_ "" (.bits (v# 0))
+  (.ite (.expect (.ult (.word 0x7f800000#32) (.and (v# 0) (.word 0x7fffffff#32))) false)
+    (.ofBits (.word 0x7fc00000#32)) (cpExcIR H X (.rnd k)))
 
 /-- The MathriIR of `mathri_asecf_in`. -/
 def asecInIR (X : List (Nat × Nat)) (H : ExHash) (k : Exp [.u32, .f32] .f64) :
@@ -50,7 +53,9 @@ def asecInIR (X : List (Nat × Nat)) (H : ExHash) (k : Exp [.u32, .f32] .f64) :
 
 /-- The model of `asecCRIR` around `g`. -/
 def asecCRF (X : List (Nat × Nat)) (g : Binary64 → Binary64) (x : Binary32) : Binary32 :=
-  rndM .nearest (zOf X (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (g (extF x)))
+  let ux := BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)
+  if (0x7f800000#32).toNat < (ux &&& 0x7fffffff#32).toNat then fw 0x7fc00000#32
+  else rndM .nearest (zOf X ux (g (extF x)))
 
 /-- The model of `asecInIR`. -/
 def asecInF (X : List (Nat × Nat)) (g : Binary64 → Binary64) (x : Binary32) : Ends32 :=
@@ -74,7 +79,7 @@ theorem asecCR_run : (Fn1.mk name (asecCRIR X H (kerIR32 nm g.body))).run x =
   unfold Fn1.runM asecCRIR asecCRF
   dsimp only
   rw [← cpExc_zOf]
-  simp only [Exp.evalM, Env.get, cpExcIR_evalM _ hok, kerIR32_eval]
+  simp only [Exp.evalM, Env.get, decide_eq_true_eq, cpExcIR_evalM _ hok, kerIR32_eval]
   rfl
 
 theorem asecIn_run : (Fn1I.mk name (asecInIR X H (kerIR32 nm g.body))).run x =
