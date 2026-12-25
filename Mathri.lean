@@ -2810,6 +2810,8 @@ public import Mathri.Log1p.F32.CR.TMD
 public import Mathri.Log1p.F32.CR.Tiny
 public import Mathri.Log1p.F32.IN.Fn
 public import Mathri.Log1p.F32.IN.Gen
+public import Mathri.Log1p.F32.IN.Inst
+public import Mathri.Log1p.F32.IN.LK
 public import Mathri.Log1p.F32.IN.Spec
 public import Mathri.Log1p.F32.FastRed
 public import Mathri.Log1p.F32.P0.Fn
@@ -2927,6 +2929,7 @@ public import Mathri.Log2p1.F32.Corr
 public import Mathri.Log2p1.F32.Fn
 public import Mathri.Log2p1.F32.IN.Fn
 public import Mathri.Log2p1.F32.IN.Gen
+public import Mathri.Log2p1.F32.IN.Inst
 public import Mathri.Log2p1.F32.IN.Spec
 public import Mathri.Log2p1.F32.Main
 public import Mathri.Log2p1.F32.Ops
@@ -2999,6 +3002,7 @@ public import Mathri.Log10p1.F32.Fn
 public import Mathri.Log10p1.F32.FnPos
 public import Mathri.Log10p1.F32.IN.Fn
 public import Mathri.Log10p1.F32.IN.Gen
+public import Mathri.Log10p1.F32.IN.Inst
 public import Mathri.Log10p1.F32.IN.Spec
 public import Mathri.Log10p1.F32.Inst
 public import Mathri.Log10p1.F32.KerMain
