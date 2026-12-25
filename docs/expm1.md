@@ -26,7 +26,7 @@ On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency
 
 In an earlier scratch run in round-to-nearest, CORE-MATH's `cr_expm1` took 60.6 / 14.9 where `mathri_expm1_cr` took 76.1 / 24.5 (88.0 / 26.5).
 
-Every cell of a Mathri program, with FMA and without, in round-to-nearest and in the directed modes (which `cr` takes from `in`), was measured on the programs before the [fast paths](#the-fast-paths) below: to be measured again. So were the cells of `expm1`, `exp2m1` and `exp10m1` in the README, and there the `_p0` and `_in` cells of `expm1f`, `exp2m1f` and `exp10m1f`.
+Every cell of a Mathri program, with FMA and without, in round-to-nearest and in the directed modes (which `cr` takes from `in`), was measured on the programs before the [fast paths](#the-fast-paths) below: to be measured again. So were the cells of `expm1`, `exp2m1` and `exp10m1` in the README, and there the `_p0` and `_in` cells of `expm1f`, `exp2m1f` and `exp10m1f`. The pages of the other five functions list theirs under their timings. When the M4 is measured, the scalar `p0` of `expm1`, `expm1f`, `exp2m1f` and `exp10m1f` should be compared with `cr`: where `cr` is faster, the `p0` rung of `ladder` (`Mathri.Registry`) can run it.
 
 ## Programs
 
