@@ -3086,6 +3086,7 @@ public import Mathri.Log1p.F64.IN.Gen
 public import Mathri.Log1p.F64.NoFma.End
 public import Mathri.Log1p.F64.NoFma.Fn
 public import Mathri.Log1p.F64.NoFma.Front
+public import Mathri.Log1p.F64.NoFma.HL
 public import Mathri.Log1p.F64.NoFma.Lg
 public import Mathri.Log1p.F64.NoFma.Mid
 public import Mathri.Log1p.F64.NoFma.Spec
