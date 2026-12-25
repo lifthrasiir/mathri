@@ -50,8 +50,8 @@ The programs with FMA beside those before them, in round-to-nearest, **nanosecon
 |---|---|---|---|---|
 | `_p0`, before | 16.4 / 4.79 | 28.9 / 6.57 | 31.7 / 3.81 | 54.1 / 3.47 |
 | `_p0` | 15.4 / 3.05 | 14.7 / 1.79 | 14.9 / 1.08 | 20.0 / 0.83 |
-| `_p28`, before | 16.0 / 3.73 | 16.9 / 2.56 | 17.8 / 1.32 | 23.9 / 1.16 |
-| `_p27` | 15.4 / 3.18 | 14.7 / 1.64 | 15.5 / 0.93 | 19.3 / 0.67 |
+| `_p28`, before | 16.9 / 3.88 | 17.7 / 2.67 | 18.9 / 1.39 | 25.8 / 1.23 |
+| `_p27` | 15.6 / 3.22 | 15.3 / 1.64 | 16.6 / 0.94 | 20.4 / 0.70 |
 | `_in`, before | 37.0 / 18.40 | 41.8 / 12.78 | 44.0 / 7.99 | 76.9 / 7.09 |
 | `_in` | 17.0 / 7.07 | 18.4 / 4.31 | 20.6 / 2.59 | 29.1 / 2.11 |
 
@@ -103,6 +103,8 @@ Within 2<sup>27</sup> ulp, with FMA: one division, one polynomial and no table (
     a ≤ 1:  z = a,     C = 0
     a > 1:  z = -1/a,  C = 1/2
     fma(z, F(z²), C)
+
+`-1/a` is computed for every `a` and then chosen or not, so the division does not wait for the comparison. `_p0` in scalar code is as fast on the inputs of the tables but not where `a` is as often below its table as on it: there its branch is mispredicted, and `_p27` has none.
 
 `F` is the polynomial of `atan_p27` with `1/π` in the coefficients, written by [`tools/gen_asinpi64_poly.py`](../tools/gen_asinpi64_poly.py) (`foldK_ok`, no axiom). The `_p4`, `_p13` and `_p28` with FMA before it, `atan`'s cores times `RN(1/π)` (`Mathri/Atanpi/F64/PnFn.lean`, `PnMul.lean`, `tools/gen_atanpi64_pn.py`), are work versions: `_p0` is faster than the first two in every cell.
 
