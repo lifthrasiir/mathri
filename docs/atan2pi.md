@@ -30,17 +30,15 @@ On an Apple M4, `|x|, |y| ≤ 1`, measured as in [timings.md](timings.md) with t
 | `mathri_atan2pi_in_x4` | 257 / 46.2<br>(256 / 47.5) | 341 / 84.5<br>(342 / 86.3) | 340 / 84.4<br>(344 / 86.3) | 340 / 84.4<br>(342 / 86.3) |
 | `mathri_atan2pi_in_x8` | 357 / 43.0<br>(354 / 42.6) | 468 / 58.5<br>(460 / 57.4) | 472 / 58.5<br>(458 / 57.5) | 469 / 58.5<br>(460 / 57.4) |
 
-**To be measured again on the M4**: with FMA, the rows of `_p0`, `_p4`, of `_in` and of `_cr` in the directed modes, scalar and SPMD, are of the programs before [the present ones](#programs), and `mathri_atan2pi_p13` runs `_p6` now, which has not been measured there. Without FMA every row is of the programs before.
+**To be measured again on the M4**: with FMA, the rows of `_p0`, `_p4`, of `_in` and of `_cr`, scalar and SPMD, are of the programs before [the present ones](#programs), and `mathri_atan2pi_p13` runs `_p6` now, which has not been measured there. Without FMA every row is of the programs before.
 
 ### On a cloud x86 machine
 
-The present scalar `_cr` with FMA beside the program before it, in round-to-nearest, **nanoseconds** (not cycles), latency / throughput. These are of a shared virtual machine (Intel Xeon at 2.3 GHz, no cycle counter), not of the M4: compare them with each other only. `tools/bench_table.sh` with its inputs, Clang 18.1, `-O3 -march=native`, the minimum of five runs, which on this machine differ by up to 2.2 times.
+The first two-stage scalar `_cr` with FMA (the present one is as fast, below) beside the program before it, in round-to-nearest, **nanoseconds** (not cycles), latency / throughput. These are of a shared virtual machine (Intel Xeon at 2.3 GHz, no cycle counter), not of the M4: compare them with each other only. `tools/bench_table.sh` with its inputs, Clang 18.1, `-O3 -march=native`, the minimum of five runs, which on this machine differ by up to 2.2 times.
 
 | Function | CORE-MATH | `_cr`, before | `_cr` |
 |---|---|---|---|
 | `atan2pi` | 40.8 / 28.8 | 44.9 / 25.9 | 25.1 / 13.1 |
-
-The SPMD versions of `_cr` with FMA run the program before, at its speed.
 
 On x86-64 with AVX-512 (Xeon at 2.1 GHz, clang 18, `-O3 -march=native`; ticks of the 2.1 GHz time-stamp counter, latency/throughput, the public names), the programs before → the present ones, for `|x|, |y| ≤ 1`:
 
@@ -51,7 +49,7 @@ On x86-64 with AVX-512 (Xeon at 2.1 GHz, clang 18, `-O3 -march=native`; ticks of
 | `_p6` | 57.9/21.7 → 35.1/9.7 | 63.3/13.8 → 42.0/7.9 | 63.2/7.2 → 50.9/4.2 | 75.4/5.0 → 62.1/3.0 |
 | `_p13` | 51.8/18.5 → 35.1/9.7 | 57.5/12.8 → 42.0/7.9 | 57.5/6.6 → 50.9/4.2 | 71.3/4.6 → 62.1/3.0 |
 | `_in` | 105.1/61.9 → 63.6/37.0 | 123.7/43.4 → 87.3/30.7 | 145.7/27.9 → 131.7/23.5 | 240.6/23.3 → 206.1/20.8 |
-| `_cr` | 52.2/24.6 → 52.5/24.4 | 111.1/35.4 → 113.9/36.2 | 127.6/21.9 → 126.8/21.7 | 206.2/19.0 → 206.1/19.1 |
+| `_cr` | 58.8/27.3 → 58.3/28.0 | 120.6/38.6 → 76.3/22.9 | 138.6/23.8 → 106.3/16.7 | 232.5/22.2 → 160.2/14.7 |
 | `_cr` in RD | 109.3/76.6 → 67.4/61.8 | 124.6/47.4 → 94.1/36.2 | 149.5/29.3 → 138.5/26.6 | 265.1/24.1 → 254.5/24.1 |
 
 Without FMA, on the same machine with `-O3 -march=x86-64-v2`, before → present:
@@ -62,8 +60,8 @@ Without FMA, on the same machine with `-O3 -march=x86-64-v2`, before → present
 | `_p4` | 89.4/44.2 → 45.8/12.9 | 113.2/40.7 → 57.3/13.0 |
 | `_p6` | 92.0/45.4 → 44.2/12.1 | 113.3/40.1 → 53.7/12.2 |
 | `_p13` | 91.9/45.3 → 43.2/11.8 | 113.2/40.5 → 53.6/12.3 |
-| `_cr` | 112.7/62.6 → 65.6/37.0 | 141.9/51.4 → 80.3/30.0 |
-| `_in` | 126.3/75.6 → 76.9/49.4 | 155.3/61.2 → 107.5/42.6 |
+| `_cr` | 109.2/63.1 → 68.5/38.4 | 135.5/49.8 → 86.1/31.7 |
+| `_in` | 126.3/75.9 → 76.1/46.8 | 155.6/62.2 → 102.3/38.9 |
 
 ## Programs
 
@@ -114,7 +112,7 @@ The far quotients of the present `_p4` and `_p6`, and a work version. Within 2<s
 
 `atan2`'s output then rounds `N₂`, or returns the word `0` near a midpoint, and the function fails (`Mathri.IR.Exp.fail`).
 
-**The two-stage program**, with FMA in scalar code and without FMA in scalar and SPMD code (`Mathri.Atanpi.F64.CR.Atan2ZGen.cr`, `crNoFma`), runs the first stage of `mathri_atan2_cr` ([atan2.md](atan2.md#the-two-stage-program)) before these: the same table index and reduction, on rows and coefficients over `π`, with the constants `±1/2`, `±1` and one product of the quotient by `1/π`, as in `atanpi_cr`. Its error bound, the constant of the test and the share of the pairs that fail it are `atan2`'s (`Mathri/Atanpi/F64/CR/Atan2ZKerF.lean`).
+**The two-stage program**, scalar and SPMD, with FMA and without (`Mathri.Atanpi.F64.CR.Atan2ZGen.cr`, `crV`, `crNoFma`), runs the first stage of `mathri_atan2_cr` ([atan2.md](atan2.md#the-two-stage-program)) before these: the same table index and reduction, on rows and coefficients over `π`, with the constants `±1/2`, `±1` and one product of the quotient by `1/π`, as in `atanpi_cr`. Its error bound, the constant of the test and the share of the pairs that fail it are `atan2`'s (`Mathri/Atanpi/F64/CR/Atan2ZKerF.lean`).
 
 **The tiny branch** (`x > 0`, `|y| ≤ |x|`, `Q ≤ 2^-55`) cannot round `RN(a/b)/π` as `atan2` rounds `RN(a/b)`: `Q/π` is not a quotient of binary64. It is that of the former `_p0`, on integers, and where its 64 bits do not decide the rounding the cold `atan2pi_tiny(a, b)`, a straight-line program on 64-bit words (`Mathri/Atanpi/F64/LinAtan2Tiny.lean`, error analysis in `Atan2TinyAcc.lean` and `Atan2TinyOut.lean`), with `a1 = a·2^64` for a subnormal `a`:
 
