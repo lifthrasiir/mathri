@@ -1345,7 +1345,7 @@ def atan2pi : Fam where
   ladderNoFma := [prog Atanpi.ofAtan2pi Atanpi.F64.P6.NoFma.Atan2Row.atan2pi_p6,
     prog Atanpi.ofAtan2pi Atanpi.F64.P4.NoFma.Atan2Row.atan2pi_p4,
     prog Atanpi.ofAtan2pi Atanpi.F64.P0.Atan2Gen.p0NoFma,
-    prog Atanpi.ofAtan2piCR Atanpi.F64.CR.Atan2Gen.crNoFma]
+    prog Atanpi.ofAtan2piCR Atanpi.F64.CR.Atan2ZGen.crNoFma]
   work := [prog Atanpi.ofAtan2pi Atanpi.F64.P13.Atan2Gen.p13]
 
 /-- `mathri_asinf_cr` with FMA: one polynomial for each cell in scalar code, the program it replaces
@@ -2326,7 +2326,7 @@ def atan2 : Fam where
   ladderNoFma := [prog Atan2.ofAtan2 Atan2.F64.P6.NoFma.Row.atan2_p6,
     prog Atan2.ofAtan2 Atan2.F64.P4.NoFma.Row.atan2_p4,
     prog Atan2.ofAtan2 Atan2.F64.P0.Inst.atan2_p0NoFma,
-    prog Atan2.ofAtan2CR Atan2.F64.CR.Inst.atan2_crNoFma]
+    prog Atan2.ofAtan2CR Atan2.F64.CR.ZInst.atan2_crNoFma]
   work := [prog Atan2.ofAtan2 Atan2.F64.P27.Inst.atan2_p27,
     prog Atan2.ofAtan2 Atan2.F64.P12.Inst.atan2_p12]
 
@@ -2559,7 +2559,7 @@ def inFams : List InFam :=
    ⟨Atanpi.acospiIn, Atanpi.ofAcospiIn Atanpi.F64.IN.AcosGen.acospi_in
      Atanpi.F64.IN.AcosGen.acospi_inNoFma⟩,
    ⟨Atanpi.atan2piIn,
-     Atanpi.ofAtan2piIn Atanpi.F64.IN.Atan2Z.atan2pi_in Atanpi.F64.IN.Atan2Gen.atan2pi_inNoFma⟩,
+     Atanpi.ofAtan2piIn Atanpi.F64.IN.Atan2Z.atan2pi_in Atanpi.F64.IN.Atan2Z.atan2pi_inNoFma⟩,
    ⟨Sin.sinIn, Sin.ofSinIn Sin.F64.IN.Gen.certified Sin.F64.IN.Gen.inNoFma⟩,
    ⟨Cos.cosIn, Cos.ofCosIn Cos.F64.IN.Gen.certified Cos.F64.IN.Gen.inNoFma⟩,
    ⟨Tan.tanIn, Tan.ofTanIn Tan.F64.IN.Gen.certified Tan.F64.IN.Gen.inNoFma⟩,
@@ -2570,7 +2570,7 @@ def inFams : List InFam :=
    ⟨Asinh.asinhIn, Asinh.ofAsinhIn Asinh.F64.IN.Inst.asinh_in Asinh.F64.IN.Inst.asinh_inNoFma⟩,
    ⟨Asinh.acoshIn, Asinh.ofAcoshIn Asinh.F64.IN.Inst.acosh_in Asinh.F64.IN.Inst.acosh_inNoFma⟩,
    ⟨Asinh.atanhIn, Asinh.ofAtanhIn Asinh.F64.IN.Inst.atanh_in Asinh.F64.IN.Inst.atanh_inNoFma⟩,
-   ⟨Atan2.atan2In, Atan2.ofAtan2In Atan2.F64.IN.Z.atan2_in Atan2.F64.IN.Inst.atan2_inNoFma⟩,
+   ⟨Atan2.atan2In, Atan2.ofAtan2In Atan2.F64.IN.Z.atan2_in Atan2.F64.IN.Z.atan2_inNoFma⟩,
    ⟨Exp10.exp10In, Exp10.ofExp10In Exp10.F64.IN.Gen.certified Exp10.F64.IN.Gen.inNoFma⟩,
    ⟨Exp2m1.exp2m1In, Exp2m1.ofExp2m1In Exp2m1.F64.IN.Gen.certified Exp2m1.F64.IN.Gen.inNoFma⟩,
    ⟨Expm1.expm1In, Expm1.ofExpm1In Expm1.F64.IN.Gen.certified Expm1.F64.IN.Gen.inNoFma⟩,
@@ -2743,10 +2743,10 @@ def dirs64Of2 : List Dir64Of2 :=
      Hypot.ofHypotIn Hypot.F64.IN.Gen.certified Hypot.F64.IN.Gen.inNoFma,
      fun _ h x y hx hy _ => by rw [Erased.out_mk]; exact h.1 x y hx hy⟩,
    ⟨"atan2", .mk Real.atan2R, fun vy vx => vy ≠ 0 ∧ vx ≠ 0, Atan2.atan2In,
-     Atan2.ofAtan2In Atan2.F64.IN.Z.atan2_in Atan2.F64.IN.Inst.atan2_inNoFma,
+     Atan2.ofAtan2In Atan2.F64.IN.Z.atan2_in Atan2.F64.IN.Z.atan2_inNoFma,
      fun _ h y x hy hx hd => by rw [Erased.out_mk]; exact h.1 y x hy hx hd.1 hd.2⟩,
    ⟨"atan2pi", .mk Atanpi.atan2piR, fun vy vx => vy ≠ 0 ∧ vx ≠ 0, Atanpi.atan2piIn,
-     Atanpi.ofAtan2piIn Atanpi.F64.IN.Atan2Z.atan2pi_in Atanpi.F64.IN.Atan2Gen.atan2pi_inNoFma,
+     Atanpi.ofAtan2piIn Atanpi.F64.IN.Atan2Z.atan2pi_in Atanpi.F64.IN.Atan2Z.atan2pi_inNoFma,
      fun _ h y x hy hx hd => by rw [Erased.out_mk]; exact h.1 y x hy hx hd.1 hd.2⟩]
 
 /-- The binary64 families of two arguments whose `mathri_<func>_cr` takes the directed rounding
