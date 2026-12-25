@@ -6,6 +6,7 @@ module
 public import Mathri.Registry.Base
 public import Mathri.Entr.Promise
 public import Mathri.Entr.F32.P0.Gen
+public import Mathri.Entr.F64.P0.Gen
 public import Mathri.Entr.F64.P2.Gen
 
 @[expose] public section
@@ -19,9 +20,10 @@ def entrf : Fam where
 
 def entr : Fam where
   F := Entr.entr
-  ladder := [prog Entr.ofEntr Entr.F64.P2.Gen.certified]
-  ladderNoFma := [prog Entr.ofEntr Entr.F64.P2.Gen.noFma]
-  minP := 2
+  ladder := [prog Entr.ofEntr Entr.F64.P2.Gen.certified,
+    prog Entr.ofEntr Entr.F64.P0.Gen.certified]
+  ladderNoFma := [prog Entr.ofEntr Entr.F64.P2.Gen.noFma,
+    prog Entr.ofEntr Entr.F64.P0.Gen.certified]
 
 def entrEntries : Entries where
   fams := [entrf, entr]
