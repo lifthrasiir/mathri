@@ -30,7 +30,6 @@ def dawsonf : Family IR.Fn1 where
   doc := "dawson(x) = exp(-x^2) * (integral of exp(t^2) from 0 to x). For every finite binary32 x,
    mathri_dawsonf_pN(x) is within 2^N ulp of dawson(x), and mathri_dawsonf_cr(x) is dawson(x)
    correctly rounded to nearest-even; +-0 give +-0, +-inf give +-0, NaN gives NaN."
-  noCR := some "the correctly rounded program is not finished"
 
 def ofDawsonf (c : CertifiedDawsonf) : Impl dawsonf :=
   ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
