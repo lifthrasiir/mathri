@@ -108,7 +108,7 @@ def genIR {Γ : List Ty} (W : TgWords) : Exp (.f64 :: Γ) .f64 :=
   -- [z', ko', p, ko, …]: the products' context
   .note (.rem "For -5 <= k <= 3 balanced products of masked factors: at most 3 in N, 5 in D.") <|
   .note (.rem "Else one product of |k| factors, in N or in D by the sign of k.") <|
-  .let_ "zp" (.let_ "" (v# 1) (.let_ "" (v# 8)
+  .let_ "y" (.let_ "ko" (v# 1) (.let_ "zp" (v# 8)
       (.ite (.ult (.isub (v# 1) (.word 59#32)) (.word 9#32))
       (.div64 (.mul64 (v# 2 : Exp (.f64 :: .u32 :: .f64 :: _) .f64) (numIR 3 2)) (denPIR 5 3))
       (.let_ "u" (.add64 (v# 4) (.f64 (wInt 3))) <| .let_ "prod" prodBIR <|
@@ -117,10 +117,16 @@ def genIR {Γ : List Ty} (W : TgWords) : Exp (.f64 :: Γ) .f64 :=
 
 theorem genIR_evalM (m : Mode) (W : TgWords) {Γ : List Ty} (z : Binary64) (ρ : Env Γ) :
     (genIR W).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons z ρ) = genM m W z := by
-  cases hf : W.fma <;>
-  simp only [genIR, hf, hornerW, Bool.false_eq_true, ite_true, ite_false, Exp.evalM, Env.get,
-    hornerIR_evalM, hornerFIR_evalM, numIR_evalM, denPIR_evalM, prodBIR_evalM, genM, redKO, redT,
-    redKW, redD, redS, redY0, decide_eq_true_eq] <;>
+  have hP : ∀ {Γ' : List Ty} (x : Exp Γ' .f64) (ρ' : Env Γ'),
+      (if W.fma then hornerFIR x W.P else hornerIR x W.P).evalM m
+        (fun w => ExecFloat.Binary.ofNatBits w) ρ' =
+      hornerW m W (x.evalM m (fun w => ExecFloat.Binary.ofNatBits w) ρ') := fun x ρ' => by
+    unfold hornerW
+    split_ifs
+    · exact hornerFIR_evalM ..
+    · exact hornerIR_evalM ..
+  simp only [genIR, hP, Exp.evalM, Env.get, numIR_evalM, denPIR_evalM, prodBIR_evalM, genM, redKO, redT,
+    redKW, redD, redS, redY0, decide_eq_true_eq]
   rfl
 
 /-- The tiny path, with `z` in `v# 0`. -/
@@ -264,16 +270,18 @@ theorem endsIR_evalM (m : Mode) (pool : Nat → Binary32) {Γ : List Ty} (body :
 theorem tgCRFn_runM (m : Mode) (W : TgWords) {X : List (Nat × Nat)} {H : ExHash}
     (hok : cpHashOK H X = true) (name : String) (x : Binary32) :
     (tgCRFn W X H name).runM m x = tgCRF m W X x := by
-  unfold tgCRFn Fn1.runM tgCRIR tgCRF
+  change (tgCRIR W X H).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) = _
+  unfold tgCRIR tgCRF
   simp only [Exp.evalM, Env.get, cpExcIR_evalM m hok, endsIR_evalM, coreIR_evalM]
   rfl
 
 /-- **`mathri_tgammaf_p0` in the mode `m` is the model.** -/
 theorem tgP0Fn_runM (m : Mode) (W : TgWords) (name : String) (x : Binary32) :
     (tgP0Fn W name).runM m x = tgP0F m W x := by
-  unfold tgP0Fn Fn1.runM tgP0IR tgP0F coreP0IR
+  change (tgP0IR W).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) = _
+  unfold tgP0IR tgP0F coreP0IR
   simp only [Exp.evalM, Env.get, endsIR_evalM, onKerIR_evalM, kerIR_evalM, otherIR_evalM,
     F32.rndBIR_evalM]
-  split_ifs <;> rfl
+  rfl
 
 end Mathri.Tgamma

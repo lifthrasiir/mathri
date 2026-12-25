@@ -76,7 +76,7 @@ def tgFastG (M S : ℕ) (T : List (BitVec 64)) : Exp PoleCtx .f32 :=
   .let_ "h" (.ext (.sub (v# 4) (.sub (v# 3) (.f32 M)))) <|
   -- [h, d, t, i, s, x]
   .note (.rem "Result g/d in binary32: the reciprocal of d runs beside the polynomial.") <|
-  .rnd (.mul64 (.let_ "" (v# 3) (.let_ "" (v# 1) (est14IR T)))
+  .rnd (.mul64 (.let_ "i" (v# 3) (.let_ "h" (v# 1) (est14IR T)))
     (.div64 (.f64 0x3ff0000000000000) (.ext (v# 1))))
 
 theorem tgFastG_evalP (M S : ℕ) (T : List (BitVec 64)) (pool : Nat → Binary32) (t s x : Binary32)

@@ -143,7 +143,7 @@ theorem word_eq_iff (a b : Binary64) :
 
 /-- The end of `_cr`: `q + (o - e)` when it passes, `slow` otherwise. -/
 def qCrIR {Γ : List Ty} (e o q : Var Γ .f64) (slow : Exp (.f64 :: Γ) .f64) : Exp Γ .f64 :=
-  .let_ "" (.add64 (.var q) (.sub64 (.var o) (.var e))) <|
+  .let_ "y" (.add64 (.var q) (.sub64 (.var o) (.var e))) <|
   .ite (.expect (.eq (.bits64 (v# 0)) (.bits64 (.add64 (.var q.succ) (.add64 (.var o.succ)
     (.var e.succ))))) true) (v# 0) slow
 
@@ -168,9 +168,9 @@ def nbrHalfxIR {Γ : List Ty} (K : Var Γ .u64) (a : Exp Γ .f64) : Exp Γ .f64 
 context `[hi, lo, w, …]`. -/
 def nbrABxIR {Γ : List Ty} (K : Var Γ .u64) (a b : Var Γ .f64)
     (slow : Exp (.f64 :: .f64 :: .f64 :: Γ) (.tup [.f64, .f64])) : Exp Γ (.tup [.f64, .f64]) :=
-  .let_ "" (nbrHalfxIR K (.var a))
-  (.let_ "" (.add64 (.var a.succ) (.sub64 (.var b.succ) (v# 0)))
-  (.let_ "" (.add64 (.var a.succ.succ) (.add64 (.var b.succ.succ) (v# 1)))
+  .let_ "w" (nbrHalfxIR K (.var a))
+  (.let_ "lo" (.add64 (.var a.succ) (.sub64 (.var b.succ) (v# 0)))
+  (.let_ "hi" (.add64 (.var a.succ.succ) (.add64 (.var b.succ.succ) (v# 1)))
     (nbrEndSIR slow)))
 
 theorem nbrABxIR_eval {Γ : List Ty} (K : Var Γ .u64) (a b : Var Γ .f64)

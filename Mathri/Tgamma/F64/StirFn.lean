@@ -116,7 +116,7 @@ def tgStir (nf : Bool) (L : L64Words) (y : Binary64) : Binary64 × Binary64 :=
 /-- The kernel of the logarithm, `l64KerNIR` on `[x, a, …]`, as a C function: several paths use it. -/
 def tgL2kIR (nf : Bool) (L : L64Words) {Γ : List Ty} :
     Exp (.f64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
-  .call (ps := [.f64, .f64]) (if nf then "gam64_l2k_nofma" else "gam64_l2k") .hot (l64KerNIR nf L)
+  .call (ps := [.f64, .f64]) (params := ["off", "y"]) (if nf then "gam64_l2k_nofma" else "gam64_l2k") .hot (l64KerNIR nf L)
     (.tcons (v# 1) (.tcons (v# 0) .tnil))
 
 theorem tgL2kIR_eval (nf : Bool) (L : L64Words) (pool : Nat → Binary32) {Γ : List Ty}
@@ -130,9 +130,8 @@ theorem tgL2kIR_eval (nf : Bool) (L : L64Words) (pool : Nat → Binary32) {Γ : 
 /-- `tgStir`, in the context `[y]`. -/
 def tgStirB (nf : Bool) (L : L64Words) : Exp [.f64] (.tup [.f64, .f64]) :=
   -- E: [E, y]
-  .note (.rem "Stirling's series for log2 Gamma(y) = (y-1/2) log2 y - y/ln 2 + C0 + T. E and P") <|
-  .note (.rem "split") <|
-  .note (.rem "log2 y = E + log2(y * P) with P a power of 2 chosen by the range of y.") <|
+  .note (.rem "Stirling's series for log2 Gamma(y) = (y-1/2) log2 y - y/ln 2 + C0 + T.") <|
+  .note (.rem "log2 y = E + log2(y * P), P a power of 2 chosen by the range of y.") <|
   .let_ "E" (.ite (.lt64 (v# 0) (.f64 w16)) (.f64 w3) (.ite (.lt64 (v# 0) (.f64 w32')) (.f64 w4)
     (.ite (.lt64 (v# 0) (.f64 w64)) (.f64 w5) (.ite (.lt64 (v# 0) (.f64 w128)) (.f64 w6) (.f64 w7)))))
   -- P: [P, E, y]
@@ -141,7 +140,7 @@ def tgStirB (nf : Bool) (L : L64Words) : Exp [.f64] (.tup [.f64, .f64]) :=
   -- a: [a, P, E, y], m: [m, a, P, E, y]
   (.let_ "off" (.f64 w1024) (.let_ "yp" (.mul64 (v# 3) (v# 1))
   -- [r2, r1, m, a, P, E, y]
-  (.unpack (tgL2kIR nf L)
+  (.unpack (names := ["r1", "r2"]) (tgL2kIR nf L)
   -- hn: [hn, r2, r1, m, a, P, E, y]
   (.let_ "hn" (.add64 (v# 1) (v# 0))
   -- ln: [ln, hn, r2, r1, m, a, P, E, y]
@@ -186,7 +185,7 @@ def tgStirB (nf : Bool) (L : L64Words) : Exp [.f64] (.tup [.f64, .f64]) :=
 
 /-- `tgStir` as a C function, in the context `[y, …]`. -/
 def tgStirIR (nf : Bool) (L : L64Words) {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
-  .call (ps := [.f64]) (if nf then "gam64_stirling_nofma" else "gam64_stirling") .hot (tgStirB nf L)
+  .call (ps := [.f64]) (params := ["y"]) (if nf then "gam64_stirling_nofma" else "gam64_stirling") .hot (tgStirB nf L)
     (.tcons (v# 0) .tnil)
 
 set_option maxRecDepth 100000 in

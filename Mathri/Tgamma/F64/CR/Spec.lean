@@ -144,7 +144,7 @@ private theorem cr_call (B : Exp [.f64] (.tup [.u64, .u64])) (x : Binary64) (s n
     (h : B.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) = (s, (n, ()))) :
     (Exp.unpack (names := ["s", "n"])
         (.call (ps := [.f64]) (params := ["x"]) "tgamma_cell" .cold B (.tcons (v# 0) .tnil))
-        (.let_ "" (v# 1) tgCrFin)).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) =
+        (.let_ "s" (v# 1) tgCrFin)).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) =
       ExecFloat.Binary.ofNatBits (tgRnW s n).toNat := by
   simp only [tgCrFin, tgRnW, Exp.evalP, Env.get, Env.pushT, List.reverseAux]
   rw [h]

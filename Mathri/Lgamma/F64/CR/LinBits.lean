@@ -424,9 +424,10 @@ def gFix (c : ℕ × ℕ × ℕ) (a : ℕ) : Gen (List ℕ) := do
   return (X.drop 2).take 8
 
 /-- Two limbs of a word. -/
-theorem gPair_spec {n0 n1 : String} (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {w M : ℕ} {f : ℕ → ℕ → Gen (List ℕ)}
+theorem gPair_spec {n0 n1 : String} (ρ₀ : Env Γ₀) {α : Type} {c : ℕ × ℕ × ℕ} {w M : ℕ}
+    {f : ℕ → ℕ → Gen α}
     (hM : M < 2 ^ 64) {vsk : List (BitVec 64)} (hc : Cst vsk c) (hw : Has vsk w (ow M))
-    {R : List ℕ → List (BitVec 64) → Prop}
+    {R : α → List (BitVec 64) → Prop}
     (h : ∀ M0 M1 vs1, Ext vsk vs1 → LV vs1 [M0, M1] 2 M → Spec ρ₀ (f M0 M1) (Ext vs1) R) :
     Spec ρ₀ (do
       let M0 ← Gen.named n0 (Gen.emit (.and w c.1))

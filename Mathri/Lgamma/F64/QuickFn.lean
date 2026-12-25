@@ -34,8 +34,9 @@ set_option exponentiation.threshold 2000
 /-- The kernel from the cell, context `[l, h, Dl, r, z, D, …]`. -/
 def lgQKerIR (nf : Bool) : Exp TgKCtx ddT :=
   -- [L₂, L₁, l, h, Dl, r, z, D, …]; [t₂, t₁, L₂, L₁, l, h, …]
-  .unpack (qLnIR nf (absD (v# 5)) (.ite (.lt64 (v# 5) (.f64 0)) (.neg64 (v# 2)) (v# 2))) <|
-  .unpack (t2sIR (v# 3) (.neg64 (v# 1))) <|
+  .note (.rem "cell - log|D|, D + Dl with the sign of D taken off") <|
+  .unpack (names := ["L1", "L2"]) (qLnIR nf (absD (v# 5)) (.ite (.lt64 (v# 5) (.f64 0)) (.neg64 (v# 2)) (v# 2))) <|
+  .unpack (names := ["t1", "t2"]) (t2sIR (v# 3) (.neg64 (v# 1))) <|
   .tcons (v# 1) (.tcons (.sub64 (.add64 (v# 0) (v# 4)) (v# 2)) .tnil)
 
 /-- The program: `e` on the kernel's value, `slow` on `x` where the kernel does not apply. -/
@@ -58,7 +59,7 @@ theorem lgQShellIR_eval (nf : Bool) (T : List (BitVec 64)) {τ : Ty} (e : Exp Tg
     (fun ρ h0 h1 h3 h4 => by
       unfold lgQKerIR
       dsimp only [List.reverseAux]
-      simp only [ev_un2, qLnIR_eval, t2sIR_eval, absD_eval, ev_ite, ev_lt, ev_neg, ev_f64, ev_var,
+      simp only [ev_note, ev_un2, qLnIR_eval, t2sIR_eval, absD_eval, ev_ite, ev_lt, ev_neg, ev_f64, ev_var,
         ev_tcons, ev_tnil, ev_sub, ev_add, get0, getS, h0, h1, h3, h4, decide_eq_true_eq]
       rfl) hs he
 
@@ -72,7 +73,8 @@ theorem lgQShellIR_nofail (nf : Bool) (T : List (BitVec 64)) {τ : Ty} (e : Exp 
 /-- The end of `_cr`: the test with `E_i`. -/
 def lgQCrEnd (T : List (BitVec 64)) (slow : (Γ : List Ty) → Exp Γ .f64 → Exp Γ .f64) :
     Exp TgQCtx .f64 :=
-  .let_ "" (rowIR T (v# 5) 13) <|
+  .note (.rem "\nRounding test: q + (o - E) and q + (o + E) are the same binary64.") <|
+  .let_ "E" (rowIR T (v# 5) 13) <|
     qCrIR .zero (.succ .zero) (.succ (.succ .zero)) (slow _ (v# 15))
 
 /-- `t_i < |q|`. -/
@@ -88,9 +90,10 @@ def lgQInEnd (T : List (BitVec 64))
     Exp TgQCtx (.tup [.f64, .f64]) :=
   .ite (lgQFarIR T)
     -- [w, o, q, …]; [lo, w, o, q, …]; [hi, lo, …]
-    (.let_ "" (.sub64 (nbrHalfIR 0x0350000000000001#64 (v# 1)) (rowIR T (v# 5) 13)) <|
-      .let_ "" (.add64 (v# 2) (.sub64 (v# 1) (v# 0))) <|
-      .let_ "" (.add64 (v# 3) (.add64 (v# 2) (v# 1))) <|
+    (.note (.rem "\nThe ends, w half the unit of q's binade less the error, unless q is near 0") <|
+      .let_ "w" (.sub64 (nbrHalfIR 0x0350000000000001#64 (v# 1)) (rowIR T (v# 5) 13)) <|
+      .let_ "lo" (.add64 (v# 2) (.sub64 (v# 1) (v# 0))) <|
+      .let_ "hi" (.add64 (v# 3) (.add64 (v# 2) (v# 1))) <|
       nbrEndSIR (slow _ (v# 16)))
     (slow _ (v# 13))
 
@@ -141,7 +144,7 @@ theorem lgQCr_run (nf : Bool) (T : List (BitVec 64)) (g : Fn1D) (wide cold name 
     (fun Γ y ρ hy => by rw [wideIR_eval, hy])
     (fun ρ h0 h1 h4 h13 => by
       unfold lgQCrEnd
-      rw [ev_let, rowIR_eval T _ (tgQR x) 13 (L := 16) (by norm_num) _ ρ (by rw [ev_var]; exact h4),
+      rw [ev_note, ev_let, rowIR_eval T _ (tgQR x) 13 (L := 16) (by norm_num) _ ρ (by rw [ev_var]; exact h4),
         qCrIR_eval (z := g.run x) _ _ _ _ _ _ (fun a => by
           rw [Fn1D.cold_eval, ev_var]
           simp only [getS]
@@ -182,7 +185,7 @@ theorem lgQIn_run (nf : Bool) (T : List (BitVec 64)) (g : Fn1DI) (wide cold name
       by_cases hf : lgQFar nf T x
       swap
       · rw [ite_eq_right (by simpa using hf), ite_eq_right hf, Fn1DI.cold_eval, ev_var, h13]
-      rw [ite_eq_left (by simpa using hf), ite_eq_left hf, ev_let, hH, ev_let, ev_let]
+      rw [ite_eq_left (by simpa using hf), ite_eq_left hf, ev_note, ev_let, hH, ev_let, ev_let]
       have e1 : (Exp.add64 (v# 2) (.sub64 (v# 1) (v# 0))).evalP
           (fun w => ExecFloat.Binary.ofNatBits w)
           (.cons (t := .f64) (lgQHalf (lgQK nf T x).1 (fw (tgQW T 13 x))) ρ) =

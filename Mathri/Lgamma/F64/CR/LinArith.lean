@@ -264,11 +264,14 @@ theorem gFmul_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {sz : ℕ} {az H 
 The product and Horner's step are C functions of their own: the accurate path runs about a hundred
 of them, and inlined they were most of its C. -/
 
+/-- The names `<s>0`, …, `<s>7` of the 8 limbs of `s`, as a callee's parameters. -/
+def limbNames (s : String) (n : ℕ := 8) : List String := (List.range n).map fun i => s!"{s}{i}"
+
 /-- The result of a call in limbs, from the callee's. -/
 theorem callLV_spec (ρ₀ : Env Γ₀) {name : String} {hint : Inline} {n m v : ℕ} {g : Gen (List ℕ)}
-    {args : List ℕ} {P : List (BitVec 64) → Prop}
+    {args : List ℕ} {params : List String} {P : List (BitVec 64) → Prop}
     (hg : Spec (Γ₀ := []) .nil g P (fun r vs => LV vs r m v)) (hn : args.length = n) :
-    Spec ρ₀ (Gen.call name hint n g args)
+    Spec ρ₀ (Gen.call name hint n g args params)
       (fun vs => (∀ a ∈ args, a < vs.length) ∧ P (args.map (vs.getD · 0)))
       (fun r vs => LV vs r m v) := by
   refine (Spec.call (ρ₀ := ρ₀) (name := name) (hint := hint) hg hn).conseq (fun _ h => h)
@@ -283,13 +286,16 @@ theorem LV.args {vs : List (BitVec 64)} {a l : List ℕ} {s k v : ℕ} (h : LV v
     LV (a.map (vs.getD · 0)) (List.range' s k) k v :=
   ⟨limbs_args hs (by rw [e]; exact h.1), by simp, by rw [lval_args hs, e, h.2.2]⟩
 
+/-- The body of `lg_hstep`, on the words of `sz`, `az`, `H` and `a`. -/
+def gHStepB : Gen (List ℕ) := do
+  let c ⇐ Gen.noted "a + z*H/2^192, a step of Horner's scheme: z by its sign sz and |z| = az" gCst
+  let P ⇐ gFmul c 0 (List.range' 1 8) (List.range' 9 8)
+  gSAdd c (List.range' 17 8) P
+
 /-- `a + z·H/2^192` as the C function `lg_hstep`, `z` by its sign `sz` and magnitude `az`. -/
 def gHStepC (sz : ℕ) (az H a : List ℕ) : Gen (List ℕ) :=
-  Gen.call "lg_hstep" .cold 25
-    (do
-      let c ⇐ gCst
-      let P ⇐ gFmul c 0 (List.range' 1 8) (List.range' 9 8)
-      gSAdd c (List.range' 17 8) P) ([sz] ++ az ++ H ++ a)
+  Gen.call "lg_hstep" .cold 25 gHStepB ([sz] ++ az ++ H ++ a)
+    (params := "sz" :: ["az", "H", "a"].flatMap limbNames)
 
 theorem gHStepC_spec (ρ₀ : Env Γ₀) {sz : ℕ} {az Hl al : List ℕ} {z h a : ℤ}
     (hb : z.natAbs * h.natAbs < 2 ^ 447) (hs : |a + fmul z h| < 2 ^ 255) :
@@ -297,14 +303,12 @@ theorem gHStepC_spec (ρ₀ : Env Γ₀) {sz : ℕ} {az Hl al : List ℕ} {z h a
       (fun vs => Has vs sz (ow (if decide (z < 0) then 1 else 0)) ∧ LV vs az 8 z.natAbs ∧
         SV vs Hl h ∧ SV vs al a)
       (fun o vs => SV vs o (a + fmul z h)) := by
-  have hbody : Spec (Γ₀ := []) .nil (do
-      let c ← gCst
-      let P ← gFmul c 0 (List.range' 1 8) (List.range' 9 8)
-      gSAdd c (List.range' 17 8) P)
+  have hbody : Spec (Γ₀ := []) .nil gHStepB
       (fun vs => Has vs 0 (ow (if decide (z < 0) then 1 else 0)) ∧
         LV vs (List.range' 1 8) 8 z.natAbs ∧ SV vs (List.range' 9 8) h ∧
         SV vs (List.range' 17 8) a)
       (fun o vs => LV vs o 8 (w256 (a + fmul z h))) := by
+    unfold gHStepB
     refine Spec.start fun vs0 ⟨h0, h1, h2, h3⟩ => ?_
     refine Spec.gen_step (gCst_spec (Γ₀ := []) .nil) (fun _ _ => trivial) fun c vs1 e1 hc => ?_
     refine Spec.gen_step (gFmul_spec (Γ₀ := []) .nil (c := c) (sz := 0) (z := z) hb)
@@ -441,8 +445,8 @@ def gFhor (c : ℕ × ℕ × ℕ) (ws : List (BitVec 64)) (base sz : ℕ) (az : 
     ℕ → ℕ → Gen (List ℕ)
   | o, 0 => tabLimbs "" ws base o 8
   | o, m + 1 => do
-      let H ← gFhor c ws base sz az (o + 8) m
-      let a ← tabLimbs "" ws base o 8
+      let H ⇐ gFhor c ws base sz az (o + 8) m
+      let a ⇐ tabLimbs "" ws base o 8
       gHStepC sz az H a
 
 theorem gFhor_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {ws : List (BitVec 64)}

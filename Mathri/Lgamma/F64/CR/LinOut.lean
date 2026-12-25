@@ -344,7 +344,8 @@ def lgAccIR (D : PAccData) (Γ : List Ty) : Exp Γ LgOutTy :=
 
 theorem lgAccIR_hasFail (D : PAccData) (Γ : List Ty) : (lgAccIR D Γ).hasFail = false := by
   refine lgEngineC_hasFail D _ ?_
-  unfold lgFin compileT
+  unfold lgFin
+  rw [compileT_eq]
   refine compileI_nf _ _ _ _ (fun Γ' m σ => ?_) _ _ _ _
   simp only [Exp.hasFail, WE.exp_nf, Bool.or_self]
 

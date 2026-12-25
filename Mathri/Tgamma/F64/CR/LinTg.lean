@@ -447,7 +447,8 @@ theorem gTgOut_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {R : List ℕ} {
 
 /-- `tgCellA D (±A)` from `|V|` in 7 limbs and the sign word `s`. -/
 def gTgCell (D : Pow.PAccData) (c : ℕ × ℕ × ℕ) (A : List ℕ) (s : ℕ) : Gen ℕ := do
-  let T ⇐ gTgToff c A s
+  let T ⇐ Gen.noted "Cell of |Gamma(x)| from V = log|Gamma(x)| * 2^192: 2^x, then round."
+    (gTgToff c A s)
   let R ⇐ Pow.gPExpG (fun v => gHorEC v D.E) c.1 D T
   gTgOut c R (T.getD 8 0)
 
