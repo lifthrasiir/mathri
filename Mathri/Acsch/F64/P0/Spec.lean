@@ -287,13 +287,14 @@ private theorem args_spec {t : Binary64} (ft : Fin64 t) (h0 : 1 / 2 ^ 26 ≤ val
 section
 variable {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
 
-/-- The tiny branch. -/
-private theorem big_case (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
+/-- The tiny branch, for any `ℓ` near `log(2/a)`. -/
+theorem big_case (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
     (hP : l64PolyOK7 [c1h + c1l, c2h, c3, c4, c5, c6, c7] = true) {a : Binary64} (fa : Fin64 a)
-    (h0 : 0 < val a) (h1 : val a < 2 ^ (-1000 : ℤ)) :
+    (h0 : 0 < val a) (h1 : val a < 2 ^ (-1000 : ℤ)) {ℓ : ℝ}
+    (hF : |ℓ - Real.log (2 / val a)| ≤ 1 / 2 ^ 60) :
     Fin64 (lnPN W (d64 0x3ff0000000000000 / (a * d64 0x4370000000000000)) (d64 0x4043c133ab16db99)) ∧
       |val (lnPN W (d64 0x3ff0000000000000 / (a * d64 0x4370000000000000)) (d64 0x4043c133ab16db99)) -
-        Real.arsinh (val a)⁻¹| ≤ ulp (Real.arsinh (val a)⁻¹) := by
+        ℓ| ≤ ulp ℓ := by
   have hb1 : (2 : ℝ) ^ (-1074 : ℤ) ≤ val a := by
     obtain ⟨m, e, hv, -, he⟩ := onGrid_val fa
     have hp : (0 : ℝ) < 2 ^ e := by positivity
@@ -356,29 +357,20 @@ private theorem big_case (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
   have hup : Real.log b⁻¹ ≤ 1018 * Real.log 2 := by
     have h := Real.log_le_log tp t2
     rwa [Real.log_zpow] at h
-  have hi : 0 < (val a)⁻¹ := inv_pos.2 h0
-  obtain ⟨g1, g2⟩ := arsinh_log hi
-  have e : 2 * (val a)⁻¹ = 2 / val a := by rw [div_eq_mul_inv]
-  rw [e] at g1 g2
-  have g3 : 1 / (2 / val a) ≤ 1 / 2 ^ 70 := by
-    rw [one_div_div]
-    have := h1.le.trans (zpow_le_zpow_right₀ (by norm_num : (1 : ℝ) ≤ 2) (by norm_num : (-1000 : ℤ) ≤ -70))
-    rw [show (2 : ℝ) ^ (-70 : ℤ) = 1 / 2 ^ 70 by norm_num] at this
-    linarith only [this, h0]
+  obtain ⟨g1, g2⟩ := abs_le.1 hF
   obtain ⟨fC, hC⟩ := wC
   set C := val (d64 0x4043c133ab16db99)
-  set ℓ := Real.arsinh (val a)⁻¹
   obtain ⟨c1, c2⟩ := abs_le.1 hC
   obtain ⟨d1, d2⟩ := abs_le.1 eL
-  have hℓ : 693 ≤ ℓ := hlow.trans g1
+  have hℓ : 692 ≤ ℓ := by linarith only [hlow, g1]
   obtain ⟨fy, v, hv, ev⟩ := lnPN_spec hI hP fX (by
       refine le_trans ?_ hXp
       have : (2 : ℝ) ^ (-1022 : ℤ) ≤ 2 ^ (943 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
       refine this.trans ?_
       rw [le_div_iff₀ two_pos, ← zpow_add_one₀ (by norm_num)]; exact t1) fC (ℓ := ℓ)
-    (le_trans (by norm_num) hℓ) (by linarith only [g2, g3, hsplit, hup, l2])
+    (le_trans (by norm_num) hℓ) (by linarith only [g2, hsplit, hup, l2])
     (by rw [abs_le]; constructor <;> linarith only [c1, c2, l1, l2, hℓ])
-    (by rw [abs_le]; constructor <;> linarith only [c1, c2, d1, d2, g1, g2, g3, hsplit, hℓ])
+    (by rw [abs_le]; constructor <;> linarith only [c1, c2, d1, d2, g1, g2, hsplit, hℓ])
   exact ⟨fy, by rw [hv]; exact rn_faithful (le_trans (by norm_num) hℓ) ev⟩
 
 /-- The middle branch. -/
@@ -501,7 +493,17 @@ theorem acschK_spec (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
   unfold acschK
   split_ifs with h h'
   · rw [lt_iff fa wm1000.1, wm1000.2] at h'
-    exact big_case hI hP fa h0 h'
+    refine big_case hI hP fa h0 h' ?_
+    have hi : 0 < (val a)⁻¹ := inv_pos.2 h0
+    obtain ⟨g1, g2⟩ := arsinh_log hi
+    have e : 2 * (val a)⁻¹ = 2 / val a := by rw [div_eq_mul_inv]
+    rw [e] at g1 g2
+    have g3 : 1 / (2 / val a) ≤ 1 / 2 ^ 60 := by
+      rw [one_div_div]
+      have := h'.le.trans (zpow_le_zpow_right₀ (by norm_num : (1 : ℝ) ≤ 2) (by norm_num : (-1000 : ℤ) ≤ -60))
+      rw [show (2 : ℝ) ^ (-60 : ℤ) = 1 / 2 ^ 60 by norm_num] at this
+      linarith only [this, h0]
+    rw [abs_le]; constructor <;> linarith only [g1, g2, g3, (by positivity : (0 : ℝ) ≤ 1 / 2 ^ 60)]
   · rw [lt_iff fa w26.1, w26.2] at h
     rw [lt_iff fa wm1000.1, wm1000.2, not_lt] at h'
     exact mid_case hI hP fa h' h

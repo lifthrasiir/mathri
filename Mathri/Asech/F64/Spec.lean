@@ -42,7 +42,7 @@ private theorem asech_arsinh {v : ℝ} (h0 : 0 < v) (h1 : v ≤ 1) :
     Real.sqrt_div' _ (by positivity), Real.sqrt_sq h0.le]
 
 /-- A binary64 below `1` is at most `1 - 2^-53`. -/
-private theorem lt_one_le {v : ℝ} (hg : OnGrid v) (h1 : v < 1) : v ≤ 1 - 1 / 2 ^ 53 := by
+theorem lt_one_le {v : ℝ} (hg : OnGrid v) (h1 : v < 1) : v ≤ 1 - 1 / 2 ^ 53 := by
   by_contra hc
   rw [not_le] at hc
   obtain ⟨n, hn⟩ := exists_int_of_le hg (-1) (by
@@ -148,7 +148,7 @@ private theorem asechArg_near {x : Binary64} (fx : Fin64 x) (h0 : 2 ^ (-1000 : �
   norm_num
 
 /-- `arcosh(1/v)` is `log(2/v)` for a tiny `v`. -/
-private theorem asech_log {v : ℝ} (h0 : 0 < v) (h1 : v ≤ 1 / 2 ^ 70) :
+theorem asech_log {v : ℝ} (h0 : 0 < v) (h1 : v ≤ 1 / 2 ^ 70) :
     |Real.arcosh v⁻¹ - Real.log (2 / v)| ≤ 1 / 2 ^ 60 := by
   have hv1 : v ≤ 1 := h1.trans (by norm_num)
   set r := Real.sqrt ((1 - v) * (1 + v))
