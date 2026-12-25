@@ -58,20 +58,24 @@ noncomputable def aspF (m : Mode) (W : ACPWords) (E : List (Nat × Nat)) (x : Bi
 
 /-- The tiny arm in a context `[ux, x]`. -/
 def aspTinyIR : Exp [.u32, .f32] .f64 :=
-  .let_ (.ext (.ofBits (.and (v# 0) (.word 0x7fffffff#32))))
+  .let_ "a" (.note (.rem "|x| < 2^-12: a*(1/pi + a^2/(6 pi)), the Taylor series of asin(a)/pi.")
+      (.ext (.ofBits (.and (v# 0) (.word 0x7fffffff#32)))))
   (.mul64 (v# 0) (.add64 (.f64 wAtpInvPi) (.mul64 (.mul64 (v# 0) (v# 0)) (.f64 wAspC3))))
 
 /-- The kernel on `|x|` in a context `[ux, x]`. -/
 def aspAbsIR (W : ACPWords) : Exp [.u32, .f32] .f64 :=
+  .note (.rem "asin(|x|)/pi") <|
   .ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x39800000#32)) aspTinyIR
     (.mul64 (asinKerCPIR W) (.f64 wAtpInvPi))
 
 /-- The MathriIR of the program. -/
 def aspIR (W : ACPWords) (E : List (Nat × Nat)) (H : ExHash) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-  (.ite (.ult (.isub (.and (v# 0) (.word 0x7fffffff#32)) (.word 1#32)) (.word 0x3f7fffff#32))
+  .let_ "ux" (.bits (v# 0))
+  (.note (.rem "0 < |x| < 1: the kernel on |x|, with the sign of x.") <|
+  .ite (.ult (.isub (.and (v# 0) (.word 0x7fffffff#32)) (.word 1#32)) (.word 0x3f7fffff#32))
     (cpExcIR H E (.rnd (acpSgnIR (aspAbsIR W))))
-    (.ite (.eq (.and (v# 0) (.word 0x7fffffff#32)) (.word 0#32)) (v# 1)
+    (.note (.rem "Zeros give themselves, +-1 give +-1/2; |x| > 1, infinities and NaN give NaN.") <|
+      .ite (.eq (.and (v# 0) (.word 0x7fffffff#32)) (.word 0#32)) (v# 1)
       (.ite (.eq (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x3f800000#32))
         (.rnd (acpSgnIR (.opq64 (.f64 wAtpHalf))))
         (.flag .invalid (v# 1) (.ofBits (.word 0x7fc00000#32))))))
@@ -81,7 +85,7 @@ def aspFn (W : ACPWords) (E : List (Nat × Nat)) (H : ExHash) (name : String) : 
   ⟨name, aspIR W E H⟩
 
 private theorem arcKIR_asin' (m : Mode) (W : ACPWords) {Γ : List Ty} (t : Binary64) (ρ : Env Γ) :
-    (arcKIR W (.add64 (.ofBits64 (.table W.T (v# 5))) (v# 0))).evalM m
+    (arcKIR W (.add64 (.ofBits64 (.table "" W.T (v# 5))) (v# 0))).evalM m
         (fun w => ExecFloat.Binary.ofNatBits w) (.cons t ρ) = arcKerM m W W.T false t := by
   simp only [arcKIR, arcIdxIR, Exp.evalM, Env.get, decide_eq_true_eq]
   unfold arcKerM arcVM arcRedM acpPolyM acpTab arcIdx arcK

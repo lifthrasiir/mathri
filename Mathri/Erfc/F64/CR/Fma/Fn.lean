@@ -38,14 +38,15 @@ variable {Γ : List Ty}
 
 /-- The cell with FMA, in the context `[ax, …]`. -/
 def c64CellIRF (W : C64Words) : Exp (.u64 :: Γ) (.tup [.f64, .f64]) :=
-  .let_ (.trunc (.isub (.shr (v# 0) 48) (.word 0x3fdc#64))) <|
-  .let_ (.sub64 (.ofBits64 (v# 1)) (.ofBits64 (.table W.C (v# 0)))) <|
-  .let_ (.ofBits64 (.table (W.T.getD 0 []) (v# 1))) <|
-  .let_ (.ofBits64 (.table (W.T.getD 1 []) (v# 2))) <|
-  .let_ (.ofBits64 (.table (W.T.getD 2 []) (v# 3))) <|
-  .let_ (v# 3) <|
-  .let_ (.fma64 (v# 0) (hornerFTIR (v# 0) (v# 5) (W.T.drop 4))
-    (.ofBits64 (.table (W.T.getD 3 []) (v# 5)))) <|
+  .note (.rem "erfcx(a) = Ph + Pl on the cell of a = |x|: i = (ax >> 48) - 0x3fdc (16 cells a binade\nfrom 7/16), z = a - center, a pair c0 + c1*z + z^2*Q_i(z), with FMA.") <|
+  .let_ "i" (.trunc (.isub (.shr (v# 0) 48) (.word 0x3fdc#64))) <|
+  .let_ "z" (.sub64 (.ofBits64 (v# 1)) (.ofBits64 (.table "" W.C (v# 0)))) <|
+  .let_ "c0h" (.ofBits64 (.table "" (W.T.getD 0 []) (v# 1))) <|
+  .let_ "c0l" (.ofBits64 (.table "" (W.T.getD 1 []) (v# 2))) <|
+  .let_ "c1h" (.ofBits64 (.table "" (W.T.getD 2 []) (v# 3))) <|
+  .let_ "" (v# 3) <|
+  .let_ "r" (.fma64 (v# 0) (hornerFTIR (v# 0) (v# 5) (W.T.drop 4))
+    (.ofBits64 (.table "" (W.T.getD 3 []) (v# 5)))) <|
   hddFIR
 
 theorem c64CellIRF_evalM (m : Mode) (pool : Nat → Binary32) (W : C64Words) (ax : BitVec 64)
@@ -68,39 +69,45 @@ abbrev cfCtxF : List Ty := List.replicate 15 .f64 ++ [.u32] ++ List.replicate 4 
 then the tail `T`. `erfc_cr` and `erfc_in` (`Mathri.Erfc.cfInIRF`) share it. -/
 def cfPreF {τ : Ty} (W : C64Words) (T : Exp cfCtxF τ) : Exp [.u64, .u64, .f64] τ :=
   -- Xh: [Xh, ax, ux, x]; Xl: [Xl, Xh, …]; sh: [sh, Xl, Xh, …]; kf: [kf, sh, …]
-  .let_ (.mul64 (v# 2) (v# 2)) <|
-  .let_ (.fma64 (v# 3) (v# 3) (.neg64 (v# 0))) <|
-  .let_ (.fma64 (v# 1) (.f64 wInv) (.f64 wSH)) <|
-  .let_ (.sub64 (v# 0) (.f64 wSH)) <|
+  .note (.rem "erfc(x) = exp(-x^2)*erfcx(x) for 7/16 <= x < 26.5.\nx^2 = Xh + Xl, exactly with an FMA.") <|
+  .let_ "Xh" (.mul64 (v# 2) (v# 2)) <|
+  .let_ "Xl" (.fma64 (v# 3) (v# 3) (.neg64 (v# 0))) <|
+  .note (.rem "\nReduction: n ~ 256*x^2/ln 2 is in the low bits of sh, kf = n/512,\nt1 + a = n*ln 2/256 - x^2 with ln 2 in two parts, and wl with zh = t1 + a:\nexp(zh) - 1 = t1 + wl.") <|
+  .let_ "sh" (.fma64 (v# 1) (.f64 wInv) (.f64 wSH)) <|
+  .let_ "kf" (.sub64 (v# 0) (.f64 wSH)) <|
   -- n: [n, kf, sh, Xl, Xh, …]; t1: [t1, n, …]; a: [a, t1, n, …]
-  .let_ (.and (.bits64 (v# 1)) (.word 0x7ffffffffffff#64)) <|
-  .let_ (.fma64 (v# 1) (.f64 wL1) (.neg64 (v# 4))) <|
-  .let_ (.fma64 (v# 2) (.f64 wL2) (.neg64 (v# 4))) <|
+  .let_ "n" (.and (.bits64 (v# 1)) (.word 0x7ffffffffffff#64)) <|
+  .let_ "t1" (.fma64 (v# 1) (.f64 wL1) (.neg64 (v# 4))) <|
+  .let_ "a" (.fma64 (v# 2) (.f64 wL2) (.neg64 (v# 4))) <|
   -- zh: [zh, a, …]; wl: [wl, zh, a, t1, n, …]
-  .let_ (.add64 (v# 1) (v# 0)) <|
-  .let_ (.fma64 (.mul64 (v# 0) (v# 0)) (hornerFIR (v# 0) expCs6) (v# 1)) <|
+  .let_ "zh" (.add64 (v# 1) (v# 0)) <|
+  .let_ "wl" (.fma64 (.mul64 (v# 0) (v# 0)) (hornerFIR (v# 0) expCs6) (v# 1)) <|
   -- j: [j, wl, …]; th: [th, j, …]; tl: [tl, th, j, wl, zh, a, t1, n, kf, sh, Xl, Xh, ax, ux, x]
-  .let_ (.trunc (.and (v# 4) (.word 255#64))) <|
-  .let_ (.ofBits64 (.table W.H (v# 0))) <|
-  .let_ (.ofBits64 (.table W.L (v# 1))) <|
+  .note (.rem "\nTable: th + tl = 2^(-j/256), j = n mod 256.") <|
+  .let_ "j" (.trunc (.and (v# 4) (.word 255#64))) <|
+  .let_ "th" (.ofBits64 (.table "" W.H (v# 0))) <|
+  .let_ "tl" (.ofBits64 (.table "" W.L (v# 1))) <|
   -- [Pl, Ph, tl, th, …]
-  .unpack (.let_ (v# 12) (c64CellIRF W)) <|
+  .unpack (names := ["Ph", "Pl"]) (.let_ "" (v# 12) (c64CellIRF W)) <|
   -- Q1: [Q1, Pl, Ph, …]; Q2: [Q2, Q1, Pl, Ph, tl, th, …]
-  .let_ (.add64 (v# 1) (v# 0)) <|
-  .let_ (.add64 (.sub64 (v# 2) (v# 0)) (v# 1)) <|
+  .note (.rem "\nQ1 + Q2 = Ph + Pl (renormalized), then (th + tl)*(Q1 + Q2) as S + L.") <|
+  .let_ "Q1" (.add64 (v# 1) (v# 0)) <|
+  .let_ "Q2" (.add64 (.sub64 (v# 2) (v# 0)) (v# 1)) <|
   -- S: [S, Q2, Q1, Pl, Ph, tl, th, …]; E: [E, S, …]
-  .let_ (.mul64 (v# 5) (v# 1)) <|
-  .let_ (.fma64 (v# 6) (v# 2) (.neg64 (v# 0))) <|
+  .let_ "S" (.mul64 (v# 5) (v# 1)) <|
+  .let_ "E" (.fma64 (v# 6) (v# 2) (.neg64 (v# 0))) <|
   -- L: [L, E, S, Q2, Q1, Pl, Ph, tl, th, j, wl, zh, a, t1, n, kf, sh, Xl, Xh, ax, ux, x]
-  .let_ (.add64 (v# 0) (.add64 (.mul64 (v# 7) (v# 2)) (.mul64 (v# 6) (.add64 (v# 3) (v# 2))))) <|
+  .let_ "L" (.add64 (v# 0) (.add64 (.mul64 (v# 7) (v# 2)) (.mul64 (v# 6) (.add64 (v# 3)
+    (v# 2))))) <|
   -- p: [p, L, E, S, …]; H: [H, p, …]; e: [e, H, p, …]; d: [d, e, …]; f: [f, d, …];
   -- Lo: [Lo, f, …]
-  .let_ (.mul64 (v# 2) (v# 13)) <|
-  .let_ (.add64 (v# 3) (v# 0)) <|
-  .let_ (.add64 (.sub64 (v# 4) (v# 0)) (v# 1)) <|
-  .let_ (.mul64 (v# 5) (v# 13)) <|
-  .let_ (.mul64 (v# 4) (.add64 (v# 17) (v# 14))) <|
-  .let_ (.add64 (v# 1) (.add64 (.add64 (v# 2) (v# 5))
+  .note (.rem "\nMultiply by 1 + t1 + wl: H = S + S*t1 (p = S*t1 rounded), Lo collects the errors\nand the small terms, so exp(-x^2)*erfcx(x) = 2^-K*(H + Lo), K = n >> 8.") <|
+  .let_ "p" (.mul64 (v# 2) (v# 13)) <|
+  .let_ "H" (.add64 (v# 3) (v# 0)) <|
+  .let_ "e" (.add64 (.sub64 (v# 4) (v# 0)) (v# 1)) <|
+  .let_ "d" (.mul64 (v# 5) (v# 13)) <|
+  .let_ "f" (.mul64 (v# 4) (.add64 (v# 17) (v# 14))) <|
+  .let_ "Lo" (.add64 (v# 1) (.add64 (.add64 (v# 2) (v# 5))
     (.add64 (.fma64 (v# 7) (v# 18) (.neg64 (v# 4))) (v# 0)))) <|
   T
 
@@ -108,11 +115,12 @@ def cfPreF {τ : Ty} (W : C64Words) (T : Exp cfCtxF τ) : Exp [.u64, .u64, .f64]
 def cfZivF (B : Exp [.f64] .f64) (zE : List (BitVec 64)) : Exp cfCtxF .f64 :=
   -- eb: [eb, Lo, f, d, e, H, p, L, E, S, Q2, Q1, Pl, Ph, tl, th, j, wl, zh, a, t1, n (21), …, ax
   -- (25)]
-  .let_ (.mul64 (v# 4) (.ofBits64 (.table zE (.trunc (.isub (.shr (v# 25) 48) (.word 0x3fdc#64))))))
+  .note (.rem "\nZiv's test: eb = H * (bound of the cell). If H + (Lo - eb) and H + (Lo + eb) round\nto the same number, scale it by 2^-K (as 2^(600-K), then 2^-600); else accurate path.") <|
+  .let_ "eb" (.mul64 (v# 4) (.ofBits64 (.table "" zE (.trunc (.isub (.shr (v# 25) 48) (.word 0x3fdc#64))))))
     <|
   -- lb: [lb, eb, Lo, …]; ub: [ub, lb, eb, Lo, f, d, e, H, …, n (23), …, x (30)]
-  .let_ (.add64 (v# 5) (.sub64 (v# 1) (v# 0))) <|
-  .let_ (.add64 (v# 6) (.add64 (v# 2) (v# 1))) <|
+  .let_ "lb" (.add64 (v# 5) (.sub64 (v# 1) (v# 0))) <|
+  .let_ "ub" (.add64 (v# 6) (.add64 (v# 2) (v# 1))) <|
   .ite (.eq (.bits64 (v# 0)) (.bits64 (v# 1)))
     (.mul64 (.mul64 (v# 1) (.ofBits64 (.shl (.isub (.word 1623#64) (.shr (v# 23) 8)) 52))) (.f64
       wM600))

@@ -30,18 +30,22 @@ set_option exponentiation.threshold 2000
 
 /-- The accurate path of `sinpi_in` or `cospi_in`, from the word `xb` of `x`. -/
 def gAccPZ (cos : Bool) (xb : ℕ) : Gen ℕ := do
-  let c ← Gen.emit (.const 0x7fffffffffffffff)
-  let ax ← Gen.emit (.and xb c)
-  let sx ← Gen.emit (.shr xb 63)
-  let o ← gRedB ppBn ax
-  let c64 ← Gen.emit (.const (if cos then 64 else 0))
-  let j1 ← Gen.emit (.add o.1 c64)
-  let c255 ← Gen.emit (.const 255)
-  let j ← Gen.emit (.and j1 c255)
-  let k ← gKer j o.2.1 o.2.2
-  let z ← Gen.emit (.const 0)
-  let sm ← Gen.emit (.sel (if cos then z else sx) sx z)
-  let s ← Gen.emit (.xor k.2 sm)
+  let c ⇐ Gen.noted "Accurate path: split x into |x| and its sign bit sx."
+    (Gen.emit (.const 0x7fffffffffffffff))
+  let ax ⇐ Gen.emit (.and xb c)
+  let sx ⇐ Gen.emit (.shr xb 63)
+  let o ⇐ Gen.noted "Exact reduction of |x|: table index, sign and magnitude of the rest."
+    (gRedB ppBn ax)
+  let c64 ⇐ Gen.emit (.const (if cos then 64 else 0))
+  let j1 ⇐ Gen.emit (.add o.1 c64)
+  let c255 ⇐ Gen.emit (.const 255)
+  let j ⇐ Gen.emit (.and j1 c255)
+  let k ⇐ Gen.noted "Kernel: the sine in fixed point (cospi: at index + 64, mod 256)."
+    (gKer j o.2.1 o.2.2)
+  let z ⇐ Gen.emit (.const 0)
+  let sm ⇐ Gen.noted "Sign of the result: the kernel's, flipped for negative x (sinpi only)."
+    (Gen.emit (.sel (if cos then z else sx) sx z))
+  let s ⇐ Gen.emit (.xor k.2 sm)
   gOutZ k.1 s
 
 private theorem ppRed_bounds' (e m : ℕ) : (c64RedB ppBn e m).1 < 256 ∧ (c64RedB ppBn e m).2.2 < 2 ^ 224 :=
@@ -128,7 +132,7 @@ private theorem gAccPZ_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) (cos : Bool) {
 
 /-- The accurate path on the input word `inp 0`. -/
 def gAccPZX (cos : Bool) : Gen ℕ := do
-  let x ← Gen.emit (.inp 0)
+  let x ⇐ Gen.emit (.inp 0)
   gAccPZ cos x
 
 /-- The accurate path as MathriIR, on the word on top of the context. -/

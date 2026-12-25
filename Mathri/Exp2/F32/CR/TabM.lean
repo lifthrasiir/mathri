@@ -30,7 +30,7 @@ noncomputable def teF (T : List (BitVec 64)) (c : ℕ) (s : Binary32) : Binary64
 
 /-- The MathriIR of `teF`. -/
 def teIR {Γ : List Ty} (T : List (BitVec 64)) (c : ℕ) (s : Exp Γ .f32) : Exp Γ .f64 :=
-  .ofBits64 (.iadd (.table T (.bits s)) (.shl (.zext (.bits s)) c))
+  .ofBits64 (.iadd (.table "" T (.bits s)) (.shl (.zext (.bits s)) c))
 
 theorem teIR_evalM {Γ : List Ty} (m : Mode) (pool : ℕ → Binary32) (T : List (BitVec 64)) (c : ℕ)
     (s : Exp Γ .f32) (ρ : Env Γ) :

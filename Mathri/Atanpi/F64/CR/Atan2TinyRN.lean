@@ -2,13 +2,19 @@
 **The tiny branch of the correctly rounded binary64 `atan2pi`** (`a2pTinyCR` around
 `a2tWIR gTOut D`), on finite `0 < a`, `b ≥ 2^-967`, `Q = a/b ≤ 2^-55`:
 
-* `a2pTinyCR_rn`, with no axiom: where the word is below `paUnd` (the branch does not fail), it
-  is `RN(arctan(Q)/π)`;
-* `a2pTinyCR_ne`: the word is below `paUnd` where `f ∓ |f|/2^224` round alike, `f = arctan(Q)/π`.
+* `a2pTinyCR_rn`, with no axiom: where the branch does not fail, it is `RN(arctan(Q)/π)`: by
+  `Mathri.Atanpi.a2pFix_btw` where the fast branch decides (`fix_rn`), and by `a2pTinyAcc_rn` where
+  the accurate path's word is below `paUnd`;
+* `a2pTinyCR_nf`: it does not fail where `f ∓ |f|/2^224` round alike, `f = arctan(Q)/π`
+  (`a2pTinyAcc_ne`).
 -/
 module
 
 public import Mathri.Atanpi.F64.CR.Atan2TinySpec
+import Mathri.Atanpi.F64.Atan2TinyFixSpec
+import Mathri.Pow.F64.CR.AccOut
+import Mathri.Exp2.F64.CR.AccOut
+import Mathri.F64.Exact
 
 @[expose] public section
 
@@ -74,15 +80,15 @@ theorem a2pTiny_word {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b) (ha : 0 < va
   · exact word_of pool hL fa1 fb ha1 hb' (s := 0) (by norm_num) rfl hQ
   · exact word_of pool hL fa1 fb ha1 hb' (s := 1) (by norm_num) rfl hQ
 
-/-- **Where the branch does not fail, it rounds to nearest.** -/
-theorem a2pTinyCR_rn {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b) (ha : 0 < val a)
+/-- **Where the accurate path does not fail, it rounds to nearest.** -/
+theorem a2pTinyAcc_rn {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b) (ha : 0 < val a)
     (hb : (2 : ℝ) ^ (-967 : ℤ) ≤ val b) (hQ : val a / val b ≤ 1 / 2 ^ 55)
     (hne : (a2pTinyW (a2WordF pool (a2tWIR gTOut D)) a b).toNat < paUnd) :
-    RN64 (a2pTinyCR (a2WordF pool (a2tWIR gTOut D)) a b) (Real.arctan (val a / val b) / Real.pi) := by
+    RN64 (a2pTinyAcc (a2WordF pool (a2tWIR gTOut D)) a b) (Real.arctan (val a / val b) / Real.pi) := by
   obtain ⟨wa, wb, s, hd, hF, hW⟩ := a2pTiny_word pool hL fa fb ha hb hQ
   have hU : (BitVec.ofNat 64 paUnd).toNat = paUnd := by
     rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by unfold paUnd; norm_num)]
-  unfold a2pTinyCR
+  unfold a2pTinyAcc
   rw [hU]
   simp only [decide_eq_true hne, ↓reduceIte]
   rw [hW, ← hF]
@@ -95,9 +101,9 @@ theorem a2pTinyCR_rn {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b) (ha : 0 < va
     rw [h0, show paOut (a2tRr D wa wb s) 0 = 0 by unfold paOut; simp]
     exact rn64_zero_tiny f0 f1
 
-/-- **The branch does not fail** where everything within `2^-224·f` of `f = arctan(Q)/π` rounds
+/-- **The accurate path does not fail** where everything within `2^-224·f` of `f = arctan(Q)/π` rounds
 alike. -/
-theorem a2pTinyCR_ne {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b) (ha : 0 < val a)
+theorem a2pTinyAcc_ne {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b) (ha : 0 < val a)
     (hb : (2 : ℝ) ^ (-967 : ℤ) ≤ val b) (hQ : val a / val b ≤ 1 / 2 ^ 55)
     (hT : Model.roundAt fmt (Real.arctan (val a / val b) / Real.pi -
         |Real.arctan (val a / val b) / Real.pi| / 2 ^ 224) =
@@ -124,6 +130,83 @@ theorem a2pTinyCR_ne {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b) (ha : 0 < va
       rw [h0, show paOut (a2tRr D wa wb s) 0 = 0 by unfold paOut; simp] at hu
       unfold paUnd at hu; omega
   unfold paUnd at hne hlt ⊢; omega
+
+omit hD hL in
+private theorem paUnd_w : (BitVec.ofNat 64 paUnd).toNat = paUnd := by
+  rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by unfold paUnd; norm_num)]
+
+omit hD hL in
+set_option maxRecDepth 8000 in
+/-- **The fast branch rounds to nearest**: `f` between `t` and `t + 1` halves of `2^(K - 1074)`. -/
+private theorem fix_rn {K t : ℕ} {f : ℝ} (hK : K ≤ 966) (ht : t < 2 ^ 54) (hKt : K = 0 ∨ 2 ^ 53 ≤ t)
+    (h1 : (t : ℝ) * 2 ^ ((K : ℤ) - 1075) < f) (h2 : f < ((t : ℝ) + 1) * 2 ^ ((K : ℤ) - 1075)) :
+    RN64 (d64 (K * 2 ^ 52 + (t + 1) / 2)) f := by
+  have hu := two_zpow_pos ((K : ℤ) - 1075)
+  have e : (2 : ℝ) ^ ((K : ℤ) - 1074) = 2 * 2 ^ ((K : ℤ) - 1075) := by
+    rw [show (K : ℤ) - 1074 = 1 + ((K : ℤ) - 1075) by ring, zpow_add₀ (by norm_num), zpow_one]
+  obtain ⟨r, hr⟩ : ∃ r, r = (t + 1) / 2 := ⟨_, rfl⟩
+  have r1 : t ≤ 2 * r := by omega
+  have r2 : 2 * r ≤ t + 1 := by omega
+  have r1' : (t : ℝ) ≤ 2 * r := by exact_mod_cast r1
+  have r2' : (2 : ℝ) * r ≤ t + 1 := by exact_mod_cast r2
+  rw [← hr]
+  obtain ⟨fr, vr⟩ := val_kt (K := K) (t := r) (by omega) (by omega) (hKt.imp id (by omega))
+  have hf : |f| < ovf64 := by
+    have g1 : (t : ℝ) + 1 ≤ 2 ^ 54 := by exact_mod_cast ht
+    have g2 : (2 : ℝ) ^ ((K : ℤ) - 1075) ≤ 2 ^ (-109 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by omega)
+    have g3 := mul_le_mul g1 g2 hu.le (by norm_num)
+    have g4 : (2 : ℝ) ^ 54 * 2 ^ (-109 : ℤ) ≤ 1 := by norm_num
+    have g5 : 0 ≤ (t : ℝ) * 2 ^ ((K : ℤ) - 1075) := by positivity
+    rw [abs_of_pos (g5.trans_lt h1)]
+    exact ((h2.trans_le g3).trans_le g4).trans (by rw [ovf64_def]; norm_num)
+  refine ⟨fun _ => ⟨fr, ?_⟩, fun h => absurd h (not_le.2 hf)⟩
+  rw [vr]
+  have hstep : (K : ℤ) - 1074 = -1074 ∨ (2 : ℝ) ^ ((K : ℤ) - 1074 + 52) ≤ f := by
+    rcases hKt with rfl | hKt
+    · exact .inl (by norm_num)
+    · right
+      have g : (2 : ℝ) ^ 53 ≤ t := by exact_mod_cast hKt
+      rw [show (K : ℤ) - 1074 + 52 = 53 + ((K : ℤ) - 1075) by ring, zpow_add₀ (by norm_num),
+        show (2 : ℝ) ^ (53 : ℤ) = 2 ^ 53 by norm_cast]
+      exact (mul_le_mul_of_nonneg_right g hu.le).trans h1.le
+  have h := Mathri.Pow.roundAt_eq_of_near64 (z := f) (M := r) (K := (K : ℤ) - 1074)
+    (Mathri.Exp2.roundAt_mul_of_step (by omega) hstep)
+    (onGrid_of_int_le _ _ (by rw [abs_le]; omega) (by omega)) (by
+      have g1 := mul_le_mul_of_nonneg_right r1' hu.le
+      have g2 := mul_le_mul_of_nonneg_right r2' hu.le
+      rw [e, abs_lt]; push_cast; constructor <;> linarith only [h1, h2, g1, g2])
+  rw [h]; push_cast; rfl
+
+set_option maxRecDepth 8000 in
+/-- **Where the branch does not fail, it rounds to nearest.** -/
+theorem a2pTinyCR_rn (fm : Bool) {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b) (ha : 0 < val a)
+    (hb : (2 : ℝ) ^ (-967 : ℤ) ≤ val b) (hQ : val a / val b ≤ 1 / 2 ^ 55)
+    (hf : a2pTinyFails fm (a2WordF pool (a2tWIR gTOut D)) a b = false) :
+    RN64 (a2pTinyCR fm (a2WordF pool (a2tWIR gTOut D)) a b)
+      (Real.arctan (val a / val b) / Real.pi) := by
+  unfold a2pTinyCR
+  unfold a2pTinyFails a2pTinyAccFails at hf
+  split_ifs with h
+  · rw [h, Bool.true_and, paUnd_w] at hf
+    exact a2pTinyAcc_rn pool hD hL fa fb ha hb hQ (by simpa using hf)
+  obtain ⟨K, t, hK, ht, hK2, ht2, hKt, g1, g2⟩ :=
+    a2pFix_btw fm (C := 1086#64) (d := 1) (by norm_num) (by rfl) fa fb ha hb hQ (by simpa using h)
+  rw [Nat.cast_one, show (K : ℤ) - 1074 - 1 = K - 1075 by ring] at g1 g2
+  rw [A2pFix.rn_word hK ht hK2 ht2]
+  exact fix_rn hK2 ht2 hKt g1 g2
+
+/-- **The branch does not fail** where everything within `2^-224·f` of `f = arctan(Q)/π` rounds
+alike. -/
+theorem a2pTinyCR_nf (fm : Bool) {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b) (ha : 0 < val a)
+    (hb : (2 : ℝ) ^ (-967 : ℤ) ≤ val b) (hQ : val a / val b ≤ 1 / 2 ^ 55)
+    (hT : Model.roundAt fmt (Real.arctan (val a / val b) / Real.pi -
+        |Real.arctan (val a / val b) / Real.pi| / 2 ^ 224) =
+      Model.roundAt fmt (Real.arctan (val a / val b) / Real.pi +
+        |Real.arctan (val a / val b) / Real.pi| / 2 ^ 224)) :
+    a2pTinyFails fm (a2WordF pool (a2tWIR gTOut D)) a b = false := by
+  have h := a2pTinyAcc_ne pool hD hL fa fb ha hb hQ hT
+  unfold a2pTinyFails a2pTinyAccFails
+  rw [paUnd_w, decide_eq_true h, Bool.not_true, Bool.and_false]
 
 end
 

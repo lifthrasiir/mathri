@@ -41,17 +41,19 @@ def tail2FM (m : Mode) (v : Binary64) : Ends32 :=
 before the choice, so that each is a select. -/
 def tail2IR {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f32, .f32]) :=
   -- c: [c, v, …]
-  .let_ (.rnd (v# 0))
+  .note (.rem "Ends around the double v, which is no float: c = v rounded to float; the") <|
+  .note (.rem "ends are [c - ulp, c] if v < c, else [c, c + ulp], by stepping its bits.") <|
+  .let_ "c" (.rnd (v# 0))
   -- wc: [wc, c, v, …]
-  (.let_ (.bits (v# 0))
+  (.let_ "wc" (.bits (v# 0))
   -- d: [d, wc, c, v, …]
-  (.let_ (.or (.isub (.word 0#32) (.shr (v# 0) 31)) (.word 1#32))
+  (.let_ "d" (.or (.isub (.word 0#32) (.shr (v# 0) 31)) (.word 1#32))
   -- lo: [lo, d, wc, c, v, …]
-  (.let_ (.isub (v# 1) (v# 0))
+  (.let_ "lo" (.isub (v# 1) (v# 0))
   -- hi: [hi, lo, d, wc, c, v, …]
-  (.let_ (.iadd (v# 2) (v# 1))
+  (.let_ "hi" (.iadd (v# 2) (v# 1))
   -- t: [t, hi, lo, d, wc, c, v, …]
-  (.let_ (.lt64 (v# 5) (.ext (v# 4)))
+  (.let_ "t" (.lt64 (v# 5) (.ext (v# 4)))
     (.tcons (.ofBits (.ite (v# 0) (v# 2) (v# 4)))
       (.tcons (.ofBits (.ite (v# 0) (v# 4) (v# 1))) .tnil)))))))
 
@@ -197,10 +199,11 @@ def cpTail2FM (m : Mode) (E : List (Nat × Nat)) (ux : BitVec 32) (v : Binary64)
 def cpTail2IR {Γ : List Ty} (H : ExHash) (E : List (Nat × Nat)) (k : Exp (.u32 :: Γ) .f64) :
     Exp (.u32 :: Γ) (.tup [.f32, .f32]) :=
   match E with
-  | [] => .let_ k tail2IR
+  | [] => .let_ "v" k tail2IR
   | _ :: _ =>
-    .ite (.eq (.table (cpKeys H E) (cpSlotIR H)) (v# 0))
-      (.let_ (.ofBits64 (.table (cpVals H E) (cpSlotIR H))) tail2IR) (.let_ k tail2IR)
+    .note (.rem "Hard input: ends from its listed double; else from the kernel.") <|
+    .ite (.eq (.table "" (cpKeys H E) (cpSlotIR H)) (v# 0))
+      (.let_ "z" (.ofBits64 (.table "" (cpVals H E) (cpSlotIR H))) tail2IR) (.let_ "v" k tail2IR)
 
 /-- `cpTailIR_evalM` for `cpTail2IR`. -/
 theorem cpTail2IR_evalM (m : Mode) {Γ : List Ty} {H : ExHash} {E : List (Nat × Nat)}

@@ -2,7 +2,7 @@
 #include "../internal.h"
 
 #if MATHRI_FMA
-MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_hypot_cr_slow(double p0, double p1) {
+MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_hypot_cr_slow(double x, double y) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[3] MATHRI_POOL_ALIGN(3 * sizeof(double)) = {0x1p-600, 0x1p-101, 0x1p600};
   const double *k_f64 = k_f64_tab;
@@ -10,118 +10,145 @@ MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_hypot_cr_slow(double p0,
   const double kd0 = k_f64[0];
   const double kd1 = k_f64[1];
   const double kd2 = k_f64[2];
-  const uint64_t v0 = mathri_bits64(mathri_fabs(p0));
-  const uint64_t v1 = mathri_bits64(mathri_fabs(p1));
-  if (((v0 + UINT64_C(0x10000000000000)) | (v1 + UINT64_C(0x10000000000000))) < UINT64_C(0x8000000000000000)) {
-    uint64_t v3;
-    uint64_t v4;
-    if (v0 < v1) {
-      v3 = v1;
-      v4 = v0;
+  // wx, wy are the words of |x|, |y|. Both finite: run the kernel.
+  const uint64_t wx = mathri_abits64(x);
+  const uint64_t wy = mathri_abits64(y);
+  if (((wx + UINT64_C(0x10000000000000)) | (wy + UINT64_C(0x10000000000000))) < UINT64_C(0x8000000000000000)) {
+    // Order the pair: X = max(|x|, |y|), Y = min(|x|, |y|); wM, wm are their words.
+    uint64_t wM;
+    uint64_t wm;
+    if (wx < wy) {
+      wM = wy;
+      wm = wx;
     } else {
-      v3 = v0;
-      v4 = v1;
+      wM = wx;
+      wm = wy;
     }
-    const double v5 = mathri_double(v3);
-    const double v6 = mathri_double(v4);
-    const uint64_t v7 = v3 >> 52;
-    double v51;
-    if (v4 == 0) {
-      v51 = v5;
+    const double X = mathri_double(wM);
+    const double Y = mathri_double(wm);
+    const uint64_t fx = wM >> 52;
+
+    // Y = 0: the result is X.
+    double h;
+    if (wm == 0) {
+      h = X;
     } else {
-      double v50;
-      if (mathri_expect(v3 < UINT64_C(0x10000000000000), 0)) {
-        const double v8 = mathri_hypot_den(v3, v4);
-        v50 = v8;
+      // X is subnormal, so both are.
+      double v13;
+      if (mathri_expect(wM < UINT64_C(0x10000000000000), 0)) {
+        const double v2 = mathri_hypot_den(wM, wm);
+        v13 = v2;
       } else {
-        double v49;
-        if (v7 - (v4 >> 52) < 27) {
-          double v48;
-          if (1423 < v7) {
-            const double v9 = v5 * kd0;
-            const double v10 = v6 * kd0;
-            const double v11 = v9 * v9;
-            const double v12 = v10 * v10;
-            const double v13 = v11 + v12;
-            const double v14 = v12 - (v13 - v11) + (mathri_fma(v9, v9, -v11) + mathri_fma(v10, v10, -v12));
-            const double v15 = mathri_sqrt(v13);
-            const double v16 = (v14 - mathri_fma(v15, v15, -v13)) / (v15 + v15);
-            const double v17 = v15 * kd1;
-            const double v18 = v15 + (v16 - v17);
-            const double v19 = v15 + (v16 + v17);
-            double v21;
-            if (v18 < v19) {
-              const double v20 = mathri_hypot_hard(v9, v10, v18, v19);
-              v21 = v20;
+        // Exponents 27 or more apart: sqrt(X^2 + Y^2) rounds to X.
+        double v12;
+        if (fx - (wm >> 52) < 27) {
+          // X >= 2^401: scale both by 2^-600 so that the squares do not overflow.
+          double v11;
+          if (1423 < fx) {
+            const double X_1 = X * kd0;
+            const double Y_1 = Y * kd0;
+
+            // Sum of squares X^2 + Y^2 = r + e: r = P + Q rounded, e its error.
+            const double P = X_1 * X_1;
+            const double Q = Y_1 * Y_1;
+            const double r = P + Q;
+            const double e = Q - (r - P) + (mathri_fma(X_1, X_1, -P) + mathri_fma(Y_1, Y_1, -Q));
+
+            // sqrt(r + e) = th + tl: th = sqrt(r), tl from the exact residual th^2 - r.
+            const double th = mathri_sqrt(r);
+            const double tl = (e - mathri_fma(th, th, -r)) / (th + th);
+            // th + tl is within 45 * 2^-106 of the root (relative). Round both ends, +- th * 2^-101.
+            const double eps = th * kd1;
+            const double lo = th + (tl - eps);
+            const double hi = th + (tl + eps);
+            // lo = hi is the correctly rounded result; else run the exact midpoint test.
+            double v4;
+            if (lo < hi) {
+              const double v3 = mathri_hypot_hard(X_1, Y_1, lo, hi);
+              v4 = v3;
             } else {
-              v21 = v18;
+              v4 = lo;
             }
-            v48 = v21 * kd2;
+            v11 = v4 * kd2;
           } else {
-            double v47;
-            if (v7 < 623) {
-              const double v22 = v5 * kd2;
-              const double v23 = v6 * kd2;
-              double v35;
-              if ((mathri_bits64(v22) >> 52) - (mathri_bits64(v23) >> 52) < 27) {
-                const double v24 = v22 * v22;
-                const double v25 = v23 * v23;
-                const double v26 = v24 + v25;
-                const double v27 = v25 - (v26 - v24) + (mathri_fma(v22, v22, -v24) + mathri_fma(v23, v23, -v25));
-                const double v28 = mathri_sqrt(v26);
-                const double v29 = (v27 - mathri_fma(v28, v28, -v26)) / (v28 + v28);
-                const double v30 = v28 * kd1;
-                const double v31 = v28 + (v29 - v30);
-                const double v32 = v28 + (v29 + v30);
-                double v34;
-                if (v31 < v32) {
-                  const double v33 = mathri_hypot_hard(v22, v23, v31, v32);
-                  v34 = v33;
+            // X < 2^-400: scale both by 2^600 so that the squares do not underflow.
+            double v10;
+            if (fx < 623) {
+              const double Xs = X * kd2;
+              const double Ys = Y * kd2;
+              // Test the gap again: the field of a subnormal Y did not give its exponent.
+              double v7;
+              if ((mathri_bits64(Xs) >> 52) - (mathri_bits64(Ys) >> 52) < 27) {
+                // Sum of squares X^2 + Y^2 = r + e: r = P + Q rounded, e its error.
+                const double P_1 = Xs * Xs;
+                const double Q_1 = Ys * Ys;
+                const double r_1 = P_1 + Q_1;
+                const double e_1 = Q_1 - (r_1 - P_1) + (mathri_fma(Xs, Xs, -P_1) + mathri_fma(Ys, Ys, -Q_1));
+
+                // sqrt(r + e) = th + tl: th = sqrt(r), tl from the exact residual th^2 - r.
+                const double th_1 = mathri_sqrt(r_1);
+                const double tl_1 = (e_1 - mathri_fma(th_1, th_1, -r_1)) / (th_1 + th_1);
+                // th + tl is within 45 * 2^-106 of the root (relative). Round both ends, +- th * 2^-101.
+                const double eps_1 = th_1 * kd1;
+                const double lo_1 = th_1 + (tl_1 - eps_1);
+                const double hi_1 = th_1 + (tl_1 + eps_1);
+                // lo = hi is the correctly rounded result; else run the exact midpoint test.
+                double v6;
+                if (lo_1 < hi_1) {
+                  const double v5 = mathri_hypot_hard(Xs, Ys, lo_1, hi_1);
+                  v6 = v5;
                 } else {
-                  v34 = v31;
+                  v6 = lo_1;
                 }
-                v35 = v34 * kd0;
+                v7 = v6 * kd0;
               } else {
-                v35 = v5;
+                v7 = X;
               }
-              v47 = v35;
+              v10 = v7;
             } else {
-              const double v36 = v5 * v5;
-              const double v37 = v6 * v6;
-              const double v38 = v36 + v37;
-              const double v39 = v37 - (v38 - v36) + (mathri_fma(v5, v5, -v36) + mathri_fma(v6, v6, -v37));
-              const double v40 = mathri_sqrt(v38);
-              const double v41 = (v39 - mathri_fma(v40, v40, -v38)) / (v40 + v40);
-              const double v42 = v40 * kd1;
-              const double v43 = v40 + (v41 - v42);
-              const double v44 = v40 + (v41 + v42);
-              double v46;
-              if (v43 < v44) {
-                const double v45 = mathri_hypot_hard(v5, v6, v43, v44);
-                v46 = v45;
+              // Middle range: the kernel on X, Y as they are.
+
+              // Sum of squares X^2 + Y^2 = r + e: r = P + Q rounded, e its error.
+              const double P_2 = X * X;
+              const double Q_2 = Y * Y;
+              const double r_2 = P_2 + Q_2;
+              const double e_2 = Q_2 - (r_2 - P_2) + (mathri_fma(X, X, -P_2) + mathri_fma(Y, Y, -Q_2));
+
+              // sqrt(r + e) = th + tl: th = sqrt(r), tl from the exact residual th^2 - r.
+              const double th_2 = mathri_sqrt(r_2);
+              const double tl_2 = (e_2 - mathri_fma(th_2, th_2, -r_2)) / (th_2 + th_2);
+              // th + tl is within 45 * 2^-106 of the root (relative). Round both ends, +- th * 2^-101.
+              const double eps_2 = th_2 * kd1;
+              const double lo_2 = th_2 + (tl_2 - eps_2);
+              const double hi_2 = th_2 + (tl_2 + eps_2);
+              // lo = hi is the correctly rounded result; else run the exact midpoint test.
+              double v9;
+              if (lo_2 < hi_2) {
+                const double v8 = mathri_hypot_hard(X, Y, lo_2, hi_2);
+                v9 = v8;
               } else {
-                v46 = v43;
+                v9 = lo_2;
               }
-              v47 = v46;
+              v10 = v9;
             }
-            v48 = v47;
+            v11 = v10;
           }
-          v49 = v48;
+          v12 = v11;
         } else {
-          v49 = v5;
+          v12 = X;
         }
-        v50 = v49;
+        v13 = v12;
       }
-      v51 = v50;
+      h = v13;
     }
-    const double v2 = v51;
-    mathri_flag_underflow_d(v2);
-    return v2;
+    mathri_flag_underflow_d(h);
+    return h;
   } else {
-    if (v0 == UINT64_C(0x7ff0000000000000)) {
+    // An infinity gives +inf, even with a NaN; else there is a NaN.
+    if (wx == UINT64_C(0x7ff0000000000000)) {
       return mathri_double(UINT64_C(0x7ff0000000000000));
     } else {
-      if (v1 == UINT64_C(0x7ff0000000000000)) {
+      if (wy == UINT64_C(0x7ff0000000000000)) {
         return mathri_double(UINT64_C(0x7ff0000000000000));
       } else {
         return mathri_double(UINT64_C(0x7ff8000000000000));

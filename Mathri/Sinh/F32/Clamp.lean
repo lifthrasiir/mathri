@@ -50,18 +50,21 @@ def tcFullF (ker : Binary32 → Binary32) (xc : Binary32) (slow : Binary32 → B
 function `sname`. -/
 def tcIR (wXc : Nat) (ker : Exp [.f32, .f32, .f32] .f32) (slow : Exp [.f32] .f32)
     (sname : String) : Exp [.f32] .f32 :=
+  .note (.rem "tanh: an odd kernel on |x| for finite x, else the slow path.") <|
   .ite (.ult axIR (.word 0x7f800000#32))
     -- a: [x]
-    (.let_ (.abs (v# 0))
+    (.note (.rem "The result no longer changes beyond Xc: clamp the argument there.") <|
+      .let_ "a" (.abs (v# 0))
     -- a': [a, x]
-    (.let_ (.ite (.lt (v# 0) (.f32 wXc)) (v# 0) (.f32 wXc))
+    (.let_ "ap" (.ite (.lt (v# 0) (.f32 wXc)) (v# 0) (.f32 wXc))
     -- y: [a', a, x]
-    (.let_ ker
+    (.let_ "y" ker
     -- -y: [y, a', a, x]; both arms bound, for a select
-    (.let_ (.neg (v# 0))
+    (.note (.rem "\nGive the result the sign of x.") <| .let_ "ny" (.neg (v# 0))
     -- [-y, y, a', a, x]
     (.ite (.ult (.bits (v# 4)) (.word 0x80000000#32)) (v# 1) (v# 0))))))
-    (.call (ps := [.f32]) sname .cold slow (.tcons (v# 0) .tnil))
+    (.note (.rem "\nInfinity or NaN.")
+      (.call (ps := [.f32]) (params := ["x"]) sname .cold slow (.tcons (v# 0) .tnil)))
 
 /-- The function an instance names. -/
 def tcFn (wXc : Nat) (ker : Exp [.f32, .f32, .f32] .f32) (slow : Exp [.f32] .f32)

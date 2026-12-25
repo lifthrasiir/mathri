@@ -45,9 +45,11 @@ def cellExW (sg n : BitVec 64) : BitVec 64 := (n >>> 1) + sg
 /-- The ends as a program, from `[sg, n, …]`. -/
 def cellInIR {Γ : List Ty} : Exp (.u64 :: .u64 :: Γ) (.tup [.f64, .f64]) :=
   -- k: [k, sg, n]
-  .let_ (.shr (v# 1) 1)
+  .note (.rem "Ends of the cell n (grid of 54-bit points) holding |v|: magnitudes n/2 and") <|
+  .note (.rem "n/2 + 1, with the sign sg, swapped for a negative v.") <|
+  .let_ "k" (.shr (v# 1) 1)
   -- s1: [s1, k, sg, n]
-  (.let_ (.shr (v# 1) 63)
+  (.let_ "s1" (.shr (v# 1) 63)
     (.tcons (.ofBits64 (.iadd (.iadd (v# 1) (v# 0)) (v# 2)))
       (.tcons (.ofBits64 (.iadd (.iadd (v# 1) (.isub (.word 1#64) (v# 0))) (v# 2))) .tnil)))
 
@@ -66,7 +68,8 @@ theorem cellInIR_evalM {Γ : List Ty} (m : Mode) (pool : Nat → Binary32) (sg n
 
 /-- The exact ends from `[sg, n, …]`. -/
 def cellExIR {Γ : List Ty} : Exp (.u64 :: .u64 :: Γ) (.tup [.f64, .f64]) :=
-  .let_ (.ofBits64 (.iadd (.shr (v# 1) 1) (v# 0)))
+  .note (.rem "v is the grid point n (even) itself: both ends are n/2 with the sign sg.") <|
+  .let_ "w" (.ofBits64 (.iadd (.shr (v# 1) 1) (v# 0)))
     (.tcons (v# 0) (.tcons (v# 0) .tnil))
 
 theorem cellExIR_eval {Γ : List Ty} (sg n : BitVec 64) (ρ : Env Γ) :

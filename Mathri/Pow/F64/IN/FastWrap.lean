@@ -26,9 +26,11 @@ set_option maxRecDepth 16000
 
 /-- `magE64 m false` as a program (positive fast path, no sign branch). -/
 def magPosIR64 {Γ : List Ty} (m : Exp Γ .u64) : Exp Γ (.tup [.f64, .f64]) :=
-  .let_ m (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
-  (.let_ (.ite (.ult (v# 0) (.word 0x7fefffffffffffff#64)) (v# 0) (.word 0x7fefffffffffffff#64))
-  (.let_ (.isub (.iadd (v# 0) (.word 1#64)) (.shr (v# 2) 63))
+  .note (.rem "Ends of a positive result from its word: a top bit set means a single point") <|
+  .let_ "" m (.let_ "a" (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  (.let_ "lo" (.ite (.ult (v# 0)
+      (.word 0x7fefffffffffffff#64)) (v# 0) (.word 0x7fefffffffffffff#64))
+  (.let_ "hi" (.isub (.iadd (v# 0) (.word 1#64)) (.shr (v# 2) 63))
     (.tcons (.ofBits64 (v# 1)) (.tcons (.ofBits64 (v# 0)) .tnil)))))
 
 private theorem magPosIR64_eval (pool : Nat → Binary32) {Γ : List Ty} (m : Exp Γ .u64) (ρ : Env Γ) :
@@ -43,83 +45,105 @@ private theorem magPosIR64_eval (pool : Nat → Binary32) {Γ : List Ty} (m : Ex
 def powInFastIR (nf : Bool) (L : L64Words) (E : E64Words)
     (slowName : String) (slowBody : Exp [.f64, .f64] (.tup [.f64, .f64])) :
     Exp [.f64, .f64] (.tup [.f64, .f64]) :=
+  .note (.rem "Fast path of pow_in and powr_in: normal x > 0, x != 1, 2^-70 <= |y| < 2^64,") <|
+  .note (.rem "y != 1;") <|
+  .note (.rem "the slow function elsewhere") <|
   .ite (pq64FastInIR (.bits64 (v# 1)) (.bits64 (v# 0)) (.and (.bits64 (v# 0))
     (.word 0x7fffffffffffffff#64)))
-    (.let_ (.f64 w1024)
-    (.let_ (v# 2)
-    (.unpack (l64KerNIR nf L)
+    (.let_ "a" (.f64 w1024)
+    (.let_ "" (v# 2)
+    (.note (.rem "(h, l) ~ log2(x) as a double-double") <|
+     .unpack (names := ["h", "l"]) (l64KerNIR nf L)
     -- hn: [l, h, x, a, y, x]
-    (.let_ (.add64 (v# 1) (v# 0))
+    (.note (.rem "Renormalize: hn + ln = h + l") <| .let_ "hn" (.add64 (v# 1) (v# 0))
     -- ln: [hn, l, h, x, a, y, x]
-    (.let_ (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
+    (.let_ "ln" (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
     -- th: [ln, hn, l, h, x, a, y, x]
-    (.let_ (.mul64 (v# 6) (v# 1))
+    (.note (.rem "Product: th + tl ~ y log2(x)") <| .let_ "th" (.mul64 (v# 6) (v# 1))
     -- tl: [th, ln, hn, l, h, x, a, y, x]
-    (.let_ (.add64 (pdTPIR nf (v# 7) (v# 2) (v# 0)) (.mul64 (v# 7) (v# 1)))
+    (.let_ "tl" (.add64 (pdTPIR nf (v# 7) (v# 2) (v# 0)) (.mul64 (v# 7) (v# 1)))
     -- [tl, th, ln, hn, l, h, x, a, y, x]
-    (.ite (.ult (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)) (.word 0x408fe80000000000#64))
-      (.let_ (v# 1)
-      (.unpack (pdEKIR nf E)
+    (.note (.rem "Only |th| < 1021 is handled here") <|
+     .ite (.ult (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)) (.word 0x408fe80000000000#64))
+      (.let_ "" (v# 1)
+      (.note (.rem "exp2 kernel on th: 2^th = 2^ie (thp + fl), ie held in sb above bit 12") <|
+       .unpack (names := ["thp", "fl", "sb"]) (pdEKIR nf E)
       -- fl': [sb, fl, th', th, tl, ...]
-      (.let_ (pdMAIR nf (.add64 (v# 2) (v# 1)) (.mul64 (v# 4) (.f64 E.wC1)) (v# 1))
+      (.note (.rem "Apply tl: 2^(th + tl) ~ 2^th (1 + tl log 2)") <|
+       .let_ "flp" (pdMAIR nf (.add64 (v# 2) (v# 1)) (.mul64 (v# 4) (.f64 E.wC1)) (v# 1))
       -- y' = th' + fl': [fl', sb, fl, th', th, ...]
-      (.let_ (.add64 (v# 3) (v# 0))
+      (.note (.rem "yp + d = thp + flp exactly; e = the error bound of the sum") <|
+       .let_ "yp" (.add64 (v# 3) (v# 0))
       -- d = (th' - y') + fl': [y', fl', sb, fl, th', th, ...]
-      (.let_ (.add64 (.sub64 (v# 4) (v# 0)) (v# 1))
+      (.let_ "d" (.add64 (.sub64 (v# 4) (v# 0)) (v# 1))
       -- e = th'·E: [d, y', fl', sb, fl, th', th, tl, th, ln, hn, l, h, x, a, y, x]
-      (.let_ (.mul64 (v# 5)
+      (.let_ "e" (.mul64 (v# 5)
           (pdMAIR nf (.ofBits64 (.and (.bits64 (v# 6)) (.word 0x7fffffffffffffff#64))) (.f64 wZ63)
             (.f64 wZ62)))
-      (.ite (.lt64 (v# 0) (.ofBits64 (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))))
+      (.note (.rem "No grid point within e: the interval is yp or one ulp below,") <|
+       .note (.rem "by the sign of d") <|
+       .ite (.lt64 (v# 0) (.ofBits64 (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))))
         (magPosIR64 (.isub (.iadd (.bits64 (v# 2)) (.shl (.shr (v# 4) 12) 52)) (.shr
           (.bits64 (v# 1)) 63)))
-        (.call (ps := [.f64, .f64]) slowName .cold slowBody (.tcons (v# 17)
+        (.call (ps := [.f64, .f64]) (params := ["x", "y"]) slowName .cold slowBody (.tcons (v# 17)
           (.tcons (v# 16) .tnil))))))))))
-      (.call (ps := [.f64, .f64]) slowName .cold slowBody (.tcons (v# 9)
+      (.call (ps := [.f64, .f64]) (params := ["x", "y"]) slowName .cold slowBody (.tcons (v# 9)
         (.tcons (v# 8) .tnil)))))))))))
-    (.call (ps := [.f64, .f64]) slowName .cold slowBody (.tcons (v# 1) (.tcons (v# 0) .tnil)))
+    (.call (ps := [.f64, .f64]) (params := ["x", "y"]) slowName .cold slowBody
+      (.tcons (v# 1) (.tcons (v# 0) .tnil)))
 
 /-- Fast wrapper for `pown_in`: positive normal `x ≠ 1`, `0 < |n| ≤ 2^53`, `n ≠ 1`,
 `|th| < 1021`, `e < |d|`. -/
 def pownInFastIR (nf : Bool) (L : L64Words) (E : E64Words)
     (slowName : String) (slowBody : Exp [.u64, .f64] (.tup [.f64, .f64])) :
     Exp [.u64, .f64] (.tup [.f64, .f64]) :=
+  .note (.rem "Fast path of pown_in: normal x > 0, x != 1, 0 < |n| <= 2^53, n != 1,") <|
+  .note (.rem "so that y = n") <|
+  .note (.rem "is exact; the slow function elsewhere") <|
   .ite (pq64FastNInIR (.bits64 (v# 1)) (v# 0))
     -- y = cvt64(n): [y, n, x]
-    (.let_ (.cvt64 (v# 0))
-    (.let_ (.f64 w1024)
-    (.let_ (v# 3)
-    (.unpack (l64KerNIR nf L)
+    (.let_ "y" (.cvt64 (v# 0))
+    (.let_ "a" (.f64 w1024)
+    (.let_ "" (v# 3)
+    (.note (.rem "(h, l) ~ log2(x) as a double-double") <|
+     .unpack (names := ["h", "l"]) (l64KerNIR nf L)
     -- hn: [l, h, x, a, y, n, x]
-    (.let_ (.add64 (v# 1) (v# 0))
+    (.note (.rem "Renormalize: hn + ln = h + l") <| .let_ "hn" (.add64 (v# 1) (v# 0))
     -- ln: [hn, l, h, x, a, y, n, x]
-    (.let_ (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
+    (.let_ "ln" (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
     -- th: [ln, hn, l, h, x, a, y, n, x]
-    (.let_ (.mul64 (v# 6) (v# 1))
+    (.note (.rem "Product: th + tl ~ n log2(x)") <| .let_ "th" (.mul64 (v# 6) (v# 1))
     -- tl: [th, ln, hn, l, h, x, a, y, n, x]
-    (.let_ (.add64 (pdTPIR nf (v# 7) (v# 2) (v# 0)) (.mul64 (v# 7) (v# 1)))
+    (.let_ "tl" (.add64 (pdTPIR nf (v# 7) (v# 2) (v# 0)) (.mul64 (v# 7) (v# 1)))
     -- [tl, th, ln, hn, l, h, x, a, y, n, x]
-    (.ite (.ult (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)) (.word 0x408fe80000000000#64))
-      (.let_ (v# 1)
-      (.unpack (pdEKIR nf E)
+    (.note (.rem "Only |th| < 1021 is handled here") <|
+     .ite (.ult (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)) (.word 0x408fe80000000000#64))
+      (.let_ "" (v# 1)
+      (.note (.rem "exp2 kernel on th: 2^th = 2^ie (thp + fl), ie held in sb above bit 12") <|
+       .unpack (names := ["thp", "fl", "sb"]) (pdEKIR nf E)
       -- fl': [sb, fl, th', th, tl, ...]
-      (.let_ (pdMAIR nf (.add64 (v# 2) (v# 1)) (.mul64 (v# 4) (.f64 E.wC1)) (v# 1))
+      (.note (.rem "Apply tl: 2^(th + tl) ~ 2^th (1 + tl log 2)") <|
+       .let_ "flp" (pdMAIR nf (.add64 (v# 2) (v# 1)) (.mul64 (v# 4) (.f64 E.wC1)) (v# 1))
       -- y' = th' + fl': [fl', sb, fl, th', th, ...]
-      (.let_ (.add64 (v# 3) (v# 0))
+      (.note (.rem "yp + d = thp + flp exactly; e = the error bound of the sum") <|
+       .let_ "yp" (.add64 (v# 3) (v# 0))
       -- d = (th' - y') + fl': [y', fl', sb, fl, th', th, ...]
-      (.let_ (.add64 (.sub64 (v# 4) (v# 0)) (v# 1))
+      (.let_ "d" (.add64 (.sub64 (v# 4) (v# 0)) (v# 1))
       -- e = th'·E: [d, y', fl', sb, fl, th', th, tl, th, ln, hn, l, h, x, a, y, n, x]
-      (.let_ (.mul64 (v# 5)
+      (.let_ "e" (.mul64 (v# 5)
           (pdMAIR nf (.ofBits64 (.and (.bits64 (v# 6)) (.word 0x7fffffffffffffff#64))) (.f64 wZ63)
             (.f64 wZ62)))
-      (.ite (.lt64 (v# 0) (.ofBits64 (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))))
+      (.note (.rem "No grid point within e: the interval is yp or one ulp below,") <|
+       .note (.rem "by the sign of d") <|
+       .ite (.lt64 (v# 0) (.ofBits64 (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))))
         (magPosIR64 (.isub (.iadd (.bits64 (v# 2)) (.shl (.shr (v# 4) 12) 52)) (.shr
           (.bits64 (v# 1)) 63)))
-        (.call (ps := [.f64, .u64]) slowName .cold slowBody (.tcons (v# 18)
+        (.call (ps := [.f64, .u64]) (params := ["x", "n"]) slowName .cold slowBody (.tcons (v# 18)
           (.tcons (v# 17) .tnil))))))))))
-      (.call (ps := [.f64, .u64]) slowName .cold slowBody (.tcons (v# 10)
+      (.call (ps := [.f64, .u64]) (params := ["x", "n"]) slowName .cold slowBody (.tcons (v# 10)
         (.tcons (v# 9) .tnil))))))))))))
-    (.call (ps := [.f64, .u64]) slowName .cold slowBody (.tcons (v# 1) (.tcons (v# 0) .tnil)))
+    (.call (ps := [.f64, .u64]) (params := ["x", "n"]) slowName .cold slowBody
+      (.tcons (v# 1) (.tcons (v# 0) .tnil)))
 
 /-! ## Shell reductions on positive normal inputs -/
 

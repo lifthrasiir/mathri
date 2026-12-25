@@ -25,7 +25,7 @@ theorem kl_le : (kl : ℝ) ≤ 1 := by unfold kl; norm_num
 theorem le_kh : (1 : ℝ) ≤ kh := by unfold kh; norm_num
 
 set_option maxRecDepth 100000 in
-private theorem rows : rowsOK kl kh 30 401 0 K.T = true := by decide +kernel
+private theorem rows : rowsOK kl kh 40 401 0 K.T = true := by decide +kernel
 
 private theorem poly : polyChk K 80 49 kl kh (1208925819614629174706176)
     (1208925819614623940214784) (-402975273092334066073600)
@@ -35,7 +35,7 @@ private theorem poly : polyChk K 80 49 kl kh (1208925819614629174706176)
 /-- `κ·π/2`, rounded. -/
 def h : ℚ := 884279719003555/562949953421312
 
-private theorem octs : octsOK K.O h = true := by decide +kernel
+theorem octs : octsOK K.O h = true := by decide +kernel
 
 private theorem h_bounds : (1 - 1 / 2 ^ 53) * (2 * (Enclosure.piQuarter 40).hi) ≤ h ∧
     h ≤ (1 + 1 / 2 ^ 53) * (2 * (Enclosure.piQuarter 40).lo) := by decide +kernel

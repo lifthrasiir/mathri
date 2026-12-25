@@ -60,20 +60,27 @@ def a2PairIR {Γ : List Ty} (a b : Exp Γ .f64) : Exp Γ (.tup [.f64, .f64]) :=
 /-- The tiny branch of `atan2_in`, in the context `[word(b), word(a), b, a, …]`. -/
 def a2TinyInIR {Γ : List Ty} : Exp (Tiny64Ctx Γ) (.tup [.f64, .f64]) :=
   -- [k, bw, aw, b, a]
-  .let_ (.and (.bits64 (.div64 (v# 3) (v# 2))) (.word mask63))
+  .note
+      (.rem "Tiny ratio Q = a/b <= 2^-55: no double lies in [Q - Q/2^109, Q), where atan(Q) is.") <|
+  .let_ "k" (.and (.bits64 (.div64 (v# 3) (v# 2))) (.word mask63))
   (.ite (.ult (v# 0) (.word 1#64))
-    (a2PairIR (.ofBits64 (.word 0#64)) (.ofBits64 (.word 1#64)))
+    (.note (.rem "RN(Q) = 0: atan(Q) lies between 0 and the least subnormal.") <|
+      a2PairIR (.ofBits64 (.word 0#64)) (.ofBits64 (.word 1#64)))
     -- [aw', k, bw, aw, …]
-    (.let_ (.and (v# 2) (.word mask63))
+    (.note
+      (.rem "\nExact test a > q*b on significands, with q = RN(a/b): X = 4*(a - q*b) in units,") <|
+    .note (.rem "|X| < 2^54, so it can be computed modulo 2^64.") <|
+    .let_ "awp" (.and (v# 2) (.word mask63))
     -- [bw', aw', k, …]
-    (.let_ (.and (v# 2) (.word mask63))
+    (.let_ "bwp" (.and (v# 2) (.word mask63))
     -- [s, bw', aw', k, …]
-    (.let_ (.isub (.isub (.iadd (wExpIR (v# 1)) (.word 1077#64)) (wExpIR (v# 2))) (wExpIR (v# 0)))
+    (.let_ "s" (.isub (.isub (.iadd (wExpIR (v# 1)) (.word 1077#64)) (wExpIR (v# 2))) (wExpIR (v# 0)))
     -- [t, s, bw', aw', k, …]
-    (.let_ (.ite (.ult (v# 0) (.word 64#64)) (.shlv (wManIR (v# 2)) (v# 0)) (.word 0#64))
+    (.let_ "t" (.ite (.ult (v# 0) (.word 64#64)) (.shlv (wManIR (v# 2)) (v# 0)) (.word 0#64))
     -- [D, t, s, bw', aw', k, …]
-    (.let_ (.isub (v# 0) (.shl (.imul (wManIR (v# 4)) (wManIR (v# 2))) 2))
-    (.ite (.ult (.isub (v# 0) (.word 1#64)) (.word 0x7fffffffffffffff#64))
+    (.let_ "D" (.isub (v# 0) (.shl (.imul (wManIR (v# 4)) (wManIR (v# 2))) 2))
+    (.note (.rem "X > 0: q < Q, so the ends are [q, next(q)]; else [prev(q), q].") <|
+    .ite (.ult (.isub (v# 0) (.word 1#64)) (.word 0x7fffffffffffffff#64))
       (a2PairIR (.ofBits64 (v# 5)) (.ofBits64 (.iadd (v# 5) (.word 1#64))))
       (a2PairIR (.ofBits64 (.isub (v# 5) (.word 1#64))) (.ofBits64 (v# 5))))))))))
 

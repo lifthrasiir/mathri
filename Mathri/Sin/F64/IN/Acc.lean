@@ -36,8 +36,11 @@ private theorem sinInZ_ok : ∀ p ∈ sinInZ, p.1 < 2 ^ 63 ∧ p.2 < 2 ^ 64 ∧
 
 /-- The body of the cold function on `[ux]`, for an accurate path `acc` on `[ux, ax, ux]`. -/
 def accInIRG (acc : Exp [.u64, .u64, .u64] .f64) : Exp [.u64] .f64 :=
-  .let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
-    (excIR (.and (v# 1) (.word 0x8000000000000000#64)) sinInZ (.let_ (v# 1) acc))
+  .note (.rem "Accurate path of sin_in: sin x rounded toward zero, never exact.") <|
+    .let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
+    (.note (.rem "Inputs whose sine is too close to a double for the integer path have their \
+        results listed.") <|
+     excIR (.and (v# 1) (.word 0x8000000000000000#64)) sinInZ (.let_ "" (v# 1) acc))
 
 set_option maxRecDepth 10000 in
 /-- **The cold function is a strict truncation of `sin x`** (axiom `Mathri.TMD.sin_in_tmd`), for an
@@ -96,7 +99,7 @@ set_option compiler.extract_closed false in
 /-- The accurate path of `sin_in` as the C function `c64_sin_in_accurate`, on the word on top of
 the context. It is cold, as `c64_accurate`. -/
 def accInCall (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
-  .call (ps := [.u64]) "c64_sin_in_accurate" .cold (accInIRG (accZIR _)) (.tcons (v# 0) .tnil)
+  .call (ps := [.u64]) (params := ["ux"]) "c64_sin_in_accurate" .cold (accInIRG (accZIR _)) (.tcons (v# 0) .tnil)
 
 /-- **The accurate path of `sin_in` is a strict truncation of `sin x`** (axiom
 `Mathri.TMD.sin_in_tmd`), on the word of a finite `x` with `|x| ≥ 2^-26` on top of the context. -/

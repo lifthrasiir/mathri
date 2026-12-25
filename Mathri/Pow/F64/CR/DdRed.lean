@@ -164,21 +164,49 @@ private theorem cases {X z R lh ll s0 r : ℝ} {k : ℤ} {i : ℕ} (hz : 0 < z) 
         have a5 := abs_sub (lh + ll - (-Real.log R / Real.log 2)) ll
         linarith only [a1, a2, a3, a4, a5, b2, b3, b5, el, hr']
 
+/-- `k`, as `ddIn` computes it. -/
+def kOf (x : Binary64) : Binary64 :=
+  ExecFloat.Binary.ofNatBits (0x4338000000000000#64 +
+    ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) + wAdd) >>> 52)).toNat - d64 wK
+
 set_option maxRecDepth 8000 in
-/-- **The reduction.** -/
-theorem ddIn_spec {T : List (BitVec 64)} (hT : ddTabOK T = true) {x : Binary64} (hx : Fin64 x)
+/-- **The reduction, with its row**: `x = 2^(q - 1024)·z` in the `j`-th cell, the words that say so, and
+`r`, `s0` and `ll` from the row. -/
+theorem ddIn_row {T : List (BitVec 64)} (hT : ddTabOK T = true) {x : Binary64} (hx : Fin64 x)
     (h : (2 : ℝ) ^ (-1022 : ℤ) ≤ val x) :
-    In (val x) (ddIn T x).1 (ddIn T x).2.1 (ddIn T x).2.2 := by
+    ∃ q j : ℕ, q ≤ 2048 ∧ j < 256 ∧
+      ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) + wAdd) >>> 52).toNat = q ∧
+      ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) + wAdd) >>> 45).toNat = 128 * q + j / 2 ∧
+      tabAt T ((((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) + wAdd) >>> 44) &&& 255#64) <<< 2) =
+        tabW T (4 * j) ∧
+      Row j (tabW T (4 * j)) (tabW T (4 * j + 1)) (tabW T (4 * j + 2)) ∧
+      ∃ z : ℝ, 0 < z ∧ (cLo j : ℝ) ≤ z ∧ z ≤ cHi j ∧ z * 2 ^ ((q : ℤ) - 1024) = val x ∧
+        Fin64 (ddIn T x).1 ∧ val (ddIn T x).1 = z * val (tabW T (4 * j)) - 1 ∧
+        |val (ddIn T x).1| ≤ 3 / 1024 ∧ (∃ n : ℤ, val (ddIn T x).1 = n / 2 ^ 61) ∧
+        Fin64 (ddIn T x).2.1 ∧
+        val (ddIn T x).2.1 = (((q : ℤ) - 1024 : ℤ) : ℝ) + val (tabW T (4 * j + 1)) ∧
+        (ddIn T x).2.2 = tabW T (4 * j + 2) ∧
+        tabAt T ((((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) + wAdd) >>> 44) &&& 255#64) <<< 2 + 3#64) =
+          tabW T (4 * j + 3) ∧ Fin64 (kOf x) ∧ val (kOf x) = (((q : ℤ) - 1024 : ℤ) : ℝ) := by
   obtain ⟨hlen, hrow⟩ := ddTab_spec hT
   obtain ⟨w1, w2, hval⟩ := l64_word hx h
   obtain ⟨q, j, zw, q1, q2, hj, z1, z2, hq, hi, hzw, hv⟩ := red_word _ w2
   have H := hrow j hj
+  have hq48 : q ≤ 2048 := by omega
+  have h45 : ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) + wAdd) >>> 45).toNat = 128 * q + j / 2 := by
+    have a1 := congrArg BitVec.toNat hi
+    rw [BitVec.toNat_shiftLeft, BitVec.toNat_and, BitVec.toNat_ushiftRight, BitVec.toNat_ofNat,
+      show 255 % 2 ^ 64 = 2 ^ 8 - 1 from rfl, BitVec.toNat_ofNat, Nat.and_two_pow_sub_one_eq_mod,
+      Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow] at a1
+    rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow] at hq ⊢
+    omega
   have hoff : wOff = 4604484950273206955 := rfl
   obtain ⟨fz, vz⟩ := f64_word (a := zw) (by omega) (by omega)
-  unfold ddIn
+  unfold ddIn kOf
   simp only [hzw, hi]
-  rw [← BitVec.ofNat_add, ← BitVec.ofNat_add, tabAt_ofNat hlen (by omega) (by norm_num),
-    tabAt_ofNat hlen (by omega) (by norm_num), tabAt_ofNat hlen (by omega) (by norm_num)]
+  rw [← BitVec.ofNat_add, ← BitVec.ofNat_add, ← BitVec.ofNat_add, tabAt_ofNat hlen (by omega) (by norm_num),
+    tabAt_ofNat hlen (by omega) (by norm_num), tabAt_ofNat hlen (by omega) (by norm_num),
+    tabAt_ofNat hlen (by omega) (by norm_num)]
   set z : Binary64 := ExecFloat.Binary.ofNatBits zw with hzd
   have c1 : (cLo j : ℝ) ≤ val z := by
     rw [vz, cLo, ← wordAbs_eq]
@@ -232,7 +260,131 @@ theorem ddIn_spec {T : List (BitVec 64)} (hT : ddTabOK T = true) {x : Binary64} 
   obtain ⟨fs, vs⟩ := l2_s0 (K := 1024) (G := 42) fA vA hk (by norm_num) H.fh hnl hnl2
     (nl := nl) (by push_cast; rfl)
   rw [← hnl] at vs
-  refine ⟨fr, fs, H.fl, by rw [vr]; exact hw, ⟨n, by rw [vr, hn]⟩, ?_⟩
-  exact cases hz0 H.pos (by rw [vz, hv, hval]) vr (by rw [vr]; exact hw) vs hk c1 c2 H.row
+  refine ⟨q, j, hq48, hj, hq, h45, rfl, H, val z, hz0, c1, c2, by rw [vz, hv, hval], fr, vr,
+    by rw [vr]; exact hw, ⟨n, by rw [vr, hn]⟩, fs, vs, rfl, rfl, fA, vA⟩
+
+/-- `z`, as `ddIn` computes it. -/
+def zOf (x : Binary64) : Binary64 :=
+  ExecFloat.Binary.ofNatBits (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) -
+    (((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) + wAdd) >>> 52) <<< 52) + 0x4000000000000000#64).toNat
+
+/-- `R`, as `ddIn` reads it. -/
+def rowOf (T : List (BitVec 64)) (x : Binary64) : Binary64 :=
+  tabAt T ((((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) + wAdd) >>> 44) &&& 255#64) <<< 2)
+
+/-- The factors of `r`: `R` has 9 bits after the point, so `z·R` is exact in two parts without FMA. -/
+theorem ddIn_z {T : List (BitVec 64)} (hT : ddTabOK T = true) {x : Binary64} (hx : Fin64 x)
+    (h : (2 : ℝ) ^ (-1022 : ℤ) ≤ val x) : Fin64 (zOf x) ∧ Fin64 (rowOf T x) ∧ 7 / 10 ≤ val (zOf x) ∧
+      val (zOf x) ≤ 141 / 100 ∧ |val (zOf x) * val (rowOf T x) - 1| ≤ 3 / 1024 ∧
+      OnGrid (val (zOf x) * val (rowOf T x) - 1) ∧
+      ∃ N : ℤ, val (rowOf T x) = N / 2 ^ 9 ∧ |N| < 2 ^ 10 := by
+  obtain ⟨hlen, hrow⟩ := ddTab_spec hT
+  obtain ⟨w1, w2, -⟩ := l64_word hx h
+  obtain ⟨q, j, zw, -, -, hj, z1, z2, -, hi, hzw, -⟩ := red_word _ w2
+  have H := hrow j hj
+  have hoff : wOff = 4604484950273206955 := rfl
+  obtain ⟨fz, vz⟩ := f64_word (a := zw) (by omega) (by omega)
+  unfold zOf rowOf
+  rw [hzw, hi, tabAt_ofNat hlen (by omega) (by norm_num)]
+  have c1 : (cLo j : ℝ) ≤ val (ExecFloat.Binary.ofNatBits zw : Binary64) := by
+    rw [vz, cLo, ← wordAbs_eq]
+    rcases Nat.lt_or_eq_of_le z1 with g | g
+    · exact (wordAbs_lt (by omega) g).le
+    · rw [g]
+  have c2 : val (ExecFloat.Binary.ofNatBits zw : Binary64) ≤ (cHi j : ℝ) := by
+    rw [vz, cHi, ← wordAbs_eq]; exact (wordAbs_lt (by omega) z2).le
+  have hw := H.red _ c1 c2
+  have lo := H.lo.trans c1
+  obtain ⟨n, hn, hnb⟩ := r_grid H fz c1 hw
+  refine ⟨fz, H.fR, lo, c2.trans H.hi, hw, ?_, ?_⟩
+  · have := onGrid_of_int n (-61) hnb (by norm_num)
+    rwa [show (2 : ℝ) ^ (-61 : ℤ) = 1 / 2 ^ 61 by norm_num, ← mul_div_assoc, mul_one, ← hn] at this
+  obtain ⟨N, hN⟩ : ∃ N : ℤ, val (tabW T (4 * j)) = N / 2 ^ 9 := by
+    rcases H.grid with ⟨-, n, hn⟩ | ⟨n, hn⟩
+    · exact ⟨n, hn⟩
+    · exact ⟨2 * n, by rw [hn]; push_cast; ring⟩
+  refine ⟨N, hN, ?_⟩
+  have R0 := H.pos
+  have a := mul_le_mul_of_nonneg_right lo R0.le
+  have b := (abs_le.1 hw).2
+  have c : val (tabW T (4 * j)) < 2 := by linarith only [a, b]
+  rw [hN] at R0 c
+  have N0 : (0 : ℝ) < N := by linarith only [R0]
+  have N1 : (N : ℝ) < 1024 := by linarith only [c]
+  have N0 : 0 < N := by exact_mod_cast N0
+  have N1 : N < 1024 := by exact_mod_cast N1
+  rw [abs_of_pos N0]; exact N1
+
+/-- **The reduction.** -/
+theorem ddIn_spec {T : List (BitVec 64)} (hT : ddTabOK T = true) {x : Binary64} (hx : Fin64 x)
+    (h : (2 : ℝ) ^ (-1022 : ℤ) ≤ val x) :
+    In (val x) (ddIn T x).1 (ddIn T x).2.1 (ddIn T x).2.2 := by
+  obtain ⟨q, j, hq, hj, -, -, -, H, z, z0, c1, c2, hz, fr, vr, hr, gr, fs, vs, e, -⟩ := ddIn_row hT hx h
+  have hk : |((((q : ℤ) - 1024 : ℤ)) : ℝ)| ≤ 1024 := by
+    rw [← Int.cast_abs]
+    have : |(q : ℤ) - 1024| ≤ 1024 := by rw [abs_le]; constructor <;> omega
+    exact_mod_cast this
+  refine ⟨fr, fs, by rw [e]; exact H.fl, hr, gr, ?_⟩
+  rw [e]
+  exact cases z0 H.pos hz vr hr vs hk c1 c2 H.row
+
+/-- The cells around `1` are the `152`nd and the `153`rd: the rows with `Lh = 0`. -/
+theorem one_row {j : ℕ} (hj : j < 256) {R Lh Ll : Binary64} (H : Row j R Lh Ll) :
+    (j = 152 ∨ j = 153 → val R = 1 ∧ val Lh = 0 ∧ val Ll = 0) ∧ (val Lh = 0 → j = 152 ∨ j = 153) := by
+  have hoff : wOff = 4604484950273206955 := rfl
+  have b : ∀ i : ℕ, (cLo i : ℝ) = wordAbs (wOff + i * 2 ^ 44) ∧
+      (cHi i : ℝ) = wordAbs (wOff + (i + 1) * 2 ^ 44) := fun i => by
+    rw [cLo, cHi, ← wordAbs_eq, ← wordAbs_eq]; exact ⟨rfl, rfl⟩
+  have m : ∀ a c : ℕ, a ≤ c → c ≤ 256 → wordAbs (wOff + a * 2 ^ 44) ≤ wordAbs (wOff + c * 2 ^ 44) :=
+    fun a c h h' => by
+      rcases Nat.lt_or_eq_of_le h with g | g
+      · exact (wordAbs_lt (by omega) (by omega)).le
+      · rw [g]
+  have v151 : wordAbs (wOff + 151 * 2 ^ 44) < 1 - 3 / 1024 := by rw [hoff]; unfold wordAbs; norm_num
+  have v153 : 1 - 1 / 512 < wordAbs (wOff + 153 * 2 ^ 44) ∧ wordAbs (wOff + 153 * 2 ^ 44) < 1 := by
+    rw [hoff]; unfold wordAbs; norm_num
+  have v154 : 1 < wordAbs (wOff + 154 * 2 ^ 44) := by rw [hoff]; unfold wordAbs; norm_num
+  have v155 : 1 + 3 / 1024 < wordAbs (wOff + 155 * 2 ^ 44) := by rw [hoff]; unfold wordAbs; norm_num
+  obtain ⟨bl, bh⟩ := b j
+  constructor
+  · intro h
+    rcases H.row with g | ⟨-, -, -, -, g | g, -⟩
+    · exact g
+    · exfalso
+      rw [bh] at g
+      have := m 153 (j + 1) (by omega) (by omega)
+      exact absurd g (not_le.2 (v153.1.trans_le this))
+    · exfalso
+      rw [bl] at g
+      have := m j 153 (by omega) (by omega)
+      exact absurd (g.trans this) (not_le.2 (v153.2.trans (by norm_num)))
+  · intro h
+    rcases H.row with ⟨g, -, -⟩ | ⟨-, g, -⟩
+    swap
+    · rw [h, abs_zero] at g; norm_num at g
+    have hlh := m j (j + 1) (by omega) (by omega)
+    rw [← bl, ← bh] at hlh
+    have r1 := H.red _ le_rfl hlh
+    have r2 := H.red _ hlh le_rfl
+    rw [g, mul_one] at r1 r2
+    by_contra hc
+    rcases (by omega : j ≤ 151 ∨ 154 ≤ j) with h1 | h1
+    · have := m j 151 h1 (by norm_num)
+      rw [← bl] at this
+      have t := this.trans_lt v151
+      linarith only [(abs_le.1 r1).1, t]
+    · have := m 155 (j + 1) (by omega) (by omega)
+      rw [← bh] at this
+      have t := v155.trans_le this
+      linarith only [(abs_le.1 r2).2, t]
+
+/-- The cells around `1` end well inside `3/1024`. -/
+theorem one_cell {j : ℕ} (h : j = 152 ∨ j = 153) {z : ℝ} (h1 : (cLo j : ℝ) ≤ z) (h2 : z ≤ cHi j) :
+    |z - 1| ≤ 27 / 10000 := by
+  rw [cLo, ← wordAbs_eq] at h1
+  rw [cHi, ← wordAbs_eq] at h2
+  have hoff : wOff = 4604484950273206955 := rfl
+  rcases h with rfl | rfl <;> rw [hoff] at h1 h2 <;> unfold wordAbs at h1 h2 <;> norm_num at h1 h2 <;>
+    rw [abs_le] <;> constructor <;> linarith only [h1, h2]
 
 end Mathri.Pow.F64.Dd

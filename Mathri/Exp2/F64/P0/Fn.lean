@@ -78,61 +78,77 @@ def e64p0WrapF (fast slow : Binary64 → Binary64) (x : Binary64) : Binary64 :=
 /-- Fast path of `exp2_p0` with FMA on `x` (variable 0). -/
 def p0FastIR (W : E64Words) (T : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- s: [s, x]
-  .let_ (.add64 (v# 0) (.f64 wSH44))
+  .note (.rem "Fast exp2 for |x| < 1012. SH = 1.5 * 2^44, so s - SH is x rounded to n/256") <|
+  .let_ "s" (.add64 (v# 0) (.f64 wSH44))
   -- r: [r, s, x]
-  (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH44)))
+  (.note (.rem "r = x - n/256, exact, |r| <= 2^-9") <|
+    .let_ "r" (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH44)))
   -- sb: [sb, r, s, x]
-  (.let_ (.bits64 (v# 1))
+  (.let_ "sb" (.bits64 (v# 1))
   -- idx = (sb & 255) << 1: [idx, sb, r, s, x]
-  (.let_ (.shl (.and (v# 0) (.word 255#64)) 1)
+  (.note (.rem "\nThe table holds pairs: n = 256 k + j selects entry j = n mod 256") <|
+    .let_ "idx" (.shl (.and (v# 0) (.word 255#64)) 1)
   -- t: [t, idx, sb, r, s, x]
-  (.let_ (.ofBits64 (.iadd (.table T (.trunc (v# 0))) (.shl (.shr (v# 1) 8) 52)))
+  (.note (.rem "t = 2^k * Th[j], adding k to the exponent field") <|
+    .let_ "t" (.ofBits64 (.iadd (.table "" T (.trunc (v# 0))) (.shl (.shr (v# 1) 8) 52)))
   -- tr: [tr, t, idx, sb, r, s, x]
-  (.let_ (.ofBits64 (.table T (.trunc (.iadd (v# 1) (.word 1#64)))))
+  (.note (.rem "tr: the relative correction, Th[j] * (1 + tr) ~ 2^(j/256)") <|
+    .let_ "tr" (.ofBits64 (.table "" T (.trunc (.iadd (v# 1) (.word 1#64)))))
   -- r2: [r2, tr, t, idx, sb, r, s, x]
-  (.let_ (.mul64 (v# 4) (v# 4))
+  (.note (.rem "\nP ~ (2^r - 1) / r by Estrin's scheme") <|
+    .let_ "r2" (.mul64 (v# 4) (v# 4))
   -- P: [P, r2, tr, t, idx, sb, r, s, x]
-  (.let_ (.fma64 (v# 0) (.fma64 (v# 5) (.f64 W.wC4) (.f64 W.wC3))
+  (.let_ "P" (.fma64 (v# 0) (.fma64 (v# 5) (.f64 W.wC4) (.f64 W.wC3))
       (.fma64 (v# 5) (.f64 W.wC2) (.f64 W.wC1)))
   -- q: [q, P, r2, tr, t, idx, sb, r, s, x]
-  (.let_ (.fma64 (v# 6) (v# 0) (v# 2))
+  (.note (.rem "2^x ~ t * (1 + q) with q = r * P + tr") <|
+    .let_ "q" (.fma64 (v# 6) (v# 0) (v# 2))
     (.fma64 (v# 4) (v# 0) (v# 4))))))))))
 
 /-- Fast path of `exp2_p0` without FMA on `x` (variable 0). -/
 def p0nFastIR (W : E64Words) (T : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- s: [s, x]
-  .let_ (.add64 (v# 0) (.f64 wSH44))
+  .note (.rem "Fast exp2 for |x| < 1012. SH = 1.5 * 2^44, so s - SH is x rounded to n/256") <|
+  .let_ "s" (.add64 (v# 0) (.f64 wSH44))
   -- r: [r, s, x]
-  (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH44)))
+  (.note (.rem "r = x - n/256, exact, |r| <= 2^-9") <|
+    .let_ "r" (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH44)))
   -- sb: [sb, r, s, x]
-  (.let_ (.bits64 (v# 1))
+  (.let_ "sb" (.bits64 (v# 1))
   -- idx = (sb & 255) << 1: [idx, sb, r, s, x]
-  (.let_ (.shl (.and (v# 0) (.word 255#64)) 1)
+  (.note (.rem "\nThe table holds pairs: n = 256 k + j selects entry j = n mod 256") <|
+    .let_ "idx" (.shl (.and (v# 0) (.word 255#64)) 1)
   -- t: [t, idx, sb, r, s, x]
-  (.let_ (.ofBits64 (.iadd (.table T (.trunc (v# 0))) (.shl (.shr (v# 1) 8) 52)))
+  (.note (.rem "t = 2^k * Th[j], adding k to the exponent field") <|
+    .let_ "t" (.ofBits64 (.iadd (.table "" T (.trunc (v# 0))) (.shl (.shr (v# 1) 8) 52)))
   -- tr: [tr, t, idx, sb, r, s, x]
-  (.let_ (.ofBits64 (.table T (.trunc (.iadd (v# 1) (.word 1#64)))))
+  (.note (.rem "tr: the relative correction, Th[j] * (1 + tr) ~ 2^(j/256)") <|
+    .let_ "tr" (.ofBits64 (.table "" T (.trunc (.iadd (v# 1) (.word 1#64)))))
   -- r2: [r2, tr, t, idx, sb, r, s, x]
-  (.let_ (.mul64 (v# 4) (v# 4))
+  (.note (.rem "\np ~ 2^r - 1 by Estrin's scheme, without FMA") <|
+    .let_ "r2" (.mul64 (v# 4) (v# 4))
   -- p: [p, r2, tr, t, idx, sb, r, s, x]
-  (.let_ (.add64 (.mul64 (v# 5) (.f64 W.wC1))
+  (.let_ "p" (.add64 (.mul64 (v# 5) (.f64 W.wC1))
       (.mul64 (v# 0) (.add64 (.add64 (.f64 W.wC2) (.mul64 (v# 5) (.f64 W.wC3)))
         (.mul64 (v# 0) (.f64 W.wC4)))))
   -- q: [q, p, r2, tr, t, idx, sb, r, s, x]
-  (.let_ (.add64 (v# 0) (v# 2))
+  (.note (.rem "2^x ~ t * (1 + q) with q = p + tr") <|
+    .let_ "q" (.add64 (v# 0) (v# 2))
     (.add64 (v# 4) (.mul64 (v# 4) (v# 0)))))))))))
 
 /-- Fast `exp2_p0` with FMA, falling back to a cold call to `slow`. -/
 def e64p0FastFn (W : E64Words) (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String) :
     Fn1D :=
   ⟨name, .ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word wP1))
-    (p0FastIR W T) (.call (ps := [.f64]) slowName .cold slow.body (.tcons (v# 0) .tnil))⟩
+    (p0FastIR W T)
+    (.call (ps := [.f64]) (params := ["x"]) slowName .cold slow.body (.tcons (v# 0) .tnil))⟩
 
 /-- Fast `exp2_p0` without FMA, falling back to a cold call to `slow`. -/
 def e64p0nFastFn (W : E64Words) (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String) :
     Fn1D :=
   ⟨name, .ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word wP1))
-    (p0nFastIR W T) (.call (ps := [.f64]) slowName .cold slow.body (.tcons (v# 0) .tnil))⟩
+    (p0nFastIR W T)
+    (.call (ps := [.f64]) (params := ["x"]) slowName .cold slow.body (.tcons (v# 0) .tnil))⟩
 
 theorem e64p0FastFn_run (W : E64Words) (T : List (BitVec 64)) (slow : Fn1D)
     (slowName name : String) (x : Binary64) :

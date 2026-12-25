@@ -6,11 +6,14 @@
 #include "../inline/gam64_f2s.h"
 
 struct mathri_gam64_ddaddd_r { double r0; double r1; };
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_gam64_ddaddd_r mathri_gam64_ddaddd(double p0, double p1, double p2) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_gam64_ddaddd_r mathri_gam64_ddaddd(double h, double l, double b) {
   MATHRI_FP_EXCEPT
-  const struct mathri_gam64_t2s_r v0 = mathri_gam64_t2s(p0, p2);
-  const struct mathri_gam64_f2s_r v1 = mathri_gam64_f2s(v0.r0, v0.r1 + p1);
-  return (struct mathri_gam64_ddaddd_r){ v1.r0, v1.r1 };
+  // Double-double (h, l) plus the double b.
+  const struct mathri_gam64_t2s_r res = mathri_gam64_t2s(h, b);
+  const double s = res.r0;
+  const double e = res.r1;
+  const struct mathri_gam64_f2s_r res_1 = mathri_gam64_f2s(s, e + l);
+  return (struct mathri_gam64_ddaddd_r){ res_1.r0, res_1.r1 };
 }
 
 #endif

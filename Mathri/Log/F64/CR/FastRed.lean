@@ -77,6 +77,17 @@ structure LFRed (P : LFWords) (L : ℝ) (X : Binary64) (k : ℤ) (r : ℝ) : Pro
     (77 / 10000 ≤ |val (lfS P X)| * L ∧ |val (lfLo P X)| ≤ |val (lfS P X)| / 2 ^ 30 ∧
       |(val (lfS P X) + val (lfLo P X)) * L - (k * Real.log 2 - Real.log r)| ≤
         |val (lfS P X)| / 2 ^ 76)
+  -- the parts, for the steps without FMA
+  hs0 : val (lfS P X) = 0 → k = 0
+  fz : Fin64 (lfZ X)
+  vz : val (lfZ X) = val X * 2 ^ (-k)
+  hr8 : ∃ b : ℤ, r = b * 2 ^ (-8 : ℤ)
+  parts : ∃ ch cl lh ll : ℝ, Fin64 (d64 P.wCH) ∧ val (d64 P.wCH) = ch ∧ Fin64 (d64 P.wCL) ∧
+    val (d64 P.wCL) = cl ∧ Fin64 (l64Tab P.Lh (lfI X)) ∧ val (l64Tab P.Lh (lfI X)) = lh ∧
+    Fin64 (l64Tab P.Ll (lfI X)) ∧ val (l64Tab P.Ll (lfI X)) = ll ∧
+    (∃ n : ℤ, ch = n * 2 ^ (-42 : ℤ)) ∧ 0 ≤ ch ∧ ch ≤ 1 ∧ |cl| ≤ 1 / 2 ^ 42 ∧
+    |ll + 1024 * cl| ≤ 1 / 2 ^ 42 ∧ val (lfS P X) = (k + 1024) * ch + lh ∧
+    val (lfLo P X) = Model.roundAt fmt ((k + 1024) * cl + ll)
 
 /-- The head and its errors, on real numbers: `K = k`, `lh`, `ll` the entry without `1024·CH`,
 `1024·CL`. -/
@@ -145,7 +156,7 @@ theorem lfRed_spec {P : LFWords} {L : ℝ} {Llo Lhi ch cl c0h c0l : ℚ}
   obtain ⟨q, j, zw, hq2, hq3, hj, hz1, hz2, hkk, hjj, hzw, hzx⟩ := l64_red hx hn
   obtain ⟨hRl, hLhl, hLll, hT⟩ := l2TabP_spec hI.tab
   obtain ⟨r, lh, ll, fR, vR, fLh, vLh, fLl, vLl, hE⟩ := hT j hj
-  obtain ⟨zl7, zh141, hr0, hr1, ⟨nl, hnl⟩, hlh, hll, hlog, hzr, hcase⟩ := lfEntry_spec hE hI.hL
+  obtain ⟨zl7, zh141, hr0, hr1, ⟨nl, hnl⟩, hlh, hll, hlog, hzr, hcase, hr8⟩ := lfEntry_spec hE hI.hL
   have hTab : ∀ T : List (BitVec 64), T.length = 128 →
       l64Tab T (lfI X) = ExecFloat.Binary.ofNatBits (T.getD j 0).toNat := by
     intro T hTl; unfold l64Tab lfI; rw [hTl, hjj]
@@ -252,7 +263,10 @@ theorem lfRed_spec {P : LFWords} {L : ℝ} {Llo Lhi ch cl c0h c0l : ℚ}
     by rw [hTab _ hRl, vR], hr0, hr1, fv, by rw [vv]; exact hv, ?_,
     by rw [hXz]; exact ⟨zl7.trans hzlo, hzhi.le.trans zh141⟩, by rw [hXz, vv]; ring,
     by rw [vv]; exact hlogX, fs, ⟨_, by rw [vs]; exact hsn⟩, by rw [vs]; exact hsb.trans (by norm_num),
-    flo, ?_⟩⟩
+    flo, ?_, ?_, by rw [hzw']; exact fZ, by rw [hzw', vZ, hXz], hr8,
+    ⟨ch, cl, lh, ll, fCH, vCH, fCL, vCL, by rw [hTab _ hLhl]; exact fLh, by rw [hTab _ hLhl, vLh],
+      by rw [hTab _ hLll]; exact fLl, by rw [hTab _ hLll, vLl], ⟨nCH, hnCH⟩, hch0, hch1, hcl, hll,
+      by rw [vs, hqk], by rw [vlo, hqk]⟩⟩⟩
   · rw [vv, hm]
     by_cases h0 : m = 0
     · left; rw [h0]; simp
@@ -280,5 +294,23 @@ theorem lfRed_spec {P : LFWords} {L : ℝ} {Llo Lhi ch cl c0h c0l : ℚ}
           · right; exact near1_grid hzg (by linarith only [zl7, hzlo]) hz
       · right; exact hreal fun _ => h77
     · right; exact hreal fun h => absurd (by exact_mod_cast h) h0
+  · intro hs0
+    by_contra h0
+    have h1 : 69 / 100 ≤ |(k : ℝ)| * ch * L := by
+      have h2 : (1 : ℝ) ≤ |(k : ℝ)| := by rw [← Int.cast_abs]; exact_mod_cast Int.one_le_abs h0
+      have h3 : 69 / 100 ≤ ch * L := by
+        have l2 := Real.log_two_gt_d9
+        have h4 := (abs_le.1 hC).1
+        have h5 := mul_le_mul_of_nonneg_right ((le_abs_self (cl : ℝ)).trans hcl) hL0.le
+        linarith only [l2, h4, h5, hL2]
+      have := mul_le_mul h2 h3 (by norm_num) (abs_nonneg _)
+      linarith only [this]
+    rw [vs, hsx] at hs0
+    have h2 : |(k : ℝ)| * ch = |(lh : ℝ) + 1024 * ch| := by
+      have h4 : |(k : ℝ) * ch| = |(k : ℝ)| * ch := by rw [abs_mul, abs_of_nonneg hch0]
+      have h5 : (k : ℝ) * ch = -((lh : ℝ) + 1024 * ch) := by linarith only [hs0]
+      rw [← h4, h5, abs_neg]
+    rw [h2] at h1
+    linarith only [h1, hlh]
 
 end Mathri.Log

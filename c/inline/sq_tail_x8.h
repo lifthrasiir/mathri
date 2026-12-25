@@ -4,44 +4,50 @@
 #include "../internal.h"
 
 #if MATHRI_FMA
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x8 mathri_sq_poly_x8(mv_f64x8 p0, mv_mx8 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x8 mathri_sq_poly_x8(mv_f64x8 x, mv_mx8 act) {
   static const mv_f64x8 mv_f64x8_k[14] MATHRI_POOL_ALIGN(14 * sizeof(mv_f64x8)) = {MV_K_f64x8(0x1.5555555555555p-3), MV_K_f64x8(0x1.344bdb300858p-5), MV_K_f64x8(-0x1.107631ede3a45p-5), MV_K_f64x8(0x1.f388139d1c36bp-6), MV_K_f64x8(-0x1.030855ffc425ap-9), MV_K_f64x8(0x1.62c4c44a04acp-7), MV_K_f64x8(0x1.311e0c873d024p-7), MV_K_f64x8(0x1.7c7a40ebde1d5p-7), MV_K_f64x8(0x1.c96a93ad30afbp-7), MV_K_f64x8(0x1.1c5053cada7e5p-6), MV_K_f64x8(0x1.6e8b90ef777edp-6), MV_K_f64x8(0x1.f1c71cf68fa01p-6), MV_K_f64x8(0x1.6db6db6c9e9d5p-5), MV_K_f64x8(0x1.333333333433p-4)};
   const mv_f64x8 *k_f64x8 = mv_f64x8_k;
   MATHRI_OPAQUE(k_f64x8);
   (void)act;
-  const mv_f64x8 v0 = mv_mul_f64x8(p0, p0);
-  const mv_f64x8 v1 = mv_mul_f64x8(v0, v0);
-  const mv_f64x8 v2 = mv_mul_f64x8(v1, v1);
-  const mv_f64x8 v3 = mv_fma_f64x8(p0, k_f64x8[12], k_f64x8[13]);
-  const mv_f64x8 v4 = mv_fma_f64x8(p0, k_f64x8[10], k_f64x8[11]);
-  const mv_f64x8 v5 = mv_fma_f64x8(p0, k_f64x8[8], k_f64x8[9]);
-  const mv_f64x8 v6 = mv_fma_f64x8(p0, k_f64x8[6], k_f64x8[7]);
-  const mv_f64x8 v7 = mv_fma_f64x8(p0, k_f64x8[4], k_f64x8[5]);
-  const mv_f64x8 v8 = mv_fma_f64x8(p0, k_f64x8[2], k_f64x8[3]);
-  const mv_f64x8 v9 = mv_fma_f64x8(v0, v4, v3);
-  const mv_f64x8 v10 = mv_fma_f64x8(v0, v6, v5);
-  const mv_f64x8 v11 = mv_fma_f64x8(v0, v8, v7);
-  const mv_f64x8 v12 = mv_fma_f64x8(v1, v10, v9);
-  const mv_f64x8 v13 = mv_fma_f64x8(v1, k_f64x8[1], v11);
-  const mv_f64x8 v14 = mv_fma_f64x8(v2, v13, v12);
-  return mv_fma_f64x8(p0, v14, k_f64x8[0]);
+  // P(w), of degree 13, by Estrin's scheme with w2 = w^2, w4 = w^4, w8 = w^8: arcsin z = z
+  // + z*w*P(w), where w = z^2.
+  const mv_f64x8 w2 = mv_mul_f64x8(x, x);
+  const mv_f64x8 w4 = mv_mul_f64x8(w2, w2);
+  const mv_f64x8 w8 = mv_mul_f64x8(w4, w4);
+  const mv_f64x8 p1 = mv_fma_f64x8(x, k_f64x8[12], k_f64x8[13]);
+  const mv_f64x8 p3 = mv_fma_f64x8(x, k_f64x8[10], k_f64x8[11]);
+  const mv_f64x8 p5 = mv_fma_f64x8(x, k_f64x8[8], k_f64x8[9]);
+  const mv_f64x8 p7 = mv_fma_f64x8(x, k_f64x8[6], k_f64x8[7]);
+  const mv_f64x8 p9 = mv_fma_f64x8(x, k_f64x8[4], k_f64x8[5]);
+  const mv_f64x8 p11 = mv_fma_f64x8(x, k_f64x8[2], k_f64x8[3]);
+  const mv_f64x8 q0 = mv_fma_f64x8(w2, p3, p1);
+  const mv_f64x8 q1 = mv_fma_f64x8(w2, p7, p5);
+  const mv_f64x8 q2 = mv_fma_f64x8(w2, p11, p9);
+  const mv_f64x8 r0 = mv_fma_f64x8(w4, q1, q0);
+  const mv_f64x8 r1 = mv_fma_f64x8(w4, k_f64x8[1], q2);
+  const mv_f64x8 p = mv_fma_f64x8(w8, r1, r0);
+  return mv_fma_f64x8(x, p, k_f64x8[0]);
 }
 #endif
 
 #if MATHRI_FMA
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x8 mathri_sq_tail_x8(mv_f64x8 p0, mv_f64x8 p1, mv_f64x8 p2, mv_f64x8 p3, mv_f64x8 p4, mv_f64x8 p5, mv_mx8 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x8 mathri_sq_tail_x8(mv_f64x8 w, mv_f64x8 zh, mv_f64x8 ku, mv_f64x8 ch, mv_f64x8 cl, mv_f64x8 kq, mv_mx8 act) {
   (void)act;
-  const mv_f64x8 v0 = mv_add_f64x8(p3, p2);
-  const mv_f64x8 v1 = mv_add_f64x8(mv_sub_f64x8(p3, v0), p2);
-  const mv_f64x8 v2 = mv_mul_f64x8(p1, p5);
-  const mv_f64x8 v3 = mv_fma_f64x8(mv_neg_f64x8(p1), p1, p0);
-  const mv_f64x8 v4 = mv_fma_f64x8(v3, v2, p4);
-  const mv_f64x8 v5 = mv_add_f64x8(v4, v1);
-  const mv_f64x8 v6 = mv_mul_f64x8(p2, p0);
-  const mv_f64x8 v9 = mathri_sq_poly_x8(p0, act);
-  const mv_f64x8 v7 = v9;
-  const mv_f64x8 v8 = mv_fma_f64x8(v6, v7, v5);
-  return mv_add_f64x8(v0, v8);
+  // Tail: C + K*arcsin z, C = ch + cl, ku = K*z rounded. s + e = ch + ku exactly
+  // (Fast2Sum).
+  const mv_f64x8 s = mv_add_f64x8(ch, ku);
+  const mv_f64x8 e = mv_add_f64x8(mv_sub_f64x8(ch, s), ku);
+  // h = zh*kq, d = w - zh^2 (FMA), so d*h is about K*(sqrt(w) - zh): the error of the
+  // rounded square root. It is zero when z = a (kq = 0).
+  const mv_f64x8 h = mv_mul_f64x8(zh, kq);
+  const mv_f64x8 d = mv_fma_f64x8(mv_neg_f64x8(zh), zh, w);
+  const mv_f64x8 c1 = mv_fma_f64x8(d, h, cl);
+  const mv_f64x8 c2 = mv_add_f64x8(c1, e);
+  // Result: s + (c2 + m*P(w)), with m = ku*w.
+  const mv_f64x8 m = mv_mul_f64x8(ku, w);
+  const mv_f64x8 p = mathri_sq_poly_x8(w, act);
+  const mv_f64x8 t = mv_fma_f64x8(m, p, c2);
+  return mv_add_f64x8(s, t);
 }
 #endif
 

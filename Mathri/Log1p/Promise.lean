@@ -101,8 +101,9 @@ def log1pfIn : InFamily IR.Fn1I where
    -inf and NaN give [NaN, NaN]."
 
 /-- The interval version on the kernel of `log1pf_cr` (no FMA), under the axiom of `log1pf_cr`. -/
-def ofLog1pfInCell (c : CertifiedLog1pfIn) : InImpl log1pfIn :=
-  ⟨c.fn, c.theorem_, some "Mathri.TMD.log1pf_cell", c.sound, none⟩
+def ofLog1pfInCell (c n : CertifiedLog1pfIn) : InImpl log1pfIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.log1pf_cell", c.sound,
+    some ⟨n.fn, n.theorem_, n.sound⟩⟩
 
 /-- The interval version of `log1p`. -/
 def log1pIn : InFamily IR.Fn1DI where

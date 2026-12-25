@@ -24,15 +24,24 @@ set_option exponentiation.threshold 2000
 
 /-- The accurate path, from the word `xb` of `x`. -/
 def gAcCRAcc (DA : ArcAccData) (D : L64AccData) (xb : ℕ) : Gen ℕ := do
-  let c ← gCst
-  let a ← gAcCRW c xb
-  let V ← gAcCRV DA c a.2.2.1 a.2.2.2.1 a.2.2.2.2
-  let r ← gAsRed D c V
-  let k ← gAsKer D c a.2.1 r.1 r.2.1 r.2.2
-  let d ← gDiff c.1 c.2.1 k.1 k.2
-  let C ← constLimbs Mathri.Real.ln2N256 8
-  let P ← mulLimbs c.1 d.2 C
-  let T ← gShr c P 8 1 9
+  let c ⇐ Gen.noted "Accurate path: the word of RN(acosh x) from the word of x, in integer \
+      arithmetic.\nacosh(x) = log(u)/2 for u = (x + sqrt(x^2 - 1))^2"
+      (gCst)
+  let a ⇐ Gen.noted "\nDecode x: sign, 2*ea, A (x scaled), P2 = 2^(376 - 2*ea) and W = A^2 - P2"
+      (gAcCRW c xb)
+  let V ⇐ Gen.noted "\nV = 2*A*(A + sqrt(W)) - P2 = (A + sqrt(W))^2 ~= u*2^(376 - 2*ea)"
+      (gAcCRV DA c a.2.2.1 a.2.2.2.1 a.2.2.2.2)
+  let r ⇐ Gen.noted "\nlog2 of v = V/2^376: table reduction, then a polynomial kernel"
+      (gAsRed D c V)
+  let k ⇐ gAsKer D c a.2.1 r.1 r.2.1 r.2.2
+  let d ⇐ Gen.noted "\nS1 - S2 ~= log2(u) = log2(V/2^376) + 2*ea in units of 2^-256: take its \
+      magnitude and sign"
+      (gDiff c.1 c.2.1 k.1 k.2)
+  let C ⇐ Gen.noted "\nNatural log and halved: T = |S1 - S2|*floor(log(2)*2^256) / 2^257, about \
+      |acosh x|*2^256"
+      (constLimbs Mathri.Real.ln2N256 8)
+  let P ⇐ mulLimbs c.1 d.2 C
+  let T ⇐ gShr c P 8 1 9
   gOutT c.1 c.2.1 a.1 T
 
 /-- **The accurate path as a word program.** -/
@@ -93,7 +102,7 @@ private theorem gAcCRAcc_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {DA : ArcAcc
 
 /-- The accurate path on the input word `inp 0`. -/
 def gAcCRAccX (DA : ArcAccData) (D : L64AccData) : Gen ℕ := do
-  let x ← Gen.emit (.inp 0)
+  let x ⇐ Gen.emit (.inp 0)
   gAcCRAcc DA D x
 
 /-- The accurate path as MathriIR, on the word on top of the context. -/

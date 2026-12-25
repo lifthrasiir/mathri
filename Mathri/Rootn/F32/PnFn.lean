@@ -45,23 +45,26 @@ def rzCore (Lg K : Binary32 → Binary32) (slow : BitVec 32 → BitVec 64 → Bi
 /-- The call of the faithful core `slow` (the cold C function `name`) on `(ax, n)`. -/
 def rzSlowIR (name : String) (slow : Exp [.u64, .u32] .u32) {Γ : List Ty} (ax : Exp Γ .u32)
     (n : Exp Γ .u64) : Exp Γ .u32 :=
-  .call (ps := [.u32, .u64]) name .cold slow (.tcons ax (.tcons n .tnil))
+  .call (ps := [.u32, .u64]) (params := ["ax", "n"]) name .cold slow (.tcons ax (.tcons n .tnil))
 
 /-- The core, in the context `[n, ax]`; `lg` and `ker` take their argument on top of the context. -/
 def rzCoreIR (lg ker : ∀ {Δ : List Ty}, Exp (.f32 :: Δ) .f32) (name : String)
     (slow : Exp [.u64, .u32] .u32) : Exp [.u64, .u32] .u32 :=
+  .note (.rem "|x|^(1/n) = 2^t, t = (1/(float)n)*log2|x|, all in binary32, for normal |x| != 1") <|
   .ite (pzTestNIR (v# 1))
     -- t: [n, ax]
-    (.let_ (.mul (.div (.f32 0x3f800000) (.cvt (v# 0))) (.let_ (.ofBits (v# 1)) lg))
+    (.let_ "t" (.mul (.div (.f32 0x3f800000) (.cvt (v# 0))) (.let_ "x" (.ofBits (v# 1)) lg))
       -- [t, n, ax]
-      (.ite (pzGateIR (v# 0)) (.bits (Exp2.e2pFastIR ker)) (rzSlowIR name slow (v# 2) (v# 1))))
+      (.note (.rem "2^t directly if |t| < 125, else the faithful core")
+      (.ite (pzGateIR (v# 0)) (.bits (Exp2.e2pFastIR ker)) (rzSlowIR name slow (v# 2) (v# 1)))))
     (rzSlowIR name slow (v# 1) (v# 0))
 
 /-- The call of the core on `(ax, n)`, as the C function `cname`. -/
 def rzCallIR (lg ker : ∀ {Δ : List Ty}, Exp (.f32 :: Δ) .f32) (cname name : String)
     (slow : Exp [.u64, .u32] .u32) {Γ : List Ty} (ax : Exp Γ .u32) (n : Exp Γ .u64) :
     Exp Γ .u32 :=
-  .call (ps := [.u32, .u64]) cname .hot (rzCoreIR lg ker name slow) (.tcons ax (.tcons n .tnil))
+  .call (ps := [.u32, .u64]) (params := ["ax", "n"]) cname .hot (rzCoreIR lg ker name slow)
+    (.tcons ax (.tcons n .tnil))
 
 /-! ## The program runs the model -/
 

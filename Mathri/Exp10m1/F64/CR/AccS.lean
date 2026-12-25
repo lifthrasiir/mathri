@@ -82,52 +82,62 @@ def asW (ng : Bool) (w : ℕ) : ℕ :=
 
 /-- The common head: the constants, `E`, `P`, `⌊U·He/2^128⌋` and `⌊Z·Ho/2^128⌋`. -/
 def gASHead (xb : ℕ) : Gen ((ℕ × ℕ × ℕ) × ℕ × List ℕ × List ℕ × List ℕ) := do
-  let c ← gCst
-  let d ← gDec c xb
-  let L ← constLimbs asLN 4
-  let P ← mulLimbs c.1 d.2.2.2.1 L
-  let k ← Gen.emit (.const (ow 1393))
-  let S ← gSubW c d.2.1 k
-  let Pw ← gPow2 c S 5
-  let Z ← gMulShr c P Pw 6 0 4
-  let U ← gMulShr c Z Z 4 0 4
-  let He ← gHor c.1 U asCe
-  let Ho ← gHor c.1 U asCo
-  let Ue ← gMulShr c U He 4 0 4
-  let Zo ← gMulShr c Z Ho 4 0 4
+  let c ⇐ gCst
+  let d ⇐ Gen.noted "Decode xb, the word of x*2^512: exponent E and significand m."
+      (gDec c xb)
+  let L ⇐ Gen.noted "\nP = m * LN, LN = floor(2^126 * log 10)."
+      (constLimbs asLN 4)
+  let P ⇐ mulLimbs c.1 d.2.2.2.1 L
+  let k ⇐ Gen.noted "\nZ = floor(P * 2^(E - 1393) / 2^192), about 2^128 * |x| * log 10."
+      (Gen.emit (.const (ow 1393)))
+  let S ⇐ gSubW c d.2.1 k
+  let Pw ⇐ gPow2 c S 5
+  let Z ⇐ gMulShr c P Pw 6 0 4
+  let U ⇐ Gen.noted "\nU = Z^2 / 2^128. He and Ho: Horner sums of the odd and even series terms."
+      (gMulShr c Z Z 4 0 4)
+  let He ⇐ gHor c.1 U asCe
+  let Ho ⇐ gHor c.1 U asCo
+  let Ue ⇐ Gen.noted "U*He/2^128 and Z*Ho/2^128, the two halves of the series."
+      (gMulShr c U He 4 0 4)
+  let Zo ⇐ gMulShr c Z Ho 4 0 4
   return (c, d.2.1, P, Ue, Zo)
 
 /-- `F` in 5 limbs. -/
 def gASF (ng : Bool) (c : ℕ × ℕ × ℕ) (Ue Zo : List ℕ) : Gen (List ℕ) := do
-  let one ← constLimbs (2 ^ 128) 5
-  let B ← gAdd c (Ue ++ [c.2.2]) one
+  let one ⇐ Gen.noted "F = 2^128 + Ue +- Zo, about 2^128 * (10^x - 1)/(x * log 10), from below."
+      (Gen.noted "x < 0: subtract Zo + 3, keeping the error one-sided." (constLimbs (2 ^ 128) 5))
+  let B ⇐ gAdd c (Ue ++ [c.2.2]) one
   if ng then do
-    let t ← constLimbs 3 4
-    let Zt ← gAdd c Zo t
+    let t ⇐ constLimbs 3 4
+    let Zt ⇐ gAdd c Zo t
     gSubSat c (B.take 5) Zt
   else do
-    let F ← gAdd c (B.take 5) (Zo ++ [c.2.2])
+    let F ⇐ gAdd c (B.take 5) (Zo ++ [c.2.2])
     return F.take 5
 
 /-- The tail: `T`, `b`, `N` and the output word. -/
 def gASTail (ng : Bool) (c : ℕ × ℕ × ℕ) (E : ℕ) (P F : List ℕ) : Gen ℕ := do
-  let T ← gMulShr c P F 5 19 5
-  let bg ← Gen.emit (.shr (T.getD 4 0) 1)
-  let T1 ← gShr c T 0 1 5
-  let N ← selLimbs bg T1 T
-  let k ← Gen.emit (.const (ow 514))
-  let i0 ← Gen.emit (.add E k)
-  let ie ← Gen.emit (.add i0 bg)
-  let o ← gOut (N.take 4 ++ [c.2.2, c.2.2]) ie
+  let T ⇐ Gen.noted "\nT = floor(P * F / 2^179), in [2^128, 2^130)."
+      (gMulShr c P F 5 19 5)
+  let bg ⇐ Gen.noted "Normalize: N = T or T/2, in [2^128, 2^129)."
+      (Gen.emit (.shr (T.getD 4 0) 1))
+  let T1 ⇐ gShr c T 0 1 5
+  let N ⇐ selLimbs bg T1 T
+  let k ⇐ Gen.noted "\nAssemble the binary64 word from N and the exponent E + 514 + bg."
+      (Gen.emit (.const (ow 514)))
+  let i0 ⇐ Gen.emit (.add E k)
+  let ie ⇐ Gen.emit (.add i0 bg)
+  let o ⇐ gOut (N.take 4 ++ [c.2.2, c.2.2]) ie
   if ng then do
-    let sb ← Gen.emit (.const (ow (2 ^ 63)))
+    let sb ⇐ Gen.emit (.const (ow (2 ^ 63)))
     Gen.emit (.add o sb)
   else return o
 
 /-- **The accurate path on `|x| < 1/32`**, from the word `xb` of `x·2^512`. -/
 def gAS (ng : Bool) (xb : ℕ) : Gen ℕ := do
-  let h ← gASHead xb
-  let F ← gASF ng h.1 h.2.2.2.1 h.2.2.2.2
+  let h ⇐ Gen.noted "Accurate path of exp10m1 for |x| < 1/32: integer arithmetic on the word xb."
+      (gASHead xb)
+  let F ⇐ gASF ng h.1 h.2.2.2.1 h.2.2.2.2
   gASTail ng h.1 h.2.1 h.2.2.1 F
 
 /-! ## The program computes the model -/

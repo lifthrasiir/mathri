@@ -17,10 +17,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency
 | `mathri_exp10f_p20_x4` | 13.2 / 1.3<br>(15.6 / 1.3) | 53.3 / 5.2<br>(62.6 / 6.0) | 53.1 / 5.2<br>(62.6 / 6.0) | 53.5 / 5.2<br>(62.6 / 6.0) |
 | `mathri_exp10f_p20_x8` | 38.8 / 1.8<br>(40.6 / 1.8) | 95.0 / 5.5<br>(109 / 6.6) | 95.1 / 5.4<br>(109 / 6.6) | 95.0 / 5.4<br>(109 / 6.6) |
 | `mathri_exp10f_p20_x16` | 36.2 / 1.2<br>(49.1 / 1.4) | 121 / 5.4<br>(137 / 6.4) | 120 / 5.4<br>(137 / 6.4) | 120 / 5.5<br>(138 / 6.5) |
-| `mathri_exp10f_in` | 56.1 / 7.3<br>(67.2 / 8.1) | 56.1 / 7.3<br>(67.5 / 8.2) | 56.1 / 7.3<br>(67.3 / 8.2) | 56.1 / 7.3<br>(67.4 / 8.2) |
-| `mathri_exp10f_in_x4` | 61.6 / 5.7<br>(72.0 / 6.7) | 61.6 / 5.7<br>(71.6 / 6.7) | 61.6 / 5.6<br>(72.3 / 6.8) | 61.6 / 5.6<br>(71.9 / 6.7) |
-| `mathri_exp10f_in_x8` | 89.6 / 5.8<br>(102 / 6.5) | 90.3 / 5.7<br>(104 / 6.5) | 90.2 / 5.7<br>(103 / 6.6) | 89.7 / 5.8<br>(103 / 6.6) |
-| `mathri_exp10f_in_x16` | 121 / 6.0<br>(133 / 6.8) | 121 / 6.0<br>(133 / 6.9) | 121 / 6.0<br>(133 / 6.8) | 120 / 6.1<br>(132 / 6.8) |
+| `mathri_exp10f_in` | 56.1 / 7.2<br>(67.3 / 8.1) | 56.1 / 7.2<br>(67.4 / 8.2) | 56.1 / 7.2<br>(67.4 / 8.2) | 56.1 / 7.2<br>(67.2 / 8.2) |
+| `mathri_exp10f_in_x4` | 62.2 / 5.7<br>(71.9 / 6.7) | 61.6 / 5.6<br>(72.0 / 6.7) | 61.6 / 5.6<br>(72.4 / 6.7) | 61.7 / 5.6<br>(72.3 / 6.7) |
+| `mathri_exp10f_in_x8` | 89.1 / 5.8<br>(102 / 6.5) | 89.0 / 5.8<br>(102 / 6.5) | 89.2 / 5.7<br>(103 / 6.5) | 88.9 / 5.8<br>(102 / 6.5) |
+| `mathri_exp10f_in_x16` | 120 / 5.9<br>(132 / 6.8) | 121 / 6.2<br>(133 / 6.7) | 121 / 6.0<br>(132 / 6.8) | 121 / 6.1<br>(132 / 6.7) |
 
 ## Programs
 
@@ -35,7 +35,20 @@ The `p0` programs (`Mathri.Exp10.F32.P0.Gen`) evaluate `10^x` as `2^(x·log2 10)
 
 The ends of the range are irrational, and the program tests `x` against the binary32 values around them: `x ≥ 0x1.344136p5` (the least binary32 above 128·log10 2) and `+∞` give `+∞`; `x ≤ -0x1.693c6cp5` (the greatest binary32 below −150·log10 2) and `-∞` give `+0`; NaN gives NaN.
 
-So the program is faithful with no axiom, in every rounding mode and with no mode switch: the last rounding is `Mathri.F32.rndBIR`, as in `mathri_expf_p0` ([expf.md](expf.md#directed-rounding-modes)). They serve no name of their own: `mathri_exp10f_cr`, with its fast path, is faster in every mode, with FMA and without, so `mathri_exp10f_p0` … `_p6` and their SPMD versions run `cr`, and `p7` and above run the programs of [`p7` and `p16`](#p7-and-p16) (`Mathri.Registry.exp10f`). With FMA the core runs `exp2f_p0`'s FMA steps (theorems `Mathri.Exp10.F32.P0.Gen.certified` and `.any`); the FMA-free variant runs the core of `exp2f`'s other programs (`.noFma`, `.noFma_any`), each proved on its own. The exhaustive test (every word, in round-to-nearest, down, up and toward zero) finds at most 0.5000 ulp, against the exact `10^x`: the result is always one of the two binary32 values around it.
+So the program is faithful with no axiom, in every rounding mode and with no mode switch: the last rounding is `Mathri.F32.rndBIR`, as in `mathri_expf_p0` ([expf.md](expf.md#directed-rounding-modes)). They serve no name of their own. With FMA `mathri_exp10f_p0` … `_p6` run the program [below](#p0-with-fma); without FMA `mathri_exp10f_cr`, with its fast path, is faster in every mode, so `mathri_exp10f_p0` … `_p5` and their SPMD versions run `cr`, and `p7` and above run the programs of [`p7` and `p16`](#p7-and-p16) (`Mathri.Registry.exp10f`). With FMA the core runs `exp2f_p0`'s FMA steps (theorems `Mathri.Exp10.F32.P0.Gen.certified` and `.any`); the FMA-free variant runs the core of `exp2f`'s other programs (`.noFma`, `.noFma_any`), each proved on its own. The exhaustive test (every word, in round-to-nearest, down, up and toward zero) finds at most 0.5000 ulp, against the exact `10^x`: the result is always one of the two binary32 values around it.
+
+## `p0` with FMA
+
+`mathri_exp10f_p0` with FMA is the kernel of the scalar `mathri_exp10f_cr` ([exptab.md](exptab.md)), its table of 2<sup>j/256</sup> and its reduction, with a quadratic in place of the quartic, for `|x| < 45.125` (`Mathri.FastM.tail2F` in [`Mathri/Exp2/F32/P0/Tail2.lean`](../Mathri/Exp2/F32/P0/Tail2.lean); `Mathri.Exp10.F32.P0.GenTab`):
+
+    y = fma(te·r, fma(r, C2, C1), te)                  te = 2^(k/256),  C1 = log b,  C2 = (log b)²/2
+
+It is within 2<sup>-26</sup> relatively, half of what a faithful rounding to binary32 allows, with no axiom in round-to-nearest. That one test passes every input whose result is not 0, and some beyond `+∞`: the conversion to binary32 rounds to a subnormal number, or to `+∞`, by itself (`Mathri.FastM.p0_rnd` in [`Mathri/Exp2/F32/P0/FastAll.lean`](../Mathri/Exp2/F32/P0/FastAll.lean)). The table index comes from `x + 2^-24`, so that no subnormal `x` reaches the FMA, where it would cost a hundred cycles or more on x86-64; the reduced argument is of `x` itself (`Mathri/Exp10/F32/NearTab.lean`). The inputs beyond, NaN and the infinities run the program of [Programs](#programs), in the SPMD versions as a call with vector code of its own. Outside round-to-nearest the name runs `mathri_exp10f_p0_dir`, as the other `_pN` do (`Mathri.Registry.exp10f_p0_any`). The [timings](#timings) above are older than it is. On a 2.1 GHz Xeon (gcc `-O3 -march=native`, AVX-512), latency / throughput in ns per element, the minimum of 120 runs, before and after:
+
+| | x1 | x4 | x8 | x16 |
+|---|---|---|---|---|
+| `exp10f_p0` (before: `cr`), before | 10.43 / 2.11 | 12.87 / 1.09 | 16.25 / 0.91 | 22.88 / 0.85 |
+| `exp10f_p0` (before: `cr`), now | 9.51 / 1.92 | 11.16 / 0.84 | 15.29 / 0.74 | 20.27 / 0.74 |
 
 ## `p7` and `p16`
 

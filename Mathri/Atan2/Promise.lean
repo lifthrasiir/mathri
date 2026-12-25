@@ -61,8 +61,9 @@ def atan2fIn : InFamily IR.Fn2I where
    the other zeros and infinities the binary32 below and above the value of ISO C Annex F (+-pi,
    +-pi/2, +-pi/4, +-3pi/4), or [+-0, +-0]."
 
-def ofAtan2fIn (c : CertifiedAtan2fIn) : InImpl atan2fIn :=
-  ⟨c.fn, c.theorem_, some "Mathri.TMD.atan2f_in_tmd", c.sound, none⟩
+/-- The interval `atan2f` with FMA, and its FMA-free variant. -/
+def ofAtan2fIn (c n : CertifiedAtan2fIn) : InImpl atan2fIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.atan2f_in_tmd", c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
 
 /-- The promise of `mathri_atan2_<acc>`. -/
 def atan2Promise (f : IR.Fn2D) : Acc → Prop

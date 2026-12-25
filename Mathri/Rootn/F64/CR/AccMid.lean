@@ -85,53 +85,62 @@ def rtMidXIR (L : L64Words) (Q : DdWords) {t : Ty}
       .f64, .f64, .u64, .u64, .u64, .u64] t) :
     Exp [.u64, .u64, .u64, .u64] t :=
   -- a: [W, n, dw, qw]
-  .let_ (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 0)) (.f64 w1076) (.f64 w1024))
+  .note (.rem "X = log2(x)/n = Xh + Xl in double-double, with its error bound w") <|
+  .note (.rem "Top bit of W: x was subnormal and is scaled by 2^52") <|
+  .let_ "a" (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 0)) (.f64 w1076) (.f64 w1024))
   -- al: [a, W, n, dw, qw]
-  (.let_ (.f64 0)
+  (.let_ "al" (.f64 0)
   -- ah: [al, a, W, n, dw, qw]
-  (.let_ (.ofBits64 (.and (v# 2) (.word 0x7fffffffffffffff#64)))
+  (.let_ "ah" (.ofBits64 (.and (v# 2) (.word 0x7fffffffffffffff#64)))
   -- [ah, al, a, W, n, dw, qw]
-  (.unpack (ddLog2IR L Q)
+  (.unpack (names := ["Lh0", "Ll0"]) (ddLog2IR L Q)
   -- Lh: [Ll0, Lh0, ah, al, a, W, n(6), dw, qw]
-  (.let_ (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 6)) (.neg64 (v# 1)) (v# 1))
+  (.note (.rem "log2(x) is negated for n < 0, then divided by |n|")
+  (.let_ "Lh" (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 6)) (.neg64 (v# 1)) (v# 1))
   -- Ll: [Lh, Ll0, Lh0, ah, al, a, W, n(7), dw, qw]
-  (.let_ (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 7)) (.neg64 (v# 1)) (v# 1))
+  (.let_ "Ll" (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 7)) (.neg64 (v# 1)) (v# 1))
   -- nd: [Ll, Lh, Ll0, Lh0, ah, al, a, W, n, dw(9), qw]
-  (.let_ (.ofBits64 (v# 9))
+  (.let_ "nd" (.ofBits64 (v# 9))
   -- qh: [nd, Ll, Lh, …]
-  (.let_ (.div64 (v# 2) (v# 0))
+  (.let_ "qh" (.div64 (v# 2) (v# 0))
   -- rem: [qh, nd, Ll, Lh, …]
-  (.let_ (.fma64 (.neg64 (v# 0)) (v# 1) (v# 3))
+  (.note (.rem "rem = Lh - qh*nd, exact by FMA")
+  (.let_ "rem" (.fma64 (.neg64 (v# 0)) (v# 1) (v# 3))
   -- ql: [rem, qh, nd, Ll, Lh, …]
-  (.let_ (.div64 (.add64 (v# 0) (v# 3)) (v# 2))
+  (.let_ "ql" (.div64 (.add64 (v# 0) (v# 3)) (v# 2))
   -- Xh: [ql, rem, qh, nd, …]
-  (.let_ (.add64 (v# 2) (v# 0))
+  (.let_ "Xh" (.add64 (v# 2) (v# 0))
   -- Xl: [Xh, ql, rem, qh, nd, …]
-  (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (v# 3)))
+  (.let_ "Xl" (.sub64 (v# 1) (.sub64 (v# 0) (v# 3)))
   -- w: [Xl, Xh, ql, rem, qh, nd, …]
-  (.let_ (.add64 (.mul64 (.fma64 (absIR (v# 1)) (.f64 w2m98) (.div64 (.f64 w2m94) (v# 5)))
+  (.note (.rem "w = (|Xh| 2^-98 + 2^-94/|n|) ln2 + 2^-93, error width passed to the rounding")
+  (.let_ "w" (.add64 (.mul64 (.fma64 (absIR (v# 1)) (.f64 w2m98) (.div64 (.f64 w2m94) (v# 5)))
       (.f64 wLn2u)) (.f64 w2m93))
   -- [w, Xl, Xh, …]: then Xl, Xh again on top
-  (.let_ (v# 1)
-  (.let_ (v# 3) k))))))))))))))
+  (.let_ "" (v# 1)
+  (.let_ "" (v# 3) k)))))))))))))))))
 
 /-- **`rtMidW`** on `[W, n, dw, qw]`. -/
 def rtMidIR (L : L64Words) (E : E64Words) (Q : DdWords) : Exp [.u64, .u64, .u64, .u64] .u64 :=
+  .note (.rem "Mid path: needs |n| < 2^53; wUnd means the result is still undecided") <|
   .ite (.ult (v# 2) (.word w2p53)) (rtMidXIR L Q (ddRoundIR E Q)) (.word wUnd)
 
 /-- **`rtMidInW`** on `[W, n, dw, qw]`. -/
 def rtMidInIR (L : L64Words) (E : E64Words) (Q : DdWords) : Exp [.u64, .u64, .u64, .u64] .u64 :=
+  .note (.rem "Mid path: needs |n| < 2^53; wUnd means the result is still undecided") <|
   .ite (.ult (v# 2) (.word w2p53)) (rtMidXIR L Q (ddRoundInIR E Q)) (.word wUnd)
 
 /-- **The accurate word with the mid path in front**, on `[W, n, dw, qw]`: `mid` as the C function
 `nm`, then, where it gives `wUnd`, `acc` as `na`. -/
 def rtAccMIR (nm na : String) (mid acc : Exp [.u64, .u64, .u64, .u64] .u64) :
     Exp [.u64, .u64, .u64, .u64] .u64 :=
-  .let_ (.call (ps := [.u64, .u64, .u64, .u64]) nm .dontCare mid
+  .note (.rem "Try the double-double mid path; where it is undecided, the integer accurate path") <|
+  .let_ "m" (.call (ps := [.u64, .u64, .u64, .u64]) (params := ["qw", "dw", "n", "W"]) nm .dontCare
+      mid
       (.tcons (v# 3) (.tcons (v# 2) (.tcons (v# 1) (.tcons (v# 0) .tnil)))))
   -- [m, W, n, dw, qw]
   (.ite (.eq (v# 0) (.word wUnd))
-    (.call (ps := [.u64, .u64, .u64, .u64]) na .cold acc
+    (.call (ps := [.u64, .u64, .u64, .u64]) (params := ["qw", "dw", "n", "W"]) na .cold acc
       (.tcons (v# 4) (.tcons (v# 3) (.tcons (v# 2) (.tcons (v# 1) .tnil)))))
     (v# 0))
 

@@ -75,43 +75,48 @@ variable {Γ : List Ty}
 /-- The table branch, on `[a, …]`. -/
 def a64KXIR (W : A64CRWords) (Th Tl : List (BitVec 64)) : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
   -- [tw, a, …]
-  .let_ (.and (.iadd (.bits64 (v# 0)) (.word 0x200000000000#64)) (.word 0xffffc00000000000#64))
+  .note (.rem "Table branch: t = a rounded to 7 significant bits, j its index.") <|
+  .let_ "tw" (.and (.iadd (.bits64 (v# 0)) (.word 0x200000000000#64)) (.word 0xffffc00000000000#64))
   -- [t, tw, a, …]
-  (.let_ (.ofBits64 (v# 0))
+  (.let_ "t" (.ofBits64 (v# 0))
   -- [j, t, tw, a, …]
-  (.let_ (.trunc (.shr (.isub (v# 1) (.word 0x3f70000000000000#64)) 46))
+  (.let_ "j" (.trunc (.shr (.isub (v# 1) (.word 0x3f70000000000000#64)) 46))
   -- [n, j, t, tw, a, …]
-  (.let_ (.sub64 (v# 3) (v# 1))
+  (.note (.rem "arctan a = arctan t + arctan(n/(dh + dl)), n = a - t exact, dh + dl = 1 + a*t.") <|
+  .let_ "n" (.sub64 (v# 3) (v# 1))
   -- [dh, n, j, t, tw, a, …]
-  (.let_ (.fma64 (v# 4) (v# 2) (.f64 wOne64))
+  (.let_ "dh" (.fma64 (v# 4) (v# 2) (.f64 wOne64))
   -- [dl, dh, n, j, t, tw, a, …]
-  (.let_ (.fma64 (v# 5) (v# 3) (.sub64 (.f64 wOne64) (v# 0)))
+  (.let_ "dl" (.fma64 (v# 5) (v# 3) (.sub64 (.f64 wOne64) (v# 0)))
   -- [zh, dl, dh, n, j, …]
-  (.let_ (.div64 (v# 2) (v# 1))
+  (.note (.rem "zh + zl = n/(dh + dl), a double-double quotient.") <|
+  .let_ "zh" (.div64 (v# 2) (v# 1))
   -- [zl, zh, dl, dh, n, j, …]
-  (.let_ (.mul64 (.div64 (.f64 wOne64) (v# 2))
+  (.let_ "zl" (.mul64 (.div64 (.f64 wOne64) (v# 2))
     (.sub64 (.fma64 (.neg64 (v# 0)) (v# 2) (v# 3)) (.mul64 (v# 0) (v# 1))))
   -- [S, zl, zh, dl, dh, n, j, …]
-  (.let_ (.mul64 (v# 1) (v# 1))
+  (.note (.rem "c: Taylor terms of arctan zh past zh, S = zh^2; add Th + Tl = arctan t.") <|
+  .let_ "S" (.mul64 (v# 1) (v# 1))
   -- [c, S, zl, zh, dl, dh, n, j, …]
-  (.let_ (.mul64 (v# 2) (.mul64 (v# 0) (.add64 (.f64 W.wC3) (.mul64 (v# 0)
+  (.let_ "c" (.mul64 (v# 2) (.mul64 (v# 0) (.add64 (.f64 W.wC3) (.mul64 (v# 0)
       (.add64 (.f64 W.wC5) (.mul64 (v# 0) (.add64 (.f64 W.wC7) (.mul64 (v# 0)
         (.add64 (.f64 W.wC9) (.mul64 (v# 0) (.f64 W.wC11)))))))))))
   -- [th, c, S, zl, zh, dl, dh, n, j, …]
-  (.let_ (.ofBits64 (.table Th (v# 7)))
+  (.let_ "th" (.ofBits64 (.table "" Th (v# 7)))
   -- [se, sH, th, c, S, zl, zh, dl, dh, n, j, …]
-  (.unpack (a64F2SIR (v# 0) (v# 4))
-  (.tcons (v# 1) (.tcons (.add64 (v# 0) (.add64 (.ofBits64 (.table Tl (v# 10)))
+  (.unpack (names := ["sH", "se"]) (a64F2SIR (v# 0) (v# 4))
+  (.tcons (v# 1) (.tcons (.add64 (v# 0) (.add64 (.ofBits64 (.table "" Tl (v# 10)))
     (.add64 (v# 5) (v# 3)))) .tnil)))))))))))))
 
 /-- `arctan a` as a double-double, on `[a, …]`. -/
 def a64AtanXFIR (fm : Bool) (W : A64CRWords) : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
+  .note (.rem "a < 2^-8 (1 + 2^-7): Taylor core; a < 255: table; else pi/2 - arctan(1/a).") <|
   .ite (.ult (.bits64 (v# 0)) (.word 0x3f70200000000000#64))
     (a64K2IR W (v# 0) (.f64 wZero64))
     (.ite (.ult (.bits64 (v# 0)) (.word 0x406fe00000000000#64))
       (a64KXIR W F64.XData.Th F64.XData.Tl)
       -- [ql, qh, a, …]
-      (.unpack (a64DivSIR fm (.f64 wOne64) (.f64 wZero64) (v# 0))
+      (.unpack (names := ["qh", "ql"]) (a64DivSIR fm (.f64 wOne64) (.f64 wZero64) (v# 0))
         (a64Comb2SubIR wPI2h wPI2l (a64K2IR W (v# 1) (v# 0)))))
 
 end
@@ -120,13 +125,14 @@ end
 def atan64CRXIR (fm : Bool) (W : A64CRWords) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) :
     Exp [.f64] .f64 :=
   -- [ux, x], then [ax, ux, x]
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .note (.rem "NaN gives NaN, |x| >= 2^54 gives +-pi/2, |x| < 2^-27 gives x, else use |x|.") <|
+  .let_ "ux" (.bits64 (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (v# 0) (.word 0x7ff0000000000001#64))
     (.ite (.ult (v# 0) (.word 0x4350000000000000#64))
       (.ite (.ult (v# 0) (.word 0x3e40000000000000#64)) (.flag .underflow (v# 2) (v# 2))
         -- [ux, ax, ux, x], then [a, ux, ax, ux, x]
-        (.let_ (v# 1) (a64SelIR true acc (.let_ (.ofBits64 (v# 1)) (a64AtanXFIR fm W)))))
+        (.let_ "ux" (v# 1) (a64SelIR true acc (.let_ "a" (.ofBits64 (v# 1)) (a64AtanXFIR fm W)))))
       (a64SgnIR (.f64 wPI2h) (v# 1)))
     (.ofBits64 (.word 0x7ff8000000000000#64))))
 
@@ -185,7 +191,7 @@ private theorem a64SelIR_evalX (sgn : Bool) {acc : (Γ : List Ty) → Exp (.u64 
     (hk : k.evalP a64XPool (.cons (bits64 x) ρ) = (H, L, ())) :
     (a64SelIR sgn acc k).evalP a64XPool (.cons (bits64 x) ρ) = a64Sel (H, L) accF x sgn := by
   unfold a64SelIR
-  rw [a64unpack_eval, hk]
+  rw [a64note_eval, a64unpack_eval, hk]
   unfold a64Sel
   by_cases h : 0 < (bits64 (a64Ziv (H, L)).1 ^^^ bits64 (a64Ziv (H, L)).2).toNat
   · rw [ite_eq_left h]
@@ -209,7 +215,7 @@ private theorem atan64CRXIR_eval (W : A64CRWords) {acc : (Γ : List Ty) → Exp 
     {accF : BitVec 64 → Binary64} (hacc : ArcAccIR acc accF) (x : Binary64) :
     (atan64CRXIR fm W acc).evalP a64XPool (.cons x .nil) = atan64CRXF fm W accF x := by
   unfold atan64CRXIR atan64CRXF
-  rw [a64let_eval, a64let_eval]
+  rw [a64note_eval, a64let_eval, a64let_eval]
   by_cases h1 : (absW x).toNat < 0x7ff0000000000001
   · iteT h1; rw [ite_eq_left h1]
     by_cases h2 : (absW x).toNat < 0x4350000000000000

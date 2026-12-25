@@ -23,34 +23,41 @@ OUT_NF = os.path.join(ROOT, 'Mathri', 'Sin', 'F64', 'CR', 'NoFma', 'PairIR.lean'
 
 K = Prog(['rl', 'rh', 'i'])
 table_loads(K, 'sh sl ch cl')
-K.let('z', 'mul64(rh, rh)')
+K.let('z', 'mul64(rh, rh)', '\nrh^2 = z + ze, exactly.')
 K.let('ze', 'fma64(rh, rh, neg64(z))')
-K.let('p', 'mul64(ch, rh)')
+K.let('p', 'mul64(ch, rh)',
+      '\nsin = S*cos(rh + rl) + C*sin(rh + rl). The leading terms as pairs without error: '
+      'p + pe = ch*rh and s0 + se = sh + p.')
 K.let('pe', 'fma64(ch, rh, neg64(p))')
 K.let('s0', 'add64(sh, p)')
 K.let('se', 'add64(sub64(sh, s0), p)')
-K.let('hs', 'mul64(f64(wNH), sh)')
+K.let('hs', 'mul64(f64(wNH), sh)', 'w + we = -sh*rh^2/2 (without the tail ze of rh^2).')
 K.let('w', 'mul64(hs, z)')
 K.let('we', 'fma64(hs, z, neg64(w))')
-K.let('m', 'mul64(rh, z)')
+K.let('m', 'mul64(rh, z)', 'm + me = rh*z, n + ne = m*S1 (S1 = -1/6), v + ve = ch*n.')
 K.let('me', 'fma64(rh, z, neg64(m))')
 K.let('n', 'mul64(m, f64(wS1))')
 K.let('ne', 'fma64(m, f64(wS1), neg64(n))')
 K.let('v', 'mul64(ch, n)')
 K.let('ve', 'fma64(ch, n, neg64(v))')
-K.let('h1', 'add64(s0, w)')
+K.let('h1', 'add64(s0, w)', '\nSum the leading terms: s0 + w + v = h2 + l1 + l2.')
 K.let('l1', 'add64(sub64(s0, h1), w)')
 K.let('h2', 'add64(h1, v)')
 K.let('l2', 'add64(sub64(h1, h2), v)')
-K.let('pcs', 'mul64(mul64(z, z), fma64(z, fma64(z, f64(wC4), f64(wC3)), f64(wC2)))')
+K.let('pcs', 'mul64(mul64(z, z), fma64(z, fma64(z, f64(wC4), f64(wC3)), f64(wC2)))',
+      '\nHigher terms: pcs = cos(rh) - 1 + z/2 and pss = sin(rh) - rh - S1*rh^3.')
 K.let('pss', 'mul64(m, mul64(z, fma64(z, fma64(z, f64(wS4), f64(wS3)), f64(wS2))))')
 K.let('tc', 'fma64(sh, pcs, fma64(hs, ze, fma64(neg64(sh), mul64(rh, rl), '
-            'fma64(mul64(f64(wNH), sl), z, we))))')
+            'fma64(mul64(f64(wNH), sl), z, we))))',
+      'The small terms of S*cos (tc), of C*sin (ts) and the rest (t0).')
 K.let('ts', 'fma64(ch, add64(add64(pss, fma64(add64(me, mul64(rh, ze)), f64(wS1), '
             'fma64(m, f64(wS1l), ne))), mul64(mul64(f64(wNH), z), rl)), fma64(cl, n, ve))')
 K.let('t0', 'add64(add64(add64(sl, se), fma64(cl, rh, pe)), mul64(ch, rl))')
-K.let('l', 'add64(add64(l1, l2), add64(t0, add64(tc, ts)))')
-K.let('e', 'mul64(h2, f64(wE69))')
+K.let('l', 'add64(add64(l1, l2), add64(t0, add64(tc, ts)))',
+      'sin = h2 + l: h2 the leading part, l the sum of all the small ones.')
+K.let('e', 'mul64(h2, f64(wE69))',
+      '\nRounding test: if h2 + (l - e) and h2 + (l + e), e = h2*2^-69, round to the same number, '
+      'that is sin correctly rounded; else return NaN.')
 K.let('lb', 'add64(h2, sub64(l, e))')
 K.let('ub', 'add64(h2, add64(l, e))')
 PAIR = 'pair(h2, l)'
@@ -145,10 +152,13 @@ def main():
     # the pair: the lets up to `l`, which come before Ziv's test
     P = Prog(K.ctx)
     P.lets = [x for x in K.lets if x[0] not in ('e', 'lb', 'ub')]
+    P.notes = {k: v for k, v in K.notes.items() if k != 'e'}
     with open(OUT, 'w', encoding='utf-8', newline='\n') as f:
         f.write(as_module(SRC.replace('PBODY', P.emit(PAIR)).replace('BODY', K.emit(FINAL))))
     N = Prog(K.ctx)
     N.lets = [(x, nofma(src)) for x, src in P.lets]
+    N.notes = dict(P.notes, z="\nrh^2 = z + ze, exactly (Dekker's product, without FMA; the same for "
+                   'the other exact products).')
     with open(OUT_NF, 'w', encoding='utf-8', newline='\n') as f:
         f.write(as_module(SRC_NF.replace('PBODY', N.emit(PAIR))))
 

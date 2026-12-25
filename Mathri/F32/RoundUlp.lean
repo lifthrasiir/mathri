@@ -20,6 +20,19 @@ theorem roundAt_err_ulp (m : Mode) (z : ℝ) : |Model.roundAt fmt z m - z| ≤ u
   rw [Model.roundAt_eq_round]
   exact round_abs_error_le_ulp (β := binaryRadix) (fexp := Model.fexpOf fmt) _ z
 
+/-- The ulp of a nonzero real below `2^(E+1)`, in the normal range. -/
+theorem ulp_le_pow {v : ℝ} {E : ℤ} (hv0 : v ≠ 0) (hv : |v| < 2 ^ (E + 1)) (hE : -126 ≤ E) :
+    ulp v ≤ 2 ^ (E - 23) := by
+  unfold ulp Model.ulpAt
+  rw [ulp.of_ne_zero _ _ _ hv0]
+  unfold cexp Model.fexpOf fltExp
+  have hM : magnitude binaryRadix v ≤ E + 1 :=
+    magnitude_le_of_abs_lt_bpow binaryRadix v (E + 1) hv0 (by rw [bpow_two]; exact hv)
+  set M := magnitude binaryRadix v
+  simp only [bpow, binaryRadix, Radix.toReal, fmt_frac, fmt_minSub]
+  push_cast
+  exact zpow_le_zpow_right₀ (by norm_num) (by omega)
+
 /-- The ulp of a nonzero real of `|v| ≤ 4` is at most `2^-21`. -/
 theorem ulp_le_of_le_four {v : ℝ} (hv0 : v ≠ 0) (hv : |v| ≤ 4) : ulp v ≤ 2 ^ (-21 : ℤ) := by
   unfold ulp Model.ulpAt

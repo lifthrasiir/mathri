@@ -36,10 +36,11 @@ noncomputable def rsShell64 (k : Binary64 → Binary64) (x : Binary64) : Binary6
 inputs, the ends of `mathri_rsqrt_cr` elsewhere. -/
 def rsOfKer64 (ker : Exp [.u64, .f64] .f64) : Exp [.f64] .f64 :=
   -- w: [w, x]
-  .let_ (.bits64 (v# 0))
+  .let_ "w" (.bits64 (v# 0))
   (.ite (.ult (.isub (v# 0) (.word 1#64)) (.word 0x7fefffffffffffff#64))
     ker
-    (.ite (.eq (.shl (v# 0) 1) (.word 0#64))
+    (.note (.rem "+-0 gives +-inf (divide by zero), +inf +0, x < 0 and NaN give NaN (invalid).") <|
+    .ite (.eq (.shl (v# 0) 1) (.word 0#64))
       (.flag .divByZero (v# 1)
         (.ofBits64 (.or (.and (v# 0) (.word 0x8000000000000000#64)) (.word 0x7ff0000000000000#64))))
       (.ite (.eq (v# 0) (.word 0x7ff0000000000000#64))

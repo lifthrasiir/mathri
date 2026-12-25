@@ -44,13 +44,16 @@ def ppExactTan (ux : BitVec 64) (i : BitVec 32) : Binary64 :=
 
 /-- `ppExactTan` in the context `[i, t128, kf, ax, ux, x]`, with divide-by-zero at the poles. -/
 def ppExactTanIR : Exp [.u32, .f64, .f64, .u64, .u64, .f64] .f64 :=
+  .note (.rem "tanpi at x = n/2 (i = 64*n mod 256).") <|
   .ite (.eq (.and (.shr (v# 0) 6) (.word 1#32)) (.word 0#32))
-    (.ofBits64 (.shl (.iadd (.shr (v# 4) 63) (.zext (.and (.shr (v# 0) 7) (.word 1#32)))) 63))
-    (.flag .divByZero (.f64 0)
+    (.note (.rem "n even: a zero, its sign that of x, flipped when n/2 is odd.") <|
+    .ofBits64 (.shl (.iadd (.shr (v# 4) 63) (.zext (.and (.shr (v# 0) 7) (.word 1#32)))) 63))
+    (.note (.rem "n odd: a pole, the infinity of sign bit (i >> 7) & 1, with divide-by-zero.") <|
+    .flag .divByZero (.f64 0)
       (.ofBits64 (.iadd (.word 0x7ff0000000000000#64)
         (.shl (.zext (.and (.shr (v# 0) 7) (.word 1#32))) 63))))
 
-private theorem ppExactTanIR_eval (i : BitVec 32) (t128 kf : Binary64) (ax ux : BitVec 64)
+theorem ppExactTanIR_eval (i : BitVec 32) (t128 kf : Binary64) (ax ux : BitVec 64)
     (x : Binary64) :
     ppExactTanIR.evalP (fun w => ExecFloat.Binary.ofNatBits w)
       (.cons i (.cons t128 (.cons kf (.cons ax (.cons ux (.cons x .nil)))))) = ppExactTan ux i := by
@@ -59,7 +62,7 @@ private theorem ppExactTanIR_eval (i : BitVec 32) (t128 kf : Binary64) (ax ux : 
 
 /-- **The exact points**: at `x = n` the zero of sign `sign(x) xor (n mod 2)`, at `x = n + 1/2`
 the infinity of sign `n mod 2`. -/
-private theorem ppExactTan_spec {x t128 : Binary64} {i : BitVec 32} {K : ℤ}
+theorem ppExactTan_spec {x t128 : Binary64} {i : BitVec 32} {K : ℤ}
     (vt : val t128 = val x - (K : ℝ) / 128) (hidx : (i.toNat : ℤ) % 256 = K % 256)
     (htb : |val t128| ≤ 1 / 256) :
     (∀ n : ℤ, val x = n →
@@ -121,21 +124,24 @@ cold call of `slowBody` outside `[2^-60, 2^43)`. -/
 def fastTanIR (restIR : Exp [.u32, .f64, .f64, .u64, .u64, .f64] .f64)
     (slowName : String) (slowBody : Exp [.f64] .f64) : Exp [.f64] .f64 :=
   -- [ux, x]
-  .let_ (.bits64 (v# 0)) <|
+  .note (.rem "For 2^-60 <= |x| < 2^43: x = K/128 + t128 with |t128| <= 1/256, computed exactly") <|
+  .note (.rem "(i = K mod 2^32). The result is the tan kernel at table entry i.") <|
+  .let_ "ux" (.bits64 (v# 0)) <|
   -- [ax, ux, x]
-  .let_ (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
+  .let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
   .ite (.ult (.isub (v# 0) (.word wLoPi)) (.word wSpanPi))
     (-- [kf, ax, ux, x]
-     .let_ (.add64 (v# 2) (.f64 wC45)) <|
+     .let_ "kf" (.add64 (v# 2) (.f64 wC45)) <|
      -- [t128, kf, ax, ux, x]
-     .let_ (.sub64 (v# 3) (.sub64 (v# 0) (.f64 wC45))) <|
+     .let_ "t128" (.sub64 (v# 3) (.sub64 (v# 0) (.f64 wC45))) <|
      -- [i, t128, kf, ax, ux, x]
-     .let_ (.trunc (.bits64 (v# 1))) <|
+     .let_ "i" (.trunc (.bits64 (v# 1))) <|
      .ite (.ult (.or (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))
          (.zext (.and (v# 0) (.word 63#32)))) (.word 1#64))
-       ppExactTanIR
+       (.note (.rem "x is a multiple of 1/2: a zero or a pole.") ppExactTanIR)
        restIR)
-    (.call (ps := [.f64]) slowName .cold slowBody (.tcons (v# 2) .tnil))
+    (.note (.rem "\nSmall, large or non-finite x: the general program.") <|
+      .call (ps := [.f64]) (params := ["x"]) slowName .cold slowBody (.tcons (v# 2) .tnil))
 
 private theorem fastTanIR_eval {restIR : Exp [.u32, .f64, .f64, .u64, .u64, .f64] .f64}
     {rest : BitVec 64 → BitVec 32 → Binary64 → Binary64} (hr : FastRestOK restIR rest)

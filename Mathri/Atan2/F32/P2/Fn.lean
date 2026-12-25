@@ -24,17 +24,20 @@ def tier : A2Tier := ⟨dAt, atA, ev_at, 1 / 2 ^ 28, 2⟩
 /-- The node `d` on `[D, C, k, q, …]`. -/
 def dIR {Γ : List Ty} : Exp (.f32 :: .f32 :: .f32 :: .f32 :: Γ) .f32 :=
   -- t: [t, D, C, k, q, …]
-  .let_ (.fma (v# 3) (v# 3) (.f32 wNS0))
+  .note (.rem "arctan(q) = q + q^3*Q(q^2): Q as a polynomial of degree 10 in t = q^2 - S0,") <|
+  .note (.rem "by Estrin's scheme.") <|
+  .let_ "t" (.fma (v# 3) (v# 3) (.f32 wNS0))
   -- t2, t4: [t4, t2, t, D, C, k, q, …]
-  (.let_ (.mul (v# 0) (v# 0))
-  (.let_ (.mul (v# 0) (v# 0))
+  (.let_ "t2" (.mul (v# 0) (v# 0))
+  (.let_ "t4" (.mul (v# 0) (v# 0))
   -- P: [P, t4, t2, t, D, C, k, q, …]
-  (.let_ (.fma (v# 2) (.fma (.mul (v# 0) (v# 0)) (.fma (v# 2) (.f32 wB10) (.f32 wB9))
+  (.let_ "P" (.fma (v# 2) (.fma (.mul (v# 0) (v# 0)) (.fma (v# 2) (.f32 wB10) (.f32 wB9))
       (.fma (v# 0)
         (.fma (v# 1) (.fma (v# 2) (.f32 wB8) (.f32 wB7)) (.fma (v# 2) (.f32 wB6) (.f32 wB5)))
         (.fma (v# 1) (.fma (v# 2) (.f32 wB4) (.f32 wB3)) (.fma (v# 2) (.f32 wB2) (.f32 wB1)))))
       (.f32 wB0))
-  (.fma (.mul (v# 7) (.mul (v# 6) (.mul (v# 7) (v# 7)))) (v# 0) (v# 4)))))
+  (.note (.rem "d = k*q^3*P + D, the small part of the result.")
+    (.fma (.mul (v# 7) (.mul (v# 6) (.mul (v# 7) (v# 7)))) (v# 0) (v# 4))))))
 
 theorem dIR_eval {Γ : List Ty} (D C k q : Binary32) (ρ : Env Γ) :
     dIR.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons D (.cons C (.cons k (.cons q ρ)))) =

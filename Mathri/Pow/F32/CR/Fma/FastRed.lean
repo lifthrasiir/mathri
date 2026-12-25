@@ -94,7 +94,7 @@ private theorem k_word {n : ℕ} (h : n < 512) :
 
 set_option maxRecDepth 8000 in
 /-- The word arithmetic: the binary32 word gives the index and the exponent of the binary64 one. -/
-private theorem red_word {W : ℕ} (h1 : 2 ^ 23 ≤ W) (h2 : W < 255 * 2 ^ 23) :
+theorem red_word {W : ℕ} (h1 : 2 ^ 23 ≤ W) (h2 : W < 255 * 2 ^ 23) :
     ∃ q j zw : ℕ, 896 ≤ q ∧ q < 1153 ∧ j < 128 ∧ wOff + j * 2 ^ 45 ≤ zw ∧ zw < wOff + (j + 1) * 2 ^ 45 ∧
       zw % 2 ^ 29 = 0 ∧ (0x4338000000000000#64 + ((BitVec.ofNat 32 W + 0x00ccaaaa#32) >>> 23).setWidth 64).toNat =
         4843621399236968448 + (q - 896) ∧
@@ -120,7 +120,7 @@ private theorem red_word {W : ℕ} (h1 : 2 ^ 23 ≤ W) (h2 : W < 255 * 2 ^ 23) :
     omega
 
 /-- A multiple of `2^-24`. -/
-private theorem z_grid {zw : ℕ} (h1 : 2 ^ 52 * 1022 ≤ zw) (h : zw % 2 ^ 29 = 0) :
+theorem z_grid {zw : ℕ} (h1 : 2 ^ 52 * 1022 ≤ zw) (h : zw % 2 ^ 29 = 0) :
     ∃ n : ℤ, wordAbs zw = n / 2 ^ 24 := by
   unfold wordAbs
   obtain ⟨a, ha⟩ : ∃ a, 2 ^ 52 + zw % 2 ^ 52 = a * 2 ^ 29 := ⟨(2 ^ 52 + zw % 2 ^ 52) / 2 ^ 29, by omega⟩
@@ -132,7 +132,7 @@ private theorem z_grid {zw : ℕ} (h1 : 2 ^ 52 * 1022 ≤ zw) (h : zw % 2 ^ 29 =
 
 /-! ## The table -/
 
-private theorem fkTab_get {R Lh Ll : List (BitVec 64)} {j : ℕ} (hj : j < 128) :
+theorem fkTab_get {R Lh Ll : List (BitVec 64)} {j : ℕ} (hj : j < 128) :
     (fkTab R Lh Ll).length = 256 ∧ (fkTab R Lh Ll).getD (2 * j) 0 = R.getD j 0 ∧
       (fkTab R Lh Ll).getD (2 * j + 1) 0 =
         BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (wd Lh j + wd Ll j)) := by
@@ -146,11 +146,11 @@ private theorem fkTab_get {R Lh Ll : List (BitVec 64)} {j : ℕ} (hj : j < 128) 
   · rw [g _ (by omega), ite_eq_left (by omega), show 2 * j / 2 = j by omega]
   · rw [g _ (by omega), ite_eq_right (by omega), show (2 * j + 1) / 2 = j by omega]
 
-private theorem tab32_get {T : List (BitVec 64)} (hl : T.length = 256) {i : BitVec 32} {n : ℕ}
+theorem tab32_get {T : List (BitVec 64)} (hl : T.length = 256) {i : BitVec 32} {n : ℕ}
     (hi : i.toNat = n) (hn : n < 256) : tab32 T i = wd T n := by
   unfold tab32 wd; rw [hl, hi, Nat.mod_eq_of_lt hn]
 
-private theorem wd_sum {R Lh Ll : List (BitVec 64)} {j : ℕ} (hj : j < 128) :
+theorem wd_sum {R Lh Ll : List (BitVec 64)} {j : ℕ} (hj : j < 128) :
     wd (fkTab R Lh Ll) (2 * j + 1) = wd Lh j + wd Ll j := by
   unfold wd
   rw [(fkTab_get hj).2.2, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (toNatBits_lt64 _)]
@@ -159,9 +159,8 @@ private theorem wd_sum {R Lh Ll : List (BitVec 64)} {j : ℕ} (hj : j < 128) :
 /-! ## On real numbers -/
 
 /-- Around `1`. -/
-private theorem near {X w kt : ℝ} (hk : kt = 0) (hX : X = 1 + w) (hw : |w| ≤ 1 / 256)
-    (hw0 : 1 / 2 ^ 24 ≤ |w|) :
-    |w| ≤ 11 / 10 * |Real.logb 2 X| ∧ |kt| ≤ 3 * |Real.logb 2 X| ∧ 1 / 2 ^ 24 ≤ |Real.logb 2 X| ∧
+theorem fk_near {X w kt δ : ℝ} (hk : kt = 0) (hX : X = 1 + w) (hw : |w| ≤ 1 / 256) (hw0 : δ ≤ |w|) :
+    |w| ≤ 108 / 100 * |Real.logb 2 X| ∧ |kt| ≤ 3 * |Real.logb 2 X| ∧ δ ≤ |Real.logb 2 X| ∧
       |kt + Real.logb 2 (1 + w) - Real.logb 2 X| ≤ 31 / 10 / 2 ^ 53 * |Real.logb 2 X| := by
   have h := Mathri.Real.logb2_near (z := 1 + w) (by linarith only [(abs_le.1 hw).1])
     (by linarith only [(abs_le.1 hw).2])
@@ -173,12 +172,12 @@ private theorem near {X w kt : ℝ} (hk : kt = 0) (hX : X = 1 + w) (hw : |w| ≤
   · rw [zero_add, sub_self, abs_zero]; positivity
 
 /-- Elsewhere: `T` rounds `Lh + Ll`, `kt` rounds `k + T`. -/
-private theorem far {L ell k T s lam kt w : ℝ} (hL : L = k + lam + ell) (hw : |w| ≤ 1 / 256)
+theorem fk_far {L ell k T s lam kt w : ℝ} (hL : L = k + lam + ell) (hw : |w| ≤ 1 / 256)
     (hl : |ell| ≤ 1449 / 1000 * |w|) (hs : |s - lam| ≤ 1 / 2 ^ 94)
     (hT : |T - s| ≤ 1 / 9007199254740992 * |s| + 1 / 2 ^ 200) (hs1 : |s| ≤ 53 / 100)
-    (hc : (k = 0 ∧ kt = T ∧ |w| ≤ 11 / 10 * |L| ∧ 1 / 512 ≤ |L|) ∨
+    (hc : (k = 0 ∧ kt = T ∧ |w| ≤ 108 / 100 * |L| ∧ 1 / 512 ≤ |L|) ∨
       (1 ≤ |k| ∧ |kt - (k + T)| ≤ 1 / 9007199254740992 * |k + T| + 1 / 2 ^ 200)) :
-    |w| ≤ 11 / 10 * |L| ∧ |kt| ≤ 3 * |L| ∧ 1 / 2 ^ 24 ≤ |L| ∧ |kt + ell - L| ≤ 31 / 10 / 2 ^ 53 * |L| := by
+    |w| ≤ 108 / 100 * |L| ∧ |kt| ≤ 3 * |L| ∧ 1 / 512 ≤ |L| ∧ |kt + ell - L| ≤ 31 / 10 / 2 ^ 53 * |L| := by
   rcases hc with ⟨h0, hk, h1, h2⟩ | ⟨h1, h2⟩
   · have e : kt + ell - L = (T - s) + (s - lam) := by rw [hL, hk, h0]; ring
     have a1 := abs_add_le (T - s) (s - lam)
@@ -209,6 +208,9 @@ private theorem far {L ell k T s lam kt w : ℝ} (hL : L = k + lam + ell) (hw : 
     have hL2 : 46 / 100 ≤ |L| := by linarith only [b1, b3, b4, b5, a1, hT, hs, hl, hs1, hw, h1]
     exact ⟨by linarith only [hw, hL2], by linarith only [b4, b5, b6, a1, h2, hT, hs, hl, hs1, hw, hL2],
       by linarith only [hL2], by linarith only [a0, a1, b4, b5, h2, hT, hs, hl, hs1, hw, hL2]⟩
+
+private theorem far24 {a b c d L : ℝ} {e : Prop} (h : a ≤ b ∧ c ≤ d ∧ 1 / 512 ≤ |L| ∧ e) :
+    a ≤ b ∧ c ≤ d ∧ 1 / 2 ^ 24 ≤ |L| ∧ e := ⟨h.1, h.2.1, le_trans (by norm_num) h.2.2.1, h.2.2.2⟩
 
 /-! ## The reduction -/
 
@@ -319,15 +321,18 @@ theorem fkIn_spec {R Lh Ll : List (BitVec 64)} (hT : l64TabOK R Lh Ll = true) {x
     have e : val (K - d64 wK) + val (wd Lh j + wd Ll j) = val (wd Lh j + wd Ll j) := by
       rw [vA, h]; simp
     rw [add_exact fkt (by rw [e]; exact onGrid_val fT), e]
-  suffices h : _ ∧ _ ∧ _ ∧ _ from
-    ⟨fw, fkt, hw', ⟨_, vw.trans gw⟩, h.1, h.2.1, h.2.2.1, h.2.2.2⟩
+  suffices h : |val (ExecFloat.Binary.fma z (wd R j) (d64 wM1))| ≤ 108 / 100 * |Real.logb 2 (F32.val x)| ∧
+      |val (K - d64 wK + (wd Lh j + wd Ll j))| ≤ 3 * |Real.logb 2 (F32.val x)| ∧
+      1 / 2 ^ 24 ≤ |Real.logb 2 (F32.val x)| ∧ _ from
+    ⟨fw, fkt, hw', ⟨_, vw.trans gw⟩, h.1.trans (mul_le_mul_of_nonneg_right (by norm_num) (abs_nonneg _)),
+      h.2.1, h.2.2.1, h.2.2.2⟩
   by_cases h0 : k = 0
   · have hXz : F32.val x = val z := by rw [← hX, h0, zpow_zero, mul_one]
     by_cases hj1 : j = iOne
     · obtain ⟨o1, o2, o3⟩ := one hj1
       have hwz : val (ExecFloat.Binary.fma z (wd R j) (d64 wM1)) = val z - 1 := by
         rw [vw, o1]; push_cast; ring
-      refine near ?_ (by rw [hwz, hXz]; ring) hw' ?_
+      refine fk_near ?_ (by rw [hwz, hXz]; ring) hw' ?_
       · rw [k0 h0]
         have e : val (wd Lh j) + val (wd Ll j) = 0 := by rw [vh', vl', o2, o3]; norm_num
         rw [add_exact fT (by rw [e]; exact onGrid_zero), e]
@@ -340,14 +345,14 @@ theorem fkIn_spec {R Lh Ll : List (BitVec 64)} (hT : l64TabOK R Lh Ll = true) {x
           abs_of_pos (by positivity : (0 : ℝ) < 2 ^ 24)]
         exact div_le_div_of_nonneg_right h3 (by positivity)
     · obtain ⟨o1, o2⟩ := other hj1 _ d1 d2
-      refine far D hw' el l3 hTe hs1 (.inl ⟨by exact_mod_cast h0, k0 h0, ?_⟩)
+      refine far24 (fk_far D hw' el l3 hTe hs1 (.inl ⟨by exact_mod_cast h0, k0 h0, ?_⟩))
       rw [vw, hXz]
       rcases le_or_gt (val z) (33 / 32) with h | h
       · have := Mathri.Real.logb2_near hz0 h
         exact ⟨by linarith only [this, o1, o2], by linarith only [this, o2]⟩
       · have := Mathri.Real.logb2_far hz0 (le_trans (by linarith only [h]) (le_abs_self _))
         exact ⟨by linarith only [this, hw], by linarith only [this]⟩
-  · exact far D hw' el l3 hTe hs1 (.inr ⟨by
-      rw [← Int.cast_abs]; exact_mod_cast Int.one_le_abs h0, hke⟩)
+  · exact far24 (fk_far D hw' el l3 hTe hs1 (.inr ⟨by
+      rw [← Int.cast_abs]; exact_mod_cast Int.one_le_abs h0, hke⟩))
 
 end Mathri.Pow.F32.Fast

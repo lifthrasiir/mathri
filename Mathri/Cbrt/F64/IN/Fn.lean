@@ -31,14 +31,16 @@ def cbKerInIR : Exp [.u64, .u64, .u64, .f64] (.tup [.f64, .f64]) :=
 /-- The program, on `x` in context `[w, x]` (`w` its word). -/
 def cbInIR : Exp [.f64] (.tup [.f64, .f64]) :=
   -- w: [w, x]
-  .let_ (.bits64 (v# 0))
+  .let_ "w" (.note (.rem "cbrt_in: the double cell of cbrt(x), from the grid point of cbrt_cr.")
+      (.bits64 (v# 0)))
   -- a: [a, w, x]
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  (.let_ "a" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (.isub (v# 0) (.word 1#64)) (.word 0x7fefffffffffffff#64))
     -- sg: [sg, a, w, x]
-    (.let_ (.and (v# 1) (.word 0x8000000000000000#64)) cbKerInIR)
+    (.let_ "sg" (.and (v# 1) (.word 0x8000000000000000#64)) cbKerInIR)
     -- s: [s, a, w, x]
-    (.let_ (.add64 (v# 2) (v# 2)) (.tcons (v# 0) (.tcons (v# 0) .tnil)))))
+    (.let_ "s" (.note (.rem "\nZero, infinities and NaN: [x + x, x + x].")
+        (.add64 (v# 2) (v# 2))) (.tcons (v# 0) (.tcons (v# 0) .tnil)))))
 
 /-- The program. -/
 def cbInFn : Fn1DI := ⟨"mathri_cbrt_in", cbInIR⟩

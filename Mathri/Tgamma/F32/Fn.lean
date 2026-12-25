@@ -42,13 +42,20 @@ theorem numIR_evalM (m : Mode) (pool : Nat → Binary32) {Γ : List Ty} (z : Bin
 /-- The long path's product, in the context `[u, z, ko, …]`. -/
 def prodBIR {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
   -- [c, u, z, ko]
-  .let_ (.ite (.ult (.word 63#32) (v# 2)) (.isub (v# 2) (.word 64#32)) (.isub (.word 64#32) (v# 2))) <|
+  .note (.rem "Product of the |k| factors b + j for large |k|, where b = u = x - k if k >= 0") <|
+  .note (.rem "(numerator)") <|
+  .note (.rem "and b = x if k < 0 (denominator): c = |k| = 8q + r, q blocks of 8 and r more") <|
+  .note (.rem "factors.") <|
+  .let_ "c" (.ite (.ult (.word 63#32) (v# 2)) (.isub (v# 2) (.word 64#32))
+    (.isub (.word 64#32) (v# 2))) <|
   -- [r, c, u, z, ko]
-  .let_ (.and (v# 0) (.word 7#32)) <|
+  .let_ "r" (.and (v# 0) (.word 7#32)) <|
   -- [b, r, c, u, z, ko]
-  .let_ (.ite (.ult (.word 63#32) (v# 4)) (v# 2) (v# 3)) <|
+  .let_ "b" (.ite (.ult (.word 63#32) (v# 4)) (v# 2) (v# 3)) <|
   -- [ρ, b, r, c, u, z, ko]
-  .let_ (.ite (.ult (.word 63#32) (v# 5)) (v# 4) (v# 3)) <|
+  .let_ "rho" (.ite (.ult (.word 63#32) (v# 5)) (v# 4) (v# 3)) <|
+  .note (.rem "Balanced product: r factors rho - (i + 1), then the blocks of 8; unused ones are") <|
+  .note (.rem "1.") <|
   treeIR 4 ((List.range 7).map (fun i => .ite (.ult (.word (BitVec.ofNat 32 i)) (v# 2))
       (.sub64 (v# 0) (.f64 (wInt (i + 1)))) (.f64 wOne)) ++
     (List.range 5).map fun s => .ite (.ult (.word (BitVec.ofNat 32 (8 * s + 7))) (v# 3))
@@ -78,23 +85,33 @@ theorem denPIR_evalM (m : Mode) (pool : Nat → Binary32) {Γ : List Ty} (z : Bi
 /-- The general path, with `z` in `v# 0`. Contexts in the comments. -/
 def genIR {Γ : List Ty} (W : TgWords) : Exp (.f64 :: Γ) .f64 :=
   -- [y0, z]
-  .let_ (.sub64 (v# 0) (.f64 w25)) <|
+  .note (.rem "\nGeneral path: write z = k + 3 + t with an integer k and |t| <= 1/2, so that") <|
+  .note (.rem "Gamma(z) = Gamma(3 + t) * N/D, with N and D the products of the recurrence") <|
+  .note (.rem "factors.") <|
+  .let_ "y0" (.sub64 (v# 0) (.f64 w25)) <|
   -- [s, y0, z]
-  .let_ (.add64 (v# 0) (.f64 wSH)) <|
+  .let_ "s" (.add64 (v# 0) (.f64 wSH)) <|
   -- [d, s, y0, z]
-  .let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH))) <|
+  .let_ "d" (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH))) <|
   -- [kw, d, s, y0, z]
-  .let_ (.trunc (.bits64 (v# 1))) <|
+  .let_ "kw" (.trunc (.bits64 (v# 1))) <|
   -- [t, kw, d, s, y0, z]
-  .let_ (.ite (.lt64 (v# 1) (.f64 wZero)) (.add64 (v# 1) (.f64 wHalf)) (.sub64 (v# 1) (.f64 wHalf))) <|
+  .note (.rem "d = y0 minus an integer (exact); t = d -+ 1/2, and ko = k + 64.") <|
+  .let_ "t" (.ite (.lt64 (v# 1) (.f64 wZero)) (.add64 (v# 1) (.f64 wHalf))
+    (.sub64 (v# 1) (.f64 wHalf))) <|
   -- [ko, t, kw, d, s, y0, z]
-  .let_ (.ite (.lt64 (v# 2) (.f64 wZero)) (.iadd (v# 1) (.word 63#32)) (.iadd (v# 1) (.word 64#32))) <|
+  .let_ "ko" (.ite (.lt64 (v# 2) (.f64 wZero)) (.iadd (v# 1) (.word 63#32))
+    (.iadd (v# 1) (.word 64#32))) <|
   -- [p, ko, t, kw, d, s, y0, z]
-  .let_ (if W.fma then hornerFIR (v# 1) W.P else hornerIR (v# 1) W.P) <|
+  .note (.rem "p = P(t), a degree-16 polynomial for Gamma(3 + t).") <|
+  .let_ "p" (if W.fma then hornerFIR (v# 1) W.P else hornerIR (v# 1) W.P) <|
   -- [z', ko', p, ko, …]: the products' context
-  .let_ (.let_ (v# 1) (.let_ (v# 8) (.ite (.ult (.isub (v# 1) (.word 59#32)) (.word 9#32))
+  .note (.rem "For -5 <= k <= 3 balanced products of masked factors: at most 3 in N, 5 in D.") <|
+  .note (.rem "Else one product of |k| factors, in N or in D by the sign of k.") <|
+  .let_ "zp" (.let_ "" (v# 1) (.let_ "" (v# 8)
+      (.ite (.ult (.isub (v# 1) (.word 59#32)) (.word 9#32))
       (.div64 (.mul64 (v# 2 : Exp (.f64 :: .u32 :: .f64 :: _) .f64) (numIR 3 2)) (denPIR 5 3))
-      (.let_ (.add64 (v# 4) (.f64 (wInt 3))) <| .let_ prodBIR <|
+      (.let_ "u" (.add64 (v# 4) (.f64 (wInt 3))) <| .let_ "prod" prodBIR <|
         .div64 (.mul64 (v# 4) (.ite (.ult (.word 63#32) (v# 3)) (v# 0) (.f64 wOne)))
           (.ite (.ult (.word 63#32) (v# 3)) (.f64 wOne) (v# 0)))))) (v# 0)
 
@@ -108,15 +125,17 @@ theorem genIR_evalM (m : Mode) (W : TgWords) {Γ : List Ty} (z : Binary64) (ρ :
 
 /-- The tiny path, with `z` in `v# 0`. -/
 def tinyIR {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
+  .note (.rem "Tiny |x|: Gamma(x) = 1/x - G + A*x + O(x^2), G close to Euler's constant.") <|
   .add64 (.div64 (.f64 wOne) (v# 0)) (.sub64 (.mul64 (.f64 wA) (v# 0)) (.f64 wG))
 
 /-- The kernel, in the context `[ax, ux, …]`. -/
 def kerIR {Γ : List Ty} (W : TgWords) : Exp (.u32 :: .u32 :: Γ) .f64 :=
-  .let_ (.ext (.ofBits (v# 1))) <|
+  .let_ "z" (.ext (.ofBits (v# 1))) <|
   .ite (.ult (v# 1) (.word (BitVec.ofNat 32 wSmall))) tinyIR (genIR W)
 
 /-- The path of `x = ±2^-e`, in the context `[z, ax, ux, …]`. -/
 def pow2IR {Γ : List Ty} : Exp (.f64 :: .u32 :: .u32 :: Γ) .f64 :=
+  .note (.rem "x = +-2^-e, very small: 1/x nudged toward zero by the factor 1 -+ 2^-30.") <|
   .mul64 (.div64 (.f64 wOne) (v# 0))
     (.ite (.ult (v# 2) (.word 0x80000000#32)) (.f64 wDn) (.f64 wUp))
 
@@ -137,14 +156,18 @@ def onKerIR {Γ : List Ty} : Exp (.u32 :: .u32 :: Γ) .bool :=
 
 /-- `otherM`, in the context `[ax, ux, …]`. -/
 def otherIR {Γ : List Ty} : Exp (.u32 :: .u32 :: Γ) .f64 :=
+  .note (.rem "Outside the kernel: overflow (2^200), underflow (2^-160 below -42.5), tiny") <|
+  .note (.rem "powers of 2.") <|
   .ite (.ult (v# 1) (.word 0x80000000#32))
     (.ite (.ult (v# 0) (.word (BitVec.ofNat 32 wXHI)))
-      (.ite (.ult (v# 0) (.word 0x00200000#32)) (.f64 wHuge) (.let_ (.ext (.ofBits (v# 1))) pow2IR))
+      (.ite (.ult (v# 0) (.word 0x00200000#32)) (.f64 wHuge) 
+        (.let_ "z" (.ext (.ofBits (v# 1))) pow2IR))
       (.f64 wHuge))
     (.ite (.ult (.word (BitVec.ofNat 32 wNeg)) (v# 0))
       (.ite (.eq (.and (.shrv (v# 0) (.and (.isub (.word 150#32) (.shr (v# 0) 23)) (.word 31#32)))
           (.word 1#32)) (.word 1#32)) (.f64 wTiny) (.f64 wMTiny))
-      (.ite (.ult (v# 0) (.word 0x00200000#32)) (.f64 wNHuge) (.let_ (.ext (.ofBits (v# 1))) pow2IR)))
+      (.ite (.ult (v# 0) (.word 0x00200000#32)) (.f64 wNHuge)
+        (.let_ "z" (.ext (.ofBits (v# 1))) pow2IR)))
 
 /-- The binary64 to round, in the context `[ax, ux, …]`. -/
 def coreIR {Γ : List Ty} (W : TgWords) : Exp (.u32 :: .u32 :: Γ) .f64 :=
@@ -158,6 +181,9 @@ def coreP0IR {Γ : List Ty} (W : TgWords) : Exp (.u32 :: .u32 :: Γ) .f32 :=
 `±0`, invalid at the negative integers and `-∞`. The test for a negative integer precedes `body`,
 which would divide by zero there. -/
 def endsIR {Γ : List Ty} (body : Exp (.u32 :: Γ) .f32) : Exp (.u32 :: Γ) .f32 :=
+  .note (.rem "\nSpecial values: +-0 gives +-inf (divide-by-zero); a negative integer or -inf") <|
+  .note (.rem "gives NaN") <|
+  .note (.rem "(invalid); +inf gives +inf; NaN gives NaN.") <|
   .ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
     (.ite (.eq (.and (v# 0) (.word 0x7fffffff#32)) (.word 0#32))
       (.flag .divByZero (.ofBits (.word 0#32))
@@ -174,12 +200,16 @@ def endsIR {Γ : List Ty} (body : Exp (.u32 :: Γ) .f32) : Exp (.u32 :: Γ) .f32
 
 /-- The MathriIR of `mathri_tgammaf_cr`. -/
 def tgCRIR (W : TgWords) (X : List (Nat × Nat)) (H : ExHash) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-    (cpExcIR H X (endsIR (.rnd (.let_ (.and (v# 0) (.word 0x7fffffff#32)) (coreIR W)))))
+  .note (.rem "tgammaf: ux = bits of x. Listed hard inputs first, then special values; else the") <|
+  .note (.rem "binary64 kernel on z = x, rounded once to binary32.") <|
+  .let_ "ux" (.bits (v# 0))
+    (cpExcIR H X (endsIR (.rnd (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32)) (coreIR W)))))
 
 /-- The MathriIR of `mathri_tgammaf_p0`. -/
 def tgP0IR (W : TgWords) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0)) (endsIR (.let_ (.and (v# 0) (.word 0x7fffffff#32)) (coreP0IR W)))
+  .note (.rem "tgammaf: ux = bits of x, ax = bits of |x|. Special values, then the binary64") <|
+  .note (.rem "kernel.") <|
+  .let_ "ux" (.bits (v# 0)) (endsIR (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32)) (coreP0IR W)))
 
 def tgCRFn (W : TgWords) (X : List (Nat × Nat)) (H : ExHash) (name : String) : Fn1 :=
   ⟨name, tgCRIR W X H⟩

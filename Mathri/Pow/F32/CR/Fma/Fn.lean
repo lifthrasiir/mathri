@@ -54,9 +54,11 @@ abbrev pgLog (W : L2Words) : Binary32 → Binary64 := l2KerG W (pgLogTail W)
 /-- The FMA tail as a program with `w` on top of `L2Ctx`. -/
 def pgLogTailIR (W : L2Words) (ll : Exp L2Ctx .f64) : Exp L2Ctx .f64 :=
   -- ll: [ll, w, …]
-  .let_ ll
+  .note (.rem "log2 of |x| is ll + w*a1(w): ll from the table and") <|
+  .note (.rem "a1 = C1 + w*C2 + ... + w^6*C7 by Estrin's scheme with FMA.") <|
+  .let_ "ll" ll
   -- w2: [w2, ll, w, …]
-  (.let_ (.mul64 (v# 1) (v# 1))
+  (.let_ "w2" (.mul64 (v# 1) (v# 1))
     (.fma64 (v# 2)
       (.fma64 (v# 2)
         (.fma64 (v# 0)
@@ -109,28 +111,35 @@ theorem pgMag_eq_pwMag (lg : Binary32 → Binary64) (ef : Binary64 → Binary64)
 def pgMagIR (lg : Exp [.u32, .f32] .f64) (E : E2Words)
     (tl : ∀ {Γ' : List Ty}, Exp (PwTailCtx Γ') .u32) : Exp [.f64, .u32] .u32 :=
   -- L: [yd, ax]
-  .let_ (.call (ps := [.f32, .u32]) "powf_log2_fma" .hot lg
+  .note (.rem "The magnitude of |x|^y, as binary32 bits: 2^(yd*log2|x|).") <|
+  .let_ "L" (.call (ps := [.f32, .u32]) (params := ["x", "ux"]) "powf_log2_fma" .hot lg
     (.tcons (.ofBits (v# 1)) (.tcons (v# 1) .tnil)))
   -- t: [L, yd, ax]
-  (.let_ (.mul64 (v# 1) (v# 0))
+  (.note (.rem "t = yd*log2|x|, the binary exponent of the result.") <|
+  .let_ "t" (.mul64 (v# 1) (v# 0))
   -- [t, L, yd, ax]
-  (.ite (.lt64 (v# 0) (.f64 wM151)) (.flag .underflow (.f32 1) (.word 0#32))
+  (.note (.rem "t < -151: the result underflows to zero.") <|
+  .ite (.lt64 (v# 0) (.f64 wM151)) (.flag .underflow (.f32 1) (.word 0#32))
     (.ite (.lt64 (v# 0) (.f64 w128))
       -- s: [t, L, yd, ax]; r: [s, t, …]; sb: [r, s, t, …]
-      (.let_ (.add64 (v# 0) (.f64 wSH))
-      (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH)))
-      (.let_ (.bits64 (v# 1))
+      (.note (.rem "s = t + shift rounds t for the exp2 core; r = t - (s - shift) remains.") <|
+      .let_ "s" (.add64 (v# 0) (.f64 wSH))
+      (.let_ "r" (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH)))
+      (.let_ "sb" (.bits64 (v# 1))
       -- E: [sb, r, s, t, L, yd, ax]
-      (.let_ (e2CoreCPFmaIR E)
+      (.note (.rem "E = 2^t as in exp2f; the tail rounds it to binary32.") <|
+      .let_ "E" (e2CoreCPFmaIR E)
       -- [E, sb, r, s, t, L, yd, ax] → [ax, …] → [yd, ax, …] → [E, yd, ax, …]
-      (.let_ (v# 7) (.let_ (v# 7) (.let_ (v# 2) tl)))))))
-      (.flag .overflow (.f32 0x7f000000) (.word 0x7f800000#32)))))
+      (.let_ "" (v# 7) (.let_ "" (v# 7) (.let_ "" (v# 2) tl)))))))
+      (.note (.rem "t >= 128: overflow to infinity.") <|
+      .flag .overflow (.f32 0x7f000000) (.word 0x7f800000#32)))))
 
 /-- The call of the core on `(ax, yd)`, as the C function `name` (one per tail). -/
 def pgCallIR (name : String) (lg : Exp [.u32, .f32] .f64) (E : E2Words)
     (tl : ∀ {Γ' : List Ty}, Exp (PwTailCtx Γ') .u32) {Γ : List Ty} (ax : Exp Γ .u32)
     (yd : Exp Γ .f64) : Exp Γ .u32 :=
-  .call (ps := [.u32, .f64]) name .hot (pgMagIR lg E tl) (.tcons ax (.tcons yd .tnil))
+  .call (ps := [.u32, .f64]) (params := ["ax", "yd"]) name .hot (pgMagIR lg E tl)
+    (.tcons ax (.tcons yd .tnil))
 
 private theorem pgMagIR_eval {lg : Exp [.u32, .f32] .f64} {lgF : Binary32 → Binary64}
     (hlg : PwLogOK lg lgF) (E : E2Words) {tl : ∀ {Γ' : List Ty}, Exp (PwTailCtx Γ') .u32}
@@ -152,7 +161,7 @@ theorem pgCallIR_ok (name : String) {lg : Exp [.u32, .f32] .f64} {lgF : Binary32
     PwMagOK (fun ax yd => pgCallIR name lg E tl ax yd) (pgMag lgF (pgE E) tF) := by
   intro Γ' ax yd ρ
   unfold pgCallIR
-  have : (Exp.call (ps := [.u32, .f64]) name .hot (pgMagIR lg E tl)
+  have : (Exp.call (ps := [.u32, .f64]) (params := ["ax", "yd"]) name .hot (pgMagIR lg E tl)
       (.tcons ax (.tcons yd .tnil))).evalP
       (fun w => ExecFloat.Binary.ofNatBits w) ρ =
       (pgMagIR lg E tl).evalP (fun w => ExecFloat.Binary.ofNatBits w)

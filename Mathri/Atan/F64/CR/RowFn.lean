@@ -127,99 +127,106 @@ variable {Γ : List Ty}
 def rkKerIR (T : List (BitVec 64)) :
     Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
   -- [s0, Cl, C, ml, m, v, u]
-  .let_ (.fma64 (v# 5) (v# 4) (.f64 wM45))
+  .note (.rem "f = (C + Cl) + (m + ml)*S(w), w = u*v. Row of the table: j/128 nearest to w.") <|
+  .let_ "s0" (.fma64 (v# 5) (v# 4) (.f64 wM45))
   -- [j, s0, Cl, C, ml, m, v, u]
-  (.let_ (.shl (.and (.bits64 (v# 0)) (.word 63#64)) 3)
+  (.let_ "j" (.shl (.and (.bits64 (v# 0)) (.word 63#64)) 3)
   -- [t, j, s0, Cl, C, ml, m, v, u]
-  (.let_ (.fma64 (v# 7) (v# 6) (.sub64 (.f64 wM45) (v# 1)))
+  (.note (.rem "t = w - j/128, nearly exact.") <|
+  .let_ "t" (.fma64 (v# 7) (v# 6) (.sub64 (.f64 wM45) (v# 1)))
   -- [t2, t, j, s0, Cl, C, ml, m, v, u]
-  (.let_ (.mul64 (v# 0) (v# 0))
+  (.let_ "t2" (.mul64 (v# 0) (v# 0))
   -- [P, t2, t, j, s0, Cl, C, ml, m, v, u]
-  (.let_ (.fma64 (v# 0)
+  (.note (.rem "S(w) = arcsin(sqrt w)/sqrt w from the row: polynomial in t, degree 7.") <|
+  .let_ "P" (.fma64 (v# 0)
     (.fma64 (v# 0) (.fma64 (v# 1) (row 7 (v# 2)) (row 6 (v# 2)))
       (.fma64 (v# 1) (row 5 (v# 2)) (row 4 (v# 2))))
     (.fma64 (v# 1) (row 3 (v# 2)) (row 2 (v# 2))))
   -- [fl, P, t2, t, j, s0, Cl, C, ml, m, v, u]
-  (.let_ (.fma64 (v# 2) (v# 0) (row 1 (v# 3)))
+  (.let_ "fl" (.fma64 (v# 2) (v# 0) (row 1 (v# 3)))
   -- [c0, fl, P, t2, t, j, s0, Cl, C, ml, m, v, u]
-  (.let_ (row 0 (v# 4))
+  (.let_ "c0" (row 0 (v# 4))
   -- [ph, c0, fl, P, t2, t, j, s0, Cl, C, ml, m, v, u]
-  (.let_ (.mul64 (v# 10) (v# 0))
+  (.note (.rem "s + L = C + Cl + (m + ml)*(c0 + t*P), with s = C + ph and L the rest.") <|
+  .let_ "ph" (.mul64 (v# 10) (v# 0))
   -- [pl, ph, c0, fl, P, t2, t, j, s0, Cl, C, ml, m, v, u]
-  (.let_ (.fma64 (v# 11) (v# 1) (.neg64 (v# 0)))
+  (.let_ "pl" (.fma64 (v# 11) (v# 1) (.neg64 (v# 0)))
   -- [s, pl, ph, c0, fl, P, t2, t, j, s0, Cl, C, ml, m, v, u]
-  (.let_ (.add64 (v# 10) (v# 1))
+  (.let_ "s" (.add64 (v# 10) (v# 1))
   (.tcons (v# 0) (.tcons (.fma64 (v# 13) (v# 4)
     (.add64 (.add64 (v# 10) (.add64 (.sub64 (v# 11) (v# 0)) (v# 2)))
       (.fma64 (v# 12) (v# 3) (v# 1)))) .tnil)))))))))))
 where
   /-- The entry `i` of the row at `j`. -/
   row {Δ : List Ty} (i : ℕ) (j : Exp Δ .u64) : Exp Δ .f64 :=
-    .ofBits64 (.table T (.trunc (.iadd j (.word (BitVec.ofNat 64 i)))))
+    .ofBits64 (.table "" T (.trunc (.iadd j (.word (BitVec.ofNat 64 i)))))
 
 /-- The square root and its correction, on `[a, …]`: `[ml0, m0, oma, …]` for `body`. -/
 def rkSqrtIR {t : Ty} (body : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ) t) :
     Exp (.f64 :: Γ) t :=
   -- [oma, a]
-  .let_ (.sub64 (.f64 wOne64) (v# 0))
+  .note (.rem "m0 + ml0 is 2*sqrt((1 - a)/2) = sqrt(2 - 2a) with ml0 the correction of m0.") <|
+  .let_ "oma" (.sub64 (.f64 wOne64) (v# 0))
   -- [q, oma, a]
-  (.let_ (.add64 (v# 0) (v# 0))
+  (.let_ "q" (.add64 (v# 0) (v# 0))
   -- [m0, q, oma, a]
-  (.let_ (.sqrt64 (v# 0))
+  (.let_ "m0" (.sqrt64 (v# 0))
   -- [ml0, m0, q, oma, a]
-  (.let_ (.mul64 (.fma64 (.neg64 (v# 0)) (v# 0) (v# 1))
+  (.let_ "ml0" (.mul64 (.fma64 (.neg64 (v# 0)) (v# 0) (v# 1))
     (.mul64 (v# 0) (.div64 (.f64 wHalf64) (v# 1)))) body)))
 
 /-- The kernel of `asin`, on `[a, …]`. -/
 def asinRkIRK (W : RkW) : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
+  .note (.rem "asin a: a < 1/2: C = 0, m = a. Else u = 1 - a, v = 1/2, C = pi/2, m = -m0.") <|
   rkSqrtIR
   -- [nm, ml0, m0, q, oma, a]
-  (.let_ (.neg64 (v# 1))
+  (.let_ "nm" (.neg64 (v# 1))
   -- [nl, nm, ml0, m0, q, oma, a]
-  (.let_ (.neg64 (v# 1))
+  (.let_ "nl" (.neg64 (v# 1))
   -- [u, nl, nm, ml0, m0, q, oma, a]
-  (.let_ (.ite (.lt64 (v# 6) (.f64 wHalf64)) (v# 6) (v# 5))
+  (.let_ "u" (.ite (.lt64 (v# 6) (.f64 wHalf64)) (v# 6) (v# 5))
   -- [v, u, nl, nm, ml0, m0, q, oma, a]
-  (.let_ (.ite (.lt64 (v# 7) (.f64 wHalf64)) (v# 7) (.f64 wHalf64))
+  (.let_ "v" (.ite (.lt64 (v# 7) (.f64 wHalf64)) (v# 7) (.f64 wHalf64))
   -- [m, v, u, nl, nm, ml0, m0, q, oma, a]
-  (.let_ (.ite (.lt64 (v# 8) (.f64 wHalf64)) (v# 8) (v# 3))
+  (.let_ "m" (.ite (.lt64 (v# 8) (.f64 wHalf64)) (v# 8) (v# 3))
   -- [ml, m, v, u, nl, nm, ml0, m0, q, oma, a]
-  (.let_ (.ite (.lt64 (v# 9) (.f64 wHalf64)) (.f64 wZero64) (v# 3))
+  (.let_ "ml" (.ite (.lt64 (v# 9) (.f64 wHalf64)) (.f64 wZero64) (v# 3))
   -- [C, ml, m, v, u, nl, nm, …, a]
-  (.let_ (.ite (.lt64 (v# 10) (.f64 wHalf64)) (.f64 wZero64) (.f64 W.wCh))
+  (.let_ "C" (.ite (.lt64 (v# 10) (.f64 wHalf64)) (.f64 wZero64) (.f64 W.wCh))
   -- [Cl, C, ml, m, v, u, nl, nm, …, a]
-  (.let_ (.ite (.lt64 (v# 11) (.f64 wHalf64)) (.f64 wZero64) (.f64 W.wCl))
+  (.let_ "Cl" (.ite (.lt64 (v# 11) (.f64 wHalf64)) (.f64 wZero64) (.f64 W.wCl))
     (rkKerIR W.T)))))))))
 
 /-- The kernel of `acos`, on `[a, x, …]`. -/
 def acosRkIRK (W : RkW) : Exp (.f64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
+  .note (.rem "acos x: below 1/2, u = v = a, m = -x, C = pi/2; else C = 0 or pi, m = +-m0.") <|
   rkSqrtIR
   -- [nm0, ml0, m0, q, oma, a, x]
-  (.let_ (.neg64 (v# 1))
+  (.let_ "nm0" (.neg64 (v# 1))
   -- [nl0, nm0, ml0, m0, q, oma, a, x]
-  (.let_ (.neg64 (v# 1))
+  (.let_ "nl0" (.neg64 (v# 1))
   -- [nx, nl0, nm0, ml0, m0, q, oma, a, x]
-  (.let_ (.neg64 (v# 7))
+  (.let_ "nx" (.neg64 (v# 7))
   -- [nm, nx, nl0, nm0, ml0, m0, q, oma, a, x]
-  (.let_ (.ite (.lt64 (v# 8) (.f64 wZero64)) (v# 2) (v# 4))
+  (.let_ "nm" (.ite (.lt64 (v# 8) (.f64 wZero64)) (v# 2) (v# 4))
   -- [nl, nm, nx, nl0, nm0, ml0, m0, q, oma, a, x]
-  (.let_ (.ite (.lt64 (v# 9) (.f64 wZero64)) (v# 2) (v# 4))
+  (.let_ "nl" (.ite (.lt64 (v# 9) (.f64 wZero64)) (v# 2) (v# 4))
   -- [hC, nl, nm, nx, nl0, nm0, ml0, m0, q, oma, a, x]
-  (.let_ (.ite (.lt64 (v# 10) (.f64 wZero64)) (.f64 W.wDh) (.f64 wZero64))
+  (.let_ "hC" (.ite (.lt64 (v# 10) (.f64 wZero64)) (.f64 W.wDh) (.f64 wZero64))
   -- [hCl, hC, nl, nm, nx, nl0, nm0, ml0, m0, q, oma, a, x]
-  (.let_ (.ite (.lt64 (v# 11) (.f64 wZero64)) (.f64 W.wDl) (.f64 wZero64))
+  (.let_ "hCl" (.ite (.lt64 (v# 11) (.f64 wZero64)) (.f64 W.wDl) (.f64 wZero64))
   -- [u, hCl, hC, nl, nm, nx, nl0, nm0, ml0, m0, q, oma, a, x]
-  (.let_ (.ite (.lt64 (v# 11) (.f64 wHalf64)) (v# 11) (v# 10))
+  (.let_ "u" (.ite (.lt64 (v# 11) (.f64 wHalf64)) (v# 11) (v# 10))
   -- [v, u, hCl, hC, nl, nm, nx, nl0, nm0, ml0, m0, q, oma, a, x]
-  (.let_ (.ite (.lt64 (v# 12) (.f64 wHalf64)) (v# 12) (.f64 wHalf64))
+  (.let_ "v" (.ite (.lt64 (v# 12) (.f64 wHalf64)) (v# 12) (.f64 wHalf64))
   -- [m, v, u, hCl, hC, nl, nm, nx, …, a, x]
-  (.let_ (.ite (.lt64 (v# 13) (.f64 wHalf64)) (v# 6) (v# 5))
+  (.let_ "m" (.ite (.lt64 (v# 13) (.f64 wHalf64)) (v# 6) (v# 5))
   -- [ml, m, v, u, hCl, hC, nl, nm, nx, …, a, x]
-  (.let_ (.ite (.lt64 (v# 14) (.f64 wHalf64)) (.f64 wZero64) (v# 5))
+  (.let_ "ml" (.ite (.lt64 (v# 14) (.f64 wHalf64)) (.f64 wZero64) (v# 5))
   -- [C, ml, m, v, u, hCl, hC, nl, nm, nx, …, a, x]
-  (.let_ (.ite (.lt64 (v# 15) (.f64 wHalf64)) (.f64 W.wCh) (v# 5))
+  (.let_ "C" (.ite (.lt64 (v# 15) (.f64 wHalf64)) (.f64 W.wCh) (v# 5))
   -- [Cl, C, ml, m, v, u, hCl, hC, nl, nm, nx, …, a, x]
-  (.let_ (.ite (.lt64 (v# 16) (.f64 wHalf64)) (.f64 W.wCl) (v# 5))
+  (.let_ "Cl" (.ite (.lt64 (v# 16) (.f64 wHalf64)) (.f64 W.wCl) (v# 5))
     (rkKerIR W.T))))))))))))))
 
 end
@@ -227,48 +234,52 @@ end
 /-- The two-stage `asin`. -/
 def asinRkIR (W : RkW) (name : String) (rest : Exp [.f64] .f64) : Exp [.f64] .f64 :=
   -- [ux, x], then [ax, ux, x]
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .note (.rem "a = |x|; fast path for 2^-26 <= a < 1, else the other program.") <|
+  .let_ "ux" (.bits64 (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.expect (.ult (.isub (v# 0) (.word 0x3e50000000000000#64))
       (.word 0x01a0000000000000#64)) true)
     -- [a, ax, ux, x], then [L, s, a, ax, ux, x]
-    (.let_ (.ofBits64 (v# 0)) (.unpack (asinRkIRK W)
+    (.let_ "a" (.ofBits64 (v# 0)) (.unpack (names := ["s", "L"]) (asinRkIRK W)
     -- [y, L, s, a, ax, ux, x], then [c, y, L, s, a, ax, ux, x]
-    (.let_ (.add64 (v# 1) (v# 0))
-    (.let_ (.ite (.lt64 (v# 3) (.f64 wHalf64)) (.f64 wCrA) (.f64 wCrB))
+    (.let_ "y" (.add64 (v# 1) (v# 0))
+    (.note (.rem "Rounding test: y = s + L is taken if fma(L - (y - s), c, y) = y.") <|
+    .let_ "c" (.ite (.lt64 (v# 3) (.f64 wHalf64)) (.f64 wCrA) (.f64 wCrB))
     (.ite (.expect (.eq (.bits64 (.fma64 (.sub64 (v# 2) (.sub64 (v# 1) (v# 3))) (v# 0) (v# 1)))
         (.bits64 (v# 1))) true)
       (a64SgnIR (v# 1) (v# 6))
-      (.call (ps := [.f64]) name .cold rest (.tcons (v# 7) .tnil)))))))
-    (.call (ps := [.f64]) name .cold rest (.tcons (v# 2) .tnil))))
+      (.call (ps := [.f64]) (params := ["x"]) name .cold rest (.tcons (v# 7) .tnil)))))))
+    (.call (ps := [.f64]) (params := ["x"]) name .cold rest (.tcons (v# 2) .tnil))))
 
 /-- The two-stage `acos`. -/
 def acosRkIR (W : RkW) (name : String) (rest : Exp [.f64] .f64) : Exp [.f64] .f64 :=
   -- [ux, x], then [ax, ux, x]
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .note (.rem "a = |x|; fast path for 2^-55 <= a < 1, else the other program.") <|
+  .let_ "ux" (.bits64 (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.expect (.ult (.isub (v# 0) (.word 0x3c80000000000000#64))
       (.word 0x0370000000000000#64)) true)
     -- [x, ax, ux, x], then [a, x, ax, ux, x], then [L, s, a, x, ax, ux, x]
-    (.let_ (v# 2) (.let_ (.ofBits64 (v# 1)) (.unpack (acosRkIRK W)
+    (.let_ "x" (v# 2) (.let_ "a" (.ofBits64 (v# 1)) (.unpack (names := ["s", "L"]) (acosRkIRK W)
     -- [y, L, s, a, x, …], then [c, y, L, s, a, x, …]
-    (.let_ (.add64 (v# 1) (v# 0))
-    (.let_ (.ite (.lt64 (v# 4) (.f64 wHalf64)) (.f64 wCrC) (.f64 wCrA))
+    (.let_ "y" (.add64 (v# 1) (v# 0))
+    (.note (.rem "Rounding test: y = s + L is taken if fma(L - (y - s), c, y) = y.") <|
+    .let_ "c" (.ite (.lt64 (v# 4) (.f64 wHalf64)) (.f64 wCrC) (.f64 wCrA))
     (.ite (.expect (.eq (.bits64 (.fma64 (.sub64 (v# 2) (.sub64 (v# 1) (v# 3))) (v# 0) (v# 1)))
         (.bits64 (v# 1))) true)
       (v# 1)
-      (.call (ps := [.f64]) name .cold rest (.tcons (v# 5) .tnil))))))))
-    (.call (ps := [.f64]) name .cold rest (.tcons (v# 2) .tnil))))
+      (.call (ps := [.f64]) (params := ["x"]) name .cold rest (.tcons (v# 5) .tnil))))))))
+    (.call (ps := [.f64]) (params := ["x"]) name .cold rest (.tcons (v# 2) .tnil))))
 
 /-! ## The programs compute the models -/
 
-private theorem rkKerIR_eval {Γ : List Ty} (T : List (BitVec 64)) (u v m ml C Cl : Binary64)
+theorem rkKerIR_eval {Γ : List Ty} (T : List (BitVec 64)) (u v m ml C Cl : Binary64)
     (ρ : Env Γ) :
     (rkKerIR T).evalP a64XPool (.cons Cl (.cons C (.cons ml (.cons m (.cons v (.cons u ρ)))))) =
       ((rkKer T u v m ml C Cl).1, (rkKer T u v m ml C Cl).2, ()) := by
   unfold rkKerIR rkKer rkSum rkFl; rfl
 
-private theorem rkSqrtIR_eval {Γ : List Ty} {t : Ty}
+theorem rkSqrtIR_eval {Γ : List Ty} {t : Ty}
     (body : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ) t) (a : Binary64) (ρ : Env Γ) :
     (rkSqrtIR body).evalP a64XPool (.cons a ρ) = body.evalP a64XPool
       (.cons (rkMl a) (.cons (rkM a) (.cons (rkQ a) (.cons (d64 wOne64 - a) (.cons a ρ))))) := rfl
@@ -276,14 +287,14 @@ private theorem rkSqrtIR_eval {Γ : List Ty} {t : Ty}
 theorem asinRkIRK_eval {Γ : List Ty} (W : RkW) (a : Binary64) (ρ : Env Γ) :
     (asinRkIRK W).evalP a64XPool (.cons a ρ) = ((asinRkK W a).1, (asinRkK W a).2, ()) := by
   unfold asinRkIRK asinRkK rkLo
-  rw [rkSqrtIR_eval]
+  rw [a64note_eval, rkSqrtIR_eval]
   simp only [Exp.evalP, Env.get, rkKerIR_eval]
 
 theorem acosRkIRK_eval {Γ : List Ty} (W : RkW) (a x : Binary64) (ρ : Env Γ) :
     (acosRkIRK W).evalP a64XPool (.cons a (.cons x ρ)) =
       ((acosRkK W a x).1, (acosRkK W a x).2, ()) := by
   unfold acosRkIRK acosRkK rkLo
-  rw [rkSqrtIR_eval]
+  rw [a64note_eval, rkSqrtIR_eval]
   simp only [Exp.evalP, Env.get, rkKerIR_eval]
 
 theorem asinRkIR_run (W : RkW) (cold : String) (rest : Exp [.f64] .f64) (name : String) :
@@ -292,7 +303,7 @@ theorem asinRkIR_run (W : RkW) (cold : String) (rest : Exp [.f64] .f64) (name : 
   funext x
   show (asinRkIR W cold rest).evalP a64XPool (.cons x .nil) = _
   unfold asinRkIR asinRkF
-  rw [a64let_eval, a64let_eval]
+  rw [a64note_eval, a64let_eval, a64let_eval]
   by_cases h : (absW x - 0x3e50000000000000#64).toNat < 0x01a0000000000000
   · rw [ite_eq_left h]
     refine (a64ite_T _ ?_).trans ?_
@@ -323,7 +334,7 @@ theorem acosRkIR_run (W : RkW) (cold : String) (rest : Exp [.f64] .f64) (name : 
   funext x
   show (acosRkIR W cold rest).evalP a64XPool (.cons x .nil) = _
   unfold acosRkIR acosRkF
-  rw [a64let_eval, a64let_eval]
+  rw [a64note_eval, a64let_eval, a64let_eval]
   by_cases h : (absW x - 0x3c80000000000000#64).toNat < 0x0370000000000000
   · rw [ite_eq_left h]
     refine (a64ite_T _ ?_).trans ?_

@@ -60,34 +60,49 @@ noncomputable def log1pInF (nf : Bool) (W : L64Words) (accP accN accS : BitVec 6
 /-- `z`, on `[ax, ux, x]`. -/
 def lpZIR (nf : Bool) (W : L64Words) (accP accN accS : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) :
     Exp [.u64, .u64, .f64] .f64 :=
-  .ite (.ult (v# 0) (.word lpwSmall)) (.let_ (v# 1) (accS _))
+  .ite (.ult (v# 0) (.word lpwSmall))
+    (.note (.rem "\n|x| < 2^-26: the series.") (.let_ "" (v# 1) (accS _)))
     -- [ax, x, ax, ux, x], then [T, X, ax, x, ax, ux, x]
-    (.let_ (v# 2) (.let_ (v# 1) (.unpack log1pTIR
+    (.let_ "" (v# 2) (.let_ "" (v# 1) (.note (.rem "\n1 + x = X + T exactly.")
+    <| .unpack (names := ["X", "T"]) log1pTIR
     -- [c, T, X, …], then [X, c, T, X, ax, x, ax, ux, x]
-    (.let_ (.ite (.ult (v# 2) (.word 0x7fd0000000000000#64)) (.div64 (v# 0) (v# 1)) (.f64 wZero64))
-    (.let_ (v# 2)
+    (.note (.rem "log(1 + x) = log(X) + c with c = T/X (0 for X >= 2^1022).")
+    <| .let_ "c"
+      (.ite (.ult (v# 2) (.word 0x7fd0000000000000#64)) (.div64 (v# 0) (v# 1)) (.f64 wZero64))
+    (.let_ "X" (v# 2)
     -- [z0, X, c, T, X, ax, x, ax, ux, x]
-    (.let_ (arZIRN nf "log1p_in_step" false W)
+    (.note (.rem "Fast path: log(X) + c stepped toward zero; infinite where it cannot decide.")
+    <| .let_ "z0" (arZIRN nf "log1p_in_step" false W)
       (.ite finIR (v# 0)
-        (.ite (.ult (v# 8) (.word 0x8000000000000000#64)) (.let_ (v# 8) (accP _))
-          (.let_ (v# 8) (accN _))))))))))
+        (.note (.rem "Fallback: the accurate path for the sign of x.")
+          (.ite (.ult (v# 8) (.word 0x8000000000000000#64)) (.let_ "" (v# 8) (accP _))
+            (.let_ "" (v# 8) (accN _)))))))))))
 
 /-- `log1p_in`. -/
 def log1pInIR (nf : Bool) (W : L64Words) (accP accN accS : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) :
     Exp [.f64] (.tup [.f64, .f64]) :=
   -- [ux, x], then [ax, ux, x]
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .note (.rem "[lo, hi] around log1p(x): log1p(x) truncated")
+    <| .note (.rem "toward zero, and the next double away from zero.")
+  <| .let_ "ux" (.bits64 (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (v# 0) (.word lpwTiny))
-    (.let_ (v# 2) (.let_ (.iadd (v# 1) (.word 0x8000000000000000#64)) endsSIR))
+    (.note (.rem "|x| < 2^-54: log1p(x) < x (for x != 0) rounds")
+      <| .note (.rem "to x, so the ends are next(x, -inf) and x.")
+      (.let_ "" (v# 2) (.let_ "e" (.iadd (v# 1) (.word 0x8000000000000000#64)) endsSIR)))
     (.ite (.ult (v# 1) (.word 0xbff0000000000000#64))
       (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
-        (.let_ (lpZIR nf W accP accN accS) (.let_ (.bits64 (v# 0)) endsSIR))
-        (.ite (.eq (v# 1) (.word 0x7ff0000000000000#64)) (.tcons (v# 2) (.tcons (v# 2) .tnil))
+        (.note (.rem "\nFinite x > -1: z, a strict truncation of")
+          <| .note (.rem "log1p(x); z itself gives the direction.")
+          (.let_ "z" (lpZIR nf W accP accN accS) (.let_ "e" (.bits64 (v# 0)) endsSIR)))
+        (.note (.rem "\n+inf gives +inf; a NaN with sign bit 0 gives NaN.")
+          <| .ite (.eq (v# 1) (.word 0x7ff0000000000000#64)) (.tcons (v# 2) (.tcons (v# 2) .tnil))
           (.flag .invalid (v# 2) nan2IR)))
-      (.ite (.eq (v# 1) (.word 0xbff0000000000000#64))
+      (.note (.rem "\nx = -1 gives -inf (pole); x < -1, -inf and negative NaN give NaN.")
+        <| .ite (.eq (v# 1) (.word 0xbff0000000000000#64))
         (.flag .divByZero (.f64 0)
-          (.let_ (.ofBits64 (.word 0xfff0000000000000#64)) (.tcons (v# 0) (.tcons (v# 0) .tnil))))
+          (.let_ "ninf" (.ofBits64 (.word 0xfff0000000000000#64))
+            (.tcons (v# 0) (.tcons (v# 0) .tnil))))
         (.flag .invalid (v# 2) nan2IR)))))
 
 /-! ## The program computes the model -/

@@ -66,19 +66,22 @@ private theorem lpn32HornIR_eval {Γ : List Ty} (f : Binary32) (ρ : Env Γ) :
 /-- The fast path, on `x` on top of the context. -/
 def lpn32FastIR (P : LP32Words) {Γ : List Ty} : Exp (.f32 :: Γ) .f32 :=
   -- ix: [x]
-  .let_ (.bits (v# 0))
+  .note (.rem "log(x) in binary32 without FMA: x = 2^k * z with z in [0.70, 1.41), k = kk - 128.")
+  <| .let_ "ix" (.bits (v# 0))
   -- kk: [ix, x]
-  (.let_ (.shr (.iadd (v# 0) (.word wAdd32)) 23)
+  (.let_ "kk" (.shr (.iadd (v# 0) (.word wAdd32)) 23)
   -- z: [kk, ix, x]
-  (.let_ (.ofBits (.iadd (.isub (v# 1) (.shl (v# 0) 23)) (.word 0x40000000#32)))
+  (.let_ "z" (.ofBits (.iadd (.isub (v# 1) (.shl (v# 0) 23)) (.word 0x40000000#32)))
   -- kf: [z, kk, ix, x]
-  (.let_ (.sub (.cvt (.zext (v# 1))) (.f32 w128f))
+  (.let_ "kf" (.sub (.cvt (.zext (v# 1))) (.f32 w128f))
   -- kc: [kf, z, kk, ix, x]
-  (.let_ (.mul (v# 0) (.f32 P.wCH))
+  (.note (.rem "\nkc = k * log(2) in the base of the function, f = z - 1 (exact).")
+  <| .let_ "kc" (.mul (v# 0) (.f32 P.wCH))
   -- f: [kc, kf, z, kk, ix, x]
-  (.let_ (.sub (v# 2) (.f32 wOne32))
+  (.let_ "f" (.sub (v# 2) (.f32 wOne32))
   -- [f, kc, kf, z, kk, ix, x]
-  (.add (.mul (v# 0) (lpn32HornIR P.cs)) (v# 1)))))))
+  (.note (.rem "f * P(f) + kc, P by Horner's scheme.")
+  <| .add (.mul (v# 0) (lpn32HornIR P.cs)) (v# 1)))))))
 
 private theorem lpn32FastIR_eval (P : LP32Words) {Γ : List Ty} (x : Binary32) (ρ : Env Γ) :
     (lpn32FastIR P).eval (.cons x ρ) = lpn32Fast P x := by
@@ -88,7 +91,9 @@ private theorem lpn32FastIR_eval (P : LP32Words) {Γ : List Ty} (x : Binary32) (
 
 /-- The whole program, around the program `slow` of the other inputs. -/
 def lpn32IR (P : LP32Words) (slow : Exp [.f32] .f32) : Exp [.f32] .f32 :=
-  .ite (.ult (.isub (.bits (v# 0)) (.word wMinN32)) (.word wNormW32)) (lpn32FastIR P) slow
+  .note (.rem "Fast path for positive normal x; the other")
+    <| .note (.rem "inputs go to the faithful FMA-free function.")
+  <| .ite (.ult (.isub (.bits (v# 0)) (.word wMinN32)) (.word wNormW32)) (lpn32FastIR P) slow
 
 /-- The function an instance names. -/
 def lpn32Fn (P : LP32Words) (slow : Exp [.f32] .f32) (name : String) : Fn1 :=

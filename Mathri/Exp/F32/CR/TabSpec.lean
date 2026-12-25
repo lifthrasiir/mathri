@@ -47,24 +47,27 @@ noncomputable def kF (m : Mode) (x : Binary32) : Binary64 :=
 
 /-- The MathriIR of the kernel, in the context `[ux, x]`. -/
 def kIR : Exp [.u32, .f32] .f64 :=
-  .let_ (.fma (v# 1) (.f32 wC32) (.f32 (wBig 8)))
-  (.let_ (.fma64 (.ext (v# 2)) (.f64 wC64) (.neg64 (.ext (.sub (v# 0) (.f32 (wBig 8))))))
-  (.let_ (teIR T8 44 (v# 1)) (tail8IR C2)))
+  .note (.rem "Kernel: k/256 = x/log 2 rounded, by adding 1.5*2^15 in binary32.") <|
+  .let_ "s" (.fma (v# 1) (.f32 wC32) (.f32 (wBig 8)))
+  (.note (.rem "r = x/log 2 - k/256 by one FMA in binary64.") <|
+    .let_ "r" (.fma64 (.ext (v# 2)) (.f64 wC64) (.neg64 (.ext (.sub (v# 0) (.f32 (wBig 8))))))
+  (.note (.rem "te = 2^(k/256) by table and exponent; the result is te*(1 + r*q(r)).") <|
+    .let_ "te" (teIR T8 44 (v# 1)) (tail8IR C2)))
 
 theorem kIR_evalM (m : Mode) (ux : BitVec 32) (x : Binary32) :
     kIR.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) = kF m x := (rfl)
 
-private theorem c32 : F32.Fin32 (f32w wC32) ∧ F32.val (f32w wC32) = 12102203 / 8388608 := by
+theorem c32 : F32.Fin32 (f32w wC32) ∧ F32.val (f32w wC32) = 12102203 / 8388608 := by
   obtain ⟨h1, h2⟩ := F32.of_decodes (w := wC32) (q := 12102203 / 8388608) (by decide +kernel)
   exact ⟨h1, h2.trans (by push_cast; norm_num)⟩
 
-private theorem c64 : Fin64 (f64w wC64) ∧ val (f64w wC64) = 3248660424278399 / 2251799813685248 := by
+theorem c64 : Fin64 (f64w wC64) ∧ val (f64w wC64) = 3248660424278399 / 2251799813685248 := by
   obtain ⟨h1, h2⟩ := of_decodes (w := wC64) (q := 3248660424278399 / 2251799813685248)
     (by decide +kernel)
   exact ⟨h1, h2.trans (by push_cast; norm_num)⟩
 
 /-- `C64·log 2` is within `1.43e-17` of 1. -/
-private theorem c64_ln2 :
+theorem c64_ln2 :
     |(3248660424278399 / 2251799813685248 : ℝ) * Real.log 2 - 1| ≤ 65 / 1000 / 2 ^ 52 := by
   obtain ⟨h1, h2⟩ := Mathri.Real.ln2_mem
   have a1 := mul_le_mul_of_nonneg_left h1 (by norm_num : (0 : ℝ) ≤ 3248660424278399 / 2251799813685248)
@@ -78,7 +81,7 @@ private theorem c64_ln2 :
   rw [abs_le]; constructor <;> linarith only [a1, a2, n1, n2]
 
 /-- The reduction: `log 2·r` against `x - (k/256)·log 2`, for `|x| < 89`. -/
-private theorem red (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hhi : |F32.val x| < 89) :
+theorem red (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hhi : |F32.val x| < 89) :
     ∃ k : ℤ, |k| ≤ 33000 ∧ (ExecFloat.Binary.toNatBits (redFS m 8 wC32 x) : ℤ) = wBig 8 + k ∧
       Fin64 (rF m x (redFS m 8 wC32 x)) ∧ |val (rF m x (redFS m 8 wC32 x))| ≤ 1025 / 262144 ∧
       |Real.log 2 * val (rF m x (redFS m 8 wC32 x)) -

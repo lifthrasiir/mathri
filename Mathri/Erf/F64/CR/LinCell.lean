@@ -108,15 +108,15 @@ theorem eaHor_cons {Zt a : ℕ} {L : List ℕ} (hL : L ≠ []) :
 /-- Horner's scheme from the coefficient at `base + o`, on `m + 1` coefficients. -/
 def gHorC (c : ℕ × ℕ × ℕ) (ws : List (BitVec 64)) (base : ℕ) (z NZ Z4 : List ℕ) :
     ℕ → ℕ → Gen (List ℕ)
-  | o, 0 => tabLimbs ws base o 4
+  | o, 0 => tabLimbs "" ws base o 4
   | o, m + 1 => do
-      let H ← gHorC c ws base z NZ Z4 (o + 4) m
-      let P ← gMulShr c z H 2 4 4
-      let t ← Gen.emit (.shr (H.getD 3 0) 31)
-      let Ns ← selLimbs t NZ Z4
-      let a ← tabLimbs ws base o 4
-      let S1 ← gAdd c a P
-      let S2 ← gAdd c (S1.take 4) Ns
+      let H ⇐ gHorC c ws base z NZ Z4 (o + 4) m
+      let P ⇐ gMulShr c z H 2 4 4
+      let t ⇐ Gen.emit (.shr (H.getD 3 0) 31)
+      let Ns ⇐ selLimbs t NZ Z4
+      let a ⇐ tabLimbs "" ws base o 4
+      let S1 ⇐ gAdd c a P
+      let S2 ⇐ gAdd c (S1.take 4) Ns
       return S2.take 4
 
 /-- `n` limbs of a value modulo `2^(32n)`. -/
@@ -208,14 +208,14 @@ theorem casc3 {y : ℕ} (hy : y < 2 ^ 128) :
 
 /-- One step of the doubling. -/
 def gCasc (c : ℕ × ℕ × ℕ) (Y : List ℕ) (e d : ℕ) : Gen (List ℕ × ℕ × ℕ) := do
-  let c29 ← Gen.emit (.const (ow (2 ^ 29)))
-  let lt ← Gen.emit (.ltu (Y.getD 3 0) c29)
-  let D ← gAdd c Y Y
-  let Y' ← selLimbs lt (D.take 4) Y
-  let e2 ← Gen.emit (.add e e)
-  let e' ← Gen.emit (.sel lt e2 e)
-  let d1 ← Gen.emit (.add d c.2.1)
-  let d' ← Gen.emit (.sel lt d1 d)
+  let c29 ⇐ Gen.emit (.const (ow (2 ^ 29)))
+  let lt ⇐ Gen.emit (.ltu (Y.getD 3 0) c29)
+  let D ⇐ gAdd c Y Y
+  let Y' ⇐ selLimbs lt (D.take 4) Y
+  let e2 ⇐ Gen.emit (.add e e)
+  let e' ⇐ Gen.emit (.sel lt e2 e)
+  let d1 ⇐ Gen.emit (.add d c.2.1)
+  let d' ⇐ Gen.emit (.sel lt d1 d)
   return (Y', e', d')
 
 theorem gCasc_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {Y : List ℕ} {e d y ev dv : ℕ} :
@@ -285,42 +285,59 @@ theorem lv_word4 {vs : List (BitVec 64)} {i z V : ℕ} (hV : V < 2 ^ 32) (h : Ha
 
 /-- **The cell path** from the word `wb` of `x`. -/
 def gCell (ws : List (BitVec 64)) (wb : ℕ) : Gen ℕ := do
-  let c ← gCst
-  let e0 ← Gen.emit (.shr wb 52)
-  let c11 ← Gen.emit (.const (ow (2 ^ 11 - 1)))
-  let E ← Gen.emit (.and e0 c11)
-  let c52 ← Gen.emit (.const (ow (2 ^ 52 - 1)))
-  let m ← Gen.emit (.and wb c52)
-  let h52 ← Gen.emit (.const (ow (2 ^ 52)))
-  let M ← Gen.emit (.add m h52)
-  let k1071 ← Gen.emit (.const (ow 1071))
-  let s1 ← Gen.emit (.sub k1071 E)
-  let i ← Gen.emit (.shrv M s1)
-  let k1007 ← Gen.emit (.const (ow 1007))
-  let s2 ← Gen.emit (.sub E k1007)
-  let zt ← Gen.emit (.shlv M s2)
-  let z0 ← Gen.emit (.and zt c.1)
-  let z1 ← Gen.emit (.shr zt 32)
-  let k76 ← Gen.emit (.const (ow 76))
-  let base ← Gen.emit (.mul i k76)
+  let c ⇐ Gen.noted
+      "Cell path, 1/16 <= |x| < 95/16, in integers: find the cell of |erf x| on the 54-bit grid"
+      (gCst)
+  let e0 ⇐ Gen.noted
+      "E: the exponent field; M: the mantissa with its implicit bit"
+      (Gen.emit (.shr wb 52))
+  let c11 ⇐ Gen.emit (.const (ow (2 ^ 11 - 1)))
+  let E ⇐ Gen.emit (.and e0 c11)
+  let c52 ⇐ Gen.emit (.const (ow (2 ^ 52 - 1)))
+  let m ⇐ Gen.emit (.and wb c52)
+  let h52 ⇐ Gen.emit (.const (ow (2 ^ 52)))
+  let M ⇐ Gen.emit (.add m h52)
+  let k1071 ⇐ Gen.noted
+      "\ni = floor(16*|x|), zt = frac(16*|x|)*2^64; base: the 19 coefficients (4 limbs each) of \
+          i"
+      (Gen.emit (.const (ow 1071)))
+  let s1 ⇐ Gen.emit (.sub k1071 E)
+  let i ⇐ Gen.emit (.shrv M s1)
+  let k1007 ⇐ Gen.emit (.const (ow 1007))
+  let s2 ⇐ Gen.emit (.sub E k1007)
+  let zt ⇐ Gen.emit (.shlv M s2)
+  let z0 ⇐ Gen.emit (.and zt c.1)
+  let z1 ⇐ Gen.emit (.shr zt 32)
+  let k76 ⇐ Gen.emit (.const (ow 76))
+  let base ⇐ Gen.emit (.mul i k76)
   -- `(2^128 - Zt·2^60) mod 2^128`
-  let C60 ← constLimbs (2 ^ 60) 2
-  let N ← mulLimbs c.1 [z0, z1] C60
+  let C60 ⇐ Gen.noted
+      "NZ = -zt*2^60 mod 2^128, the correction of Horner's scheme for a negative partial sum"
+      (constLimbs (2 ^ 60) 2)
+  let N ⇐ mulLimbs c.1 [z0, z1] C60
   let Z4 := List.replicate 4 c.2.2
-  let NZ ← subLimbs c.1 c.2.1 Z4 N
-  let Y ← gHorC c ws base [z0, z1] (NZ.take 4) Z4 0 18
+  let NZ ⇐ subLimbs c.1 c.2.1 Z4 N
+  let Y ⇐ Gen.noted
+      "\nY = erf(|x|)*2^126, about: Horner's scheme on 4 limbs modulo 2^128"
+      (gHorC c ws base [z0, z1] (NZ.take 4) Z4 0 18)
   -- `Y·2^(3 - q)`, `3·2^(3 - q)`, `3 - q`
-  let e3 ← Gen.emit (.const (ow 3))
-  let r1 ← gCasc c Y e3 c.2.2
-  let r2 ← gCasc c r1.1 r1.2.1 r1.2.2
-  let r3 ← gCasc c r2.1 r2.2.1 r2.2.2
-  let K0 ← constLimbs (2 ^ 72 - 1) 4
-  let K ← gSubSat c K0 [r3.2.1, c.2.2, c.2.2, c.2.2]
-  let bd ← gDec c r3.1 [r3.2.1, c.2.2, c.2.2, c.2.2] K 2 8
-  let k1021 ← Gen.emit (.const (ow 1021))
-  let q ← Gen.emit (.sub k1021 r3.2.2)
-  let qs ← Gen.emit (.shl q 53)
-  let n ← Gen.emit (.add bd.1 qs)
+  let e3 ⇐ Gen.noted
+      "\nDouble Y and the error bound 3 until Y >= 2^125, at most three times (d counts them)"
+      (Gen.emit (.const (ow 3)))
+  let r1 ⇐ gCasc c Y e3 c.2.2
+  let r2 ⇐ gCasc c r1.1 r1.2.1 r1.2.2
+  let r3 ⇐ gCasc c r2.1 r2.2.1 r2.2.2
+  let K0 ⇐ Gen.noted
+      "\nIs Y farther than the error bound from every multiple of 2^72? K = 2^72 - 1 - e"
+      (constLimbs (2 ^ 72 - 1) 4)
+  let K ⇐ gSubSat c K0 [r3.2.1, c.2.2, c.2.2, c.2.2]
+  let bd ⇐ gDec c r3.1 [r3.2.1, c.2.2, c.2.2, c.2.2] K 2 8
+  let k1021 ⇐ Gen.noted
+      "\nThe cell: exponent 1021 - d in bits 53 and up, plus floor(Y / 2^72); 0 if undecided"
+      (Gen.emit (.const (ow 1021)))
+  let q ⇐ Gen.emit (.sub k1021 r3.2.2)
+  let qs ⇐ Gen.emit (.shl q 53)
+  let n ⇐ Gen.emit (.add bd.1 qs)
   Gen.emit (.sel bd.2 c.2.2 n)
 
 private theorem ow_mod64 (x : ℕ) : ow (x % 2 ^ 64) = ow x :=

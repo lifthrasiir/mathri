@@ -49,21 +49,27 @@ def e10CPF (m : Mode) (E : EfWords) (X : List (Nat × Nat)) (x : Binary32) : Bin
 
 /-- The MathriIR of the program after `ux = bits(x)`, in the context `[ux, x]`. -/
 def e10CPBodyIR (E : EfWords) (X : List (Nat × Nat)) (H : ExHash) : Exp [.u32, .f32] .f32 :=
+  .note (.rem "|x| < 2^-27: the rounding of 1 + x is that of 10^x.") <|
   .ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 wCPNear10)))
     (.rnd (.add64 (.f64 wOne64) (.ext (v# 1))))
     (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
-      (.ite (.lt (v# 1) (.f32 wHiT32))
-        (.ite (.lt (v# 1) (.f32 wLoT32)) (.rnd (.opq64 (.f64 wCPTiny)))
+      (.note (.rem "\nFinite x: range ends, listed exceptions, else kernel.") <|
+        .ite (.lt (v# 1) (.f32 wHiT32))
+        (.ite (.lt (v# 1) (.f32 wLoT32)) (.note (.rem "Underflow: 2^-200 rounds per mode.") <|
+          .rnd (.opq64 (.f64 wCPTiny)))
           (cpExcIR H X (.rnd (efKerIR E))))
-        (.rnd (.opq64 (.f64 wCPBig))))
-      (.ite (.eq (v# 0) (.word 0x7f800000#32))
+        (.note (.rem "x from 128*log10(2) up: 2^200 overflows as the rounding mode asks.") <|
+          .rnd (.opq64 (.f64 wCPBig))))
+      (.note (.rem "\n+inf gives +inf, -inf gives +0, NaN gives NaN.") <|
+        .ite (.eq (v# 0) (.word 0x7f800000#32))
         (.ofBits (.word 0x7f800000#32))
         (.ite (.eq (v# 0) (.word 0xff800000#32)) (.f32 0)
           (.ofBits (.word 0x7fc00000#32)))))
 
 /-- The MathriIR of the program. -/
 def e10CPIR (E : EfWords) (X : List (Nat × Nat)) (H : ExHash) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0)) (e10CPBodyIR E X H)
+  .note (.rem "exp10f(x), correctly rounded in every rounding mode.") <|
+  .let_ "ux" (.bits (v# 0)) (e10CPBodyIR E X H)
 
 /-- The program. -/
 def e10CPFn (E : EfWords) (X : List (Nat × Nat)) (H : ExHash) (name : String) : Fn1 :=

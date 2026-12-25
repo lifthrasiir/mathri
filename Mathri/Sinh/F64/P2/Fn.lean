@@ -158,61 +158,70 @@ def h2OddG (wm wh : BitVec 64) (lo hi f0 : Binary64 → Binary64) (x : Binary64)
 
 /-- The table entry `2^k·T[j]` for the word on top of the context. -/
 def h2TabIR (T : List (BitVec 64)) {Γ : List Ty} : Exp (.u64 :: Γ) .f64 :=
-  .ofBits64 (.iadd (.table T (.trunc (v# 0))) (.shl (.shr (v# 0) 8) 52))
+  .ofBits64 (.iadd (.table "" T (.trunc (v# 0))) (.shl (.shr (v# 0) 8) 52))
 
 /-- The kernel on `a` on top of the context: the tuple `(tp, tm, pp, pm)`. -/
 def h2KerIR (W : H2Words) {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64, .f64, .f64]) :=
   -- s: [s, a]
-  .let_ (.fma64 (v# 0) (.f64 W.V.wInv) (.f64 wSH52))
+  .note (.rem "\nReduction: n = round(256*a/log 2), z ~ a - n*log(2)/256. s = a*INV + 1.5*2^52") <|
+  .note (.rem "holds n in the low bits of its word.") <|
+  .let_ "s" (.fma64 (v# 0) (.f64 W.V.wInv) (.f64 wSH52))
   -- n: [n, s, a]
-  (.let_ (.sub64 (v# 0) (.f64 wSH52))
+  (.let_ "n" (.sub64 (v# 0) (.f64 wSH52))
   -- zh: [zh, n, s, a]
-  (.let_ (.fma64 (.neg64 (v# 0)) (.f64 W.V.wL2H) (v# 2))
+  (.let_ "zh" (.fma64 (.neg64 (v# 0)) (.f64 W.V.wL2H) (v# 2))
   -- z: [z, zh, n, s, a]
-  (.let_ (.fma64 (.neg64 (v# 1)) (.f64 W.V.wL2L) (v# 0))
+  (.let_ "z" (.fma64 (.neg64 (v# 1)) (.f64 W.V.wL2L) (v# 0))
   -- sb: [sb, z, zh, n, s, a]
-  (.let_ (.bits64 (v# 3))
+  (.let_ "sb" (.bits64 (v# 3))
   -- wp: [wp, sb, z, …]
-  (.let_ (.isub (v# 0) (.word 256#64))
+  (.note (.rem "\ntp = 2^(k-1)*T[j] ~ leading part of e^a/2 for n = 256*k + j; tm the same for") <|
+   .note (.rem "-n.") <|
+   .let_ "wp" (.isub (v# 0) (.word 256#64))
   -- tp: [tp, wp, sb, z, …]
-  (.let_ (h2TabIR W.V.T)
+  (.let_ "tp" (h2TabIR W.V.T)
   -- wm: [wm, tp, wp, sb, z, …]
-  (.let_ (.isub (.word wKM) (v# 2))
+  (.let_ "wm" (.isub (.word wKM) (v# 2))
   -- tm: [tm, wm, tp, wp, sb, z, …]
-  (.let_ (h2TabIR W.V.T)
+  (.let_ "tm" (h2TabIR W.V.T)
   -- w: [w, tm, wm, tp, wp, sb, z, …]
-  (.let_ (.mul64 (v# 5) (v# 5))
+  (.note (.rem "\npp ~ e^z - 1 and pm ~ e^-z - 1 from the even part e2 and the odd part o.") <|
+   .let_ "w" (.mul64 (v# 5) (v# 5))
   -- e2: [e2, w, tm, wm, tp, wp, sb, z, …]
-  (.let_ (.mul64 (v# 0) (.fma64 (v# 0) (.f64 W.V.E.wC4) (.f64 W.V.E.wC2)))
+  (.let_ "e2" (.mul64 (v# 0) (.fma64 (v# 0) (.f64 W.V.E.wC4) (.f64 W.V.E.wC2)))
   -- o: [o, e2, w, tm, wm, tp, wp, sb, z, …]
-  (.let_ (.fma64 (.mul64 (v# 7) (v# 1)) (.fma64 (v# 1) (.f64 W.wC5) (.f64 W.V.E.wC3)) (v# 7))
+  (.let_ "o" (.fma64 (.mul64 (v# 7) (v# 1)) (.fma64 (v# 1) (.f64 W.wC5) (.f64 W.V.E.wC3)) (v# 7))
     (.tcons (v# 5) (.tcons (v# 3) (.tcons (.add64 (v# 1) (v# 0))
       (.tcons (.sub64 (v# 1) (v# 0)) .tnil)))))))))))))))
 
 /-- `cosh`'s path on `a` on top of the context. -/
 def h2ChIR (W : H2Words) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- [pm, pp, tm, tp, a, …]
-  .unpack (h2KerIR W)
+  .note (.rem "cosh a = tp*(1 + pp) + tm*(1 + pm): S + Sl = tp + tm (Fast2Sum, tp >= tm).") <|
+  .unpack (names := ["tp", "tm", "pp", "pm"]) (h2KerIR W)
   -- S: [S, pm, pp, tm, tp, …]
-  (.let_ (.add64 (v# 3) (v# 2))
+  (.let_ "S" (.add64 (v# 3) (v# 2))
   -- Sl: [Sl, S, pm, pp, tm, tp, …]
-  (.let_ (.sub64 (v# 3) (.sub64 (v# 0) (v# 4)))
+  (.let_ "Sl" (.sub64 (v# 3) (.sub64 (v# 0) (v# 4)))
     (.add64 (v# 1) (.fma64 (v# 5) (v# 3) (.fma64 (v# 4) (v# 2) (v# 0))))))
 
 /-- `sinh`'s exp path on `a` on top of the context. -/
 def h2ShIR (W : H2Words) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- [pm, pp, tm, tp, a, …]
-  .unpack (h2KerIR W)
+  .note (.rem "1/2 <= a < 26: sinh a = tp*(1 + pp) - tm*(1 + pm), with D + Dl = tp - tm") <|
+  .note (.rem "exactly.") <|
+  .unpack (names := ["tp", "tm", "pp", "pm"]) (h2KerIR W)
   -- D: [D, pm, pp, tm, tp, …]
-  (.let_ (.sub64 (v# 3) (v# 2))
+  (.let_ "D" (.sub64 (v# 3) (v# 2))
   -- Dl: [Dl, D, pm, pp, tm, tp, …]
-  (.let_ (.sub64 (.sub64 (v# 4) (v# 0)) (v# 3))
+  (.let_ "Dl" (.sub64 (.sub64 (v# 4) (v# 0)) (v# 3))
     (.add64 (v# 1) (.fma64 (v# 5) (v# 3) (.fma64 (.neg64 (v# 4)) (v# 2) (v# 0))))))
 
 /-- `sinh`'s polynomial path on `a` on top of the context. -/
 def h2ShPolyIR (W : H2Words) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- w: [w, a, …]
-  .let_ (.mul64 (v# 0) (v# 0))
+  .note (.rem "2^-27 <= a < 1/2: sinh a = a + a^3*P(w), w = a*a, Taylor terms up to a^13.") <|
+  .let_ "w" (.mul64 (v# 0) (v# 0))
   (.fma64 (.mul64 (v# 1) (v# 0))
     (.fma64 (v# 0) (.fma64 (v# 0) (.fma64 (v# 0) (.fma64 (v# 0) (.fma64 (v# 0)
       (.f64 W.wS13) (.f64 W.wS11)) (.f64 W.wS9)) (.f64 W.wS7)) (.f64 W.wS5)) (.f64 W.wS3))
@@ -221,7 +230,8 @@ def h2ShPolyIR (W : H2Words) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
 /-- `tanh`'s Padé path on `a` on top of the context. -/
 def h2ThPadeIR (W : H2Words) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- w: [w, a, …]
-  .let_ (.mul64 (v# 0) (v# 0))
+  .note (.rem "2^-27 <= a < 9/16: tanh a = a + a*w*N(w)/D(w), w = a*a, a Pade approximant.") <|
+  .let_ "w" (.mul64 (v# 0) (v# 0))
   (.fma64 (.mul64 (v# 1) (v# 0))
     (.div64
       (.fma64 (v# 0) (.fma64 (v# 0) (.fma64 (v# 0) (.f64 W.wP3) (.f64 W.wP2)) (.f64 W.wP1))
@@ -233,49 +243,56 @@ def h2ThPadeIR (W : H2Words) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
 /-- `tanh`'s exp path on `a` on top of the context. -/
 def h2ThExpIR (W : H2Words) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- x: [x, a, …]
-  .let_ (.add64 (v# 0) (v# 0))
+  .note (.rem "9/16 <= a < 19: tanh a = 1 - 2/(e^(2a) + 1), with the table-based exp of x = 2a.") <|
+  .let_ "x" (.add64 (v# 0) (v# 0))
   -- s: [s, x, …]
-  (.let_ (.fma64 (v# 0) (.f64 W.V.wInv) (.f64 wSH52))
+  (.let_ "s" (.fma64 (v# 0) (.f64 W.V.wInv) (.f64 wSH52))
   -- n: [n, s, x, …]
-  (.let_ (.sub64 (v# 0) (.f64 wSH52))
+  (.note (.rem "Reduction: x = n*log(2)/256 + z.") <|
+   .let_ "n" (.sub64 (v# 0) (.f64 wSH52))
   -- zh: [zh, n, s, x, …]
-  (.let_ (.fma64 (.neg64 (v# 0)) (.f64 W.V.wL2H) (v# 2))
+  (.let_ "zh" (.fma64 (.neg64 (v# 0)) (.f64 W.V.wL2H) (v# 2))
   -- z: [z, zh, n, s, x, …]
-  (.let_ (.fma64 (.neg64 (v# 1)) (.f64 W.V.wL2L) (v# 0))
+  (.let_ "z" (.fma64 (.neg64 (v# 1)) (.f64 W.V.wL2L) (v# 0))
   -- sb: [sb, z, zh, n, s, x, …]
-  (.let_ (.bits64 (v# 3))
+  (.let_ "sb" (.bits64 (v# 3))
   -- t: [t, sb, z, …]
-  (.let_ (h2TabIR W.V.T)
+  (.note (.rem "t ~ 2^(n/256) from the table, q the polynomial (e^z - 1)/z; d ~ e^x + 1.") <|
+   .let_ "t" (h2TabIR W.V.T)
   -- q: [q, t, sb, z, …]
-  (.let_ (.fma64 (v# 2)
+  (.let_ "q" (.fma64 (v# 2)
       (.fma64 (v# 2) (.fma64 (v# 2) (.f64 W.V.E.wC4) (.f64 W.V.E.wC3)) (.f64 W.V.E.wC2))
       (.f64 wOne64))
   -- d: [d, q, t, sb, z, …]
-  (.let_ (.fma64 (v# 1) (.mul64 (v# 3) (v# 0)) (.add64 (v# 1) (.f64 wOne64)))
+  (.let_ "d" (.fma64 (v# 1) (.mul64 (v# 3) (v# 0)) (.add64 (v# 1) (.f64 wOne64)))
     (.sub64 (.f64 wOne64) (.div64 (.f64 wTwo64) (v# 0)))))))))))
 
 /-- `f0`'s program as a cold call on `x`, the variable `i` of the context. -/
 def h2SlowIR (name : String) (f0 : Exp [.f64] .f64) {Γ : List Ty} (x : Exp Γ .f64) : Exp Γ .f64 :=
-  .call (ps := [.f64]) name .cold f0 (.tcons x .tnil)
+  .call (ps := [.f64]) (params := ["x"]) name .cold f0 (.tcons x .tnil)
 
 /-- `cosh`'s program around the path (on `a` on top of `[x]`) and `f0`. -/
 def h2CoshIR (mid : Exp [.f64, .f64] .f64) (slow : String) (f0 : Exp [.f64] .f64) :
     Exp [.f64] .f64 :=
+  .note (.rem "|x| < 26: the fast path on a = |x|; all other inputs go to the slow function.") <|
   .ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word w26B))
-    (.let_ (.ofBits64 (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))) mid)
+    (.let_ "a" (.ofBits64 (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))) mid)
     (h2SlowIR slow f0 (v# 0))
 
 /-- `sinh`'s and `tanh`'s program around the paths (on `a` on top of `[ax, ux, x]`) and `f0`. -/
 def h2OddIR (wm wh : BitVec 64) (lo hi : Exp [.f64, .u64, .u64, .f64] .f64) (slow : String)
     (f0 : Exp [.f64] .f64) : Exp [.f64] .f64 :=
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .note (.rem "Compute on a = |x|; the sign of x is restored at the end.") <|
+  .let_ "ux" (.bits64 (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   -- [ax, ux, x]
-  (.ite (.ult (v# 0) (.word wLo27)) (h2SlowIR slow f0 (v# 2))
+  (.note (.rem "Below 2^-27 and from the upper bound on, the slow function; in between one of") <|
+   .note (.rem "the two fast paths.") <|
+   .ite (.ult (v# 0) (.word wLo27)) (h2SlowIR slow f0 (v# 2))
     (.ite (.ult (v# 0) (.word wh))
       -- [r, ax, ux, x]
-      (.let_ (.ite (.ult (v# 0) (.word wm)) (.let_ (.ofBits64 (v# 0)) lo)
-          (.let_ (.ofBits64 (v# 0)) hi))
+      (.let_ "r" (.ite (.ult (v# 0) (.word wm)) (.let_ "a" (.ofBits64 (v# 0)) lo)
+          (.let_ "a" (.ofBits64 (v# 0)) hi))
         (.ite (.ult (v# 2) (.word 0x8000000000000000#64)) (v# 0) (.neg64 (v# 0))))
       (h2SlowIR slow f0 (v# 2)))))
 

@@ -35,11 +35,13 @@ def pwTailCR (DL : L64AccData) (DE : A64Data) (e yd : Binary64) (ax : BitVec 32)
 /-- The correctly rounded tail, in the context `[E, yd, ax, …]`. -/
 def pwTailCRIR (DL : L64AccData) (DE : A64Data) {Γ : List Ty} : Exp (PwTailCtx Γ) .u32 :=
   -- lo: [E, yd, ax, …]
-  .let_ (.bits (.rnd (.mul64 (v# 0) (.f64 wPlo))))
+  .note (.rem "Ziv test: E is within 2^-41 of |x|^y; round E*(1 - 2^-40) and E*(1 + 2^-40).") <|
+  .let_ "lo" (.bits (.rnd (.mul64 (v# 0) (.f64 wPlo))))
   -- hi: [lo, E, yd, ax, …]
-  (.let_ (.bits (.rnd (.mul64 (v# 1) (.f64 wPhi))))
+  (.let_ "hi" (.bits (.rnd (.mul64 (v# 1) (.f64 wPhi))))
   -- [hi, lo, E, yd, ax, …]
-  (.ite (.eq (v# 0) (v# 1)) (v# 0)
+  (.note (.rem "If both round alike that is the result; else take the accurate path.") <|
+  .ite (.eq (v# 0) (v# 1)) (v# 0)
     (pfAccCall DL DE (.bits64 (.ext (.ofBits (v# 4)))) (.bits64 (v# 3)))))
 
 theorem pwTailCR_ok (DL : L64AccData) (DE : A64Data) :

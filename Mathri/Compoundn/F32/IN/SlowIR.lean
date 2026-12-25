@@ -30,9 +30,11 @@ set_option exponentiation.threshold 2000
 /-- `cmCellW` on the binary64 in front of the context. -/
 def cmCellWIR {Γ : List Ty} : Exp (.f64 :: Γ) .u32 :=
   -- c: [c, z, …]; w: [w, c, z, …]
-  .let_ (.rnd (v# 0))
-  (.let_ (.bits (v# 0))
-  (.let_ (.isub (v# 0) (.word 1#32))
+  .note (.rem "Lower end of the interval around (1 + x)^n, which is near z and not a") <|
+  .note (.rem "binary32: the word w of c = z rounded, or the word below when c > z.") <|
+  .let_ "c" (.rnd (v# 0))
+  (.let_ "w" (.bits (v# 0))
+  (.let_ "wm" (.isub (v# 0) (.word 1#32))
   -- [w - 1, w, c, z, …]
   (.ite (.lt64 (v# 3) (.ext (v# 2))) (v# 0) (v# 1))))
 
@@ -42,9 +44,11 @@ theorem cmCellWIR_eval (pool : ℕ → Binary32) {Γ : List Ty} (z : Binary64) (
 /-- The arm `x ≥ 2^53`, in the context `[n, x]`. -/
 def cmBigInBody : Exp [.u64, .f32] .u32 :=
   -- z: [n, x]
-  .let_ cmBigZIR
+  .let_ "z" cmBigZIR
   -- [z, n, x]
-  (.ite (.ite (.eq (v# 1) (.word 0xffffffffffffffff#64)) (.bconst true)
+  (.note (.rem "x >= 2^53: enclose from z for n = -1, for n = -2 below the bound 0x64b504f4") <|
+   .note (.rem "and for n = 2 below 2^64. Otherwise (1 + x)^n is outside the binary32 range.") <|
+   .ite (.ite (.eq (v# 1) (.word 0xffffffffffffffff#64)) (.bconst true)
       (.ite (.eq (v# 1) (.word 0xfffffffffffffffe#64)) (.ult (.bits (v# 2)) (.word 0x64b504f4#32))
         (.ite (.eq (v# 1) (.word 2#64)) (.ult (.bits (v# 2)) (.word 0x5f800000#32))
           (.bconst false))))
@@ -62,7 +66,7 @@ theorem cmBigInBody_eval (pool : ℕ → Binary32) (x : Binary32) (n : BitVec 64
   have e3 := toInt_eq n 0xfffffffffffffffe#64 (-2) rfl
   -- `simp` with `cmCellWIR_eval` exhausts memory: rewrite it, then hide `cmCellW (cmBig …)`
   unfold cmBigInBody
-  simp only [ev_let, ev_ite, ev_eq, ev_word, ev_var, Env.get, ev_ult, ev_bits, ev_bconst,
+  simp only [ev_let, ev_note, ev_ite, ev_eq, ev_word, ev_var, Env.get, ev_ult, ev_bits, ev_bconst,
     cmBigZIR_eval]
   rw [cmCellWIR_eval]
   generalize cmCellW (cmBig n.toInt x) = r
@@ -80,20 +84,26 @@ theorem cmBigInBody_eval (pool : ℕ → Binary32) (x : Binary32) (n : BitVec 64
 
 /-- The slow path of `compoundnf_in`, in the context `[n, x]`. -/
 def cmSlowInBody (D : PAccData) : Exp [.u64, .f32] .u32 :=
-  .let_ (.bits (v# 1))
+  .note (.rem "Interval slow path, for inputs that the fast path cannot decide.") <|
+  .let_ "B" (.bits (v# 1))
   -- B: [B, n, x]
-  (.ite (.ult (.isub (v# 0) (.word 0x5a000000#32)) (.word 0x26000000#32))
-    (.call (ps := [.f32, .u64]) "compoundnf_big_in" .cold cmBigInBody
+  (.note (.rem "\nx >= 2^53, where 1 + x is not exact in binary64.") <|
+   .ite (.ult (.isub (v# 0) (.word 0x5a000000#32)) (.word 0x26000000#32))
+    (.call (ps := [.f32, .u64]) (params := ["x", "n"]) "compoundnf_big_in" .cold cmBigInBody
       (.tcons (v# 2) (.tcons (v# 1) .tnil)))
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  (.let_ "a" (.and (v# 0) (.word 0x7fffffff#32))
   -- a: [a, B, n, x]
-  (.ite (.ult (v# 0) (.word 0x13000000#32))
+  (.note (.rem "\n|x| < 2^-89: (1 + x)^n is next to 1; the lower end is 1 if it lies above 1 (x") <|
+   .note (.rem "and n of the same sign), else the float below 1.") <|
+   .ite (.ult (v# 0) (.word 0x13000000#32))
     (.ite (.ult (v# 1) (.word 0x80000000#32))
       (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 2)) (.word 0x3f7fffff#32) (.word 0x3f800000#32))
       (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 2)) (.word 0x3f800000#32) (.word 0x3f7fffff#32)))
-  (.let_ (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 2)) (.isub (.word 0#64) (v# 2)) (v# 2))
+  (.note (.rem "Y = |n|; E = 1075, plus 2048 when n < 0. The high half of the accurate path's") <|
+   .note (.rem "result is the interval word.") <|
+   .let_ "Y" (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 2)) (.isub (.word 0#64) (v# 2)) (v# 2))
   -- Y: [Y, a, B, n, x]
-  (.let_ (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 3)) (.word 3123#64) (.word 1075#64))
+  (.let_ "E" (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 3)) (.word 3123#64) (.word 1075#64))
   -- E: [E, Y, a, B, n, x]
   (.trunc (.shr (cmAccPart D) 32)))))))
 
@@ -101,7 +111,8 @@ def cmSlowInBody (D : PAccData) : Exp [.u64, .f32] .u32 :=
 `cmSlowInIR_eval`). -/
 @[irreducible] def cmSlowInIR (D : PAccData) {Γ : List Ty} (x : Exp Γ .f32) (n : Exp Γ .u64) :
     Exp Γ .u32 :=
-  .call (ps := [.f32, .u64]) "compoundnf_slow_in" .cold (cmSlowInBody D) (.tcons x (.tcons n .tnil))
+  .call (ps := [.f32, .u64]) (params := ["x", "n"]) "compoundnf_slow_in" .cold (cmSlowInBody D)
+    (.tcons x (.tcons n .tnil))
 
 /-- The slow path's word on `x`, `n`. -/
 def cmSlowInF (D : PAccData) (x : Binary32) (n : BitVec 64) : BitVec 32 :=
@@ -134,7 +145,7 @@ theorem cmSlowInBody_eval {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 :
       cmSlowIn D x n := by
   unfold cmSlowIn
   dsimp only
-  simp only [cmSlowInBody, ev_let, ev_bits, ev_ite, ev_ult, ev_word, ev_var, Env.get, ev_and,
+  simp only [cmSlowInBody, ev_let, ev_note, ev_bits, ev_ite, ev_ult, ev_word, ev_var, Env.get, ev_and,
     ev_isub, ev_trunc, ev_shr, ev_call2, decide_eq_true_eq]
   set B := ExecFloat.Binary.toNatBits x with hB
   have hBl : B < 2 ^ 32 := F32.bits32_lt x

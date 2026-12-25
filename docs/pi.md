@@ -12,10 +12,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency
 | CORE-MATH `cospi` | 72.8 / 18.2 | 72.8 / 18.3 | 72.8 / 18.3 | 72.8 / 18.3 |
 | Apple `__tanpi` | 56.0 / 20.0 | 56.0 / 20.1 | 56.0 / 19.9 | 56.0 / 19.9 |
 | CORE-MATH `tanpi` | 87.9 / 17.7 | 88.5 / 17.7 | 88.5 / 17.7 | 88.5 / 17.7 |
-| `mathri_sinpi_cr` | 44.4 / 10.1<br>(102 / 50.0) | 193 / 196<br>(231 / 233) | 194 / 196<br>(234 / 234) | 203 / 206<br>(243 / 247) |
-| `mathri_sinpi_cr_x2` | 57.5 / 10.5<br>(135 / 47.3) | 183 / 96.8<br>(239 / 124) | 182 / 93.4<br>(241 / 124) | 185 / 95.2<br>(245 / 123) |
-| `mathri_sinpi_cr_x4` | 88.2 / 10.4<br>(233 / 47.1) | 238 / 58.0<br>(353 / 86.8) | 239 / 58.1<br>(356 / 87.0) | 250 / 60.9<br>(365 / 89.6) |
-| `mathri_sinpi_cr_x8` | 111 / 10.3<br>(396 / 46.9) | 321 / 38.6<br>(542 / 66.9) | 323 / 39.0<br>(543 / 67.0) | 334 / 40.3<br>(557 / 68.5) |
+| `mathri_sinpi_cr` | 44.4 / 10.1<br>(74.8 / 23.2) | 191 / 193<br>(229 / 231) | 193 / 195<br>(230 / 231) | 202 / 206<br>(241 / 245) |
+| `mathri_sinpi_cr_x2` | 57.5 / 10.5<br>(80.9 / 21.0) | 182 / 94.5<br>(235 / 120) | 182 / 94.2<br>(235 / 120) | 184 / 94.8<br>(238 / 120) |
+| `mathri_sinpi_cr_x4` | 88.0 / 10.4<br>(125 / 20.5) | 237 / 58.1<br>(346 / 84.6) | 237 / 58.1<br>(349 / 85.3) | 247 / 60.6<br>(359 / 87.7) |
+| `mathri_sinpi_cr_x8` | 111 / 10.4<br>(178 / 20.0) | 319 / 38.5<br>(523 / 65.0) | 318 / 38.7<br>(530 / 65.5) | 332 / 39.9<br>(541 / 66.4) |
 | `mathri_sinpi_p0` | 44.2 / 8.1<br>(66.4 / 14.6) | 125 / 129<br>(149 / 150) | 125 / 130<br>(149 / 150) | 125 / 129<br>(149 / 150) |
 | `mathri_sinpi_p0_x2` | 56.3 / 8.5<br>(60.8 / 11.6) | 142 / 72.1<br>(147 / 74.8) | 142 / 72.1<br>(148 / 75.2) | 142 / 72.1<br>(146 / 74.9) |
 | `mathri_sinpi_p0_x4` | 86.4 / 8.6<br>(91.4 / 11.4) | 175 / 41.1<br>(192 / 44.8) | 175 / 40.7<br>(191 / 44.4) | 174 / 41.1<br>(192 / 45.5) |
@@ -32,14 +32,14 @@ On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency
 | `mathri_sinpi_p26_x2` | 46.6 / 5.7<br>(39.1 / 5.6) | 129 / 66.8<br>(122 / 61.1) | 129 / 66.0<br>(122 / 61.1) | 129 / 66.2<br>(122 / 61.2) |
 | `mathri_sinpi_p26_x4` | 71.8 / 5.7<br>(67.1 / 5.5) | 163 / 37.4<br>(156 / 35.7) | 163 / 37.6<br>(156 / 35.6) | 163 / 37.4<br>(156 / 35.6) |
 | `mathri_sinpi_p26_x8` | 81.4 / 5.8<br>(80.5 / 5.6) | 179 / 21.0<br>(173 / 20.5) | 179 / 21.0<br>(174 / 20.5) | 178 / 21.0<br>(174 / 20.4) |
-| `mathri_sinpi_in` | 91.5 / 23.8<br>(135 / 53.3) | 178 / 179<br>(216 / 217) | 178 / 180<br>(216 / 217) | 178 / 180<br>(215 / 217) |
-| `mathri_sinpi_in_x2` | 93.8 / 22.1<br>(149 / 49.6) | 181 / 92.8<br>(236 / 121) | 180 / 94.2<br>(237 / 121) | 181 / 94.2<br>(235 / 121) |
-| `mathri_sinpi_in_x4` | 136 / 20.8<br>(247 / 49.3) | 217 / 55.0<br>(330 / 84.1) | 215 / 55.0<br>(332 / 84.0) | 216 / 55.0<br>(329 / 83.8) |
-| `mathri_sinpi_in_x8` | 204 / 21.3<br>(418 / 50.6) | 308 / 37.7<br>(526 / 65.9) | 307 / 37.7<br>(530 / 65.9) | 307 / 37.7<br>(528 / 66.0) |
-| `mathri_cospi_cr` | 46.8 / 10.1<br>(102 / 49.9) | 194 / 198<br>(233 / 234) | 195 / 199<br>(234 / 234) | 202 / 206<br>(241 / 242) |
-| `mathri_cospi_cr_x2` | 60.0 / 10.8<br>(137 / 47.5) | 184 / 95.4<br>(240 / 123) | 184 / 94.6<br>(239 / 123) | 187 / 96.0<br>(245 / 123) |
-| `mathri_cospi_cr_x4` | 93.5 / 10.7<br>(235 / 47.6) | 240 / 58.8<br>(354 / 86.1) | 242 / 59.1<br>(352 / 86.2) | 254 / 61.4<br>(364 / 88.5) |
-| `mathri_cospi_cr_x8` | 115 / 10.9<br>(401 / 47.7) | 322 / 38.2<br>(543 / 66.5) | 321 / 38.6<br>(540 / 66.6) | 332 / 39.8<br>(555 / 68.0) |
+| `mathri_sinpi_in` | 91.3 / 23.4<br>(132 / 50.2) | 175 / 178<br>(212 / 213) | 176 / 178<br>(213 / 213) | 176 / 179<br>(213 / 214) |
+| `mathri_sinpi_in_x2` | 93.0 / 22.0<br>(144 / 46.8) | 180 / 93.7<br>(231 / 118) | 180 / 94.2<br>(231 / 119) | 180 / 91.9<br>(231 / 118) |
+| `mathri_sinpi_in_x4` | 135 / 20.5<br>(237 / 46.6) | 216 / 55.0<br>(320 / 81.2) | 215 / 55.0<br>(323 / 81.3) | 215 / 54.2<br>(323 / 81.2) |
+| `mathri_sinpi_in_x8` | 206 / 21.5<br>(392 / 47.0) | 312 / 38.0<br>(503 / 63.4) | 310 / 37.9<br>(509 / 63.5) | 311 / 38.0<br>(507 / 63.3) |
+| `mathri_cospi_cr` | 45.8 / 10.1<br>(75.1 / 23.3) | 194 / 197<br>(230 / 230) | 194 / 198<br>(231 / 231) | 201 / 205<br>(239 / 239) |
+| `mathri_cospi_cr_x2` | 60.1 / 10.8<br>(81.8 / 21.3) | 184 / 95.1<br>(234 / 119) | 184 / 95.1<br>(234 / 119) | 187 / 93.7<br>(240 / 119) |
+| `mathri_cospi_cr_x4` | 93.6 / 10.7<br>(126 / 20.6) | 241 / 58.5<br>(346 / 84.4) | 241 / 58.3<br>(344 / 84.3) | 253 / 61.3<br>(355 / 86.5) |
+| `mathri_cospi_cr_x8` | 115 / 10.8<br>(180 / 20.1) | 319 / 38.7<br>(534 / 65.0) | 322 / 38.9<br>(532 / 65.6) | 331 / 39.6<br>(548 / 66.6) |
 | `mathri_cospi_p0` | 44.9 / 8.0<br>(67.4 / 14.5) | 129 / 130<br>(147 / 150) | 129 / 130<br>(147 / 149) | 128 / 129<br>(148 / 149) |
 | `mathri_cospi_p0_x2` | 59.0 / 8.8<br>(60.5 / 11.8) | 144 / 71.8<br>(147 / 75.2) | 144 / 71.9<br>(147 / 75.4) | 144 / 71.9<br>(147 / 75.2) |
 | `mathri_cospi_p0_x4` | 90.6 / 8.7<br>(92.0 / 11.6) | 180 / 42.4<br>(187 / 44.1) | 180 / 42.5<br>(187 / 44.0) | 179 / 42.6<br>(186 / 44.0) |
@@ -56,34 +56,34 @@ On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency
 | `mathri_cospi_p26_x2` | 46.3 / 5.9<br>(40.8 / 5.8) | 130 / 65.7<br>(124 / 61.6) | 130 / 65.6<br>(126 / 62.1) | 130 / 65.5<br>(126 / 63.9) |
 | `mathri_cospi_p26_x4` | 73.2 / 5.8<br>(70.3 / 5.7) | 161 / 36.9<br>(163 / 37.8) | 161 / 37.0<br>(163 / 37.7) | 161 / 36.9<br>(163 / 37.5) |
 | `mathri_cospi_p26_x8` | 86.8 / 6.2<br>(85.8 / 6.2) | 188 / 22.4<br>(177 / 20.9) | 190 / 22.2<br>(177 / 20.9) | 189 / 22.1<br>(177 / 20.9) |
-| `mathri_cospi_in` | 91.8 / 23.7<br>(134 / 52.7) | 176 / 180<br>(217 / 219) | 178 / 181<br>(217 / 219) | 178 / 181<br>(217 / 219) |
-| `mathri_cospi_in_x2` | 95.8 / 22.4<br>(149 / 49.3) | 182 / 94.0<br>(236 / 121) | 182 / 94.0<br>(236 / 121) | 182 / 93.8<br>(236 / 121) |
-| `mathri_cospi_in_x4` | 137 / 20.9<br>(246 / 49.0) | 217 / 55.1<br>(333 / 83.7) | 217 / 54.9<br>(329 / 83.7) | 218 / 55.1<br>(332 / 83.7) |
-| `mathri_cospi_in_x8` | 202 / 21.3<br>(412 / 49.1) | 304 / 37.5<br>(527 / 65.2) | 304 / 37.5<br>(525 / 65.1) | 306 / 37.5<br>(526 / 65.2) |
-| `mathri_tanpi_cr` | 55.2 / 17.9<br>(162 / 86.2) | 247 / 249<br>(312 / 314) | 248 / 250<br>(313 / 315) | 256 / 259<br>(320 / 323) |
-| `mathri_tanpi_cr_x2` | 68.3 / 14.9<br>(177 / 54.1) | 247 / 127<br>(300 / 153) | 249 / 126<br>(301 / 153) | 251 / 126<br>(304 / 153) |
-| `mathri_tanpi_cr_x4` | 102 / 14.8<br>(266 / 52.8) | 323 / 77.8<br>(413 / 101) | 324 / 78.1<br>(415 / 101) | 335 / 80.7<br>(423 / 104) |
-| `mathri_tanpi_cr_x8` | 139 / 14.6<br>(426 / 49.1) | 462 / 56.8<br>(611 / 75.2) | 464 / 56.8<br>(616 / 75.5) | 477 / 57.6<br>(624 / 76.3) |
-| `mathri_tanpi_p0` | 74.5 / 27.5<br>(99.8 / 25.0) | 156 / 163<br>(183 / 185) | 156 / 163<br>(182 / 185) | 156 / 163<br>(183 / 186) |
-| `mathri_tanpi_p0_x2` | 93.5 / 23.0<br>(91.6 / 19.2) | 179 / 93.5<br>(178 / 92.0) | 179 / 93.3<br>(179 / 92.1) | 180 / 93.6<br>(177 / 91.2) |
-| `mathri_tanpi_p0_x4` | 145 / 22.3<br>(141 / 19.0) | 238 / 57.4<br>(232 / 57.0) | 238 / 57.3<br>(232 / 57.4) | 238 / 57.1<br>(233 / 57.1) |
-| `mathri_tanpi_p0_x8` | 212 / 22.2<br>(191 / 18.5) | 338 / 41.9<br>(297 / 36.2) | 338 / 41.9<br>(297 / 36.0) | 339 / 41.9<br>(297 / 36.2) |
-| `mathri_tanpi_p2` | 56.0 / 11.3<br>(106 / 25.9) | 134 / 136<br>(185 / 185) | 134 / 136<br>(185 / 185) | 134 / 136<br>(185 / 186) |
-| `mathri_tanpi_p2_x2` | 75.5 / 13.0<br>(100 / 21.6) | 159 / 79.3<br>(179 / 92.4) | 159 / 79.8<br>(181 / 92.5) | 159 / 79.7<br>(179 / 92.7) |
-| `mathri_tanpi_p2_x4` | 114 / 13.0<br>(147 / 20.3) | 206 / 49.7<br>(239 / 57.3) | 206 / 49.9<br>(239 / 57.3) | 206 / 49.8<br>(239 / 57.5) |
-| `mathri_tanpi_p2_x8` | 140 / 12.3<br>(202 / 19.9) | 247 / 29.6<br>(302 / 36.9) | 249 / 29.6<br>(302 / 36.8) | 248 / 29.6<br>(302 / 36.8) |
-| `mathri_tanpi_p10` | 52.3 / 7.1<br>(77.9 / 11.7) | 131 / 132<br>(156 / 158) | 131 / 132<br>(156 / 158) | 131 / 132<br>(156 / 158) |
-| `mathri_tanpi_p10_x2` | 58.2 / 8.3<br>(81.8 / 12.6) | 143 / 72.4<br>(164 / 83.0) | 143 / 72.2<br>(163 / 83.0) | 142 / 71.7<br>(163 / 83.0) |
-| `mathri_tanpi_p10_x4` | 93.4 / 8.2<br>(118 / 12.7) | 190 / 44.3<br>(205 / 48.8) | 190 / 44.2<br>(205 / 48.7) | 191 / 44.3<br>(205 / 48.7) |
-| `mathri_tanpi_p10_x8` | 111 / 8.2<br>(144 / 12.0) | 209 / 25.1<br>(238 / 28.9) | 209 / 25.3<br>(238 / 28.9) | 210 / 25.1<br>(238 / 29.0) |
-| `mathri_tanpi_p27` | 51.0 / 6.2<br>(73.9 / 9.4) | 131 / 132<br>(151 / 151) | 131 / 131<br>(151 / 151) | 131 / 133<br>(151 / 151) |
-| `mathri_tanpi_p27_x2` | 56.8 / 7.4<br>(77.3 / 11.1) | 142 / 71.4<br>(160 / 81.0) | 142 / 71.5<br>(160 / 80.9) | 142 / 71.4<br>(160 / 79.8) |
-| `mathri_tanpi_p27_x4` | 87.9 / 7.3<br>(110 / 11.2) | 173 / 40.1<br>(199 / 47.5) | 174 / 40.2<br>(199 / 47.4) | 173 / 40.1<br>(199 / 47.3) |
-| `mathri_tanpi_p27_x8` | 103 / 7.6<br>(132 / 11.0) | 204 / 24.4<br>(227 / 27.4) | 204 / 24.5<br>(228 / 27.2) | 205 / 24.5<br>(227 / 27.2) |
-| `mathri_tanpi_in` | 145 / 47.8<br>(214 / 102) | 233 / 232<br>(297 / 298) | 233 / 232<br>(296 / 298) | 233 / 232<br>(296 / 298) |
-| `mathri_tanpi_in_x2` | 160 / 42.6<br>(211 / 64.6) | 245 / 125<br>(297 / 151) | 246 / 125<br>(298 / 151) | 245 / 125<br>(297 / 151) |
-| `mathri_tanpi_in_x4` | 220 / 40.2<br>(308 / 60.0) | 296 / 73.3<br>(388 / 98.5) | 298 / 73.5<br>(391 / 98.5) | 297 / 73.5<br>(390 / 98.6) |
-| `mathri_tanpi_in_x8` | 339 / 37.0<br>(482 / 55.7) | 448 / 55.6<br>(593 / 73.8) | 448 / 55.6<br>(591 / 73.8) | 447 / 55.6<br>(591 / 73.9) |
+| `mathri_cospi_in` | 91.5 / 23.3<br>(132 / 49.8) | 176 / 180<br>(214 / 216) | 176 / 180<br>(214 / 216) | 175 / 180<br>(214 / 216) |
+| `mathri_cospi_in_x2` | 95.2 / 22.3<br>(144 / 46.5) | 182 / 94.1<br>(231 / 118) | 182 / 94.1<br>(230 / 118) | 182 / 94.2<br>(231 / 118) |
+| `mathri_cospi_in_x4` | 136 / 20.7<br>(236 / 46.2) | 218 / 55.4<br>(322 / 81.1) | 218 / 55.2<br>(319 / 81.2) | 218 / 55.0<br>(321 / 81.3) |
+| `mathri_cospi_in_x8` | 203 / 21.4<br>(389 / 46.6) | 308 / 37.8<br>(507 / 62.8) | 308 / 37.9<br>(504 / 62.6) | 308 / 37.9<br>(506 / 62.7) |
+| `mathri_tanpi_cr` | 54.4 / 17.9<br>(164 / 87.4) | 246 / 250<br>(313 / 314) | 248 / 250<br>(313 / 315) | 257 / 259<br>(322 / 324) |
+| `mathri_tanpi_cr_x2` | 67.0 / 14.8<br>(179 / 55.2) | 248 / 127<br>(302 / 154) | 249 / 126<br>(303 / 154) | 251 / 127<br>(305 / 153) |
+| `mathri_tanpi_cr_x4` | 103 / 14.7<br>(271 / 53.8) | 326 / 78.7<br>(418 / 102) | 328 / 79.0<br>(418 / 102) | 338 / 81.6<br>(429 / 105) |
+| `mathri_tanpi_cr_x8` | 139 / 14.6<br>(436 / 50.5) | 468 / 57.7<br>(627 / 76.9) | 470 / 57.7<br>(629 / 77.1) | 482 / 58.5<br>(636 / 78.2) |
+| `mathri_tanpi_p0` | 74.6 / 27.5<br>(99.8 / 25.1) | 156 / 163<br>(182 / 186) | 156 / 162<br>(182 / 185) | 156 / 163<br>(182 / 186) |
+| `mathri_tanpi_p0_x2` | 93.5 / 23.0<br>(91.5 / 19.2) | 178 / 93.5<br>(180 / 92.3) | 179 / 93.4<br>(176 / 90.2) | 179 / 93.5<br>(176 / 89.8) |
+| `mathri_tanpi_p0_x4` | 146 / 22.6<br>(138 / 18.6) | 238 / 57.3<br>(232 / 57.3) | 237 / 57.1<br>(232 / 57.1) | 237 / 57.3<br>(233 / 57.2) |
+| `mathri_tanpi_p0_x8` | 212 / 22.2<br>(191 / 18.3) | 337 / 41.5<br>(299 / 36.2) | 337 / 41.6<br>(299 / 36.0) | 337 / 41.6<br>(299 / 36.1) |
+| `mathri_tanpi_p2` | 55.9 / 11.3<br>(106 / 25.9) | 134 / 135<br>(185 / 185) | 134 / 135<br>(185 / 185) | 134 / 135<br>(185 / 185) |
+| `mathri_tanpi_p2_x2` | 74.1 / 13.0<br>(101 / 21.6) | 159 / 79.9<br>(178 / 92.8) | 157 / 80.6<br>(179 / 92.6) | 157 / 80.6<br>(179 / 92.7) |
+| `mathri_tanpi_p2_x4` | 113 / 13.0<br>(147 / 20.4) | 206 / 49.9<br>(237 / 57.4) | 205 / 49.9<br>(237 / 57.3) | 206 / 50.0<br>(238 / 57.3) |
+| `mathri_tanpi_p2_x8` | 141 / 12.3<br>(198 / 19.8) | 247 / 29.6<br>(303 / 36.8) | 248 / 30.1<br>(302 / 36.7) | 248 / 29.7<br>(302 / 36.9) |
+| `mathri_tanpi_p10` | 51.2 / 7.1<br>(77.7 / 11.8) | 131 / 132<br>(156 / 158) | 131 / 132<br>(156 / 158) | 131 / 132<br>(156 / 158) |
+| `mathri_tanpi_p10_x2` | 58.3 / 8.3<br>(82.0 / 12.6) | 147 / 73.4<br>(164 / 83.0) | 147 / 73.5<br>(164 / 83.0) | 147 / 73.5<br>(163 / 83.0) |
+| `mathri_tanpi_p10_x4` | 93.4 / 8.1<br>(118 / 12.7) | 190 / 44.4<br>(204 / 47.4) | 190 / 41.7<br>(200 / 47.6) | 190 / 44.4<br>(202 / 47.8) |
+| `mathri_tanpi_p10_x8` | 111 / 8.2<br>(143 / 12.0) | 210 / 25.2<br>(239 / 28.9) | 210 / 25.1<br>(238 / 29.1) | 210 / 25.2<br>(238 / 28.8) |
+| `mathri_tanpi_p27` | 51.0 / 6.2<br>(73.9 / 9.4) | 131 / 131<br>(155 / 152) | 131 / 133<br>(155 / 154) | 131 / 132<br>(155 / 152) |
+| `mathri_tanpi_p27_x2` | 56.8 / 7.4<br>(77.3 / 11.1) | 142 / 71.3<br>(159 / 80.1) | 142 / 71.4<br>(159 / 80.7) | 142 / 71.4<br>(160 / 80.6) |
+| `mathri_tanpi_p27_x4` | 88.1 / 7.4<br>(110 / 11.2) | 173 / 39.9<br>(199 / 47.4) | 173 / 40.1<br>(199 / 47.5) | 173 / 40.1<br>(199 / 47.4) |
+| `mathri_tanpi_p27_x8` | 102 / 7.5<br>(130 / 11.0) | 204 / 24.4<br>(227 / 27.3) | 204 / 24.3<br>(227 / 27.3) | 203 / 24.3<br>(227 / 27.3) |
+| `mathri_tanpi_in` | 146 / 48.5<br>(216 / 103) | 232 / 234<br>(296 / 299) | 231 / 233<br>(297 / 299) | 231 / 233<br>(295 / 299) |
+| `mathri_tanpi_in_x2` | 161 / 43.5<br>(213 / 65.6) | 246 / 126<br>(300 / 153) | 246 / 126<br>(300 / 152) | 246 / 126<br>(300 / 152) |
+| `mathri_tanpi_in_x4` | 223 / 41.1<br>(313 / 61.1) | 300 / 74.3<br>(395 / 99.7) | 301 / 74.4<br>(394 / 99.7) | 300 / 74.3<br>(395 / 99.7) |
+| `mathri_tanpi_in_x8` | 346 / 38.0<br>(494 / 57.1) | 453 / 56.4<br>(604 / 75.4) | 457 / 56.4<br>(606 / 75.3) | 451 / 56.3<br>(599 / 75.4) |
 
 ## What is promised
 
@@ -100,7 +100,17 @@ NaN and infinities give NaN. The statements are `Mathri.Pi.SinPiSpec64`, `CosPiS
 
 ## Programs
 
-The functions run on `a = |x|` and, for `sinpi` and `tanpi`, put the sign bit of `x` back at the end.
+Every tier has a program of its own on `2^-60 ≤ |x| < 2^43`, with FMA:
+
+| Tiers | `sinpi`, `cospi` | `tanpi` |
+|---|---|---|
+| `cr`, `p0`, `in` | [one kernel](#the-kernel-of-cr-p0-and-in) on a table row | [one kernel](#the-kernel-of-cr-p0-and-in) on two table entries |
+| `pN`, scalar | [the same rows, short polynomials](#pn-on-the-rows-of-cr): `p2`, `p7`, `p25` | [no table](#pn): one quotient, `p2`, `p19` |
+| `pN`, SPMD | [no table](#pn): one polynomial, `p2`, `p3`, `p26` | the same |
+
+Elsewhere `pN` runs [a light program on its own kernel](#far-arguments). `cr`, `p0` and `in` call there, and where a test fails, cold, the older program described next. [Without FMA](#without-fma) `cr`, `p0` and `in` have the same kernel with split products.
+
+That program runs on `a = |x|` and, for `sinpi` and `tanpi`, put the sign bit of `x` back at the end.
 
 * At `a ≥ 2^52`, `x` is an integer. Below `2^53` its parity is the last bit of its word; above, it is even. `sinpi` and `tanpi` return the signed zero above, and `cospi` returns ±1.
 * At `a < 2^-60`, `sinpi` and `tanpi` return `RN(x·RN(π))`, and `cospi` returns 1. The first is faithful down to the subnormals: `RN(π)` is within 2<sup>-54.5</sup> relative of π.
@@ -109,22 +119,81 @@ The functions run on `a = |x|` and, for `sinpi` and `tanpi`, put the sign bit of
 * At `t = 0` and `K ≡ 0 (mod 64)`, i.e. `2a` an integer, the result is a word of a four-entry table, indexed by `K mod 256 / 64`.
 * Elsewhere the faithful kernel of [`mathri_sin_p0`](sin.md) runs at the table entry `K` (`sinpi`) or `K + 64` (`cospi`). `tanpi` divides the double-doubles of the fast kernel of `mathri_sin_cr` at the two entries, as [`mathri_tan_p0`](tan.md) does.
 
-`sinpi` and `cospi` (every accuracy, with FMA and without), and `tanpi` (every accuracy but `in`), first take a fast path on `2^-60 ≤ |x| < 2^43`, one unsigned comparison of the word (`Mathri/Pi/F64/Fast.lean`). It works on the signed `x`, with one shifter: `kf = x + 1.5·2^45` rounds `x` to a multiple `K/128`, `t128 = x - (kf - 1.5·2^45)` is exact and `|t128| ≤ 1/256` (`ppRed45_spec`), and `K mod 256` is the low word of `kf`. Then `rh + rl = t128·π` (`ppDD128_spec`, `ppnDD128_spec`, `ppn1DD128_spec`: bit for bit the double-double above on `128·t128`), the exact cases come from the table, and the kernel runs at `K` or `K + 64` with no absolute value and no final sign. For `tanpi` (`Mathri/Pi/F64/FastTan.lean`, `fastTan_spec`) the `tan` kernel runs at `K`; at `x = n/2` the result is the zero of sign `sign(x) xor (n/2 mod 2)` for even `n`, and for odd `n` the infinity of sign `(K >> 7) & 1` with divide-by-zero, both from the low word of `kf`. Other inputs call the program above, cold.
+Without FMA, that program of `p0` and `cr` of the three functions and `in` of `sinpi` and `cospi` first takes a fast path on `2^-60 ≤ |x| < 2^43`, one unsigned comparison of the word (`Mathri/Pi/F64/Fast.lean`). It works on the signed `x`, with one shifter: `kf = x + 1.5·2^45` rounds `x` to a multiple `K/128`, `t = x - (kf - 1.5·2^45)` is exact and `|t| ≤ 1/256` (`ppRed45_spec`), and `K mod 256` is the low word of `kf`. Then `rh + rl = t·π` (`ppnDD128_spec`, bit for bit the double-double above on `128·t`), the exact cases come from the table, and the kernel runs at `K` or `K + 64` with no absolute value and no final sign. For `tanpi` (`Mathri/Pi/F64/FastTan.lean`) the `tan` kernel runs at `K`; at `x = n/2` the result is the zero of sign `sign(x) xor (n/2 mod 2)` for even `n`, and for odd `n` the infinity of sign `(K >> 7) & 1` with divide-by-zero, both from the low word of `kf`. The second stage of `cr` with FMA has the same fast path.
+
+### The kernel of `cr`, `p0` and `in`
+
+With FMA the three share the reduction above (`K` and the exact `t`, with no double-double of `t·π`), and one kernel, which gives `h + l`; `p0` returns `RN(h + l)`, and `cr` and `in` test it first.
+
+`sinpi` and `cospi` (`Mathri/Pi/F64/RowKernel.lean`) take a row of four doubles, `S + S' ≈ sin a` and `P + P' ≈ π·cos a` at `a = Kπ/128` (`Mathri/Pi/F64/RowsData.lean`, written by [`tools/synth_pi_rows.py`](../tools/synth_pi_rows.py)). As the table holds `π·cos a`, the argument stays in half-turns, where it is one exact double:
+
+    s = t·t
+    c = fma(s, fma(s, C2, C1), C0)       (cos(πt) - 1)/t²
+    d = fma(s, fma(s, D2, D1), D0)       (sin(πt)/(πt) - 1)/t²
+    u = P·t;  u' = fma(P, t, -u)
+    h = S + u;  h' = (S - h) + u
+    l = fma(s, fma(u, d, S·c), (h' + S') + fma(P', t, u'))
+
+`h + l` is within `168·2^-69` of the value, relatively.
+
+`tanpi` (`Mathri/Pi/F64/TauKernel.lean`) takes `S + S' ≈ sin a` and `C + C' ≈ cos a` from the table of `sin`, and `τ = tan(πt)`:
+
+    tan(a + πt) = (S + C·τ)/(C - S·τ)
+
+with one polynomial and one division, whose quotient `q0` is corrected once by its remainder: `q0 + rr·inv` is within `47·2^-69`. The former kernel had two polynomials, of `sin` and `cos`.
+
+* `p0` (`rowP0Fn_spec`, `tauP0Fn_spec`) rounds the pair once: 0.5 ulp and a little, off the subnormals.
+* `cr` (`rowCRFn_spec`, `tauCRFn_spec`) returns it where `h + (l ± w·h)` agree, `w = 192/2^69` (`tanpi`: `68/2^69`). Elsewhere the second stage runs ([below](#cr)).
+* `in` (`rowInFn_spec`, `tauInFn_spec`) returns `h` and the neighbour on the side of `l` where the value is clear of the binary64 numbers and of the midpoints between them by a margin (`Mathri.F64.NbrS`), `3/512` ulp for `sinpi` and `cospi` and `25/2^14` for `tanpi`. No axiom is needed there. Elsewhere the [interval program](#interval-versions) runs.
+
+The certified functions are in [`Mathri/Pi/F64/RowInst.lean`](../Mathri/Pi/F64/RowInst.lean).
+
+### `pN` on the rows of `cr`
+
+In scalar code, `pN` of `sinpi` and `cospi` with FMA (`mathri_{sin,cos}pi_p2_row`, `_p7_row` and `_p25_row`, [`Mathri/Pi/F64/RowLow.lean`](../Mathri/Pi/F64/RowLow.lean)) takes the reduction, the row and the leading coefficients of the kernel above, and rounds once at the end without error-free sums:
+
+    y = S + fma(s, fma(u, d, S·c), m)
+
+| | `c`, `d` | `m` | Proved, in units of 2<sup>-53</sup> relative |
+|---|---|---|---|
+| `p2` | `C0`…`C2`, `D0`…`D2` | `fma(P, t, S')` | 3.91 |
+| `p7` | `C0`, `C1`, `D0`, `D1` | `u` | 122 |
+| `p25` | `C0`, `D0` | `u` | 2·10<sup>7</sup> |
+
+In `p2` four roundings of the size of a unit are left: of `P` in the table, of `m`, of the sum with `s·(…)` and of the last sum. The first three are relative to `|πt|`, at most 1.02 times the result. The polynomials are at the end of the dependence chain in the table-free programs and off it here, where they multiply `s ≤ 2^-16`, so the latency is below that of `p0`, which a table-free `p2` does not reach on the M4 by the estimate of [`tools/m4est.py`](optimizing.md). The SPMD versions keep the table-free programs, as a row is a gather in each lane.
 
 ### `pN`
 
-The `pN` functions are `p0` with another kernel of the binary64 [`sin`](sin.md) and [`tan`](tan.md) families, printed as the same C function: `sinpi` and `cospi` run the kernel of `mathri_sin_p2`, `p9` or `p26` at `K` or `K + 64`, and `tanpi` the quotient kernel of `mathri_tan_p2`, `p10` or `p27`. The reduction is exact and `rh + rl` is within 2<sup>-102</sup> relative, inside what each kernel asks, so each keeps the bound it has in `sin` or `tan`:
+The table-free `pN` programs have no table and no branch but the range test and `t = 0`: one shifted sum rounds `x` to a multiple of 1 (`tanpi`: of ½), and one polynomial, or one quotient, covers the whole remainder.
+
+    sinpi:  kf = x + C;  t = x - (kf - C)                       |t| ≤ ½,  ±sin(πt)
+    cospi:  kf = x + C;  r = x - (kf - C);  t = ½ - |r|          ±sin(πt)
+    tanpi:  kf = x + 1.5·2^51;  t = x - (kf - 1.5·2^51)          |t| ≤ ¼,  n/d or -d/n
+
+`t` is exact in each, and the sign (for `tanpi` the parity of `K` too) is in the low bits of `kf`. The range is again `2^-60 ≤ |x| < 2^43`; [elsewhere](#far-arguments) the kernel runs behind another reduction. With `s = t²`:
 
 | | Kernel | Bound |
 |---|---|---|
-| `mathri_sinpi_p2`, `mathri_cospi_p2` | `mathri_sin_p2`'s | 3.3 ulps |
-| `mathri_sinpi_p9`, `mathri_cospi_p9` | `mathri_sin_p9`'s | 450 ulps |
-| `mathri_sinpi_p26`, `mathri_cospi_p26` | `mathri_sin_p26`'s | 15·2<sup>22</sup> ulps |
-| `mathri_tanpi_p2` | `RN(s/c)`, `mathri_sin_p0`'s kernel | 3.9 ulps |
-| `mathri_tanpi_p10` | `RN(s/c)`, `mathri_sin_p9`'s kernel | 901 ulps |
-| `mathri_tanpi_p27` | `RN(s/c)`, `mathri_sin_p26`'s kernel | 1.9·2<sup>26</sup> ulps |
+| `mathri_sinpi_p2`, `mathri_cospi_p2` | `2t + t·(c0 + c1·s + … + c8·s^8)`, `c0 = RN(π - 2)` | 3.85·2<sup>-53</sup> |
+| `mathri_sinpi_p3`, `mathri_cospi_p3` | `t·(c0 + … + c7·s^7)` | 7.88·2<sup>-53</sup> |
+| `mathri_sinpi_p26`, `mathri_cospi_p26` | `t·(c0 + … + c4·s^4)` | 0.99·2<sup>-27</sup> |
+| `mathri_tanpi_p2` | `n/d`, `n = 4t + t·(p0 + … + p3·s^3)`, `d` of degree 3 in `s` | 3.95·2<sup>-53</sup> |
+| `mathri_tanpi_p19` | `n/d`, `n = t·(p0 + p1·s + p2·s²)`, `d` of degree 2 in `s` | 2<sup>-34</sup> |
 
-The program and its proof take the kernel as a parameter with its promise, `PPKerOK` (`Mathri.Pi.ppFnK_spec`). On random inputs the largest errors are 0.85, 63 and 1.4·2<sup>23</sup> ulps for `sinpi` and `cospi`, and 1.9, 30 and 1.3·2<sup>22</sup> ulps for `tanpi`. The double-double reduction now costs about as much as the kernel, so `sinpi` and `cospi` gain less than `sin` does.
+Bounds are relative, `2^-53` relative being at most one ulp. In `p2` the exact `2t` (`4t`) carries most of the result, so that the last addition rounds nearly alone. The names in between run the next stronger program.
+
+The shells take the kernel as a parameter with its promise (`Mathri.Pi.Mod1D.SinKer`, `CosKer`, `TanKer`, in `Mathri/Pi/F64/Mod1/`), and the kernels (`Mathri/Pi/F64/P2/Kernel.lean`, `TanKernel.lean` and the like) bound the polynomials piece by piece in `s` against the series of `sin(πt)/t` and `tan(πt)` with rational enclosures of the powers of π ([`Mathri/Real/PiSeries.lean`](../Mathri/Real/PiSeries.lean)).
+
+On random and targeted inputs against MPFR the largest errors with FMA are 1.92, 3.91 and 4.79·10<sup>7</sup> ulps for `sinpi` and `cospi` (`p2` of `cospi` 2.11, `p3` 3.98), and 2.11 and 1.99·10<sup>5</sup> for `tanpi`.
+
+### Far arguments
+
+Outside `2^-60 ≤ |x| < 2^43` the `pN` programs call one of their own kernel (`Mathri.Pi.Mod1D.farFn`, [`Mathri/Pi/F64/Mod1/Far.lean`](../Mathri/Pi/F64/Mod1/Far.lean)). It has no table and no loop, and its choices are selects, so that the SPMD versions run it once for all lanes and not once for each lane out of the range:
+
+* below `2^-60`, `x·RN(π)` (`cospi`: 1);
+* below `2^53`, `x - 4m` for an integer `m`, exact, then the kernel;
+* from `2^53` on, where `x` is an even integer, the zero with the sign of `x` (`cospi`: 1);
+* for NaN and infinities, NaN.
 
 ### Kernel lower bounds
 
@@ -132,7 +201,7 @@ The kernels ask for `|sin(πa)|` and `|cos(πa)|` of at least 2<sup>-61</sup> wh
 
 ### `cr`
 
-With FMA, `cr` has two stages. On `2^-60 ≤ |x| < 2^43`, off the exact points, the first runs the first-stage kernel of [`mathri_sin_cr`](sin.md#the-first-stage-of-cr) (`sinpi`, `cospi`) or [`mathri_tan_cr`](tan.md#the-first-stage-of-cr) (`tanpi`) on `rh + rl = t128·π`, with `r = rh` in the polynomials, and the same rounding test (`Mathri.Pi.qpFn_spec`, `tpFn_spec`, in [`Mathri/Pi/F64/CR/Quick.lean`](../Mathri/Pi/F64/CR/Quick.lean) and [`QuickTan.lean`](../Mathri/Pi/F64/CR/QuickTan.lean)). The reduction is relatively accurate, so there is no gate. Where the test fails, and outside that range, the second stage is the program below, a work version named `mathri_sinpi_cr_dd` and so on.
+With FMA, `cr` has two stages. On `2^-60 ≤ |x| < 2^43`, off the exact points, the first runs [the kernel above](#the-kernel-of-cr-p0-and-in) and its rounding test. Where the test fails, and outside that range, the second stage is the program below, a work version named `mathri_sinpi_cr_dd` and so on.
 
 The second stage shares the reduction, the table of exact points, the large inputs and the special values of `p0`. It differs in two places:
 
@@ -145,7 +214,16 @@ The proofs are `Mathri.Pi.ppCRFn_spec` and `ppTanCRFn_spec` in [`Mathri/Pi/F64/C
 
 ### Without FMA
 
-The programs need FMA in `rl` and in the kernels. Without FMA they run the same shell, reduction, table of exact points, large inputs and path below 2<sup>-60</sup>, with two changes:
+`sinpi` and `cospi` of `cr`, `p0` and `in` run [the shell and the rows](#the-kernel-of-cr-p0-and-in) of the programs with FMA (`Mathri/Pi/F64/NoFma/RowKernel.lean`, `RowInst.lean`). `u = hi(P, 27)·hi(t, 26)` is exact, where `hi(a, k)` clears the low `k` bits of the word of `a`, and `u' = hi(P, 27)·(t - hi(t, 26)) + (P - hi(P, 27))·t` is the rest of `P·t` within 2<sup>-73</sup>; then
+
+    h = S + u;  h' = (S - h) + u
+    l = s·((P·t)·d + S·c) + ((h' + S') + (P'·t + u'))
+
+`h + l` is within `109·2^-69` of the value (`rowKerN_spec`). `cr` tests it with the ends `h + (l ∓ 2^-62·h)`: `2^-62·h` is exact, so that they are what an FMA gives (`ends_nf`).
+
+`tanpi` of `cr` and `in` runs that kernel at `K` and `K + 64`, `sin` and `cos` with one evaluation of `c` and `d`, and [the quotient of `tan` without FMA](tan.md#without-fma) (`Mathri/Pi/F64/NoFma/TauRow.lean`, `tanKerN_spec`): within `219·2^-69`, with a test `2^-61` wide in `cr` and a margin of `7/2^10` ulp in `in`. `p0` of `tanpi` keeps the older program, whose kernel is less accurate and faster.
+
+Where a test fails, outside the range, and for `tanpi_p0`, the older programs run. They have the shell of the older program with FMA, reduction, table of exact points, large inputs and path below 2<sup>-60</sup>, with two changes:
 
 * The double-double is computed without FMA (`Mathri.Pi.ppnDD`, [`Mathri/Pi/F64/NoFma/Red.lean`](../Mathri/Pi/F64/NoFma/Red.lean)). `p = hi(P1, 27)·hi(t, 26)` is exact, where `hi(a, k)` clears the low `k` bits of the word of `a`. `l = (hi(P1, 27)·(t - hi(t, 26)) + (P1 - hi(P1, 27))·t) + t·P2` carries the rest, and the Fast2Sum `rh = p + l`, `rl = (p - rh) + l` is exact. `rh + rl` is within 2<sup>-71</sup> relative of `t·π/128` (`ppnDD_spec`).
 * The kernels are those of `sin` and `tan` without FMA ([sin.md](sin.md), [tan.md](tan.md)), which ask the reduction for 2<sup>-62</sup> (`sin` `p0`) and 2<sup>-69</sup> (`tan` `p0`, `sin` `cr`):
@@ -162,33 +240,15 @@ The largest errors measured for `p0` are those with FMA: 0.85 ulp, at the produc
 
 #### `pN` without FMA
 
-The `pN` programs without FMA share the shell of `p0` without FMA, and take the kernels of `pN` with each FMA `fma(a, b, c)` split into `RN(RN(a·b) + c)` (theorems `Mathri.Pi.F64.NoFma.Inst.*`, [`Mathri/Pi/F64/NoFma/Inst.lean`](../Mathri/Pi/F64/NoFma/Inst.lean)):
+The [table-free programs](#pn) without FMA (`…NoFma` in `Mathri/Pi/F64/P*/Inst.lean`) are those with FMA, each `fma(a, b, c)` a product and a sum. Their roundings are small next to the last one, or next to the polynomial's distance, so the same bounds hold: the kernels are proved once, for `nf` true or false. The largest errors measured are 2.47, 4.16 and 4.79·10<sup>7</sup> ulps for `sinpi` and `cospi`, and 2.16 and 1.99·10<sup>5</sup> for `tanpi`.
 
-* `p26`, `p9` (and `tanpi`'s `p27`, `p10`) ask the reduction for only 2<sup>-52</sup> relative, so they skip the double-double: `rh = RN(t·P1)` and `rl = -0` (`Mathri.Pi.ppn1DD`, [`Mathri/Pi/F64/NoFma/Short.lean`](../Mathri/Pi/F64/NoFma/Short.lean)). `rh` is within 2<sup>-53</sup> of `t·P1`, and `P1` within 2<sup>-54.5</sup> of `π/128`, so `rh` is within 1.35·2<sup>-53</sup> of `t·π/128`. The C compiler drops the additions of `-0`. The kernels `d5nKer` and `d3nKer` ([`Sin/F64/P26/NoFma/Kernel.lean`](../Mathri/Sin/F64/P26/NoFma/Kernel.lean), [`Sin/F64/P9/NoFma/Kernel.lean`](../Mathri/Sin/F64/P9/NoFma/Kernel.lean)) keep the polynomials of `mathri_sin_p26` and `p9`. Their errors are dominated by the truncation, as with FMA: within 15·2<sup>-31</sup> and 227·2<sup>-52</sup> relative of `sin x`. The looser reduction costs 2·2<sup>-52</sup> of the 227.
-* `p2` of `sinpi` and `cospi` keeps the double-double without FMA (`ppnDD`, within 2<sup>-71</sup>) and runs `d2nKer` ([`Mathri/Sin/F64/P2/NoFma/Kernel.lean`](../Mathri/Sin/F64/P2/NoFma/Kernel.lean)), the kernel of `mathri_sin_p2` with its two products split. The leading product `ch·rh` now rounds on its own, before `a5 = ch·rh + a4`: the tail is within 2<sup>-58</sup>·|sin a| + (2<sup>-52</sup> + 2<sup>-57</sup>)·|rh| of `sin(a + rh + rl)`, twice the `|rh|` term with FMA. `d1_rel` bounds `|rh|` by 2·|sin x|, which would give 4.3·2<sup>-53</sup> before the last rounding and 5.3 after. Near `kπ/128` the nearest multiple of π is at least 0.99·|r| away, where `sin` is at least 0.985·|r| (`sin_ge_sharp`), so `|rh| ≤ 1.02·|sin x|`: 2.33·2<sup>-53</sup> before the last rounding, 3.5·2<sup>-53</sup> after (`d2nKer_rel`), within 4 ulps.
-* `p2` of `tanpi` divides two faithful kernels without FMA (`sin_nf_kernel` at `K` and `K + 64`, each within 23·2<sup>-57</sup> = 1.44·2<sup>-53</sup> relative, `nfKer_rel`) on the same double-double: `RN(s/c)` within (2·1.44 + 1)·2<sup>-53</sup>, under 4 ulps. `p10` and `p27` divide `d3nKer` and `d5nKer` the same way (`ppKerOKe_tanD`).
+On x86 without FMA, `cospi` keeps two programs on the table of `sin` in scalar code, 10–12% faster there than the table-free ones (`Registry.cospi.ladderNoFmaX86`): `mathri_cospi_p26` for `p26` and up, and `mathri_cospi_p9` for `p9` to `p25` ([`Mathri/Pi/F64/NoFma/Inst.lean`](../Mathri/Pi/F64/NoFma/Inst.lean)). They take the shell of `p0` without FMA with `rh = RN(t·P1)` and no `rl` (`Mathri.Pi.ppn1DD`, [`Mathri/Pi/F64/NoFma/Short.lean`](../Mathri/Pi/F64/NoFma/Short.lean)), within 1.35·2<sup>-53</sup> of `t·π/128`, and the kernels `d5nKer` and `d3nKer` of [`mathri_sin_p26` and `p9`](sin.md#without-fma), within 15·2<sup>-31</sup> and 227·2<sup>-52</sup>. The table-free `mathri_cospi_p26_poly` and `mathri_cospi_p3` run in the SPMD versions.
 
-On 3.2 million inputs per class against MPFR the largest errors are 0.997, 63.7 and 1.2·2<sup>23</sup> ulps for `sinpi` and `cospi` (`p2`, `p9`, `p26`), and 1.97, 30.4 and 1.3·2<sup>22</sup> ulps for `tanpi` (`p2`, `p10`, `p27`).
-
-On an AMD Zen 5 (Windows, GCC 15, `-O2 -march=native`, `-DMATHRI_NO_FMA` for the FMA-free build), in ns, latency / throughput, the minimum of three alternating runs; the machine was shared, and the cells marked * differ by more than 15% between runs. Without FMA every `pN` ran `p0` before:
-
-| Function | with FMA | without FMA | `p0` without FMA |
-|---|---|---|---|
-| `mathri_sinpi_p26` | 13.9 / 2.42* | 12.4 / 2.96 | 18.4 / 7.35* |
-| `mathri_sinpi_p9` | 14.0 / 2.68 | 13.5 / 3.34 | 18.4 / 7.35* |
-| `mathri_sinpi_p2` | 15.0 / 3.22* | 18.8 / 6.61 | 18.4 / 7.35* |
-| `mathri_cospi_p26` | 12.4 / 2.24* | 11.9 / 2.49 | 18.9 / 7.80 |
-| `mathri_cospi_p9` | 12.6 / 2.74* | 13.2 / 3.71 | 18.9 / 7.80 |
-| `mathri_cospi_p2` | 13.5 / 3.46 | 18.3 / 6.13 | 18.9 / 7.80 |
-| `mathri_tanpi_p27` | 16.5 / 3.05* | 16.2 / 3.19* | 26.9 / 13.5 |
-| `mathri_tanpi_p10` | 16.6 / 3.67* | 16.9 / 4.20* | 26.9 / 13.5 |
-| `mathri_tanpi_p2` | 18.5 / 5.79* | 23.3 / 9.96 | 26.9 / 13.5 |
-
-`p26`, `p9` and their `tanpi` rungs run at about the speed of their FMA programs, 2 to 4 times faster than `p0`. `p2` gains 10–25% of throughput, little of latency, and nothing in the 8-lane versions: it pays for the double-double, which costs about as much as its kernel.
+The errors of those two kernels, which the FMA-free `sin`, `cos` and `tan` use too, are dominated by the truncation, as with FMA; the looser reduction costs 2·2<sup>-52</sup> of the 227. Their third, `d2nKer` ([`Mathri/Sin/F64/P2/NoFma/Kernel.lean`](../Mathri/Sin/F64/P2/NoFma/Kernel.lean)), is the kernel of `mathri_sin_p2` with its two products split. The leading product `ch·rh` now rounds on its own, before `a5 = ch·rh + a4`: the tail is within 2<sup>-58</sup>·|sin a| + (2<sup>-52</sup> + 2<sup>-57</sup>)·|rh| of `sin(a + rh + rl)`, twice the `|rh|` term with FMA. `d1_rel` bounds `|rh|` by 2·|sin x|, which would give 4.3·2<sup>-53</sup> before the last rounding and 5.3 after. Near `kπ/128` the nearest multiple of π is at least 0.99·|r| away, where `sin` is at least 0.985·|r| (`sin_ge_sharp`), so `|rh| ≤ 1.02·|sin x|`: 2.33·2<sup>-53</sup> before the last rounding, 3.5·2<sup>-53</sup> after (`d2nKer_rel`), within 4 ulps.
 
 ## Interval versions
 
-`mathri_sinpi_in`, `mathri_cospi_in` and `mathri_tanpi_in` (`Mathri/Pi/F64/IN/`, theorems `Mathri.Pi.F64.IN.Inst.sinpi_in`, `cospi_in`, `tanpi_in`) return a strict enclosure `[lo, hi]` of `f(x)` (`PiSpec64In`, `Mathri.F64.EnclX`), so that `lo` and `hi` are its directed roundings. At the zeros and poles both ends are the IEEE word of `cr` above. They run the program of `cr` with three changes:
+`mathri_sinpi_in`, `mathri_cospi_in` and `mathri_tanpi_in` (`Mathri/Pi/F64/IN/`, theorems `Mathri.Pi.F64.IN.Inst.sinpi_in`, `cospi_in`, `tanpi_in`) return a strict enclosure `[lo, hi]` of `f(x)` (`PiSpec64In`, `Mathri.F64.EnclX`), so that `lo` and `hi` are its directed roundings. At the zeros and poles both ends are the IEEE word of `cr` above. They first run [the kernel of `cr` and `p0`](#the-kernel-of-cr-p0-and-in), or [that without FMA](#without-fma), with a neighbour test (`Mathri.Pi.F64.RowInst.sinpi_in`, `Mathri.Pi.F64.NoFma.RowInst.sinpi_in` and so on). Where that fails runs the second stage of `cr`, or `cr` without FMA, with three changes:
 
 * At the exact points of the table (`2a ∈ ℤ`, and for `tanpi` also `4a ∈ ℤ`, where `tan(πa) = ±1`) both ends are the table's value. `tanpi` tests `4a` (mask 31) with an 8-entry table instead of 4.
 * Elsewhere on `[2^-60, 2^52)` the kernel is that of [`mathri_sin_in`](sin.md#interval-version) (`sin_in_kernel`) or [`mathri_tan_in`](tan.md) (`tan_in_kernel`): the double-double of `cr` and a test that needs no axiom, which gives `z = RZ(f(x))`. The ends are `z` and its neighbour away from zero (`endsSF(z, bits z)`). If the test fails, the accurate path of `cr` runs truncating instead of rounding (`c64_sinpi_in_accurate`, `c64_cospi_in_accurate`, `c64_tanpi_in_accurate`): `RZ(f(x))` when no binary64 lies within 2<sup>-124</sup>·|f(x)| (`tanpi`: 2<sup>-122</sup>) of `f(x)`.

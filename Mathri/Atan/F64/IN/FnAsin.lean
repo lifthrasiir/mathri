@@ -42,18 +42,31 @@ def asin64InF (fm : Bool) (W : A64CRWords) (acc : BitVec 64 → Binary64) (x : B
 def asin64InIR (fm : Bool) (W : A64CRWords) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) :
     Exp [.f64] (.tup [.f64, .f64]) :=
   -- [ux, x], then [ax, ux, x]
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .let_ "ux" (.note (.rem "asin_in: the interval [lo, hi] of binary64 around asin x.") <|
+              .note (.rem "ux: the bits of x; ax: those of |x|.")
+      (.bits64 (v# 0)))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (v# 0) (.word 0x3ff0000000000000#64))
-    (.ite (.ult (v# 0) (.word 0x3e50000000000000#64))
+    (.ite (.note (.rem "|x| < 2^-26: asin x is just beyond x, away from zero, so the ends are x") <|
+       .note (.rem "and its neighbour ([x, x] when x = 0).") <|
+        (.ult (v# 0) (.word 0x3e50000000000000#64)))
       (arcEndsIR (.tcons (v# 2) (.tcons (v# 1) .tnil)))
       -- [ux, ax, ux, x], then [a, ux, ax, ux, x] for the fast path
-      (.let_ (v# 1)
-        (arcEndsIR (arc64InSelIR acc (sgnPairIR (.let_ (.ofBits64 (v# 1)) (a64AsinFIR fm W)))))))
+      (.let_ "ux" (v# 1)
+        (arcEndsIR (arc64InSelIR acc (sgnPairIR (.let_ "a"
+          (.note (.rem "\nMain path: the fast path of asin on a = |x| gives a double-double") <|
+           .note (.rem "around asin |x|; its words take the sign of x; then the rounding test,") <|
+           .note (.rem "and the two ends from its result.")
+              (.ofBits64 (v# 1)))
+          (a64AsinFIR fm W)))))))
     (.ite (.ult (v# 0) (.word 0x3ff0000000000001#64))
-      (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (arcPairIR (.f64 wPI2h) (.f64 wPI2hU))
+      (.ite (.note (.rem "\n|x| = 1: asin x = +-pi/2, between +-RN(pi/2) and the next binary64") <|
+             .note (.rem "away from zero.")
+          (.ult (v# 1) (.word 0x8000000000000000#64))) (arcPairIR (.f64 wPI2h) (.f64 wPI2hU))
         (arcPairIR (.f64 wNPI2hU) (.f64 wNPI2h)))
-      (.let_ (.ofBits64 (.word 0x7ff8000000000000#64)) (arcPairIR (v# 0) (v# 0))))))
+      (.let_ "nan" (.note (.rem "\n|x| > 1 or NaN: both ends are NaN.")
+          (.ofBits64 (.word 0x7ff8000000000000#64)))
+        (arcPairIR (v# 0) (v# 0))))))
 
 /-- Take the true arm of the `ite` at the head of the left side. -/
 local macro "iteT " h:term : tactic =>

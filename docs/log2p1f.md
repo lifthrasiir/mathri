@@ -43,6 +43,7 @@ arithmetic, with `C = RN(log2 2) = 1` and the polynomial fitted to `log2(1 + f)/
   every special input, `|x| < 2^-24` and `|x| ≥ 2^23` to `p0`. The polynomials and their checks:
   `tools/synth_log1p_pn32.py 2 Mathri.Log2p1.F32` (`P6/Data.lean`, `P16/Data.lean`), `φ = 1/654214`
   (degree 6) and `1/275` (degree 2).
+* In scalar code on x86 the names from `p6` to `p15` run `mathri_log2p1f_p6_h2` (`Mathri.Log2p1.F32.P6.GenH2`), with the polynomial by Horner's scheme in `f²` ([log1pf.md](log1pf.md#mathri_log1pf_p16-mathri_log1pf_p6-fma-and-their-fma-free-variants)).
 * Outside round-to-nearest both run `mathri_log2p1f_cr`, and without FMA the FMA-free
   `mathri_log2p1f_p0` (`MATHRI_RM_ALT`; `Mathri.Log2p1.F32.CrAlt.log2p1f_p6_any`, `log2p1f_p16_any`,
   on `cr`'s axiom, and `p6NoFma_any`, `p16NoFma_any`, on none).
@@ -125,12 +126,16 @@ round-to-nearest. `Mathri.Log2p1.F32.P0.Gen.any m` and `noFma_any m` give
 
 With FMA the scalar `mathri_log2p1f_cr` runs the kernel `LK` of [logf.md](logf.md#the-fast-path-with-fma), with the table of `log2f`, at `v = 1 + x` in binary64 for `|x| ≥ 2^-7`, `-1 < x < ∞`: `v` rounds once, which moves the logarithm by at most `2^-51` (`Mathri/Log/F32/CR/LK/OnePlus.lean`). Where its two ends round apart, and for every other input, it runs the program above as a cold function. Inputs below `2^-7` go there because the bracket `2^-38` is absolute and too wide for a small result. `Mathri.Log2p1.F32.CR.LK.Gen.spec` proves it correctly rounded in every mode, under the same axiom.
 
+With FMA the SPMD versions of `mathri_log2p1f_cr` and `mathri_log2p1f_p0`, and on x86 without FMA the scalar and the SPMD ones, run `mathri_log2p1f_cr_v` ([log1pf.md](log1pf.md#both-arms-of-the-kernel-cr_v)), `LK` with a second arm for `|x| < 2^-7`: correctly rounded in every mode, and faster there than the previous programs of both.
+
 ### `mathri_log2p1f_in`
+
+With FMA, `mathri_log2p1f_in` runs the two arms of `mathri_log2p1f_cr_v` ([log1pf.md](log1pf.md#both-arms-of-the-kernel-cr_v)) in round-to-nearest, with the neighbour test for their ends: with `w0` just below half a binary32 unit of `k`, `RN32(k - (w0 - 2^-38))` and `RN32(k + w0)` from `|x| = 2^-7` on, `RN32(k ∓ w0)` below, accepted when they are neighbours (`Mathri.Log2p1.F32.IN.Gen.certified`, `armInF_spec` in `Mathri/Log1p/F32/CR/LK/Arms.lean`, with the axiom of `_cr`). Where they are not, for `|x| < 2^-120` and in the other rounding modes, it calls the program below as a cold function (`Mathri.Log2p1.F32.IN.Inst`). Without FMA (`IN.NoFma`) it is the same on the arms without FMA. On x86-64 it was tested on all 2<sup>32</sup> inputs: the scalar and x16 versions, and x4 and x8 on a sample, with no difference from the program below, and the other modes on a sample.
 
 `mathri_log2p1f_in` returns a strict enclosure `[lo, hi]` of `log2(1 + x)` in every rounding mode
 (`Log2p1Spec32In`; theorem `Mathri.Log2p1.lpfInFn_spec` in
 [`Mathri/Log2p1/F32/IN/Spec.lean`](../Mathri/Log2p1/F32/IN/Spec.lean), instances in
-[`IN/Gen.lean`](../Mathri/Log2p1/F32/IN/Gen.lean)), with no axiom beyond that of
+[`IN/Inst.lean`](../Mathri/Log2p1/F32/IN/Inst.lean)), with no axiom beyond that of
 `mathri_log2p1f_cr` (`Mathri.TMD.log2p1f_cell`) and no rounding-mode guard
 (`Mathri.Registry.anyModesIn`). It is the shell of `_cr` above with the ends of the arm, or of the
 binary64 listed for the word of `x`, in place of `fin` (`lpShellIn` in
@@ -144,7 +149,7 @@ axiom's margin (`Mathri.F32.enclX_of_margin`). Those need `|log2(1 + x)| ≥ 2^-
 every nonzero binary32 `x > -1` (`|log2(1 + x)| ≥ |x|`, `log2p1_ge149`). The special inputs are
 those of the shell at both ends.
 
-Against `_cr` it costs about 21 cycles of latency (88 against 67; 106 against 84 without FMA) and 3.5
+Against `_cr`, that program costs about 21 cycles of latency (88 against 67; 106 against 84 without FMA) and 3.5
 of throughput; the x16 version 200 / 10.9 against 165 / 8.7. It is tested by
 `tools/check_c.py` on every input in the four modes, with FMA and without: the ends against the
 directed roundings of MPFR (`tests/exhaustive_in.c`).

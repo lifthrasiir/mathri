@@ -924,50 +924,61 @@ def crSlowName (nf : Bool) : String :=
 
 /-- Cold call to the full `hypot_cr` fallback on `(x, y)`. -/
 def crSlowCall (nf : Bool) {Γ : List Ty} (x y : Exp Γ .f64) : Exp Γ .f64 :=
-  .call (ps := [.f64, .f64]) (crSlowName nf) .cold (hShellIR (kerIR nf)) (.tcons x (.tcons y .tnil))
+  .call (ps := [.f64, .f64]) (params := ["x", "y"]) (crSlowName nf) .cold
+    (hShellIR (kerIR nf)) (.tcons x (.tcons y .tnil))
 
 /-- The fast `rsqrt512` lookup on `r` in `v# 0`. -/
 def rsqrt512IR {Γ : List Ty} (r : Exp Γ .f64) : Exp Γ .f64 :=
-  .let_ (.bits64 r)
-    (.ofBits64 (.isub (.table rsqrt512Tab (.trunc (.and (.shr (v# 0) 44) (.word 511#64))))
+  .note (.rem "Table estimate of 1/(2 sqrt r), relative error 1/1000: 9 bits of r index it,") <|
+  .note (.rem "the exponent of r is halved and subtracted.") <|
+  .let_ "ur" (.bits64 r)
+    (.ofBits64 (.isub (.table "" rsqrt512Tab (.trunc (.and (.shr (v# 0) 44) (.word 511#64))))
       (.shl (.shr (v# 0) 53) 52)))
 
 /-- The fast-path `hypot_cr` IR on finite arguments. -/
 def crFastIR0 (nf : Bool) : Exp [.f64, .f64] .f64 :=
   -- [y, x]
   -- ax: [ax, y, x]
-  .let_ (.ofBits64 (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)))
+  .note (.rem "Fast correctly rounded hypot of finite x, y. X = max(|x|, |y|),") <|
+  .note (.rem "Y = min(|x|, |y|).") <|
+  .let_ "ax" (.ofBits64 (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)))
   -- ay: [ay, ax, y, x]
-  (.let_ (.ofBits64 (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)))
+  (.let_ "ay" (.ofBits64 (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)))
   -- c: [c, ay, ax, y, x]
-  (.let_ (.lt64 (v# 1) (v# 0))
+  (.let_ "c" (.lt64 (v# 1) (v# 0))
   -- X: [X, c, ay, ax, y, x]
-  (.let_ (.ite (v# 0) (v# 1) (v# 2))
+  (.let_ "X" (.ite (v# 0) (v# 1) (v# 2))
   -- Y: [Y, X, c, ay, ax, y, x]
-  (.let_ (.ite (v# 1) (v# 3) (v# 2))
-    (.ite (.lt64 (v# 1) (.f64 w2p400))
+  (.let_ "Y" (.ite (v# 1) (v# 3) (v# 2))
+    (.note (.rem "Outside X < 2^400 and Y > 2^-400 the full program runs (cold).") <|
+     .ite (.lt64 (v# 1) (.f64 w2p400))
       (.ite (.lt64 (.f64 w2m400) (v# 0))
         -- P: [P, Y, X, c, ay, ax, y, x]
-        (.let_ (.mul64 (v# 1) (v# 1))
+        (.note (.rem "r + e = X^2 + Y^2, r = RN(P + Q), with the errors of the squares in e.") <|
+         .let_ "P" (.mul64 (v# 1) (v# 1))
         -- Q: [Q, P, Y, X, c, ay, ax, y, x]
-        (.let_ (.mul64 (v# 1) (v# 1))
+        (.let_ "Q" (.mul64 (v# 1) (v# 1))
         -- r: [r, Q, P, Y, X, c, ay, ax, y, x]
-        (.let_ (.add64 (v# 1) (v# 0))
+        (.let_ "r" (.add64 (v# 1) (v# 0))
         -- th: [th, r, Q, P, Y, X, c, ay, ax, y, x]
-        (.let_ (.sqrt64 (v# 0))
+        (.note (.rem "th = sqrt(r), then the correction tl = (e - RN(th^2 - r))*y0 with") <|
+         .note (.rem "y0 ~ 1/(2 sqrt r).") <|
+         .let_ "th" (.sqrt64 (v# 0))
         -- e: [e, th, r, Q, P, Y, X, c, ay, ax, y, x]
-        (.let_ (.add64 (.sub64 (v# 2) (.sub64 (v# 1) (v# 3)))
+        (.let_ "e" (.add64 (.sub64 (v# 2) (.sub64 (v# 1) (v# 3)))
             (.add64 (sqErrIR nf (v# 5) (v# 3)) (sqErrIR nf (v# 4) (v# 2))))
         -- y0: [y0, e, th, r, Q, P, Y, X, c, ay, ax, y, x]
-        (.let_ (rsqrt512IR (v# 2))
+        (.let_ "y0" (rsqrt512IR (v# 2))
         -- tl: [tl, y0, e, th, r, Q, P, Y, X, c, ay, ax, y, x]
-        (.let_ (.mul64 (.sub64 (v# 1) (rhoIR nf (v# 2) (v# 3))) (v# 0))
+        (.let_ "tl" (.mul64 (.sub64 (v# 1) (rhoIR nf (v# 2) (v# 3))) (v# 0))
         -- eps: [eps, tl, y0, e, th, r, Q, P, Y, X, c, ay, ax, y, x]
-        (.let_ (.mul64 (v# 3) (.f64 wEpsF))
+        (.note (.rem "lo <= h <= hi with half width eps = th*2^-61. lo = hi: it is the rounded") <|
+         .note (.rem "result; else the full program (cold).") <|
+         .let_ "eps" (.mul64 (v# 3) (.f64 wEpsF))
         -- lo: [lo, eps, tl, y0, e, th, r, Q, P, Y, X, c, ay, ax, y, x]
-        (.let_ (.add64 (v# 4) (.sub64 (v# 1) (v# 0)))
+        (.let_ "lo" (.add64 (v# 4) (.sub64 (v# 1) (v# 0)))
         -- hi: [hi, lo, eps, tl, y0, e, th, r, Q, P, Y, X, c, ay, ax, y, x]
-        (.let_ (.add64 (v# 5) (.add64 (v# 2) (v# 1)))
+        (.let_ "hi" (.add64 (v# 5) (.add64 (v# 2) (v# 1)))
           (.ite (.lt64 (v# 1) (v# 0))
             (crSlowCall nf (v# 16) (v# 15))
             (v# 1))))))))))))
@@ -986,6 +997,8 @@ noncomputable def hypotCRFastQ (nf : Bool) (x y : Binary64) : Binary64 :=
 /-- The fast `hypot_cr` IR behind an integer finiteness test: the comparisons of `crFastIR0` only
 see finite values, so no flag is raised on a NaN. -/
 def crFastIR (nf : Bool) : Exp [.f64, .f64] .f64 :=
+  .note (.rem "Infinities and NaN, told by integer tests (no flag on a NaN), take the full") <|
+  .note (.rem "program.") <|
   .ite (.ult (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)) (.word 0x7ff0000000000000#64))
     (.ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word 0x7ff0000000000000#64))
       (crFastIR0 nf)
@@ -1019,17 +1032,17 @@ theorem crSlowCall_eval (nf : Bool) {Γ : List Ty} (x y : Exp Γ .f64) (ρ : Env
 
 /-- The inner kernel body of `crFastIR` in context `[Y, X, c, ay, ax, y, x]`. -/
 private def crFastBody (nf : Bool) : Exp [.f64, .f64, .bool, .f64, .f64, .f64, .f64] .f64 :=
-  .let_ (.mul64 (v# 1) (v# 1))
-  (.let_ (.mul64 (v# 1) (v# 1))
-  (.let_ (.add64 (v# 1) (v# 0))
-  (.let_ (.sqrt64 (v# 0))
-  (.let_ (.add64 (.sub64 (v# 2) (.sub64 (v# 1) (v# 3)))
+  .let_ "P" (.mul64 (v# 1) (v# 1))
+  (.let_ "Q" (.mul64 (v# 1) (v# 1))
+  (.let_ "r" (.add64 (v# 1) (v# 0))
+  (.let_ "th" (.sqrt64 (v# 0))
+  (.let_ "e" (.add64 (.sub64 (v# 2) (.sub64 (v# 1) (v# 3)))
       (.add64 (sqErrIR nf (v# 5) (v# 3)) (sqErrIR nf (v# 4) (v# 2))))
-  (.let_ (rsqrt512IR (v# 2))
-  (.let_ (.mul64 (.sub64 (v# 1) (rhoIR nf (v# 2) (v# 3))) (v# 0))
-  (.let_ (.mul64 (v# 3) (.f64 wEpsF))
-  (.let_ (.add64 (v# 4) (.sub64 (v# 1) (v# 0)))
-  (.let_ (.add64 (v# 5) (.add64 (v# 2) (v# 1)))
+  (.let_ "y0" (rsqrt512IR (v# 2))
+  (.let_ "tl" (.mul64 (.sub64 (v# 1) (rhoIR nf (v# 2) (v# 3))) (v# 0))
+  (.let_ "eps" (.mul64 (v# 3) (.f64 wEpsF))
+  (.let_ "lo" (.add64 (v# 4) (.sub64 (v# 1) (v# 0)))
+  (.let_ "hi" (.add64 (v# 5) (.add64 (v# 2) (v# 1)))
     (.ite (.lt64 (v# 1) (v# 0))
       (crSlowCall nf (v# 16) (v# 15))
       (v# 1)))))))))))

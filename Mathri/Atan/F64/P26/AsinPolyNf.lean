@@ -41,18 +41,19 @@ def pe (y : Binary64) : Binary64 :=
 
 /-- `P(w)`, on `[w]`. -/
 def peB : Exp [.f64] .f64 :=
-  .let_ (.mul64 (v# 0) (.f64 wD1))
-  (.let_ (.add64 (v# 0) (.f64 wD0))
-  (.let_ (.mul64 (v# 2) (.f64 wD3))
-  (.let_ (.add64 (v# 0) (.f64 wD2))
-  (.let_ (.mul64 (v# 4) (.f64 wD5))
-  (.let_ (.add64 (v# 0) (.f64 wD4))
-  (.let_ (.mul64 (v# 6) (v# 6))
-  (.let_ (.mul64 (v# 0) (v# 3))
-  (.let_ (.add64 (v# 0) (v# 6))
-  (.let_ (.mul64 (v# 2) (v# 2))
-  (.let_ (.mul64 (v# 0) (v# 4))
-  (.let_ (.add64 (v# 0) (v# 2))
+  .note (.rem "arcsin(z) = z + z^3*P(z^2): P(w) by Estrin's scheme, without FMA (q: the product of the multiply-add).") <|
+  .let_ "p0_0q" (.mul64 (v# 0) (.f64 wD1))
+  (.let_ "p0_0" (.add64 (v# 0) (.f64 wD0))
+  (.let_ "p0_1q" (.mul64 (v# 2) (.f64 wD3))
+  (.let_ "p0_1" (.add64 (v# 0) (.f64 wD2))
+  (.let_ "p0_2q" (.mul64 (v# 4) (.f64 wD5))
+  (.let_ "p0_2" (.add64 (v# 0) (.f64 wD4))
+  (.let_ "y2" (.mul64 (v# 6) (v# 6))
+  (.let_ "p1_0q" (.mul64 (v# 0) (v# 3))
+  (.let_ "p1_0" (.add64 (v# 0) (v# 6))
+  (.let_ "y4" (.mul64 (v# 2) (v# 2))
+  (.let_ "p2_0q" (.mul64 (v# 0) (v# 4))
+  (.let_ "p2_0" (.add64 (v# 0) (v# 2))
   (v# 0))))))))))))
 
 set_option maxRecDepth 20000 in

@@ -107,25 +107,32 @@ def x1KerM (m : Mode) (W : X1Words) (x : Binary32) : Binary64 :=
 /-- The table path, in the context `[z, …]`. -/
 def x1TabIR {Γ : List Ty} (W : X1Words) : Exp (.f64 :: Γ) .f64 :=
   -- t: [t, z, …]
-  .let_ (.mul64 (v# 0) (.f64 W.wIH)) <|
+  .note (.rem "\nTable path: split x*log2(10) = k/64 + r.") <|
+  .let_ "t" (.mul64 (v# 0) (.f64 W.wIH)) <|
   -- s: [s, t, z, …]
-  .let_ (.add64 (v# 0) (.f64 wSH)) <|
+  .note (.rem "Adding 1.5*2^46 rounds t to a multiple k/64 of 1/64; k is in the low bits of s.") <|
+  .let_ "s" (.add64 (v# 0) (.f64 wSH)) <|
   -- r: [r, s, t, z, …]
-  .let_ (.add64 (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH))) (.mul64 (v# 2) (.f64 W.wIL))) <|
+  .note (.rem "r = (t - k/64) + z*IL, with IH + IL about log2(10); z*IH is exact.") <|
+  .let_ "r" (.add64 (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH))) (.mul64 (v# 2) (.f64 W.wIL))) <|
   -- sb: [sb, r, s, t, z, …]
-  .let_ (.bits64 (v# 1)) <|
+  .let_ "sb" (.bits64 (v# 1)) <|
   -- te: [te, sb, r, …]
-  .let_ (.mul64 (.ofBits64 (.table W.TH (.trunc (v# 0))))
+  .note (.rem "te = 2^(k/64) from the table, exact.") <|
+  .let_ "te" (.mul64 (.ofBits64 (.table "" W.TH (.trunc (v# 0))))
       (.ofBits64 (.iadd (.shl (.shr (v# 0) 6) 52) (.word wBias)))) <|
   -- q: [q, te, sb, r, …]
-  .let_ (.mul64 (v# 2) (hornerIR (v# 2) W.Q)) <|
+  .note (.rem "2^r - 1 = q; the result is (te - 1) + te*(q + TL(k)), TL the low word.") <|
+  .let_ "q" (.mul64 (v# 2) (hornerIR (v# 2) W.Q)) <|
   .add64 (.sub64 (v# 1) (.f64 wOne64))
-    (.mul64 (v# 1) (.add64 (v# 0) (.ofBits64 (.table W.TL (.trunc (v# 2))))))
+    (.mul64 (v# 1) (.add64 (v# 0) (.ofBits64 (.table "" W.TL (.trunc (v# 2))))))
 
 /-- The kernel, in the context `[ux, x]`. -/
 def x1KerIR (W : X1Words) : Exp [.u32, .f32] .f64 :=
   -- z: [z, ux, x]
-  .let_ (.ext (v# 1)) <|
+  .note (.rem "Kernel for 10^x - 1 in binary64.") <|
+  .let_ "z" (.ext (v# 1)) <|
+  .note (.rem "|x| < 2^-6: z*LH + z*S(z), with LH + S(z) about (10^z - 1)/z.") <|
   .ite (.ult (.and (v# 1) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 wSmall)))
     (.add64 (.mul64 (v# 0) (.f64 W.wLH)) (.mul64 (v# 0) (hornerIR (v# 0) W.S))) (x1TabIR W)
 
@@ -155,13 +162,16 @@ def x1CRF (m : Mode) (W : X1Words) (X : List (Nat × Nat)) (x : Binary32) : Bina
 
 /-- The MathriIR of `mathri_exp10m1f_cr`. -/
 def x1CRIR (W : X1Words) (X : List (Nat × Nat)) (H : ExHash) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-  (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
+  .note (.rem "exp10m1f(x) = 10^x - 1, correctly rounded in every rounding mode.") <|
+  .let_ "ux" (.bits (v# 0))
+  (.note (.rem "Finite x: overflow from 128*log10(2) up; below -8 the result is -1 or next.") <|
+    .ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
     (.ite (.lt (v# 1) (.f32 wXHI))
       (.ite (.lt (v# 1) (.f32 wXLO)) (.rnd (.opq64 (.f64 wM1c)))
         (cpExcIR H X (.rnd (x1KerIR W))))
       (.rnd (.opq64 (.f64 wCPBig))))
-    (.ite (.eq (v# 0) (.word 0x7f800000#32))
+    (.note (.rem "\n+inf gives +inf, -inf gives -1, NaN gives NaN.") <|
+      .ite (.eq (v# 0) (.word 0x7f800000#32))
       (.ofBits (.word 0x7f800000#32))
       (.ite (.eq (v# 0) (.word 0xff800000#32)) (.ofBits (.word 0xbf800000#32))
         (.ofBits (.word 0x7fc00000#32)))))
@@ -178,6 +188,33 @@ theorem x1CRFn_runM (m : Mode) (W : X1Words) {X : List (Nat × Nat)} {H : ExHash
   simp only [Exp.evalM, Env.get, decide_eq_true_eq, cpExcIR_evalM m hok,
     x1KerIR_evalM m W _ x rfl]
   rfl
+
+/-- `x1CRIR` with `+∞` from the overflow threshold up in every mode. -/
+def x1DirIR (W : X1Words) (X : List (Nat × Nat)) (H : ExHash) : Exp [.f32] .f32 :=
+  .let_ "" (.bits (v# 0))
+  (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
+    (.ite (.lt (v# 1) (.f32 wXHI))
+      (.ite (.lt (v# 1) (.f32 wXLO)) (.rnd (.opq64 (.f64 wM1c)))
+        (cpExcIR H X (.rnd (x1KerIR W))))
+      (.flag .overflow (.f32 0x7f000000) (.ofBits (.word 0x7f800000#32))))
+    (.ite (.eq (v# 0) (.word 0x7f800000#32))
+      (.ofBits (.word 0x7f800000#32))
+      (.ite (.eq (v# 0) (.word 0xff800000#32)) (.ofBits (.word 0xbf800000#32))
+        (.ofBits (.word 0x7fc00000#32)))))
+
+def x1DirFn (W : X1Words) (X : List (Nat × Nat)) (H : ExHash) (name : String) : Fn1 :=
+  ⟨name, x1DirIR W X H⟩
+
+/-- `x1DirFn` in the mode `m`: the model of `mathri_exp10m1f_cr` but for its overflow. -/
+theorem x1DirFn_runM (m : Mode) (W : X1Words) {X : List (Nat × Nat)} {H : ExHash}
+    (hok : cpHashOK H X = true) (name : String) (x : Binary32) :
+    (x1DirFn W X H name).runM m x =
+      if (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat < (0x7f800000#32).toNat ∧
+          ¬ x < (ExecFloat.Binary.ofNatBits wXHI : Binary32)
+      then ExecFloat.Binary.ofNatBits 0x7f800000 else x1CRF m W X x := by
+  unfold x1DirFn Fn1.runM x1DirIR x1CRF
+  simp only [Exp.evalM, Env.get, decide_eq_true_eq, cpExcIR_evalM m hok, x1KerIR_evalM m W _ x rfl]
+  split_ifs <;> first | rfl | (exfalso; tauto)
 
 /-! ## `mathri_exp10m1f_p0` -/
 
@@ -197,13 +234,16 @@ def x1P0F (m : Mode) (W : X1Words) (x : Binary32) : Binary32 :=
 
 /-- The MathriIR of `mathri_exp10m1f_p0`. -/
 def x1P0IR (W : X1Words) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-  (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
+  .note (.rem "Faithful exp10m1f(x) = 10^x - 1, with no exception list.") <|
+  .let_ "ux" (.bits (v# 0))
+  (.note (.rem "Finite x: +inf from 128*log10(2) up, -1 below -8, else the kernel.") <|
+    .ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
     (.ite (.lt (v# 1) (.f32 wXHI))
       (.ite (.lt (v# 1) (.f32 wXLO)) (.ofBits (.word 0xbf800000#32))
         (F32.rndBIR (x1KerIR W)))
       (.flag .overflow (.f32 0x7f000000) (.ofBits (.word 0x7f800000#32))))
-    (.ite (.eq (v# 0) (.word 0x7f800000#32))
+    (.note (.rem "\n+inf gives +inf, -inf gives -1, NaN gives NaN.") <|
+      .ite (.eq (v# 0) (.word 0x7f800000#32))
       (.ofBits (.word 0x7f800000#32))
       (.ite (.eq (v# 0) (.word 0xff800000#32)) (.ofBits (.word 0xbf800000#32))
         (.ofBits (.word 0x7fc00000#32)))))

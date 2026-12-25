@@ -1,5 +1,5 @@
 /-
-The FMA-free `mathri_rsqrt_cr` as a program within one ulp of `1/√x` in every rounding mode (`any`): what the
+The integer program of `mathri_rsqrt_cr` as one within one ulp of `1/√x` in every rounding mode (`any`): what the
 `_pN` tiers of `rsqrt` run outside round-to-nearest (`Mathri.AltMode64`), on every finite input
 (`finBound`, the word of `+∞`).
 -/
@@ -65,7 +65,7 @@ theorem isRound_close (m : Mode) {v : ℝ} {y : Binary64} (h : IsRound m v y)
   obtain ⟨hf, hy, -⟩ := h
   exact ⟨hf, by rw [hy]; exact roundAt_err_ulp m v⟩
 
-/-- **The FMA-free `mathri_rsqrt_cr` is within one ulp of `1/√x` in every mode.** -/
+/-- **The integer program is within one ulp of `1/√x` in every mode.** -/
 theorem any (m : Mode) : RsqrtSpec64 (Mathri.Rsqrt.F64.fn.runM m) 0 := by
   obtain ⟨h1, h2⟩ := Mathri.Rsqrt.F64.fn_spec m
   refine ⟨fun x hx hpos => ?_, h2⟩

@@ -46,10 +46,11 @@ the hash `H`. -/
 def cpTailIR {Γ : List Ty} (H : ExHash) (E : List (Nat × Nat)) (k : Exp (.u32 :: Γ) .f64) :
     Exp (.u32 :: Γ) (.tup [.f32, .f32]) :=
   match E with
-  | [] => .let_ k tailIR
+  | [] => .let_ "v" k tailIR
   | _ :: _ =>
-    .ite (.eq (.table (cpKeys H E) (cpSlotIR H)) (v# 0))
-      (.let_ (.ofBits64 (.table (cpVals H E) (cpSlotIR H))) tailIR) (.let_ k tailIR)
+    .note (.rem "Hard input: ends from its listed double; else from the kernel.") <|
+    .ite (.eq (.table "" (cpKeys H E) (cpSlotIR H)) (v# 0))
+      (.let_ "z" (.ofBits64 (.table "" (cpVals H E) (cpSlotIR H))) tailIR) (.let_ "v" k tailIR)
 
 theorem cpTailIR_evalM (m : Mode) {Γ : List Ty} {H : ExHash} {E : List (Nat × Nat)}
     (hok : cpHashOK H E = true) (k : Exp (.u32 :: Γ) .f64) (ux : BitVec 32) (ρ : Env Γ) :

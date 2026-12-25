@@ -65,7 +65,7 @@ theorem LV.dropDiv {vs : List (BitVec 64)} {l : List ℕ} {n v : ℕ} (h : LV vs
 
 /-- `x + y` modulo `2^256`. -/
 def gSAdd (c : ℕ × ℕ × ℕ) (x y : List ℕ) : Gen (List ℕ) := do
-  let t ← gAdd c x y
+  let t ⇐ gAdd c x y
   return t.take 8
 
 theorem gSAdd_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {x y : List ℕ} {a b : ℤ} (h : |a + b| < 2 ^ 255) :
@@ -80,7 +80,7 @@ theorem gSAdd_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {x y : List ℕ} 
 
 /-- `x - y` modulo `2^256`. -/
 def gSSub (c : ℕ × ℕ × ℕ) (x y : List ℕ) : Gen (List ℕ) := do
-  let t ← subLimbs c.1 c.2.1 x y
+  let t ⇐ subLimbs c.1 c.2.1 x y
   return t.take 8
 
 theorem gSubL_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {x y : List ℕ} {n vx vy : ℕ} :
@@ -122,7 +122,7 @@ theorem gNeg_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {x : List ℕ} {a 
 
 /-- `-x` when the word `s` is `1`, `x` when it is `0`. -/
 def gCneg (c : ℕ × ℕ × ℕ) (s : ℕ) (x : List ℕ) : Gen (List ℕ) := do
-  let n ← gNeg c x
+  let n ⇐ gNeg c x
   selLimbs s n x
 
 theorem gCneg_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {s : ℕ} {b : Bool} {x : List ℕ} {a : ℤ} :
@@ -164,8 +164,8 @@ theorem gSign_spec (ρ₀ : Env Γ₀) {x : List ℕ} {a : ℤ} :
 
 /-- The sign and the magnitude. -/
 def gAbs (c : ℕ × ℕ × ℕ) (x : List ℕ) : Gen (ℕ × List ℕ) := do
-  let s ← gSign x
-  let m ← gCneg c s x
+  let s ⇐ gSign x
+  let m ⇐ gCneg c s x
   return (s, m)
 
 theorem gAbs_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {x : List ℕ} {a : ℤ} :
@@ -197,9 +197,9 @@ theorem gCneg_mag_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {s : ℕ} {b 
 
 /-- `⌊az·|H|/2^192⌋` with the sign of `sz` xor that of `H`. -/
 def gFmul (c : ℕ × ℕ × ℕ) (sz : ℕ) (az H : List ℕ) : Gen (List ℕ) := do
-  let h ← gAbs c H
-  let P ← gMulShr c az h.2 6 0 8
-  let t ← Gen.emit (.xor sz h.1)
+  let h ⇐ gAbs c H
+  let P ⇐ gMulShr c az h.2 6 0 8
+  let t ⇐ Gen.emit (.xor sz h.1)
   gCneg c t P
 
 theorem fmul_sign (z H : ℤ) : fmul z H =
@@ -258,6 +258,104 @@ theorem gFmul_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {sz : ℕ} {az H 
       (n := z.natAbs * h.natAbs / 2 ^ 192) hq)
     (fun vs hv => ⟨hc.mono (by ext_tac), ht.mono hv, hP.mono (by ext_tac)⟩)
     fun o vs _ ho => ho.eq (fmul_sign z h).symm
+
+/-! ## Calls
+
+The product and Horner's step are C functions of their own: the accurate path runs about a hundred
+of them, and inlined they were most of its C. -/
+
+/-- The result of a call in limbs, from the callee's. -/
+theorem callLV_spec (ρ₀ : Env Γ₀) {name : String} {hint : Inline} {n m v : ℕ} {g : Gen (List ℕ)}
+    {args : List ℕ} {P : List (BitVec 64) → Prop}
+    (hg : Spec (Γ₀ := []) .nil g P (fun r vs => LV vs r m v)) (hn : args.length = n) :
+    Spec ρ₀ (Gen.call name hint n g args)
+      (fun vs => (∀ a ∈ args, a < vs.length) ∧ P (args.map (vs.getD · 0)))
+      (fun r vs => LV vs r m v) := by
+  refine (Spec.call (ρ₀ := ρ₀) (name := name) (hint := hint) hg hn).conseq (fun _ h => h)
+    fun r vs h => ?_
+  obtain ⟨cw, _, ⟨hq1, hq2, hq3⟩, hrl, hrk⟩ := h
+  exact ⟨Limbs.reidx (by rw [hrl]) hq1 hrk, by rw [hrl, hq2],
+    by rw [lval_reidx (by rw [hrl]) (fun k hk => (hrk k hk).2), hq3]⟩
+
+/-- Limbs among the arguments of a call. -/
+theorem LV.args {vs : List (BitVec 64)} {a l : List ℕ} {s k v : ℕ} (h : LV vs l k v)
+    (hs : s + k ≤ a.length) (e : (a.drop s).take k = l) :
+    LV (a.map (vs.getD · 0)) (List.range' s k) k v :=
+  ⟨limbs_args hs (by rw [e]; exact h.1), by simp, by rw [lval_args hs, e, h.2.2]⟩
+
+/-- `a + z·H/2^192` as the C function `lg_hstep`, `z` by its sign `sz` and magnitude `az`. -/
+def gHStepC (sz : ℕ) (az H a : List ℕ) : Gen (List ℕ) :=
+  Gen.call "lg_hstep" .cold 25
+    (do
+      let c ⇐ gCst
+      let P ⇐ gFmul c 0 (List.range' 1 8) (List.range' 9 8)
+      gSAdd c (List.range' 17 8) P) ([sz] ++ az ++ H ++ a)
+
+theorem gHStepC_spec (ρ₀ : Env Γ₀) {sz : ℕ} {az Hl al : List ℕ} {z h a : ℤ}
+    (hb : z.natAbs * h.natAbs < 2 ^ 447) (hs : |a + fmul z h| < 2 ^ 255) :
+    Spec ρ₀ (gHStepC sz az Hl al)
+      (fun vs => Has vs sz (ow (if decide (z < 0) then 1 else 0)) ∧ LV vs az 8 z.natAbs ∧
+        SV vs Hl h ∧ SV vs al a)
+      (fun o vs => SV vs o (a + fmul z h)) := by
+  have hbody : Spec (Γ₀ := []) .nil (do
+      let c ← gCst
+      let P ← gFmul c 0 (List.range' 1 8) (List.range' 9 8)
+      gSAdd c (List.range' 17 8) P)
+      (fun vs => Has vs 0 (ow (if decide (z < 0) then 1 else 0)) ∧
+        LV vs (List.range' 1 8) 8 z.natAbs ∧ SV vs (List.range' 9 8) h ∧
+        SV vs (List.range' 17 8) a)
+      (fun o vs => LV vs o 8 (w256 (a + fmul z h))) := by
+    refine Spec.start fun vs0 ⟨h0, h1, h2, h3⟩ => ?_
+    refine Spec.gen_step (gCst_spec (Γ₀ := []) .nil) (fun _ _ => trivial) fun c vs1 e1 hc => ?_
+    refine Spec.gen_step (gFmul_spec (Γ₀ := []) .nil (c := c) (sz := 0) (z := z) hb)
+      (fun vs hx => ⟨hc.mono hx, h0.mono (by ext_tac), h1.mono (by ext_tac), h2.mono (by ext_tac)⟩)
+      fun P vs2 e2 hP => ?_
+    exact Spec.last (gSAdd_spec (Γ₀ := []) .nil (c := c) hs)
+      (fun vs hx => ⟨hc.mono (by ext_tac), h3.mono (by ext_tac), hP.mono hx⟩) fun _ _ _ h => h.1
+  unfold gHStepC
+  refine Spec.intro fun vs0 ⟨h0, h1, h2, h3⟩ => ?_
+  have l1 := h1.2.1
+  have l2 := h2.1.2.1
+  have l3 := h3.1.2.1
+  have hl : ([sz] ++ az ++ Hl ++ al).length = 25 := by simp [l1, l2, l3]
+  have t1 : (([sz] ++ az ++ Hl ++ al).drop 1).take 8 = az := by
+    simp [l1]
+  have t2 : (([sz] ++ az ++ Hl ++ al).drop 9).take 8 = Hl := by
+    rw [show [sz] ++ az ++ Hl ++ al = ([sz] ++ az) ++ (Hl ++ al) by simp,
+      show 9 = ([sz] ++ az).length by simp [l1], List.drop_left,
+      List.take_append_of_le_length (by omega), List.take_of_length_le (by omega)]
+  have t3 : (([sz] ++ az ++ Hl ++ al).drop 17).take 8 = al := by
+    rw [show 17 = ([sz] ++ az ++ Hl).length by simp [l1, l2], List.drop_left,
+      List.take_of_length_le (by omega)]
+  refine (callLV_spec ρ₀ (name := "lg_hstep") (hint := .cold) hbody hl).conseq
+    (fun vs h => ?_) (fun _ _ h => ⟨h, hs⟩)
+  subst h
+  refine ⟨fun ix hix => ?_, ⟨by simp, by simpa using h0.2⟩, LV.args h1 (by omega) t1,
+    ⟨LV.args h2.1 (by omega) t2, h2.2⟩, ⟨LV.args h3.1 (by omega) t3, h3.2⟩⟩
+  simp only [List.mem_append, List.mem_singleton] at hix
+  rcases hix with ((h | h) | h) | h
+  · rw [h]; exact h0.1
+  · exact (h1.1 ix h).1
+  · exact (h2.1.1 ix h).1
+  · exact (h3.1.1 ix h).1
+
+/-- `gFmul` by the C function `lg_hstep`. -/
+def gFmulC (c : ℕ × ℕ × ℕ) (sz : ℕ) (az H : List ℕ) : Gen (List ℕ) :=
+  gHStepC sz az H (List.replicate 8 c.2.2)
+
+theorem gFmulC_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {sz : ℕ} {az H : List ℕ} {z h : ℤ}
+    (hb : z.natAbs * h.natAbs < 2 ^ 447) :
+    Spec ρ₀ (gFmulC c sz az H)
+      (fun vs => Cst vs c ∧ Has vs sz (ow (if decide (z < 0) then 1 else 0)) ∧ LV vs az 8 z.natAbs ∧
+        SV vs H h)
+      (fun o vs => SV vs o (fmul z h)) := by
+  have hq : |(0 : ℤ) + fmul z h| < 2 ^ 255 := by
+    have : z.natAbs * h.natAbs / 2 ^ 192 < 2 ^ 255 := by
+      rw [Nat.div_lt_iff_lt_mul (by positivity), ← Nat.pow_add]; exact hb
+    rw [zero_add, fmul_sign, Int.abs_eq_natAbs]
+    split_ifs <;> simp only [Int.natAbs_neg, Int.natAbs_natCast] <;> exact_mod_cast this
+  exact (gHStepC_spec ρ₀ (a := 0) hb hq).conseq
+    (fun vs ⟨hc, h1, h2, h3⟩ => ⟨h1, h2, h3, SV.zero hc.2.2⟩) fun _ _ h => h.eq (zero_add _)
 
 /-! ## Horner's scheme -/
 
@@ -341,12 +439,11 @@ theorem coefTab_val (rows : List (List ℤ)) {K N i k : ℕ} (hi : i < rows.leng
 `z` given by its sign `sz` and magnitude `az`. -/
 def gFhor (c : ℕ × ℕ × ℕ) (ws : List (BitVec 64)) (base sz : ℕ) (az : List ℕ) :
     ℕ → ℕ → Gen (List ℕ)
-  | o, 0 => tabLimbs ws base o 8
+  | o, 0 => tabLimbs "" ws base o 8
   | o, m + 1 => do
       let H ← gFhor c ws base sz az (o + 8) m
-      let P ← gFmul c sz az H
-      let a ← tabLimbs ws base o 8
-      gSAdd c a P
+      let a ← tabLimbs "" ws base o 8
+      gHStepC sz az H a
 
 theorem gFhor_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {ws : List (BitVec 64)}
     (hws : ∀ w ∈ ws, w.toNat < 2 ^ 32) (hlen : ws.length ≤ 2 ^ 32) {base sz : ℕ} {B : BitVec 64}
@@ -392,16 +489,13 @@ theorem gFhor_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {ws : List (BitVe
       refine Spec.start fun vs0 ⟨hc, hB, hs, haz⟩ => ?_
       refine Spec.gen_step (gFhor_spec ρ₀ hws hlen hz A' m (o + 8) hA' (by omega) hv' hm')
         (fun vs hx => ⟨hc.mono hx, hB.mono hx, hs.mono hx, haz.mono hx⟩) fun H vs1 e1 hH1 => ?_
-      refine Spec.gen_step (gFmul_spec ρ₀ (c := c) (sz := sz) (az := az) (H := H) (z := z) hprod)
-        (fun vs hx => ⟨hc.mono (by ext_tac), hs.mono (by ext_tac), haz.mono (by ext_tac), hH1.mono
-            hx⟩)
-        fun P vs2 e2 hP1 => ?_
       refine Spec.gen_step (tabLimbs_spec ρ₀ hws o 8 (by omega) hlen)
           (fun vs hx => hB.mono (by ext_tac))
-        fun t vs3 e3 ⟨t1, t2, t3⟩ => ?_
-      have ht : SV vs3 t a := ⟨⟨t1, t2, by rw [t3, h0]⟩, ha⟩
-      refine Spec.last (gSAdd_spec ρ₀ (c := c) hsum)
-        (fun vs hx => ⟨hc.mono (by ext_tac), ht.mono hx, hP1.mono (by ext_tac)⟩)
+        fun t vs2 e2 ⟨t1, t2, t3⟩ => ?_
+      have ht : SV vs2 t a := ⟨⟨t1, t2, by rw [t3, h0]⟩, ha⟩
+      refine Spec.last (gHStepC_spec ρ₀ (sz := sz) (az := az) (Hl := H) (z := z) hprod hsum)
+        (fun vs hx => ⟨hs.mono (by ext_tac), haz.mono (by ext_tac), hH1.mono (by ext_tac),
+          ht.mono hx⟩)
         fun S vs _ hS => hS.eq ?_
       rw [e]; rfl
 

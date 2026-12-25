@@ -129,13 +129,16 @@ private theorem lnP0N {h l : Binary64} {y K Lr : ℝ} (hLr0 : 0 ≤ Lr) (hLr : L
 
 /-- The main path. -/
 def lnnMainIR (W : L64Words) : Exp [.u64, .f64] .f64 :=
-  .let_ (.ite (.ult (v# 0) (.word wMinN)) (.f64 w1076) (.f64 w1024))
-  (.let_ (.ite (.ult (v# 1) (.word wMinN)) (.mul64 (v# 2)
+  .note (.rem "A subnormal x is scaled by 2^52 (exact), and a adjusted to match.") <|
+  .let_ "a" (.ite (.ult (v# 0) (.word wMinN)) (.f64 w1076) (.f64 w1024))
+  (.let_ "xp" (.ite (.ult (v# 1) (.word wMinN)) (.mul64 (v# 2)
       (.f64 w2p52)) (v# 2))
   -- [x', a, ux, x]
-  (.unpack (l64nKerIR W)
+  (.unpack (names := ["h", "l"]) (l64nKerIR W)
   -- [l, h, x', a, ux, x]
-  (.let_ (hiIR (v# 1) 27)
+  (.note (.rem "\nFaithfully rounded ln x = (h + l) * ln 2 without FMA: h1*LHa is exact for the") <|
+   .note (.rem "head h1 of h, the other products are small") <|
+   .let_ "h1" (hiIR (v# 1) 27)
   -- [h1, l, h, x', a, ux, x]
   (.add64 (.mul64 (v# 0) (.f64 wLnHa))
     (.add64 (.mul64 (v# 1) (.f64 wLnH))

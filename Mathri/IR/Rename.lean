@@ -61,12 +61,12 @@ def Exp.rename : {Γ Δ : List Ty} → {t : Ty} → Ren Γ Δ → Exp Γ t → E
   | _, _, _, r, .expect c v => .expect (c.rename r) v
   | _, _, _, r, .zext a => .zext (a.rename r)
   | _, _, _, r, .trunc a => .trunc (a.rename r)
-  | _, _, _, r, .table ws i => .table ws (i.rename r)
+  | _, _, _, r, .table nm ws i => .table nm ws (i.rename r)
   | _, _, _, r, .cvt a => .cvt (a.rename r)
   | _, _, _, r, .lt a b => .lt (a.rename r) (b.rename r)
   | _, _, _, r, .lt64 a b => .lt64 (a.rename r) (b.rename r)
   | _, _, _, r, .ite c a b => .ite (c.rename r) (a.rename r) (b.rename r)
-  | _, _, _, r, .let_ e body => .let_ (e.rename r) (body.rename r.ext)
+  | _, _, _, r, .let_ nm e body => .let_ nm (e.rename r) (body.rename r.ext)
   | _, _, _, _, .f64 w => .f64 w
   | _, _, _, r, .add64 a b => .add64 (a.rename r) (b.rename r)
   | _, _, _, r, .sub64 a b => .sub64 (a.rename r) (b.rename r)
@@ -84,8 +84,10 @@ def Exp.rename : {Γ Δ : List Ty} → {t : Ty} → Ren Γ Δ → Exp Γ t → E
   | _, _, _, r, .opq64 a => .opq64 (a.rename r)
   | _, _, _, _, .tnil => .tnil
   | _, _, _, r, .tcons a b => .tcons (a.rename r) (b.rename r)
-  | _, _, _, r, @Exp.unpack _ ts _ e body => .unpack (e.rename r) (body.rename (r.extL ts))
-  | _, _, _, r, .call name hint body args => .call name hint body (args.rename r)
+  | _, _, _, r, @Exp.unpack _ ts _ e body nms => .unpack (e.rename r) (body.rename (r.extL ts)) nms
+  | _, _, _, r, .call name hint body args nms => .call name hint body (args.rename r) nms
+  | _, _, _, r, .prim p args => .prim p (args.rename r)
+  | _, _, _, r, .note n e => .note n (e.rename r)
   | _, _, _, r, .fail args => .fail (args.rename r)
   | _, _, _, r, .flag k a e => .flag k (a.rename r) (e.rename r)
 
@@ -116,17 +118,17 @@ theorem Exp.rename_evalP (pool : Nat → Binary32) {Γ : List Ty} {t : Ty} (e : 
       (e.rename r).evalP pool σ = e.evalP pool ρ := by
   induction e with
   | var i => intro _ r ρ σ h; exact h i
-  | let_ e body ihe ihb =>
+  | let_ _ e body ihe ihb =>
     intro _ r ρ σ h
     dsimp only [Exp.rename, Exp.evalP]
     rw [ihe r ρ σ h]
     exact ihb _ _ _ (Ren.Agree.ext h _)
-  | unpack e body ihe ihb =>
+  | unpack e body _ ihe ihb =>
     intro _ r ρ σ h
     dsimp only [Exp.rename, Exp.evalP]
     rw [ihe r ρ σ h]
     exact ihb _ _ _ (Ren.Agree.extL h _ _)
-  | call name hint body args _ iha =>
+  | call name hint body args _ _ iha =>
     intro _ r ρ σ h
     dsimp only [Exp.rename, Exp.evalP]
     rw [iha r ρ σ h]
@@ -153,9 +155,9 @@ theorem Exp.rename_evalP (pool : Nat → Binary32) {Γ : List Ty} {t : Ty} (e : 
     dsimp only [Exp.rename, Exp.evalP]
     rw [iha r ρ σ h, ihb r ρ σ h]
   | neg a iha | abs a iha | bits a iha | ofBits a iha | shl a _ iha | shr a _ iha | zext a iha
-  | trunc a iha | table _ a iha | cvt a iha | ext a iha | rnd a iha | bits64 a iha
+  | trunc a iha | table _ _ a iha | cvt a iha | ext a iha | rnd a iha | bits64 a iha
   | ofBits64 a iha | cvt64 a iha | neg64 a iha | sqrt a iha | sqrt64 a iha | opq64 a iha
-  | expect a _ iha =>
+  | expect a _ iha | prim _ a iha | note _ a iha =>
     intro _ r ρ σ h
     dsimp only [Exp.rename, Exp.evalP]
     rw [iha r ρ σ h]

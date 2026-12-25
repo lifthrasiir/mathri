@@ -91,34 +91,39 @@ def lq32F (P : LQ32Words) (slow : Binary32 → Binary32) (x : Binary32) : Binary
 /-- The fast path, on `x` on top of the context. -/
 def lq32FastIR (P : LQ32Words) {Γ : List Ty} : Exp (.f32 :: Γ) .f32 :=
   -- ix: [x]
-  .let_ (.bits (v# 0))
+  .note (.rem "log(x) in binary32: x = 2^k * z with z in")
+    <| .note (.rem "[0.70, 1.40), k = kk - 128, j = table index.")
+  <| .let_ "ix" (.bits (v# 0))
   -- u: [ix, x]
-  (.let_ (.iadd (v# 0) (.word wAdd32))
+  (.let_ "u" (.iadd (v# 0) (.word wAdd32))
   -- kk: [u, ix, x]
-  (.let_ (.shr (v# 0) 23)
+  (.let_ "kk" (.shr (v# 0) 23)
   -- iw: [kk, u, ix, x]
-  (.let_ (.shr (v# 1) 16)
+  (.let_ "iw" (.shr (v# 1) 16)
   -- z: [iw, kk, u, ix, x]
-  (.let_ (.ofBits (.iadd (.isub (v# 3) (.shl (v# 1) 23))
+  (.let_ "z" (.ofBits (.iadd (.isub (v# 3) (.shl (v# 1) 23))
     (.word 0x40000000#32)))
   -- w: [z, iw, kk, u, ix, x]
-  (.let_ (.fma (v# 0) (.ofBits (.table P.R (v# 1))) (.f32 wMOne32))
+  (.note (.rem "\nw = z * R[j] - 1, by FMA.")
+  <| .let_ "w" (.fma (v# 0) (.ofBits (.table "" P.R (v# 1))) (.f32 wMOne32))
   -- kf: [w, z, iw, kk, u, ix, x]
-  (.let_ (.sub (.cvt (.zext (v# 3))) (.f32 w128f))
+  (.let_ "kf" (.sub (.cvt (.zext (v# 3))) (.f32 w128f))
   -- s: [kf, w, z, iw, kk, u, ix, x]
-  (.let_ (.fma (v# 0) (.f32 P.wCH) (.ofBits (.table P.Lh (v# 3))))
+  (.note (.rem "s = k * CH + Lh[j] is exact; lo = k * CL + Ll[j] is the low part.")
+  <| .let_ "s" (.fma (v# 0) (.f32 P.wCH) (.ofBits (.table "" P.Lh (v# 3))))
   -- lo: [s, kf, w, z, iw, kk, u, ix, x]
-  (.let_ (.fma (v# 1) (.f32 P.wCL)
-    (.ofBits (.table P.Ll (v# 4))))
+  (.let_ "lo" (.fma (v# 1) (.f32 P.wCL)
+    (.ofBits (.table "" P.Ll (v# 4))))
   -- w2: [lo, s, kf, w, z, iw, kk, u, ix, x]
-  (.let_ (.mul (v# 3) (v# 3))
+  (.note (.rem "\nResult: s + (w * C0 + w^2 * (C1 + C2 * w + C3 * w^2) + lo).")
+  <| .let_ "w2" (.mul (v# 3) (v# 3))
   -- q: [w2, lo, s, kf, w, z, iw, kk, u, ix, x]
-  (.let_ (.fma (v# 4)
+  (.let_ "q" (.fma (v# 4)
     (.fma (v# 4) (.f32 P.c3) (.f32 P.c2)) (.f32 P.c1))
   -- m: [q, w2, lo, s, kf, w, z, iw, kk, u, ix, x]
-  (.let_ (.fma (v# 1) (v# 0) (v# 2))
+  (.let_ "m" (.fma (v# 1) (v# 0) (v# 2))
   -- t: [m, q, w2, lo, s, kf, w, z, iw, kk, u, ix, x]
-  (.let_ (.fma (v# 6) (.f32 P.c0) (v# 0))
+  (.let_ "t" (.fma (v# 6) (.f32 P.c0) (v# 0))
   -- [t, m, q, w2, lo, s, kf, w, z, iw, kk, u, ix, x]
   (.add (v# 5) (v# 0))))))))))))))
 
@@ -129,7 +134,8 @@ private theorem lq32FastIR_eval (P : LQ32Words) {Γ : List Ty} (x : Binary32) (�
 
 /-- The whole program, around the program `slow` of the other inputs. -/
 def lq32IR (P : LQ32Words) (slow : Exp [.f32] .f32) : Exp [.f32] .f32 :=
-  .ite (.ult (.isub (.bits (v# 0)) (.word wMinN32)) (.word wNormW32)) (lq32FastIR P) slow
+  .note (.rem "Fast path for positive normal x; the other inputs go to the faithful function.")
+  <| .ite (.ult (.isub (.bits (v# 0)) (.word wMinN32)) (.word wNormW32)) (lq32FastIR P) slow
 
 /-- The function an instance names. -/
 def lq32Fn (P : LQ32Words) (slow : Exp [.f32] .f32) (name : String) : Fn1 := ⟨name, lq32IR P slow⟩

@@ -5,7 +5,7 @@
 #include "../inline/gam64_ddadd.h"
 
 #if MATHRI_FMA
-MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD struct mathri_gam64_lg_big_r mathri_gam64_lg_big(double p0, double p1, double p2) {
+MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD struct mathri_gam64_lg_big_r mathri_gam64_lg_big(double x, double lh, double ll) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[5] MATHRI_POOL_ALIGN(5 * sizeof(double)) = {0x1p-520, -0x1p-521, 0x1.d67f1c864beb5p-1, -0x1.65b5a1b7ff5dfp-55, 0x1p520};
   const double *k_f64 = k_f64_tab;
@@ -15,10 +15,20 @@ MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD struct mathri_gam64_lg_big_r mathri_ga
   const double kd2 = k_f64[2];
   const double kd3 = k_f64[3];
   const double kd4 = k_f64[4];
-  const struct mathri_gam64_ddaddd_r v0 = mathri_gam64_ddaddd(p1, p2, -0x1p0);
-  const struct mathri_gam64_ddmuld_r v1 = mathri_gam64_ddmuld(v0.r0, v0.r1, p0 * kd0);
-  const struct mathri_gam64_ddadd_r v2 = mathri_gam64_ddadd(v1.r0, v1.r1, p1 * kd1, p2 * kd1);
-  const struct mathri_gam64_ddadd_r v3 = mathri_gam64_ddadd(v2.r0, v2.r1, kd2 * kd0, kd3 * kd0);
-  return (struct mathri_gam64_lg_big_r){ v3.r0 * kd4, v3.r1 * kd4 };
+  // Huge x >= 2^52: x (log x - 1) - log(x)/2 + log(2 pi)/2, in units of 2^520 so that
+  // nothing overflows.
+  const struct mathri_gam64_ddaddd_r res = mathri_gam64_ddaddd(lh, ll, -0x1p0);
+  const double mh = res.r0;
+  const double ml = res.r1;
+  const struct mathri_gam64_ddmuld_r res_1 = mathri_gam64_ddmuld(mh, ml, x * kd0);
+  const double ah = res_1.r0;
+  const double al = res_1.r1;
+  const struct mathri_gam64_ddadd_r res_2 = mathri_gam64_ddadd(ah, al, lh * kd1, ll * kd1);
+  const double bh = res_2.r0;
+  const double bl = res_2.r1;
+  const struct mathri_gam64_ddadd_r res_3 = mathri_gam64_ddadd(bh, bl, kd2 * kd0, kd3 * kd0);
+  const double ch = res_3.r0;
+  const double cl = res_3.r1;
+  return (struct mathri_gam64_lg_big_r){ ch * kd4, cl * kd4 };
 }
 #endif

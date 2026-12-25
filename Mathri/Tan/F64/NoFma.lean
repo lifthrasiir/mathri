@@ -184,20 +184,30 @@ private theorem nfTanG_spec {ker : BitVec 32 → Binary64 → Binary64 → Binar
     q + t2 / (ch + cl) -/
 def nfTanKerIR (ws : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
   -- [sl, sh, rl, rh, i]
-  .unpack (.call (ps := [.u32, .f64, .f64]) "sin_nf_pair" .hot (nfCRKPIR ws (Γ := []))
+  .note (.rem "Faithful tan without FMA: q = sh/ch from the sine and cosine pairs, corrected by") <|
+  .note (.rem "the") <|
+  .note (.rem "residual sh - q*ch, computed exactly from split halves. The cosine is the pair") <|
+  .note (.rem "at index i + 64.") <|
+  .unpack (names := ["sh", "sl"])
+    (.call (ps := [.u32, .f64, .f64]) (params := ["i", "rh", "rl"]) "sin_nf_pair" .hot
+      (nfCRKPIR ws (Γ := []))
     (.tcons (v# 2) (.tcons (v# 1) (.tcons (v# 0) .tnil))))
   -- [cl, ch, sl, sh, rl, rh, i]
-  (.unpack (Γ := .f64 :: .f64 :: .f64 :: .f64 :: .u32 :: Γ)
-    (.call (ps := [.u32, .f64, .f64]) "sin_nf_pair" .hot (nfCRKPIR ws (Γ := []))
+  (.unpack (names := ["ch", "cl"]) (Γ := .f64 :: .f64 :: .f64 :: .f64 :: .u32 :: Γ)
+    (.call (ps := [.u32, .f64, .f64]) (params := ["i", "rh", "rl"]) "sin_nf_pair" .hot
+      (nfCRKPIR ws (Γ := []))
       (.tcons (.iadd (v# 4) (.word 64#32))
         (.tcons (v# 3) (.tcons (v# 2) .tnil))))
-    (.let_ (.div64 (v# 3) (v# 1))
-    (.let_ (.ofBits64 (.shl (.shr (.bits64 (v# 2)) 27) 27))
-    (.let_ (.ofBits64 (.shl (.shr (.bits64 (v# 1)) 26) 26))
-    (.let_ (.mul64 (v# 1) (v# 0))
-    (.let_ (.add64 (.mul64 (v# 2) (.sub64 (v# 3) (v# 1))) (.mul64 (.sub64 (v# 5) (v# 2)) (v# 3)))
-    (.let_ (.sub64 (.sub64 (v# 8) (v# 1)) (v# 0))
-    (.let_ (.sub64 (.add64 (v# 0) (v# 8)) (.mul64 (v# 5) (v# 6)))
+    (.note (.rem "q = sh/ch; chh and qh keep the high bits of ch and q, so p = chh*qh is exact.") <|
+    .let_ "q" (.div64 (v# 3) (v# 1))
+    (.let_ "chh" (.ofBits64 (.shl (.shr (.bits64 (v# 2)) 27) 27))
+    (.let_ "qh" (.ofBits64 (.shl (.shr (.bits64 (v# 1)) 26) 26))
+    (.let_ "p" (.mul64 (v# 1) (v# 0))
+    (.note (.rem "Residual t2 = (sh - p - pe) + sl - q*cl, where pe = q*ch - p.") <|
+    .let_ "pe" (.add64 (.mul64 (v# 2) (.sub64 (v# 3) (v# 1)))
+        (.mul64 (.sub64 (v# 5) (v# 2)) (v# 3)))
+    (.let_ "t" (.sub64 (.sub64 (v# 8) (v# 1)) (v# 0))
+    (.let_ "t2" (.sub64 (.add64 (v# 0) (v# 8)) (.mul64 (v# 5) (v# 6)))
       (.add64 (v# 6) (.div64 (v# 0) (.add64 (v# 8) (v# 7))))))))))))
 
 set_option maxRecDepth 100000 in

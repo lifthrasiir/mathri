@@ -23,10 +23,12 @@ set_option exponentiation.threshold 2000
 
 /-- The accurate path of `asin_in`, from the word `xb` of `w`: `gAsin` with `gArcOutZ`. -/
 def gAsinIn (D : ArcAccData) (xb : ℕ) : Gen ℕ := do
-  let r ← gSinTh D xb
-  let P ← constLimbs D.PI2 7
-  let Vi ← gSubSat r.1 P r.2.2.2
-  let V ← selLimbs r.2.1 r.2.2.2 Vi
+  let r ⇐ Gen.noted "Accurate path of asin_in: asin x as V/2^190, truncated to binary64. r" <|
+          Gen.noted "holds constants, whether |x| < 1/sqrt(2), the sign of x, and theta =" <|
+          Gen.noted "asin|x| in that case, acos|x| otherwise." (gSinTh D xb)
+  let P ⇐ Gen.noted "Above 1/sqrt(2): asin|x| = pi/2 - theta." (constLimbs D.PI2 7)
+  let Vi ⇐ gSubSat r.1 P r.2.2.2
+  let V ⇐ selLimbs r.2.1 r.2.2.2 Vi
   gArcOutZ r.1 (V.take 6) r.2.2.1
 
 private theorem gAsinIn_spec (ρ₀ : Env Γ₀) {D : ArcAccData} (hD : ArcLinOK D = true) {xb w : ℕ} (hw : w < 2 ^ 64)
@@ -52,7 +54,7 @@ private theorem gAsinIn_spec (ρ₀ : Env Γ₀) {D : ArcAccData} (hD : ArcLinOK
 
 /-- The accurate path of `asin_in` on the input word `inp 0`. -/
 def gAsinInX (D : ArcAccData) : Gen ℕ := do
-  let x ← Gen.emit (.inp 0)
+  let x ⇐ Gen.emit (.inp 0)
   gAsinIn D x
 
 /-- The accurate path of `asin_in` as MathriIR, on the word on top of the context. -/

@@ -42,7 +42,7 @@ theorem kl_le : (kl : ℝ) ≤ 1 / Real.pi := (le_div_iff₀ Real.pi_pos).2 k_re
 theorem le_kh : 1 / Real.pi ≤ (kh : ℝ) := (div_le_iff₀ Real.pi_pos).2 k_real.2
 
 set_option maxRecDepth 100000 in
-private theorem rows : rowsOK kl kh 30 401 0 K.T = true := by decide +kernel
+private theorem rows : rowsOK kl kh 40 401 0 K.T = true := by decide +kernel
 
 private theorem poly : polyChk K 80 15 kl kh (384813040046178464759315)
     (384813040046176810827776) (-128271013312902830489600)
@@ -52,7 +52,7 @@ private theorem poly : polyChk K 80 15 kl kh (384813040046178464759315)
 /-- `κ·π/2`, rounded. -/
 def h : ℚ := 1/2
 
-private theorem octs : octsOK K.O h = true := by decide +kernel
+theorem octs : octsOK K.O h = true := by decide +kernel
 
 theorem h_close : |(h : ℝ) - 1 / Real.pi * (Real.pi / 2)| ≤ 1 / 2 ^ 53 * (1 / Real.pi * (Real.pi / 2)) := by
   have hp := Real.pi_pos

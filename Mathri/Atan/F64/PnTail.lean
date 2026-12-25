@@ -43,23 +43,26 @@ abbrev pnTail : (Binary64 → Binary64) → Binary64 → Binary64 → Binary64 �
 def pnTailGB (nf : Bool) (name : String) (pB : Exp [.f64] .f64) :
     Exp [.f64, .f64, .f64, .f64] .f64 :=
   -- [s, cl, ch, ku, w]
-  .let_ (.add64 (v# 1) (v# 2))
+  .note (.rem "Tail of the pN programs: ch + cl + ku + ku*w*P(w). s + e = ch + ku exactly") <|
+  .note (.rem "(Fast2Sum).") <|
+  .let_ "s" (.add64 (v# 1) (v# 2))
   -- [e, s, cl, ch, ku, w]
-  (.let_ (.add64 (.sub64 (v# 2) (v# 0)) (v# 3))
+  (.let_ "e" (.add64 (.sub64 (v# 2) (v# 0)) (v# 3))
   -- [c, e, s, cl, ch, ku, w]
-  (.let_ (.add64 (v# 2) (v# 0))
+  (.let_ "c" (.add64 (v# 2) (v# 0))
   -- [m, c, e, s, cl, ch, ku, w]
-  (.let_ (.mul64 (v# 5) (v# 6))
+  (.note (.rem "Result: s + (c + m*P(w)), with c the low parts and m = ku*w.") <|
+  .let_ "m" (.mul64 (v# 5) (v# 6))
   -- [p, m, c, e, s, cl, ch, ku, w]
-  (.let_ (.call (ps := [.f64]) name .hot pB (.tcons (v# 7) .tnil))
+  (.let_ "p" (.call (ps := [.f64]) name .hot pB (.tcons (v# 7) .tnil))
   -- [t, p, m, c, e, s, …]
-  (.let_ (if nf then .add64 (.mul64 (v# 1) (v# 0)) (v# 2) else .fma64 (v# 1) (v# 0) (v# 2))
+  (.let_ "t" (if nf then .add64 (.mul64 (v# 1) (v# 0)) (v# 2) else .fma64 (v# 1) (v# 0) (v# 2))
   (.add64 (v# 5) (v# 0)))))))
 
 /-- The tail as a call `name`, the polynomial as a call `pname`. -/
 def pnTailGIR {Γ : List Ty} (nf : Bool) (name pname : String) (pB : Exp [.f64] .f64)
     (w ku ch cl : Exp Γ .f64) : Exp Γ .f64 :=
-  .call (ps := [.f64, .f64, .f64, .f64]) name .hot (pnTailGB nf pname pB)
+  .call (ps := [.f64, .f64, .f64, .f64]) (params := ["w", "ku", "ch", "cl"]) name .hot (pnTailGB nf pname pB)
     (.tcons w (.tcons ku (.tcons ch (.tcons cl .tnil))))
 
 theorem pnTailGIR_eval (pool : Nat → Binary32) {Γ : List Ty} {nf : Bool} {name pname : String}

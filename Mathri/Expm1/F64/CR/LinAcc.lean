@@ -38,23 +38,30 @@ set_option exponentiation.threshold 2000
 
 /-- The accurate path on `[1/16, 1024·log 2)`, from the word `xb` of `x`. -/
 def gEmP (I : ℕ) (D : A64Data) (xb : ℕ) : Gen ℕ := do
-  let c ← gCst
-  let Y ← gRedEY I xb
-  let op ← gSplit Y
-  let R ← gKer D op.1 op.2.1
-  let t ← constLimbs (2 ^ 128) 6
-  let Np ← gAdd c R t
-  let b ← Gen.emit (.const 2048)
-  let ie ← Gen.emit (.sub op.2.2 b)
-  let k ← Gen.emit (.const 160)
-  let s ← gSubW c k ie
-  let P ← gPow2 c s 6
-  let Sh ← gMulShr c t P 5 0 6
-  let Dl ← gSubSat c (Np.take 6) Sh
-  let q ← constLimbs (2 ^ 62) 2
-  let V ← gMulShr c Dl q 0 0 6
-  let o ← gArcOut c V c.2.2
-  let ies ← Gen.emit (.shl ie 52)
+  let c ⇐ Gen.noted "x in [1/16, 1024 log 2): e^x - 1 = 2^ie * D / 2^128, rounded to nearest"
+    (gCst)
+  let Y ⇐ Gen.noted "Reduction: Y ~ (x / log 2 + 2048) * 2^128, a fixed-point integer"
+    (gRedEY I xb)
+  let op ⇐ gSplit Y
+  let R ⇐ Gen.noted "Kernel: R ~ (2^frac - 1) * 2^128 for the fraction part of Y / 2^128"
+    (gKer D op.1 op.2.1)
+  let t ⇐ constLimbs (2 ^ 128) 6
+  let Np ⇐ Gen.noted "\nD = 2^128 + R - 2^(128 - ie), where ie = floor(Y / 2^128) - 2048"
+    (gAdd c R t)
+  let b ⇐ Gen.emit (.const 2048)
+  let ie ⇐ Gen.emit (.sub op.2.2 b)
+  let k ⇐ Gen.emit (.const 160)
+  let s ⇐ Gen.noted "Sh = 2^(128 - ie), by multiplying 2^128 with 2^(160 - ie) and shifting by"
+    (Gen.noted "160 bits"
+      (gSubW c k ie))
+  let P ⇐ gPow2 c s 6
+  let Sh ⇐ gMulShr c t P 5 0 6
+  let Dl ⇐ gSubSat c (Np.take 6) Sh
+  let q ⇐ Gen.noted "\nConvert D to binary64 and add ie to its exponent field"
+    (constLimbs (2 ^ 62) 2)
+  let V ⇐ gMulShr c Dl q 0 0 6
+  let o ⇐ gArcOut c V c.2.2
+  let ies ⇐ Gen.emit (.shl ie 52)
   Gen.emit (.add o ies)
 
 /-- What the program on `[1/16, 1024·log 2)` needs of the word `W` of `x`. -/
@@ -152,18 +159,23 @@ private theorem gEmP_spec (ρ₀ : Env Γ₀) {I : ℕ} {D : A64Data} (hI : AE64
 
 /-- The accurate path on `(-0x1.2b708872320e2p+5, -1/16]`, from the word `xb` of `x`. -/
 def gEmN (I : ℕ) (D : A64Data) (xb : ℕ) : Gen ℕ := do
-  let c ← gCst
-  let Y ← gRedEY I xb
-  let op ← gSplit Y
-  let R ← gKer D op.1 op.2.1
-  let t ← constLimbs (2 ^ 128) 6
-  let Nn ← gAdd c R t
-  let b ← Gen.emit (.const 1986)
-  let s ← gSubW c op.2.2 b
-  let P ← gPow2 c s 6
-  let M ← gMulShr c Nn P 0 0 6
-  let F ← constLimbs (2 ^ 190) 6
-  let V ← gSubSat c F M
+  let c ⇐ Gen.noted "x < 0: 1 - e^x = V / 2^190, rounded to nearest"
+    (gCst)
+  let Y ⇐ Gen.noted "Reduction: Y ~ (x / log 2 + 2048) * 2^128, a fixed-point integer"
+    (gRedEY I xb)
+  let op ⇐ gSplit Y
+  let R ⇐ Gen.noted "Kernel: R ~ (2^frac - 1) * 2^128 for the fraction part of Y / 2^128"
+    (gKer D op.1 op.2.1)
+  let t ⇐ constLimbs (2 ^ 128) 6
+  let Nn ⇐ Gen.noted "\nV = 2^190 - (2^128 + R) * 2^(ie - 1986), ie = floor(Y / 2^128)"
+    (gAdd c R t)
+  let b ⇐ Gen.emit (.const 1986)
+  let s ⇐ gSubW c op.2.2 b
+  let P ⇐ gPow2 c s 6
+  let M ⇐ gMulShr c Nn P 0 0 6
+  let F ⇐ Gen.noted "Subtract from 1 (2^190), then convert to binary64 with a minus sign"
+    (constLimbs (2 ^ 190) 6)
+  let V ⇐ gSubSat c F M
   gArcOut c V c.2.1
 
 /-- What the program on `(-0x1.2b708872320e2p+5, -1/16]` needs of the word `W` of `x`. -/
@@ -244,22 +256,27 @@ private theorem gEmN_spec (ρ₀ : Env Γ₀) {I : ℕ} {D : A64Data} (hI : AE64
 
 /-- The series on `x > 0`, from the word `xb` of `x`. -/
 def gEmSP (xb : ℕ) : Gen ℕ := do
-  let c ← gCst
-  let o ← gThSer c xb
-  let T ← constLimbs (2 ^ 197) 7
-  let Sm ← gAdd c o.2 o.1
-  let P ← gSubSat c (Sm.take 7) T
-  let V ← gShr c P 0 7 6
+  let c ⇐ Gen.noted "Series path, x > 0: X1 ~ cosh x, Y1 ~ sinh x (scale 2^197)"
+    (gCst)
+  let o ⇐ gThSer c xb
+  let T ⇐ Gen.noted "V = (Y1 + X1 - 2^197) / 2^7 ~ (e^x - 1) * 2^190, then convert to binary64"
+    (constLimbs (2 ^ 197) 7)
+  let Sm ⇐ gAdd c o.2 o.1
+  let P ⇐ gSubSat c (Sm.take 7) T
+  let V ⇐ gShr c P 0 7 6
   gArcOut c V c.2.2
 
 /-- The series on `x < 0`, from the word `xb` of `x`. -/
 def gEmSN (xb : ℕ) : Gen ℕ := do
-  let c ← gCst
-  let o ← gThSer c xb
-  let T ← constLimbs (2 ^ 197) 7
-  let Sm ← gAdd c o.2 T
-  let P ← gSubSat c (Sm.take 7) o.1
-  let V ← gShr c P 0 7 6
+  let c ⇐ Gen.noted "Series path, x < 0: X1 ~ cosh |x|, Y1 ~ sinh |x| (scale 2^197)"
+    (gCst)
+  let o ⇐ gThSer c xb
+  let T ⇐ Gen.noted "V = (Y1 + 2^197 - X1) / 2^7 ~ (1 - e^x) * 2^190, then convert with a minus"
+    (Gen.noted "sign"
+      (constLimbs (2 ^ 197) 7))
+  let Sm ⇐ gAdd c o.2 T
+  let P ⇐ gSubSat c (Sm.take 7) o.1
+  let V ⇐ gShr c P 0 7 6
   gArcOut c V c.2.1
 
 /-- What the series needs of the word `w` of `x`. -/
@@ -331,11 +348,12 @@ private theorem gEmS_spec (ρ₀ : Env Γ₀) {xb w : ℕ} (hok : EmSOK w) :
 
 /-- A word program as MathriIR, on the word on top of the context. -/
 def emLinIR (g : ℕ → Gen ℕ) (Γ : List Ty) : Exp Γ .f64 :=
-  Lin.compile (fun _ e => .ofBits64 e) Γ ((do let x ← Gen.emit (.inp 0); g x : Gen ℕ) 0).1
-    ((do let x ← Gen.emit (.inp 0); g x : Gen ℕ) 0).2
+  Lin.compile (fun _ e => .ofBits64 e) Γ ((do let x ⇐ Gen.emit (.inp 0); g x : Gen ℕ) 0).1
+    ((do let x ⇐ Gen.emit (.inp 0); g x : Gen ℕ) 0).2
 
 /-- The body of `expm1_accurate_small`: the program of the sign of `x`. -/
 def emAccSIR : Exp [.u64] .f64 :=
+  .note (.rem "2^-54 <= |x| < 1/16: the series of e^x, one program per sign") <|
   .ite (.ult (.var .zero) (.word 0x8000000000000000#64)) (emLinIR gEmSP [.u64]) (emLinIR gEmSN [.u64])
 
 set_option compiler.extract_closed false in

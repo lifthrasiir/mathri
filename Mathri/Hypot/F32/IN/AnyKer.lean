@@ -223,32 +223,37 @@ def ikFA (m : Mode) (X Y : Binary64) : Binary32 × Binary32 × Unit :=
 /-- The kernel, of the parameters `[X, Y]`. -/
 def ikIRA : Exp [.f64, .f64] (.tup [.f32, .f32]) :=
   -- P: [P, Y, X]
-  .let_ (.mul64 (v# 1) (v# 1))
+  .note (.rem "Enclosure of h = sqrt(X^2 + Y^2) in any rounding mode: c = sqrt(s) rounded") <|
+  .note (.rem "to float, then the side of h from the sign of X^2 + Y^2 - c^2.") <|
+  .let_ "P" (.mul64 (v# 1) (v# 1))
   -- Q: [Q, P, Y, X]
-  (.let_ (.mul64 (v# 1) (v# 1))
+  (.let_ "Q" (.mul64 (v# 1) (v# 1))
   -- s: [s, Q, P, Y, X]
-  (.let_ (.add64 (v# 1) (v# 0))
+  (.let_ "s" (.add64 (v# 1) (v# 0))
   -- q: [q, s, Q, P, Y, X]
-  (.let_ (.sqrt64 (v# 0))
+  (.let_ "q" (.sqrt64 (v# 0))
   -- c: [c, q, s, Q, P, Y, X]
-  (.let_ (.rnd (v# 0))
+  (.let_ "c" (.rnd (v# 0))
   -- wc: [wc, c, q, s, Q, P, Y, X]
-  (.let_ (.bits (v# 0))
+  (.let_ "wc" (.bits (v# 0))
   -- d: [d, wc, c, q, s, Q, P, Y, X]
-  (.let_ (.sub64 (.mul64 (.ext (v# 1)) (.ext (v# 1))) (v# 3))
+  (.note (.rem "sl - d has the sign of X^2 + Y^2 - c^2: sl = X^2 + Y^2 - s, d = c^2 - s.") <|
+   .let_ "d" (.sub64 (.mul64 (.ext (v# 1)) (.ext (v# 1))) (v# 3))
   -- cc: [cc, d, wc, c, q, s, Q, P, Y, X]
-  (.let_ (.ult (.bits64 (v# 6)) (.bits64 (v# 5)))
+  (.let_ "cc" (.ult (.bits64 (v# 6)) (.bits64 (v# 5)))
   -- sl: [sl, cc, d, wc, c, q, s, Q, P, Y, X]
-  (.let_ (.sub64 (.ite (v# 0) (v# 7) (v# 6)) (.sub64 (v# 5) (.ite (v# 0) (v# 6) (v# 7))))
+  (.let_ "sl" (.sub64 (.ite (v# 0) (v# 7) (v# 6)) (.sub64 (v# 5) (.ite (v# 0) (v# 6) (v# 7))))
   -- we: [we, sl, cc, d, wc, c, q, ...]
-  (.let_ (.bits64 (.sub64 (v# 0) (v# 2)))
+  (.let_ "we" (.bits64 (.sub64 (v# 0) (v# 2)))
   -- nz: [nz, we, sl, cc, d, wc, c, q, ...]
-  (.let_ (.shr (.iadd (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  (.note (.rem "nz: h != c; dn: h < c. The ends step the bits of c, without a branch.") <|
+   .let_ "nz" (.shr (.iadd (.and (v# 0) (.word 0x7fffffffffffffff#64))
       (.word 0x7fffffffffffffff#64)) 63)
   -- dn: [dn, nz, we, sl, cc, d, wc, c, q, ...]
-  (.let_ (.shr (.iadd (v# 0) (.shr (v# 1) 63)) 1)
+  (.let_ "dn" (.shr (.iadd (v# 0) (.shr (v# 1) 63)) 1)
   -- ov: [ov, dn, nz, we, sl, cc, d, wc, c, q, ...]
-  (.let_ (.lt64 (.f64 wM) (v# 8))
+  (.note (.rem "ov: h is past the largest float: the ends are [largest float, +inf].") <|
+   .let_ "ov" (.lt64 (.f64 wM) (v# 8))
     (.ite (.expect (v# 0) false)
       (.tcons (.ofBits (.word 0x7f7fffff#32)) (.tcons (.ofBits (.word 0x7f800000#32)) .tnil))
       (.tcons (.ofBits (.isub (v# 7) (.trunc (v# 1))))
@@ -256,7 +261,8 @@ def ikIRA : Exp [.f64, .f64] (.tup [.f32, .f32]) :=
 
 /-- The kernel as a call, on two binary64 expressions. -/
 def ikCallA {Γ : List Ty} (X Y : Exp Γ .f64) : Exp Γ (.tup [.f32, .f32]) :=
-  .call (ps := [.f64, .f64]) "hypotf_in_ker" .hot ikIRA (.tcons X (.tcons Y .tnil))
+  .call (ps := [.f64, .f64]) (params := ["X", "Y"]) "hypotf_in_ker" .hot ikIRA
+    (.tcons X (.tcons Y .tnil))
 
 private theorem ends_bits (we a : BitVec 64) (ha : a.toNat = we.toNat % 2 ^ 63) :
     let nz := (a + 0x7fffffffffffffff#64) >>> 63

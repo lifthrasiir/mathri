@@ -96,6 +96,11 @@ theorem close64_mono {z : Binary64} {r : ℝ} {m n : ℤ} (h : Mathri.F64.Close6
   · exact Or.inl (F64.close_mono h hmn)
   · exact Or.inr ⟨hz, by linarith only [hb, hp]⟩
 
+/-- Correct rounding is within `2^n` ulp, `0 ≤ n`. -/
+theorem tgammaSpec64_of_cr {f : Binary64 → Binary64} (h : TgammaSpec64CR f) {n : ℤ} (hn : 0 ≤ n) :
+    TgammaSpec64 f n :=
+  ⟨fun x hx hr => Mathri.F64.RN64.close (h.1 x hx hr) hn, h.2⟩
+
 /-- The promise of `mathri_tgamma_<acc>`. -/
 def tgammaPromise (f : IR.Fn1D) : Acc → Prop
   | .cr => TgammaSpec64CR f.run
@@ -120,8 +125,9 @@ def tgamma64 : Family IR.Fn1D where
    from the overflow threshold up); +-0 give +-inf, the negative integers and -inf give NaN, +inf
    gives +inf, NaN gives NaN."
 
+/-- A `pN` program, its cold path the program of `_cr`, on the axiom of `_cr`. -/
 def ofTgamma (c : CertifiedTgamma) : Impl tgamma64 :=
-  ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
+  ⟨c.fn, .p c.p, c.theorem_, some "Mathri.TMD.tgamma_tmd", c.sound, none⟩
 
 def ofTgammaCR (c : CertifiedTgammaCR) : Impl tgamma64 :=
   ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.tgamma_tmd", c.sound, some ⟨c.noFail⟩⟩

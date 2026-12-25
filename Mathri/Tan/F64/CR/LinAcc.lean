@@ -32,10 +32,10 @@ variable {Γ₀ : List Ty}
 /-- One step of restoring division on six-limb `R`, `D` and the five-limb quotient `Q`: the top
 limb of `R - D + 2^192` is the bit (`D ≤ R`). -/
 def gStep (mask one : ℕ) (R Q D : List ℕ) : Gen (List ℕ × List ℕ) := do
-  let T ← subLimbs mask one R D
-  let R1 ← selLimbs (T.getD 6 0) (T.take 6) R
-  let R2 ← addRow mask none R1 R1
-  let Q2 ← addRow mask (some (T.getD 6 0)) Q Q
+  let T ⇐ subLimbs mask one R D
+  let R1 ⇐ selLimbs (T.getD 6 0) (T.take 6) R
+  let R2 ⇐ addRow mask none R1 R1
+  let Q2 ⇐ addRow mask (some (T.getD 6 0)) Q Q
   return (R2.take 6, Q2.take 5)
 
 private theorem gStep_spec (ρ₀ : Env Γ₀) {mask one : ℕ} (R Q D : List ℕ) (hR : R.length = 6)
@@ -166,9 +166,11 @@ private theorem gSteps_spec (ρ₀ : Env Γ₀) {mask one : ℕ} (D : List ℕ) 
 /-- The body of `gDiv8`: eight steps on its arguments `R` (`0..5`), `Q` (`6..10`) and `D`
 (`11..16`), returning `R'` and `Q'` in eleven limbs. -/
 def gDiv8Body : Gen (List ℕ) := do
-  let mask ← Gen.emit (.const 0xffffffff)
-  let one ← Gen.emit (.const 1)
-  let o ← gSteps mask one 8 (List.range' 0 6) (List.range' 6 5) (List.range' 11 6)
+  let mask ⇐ Gen.emit (.const 0xffffffff)
+  let one ⇐ Gen.emit (.const 1)
+  let o ⇐ Gen.noted
+      "Eight restoring division steps: bit = (D <= R), R = 2*(R - bit*D), Q = 2*Q + bit."
+    <| gSteps mask one 8 (List.range' 0 6) (List.range' 6 5) (List.range' 11 6)
   return o.1 ++ o.2
 
 private theorem gDiv8Body_spec :
@@ -203,6 +205,8 @@ private theorem gDiv8Body_spec :
 /-- Eight steps, as a call of the C function `c64_tan_div8` (`gDiv8Body`). -/
 def gDiv8 (R Q D : List ℕ) : Gen (List ℕ) :=
   Gen.call "c64_tan_div8" .dontCare 17 gDiv8Body (R ++ Q ++ D)
+    (params := ["r0", "r1", "r2", "r3", "r4", "r5", "q0", "q1", "q2", "q3", "q4",
+      "d0", "d1", "d2", "d3", "d4", "d5"])
 
 private theorem gDiv8_spec (ρ₀ : Env Γ₀) (R Q D : List ℕ) (hR : R.length = 6) (hQ : Q.length = 5)
     (hD : D.length = 6) :
@@ -251,7 +255,7 @@ private theorem gDiv8_spec (ρ₀ : Env Γ₀) (R Q D : List ℕ) (hR : R.length
 def gDivLoop (D : List ℕ) : ℕ → List ℕ → List ℕ → Gen (List ℕ × List ℕ)
   | 0, R, Q => return (R, Q)
   | k + 1, R, Q => do
-      let r ← gDiv8 R Q D
+      let r ⇐ gDiv8 R Q D
       gDivLoop D k (r.take 6) (r.drop 6)
 
 private theorem gDivLoop_spec (ρ₀ : Env Γ₀) (D : List ℕ) (hD : D.length = 6) :
@@ -305,9 +309,9 @@ its eight limbs `Nl`: limb `k + t - 5` of `N`. -/
 def gWin (Nl : List ℕ) : ℕ → ℕ → Gen (List ℕ)
   | _, 0 => return []
   | k, n + 1 => do
-      let x ← Gen.emit (.sel (Nl.getD 6 0) (Nl.getD (k + 1) 0) (Nl.getD k 0))
-      let y ← Gen.emit (.sel (Nl.getD 7 0) (Nl.getD (k + 2) 0) x)
-      let r ← gWin Nl (k + 1) n
+      let x ⇐ Gen.emit (.sel (Nl.getD 6 0) (Nl.getD (k + 1) 0) (Nl.getD k 0))
+      let y ⇐ Gen.emit (.sel (Nl.getD 7 0) (Nl.getD (k + 2) 0) x)
+      let r ⇐ gWin Nl (k + 1) n
       return y :: r
 
 private theorem gWin_spec (ρ₀ : Env Γ₀) (Nl : List ℕ) (N : ℕ) : ∀ (n k : ℕ), k + n ≤ 6 →
@@ -367,14 +371,20 @@ private theorem lval_digits {vs : List (BitVec 64)} {N : ℕ} : ∀ (r : List �
 /-- **Normalization**: from the eight limbs of `N ∈ [2^162, 2^225)`, its top 161 bits `tNm N` in
 six limbs and the shift `tSh N`. `zr` holds `0`. -/
 def gNorm (mask zr : ℕ) (Nl : List ℕ) : Gen (List ℕ × ℕ) := do
-  let w ← gWin Nl 0 6
-  let lg ← gLog zr (w.getD 5 0)
-  let M ← shrWin mask lg (w ++ [zr])
-  let c32 ← Gen.emit (.const 32)
-  let c64 ← Gen.emit (.const 64)
-  let y ← Gen.emit (.sel (Nl.getD 6 0) c32 zr)
-  let b ← Gen.emit (.sel (Nl.getD 7 0) c64 y)
-  let sh ← Gen.emit (.add b lg)
+  let w ⇐ Gen.noted
+      "Normalize the 8 limbs of N: w is the six-limb window that ends at the top nonzero limb."
+    (gWin Nl 0 6)
+  let lg ⇐ Gen.noted
+      "Shift it right until its top bit is bit 160 of M."
+    (gLog zr (w.getD 5 0))
+  let M ⇐ shrWin mask lg (w ++ [zr])
+  let c32 ⇐ Gen.noted
+      "sh = the total right shift: 32 bits per limb skipped, plus lg."
+    (Gen.emit (.const 32))
+  let c64 ⇐ Gen.emit (.const 64)
+  let y ⇐ Gen.emit (.sel (Nl.getD 6 0) c32 zr)
+  let b ⇐ Gen.emit (.sel (Nl.getD 7 0) c64 y)
+  let sh ⇐ Gen.emit (.add b lg)
   return (M, sh)
 
 private theorem pick_t (N : ℕ) : dgPick N 7 6 5 = dgPick N 2 1 0 + 5 := by
@@ -466,26 +476,38 @@ def tanKers (Bn e m : ℕ) : (ℕ × Bool) × (ℕ × Bool) :=
 /-- The core of the accurate path, from the word `ax` of `|x|` and the sign `sx` of `x`: the
 reduction by `Bn`, both kernels, the quotient, and its output word by `out` (`tanCoreG`). -/
 def gTanQG (out : List ℕ → ℕ → Gen ℕ) (Bn ax sx : ℕ) : Gen ℕ := do
-  let o ← gRedB Bn ax
-  let ks ← gKer o.1 o.2.1 o.2.2
-  let c64 ← Gen.emit (.const 64)
-  let j1 ← Gen.emit (.add o.1 c64)
-  let c255 ← Gen.emit (.const 255)
-  let j ← Gen.emit (.and j1 c255)
-  let kc ← gKer j o.2.1 o.2.2
-  let mask ← Gen.emit (.const 0xffffffff)
-  let zr ← Gen.emit (.const 0)
-  let ns ← gNorm mask zr ks.1
-  let nc ← gNorm mask zr kc.1
-  let q ← gDivLoop nc.1 17 ns.1 [zr, zr, zr, zr, zr]
-  let s1 ← Gen.emit (.xor ks.2 kc.2)
-  let sg ← Gen.emit (.xor s1 sx)
-  let bits ← out ([zr, zr] ++ q.2 ++ [zr]) sg
-  let c25 ← Gen.emit (.const 25)
-  let e1 ← Gen.emit (.add ns.2 c25)
-  let e2 ← Gen.emit (.shl e1 52)
-  let b1 ← Gen.emit (.add bits e2)
-  let e3 ← Gen.emit (.shl nc.2 52)
+  let o ⇐ Gen.noted
+      "\nReduction of |x|: table index, sign and fraction of the reduced argument."
+    (gRedB Bn ax)
+  let ks ⇐ Gen.noted
+      "\nsin in fixed point (magnitude N/2^224 and sign)."
+    (gKer o.1 o.2.1 o.2.2)
+  let c64 ⇐ Gen.noted "\ncos is the sine 64 table entries further (a quarter turn)."
+    (Gen.emit (.const 64))
+  let j1 ⇐ Gen.emit (.add o.1 c64)
+  let c255 ⇐ Gen.emit (.const 255)
+  let j ⇐ Gen.emit (.and j1 c255)
+  let kc ⇐ gKer j o.2.1 o.2.2
+  let mask ⇐ Gen.noted "\nNormalize both to 161 bits: S = ns*2^e_s, C = nc*2^e_c."
+    (Gen.emit (.const 0xffffffff))
+  let zr ⇐ Gen.emit (.const 0)
+  let ns ⇐ gNorm mask zr ks.1
+  let nc ⇐ gNorm mask zr kc.1
+  let q ⇐ Gen.noted
+      "\nQ = floor(2^135 * ns / nc) by restoring division: 136 steps, 8 per call."
+    (gDivLoop nc.1 17 ns.1 [zr, zr, zr, zr, zr])
+  let s1 ⇐ Gen.noted
+      "\nThe sign: that of sin, xor that of cos, xor that of x."
+    (Gen.emit (.xor ks.2 kc.2))
+  let sg ⇐ Gen.emit (.xor s1 sx)
+  let bits ⇐ Gen.noted
+      "\nRound Q * 2^-160, then add 25 + e_s - e_c to the exponent field."
+    (out ([zr, zr] ++ q.2 ++ [zr]) sg)
+  let c25 ⇐ Gen.emit (.const 25)
+  let e1 ⇐ Gen.emit (.add ns.2 c25)
+  let e2 ⇐ Gen.emit (.shl e1 52)
+  let b1 ⇐ Gen.emit (.add bits e2)
+  let e3 ⇐ Gen.emit (.shl nc.2 52)
   Gen.emit (.sub b1 e3)
 
 /-- The core of the accurate path of `mathri_tan_cr`: the quotient rounded to nearest (`tanCore`). -/
@@ -501,15 +523,19 @@ theorem tanCoreG_bits (S C : ℕ × Bool) (sx : Bool) : tanCoreG c64Bits S C sx 
 
 /-- The accurate path, from the word `xb` of `x`. -/
 def gAccT (xb : ℕ) : Gen ℕ := do
-  let c ← Gen.emit (.const 0x7fffffffffffffff)
-  let ax ← Gen.emit (.and xb c)
-  let sx ← Gen.emit (.shr xb 63)
-  let b2 ← gTanQ c64Bn ax sx
-  let hx ← Gen.emit (.const (BitVec.ofNat 64 Mathri.TMD.tanHardX))
-  let d ← Gen.emit (.xor ax hx)
-  let s63 ← Gen.emit (.shl sx 63)
-  let hy ← Gen.emit (.const (BitVec.ofNat 64 Mathri.TMD.tanHardY))
-  let hw ← Gen.emit (.or s63 hy)
+  let c ⇐ Gen.noted
+      "Accurate path of tan: the quotient of sin and cos of |x| in fixed point, with the sign of x."
+    (Gen.emit (.const 0x7fffffffffffffff))
+  let ax ⇐ Gen.emit (.and xb c)
+  let sx ⇐ Gen.emit (.shr xb 63)
+  let b2 ⇐ gTanQ c64Bn ax sx
+  let hx ⇐ Gen.noted
+      "\nOne input is too close to a midpoint: return its stored result, signed."
+    (Gen.emit (.const (BitVec.ofNat 64 Mathri.TMD.tanHardX)))
+  let d ⇐ Gen.emit (.xor ax hx)
+  let s63 ⇐ Gen.emit (.shl sx 63)
+  let hy ⇐ Gen.emit (.const (BitVec.ofNat 64 Mathri.TMD.tanHardY))
+  let hw ⇐ Gen.emit (.or s63 hy)
   Gen.emit (.sel d b2 hw)
 
 /-- The exponent field of `c64Bits N s` is at least `log2 N`. -/
@@ -784,7 +810,7 @@ theorem tanAcc_bounds {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x
 
 /-- The accurate path on the input word `inp 0`. -/
 def gAccTX : Gen ℕ := do
-  let x ← Gen.emit (.inp 0)
+  let x ⇐ Gen.emit (.inp 0)
   gAccT x
 
 /-- The accurate path as MathriIR, on the word on top of the context. -/

@@ -44,22 +44,28 @@ def asnZiv (W : L64Words) (X c : Binary64) : Binary64 × Binary64 :=
 /-- `asnZiv` as a program, on `[X, c, …]`: `(lb, ub)`, so that `unpack` binds `ub` on top. -/
 def asnZivIR (W : L64Words) {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
   -- [A, X, c, …]
-  .let_ (.f64 w1024)
+  .note (.rem "(lb, ub), an interval around log(X) + c, without FMA.\nh + l ~= log2(X) from log2's \
+      kernel (a = 1024 is its exponent offset)") <|
+  .let_ "A" (.f64 w1024)
   -- [X, A, X, c, …]
-  (.let_ (v# 1)
+  (.let_ "X" (v# 1)
   -- [l, h, X, A, X, c, …]
-  (.unpack (l64dKerIR W)
+  (.unpack (names := ["h", "l"]) (l64dKerIR W)
   -- [h1, l, h, X, A, X, c, …]
-  (.let_ (hiIR (v# 1) 27)
+  (.note (.rem "Times log 2 with a head and a tail: rh = h1*(head of log 2), h1 the high part of \
+      h,\nis exact and d collects the other terms") <|
+  .let_ "h1" (hiIR (v# 1) 27)
   -- [rh, h1, l, h, X, A, X, c, …]
-  (.let_ (.mul64 (v# 0) (.f64 wLnHa))
+  (.let_ "rh" (.mul64 (v# 0) (.f64 wLnHa))
   -- [d, rh, h1, l, h, X, A, X, c, …]
-  (.let_ (.add64 (.mul64 (v# 2) (.f64 wLnH))
+  (.let_ "d" (.add64 (.mul64 (v# 2) (.f64 wLnH))
       (.add64 (.mul64 (v# 3) (.f64 wLnHb)) (.mul64 (.sub64 (v# 3) (v# 1)) (.f64 wLnHa))))
   -- [m, d, rh, h1, l, h, X, A, X, c, …]
-  (.let_ (.add64 (v# 0) (v# 8))
+  (.note (.rem "rh + m ~= log(X) + c, and e = rh*2^-61 covers the error and the rounding of m -+ \
+      e") <|
+  .let_ "m" (.add64 (v# 0) (v# 8))
   -- [e, m, d, rh, …]
-  (.let_ (.mul64 (v# 2) (.f64 Mathri.Sinh.wE61))
+  (.let_ "e" (.mul64 (v# 2) (.f64 Mathri.Sinh.wE61))
   (.tcons (.add64 (v# 3) (.sub64 (v# 1) (v# 0)))
     (.tcons (.add64 (v# 3) (.add64 (v# 1) (v# 0))) .tnil)))))))))
 

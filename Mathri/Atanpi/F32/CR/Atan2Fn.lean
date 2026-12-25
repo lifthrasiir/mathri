@@ -51,25 +51,30 @@ a context `[a, b, xpos, inv, …]`). -/
 def a2pTailCRIR (fb : ∀ {Γ' : List Ty}, Exp (.f64 :: .f64 :: .bool :: .bool :: Γ') .f64)
     {Γ : List Ty} : Exp (TailCtx Γ) .u32 :=
   -- [s, r, a, b, xpos, inv, …]
-  .let_ (.mul64 (v# 0) (.f64 wAtpInvPi))
+  .let_ "s" (.note (.rem "s ~ atan2/pi. If s*(1 -+ 2^-47) round to the same float, that is it.")
+      (.mul64 (v# 0) (.f64 wAtpInvPi)))
   -- [lo, s, r, a, b, xpos, inv, …]
-  (.let_ (.bits (.rnd (.mul64 (v# 0) (.f64 wZlo))))
+  (.let_ "lo" (.bits (.rnd (.mul64 (v# 0) (.f64 wZlo))))
   -- [hi, lo, s, r, a, b, xpos, inv, …]
-  (.let_ (.bits (.rnd (.mul64 (v# 1) (.f64 wZhi))))
+  (.let_ "hi" (.bits (.rnd (.mul64 (v# 1) (.f64 wZhi))))
   (.ite (.eq (v# 0) (v# 1)) (v# 0)
     -- [a, b, xpos, inv, hi, lo, s, r, a, b, xpos, inv, …]
-    (.bits (.rnd (.let_ (v# 7) (.let_ (v# 7) (.let_ (v# 7) (.let_ (v# 7) fb)))))))))
+    (.note (.rem "Else the fallback decides.") <|
+      .bits (.rnd (.let_ "" (v# 7) (.let_ "" (v# 7) (.let_ "" (v# 7) (.let_ "" (v# 7) fb)))))))))
 
 /-- The tail of `atan2pif_in`, in the context `[r, a, b, xpos, inv, …]`. -/
 def a2pTailInIR (fb : ∀ {Γ' : List Ty}, Exp (.f64 :: .f64 :: .bool :: .bool :: Γ') .f64)
     {Γ : List Ty} : Exp (TailCtx Γ) (.tup [.f32, .f32]) :=
   -- [s, r, a, b, xpos, inv, …]
-  .let_ (.mul64 (v# 0) (.f64 wAtpInvPi))
-  (.ite (.ult (.isub (.and (.bits64 (v# 0)) (.word m63)) (.word k46))
+  .let_ "s" (.note (.rem "s ~ atan2/pi") (.mul64 (v# 0) (.f64 wAtpInvPi)))
+  (.note (.rem "The gate: take the ends of s unless it is too close to a binary32.") <|
+  .ite (.ult (.isub (.and (.bits64 (v# 0)) (.word m63)) (.word k46))
       (.and (.bits64 (.sub64 (v# 0) (.ext (.rnd (v# 0))))) (.word m63)))
     F32.tailIR
     -- [a, b, xpos, inv, s, r, a, b, xpos, inv, …]
-    (.let_ (.let_ (v# 5) (.let_ (v# 5) (.let_ (v# 5) (.let_ (v# 5) fb)))) F32.tailIR))
+    (.note (.rem "Else the ends of the fallback value.") <|
+    .let_ "fb" (.let_ "" (v# 5) (.let_ "" (v# 5) (.let_ "" (v# 5) (.let_ "" (v# 5) fb))))
+      F32.tailIR))
 
 /-! ## The programs compute the models -/
 

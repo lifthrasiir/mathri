@@ -20,8 +20,8 @@ static inline __attribute__((always_inline)) dd e2_exp(double x, int sh) {
   uint64_t v = mathri_bits64(s);
   double zh = mathri_fma(-k, 0x1.62e42fefa39efp-13, x), b = -k * 0x1.abc9e3b39803fp-68;
   double z = zh + b, ze = (zh - z) + b;
-  double t0 = mathri_double(mathri_tab_15f6866a[(v >> 6) & 63]), t0l = mathri_double(mathri_tab_c5a0945a[(v >> 6) & 63]);
-  double t1 = mathri_double(mathri_tab_70f67dfb[v & 63]), t1l = mathri_double(mathri_tab_0ede6b24[v & 63]);
+  double t0 = mathri_double(mathri_tab_exp2_pow64_hi[(v >> 6) & 63]), t0l = mathri_double(mathri_tab_exp2_pow64_lo[(v >> 6) & 63]);
+  double t1 = mathri_double(mathri_tab_exp2_pow4096_hi[v & 63]), t1l = mathri_double(mathri_tab_exp2_pow4096_lo[v & 63]);
   double th = t0 * t1, tl = mathri_fma(t0, t1, -th) + (t0 * t1l + t0l * t1);
   double q = z * z, qe = mathri_fma(z, z, -q);
   double c = z * q * mathri_fma(z, mathri_fma(z, 0x1.1111111111111p-7, 0x1.5555555555555p-5), 0x1.5555555555555p-3);

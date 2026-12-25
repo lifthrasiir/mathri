@@ -27,38 +27,47 @@ set_option maxRecDepth 16000
 `2^-70 ≤ |y| < 2^64`, `|th| < 1020`, calling `slowName` otherwise. -/
 def powP0FastIR (nf : Bool) (L : L64Words) (E : E64Words)
     (slowName : String) (slowBody : Exp [.f64, .f64] .f64) : Exp [.f64, .f64] .f64 :=
+  .note (.rem "Fast path of pow_p0 and powr_p0: normal x > 0, x != 1, 2^-70 <= |y| < 2^64;") <|
+  .note (.rem "the slow function elsewhere") <|
   .ite (pq64FastIR (.bits64 (v# 1)) (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)))
     -- [a, y, x]; [x, a, y, x]
-    (.let_ (.f64 w1024)
-    (.let_ (v# 2)
-    (.unpack (l64KerNIR nf L)
+    (.let_ "a" (.f64 w1024)
+    (.let_ "" (v# 2)
+    (.note (.rem "(h, l) ~ log2(x) as a double-double") <|
+     .unpack (names := ["h", "l"]) (l64KerNIR nf L)
     -- hn: [l, h, x, a, y, x]
-    (.let_ (.add64 (v# 1) (v# 0))
+    (.note (.rem "Renormalize: hn + ln = h + l") <| .let_ "hn" (.add64 (v# 1) (v# 0))
     -- ln: [hn, l, h, x, a, y, x]
-    (.let_ (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
+    (.let_ "ln" (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
     -- th: [ln, hn, l, h, x, a, y, x]
-    (.let_ (.mul64 (v# 6) (v# 1))
+    (.note (.rem "Product: th + tl ~ y log2(x)") <| .let_ "th" (.mul64 (v# 6) (v# 1))
     -- tl: [th, ln, hn, l, h, x, a, y, x]
-    (.let_ (.add64 (pdTPIR nf (v# 7) (v# 2) (v# 0)) (.mul64 (v# 7) (v# 1)))
+    (.let_ "tl" (.add64 (pdTPIR nf (v# 7) (v# 2) (v# 0)) (.mul64 (v# 7) (v# 1)))
     -- [tl, th, ln, hn, l, h, x, a, y, x]
-    (.ite (.ult (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)) (.word 0x408fe00000000000#64))
-      (.let_ (v# 1)
-      (.unpack (pdEKIR nf E)
+    (.note (.rem "Only |th| < 1020 is handled here: the result is normal") <|
+     .ite (.ult (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)) (.word 0x408fe00000000000#64))
+      (.let_ "" (v# 1)
+      (.note (.rem "exp2 kernel on th: 2^th = 2^ie (thp + fl), ie held in sb above bit 12") <|
+       .unpack (names := ["thp", "fl", "sb"]) (pdEKIR nf E)
       -- fl': [sb, fl, th', th, tl, ...]
-      (.let_ (pdMAIR nf (.add64 (v# 2) (v# 1)) (.mul64 (v# 4) (.f64 E.wC1)) (v# 1))
+      (.note (.rem "Apply tl, then add ie to the exponent field of thp + flp") <|
+       .let_ "flp" (pdMAIR nf (.add64 (v# 2) (v# 1)) (.mul64 (v# 4) (.f64 E.wC1)) (v# 1))
       (.ofBits64 (.and (.iadd (.bits64 (.add64 (v# 3) (v# 0))) (.shl (.shr (v# 1) 12) 52))
         (.word 0x7fffffffffffffff#64))))))
-      (.call (ps := [.f64, .f64]) slowName .cold slowBody (.tcons (v# 9)
+      (.call (ps := [.f64, .f64]) (params := ["x", "y"]) slowName .cold slowBody (.tcons (v# 9)
         (.tcons (v# 8) .tnil)))))))))))
-    (.call (ps := [.f64, .f64]) slowName .cold slowBody (.tcons (v# 1) (.tcons (v# 0) .tnil)))
+    (.call (ps := [.f64, .f64]) (params := ["x", "y"]) slowName .cold slowBody
+      (.tcons (v# 1) (.tcons (v# 0) .tnil)))
 
 /-- Fast wrapper for `pown_p0`: positive finite `x` and `n ≠ 0` call `mag` directly without shell
 branches; everything else calls `slowName`. -/
 def pownP0FastIR (mag : ∀ {Γ' : List Ty}, Exp Γ' .u64 → Exp Γ' .u64 → Exp Γ' .u64)
     (slowName : String) : Exp [.u64, .f64] .f64 :=
+  .note (.rem "Positive finite x and n != 0: |x|^n from the core, with no special cases") <|
   .ite (pq64FastNP0IR (.bits64 (v# 1)) (v# 0))
     (.ofBits64 (mag (.bits64 (v# 1)) (v# 0)))
-    (.call (ps := [.f64, .u64]) slowName .cold (pownIR mag) (.tcons (v# 1) (.tcons (v# 0) .tnil)))
+    (.call (ps := [.f64, .u64]) (params := ["x", "n"]) slowName .cold (pownIR mag)
+      (.tcons (v# 1) (.tcons (v# 0) .tnil)))
 
 /-! ## Core equivalence -/
 
@@ -97,7 +106,7 @@ private theorem powP0FastIR_eq (nf : Bool) (L : L64Words) (E : E64Words) (slowNa
         (.cons y (.cons x .nil)) =
       slowBody.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil)) := by
   have hc : ∀ (x' y' : Binary64),
-      (Exp.call (ps := [.f64, .f64]) slowName .cold slowBody (.tcons (v# 1)
+      (Exp.call (ps := [.f64, .f64]) (params := ["x", "y"]) slowName .cold slowBody (.tcons (v# 1)
         (.tcons (v# 0) .tnil))).evalP
         (fun w => ExecFloat.Binary.ofNatBits w) (.cons y' (.cons x' .nil)) =
       slowBody.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y' (.cons x' .nil)) := fun _ _

@@ -36,9 +36,12 @@ abbrev wThBigIn : BitVec 64 := 0x4033000000000000#64
 /-- The last step of `zStepW` on `[W, l, h, …]`. -/
 def zStepWIR {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: Γ) .f64 :=
   -- [y, W, l, h, …]
-  .let_ (.add64 (v# 2) (v# 1))
+  .note (.rem "\nTruncate h + l toward zero, given a bound W on its error: y = h + l, d the") <|
+  .note (.rem "part lost. If |d| > W the direction is known; else return NaN (the caller") <|
+  .note (.rem "takes the slow path).") <|
+  .let_ "y" (.add64 (v# 2) (v# 1))
   -- [d, y, W, l, h, …]
-  (.let_ (.add64 (.sub64 (v# 3) (v# 0)) (v# 2))
+  (.let_ "d" (.add64 (.sub64 (v# 3) (v# 0)) (v# 2))
   (.ite (.ult (.and (.bits64 (v# 2)) (.word 0x7fffffffffffffff#64))
       (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)))
     (.ofBits64 (.isub (.bits64 (v# 1)) (.shr (.xor (.bits64 (v# 0)) (.bits64 (v# 1))) 63)))
@@ -53,73 +56,86 @@ theorem zStepWIR_eval {Γ : List Ty} (W l h : Binary64) (ρ : Env Γ) :
 /-- The polynomial path of `tanh_in` on `a` on top of the context. -/
 def thPolyInIR {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- [z, a, …]
-  .let_ (.mul64 (v# 0) (v# 0))
+  .note (.rem "a < 1/8: tanh a ~ a + l, l = a*z*h3(z), z = a*a.") <|
+  .let_ "z" (.mul64 (v# 0) (v# 0))
   -- [h3, z, a, …]
-  (.let_ (.fma64 (v# 0) (.fma64 (v# 0) (.fma64 (v# 0) (.fma64 (v# 0) (.fma64 (v# 0)
+  (.let_ "h3" (.fma64 (v# 0) (.fma64 (v# 0) (.fma64 (v# 0) (.fma64 (v# 0) (.fma64 (v# 0)
       (.fma64 (v# 0) (.f64 wTC15) (.f64 wTC13)) (.f64 wTC11)) (.f64 wTC9)) (.f64 wTC7))
       (.f64 wTC5)) (.f64 wTC3))
   -- [l, h3, z, a, …]
-  (.let_ (.mul64 (v# 2) (.mul64 (v# 1) (v# 0)))
-    (.let_ (v# 3) (.let_ (v# 1) (.let_ (.mul64 (v# 0) (.f64 wEM11)) zStepWIR)))))
+  (.let_ "l" (.mul64 (v# 2) (.mul64 (v# 1) (v# 0)))
+    (.let_ "" (v# 3) (.let_ "" (v# 1) (.let_ "err" (.mul64 (v# 0) (.f64 wEM11)) zStepWIR)))))
 
 /-- The polynomial path of `tanh_in` without FMA on `a` on top of the context. -/
 def nfThPolyInIR {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- [z, a, …]
-  .let_ (.mul64 (v# 0) (v# 0))
+  .note (.rem "a < 1/8: tanh a ~ a + l, l = a*z*h3(z), z = a*a (no FMA).") <|
+  .let_ "z" (.mul64 (v# 0) (v# 0))
   -- [h3, z, a, …]
-  (.let_ nfThH3IR
+  (.let_ "h3" nfThH3IR
   -- [l, h3, z, a, …]
-  (.let_ (.mul64 (v# 2) (.mul64 (v# 1) (v# 0)))
-    (.let_ (v# 3) (.let_ (v# 1) (.let_ (.mul64 (v# 0) (.f64 wEM11)) zStepWIR)))))
+  (.let_ "l" (.mul64 (v# 2) (.mul64 (v# 1) (v# 0)))
+    (.let_ "" (v# 3) (.let_ "" (v# 1) (.let_ "err" (.mul64 (v# 0) (.f64 wEM11)) zStepWIR)))))
 
 /-- The exp path of `tanh_in` on `a` on top of the context, with the quotient step `divIR` on
 `[dl, nl, dh, nh, …]`. -/
 def thExpInIRG (kerIR : Ker64IR) (divIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64)
     {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- [m, a, …]
-  .let_ (.neg64 (.add64 (v# 0) (v# 0)))
+  .note (.rem "tanh a = (1/2 - A)/(1/2 + A) with A = e^(-2a)/2. The exp kernel at m = -2a") <|
+  .note (.rem "(exact) gives (th, fl, sb): th + fl the mantissa of e^m, sb holding its") <|
+  .note (.rem "exponent.") <|
+  .let_ "m" (.neg64 (.add64 (v# 0) (v# 0)))
   -- [sb, fl, th, m, a, …]
-  (.unpack kerIR
+  (.unpack (names := ["th", "fl", "sb"]) kerIR
   -- [q, sb, fl, th, …]
-  (.let_ (scaleIR (.f64 wHalf64) (v# 0))
+  (.note (.rem "\nq = half the power of two, so P = th*q is exact and P + F ~ A.") <|
+   .let_ "q" (scaleIR (.f64 wHalf64) (v# 0))
   -- [P, q, sb, fl, th, …]
-  (.let_ (.mul64 (v# 3) (v# 0))
+  (.let_ "P" (.mul64 (v# 3) (v# 0))
   -- [F, P, …]
-  (.let_ (.mul64 (v# 3) (v# 1))
+  (.let_ "F" (.mul64 (v# 3) (v# 1))
   -- [Ph, F, P, …]
-  (.let_ (.add64 (v# 1) (v# 0))
+  (.note (.rem "Renormalize to Ph + Pl ~ A (Fast2Sum, exact).") <|
+   .let_ "Ph" (.add64 (v# 1) (v# 0))
   -- [Pl, Ph, F, P, …]
-  (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (v# 2)))
+  (.let_ "Pl" (.sub64 (v# 1) (.sub64 (v# 0) (v# 2)))
   -- [nh, Pl, Ph, …]
-  (.let_ (.sub64 (.f64 wHalf64) (v# 1))
+  (.note (.rem "\nNumerator 1/2 - A = nh + nl and denominator 1/2 + A = dh + dl, both kept as") <|
+   .note (.rem "unevaluated sums.") <|
+   .let_ "nh" (.sub64 (.f64 wHalf64) (v# 1))
   -- [dh, nh, Pl, Ph, …]
-  (.let_ (.add64 (.f64 wHalf64) (v# 2))
+  (.let_ "dh" (.add64 (.f64 wHalf64) (v# 2))
   -- [nl, dh, nh, Pl, Ph, …]
-  (.let_ (.sub64 (.sub64 (.sub64 (.f64 wHalf64) (v# 1)) (v# 3)) (v# 2))
+  (.let_ "nl" (.sub64 (.sub64 (.sub64 (.f64 wHalf64) (v# 1)) (v# 3)) (v# 2))
   -- [dl, nl, dh, nh, Pl, Ph, …]
-  (.let_ (.add64 (.sub64 (v# 4) (.sub64 (v# 1) (.f64 wHalf64))) (v# 3))
+  (.let_ "dl" (.add64 (.sub64 (v# 4) (.sub64 (v# 1) (.f64 wHalf64))) (v# 3))
     divIR))))))))))
 
 /-- The one-division quotient with FMA and `zStepW (2^-64)`, on `[dl, nl, dh, nh, …]`. -/
 def thDiv1InIR {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64 :=
   -- [inv, dl, nl, dh, nh, …]
-  .let_ (.div64 (.f64 wOne64) (v# 2))
+  .note (.rem "\nQuotient with one division: q0 = nh*(1/dh) and the correction ql, then") <|
+  .note (.rem "truncate.") <|
+  .let_ "inv" (.div64 (.f64 wOne64) (v# 2))
   -- [q0, inv, dl, nl, dh, nh, …]
-  (.let_ (.mul64 (v# 4) (v# 0))
+  (.let_ "q0" (.mul64 (v# 4) (v# 0))
   -- [ql, q0, inv, dl, nl, dh, nh, …]
-  (.let_ (.mul64 (.add64 (.fma64 (.neg64 (v# 0)) (v# 4) (v# 5))
+  (.let_ "ql" (.mul64 (.add64 (.fma64 (.neg64 (v# 0)) (v# 4) (v# 5))
       (.fma64 (.neg64 (v# 0)) (v# 2) (v# 3))) (v# 1))
-    (.let_ (.f64 wE64) zStepWIR)))
+    (.let_ "err" (.f64 wE64) zStepWIR)))
 
 /-- The FMA-free quotient and `zStepW (2^-63)`, on `[dl, nl, dh, nh, …]`. -/
 def nfThDivInIR {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64 :=
   -- [q0, dl, nl, dh, nh, …]
-  .let_ (.div64 (v# 3) (v# 2))
+  .note (.rem "\nQuotient: q0 = nh/dh, remainder r by split products, correction l, then") <|
+  .note (.rem "truncate.") <|
+  .let_ "q0" (.div64 (v# 3) (v# 2))
   -- [r, q0, dl, nl, dh, nh, …]
-  (.let_ nfRemIR
+  (.let_ "r" nfRemIR
   -- [l, r, q0, dl, nl, dh, nh, …]
-  (.let_ (.div64 (.add64 (v# 0) (.sub64 (v# 3) (.mul64 (v# 1) (v# 2)))) (v# 4))
-    (.let_ (v# 2) (.let_ (v# 1) (.let_ (.f64 wE63) zStepWIR)))))
+  (.let_ "l" (.div64 (.add64 (v# 0) (.sub64 (v# 3) (.mul64 (v# 1) (v# 2)))) (v# 4))
+    (.let_ "" (v# 2) (.let_ "" (v# 1) (.let_ "err" (.f64 wE63) zStepWIR)))))
 
 /-- The fast path of `tanh_in` on `[a, ax, ux, x]`. -/
 def thInFastIR (kerIR : Ker64IR) (poly : {Γ : List Ty} → Exp (.f64 :: Γ) .f64)
@@ -178,15 +194,18 @@ below `1/8` and on that of `-2a` above. -/
 def thInAccIR (I : ℕ) (E : A64Data) (D : Mathri.Atan.ArcAccData) :
     Exp [.u64, .f64, .f64, .u64, .u64, .f64] .f64 :=
   accIR2 (hardZ Mathri.TMD.tanhInHard) wThPolyIn (thAccInCall I E D)
-    (fun Γ => .let_ (.bits64 (.neg64 (.add64 (.ofBits64 (v# 0)) (.ofBits64 (v# 0)))))
+    (fun Γ => .let_ "um" (.bits64 (.neg64 (.add64 (.ofBits64 (v# 0)) (.ofBits64 (v# 0)))))
       (thAccInCall I E D (.u64 :: Γ)))
 
 /-- `tanh` on `|x| < 2^-26`: `endsSF(x, bits(-x))`. -/
 def thInTinyIR : Exp [.u64, .u64, .f64] (.tup [.f64, .f64]) :=
-  .let_ (v# 2) (.let_ (.bits64 (.neg64 (v# 0))) endsSIR)
+  .note (.rem "|x| < 2^-26: tanh x lies just inside x, so the ends are x and its neighbour") <|
+  .note (.rem "toward 0.") <|
+  .let_ "" (v# 2) (.let_ "unx" (.bits64 (.neg64 (v# 0))) endsSIR)
 
 /-- `tanh(±∞) = ±1`. -/
 def thInInfIR : Exp [.u64, .u64, .f64] (.tup [.f64, .f64]) :=
+  .note (.rem "tanh(+-Inf) = +-1 exactly.") <|
   .ite (.ult (v# 1) (.word 0x8000000000000000#64))
     (.tcons (.ofBits64 (.word 0x3ff0000000000000#64)) (.tcons (.ofBits64 (.word 0x3ff0000000000000#64)) .tnil))
     (.tcons (.ofBits64 (.word 0xbff0000000000000#64)) (.tcons (.ofBits64 (.word 0xbff0000000000000#64)) .tnil))

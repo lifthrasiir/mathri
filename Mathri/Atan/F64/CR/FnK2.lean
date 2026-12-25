@@ -33,7 +33,7 @@ theorem a64K2IR_eval (W : A64CRWords) (qh ql : Exp Γ .f64) (ρ : Env Γ) :
   by_cases h : (bits64 (qh.evalP pool ρ)).toNat < wTay2
   · iteT h; rw [ite_eq_left h]; rfl
   · iteF h; rw [ite_eq_right h]
-    rw [a64let_eval, a64let_eval, a64let_eval, a64unpack_eval, a64K2DIR_eval, a64unpack_eval,
+    rw [a64note_eval, a64let_eval, a64let_eval, a64let_eval, a64note_eval, a64unpack_eval, a64K2DIR_eval, a64unpack_eval,
       a64K2HIR_eval]
     rfl
 

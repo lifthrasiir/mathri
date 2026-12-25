@@ -66,11 +66,14 @@ abbrev acosInF (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) : Binary32 →
 /-- A kernel on `ax` (in the context `[ax, …]`), negated for a negative `x`, in the context
 `[ax, ux, x]`. -/
 def signedKerIR (ker : Exp [.u32, .u32, .f32] .f64) : Exp [.u32, .u32, .f32] .f64 :=
-  .let_ ker (.ite (.ult (v# 2) (.word 0x80000000#32)) (v# 0) (.neg64 (v# 0)))
+  .note (.rem "The kernel works on |x|; negate its value for x < 0.") <|
+  .let_ "y" ker (.ite (.ult (v# 2) (.word 0x80000000#32)) (v# 0) (.neg64 (v# 0)))
 
 /-- `asinf_in`. -/
 def asinInIR (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) :
     Exp [.f32] (.tup [.f32, .f32]) :=
+  .note (.rem "asinf_in: bounds of asin(x) rounded down and up, from the binary64 kernel's
+      value; |x| > 1 and NaN give NaN for both.") <|
   .ite (.ult (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word 0x3f800001#32))
     (absInShellIR true tinyAboveIR (signedKerIR (asinKerIR W)) ex H)
     (endsWIR 0x7fc00000#32 0x7fc00000#32)
@@ -78,11 +81,15 @@ def asinInIR (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) :
 /-- `acosf_in`: in the context `[ux, ux, x]`, the first `ux` the key of the exceptions. -/
 def acosInIR (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) :
     Exp [.f32] (.tup [.f32, .f32]) :=
-  .let_ (.bits (v# 0))
-  (.let_ (v# 0)
+  .note (.rem "acosf_in: bounds of acos(x) rounded down and up, from the binary64 kernel's
+      value; x = 1 gives [+0, +0]; |x| > 1 and NaN give NaN for both. The exceptions are
+      looked up by ux.") <|
+  .let_ "ux" (.bits (v# 0))
+  (.let_ "" (v# 0)
   (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x3f800001#32))
     (.ite (.eq (v# 0) (.word 0x3f800000#32)) (endsWIR 0#32 0#32)
-      (.let_ (.let_ (.and (v# 0) (.word 0x7fffffff#32)) (acosKerIR W)) (absTailIR false H ex)))
+      (.let_ "y" (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32)) (acosKerIR W))
+        (absTailIR false H ex)))
     (endsWIR 0x7fc00000#32 0x7fc00000#32)))
 
 /-! ## The programs compute the models -/

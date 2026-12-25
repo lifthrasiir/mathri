@@ -54,22 +54,27 @@ def lnDD (K : Binary64 → Binary64 → Binary64) (th tl : Binary64) : Binary64 
 /-- `log x + c`, on `[x, c, …]`. -/
 def lnAddIR (W : L64Words) {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) .f64 :=
   -- [a, x, c, …]
-  .let_ (.f64 w1024)
+  .note (.rem "log(X) + c for a normal X > 0 and a small c.\nlog2's kernel gives h + l ~= log2(X); \
+      a = 1024 is its exponent offset.") <|
+  .let_ "a" (.f64 w1024)
   -- [x, a, x, c, …]
-  (.let_ (v# 1)
+  (.let_ "x" (v# 1)
   -- [l, h, x, a, x, c, …]
-  (.unpack (l64KerIR W)
+  (.unpack (names := ["h", "l"]) (l64KerIR W)
   -- [rh, l, h, x, a, x, c, …]
-  (.let_ (.mul64 (v# 1) (.f64 wLnH))
+  (.note (.rem "Times log 2 = LH + LL: rh + t + l*LH, with t the low part of h*(LH + LL); c joins \
+      t") <|
+  .let_ "rh" (.mul64 (v# 1) (.f64 wLnH))
   -- [t, rh, l, h, x, a, x, c, …]
-  (.let_ (.fma64 (v# 2) (.f64 wLnL) (.fma64 (v# 2) (.f64 wLnH) (.neg64 (v# 0))))
+  (.let_ "t" (.fma64 (v# 2) (.f64 wLnL) (.fma64 (v# 2) (.f64 wLnH) (.neg64 (v# 0))))
   (.add64 (v# 1) (.fma64 (v# 2) (.f64 wLnH) (.add64 (v# 0) (v# 7))))))))
 
 /-- `log(th + tl)` on the kernel program `KIR`, on `[th, tl, …]`. -/
 def lnDDIR (KIR : ∀ {Γ : List Ty}, Exp (.f64 :: .f64 :: Γ) .f64) {Γ : List Ty} :
     Exp (.f64 :: .f64 :: Γ) .f64 :=
   -- [c, th, tl, …], then [th, c, th, tl, …]
-  .let_ (.div64 (v# 1) (v# 0)) (.let_ (v# 1) KIR)
+  .note (.rem "log(th + tl) ~= log(th) + tl/th") <|
+  .let_ "c" (.div64 (v# 1) (v# 0)) (.let_ "" (v# 1) KIR)
 
 /-- A kernel program `KIR` that computes `K x c` on `[x, c, …]`. -/
 def LnAddIRK (KIR : ∀ {Γ : List Ty}, Exp (.f64 :: .f64 :: Γ) .f64)

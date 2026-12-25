@@ -65,10 +65,11 @@ theorem kq_sum {κ F H zh c f0 fh ph x1 e s L1 L : ℝ} (hκ0 : 3 / 10 ≤ κ) (
     (hc : |c - κ * (Real.arctan zh - zh)| ≤ |zh| * (zh * zh) / 2 ^ 52 + 1 / 2 ^ 190)
     (hcb : |c| ≤ |zh| * (zh * zh) * (3335 / 10000) + 1 / 2 ^ 190)
     (hs : s + e = fh + ph) (he : |e| ≤ F / 2 ^ 40)
-    (hx : |x1 - (f0 - fh + κ * H - ph)| ≤ F / 2 ^ 80) (hxs : |x1| ≤ F / 2 ^ 40)
-    (e2 : |L1 - (c + x1)| ≤ u * |c + x1| + η) (e3 : |L - (L1 + e)| ≤ u * |L1 + e| + η) :
+    (hx : |x1 - (f0 - fh + κ * H - ph)| ≤ F / 2 ^ 69) (hxs : |x1| ≤ F / 2 ^ 40)
+    
+    (e2 : |L1 - (c + x1)| ≤ 1 / 2 ^ 53 * |c + x1| + 1.001 / 2 ^ 53 * |c| + 1 / 2 ^ 200) (e3 : |L - (L1 + e)| ≤ u * |L1 + e| + η) :
     |s + L - (f0 + κ * Real.arctan H)| ≤ 19 / 10 / 2 ^ 64 * F ∧ |L| ≤ F / 2 ^ 8 := by
-  replace e2 := weaken_η e2; replace e3 := weaken_η e3
+  replace e3 := weaken_η e3
   have hF0 : 0 < F := lt_of_lt_of_le (by positivity) hF
   have hHa := abs_nonneg H
   have hHF' : |H| ≤ 34 / 10 * F := by

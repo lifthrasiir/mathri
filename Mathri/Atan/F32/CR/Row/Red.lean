@@ -224,6 +224,6 @@ theorem ker_acc {M : ℕ} {k0 : ℤ} {ek : ℕ} {T : List (BitVec 64)}
       tabAt_eq T hw0 hw1 (k := 1) (by norm_num), tabAt_eq T hw0 hw1 (k := 0) (by norm_num)]
   unfold ker
   rw [e]
-  exact hs
+  exact ⟨hs.1, hs.2.1, hs.2.2.1⟩
 
 end Mathri.Atan.Row

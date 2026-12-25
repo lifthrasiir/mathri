@@ -53,6 +53,43 @@ theorem cvt64_small {n : BitVec 64} (h : |n.toInt| ≤ 2 ^ 53) :
     · exact ⟨2 ^ 52, 1, by rw [e]; push_cast; norm_num, by norm_num, by norm_num⟩
     · exact ⟨-2 ^ 52, 1, by rw [e]; push_cast; norm_num, by norm_num, by norm_num⟩
 
+/-- `RN(n)` for any `n ≠ 0`. -/
+theorem cvt64_near {n : BitVec 64} (h0 : n ≠ 0#64) :
+    Fin64 (cvt64F n) ∧ |(n.toInt : ℝ) - val (cvt64F n)| ≤ 102 / 100 / 2 ^ 53 * |val (cvt64F n)| ∧
+      1 ≤ |val (cvt64F n)| ∧ |val (cvt64F n)| ≤ 2 ^ (64 : ℤ) := by
+  obtain ⟨fy, vy⟩ := cvt64_spec n
+  have e := weaken_η (roundAt_err (n.toInt : ℝ))
+  rw [← vy] at e
+  have n0 : n.toInt ≠ 0 := fun g => h0 (BitVec.eq_of_toInt_eq (by rw [g]; rfl))
+  have n1 : (1 : ℝ) ≤ |(n.toInt : ℝ)| := by
+    rw [← Int.cast_abs]
+    exact_mod_cast Int.one_le_abs n0
+  have n2 : |(n.toInt : ℝ)| ≤ 2 ^ 63 := by
+    have a := BitVec.toInt_lt (x := n)
+    have b := BitVec.le_toInt (x := n)
+    rw [← Int.cast_abs]
+    exact_mod_cast abs_le.2 ⟨by simpa using b, by simpa using a.le⟩
+  have v1 : 1 ≤ |val (cvt64F n)| := by
+    rw [vy]
+    rcases lt_or_gt_of_ne n0 with g | g
+    · have := Model.roundAt_mono fmt (show (n.toInt : ℝ) ≤ ((-1 : ℤ) : ℝ) by exact_mod_cast (by omega : n.toInt ≤ -1))
+      rw [roundAt_of_onGrid (onGrid_int (-1) (by norm_num)), Int.cast_neg, Int.cast_one] at this
+      exact le_trans (by linarith only [this]) (neg_le_abs _)
+    · have := Model.roundAt_mono fmt (show ((1 : ℤ) : ℝ) ≤ (n.toInt : ℝ) by exact_mod_cast (by omega : 1 ≤ n.toInt))
+      rw [roundAt_of_onGrid (onGrid_int 1 (by norm_num)), Int.cast_one] at this
+      exact this.trans (le_abs_self _)
+  have a := abs_le_of_sub e
+  have b := abs_sub_abs_le_abs_sub (n.toInt : ℝ) (val (cvt64F n))
+  rw [abs_sub_comm] at e
+  rw [show (2 : ℝ) ^ (64 : ℤ) = 2 * 2 ^ 63 by norm_num]
+  exact ⟨fy, by linarith only [e, b, n1, v1], v1, by linarith only [a, n2]⟩
+
+/-- `n·L` for a rounded `n`. -/
+theorem cvt_mul {n v : ℝ} (h : |n - v| ≤ 102 / 100 / 2 ^ 53 * |v|) (L : ℝ) :
+    |n * L - v * L| ≤ 102 / 100 / 2 ^ 53 * |v * L| := by
+  rw [← sub_mul, abs_mul, abs_mul, ← mul_assoc]
+  exact mul_le_mul_of_nonneg_right h (abs_nonneg L)
+
 /-- `Y` and `E` of `n`: `n = ±Y·2^(E mod 2048 - 1075)` with the exponent `1075`. -/
 theorem pncYE (n : BitVec 64) :
     (pncE n).toNat % 2048 ≤ 1086 ∧ 953 ≤ (pncE n).toNat % 2048 ∧ (pncE n).toNat < 2 ^ 12 ∧

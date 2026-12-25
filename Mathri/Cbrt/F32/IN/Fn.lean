@@ -47,26 +47,33 @@ end
 
 /-- The cold path's ends, of the parameters `[wy, wd]` (context `[wd, wy]`). -/
 def cbHardInIR : Exp [.u64, .u64] (.tup [.f32, .f32]) :=
-  cbHardLets (.let_ cbHardZIR tail3IR)
+  cbHardLets (.let_ "z" (.note (.rem "\nCold path: the interval ends of z by two comparisons.")
+      cbHardZIR)
+    tail3IR)
 
 /-- The program, on `x` in context `[a, w, x]` (`w` its word, `a` that of `|x|`). -/
 def cbInIR : Exp [.f32] (.tup [.f32, .f32]) :=
   -- w: [w, x]
-  .let_ (.bits (v# 0))
+  .let_ "w" (.note (.rem "cbrtf_in: [lo, hi] around cbrt(x), from the double y of cbrtf_cr.")
+      (.bits (v# 0)))
   -- a: [a, w, x]
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  (.let_ "a" (.and (v# 0) (.word 0x7fffffff#32))
   (.ite (.ult (.isub (v# 0) (.word 1#32)) (.word 0x7f7fffff#32))
     -- wd: [wd, a, w, x]
-    (.let_ (.bits64 (.ext (v# 2)))
+    (.let_ "wd" (.bits64 (.ext (v# 2)))
     -- wy: [wy, wd, a, w, x]
-    (.let_ (.bits64 cbYIR)
+    (.let_ "wy" (.bits64 cbYIR)
       (.ite (.ult (.and (.iadd (v# 0) (.word 32#64)) (.word 0xfffffff#64)) (.word 64#64))
-        (.call (ps := [.u64, .u64]) "cbrtf_hard_in" .cold cbHardInIR
+        (.call (ps := [.u64, .u64]) (params := ["wy", "wd"]) "cbrtf_hard_in" .cold cbHardInIR
           (.tcons (v# 0) (.tcons (v# 1) .tnil)))
         -- y: [y, wy, wd, a, w, x]
-        (.let_ (.ofBits64 (v# 0)) tail2IR))))
+        (.let_ "y"
+            (.note
+              (.rem "\ny is strictly inside a cell of the 25-bit grid: ends by one comparison.")
+          (.ofBits64 (v# 0))) tail2IR))))
     -- r: [r, a, w, x]
-    (.let_ (.add (v# 2) (v# 2)) (.tcons (v# 0) (.tcons (v# 0) .tnil)))))
+    (.let_ "r" (.note (.rem "\nZero, infinities and NaN: both ends x + x.")
+        (.add (v# 2) (v# 2))) (.tcons (v# 0) (.tcons (v# 0) .tnil)))))
 
 /-- The program. -/
 def inFn : Fn1I := ⟨"mathri_cbrtf_in", cbInIR⟩

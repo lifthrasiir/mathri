@@ -23,12 +23,15 @@ set_option exponentiation.threshold 2000
 
 /-- The accurate path, from the word `xb` of `x`. -/
 def gAcc (xb : ℕ) : Gen ℕ := do
-  let c ← Gen.emit (.const 0x7fffffffffffffff)
-  let ax ← Gen.emit (.and xb c)
-  let sx ← Gen.emit (.shr xb 63)
-  let o ← gRed ax
-  let k ← gKer o.1 o.2.1 o.2.2
-  let s ← Gen.emit (.xor k.2 sx)
+  let c ⇐ Gen.noted "Accurate sin x in integers: reduce |x|, then the kernel; sin is odd." <|
+    Gen.emit (.const 0x7fffffffffffffff)
+  let ax ⇐ Gen.emit (.and xb c)
+  let sx ⇐ Gen.emit (.shr xb 63)
+  let o ⇐ Gen.noted "\nReduction: |x|*128/pi = K + phi; o = (K mod 256, sign of phi, |phi|)." <|
+    gRed ax
+  let k ⇐ Gen.noted "\nKernel: |sin x| as an integer N and the sign of sin |x|." <|
+    gKer o.1 o.2.1 o.2.2
+  let s ⇐ Gen.noted "\nRound N to a double with the sign of the result." <| Gen.emit (.xor k.2 sx)
   gFixOut k.1 s
 
 /-- The magnitude part of a word: exponent and fraction fields. -/
@@ -107,7 +110,7 @@ private theorem gAcc_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {xb : ℕ} {X : 
 
 /-- The accurate path on the input word `inp 0`. -/
 def gAccX : Gen ℕ := do
-  let x ← Gen.emit (.inp 0)
+  let x ⇐ Gen.emit (.inp 0)
   gAcc x
 
 /-- The accurate path as MathriIR, on the word on top of the context. -/
@@ -166,16 +169,16 @@ theorem accIR_eval (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} (ρ 
 
 /-- A call on the word on top of the context runs its body on that word alone. Stated for any body:
 on `accIR` itself the kernel would unfold the whole program to check it. -/
-theorem call_top (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} {t : Ty} (name : String) (h : Inline)
+theorem call_top {prm : List String} (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} {t : Ty} (name : String) (h : Inline)
     (body : Exp [.u64] t) (w : BitVec 64) (ρ : Env Γ) :
-    (Exp.call (ps := [.u64]) name h body (.tcons (v# 0) .tnil)).evalP pool (.cons w ρ) =
+    (Exp.call (ps := [.u64]) (params := prm) name h body (.tcons (v# 0) .tnil)).evalP pool (.cons w ρ) =
       body.evalP pool (.cons w .nil) := rfl
 
 set_option compiler.extract_closed false in
 /-- The accurate path as the C function `c64_accurate`, on the word on top of the context. It is
 cold: it runs for one input in thousands, and inlined it would only weigh on the fast path. -/
 def accCall (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
-  .call (ps := [.u64]) "c64_accurate" .cold (accIR [.u64]) (.tcons (v# 0) .tnil)
+  .call (ps := [.u64]) (params := ["ux"]) "c64_accurate" .cold (accIR [.u64]) (.tcons (v# 0) .tnil)
 
 theorem accCall_near (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} (ρ : Env (.u64 :: Γ))
     {x : Binary64} (hw : ρ.word 0 = BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) (hx : Fin64 x)

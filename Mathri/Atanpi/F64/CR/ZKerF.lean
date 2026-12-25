@@ -91,7 +91,7 @@ theorem ap64_K : Fin64 (d64 wIPh) ∧ Fin64 (d64 wIPl) ∧ |val (d64 wIPh)| ≤ 
   · rw [vKl, abs_le]; constructor <;> norm_num
 
 /-- The polynomial on `S = RN(z·z)`, times `T = RN(z·S)`. -/
-private theorem poly_spec {z : Binary64} (fz : Fin64 z) (hz : |val z| ≤ 1 / 127) :
+theorem ap64ZP_spec {z : Binary64} (fz : Fin64 z) (hz : |val z| ≤ 1 / 127) :
     Fin64 (ap64ZP (z * z)) ∧ Fin64 (z * (z * z)) ∧ |val (ap64ZP (z * z))| ≤ 64 ∧
       |val (z * (z * z))| ≤ 4 ∧
       |val (z * (z * z)) * val (ap64ZP (z * z)) - 1 / Real.pi * (Real.arctan (val z) - val z)| ≤
@@ -119,7 +119,8 @@ set_option maxHeartbeats 1000000 in
 theorem ap64KZ_spec {a : Binary64} (fa : Fin64 a) (h0 : 1 / 2 ^ 56 ≤ val a)
     (hb : ¬ (bits64 a).toNat < wTay2) (hb1 : (bits64 a).toNat < wX255) :
     ZNear (1 / 2 ^ 68) (ap64KZ F64.CR.ZData.Th F64.CR.ZData.Tl a).1
-      (ap64KZ F64.CR.ZData.Th F64.CR.ZData.Tl a).2 (atanpiR (val a)) := by
+        (ap64KZ F64.CR.ZData.Th F64.CR.ZData.Tl a).2 (atanpiR (val a)) ∧
+      |val (ap64KZ F64.CR.ZData.Th F64.CR.ZData.Tl a).2| ≤ |atanpiR (val a)| / 2 ^ 15 := by
   obtain ⟨k, hk, ft, htv, hidx, hQt, hg, ht0, ht1, hQ0, hq1⟩ := a64TWX_spec fa h0 hb hb1
   obtain ⟨fTh, fTl, -, hTl, hTab⟩ := piSlot_spec hk (F64.CR.ZData.slots hk)
   have eH : a64Tab F64.CR.ZData.Th ((a64TW a - BitVec.ofNat 64 wT02) >>> 46) =
@@ -137,13 +138,18 @@ theorem ap64KZ_spec {a : Binary64} (fa : Fin64 a) (h0 : 1 / 2 ^ 56 ≤ val a)
     (ap64ZP (a64ZH a t * a64ZH a t)) (ExecFloat.Binary.fma (a64ZR a t * _) (a64ZRes a t)
       (ExecFloat.Binary.fma (a64ZH a t) _ Tl +
         ExecFloat.Binary.fma (a64ZH a t) _ (-(a64ZH a t * _)))) +
-      (a64F2S Th (a64ZH a t * _)).2) _
+      (a64F2S Th (a64ZH a t * _)).2) _ ∧
+    |val (ExecFloat.Binary.fma (a64ZH a t * (a64ZH a t * a64ZH a t))
+    (ap64ZP (a64ZH a t * a64ZH a t)) (ExecFloat.Binary.fma (a64ZR a t * d64 wIPh) (a64ZRes a t)
+      (ExecFloat.Binary.fma (a64ZH a t) (d64 wIPl) Tl +
+        ExecFloat.Binary.fma (a64ZH a t) (d64 wIPh) (-(a64ZH a t * d64 wIPh)))) +
+      (a64F2S Th (a64ZH a t * d64 wIPh)).2)| ≤ _
   generalize a64ZRes a t = r at *
   generalize a64ZR a t = R at *
   generalize a64ZH a t = zh at *
   obtain ⟨-, i0, i1⟩ := ip_close
   obtain ⟨hTh0, hTh1, hzT, hz1, hA0, hA1⟩ := kp_pre i0 i1 hQ0 hQt hTab hTl hz
-  obtain ⟨fP, fT, bP, bT, hc, hcb⟩ := poly_spec gzh hz1
+  obtain ⟨fP, fT, bP, bT, hc, hcb⟩ := ap64ZP_spec gzh hz1
   generalize ap64ZP (zh * zh) = P at *
   generalize zh * (zh * zh) = T at *
   obtain ⟨fK, vK⟩ := kh
@@ -193,21 +199,23 @@ theorem ap64KZ_spec {a : Binary64} (fa : Fin64 a) (h0 : 1 / 2 ^ 56 ≤ val a)
   rw [hR]
   have hA : |Real.arctan (val a) * (1 / Real.pi)| = Real.arctan (val a) * (1 / Real.pi) :=
     abs_of_nonneg (by linarith only [hAκ])
-  refine ⟨fs1, fL, ?_, ?_, ?_, ?_⟩ <;> rw [hA]
+  refine ⟨⟨fs1, fL, ?_, ?_, ?_, ?_⟩, ?_⟩ <;> rw [hA]
   · exact hE
-  · exact hL
+  · linarith only [hL, hAκ]
   · linarith only [hAκ]
   · linarith only [hAκ1]
+  · exact hL
 
-/-- **The first stage below the table**, for `2^-28 ≤ a ≤ 1/252`. -/
-theorem ap64KZ0_spec {a : Binary64} (fa : Fin64 a) (h0 : 1 / 2 ^ 28 ≤ val a)
+/-- **The first stage below the table**, for `2^-122 ≤ a ≤ 1/252`. -/
+theorem ap64KZ0_spec {a : Binary64} (fa : Fin64 a) (h0 : 1 / 2 ^ 122 ≤ val a)
     (h1 : val a ≤ 1 / 252) :
-    ZNear (1 / 2 ^ 64) (ap64KZ0 a).1 (ap64KZ0 a).2 (atanpiR (val a)) := by
+    ZNear (1 / 2 ^ 64) (ap64KZ0 a).1 (ap64KZ0 a).2 (atanpiR (val a)) ∧
+      |val (ap64KZ0 a).2| ≤ |atanpiR (val a)| / 2 ^ 15 := by
   dsimp only [ap64KZ0]
   have hq0 : 0 < val a := lt_of_lt_of_le (by positivity) h0
   have hz1 : |val a| ≤ 1 / 127 := by rw [abs_of_pos hq0]; linarith only [h1]
   obtain ⟨-, i0, i1⟩ := ip_close
-  obtain ⟨fP, fT, bP, bT, hc, hcb⟩ := poly_spec fa hz1
+  obtain ⟨fP, fT, bP, bT, hc, hcb⟩ := ap64ZP_spec fa hz1
   generalize ap64ZP (a * a) = P at *
   generalize a * (a * a) = T at *
   obtain ⟨fK, vK⟩ := kh
@@ -232,10 +240,11 @@ theorem ap64KZ0_spec {a : Binary64} (fa : Fin64 a) (h0 : 1 / 2 ^ 28 ≤ val a)
   have k := pm ((Mathri.Real.abs_arctan_le (val a)).trans hz1)
     (show |1 / Real.pi| ≤ 1 by rw [abs_of_pos (by positivity)]; linarith only [i1])
   rw [hA'] at k
-  refine ⟨fs, fL, ?_, ?_, ?_, ?_⟩ <;> rw [hA']
+  refine ⟨⟨fs, fL, ?_, ?_, ?_, ?_⟩, ?_⟩ <;> rw [hA']
   · exact hE
-  · exact hL
+  · linarith only [hL, hA]
   · exact le_trans (by norm_num) hA
   · linarith only [k]
+  · exact hL
 
 end Mathri.Atanpi

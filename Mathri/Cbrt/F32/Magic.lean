@@ -35,12 +35,12 @@ noncomputable def mgF (m : Mode) (fma : Bool) (ws : List ℕ) (x : Binary32) : B
 /-- The program, on `x` in context `[a, w, x]`. -/
 def mgFIR (fma : Bool) (ws : List ℕ) : Exp [.f32] .f32 :=
   -- w: [w, x]
-  .let_ (.bits (v# 0))
+  .let_ "w" (.note (.rem "cbrtf by a magic-constant cube root in binary64.") (.bits (v# 0)))
   -- a: [a, w, x]
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  (.let_ "a" (.and (v# 0) (.word 0x7fffffff#32))
   (.ite (.ult (.isub (v# 0) (.word 1#32)) (.word 0x7f7fffff#32))
-    (.let_ (.ext (v# 2)) (.rnd (mgCoreIR fma ws)))
-    (.add (v# 2) (v# 2))))
+    (.let_ "xd" (.ext (v# 2)) (.rnd (mgCoreIR fma ws)))
+    (.note (.rem "Zero, infinities and NaN: x + x.") (.add (v# 2) (v# 2)))))
 
 /-- The program. -/
 def mgFn (name : String) (fma : Bool) (ws : List ℕ) : Fn1 := ⟨name, mgFIR fma ws⟩

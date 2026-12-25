@@ -52,23 +52,28 @@ theorem two_limbs {Q : ℕ} (hQ : Q < 2 ^ 64) :
 
 /-- The accurate path for `|x| < 3·2^-1022`, from the word `xb` of `x`. -/
 def gLgpTS (xb : ℕ) : Gen ℕ := do
-  let c ← gCst
-  let dc ← gDec c xb
-  let c53 ← Gen.emit (.const (ow (2 ^ 53)))
-  let l ← Gen.emit (.ltu dc.1 c53)
-  let t2 ← Gen.emit (.add dc.1 dc.1)
-  let tt ← Gen.emit (.sub t2 c53)
-  let n ← Gen.emit (.sel l dc.1 tt)
-  let n0 ← Gen.emit (.and n c.1)
-  let n1 ← Gen.emit (.shr n 32)
-  let C ← constLimbs iC128s 4
-  let NC ← mulLimbs c.1 [n0, n1] C
-  let H ← constLimbs (2 ^ 127) 6
-  let S ← gAdd c NC H
-  let Q ← gShr c S 4 0 2
-  let q1 ← Gen.emit (.shl (Q.getD 1 0) 32)
-  let q ← Gen.emit (.add q1 (Q.getD 0 0))
-  let ss ← Gen.emit (.shl dc.2.2.2.2 63)
+  let c ⇐ Gen.noted
+    "log10(1 + x) for |x| < 3*2^-1022: x / ln 10 in units of 2^-1074, rounded to an integer."
+    gCst
+  let dc ⇐ gDec c xb
+  let c53 ⇐ Gen.noted "\nn = |x| / 2^-1074: the bits of |x| below 2^53, else 2 * bits - 2^53."
+    (Gen.emit (.const (ow (2 ^ 53))))
+  let l ⇐ Gen.emit (.ltu dc.1 c53)
+  let t2 ⇐ Gen.emit (.add dc.1 dc.1)
+  let tt ⇐ Gen.emit (.sub t2 c53)
+  let n ⇐ Gen.emit (.sel l dc.1 tt)
+  let n0 ⇐ Gen.emit (.and n c.1)
+  let n1 ⇐ Gen.emit (.shr n 32)
+  let C ⇐ Gen.noted
+    "\nq = floor((n * C + 2^127) / 2^128), C ~ 2^128 / ln 10 - 1.12; q is the bits of the result."
+    (constLimbs iC128s 4)
+  let NC ⇐ mulLimbs c.1 [n0, n1] C
+  let H ⇐ constLimbs (2 ^ 127) 6
+  let S ⇐ gAdd c NC H
+  let Q ⇐ gShr c S 4 0 2
+  let q1 ⇐ Gen.emit (.shl (Q.getD 1 0) 32)
+  let q ⇐ Gen.emit (.add q1 (Q.getD 0 0))
+  let ss ⇐ Gen.noted "Put the sign of x back." (Gen.emit (.shl dc.2.2.2.2 63))
   Gen.emit (.add q ss)
 
 private theorem gLgpTS_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {xb w : ℕ} (hw : w < 2 ^ 64)
@@ -140,39 +145,43 @@ private theorem gLgpTS_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {xb w : ℕ} (
 /-- The accurate path for `3·2^-1022 ≤ |x| < 2^-53` up to its output, from the word `xb` of `x`:
 `N`, the sign word and the exponent field. -/
 def gLgpTNN (xb : ℕ) : Gen (List ℕ × ℕ × ℕ) := do
-  let c ← gCst
-  let dc ← gDec c xb
-  let C ← constLimbs iC130 5
-  let P ← mulLimbs c.1 dc.2.2.2.1 C
-  let c899 ← Gen.emit (.const (ow 899))
-  let lt ← Gen.emit (.ltu dc.2.1 c899)
-  let E' ← Gen.emit (.sel lt c899 dc.2.1)
-  let s ← Gen.emit (.sub E' c899)
-  let pw ← gPow2 c s 3
-  let f ← Gen.emit (.sub c.2.1 lt)
-  let Mf ← mulLimbs c.1 dc.2.2.2.1 [f]
-  let U ← mulLimbs c.1 Mf pw
-  let PU ← mulLimbs c.1 P U
-  let D1 ← gShr c PU 5 17 5
-  let UU ← mulLimbs c.1 U U
-  let PUU ← mulLimbs c.1 P UU
-  let K ← constLimbs iK3 4
-  let PUUK ← mulLimbs c.1 PUU K
-  let D2 ← gShr c PUUK 15 0 3
-  let A ← gAdd c P (D2 ++ List.replicate 4 c.2.2)
-  let D1p ← selLimbs dc.2.2.2.2 D1 (List.replicate 5 c.2.2)
-  let B ← gAdd c A (D1p ++ List.replicate 3 c.2.2)
-  let D1m ← selLimbs dc.2.2.2.2 (List.replicate 5 c.2.2) D1
-  let N ← gSubSat c B (D1m ++ List.replicate 4 c.2.2)
+  let c ⇐ Gen.noted "log10(1 + x) for 3*2^-1022 <= |x| < 2^-53, up to the common scale 2^(E - 981)."
+    gCst
+  let dc ⇐ gDec c xb
+  let C ⇐ Gen.noted "P = m * (2^130 / ln 10), m the mantissa of x: the linear term."
+    (constLimbs iC130 5)
+  let P ⇐ mulLimbs c.1 dc.2.2.2.1 C
+  let c899 ⇐ Gen.noted "\nU ~ |x| scaled, taken as 0 for exponent fields below 899 (negligible)."
+    (Gen.emit (.const (ow 899)))
+  let lt ⇐ Gen.emit (.ltu dc.2.1 c899)
+  let E' ⇐ Gen.emit (.sel lt c899 dc.2.1)
+  let s ⇐ Gen.emit (.sub E' c899)
+  let pw ⇐ gPow2 c s 3
+  let f ⇐ Gen.emit (.sub c.2.1 lt)
+  let Mf ⇐ mulLimbs c.1 dc.2.2.2.1 [f]
+  let U ⇐ mulLimbs c.1 Mf pw
+  let PU ⇐ Gen.noted "\nD1: the quadratic term x^2 / 2 (times 1/ln 10)." (mulLimbs c.1 P U)
+  let D1 ⇐ gShr c PU 5 17 5
+  let UU ⇐ Gen.noted "D2: the cubic term x^3 / 3." (mulLimbs c.1 U U)
+  let PUU ⇐ mulLimbs c.1 P UU
+  let K ⇐ constLimbs iK3 4
+  let PUUK ⇐ mulLimbs c.1 PUU K
+  let D2 ⇐ gShr c PUUK 15 0 3
+  let A ⇐ Gen.noted "\nN = P + D2 - D1 for x > 0, P + D2 + D1 for x < 0."
+    (gAdd c P (D2 ++ List.replicate 4 c.2.2))
+  let D1p ⇐ selLimbs dc.2.2.2.2 D1 (List.replicate 5 c.2.2)
+  let B ⇐ gAdd c A (D1p ++ List.replicate 3 c.2.2)
+  let D1m ⇐ selLimbs dc.2.2.2.2 (List.replicate 5 c.2.2) D1
+  let N ⇐ gSubSat c B (D1m ++ List.replicate 4 c.2.2)
   pure (N.take 8, dc.2.2.2.2, dc.2.1)
 
 /-- The accurate path for `3·2^-1022 ≤ |x| < 2^-53`, from the word `xb` of `x`. -/
 def gLgpTN (xb : ℕ) : Gen ℕ := do
-  let r ← gLgpTNN xb
-  let o ← gFixOut r.1 r.2.1
-  let ce ← Gen.emit (.shl r.2.2 52)
-  let r1 ← Gen.emit (.add o ce)
-  let k981 ← Gen.emit (.const (ow (981 * 2 ^ 52)))
+  let r ⇐ gLgpTNN xb
+  let o ⇐ Gen.noted "Round N / 2^224 to binary64 with the sign of x." (gFixOut r.1 r.2.1)
+  let ce ⇐ Gen.noted "Move the exponent by E - 981." (Gen.emit (.shl r.2.2 52))
+  let r1 ⇐ Gen.emit (.add o ce)
+  let k981 ⇐ Gen.emit (.const (ow (981 * 2 ^ 52)))
   Gen.emit (.sub r1 k981)
 
 /-- What the word program needs of the word `w`. -/
@@ -351,7 +360,7 @@ private theorem gLgpTN_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {xb w : ℕ} (
 
 /-- An accurate path on the input word `inp 0`. -/
 def gInp (g : ℕ → Gen ℕ) : Gen ℕ := do
-  let x ← Gen.emit (.inp 0)
+  let x ⇐ Gen.emit (.inp 0)
   g x
 
 theorem lin_eval (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} (ρ : Env Γ)
@@ -390,12 +399,14 @@ def lgpTNIR (Γ : List Ty) : Exp Γ .f64 :=
 set_option compiler.extract_closed false in
 /-- The accurate path for `|x| < 3·2^-1022` as the cold C function `log10p1_accurate_sub`. -/
 def lgpTSCall (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
-  .call (ps := [.u64]) "log10p1_accurate_sub" .cold (lgpTSIR [.u64]) (.tcons (.var .zero) .tnil)
+  .call (ps := [.u64]) (params := ["x"]) "log10p1_accurate_sub" .cold (lgpTSIR [.u64])
+    (.tcons (.var .zero) .tnil)
 
 set_option compiler.extract_closed false in
 /-- The accurate path for `3·2^-1022 ≤ |x| < 2^-53` as the cold C function `log10p1_accurate_tiny`. -/
 def lgpTNCall (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
-  .call (ps := [.u64]) "log10p1_accurate_tiny" .cold (lgpTNIR [.u64]) (.tcons (.var .zero) .tnil)
+  .call (ps := [.u64]) (params := ["x"]) "log10p1_accurate_tiny" .cold (lgpTNIR [.u64])
+    (.tcons (.var .zero) .tnil)
 
 /-- What `lgpTSCall` computes, as a function of the word. -/
 def lgpTSF (w : BitVec 64) : Binary64 :=

@@ -93,7 +93,8 @@ def e64InF (ker : Ker64) (acc : BitVec 64 → Binary64) : Binary64 → Binary64 
 
 /-- The split of an accurate result `r`: `(c, e)`. -/
 def accSplitIR {Γ : List Ty} (r : Exp Γ .f64) : Exp Γ (.tup [.f64, .u64]) :=
-  .let_ (.bits64 r)
+  .note (.rem "Split r: c = the low 63 bits, e = the top bit (0 or 1)") <|
+  .let_ "rb" (.bits64 r)
     (.tcons (.ofBits64 (.and (v# 0) (.word 0x7fffffffffffffff#64)))
       (.tcons (.shr (v# 0) 63) .tnil))
 
@@ -107,18 +108,24 @@ private theorem accSplitIR_eval {Γ : List Ty} (r : Exp Γ .f64) (ρ : Env Γ) :
 context: `(c, e)`. -/
 def e64InMainIRG (sub : BitVec 64) (kerIR : Ker64IR) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) :
     Exp MainCtx (.tup [.f64, .u64]) :=
+  .note (.rem "Main path from x = -1021 up (and x >= 0): 2^x = 2^ie * (th + fl)") <|
   .ite (.ult (v# 2) (.word sub))
-    (.unpack kerIR
+    (.unpack (names := ["th", "fl", "sb"]) kerIR
     -- [sb, fl, th, x, ax, ux, x]
-    (.let_ (.add64 (v# 2) (v# 1))
+    (.note (.rem "y = RN(th + fl)") <|
+      .let_ "y" (.add64 (v# 2) (v# 1))
     -- y: [y, sb, fl, th, x, ax, ux, x]
-    (.let_ (.add64 (.sub64 (v# 3) (v# 0)) (v# 2))
+    (.note (.rem "d = RN(th + fl - y), where th - y is exact: the sign of the error of y") <|
+      .let_ "d" (.add64 (.sub64 (v# 3) (v# 0)) (v# 2))
     -- d: [d, y, sb, fl, th, x, ax, ux, x]
-      (.ite (.lt64 (.mul64 (v# 4) (.f64 wE62))
+      (.note (.rem "If |d| > th * 2^-62, the sign of 2^x - y is that of d: c = y * 2^ie, e =") <|
+      .note (.rem "bits(d). Else run the accurate path") <|
+        .ite (.lt64 (.mul64 (v# 4) (.f64 wE62))
           (.ofBits64 (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))))
         (.tcons (scaleIR (v# 1) (v# 2)) (.tcons (.bits64 (v# 0)) .tnil))
-        (accSplitIR (.let_ (v# 7) (acc _)))))))
-    (accSplitIR (.let_ (v# 2) (acc _)))
+        (accSplitIR (.let_ "" (v# 7) (acc _)))))))
+    (.note (.rem "Below -1021 (subnormal results): the accurate path") <|
+      accSplitIR (.let_ "" (v# 2) (acc _)))
 
 theorem e64InMainIRG_eval (sub : BitVec 64) {kerIR : Ker64IR} {ker : Ker64}
     (hk : kerIR.Eval ker) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
@@ -145,17 +152,24 @@ theorem e64InMainIRG_eval (sub : BitVec 64) {kerIR : Ker64IR} {ker : Ker64}
 /-- The ends from `[e, c, …]` (`endsF`). -/
 def endsIR64 {Γ : List Ty} : Exp (.u64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
   -- wc: [wc, e, c]
-  .let_ (.bits64 (v# 1))
+  .note (.rem "The interval ends [lo, hi] around 2^x from c and e: e = 0 means c is exact,") <|
+  .note (.rem "else e has the sign of 2^x - c") <|
+  .let_ "wc" (.bits64 (v# 1))
     (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
       -- nz: [nz, wc, e, c]
-      (.let_ (.shr (.iadd (.and (v# 1) (.word 0x7fffffffffffffff#64)) (.word 0x7fffffffffffffff#64)) 63)
+      (.note (.rem "nz = 1 if e != +0 and e != -0 (the result is inexact)") <|
+        .let_ "nz" (.shr (.iadd (.and (v# 1) (.word 0x7fffffffffffffff#64))
+            (.word 0x7fffffffffffffff#64)) 63)
       -- dn: [dn, nz, wc, e, c]
-      (.let_ (.shr (.iadd (v# 0) (.shr (v# 2) 63)) 1)
+      (.note (.rem "dn = 1 if e is negative and nonzero (2^x < c): then lo is the number") <|
+      .note (.rem "below c") <|
+        .let_ "dn" (.shr (.iadd (v# 0) (.shr (v# 2) 63)) 1)
         (.tcons (.ofBits64 (.isub (v# 2) (v# 0)))
           (.tcons (.ofBits64 (.iadd (v# 2) (.isub (v# 1) (v# 0)))) .tnil))))
-      (.tcons (.ofBits64 (.isub (v# 0) (.word 1#64))) (.tcons (v# 2) .tnil)))
+      (.note (.rem "c is infinite: the ends are [MAX, +inf]") <|
+        .tcons (.ofBits64 (.isub (v# 0) (.word 1#64))) (.tcons (v# 2) .tnil)))
 
-private theorem endsIR64_eval {Γ : List Ty} (c : Binary64) (e : BitVec 64) (ρ : Env Γ) :
+theorem endsIR64_eval {Γ : List Ty} (c : Binary64) (e : BitVec 64) (ρ : Env Γ) :
     endsIR64.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons e (.cons c ρ)) =
       ((endsF c e).1, (endsF c e).2, ()) := by
   simp only [endsIR64, endsF, Exp.evalP, Env.get, decide_eq_true_eq]
@@ -168,19 +182,25 @@ def pairIR64 {Γ : List Ty} (l h : BitVec 64) : Exp Γ (.tup [.f64, .f64]) :=
 /-- The whole program around a main path (on `x` on top of `[ax, ux, x]`), as `e64InShellG`. -/
 def e64InShellIRG (hi lo : BitVec 64) (main : Exp MainCtx (.tup [.f64, .u64])) :
     Exp [.f64] (.tup [.f64, .f64]) :=
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .note (.rem "exp2 rounded down and up: returns [lo, hi] around 2^x") <|
+  .let_ "ux" (.bits64 (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   -- [ax, ux, x]
-  (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
-    (.ite (.ite (.ult (v# 0) (.word hi)) (.ult (v# 0) (.word hi))
+  (.note (.rem "x finite") <|
+    .ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
+    (.note (.rem "x < 1024 and x >= -1074: the result has a normal or subnormal enclosure") <|
+      .ite (.ite (.ult (v# 0) (.word hi)) (.ult (v# 0) (.word hi))
         (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.ult (v# 0) (.word hi)) (.ult (v# 1) (.word lo))))
       (.ite (.ult (v# 0) (.word wTiny64))
-        (.let_ (.f64 wOne64) (.let_ (v# 2) endsIR64))
-        (.let_ (v# 2) (.unpack main endsIR64)))
-      (.ite (.ult (v# 1) (.word 0x8000000000000000#64))
+        (.note (.rem "|x| < 2^-56: 2^x is just off 1, on the side given by the sign of x") <|
+          .let_ "c" (.f64 wOne64) (.let_ "" (v# 2) endsIR64))
+        (.let_ "" (v# 2) (.unpack (names := ["c", "e"]) main endsIR64)))
+      (.note (.rem "x >= 1024: [MAX, +inf]. x < -1074: [+0, 2^-1074]") <|
+        .ite (.ult (v# 1) (.word 0x8000000000000000#64))
         (pairIR64 wMax64 0x7ff0000000000000#64)
         (pairIR64 0#64 1#64)))
-    (.ite (.eq (v# 1) (.word 0x7ff0000000000000#64))
+    (.note (.rem "Not finite: [+inf, +inf] for +inf, [+0, +0] for -inf, [NaN, NaN] for NaN") <|
+      .ite (.eq (v# 1) (.word 0x7ff0000000000000#64))
       (pairIR64 0x7ff0000000000000#64 0x7ff0000000000000#64)
       (.ite (.eq (v# 1) (.word 0xfff0000000000000#64))
         (pairIR64 0#64 0#64)

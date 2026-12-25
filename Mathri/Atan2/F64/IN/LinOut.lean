@@ -21,23 +21,25 @@ set_option exponentiation.threshold 2000
 
 /-- The word `a2OutZ N e` from the 8 limbs of `N` and the word `ew` of `e`. -/
 def gA2OutZ (c : ℕ × ℕ × ℕ) (N : List ℕ) (ew : ℕ) : Gen ℕ := do
-  let c31 ← Gen.emit (.const (ow (2 ^ 31)))
-  let c30 ← Gen.emit (.const (ow (2 ^ 30)))
-  let c29 ← Gen.emit (.const (ow (2 ^ 29)))
-  let b1 ← Gen.emit (.ltu (N.getD 7 0) c31)
-  let b2 ← Gen.emit (.ltu (N.getD 7 0) c30)
-  let b3 ← Gen.emit (.ltu (N.getD 7 0) c29)
-  let k1 ← Gen.emit (.add b1 b2)
-  let k ← Gen.emit (.add k1 b3)
-  let p ← Gen.emit (.shlv c.2.1 k)
-  let Np ← mulLimbs c.1 [p] N
-  let n7 ← Gen.emit (.shl (Np.getD 7 0) 21)
-  let n6 ← Gen.emit (.shr (Np.getD 6 0) 11)
-  let K ← Gen.emit (.add n7 n6)
-  let c1023 ← Gen.emit (.const (ow 1023))
-  let e1 ← Gen.emit (.sub c1023 k)
-  let e2 ← Gen.emit (.sub e1 ew)
-  let ex ← Gen.emit (.shl e2 52)
+  let c31 ⇐ Gen.noted "Truncate N to a double: count its leading zeros k, at most 3."
+    (Gen.emit (.const (ow (2 ^ 31))))
+  let c30 ⇐ Gen.emit (.const (ow (2 ^ 30)))
+  let c29 ⇐ Gen.emit (.const (ow (2 ^ 29)))
+  let b1 ⇐ Gen.emit (.ltu (N.getD 7 0) c31)
+  let b2 ⇐ Gen.emit (.ltu (N.getD 7 0) c30)
+  let b3 ⇐ Gen.emit (.ltu (N.getD 7 0) c29)
+  let k1 ⇐ Gen.emit (.add b1 b2)
+  let k ⇐ Gen.emit (.add k1 b3)
+  let p ⇐ Gen.noted "Shift N left by k." (Gen.emit (.shlv c.2.1 k))
+  let Np ⇐ mulLimbs c.1 [p] N
+  let n7 ⇐ Gen.noted "K: the top 53 bits of N, truncated, the leading one adding to the exponent."
+    (Gen.emit (.shl (Np.getD 7 0) 21))
+  let n6 ⇐ Gen.emit (.shr (Np.getD 6 0) 11)
+  let K ⇐ Gen.emit (.add n7 n6)
+  let c1023 ⇐ Gen.noted "Add the exponent field (1023 - k - e) << 52." (Gen.emit (.const (ow 1023)))
+  let e1 ⇐ Gen.emit (.sub c1023 k)
+  let e2 ⇐ Gen.emit (.sub e1 ew)
+  let ex ⇐ Gen.emit (.shl e2 52)
   Gen.emit (.add ex K)
 
 /-- **The truncating output as a word program.** -/

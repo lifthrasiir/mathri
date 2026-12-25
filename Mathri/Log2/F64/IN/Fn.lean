@@ -73,7 +73,7 @@ def l64InF (nf : Bool) (W : L64Words) (acc : BitVec 64 → Binary64) : Binary64 
 
 /-- `(c, bits(c))` of a program. -/
 def withBitsIR {Γ : List Ty} (r : Exp Γ .f64) : Exp Γ (.tup [.f64, .u64]) :=
-  .let_ r (.tcons (v# 0) (.tcons (.bits64 (v# 0)) .tnil))
+  .let_ "c" r (.tcons (v# 0) (.tcons (.bits64 (v# 0)) .tnil))
 
 theorem withBitsIR_eval {Γ : List Ty} (r : Exp Γ .f64) (ρ : Env Γ) :
     (withBitsIR r).evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ =
@@ -84,26 +84,32 @@ theorem withBitsIR_eval {Γ : List Ty} (r : Exp Γ .f64) (ρ : Env Γ) :
 /-- The main path, for an accurate path program on the word on top of the context. -/
 def l64InMainIR (nf : Bool) (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) :
     Exp [.u64, .f64] (.tup [.f64, .u64]) :=
-  .let_ (.ite (.ult (v# 0) (.word wMinN)) (.f64 w1076) (.f64 w1024))
-  (.let_ (.ite (.ult (v# 1) (.word wMinN)) (.mul64 (v# 2) (.f64 w2p52)) (v# 2))
+  .note (.rem "(c, e): c ~ log2(x), e a word with the sign of")
+    <| .note (.rem "log2(x) - c. A subnormal x is scaled by 2^52.")
+  <| .let_ "a" (.ite (.ult (v# 0) (.word wMinN)) (.f64 w1076) (.f64 w1024))
+  (.let_ "xp" (.ite (.ult (v# 1) (.word wMinN)) (.mul64 (v# 2) (.f64 w2p52)) (v# 2))
   -- [x', a, ux, x]
-  (.let_ (.bits64 (v# 0))
+  (.let_ "ix" (.bits64 (v# 0))
   -- [ix, x', a, ux, x]
-  (.let_ (.or (v# 0) (.ite (.ult (v# 3) (.word wMinN)) (.word 0x8000000000000000#64) (.word 0#64)))
+  (.let_ "w" (.or (v# 0) (.ite (.ult (v# 3) (.word wMinN)) (.word 0x8000000000000000#64) (.word 0#64)))
   -- [w, ix, x', a, ux, x]
-  (.ite (.ult (.and (v# 1) (.word wFrac64)) (.word 1#64))
+  (.note (.rem "\nx' a power of two: log2(x) is an integer, exact (e = 0).")
+  <| .ite (.ult (.and (v# 1) (.word wFrac64)) (.word 1#64))
     (.tcons (.sub64 (.add64 (.cvt64 (.shr (v# 1) 52)) (.f64 wOne64)) (v# 3)) (.tcons (.word 0#64) .tnil))
-    (.let_ (v# 3) (.let_ (v# 3) (.unpack (l64KerNIR nf W)
+    (.note (.rem "\n(h, l) ~ log2(x) from the fast kernel; y = RN(h + l), d its error.")
+    <| .let_ "" (v# 3) (.let_ "" (v# 3) (.unpack (names := ["h", "l"]) (l64KerNIR nf W)
     -- [l, h, x', a, w, ix, x', a, ux, x]
-    (.let_ (.add64 (v# 1) (v# 0))
+    (.let_ "y" (.add64 (v# 1) (v# 0))
     -- [y, l, h, …]
-    (.let_ (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
+    (.let_ "d" (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
     -- [d, y, l, h, x', a, w, …]
-      (.ite (.lt64 (.mul64 (.ofBits64 (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)))
+      (.note (.rem "\nIf |d| > |y| * 2^-62, the sign of d is right: (c, e) = (y, d).")
+        <| .note (.rem "Else the accurate path, which truncates: log2(x) - c has the sign of c.")
+      <| .ite (.lt64 (.mul64 (.ofBits64 (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)))
             (.f64 Mathri.Exp2.wE62))
           (.ofBits64 (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))))
         (.tcons (v# 1) (.tcons (.bits64 (v# 0)) .tnil))
-        (withBitsIR (.let_ (v# 6) (acc _)))))))))))))
+        (withBitsIR (.let_ "" (v# 6) (acc _)))))))))))))
 
 private theorem l64InMainIR_eval (nf : Bool) (W : L64Words) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
     {accF : BitVec 64 → Binary64} (hacc : AccIR64 acc accF) (x : Binary64) :
@@ -128,10 +134,13 @@ def l64SpecIR : Exp [.u64, .f64] .f64 :=
 
 /-- The whole program around a main path (on `[ux, x]`). -/
 def l64InShellIR (main : Exp [.u64, .f64] (.tup [.f64, .u64])) : Exp [.f64] (.tup [.f64, .f64]) :=
-  .let_ (.bits64 (v# 0))
+  .note (.rem "[lo, hi] around log(x): positive finite x")
+    <| .note (.rem "from the main path; else both ends are -inf")
+    <| .note (.rem "(x = +-0), +inf or NaN.")
+  <| .let_ "ux" (.bits64 (v# 0))
   (.ite (.ult (.isub (v# 0) (.word 1#64)) (.word 0x7fefffffffffffff#64))
-    (.unpack main endsSIR)
-    (.let_ l64SpecIR (.tcons (v# 0) (.tcons (v# 0) .tnil))))
+    (.unpack (names := ["c", "e"]) main endsSIR)
+    (.let_ "r" l64SpecIR (.tcons (v# 0) (.tcons (v# 0) .tnil))))
 
 theorem l64InShellIR_eval {main : Exp [.u64, .f64] (.tup [.f64, .u64])}
     {mainF : Binary64 → Binary64 × BitVec 64}

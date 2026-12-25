@@ -35,9 +35,12 @@ def pr4 (p : (Binary64 × Binary64) × BitVec 64 × BitVec 64) :
 /-- The sign word (`tgSign`), context `[x]`. -/
 def tgSignIRB : Exp [.f64] .u64 :=
   -- s: [s, x]
-  .let_ (.add64 (v# 0) (.f64 0x4338000000000000)) <|
+  .note (.rem "Sign of Gamma(x), x < 0 non-integer: from the parity of round(x) (low bit of s)") <|
+  .note (.rem "and") <|
+  .note (.rem "the side of t = x - round(x).") <|
+  .let_ "s" (.add64 (v# 0) (.f64 0x4338000000000000)) <|
   -- t: [t, s, x]
-  .let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 0x4338000000000000))) <|
+  .let_ "t" (.sub64 (v# 1) (.sub64 (v# 0) (.f64 0x4338000000000000))) <|
   .ite (.eq (.and (.bits64 (v# 1)) (.word 1#64)) (.word 1#64))
     (.ite (.lt64 (v# 0) (.f64 0)) (.word 0#64) (.word 0x8000000000000000#64))
     (.ite (.lt64 (v# 0) (.f64 0)) (.word 0x8000000000000000#64) (.word 0#64))
@@ -48,39 +51,45 @@ theorem tgSignIRB_eval (pool : Nat → Binary32) (x : Binary64) :
   have h0 : (f64w Mathri.Tgamma.wZero64 : Binary64) = fw 0 := rfl
   unfold tgSignIRB tgSign tgTt tgR word64
   rw [h1, h0]
-  simp only [ev_let, ev_ite, ev_eq, ev_and, ev_bits, ev_word, ev_add, ev_sub, ev_lt, ev_var,
+  simp only [ev_let, ev_note, ev_ite, ev_eq, ev_and, ev_bits, ev_word, ev_add, ev_sub, ev_lt,
+    ev_var,
     get0, getS, ev_f64]
 
 /-- The dispatch, context `[x]`. -/
 def crPB (nf : Bool) : Exp [.f64] quadT :=
+  .note (.rem "Fast path, result (h, l, ie, sg) with Gamma(x) ~ +-2^ie * (h + l):") <|
+  .note (.rem "cells and recurrence for |x| < 8.5, Stirling for x >= 8.5, reflection for x <=") <|
+  .note (.rem "-8.5.") <|
   .ite (.lt64 (.f64 0xc021000000000000) (v# 0))
     (.ite (.lt64 (v# 0) (.f64 0x4021000000000000))
-      (.unpack (crMidIR nf (v# 0)) <|
+      (.unpack (names := ["h", "l"]) (crMidIR nf (v# 0)) <|
         .tcons (v# 1) (.tcons (v# 0) (.tcons (.word 0#64) (.tcons (.word 0#64) .tnil))))
-      (.unpack (crStirIR nf (v# 0)) <|
+      (.unpack (names := ["h", "l", "ie"]) (crStirIR nf (v# 0)) <|
         .tcons (v# 2) (.tcons (v# 1) (.tcons (v# 0) (.tcons (.word 0#64) .tnil)))))
-    (.unpack (crReflIR nf (v# 0)) <|
+    (.unpack (names := ["h", "l", "ie"]) (crReflIR nf (v# 0)) <|
       .tcons (v# 2) (.tcons (v# 1) (.tcons (v# 0) (.tcons
-        (.call (ps := [.f64]) "gam64_tg_sign" .hot tgSignIRB (.tcons (v# 3) .tnil)) .tnil))))
+        (.call (ps := [.f64]) (params := ["x"]) "gam64_tg_sign" .hot tgSignIRB
+          (.tcons (v# 3) .tnil)) .tnil))))
 
 theorem crPB_eval (nf : Bool) (pool : Nat → Binary32) (x : Binary64) :
     (crPB nf).evalP pool (.cons x .nil) = pr4 (tgFastP nf x) := by
   unfold crPB tgFastP
   by_cases h1 : fw 0xc021000000000000 < x
   · by_cases h2 : x < fw 0x4021000000000000
-    · simp only [ev_ite, ev_lt, ev_var, get0, ev_f64, h1, h2, decide_true, ↓reduceIte]
+    · simp only [ev_note, ev_ite, ev_lt, ev_var, get0, ev_f64, h1, h2, decide_true, ↓reduceIte]
       simp only [Exp.evalP, Env.get, Env.pushT, List.reverseAux, crMidIR_eval, pr, pr4]
-    · simp only [ev_ite, ev_lt, ev_var, get0, ev_f64, h1, h2, decide_true, decide_false,
+    · simp only [ev_note, ev_ite, ev_lt, ev_var, get0, ev_f64, h1, h2, decide_true, decide_false,
         Bool.false_eq_true, ↓reduceIte]
       simp only [Exp.evalP, Env.get, Env.pushT, List.reverseAux, crStirIR_eval, prE, pr4]
-  · simp only [ev_ite, ev_lt, ev_var, get0, ev_f64, h1, decide_false, Bool.false_eq_true,
+  · simp only [ev_note, ev_ite, ev_lt, ev_var, get0, ev_f64, h1, decide_false, Bool.false_eq_true,
       ↓reduceIte]
     rw [Exp.evalP.eq_def]
     simp only [Env.pushT, List.reverseAux, crReflIR_eval, prE, pr4]
     simp only [ev_tcons, ev_tnil, ev_var, getS, get0, ev_call1, tgSignIRB_eval]
 
 def crPIR (nf : Bool) {Γ : List Ty} (x : Exp Γ .f64) : Exp Γ quadT :=
-  .call (ps := [.f64]) (nm nf "gam64_tg_fast") .dontCare (crPB nf) (.tcons x .tnil)
+  .call (ps := [.f64]) (params := ["x"]) (nm nf "gam64_tg_fast") .dontCare (crPB nf)
+    (.tcons x .tnil)
 
 theorem crPB_nofail (nf : Bool) : (crPB nf).hasFail = false := by
   simp [crPB, tgSignIRB, Exp.hasFail, crMidIR_nofail, crStirIR_nofail, crReflIR_nofail]
@@ -144,22 +153,26 @@ theorem tgNearIR_eval (pool : Nat → Binary32) {Γ : List Ty} (ρ : Env Γ) (h 
 
 /-- `tgScale` of the variable `r` with `ie` and `sg`. -/
 def tgScaleIR {Γ : List Ty} (r : Exp Γ .f64) (ie sg : Exp Γ .u64) : Exp Γ .f64 :=
+  .note (.rem "+-2^ie * r, by adding ie to the exponent of r and applying the sign word.") <|
   .ofBits64 (.xor (.iadd (.bits64 r) (.shl ie 52)) sg)
 
 /-- The call of the accurate path `acc` on `x`. -/
 def tgAccCall {Γ : List Ty} {t : Ty} (nf : Bool) (aname : String) (acc : Exp [.f64] t)
     (x : Exp Γ .f64) : Exp Γ t :=
-  .call (ps := [.f64]) (nm nf aname) .cold acc (.tcons x .tnil)
+  .call (ps := [.f64]) (params := ["x"]) (nm nf aname) .cold acc (.tcons x .tnil)
 
 /-- The body of `_cr`, context `[x]`. -/
 def tgCrBody (nf : Bool) (aname : String) (acc : Exp [.f64] .f64) : Exp [.f64] .f64 :=
-  .unpack (crPIR nf (v# 0)) <|
+  .note (.rem "Fast path, then Ziv's test (both ends of its error bound round alike); else the") <|
+  .note (.rem "accurate path.") <|
+  .unpack (names := ["h", "l", "ie", "sg"]) (crPIR nf (v# 0)) <|
   .ite (.expect tgZivIR true)
     (tgScaleIR (.add64 (v# 3) (v# 2)) (v# 1) (v# 0))
     (tgAccCall nf aname acc (v# 4))
 
 /-- `tgCrM`: the fast path when the tests pass, else the function `aname`. -/
 def tgCrIR (nf : Bool) (aname : String) (acc : Exp [.f64] .f64) : Exp [.f64] .f64 :=
+  .note (.rem "|x| < 2^-106 and x <= -177 go straight to the accurate path.") <|
   .ite (.lt64 (absD (v# 0)) (.f64 0x3950000000000000)) (tgAccCall nf aname acc (v# 0))
     (.ite (.lt64 (.f64 0xc066200000000000) (v# 0)) (tgCrBody nf aname acc)
       (tgAccCall nf aname acc (v# 0)))
@@ -167,25 +180,30 @@ def tgCrIR (nf : Bool) (aname : String) (acc : Exp [.f64] .f64) : Exp [.f64] .f6
 /-- The ends of `_in`, context `[c1, c0, sg, ie, l, h, x]` (`c0`, `c1`: the ends before scaling). -/
 def tgEndsIR : Exp [.f64, .f64, .u64, .u64, .f64, .f64, .f64] (.tup [.f64, .f64]) :=
   -- lo: [lo, c0, c1, sg, …]
-  .let_ (tgScaleIR (v# 1) (v# 3) (v# 2)) <|
+  .note (.rem "Scale the two ends and order them: they swap when the sign word is set.") <|
+  .let_ "lo" (tgScaleIR (v# 1) (v# 3) (v# 2)) <|
   -- hi: [hi, lo, c1, c0, sg, …]
-  .let_ (tgScaleIR (v# 1) (v# 4) (v# 3)) <|
+  .let_ "hi" (tgScaleIR (v# 1) (v# 4) (v# 3)) <|
   .ite (.eq (v# 4) (.word 0#64)) (.tcons (v# 1) (.tcons (v# 0) .tnil))
     (.tcons (v# 0) (.tcons (v# 1) .tnil))
 
 /-- The body of `_in`, context `[x]`. -/
 def tgInBody (nf : Bool) (aname : String) (acc : Exp [.f64] (.tup [.f64, .f64])) :
     Exp [.f64] (.tup [.f64, .f64]) :=
-  .unpack (crPIR nf (v# 0)) <|
+  .note (.rem "Fast path; its test passes when the sum is not too close to a binary64, else the") <|
+  .note (.rem "accurate path.") <|
+  .unpack (names := ["h", "l", "ie", "sg"]) (crPIR nf (v# 0)) <|
   .ite (.expect tgNearIR true)
     -- [c, sg, ie, l, h, x], then [w, c, sg, …]
-    (.unpack (.let_ (.add64 (v# 3) (v# 2)) <|
-      .let_ (.bits64 (.add64 (.sub64 (v# 4) (v# 0)) (v# 3))) endsSIR) tgEndsIR)
+    (.note (.rem "c = RN(h + l) and the sign of the error e give the two ends before scaling.") <|
+     .unpack (names := ["c0", "c1"]) (.let_ "c" (.add64 (v# 3) (v# 2)) <|
+      .let_ "e" (.bits64 (.add64 (.sub64 (v# 4) (v# 0)) (v# 3))) endsSIR) tgEndsIR)
     (tgAccCall nf aname acc (v# 4))
 
 /-- `tgInM`: the ends of the enclosure when the tests pass, else the function `aname`. -/
 def tg64InIR (nf : Bool) (aname : String) (acc : Exp [.f64] (.tup [.f64, .f64])) :
     Exp [.f64] (.tup [.f64, .f64]) :=
+  .note (.rem "|x| < 2^-106 and x <= -177 go straight to the accurate path.") <|
   .ite (.lt64 (absD (v# 0)) (.f64 0x3950000000000000)) (tgAccCall nf aname acc (v# 0))
     (.ite (.lt64 (.f64 0xc066200000000000) (v# 0)) (tgInBody nf aname acc)
       (tgAccCall nf aname acc (v# 0)))
@@ -205,7 +223,8 @@ theorem tgCrIR_eval (nf : Bool) (aname : String) (acc : Exp [.f64] .f64) (x : Bi
   unfold tgCrIR tgCrM
   by_cases h1 : ExecFloat.Binary.abs x < fw 0x3950000000000000
   · have s : tgSkip x = true := c1 (decide_eq_true h1)
-    simp only [ev_ite, ev_lt, absD_eval, ev_var, get0, ev_f64, h1, decide_true, ↓reduceIte, s,
+    simp only [ev_note, ev_ite, ev_lt, absD_eval, ev_var, get0, ev_f64, h1, decide_true,
+      ↓reduceIte, s,
       tgAccCall, ev_call1]
   by_cases h2 : fw 0xc066200000000000 < x
   · have s : tgSkip x = false := by simp [tgSkip, h1, h2]
@@ -217,10 +236,11 @@ theorem tgCrIR_eval (nf : Bool) (aname : String) (acc : Exp [.f64] .f64) (x : Bi
           else acc.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) := by
       simp only [tgCrBody, Exp.evalP, Env.get, Env.pushT, List.reverseAux, crPIR_eval, pr4,
         tgZivIR_eval, tgScaleIR, tgScale, tgAccCall]
-    simp only [ev_ite, ev_lt, absD_eval, ev_var, get0, ev_f64, h1, h2, decide_true, decide_false,
+    simp only [ev_note, ev_ite, ev_lt, absD_eval, ev_var, get0, ev_f64, h1, h2, decide_true,
+      decide_false,
       Bool.false_eq_true, ↓reduceIte, s, b]
   · have s : tgSkip x = true := by simp [tgSkip, h2]
-    simp only [ev_ite, ev_lt, absD_eval, ev_var, get0, ev_f64, h1, h2, decide_false,
+    simp only [ev_note, ev_ite, ev_lt, absD_eval, ev_var, get0, ev_f64, h1, h2, decide_false,
       Bool.false_eq_true, ↓reduceIte, s, tgAccCall, ev_call1]
 
 private theorem ends_eval (nf : Bool) (aname : String) (acc : Exp [.f64] (.tup [.f64, .f64]))
@@ -251,14 +271,16 @@ theorem tg64InIR_eval (nf : Bool) (aname : String) (acc : Exp [.f64] (.tup [.f64
   unfold tg64InIR tgInM
   by_cases h1 : ExecFloat.Binary.abs x < fw 0x3950000000000000
   · have s : tgSkip x = true := by simp [tgSkip, h1]
-    simp only [ev_ite, ev_lt, absD_eval, ev_var, get0, ev_f64, h1, decide_true, ↓reduceIte, s,
+    simp only [ev_note, ev_ite, ev_lt, absD_eval, ev_var, get0, ev_f64, h1, decide_true,
+      ↓reduceIte, s,
       acall]
   by_cases h2 : fw 0xc066200000000000 < x
   · have s : tgSkip x = false := by simp [tgSkip, h1, h2]
-    simp only [ev_ite, ev_lt, absD_eval, ev_var, get0, ev_f64, h1, h2, decide_true, decide_false,
+    simp only [ev_note, ev_ite, ev_lt, absD_eval, ev_var, get0, ev_f64, h1, h2, decide_true,
+      decide_false,
       Bool.false_eq_true, ↓reduceIte, s, ends_eval nf aname acc x a ha]
   · have s : tgSkip x = true := by simp [tgSkip, h2]
-    simp only [ev_ite, ev_lt, absD_eval, ev_var, get0, ev_f64, h1, h2, decide_false,
+    simp only [ev_note, ev_ite, ev_lt, absD_eval, ev_var, get0, ev_f64, h1, h2, decide_false,
       Bool.false_eq_true, ↓reduceIte, s, acall]
 
 /-! ## Failure: only where a test fails, or the argument is skipped, and `acc` fails -/
@@ -304,7 +326,7 @@ theorem tgCrIR_fails (nf : Bool) (aname : String) (acc : Exp [.f64] .f64)
     simp [absD, Exp.hasFail]
   have k2 : (Exp.lt64 (Γ := [.f64]) (.f64 0xc066200000000000) (v# 0)).hasFail = false := by
     simp [Exp.hasFail]
-  rw [ite_fails _ _ _ _ _ k1, ite_fails _ _ _ _ _ k2]
+  rw [Exp.failsP, ite_fails _ _ _ _ _ k1, ite_fails _ _ _ _ _ k2]
   simp only [b, acc_fails nf aname acc pool (v# 0) (by simp [Exp.hasFail]), ev_lt, absD_eval,
     ev_var, get0, ev_f64]
   by_cases h1 : ExecFloat.Binary.abs x < fw 0x3950000000000000
@@ -338,7 +360,7 @@ theorem tg64InIR_fails (nf : Bool) (aname : String) (acc : Exp [.f64] (.tup [.f6
     simp [absD, Exp.hasFail]
   have k2 : (Exp.lt64 (Γ := [.f64]) (.f64 0xc066200000000000) (v# 0)).hasFail = false := by
     simp [Exp.hasFail]
-  rw [ite_fails _ _ _ _ _ k1, ite_fails _ _ _ _ _ k2]
+  rw [Exp.failsP, ite_fails _ _ _ _ _ k1, ite_fails _ _ _ _ _ k2]
   simp only [b, acc_fails nf aname acc pool (v# 0) (by simp [Exp.hasFail]), ev_lt, absD_eval,
     ev_var, get0, ev_f64]
   by_cases h1 : ExecFloat.Binary.abs x < fw 0x3950000000000000

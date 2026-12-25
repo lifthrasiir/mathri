@@ -46,23 +46,30 @@ def emAccSZW (w : ℕ) : ℕ := arcOutZ (emSV w) (arcS w)
 
 /-- The accurate path on `[1/16, 1024·log 2)`, from the word `xb` of `x`. -/
 def gEmPZ (I : ℕ) (D : A64Data) (xb : ℕ) : Gen ℕ := do
-  let c ← gCst
-  let Y ← gRedEY I xb
-  let op ← gSplit Y
-  let R ← gKer D op.1 op.2.1
-  let t ← constLimbs (2 ^ 128) 6
-  let Np ← gAdd c R t
-  let b ← Gen.emit (.const 2048)
-  let ie ← Gen.emit (.sub op.2.2 b)
-  let k ← Gen.emit (.const 160)
-  let s ← gSubW c k ie
-  let P ← gPow2 c s 6
-  let Sh ← gMulShr c t P 5 0 6
-  let Dl ← gSubSat c (Np.take 6) Sh
-  let q ← constLimbs (2 ^ 62) 2
-  let V ← gMulShr c Dl q 0 0 6
-  let o ← gArcOutZ c V c.2.2
-  let ies ← Gen.emit (.shl ie 52)
+  let c ⇐ Gen.noted "Accurate path of expm1_in for 1/16 <= x < 1024*log(2): e^x - 1 truncated"
+      (Gen.noted "toward zero, in multiword integer arithmetic."
+      (gCst))
+  let Y ⇐ Gen.noted "Reduction: Y = (x/log 2 + 2048)*2^128, from below."
+      (gRedEY I xb)
+  let op ⇐ gSplit Y
+  let R ⇐ Gen.noted "Kernel: R with e^x = 2^ie*(1 + R/2^128), where ie = floor(Y/2^128) - 2048."
+      (gKer D op.1 op.2.1)
+  let t ⇐ constLimbs (2 ^ 128) 6
+  let Np ⇐ gAdd c R t
+  let b ⇐ Gen.noted "D = 2^128 + R - 2^(128 - ie): (e^x - 1)/2^ie in units of 2^-128."
+      (Gen.emit (.const 2048))
+  let ie ⇐ Gen.emit (.sub op.2.2 b)
+  let k ⇐ Gen.emit (.const 160)
+  let s ⇐ gSubW c k ie
+  let P ⇐ gPow2 c s 6
+  let Sh ⇐ gMulShr c t P 5 0 6
+  let Dl ⇐ gSubSat c (Np.take 6) Sh
+  let q ⇐ Gen.noted "Truncate V = D*2^62 (units of 2^-190) to a double, then add ie to its"
+      (Gen.noted "exponent field."
+      (constLimbs (2 ^ 62) 2))
+  let V ⇐ gMulShr c Dl q 0 0 6
+  let o ⇐ gArcOutZ c V c.2.2
+  let ies ⇐ Gen.emit (.shl ie 52)
   Gen.emit (.add o ies)
 
 private theorem gEmPZ_spec (ρ₀ : Env Γ₀) {I : ℕ} {D : A64Data} (hI : AE64Inst I) (hD : A64LinOK D = true)
@@ -150,18 +157,24 @@ private theorem gEmPZ_spec (ρ₀ : Env Γ₀) {I : ℕ} {D : A64Data} (hI : AE6
 
 /-- The accurate path on `(-0x1.2b708872320e2p+5, -1/16]`, from the word `xb` of `x`. -/
 def gEmNZ (I : ℕ) (D : A64Data) (xb : ℕ) : Gen ℕ := do
-  let c ← gCst
-  let Y ← gRedEY I xb
-  let op ← gSplit Y
-  let R ← gKer D op.1 op.2.1
-  let t ← constLimbs (2 ^ 128) 6
-  let Nn ← gAdd c R t
-  let b ← Gen.emit (.const 1986)
-  let s ← gSubW c op.2.2 b
-  let P ← gPow2 c s 6
-  let M ← gMulShr c Nn P 0 0 6
-  let F ← constLimbs (2 ^ 190) 6
-  let V ← gSubSat c F M
+  let c ⇐ Gen.noted "Accurate path of expm1_in for -0x1.2b708872320e2p5 < x <= -1/16: e^x - 1"
+      (Gen.noted "truncated toward zero, in multiword integer arithmetic."
+      (gCst))
+  let Y ⇐ Gen.noted "Reduction: Y = (x/log 2 + 2048)*2^128, from below."
+      (gRedEY I xb)
+  let op ⇐ gSplit Y
+  let R ⇐ Gen.noted "Kernel: R with 2^128 + R = e^x*2^(128 + 2048 - floor(Y/2^128))."
+      (gKer D op.1 op.2.1)
+  let t ⇐ constLimbs (2 ^ 128) 6
+  let Nn ⇐ gAdd c R t
+  let b ⇐ Gen.noted "M = e^x*2^190, a left shift of 2^128 + R."
+      (Gen.emit (.const 1986))
+  let s ⇐ gSubW c op.2.2 b
+  let P ⇐ gPow2 c s 6
+  let M ⇐ gMulShr c Nn P 0 0 6
+  let F ⇐ Gen.noted "V = 2^190 - M = (1 - e^x)*2^190, output with a negative sign."
+      (constLimbs (2 ^ 190) 6)
+  let V ⇐ gSubSat c F M
   gArcOutZ c V c.2.1
 
 private theorem gEmNZ_spec (ρ₀ : Env Γ₀) {I : ℕ} {D : A64Data} (hI : AE64Inst I) (hD : A64LinOK D = true)
@@ -231,22 +244,30 @@ private theorem gEmNZ_spec (ρ₀ : Env Γ₀) {I : ℕ} {D : A64Data} (hI : AE6
 
 /-- The series on `x > 0`, from the word `xb` of `x`. -/
 def gEmSPZ (xb : ℕ) : Gen ℕ := do
-  let c ← gCst
-  let o ← gThSer c xb
-  let T ← constLimbs (2 ^ 197) 7
-  let Sm ← gAdd c o.2 o.1
-  let P ← gSubSat c (Sm.take 7) T
-  let V ← gShr c P 0 7 6
+  let c ⇐ Gen.noted "Accurate path of expm1_in for 2^-54 <= x < 1/16, by the series of cosh and"
+      (Gen.noted "sinh."
+      (gCst))
+  let o ⇐ Gen.noted "X = cosh(x)*2^197 and Y = sinh(x)*2^197."
+      (gThSer c xb)
+  let T ⇐ Gen.noted "V = (Y + X - 2^197)/2^7 = (e^x - 1)*2^190, truncated to a double."
+      (constLimbs (2 ^ 197) 7)
+  let Sm ⇐ gAdd c o.2 o.1
+  let P ⇐ gSubSat c (Sm.take 7) T
+  let V ⇐ gShr c P 0 7 6
   gArcOutZ c V c.2.2
 
 /-- The series on `x < 0`, from the word `xb` of `x`. -/
 def gEmSNZ (xb : ℕ) : Gen ℕ := do
-  let c ← gCst
-  let o ← gThSer c xb
-  let T ← constLimbs (2 ^ 197) 7
-  let Sm ← gAdd c o.2 T
-  let P ← gSubSat c (Sm.take 7) o.1
-  let V ← gShr c P 0 7 6
+  let c ⇐ Gen.noted "Accurate path of expm1_in for -1/16 < x <= -2^-54, by the series of cosh and"
+      (Gen.noted "sinh of |x|."
+      (gCst))
+  let o ⇐ Gen.noted "X = cosh(|x|)*2^197 and Y = sinh(|x|)*2^197."
+      (gThSer c xb)
+  let T ⇐ Gen.noted "V = (Y + 2^197 - X)/2^7 = (1 - e^x)*2^190, output with a negative sign."
+      (constLimbs (2 ^ 197) 7)
+  let Sm ⇐ gAdd c o.2 T
+  let P ⇐ gSubSat c (Sm.take 7) o.1
+  let V ⇐ gShr c P 0 7 6
   gArcOutZ c V c.2.1
 
 private theorem gEmSZ_spec (ρ₀ : Env Γ₀) {xb w : ℕ} (hok : EmSOK w) :
@@ -312,27 +333,31 @@ def emHardZ : List (ℕ × ℕ) := Mathri.TMD.expm1InHard.map fun h => (h.1, Mat
 
 /-- The series, on the word of `x` twice on top: the program of the sign of `x`. -/
 def emAccSZ0IR : Exp [.u64, .u64] .f64 :=
+  .note (.rem "One series program per sign of x.") <|
   .ite (.ult (.var .zero) (.word 0x8000000000000000#64)) (emLinIR gEmSPZ [.u64, .u64])
     (emLinIR gEmSNZ [.u64, .u64])
 
 /-- The body of `expm1_accurate_small_in`: the listed inputs, then the series. -/
 def emAccSZIR : Exp [.u64] .f64 :=
-  .let_ (.var .zero) (Mathri.F64.excIR (.word 0#64) emHardZ emAccSZ0IR)
+  .let_ "" (.var .zero) (Mathri.F64.excIR (.word 0#64) emHardZ emAccSZ0IR)
 
 set_option compiler.extract_closed false in
 /-- `expm1_accurate_in`, on the word on top of the context. -/
 def emAccPZCall (I : ℕ) (D : A64Data) (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
-  .call (ps := [.u64]) "expm1_accurate_in" .cold (emLinIR (gEmPZ I D) [.u64]) (.tcons (.var .zero) .tnil)
+  .call (ps := [.u64]) (params := ["ux"]) "expm1_accurate_in" .cold
+    (emLinIR (gEmPZ I D) [.u64]) (.tcons (.var .zero) .tnil)
 
 set_option compiler.extract_closed false in
 /-- `expm1_accurate_neg_in`, on the word on top of the context. -/
 def emAccNZCall (I : ℕ) (D : A64Data) (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
-  .call (ps := [.u64]) "expm1_accurate_neg_in" .cold (emLinIR (gEmNZ I D) [.u64]) (.tcons (.var .zero) .tnil)
+  .call (ps := [.u64]) (params := ["ux"]) "expm1_accurate_neg_in" .cold
+    (emLinIR (gEmNZ I D) [.u64]) (.tcons (.var .zero) .tnil)
 
 set_option compiler.extract_closed false in
 /-- `expm1_accurate_small_in`, on the word on top of the context. -/
 def emAccSZCall (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
-  .call (ps := [.u64]) "expm1_accurate_small_in" .cold emAccSZIR (.tcons (.var .zero) .tnil)
+  .call (ps := [.u64]) (params := ["ux"]) "expm1_accurate_small_in" .cold
+    emAccSZIR (.tcons (.var .zero) .tnil)
 
 /-- The accurate paths as functions of the word. -/
 def emAccPZF (I : ℕ) (D : A64Data) (w : BitVec 64) : Binary64 :=
@@ -375,8 +400,8 @@ theorem emAccNZF_eval {I : ℕ} {D : A64Data} (hI : AE64Inst I) (hD : A64LinOK D
     rw [ow_toNat hok.w]; exact gEmNZ_spec _ hI hD hok
 
 /-- A `let` of the top word. -/
-theorem let_top_eval {Γ : List Ty} {t : Ty} (b : Exp (.u64 :: .u64 :: Γ) t) (w : BitVec 64) (ρ : Env Γ) :
-    (Exp.let_ (.var .zero) b).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons w ρ) =
+theorem let_top_eval {nm : String} {Γ : List Ty} {t : Ty} (b : Exp (.u64 :: .u64 :: Γ) t) (w : BitVec 64) (ρ : Env Γ) :
+    (Exp.let_ nm (.var .zero) b).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons w ρ) =
       b.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons w (.cons w ρ)) := rfl
 
 /-- **`expm1_accurate_small_in`** on the word `w` of `x`: the chain of the listed inputs. -/

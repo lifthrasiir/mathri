@@ -5,21 +5,40 @@
 #include "../inline/gam64_stir_nofma.h"
 #include "../inline/gam64_lg_cell_nofma.h"
 
-MATHRI_HIDDEN struct mathri_gam64_lg_refl_nofma_r mathri_gam64_lg_refl_nofma(double p0) {
+MATHRI_HIDDEN struct mathri_gam64_lg_refl_nofma_r mathri_gam64_lg_refl_nofma(double x) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[1] MATHRI_POOL_ALIGN(1 * sizeof(double)) = {0x1p52};
   const double *k_f64 = k_f64_tab;
   MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
-  const double v0 = -p0 + kd0 - kd0 - (-p0);
-  const struct mathri_gam64_lndd_nofma_r v1 = mathri_gam64_lndd_nofma(-p0, 0.0);
-  const struct mathri_gam64_lg_cell_nofma_r v2 = mathri_gam64_lg_cell_nofma(v0);
-  const struct mathri_gam64_lg_cell_nofma_r v3 = mathri_gam64_lg_cell_nofma(-v0);
-  const struct mathri_gam64_ddadd_r v4 = mathri_gam64_ddadd(v2.r0, v2.r1, v3.r0, v3.r1);
-  const struct mathri_gam64_lndd_nofma_r v5 = mathri_gam64_lndd_nofma(mathri_fabs(v0), 0.0);
-  const struct mathri_gam64_ddadd_r v6 = mathri_gam64_ddadd(v4.r0, v4.r1, -v5.r0, -v5.r1);
-  const struct mathri_gam64_ddadd_r v7 = mathri_gam64_ddadd(v6.r0, v6.r1, -v1.r0, -v1.r1);
-  const struct mathri_gam64_stir_nofma_r v8 = mathri_gam64_stir_nofma(-p0, v1.r0, v1.r1);
-  const struct mathri_gam64_ddadd_r v9 = mathri_gam64_ddadd(v7.r0, v7.r1, -v8.r0, -v8.r1);
-  return (struct mathri_gam64_lg_refl_nofma_r){ v9.r0, v9.r1 };
+  // Reflection for x <= -17.5: y = -x, t = round(y) - y.
+  const double t = -x + kd0 - kd0 - (-x);
+  const struct mathri_gam64_lndd_nofma_r res = mathri_gam64_lndd_nofma(-x, 0.0);
+  const double yh = res.r0;
+  const double yl = res.r1;
+
+  // log |Gamma(x)| = log Gamma(1 + t) + log Gamma(1 - t) - log |t| - log y - log Gamma(y).
+  const struct mathri_gam64_lg_cell_nofma_r res_1 = mathri_gam64_lg_cell_nofma(t);
+  const double g1h = res_1.r0;
+  const double g1l = res_1.r1;
+  const struct mathri_gam64_lg_cell_nofma_r res_2 = mathri_gam64_lg_cell_nofma(-t);
+  const double g2h = res_2.r0;
+  const double g2l = res_2.r1;
+  const struct mathri_gam64_ddadd_r res_3 = mathri_gam64_ddadd(g1h, g1l, g2h, g2l);
+  const double gh = res_3.r0;
+  const double gl = res_3.r1;
+  const struct mathri_gam64_lndd_nofma_r res_4 = mathri_gam64_lndd_nofma(mathri_fabs(t), 0.0);
+  const double th = res_4.r0;
+  const double tl = res_4.r1;
+  const struct mathri_gam64_ddadd_r res_5 = mathri_gam64_ddadd(gh, gl, -th, -tl);
+  const double rh = res_5.r0;
+  const double rl = res_5.r1;
+  const struct mathri_gam64_ddadd_r res_6 = mathri_gam64_ddadd(rh, rl, -yh, -yl);
+  const double uh = res_6.r0;
+  const double ul = res_6.r1;
+  const struct mathri_gam64_stir_nofma_r res_7 = mathri_gam64_stir_nofma(-x, yh, yl);
+  const double sh = res_7.r0;
+  const double sl = res_7.r1;
+  const struct mathri_gam64_ddadd_r res_8 = mathri_gam64_ddadd(uh, ul, -sh, -sl);
+  return (struct mathri_gam64_lg_refl_nofma_r){ res_8.r0, res_8.r1 };
 }

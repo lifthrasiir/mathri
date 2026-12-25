@@ -60,37 +60,43 @@ def ikF (X Y : Binary64) : Binary32 × Binary32 × Unit :=
 /-- The kernel, of the parameters `[X, Y]`. -/
 def ikIR : Exp [.f64, .f64] (.tup [.f32, .f32]) :=
   -- [Y, X]; P: [P, Y, X]
-  .let_ (.mul64 (v# 1) (v# 1))
+  .note (.rem "Enclosure [lo, hi] of h = sqrt(X^2 + Y^2): c = sqrt(RN(P + Q)) rounded to") <|
+  .note (.rem "float; no float lies strictly between h and c.") <|
+  .let_ "P" (.mul64 (v# 1) (v# 1))
   -- Q: [Q, P, Y, X]
-  (.let_ (.mul64 (v# 1) (v# 1))
+  (.let_ "Q" (.mul64 (v# 1) (v# 1))
   -- s: [s, Q, P, Y, X]
-  (.let_ (.add64 (v# 1) (v# 0))
+  (.let_ "s" (.add64 (v# 1) (v# 0))
   -- c: [c, s, Q, P, Y, X]
-  (.let_ (.rnd (.sqrt64 (v# 0)))
+  (.let_ "c" (.rnd (.sqrt64 (v# 0)))
   -- wc: [wc, c, s, Q, P, Y, X]
-  (.let_ (.bits (v# 0))
-    (.ite (.ult (v# 0) (.word 0x7f800000#32))
+  (.let_ "wc" (.bits (v# 0))
+    (.note (.rem "c = +inf: [largest float, +inf].") <|
+     .ite (.ult (v# 0) (.word 0x7f800000#32))
       -- d: [d, wc, c, s, Q, P, Y, X]
-      (.let_ (.sub64 (.mul64 (.ext (v# 1)) (.ext (v# 1))) (v# 2))
+      (.note (.rem "Sign of X^2 + Y^2 - c^2 = sl - d, exact: sl = X^2 + Y^2 - s (Fast2Sum),") <|
+       .note (.rem "d = c^2 - s.") <|
+       .let_ "d" (.sub64 (.mul64 (.ext (v# 1)) (.ext (v# 1))) (v# 2))
       -- cc: [cc, d, wc, c, s, Q, P, Y, X]
-      (.let_ (.ult (.bits64 (v# 5)) (.bits64 (v# 4)))
+      (.let_ "cc" (.ult (.bits64 (v# 5)) (.bits64 (v# 4)))
       -- sl: [sl, cc, d, wc, c, s, Q, P, Y, X]
-      (.let_ (.sub64 (.ite (v# 0) (v# 6) (v# 5)) (.sub64 (v# 4) (.ite (v# 0) (v# 5) (v# 6))))
+      (.let_ "sl" (.sub64 (.ite (v# 0) (v# 6) (v# 5)) (.sub64 (v# 4) (.ite (v# 0) (v# 5) (v# 6))))
       -- we: [we, sl, cc, d, wc, c, s, Q, P, Y, X]
-      (.let_ (.bits64 (.sub64 (v# 0) (v# 2)))
+      (.let_ "we" (.bits64 (.sub64 (v# 0) (v# 2)))
       -- no branch on the sign of e, which is as random as the inputs (`ikEnds_arith`)
       -- nz (e ≠ ±0): [nz, we, sl, cc, d, wc, c, s, Q, P, Y, X]
-      (.let_ (.shr (.iadd (.and (v# 0) (.word 0x7fffffffffffffff#64))
+      (.let_ "nz" (.shr (.iadd (.and (v# 0) (.word 0x7fffffffffffffff#64))
           (.word 0x7fffffffffffffff#64)) 63)
       -- dn (e < -0): [dn, nz, we, sl, cc, d, wc, c, s, Q, P, Y, X]
-      (.let_ (.shr (.iadd (v# 0) (.shr (v# 1) 63)) 1)
+      (.let_ "dn" (.shr (.iadd (v# 0) (.shr (v# 1) 63)) 1)
         (.tcons (.ofBits (.isub (v# 6) (.trunc (v# 0))))
           (.tcons (.ofBits (.iadd (v# 6) (.trunc (.isub (v# 1) (v# 0))))) .tnil))))))))
       (.tcons (.ofBits (.isub (v# 0) (.word 1#32))) (.tcons (v# 1) .tnil)))))))
 
 /-- The kernel as a call, on two binary64 expressions. -/
 def ikCall {Γ : List Ty} (X Y : Exp Γ .f64) : Exp Γ (.tup [.f32, .f32]) :=
-  .call (ps := [.f64, .f64]) "hypotf_in_ker" .hot ikIR (.tcons X (.tcons Y .tnil))
+  .call (ps := [.f64, .f64]) (params := ["X", "Y"]) "hypotf_in_ker" .hot ikIR
+    (.tcons X (.tcons Y .tnil))
 
 /-- The steps of the ends from `e`'s word `we` and `a = we &&& M` (`we` modulo `2^63`):
 `nz = 1` for a nonzero `e` (`a + M` carries into the sign bit), `sg` its sign bit,

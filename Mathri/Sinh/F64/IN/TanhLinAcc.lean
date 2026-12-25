@@ -29,10 +29,14 @@ set_option exponentiation.threshold 2000
 
 /-- The quotient and the truncating output, from the 7 limbs of `X1` and `Y1`. -/
 def gThDivIn (D : ArcAccData) (c : ℕ × ℕ × ℕ) (X1 Y1 : List ℕ) : Gen ℕ := do
-  let Dd ← gShr c X1 0 9 6
-  let R0 ← gSeed c D.RD Dd 7
-  let R ← gRecIter c Dd 4 R0
-  let V ← gMulShr c Y1 R 6 7 6
+  let Dd ⇐ Gen.noted
+    "Y1/X1 by Newton's iteration on the reciprocal of X1, from a table seed"
+    (gShr c X1 0 9 6)
+  let R0 ⇐ gSeed c D.RD Dd 7
+  let R ⇐ gRecIter c Dd 4 R0
+  let V ⇐ Gen.noted
+    "\nQuotient V = Y1*R, then convert to binary64, truncating"
+    (gMulShr c Y1 R 6 7 6)
   gArcOutZ c V c.2.2
 
 private theorem gThDivIn_spec (ρ₀ : Env Γ₀) {D : ArcAccData} (hD : ArcLinOK D = true)
@@ -73,14 +77,18 @@ private theorem gThDivIn_spec (ρ₀ : Env Γ₀) {D : ArcAccData} (hD : ArcLinO
 
 /-- The series and the truncating quotient, from the word `xb`. -/
 def gThSerWIn (D : ArcAccData) (xb : ℕ) : Gen ℕ := do
-  let c ← gCst
-  let o ← gThSer c xb
+  let c ⇐ gCst
+  let o ⇐ Gen.noted
+    "tanh a by series: numerator and denominator as fixed-point X1, Y1"
+    (gThSer c xb)
   gThDivIn D c o.1 o.2
 
 /-- The exponential and the truncating quotient, from the word `xb`. -/
 def gThExpWIn (I : ℕ) (E : A64Data) (D : ArcAccData) (xb : ℕ) : Gen ℕ := do
-  let c ← gCst
-  let o ← gThExp I E c xb
+  let c ⇐ gCst
+  let o ⇐ Gen.noted
+    "tanh a by the exponential of -2a: (1 - e^-2a)/(1 + e^-2a)"
+    (gThExp I E c xb)
   gThDivIn D c o.1 o.2
 
 private theorem gThSerWIn_spec (ρ₀ : Env Γ₀) {D : ArcAccData} (hD : ArcLinOK D = true) {xb w : ℕ}
@@ -114,14 +122,14 @@ private theorem gThExpWIn_spec (ρ₀ : Env Γ₀) {I : ℕ} {E : A64Data} (hI :
 /-- The series branch as MathriIR, on the word on top of the context. -/
 def thSerInIR (D : ArcAccData) (Γ : List Ty) : Exp Γ .f64 :=
   Lin.compile (fun _ e => .ofBits64 e) Γ
-    ((do let x ← Gen.emit (.inp 0); gThSerWIn D x : Gen ℕ) 0).1
-    ((do let x ← Gen.emit (.inp 0); gThSerWIn D x : Gen ℕ) 0).2
+    ((do let x ⇐ Gen.emit (.inp 0); gThSerWIn D x : Gen ℕ) 0).1
+    ((do let x ⇐ Gen.emit (.inp 0); gThSerWIn D x : Gen ℕ) 0).2
 
 /-- The exponential branch as MathriIR, on the word on top of the context. -/
 def thExpInIR (I : ℕ) (E : A64Data) (D : ArcAccData) (Γ : List Ty) : Exp Γ .f64 :=
   Lin.compile (fun _ e => .ofBits64 e) Γ
-    ((do let x ← Gen.emit (.inp 0); gThExpWIn I E D x : Gen ℕ) 0).1
-    ((do let x ← Gen.emit (.inp 0); gThExpWIn I E D x : Gen ℕ) 0).2
+    ((do let x ⇐ Gen.emit (.inp 0); gThExpWIn I E D x : Gen ℕ) 0).1
+    ((do let x ⇐ Gen.emit (.inp 0); gThExpWIn I E D x : Gen ℕ) 0).2
 
 /-- The body of `tanh_accurate_in` around its two branches. -/
 def thAccInIRG (ser ex : Exp [.u64] .f64) : Exp [.u64] .f64 :=
@@ -137,7 +145,8 @@ set_option compiler.extract_closed false in
 /-- The accurate path as the cold C function `tanh_accurate_in` on the word on top of the
 context. -/
 def thAccInCall (I : ℕ) (E : A64Data) (D : ArcAccData) (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
-  .call (ps := [.u64]) "tanh_accurate_in" .cold (thAccInIRG (thSerInIR D [.u64]) (thExpInIR I E D [.u64]))
+  .call (ps := [.u64]) (params := ["w"]) "tanh_accurate_in" .cold (thAccInIRG (thSerInIR D [.u64])
+      (thExpInIR I E D [.u64]))
     (.tcons (.var .zero) .tnil)
 
 /-- **The series branch**, on a word `w < 2^63`. -/

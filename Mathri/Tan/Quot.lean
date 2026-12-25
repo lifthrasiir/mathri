@@ -361,8 +361,8 @@ private theorem tq_realG {S C δ sh sl ch cl inv q t w P t2 ql : ℝ}
 
 set_option maxHeartbeats 1000000 in
 /-- **The quotient's error**, for the binary64 program with FMA or without (`nf`), parameterized by
-the input pair relative error `δ ≤ 51·2^-69`. -/
-theorem tq_specG (nf : Bool) {δ : ℝ} (hδ0 : 0 ≤ δ) (hδ1 : δ ≤ 51 / 2 ^ 69)
+the input pair relative error `δ ≤ 2^-62`. -/
+theorem tq_specG (nf : Bool) {δ : ℝ} (hδ0 : 0 ≤ δ) (hδ1 : δ ≤ 1 / 2 ^ 62)
     {sh sl ch cl : Binary64} {S C : ℝ} (fsh : Fin64 sh) (fsl : Fin64 sl)
     (fch : Fin64 ch) (fcl : Fin64 cl)
     (hSlo : 1 / 2 ^ 61 ≤ |S|) (hS1 : |S| ≤ 1) (hClo : 1 / 2 ^ 61 ≤ |C|) (hC1 : |C| ≤ 1)
@@ -373,8 +373,8 @@ theorem tq_specG (nf : Bool) {δ : ℝ} (hδ0 : 0 ≤ δ) (hδ1 : δ ≤ 51 / 2 
         (2 * δ + 1 / 2 ^ 96) * |S / C| ∧
       |val (tanQN nf sh sl ch cl).2| ≤ 1 / 2 ^ 48 * |S / C| := by
   have big : ∀ {v : ℝ}, |v| ≤ 2 ^ 200 → |v| ≤ 2 ^ (1023 : ℤ) := fun h => h.trans (by norm_num)
-  have hδS : δ * |S| ≤ 51 / 2 ^ 69 * |S| := mul_le_mul_of_nonneg_right hδ1 (abs_nonneg S)
-  have hδC : δ * |C| ≤ 51 / 2 ^ 69 * |C| := mul_le_mul_of_nonneg_right hδ1 (abs_nonneg C)
+  have hδS : δ * |S| ≤ 1 / 2 ^ 62 * |S| := mul_le_mul_of_nonneg_right hδ1 (abs_nonneg S)
+  have hδC : δ * |C| ≤ 1 / 2 ^ 62 * |C| := mul_le_mul_of_nonneg_right hδ1 (abs_nonneg C)
   have bsl : |val sl| ≤ 1 := by linarith only [hS1, hsl]
   have bcl : |val cl| ≤ 1 := by linarith only [hC1, hcl]
   have bsh : |val sh| ≤ 2 := by
@@ -575,7 +575,7 @@ theorem tq_specN (nf : Bool) {sh sl ch cl : Binary64} {S C : ℝ} (fsh : Fin64 s
         103 / 2 ^ 69 * |S / C| ∧
       |val (tanQN nf sh sl ch cl).2| ≤ 1 / 2 ^ 48 * |S / C| := by
   obtain ⟨fq, fql, h1, h2⟩ :=
-    tq_specG nf (by norm_num) le_rfl fsh fsl fch fcl hSlo hS1 hClo hC1 hs hsl hc hcl
+    tq_specG nf (by norm_num) (by norm_num) fsh fsl fch fcl hSlo hS1 hClo hC1 hs hsl hc hcl
   exact ⟨fq, fql, h1.trans (by have := abs_nonneg (S / C); linarith only [this]), h2⟩
 
 /-- **The quotient's error**, for the binary64 program with FMA:

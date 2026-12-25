@@ -23,16 +23,18 @@ set_option exponentiation.threshold 2000
 def ppnRestIR (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) (fn : PiFn) :
     Exp RestCtx .f64 :=
   -- [p, i, t, …]
-  .let_ (.mul64 (hiIR (.f64 wP1) 27) (hiIR (v# 1) 26)) <|
+  .note (.rem "t*pi/128 as a double-double rh + rl without FMA: split both factors into high and") <|
+  .note (.rem "low parts, so that the product of the high parts is exact. Then the kernel, signed.") <|
+  .let_ "p" (.mul64 (hiIR (.f64 wP1) 27) (hiIR (v# 1) 26)) <|
   -- [l, p, i, t, …]
-  .let_ (.add64 (.add64 (.mul64 (hiIR (.f64 wP1) 27) (.sub64 (v# 2) (hiIR (v# 2) 26)))
+  .let_ "l" (.add64 (.add64 (.mul64 (hiIR (.f64 wP1) 27) (.sub64 (v# 2) (hiIR (v# 2) 26)))
       (.mul64 (.sub64 (.f64 wP1) (hiIR (.f64 wP1) 27)) (v# 2))) (.mul64 (v# 2) (.f64 wP2))) <|
   -- [i, l, p, i, t, …]
-  .let_ (v# 2) <|
+  .let_ "i" (v# 2) <|
   -- [rh, i, l, p, i, t, …]
-  .let_ (.add64 (v# 2) (v# 1)) <|
+  .let_ "rh" (.add64 (v# 2) (v# 1)) <|
   -- [rl, rh, i, l, p, i, t, kf, y, a2, n2, h, a, ax, ux, x]
-  .let_ (.add64 (.sub64 (v# 3) (v# 0)) (v# 2)) <|
+  .let_ "rl" (.add64 (.sub64 (v# 3) (v# 0)) (v# 2)) <|
   .ofBits64 (.xor (.bits64 kerIR) (ppSgnIR fn (v# 14)))
 
 set_option maxRecDepth 10000 in

@@ -155,7 +155,7 @@ theorem quickEQ_round {r tr : Binary64} {z : ℝ} (fr : Fin64 r) (ftr : Fin64 tr
 
 /-! ## The constants of the reduction -/
 
-private theorem wQ_red : Fin64 (d64 wQInv) ∧ val (d64 wQInv) = 3248660424278399 / 4398046511104 ∧
+theorem wQ_red : Fin64 (d64 wQInv) ∧ val (d64 wQInv) = 3248660424278399 / 4398046511104 ∧
     Fin64 (d64 wQL2H) ∧ val (d64 wQL2H) = ((6243314768165359 : ℕ) : ℝ) / 2 ^ (10 + 52) ∧
     Fin64 (d64 wQL2L) ∧ val (d64 wQL2L) = 7525737178955839 / 166153499473114484112975882535043072 := by
   have h1 := of_decodes (w := wQInv) (q := 3248660424278399 / 4398046511104) (by decide +kernel)
@@ -165,14 +165,16 @@ private theorem wQ_red : Fin64 (d64 wQInv) ∧ val (d64 wQInv) = 324866042427839
   push_cast at h1 h2 h3
   exact ⟨h1.1, h1.2, h2.1, by rw [h2.2]; norm_num, h3.1, h3.2⟩
 
-/-- **The reduction of `exp`'s first stage** on `|x| ≤ 620`, for the shifter `1.5·2^52 + b` (also
-`expm1`, `sinh` and `cosh`). -/
-theorem quickERed {x S : Binary64} {b : ℤ} (hx : Fin64 x) (hxa : |val x| ≤ 620) (fS : Fin64 S)
+/-- `quickERed` with the exact `x - n·H` before the last step (`stepRedH`). -/
+theorem quickERedH {x S : Binary64} {b : ℤ} (hx : Fin64 x) (hxa : |val x| ≤ 700) (fS : Fin64 S)
     (vS : val S = 6755399441055744 + b) (hb : |b| ≤ 2 ^ 20) :
     let s := ExecFloat.Binary.fma x (d64 wQInv) S
     let r := ExecFloat.Binary.fma (-(s - S)) (d64 wQL2L)
       (ExecFloat.Binary.fma (-(s - S)) (d64 wQL2H) x)
-    ∃ n : ℤ, |(n : ℝ)| ≤ 458001 ∧ Fin64 r ∧
+    ∃ n : ℤ, |(n : ℝ)| ≤ 517101 ∧ (Fin64 (-(s - S)) ∧ val (-(s - S)) = -n ∧
+        Fin64 (ExecFloat.Binary.fma (-(s - S)) (d64 wQL2H) x) ∧
+        |val (ExecFloat.Binary.fma (-(s - S)) (d64 wQL2H) x) - (val x - n * (Real.log 2 / 512)) -
+          n * (7525737178955839 / 166153499473114484112975882535043072)| ≤ 1 / 2 ^ 98) ∧ Fin64 r ∧
       |val r - (val x - n * (Real.log 2 / 512))| ≤ 1 / 2 ^ 64 + 1 / 2 ^ 97 ∧
       |val x - n * (Real.log 2 / 512)| ≤ 67691 / 10 ^ 8 ∧
       (ExecFloat.Binary.toNatBits s : ℤ) % 4503599627370496 = 2251799813685248 + b + n := by
@@ -195,7 +197,7 @@ theorem quickERed {x S : Binary64} {b : ℤ} (hx : Fin64 x) (hxa : |val x| ≤ 6
         rw [le_div_iff₀ hL0]; norm_num at l2' ⊢; linarith only [l2']
       linarith only [this]
   have hC : |val (d64 wQInv)| ≤ 73867 / 100 := by rw [v1]; norm_num [abs_le]
-  obtain ⟨n, hn, fr, hrz, hz, hm⟩ := stepRed (Λ := L / 512) (N := 458000) (g := 10) hx f1 fS f2 f3 vS
+  obtain ⟨n, hn, hH, fr, hrz, hz, hm⟩ := stepRedH (Λ := L / 512) (N := 517100) (g := 10) hx f1 fS f2 f3 vS
     v2 v3 hb (by norm_num) (by positivity) (by norm_num at l1' ⊢; linarith only [l1'])
     (by norm_num at l2' ⊢; linarith only [l2']) ((pm hxa hC).trans (by norm_num)) (by norm_num)
     (by
@@ -208,8 +210,42 @@ theorem quickERed {x S : Binary64} {b : ℤ} (hx : Fin64 x) (hxa : |val x| ≤ 6
           7525737178955839 / 166153499473114484112975882535043072 - L / 512| ≤ 1 / 2 ^ 118 := by
         rw [abs_le]; norm_num at l1' l2' ⊢; constructor <;> linarith only [l1', l2']
       refine (mul_le_mul_of_nonneg_left this (by norm_num)).trans (by norm_num))
-  refine ⟨n, hn.trans (by norm_num), fr, hrz, hz.trans ?_, hm⟩
+  refine ⟨n, hn.trans (by norm_num), hH, fr, hrz, hz.trans ?_, hm⟩
   norm_num at l2' ⊢; linarith only [l2']
+
+/-- **The reduction of `exp`'s first stage** on `|x| ≤ 700`, for the shifter `1.5·2^52 + b`. -/
+theorem quickERedW {x S : Binary64} {b : ℤ} (hx : Fin64 x) (hxa : |val x| ≤ 700) (fS : Fin64 S)
+    (vS : val S = 6755399441055744 + b) (hb : |b| ≤ 2 ^ 20) :
+    let s := ExecFloat.Binary.fma x (d64 wQInv) S
+    let r := ExecFloat.Binary.fma (-(s - S)) (d64 wQL2L)
+      (ExecFloat.Binary.fma (-(s - S)) (d64 wQL2H) x)
+    ∃ n : ℤ, |(n : ℝ)| ≤ 517101 ∧ Fin64 r ∧
+      |val r - (val x - n * (Real.log 2 / 512))| ≤ 1 / 2 ^ 64 + 1 / 2 ^ 97 ∧
+      |val x - n * (Real.log 2 / 512)| ≤ 67691 / 10 ^ 8 ∧
+      (ExecFloat.Binary.toNatBits s : ℤ) % 4503599627370496 = 2251799813685248 + b + n := by
+  intro s r
+  obtain ⟨n, h1, -, h2⟩ := quickERedH hx hxa fS vS hb
+  exact ⟨n, h1, h2⟩
+
+/-- **The reduction of `exp`'s first stage** on `|x| ≤ 620`, for the shifter `1.5·2^52 + b` (for
+`expm1`, `sinh` and `cosh`). -/
+theorem quickERed {x S : Binary64} {b : ℤ} (hx : Fin64 x) (hxa : |val x| ≤ 620) (fS : Fin64 S)
+    (vS : val S = 6755399441055744 + b) (hb : |b| ≤ 2 ^ 20) :
+    let s := ExecFloat.Binary.fma x (d64 wQInv) S
+    let r := ExecFloat.Binary.fma (-(s - S)) (d64 wQL2L)
+      (ExecFloat.Binary.fma (-(s - S)) (d64 wQL2H) x)
+    ∃ n : ℤ, |(n : ℝ)| ≤ 458001 ∧ Fin64 r ∧
+      |val r - (val x - n * (Real.log 2 / 512))| ≤ 1 / 2 ^ 64 + 1 / 2 ^ 97 ∧
+      |val x - n * (Real.log 2 / 512)| ≤ 67691 / 10 ^ 8 ∧
+      (ExecFloat.Binary.toNatBits s : ℤ) % 4503599627370496 = 2251799813685248 + b + n := by
+  intro s r
+  obtain ⟨n, -, h2, h3, h4, h5⟩ := quickERedW hx (hxa.trans (by norm_num)) fS vS hb
+  refine ⟨n, ?_, h2, h3, h4, h5⟩
+  have hL := Real.log_two_gt_d9
+  have h := abs_sub_abs_le_abs_sub (n * (Real.log 2 / 512)) (val x)
+  rw [abs_sub_comm, abs_mul, abs_of_pos (by linarith only [hL] : 0 < Real.log 2 / 512)] at h
+  have h0 := abs_nonneg (n : ℝ)
+  nlinarith only [h, h4, hxa, hL, h0]
 
 /-! ## The kernel -/
 
@@ -224,21 +260,20 @@ theorem quickEE {z : ℝ} (hz : |z| ≤ 67691 / 10 ^ 8) : |Real.exp z - 1| ≤ 6
 
 /-- **The kernel**: `V = t + t·q` is within `3.64·2^-63·t` of `e^x`. -/
 theorem quickETQ_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 53) T = true) {x : Binary64}
-    (hx : Fin64 x) (hxa : |val x| < 620) :
+    (hx : Fin64 x) (hxa : |val x| < 700) :
     Fin64 (quickETQ T x).1 ∧ Fin64 (quickETQ T x).2 ∧
-      (2 : ℝ) ^ (-900 : ℤ) ≤ val (quickETQ T x).1 ∧ val (quickETQ T x).1 ≤ 2 ^ (1001 : ℤ) ∧
+      (2 : ℝ) ^ (-1013 : ℤ) ≤ val (quickETQ T x).1 ∧ val (quickETQ T x).1 ≤ 2 ^ (1013 : ℤ) ∧
       |val (quickETQ T x).2| ≤ 1 / 1000 ∧
       |val (quickETQ T x).1 * val (quickETQ T x).2 + val (quickETQ T x).1 - Real.exp (val x)| ≤
         364 / 100 / 2 ^ 63 * val (quickETQ T x).1 := by
   obtain ⟨fS, vS⟩ := wSH52_spec
-  obtain ⟨n, hn, fr, hrz, hz, hmod⟩ := quickERed (b := 0) hx hxa.le fS (by rw [vS]; norm_num)
+  obtain ⟨n, hn, fr, hrz, hz, hmod⟩ := quickERedW (b := 0) hx hxa.le fS (by rw [vS]; norm_num)
     (by norm_num)
   rw [add_zero] at hmod
-  have hnZ : |n| ≤ 458001 := by rw [← Int.cast_abs] at hn; exact_mod_cast hn
+  have hnZ : |n| ≤ 517101 := by rw [← Int.cast_abs] at hn; exact_mod_cast hn
   obtain ⟨n1, n2⟩ := abs_le.1 hnZ
-  obtain ⟨k, j, h, tr, hj, hnk, -, hk2, ft, ftr, vt, vtr, h1, h2, htr, hTj⟩ :=
-    quickT_spec hT _ n (by omega) (by omega) hmod
-  have hk1 : -900 ≤ k := by omega
+  obtain ⟨k, j, h, tr, hj, hnk, hk1, hk2, ft, ftr, vt, vtr, h1, h2, htr, hTj⟩ :=
+    quickT_specW hT _ n (by omega) (by omega) hmod
   unfold quickETQ
   dsimp only
   set s := ExecFloat.Binary.fma x (d64 wQInv) (d64 wSH52)
@@ -260,10 +295,10 @@ theorem quickETQ_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 53) T = t
   have vt' : val (quickTF T v) = 2 ^ k * h := by rw [vt, mul_comm]
   refine ⟨ft, fq, ?_, ?_, hqa, ?_⟩
   · rw [vt']
-    have : (2 : ℝ) ^ (-900 : ℤ) ≤ 2 ^ k := zpow_le_zpow_right₀ (by norm_num) hk1
+    have : (2 : ℝ) ^ (-1013 : ℤ) ≤ 2 ^ k := zpow_le_zpow_right₀ (by norm_num) hk1
     nlinarith only [this, h1, hk]
   · rw [vt']
-    have h3 : (2 : ℝ) ^ (k + 1) ≤ 2 ^ (1001 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by omega)
+    have h3 : (2 : ℝ) ^ (k + 1) ≤ 2 ^ (1013 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by omega)
     rw [zpow_add₀ (by norm_num), zpow_one] at h3
     nlinarith only [h3, h2, hk]
   · rw [vt', hX]
@@ -272,31 +307,43 @@ theorem quickETQ_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 53) T = t
 
 /-! ## The whole function -/
 
-private theorem wordAbs_quickE : wordAbs wQuickHiE.toNat = 620 := by
-  change wordAbs 0x4083600000000000 = 620
+theorem zpow_le_exp {n : ℤ} {X : ℝ} (h : n * Real.log 2 ≤ X) : (2 : ℝ) ^ n ≤ Real.exp X := by
+  rw [← Real.exp_log (two_zpow_pos n), Real.log_zpow]; exact Real.exp_le_exp.2 h
+
+theorem exp_le_zpow {n : ℤ} {X : ℝ} (h : X ≤ n * Real.log 2) : Real.exp X ≤ (2 : ℝ) ^ n := by
+  rw [← Real.exp_log (two_zpow_pos n), Real.log_zpow]; exact Real.exp_le_exp.2 h
+
+private theorem wordAbs_quickE : wordAbs wQuickHiE.toNat = 637 := by
+  change wordAbs 0x4083e80000000000 = 637
   unfold wordAbs; norm_num
 
 /-- **`exp` in two stages is correctly rounded**, given a correctly rounded second stage. -/
 theorem quickEFn_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 53) T = true) {slow : Fn1D}
-    (hS : ExpSpec64CR slow.run) (slowName name : String) :
-    ExpSpec64CR (quickEFn T slow slowName name).run := by
-  rw [show (quickEFn T slow slowName name).run = quickEF T slow.run from
-    funext (quickEFn_run T slow slowName name)]
-  obtain ⟨hcr, hhi, hlo, hnan, hinf, hninf⟩ := hS
-  have hslow : ∀ x : Binary64, (Fin64 x → 620 ≤ |val x|) → quickEF T slow.run x = slow.run x :=
+    {rest : Fn1D} (hS : ExpSpec64CR slow.run)
+    (hR : ExpSpec64CR rest.run) (slowName name : String) :
+    ExpSpec64CR (quickEFn T slow slowName rest name).run := by
+  rw [show (quickEFn T slow slowName rest name).run = quickEF T slow.run rest.run from
+    funext (quickEFn_run T slow slowName rest name)]
+  have hcr := hS.1
+  obtain ⟨hcr', hhi, hlo, hnan, hinf, hninf⟩ := hR
+  have hslow : ∀ x : Binary64, (Fin64 x → 637 ≤ |val x|) → quickEF T slow.run rest.run x = rest.run x :=
     fun x hx => quickShell_slow (by decide) (by decide) (by decide) wordAbs_quickE _ _ hx
   have hL : 6931 / 10000 < Real.log 2 := by have := Real.log_two_gt_d9; linarith only [this]
   refine ⟨fun x hx h1024 => ?_, fun x hx h => ?_, fun x hx h => ?_, fun x hx => ?_, ?_, ?_⟩
   · unfold quickEF
     rcases quickShell_or (lo := wQuickLo) (by decide) (by decide) (by decide) wordAbs_quickE
-      (fun x => quickEndF wQuickC (quickETQ T x).1 (quickETQ T x).2 (slow.run x)) slow.run x with
+      (fun x => quickEndF wQuickC (quickETQ T x).1 (quickETQ T x).2 (slow.run x)) rest.run x with
       ⟨-, hxa, he⟩ | he
     · rw [he]
-      obtain ⟨ft, fq, h1, h2, hq, hV⟩ := quickETQ_spec hT hx hxa
+      obtain ⟨ft, fq, h1, -, hq, hV⟩ := quickETQ_spec hT hx (hxa.trans (by norm_num))
+      have hL' := Real.log_two_gt_d9
+      obtain ⟨h1, h2⟩ := quick_low (m := -990) (M := 1001) ((two_zpow_pos _).trans_le h1) hq hV
+        (by norm_num) (zpow_le_exp (by push_cast; linarith only [(abs_lt.1 hxa).1, hL']))
+        (exp_le_zpow (by push_cast; linarith only [(abs_lt.1 hxa).2, hL']))
       exact quickEnd_spec (c := 1 / 2 ^ 7) (ε := 364 / 100 / 2 ^ 63) (by decide +kernel)
         (by norm_num) (by norm_num) (by norm_num) (by norm_num) ft fq h1 h2 hq
         (by push_cast; exact hV) (hcr x hx h1024)
-    · rw [he]; exact hcr x hx h1024
+    · rw [he]; exact hcr' x hx h1024
   · rw [hslow x (fun _ => le_abs.2 (.inl (by linarith only [h, hL])))]; exact hhi x hx h
   · rw [hslow x (fun _ => le_abs.2 (.inr (by linarith only [h, hL])))]; exact hlo x hx h
   · rw [hslow x (fun hf => absurd hf (not_fin_of_nan hx))]; exact hnan x hx

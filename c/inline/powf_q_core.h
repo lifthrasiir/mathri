@@ -4,7 +4,7 @@
 #include "../internal.h"
 
 #if MATHRI_FMA
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_powf_q_log2(float p0, uint32_t p1) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_powf_q_log2(float x, uint32_t ux) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[5] MATHRI_POOL_ALIGN(5 * sizeof(double)) = {0x1p10, -0x1.71556c8ba8a71p-2, 0x1.ec71c53b1df98p-2, -0x1.71547652a8cc5p-1, 0x1.71547652aef42p0};
   const double *k_f64 = k_f64_tab;
@@ -14,18 +14,26 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_powf_q_log2(float
   const double kd2 = k_f64[2];
   const double kd3 = k_f64[3];
   const double kd4 = k_f64[4];
-  (void)p1;
-  const uint64_t v0 = mathri_bits64(mathri_f2d(p0));
-  const uint64_t v1 = v0 + UINT64_C(0x19955555555555);
-  const uint64_t v2 = v1 >> 52;
-  const uint64_t v3 = v1 >> 45;
-  const double v4 = mathri_double(v0 - (v2 << 52) + UINT64_C(0x4000000000000000)) * mathri_double(mathri_tab_7f37d3e7[v3 & 127]) - 0x1p0;
-  return mathri_i2d(v2) - kd0 + mathri_double(mathri_tab_a3766973[v3 & 127]) + mathri_fma(v4, mathri_fma(v4 * v4, mathri_fma(v4, kd1, kd2), mathri_fma(v4, kd3, kd4)), mathri_double(mathri_tab_e94b3e09[v3 & 127]));
+  (void)ux;
+  // log(x) in binary64, in the base of the tables:
+  // x = 2^k * z with z in [0.70, 1.40), and j the
+  // index of the interval of z.
+  const uint64_t ix = mathri_bits64(mathri_f2d(x));
+  const uint64_t u = ix + UINT64_C(0x19955555555555);
+  const uint64_t kk = u >> 52;
+  const uint64_t iw = u >> 45;
+
+  // w = z * R[j] - 1, exactly. Result: (k + Lh[j])
+  // + (poly(w) + Ll[j]), where k + Lh[j] is exact
+  // and Lh[j] + Ll[j] ~ -log(R[j]).
+  const double w = mathri_double(ix - (kk << 52) + UINT64_C(0x4000000000000000)) * mathri_double(mathri_tab_log2_inv[iw & 127]) - 0x1p0;
+  // log2|x| = ll + w*p(w), p a fitted cubic in w, evaluated with FMA.
+  return mathri_i2d(kk) - kd0 + mathri_double(mathri_tab_log2f_log_hi[iw & 127]) + mathri_fma(w, mathri_fma(w * w, mathri_fma(w, kd1, kd2), mathri_fma(w, kd3, kd4)), mathri_double(mathri_tab_log2f_log_lo[iw & 127]));
 }
 #endif
 
 #if MATHRI_FMA
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED uint32_t mathri_powf_q_core(uint32_t p0, double p1) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED uint32_t mathri_powf_q_core(uint32_t ax, double yd) {
   MATHRI_FP_EXCEPT
   static const float k_f32_tab[1] MATHRI_POOL_ALIGN(1 * sizeof(float)) = {0x0.000002p-126f};
   const float *k_f32 = k_f32_tab;
@@ -40,19 +48,23 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED uint32_t mathri_powf_q_core(uin
   const double kd3 = k_f64[3];
   const double kd4 = k_f64[4];
   const double kd5 = k_f64[5];
-  const double v6 = mathri_powf_q_log2(mathri_float(p0), p0);
-  const double v0 = v6;
-  const double v1 = p1 * v0;
-  if (v1 < kd0) {
+  // Faithful |x|^y as binary32 bits: 2^(yd*log2|x|) with its special ranges.
+  const double L = mathri_powf_q_log2(mathri_float(ax), ax);
+  // t = yd*log2|x|, the binary exponent of the result.
+  const double t = yd * L;
+  // t < -151 rounds to zero; t >= 128 overflows.
+  if (t < kd0) {
     mathri_flag_underflow_f(kf0);
     return 0;
   } else {
-    if (v1 < kd1) {
-      const double v2 = v1 + kd5;
-      const double v3 = v1 - (v2 - kd5);
-      const uint64_t v4 = mathri_bits64(v2);
-      const double v5 = mathri_double(mathri_tab_15f6866a[v4 & 63]) * mathri_double(((v4 >> 6) << 52) + UINT64_C(0x3ff0000000000000));
-      return mathri_bits(mathri_d2f(mathri_fma(v5 * v3, mathri_fma(v3, mathri_fma(v3, kd2, kd3), kd4), v5)));
+    if (t < kd1) {
+      // s = t + SH rounds t for the exp2 core; r = t - (s - SH) is what remains.
+      const double s = t + kd5;
+      const double r = t - (s - kd5);
+      const uint64_t sb = mathri_bits64(s);
+      // 2^t = te*(1 + r*p(r)); te = 2^k * 2^(j/64) (table), k and j from the word sb.
+      const double te = mathri_double(mathri_tab_exp2_pow64_hi[sb & 63]) * mathri_double(((sb >> 6) << 52) + UINT64_C(0x3ff0000000000000));
+      return mathri_bits(mathri_d2f(mathri_fma(te * r, mathri_fma(r, mathri_fma(r, kd2, kd3), kd4), te)));
     } else {
       mathri_flag_overflow_f(0x1p127f);
       return 0x7f800000;

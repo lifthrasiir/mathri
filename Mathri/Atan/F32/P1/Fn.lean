@@ -115,93 +115,108 @@ noncomputable def atanfG (x : Binary32) : Binary32 :=
 
 /-- The tail of `asinf` and `acosf`, on `[D, C, k, lo, a, …]`. -/
 def sqTailIR {Γ : List Ty} : Exp (.f32 :: .f32 :: .f32 :: .bool :: .f32 :: Γ) .f32 :=
-  -- wl: [wl, D, C, k, lo, a, …]
-  .let_ (.mul (v# 4) (v# 4))
-  -- wh: [wh, wl, D, C, k, lo, a, …]
-  (.let_ (.mul (.sub (.f32 wOne32) (v# 5)) (.f32 wHalf32))
-  -- w: [w, wh, wl, D, C, k, lo, a, …]
-  (.let_ (.ite (v# 5) (v# 1) (v# 0))
-  -- s: [s, w, wh, wl, D, C, k, lo, a, …]
-  (.let_ (.sqrt (v# 0))
-  -- u: [u, s, w, wh, wl, D, C, k, lo, a, …]
-  (.let_ (.ite (v# 7) (v# 8) (v# 0))
-  -- w2: [w2, u, s, w, wh, wl, D, C, k, lo, a, …]
-  (.let_ (.mul (v# 2) (v# 2))
-  -- P: [P, w2, u, s, w, wh, wl, D, C, k, lo, a, …]
-  (.let_ (.fma (.mul (v# 0) (v# 0)) (.fma (v# 3) (.f32 wA5) (.f32 wA4))
+  -- wa: [wa, D, C, k, lo, a, …]
+  .note (.rem "r = k*u + C + D + u*k*w*P(w): w = a^2 and u = a for a < 1/2, else w = (1 - a)/2
+      and u = sqrt(w).") <|
+  .let_ "wa" (.mul (v# 4) (v# 4))
+  -- wb: [wb, wa, D, C, k, lo, a, …]
+  (.let_ "wb" (.mul (.sub (.f32 wOne32) (v# 5)) (.f32 wHalf32))
+  -- w: [w, wb, wa, D, C, k, lo, a, …]
+  (.let_ "w" (.ite (v# 5) (v# 1) (v# 0))
+  -- s: [s, w, wb, wa, D, C, k, lo, a, …]
+  (.let_ "s" (.sqrt (v# 0))
+  -- u: [u, s, w, wb, wa, D, C, k, lo, a, …]
+  (.let_ "u" (.ite (v# 7) (v# 8) (v# 0))
+  -- w2: [w2, u, s, w, wb, wa, D, C, k, lo, a, …]
+  (.let_ "w2" (.mul (v# 2) (v# 2))
+  -- P: [P, w2, u, s, w, wb, wa, D, C, k, lo, a, …]
+  (.note (.rem "\nP(w): polynomial of degree 5, by Estrin's scheme.") <|
+   .let_ "P" (.fma (.mul (v# 0) (v# 0)) (.fma (v# 3) (.f32 wA5) (.f32 wA4))
     (.fma (v# 0) (.fma (v# 3) (.f32 wA3) (.f32 wA2)) (.fma (v# 3) (.f32 wA1) (.f32 wA0))))
-  -- d: [d, P, w2, u, s, w, wh, wl, D, C, k, lo, a, …]
-  (.let_ (.fma (.mul (v# 2) (.mul (v# 9) (v# 4))) (v# 0) (v# 7))
-  -- c: [c, d, …]
-  (.let_ (.fma (v# 10) (v# 3) (v# 9))
+  -- rl: [rl, P, w2, u, s, w, wb, wa, D, C, k, lo, a, …]
+  (.note (.rem "The result as two sums, the small terms together.") <|
+   .let_ "rl" (.fma (.mul (v# 2) (.mul (v# 9) (v# 4))) (v# 0) (v# 7))
+  -- rh: [rh, rl, …]
+  (.let_ "rh" (.fma (v# 10) (v# 3) (v# 9))
   (.add (v# 0) (v# 1))))))))))
 
 /-- The kernel of `asinf` on `[ax, ux, x]`. -/
 def asinKIR : Exp [.u32, .u32, .f32] .f32 :=
-  .let_ (.ofBits (v# 0))
-  (.let_ (.ult (v# 1) (.word 0x3f000000#32))
-  (.let_ (.ite (v# 0) (.f32 wOne32) (.f32 wMTwo32))
-  (.let_ (.ite (v# 1) (.f32 wZero32) (.f32 wCK))
-  (.let_ (.ite (v# 2) (.f32 wZero32) (.f32 wDK)) sqTailIR))))
+  .note (.rem "asin(a) = r of the tail: k, C, D = 1, 0, 0 below 1/2; above, pi/2 -
+      2*asin(sqrt(w)): k = -2, C + D = pi/2.") <|
+  .let_ "a" (.ofBits (v# 0))
+  (.let_ "lo" (.ult (v# 1) (.word 0x3f000000#32))
+  (.let_ "k" (.ite (v# 0) (.f32 wOne32) (.f32 wMTwo32))
+  (.let_ "C" (.ite (v# 1) (.f32 wZero32) (.f32 wCK))
+  (.let_ "D" (.ite (v# 2) (.f32 wZero32) (.f32 wDK)) sqTailIR))))
 
 /-- The kernel of `acosf` on `[ax, ux, x]`. -/
 def acosKIR : Exp [.u32, .u32, .f32] .f32 :=
+  .note (.rem "acos(x) = r of the tail. |x| < 1/2: pi/2 -+ asin(a). Else 2*asin(sqrt(w)) for x >
+      0 and pi - 2*asin(sqrt(w)) for x < 0. ng: x is negative.") <|
   -- a, lo, ng: [ng, lo, a, ax, ux, x]
-  .let_ (.ofBits (v# 0))
-  (.let_ (.ult (v# 1) (.word 0x3f000000#32))
-  (.let_ (.ult (.word 0x7fffffff#32) (v# 3))
+  .let_ "a" (.ofBits (v# 0))
+  (.let_ "lo" (.ult (v# 1) (.word 0x3f000000#32))
+  (.let_ "ng" (.ult (.word 0x7fffffff#32) (v# 3))
   -- the arms, then selects on two variables: [dh, ch, kh, kl, ng, lo, a, …]
-  (.let_ (.ite (v# 0) (.f32 wOne32) (.f32 wMOne32))
-  (.let_ (.ite (v# 1) (.f32 wMTwo32) (.f32 wTwo32))
-  (.let_ (.ite (v# 2) (.f32 wPIh) (.f32 wZero32))
-  (.let_ (.ite (v# 3) (.f32 wPIl) (.f32 wZero32))
+  (.let_ "kl" (.ite (v# 0) (.f32 wOne32) (.f32 wMOne32))
+  (.let_ "kh" (.ite (v# 1) (.f32 wMTwo32) (.f32 wTwo32))
+  (.let_ "ch" (.ite (v# 2) (.f32 wPIh) (.f32 wZero32))
+  (.let_ "dh" (.ite (v# 3) (.f32 wPIl) (.f32 wZero32))
   -- k, C, D: [D, C, k, dh, ch, kh, kl, ng, lo, a, …]
-  (.let_ (.ite (v# 5) (v# 3) (v# 2))
-  (.let_ (.ite (v# 6) (.f32 wPI2h) (v# 2))
-  (.let_ (.ite (v# 7) (.f32 wPI2l) (v# 2))
+  (.let_ "k" (.ite (v# 5) (v# 3) (v# 2))
+  (.let_ "C" (.ite (v# 6) (.f32 wPI2h) (v# 2))
+  (.let_ "D" (.ite (v# 7) (.f32 wPI2l) (v# 2))
   -- [D, C, k, lo, a, …] for the tail
-  (.let_ (v# 9)
-  (.let_ (v# 9)
-  (.let_ (v# 4)
-  (.let_ (v# 4)
-  (.let_ (v# 4)
+  (.let_ "" (v# 9)
+  (.let_ "" (v# 9)
+  (.let_ "" (v# 4)
+  (.let_ "" (v# 4)
+  (.let_ "" (v# 4)
     sqTailIR))))))))))))))
 
 /-- The kernel of `atanf` on `[ax, ux, x]`. -/
 def atanKIR : Exp [.u32, .u32, .f32] .f32 :=
   -- a: [a, ax, ux, x]
-  .let_ (.ofBits (v# 0))
+  .note (.rem "atan(a): q = a, or 1/a for a > 1 with atan(a) = pi/2 - atan(q).
+      k, C, D = (1, 0, 0) or (-1, pi/2 in two parts).") <|
+  .let_ "a" (.ofBits (v# 0))
   -- hi: [hi, a, …]
-  (.let_ (.ult (.word 0x3f800000#32) (v# 1))
+  (.let_ "hi" (.ult (.word 0x3f800000#32) (v# 1))
   -- r: [r, hi, a, …]
-  (.let_ (.div (.f32 wOne32) (v# 1))
+  (.let_ "r" (.div (.f32 wOne32) (v# 1))
   -- q: [q, r, hi, a, …]
-  (.let_ (.ite (v# 1) (v# 0) (v# 2))
+  (.let_ "q" (.ite (v# 1) (v# 0) (v# 2))
   -- k, C, D: [D, C, k, q, r, hi, a, …]
-  (.let_ (.ite (v# 2) (.f32 wMOne32) (.f32 wOne32))
-  (.let_ (.ite (v# 3) (.f32 wPI2h) (.f32 wZero32))
-  (.let_ (.ite (v# 4) (.f32 wPI2l) (.f32 wZero32))
+  (.let_ "k" (.ite (v# 2) (.f32 wMOne32) (.f32 wOne32))
+  (.let_ "C" (.ite (v# 3) (.f32 wPI2h) (.f32 wZero32))
+  (.let_ "D" (.ite (v# 4) (.f32 wPI2l) (.f32 wZero32))
   -- t: [t, D, C, k, q, …]
-  (.let_ (.fma (v# 3) (v# 3) (.f32 wNS0))
+  (.note (.rem "\nP(t) of degree 10 at t = q^2 - S0, by Estrin's scheme; atan(q) = q + q^3 *
+      P.") <|
+   .let_ "t" (.fma (v# 3) (v# 3) (.f32 wNS0))
   -- t2, t4: [t4, t2, t, D, C, k, q, …]
-  (.let_ (.mul (v# 0) (v# 0))
-  (.let_ (.mul (v# 0) (v# 0))
+  (.let_ "t2" (.mul (v# 0) (v# 0))
+  (.let_ "t4" (.mul (v# 0) (v# 0))
   -- P: [P, t4, t2, t, D, C, k, q, …]
-  (.let_ (.fma (v# 2) (.fma (.mul (v# 0) (v# 0)) (.fma (v# 2) (.f32 wB10) (.f32 wB9))
+  (.let_ "P" (.fma (v# 2) (.fma (.mul (v# 0) (v# 0)) (.fma (v# 2) (.f32 wB10) (.f32 wB9))
       (.fma (v# 0)
         (.fma (v# 1) (.fma (v# 2) (.f32 wB8) (.f32 wB7)) (.fma (v# 2) (.f32 wB6) (.f32 wB5)))
         (.fma (v# 1) (.fma (v# 2) (.f32 wB4) (.f32 wB3)) (.fma (v# 2) (.f32 wB2) (.f32 wB1)))))
       (.f32 wB0))
-  -- d: [d, P, t4, t2, t, D, C, k, q, …]
-  (.let_ (.fma (.mul (v# 7) (.mul (v# 6) (.mul (v# 7) (v# 7)))) (v# 0) (v# 4))
-  -- c: [c, d, …]
-  (.let_ (.fma (v# 7) (v# 8) (v# 6))
+  -- rl: [rl, P, t4, t2, t, D, C, k, q, …]
+  (.note (.rem "r = k*q + C + D + q*k*q^2*P, the small terms together.") <|
+   .let_ "rl" (.fma (.mul (v# 7) (.mul (v# 6) (.mul (v# 7) (v# 7)))) (v# 0) (v# 4))
+  -- rh: [rh, rl, …]
+  (.let_ "rh" (.fma (v# 7) (v# 8) (v# 6))
   (.add (v# 0) (v# 1))))))))))))))
 
 /-- The shell of `asinf` around a kernel on `[ax, ux, x]`. -/
 def asinfIR (ker : Exp [.u32, .u32, .f32] .f32) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  .note (.rem "asinf: |x| < 2^-12 returns x (underflow flag); |x| <= 1 is |kernel| with the sign
+      of x; else NaN.") <|
+  .let_ "ux" (.bits (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
   (.ite (.ult (v# 0) (.word 0x39800000#32))
     (.flag .underflow (v# 2) (v# 2))
     (.ite (.ult (v# 0) (.word 0x3f800001#32))
@@ -210,8 +225,10 @@ def asinfIR (ker : Exp [.u32, .u32, .f32] .f32) : Exp [.f32] .f32 :=
 
 /-- The shell of `acosf`. -/
 def acosfIR (ker : Exp [.u32, .u32, .f32] .f32) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  .note (.rem "acosf: pi/2 for |x| < 2^-26 (the kernel's products would underflow); |x| <= 1 is
+      the kernel; else NaN.") <|
+  .let_ "ux" (.bits (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
   (.ite (.ult (v# 0) (.word 0x32800000#32))
     (.ofBits (.word wPI2f))
     (.ite (.ult (v# 0) (.word 0x3f800001#32))
@@ -220,8 +237,10 @@ def acosfIR (ker : Exp [.u32, .u32, .f32] .f32) : Exp [.f32] .f32 :=
 
 /-- The shell of `atanf`. -/
 def atanfIR (ker : Exp [.u32, .u32, .f32] .f32) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  .note (.rem "atanf: |x| < 2^-12 returns x (underflow flag); below 2^24 the kernel with the
+      sign of x; from 2^24 on (inf included) +-pi/2; NaN gives NaN.") <|
+  .let_ "ux" (.bits (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
   (.ite (.ult (v# 0) (.word 0x39800000#32))
     (.flag .underflow (v# 2) (v# 2))
     (.ite (.ult (v# 0) (.word 0x4b800000#32))

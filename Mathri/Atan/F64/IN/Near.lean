@@ -69,39 +69,39 @@ def acosRkInF (W : RkW) (slow : Binary64 → Binary64 × Binary64) (x : Binary64
 def znSgnIR (K : BitVec 64) (slow : Fn1DI) (cold : String) :
     Exp [.f64, .f64, .f64, .u64, .u64, .f64] (.tup [.f64, .f64]) :=
   -- [s', L, s, a, …], then [L', s', L, s, a, …]
-  .let_ (a64SgnIR (v# 1) (v# 4))
-  (.let_ (a64SgnIR (v# 1) (v# 5)) (nbrABIR K (.succ .zero) (.succ .zero) .zero (slow.cold cold (v# 10))))
+  .let_ "sp" (a64SgnIR (v# 1) (v# 4))
+  (.let_ "" (a64SgnIR (v# 1) (v# 5)) (nbrABIR K (.succ .zero) (.succ .zero) .zero (slow.cold cold (v# 10))))
 
 /-- `atan_in`, with `out` on `[ax, ux, x]` outside the first stage's range. -/
 def atanZInFn (W : A64CRWords) (slow : Fn1DI) (out : Exp [.u64, .u64, .f64] (.tup [.f64, .f64]))
     (cold name : String) : Fn1DI :=
   -- [ux, x], then [ax, ux, x], then [a, ax, ux, x]
-  ⟨name, .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  ⟨name, .let_ "" (.bits64 (v# 0))
+  (.let_ "" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.expect (.ult (.isub (v# 0) (.word 0x3e40000000000000#64))
       (.word 0x022fe00000000000#64)) true)
     (.ite (.expect (.ult (v# 0) (.word 0x3f70200000000000#64)) false)
-      (.let_ (.ofBits64 (v# 0)) (.unpack (a64KZ0IR W) (znSgnIR wNbrAt slow cold)))
-      (.let_ (.ofBits64 (v# 0)) (.unpack (a64KZIR W F64.XData.Th F64.XData.Tl) (znSgnIR wNbrAt slow cold))))
+      (.let_ "" (.ofBits64 (v# 0)) (.unpack (a64KZ0IR W) (znSgnIR wNbrAt slow cold)))
+      (.let_ "" (.ofBits64 (v# 0)) (.unpack (a64KZIR W F64.XData.Th F64.XData.Tl) (znSgnIR wNbrAt slow cold))))
     out))⟩
 
 /-- `asin_in`. -/
 def asinRkInFn (W : RkW) (slow : Fn1DI) (cold name : String) : Fn1DI :=
-  ⟨name, .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  ⟨name, .let_ "" (.bits64 (v# 0))
+  (.let_ "" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.expect (.ult (.isub (v# 0) (.word 0x3e50000000000000#64))
       (.word 0x01a0000000000000#64)) true)
-    (.let_ (.ofBits64 (v# 0)) (.unpack (asinRkIRK W) (znSgnIR wNbrAs slow cold)))
+    (.let_ "" (.ofBits64 (v# 0)) (.unpack (asinRkIRK W) (znSgnIR wNbrAs slow cold)))
     (slow.cold cold (v# 2))))⟩
 
 /-- `acos_in`. -/
 def acosRkInFn (W : RkW) (slow : Fn1DI) (cold name : String) : Fn1DI :=
-  ⟨name, .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  ⟨name, .let_ "ux" (.bits64 (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.expect (.ult (.isub (v# 0) (.word 0x3c80000000000000#64))
       (.word 0x0370000000000000#64)) true)
     -- [x, ax, ux, x], then [a, x, ax, ux, x], then [L, s, a, x, ax, ux, x]
-    (.let_ (v# 2) (.let_ (.ofBits64 (v# 1)) (.unpack (acosRkIRK W)
+    (.let_ "x" (v# 2) (.let_ "" (.ofBits64 (v# 1)) (.unpack (acosRkIRK W)
       (nbrABIR wNbrAc (.succ .zero) (.succ .zero) .zero (slow.cold cold (v# 9))))))
     (slow.cold cold (v# 2))))⟩
 

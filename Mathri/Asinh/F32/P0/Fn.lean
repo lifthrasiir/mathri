@@ -32,56 +32,65 @@ open Mathri.Sinh (sgnInf wHalf)
 /-- The binary64 `log2` kernel with FMA on `x` on top of `a`: the tuple `(h, l)`. -/
 def l64fKerIR (W : L64Words) {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
   -- ix: [x, a]
-  (.let_ (.bits64 (v# 0))
+  (.note (.rem "\nThe log2 kernel: h + l ~ log2 x + 1024 - a (x normal, a from the context). x") <|
+  .note (.rem "= 2^(kk - 1024)*z, and the top 7 bits of the mantissa of z index r ~ 1/z and Lh") <|
+  .note (.rem "+ Ll ~ -log2 r.") <|
+  .let_ "ix" (.bits64 (v# 0))
   -- u: [ix, x, a]
-  (.let_ (.iadd (v# 0) (.word wAdd))
+  (.let_ "u" (.iadd (v# 0) (.word wAdd))
   -- kk: [u, ix, x, a]
-  (.let_ (.shr (v# 0) 52)
+  (.let_ "kk" (.shr (v# 0) 52)
   -- iw: [kk, u, ix, x, a]
-  (.let_ (.shr (v# 1) 45)
+  (.let_ "iw" (.shr (v# 1) 45)
   -- z: [iw, kk, u, ix, x, a]
-  (.let_ (.ofBits64 (.iadd (.isub (v# 3) (.shl (v# 1) 52)) (.word 0x4000000000000000#64)))
+  (.let_ "z" (.ofBits64 (.iadd (.isub (v# 3) (.shl (v# 1) 52)) (.word 0x4000000000000000#64)))
   -- r: [z, iw, kk, u, ix, x, a]
-  (.let_ (l64TabIR W.R (v# 1))
+  (.let_ "r" (l64TabIR W.R (v# 1))
   -- s0: [r, z, iw, kk, u, ix, x, a]
-  (.let_ (.add64 (.sub64 (.cvt64 (v# 3)) (v# 7)) (l64TabIR W.Lh (v# 2)))
+  (.note (.rem "the result is (kk - a) + Lh + Ll + log2(1 + w), where w = z*r - 1") <|
+  .let_ "s0" (.add64 (.sub64 (.cvt64 (v# 3)) (v# 7)) (l64TabIR W.Lh (v# 2)))
   -- ll: [s0, r, z, iw, kk, u, ix, x, a]
-  (.let_ (l64TabIR W.Ll (v# 3))
+  (.let_ "ll" (l64TabIR W.Ll (v# 3))
   -- zh: [ll, s0, r, z, iw, kk, u, ix, x, a]
-  (.let_ (hiIR (v# 3) 29)
+  (.note (.rem "\nw = z*r - 1 as wh + zl: z and r are split into high and low parts, so that") <|
+  .note (.rem "the error of the product is computed too") <|
+  .let_ "zh" (hiIR (v# 3) 29)
   -- zo: [zh, ll, s0, r, z, iw, kk, u, ix, x, a]
-  (.let_ (.sub64 (v# 4) (v# 0))
+  (.let_ "zo" (.sub64 (v# 4) (v# 0))
   -- rh: [zo, zh, ll, s0, r, z, iw, kk, u, ix, x, a]
-  (.let_ (hiIR (v# 4) 31)
+  (.let_ "rh" (hiIR (v# 4) 31)
   -- A: [rh, zo, zh, ll, s0, r, z, iw, kk, u, ix, x, a]
-  (.let_ (.sub64 (.mul64 (v# 2) (v# 5)) (.f64 wOne64))
+  (.let_ "A" (.sub64 (.mul64 (v# 2) (v# 5)) (.f64 wOne64))
   -- B: [A, rh, zo, zh, ll, s0, r, z, iw, kk, u, ix, x, a]
-  (.let_ (.mul64 (v# 2) (v# 6))
+  (.let_ "B" (.mul64 (v# 2) (v# 6))
   -- E: [B, A, rh, zo, zh, ll, s0, r, z, iw, kk, u, ix, x, a]
-  (.let_ (.sub64 (.mul64 (v# 3) (.sub64 (v# 7) (v# 2))) (.sub64 (v# 0) (.mul64 (v# 3) (v# 2))))
+  (.let_ "E" (.sub64 (.mul64 (v# 3) (.sub64 (v# 7) (v# 2))) (.sub64 (v# 0) (.mul64 (v# 3) (v# 2))))
   -- wh: [E, B, A, rh, zo, zh, ll, s0, r, z, iw, kk, u, ix, x, a]
-  (.let_ (.add64 (v# 2) (v# 1))
+  (.let_ "wh" (.add64 (v# 2) (v# 1))
   -- zl: [wh, E, B, A, rh, zo, zh, ll, s0, r, z, iw, kk, u, ix, x, a]
-  (.let_ (.add64 (.add64 (.sub64 (v# 3) (v# 0)) (v# 2)) (v# 1))
+  (.let_ "zl" (.add64 (.add64 (.sub64 (v# 3) (v# 0)) (v# 2)) (v# 1))
   -- w1: [zl, wh, E, B, A, rh, zo, zh, ll, s0, r, z, iw, kk, u, ix, x, a]
-  (.let_ (hiIR (v# 1) 27)
+  (.note (.rem "\nlog2(1 + w) ~ (c1a + c1b)*w + w^2*q(w): th = w1*c1a, from the top part w1 of") <|
+  .note (.rem "wh, is the large term and the rest goes into the low part") <|
+  .let_ "w1" (hiIR (v# 1) 27)
   -- th: [w1, zl, wh, E, B, A, rh, zo, zh, ll, s0, r, z, iw, kk, u, ix, x, a]
-  (.let_ (.mul64 (v# 0) (.f64 (wC1a W)))
+  (.let_ "th" (.mul64 (v# 0) (.f64 (wC1a W)))
   -- t1: [th, w1, zl, wh, E, B, A, rh, zo, zh, ll, s0, r, z, iw, kk, u, ix, x, a]
-  (.let_ (.mul64 (.sub64 (v# 3) (v# 1)) (.f64 (wC1a W)))
+  (.let_ "t1" (.mul64 (.sub64 (v# 3) (v# 1)) (.f64 (wC1a W)))
   -- w2: [t1, th, w1, zl, wh, E, B, A, rh, zo, zh, ll, s0, r, z, iw, kk, u, ix, x, a]
-  (.let_ (.mul64 (v# 4) (v# 4))
+  (.let_ "w2" (.mul64 (v# 4) (v# 4))
   -- q: [w2, t1, th, w1, zl, wh, E, B, A, rh, zo, zh, ll, s0, r, z, iw, kk, u, ix, x, a]
-  (.let_ (.fma64 (v# 0) (.fma64 (v# 0) (.fma64 (v# 5) (.f64 W.wC7) (.f64 W.wC6))
+  (.let_ "q" (.fma64 (v# 0) (.fma64 (v# 0) (.fma64 (v# 5) (.f64 W.wC7) (.f64 W.wC6))
       (.fma64 (v# 5) (.f64 W.wC5) (.f64 W.wC4)))
     (.fma64 (v# 5) (.f64 W.wC3) (.f64 W.wC2h)))
   -- lo: [q, w2, t1, th, w1, zl, wh, E, B, A, rh, zo, zh, ll, s0, r, z, iw, kk, u, ix, x, a]
-  (.let_ (.fma64 (.mul64 (v# 6) (.add64 (v# 6) (.add64 (v# 5) (v# 5)))) (v# 0)
+  (.let_ "lo" (.fma64 (.mul64 (v# 6) (.add64 (v# 6) (.add64 (v# 5) (v# 5)))) (v# 0)
     (.fma64 (v# 6) (.f64 (wC1b W)) (.mul64 (v# 5) (.f64 W.wC1h))))
   -- h: [lo, q, w2, t1, th, w1, zl, wh, E, B, A, rh, zo, zh, ll, s0, r, z, iw, kk, u, ix, x, a]
-  (.let_ (.add64 (v# 15) (v# 4))
+  (.note (.rem "\nFast2Sum of s0 + th: h is the result, e its rounding error") <|
+  .let_ "h" (.add64 (v# 15) (v# 4))
   -- e: [h, lo, q, w2, t1, th, w1, zl, wh, E, B, A, rh, zo, zh, ll, s0, r, z, iw, kk, u, ix, x, a]
-  (.let_ (.add64 (.sub64 (v# 16) (v# 0)) (v# 5))
+  (.let_ "e" (.add64 (.sub64 (v# 16) (v# 0)) (v# 5))
   -- [e, h, lo, q, w2, t1, th, w1, zl, wh, E, B, A, rh, zo, zh, ll, s0, r, z, iw, kk, u, ix, x,
   --  a]
   (.tcons (v# 1) (.tcons (.add64 (.add64 (.add64 (v# 0) (v# 5)) (v# 2)) (v# 16))
@@ -137,19 +146,23 @@ variable (ker : ∀ {Γ : List Ty}, Exp (.f64 :: .f64 :: Γ) (.tup [.f64, .f64])
 /-- `L(u)` around `ker`, in a context `[u, …]`. -/
 def lpGIR {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- [vh, u, …]
-  .let_ (.add64 (.f64 wOne) (.var .zero))
+  .note (.rem "\nL(u) ~ log(1 + u): 1 + u = vh + vl, q = vl/vh corrects what vh loses, and") <|
+  .note (.rem "log(1 + u) ~ h*LN2 + (l*LN2 + q), h + l ~ log2 vh, LN2 ~ log 2") <|
+  .let_ "vh" (.add64 (.f64 wOne) (.var .zero))
   -- [q, vh, u, …]
-  (.let_ (.div64 (.sub64 (.var (.succ .zero)) (.sub64 (.var .zero) (.f64 wOne))) (.var .zero))
+  (.let_ "q" (.div64 (.sub64 (.var (.succ .zero)) (.sub64 (.var .zero) (.f64 wOne))) (.var .zero))
   -- [ux, q, vh, u, …]
-  (.let_ (.bits64 (.var (.succ .zero)))
+  (.let_ "vb" (.bits64 (.var (.succ .zero)))
   -- [a, ux, q, vh, u, …]
-  (.let_ (.ite (.ult (.var .zero) (.word wMinN)) (.f64 w1076) (.f64 w1024))
+  (.note (.rem "the scaling of a subnormal input by 2^52 with bias a = 1076 (vh >= 1 is never") <|
+  .note (.rem "subnormal)") <|
+  .let_ "a" (.ite (.ult (.var .zero) (.word wMinN)) (.f64 w1076) (.f64 w1024))
   -- [x', a, ux, q, vh, u, …]
-  (.let_ (.ite (.ult (.var (.succ .zero)) (.word wMinN))
+  (.let_ "xp" (.ite (.ult (.var (.succ .zero)) (.word wMinN))
       (.mul64 (.var (.succ (.succ (.succ .zero)))) (.f64 w2p52))
       (.var (.succ (.succ (.succ .zero)))))
   -- [l, h, x', a, ux, q, vh, u, …]
-  (.unpack ker
+  (.unpack (names := ["h", "l"]) ker
     (.add64 (.mul64 (.var (.succ .zero)) (.f64 wLn2))
       (.add64 (.mul64 (.var .zero) (.f64 wLn2))
         (.var (.succ (.succ (.succ (.succ (.succ .zero)))))))))))))
@@ -157,61 +170,77 @@ def lpGIR {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
 /-- `asinh a` around `ker`, in a context `[ax, …]`. -/
 def asinhKerGIR {Γ : List Ty} : Exp (.u32 :: Γ) .f64 :=
   -- [a, ax, …]
-  .let_ (.ext (.ofBits (.var .zero)))
+  .note (.rem "arsinh a = log(1 + u), u = a + a^2/(1 + sqrt(1 + a^2))") <|
+  .let_ "a" (.ext (.ofBits (.var .zero)))
   -- [a2, a, ax, …]
-  (.let_ (.mul64 (.var .zero) (.var .zero))
-  (.let_ (.add64 (.var (.succ .zero)) (.div64 (.var .zero)
+  (.let_ "a2" (.mul64 (.var .zero) (.var .zero))
+  (.let_ "u" (.add64 (.var (.succ .zero)) (.div64 (.var .zero)
       (.add64 (.f64 wOne) (.sqrt64 (.add64 (.f64 wOne) (.var .zero))))))
     (lpGIR ker)))
 
 /-- `acosh x` around `ker`, in a context `[ux, …]`. -/
 def acoshKerGIR {Γ : List Ty} : Exp (.u32 :: Γ) .f64 :=
   -- [t, ux, …]
-  .let_ (.sub64 (.ext (.ofBits (.var .zero))) (.f64 wOne))
-  (.let_ (.add64 (.var .zero) (.sqrt64 (.mul64 (.var .zero) (.add64 (.var .zero) (.f64 wTwo)))))
+  .note (.rem "arcosh x = log(1 + u), u = t + sqrt(t(t + 2)), t = x - 1") <|
+  .let_ "t" (.sub64 (.ext (.ofBits (.var .zero))) (.f64 wOne))
+  (.let_ "u" (.add64 (.var .zero) (.sqrt64 (.mul64 (.var .zero) (.add64 (.var .zero) (.f64 wTwo)))))
     (lpGIR ker))
 
 /-- `atanh a` around `ker`, in a context `[ax, …]`. -/
 def atanhKerGIR {Γ : List Ty} : Exp (.u32 :: Γ) .f64 :=
   -- [a, ax, …]
-  .let_ (.ext (.ofBits (.var .zero)))
-  (.mul64 (.let_ (.div64 (.add64 (.var .zero) (.var .zero)) (.sub64 (.f64 wOne) (.var .zero)))
+  .note (.rem "artanh a = log(1 + u)/2, u = 2a/(1 - a)") <|
+  .let_ "a" (.ext (.ofBits (.var .zero)))
+  (.mul64 (.let_ "u" (.div64 (.add64 (.var .zero) (.var .zero)) (.sub64 (.f64 wOne) (.var .zero)))
     (lpGIR ker)) (.f64 wHalf))
 
 /-- `asinhf` around `ker`. -/
 def asinhfIRB : Exp [.f32] .f32 :=
   -- [ux, x], then [ax, ux, x]
-  .let_ (.bits (.var .zero))
-  (.let_ (.and (.var .zero) (.word 0x7fffffff#32))
+  .note (.rem "asinhf, faithful in every rounding mode: the binary64 logarithm on a = |x|, one") <|
+  .note (.rem "rounding to float (absolute value taken), then the sign of x") <|
+  .let_ "ux" (.bits (.var .zero))
+  (.let_ "ax" (.and (.var .zero) (.word 0x7fffffff#32))
   (.ite (.ult (.var .zero) (.word 0x7f800000#32))
-    (.ite (.ult (.var .zero) (.word 0x39800000#32))
+    (.note (.rem "\nfinite x: |x| < 2^-12 returns x (underflow raised for a subnormal x)") <|
+    .ite (.ult (.var .zero) (.word 0x39800000#32))
       (.flag .underflow (v# 2) (v# 2))
       (.ofBits (.xor (.bits (.abs (F32.rndBIR (asinhKerGIR ker))))
         (.and (.var (.succ .zero)) (.word 0x80000000#32)))))
-    (.ite (.ult (.var .zero) (.word 0x7f800001#32))
+    (.note (.rem "\n+-inf returns inf with the sign of x, NaN returns the quiet NaN") <|
+    .ite (.ult (.var .zero) (.word 0x7f800001#32))
       (.ofBits (.xor (.word 0x7f800000#32) (.and (.var (.succ .zero)) (.word 0x80000000#32))))
       (.ofBits (.word 0x7fc00000#32)))))
 
 /-- `atanhf` around `ker`. -/
 def atanhfIRB : Exp [.f32] .f32 :=
-  .let_ (.bits (.var .zero))
-  (.let_ (.and (.var .zero) (.word 0x7fffffff#32))
+  .note (.rem "atanhf, faithful in every rounding mode: the binary64 logarithm on a = |x|, one") <|
+  .note (.rem "rounding to float (absolute value taken), then the sign of x") <|
+  .let_ "ux" (.bits (.var .zero))
+  (.let_ "ax" (.and (.var .zero) (.word 0x7fffffff#32))
   (.ite (.ult (.var .zero) (.word 0x3f800000#32))
-    (.ite (.ult (.var .zero) (.word 0x39800000#32))
+    (.note (.rem "\n|x| < 1: |x| < 2^-12 returns x (underflow raised for a subnormal x)") <|
+    .ite (.ult (.var .zero) (.word 0x39800000#32))
       (.flag .underflow (v# 2) (v# 2))
       (.ofBits (.xor (.bits (.abs (F32.rndBIR (atanhKerGIR ker))))
         (.and (.var (.succ .zero)) (.word 0x80000000#32)))))
-    (.ite (.ult (.var .zero) (.word 0x3f800001#32))
+    (.note (.rem "\n|x| = 1: inf with the sign of x, raising divide-by-zero; |x| > 1 or NaN:") <|
+    .note (.rem "quiet NaN") <|
+    .ite (.ult (.var .zero) (.word 0x3f800001#32))
       (.flag .divByZero (.f32 0)
         (.ofBits (.xor (.word 0x7f800000#32) (.and (.var (.succ .zero)) (.word 0x80000000#32)))))
       (.flag .invalid (v# 2) (.ofBits (.word 0x7fc00000#32))))))
 
 /-- `acoshf` around `ker`. -/
 def acoshfIRB : Exp [.f32] .f32 :=
-  .let_ (.bits (.var .zero))
+  .note (.rem "acoshf, faithful in every rounding mode: for finite x >= 1 the binary64") <|
+  .note (.rem "logarithm and one rounding to float. ux - bits(1) < 0x40000000 (unsigned)") <|
+  .note (.rem "selects 1 <= x < inf.") <|
+  .let_ "ux" (.bits (.var .zero))
   (.ite (.ult (.isub (.var .zero) (.word 0x3f800000#32)) (.word 0x40000000#32))
     (F32.rndBIR (acoshKerGIR ker))
-    (.ite (.ult (.isub (.var .zero) (.word 0x3f800000#32)) (.word 0x40000001#32))
+    (.note (.rem "\n+inf returns +inf; x < 1 or NaN returns a quiet NaN") <|
+    .ite (.ult (.isub (.var .zero) (.word 0x3f800000#32)) (.word 0x40000001#32))
       (.ofBits (.word 0x7f800000#32))
       (.flag .invalid (v# 1) (.ofBits (.word 0x7fc00000#32)))))
 

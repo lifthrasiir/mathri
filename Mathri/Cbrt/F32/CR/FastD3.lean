@@ -80,40 +80,61 @@ noncomputable def cbD3F (x : Binary32) : Binary32 :=
 
 end
 
-/-- The program. -/
-def cbD3IR : Exp [.f32] .f32 :=
+/-- The table reduction of a normal `x`, down to `g`; `slow` on the other `x`. -/
+def uGLetsIR {τ : Ty} (tail : Exp [.f64, .u32, .u32, .u32, .u32, .u32, .f32] τ)
+    (slow : Exp [.u32, .u32, .f32] τ) : Exp [.f32] τ :=
   -- u: [u, x]
-  .let_ (.bits (v# 0))
+  .let_ "u" (.bits (v# 0))
   -- a: [a, u, x]
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  (.let_ "a" (.and (v# 0) (.word 0x7fffffff#32))
   (.ite (.expect (.ult (.isub (v# 0) (.word 0x800000#32)) (.word 0x7f000000#32)) true)
     -- j: [j, a, u, x]
-    (.let_ (.and (.shr (v# 0) 16) (.word 127#32))
+    (.let_ "j"
+        (.note
+          (.rem "cbrtf(x), normal x: |x| = M*2^(3*(k - 43) + i), j = top 7 fraction bits.")
+        (.and (.shr (v# 0) 16) (.word 127#32)))
     -- N: [N, j, a, u, x]
-    (.let_ (.iadd (.shr (v# 1) 23) (.word 2#32))
+    (.let_ "N" (.iadd (.shr (v# 1) 23) (.word 2#32))
     -- k: [k, N, j, a, u, x]
-    (.let_ (.shr (.imul (v# 0) (.word 21846#32)) 16)
+    (.let_ "k" (.shr (.imul (v# 0) (.word 21846#32)) 16)
     -- g: [g, k, N, j, a, u, x]
-    (.let_ (.ofBits64 (.or
-        (.iadd (.table Data.G (.iadd (.shl (.isub (v# 1) (.imul (v# 0) (.word 3#32))) 7) (v# 2)))
+    (.let_ "g"
+        (.note (.rem "\ng = +-cbrt(2^i/R[j]) * 2^(k - 43), the table word with exponent and sign.")
+        (.ofBits64 (.or
+        (.iadd (.table "" Data.G (.iadd (.shl (.isub (v# 1) (.imul (v# 0) (.word 3#32))) 7) (v# 2)))
           (.shl (.isub (.zext (v# 0)) (.word 43#64)) 52))
         (.shl (.zext (.and (v# 4) (.word 0x80000000#32))) 32)))
-    -- t: [t, g, k, N, j, a, u, x]
-    (.let_ (.fma64
-        (.ofBits64 (.or (.shl (.zext (.and (v# 5) (.word 0x7fffff#32))) 29)
-          (.word 0x3ff0000000000000#64)))
-        (.ofBits64 (.table Data.R (v# 3))) (.f64 wNeg1))
+      tail))))
+    slow))
+
+/-- The significand in the context of `uGLetsIR`. -/
+def uSigIR {Γ : List Ty} : Exp (.f64 :: .u32 :: .u32 :: .u32 :: .u32 :: .u32 :: Γ) .f64 :=
+  .ofBits64 (.or (.shl (.zext (.and (v# 5) (.word 0x7fffff#32))) 29) (.word 0x3ff0000000000000#64))
+/-- `R[j]` in the context of `uGLetsIR`. -/
+def uRIR {Γ : List Ty} : Exp (.f64 :: .u32 :: .u32 :: .u32 :: Γ) .f64 := .ofBits64 (.table "" Data.R (v# 3))
+
+/-- The reduction of a normal `x`, down to `t` and `g`, with FMA; `slow` on the other `x`. -/
+def uLetsIR {τ : Ty} (tail : Exp [.f64, .f64, .u32, .u32, .u32, .u32, .u32, .f32] τ)
+    (slow : Exp [.u32, .u32, .f32] τ) : Exp [.f32] τ :=
+  -- t: [t, g, k, N, j, a, u, x]
+  uGLetsIR (.let_ "" (.fma64 uSigIR uRIR (.f64 wNeg1)) tail) slow
+
+/-- The program. -/
+def cbD3IR : Exp [.f32] .f32 :=
+  uLetsIR
     -- P: [P, t, g, k, N, j, a, u, x]
-    (.let_ (.fma64 (.mul64 (v# 0) (v# 0)) (.fma64 (.f64 D3Data.wD3) (v# 0) (.f64 D3Data.wD2))
+    (.let_ "P" (.fma64 (.mul64 (v# 0) (v# 0)) (.fma64 (.f64 D3Data.wD3) (v# 0) (.f64 D3Data.wD2))
         (.fma64 (.f64 D3Data.wD1) (v# 0) (.f64 D3Data.wD0)))
     -- y: [y, P, t, g, k, N, j, a, u, x]
-    (.let_ (.fma64 (v# 2) (v# 0) (v# 2))
-      (.ite (.expect (.ult (.and (.iadd (.bits64 (v# 0)) (.word 0x8000#64)) (.word 0xfffffff#64))
+    (.let_ "y" (.note (.rem "\ny = g*(1 + P), within 3*2^-40 of cbrt(x) (relative).")
+        (.fma64 (v# 2) (v# 0) (v# 2)))
+      (.ite (.expect (.note (.rem "Near a binary32 value or midpoint: decide exactly.") <|
+          .ult (.and (.iadd (.bits64 (v# 0)) (.word 0x8000#64)) (.word 0xfffffff#64))
           (.word 0x10000#64)) false)
-        (.call (ps := [.u64, .u64]) "cbrtf_hard" .cold cbHardIR
+        (.call (ps := [.u64, .u64]) (params := ["wy", "wd"]) "cbrtf_hard" .cold cbHardIR
           (.tcons (.bits64 (v# 0)) (.tcons (.bits64 (.ext (v# 9))) .tnil)))
-        (.rnd (v# 0))))))))))
-    (.call (ps := [.f32]) "cbrtf_cr_slow" .cold cbIR (.tcons (v# 2) .tnil))))
+        (.rnd (v# 0)))))
+    (.call (ps := [.f32]) "cbrtf_cr_slow" .cold cbIR (.tcons (v# 2) .tnil))
 
 /-- The program. -/
 def d3Fn : Fn1 := ⟨"mathri_cbrtf_cr", cbD3IR⟩
@@ -123,7 +144,7 @@ private theorem slow_evalM (m : Mode) (x : Binary32) :
 
 /-- **The program in the mode `m` is its model.** -/
 theorem d3Fn_runM (m : Mode) (x : Binary32) : d3Fn.runM m x = cbD3F m x := by
-  unfold d3Fn Fn1.runM cbD3IR cbD3F
+  unfold d3Fn Fn1.runM cbD3IR uLetsIR uGLetsIR uSigIR uRIR cbD3F
   simp only [Exp.evalM, Env.get, Env.pushT, decide_eq_true_eq]
   exact if_congr Iff.rfl (if_congr Iff.rfl (cbHardIR_evalM m _ _) rfl) (slow_evalM m x)
 

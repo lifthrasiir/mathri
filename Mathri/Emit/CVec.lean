@@ -175,13 +175,15 @@ partial def mwidth {Γ : List Ty} {t : Ty} : Exp Γ t → List (List String) →
     | _ => return 32
   | @Exp.ite _ _ _ a _, ns => mwidth a ns
   | .expect c _, ns => mwidth c ns
+  | .note _ e, ns => mwidth e ns
   | _, _ => return 32
 
 /-- An arm cheap enough to compute on every lane: bit operations on variables and constants. -/
 def cheap {Γ : List Ty} {t : Ty} : Exp Γ t → Bool
   | .var _ | .f32 _ | .word _ | .f64 _ | .bconst _ => true
   | .xor a b | .and a b | .or a b => cheap a && cheap b
-  | .ofBits a | .bits a | .ofBits64 a | .bits64 a | .neg a | .abs a | .neg64 a => cheap a
+  | .ofBits a | .bits a | .ofBits64 a | .bits64 a | .neg a | .abs a | .neg64 a | .note _ a =>
+    cheap a
   | _ => false
 
 /-- The levels `(cᵢ, aᵢ)` of a chain `ite c₁ a₁ (ite c₂ a₂ (… d))` with cheap arms `aᵢ`, and `d`. -/
@@ -255,6 +257,16 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
     let hi := s!"{← f "add"}({← f "add"}({← f "mulw"}({ah}, {bh}), {← f "shr"}({lh}, 32)), \
       {← f "shr"}({hl}, 32))"
     return (s1 ++ s2 ++ st, [s!"{← f "add"}({hi}, {← f "shr"}({mid}, 32))"])
+  | .note n e, ns => do
+    let c ← noteLines n e.startsNote
+    let (s1, r) ← expr L act e ns
+    return (c ++ s1, r)
+  | .prim p args, ns => do
+    -- the function `mv_<name>_xL`, lane by lane the scalar one
+    if p.name.isEmpty || !p.name.all (fun c => c.isAlphanum || c == '_') then
+      throw s!"primitive '{p.name}' is not a C identifier"
+    let (s1, xs) ← expr L act args ns
+    return (s1, [s!"mv_{p.name}_x{L}({", ".intercalate (xs ++ p.imms.map natLit)})"])
   | .bconst b, _ => return (#[], [if b then s!"mv_true_mx{L}()" else s!"mv_zero_mx{L}()"])
   | .isRn, _ => return (#[], [s!"(mathri_is_rn() ? mv_true_mx{L}() : mv_zero_mx{L}())"])
   | .expect c _, ns => expr L act c ns
@@ -306,7 +318,7 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
   | .rnd a, ns => un "rnd" .f64 a ns
   | .cvt a, ns => un "cvtf" (.bv 64) a ns
   | .cvt64 a, ns => un "cvtd" (.bv 64) a ns
-  | @Exp.table _ n ws i, ns => do
+  | @Exp.table _ n nm ws i, ns => do
     let len := ws.length
     if len = 0 ∨ len &&& (len - 1) ≠ 0 then
       throw s!"table of {len} entries: the length must be a power of two"
@@ -317,7 +329,7 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
     let w := tabWidth n vs false
     let narrow32 := w < n
     let (s1, i) ← one' i ns
-    let v ← table w len vs
+    let v ← table nm w len vs
     -- lane k of `mv_gather_uWxL(t, i, m)` is `t[i[k] & m]`
     let g := s!"{← op "gather" L (.bv w)}({v}, {i}, {len - 1}u)"
     if narrow32 then return (s1, [s!"{← op "zext" L (.bv 32)}({g})"])
@@ -354,7 +366,7 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
       let y ← match xd with
         | [y] => pure y
         | _ => throw "a chain of more than one component"
-      if sd.isEmpty then pre := pre.push s!"const {ety} {v} = {sel}({n}, {y}, {e});"
+      if noCode sd then pre := pre.push s!"const {ety} {v} = {sel}({n}, {y}, {e});"
       else
         pre := pre.push s!"{ety} {v} = {e};"
         pre := pre ++ #[s!"if (mv_any_mx{L}({n})) \{"] ++ indent (sd.push s!"{v} = {sel}({n}, {y}, {v});") ++
@@ -404,7 +416,7 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
     let mut xb' := #[]
     for (ty, y, w) in t.leaves.zip (xb.zip rw.toList) do
       xb' := xb'.push (← if ty matches .bool then mconv L y w else pure y)
-    if sa.isEmpty && sb.isEmpty && !used.contains mT && !used.contains mE then
+    if noCode sa && noCode sb && !used.contains mT && !used.contains mE then
       -- plain arms: compute both and blend
       let mut r := #[]
       for ((f, w), x, y) in (sels.toList.zip rw.toList).zip (xa.zip xb'.toList) do
@@ -418,8 +430,8 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
     let xE ← match act with
       | some m => pure s!"mv_andn_{md wc}x{L}({← mconv L m wc}, {c})"
       | none => pure s!"mv_not_{md wc}x{L}({c})"
-    if !sa.isEmpty || used.contains mT then pre := pre.push s!"const {mty L wc} {mT} = {xT};"
-    if !sb.isEmpty || used.contains mE then pre := pre.push s!"const {mty L wc} {mE} = {xE};"
+    if !noCode sa || used.contains mT then pre := pre.push s!"const {mty L wc} {mT} = {xT};"
+    if !noCode sb || used.contains mE then pre := pre.push s!"const {mty L wc} {mE} = {xE};"
     let vs ← t.leaves.mapM fun _ => fresh
     for ((ty, v), w) in (t.leaves.zip vs).zip rw.toList do
       if ty matches .bool then
@@ -430,15 +442,15 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
     let mut asgB := #[]
     for (f, v, y) in sels.toList.zip (vs.zip xb'.toList) do
       asgB := asgB.push s!"{v} = {f v y};"
-    let armA := if sa.isEmpty then asgA
+    let armA := if noCode sa then asgA
       else #[s!"if (mv_any_{md wc}x{L}({mT})) \{"] ++ indent (sa ++ asgA) ++ #["}"]
-    let armB := if sb.isEmpty then asgB
+    let armB := if noCode sb then asgB
       else #[s!"if (mv_any_{md wc}x{L}({mE})) \{"] ++ indent (sb ++ asgB) ++ #["}"]
     modify fun st => { st with used := (vs.foldl (·.insert ·) st.used).insert mT |>.insert mE }
     return (pre ++ armA ++ armB, vs)
-  | @Exp.let_ _ s _ e body, ns => do
+  | @Exp.let_ _ s _ nm e body, ns => do
     -- as in the scalar printer: an unread binding is dropped once the body is printed
-    let vs ← s.leaves.mapM fun _ => fresh
+    let vs ← nameVars nm s.leaves.length
     if let [v] := vs then
       noteBound v (← bound e ns)
       if s matches .bv _ then noteMax v (← maxBy id e ns)
@@ -446,22 +458,37 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
     let (s2, r) ← expr L act body (vs :: ns)
     let used := (← get).used
     if !vs.any used.contains then return (s2, r)
+    let old := (← get).autos
     let (s1, es) ← expr L act e ns
+    let mut s1 := s1
     let mut decls := #[]
     for (ty, v, x) in s.leaves.zip (vs.zip es) do
-      if used.contains v then decls := decls.push (← decl L ty v x)
+      if used.contains v then
+        -- as in the scalar printer, the name takes the place of the printer's own (but a mask's)
+        if !(ty matches .bool) && (← get).autos.contains x && !old.contains x && (es.filter (· == x)).length = 1 then
+          s1 := s1.map (replaceIdent x v)
+          modify fun st => { st with autos := st.autos.erase x }
+        else decls := decls.push (← decl L ty v x)
     return (s1 ++ decls ++ s2, r)
-  | @Exp.unpack _ ts _ e body, ns => do
+  | @Exp.unpack _ ts _ e body nms, ns => do
     if !(List.range ts.length).any (uses body) then
       return ← expr L act body ((split ts ((Ty.leavesL ts).map fun _ => "?")).reverse ++ ns)
+    let old := (← get).autos
     let (s1, es) ← expr L act e ns
-    let bs ← tupBounds e ns
+    let mut s1 := s1
+    let bs ← tupBounds e.bare ns
     let mut xs := #[]
     let mut fresh_ := #[]
-    for (ty, x) in (Ty.leavesL ts).zip es do
-      if isAtom x then xs := xs.push x
+    for (ty, x, nm) in (Ty.leavesL ts).zip (es.zip (leafNames ts nms)) do
+      if !nm.isEmpty && !(ty matches .bool) && (← get).autos.contains x && !old.contains x &&
+          (es.filter (· == x)).length = 1 then
+        let v ← nameVar nm
+        s1 := s1.map (replaceIdent x v)
+        modify fun st => { st with autos := st.autos.erase x }
+        xs := xs.push v
+      else if isAtom x && (nm.isEmpty || !x.contains '.') then xs := xs.push x
       else
-        let v ← fresh
+        let v ← nameVar nm
         xs := xs.push v
         fresh_ := fresh_.push (ty, v, x)
         if ty matches .bool then markW v (← wOf x)
@@ -477,15 +504,16 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
     let (s1, a) ← expr L act a ns
     let (s2, b) ← expr L act b ns
     return (s1 ++ s2, a ++ b)
-  | @Exp.call _ ps t name hint body args, ns => do
+  | @Exp.call _ ps t name hint body args params, ns => do
     let (s1, xs0) ← expr L act args ns
     let pts := Ty.leavesL ps
     if hint == .cold then
       -- the scalar function, on the running lanes one by one: the arguments are stored to arrays
       -- of lanes, the results are read from arrays of lanes (`0` where a lane does not run)
+      let body := Lower.lower body true
       let fails := body.hasFail
-      let (cname, isTup) ← funDef ps t name hint fails body.hasFma (callKey ps t hint body)
-        (fun m ns' => Mathri.Emit.expr m body ns')
+      let (cname, isTup) ← funDef ps t name hint fails body.hasFma (callKey ps t hint params body)
+        (fun m ns' => Mathri.Emit.expr m body ns') params
       let mut pre := s1
       let mut bufs := #[]
       for (ty, x) in pts.zip xs0 do
@@ -524,7 +552,7 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
     let vname := s!"{name}_x{L}"
     let cname := s!"mathri_{vname}"
     let isTup := match t with | .tup _ => true | _ => false
-    let key := mixs [callKey ps t hint body, hash L]
+    let key := mixs [callKey ps t hint params body, hash L]
     let rty ← if isTup then pure s!"struct {cname}_r" else vty L t
     let fails := body.hasFail
     -- printed already: the same body, by its key
@@ -533,11 +561,12 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
       | none => pure false
     unless printed do
       let st ← get
-      set ({ funs := st.funs } : St)
-      let pnames := (List.range pts.length).map (s!"p{·}")
+      set ({ funs := st.funs, tabs := st.tabs, taken := Std.HashSet.ofList ["act"] } : St)
+      let pnames ← paramNames name params pts.length
       let (lines, r) ← expr L (some "act") body (split ps pnames).reverse
       let st' ← get
-      set { st with funs := st'.funs }
+      set { st with funs := st'.funs, tabs := st'.tabs }
+      let lines := tidy lines
       let mut params := if fails then #["const char *mathri_fn"] else #[]
       let mut voids := #[]
       for (ty, p) in pts.zip pnames do
@@ -566,7 +595,7 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
                body := " {\n" ++ "\n".intercalate (indent body').toList ++ "\n}\n",
                fma := body.hasFma, refs := st'.refs, key }
     noteRef vname
-    let v ← fresh
+    let v ← if isTup then nameVar "res" else fresh
     let m ← match act with
       | some m => mconv L m 32
       | none => pure s!"mv_true_mx{L}()"
@@ -982,12 +1011,12 @@ partial def dropFlags {Γ : List Ty} {t : Ty} : Exp Γ t → Exp Γ t
   | .eq a b => .eq (dropFlags a) (dropFlags b)
   | .zext a => .zext (dropFlags a)
   | .trunc a => .trunc (dropFlags a)
-  | .table ws i => .table ws (dropFlags i)
+  | .table nm ws i => .table nm ws (dropFlags i)
   | .cvt a => .cvt (dropFlags a)
   | .lt a b => .lt (dropFlags a) (dropFlags b)
   | .lt64 a b => .lt64 (dropFlags a) (dropFlags b)
   | .ite c a b => .ite (dropFlags c) (dropFlags a) (dropFlags b)
-  | .let_ e body => .let_ (dropFlags e) (dropFlags body)
+  | .let_ nm e body => .let_ nm (dropFlags e) (dropFlags body)
   | .add64 a b => .add64 (dropFlags a) (dropFlags b)
   | .sub64 a b => .sub64 (dropFlags a) (dropFlags b)
   | .mul64 a b => .mul64 (dropFlags a) (dropFlags b)
@@ -1004,8 +1033,10 @@ partial def dropFlags {Γ : List Ty} {t : Ty} : Exp Γ t → Exp Γ t
   | .opq64 a => .opq64 (dropFlags a)
   | .tnil => .tnil
   | .tcons a b => .tcons (dropFlags a) (dropFlags b)
-  | .unpack e body => .unpack (dropFlags e) (dropFlags body)
-  | .call name hint body args => .call name hint body (dropFlags args)
+  | .unpack e body nms => .unpack (dropFlags e) (dropFlags body) nms
+  | .call name hint body args params => .call name hint body (dropFlags args) params
+  | .prim p args => .prim p (dropFlags args)
+  | .note n e => .note n (dropFlags e)
   | .fail args => .fail (dropFlags args)
 
 /-- The definition of a public vector function `rty name(rty x, …)` on `L` lanes of the
@@ -1014,7 +1045,8 @@ parameters `ps`, behind the rounding-mode guard (`guarded`), whose arguments and
 context holds the parameters last to first, as in `Mathri.Emit.defn`. A result that is a pair of
 `t` (an interval version) is returned as the struct `rty` of two vectors, `aty` the arguments'. -/
 def defn {Γ : List Ty} {t : Ty} (L : Nat) (rty name : String) (ps : List String) (body : Exp Γ t)
-    (funs : Funs) (aty : String := rty) (intArg : Bool := false) : Except String (Printed × Funs) := do
+    (funs : Funs) (aty : String := rty) (intArg : Bool := false) (tabs : TabNames := {}) :
+    Except String (Printed × Funs) := do
   let et := match t with | .tup (u :: _) => u | u => u
   let e ← elem et
   let ns := ps.reverse.map fun p => [p ++ "v"]
@@ -1043,12 +1075,13 @@ def defn {Γ : List Ty} {t : Ty} (L : Nat) (rty name : String) (ps : List String
       return skPool sk dk (s1.push c.s) ++ s1 ++ #[s!"if ({c.s}) \{"] ++ indent ta ++ #["} else {"] ++
         indent tb ++ #["}"]
     | b => whole b
-  let (lines, st) ← prog.run { funs }
+  let (lines, st) ← prog.run
+    { funs, tabs, taken := Std.HashSet.ofList (ps ++ ps.map (· ++ "v")) }
   -- an integer parameter (the last, with `intArg`) comes as `mathri_i64xL`, read as words
   let input (p : String) (i : Nat) : String :=
     if intArg && i + 1 == ps.length then s!"const mv_u64x{L} {p}v = mv_in_i64x{L}({p});"
     else s!"const mv_{e}x{L} {p}v = mv_in_{e}x{L}({p});"
-  let lines := ((ps.zip (List.range ps.length)).map fun (p, i) => input p i).toArray ++ lines
+  let lines := ((ps.zip (List.range ps.length)).map fun (p, i) => input p i).toArray ++ tidy lines
   return (⟨newFuns st.funs funs.size, guarded rty name aty ps lines body.hasFail (scalar := false)
     (ity := if intArg then some s!"mathri_i64x{L}" else none), st.refs⟩, st.funs)
 
@@ -1059,54 +1092,54 @@ private def proto1 (name : String) (L : Nat) : String := s!"mathri_f32x{L} {name
 private def proto1d (name : String) (L : Nat) : String := s!"mathri_f64x{L} {name}_x{L}(mathri_f64x{L} x)"
 
 /-- `mathri_f32xL NAME_xL(mathri_f32xL x)`. -/
-def fn1 (L : Nat) (f : Fn1) (funs : Funs := #[]) : Except String (Printed × Funs) :=
-  defn L s!"mathri_f32x{L}" s!"{f.name}_x{L}" (params 1) f.body funs
+def fn1 (L : Nat) (f : Fn1) (funs : Funs := #[]) (tabs : TabNames := {}) : Except String (Printed × Funs) :=
+  defn L s!"mathri_f32x{L}" s!"{f.name}_x{L}" (params 1) f.body funs (tabs := tabs)
 
 /-- `mathri_f64xL NAME_xL(mathri_f64xL x)`. -/
-def fn1d (L : Nat) (f : Fn1D) (funs : Funs := #[]) : Except String (Printed × Funs) :=
-  defn L s!"mathri_f64x{L}" s!"{f.name}_x{L}" (params 1) f.body funs
+def fn1d (L : Nat) (f : Fn1D) (funs : Funs := #[]) (tabs : TabNames := {}) : Except String (Printed × Funs) :=
+  defn L s!"mathri_f64x{L}" s!"{f.name}_x{L}" (params 1) f.body funs (tabs := tabs)
 
 /-- `mathri_f32xL NAME_xL(mathri_f32xL x, mathri_f32xL y)`. -/
-def fn2 (L : Nat) (f : Fn2) (funs : Funs := #[]) : Except String (Printed × Funs) :=
-  defn L s!"mathri_f32x{L}" s!"{f.name}_x{L}" (params 2) f.body funs
+def fn2 (L : Nat) (f : Fn2) (funs : Funs := #[]) (tabs : TabNames := {}) : Except String (Printed × Funs) :=
+  defn L s!"mathri_f32x{L}" s!"{f.name}_x{L}" (params 2) f.body funs (tabs := tabs)
 
 /-- `mathri_f64xL NAME_xL(mathri_f64xL x, mathri_f64xL y)`. -/
-def fn2d (L : Nat) (f : Fn2D) (funs : Funs := #[]) : Except String (Printed × Funs) :=
-  defn L s!"mathri_f64x{L}" s!"{f.name}_x{L}" (params 2) f.body funs
+def fn2d (L : Nat) (f : Fn2D) (funs : Funs := #[]) (tabs : TabNames := {}) : Except String (Printed × Funs) :=
+  defn L s!"mathri_f64x{L}" s!"{f.name}_x{L}" (params 2) f.body funs (tabs := tabs)
 
 /-- `mathri_f32xL NAME_xL(mathri_f32xL x, mathri_i64xL n)`. -/
-def fn2n (L : Nat) (f : Fn2N) (funs : Funs := #[]) : Except String (Printed × Funs) :=
-  defn L s!"mathri_f32x{L}" s!"{f.name}_x{L}" Sig.int.params f.body funs (intArg := true)
+def fn2n (L : Nat) (f : Fn2N) (funs : Funs := #[]) (tabs : TabNames := {}) : Except String (Printed × Funs) :=
+  defn L s!"mathri_f32x{L}" s!"{f.name}_x{L}" Sig.int.params f.body funs (intArg := true) (tabs := tabs)
 
 /-- `mathri_f64xL NAME_xL(mathri_f64xL x, mathri_i64xL n)`. -/
-def fn2nd (L : Nat) (f : Fn2ND) (funs : Funs := #[]) : Except String (Printed × Funs) :=
-  defn L s!"mathri_f64x{L}" s!"{f.name}_x{L}" Sig.int.params f.body funs (intArg := true)
+def fn2nd (L : Nat) (f : Fn2ND) (funs : Funs := #[]) (tabs : TabNames := {}) : Except String (Printed × Funs) :=
+  defn L s!"mathri_f64x{L}" s!"{f.name}_x{L}" Sig.int.params f.body funs (intArg := true) (tabs := tabs)
 
 /-- `mathri_f32xL_in NAME_xL(mathri_f32xL x)`: the interval `[lo, hi]` lane by lane. -/
-def fn1i (L : Nat) (f : Fn1I) (funs : Funs := #[]) : Except String (Printed × Funs) :=
-  defn L s!"mathri_f32x{L}_in" s!"{f.name}_x{L}" (params 1) f.body funs s!"mathri_f32x{L}"
+def fn1i (L : Nat) (f : Fn1I) (funs : Funs := #[]) (tabs : TabNames := {}) : Except String (Printed × Funs) :=
+  defn L s!"mathri_f32x{L}_in" s!"{f.name}_x{L}" (params 1) f.body funs s!"mathri_f32x{L}" (tabs := tabs)
 
 /-- `mathri_f32xL_in NAME_xL(mathri_f32xL x, mathri_f32xL y)`: the interval `[lo, hi]` lane by
 lane, as a vector of the `lo` and one of the `hi`. -/
-def fn2i (L : Nat) (f : Fn2I) (funs : Funs := #[]) : Except String (Printed × Funs) :=
-  defn L s!"mathri_f32x{L}_in" s!"{f.name}_x{L}" (params 2) f.body funs s!"mathri_f32x{L}"
+def fn2i (L : Nat) (f : Fn2I) (funs : Funs := #[]) (tabs : TabNames := {}) : Except String (Printed × Funs) :=
+  defn L s!"mathri_f32x{L}_in" s!"{f.name}_x{L}" (params 2) f.body funs s!"mathri_f32x{L}" (tabs := tabs)
 
 /-- `mathri_f32xL_in NAME_xL(mathri_f32xL x, mathri_i64xL n)`: the interval lane by lane. -/
-def fn2ni (L : Nat) (f : Fn2NI) (funs : Funs := #[]) : Except String (Printed × Funs) :=
+def fn2ni (L : Nat) (f : Fn2NI) (funs : Funs := #[]) (tabs : TabNames := {}) : Except String (Printed × Funs) :=
   defn L s!"mathri_f32x{L}_in" s!"{f.name}_x{L}" Sig.int.params f.body funs s!"mathri_f32x{L}"
-    (intArg := true)
+    (intArg := true) (tabs := tabs)
 
 /-- `mathri_f64xL_in NAME_xL(mathri_f64xL x, mathri_i64xL n)`: the binary64 interval. -/
-def fn2ndi (L : Nat) (f : Fn2NDI) (funs : Funs := #[]) : Except String (Printed × Funs) :=
+def fn2ndi (L : Nat) (f : Fn2NDI) (funs : Funs := #[]) (tabs : TabNames := {}) : Except String (Printed × Funs) :=
   defn L s!"mathri_f64x{L}_in" s!"{f.name}_x{L}" Sig.int.params f.body funs s!"mathri_f64x{L}"
-    (intArg := true)
+    (intArg := true) (tabs := tabs)
 
 /-- `mathri_f64xL_in NAME_xL(mathri_f64xL x, mathri_f64xL y)`: the binary64 interval. -/
-def fn2di (L : Nat) (f : Fn2DI) (funs : Funs := #[]) : Except String (Printed × Funs) :=
-  defn L s!"mathri_f64x{L}_in" s!"{f.name}_x{L}" (params 2) f.body funs s!"mathri_f64x{L}"
+def fn2di (L : Nat) (f : Fn2DI) (funs : Funs := #[]) (tabs : TabNames := {}) : Except String (Printed × Funs) :=
+  defn L s!"mathri_f64x{L}_in" s!"{f.name}_x{L}" (params 2) f.body funs s!"mathri_f64x{L}" (tabs := tabs)
 
 /-- `mathri_f64xL_in NAME_xL(mathri_f64xL x)`: the binary64 interval. -/
-def fn1di (L : Nat) (f : Fn1DI) (funs : Funs := #[]) : Except String (Printed × Funs) :=
-  defn L s!"mathri_f64x{L}_in" s!"{f.name}_x{L}" (params 1) f.body funs s!"mathri_f64x{L}"
+def fn1di (L : Nat) (f : Fn1DI) (funs : Funs := #[]) (tabs : TabNames := {}) : Except String (Printed × Funs) :=
+  defn L s!"mathri_f64x{L}_in" s!"{f.name}_x{L}" (params 1) f.body funs s!"mathri_f64x{L}" (tabs := tabs)
 
 end Mathri.Emit.Vec

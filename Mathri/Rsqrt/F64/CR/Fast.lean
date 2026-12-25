@@ -64,34 +64,41 @@ noncomputable def rsFastF (m : Mode) (x : Binary64) : Binary64 :=
 
 /-- The call of the integer program on the variable `x`. -/
 def slowIR {Γ : List Ty} (x : Exp Γ .f64) : Exp Γ .f64 :=
-  .call (ps := [.f64]) "rsqrt_cr_slow" .cold rsIR (.tcons x .tnil)
+  .call (ps := [.f64]) (params := ["x"]) "rsqrt_cr_slow" .cold rsIR (.tcons x .tnil)
 
 /-- The same in the directed modes, where every lane of an SPMD version takes it: not a cold call,
 which would run the lanes one by one. -/
 def dirIR {Γ : List Ty} (x : Exp Γ .f64) : Exp Γ .f64 :=
-  .call (ps := [.f64]) "rsqrt_cr_dir" .dontCare rsIR (.tcons x .tnil)
+  .call (ps := [.f64]) (params := ["x"]) "rsqrt_cr_dir" .dontCare rsIR (.tcons x .tnil)
+
+/-- The lets of the kernel on `x` below its word `w`, down to `tl` and `p`. -/
+def fastLetsIR {Γ : List Ty} {τ : Ty}
+    (tail : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .u64 :: .f64 :: Γ) τ) :
+    Exp (.u64 :: .f64 :: Γ) τ :=
+  -- t: [t, w, x]
+  .let_ "t" (.div64 (.f64 wOne64) (v# 1))
+  -- s: [s, t, w, x]
+  (.let_ "s" (.sqrt64 (v# 2))
+  -- p: [p, s, t, w, x]
+  (.let_ "p" (.mul64 (v# 0) (v# 1))
+  -- q: [q, p, s, t, w, x]
+  (.let_ "q" (.fma64 (.fma64 (v# 1) (v# 1) (.neg64 (v# 4))) (.mul64 (.f64 wHalf) (v# 2))
+    (.fma64 (v# 2) (v# 4) (.f64 wNegOne)))
+  -- tl: [tl, q, p, s, t, w, x]
+  (.let_ "tl" (.fma64 (.neg64 (v# 1)) (v# 0) (.fma64 (v# 2) (v# 3) (.neg64 (v# 1)))) tail))))
 
 /-- The program. -/
 def rsFastIR : Exp [.f64] .f64 :=
   -- w: [w, x]
-  .let_ (.bits64 (v# 0))
+  .note (.rem "Fast path for 2^-900 <= x < 2^1000 in round-to-nearest; else the integer program") <|
+  .let_ "w" (.bits64 (v# 0))
   (.ite (.expect (.ult (.isub (v# 0) (.word 0x07b0000000000000#64)) (.word 0x76c0000000000000#64)) true)
     (.ite (.expect .isRn true)
-      -- t: [t, w, x]
-      (.let_ (.div64 (.f64 wOne64) (v# 1))
-      -- s: [s, t, w, x]
-      (.let_ (.sqrt64 (v# 2))
-      -- p: [p, s, t, w, x]
-      (.let_ (.mul64 (v# 0) (v# 1))
-      -- q: [q, p, s, t, w, x]
-      (.let_ (.fma64 (.fma64 (v# 1) (v# 1) (.neg64 (v# 4))) (.mul64 (.f64 wHalf) (v# 2))
-        (.fma64 (v# 2) (v# 4) (.f64 wNegOne)))
-      -- tl: [tl, q, p, s, t, w, x]
-      (.let_ (.fma64 (.neg64 (v# 1)) (v# 0) (.fma64 (v# 2) (v# 3) (.neg64 (v# 1))))
+      (fastLetsIR
       (.ite (.expect (.ult (.and (.iadd (.bits64 (v# 0)) (.word 1024#64)) (.word 0x1ffffffffffff#64))
           (.word 2048#64)) false)
         (slowIR (v# 6))
-        (.add64 (v# 2) (v# 0))))))))
+        (.add64 (v# 2) (v# 0))))
       (dirIR (v# 1)))
     (slowIR (v# 1)))
 
@@ -103,7 +110,7 @@ private theorem slow_evalM (m : Mode) (x : Binary64) :
 
 /-- **The program in the mode `m` is its model.** -/
 theorem fastFn_runM (m : Mode) (x : Binary64) : fastFn.runM m x = rsFastF m x := by
-  unfold fastFn Fn1D.runM rsFastIR slowIR dirIR rsFastF
+  unfold fastFn Fn1D.runM rsFastIR fastLetsIR slowIR dirIR rsFastF
   simp only [Exp.evalM, Env.get, Env.pushT, decide_eq_true_eq]
   by_cases hm : m = .nearest
   · subst hm

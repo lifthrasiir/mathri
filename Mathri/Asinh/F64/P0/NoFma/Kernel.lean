@@ -42,13 +42,17 @@ def lnPN (W : L64Words) (X c : Binary64) : Binary64 :=
 /-- `lnPN` as a program, on `[X, c, …]`. -/
 def lnPNIR (W : L64Words) {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) .f64 :=
   -- [A, X, c, …]
-  .let_ (.f64 w1024)
+  .note (.rem "log(X) + c without FMA, for a normal X > 0 and a small c.\nh + l ~= log2(X) from \
+      log2's kernel (a = 1024 is its exponent offset)") <|
+  .let_ "A" (.f64 w1024)
   -- [X, A, X, c, …]
-  (.let_ (v# 1)
+  (.let_ "X" (v# 1)
   -- [l, h, X, A, X, c, …]
-  (.unpack (l64nKerIR W)
+  (.unpack (names := ["h", "l"]) (l64nKerIR W)
   -- [h1, l, h, X, A, X, c, …]
-  (.let_ (hiIR (v# 1) 27)
+  (.note (.rem "Times log 2 with a head and a tail: h1*(head) is exact, h1 the high part of h; \
+      the\nother terms and c are summed first") <|
+  .let_ "h1" (hiIR (v# 1) 27)
   (.add64 (.mul64 (v# 0) (.f64 wLnHa))
     (.add64 (.add64 (.mul64 (v# 1) (.f64 wLnH))
       (.add64 (.mul64 (v# 2) (.f64 wLnHb)) (.mul64 (.sub64 (v# 2) (v# 0)) (.f64 wLnHa))))

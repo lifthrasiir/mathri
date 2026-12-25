@@ -2,11 +2,12 @@
 The tables of the double-double stage of `pow_cr` (`Mathri.Pow.F64.Dd`), as decidable checks and
 their consequences on real numbers.
 
-* `ddTabOK T`: the 1024 words of `T` are 256 rows `R, Lh, Ll, 0`. The `i`-th row serves the `z` with
+* `ddTabOK T`: the 1024 words of `T` are 256 rows `R, Lh, Ll, L`. The `i`-th row serves the `z` with
   words from `OFF + i·2^44` to `OFF + (i + 1)·2^44`. There `|z·R - 1| ≤ 3/1024`, and `z·R - 1` is a
   multiple of `2^-61`, so a binary64. Either `R = 1` and `Lh = Ll = 0` (around `1`), or `Lh`, a
   multiple of `2^-42` of at least `1.439/256`, and `Ll` add up to `-log2 R` within `2^-94`, and
   `|z - 1| ≥ 1/512`.
+* `ddTab4OK T`: `L` is `Lh + Ll` but for `2^-53` of it, and `|z·R - 1| ≤ 29/10000`.
 * `ddExpOK T`: the entries of the table of `exp2_p0` are within `2^-90` of `2^(j/256)`, relatively.
   Its own check asks for `2^-64`.
 -/
@@ -41,7 +42,8 @@ def ddRowOK (i : ℕ) (r lh ll : ℚ) : Bool :=
       decide (|ll| ≤ 1 / 2 ^ 43) && (decide (cHi i ≤ 1 - 1 / 512) || decide (1 + 1 / 512 ≤ cLo i)) &&
       decide (|lh + ll - lamLo 41 r| ≤ 1 / 2 ^ 94) && decide (|lh + ll - lamHi 41 r| ≤ 1 / 2 ^ 94)))
 
-/-- The table of the logarithm: 256 rows of four words, the last unused. -/
+/-- The table of the logarithm: 256 rows of four words, the last checked by
+`ddTab4OK`. -/
 def ddTabOK (T : List (BitVec 64)) : Bool :=
   T.length == 1024 && (List.range 256).all fun i =>
     match ExecFloat.Binary.toRat? (tabW T (4 * i)), ExecFloat.Binary.toRat? (tabW T (4 * i + 1)),
@@ -114,6 +116,52 @@ theorem ddTab_spec {T : List (BitVec 64)} (h : ddTabOK T = true) :
         · left; have := cast e5; push_cast at this; exact this
         · right; have := cast e5; push_cast at this; exact this
       · have := lam_close r0 e6 e7; push_cast at this; exact this
+
+/-- The last word of each row: `Lh + Ll`, rounded. -/
+def ddTab4OK (T : List (BitVec 64)) : Bool :=
+  (List.range 256).all fun i =>
+    match ExecFloat.Binary.toRat? (tabW T (4 * i + 1)), ExecFloat.Binary.toRat? (tabW T (4 * i + 2)),
+      ExecFloat.Binary.toRat? (tabW T (4 * i + 3)), ExecFloat.Binary.toRat? (tabW T (4 * i)) with
+    | some lh, some ll, some l, some r => decide (|l - (lh + ll)| * 2 ^ 53 ≤ |lh + ll|) && decide (0 < r) &&
+      decide (|cLo i * r - 1| ≤ 29 / 10000) && decide (|cHi i * r - 1| ≤ 29 / 10000)
+    | _, _, _, _ => false
+
+theorem ddTab4_spec {T : List (BitVec 64)} (h : ddTab4OK T = true) {i : ℕ} (hi : i < 256) :
+    Fin64 (tabW T (4 * i + 3)) ∧
+      |val (tabW T (4 * i + 3)) - (val (tabW T (4 * i + 1)) + val (tabW T (4 * i + 2)))| ≤
+        1 / 2 ^ 53 * |val (tabW T (4 * i + 1)) + val (tabW T (4 * i + 2))| ∧
+      ∀ z : ℝ, (cLo i : ℝ) ≤ z → z ≤ cHi i → |z * val (tabW T (4 * i)) - 1| ≤ 29 / 10000 := by
+  unfold ddTab4OK at h
+  simp only [List.all_eq_true, List.mem_range] at h
+  have h' := h i hi
+  cases ha : ExecFloat.Binary.toRat? (tabW T (4 * i + 1)) with
+  | none => rw [ha] at h'; simp at h'
+  | some a =>
+  cases hb : ExecFloat.Binary.toRat? (tabW T (4 * i + 2)) with
+  | none => rw [ha, hb] at h'; simp at h'
+  | some b =>
+  cases hc : ExecFloat.Binary.toRat? (tabW T (4 * i + 3)) with
+  | none => rw [ha, hb, hc] at h'; simp at h'
+  | some c =>
+  cases hd : ExecFloat.Binary.toRat? (tabW T (4 * i)) with
+  | none => rw [ha, hb, hc, hd] at h'; simp at h'
+  | some r =>
+  rw [ha, hb, hc, hd] at h'
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at h'
+  obtain ⟨⟨⟨h1, r0⟩, w1⟩, w2⟩ := h'
+  obtain ⟨-, v1⟩ := of_toRat? ha
+  obtain ⟨-, v2⟩ := of_toRat? hb
+  obtain ⟨f3, v3⟩ := of_toRat? hc
+  obtain ⟨-, v4⟩ := of_toRat? hd
+  refine ⟨f3, ?_, fun z z1 z2 => ?_⟩
+  · rw [v1, v2, v3]
+    have this : |(c : ℝ) - (a + b)| * 2 ^ 53 ≤ |(a : ℝ) + b| := by exact_mod_cast h1
+    linarith only [this]
+  · rw [v4]
+    have r0' : (0 : ℝ) < r := by exact_mod_cast r0
+    refine (abs_mul_sub_one_le_ends r0'.le z1 z2).trans (max_le ?_ ?_)
+    · have := (Rat.cast_le (K := ℝ)).2 w1; push_cast at this; exact this
+    · have := (Rat.cast_le (K := ℝ)).2 w2; push_cast at this; exact this
 
 /-- The table of `2^(j/256)` as `h·(1 + t)`, to `2^-90`. -/
 def ddExpOK (T : List (BitVec 64)) : Bool :=

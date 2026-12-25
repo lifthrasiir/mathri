@@ -38,10 +38,12 @@ def rtCmp (DL : L64AccData) (wx wm wn : ℕ) : ℕ :=
 
 /-- `Y(wx, wy)` in 5 limbs, from the words `xb`, `yb` (`Mathri.Pow.gPowf` up to `gY`). -/
 def gYof (DL : L64AccData) (c : ℕ × ℕ × ℕ) (xb yb : ℕ) : Gen (List ℕ) := do
-  let r ← gRed xb
-  let k ← Mathri.Log2.gKer DL r.1 r.2.1 r.2.2
-  let d ← gDiff k.2.2.1 k.2.2.2 k.1 k.2.1
-  let Q ← gQ c d.2 yb
+  let r ⇐ Gen.noted "Y = (y*log2(x) + 2048)*2^128 by the accurate path of powf: reduce x"
+    (gRed xb)
+  let k ⇐ Mathri.Log2.gKer DL r.1 r.2.1 r.2.2
+  let d ⇐ gDiff k.2.2.1 k.2.2.2 k.1 k.2.1
+  let Q ⇐ Gen.noted "Q = |y*log2(x)| in fixed point, then Y = 2048*2^128 plus or minus Q"
+    (gQ c d.2 yb)
   gY c d.1 yb Q
 
 private theorem pfY_eqC (DL : L64AccData) (wx wy : ℕ) :
@@ -80,7 +82,7 @@ theorem gYof_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {DL : L64AccData} (hL : 
 
 /-- `Y` on the callee's words `0` (`wx`) and `1` (`wy`). -/
 def gYBody (DL : L64AccData) : Gen (List ℕ) := do
-  let c ← gCst
+  let c ⇐ gCst
   gYof DL c 0 1
 
 private theorem gYBody_spec {DL : L64AccData} (hL : L64LinOK DL = true) (hH : l64HorOK DL.C = true)
@@ -96,7 +98,7 @@ private theorem gYBody_spec {DL : L64AccData} (hL : L64LinOK DL = true) (hH : l6
 /-- `Y(wx, wy)` from the words `xb`, `yb`, as a call of the cold C function `rootnf_y`: inlined
 twice, the two `Y` make a stack frame large enough for a stack probe. -/
 def gYcall (DL : L64AccData) (xb yb : ℕ) : Gen (List ℕ) :=
-  Gen.call "rootnf_y" .cold 2 (gYBody DL) [xb, yb]
+  Gen.call "rootnf_y" .cold 2 (gYBody DL) [xb, yb] (params := ["wx", "wy"])
 
 theorem gYcall_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {DL : L64AccData} (hL : L64LinOK DL = true)
     (hH : l64HorOK DL.C = true) {xb yb wx wy : ℕ} (hwx : wx < 2 ^ 64) (hwy : wy < 2 ^ 64)
@@ -122,16 +124,19 @@ theorem gYcall_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {DL : L64AccData} (hL 
 
 /-- The comparison, from the words `xb`, `mb`, `nb`. -/
 def gRootCmp (DL : L64AccData) (xb mb nb : ℕ) : Gen ℕ := do
-  let c ← gCst
-  let ob ← Gen.emit (.const (ow wOneD))
-  let A ← gYcall DL xb ob
-  let B ← gYcall DL mb nb
-  let K ← constLimbs (2 ^ 24) 5
-  let AK ← gAdd c A K
-  let BK ← gAdd c B K
-  let s1 ← subLimbs c.1 c.2.1 (B ++ [c.2.2]) AK
-  let s2 ← subLimbs c.1 c.2.1 (A ++ [c.2.2]) BK
-  let t2 ← Gen.emit (.add (s2.getD 6 0) (s2.getD 6 0))
+  let c ⇐ gCst
+  let ob ⇐ Gen.emit (.const (ow wOneD))
+  let A ⇐ Gen.noted "Compare log2(x) with n*log2(m), both as Y(a, b) ~ (b*log2(a) + 2048)*2^128"
+    (gYcall DL xb ob)
+  let B ⇐ gYcall DL mb nb
+  let K ⇐ Gen.noted "\nA side wins only if it exceeds the other by 2^24 units (2^-104)"
+    (constLimbs (2 ^ 24) 5)
+  let AK ⇐ gAdd c A K
+  let BK ⇐ gAdd c B K
+  let s1 ⇐ Gen.noted "Top limbs: bit 0 is YB >= YA + 2^24, bit 1 is YA >= YB + 2^24"
+    (subLimbs c.1 c.2.1 (B ++ [c.2.2]) AK)
+  let s2 ⇐ subLimbs c.1 c.2.1 (A ++ [c.2.2]) BK
+  let t2 ⇐ Gen.emit (.add (s2.getD 6 0) (s2.getD 6 0))
   Gen.emit (.add (s1.getD 6 0) t2)
 
 /-- The top limb of `x - y + 2^192` tells `y ≤ x`. -/
@@ -203,9 +208,9 @@ private theorem gRootCmp_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {DL : L64Acc
 
 /-- The comparison on the input words `inp 0` (`wx`), `inp 1` (`wm`), `inp 2` (`wn`). -/
 def gRootCmpX (DL : L64AccData) : Gen ℕ := do
-  let xb ← Gen.emit (.inp 0)
-  let mb ← Gen.emit (.inp 1)
-  let nb ← Gen.emit (.inp 2)
+  let xb ⇐ Gen.emit (.inp 0)
+  let mb ⇐ Gen.emit (.inp 1)
+  let nb ⇐ Gen.emit (.inp 2)
   gRootCmp DL xb mb nb
 
 /-- The comparison as MathriIR, on the three words on top of the context. -/
@@ -254,7 +259,8 @@ set_option compiler.extract_closed false in
 /-- The comparison as the cold C function `rootnf_cmp`, on the words of `x`, `m` and `(double)n`
 (pushed last first, so that `wx` is `inp 0`). -/
 def rtCmpCall (DL : L64AccData) {Γ : List Ty} (ex em en : Exp Γ .u64) : Exp Γ .u32 :=
-  .call (ps := [.u64, .u64, .u64]) "rootnf_cmp" .cold (rtCmpIR DL [.u64, .u64, .u64])
+  .call (ps := [.u64, .u64, .u64]) (params := ["wn", "wm", "wx"]) "rootnf_cmp" .cold
+    (rtCmpIR DL [.u64, .u64, .u64])
     (.tcons en (.tcons em (.tcons ex .tnil)))
 
 theorem rtCmpCall_eval (pool : ℕ → FloatLib.Floats.Binary32) {DL : L64AccData}

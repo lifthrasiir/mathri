@@ -69,12 +69,14 @@ def lr3nTailIR (P : LR64Words) {Γ : List Ty} :
     Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64 :=
   if P.addA then
     -- ch: [t, m, kf, q, w2, w]
-    .let_ (hiIR (.f64 P.wC) 27)
+    .note (.rem "Sum for base e (C0 = 1): split C so that kf*ch is exact; result b + e.") <|
+    .let_ "ch" (hiIR (.f64 P.wC) 27)
     -- [ch, t, m, kf, q, w2, w]
     (.add64 (.add64 (.add64 (.mul64 (v# 3) (v# 0)) (v# 1)) (v# 6))
       (.add64 (.mul64 (v# 3) (.sub64 (.f64 P.wC) (v# 0))) (v# 2)))
   else
-    .let_ (hiIR (.f64 P.c0) 27)
+    .note (.rem "Sum for base 2: split C0 and w so that ch * hi(w) is exact; result b + e.") <|
+    .let_ "ch" (hiIR (.f64 P.c0) 27)
     (.add64 (.add64 (.add64 (.mul64 (v# 3) (.f64 P.wC)) (v# 1)) (.mul64 (v# 0) (hiIR (v# 6) 26)))
       (.add64 (.add64 (.mul64 (v# 0) (.sub64 (v# 6) (hiIR (v# 6) 26)))
         (.mul64 (.sub64 (.f64 P.c0) (v# 0)) (v# 6))) (v# 2)))
@@ -82,33 +84,38 @@ def lr3nTailIR (P : LR64Words) {Γ : List Ty} :
 /-- The fast path, on `x` on top of the context. -/
 def lr3nFastIR (P : LR64Words) (Q : LRQ) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- ix: [x]
-  .let_ (.bits64 (v# 0))
+  .note (.rem "Reduction: x = 2^(kk - 1024) * z with z in [0.7, 1.4); j selects the tables.") <|
+  .let_ "ix" (.bits64 (v# 0))
   -- u: [ix, x]
-  (.let_ (.iadd (v# 0) (.word wAdd))
+  (.let_ "u" (.iadd (v# 0) (.word wAdd))
   -- kk: [u, ix, x]
-  (.let_ (.shr (v# 0) 52)
+  (.let_ "kk" (.shr (v# 0) 52)
   -- iw: [kk, u, ix, x]
-  (.let_ (.shr (v# 1) 45)
+  (.let_ "iw" (.shr (v# 1) 45)
   -- z: [iw, kk, u, ix, x]
-  (.let_ (.ofBits64 (.iadd (.isub (v# 3) (.shl (v# 1) 52)) (.word 0x4000000000000000#64)))
+  (.let_ "z" (.ofBits64 (.iadd (.isub (v# 3) (.shl (v# 1) 52)) (.word 0x4000000000000000#64)))
   -- r: [z, iw, kk, u, ix, x]
-  (.let_ (l64TabIR P.R (v# 1))
+  (.let_ "r" (l64TabIR P.R (v# 1))
   -- zh: [r, z, iw, kk, u, ix, x]
-  (.let_ (hiIR (v# 1) 27)
+  (.note (.rem "\nw = z*R[j] - 1 without FMA: zh * hi(R[j]) is exact, the other two") <|
+   .note (.rem "products give the rest.") <|
+   .let_ "zh" (hiIR (v# 1) 27)
   -- w: [zh, r, z, iw, kk, u, ix, x]
-  (.let_ (.add64 (.sub64 (.mul64 (v# 0) (hiIR (v# 1) 26)) (.f64 wOne64))
+  (.let_ "w" (.add64 (.sub64 (.mul64 (v# 0) (hiIR (v# 1) 26)) (.f64 wOne64))
       (.add64 (.mul64 (v# 0) (.sub64 (v# 1) (hiIR (v# 1) 26)))
         (.mul64 (.sub64 (v# 2) (v# 0)) (v# 1))))
   -- w2: [w, zh, r, z, iw, kk, u, ix, x]
-  (.let_ (.mul64 (v# 0) (v# 0))
+  (.note (.rem "q: the polynomial for the terms from w^2 on.") <|
+   .let_ "w2" (.mul64 (v# 0) (v# 0))
   -- q: [w2, w, zh, r, z, iw, kk, u, ix, x]
-  (.let_ Q.qIR
+  (.let_ "q" Q.qIR
   -- kf: [q, w2, w, zh, r, z, iw, kk, u, ix, x]
-  (.let_ (.sub64 (.cvt64 (v# 7)) (.f64 w1024))
+  (.note (.rem "\nExponent, m = w^2 * q and the table value T[j] = -log_b(R[j]).") <|
+   .let_ "kf" (.sub64 (.cvt64 (v# 7)) (.f64 w1024))
   -- m: [kf, q, w2, w, zh, r, z, iw, kk, u, ix, x]
-  (.let_ (.mul64 (v# 2) (v# 1))
+  (.let_ "m" (.mul64 (v# 2) (v# 1))
   -- t: [m, kf, q, w2, w, zh, r, z, iw, kk, u, ix, x]
-  (.let_ (l64TabIR P.T (v# 8))
+  (.let_ "t" (l64TabIR P.T (v# 8))
   -- [t, m, kf, q, w2, w, zh, r, z, iw, kk, u, ix, x]
   (lr3nTailIR P)))))))))))))
 
@@ -126,6 +133,7 @@ private theorem lr3nFastIR_eval (P : LR64Words) (Q : LRQ) (pool : Nat → Binary
 
 /-- The whole program, around the program `slow` of the other inputs. -/
 def lr3nIR (P : LR64Words) (Q : LRQ) (slow : Exp [.f64] .f64) : Exp [.f64] .f64 :=
+  .note (.rem "x positive and normal: the fast path; other inputs: the fallback function.") <|
   .ite (.ult (.isub (.bits64 (v# 0)) (.word wMinN)) (.word wNormW)) (lr3nFastIR P Q) slow
 
 /-- The function an instance names. -/

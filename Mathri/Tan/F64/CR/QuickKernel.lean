@@ -5,7 +5,7 @@ rows of the table on the same polynomials, started before the rows are ready. Wi
 
     (s, sl') = the kernel of `sin` at the row;  (c, cl') = the same at the row turned by a quarter
     sA ≈ sin X, cA ≈ cos X, to about 2^-34 (`tqApx`)
-    q0 = sA/cA;  inv = 1/cA
+    q0 = sA/cA;  inv = fma(q0, sA, cA)      1/c = c + s·(s/c), as s² + c² = 1
     rr = fma(-q0, c, s) + fma(-q0, cl', sl')
 
 `tan X` is `q0 + rr·inv` within `292·2^-69`, relatively (`tqQ_spec`), and one `fma` rounds it.
@@ -28,16 +28,11 @@ set_option exponentiation.threshold 2000
 
 def wtA3 : Nat := 0xbfc5554c9dd2dc4b
 def wtE : Nat := 0x3c24000000000000
-def wt1 : Nat := 0x3ff0000000000000
 
 private theorem tq_consts :
-    (Fin64 (ExecFloat.Binary.ofNatBits wtA3 : Binary64) ∧
-      val (ExecFloat.Binary.ofNatBits wtA3 : Binary64) = (tqA3 : ℝ)) ∧
-    (Fin64 (ExecFloat.Binary.ofNatBits wt1 : Binary64) ∧
-      val (ExecFloat.Binary.ofNatBits wt1 : Binary64) = 1) := by
-  refine ⟨of_decodes (by decide +kernel), ?_⟩
-  have := of_decodes (w := wt1) (q := 1) (by decide +kernel)
-  push_cast at this; exact this
+    Fin64 (ExecFloat.Binary.ofNatBits wtA3 : Binary64) ∧
+      val (ExecFloat.Binary.ofNatBits wtA3 : Binary64) = (tqA3 : ℝ) :=
+  of_decodes (by decide +kernel)
 
 /-- One row in few operations: `C·sin ρ + S·cos ρ` to about `2^-34`. -/
 def tqApx (S C r : Binary64) : Binary64 :=
@@ -56,7 +51,7 @@ def tqQ (sh sl ch cl rh rl r : Binary64) : Binary64 × Binary64 × Binary64 :=
   let cA := tqApx ch (-sh) r
   let q0 := sA / cA
   (q0, ExecFloat.Binary.fma (-q0) c.1 s.1 + ExecFloat.Binary.fma (-q0) c.2 s.2,
-    ExecFloat.Binary.ofNatBits wt1 / cA)
+    ExecFloat.Binary.fma q0 sA cA)
 
 theorem tqApx_spec {S C r : Binary64} {Sr Cr ρ : ℝ} (fS : Fin64 S) (fC : Fin64 C) (fr : Fin64 r)
     (hS : |val S| ≤ 1) (hC : |val C| ≤ 1) (hSr : |val S - Sr| ≤ 1 / 2 ^ 51 * |Sr|)
@@ -64,7 +59,7 @@ theorem tqApx_spec {S C r : Binary64} {Sr Cr ρ : ℝ} (fS : Fin64 S) (fC : Fin6
     (hr : |val r - ρ| ≤ 3 / 2 * (1 / 9007199254740992) * |ρ| + 1 / 2 ^ 190) :
     Fin64 (tqApx S C r) ∧ |val (tqApx S C r) - (Sr * Real.cos ρ + Cr * Real.sin ρ)| ≤
       5 / 10 ^ 11 * |ρ| + 1 / 2 ^ 44 * |Sr| + 1 / 2 ^ 180 := by
-  obtain ⟨⟨fA, vA⟩, -⟩ := tq_consts
+  obtain ⟨fA, vA⟩ := tq_consts
   obtain ⟨⟨fC4, vC4⟩, -⟩ := qk_coeffs
   obtain ⟨-, -, -, -, ⟨fNH, vNH⟩⟩ := d1PHF_consts
   replace vNH : val (ExecFloat.Binary.ofNatBits wNH : Binary64) = -1 / 2 := by rw [vNH]; norm_num
@@ -206,7 +201,7 @@ private theorem tq_core {ss1 ss2 cc1 cc2 sA cA : Binary64} {S C P Q s c L ρ r0 
     (fcA : Fin64 cA) (hS1 : |S| ≤ 1) (hC1 : |C| ≤ 1) (hs1 : |s| ≤ 1) (hc1 : |c| ≤ 1)
     (hs0 : 1 / 2 ^ 61 ≤ |s|) (hc0 : 1 / 2 ^ 61 ≤ |c|) (hrm : 99 / 100 * |r0| ≤ |s| * |c|)
     (hW : |S| * |c| + |C| * |s| ≤ 303 / 100 * (|s| * |c|)) (hsc : |s| + |c| ≤ 1 + |s| * |c|)
-    (hm1 : |s| * |c| ≤ 1 / 2) (h1le : 1 ≤ |s| + |c|) (hr1 : |r0| ≤ 123 / 10000)
+    (hm1 : |s| * |c| ≤ 1 / 2) (h1le : 1 ≤ |s| + |c|) (h11 : s * s + c * c = 1) (hr1 : |r0| ≤ 123 / 10000)
     (hρ1 : |ρ| ≤ 1 / 81) (hl : |L| ≤ 1 / 2) (hD : |ρ - r0| ≤ 1 / 2 ^ 12 * (|s| * |c|))
     (hds : |P - s| ≤ |ρ - r0|) (hdc : |Q - c| ≤ |ρ - r0|)
     (hsA : |val sA - P| ≤ 5 / 10 ^ 11 * |ρ| + 1 / 2 ^ 44 * |S| + 1 / 2 ^ 180)
@@ -219,7 +214,7 @@ private theorem tq_core {ss1 ss2 cc1 cc2 sA cA : Binary64} {S C P Q s c L ρ r0 
       221 / 100 * (|ρ| * (ρ * ρ)) + 41 / 10 * |L|) + 1 / 2 ^ 97 * (|C| + |ρ|) + 1 / 2 ^ 170)
     (hcl : |val cc2| ≤ 502 / 1000 * (|C| * (ρ * ρ)) + 168 / 1000 * (|ρ| * (ρ * ρ)) +
       101 / 100 * |L| + 1 / 2 ^ 47 * (|C| + |ρ|) + 1 / 2 ^ 170)
-    {q0 rr inv : Binary64} (eq0 : q0 = sA / cA) (einv : inv = ExecFloat.Binary.ofNatBits wt1 / cA)
+    {q0 rr inv : Binary64} (eq0 : q0 = sA / cA) (einv : inv = ExecFloat.Binary.fma q0 sA cA)
     (err' : rr = ExecFloat.Binary.fma (-q0) cc1 ss1 + ExecFloat.Binary.fma (-q0) cc2 ss2) :
     Fin64 q0 ∧ Fin64 rr ∧ Fin64 inv ∧ |s - val q0 * c| ≤ 1 / 2 ^ 9 * |s| ∧ |val q0| ≤ 2 ^ 62 ∧
       (|ρ - r0| ≤ 9 / 2 ^ 69 * (|s| * |c|) → |L| ≤ 11 / 10 / 2 ^ 14 * (|s| * |c|) →
@@ -257,17 +252,16 @@ private theorem tq_core {ss1 ss2 cc1 cc2 sA cA : Binary64} {S C P Q s c L ρ r0 
   have bsA : |val sA| ≤ 2 := by
     have := abs_le_of_sub ds
     linarith only [this, hs1, hρ1, hS1, hD, hm1]
-  obtain ⟨-, ⟨f1, vone⟩⟩ := tq_consts
-  have bdiv : ∀ x : ℝ, |x| ≤ 2 → |x / val cA| ≤ 2 ^ 70 := fun x hx => by
-    rw [abs_div, div_le_iff₀ hcAp]; linarith only [hx, hcAl, hc0]
-  obtain ⟨fq, hq⟩ := tq_div fsA fcA hcA0 (bdiv _ bsA)
-  obtain ⟨fi, hi⟩ := tq_div f1 fcA hcA0 (bdiv _ (by rw [vone]; norm_num))
-  rw [vone] at hi
+  have bcA : |val cA| ≤ 2 := by
+    have := abs_le_of_sub dc
+    linarith only [this, hc1, hρ1, hC1, hD, hm1]
+  obtain ⟨fq, hq⟩ := tq_div fsA fcA hcA0 (by
+    rw [abs_div, div_le_iff₀ hcAp]; linarith only [bsA, hcAl, hc0])
   rw [← eq0] at fq hq
-  rw [← einv] at fi hi
   have hs62 : 1 / 2 ^ 62 ≤ |s| := le_trans (by norm_num) hs0
   have hc62 : 1 / 2 ^ 62 ≤ |c| := le_trans (by norm_num) hc0
-  obtain ⟨g0, -⟩ := tq_q0 (by norm_num) (by norm_num) hs62 hc62 w1 w0 hc1 hq hi
+  obtain ⟨g0, -⟩ := tq_q0 (inv := 1 / val cA) (e := 0) (by norm_num) (by norm_num) hs62 hc62 w1 w0 hc1 hq
+    le_rfl (by rw [sub_self, abs_zero, zero_mul])
   have g0' : |s - val q0 * c| ≤ 1 / 2 ^ 9 * |s| :=
     g0.trans (mul_le_mul_of_nonneg_right (by norm_num) hsp.le)
   have bq : |val q0| ≤ 2 ^ 62 := by
@@ -275,6 +269,13 @@ private theorem tq_core {ss1 ss2 cc1 cc2 sA cA : Binary64} {S C P Q s c L ρ r0 
     rw [abs_sub_comm, abs_mul] at k1
     have k2 := mul_le_mul_of_nonneg_left hc0 (abs_nonneg (val q0))
     linarith only [k1, k2, g0', hs1]
+  have fi : Fin64 inv := by
+    rw [einv]
+    have := pm bq bsA
+    exact fma_fin fq fsA fcA (big_le ((abs_add_le _ _).trans (by linarith only [this, bcA])))
+  have ei : |val inv - (val q0 * val sA + val cA)| ≤
+      1 / 9007199254740992 * |val q0 * val sA + val cA| + 1 / 2 ^ 200 := by
+    rw [einv] at fi ⊢; rw [fma_val fi]; exact weaken_η (roundAt_err _)
   -- the remainder
   have hL1 : |L| ≤ 1 / 2 := hl
   have hSX : |S| * (ρ * ρ) ≤ 1 := by
@@ -308,7 +309,23 @@ private theorem tq_core {ss1 ss2 cc1 cc2 sA cA : Binary64} {S C P Q s c L ρ r0 
   rw [← err'] at frr err
   refine ⟨fq, frr, fi, g0', bq, fun hD9 hL9 => ?_⟩
   have w2 := hwt _ hD9
-  obtain ⟨g1, g2⟩ := tq_q0 (by norm_num) (by norm_num) hs62 hc62 (hcA' _ w2) w2 hc1 hq hi
+  have hκ : |val sA * val sA + val cA * val cA - 1| ≤ 4 / 10 ^ 12 := by
+    have d1 : |val sA - s| ≤ 7 / 10 ^ 13 := by linarith only [ds, hρ1, hS1, hD9, hm1]
+    have d2 : |val cA - c| ≤ 7 / 10 ^ 13 := by linarith only [dc, hρ1, hC1, hD9, hm1]
+    have p1 := pm d1 d1
+    have p2 := pm d2 d2
+    have p3 := pm hs1 d1
+    have p4 := pm hc1 d2
+    rw [show val sA * val sA + val cA * val cA - 1 = (val sA - s) * (val sA - s) +
+      (val cA - c) * (val cA - c) + (s * (val sA - s) + s * (val sA - s)) +
+        (c * (val cA - c) + c * (val cA - c)) by linear_combination h11]
+    have q1 := abs_add4 ((val sA - s) * (val sA - s)) ((val cA - c) * (val cA - c))
+      (s * (val sA - s) + s * (val sA - s)) (c * (val cA - c) + c * (val cA - c))
+    have q2 := abs_add_le (s * (val sA - s)) (s * (val sA - s))
+    have q3 := abs_add_le (c * (val cA - c)) (c * (val cA - c))
+    linarith only [q1, q2, q3, p1, p2, p3, p4]
+  have hi := tq_inv hcAp bcA (by norm_num) hκ hq ei
+  obtain ⟨g1, g2⟩ := tq_q0 (by norm_num) (by norm_num) hs62 hc62 (hcA' _ w2) w2 hc1 hq (by norm_num) hi
   have g1' : |s - val q0 * c| ≤ 1 / 2 ^ 33 * |s| :=
     g1.trans (mul_le_mul_of_nonneg_right (by norm_num) hsp.le)
   have M1 := tq_rows hX0 hX1 hm0 hrm hr1 hW hsc hm1 hD9 hL9 hsr hcr
@@ -385,7 +402,9 @@ theorem tqQ_spec {sh sl ch cl rh rl r : Binary64} {k : ℤ} {X r0 : ℝ}
   unfold tqQ
   dsimp only
   have hr1 : |r0| ≤ 123 / 10000 := by have := Real.pi_lt_d4; linarith only [hr0, this]
-  exact tq_core fs1 fs2 fc1 fc2 fsA fcA hS1 hC1 hs1 hc1 hs0 hc0 hrm hW hsc hm1 h1le hr1 hρ1 hl hD hds hdc
+  have h11 : Real.sin X * Real.sin X + Real.cos X * Real.cos X = 1 := by
+    rw [← sq, ← sq]; exact Real.sin_sq_add_cos_sq X
+  exact tq_core fs1 fs2 fc1 fc2 fsA fcA hS1 hC1 hs1 hc1 hs0 hc0 hrm hW hsc hm1 h1le h11 hr1 hρ1 hl hD hds hdc
     hsA hcA hsv hsl hcv hcl rfl rfl rfl
 
 end Mathri.Tan

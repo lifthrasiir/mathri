@@ -21,19 +21,19 @@ variable {Γ₀ : List Ty}
 /-- `A` shifted right by `2^i` limbs when bit `5 + i` of the word `s` is set: limbs `zr` (the word
 `0`) fill the top. -/
 def gShrLimbsIf (s zr : ℕ) (i : ℕ) (A : List ℕ) : Gen (List ℕ) := do
-  let c ← Gen.emit (.const (ow (2 ^ (5 + i))))
-  let b ← Gen.emit (.and s c)
+  let c ⇐ Gen.emit (.const (ow (2 ^ (5 + i))))
+  let b ⇐ Gen.emit (.and s c)
   selLimbs b (A.drop (2 ^ i) ++ List.replicate (min (2 ^ i) A.length) zr) A
 
 /-- **The variable shift**: `⌊A/2^s⌋` in `A.length` limbs, for the word `s < 2^9`. -/
 def gShrV (mask s : ℕ) (A : List ℕ) : Gen (List ℕ) := do
-  let zr ← Gen.emit (.const 0)
-  let A3 ← gShrLimbsIf s zr 3 A
-  let A2 ← gShrLimbsIf s zr 2 A3
-  let A1 ← gShrLimbsIf s zr 1 A2
-  let A0 ← gShrLimbsIf s zr 0 A1
-  let c31 ← Gen.emit (.const (ow 31))
-  let r ← Gen.emit (.and s c31)
+  let zr ⇐ Gen.emit (.const 0)
+  let A3 ⇐ gShrLimbsIf s zr 3 A
+  let A2 ⇐ gShrLimbsIf s zr 2 A3
+  let A1 ⇐ gShrLimbsIf s zr 1 A2
+  let A0 ⇐ gShrLimbsIf s zr 0 A1
+  let c31 ⇐ Gen.emit (.const (ow 31))
+  let r ⇐ Gen.emit (.and s c31)
   shrWin mask r (A0 ++ [zr])
 
 private theorem gShrLimbsIf_spec (ρ₀ : Env Γ₀) {s zr i : ℕ} {S : BitVec 64} (hi : i ≤ 3)

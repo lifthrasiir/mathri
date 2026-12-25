@@ -22,26 +22,29 @@ set_option maxRecDepth 20000
 
 /-- One step of the short Horner: `c ± ⌊U·q/2^288⌋` in 8 limbs, `+` when `neg ≠ 0`. -/
 def gCnHorStep (mask one neg : ℕ) (U q : List ℕ) (c : ℕ) : Gen (List ℕ) := do
-  let P ← mulLimbs mask U q
-  let C ← constLimbs c 8
-  let zr ← Gen.emit (.const 0)
+  let P ⇐ Gen.noted "One Horner step: c + floor(U*q/2^288) when neg, else c - floor(U*q/2^288)."
+      (mulLimbs mask U q)
+  let C ⇐ constLimbs c 8
+  let zr ⇐ Gen.emit (.const 0)
   let t8 := P.drop 9 ++ [zr]
-  let A ← addRow mask none C t8
-  let B ← subLimbs mask one C t8
+  let A ⇐ addRow mask none C t8
+  let B ⇐ subLimbs mask one C t8
   selLimbs neg (A.take 8) (B.take 8)
 
 /-- **The short Horner** `cnHs` on the 8 limbs `U` and the sign word `neg`: `M` in 11 limbs. -/
 def gCnHs (D : PAccData) (mask one neg : ℕ) (U : List ℕ) : Gen (List ℕ) := do
   let cs := cnCs D
-  let q4 ← constLimbs (cs.getD 4 0) 8
-  let q3 ← gCnHorStep mask one neg U q4 (cs.getD 3 0)
-  let q2 ← gCnHorStep mask one neg U q3 (cs.getD 2 0)
-  let q1 ← gCnHorStep mask one neg U q2 (cs.getD 1 0)
-  let q0 ← gCnHorStep mask one neg U q1 (cs.getD 0 0)
-  let P ← mulLimbs mask U q0
-  let c31 ← Gen.emit (.const (ow 31))
-  let M ← shrWin mask c31 ((P.drop 6).take 10)
-  let zr ← Gen.emit (.const 0)
+  let q4 ⇐ Gen.noted "Short Horner for |log2(1 +- u)|*2^320 with u = U/2^288 <= 2^-52, from five"
+      (Gen.noted "coefficients, top one first."
+      (constLimbs (cs.getD 4 0) 8))
+  let q3 ⇐ gCnHorStep mask one neg U q4 (cs.getD 3 0)
+  let q2 ⇐ gCnHorStep mask one neg U q3 (cs.getD 2 0)
+  let q1 ⇐ gCnHorStep mask one neg U q2 (cs.getD 1 0)
+  let q0 ⇐ gCnHorStep mask one neg U q1 (cs.getD 0 0)
+  let P ⇐ Gen.noted "\nM = floor(U*q/2^223)." (mulLimbs mask U q0)
+  let c31 ⇐ Gen.emit (.const (ow 31))
+  let M ⇐ shrWin mask c31 ((P.drop 6).take 10)
+  let zr ⇐ Gen.emit (.const 0)
   return M ++ [zr, zr]
 
 /-- The exact value of one step. -/

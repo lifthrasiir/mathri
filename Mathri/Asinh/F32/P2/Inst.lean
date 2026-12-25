@@ -1,11 +1,13 @@
 /-
 `mathri_asinhf_p2`, `mathri_acoshf_p2` and `mathri_atanhf_p2`: within `2^2` ulp in
-round-to-nearest with no axiom, in binary32 arithmetic with FMA (`Mathri.Asinh.F32.P2.Fn`, the
-data `PE` of `logf_p1`), with `<f>_p0` on the other inputs. Outside round-to-nearest they run
+round-to-nearest with no axiom, in binary32 arithmetic with FMA, with `<f>_p0` on the other inputs:
+`asinhf` and `acoshf` on the kernel of `logf_p1` (`Mathri.Asinh.F32.P2.Fn`, its data `PE`), `atanhf` on
+the half-angle kernel (`Mathri.Asinh.F32.HalfFn`), with no table. Outside round-to-nearest they run
 `<f>_p0` (`MATHRI_RM_ALT`, `<f>_p2_any`), faithful in every mode.
 -/
 module
 
+public import Mathri.Asinh.F32.HalfSpec
 public import Mathri.Asinh.F32.P2.Spec
 public import Mathri.Asinh.F32.P0.Inst
 public import Mathri.Asinh.Promise
@@ -83,11 +85,18 @@ def acoshf_p2 : CertifiedAcoshf where
 theorem acoshf_p2_any (m : IR.Mode) : AcoshSpec32 (acoshf_p2.fn.runAlt acoshf_p0.fn m) 2 :=
   acoshf_alt _ _ acoshf_p0_any (by decide) m
 
+theorem bound : 101 / 100 * (1 / 2 ^ 28) + 39 / 10 * hU ≤ 2 ^ (2 : ℤ) * 2 ^ (-24 : ℤ) := by
+  unfold hU; norm_num
+
+/-- `atanhf_p0` gives `x` on the tiny inputs. -/
+theorem atanhf_tiny (cold : String) : TinyId (coldFn atanhf_p0.fn cold) := fastAtanhf_tiny _ _ _
+
 def atanhf_p2 : CertifiedAtanhf where
-  fn := a2AtanhFn PE atanhf_p0.fn.body "mathri_atanhf_p2"
+  fn := atHalfFn hp4 (coldFn atanhf_p0.fn "atanhf_p0_full") "mathri_atanhf_p2"
   p := 2
   theorem_ := "Mathri.Asinh.F32.P2.Inst.atanhf_p2"
-  sound := a2AtanhFn_spec instE atanhf_p0.sound _
+  sound := atHalfFn_spec hq4_ok (by norm_num) (by norm_num) (by norm_num) bound
+    (coldFn_atanh (p := 0) atanhf_p0.sound _) (atanhf_tiny _) _
 
 /-- `atanhf_p2` in every rounding mode: `atanhf_p0` outside round-to-nearest. -/
 theorem atanhf_p2_any (m : IR.Mode) : AtanhSpec32 (atanhf_p2.fn.runAlt atanhf_p0.fn m) 2 :=

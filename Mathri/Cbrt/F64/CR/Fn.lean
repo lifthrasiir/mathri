@@ -126,9 +126,13 @@ def asrvIR {Γ : List Ty} (a s : Exp Γ .u64) : Exp Γ .u64 :=
 
 /-- `cbSide` of the parameters `[M, B]` (context `[B, M]`). -/
 def cbSideIR : Exp [.u64, .u64] .u64 :=
-  .unpack (.call (ps := [.u64, .u64]) "mul128_mrr" .hot mrrIR (.tcons (v# 0) (.tcons (v# 0) .tnil)))
+  .unpack (names := ["hi", "lo"])
+    (.call (ps := [.u64, .u64]) (params := ["M", "R"]) "mul128_mrr" .hot mrrIR
+      (.tcons (v# 0) (.tcons (v# 0) .tnil)))
     -- [lo, hi, B, M]
-    (.let_ (.isub (v# 1) (.shl (.and (v# 3) (.word 0x1fffff#64)) 43))
+    (.let_ "h"
+        (.note (.rem "Sign of B^3 - M*2^107 mod 2^128: on which side of B/2^53 cbrt(M) lies.")
+        (.isub (v# 1) (.shl (.and (v# 3) (.word 0x1fffff#64)) 43)))
     -- [h, lo, hi, B, M]
     (.ite (.eq (.or (v# 0) (v# 1)) (.word 0#64)) (.word 0#64)
       (.ite (.ult (v# 0) (.word 0x8000000000000000#64)) (.word 0xffffffffffffffff#64) (.word 1#64))))
@@ -138,74 +142,89 @@ the context `[Eb, side, b, f, n, Wk, lo, hi, wq, R0, wr, r0, M, i, q, N, ws, adj
 x]` (so `sg` is `v# 20`). A macro: the evaluation proof needs the whole program as one term. -/
 macro "cbKerWith% " t:term : term =>
   `(  -- ax: [ax, sg, a, w, x]
-  .let_ (.ofBits64 (v# 1))
+  .let_ "ax" (.note (.rem "cbrt(x), x finite nonzero: |x| = m * 2^(3k), m = M*2^-52 in [1, 8).")
+      (.ofBits64 (v# 1)))
   -- xs: [xs, ax, sg, a, ...]
-  (.let_ (.ite (.ult (v# 2) (.word 0x10000000000000#64)) (.mul64 (v# 0) (.f64 0x4350000000000000)) (v# 0))
+  (.let_ "xs" (.note (.rem "A subnormal |x| is scaled by 2^54 (exact); adj removes that again.") <|
+      .ite (.ult (v# 2) (.word 0x10000000000000#64))
+        (.mul64 (v# 0) (.f64 0x4350000000000000)) (v# 0))
   -- adj: [adj, xs, ax, sg, a, ...]
-  (.let_ (.ite (.ult (v# 3) (.word 0x10000000000000#64)) (.word 54#64) (.word 0#64))
+  (.let_ "adj" (.ite (.ult (v# 3) (.word 0x10000000000000#64)) (.word 54#64) (.word 0#64))
   -- ws: [ws, adj, xs, ax, sg, a, ...]
-  (.let_ (.bits64 (v# 1))
+  (.let_ "ws" (.bits64 (v# 1))
   -- N: [N, ws, adj, xs, ax, sg, ...]
-  (.let_ (.isub (.iadd (.shr (v# 0) 52) (.word 2277#64)) (v# 1))
+  (.let_ "N" (.note (.rem "N = exponent + 2277 - adj = 3*q + i, k = q - 1100.")
+      (.isub (.iadd (.shr (v# 0) 52) (.word 2277#64)) (v# 1)))
   -- q: [q, N, ws, adj, xs, ax, sg, ...]
-  (.let_ (.shr (.imul (v# 0) (.word 0x5556#64)) 16)
+  (.let_ "q" (.shr (.imul (v# 0) (.word 0x5556#64)) 16)
   -- i: [i, q, N, ws, adj, xs, ax, sg, ...]
-  (.let_ (.isub (v# 1) (.imul (v# 0) (.word 3#64)))
+  (.let_ "i" (.isub (v# 1) (.imul (v# 0) (.word 3#64)))
   -- M: [M, i, q, N, ws, adj, xs, ax, sg, ...]
-  (.let_ (.shlv (.iadd (.and (v# 3) (.word 0xfffffffffffff#64)) (.word 0x10000000000000#64)) (v# 0))
+  (.let_ "M" (.shlv (.iadd (.and (v# 3) (.word 0xfffffffffffff#64)) (.word 0x10000000000000#64)) (v# 0))
   -- r0: [r0, M, i, q, N, ws, ...]
-  (.let_ (.mul64
-      (.ofBits64 (.table Data.G (.trunc (.iadd (.shl (v# 1) 7) (.and (.shr (v# 4) 45) (.word 127#64))))))
-      (.let_ (.sub64
+  (.let_ "r0"
+      (.note (.rem "\nr0 = G[128i + j]*Q(t) ~= cbrt(m), within about 2^-49, t = s*R[j] - 1.") <|
+      .mul64
+      (.ofBits64 (.table "" Data.G (.trunc (.iadd (.shl (v# 1) 7) (.and (.shr (v# 4) 45) (.word 127#64))))))
+      (.let_ "t" (.sub64
           (.mul64 (.ofBits64 (.or (.and (v# 4) (.word 0xfffffffffffff#64)) (.word 0x3ff0000000000000#64)))
-            (.ofBits64 (.table Data.R (.trunc (.and (.shr (v# 4) 45) (.word 127#64))))))
+            (.ofBits64 (.table "" Data.R (.trunc (.and (.shr (v# 4) 45) (.word 127#64))))))
           (.f64 wOne64))
         cbPolyIR))
   -- wr: [wr, r0, M, i, q, ...]
-  (.let_ (.bits64 (v# 0))
+  (.let_ "wr" (.bits64 (v# 0))
   -- R0: [R0, wr, r0, M, i, q, ...]
-  (.let_ (.shlv (.iadd (.and (v# 0) (.word 0xfffffffffffff#64)) (.word 0x10000000000000#64))
-      (.isub (.shr (v# 0) 52) (.word 1022#64)))
+  (.let_ "R0" (.note (.rem "R0 = r0 * 2^53, an integer.")
+      (.shlv (.iadd (.and (v# 0) (.word 0xfffffffffffff#64)) (.word 0x10000000000000#64))
+      (.isub (.shr (v# 0) 52) (.word 1022#64))))
   -- wq: [wq, R0, wr, r0, M, i, q, ...]
-  (.let_ (.bits64 (.div64 (.f64 0x3fd5555555555555) (.mul64 (v# 2) (v# 2))))
-  (.unpack (.call (ps := [.u64, .u64]) "mul128_mrr" .hot mrrIR (.tcons (v# 1) (.tcons (v# 1) .tnil)))
+  (.let_ "wq" (.note (.rem "\nOne Newton step: D = R0^3 - M*2^107 mod 2^128, qd = (1/3)/r0^2.")
+      (.bits64 (.div64 (.f64 0x3fd5555555555555) (.mul64 (v# 2) (v# 2)))))
+  (.unpack (names := ["hi", "lo"])
+    (.call (ps := [.u64, .u64]) (params := ["M", "R"]) "mul128_mrr" .hot mrrIR
+      (.tcons (v# 1) (.tcons (v# 1) .tnil)))
   -- [lo, hi, wq, R0, wr, r0, M, i, q, ...]
   -- Wk: [Wk, lo, hi, wq, R0, wr, r0, M, i, q, ...]
-  (.let_ (.isub (.word 0#64)
+  (.let_ "Wk" (.note (.rem "Wk ~= (cbrt(M)*2^53 - R0) * 2^30.") <| .isub (.word 0#64)
       (asrvIR
         (.imul (asrIR (.isub (v# 1) (.shl (.and (v# 6) (.word 0x1fffff#64)) 43)) 18)
           (.shr (.iadd (.and (v# 2) (.word 0xfffffffffffff#64)) (.word 0x10000000000000#64)) 23))
         (.isub (.word 1046#64) (.shr (v# 2) 52))))
   -- n: [n, Wk, lo, hi, wq, R0, wr, r0, M, i, q, ...]
-  (.let_ (asrIR (.iadd (v# 0) (.word 0x20000000#64)) 30)
-  -- f: [f, n, Wk, lo, hi, wq, R0, wr, r0, M, i, q, ...]
-  (.let_ (.isub (v# 1) (.shl (v# 0) 30))
-  -- b: [b, f, n, Wk, lo, hi, wq, R0, wr, r0, M, i, q, ...]
-  (.let_ (.iadd (v# 6) (v# 1))
+  (.let_ "n" (.note (.rem "n = Wk rounded to units of 2^30: b = R0 + n is the grid point nearest.")
+      (asrIR (.iadd (v# 0) (.word 0x20000000#64)) 30))
+  -- fr: [fr, n, Wk, lo, hi, wq, R0, wr, r0, M, i, q, ...]
+  (.let_ "fr" (.isub (v# 1) (.shl (v# 0) 30))
+  -- b: [b, fr, n, Wk, lo, hi, wq, R0, wr, r0, M, i, q, ...]
+  (.let_ "b" (.iadd (v# 6) (v# 1))
   -- side: [side, b, f, n, Wk, lo, hi, wq, R0, wr, r0, M, i, q, N, ws, adj, xs, ax, sg, ...]
-  (.let_ (.ite (.ult (.iadd (v# 1) (.word 256#64)) (.word 512#64))
-      (.call (ps := [.u64, .u64]) "cbrt_side" .cold cbSideIR (.tcons (v# 10) (.tcons (v# 0) .tnil)))
+  (.let_ "side"
+    (.note (.rem "Side of cbrt(m) from b: sign of fr, or exactly by cubing when fr is near 0.") <|
+      .ite (.ult (.iadd (v# 1) (.word 256#64)) (.word 512#64))
+      (.call (ps := [.u64, .u64]) (params := ["M", "B"]) "cbrt_side" .cold cbSideIR
+        (.tcons (v# 10) (.tcons (v# 0) .tnil)))
       (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.word 1#64) (.word 0xffffffffffffffff#64)))
   -- Eb: [Eb, side, b, f, n, Wk, lo, hi, wq, R0, wr, r0, M, i, q, N, ws, adj, xs, ax, sg, ...]
-  (.let_ (.isub (v# 13) (.word 77#64))
+  (.let_ "Eb" (.isub (v# 13) (.word 77#64))
   $t)))))))))))))))))))
 
 /-- The kernel, in context `[sg, a, w, x]`; the tail rounds `±(bh + t)·2^(k - 53)` once. -/
 def cbKerIR : Exp [.u64, .u64, .u64, .f64] .f64 := cbKerWith%
-(.add64 (.ofBits64 (.iadd (.iadd (.shl (.isub (v# 0) (.word 1#64)) 52) (.shr (v# 2) 1)) (v# 20)))
+(.note (.rem "\nResult +-(bh + side/2) * 2^(k - 53), bh = b rounded down to even, rounded once.") <|
+  .add64 (.ofBits64 (.iadd (.iadd (.shl (.isub (v# 0) (.word 1#64)) 52) (.shr (v# 2) 1)) (v# 20)))
     (.mul64 (.cvt64 (.iadd (.shl (.and (v# 2) (.word 1#64)) 1) (v# 1)))
       (.ofBits64 (.iadd (.shl (.isub (v# 0) (.word 54#64)) 52) (v# 20)))))
 
 /-- The program, on `x` in context `[w, x]` (`w` its word). -/
 def cbIR : Exp [.f64] .f64 :=
   -- w: [w, x]
-  .let_ (.bits64 (v# 0))
+  .let_ "w" (.note (.rem "cbrt(x), correctly rounded, without FMA.") (.bits64 (v# 0)))
   -- a: [a, w, x]
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  (.let_ "a" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (.isub (v# 0) (.word 1#64)) (.word 0x7fefffffffffffff#64))
     -- sg: [sg, a, w, x]
-    (.let_ (.and (v# 1) (.word 0x8000000000000000#64)) cbKerIR)
-    (.add64 (v# 2) (v# 2))))
+    (.let_ "sg" (.and (v# 1) (.word 0x8000000000000000#64)) cbKerIR)
+    (.note (.rem "\nZero, infinities and NaN: x + x.") (.add64 (v# 2) (v# 2)))))
 
 /-- The program. -/
 def fn : Fn1D := ⟨"mathri_cbrt_cr", cbIR⟩

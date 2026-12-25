@@ -65,21 +65,25 @@ def e2CPF (m : Mode) (W : E2Words) (E : List (Nat × Nat)) (x : Binary32) : Bina
 
 /-- The MathriIR of the program after `ux = bits(x)`, in the context `[ux, x]`. -/
 def e2CPBodyIR (W : E2Words) (E : List (Nat × Nat)) (H : ExHash) : Exp [.u32, .f32] .f32 :=
+  .note (.rem "|x| small: 2^x rounds like 1 + x.") <|
   .ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 wCPNear)))
     (.rnd (.add64 (.f64 wOne64) (.ext (v# 1))))
     (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
-      (.ite (.lt (v# 1) (.f32 wHi32))
+      (.note (.rem "\nFinite x: overflow from wHi up, below -150 the result") <|
+        .note (.rem "is underflow, else listed exceptions before the kernel.") <|
+        .ite (.lt (v# 1) (.f32 wHi32))
         (.ite (.lt (v# 1) (.f32 wM150)) (.rnd (.opq64 (.f64 wCPTiny)))
           (cpExcIR H E (.rnd (e2KerIR W))))
         (.rnd (.opq64 (.f64 wCPBig))))
-      (.ite (.eq (v# 0) (.word 0x7f800000#32))
+      (.note (.rem "\n+inf, -inf and NaN.") <|
+        .ite (.eq (v# 0) (.word 0x7f800000#32))
         (.ofBits (.word 0x7f800000#32))
         (.ite (.eq (v# 0) (.word 0xff800000#32)) (.f32 0)
           (.ofBits (.word 0x7fc00000#32)))))
 
 /-- The MathriIR of the program. -/
 def e2CPIR (W : E2Words) (E : List (Nat × Nat)) (H : ExHash) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0)) (e2CPBodyIR W E H)
+  .let_ "ux" (.bits (v# 0)) (e2CPBodyIR W E H)
 
 /-- The program. -/
 def e2CPFn (W : E2Words) (E : List (Nat × Nat)) (H : ExHash) (name : String) : Fn1 :=

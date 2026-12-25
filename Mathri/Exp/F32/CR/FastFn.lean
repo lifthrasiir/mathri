@@ -43,8 +43,11 @@ def efFastF (m : Mode) (K : Binary32 → Binary64) (slow : Binary32 → Binary32
 /-- The MathriIR: the kernel `ker` behind the fast path's test, else `slow`, both in the context
 `[ux, x]`. -/
 def efFastIR (ker : Exp [.u32, .f32] .f64) (slow : Exp [.u32, .f32] .f32) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-  (.ite (.ult (.isub (.and (v# 0) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 efFastLoW)))
+  .note (.rem "expf(x), correctly rounded in the caller's rounding mode. One unsigned test") <|
+  .note (.rem "sends most |x| (2^-17 and up, below overflow) straight to the kernel.") <|
+  .let_ "ux" (.bits (v# 0))
+  (.note (.rem "Fast path: round the binary64 kernel. Else the full program with all cases.") <|
+    .ite (.ult (.isub (.and (v# 0) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 efFastLoW)))
       (.word (BitVec.ofNat 32 efFastSpanW)))
     (.rnd ker) slow)
 
@@ -69,16 +72,20 @@ theorem efFastFn_runM (m : Mode) {ker : Exp [.u32, .f32] .f64} {K : Binary32 →
 /-- The kernel with the core of FMA, in the context `[ux, x]`: the reduction of `efKerIR`. -/
 def efKerCPFmaIR (E : EfWords) : Exp [.u32, .f32] .f64 :=
   -- xd: [xd, ux, x]
-  .let_ (.ext (v# 1))
+  .note (.rem "\nKernel in binary64: split x/log 2 = k/64 + r.") <|
+  .let_ "xd" (.ext (v# 1))
   -- t: [t, xd, ux, x]
-  (.let_ (.mul64 (v# 0) (.f64 E.wIH))
+  (.let_ "t" (.mul64 (v# 0) (.f64 E.wIH))
   -- s: [s, t, xd, ux, x]
-  (.let_ (.add64 (v# 0) (.f64 wSH))
+  (.note (.rem "Adding 1.5*2^46 rounds t to a multiple k/64 of 1/64; k is in the low bits of s.") <|
+    .let_ "s" (.add64 (v# 0) (.f64 wSH))
   -- r: [r, s, t, xd, ux, x]
-  (.let_ (.add64 (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH)))
+  (.note (.rem "r = (t - k/64) + x*IL, where IH + IL is about 1/log 2.") <|
+    .let_ "r" (.add64 (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH)))
       (.mul64 (v# 2) (.f64 E.wIL)))
   -- sb: [sb, r, s, t, xd, ux, x]
-  (.let_ (.bits64 (v# 1)) (e2CoreCPFmaIR E.W)))))
+  (.note (.rem "e^x = 2^(k/64) * 2^r: table for 2^(k/64), polynomial for 2^r.") <|
+    .let_ "sb" (.bits64 (v# 1)) (e2CoreCPFmaIR E.W)))))
 
 /-- The kernel with the core of FMA in the mode `m`. -/
 def efKerCPFmaM (m : Mode) (E : EfWords) (x : Binary32) : Binary64 :=

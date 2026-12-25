@@ -35,9 +35,11 @@ def atInMF (body : BitVec 32 → Binary32 → Ends32) (x : Binary32) : Ends32 :=
 
 /-- The whole program around the body `body` (in the context `[ux, x]`), as `atInMF`. -/
 def atInMIR (body : Exp [.u32, .f32] (.tup [.f32, .f32])) : Exp [.f32] (.tup [.f32, .f32]) :=
-  .let_ (.bits (v# 0))
+  .note (.rem "atanf_in, bounds of atan(x) rounded down and up: a tiny x gives x and its
+      neighbour toward zero; +-inf the two neighbours of +-pi/2; NaN gives NaN for both.") <|
+  .let_ "ux" (.bits (v# 0))
   (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x39800000#32))
-    (.let_ (.and (v# 0) (.word 0x7fffffff#32)) tinyBelowIR)
+    (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32)) tinyBelowIR)
     (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32)) body
       (.ite (.eq (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
         (.ite (.ult (v# 0) (.word 0x80000000#32)) (endsWIR 0x3fc90fda#32 0x3fc90fdb#32)

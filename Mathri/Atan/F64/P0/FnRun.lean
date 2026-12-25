@@ -38,9 +38,9 @@ private theorem a64AtanKIR_eval (W : A64Words) (a : Binary64) (ρ : Env Γ) :
 
 private theorem a64KLoIR_eval (W : A64Words) (a : Binary64) (ρ : Env Γ) :
     (a64KLoIR fm W).evalP pool (.cons a ρ) = ((a64KLo fm W a).1, (a64KLo fm W a).2, ()) := by
-  change (Exp.unpack _ _).evalP pool (Env.pushT ((a64WLoIR fm _).evalP pool _) _) = _
+  change (Exp.unpack _ _ _).evalP pool (Env.pushT ((a64WLoIR fm _).evalP pool _) _) = _
   rw [a64WLoIR_eval (fm := fm)]
-  change (Exp.unpack _ _).evalP pool (Env.pushT ((a64SqrtIR fm _ _).evalP pool _) _) = _
+  change (Exp.unpack _ _ _).evalP pool (Env.pushT ((a64SqrtIR fm _ _).evalP pool _) _) = _
   rw [a64SqrtIR_eval (fm := fm)]
   change (a64KerIR _ _ _).evalP pool (Env.pushT ((a64DivAIR fm _ _ _).evalP pool _) _) = _
   rw [a64DivAIR_eval (fm := fm), a64KerIR_eval]
@@ -48,9 +48,9 @@ private theorem a64KLoIR_eval (W : A64Words) (a : Binary64) (ρ : Env Γ) :
 
 private theorem a64KHiIR_eval (W : A64Words) (a : Binary64) (ρ : Env Γ) :
     (a64KHiIR fm W).evalP pool (.cons a ρ) = ((a64KHi fm W a).1, (a64KHi fm W a).2, ()) := by
-  change (Exp.unpack _ _).evalP pool (Env.pushT ((a64WHiIR fm _).evalP pool _) _) = _
+  change (Exp.unpack _ _ _).evalP pool (Env.pushT ((a64WHiIR fm _).evalP pool _) _) = _
   rw [a64WHiIR_eval (fm := fm)]
-  change (Exp.unpack _ _).evalP pool (Env.pushT ((a64SqrtIR fm _ _).evalP pool _) _) = _
+  change (Exp.unpack _ _ _).evalP pool (Env.pushT ((a64SqrtIR fm _ _).evalP pool _) _) = _
   rw [a64SqrtIR_eval (fm := fm)]
   change (a64KerIR _ _ _).evalP pool (Env.pushT ((a64DivSIR fm _ _ _).evalP pool _) _) = _
   rw [a64DivSIR_eval (fm := fm), a64KerIR_eval]
@@ -86,7 +86,7 @@ private theorem a64AcosKIR_eval (W : A64Words) (a : Binary64) (ux : BitVec 64) (
 private theorem a64AtanKVIR_eval (W : A64Words) (a : Binary64) (ρ : Env Γ) :
     (a64AtanKVIR fm W).evalP pool (.cons a ρ) = a64AtanK fm W a := by
   unfold a64AtanKVIR a64AtanK
-  rw [a64unpack_eval, a64unpack_eval]
+  rw [a64note_eval, a64unpack_eval, a64unpack_eval]
   by_cases h : (bits64 a).toNat < wOne64 + 1
   · have hc : (Exp.ult (Γ := .f64 :: Γ) (Exp.bits64 (v# 0))
       (Exp.word 0x3ff0000000000001#64)).evalP pool (Env.cons a ρ) = true := decide_eq_true h
@@ -129,7 +129,7 @@ private theorem a64AcosKVIR_eval (W : A64Words) (a : Binary64) (ux : BitVec 64) 
     (a64AcosKVIR fm W).evalP pool (.cons a (.cons ux ρ)) =
       a64AcosK fm W a (!decide (ux.toNat < 2 ^ 63)) := by
   unfold a64AcosKVIR a64AcosK
-  rw [a64unpack_eval]
+  rw [a64note_eval, a64unpack_eval]
   by_cases hs : ux.toNat < 2 ^ 63
   · simp only [hs, decide_true, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
     by_cases h : (bits64 a).toNat < wISq2
@@ -156,7 +156,7 @@ private theorem atan64IRk_evalP (W : A64Words) {K : (Γ : List Ty) → Exp (.f64
     (hK : ∀ (Γ : List Ty) (a : Binary64) (ρ : Env Γ), (K Γ).evalP pool (.cons a ρ) = a64AtanK fm W a)
     (x : Binary64) : (atan64IRk K).evalP pool (.cons x .nil) = atan64F fm W x := by
   unfold atan64IRk atan64F
-  rw [a64let_eval, a64let_eval]
+  rw [a64note_eval, a64let_eval, a64let_eval]
   by_cases h1 : (absW x).toNat < 0x7ff0000000000001
   · iteT h1; rw [ite_eq_left h1]
     by_cases h2 : (absW x).toNat < 0x4350000000000000
@@ -173,7 +173,7 @@ private theorem asin64IRk_evalP (W : A64Words) {K : (Γ : List Ty) → Exp (.f64
     (hK : ∀ (Γ : List Ty) (a : Binary64) (ρ : Env Γ), (K Γ).evalP pool (.cons a ρ) = a64AsinK fm W a)
     (x : Binary64) : (asin64IRk K).evalP pool (.cons x .nil) = asin64F fm W x := by
   unfold asin64IRk asin64F
-  rw [a64let_eval, a64let_eval]
+  rw [a64note_eval, a64let_eval, a64let_eval]
   by_cases h1 : (absW x).toNat < wOne64
   · iteT h1; rw [ite_eq_left h1]
     by_cases h3 : (absW x).toNat < 0x3e50000000000000
@@ -191,7 +191,7 @@ private theorem acos64IRk_evalP (W : A64Words) {K : (Γ : List Ty) → Exp (.f64
       (K Γ).evalP pool (.cons a (.cons ux ρ)) = a64AcosK fm W a (!decide (ux.toNat < 2 ^ 63)))
     (x : Binary64) : (acos64IRk K).evalP pool (.cons x .nil) = acos64F fm W x := by
   unfold acos64IRk acos64F
-  rw [a64let_eval, a64let_eval]
+  rw [a64note_eval, a64let_eval, a64let_eval]
   by_cases h1 : (absW x).toNat < wOne64
   · iteT h1; rw [ite_eq_left h1]
     by_cases h3 : (absW x).toNat < 0x3c80000000000000

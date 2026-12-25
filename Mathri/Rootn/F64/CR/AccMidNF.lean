@@ -68,44 +68,51 @@ def rtMidXNIR (L : L64Words) (Q : DdWords) {t : Ty}
       .f64, .f64, .u64, .u64, .u64, .u64] t) :
     Exp [.u64, .u64, .u64, .u64] t :=
   -- a: [W, n, dw, qw]
-  .let_ (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 0)) (.f64 w1076) (.f64 w1024))
+  .note (.rem "X = log2(x)/n = Xh + Xl in double-double, with its error bound w") <|
+  .note (.rem "Top bit of W: x was subnormal and is scaled by 2^52") <|
+  .let_ "a" (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 0)) (.f64 w1076) (.f64 w1024))
   -- al: [a, W, n, dw, qw]
-  (.let_ (.f64 0)
+  (.let_ "al" (.f64 0)
   -- ah: [al, a, W, n, dw, qw]
-  (.let_ (.ofBits64 (.and (v# 2) (.word 0x7fffffffffffffff#64)))
+  (.let_ "ah" (.ofBits64 (.and (v# 2) (.word 0x7fffffffffffffff#64)))
   -- [ah, al, a, W, n, dw, qw]
-  (.unpack (ddLog2NIR L Q)
+  (.unpack (names := ["Lh0", "Ll0"]) (ddLog2NIR L Q)
   -- Lh: [Ll0, Lh0, ah, al, a, W, n(6), dw, qw]
-  (.let_ (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 6)) (.neg64 (v# 1)) (v# 1))
+  (.note (.rem "log2(x) is negated for n < 0, then divided by |n|")
+  (.let_ "Lh" (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 6)) (.neg64 (v# 1)) (v# 1))
   -- Ll: [Lh, Ll0, Lh0, ah, al, a, W, n(7), dw, qw]
-  (.let_ (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 7)) (.neg64 (v# 1)) (v# 1))
+  (.let_ "Ll" (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 7)) (.neg64 (v# 1)) (v# 1))
   -- nd: [Ll, Lh, Ll0, Lh0, ah, al, a, W, n, dw(9), qw]
-  (.let_ (.ofBits64 (v# 9))
+  (.let_ "nd" (.ofBits64 (v# 9))
   -- qh: [nd, Ll, Lh, …]
-  (.let_ (.div64 (v# 2) (v# 0))
+  (.let_ "qh" (.div64 (v# 2) (v# 0))
   -- rem = (Lh - qh·nd) - dkP(qh, nd, qh·nd): [qh, nd, Ll, Lh, …]
-  (.let_ (.sub64 (.sub64 (v# 3) (.mul64 (v# 0) (v# 1)))
+  (.note (.rem "rem = Lh - qh*nd without FMA: exact difference minus Dekker's product error")
+  (.let_ "rem" (.sub64 (.sub64 (v# 3) (.mul64 (v# 0) (v# 1)))
       (dkPCall (v# 0) (v# 1) (.mul64 (v# 0) (v# 1))))
   -- ql: [rem, qh, nd, Ll, Lh, …]
-  (.let_ (.div64 (.add64 (v# 0) (v# 3)) (v# 2))
+  (.let_ "ql" (.div64 (.add64 (v# 0) (v# 3)) (v# 2))
   -- Xh: [ql, rem, qh, nd, …]
-  (.let_ (.add64 (v# 2) (v# 0))
+  (.let_ "Xh" (.add64 (v# 2) (v# 0))
   -- Xl: [Xh, ql, rem, qh, nd, …]
-  (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (v# 3)))
+  (.let_ "Xl" (.sub64 (v# 1) (.sub64 (v# 0) (v# 3)))
   -- w: [Xl, Xh, ql, rem, qh, nd, …]
-  (.let_ (.add64 (.mul64 (.add64 (.mul64 (absIR (v# 1)) (.f64 w2m98)) (.div64 (.f64 w2m94) (v# 5)))
+  (.note (.rem "w = (|Xh| 2^-98 + 2^-94/|n|) ln2 + 2^-93, error width passed to the rounding")
+  (.let_ "w" (.add64 (.mul64 (.add64 (.mul64 (absIR (v# 1)) (.f64 w2m98)) (.div64 (.f64 w2m94) (v# 5)))
       (.f64 wLn2u)) (.f64 w2m93))
   -- [w, Xl, Xh, …]: then Xl, Xh again on top
-  (.let_ (v# 1)
-  (.let_ (v# 3) k))))))))))))))
+  (.let_ "" (v# 1)
+  (.let_ "" (v# 3) k)))))))))))))))))
 
 /-- **`rtMidWN`** on `[W, n, dw, qw]`. -/
 def rtMidNIR (L : L64Words) (E : E64Words) (Q : DdWords) : Exp [.u64, .u64, .u64, .u64] .u64 :=
+  .note (.rem "Mid path: needs |n| < 2^53; wUnd means the result is still undecided") <|
   .ite (.ult (v# 2) (.word w2p53)) (rtMidXNIR L Q (ddRoundNIR E Q)) (.word wUnd)
 
 /-- **`rtMidInWN`** on `[W, n, dw, qw]`. -/
 def rtMidInNIR (L : L64Words) (E : E64Words) (Q : DdWords) :
     Exp [.u64, .u64, .u64, .u64] .u64 :=
+  .note (.rem "Mid path: needs |n| < 2^53; wUnd means the result is still undecided") <|
   .ite (.ult (v# 2) (.word w2p53)) (rtMidXNIR L Q (ddRoundInNIR E Q)) (.word wUnd)
 
 /-! ## The programs compute the models -/

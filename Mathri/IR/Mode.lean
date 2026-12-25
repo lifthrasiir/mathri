@@ -55,14 +55,14 @@ def Exp.evalM (m : Mode) (pool : Nat → Binary32) {Γ : List Ty} {t : Ty} : Exp
   | .expect c _, ρ => c.evalM m pool ρ
   | .zext a, ρ => (a.evalM m pool ρ : BitVec 32).setWidth 64
   | .trunc a, ρ => (a.evalM m pool ρ : BitVec 64).setWidth 32
-  | .table ws i, ρ => ws.getD ((i.evalM m pool ρ : BitVec 32).toNat % ws.length) 0
+  | .table _ ws i, ρ => ws.getD ((i.evalM m pool ρ : BitVec 32).toNat % ws.length) 0
   | .cvt a, ρ => ExecFloat.Binary.ofModel
       (Formats.BinaryInterchange.ExecDType.convertFromInt Formats.BinaryInterchange.FloatFormat.binary32
         (⟨a.evalM m pool ρ⟩ : FloatLib.Numerics.Representations.FixedInt 64) m)
   | .lt a b, ρ => decide ((a.evalM m pool ρ : Binary32) < b.evalM m pool ρ)
   | .lt64 a b, ρ => decide ((a.evalM m pool ρ : Binary64) < b.evalM m pool ρ)
   | .ite c a b, ρ => if c.evalM m pool ρ then a.evalM m pool ρ else b.evalM m pool ρ
-  | .let_ e body, ρ => body.evalM m pool (.cons (e.evalM m pool ρ) ρ)
+  | .let_ _ e body, ρ => body.evalM m pool (.cons (e.evalM m pool ρ) ρ)
   | .f64 w, _ => (ExecFloat.Binary.ofNatBits w : Binary64)
   | .add64 a b, ρ => ExecFloat.Binary.add (a.evalM m pool ρ : Binary64) (b.evalM m pool ρ) m
   | .sub64 a b, ρ => ExecFloat.Binary.sub (a.evalM m pool ρ : Binary64) (b.evalM m pool ρ) m
@@ -90,14 +90,16 @@ def Exp.evalM (m : Mode) (pool : Nat → Binary32) {Γ : List Ty} {t : Ty} : Exp
   | .flag _ _ e, ρ => e.evalM m pool ρ
   | .tnil, _ => ()
   | .tcons a b, ρ => (a.evalM m pool ρ, b.evalM m pool ρ)
-  | .unpack e body, ρ => body.evalM m pool (Env.pushT (e.evalM m pool ρ) ρ)
-  | .call _ _ body args, ρ => body.evalM m pool (Env.pushT (args.evalM m pool ρ) .nil)
+  | .unpack e body _, ρ => body.evalM m pool (Env.pushT (e.evalM m pool ρ) ρ)
+  | .call _ _ body args _, ρ => body.evalM m pool (Env.pushT (args.evalM m pool ρ) .nil)
+  | .prim p args, ρ => p.sem (args.evalM m pool ρ)
+  | .note _ e, ρ => e.evalM m pool ρ
   | @Exp.fail _ _ t _, _ => t.dflt
 
 -- The linter misses that `rfl` closes the goals `simp_all` leaves.
 set_option linter.unusedTactic false in
 /-- **In round-to-nearest, `evalM` is `evalP`.** -/
-private theorem Exp.evalM_nearest (pool : Nat → Binary32) {Γ : List Ty} {t : Ty} (e : Exp Γ t) (ρ : Env Γ) :
+theorem Exp.evalM_nearest (pool : Nat → Binary32) {Γ : List Ty} {t : Ty} (e : Exp Γ t) (ρ : Env Γ) :
     e.evalM .nearest pool ρ = e.evalP pool ρ := by
   induction e with
   | _ => simp_all [Exp.evalM, Exp.evalP] <;> rfl

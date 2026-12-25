@@ -4,10 +4,11 @@
 #include "../internal.h"
 
 struct mathri_gam64_f2s_x2_r { mv_f64x2 r0; mv_f64x2 r1; };
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_gam64_f2s_x2_r mathri_gam64_f2s_x2(mv_f64x2 p0, mv_f64x2 p1, mv_mx2 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_gam64_f2s_x2_r mathri_gam64_f2s_x2(mv_f64x2 a, mv_f64x2 b, mv_mx2 act) {
   (void)act;
-  const mv_f64x2 v0 = mv_add_f64x2(p0, p1);
-  return (struct mathri_gam64_f2s_x2_r){ v0, mv_sub_f64x2(p1, mv_sub_f64x2(v0, p0)) };
+  // Fast2Sum (|a| >= |b|): s + e = a + b exactly.
+  const mv_f64x2 s = mv_add_f64x2(a, b);
+  return (struct mathri_gam64_f2s_x2_r){ s, mv_sub_f64x2(b, mv_sub_f64x2(s, a)) };
 }
 
 #endif

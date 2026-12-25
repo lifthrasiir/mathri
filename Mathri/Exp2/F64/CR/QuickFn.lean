@@ -1,7 +1,7 @@
 /-
 The correctly rounded binary64 `exp2` in two stages, as a MathriIR program and its Lean model:
 
-    if 2^-54 ≤ |x| < 900                      one comparison of the word; excludes NaN, ±∞
+    if 2^-54 ≤ |x| < 920                      one comparison of the word; excludes NaN, ±∞
       s = x + SH;  r = x - (s - SH)           SH = 1.5·2^43: r = x - n/512 exactly, |r| ≤ 2^-10
       v = bits(s)                             ends in n = 512·k + j
       t  = ofBits(T[2·j] + (v <<< 43))        2^k·RN(2^(j/512)) (`QuickTable`)
@@ -14,7 +14,7 @@ The correctly rounded binary64 `exp2` in two stages, as a MathriIR program and i
     else slow(x)
 
 `slow` is a whole correctly rounded `exp2`, called cold. The test feeds only the branch: `y` is
-returned as it is computed. It fails on about 0.8% of the inputs. Below 900, `d` is far enough from
+returned as it is computed. It fails on about 0.8% of the inputs. Below 920, `d` is far enough from
 the subnormal numbers to raise no underflow.
 -/
 module
@@ -39,8 +39,11 @@ structure QuickWords where
 
 /-- The word of `2^-54`. -/
 def wQuickLo : BitVec 64 := 0x3c90000000000000#64
-/-- The word of `900`. -/
-def wQuickHi : BitVec 64 := 0x408c200000000000#64
+/-- The word of `920`: below, `t·q` has no bit under `2^-1074`, so that no operation of the first stage
+underflows, and with it the exception flags are right. -/
+def wQuickHi : BitVec 64 := 0x408cc00000000000#64
+/-- The word of `1012`, the limit of the fast paths of `pN`, of `in`, and of `cr` without FMA. -/
+def wPnHi : BitVec 64 := 0x408fa00000000000#64
 /-- The word of `1 + 2^-7`, the factor of the rounding test. -/
 def wQuickC : Nat := 0x3ff0200000000000
 
@@ -72,10 +75,10 @@ def quickShellF {α : Type} (lo hi : BitVec 64) (fast slow : Binary64 → α) (x
   else slow x
 
 /-- The whole function. -/
-def quickF (W : QuickWords) (T : List (BitVec 64)) (slow : Binary64 → Binary64) :
+def quickF (W : QuickWords) (T : List (BitVec 64)) (slow rest : Binary64 → Binary64) :
     Binary64 → Binary64 :=
   quickShellF wQuickLo wQuickHi
-    (fun x => quickEndF wQuickC (quickTQ W T x).1 (quickTQ W T x).2 (slow x)) slow
+    (fun x => quickEndF wQuickC (quickTQ W T x).1 (quickTQ W T x).2 (slow x)) rest
 
 /-! ## The program -/
 
@@ -83,9 +86,11 @@ def quickF (W : QuickWords) (T : List (BitVec 64)) (slow : Binary64 → Binary64
 def quickEndIR (C : Nat) {Γ : List Ty} (t : Var (.f64 :: Γ) .f64)
     (slow : Exp (.f64 :: .f64 :: .f64 :: Γ) .f64) : Exp (.f64 :: Γ) .f64 :=
   -- y: [y, q, …]
-  .let_ (.fma64 (.var t) (v# 0) (.var t))
+  .note (.rem "Rounding test: y = RN(t + t*q) and d its error; if y") <|
+  .note (.rem "+ C*d rounds to y, return y, else the second stage.") <|
+  .let_ "y" (.fma64 (.var t) (v# 0) (.var t))
   -- d: [d, y, q, …]
-  (.let_ (.fma64 (.var t.succ) (v# 1) (.sub64 (.var t.succ) (v# 0)))
+  (.let_ "d" (.fma64 (.var t.succ) (v# 1) (.sub64 (.var t.succ) (v# 0)))
     (.ite (.eq (.bits64 (.fma64 (v# 0) (.f64 C) (v# 1))) (.bits64 (v# 1))) (v# 1) slow))
 
 /-- `fast` where the word of `|x|` is in `[lo, hi)`, `slow` elsewhere. -/
@@ -97,40 +102,50 @@ def quickShellIR {τ : Ty} (lo hi : BitVec 64) (fast slow : Exp [.f64] τ) : Exp
 def quickTabIR (T : List (BitVec 64)) {Γ : List Ty} {τ : Ty}
     (k : Exp (.f64 :: .f64 :: .u64 :: .u64 :: Γ) τ) : Exp (.u64 :: Γ) τ :=
   -- i: [i, v, …]
-  .let_ (.shl (.and (v# 0) (.word 511#64)) 1)
+  .note (.rem "t = 2^(k/512) (high word of the table pair, plus the exponent)") <|
+  .note (.rem "and tr its relative tail, k being the low bits of v.") <|
+  .let_ "i" (.shl (.and (v# 0) (.word 511#64)) 1)
   -- t: [t, i, v, …]
-  (.let_ (.ofBits64 (.iadd (.table T (.trunc (v# 0))) (.shl (v# 1) 43)))
+  (.let_ "t" (.ofBits64 (.iadd (.table "" T (.trunc (v# 0))) (.shl (v# 1) 43)))
   -- tr: [tr, t, i, v, …]
-  (.let_ (.ofBits64 (.table T (.trunc (.iadd (v# 1) (.word 1#64))))) k))
+  (.let_ "tr" (.ofBits64 (.table "" T (.trunc (.iadd (v# 1) (.word 1#64))))) k))
 
-/-- The end of the kernel on `[tr, t, i, v, r]`: the polynomial, `q` and the test. -/
-def quickPolyIR (W : QuickWords) (C : Nat) {Γ : List Ty}
-    (slow : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .u64 :: .u64 :: .f64 :: Γ) .f64) :
-    Exp (.f64 :: .f64 :: .u64 :: .u64 :: .f64 :: Γ) .f64 :=
+/-- The end of the kernel on `[tr, t, i, v, r]`: the polynomial and `q`, then `k` on `q` (variable 0)
+and `t` (variable 4). -/
+def quickQIR (W : QuickWords) {Γ : List Ty} {τ : Ty}
+    (k : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .u64 :: .u64 :: .f64 :: Γ) τ) :
+    Exp (.f64 :: .f64 :: .u64 :: .u64 :: .f64 :: Γ) τ :=
   -- r2: [r2, tr, t, i, v, r, …]
-  .let_ (.mul64 (v# 4) (v# 4))
+  .note (.rem "P = (2^r - 1)/r by Estrin with FMA; q = tr + r*P.") <|
+  .let_ "r2" (.mul64 (v# 4) (v# 4))
   -- P: [P, r2, tr, t, i, v, r, …]
-  (.let_ (.fma64 (v# 0) (.fma64 (v# 5) (.f64 W.wC4) (.f64 W.wC3))
+  (.let_ "P" (.fma64 (v# 0) (.fma64 (v# 5) (.f64 W.wC4) (.f64 W.wC3))
       (.fma64 (v# 5) (.f64 W.wC2) (.f64 W.wC1)))
   -- q: [q, P, r2, tr, t, i, v, r, …]
-  (.let_ (.fma64 (v# 6) (v# 0) (v# 2))
-    (quickEndIR C (.succ (.succ (.succ (.succ .zero)))) slow)))
+  (.let_ "q" (.fma64 (v# 6) (v# 0) (v# 2)) k))
+
+/-- The kernel's context: `[q, P, r2, tr, t, i, v, r, s, x]`. -/
+abbrev QuickCtx : List Ty := [.f64, .f64, .f64, .f64, .f64, .u64, .u64, .f64, .f64, .f64]
+
+/-- The kernel on `x`, then `k` on `q` (variable 0) and `t` (variable 4); `x` is variable 9. -/
+def quickKerIR (W : QuickWords) (T : List (BitVec 64)) {τ : Ty} (k : Exp QuickCtx τ) : Exp [.f64] τ :=
+  -- s: [s, x]
+  .let_ "s" (.add64 (v# 0) (.f64 wSH43))
+  -- r: [r, s, x]
+  (.let_ "r" (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH43)))
+  -- v: [v, r, s, x]
+  (.let_ "v" (.bits64 (v# 1)) (quickTabIR T (quickQIR W k))))
 
 /-- The program. -/
-def quickFn (W : QuickWords) (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String) : Fn1D :=
+def quickFn (W : QuickWords) (T : List (BitVec 64)) (slow : Fn1D) (slowName : String) (rest : Fn1D) (name : String) : Fn1D :=
   ⟨name, quickShellIR wQuickLo wQuickHi
-    -- s: [s, x]
-    (.let_ (.add64 (v# 0) (.f64 wSH43))
-    -- r: [r, s, x]
-    (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH43)))
-    -- v: [v, r, s, x]
-    (.let_ (.bits64 (v# 1))
-      (quickTabIR T (quickPolyIR W wQuickC (slow.cold slowName (v# 11)))))))
-    (slow.cold slowName (v# 0))⟩
+    (quickKerIR W T
+      (quickEndIR wQuickC (.succ (.succ (.succ (.succ .zero)))) (slow.cold slowName (v# 11))))
+    rest.body⟩
 
-theorem quickFn_run (W : QuickWords) (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String)
-    (x : Binary64) : (quickFn W T slow slowName name).run x = quickF W T slow.run x := by
-  unfold quickFn quickShellIR quickTabIR quickPolyIR quickEndIR quickF quickShellF Fn1D.cold
+theorem quickFn_run (W : QuickWords) (T : List (BitVec 64)) (slow : Fn1D) (slowName : String) (rest : Fn1D) (name : String)
+    (x : Binary64) : (quickFn W T slow slowName rest name).run x = quickF W T slow.run rest.run x := by
+  unfold quickFn quickShellIR quickKerIR quickTabIR quickQIR quickEndIR quickF quickShellF Fn1D.cold
     Fn1D.run Exp.eval
   simp only [Exp.evalP, Env.get, Env.pushT, List.reverseAux, decide_eq_true_eq]
   rfl

@@ -16,9 +16,13 @@ open Mathri.IR Mathri.IR.Lin FloatLib.Floats
 
 /-- The accurate path of `_in`, from the word `xb` of `x`, after the reduction `red`. -/
 def gAccInG (red : ℕ → Gen (List ℕ)) (D : A64Data) (xb : ℕ) : Gen ℕ := do
-  let Y ← red xb
-  let o ← gSplit Y
-  let R ← gKer D o.1 o.2.1
+  let Y ⇐ Gen.noted "Accurate path of _in on the bits of x: Y = (x + 2048) * 2^128, an integer"
+    (red xb)
+  let o ⇐ Gen.noted "Split Y: the low 122 bits U, the table index i0 = bits 122-127, the"
+    (Gen.noted "exponent ie = Y >> 128"
+      (gSplit Y))
+  let R ⇐ Gen.noted "Kernel: R ~ (2^frac - 1) * 2^128 for the fraction part of Y / 2^128"
+    (gKer D o.1 o.2.1)
   gOutIn R o.2.2
 
 private theorem gAccInG_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {red : ℕ → Gen (List ℕ)} {D : A64Data}
@@ -53,7 +57,7 @@ private theorem gAccInG_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {red : ℕ �
 
 /-- The accurate path of `_in` on the input word `inp 0`. -/
 def gAccInXG (red : ℕ → Gen (List ℕ)) (D : A64Data) : Gen ℕ := do
-  let x ← Gen.emit (.inp 0)
+  let x ⇐ Gen.emit (.inp 0)
   gAccInG red D x
 
 /-- The accurate path of `_in` as MathriIR, on the word on top of the context. -/

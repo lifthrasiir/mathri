@@ -5,7 +5,8 @@ The reduction of the binary64 `asinh` (`Mathri.Asinh.F64.Red`) against `a + √(
 * `sumOne_spec`: `sh + sl = 1 + p` exactly, `sh = RN(1 + p)`;
 * `asinhR_spec`: `r = RN(√sh)` within `q/2^50` of `q = √(1 + a²)`, at least `1` and `a`, and
   `r + rl` within `q/2^99` of `q`;
-* `asinhT_spec`: `th + tl` within `t/2^98` of `t = a + q`, `th ≥ 1`, `|tl| ≤ th/2^48`.
+* `asinhT_spec`: `th + tl` within `t/2^98` of `t = a + q`, `th ≥ 1`, `|tl| ≤ th/2^48`, and
+  even `|tl| ≤ 13/4·2^-53·th` (`asinhT_tl`).
 -/
 module
 
@@ -76,7 +77,8 @@ private theorem asinhR_spec (nf : Bool) {a : Binary64} (fa : Fin64 a) (ha0 : 1 /
     Fin64 (asinhR nf a).1 ∧ Fin64 (asinhR nf a).2 ∧ 1 ≤ val (asinhR nf a).1 ∧ val a ≤ val (asinhR nf a).1 ∧
       |val (asinhR nf a).1 - √(1 + val a ^ 2)| ≤ √(1 + val a ^ 2) / 2 ^ 50 ∧
       |val (asinhR nf a).1 + val (asinhR nf a).2 - √(1 + val a ^ 2)| ≤ √(1 + val a ^ 2) / 2 ^ 99 ∧
-      |val (asinhR nf a).2| ≤ 6 * √(1 + val a ^ 2) / 2 ^ 52 := by
+      |val (asinhR nf a).2| ≤ 6 * √(1 + val a ^ 2) / 2 ^ 52 ∧
+      |val (asinhR nf a).1 - √(1 + val a ^ 2)| ≤ 2005 / 1000 * √(1 + val a ^ 2) / 2 ^ 53 := by
   set A := val a with hAd
   have hA : 0 < A := lt_of_lt_of_le (by norm_num) ha0
   have hu : u = 1 / 2 ^ 53 := by norm_num
@@ -191,7 +193,15 @@ private theorem asinhR_spec (nf : Bool) {a : Binary64} (fa : Fin64 a) (ha0 : 1 /
   obtain ⟨k1, k2⟩ := red_rl hq1 hqS (by linarith only [hsum, hPQ]) (by rw [← hqS] at hs0 ⊢; exact hs0)
     hRq h13 ee en eE2 erl hη
   have kn := red_newton (by linarith only [hq1]) hRq
-  refine ⟨fr, frl, hR1, hRA, hRq, ?_, k2⟩
+  have hs2 : |S1 - q ^ 2| ≤ 2002 / 1000 * q ^ 2 / 2 ^ 53 := by
+    rw [hqS]
+    rw [abs_of_nonneg (sq_nonneg A)] at eP
+    rw [abs_of_nonneg (by linarith only [hP0] : (0 : ℝ) ≤ 1 + P)] at eS1
+    obtain ⟨p1, p2⟩ := abs_le.1 eP
+    obtain ⟨s1, s2⟩ := abs_le.1 eS1
+    rw [abs_le]; constructor <;> linarith only [p1, p2, s1, s2, hη, sq_nonneg A]
+  refine ⟨fr, frl, hR1, hRA, hRq, ?_, k2, red_tight (by linarith only [hq1]) rfl (Real.sqrt_nonneg S1)
+    (Real.sq_sqrt (by linarith only [hS1])) hs2 eR hη⟩
   show |R + val (asinhR nf a).2 - q| ≤ q / 2 ^ 99
   have := abs_add_le (R + (q ^ 2 - R ^ 2) / (2 * R) - q) (val (asinhR nf a).2 - (q ^ 2 - R ^ 2) / (2 * R))
   rw [show R + (q ^ 2 - R ^ 2) / (2 * R) - q + (val (asinhR nf a).2 - (q ^ 2 - R ^ 2) / (2 * R)) =
@@ -206,7 +216,7 @@ theorem asinhT_spec (nf : Bool) {a : Binary64} (fa : Fin64 a) (ha0 : 1 / 2 ^ 26 
       |val (asinhT nf a).2| ≤ val (asinhT nf a).1 / 2 ^ 48 ∧
       |val (asinhT nf a).1 + val (asinhT nf a).2 - (val a + √(1 + val a ^ 2))| ≤
         (val a + √(1 + val a ^ 2)) / 2 ^ 98 := by
-  obtain ⟨fr, frl, hR1, hRA, hRq, hnew, hrl⟩ := asinhR_spec nf fa ha0 ha1
+  obtain ⟨fr, frl, hR1, hRA, hRq, hnew, hrl, -⟩ := asinhR_spec nf fa ha0 ha1
   set A := val a with hAd
   have hA : 0 < A := lt_of_lt_of_le (by norm_num) ha0
   have hu : u = 1 / 2 ^ 53 := by norm_num
@@ -244,5 +254,26 @@ theorem asinhT_spec (nf : Bool) {a : Binary64} (fa : Fin64 a) (ha0 : 1 / 2 ^ 26 
   rw [abs_of_nonneg (by linarith only [hR1, hA] : (0 : ℝ) ≤ R + A)] at eth
   have := (abs_le.1 eth).2
   linarith only [this, r2, hqA, ha1, hη]
+
+/-- **The tail** of `asinhT` is at most `13/4` half units of its head. -/
+theorem asinhT_tl (nf : Bool) {a : Binary64} (fa : Fin64 a) (ha0 : 1 / 2 ^ 26 ≤ val a) (ha1 : val a ≤ 2 ^ 25) :
+    |val (asinhT nf a).2| ≤ 13 / 4 / 2 ^ 53 * val (asinhT nf a).1 := by
+  obtain ⟨fr, frl, hR1, hRA, -, hnew, -, hRt⟩ := asinhR_spec nf fa ha0 ha1
+  obtain ⟨fth, ftl, -⟩ := asinhT_spec nf fa ha0 ha1
+  have hA : 0 ≤ val a := le_trans (by norm_num) ha0
+  have hq1 : 1 ≤ √(1 + val a ^ 2) := Real.one_le_sqrt.2 (by linarith only [sq_nonneg (val a)])
+  have hqA : √(1 + val a ^ 2) ≤ 1 + val a := by
+    rw [Real.sqrt_le_left (by linarith only [hA])]; nlinarith only [hA]
+  have hu : u = 1 / 2 ^ 53 := by norm_num
+  have hR2 := (abs_le.1 hRt).2
+  replace fth : Fin64 ((asinhR nf a).1 + a) := fth
+  have vth := add_val fth
+  obtain ⟨ft0, vt0⟩ := f2s fr fa fth vth hA (Or.inl hRA) (by linarith only [hR2, hqA, ha1])
+    (by linarith only [ha1])
+  have eth := roundAt_err (val (asinhR nf a).1 + val a)
+  rw [← vth, hu] at eth
+  have etl := roundAt_err (val (a - ((asinhR nf a).1 + a - (asinhR nf a).1)) + val (asinhR nf a).2)
+  rw [← add_val ftl, hu] at etl
+  exact red_tl hA (by linarith only [hq1]) hRt hnew vt0 eth etl (by norm_num)
 
 end Mathri.Asinh

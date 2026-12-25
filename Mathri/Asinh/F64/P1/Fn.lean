@@ -61,29 +61,37 @@ def atanhP1F (P : LQ64Words) : Binary64 → Binary64 := atanhS 0x3e5000000000000
 
 /-- The arguments `(off, tl, th)` for `asinh a`, on `[a, …]`. -/
 def asinhArg1IR {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64, .f64]) :=
+  .note (.rem "Arguments (off, tl, th) with asinh(a) ~= log(th + tl) + (1024 - off)*log 2.\nBelow \
+      2^25: th + tl ~= a + sqrt(1 + a^2). Else th = a/2 and off = 1022 (log 2a)") <|
   .ite (.ult (.bits64 (v# 0)) (.word wBig))
     -- [th, tl, a, …]
-    (.unpack (asinhTIR false) (.tcons (.f64 wOff1024) (.tcons (v# 1) (.tcons (v# 0) .tnil))))
+    (.unpack (names := ["tl", "th"]) (asinhTIR false) (.tcons (.f64 wOff1024) (.tcons (v# 1)
+      (.tcons (v# 0) .tnil))))
     (.tcons (.f64 wOff1022) (.tcons (.f64 0) (.tcons (.mul64 (v# 0) (.f64 wHalfP1)) .tnil)))
 
 /-- The arguments `(off, tl, th)` for `acosh x`, on `[x, …]`. -/
 def acoshArg1IR {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64, .f64]) :=
+  .note (.rem "Arguments (off, tl, th) with acosh(x) ~= log(th + tl) + (1024 - off)*log 2.\nBelow \
+      2^25: th + tl ~= x + sqrt(x^2 - 1). Else th = x/2 and off = 1022 (log 2x)") <|
   .ite (.ult (.bits64 (v# 0)) (.word wBig))
     -- [th, tl, x, …]
-    (.unpack (acoshTIR false) (.tcons (.f64 wOff1024) (.tcons (v# 1) (.tcons (v# 0) .tnil))))
+    (.unpack (names := ["tl", "th"]) (acoshTIR false) (.tcons (.f64 wOff1024) (.tcons (v# 1)
+      (.tcons (v# 0) .tnil))))
     (.tcons (.f64 wOff1022) (.tcons (.f64 0) (.tcons (.mul64 (v# 0) (.f64 wHalfP1)) .tnil)))
 
 /-- The kernel of `asinh_p1`, on `[a, …]`. -/
 def asinhK1IR (P : LQ64Words) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
-  .unpack asinhArg1IR (lnP1IR P)
+  .unpack (names := ["off", "tl", "th"]) asinhArg1IR (lnP1IR P)
 
 /-- The kernel of `acosh_p1`, on `[x, …]`. -/
 def acoshK1IR (P : LQ64Words) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
-  .unpack acoshArg1IR (lnP1IR P)
+  .unpack (names := ["off", "tl", "th"]) acoshArg1IR (lnP1IR P)
 
 /-- The kernel of `atanh_p1`, on `[a, …]`. -/
 def atanhK1IR (P : LQ64Words) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
-  .mul64 (.unpack (atanhTIR false) (.let_ (.f64 wOff1024) (.let_ (v# 2) (.let_ (v# 2) (lnP1IR P)))))
+  .note (.rem "atanh(a) ~= log(q + ql)/2 with q + ql ~= (1 + a)/(1 - a)") <|
+  .mul64 (.unpack (names := ["ql", "q"]) (atanhTIR false)
+      (.let_ "off" (.f64 wOff1024) (.let_ "" (v# 2) (.let_ "" (v# 2) (lnP1IR P)))))
     (.f64 wHalfP1)
 
 /-- `asinh_p1`. -/

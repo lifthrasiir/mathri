@@ -184,98 +184,110 @@ variable {Γ : List Ty}
 /-- The cell, in the context `[ax, …]`. -/
 def c64CellIR (W : C64Words) : Exp (.u64 :: Γ) (.tup [.f64, .f64]) :=
   -- i: [i, ax, …]
-  .let_ (.trunc (.isub (.shr (v# 0) 48) (.word 0x3fdc#64))) <|
+  .note (.rem "erfcx(a) = Ph + Pl on the cell of a = |x|: i = (ax >> 48) - 0x3fdc (16 cells a binade\nfrom 7/16), z = a - center, a double-double head and a polynomial tail r.") <|
+  .let_ "i" (.trunc (.isub (.shr (v# 0) 48) (.word 0x3fdc#64))) <|
   -- z: [z, i, ax, …]
-  .let_ (.sub64 (.ofBits64 (v# 1)) (.ofBits64 (.table W.C (v# 0)))) <|
+  .let_ "z" (.sub64 (.ofBits64 (v# 1)) (.ofBits64 (.table "" W.C (v# 0)))) <|
   -- c0h: [c0h, z, i, …]
-  .let_ (.ofBits64 (.table (W.T.getD 0 []) (v# 1))) <|
+  .let_ "c0h" (.ofBits64 (.table "" (W.T.getD 0 []) (v# 1))) <|
   -- c0l: [c0l, c0h, z, i, …]
-  .let_ (.ofBits64 (.table (W.T.getD 1 []) (v# 2))) <|
+  .let_ "c0l" (.ofBits64 (.table "" (W.T.getD 1 []) (v# 2))) <|
   -- c1h: [c1h, c0l, c0h, z, i, …]
-  .let_ (.ofBits64 (.table (W.T.getD 2 []) (v# 3))) <|
+  .let_ "c1h" (.ofBits64 (.table "" (W.T.getD 2 []) (v# 3))) <|
   -- z: [z, c1h, c0l, c0h, z, i, …]
-  .let_ (v# 3) <|
+  .let_ "" (v# 3) <|
   -- r: [r, z, c1h, c0l, c0h, z, i, …]
-  .let_ (.add64 (.ofBits64 (.table (W.T.getD 3 []) (v# 5)))
+  .let_ "r" (.add64 (.ofBits64 (.table "" (W.T.getD 3 []) (v# 5)))
     (.mul64 (v# 0) (hornerTIR (v# 0) (v# 5) (W.T.drop 4))))
   hddIR
 
 /-- The last step of the big path, in the context `[f1, K, L, S, …]`. -/
 def c64BigFinIR (dir : Bool) : Exp (.f64 :: .u64 :: .f64 :: .f64 :: Γ) .f64 :=
-  .mul64 (.mul64 (.let_ (v# 3) (.let_ (v# 3) (e64FinIR dir))) (v# 0)) (.f64 wM600)
+  .mul64 (.mul64 (.let_ "" (v# 3) (.let_ "" (v# 3) (e64FinIR dir))) (v# 0)) (.f64 wM600)
 
 /-- The big path, in the context `[ax, ux, x, …]`. -/
 def c64BigIR (dir : Bool) (W : C64Words) : Exp (.u64 :: .u64 :: .f64 :: Γ) .f64 :=
   -- xh: [xh, ax, ux, x, …]
-  .let_ (NoFma.hiIR (v# 2) 27) <|
+  .note (.rem "erfc(x) = exp(-x^2)*erfcx(x) for 7/16 <= x < 27.25.\nx^2 = Xh + Xl, xh being x with 26 bits, so that Xh = xh*xh is exact.") <|
+  .let_ "xh" (NoFma.hiIR (v# 2) 27) <|
   -- xl: [xl, xh, ax, ux, x, …]
-  .let_ (.sub64 (v# 3) (v# 0)) <|
+  .let_ "xl" (.sub64 (v# 3) (v# 0)) <|
   -- Xh: [Xh, xl, xh, …]
-  .let_ (.mul64 (v# 1) (v# 1)) <|
+  .let_ "Xh" (.mul64 (v# 1) (v# 1)) <|
   -- Xl: [Xl, Xh, xl, xh, …]
-  .let_ (.add64 (.mul64 (.add64 (v# 2) (v# 2)) (v# 1)) (.mul64 (v# 1) (v# 1))) <|
+  .let_ "Xl" (.add64 (.mul64 (.add64 (v# 2) (v# 2)) (v# 1)) (.mul64 (v# 1) (v# 1))) <|
   -- sh: [sh, Xl, Xh, …]
-  .let_ (.add64 (.mul64 (v# 1) (.f64 wInv)) (.f64 wSH)) <|
+  .note (.rem "\nReduction: n ~ 256*x^2/ln 2 is in the low bits of sh, kf = n/512,\nz ~ n*ln 2/256 - x^2 with ln 2 in two parts, w ~ exp(z) - 1.") <|
+  .let_ "sh" (.add64 (.mul64 (v# 1) (.f64 wInv)) (.f64 wSH)) <|
   -- kf: [kf, sh, Xl, Xh, …]
-  .let_ (.sub64 (v# 0) (.f64 wSH)) <|
+  .let_ "kf" (.sub64 (v# 0) (.f64 wSH)) <|
   -- n: [n, kf, sh, Xl, Xh, …]
-  .let_ (.and (.bits64 (v# 1)) (.word 0x7ffffffffffff#64)) <|
+  .let_ "n" (.and (.bits64 (v# 1)) (.word 0x7ffffffffffff#64)) <|
   -- z: [z, n, kf, sh, Xl, Xh, …]
-  .let_ (.sub64 (.add64 (.sub64 (.mul64 (v# 1) (.f64 wL1)) (v# 4)) (.mul64 (v# 1) (.f64 wL2)))
+  .let_ "z" (.sub64 (.add64 (.sub64 (.mul64 (v# 1) (.f64 wL1)) (v# 4)) (.mul64 (v# 1) (.f64 wL2)))
     (v# 3)) <|
   -- w: [w, z, n, …]
-  .let_ (.add64 (v# 0) (.mul64 (.mul64 (v# 0) (v# 0)) (hornerIR (v# 0) expCs))) <|
+  .let_ "w" (.add64 (v# 0) (.mul64 (.mul64 (v# 0) (v# 0)) (hornerIR (v# 0) expCs))) <|
   -- j: [j, w, z, n, …]
-  .let_ (.trunc (.and (v# 2) (.word 255#64))) <|
+  .note (.rem "\nTable: th + tl = 2^(-j/256), j = n mod 256; u ~ (th + tl)*(1 + w) - th.") <|
+  .let_ "j" (.trunc (.and (v# 2) (.word 255#64))) <|
   -- th: [th, j, w, z, n, …], tl: [tl, th, j, w, z, n, …]
-  .let_ (.ofBits64 (.table W.H (v# 0))) <|
-  .let_ (.ofBits64 (.table W.L (v# 1))) <|
+  .let_ "th" (.ofBits64 (.table "" W.H (v# 0))) <|
+  .let_ "tl" (.ofBits64 (.table "" W.L (v# 1))) <|
   -- u: [u, tl, th, j, w, z, n, kf, sh, Xl, Xh, xl, xh, ax, ux, x, …]
-  .let_ (.add64 (.mul64 (v# 1) (v# 3)) (.mul64 (v# 0) (.add64 (.f64 wOne64) (v# 3)))) <|
+  .let_ "u" (.add64 (.mul64 (v# 1) (v# 3)) (.mul64 (v# 0) (.add64 (.f64 wOne64) (v# 3)))) <|
   -- [Pl, Ph, u, tl, th, j, w, z, n, …]
-  .unpack (.let_ (v# 13) (c64CellIR W)) <|
+  .unpack (names := ["Ph", "Pl"]) (.let_ "" (v# 13) (c64CellIR W)) <|
   -- P1: [P1, Pl, Ph, u, tl, th, …]
-  .let_ (NoFma.hiIR (v# 1) 26) <|
+  .note (.rem "\n(th + u)*(Ph + Pl) as S + L, with P1 the upper half of Ph.") <|
+  .let_ "P1" (NoFma.hiIR (v# 1) 26) <|
   -- A: [A, P1, Pl, Ph, u, tl, th, …]
-  .let_ (.mul64 (v# 5) (v# 0)) <|
+  .let_ "A" (.mul64 (v# 5) (v# 0)) <|
   -- B: [B, A, P1, Pl, Ph, u, tl, th, …]
-  .let_ (.mul64 (v# 6) (.sub64 (v# 3) (v# 1))) <|
+  .let_ "B" (.mul64 (v# 6) (.sub64 (v# 3) (v# 1))) <|
   -- S: [S, B, A, P1, Pl, Ph, u, tl, th, j, w, z, n, …]
-  .let_ (.add64 (v# 1) (v# 0)) <|
+  .let_ "S" (.add64 (v# 1) (v# 0)) <|
   -- L: [L, S, B, A, P1, Pl, Ph, u, tl, th, j, w, z, n, …]
-  .let_ (.add64 (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
+  .let_ "L" (.add64 (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
     (.add64 (.mul64 (v# 8) (v# 4)) (.mul64 (v# 6) (.add64 (v# 5) (v# 4))))) <|
   -- K: [K, L, S, …]
-  .let_ (.shr (v# 13) 8) <|
+  .note (.rem "\nThe result is 2^-K*(S + L), K = n / 256: scaled by 2^(600-K), then 2^-600 (exact when\nnormal).") <|
+  .let_ "K" (.shr (v# 13) 8) <|
   -- f1: [f1, K, L, S, …]
-  .let_ (.ofBits64 (.shl (.isub (.word 1623#64) (v# 0)) 52)) <|
+  .let_ "scale" (.ofBits64 (.shl (.isub (.word 1623#64) (v# 0)) 52)) <|
   c64BigFinIR dir
 
 /-- `1 - erf x`, in the context `[ax, ux, x, …]`. -/
 def c64SmallIR (dir : Bool) (Wf : E64Words) : Exp (.u64 :: .u64 :: .f64 :: Γ) .f64 :=
   .ite (.ult (v# 0) (.word (BitVec.ofNat 64 Erf.wTiny64)))
     -- p: [p, ax, ux, x, …], H: [H, p, …], L: [L, H, p, …]
-    (.let_ (.mul64 (.f64 wC1H) (v# 2)) <| .let_ (.sub64 (.f64 wOne64) (v# 0)) <|
-      .let_ (.sub64 (.sub64 (.f64 wOne64) (v# 0)) (v# 1)) <| e64FinIR dir)
+    (.note (.rem "1 - erf(x) for |x| < 2^-30: erf(x) ~ p = c1h*x; H + L = 1 - p.") <|
+    (.let_ "p" (.mul64 (.f64 wC1H) (v# 2)) <| .let_ "H" (.sub64 (.f64 wOne64) (v# 0)) <|
+      .let_ "L" (.sub64 (.sub64 (.f64 wOne64) (v# 0)) (v# 1)) <| e64FinIR dir))
     -- [l, s, ax, ux, x, …], H: [H, l, s, …], L: [L, H, l, s, …]
-    (.unpack (e64KerIR Wf) <| .let_ (.sub64 (.f64 wOne64) (v# 1)) <|
-      .let_ (.sub64 (.sub64 (.sub64 (.f64 wOne64) (v# 0)) (v# 2)) (v# 1)) <| e64FinIR dir)
+    (.note (.rem "else erf(x) = s + l from the kernel of erf_p0, and H + L = 1 - s - l") <|
+    (.unpack (names := ["s", "l"]) (e64KerIR Wf) <| .let_ "H" (.sub64 (.f64 wOne64) (v# 1)) <|
+      .let_ "L" (.sub64 (.sub64 (.sub64 (.f64 wOne64) (v# 0)) (v# 2)) (v# 1)) <| e64FinIR dir))
 
 end
 
 /-- The program. -/
 def c64IR (dir : Bool) (Wf : E64Words) (W : C64Words) : Exp [.f64] .f64 :=
   -- [ux, x], then [ax, ux, x]
-  .let_ (.bits64 (v# 0)) <|
-  .let_ (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
+  .note (.rem "erfc(x). ux = bits of x, ax = bits of |x|.") <|
+  .let_ "ux" (.bits64 (v# 0)) <|
+  .let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
   .ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
     (.ite (.ult (v# 1) (.word 0x8000000000000000#64))
       (.ite (.ult (v# 0) (.word (BitVec.ofNat 64 w716))) (c64SmallIR dir Wf)
-        (.ite (.ult (v# 0) (.word (BitVec.ofNat 64 wZero))) (c64BigIR dir W) (.f64 0)))
-      (.ite (.ult (v# 0) (.word (BitVec.ofNat 64 Erf.wBig64))) (c64SmallIR dir Wf) (.f64 wTwo)))
+        (.note (.rem "7/16 <= x < 27.25: the product form; x >= 27.25: +0")
+          (.ite (.ult (v# 0) (.word (BitVec.ofNat 64 wZero))) (c64BigIR dir W) (.f64 0))))
+      (.note (.rem "x < 0: 1 - erf(x) down to -95/16, then 2")
+        (.ite (.ult (v# 0) (.word (BitVec.ofNat 64 Erf.wBig64))) (c64SmallIR dir Wf) (.f64 wTwo))))
+    (.note (.rem "+inf gives +0, -inf gives 2, NaN gives NaN")
     (.ite (.eq (v# 0) (.word 0x7ff0000000000000#64))
       (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.f64 0) (.f64 wTwo))
-      (.ofBits64 (.word 0x7ff8000000000000#64)))
+      (.ofBits64 (.word 0x7ff8000000000000#64))))
 
 /-! ## The programs compute the models -/
 

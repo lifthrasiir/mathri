@@ -21,9 +21,9 @@ set_option exponentiation.threshold 2000
 
 /-- `⌊(R + C)/2^96⌋` as one word, from the 6 limbs of `R`. -/
 def gHi (c : ℕ × ℕ × ℕ) (R : List ℕ) (C : ℕ) : Gen ℕ := do
-  let K ← constLimbs C 6
-  let A ← gAdd c R K
-  let h ← Gen.emit (.shl (A.getD 4 0) 32)
+  let K ⇐ Gen.noted "floor((R + C) / 2^96) for a constant C, as one word." (constLimbs C 6)
+  let A ⇐ gAdd c R K
+  let h ⇐ Gen.emit (.shl (A.getD 4 0) 32)
   Gen.emit (.add (A.getD 3 0) h)
 
 theorem gHi_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {R : List ℕ} {Rv C : ℕ} (hR : Rv < 2 ^ 130)
@@ -48,31 +48,38 @@ theorem gHi_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {R : List ℕ} {Rv 
 
 /-- **The output word**, from the 6 limbs of `R` and the word `ie` of `ie'`. -/
 def gOut32 (c : ℕ × ℕ × ℕ) (R : List ℕ) (ie : ℕ) : Gen ℕ := do
-  let x1 ← gHi c R (2 ^ 128 + 2 ^ 24)
-  let x0 ← gHi c R (2 ^ 128 - 2 ^ 24)
-  let c1922 ← Gen.emit (.const (ow 1922))
-  let t ← gSubW c c1922 ie
-  let c26 ← Gen.emit (.const (ow 26))
-  let lt ← Gen.emit (.ltu t c26)
-  let a ← Gen.emit (.sel lt t c26)
-  let c8 ← Gen.emit (.const (ow 8))
-  let sA ← Gen.emit (.add a c8)
-  let c9 ← Gen.emit (.const (ow 9))
-  let sB ← Gen.emit (.add a c9)
-  let h ← Gen.emit (.shlv c.2.1 sA)
-  let y1 ← Gen.emit (.add x1 h)
-  let P1 ← Gen.emit (.shrv y1 sB)
-  let y0 ← Gen.emit (.add x0 h)
-  let P0 ← Gen.emit (.shrv y0 sB)
-  let d ← Gen.emit (.xor P1 P0)
-  let b ← Gen.emit (.and P1 c.2.1)
-  let Pe ← Gen.emit (.sub P1 b)
-  let P ← Gen.emit (.sel d Pe P1)
-  let E ← gSubW c ie c1922
-  let Es ← Gen.emit (.shl E 23)
-  let wd ← Gen.emit (.add P Es)
-  let cinf ← Gen.emit (.const (ow 0x7f800000))
-  let lt2 ← Gen.emit (.ltu wd cinf)
+  let x1 ⇐ Gen.noted "Output: N = 2^128 + R is the significand, ie the exponent (biased, 2048)."
+    (Gen.noted "Round N both as N + 2^24 and N - 2^24 (kept as their bits above 2^96)."
+    (gHi c R (2 ^ 128 + 2 ^ 24)))
+  let x0 ⇐ gHi c R (2 ^ 128 - 2 ^ 24)
+  let c1922 ⇐ Gen.noted "a = how far the result is below the normal range, 1922 - ie in [0, 26]."
+    (Gen.emit (.const (ow 1922)))
+  let t ⇐ gSubW c c1922 ie
+  let c26 ⇐ Gen.emit (.const (ow 26))
+  let lt ⇐ Gen.emit (.ltu t c26)
+  let a ⇐ Gen.emit (.sel lt t c26)
+  let c8 ⇐ Gen.noted "Round N at bit 105 + a, adding half a unit and shifting."
+    (Gen.emit (.const (ow 8)))
+  let sA ⇐ Gen.emit (.add a c8)
+  let c9 ⇐ Gen.emit (.const (ow 9))
+  let sB ⇐ Gen.emit (.add a c9)
+  let h ⇐ Gen.emit (.shlv c.2.1 sA)
+  let y1 ⇐ Gen.emit (.add x1 h)
+  let P1 ⇐ Gen.emit (.shrv y1 sB)
+  let y0 ⇐ Gen.emit (.add x0 h)
+  let P0 ⇐ Gen.emit (.shrv y0 sB)
+  let d ⇐ Gen.noted "If the two differ, N is taken as an exact midpoint: round to even."
+    (Gen.emit (.xor P1 P0))
+  let b ⇐ Gen.emit (.and P1 c.2.1)
+  let Pe ⇐ Gen.emit (.sub P1 b)
+  let P ⇐ Gen.emit (.sel d Pe P1)
+  let E ⇐ Gen.noted "Add the exponent field (ie - 1922, or 0 if subnormal) above the significand."
+    (gSubW c ie c1922)
+  let Es ⇐ Gen.emit (.shl E 23)
+  let wd ⇐ Gen.emit (.add P Es)
+  let cinf ⇐ Gen.noted "Clamp to the word of infinity on overflow."
+    (Gen.emit (.const (ow 0x7f800000)))
+  let lt2 ⇐ Gen.emit (.ltu wd cinf)
   Gen.emit (.sel lt2 wd cinf)
 
 /-- Two words are equal exactly when their `xor` is zero. -/

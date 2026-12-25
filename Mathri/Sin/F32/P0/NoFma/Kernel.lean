@@ -37,21 +37,24 @@ def nsKM (m : Mode) (P : NFPoly) (t : Binary64) (i : BitVec 32) : Binary64 :=
 /-- The kernel in MathriIR, with the index at variable 0 and `t` at variable 1. -/
 def nsKIR {Γ : List Ty} (P : NFPoly) : Exp (.u32 :: .f64 :: Γ) .f64 :=
   -- [i', i, t]
-  .let_ (.iadd (v# 0) (.word 32#32))
+  .note (.rem "\nsin(pi*(i + t)/128) without FMA: y = j + t with j = (i + 32) mod 64 - 32.") <|
+  .let_ "ip" (.iadd (v# 0) (.word 32#32))
   -- [y, i', i, t]
-  (.let_ (.add64 (.cvt64 (.isub (.zext (.and (v# 0) (.word 63#32))) (.word 32#64))) (v# 2))
+  (.let_ "y" (.add64 (.cvt64 (.isub (.zext (.and (v# 0) (.word 63#32))) (.word 32#64))) (v# 2))
   -- [z, y, i', i, t]
-  (.let_ (.mul64 (v# 0) (v# 0))
+  (.let_ "z" (.mul64 (v# 0) (v# 0))
   -- [z2, z, y, i', i, t]
-  (.let_ (.mul64 (v# 0) (v# 0))
+  (.let_ "z2" (.mul64 (v# 0) (v# 0))
   -- [s, z2, z, y, i', i, t]
-  (.let_ (.mul64 (v# 2) (splitIR (v# 1) (v# 0) P.se P.ses P.so P.sos))
+  (.note (.rem "s and c approximate sin(pi*y/128) and cos(pi*y/128).") <|
+  .let_ "s" (.mul64 (v# 2) (splitIR (v# 1) (v# 0) P.se P.ses P.so P.sos))
   -- [c, s, z2, z, y, i', i, t]
-  (.let_ (splitIR (v# 2) (v# 1) P.ce P.ces P.co P.cos)
+  (.let_ "c" (splitIR (v# 2) (v# 1) P.ce P.ces P.co P.cos)
   -- [mask, c, s, z2, z, y, i', i, t]
-  (.let_ (.isub (.word 0#64) (.zext (.and (.shr (v# 5) 6) (.word 1#32))))
+  (.note (.rem "Quadrant on the words: bit 6 of ip picks c, bit 7 flips the sign.") <|
+  .let_ "mask" (.isub (.word 0#64) (.zext (.and (.shr (v# 5) 6) (.word 1#32))))
   -- [sign, mask, c, s, …]
-  (.let_ (.shl (.zext (.and (.shr (v# 6) 7) (.word 1#32))) 63)
+  (.let_ "sign" (.shl (.zext (.and (.shr (v# 6) 7) (.word 1#32))) 63)
     (.ofBits64 (.xor (.xor (.bits64 (v# 3))
       (.and (.xor (.bits64 (v# 3)) (.bits64 (v# 2))) (v# 1))) (v# 0))))))))))
 
@@ -62,7 +65,7 @@ theorem nsKIR_evalM {Γ : List Ty} (m : Mode) (pool : Nat → Binary32) (P : NFP
 
 /-- The kernel at the index `i + 64`: `≈ sin(x + π/2) = cos x`. -/
 def ncKIR {Γ : List Ty} (P : NFPoly) : Exp (.u32 :: .f64 :: Γ) .f64 :=
-  .let_ (v# 1) (.let_ (.iadd (v# 1) (.word 64#32)) (nsKIR P))
+  .let_ "" (v# 1) (.let_ "i" (.iadd (v# 1) (.word 64#32)) (nsKIR P))
 
 theorem ncKIR_evalM {Γ : List Ty} (m : Mode) (pool : Nat → Binary32) (P : NFPoly) (i : BitVec 32)
     (t : Binary64) (ρ : Env Γ) :

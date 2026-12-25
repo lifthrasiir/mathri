@@ -88,9 +88,10 @@ end
 /-- `cpSFM`, with `r` in `v# 0`. -/
 def cpSFIR {Γ : List Ty} (W : CPWords) : Exp (.f64 :: Γ) .f64 :=
   -- r2: [r2, r, …]
-  .let_ (.mul64 (v# 0) (v# 0))
+  .note (.rem "s = r + r^2*P(r) ~ log(1 + r), P of degree 5 by Estrin's scheme with FMA") <|
+  .let_ "r2" (.mul64 (v# 0) (v# 0))
   -- r4: [r4, r2, r, …]
-  (.let_ (.mul64 (v# 0) (v# 0))
+  (.let_ "r4" (.mul64 (v# 0) (v# 0))
   (.fma64 (v# 1)
     (.fma64 (v# 0) (.fma64 (v# 2) (.f64 W.wC7) (.f64 W.wC6))
       (.fma64 (v# 1) (.fma64 (v# 2) (.f64 W.wC5) (.f64 W.wC4)) (.fma64 (v# 2) (.f64 W.wC3) (.f64 W.wC2))))
@@ -99,52 +100,77 @@ def cpSFIR {Γ : List Ty} (W : CPWords) : Exp (.f64 :: Γ) .f64 :=
 /-- `cpLogFM`, with `u` in `v# 0`. -/
 def cpLogFIR {Γ : List Ty} (W : CPWords) : Exp (.f64 :: Γ) .f64 :=
   -- vb: [vb, u, …]
-  .let_ (.bits64 (.add64 (.f64 wOne64) (v# 0)))
+  .note (.rem "\nL(u) ~ log(1 + u), table of 128 entries with t_j = 1 + j/128. vb = bits of v =") <|
+  .note (.rem "1 + u: its exponent is k, its next 7 bits are j.") <|
+  .let_ "vb" (.bits64 (.add64 (.f64 wOne64) (v# 0)))
   -- r: [r, vb, u, …]
-  (.let_ (.mul64 (.mul64 (.sub64 (v# 1) (.sub64 (.ofBits64 (.and (v# 0) (.word wMaskT)))
+  (.note (.rem "r = ((u - (T - 1))*2^-k)*IT[j], IT[j] ~ 1/t_j, where T = 2^k*t_j is v with its") <|
+  .note (.rem "low 45 bits cleared") <|
+  .let_ "r" (.mul64 (.mul64 (.sub64 (v# 1) (.sub64 (.ofBits64 (.and (v# 0) (.word wMaskT)))
       (.f64 wOne64))) (.ofBits64 (.shl (.isub (.word 2046#64) (.shr (v# 0) 52)) 52)))
-    (.ofBits64 (.table W.IT (.and (.trunc (.shr (v# 0) 45)) (.word 127#32)))))
+    (.ofBits64 (.table "" W.IT (.and (.trunc (.shr (v# 0) 45)) (.word 127#32)))))
   -- kd: [kd, r, vb, u, …]
-  (.let_ (.sub64 (.cvt64 (.shr (v# 1) 52)) (.f64 w1023))
+  (.note (.rem "log(1 + u) = k*log 2 + log t_j + log(1 + r) with log 2 = L2H + L2L and log t_j") <|
+  .note (.rem "= LH[j] + LL[j]; the high parts are added last") <|
+  .let_ "kd" (.sub64 (.cvt64 (.shr (v# 1) 52)) (.f64 w1023))
   (.add64 (.fma64 (v# 0) (.f64 W.wL2H)
-      (.ofBits64 (.table W.LH (.and (.trunc (.shr (v# 2) 45)) (.word 127#32)))))
+      (.ofBits64 (.table "" W.LH (.and (.trunc (.shr (v# 2) 45)) (.word 127#32)))))
     (.add64 (.fma64 (v# 0) (.f64 W.wL2L)
-        (.ofBits64 (.table W.LL (.and (.trunc (.shr (v# 2) 45)) (.word 127#32)))))
-      (.let_ (v# 1) (cpSFIR W))))))
+        (.ofBits64 (.table "" W.LL (.and (.trunc (.shr (v# 2) 45)) (.word 127#32)))))
+      (.let_ "" (v# 1) (cpSFIR W))))))
 
 /-- The kernel `L(arg(|x|))` with FMA, with `ax` in `v# 0`. -/
 def cpKerFIR {Γ : List Ty} (W : CPWords) (arg : Exp (.f64 :: .u32 :: Γ) .f64) :
     Exp (.u32 :: Γ) .f64 :=
-  .let_ cpAbsIR (.let_ arg (cpLogFIR W))
+  .let_ "a" cpAbsIR (.let_ "u" arg (cpLogFIR W))
 
 /-- The MathriIR of `asinhf` with FMA. -/
 def cpAsinhFIR (W : CPWords) (E : List (Nat × Nat)) (H : ExHash) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  .note (.rem "asinhf, correctly rounded in every rounding mode, with FMA in the logarithm. For") <|
+  .note (.rem "a = |x| >= 2^-12: y = L(u) in binary64, u = a + a^2/(1 + sqrt(1 + a^2)), L(u) ~") <|
+  .note (.rem "log(1 + u), and the result is y with the sign of x, rounded once.") <|
+  .let_ "ux" (.bits (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
   (.ite (.ult (v# 0) (.word (BitVec.ofNat 32 wCPLo)))
-    (.rnd (.mul64 (.ext (v# 2)) (.f64 wTinyAs)))
+    (.note (.rem "\n|x| < 2^-12: rnd(x*(1 - 2^-26)), exact in binary64, rounds like arsinh x") <|
+    .rnd (.mul64 (.ext (v# 2)) (.f64 wTinyAs)))
     (.ite (.ult (v# 0) (.word 0x7f800000#32))
-      (cpExcSIR H E (cpSignIR (cpKerFIR W cpArgAsIR)))
+      (.note (.rem "\nfinite x: the kernel, then the exceptions, the sign and the one rounding") <|
+      cpExcSIR H E (cpSignIR (cpKerFIR W cpArgAsIR)))
       (.add (v# 2) (v# 2)))))
 
 /-- The MathriIR of `atanhf` with FMA. -/
 def cpAtanhFIR (W : CPWords) (E : List (Nat × Nat)) (H : ExHash) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  .note (.rem "atanhf, correctly rounded in every rounding mode, with FMA in the logarithm. For") <|
+  .note (.rem "2^-12 <= |x| < 1: with a = |x|, y = L(2a/(1 - a))/2 in binary64, L(u) ~ log(1 +") <|
+  .note (.rem "u), and the result is y with the sign of x, rounded once.") <|
+  .let_ "ux" (.bits (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
   (.ite (.ult (v# 0) (.word (BitVec.ofNat 32 wCPLo)))
-    (.rnd (.mul64 (.ext (v# 2)) (.f64 wTinyAt)))
+    (.note (.rem "\n|x| < 2^-12: rnd(x*(1 + 2^-26)), exact in binary64, rounds like artanh x") <|
+    .rnd (.mul64 (.ext (v# 2)) (.f64 wTinyAt)))
     (.ite (.ult (v# 0) (.word 0x3f800000#32))
-      (cpExcSIR H E (cpSignIR (.mul64 (cpKerFIR W cpArgAtIR) (.f64 wHalf64))))
-      (.ite (.eq (v# 0) (.word 0x3f800000#32)) (.div (v# 2) (.f32 0))
+      (.note (.rem "\n|x| < 1: the kernel, halved, then the exceptions, the sign and the one") <|
+      .note (.rem "rounding") <|
+      cpExcSIR H E (cpSignIR (.mul64 (cpKerFIR W cpArgAtIR) (.f64 wHalf64))))
+      (.note (.rem "\n|x| = 1: x/0 gives the infinity and raises divide-by-zero; |x| > 1 or") <|
+      .note (.rem "NaN: quiet NaN, raising invalid unless x is a NaN") <|
+      .ite (.eq (v# 0) (.word 0x3f800000#32)) (.div (v# 2) (.f32 0))
         (.flag .invalid (v# 2) (.ofBits (.word 0x7fc00000#32)))))))
 
 /-- The MathriIR of `acoshf` with FMA. -/
 def cpAcoshFIR (W : CPWords) (E : List (Nat × Nat)) (H : ExHash) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-  (.let_ (v# 0)
+  .note (.rem "acoshf, correctly rounded in every rounding mode, with FMA in the logarithm. For") <|
+  .note (.rem "1 < x < inf: with t = x - 1, y = L(t + sqrt(t(t + 2))) in binary64, L(u) ~ log(1") <|
+  .note (.rem "+ u), rounded once. The domain is positive, so the word of x serves as ax and") <|
+  .note (.rem "ux.") <|
+  .let_ "ux" (.bits (v# 0))
+  (.let_ "" (v# 0)
   (.ite (.ult (.isub (v# 0) (.word 0x3f800001#32)) (.word 0x3fffffff#32))
     (cpExcSIR H E (.rnd (cpKerFIR W cpArgAcIR)))
-    (.ite (.eq (v# 0) (.word 0x3f800000#32)) (.f32 0)
+    (.note (.rem "\nx = 1 gives +0; x = +inf gives +inf; x < 1 or NaN: quiet NaN, raising") <|
+    .note (.rem "invalid unless x is a NaN") <|
+    .ite (.eq (v# 0) (.word 0x3f800000#32)) (.f32 0)
       (.ite (.eq (v# 0) (.word 0x7f800000#32)) (.ofBits (.word 0x7f800000#32))
         (.flag .invalid (v# 2) (.ofBits (.word 0x7fc00000#32)))))))
 

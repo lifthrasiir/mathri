@@ -30,9 +30,9 @@ namespace WE
 def RefsLt (m : ℕ) : WE → Prop
   | .ref i => i < m
   | .inp _ | .const _ => True
-  | .add a b | .sub a b | .mul a b | .and a b | .or a b | .xor a b | .shlv a b | .shrv a b
-  | .ltu a b => a.RefsLt m ∧ b.RefsLt m
-  | .shl a _ | .shr a _ | .tab _ a => a.RefsLt m
+  | .add a b | .sub a b | .mul a b | .mulhi a b | .and a b | .or a b | .xor a b | .shlv a b
+  | .shrv a b | .ltu a b => a.RefsLt m ∧ b.RefsLt m
+  | .shl a _ | .shr a _ | .tab _ _ a => a.RefsLt m
   | .sel c a b => c.RefsLt m ∧ a.RefsLt m ∧ b.RefsLt m
 
 private theorem RefsLt.mono {m m' : ℕ} (hm : m ≤ m') {e : WE} (h : e.RefsLt m) : e.RefsLt m' := by
@@ -40,7 +40,7 @@ private theorem RefsLt.mono {m m' : ℕ} (hm : m ≤ m') {e : WE} (h : e.RefsLt 
   | ref _ => exact Nat.lt_of_lt_of_le h hm
   | inp _ | const _ => trivial
   | sel _ _ _ ihc iha ihb => exact ⟨ihc h.1, iha h.2.1, ihb h.2.2⟩
-  | shl _ _ ih | shr _ _ ih | tab _ _ ih => exact ih h
+  | shl _ _ ih | shr _ _ ih | tab _ _ _ ih => exact ih h
   | _ _ _ iha ihb => exact ⟨iha h.1, ihb h.2⟩
 
 /-- Words appended after the ones an expression reads do not change it. -/
@@ -48,12 +48,13 @@ private theorem sem_append (ρ₀ : Env Γ₀) {bs : List (BitVec 64)} (ws : Lis
     ∀ {e : WE}, e.RefsLt bs.length → e.sem ρ₀ (bs ++ ws) = e.sem ρ₀ bs
   | .ref _, h => List.getD_append _ _ _ _ h
   | .inp _, _ | .const _, _ => rfl
-  | .add a b, h | .sub a b, h | .mul a b, h | .and a b, h | .or a b, h | .xor a b, h
+  | .add a b, h | .sub a b, h | .mul a b, h | .mulhi a b, h | .and a b, h | .or a b, h
+  | .xor a b, h
   | .shlv a b, h | .shrv a b, h => by
       simp only [sem, sem_append ρ₀ ws h.1, sem_append ρ₀ ws h.2]
   | .ltu a b, h => by simp only [sem, sem_append ρ₀ ws h.1, sem_append ρ₀ ws h.2]
   | .shl a _, h | .shr a _, h => by simp only [sem, sem_append ρ₀ ws (e := a) h]
-  | .tab _ a, h => by simp only [sem, sem_append ρ₀ ws (e := a) h]
+  | .tab _ _ a, h => by simp only [sem, sem_append ρ₀ ws (e := a) h]
   | .sel c a b, h => by
       simp only [sem, sem_append ρ₀ ws h.1, sem_append ρ₀ ws h.2.1, sem_append ρ₀ ws h.2.2]
 
@@ -65,6 +66,7 @@ def subst (σ : ℕ → WE) : WE → WE
   | .add a b => .add (a.subst σ) (b.subst σ)
   | .sub a b => .sub (a.subst σ) (b.subst σ)
   | .mul a b => .mul (a.subst σ) (b.subst σ)
+  | .mulhi a b => .mulhi (a.subst σ) (b.subst σ)
   | .and a b => .and (a.subst σ) (b.subst σ)
   | .or a b => .or (a.subst σ) (b.subst σ)
   | .xor a b => .xor (a.subst σ) (b.subst σ)
@@ -74,23 +76,23 @@ def subst (σ : ℕ → WE) : WE → WE
   | .shrv a b => .shrv (a.subst σ) (b.subst σ)
   | .ltu a b => .ltu (a.subst σ) (b.subst σ)
   | .sel c a b => .sel (c.subst σ) (a.subst σ) (b.subst σ)
-  | .tab ws i => .tab ws (i.subst σ)
+  | .tab nm ws i => .tab nm ws (i.subst σ)
 
 private theorem subst_refsLt {σ : ℕ → WE} {m : ℕ} (hσ : ∀ i, (σ i).RefsLt m) : ∀ e : WE, (e.subst σ).RefsLt m
   | .ref i => hσ i
   | .inp _ | .const _ => trivial
-  | .add a b | .sub a b | .mul a b | .and a b | .or a b | .xor a b | .shlv a b | .shrv a b
-  | .ltu a b => ⟨subst_refsLt hσ a, subst_refsLt hσ b⟩
-  | .shl a _ | .shr a _ | .tab _ a => subst_refsLt hσ a
+  | .add a b | .sub a b | .mul a b | .mulhi a b | .and a b | .or a b | .xor a b | .shlv a b
+  | .shrv a b | .ltu a b => ⟨subst_refsLt hσ a, subst_refsLt hσ b⟩
+  | .shl a _ | .shr a _ | .tab _ _ a => subst_refsLt hσ a
   | .sel c a b => ⟨subst_refsLt hσ c, subst_refsLt hσ a, subst_refsLt hσ b⟩
 
 private theorem subst_sem {ρ₀ : Env Γ₀} {σ : ℕ → WE} {bs vs : List (BitVec 64)}
     (hσ : ∀ i, (σ i).sem ρ₀ bs = vs.getD i 0) : ∀ e : WE, (e.subst σ).sem ρ₀ bs = e.sem ρ₀ vs
   | .ref i => hσ i
   | .inp _ | .const _ => rfl
-  | .add a b | .sub a b | .mul a b | .and a b | .or a b | .xor a b | .shlv a b | .shrv a b
-  | .ltu a b => by simp only [subst, sem, subst_sem hσ a, subst_sem hσ b]
-  | .shl a _ | .shr a _ | .tab _ a => by simp only [subst, sem, subst_sem hσ a]
+  | .add a b | .sub a b | .mul a b | .mulhi a b | .and a b | .or a b | .xor a b | .shlv a b
+  | .shrv a b | .ltu a b => by simp only [subst, sem, subst_sem hσ a, subst_sem hσ b]
+  | .shl a _ | .shr a _ | .tab _ _ a => by simp only [subst, sem, subst_sem hσ a]
   | .sel c a b => by simp only [subst, sem, subst_sem hσ c, subst_sem hσ a, subst_sem hσ b]
 
 /-- Leaves cost nothing to repeat: constants, inputs and bound words. -/
@@ -101,18 +103,18 @@ def leaf : WE → Bool
 /-- The number of nodes. -/
 def size : WE → ℕ
   | .ref _ | .inp _ | .const _ => 1
-  | .add a b | .sub a b | .mul a b | .and a b | .or a b | .xor a b | .shlv a b | .shrv a b
-  | .ltu a b => a.size + b.size + 1
-  | .shl a _ | .shr a _ | .tab _ a => a.size + 1
+  | .add a b | .sub a b | .mul a b | .mulhi a b | .and a b | .or a b | .xor a b | .shlv a b
+  | .shrv a b | .ltu a b => a.size + b.size + 1
+  | .shl a _ | .shr a _ | .tab _ _ a => a.size + 1
   | .sel c a b => c.size + a.size + b.size + 1
 
 /-- The word references, with repetitions. -/
 def refs : WE → List ℕ
   | .ref i => [i]
   | .inp _ | .const _ => []
-  | .add a b | .sub a b | .mul a b | .and a b | .or a b | .xor a b | .shlv a b | .shrv a b
-  | .ltu a b => a.refs ++ b.refs
-  | .shl a _ | .shr a _ | .tab _ a => a.refs
+  | .add a b | .sub a b | .mul a b | .mulhi a b | .and a b | .or a b | .xor a b | .shlv a b
+  | .shrv a b | .ltu a b => a.refs ++ b.refs
+  | .shl a _ | .shr a _ | .tab _ _ a => a.refs
   | .sel c a b => c.refs ++ a.refs ++ b.refs
 
 /-! ### Simplification
@@ -152,6 +154,14 @@ def mulS (a b : WE) : WE :=
   | some x, none => if x = 0 then a else if x = 1 then b else .mul a b
   | none, some y => if y = 0 then b else if y = 1 then a else .mul a b
   | none, none => .mul a b
+
+/-- The high word of `a * b`. -/
+def mulhiS (a b : WE) : WE :=
+  match a.isC, b.isC with
+  | some x, some y => .const (BitVec.ofNat 64 (x.toNat * y.toNat / 2 ^ 64))
+  | some x, none => if x = 0 then a else .mulhi a b
+  | none, some y => if y = 0 then b else .mulhi a b
+  | none, none => .mulhi a b
 
 /-- `a & b`. -/
 def andS (a b : WE) : WE :=
@@ -212,10 +222,10 @@ def selS (c a b : WE) : WE :=
   | none => .sel c a b
 
 /-- `ws[i]`. -/
-def tabS (ws : List (BitVec 64)) (i : WE) : WE :=
+def tabS (nm : String) (ws : List (BitVec 64)) (i : WE) : WE :=
   match i.isC with
   | some x => .const (ws.getD ((x.setWidth 32).toNat % ws.length) 0)
-  | none => .tab ws i
+  | none => .tab nm ws i
 
 /-- The expression simplified, bottom up. -/
 def norm : WE → WE
@@ -225,6 +235,7 @@ def norm : WE → WE
   | .add a b => addS a.norm b.norm
   | .sub a b => subS a.norm b.norm
   | .mul a b => mulS a.norm b.norm
+  | .mulhi a b => mulhiS a.norm b.norm
   | .and a b => andS a.norm b.norm
   | .or a b => orS a.norm b.norm
   | .xor a b => xorS a.norm b.norm
@@ -234,7 +245,7 @@ def norm : WE → WE
   | .shrv a b => shrvS a.norm b.norm
   | .ltu a b => ltuS a.norm b.norm
   | .sel c a b => selS c.norm a.norm b.norm
-  | .tab ws i => tabS ws i.norm
+  | .tab nm ws i => tabS nm ws i.norm
 
 section NormSem
 
@@ -250,6 +261,8 @@ private theorem subS_sem (a b : WE) : (subS a b).sem ρ₀ vs = a.sem ρ₀ vs -
   unfold subS; norm_cases
 private theorem mulS_sem (a b : WE) : (mulS a b).sem ρ₀ vs = a.sem ρ₀ vs * b.sem ρ₀ vs := by
   unfold mulS; norm_cases
+private theorem mulhiS_sem (a b : WE) : (mulhiS a b).sem ρ₀ vs = (WE.mulhi a b).sem ρ₀ vs := by
+  unfold mulhiS; norm_cases
 private theorem andS_sem (a b : WE) : (andS a b).sem ρ₀ vs = a.sem ρ₀ vs &&& b.sem ρ₀ vs := by
   unfold andS; norm_cases
 private theorem orS_sem (a b : WE) : (orS a b).sem ρ₀ vs = a.sem ρ₀ vs ||| b.sem ρ₀ vs := by
@@ -268,7 +281,8 @@ private theorem ltuS_sem (a b : WE) : (ltuS a b).sem ρ₀ vs = (WE.ltu a b).sem
   unfold ltuS; norm_cases
 private theorem selS_sem (c a b : WE) : (selS c a b).sem ρ₀ vs = (WE.sel c a b).sem ρ₀ vs := by
   unfold selS; norm_cases
-private theorem tabS_sem (ws : List (BitVec 64)) (i : WE) : (tabS ws i).sem ρ₀ vs = (WE.tab ws i).sem ρ₀ vs := by
+private theorem tabS_sem (nm : String) (ws : List (BitVec 64)) (i : WE) :
+    (tabS nm ws i).sem ρ₀ vs = (WE.tab nm ws i).sem ρ₀ vs := by
   unfold tabS; norm_cases
 
 private theorem norm_sem : ∀ e : WE, e.norm.sem ρ₀ vs = e.sem ρ₀ vs
@@ -276,6 +290,7 @@ private theorem norm_sem : ∀ e : WE, e.norm.sem ρ₀ vs = e.sem ρ₀ vs
   | .add a b => by rw [norm, addS_sem, norm_sem a, norm_sem b]; rfl
   | .sub a b => by rw [norm, subS_sem, norm_sem a, norm_sem b]; rfl
   | .mul a b => by rw [norm, mulS_sem, norm_sem a, norm_sem b]; rfl
+  | .mulhi a b => by rw [norm, mulhiS_sem]; simp only [sem, norm_sem a, norm_sem b]
   | .and a b => by rw [norm, andS_sem, norm_sem a, norm_sem b]; rfl
   | .or a b => by rw [norm, orS_sem, norm_sem a, norm_sem b]; rfl
   | .xor a b => by rw [norm, xorS_sem, norm_sem a, norm_sem b]; rfl
@@ -285,7 +300,7 @@ private theorem norm_sem : ∀ e : WE, e.norm.sem ρ₀ vs = e.sem ρ₀ vs
   | .shrv a b => by rw [norm, shrvS_sem]; simp only [sem, norm_sem a, norm_sem b]
   | .ltu a b => by rw [norm, ltuS_sem]; simp only [sem, norm_sem a, norm_sem b]
   | .sel c a b => by rw [norm, selS_sem]; simp only [sem, norm_sem c, norm_sem a, norm_sem b]
-  | .tab ws i => by rw [norm, tabS_sem]; simp only [sem, norm_sem i]
+  | .tab _ ws i => by rw [norm, tabS_sem]; simp only [sem, norm_sem i]
 
 end NormSem
 
@@ -301,6 +316,8 @@ private theorem norm_refsLt {m : ℕ} : ∀ {e : WE}, e.RefsLt m → e.norm.Refs
       have := norm_refsLt (e := a) h.1; have := norm_refsLt (e := b) h.2; rw [norm]; unfold subS; refs_cases
   | .mul a b, h => by
       have := norm_refsLt (e := a) h.1; have := norm_refsLt (e := b) h.2; rw [norm]; unfold mulS; refs_cases
+  | .mulhi a b, h => by
+      have := norm_refsLt (e := a) h.1; have := norm_refsLt (e := b) h.2; rw [norm]; unfold mulhiS; refs_cases
   | .and a b, h => by
       have := norm_refsLt (e := a) h.1; have := norm_refsLt (e := b) h.2; rw [norm]; unfold andS; refs_cases
   | .or a b, h => by
@@ -317,7 +334,7 @@ private theorem norm_refsLt {m : ℕ} : ∀ {e : WE}, e.RefsLt m → e.norm.Refs
       unfold shrvS shrS; refs_cases
   | .shl a _, h => by have := norm_refsLt (e := a) h; rw [norm]; unfold shlS; refs_cases
   | .shr a _, h => by have := norm_refsLt (e := a) h; rw [norm]; unfold shrS; refs_cases
-  | .tab _ i, h => by have := norm_refsLt (e := i) h; rw [norm]; unfold tabS; refs_cases
+  | .tab _ _ i, h => by have := norm_refsLt (e := i) h; rw [norm]; unfold tabS; refs_cases
   | .sel c a b, h => by
       have := norm_refsLt (e := c) h.1; have := norm_refsLt (e := a) h.2.1
       have := norm_refsLt (e := b) h.2.2; rw [norm]; unfold selS; refs_cases
@@ -330,6 +347,7 @@ def Ins.toWE : Ins → WE
   | .add i j => .add (.ref i) (.ref j)
   | .sub i j => .sub (.ref i) (.ref j)
   | .mul i j => .mul (.ref i) (.ref j)
+  | .mulhi i j => .mulhi (.ref i) (.ref j)
   | .and i j => .and (.ref i) (.ref j)
   | .or i j => .or (.ref i) (.ref j)
   | .xor i j => .xor (.ref i) (.ref j)
@@ -339,7 +357,7 @@ def Ins.toWE : Ins → WE
   | .shrv i j => .shrv (.ref i) (.ref j)
   | .ltu i j => .ltu (.ref i) (.ref j)
   | .sel c i j => .sel (.ref c) (.ref i) (.ref j)
-  | .tab ws i => .tab ws (.ref i)
+  | .tab nm ws i => .tab nm ws (.ref i)
   | .inp k => .inp k
 
 private theorem Ins.toWE_sem (ρ₀ : Env Γ₀) (vs : List (BitVec 64)) (i : Ins) :
@@ -380,17 +398,18 @@ def compileI {t : Ty} (pol : List Step → Pol) (inl : Pol)
     (k : (Γ' : List Ty) → ℕ → (ℕ → WE) → Exp Γ' t) :
     (Γ : List Ty) → (m n : ℕ) → (σ : ℕ → WE) → List Step → Exp Γ t
   | Γ, m, _, σ, [] => k Γ m σ
-  | Γ, m, n, σ, .ins i :: p =>
+  | Γ, m, n, σ, .ins i nm :: p =>
       if inl.dec n (i.toWE.subst σ).norm then compileI pol inl k Γ m (n + 1) (upd σ n (i.toWE.subst σ).norm) p
-      else .let_ ((i.toWE.subst σ).norm.exp Γ m)
+      else .let_ nm ((i.toWE.subst σ).norm.exp Γ m)
         (compileI pol inl k (.u64 :: Γ) (m + 1) (n + 1) (upd σ n (.ref m)) p)
-  | Γ, m, n, σ, .call name hint body outs args :: p =>
+  | Γ, m, n, σ, .call name hint body outs args ps nms :: p =>
       .unpack (.call name hint
           (compileI pol (pol body) (fun Γ' m' σ' => tupE Γ' m' σ' outs) _ args.length
             args.length (argσ args.length) body)
-          (tupE Γ m σ args))
+          (tupE Γ m σ args) ps)
         (compileI pol inl k (wordsCtx outs.length Γ) (m + outs.length) (n + outs.length)
-          (outσ σ n m outs.length) p)
+          (outσ σ n m outs.length) p) nms
+  | Γ, m, n, σ, .note r :: p => .note r (compileI pol inl k Γ m n σ p)
 termination_by _ _ _ _ p => sizeOf p
 decreasing_by all_goals first | (simp_wf; done) | (simp_wf; omega)
 
@@ -489,7 +508,7 @@ private theorem compileI_spec (pool : Nat → FloatLib.Floats.Binary32) (pol : L
       Q ((compileI pol inl k Γ m n σ p).evalP pool ρ)
   | [], _, _, _, _, _, _, Γ, m, n, σ, ρ, bs, vs, hr, hi, hk => by
       rw [compileI]; exact hk Γ m n σ ρ bs hr hi
-  | .ins i :: p, _, ρ₀, _, Q, inl, k, Γ, m, n, σ, ρ, bs, vs, hr, hi, hk => by
+  | .ins i _ :: p, _, ρ₀, _, Q, inl, k, Γ, m, n, σ, ρ, bs, vs, hr, hi, hk => by
       rw [compileI]
       split
       · have hi' := inv_inl hi i.toWE
@@ -500,7 +519,7 @@ private theorem compileI_spec (pool : Nat → FloatLib.Floats.Binary32) (pol : L
         have hb : bs.length = m := hr.1
         exact compileI_spec pool pol p ρ₀ Q inl k _ (m + 1) (n + 1) _ _ _ _ (rel_cons hr _)
           (inv_bind hb hi _) hk
-  | .call name hint body outs args :: p, _, ρ₀, _, Q, inl, k, Γ, m, n, σ, ρ, bs, vs, hr, hi,
+  | .call name hint body outs args _ _ :: p, _, ρ₀, _, Q, inl, k, Γ, m, n, σ, ρ, bs, vs, hr, hi,
       hk => by
       rw [compileI]
       simp only [Exp.evalP]
@@ -524,23 +543,43 @@ private theorem compileI_spec (pool : Nat → FloatLib.Floats.Binary32) (pol : L
       refine compileI_spec pool pol p ρ₀ Q inl k _ (m + outs.length) (n + outs.length) _ _ _ _ hrel hinv
         (fun Γ' m' n' σ' ρ' bs' hr' hi' => hk Γ' m' n' σ' ρ' bs' hr' ?_)
       simpa [run, Step.out, hws] using hi'
+  | .note _ :: p, _, ρ₀, _, Q, inl, k, Γ, m, n, σ, ρ, bs, vs, hr, hi, hk => by
+      rw [compileI]
+      simp only [Exp.evalP]
+      exact compileI_spec pool pol p ρ₀ Q inl k Γ m n σ ρ bs vs hr hi
+        (by simpa only [run, Step.out, List.append_nil] using hk)
 termination_by p => sizeOf p
 decreasing_by all_goals first | (simp_wf; done) | (simp_wf; omega)
 
 /-! ## The program -/
 
-/-- A program's chain in `Γ`, with the decisions `pol p`, continued by `k`. -/
+/-- `compileT` as a constant that the kernel cannot unfold, known by its equation. A proof by `rfl`
+about a program that calls a compiled one makes the kernel compare the call with its body; to see how
+the body starts, it would count the uses of every word (`useCounts`), which takes gigabytes. -/
+opaque compileO : {f : {t : Ty} → (List Step → Pol) → ((Γ' : List Ty) → ℕ → (ℕ → WE) → Exp Γ' t) →
+      (Γ : List Ty) → List Step → Exp Γ t //
+    ∀ (t : Ty) pol (k : (Γ' : List Ty) → ℕ → (ℕ → WE) → Exp Γ' t) Γ p,
+      f pol k Γ p = compileI pol (pol p) k Γ 0 0 (fun _ => .const 0) p} :=
+  ⟨fun pol k Γ p => compileI pol (pol p) k Γ 0 0 (fun _ => .const 0) p, fun _ _ _ _ _ => rfl⟩
+
+/-- A program's chain in `Γ`, with the decisions `pol p`, continued by `k` (`compileT_eq`). -/
 def compileT {t : Ty} (pol : List Step → Pol) (k : (Γ' : List Ty) → ℕ → (ℕ → WE) → Exp Γ' t)
     (Γ : List Ty) (p : List Step) : Exp Γ t :=
-  compileI pol (pol p) k Γ 0 0 (fun _ => .const 0) p
+  compileO.1 pol k Γ p
+
+theorem compileT_eq {t : Ty} (pol : List Step → Pol)
+    (k : (Γ' : List Ty) → ℕ → (ℕ → WE) → Exp Γ' t) (Γ : List Ty) (p : List Step) :
+    compileT pol k Γ p = compileI pol (pol p) k Γ 0 0 (fun _ => .const 0) p :=
+  compileO.2 t pol k Γ p
 
 private theorem compileT_spec (pool : Nat → FloatLib.Floats.Binary32) (pol : List Step → Pol)
     {Γ : List Ty} (ρ : Env Γ) {t : Ty} (Q : t.denote → Prop)
     (k : (Γ' : List Ty) → ℕ → (ℕ → WE) → Exp Γ' t) (p : List Step)
     (hk : ∀ (Γ' : List Ty) (m' n' : ℕ) (σ' : ℕ → WE) (ρ' : Env Γ') (bs' : List (BitVec 64)),
       Rel ρ m' ρ' bs' → Inv ρ m' n' σ' bs' (run ρ p []) → Q ((k Γ' m' σ').evalP pool ρ')) :
-    Q ((compileT pol k Γ p).evalP pool ρ) :=
-  compileI_spec pool pol p ρ Q (pol p) k Γ 0 0 _ ρ [] [] (rel_nil ρ) (inv_nil ρ) hk
+    Q ((compileT pol k Γ p).evalP pool ρ) := by
+  rw [compileT_eq]
+  exact compileI_spec pool pol p ρ Q (pol p) k Γ 0 0 _ ρ [] [] (rel_nil ρ) (inv_nil ρ) hk
 
 /-! ## The decisions -/
 
@@ -549,8 +588,9 @@ def useCounts (p : List Step) : Array ℕ := Id.run do
   let mut u : Array ℕ := Array.replicate (width p) 0
   for s in p do
     let rs := match s with
-      | .ins i => i.toWE.refs
-      | .call _ _ _ _ args => args
+      | .ins i _ => i.toWE.refs
+      | .call _ _ _ _ args _ _ => args
+      | .note _ => []
     for r in rs do
       u := u.modify r (· + 1)
   return u

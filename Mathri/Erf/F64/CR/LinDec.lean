@@ -61,7 +61,7 @@ theorem dec_shift (V s e t : ℕ) : eaDec (V * 2 ^ t) (s + t) (e * 2 ^ t) = eaDe
 
 /-- A word from its two limbs. -/
 def gWord2 (l : List ℕ) : Gen ℕ := do
-  let h ← Gen.emit (.shl (l.getD 1 0) 32)
+  let h ⇐ Gen.emit (.shl (l.getD 1 0) 32)
   Gen.emit (.add (l.getD 0 0) h)
 
 theorem gWord2_spec (ρ₀ : Env Γ₀) {l : List ℕ} {x : ℕ} (hx : x < 2 ^ 64) :
@@ -80,18 +80,22 @@ theorem gWord2_spec (ρ₀ : Env Γ₀) {l : List ℕ} {x : ℕ} (hx : x < 2 ^ 6
 
 /-- `⌊v/2^s⌋` and `decD v (2^s) e` as words, `s = 32k + r`, from `v`, `e` and `2^s - 1 - e` in limbs. -/
 def gDec (c : ℕ × ℕ × ℕ) (V E K : List ℕ) (k r : ℕ) : Gen (ℕ × ℕ) := do
-  let bl ← gShr c V k r 2
-  let us ← gAdd c V E
-  let ul ← gShr c us k r 2
-  let ls ← gAdd c V K
-  let ll ← gShr c ls k r 2
-  let b ← gWord2 bl
-  let u ← gWord2 ul
-  let l ← gWord2 ll
-  let t1 ← Gen.emit (.sub u b)
-  let b1 ← Gen.emit (.add b c.2.1)
-  let t2 ← Gen.emit (.sub b1 l)
-  let d ← Gen.emit (.add t1 t2)
+  let bl ⇐ Gen.noted
+      "With s = 32k + r: b, u, l = V, V + E, V + K shifted right by s, where K = 2^s - 1 - E"
+      (gShr c V k r 2)
+  let us ⇐ gAdd c V E
+  let ul ⇐ gShr c us k r 2
+  let ls ⇐ gAdd c V K
+  let ll ⇐ gShr c ls k r 2
+  let b ⇐ gWord2 bl
+  let u ⇐ gWord2 ul
+  let l ⇐ gWord2 ll
+  let t1 ⇐ Gen.noted
+      "d = (u - b) + (b + 1 - l) is 0 exactly when no multiple of 2^s is within E of V"
+      (Gen.emit (.sub u b))
+  let b1 ⇐ Gen.emit (.add b c.2.1)
+  let t2 ⇐ Gen.emit (.sub b1 l)
+  let d ⇐ Gen.emit (.add t1 t2)
   return (b, d)
 
 private theorem quo_fit {v a s : ℕ} (ha : a ≤ 2 ^ s) (hv : v / 2 ^ s + 2 < 2 ^ 63) :

@@ -13,7 +13,6 @@ public import Mathri.Pow.F64.CR.DdTable
 import Mathri.Exp.F64.CR.Mid
 import Mathri.Exp.F64.CR.QuickH
 import Mathri.Exp2.F64.CR.Quick
-import Mathri.Expm1.F64.CR.Quick
 import Mathri.F64.Bits
 import Mathri.F64.EFT
 import Mathri.F64.Err
@@ -161,6 +160,10 @@ private theorem midM_spec {E : List (BitVec 64)} (hE : p0TabOK E = true) (hE' : 
     · rw [vm, abs_neg, abs_one]; norm_num
     · rw [vm, abs_neg, abs_one]; norm_num
 
+private theorem wordAbs_midM : wordAbs wMidLoM.toNat = 1 / 16 ∧ wordAbs wMidHiM.toNat = 8 := by
+  change wordAbs 0x3fb0000000000000 = 1 / 16 ∧ wordAbs 0x4020000000000000 = 8
+  unfold wordAbs; norm_num
+
 /-- **The second stage is correctly rounded**, given a correctly rounded program behind it. -/
 theorem midMFn_spec {E : List (BitVec 64)} (hE : p0TabOK E = true) (hE' : ddExpOK E = true)
     {slow : Fn1D} (hS : Expm1Spec64CR slow.run) (slowName name : String) :
@@ -170,12 +173,12 @@ theorem midMFn_spec {E : List (BitVec 64)} (hE : p0TabOK E = true) (hE' : ddExpO
   obtain ⟨hcr, hhi, hnan, hinf, hninf, h0⟩ := hS
   have hslow : ∀ x : Binary64, (Fin64 x → |val x| < 1 / 16 ∨ 8 ≤ |val x|) →
       midMF E slow.run x = slow.run x := fun x hx =>
-    quickShell_out (by decide) (by decide) (by decide) wordAbs_quickM.1 wordAbs_quickM.2 _ _ hx
+    quickShell_out (by decide) (by decide) (by decide) wordAbs_midM.1 wordAbs_midM.2 _ _ hx
   have hL : 6931 / 10000 < Real.log 2 := by have := Real.log_two_gt_d9; linarith only [this]
   refine ⟨fun x hx h1024 => ?_, fun x hx h => ?_, fun x hx => ?_, ?_, ?_, fun x hx h => ?_⟩
   · unfold midMF
-    rcases quickShell_ge (lo := wQuickLoM) (by decide) (by decide) (by decide) wordAbs_quickM.1
-      wordAbs_quickM.2 _ slow.run x with ⟨-, hxl, hxa, he⟩ | he
+    rcases quickShell_ge (lo := wMidLoM) (by decide) (by decide) (by decide) wordAbs_midM.1
+      wordAbs_midM.2 _ slow.run x with ⟨-, hxl, hxa, he⟩ | he
     · rw [he]; exact midM_spec hE hE' hx hxl hxa (hcr x hx h1024)
     · rw [he]; exact hcr x hx h1024
   · rw [hslow x (fun _ => .inr (le_abs.2 (.inl (by linarith only [h, hL]))))]; exact hhi x hx h

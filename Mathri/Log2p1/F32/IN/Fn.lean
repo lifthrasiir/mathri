@@ -51,8 +51,9 @@ theorem lpShellIn_snd (fin : BitVec 32 → Binary64 → Ends32) (ys ym : BitVec 
 /-- The interval program around the arms and the ends `fin`. -/
 def lpShellInIR (fin : Exp [.u32, .f32] .f64 → Exp [.u32, .f32] (.tup [.f32, .f32]))
     (ys ym : Exp [.u32, .f32] .f64) : Exp [.f32] (.tup [.f32, .f32]) :=
-  .let_ (.bits (v# 0))
-  (.ite (.eq (.and (v# 0) (.word 0x7fffffff#32)) (.word 0#32)) (.tcons (v# 1) (.tcons (v# 1) .tnil))
+  .let_ "ux" (.bits (v# 0))
+  (.note (.rem "Interval version: as _cr, with both ends equal on the special inputs.") <|
+   .ite (.eq (.and (v# 0) (.word 0x7fffffff#32)) (.word 0#32)) (.tcons (v# 1) (.tcons (v# 1) .tnil))
     (.ite (.ult (v# 0) (.iadd (.word 0x7f800000#32) (.shl (.shr (v# 0) 31) 30)))
       (fin (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x39000000#32)) ys ym))
       (.ite (.eq (v# 0) (.word 0xbf800000#32)) (endsWIR 0xff800000#32 0xff800000#32)

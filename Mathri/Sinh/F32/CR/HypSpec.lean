@@ -79,7 +79,7 @@ private theorem cosh_h : Real.cosh (1 / 128) ≤ 10001 / 10000 ∧ Real.sinh (1 
   · rw [Real.sinh_eq]; norm_num; linarith only [h.2, h'.1]
 
 /-- For `|t| ≤ a + h`, `h = 1/128 ≤ a`: `sinh |t| ≤ 2.001·sinh a`, `h·cosh t ≤ 1.001·sinh a`. -/
-private theorem terms {a t : ℝ} (ha : 1 / 128 ≤ a) (ht : |t| ≤ a + 1 / 128) :
+theorem terms {a t : ℝ} (ha : 1 / 128 ≤ a) (ht : |t| ≤ a + 1 / 128) :
     |Real.sinh t| ≤ 2001 / 1000 * Real.sinh a ∧ Real.cosh t * (1 / 128) ≤ 1001 / 1000 * Real.sinh a ∧
       Real.cosh t ≤ 101 / 100 * Real.cosh a := by
   obtain ⟨c1, s1, s0⟩ := cosh_h
@@ -112,7 +112,7 @@ private theorem terms {a t : ℝ} (ha : 1 / 128 ≤ a) (ht : |t| ≤ a + 1 / 128
   · linarith only [hct, h3, h4, hsc, hca]
 
 /-- `cosh t ≤ 3.8` for `|t| ≤ 2`. -/
-private theorem cosh_two {t : ℝ} (ht : |t| ≤ 2) : Real.cosh t ≤ 38 / 10 := by
+theorem cosh_two {t : ℝ} (ht : |t| ≤ 2) : Real.cosh t ≤ 38 / 10 := by
   have h : Real.cosh t ≤ Real.cosh 2 := Real.cosh_le_cosh.2 (by rwa [abs_of_pos (by norm_num : (0 : ℝ) < 2)])
   refine h.trans ?_
   rw [Real.cosh_eq]
@@ -132,6 +132,88 @@ private theorem cosh_two {t : ℝ} (ht : |t| ≤ 2) : Real.cosh t ≤ 38 / 10 :=
   linarith only [h3, h4]
 
 /-! ## The kernel on the table -/
+
+/-- In round-to-nearest the reduced argument is at most half a step of the table. -/
+private theorem redR_near {x : Binary32} (hx : F32.Fin32 x) (hhi : |F32.val x| < 255 / 128) {k : ℤ}
+    (hb : (ExecFloat.Binary.toNatBits (redS .nearest 7 x) : ℤ) = FastM.wBig 7 + k) :
+    |F32.val x - k / 128| ≤ 1 / 256 := by
+  have e7 : (2 : ℝ) ^ (-((7 : ℕ) : ℤ)) = 1 / 128 := by norm_num
+  obtain ⟨hBf, hBv⟩ := big_spec (b := 7) (by norm_num)
+  obtain ⟨-, hsv⟩ := addM32_spec .nearest hx hBf (by
+    rw [hBv, e7]
+    refine (abs_add_le _ _).trans ?_
+    have : (98305 : ℝ) + 2 ≤ 2 ^ (127 : ℤ) := by norm_num
+    rw [abs_of_pos (by norm_num : (0 : ℝ) < 12582912 * (1 / 128))]
+    linarith only [hhi, this])
+  rw [hBv] at hsv
+  obtain ⟨k', -, -, -, hs, hb'⟩ := big_round .nearest (b := 7) (by norm_num)
+    (z := F32.val x) (by linarith only [hhi]) hsv
+  have hk : k' = k := by
+    change (ExecFloat.Binary.toNatBits (redS .nearest 7 x) : ℤ) = _ at hb'
+    omega
+  rw [hk] at hs
+  have hj : |round (F32.val x * 128)| ≤ 256 := by
+    have h1 := abs_sub_round (F32.val x * 128)
+    have h2 := abs_sub_abs_le_abs_sub (round (F32.val x * 128) : ℝ) (F32.val x * 128)
+    rw [abs_sub_comm] at h2
+    rw [abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 128)] at h2
+    have h3 : |(round (F32.val x * 128) : ℝ)| ≤ 256 := by linarith only [h1, h2, hhi]
+    exact_mod_cast h3
+  have hg : F32.OnGrid (((12582912 + round (F32.val x * 128) : ℤ) : ℝ) * 2 ^ (-7 : ℤ)) :=
+    F32.onGrid_of_int _ _ (by rw [abs_le] at hj; rw [abs_lt]; omega) (by norm_num)
+  have h := F32.round_nearest hg (F32.val x + 12582912 * (2 : ℝ) ^ (-((7 : ℕ) : ℤ)))
+  rw [← hsv, hs, e7, show (2 : ℝ) ^ (-7 : ℤ) = 1 / 128 by norm_num] at h
+  push_cast at h
+  have h1 := abs_sub_round (F32.val x * 128)
+  rw [show (12582912 + (round (F32.val x * 128) : ℝ)) * (1 / 128) - (F32.val x + 12582912 * (1 / 128)) =
+    -(1 / 128 * (F32.val x * 128 - round (F32.val x * 128))) by ring, abs_neg, abs_mul,
+    abs_of_pos (by norm_num : (0 : ℝ) < 1 / 128)] at h
+  rw [show F32.val x - k / 128 = -((12582912 + (k : ℝ)) * (1 / 128) - (F32.val x + 12582912 * (1 / 128))) by
+    ring, abs_neg]
+  linarith only [h, h1]
+
+/-- **The reduction and the table**: `x = t + r` with `t = k/128`, the entries `S` and `C` near
+`sinh t` and `cosh t`. -/
+theorem hyp_red {T : List (BitVec 64)} (hT : scOK T = true) (m : Mode) {x : Binary32}
+    (hx : F32.Fin32 x) (hlo : 1 / 128 ≤ |F32.val x|) (hhi : |F32.val x| < 255 / 128) :
+    let S := scRd T 0 (redS m 7 x)
+    let C := scRd T 1 (redS m 7 x)
+    let r := val (extM m (redR m 7 x))
+    Fin64 (extM m (redR m 7 x)) ∧ |r| ≤ 1 / 128 ∧ (m = .nearest → |r| ≤ 1 / 256) ∧
+      |F32.val x - r| < 2 ∧ Fin64 S ∧ Fin64 C ∧
+      |val S - Real.sinh (F32.val x - r)| ≤ 505 / 1000 / 2 ^ 52 * |val S| ∧
+      |val C - Real.cosh (F32.val x - r)| ≤ 505 / 1000 / 2 ^ 52 * |val C| := by
+  have e7 : (2 : ℝ) ^ (-((7 : ℕ) : ℤ)) = 1 / 128 := by norm_num
+  obtain ⟨k, -, hb, hrf, hrv, hra, -⟩ := redAdd_spec m (b := 7) (by norm_num) hx
+    (by rw [e7]; exact hlo) (by linarith only [hhi])
+  obtain ⟨ef, ev⟩ := extM_spec m hrf
+  rw [e7] at hrv hra
+  rw [← ev] at hrv hra
+  intro S C r
+  have hkt : (k : ℝ) / 128 = F32.val x - r := by
+    change _ = F32.val x - val (extM m (redR m 7 x))
+    rw [hrv]; ring
+  have hta : |(k : ℝ) / 128| ≤ |F32.val x| + 1 / 128 := by
+    rw [hkt]; exact (abs_sub _ _).trans (by linarith only [hra])
+  have ht2 : |(k : ℝ) / 128| < 2 := by linarith only [hta, hhi]
+  have hk : |k| ≤ 255 := by
+    have h1 := abs_lt.1 ht2
+    have a1 : (k : ℝ) < 256 := by linarith only [h1.2]
+    have a2 : (-256 : ℝ) < k := by linarith only [h1.1]
+    have b1 : k < 256 := by exact_mod_cast a1
+    have b2 : -256 < k := by exact_mod_cast a2
+    rw [abs_le]; constructor <;> omega
+  obtain ⟨sf, cf, se, ce⟩ := sc_spec hT hk
+  obtain ⟨i0, i1⟩ := scRd_eq hT hb
+  have eE : ((scE : ℚ) : ℝ) = 505 / 1000 / 2 ^ 52 := by unfold scE; push_cast; ring
+  rw [eE, hkt] at se ce
+  rw [← i0] at sf se
+  rw [← i1] at cf ce
+  refine ⟨ef, hra, fun hm => ?_, by rw [← hkt]; exact ht2, sf, cf, se, ce⟩
+  subst hm
+  have h := redR_near hx hhi hb
+  rw [show F32.val x - (k : ℝ) / 128 = r by rw [hkt]; ring] at h
+  exact h
 
 /-- **`2^-7 ≤ |x| < 255/128`**: within `7·2^-52·|f(x)|`. -/
 theorem hypF_spec {T : List (BitVec 64)} (hT : scOK T = true) (cosh : Bool) (m : Mode)
@@ -231,7 +313,7 @@ noncomputable def bigF (cosh : Bool) (m : Mode) (x : Binary32) : Binary64 :=
 
 /-- The kernel of `expf` at `|x|`, as a function; the context `[ux, x]`. -/
 def expIR : Exp [.u32, .f32] .f64 :=
-  .call (ps := [.f32, .u32]) "expf_kernel" .hot Mathri.Exp.Tab.kIR
+  .call (ps := [.f32, .u32]) (params := ["a", "ux"]) "expf_kernel" .hot Mathri.Exp.Tab.kIR
     (.tcons (.abs (v# 1)) (.tcons (v# 0) .tnil))
 
 private theorem expIR_evalM (m : Mode) (ux : BitVec 32) (x : Binary32) :
@@ -241,18 +323,21 @@ private theorem expIR_evalM (m : Mode) (ux : BitVec 32) (x : Binary32) :
 
 /-- The two terms, `e` in `v# 0` and `x` in `v# 2`. -/
 def termsIR (cosh : Bool) : Exp [.f64, .u32, .f32] .f64 :=
-  if cosh then .add64 (.mul64 (.f64 wHalf) (v# 0)) (.div64 (.f64 wHalf) (v# 0))
-  else .let_ (.ofBits64 (.table halfT (.shr (.bits (v# 2)) 31)))
+  if cosh then .note (.rem "cosh x = e/2 + 1/(2e) with e = \
+      e^|x|.") <| .add64 (.mul64 (.f64 wHalf) (v# 0)) (.div64 (.f64 wHalf) (v# 0))
+  else .note (.rem "sinh x = h*e - h/e with h = 1/2 or -1/2 by the sign of x, e = e^|x|.") <|
+    .let_ "h" (.ofBits64 (.table "" halfT (.shr (.bits (v# 2)) 31)))
     (.sub64 (.mul64 (v# 0) (v# 1)) (.div64 (v# 0) (v# 1)))
 
 /-- The MathriIR of `bigF`, in the context `[ux, x]`. -/
-def bigIR (cosh : Bool) : Exp [.u32, .f32] .f64 := .let_ expIR (termsIR cosh)
+def bigIR (cosh : Bool) : Exp [.u32, .f32] .f64 := .note (.rem "Large |x|: from e ~ e^|x|, the \
+    kernel of expf.") <| .let_ "e" expIR (termsIR cosh)
 
 theorem bigIR_evalM (cosh : Bool) (m : Mode) (ux : BitVec 32) (x : Binary32) :
     (bigIR cosh).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) =
       bigF cosh m x := by
   unfold bigIR bigF
-  rw [Exp.evalM, expIR_evalM]
+  rw [Exp.evalM, Exp.evalM, expIR_evalM]
   generalize Mathri.Exp.Tab.kF m (ExecFloat.Binary.abs x) = e
   cases cosh <;> rfl
 

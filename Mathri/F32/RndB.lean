@@ -26,7 +26,9 @@ open Mathri.IR Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryIntercha
 /-- Whether the mode is not round-to-nearest-even, by binary64 arithmetic on `1` behind a barrier:
 `1 - 2^-60 < 1 + 2^-53`. -/
 def rnTestIR {Γ : List Ty} : Exp Γ .bool :=
-  .let_ (.opq64 (.f64 0x3ff0000000000000))
+  .note (.rem "True unless rounding to nearest even: 1 - 2^-60 < 1 + 2^-53 is false only") <|
+  .note (.rem "there. The barrier keeps the compiler from folding it.") <|
+  .let_ "one" (.opq64 (.f64 0x3ff0000000000000))
     (.lt64 (.sub64 (v# 0) (.f64 0x3c30000000000000)) (.add64 (v# 0) (.f64 0x3ca0000000000000)))
 
 theorem rnTestIR_evalM (m : Mode) (pool : Nat → Binary32) {Γ : List Ty} (ρ : Env Γ) :
@@ -35,7 +37,9 @@ theorem rnTestIR_evalM (m : Mode) (pool : Nat → Binary32) {Γ : List Ty} (ρ :
 
 /-- The last rounding of `a`: the conversion in round-to-nearest-even, else on the words. -/
 def rndBIR {Γ : List Ty} (a : Exp Γ .f64) : Exp Γ .f32 :=
-  .let_ a (.ite rnTestIR (F32.rndWIR (v# 0)) (.rnd (v# 0)))
+  .note (.rem "Last rounding to float: the plain conversion in round-to-nearest, else the") <|
+  .note (.rem "rounding on the bits.") <|
+  .let_ "y" a (.ite rnTestIR (F32.rndWIR (v# 0)) (.rnd (v# 0)))
 
 /-- What `rndBIR` computes in the mode `m`. -/
 def rndBF (m : Mode) (y : Binary64) : Binary32 :=

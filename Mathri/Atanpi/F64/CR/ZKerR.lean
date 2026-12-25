@@ -66,15 +66,17 @@ theorem kp_pre {κ Q t Th Tl zh : ℝ} (hκ0 : 318 / 1000 ≤ κ) (hκ1 : κ ≤
   exact ⟨by linarith only [hTh, hA0], by linarith only [h2, l1, k2, hθ1, hTh, hA0],
     by linarith only [hzh, hHA, hTh, hA0], by linarith only [hzh, hH1], hA0, hA1⟩
 
-/-- **The error of the first stage**, on real numbers, `κ = 1/π`. -/
-theorem kp_real {κ K Kl Q t Th Tl zh R res c ph pl S1 s2 l0 low rk r1 r2 L : ℝ}
+/-- **The error of the first stage**, on real numbers, `κ = 1/π`: `A = θ + arctan H`, `Th + Tl ≈ θ·κ`,
+`zh + R·res ≈ H`. -/
+theorem kp_realH {κ K Kl A θ H Th Tl zh R res c ph pl S1 s2 l0 low rk r1 r2 L : ℝ}
     (hκ0 : 318 / 1000 ≤ κ) (hκ1 : κ ≤ 319 / 1000) (hK : |K + Kl - κ| ≤ 1 / 2 ^ 100)
-    (hKl : |Kl| ≤ 1 / 2 ^ 54) (hQ0 : 129 / 32768 ≤ Q) (hQt : |Q - t| ≤ Q / 2 ^ 7)
-    (hTab : |Th + Tl - Real.arctan t * κ| ≤ Real.arctan t / 2 ^ 100) (hTl : |Tl| ≤ 1 / 2 ^ 52)
+    (hKl : |Kl| ≤ 1 / 2 ^ 54) (hA0 : 1 / 2 ^ 9 ≤ A) (hHA : |H| ≤ 33 / 32 / 2 ^ 7 * A)
+    (hH1 : |H| ≤ 51 / 100 / 2 ^ 7) (hsub : A - θ = Real.arctan H)
+    (hTab : |Th + Tl - θ * κ| ≤ θ / 2 ^ 100) (hTl : |Tl| ≤ 1 / 2 ^ 52)
     (hz1 : |zh| ≤ 1 / 127)
-    (hz : |zh - (Q - t) / (1 + Q * t)| ≤ |(Q - t) / (1 + Q * t)| / 2 ^ 50 + 1 / 2 ^ 200)
-    (hzz : |zh + R * res - (Q - t) / (1 + Q * t)| ≤
-      |(Q - t) / (1 + Q * t)| / 2 ^ 97 + 1 / 2 ^ 160) (hres : |res| ≤ 2 ^ 30)
+    (hz : |zh - H| ≤ |H| / 2 ^ 50 + 1 / 2 ^ 200)
+    (hzz : |zh + R * res - H| ≤
+      |H| / 2 ^ 97 + 1 / 2 ^ 160) (hres : |res| ≤ 2 ^ 30)
     (hc : |c - κ * (Real.arctan zh - zh)| ≤ |zh| * (zh * zh) / 2 ^ 51 + 1 / 2 ^ 190)
     (hcb : |c| ≤ |zh| * (zh * zh) * (3335 / 10000) + 1 / 2 ^ 190)
     (eph : |ph - zh * K| ≤ u * |zh * K| + η) (epl : |pl - (zh * K - ph)| ≤ u * |zh * K - ph| + η)
@@ -83,19 +85,8 @@ theorem kp_real {κ K Kl Q t Th Tl zh R res c ph pl S1 s2 l0 low rk r1 r2 L : �
     (el : |low - (l0 + pl)| ≤ u * |l0 + pl| + η) (ek : |rk - R * K| ≤ u * |R * K| + η)
     (e1 : |r1 - (rk * res + low)| ≤ u * |rk * res + low| + η)
     (e2 : |r2 - (c + r1)| ≤ u * |c + r1| + η) (e3 : |L - (r2 + s2)| ≤ u * |r2 + s2| + η) :
-    |S1 + L - Real.arctan Q * κ| ≤ 1 / 2 ^ 68 * (Real.arctan Q * κ) ∧
-      |L| ≤ Real.arctan Q * κ / 2 ^ 8 := by
-  have hq0 : 0 < Q := by linarith only [hQ0]
-  obtain ⟨hHA, hH1⟩ := kx_Hb hq0 hQt
-  have ht0 : 0 < t := by have := (abs_le.1 hQt).2; linarith only [hq0, this]
-  have hsub := Mathri.Real.arctan_sub_eq (q := Q) (t := t) (by nlinarith only [hq0, ht0])
-  have hA0 : 1 / 2 ^ 9 ≤ Real.arctan Q := by
-    refine le_trans ?_ (Real.arctan_strictMono.monotone hQ0)
-    refine le_trans ?_ (Mathri.Real.div_one_add_sq_le_arctan (by norm_num))
-    norm_num
-  set H := (Q - t) / (1 + Q * t)
-  set A := Real.arctan Q with hAd
-  set θ := Real.arctan t
+    |S1 + L - A * κ| ≤ 1 / 2 ^ 68 * (A * κ) ∧
+      |L| ≤ A * κ / 2 ^ 15 := by
   have hA00 : 0 ≤ A := by linarith only [hA0]
   have hA30 : 1 / 2 ^ 30 ≤ A := by linarith only [hA0]
   have hHA' : |H| ≤ A * (33 / 4096) := by linarith only [hHA]
@@ -178,7 +169,7 @@ theorem kp_real {κ K Kl Q t Th Tl zh R res c ph pl S1 s2 l0 low rk r1 r2 L : �
       (low - (l0 + pl))) + ((l0 - (zh * Kl + Tl)) + (pl - (zh * K - ph)) + (Th + Tl - θ * κ) +
       (c - κ * (Real.arctan zh - zh))) + (κ * (Real.arctan zh - Real.arctan H - (zh - H)) +
       κ * (zh + R * res - H) + zh * (K + Kl - κ) + (rk * res - κ * (R * res))) := by
-    rw [hAd, show Real.arctan Q = θ + Real.arctan H by rw [← hsub]; ring]; linear_combination hs
+    rw [show A = θ + Real.arctan H by rw [← hsub]; ring]; linear_combination hs
   rw [e]
   have k1 := abs_add4 (L - (r2 + s2)) (r2 - (c + r1)) (r1 - (rk * res + low)) (low - (l0 + pl))
   have k2 := abs_add4 (l0 - (zh * Kl + Tl)) (pl - (zh * K - ph)) (Th + Tl - θ * κ)
@@ -189,9 +180,46 @@ theorem kp_real {κ K Kl Q t Th Tl zh R res c ph pl S1 s2 l0 low rk r1 r2 L : �
   linarith only [k1, k2, k3, e1', e2', e3', e0', el', epl', hTab, hc, hz3, x1, x2, x3, x4, hθA',
     hAκ, hA0]
 
-/-- **The error below the table**, `Q ≤ 1/252`. -/
+/-- `kp_realH` for the reduction by a point `t` of the table. -/
+theorem kp_real {κ K Kl Q t Th Tl zh R res c ph pl S1 s2 l0 low rk r1 r2 L : ℝ}
+    (hκ0 : 318 / 1000 ≤ κ) (hκ1 : κ ≤ 319 / 1000) (hK : |K + Kl - κ| ≤ 1 / 2 ^ 100)
+    (hKl : |Kl| ≤ 1 / 2 ^ 54) (hQ0 : 129 / 32768 ≤ Q) (hQt : |Q - t| ≤ Q / 2 ^ 7)
+    (hTab : |Th + Tl - Real.arctan t * κ| ≤ Real.arctan t / 2 ^ 100) (hTl : |Tl| ≤ 1 / 2 ^ 52)
+    (hz1 : |zh| ≤ 1 / 127)
+    (hz : |zh - (Q - t) / (1 + Q * t)| ≤ |(Q - t) / (1 + Q * t)| / 2 ^ 50 + 1 / 2 ^ 200)
+    (hzz : |zh + R * res - (Q - t) / (1 + Q * t)| ≤
+      |(Q - t) / (1 + Q * t)| / 2 ^ 97 + 1 / 2 ^ 160) (hres : |res| ≤ 2 ^ 30)
+    (hc : |c - κ * (Real.arctan zh - zh)| ≤ |zh| * (zh * zh) / 2 ^ 51 + 1 / 2 ^ 190)
+    (hcb : |c| ≤ |zh| * (zh * zh) * (3335 / 10000) + 1 / 2 ^ 190)
+    (eph : |ph - zh * K| ≤ u * |zh * K| + η) (epl : |pl - (zh * K - ph)| ≤ u * |zh * K - ph| + η)
+    (hs : S1 + s2 = Th + ph) (hs2 : |s2| ≤ 1 / 2 ^ 52)
+    (e0 : |l0 - (zh * Kl + Tl)| ≤ u * |zh * Kl + Tl| + η)
+    (el : |low - (l0 + pl)| ≤ u * |l0 + pl| + η) (ek : |rk - R * K| ≤ u * |R * K| + η)
+    (e1 : |r1 - (rk * res + low)| ≤ u * |rk * res + low| + η)
+    (e2 : |r2 - (c + r1)| ≤ u * |c + r1| + η) (e3 : |L - (r2 + s2)| ≤ u * |r2 + s2| + η) :
+    |S1 + L - Real.arctan Q * κ| ≤ 1 / 2 ^ 68 * (Real.arctan Q * κ) ∧
+      |L| ≤ Real.arctan Q * κ / 2 ^ 15 := by
+  have hq0 : 0 < Q := by linarith only [hQ0]
+  obtain ⟨hHA, hH1⟩ := kx_Hb hq0 hQt
+  have ht0 : 0 < t := by have := (abs_le.1 hQt).2; linarith only [hq0, this]
+  have hsub := Mathri.Real.arctan_sub_eq (q := Q) (t := t) (by nlinarith only [hq0, ht0])
+  have hA0 : 1 / 2 ^ 9 ≤ Real.arctan Q := by
+    refine le_trans ?_ (Real.arctan_strictMono.monotone hQ0)
+    refine le_trans ?_ (Mathri.Real.div_one_add_sq_le_arctan (by norm_num))
+    norm_num
+  exact kp_realH hκ0 hκ1 hK hKl hA0 hHA hH1 hsub hTab hTl hz1 hz hzz hres hc hcb eph epl hs hs2 e0 el ek e1 e2 e3
+
+/-- A rounding, relative to an `A` that may be small. -/
+private theorem kp_rnd0 {x z A b : ℝ} (h : |x - z| ≤ u * |z| + η) (hz : |z| ≤ A * b)
+    (hA : 1 / 2 ^ 122 ≤ A) :
+    |x - z| ≤ A * (b / 2 ^ 53 + 1 / 2 ^ 78) ∧ |x| ≤ A * (b * (1 + 1 / 2 ^ 53) + 1 / 2 ^ 78) := by
+  replace h := weaken_η h
+  have := abs_le_of_sub h
+  constructor <;> linarith only [h, hz, hA, this]
+
+/-- **The error below the table**, `2^-122 ≤ Q ≤ 1/252`. -/
 theorem kp_real0 {κ K Kl Q c s f1 low L : ℝ} (hκ0 : 318 / 1000 ≤ κ) (hκ1 : κ ≤ 319 / 1000)
-    (hK : |K + Kl - κ| ≤ 1 / 2 ^ 100) (hKl : |Kl| ≤ 1 / 2 ^ 54) (hQ0 : 1 / 2 ^ 28 ≤ Q)
+    (hK : |K + Kl - κ| ≤ 1 / 2 ^ 100) (hKl : |Kl| ≤ 1 / 2 ^ 54) (hQ0 : 1 / 2 ^ 122 ≤ Q)
     (hQ1 : Q ≤ 1 / 252)
     (hc : |c - κ * (Real.arctan Q - Q)| ≤ |Q| * (Q * Q) / 2 ^ 51 + 1 / 2 ^ 190)
     (hcb : |c| ≤ |Q| * (Q * Q) * (3335 / 10000) + 1 / 2 ^ 190)
@@ -199,10 +227,9 @@ theorem kp_real0 {κ K Kl Q c s f1 low L : ℝ} (hκ0 : 318 / 1000 ≤ κ) (hκ1
     (el : |low - (Q * Kl + f1)| ≤ u * |Q * Kl + f1| + η)
     (e : |L - (c + low)| ≤ u * |c + low| + η) :
     |s + L - Real.arctan Q * κ| ≤ 1 / 2 ^ 64 * (Real.arctan Q * κ) ∧
-      |L| ≤ Real.arctan Q * κ / 2 ^ 8 ∧ 1 / 2 ^ 32 ≤ Real.arctan Q * κ := by
+      |L| ≤ Real.arctan Q * κ / 2 ^ 15 ∧ 1 / 2 ^ 124 ≤ Real.arctan Q * κ := by
   have hq0 : 0 < Q := lt_of_lt_of_le (by positivity) hQ0
   rw [abs_of_pos hq0] at hc hcb
-  have hQ30 : 1 / 2 ^ 30 ≤ Q := by linarith only [hQ0]
   have hqq : Q * Q ≤ 1 / 252 * (1 / 252) := mul_le_mul hQ1 hQ1 hq0.le (by norm_num)
   have h3 : Q * (Q * Q) ≤ Q * (1 / 252 * (1 / 252)) := mul_le_mul_of_nonneg_left hqq hq0.le
   have hA : Q * (99 / 100) ≤ Real.arctan Q := by
@@ -216,16 +243,16 @@ theorem kp_real0 {κ K Kl Q c s f1 low L : ℝ} (hκ0 : 318 / 1000 ≤ κ) (hκ1
     have k1 := abs_le.1 hK; have k2 := abs_le.1 hKl
     rw [abs_le]; constructor <;> linarith only [k1.1, k1.2, k2.1, k2.2, hκ0, hκ1]
   have hQa : |Q| ≤ Q := (abs_of_pos hq0).le
-  obtain ⟨es', -⟩ := kp_rnd (b := 1 / 3) es (pm hQa hKb) hQ30
-  obtain ⟨ef', bf⟩ := kp_rnd (b := 1 / 2 ^ 54) ef
-    (by rw [abs_sub_comm]; linarith only [es', hq0]) hQ30
+  obtain ⟨es', -⟩ := kp_rnd0 (b := 1 / 3) es (pm hQa hKb) hQ0
+  obtain ⟨ef', bf⟩ := kp_rnd0 (b := 1 / 2 ^ 54) ef
+    (by rw [abs_sub_comm]; linarith only [es', hq0]) hQ0
   have x3 : |Q * (K + Kl - κ)| ≤ Q * (1 / 2 ^ 100) := pm hQa hK
-  obtain ⟨el', bl⟩ := kp_rnd (b := 1 / 2 ^ 52) el (by
+  obtain ⟨el', bl⟩ := kp_rnd0 (b := 1 / 2 ^ 52) el (by
     have k1 := abs_add_le (Q * Kl) f1
     have k2 : |Q * Kl| ≤ Q * (1 / 2 ^ 54) := pm hQa hKl
-    linarith only [k1, k2, bf, hq0]) hQ30
-  obtain ⟨e', b⟩ := kp_rnd (b := 1 / 2 ^ 17) e (by
-    have := abs_add_le c low; linarith only [this, hcb, h3, bl, hQ0]) hQ30
+    linarith only [k1, k2, bf, hq0]) hQ0
+  obtain ⟨e', b⟩ := kp_rnd0 (b := 1 / 2 ^ 17) e (by
+    have := abs_add_le c low; linarith only [this, hcb, h3, bl, hQ0]) hQ0
   refine ⟨?_, by linarith only [b, hAκ, hq0], by linarith only [hAκ, hQ0]⟩
   rw [show s + L - Real.arctan Q * κ = ((L - (c + low)) + (low - (Q * Kl + f1)) +
     (f1 - (Q * K - s)) + (c - κ * (Real.arctan Q - Q))) + Q * (K + Kl - κ) by ring]

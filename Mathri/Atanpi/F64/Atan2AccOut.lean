@@ -39,11 +39,13 @@ theorem a2pIP_lt : a2pIP < 2 ^ 256 := by unfold a2pIP; norm_num
 /-- The output `out` on `N₂` and `e + 1`, from the 8 limbs of `N` and the word `ew` of `e`. -/
 def gA2pOut (out : ℕ × ℕ × ℕ → List ℕ → ℕ → Gen ℕ) (c : ℕ × ℕ × ℕ) (N : List ℕ) (ew : ℕ) :
     Gen ℕ := do
-  let IP ← constLimbs a2pIP 8
-  let N2 ← gMulShr c N IP 8 0 8
-  let c700 ← Gen.emit (.const (ow 700))
-  let lt ← Gen.emit (.ltu ew c700)
-  let e1 ← Gen.emit (.add ew lt)
+  let IP ⇐ Gen.noted "Times 1/pi: N2 = floor(N * IP / 2^256), IP = floor(2^257/pi), so N2 ~ 2N/pi"
+    (constLimbs a2pIP 8)
+  let N2 ⇐ gMulShr c N IP 8 0 8
+  let c700 ⇐ Gen.noted "The exponent of N2 is e + 1, not raised from 700 on."
+    (Gen.emit (.const (ow 700)))
+  let lt ⇐ Gen.emit (.ltu ew c700)
+  let e1 ⇐ Gen.emit (.add ew lt)
   out c N2 e1
 
 /-- **The output on `N₂`**: `F (a2pN2 N) (a2pE e)` when `out` computes `F`. -/

@@ -1,7 +1,7 @@
 /-
 The correctly rounded binary64 `exp` in two stages, as a MathriIR program and its Lean model:
 
-    if 2^-54 ≤ |x| < 620                      one comparison of the word; excludes NaN, ±∞
+    if 2^-54 ≤ |x| < 637                      one comparison of the word; excludes NaN, ±∞
       s = fma(x, INV, SH);  k = s - SH        INV ≈ 512/log 2, SH = 1.5·2^52
       r = fma(-k, L2L, fma(-k, L2H, x))       x - k·log 2/512, |r| ≤ 2^-10.52 (`stepRed`)
       t, tr                                   2^(k/512) from the word of s (`Mathri.Exp2.quickTF`)
@@ -25,8 +25,11 @@ namespace Mathri.Exp
 open Mathri.IR Mathri.Exp2 FloatLib.Floats
 open Mathri.F64 (d64)
 
-/-- The word of `620`. -/
-def wQuickHiE : BitVec 64 := 0x4083600000000000#64
+/-- The word of `637`: below, `t·q` has no bit under `2^-1074`, so that no operation of the first stage
+underflows, and with it the exception flags are right. -/
+def wQuickHiE : BitVec 64 := 0x4083e80000000000#64
+/-- The word of `700`, the limit of the fast paths of `pN`, of `in`, and of `cr` without FMA. -/
+def wPnHiE : BitVec 64 := 0x4085e00000000000#64
 /-- `RN(512/log 2)`. -/
 def wQInv : Nat := 0x40871547652b82fe
 /-- `RN(log 2/512)`, and the rest. -/
@@ -53,9 +56,9 @@ def quickETQ (T : List (BitVec 64)) (x : Binary64) : Binary64 × Binary64 :=
   (quickTF T v, quickEQF r (quickTrF T v))
 
 /-- The whole function. -/
-def quickEF (T : List (BitVec 64)) (slow : Binary64 → Binary64) : Binary64 → Binary64 :=
+def quickEF (T : List (BitVec 64)) (slow rest : Binary64 → Binary64) : Binary64 → Binary64 :=
   quickShellF wQuickLo wQuickHiE
-    (fun x => quickEndF wQuickC (quickETQ T x).1 (quickETQ T x).2 (slow x)) slow
+    (fun x => quickEndF wQuickC (quickETQ T x).1 (quickETQ T x).2 (slow x)) rest
 
 /-! ## The program -/
 
@@ -65,29 +68,29 @@ abbrev QuickECtx : List Ty := [.f64, .f64, .f64, .f64, .u64, .u64, .f64, .f64, .
 /-- The kernel on `x`, then `k` on `q` (variable 0) and `t` (variable 3); `x` is variable 9. -/
 def quickEKerIR (T : List (BitVec 64)) {τ : Ty} (k : Exp QuickECtx τ) : Exp [.f64] τ :=
   -- s: [s, x]
-  .let_ (.fma64 (v# 0) (.f64 wQInv) (.f64 wSH52))
+  .let_ "s" (.fma64 (v# 0) (.f64 wQInv) (.f64 wSH52))
   -- k: [k, s, x]
-  (.let_ (.sub64 (v# 0) (.f64 wSH52))
+  (.let_ "k" (.sub64 (v# 0) (.f64 wSH52))
   -- r: [r, k, s, x]
-  (.let_ (.fma64 (.neg64 (v# 0)) (.f64 wQL2L) (.fma64 (.neg64 (v# 0)) (.f64 wQL2H) (v# 2)))
+  (.let_ "r" (.fma64 (.neg64 (v# 0)) (.f64 wQL2L) (.fma64 (.neg64 (v# 0)) (.f64 wQL2H) (v# 2)))
   -- v: [v, r, k, s, x]
-  (.let_ (.bits64 (v# 2))
+  (.let_ "v" (.bits64 (v# 2))
     (quickTabIR T
       -- r2: [r2, tr, t, i, v, r, k, s, x]
-      (.let_ (.mul64 (v# 4) (v# 4))
+      (.let_ "r2" (.mul64 (v# 4) (v# 4))
       -- q: [q, r2, tr, t, i, v, r, k, s, x]
-      (.let_ (.fma64 (v# 0) (.fma64 (v# 5) (.fma64 (v# 5) (.f64 wQC4) (.f64 wQC3)) (.f64 wQC2))
+      (.let_ "q" (.fma64 (v# 0) (.fma64 (v# 5) (.fma64 (v# 5) (.f64 wQC4) (.f64 wQC3)) (.f64 wQC2))
           (.add64 (v# 5) (v# 1))) k))))))
 
 /-- The program. -/
-def quickEFn (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String) : Fn1D :=
+def quickEFn (T : List (BitVec 64)) (slow : Fn1D) (slowName : String) (rest : Fn1D) (name : String) : Fn1D :=
   ⟨name, quickShellIR wQuickLo wQuickHiE
     (quickEKerIR T
       (quickEndIR wQuickC (.succ (.succ (.succ .zero))) (slow.cold slowName (v# 11))))
-    (slow.cold slowName (v# 0))⟩
+    rest.body⟩
 
-theorem quickEFn_run (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String) (x : Binary64) :
-    (quickEFn T slow slowName name).run x = quickEF T slow.run x := by
+theorem quickEFn_run (T : List (BitVec 64)) (slow : Fn1D) (slowName : String) (rest : Fn1D) (name : String) (x : Binary64) :
+    (quickEFn T slow slowName rest name).run x = quickEF T slow.run rest.run x := by
   unfold quickEFn quickShellIR quickEKerIR quickTabIR quickEndIR quickEF quickShellF Fn1D.cold Fn1D.run Exp.eval
   simp only [Exp.evalP, Env.get, Env.pushT, List.reverseAux, decide_eq_true_eq]
   rfl

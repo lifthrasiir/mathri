@@ -109,38 +109,43 @@ abbrev nfCtx (Γ : List Ty) : List Ty :=
 /-- The kernel, then `body`, in a context `[ax, …]`. -/
 def nfKerIR {Γ : List Ty} {t : Ty} (body : Exp (nfCtx Γ) t) : Exp (.u32 :: Γ) t :=
   -- a: [ax]
-  .let_ (.ext (.ofBits (v# 0)))
+  .note (.rem "Kernel with no table: a = |x| = n*log 2 + r, n the nearest integer.") <|
+    .let_ "a" (.ext (.ofBits (v# 0)))
   -- t: [a, ax]
-  (.let_ (.add64 (.mul64 (v# 0) (.f64 nfInv)) (.f64 wSH52))
+  (.let_ "t" (.add64 (.mul64 (v# 0) (.f64 nfInv)) (.f64 wSH52))
   -- r: [t, a, ax]
-  (.let_ (.sub64 (v# 1) (.mul64 (.sub64 (v# 0) (.f64 wSH52)) (.f64 nfLn2)))
+  (.let_ "r" (.sub64 (v# 1) (.mul64 (.sub64 (v# 0) (.f64 wSH52)) (.f64 nfLn2)))
   -- k: [r, t, a, ax]
-  (.let_ (.shl (.bits64 (v# 1)) 52)
+  (.let_ "k" (.shl (.bits64 (v# 1)) 52)
   -- hi: [k, r, t, a, ax]
-  (.let_ (.ofBits64 (.iadd (v# 0) (.word nfHalfW)))
+  (.note (.rem "\nhi = 2^(n-1) and lo = 2^(-n-1), from the bits of t.") <|
+    .let_ "hi" (.ofBits64 (.iadd (v# 0) (.word nfHalfW)))
   -- lo: [hi, k, r, t, a, ax]
-  (.let_ (.ofBits64 (.isub (.word nfHalfW) (v# 1)))
+  (.let_ "lo" (.ofBits64 (.isub (.word nfHalfW) (v# 1)))
   -- s: [lo, hi, k, r, t, a, ax]
-  (.let_ (.mul64 (v# 3) (v# 3))
+  (.let_ "s" (.mul64 (v# 3) (v# 3))
   -- s2: [s, lo, hi, k, r, t, a, ax]
-  (.let_ (.mul64 (v# 0) (v# 0))
+  (.let_ "s2" (.mul64 (v# 0) (v# 0))
   -- A: [s2, s, lo, hi, k, r, t, a, ax]
-  (.let_ (.sub64 (v# 3) (v# 2))
+  (.note (.rem "A ~ sinh(n*log 2), B ~ cosh(n*log 2); C ~ cosh r, S ~ sinh r.") <|
+    .let_ "A" (.sub64 (v# 3) (v# 2))
   -- B: [A, s2, s, lo, hi, k, r, t, a, ax]
-  (.let_ (.add64 (v# 4) (v# 3))
+  (.let_ "B" (.add64 (v# 4) (v# 3))
   -- C: [B, A, s2, s, lo, hi, k, r, t, a, ax]
-  (.let_ (.add64 (.add64 (.f64 wOne64) (.mul64 (v# 3) (.f64 nfC2)))
+  (.let_ "C" (.add64 (.add64 (.f64 wOne64) (.mul64 (v# 3) (.f64 nfC2)))
       (.mul64 (v# 2) (.add64 (.f64 nfC4) (.mul64 (v# 3) (.f64 nfC6)))))
   -- S: [C, B, A, s2, s, lo, hi, k, r, t, a, ax]
-  (.let_ (.add64 (v# 8) (.mul64 (.mul64 (v# 8) (v# 4))
+  (.let_ "S" (.add64 (v# 8) (.mul64 (.mul64 (v# 8) (v# 4))
       (.add64 (.add64 (.f64 nfS3) (.mul64 (v# 4) (.f64 nfS5))) (.mul64 (v# 3) (.f64 nfS7)))))
   body)))))))))))
 
 /-- `A·C + B·S`, in the context of the kernel's values. -/
-def nfSinhB {Γ : List Ty} : Exp (nfCtx Γ) .f64 := .add64 (.mul64 (v# 3) (v# 1)) (.mul64 (v# 2) (v# 0))
+def nfSinhB {Γ : List Ty} : Exp (nfCtx Γ) .f64 := .note (.rem "\nsinh a = A*C + B*S.") <|
+  .add64 (.mul64 (v# 3) (v# 1)) (.mul64 (v# 2) (v# 0))
 
 /-- `B·C + A·S`. -/
-def nfCoshB {Γ : List Ty} : Exp (nfCtx Γ) .f64 := .add64 (.mul64 (v# 2) (v# 1)) (.mul64 (v# 3) (v# 0))
+def nfCoshB {Γ : List Ty} : Exp (nfCtx Γ) .f64 := .note (.rem "\ncosh a = B*C + A*S.") <|
+  .add64 (.mul64 (v# 2) (v# 1)) (.mul64 (v# 3) (v# 0))
 
 /-- `sinh a`, in a context `[ax, …]`. -/
 def nfSinhKIR {Γ : List Ty} : Exp (.u32 :: Γ) .f64 := nfKerIR nfSinhB
@@ -153,11 +158,12 @@ def nfTanhKIR {Γ : List Ty} : Exp (.u32 :: Γ) .f64 := nfKerIR (.div64 nfSinhB 
 
 /-- `coshf` around the kernel `ker`, as `Mathri.Sinh.coshfIR` with no exceptions. -/
 def nfCoshfIR (ker : Exp [.u32, .u32, .f32] .f64) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  .note (.rem "cosh is even: it depends only on |x| (ax is its bits).") <| .let_ "ux" (.bits (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
   (.ite (.ult (v# 0) (.word 0x42b2d4fd#32))
     (.rnd ker)
-    (.ite (.ult (v# 0) (.word 0x7f800001#32))
+    (.note (.rem "\n|x| at least 0x42b2d4fd (about 89.4): overflow to +inf; NaN for NaN.") <|
+      .ite (.ult (v# 0) (.word 0x7f800001#32))
       (ovfIR (.ofBits (.word 0x7f800000#32)))
       (.ofBits (.word 0x7fc00000#32)))))
 

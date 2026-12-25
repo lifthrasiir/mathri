@@ -167,57 +167,69 @@ def compoundnG (mag : Binary64 → BitVec 64 → BitVec 64) (x : Binary64) (n : 
 
 /-- `(hn, ln)`, context `[ax, x, …]`. -/
 def cnHLIR (nf : Bool) (L : L64Words) {Γ : List Ty} : Exp (.u64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
+  .note (.rem "hn + ln = log2(1 + x), with |ln| <= 2^-53*|hn + ln|.") <|
   .ite (.ult (v# 0) (.word (BitVec.ofNat 64 wSmall)))
     -- h: [ax, x, …]
-    (.let_ (.mul64 (v# 1) (.f64 wKh))
+    (.note (.rem "|x| < 2^-25: the series of log2(1 + x). h is x times the leading word of") <|
+     .note (.rem "1/ln 2, l the error of that product and the further terms.") <|
+     .let_ "h" (.mul64 (v# 1) (.f64 wKh))
     -- l: [h, ax, x, …]
-    (.let_ (.add64 (fmsNIR nf (v# 2) (.f64 wKh) (v# 0))
+    (.let_ "l" (.add64 (fmsNIR nf (v# 2) (.f64 wKh) (v# 0))
         (.mul64 (v# 2) (.add64 (.f64 wKl) (.mul64 (v# 2) (.add64 (.f64 wK2) (.mul64 (v# 2) (.f64 wK3)))))))
     -- hn: [l, h, ax, x, …]
-    (.let_ (.add64 (v# 1) (v# 0))
+    (.let_ "hn" (.add64 (v# 1) (v# 0))
     -- [hn, l, h, …]
     (.tcons (v# 0) (.tcons (.add64 (.sub64 (v# 2) (v# 0)) (v# 1)) .tnil)))))
     -- [T, X, ax, x, …]
-    (.unpack Mathri.Log1p.log1pTIR
+    (.note (.rem "\nOtherwise X + T = 1 + x, and log2(1 + x) = log2(X) + T/(X ln 2) nearly.") <|
+     .unpack (names := ["X", "T"]) Mathri.Log1p.log1pTIR
     -- c: [T, X, ax, x, …]
-    (.let_ (.div64 (.ite (.ult (v# 2) (.word 0x7fd0000000000000#64)) (v# 0) (.f64 wZero64)) (v# 1))
+    (.note (.rem "c = T/X, taken as 0 for huge x (from 2^1022).") <|
+     .let_ "c" (.div64 (.ite (.ult (v# 2) (.word 0x7fd0000000000000#64)) (v# 0) (.f64 wZero64)) (v# 1))
     -- wX: [c, T, X, …]
-    (.let_ (.bits64 (v# 2))
+    (.note (.rem "log2(X) by the kernel of pow; a subnormal X is scaled by 2^52 and the bias") <|
+     .note (.rem "raised to 1076.") <|
+     .let_ "wX" (.bits64 (v# 2))
     -- a: [wX, c, T, X, …]
-    (.let_ (.ite (.ult (v# 0) (.word wMinN)) (.f64 w1076) (.f64 w1024))
+    (.let_ "a" (.ite (.ult (v# 0) (.word wMinN)) (.f64 w1076) (.f64 w1024))
     -- x': [a, wX, c, T, X, …]
-    (.let_ (.ite (.ult (v# 1) (.word wMinN)) (.mul64 (.ofBits64 (v# 1)) (.f64 w2p52)) (.ofBits64 (v# 1)))
+    (.let_ "xp" (.ite (.ult (v# 1) (.word wMinN)) (.mul64 (.ofBits64 (v# 1)) (.f64 w2p52)) (.ofBits64 (v# 1)))
     -- [x', a, wX, c, T, X, …]
-    (.unpack (l64KerNIR nf L)
+    (.unpack (names := ["h", "l"]) (l64KerNIR nf L)
     -- hn0: [l, h, x', a, wX, c, …]
-    (.let_ (.add64 (v# 1) (v# 0))
+    (.note (.rem "Renormalize, add c/ln 2 to the low word, and renormalize again.") <|
+     .let_ "hn0" (.add64 (v# 1) (v# 0))
     -- ln0: [hn0, l, h, x', a, wX, c, …]
-    (.let_ (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
+    (.let_ "ln0" (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
     -- l: [ln0, hn0, l, h, x', a, wX, c, …]
-    (.let_ (.add64 (v# 0) (.mul64 (v# 7) (.f64 wKh)))
+    (.let_ "l" (.add64 (v# 0) (.mul64 (v# 7) (.f64 wKh)))
     -- hn: [l, ln0, hn0, …]
-    (.let_ (.add64 (v# 2) (v# 0))
+    (.let_ "hn" (.add64 (v# 2) (v# 0))
     -- [hn, l, ln0, hn0, …]
     (.tcons (v# 0) (.tcons (.add64 (.sub64 (v# 3) (v# 0)) (v# 1)) .tnil))))))))))))
 
 /-- The core, context `[n, x]`. -/
 def cnMagIR (nf : Bool) (L : L64Words) (E : E64Words) : Exp [.u64, .f64] .u64 :=
   -- ax: [n, x]
-  .let_ (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))
+  .note (.rem "(1 + x)^n = 2^(n*log2(1 + x)).") <|
+  .let_ "ax" (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))
   -- [ax, n, x]
-  (.ite (.ult (v# 0) (.word (BitVec.ofNat 64 wTiny))) (.word 0x3ff0000000000000#64)
+  (.note (.rem "|x| < 2^-450: the result is 1 within an ulp.") <|
+   .ite (.ult (v# 0) (.word (BitVec.ofNat 64 wTiny))) (.word 0x3ff0000000000000#64)
   -- [x, ax, n, x], then [ax, x, ax, n, x]
-  (.let_ (v# 2) (.let_ (v# 1)
+  (.let_ "x" (v# 2) (.let_ "" (v# 1)
   -- [ln, hn, ax, x, ax, n, x]
-  (.unpack (cnHLIR nf L)
+  (.note (.rem "\nhn + ln = log2(1 + x) as a double-double.") <|
+   .unpack (names := ["hn", "ln"]) (cnHLIR nf L)
   -- nh: [ln, hn, ax, x, ax, n, x]
-  (.let_ (.cvt64 (v# 5))
+  (.note (.rem "n = nh + nl: nh = (double)n, nl the rest, nonzero only for |n| >= 2^53.") <|
+   .let_ "nh" (.cvt64 (v# 5))
   -- u: [nh, ln, hn, …]
-  (.let_ (.bits64 (v# 0))
+  (.let_ "u" (.bits64 (v# 0))
   -- be: [u, nh, ln, hn, …]
-  (.let_ (.and (.shr (v# 0) 52) (.word 0x7ff#64))
+  (.let_ "be" (.and (.shr (v# 0) 52) (.word 0x7ff#64))
   -- nl: [be, u, nh, ln, hn, ax, x, ax, n, x]
-  (.let_ (.ite (.ult (.word 1075#64) (v# 0))
+  (.let_ "nl" (.ite (.ult (.word 1075#64) (v# 0))
       (.cvt64 (.isub (v# 8)
         (.ite (.eq (.shr (v# 1) 63) (.word 1#64))
           (.isub (.word 0#64) (.shlv (.or (.and (v# 1) (.word 0xfffffffffffff#64))
@@ -226,27 +238,33 @@ def cnMagIR (nf : Bool) (L : L64Words) (E : E64Words) : Exp [.u64, .f64] .u64 :=
             (.isub (v# 0) (.word 1075#64))))))
       (.ofBits64 (.word 0#64)))
   -- th0: [nl, be, u, nh, ln, hn, …]
-  (.let_ (.mul64 (v# 3) (v# 5))
+  (.note (.rem "th + tl = (nh + nl)*(hn + ln), that is n*log2(1 + x).") <|
+   .let_ "th0" (.mul64 (v# 3) (v# 5))
   -- c: [th0, nl, be, u, nh, ln, hn, …]
-  (.let_ (.mul64 (v# 1) (v# 6))
+  (.let_ "c" (.mul64 (v# 1) (v# 6))
   -- th: [c, th0, nl, be, u, nh, ln, hn, …]
-  (.let_ (.add64 (v# 1) (v# 0))
+  (.let_ "th" (.add64 (v# 1) (v# 0))
   -- tl: [th, c, th0, nl, be, u, nh, ln, hn, …]
-  (.let_ (.add64 (.add64 (pdTPIR nf (v# 6) (v# 8) (v# 2)) (.mul64 (v# 6) (v# 7)))
+  (.let_ "tl" (.add64 (.add64 (pdTPIR nf (v# 6) (v# 8) (v# 2)) (.mul64 (v# 6) (v# 7)))
     (.add64 (.sub64 (v# 2) (v# 0)) (v# 1)))
   -- [tl, th, …]
-  (.ite (.lt64 (v# 1) (.f64 w1024q))
+  (.note (.rem "\nOverflow for th of about 1024 or more, underflow to 0 from th = -1075 down.") <|
+    .ite (.lt64 (v# 1) (.f64 w1024q))
     (.ite (.lt64 (.f64 wM1075) (v# 1))
       -- [th, tl, th, …], then the kernel: [sb, fl, th', th, tl, th, …]
-      (.let_ (v# 1)
-      (.unpack (pdEKIR nf E)
+      (.note (.rem "2^(th + tl): W is the word of the reduced power with the exponent added.") <|
+       .let_ "th" (v# 1)
+      (.unpack (names := ["thp", "fl", "sb"]) (pdEKIR nf E)
       -- fl': [sb, fl, th', th, tl, …]
-      (.let_ (pdMAIR nf (.add64 (v# 2) (v# 1)) (.mul64 (v# 4) (.f64 E.wC1)) (v# 1))
+      (.let_ "flp" (pdMAIR nf (.add64 (v# 2) (v# 1)) (.mul64 (v# 4) (.f64 E.wC1)) (v# 1))
       -- W: [fl', sb, fl, th', th, tl, …]
-      (.let_ (.iadd (.bits64 (.add64 (v# 3) (v# 0))) (.shl (.shr (v# 1) 12) 52))
+      (.let_ "W" (.iadd (.bits64 (.add64 (v# 3) (v# 0))) (.shl (.shr (v# 1) 12) 52))
       -- [W, fl', sb, fl, th', th, tl, …]
-      (.ite (.lt64 (v# 5) (.f64 wM1020))
-        (.let_ (.mul64 (.ofBits64 (.iadd (v# 0) (.word 0x0400000000000000#64))) (.f64 wM64))
+      (.note (.rem "Below th = -1020 the result may be subnormal: build it 2^64 times too") <|
+       .note (.rem "large and multiply by 2^-64. From th = 1022 up, build half of it and") <|
+       .note (.rem "double.") <|
+       .ite (.lt64 (v# 5) (.f64 wM1020))
+        (.let_ "r" (.mul64 (.ofBits64 (.iadd (v# 0) (.word 0x0400000000000000#64))) (.f64 wM64))
           -- a result below `2^-1022` raises underflow (its operations may be exact)
           (.ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word wMinN))
             (.flag .underflow (.f64 1) (.bits64 (v# 0))) (.bits64 (v# 0))))
@@ -263,27 +281,34 @@ def cnMagWIR (nf : Bool) (L : L64Words) (E : E64Words) : Exp [.u64, .f64] .u64 :
 /-- The call of the core on `(x, n)`, as the C function `name`. -/
 def cnCallIR (nf : Bool) (name : String) (L : L64Words) (E : E64Words) {Γ : List Ty} (x : Exp Γ .f64)
     (n : Exp Γ .u64) : Exp Γ .u64 :=
-  .call (ps := [.f64, .u64]) name .hot (cnMagWIR nf L E) (.tcons x (.tcons n .tnil))
+  .call (ps := [.f64, .u64]) (params := ["x", "n"]) name .hot (cnMagWIR nf L E)
+    (.tcons x (.tcons n .tnil))
 
 /-- `compoundn`, in the context `[n, x]`, around the core `mag`. -/
 def compoundnIR (mag : ∀ {Γ : List Ty}, Exp Γ .f64 → Exp Γ .u64 → Exp Γ .u64) : Exp [.u64, .f64] .f64 :=
   -- ux: [n, x]
-  .let_ (.bits64 (v# 1))
+  .note (.rem "compoundn: (1 + x)^n, with the special cases of C23 (Annex F).") <|
+  .let_ "ux" (.bits64 (v# 1))
   -- [ux, n, x]
-  (.ite (.ult (v# 0) (.iadd (.word 0x7ff0000000000000#64) (.shl (.shr (v# 0) 63) 62)))
+  (.note (.rem "-1 < x < +inf. x = +-0 or n = 0 gives 1.") <|
+   .ite (.ult (v# 0) (.iadd (.word 0x7ff0000000000000#64) (.shl (.shr (v# 0) 63) 62)))
     (.ite (.eq (.and (v# 0) (.word 0x7fffffffffffffff#64)) (.word 0#64))
       (.ofBits64 (.word 0x3ff0000000000000#64))
       (.ite (.eq (v# 1) (.word 0#64)) (.ofBits64 (.word 0x3ff0000000000000#64))
         (.ofBits64 (mag (v# 2) (v# 1)))))
-    (.ite (.eq (v# 1) (.word 0#64))
+    (.note (.rem "\nn = 0: 1, but NaN (invalid) for x < -1.") <|
+     .ite (.eq (v# 1) (.word 0#64))
       (.ite (.ult (.isub (v# 0) (.word 0xbff0000000000001#64)) (.word 0x4000000000000000#64))
         (.flag .invalid (v# 2) (.ofBits64 (.word 0x7ff8000000000000#64)))
         (.ofBits64 (.word 0x3ff0000000000000#64)))
-      (.ite (.eq (v# 0) (.word 0xbff0000000000000#64))
+      (.note (.rem "x = -1: +inf with divide-by-zero for n < 0, +0 for n > 0.") <|
+       .ite (.eq (v# 0) (.word 0xbff0000000000000#64))
         (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 1))
           (.flag .divByZero (.f64 0) (.ofBits64 (.word 0x7ff0000000000000#64)))
           (.ofBits64 (.word 0#64)))
-        (.ite (.eq (v# 0) (.word 0x7ff0000000000000#64))
+        (.note (.rem "x = +inf: +0 for n < 0, +inf for n > 0. Otherwise x < -1 or NaN: NaN") <|
+         .note (.rem "(invalid unless x is NaN).") <|
+         .ite (.eq (v# 0) (.word 0x7ff0000000000000#64))
           (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 1)) (.ofBits64 (.word 0#64))
             (.ofBits64 (.word 0x7ff0000000000000#64)))
           (.flag .invalid (v# 2) (.ofBits64 (.word 0x7ff8000000000000#64)))))))
@@ -332,7 +357,8 @@ theorem cnCallIR_ok (nf : Bool) (name : String) (L : L64Words) (E : E64Words) :
   intro Γ x n ρ
   unfold cnCallIR
   rw [show ∀ (B : Exp [.u64, .f64] .u64),
-      (Exp.call (ps := [.f64, .u64]) name .hot B (.tcons x (.tcons n .tnil))).evalP
+      (Exp.call (ps := [.f64, .u64]) (params := ["x", "n"]) name .hot B
+        (.tcons x (.tcons n .tnil))).evalP
         (fun w => ExecFloat.Binary.ofNatBits w) ρ =
       B.evalP (fun w => ExecFloat.Binary.ofNatBits w)
         (.cons (n.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ)

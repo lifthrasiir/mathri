@@ -1,13 +1,11 @@
 /-
-**The tiny branch of the binary64 `atan2pi_p0` is faithful** (`a2pTiny_faith`): on finite
-`0 < a ≤ b`, `b ≥ 2^-967`, `Q = a/b ≤ 2^-55`, `a2pTiny` is within an ulp of `arctan(Q)/π`,
-subnormal results and those below the least subnormal included. The words give `A`, `B` and the
-exponent field `f` of `Mathri.Atanpi.tiny_out` (`Mathri.Atan2.w64_norm`), after `a·2^64` (exact)
-for a subnormal `a`.
+The words of the tiny branch of the binary64 `atan2pi` (`a2pTiny_norm`): on finite `0 < a`,
+`b ≥ 2^-967`, the words give `A ∈ [1/4, 1/2)`, `B ∈ [1/2, 1)` and the exponent field `f` with
+`a/b = (A/B)·2^(f - 2097)` (`Mathri.Atan2.w64_norm`), after `a·2^64` (exact) for a subnormal `a`.
 -/
 module
 
-public import Mathri.Atanpi.F64.Atan2TinySpec
+public import Mathri.Atanpi.F64.Atan2TinyFix
 import Mathri.Atan2.F64.Word
 import Mathri.F64.Ops
 import Mathri.F64.Scale
@@ -18,42 +16,57 @@ import Mathri.F64.Bits
 namespace Mathri.Atanpi
 
 set_option maxRecDepth 8000 in
-/-- The exponent field `E(a1) + C - E(b)`, shifted into place. -/
+/-- The exponent field `E(a1) + C - E(b)`. -/
 private theorem fld_eq (wa1 wb C : ℕ) (h1 : wa1 < 2 ^ 63) (h2 : wb < 2 ^ 63) (hC : C < 4096)
     (h : wb / 2 ^ 52 < wa1 / 2 ^ 52 + C) :
-    (((BitVec.ofNat 64 wa1 >>> 52) + BitVec.ofNat 64 C - (BitVec.ofNat 64 wb >>> 52)) <<< 52).toNat =
-      (wa1 / 2 ^ 52 + C - wb / 2 ^ 52) * 2 ^ 52 % 2 ^ 64 := by
+    ((BitVec.ofNat 64 wa1 >>> 52) + BitVec.ofNat 64 C - (BitVec.ofNat 64 wb >>> 52)).toNat =
+      wa1 / 2 ^ 52 + C - wb / 2 ^ 52 := by
   generalize hx1 : wa1 / 2 ^ 52 = x1
   generalize hx2 : wb / 2 ^ 52 = x2
   rw [hx1, hx2] at h
-  have hx : ((BitVec.ofNat 64 wa1 >>> 52) + BitVec.ofNat 64 C - (BitVec.ofNat 64 wb >>> 52)).toNat =
-      x1 + C - x2 := by
-    rw [BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_ushiftRight, BitVec.toNat_ushiftRight,
-      BitVec.toNat_ofNat, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow,
-      Nat.shiftRight_eq_div_pow, Nat.mod_eq_of_lt (by omega : wa1 < 2 ^ 64),
-      Nat.mod_eq_of_lt (by omega : wb < 2 ^ 64), Nat.mod_eq_of_lt (by omega : C < 2 ^ 64)]
-    omega
-  rw [BitVec.toNat_shiftLeft, hx, Nat.shiftLeft_eq]
+  rw [BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_ushiftRight, BitVec.toNat_ushiftRight,
+    BitVec.toNat_ofNat, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow,
+    Nat.shiftRight_eq_div_pow, Nat.mod_eq_of_lt (by omega : wa1 < 2 ^ 64),
+    Nat.mod_eq_of_lt (by omega : wb < 2 ^ 64), Nat.mod_eq_of_lt (by omega : C < 2 ^ 64)]
+  omega
 
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
-open Mathri.Atan2 (a2Norm w64_norm w64_pos_word w64_val_normal)
+open Mathri.Atan2 (a2Norm w64_norm w64_pos_word w64_val_normal w64_fin_of)
 
 set_option exponentiation.threshold 2000
 
+/-- The value of the word `f·2^52`, `1 ≤ f ≤ 2046`: `2^(f - 1023)`. -/
+theorem a2pPow_word {f : ℕ} (h1 : 1 ≤ f) (h2 : f ≤ 2046) :
+    Fin64 (d64 (f * 2 ^ 52)) ∧ val (d64 (f * 2 ^ 52)) = 2 ^ ((f : ℤ) - 1023) := by
+  refine ⟨w64_fin_of (by omega), ?_⟩
+  rw [w64_val_normal (by omega) (by omega)]
+  unfold wordAbs
+  rw [Nat.mul_mod_left, Nat.mul_div_cancel _ (by norm_num), add_zero]
+  push_cast
+  rw [show (4503599627370496 : ℝ) = 2 ^ (52 : ℤ) by norm_num, ← zpow_add₀ (by norm_num)]
+  congr 1; ring
+
+/-- What the words give the tiny branch: `A ∈ [1/4, 1/2)`, `B ∈ [1/2, 1)` and the exponent field
+`f ≥ 1` with `Q = (A/B)·2^(f - 2097)`. -/
+structure TinyNorm (A B : Binary64) (f : BitVec 64) (Q : ℝ) : Prop where
+  fA : Fin64 A
+  fB : Fin64 B
+  A1 : 1 / 4 ≤ val A
+  A2 : val A < 1 / 2
+  B1 : 1 / 2 ≤ val B
+  B2 : val B < 1
+  f1 : 1 ≤ f.toNat
+  hQ : Q = val A / val B * 2 ^ ((f.toNat : ℤ) - 2097)
+
 set_option maxRecDepth 8000 in
-/-- **The tiny branch on a normal `a1`**, `a = a1·2^-c`, the constant `C = 2098 - c` of the
-exponent field. -/
-private theorem tiny_word (fm : Bool) {a1 b : Binary64} {c C : ℕ} {Q : ℝ} (fa1 : Fin64 a1)
+/-- **`A`, `B` and the exponent field of a normal `a1`**, `a = a1·2^-c`, for the constant
+`C = 2098 - c` of the field. -/
+private theorem tiny_word {a1 b : Binary64} {c C : ℕ} {Q : ℝ} (fa1 : Fin64 a1)
     (fb : Fin64 b) (ha1 : (2 : ℝ) ^ (-1022 : ℤ) ≤ val a1) (hb : (2 : ℝ) ^ (-1022 : ℤ) ≤ val b)
     (hcC : c + C = 2098) (hC : 2047 ≤ ExecFloat.Binary.toNatBits a1 / 2 ^ 52 + C)
-    (hQd : Q = val a1 * 2 ^ (-(c : ℤ)) / val b) (hQ : Q ≤ 1 / 2 ^ 55) :
-    Fin64 ((a2pZ fm (a2Norm (bits64 a1) (bits64 a1 + 0x0010000000000000#64))
-        (a2Norm (bits64 b) (bits64 b)) *
-      d64 ((((bits64 a1 >>> 52) + BitVec.ofNat 64 C - (bits64 b >>> 52)) <<< 52).toNat)) * d64 1) ∧
-    |val ((a2pZ fm (a2Norm (bits64 a1) (bits64 a1 + 0x0010000000000000#64))
-        (a2Norm (bits64 b) (bits64 b)) *
-      d64 ((((bits64 a1 >>> 52) + BitVec.ofNat 64 C - (bits64 b >>> 52)) <<< 52).toNat)) * d64 1) -
-        Real.arctan Q / Real.pi| ≤ ulp (Real.arctan Q / Real.pi) := by
+    (hQd : Q = val a1 * 2 ^ (-(c : ℤ)) / val b) :
+    TinyNorm (a2Norm (bits64 a1) (bits64 a1 + 0x0010000000000000#64)) (a2Norm (bits64 b) (bits64 b))
+      ((bits64 a1 >>> 52) + BitVec.ofNat 64 C - (bits64 b >>> 52)) Q := by
   have ha1p : 0 < val a1 := lt_of_lt_of_le (two_zpow_pos _) ha1
   have hbp : 0 < val b := lt_of_lt_of_le (two_zpow_pos _) hb
   obtain ⟨wa63, wa52, va1⟩ := pos_word fa1 ha1
@@ -108,7 +121,6 @@ private theorem tiny_word (fm : Bool) {a1 b : Binary64} {c C : ℕ} {Q : ℝ} (f
   -- the exponent field
   have hf := fld_eq wa wb C wa63 wb63 (by omega) (by omega)
   rw [← ba, ← bb] at hf
-  rw [hf]
   have hf1 : 1 ≤ wa / 2 ^ 52 + C - wb / 2 ^ 52 := by omega
   -- `Q = (A/B)·2^(f - 2097)`
   have hf' : (((wa / 2 ^ 52 + C - wb / 2 ^ 52 : ℕ) : ℤ)) - 2097 = Ea + 1 - c - Eb := by
@@ -124,23 +136,23 @@ private theorem tiny_word (fm : Bool) {a1 b : Binary64} {c C : ℕ} {Q : ℝ} (f
         2 ^ ((((wa / 2 ^ 52 + C - wb / 2 ^ 52 : ℕ) : ℤ)) - 2097) := by
     rw [hQd, ha', hb', hf', mul_assoc, ← zpow_add₀ (by norm_num), mul_div_mul_comm,
       ← zpow_sub₀ (by norm_num), show Ea - 1021 + -(c : ℤ) - (Eb - 1022) = Ea + 1 - c - Eb by ring]
-  exact tiny_out fm fA fB (by rw [vA]; exact A1) (by rw [vA]; exact A2) (by rw [vB]; exact B1)
-    (by rw [vB]; exact B2) hf1 hQe hQ
+  exact ⟨fA, fB, by rw [vA]; exact A1, by rw [vA]; exact A2, by rw [vB]; exact B1,
+    by rw [vB]; exact B2, by rw [hf]; exact hf1, by rw [hf]; exact hQe⟩
 
 set_option maxRecDepth 8000 in
-/-- **The tiny branch is faithful**: on finite `0 < a`, `b ≥ 2^-967`, `Q = a/b ≤ 2^-55`, within an
-ulp of `arctan(Q)/π`. -/
-theorem a2pTiny_faith (fm : Bool) {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b) (ha : 0 < val a)
-    (hb : (2 : ℝ) ^ (-967 : ℤ) ≤ val b) (hQ : val a / val b ≤ 1 / 2 ^ 55) :
-    Fin64 (a2pTiny fm a b) ∧
-      |val (a2pTiny fm a b) - Real.arctan (val a / val b) / Real.pi| ≤
-        ulp (Real.arctan (val a / val b) / Real.pi) := by
+/-- **The words of the tiny branch**: on finite `0 < a`, `b ≥ 2^-967`. -/
+theorem a2pTiny_norm {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b) (ha : 0 < val a)
+    (hb : (2 : ℝ) ^ (-967 : ℤ) ≤ val b) :
+    let sub := decide ((bits64 a).toNat < (0x0010000000000000#64).toNat)
+    let a1 := if sub then a * d64 w2p64 else a
+    TinyNorm (a2Norm (bits64 a1) (bits64 a1 + 0x0010000000000000#64)) (a2Norm (bits64 b) (bits64 b))
+      (a2pField sub (bits64 a1) (bits64 b)) (val a / val b) := by
   have hb' : (2 : ℝ) ^ (-1022 : ℤ) ≤ val b :=
     le_trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num)) hb
   have waI := w64_pos_word fa ha
   have da : d64 (ExecFloat.Binary.toNatBits a) = a := ExecFloat.Binary.ofNatBits_toNatBits a
   have hab : (bits64 a).toNat = ExecFloat.Binary.toNatBits a := sp64_bits a
-  simp only [a2pTiny, a2pField]
+  simp only [a2pField]
   by_cases hs : (bits64 a).toNat < (0x0010000000000000#64).toNat
   · -- a subnormal `a`: `a1 = a·2^64`
     have hw : ExecFloat.Binary.toNatBits a < 2 ^ 52 := by
@@ -186,7 +198,7 @@ theorem a2pTiny_faith (fm : Bool) {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b)
       have h2 := lt_of_le_of_lt hlo this
       rw [zpow_lt_zpow_iff_right₀ (by norm_num)] at h2
       omega
-    refine tiny_word fm (c := 64) (C := 2034) fa1 fb ha1 hb' (by norm_num) (by omega) ?_ hQ
+    refine tiny_word (c := 64) (C := 2034) fa1 fb ha1 hb' (by norm_num) (by omega) ?_
     rw [va1, v64, mul_assoc]
     norm_num
   · -- a normal `a`
@@ -196,7 +208,7 @@ theorem a2pTiny_faith (fm : Bool) {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b)
     have ha1 : (2 : ℝ) ^ (-1022 : ℤ) ≤ val a := by
       rw [← da, w64_val_normal hw waI]
       exact le_trans (zpow_le_zpow_right₀ (by norm_num) (by omega)) (wordAbs_bounds _).1
-    refine tiny_word fm (c := 0) (C := 2098) fa fb ha1 hb' (by norm_num) (by omega) ?_ hQ
+    refine tiny_word (c := 0) (C := 2098) fa fb ha1 hb' (by norm_num) (by omega) ?_
     simp
 
 end Mathri.Atanpi

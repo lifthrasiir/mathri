@@ -102,9 +102,10 @@ def atanpifIn : InFamily IR.Fn1I where
    x = +-0 gives [x, x], x = +-1 gives [+-1/4, +-1/4]); +-inf give [+-1/2, +-1/2]; NaN gives
    [NaN, NaN]."
 
-/-- The interval version on the kernel of `atanpif_cr`, under the axiom of `atanpif_cr`. -/
-def ofAtanpifInCell (c : CertifiedAtanpifIn) : InImpl atanpifIn :=
-  ⟨c.fn, c.theorem_, some "Mathri.TMD.atanpif_cell", c.sound, none⟩
+/-- The interval version with FMA and the one without, whose slow path is on the kernel of `atanpif_cr`, under
+the axiom of `atanpif_cr`. -/
+def ofAtanpifInCell (c n : CertifiedAtanpifIn) : InImpl atanpifIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.atanpif_cell", c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
 
 /-- The interval version of `asinpif`. -/
 def asinpifIn : InFamily IR.Fn1I where
@@ -116,9 +117,10 @@ def asinpifIn : InFamily IR.Fn1I where
    asin(x)/pi is a binary32: x = +-0 gives [x, x], x = +-1 gives [+-1/2, +-1/2]); every other input
    gives [NaN, NaN]."
 
-/-- The interval version on the kernel of `asinpif_cr`, under the axiom of `asinpif_cr`. -/
-def ofAsinpifInCell (c : CertifiedAsinpifIn) : InImpl asinpifIn :=
-  ⟨c.fn, c.theorem_, some "Mathri.TMD.asinpif_cell", c.sound, none⟩
+/-- The interval version with FMA and the one without, whose slow path is on the kernel of `asinpif_cr`, under
+the axiom of `asinpif_cr`. -/
+def ofAsinpifInCell (c n : CertifiedAsinpifIn) : InImpl asinpifIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.asinpif_cell", c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
 
 /-- The interval version of `acospif`. -/
 def acospifIn : InFamily IR.Fn1I where
@@ -130,9 +132,10 @@ def acospifIn : InFamily IR.Fn1I where
    acos(x)/pi is a binary32: x = +-0 gives [1/2, 1/2], x = 1 gives [+0, +0], x = -1 gives [1, 1]);
    every other input gives [NaN, NaN]."
 
-/-- The interval version on the kernel of `acospif_cr`, under the axiom of `acospif_cr`. -/
-def ofAcospifInCell (c : CertifiedAcospifIn) : InImpl acospifIn :=
-  ⟨c.fn, c.theorem_, some "Mathri.TMD.acospif_cell", c.sound, none⟩
+/-- The interval version with FMA and the one without, whose slow path is on the kernel of `acospif_cr`, under
+the axiom of `acospif_cr`. -/
+def ofAcospifInCell (c n : CertifiedAcospifIn) : InImpl acospifIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.acospif_cell", c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
 
 /-- The promise of `mathri_atan2pif_<acc>`. -/
 def atan2pifPromise (f : IR.Fn2) : Acc → Prop
@@ -175,8 +178,9 @@ def atan2pifIn : InFamily IR.Fn2I where
    binary32 (+-1/4, +-3/4 at |y| = |x|); a NaN gives [NaN, NaN]; the other zeros and infinities
    give [c, c] for the exact value c of ISO C 23 (+-0, +-1, +-1/2, +-1/4, +-3/4)."
 
-def ofAtan2pifIn (c : CertifiedAtan2pifIn) : InImpl atan2pifIn :=
-  ⟨c.fn, c.theorem_, some "Mathri.TMD.atan2pif_tmd", c.sound, none⟩
+/-- The interval `atan2pif` with FMA, and its FMA-free variant. -/
+def ofAtan2pifIn (c n : CertifiedAtan2pifIn) : InImpl atan2pifIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.atan2pif_tmd", c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
 
 /-- The promise of `mathri_atanpi_<acc>`. -/
 def atanpiPromise (f : IR.Fn1D) : Acc → Prop

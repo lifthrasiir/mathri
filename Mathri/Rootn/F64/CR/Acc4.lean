@@ -76,14 +76,18 @@ def sdKIR {Γ : List Ty} (W gE : Exp Γ .u64) : Exp Γ .u64 :=
 /-- The call of the side test on `Ma`, `Q`, `K`. -/
 def side4CallIR (sd : Exp [.u64, .u64, .u64] .u64) {Γ : List Ty} (Ma Q K : Exp Γ .u64) :
     Exp Γ .u64 :=
-  .call (ps := [.u64, .u64, .u64]) "rootn_side4" .dontCare sd
+  .call (ps := [.u64, .u64, .u64]) (params := ["Ma", "Q", "K"]) "rootn_side4" .dontCare sd
     (.tcons Ma (.tcons Q (.tcons K .tnil)))
 
 /-! ## The programs -/
 
 /-- The `n = -4` path of `rootn_cr`, on `[W, n, dw, qw]`. -/
 def rtM4IR (D : PAccData) (sd : Exp [.u64, .u64, .u64] .u64) : Exp [.u64, .u64, .u64, .u64] .u64 :=
-  .let_ (.and (.call (ps := [.u64, .u64, .u64, .u64]) "rootn_accurate_u_word" .dontCare
+  .note (.rem "n = -4: decide on which side of the midpoint u the root a^(-1/4) lies, by") <|
+  .note (.rem "the sign") <|
+  .note (.rem "of a*m^4 - 1; u is the upper neighbour of the midpoint") <|
+  .let_ "u" (.and (.call (ps := [.u64, .u64, .u64, .u64]) (params := ["qw", "dw", "n", "W"])
+    "rootn_accurate_u_word" .dontCare
       (rtAccUIR D [.u64, .u64, .u64, .u64])
       (.tcons (v# 3) (.tcons (v# 2) (.tcons (v# 1) (.tcons (v# 0) .tnil)))))
     (.word 0x7fffffffffffffff#64))
@@ -95,13 +99,17 @@ def rtM4IR (D : PAccData) (sd : Exp [.u64, .u64, .u64] .u64) : Exp [.u64, .u64, 
 /-- **The accurate word of `rootn_cr`** with the side test, on `[W, n, dw, qw]`. -/
 def rtAcc4IR (D : PAccData) (sd : Exp [.u64, .u64, .u64] .u64) :
     Exp [.u64, .u64, .u64, .u64] .u64 :=
-  .let_ (.call (ps := [.u64, .u64, .u64, .u64]) "rootn_accurate_lin" .dontCare
+  .note (.rem "Accurate result word; wUnd (undecided) with n = -4 is settled by an exact") <|
+  .note (.rem "side test") <|
+  .let_ "w" (.call (ps := [.u64, .u64, .u64, .u64]) (params := ["qw", "dw", "n", "W"])
+    "rootn_accurate_lin" .dontCare
       (rtAccIR D [.u64, .u64, .u64, .u64])
       (.tcons (v# 3) (.tcons (v# 2) (.tcons (v# 1) (.tcons (v# 0) .tnil)))))
   -- [w, W, n, dw, qw]
   (.ite (.eq (v# 0) (.word wUnd))
     (.ite (.eq (v# 2) (.word 0xfffffffffffffffc#64))
-      (.call (ps := [.u64, .u64, .u64, .u64]) "rootn_accurate_m4" .cold (rtM4IR D sd)
+      (.call (ps := [.u64, .u64, .u64, .u64]) (params := ["qw", "dw", "n", "W"]) "rootn_accurate_m4"
+        .cold (rtM4IR D sd)
         (.tcons (v# 4) (.tcons (v# 3) (.tcons (v# 2) (.tcons (v# 1) .tnil)))))
       (v# 0))
     (v# 0))
@@ -109,15 +117,19 @@ def rtAcc4IR (D : PAccData) (sd : Exp [.u64, .u64, .u64] .u64) :
 /-- **The accurate word of `rootn_in`** with the side test, on `[W, n, dw, qw]`. -/
 def rtAccIn4IR (D : PAccData) (sd : Exp [.u64, .u64, .u64] .u64) :
     Exp [.u64, .u64, .u64, .u64] .u64 :=
-  .let_ (.call (ps := [.u64, .u64, .u64, .u64]) "rootn_accurate_in_lin" .dontCare
+  .note (.rem "Accurate interval word; bit 63 set means undecided: for n = -4 the exact") <|
+  .note (.rem "side test") <|
+  .note (.rem "picks [z, z+] or [z-, z], or leaves w to the exactness check") <|
+  .let_ "w" (.call (ps := [.u64, .u64, .u64, .u64]) (params := ["qw", "dw", "n", "W"])
+    "rootn_accurate_in_lin" .dontCare
       (rtAccInIR D [.u64, .u64, .u64, .u64])
       (.tcons (v# 3) (.tcons (v# 2) (.tcons (v# 1) (.tcons (v# 0) .tnil)))))
   -- [w, W, n, dw, qw]
   (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 0))
     (.ite (.eq (v# 2) (.word 0xfffffffffffffffc#64))
-      (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+      (.let_ "z" (.and (v# 0) (.word 0x7fffffffffffffff#64))
       -- [z, w, W, n, dw, qw]
-      (.let_ (side4CallIR sd (aMIR (v# 2)) (wMIR (v# 0)) (sdKIR (v# 2) (wEIR (v# 0))))
+      (.let_ "s" (side4CallIR sd (aMIR (v# 2)) (wMIR (v# 0)) (sdKIR (v# 2) (wEIR (v# 0))))
       -- [s, z, w, W, n, dw, qw]
       (.ite (.eq (v# 0) (.word 1#64)) (v# 1)
         (.ite (.eq (v# 0) (.word 2#64)) (v# 2) (.isub (v# 1) (.word 1#64))))))

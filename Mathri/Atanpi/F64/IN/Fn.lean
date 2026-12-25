@@ -67,30 +67,37 @@ def atanpi64InF (fm : Bool) (W : A64CRWords) (acc : BitVec 64 → Binary64) (x :
 def atanpi64InIR (fm : Bool) (W : A64CRWords) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) :
     Exp [.f64] (.tup [.f64, .f64]) :=
   -- [ux, x], then [ax, ux, x]
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .let_ "ux" (.note (.rem "atanpi_in: [lo, hi] around atan(x)/pi.") (.bits64 (v# 0)))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (v# 0) (.word 0x7ff0000000000001#64))
     (.ite (.ult (v# 0) (.word 0x4350000000000000#64))
       (.ite (.ult (v# 0) (.word 0x3e40000000000000#64))
-        (.ite (.ult (v# 0) (.word 4#64))
+        (.ite (.note (.rem "|x| < 4*2^-1074: ends c (+-0 or +-2^-1074, sign of x) and -c.")
+            (.ult (v# 0) (.word 4#64)))
           -- [c, ax, ux, x]
-          (.let_ (.ofBits64 (.iadd (.isub (v# 1) (v# 0)) (.shr (.iadd (v# 0) (.word 3#64)) 2)))
+          (.let_ "c" (.ofBits64 (.iadd (.isub (v# 1) (v# 0)) (.shr (.iadd (v# 0) (.word 3#64)) 2)))
             (arcEndsIR (.tcons (v# 0) (.tcons (.bits64 (.neg64 (v# 0))) .tnil))))
           -- [ux, ax, ux, x]
-          (.let_ (v# 1) (arcEndsIR (Mathri.Log2.withBitsIR (acc _)))))
-        (.ite (.eq (v# 0) (.word 0x3ff0000000000000#64))
+          (.let_ "ux" (v# 1) (arcEndsIR (Mathri.Log2.withBitsIR (acc _)))))
+        (.ite (.note (.rem "\n|x| = 1 gives exactly +-1/4.")
+            (.eq (v# 0) (.word 0x3ff0000000000000#64)))
           -- [q, ax, ux, x]
-          (.let_ (a64SgnIR (.f64 wQuarter64) (v# 1)) (arcPairIR (v# 0) (v# 0)))
+          (.let_ "q" (a64SgnIR (.f64 wQuarter64) (v# 1)) (arcPairIR (v# 0) (v# 0)))
           -- [ux, ax, ux, x], then [a, ux, ax, ux, x] for the fast path
-          (.let_ (v# 1) (arcEndsIR (arc64InSelIR acc (sgnPairIR (ap64MulZIR fm
-            (.let_ (.ofBits64 (v# 1)) (a64AtanFIR fm W)))))))))
-      (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
+          (.let_ "ux" (v# 1) (arcEndsIR (arc64InSelIR acc (sgnPairIR (ap64MulZIR fm
+            (.let_ "a"
+                (.note
+                  (.rem "\nFast path: cr's atan pair times 1/pi with the sign of x, else accurate.")
+              (.ofBits64 (v# 1))) (a64AtanFIR fm W)))))))))
+      (.ite
+          (.note (.rem "\n|x| >= 2^54: atanpi(x) is next to +-1/2; infinities give exactly +-1/2.")
+          (.ult (v# 0) (.word 0x7ff0000000000000#64)))
         (.ite (.ult (v# 1) (.word 0x8000000000000000#64))
           (arcPairIR (.f64 wHalfD64) (.f64 wHalf64))
           (arcPairIR (.f64 0xbfe0000000000000) (.f64 0xbfdfffffffffffff)))
         -- [h, ax, ux, x]
-        (.let_ (a64SgnIR (.f64 wHalf64) (v# 1)) (arcPairIR (v# 0) (v# 0)))))
-    (.let_ (.ofBits64 (.word 0x7ff8000000000000#64)) (arcPairIR (v# 0) (v# 0)))))
+        (.let_ "h" (a64SgnIR (.f64 wHalf64) (v# 1)) (arcPairIR (v# 0) (v# 0)))))
+    (.let_ "nan" (.ofBits64 (.word 0x7ff8000000000000#64)) (arcPairIR (v# 0) (v# 0)))))
 
 /-! ## The program computes the model -/
 

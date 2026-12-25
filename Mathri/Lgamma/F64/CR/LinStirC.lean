@@ -20,8 +20,9 @@ set_option exponentiation.threshold 2000
 def gStirC (a r plus : ℕ) (ly : List ℕ) : Gen (List ℕ) :=
   Gen.call "lg_stirling" .dontCare (3 + 8)
     (do
-      let c ← gCst
+      let c ⇐ gCst
       gStir c 0 1 2 (List.range' 3 8)) ([a, r, plus] ++ ly)
+    (params := ["a", "r", "plus", "ly0", "ly1", "ly2", "ly3", "ly4", "ly5", "ly6", "ly7"])
 
 theorem gStirC_spec (ρ₀ : Env Γ₀) {a r plus : ℕ} {lyl : List ℕ} {A R : ℕ} {ly : ℤ} {pl : Bool}
     (h : StirPre A R ly) (hl : lyl.length = 8) :

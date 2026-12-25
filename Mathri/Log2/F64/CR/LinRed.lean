@@ -27,42 +27,46 @@ set_option maxRecDepth 20000
 /-- The first half of the reduction, from the word `xb` of `W`: the words of `ix`, `kk`, `k + 2048`
 and `j`. -/
 def gRedA (xb : ℕ) : Gen (ℕ × ℕ × ℕ × ℕ) := do
-  let cM ← Gen.emit (.const (ow (2 ^ 63 - 1)))
-  let ix ← Gen.emit (.and xb cM)
-  let sc ← Gen.emit (.shr xb 63)
-  let cA ← Gen.emit (.const (ow 7201068154180949))
-  let u ← Gen.emit (.add ix cA)
-  let kk ← Gen.emit (.shr u 52)
-  let c1024 ← Gen.emit (.const (ow 1024))
-  let c52 ← Gen.emit (.const (ow 52))
-  let k1 ← Gen.emit (.add kk c1024)
-  let k2 ← Gen.emit (.mul c52 sc)
-  let K ← Gen.emit (.sub k1 k2)
-  let j1 ← Gen.emit (.shr u 45)
-  let c127 ← Gen.emit (.const (ow (2 ^ 7 - 1)))
-  let j ← Gen.emit (.and j1 c127)
+  let cM ⇐ Gen.noted "Reduction: |x| = 2^k * z with z in [0.7, 1.4)."
+      <| Gen.noted "K = k + 2048 (the scaling of a subnormal"
+      <| Gen.noted "taken back), j = the table index."
+      (Gen.emit (.const (ow (2 ^ 63 - 1))))
+  let ix ⇐ Gen.emit (.and xb cM)
+  let sc ⇐ Gen.emit (.shr xb 63)
+  let cA ⇐ Gen.emit (.const (ow 7201068154180949))
+  let u ⇐ Gen.emit (.add ix cA)
+  let kk ⇐ Gen.emit (.shr u 52)
+  let c1024 ⇐ Gen.emit (.const (ow 1024))
+  let c52 ⇐ Gen.emit (.const (ow 52))
+  let k1 ⇐ Gen.emit (.add kk c1024)
+  let k2 ⇐ Gen.emit (.mul c52 sc)
+  let K ⇐ Gen.emit (.sub k1 k2)
+  let j1 ⇐ Gen.emit (.shr u 45)
+  let c127 ⇐ Gen.emit (.const (ow (2 ^ 7 - 1)))
+  let j ⇐ Gen.emit (.and j1 c127)
   return (ix, kk, K, j)
 
 /-- The second half of the reduction, from the words of `ix` and `kk`: the word of `Z`. -/
 def gRedB (ix kk : ℕ) : Gen ℕ := do
-  let c62 ← Gen.emit (.const (ow (2 ^ 62)))
-  let t1 ← Gen.emit (.add ix c62)
-  let t2 ← Gen.emit (.shl kk 52)
-  let zw ← Gen.emit (.sub t1 t2)
-  let cm52 ← Gen.emit (.const (ow (2 ^ 52 - 1)))
-  let m1 ← Gen.emit (.and zw cm52)
-  let c252 ← Gen.emit (.const (ow (2 ^ 52)))
-  let m ← Gen.emit (.add c252 m1)
-  let b1 ← Gen.emit (.shr zw 52)
-  let c1 ← Gen.emit (.const (ow (2 ^ 1 - 1)))
-  let b ← Gen.emit (.and b1 c1)
-  let m2 ← Gen.emit (.shl m 1)
+  let c62 ⇐ Gen.noted "Z = z * 2^53, an integer: the mantissa of z, doubled if z >= 1."
+      (Gen.emit (.const (ow (2 ^ 62))))
+  let t1 ⇐ Gen.emit (.add ix c62)
+  let t2 ⇐ Gen.emit (.shl kk 52)
+  let zw ⇐ Gen.emit (.sub t1 t2)
+  let cm52 ⇐ Gen.emit (.const (ow (2 ^ 52 - 1)))
+  let m1 ⇐ Gen.emit (.and zw cm52)
+  let c252 ⇐ Gen.emit (.const (ow (2 ^ 52)))
+  let m ⇐ Gen.emit (.add c252 m1)
+  let b1 ⇐ Gen.emit (.shr zw 52)
+  let c1 ⇐ Gen.emit (.const (ow (2 ^ 1 - 1)))
+  let b ⇐ Gen.emit (.and b1 c1)
+  let m2 ⇐ Gen.emit (.shl m 1)
   Gen.emit (.sel b m2 m)
 
 /-- The reduction, from the word `xb` of `W`: the words of `k + 2048`, `j` and `Z`. -/
 def gRed (xb : ℕ) : Gen (ℕ × ℕ × ℕ) := do
-  let a ← gRedA xb
-  let Z ← gRedB a.1 a.2.1
+  let a ⇐ gRedA xb
+  let Z ⇐ gRedB a.1 a.2.1
   return (a.2.2.1, a.2.2.2, Z)
 
 theorem l64AccRed_bounds (W : ℕ) :
@@ -195,17 +199,21 @@ theorem gRed_spec (ρ₀ : Env Γ₀) {xb Wn : ℕ} (hW : Wn < 2 ^ 64) :
 /-- From the words of `j` and `Z`: the 4 limbs of `a = |w|·2^128` and the word of the sign of `w`
 (`1` for `w < 0`). `mask` and `one` hold `2^32 - 1` and `1`. -/
 def gW (mask one : ℕ) (Rn : List ℕ) (j Z : ℕ) : Gen (List ℕ × ℕ) := do
-  let z0 ← Gen.emit (.and Z mask)
-  let z1 ← Gen.emit (.shr Z 32)
-  let b ← Gen.emit (.shl j 1)
-  let R ← tabLimbs (limbTab Rn 2 256) b 0 2
-  let P ← mulLimbs mask [z0, z1] R
-  let c96 ← constLimbs (2 ^ 96) 4
-  let dp ← subLimbs mask one P c96
-  let dn ← subLimbs mask one c96 P
-  let neg ← Gen.emit (.ltu (P.getD 3 0) one)
-  let d ← selLimbs neg (dn.take 4) (dp.take 4)
-  let zr ← Gen.emit (.const 0)
+  let z0 ⇐ Gen.noted "\nw = z * R[j] - 1 exactly: P = Z * Rn[j]"
+      <| Gen.noted "= (1 + w) * 2^96, Rn[j] = R[j] * 2^43."
+      (Gen.emit (.and Z mask))
+  let z1 ⇐ Gen.emit (.shr Z 32)
+  let b ⇐ Gen.emit (.shl j 1)
+  let R ⇐ tabLimbs "" (limbTab Rn 2 256) b 0 2
+  let P ⇐ mulLimbs mask [z0, z1] R
+  let c96 ⇐ Gen.noted "a = |w| * 2^128 (4 limbs) and the sign"
+      <| Gen.noted "of w, from the two differences P - 2^96."
+      (constLimbs (2 ^ 96) 4)
+  let dp ⇐ subLimbs mask one P c96
+  let dn ⇐ subLimbs mask one c96 P
+  let neg ⇐ Gen.emit (.ltu (P.getD 3 0) one)
+  let d ⇐ selLimbs neg (dn.take 4) (dp.take 4)
+  let zr ⇐ Gen.emit (.const 0)
   return (zr :: d.take 3, neg)
 
 private theorem l64W_snd (P : ℕ) : (l64W P).2 = decide (P < 2 ^ 96) := by

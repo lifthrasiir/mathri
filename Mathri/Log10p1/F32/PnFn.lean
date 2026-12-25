@@ -11,6 +11,7 @@ a faithful program elsewhere:
 module
 
 public import Mathri.Log1p.F32.PnFn
+public import Mathri.Log1p.F32.PnHorn2
 
 @[expose] public section
 
@@ -83,6 +84,19 @@ theorem l10p1n32Fn_run (P : LP32Words) {slow : Exp [.f32] .f32} {slowF : Binary3
   have h1 := fastnIR_eval P x (.nil)
   unfold Exp.eval at h0 h1
   unfold l10p1n32Fn Fn1.run Exp.eval l10p1_32F l1p32Test l1p32TestIR
+  simp only [Exp.evalP, Env.get, decide_eq_true_eq, h0, h1]
+
+/-- `mathri_log10p1f_pN_h2`, on the fast path of `log1pf_pN_h2` (`Mathri.Log1p.F32.PnHorn2`). -/
+def l10p1_32H2Fn (nf : Bool) (P : LP32Words) (slow : Exp [.f32] .f32) (name : String) : Fn1 :=
+  ⟨name, .ite l1p32TestIR (.mul (l1p32H2FastIR nf P) (.f32 wInvLn10)) slow⟩
+
+theorem l10p1_32H2Fn_run (nf : Bool) (P : LP32Words) {slow : Exp [.f32] .f32} {slowF : Binary32 → Binary32}
+    (hs : ∀ x, slow.eval (.cons x .nil) = slowF x) (name : String) (x : Binary32) :
+    (l10p1_32H2Fn nf P slow name).run x = l10p1_32F (l1p32H2Fast nf P) slowF x := by
+  have h0 := hs x
+  have h1 := l1p32H2FastIR_eval nf P x (.nil)
+  unfold Exp.eval at h0 h1
+  unfold l10p1_32H2Fn Fn1.run Exp.eval l10p1_32F l1p32Test l1p32TestIR
   simp only [Exp.evalP, Env.get, decide_eq_true_eq, h0, h1]
 
 end Mathri.Log10p1

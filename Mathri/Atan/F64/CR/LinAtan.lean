@@ -79,22 +79,26 @@ theorem atan_xy (D : ArcAccData) (w : ℕ) :
 
 /-- The accurate path of `atan`, from the word `xb` of `w`. -/
 def gAtan (D : ArcAccData) (xb : ℕ) : Gen ℕ := do
-  let c ← gCst
-  let d ← gDec c xb
-  let A ← gA c d.2.1 d.2.2.2.1
-  let XB ← gXB c d.2.2.1
-  let c1213 ← Gen.emit (.const (ow 1213))
-  let s2 ← gSubW c c1213 d.2.1
-  let YB ← gPow2 c s2 6
-  let FX ← constLimbs aF 6
-  let cO ← Gen.emit (.const (ow 0x3ff0000000000000))
-  let inv ← Gen.emit (.ltu cO d.1)
-  let X ← selLimbs inv XB FX
-  let Y ← selLimbs inv YB A
-  let th ← gTheta D X Y
-  let P ← constLimbs D.PI2 7
-  let Vi ← gSubSat c P th
-  let V ← selLimbs inv Vi th
+  let c ⇐ Gen.noted
+      "Slow path of atan, F = 2^190: theta(X, Y) is about atan(Y/X)*F. A = |x|*F."
+      gCst
+  let d ⇐ gDec c xb
+  let A ⇐ gA c d.2.1 d.2.2.2.1
+  let XB ⇐ Gen.noted "For |x| > 1: (X, Y) = (M*2^138, 2^(1213-e)), and atan x = pi/2 - theta."
+    (gXB c d.2.2.1)
+  let c1213 ⇐ Gen.emit (.const (ow 1213))
+  let s2 ⇐ gSubW c c1213 d.2.1
+  let YB ⇐ gPow2 c s2 6
+  let FX ⇐ constLimbs aF 6
+  let cO ⇐ Gen.noted "Otherwise (X, Y) = (F, A); inv tells whether |x| > 1."
+    (Gen.emit (.const (ow 0x3ff0000000000000)))
+  let inv ⇐ Gen.emit (.ltu cO d.1)
+  let X ⇐ selLimbs inv XB FX
+  let Y ⇐ selLimbs inv YB A
+  let th ⇐ Gen.noted "V = theta or PI2 - theta (PI2 about (pi/2)*F); round V/F." (gTheta D X Y)
+  let P ⇐ constLimbs D.PI2 7
+  let Vi ⇐ gSubSat c P th
+  let V ⇐ selLimbs inv Vi th
   gArcOut c (V.take 6) d.2.2.2.2
 
 /-- **The accurate path of `atan` as a word program.** -/
@@ -150,7 +154,7 @@ private theorem gAtan_spec (ρ₀ : Env Γ₀) {D : ArcAccData} (hD : ArcLinOK D
 
 /-- The accurate path of `atan` on the input word `inp 0`. -/
 def gAtanX (D : ArcAccData) : Gen ℕ := do
-  let x ← Gen.emit (.inp 0)
+  let x ⇐ Gen.emit (.inp 0)
   gAtan D x
 
 /-- The accurate path of `atan` as MathriIR, on the word on top of the context. -/
@@ -158,13 +162,13 @@ def atanAccIR (D : ArcAccData) (Γ : List Ty) : Exp Γ .f64 :=
   Lin.compile (fun _ e => .ofBits64 e) Γ (gAtanX D 0).1 (gAtanX D 0).2
 
 /-- From the triple of a whole program to the value of its chain. -/
-theorem prog_eval (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} (ρ : Env Γ) {W : BitVec 64}
+theorem prog_eval {nm : String} (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} (ρ : Env Γ) {W : BitVec 64}
     (hw : ρ.word 0 = W) {g : ℕ → Gen ℕ} {v : ℕ} (hv : v < 2 ^ 64)
     (hg : ∀ xb, Spec ρ (g xb) (fun vs => Has vs xb (ow W.toNat)) (fun o vs => Has vs o (ow v))) :
-    (Lin.compile (fun _ e => .ofBits64 e) Γ ((do let x ← Gen.emit (.inp 0); g x : Gen ℕ) 0).1
-        ((do let x ← Gen.emit (.inp 0); g x : Gen ℕ) 0).2).evalP pool ρ =
+    (Lin.compile (fun _ e => .ofBits64 e) Γ ((do let x ← Gen.named nm (Gen.emit (.inp 0)); g x : Gen ℕ) 0).1
+        ((do let x ← Gen.named nm (Gen.emit (.inp 0)); g x : Gen ℕ) 0).2).evalP pool ρ =
       ExecFloat.Binary.ofNatBits v := by
-  have hS : Spec ρ (do let x ← Gen.emit (.inp 0); g x : Gen ℕ) (fun vs => vs = [])
+  have hS : Spec ρ (do let x ← Gen.named nm (Gen.emit (.inp 0)); g x : Gen ℕ) (fun vs => vs = [])
       (fun o vs => Has vs o (ow v)) := by
     refine Spec.start fun vs0 _ => ?_
     refine Spec.emit_step (w := W) (fun _ _ => by rw [← hw]; rfl) fun xb vs1 e1 hxb => ?_
@@ -172,7 +176,7 @@ theorem prog_eval (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} (ρ :
       refine ⟨hxb.1, hxb.2.trans (BitVec.eq_of_toNat_eq ?_)⟩
       rw [ow_toNat W.isLt]
     exact Spec.last (hg xb) (fun vs hv => hxb'.mono hv) fun _ _ _ h => h
-  generalize hG : (do let x ← Gen.emit (.inp 0); g x : Gen ℕ) 0 = G
+  generalize hG : (do let x ← Gen.named nm (Gen.emit (.inp 0)); g x : Gen ℕ) 0 = G
   have hS0 := hS [] rfl
   rw [List.length_nil, hG] at hS0
   obtain ⟨ws, hrun, hhas⟩ := hS0
@@ -192,16 +196,18 @@ theorem atanAccIR_eval (pool : ℕ → FloatLib.Floats.Binary32) {D : ArcAccData
   exact prog_eval pool ρ hw hv fun xb => gAtan_spec ρ hD w.isLt hP
 
 /-- A call on the word on top of the context runs its body on that word alone. -/
-theorem arc_call_top (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} {t : Ty} (name : String)
+theorem arc_call_top {prm : List String} (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} {t : Ty} (name : String)
     (h : Inline) (body : Exp [.u64] t) (w : BitVec 64) (ρ : Env Γ) :
-    (Exp.call (ps := [.u64]) name h body (.tcons (v# 0) .tnil)).evalP pool (.cons w ρ) =
+    (Exp.call (ps := [.u64]) (params := prm) name h body (.tcons (v# 0) .tnil)).evalP pool
+        (.cons w ρ) =
       body.evalP pool (.cons w .nil) := rfl
 
 set_option compiler.extract_closed false in
 /-- The accurate path of `atan` as the cold C function `atan_accurate`, on the word on top of the
 context. -/
 def atanAccCall (D : ArcAccData) (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
-  .call (ps := [.u64]) "atan_accurate" .cold (atanAccIR D [.u64]) (.tcons (v# 0) .tnil)
+  .call (ps := [.u64]) (params := ["ux"]) "atan_accurate" .cold (atanAccIR D [.u64])
+    (.tcons (v# 0) .tnil)
 
 private theorem atanAccCall_eval (pool : ℕ → FloatLib.Floats.Binary32) {D : ArcAccData} (hD : ArcLinOK D = true)
     {Γ : List Ty} (ρ : Env Γ) {w : BitVec 64} (hP : ArcPreAtan D w.toNat) :

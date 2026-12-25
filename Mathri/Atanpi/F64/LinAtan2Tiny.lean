@@ -139,9 +139,10 @@ theorem gTOutIn_out : A2TOutSpec gTOutIn paOutIn := fun ρ₀ c R ie Rv IE hIE =
 
 /-- `M·2^200` in 8 limbs, from the word of `M < 2^53`. -/
 def gX200 (c : ℕ × ℕ × ℕ) (M : ℕ) : Gen (List ℕ) := do
-  let t ← Gen.emit (.shl M 8)
-  let l6 ← Gen.emit (.and t c.1)
-  let l7 ← Gen.emit (.shr t 32)
+  let t ⇐ Gen.noted "M * 2^200 in 32-bit limbs."
+    (Gen.emit (.shl M 8))
+  let l6 ⇐ Gen.emit (.and t c.1)
+  let l7 ⇐ Gen.emit (.shr t 32)
   return List.replicate 6 c.2.2 ++ ([l6] ++ [l7])
 
 private theorem gX200_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {M Mv : ℕ} (hM : Mv < 2 ^ 53) :
@@ -171,70 +172,84 @@ private theorem gX200_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {M Mv : �
 private theorem gMulShrM_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {a b : List ℕ} {na nb va vb : ℕ}
     (hab : na * nb ≤ 2 ^ 20) (k : ℕ) {r : ℕ} (hr : r ≤ 32) (n : ℕ) :
     Spec ρ₀ (gMulShr c a b k r n) (fun vs => Cst vs c ∧ LV vs a na va ∧ LV vs b nb vb)
-      (fun o vs => LV vs o n (va * vb / 2 ^ (32 * k + r) % 2 ^ (32 * n))) := by
-  unfold gMulShr
-  refine Spec.start fun vs0 ⟨hc, ha, hb'⟩ => ?_
-  refine Spec.gen_step (gMulLV_spec ρ₀ (c := c) hab)
-    (fun vs hv => ⟨hc.mono hv, ha.mono hv, hb'.mono hv⟩) fun p vs1 e1 hP => ?_
-  exact Spec.last (gShr_spec ρ₀ k hr n) (fun vs hv => ⟨hc.mono (by ext_tac), hP.mono hv⟩)
-    fun _ _ _ h => h
+      (fun o vs => LV vs o n (va * vb / 2 ^ (32 * k + r) % 2 ^ (32 * n))) :=
+  gMulShr_spec_mod ρ₀ hab k hr n
 
 /-- **The accurate tiny path** on the words `wa`, `wb`, `sw`, with the output `out`. -/
 def gA2pTinyG (out : ℕ × ℕ × ℕ → List ℕ → ℕ → Gen ℕ) (D : A2AccData) (wa wb sw : ℕ) : Gen ℕ := do
-  let c ← gCst
-  let da ← gDec c wa
-  let db ← gDec c wb
-  let Dd ← gX200 c db.2.2.1
-  let s0 ← gBSeed c D.RD Dd
-  let R ← gBRecIter c Dd 5 s0
-  let r ← gMulShr c da.2.2.2.1 R 1 22 8
-  let h1 ← Gen.emit (.shl (r.getD 1 0) 32)
-  let r0 ← Gen.emit (.add (r.getD 0 0) h1)
-  let t1 ← Gen.emit (.mul r0 db.2.2.1)
-  let m32 ← Gen.emit (.shl db.2.2.1 5)
-  let rho ← Gen.emit (.sub m32 t1)
-  let p0 ← Gen.emit (.and rho c.1)
-  let p1 ← Gen.emit (.shr rho 32)
-  let del ← gMulShr c [p0, p1] R 8 20 2
-  let k32 ← constLimbs 32 8
-  let t ← gSubSat c r k32
-  let q ← gAdd c ([c.2.2] ++ t) (del ++ List.replicate 7 c.2.2)
-  let IP ← constLimbs a2pIP 8
-  let M0 ← gMulShr c q IP 8 27 9
-  let e64 ← Gen.emit (.shl sw 6)
-  let eb ← Gen.emit (.add db.2.1 e64)
-  let d ← gSubW c eb da.2.1
-  let c130 ← Gen.emit (.const (ow 130))
-  let lt ← Gen.emit (.ltu d c130)
-  let dd ← Gen.emit (.sel lt d c130)
-  let d2 ← Gen.emit (.shl dd 1)
-  let c264 ← Gen.emit (.const (ow 264))
-  let S ← gSubW c c264 d2
-  let pw ← gPow2 c S 5
-  let r2 ← mulLimbs c.1 r r
-  let Z ← gMulShr c r2 pw 16 4 5
-  let T3 ← constLimbs a2tT3 8
-  let Y ← gMulShr c Z T3 8 0 5
-  let Z2 ← mulLimbs c.1 Z Z
-  let T5 ← constLimbs a2tT5 8
-  let Y2 ← gMulShr c Z2 T5 16 0 5
-  let G ← gSubSat c Y Y2
-  let MG ← gMulShr c M0 G 8 0 9
-  let M ← gSubSat c M0 MG
-  let c8 ← Gen.emit (.const (ow 8))
-  let c4 ← Gen.emit (.const (ow 4))
-  let lt8 ← Gen.emit (.ltu (M.getD 8 0) c8)
-  let lt4 ← Gen.emit (.ltu (M.getD 8 0) c4)
-  let k ← Gen.emit (.add lt8 lt4)
-  let N0 ← gShr c M 0 3 8
-  let N1 ← gShr c M 0 2 8
-  let N2 ← gShr c M 0 1 8
-  let Na ← selLimbs lt8 N1 N0
-  let Nr ← selLimbs lt4 N2 Na
-  let c2047 ← Gen.emit (.const (ow 2047))
-  let ea ← Gen.emit (.add da.2.1 c2047)
-  let ek ← Gen.emit (.add eb k)
-  let ie ← gSubW c ea ek
+  let c ⇐
+    Gen.noted
+      "\nTiny path, x > 0, Q = a/b = P*2^-d <= 2^-55: atan(Q)/pi in integers, P = Ma/Mb."
+    (gCst)
+  let da ⇐ gDec c wa
+  let db ⇐ gDec c wb
+  let Dd ⇐ Gen.noted "R ~= 2^308/Mb by Newton's iteration."
+    (gX200 c db.2.2.1)
+  let s0 ⇐ gBSeed c D.RD Dd
+  let R ⇐ gBRecIter c Dd 5 s0
+  let r ⇐ Gen.noted "\nr = floor(Ma*R/2^54) ~= P * 2^254, within 19."
+    (gMulShr c da.2.2.2.1 R 1 22 8)
+  let h1 ⇐ Gen.noted "rho = 32*Mb - r*Mb mod 2^64: the exact remainder Ma*2^254 + 32*Mb - r*Mb."
+    (Gen.emit (.shl (r.getD 1 0) 32))
+  let r0 ⇐ Gen.emit (.add (r.getD 0 0) h1)
+  let t1 ⇐ Gen.emit (.mul r0 db.2.2.1)
+  let m32 ⇐ Gen.emit (.shl db.2.2.1 5)
+  let rho ⇐ Gen.emit (.sub m32 t1)
+  let p0 ⇐ Gen.emit (.and rho c.1)
+  let p1 ⇐ Gen.emit (.shr rho 32)
+  let del ⇐ Gen.noted "\nq = (r - 32)*2^32 + del ~= P * 2^286 within 2, del = floor(rho*R/2^276)."
+    (gMulShr c [p0, p1] R 8 20 2)
+  let k32 ⇐ constLimbs 32 8
+  let t ⇐ gSubSat c r k32
+  let q ⇐ gAdd c ([c.2.2] ++ t) (del ++ List.replicate 7 c.2.2)
+  let IP ⇐ Gen.noted "M0 = floor(q*IP/2^283) ~= P/pi * 2^260, IP = floor(2^257/pi)."
+    (constLimbs a2pIP 8)
+  let M0 ⇐ gMulShr c q IP 8 27 9
+  let e64 ⇐
+    Gen.noted
+      "\nd = Eb + 64*s - Ea (s: a scaled by 2^64); Z ~= Q^2*2^256."
+    (Gen.emit (.shl sw 6))
+  let eb ⇐ Gen.emit (.add db.2.1 e64)
+  let d ⇐ gSubW c eb da.2.1
+  let c130 ⇐ Gen.emit (.const (ow 130))
+  let lt ⇐ Gen.emit (.ltu d c130)
+  let dd ⇐ Gen.emit (.sel lt d c130)
+  let d2 ⇐ Gen.emit (.shl dd 1)
+  let c264 ⇐ Gen.emit (.const (ow 264))
+  let S ⇐ gSubW c c264 d2
+  let pw ⇐ gPow2 c S 5
+  let r2 ⇐ mulLimbs c.1 r r
+  let Z ⇐ gMulShr c r2 pw 16 4 5
+  let T3 ⇐
+    Gen.noted
+      "\natan(Q)/Q = 1 - Q^2/3 + Q^4/5 - ...: G ~= (Q^2/3 - Q^4/5) * 2^256, M = M0 - M0*G/2^256."
+    (constLimbs a2tT3 8)
+  let Y ⇐ gMulShr c Z T3 8 0 5
+  let Z2 ⇐ mulLimbs c.1 Z Z
+  let T5 ⇐ constLimbs a2tT5 8
+  let Y2 ⇐ gMulShr c Z2 T5 16 0 5
+  let G ⇐ gSubSat c Y Y2
+  let MG ⇐ gMulShr c M0 G 8 0 9
+  let M ⇐ gSubSat c M0 MG
+  let c8 ⇐
+    Gen.noted
+      "\nNormalize: k = [M < 2^259] + [M < 2^258], N = floor(M * 2^k / 8) in [2^256, 2^257)."
+    (Gen.emit (.const (ow 8)))
+  let c4 ⇐ Gen.emit (.const (ow 4))
+  let lt8 ⇐ Gen.emit (.ltu (M.getD 8 0) c8)
+  let lt4 ⇐ Gen.emit (.ltu (M.getD 8 0) c4)
+  let k ⇐ Gen.emit (.add lt8 lt4)
+  let N0 ⇐ gShr c M 0 3 8
+  let N1 ⇐ gShr c M 0 2 8
+  let N2 ⇐ gShr c M 0 1 8
+  let Na ⇐ selLimbs lt8 N1 N0
+  let Nr ⇐ selLimbs lt4 N2 Na
+  let c2047 ⇐
+    Gen.noted "Biased exponent ie = 2047 + Ea - Eb - 64*s - k (0 below); output from N - 2^256."
+    (Gen.emit (.const (ow 2047)))
+  let ea ⇐ Gen.emit (.add da.2.1 c2047)
+  let ek ⇐ Gen.emit (.add eb k)
+  let ie ⇐ gSubW c ea ek
   out c (Nr ++ [c.2.2]) ie
 
 /-! ## The program computes the model -/
@@ -469,9 +484,9 @@ theorem gA2pTinyG_spec (ρ₀ : Env Γ₀) {out : ℕ × ℕ × ℕ → List ℕ
 
 /-- The accurate tiny path on the input words `inp 0` (`wa`), `inp 1` (`wb`), `inp 2` (`s`). -/
 def gA2pTinyX (out : ℕ × ℕ × ℕ → List ℕ → ℕ → Gen ℕ) (D : A2AccData) : Gen ℕ := do
-  let wa ← Gen.emit (.inp 0)
-  let wb ← Gen.emit (.inp 1)
-  let sw ← Gen.emit (.inp 2)
+  let wa ⇐ Gen.emit (.inp 0)
+  let wb ⇐ Gen.emit (.inp 1)
+  let sw ⇐ Gen.emit (.inp 2)
   gA2pTinyG out D wa wb sw
 
 /-- **The chain of the accurate tiny path**: on an environment whose words `0`, `1`, `2` are `wa`,

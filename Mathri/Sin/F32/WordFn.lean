@@ -28,18 +28,21 @@ open Mathri.F32 Mathri.IR Mathri.Kernel Mathri.Real FloatLib.Floats
 
 /-- The Cody–Waite path of `sinCWIR`, its tiny inputs by a select on two variables. -/
 def sinCWSelIR (wT wIP wSH wP1 wP2 wP3 c : Nat) (cs : List Nat) : Exp [.f32] .f32 :=
-  .let_
-    (.let_ (.fma (v# 0) (.f32 wIP) (.f32 wSH))
-    (.let_ (.sub (v# 0) (.f32 wSH))
-    (.let_ (.fma (v# 0) (.f32 wP3)
+  .note (.rem "Cody-Waite: x = kf*pi + r, sin x = (-1)^kf sin r.") <|
+  .let_ "y"
+    (.let_ "t" (.fma (v# 0) (.f32 wIP) (.f32 wSH))
+    (.let_ "kf" (.sub (v# 0) (.f32 wSH))
+    (.let_ "r" (.fma (v# 0) (.f32 wP3)
               (.fma (v# 0) (.f32 wP2)
                 (.fma (v# 0) (.f32 wP1) (v# 2))))
-    (.let_ (oddPolyIR c cs)
+    (.let_ "sr" (oddPolyIR c cs)
       (.ofBits (.xor (.bits (v# 0)) (.shl (.bits (v# 3)) 31)))))))
-    (.ite (.lt (.abs (v# 1)) (.f32 wT)) (v# 1) (v# 0))
+    (.note (.rem "Tiny |x| gives x (a select).") <|
+    .ite (.lt (.abs (v# 1)) (.f32 wT)) (v# 1) (v# 0))
 
 /-- The whole program. -/
 def sinWordIR (P : CWParams) (K : KParams) (Q : PHParams) (lo : ℚ) : Exp [.f32] .f32 :=
+  .note (.rem "|x| < M: Cody-Waite; larger finite: Payne-Hanek; inf and NaN: NaN.") <|
   .ite (.ult (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 Q.wM)))
     (sinCWSelIR P.wT P.wIP P.wSH P.wP1 P.wP2 P.wP3 K.c K.cs)
     (.ite (.ult (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word 0x7f800000#32))

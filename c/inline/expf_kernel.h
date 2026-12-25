@@ -4,7 +4,7 @@
 #include "../internal.h"
 
 #if MATHRI_FMA
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_expf_kernel(float p0, uint32_t p1) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_expf_kernel(float a, uint32_t ux) {
   MATHRI_FP_EXCEPT
   static const float k_f32_tab[2] MATHRI_POOL_ALIGN(2 * sizeof(float)) = {0x1.8p15f, 0x1.715476p0f};
   const float *k_f32 = k_f32_tab;
@@ -19,12 +19,16 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_expf_kernel(float
   const double kd2 = k_f64[2];
   const double kd3 = k_f64[3];
   const double kd4 = k_f64[4];
-  (void)p1;
-  const float v0 = mathri_fmaf(p0, kf1, kf0);
-  const double v1 = mathri_fma(mathri_f2d(p0), kd4, -mathri_f2d(v0 - kf0));
-  const double v2 = mathri_double(mathri_tab_8be61c6f[mathri_bits(v0) & 0xff] + ((uint64_t)mathri_bits(v0) << 44));
-  const double v3 = v1 * v1;
-  return mathri_fma(v2 * v1, mathri_fma(v3, mathri_fma(v1, kd0, kd1), mathri_fma(v1, kd2, kd3)), v2);
+  (void)ux;
+  // Kernel: k/256 = x/log 2 rounded, by adding 1.5*2^15 in binary32.
+  const float s = mathri_fmaf(a, kf1, kf0);
+  // r = x/log 2 - k/256 by one FMA in binary64.
+  const double r = mathri_fma(mathri_f2d(a), kd4, -mathri_f2d(s - kf0));
+  // te = 2^(k/256) by table and exponent; the result is te*(1 + r*q(r)).
+  const double te = mathri_double(mathri_tab_exp2f_pow256_idx[mathri_bits(s) & 0xff] + ((uint64_t)mathri_bits(s) << 44));
+  // y = te + te*r*q(r), q of degree 3 by Estrin: te = 2^(k/256) times e^(r*ln 2).
+  const double r2 = r * r;
+  return mathri_fma(te * r, mathri_fma(r2, mathri_fma(r, kd0, kd1), mathri_fma(r, kd2, kd3)), te);
 }
 #endif
 

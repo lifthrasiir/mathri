@@ -30,15 +30,17 @@ noncomputable def expEF (T : List (BitVec 64)) (m : Mode) (x : Binary64) : Binar
 
 /-- `E ≈ e^x` of `x` (variable 0): `expnAnyIR` up to `q`, then `fma(t, q, t)`. -/
 def expEFIR (T : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
-  .let_ (.add64 (.mul64 (v# 0) (.f64 wInvLn2)) (.f64 wSH43))
-  (.let_ (.sub64 (v# 0) (.f64 wSH43))
-  (.let_ (.add64 (.add64 (v# 2) (.mul64 (v# 0) (.f64 wNL2H))) (.mul64 (v# 0) (.f64 wNL2L)))
+  .note (.rem "E ~ exp(x). s = x*256/ln 2 + SH rounds x*256/ln 2 to an integer, k = s - SH,\nz = x - k*(ln 2/256) (ln 2/256 in two parts). The table gives t ~ 2^(k/256).") <|
+  .let_ "s" (.add64 (.mul64 (v# 0) (.f64 wInvLn2)) (.f64 wSH43))
+  (.let_ "k" (.sub64 (v# 0) (.f64 wSH43))
+  (.let_ "z" (.add64 (.add64 (v# 2) (.mul64 (v# 0) (.f64 wNL2H))) (.mul64 (v# 0) (.f64 wNL2L)))
   (expIdxIR T
-  (.let_ (.mul64 (v# 4) (v# 4))
-  (.let_ (.add64 (.add64 (.f64 wE2) (.mul64 (v# 5) (.f64 wE3)))
+  (.note (.rem "exp(z) - 1 ~ q = z + tr + z^2*P(z), tr the correction of the table entry;\nE = t + t*q, here with one FMA.") <|
+  (.let_ "z2" (.mul64 (v# 4) (v# 4))
+  (.let_ "P" (.add64 (.add64 (.f64 wE2) (.mul64 (v# 5) (.f64 wE3)))
       (.mul64 (v# 0) (.add64 (.f64 wE4) (.mul64 (v# 5) (.f64 wE5)))))
-  (.let_ (.add64 (.add64 (v# 6) (v# 2)) (.mul64 (v# 1) (v# 0)))
-  (.fma64 (v# 4) (v# 0) (v# 4))))))))
+  (.let_ "q" (.add64 (.add64 (v# 6) (v# 2)) (.mul64 (v# 1) (v# 0)))
+  (.fma64 (v# 4) (v# 0) (v# 4)))))))))
 
 theorem expEFIR_evalM (m : Mode) (pool : Nat → Binary32) (T : List (BitVec 64)) {Γ : List Ty}
     (x : Binary64) (ρ : Env Γ) : (expEFIR T).evalM m pool (.cons x ρ) = expEF T m x := by

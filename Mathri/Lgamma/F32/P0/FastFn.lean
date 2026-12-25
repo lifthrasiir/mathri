@@ -36,11 +36,11 @@ def lgRegionIR {Γ : List Ty} : Exp (.f64 :: .u32 :: .u32 :: Γ) .bool :=
 
 /-- A call of the binary64 logarithm `L`. -/
 def logFastCall {Γ : List Ty} (ln : String) (L : Exp [.f64] .f64) (a : Exp Γ .f64) : Exp Γ .f64 :=
-  .call (ps := [.f64]) ln .dontCare L (.tcons a .tnil)
+  .call (ps := [.f64]) (params := ["v"]) ln .dontCare L (.tcons a .tnil)
 
 /-- A call of the slow program. -/
 def slowCall {Γ : List Ty} (slow : Exp [.f32] .f32) (a : Exp Γ .f32) : Exp Γ .f32 :=
-  .call (ps := [.f32]) "lgammaf_slow" .dontCare slow (.tcons a .tnil)
+  .call (ps := [.f32]) (params := ["x"]) "lgammaf_slow" .dontCare slow (.tcons a .tnil)
 
 /-- The kernel's path with the logarithm `L`, in the context `[z, ax, ux, …]`. -/
 def lkerFastIR {Γ : List Ty} (ln : String) (L : Exp [.f64] .f64) (TW : TgWords) :
@@ -52,17 +52,21 @@ def lkerFastIR {Γ : List Ty} (ln : String) (L : Exp [.f64] .f64) (TW : TgWords)
 def lgFastBodyIR (ln : String) (L : Exp [.f64] .f64) (TW : TgWords) (slow : Exp [.f32] .f32) :
     Exp (.u32 :: [.f32]) .f32 :=
   -- [ax, ux, x]
-  .let_ (.and (v# 0) (.word 0x7fffffff#32)) <|
+  .note (.rem
+    "\nFast path: the tgamma kernel and a fast binary64 log, for -42.5 <= x < 0x1.18522p5.") <|
+  .let_ "ax" (.and (v# 0) (.word 0x7fffffff#32)) <|
   -- [z, ax, ux, x]
-  .let_ (.ext (.ofBits (v# 1))) <|
+  .let_ "z" (.ext (.ofBits (v# 1))) <|
   -- [l, z, ax, ux, x]: `0` outside the domain
-  .let_ (.ite lgRegionIR (lkerFastIR ln L TW) (.f64 wZero64)) <|
+  .let_ "l" (.ite lgRegionIR (lkerFastIR ln L TW) (.f64 wZero64)) <|
+  .note (.rem
+    "|l| < 2^-16 (near a zero of log |Gamma|, or outside the range): the slow function.") <|
   .ite (.ite (.lt64 (abs64IR (v# 0)) (.f64 wTheta)) fIR tIR) (F32.rndBIR (v# 0))
     (slowCall slow (v# 4))
 
 /-- The MathriIR of the fast `mathri_lgammaf_p0`. -/
 def lgFastIR (ln : String) (L : Exp [.f64] .f64) (TW : TgWords) (slow : Exp [.f32] .f32) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0)) (endsIR (lgFastBodyIR ln L TW slow))
+  .let_ "ux" (.bits (v# 0)) (endsIR (lgFastBodyIR ln L TW slow))
 
 def lgFastFn (ln : String) (L : Exp [.f64] .f64) (TW : TgWords) (slow : Exp [.f32] .f32) (name : String) : Fn1 :=
   ⟨name, lgFastIR ln L TW slow⟩

@@ -74,14 +74,23 @@ private theorem c64C_accZ_word {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 �
 
 /-- The accurate path of `cos_in`, from the word `xb` of `x`. -/
 def gAccCZ (xb : ℕ) : Gen ℕ := do
-  let c ← Gen.emit (.const 0x7fffffffffffffff)
-  let ax ← Gen.emit (.and xb c)
-  let o ← gRed ax
-  let c64 ← Gen.emit (.const 64)
-  let j1 ← Gen.emit (.add o.1 c64)
-  let c255 ← Gen.emit (.const 255)
-  let j ← Gen.emit (.and j1 c255)
-  let k ← gKer j o.2.1 o.2.2
+  let c ⇐ Gen.noted
+      "Accurate path of cos(x), in integers: reduce |x|*128/pi = K + phi and take the sine \
+          kernel at\nK + 64, since cos x = sin(x + pi/2). cos is even, so the path runs on |x|."
+    (Gen.emit (.const 0x7fffffffffffffff))
+  let ax ⇐ Gen.emit (.and xb c)
+  let o ⇐ Gen.noted
+      "\nReduction: o is K (index), the sign of the remainder, and its magnitude in limbs"
+    (gRed ax)
+  let c64 ⇐ Gen.noted "\nj = (K + 64) mod 256, the table entry of the sine kernel"
+    (Gen.emit (.const 64))
+  let j1 ⇐ Gen.emit (.add o.1 c64)
+  let c255 ⇐ Gen.emit (.const 255)
+  let j ⇐ Gen.emit (.and j1 c255)
+  let k ⇐ Gen.noted
+      "\nKernel: sin at entry j plus the remainder, as a magnitude N (scaled by 2^224) and a \
+          sign;\nthe result is then N/2^224 truncated"
+    (gKer j o.2.1 o.2.2)
   gOutZ k.1 k.2
 
 /-- **The accurate path of `cos_in` as a word program**: as `gAccC_spec`, the word `c64BitsZ N s`. -/
@@ -131,7 +140,7 @@ private theorem gAccCZ_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {xb : ℕ} {X 
 
 /-- The accurate path of `cos_in` on the input word `inp 0`. -/
 def gAccCZX : Gen ℕ := do
-  let x ← Gen.emit (.inp 0)
+  let x ⇐ Gen.emit (.inp 0)
   gAccCZ x
 
 /-- The accurate path of `cos_in` as MathriIR, on the word on top of the context. -/

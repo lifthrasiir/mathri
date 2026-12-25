@@ -32,19 +32,22 @@ noncomputable def expE (T : List (BitVec 64)) (m : Mode) (x : Binary64) : Binary
 /-- `E ≈ e^x` of `x` (variable 0): `expnAnyIR` up to `q`, then `t + t·q`. -/
 def expEIR (T : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- s: [s, x]
-  .let_ (.add64 (.mul64 (v# 0) (.f64 wInvLn2)) (.f64 wSH43))
+  .note (.rem "E, about e^x: s = 1.5*2^43 + n/512 with n about x*512/log(2).") <|
+  .let_ "s" (.add64 (.mul64 (v# 0) (.f64 wInvLn2)) (.f64 wSH43))
   -- k: [k, s, x]
-  (.let_ (.sub64 (v# 0) (.f64 wSH43))
+  (.let_ "k" (.sub64 (v# 0) (.f64 wSH43))
   -- z: [z, k, s, x]
-  (.let_ (.add64 (.add64 (v# 2) (.mul64 (v# 0) (.f64 wNL2H))) (.mul64 (v# 0) (.f64 wNL2L)))
+  (.note (.rem "z = x - n*log(2)/512, with log(2)/512 in two parts.") <|
+    .let_ "z" (.add64 (.add64 (v# 2) (.mul64 (v# 0) (.f64 wNL2H))) (.mul64 (v# 0) (.f64 wNL2L)))
   (expIdxIR T
   -- z2: [z2, tr, t, idx, sb, z, k, s, x]
-  (.let_ (.mul64 (v# 4) (v# 4))
+  (.note (.rem "q is about e^z - 1 plus the table's tail; E = t + t*q.") <|
+    .let_ "z2" (.mul64 (v# 4) (v# 4))
   -- P: [P, z2, tr, t, idx, sb, z, ...]
-  (.let_ (.add64 (.add64 (.f64 wE2) (.mul64 (v# 5) (.f64 wE3)))
+  (.let_ "P" (.add64 (.add64 (.f64 wE2) (.mul64 (v# 5) (.f64 wE3)))
       (.mul64 (v# 0) (.add64 (.f64 wE4) (.mul64 (v# 5) (.f64 wE5)))))
   -- q: [q, P, z2, tr, t, ...]
-  (.let_ (.add64 (.add64 (v# 6) (v# 2)) (.mul64 (v# 1) (v# 0)))
+  (.let_ "q" (.add64 (.add64 (v# 6) (v# 2)) (.mul64 (v# 1) (v# 0)))
   -- E = t + t·q
   (.add64 (v# 4) (.mul64 (v# 4) (v# 0)))))))))
 

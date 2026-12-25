@@ -26,30 +26,35 @@ set_option maxRecDepth 20000
 
 /-- `|n|` and `E` from the word `n`. -/
 def gCnYE (nb : ℕ) : Gen (ℕ × ℕ) := do
-  let zr ← Gen.emit (.const 0)
-  let cH ← Gen.emit (.const 0x7fffffffffffffff)
-  let ng ← Gen.emit (.ltu cH nb)
-  let mn ← Gen.emit (.sub zr nb)
-  let N ← Gen.emit (.sel ng mn nb)
-  let c3123 ← Gen.emit (.const (ow 3123))
-  let c1075 ← Gen.emit (.const (ow 1075))
-  let E ← Gen.emit (.sel ng c3123 c1075)
+  let zr ⇐ Gen.noted "Y = |n| as an unsigned word; E = 1075, or 3123 = 1075 + 2048 for n < 0."
+      (Gen.emit (.const 0))
+  let cH ⇐ Gen.emit (.const 0x7fffffffffffffff)
+  let ng ⇐ Gen.emit (.ltu cH nb)
+  let mn ⇐ Gen.emit (.sub zr nb)
+  let N ⇐ Gen.emit (.sel ng mn nb)
+  let c3123 ⇐ Gen.emit (.const (ow 3123))
+  let c1075 ⇐ Gen.emit (.const (ow 1075))
+  let E ⇐ Gen.emit (.sel ng c3123 c1075)
   return (N, E)
 
 /-- The accurate path of `compoundn_cr`. -/
 def gCn (D : PAccData) (xb Xb Tb qb nb : ℕ) : Gen ℕ := do
-  let k ← gCnLog D xb Xb Tb qb
-  let ye ← gCnYE nb
-  let Tf ← gPT k.2.2.1 k.2.2.2 k.1 k.2.1 ye.1 ye.2
-  let R ← gPExp k.2.2.1 D Tf
+  let k ⇐ gCnLog D xb Xb Tb qb
+  let ye ⇐ gCnYE nb
+  let Tf ⇐ Gen.noted "\nT = 2048 + n*log2(1 + x), scaled by 2^256, as pow forms it."
+      (gPT k.2.2.1 k.2.2.2 k.1 k.2.1 ye.1 ye.2)
+  let R ⇐ Gen.noted "\nR: the fraction of 2^T; its integer part is the top limb of T."
+      (gPExp k.2.2.1 D Tf)
   gPOutU k.2.2.1 k.2.2.2 R (Tf.getD 8 0)
 
 /-- The accurate path of `compoundn_in`. -/
 def gCnIn (D : PAccData) (xb Xb Tb qb nb : ℕ) : Gen ℕ := do
-  let k ← gCnLog D xb Xb Tb qb
-  let ye ← gCnYE nb
-  let Tf ← gPT k.2.2.1 k.2.2.2 k.1 k.2.1 ye.1 ye.2
-  let R ← gPExp k.2.2.1 D Tf
+  let k ⇐ gCnLog D xb Xb Tb qb
+  let ye ⇐ gCnYE nb
+  let Tf ⇐ Gen.noted "\nT = 2048 + n*log2(1 + x), scaled by 2^256, as pow forms it."
+      (gPT k.2.2.1 k.2.2.2 k.1 k.2.1 ye.1 ye.2)
+  let R ⇐ Gen.noted "\nR: the fraction of 2^T; its integer part is the top limb of T."
+      (gPExp k.2.2.1 D Tf)
   gPOutIn k.2.2.1 k.2.2.2 R (Tf.getD 8 0)
 
 /-! ## The specifications -/
@@ -135,10 +140,12 @@ private theorem cnCore_spec (ρ₀ : Env Γ₀) {D : PAccData} (hD : PAccOK D) (
           Has vs ie (ow IE))
         (fun o vs => Has vs o (ow (word (lval vs R) IE)))) :
     Spec ρ₀ (do
-        let k ← gCnLog D xb Xb Tb qb
-        let ye ← gCnYE nb
-        let Tf ← gPT k.2.2.1 k.2.2.2 k.1 k.2.1 ye.1 ye.2
-        let R ← gPExp k.2.2.1 D Tf
+        let k ⇐ gCnLog D xb Xb Tb qb
+        let ye ⇐ gCnYE nb
+        let Tf ⇐ Gen.noted "\nT = 2048 + n*log2(1 + x), scaled by 2^256, as pow forms it."
+            (gPT k.2.2.1 k.2.2.2 k.1 k.2.1 ye.1 ye.2)
+        let R ⇐ Gen.noted "\nR: the fraction of 2^T; its integer part is the top limb of T."
+            (gPExp k.2.2.1 D Tf)
         out k.2.2.1 k.2.2.2 R (Tf.getD 8 0))
       (fun vs => Has vs xb (ow (ExecFloat.Binary.toNatBits x)) ∧ Has vs Xb (ow Xw) ∧
         Has vs Tb (ow Tw) ∧ Has vs qb (ow qw) ∧ Has vs nb (ow n.toNat))
@@ -204,11 +211,11 @@ private theorem cnCore_spec (ρ₀ : Env Γ₀) {D : PAccData} (hD : PAccOK D) (
 
 /-- The inputs `inp 0` (`x`), `inp 1` (`X`), `inp 2` (`T`), `inp 3` (`qw`), `inp 4` (`n`). -/
 def gCnX (D : PAccData) (inw : Bool) : Gen ℕ := do
-  let xb ← Gen.emit (.inp 0)
-  let Xb ← Gen.emit (.inp 1)
-  let Tb ← Gen.emit (.inp 2)
-  let qb ← Gen.emit (.inp 3)
-  let nb ← Gen.emit (.inp 4)
+  let xb ⇐ Gen.emit (.inp 0)
+  let Xb ⇐ Gen.emit (.inp 1)
+  let Tb ⇐ Gen.emit (.inp 2)
+  let qb ⇐ Gen.emit (.inp 3)
+  let nb ⇐ Gen.emit (.inp 4)
   if inw then gCnIn D xb Xb Tb qb nb else gCn D xb Xb Tb qb nb
 
 /-- The accurate path of `compoundn_cr` as MathriIR, on the five words on top of the context. -/

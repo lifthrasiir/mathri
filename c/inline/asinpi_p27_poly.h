@@ -4,7 +4,7 @@
 #include "../internal.h"
 
 #if MATHRI_FMA
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_asinpi_p27_poly(double p0) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_asinpi_p27_poly(double x) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[6] MATHRI_POOL_ALIGN(6 * sizeof(double)) = {0x1.5c95f7df7facap-5, 0x1.54c9acde946c6p-7, 0x1.0eb39aed1959ap-5, 0x1.6b36d0b404ce9p-5, 0x1.33454bf4bd891p-4, 0x1.555521c408f9fp-3};
   const double *k_f64 = k_f64_tab;
@@ -15,14 +15,15 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_asinpi_p27_poly(d
   const double kd3 = k_f64[3];
   const double kd4 = k_f64[4];
   const double kd5 = k_f64[5];
-  const double v0 = mathri_fma(p0, kd4, kd5);
-  const double v1 = mathri_fma(p0, kd2, kd3);
-  const double v2 = mathri_fma(p0, kd0, kd1);
-  const double v3 = p0 * p0;
-  const double v4 = mathri_fma(v3, v1, v0);
-  const double v5 = v3 * v3;
-  const double v6 = mathri_fma(v5, v2, v4);
-  return v6;
+  // arcsin(z) = z + z^3*P(z^2): P(w) by Estrin's scheme.
+  const double p0_0 = mathri_fma(x, kd4, kd5);
+  const double p0_1 = mathri_fma(x, kd2, kd3);
+  const double p0_2 = mathri_fma(x, kd0, kd1);
+  const double y2 = x * x;
+  const double p1_0 = mathri_fma(y2, p0_1, p0_0);
+  const double y4 = y2 * y2;
+  const double p2_0 = mathri_fma(y4, p0_2, p1_0);
+  return p2_0;
 }
 #endif
 

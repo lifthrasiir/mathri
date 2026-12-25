@@ -27,14 +27,21 @@ def pfAccIn (DL : L64AccData) (DE : A64Data) (wx wy : ℕ) : ℕ :=
 
 /-- The accurate path, from the words `xb` of `wx` and `yb` of `wy`. -/
 def gPowfIn (DL : L64AccData) (DE : A64Data) (xb yb : ℕ) : Gen ℕ := do
-  let r ← gRed xb
-  let k ← Mathri.Log2.gKer DL r.1 r.2.1 r.2.2
-  let d ← gDiff k.2.2.1 k.2.2.2 k.1 k.2.1
-  let c ← gCst
-  let Q ← gQ c d.2 yb
-  let Y ← gY c d.1 yb Q
-  let o ← gSplit Y
-  let R ← Mathri.Exp2.gKer DE o.1 o.2.1
+  let r ⇐ Gen.noted "Accurate path of powf_in. First log2|x|, by the binary64 log2 reduction."
+    (gRed xb)
+  let k ⇐ Gen.noted "Its kernel: two multiword numbers S1, S2 with (S1 - S2)/2^256 = log2|x|."
+    (Mathri.Log2.gKer DL r.1 r.2.1 r.2.2)
+  let d ⇐ Gen.noted "T = |S1 - S2|, and the sign of log2|x|."
+    (gDiff k.2.2.1 k.2.2.2 k.1 k.2.1)
+  let c ⇐ gCst
+  let Q ⇐ Gen.noted "\nQ = floor(|y| * log2|x| * 2^128), the product t = y*log2|x|."
+    (gQ c d.2 yb)
+  let Y ⇐ Gen.noted "Y = (t + 2048) * 2^128, so that it is positive."
+    (gY c d.1 yb Q)
+  let o ⇐ Gen.noted "\nThen 2^t: split Y into the exponent and the fraction, as in exp2."
+    (gSplit Y)
+  let R ⇐ Gen.noted "The accurate kernel of exp2 on the fraction: 2^frac = 1 + R/2^128."
+    (Mathri.Exp2.gKer DE o.1 o.2.1)
   gOut32In c R o.2.2
 
 private theorem pfY_eqI (DL : L64AccData) (wx wy : ℕ) :
@@ -96,8 +103,8 @@ private theorem gPowfIn_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {DL : L64AccD
 
 /-- The accurate path on the input words `inp 0` (`wx`) and `inp 1` (`wy`). -/
 def gPowfInX (DL : L64AccData) (DE : A64Data) : Gen ℕ := do
-  let xb ← Gen.emit (.inp 0)
-  let yb ← Gen.emit (.inp 1)
+  let xb ⇐ Gen.emit (.inp 0)
+  let yb ⇐ Gen.emit (.inp 1)
   gPowfIn DL DE xb yb
 
 /-- The accurate path of `powf` as MathriIR, on the two words on top of the context. -/
@@ -140,7 +147,8 @@ set_option compiler.extract_closed false in
 /-- The accurate path of `powf_in` as the cold C function `powf_in_accurate`, on the words of `x`
 and `y`. -/
 def pfAccInCall (DL : L64AccData) (DE : A64Data) {Γ : List Ty} (ex ey : Exp Γ .u64) : Exp Γ .u32 :=
-  .call (ps := [.u64, .u64]) "powf_in_accurate" .cold (pfAccInIR DL DE [.u64, .u64])
+  .call (ps := [.u64, .u64]) (params := ["wy", "wx"]) "powf_in_accurate" .cold
+    (pfAccInIR DL DE [.u64, .u64])
     (.tcons ey (.tcons ex .tnil))
 
 end Mathri.Pow

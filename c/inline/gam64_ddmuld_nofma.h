@@ -5,15 +5,18 @@
 #include "../inline/gam64_f2s.h"
 
 struct mathri_gam64_ddmuld_nofma_r { double r0; double r1; };
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_gam64_ddmuld_nofma_r mathri_gam64_ddmuld_nofma(double p0, double p1, double p2) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_gam64_ddmuld_nofma_r mathri_gam64_ddmuld_nofma(double h, double l, double b) {
   MATHRI_FP_EXCEPT
-  const double v0 = p0 * p2;
-  const double v1 = mathri_double(((mathri_bits64(p0) + 0x4000000) >> 27) << 27);
-  const double v2 = mathri_double(((mathri_bits64(p2) + 0x4000000) >> 27) << 27);
-  const double v3 = p0 - v1;
-  const double v4 = p2 - v2;
-  const struct mathri_gam64_f2s_r v5 = mathri_gam64_f2s(v0, p1 * p2 + (v1 * v2 - v0 + (v1 * v4 + v3 * v2) + v3 * v4));
-  return (struct mathri_gam64_ddmuld_nofma_r){ v5.r0, v5.r1 };
+  // Double-double (h, l) times the double b.
+  const double p = h * b;
+  // Dekker's product without FMA: the error a*b - p of p = RN(a*b). a and b are split into
+  // 26-bit heads (ah, bh) and tails (al, bl).
+  const double ah = mathri_double(((mathri_bits64(h) + 0x4000000) >> 27) << 27);
+  const double bh = mathri_double(((mathri_bits64(b) + 0x4000000) >> 27) << 27);
+  const double al = h - ah;
+  const double bl = b - bh;
+  const struct mathri_gam64_f2s_r res = mathri_gam64_f2s(p, l * b + (ah * bh - p + (ah * bl + al * bh) + al * bl));
+  return (struct mathri_gam64_ddmuld_nofma_r){ res.r0, res.r1 };
 }
 
 #endif

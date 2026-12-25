@@ -87,23 +87,29 @@ def em64InF (ker : Ker64) (hor : Binary64 → Binary64) (lo : Binary64 → Binar
 
 /-- The whole program around the two truncations. -/
 def emInIRG (poly ex : {Γ : List Ty} → Exp (.f64 :: Γ) .f64) : Exp [.f64] (.tup [.f64, .f64]) :=
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .note (.rem "expm1_in: the interval [lo, hi] around e^x - 1. z below is its truncation") <|
+  .note (.rem "toward zero, from which the two ends follow.") <|
+  .let_ "ux" (.bits64 (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   -- [ax, ux, x]
   (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
-    (.ite (.ult (v# 0) (.word wTinyE))
-      (.let_ (v# 2) (.let_ (v# 1) endsSIR))
-      (.let_
-        (.ite (.ult (v# 0) (.word wPolyE)) (.let_ (v# 2) poly)
-          (.let_ (.word 0#64)
-          (.let_ (.word 1#64)
-          (.let_ (.ite (.ult (v# 2) (.word wLoAbsE)) (v# 0) (v# 1))
-          (.let_ (.ite (.ult (v# 4) (.word wHiE)) (v# 1) (v# 2))
+    (.note (.rem "|x| < 2^-54: the truncation is x itself.") <|
+     .ite (.ult (v# 0) (.word wTinyE))
+      (.let_ "" (v# 2) (.let_ "" (v# 1) endsSIR))
+      (.note (.rem "z: polynomial path for |x| < 1/16; exp path for |x| < 0x1.2b708872320e2p5") <|
+       .note (.rem "or x below 1024*log(2); else the largest double (x > 0) or -1 + 2^-53.") <|
+       .let_ "z"
+        (.ite (.ult (v# 0) (.word wPolyE)) (.let_ "" (v# 2) poly)
+          (.let_ "zero" (.word 0#64)
+          (.let_ "one" (.word 1#64)
+          (.let_ "small" (.ite (.ult (v# 2) (.word wLoAbsE)) (v# 0) (v# 1))
+          (.let_ "below" (.ite (.ult (v# 4) (.word wHiE)) (v# 1) (v# 2))
           (.ite (.ult (v# 3) (.or (v# 1) (v# 0)))
-            (.let_ (v# 6) ex)
+            (.let_ "" (v# 6) ex)
             (.ite (.ult (v# 5) (.word 0x8000000000000000#64)) (.f64 wMaxZ) (.f64 wM1Z))))))))
-        (.let_ (.bits64 (v# 0)) endsSIR)))
-    (.ite (.eq (v# 1) (.word 0xfff0000000000000#64))
+        (.let_ "uz" (.bits64 (v# 0)) endsSIR)))
+    (.note (.rem "x not finite: [-1, -1] for -inf, [x, x] for +inf and NaN.") <|
+     .ite (.eq (v# 1) (.word 0xfff0000000000000#64))
       (.tcons (.f64 0xbff0000000000000) (.tcons (.f64 0xbff0000000000000) .tnil))
       (.tcons (v# 2) (.tcons (v# 2) .tnil)))))
 
@@ -130,32 +136,36 @@ def emPolyInIR (horIR : {Γ : List Ty} → Exp (.f64 :: Γ) .f64)
     (loIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .f64 :: Γ) .f64)
     (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- [w, l, s, x, …]
-  .unpack (emPolyIR horIR loIR)
+  .unpack (names := ["s", "l", "w"]) (emPolyIR horIR loIR)
   -- y: [y, w, l, s, x, …]
-  (.let_ (.add64 (v# 2) (v# 1))
+  (.note (.rem "y + tail = s + l; d is that tail. If |d| > w the sign of d is certain, and y") <|
+   .note (.rem "(or its neighbour toward zero when d has the other sign) is the truncation.") <|
+   .note (.rem "Else the accurate path on the word of x.") <|
+   .let_ "y" (.add64 (v# 2) (v# 1))
   -- d: [d, y, w, l, s, x, …]
-  (.let_ (.add64 (.sub64 (v# 3) (v# 0)) (v# 2))
+  (.let_ "d" (.add64 (.sub64 (v# 3) (v# 0)) (v# 2))
   (.ite (.ult (.and (.bits64 (v# 2)) (.word 0x7fffffffffffffff#64))
       (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)))
     (.ofBits64 (.isub (.bits64 (v# 1)) (.shr (.xor (.bits64 (v# 0)) (.bits64 (v# 1))) 63)))
-    (.let_ (.bits64 (v# 5)) (acc _)))))
+    (.let_ "u" (.bits64 (v# 5)) (acc _)))))
 
 /-- The exp path to its truncation, on `x` on top of the context. -/
 def emExpInIR (kerIR : Ker64IR) (accP accN : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) {Γ : List Ty} :
     Exp (.f64 :: Γ) .f64 :=
   -- [K, w, l, s, x, …]
-  .unpack (emExpIR kerIR)
+  .unpack (names := ["s", "l", "w", "K"]) (emExpIR kerIR)
   -- y: [y, K, w, l, s, x, …]
-  (.let_ (.add64 (v# 3) (v# 2))
+  (.note (.rem "The same step on the exp path; z is then scaled by 2^ie and gets the sign of x.") <|
+   .let_ "y" (.add64 (v# 3) (v# 2))
   -- d: [d, y, K, w, l, s, x, …]
-  (.let_ (.add64 (.sub64 (v# 4) (v# 0)) (v# 3))
+  (.let_ "d" (.add64 (.sub64 (v# 4) (v# 0)) (v# 3))
   (.ite (.ult (.and (.bits64 (v# 3)) (.word 0x7fffffffffffffff#64))
       (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)))
     -- z: [z, d, y, K, w, l, s, x, …]
-    (.let_ (.ofBits64 (.isub (.bits64 (v# 1)) (.shr (.xor (.bits64 (v# 0)) (.bits64 (v# 1))) 63)))
+    (.let_ "z" (.ofBits64 (.isub (.bits64 (v# 1)) (.shr (.xor (.bits64 (v# 0)) (.bits64 (v# 1))) 63)))
       (.ofBits64 (.xor (.iadd (.bits64 (v# 0)) (v# 3))
         (.and (.bits64 (v# 7)) (.word 0x8000000000000000#64)))))
-    (.let_ (.bits64 (v# 6))
+    (.let_ "u" (.bits64 (v# 6))
       (.ite (.ult (v# 0) (.word 0x8000000000000000#64)) (accP _) (accN _))))))
 
 /-- `expm1_in`. -/

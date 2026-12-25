@@ -62,37 +62,43 @@ variable {Γ : List Ty}
 def pnAcosKGIR (nf : Bool) (name pname : String) (pB : Exp [.f64] .f64) : Exp (.f64 :: .u64 :: Γ)
     .f64 :=
   -- [pos, a, ux]
-  .let_ (.ult (v# 1) (.word 0x8000000000000000#64))
+  .note (.rem "arccos x with a = |x|, pos: x >= 0. Below 1/2: pi/2 -+ arcsin a. From 1/2 up:") <|
+  .note (.rem "2*arcsin(sqrt(w)) for x > 0 and pi - 2*arcsin(sqrt(w)) for x < 0, where w = (1") <|
+  .note (.rem "- a)/2 (exact). All arms are selected, not branched.") <|
+  .let_ "pos" (.ult (v# 1) (.word 0x8000000000000000#64))
   -- [lo, pos, a, ux]
-  (.let_ (.ult (.bits64 (v# 1)) (.word 0x3fe0000000000000#64))
+  (.let_ "lo" (.ult (.bits64 (v# 1)) (.word 0x3fe0000000000000#64))
   -- [wA, lo, pos, a, ux]
-  (.let_ (.mul64 (v# 2) (v# 2))
+  (.let_ "wA" (.mul64 (v# 2) (v# 2))
   -- [wB, wA, lo, pos, a, ux]
-  (.let_ (.mul64 (.sub64 (.f64 wOne64) (v# 3)) (.f64 wHalf64))
+  (.let_ "wB" (.mul64 (.sub64 (.f64 wOne64) (v# 3)) (.f64 wHalf64))
   -- [w, wB, wA, lo, pos, a, ux]
-  (.let_ (.ite (v# 2) (v# 1) (v# 0))
+  (.let_ "w" (.ite (v# 2) (v# 1) (v# 0))
   -- [zh, w, wB, wA, lo, pos, a, ux]
-  (.let_ (.sqrt64 (v# 1))
+  (.note (.rem "zh: the square root of (1 - a)/2, used only from 1/2 up.") <|
+  .let_ "zh" (.sqrt64 (v# 1))
   -- [z2, zh, w, wB, wA, lo, pos, a, ux]
-  (.let_ (.mul64 (v# 0) (.f64 wTwo64))
+  (.let_ "z2" (.mul64 (v# 0) (.f64 wTwo64))
   -- [nz2, z2, zh, w, wB, wA, lo, pos, a, ux]
-  (.let_ (.neg64 (v# 0))
+  (.let_ "nz2" (.neg64 (v# 0))
   -- [na, nz2, z2, zh, w, wB, wA, lo, pos, a, ux]
-  (.let_ (.neg64 (v# 8))
+  (.let_ "na" (.neg64 (v# 8))
   -- [kuA, na, nz2, z2, zh, w, wB, wA, lo, pos, a, ux]
-  (.let_ (.ite (v# 8) (v# 0) (v# 9))
+  (.note (.rem "\nSelect ku = +-a or +-2*zh and the constant ch + cl (pi/2, 0 or pi) by the two") <|
+   .note (.rem "conditions; the shared tail then gives the result.") <|
+  .let_ "kuA" (.ite (v# 8) (v# 0) (v# 9))
   -- [kuB, kuA, na, nz2, z2, zh, w, wB, wA, lo, pos, a, ux]
-  (.let_ (.ite (v# 9) (v# 3) (v# 2))
+  (.let_ "kuB" (.ite (v# 9) (v# 3) (v# 2))
   -- [ku, kuB, kuA, na, nz2, z2, zh, w, wB, wA, lo, pos, a, ux]
-  (.let_ (.ite (v# 9) (v# 1) (v# 0))
+  (.let_ "ku" (.ite (v# 9) (v# 1) (v# 0))
   -- [chB, ku, …, lo (10), pos (11), …]
-  (.let_ (.ite (v# 11) (.f64 wZero64) (.f64 wPIh))
+  (.let_ "chB" (.ite (v# 11) (.f64 wZero64) (.f64 wPIh))
   -- [ch, chB, ku, …, lo (11), pos (12), …]
-  (.let_ (.ite (v# 11) (.f64 wPI2h) (v# 0))
+  (.let_ "ch" (.ite (v# 11) (.f64 wPI2h) (v# 0))
   -- [clB, ch, chB, ku, …, lo (12), pos (13), …]
-  (.let_ (.ite (v# 13) (.f64 wZero64) (.f64 wPIl))
+  (.let_ "clB" (.ite (v# 13) (.f64 wZero64) (.f64 wPIl))
   -- [cl, clB, ch, chB, ku, kuB, kuA, na, nz2, z2, zh, w, …, lo (13), …]
-  (.let_ (.ite (v# 13) (.f64 wPI2l) (v# 0))
+  (.let_ "cl" (.ite (v# 13) (.f64 wPI2l) (v# 0))
   (pnTailGIR nf name pname pB (v# 11) (v# 4) (v# 2) (v# 0)))))))))))))))))
 
 end

@@ -46,31 +46,36 @@ def a2pGenA {α : Type} (W : AtWords) (tl : Binary64 → Binary64 → Binary64 �
 def a2pGenIRA {τ : Ty} (W : AtWords) (tl : ∀ {Γ' : List Ty}, Exp (TailCtx Γ') τ) {Γ : List Ty} :
     Exp (.u32 :: .u32 :: .u32 :: Γ) τ :=
   -- [inv, ux, ax, ay]
-  .let_ (.ult (v# 1) (v# 2))
+  .note (.rem "General case: order |x|, |y| so that a <= b; inv: |y| > |x|; q0 = a/b.") <|
+  .let_ "inv" (.ult (v# 1) (v# 2))
   -- [mn, inv, ux, ax, ay]
-  (.let_ (.ite (v# 0) (v# 2) (v# 3))
+  (.let_ "mn" (.ite (v# 0) (v# 2) (v# 3))
   -- [mx, mn, inv, ux, ax, ay]
-  (.let_ (.ite (v# 1) (v# 4) (v# 3))
+  (.let_ "mx" (.ite (v# 1) (v# 4) (v# 3))
   -- [a, mx, mn, inv, ux, ax, ay]
-  (.let_ (.ext (.ofBits (v# 1)))
+  (.let_ "a" (.ext (.ofBits (v# 1)))
   -- [b, a, mx, mn, inv, ux, ax, ay]
-  (.let_ (.ext (.ofBits (v# 1)))
+  (.let_ "b" (.ext (.ofBits (v# 1)))
   -- [q0, b, a, mx, mn, inv, ux, ax, ay]
-  (.let_ (.div64 (v# 1) (v# 0))
+  (.let_ "q0" (.div64 (v# 1) (v# 0))
   -- [xpos, q0, b, a, mx, mn, inv, ux, ax, ay]
-  (.let_ (.ult (v# 6) (.word 0x80000000#32))
+  (.let_ "xpos" (.ult (v# 6) (.word 0x80000000#32))
   (.ite (.lt64 (.ite (v# 0) (.ite (v# 6) (.f64 wOne) (v# 1)) (.f64 wOne)) (.f64 w2m26))
     -- the tiny branch: [inv, …], [xpos, inv, …], [b, xpos, inv, …], [a, b, …], [q0, a, b, …]
-    (.let_ (v# 6) (.let_ (v# 1) (.let_ (v# 4) (.let_ (v# 6) (.let_ (v# 5) tl)))))
+    (.note (.rem "x > 0, |y| <= |x| and q0 < 2^-26: atan(q0) is q0 to the accuracy needed.") <|
+    .let_ "" (v# 6) (.let_ "" (v# 1) (.let_ "" (v# 4) (.let_ "" (v# 6) (.let_ "" (v# 5) tl)))))
     -- [q, xpos, q0, b, a, mx, mn, inv, ux, ax, ay]
-    (.let_ (.ite (.lt64 (v# 1) (.f64 w2m60)) (.f64 0) (v# 1))
+    (.note
+        (.rem "\nGeneral branch: k = atan(a/b) by the kernel, with a/b below 2^-60 taken as 0.") <|
+    .let_ "q" (.ite (.lt64 (v# 1) (.f64 w2m60)) (.f64 0) (v# 1))
     -- [k, q, xpos, q0, b, a, mx, mn, inv, ux, ax, ay]
-    (.let_ (atKIR W)
+    (.let_ "k" (atKIR W)
     -- [r, k, q, xpos, q0, b, a, mx, mn, inv, ux, ax, ay]
-    (.let_ (.ite (v# 2)
+    (.note (.rem "r ~ |atan2(y, x)|: k, pi/2 - k, pi/2 + k or pi - k by xpos and inv.") <|
+    .let_ "r" (.ite (v# 2)
         (.ite (v# 8) (.sub64 (.f64 wPI2) (v# 0)) (v# 0))
         (.ite (v# 8) (.add64 (.f64 wPI2) (v# 0)) (.sub64 (.f64 wPI) (v# 0))))
-    (.let_ (v# 9) (.let_ (v# 4) (.let_ (v# 7) (.let_ (v# 9) (.let_ (v# 4) tl)))))))))))))))
+    (.let_ "" (v# 9) (.let_ "" (v# 4) (.let_ "" (v# 7) (.let_ "" (v# 9) (.let_ "" (v# 4) tl)))))))))))))))
 
 theorem a2pGenIRA_eval (pool : Nat → Binary32) {τ : Ty} (W : AtWords)
     {tl : ∀ {Γ' : List Ty}, Exp (TailCtx Γ') τ}

@@ -29,12 +29,14 @@ path's. -/
 def cfInTailF (B : Exp [.f64] .u64) (zE : List (BitVec 64)) :
     Exp cfCtxF (.tup [.f64, .f64]) :=
   -- E: [E, Lo, f, d, e, H, …]; z: [z, E, Lo, f, d, e, H, …, n (22), …, x (29)]
-  .let_ (.mul64 (.ofBits64 (.table zE (.trunc (.isub (.shr (v# 25) 48) (.word 0x3fdc#64)))))
+  .note (.rem "E = twice the relative bound of the cell; z = the step toward zero of H + Lo.\nThe ends come from z scaled by 2^-K, or from the accurate path if z is NaN.") <|
+  .let_ "E" (.mul64 (.ofBits64 (.table "" zE (.trunc (.isub (.shr (v# 25) 48) (.word 0x3fdc#64)))))
     (.f64 wTwo)) <|
-  .let_ (stepCallE (v# 5) (v# 1) (v# 0)) <|
+  .let_ "z" (stepCallE (v# 5) (v# 1) (v# 0)) <|
   .ite finIRe
-    (.let_ (.mul64 (.mul64 (v# 0) (.ofBits64 (.shl (.isub (.word 1623#64) (.shr (v# 22) 8)) 52)))
-      (.f64 wM600)) (.let_ (.bits64 (v# 0)) endsSIR))
+    (.let_ "zs" (.mul64 (.mul64 (v# 0) (.ofBits64 (.shl (.isub (.word 1623#64) (.shr
+      (v# 22) 8)) 52)))
+      (.f64 wM600)) (.let_ "bz" (.bits64 (v# 0)) endsSIR))
     (accPairIR B (v# 29))
 
 /-- `7/16 ≤ x < 26.5`, in the context `[ax, ux, x]`, with FMA. -/

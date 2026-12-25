@@ -2,15 +2,17 @@
 """Print single certified functions as C, without the Registry: for trying a program out before the
 whole of mathri-emit (11 minutes, every family built) can run.
 
-Usage: tools/emit1.py [-o OUT.c] [--prefix mathri_new_] [--lanes 2,4,8] MODULE DECL [DECL...]
+Usage: tools/emit1.py [-o OUT.c] [--prefix mathri_new_] [--lanes 2,4,8] MODULE[,MODULE...] DECL [DECL...]
 
-MODULE is built and imported; each DECL is a certified function (a structure with a field `fn`) or an
+Each MODULE is built and imported; each DECL is a certified function (a structure with a field `fn`) or an
 `IR.Fn…` itself. `mathri_<name>` is printed as `<prefix><name>` (default `mathri_new_`; the library's
 programs are `mathri_impl_<name>` with -DMATHRI_IMPLS=1), and with --lanes the SPMD versions too, as
 `<prefix><name>_x<L>`. Without FMA pass a decl of an FMA-free program: nothing here chooses.
+--any drops the rounding-mode guard, as mathri-emit does for the programs proved in every mode.
 Compile the output with the flags of c/Makefile and -Ic.
 """
 import argparse
+import re
 import subprocess
 import sys
 import tempfile
@@ -28,15 +30,17 @@ def main():
     ap.add_argument('-o', '--out')
     ap.add_argument('--prefix', default='mathri_new_')
     ap.add_argument('--lanes', default='')
+    ap.add_argument('--any', action='store_true')
     ap.add_argument('module')
     ap.add_argument('decl', nargs='+')
     a = ap.parse_args()
+    mods = a.module.split(',')
     lanes = [int(x) for x in a.lanes.split(',') if x]
-    r = subprocess.run(LEANW + ['lake', 'build', a.module, 'Mathri.Emit.CVec'], cwd=ROOT,
+    r = subprocess.run(LEANW + ['lake', 'build', *mods, 'Mathri.Emit.CVec'], cwd=ROOT,
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     if r.returncode:
         sys.exit(r.stdout)
-    src = ['import Mathri.Emit.CVec', f'import {a.module}', 'open Mathri.IR Mathri.Emit', '',
+    src = ['import Mathri.Emit.CVec', *(f'import {m}' for m in mods), 'open Mathri.IR Mathri.Emit', '',
            'class P (F : Type) where',
            '  s : String → F → Funs → Except String (Printed × Funs)',
            '  v : String → Nat → F → Funs → Except String (Printed × Funs)']
@@ -65,8 +69,19 @@ def main():
     Path(t.name).unlink()
     if r.returncode or ': error' in r.stdout[:400]:
         sys.exit(r.stdout[-4000:] + r.stderr)
-    # internal.h declares the library's tables under the same names
-    text = '#include "internal.h"\n\n' + r.stdout.replace('mathri_tab_', a.prefix + 'tab_')
+    # internal.h declares the library's tables, shared functions and structures under the same names
+    body = r.stdout.replace('mathri_tab_', a.prefix + 'tab_')
+    shared = set(re.findall(r'\b(mathri_\w+)\(', (ROOT / 'c' / 'internal.h').read_text()))
+    for h in (ROOT / 'c' / 'inline').glob('*.h'):
+        shared |= set(re.findall(r'\b(mathri_\w+)\(', h.read_text()))
+    for n in set(re.findall(r'^static .*?\b(mathri_\w+)\(', body, re.M)) & shared:
+        body = re.sub(rf'\b{n}(_r)?\b', lambda m: a.prefix + m.group(0)[7:], body)
+    if a.any:
+        body = re.sub(r'^\s*MATHRI_RM_\w+\(.*\);?\n', '', body, flags=re.M)
+    lib = set(re.findall(r'\bstruct (mathri_\w+)', (ROOT / 'c' / 'internal.h').read_text()))
+    for n in set(re.findall(r'\bstruct (mathri_\w+)', body)) & lib:
+        body = re.sub(rf'\b{n}\b', a.prefix + n[7:], body)
+    text = '#include "internal.h"\n\n' + body
     if a.out:
         Path(a.out).write_text(text)
     else:

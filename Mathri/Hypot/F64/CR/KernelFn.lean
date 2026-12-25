@@ -17,16 +17,20 @@ open Mathri.IR Mathri.Hypot Mathri.F64 FloatLib.Floats
 /-- Dekker's square of `a`, given `p = a·a`, in a context `[p, a, …]`: `dkE a`. -/
 def dkIR {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) .f64 :=
   -- ah: [ah, p, a]
-  .let_ (.ofBits64 (.shl (.shr (.iadd (.bits64 (v# 1)) (.word 0x4000000#64)) 27) 27))
+  .note (.rem
+    "Dekker square without FMA: the exact error a^2 - p of p = a*a.") <|
+  .note (.rem
+    "ah has 26 significant bits, al = a - ah.") <|
+  .let_ "ah" (.ofBits64 (.shl (.shr (.iadd (.bits64 (v# 1)) (.word 0x4000000#64)) 27) 27))
   -- al: [al, ah, p, a]
-  (.let_ (.sub64 (v# 2) (v# 0))
+  (.let_ "al" (.sub64 (v# 2) (v# 0))
     (.add64 (.add64 (.sub64 (.mul64 (v# 1) (v# 1)) (v# 2))
         (.mul64 (.add64 (v# 1) (v# 1)) (v# 0)))
       (.mul64 (v# 0) (v# 0))))
 
 /-- `dkIR` at `a`, `p`, inline. -/
 def dkCall {Γ : List Ty} (a p : Exp Γ .f64) : Exp Γ .f64 :=
-  .unpack (ts := [.f64, .f64]) (.tcons a (.tcons p .tnil)) dkIR
+  .unpack (names := ["a", "p"]) (ts := [.f64, .f64]) (.tcons a (.tcons p .tnil)) dkIR
 
 /-- `a² - a·a`, given `p = a·a` (`sqErr`). -/
 def sqErrIR {Γ : List Ty} : Bool → Exp Γ .f64 → Exp Γ .f64 → Exp Γ .f64
@@ -45,34 +49,40 @@ abbrev PreCtx (Γ : List Ty) : List Ty :=
 /-- The steps of the kernel up to its two ends, in a context `[Y, X, …]`, then `k`. -/
 def hkPre (nf : Bool) {Γ : List Ty} {t : Ty} (k : Exp (PreCtx Γ) t) : Exp (.f64 :: .f64 :: Γ) t :=
   -- [Y, X]; P: [P, Y, X]
-  .let_ (.mul64 (v# 1) (v# 1))
+  .note (.rem "\nSum of squares X^2 + Y^2 = r + e: r = P + Q rounded, e its error.") <|
+  .let_ "P" (.mul64 (v# 1) (v# 1))
   -- Q: [Q, P, Y, X]
-  (.let_ (.mul64 (v# 1) (v# 1))
+  (.let_ "Q" (.mul64 (v# 1) (v# 1))
   -- r: [r, Q, P, Y, X]
-  (.let_ (.add64 (v# 1) (v# 0))
+  (.let_ "r" (.add64 (v# 1) (v# 0))
   -- e: [e, r, Q, P, Y, X]
-  (.let_ (.add64 (.sub64 (v# 1) (.sub64 (v# 0) (v# 2)))
+  (.let_ "e" (.add64 (.sub64 (v# 1) (.sub64 (v# 0) (v# 2)))
       (.add64 (sqErrIR nf (v# 4) (v# 2))
         (sqErrIR nf (v# 3) (v# 1))))
   -- th: [th, e, r, Q, P, Y, X]
-  (.let_ (.sqrt64 (v# 1))
+  (.note (.rem "\nsqrt(r + e) = th + tl: th = sqrt(r), tl from the exact residual th^2 - r.") <|
+    .let_ "th" (.sqrt64 (v# 1))
   -- tl: [tl, th, e, r, Q, P, Y, X]
-  (.let_ (.div64 (.sub64 (v# 1)
+  (.let_ "tl" (.div64 (.sub64 (v# 1)
         (rhoIR nf (v# 0) (v# 2)))
       (.add64 (v# 0) (v# 0)))
   -- eps: [eps, tl, th, e, r, Q, P, Y, X]
-  (.let_ (.mul64 (v# 1) (.f64 wEps))
+  (.note (.rem
+    "th + tl is within 45 * 2^-106 of the root (relative). Round both ends, +- th * 2^-101.") <|
+    .let_ "eps" (.mul64 (v# 1) (.f64 wEps))
   -- lo: [lo, eps, tl, th, e, r, Q, P, Y, X]
-  (.let_ (.add64 (v# 2) (.sub64 (v# 1) (v# 0)))
+  (.let_ "lo" (.add64 (v# 2) (.sub64 (v# 1) (v# 0)))
   -- hi: [hi, lo, eps, tl, th, e, r, Q, P, Y, X]
-  (.let_ (.add64 (v# 3)
+  (.let_ "hi" (.add64 (v# 3)
       (.add64 (v# 2) (v# 1)))
     k))))))))
 
 /-- The rounding of the kernel from its two ends. -/
 def hkTail {Γ : List Ty} : Exp (PreCtx Γ) .f64 :=
+  .note (.rem "lo = hi is the correctly rounded result; else run the exact midpoint test.") <|
   .ite (.lt64 (v# 1) (v# 0))
-    (.call (ps := [.f64, .f64, .f64, .f64]) "hypot_hard" .cold hardIR
+    (.call (ps := [.f64, .f64, .f64, .f64]) (params := ["X", "Y", "lo", "hi"]) "hypot_hard" .cold
+      hardIR
       (.tcons (v# 10)
         (.tcons (v# 9)
           (.tcons (v# 1) (.tcons (v# 0) .tnil)))))
@@ -83,7 +93,7 @@ def hkIR (nf : Bool) {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) .f64 := hkPre nf 
 
 /-- The kernel at `X`, `Y`, inline: its FMAs belong to the program that uses it. -/
 def hkCall (nf : Bool) {Γ : List Ty} (X Y : Exp Γ .f64) : Exp Γ .f64 :=
-  .unpack (ts := [.f64, .f64]) (.tcons X (.tcons Y .tnil)) (hkIR nf)
+  .unpack (names := ["X", "Y"]) (ts := [.f64, .f64]) (.tcons X (.tcons Y .tnil)) (hkIR nf)
 
 theorem dkCall_eval {Γ : List Ty} (a p : Exp Γ .f64) (ρ : Env Γ)
     (hp : p.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ =

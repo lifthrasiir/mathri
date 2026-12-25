@@ -29,15 +29,16 @@ set_option exponentiation.threshold 2000
 /-- The output: from the 8 limbs of `N` and a word that is `1` for a negative result, the word of
 `±RZ(N/2^224)`. -/
 def gOutZ (Nl : List ℕ) (sg : ℕ) : Gen ℕ := do
-  let o ← Mathri.F64.gTop Nl
-  let q ← Gen.emit (.shr o.1 11)
-  let c862 ← Gen.emit (.const 862)
-  let E ← Gen.emit (.add o.2.1 c862)
-  let es ← Gen.emit (.shl E 52)
-  let ss ← Gen.emit (.shl sg 63)
-  let b1 ← Gen.emit (.add ss es)
-  let bits ← Gen.emit (.add b1 q)
-  return bits
+  let o ⇐ Gen.noted "Truncate +-N / 2^224 to binary64: top 64 bits of N (sticky) and log2(N)."
+    (Mathri.F64.gTop Nl)
+  let q ⇐ Gen.emit (.shr o.1 11)
+  let c862 ⇐ Gen.noted "Assemble the word: sign, exponent (log2(N) + 798) and 53 bits of N."
+    (Gen.emit (.const 862))
+  let E ⇐ Gen.emit (.add o.2.1 c862)
+  let es ⇐ Gen.emit (.shl E 52)
+  let ss ⇐ Gen.emit (.shl sg 63)
+  let b1 ⇐ Gen.emit (.add ss es)
+  Gen.emit (.add b1 q)
 
 theorem gOutZ_spec (ρ₀ : Env Γ₀) {Nl : List ℕ} {sg N : ℕ} {sb : Bool} (hl : Nl.length = 8)
     (hlo : 2 ^ 162 ≤ N) (hhi : N < 2 ^ 225) :
@@ -100,21 +101,25 @@ private theorem fin_outZ {T : ℕ} (s : Bool) (hT : T < 2 ^ (32 * 9)) (bits : Bi
 
 /-- The output: from the word `s` of a sign and the 9 limbs of `T`, the word `l64OutTZZ T s`. -/
 def gOutTZ (mask one s : ℕ) (T : List ℕ) : Gen ℕ := do
-  let c1 ← constLimbs 1 9
-  let tm ← subLimbs mask one T c1
-  let zr ← Gen.emit (.const 0)
-  let N ← selLimbs (T.getD 8 0) (T.drop 2 ++ [zr]) (T.drop 1)
-  let C ← constLimbs (2 ^ 200) 8
-  let N' ← selLimbs (tm.getD 9 0) N C
-  let bits ← gOutZ N' s
-  let c32 ← Gen.emit (.const (ow (32 * 2 ^ 52)))
-  let inc ← Gen.emit (.sel (T.getD 8 0) c32 zr)
-  let b2 ← Gen.emit (.add bits inc)
+  let c1 ⇐ Gen.noted "T - 1, whose top limb tells whether T is 0."
+    (constLimbs 1 9)
+  let tm ⇐ subLimbs mask one T c1
+  let zr ⇐ Gen.noted "\nN = T / 2^64 if T >= 2^256, else T / 2^32: keep 8 limbs."
+    (Gen.emit (.const 0))
+  let N ⇐ selLimbs (T.getD 8 0) (T.drop 2 ++ [zr]) (T.drop 1)
+  let C ⇐ Gen.noted "T = 0: convert a dummy value; the result is replaced by 0 below."
+    (constLimbs (2 ^ 200) 8)
+  let N' ⇐ selLimbs (tm.getD 9 0) N C
+  let bits ⇐ gOutZ N' s
+  let c32 ⇐ Gen.noted "Add 32 to the exponent if N dropped 64 bits rather than 32."
+    (Gen.emit (.const (ow (32 * 2 ^ 52))))
+  let inc ⇐ Gen.emit (.sel (T.getD 8 0) c32 zr)
+  let b2 ⇐ Gen.emit (.add bits inc)
   Gen.emit (.sel (tm.getD 9 0) b2 zr)
 
 /-- The output: from the 9 limbs of `S1` and `S2`, the word `l64OutZ S1 S2`. -/
 def gFinZ (mask one : ℕ) (S1 S2 : List ℕ) : Gen ℕ := do
-  let d ← gDiff mask one S1 S2
+  let d ⇐ Gen.noted "Sign and magnitude T of S1 - S2." (gDiff mask one S1 S2)
   gOutTZ mask one d.1 d.2
 
 /-- **The output as a word program**, for `T = 0` or `T ≥ 2^194`. -/

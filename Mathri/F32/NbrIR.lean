@@ -29,9 +29,9 @@ theorem nbrSel32_enclX {p z : Binary32 × Binary32} {Y : ℝ} (hp : nbrOK32 p.1 
 /-- The ends of `y`, `slow` in the context `[hi, lo, w, …]`. -/
 def nbrF32IR {Γ : List Ty} (K : BitVec 64) (y : Var Γ .f64)
     (slow : Exp (.f32 :: .f32 :: .f64 :: Γ) (.tup [.f32, .f32])) : Exp Γ (.tup [.f32, .f32]) :=
-  .let_ (nbrHalfIR K (.var y))
-  (.let_ (.rnd (.sub64 (.var y.succ) (v# 0)))
-  (.let_ (.rnd (.add64 (.var y.succ.succ) (v# 1)))
+  .let_ "" (nbrHalfIR K (.var y))
+  (.let_ "" (.rnd (.sub64 (.var y.succ) (v# 0)))
+  (.let_ "" (.rnd (.add64 (.var y.succ.succ) (v# 1)))
   (.ite (.eq (.or (.and (.iadd (.isub (.bits (v# 0)) (.bits (v# 1))) (.word 1#32))
       (.word 0xfffffffd#32))
       (.shr (.xor (.bits (v# 1)) (.bits (v# 0))) 23)) (.word 0#32))

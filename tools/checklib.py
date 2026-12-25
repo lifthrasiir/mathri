@@ -343,7 +343,9 @@ class Check:
         """No function of the objects of NAME has a stack frame larger than a page: past it, the
         compiler probes the stack with a call (`___chkstk_darwin` on Darwin, `__chkstk` on Windows),
         a symbol from outside. The sizes are those the compiler reports (-fstack-usage, objects());
-        a long chain of SPMD tests whose values stay live is the usual cause."""
+        a long chain of SPMD tests whose values stay live is the usual cause. Compilers for Linux
+        call nothing there, and spill more or less than those of the other targets: it is reported,
+        not a failure (check_object would find a call)."""
         frames = []
         for su in sorted(self.lib(name).with_suffix('').glob('*.su')):
             for line in su.read_text(encoding='utf-8').splitlines():
@@ -355,7 +357,8 @@ class Check:
             fail(f'{name}: no stack usage (.su) beside the objects')
         big = sorted((f for f in frames if f[0] > page), reverse=True)
         if big:
-            fail(f'stack frames past {page} bytes: ' + ', '.join(f'{f} ({n})' for n, f in big))
+            (say if sys.platform == 'linux' else fail)(
+                f'stack frames past {page} bytes: ' + ', '.join(f'{f} ({n})' for n, f in big))
         n, f = max(frames)
         say(f'largest stack frame: {n} bytes ({f})')
 

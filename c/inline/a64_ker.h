@@ -4,7 +4,7 @@
 #include "../internal.h"
 
 struct mathri_a64_ker_r { double r0; double r1; };
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_a64_ker_r mathri_a64_ker(double p0, double p1) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_a64_ker_r mathri_a64_ker(double qh, double ql) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[6] MATHRI_POOL_ALIGN(6 * sizeof(double)) = {-0x1.5555555555555p-2, 0x1.999999999999ap-3, -0x1.2492492492492p-3, 0x1.c71c71c71c71cp-4, -0x1.745d1745d1746p-4, 0x1.3b13b13b13b14p-4};
   const double *k_f64 = k_f64_tab;
@@ -15,16 +15,20 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_a64_ker_r mathri_
   const double kd3 = k_f64[3];
   const double kd4 = k_f64[4];
   const double kd5 = k_f64[5];
-  if (mathri_bits64(p0) < UINT64_C(0x3fb0200000000000)) {
-    const double v0 = p0 * p0;
-    return (struct mathri_a64_ker_r){ p0, p1 + p0 * (v0 * (kd0 + v0 * (kd1 + v0 * (kd2 + v0 * (kd3 + v0 * (kd4 + v0 * kd5)))))) };
+  // arctan(qh + ql) as a double-double H + L, for 0 <= qh + ql <= 1.
+  if (mathri_bits64(qh) < UINT64_C(0x3fb0200000000000)) {
+    // qh below 2^-4 (1 + 2^-7): H = qh, L = ql plus the Taylor terms in S = qh^2.
+    const double S = qh * qh;
+    return (struct mathri_a64_ker_r){ qh, ql + qh * (S * (kd0 + S * (kd1 + S * (kd2 + S * (kd3 + S * (kd4 + S * kd5)))))) };
   } else {
-    const uint64_t v1 = (mathri_bits64(p0) + UINT64_C(0x200000000000)) & UINT64_C(0xffffc00000000000);
-    const double v2 = mathri_double(v1);
-    const uint32_t v3 = (uint32_t)((v1 - UINT64_C(0x3fb0000000000000)) >> 46);
-    const double v4 = (p0 - v2 + p1) / (0x1p0 + p0 * v2);
-    const double v5 = v4 * v4;
-    return (struct mathri_a64_ker_r){ mathri_double(mathri_tab_d1c37e52[v3 & 0xff]), mathri_double(mathri_tab_a89de12e[v3 & 0xff]) + (v4 + v4 * (v5 * (kd0 + v5 * (kd1 + v5 * kd2)))) };
+    // Table branch: t is qh rounded to 7 significant bits.
+    const uint64_t tw = (mathri_bits64(qh) + UINT64_C(0x200000000000)) & UINT64_C(0xffffc00000000000);
+    const double t = mathri_double(tw);
+    const uint32_t j = (uint32_t)((tw - UINT64_C(0x3fb0000000000000)) >> 46);
+    // h = (qh - t + ql)/(1 + qh*t): arctan(qh+ql) = arctan t + arctan h.
+    const double h = (qh - t + ql) / (0x1p0 + qh * t);
+    const double S_1 = h * h;
+    return (struct mathri_a64_ker_r){ mathri_double(mathri_tab_atan_hi[j & 0xff]), mathri_double(mathri_tab_atan_lo[j & 0xff]) + (h + h * (S_1 * (kd0 + S_1 * (kd1 + S_1 * kd2)))) };
   }
 }
 

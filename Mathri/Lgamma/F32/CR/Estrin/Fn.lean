@@ -30,12 +30,13 @@ def lgEstKer (T U : List (BitVec 64)) (Q : List ℕ) (x : Binary32) : Binary64 :
 
 /-- The scheme's IR, in the context `[h, i, …]`. -/
 def est12IR {Γ : List Ty} (T : List (BitVec 64)) : Exp (.f64 :: .u32 :: Γ) .f64 :=
-  .let_ (.shl (v# 1) 4) <|
-  .let_ (.mul64 (v# 1) (v# 1)) <|
-  .let_ (.mul64 (v# 0) (v# 0)) <|
+  .note (.rem "Estrin's scheme: 12 coefficients of row i in h, for log |Gamma(x) * (x - n)|.") <|
+  .let_ "row" (.shl (v# 1) 4) <|
+  .let_ "h2" (.mul64 (v# 1) (v# 1)) <|
+  .let_ "h4" (.mul64 (v# 0) (v# 0)) <|
   -- [h4, h2, r, h, i, …]
   let c (n : ℕ) : Exp (.f64 :: .f64 :: .u32 :: .f64 :: .u32 :: Γ) .f64 :=
-    .ofBits64 (.table T (.iadd (v# 2) (.word (BitVec.ofNat 32 n))))
+    .ofBits64 (.table "" T (.iadd (v# 2) (.word (BitVec.ofNat 32 n))))
   let q (n : ℕ) : Exp (.f64 :: .f64 :: .u32 :: .f64 :: .u32 :: Γ) .f64 :=
     .fma64 (v# 1) (.fma64 (v# 3) (c (n + 3)) (c (n + 2))) (.fma64 (v# 3) (c (n + 1)) (c n))
   .fma64 (v# 0) (.fma64 (v# 0) (q 8) (q 4)) (q 0)
@@ -56,19 +57,24 @@ theorem est12IR_evalP (T : List (BitVec 64)) (pool : Nat → Binary32) {Γ : Lis
 words `0x40ce0000`, `0x3f320000`, `2^52` and `2^52 + 256`. -/
 def lgOutIR {Γ : List Ty} (A B : BitVec 32) (K : BitVec 64) (C : ℕ) (U : List (BitVec 64))
     (Q : List ℕ) : Exp (.f64 :: .u32 :: Γ) .f64 :=
-  .let_ (.iadd (v# 1) (.word A)) <|
-  .let_ (.and (.shr (v# 0) 17) (.word 62#32)) <|
-  .let_ (.fma64 (.ext (.ofBits (.iadd (.and (v# 1) (.word 0x7fffff#32)) (.word B))))
-    (.ofBits64 (.table U (.iadd (v# 0) (.word (BitVec.ofNat 32 0))))) (.f64 0xbff0000000000000)) <|
-  .let_ (.mul64 (v# 0) (v# 0)) <|
+  .note (.rem
+    "\nL - log v: write v = 2^k * z and take ic ~ 1/z from a table, r = z * ic - 1.") <|
+  .note (.rem
+    "Then log v = k * log 2 - log ic + log1p(r).") <|
+  .let_ "e" (.iadd (v# 1) (.word A)) <|
+  .let_ "m" (.and (.shr (v# 0) 17) (.word 62#32)) <|
+  .let_ "r" (.fma64 (.ext (.ofBits (.iadd (.and (v# 1) (.word 0x7fffff#32)) (.word B))))
+    (.ofBits64 (.table "" U (.iadd (v# 0) (.word (BitVec.ofNat 32 0))))) (.f64 0xbff0000000000000)) <|
+  .let_ "r2" (.mul64 (v# 0) (v# 0)) <|
   -- [r2, r, m, e, L, w, …]
   let c (n : ℕ) : Exp (.f64 :: .f64 :: .u32 :: .u32 :: .f64 :: .u32 :: Γ) .f64 := .f64 (Q.getD n 0)
+  .note (.rem "Subtract log1p(r) = r - r^2 * q(r), q of degree 5.") <|
   .fma64 (.neg64 (v# 0))
     (.fma64 (v# 0) (.fma64 (v# 0) (.fma64 (v# 1) (c 5) (c 4)) (.fma64 (v# 1) (c 3) (c 2)))
       (.fma64 (v# 1) (c 1) (c 0)))
     (.sub64 (v# 4) (.add64 (.fma64
       (.sub64 (.ofBits64 (.iadd (.zext (.shr (v# 3) 23)) (.word K))) (.f64 C)) (.f64 wLN2)
-      (.ofBits64 (.table U (.iadd (v# 2) (.word (BitVec.ofNat 32 1)))))) (v# 1)))
+      (.ofBits64 (.table "" U (.iadd (v# 2) (.word (BitVec.ofNat 32 1)))))) (v# 1)))
 
 theorem lgOutIR_evalP (U : List (BitVec 64)) (Q : List ℕ) (pool : Nat → Binary32) {Γ : List Ty}
     (L : Binary64) (w : BitVec 32) (ρ : Env Γ) :
@@ -79,9 +85,12 @@ theorem lgOutIR_evalP (U : List (BitVec 64)) (Q : List ℕ) (pool : Nat → Bina
 
 /-- The fast path, for the words `M` and `S` of the addend and of the side's bound. -/
 def lgFastG (M S : ℕ) (T U : List (BitVec 64)) (Q : List ℕ) : Exp PoleCtx .f32 :=
-  .let_ (.bits (.ite (.lt (v# 2) (.f32 S)) (.abs (v# 0)) (.ofBits (.word 0x3f800000#32)))) <|
+  .note (.rem
+    "v = |t| next to a pole (cells i < 24, t = x - n), else 1: its log is subtracted below.") <|
+  .let_ "w" (.bits (.ite (.lt (v# 2) (.f32 S)) (.abs (v# 0)) (.ofBits (.word 0x3f800000#32)))) <|
   -- [w, t, i, s, x]
-  .let_ (.let_ (v# 2) (.let_ (.ext (.sub (v# 5) (.sub (v# 4) (.f32 M)))) (est12IR T))) <|
+  .note (.rem "h = x - (s - M) is the offset in the cell.") <|
+  .let_ "L" (.let_ "" (v# 2) (.let_ "h" (.ext (.sub (v# 5) (.sub (v# 4) (.f32 M)))) (est12IR T))) <|
   .rnd (lgOutIR 0x40ce0000#32 0x3f320000#32 0x4330000000000000#64 0x4330000000000100 U Q)
 
 theorem lgFastG_evalP (M S : ℕ) (T U : List (BitVec 64)) (Q : List ℕ) (pool : Nat → Binary32)

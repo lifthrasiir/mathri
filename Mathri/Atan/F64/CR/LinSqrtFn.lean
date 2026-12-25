@@ -19,21 +19,24 @@ set_option exponentiation.threshold 2000
 
 /-- The body of `gSqrt`: `arcSqrt D A` from `A` at the words `0 … 5`. -/
 def gSqrtBody (D : ArcAccData) : Gen (List ℕ) := do
-  let c ← gCst
-  let AA ← mulLimbs c.1 (List.range' 0 6) (List.range' 0 6)
-  let FF ← constLimbs (aF * aF) 12
-  let W ← gSubSat c FF AA
-  let L ← gLogW c W
-  let c379 ← Gen.emit (.const (ow 379))
-  let t ← Gen.emit (.sub c379 L)
-  let k ← Gen.emit (.shr t 1)
-  let s ← Gen.emit (.shl k 1)
-  let P ← gPow2 c s 2
-  let WP ← mulLimbs c.1 W P
-  let wt ← gShr c WP 5 30 6
-  let y0 ← gSeed c D.SD wt 6
-  let y ← gRsqIter c wt 4 y0
-  let Sp ← gMulShr c wt y 5 30 6
+  let c ⇐ Gen.noted
+      "S = sqrt(F^2 - A^2) for F = 2^190, 0 < A <= F - 2^137: W = F^2 - A^2 exactly."
+      gCst
+  let AA ⇐ mulLimbs c.1 (List.range' 0 6) (List.range' 0 6)
+  let FF ⇐ constLimbs (aF * aF) 12
+  let W ⇐ gSubSat c FF AA
+  let L ⇐ Gen.noted "Normalize: k = (379 - log2 W) >> 1 gives F^2/4 <= W*4^k < F^2." (gLogW c W)
+  let c379 ⇐ Gen.emit (.const (ow 379))
+  let t ⇐ Gen.emit (.sub c379 L)
+  let k ⇐ Gen.emit (.shr t 1)
+  let s ⇐ Gen.emit (.shl k 1)
+  let P ⇐ gPow2 c s 2
+  let WP ⇐ mulLimbs c.1 W P
+  let wt ⇐ gShr c WP 5 30 6
+  let y0 ⇐ Gen.noted "y = F/sqrt(z), z = wt/F: table seed and four Newton steps."
+    (gSeed c D.SD wt 6)
+  let y ⇐ gRsqIter c wt 4 y0
+  let Sp ⇐ Gen.noted "sqrt(z)*F = wt*y/F; S is that shifted down by k." (gMulShr c wt y 5 30 6)
   shrWin c.1 k (Sp ++ [c.2.2])
 
 private theorem sqrt_W {Av : ℕ} (h0 : 0 < Av) (h1 : Av + 2 ^ 137 ≤ aF) :
@@ -117,6 +120,7 @@ private theorem gSqrtBody_spec {D : ArcAccData} (hD : ArcLinOK D = true) {Av : �
 the 6 limbs of `arcSqrt D A`. -/
 def gSqrt (D : ArcAccData) (A : List ℕ) : Gen (List ℕ) :=
   Gen.call "arc_sqrt" .dontCare (6 + 0) (gSqrtBody D) (A ++ [])
+    (params := ["a0", "a1", "a2", "a3", "a4", "a5"])
 
 theorem gSqrt_spec (ρ₀ : Env Γ₀) {D : ArcAccData} (hD : ArcLinOK D = true) {A : List ℕ} {Av : ℕ}
     (h0 : 0 < Av) (h1 : Av + 2 ^ 137 ≤ aF) :

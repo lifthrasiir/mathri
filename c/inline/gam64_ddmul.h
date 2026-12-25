@@ -6,11 +6,12 @@
 
 #if MATHRI_FMA
 struct mathri_gam64_ddmul_r { double r0; double r1; };
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_gam64_ddmul_r mathri_gam64_ddmul(double p0, double p1, double p2, double p3) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_gam64_ddmul_r mathri_gam64_ddmul(double ah, double al, double bh, double bl) {
   MATHRI_FP_EXCEPT
-  const double v0 = p0 * p2;
-  const struct mathri_gam64_f2s_r v1 = mathri_gam64_f2s(v0, mathri_fma(p0, p2, -v0) + mathri_fma(p0, p3, p1 * p2));
-  return (struct mathri_gam64_ddmul_r){ v1.r0, v1.r1 };
+  // Product of the double-doubles (ah, al) and (bh, bl).
+  const double p = ah * bh;
+  const struct mathri_gam64_f2s_r res = mathri_gam64_f2s(p, mathri_fma(ah, bh, -p) + mathri_fma(ah, bl, al * bh));
+  return (struct mathri_gam64_ddmul_r){ res.r0, res.r1 };
 }
 #endif
 

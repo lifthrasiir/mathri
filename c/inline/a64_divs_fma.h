@@ -5,12 +5,13 @@
 
 #if MATHRI_FMA
 struct mathri_a64_divs_fma_r { double r0; double r1; };
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_a64_divs_fma_r mathri_a64_divs_fma(double p0, double p1, double p2) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_a64_divs_fma_r mathri_a64_divs_fma(double sh, double sl, double a) {
   MATHRI_FP_EXCEPT
-  const double v0 = p0 / p2;
-  const double v1 = v0 * p2;
-  const double v2 = mathri_fma(v0, p2, -(v0 * p2));
-  return (struct mathri_a64_divs_fma_r){ v0, (p0 - v1 - v2 + p1) / p2 };
+  // Double-double (sh + sl)/a: qh = sh/a, then ql from the residual sh - qh*a + sl.
+  const double qh = sh / a;
+  const double p = qh * a;
+  const double e = mathri_fma(qh, a, -(qh * a));
+  return (struct mathri_a64_divs_fma_r){ qh, (sh - p - e + sl) / a };
 }
 #endif
 

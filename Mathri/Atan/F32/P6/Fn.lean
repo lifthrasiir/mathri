@@ -50,53 +50,60 @@ noncomputable def acosK (ax ux : BitVec 32) : Binary32 :=
 
 /-- The tail of `asinf` and `acosf`, on `[D, C, k, lo, a, …]`. -/
 def sqTailIR {Γ : List Ty} : Exp (.f32 :: .f32 :: .f32 :: .bool :: .f32 :: Γ) .f32 :=
-  -- wl: [wl, D, C, k, lo, a, …]
-  .let_ (.mul (v# 4) (v# 4))
-  -- wh: [wh, wl, D, C, k, lo, a, …]
-  (.let_ (.mul (.sub (.f32 wOne32) (v# 5)) (.f32 wHalf32))
-  -- w: [w, wh, wl, D, C, k, lo, a, …]
-  (.let_ (.ite (v# 5) (v# 1) (v# 0))
-  -- s: [s, w, wh, wl, D, C, k, lo, a, …]
-  (.let_ (.sqrt (v# 0))
-  -- u: [u, s, w, wh, wl, D, C, k, lo, a, …]
-  (.let_ (.ite (v# 7) (v# 8) (v# 0))
-  -- P: [P, u, s, w, wh, wl, D, C, k, lo, a, …]
-  (.let_ (.fma (v# 2) (.fma (v# 2) (.f32 w2) (.f32 w1)) (.f32 w0))
-  -- d: [d, P, u, s, w, wh, wl, D, C, k, lo, a, …]
-  (.let_ (.fma (.mul (v# 1) (.mul (v# 8) (v# 3))) (v# 0) (v# 6))
-  -- c: [c, d, …]
-  (.let_ (.fma (v# 9) (v# 2) (v# 8))
+  -- wa: [wa, D, C, k, lo, a, …]
+  .note (.rem "u = a and w = a^2 if a = |x| < 1/2, else w = (1 - a)/2 and u = sqrt(w).") <|
+  .let_ "wa" (.mul (v# 4) (v# 4))
+  -- wb: [wb, wa, D, C, k, lo, a, …]
+  (.let_ "wb" (.mul (.sub (.f32 wOne32) (v# 5)) (.f32 wHalf32))
+  -- w: [w, wb, wa, D, C, k, lo, a, …]
+  (.let_ "w" (.ite (v# 5) (v# 1) (v# 0))
+  -- s: [s, w, wb, wa, D, C, k, lo, a, …]
+  (.let_ "s" (.sqrt (v# 0))
+  -- u: [u, s, w, wb, wa, D, C, k, lo, a, …]
+  (.let_ "u" (.ite (v# 7) (v# 8) (v# 0))
+  -- P: [P, u, s, w, wb, wa, D, C, k, lo, a, …]
+  (.note (.rem "arcsin(u) = u + u^3*P(u^2), with u^2 = w.") <|
+  .let_ "P" (.fma (v# 2) (.fma (v# 2) (.f32 w2) (.f32 w1)) (.f32 w0))
+  -- rl: [rl, P, u, s, w, wb, wa, D, C, k, lo, a, …]
+  (.note (.rem "\nThe result is C + D + k*u + k*u^3*P: rh = k*u + C leads, rl is the rest.") <|
+  .let_ "rl" (.fma (.mul (v# 1) (.mul (v# 8) (v# 3))) (v# 0) (v# 6))
+  -- rh: [rh, rl, …]
+  (.let_ "rh" (.fma (v# 9) (v# 2) (v# 8))
   (.add (v# 0) (v# 1)))))))))
 
 /-- The kernel of `asinf` on `[ax, ux, x]`. -/
 def asinKIR : Exp [.u32, .u32, .f32] .f32 :=
-  .let_ (.ofBits (v# 0))
-  (.let_ (.ult (v# 1) (.word 0x3f000000#32))
-  (.let_ (.ite (v# 0) (.f32 wOne32) (.f32 wMTwo32))
-  (.let_ (.ite (v# 1) (.f32 wZero32) (.f32 wCK))
-  (.let_ (.ite (v# 2) (.f32 wZero32) (.f32 wDK)) sqTailIR))))
+  .note (.rem "asin(a) = a + a^3*P(a^2) below 1/2, else pi/2 - 2*asin(sqrt((1 - a)/2)).") <|
+  .let_ "a" (.ofBits (v# 0))
+  (.let_ "lo" (.ult (v# 1) (.word 0x3f000000#32))
+  (.note (.rem "asin(a) = C + D + k*asin(u), C + D = 0 or pi/2 in two words.") <|
+  .let_ "k" (.ite (v# 0) (.f32 wOne32) (.f32 wMTwo32))
+  (.let_ "C" (.ite (v# 1) (.f32 wZero32) (.f32 wCK))
+  (.let_ "D" (.ite (v# 2) (.f32 wZero32) (.f32 wDK)) sqTailIR))))
 
 /-- The kernel of `acosf` on `[ax, ux, x]`. -/
 def acosKIR : Exp [.u32, .u32, .f32] .f32 :=
   -- a, lo, ng: [ng, lo, a, ax, ux, x]
-  .let_ (.ofBits (v# 0))
-  (.let_ (.ult (v# 1) (.word 0x3f000000#32))
-  (.let_ (.ult (.word 0x7fffffff#32) (v# 3))
+  .note (.rem "acos(x) = C + D + k*asin(u): k, C, D depend on |x| < 1/2 and on the sign of x.") <|
+  .let_ "a" (.ofBits (v# 0))
+  (.let_ "lo" (.ult (v# 1) (.word 0x3f000000#32))
+  (.let_ "ng" (.ult (.word 0x7fffffff#32) (v# 3))
   -- the arms, then selects on two variables: [dh, ch, kh, kl, ng, lo, a, …]
-  (.let_ (.ite (v# 0) (.f32 wOne32) (.f32 wMOne32))
-  (.let_ (.ite (v# 1) (.f32 wMTwo32) (.f32 wTwo32))
-  (.let_ (.ite (v# 2) (.f32 wPIh) (.f32 wZero32))
-  (.let_ (.ite (v# 3) (.f32 wPIl) (.f32 wZero32))
+  (.note (.rem "The choice by sign in both ranges (l: |x| < 1/2, h: above), then the choice of the range.") <|
+  .let_ "kl" (.ite (v# 0) (.f32 wOne32) (.f32 wMOne32))
+  (.let_ "kh" (.ite (v# 1) (.f32 wMTwo32) (.f32 wTwo32))
+  (.let_ "ch" (.ite (v# 2) (.f32 wPIh) (.f32 wZero32))
+  (.let_ "dh" (.ite (v# 3) (.f32 wPIl) (.f32 wZero32))
   -- k, C, D: [D, C, k, dh, ch, kh, kl, ng, lo, a, …]
-  (.let_ (.ite (v# 5) (v# 3) (v# 2))
-  (.let_ (.ite (v# 6) (.f32 wPI2h) (v# 2))
-  (.let_ (.ite (v# 7) (.f32 wPI2l) (v# 2))
+  (.let_ "k" (.ite (v# 5) (v# 3) (v# 2))
+  (.let_ "C" (.ite (v# 6) (.f32 wPI2h) (v# 2))
+  (.let_ "D" (.ite (v# 7) (.f32 wPI2l) (v# 2))
   -- [D, C, k, lo, a, …] for the tail
-  (.let_ (v# 9)
-  (.let_ (v# 9)
-  (.let_ (v# 4)
-  (.let_ (v# 4)
-  (.let_ (v# 4)
+  (.let_ "" (v# 9)
+  (.let_ "" (v# 9)
+  (.let_ "" (v# 4)
+  (.let_ "" (v# 4)
+  (.let_ "" (v# 4)
     sqTailIR))))))))))))))
 
 def asinfFn (name : String) : Fn1 := ⟨name, P1.asinfIR asinKIR⟩

@@ -33,9 +33,12 @@ variable {Γ₀ : List Ty}
 /-- The common tail: the product of the difference `d` by `⌊log 2·2^256⌋` shifted by 256 bits, and
 the truncating output with the sign word `s`. -/
 def gLpTailZ (c : ℕ × ℕ × ℕ) (s : ℕ) (d : List ℕ) : Gen ℕ := do
-  let C ← constLimbs Mathri.Real.ln2N256 8
-  let P ← mulLimbs c.1 d C
-  let T ← gShr c P 8 0 9
+  let C ⇐ Gen.noted "\nNatural logarithm: T = floor(|d| * floor(log(2) *"
+      <| Gen.noted "2^256) / 2^256) = |log1p(x)| * 2^256, then truncate"
+      <| Gen.noted "toward zero to a double, with the sign of x."
+      (constLimbs Mathri.Real.ln2N256 8)
+  let P ⇐ mulLimbs c.1 d C
+  let T ⇐ gShr c P 8 0 9
   gOutTZ c.1 c.2.1 s T
 
 private theorem gLpTailZ_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {s : ℕ} {d : List ℕ} {Dv : ℕ} (b : Bool)
@@ -64,12 +67,18 @@ private theorem gLpTailZ_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {s : �
 
 /-- The accurate path for `x ≥ 2^-26`, from the word `xb` of `x`. -/
 def gLpAccZ (D : L64AccData) (xb : ℕ) : Gen ℕ := do
-  let c ← gCst
-  let dc ← gDec c xb
-  let v ← gLpV c dc.2.1 dc.2.2.2.1
-  let r ← gAsRed D c v.2
-  let k ← gAsKer D c v.1 r.1 r.2.1 r.2.2
-  let d ← gDiff c.1 c.2.1 k.1 k.2
+  let c ⇐ Gen.noted "Accurate path of log1p_in for x >= 2^-26: log1p(x) strictly truncated, in"
+      <| Gen.noted "multi-word integer arithmetic (32-bit limbs). Decode x = M * 2^(E - 1075)."
+      (gCst)
+  let dc ⇐ gDec c xb
+  let v ⇐ Gen.noted "\nV = (1 + x) * 2^(376 - K)"
+      (gLpV c dc.2.1 dc.2.2.2.1)
+  let r ⇐ Gen.noted "\nlog2(1 + x) = K + log2(V / 2^376). Reduction: (1 + w) * 2^424 = V *"
+      <| Gen.noted "2^(1029 - q) * R[j], with w small and the multiplier R[j] from a table."
+      (gAsRed D c v.2)
+  let k ⇐ Gen.noted "\nKernel: two 9-limb numbers whose difference is log2(1 + x) * 2^256."
+      (gAsKer D c v.1 r.1 r.2.1 r.2.2)
+  let d ⇐ gDiff c.1 c.2.1 k.1 k.2
   gLpTailZ c dc.2.2.2.2 d.2
 
 /-- **The accurate path for `x ≥ 2^-26` as a word program**: the word `RZ(log1p x)`. -/
@@ -109,17 +118,25 @@ theorem gLpAccZ_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {D : L64AccData}
 
 /-- The accurate path for `-1 < x ≤ -2^-26`, from the word `xb` of `x`. -/
 def gLpNAccZ (DA : ArcAccData) (D : L64AccData) (xb : ℕ) : Gen ℕ := do
-  let c ← gCst
-  let dc ← gDec c xb
-  let vu ← gAtV DA c dc.2.1 dc.2.2.2.1
-  let ru ← gAsRed D c vu.2
-  let ku ← gAsKer D c vu.1 ru.1 ru.2.1 ru.2.2
-  let du ← gDiff c.1 c.2.1 ku.1 ku.2
-  let vp ← gLpV c dc.2.1 dc.2.2.2.1
-  let rp ← gAsRed D c vp.2
-  let kp ← gAsKer D c vp.1 rp.1 rp.2.1 rp.2.2
-  let dp ← gDiff c.1 c.2.1 kp.1 kp.2
-  let d ← gDiff c.1 c.2.1 du.2 dp.2
+  let c ⇐ Gen.noted "Accurate path of log1p_in for -1 < x <= -2^-26, in"
+      <| Gen.noted "multi-word integer arithmetic. With a = |x|: log1p(x) ="
+      <| Gen.noted "log(1 - a) = -(log(u) - log(1 + a)), u = (1 + a) / (1 - a)."
+      (gCst)
+  let dc ⇐ gDec c xb
+  let vu ⇐ Gen.noted "\nFirst logarithm: V = u * 2^(376 - K), with a reciprocal of 1 - a."
+      (gAtV DA c dc.2.1 dc.2.2.2.1)
+  let ru ⇐ Gen.noted "\nlog2(u) * 2^256: reduction, kernel and difference."
+      (gAsRed D c vu.2)
+  let ku ⇐ gAsKer D c vu.1 ru.1 ru.2.1 ru.2.2
+  let du ⇐ gDiff c.1 c.2.1 ku.1 ku.2
+  let vp ⇐ Gen.noted "\nSecond logarithm: V = (1 + a) * 2^(376 - K)."
+      (gLpV c dc.2.1 dc.2.2.2.1)
+  let rp ⇐ Gen.noted "\nlog2(1 + a) * 2^256: reduction, kernel and difference."
+      (gAsRed D c vp.2)
+  let kp ⇐ gAsKer D c vp.1 rp.1 rp.2.1 rp.2.2
+  let dp ⇐ gDiff c.1 c.2.1 kp.1 kp.2
+  let d ⇐ Gen.noted "\n|log2(1 - a)| * 2^256 = log2(u) - log2(1 + a)."
+      (gDiff c.1 c.2.1 du.2 dp.2)
   gLpTailZ c dc.2.2.2.2 d.2
 
 /-- **The accurate path for `-1 < x ≤ -2^-26` as a word program.** -/
@@ -210,7 +227,8 @@ def LpNInAccSpec (acc : BitVec 64 → Binary64) : Prop :=
 set_option compiler.extract_closed false in
 /-- The accurate path for `x ≥ 2^-26` as the cold C function `log1p_accurate_in`. -/
 def lpAccInCall (D : L64AccData) (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
-  .call (ps := [.u64]) "log1p_accurate_in" .cold (zIR (gLpAccZ D) [.u64]) (.tcons (.var .zero) .tnil)
+  .call (ps := [.u64]) (params := ["ux"]) "log1p_accurate_in" .cold
+    (zIR (gLpAccZ D) [.u64]) (.tcons (.var .zero) .tnil)
 
 /-- What `lpAccInCall` computes, as a function of the word. -/
 def lpAccInF (D : L64AccData) (w : BitVec 64) : Binary64 :=
@@ -240,7 +258,8 @@ theorem lpAccInCall_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : 
 set_option compiler.extract_closed false in
 /-- The accurate path for `-1 < x ≤ -2^-26` as the cold C function `log1p_accurate_neg_in`. -/
 def lpNAccInCall (DA : ArcAccData) (D : L64AccData) (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
-  .call (ps := [.u64]) "log1p_accurate_neg_in" .cold (zIR (gLpNAccZ DA D) [.u64])
+  .call (ps := [.u64]) (params := ["ux"]) "log1p_accurate_neg_in" .cold
+    (zIR (gLpNAccZ DA D) [.u64])
     (.tcons (.var .zero) .tnil)
 
 /-- What `lpNAccInCall` computes, as a function of the word. -/

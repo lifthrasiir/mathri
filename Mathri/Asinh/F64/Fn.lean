@@ -51,25 +51,31 @@ def asinh64F (K : Binary64 → Binary64 → Binary64) (x : Binary64) : Binary64 
 
 /-- The arguments `(c, x)`, on `[a, …]`. -/
 def asinhArgIR {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
+  .note (.rem "Arguments (c, X) with asinh(a) ~= log(X) + c.\nBelow 2^25: X = th, c = tl/th where \
+      th + tl ~= a + sqrt(1 + a^2).\nFrom 2^25 up: X = a, c = log 2, since asinh(a) = log(2a) + \
+      O(a^-2).") <|
   .ite (.ult (.bits64 (v# 0)) (.word wBig))
     -- [th, tl, a, …]
-    (.unpack (asinhTIR false) (.tcons (.div64 (v# 1) (v# 0)) (.tcons (v# 0) .tnil)))
+    (.unpack (names := ["tl", "th"]) (asinhTIR false) (.tcons (.div64 (v# 1) (v# 0)) (.tcons
+      (v# 0) .tnil)))
     (.tcons (.f64 wLnH) (.tcons (v# 0) .tnil))
 
 /-- `asinh a` on the kernel program `KIR`, on `[a, …]`. -/
 def asinhKIR (KIR : ∀ {Γ : List Ty}, Exp (.f64 :: .f64 :: Γ) .f64) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
-  .unpack asinhArgIR KIR
+  .unpack (names := ["c", "X"]) asinhArgIR KIR
 
 /-- `asinh` on the kernel program `KIR`. -/
 def asinh64IR (KIR : ∀ {Γ : List Ty}, Exp (.f64 :: .f64 :: Γ) .f64) : Exp [.f64] .f64 :=
   -- [ux, x], then [ax, ux, x]
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .note (.rem "asinh(x): compute asinh|x| and put the sign of x back") <|
+  .let_ "ux" (.bits64 (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
-    (.ite (.ult (v# 0) (.word wTiny)) (.flag .underflow (v# 2) (v# 2))
-      (.ofBits64 (.xor (.bits64 (.let_ (.ofBits64 (v# 0)) (asinhKIR KIR)))
+    (.note (.rem "|x| < 2^-26, +-0 and subnormals too: asinh(x) rounds to x") <|
+    .ite (.ult (v# 0) (.word wTiny)) (.flag .underflow (v# 2) (v# 2))
+      (.ofBits64 (.xor (.bits64 (.let_ "a" (.ofBits64 (v# 0)) (asinhKIR KIR)))
         (.and (v# 1) (.word 0x8000000000000000#64)))))
-    (v# 2)))
+    (.note (.rem "Infinities and NaN are returned as they are") <| v# 2)))
 
 /-! ## The program computes the model -/
 

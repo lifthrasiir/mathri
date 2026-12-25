@@ -122,6 +122,11 @@ def atPB(R, E, RS):
 
 # ---------------------------------------------------------------- numbers
 
+def exact(x):
+    """The mpmath number `x` as a fraction."""
+    return F(*map(int, mp.libmp.to_rational(x._mpf_)))
+
+
 def word(q):
     return struct.unpack('<Q', struct.pack('<d', float(q)))[0]
 
@@ -235,7 +240,9 @@ def lean_ir(steps, root, name='atPoly'):
     for i, (name, op, a, b) in enumerate(steps):
         e = f'(.{"mul64" if op == "mul" else "add64"} {ref(a)} {ref(b)})'
         body.append(f'  -- [{", ".join(stack[:4])}{", …" if len(stack) > 4 else ""}]')
-        body.append(f'  .let_ {e}' if i == 0 else f'  (.let_ {e}')
+        if i == 0:
+            body.append('  .note (.rem "P(s) by Estrin\'s scheme in binary64, without FMA.") <|')
+        body.append(f'  .let_ "{name}" {e}' if i == 0 else f'  (.let_ "{name}" {e}')
         stack.insert(0, name)
     body.append(f'  {ref(root)}' + ')' * (len(steps) - 1))
     out += body
@@ -290,7 +297,7 @@ def rung(prec, deg, p):
     Pz = [int(cq * 2 ** RS2) for cq in cs]
     pmax = max(abs(sum(mp.mpf(cq.numerator) / cq.denominator * v ** j for j, cq in enumerate(cs)))
                for v in vs[::10])
-    B = int(F(pmax * mp.mpf(1.01)) * 2 ** RS2) + 1
+    B = int(exact(pmax * mp.mpf(1.01)) * 2 ** RS2) + 1
     MP = F(B, 2 ** RS2)
     QA, QB = zadd([B], zmul(Pz, [-1])), zadd([B], Pz)
     mq = 1
@@ -311,12 +318,12 @@ def rung(prec, deg, p):
     cmax = (F(2) ** p - F(1, 2)) / 2 ** 25
     emax = (cmax - F(1, 2 ** 49)) / F(3, 2) - C - L * u - F(1, 2 ** 58)
     assert emax > 0
-    E = int(F(err * mp.mpf(1.02)) * 2 ** RS) + 1
+    E = int(exact(err * mp.mpf(1.02)) * 2 ** RS) + 1
     if F(E, 2 ** RS) > emax:
         raise SystemExit(f'{prec}: fit error 2^{float(mp.log(err, 2)):.2f} above the budget '
                          f'2^{math.log2(emax):.2f}')
     # take the margin the budget leaves, up to 1.5x the error, for fewer boxes
-    E = max(E, min(int(emax * 2 ** RS), int(F(err * mp.mpf(1.5)) * 2 ** RS)))
+    E = max(E, min(int(emax * 2 ** RS), int(exact(err * mp.mpf(1.5)) * 2 ** RS)))
     eps = F(E, 2 ** RS)
     c = up(F(3, 2) * (eps + C + L * u + F(1, 2 ** 58)) + F(1, 2 ** 49))
     assert F(1, 2) + 2 ** 25 * c <= F(2) ** p and c <= F(1, 4)

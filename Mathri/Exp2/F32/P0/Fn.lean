@@ -18,8 +18,10 @@ open Mathri.IR Mathri.F64 FloatLib.Floats
 
 /-- The MathriIR of `e2FGW` with the last rounding `rndBIR`. -/
 def e2IRGB (hi lo : Nat) (ker : Exp [.u32, .f32] .f64) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-  (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
+  .let_ "ux" (.bits (v# 0))
+  (.note (.rem "2^x with the binary64 kernel rounded to binary32") <|
+    .note (.rem "on the words; special values and thresholds first.") <|
+    .ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
     (.ite (.lt (v# 1) (.f32 hi))
       (.ite (.lt (v# 1) (.f32 lo)) (.flag .underflow (.f32 1) (.f32 0))
         (F32.rndBIR ker))
@@ -42,10 +44,12 @@ theorem e2IRGB_evalM (m : Mode) (hi lo : Nat) {ker : Exp [.u32, .f32] .f64}
 
 /-- The kernel with FMA, in the context `[ux, x]`. -/
 def e2KerFmaIR (W : E2Words) : Exp [.u32, .f32] .f64 :=
-  .let_ (.ext (v# 1))
-  (.let_ (.add64 (v# 0) (.f64 wSH))
-  (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH)))
-  (.let_ (.bits64 (v# 1)) (e2CoreFmaIR W))))
+  .note (.rem "Reduction: adding SH rounds x to a multiple of") <|
+  .note (.rem "1/64 (s), whose low word bits are k; r = x - k/64.") <|
+  .let_ "xd" (.ext (v# 1))
+  (.let_ "s" (.add64 (v# 0) (.f64 wSH))
+  (.let_ "r" (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH)))
+  (.let_ "sb" (.bits64 (v# 1)) (e2CoreFmaIR W))))
 
 /-- The binary64 kernel with FMA in the mode `m`. -/
 def e2KerFmaM (m : Mode) (W : E2Words) (x : Binary32) : Binary64 :=

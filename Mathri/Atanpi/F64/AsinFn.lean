@@ -45,26 +45,32 @@ def acp64F (fm : Bool) (x : Binary64) : Binary64 :=
 /-- `asinpi`. -/
 def asp64IR (fm : Bool) : Exp [.f64] .f64 :=
   -- [ux, x], then [ax, ux, x]
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .let_ "ux" (.note (.rem "asin(x)/pi") (.bits64 (v# 0)))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (v# 0) (.word 0x3ff0000000000000#64))
-    (.ite (.ult (v# 0) (.word 0x3e50000000000000#64)) (.div64 (v# 2) (.f64 wPIh))
-      (a64SgnIR (.let_ (.ofBits64 (v# 0)) (a64SumIR (ap64MulSIR fm (sqAsinCRIR fm)))) (v# 1)))
+    (.ite (.ult (v# 0) (.word 0x3e50000000000000#64))
+      (.note (.rem "|x| < 2^-26: x / RN(pi)") (.div64 (v# 2) (.f64 wPIh)))
+      (.note (.rem "2^-26 <= |x| < 1: double-double asin(|x|), times 1/pi, with the sign of x.") <|
+      a64SgnIR (.let_ "a" (.ofBits64 (v# 0)) (a64SumIR (ap64MulSIR fm (sqAsinCRIR fm)))) (v# 1)))
     (.ite (.ult (v# 0) (.word 0x3ff0000000000001#64)) (a64SgnIR (.f64 wHalf64) (v# 1))
-      (.flag .invalid (v# 2) (.ofBits64 (.word 0x7ff8000000000000#64))))))
+      (.note (.rem "Outside [-1, 1], or NaN: NaN, with invalid.")
+        (.flag .invalid (v# 2) (.ofBits64 (.word 0x7ff8000000000000#64)))))))
 
 /-- `acospi`. -/
 def acp64IR (fm : Bool) : Exp [.f64] .f64 :=
   -- [ux, x], then [ax, ux, x]
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .let_ "ux" (.note (.rem "acos(x)/pi; below |x| = 2^-55 it rounds to 1/2.") (.bits64 (v# 0)))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (v# 0) (.word 0x3ff0000000000000#64))
     (.ite (.ult (v# 0) (.word 0x3c80000000000000#64)) (.f64 wHalf64)
       -- [ux, ax, ux, x], then [a, ux, ax, ux, x]
-      (.let_ (v# 1) (.let_ (.ofBits64 (v# 1)) (a64SumIR (ap64MulSIR fm (sqAcosCRIR fm))))))
+      (.let_ "ux" (v# 1) (.let_ "a" (.note
+          (.rem "Double-double acos(x), times 1/pi.")
+          (.ofBits64 (v# 1))) (a64SumIR (ap64MulSIR fm (sqAcosCRIR fm))))))
     (.ite (.ult (v# 0) (.word 0x3ff0000000000001#64))
       (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.f64 wZero64) (.f64 wOne64))
-      (.flag .invalid (v# 2) (.ofBits64 (.word 0x7ff8000000000000#64))))))
+      (.note (.rem "Outside [-1, 1], or NaN: NaN, with invalid.")
+        (.flag .invalid (v# 2) (.ofBits64 (.word 0x7ff8000000000000#64)))))))
 
 /-! ## The programs compute the models -/
 

@@ -3,17 +3,20 @@
 #define MATHRI_INLINE_HYPOTF_KER_H
 #include "../internal.h"
 
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_hypotf_ker(double p0, double p1) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_hypotf_ker(double X, double Y) {
   MATHRI_FP_EXCEPT
-  const double v0 = p0 * p0;
-  const double v1 = p1 * p1;
-  const double v2 = v0 + v1;
-  const uint64_t v3 = mathri_bits64(mathri_sqrt(v2));
-  if (((v3 + UINT64_C(0xfffffffff0000002)) & 0x1fffffff) < 5) {
-    const double v4 = mathri_hypotf_mid(v0, v1, v2, v3);
-    return v4;
+  // A double z rounding to float like h = sqrt(X^2 + Y^2). P and Q are exact, so r =
+  // sqrt(RN(P + Q)) is within 1.5*2^-53*h of h.
+  const double P = X * X;
+  const double Q = Y * Y;
+  const double s = P + Q;
+  const uint64_t t = mathri_bits64(mathri_sqrt(s));
+  // Only if the low 29 bits of r are within 2 of 2^28 can a midpoint of floats lie between
+  // r and h.
+  if (((t + UINT64_C(0xfffffffff0000002)) & 0x1fffffff) < 5) {
+    return mathri_hypotf_mid(P, Q, s, t);
   } else {
-    return mathri_double(v3);
+    return mathri_double(t);
   }
 }
 

@@ -30,28 +30,34 @@ def chAccInW (D : A64Data) (Yp Yn : ℕ) : ℕ :=
 /-- The accurate path of `cosh_in`, from the word `xb` of `a = |x|`: that of `cr` with the output
 of `exp2_in` (`Mathri.Exp2.gOutIn`). -/
 def gChAccIn (I : ℕ) (D : A64Data) (xb : ℕ) : Gen ℕ := do
-  let c ← gCst
-  let Yp ← gRedEY I xb
-  let sg ← Gen.emit (.const 0x8000000000000000)
-  let xn ← Gen.emit (.add xb sg)
-  let Yn ← gRedEY I xn
-  let op ← gSplit Yp
-  let Rp ← gKer D op.1 op.2.1
-  let oN ← gSplit Yn
-  let Rn ← gKer D oN.1 oN.2.1
-  let t ← constLimbs (2 ^ 128) 6
-  let Nn ← gAdd c Rn t
-  let d ← gSubW c op.2.2 oN.2.2
-  let k ← Gen.emit (.const 160)
-  let s ← gSubW c k d
-  let P ← gPow2 c s 6
-  let Sh ← gMulShr c Nn P 5 0 6
-  let T ← gAdd c Rp Sh
-  let big ← Gen.emit (.ltu c.2.2 (T.getD 4 0))
-  let Tl ← gShr c (T.take 4) 0 1 4
-  let R ← selLimbs big (Tl ++ [c.2.2, c.2.2]) (T.take 6)
-  let ie1 ← Gen.emit (.sub op.2.2 c.2.1)
-  let ie ← Gen.emit (.add ie1 big)
+  let c ⇐ gCst
+  let Yp ⇐ Gen.noted
+    "Accurate path of cosh_in, a = |x|. Exp reduction of a and -a: Y = 2^ie 2^f, 128 fraction bits"
+    (gRedEY I xb)
+  let sg ⇐ Gen.emit (.const 0x8000000000000000)
+  let xn ⇐ Gen.emit (.add xb sg)
+  let Yn ⇐ gRedEY I xn
+  let op ⇐ Gen.noted "\nSplit Y into table index, fraction and exponent; R = 2^f kernel (a, -a)"
+    (gSplit Yp)
+  let Rp ⇐ gKer D op.1 op.2.1
+  let oN ⇐ gSplit Yn
+  let Rn ⇐ gKer D oN.1 oN.2.1
+  let t ⇐ Gen.noted "\nN- = R- + 2^128: e^-a mantissa with leading 1" (constLimbs (2 ^ 128) 6)
+  let Nn ⇐ gAdd c Rn t
+  let d ⇐ Gen.noted "Align e^-a to e^a: shift right by d = ie+ - ie-, as a product by 2^(160 - d)"
+    (gSubW c op.2.2 oN.2.2)
+  let k ⇐ Gen.emit (.const 160)
+  let s ⇐ gSubW c k d
+  let P ⇐ gPow2 c s 6
+  let Sh ⇐ gMulShr c Nn P 5 0 6
+  let T ⇐ Gen.noted "T = R+ + (N- >> d)" (gAdd c Rp Sh)
+  let big ⇐ Gen.emit (.ltu c.2.2 (T.getD 4 0))
+  let Tl ⇐ Gen.noted
+    "T >= 2^128 (the sum reached the next binade): use (T - 2^128) / 2 and exponent + 1"
+    (gShr c (T.take 4) 0 1 4)
+  let R ⇐ selLimbs big (Tl ++ [c.2.2, c.2.2]) (T.take 6)
+  let ie1 ⇐ Gen.emit (.sub op.2.2 c.2.1)
+  let ie ⇐ Gen.emit (.add ie1 big)
   gOutIn R ie
 
 /-- **The accurate path of `cosh_in` as a word program**: it computes the word `chAccInW D Y⁺ Y⁻`. -/
@@ -189,7 +195,7 @@ theorem gChAccIn_spec (ρ₀ : Env Γ₀) {I : ℕ} {D : A64Data} (hI : AE64Inst
 
 /-- The accurate path on the input word `inp 0`. -/
 def gChAccInX (I : ℕ) (D : A64Data) : Gen ℕ := do
-  let x ← Gen.emit (.inp 0)
+  let x ⇐ Gen.emit (.inp 0)
   gChAccIn I D x
 
 /-- The accurate path as MathriIR, on the word on top of the context: the low 63 bits of the word
@@ -226,7 +232,7 @@ set_option compiler.extract_closed false in
 /-- The accurate path as the cold C function `cosh_accurate_in` on the word on top of the
 context. -/
 def chAccInCall (I : ℕ) (D : A64Data) (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
-  .call (ps := [.u64]) "cosh_accurate_in" .cold (chAccInIR I D [.u64]) (.tcons (.var .zero) .tnil)
+  .call (ps := [.u64]) (params := ["w"]) "cosh_accurate_in" .cold (chAccInIR I D [.u64]) (.tcons (.var .zero) .tnil)
 
 /-- **The accurate path of `cosh_in` in MathriIR**, on the word `W` of `a`. -/
 theorem chAccInCall_eval (pool : ℕ → FloatLib.Floats.Binary32) {I : ℕ} {D : A64Data} (hI : AE64Inst I)

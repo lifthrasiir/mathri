@@ -45,36 +45,50 @@ def pfnMagW (L : L64Words) (E : E64Words) (T : List (BitVec 64)) (ax n : BitVec 
 /-- The core as a program on `[n, ax]`, the core of `pown_p0` called as `slow`. -/
 def pfnMagWIR (L : L64Words) (E : E64Words) (T : List (BitVec 64)) (slow : String) :
     Exp [.u64, .u64] .u64 :=
+  .note (.rem "|x|^n as a binary64 word, ax = bits of |x|.") <|
+  .note (.rem "Fast path (normal x != 1, 0 < |n| <= 2^53): y = (double)n exactly, y*log2(x)") <|
+  .note (.rem "= th + tl, then 2^(th + tl).") <|
   .ite (pq64FastNCRIR (v# 1) (v# 0))
     -- y: [y, n, ax]; x: [x, y, n, ax]
-    (.let_ (.cvt64 (v# 0))
-    (.let_ (.ofBits64 (v# 2))
-    (.unpack (pfTIR L)
+    (.let_ "y" (.cvt64 (v# 0))
+    (.let_ "x" (.ofBits64 (v# 2))
+    (.unpack (names := ["th", "tl"]) (pfTIR L)
     -- [tl, th, x, y, n, ax]
+    (.note (.rem "2^(th + tl) if |th| < 1012, else the general core (cold call)")
     (.ite (.ult (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)) (.word wP1))
-      (.bits64 (.let_ (v# 1) (pfEIR T)))
-      (pnCallIR false slow L E (v# 5) (v# 4))))))
-    (pnCallIR false slow L E (v# 1) (v# 0))
+      (.bits64 (.let_ "" (v# 1) (pfEIR T)))
+      (pnCallIR false slow L E (v# 5) (v# 4)))))))
+    (.note (.rem "Outside the fast path: the general core")
+      (pnCallIR false slow L E (v# 1) (v# 0)))
 
 /-- The call of the core on `(ax, n)`, as the C function `name`. -/
 def pfnCallIR (name slow : String) (L : L64Words) (E : E64Words) (T : List (BitVec 64)) {Γ : List Ty}
     (ax : Exp Γ .u64) (n : Exp Γ .u64) : Exp Γ .u64 :=
-  .call (ps := [.u64, .u64]) name .hot (pfnMagWIR L E T slow) (.tcons ax (.tcons n .tnil))
+  .call (ps := [.u64, .u64]) (params := ["ax", "n"]) name .hot (pfnMagWIR L E T slow) (.tcons ax
+    (.tcons n .tnil))
 
 /-- **`pown_p0` with FMA**: the fast path straight on `pq64FastNCRW` and `|th| < 1012`, otherwise a
 cold call of the shell `slowBody` (around `pfnMagW`). -/
 def pfnFastIR (L : L64Words) (T : List (BitVec 64)) (slowName : String)
     (slowBody : Exp [.u64, .f64] .f64) : Exp [.u64, .f64] .f64 :=
+  .note (.rem "Fast path inlined: x^n = 2^(n*log2(x)), n*log2(x) = th + tl in") <|
+  .note (.rem "double-double,") <|
+  .note (.rem "for normal x > 0, x != 1, 0 < |n| <= 2^53. All other inputs take the slow") <|
+  .note (.rem "function.") <|
   .ite (pq64FastNCRIR (.bits64 (v# 1)) (v# 0))
     -- [n, x]; y: [y, n, x]; [x, y, n, x]
-    (.let_ (.cvt64 (v# 0))
-    (.let_ (v# 2)
-    (.unpack (pfTIR L)
+    (.let_ "y" (.cvt64 (v# 0))
+    (.let_ "" (v# 2)
+    (.unpack (names := ["th", "tl"]) (pfTIR L)
     -- [tl, th, x, y, n, x]
+    (.note (.rem "2^(th + tl) if |th| < 1012, away from overflow and underflow")
     (.ite (.ult (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)) (.word wP1))
-      (.let_ (v# 1) (pfEIR T))
-      (.call (ps := [.f64, .u64]) slowName .cold slowBody (.tcons (v# 5) (.tcons (v# 4) .tnil)))))))
-    (.call (ps := [.f64, .u64]) slowName .cold slowBody (.tcons (v# 1) (.tcons (v# 0) .tnil)))
+      (.let_ "" (v# 1) (pfEIR T))
+      (.call (ps := [.f64, .u64]) (params := ["x", "n"]) slowName .cold slowBody
+        (.tcons (v# 5) (.tcons (v# 4) .tnil))))))))
+    (.note (.rem "Special and rare inputs")
+    (.call (ps := [.f64, .u64]) (params := ["x", "n"]) slowName .cold slowBody
+      (.tcons (v# 1) (.tcons (v# 0) .tnil))))
 
 /-! ## The core -/
 
@@ -205,7 +219,8 @@ theorem pfnCallIR_ok (name slow : String) (L : L64Words) (E : E64Words) (T : Lis
   intro Γ' ax n ρ
   unfold pfnCallIR
   rw [show ∀ (B : Exp [.u64, .u64] .u64),
-      (Exp.call (ps := [.u64, .u64]) name .hot B (.tcons ax (.tcons n .tnil))).evalP
+      (Exp.call (ps := [.u64, .u64]) (params := ["ax", "n"]) name .hot B (.tcons ax (.tcons n
+        .tnil))).evalP
         (fun w => ExecFloat.Binary.ofNatBits w) ρ =
       B.evalP (fun w => ExecFloat.Binary.ofNatBits w)
         (.cons (n.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ)

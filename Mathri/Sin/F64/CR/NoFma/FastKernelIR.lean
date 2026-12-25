@@ -18,21 +18,26 @@ open Mathri.IR Mathri.Sin Mathri.F64 FloatLib.Floats
 /-- The kernel without FMA before its test, `(s0, t)` (`nfCRKP`). In the context `[rl, rh, i, …]`. -/
 def nfCRKPIR (ws : List (BitVec 64)) {Γ : List Ty} :
     Exp (.f64 :: .f64 :: .u32 :: Γ) (.tup [.f64, .f64]) :=
-  .let_ (.shl (v# 2) 2)
-  (.let_ (.ofBits64 (.table ws (v# 0)))
-  (.let_ (.ofBits64 (.table ws (.iadd (v# 1) (.word (1#32)))))
-  (.let_ (.ofBits64 (.table ws (.iadd (v# 2) (.word (2#32)))))
-  (.let_ (.ofBits64 (.table ws (.iadd (v# 3) (.word (3#32)))))
-  (.let_ (.mul64 (v# 6) (v# 6))
-  (.let_ (.mul64 (.mul64 (v# 7) (v# 0)) (.add64 (.mul64 (v# 0) (.add64 (.mul64 (v# 0) (.f64 wS3)) (.f64 wS2))) (.f64 wS1)))
-  (.let_ (.mul64 (v# 1) (.add64 (.mul64 (v# 1) (.add64 (.mul64 (v# 1) (.f64 wC3)) (.f64 wC2))) (.f64 wNH)))
-  (.let_ (.ofBits64 (.shl (.shr (.bits64 (v# 4)) 27) 27))
-  (.let_ (.ofBits64 (.shl (.shr (.bits64 (v# 10)) 26) 26))
-  (.let_ (.mul64 (v# 1) (v# 0))
-  (.let_ (.add64 (.mul64 (v# 2) (.sub64 (v# 12) (v# 1))) (.mul64 (.sub64 (v# 7) (v# 2)) (v# 12)))
-  (.let_ (.add64 (v# 10) (v# 1))
-  (.let_ (.add64 (.sub64 (v# 11) (v# 0)) (v# 2))
-  (.let_ (.add64 (.mul64 (v# 10) (.add64 (v# 14) (v# 7))) (.add64 (.mul64 (v# 12) (v# 6)) (.add64 (.add64 (v# 11) (v# 0)) (.add64 (.mul64 (v# 9) (v# 15)) (v# 2)))))
+  .note (.rem "S = sin(i*pi/128) and C = cos(i*pi/128), each as two words (sh + sl, ch + cl), from the table entry i mod 256 of four words.") <|
+  .let_ "idx" (.shl (v# 2) 2)
+  (.let_ "sh" (.ofBits64 (.table "" ws (v# 0)))
+  (.let_ "sl" (.ofBits64 (.table "" ws (.iadd (v# 1) (.word (1#32)))))
+  (.let_ "ch" (.ofBits64 (.table "" ws (.iadd (v# 2) (.word (2#32)))))
+  (.let_ "cl" (.ofBits64 (.table "" ws (.iadd (v# 3) (.word (3#32)))))
+  (.note (.rem "\nPolynomials: ps = sin(rh) - rh and pc = cos(rh) - 1, without FMA.") <|
+  .let_ "z" (.mul64 (v# 6) (v# 6))
+  (.let_ "ps" (.mul64 (.mul64 (v# 7) (v# 0)) (.add64 (.mul64 (v# 0) (.add64 (.mul64 (v# 0) (.f64 wS3)) (.f64 wS2))) (.f64 wS1)))
+  (.let_ "pc" (.mul64 (v# 1) (.add64 (.mul64 (v# 1) (.add64 (.mul64 (v# 1) (.f64 wC3)) (.f64 wC2))) (.f64 wNH)))
+  (.note (.rem "\nsin = S*cos(rh + rl) + C*sin(rh + rl). Without FMA, split ch and rh so that the product p = chh*rhh is exact, and pe is the rest of ch*rh.") <|
+  .let_ "chh" (.ofBits64 (.shl (.shr (.bits64 (v# 4)) 27) 27))
+  (.let_ "rhh" (.ofBits64 (.shl (.shr (.bits64 (v# 10)) 26) 26))
+  (.let_ "p" (.mul64 (v# 1) (v# 0))
+  (.let_ "pe" (.add64 (.mul64 (v# 2) (.sub64 (v# 12) (v# 1))) (.mul64 (.sub64 (v# 7) (v# 2)) (v# 12)))
+  (.note (.rem "s0 + se = sh + p.") <|
+  .let_ "s0" (.add64 (v# 10) (v# 1))
+  (.let_ "se" (.add64 (.sub64 (v# 11) (v# 0)) (v# 2))
+  (.note (.rem "t: all the small terms, so that sin is s0 + t.") <|
+  .let_ "t" (.add64 (.mul64 (v# 10) (.add64 (v# 14) (v# 7))) (.add64 (.mul64 (v# 12) (v# 6)) (.add64 (.add64 (v# 11) (v# 0)) (.add64 (.mul64 (v# 9) (v# 15)) (v# 2)))))
     (.tcons (v# 2) (.tcons (v# 0) .tnil))))))))))))))))
 
 set_option maxRecDepth 100000 in
@@ -43,24 +48,30 @@ theorem nfCRKPIR_eval (ws : List (BitVec 64)) {Γ : List Ty} (i : BitVec 32) (rh
 
 /-- The correctly rounded kernel without FMA. In the context `[rl, rh, i, …]`. -/
 def nfCRKerIR (ws : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
-  .let_ (.shl (v# 2) 2)
-  (.let_ (.ofBits64 (.table ws (v# 0)))
-  (.let_ (.ofBits64 (.table ws (.iadd (v# 1) (.word (1#32)))))
-  (.let_ (.ofBits64 (.table ws (.iadd (v# 2) (.word (2#32)))))
-  (.let_ (.ofBits64 (.table ws (.iadd (v# 3) (.word (3#32)))))
-  (.let_ (.mul64 (v# 6) (v# 6))
-  (.let_ (.mul64 (.mul64 (v# 7) (v# 0)) (.add64 (.mul64 (v# 0) (.add64 (.mul64 (v# 0) (.f64 wS3)) (.f64 wS2))) (.f64 wS1)))
-  (.let_ (.mul64 (v# 1) (.add64 (.mul64 (v# 1) (.add64 (.mul64 (v# 1) (.f64 wC3)) (.f64 wC2))) (.f64 wNH)))
-  (.let_ (.ofBits64 (.shl (.shr (.bits64 (v# 4)) 27) 27))
-  (.let_ (.ofBits64 (.shl (.shr (.bits64 (v# 10)) 26) 26))
-  (.let_ (.mul64 (v# 1) (v# 0))
-  (.let_ (.add64 (.mul64 (v# 2) (.sub64 (v# 12) (v# 1))) (.mul64 (.sub64 (v# 7) (v# 2)) (v# 12)))
-  (.let_ (.add64 (v# 10) (v# 1))
-  (.let_ (.add64 (.sub64 (v# 11) (v# 0)) (v# 2))
-  (.let_ (.add64 (.mul64 (v# 10) (.add64 (v# 14) (v# 7))) (.add64 (.mul64 (v# 12) (v# 6)) (.add64 (.add64 (v# 11) (v# 0)) (.add64 (.mul64 (v# 9) (v# 15)) (v# 2)))))
-  (.let_ (.mul64 (v# 2) (.f64 wE60))
-  (.let_ (.add64 (v# 3) (.sub64 (v# 1) (v# 0)))
-  (.let_ (.add64 (v# 4) (.add64 (v# 2) (v# 1)))
+  .note (.rem "S = sin(i*pi/128) and C = cos(i*pi/128), each as two words (sh + sl, ch + cl), from the table entry i mod 256 of four words.") <|
+  .let_ "idx" (.shl (v# 2) 2)
+  (.let_ "sh" (.ofBits64 (.table "" ws (v# 0)))
+  (.let_ "sl" (.ofBits64 (.table "" ws (.iadd (v# 1) (.word (1#32)))))
+  (.let_ "ch" (.ofBits64 (.table "" ws (.iadd (v# 2) (.word (2#32)))))
+  (.let_ "cl" (.ofBits64 (.table "" ws (.iadd (v# 3) (.word (3#32)))))
+  (.note (.rem "\nPolynomials: ps = sin(rh) - rh and pc = cos(rh) - 1, without FMA.") <|
+  .let_ "z" (.mul64 (v# 6) (v# 6))
+  (.let_ "ps" (.mul64 (.mul64 (v# 7) (v# 0)) (.add64 (.mul64 (v# 0) (.add64 (.mul64 (v# 0) (.f64 wS3)) (.f64 wS2))) (.f64 wS1)))
+  (.let_ "pc" (.mul64 (v# 1) (.add64 (.mul64 (v# 1) (.add64 (.mul64 (v# 1) (.f64 wC3)) (.f64 wC2))) (.f64 wNH)))
+  (.note (.rem "\nsin = S*cos(rh + rl) + C*sin(rh + rl). Without FMA, split ch and rh so that the product p = chh*rhh is exact, and pe is the rest of ch*rh.") <|
+  .let_ "chh" (.ofBits64 (.shl (.shr (.bits64 (v# 4)) 27) 27))
+  (.let_ "rhh" (.ofBits64 (.shl (.shr (.bits64 (v# 10)) 26) 26))
+  (.let_ "p" (.mul64 (v# 1) (v# 0))
+  (.let_ "pe" (.add64 (.mul64 (v# 2) (.sub64 (v# 12) (v# 1))) (.mul64 (.sub64 (v# 7) (v# 2)) (v# 12)))
+  (.note (.rem "s0 + se = sh + p.") <|
+  .let_ "s0" (.add64 (v# 10) (v# 1))
+  (.let_ "se" (.add64 (.sub64 (v# 11) (v# 0)) (v# 2))
+  (.note (.rem "t: all the small terms, so that sin is s0 + t.") <|
+  .let_ "t" (.add64 (.mul64 (v# 10) (.add64 (v# 14) (v# 7))) (.add64 (.mul64 (v# 12) (v# 6)) (.add64 (.add64 (v# 11) (v# 0)) (.add64 (.mul64 (v# 9) (v# 15)) (v# 2)))))
+  (.note (.rem "\nRounding test: if s0 + (t - e) and s0 + (t + e), e = s0*3*2^-60, round to the same number, that is sin correctly rounded; else run the second, more accurate kernel.") <|
+  .let_ "e" (.mul64 (v# 2) (.f64 wE60))
+  (.let_ "lb" (.add64 (v# 3) (.sub64 (v# 1) (v# 0)))
+  (.let_ "ub" (.add64 (v# 4) (.add64 (v# 2) (v# 1)))
     (.ite (.ult (.word (0x0#64)) (.xor (.bits64 (v# 1)) (.bits64 (v# 0)))) (nfRetryCall ws (v# 20) (v# 19) (v# 18)) (v# 1)))))))))))))))))))
 
 theorem nfCRKerIR_eval (ws : List (BitVec 64)) : D1KerIR (nfCRKerIR ws) (nfCRKer ws) := by

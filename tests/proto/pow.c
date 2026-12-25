@@ -120,13 +120,13 @@ double proto_pow(double x, double y) {
 }
 
 /* the first stage of the present pow_cr: c/impl/pow_cr.c, with res returned before the test */
-extern const uint64_t mathri_tab_7f37d3e7[], mathri_tab_da1f9fba[], mathri_tab_dab3b037[], mathri_tab_136eb026[];
+extern const uint64_t mathri_tab_log2_inv[], mathri_tab_log2_log_hi[], mathri_tab_log2_log_lo[], mathri_tab_exp2_pow256_pairs[];
 double proto_pow_now(double x, double y) {
   if (EXP(dom(x, y), 1)) {
     const uint64_t w = B(x), u = w + UINT64_C(0x19955555555555), k = u >> 52, j = (u >> 45) & 127;
-    const double z = D(w - (k << 52) + UINT64_C(0x4000000000000000)), R = D(mathri_tab_7f37d3e7[j]);
-    const double s0 = (D(UINT64_C(0x4338000000000000) + k) - 0x1.8p52) - 0x1p10 + D(mathri_tab_da1f9fba[j]);
-    const double ll = D(mathri_tab_dab3b037[j]), Ah = s0 * LNh;
+    const double z = D(w - (k << 52) + UINT64_C(0x4000000000000000)), R = D(mathri_tab_log2_inv[j]);
+    const double s0 = (D(UINT64_C(0x4338000000000000) + k) - 0x1.8p52) - 0x1p10 + D(mathri_tab_log2_log_hi[j]);
+    const double ll = D(mathri_tab_log2_log_lo[j]), Ah = s0 * LNh;
     const double Al = FMA(s0, LNh, -Ah) + (s0 * LNl + ll * LNh);
     const double zr = z * R, zl = FMA(z, R, -zr), wh = zr - 1, rr = wh * wh, hw = -0.5 * wh;
     const double t2 = Ah + wh, e1 = Ah - t2 + wh, hi = FMA(hw, wh, t2), e2 = FMA(hw, wh, t2 - hi);
@@ -138,7 +138,7 @@ double proto_pow_now(double x, double y) {
     if (EXP(FABS(th) < 1012.0, 1)) {
       const double v = th + 0x1.8p44, r = th - (v - 0x1.8p44);
       const uint64_t i = (B(v) & 255) << 1;
-      const double T = D(mathri_tab_136eb026[i] + ((B(v) >> 8) << 52)), tr = D(mathri_tab_136eb026[i + 1]);
+      const double T = D(mathri_tab_exp2_pow256_pairs[i] + ((B(v) >> 8) << 52)), tr = D(mathri_tab_exp2_pow256_pairs[i + 1]);
       const double E = FMA(FABS(th), 0x1.2p-65, 0x1.ap-62), r2 = r * r;
       const double Q = FMA(r2, FMA(r, 0x1.5d87fe78a6731p-10, 0x1.3b2ab6fba4e77p-7),
                            FMA(r, 0x1.c6b08d704a0cp-5, 0x1.ebfbdff82c58fp-3));

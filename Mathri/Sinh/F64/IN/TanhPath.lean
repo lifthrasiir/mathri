@@ -81,7 +81,7 @@ theorem thInBig_trunc (a : Binary64) (fa : Fin64 a) (h63 : ExecFloat.Binary.toNa
 
 /-- The exponential's word: `-(a + a)` from the word of `a`, on an abstract rest. -/
 private theorem let_m_eval {Γ : List Ty} (C : Exp (.u64 :: .u64 :: Γ) .f64) (w : BitVec 64) (ρ : Env Γ) :
-    (Exp.let_ (.bits64 (.neg64 (.add64 (.ofBits64 (v# 0)) (.ofBits64 (v# 0))))) C).evalP
+    (Exp.let_ "um" (.bits64 (.neg64 (.add64 (.ofBits64 (v# 0)) (.ofBits64 (v# 0))))) C).evalP
       (fun w => ExecFloat.Binary.ofNatBits w) (.cons w ρ) =
     C.evalP (fun w => ExecFloat.Binary.ofNatBits w)
       (.cons (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (-((ExecFloat.Binary.ofNatBits w.toNat : Binary64) +

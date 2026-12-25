@@ -57,7 +57,7 @@ def LgpSubInAccSpec (acc : BitVec 64 → Binary64) : Prop :=
 
 /-- The accurate path for `2^-53 ≤ |x| < 2^-26`, from the word `xb` of `x`. -/
 def gLgpSZ (xb : ℕ) : Gen ℕ := do
-  let r ← gLgpSN xb
+  let r ⇐ Gen.noted "log10(1 + x) for 2^-53 <= |x| < 2^-26, truncated toward zero." (gLgpSN xb)
   gOutZ r.1 r.2
 
 theorem gLgpSZ_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {xb w : ℕ} (hw : w < 2 ^ 64) (hP : LgpSPre w) :
@@ -95,11 +95,11 @@ private theorem ow_sub' {a k : ℕ} (hk : k ≤ a) : ow a - ow k = ow (a - k) :=
 
 /-- The accurate path for `3·2^-1022 ≤ |x| < 2^-53`, from the word `xb` of `x`. -/
 def gLgpTZ (xb : ℕ) : Gen ℕ := do
-  let r ← gLgpTNN xb
-  let o ← gOutZ r.1 r.2.1
-  let ce ← Gen.emit (.shl r.2.2 52)
-  let r1 ← Gen.emit (.add o ce)
-  let k981 ← Gen.emit (.const (ow (981 * 2 ^ 52)))
+  let r ⇐ Gen.noted "log10(1 + x) for 3*2^-1022 <= |x| < 2^-53, truncated toward zero." (gLgpTNN xb)
+  let o ⇐ gOutZ r.1 r.2.1
+  let ce ⇐ Gen.noted "Move the exponent by E - 981." (Gen.emit (.shl r.2.2 52))
+  let r1 ⇐ Gen.emit (.add o ce)
+  let k981 ⇐ Gen.emit (.const (ow (981 * 2 ^ 52)))
   Gen.emit (.sub r1 k981)
 
 theorem gLgpTZ_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {xb w : ℕ} (hw : w < 2 ^ 64) (hP : LgpTPre w) :
@@ -132,21 +132,25 @@ theorem gLgpTZ_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {xb w : ℕ} (hw : w <
 
 /-- The accurate path for `|x| < 3·2^-1022`, from the word `xb` of `x`. -/
 def gLgpSubZ (xb : ℕ) : Gen ℕ := do
-  let c ← gCst
-  let dc ← gDec c xb
-  let c53 ← Gen.emit (.const (ow (2 ^ 53)))
-  let l ← Gen.emit (.ltu dc.1 c53)
-  let t2 ← Gen.emit (.add dc.1 dc.1)
-  let tt ← Gen.emit (.sub t2 c53)
-  let n ← Gen.emit (.sel l dc.1 tt)
-  let n0 ← Gen.emit (.and n c.1)
-  let n1 ← Gen.emit (.shr n 32)
-  let C ← constLimbs iC128s 4
-  let NC ← mulLimbs c.1 [n0, n1] C
-  let Q ← gShr c NC 4 0 2
-  let q1 ← Gen.emit (.shl (Q.getD 1 0) 32)
-  let q ← Gen.emit (.add q1 (Q.getD 0 0))
-  let ss ← Gen.emit (.shl dc.2.2.2.2 63)
+  let c ⇐ Gen.noted
+    "Subnormal range, |x| < 3*2^-1022: q = floor(|x| / ln 10 / 2^-1074), with the sign of x."
+    gCst
+  let dc ⇐ gDec c xb
+  let c53 ⇐ Gen.noted "\nn = |x| / 2^-1074: the bits of |x| below 2^53, else 2 * bits - 2^53."
+    (Gen.emit (.const (ow (2 ^ 53))))
+  let l ⇐ Gen.emit (.ltu dc.1 c53)
+  let t2 ⇐ Gen.emit (.add dc.1 dc.1)
+  let tt ⇐ Gen.emit (.sub t2 c53)
+  let n ⇐ Gen.emit (.sel l dc.1 tt)
+  let n0 ⇐ Gen.emit (.and n c.1)
+  let n1 ⇐ Gen.emit (.shr n 32)
+  let C ⇐ Gen.noted "\nq = floor(n * C / 2^128), C ~ 2^128 / ln 10 - 1.12, without a rounding term."
+    (constLimbs iC128s 4)
+  let NC ⇐ mulLimbs c.1 [n0, n1] C
+  let Q ⇐ gShr c NC 4 0 2
+  let q1 ⇐ Gen.emit (.shl (Q.getD 1 0) 32)
+  let q ⇐ Gen.emit (.add q1 (Q.getD 0 0))
+  let ss ⇐ Gen.emit (.shl dc.2.2.2.2 63)
   Gen.emit (.add q ss)
 
 theorem gLgpSubZ_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {xb w : ℕ} (hw : w < 2 ^ 64)
@@ -219,7 +223,8 @@ set_option compiler.extract_closed false in
 /-- The accurate path for `2^-53 ≤ |x| < 2^-26` as the cold C function
 `log10p1_accurate_small_in`. -/
 def lgpSInCall (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
-  .call (ps := [.u64]) "log10p1_accurate_small_in" .cold (zIR gLgpSZ [.u64]) (.tcons (.var .zero) .tnil)
+  .call (ps := [.u64]) (params := ["x"]) "log10p1_accurate_small_in" .cold (zIR gLgpSZ [.u64])
+    (.tcons (.var .zero) .tnil)
 
 /-- What `lgpSInCall` computes, as a function of the word. -/
 def lgpSInF (w : BitVec 64) : Binary64 :=
@@ -246,7 +251,8 @@ set_option compiler.extract_closed false in
 /-- The accurate path for `3·2^-1022 ≤ |x| < 2^-53` as the cold C function
 `log10p1_accurate_tiny_in`. -/
 def lgpTInCall (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
-  .call (ps := [.u64]) "log10p1_accurate_tiny_in" .cold (zIR gLgpTZ [.u64]) (.tcons (.var .zero) .tnil)
+  .call (ps := [.u64]) (params := ["x"]) "log10p1_accurate_tiny_in" .cold (zIR gLgpTZ [.u64])
+    (.tcons (.var .zero) .tnil)
 
 /-- What `lgpTInCall` computes, as a function of the word. -/
 def lgpTInF (w : BitVec 64) : Binary64 :=
@@ -272,7 +278,7 @@ theorem lgpTInCall_spec : LgpTInAccSpec lgpTInF := by
 set_option compiler.extract_closed false in
 /-- The accurate path for `0 < |x| < 3·2^-1022` as the cold C function `log10p1_accurate_sub_in`. -/
 def lgpSubInCall (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
-  .call (ps := [.u64]) "log10p1_accurate_sub_in" .cold (zIR gLgpSubZ [.u64])
+  .call (ps := [.u64]) (params := ["x"]) "log10p1_accurate_sub_in" .cold (zIR gLgpSubZ [.u64])
     (.tcons (.var .zero) .tnil)
 
 /-- What `lgpSubInCall` computes, as a function of the word. -/

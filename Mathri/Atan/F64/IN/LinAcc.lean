@@ -38,14 +38,19 @@ theorem arcOutZ_lt {V : ℕ} (hlo : 2 ^ 134 ≤ V) (hhi : V < 2 ^ 192) (s : Bool
 
 /-- The truncating output word, from the 6 limbs of `V` and the word `sg` of the sign. -/
 def gArcOutZ (c : ℕ × ℕ × ℕ) (V : List ℕ) (sg : ℕ) : Gen ℕ := do
-  let big ← Gen.emit (.shr (V.getD 5 0) 31)
-  let c31 ← Gen.emit (.const (ow 31))
-  let c30 ← Gen.emit (.const (ow 30))
-  let r ← Gen.emit (.sel big c31 c30)
-  let N ← shrWin c.1 r ([c.2.2, c.2.2] ++ V ++ [c.2.2])
-  let bits ← Mathri.Log2.gOutZ N sg
-  let c52 ← Gen.emit (.const (ow (2 ^ 52)))
-  let inc ← Gen.emit (.sel big c52 c.2.2)
+  let big ⇐ Gen.noted "Truncated output: c = V/2^190 rounded toward zero to binary64, with" <|
+            Gen.noted "the sign sg; V is a fixed-point number in six 32-bit limbs, 2^134 <=" <|
+            Gen.noted "V < 2^192. big: bit 191 of V, the value is 2 or more."
+    (Gen.emit (.shr (V.getD 5 0) 31))
+  let c31 ⇐ Gen.noted "Shift V into the fixed window of the rounding: N = V*2^33 if big," <|
+            Gen.noted "else V*2^34." (Gen.emit (.const (ow 31)))
+  let c30 ⇐ Gen.emit (.const (ow 30))
+  let r ⇐ Gen.emit (.sel big c31 c30)
+  let N ⇐ shrWin c.1 r ([c.2.2, c.2.2] ++ V ++ [c.2.2])
+  let bits ⇐ Gen.noted "Truncate N to the word of a binary64; if big, its exponent is one higher."
+    (Mathri.Log2.gOutZ N sg)
+  let c52 ⇐ Gen.emit (.const (ow (2 ^ 52)))
+  let inc ⇐ Gen.emit (.sel big c52 c.2.2)
   Gen.emit (.add bits inc)
 
 /-- **The truncating output as a word program.** -/
@@ -114,16 +119,20 @@ theorem gArcOutZ_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {V : List ℕ}
 
 /-- The accurate path of `acos_in`, from the word `xb` of `w`: `gAcos` with `gArcOutZ`. -/
 def gAcosIn (D : ArcAccData) (xb : ℕ) : Gen ℕ := do
-  let r ← gSinTh D xb
+  let r ⇐ Gen.noted "Accurate path of acos_in: acos x as V/2^190, truncated to binary64. r" <|
+          Gen.noted "holds constants, whether |x| < 1/sqrt(2), the sign of x, and theta =" <|
+          Gen.noted "asin|x| in that case, acos|x| otherwise." (gSinTh D xb)
   let c := r.1
-  let P ← constLimbs D.PI2 7
-  let P2 ← constLimbs (2 * D.PI2) 7
-  let a ← gAdd c P r.2.2.2
-  let b ← gSubSat c P2 r.2.2.2
-  let d ← gSubSat c P r.2.2.2
-  let ng ← selLimbs r.2.1 a (b ++ [c.2.2])
-  let ps ← selLimbs r.2.1 (d ++ [c.2.2]) (r.2.2.2 ++ [c.2.2])
-  let V ← selLimbs r.2.2.1 ng ps
+  let P ⇐ Gen.noted "\nQuadrant: acos x is pi/2 + theta or pi - theta (x < 0), pi/2 - theta or" <|
+          Gen.noted "theta (x >= 0), for |x| below or above 1/sqrt(2). Compute all" <|
+          Gen.noted "candidates (P: pi/2, P2: pi) and select." (constLimbs D.PI2 7)
+  let P2 ⇐ constLimbs (2 * D.PI2) 7
+  let a ⇐ gAdd c P r.2.2.2
+  let b ⇐ gSubSat c P2 r.2.2.2
+  let d ⇐ gSubSat c P r.2.2.2
+  let ng ⇐ selLimbs r.2.1 a (b ++ [c.2.2])
+  let ps ⇐ selLimbs r.2.1 (d ++ [c.2.2]) (r.2.2.2 ++ [c.2.2])
+  let V ⇐ selLimbs r.2.2.1 ng ps
   gArcOutZ c (V.take 6) c.2.2
 
 private theorem gAcosIn_spec (ρ₀ : Env Γ₀) {D : ArcAccData} (hD : ArcLinOK D = true) {xb w : ℕ}
@@ -165,7 +174,7 @@ private theorem gAcosIn_spec (ρ₀ : Env Γ₀) {D : ArcAccData} (hD : ArcLinOK
 
 /-- The accurate path of `acos_in` on the input word `inp 0`. -/
 def gAcosInX (D : ArcAccData) : Gen ℕ := do
-  let x ← Gen.emit (.inp 0)
+  let x ⇐ Gen.emit (.inp 0)
   gAcosIn D x
 
 /-- The accurate path of `acos_in` as MathriIR, on the word on top of the context. -/

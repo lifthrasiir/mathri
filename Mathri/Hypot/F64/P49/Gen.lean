@@ -16,11 +16,12 @@ open Mathri.IR Mathri.Hypot Mathri.Hypot.F64 Mathri.F64 FloatLib.Floats
 /-- The kernel in the context `[wy, wx, y, x]`. -/
 def kerIR : Exp KCtx .f64 :=
   -- a = |x|: [a, wy, wx, y, x]
-  .let_ (.ofBits64 (v# 1))
+  .note (.rem "alpha * max(|x|, |y|) + beta * min(|x|, |y|) approximates sqrt(x^2 + y^2).") <|
+  .let_ "a" (.ofBits64 (v# 1))
   -- b = |y|: [b, a, wy, wx, y, x]
-  (.let_ (.ofBits64 (v# 1))
+  (.let_ "b" (.ofBits64 (v# 1))
   -- c = a < b: [c, b, a, …]
-  (.let_ (.lt64 (v# 1) (v# 0))
+  (.let_ "swap" (.lt64 (v# 1) (v# 0))
     (lineIR wAlpha wBeta
       (.ite (v# 0) (v# 1) (v# 2))
       (.ite (v# 0) (v# 2) (v# 1)))))

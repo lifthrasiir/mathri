@@ -68,13 +68,15 @@ noncomputable def acmF (m : Mode) (W : L64Words) (x : Binary64) : Binary64 :=
 /-- The program on `x`. -/
 def acmIR (W : L64Words) : Exp [.f64] .f64 :=
   -- [ux, x]
-  .let_ (.bits64 (v# 0))
+  .note (.rem "\nacosh in the caller's rounding mode, for |x| < 2^25: below 1 is NaN, 1 is +0,") <|
+  .note (.rem "else log(th + tl), th + tl ~ x + sqrt(x^2 - 1)") <|
+  .let_ "ux" (.bits64 (v# 0))
   (.ite (.ult (v# 0) (.word 0x3ff0000000000001#64))
     (.ite (.ult (v# 0) (.word 0x3ff0000000000000#64))
       (.flag .invalid (v# 1) (.ofBits64 (.word 0x7ff8000000000000#64))) (.f64 0))
     (.ite (.ult (v# 0) (.word wBig))
       -- [x, ux, x]
-      (.let_ (v# 1) (.unpack (acoshTIR false) (lnDDIR (lnAddMIR W))))
+      (.let_ "x" (v# 1) (.unpack (names := ["tl", "th"]) (acoshTIR false) (lnDDIR (lnAddMIR W))))
       (.flag .invalid (v# 1) (.ofBits64 (.word 0x7ff8000000000000#64)))))
 
 /-- The program, named `name`. -/

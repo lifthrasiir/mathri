@@ -3,39 +3,41 @@
 #define MATHRI_INLINE_ASIN_P2_NF_POLY_X2_H
 #include "../internal.h"
 
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x2 mathri_asin_p2_nf_poly_x2(mv_f64x2 p0, mv_mx2 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x2 mathri_asin_p2_nf_poly_x2(mv_f64x2 x, mv_mx2 act) {
   static const mv_f64x2 mv_f64x2_k[13] MATHRI_POOL_ALIGN(13 * sizeof(mv_f64x2)) = {MV_K_f64x2(0x1.323c87172e232p-5), MV_K_f64x2(0x1.c5e5c78237aaep-6), MV_K_f64x2(-0x1.db4a55e4741eep-6), MV_K_f64x2(0x1.79b9b4b6b65aep-7), MV_K_f64x2(0x1.1af15e09350c2p-10), MV_K_f64x2(0x1.cac21a14a2cap-7), MV_K_f64x2(0x1.70c8fa2b78729p-7), MV_K_f64x2(0x1.6e8c5930339dcp-6), MV_K_f64x2(0x1.1c42638eb36f5p-6), MV_K_f64x2(0x1.6db6db82af296p-5), MV_K_f64x2(0x1.f1c7157fe987bp-6), MV_K_f64x2(0x1.55555555556d3p-3), MV_K_f64x2(0x1.333333331084fp-4)};
   const mv_f64x2 *k_f64x2 = mv_f64x2_k;
   MATHRI_OPAQUE(k_f64x2);
   (void)act;
-  const mv_f64x2 v0 = mv_mul_f64x2(p0, k_f64x2[12]);
-  const mv_f64x2 v1 = mv_add_f64x2(v0, k_f64x2[11]);
-  const mv_f64x2 v2 = mv_mul_f64x2(p0, k_f64x2[10]);
-  const mv_f64x2 v3 = mv_add_f64x2(v2, k_f64x2[9]);
-  const mv_f64x2 v4 = mv_mul_f64x2(p0, k_f64x2[8]);
-  const mv_f64x2 v5 = mv_add_f64x2(v4, k_f64x2[7]);
-  const mv_f64x2 v6 = mv_mul_f64x2(p0, k_f64x2[6]);
-  const mv_f64x2 v7 = mv_add_f64x2(v6, k_f64x2[5]);
-  const mv_f64x2 v8 = mv_mul_f64x2(p0, k_f64x2[4]);
-  const mv_f64x2 v9 = mv_add_f64x2(v8, k_f64x2[3]);
-  const mv_f64x2 v10 = mv_mul_f64x2(p0, k_f64x2[2]);
-  const mv_f64x2 v11 = mv_add_f64x2(v10, k_f64x2[1]);
-  const mv_f64x2 v12 = mv_mul_f64x2(p0, p0);
-  const mv_f64x2 v13 = mv_mul_f64x2(v12, v3);
-  const mv_f64x2 v14 = mv_add_f64x2(v13, v1);
-  const mv_f64x2 v15 = mv_mul_f64x2(v12, v7);
-  const mv_f64x2 v16 = mv_add_f64x2(v15, v5);
-  const mv_f64x2 v17 = mv_mul_f64x2(v12, v11);
-  const mv_f64x2 v18 = mv_add_f64x2(v17, v9);
-  const mv_f64x2 v19 = mv_mul_f64x2(v12, v12);
-  const mv_f64x2 v20 = mv_mul_f64x2(v19, v16);
-  const mv_f64x2 v21 = mv_add_f64x2(v20, v14);
-  const mv_f64x2 v22 = mv_mul_f64x2(v19, k_f64x2[0]);
-  const mv_f64x2 v23 = mv_add_f64x2(v22, v18);
-  const mv_f64x2 v24 = mv_mul_f64x2(v19, v19);
-  const mv_f64x2 v25 = mv_mul_f64x2(v24, v23);
-  const mv_f64x2 v26 = mv_add_f64x2(v25, v21);
-  return v26;
+  // arcsin(z) = z + z^3*P(z^2): P(w) by Estrin's scheme, without FMA (q: the product of the
+  // multiply-add).
+  const mv_f64x2 p0_0q = mv_mul_f64x2(x, k_f64x2[12]);
+  const mv_f64x2 p0_0 = mv_add_f64x2(p0_0q, k_f64x2[11]);
+  const mv_f64x2 p0_1q = mv_mul_f64x2(x, k_f64x2[10]);
+  const mv_f64x2 p0_1 = mv_add_f64x2(p0_1q, k_f64x2[9]);
+  const mv_f64x2 p0_2q = mv_mul_f64x2(x, k_f64x2[8]);
+  const mv_f64x2 p0_2 = mv_add_f64x2(p0_2q, k_f64x2[7]);
+  const mv_f64x2 p0_3q = mv_mul_f64x2(x, k_f64x2[6]);
+  const mv_f64x2 p0_3 = mv_add_f64x2(p0_3q, k_f64x2[5]);
+  const mv_f64x2 p0_4q = mv_mul_f64x2(x, k_f64x2[4]);
+  const mv_f64x2 p0_4 = mv_add_f64x2(p0_4q, k_f64x2[3]);
+  const mv_f64x2 p0_5q = mv_mul_f64x2(x, k_f64x2[2]);
+  const mv_f64x2 p0_5 = mv_add_f64x2(p0_5q, k_f64x2[1]);
+  const mv_f64x2 y2 = mv_mul_f64x2(x, x);
+  const mv_f64x2 p1_0q = mv_mul_f64x2(y2, p0_1);
+  const mv_f64x2 p1_0 = mv_add_f64x2(p1_0q, p0_0);
+  const mv_f64x2 p1_1q = mv_mul_f64x2(y2, p0_3);
+  const mv_f64x2 p1_1 = mv_add_f64x2(p1_1q, p0_2);
+  const mv_f64x2 p1_2q = mv_mul_f64x2(y2, p0_5);
+  const mv_f64x2 p1_2 = mv_add_f64x2(p1_2q, p0_4);
+  const mv_f64x2 y4 = mv_mul_f64x2(y2, y2);
+  const mv_f64x2 p2_0q = mv_mul_f64x2(y4, p1_1);
+  const mv_f64x2 p2_0 = mv_add_f64x2(p2_0q, p1_0);
+  const mv_f64x2 p2_1q = mv_mul_f64x2(y4, k_f64x2[0]);
+  const mv_f64x2 p2_1 = mv_add_f64x2(p2_1q, p1_2);
+  const mv_f64x2 y8 = mv_mul_f64x2(y4, y4);
+  const mv_f64x2 p3_0q = mv_mul_f64x2(y8, p2_1);
+  const mv_f64x2 p3_0 = mv_add_f64x2(p3_0q, p2_0);
+  return p3_0;
 }
 
 #endif

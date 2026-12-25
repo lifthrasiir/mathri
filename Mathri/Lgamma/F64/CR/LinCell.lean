@@ -71,31 +71,38 @@ theorem padZ_getD {K j : ℕ} (A : List ℤ) (h : j < K) : (padZ K A).getD j 0 =
 
 /-- The shift from the binade of `1/2`: `p - 191` for the leading bit `p`, `z = a - c`. -/
 def gGIdx (c : ℕ × ℕ × ℕ) (a : List ℕ) : Gen (ℕ × List ℕ) := do
-  let p ← gLg256 c.2.2 a
-  let k191 ← Gen.emit (.const (ow 191))
-  let q ← Gen.emit (.sub p k191)
-  let l5 ← Gen.emit (.shr (a.getD 5 0) 27)
-  let l6 ← Gen.emit (.shl (a.getD 6 0) 5)
-  let T ← Gen.emit (.or l5 l6)
-  let Tq ← Gen.emit (.shrv T q)
-  let k16 ← Gen.emit (.const (ow 16))
-  let v ← Gen.emit (.sub Tq k16)
-  let v1 ← Gen.emit (.add v c.2.1)
-  let i ← Gen.emit (.shr v1 1)
-  let is8 ← Gen.emit (.shr i 3)
-  let e ← Gen.emit (.add q is8)
-  let k7 ← Gen.emit (.const (ow 7))
-  let i' ← Gen.emit (.and i k7)
-  let e8 ← Gen.emit (.shl e 3)
-  let idx ← Gen.emit (.add e8 i')
-  let k8 ← Gen.emit (.const (ow 8))
-  let w ← Gen.emit (.add k8 i')
-  let k28 ← Gen.emit (.const (ow 28))
-  let s ← Gen.emit (.add e k28)
-  let cw ← Gen.emit (.shlv w s)
-  let c5 ← Gen.emit (.and cw c.1)
-  let c6 ← Gen.emit (.shr cw 32)
-  let z ← gSSub c a [c.2.2, c.2.2, c.2.2, c.2.2, c.2.2, c5, c6, c.2.2]
+  let p ⇐ Gen.noted "Cell of a = |x|*2^192 (8 limbs), 1/2 <= x < 33: centre c = 2^e*(1 + i/8)." <|
+    Gen.noted "Returns the table index 8e + i and z = a - c*2^192. p = leading bit of a." <|
+    gLg256 c.2.2 a
+  let k191 ⇐ Gen.emit (.const (ow 191))
+  let q ⇐ Gen.emit (.sub p k191)
+  let l5 ⇐ Gen.noted "T = a >> 187, q = p - 191 = binade of x above 1/2" <|
+    Gen.emit (.shr (a.getD 5 0) 27)
+  let l6 ⇐ Gen.emit (.shl (a.getD 6 0) 5)
+  let T ⇐ Gen.emit (.or l5 l6)
+  let Tq ⇐ Gen.emit (.shrv T q)
+  let k16 ⇐ Gen.noted "i = round(8*(x/2^q - 1)), from the 4 bits below the leading one" <|
+    Gen.emit (.const (ow 16))
+  let v ⇐ Gen.emit (.sub Tq k16)
+  let v1 ⇐ Gen.emit (.add v c.2.1)
+  let i ⇐ Gen.emit (.shr v1 1)
+  let is8 ⇐ Gen.noted "i = 8 is the first centre of the next binade: e = q + i/8, i' = i mod 8" <|
+    Gen.emit (.shr i 3)
+  let e ⇐ Gen.emit (.add q is8)
+  let k7 ⇐ Gen.emit (.const (ow 7))
+  let i' ⇐ Gen.emit (.and i k7)
+  let e8 ⇐ Gen.emit (.shl e 3)
+  let idx ⇐ Gen.emit (.add e8 i')
+  let k8 ⇐ Gen.noted "\nc*2^192 = (8 + i')*2^(e + 188): cw = c*2^32 as a 64-bit word," <|
+    Gen.noted "that is, two limbs" <|
+    Gen.emit (.const (ow 8))
+  let w ⇐ Gen.emit (.add k8 i')
+  let k28 ⇐ Gen.emit (.const (ow 28))
+  let s ⇐ Gen.emit (.add e k28)
+  let cw ⇐ Gen.emit (.shlv w s)
+  let c5 ⇐ Gen.emit (.and cw c.1)
+  let c6 ⇐ Gen.emit (.shr cw 32)
+  let z ⇐ gSSub c a [c.2.2, c.2.2, c.2.2, c.2.2, c.2.2, c5, c6, c.2.2]
   return (idx, z)
 
 /-- The index and `z` from the leading bit and the words of the program. -/
@@ -295,10 +302,12 @@ private theorem cell_coeffs :
 
 /-- `gEval` from the 8 limbs `a`. -/
 def gCellW (c : ℕ × ℕ × ℕ) (a : List ℕ) : Gen (List ℕ) := do
-  let p ← gGIdx c a
-  let s ← gAbs c p.2
-  let k ← Gen.emit (.const (ow 296))
-  let base ← Gen.emit (.mul p.1 k)
+  let p ⇐ gGIdx c a
+  let s ⇐ Gen.noted "\nHorner's scheme in z (sign, magnitude) over the cell's 37 coefficients;" <|
+    Gen.noted "each cell takes 37 * 8 = 296 table words" <|
+    gAbs c p.2
+  let k ⇐ Gen.emit (.const (ow 296))
+  let base ⇐ Gen.emit (.mul p.1 k)
   gFhor c gTab base s.1 s.2 0 36
 
 theorem gEval_word_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {a : List ℕ} {A : ℕ} (h1 : 2 ^ 191 ≤ A)
@@ -346,8 +355,9 @@ theorem gEval_word_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {a : List �
 def gCellC (a : List ℕ) : Gen (List ℕ) :=
   Gen.call "lg_geval" .dontCare (8 + 0)
     (do
-      let c ← gCst
+      let c ⇐ gCst
       gCellW c (List.range' 0 8)) (a ++ [])
+    (params := ["a0", "a1", "a2", "a3", "a4", "a5", "a6", "a7"])
 
 theorem gCellC_spec (ρ₀ : Env Γ₀) {a : List ℕ} {A : ℕ} (hal : a.length = 8) (h1 : 2 ^ 191 ≤ A)
     (h2 : A < 33 * 2 ^ 192)

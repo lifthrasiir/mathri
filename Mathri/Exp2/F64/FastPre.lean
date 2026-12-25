@@ -179,32 +179,38 @@ def e64PreInF (W : E64Words) (T0r T1i : List (BitVec 64)) (slow : Binary64 → B
 def e64PreKerIR (W : E64Words) (T0r T1i : List (BitVec 64)) {Γ : List Ty} :
     Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
   -- s: [s, x]
-  .let_ (.add64 (v# 0) (.f64 wSH64))
+  .note (.rem "Kernel of 2^x as th + fl, already scaled by 2^floor(k/4096): s = x +") <|
+  .note (.rem "big constant has k = about 4096*x in its low bits; z = x - k/4096.") <|
+  .let_ "s" (.add64 (v# 0) (.f64 wSH64))
   -- z: [z, s, x]
-  (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH64)))
+  (.let_ "z" (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH64)))
   -- sb: [sb, z, s, x]
-  (.let_ (.bits64 (v# 1))
+  (.let_ "sb" (.bits64 (v# 1))
   -- i0: [i0, sb, z, s, x]
-  (.let_ (.shl (.and (.shr (v# 0) 6) (.word 63#64)) 1)
+  (.note (.rem "Indices of the two tables (pairs): i0 for the high") <|
+    .note (.rem "6 bits of j = k mod 4096, i1 for the low 6 bits.") <|
+    .let_ "i0" (.shl (.and (.shr (v# 0) 6) (.word 63#64)) 1)
   -- i1: [i1, i0, sb, z, s, x]
-  (.let_ (.shl (.and (v# 1) (.word 63#64)) 1)
+  (.let_ "i1" (.shl (.and (v# 1) (.word 63#64)) 1)
   -- t0h: [t0h, i1, i0, sb, z, s, x]
-  (.let_ (.ofBits64 (.iadd (.table T0r (.trunc (v# 1))) (.shl (.shr (v# 2) 12) 52)))
+  (.note (.rem "t0h gets the exponent floor(k/4096) added, so th + tl below is already scaled.") <|
+    .let_ "t0h" (.ofBits64 (.iadd (.table "" T0r (.trunc (v# 1))) (.shl (.shr (v# 2) 12) 52)))
   -- t0r: [t0r, t0h, i1, i0, sb, z, s, x]
-  (.let_ (.ofBits64 (.table T0r (.trunc (.iadd (v# 2) (.word 1#64)))))
+  (.let_ "t0r" (.ofBits64 (.table "" T0r (.trunc (.iadd (v# 2) (.word 1#64)))))
   -- t1h: [t1h, t0r, t0h, i1, i0, sb, z, s, x]
-  (.let_ (.ofBits64 (.table T1i (.trunc (v# 2))))
+  (.let_ "t1h" (.ofBits64 (.table "" T1i (.trunc (v# 2))))
   -- t1l: [t1l, t1h, t0r, t0h, i1, i0, sb, z, s, x]
-  (.let_ (.ofBits64 (.table T1i (.trunc (.iadd (v# 3) (.word 1#64)))))
+  (.let_ "t1l" (.ofBits64 (.table "" T1i (.trunc (.iadd (v# 3) (.word 1#64)))))
   -- th: [th, t1l, t1h, t0r, t0h, i1, i0, sb, z, s, x]
-  (.let_ (.mul64 (v# 3) (v# 1))
+  (.let_ "th" (.mul64 (v# 3) (v# 1))
   -- tl: [tl, th, t1l, t1h, t0r, t0h, i1, i0, sb, z, s, x]
-  (.let_ (.add64 (.fma64 (v# 4) (v# 2) (.neg64 (v# 0)))
+  (.let_ "tl" (.add64 (.fma64 (v# 4) (v# 2) (.neg64 (v# 0)))
       (.mul64 (v# 4) (.fma64 (v# 3) (v# 2) (v# 1))))
   -- z2: [z2, tl, th, t1l, t1h, t0r, t0h, i1, i0, sb, z, s, x]
-  (.let_ (.mul64 (v# 9) (v# 9))
+  (.note (.rem "P = (2^z - 1)/z by Estrin with FMA; fl = th*z*P + tl.") <|
+    .let_ "z2" (.mul64 (v# 9) (v# 9))
   -- P: [P, z2, tl, th, t1l, t1h, t0r, t0h, i1, i0, sb, z, s, x]
-  (.let_ (.fma64 (v# 0) (.fma64 (v# 10) (.f64 W.wC4) (.f64 W.wC3))
+  (.let_ "P" (.fma64 (v# 0) (.fma64 (v# 10) (.f64 W.wC4) (.f64 W.wC3))
       (.fma64 (v# 10) (.f64 W.wC2) (.f64 W.wC1)))
     (.tcons (v# 3) (.tcons (.fma64 (.mul64 (v# 3) (v# 11)) (v# 0) (v# 2)) .tnil))))))))))))))
 
@@ -220,15 +226,19 @@ def e64PreCRFn (W : E64Words) (T0r T1i : List (BitVec 64)) (slow : Fn1D)
   let slowCall {Γ : List Ty} (vx : Exp Γ .f64) : Exp Γ .f64 :=
     .call (ps := [.f64]) slowName .cold slow.body (.tcons vx .tnil)
   ⟨name,
+    .note (.rem "One unsigned compare selects 2^-56 <= |x| < 952;") <|
+    .note (.rem "the kernel needs no scaling at the end there.") <|
     .ite (.ult (.isub (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word wTiny64))
         (.word wFastSpan))
-      (.unpack (e64PreKerIR W T0r T1i)
+      (.unpack (names := ["th", "fl"]) (e64PreKerIR W T0r T1i)
         -- [fl, th, x]
-        (.let_ (.mul64 (v# 1) (.f64 wE63))
+        (.note (.rem "Test: lb = th + (fl - e), ub = th + (fl + e), e = th*2^-63.") <|
+          .note (.rem "Return lb, or call the accurate function when lb < ub.") <|
+          .let_ "e" (.mul64 (v# 1) (.f64 wE63))
         -- [e, fl, th, x]
-        (.let_ (.add64 (v# 2) (.sub64 (v# 1) (v# 0)))
+        (.let_ "lb" (.add64 (v# 2) (.sub64 (v# 1) (v# 0)))
         -- [lb, e, fl, th, x]
-        (.let_ (.add64 (v# 3) (.add64 (v# 2) (v# 1)))
+        (.let_ "ub" (.add64 (v# 3) (.add64 (v# 2) (v# 1)))
         -- [ub, lb, e, fl, th, x]
           (.ite (.lt64 (v# 1) (v# 0)) (slowCall (v# 5)) (v# 1))))))
       (slowCall (v# 0))⟩
@@ -245,18 +255,21 @@ def e64PreInFn (W : E64Words) (T0r T1i : List (BitVec 64)) (slow : Fn1DI)
   let slowCall {Γ : List Ty} (vx : Exp Γ .f64) : Exp Γ (.tup [.f64, .f64]) :=
     .call (ps := [.f64]) slowName .cold slow.body (.tcons vx .tnil)
   ⟨name,
+    .note (.rem "Same range test for the interval version.") <|
     .ite (.ult (.isub (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word wTiny64))
         (.word wFastSpan))
-      (.unpack (e64PreKerIR W T0r T1i)
+      (.unpack (names := ["th", "fl"]) (e64PreKerIR W T0r T1i)
         -- [fl, th, x]
-        (.let_ (.add64 (v# 1) (v# 0))
+        (.note (.rem "y = th + fl and its error d. If |d| > th*2^-62 the side of") <|
+          .note (.rem "2^x is known and the ends follow from y and the sign of d.") <|
+          .let_ "y" (.add64 (v# 1) (v# 0))
         -- [y, fl, th, x]
-        (.let_ (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
+        (.let_ "d" (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
         -- [d, y, fl, th, x]
           (.ite (.lt64 (.mul64 (v# 3) (.f64 wE62))
               (.ofBits64 (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))))
-            (.let_ (.bits64 (v# 1))
-            (.let_ (.shr (.bits64 (v# 1)) 63)
+            (.let_ "wc" (.bits64 (v# 1))
+            (.let_ "dn" (.shr (.bits64 (v# 1)) 63)
               (.tcons (.ofBits64 (.isub (v# 1) (v# 0)))
                 (.tcons (.ofBits64 (.iadd (v# 1) (.isub (.word 1#64) (v# 0)))) .tnil))))
             (slowCall (v# 4))))))

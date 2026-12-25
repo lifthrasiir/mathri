@@ -3,24 +3,25 @@
 #define MATHRI_INLINE_TAN_CR_KERNEL_H
 #include "../internal.h"
 
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_tan_cr_ziv(double p0, double p1) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_tan_cr_ziv(double q, double ql) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[1] MATHRI_POOL_ALIGN(1 * sizeof(double)) = {0x1.8p-68};
   const double *k_f64 = k_f64_tab;
   MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
-  const double v0 = p0 * kd0;
-  const double v1 = p0 + (p1 - v0);
-  const double v2 = p0 + (p1 + v0);
-  if (mathri_expect(0 < (mathri_bits64(v1) ^ mathri_bits64(v2)), 0)) {
+  // Ziv's test: keep RN(q + (ql - e)), e = q*E, if it is RN(q + (ql + e)); else NaN.
+  const double e = q * kd0;
+  const double lb = q + (ql - e);
+  const double ub = q + (ql + e);
+  if (mathri_expect(0 < (mathri_bits64(lb) ^ mathri_bits64(ub)), 0)) {
     return mathri_double(UINT64_C(0x7ff8000000000000));
   } else {
-    return v1;
+    return lb;
   }
 }
 
 #if MATHRI_FMA
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_tan_cr_kernel(uint32_t p0, double p1, double p2) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_tan_cr_kernel(uint32_t i, double rh, double rl) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[8] MATHRI_POOL_ALIGN(8 * sizeof(double)) = {0x1.71de3a556c734p-19, -0x1.a01a01a01a01ap-13, 0x1.1111111111111p-7, -0x1.5555555555555p-3, -0x1.5555555555555p-57, 0x1.a01a01a01a01ap-16, -0x1.6c16c16c16c17p-10, 0x1.5555555555555p-5};
   const double *k_f64 = k_f64_tab;
@@ -33,85 +34,99 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_tan_cr_kernel(uin
   const double kd5 = k_f64[5];
   const double kd6 = k_f64[6];
   const double kd7 = k_f64[7];
-  const double v0 = p1 * p1;
-  const double v1 = mathri_fma(p1, p1, -v0);
-  const double v2 = p1 * v0;
-  const double v3 = mathri_fma(p1, v0, -v2);
-  const double v4 = v2 * kd3;
-  const double v5 = mathri_fma(v2, kd3, -v4);
-  const double v6 = v0 * v0 * mathri_fma(v0, mathri_fma(v0, kd5, kd6), kd7);
-  const double v7 = v2 * (v0 * mathri_fma(v0, mathri_fma(v0, kd0, kd1), kd2)) + mathri_fma(v3 + p1 * v1, kd3, mathri_fma(v2, kd4, v5)) + -0x1p-1 * v0 * p2;
-  const double v8 = p1 * p2;
-  const uint32_t v9 = p0 << 2;
-  const double v10 = p1;
-  const double v11 = p2;
-  const double v12 = v0;
-  const double v13 = v1;
-  const double v14 = v4;
-  const double v15 = v6;
-  const double v16 = v7;
-  const double v17 = v8;
-  const double v18 = mathri_double(mathri_tab_3c8af90d[v9 & 0x3ff]);
-  const double v19 = mathri_double(mathri_tab_3c8af90d[(v9 + 1) & 0x3ff]);
-  const double v20 = mathri_double(mathri_tab_3c8af90d[(v9 + 2) & 0x3ff]);
-  const double v21 = mathri_double(mathri_tab_3c8af90d[(v9 + 3) & 0x3ff]);
-  const double v22 = v20 * v10;
-  const double v23 = mathri_fma(v20, v10, -v22);
-  const double v24 = v18 + v22;
-  const double v25 = v18 - v24 + v22;
-  const double v26 = -0x1p-1 * v18;
-  const double v27 = v26 * v12;
-  const double v28 = mathri_fma(v26, v12, -v27);
-  const double v29 = v20 * v14;
-  const double v30 = mathri_fma(v20, v14, -v29);
-  const double v31 = v24 + v27;
-  const double v32 = v24 - v31 + v27;
-  const double v33 = v31 + v29;
-  const double v34 = v31 - v33 + v29;
-  const double v35 = mathri_fma(v18, v15, mathri_fma(v26, v13, mathri_fma(-v18, v17, mathri_fma(-0x1p-1 * v19, v12, v28))));
-  const double v36 = mathri_fma(v20, v16, mathri_fma(v21, v14, v30));
-  const double v37 = v19 + v25 + mathri_fma(v21, v10, v23) + v20 * v11;
-  const double v38 = v32 + v34 + (v37 + (v35 + v36));
-  const double v40 = p1;
-  const double v41 = p2;
-  const double v42 = v0;
-  const double v43 = v1;
-  const double v44 = v4;
-  const double v45 = v6;
-  const double v46 = v7;
-  const double v47 = v8;
-  const double v48 = mathri_double(mathri_tab_3c8af90d[(v9 + 2) & 0x3ff]);
-  const double v49 = mathri_double(mathri_tab_3c8af90d[(v9 + 3) & 0x3ff]);
-  const double v50 = -mathri_double(mathri_tab_3c8af90d[v9 & 0x3ff]);
-  const double v51 = -mathri_double(mathri_tab_3c8af90d[(v9 + 1) & 0x3ff]);
-  const double v52 = v50 * v40;
-  const double v53 = mathri_fma(v50, v40, -v52);
-  const double v54 = v48 + v52;
-  const double v55 = v48 - v54 + v52;
-  const double v56 = -0x1p-1 * v48;
-  const double v57 = v56 * v42;
-  const double v58 = mathri_fma(v56, v42, -v57);
-  const double v59 = v50 * v44;
-  const double v60 = mathri_fma(v50, v44, -v59);
-  const double v61 = v54 + v57;
-  const double v62 = v54 - v61 + v57;
-  const double v63 = v61 + v59;
-  const double v64 = v61 - v63 + v59;
-  const double v65 = mathri_fma(v48, v45, mathri_fma(v56, v43, mathri_fma(-v48, v47, mathri_fma(-0x1p-1 * v49, v42, v58))));
-  const double v66 = mathri_fma(v50, v46, mathri_fma(v51, v44, v60));
-  const double v67 = v49 + v55 + mathri_fma(v51, v40, v53) + v50 * v41;
-  const double v68 = v62 + v64 + (v67 + (v65 + v66));
-  const double v69 = v33 + v38;
-  const double v70 = v33 - v69 + v38;
-  const double v71 = v63 + v68;
-  const double v72 = v63 - v71 + v68;
-  const double v73 = 0x1p0 / v71;
-  const double v74 = v69 * v73;
-  const double v75 = mathri_fma(-v74, v71, v69);
-  const double v76 = mathri_fma(-v74, v72, v75 + v70);
-  const double v77 = v76 * v73;
-  const double v78 = mathri_tan_cr_ziv(v74, v77);
-  return v78;
+  // sin, cos of a + r (a = i*pi/128), then q + ql. First the terms in r only.
+  const double z = rh * rh;
+  const double ze = mathri_fma(rh, rh, -z);
+  const double m = rh * z;
+  const double me = mathri_fma(rh, z, -m);
+  const double n = m * kd3;
+  const double ne = mathri_fma(m, kd3, -n);
+  const double pcs = z * z * mathri_fma(z, mathri_fma(z, kd5, kd6), kd7);
+  const double st = m * (z * mathri_fma(z, mathri_fma(z, kd0, kd1), kd2)) + mathri_fma(me + rh * ze, kd3, mathri_fma(m, kd4, ne)) + -0x1p-1 * z * rl;
+  const double rr = rh * rl;
+
+  // sin(a + r): the table row of i.
+  const uint32_t idx = i << 2;
+  const double v0 = rh;
+  const double v1 = rl;
+  const double v2 = z;
+  const double v3 = ze;
+  const double v4 = n;
+  const double v5 = pcs;
+  const double v6 = st;
+  const double v7 = rr;
+  const double sh = mathri_double(mathri_tab_sin_sincos[idx & 0x3ff]);
+  const double sl = mathri_double(mathri_tab_sin_sincos[(idx + 1) & 0x3ff]);
+  const double ch = mathri_double(mathri_tab_sin_sincos[(idx + 2) & 0x3ff]);
+  const double cl = mathri_double(mathri_tab_sin_sincos[(idx + 3) & 0x3ff]);
+
+  // sin(a + r) as double-double: table row (sh, sl, ch, cl) and terms in r.
+  const double p = ch * v0;
+  const double pe = mathri_fma(ch, v0, -p);
+  const double s0 = sh + p;
+  const double se = sh - s0 + p;
+  const double hs = -0x1p-1 * sh;
+  const double w = hs * v2;
+  const double we = mathri_fma(hs, v2, -w);
+  const double v = ch * v4;
+  const double ve = mathri_fma(ch, v4, -v);
+  // Leading terms sh + ch*rh - sh*z/2 + ch*n summed with their errors (Fast2Sum).
+  const double h1 = s0 + w;
+  const double l1 = s0 - h1 + w;
+  const double h2 = h1 + v;
+  const double l2 = h1 - h2 + v;
+  // Tail: the higher cos and sin terms and the product errors.
+  const double tc = mathri_fma(sh, v5, mathri_fma(hs, v3, mathri_fma(-sh, v7, mathri_fma(-0x1p-1 * sl, v2, we))));
+  const double ts = mathri_fma(ch, v6, mathri_fma(cl, v4, ve));
+  const double t0 = sl + se + mathri_fma(cl, v0, pe) + ch * v1;
+  const double sl_1 = l1 + l2 + (t0 + (tc + ts));
+
+  // cos(a + r): entry i + 64, read from row i as (ch, cl, -sh, -sl).
+  const double v8 = rh;
+  const double v9 = rl;
+  const double v10 = z;
+  const double v11 = ze;
+  const double v12 = n;
+  const double v13 = pcs;
+  const double v14 = st;
+  const double v15 = rr;
+  const double sh_1 = mathri_double(mathri_tab_sin_sincos[(idx + 2) & 0x3ff]);
+  const double sl_2 = mathri_double(mathri_tab_sin_sincos[(idx + 3) & 0x3ff]);
+  const double ch_1 = mathri_ndouble(mathri_tab_sin_sincos[idx & 0x3ff]);
+  const double cl_1 = mathri_ndouble(mathri_tab_sin_sincos[(idx + 1) & 0x3ff]);
+
+  // sin(a + r) as double-double: table row (sh, sl, ch, cl) and terms in r.
+  const double p_1 = ch_1 * v8;
+  const double pe_1 = mathri_fma(ch_1, v8, -p_1);
+  const double s0_1 = sh_1 + p_1;
+  const double se_1 = sh_1 - s0_1 + p_1;
+  const double hs_1 = -0x1p-1 * sh_1;
+  const double w_1 = hs_1 * v10;
+  const double we_1 = mathri_fma(hs_1, v10, -w_1);
+  const double v_1 = ch_1 * v12;
+  const double ve_1 = mathri_fma(ch_1, v12, -v_1);
+  // Leading terms sh + ch*rh - sh*z/2 + ch*n summed with their errors (Fast2Sum).
+  const double h1_1 = s0_1 + w_1;
+  const double l1_1 = s0_1 - h1_1 + w_1;
+  const double h2_1 = h1_1 + v_1;
+  const double l2_1 = h1_1 - h2_1 + v_1;
+  // Tail: the higher cos and sin terms and the product errors.
+  const double tc_1 = mathri_fma(sh_1, v13, mathri_fma(hs_1, v11, mathri_fma(-sh_1, v15, mathri_fma(-0x1p-1 * sl_2, v10, we_1))));
+  const double ts_1 = mathri_fma(ch_1, v14, mathri_fma(cl_1, v12, ve_1));
+  const double t0_1 = sl_2 + se_1 + mathri_fma(cl_1, v8, pe_1) + ch_1 * v9;
+  const double cl_2 = l1_1 + l2_1 + (t0_1 + (tc_1 + ts_1));
+
+  // Fast2Sum both, divide once: q = shp*inv, then correct by the remainder.
+  const double shp = h2 + sl_1;
+  const double slp = h2 - shp + sl_1;
+  const double chp = h2_1 + cl_2;
+  const double clp = h2_1 - chp + cl_2;
+  const double inv = 0x1p0 / chp;
+  const double q = shp * inv;
+  const double t = mathri_fma(-q, chp, shp);
+  const double t2 = mathri_fma(-q, clp, t + slp);
+  const double ql = t2 * inv;
+  return mathri_tan_cr_ziv(q, ql);
 }
 #endif
 

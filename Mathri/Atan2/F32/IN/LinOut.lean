@@ -24,10 +24,11 @@ set_option exponentiation.threshold 2000
 /-- The truncated binary32 output: from the 8 limbs of `N` and the word `k - 190`, the word of the
 binary32 below `N/2^k`. -/
 def gOut32T (Nl : List ℕ) (kk : ℕ) : Gen ℕ := do
-  let o ← gTop Nl
-  let q ← Gen.emit (.shr o.1 40)
-  let E ← Gen.emit (.sub o.2.1 kk)
-  let es ← Gen.emit (.shl E 23)
+  let o ⇐ Gen.noted "Truncate N/2^k to binary32: exponent field from log2(N) - k, plus the" <|
+          Gen.noted "24 top bits, whose leading one adds one to the exponent." (gTop Nl)
+  let q ⇐ Gen.emit (.shr o.1 40)
+  let E ⇐ Gen.emit (.sub o.2.1 kk)
+  let es ⇐ Gen.emit (.shl E 23)
   Gen.emit (.add es q)
 
 theorem gOut32T_spec (ρ₀ : Env Γ₀) {Nl : List ℕ} {kk N k : ℕ} (hl : Nl.length = 8)

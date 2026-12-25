@@ -31,7 +31,8 @@ abbrev FsCtx : List Ty := [.f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64,
 /-- The program: `dom` the test on `x`, `arg` the tuple `(T, X)`, `fin` what follows the kernel. -/
 def fsFn (dom : Exp [.f64] .bool) (arg : Exp [.f64] (.tup [.f64, .f64])) (fin : Exp FsCtx .f64)
     (g : Fn1D) (cold name : String) : Fn1D :=
-  ⟨name, .ite (.expect dom true) (.unpack arg (lfDDIR fsP (g.cold cold (v# 19)) fin))
+  ⟨name, .ite (.expect dom true) (.unpack (names := ["T", "X"]) arg (lfDDIR fsP (g.cold cold
+    (v# 19)) fin))
     (g.cold cold (v# 0))⟩
 
 theorem fsFn_run {dom : Exp [.f64] .bool} {arg : Exp [.f64] (.tup [.f64, .f64])} {fin : Exp FsCtx .f64}
@@ -48,7 +49,7 @@ theorem fsFn_run {dom : Exp [.f64] .bool} {arg : Exp [.f64] (.tup [.f64, .f64])}
     X T (.cons x .nil) (fun w => ExecFloat.Binary.ofNatBits w)
     (fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => by
       rw [Fn1D.cold_eval]; simp only [Exp.evalP, Env.get]) hf
-  have hu : (Exp.unpack arg (lfDDIR fsP (g.cold cold (v# 19)) fin)).evalP
+  have hu : (Exp.unpack (names := ["T", "X"]) arg (lfDDIR fsP (g.cold cold (v# 19)) fin)).evalP
       (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) = lfDD fsP X T f (g.run x) := by
     simp only [Exp.evalP, ha]; exact hk
   unfold fsFn Fn1D.run Exp.eval
@@ -67,9 +68,7 @@ theorem fsLog_spec {X T : Binary64} {Z : ℝ} (h : FsArg X T Z) (hZ0 : 0 < Z)
     have h2 := zpow_le_zpow_right₀ (by norm_num : (1 : ℝ) ≤ 2) (by norm_num : (-1022 : ℤ) ≤ -60)
     rw [show (2 : ℝ) ^ (-60 : ℤ) = 1 / 2 ^ 60 by norm_num] at h2
     exact h2.trans h.h0
-  have h1 : val X ≤ 2 ^ (1020 : ℤ) :=
-    h.h1.trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num))
-  exact lfDD_spec Mathri.Log.F64.CR.FastDDData.tab3 Mathri.Log.F64.CR.FastDDData.poly3 le_rfl h.fX h.fT h0 h1
+  exact lfDD_spec Mathri.Log.F64.CR.FastDDData.tab3 Mathri.Log.F64.CR.FastDDData.poly3 le_rfl h.fX h.fT h0 h.h1
     (by have := h.hT; push_cast; exact this) hY
     ((fsArg_log h hZ0).trans (by linarith only [hY])) ht
 

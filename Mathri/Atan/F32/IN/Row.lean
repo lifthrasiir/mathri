@@ -45,9 +45,9 @@ def inF (T : List (BitVec 64)) (H : Option Nat) (slow out : Binary32 → Binary3
 /-- The program, with `out` on `[aw, x]` off the fast path. -/
 def inFn (T : List (BitVec 64)) (H : Option Nat) (slow : Fn1I) (out : Exp [.u32, .f32] (.tup [.f32, .f32]))
     (cold name : String) : Fn1I :=
-  ⟨name, .let_ (.and (.bits (v# 0)) (.word 0x7fffffff#32))
+  ⟨name, .let_ "" (.and (.bits (v# 0)) (.word 0x7fffffff#32))
     (.ite (.expect (.ult (.isub (v# 0) (.word 0x3c800000#32)) (.word 0x03000000#32)) true)
-      (.let_ (.bits64 (.ext (v# 1))) (.let_ (kerIR T H)
+      (.let_ "" (.bits64 (.ext (v# 1))) (.let_ "" (kerIR T H)
         (nbrF32IR wNbrA .zero (slow.cold cold (v# 6)))))
       out)⟩
 

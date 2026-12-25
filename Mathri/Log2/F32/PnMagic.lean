@@ -55,17 +55,21 @@ def lm32Fast (P : LP32Words) (x : Binary32) : Binary32 :=
 /-- The fast path as a program, on `x` on top of the context. -/
 def lm32FastIR (P : LP32Words) {Γ : List Ty} : Exp (.f32 :: Γ) .f32 :=
   -- ix: [x]
-  .let_ (.bits (v# 0))
+  .note (.rem "log(x) in binary32: x = 2^k * z with z in [0.70, 1.41).")
+  <| .let_ "ix" (.bits (v# 0))
   -- kk: [ix, x]
-  (.let_ (.shr (.iadd (v# 0) (.word wAdd32)) 23)
+  (.let_ "kk" (.shr (.iadd (v# 0) (.word wAdd32)) 23)
   -- z: [kk, ix, x]
-  (.let_ (.ofBits (.iadd (.isub (v# 1) (.shl (v# 0) 23)) (.word 0x40000000#32)))
+  (.let_ "z" (.ofBits (.iadd (.isub (v# 1) (.shl (v# 0) 23)) (.word 0x40000000#32)))
   -- kf: [z, kk, ix, x]
-  (.let_ (.sub (.ofBits (.iadd (v# 1) (.word 0x4b000000#32))) (.f32 0x4b000080))
+  (.note (.rem "\nk = kk - 128 as binary32 by the magic number: (2^23 + kk) - (2^23 + 128),")
+    <| .note (.rem "exact, with no 64-bit integer conversion (it runs in 32-bit SIMD lanes).")
+  <| .let_ "kf" (.sub (.ofBits (.iadd (v# 1) (.word 0x4b000000#32))) (.f32 0x4b000080))
   -- kc: [kf, z, kk, ix, x]
-  (.let_ (.mul (v# 0) (.f32 P.wCH))
+  (.note (.rem "\nResult: f * P(f) + k * log(2) (by FMA), f = z - 1 exact, P by Horner's scheme.")
+  <| .let_ "kc" (.mul (v# 0) (.f32 P.wCH))
   -- f: [kc, kf, z, kk, ix, x]
-  (.let_ (.sub (v# 2) (.f32 wOne32))
+  (.let_ "f" (.sub (v# 2) (.f32 wOne32))
   -- [f, kc, kf, z, kk, ix, x]
   (.fma (v# 0) (lp32HornIR P.cs) (v# 1)))))))
 
@@ -112,7 +116,8 @@ theorem lm32F_eq (P : LP32Words) (slow : Binary32 → Binary32) : lm32F P slow =
 
 /-- The program, around the program `slow` of the other inputs. -/
 def lm32IR (P : LP32Words) (slow : Exp [.f32] .f32) : Exp [.f32] .f32 :=
-  .ite (.ult (.isub (.bits (v# 0)) (.word wMinN32)) (.word wNormW32)) (lm32FastIR P) slow
+  .note (.rem "Fast path for positive normal x; the other inputs go to the slow function.")
+  <| .ite (.ult (.isub (.bits (v# 0)) (.word wMinN32)) (.word wNormW32)) (lm32FastIR P) slow
 
 /-- The function an instance names. -/
 def lm32Fn (P : LP32Words) (slow : Exp [.f32] .f32) (name : String) : Fn1 := ⟨name, lm32IR P slow⟩
@@ -157,12 +162,16 @@ private theorem lmn32HornIR_eval {Γ : List Ty} (f : Binary32) (ρ : Env Γ) :
 
 /-- The fast path without FMA as a program, on `x` on top of the context. -/
 def lmn32FastIR (P : LP32Words) {Γ : List Ty} : Exp (.f32 :: Γ) .f32 :=
-  .let_ (.bits (v# 0))
-  (.let_ (.shr (.iadd (v# 0) (.word wAdd32)) 23)
-  (.let_ (.ofBits (.iadd (.isub (v# 1) (.shl (v# 0) 23)) (.word 0x40000000#32)))
-  (.let_ (.sub (.ofBits (.iadd (v# 1) (.word 0x4b000000#32))) (.f32 0x4b000080))
-  (.let_ (.mul (v# 0) (.f32 P.wCH))
-  (.let_ (.sub (v# 2) (.f32 wOne32))
+  .note (.rem "log(x) in binary32 without FMA: x = 2^k * z with z in [0.70, 1.41).")
+  <| .let_ "ix" (.bits (v# 0))
+  (.let_ "kk" (.shr (.iadd (v# 0) (.word wAdd32)) 23)
+  (.let_ "z" (.ofBits (.iadd (.isub (v# 1) (.shl (v# 0) 23)) (.word 0x40000000#32)))
+  (.note (.rem "\nk = kk - 128 as binary32 by the magic number: (2^23 + kk) - (2^23 + 128),")
+    <| .note (.rem "exact, with no 64-bit integer conversion (it runs in 32-bit SIMD lanes).")
+  <| .let_ "kf" (.sub (.ofBits (.iadd (v# 1) (.word 0x4b000000#32))) (.f32 0x4b000080))
+  (.note (.rem "\nResult: f * P(f) + k * log(2), f = z - 1 exact, P by Horner's scheme.")
+  <| .let_ "kc" (.mul (v# 0) (.f32 P.wCH))
+  (.let_ "f" (.sub (v# 2) (.f32 wOne32))
   (.add (.mul (v# 0) (lpn32HornIR P.cs)) (v# 1)))))))
 
 private theorem lmn32FastIR_eval (P : LP32Words) {Γ : List Ty} (x : Binary32) (ρ : Env Γ) :

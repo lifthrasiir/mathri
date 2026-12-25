@@ -84,57 +84,64 @@ end
 /-- Shared reduction prefix in MathriIR: takes `x` in `v# 0` and binds `[kd, r, ur, uz, x, …]`. -/
 def lpRedPrefixIR {Γ : List Ty} (W : CPWords)
     (k : Exp (.f64 :: .f64 :: .u64 :: .u64 :: .f32 :: Γ) .f64) : Exp (.f32 :: Γ) .f64 :=
+  .note (.rem "\nReduction: 1 + x = 2^kd * m, tj near m by its bits, r = (m - tj) * IT[j].") <|
   -- [uz, x, …]
-  .let_ (.bits64 (.add64 (.f64 wOne64) (.ext (v# 0))))
+  .let_ "uz" (.bits64 (.add64 (.f64 wOne64) (.ext (v# 0))))
   -- [ur, uz, x, …]
-  (.let_ (.iadd (v# 0) (.word wHalfStep))
+  (.let_ "ur" (.iadd (v# 0) (.word wHalfStep))
   -- [r, ur, uz, x, …]
-  (.let_ (.mul64 (.sub64
+  (.let_ "r" (.mul64 (.sub64
       (.ofBits64 (.isub (.iadd (v# 1) (.word wBias64)) (.and (v# 0) (.word wExpMask))))
       (.ofBits64 (.or (.word wBias64) (.and (v# 0) (.word wIdxMask)))))
-    (.ofBits64 (.table W.IT (.and (.trunc (.shr (v# 0) 45)) (.word 127#32)))))
+    (.ofBits64 (.table "" W.IT (.and (.trunc (.shr (v# 0) 45)) (.word 127#32)))))
   -- [kd, r, ur, uz, x, …]
-  (.let_ (.sub64 (.cvt64 (.shr (v# 1) 52)) (.f64 w1023)) k)))
+  (.let_ "kd" (.sub64 (.cvt64 (.shr (v# 1) 52)) (.f64 w1023)) k)))
 
 /-- FMA kernel IR on `x` in `v# 0`. -/
 def log1pfP0FmaIR {Γ : List Ty} (W : CPWords) : Exp (.f32 :: Γ) .f64 :=
   lpRedPrefixIR W
     -- [r2, kd, r, ur, uz, x, …]
-    (.let_ (.mul64 (v# 1) (v# 1))
-    (.let_ (.fma64 (v# 2) (.f64 wThird) (.f64 wMHalfP0))
-    (.let_ (.fma64 (v# 1) (.f64 wMQuartP0) (v# 0))
-    (.let_ (.fma64 (v# 2) (v# 0) (v# 4))
-    (.let_ (.fma64 (v# 4) (.f64 W.wL2H)
-        (.ofBits64 (.table W.LH (.and (.trunc (.shr (v# 6) 45)) (.word 127#32)))))
+    (.note (.rem "s = r + r^2*((-1/2 + r/3) - r^2/4) ~ log(1 + r), y = kd*log(2) + log(tj) + s.") <|
+     .let_ "r2" (.mul64 (v# 1) (v# 1))
+    (.let_ "p1" (.fma64 (v# 2) (.f64 wThird) (.f64 wMHalfP0))
+    (.let_ "p2" (.fma64 (v# 1) (.f64 wMQuartP0) (v# 0))
+    (.let_ "s" (.fma64 (v# 2) (v# 0) (v# 4))
+    (.let_ "A" (.fma64 (v# 4) (.f64 W.wL2H)
+        (.ofBits64 (.table "" W.LH (.and (.trunc (.shr (v# 6) 45)) (.word 127#32)))))
     (.add64 (v# 0) (v# 1)))))))
 
 /-- FMA-free kernel IR on `x` in `v# 0`. -/
 def log1pfP0NfIR {Γ : List Ty} (W : CPWords) : Exp (.f32 :: Γ) .f64 :=
   lpRedPrefixIR W
     -- [r2, kd, r, ur, uz, x, …]
-    (.let_ (.mul64 (v# 1) (v# 1))
-    (.let_ (.add64 (.f64 wMHalfP0) (.mul64 (v# 2) (.f64 wThird)))
-    (.let_ (.add64 (v# 0) (.mul64 (v# 1) (.f64 wMQuartP0)))
-    (.let_ (.add64 (v# 4) (.mul64 (v# 2) (v# 0)))
-    (.let_ (.add64 (.mul64 (v# 4) (.f64 W.wL2H))
-        (.ofBits64 (.table W.LH (.and (.trunc (.shr (v# 6) 45)) (.word 127#32)))))
+    (.note (.rem "s = r + r^2*((-1/2 + r/3) - r^2/4) ~ log(1 + r), y = kd*log(2) + log(tj) + s.") <|
+     .let_ "r2" (.mul64 (v# 1) (v# 1))
+    (.let_ "p1" (.add64 (.f64 wMHalfP0) (.mul64 (v# 2) (.f64 wThird)))
+    (.let_ "p2" (.add64 (v# 0) (.mul64 (v# 1) (.f64 wMQuartP0)))
+    (.let_ "s" (.add64 (v# 4) (.mul64 (v# 2) (v# 0)))
+    (.let_ "A" (.add64 (.mul64 (v# 4) (.f64 W.wL2H))
+        (.ofBits64 (.table "" W.LH (.and (.trunc (.shr (v# 6) 45)) (.word 127#32)))))
     (.add64 (v# 0) (v# 1)))))))
 
 /-- Shell IR for `log1pf_p0`. -/
 def log1pfP0IR (ker : ∀ {Γ : List Ty}, Exp (.f32 :: Γ) .f64) : Exp [.f32] .f32 :=
+  .note (.rem "log(1 + x), faithfully rounded. ux: bits of x, ax: bits of |x|.") <|
   -- [ux, x]
-  .let_ (.bits (v# 0))
+  .let_ "ux" (.bits (v# 0))
   -- [ax, ux, x]
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
   -- [fast, ax, ux, x]
-  (.let_ (.and
+  (.note (.rem "One test for the fast path: 2^-25 <= |x| < inf and x > -1.") <|
+   .let_ "fast" (.and
       (.ite (.ult (.isub (v# 0) (.word 0x33000000#32)) (.word 0x4c800000#32)) (.word 1#32) (.word 0#32))
       (.ite (.ult (v# 1) (.word 0xbf800000#32)) (.word 1#32) (.word 0#32)))
   (.ite (.eq (v# 0) (.word 1#32))
-    (F32.rndBIR (.let_ (v# 3) ker))
-    (.ite (.ult (v# 1) (.word 0x33000000#32))
+    (F32.rndBIR (.let_ "" (v# 3) ker))
+    (.note (.rem "\n|x| < 2^-25: x itself.") <|
+     .ite (.ult (v# 1) (.word 0x33000000#32))
       (v# 3)
-      (.ite (.eq (v# 2) (.word 0x7f800000#32))
+      (.note (.rem "\n+inf, then x = -1 (-inf, divide-by-zero), then NaN: x < -1 or x is a NaN.") <|
+       .ite (.eq (v# 2) (.word 0x7f800000#32))
         (.ofBits (.word 0x7f800000#32))
         (.ite (.eq (v# 2) (.word 0xbf800000#32))
           (.flag .divByZero (.f32 0) (.ofBits (.word 0xff800000#32)))

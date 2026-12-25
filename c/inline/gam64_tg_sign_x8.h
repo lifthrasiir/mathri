@@ -3,7 +3,7 @@
 #define MATHRI_INLINE_GAM64_TG_SIGN_X8_H
 #include "../internal.h"
 
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_u64x8 mathri_gam64_tg_sign_x8(mv_f64x8 p0, mv_mx8 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_u64x8 mathri_gam64_tg_sign_x8(mv_f64x8 x, mv_mx8 act) {
   static const mv_u64x8 mv_u64x8_k[3] MATHRI_POOL_ALIGN(3 * sizeof(mv_u64x8)) = {MV_K_u64x8(1), MV_K_u64x8(0), MV_K_u64x8(UINT64_C(0x8000000000000000))};
   const mv_u64x8 *k_u64x8 = mv_u64x8_k;
   MATHRI_OPAQUE(k_u64x8);
@@ -11,21 +11,23 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_u64x8 mathri_gam64_tg_sign_x
   const mv_f64x8 *k_f64x8 = mv_f64x8_k;
   MATHRI_OPAQUE(k_f64x8);
   (void)act;
-  const mv_f64x8 v0 = mv_add_f64x8(p0, k_f64x8[1]);
-  const mv_f64x8 v1 = mv_sub_f64x8(p0, mv_sub_f64x8(v0, k_f64x8[1]));
-  const mv_mdx8 v2 = mv_eq_u64x8(mv_and_u64x8(mv_bits_f64x8(v0), k_u64x8[0]), k_u64x8[0]);
-  const mv_mdx8 v3 = mv_and_mdx8(mv_widen_mx8(act), v2);
-  const mv_mdx8 v4 = mv_andn_mdx8(mv_widen_mx8(act), v2);
-  mv_u64x8 v11 = mv_zero_u64x8();
-  if (mv_any_mdx8(v3)) {
-    const mv_mdx8 v5 = mv_lt_f64x8(v1, k_f64x8[0]);
-    v11 = mv_seld_u64x8(v5, k_u64x8[1], k_u64x8[2]);
+  // Sign of Gamma(x), x < 0 non-integer: from the parity of round(x) (low bit of s) and the
+  // side of t = x - round(x).
+  const mv_f64x8 s = mv_add_f64x8(x, k_f64x8[1]);
+  const mv_f64x8 t = mv_sub_f64x8(x, mv_sub_f64x8(s, k_f64x8[1]));
+  const mv_mdx8 v0 = mv_eq_u64x8(mv_and_u64x8(mv_bits_f64x8(s), k_u64x8[0]), k_u64x8[0]);
+  const mv_mdx8 v1 = mv_and_mdx8(mv_widen_mx8(act), v0);
+  const mv_mdx8 v2 = mv_andn_mdx8(mv_widen_mx8(act), v0);
+  mv_u64x8 v9 = mv_zero_u64x8();
+  if (mv_any_mdx8(v1)) {
+    const mv_mdx8 v3 = mv_lt_f64x8(t, k_f64x8[0]);
+    v9 = mv_seld_u64x8(v3, k_u64x8[1], k_u64x8[2]);
   }
-  if (mv_any_mdx8(v4)) {
-    const mv_mdx8 v8 = mv_lt_f64x8(v1, k_f64x8[0]);
-    v11 = mv_seld_u64x8(v2, v11, mv_seld_u64x8(v8, k_u64x8[2], k_u64x8[1]));
+  if (mv_any_mdx8(v2)) {
+    const mv_mdx8 v6 = mv_lt_f64x8(t, k_f64x8[0]);
+    v9 = mv_seld_u64x8(v0, v9, mv_seld_u64x8(v6, k_u64x8[2], k_u64x8[1]));
   }
-  return v11;
+  return v9;
 }
 
 #endif

@@ -86,6 +86,46 @@ At the zeros and poles `t` is `±0` and the entry is one of 0, 64, 128 or 192. T
 
 This kernel has no FMA, so each `cr` program is its own FMA-free program. The `p0` programs run it with FMA, and their FMA-free variants as it is ([below](#directed-rounding-modes)).
 
+## Which programs run
+
+A table row is cheap in scalar code and a gather in each lane, so the scalar functions and the SPMD versions run different programs (`Mathri.Registry.sinpif` and so on; each name runs the first that is accurate enough):
+
+| Names | scalar, FMA | SPMD, FMA | scalar, no FMA | SPMD, no FMA |
+|---|---|---|---|---|
+| `{sin,cos}pif_p12`… | [`p11`](#the-first-columns-of-a-row) | `p12` | `p12` | `p12` |
+| `{sin,cos}pif_p2`…`_p11` | [`p0_row`](#the-first-columns-of-a-row) | `p2` | [`p0_wide`](#p0-on-the-binary64-kernels) (`cospif`: `cr`) | `p2` |
+| `{sin,cos}pif_p1` | `p0_row` | `p0_wide`; x86: `p1` | `p0_wide` (`cospif`: `cr`) | `p0_wide` |
+| `{sin,cos}pif_p0` | `p0_row` | `p0_wide` | `p0_wide` (`cospif`: `cr`) | `p0_wide` |
+| `tanpif_p13`… | [`p10`](#the-first-columns-of-a-row) | `p13` | `p0_wide` | `p13` |
+| `tanpif_p10`…`_p12` | `p10` | `p4` | `p0_wide` | `p4` |
+| `tanpif_p4`…`_p9` | `p0_row` | `p4` | `p0_wide` | `p4` |
+| `tanpif_p3` | `p0_row` | `p0_wide`; x86: `p3` | `p0_wide` | `p3` |
+| `tanpif_p0`…`_p2` | `p0_row` | `p0_wide` | `p0_wide` | `p0_wide` |
+
+The SPMD `p1` and `p3` are faster than `p0_wide` at 8 lanes on x86, and slower or no faster on the M4 by the estimate of [`tools/m4est.py`](optimizing.md).
+
+All but `cr` and `mathri_{sin,cos,tan}pif_p0` are programs for round-to-nearest: in the other modes they run `mathri_{sin,cos,tan}pif_p0`.
+
+### The first columns of a row
+
+With FMA, `mathri_{sin,cos,tan}pif_p0_row`, `mathri_{sin,cos}pif_p11` and `mathri_tanpif_p10` have the reduction and the tables of [the row kernels of `cr`](#the-row-kernels), in binary64, and stop after the first columns:
+
+    sin, cos  p0_row:  fma(fma(c3, r, c2), r·r, fma(c1, r, c0))      |r| ≤ 2^-7
+              p11:     fma(fma(c2, r, c1), r, c0)
+    tan       p0_row:  fma(c1, ρ, c0)/fma(d1, ρ, d0)                 |r| ≤ 2^-8
+                       ρ = fma(r·π²/3, r·r, r)
+              p10:     fma(c1, r, c0)/fma(d1, r, d0)
+
+The cubic is within half an ulp of binary32 before the last rounding, so its rounding is faithful (`Mathri.Pi.k3_acc`). Relatively it is within 2<sup>-25</sup> except in the rows next to a zero, whose values stay above 2<sup>-6</sup> with `|S|` below 0.05: there half an ulp is more than the error. The quadratic is within 1.0255·10<sup>-4</sup> and the quotient within 5.1·10<sup>-5</sup>, relatively (`k2_acc`, `k1T_acc`). With `S`, `C` of the row, that quotient is `(S + C·w)/(C - S·w) = tan(θ + atan w)` at `w = πr`; at `w = πρ`, which is `tan(πr)` to 4·10<sup>-9</sup>, it is within 2<sup>-26</sup> of the value (`k0T_acc`), and its rounding is faithful: half the loads of `cr` and two operations fewer. As in `cr`, `r = 0` runs the slow path for `sinpi` and `tanpi`, and `cospi`'s kernels give `+0` at the zeros by themselves (`lowZeroOK`). The slow path is `p0_wide`. The proofs are in [`RowLow.lean`](../Mathri/Pi/F32/RowLow.lean) and [`RowLowFn.lean`](../Mathri/Pi/F32/RowLowFn.lean).
+
+Over all inputs `p0_row` is within one binary32 of `cr`, and `p11` and `p10` differ from it by at most 1323 and 662 steps.
+
+### `p0` on the binary64 kernels
+
+`mathri_{sin,cos,tan}pif_p0_wide` is `(float)g((double)x)` for the table-free binary64 `g` = [`sinpi_p26`, `cospi_p26` or `tanpi_p19`](pi.md#pn), with FMA or without: the main path of `g` alone, with neither its range test nor its slow path. `x` is exact in binary64, so the zeros and the poles, with their signs, are those of `g`; elsewhere `g` is within 2<sup>-26</sup> relative, a quarter of a binary32 ulp or less, and the rounding is faithful (`Mathri.Pi.wideFn_spec`, [`Wide.lean`](../Mathri/Pi/F32/Wide.lean)). The kernels of `g` hold down to `|t| ≥ 2^-150`, below every nonzero binary32, and from `2^24` on, where `x` is an even integer, the argument is a zero with the sign of `x`. Calling `g` whole instead made the SPMD versions up to nine times slower on arguments spread over all of binary32, where each lane outside the range of `g` is a call of its own. Over all inputs it is within one binary32 of `cr`.
+
+The [interval versions](#interval-versions) start on the same idea.
+
 ## `pN` in binary32
 
 `mathri_sinpif_p1`, `mathri_cospif_p1` and `mathri_tanpif_p3` compute in binary32 with FMA (`Mathri/Pi/F32/PolyFn.lean`), on the same `a = |x|` and with the same branches at `a ≥ 2^24`, NaN and the sign of `x`.
@@ -120,7 +160,7 @@ The kernel bounds come from the proof's own error terms: the rounding of each op
 
 Every nonzero `r` from `a ≥ 2^-16` is a multiple of `2^-39`. The ulp of `cos(πr) ≥ 1/2` is at least `2^-24`, so `sinpi` and `cospi` are within 1.84 ulp: `p1`. For `tanpi` the two relative errors add, and the division adds one rounding: 5.98 ulp, `p3`. The exhaustive test finds at most 0.996, 1.009 and 2.48 ulp.
 
-Scalar, they have a lower latency than `p0` and a slightly higher throughput time, as both polynomials always run where `p0` evaluates one binary64 kernel on a table. They pay off most in the SPMD versions, which have twice the lanes of the binary64 `p0`.
+They run in the SPMD versions, which have twice the lanes of a binary64 program.
 
 ### Without FMA
 
@@ -211,18 +251,9 @@ Zen 5, ns: latency, then throughput per element in scalar code and in the SPMD v
 | `tanpif_p0` | 13.8 | 3.38* | 3.38* | 2.14 | 1.87* | 1.84 |
 | `tanpif_cr` | 13.8 | 3.04* | 2.00 | 1.66* | 1.52* | 1.49* |
 
-Without FMA, the coarse programs of one odd kernel (`p12`, `p13`) are the fastest in scalar code too. The programs of two kernels (`p1`, `p2`, `p3`) and `tanpif_p4` are faster than `cr` in SPMD code (1.1 to 2 times in x4, 1.9 to 5 times in x8 and x16), but slower in scalar code, where `cr`, stronger, is the fastest (`p0` is within the noise of it, and weaker). So without FMA the names run:
+Without FMA, the coarse programs of one odd kernel (`p12`, `p13`) are fast in scalar code too. The programs of two kernels (`p1`, `p2`, `p3`) and `tanpif_p4` pay in SPMD code only; in scalar code, and for `p0` and `p1` in SPMD code, the names run `cr` or [`p0_wide`](#p0-on-the-binary64-kernels), later than this table ([Which programs run](#which-programs-run)).
 
-| Names | scalar | SPMD |
-|---|---|---|
-| `sinpif_p12`…, `cospif_p12`… | `p12` | `p12` |
-| `sinpif_p2`…`_p11`, `cospif_p2`…`_p11` | `cr` | `p2` (binary32 kernels) |
-| `sinpif_p1`, `cospif_p1` | `cr` | `p1` (binary64 kernels) |
-| `tanpif_p13`… | `p13` | `p13` |
-| `tanpif_p4`…`_p12` | `cr` | `p4` |
-| `tanpif_p3` | `cr` | `p3` |
-
-`tanpif_p4` is 12–20% faster than `tanpif_p3` in SPMD code: kept. The binary32 `p2` is 15–45% faster than the binary64 `p1`.
+`tanpif_p4` is 12–20% faster than `tanpif_p3` in SPMD code: kept. The binary32 `p2` is 15–45% faster than the binary64 `p1`, which is now a work version.
 
 ## Correct rounding
 
@@ -265,7 +296,9 @@ On an Intel Xeon at 2.1 GHz (a virtual machine, GCC, `|x| ≤ π/2`, time-stamp 
 
 Their strict axioms `Mathri.TMD.{sin,cos,tan}pif_in_tmd` ([`Mathri/Pi/F32/IN/TMD.lean`](../Mathri/Pi/F32/IN/TMD.lean), `tools/tmd_pif.c FN in`) say that no binary32 lies within the kernel's bound `pifB` of `f(a)`, for `0 < a < 2^24` off those exact points (and `a ≥ 2^-14` for `cospi`), except at 4, 5 and 22 inputs, listed with their ends and taken as exceptions keyed by the word of `|x|`. There `|f(a)| ≥ 2^-148` and the bound is at most `|f(a)|/2` (`pifB_half`), so the kernel's value never rounds to zero: unlike `sinf`, the axioms need no margin of 2<sup>-150</sup>, which `sinpi` and `tanpi` could not afford, since their values reach the subnormals.
 
-That program runs in round-to-nearest-even. In the other modes `mathri_{sin,cos,tan}pif_in` run the CellPoly programs of `mathri_{sin,cos,tan}pif_cr` ([CellPoly](#cellpoly)) with ends in place of each rounding, so they keep the interval promise in every mode with no rounding-mode guard (theorems `Mathri.Pi.F32.IN.AnyInst.{sin,cos,tan}Spec`, listed in `Mathri.Registry.anyModesIn`; the mode is tested once, `Mathri.F32.dualInFn`). The ends of a binary64 `v` strictly inside a cell of the 25-bit grid come from one comparison and two selects (`Mathri.F32.tail2IR`); an exact result (`0`, `±1`, `±∞`, and `±1` at the odd multiples of `1/4` for `tanpi`, where `rs = rc`) gives both ends. The `cell` axioms place the kernel's value strictly inside the cell of `f(x)`, except at the hard inputs of `sinpi` and `cospi`, where it may sit on a cell boundary in a directed mode: these are exceptions of the interval programs, with their binary64 in round-to-nearest-even, which lies strictly inside the cell (`Mathri.Pi.PCExcIn`, [`Mathri/Pi/F32/IN/CellRound.lean`](../Mathri/Pi/F32/IN/CellRound.lean)). The proofs are in `Mathri/Pi/F32/IN/Cell*.lean`.
+That program is the slow path in round-to-nearest-even. First, for `|x| < 2^24` (and `|x| ≥ 2^-14` for `cospi`), the main path of the table-free binary64 [`sinpi_p3`, `cospi_p3` or `tanpi_p2`](pi.md#pn), with FMA or without, gives `y` within 2<sup>-49</sup> relative of `f(x)`, and the ends are `y ∓ w`, rounded, `w` a little less than half a binary32 unit, where they are neighbours (`Mathri.Pi.wideInFn_spec`, [`Wide.lean`](../Mathri/Pi/F32/Wide.lean); [`WideInst.lean`](../Mathri/Pi/F32/IN/WideInst.lean)). That fails on about one input in 2<sup>23</sup>, and at the zeros and the poles. The range of `x` is tested first, and out of it the ends come from selects on the word of `x` in the common program (`Mathri.Pi.wideOutIR`, `wideOut_spec`): the zero of its sign, or for `cospi` 1 and, for `x ≠ 0` below 2<sup>-14</sup>, `1⁻`. In the slow path each kind of argument was a branch, taken in the SPMD versions when any lane has it, which nothing predicts on mixed arguments. The SPMD versions run the slow path once for all lanes.
+
+In the other modes `mathri_{sin,cos,tan}pif_in` run the CellPoly programs of `mathri_{sin,cos,tan}pif_cr` ([CellPoly](#cellpoly)) with ends in place of each rounding, so they keep the interval promise in every mode with no rounding-mode guard (theorems `Mathri.Pi.F32.IN.WideInst.{sin,cos,tan}Spec` and `…SpecNoFma`, listed in `Mathri.Registry.anyModesIn`; the mode is tested once, `Mathri.F32.dualInFn`). The ends of a binary64 `v` strictly inside a cell of the 25-bit grid come from one comparison and two selects (`Mathri.F32.tail2IR`); an exact result (`0`, `±1`, `±∞`, and `±1` at the odd multiples of `1/4` for `tanpi`, where `rs = rc`) gives both ends. The `cell` axioms place the kernel's value strictly inside the cell of `f(x)`, except at the hard inputs of `sinpi` and `cospi`, where it may sit on a cell boundary in a directed mode: these are exceptions of the interval programs, with their binary64 in round-to-nearest-even, which lies strictly inside the cell (`Mathri.Pi.PCExcIn`, [`Mathri/Pi/F32/IN/CellRound.lean`](../Mathri/Pi/F32/IN/CellRound.lean)). The proofs are in `Mathri/Pi/F32/IN/Cell*.lean`.
 
 ## Directed rounding modes
 

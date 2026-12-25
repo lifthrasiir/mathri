@@ -130,15 +130,18 @@ abbrev Tiny64Ctx (Γ : List Ty) : List Ty := .u64 :: .u64 :: .f64 :: .f64 :: Γ
 /-- The tiny branch of `p0`: `RN(a/b)`, with underflow (`Flag`) when it is subnormal, where the
 quotient may be exact but `atan2` is not. -/
 def a2DivIR {Γ : List Ty} : Exp (Tiny64Ctx Γ) .f64 :=
-  .let_ (.div64 (v# 3) (v# 2)) (.flag .underflow (v# 0) (v# 0))
+  .let_ "q" (.note (.rem "Tiny ratio: atan(a/b) rounds to about a/b.") (.div64 (v# 3) (v# 2)))
+    (.flag .underflow (v# 0) (v# 0))
 
 /-- The faithful tail. -/
 def a2TailP0IR (fm : Bool) (W : A64Words) {Γ : List Ty} : Exp (Tail64Ctx Γ) .f64 :=
   -- [ql, qh, A, B, xpos, inv, …]
-  .unpack (a64DivSIR fm (v# 0) (.f64 wZero64) (v# 1))
+  .unpack (names := ["qh", "ql"]) (a64DivSIR fm (v# 0) (.f64 wZero64) (v# 1))
   -- [L, H, ql, qh, A, B, xpos, inv, …]
-  (.unpack (a64KerIR W (v# 1) (v# 0))
-  (.ite (v# 6)
+  (.unpack (names := ["H", "L"]) (a64KerIR W (v# 1) (v# 0))
+  (.note
+    (.rem "atan(A/B) = H + L; return it, pi/2 -+ it or pi - it by the signs of x and |y| - |x|.") <|
+  .ite (v# 6)
     (.ite (v# 7) (a64CombSubIR wPI2h wPI2l (a64PairIR (v# 1) (v# 0)))
       (a64SumIR (a64PairIR (v# 1) (v# 0))))
     (.ite (v# 7) (a64CombAddIR wPI2h wPI2l (a64PairIR (v# 1) (v# 0)))
@@ -155,42 +158,48 @@ def a2GenIR (tn : ∀ {Γ' : List Ty}, Exp (Tiny64Ctx Γ') .f64)
     (tl : ∀ {Γ' : List Ty}, Exp (Tail64Ctx Γ') .f64) {Γ : List Ty} :
     Exp (.u64 :: .u64 :: .u64 :: Γ) .f64 :=
   -- [inv, ux, ax, ay]
-  .let_ (.ult (v# 1) (v# 2))
+  .note (.rem "General case: order |x|, |y| so that mn <= mx; inv: |y| > |x|.") <|
+  .let_ "inv" (.ult (v# 1) (v# 2))
   -- [mn, inv, ux, ax, ay]
-  (.let_ (.ite (v# 0) (v# 2) (v# 3))
+  (.let_ "mn" (.ite (v# 0) (v# 2) (v# 3))
   -- [mx, mn, inv, ux, ax, ay]
-  (.let_ (.ite (v# 1) (v# 4) (v# 3))
+  (.let_ "mx" (.ite (v# 1) (v# 4) (v# 3))
   -- [xpos, mx, mn, inv, ux, ax, ay]
-  (.let_ (.ult (v# 3) (.word 0x8000000000000000#64))
+  (.let_ "xpos" (.ult (v# 3) (.word 0x8000000000000000#64))
   -- [sc, xpos, mx, mn, inv, …]
-  (.let_ (.ult (v# 1) (.word (BitVec.ofNat 64 wScT)))
+  (.note (.rem "Scale both by 2^968 (exact) when b is tiny, so that they become normal.") <|
+  .let_ "sc" (.ult (v# 1) (.word (BitVec.ofNat 64 wScT)))
   -- [a, sc, xpos, mx, mn, inv, …]
-  (.let_ (.ite (v# 0) (.mul64 (.ofBits64 (v# 3)) (.f64 wSc)) (.ofBits64 (v# 3)))
+  (.let_ "a" (.ite (v# 0) (.mul64 (.ofBits64 (v# 3)) (.f64 wSc)) (.ofBits64 (v# 3)))
   -- [b, a, sc, xpos, mx, mn, inv, …]
-  (.let_ (.ite (v# 1) (.mul64 (.ofBits64 (v# 3)) (.f64 wSc)) (.ofBits64 (v# 3)))
+  (.let_ "b" (.ite (v# 1) (.mul64 (.ofBits64 (v# 3)) (.f64 wSc)) (.ofBits64 (v# 3)))
   -- [aw, b, a, sc, xpos, mx, mn, inv, …]
-  (.let_ (.bits64 (v# 1))
+  (.note
+    (.rem "\nUnless a/b <= about 2^-55, give A, B with B in [1/2, 1) and A/B = a/b to the tail.") <|
+  .let_ "aw" (.bits64 (v# 1))
   -- [bw, aw, b, a, sc, xpos, mx, mn, inv, …]
-  (.let_ (.bits64 (v# 1))
+  (.let_ "bw" (.bits64 (v# 1))
   (.ite (.ult (.isub (v# 0) (v# 1)) (.word (BitVec.ofNat 64 wTiny)))
     -- [x, bw, …], [|y|, x, bw, …], [inv, |y|, x, …], [xpos, inv, |y|, x, …],
     -- [B, xpos, inv, …], [A, B, xpos, inv, …]
-    (.let_ (.ofBits64 (v# 9)) (.let_ (.ofBits64 (v# 12)) (.let_ (v# 10) (.let_ (v# 8)
-      (.let_ (a2NormIR (v# 4) (v# 4)) (.let_ (a2NormIR (v# 6) (v# 5)) tl))))))
-    (.ite (v# 5) (.ite (v# 8) (.f64 wPI2h) tn)
+    (.let_ "x" (.ofBits64 (v# 9)) (.let_ "ay" (.ofBits64 (v# 12)) (.let_ "" (v# 10) (.let_ "" (v# 8)
+      (.let_ "B" (a2NormIR (v# 4) (v# 4)) (.let_ "A" (a2NormIR (v# 6) (v# 5)) tl))))))
+    (.note (.rem "a/b tiny: the tiny branch for x > 0 and |y| <= |x|, else RN(pi/2) or RN(pi).") <|
+    .ite (v# 5) (.ite (v# 8) (.f64 wPI2h) tn)
       (.ite (v# 8) (.f64 wPI2h) (.f64 wPIh))))))))))))
 
 /-- The magnitude, in a context `[ax, ay, ux, …]`, around the general case `gen` (in a context
 `[ux, ax, ay, …]`). -/
 def a2MagIR {Γ : List Ty} (gen : ∀ {Γ' : List Ty}, Exp (.u64 :: .u64 :: .u64 :: Γ') .f64) :
     Exp (.u64 :: .u64 :: .u64 :: Γ) .f64 :=
+  .note (.rem "Infinities and zeros give exact multiples of pi/4; else the general case.") <|
   .ite (.ult (v# 1) (.word 0x7ff0000000000000#64))
     (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
       (.ite (.ult (v# 1) (.word 1#64))
         (.ite (.ult (v# 2) (.word 0x8000000000000000#64)) (.f64 wZero64) (.f64 wPIh))
         (.ite (.ult (v# 0) (.word 1#64)) (.f64 wPI2h)
           -- [ay, ax, ay, ux], [ax, ay, ax, ay, ux], [ux, ax, ay, …]
-          (.let_ (v# 1) (.let_ (v# 1) (.let_ (v# 4) gen)))))
+          (.let_ "" (v# 1) (.let_ "" (v# 1) (.let_ "" (v# 4) gen)))))
       (.ite (.ult (v# 2) (.word 0x8000000000000000#64)) (.f64 wZero64) (.f64 wPIh)))
     (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64)) (.f64 wPI2h)
       (.ite (.ult (v# 2) (.word 0x8000000000000000#64)) (.f64 wPI4h) (.f64 wPI34h)))
@@ -199,10 +208,11 @@ def a2MagIR {Γ : List Ty} (gen : ∀ {Γ' : List Ty}, Exp (.u64 :: .u64 :: .u64
 def atan2IR (gen : ∀ {Γ' : List Ty}, Exp (.u64 :: .u64 :: .u64 :: Γ') .f64) :
     Exp [.f64, .f64] .f64 :=
   -- [uy, x, y], [ux, uy, x, y], [ay, ux, uy, x, y], [ax, ay, ux, uy, x, y]
-  .let_ (.bits64 (v# 1))
-  (.let_ (.bits64 (v# 1))
-  (.let_ (.and (v# 1) (.word 0x7fffffffffffffff#64))
-  (.let_ (.and (v# 1) (.word 0x7fffffffffffffff#64))
+  .note (.rem "Words of y and x; the magnitude gets the sign of y; NaN in gives NaN.") <|
+  .let_ "uy" (.bits64 (v# 1))
+  (.let_ "ux" (.bits64 (v# 1))
+  (.let_ "ay" (.and (v# 1) (.word 0x7fffffffffffffff#64))
+  (.let_ "ax" (.and (v# 1) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (v# 1) (.word 0x7ff0000000000001#64))
     (.ite (.ult (v# 0) (.word 0x7ff0000000000001#64))
       (.ofBits64 (.or (.and (.bits64 (a2MagIR gen)) (.word 0x7fffffffffffffff#64))

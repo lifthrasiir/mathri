@@ -26,8 +26,8 @@ set_option exponentiation.threshold 2000
 def hornerTFIR {Γ : List Ty} (r : Exp Γ .f64) (i : Exp Γ .u32) :
     List (List (BitVec 64)) → Exp Γ .f64
   | [] => .f64 0
-  | [T] => .ofBits64 (.table T i)
-  | T :: T' :: Ts => .fma64 r (hornerTFIR r i (T' :: Ts)) (.ofBits64 (.table T i))
+  | [T] => .ofBits64 (.table "" T i)
+  | T :: T' :: Ts => .fma64 r (hornerTFIR r i (T' :: Ts)) (.ofBits64 (.table "" T i))
 
 theorem hornerTFIR_evalM (m : Mode) (pool : Nat → Binary32) {Γ : List Ty} (r : Exp Γ .f64)
     (i : Exp Γ .u32) (ρ : Env Γ) : ∀ Ts : List (List (BitVec 64)),

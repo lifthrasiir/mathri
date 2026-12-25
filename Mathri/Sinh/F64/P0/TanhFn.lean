@@ -63,11 +63,13 @@ variable {Γ : List Ty}
 /-- The polynomial path on `a` on top of the context. -/
 def thPolyEIR : Exp (.f64 :: Γ) .f64 :=
   -- [z, a, …]
-  .let_ (.mul64 (v# 0) (v# 0))
+  .note (.rem "a < 1/8: tanh a = a + a*z*h, z = a*a, with the Taylor terms C3 ... C15 in h") <|
+  .note (.rem "evaluated by Estrin's scheme, which is shallower than Horner's.") <|
+  .let_ "z" (.mul64 (v# 0) (v# 0))
   -- [az, z, a, …]
-  (.let_ (.mul64 (v# 1) (v# 0))
+  (.let_ "az" (.mul64 (v# 1) (v# 0))
   -- [z2, az, z, a, …]
-  (.let_ (.mul64 (v# 1) (v# 1))
+  (.let_ "z2" (.mul64 (v# 1) (v# 1))
   (.fma64 (v# 1)
     (.fma64 (.mul64 (v# 0) (v# 0))
       (.fma64 (v# 0) (.f64 wTC15) (.fma64 (v# 2) (.f64 wTC13) (.f64 wTC11)))
@@ -77,31 +79,40 @@ def thPolyEIR : Exp (.f64 :: Γ) .f64 :=
 /-- The exp path on `a` on top of the context. -/
 def thExp1IR (E : E64eWords) : Exp (.f64 :: Γ) .f64 :=
   -- [m, a, …]
-  .let_ (.neg64 (.add64 (v# 0) (v# 0)))
+  .note (.rem "tanh a = (1/2 - A)/(1/2 + A) with A = e^(-2a)/2. The exp kernel at m = -2a") <|
+  .note (.rem "(exact) gives (th, fl, sb): th + fl the mantissa of e^m, sb holding its") <|
+  .note (.rem "exponent.") <|
+  .let_ "m" (.neg64 (.add64 (v# 0) (v# 0)))
   -- [sb, fl, th, m, a, …]
-  (.unpack (efKer64FIR E)
+  (.unpack (names := ["th", "fl", "sb"]) (efKer64FIR E)
   -- [q, sb, fl, th, …]
-  (.let_ (scaleIR (.f64 wHalf64) (v# 0))
+  (.note (.rem "\nq = half the power of two, so P = th*q is exact and P + F ~ A.") <|
+   .let_ "q" (scaleIR (.f64 wHalf64) (v# 0))
   -- [P, q, sb, fl, th, …]
-  (.let_ (.mul64 (v# 3) (v# 0))
+  (.let_ "P" (.mul64 (v# 3) (v# 0))
   -- [F, P, …]
-  (.let_ (.mul64 (v# 3) (v# 1))
+  (.let_ "F" (.mul64 (v# 3) (v# 1))
   -- [Ph, F, P, …]
-  (.let_ (.add64 (v# 1) (v# 0))
+  (.note (.rem "Renormalize to Ph + Pl ~ A (Fast2Sum, exact).") <|
+   .let_ "Ph" (.add64 (v# 1) (v# 0))
   -- [Pl, Ph, F, P, …]
-  (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (v# 2)))
+  (.let_ "Pl" (.sub64 (v# 1) (.sub64 (v# 0) (v# 2)))
   -- [nh, Pl, Ph, …]
-  (.let_ (.sub64 (.f64 wHalf64) (v# 1))
+  (.note (.rem "\nNumerator 1/2 - A = nh + nl and denominator 1/2 + A = dh + dl, both kept as") <|
+   .note (.rem "unevaluated sums.") <|
+   .let_ "nh" (.sub64 (.f64 wHalf64) (v# 1))
   -- [dh, nh, Pl, Ph, …]
-  (.let_ (.add64 (.f64 wHalf64) (v# 2))
+  (.let_ "dh" (.add64 (.f64 wHalf64) (v# 2))
   -- [nl, dh, nh, Pl, Ph, …]
-  (.let_ (.sub64 (.sub64 (.sub64 (.f64 wHalf64) (v# 1)) (v# 3)) (v# 2))
+  (.let_ "nl" (.sub64 (.sub64 (.sub64 (.f64 wHalf64) (v# 1)) (v# 3)) (v# 2))
   -- [dl, nl, dh, nh, Pl, Ph, …]
-  (.let_ (.add64 (.sub64 (v# 4) (.sub64 (v# 1) (.f64 wHalf64))) (v# 3))
+  (.let_ "dl" (.add64 (.sub64 (v# 4) (.sub64 (v# 1) (.f64 wHalf64))) (v# 3))
   -- [inv, dl, nl, dh, nh, …]
-  (.let_ (.div64 (.f64 wOne64) (v# 2))
+  (.note (.rem "\nQuotient with one division: q0 = nh*(1/dh), corrected by the remainder of nh") <|
+   .note (.rem "+ nl over dh + dl.") <|
+   .let_ "inv" (.div64 (.f64 wOne64) (v# 2))
   -- [q0, inv, dl, nl, dh, nh, …]
-  (.let_ (.mul64 (v# 4) (v# 0))
+  (.let_ "q0" (.mul64 (v# 4) (v# 0))
   (.fma64 (.add64 (.fma64 (.neg64 (v# 0)) (v# 4) (v# 5)) (.fma64 (.neg64 (v# 0)) (v# 2) (v# 3)))
     (v# 1) (v# 0))))))))))))))
 

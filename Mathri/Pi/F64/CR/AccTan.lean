@@ -126,9 +126,11 @@ theorem tanKers_pp (e m : ℕ) : tanKers ppBn e m = (ppAcc false e m, ppAcc true
 
 /-- The accurate path of `tanpi`, from the word `xb` of `x`. -/
 def gAccTP (xb : ℕ) : Gen ℕ := do
-  let c ← Gen.emit (.const 0x7fffffffffffffff)
-  let ax ← Gen.emit (.and xb c)
-  let sx ← Gen.emit (.shr xb 63)
+  let c ⇐ Gen.noted
+    "Accurate path of tanpi: reduce |x| exactly, take the sine and the cosine and divide."
+    (Gen.emit (.const 0x7fffffffffffffff))
+  let ax ⇐ Gen.emit (.and xb c)
+  let sx ⇐ Gen.emit (.shr xb 63)
   gTanQ ppBn ax sx
 
 /-- **The accurate path of `tanpi` as a word program**: from the word `X` with exponent field `E` in
@@ -156,7 +158,7 @@ private theorem gAccTP_spec (ρ₀ : Env Γ₀) {xb : ℕ} {X : BitVec 64}
 
 /-- The accurate path of `tanpi` on the input word `inp 0`. -/
 def gAccTPX : Gen ℕ := do
-  let x ← Gen.emit (.inp 0)
+  let x ⇐ Gen.emit (.inp 0)
   gAccTP x
 
 /-- The accurate path of `tanpi` as MathriIR, on the word on top of the context. -/

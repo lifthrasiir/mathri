@@ -54,17 +54,22 @@ theorem nfCRFastC_spec {ker : BitVec 32 → Binary64 → Binary64 → Binary64} 
 on top, the word of `x`. -/
 def nfCRIRG (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64)
     (acc : Exp [.u64, .f64, .u64, .u64, .f64] .f64) : Exp [.f64] .f64 :=
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word (0x7fffffffffffffff#64)))
+  .let_ "ux" (.bits64 (v# 0))
+  (.note (.rem "ax: the bits of |x|.") <| .let_ "ax" (.and (v# 0) (.word (0x7fffffffffffffff#64)))
     (.ite (.ult (v# 0) (.word (0x7ff0000000000000#64)))
       (.ite (.ult (v# 0) (.word (0x3e50000000000000#64)))
-        (.flag .underflow (v# 2) (v# 2))
-        (.let_ (.ite (.ult (v# 0) (.word (0x4050000000000000#64))) (nfCWIR kerIR) (nfPHIR kerIR))
+        (.note (.rem "|x| < 2^-26: sin x rounds to x.")
+          (.flag .underflow (v# 2) (v# 2)))
+        (.note (.rem "\nFast path: Cody-Waite reduction below |x| = 64, else Payne-Hanek, then \
+            the kernel with its rounding test; NaN when the test fails.") <|
+          .let_ "y" (.ite (.ult (v# 0) (.word (0x4050000000000000#64))) (nfCWIR kerIR) (nfPHIR kerIR))
           (.ite (.ult (.and (.bits64 (v# 0)) (.word (0x7fffffffffffffff#64)))
               (.word (0x7ff0000000000000#64)))
             (v# 0)
-            (.let_ (v# 2) acc))))
-      (.flag .invalid (v# 2) (.ofBits64 (.word (0x7ff8000000000000#64))))))
+            (.note (.rem "The test failed: the accurate path, in integer arithmetic.")
+              (.let_ "" (v# 2) acc)))))
+      (.note (.rem "\nInfinity or NaN: the result is NaN.")
+        (.flag .invalid (v# 2) (.ofBits64 (.word (0x7ff8000000000000#64)))))))
 
 /-- The function of a kernel program and an accurate path. -/
 def nfCRFnG (name : String) (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64)

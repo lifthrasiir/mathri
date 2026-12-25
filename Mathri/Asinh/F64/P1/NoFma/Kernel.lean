@@ -62,52 +62,66 @@ theorem lnP1N_eq (P : LQ64Words) (th tl off : Binary64) :
 /-- The kernel, on `[th, tl, off, …]`. -/
 def lnP1NIR (P : LQ64Words) {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: Γ) .f64 :=
   -- ix: [th, tl, off, …]
-  .let_ (.bits64 (v# 0))
+  .note (.rem "log(th + tl) + (1024 - off)*log 2 without FMA, for th >= 1 and a small tl.
+      th = 2^k * z from the bits of th: kk = k + 1024, sc = 2^-k, j = low bits of iw selects
+      the table entry.") <|
+  .let_ "ix" (.bits64 (v# 0))
   -- u: [ix, th, tl, off, …]
-  (.let_ (.iadd (v# 0) (.word wAdd))
+  (.let_ "u" (.iadd (v# 0) (.word wAdd))
   -- kk: [u, ix, th, tl, off, …]
-  (.let_ (.shr (v# 0) 52)
+  (.let_ "kk" (.shr (v# 0) 52)
   -- iw: [kk, u, ix, th, tl, off, …]
-  (.let_ (.shr (v# 1) 45)
+  (.let_ "iw" (.shr (v# 1) 45)
   -- z: [iw, kk, u, ix, th, tl, off, …]
-  (.let_ (.ofBits64 (.iadd (.isub (v# 3) (.shl (v# 1) 52)) (.word 0x4000000000000000#64)))
+  (.let_ "z" (.ofBits64 (.iadd (.isub (v# 3) (.shl (v# 1) 52)) (.word 0x4000000000000000#64)))
   -- sc: [z, iw, kk, u, ix, th, tl, off, …]
-  (.let_ (.ofBits64 (.shl (.isub (.word 2047#64) (v# 2)) 52))
+  (.let_ "sc" (.ofBits64 (.shl (.isub (.word 2047#64) (v# 2)) 52))
   -- r: [sc, z, iw, kk, u, ix, th, tl, off, …]
-  (.let_ (l64TabIR P.R (v# 2))
+  (.note (.rem "\nR = R[j] is about 1/z, so w = z*R - 1 is small.") <|
+   .let_ "r" (l64TabIR P.R (v# 2))
   -- zh: [r, sc, z, iw, kk, u, ix, th, tl, off, …]
-  (.let_ (hiIR (v# 2) 27)
+  (.note (.rem "w with z and R split in two halves (Dekker): the product of the high halves is
+      exact.") <|
+   .let_ "zh" (hiIR (v# 2) 27)
   -- w: [zh, r, sc, z, iw, kk, u, ix, th, tl, off, …]
-  (.let_ (.add64 (.sub64 (.mul64 (v# 0) (hiIR (v# 1) 26)) (.f64 wOne64))
+  (.let_ "w" (.add64 (.sub64 (.mul64 (v# 0) (hiIR (v# 1) 26)) (.f64 wOne64))
       (.add64 (.mul64 (v# 0) (.sub64 (v# 1) (hiIR (v# 1) 26)))
         (.mul64 (.sub64 (v# 3) (v# 0)) (v# 1))))
   -- kf: [w, zh, r, sc, z, iw, kk, u, ix, th, tl, off, …]
-  (.let_ (.sub64 (.cvt64 (v# 6)) (v# 11))
+  (.note (.rem "\ns + lo = kf*log 2 - log R, with kf = kk - off; s is exact, lo holds the low
+      parts.") <|
+   .let_ "kf" (.sub64 (.cvt64 (v# 6)) (v# 11))
   -- s: [kf, w, zh, r, sc, z, iw, kk, u, ix, th, tl, off, …]
-  (.let_ (.add64 (.mul64 (v# 0) (.f64 P.wCH)) (l64TabIR P.Lh (v# 6)))
+  (.let_ "s" (.add64 (.mul64 (v# 0) (.f64 P.wCH)) (l64TabIR P.Lh (v# 6)))
   -- lo: [s, kf, w, zh, r, sc, z, iw, kk, u, ix, th, tl, off, …]
-  (.let_ (.add64 (.mul64 (v# 1) (.f64 P.wCL)) (l64TabIR P.Ll (v# 7)))
+  (.let_ "lo" (.add64 (.mul64 (v# 1) (.f64 P.wCL)) (l64TabIR P.Ll (v# 7)))
   -- d: [lo, s, kf, w, zh, r, sc, z, iw, kk, u, ix, th, tl, off, …]
-  (.let_ (.mul64 (.mul64 (v# 13) (v# 6)) (v# 5))
+  (.note (.rem "The effect of tl: d = tl * 2^-k * R is what it adds to w, and e = d*(1 - w +
+      w^2) is about d/(1 + w), its effect on the logarithm.") <|
+   .let_ "d" (.mul64 (.mul64 (v# 13) (v# 6)) (v# 5))
   -- e: [d, lo, s, kf, w, …]
-  (.let_ (.add64 (.mul64 (v# 0) (.sub64 (.mul64 (v# 4) (v# 4)) (v# 4))) (v# 0))
+  (.let_ "e" (.add64 (.mul64 (v# 0) (.sub64 (.mul64 (v# 4) (v# 4)) (v# 4))) (v# 0))
   -- lo2: [e, d, lo, s, kf, w, …]
-  (.let_ (.add64 (v# 2) (v# 0))
+  (.let_ "lo2" (.add64 (v# 2) (v# 0))
   -- w2: [lo2, e, d, lo, s, kf, w, …]
-  (.let_ (.mul64 (v# 6) (v# 6))
+  (.note (.rem "\nlog(1 + w) = w*c0 + w^2 * q, where q = c1 + c2*w + ... + c7*w^6 by Estrin's
+      scheme.") <|
+   .let_ "w2" (.mul64 (v# 6) (v# 6))
   -- w4: [w2, lo2, e, d, lo, s, kf, w, …]
-  (.let_ (.mul64 (v# 0) (v# 0))
+  (.let_ "w4" (.mul64 (v# 0) (v# 0))
   -- q: [w4, w2, lo2, e, d, lo, s, kf, w, …]
-  (.let_ (.add64
+  (.let_ "q" (.add64
       (.mul64 (v# 0) (.add64 (.mul64 (v# 1) (.f64 P.c7))
         (.add64 (.mul64 (v# 8) (.f64 P.c6)) (.f64 P.c5))))
       (.add64 (.mul64 (v# 1)
           (.add64 (.mul64 (v# 8) (.f64 P.c4)) (.f64 P.c3)))
         (.add64 (.mul64 (v# 8) (.f64 P.c2)) (.f64 P.c1))))
   -- ch: [q, w4, w2, lo2, e, d, lo, s, kf, w, …]
-  (.let_ (hiIR (.f64 P.c0) 27)
+  (.note (.rem "w*c0 as the exact product of the high halves ch and hi(w), plus the error terms;
+      the result is s + (that + w^2*q + lo2).") <|
+   .let_ "ch" (hiIR (.f64 P.c0) 27)
   -- t: [ch, q, w4, w2, lo2, e, d, lo, s, kf, w, …]
-  (.let_ (.add64 (.mul64 (v# 0) (hiIR (v# 10) 26))
+  (.let_ "t" (.add64 (.mul64 (v# 0) (hiIR (v# 10) 26))
     (.add64 (.add64
         (.mul64 (v# 0) (.sub64 (v# 10) (hiIR (v# 10) 26)))
         (.mul64 (.sub64 (.f64 P.c0) (v# 0)) (v# 10)))

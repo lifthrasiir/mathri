@@ -3,30 +3,33 @@
 #define MATHRI_INLINE_GAM64_TG_TINY_H
 #include "../internal.h"
 
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED uint64_t mathri_gam64_tg_tiny(double p0) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED uint64_t mathri_gam64_tg_tiny(double x) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[1] MATHRI_POOL_ALIGN(1 * sizeof(double)) = {0x1p52};
   const double *k_f64 = k_f64_tab;
   MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
-  const uint64_t v0 = mathri_bits64(mathri_fabs(p0));
-  uint64_t v5;
-  if ((v0 >> 52) == 0) {
-    v5 = mathri_bits64(mathri_fabs(p0) * kd0);
+  // Cell of |Gamma(x)| ~ 1/|x| for tiny |x|: a = bits of |x|, normalized if subnormal (u),
+  // j = the biased exponent of the result, f = the significand field of u.
+  const uint64_t a = mathri_abits64(x);
+  uint64_t u;
+  if ((a >> 52) == 0) {
+    u = mathri_bits64(mathri_fabs(x) * kd0);
   } else {
-    v5 = v0;
+    u = a;
   }
-  const uint64_t v1 = v5;
-  const uint64_t v2 = mathri_sel64_eq64(v0 >> 52, 0, 2096, 2044) - (v1 >> 52);
-  const uint64_t v3 = mathri_low64(v1, 52);
-  if (v3 == 0) {
-    return mathri_sel64_lt64(2045, v2, UINT64_C(0xffe0000000000000), ((v2 + 2) << 53) - ((mathri_bits64(p0) >> 63) ^ 1));
+  const uint64_t j = mathri_sel64_eq64(a >> 52, 0, 2096, 2044) - (u >> 52);
+  const uint64_t f = mathri_low64(u, 52);
+  // f = 0: x is a power of 2; else k comes from the reciprocal of the significand. j > 2045
+  // overflows.
+  if (f == 0) {
+    return mathri_sel64_lt64(2045, j, UINT64_C(0xffe0000000000000), ((j + 2) << 53) - ((mathri_bits64(x) >> 63) ^ 1));
   } else {
-    if (2045 < v2) {
+    if (2045 < j) {
       return UINT64_C(0xffe0000000000000);
     } else {
-      const uint64_t v4 = mathri_bits64(0x1p0 / mathri_double(v3 | UINT64_C(0x3ff0000000000000))) - UINT64_C(0x3fd0000000000000);
-      return (v2 << 53) + (v4 + v4 - ((0 - v4 * (v3 | UINT64_C(0x10000000000000))) >> 63));
+      const uint64_t k = mathri_bits64(0x1p0 / mathri_double(f | UINT64_C(0x3ff0000000000000))) - UINT64_C(0x3fd0000000000000);
+      return (j << 53) + (k + k - ((0 - k * (f | UINT64_C(0x10000000000000))) >> 63));
     }
   }
 }

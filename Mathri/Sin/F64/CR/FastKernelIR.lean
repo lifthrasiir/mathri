@@ -18,36 +18,45 @@ open Mathri.IR Mathri.F64 FloatLib.Floats
 /-- The kernel before its test, `(h, l)` (`c64FKP`). In the context `[rl, rh, i, …]`. -/
 def c64FKPIR (ws : List (BitVec 64)) {Γ : List Ty} :
     Exp (.f64 :: .f64 :: .u32 :: Γ) (.tup [.f64, .f64]) :=
-  .let_ (.shl (v# 2) 2)
-  (.let_ (.ofBits64 (.table ws (v# 0)))
-  (.let_ (.ofBits64 (.table ws (.iadd (v# 1) (.word (1#32)))))
-  (.let_ (.ofBits64 (.table ws (.iadd (v# 2) (.word (2#32)))))
-  (.let_ (.ofBits64 (.table ws (.iadd (v# 3) (.word (3#32)))))
-  (.let_ (.mul64 (v# 6) (v# 6))
-  (.let_ (.fma64 (v# 7) (v# 7) (.neg64 (v# 0)))
-  (.let_ (.mul64 (v# 3) (v# 8))
-  (.let_ (.fma64 (v# 4) (v# 9) (.neg64 (v# 0)))
-  (.let_ (.add64 (v# 7) (v# 1))
-  (.let_ (.add64 (.sub64 (v# 8) (v# 0)) (v# 2))
-  (.let_ (.mul64 (.f64 wNH) (v# 9))
-  (.let_ (.mul64 (v# 0) (v# 6))
-  (.let_ (.fma64 (v# 1) (v# 7) (.neg64 (v# 0)))
-  (.let_ (.mul64 (v# 15) (v# 8))
-  (.let_ (.fma64 (v# 16) (v# 9) (.neg64 (v# 0)))
-  (.let_ (.mul64 (v# 1) (.f64 wS1))
-  (.let_ (.fma64 (v# 2) (.f64 wS1) (.neg64 (v# 0)))
-  (.let_ (.mul64 (v# 14) (v# 1))
-  (.let_ (.fma64 (v# 15) (v# 2) (.neg64 (v# 0)))
-  (.let_ (.add64 (v# 10) (v# 7))
-  (.let_ (.add64 (.sub64 (v# 11) (v# 0)) (v# 8))
-  (.let_ (.add64 (v# 1) (v# 3))
-  (.let_ (.add64 (.sub64 (v# 2) (v# 0)) (v# 4))
-  (.let_ (.mul64 (.mul64 (v# 18) (v# 18)) (.fma64 (v# 18) (.fma64 (v# 18) (.f64 wC4) (.f64 wC3)) (.f64 wC2)))
-  (.let_ (.mul64 (v# 10) (.mul64 (v# 19) (.fma64 (v# 19) (.fma64 (v# 19) (.f64 wS4) (.f64 wS3)) (.f64 wS2))))
-  (.let_ (.fma64 (v# 24) (v# 1) (.fma64 (v# 14) (v# 19) (.fma64 (.neg64 (v# 24)) (.mul64 (v# 27) (v# 26)) (.fma64 (.mul64 (.f64 wNH) (v# 23)) (v# 20) (v# 12)))))
-  (.let_ (.fma64 (v# 23) (.add64 (.add64 (v# 1) (.fma64 (.add64 (v# 11) (.mul64 (v# 28) (v# 20))) (.f64 wS1) (.fma64 (v# 12) (.f64 wS1l) (v# 9)))) (.mul64 (.mul64 (.f64 wNH) (v# 21)) (v# 27))) (.fma64 (v# 22) (v# 10) (v# 7)))
-  (.let_ (.add64 (.add64 (.add64 (v# 25) (v# 17)) (.fma64 (v# 23) (v# 29) (v# 19))) (.mul64 (v# 24) (v# 28)))
-  (.let_ (.add64 (.add64 (v# 7) (v# 5)) (.add64 (v# 0) (.add64 (v# 2) (v# 1))))
+  .note (.rem "S = sin(i*pi/128) and C = cos(i*pi/128), each as two words (sh + sl, ch + cl), from the table entry i mod 256 of four words.") <|
+  .let_ "idx" (.shl (v# 2) 2)
+  (.let_ "sh" (.ofBits64 (.table "" ws (v# 0)))
+  (.let_ "sl" (.ofBits64 (.table "" ws (.iadd (v# 1) (.word (1#32)))))
+  (.let_ "ch" (.ofBits64 (.table "" ws (.iadd (v# 2) (.word (2#32)))))
+  (.let_ "cl" (.ofBits64 (.table "" ws (.iadd (v# 3) (.word (3#32)))))
+  (.note (.rem "\nrh^2 = z + ze, exactly.") <|
+  .let_ "z" (.mul64 (v# 6) (v# 6))
+  (.let_ "ze" (.fma64 (v# 7) (v# 7) (.neg64 (v# 0)))
+  (.note (.rem "\nsin = S*cos(rh + rl) + C*sin(rh + rl). The leading terms as pairs without error: p + pe = ch*rh and s0 + se = sh + p.") <|
+  .let_ "p" (.mul64 (v# 3) (v# 8))
+  (.let_ "pe" (.fma64 (v# 4) (v# 9) (.neg64 (v# 0)))
+  (.let_ "s0" (.add64 (v# 7) (v# 1))
+  (.let_ "se" (.add64 (.sub64 (v# 8) (v# 0)) (v# 2))
+  (.note (.rem "w + we = -sh*rh^2/2 (without the tail ze of rh^2).") <|
+  .let_ "hs" (.mul64 (.f64 wNH) (v# 9))
+  (.let_ "w" (.mul64 (v# 0) (v# 6))
+  (.let_ "we" (.fma64 (v# 1) (v# 7) (.neg64 (v# 0)))
+  (.note (.rem "m + me = rh*z, n + ne = m*S1 (S1 = -1/6), v + ve = ch*n.") <|
+  .let_ "m" (.mul64 (v# 15) (v# 8))
+  (.let_ "me" (.fma64 (v# 16) (v# 9) (.neg64 (v# 0)))
+  (.let_ "n" (.mul64 (v# 1) (.f64 wS1))
+  (.let_ "ne" (.fma64 (v# 2) (.f64 wS1) (.neg64 (v# 0)))
+  (.let_ "v" (.mul64 (v# 14) (v# 1))
+  (.let_ "ve" (.fma64 (v# 15) (v# 2) (.neg64 (v# 0)))
+  (.note (.rem "\nSum the leading terms: s0 + w + v = h2 + l1 + l2.") <|
+  .let_ "h1" (.add64 (v# 10) (v# 7))
+  (.let_ "l1" (.add64 (.sub64 (v# 11) (v# 0)) (v# 8))
+  (.let_ "h2" (.add64 (v# 1) (v# 3))
+  (.let_ "l2" (.add64 (.sub64 (v# 2) (v# 0)) (v# 4))
+  (.note (.rem "\nHigher terms: pcs = cos(rh) - 1 + z/2 and pss = sin(rh) - rh - S1*rh^3.") <|
+  .let_ "pcs" (.mul64 (.mul64 (v# 18) (v# 18)) (.fma64 (v# 18) (.fma64 (v# 18) (.f64 wC4) (.f64 wC3)) (.f64 wC2)))
+  (.let_ "pss" (.mul64 (v# 10) (.mul64 (v# 19) (.fma64 (v# 19) (.fma64 (v# 19) (.f64 wS4) (.f64 wS3)) (.f64 wS2))))
+  (.note (.rem "The small terms of S*cos (tc), of C*sin (ts) and the rest (t0).") <|
+  .let_ "tc" (.fma64 (v# 24) (v# 1) (.fma64 (v# 14) (v# 19) (.fma64 (.neg64 (v# 24)) (.mul64 (v# 27) (v# 26)) (.fma64 (.mul64 (.f64 wNH) (v# 23)) (v# 20) (v# 12)))))
+  (.let_ "ts" (.fma64 (v# 23) (.add64 (.add64 (v# 1) (.fma64 (.add64 (v# 11) (.mul64 (v# 28) (v# 20))) (.f64 wS1) (.fma64 (v# 12) (.f64 wS1l) (v# 9)))) (.mul64 (.mul64 (.f64 wNH) (v# 21)) (v# 27))) (.fma64 (v# 22) (v# 10) (v# 7)))
+  (.let_ "t0" (.add64 (.add64 (.add64 (v# 25) (v# 17)) (.fma64 (v# 23) (v# 29) (v# 19))) (.mul64 (v# 24) (v# 28)))
+  (.note (.rem "sin = h2 + l: h2 the leading part, l the sum of all the small ones.") <|
+  .let_ "l" (.add64 (.add64 (v# 7) (v# 5)) (.add64 (v# 0) (.add64 (v# 2) (v# 1))))
     (.tcons (v# 7) (.tcons (v# 0) .tnil)))))))))))))))))))))))))))))))
 
 set_option maxRecDepth 100000 in
@@ -58,39 +67,49 @@ theorem c64FKPIR_eval (ws : List (BitVec 64)) {Γ : List Ty} (i : BitVec 32) (rh
 
 /-- The kernel with Ziv's test, NaN when the test fails. In the context `[rl, rh, i, …]`. -/
 def c64FKerIR (ws : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
-  .let_ (.shl (v# 2) 2)
-  (.let_ (.ofBits64 (.table ws (v# 0)))
-  (.let_ (.ofBits64 (.table ws (.iadd (v# 1) (.word (1#32)))))
-  (.let_ (.ofBits64 (.table ws (.iadd (v# 2) (.word (2#32)))))
-  (.let_ (.ofBits64 (.table ws (.iadd (v# 3) (.word (3#32)))))
-  (.let_ (.mul64 (v# 6) (v# 6))
-  (.let_ (.fma64 (v# 7) (v# 7) (.neg64 (v# 0)))
-  (.let_ (.mul64 (v# 3) (v# 8))
-  (.let_ (.fma64 (v# 4) (v# 9) (.neg64 (v# 0)))
-  (.let_ (.add64 (v# 7) (v# 1))
-  (.let_ (.add64 (.sub64 (v# 8) (v# 0)) (v# 2))
-  (.let_ (.mul64 (.f64 wNH) (v# 9))
-  (.let_ (.mul64 (v# 0) (v# 6))
-  (.let_ (.fma64 (v# 1) (v# 7) (.neg64 (v# 0)))
-  (.let_ (.mul64 (v# 15) (v# 8))
-  (.let_ (.fma64 (v# 16) (v# 9) (.neg64 (v# 0)))
-  (.let_ (.mul64 (v# 1) (.f64 wS1))
-  (.let_ (.fma64 (v# 2) (.f64 wS1) (.neg64 (v# 0)))
-  (.let_ (.mul64 (v# 14) (v# 1))
-  (.let_ (.fma64 (v# 15) (v# 2) (.neg64 (v# 0)))
-  (.let_ (.add64 (v# 10) (v# 7))
-  (.let_ (.add64 (.sub64 (v# 11) (v# 0)) (v# 8))
-  (.let_ (.add64 (v# 1) (v# 3))
-  (.let_ (.add64 (.sub64 (v# 2) (v# 0)) (v# 4))
-  (.let_ (.mul64 (.mul64 (v# 18) (v# 18)) (.fma64 (v# 18) (.fma64 (v# 18) (.f64 wC4) (.f64 wC3)) (.f64 wC2)))
-  (.let_ (.mul64 (v# 10) (.mul64 (v# 19) (.fma64 (v# 19) (.fma64 (v# 19) (.f64 wS4) (.f64 wS3)) (.f64 wS2))))
-  (.let_ (.fma64 (v# 24) (v# 1) (.fma64 (v# 14) (v# 19) (.fma64 (.neg64 (v# 24)) (.mul64 (v# 27) (v# 26)) (.fma64 (.mul64 (.f64 wNH) (v# 23)) (v# 20) (v# 12)))))
-  (.let_ (.fma64 (v# 23) (.add64 (.add64 (v# 1) (.fma64 (.add64 (v# 11) (.mul64 (v# 28) (v# 20))) (.f64 wS1) (.fma64 (v# 12) (.f64 wS1l) (v# 9)))) (.mul64 (.mul64 (.f64 wNH) (v# 21)) (v# 27))) (.fma64 (v# 22) (v# 10) (v# 7)))
-  (.let_ (.add64 (.add64 (.add64 (v# 25) (v# 17)) (.fma64 (v# 23) (v# 29) (v# 19))) (.mul64 (v# 24) (v# 28)))
-  (.let_ (.add64 (.add64 (v# 7) (v# 5)) (.add64 (v# 0) (.add64 (v# 2) (v# 1))))
-  (.let_ (.mul64 (v# 7) (.f64 wE69))
-  (.let_ (.add64 (v# 8) (.sub64 (v# 1) (v# 0)))
-  (.let_ (.add64 (v# 9) (.add64 (v# 2) (v# 1)))
+  .note (.rem "S = sin(i*pi/128) and C = cos(i*pi/128), each as two words (sh + sl, ch + cl), from the table entry i mod 256 of four words.") <|
+  .let_ "idx" (.shl (v# 2) 2)
+  (.let_ "sh" (.ofBits64 (.table "" ws (v# 0)))
+  (.let_ "sl" (.ofBits64 (.table "" ws (.iadd (v# 1) (.word (1#32)))))
+  (.let_ "ch" (.ofBits64 (.table "" ws (.iadd (v# 2) (.word (2#32)))))
+  (.let_ "cl" (.ofBits64 (.table "" ws (.iadd (v# 3) (.word (3#32)))))
+  (.note (.rem "\nrh^2 = z + ze, exactly.") <|
+  .let_ "z" (.mul64 (v# 6) (v# 6))
+  (.let_ "ze" (.fma64 (v# 7) (v# 7) (.neg64 (v# 0)))
+  (.note (.rem "\nsin = S*cos(rh + rl) + C*sin(rh + rl). The leading terms as pairs without error: p + pe = ch*rh and s0 + se = sh + p.") <|
+  .let_ "p" (.mul64 (v# 3) (v# 8))
+  (.let_ "pe" (.fma64 (v# 4) (v# 9) (.neg64 (v# 0)))
+  (.let_ "s0" (.add64 (v# 7) (v# 1))
+  (.let_ "se" (.add64 (.sub64 (v# 8) (v# 0)) (v# 2))
+  (.note (.rem "w + we = -sh*rh^2/2 (without the tail ze of rh^2).") <|
+  .let_ "hs" (.mul64 (.f64 wNH) (v# 9))
+  (.let_ "w" (.mul64 (v# 0) (v# 6))
+  (.let_ "we" (.fma64 (v# 1) (v# 7) (.neg64 (v# 0)))
+  (.note (.rem "m + me = rh*z, n + ne = m*S1 (S1 = -1/6), v + ve = ch*n.") <|
+  .let_ "m" (.mul64 (v# 15) (v# 8))
+  (.let_ "me" (.fma64 (v# 16) (v# 9) (.neg64 (v# 0)))
+  (.let_ "n" (.mul64 (v# 1) (.f64 wS1))
+  (.let_ "ne" (.fma64 (v# 2) (.f64 wS1) (.neg64 (v# 0)))
+  (.let_ "v" (.mul64 (v# 14) (v# 1))
+  (.let_ "ve" (.fma64 (v# 15) (v# 2) (.neg64 (v# 0)))
+  (.note (.rem "\nSum the leading terms: s0 + w + v = h2 + l1 + l2.") <|
+  .let_ "h1" (.add64 (v# 10) (v# 7))
+  (.let_ "l1" (.add64 (.sub64 (v# 11) (v# 0)) (v# 8))
+  (.let_ "h2" (.add64 (v# 1) (v# 3))
+  (.let_ "l2" (.add64 (.sub64 (v# 2) (v# 0)) (v# 4))
+  (.note (.rem "\nHigher terms: pcs = cos(rh) - 1 + z/2 and pss = sin(rh) - rh - S1*rh^3.") <|
+  .let_ "pcs" (.mul64 (.mul64 (v# 18) (v# 18)) (.fma64 (v# 18) (.fma64 (v# 18) (.f64 wC4) (.f64 wC3)) (.f64 wC2)))
+  (.let_ "pss" (.mul64 (v# 10) (.mul64 (v# 19) (.fma64 (v# 19) (.fma64 (v# 19) (.f64 wS4) (.f64 wS3)) (.f64 wS2))))
+  (.note (.rem "The small terms of S*cos (tc), of C*sin (ts) and the rest (t0).") <|
+  .let_ "tc" (.fma64 (v# 24) (v# 1) (.fma64 (v# 14) (v# 19) (.fma64 (.neg64 (v# 24)) (.mul64 (v# 27) (v# 26)) (.fma64 (.mul64 (.f64 wNH) (v# 23)) (v# 20) (v# 12)))))
+  (.let_ "ts" (.fma64 (v# 23) (.add64 (.add64 (v# 1) (.fma64 (.add64 (v# 11) (.mul64 (v# 28) (v# 20))) (.f64 wS1) (.fma64 (v# 12) (.f64 wS1l) (v# 9)))) (.mul64 (.mul64 (.f64 wNH) (v# 21)) (v# 27))) (.fma64 (v# 22) (v# 10) (v# 7)))
+  (.let_ "t0" (.add64 (.add64 (.add64 (v# 25) (v# 17)) (.fma64 (v# 23) (v# 29) (v# 19))) (.mul64 (v# 24) (v# 28)))
+  (.note (.rem "sin = h2 + l: h2 the leading part, l the sum of all the small ones.") <|
+  .let_ "l" (.add64 (.add64 (v# 7) (v# 5)) (.add64 (v# 0) (.add64 (v# 2) (v# 1))))
+  (.note (.rem "\nRounding test: if h2 + (l - e) and h2 + (l + e), e = h2*2^-69, round to the same number, that is sin correctly rounded; else return NaN.") <|
+  .let_ "e" (.mul64 (v# 7) (.f64 wE69))
+  (.let_ "lb" (.add64 (v# 8) (.sub64 (v# 1) (v# 0)))
+  (.let_ "ub" (.add64 (v# 9) (.add64 (v# 2) (v# 1)))
     (.ite (.ult (.word (0x0#64)) (.xor (.bits64 (v# 1)) (.bits64 (v# 0)))) (.ofBits64 (.word (0x7ff8000000000000#64))) (v# 1))))))))))))))))))))))))))))))))))
 
 set_option maxRecDepth 100000 in

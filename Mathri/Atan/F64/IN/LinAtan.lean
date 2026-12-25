@@ -23,22 +23,27 @@ set_option exponentiation.threshold 2000
 
 /-- The accurate path of `atan_in`, from the word `xb` of `w`: `gAtan` with `gArcOutZ`. -/
 def gAtanIn (D : ArcAccData) (xb : ℕ) : Gen ℕ := do
-  let c ← gCst
-  let d ← gDec c xb
-  let A ← gA c d.2.1 d.2.2.2.1
-  let XB ← gXB c d.2.2.1
-  let c1213 ← Gen.emit (.const (ow 1213))
-  let s2 ← gSubW c c1213 d.2.1
-  let YB ← gPow2 c s2 6
-  let FX ← constLimbs aF 6
-  let cO ← Gen.emit (.const (ow 0x3ff0000000000000))
-  let inv ← Gen.emit (.ltu cO d.1)
-  let X ← selLimbs inv XB FX
-  let Y ← selLimbs inv YB A
-  let th ← gTheta D X Y
-  let P ← constLimbs D.PI2 7
-  let Vi ← gSubSat c P th
-  let V ← selLimbs inv Vi th
+  let c ⇐ Gen.noted "Accurate path of atan_in: atan|x| as V/2^190, truncated to binary64," <|
+          Gen.noted "then the sign of x. For |x| <= 1 it is atan(|x|/1), else pi/2 -" <|
+          Gen.noted "atan(1/|x|)." gCst
+  let d ⇐ Gen.noted "Decode x: |x| as a word, exponent, significand and sign." (gDec c xb)
+  let A ⇐ Gen.noted "A = |x| and XB = its significand, both in fixed point."
+    (gA c d.2.1 d.2.2.2.1)
+  let XB ⇐ gXB c d.2.2.1
+  let c1213 ⇐ Gen.noted "YB = 2^(1213 - E), with E the exponent field: YB/XB = 1/|x|."
+    (Gen.emit (.const (ow 1213)))
+  let s2 ⇐ gSubW c c1213 d.2.1
+  let YB ⇐ gPow2 c s2 6
+  let FX ⇐ Gen.noted "\ninv: |x| > 1. theta = atan(Y/X) with (Y, X) = (A, 1) or (YB, XB)."
+    (constLimbs aF 6)
+  let cO ⇐ Gen.emit (.const (ow 0x3ff0000000000000))
+  let inv ⇐ Gen.emit (.ltu cO d.1)
+  let X ⇐ selLimbs inv XB FX
+  let Y ⇐ selLimbs inv YB A
+  let th ⇐ gTheta D X Y
+  let P ⇐ Gen.noted "If inv, atan|x| = pi/2 - theta." (constLimbs D.PI2 7)
+  let Vi ⇐ gSubSat c P th
+  let V ⇐ selLimbs inv Vi th
   gArcOutZ c (V.take 6) d.2.2.2.2
 
 /-- **The accurate path of `atan_in` as a word program.** -/
@@ -92,7 +97,7 @@ private theorem gAtanIn_spec (ρ₀ : Env Γ₀) {D : ArcAccData} (hD : ArcLinOK
 
 /-- The accurate path of `atan_in` on the input word `inp 0`. -/
 def gAtanInX (D : ArcAccData) : Gen ℕ := do
-  let x ← Gen.emit (.inp 0)
+  let x ⇐ Gen.emit (.inp 0)
   gAtanIn D x
 
 /-- The accurate path of `atan_in` as MathriIR, on the word on top of the context. -/

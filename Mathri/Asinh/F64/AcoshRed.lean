@@ -50,28 +50,32 @@ def acoshT (nf : Bool) (x : Binary64) : Binary64 × Binary64 :=
 /-- `(tl, th)`, on `[x, …]` (`unpack` binds `th` on top). -/
 def acoshTIR (nf : Bool) {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
   -- [u, x, …]
-  .let_ (.sub64 (v# 0) (.f64 wOne64))
+  .note (.rem "\nth + tl ~ x + sqrt(x^2 - 1). With u = x - 1 (exact), x^2 - 1 = u^2 + 2u.") <|
+  .let_ "u" (.sub64 (v# 0) (.f64 wOne64))
   -- [a2h, u, x, …]
-  (.let_ (.mul64 (v# 0) (v# 0))
+  (.let_ "a2h" (.mul64 (v# 0) (v# 0))
   -- [a2l, a2h, u, x, …]
-  (.let_ (fmsNIR nf (v# 1) (v# 1) (v# 0))
+  (.let_ "a2l" (fmsNIR nf (v# 1) (v# 1) (v# 0))
   -- [v, a2l, a2h, u, x, …]
-  (.let_ (.add64 (v# 2) (v# 2))
+  (.note (.rem "Fast2Sum of u^2 and 2u, larger term first: sh + sl = a2h + 2u") <|
+  .let_ "v" (.add64 (v# 2) (v# 2))
   -- [bg, v, a2l, a2h, u, x, …]
-  (.let_ (.ite (.lt64 (v# 2) (v# 0)) (v# 0) (v# 2))
+  (.let_ "bg" (.ite (.lt64 (v# 2) (v# 0)) (v# 0) (v# 2))
   -- [sm, bg, v, a2l, a2h, u, x, …]
-  (.let_ (.ite (.lt64 (v# 3) (v# 1)) (v# 3) (v# 1))
+  (.let_ "sm" (.ite (.lt64 (v# 3) (v# 1)) (v# 3) (v# 1))
   -- [sh, sm, bg, v, a2l, a2h, u, x, …]
-  (.let_ (.add64 (v# 1) (v# 0))
+  (.let_ "sh" (.add64 (v# 1) (v# 0))
   -- [sl, sh, sm, bg, v, a2l, a2h, u, x, …]
-  (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (v# 2)))
+  (.let_ "sl" (.sub64 (v# 1) (.sub64 (v# 0) (v# 2)))
   -- [r, sl, sh, sm, bg, v, a2l, a2h, u, x, …]
-  (.let_ (.sqrt64 (v# 1))
+  (.note (.rem "r + rl ~ sqrt(x^2 - 1): square root and Newton correction") <|
+  .let_ "r" (.sqrt64 (v# 1))
   -- [rl, r, sl, sh, sm, bg, v, a2l, a2h, u, x, …]
-  (.let_ (.div64 (.add64 (resNIR nf (v# 0) (v# 0) (v# 2)) (.add64 (v# 1) (v# 6)))
+  (.let_ "rl" (.div64 (.add64 (resNIR nf (v# 0) (v# 0) (v# 2)) (.add64 (v# 1) (v# 6)))
       (.add64 (v# 0) (v# 0)))
   -- [th, rl, r, sl, sh, sm, bg, v, a2l, a2h, u, x, …]
-  (.let_ (.add64 (v# 10) (v# 1))
+  (.note (.rem "Fast2Sum of x + r (x >= r), plus rl in the low part") <|
+  .let_ "th" (.add64 (v# 10) (v# 1))
   (.tcons (.add64 (.sub64 (v# 2) (.sub64 (v# 0) (v# 11))) (v# 1)) (.tcons (v# 0) .tnil))))))))))))
 
 theorem acoshTIR_eval (nf : Bool) (pool : Nat → Binary32) {Γ : List Ty} (x : Binary64)

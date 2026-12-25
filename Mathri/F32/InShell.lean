@@ -59,11 +59,13 @@ def absInShell (odd : Bool) (tiny : BitVec 32 → Ends32) (ker : Binary32 → Bi
 def absExIR (odd : Bool) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) :
     Exp [.f64, .u32, .u32, .f32] (.tup [.f32, .f32]) :=
   -- [l, v, ax, ux, x]
-  .let_ (exWordIR Var.zero.succ ex H)
+  .note (.rem "Listed input: l the listed lower end of f(|x|), h the next float up.") <|
+  .note (.rem "If not listed, the ends come from the kernel value v.") <|
+  .let_ "l" (exWordIR Var.zero.succ ex H)
   -- [h, l, v, ax, ux, x]
-  (.let_ (.isub (.iadd (v# 0) (.word 1#32)) (.iadd (.shr (v# 0) 31) (.shr (v# 0) 31)))
+  (.let_ "h" (.isub (.iadd (v# 0) (.word 1#32)) (.iadd (.shr (v# 0) 31) (.shr (v# 0) 31)))
     (.ite (.eq (v# 1) (.word exNone))
-      (.let_ (v# 2) F32.tailIR)
+      (.let_ "" (v# 2) F32.tailIR)
       (if odd then
         .ite (.ult (v# 4) (.word 0x80000000#32))
           (.tcons (.ofBits (v# 1)) (.tcons (.ofBits (v# 0)) .tnil))
@@ -75,7 +77,9 @@ def absExIR (odd : Bool) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) :
 def absTailIR (odd : Bool) (H : ExHash) :
     List (BitVec 32 × BitVec 32) → Exp [.f64, .u32, .u32, .f32] (.tup [.f32, .f32])
   | [] => F32.tailIR
-  | ex@(_ :: _) => .ite (.ult (.isub (.and (.bits64 (v# 0)) (.word m63)) (.word k46))
+  | ex@(_ :: _) => .note (.rem "Look up hard cases only if v is within 2^-46*|v| of a float;") <|
+    .note (.rem "a hard case is that close.") <|
+    .ite (.ult (.isub (.and (.bits64 (v# 0)) (.word m63)) (.word k46))
       (.and (.bits64 (.sub64 (v# 0) (.ext (.rnd (v# 0))))) (.word m63)))
     F32.tailIR (absExIR odd ex H)
 
@@ -84,11 +88,13 @@ def absTailIR (odd : Bool) (H : ExHash) :
 def absInShellIR (odd : Bool) (tiny : Exp [.u32, .u32, .f32] (.tup [.f32, .f32]))
     (ker : Exp [.u32, .u32, .f32] .f64) (ex : List (BitVec 32 × BitVec 32))
     (H : ExHash := .empty) : Exp [.f32] (.tup [.f32, .f32]) :=
-  .let_ (.bits (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  .note (.rem "Interval shell: NaN ends for a non-finite x, the tiny path for |x| < 2^-12,") <|
+  .note (.rem "else the ends from the kernel value v.") <|
+  .let_ "ux" (.bits (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
     (.ite (.ult (v# 0) (.word 0x7f800000#32))
       (.ite (.ult (v# 0) (.word 0x39800000#32)) tiny
-        (.let_ ker (absTailIR odd H ex)))
+        (.let_ "v" ker (absTailIR odd H ex)))
       (endsWIR 0x7fc00000#32 0x7fc00000#32)))
 
 private theorem absExIR_eval (odd : Bool) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)

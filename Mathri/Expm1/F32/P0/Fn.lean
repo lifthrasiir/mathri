@@ -77,7 +77,8 @@ end
 
 /-- The polynomial, in the context `[ux, x]`. -/
 def em1SmallIR (fma : Bool) : Exp [.u32, .f32] .f64 :=
-  .let_ (.ext (v# 1))
+  .note (.rem "|x| < 2^-10: y = x*(1p + x*(1/2 + x/6)); 1p = 1 + 2^-30 keeps y inexact") <|
+  .let_ "xd" (.ext (v# 1))
     (if fma then
       .mul64 (v# 0) (.fma64 (v# 0) (.fma64 (v# 0) (.f64 wC3) (.f64 wHalf)) (.f64 wOneP))
     else
@@ -90,14 +91,18 @@ def em1KerIR (fma : Bool) (E : EfWords) : Exp [.u32, .f32] .f64 :=
 
 /-- The MathriIR of the program. -/
 def em1P0IR (fma : Bool) (E : EfWords) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
+  .note (.rem "e^x - 1: binary64 value y, rounded to binary32 in the current mode") <|
+  .let_ "ux" (.bits (v# 0))
   (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 wSmall)))
     (F32.rndBIR (em1SmallIR fma))
-    (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32))
+    (.note (.rem "-18 < x < 0x1.62e43p6: y = K(x) - 1 with the kernel of expf") <|
+      .ite (.ult (.and (v# 0) (.word 0x7fffffff#32))
         (.ite (.ult (.word 0x7fffffff#32) (v# 0)) (.word (BitVec.ofNat 32 wM18))
           (.word (BitVec.ofNat 32 wHi))))
       (F32.rndBIR (.sub64 (em1KerIR fma E) (.f64 wOne)))
-      (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800001#32))
+      (.note (.rem "\nOutside: x <= -18 gives -1, x large gives +inf (overflow), NaN gives") <|
+      .note (.rem "NaN") <|
+        .ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800001#32))
         (.ite (.ult (.word 0x7fffffff#32) (v# 0)) (.ofBits (.word 0xbf800000#32))
           (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
             (.flag .overflow (.f32 0x7f000000) (.ofBits (.word 0x7f800000#32)))

@@ -5,7 +5,7 @@ A tier is `erfc x ≈ G_k(h)`: `x` in the cell `k` of centre `c_k` (`j/16` for `
 for `k = 162 + j`, `j ≤ 63`), `h = x - c_k` exact, `|h| ≤ 1/32`, `G_k` of degree `d` in binary32
 coefficients. This file fits the cells, mirrors the checks of `Mathri.Erfc.pieceOK` in rational
 arithmetic (the enclosures taken `2^-n` wide) and picks the parameters of each cell; the tier's
-files are written like those of `tools/gen_erff_pn.py`, whose helpers it uses.
+files are written like those of the other generators; its helpers are in tools/erfpn.py.
 
     .venv/bin/python tools/gen_erfcf_pn.py plan DEG       # prints the parameters and `rho`
     .venv/bin/python tools/gen_erfcf_pn.py DEG NAME        # writes Mathri/Erfc/F32/NAME/
@@ -22,7 +22,7 @@ from gmpy2 import mpq as Q
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gen_erff as G  # noqa: E402
-import gen_erff_pn as E  # noqa: E402
+import erfpn as E  # noqa: E402
 from leanmod import as_module  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

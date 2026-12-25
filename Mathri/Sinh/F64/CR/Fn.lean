@@ -33,12 +33,15 @@ def coshCRG (mid big : Binary64 → Binary64) (x : Binary64) : Binary64 :=
 
 /-- The program around the paths (on `a` on top of `[ax, ux, x]`), as `coshCRG`. -/
 def coshCRIRG (mid big : Exp [.f64, .u64, .u64, .f64] .f64) : Exp [.f64] .f64 :=
-  .let_ (.bits64 (.var .zero))
-  (.let_ (.and (.var .zero) (.word 0x7fffffffffffffff#64))
+  .note (.rem "Correctly rounded cosh. ux = bits of x, ax = bits of |x|.") <|
+  .let_ "ux" (.bits64 (.var .zero))
+  (.let_ "ax" (.and (.var .zero) (.word 0x7fffffffffffffff#64))
   -- [ax, ux, x]
-  (.ite (.ult (.var .zero) (.word wTinyCh64)) (.f64 wOne64)
-  (.ite (.ult (.var .zero) (.word wMidCh64)) (.let_ (.ofBits64 (.var .zero)) mid)
-    (.ite (.ult (.var .zero) (.word wHiCh64)) (.let_ (.ofBits64 (.var .zero)) big)
+  (.note (.rem "|x| < 2^-26: cosh x rounds to 1") <|
+  .ite (.ult (.var .zero) (.word wTinyCh64)) (.f64 wOne64)
+  (.note (.rem "|x| < 26: middle path; up to overflow: big path; else infinity or NaN") <|
+  .ite (.ult (.var .zero) (.word wMidCh64)) (.let_ "a" (.ofBits64 (.var .zero)) mid)
+    (.ite (.ult (.var .zero) (.word wHiCh64)) (.let_ "a" (.ofBits64 (.var .zero)) big)
       (.ite (.ult (.var .zero) (.word wInf1))
         -- overflow unless x is infinite: x·2^1000, or its square,
         -- overflows for a finite |x| > 709

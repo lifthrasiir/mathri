@@ -14,12 +14,12 @@ MATHRI_RM_RETRY2(MATHRI_IMPL, float, mathri_impl_powrf_cr_d)
 MATHRI_IMPL float mathri_impl_powrf_cr_d(float x, float y) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_powrf_cr_d, x, y);
-  if ((mathri_sel32_lt32(mathri_bits(x) - 1, (mathri_bits(y) & 0x7fffffff) - 1, (mathri_bits(y) & 0x7fffffff) - 1, mathri_bits(x) - 1) | (0 - (uint32_t)(mathri_bits(x) == 0x3f800000))) < 0x7f7fffff) {
+  if ((mathri_sel32_lt32(mathri_bits(x) - 1, (mathri_bits(y) & 0x7fffffff) - 1, (mathri_bits(y) & 0x7fffffff) - 1, mathri_bits(x) - 1) | mathri_mask32(mathri_bits(x) == 0x3f800000)) < 0x7f7fffff) {
+    // Fast path: x positive, finite, not 1; y finite, nonzero.
     const uint32_t v0 = mathri_powf_core_cr_fma(mathri_bits(x), mathri_f2d(y));
     return mathri_float(v0);
   } else {
-    const float v1 = mathri_powrf_cr_slow_fma(x, y);
-    return v1;
+    return mathri_powrf_cr_slow_fma(x, y);
   }
 }
 #endif
@@ -41,6 +41,7 @@ MATHRI_IMPL mathri_f32x4 mathri_impl_powrf_cr_d_x4(mathri_f32x4 x, mathri_f32x4 
   const mv_mx4 v8 = mv_not_mx4(v6);
   mv_f32x4 v17 = mv_zero_f32x4();
   if (mv_any_mx4(v7)) {
+    // Fast path: x positive, finite, not 1; y finite, nonzero.
     const mv_u32x4 v9 = mathri_powf_core_cr_fma_x4(mv_bits_f32x4(xv), mv_ext_f32x4(yv), v7);
     v17 = mv_ofbits_u32x4(v9);
   }
@@ -84,6 +85,7 @@ MATHRI_IMPL mathri_f32x8 mathri_impl_powrf_cr_d_x8(mathri_f32x8 x, mathri_f32x8 
   const mv_mx8 v8 = mv_not_mx8(v6);
   mv_f32x8 v17 = mv_zero_f32x8();
   if (mv_any_mx8(v7)) {
+    // Fast path: x positive, finite, not 1; y finite, nonzero.
     const mv_u32x8 v9 = mathri_powf_core_cr_fma_x8(mv_bits_f32x8(xv), mv_ext_f32x8(yv), v7);
     v17 = mv_ofbits_u32x8(v9);
   }
@@ -128,6 +130,7 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_powrf_cr_d_x16(mathri_f32x16 x, mathri_f32
   const mv_mx16 v8 = mv_not_mx16(v6);
   mv_f32x16 v17 = mv_zero_f32x16();
   if (mv_any_mx16(v7)) {
+    // Fast path: x positive, finite, not 1; y finite, nonzero.
     const mv_u32x16 v9 = mathri_powf_core_cr_fma_x16(mv_bits_f32x16(xv), mv_ext_f32x16(yv), v7);
     v17 = mv_ofbits_u32x16(v9);
   }

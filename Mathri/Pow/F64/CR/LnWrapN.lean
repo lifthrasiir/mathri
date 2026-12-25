@@ -33,19 +33,27 @@ open Mathri.Exp2 (E64Words P0FastInst wP1)
 `y = n` when both ends agree; otherwise a cold call of `slowBody`. -/
 def pznFastIR (L : L64Words) (T : List (BitVec 64)) (slowName : String)
     (slowBody : Exp [.u64, .f64] .f64) : Exp [.u64, .f64] .f64 :=
+  .note (.rem "Fast path of correctly rounded pown, for normal x > 0,") <|
+  .note (.rem "x != 1 and 0 < |n| <= 2^53,") <|
+  .note (.rem "where n is exact as a binary64; everything else goes to the slow function") <|
   .ite (pq64FastNCRIR (.bits64 (v# 1)) (v# 0))
     -- [n, x]; y: [y, n, x]; [x, y, n, x]
-    (.let_ (.cvt64 (v# 0))
-    (.let_ (v# 2)
-    (.unpack (pfTIR L)
+    (.let_ "y" (.cvt64 (v# 0))
+    (.let_ "" (v# 2)
+    (.note (.rem "th + tl ~ n log2(x)") <| .unpack (names := ["th", "tl"]) (pfTIR L)
     -- [tl, th, x, y, n, x]
-    (.ite (.ult (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)) (.word wP1))
-      (.unpack (.let_ (v# 1) (pzEIR T))
+    (.note (.rem "Only where |th| < 1012: no overflow or subnormal result") <|
+     .ite (.ult (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)) (.word wP1))
+      (.unpack (names := ["lo", "hi"]) (.let_ "" (v# 1) (pzEIR T))
         -- [hi, lo, tl, th, x, y, n, x]
-        (.ite (.eq (.bits64 (v# 1)) (.bits64 (v# 0))) (v# 1)
-          (.call (ps := [.f64, .u64]) slowName .cold slowBody (.tcons (v# 7) (.tcons (v# 6) .tnil)))))
-      (.call (ps := [.f64, .u64]) slowName .cold slowBody (.tcons (v# 5) (.tcons (v# 4) .tnil)))))))
-    (.call (ps := [.f64, .u64]) slowName .cold slowBody (.tcons (v# 1) (.tcons (v# 0) .tnil)))
+        (.note (.rem "The two ends of Ziv's test agree: that is the correctly rounded x^n") <|
+         .ite (.eq (.bits64 (v# 1)) (.bits64 (v# 0))) (v# 1)
+          (.call (ps := [.f64, .u64]) (params := ["x", "n"]) slowName .cold slowBody
+            (.tcons (v# 7) (.tcons (v# 6) .tnil)))))
+      (.call (ps := [.f64, .u64]) (params := ["x", "n"]) slowName .cold slowBody
+        (.tcons (v# 5) (.tcons (v# 4) .tnil)))))))
+    (.call (ps := [.f64, .u64]) (params := ["x", "n"]) slowName .cold slowBody
+      (.tcons (v# 1) (.tcons (v# 0) .tnil)))
 
 /-- What `pznFastIR` computes, around `slow`. -/
 def pznRun (L : L64Words) (T : List (BitVec 64)) (slow : Binary64 → BitVec 64 → Binary64)

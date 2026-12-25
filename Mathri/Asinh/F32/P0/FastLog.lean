@@ -95,35 +95,43 @@ noncomputable def fastLogM (fma : Bool) (m : Mode) (T : List (BitVec 64)) (v : B
 /-- IR for `fastLogM` on `v` (variable 0). -/
 def fastLogIR (fma : Bool) (T : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- vb: [vb, v]
-  .let_ (.bits64 (v# 0))
+  .note (.rem "\nlog(v) for v >= 1: v = 2^k*m with 1 <= m < 2, and log v = k*log 2 + LH[j] +") <|
+  .note (.rem "log(1 + r), r = m*IT[j] - 1, where j is the top 7 bits of the mantissa. The") <|
+  .note (.rem "table holds IT and LH interleaved.") <|
+  .let_ "vb" (.bits64 (v# 0))
   -- k: [k, vb, v]
-  (.let_ (.isub (.shr (v# 0) 52) (.word 1023#64))
+  (.let_ "k" (.isub (.shr (v# 0) 52) (.word 1023#64))
   -- j2: [j2, k, vb, v]
-  (.let_ (.shl (.and (.shr (v# 1) 45) (.word 127#64)) 1)
+  (.let_ "j2" (.shl (.and (.shr (v# 1) 45) (.word 127#64)) 1)
   -- mv: [mv, j2, k, vb, v]
-  (.let_ (.ofBits64 (.iadd (.and (v# 2) (.word 0x000fffffffffffff#64)) (.word 0x3ff0000000000000#64)))
+  (.note (.rem "mv = m: the mantissa of v with the exponent of 1") <|
+  .let_ "mv" (.ofBits64 (.iadd (.and (v# 2) (.word 0x000fffffffffffff#64))
+      (.word 0x3ff0000000000000#64)))
   -- inv: [inv, mv, j2, k, vb, v]
-  (.let_ (.ofBits64 (.table T (.trunc (v# 1))))
+  (.let_ "inv" (.ofBits64 (.table "" T (.trunc (v# 1))))
   -- lh: [lh, inv, mv, j2, k, vb, v]
-  (.let_ (.ofBits64 (.table T (.trunc (.iadd (v# 2) (.word 1#64)))))
+  (.let_ "lh" (.ofBits64 (.table "" T (.trunc (.iadd (v# 2) (.word 1#64)))))
   -- kd: [kd, lh, inv, mv, j2, k, vb, v]
-  (.let_ (.cvt64 (v# 4))
+  (.let_ "kd" (.cvt64 (v# 4))
   (if fma then
     -- r: [r, kd, lh, inv, mv, ...]
-    .let_ (.fma64 (v# 3) (v# 2) (.f64 wFastMOne))
+    .note (.rem "log(1 + r) ~ r*P(r), P = 1 - r/2 + r^2/3 - r^3/4 (Estrin with FMA)") <|
+    .let_ "r" (.fma64 (v# 3) (v# 2) (.f64 wFastMOne))
     -- r2: [r2, r, kd, lh, ...]
-    (.let_ (.mul64 (v# 0) (v# 0))
+    (.let_ "r2" (.mul64 (v# 0) (v# 0))
     -- P: [P, r2, r, kd, lh, ...]
-    (.let_ (.fma64 (v# 0) (.fma64 (v# 1) (.f64 wFastC4) (.f64 wFastC3))
+    (.let_ "P" (.fma64 (v# 0) (.fma64 (v# 1) (.f64 wFastC4) (.f64 wFastC3))
         (.fma64 (v# 1) (.f64 wFastC2) (.f64 wFastOne)))
       (.fma64 (v# 2) (v# 0) (.fma64 (v# 3) (.f64 wFastLn2) (v# 4)))))
   else
     -- r: [r, kd, lh, inv, mv, ...]
-    .let_ (.sub64 (.mul64 (v# 3) (v# 2)) (.f64 wFastOne))
+    .note (.rem "log(1 + r) ~ r*P(r), P = 1 - r/2 + r^2/3 - r^3/4, without FMA; the large terms") <|
+    .note (.rem "are added first") <|
+    .let_ "r" (.sub64 (.mul64 (v# 3) (v# 2)) (.f64 wFastOne))
     -- r2: [r2, r, kd, lh, ...]
-    (.let_ (.mul64 (v# 0) (v# 0))
+    (.let_ "r2" (.mul64 (v# 0) (v# 0))
     -- P: [P, r2, r, kd, lh, ...]
-    (.let_ (.add64 (.add64 (.f64 wFastOne) (.mul64 (v# 1) (.f64 wFastC2)))
+    (.let_ "P" (.add64 (.add64 (.f64 wFastOne) (.mul64 (v# 1) (.f64 wFastC2)))
         (.mul64 (v# 0) (.add64 (.f64 wFastC3) (.mul64 (v# 1) (.f64 wFastC4)))))
       (.add64 (.add64 (.mul64 (v# 3) (.f64 wFastLn2)) (v# 4)) (.mul64 (v# 2) (v# 0))))))))))))
 

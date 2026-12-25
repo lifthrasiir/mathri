@@ -122,49 +122,60 @@ def arcKIR {Γ : List Ty} (W : ACPWords)
     (fin : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .u32 :: .u32 :: .f64 :: Γ) .f64) :
     Exp (.f64 :: Γ) .f64 :=
   -- k: [k, t, …]
-  .let_ (.trunc (.shr (.bits64 (v# 0)) 48))
+  .note (.rem "arctan(t), one polynomial for all cells.
+      k = exponent and top four bits of t; i = the cell (0 below 2^-6, 193 from 64 up).") <|
+  .let_ "k" (.trunc (.shr (.bits64 (v# 0)) 48))
   -- i: [i, k, t, …]
-  (.let_ (.let_ (v# 0) arcIdxIR)
+  (.let_ "i" (.let_ "" (v# 0) arcIdxIR)
   -- c: [c, i, k, t, …]
-  (.let_ (.ofBits64 (.table W.C (v# 0)))
+  (.let_ "c" (.ofBits64 (.table "" W.C (v# 0)))
   -- h: [h, c, i, k, t, …]
-  (.let_ (.ite (.ult (v# 2) (.word 16464#32))
+  (.note (.rem "\nWith c = C[i]: atan(t) = atan(c) + atan(h), h = (t - c)/(1 + t*c) (t - c
+      exact); h = -1/t from t = 64 up, where atan(c) is pi/2.") <|
+   .let_ "h" (.ite (.ult (v# 2) (.word 16464#32))
       (.div64 (.sub64 (v# 3) (v# 0)) (.add64 (.f64 wACPOne) (.mul64 (v# 3) (v# 0))))
       (.div64 (.f64 wACPM1) (v# 3)))
   -- r2: [r2, h, c, i, k, t, …]
-  (.let_ (.mul64 (v# 0) (v# 0))
+  (.let_ "r2" (.mul64 (v# 0) (v# 0))
   -- q: [q, r2, h, c, i, k, t, …]
-  (.let_ (.mul64 (v# 0) (.add64 (.f64 W.wC2) (.mul64 (v# 0) (.add64 (.f64 W.wC4)
+  (.note (.rem "atan(h) = h + h*q, q = r2*(c2 + r2*(c4 + r2*c6)), r2 = h^2.") <|
+   .let_ "q" (.mul64 (v# 0) (.add64 (.f64 W.wC2) (.mul64 (v# 0) (.add64 (.f64 W.wC4)
       (.mul64 (v# 0) (.f64 W.wC6))))))
   -- v: [v, q, r2, h, c, i, k, t, …]
-  (.let_ (.add64 (v# 2) (.mul64 (v# 2) (v# 0))) fin))))))
+  (.let_ "v" (.add64 (v# 2) (.mul64 (v# 2) (v# 0))) fin))))))
 
 /-- `a` and `s` in a context `[ux, x]`, then `body` in `[s, a, ax, ux, x]`. -/
 def arcSIR (body : Exp [.f64, .f64, .u32, .u32, .f32] .f64) : Exp [.u32, .f32] .f64 :=
   -- ax: [ax, ux, x]
-  .let_ (.and (v# 0) (.word 0x7fffffff#32))
+  .note (.rem "a = |x| and s = sqrt(1 - a^2).") <|
+  .let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
   -- a: [a, ax, ux, x]
-  (.let_ (.ext (.ofBits (v# 0)))
+  (.let_ "a" (.ext (.ofBits (v# 0)))
   -- s: [s, a, ax, ux, x]
-  (.let_ (.sqrt64 (.sub64 (.f64 wACPOne) (.mul64 (v# 0) (v# 0)))) body))
+  (.let_ "s" (.sqrt64 (.sub64 (.f64 wACPOne) (.mul64 (v# 0) (v# 0)))) body))
 
 /-- The kernel of `asinf` in a context `[ux, x]`: `T[i] + v` on `t = a/s`. -/
 def asinKerCPIR (W : ACPWords) : Exp [.u32, .f32] .f64 :=
-  arcSIR (.let_ (.div64 (v# 1) (v# 0)) (arcKIR W (.add64 (.ofBits64 (.table W.T (v# 5))) (v# 0))))
+  arcSIR (.note (.rem "asin(a) = atan(a/s) = T[i] + v.") <|
+    .let_ "t" (.div64 (v# 1) (v# 0)) (arcKIR W (.add64 (.ofBits64 (.table "" W.T (v# 5))) (v# 0))))
 
 /-- The kernel of `acosf` in a context `[ux, x]`: on `t = s/a`, `T[i] + v` for `x > 0`, `Tn[i] - v`
 for `x < 0`; both are computed, and the sign selects one. -/
 def acosKerCPIR (W : ACPWords) (Tn : List (BitVec 64)) : Exp [.u32, .f32] .f64 :=
-  arcSIR (.let_ (.div64 (v# 0) (v# 1)) (arcKIR W
+  arcSIR (.note (.rem "acos(a) = atan(s/a): T[i] + v for x > 0; for x < 0, pi - that = Tn[i] -
+      v.") <|
+    .let_ "t" (.div64 (v# 0) (v# 1)) (arcKIR W
     -- [v, q, r2, h, c, i, k, t, s, a, ax, ux, x]
-    (.let_ (.add64 (.ofBits64 (.table W.T (v# 5))) (v# 0))
-    (.let_ (.add64 (.ofBits64 (.table Tn (v# 6))) (.neg64 (v# 1)))
+    (.let_ "yp" (.add64 (.ofBits64 (.table "" W.T (v# 5))) (v# 0))
+    (.let_ "yn" (.add64 (.ofBits64 (.table "" Tn (v# 6))) (.neg64 (v# 1)))
     -- [yn, yp, v, q, r2, h, c, i, k, t, s, a, ax, ux, x]
     (.ite (.ult (v# 13) (.word 0x80000000#32)) (v# 1) (v# 0))))))
 
 /-- The MathriIR of `asinf`. -/
 def asinCPIR (W : ACPWords) (E : List (Nat × Nat)) (H : ExHash) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
+  .note (.rem "asinf, correctly rounded in every rounding mode: |x| < 2^-12 is x*(1 + 2^-26);
+      |x| < 1 the kernel, with listed exceptions; +-1 gives +-pi/2; else NaN.") <|
+  .let_ "ux" (.bits (v# 0))
   (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x39800000#32))
     (.rnd (.mul64 (.ext (v# 1)) (.f64 wArcTiny)))
     (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x3f800000#32))
@@ -176,7 +187,9 @@ def asinCPIR (W : ACPWords) (E : List (Nat × Nat)) (H : ExHash) : Exp [.f32] .f
 /-- The MathriIR of `acosf`. -/
 def acosCPIR (W : ACPWords) (Tn : List (BitVec 64)) (E : List (Nat × Nat)) (H : ExHash) :
     Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
+  .note (.rem "acosf, correctly rounded in every rounding mode: +-0 gives pi/2; |x| < 1 the
+      kernel, with listed exceptions; 1 gives +0, -1 gives pi; else NaN.") <|
+  .let_ "ux" (.bits (v# 0))
   (.ite (.eq (.and (v# 0) (.word 0x7fffffff#32)) (.word 0#32))
     (.rnd (.opq64 (.f64 wACPPi2)))
     (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x3f800000#32))
@@ -196,7 +209,7 @@ def acosCPFn (W : ACPWords) (Tn : List (BitVec 64)) (E : List (Nat × Nat)) (H :
 
 /-- The kernel's body on an abstract `t`, for `asinf`. -/
 private theorem arcKIR_asin (m : Mode) (W : ACPWords) {Γ : List Ty} (t : Binary64) (ρ : Env Γ) :
-    (arcKIR W (.add64 (.ofBits64 (.table W.T (v# 5))) (v# 0))).evalM m
+    (arcKIR W (.add64 (.ofBits64 (.table "" W.T (v# 5))) (v# 0))).evalM m
         (fun w => ExecFloat.Binary.ofNatBits w) (.cons t ρ) = arcKerM m W W.T false t := by
   simp only [arcKIR, arcIdxIR, Exp.evalM, Env.get, decide_eq_true_eq]
   unfold arcKerM arcVM arcRedM acpPolyM acpTab arcIdx arcK
@@ -206,8 +219,8 @@ private theorem arcKIR_asin (m : Mode) (W : ACPWords) {Γ : List Ty} (t : Binary
 private theorem arcKIR_acos (m : Mode) (W : ACPWords) (Tn : List (BitVec 64)) (t s a : Binary64)
     (ax ux : BitVec 32) (x : Binary32) :
     (arcKIR (Γ := [.f64, .f64, .u32, .u32, .f32]) W
-      (.let_ (.add64 (.ofBits64 (.table W.T (v# 5))) (v# 0))
-      (.let_ (.add64 (.ofBits64 (.table Tn (v# 6))) (.neg64 (v# 1)))
+      (.let_ "yp" (.add64 (.ofBits64 (.table "" W.T (v# 5))) (v# 0))
+      (.let_ "yn" (.add64 (.ofBits64 (.table "" Tn (v# 6))) (.neg64 (v# 1)))
       (.ite (.ult (v# 13) (.word 0x80000000#32)) (v# 1) (v# 0))))).evalM m
         (fun w => ExecFloat.Binary.ofNatBits w)
         (.cons t (.cons s (.cons a (.cons ax (.cons ux (.cons x .nil)))))) =

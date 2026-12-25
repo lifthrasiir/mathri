@@ -95,7 +95,7 @@ abbrev l2F (W : L2Words) (ex : List (BitVec 32 × BitVec 32)) : Binary32 → Bin
 
 /-- A table read at the word `i`. -/
 def l2TabIR {Γ : List Ty} (T : List (BitVec 64)) (i : Exp Γ .u64) : Exp Γ .f64 :=
-  .ofBits64 (.table T (.trunc i))
+  .ofBits64 (.table "" T (.trunc i))
 
 /-- `p`, with `w` on top of the context. -/
 def l2PolyIR (W : L2Words) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
@@ -111,15 +111,21 @@ abbrev L2Ctx : List Ty := [.f64, .u64, .u64, .u64, .u64, .u32, .f32]
 the context, `ll` the expression of `Ll[i]`). -/
 def l2KerIRG (W : L2Words) (tl : Exp L2Ctx .f64 → Exp L2Ctx .f64) : Exp [.u32, .f32] .f64 :=
   -- ix: [ux, x]
-  .let_ (.bits64 (.ext (v# 1)))
+  .note (.rem "log(x) in binary64, in the base of the tables:")
+    <| .note (.rem "x = 2^k * z with z in [0.70, 1.40), and j the")
+    <| .note (.rem "index of the interval of z.")
+  <| .let_ "ix" (.bits64 (.ext (v# 1)))
   -- u: [ix, ux, x]
-  (.let_ (.iadd (v# 0) (.word wAdd))
+  (.let_ "u" (.iadd (v# 0) (.word wAdd))
   -- kk: [u, ix, ux, x]
-  (.let_ (.shr (v# 0) 52)
+  (.let_ "kk" (.shr (v# 0) 52)
   -- iw: [kk, u, ix, ux, x]
-  (.let_ (.shr (v# 1) 45)
+  (.let_ "iw" (.shr (v# 1) 45)
   -- w: [iw, kk, u, ix, ux, x]
-  (.let_ (.sub64 (.mul64
+  (.note (.rem "\nw = z * R[j] - 1, exactly. Result: (k + Lh[j])")
+    <| .note (.rem "+ (poly(w) + Ll[j]), where k + Lh[j] is exact")
+    <| .note (.rem "and Lh[j] + Ll[j] ~ -log(R[j]).")
+  <| .let_ "w" (.sub64 (.mul64
       (.ofBits64 (.iadd (.isub (v# 3) (.shl (v# 1) 52))
         (.word 0x4000000000000000#64)))
       (l2TabIR W.R (v# 0))) (.f64 wOne))
@@ -139,7 +145,10 @@ abbrev l2KerIR (W : L2Words) : Exp [.u32, .f32] .f64 := l2KerIRG W (l2PolyTailIR
 hash `H` where it serves). -/
 def l2ShellIR (ker : Exp [.u32, .f32] .f64) (ex : List (BitVec 32 × BitVec 32))
     (H : ExHash := .empty) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
+  .note (.rem "Positive finite x: round the binary64 kernel value")
+    <| .note (.rem "(or take the listed exception). Else")
+    <| .note (.rem "-inf at x = +-0, +inf at +inf, NaN for x < 0 and NaN.")
+  <| .let_ "ux" (.bits (v# 0))
   (.ite (.ult (.isub (v# 0) (.word 1#32)) (.word 0x7f7fffff#32))
     (Mathri.Exp2.e2ExIR ex H (.rnd ker))
     (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 1#32))

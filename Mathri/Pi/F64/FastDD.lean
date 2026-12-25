@@ -483,4 +483,47 @@ theorem ppnDD128_spec {t128 : Binary64} (ht : Fin64 t128) (hb : |val t128| ≤ 1
   · change |val (p1 + l1) + val (p1 - (p1 + l1) + l1) - val t128 * Real.pi| ≤ _
     rw [vrh, vrl]; exact hred
 
+/-- The low part of `t·π` is below `1.4·2^-53` of the high part. -/
+theorem qp_rl {t : Binary64} (ht : Fin64 t) (hb : |val t| ≤ 1 / 256)
+    (frh : Fin64 (ppRH128 t)) :
+    |val (ppRL128 t)| ≤ 14 / 10 * (1 / 9007199254740992) * |val (ppRH128 t)| + 1 / 2 ^ 195 := by
+  obtain ⟨-, -, -, -, -, ⟨fPI, vPI⟩⟩ := ppConsts
+  obtain ⟨-, ⟨fPI2, vPI2⟩⟩ := ppFastConsts
+  push_cast at vPI vPI2
+  have bt : |val t| ≤ 1 := hb.trans (by norm_num)
+  have bP : |val (ExecFloat.Binary.ofNatBits wPI : Binary64)| ≤ 4 := by rw [vPI]; norm_num [abs_le]
+  have bP2 : |val (ExecFloat.Binary.ofNatBits wPI2 : Binary64)| ≤ 1 := by rw [vPI2]; norm_num [abs_le]
+  obtain ⟨-, eh, bh⟩ := rn_mul ht fPI bt bP (by norm_num)
+  have fn : Fin64 (-ppRH128 t) := neg_fin frh
+  have bn : |val (-ppRH128 t)| ≤ 2 * (1 * 4) + 1 := by rw [val_neg frh, abs_neg]; exact bh
+  obtain ⟨fe, ee, be⟩ := rn_fma ht fPI fn bt bP bn (by norm_num)
+  obtain ⟨-, el, -⟩ := rn_fma ht fPI2 fe bt bP2 be (by norm_num)
+  replace eh := weaken_η eh; replace ee := weaken_η ee; replace el := weaken_η el
+  rw [val_neg frh] at ee
+  change |val (ppRH128 t) - _| ≤ _ at eh
+  change |val (ppRL128 t) - _| ≤ _ at el
+  have h2 : |val t * val (ExecFloat.Binary.ofNatBits wPI2 : Binary64)| ≤
+      36 / 100 * (1 / 9007199254740992) * |val t * val (ExecFloat.Binary.ofNatBits wPI : Binary64)| := by
+    rw [abs_mul, abs_mul, vPI, vPI2]
+    have h0 := abs_nonneg (val t)
+    have c1 : |(4967757600021511 / 2 ^ 105 : ℝ)| ≤ 36 / 100 * (1 / 9007199254740992) * (3141 / 1000) := by
+      norm_num [abs_le]
+    have c2 : (3141 / 1000 : ℝ) ≤ |(7074237752028440 / 2 ^ 51 : ℝ)| := by
+      rw [abs_of_pos (by norm_num)]; norm_num
+    have := mul_le_mul_of_nonneg_left (c1.trans (mul_le_mul_of_nonneg_left c2 (by norm_num))) h0
+    linarith only [this]
+  generalize val t * val (ExecFloat.Binary.ofNatBits wPI : Binary64) = P at *
+  generalize val t * val (ExecFloat.Binary.ofNatBits wPI2 : Binary64) = Q at *
+  generalize val (ppRH128 t) = H at *
+  generalize val (ExecFloat.Binary.fma t (ExecFloat.Binary.ofNatBits wPI) (-ppRH128 t)) = e at *
+  have hP : |P| ≤ |H| + (1 / 9007199254740992 * |P| + 1 / 2 ^ 200) := by
+    have := abs_sub_abs_le_abs_sub P H; rw [abs_sub_comm] at this; linarith only [this, eh]
+  have he0 : |P + -H| ≤ 1 / 9007199254740992 * |P| + 1 / 2 ^ 200 := by
+    rw [← sub_eq_add_neg, abs_sub_comm]; exact eh
+  have he : |e| ≤ (1 + 1 / 2 ^ 50) * (1 / 9007199254740992) * |P| + 1 / 2 ^ 198 := by
+    have := abs_le_of_sub ee; linarith only [this, he0, abs_nonneg P]
+  have hs := abs_add_le Q e
+  have := abs_le_of_sub el
+  linarith only [this, hs, he, h2, hP, abs_nonneg P, abs_nonneg H]
+
 end Mathri.Pi

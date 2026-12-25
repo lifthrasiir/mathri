@@ -122,7 +122,8 @@ def thSgnIR (r : Exp Γ .f64) (ux : Exp Γ .u64) : Exp Γ .f64 :=
 /-- The polynomial path on `a` on top of the context. -/
 def thPolyIR : Exp (.f64 :: Γ) .f64 :=
   -- [z, a, …]
-  .let_ (.mul64 (v# 0) (v# 0))
+  .note (.rem "a < 1/8: tanh a = a + a*z*(C3 + z*(C5 + ... + z*C15)), z = a*a, all with FMA.") <|
+  .let_ "z" (.mul64 (v# 0) (v# 0))
   (.fma64 (v# 1) (.mul64 (v# 0)
     (.fma64 (v# 0) (.fma64 (v# 0) (.fma64 (v# 0) (.fma64 (v# 0) (.fma64 (v# 0)
       (.fma64 (v# 0) (.f64 wTC15) (.f64 wTC13)) (.f64 wTC11)) (.f64 wTC9)) (.f64 wTC7))
@@ -131,45 +132,57 @@ def thPolyIR : Exp (.f64 :: Γ) .f64 :=
 /-- The exp path on `a` on top of the context. -/
 def thExpIR (E : E64eWords) : Exp (.f64 :: Γ) .f64 :=
   -- [m, a, …]
-  .let_ (.neg64 (.add64 (v# 0) (v# 0)))
+  .note (.rem "tanh a = (1/2 - A)/(1/2 + A) with A = e^(-2a)/2. The exp kernel at m = -2a") <|
+  .note (.rem "(exact) gives (th, fl, sb): th + fl the mantissa of e^m, sb holding its") <|
+  .note (.rem "exponent.") <|
+  .let_ "m" (.neg64 (.add64 (v# 0) (v# 0)))
   -- [sb, fl, th, m, a, …]
-  (.unpack (efKer64FIR E)
+  (.unpack (names := ["th", "fl", "sb"]) (efKer64FIR E)
   -- [q, sb, fl, th, …]
-  (.let_ (scaleIR (.f64 wHalf64) (v# 0))
+  (.note (.rem "\nq = half the power of two, so P = th*q is exact and P + F ~ A.") <|
+   .let_ "q" (scaleIR (.f64 wHalf64) (v# 0))
   -- [P, q, sb, fl, th, …]
-  (.let_ (.mul64 (v# 3) (v# 0))
+  (.let_ "P" (.mul64 (v# 3) (v# 0))
   -- [F, P, …]
-  (.let_ (.mul64 (v# 3) (v# 1))
+  (.let_ "F" (.mul64 (v# 3) (v# 1))
   -- [Ph, F, P, …]
-  (.let_ (.add64 (v# 1) (v# 0))
+  (.note (.rem "Renormalize to Ph + Pl ~ A (Fast2Sum, exact).") <|
+   .let_ "Ph" (.add64 (v# 1) (v# 0))
   -- [Pl, Ph, F, P, …]
-  (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (v# 2)))
+  (.let_ "Pl" (.sub64 (v# 1) (.sub64 (v# 0) (v# 2)))
   -- [nh, Pl, Ph, …]
-  (.let_ (.sub64 (.f64 wHalf64) (v# 1))
+  (.note (.rem "\nNumerator 1/2 - A = nh + nl and denominator 1/2 + A = dh + dl, both kept as") <|
+   .note (.rem "unevaluated sums.") <|
+   .let_ "nh" (.sub64 (.f64 wHalf64) (v# 1))
   -- [dh, nh, Pl, Ph, …]
-  (.let_ (.add64 (.f64 wHalf64) (v# 2))
+  (.let_ "dh" (.add64 (.f64 wHalf64) (v# 2))
   -- [nl, dh, nh, Pl, Ph, …]
-  (.let_ (.sub64 (.sub64 (.sub64 (.f64 wHalf64) (v# 1)) (v# 3)) (v# 2))
+  (.let_ "nl" (.sub64 (.sub64 (.sub64 (.f64 wHalf64) (v# 1)) (v# 3)) (v# 2))
   -- [dl, nl, dh, nh, Pl, Ph, …]
-  (.let_ (.add64 (.sub64 (v# 4) (.sub64 (v# 1) (.f64 wHalf64))) (v# 3))
+  (.let_ "dl" (.add64 (.sub64 (v# 4) (.sub64 (v# 1) (.f64 wHalf64))) (v# 3))
   -- [q0, dl, nl, dh, nh, …]
-  (.let_ (.div64 (v# 3) (v# 2))
+  (.note (.rem "\nQuotient (nh + nl)/(dh + dl): q0 = nh/dh, then correct by the exact remainder") <|
+   .note (.rem "r = nh - q0*dh (FMA) and the low parts.") <|
+   .let_ "q0" (.div64 (v# 3) (v# 2))
   -- [r, q0, dl, nl, dh, nh, …]
-  (.let_ (.fma64 (.neg64 (v# 0)) (v# 3) (v# 4))
+  (.let_ "r" (.fma64 (.neg64 (v# 0)) (v# 3) (v# 4))
   (.add64 (v# 1) (.div64 (.add64 (v# 0) (.sub64 (v# 3) (.mul64 (v# 1) (v# 2)))) (v# 4)))))))))))))))
 
 end
 
 /-- The whole program around the paths (on `a` on top of `[ax, ux, x]`), as `tanhG`. -/
 def tanhIRG (poly ex : Exp [.f64, .u64, .u64, .f64] .f64) : Exp [.f64] .f64 :=
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .note (.rem "tanh is odd: compute on a = |x|, then flip the sign of x into the result.") <|
+  .let_ "ux" (.bits64 (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   -- [ax, ux, x]
-  (.ite (.ult (v# 0) (.word (BitVec.ofNat 64 wPolyTh64)))
+  (.note (.rem "a < 1/8: x itself below 2^-27, else the polynomial. From there to 19.06...: the") <|
+   .note (.rem "exp path. Beyond, tanh a rounds to 1; NaN above infinity.") <|
+   .ite (.ult (v# 0) (.word (BitVec.ofNat 64 wPolyTh64)))
     (.ite (.ult (v# 0) (.word (BitVec.ofNat 64 wTinyTh64))) (.flag .underflow (v# 2) (v# 2))
-      (thSgnIR (.let_ (.ofBits64 (v# 0)) poly) (v# 1)))
+      (thSgnIR (.let_ "a" (.ofBits64 (v# 0)) poly) (v# 1)))
     (.ite (.ult (v# 0) (.word (BitVec.ofNat 64 wOneTh64)))
-      (thSgnIR (.let_ (.ofBits64 (v# 0)) ex) (v# 1))
+      (thSgnIR (.let_ "a" (.ofBits64 (v# 0)) ex) (v# 1))
       (.ite (.ult (v# 0) (.word 0x7ff0000000000001#64))
         (thSgnIR (.f64 F64.wOne64) (v# 1))
         (.ofBits64 (.word 0x7ff8000000000000#64))))))

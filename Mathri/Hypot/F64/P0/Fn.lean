@@ -407,25 +407,31 @@ theorem hypotP0_spec (nf : Bool) : HypotSpec64 (hypotP0 nf) 0 := by
 /-- Inner kernel of `p0IR` in context `[Y, X, c, ay, ax, y, x]`. -/
 def p0Body (nf : Bool) : Exp [.f64, .f64, .bool, .f64, .f64, .f64, .f64] .f64 :=
   -- P: [P, Y, X, c, ay, ax, y, x]
-  .let_ (.mul64 (v# 1) (v# 1))
+  .note (.rem
+    "Sum of squares X^2 + Y^2 = r + e: r = P + Q rounded, e its error.") <|
+  .note (.rem
+    "sqrt(r + e) is then within 1 ulp of the exact root.") <|
+  .let_ "P" (.mul64 (v# 1) (v# 1))
   -- Q: [Q, P, Y, X, c, ay, ax, y, x]
-  (.let_ (.mul64 (v# 1) (v# 1))
+  (.let_ "Q" (.mul64 (v# 1) (v# 1))
   -- r: [r, Q, P, Y, X, c, ay, ax, y, x]
-  (.let_ (.add64 (v# 1) (v# 0))
+  (.let_ "r" (.add64 (v# 1) (v# 0))
   -- e: [e, r, Q, P, Y, X, c, ay, ax, y, x]
-  (.let_ (.add64 (.sub64 (v# 1) (.sub64 (v# 0) (v# 2)))
+  (.let_ "e" (.add64 (.sub64 (v# 1) (.sub64 (v# 0) (v# 2)))
       (.add64 (sqErrIR nf (v# 4) (v# 2)) (sqErrIR nf (v# 3) (v# 1))))
     (.sqrt64 (.add64 (v# 1) (v# 0))))))
 
 /-- The `hypot_p0` IR. -/
 def p0IR (nf : Bool) : Exp [.f64, .f64] .f64 :=
   -- [y, x]
-  .let_ (.ofBits64 (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)))
-  (.let_ (.ofBits64 (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)))
-  (.let_ (.lt64 (v# 1) (v# 0))
-  (.let_ (.ite (v# 0) (v# 1) (v# 2))
-  (.let_ (.ite (v# 1) (v# 3) (v# 2))
-    (.ite (.lt64 (v# 1) (.f64 w2p400))
+  .note (.rem "X = max(|x|, |y|), Y = min(|x|, |y|).") <|
+  .let_ "ax" (.ofBits64 (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)))
+  (.let_ "ay" (.ofBits64 (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)))
+  (.let_ "swap" (.lt64 (v# 1) (v# 0))
+  (.let_ "X" (.ite (v# 0) (v# 1) (v# 2))
+  (.let_ "Y" (.ite (v# 1) (v# 3) (v# 2))
+    (.note (.rem "\nFast path for 2^-400 < Y <= X < 2^400; else the correctly rounded hypot.") <|
+     .ite (.lt64 (v# 1) (.f64 w2p400))
       (.ite (.lt64 (.f64 w2m400) (v# 0))
         (p0Body nf)
         (crSlowCall nf (v# 6) (v# 5)))

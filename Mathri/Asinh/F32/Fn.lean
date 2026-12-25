@@ -109,19 +109,23 @@ abbrev atanhfF (W : L64Words) (ex : List (BitVec 32 × BitVec 32)) : Binary32 �
 /-- `L(u)`, in a context `[u, …]`. -/
 def lpIR (W : L64Words) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- [vh, u, …]
-  .let_ (.add64 (.f64 wOne) (.var .zero))
+  .note (.rem "\nL(u) ~ log(1 + u): 1 + u = vh + vl, q = vl/vh corrects what vh loses, and") <|
+  .note (.rem "log(1 + u) ~ h*LN2 + (l*LN2 + q), h + l ~ log2 vh, LN2 ~ log 2") <|
+  .let_ "vh" (.add64 (.f64 wOne) (.var .zero))
   -- [q, vh, u, …]
-  (.let_ (.div64 (.sub64 (.var (.succ .zero)) (.sub64 (.var .zero) (.f64 wOne))) (.var .zero))
+  (.let_ "q" (.div64 (.sub64 (.var (.succ .zero)) (.sub64 (.var .zero) (.f64 wOne))) (.var .zero))
   -- [ux, q, vh, u, …]
-  (.let_ (.bits64 (.var (.succ .zero)))
+  (.let_ "vb" (.bits64 (.var (.succ .zero)))
   -- [a, ux, q, vh, u, …]
-  (.let_ (.ite (.ult (.var .zero) (.word wMinN)) (.f64 w1076) (.f64 w1024))
+  (.note (.rem "the scaling of a subnormal input by 2^52 with bias a = 1076 (vh >= 1 is never") <|
+  .note (.rem "subnormal)") <|
+  .let_ "a" (.ite (.ult (.var .zero) (.word wMinN)) (.f64 w1076) (.f64 w1024))
   -- [x', a, ux, q, vh, u, …]
-  (.let_ (.ite (.ult (.var (.succ .zero)) (.word wMinN))
+  (.let_ "xp" (.ite (.ult (.var (.succ .zero)) (.word wMinN))
       (.mul64 (.var (.succ (.succ (.succ .zero)))) (.f64 w2p52))
       (.var (.succ (.succ (.succ .zero)))))
   -- [l, h, x', a, ux, q, vh, u, …]
-  (.unpack (l64nKerIR W)
+  (.unpack (names := ["h", "l"]) (l64nKerIR W)
     (.add64 (.mul64 (.var (.succ .zero)) (.f64 wLn2))
       (.add64 (.mul64 (.var .zero) (.f64 wLn2))
         (.var (.succ (.succ (.succ (.succ (.succ .zero)))))))))))))
@@ -129,42 +133,51 @@ def lpIR (W : L64Words) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
 /-- `asinh a`, in a context `[ax, …]`. -/
 def asinhKerIR (W : L64Words) {Γ : List Ty} : Exp (.u32 :: Γ) .f64 :=
   -- [a, ax, …]
-  .let_ (.ext (.ofBits (.var .zero)))
+  .note (.rem "arsinh a = log(1 + u), u = a + a^2/(1 + sqrt(1 + a^2))") <|
+  .let_ "a" (.ext (.ofBits (.var .zero)))
   -- [a2, a, ax, …]
-  (.let_ (.mul64 (.var .zero) (.var .zero))
-  (.let_ (.add64 (.var (.succ .zero)) (.div64 (.var .zero)
+  (.let_ "a2" (.mul64 (.var .zero) (.var .zero))
+  (.let_ "u" (.add64 (.var (.succ .zero)) (.div64 (.var .zero)
       (.add64 (.f64 wOne) (.sqrt64 (.add64 (.f64 wOne) (.var .zero))))))
     (lpIR W)))
 
 /-- `acosh x`, in a context `[ux, …]`. -/
 def acoshKerIR (W : L64Words) {Γ : List Ty} : Exp (.u32 :: Γ) .f64 :=
   -- [t, ux, …]
-  .let_ (.sub64 (.ext (.ofBits (.var .zero))) (.f64 wOne))
-  (.let_ (.add64 (.var .zero) (.sqrt64 (.mul64 (.var .zero) (.add64 (.var .zero) (.f64 wTwo)))))
+  .note (.rem "arcosh x = log(1 + u), u = t + sqrt(t(t + 2)), t = x - 1") <|
+  .let_ "t" (.sub64 (.ext (.ofBits (.var .zero))) (.f64 wOne))
+  (.let_ "u" (.add64 (.var .zero) (.sqrt64 (.mul64 (.var .zero) (.add64 (.var .zero) (.f64 wTwo)))))
     (lpIR W))
 
 /-- `atanh a`, in a context `[ax, …]`. -/
 def atanhKerIR (W : L64Words) {Γ : List Ty} : Exp (.u32 :: Γ) .f64 :=
   -- [a, ax, …]
-  .let_ (.ext (.ofBits (.var .zero)))
-  (.mul64 (.let_ (.div64 (.add64 (.var .zero) (.var .zero)) (.sub64 (.f64 wOne) (.var .zero)))
+  .note (.rem "artanh a = log(1 + u)/2, u = 2a/(1 - a)") <|
+  .let_ "a" (.ext (.ofBits (.var .zero)))
+  (.mul64 (.let_ "u" (.div64 (.add64 (.var .zero) (.var .zero)) (.sub64 (.f64 wOne) (.var .zero)))
     (lpIR W)) (.f64 wHalf))
 
 /-- `asinhf`. -/
 def asinhfIR (W : L64Words) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) :
     Exp [.f32] .f32 :=
+  .note (.rem "asinhf, rounding to nearest: the binary64 logarithm on a = |x|, one rounding to") <|
+  .note (.rem "float, the listed exceptions, then the sign of x") <|
   oddIR 0x7f800000#32 0x7f800000#32 (asinhKerIR W) ex H
 
 /-- `atanhf`. -/
 def atanhfIR (W : L64Words) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) :
     Exp [.f32] .f32 :=
   -- [ux, x], then [ax, ux, x]
-  .let_ (.bits (.var .zero))
-  (.let_ (.and (.var .zero) (.word 0x7fffffff#32))
+  .note (.rem "atanhf, rounding to nearest: the binary64 logarithm on a = |x|, one rounding to") <|
+  .note (.rem "float, listed exceptions, then the sign of x") <|
+  .let_ "ux" (.bits (.var .zero))
+  (.let_ "ax" (.and (.var .zero) (.word 0x7fffffff#32))
   (.ite (.ult (.var .zero) (.word 0x3f800000#32))
     (.flag .underflow (v# 2) (.ofBits (.xor (.bits (atExIR ex H (.rnd (atanhKerIR W))))
       (.and (.var (.succ .zero)) (.word 0x80000000#32)))))
-    (.ite (.ult (.var .zero) (.word 0x3f800001#32))
+    (.note (.rem "\n|x| = 1: inf with the sign of x, raising divide-by-zero; |x| > 1 or NaN:") <|
+    .note (.rem "quiet NaN") <|
+    .ite (.ult (.var .zero) (.word 0x3f800001#32))
       (.flag .divByZero (.f32 0)
         (.ofBits (.xor (.word 0x7f800000#32) (.and (.var (.succ .zero)) (.word 0x80000000#32)))))
       (.flag .invalid (v# 2) (.ofBits (.word 0x7fc00000#32))))))
@@ -173,10 +186,14 @@ def atanhfIR (W : L64Words) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) :
 def acoshfIR (W : L64Words) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) :
     Exp [.f32] .f32 :=
   -- [ux, x]
-  .let_ (.bits (.var .zero))
+  .note (.rem "acoshf, rounding to nearest: for finite x >= 1 the binary64 logarithm, one") <|
+  .note (.rem "rounding to float and the listed exceptions. ux - bits(1) < 0x40000000") <|
+  .note (.rem "(unsigned) selects 1 <= x < inf.") <|
+  .let_ "ux" (.bits (.var .zero))
   (.ite (.ult (.isub (.var .zero) (.word 0x3f800000#32)) (.word 0x40000000#32))
     (atExIR ex H (.rnd (acoshKerIR W)))
-    (.ite (.ult (.isub (.var .zero) (.word 0x3f800000#32)) (.word 0x40000001#32))
+    (.note (.rem "\n+inf returns +inf; x < 1 or NaN returns a quiet NaN") <|
+    .ite (.ult (.isub (.var .zero) (.word 0x3f800000#32)) (.word 0x40000001#32))
       (.ofBits (.word 0x7f800000#32))
       (.flag .invalid (v# 1) (.ofBits (.word 0x7fc00000#32)))))
 

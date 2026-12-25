@@ -77,14 +77,18 @@ def m1InF (ex : Bool) (m : Mode) (K : Binary32 → Binary64) (Ein : List (Nat ×
 def m1InIR (ex : Bool) (ker : Exp [.u32, .f32] .f64) (Ein : List (Nat × Nat)) (H : ExHash)
     (tW : Nat) (tinyIR : Exp [.u32, .f32] (.tup [.f32, .f32])) (loW hiW : Nat) :
     Exp [.f32] (.tup [.f32, .f32]) :=
-  .let_ (.bits (v# 0))
+  .let_ "ux" (.bits (v# 0))
   (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
-    (.ite (.lt (v# 1) (.f32 hiW))
-      (.ite (.lt (v# 1) (.f32 loW)) (endsWIR 0xbf800000#32 0xbf7fffff#32)
+    (.note (.rem "Finite x. From the upper threshold up: [largest float, +inf].") <|
+     .ite (.lt (v# 1) (.f32 hiW))
+      (.note (.rem "Below the lower threshold: [-1, -1 + 2^-24]. Tiny |x| has its own ends;") <|
+       .note (.rem "else the kernel.") <|
+       .ite (.lt (v# 1) (.f32 loW)) (endsWIR 0xbf800000#32 0xbf7fffff#32)
         (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 tW))) tinyIR
           (m1TailIR ex H Ein ker)))
       (endsWIR 0x7f7fffff#32 0x7f800000#32))
-    (.ite (.eq (v# 0) (.word 0x7f800000#32)) (endsWIR 0x7f800000#32 0x7f800000#32)
+    (.note (.rem "x not finite: +inf gives +inf, -inf gives -1, NaN gives NaN.") <|
+     .ite (.eq (v# 0) (.word 0x7f800000#32)) (endsWIR 0x7f800000#32 0x7f800000#32)
       (.ite (.eq (v# 0) (.word 0xff800000#32)) (endsWIR 0xbf800000#32 0xbf800000#32)
         (endsWIR 0x7fc00000#32 0x7fc00000#32))))
 

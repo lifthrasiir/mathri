@@ -226,7 +226,7 @@ private theorem quick_shift (w : ℕ) (n k : ℤ) (j : ℕ) (hj : w % 512 = j) (
 set_option maxRecDepth 100000 in
 /-- **The lookup** of the entry `j`: `t = 2^k·h` and `tr`, from the word `w` of the shifted argument. -/
 theorem quickT_entry {τ : ℚ} {T : List (BitVec 64)} (htab : quickTabOK τ T = true) (w : ℕ) (n : ℤ)
-    (hn1 : -512000 ≤ n) (hn2 : n ≤ 512000)
+    (hn1 : -518400 ≤ n) (hn2 : n ≤ 518400)
     (hmod : (w : ℤ) % 4503599627370496 = 2251799813685248 + n) :
     ∃ k : ℤ, ∃ j : ℕ, j < 512 ∧ n = 512 * k + j ∧
       Fin64 (quickTF T (BitVec.ofNat 64 w)) ∧ Fin64 (quickTrF T (BitVec.ofNat 64 w)) ∧
@@ -238,8 +238,8 @@ theorem quickT_entry {τ : ℚ} {T : List (BitVec 64)} (htab : quickTabOK τ T =
   obtain ⟨fh, fr, h1, h2, -, -⟩ := hT j hj
   have hn : n = 512 * ((n - j) / 512) + j := by omega
   set k := (n - j) / 512
-  have hk1 : -1000 ≤ k := by omega
-  have hk2 : k ≤ 1000 := by omega
+  have hk1 : -1013 ≤ k := by omega
+  have hk2 : k ≤ 1012 := by omega
   have hsh := quick_shift w n k j hjd.symm hn hmod
   have htw : BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (quickH T j)) = quickW T j := by
     unfold quickH
@@ -264,10 +264,10 @@ theorem quickT_entry {τ : ℚ} {T : List (BitVec 64)} (htab : quickTabOK τ T =
   exact ⟨k, j, hj, hn, ft, htr ▸ fr, vt, congrArg val htr⟩
 
 /-- `quickT_entry` with the entry's values: `h·(1 + r) ≈ 2^(j/512)`. -/
-theorem quickT_spec {T : List (BitVec 64)} (htab : quickTabOK (1 / 2 ^ 53) T = true) (w : ℕ) (n : ℤ)
-    (hn1 : -512000 ≤ n) (hn2 : n ≤ 512000)
+theorem quickT_specW {T : List (BitVec 64)} (htab : quickTabOK (1 / 2 ^ 53) T = true) (w : ℕ) (n : ℤ)
+    (hn1 : -518400 ≤ n) (hn2 : n ≤ 518400)
     (hmod : (w : ℤ) % 4503599627370496 = 2251799813685248 + n) :
-    ∃ k : ℤ, ∃ j : ℕ, ∃ h r : ℝ, j < 512 ∧ n = 512 * k + j ∧ -1000 ≤ k ∧ k ≤ 1000 ∧
+    ∃ k : ℤ, ∃ j : ℕ, ∃ h r : ℝ, j < 512 ∧ n = 512 * k + j ∧ -1013 ≤ k ∧ k ≤ 1012 ∧
       Fin64 (quickTF T (BitVec.ofNat 64 w)) ∧ Fin64 (quickTrF T (BitVec.ofNat 64 w)) ∧
       val (quickTF T (BitVec.ofNat 64 w)) = h * 2 ^ k ∧
       val (quickTrF T (BitVec.ofNat 64 w)) = r ∧
@@ -277,6 +277,19 @@ theorem quickT_spec {T : List (BitVec 64)} (htab : quickTabOK (1 / 2 ^ 53) T = t
   obtain ⟨-, -, h1, h2, h3, hTj⟩ := (quickTab_spec htab).2 j hj
   push_cast at h3
   exact ⟨k, j, _, _, hj, hn, by omega, by omega, ft, fr, vt, vr, h1, h2, h3, hTj⟩
+
+/-- `quickT_specW` for `|n| ≤ 512000`. -/
+theorem quickT_spec {T : List (BitVec 64)} (htab : quickTabOK (1 / 2 ^ 53) T = true) (w : ℕ) (n : ℤ)
+    (hn1 : -512000 ≤ n) (hn2 : n ≤ 512000)
+    (hmod : (w : ℤ) % 4503599627370496 = 2251799813685248 + n) :
+    ∃ k : ℤ, ∃ j : ℕ, ∃ h r : ℝ, j < 512 ∧ n = 512 * k + j ∧ -1000 ≤ k ∧ k ≤ 1000 ∧
+      Fin64 (quickTF T (BitVec.ofNat 64 w)) ∧ Fin64 (quickTrF T (BitVec.ofNat 64 w)) ∧
+      val (quickTF T (BitVec.ofNat 64 w)) = h * 2 ^ k ∧
+      val (quickTrF T (BitVec.ofNat 64 w)) = r ∧
+      1 ≤ h ∧ h ≤ 1998 / 1000 ∧ |r| ≤ 1 / 2 ^ 53 ∧
+      |h * (1 + r) - (2 : ℝ) ^ ((j : ℝ) / 512)| ≤ h * (1 + r) / 2 ^ 74 := by
+  obtain ⟨k, j, h, r, hj, hn, -, -, h1⟩ := quickT_specW htab w n (by omega) (by omega) hmod
+  exact ⟨k, j, h, r, hj, hn, by omega, by omega, h1⟩
 
 /-! ## The table with short values -/
 
@@ -320,7 +333,7 @@ theorem quickTH_spec {T : List (BitVec 64)} (htab : quickTabOK (1 / 2 ^ 42) T = 
       val (quickTrF T (BitVec.ofNat 64 w)) = r ∧
       1 ≤ h ∧ h ≤ 1998 / 1000 ∧ |r| ≤ 1 / 2 ^ 42 ∧
       |h * (1 + r) - (2 : ℝ) ^ ((j : ℝ) / 512)| ≤ h * (1 + r) / 2 ^ 74 := by
-  obtain ⟨k, j, hj, hn, ft, fr, vt, vr⟩ := quickT_entry htab w n hn1 hn2 hmod
+  obtain ⟨k, j, hj, hn, ft, fr, vt, vr⟩ := quickT_entry htab w n (by omega) (by omega) hmod
   obtain ⟨-, -, h1, h2, h3, hTj⟩ := (quickTab_spec htab).2 j hj
   obtain ⟨m, hm⟩ := quickShort_spec hs htab j hj
   push_cast at h3

@@ -1,11 +1,11 @@
 /-
 `mathri_hypotf_p20`, the binary32 `hypot` within `2^20` ulp (`Mathri.Hypot.F32.hypotfP20_spec`):
-`α·max(|x|, |y|) + β·min(|x|, |y|)` in binary64 (`Mathri.Hypot.F32.abK`) inside the shell of
+`α·max(|x|, |y|) + β·min(|x|, |y|)` in binary32 (`Mathri.Hypot.F32.abK`) inside the shell of
 `Mathri.Hypot.F32.Fn`.
 -/
 module
 
-public import Mathri.Hypot.F32.P20.Spec
+public import Mathri.Hypot.F32.P20.Fn
 
 @[expose] public section
 
@@ -15,22 +15,20 @@ open Mathri.IR Mathri.Hypot.F32 Mathri.F64 FloatLib.Floats
 
 /-- The kernel in the context `[wy, wx, y, x]`. -/
 def kerIR : Exp KCtx .f32 :=
-  -- a: [a, wy, wx, y, x]
-  .let_ (.abs (v# 3))
-  -- b: [b, a, wy, wx, y, x]
-  (.let_ (.abs (v# 3))
-  -- c: [c, b, a, …]
-  (.let_ (.lt (v# 1) (v# 0))
-    (.rnd (.add64
-      (.mul64 (.f64 wAlpha)
-        (.ext (.ite (v# 0) (v# 1) (v# 2))))
-      (.mul64 (.f64 wBeta)
-        (.ext (.ite (v# 0) (v# 2) (v# 1))))))))
+  -- c: [c, wy, wx, y, x]
+  .let_ "c" (.ult (v# 1) (v# 0))
+  -- h: [h, c, wy, wx, …]
+  (.let_ "h" (.ite (v# 0) (v# 1) (v# 2))
+  -- l: [l, h, c, wy, wx, …]
+  (.let_ "l" (.ite (v# 1) (v# 3) (v# 2))
+    (.add (.mul (.f32 wAlphaF) (.ofBits (v# 1)))
+      (.mul (.f32 wBetaF) (.ofBits (clampIR wClampP20 (v# 0) (v# 1)))))))
 
 private theorem kerIR_eval (x y : Binary32) :
     kerIR.evalP (fun w => ExecFloat.Binary.ofNatBits w)
-      (.cons (wAbs y) (.cons (wAbs x) (.cons y (.cons x .nil)))) = rndF (abK x y) := by
-  rfl
+      (.cons (wAbs y) (.cons (wAbs x) (.cons y (.cons x .nil)))) = abK x y := by
+  unfold kerIR clampIR abK clampW hiW loW lineF32
+  simp only [Exp.evalP, Env.get, decide_eq_true_eq]
 
 /-- The program. -/
 def fn : Fn2 := ⟨"mathri_hypotf_p20", hShellIR kerIR⟩

@@ -4,14 +4,16 @@
 #include "../internal.h"
 
 struct mathri_a64_whi_r { double r0; double r1; };
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_a64_whi_r mathri_a64_whi(double p0) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_a64_whi_r mathri_a64_whi(double a) {
   MATHRI_FP_EXCEPT
-  const double v0 = 0x1p0 - p0;
-  const double v1 = 0x1p0 + p0;
-  const double v2 = mathri_double((mathri_bits64(v0) >> 27) << 27) * mathri_double((mathri_bits64(v1) >> 26) << 26);
-  const double v3 = mathri_double((mathri_bits64(v0) >> 27) << 27) * (v1 - mathri_double((mathri_bits64(v1) >> 26) << 26)) + (v0 - mathri_double((mathri_bits64(v0) >> 27) << 27)) * v1;
-  const double v4 = v3 + v0 * (p0 - (v1 - 0x1p0));
-  return (struct mathri_a64_whi_r){ v2 + v4, v4 - (v2 + v4 - v2) };
+  // (1 - a)(1 + a) as a double-double, for a near 1.
+  const double d = 0x1p0 - a;
+  const double u = 0x1p0 + a;
+  // p + e is about a*b without FMA: the halves of a, b multiply exactly.
+  const double p = mathri_double((mathri_bits64(d) >> 27) << 27) * mathri_double((mathri_bits64(u) >> 26) << 26);
+  const double e = mathri_double((mathri_bits64(d) >> 27) << 27) * (u - mathri_double((mathri_bits64(u) >> 26) << 26)) + (d - mathri_double((mathri_bits64(d) >> 27) << 27)) * u;
+  const double w0 = e + d * (a - (u - 0x1p0));
+  return (struct mathri_a64_whi_r){ p + w0, w0 - (p + w0 - p) };
 }
 
 #endif

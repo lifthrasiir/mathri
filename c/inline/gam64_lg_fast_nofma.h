@@ -4,7 +4,7 @@
 #include "../internal.h"
 
 struct mathri_gam64_lg_fast_nofma_r { double r0; double r1; double r2; };
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_gam64_lg_fast_nofma_r mathri_gam64_lg_fast_nofma(double p0) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_gam64_lg_fast_nofma_r mathri_gam64_lg_fast_nofma(double x) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[4] MATHRI_POOL_ALIGN(4 * sizeof(double)) = {0x1p-56, 0x1p-65, -0x1.18p4, 0x1.8p52};
   const double *k_f64 = k_f64_tab;
@@ -13,28 +13,41 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_gam64_lg_fast_nof
   const double kd1 = k_f64[1];
   const double kd2 = k_f64[2];
   const double kd3 = k_f64[3];
-  if (mathri_fabs(p0) < kd0) {
-    const struct mathri_gam64_lg_tiny_nofma_r v0 = mathri_gam64_lg_tiny_nofma(p0);
-    return (struct mathri_gam64_lg_fast_nofma_r){ v0.r0, v0.r1, mathri_fabs(v0.r0) * kd1 };
+  // Fast path: log |Gamma(x)| as h + l, and the width e = |h| * 2^-65 of the tests.
+  if (mathri_fabs(x) < kd0) {
+    // |x| < 2^-56.
+    const struct mathri_gam64_lg_tiny_nofma_r res = mathri_gam64_lg_tiny_nofma(x);
+    const double h = res.r0;
+    const double l = res.r1;
+    return (struct mathri_gam64_lg_fast_nofma_r){ h, l, mathri_fabs(h) * kd1 };
   } else {
-    if (kd2 < p0) {
-      if (p0 < 0x1.1p3) {
-        const double v1 = p0 + kd3;
-        const uint32_t v2 = mathri_tab_4a69a1cd[((uint32_t)mathri_bits64(v1) + (uint32_t)mathri_bits64(v1) + mathri_sel32_ltd(p0, v1 - kd3, 35, 34)) & 63];
-        if (mathri_double(mathri_tab_ed190e46[v2]) < mathri_fabs(p0 - mathri_double(mathri_tab_c96387cd[v2]))) {
-          const struct mathri_gam64_lg_mid_nofma_r v3 = mathri_gam64_lg_mid_nofma(p0);
-          return (struct mathri_gam64_lg_fast_nofma_r){ v3.r0, v3.r1, mathri_fabs(v3.r0) * kd1 };
+    if (kd2 < x) {
+      if (x < 0x1.1p3) {
+        // -17.5 < x < 8.5: j is the zero of log |Gamma| whose neighborhood may hold x.
+        const double s = x + kd3;
+        const uint32_t j = mathri_tab_lgamma_zero_index[((uint32_t)mathri_bits64(s) + (uint32_t)mathri_bits64(s) + mathri_sel32_ltd(x, s - kd3, 35, 34)) & 63];
+        if (mathri_double(mathri_tab_ed190e46[j]) < mathri_fabs(x - mathri_double(mathri_tab_lgamma_cr_zero_x[j]))) {
+          const struct mathri_gam64_lg_mid_nofma_r res_1 = mathri_gam64_lg_mid_nofma(x);
+          const double h_1 = res_1.r0;
+          const double l_1 = res_1.r1;
+          return (struct mathri_gam64_lg_fast_nofma_r){ h_1, l_1, mathri_fabs(h_1) * kd1 };
         } else {
-          const struct mathri_gam64_lg_zero_nofma_r v4 = mathri_gam64_lg_zero_nofma(p0, v2);
-          return (struct mathri_gam64_lg_fast_nofma_r){ v4.r0, v4.r1, v4.r2 };
+          const struct mathri_gam64_lg_zero_nofma_r res_2 = mathri_gam64_lg_zero_nofma(x, j);
+          return (struct mathri_gam64_lg_fast_nofma_r){ res_2.r0, res_2.r1, res_2.r2 };
         }
       } else {
-        const struct mathri_gam64_lg_stir_nofma_r v5 = mathri_gam64_lg_stir_nofma(p0);
-        return (struct mathri_gam64_lg_fast_nofma_r){ v5.r0, v5.r1, mathri_fabs(v5.r0) * kd1 };
+        // x >= 8.5.
+        const struct mathri_gam64_lg_stir_nofma_r res_3 = mathri_gam64_lg_stir_nofma(x);
+        const double h_2 = res_3.r0;
+        const double l_2 = res_3.r1;
+        return (struct mathri_gam64_lg_fast_nofma_r){ h_2, l_2, mathri_fabs(h_2) * kd1 };
       }
     } else {
-      const struct mathri_gam64_lg_refl_nofma_r v6 = mathri_gam64_lg_refl_nofma(p0);
-      return (struct mathri_gam64_lg_fast_nofma_r){ v6.r0, v6.r1, mathri_fabs(v6.r0) * kd1 };
+      // x <= -17.5.
+      const struct mathri_gam64_lg_refl_nofma_r res_4 = mathri_gam64_lg_refl_nofma(x);
+      const double h_3 = res_4.r0;
+      const double l_3 = res_4.r1;
+      return (struct mathri_gam64_lg_fast_nofma_r){ h_3, l_3, mathri_fabs(h_3) * kd1 };
     }
   }
 }

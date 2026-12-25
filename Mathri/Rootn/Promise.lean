@@ -77,8 +77,8 @@ def rootnfIn : InFamily IR.Fn2NI where
    zeros, infinities, NaN and x < 0 with n even give the value of ISO C Annex F (F.10.4.8) at both
    ends."
 
-def ofRootnfIn (c : CertifiedRootnfIn) : InImpl rootnfIn :=
-  ⟨c.fn, c.theorem_, some "Mathri.TMD.rootnf_in_tmd", c.sound, none⟩
+def ofRootnfIn (c : CertifiedRootnfIn) (n : Option CertifiedRootnfIn := none) : InImpl rootnfIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.rootnf_in_tmd", c.sound, n.map fun n => ⟨n.fn, n.theorem_, n.sound⟩⟩
 
 /-- The promise of `mathri_rootn_<acc>`: where a run does not fail, and a run fails only outside
 `-4 ≤ n ≤ 4`. -/

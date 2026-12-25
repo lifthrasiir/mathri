@@ -49,7 +49,8 @@ noncomputable def tail8F (m : Mode) (C : C4) (te r : Binary64) : Binary64 :=
 
 /-- The MathriIR of the kernel, `te` in `v# 0` and `r` in `v# 1`. -/
 def tail8IR {Γ : List Ty} (C : C4) : Exp (.f64 :: .f64 :: Γ) .f64 :=
-  .let_ (.mul64 (v# 1) (v# 1))
+  .note (.rem "y = te + te*r*q(r), q of degree 3 by Estrin: te = 2^(k/256) times e^(r*ln 2).") <|
+  .let_ "r2" (.mul64 (v# 1) (v# 1))
     (.fma64 (.mul64 (v# 1) (v# 2)) (est4IR C (v# 0) (v# 2)) (v# 1))
 
 theorem tail8IR_evalM {Γ : List Ty} (m : Mode) (pool : ℕ → Binary32) (C : C4) (te r : Binary64)

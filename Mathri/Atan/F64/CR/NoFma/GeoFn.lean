@@ -165,8 +165,8 @@ def crNF (co : Bool) (lo hi : BitVec 64) (cs : List Col) (slow : Binary64 → Bi
 /-- The test on `s` and `L`, around `x`. -/
 def tryNIR {Γ : List Ty} (co : Bool) (s L x : Var Γ .f64) (slow : Fn1D) (cold : String) : Exp Γ .f64 :=
   -- [y, …], then [e, y, …]
-  .let_ (.add64 (.var s) (.var L))
-  (.let_ (.add64 (.mul64 (absIR (.var L.succ)) (.f64 wK1n))
+  .let_ "y" (.add64 (.var s) (.var L))
+  (.let_ "" (.add64 (.mul64 (absIR (.var L.succ)) (.f64 wK1n))
       (if co then .f64 wK0c else .mul64 (absIR (.var s.succ)) (.f64 wK0)))
   (.ite (.expect (.eq
       (.bits64 (.add64 (.var s.succ.succ) (.sub64 (.var L.succ.succ) (v# 0))))

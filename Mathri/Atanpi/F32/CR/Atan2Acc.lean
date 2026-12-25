@@ -44,11 +44,12 @@ def a2pW (D : ArcAccData) (V : ℕ) : ℕ := max (V * a2pP D / 2 ^ 160) (2 ^ 130
 /-- The output `o` on `W`, from the limbs of `V`. -/
 def outPiG (D : ArcAccData) (o : ℕ × ℕ × ℕ → List ℕ → Gen ℕ) (c : ℕ × ℕ × ℕ) (V : List ℕ) :
     Gen ℕ := do
-  let P ← constLimbs (a2pP D) 5
-  let W ← gMulShr c V P 5 0 6
-  let L ← constLimbs (2 ^ 130) 6
-  let d ← gSubSat c W L
-  let W' ← gAdd c d L
+  let P ⇐ Gen.noted "W = max(floor(V * P / 2^160), 2^130) with P = floor(2^349 / PI2) ~ 2^160/pi"
+    (constLimbs (a2pP D) 5)
+  let W ⇐ gMulShr c V P 5 0 6
+  let L ⇐ Gen.noted "Clamp W from below at 2^130." (constLimbs (2 ^ 130) 6)
+  let d ⇐ gSubSat c W L
+  let W' ⇐ gAdd c d L
   o c (W'.take 6)
 
 theorem a2pW_lo (D : ArcAccData) (V : ℕ) : 2 ^ 130 ≤ a2pW D V := le_max_right _ _

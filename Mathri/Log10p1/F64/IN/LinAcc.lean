@@ -45,11 +45,13 @@ def LgpNInAccSpec (acc : BitVec 64 → Binary64) : Prop :=
 
 /-- The accurate path for `x ≥ 2^-26`, from the word `xb` of `x`. -/
 def gLgpAccZ (D : L64AccData) (xb : ℕ) : Gen ℕ := do
-  let r ← gLgpAccT D xb
-  let o ← gOutTZ r.1.1 r.1.2.1 r.2.1 r.2.2
-  let hx ← Gen.emit (.const (BitVec.ofNat 64 Mathri.TMD.log10p1InHardX))
-  let dx ← Gen.emit (.xor xb hx)
-  let hy ← Gen.emit (.const (BitVec.ofNat 64 Mathri.TMD.log10p1InHardLo))
+  let r ⇐ Gen.noted "log10(1 + x) for x >= 2^-26 as in the correctly rounded routine."
+    (gLgpAccT D xb)
+  let o ⇐ Gen.noted "Truncate toward zero instead of rounding." (gOutTZ r.1.1 r.1.2.1 r.2.1 r.2.2)
+  let hx ⇐ Gen.noted "\nOne hard input is listed: return its stored result instead."
+    (Gen.emit (.const (BitVec.ofNat 64 Mathri.TMD.log10p1InHardX)))
+  let dx ⇐ Gen.emit (.xor xb hx)
+  let hy ⇐ Gen.emit (.const (BitVec.ofNat 64 Mathri.TMD.log10p1InHardLo))
   Gen.emit (.sel dx o hy)
 
 /-- **The accurate path for `x ≥ 2^-26` as a word program**: the word `lgpAccIn D w`. -/
@@ -95,7 +97,7 @@ theorem gLgpAccZ_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {D : L64AccData}
 
 /-- The accurate path for `-1 < x ≤ -2^-26`, from the word `xb` of `x`. -/
 def gLgpNAccZ (DA : ArcAccData) (D : L64AccData) (xb : ℕ) : Gen ℕ := do
-  let r ← gLgpNAccT DA D xb
+  let r ⇐ Gen.noted "log10(1 + x) for x <= -2^-26, truncated toward zero." (gLgpNAccT DA D xb)
   gOutTZ r.1.1 r.1.2.1 r.2.1 r.2.2
 
 /-- **The accurate path for `-1 < x ≤ -2^-26` as a word program.** -/
@@ -119,7 +121,7 @@ theorem gLgpNAccZ_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {DA : ArcAccData} {
 set_option compiler.extract_closed false in
 /-- The accurate path for `x ≥ 2^-26` as the cold C function `log10p1_accurate_in`. -/
 def lgpAccInCall (D : L64AccData) (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
-  .call (ps := [.u64]) "log10p1_accurate_in" .cold (zIR (gLgpAccZ D) [.u64])
+  .call (ps := [.u64]) (params := ["x"]) "log10p1_accurate_in" .cold (zIR (gLgpAccZ D) [.u64])
     (.tcons (.var .zero) .tnil)
 
 /-- What `lgpAccInCall` computes, as a function of the word. -/
@@ -151,7 +153,8 @@ theorem lgpAccInCall_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 :
 set_option compiler.extract_closed false in
 /-- The accurate path for `-1 < x ≤ -2^-26` as the cold C function `log10p1_accurate_neg_in`. -/
 def lgpNAccInCall (DA : ArcAccData) (D : L64AccData) (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
-  .call (ps := [.u64]) "log10p1_accurate_neg_in" .cold (zIR (gLgpNAccZ DA D) [.u64])
+  .call (ps := [.u64]) (params := ["x"]) "log10p1_accurate_neg_in" .cold
+    (zIR (gLgpNAccZ DA D) [.u64])
     (.tcons (.var .zero) .tnil)
 
 /-- What `lgpNAccInCall` computes, as a function of the word. -/

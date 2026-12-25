@@ -63,57 +63,71 @@ round-to-nearest the branch is always predicted, the shift is 11 cycles shorter 
 test serves both the reduction and the rounding. -/
 def anyRedIRG {Γ : List Ty} (x : Var Γ .f32)
     (k : (Δ : List Ty) → Exp (.u32 :: .f64 :: Δ) .f64) : Exp Γ .f32 :=
-  .let_ (.ext (.var x))
-  (.ite F32.rnTestIR
+  .note (.rem "\nFast reduction (2^-12 <= |x| < 2^20): x*128/pi = K + t, then the kernel.") <|
+  .let_ "xd" (.ext (.var x))
+  (.note (.rem "One test of the mode picks both the reduction and the last rounding.") <|
+  .ite F32.rnTestIR
     -- [xd, ...]: kf, n, t, i
-    (.let_ (.add64 (.mul64 (v# 0) (.f64 wMK)) (.f64 Tan.wC30))
-    (.let_ (.shr (.iadd (.and (.bits64 (v# 0)) (.word 0xfffffffffffff#64)) (.word 0x200000#64)) 22)
-    (.let_ (.add64 (.sub64 (.mul64 (v# 2) (.f64 wMHI)) (.cvt64 (.isub (v# 0) (.word 0x20000000#64))))
+    (.note (.rem "Any mode: K is rounded to nearest on the bits of kf = x*128/pi + 1.5*2^30.") <|
+    .let_ "kf" (.add64 (.mul64 (v# 0) (.f64 wMK)) (.f64 Tan.wC30))
+    (.let_ "n"
+      (.shr (.iadd (.and (.bits64 (v# 0)) (.word 0xfffffffffffff#64)) (.word 0x200000#64)) 22)
+    (.let_ "t" (.add64 (.sub64 (.mul64 (v# 2) (.f64 wMHI))
+        (.cvt64 (.isub (v# 0) (.word 0x20000000#64))))
       (.mul64 (v# 2) (.f64 wMLO)))
-    (.let_ (.trunc (v# 1))
+    (.let_ "i" (.trunc (v# 1))
       (F32.rndWIR (k _))))))
     -- [xd, ...]: kf, t, i
-    (.let_ (.add64 (.mul64 (v# 0) (.f64 wMK)) (.f64 wC))
-    (.let_ (.add64 (.sub64 (.mul64 (v# 1) (.f64 wMHI)) (.sub64 (v# 0) (.f64 wC)))
+    (.note (.rem "Round-to-nearest: kf = x*128/pi + 1.5*2^52 holds K in its low bits.") <|
+    .let_ "kf" (.add64 (.mul64 (v# 0) (.f64 wMK)) (.f64 wC))
+    (.let_ "t" (.add64 (.sub64 (.mul64 (v# 1) (.f64 wMHI)) (.sub64 (v# 0) (.f64 wC)))
       (.mul64 (v# 1) (.f64 wMLO)))
-    (.let_ (.trunc (.bits64 (v# 1)))
+    (.let_ "i" (.trunc (.bits64 (v# 1)))
       (.rnd (k _))))))
 
 /-- The 128-bit Payne–Hanek path, in the context `[ax, ux, x]`: `crSlowIR` with the kernel `k` and
 the last rounding `rndBIR`. -/
 def anySlowIRG (k : KerImpl) (W : CRWords) : Exp [.u32, .u32, .f32] .f32 :=
-  .let_ (.zext (.iadd (.and (v# 1) (.word 0x7fffff#32)) (.word 0x800000#32)))
-  (.let_ (.and (.shr (v# 2) 23) (.word 0xff#32))
-  (.let_ (.imul (v# 1) (.table W.T3 (v# 0)))
-  (.let_ (.iadd (.imul (v# 2) (.table W.T2 (v# 1)))
+  .note (.rem "\nPayne-Hanek reduction (|x| >= 2^20): mantissa m and biased exponent b of |x|.") <|
+  .let_ "m" (.zext (.iadd (.and (v# 1) (.word 0x7fffff#32)) (.word 0x800000#32)))
+  (.let_ "b" (.and (.shr (v# 2) 23) (.word 0xff#32))
+  (.note (.rem "Multiply m by 128 bits of the table of 2^(b-23)/pi, from 32-bit limbs.") <|
+  .let_ "P3" (.imul (v# 1) (.table "" W.T3 (v# 0)))
+  (.let_ "P2" (.iadd (.imul (v# 2) (.table "" W.T2 (v# 1)))
     (.shr (v# 0) 32))
-  (.let_ (.iadd (.imul (v# 3) (.table W.T1 (v# 2)))
+  (.let_ "P1" (.iadd (.imul (v# 3) (.table "" W.T1 (v# 2)))
     (.shr (v# 0) 32))
-  (.let_ (.iadd (.imul (v# 4)
-      (.table W.T0 (v# 3)))
+  (.let_ "P0" (.iadd (.imul (v# 4)
+      (.table "" W.T0 (v# 3)))
     (.shr (v# 0) 32))
-  (.let_ (.iadd (.shl (v# 0) 32) (.and (v# 1) (.word 0xffffffff#64)))
-  (.let_ (.iadd (.shl (.and (v# 3) (.word 0xffffffff#64)) 32)
+  (.note (.rem "fhi, flo: the high and low 64 bits of the product.") <|
+  .let_ "fhi" (.iadd (.shl (v# 0) 32) (.and (v# 1) (.word 0xffffffff#64)))
+  (.let_ "flo" (.iadd (.shl (.and (v# 3) (.word 0xffffffff#64)) 32)
     (.and (v# 4) (.word 0xffffffff#64)))
-  (.let_ (.iadd (v# 1) (.word 0x80000000000000#64))
-  (.let_ (.isub (.and (v# 0) (.word 0xffffffffffffff#64)) (.word 0x80000000000000#64))
-  (.let_ (.and (v# 3) (.word 0xff#64))
-  (.let_ (.add64
+  (.note (.rem "\nSplit: the top byte of r is the index i, rounded; rem is the signed rest.") <|
+  .let_ "r" (.iadd (v# 1) (.word 0x80000000000000#64))
+  (.let_ "rem" (.isub (.and (v# 0) (.word 0xffffffffffffff#64)) (.word 0x80000000000000#64))
+  (.let_ "lb" (.and (v# 3) (.word 0xff#64))
+  (.note (.rem "The rest t of the fraction as a double, in two parts to keep its precision.") <|
+  .let_ "t" (.add64
       (.mul64 (.cvt64 (.isub (v# 1) (v# 0))) (.f64 w2m56))
       (.mul64 (.cvt64 (.iadd (.shl (v# 0) 45) (.shr (v# 3) 19)))
         (.f64 w2m101)))
-  (.let_ (.trunc (.shr (v# 3) 56))
-  (.let_ (F32.rndBIR (k.IR W _))
-    (.ite (.lt (v# 16)
+  (.let_ "i" (.trunc (.shr (v# 3) 56))
+  (.let_ "y" (F32.rndBIR (k.IR W _))
+    (.note (.rem "The reduction used |x|; sine is odd.") <|
+    .ite (.lt (v# 16)
         (.f32 0))
       (.neg (v# 0)) (v# 0)))))))))))))))
 
 /-- The whole program. -/
 def anySinIRG (k : KerImpl) (W : CRWords) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  .note (.rem "sinf within the faithful bound in every rounding mode.") <|
+  .let_ "ux" (.bits (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
     (.ite (.ult (v# 0) (.word 0x7f800000#32))
-      (.ite (.lt (.abs (v# 2)) (.f32 0x39800000)) (.flag .underflow (v# 2) (v# 2))
+      (.note (.rem "|x| < 2^-12 gives x.") <|
+      .ite (.lt (.abs (v# 2)) (.f32 0x39800000)) (.flag .underflow (v# 2) (v# 2))
         (.ite (.lt (.abs (v# 2)) (.f32 0x49800000))
           (anyRedIRG (.succ (.succ .zero)) (k.IR W))
           (anySlowIRG k W)))

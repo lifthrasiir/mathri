@@ -60,10 +60,10 @@ def gHorE (mask : ℕ) (v : List ℕ) : List ℕ → Gen (List ℕ)
   | [] => constLimbs 0 8
   | [c] => constLimbs c 8
   | c :: c' :: cs => do
-      let h ← gHorE mask v (c' :: cs)
-      let m ← mulLimbs mask v h
-      let k ← constLimbs c 8
-      let s ← addRow mask none k (m.drop 8)
+      let h ⇐ gHorE mask v (c' :: cs)
+      let m ⇐ mulLimbs mask v h
+      let k ⇐ constLimbs c 8
+      let s ⇐ addRow mask none k (m.drop 8)
       return s.take 8
 
 private theorem gHorE_spec (ρ₀ : Env Γ₀) {mask : ℕ} (v : List ℕ) (hv8 : v.length = 8) :
@@ -127,28 +127,34 @@ private theorem toff_fields (T : ℕ) :
       T / 2 ^ 224 % 2 ^ 32 / 2 ^ 20 % 2 ^ 6 = T % 2 ^ 256 / 2 ^ 244 % 64 := by
   refine ⟨?_, ?_, ?_⟩ <;> omega
 
-/-- `R` from the 9 limbs of `Toff`, in 9 limbs. -/
-def gPExp (mask : ℕ) (D : PAccData) (Tf : List ℕ) : Gen (List ℕ) := do
-  let i0 ← Gen.emit (.shr (Tf.getD 7 0) 26)
-  let s20 ← Gen.emit (.shr (Tf.getD 7 0) 20)
-  let c63 ← Gen.emit (.const (ow (2 ^ 6 - 1)))
-  let i1 ← Gen.emit (.and s20 c63)
-  let cV ← Gen.emit (.const (ow (2 ^ 20 - 1)))
-  let v7 ← Gen.emit (.and (Tf.getD 7 0) cV)
-  let c8 ← Gen.emit (.const (ow 8))
-  let b0 ← Gen.emit (.mul i0 c8)
-  let t0 ← tabLimbs (limbTab D.A0 8 512) b0 0 8
-  let b1 ← Gen.emit (.mul i1 c8)
-  let t1 ← tabLimbs (limbTab D.A1 8 512) b1 0 8
-  let H ← gHorE mask (Tf.take 7 ++ [v7]) D.E
-  let pm ← mulLimbs mask (Tf.take 7 ++ [v7]) H
-  let m1 ← mulLimbs mask t0 t1
-  let zr ← Gen.emit (.const 0)
-  let s1 ← addRow mask none t0 t1
-  let R1 ← addRow mask none s1 (m1.drop 8 ++ [zr])
-  let m2 ← mulLimbs mask (R1.take 9) (pm.drop 8 ++ [zr])
-  let s2 ← addRow mask none (R1.take 9) (pm.drop 8 ++ [zr])
-  let R ← addRow mask none (s2.take 9) ((m2.drop 8).take 9)
+/-- `R` from the 9 limbs of `Toff`, in 9 limbs, with `hor` a program of Horner's scheme on `D.E`
+(`gHorE`, or one that calls a C function per step). -/
+def gPExpG (hor : List ℕ → Gen (List ℕ)) (mask : ℕ) (D : PAccData) (Tf : List ℕ) :
+    Gen (List ℕ) := do
+  let i0 ⇐ Gen.emit (.shr (Tf.getD 7 0) 26)
+  let s20 ⇐ Gen.emit (.shr (Tf.getD 7 0) 20)
+  let c63 ⇐ Gen.emit (.const (ow (2 ^ 6 - 1)))
+  let i1 ⇐ Gen.emit (.and s20 c63)
+  let cV ⇐ Gen.emit (.const (ow (2 ^ 20 - 1)))
+  let v7 ⇐ Gen.emit (.and (Tf.getD 7 0) cV)
+  let c8 ⇐ Gen.noted "\nTable factors, 8 limbs per entry:" <|
+      Gen.noted "t0 = (2^(i0/64) - 1) * 2^256, t1 = (2^(i1/4096) - 1) * 2^256" <|
+      Gen.emit (.const (ow 8))
+  let b0 ⇐ Gen.emit (.mul i0 c8)
+  let t0 ⇐ tabLimbs "" (limbTab D.A0 8 512) b0 0 8
+  let b1 ⇐ Gen.emit (.mul i1 c8)
+  let t1 ⇐ tabLimbs "" (limbTab D.A1 8 512) b1 0 8
+  let H ⇐ hor (Tf.take 7 ++ [v7])
+  let pm ⇐ mulLimbs mask (Tf.take 7 ++ [v7]) H
+  let m1 ⇐ Gen.noted "\nR1 = (1 + t0)(1 + t1) - 1 = t0 + t1 + t0 t1, in 9 limbs" <|
+      mulLimbs mask t0 t1
+  let zr ⇐ Gen.emit (.const 0)
+  let s1 ⇐ addRow mask none t0 t1
+  let R1 ⇐ addRow mask none s1 (m1.drop 8 ++ [zr])
+  let m2 ⇐ Gen.noted "\nR = (1 + R1)(1 + p) - 1 = R1 + p + R1 p, where p is the polynomial value" <|
+      mulLimbs mask (R1.take 9) (pm.drop 8 ++ [zr])
+  let s2 ⇐ addRow mask none (R1.take 9) (pm.drop 8 ++ [zr])
+  let R ⇐ addRow mask none (s2.take 9) ((m2.drop 8).take 9)
   return R.take 9
 
 private theorem paMul_lt {a b : ℕ} (ha : a < 2 ^ 256) (hb : b < 2 ^ 256) : paMul a b < 2 ^ 256 := by
@@ -161,14 +167,17 @@ private theorem paMul_lt' {a b : ℕ} (ha : a < 2 ^ 288) (hb : b < 2 ^ 256) : pa
   rw [Nat.div_lt_iff_lt_mul (by positivity)]
   calc a * b < 2 ^ 288 * 2 ^ 256 := Nat.mul_lt_mul'' ha hb
 
-/-- **The exponential as a word program.** -/
-theorem gPExp_spec (ρ₀ : Env Γ₀) {mask : ℕ} {D : PAccData}
+/-- **The exponential as a word program**, for any program of Horner's scheme. -/
+theorem gPExpG_spec (ρ₀ : Env Γ₀) {hor : List ℕ → Gen (List ℕ)} {mask : ℕ} {D : PAccData}
+    (hhor : ∀ v : List ℕ, v.length = 8 → Spec ρ₀ (hor v)
+      (fun vs => Has vs mask 0xffffffff ∧ Limbs vs v ∧ lval vs v < 2 ^ 244)
+      (fun r vs => Limbs vs r ∧ r.length = 8 ∧ lval vs r = paHor (lval vs v) D.E))
     (hA0 : ∀ i < 64, D.A0.getD i 0 < 2 ^ 256) (hA1 : ∀ i < 64, D.A1.getD i 0 < 2 ^ 256)
-    (hE : paHorELinOK D.E = true) {Tf : List ℕ} (hTf : Tf.length = 9) :
-    Spec ρ₀ (gPExp mask D Tf) (fun vs => Has vs mask 0xffffffff ∧ Limbs vs Tf)
+    {Tf : List ℕ} (hTf : Tf.length = 9) :
+    Spec ρ₀ (gPExpG hor mask D Tf) (fun vs => Has vs mask 0xffffffff ∧ Limbs vs Tf)
       (fun o vs => Limbs vs o ∧ o.length = 9 ∧ lval vs o = paExp D (lval vs Tf) ∧
         lval vs o < 7 * 2 ^ 256) := by
-  unfold gPExp
+  unfold gPExpG
   refine Spec.start fun vs0 ⟨hm, hT⟩ => ?_
   set TV := lval vs0 Tf with hTV
   have hTlt : TV < 2 ^ 288 := by have := lval_lt hT; rwa [hTf] at this
@@ -227,7 +236,7 @@ theorem gPExp_spec (ρ₀ : Env Γ₀) {mask : ℕ} {D : PAccData}
   have hT0lt : T0 < 2 ^ 256 := hA0 _ hi0'
   have hT1lt : T1 < 2 ^ 256 := hA1 _ hi1'
   -- the polynomial
-  refine Spec.gen_step (gHorE_spec ρ₀ (mask := mask) vl hvn D.E hE)
+  refine Spec.gen_step (hhor vl hvn)
     (fun vs hv => ⟨hm.mono (by ext_tac), Limbs.mono hvL (by ext_tac), by rw [lval_mono hvL (by ext_tac), hvv]; exact hvlt⟩)
     fun H vs12 e12 ⟨hH1, hH2, hH3⟩ => ?_
   rw [lval_mono hvL (by ext_tac), hvv] at hH3
@@ -318,5 +327,18 @@ theorem gPExp_spec (ρ₀ : Env Γ₀) {mask : ℕ} {D : PAccData}
   refine ⟨Limbs.mono (Limbs.take hR1 9) hv, by simp [hR2, hs22], ?_, by rw [hRv]; omega⟩
   rw [hRv, lval_mono hT (show Ext vs0 vs by ext_tac), ← hTV]
   rfl
+
+/-- `R` from the 9 limbs of `Toff`, in 9 limbs. -/
+def gPExp (mask : ℕ) (D : PAccData) (Tf : List ℕ) : Gen (List ℕ) :=
+  gPExpG (fun v => gHorE mask v D.E) mask D Tf
+
+/-- **The exponential as a word program.** -/
+theorem gPExp_spec (ρ₀ : Env Γ₀) {mask : ℕ} {D : PAccData}
+    (hA0 : ∀ i < 64, D.A0.getD i 0 < 2 ^ 256) (hA1 : ∀ i < 64, D.A1.getD i 0 < 2 ^ 256)
+    (hE : paHorELinOK D.E = true) {Tf : List ℕ} (hTf : Tf.length = 9) :
+    Spec ρ₀ (gPExp mask D Tf) (fun vs => Has vs mask 0xffffffff ∧ Limbs vs Tf)
+      (fun o vs => Limbs vs o ∧ o.length = 9 ∧ lval vs o = paExp D (lval vs Tf) ∧
+        lval vs o < 7 * 2 ^ 256) :=
+  gPExpG_spec ρ₀ (fun v hv => gHorE_spec ρ₀ v hv D.E hE) hA0 hA1 hTf
 
 end Mathri.Pow

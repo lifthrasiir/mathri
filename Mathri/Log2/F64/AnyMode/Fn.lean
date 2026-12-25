@@ -45,14 +45,18 @@ theorem l64pKerIR_evalM (W : L64Words) (m : Mode) (pool : Nat → Binary32) {Γ 
 
 /-- The main path: `log2_p0`'s kernel, then the correction. -/
 def l2mMainIR (W : L64Words) : Exp [.u64, .f64] .f64 :=
-  .let_ (.ite (.ult (v# 0) (.word wMinN)) (.f64 w1076) (.f64 w1024))
-  (.let_ (.ite (.ult (v# 1) (.word wMinN)) (.mul64 (v# 2) (.f64 w2p52)) (v# 2))
+  .note (.rem "A subnormal x is scaled by 2^52 (exact); then")
+    <| .note (.rem "(h, l) ~ log2(x) from the fast kernel, run in")
+    <| .note (.rem "the current rounding mode.")
+  <| .let_ "a" (.ite (.ult (v# 0) (.word wMinN)) (.f64 w1076) (.f64 w1024))
+  (.let_ "xp" (.ite (.ult (v# 1) (.word wMinN)) (.mul64 (v# 2) (.f64 w2p52)) (v# 2))
   -- [x', a, ux, x]
-  (.unpack (l64pKerIR W)
+  (.unpack (names := ["h", "l"]) (l64pKerIR W)
   -- y: [l, h, x', a, ux, x]
-  (.let_ (.add64 (v# 1) (v# 0))
+  (.note (.rem "\ny = h + l and its error e; y + 2 * e is faithful in a directed mode.")
+  <| .let_ "y" (.add64 (v# 1) (v# 0))
   -- e: [y, l, h, ...]
-  (.let_ (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
+  (.let_ "e" (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
   -- [e, y, l, h, ...]
     (.add64 (v# 1) (.add64 (v# 0) (v# 0)))))))
 

@@ -6,7 +6,8 @@ The reduction of the binary64 `acosh` (`Mathri.Asinh.F64.AcoshRed`) against `x +
 * `sumTwo_spec`: `sh + sl = p + q` exactly, `sh = RN(p + q)`;
 * `acoshR_spec`: `r = RN(√sh)` within `q/2^50` of `q = √(x² - 1) ≥ 2^-26`, at most `x`, and
   `r + rl` within `q/2^99` of `q`;
-* `acoshT_spec`: `th + tl` within `t/2^98` of `t = x + q`, `th ≥ 1`, `|tl| ≤ th/2^48`.
+* `acoshT_spec`: `th + tl` within `t/2^98` of `t = x + q`, `th ≥ 1`, `|tl| ≤ th/2^48`, and
+  even `|tl| ≤ 13/4·2^-53·th` (`acoshT_tl`).
 -/
 module
 
@@ -93,7 +94,8 @@ private theorem acoshR_spec (nf : Bool) {x : Binary64} (fx : Fin64 x) (hx0 : 1 +
     Fin64 (acoshR nf x).1 ∧ Fin64 (acoshR nf x).2 ∧ 0 ≤ val (acoshR nf x).1 ∧ val (acoshR nf x).1 ≤ val x ∧
       |val (acoshR nf x).1 - √(val x ^ 2 - 1)| ≤ √(val x ^ 2 - 1) / 2 ^ 50 ∧
       |val (acoshR nf x).1 + val (acoshR nf x).2 - √(val x ^ 2 - 1)| ≤ √(val x ^ 2 - 1) / 2 ^ 99 ∧
-      |val (acoshR nf x).2| ≤ 6 * √(val x ^ 2 - 1) / 2 ^ 52 := by
+      |val (acoshR nf x).2| ≤ 6 * √(val x ^ 2 - 1) / 2 ^ 52 ∧
+      |val (acoshR nf x).1 - √(val x ^ 2 - 1)| ≤ 2005 / 1000 * √(val x ^ 2 - 1) / 2 ^ 53 := by
   set X := val x with hXd
   have hu : u = 1 / 2 ^ 53 := by norm_num
   have hη : η ≤ 1 / 2 ^ 1000 := by norm_num
@@ -241,7 +243,15 @@ private theorem acoshR_spec (nf : Bool) {x : Binary64} (fx : Fin64 x) (hx0 : 1 +
   rw [← vrl, hu] at erl
   obtain ⟨k1, k2⟩ := acosh_rl hq hqS (by linarith only [hsum, hPQ]) hs0 hRq h13 ee en eE2 erl hη
   have kn := red_newton hq0 hRq
-  refine ⟨fr, frl, (show 0 ≤ R by linarith only [hR0]), hRX, hRq, ?_, k2⟩
+  have hs2 : |S1 - q ^ 2| ≤ 2002 / 1000 * q ^ 2 / 2 ^ 53 := by
+    rw [hqS]
+    rw [abs_of_nonneg (sq_nonneg U)] at eP
+    rw [abs_of_nonneg (by linarith only [hP0, hUp] : (0 : ℝ) ≤ P + 2 * U)] at eS1
+    obtain ⟨p1, p2⟩ := abs_le.1 eP
+    obtain ⟨s1, s2⟩ := abs_le.1 eS1
+    rw [abs_le]; constructor <;> linarith only [p1, p2, s1, s2, hη, sq_nonneg U, hSlo, hUp]
+  refine ⟨fr, frl, (show 0 ≤ R by linarith only [hR0]), hRX, hRq, ?_, k2, red_tight hq rfl (Real.sqrt_nonneg S1)
+    (Real.sq_sqrt hS1) hs2 eR hη⟩
   show |R + val (acoshR nf x).2 - q| ≤ q / 2 ^ 99
   have := abs_add_le (R + (q ^ 2 - R ^ 2) / (2 * R) - q) (val (acoshR nf x).2 - (q ^ 2 - R ^ 2) / (2 * R))
   rw [show R + (q ^ 2 - R ^ 2) / (2 * R) - q + (val (acoshR nf x).2 - (q ^ 2 - R ^ 2) / (2 * R)) =
@@ -256,7 +266,7 @@ theorem acoshT_spec (nf : Bool) {x : Binary64} (fx : Fin64 x) (hx0 : 1 + 1 / 2 ^
       |val (acoshT nf x).2| ≤ val (acoshT nf x).1 / 2 ^ 48 ∧
       |val (acoshT nf x).1 + val (acoshT nf x).2 - (val x + √(val x ^ 2 - 1))| ≤
         (val x + √(val x ^ 2 - 1)) / 2 ^ 98 := by
-  obtain ⟨fr, frl, hR0, hRX, hRq, hnew, hrl⟩ := acoshR_spec nf fx hx0 hx1
+  obtain ⟨fr, frl, hR0, hRX, hRq, hnew, hrl, -⟩ := acoshR_spec nf fx hx0 hx1
   set X := val x with hXd
   have hu : u = 1 / 2 ^ 53 := by norm_num
   have hη : η ≤ 1 / 2 ^ 1000 := by norm_num
@@ -287,5 +297,21 @@ theorem acoshT_spec (nf : Bool) {x : Binary64} (fx : Fin64 x) (hx0 : 1 + 1 / 2 ^
     show 1 ≤ val (x + (acoshR nf x).1)
     rw [vth]; exact rn_one_le (by linarith only [hR0, hx0])
   exact ⟨fth, ftl, hth1, t2, t1⟩
+
+/-- **The tail** of `acoshT` is at most `13/4` half units of its head. -/
+theorem acoshT_tl (nf : Bool) {x : Binary64} (fx : Fin64 x) (hx0 : 1 + 1 / 2 ^ 52 ≤ val x) (hx1 : val x ≤ 2 ^ 25) :
+    |val (acoshT nf x).2| ≤ 13 / 4 / 2 ^ 53 * val (acoshT nf x).1 := by
+  obtain ⟨fr, frl, hR0, hRX, -, hnew, -, hRt⟩ := acoshR_spec nf fx hx0 hx1
+  obtain ⟨fth, ftl, -⟩ := acoshT_spec nf fx hx0 hx1
+  have hu : u = 1 / 2 ^ 53 := by norm_num
+  replace fth : Fin64 (x + (acoshR nf x).1) := fth
+  have vth := add_val fth
+  obtain ⟨ft0, vt0⟩ := f2s fx fr fth vth hR0 (Or.inl hRX) (by linarith only [hx1])
+    (by linarith only [hRX, hx1])
+  have eth := roundAt_err (val x + val (acoshR nf x).1)
+  rw [← vth, hu, add_comm (val x)] at eth
+  have etl := roundAt_err (val ((acoshR nf x).1 - (x + (acoshR nf x).1 - x)) + val (acoshR nf x).2)
+  rw [← add_val ftl, hu] at etl
+  exact red_tl (by linarith only [hx0]) (acosh_q_ge hx0) hRt hnew (by rw [vt0, add_comm (val x)]; rfl) eth etl (by norm_num)
 
 end Mathri.Asinh

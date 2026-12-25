@@ -103,9 +103,13 @@ end
 
 /-- `rsSide` of the parameters `[M, B]` (context `[B, M]`). -/
 def rsSideIR : Exp [.u64, .u64] .u64 :=
-  .unpack (.call (ps := [.u64, .u64]) "mul128_mrr" .hot mrrIR (.tcons (v# 1) (.tcons (v# 0) .tnil)))
+  .note (.rem "Sign of 1/sqrt(m) - b exactly: M*B^2 - 2^160 mod 2^128 (M = m*2^52, B = b*2^54).") <|
+  .unpack (names := ["hi", "lo"])
+    (.call (ps := [.u64, .u64]) (params := ["M", "R"]) "mul128_mrr" .hot mrrIR
+      (.tcons (v# 1) (.tcons (v# 0) .tnil)))
     -- [lo, hi, B, M]
-    (.ite (.eq (.or (v# 1) (v# 0)) (.word 0#64)) (.word 0#64)
+    (.note (.rem "0: b is exact; -1: the root is below b; 1: the root is above b.") <|
+    .ite (.eq (.or (v# 1) (v# 0)) (.word 0#64)) (.word 0#64)
       (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.word 0xffffffffffffffff#64) (.word 1#64)))
 
 /-- The kernel of `rsqrt` in context `[w, x]` up to `(b, side, Eb)`, then the tail `t`, in the
@@ -113,58 +117,76 @@ context `[Eb, side, b, f, n, Wk, lo, hi, R0, wr, md, M, odd, fr, E, ws, adj, xs,
 the evaluation proof needs the whole program as one term. -/
 macro "rsKerWith% " t:term : term =>
   `(  -- xs: [xs, w, x]
-  .let_ (.ite (.ult (v# 0) (.word 0x10000000000000#64)) (.mul64 (v# 1) (.f64 0x4350000000000000)) (v# 1))
+  .note (.rem "Positive finite x. Write x = m * 4^k with m in [1, 4); the result is 1/sqrt(m)") <|
+  .note (.rem "times 2^-k. A subnormal x is first scaled by 2^54 (exact).") <|
+  .let_ "xs" (.ite (.ult (v# 0) (.word 0x10000000000000#64)) (.mul64 (v# 1) (.f64 0x4350000000000000)) (v# 1))
   -- adj: [adj, xs, w, x]
-  (.let_ (.ite (.ult (v# 1) (.word 0x10000000000000#64)) (.word 54#64) (.word 0#64))
+  (.let_ "adj" (.ite (.ult (v# 1) (.word 0x10000000000000#64)) (.word 54#64) (.word 0#64))
   -- ws: [ws, adj, xs, w, x]
-  (.let_ (.bits64 (v# 1))
+  (.note (.rem "\nSplit into exponent E and fraction fr; M = m * 2^52 and md = m as a double.") <|
+  .let_ "ws" (.bits64 (v# 1))
   -- E: [E, ws, adj, ...]
-  (.let_ (.shr (v# 0) 52)
+  (.let_ "E" (.shr (v# 0) 52)
   -- fr: [fr, E, ws, adj, ...]
-  (.let_ (.and (v# 1) (.word 0xfffffffffffff#64))
+  (.let_ "fr" (.and (v# 1) (.word 0xfffffffffffff#64))
   -- odd: [odd, fr, E, ws, adj, ...]
-  (.let_ (.and (.iadd (v# 1) (.word 1#64)) (.word 1#64))
+  (.let_ "odd" (.and (.iadd (v# 1) (.word 1#64)) (.word 1#64))
   -- M: [M, odd, fr, E, ws, adj, ...]
-  (.let_ (.shlv (.iadd (v# 1) (.word 0x10000000000000#64)) (v# 0))
+  (.let_ "M" (.shlv (.iadd (v# 1) (.word 0x10000000000000#64)) (v# 0))
   -- md: [md, M, odd, fr, E, ws, adj, ...]
-  (.let_ (.ofBits64 (.iadd (v# 2) (.shl (.iadd (.word 0x3ff#64) (v# 1)) 52)))
+  (.let_ "md" (.ofBits64 (.iadd (v# 2) (.shl (.iadd (.word 0x3ff#64) (v# 1)) 52)))
   -- wr: [wr, md, M, odd, fr, E, ws, adj, ...]
-  (.let_ (.bits64 (.mul64 (.div64 (.f64 0x3ff0000000000000) (v# 0)) (.sqrt64 (v# 0))))
+  (.note (.rem "\nSeed r0 = (1/m) * sqrt(m), three roundings, within about 2^-50.4.") <|
+  .note (.rem "R0 = r0 * 2^54 is an integer since r0 >= 1/2.") <|
+  .let_ "wr" (.bits64 (.mul64 (.div64 (.f64 0x3ff0000000000000) (v# 0)) (.sqrt64 (v# 0))))
   -- R0: [R0, wr, md, M, odd, fr, E, ws, adj, ...]
-  (.let_ (.shlv (.iadd (.and (v# 0) (.word 0xfffffffffffff#64)) (.word 0x10000000000000#64))
+  (.let_ "R0" (.shlv (.iadd (.and (v# 0) (.word 0xfffffffffffff#64)) (.word 0x10000000000000#64))
       (.isub (.shr (v# 0) 52) (.word 1021#64)))
-  (.unpack (.call (ps := [.u64, .u64]) "mul128_mrr" .hot mrrIR (.tcons (v# 3) (.tcons (v# 0) .tnil)))
+  (.note (.rem "\nNewton correction. (hi, lo) = M * R0^2 - 2^160 as signed 128-bit (mod 2^128);") <|
+  .note (.rem "Wk approximates (2^54 / sqrt(m) - R0) * 2^30.") <|
+  .unpack (names := ["hi", "lo"]) (.call (ps := [.u64, .u64]) (params := ["M", "R"]) "mul128_mrr"
+      .hot mrrIR (.tcons (v# 3) (.tcons (v# 0) .tnil)))
   -- [lo, hi, R0, wr, md, M, odd, fr, E, ws, adj, ...]
   -- Wk: [Wk, lo, hi, R0, wr, md, M, odd, fr, E, ws, adj, ...]
-  (.let_ (.isub (.word 0#64)
+  (.let_ "Wk" (.isub (.word 0#64)
       (asrIR (.imul (.shr (v# 2) 23) (asrIR (v# 1) 16)) 28))
   -- n: [n, Wk, lo, hi, R0, wr, md, M, odd, fr, E, ws, adj, ...]
-  (.let_ (asrIR (.iadd (v# 0) (.word 0x20000000#64)) 30)
+  (.note (.rem "\nb = R0 + n, n = Wk / 2^30 rounded to nearest: b * 2^-54 is the 54-bit grid") <|
+  .note (.rem "point nearest 1/sqrt(m). f = Wk - n * 2^30 is the remainder.") <|
+  .let_ "n" (asrIR (.iadd (v# 0) (.word 0x20000000#64)) 30)
   -- f: [f, n, Wk, lo, hi, R0, wr, md, M, odd, fr, E, ws, adj, ...]
-  (.let_ (.isub (v# 1) (.shl (v# 0) 30))
+  (.let_ "f" (.isub (v# 1) (.shl (v# 0) 30))
   -- b: [b, f, n, Wk, lo, hi, R0, wr, md, M, odd, fr, E, ws, adj, ...]
-  (.let_ (.iadd (v# 5) (v# 1))
+  (.let_ "b" (.iadd (v# 5) (v# 1))
   -- side: [side, b, f, n, Wk, lo, hi, R0, wr, md, M, odd, fr, E, ws, adj, ...]
-  (.let_ (.ite (.ult (.iadd (v# 1) (.word 256#64)) (.word 512#64))
-      (.call (ps := [.u64, .u64]) "rsqrt_side" .cold rsSideIR (.tcons (v# 9) (.tcons (v# 0) .tnil)))
+  (.note (.rem "\nSide of the root from b (1 above, -1 below, 0 equal): the sign of f, or, when") <|
+  .note (.rem "|f| < 256 is too close to tell, the exact test of 1 - m * b^2.") <|
+  .let_ "side" (.ite (.ult (.iadd (v# 1) (.word 256#64)) (.word 512#64))
+      (.call (ps := [.u64, .u64]) (params := ["M", "b"]) "rsqrt_side" .cold rsSideIR
+          (.tcons (v# 9) (.tcons (v# 0) .tnil)))
       (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.word 1#64) (.word 0xffffffffffffffff#64)))
   -- Eb: [Eb, side, b, f, n, Wk, lo, hi, R0, wr, md, M, odd, fr, E, ws, adj, ...]
-  (.let_ (.shr (.isub (.iadd (.iadd (.word 3067#64) (v# 15)) (v# 11)) (v# 13)) 1)
+  (.note (.rem "\nBiased result exponent: b * 2^(Eb - 1076) is the grid point of 1/sqrt(x).") <|
+  .let_ "Eb" (.shr (.isub (.iadd (.iadd (.word 3067#64) (v# 15)) (v# 11)) (v# 13)) 1)
   $t)))))))))))))))))
 
 /-- The kernel, in context `[w, x]`; the tail rounds `(bh + t)·2^-k` once. -/
 def rsKerIR : Exp [.u64, .f64] .f64 := rsKerWith%
-  (.add64 (.ofBits64 (.iadd (.shl (.isub (v# 0) (.word 1#64)) 52) (.shr (v# 2) 1)))
+  (.note (.rem "\n(bh + t) * 2^-k rounded once: bh = b rounded down to even, t = b-bh+side/2") <|
+  .note (.rem "in units of the last place of b: bh + t is in the rounding cell of 1/sqrt(m).") <|
+  .add64 (.ofBits64 (.iadd (.shl (.isub (v# 0) (.word 1#64)) 52) (.shr (v# 2) 1)))
     (.mul64 (.cvt64 (.iadd (.shl (.and (v# 2) (.word 1#64)) 1) (v# 1)))
       (.ofBits64 (.shl (.isub (v# 0) (.word 54#64)) 52))))
 
 /-- The program, on `x` in context `[w, x]` (`w` its word). -/
 def rsIR : Exp [.f64] .f64 :=
   -- w: [w, x]
-  .let_ (.bits64 (v# 0))
+  .note (.rem "1/sqrt(x), correctly rounded in the current rounding mode.") <|
+  .let_ "w" (.bits64 (v# 0))
   (.ite (.ult (.isub (v# 0) (.word 1#64)) (.word 0x7fefffffffffffff#64))
     rsKerIR
-    (.ite (.eq (.shl (v# 0) 1) (.word 0#64))
+    (.note (.rem "+-0 gives +-inf (divide by zero), +inf +0, x < 0 and NaN give NaN (invalid).") <|
+    .ite (.eq (.shl (v# 0) 1) (.word 0#64))
       (.flag .divByZero (v# 1)
         (.ofBits64 (.or (.and (v# 0) (.word 0x8000000000000000#64)) (.word 0x7ff0000000000000#64))))
       (.ite (.eq (v# 0) (.word 0x7ff0000000000000#64))

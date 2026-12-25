@@ -14,7 +14,7 @@ open Mathri.F32 Mathri.Kernel Mathri.IR FloatLib.Floats
 
 /-- The kernel on `r` (variable 0): `s = r·r`, then `r + (s·r)·Q(s)`. -/
 def oddPolyMIR {Γ : List Ty} (c : Nat) (cs : List Nat) : Exp (.f32 :: Γ) .f32 :=
-  .let_ (.mul (v# 0) (v# 0))
+  .note (.rem "r + r*s*Q(s) with s = r*r: an odd polynomial.") <| .let_ "s" (.mul (v# 0) (v# 0))
     (.add (v# 1) (.mul (.mul (v# 0) (v# 1)) (hornerMIR c cs)))
 
 theorem oddPolyMIR_eval {Γ : List Ty} (pool : Nat → Binary32) (r : Binary32) (ρ : Env Γ)

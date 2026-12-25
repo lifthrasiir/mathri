@@ -37,21 +37,23 @@ def tail3FM (m : Mode) (v : Binary64) : Ends32 :=
 /-- `tail3FM` as a program, on the binary64 `v` in front of the context. -/
 def tail3IR {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f32, .f32]) :=
   -- c: [c, v, …]
-  .let_ (.rnd (v# 0))
+  .note (.rem "Ends around the double v: c = v rounded to float; lo steps one float below c") <|
+  .note (.rem "if v < c, hi one float above c if c < v. [c, c] when v = c.") <|
+  .let_ "c" (.rnd (v# 0))
   -- wc: [wc, c, v, …]
-  (.let_ (.bits (v# 0))
+  (.let_ "wc" (.bits (v# 0))
   -- d: [d, wc, c, v, …]
-  (.let_ (.or (.isub (.word 0#32) (.shr (v# 0) 31)) (.word 1#32))
+  (.let_ "d" (.or (.isub (.word 0#32) (.shr (v# 0) 31)) (.word 1#32))
   -- lo: [lo, d, wc, c, v, …]
-  (.let_ (.isub (v# 1) (v# 0))
+  (.let_ "lo" (.isub (v# 1) (v# 0))
   -- hi: [hi, lo, d, wc, c, v, …]
-  (.let_ (.iadd (v# 2) (v# 1))
+  (.let_ "hi" (.iadd (v# 2) (v# 1))
   -- e: [e, hi, lo, d, wc, c, v, …]
-  (.let_ (.ext (v# 4))
+  (.let_ "e" (.ext (v# 4))
   -- t: [t, e, hi, lo, d, wc, c, v, …]
-  (.let_ (.lt64 (v# 6) (v# 0))
+  (.let_ "t" (.lt64 (v# 6) (v# 0))
   -- u: [u, t, e, hi, lo, d, wc, c, v, …]
-  (.let_ (.lt64 (v# 1) (v# 7))
+  (.let_ "u" (.lt64 (v# 1) (v# 7))
     (.tcons (.ofBits (.ite (v# 1) (v# 4) (v# 6)))
       (.tcons (.ofBits (.ite (v# 0) (v# 3) (v# 6))) .tnil)))))))))
 
