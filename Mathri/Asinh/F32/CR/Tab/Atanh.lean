@@ -57,8 +57,15 @@ end
 /-- `atanhf` with the words `W` of the kernel and the slow program `f`. -/
 def atFn (W : Words) (f : Fn1) (slow name : String) : Fn1 :=
   lkFn W (.ult (.isub (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x3d000000#32)) (.word 0x02800000#32))
-    (.let_ (.ext (v# 1)) (.div64 (.add64 (.f64 wOne64) (v# 0)) (.sub64 (.f64 wOne64) (v# 0)))) f slow
-    (.ite (.ult (.isub (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x39800000#32)) (.word 0x03800000#32))
+    (.note (.rem "atanhf, correctly rounded. 2^-5 <= |x| < 1: artanh x = log(v)/2 at v = (1 +") <|
+      .note (.rem "x)/(1 - x) in binary64, by the logarithm kernel with the 1/2 in its") <|
+      .note (.rem "constants") <|
+      .let_ "xd" (.ext (v# 1))
+        (.div64 (.add64 (.f64 wOne64) (v# 0)) (.sub64 (.f64 wOne64) (v# 0)))) f slow
+    (.note (.rem "\n2^-12 <= |x| < 2^-5: Taylor's polynomial, taken where r*(1 -+ 2^-44) round") <|
+    .note (.rem "to the same float; every other x goes to the slow program") <|
+    .ite (.ult (.isub (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x39800000#32))
+        (.word 0x03800000#32))
       (oddArmIR 0x3fd5555555555555 0x3fc999999999999a 0x3fc2492492492492 0x3fbc71c71c71c71c
         wTm44 wT44 (v# 1) (slowIR slow f (v# 3)))
       (slowIR slow f (v# 1))) name

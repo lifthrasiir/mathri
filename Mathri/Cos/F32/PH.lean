@@ -235,12 +235,19 @@ theorem cosPH_spec {Ch Cl : Binary32} {K : Binary32 → Binary32} {lo hi : ℚ} 
 
 /-- The Payne–Hanek path on `x` (variable 0). -/
 def cosPHIR (HI MID : List (BitVec 64)) (wCh wCl c : Nat) (cs : List Nat) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-  (.let_ (.iadd (phGIR HI MID) (.word 0x4000000000000000#64))
-  (.let_ (.cvt (.isub (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .note (.rem "Payne-Hanek reduction of |x| around the odd multiples of pi/2") <|
+  .let_ "ux" (.bits (v# 0))
+  (.note (.rem
+      "G = |x|/pi + 1 in fixed point with 63 fraction bits: the top bit is the parity of\nk = \
+          floor(|x|/pi) + 1, the rest is the fraction") <|
+   .let_ "G" (.iadd (phGIR HI MID) (.word 0x4000000000000000#64))
+  (.note (.rem
+      "\nr = |x| - (2k - 1)*pi/2 = pi*F/2^63 for F = (G mod 2^63) - 2^62, pi/2^63 = Ch + Cl") <|
+   .let_ "fh" (.cvt (.isub (.and (v# 0) (.word 0x7fffffffffffffff#64))
       (.word 0x4000000000000000#64)))
-  (.let_ (.fma (v# 0) (.f32 wCh) (.mul (v# 0) (.f32 wCl)))
-  (.let_ (oddPolyIR c cs)
+  (.let_ "r" (.fma (v# 0) (.f32 wCh) (.mul (v# 0) (.f32 wCl)))
+  (.note (.rem "\ncos x = (-1)^k sin r: odd polynomial, then the sign from the top bit of G") <|
+   .let_ "y" (oddPolyIR c cs)
     (.ofBits (.xor (.bits (v# 0))
       (.shl (.trunc (.shr (v# 3) 63)) 31)))))))
 

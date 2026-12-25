@@ -109,34 +109,38 @@ theorem chBigCRF_eq (E : E64eWords) : chBigCRF E = chBigCRK (efKer64F E) fmaSq :
 def chMidCRIR (E : E64eWords) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) {Γ : List Ty} :
     Exp (.f64 :: Γ) .f64 :=
   -- [sbp, flp, thp, a, …]
-  .unpack (efKer64FIR E)
+  .note (.rem "Middle path (|x| < 26): cosh a = (e^a + e^-a) / 2 from two exp kernels.") <|
+  .unpack (names := ["thp", "flp", "sbp"]) (efKer64FIR E)
   -- [na, sbp, flp, thp, a, …]
-  (.let_ (.neg64 (.var (.succ (.succ (.succ .zero)))))
+  (.let_ "na" (.neg64 (.var (.succ (.succ (.succ .zero)))))
   -- [sbn, fln, thn, na, sbp, flp, thp, a, …]
-  (.unpack (efKer64FIR E)
+  (.unpack (names := ["thn", "fln", "sbn"]) (efKer64FIR E)
   -- [qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
-  (.let_ (scaleIR (.f64 wHalf64) (.var (.succ (.succ (.succ (.succ .zero))))))
+  (.note (.rem "q = 2^(ie-1), by the exponent; P = thp qp and N = thn qn are exact") <|
+  .let_ "qp" (scaleIR (.f64 wHalf64) (.var (.succ (.succ (.succ (.succ .zero))))))
   -- [qn, qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
-  (.let_ (scaleIR (.f64 wHalf64) (.var (.succ .zero)))
+  (.let_ "qn" (scaleIR (.f64 wHalf64) (.var (.succ .zero)))
   -- [P, qn, qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
-  (.let_ (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))) (.var (.succ .zero)))
+  (.let_ "P" (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))) (.var (.succ .zero)))
   -- [N, P, qn, qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
-  (.let_ (.mul64 (.var (.succ (.succ (.succ (.succ (.succ .zero)))))) (.var (.succ .zero)))
+  (.let_ "N" (.mul64 (.var (.succ (.succ (.succ (.succ (.succ .zero)))))) (.var (.succ .zero)))
   -- [s, N, P, qn, qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
-  (.let_ (.add64 (.var (.succ .zero)) (.var .zero))
+  (.note (.rem "s + l ~ cosh a: s + e = P + N (Fast2Sum), l adds the low parts") <|
+  .let_ "s" (.add64 (.var (.succ .zero)) (.var .zero))
   -- [e, s, N, P, qn, qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
-  (.let_ (.ite (.lt64 (.var (.succ (.succ .zero))) (.var (.succ .zero))) (.sub64 (.var (.succ (.succ .zero))) (.sub64 (.var .zero) (.var (.succ .zero))))
+  (.let_ "e" (.ite (.lt64 (.var (.succ (.succ .zero))) (.var (.succ .zero))) (.sub64 (.var (.succ (.succ .zero))) (.sub64 (.var .zero) (.var (.succ .zero))))
       (.sub64 (.var (.succ .zero)) (.sub64 (.var .zero) (.var (.succ (.succ .zero))))))
   -- [l, e, s, N, P, qn, qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
-  (.let_ (.add64 (.var .zero) (.add64 (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))) (.var (.succ (.succ (.succ (.succ (.succ .zero))))))) (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))) (.var (.succ (.succ (.succ (.succ .zero))))))))
+  (.let_ "l" (.add64 (.var .zero) (.add64 (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))) (.var (.succ (.succ (.succ (.succ (.succ .zero))))))) (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))) (.var (.succ (.succ (.succ (.succ .zero))))))))
   -- [ee, l, e, s, …]
-  (.let_ (.mul64 (.var (.succ (.succ .zero))) (.f64 wE62))
+  (.note (.rem "Ziv test, error bound ee = s 2^-62: done if both ends round alike") <|
+  .let_ "ee" (.mul64 (.var (.succ (.succ .zero))) (.f64 wE62))
   -- [lb, ee, l, e, s, …]
-  (.let_ (.add64 (.var (.succ (.succ (.succ .zero)))) (.sub64 (.var (.succ .zero)) (.var .zero)))
+  (.let_ "lb" (.add64 (.var (.succ (.succ (.succ .zero)))) (.sub64 (.var (.succ .zero)) (.var .zero)))
   -- [ub, lb, ee, l, e, s, N, P, qn, qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
-  (.let_ (.add64 (.var (.succ (.succ (.succ (.succ .zero))))) (.add64 (.var (.succ (.succ .zero))) (.var (.succ .zero))))
+  (.let_ "ub" (.add64 (.var (.succ (.succ (.succ (.succ .zero))))) (.add64 (.var (.succ (.succ .zero))) (.var (.succ .zero))))
   (.ite (.ult (.word 0#64) (.xor (.bits64 (.var (.succ .zero))) (.bits64 (.var .zero))))
-    (.let_ (.bits64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))))))))))
+    (.let_ "w" (.bits64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))))))))))
       (acc _))
     (.var (.succ .zero)))))))))))))))
 
@@ -144,27 +148,30 @@ def chMidCRIR (E : E64eWords) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) {
 def chBigCRIR (E : E64eWords) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) {Γ : List Ty} :
     Exp (.f64 :: Γ) .f64 :=
   -- [h, a, …]
-  .let_ (.mul64 (.var .zero) (.f64 wHalf64))
+  .note (.rem "Big path (a >= 26): e^-a is negligible; cosh a ~ (e^(a/2))^2 / 2.") <|
+  .let_ "h" (.mul64 (.var .zero) (.f64 wHalf64))
   -- [sb, fl, th, h, a, …]
-  (.unpack (efKer64FIR E)
+  (.unpack (names := ["th", "fl", "sb"]) (efKer64FIR E)
   -- [hi, sb, fl, th, …]
-  (.let_ (.mul64 (.var (.succ (.succ .zero))) (.var (.succ (.succ .zero))))
+  (.note (.rem "(th + fl)^2 = hi + lo + m: hi + lo = th^2 exactly (FMA)") <|
+  .let_ "hi" (.mul64 (.var (.succ (.succ .zero))) (.var (.succ (.succ .zero))))
   -- [lo, hi, sb, fl, th, …]
-  (.let_ (.fma64 (.var (.succ (.succ (.succ .zero)))) (.var (.succ (.succ (.succ .zero)))) (.neg64 (.var .zero)))
+  (.let_ "lo" (.fma64 (.var (.succ (.succ (.succ .zero)))) (.var (.succ (.succ (.succ .zero)))) (.neg64 (.var .zero)))
   -- [m, lo, hi, sb, fl, th, …]
-  (.let_ (.mul64 (.var (.succ (.succ (.succ .zero)))) (.add64 (.add64 (.var (.succ (.succ (.succ (.succ .zero))))) (.var (.succ (.succ (.succ (.succ .zero)))))) (.var (.succ (.succ (.succ .zero))))))
+  (.let_ "m" (.mul64 (.var (.succ (.succ (.succ .zero)))) (.add64 (.add64 (.var (.succ (.succ (.succ (.succ .zero))))) (.var (.succ (.succ (.succ (.succ .zero)))))) (.var (.succ (.succ (.succ .zero))))))
   -- [K, m, lo, hi, sb, fl, th, h, a, …]
-  (.let_ (.shl (.shr (.var (.succ (.succ (.succ .zero)))) 12) 52)
+  (.let_ "K" (.shl (.shr (.var (.succ (.succ (.succ .zero)))) 12) 52)
   -- [t, K, m, lo, hi, sb, fl, th, h, a, …]
-  (.let_ (.add64 (.var (.succ (.succ .zero))) (.var (.succ .zero)))
+  (.let_ "t" (.add64 (.var (.succ (.succ .zero))) (.var (.succ .zero)))
   -- [ee, t, K, m, lo, hi, …]
-  (.let_ (.mul64 (.var (.succ (.succ (.succ (.succ .zero))))) (.f64 wE61))
+  (.note (.rem "Ziv test, error bound ee = hi 2^-61; then scale by 2^(2 ie - 1)") <|
+  .let_ "ee" (.mul64 (.var (.succ (.succ (.succ (.succ .zero))))) (.f64 wE61))
   -- [lb, ee, t, K, m, lo, hi, …]
-  (.let_ (.add64 (.var (.succ (.succ (.succ (.succ (.succ .zero)))))) (.sub64 (.var (.succ .zero)) (.var .zero)))
+  (.let_ "lb" (.add64 (.var (.succ (.succ (.succ (.succ (.succ .zero)))))) (.sub64 (.var (.succ .zero)) (.var .zero)))
   -- [ub, lb, ee, t, K, m, lo, hi, sb, fl, th, h, a, …]
-  (.let_ (.add64 (.var (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))) (.add64 (.var (.succ (.succ .zero))) (.var (.succ .zero))))
+  (.let_ "ub" (.add64 (.var (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))) (.add64 (.var (.succ (.succ .zero))) (.var (.succ .zero))))
   (.ite (.ult (.word 0#64) (.xor (.bits64 (.var (.succ .zero))) (.bits64 (.var .zero))))
-    (.let_ (.bits64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))))) (acc _))
+    (.let_ "w" (.bits64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))))) (acc _))
     (.ofBits64 (.iadd (.iadd (.iadd (.bits64 (.var (.succ .zero))) (.var (.succ (.succ (.succ (.succ .zero))))))
       (.var (.succ (.succ (.succ (.succ .zero)))))) (.word 0xfff0000000000000#64)))))))))))))
 

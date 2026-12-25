@@ -49,10 +49,14 @@ def tnFn (g : Binary32 → Binary32) (x : Binary32) : Binary32 := if inRange x t
 
 /-- The program in round-to-nearest. -/
 def tnIR (g : Fn1) (cold : String) : Exp [.f32] .f32 :=
+  .note (.rem "Fast path for 2^-12 <= |x| < 2^10, round-to-nearest only. Everything else runs") <|
+  .note (.rem "the general program.") <|
   .ite (.expect (inRangeIR (v# 0)) true)
-    (.let_ (.fma (v# 0) (.f32 0x3ea2f983) (.f32 0x47c00000))
-    (.let_ (redIR 0x47c00000)
-    (.let_ (.shl (.and (.bits (v# 1)) (.word 127#32)) 2)
+    (.note (.rem "x = pi*(k/128 + r), k the low bits of kf = x*(1/pi) + 1.5*2^16.") <|
+     .let_ "kf" (.fma (v# 0) (.f32 0x3ea2f983) (.f32 0x47c00000))
+    (.let_ "r" (redIR 0x47c00000)
+    (.note (.rem "i4 = 4*(k mod 128): first table entry of the row (4 coefficients per row).") <|
+     .let_ "i4" (.shl (.and (.bits (v# 1)) (.word 127#32)) 2)
     (.rnd ktanIR))))
     (g.cold cold (v# 0))
 

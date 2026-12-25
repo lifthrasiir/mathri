@@ -51,11 +51,13 @@ noncomputable def cpSTailFM (m : Mode) (E : List (Nat × Nat)) (ux ax : BitVec 3
 def cpSTailIR {Γ : List Ty} (H : ExHash) (E : List (Nat × Nat)) (k : Exp (.u32 :: .u32 :: Γ) .f64) :
     Exp (.u32 :: .u32 :: Γ) (.tup [.f32, .f32]) :=
   match E with
-  | [] => .let_ k (.let_ (.ite (.ult (v# 1) (v# 2)) (.neg64 (v# 0)) (v# 0)) tail2IR)
+  | [] => .let_ "y" k (.let_ "sy" (.ite (.ult (v# 1) (v# 2)) (.neg64 (v# 0)) (v# 0)) tail2IR)
   | _ :: _ =>
-    .let_ (.ite (.eq (.table (cpKeys H E) (cpSlotIR H)) (v# 0))
-        (.ofBits64 (.table (cpVals H E) (cpSlotIR H))) k)
-      (.let_ (.ite (.ult (v# 1) (v# 2)) (.neg64 (v# 0)) (v# 0)) tail2IR)
+    .note (.rem "\ny: the kernel's value, or the listed one for the exceptional |x| (perfect") <|
+    .note (.rem "hash of ax); sy: y with the sign of x. The ends come from sy.") <|
+    .let_ "y" (.ite (.eq (.table "" (cpKeys H E) (cpSlotIR H)) (v# 0))
+        (.ofBits64 (.table "" (cpVals H E) (cpSlotIR H))) k)
+      (.let_ "sy" (.ite (.ult (v# 1) (v# 2)) (.neg64 (v# 0)) (v# 0)) tail2IR)
 
 private theorem cpLook_some_mem2 {E : List (Nat × Nat)} {a : BitVec 32} {z : Nat}
     (h : cpLook E a = some z) : ∃ p ∈ E, p.2 = z := by
@@ -142,32 +144,46 @@ noncomputable def cpAcInF (m : Mode) (W : CPWords) (E : List (Nat × Nat)) (x : 
 /-- `asinhf_in`. -/
 def cpAsInIR (W : CPWords) (E : List (Nat × Nat)) (H : ExHash) : Exp [.f32] (.tup [.f32, .f32]) :=
   -- [ux, x]
-  .let_ (.bits (v# 0))
+  .note (.rem "asinhf_in: the two floats that strictly enclose arsinh x, in every rounding") <|
+  .note (.rem "mode. Finite |x| >= 2^-12 go to the binary64 kernel L(u) ~ log(1 + u), u = a +") <|
+  .note (.rem "a^2/(1 + sqrt(1 + a^2)), a = |x|.") <|
+  .let_ "ux" (.bits (v# 0))
   -- [ax, ux, x]
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
-  (.ite (.ult (v# 0) (.word (BitVec.ofNat 32 wCPLo))) tinyBelowIR
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
+  (.note (.rem "\n|x| < 2^-12: [x-, x] for x > 0; then finite x by the kernel; +-inf and NaN") <|
+  .note (.rem "give [x, x]") <|
+  .ite (.ult (v# 0) (.word (BitVec.ofNat 32 wCPLo))) tinyBelowIR
     (.ite (.ult (v# 0) (.word 0x7f800000#32)) (cpSTailIR H E (cpKerIR W cpArgAsIR))
       (.tcons (v# 2) (.tcons (v# 2) .tnil)))))
 
 /-- `atanhf_in`. -/
 def cpAtInIR (W : CPWords) (E : List (Nat × Nat)) (H : ExHash) : Exp [.f32] (.tup [.f32, .f32]) :=
-  .let_ (.bits (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
-  (.ite (.ult (v# 0) (.word (BitVec.ofNat 32 wCPLo))) tinyAboveIR
+  .note (.rem "atanhf_in: the two floats that strictly enclose artanh x, in every rounding") <|
+  .note (.rem "mode. 2^-12 <= |x| < 1 go to half the binary64 kernel L(2a/(1 - a)), a = |x|.") <|
+  .let_ "ux" (.bits (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
+  (.note (.rem "\n|x| < 2^-12: [x, x+] for x > 0; |x| < 1: the kernel") <|
+  .ite (.ult (v# 0) (.word (BitVec.ofNat 32 wCPLo))) tinyAboveIR
     (.ite (.ult (v# 0) (.word 0x3f800000#32))
       (cpSTailIR H E (.mul64 (cpKerIR W cpArgAtIR) (.f64 wHalf64)))
-      (.ite (.eq (v# 0) (.word 0x3f800000#32))
+      (.note (.rem "\n|x| = 1: both ends are the infinity with the sign of x; |x| > 1 or NaN:") <|
+      .note (.rem "[NaN, NaN]") <|
+      .ite (.eq (v# 0) (.word 0x3f800000#32))
         (.ite (.ult (v# 1) (.word 0x80000000#32)) (endsWIR 0x7f800000#32 0x7f800000#32)
           (endsWIR 0xff800000#32 0xff800000#32))
         (endsWIR 0x7fc00000#32 0x7fc00000#32)))))
 
 /-- `acoshf_in`: the word of `x` serves as `ax` and `ux`. -/
 def cpAcInIR (W : CPWords) (E : List (Nat × Nat)) (H : ExHash) : Exp [.f32] (.tup [.f32, .f32]) :=
-  .let_ (.bits (v# 0))
-  (.let_ (v# 0)
+  .note (.rem "acoshf_in: the two floats that strictly enclose arcosh x, in every rounding") <|
+  .note (.rem "mode. 1 < x < inf go to the binary64 kernel. The domain is positive, so the word") <|
+  .note (.rem "of x serves as ax and ux.") <|
+  .let_ "ux" (.bits (v# 0))
+  (.let_ "" (v# 0)
   (.ite (.ult (.isub (v# 0) (.word 0x3f800001#32)) (.word 0x3fffffff#32))
     (cpSTailIR H E (cpKerIR W cpArgAcIR))
-    (.ite (.eq (v# 0) (.word 0x3f800000#32)) (endsWIR 0#32 0#32)
+    (.note (.rem "\nx = 1: [+0, +0]; x = +inf: [+inf, +inf]; x < 1 or NaN: [NaN, NaN]") <|
+    .ite (.eq (v# 0) (.word 0x3f800000#32)) (endsWIR 0#32 0#32)
       (.ite (.eq (v# 0) (.word 0x7f800000#32)) (endsWIR 0x7f800000#32 0x7f800000#32)
         (endsWIR 0x7fc00000#32 0x7fc00000#32)))))
 

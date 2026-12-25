@@ -25,18 +25,23 @@ set_option exponentiation.threshold 2000
 each in 9 limbs. -/
 def gKerA (D : L64AccData) (c : ℕ × ℕ × ℕ) (Kw j : ℕ) (a : List ℕ) (neg : ℕ) :
     Gen (List ℕ × List ℕ) := do
-  let H ← gHorL c.1 c.2.1 neg a D.C
-  let aq ← mulLimbs c.1 a H
-  let M ← addRow c.1 none aq aq
-  let c9 ← Gen.emit (.const (ow 9))
-  let b ← Gen.emit (.mul j c9)
-  let L ← tabLimbs (limbTab D.Lam 9 2048) b 0 9
-  let X ← addRow c.1 none L (List.replicate 8 c.2.2 ++ [Kw])
-  let Mp ← selLimbs neg (List.replicate 9 c.2.2) (M.take 9)
-  let Mn ← selLimbs neg (M.take 9) (List.replicate 9 c.2.2)
-  let S1 ← addRow c.1 none (X.take 9) Mp
-  let C ← constLimbs (2049 * 2 ^ 256) 9
-  let S2 ← addRow c.1 none C Mn
+  let H ⇐ Gen.noted "H ~ log2(1 + w)/w by Horner, on a = |w| * 2^128."
+    (gHorL c.1 c.2.1 neg a D.C)
+  let aq ⇐ Gen.noted "M = 2*a*H ~ |log2(1 + w)| * 2^256."
+    (mulLimbs c.1 a H)
+  let M ⇐ addRow c.1 none aq aq
+  let c9 ⇐ Gen.noted "\nX = table entry j (9 limbs, log2 of 1/R) + K * 2^256."
+    (Gen.emit (.const (ow 9)))
+  let b ⇐ Gen.emit (.mul j c9)
+  let L ⇐ tabLimbs "" (limbTab D.Lam 9 2048) b 0 9
+  let X ⇐ addRow c.1 none L (List.replicate 8 c.2.2 ++ [Kw])
+  let Mp ⇐ Gen.noted "S1 - S2 = log2 * 2^256, M added to the side its sign says."
+    (selLimbs neg (List.replicate 9 c.2.2) (M.take 9))
+  let Mn ⇐ selLimbs neg (M.take 9) (List.replicate 9 c.2.2)
+  let S1 ⇐ addRow c.1 none (X.take 9) Mp
+  let C ⇐ Gen.noted "S2 = 2049 * 2^256, plus M if w < 0."
+    (constLimbs (2049 * 2 ^ 256) 9)
+  let S2 ⇐ addRow c.1 none C Mn
   return (S1.take 9, S2.take 9)
 
 private theorem bnd_M' {A H : ℕ} (ha : A ≤ 2 ^ 120) (hH : H < 2 ^ 128) : 2 * (A * H) < 2 ^ 249 := by
@@ -161,10 +166,13 @@ theorem gKerA_spec (ρ₀ : Env Γ₀) {D : L64AccData} (hD : L64LinOK D = true)
 
 /-- The main accurate path, from the words `xb` of `X` and `tb` of `T`. -/
 def gAccM (D : L64AccData) (xb tb : ℕ) : Gen ℕ := do
-  let r ← gRed xb
-  let c ← gCst
-  let w ← gWT c D.Rn r.1 r.2.1 r.2.2 tb
-  let k ← gKerA D c r.1 r.2.1 w.1 w.2
+  let r ⇐ Gen.noted "Reduce X as log2 does: exponent K, table index j, mantissa Z."
+    (gRed xb)
+  let c ⇐ gCst
+  let w ⇐ Gen.noted "\n(a, neg) = |w| * 2^128 and its sign, w the reduced argument with T."
+    (gWT c D.Rn r.1 r.2.1 r.2.2 tb)
+  let k ⇐ Gen.noted "\nThe log2 polynomial and table: S1 - S2 ~ log2(1 + x) * 2^256."
+    (gKerA D c r.1 r.2.1 w.1 w.2)
   gFin c.1 c.2.1 k.1 k.2
 
 /-- What the word program needs of the words of `X` and `T`. -/

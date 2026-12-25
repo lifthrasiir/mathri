@@ -39,9 +39,12 @@ def rtTail (e _yd : Binary64) (_ax : BitVec 32) : BitVec 32 :=
 /-- The tail, in the context `[E, yd, ax, …]`. -/
 def rtTailIR {Γ : List Ty} : Exp (PwTailCtx Γ) .u32 :=
   -- lo: [E, yd, ax, …]
-  .let_ (.bits (.rnd (.mul64 (v# 0) (.f64 wRlo))))
+  .note (.rem "Round E(1 - 2^-39) and E(1 + 2^-39): if both give the same float, that is") <|
+  .note (.rem "the") <|
+  .note (.rem "result; else return lo with bit 31 set, to be decided exactly") <|
+  .let_ "lo" (.bits (.rnd (.mul64 (v# 0) (.f64 wRlo))))
   -- hi: [lo, E, yd, ax, …]
-  (.let_ (.bits (.rnd (.mul64 (v# 1) (.f64 wRhi))))
+  (.let_ "hi" (.bits (.rnd (.mul64 (v# 1) (.f64 wRhi))))
   -- [hi, lo, E, yd, ax, …]
   (.ite (.expect (.eq (v# 0) (v# 1)) true) (v# 0) (.or (v# 1) (.word 0x80000000#32))))
 

@@ -231,7 +231,7 @@ noncomputable def bigF (cosh : Bool) (m : Mode) (x : Binary32) : Binary64 :=
 
 /-- The kernel of `expf` at `|x|`, as a function; the context `[ux, x]`. -/
 def expIR : Exp [.u32, .f32] .f64 :=
-  .call (ps := [.f32, .u32]) "expf_kernel" .hot Mathri.Exp.Tab.kIR
+  .call (ps := [.f32, .u32]) (params := ["a", "ux"]) "expf_kernel" .hot Mathri.Exp.Tab.kIR
     (.tcons (.abs (v# 1)) (.tcons (v# 0) .tnil))
 
 private theorem expIR_evalM (m : Mode) (ux : BitVec 32) (x : Binary32) :
@@ -241,18 +241,21 @@ private theorem expIR_evalM (m : Mode) (ux : BitVec 32) (x : Binary32) :
 
 /-- The two terms, `e` in `v# 0` and `x` in `v# 2`. -/
 def termsIR (cosh : Bool) : Exp [.f64, .u32, .f32] .f64 :=
-  if cosh then .add64 (.mul64 (.f64 wHalf) (v# 0)) (.div64 (.f64 wHalf) (v# 0))
-  else .let_ (.ofBits64 (.table halfT (.shr (.bits (v# 2)) 31)))
+  if cosh then .note (.rem "cosh x = e/2 + 1/(2e) with e = \
+      e^|x|.") <| .add64 (.mul64 (.f64 wHalf) (v# 0)) (.div64 (.f64 wHalf) (v# 0))
+  else .note (.rem "sinh x = h*e - h/e with h = 1/2 or -1/2 by the sign of x, e = e^|x|.") <|
+    .let_ "h" (.ofBits64 (.table "" halfT (.shr (.bits (v# 2)) 31)))
     (.sub64 (.mul64 (v# 0) (v# 1)) (.div64 (v# 0) (v# 1)))
 
 /-- The MathriIR of `bigF`, in the context `[ux, x]`. -/
-def bigIR (cosh : Bool) : Exp [.u32, .f32] .f64 := .let_ expIR (termsIR cosh)
+def bigIR (cosh : Bool) : Exp [.u32, .f32] .f64 := .note (.rem "Large |x|: from e ~ e^|x|, the \
+    kernel of expf.") <| .let_ "e" expIR (termsIR cosh)
 
 theorem bigIR_evalM (cosh : Bool) (m : Mode) (ux : BitVec 32) (x : Binary32) :
     (bigIR cosh).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) =
       bigF cosh m x := by
   unfold bigIR bigF
-  rw [Exp.evalM, expIR_evalM]
+  rw [Exp.evalM, Exp.evalM, expIR_evalM]
   generalize Mathri.Exp.Tab.kF m (ExecFloat.Binary.abs x) = e
   cases cosh <;> rfl
 

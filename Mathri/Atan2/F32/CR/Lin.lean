@@ -53,23 +53,27 @@ def A2Pre (D : ArcAccData) (wa wb : ℕ) (xneg inv : Bool) : Prop :=
 /-- The accurate path of `atan2f`, from the words `xa`, `xb` of `wa`, `wb` and the words `xn`, `xi`
 of `xneg`, `inv`, with the output `out c V` on the limbs of `V`. -/
 def gAtan2fG (out : ℕ × ℕ × ℕ → List ℕ → Gen ℕ) (D : ArcAccData) (xa xb xn xi : ℕ) : Gen ℕ := do
-  let c ← gCst
-  let da ← gDec c xa
-  let db ← gDec c xb
-  let c1023 ← Gen.emit (.const (ow 1023))
-  let t ← Gen.emit (.add da.2.1 c1023)
-  let s ← gSubW c t db.2.1
-  let Y ← gA c s da.2.2.2.1
-  let X ← gXB c db.2.2.1
-  let th ← gTheta D X Y
-  let P ← constLimbs D.PI2 7
-  let P2 ← constLimbs (2 * D.PI2) 7
-  let a ← gAdd c P th
-  let b ← gSubSat c P2 th
-  let d ← gSubSat c P th
-  let ng ← selLimbs xi a (b ++ [c.2.2])
-  let ps ← selLimbs xi (d ++ [c.2.2]) (th ++ [c.2.2])
-  let V ← selLimbs xn ng ps
+  let c ⇐ Gen.noted "Accurate path of atan2f: arctan(a/b) in fixed point, F = 2^190, then" <|
+          Gen.noted "the quadrant; a = |the smaller|, b = |the larger|." gCst
+  let da ⇐ Gen.noted "Decode a and b: exponents and significands." (gDec c xa)
+  let db ⇐ gDec c xb
+  let c1023 ⇐ Gen.noted "X = M_b*2^138 and Y = M_a*2^(E_a + 1023 - E_b - 885), so Y/X = a/b" <|
+              Gen.noted "exactly." (Gen.emit (.const (ow 1023)))
+  let t ⇐ Gen.emit (.add da.2.1 c1023)
+  let s ⇐ gSubW c t db.2.1
+  let Y ⇐ gA c s da.2.2.2.1
+  let X ⇐ gXB c db.2.2.1
+  let th ⇐ Gen.noted "th = arctan(Y/X) * F." (gTheta D X Y)
+  let P ⇐ Gen.noted "\nQuadrant: the angle is th, pi/2 - th (x > 0, |y| > |x|), pi/2 + th or" <|
+          Gen.noted "pi - th (x < 0). Compute the candidates (P: pi/2, P2: pi) and select by" <|
+          Gen.noted "xi (inv) and xn (x < 0)." (constLimbs D.PI2 7)
+  let P2 ⇐ constLimbs (2 * D.PI2) 7
+  let a ⇐ gAdd c P th
+  let b ⇐ gSubSat c P2 th
+  let d ⇐ gSubSat c P th
+  let ng ⇐ selLimbs xi a (b ++ [c.2.2])
+  let ps ⇐ selLimbs xi (d ++ [c.2.2]) (th ++ [c.2.2])
+  let V ⇐ selLimbs xn ng ps
   out c (V.take 6)
 
 /-- The accurate path of `atan2f`: the word of `RN(V/2^190)`. -/
@@ -166,10 +170,10 @@ variable (out : ℕ × ℕ × ℕ → List ℕ → Gen ℕ)
 /-- The accurate path of `atan2f` with the output `out`, on the input words `inp 0`–`inp 3` (`wa`,
 `wb`, `xneg`, `inv`). -/
 def gAtan2fXG (D : ArcAccData) : Gen ℕ := do
-  let xa ← Gen.emit (.inp 0)
-  let xb ← Gen.emit (.inp 1)
-  let xn ← Gen.emit (.inp 2)
-  let xi ← Gen.emit (.inp 3)
+  let xa ⇐ Gen.emit (.inp 0)
+  let xb ⇐ Gen.emit (.inp 1)
+  let xn ⇐ Gen.emit (.inp 2)
+  let xi ⇐ Gen.emit (.inp 3)
   gAtan2fG out D xa xb xn xi
 
 /-- The accurate path of `atan2f` with the output `out` as MathriIR, on the four words on top of
@@ -247,7 +251,8 @@ set_option compiler.extract_closed false in
 of `a`, `b` and the bits `xneg`, `inv` (pushed last first, so that `wa` is `inp 0`). -/
 def a2fAccCallG (name : String) (D : ArcAccData) {Γ : List Ty} (ea eb en ei : Exp Γ .u64) :
     Exp Γ .u32 :=
-  .call (ps := [.u64, .u64, .u64, .u64]) name .cold (a2fAccIRG out D [.u64, .u64, .u64, .u64])
+  .call (ps := [.u64, .u64, .u64, .u64]) (params := ["inv", "xneg", "wb", "wa"])
+    name .cold (a2fAccIRG out D [.u64, .u64, .u64, .u64])
     (.tcons ei (.tcons en (.tcons eb (.tcons ea .tnil))))
 
 /-- The accurate path of `atan2f` as the cold C function `atan2f_accurate`. -/

@@ -40,7 +40,8 @@ end
 /-- `cbPolyM` with `t` in `v# 0`. -/
 def cbPolyIR {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- t2: [t2, t, …]
-  .let_ (.mul64 (v# 0) (v# 0))
+  .let_ "t2" (.note (.rem "Q(t) ~= cbrt(1 + t) = 1 + c1*t + c2*t^2 + t^3*(c3 + c4*t + c5*t^2).")
+      (.mul64 (v# 0) (v# 0)))
   (.add64 (.add64 (.add64 (.f64 wOne64) (.mul64 (.f64 Data.wC1) (v# 1))) (.mul64 (.f64 Data.wC2) (v# 0)))
     (.mul64 (.mul64 (v# 0) (v# 1))
       (.add64 (.add64 (.f64 Data.wC3) (.mul64 (.f64 Data.wC4) (v# 1))) (.mul64 (.f64 Data.wC5) (v# 0)))))

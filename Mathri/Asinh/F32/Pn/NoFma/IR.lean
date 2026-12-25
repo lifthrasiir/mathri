@@ -29,17 +29,21 @@ private theorem ahHornNIR_eval {Γ : List Ty} (f : Binary32) (ρ : Env Γ) :
 /-- The kernel, on `aw` and `v` on top of the context. -/
 def ahKerNIR (P : LP32Words) {Γ : List Ty} : Exp (.u32 :: .f32 :: Γ) .f32 :=
   -- ix: [aw, v]
-  .let_ (.bits (v# 1))
+  .note (.rem "\nlog(v*2^adj), aw = 0x4b000000 + adj: v = 2^(kk - 128)*z and the result is log") <|
+  .note (.rem "z + (kk + adj - 128)*log 2") <|
+  .let_ "ix" (.bits (v# 1))
   -- kk: [ix, aw, v]
-  (.let_ (.shr (.iadd (v# 0) (.word wAdd32)) 23)
+  (.let_ "kk" (.shr (.iadd (v# 0) (.word wAdd32)) 23)
   -- z: [kk, ix, aw, v]
-  (.let_ (.ofBits (.iadd (.isub (v# 1) (.shl (v# 0) 23)) (.word 0x40000000#32)))
+  (.let_ "z" (.ofBits (.iadd (.isub (v# 1) (.shl (v# 0) 23)) (.word 0x40000000#32)))
   -- kf: [z, kk, ix, aw, v]
-  (.let_ (.sub (.ofBits (.iadd (v# 1) (v# 3))) (.f32 ahMag))
+  (.note (.rem "kf = kk + adj - 128 exactly: kk + aw is the float 2^23 + kk + adj") <|
+  .let_ "kf" (.sub (.ofBits (.iadd (v# 1) (v# 3))) (.f32 ahMag))
   -- kc: [kf, z, kk, ix, aw, v]
-  (.let_ (.mul (v# 0) (.f32 P.wCH))
+  (.let_ "kc" (.mul (v# 0) (.f32 P.wCH))
   -- f: [kc, kf, z, kk, ix, aw, v]
-  (.let_ (.sub (v# 2) (.f32 Log2.wOne32))
+  (.note (.rem "log z = f*P(f), f = z - 1 exact") <|
+  .let_ "f" (.sub (v# 2) (.f32 Log2.wOne32))
   -- [f, kc, kf, z, kk, ix, aw, v]
   (.add (.mul (v# 0) (lpn32HornIR P.cs)) (v# 1)))))))
 
@@ -51,7 +55,8 @@ private theorem ahKerNIR_eval (P : LP32Words) {Γ : List Ty} (aw : BitVec 32) (v
 /-- The odd arm, on `a` on top of the context. -/
 def ahOddNIR (Q : List Nat) {Γ : List Ty} : Exp (.f32 :: Γ) .f32 :=
   -- t: [a]
-  .let_ (.mul (v# 0) (v# 0))
+  .note (.rem "odd polynomial a + a^3*Q(a^2)") <|
+  .let_ "t" (.mul (v# 0) (v# 0))
   -- [t, a]
   (.add (.mul (.mul (v# 1) (v# 0)) (lpn32HornIR Q)) (v# 1))
 
@@ -63,11 +68,12 @@ private theorem ahOddNIR_eval (Q : List Nat) {Γ : List Ty} (a : Binary32) (ρ :
 /-- The small arm of `acoshf`, on `x` on top of the context. -/
 def ahAcSNIR (R : List Nat) {Γ : List Ty} : Exp (.f32 :: Γ) .f32 :=
   -- t: [x]
-  .let_ (.sub (v# 0) (.f32 Log2.wOne32))
+  .note (.rem "arcosh x near 1 = sqrt(2t)*(1 + t*R(t)), t = x - 1 exact") <|
+  .let_ "t" (.sub (v# 0) (.f32 Log2.wOne32))
   -- s: [t, x]
-  (.let_ (.sqrt (.add (v# 0) (v# 0)))
+  (.let_ "s" (.sqrt (.add (v# 0) (v# 0)))
   -- [s, t, x]
-  (.add (.mul (.mul (v# 0) (v# 1)) (.let_ (v# 1) (lpn32HornIR R))) (v# 0)))
+  (.add (.mul (.mul (v# 0) (v# 1)) (.let_ "" (v# 1) (lpn32HornIR R))) (v# 0)))
 
 private theorem ahAcSNIR_eval (R : List Nat) {Γ : List Ty} (x : Binary32) (ρ : Env Γ) :
     (ahAcSNIR R).eval (.cons x ρ) = ahAcSN R x := by
@@ -77,29 +83,34 @@ private theorem ahAcSNIR_eval (R : List Nat) {Γ : List Ty} (x : Binary32) (ρ :
 /-- The fast path of `asinhf`, on `x` on top of the context. -/
 def ahAsinhNIR (W : AhWords) : Exp [.f32] .f32 :=
   -- ax: [x]
-  .let_ (.and (.bits (v# 0)) (.word 0x7fffffff#32))
+  .note (.rem "\nasinhf on finite |x| >= 2^-12: every arm is computed, then selected. a = |x|;") <|
+  .note (.rem "sm: a < 1/4, lg: a < 2^12") <|
+  .let_ "ax" (.and (.bits (v# 0)) (.word 0x7fffffff#32))
   -- a: [ax, x]
-  (.let_ (.ofBits (v# 0))
+  (.let_ "a" (.ofBits (v# 0))
   -- sm: [a, ax, x]
-  (.let_ (.expect (.ult (v# 1) (.word 0x3e800000#32)) false)
+  (.let_ "sm" (.expect (.ult (v# 1) (.word 0x3e800000#32)) false)
   -- lg: [sm, a, ax, x]
-  (.let_ (.expect (.ult (v# 2) (.word 0x45800000#32)) true)
+  (.let_ "lg" (.expect (.ult (v# 2) (.word 0x45800000#32)) true)
   -- as: [lg, sm, a, ax, x]
-  (.let_ (.ite (v# 1) (v# 2) (.f32 ahZero))
+  (.note (.rem "a < 1/4: odd polynomial (run on 0 for other a, so no flag is raised)") <|
+  .let_ "as" (.ite (v# 1) (v# 2) (.f32 ahZero))
   -- ys: [as, lg, sm, a, ax, x]
-  (.let_ (ahOddNIR W.qs)
+  (.let_ "ys" (ahOddNIR W.qs)
   -- al: [ys, as, lg, sm, a, ax, x]
-  (.let_ (.ite (v# 2) (v# 4) (.f32 ahZero))
+  (.note (.rem "a < 2^12: log(a + sqrt(a^2 + 1)); larger: log(2a) = log(a*2^1)") <|
+  .let_ "al" (.ite (v# 2) (v# 4) (.f32 ahZero))
   -- v0: [al, ys, as, lg, sm, a, ax, x]
-  (.let_ (.add (v# 0) (.sqrt (.add (.mul (v# 0) (v# 0)) (.f32 Log2.wOne32))))
+  (.let_ "v0" (.add (v# 0) (.sqrt (.add (.mul (v# 0) (v# 0)) (.f32 Log2.wOne32))))
   -- v: [v0, al, ys, as, lg, sm, a, ax, x]
-  (.let_ (.ite (v# 4) (v# 0) (v# 6))
+  (.let_ "v" (.ite (v# 4) (v# 0) (v# 6))
   -- aw: [v, v0, al, ys, as, lg, sm, a, ax, x]
-  (.let_ (.ite (v# 5) (.word (adjW 0)) (.word (adjW 1)))
+  (.let_ "aw" (.ite (v# 5) (.word (adjW 0)) (.word (adjW 1)))
   -- yl: [aw, v, v0, al, ys, as, lg, sm, a, ax, x]
-  (.let_ (ahKerNIR W.L)
+  (.let_ "yl" (ahKerNIR W.L)
   -- y: [yl, aw, v, v0, al, ys, as, lg, sm, a, ax, x]
-  (.let_ (.ite (v# 8) (v# 5) (v# 0))
+  (.note (.rem "select the arm, and put the sign of x on by xor") <|
+  .let_ "y" (.ite (v# 8) (v# 5) (v# 0))
   -- [y, yl, aw, v, v0, al, ys, as, lg, sm, a, ax, x]
   (.ofBits (.xor (.bits (v# 0)) (.and (.bits (v# 12)) (.word 0x80000000#32)))))))))))))))
 
@@ -113,25 +124,30 @@ private theorem ahAsinhNIR_eval (W : AhWords) (x : Binary32) :
 /-- The fast path of `acoshf`. -/
 def ahAcoshNIR (W : AhWords) : Exp [.f32] .f32 :=
   -- ix: [x]
-  .let_ (.bits (v# 0))
+  .note (.rem "\nacoshf on finite x > 1: every arm is computed, then selected. sm: x < 5/4, lg:") <|
+  .note (.rem "x < 2^12") <|
+  .let_ "ix" (.bits (v# 0))
   -- sm: [ix, x]
-  (.let_ (.expect (.ult (v# 0) (.word 0x3fa00000#32)) false)
+  (.let_ "sm" (.expect (.ult (v# 0) (.word 0x3fa00000#32)) false)
   -- lg: [sm, ix, x]
-  (.let_ (.expect (.ult (v# 1) (.word 0x45800000#32)) true)
+  (.let_ "lg" (.expect (.ult (v# 1) (.word 0x45800000#32)) true)
   -- xs: [lg, sm, ix, x]
-  (.let_ (.ite (v# 1) (v# 3) (.f32 Log2.wOne32))
+  (.note (.rem "x near 1: sqrt(2t) times a polynomial (run on 1 for other x)") <|
+  .let_ "xs" (.ite (v# 1) (v# 3) (.f32 Log2.wOne32))
   -- ys: [xs, lg, sm, ix, x]
-  (.let_ (ahAcSNIR W.rc)
+  (.let_ "ys" (ahAcSNIR W.rc)
   -- xl: [ys, xs, lg, sm, ix, x]
-  (.let_ (.ite (v# 2) (v# 5) (.f32 Log2.wOne32))
+  (.note (.rem "x < 2^12: log(x + sqrt(x^2 - 1)); larger: log(2x) = log(x*2^1)") <|
+  .let_ "xl" (.ite (v# 2) (v# 5) (.f32 Log2.wOne32))
   -- v0: [xl, ys, xs, lg, sm, ix, x]
-  (.let_ (.add (v# 0) (.sqrt (.mul (.sub (v# 0) (.f32 Log2.wOne32)) (.add (v# 0) (.f32 Log2.wOne32)))))
+  (.let_ "v0" (.add (v# 0) (.sqrt (.mul (.sub (v# 0) (.f32 Log2.wOne32))
+      (.add (v# 0) (.f32 Log2.wOne32)))))
   -- v: [v0, xl, ys, xs, lg, sm, ix, x]
-  (.let_ (.ite (v# 4) (v# 0) (v# 7))
+  (.let_ "v" (.ite (v# 4) (v# 0) (v# 7))
   -- aw: [v, v0, xl, ys, xs, lg, sm, ix, x]
-  (.let_ (.ite (v# 5) (.word (adjW 0)) (.word (adjW 1)))
+  (.let_ "aw" (.ite (v# 5) (.word (adjW 0)) (.word (adjW 1)))
   -- yl: [aw, v, v0, xl, ys, xs, lg, sm, ix, x]
-  (.let_ (ahKerNIR W.L)
+  (.let_ "yl" (ahKerNIR W.L)
   -- [yl, aw, v, v0, xl, ys, xs, lg, sm, ix, x]
   (.ite (v# 8) (v# 5) (v# 0)))))))))))
 
@@ -145,21 +161,24 @@ private theorem ahAcoshNIR_eval (W : AhWords) (x : Binary32) :
 /-- The fast path of `atanhf`. -/
 def ahAtanhNIR (W : AhWords) : Exp [.f32] .f32 :=
   -- ax: [x]
-  .let_ (.and (.bits (v# 0)) (.word 0x7fffffff#32))
+  .note (.rem "\natanhf on 2^-12 <= |x| < 1: a = |x|; sm: a < 1/4") <|
+  .let_ "ax" (.and (.bits (v# 0)) (.word 0x7fffffff#32))
   -- a: [ax, x]
-  (.let_ (.ofBits (v# 0))
+  (.let_ "a" (.ofBits (v# 0))
   -- sm: [a, ax, x]
-  (.let_ (.ult (v# 1) (.word 0x3e800000#32))
+  (.let_ "sm" (.ult (v# 1) (.word 0x3e800000#32))
   -- ys: [sm, a, ax, x]
-  (.let_ (.let_ (v# 1) (ahOddNIR W.qt))
+  (.note (.rem "small arm: odd polynomial; other arm: log((1 + a)/(1 - a))/2") <|
+  .let_ "ys" (.let_ "" (v# 1) (ahOddNIR W.qt))
   -- v: [ys, sm, a, ax, x]
-  (.let_ (.div (.add (.f32 Log2.wOne32) (v# 2)) (.sub (.f32 Log2.wOne32) (v# 2)))
+  (.let_ "v" (.div (.add (.f32 Log2.wOne32) (v# 2)) (.sub (.f32 Log2.wOne32) (v# 2)))
   -- aw: [v, ys, sm, a, ax, x]
-  (.let_ (.word (adjW 0))
+  (.let_ "aw" (.word (adjW 0))
   -- yl: [aw, v, ys, sm, a, ax, x]
-  (.let_ (ahKerNIR W.L)
+  (.let_ "yl" (ahKerNIR W.L)
   -- y: [yl, aw, v, ys, sm, a, ax, x]
-  (.let_ (.ite (v# 4) (v# 3) (.mul (v# 0) (.f32 ahHalf)))
+  (.note (.rem "select the arm, and put the sign of x on by xor") <|
+  .let_ "y" (.ite (v# 4) (v# 3) (.mul (v# 0) (.f32 ahHalf)))
   -- [y, yl, aw, v, ys, sm, a, ax, x]
   (.ofBits (.xor (.bits (v# 0)) (.and (.bits (v# 8)) (.word 0x80000000#32)))))))))))
 
@@ -172,13 +191,16 @@ private theorem ahAtanhNIR_eval (W : AhWords) (x : Binary32) :
 
 /-- The whole programs, around the program `slow` of the other inputs. -/
 def ahAsinhFnN (W : AhWords) (slow : Exp [.f32] .f32) (name : String) : Fn1 :=
-  ⟨name, .ite (.ult (.isub (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word 0x39800000#32))
+  ⟨name, .note (.rem "asinhf: the fast path for 2^-12 <= |x| < inf, the slow program elsewhere") <|
+    .ite (.ult (.isub (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word 0x39800000#32))
     (.word 0x46000000#32)) (ahAsinhNIR W) slow⟩
 def ahAcoshFnN (W : AhWords) (slow : Exp [.f32] .f32) (name : String) : Fn1 :=
-  ⟨name, .ite (.ult (.isub (.bits (v# 0)) (.word 0x3f800001#32)) (.word 0x3fffffff#32))
+  ⟨name, .note (.rem "acoshf: the fast path for 1 < x < inf, the slow program elsewhere") <|
+    .ite (.ult (.isub (.bits (v# 0)) (.word 0x3f800001#32)) (.word 0x3fffffff#32))
     (ahAcoshNIR W) slow⟩
 def ahAtanhFnN (W : AhWords) (slow : Exp [.f32] .f32) (name : String) : Fn1 :=
-  ⟨name, .ite (.ult (.isub (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word 0x39800000#32))
+  ⟨name, .note (.rem "atanhf: the fast path for 2^-12 <= |x| < 1, the slow program elsewhere") <|
+    .ite (.ult (.isub (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word 0x39800000#32))
     (.word 0x06000000#32)) (ahAtanhNIR W) slow⟩
 
 theorem ahAsinhFnN_run (W : AhWords) {slow : Exp [.f32] .f32} {slowF : Binary32 → Binary32}
@@ -213,25 +235,28 @@ theorem ahAtanhFnN_run (W : AhWords) {slow : Exp [.f32] .f32} {slowF : Binary32 
 /-- The fast path of `asinhf`, aggressive. -/
 def agAsinhNIR (W : AhWords) : Exp [.f32] .f32 :=
   -- ax: [x]
-  .let_ (.and (.bits (v# 0)) (.word 0x7fffffff#32))
+  .note (.rem "\nasinhf on finite |x| >= 2^-12: arsinh a = a below 2^-6, log(a + sqrt(a^2 + 1))") <|
+  .note (.rem "below 2^12, else log(2a); computed, then selected") <|
+  .let_ "ax" (.and (.bits (v# 0)) (.word 0x7fffffff#32))
   -- a: [ax, x]
-  (.let_ (.ofBits (v# 0))
+  (.let_ "a" (.ofBits (v# 0))
   -- sm: [a, ax, x]
-  (.let_ (.expect (.ult (v# 1) (.word 0x3c800000#32)) false)
+  (.let_ "sm" (.expect (.ult (v# 1) (.word 0x3c800000#32)) false)
   -- lg: [sm, a, ax, x]
-  (.let_ (.expect (.ult (v# 2) (.word 0x45800000#32)) true)
+  (.let_ "lg" (.expect (.ult (v# 2) (.word 0x45800000#32)) true)
   -- al: [lg, sm, a, ax, x]
-  (.let_ (.ite (v# 0) (v# 2) (.f32 ahZero))
+  (.let_ "al" (.ite (v# 0) (v# 2) (.f32 ahZero))
   -- v0: [al, lg, sm, a, ax, x]
-  (.let_ (.add (v# 0) (.sqrt (.add (.mul (v# 0) (v# 0)) (.f32 Log2.wOne32))))
+  (.let_ "v0" (.add (v# 0) (.sqrt (.add (.mul (v# 0) (v# 0)) (.f32 Log2.wOne32))))
   -- v: [v0, al, lg, sm, a, ax, x]
-  (.let_ (.ite (v# 2) (v# 0) (v# 4))
+  (.let_ "v" (.ite (v# 2) (v# 0) (v# 4))
   -- aw: [v, v0, al, lg, sm, a, ax, x]
-  (.let_ (.ite (v# 3) (.word (adjW 0)) (.word (adjW 1)))
+  (.let_ "aw" (.ite (v# 3) (.word (adjW 0)) (.word (adjW 1)))
   -- yl: [aw, v, v0, al, lg, sm, a, ax, x]
-  (.let_ (ahKerNIR W.L)
+  (.let_ "yl" (ahKerNIR W.L)
   -- y: [yl, aw, v, v0, al, lg, sm, a, ax, x]
-  (.let_ (.ite (v# 6) (v# 7) (v# 0))
+  (.note (.rem "select the arm, and put the sign of x on by xor") <|
+  .let_ "y" (.ite (v# 6) (v# 7) (v# 0))
   -- [y, yl, aw, v, v0, al, lg, sm, a, ax, x]
   (.ofBits (.xor (.bits (v# 0)) (.and (.bits (v# 10)) (.word 0x80000000#32)))))))))))))
 
@@ -244,25 +269,28 @@ private theorem agAsinhNIR_eval (W : AhWords) (x : Binary32) :
 /-- The fast path of `acoshf`, aggressive. -/
 def agAcoshNIR (W : AhWords) : Exp [.f32] .f32 :=
   -- ix: [x]
-  .let_ (.bits (v# 0))
+  .note (.rem "\nacoshf on finite x > 1: sqrt(2(x - 1)) below 1 + 2^-6, log(x + sqrt(x^2 - 1))") <|
+  .note (.rem "below 2^12, else log(2x); computed, then selected") <|
+  .let_ "ix" (.bits (v# 0))
   -- sm: [ix, x]
-  (.let_ (.expect (.ult (v# 0) (.word 0x3f820000#32)) false)
+  (.let_ "sm" (.expect (.ult (v# 0) (.word 0x3f820000#32)) false)
   -- lg: [sm, ix, x]
-  (.let_ (.expect (.ult (v# 1) (.word 0x45800000#32)) true)
+  (.let_ "lg" (.expect (.ult (v# 1) (.word 0x45800000#32)) true)
   -- xs: [lg, sm, ix, x]
-  (.let_ (.ite (v# 1) (v# 3) (.f32 Log2.wOne32))
+  (.let_ "xs" (.ite (v# 1) (v# 3) (.f32 Log2.wOne32))
   -- ys: [xs, lg, sm, ix, x]
-  (.let_ (.let_ (.sub (v# 0) (.f32 Log2.wOne32)) (.sqrt (.add (v# 0) (v# 0))))
+  (.let_ "ys" (.let_ "t" (.sub (v# 0) (.f32 Log2.wOne32)) (.sqrt (.add (v# 0) (v# 0))))
   -- xl: [ys, xs, lg, sm, ix, x]
-  (.let_ (.ite (v# 2) (v# 5) (.f32 Log2.wOne32))
+  (.let_ "xl" (.ite (v# 2) (v# 5) (.f32 Log2.wOne32))
   -- v0: [xl, ys, xs, lg, sm, ix, x]
-  (.let_ (.add (v# 0) (.sqrt (.mul (.sub (v# 0) (.f32 Log2.wOne32)) (.add (v# 0) (.f32 Log2.wOne32)))))
+  (.let_ "v0" (.add (v# 0) (.sqrt (.mul (.sub (v# 0) (.f32 Log2.wOne32))
+      (.add (v# 0) (.f32 Log2.wOne32)))))
   -- v: [v0, xl, ys, xs, lg, sm, ix, x]
-  (.let_ (.ite (v# 4) (v# 0) (v# 7))
+  (.let_ "v" (.ite (v# 4) (v# 0) (v# 7))
   -- aw: [v, v0, xl, ys, xs, lg, sm, ix, x]
-  (.let_ (.ite (v# 5) (.word (adjW 0)) (.word (adjW 1)))
+  (.let_ "aw" (.ite (v# 5) (.word (adjW 0)) (.word (adjW 1)))
   -- yl: [aw, v, v0, xl, ys, xs, lg, sm, ix, x]
-  (.let_ (ahKerNIR W.L)
+  (.let_ "yl" (ahKerNIR W.L)
   -- [yl, aw, v, v0, xl, ys, xs, lg, sm, ix, x]
   (.ite (v# 8) (v# 5) (v# 0)))))))))))
 
@@ -275,19 +303,21 @@ private theorem agAcoshNIR_eval (W : AhWords) (x : Binary32) :
 /-- The fast path of `atanhf`, aggressive. -/
 def agAtanhNIR (W : AhWords) : Exp [.f32] .f32 :=
   -- ax: [x]
-  .let_ (.and (.bits (v# 0)) (.word 0x7fffffff#32))
+  .note (.rem "\natanhf on 2^-12 <= |x| < 1: artanh a = a below 2^-6, else log((1 + a)/(1 -") <|
+  .note (.rem "a))/2") <|
+  .let_ "ax" (.and (.bits (v# 0)) (.word 0x7fffffff#32))
   -- a: [ax, x]
-  (.let_ (.ofBits (v# 0))
+  (.let_ "a" (.ofBits (v# 0))
   -- sm: [a, ax, x]
-  (.let_ (.expect (.ult (v# 1) (.word 0x3c800000#32)) false)
+  (.let_ "sm" (.expect (.ult (v# 1) (.word 0x3c800000#32)) false)
   -- v: [sm, a, ax, x]
-  (.let_ (.div (.add (.f32 Log2.wOne32) (v# 1)) (.sub (.f32 Log2.wOne32) (v# 1)))
+  (.let_ "v" (.div (.add (.f32 Log2.wOne32) (v# 1)) (.sub (.f32 Log2.wOne32) (v# 1)))
   -- aw: [v, sm, a, ax, x]
-  (.let_ (.word (adjW 0))
+  (.let_ "aw" (.word (adjW 0))
   -- yl: [aw, v, sm, a, ax, x]
-  (.let_ (ahKerNIR W.L)
+  (.let_ "yl" (ahKerNIR W.L)
   -- y: [yl, aw, v, sm, a, ax, x]
-  (.let_ (.ite (v# 3) (v# 4) (.mul (v# 0) (.f32 ahHalf)))
+  (.let_ "y" (.ite (v# 3) (v# 4) (.mul (v# 0) (.f32 ahHalf)))
   -- [y, yl, aw, v, sm, a, ax, x]
   (.ofBits (.xor (.bits (v# 0)) (.and (.bits (v# 7)) (.word 0x80000000#32))))))))))
 
@@ -298,13 +328,16 @@ private theorem agAtanhNIR_eval (W : AhWords) (x : Binary32) :
   rfl
 
 def agAsinhFnN (W : AhWords) (slow : Exp [.f32] .f32) (name : String) : Fn1 :=
-  ⟨name, .ite (.ult (.isub (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word 0x39800000#32))
+  ⟨name, .note (.rem "asinhf: the fast path for 2^-12 <= |x| < inf, the slow program elsewhere") <|
+    .ite (.ult (.isub (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word 0x39800000#32))
     (.word 0x46000000#32)) (agAsinhNIR W) slow⟩
 def agAcoshFnN (W : AhWords) (slow : Exp [.f32] .f32) (name : String) : Fn1 :=
-  ⟨name, .ite (.ult (.isub (.bits (v# 0)) (.word 0x3f800001#32)) (.word 0x3fffffff#32))
+  ⟨name, .note (.rem "acoshf: the fast path for 1 < x < inf, the slow program elsewhere") <|
+    .ite (.ult (.isub (.bits (v# 0)) (.word 0x3f800001#32)) (.word 0x3fffffff#32))
     (agAcoshNIR W) slow⟩
 def agAtanhFnN (W : AhWords) (slow : Exp [.f32] .f32) (name : String) : Fn1 :=
-  ⟨name, .ite (.ult (.isub (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word 0x39800000#32))
+  ⟨name, .note (.rem "atanhf: the fast path for 2^-12 <= |x| < 1, the slow program elsewhere") <|
+    .ite (.ult (.isub (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word 0x39800000#32))
     (.word 0x06000000#32)) (agAtanhNIR W) slow⟩
 
 theorem agAsinhFnN_run (W : AhWords) {slow : Exp [.f32] .f32} {slowF : Binary32 → Binary32}

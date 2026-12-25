@@ -93,7 +93,8 @@ end
 
 /-- The polynomial, in the context `[ux, x]`. -/
 def crSmallIR : Exp [.u32, .f32] .f64 :=
-  .let_ (.ext (v# 1))
+  .note (.rem "|x| < 2^-10: y = x + x^2*(1/2 + x*(S3 + x*(S4 + x*S5)))") <|
+  .let_ "xd" (.ext (v# 1))
     (.add64 (v# 0) (.mul64 (.mul64 (v# 0) (v# 0)) (.add64 (.f64 wHHalf)
       (.mul64 (v# 0) (.add64 (.f64 wS3) (.mul64 (v# 0) (.add64 (.f64 wS4) (.mul64 (v# 0) (.f64 wS5)))))))))
 
@@ -101,75 +102,95 @@ def crSmallIR : Exp [.u32, .f32] .f64 :=
 both computed and selected. -/
 def crCoreIR {Γ : List Ty} (W : HCPWords) : Exp (.f64 :: .u64 :: .bool :: Γ) .f64 :=
   -- q
-  .let_ (hcpPolyIR W)
+  .note (.rem "q ~ 2^r - 1 (polynomial)") <|
+  .let_ "q" (hcpPolyIR W)
   -- sc: [q, r, k, neg, …]
-  (.let_ (.ofBits64 (.iadd (.shl (.shr (v# 2) 6) 52) (.word 0x3ff0000000000000#64)))
+  (.note (.rem "\nsc = 2^floor(k/64); te = 2^(k/64) from the table of 2^(j/64) - 1") <|
+    .let_ "sc" (.ofBits64 (.iadd (.shl (.shr (v# 2) 6) 52) (.word 0x3ff0000000000000#64)))
   -- tm: [sc, q, r, k, neg, …]
-  (.let_ (.mul64 (.ofBits64 (.table W.M (.trunc (.and (v# 3) (.word 63#64))))) (v# 0))
+  (.let_ "tm" (.mul64 (.ofBits64 (.table "" W.M (.trunc (.and (v# 3) (.word 63#64))))) (v# 0))
   -- te: [tm, sc, q, r, k, neg, …]
-  (.let_ (.add64 (v# 0) (v# 1))
+  (.let_ "te" (.add64 (v# 0) (v# 1))
   -- tq: [te, tm, sc, q, r, k, neg, …]
-  (.let_ (.mul64 (v# 0) (v# 3))
+  (.note (.rem "\nem = te*(1 + q) - 1 = e^|x| - 1, keeping tm + (sc - 1) apart from tq =") <|
+  .note (.rem "te*q") <|
+    .let_ "tq" (.mul64 (v# 0) (v# 3))
   -- em: [tq, te, tm, sc, q, r, k, neg, …]
-  (.let_ (.add64 (.add64 (v# 2) (.sub64 (v# 3) (.f64 wH1))) (v# 0))
+  (.let_ "em" (.add64 (.add64 (v# 2) (.sub64 (v# 3) (.f64 wH1))) (v# 0))
   -- yn: [em, tq, te, tm, sc, q, r, k, neg, …]
-  (.let_ (.div64 (.neg64 (v# 0)) (.add64 (v# 0) (.f64 wH1)))
+  (.note (.rem "For x < 0: e^x - 1 = -em / (em + 1); both are computed and selected") <|
+    .let_ "yn" (.div64 (.neg64 (v# 0)) (.add64 (v# 0) (.f64 wH1)))
   -- [yn, em, tq, te, tm, sc, q, r, k, neg, …]
     (.ite (v# 9) (v# 0) (v# 1))))))))
 
 /-- The kernel, in the context `[ux, x]` (the reduction of `Mathri.Sinh.hcpKerIR`). -/
 def crKerIR (W : HCPWords) : Exp [.u32, .f32] .f64 :=
   -- neg
-  .let_ (.ult (.word 0x7fffffff#32) (v# 0))
+  .note (.rem "Kernel: em = e^|x| - 1, then negate for x < 0") <|
+  .let_ "neg" (.ult (.word 0x7fffffff#32) (v# 0))
   -- ad: [neg, ux, x]
-  (.let_ (.ext (.ofBits (.and (v# 1) (.word 0x7fffffff#32))))
+  (.let_ "ad" (.ext (.ofBits (.and (v# 1) (.word 0x7fffffff#32))))
   -- t: [ad, neg, …]
-  (.let_ (.mul64 (v# 0) (.f64 (hcpIH .sinh)))
+  (.note (.rem "\nReduction: |x|/log 2 = k/64 + r, with t = ad/log 2 (29-bit part) and r in") <|
+  .note (.rem "[0, 2^-6)") <|
+    .let_ "t" (.mul64 (v# 0) (.f64 (hcpIH .sinh)))
   -- sx: [t, ad, neg, …]
-  (.let_ (.add64 (v# 0) (.f64 wHSH))
+  (.let_ "sx" (.add64 (v# 0) (.f64 wHSH))
   -- r0a: [sx, t, ad, neg, …]
-  (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wHSH)))
+  (.let_ "r0a" (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wHSH)))
   -- k1: [r0a, sx, t, ad, neg, …]
-  (.let_ (.isub (.and (.bits64 (v# 1)) (.word 0xfffffffffffff#64)) (.word 0x8000000000000#64))
+  (.let_ "k1" (.isub (.and (.bits64 (v# 1)) (.word 0xfffffffffffff#64)) (.word 0x8000000000000#64))
   -- back: [k1, r0a, sx, t, ad, neg, …]
-  (.let_ (.lt64 (v# 1) (.f64 wH0))
+  (.note (.rem "If the rounding went up (r0 < 0), step one cell down") <|
+    .let_ "back" (.lt64 (v# 1) (.f64 wH0))
   -- r0b: [back, k1, r0a, sx, t, ad, neg, …]
-  (.let_ (.let_ (.add64 (v# 2) (.f64 wH2m6)) (.ite (v# 1) (v# 0) (v# 3)))
+  (.let_ "r0b" (.let_ "r1" (.add64 (v# 2) (.f64 wH2m6)) (.ite (v# 1) (v# 0) (v# 3)))
   -- k2: [r0b, back, k1, r0a, sx, t, ad, neg, …]
-  (.let_ (.let_ (.isub (v# 2) (.word 1#64)) (.ite (v# 2) (v# 0) (v# 3)))
+  (.let_ "k2" (.let_ "kd" (.isub (v# 2) (.word 1#64)) (.ite (v# 2) (v# 0) (v# 3)))
   -- small: [k2, r0b, back, k1, r0a, sx, t, ad, neg, …]
-  (.let_ (.lt64 (v# 6) (.f64 wH2m6))
+  (.note (.rem "For t < 2^-6 use k = 0 and r0 = t, without rounding") <|
+    .let_ "small" (.lt64 (v# 6) (.f64 wH2m6))
   -- r0: [small, k2, r0b, back, k1, r0a, sx, t, ad, neg, …]
-  (.let_ (.ite (v# 0) (v# 7) (v# 2))
+  (.let_ "r0" (.ite (v# 0) (v# 7) (v# 2))
   -- k: [r0, small, k2, r0b, back, k1, r0a, sx, t, ad, neg, …]
-  (.let_ (.ite (v# 1) (.word 0#64) (v# 2))
+  (.let_ "k" (.ite (v# 1) (.word 0#64) (v# 2))
   -- neg': [k, r0, small, k2, r0b, back, k1, r0a, sx, t, ad, neg, …]
-  (.let_ (v# 11)
+  (.let_ "" (v# 11)
   -- k': [neg', k, r0, …, ad (v# 11), …]
-  (.let_ (v# 1)
+  (.let_ "" (v# 1)
   -- r: [k', neg', k, r0, small, k2, r0b, back, k1, r0a, sx, t, ad, …]
-  (.let_ (.add64 (v# 3) (.mul64 (v# 12) (.f64 (hcpIL .sinh))))
+  (.note (.rem "Add the low part of |x|/log 2") <|
+    .let_ "r" (.add64 (v# 3) (.mul64 (v# 12) (.f64 (hcpIL .sinh))))
     (crCoreIR W)))))))))))))))
 
 /-- `y`, in the context `[ux, x]`. -/
 def crYIR (W : HCPWords) : Exp [.u32, .f32] .f64 :=
-  .let_ (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 wCSmall)))
+  .note (.rem "y: polynomial below 2^-10, else the kernel; one hard input is fixed up") <|
+  .let_ "y" (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 wCSmall)))
     crSmallIR (crKerIR W))
   (.ite (.eq (v# 1) (.word (BitVec.ofNat 32 wEx))) (.f64 wEz) (v# 0))
 
 /-- The MathriIR of the program. -/
 def crIR (W : HCPWords) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-  (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 wCTiny)))
+  .note (.rem "e^x - 1, correctly rounded in the current rounding mode: every operation") <|
+  .note (.rem "uses it") <|
+  .let_ "ux" (.bits (v# 0))
+  (.note (.rem "|x| < 2^-25: round x*(1 +- 2^-28), which lies in the same rounding cell as") <|
+  .note (.rem "e^x - 1") <|
+    .ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 wCTiny)))
     (.rnd (.mul64 (.ext (v# 1))
       (.ite (.ult (.word 0x7fffffff#32) (v# 0)) (.f64 wHDn) (.f64 wHUp))))
-    (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32))
+    (.note (.rem "\nkernel range -18 < x < 0x1.62e43p6") <|
+      .ite (.ult (.and (v# 0) (.word 0x7fffffff#32))
         (.ite (.ult (.word 0x7fffffff#32) (v# 0)) (.word (BitVec.ofNat 32 wCM18))
           (.word (BitVec.ofNat 32 wCHi))))
       (.rnd (crYIR W))
-      (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
+      (.note (.rem "\nOther finite x: -(1 - 2^-27) for x <= -18, else 2^200 (overflow in the") <|
+      .note (.rem "rounding mode)") <|
+        .ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
         (.rnd (.opq64 (.ite (.ult (.word 0x7fffffff#32) (v# 0)) (.f64 wHNSat) (.f64 wHBig))))
-        (.ite (.eq (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
+        (.note (.rem "+inf -> +inf, -inf -> -1, NaN -> NaN") <|
+          .ite (.eq (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
           (.ite (.ult (.word 0x7fffffff#32) (v# 0)) (.ofBits (.word 0xbf800000#32)) (v# 1))
           (.ofBits (.word 0x7fc00000#32))))))
 

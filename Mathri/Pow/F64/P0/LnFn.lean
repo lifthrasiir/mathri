@@ -124,72 +124,83 @@ def pfE (T : List (BitVec 64)) (th tl : Binary64) : Binary64 :=
 /-- The kernel as a program, on `[x, a, …]`: the tuple `(H, L)` of `l64KerB pfBody`. -/
 def pfLnIR (W : L64Words) {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
   -- ix: [x, a]
-  .let_ (.bits64 (v# 0))
+  .note (.rem "log(x) as H + L, x = 2^k z with a table entry R ~ 1/z.") <|
+  .note (.rem "kk is k in the offset form of a") <|
+  .let_ "ix" (.bits64 (v# 0))
   -- u: [ix, x, a]
-  (.let_ (.iadd (v# 0) (.word wAdd))
+  (.let_ "u" (.iadd (v# 0) (.word wAdd))
   -- kk: [u, ix, x, a]
-  (.let_ (.shr (v# 0) 52)
+  (.let_ "kk" (.shr (v# 0) 52)
   -- iw: [kk, u, ix, x, a]
-  (.let_ (.shr (v# 1) 45)
+  (.let_ "iw" (.shr (v# 1) 45)
   -- z: [iw, kk, u, ix, x, a]
-  (.let_ (.ofBits64 (.iadd (.isub (v# 3) (.shl (v# 1) 52)) (.word 0x4000000000000000#64)))
+  (.let_ "z" (.ofBits64 (.iadd (.isub (v# 3) (.shl (v# 1) 52)) (.word 0x4000000000000000#64)))
   -- r: [z, iw, kk, u, ix, x, a]
-  (.let_ (l64TabIR W.R (v# 1))
+  (.note (.rem "\nTable reads R[j] and Lh + Ll ~ -log2 R[j]; s0 = k + Lh") <|
+   .let_ "r" (l64TabIR W.R (v# 1))
   -- s0: [r, z, iw, kk, u, ix, x, a]
-  (.let_ (.add64 (.sub64 (.cvt64 (v# 3)) (v# 7)) (l64TabIR W.Lh (v# 2)))
+  (.let_ "s0" (.add64 (.sub64 (.cvt64 (v# 3)) (v# 7)) (l64TabIR W.Lh (v# 2)))
   -- ll: [s0, r, z, iw, kk, u, ix, x, a]
-  (.let_ (l64TabIR W.Ll (v# 3))
+  (.let_ "ll" (l64TabIR W.Ll (v# 3))
   -- Ah: [ll, s0, r, z, …]
-  (.let_ (.mul64 (v# 1) (.f64 wLN2H))
+  (.note (.rem "\nAh + Al ~ (s0 + Ll) log 2 in double-double") <|
+   .let_ "Ah" (.mul64 (v# 1) (.f64 wLN2H))
   -- Al: [Ah, ll, s0, r, z, …]
-  (.let_ (.add64 (.fma64 (v# 2) (.f64 wLN2H) (.neg64 (v# 0)))
+  (.let_ "Al" (.add64 (.fma64 (v# 2) (.f64 wLN2H) (.neg64 (v# 0)))
       (.add64 (.mul64 (v# 2) (.f64 wLN2L)) (.mul64 (v# 1) (.f64 wLN2H))))
   -- zr: [Al, Ah, ll, s0, r, z, …]
-  (.let_ (.mul64 (v# 5) (v# 4))
+  (.note (.rem "\nw = z R - 1 exactly as wh + zl, by FMA") <| .let_ "zr" (.mul64 (v# 5) (v# 4))
   -- zl: [zr, Al, Ah, ll, s0, r, z, …]
-  (.let_ (.fma64 (v# 6) (v# 5) (.neg64 (v# 0)))
+  (.let_ "zl" (.fma64 (v# 6) (v# 5) (.neg64 (v# 0)))
   -- wh: [zl, zr, Al, Ah, …]
-  (.let_ (.sub64 (v# 1) (.f64 wOne64))
+  (.let_ "wh" (.sub64 (v# 1) (.f64 wOne64))
   -- rr: [wh, zl, zr, Al, Ah, …]
-  (.let_ (.mul64 (v# 0) (v# 0))
+  (.note (.rem "Sum Ah + wh (Fast2Sum, error e1),") <|
+   .note (.rem "then hi = t2 - wh^2/2 and its rounding error e2") <|
+   .let_ "rr" (.mul64 (v# 0) (v# 0))
   -- hw: [rr, wh, zl, zr, Al, Ah, …]
-  (.let_ (.mul64 (.f64 wMHalf) (v# 1))
+  (.let_ "hw" (.mul64 (.f64 wMHalf) (v# 1))
   -- t2: [hw, rr, wh, zl, zr, Al, Ah, …]
-  (.let_ (.add64 (v# 6) (v# 2))
+  (.let_ "t2" (.add64 (v# 6) (v# 2))
   -- e1: [t2, hw, rr, wh, zl, zr, Al, Ah, …]
-  (.let_ (.add64 (.sub64 (v# 7) (v# 0)) (v# 3))
+  (.let_ "e1" (.add64 (.sub64 (v# 7) (v# 0)) (v# 3))
   -- hi: [e1, t2, hw, rr, wh, zl, zr, Al, Ah, …]
-  (.let_ (.fma64 (v# 2) (v# 4) (v# 1))
+  (.let_ "hi" (.fma64 (v# 2) (v# 4) (v# 1))
   -- e2: [hi, e1, t2, hw, rr, wh, zl, zr, Al, Ah, …]
-  (.let_ (.fma64 (v# 3) (v# 5) (.sub64 (v# 2) (v# 0)))
+  (.let_ "e2" (.fma64 (v# 3) (v# 5) (.sub64 (v# 2) (v# 0)))
   -- r3: [e2, hi, e1, t2, hw, rr, wh, zl, zr, Al, Ah, …]
-  (.let_ (.mul64 (v# 6) (v# 5))
+  (.note (.rem "\np ~ (log(1 + w) - w + w^2/2) / w^3, the series 1/3 - w/4 + ..., by Estrin") <|
+   .let_ "r3" (.mul64 (v# 6) (v# 5))
   -- p: [r3, e2, hi, e1, t2, hw, rr, wh, zl, zr, Al, Ah, …]
-  (.let_ (.let_ (.mul64 (v# 6) (v# 6))
+  (.let_ "p" (.let_ "w4" (.mul64 (v# 6) (v# 6))
       -- [w4, r3, e2, hi, e1, t2, hw, rr(7), wh(8), …]
       (.fma64 (v# 0) (.fma64 (v# 7) (.f64 wP6) (.fma64 (v# 8) (.f64 wP5) (.f64 wP4)))
         (.fma64 (v# 7) (.fma64 (v# 8) (.f64 wP3) (.f64 wP2)) (.fma64 (v# 8) (.f64 wP1') (.f64 wP0)))))
   -- lo: [p, r3, e2, hi, e1, t2, hw, rr, wh, zl, zr, Al, Ah, …]
-  (.let_ (.fma64 (v# 1) (v# 0)
+  (.note (.rem "\nlo collects the tail; H + L = log(x), L being the rounding error of hi + lo") <|
+   .let_ "lo" (.fma64 (v# 1) (v# 0)
       (.add64 (.add64 (v# 11) (v# 4)) (.fma64 (v# 9) (.sub64 (v# 7) (v# 8)) (v# 9))))
   -- H: [lo, p, r3, e2, hi, …]
-  (.let_ (.add64 (v# 4) (v# 0))
+  (.let_ "H" (.add64 (v# 4) (v# 0))
   -- [H, lo, p, r3, e2, hi, …]
   (.tcons (v# 0) (.tcons (.add64 (.add64 (.sub64 (v# 5) (v# 0)) (v# 1)) (v# 4)) .tnil))))))))))))))))))))))))
 
 /-- `(th, tl)` as a program on `[x, y, …]`. -/
 def pfTIR (W : L64Words) {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
   -- [a, x, y]; [x, a, x, y]
-  .let_ (.f64 w1024)
-  (.let_ (v# 1)
-  (.unpack (pfLnIR W)
+  .note (.rem "th + tl ~ y log2(x): yh + yl ~ y/log 2 times H + L ~ log(x)") <|
+  .let_ "a" (.f64 w1024)
+  (.let_ "" (v# 1)
+  (.unpack (names := ["H", "L"]) (pfLnIR W)
   -- [L, H, x, a, x, y]
   -- yh: [L, H, x, a, x, y]
-  (.let_ (.mul64 (v# 5) (.f64 wIL2H))
+  (.note (.rem "y/log 2 as a double-double, with IL2H + IL2L ~ 1/log 2") <|
+   .let_ "yh" (.mul64 (v# 5) (.f64 wIL2H))
   -- yl: [yh, L, H, x, a, x, y]
-  (.let_ (.add64 (.fma64 (v# 6) (.f64 wIL2H) (.neg64 (v# 0))) (.mul64 (v# 6) (.f64 wIL2L)))
+  (.let_ "yl" (.add64 (.fma64 (v# 6) (.f64 wIL2H) (.neg64 (v# 0))) (.mul64 (v# 6) (.f64 wIL2L)))
   -- th: [yl, yh, L, H, …]
-  (.let_ (.mul64 (v# 1) (v# 3))
+  (.note (.rem "Product yh*H with its error, plus the cross terms") <|
+   .let_ "th" (.mul64 (v# 1) (v# 3))
   -- [th, yl, yh, L, H, …]
   (.tcons (v# 0) (.tcons (.add64 (.fma64 (v# 2) (v# 4) (.neg64 (v# 0)))
       (.fma64 (v# 2) (v# 3) (.mul64 (v# 1) (v# 4)))) .tnil)))))))
@@ -197,21 +208,26 @@ def pfTIR (W : L64Words) {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) (.tup [.f64, 
 /-- `pfE` as a program on `[th, tl, …]`. -/
 def pfEIR (T : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) .f64 :=
   -- s: [th, tl]
-  .let_ (.add64 (v# 0) (.f64 wSH44))
+  .note (.rem "2^(th + tl) on |th| < 1012. s = th + 3*2^43 rounds th to a multiple of 1/256") <|
+  .let_ "s" (.add64 (v# 0) (.f64 wSH44))
   -- r: [s, th, tl]
-  (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH44)))
+  (.note (.rem "r = th - n/256, the reduced argument") <|
+   .let_ "r" (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH44)))
   -- sb: [r, s, th, tl]
-  (.let_ (.bits64 (v# 1))
+  (.let_ "sb" (.bits64 (v# 1))
   -- idx: [sb, r, s, th, tl]
-  (.let_ (.shl (.and (v# 0) (.word 255#64)) 1)
+  (.note (.rem "Table: 2^(n/256) = 2^k t[j] with n = 256 k + j;") <|
+   .note (.rem "tr is the relative correction of t") <|
+   .let_ "idx" (.shl (.and (v# 0) (.word 255#64)) 1)
   -- t: [idx, sb, r, s, th, tl]
-  (.let_ (.ofBits64 (.iadd (.table T (.trunc (v# 0))) (.shl (.shr (v# 1) 8) 52)))
+  (.let_ "t" (.ofBits64 (.iadd (.table "" T (.trunc (v# 0))) (.shl (.shr (v# 1) 8) 52)))
   -- tr: [t, idx, sb, r, s, th, tl]
-  (.let_ (.ofBits64 (.table T (.trunc (.iadd (v# 1) (.word 1#64)))))
+  (.let_ "tr" (.ofBits64 (.table "" T (.trunc (.iadd (v# 1) (.word 1#64)))))
   -- r2: [tr, t, idx, sb, r, s, th, tl]
-  (.let_ (.mul64 (v# 4) (v# 4))
+  (.let_ "r2" (.mul64 (v# 4) (v# 4))
   -- q: [r2, tr, t, idx, sb, r, s, th, tl]
-  (.let_ (.fma64 (v# 5)
+  (.note (.rem "q ~ 2^(r + tl) (1 + tr) - 1, with tl to first order; then t + t q") <|
+   .let_ "q" (.fma64 (v# 5)
       (.fma64 (v# 0) (.fma64 (v# 0) (.f64 wE5) (.fma64 (v# 5) (.f64 wE4) (.f64 wE3)))
         (.fma64 (v# 5) (.f64 wE2) (.f64 wE1)))
       (.fma64 (v# 8) (.fma64 (v# 5) (.f64 wE2X2) (.f64 wE1)) (v# 1)))

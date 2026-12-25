@@ -116,10 +116,12 @@ def tpRest (ws : List (BitVec 64)) (slow : Fn1D) (ux : BitVec 64) (i : BitVec 32
 /-- `tpSel`, in the context `[inv, rr, q0, rl, rh, i, t, kf, ax, ux, x]`. -/
 def tpSelIR (sname : String) (slow : Exp [.f64] .f64) :
     Exp [.f64, .f64, .f64, .f64, .f64, .u32, .f64, .f64, .u64, .u64, .f64] .f64 :=
-  .let_ (.fma64 (v# 1) (v# 0) (v# 2))
-  (.let_ (.mul64 (v# 2) (v# 1))
-  (.let_ (.add64 (v# 4) (.fma64 (v# 4) (.neg64 (.f64 wtE)) (v# 0)))
-  (.let_ (.add64 (v# 5) (.fma64 (v# 5) (.f64 wtE) (v# 1)))
+  .note (.rem "The quotient is q0 + p with p = rr*inv. Rounding test: lo and hi are q0 + p with") <|
+  .note (.rem "the error bound taken off and added. If they agree, v is correctly rounded.") <|
+  .let_ "v" (.fma64 (v# 1) (v# 0) (v# 2))
+  (.let_ "p" (.mul64 (v# 2) (v# 1))
+  (.let_ "lo" (.add64 (v# 4) (.fma64 (v# 4) (.neg64 (.f64 wtE)) (v# 0)))
+  (.let_ "hi" (.add64 (v# 5) (.fma64 (v# 5) (.f64 wtE) (v# 1)))
     (.ite (.expect (.eq (.bits64 (v# 1)) (.bits64 (v# 0))) true)
       (v# 3) (qkSlow sname slow (.ofBits64 (v# 13)))))))
 
@@ -136,8 +138,9 @@ private theorem tpSelIR_eval (sname : String) (slow : Exp [.f64] .f64) (inv rr q
 /-- `tpRest`, in the context `[i, t, kf, ax, ux, x]`. -/
 def tpRestIR (ws : List (BitVec 64)) (sname : String) (slow : Exp [.f64] .f64) :
     Exp [.u32, .f64, .f64, .u64, .u64, .f64] .f64 :=
-  .let_ (.mul64 (v# 1) (.f64 wPI))
-  (.let_ (.fma64 (v# 2) (.f64 wPI2) (.fma64 (v# 2) (.f64 wPI) (.neg64 (v# 0))))
+  .note (.rem "First stage: t*pi as rh + rl, then the tan kernel at i.") <|
+  .let_ "rh" (.mul64 (v# 1) (.f64 wPI))
+  (.let_ "rl" (.fma64 (v# 2) (.f64 wPI2) (.fma64 (v# 2) (.f64 wPI) (.neg64 (v# 0))))
   (unpack3 (tqCall ws (v# 2) (v# 1) (v# 0) (v# 1)) (tpSelIR sname slow)))
 
 private theorem tpRestIR_ok (ws : List (BitVec 64)) (sname : String) (slow : Fn1D) :

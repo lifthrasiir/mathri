@@ -52,15 +52,19 @@ variable {Γ₀ : List Ty}
 /-- The output: from the 8 limbs of `N` and a word that is `1` for a negative result, the word of
 `±RZ(N/2^224)`. -/
 def gOutZ (Nl : List ℕ) (sg : ℕ) : Gen ℕ := do
-  let o ← gTop Nl
-  let q ← Gen.emit (.shr o.1 11)
-  let c862 ← Gen.emit (.const 862)
-  let E ← Gen.emit (.add o.2.1 c862)
-  let es ← Gen.emit (.shl E 52)
-  let ss ← Gen.emit (.shl sg 63)
-  let b1 ← Gen.emit (.add ss es)
-  let bits ← Gen.emit (.add b1 q)
-  return bits
+  let o ⇐ Gen.noted
+    "Output toward zero: the top bits of N and its bit length give the magnitude N/2^224 \
+        truncated to 53 bits."
+    (gTop Nl)
+  let q ⇐ Gen.emit (.shr o.1 11)
+  let c862 ⇐ Gen.noted
+    "Assemble the double: sign, exponent field and mantissa."
+    (Gen.emit (.const 862))
+  let E ⇐ Gen.emit (.add o.2.1 c862)
+  let es ⇐ Gen.emit (.shl E 52)
+  let ss ⇐ Gen.emit (.shl sg 63)
+  let b1 ⇐ Gen.emit (.add ss es)
+  Gen.emit (.add b1 q)
 
 theorem gOutZ_spec (ρ₀ : Env Γ₀) {Nl : List ℕ} {sg N : ℕ} {sb : Bool} (hl : Nl.length = 8)
     (hlo : 2 ^ 162 ≤ N) (hhi : N < 2 ^ 225) :
@@ -102,12 +106,18 @@ theorem gOutZ_spec (ρ₀ : Env Γ₀) {Nl : List ℕ} {sg N : ℕ} {sb : Bool} 
 
 /-- The accurate path of `sin_in`, from the word `xb` of `x`. -/
 def gAccZ (xb : ℕ) : Gen ℕ := do
-  let c ← Gen.emit (.const 0x7fffffffffffffff)
-  let ax ← Gen.emit (.and xb c)
-  let sx ← Gen.emit (.shr xb 63)
-  let o ← gRed ax
-  let k ← gKer o.1 o.2.1 o.2.2
-  let s ← Gen.emit (.xor k.2 sx)
+  let c ⇐ Gen.noted
+    "Accurate path of sin_in, in integers, on the bits xb of x."
+    (Gen.emit (.const 0x7fffffffffffffff))
+  let ax ⇐ Gen.emit (.and xb c)
+  let sx ⇐ Gen.emit (.shr xb 63)
+  let o ⇐ Gen.noted
+    "\nReduction: |x|*128/pi = k + phi, giving j = k mod 256, the sign of phi and |phi|."
+    (gRed ax)
+  let k ⇐ Gen.noted "Fixed-point sine of the reduced argument." (gKer o.1 o.2.1 o.2.2)
+  let s ⇐ Gen.noted
+    "sin is odd: flip the sign for negative x; then truncate."
+    (Gen.emit (.xor k.2 sx))
   gOutZ k.1 s
 
 /-- **The accurate path of `sin_in` as a word program**: as `gAcc_spec`, the word
@@ -155,7 +165,7 @@ private theorem gAccZ_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {xb : ℕ} {X :
 
 /-- The accurate path of `sin_in` on the input word `inp 0`. -/
 def gAccZX : Gen ℕ := do
-  let x ← Gen.emit (.inp 0)
+  let x ⇐ Gen.emit (.inp 0)
   gAccZ x
 
 /-- The accurate path of `sin_in` as MathriIR, on the word on top of the context. -/

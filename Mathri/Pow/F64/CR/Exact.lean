@@ -193,20 +193,23 @@ abbrev pxAnd {Γ : List Ty} (a b : Exp Γ .bool) : Exp Γ .bool := .ite a b pxF
 def pxStripGo : List ℕ → {Γ : List Ty} → Exp (.u64 :: .u64 :: Γ) (.tup [.u64, .u64])
   | [], _ => .tcons (v# 1) (.tcons (v# 0) .tnil)
   | s :: ss, _ =>
-    .let_ (.ite (.eq (.and (v# 1) (.word (pxMask s))) (.word 0#64)) (.shr (v# 1) s) (v# 1))
-      (.let_ (.ite (.eq (.and (v# 2) (.word (pxMask s))) (.word 0#64))
+    .note (.rem "Drop s low zero bits of m if they are all zero, and count them in e.") <|
+    .let_ "m" (.ite (.eq (.and (v# 1) (.word (pxMask s))) (.word 0#64)) (.shr (v# 1) s) (v# 1))
+      (.let_ "e" (.ite (.eq (.and (v# 2) (.word (pxMask s))) (.word 0#64))
           (.iadd (v# 1) (.word (BitVec.ofNat 64 s))) (v# 1))
         (pxStripGo ss))
 
 /-- The C function `pow_strip(m, e)`. -/
 def pxStripIR {Γ : List Ty} (m e : Exp Γ .u64) : Exp Γ (.tup [.u64, .u64]) :=
-  .call (ps := [.u64, .u64]) "pow_strip" .dontCare (pxStripGo pxShifts (Γ := []))
+  .call (ps := [.u64, .u64]) (params := ["m", "e"]) "pow_strip" .dontCare
+    (pxStripGo pxShifts (Γ := []))
     (.tcons m (.tcons e .tnil))
 
 /-- The C function `pow_isqrt_step(s, r, c)`. -/
 def pxIsqStepIR {Γ : List Ty} (s r c : Exp Γ .u64) : Exp Γ .u64 :=
-  .call (ps := [.u64, .u64, .u64]) "pow_isqrt_step" .dontCare
-    (.let_ (.iadd (v# 2) (v# 0)) (.ite (.ult (v# 2) (.imul (v# 0) (v# 0))) (v# 3) (v# 0)))
+  .call (ps := [.u64, .u64, .u64]) (params := ["s", "r", "c"]) "pow_isqrt_step" .dontCare
+    (.note (.rem "Keep the bit c of the integer square root s if (s + c)^2 <= r.") <|
+    .let_ "t" (.iadd (v# 2) (v# 0)) (.ite (.ult (v# 2) (.imul (v# 0) (v# 0))) (v# 3) (v# 0)))
     (.tcons s (.tcons r (.tcons c .tnil)))
 
 /-- The integer square root's steps. -/
@@ -216,11 +219,12 @@ def pxIsqGo {Γ : List Ty} (r : Exp Γ .u64) : List ℕ → Exp Γ .u64 → Exp 
 
 /-- The C function `pow_isqrt(r)`. -/
 def pxIsqIR {Γ : List Ty} (r : Exp Γ .u64) : Exp Γ .u64 :=
-  .call (ps := [.u64]) "pow_isqrt" .dontCare (pxIsqGo (v# 0) pxBits (.word 0#64)) (.tcons r .tnil)
+  .call (ps := [.u64]) (params := ["r"]) "pow_isqrt" .dontCare
+    (pxIsqGo (v# 0) pxBits (.word 0#64)) (.tcons r .tnil)
 
 /-- The C function `pow_mstep(m, n, r, j)`. -/
 def pxMStepIR {Γ : List Ty} (m n r j : Exp Γ .u64) : Exp Γ .u64 :=
-  .call (ps := [.u64, .u64, .u64, .u64]) "pow_mstep" .dontCare
+  .call (ps := [.u64, .u64, .u64, .u64]) (params := ["m", "n", "r", "j"]) "pow_mstep" .dontCare
     (.ite (.ult (v# 0) (v# 2)) (.imul (v# 3) (v# 1)) (v# 3))
     (.tcons m (.tcons n (.tcons r (.tcons j .tnil))))
 
@@ -262,7 +266,7 @@ def pxCondBW {Γ : List Ty} (fin : Exp (PxCtxBT Γ) .bool) : Exp (PxCtxBT Γ) .b
     (pxAnd (pxRootOKIR (v# 9) (v# 6) (v# 5) 3)
     (pxAnd (pxRootOKIR (v# 9) (v# 5) (v# 4) 4)
     (pxAnd (.eq (.and (v# 3) (.isub (.shlv (.word 1#64) (v# 9)) (.word 1#64))) (.word 0#64))
-    (.ite (.ult (.table pxRT (.trunc (v# 10))) (v# 4)) pxF
+    (.ite (.ult (.table "" pxRT (.trunc (v# 10))) (v# 4)) pxF
     (.ite (.ult (v# 1) (v# 0)) pxF fin))))))))))
 
 /-- The general case's test. -/
@@ -276,7 +280,9 @@ def pxCondB : Exp PxCtxB .bool :=
 /-- The general case's word and failure. -/
 def pxTailB : Exp PxCtxB .u64 :=
   .ite pxCondB
-    (.iadd (.shl (.isub (v# 1) (v# 0)) 52)
+    (.note (.rem "x^y = m*2^(eb - 1075), m odd: midpoint rounds to even, eb*2^52 + P + (P&1)") <|
+     .note (.rem "with P = m/2.") <|
+    .iadd (.shl (.isub (v# 1) (v# 0)) 52)
       (.iadd (.shr (v# 2) 1) (.and (.shr (v# 2) 1) (.word 1#64))))
     (.fail (.tcons (.ofBits64 (v# 18)) (.tcons (v# 17) .tnil)))
 
@@ -284,27 +290,31 @@ def pxTailB : Exp PxCtxB .u64 :=
 `Γ`. -/
 def pxLetsB {Γ : List Ty} (F : Exp (PxCtxBT Γ) .u64) : Exp (PxCtx8 Γ) .u64 :=
   -- n
-  .let_ (.ite (.ult (v# 1) (.word 1075#64)) (v# 2) (.shlv (v# 2) (.isub (v# 1) (.word 1075#64))))
+  .let_ "n" (.note (.rem "General case: y = n/2^kk (kk = 0 if y is an integer).") <|
+      .note (.rem "r5 = the 2^kk-th root of mx.") <|
+      .ite (.ult (v# 1) (.word 1075#64)) (v# 2) (.shlv (v# 2) (.isub (v# 1) (.word 1075#64))))
   -- kk: [n, sy, ey, my, ex, mx, …]
-  (.let_ (.ite (.ult (v# 2) (.word 1075#64)) (.isub (.word 1075#64) (v# 2)) (.word 0#64))
+  (.let_ "kk" (.ite (.ult (v# 2) (.word 1075#64)) (.isub (.word 1075#64) (v# 2)) (.word 0#64))
   -- r1: [kk, n, sy, ey, my, ex, mx, …]
-  (.let_ (pxRootIR (v# 0) (v# 6) 0)
+  (.let_ "r1" (pxRootIR (v# 0) (v# 6) 0)
   -- r2: [r1, kk, n, sy, ey, my, ex, mx, …]
-  (.let_ (pxRootIR (v# 1) (v# 0) 1)
+  (.let_ "r2" (pxRootIR (v# 1) (v# 0) 1)
   -- r3: [r2, r1, kk, …]
-  (.let_ (pxRootIR (v# 2) (v# 0) 2)
+  (.let_ "r3" (pxRootIR (v# 2) (v# 0) 2)
   -- r4: [r3, r2, r1, kk, …]
-  (.let_ (pxRootIR (v# 3) (v# 0) 3)
+  (.let_ "r4" (pxRootIR (v# 3) (v# 0) 3)
   -- r5: [r4, r3, r2, r1, kk, …]
-  (.let_ (pxRootIR (v# 4) (v# 0) 4)
+  (.let_ "r5" (pxRootIR (v# 4) (v# 0) 4)
   -- t: [r5, r4, r3, r2, r1, kk, n, sy, ey, my, ex, mx, …]
-  (.let_ (.iadd (v# 10) (.word 13#64))
+  (.let_ "t" (.note (.rem "Then x^y = r5^n * 2^(A - B - 1075) if 2^kk divides t,") <|
+      .note (.rem "where t = ex - 1075 + 1088.") <|
+      .iadd (v# 10) (.word 13#64))
   -- m: [t, r5, r4, r3, r2, r1, kk, n, sy, ey, my, ex, mx, …]
-  (.let_ (pxMulGo (v# 7) (v# 1) pxJs (v# 1))
+  (.let_ "m" (pxMulGo (v# 7) (v# 1) pxJs (v# 1))
   -- A: [m, t, r5, r4, r3, r2, r1, kk, n, sy, ey, my, ex, mx, …]
-  (.let_ (.iadd (.imul (.shrv (v# 1) (v# 7)) (v# 8)) (.word 1075#64))
+  (.let_ "A" (.iadd (.imul (.shrv (v# 1) (v# 7)) (v# 8)) (.word 1075#64))
   -- B: [A, m, t, r5, r4, r3, r2, r1, kk, n, sy, ey, my, ex, mx, …]
-  (.let_ (.imul (.shrv (.word 1088#64) (v# 8)) (v# 9))
+  (.let_ "B" (.imul (.shrv (.word 1088#64) (v# 8)) (v# 9))
   -- [B, A, m, t, r5, r4, r3, r2, r1, kk, n, sy, ey, my, ex, mx, wy, y, ax]
   F))))))))))
 
@@ -326,7 +336,8 @@ def pxCondA : Exp [.u64, .u64, .u64, .u64, .u64, .u64, .f64, .u64] .bool :=
 /-- The case `mx = 1`, context `[sy, ey, my, ex, mx, wy, y, ax]`. -/
 def pxBodyA : Exp [.u64, .u64, .u64, .u64, .u64, .u64, .f64, .u64] .u64 :=
   .ite pxCondA
-    (.word 0#64)
+    (.note (.rem "mx = 1: x^y = 2^((ex - 1075)*y) is a midpoint only at 2^-1075: round to +0.") <|
+    .word 0#64)
     (.fail (.tcons (.ofBits64 (v# 7)) (.tcons (v# 6) .tnil)))
 
 /-- The case split, context `[sy, ey, my, ex, mx, wy, y, ax]`. -/
@@ -340,7 +351,8 @@ abbrev PxCtx7 (Γ : List Ty) : List Ty :=
 /-- The word of `y`, stripped, around `F`, context `[ex, mx, wy, y, ax]` above `Γ`. -/
 def pxPreY {Γ : List Ty} (F : Exp (PxCtx7 Γ) .u64) :
     Exp (.u64 :: .u64 :: .u64 :: .f64 :: .u64 :: Γ) .u64 :=
-  .unpack (pxStripIR
+  .note (.rem "|y| = my*2^(ey - 1075) with my odd: strip the trailing zeros.") <|
+  .unpack (names := ["my", "ey"]) (pxStripIR
       (.ite (.eq (.and (.shr (v# 2) 52) (.word 0x7ff#64)) (.word 0#64)) (.and (v# 2) (.word pxM52))
         (.or (.and (v# 2) (.word pxM52)) (.word 0x0010000000000000#64)))
       (.ite (.eq (.and (.shr (v# 2) 52) (.word 0x7ff#64)) (.word 0#64)) (.word 1#64)
@@ -350,9 +362,11 @@ def pxPreY {Γ : List Ty} (F : Exp (PxCtx7 Γ) .u64) :
 
 /-- The words of `x` and `y`, stripped, around `F`, context `[y, ax]` above `Γ`. -/
 def pxPre {Γ : List Ty} (F : Exp (PxCtx7 Γ) .u64) : Exp (.f64 :: .u64 :: Γ) .u64 :=
-  .let_ (.bits64 (v# 0))
+  .note (.rem "Exact path: decide whether x^y (x > 0) is exactly a binary64 midpoint and") <|
+  .note (.rem "give its rounding; x = mx*2^(ex - 1075) with mx odd.") <|
+  .let_ "wy" (.bits64 (v# 0))
   -- [wy, y, ax]
-  (.unpack (pxStripIR
+  (.unpack (names := ["mx", "ex"]) (pxStripIR
       (.ite (.eq (.shr (v# 2) 52) (.word 0#64)) (v# 2)
         (.or (.and (v# 2) (.word pxM52)) (.word 0x0010000000000000#64)))
       (.ite (.eq (.shr (v# 2) 52) (.word 0#64)) (.word 1#64) (.shr (v# 2) 52)))
@@ -361,7 +375,7 @@ def pxPre {Γ : List Ty} (F : Exp (PxCtx7 Γ) .u64) : Exp (.f64 :: .u64 :: Γ) .
 
 /-- **The exact path**, context `[y, ax]`. -/
 def pxIR : Exp [.f64, .u64] .u64 :=
-  pxPre (.let_ (.shr (v# 4) 63)
+  pxPre (.let_ "sy" (.shr (v# 4) 63)
     -- [sy, ey, my, ex, mx, wy, y, ax]
     pxSplitIR)
 

@@ -38,19 +38,28 @@ def CosFastZOK (F : Binary64 → Binary64) : Prop :=
 context holds, on top, the word of `x`. -/
 def c64CosInIRG (fast : Exp [.u64, .u64, .f64] .f64) (acc : Exp [.u64, .f64, .u64, .u64, .f64] .f64) :
     Exp [.f64] (.tup [.f64, .f64]) :=
-  .let_ (.and (.bits64 (v# 0)) (.word (0x7fffffffffffffff#64)))
-  (.let_ (v# 0)
+  .note (.rem "Enclosure of cos(x). cos is even; ax is the word of |x|.") <|
+  .let_ "ax" (.and (.bits64 (v# 0)) (.word (0x7fffffffffffffff#64)))
+  (.let_ "" (v# 0)
     -- [ax, ax, x]
     (.ite (.ult (v# 0) (.word (0x7ff0000000000000#64)))
       (.ite (.ult (v# 0) (.word (0x3e40000000000000#64)))
-        (.let_ (.f64 wONE) (.let_ (.or (v# 1) (.word 0x8000000000000000#64)) endsSIR))
-        (.let_ fast
+        (.note (.rem
+            "Below 2^-27: cos x is just below 1, and exactly 1 at 0. e is nonzero with its sign \
+                bit set,\nso that the lower end is the number before c = 1 unless x = 0.") <|
+         .let_ "c" (.f64 wONE) (.let_ "e" (.or (v# 1) (.word 0x8000000000000000#64)) endsSIR))
+        (.note (.rem
+            "\nFast path: cos x truncated toward zero, or not finite when its test failed") <|
+         .let_ "y0" fast
           -- [y, ax, ax, x]
-          (.let_ (.ite (.ult (.and (.bits64 (v# 0)) (.word (0x7fffffffffffffff#64)))
+          (.let_ "y" (.ite (.ult (.and (.bits64 (v# 0)) (.word (0x7fffffffffffffff#64)))
               (.word (0x7ff0000000000000#64)))
             (v# 0)
-            (.let_ (.bits64 (v# 3)) acc))
-          (.let_ (.bits64 (v# 0)) endsSIR))))
+            (.note (.rem "The test failed: the accurate path, on the word of x") <|
+             .let_ "ux" (.bits64 (v# 3)) acc))
+          (.note (.rem
+              "\ny is a strict truncation: the ends are y and its neighbor away from zero") <|
+           .let_ "e" (.bits64 (v# 0)) endsSIR))))
       (.flag .invalid (v# 2)
         (.tcons (.ofBits64 (.word (0x7ff8000000000000#64)))
           (.tcons (.ofBits64 (.word (0x7ff8000000000000#64))) .tnil)))))

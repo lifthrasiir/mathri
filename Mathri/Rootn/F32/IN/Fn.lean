@@ -45,9 +45,13 @@ def rfTailIn (e _yd : Binary64) (_ax : BitVec 32) : BitVec 32 :=
 
 /-- The tail, in the context `[E, yd, ax, …]`. -/
 def rfTailInIR {Γ : List Ty} : Exp (PwTailCtx Γ) .u32 :=
+  .note (.rem "Ends of |x|^(1/n) from g = RN32(E): [c, c+1] or [c-1, c] if E is clearly off") <|
+  .note (.rem "g,") <|
+  .note (.rem "else bit 31 set to decide exactly; [max, +inf] on overflow. c is the word of") <|
+  .note (.rem "g.") <|
   .ite (.lt64 (v# 0) (.f64 wOvf))
     -- c: [E, yd, ax, …]
-    (.let_ (.rnd (v# 0))
+    (.let_ "g" (.rnd (v# 0))
     -- [c, E, yd, ax, …]
     (.ite (.lt64 (.ext (v# 0)) (.mul64 (v# 1) (.f64 wRlo))) (.bits (v# 0))
     (.ite (.lt64 (.mul64 (v# 1) (.f64 wRhi)) (.ext (v# 0))) (.isub (.bits (v# 0)) (.word 1#32))
@@ -75,9 +79,11 @@ def rfDecIn (DL : L64AccData) (ax : BitVec 32) (n : BitVec 64) (c : BitVec 32) :
 
 /-- The decoding step, in the context `[c, n, ax]`. -/
 def rfDecInIR (DL : L64AccData) : Exp [.u32, .u64, .u32] .u32 :=
+  .note (.rem "Exact ends: compare log2|x| with n*log2(g), g the float with word c.") <|
+  .note (.rem "|n| >= 2^32: 1 for |x| = 1, else the neighbour of 1 on the side of the root.") <|
   .ite (.ult (.iadd (v# 1) (.word 0xffffffff#64)) (.word 0x1ffffffff#64))
     -- r: [c, n, ax]
-    (.let_ (rtCmpCall DL (.bits64 (.ext (.ofBits (v# 2)))) (.bits64 (.ext (.ofBits (v# 0))))
+    (.let_ "r" (rtCmpCall DL (.bits64 (.ext (.ofBits (v# 2)))) (.bits64 (.ext (.ofBits (v# 0))))
       (.bits64 (.cvt64 (v# 1))))
     -- [r, c, n, ax]
       (.ite (.eq (v# 0) (.word 0#32)) (.or (v# 1) (.word 0x80000000#32))
@@ -103,18 +109,21 @@ def rfMagIn (DL : L64AccData) (lg : Binary32 → Binary64) (E : Mathri.Exp2.E2Wo
 /-- The core's body, in the context `[n, ax]`. -/
 def rfMagInBodyIR (DL : L64AccData) (lg : Exp [.u32, .f32] .f64) (E : Mathri.Exp2.E2Words) :
     Exp [.u64, .u32] .u32 :=
+  .note (.rem "n = 1: |x| is exact; its exactness test would be slow") <|
   .ite (.eq (v# 0) (.word 1#64)) (.or (v# 1) (.word 0x80000000#32))
   -- m: [n, ax]
-  (.let_ (pwCallIR "rootnf_core_in" lg E rfTailInIR (v# 1) (ydIR (v# 0)))
+  (.let_ "m" (pwCallIR "rootnf_core_in" lg E rfTailInIR (v# 1) (ydIR (v# 0)))
   -- [m, n, ax]
   (.ite (.ult (v# 0) (.word 0x80000000#32)) (v# 0)
-    (.call (ps := [.u32, .u64, .u32]) "rootnf_dec_in" .cold (rfDecInIR DL)
+    (.call (ps := [.u32, .u64, .u32]) (params := ["ax", "n", "c"]) "rootnf_dec_in" .cold
+      (rfDecInIR DL)
       (.tcons (v# 2) (.tcons (v# 1) (.tcons (.and (v# 0) (.word 0x7fffffff#32)) .tnil))))))
 
 /-- The core, as the C function `rootnf_mag_in` on `(|x|, n)`. -/
 def rfMagInIR (DL : L64AccData) (lg : Exp [.u32, .f32] .f64) (E : Mathri.Exp2.E2Words) {Γ : List Ty}
     (ax : Exp Γ .u32) (n : Exp Γ .u64) : Exp Γ .u32 :=
-  .call (ps := [.u32, .u64]) "rootnf_mag_in" .hot (rfMagInBodyIR DL lg E) (.tcons ax (.tcons n .tnil))
+  .call (ps := [.u32, .u64]) (params := ["ax", "n"]) "rootnf_mag_in" .hot (rfMagInBodyIR DL lg E)
+    (.tcons ax (.tcons n .tnil))
 
 theorem rfMagInIR_ok (DL : L64AccData) {lg : Exp [.u32, .f32] .f64} {lgF : Binary32 → Binary64}
     (hlg : PwLogOK lg lgF) (E : Mathri.Exp2.E2Words) :
@@ -161,26 +170,29 @@ def rootnfRestIRI (mag : ∀ {Γ' : List Ty}, Exp Γ' .u32 → Exp Γ' .u64 → 
 def rootnfIRI (mag : ∀ {Γ' : List Ty}, Exp Γ' .u32 → Exp Γ' .u64 → Exp Γ' .u32) :
     Exp [.u64, .f32] (.tup [.f32, .f32]) :=
   -- ux: [n, x]; ax: [ux, n, x]
-  .let_ (.bits (v# 1))
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  .let_ "ux" (.bits (v# 1))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
   -- [ax, ux, n, x]
   (.ite (.eq (v# 2) (.word 0#64)) (.flag .invalid (v# 3) (dupIR (.ofBits (.word 0x7fc00000#32))))
   (.ite (.ult (.word 0x7f800000#32) (v# 0)) (dupIR (.ofBits (.word 0x7fc00000#32)))
   -- nneg: [ax, ux, n, x]; odd: [nneg, …]; sx: [odd, nneg, …]
-  (.let_ (.ult (.word 0x7fffffffffffffff#64) (v# 2))
-  (.let_ (.eq (.and (v# 3) (.word 1#64)) (.word 1#64))
-  (.let_ (.and (v# 3) (.word 0x80000000#32))
+  (.note (.rem "n != 0 and x not a NaN: sign of n, parity of n, sign of x")
+  (.let_ "nneg" (.ult (.word 0x7fffffffffffffff#64) (v# 2))
+  (.let_ "odd" (.eq (.and (v# 3) (.word 1#64)) (.word 1#64))
+  (.let_ "sx" (.and (v# 3) (.word 0x80000000#32))
   -- [sx, odd, nneg, ax, ux, n, x]
+  (.note (.rem "x = +-0")
   (.ite (.ult (v# 3) (.word 1#32))
     (.ite (v# 2)
       (.flag .divByZero (v# 6)
         (.ite (v# 1) (dupIR (.ofBits (.or (v# 0) (.word 0x7f800000#32))))
           (dupIR (.ofBits (.word 0x7f800000#32)))))
       (.ite (v# 1) (dupIR (v# 6)) (dupIR (.ofBits (.word 0#32)))))
+  (.note (.rem "odd n keeps the sign of x (ends negated and swapped); even n rejects x < 0")
   (.ite (v# 1) (rootnfRestIRI mag)
   (.ite (.eq (v# 0) (.word 0x80000000#32))
     (.flag .invalid (v# 6) (dupIR (.ofBits (.word 0x7fc00000#32))))
-    (rootnfRestIRI mag))))))))))
+    (rootnfRestIRI mag)))))))))))))
 
 theorem rootnfIRI_eval {mag : ∀ {Γ' : List Ty}, Exp Γ' .u32 → Exp Γ' .u64 → Exp Γ' .u32}
     {magF : BitVec 32 → BitVec 64 → BitVec 32} (hm : RtMagOK mag magF) (x : Binary32)
@@ -201,9 +213,11 @@ def rootnfQGIW (mag : BitVec 32 → BitVec 64 → BitVec 32) (x : Binary32) (n :
 def rootnfQIRI (mag : ∀ {Γ' : List Ty}, Exp Γ' .u32 → Exp Γ' .u64 → Exp Γ' .u32) :
     Exp [.u64, .f32] (.tup [.f32, .f32]) :=
   .ite (pqFastNIR (.bits (v# 1)))
+    (.note (.rem "Fast path: x > 0 and finite; else the slow function")
     (.ite (.eq (v# 0) (.word 0#64)) (.flag .invalid (v# 1) (dupIR (.ofBits (.word 0x7fc00000#32))))
-      (magPosIR (mag (.bits (v# 1)) (v# 0))))
-    (.call (ps := [.f32, .u64]) "rootnf_in_slow" .cold (rootnfIRI mag) (.tcons (v# 1) (.tcons (v# 0) .tnil)))
+      (magPosIR (mag (.bits (v# 1)) (v# 0)))))
+    (.call (ps := [.f32, .u64]) (params := ["x", "n"]) "rootnf_in_slow" .cold (rootnfIRI mag)
+      (.tcons (v# 1) (.tcons (v# 0) .tnil)))
 
 theorem rootnfQIRI_eval {mag : ∀ {Γ' : List Ty}, Exp Γ' .u32 → Exp Γ' .u64 → Exp Γ' .u32}
     {magF : BitVec 32 → BitVec 64 → BitVec 32} (hm : RtMagOK mag magF) (x : Binary32)
@@ -211,7 +225,8 @@ theorem rootnfQIRI_eval {mag : ∀ {Γ' : List Ty}, Exp Γ' .u32 → Exp Γ' .u6
     (rootnfQIRI mag).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons n (.cons x .nil)) =
       rootnfQGIW magF x n := by
   have h := rootnfIRI_eval hm x n
-  have hc : (Exp.call (ps := [.f32, .u64]) "rootnf_in_slow" .cold (rootnfIRI mag)
+  have hc : (Exp.call (ps := [.f32, .u64]) (params := ["x", "n"]) "rootnf_in_slow" .cold
+    (rootnfIRI mag)
       (.tcons (v# 1) (.tcons (v# 0) .tnil))).evalP
       (fun w => ExecFloat.Binary.ofNatBits w) (.cons n (.cons x .nil)) =
       (rootnfIRI mag).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons n (.cons x .nil)) := rfl

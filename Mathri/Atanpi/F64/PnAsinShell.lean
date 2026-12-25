@@ -44,12 +44,15 @@ def aspGF (K : Binary64 → Binary64) (x : Binary64) : Binary64 :=
 
 /-- `asinpi` around the function `K` on `a = |x|`. -/
 def asp64IRk (K : (Γ : List Ty) → Exp (.f64 :: Γ) .f64) : Exp [.f64] .f64 :=
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .let_ "ux" (.note (.rem "asinpi(x) = asin(x)/pi: special cases, else the core on |x|.")
+      (.bits64 (v# 0)))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (v# 0) (.word 0x3ff0000000000000#64))
-    (.ite (.ult (v# 0) (.word 0x3e50000000000000#64)) (.div64 (v# 2) (.f64 wPIh))
-      (a64SgnIR (.let_ (.ofBits64 (v# 0)) (K _)) (v# 1)))
-    (.ite (.ult (v# 0) (.word 0x3ff0000000000001#64)) (a64SgnIR (.f64 wHalf64) (v# 1))
+    (.ite (.note (.rem "|x| < 2^-26: x/pi.") (.ult (v# 0) (.word 0x3e50000000000000#64)))
+      (.div64 (v# 2) (.f64 wPIh))
+      (a64SgnIR (.let_ "a" (.ofBits64 (v# 0)) (K _)) (v# 1)))
+    (.ite (.note (.rem "+-1 gives +-1/2; |x| > 1 and NaN give NaN.")
+        (.ult (v# 0) (.word 0x3ff0000000000001#64))) (a64SgnIR (.f64 wHalf64) (v# 1))
       (.flag .invalid (v# 2) (.ofBits64 (.word 0x7ff8000000000000#64))))))
 
 section

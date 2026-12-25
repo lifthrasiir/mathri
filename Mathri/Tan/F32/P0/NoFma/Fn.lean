@@ -63,11 +63,15 @@ private theorem nfSlowIR_evalM (m : Mode) (P : NFPoly) (W : CRWords) (ax ux : Bi
   simp only [true_and]
 /-- The whole program in any mode: no exceptions, the last rounding `rndBIR`. -/
 def nfIR (P : NFPoly) (W : CRWords) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  .note (.rem "Binary32 tan in any rounding mode, without FMA or kernel tables: NaN for NaN and") <|
+  .note (.rem "infinities, x itself below 2^-12, otherwise a binary64 quotient rounded to") <|
+  .note (.rem "binary32.") <|
+  .let_ "ux" (.bits (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
     (.ite (.ult (v# 0) (.word 0x7f800000#32))
       (.ite (.lt (.abs (v# 2)) (.f32 0x39800000)) (.flag .underflow (v# 2) (v# 2))
-        (F32.rndBIR (.ite (.lt (.abs (v# 2)) (.f32 0x49800000))
+        (.note (.rem "\nBelow 2^20 the fast reduction, above it Payne-Hanek.") <|
+         F32.rndBIR (.ite (.lt (.abs (v# 2)) (.f32 0x49800000))
           (nfFastIR P) (nfSlowIR P W))))
       (.flag .invalid (v# 2) (.ofBits (.word 0x7fc00000#32)))))
 

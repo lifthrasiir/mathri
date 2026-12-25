@@ -40,21 +40,23 @@ variable {Γ : List Ty}
 /-- The cell at `u`, context `[u, …]`. -/
 def tgCellIR : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
   -- y: [y, u, …]
-  .let_ (.mul64 (v# 0) (.f64 w32)) <|
+  .note (.rem "Gamma(1 + u), |u| <= 1/2, as a double-double: y = 32*u, k = round(y), z = y - k,") <|
+  .note (.rem "cell index k + 16; the two leading coefficients are double-doubles.") <|
+  .let_ "y" (.mul64 (v# 0) (.f64 w32)) <|
   -- s: [s, y, u, …]
-  .let_ (.add64 (v# 0) (.f64 wMagic)) <|
+  .let_ "s" (.add64 (v# 0) (.f64 wMagic)) <|
   -- z: [z, s, y, u, …]
-  .let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wMagic))) <|
+  .let_ "z" (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wMagic))) <|
   -- i: [i, z, s, y, u, …]
-  .let_ (.iadd (.trunc (.bits64 (v# 1))) (.word 16#32)) <|
+  .let_ "i" (.iadd (.trunc (.bits64 (v# 1))) (.word 16#32)) <|
   -- c0h: [c0h, i, z, …]; c0l: [c0l, c0h, i, z, …]; c1h: [c1h, c0l, c0h, i, z, …]
-  .let_ (.ofBits64 (.table (tgT.getD 0 []) (v# 0))) <|
-  .let_ (.ofBits64 (.table (tgT.getD 1 []) (v# 1))) <|
-  .let_ (.ofBits64 (.table (tgT.getD 2 []) (v# 2))) <|
+  .let_ "c0h" (.ofBits64 (.table "" (tgT.getD 0 []) (v# 0))) <|
+  .let_ "c0l" (.ofBits64 (.table "" (tgT.getD 1 []) (v# 1))) <|
+  .let_ "c1h" (.ofBits64 (.table "" (tgT.getD 2 []) (v# 2))) <|
   -- z: [z, c1h, c0l, c0h, i, z, …]
-  .let_ (v# 4) <|
+  .let_ "z" (v# 4) <|
   -- r: [r, z, c1h, c0l, c0h, i, …]
-  .let_ (.add64 (.ofBits64 (.table (tgT.getD 3 []) (v# 4)))
+  .let_ "r" (.add64 (.ofBits64 (.table "" (tgT.getD 3 []) (v# 4)))
     (.mul64 (v# 0) (hornerTIR (v# 0) (v# 4) (tgT.drop 4))))
   hddIR
 
@@ -82,13 +84,14 @@ def tgChainIR (nf : Bool) : List ℕ → {Γ : List Ty} →
   | [], _ => .tcons (v# 1) (.tcons (v# 0) .tnil)
   | k :: ks, _ =>
     -- f: [f, l, h, pos, r, x, …]
-    .let_ (tgFacIR k) <|
+    .note (.rem "Multiply the double-double (h, l) by the next factor f.") <|
+    .let_ "f" (tgFacIR k) <|
     -- h': [h', f, l, h, pos, r, x, …]
-    .let_ (.mul64 (v# 2) (v# 0)) <|
+    .let_ "hp" (.mul64 (v# 2) (v# 0)) <|
     -- l': [l', h', f, l, h, pos, r, x, …]
-    .let_ (pdMAIR nf (v# 2) (v# 1) (pdTPIR nf (v# 3) (v# 1) (v# 0))) <|
+    .let_ "lp" (pdMAIR nf (v# 2) (v# 1) (pdTPIR nf (v# 3) (v# 1) (v# 0))) <|
     -- [l', h', pos, r, x, l', h', f, l, h, pos, r, x, …]
-    .let_ (v# 7) <| .let_ (v# 7) <| .let_ (v# 7) <| .let_ (v# 4) <| .let_ (v# 4) <|
+    .let_ "" (v# 7) <| .let_ "" (v# 7) <| .let_ "" (v# 7) <| .let_ "" (v# 4) <| .let_ "" (v# 4) <|
     tgChainIR nf ks
 
 theorem tgChainIR_evalP (nf : Bool) (pool : Nat → Binary32) :
@@ -109,32 +112,36 @@ theorem tgChainIR_evalP (nf : Bool) (pool : Nat → Binary32) :
 /-- The middle path, context `[x]`. -/
 def tgMidIR (nf : Bool) : Exp [.f64] .f64 :=
   -- r: [r, x]; t: [t, r, x]
-  .let_ (.sub64 (.add64 (v# 0) (.f64 wMagic)) (.f64 wMagic)) <|
-  .let_ (.sub64 (v# 1) (v# 0)) <|
+  .note (.rem "Middle path: r = round(x), t = x - r, then the cell of Gamma(1 + t).") <|
+  .let_ "r" (.sub64 (.add64 (v# 0) (.f64 wMagic)) (.f64 wMagic)) <|
+  .let_ "t" (.sub64 (v# 1) (v# 0)) <|
   -- [g2, g1, t, r, x]
-  .unpack tgCellIR <|
+  .unpack (names := ["g1", "g2"]) tgCellIR <|
   -- gh: [gh, g2, g1, t, r, x]; gl: [gl, gh, g2, g1, t, r, x]
-  .let_ (.add64 (v# 1) (v# 0)) <|
-  .let_ (.add64 (.sub64 (v# 2) (v# 0)) (v# 1)) <|
+  .let_ "gh" (.add64 (v# 1) (v# 0)) <|
+  .let_ "gl" (.add64 (.sub64 (v# 2) (v# 0)) (v# 1)) <|
   -- pos: [pos, gl, gh, g2, g1, t, r, x]
-  .let_ (.expect (.lt64 (.f64 wHalf64) (v# 5)) true) <|
+  .let_ "pos" (.expect (.lt64 (.f64 wHalf64) (v# 5)) true) <|
   -- h0: [h0, pos, gl, gh, g2, g1, t, r, x]; l0: [l0, h0, pos, gl, gh, g2, g1, t, r, x]
-  .let_ (.ite (v# 0) (v# 2) (v# 5)) <|
-  .let_ (.ite (v# 1) (v# 2) (.f64 0)) <|
+  .note (.rem "x >= 1/2 rounds to r >= 1: multiply the cell by factors; else divide it by them.") <|
+  .let_ "h0" (.ite (v# 0) (v# 2) (v# 5)) <|
+  .let_ "l0" (.ite (v# 1) (v# 2) (.f64 0)) <|
   -- [l0, h0, pos, r, x, l0, h0, pos, gl, gh, …]
-  .let_ (v# 9) <| .let_ (v# 9) <| .let_ (v# 4) <| .let_ (v# 4) <| .let_ (v# 4) <|
+  .let_ "" (v# 9) <| .let_ "" (v# 9) <| .let_ "" (v# 4) <| .let_ "" (v# 4) <| .let_ "" (v# 4) <|
   -- [pl, ph, l0, h0, pos, r, x, l0, h0, pos, gl, gh, g2, g1, t, r, x]
-  .unpack (tgChainIR nf (List.range 8)) <|
+  .note (.rem "Up to eight factors x - k (r >= 1) or x + k (r <= -1); unused ones are 1.") <|
+  .unpack (names := ["ph", "pl"]) (tgChainIR nf (List.range 8)) <|
   .ite (v# 4) (.add64 (v# 1) (v# 0)) <|
     -- (gh + gl)/(ph + pl): q1: [q1, pl, ph, l0, h0, pos, r, x, l0, h0, pos, gl, gh, …]
-    .let_ (.div64 (v# 11) (v# 1)) <|
+    .note (.rem "(gh + gl)/(ph + pl): q1 = gh/ph plus the residual divided by ph.") <|
+    .let_ "q1" (.div64 (v# 11) (v# 1)) <|
     -- p: [p, q1, pl, ph, …]; e: [e, p, q1, pl, ph, …]
-    .let_ (.mul64 (v# 0) (v# 2)) <|
-    .let_ (pdTPIR nf (v# 1) (v# 3) (v# 0)) <|
+    .let_ "p" (.mul64 (v# 0) (v# 2)) <|
+    .let_ "e" (pdTPIR nf (v# 1) (v# 3) (v# 0)) <|
     -- r': [r', e, p, q1, pl, ph, l0, h0, pos, r, x, l0, h0, pos, gl, gh, …]
-    .let_ (.sub64 (.sub64 (v# 14) (v# 1)) (v# 0)) <|
+    .let_ "rp" (.sub64 (.sub64 (v# 14) (v# 1)) (v# 0)) <|
     -- s: [s, r', e, p, q1, pl, ph, …]
-    .let_ (.sub64 (.add64 (v# 0) (v# 14)) (.mul64 (v# 3) (v# 4))) <|
+    .let_ "s" (.sub64 (.add64 (v# 0) (v# 14)) (.mul64 (v# 3) (v# 4))) <|
     .add64 (v# 4) (.div64 (v# 0) (v# 6))
 
 set_option maxRecDepth 100000 in
@@ -163,7 +170,8 @@ def tgPosW (nf : Bool) (L : L64Words) (E : E64Words) (x : Binary64) : BitVec 64 
 
 /-- The positive path, context `[x]`, the power of two as the C function `ename`. -/
 def tgPosIR (nf : Bool) (L : L64Words) (E : E64Words) (ename : String) : Exp [.f64] .u64 :=
-  .unpack (tgStirIR nf L) (tgExpCall nf ename E (v# 1) (v# 0))
+  .note (.rem "x >= 8.5: log2 Gamma(x) = th + tl by Stirling's series, then 2 to that power.") <|
+  .unpack (names := ["th", "tl"]) (tgStirIR nf L) (tgExpCall nf ename E (v# 1) (v# 0))
 
 theorem tgPosIR_evalP (nf : Bool) (L : L64Words) (E : E64Words) (ename : String) (x : Binary64) :
     (tgPosIR nf L E ename).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) =
@@ -191,13 +199,14 @@ variable {Γ : List Ty}
 /-- `ddDiv`, context `[dl, dh, nl, nh, …]`. -/
 def ddDivIR (nf : Bool) : Exp (.f64 :: .f64 :: .f64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
   -- q1: [q1, dl, dh, nl, nh]; p: [p, q1, dl, dh, nl, nh]; e: [e, p, q1, dl, dh, nl, nh]
-  .let_ (.div64 (v# 3) (v# 1)) <|
-  .let_ (.mul64 (v# 0) (v# 2)) <|
-  .let_ (pdTPIR nf (v# 1) (v# 3) (v# 0)) <|
+  .note (.rem "(nh + nl)/(dh + dl) as a double-double: q1 = nh/dh, then its residual by dh.") <|
+  .let_ "q1" (.div64 (v# 3) (v# 1)) <|
+  .let_ "p" (.mul64 (v# 0) (v# 2)) <|
+  .let_ "e" (pdTPIR nf (v# 1) (v# 3) (v# 0)) <|
   -- r: [r, e, p, q1, dl, dh, nl, nh]
-  .let_ (.sub64 (.sub64 (v# 6) (v# 1)) (v# 0)) <|
+  .let_ "r" (.sub64 (.sub64 (v# 6) (v# 1)) (v# 0)) <|
   -- s: [s, r, e, p, q1, dl, dh, nl, nh]
-  .let_ (.sub64 (.add64 (v# 0) (v# 6)) (.mul64 (v# 3) (v# 4))) <|
+  .let_ "s" (.sub64 (.add64 (v# 0) (v# 6)) (.mul64 (v# 3) (v# 4))) <|
   .tcons (v# 4) (.tcons (.div64 (v# 0) (v# 6)) .tnil)
 
 theorem ddDivIR_evalP (nf : Bool) (pool : Nat → Binary32) (nh nl dh dl : Binary64) (ρ : Env Γ) :
@@ -209,17 +218,18 @@ theorem ddDivIR_evalP (nf : Bool) (pool : Nat → Binary32) (nh nl dh dl : Binar
 /-- `tgP`, context `[t, …]`. -/
 def tgPIR (nf : Bool) : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
   -- [g2, g1, t]; gh: [gh, g2, g1, t]; gl: [gl, gh, g2, g1, t]
-  .unpack tgCellIR <|
-  .let_ (.add64 (v# 1) (v# 0)) <|
-  .let_ (.add64 (.sub64 (v# 2) (v# 0)) (v# 1)) <|
+  .note (.rem "Gamma(1 + t) * Gamma(1 - t) as a double-double, from the two cells.") <|
+  .unpack (names := ["g1", "g2"]) tgCellIR <|
+  .let_ "gh" (.add64 (v# 1) (v# 0)) <|
+  .let_ "gl" (.add64 (.sub64 (v# 2) (v# 0)) (v# 1)) <|
   -- [-t, gl, gh, g2, g1, t]; [g2', g1', -t, gl, gh, …]
-  .let_ (.neg64 (v# 4)) <|
-  .unpack tgCellIR <|
+  .let_ "mt" (.neg64 (v# 4)) <|
+  .unpack (names := ["g1p", "g2p"]) tgCellIR <|
   -- gh': [gh', g2', g1', -t, gl, gh]; gl': [gl', gh', g2', g1', -t, gl, gh]
-  .let_ (.add64 (v# 1) (v# 0)) <|
-  .let_ (.add64 (.sub64 (v# 2) (v# 0)) (v# 1)) <|
+  .let_ "ghp" (.add64 (v# 1) (v# 0)) <|
+  .let_ "glp" (.add64 (.sub64 (v# 2) (v# 0)) (v# 1)) <|
   -- ph: [ph, gl', gh', g2', g1', -t, gl, gh]
-  .let_ (.mul64 (v# 6) (v# 1)) <|
+  .let_ "ph" (.mul64 (v# 6) (v# 1)) <|
   .tcons (v# 0) (.tcons (.add64 (pdTPIR nf (v# 7) (v# 2) (v# 0))
     (.add64 (.mul64 (v# 7) (v# 1)) (.mul64 (v# 6) (v# 2)))) .tnil)
 
@@ -231,14 +241,15 @@ theorem tgPIR_evalP (nf : Bool) (pool : Nat → Binary32) (t : Binary64) (ρ : E
 /-- `tgQ`, context `[x, …]`. -/
 def tgQIR (nf : Bool) : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
   -- t: [t, x]; [p2, p1, t, x]
-  .let_ (.sub64 (v# 0) (.sub64 (.add64 (v# 0) (.f64 wMagic)) (.f64 wMagic))) <|
-  .unpack (tgPIR nf) <|
+  .note (.rem "Reflection: Q = Gamma(1+t) Gamma(1-t) / (|t| * -x), t = x - round(x).") <|
+  .let_ "t" (.sub64 (v# 0) (.sub64 (.add64 (v# 0) (.f64 wMagic)) (.f64 wMagic))) <|
+  .unpack (names := ["p1", "p2"]) (tgPIR nf) <|
   -- at: [at, p2, p1, t, x]; dh: [dh, at, p2, p1, t, x]; dl: [dl, dh, at, p2, p1, t, x]
-  .let_ (.ite (.lt64 (v# 2) (.f64 wZero64)) (.neg64 (v# 2)) (v# 2)) <|
-  .let_ (.mul64 (v# 0) (.neg64 (v# 4))) <|
-  .let_ (pdTPIR nf (v# 1) (.neg64 (v# 5)) (v# 0)) <|
+  .let_ "at" (.ite (.lt64 (v# 2) (.f64 wZero64)) (.neg64 (v# 2)) (v# 2)) <|
+  .let_ "dh" (.mul64 (v# 0) (.neg64 (v# 4))) <|
+  .let_ "dl" (pdTPIR nf (v# 1) (.neg64 (v# 5)) (v# 0)) <|
   -- [dl, dh, p2, p1, …]
-  .let_ (v# 4) <| .let_ (v# 4) <| .let_ (v# 3) <| .let_ (v# 3) <|
+  .let_ "" (v# 4) <| .let_ "" (v# 4) <| .let_ "" (v# 3) <| .let_ "" (v# 3) <|
   ddDivIR nf
 
 theorem tgQIR_evalP (nf : Bool) (pool : Nat → Binary32) (x : Binary64) (ρ : Env Γ) :
@@ -252,23 +263,25 @@ theorem tgQIR_evalP (nf : Bool) (pool : Nat → Binary32) (x : Binary64) (ρ : E
 /-- `tgX`, context `[x, …]`. -/
 def tgXIR (nf : Bool) (L : L64Words) : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
   -- [q2, q1, x]; the kernel at q1: [q1, 1024, q2, q1, x], [r2, r1, q1, 1024, q2, q1, x]
-  .unpack (tgQIR nf) <|
-  .let_ (.f64 w1024) <| .let_ (v# 2) <|
-  .unpack (l64KerNIR nf L) <|
+  .note (.rem "log2|Gamma(x)| = log2(Q) - log2 Gamma(-x), x <= -8.5; log2(Q) from q1 and q2/q1.") <|
+  .unpack (names := ["q1", "q2"]) (tgQIR nf) <|
+  .let_ "off" (.f64 w1024) <| .let_ "" (v# 2) <|
+  .unpack (names := ["r1", "r2"]) (l64KerNIR nf L) <|
   -- hn: [hn, r2, r1, q1, 1024, q2, q1, x]; ln: [ln, hn, r2, r1, q1, 1024, q2, q1, x]
-  .let_ (.add64 (v# 1) (v# 0)) <|
-  .let_ (.add64 (.sub64 (v# 2) (v# 0)) (v# 1)) <|
+  .let_ "hn" (.add64 (v# 1) (v# 0)) <|
+  .let_ "ln" (.add64 (.sub64 (v# 2) (v# 0)) (v# 1)) <|
   -- c: [c, ln, hn, r2, r1, q1, 1024, q2, q1, x]
-  .let_ (.mul64 (.div64 (v# 6) (v# 7)) (.f64 wN1h)) <|
+  .let_ "c" (.mul64 (.div64 (v# 6) (v# 7)) (.f64 wN1h)) <|
   -- [-x, c, ln, hn, …]; [sl, sh, -x, c, ln, hn, …]
-  .let_ (.neg64 (v# 9)) <|
-  .unpack (tgStirIR nf L) <|
+  .let_ "mx" (.neg64 (v# 9)) <|
+  .unpack (names := ["sh", "sl"]) (tgStirIR nf L) <|
   -- cb: [cb, sl, sh, -x, c, ln, hn]; big: [big, cb, sl, sh, -x, c, ln, hn]
-  .let_ (.lt64 (v# 5) (v# 1)) <|
-  .let_ (.ite (v# 0) (.neg64 (v# 2)) (v# 6)) <|
+  .note (.rem "Exact sum of the two exponents: add the larger first (two-sum).") <|
+  .let_ "cb" (.lt64 (v# 5) (v# 1)) <|
+  .let_ "big" (.ite (v# 0) (.neg64 (v# 2)) (v# 6)) <|
   -- sm: [sm, big, cb, sl, sh, -x, c, ln, hn]; Xh: [Xh, sm, big, cb, sl, sh, -x, c, ln, hn]
-  .let_ (.ite (v# 1) (v# 7) (.neg64 (v# 3))) <|
-  .let_ (.add64 (v# 1) (v# 0)) <|
+  .let_ "sm" (.ite (v# 1) (v# 7) (.neg64 (v# 3))) <|
+  .let_ "Xh" (.add64 (v# 1) (v# 0)) <|
   .tcons (v# 0) (.tcons (.add64 (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
     (.sub64 (.sub64 (v# 8) (v# 7)) (v# 4))) .tnil)
 
@@ -287,11 +300,13 @@ end
 
 /-- The negative path, context `[x]`, the power of two as the C function `ename`. -/
 def tgNegIR (nf : Bool) (L : L64Words) (E : E64Words) (ename : String) : Exp [.f64] .u64 :=
+  .note (.rem "x > -184: the magnitude 2^(Xh + Xl), then the sign of Gamma(x). Below, +0.") <|
   .ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word (BitVec.ofNat 64 w184)))
     (-- [Xl, Xh, x]
-    .unpack (tgXIR nf L) <|
+    .unpack (names := ["Xh", "Xl"]) (tgXIR nf L) <|
     .or (.and (tgExpCall nf ename E (v# 1) (v# 0)) (.word 0x7fffffffffffffff#64))
-      (.let_ (.sub64 (v# 2) (.sub64 (.add64 (v# 2) (.f64 wMagic)) (.f64 wMagic))) <|
+      (.note (.rem "Sign from the parity of round(x) and the sign of t = x - round(x).") <|
+       .let_ "t" (.sub64 (v# 2) (.sub64 (.add64 (v# 2) (.f64 wMagic)) (.f64 wMagic))) <|
       -- [t, Xl, Xh, x]
       .ite (.eq (.and (.bits64 (.add64 (v# 3) (.f64 wMagic))) (.word 1#64)) (.word 1#64))
         (.ite (.lt64 (v# 0) (.f64 wZero64)) (.word 0#64) (.word 0x8000000000000000#64))
@@ -346,8 +361,11 @@ noncomputable def tgW (nf : Bool) (L : L64Words) (E : E64Words) (x : Binary64) :
 def tgIRm (midIR : Exp [.f64] .f64) (nf : Bool) (L : L64Words) (E : E64Words)
     (mname ename pname qname : String) : Exp [.f64] .f64 :=
   -- [b, x]; [a, b, x]
-  .let_ (.bits64 (v# 0)) <|
-  .let_ (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
+  .note (.rem "b = bits of x, a = bits of |x|. |x| < 2^-56: Gamma(x) = 1/x. Then the middle") <|
+  .note (.rem "path") <|
+  .note (.rem "below 8.5, Stirling above, the reflection for x <= -8.5.") <|
+  .let_ "b" (.bits64 (v# 0)) <|
+  .let_ "a" (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
   .ite (.ult (v# 0) (.word 0x3c70000000000000#64))
     (.ite (.eq (v# 0) (.word 0#64))
       (.flag .divByZero (.f64 0)
@@ -360,17 +378,17 @@ def tgIRm (midIR : Exp [.f64] .f64) (nf : Bool) (L : L64Words) (E : E64Words)
   (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
     (.ite (.lt64 (.ofBits64 (v# 0)) (.f64 w85))
       (.ite (.ult (v# 1) (.word 0x8000000000000000#64))
-        (.call (ps := [.f64]) mname .dontCare midIR (.tcons (v# 2) .tnil))
+        (.call (ps := [.f64]) (params := ["x"]) mname .dontCare midIR (.tcons (v# 2) .tnil))
         (.ite (yNotIntDIR (v# 0))
-          (.call (ps := [.f64]) mname .dontCare midIR (.tcons (v# 2) .tnil))
+          (.call (ps := [.f64]) (params := ["x"]) mname .dontCare midIR (.tcons (v# 2) .tnil))
           (.flag .invalid (v# 2) (.ofBits64 (.word 0x7ff8000000000000#64)))))
     (.ite (.ult (v# 1) (.word 0x8000000000000000#64))
       (.ite (.lt64 (v# 2) (.f64 w172))
-        (.ofBits64 (.call (ps := [.f64]) pname .dontCare (tgPosIR nf L E ename)
+        (.ofBits64 (.call (ps := [.f64]) (params := ["x"]) pname .dontCare (tgPosIR nf L E ename)
           (.tcons (v# 2) .tnil)))
         (.flag .overflow (.f64 0x7fe0000000000000) (.ofBits64 (.word 0x7ff0000000000000#64))))
       (.ite (yNotIntDIR (v# 0))
-        (.ofBits64 (.call (ps := [.f64]) qname .dontCare (tgNegIR nf L E ename)
+        (.ofBits64 (.call (ps := [.f64]) (params := ["x"]) qname .dontCare (tgNegIR nf L E ename)
           (.tcons (v# 2) .tnil)))
         (.flag .invalid (v# 2) (.ofBits64 (.word 0x7ff8000000000000#64))))))
     (.ite (.eq (v# 1) (.word 0xfff0000000000000#64))

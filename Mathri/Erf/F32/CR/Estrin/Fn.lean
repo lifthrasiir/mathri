@@ -42,12 +42,14 @@ def estKer (W : EstW) (x : Binary32) : Binary64 :=
 
 /-- The kernel's IR, in the context `[h, i, …]`. -/
 def estIR {Γ : List Ty} (T : List (BitVec 64)) : Exp (.f64 :: .u32 :: Γ) .f64 :=
-  .let_ (.shl (v# 1) 3) <|
-  .let_ (.mul64 (v# 1) (v# 1)) <|
-  .let_ (.mul64 (v# 0) (v# 0)) <|
+  .note (.rem
+      "Estrin's scheme with FMA on the 8 coefficients of the row: T[8*i + n], n = 0 ... 7") <|
+  .let_ "row" (.shl (v# 1) 3) <|
+  .let_ "h2" (.mul64 (v# 1) (v# 1)) <|
+  .let_ "h4" (.mul64 (v# 0) (v# 0)) <|
   -- [h4, h2, r, h, i, …]
   let c (n : ℕ) : Exp (.f64 :: .f64 :: .u32 :: .f64 :: .u32 :: Γ) .f64 :=
-    .ofBits64 (.table T (.iadd (v# 2) (.word (BitVec.ofNat 32 n))))
+    .ofBits64 (.table "" T (.iadd (v# 2) (.word (BitVec.ofNat 32 n))))
   let q (n : ℕ) : Exp (.f64 :: .f64 :: .u32 :: .f64 :: .u32 :: Γ) .f64 :=
     .fma64 (v# 1) (.fma64 (v# 3) (c (n + 3)) (c (n + 2))) (.fma64 (v# 3) (c (n + 1)) (c n))
   .fma64 (v# 0) (q 4) (q 0)
@@ -71,12 +73,18 @@ theorem estIR_evalP (T : List (BitVec 64)) (pool : Nat → Binary32) {Γ : List 
 /-- The body to nearest, from the words `M` of the addend and `I` of the first cell. -/
 def estRnBody (M I N : ℕ) (T : List (BitVec 64)) (cold : String) (g : Exp [.f32] .f32) :
     Exp [.f32] .f32 :=
-  .let_ (.add (v# 0) (.f32 M)) <|
-  .let_ (.isub (.bits (v# 0)) (.word (BitVec.ofNat 32 I))) <|
+  .note (.rem
+      "Round to nearest only. i = index of the cell whose center is nearest to x: adding\nM = \
+          1.5*2^(23-k) leaves x*2^k, rounded, in the low bits of s.") <|
+  .let_ "s" (.add (v# 0) (.f32 M)) <|
+  .let_ "i" (.isub (.bits (v# 0)) (.word (BitVec.ofNat 32 I))) <|
   -- [i, s, x]
+  .note (.rem
+      "\nInside the table: h = x - center (exact) and the polynomial of the cell, rounded to \
+          float.\nElse the program of every rounding mode.") <|
   .ite (.expect (.ult (v# 0) (.word (BitVec.ofNat 32 N))) true)
-    (.rnd (.let_ (.ext (.sub (v# 2) (.sub (v# 1) (.f32 M)))) (estIR T)))
-    (.call (ps := [.f32]) cold .cold g (.tcons (v# 2) .tnil))
+    (.rnd (.let_ "h" (.ext (.sub (v# 2) (.sub (v# 1) (.f32 M)))) (estIR T)))
+    (.call (ps := [.f32]) (params := ["x"]) cold .cold g (.tcons (v# 2) .tnil))
 
 theorem estRnBody_evalP (M I : ℕ) {N : ℕ} (T : List (BitVec 64)) (cold : String)
     (g : Exp [.f32] .f32) (pool : Nat → Binary32) (x : Binary32) :
@@ -108,7 +116,8 @@ theorem estRnFn_run (W : EstW) (hN : W.N < 2 ^ 32) (cold : String) (g : Fn1) (na
 
 /-- The program: to nearest the cells, in the other modes `g`. -/
 def estFn (W : EstW) (cold : String) (g : Fn1) (name : String) : Fn1 :=
-  F32.dualFn name (estRnFn W cold g name) ⟨name, .call (ps := [.f32]) cold .cold g.body (.tcons (v# 0) .tnil)⟩
+  F32.dualFn name (estRnFn W cold g name)
+    ⟨name, .call (ps := [.f32]) (params := ["x"]) cold .cold g.body (.tcons (v# 0) .tnil)⟩
 
 theorem estFn_runM (W : EstW) (cold : String) (g : Fn1) (name : String) (m : Mode) :
     (estFn W cold g name).runM m =

@@ -87,26 +87,32 @@ theorem lp0KerIR_eval (nf : Bool) (W : L64Words) (pool : Nat → Binary32) {Γ :
 /-- The main arm, on `[ax, ux, x]`. -/
 def lp0MainIR (nf : Bool) (W : L64Words) : Exp [.u64, .u64, .f64] .f64 :=
   -- [x, ax, ux, x], then [ax, x, ax, ux, x]
-  .let_ (v# 2) (.let_ (v# 1)
+  .let_ "x" (v# 2) (.let_ "" (v# 1)
   -- [T, X, ax, x, ax, ux, x]
-  (.unpack Mathri.Log1p.log1pTIR
+  (.note (.rem "1 + x = X + T exactly (X rounded, T the error).") <|
+   .unpack (names := ["X", "T"]) Mathri.Log1p.log1pTIR
   -- [c, T, X, …], [a, c, T, X, …], [X, a, c, T, X, …]
-  (.let_ (.div64 (.ite (.ult (v# 2) (.word 0x7fd0000000000000#64)) (v# 0) (.f64 wZero64)) (v# 1))
-  (.let_ (.f64 w1024) (.let_ (v# 3)
+  (.note (.rem "c = T/X (0 from |x| >= 2^1022, where T/X would underflow).") <|
+   .let_ "c" (.div64 (.ite (.ult (v# 2) (.word 0x7fd0000000000000#64)) (v# 0) (.f64 wZero64)) (v# 1))
+  (.let_ "a" (.f64 w1024) (.let_ "" (v# 3)
   -- [l, h, X, a, c, …]
-  (.unpack (lp0KerIR nf W)
-    (.add64 (v# 1) (.add64 (v# 0) (.mul64 (v# 4) (.f64 wKh))))))))))
+  (.note (.rem "\n(h, l) ~ log2(X) from the faithful log2 kernel.") <|
+   .unpack (names := ["h", "l"]) (lp0KerIR nf W)
+    (.note (.rem "log2(1 + x) = log2(X) + log2(1 + c) ~ h + (l + c/log 2).") <|
+     .add64 (v# 1) (.add64 (v# 0) (.mul64 (v# 4) (.f64 wKh))))))))))
 
 /-- The small arms, on `[ax, ux, x]`: a branch, as the products of the second arm underflow for
 the smallest `x`. -/
 def lp0SmallIR (nf : Bool) : Exp [.u64, .u64, .f64] .f64 :=
+  .note (.rem "|x| < 2^-56: x/log 2 rounded is enough.") <|
   .ite (.ult (v# 0) (.word 0x3c70000000000000#64)) (.mul64 (v# 2) (.f64 wKh))
   -- [p, ax, ux, x]
-  (.let_ (.mul64 (v# 2) (.f64 wKh))
+  (.note (.rem "|x| < 2^-40: add the error of the product, Kl and the x^2 term.") <|
+   .let_ "p" (.mul64 (v# 2) (.f64 wKh))
   -- [e, p, ax, ux, x]
-  (.let_ (fmsNIR nf (v# 3) (.f64 wKh) (v# 0))
+  (.let_ "e" (fmsNIR nf (v# 3) (.f64 wKh) (v# 0))
   -- [t, e, p, ax, ux, x]
-  (.let_ (.mul64 (v# 4) (.add64 (.f64 wKl) (.mul64 (v# 4) (.f64 wK2))))
+  (.let_ "t" (.mul64 (v# 4) (.add64 (.f64 wKl) (.mul64 (v# 4) (.f64 wK2))))
   (.add64 (v# 2) (.add64 (v# 1) (v# 0))))))
 
 /-- `log2p1`. -/

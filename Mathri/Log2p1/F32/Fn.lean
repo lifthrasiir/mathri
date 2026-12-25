@@ -109,7 +109,8 @@ def lpShell (fin : BitVec 32 → Binary64 → Binary32) (ys ym : BitVec 32 → B
 
 /-- The small arm, in the context `[ux, x]`. -/
 def lpSmallIR (C : LpWords) : Exp [.u32, .f32] .f64 :=
-  .let_ (.ext (v# 1))
+  .note (.rem "|x| < 2^-13: X * (s1 + X*(s2 + X*(s3 + X*s4))) ~ log2(1 + x), in binary64.") <|
+  .let_ "X" (.ext (v# 1))
     (.mul64 (v# 0) (.add64 (.f64 C.s1) (.mul64 (v# 0) (.add64 (.f64 C.s2)
       (.mul64 (v# 0) (.add64 (.f64 C.s3) (.mul64 (v# 0) (.f64 C.s4))))))))
 
@@ -118,27 +119,33 @@ def lpSmallIR (C : LpWords) : Exp [.u32, .f32] .f64 :=
 def lpMainIR (kname : String) (ker : Exp [.u32, .f32] .f64) (C : LpWords) :
     Exp [.u32, .f32] .f64 :=
   -- X: [ux, x]
-  .let_ (.ext (v# 1))
+  .note (.rem "v = 1 + x; vh = v in binary32 (x itself from 2^24); c = (v - vh)/vh.") <|
+  .note (.rem "Then log2(1 + x) = log2(vh) + log2(1 + c).") <|
+  .let_ "X" (.ext (v# 1))
   -- v: [X, ux, x]
-  (.let_ (.add64 (.f64 wOne) (v# 0))
+  (.let_ "v" (.add64 (.f64 wOne) (v# 0))
   -- vh: [v, X, ux, x]
-  (.let_ (.rnd (.ite (.expect (.ult (.isub (v# 2) (.word 0x4b800000#32)) (.word 0x34000000#32)) false)
+  (.let_ "vh" (.rnd (.ite (.expect (.ult (.isub (v# 2) (.word 0x4b800000#32)) (.word 0x34000000#32)) false)
       (v# 1) (v# 0)))
   -- vd: [vh, v, X, ux, x]
-  (.let_ (.ext (v# 0))
+  (.let_ "vd" (.ext (v# 0))
   -- c: [vd, vh, v, X, ux, x]
-  (.let_ (.div64 (.sub64 (v# 2) (v# 0)) (v# 0))
+  (.let_ "c" (.div64 (.sub64 (v# 2) (v# 0)) (v# 0))
   -- [c, vd, vh, v, X, ux, x]
-    (.add64 (Exp.call (ps := [.f32, .u32]) kname .hot ker (.tcons (v# 2) (.tcons (.bits (v# 2)) .tnil)))
+    (.note (.rem "\nlog2(vh) from the binary32 log2 kernel, plus c*(t1 + c*t2).") <|
+     .add64 (Exp.call (ps := [.f32, .u32]) (params := ["v", "uv"]) kname .hot ker (.tcons (v# 2) (.tcons (.bits (v# 2)) .tnil)))
       (.mul64 (v# 0) (.add64 (.f64 C.t1) (.mul64 (v# 0) (.f64 C.t2)))))))))
 
 /-- The program around the arms and the last rounding `fin`. -/
 def lpShellIR (fin : Exp [.u32, .f32] .f64 → Exp [.u32, .f32] .f32)
     (ys ym : Exp [.u32, .f32] .f64) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-  (.ite (.eq (.and (v# 0) (.word 0x7fffffff#32)) (.word 0#32)) (v# 1)
+  .let_ "ux" (.bits (v# 0))
+  (.note (.rem "Special: +-0 is x; -1 is -inf; +inf stays; below -1 and NaN give NaN.") <|
+   .note (.rem "The domain test -1 < x < +inf is one unsigned comparison of the word.") <|
+   .ite (.eq (.and (v# 0) (.word 0x7fffffff#32)) (.word 0#32)) (v# 1)
     (.ite (.ult (v# 0) (.iadd (.word 0x7f800000#32) (.shl (.shr (v# 0) 31) 30)))
-      (fin (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x39000000#32)) ys ym))
+      (.note (.rem "|x| < 2^-13 takes the small arm, else the main one; then the rounding.") <|
+       fin (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x39000000#32)) ys ym))
       (.ite (.eq (v# 0) (.word 0xbf800000#32))
         (.flag .divByZero (.f32 0) (.ofBits (.word 0xff800000#32)))
         (.ite (.eq (v# 0) (.word 0x7f800000#32))

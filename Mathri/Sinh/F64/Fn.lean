@@ -119,50 +119,59 @@ abbrev coshF64 (E : E64eWords) : Binary64 → Binary64 := coshG (chMidF E) (chBi
 /-- The middle path on `a` on top of the context. -/
 def chMidIR (E : E64eWords) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- [sbp, flp, thp, a, …]
-  .unpack (efKer64FIR E)
+  .note (.rem "Middle path (a < 26): cosh a = (e^a + e^-a) / 2 from two exp kernels.") <|
+  .unpack (names := ["thp", "flp", "sbp"]) (efKer64FIR E)
   -- [na, sbp, flp, thp, a, …]
-  (.let_ (.neg64 (.var (.succ (.succ (.succ .zero)))))
+  (.let_ "na" (.neg64 (.var (.succ (.succ (.succ .zero)))))
   -- [sbn, fln, thn, na, sbp, flp, thp, a, …]
-  (.unpack (efKer64FIR E)
+  (.unpack (names := ["thn", "fln", "sbn"]) (efKer64FIR E)
   -- [qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
-  (.let_ (scaleIR (.f64 wHalf64) (.var (.succ (.succ (.succ (.succ .zero))))))
+  (.note (.rem "q = 2^(ie-1), by the exponent; P = thp qp and N = thn qn are exact") <|
+  .let_ "qp" (scaleIR (.f64 wHalf64) (.var (.succ (.succ (.succ (.succ .zero))))))
   -- [qn, qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
-  (.let_ (scaleIR (.f64 wHalf64) (.var (.succ .zero)))
+  (.let_ "qn" (scaleIR (.f64 wHalf64) (.var (.succ .zero)))
   -- [P, qn, qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
-  (.let_ (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))) (.var (.succ .zero)))
+  (.let_ "P" (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))) (.var (.succ .zero)))
   -- [N, P, qn, qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
-  (.let_ (.mul64 (.var (.succ (.succ (.succ (.succ (.succ .zero)))))) (.var (.succ .zero)))
+  (.let_ "N" (.mul64 (.var (.succ (.succ (.succ (.succ (.succ .zero)))))) (.var (.succ .zero)))
   -- [s, N, P, qn, qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
-  (.let_ (.add64 (.var (.succ .zero)) (.var .zero))
+  (.note (.rem "s + e = P + N (Fast2Sum, the larger one first)") <|
+  .let_ "s" (.add64 (.var (.succ .zero)) (.var .zero))
   -- [e, s, N, P, qn, qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
-  (.let_ (.ite (.lt64 (.var (.succ (.succ .zero))) (.var (.succ .zero))) (.sub64 (.var (.succ (.succ .zero))) (.sub64 (.var .zero) (.var (.succ .zero))))
+  (.let_ "e" (.ite (.lt64 (.var (.succ (.succ .zero))) (.var (.succ .zero))) (.sub64 (.var (.succ (.succ .zero))) (.sub64 (.var .zero) (.var (.succ .zero))))
       (.sub64 (.var (.succ .zero)) (.sub64 (.var .zero) (.var (.succ (.succ .zero))))))
-  (.add64 (.var (.succ .zero)) (.add64 (.var .zero) (.add64 (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))) (.var (.succ (.succ (.succ (.succ (.succ .zero))))))) (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))) (.var (.succ (.succ (.succ (.succ .zero)))))))))))))))))
+  (.note (.rem "result: s plus the error e and the low parts of the kernels") <|
+  .add64 (.var (.succ .zero)) (.add64 (.var .zero) (.add64 (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))) (.var (.succ (.succ (.succ (.succ (.succ .zero))))))) (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))) (.var (.succ (.succ (.succ (.succ .zero)))))))))))))))))
 
 /-- The big path on `a` on top of the context. -/
 def chBigIR (E : E64eWords) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- [h, a, …]
-  .let_ (.mul64 (.var .zero) (.f64 wHalf64))
+  .note (.rem "Big path (a >= 26): e^-a is negligible; cosh a ~ (e^(a/2))^2 / 2.") <|
+  .let_ "h" (.mul64 (.var .zero) (.f64 wHalf64))
   -- [sb, fl, th, h, a, …]
-  (.unpack (efKer64FIR E)
+  (.unpack (names := ["th", "fl", "sb"]) (efKer64FIR E)
   -- [hi, sb, fl, th, …]
-  (.let_ (.mul64 (.var (.succ (.succ .zero))) (.var (.succ (.succ .zero))))
+  (.note (.rem "square th + fl: hi + lo = th^2 exactly (FMA), m the cross and low terms") <|
+  .let_ "hi" (.mul64 (.var (.succ (.succ .zero))) (.var (.succ (.succ .zero))))
   -- [lo, hi, sb, fl, th, …]
-  (.let_ (.fma64 (.var (.succ (.succ (.succ .zero)))) (.var (.succ (.succ (.succ .zero)))) (.neg64 (.var .zero)))
+  (.let_ "lo" (.fma64 (.var (.succ (.succ (.succ .zero)))) (.var (.succ (.succ (.succ .zero)))) (.neg64 (.var .zero)))
   -- [m, lo, hi, sb, fl, th, …]
-  (.let_ (.mul64 (.var (.succ (.succ (.succ .zero)))) (.add64 (.add64 (.var (.succ (.succ (.succ (.succ .zero))))) (.var (.succ (.succ (.succ (.succ .zero)))))) (.var (.succ (.succ (.succ .zero))))))
+  (.let_ "m" (.mul64 (.var (.succ (.succ (.succ .zero)))) (.add64 (.add64 (.var (.succ (.succ (.succ (.succ .zero))))) (.var (.succ (.succ (.succ (.succ .zero)))))) (.var (.succ (.succ (.succ .zero))))))
   -- [K, m, lo, hi, sb, fl, th, …]
-  (.let_ (.shl (.shr (.var (.succ (.succ (.succ .zero)))) 12) 52)
+  (.note (.rem "multiply by 2^(2 ie - 1) in the exponent field") <|
+  .let_ "K" (.shl (.shr (.var (.succ (.succ (.succ .zero)))) 12) 52)
   (.ofBits64 (.iadd (.iadd (.iadd (.bits64 (.add64 (.var (.succ (.succ (.succ .zero)))) (.add64 (.var (.succ (.succ .zero))) (.var (.succ .zero))))) (.var .zero)) (.var .zero))
     (.word 0xfff0000000000000#64))))))))
 
 /-- The whole program around the paths (on `a` on top of `[ax, ux, x]`), as `coshG`. -/
 def coshIRG (mid big : Exp [.f64, .u64, .u64, .f64] .f64) : Exp [.f64] .f64 :=
-  .let_ (.bits64 (.var .zero))
-  (.let_ (.and (.var .zero) (.word 0x7fffffffffffffff#64))
+  .note (.rem "cosh x = cosh |x|. ux = bits of x, ax = bits of |x|.") <|
+  .let_ "ux" (.bits64 (.var .zero))
+  (.let_ "ax" (.and (.var .zero) (.word 0x7fffffffffffffff#64))
   -- [ax, ux, x]
-  (.ite (.ult (.var .zero) (.word wMidCh64)) (.let_ (.ofBits64 (.var .zero)) mid)
-    (.ite (.ult (.var .zero) (.word wHiCh64)) (.let_ (.ofBits64 (.var .zero)) big)
+  (.note (.rem "|x| < 26: middle path; up to overflow: big path; else infinity or NaN") <|
+  .ite (.ult (.var .zero) (.word wMidCh64)) (.let_ "a" (.ofBits64 (.var .zero)) mid)
+    (.ite (.ult (.var .zero) (.word wHiCh64)) (.let_ "a" (.ofBits64 (.var .zero)) big)
       (.ite (.ult (.var .zero) (.word wInf1))
         -- overflow unless x is infinite: x·2^1000, or its square,
         -- overflows for a finite |x| > 709

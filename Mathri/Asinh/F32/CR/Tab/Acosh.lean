@@ -55,16 +55,22 @@ end
 
 /-- The kernel, in the context `[ux, x]`. -/
 def acKerIR (W : List (BitVec 64)) : Exp [.u32, .f32] .f64 :=
-  .let_ (.ext (v# 1))
-  (.let_ (.and (.shr (.isub (v# 1) (.word 0x3f800000#32)) 15) (.word 0x3fc#32))
-  (.let_ (.sub64 (v# 1) (.ofBits64 (.or (.and (.bits64 (v# 1)) (.word 0xffffc00000000000#64))
+  .note (.rem "arcosh x = sqrt(x - 1)*G(x): G is a cubic c0 + c1*d + c2*d^2 + c3*d^3 on each") <|
+  .note (.rem "cell of x, d = x - centre of the cell. The row of the cell has 4 words, at idx.") <|
+  .let_ "xd" (.ext (v# 1))
+  (.let_ "idx" (.and (.shr (.isub (v# 1) (.word 0x3f800000#32)) 15) (.word 0x3fc#32))
+  (.note (.rem "The centre of the cell is x with its low 46 bits replaced by 2^45 (the middle") <|
+  .note (.rem "of that range), so d is exact.") <|
+  .let_ "d" (.sub64 (v# 1) (.ofBits64 (.or (.and (.bits64 (v# 1)) (.word 0xffffc00000000000#64))
       (.word 0x0000200000000000#64))))
-    (.mul64 (.sqrt64 (.sub64 (v# 2) (.f64 wOne64)))
+    (.note (.rem "r = sqrt(x - 1)*G(x), G by Estrin's scheme with FMA; r <= arcosh x <= r*(1 +") <|
+    .note (.rem "2^-35)") <|
+    .mul64 (.sqrt64 (.sub64 (v# 2) (.f64 wOne64)))
       (.fma64 (.mul64 (v# 0) (v# 0))
-        (.fma64 (v# 0) (.ofBits64 (.table W (.or (v# 1) (.word 3#32))))
-          (.ofBits64 (.table W (.or (v# 1) (.word 2#32)))))
-        (.fma64 (v# 0) (.ofBits64 (.table W (.or (v# 1) (.word 1#32))))
-          (.ofBits64 (.table W (v# 1))))))))
+        (.fma64 (v# 0) (.ofBits64 (.table "" W (.or (v# 1) (.word 3#32))))
+          (.ofBits64 (.table "" W (.or (v# 1) (.word 2#32)))))
+        (.fma64 (v# 0) (.ofBits64 (.table "" W (.or (v# 1) (.word 1#32))))
+          (.ofBits64 (.table "" W (v# 1))))))))
 
 theorem acKerIR_evalM (m : Mode) (W : List (BitVec 64)) (ux : BitVec 32) (x : Binary32) :
     (acKerIR W).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) =
@@ -75,7 +81,11 @@ theorem acKerIR_evalM (m : Mode) (W : List (BitVec 64)) (ux : BitVec 32) (x : Bi
 /-- `acoshf` with the table `W` and the slow program `f`. -/
 def acFn (W : List (BitVec 64)) (f : Fn1) (slow name : String) : Fn1 where
   name := name
-  body := .let_ (.bits (v# 0))
+  body := .note (.rem "acoshf, correctly rounded: the cell polynomial for 1 < x < 8, the slow") <|
+    .note (.rem "program elsewhere. The kernel value r is a lower bound of arcosh x within a") <|
+    .note (.rem "factor 1 + 2^-35, so where r and r*(1 + 2^-35) round to the same float that") <|
+    .note (.rem "float is the result.") <|
+    .let_ "ux" (.bits (v# 0))
     (.ite (.expect (.ult (.isub (.isub (v# 0) (.word 0x3f800000#32)) (.word 1#32))
         (.word 0x017fffff#32)) true)
       (bracketIR (acKerIR W) (.fma64 (v# 1) (.f64 wC35) (v# 1)) (slowIR slow f (v# 3)))

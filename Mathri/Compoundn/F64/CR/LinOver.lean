@@ -29,23 +29,27 @@ def gOverW (R IE : ℕ) : ℕ :=
 
 /-- `gOverW` from the 9 limbs of `R` and the word of `IE`. -/
 def gOver (mask one : ℕ) (R : List ℕ) (ie : ℕ) : Gen ℕ := do
-  let Cp ← constLimbs (2 ^ 256 + 64) 9
-  let Cm ← constLimbs (2 ^ 256 - 64) 9
-  let Xp ← addRow mask none R Cp
-  let Xm ← addRow mask none R Cm
-  let zr ← Gen.emit (.const 0)
-  let two ← Gen.emit (.const (ow 2))
-  let c3071 ← Gen.emit (.const (ow 3071))
-  let c3072 ← Gen.emit (.const (ow 3072))
-  let c3073 ← Gen.emit (.const (ow 3073))
-  let a ← Gen.emit (.ltu ie c3072)
-  let b ← Gen.emit (.ltu ie c3073)
-  let c ← Gen.emit (.ltu ie c3071)
-  let big ← Gen.emit (.ltu one (Xp.getD 8 0))
-  let h1 ← Gen.emit (.sel (Xm.getD 8 0) one two)
-  let hi ← Gen.emit (.sel b h1 one)
-  let l1 ← Gen.emit (.sel big two zr)
-  let lo ← Gen.emit (.sel c zr l1)
+  let Cp ⇐ Gen.noted "The result overflows when (2^256 + R)*2^(ie - 2304) >= 1 nearly. R is good to"
+      (Gen.noted "64 units, so look at R + 64 and R - 64 (9 limbs)."
+      (constLimbs (2 ^ 256 + 64) 9))
+  let Cm ⇐ constLimbs (2 ^ 256 - 64) 9
+  let Xp ⇐ addRow mask none R Cp
+  let Xm ⇐ addRow mask none R Cm
+  let zr ⇐ Gen.noted "\n0: no overflow, 1: overflow, 2: too close to tell (ie = 3071 with R next to"
+      (Gen.noted "2^256, or ie = 3072 with R < 64)."
+      (Gen.emit (.const 0)))
+  let two ⇐ Gen.emit (.const (ow 2))
+  let c3071 ⇐ Gen.emit (.const (ow 3071))
+  let c3072 ⇐ Gen.emit (.const (ow 3072))
+  let c3073 ⇐ Gen.emit (.const (ow 3073))
+  let a ⇐ Gen.emit (.ltu ie c3072)
+  let b ⇐ Gen.emit (.ltu ie c3073)
+  let c ⇐ Gen.emit (.ltu ie c3071)
+  let big ⇐ Gen.emit (.ltu one (Xp.getD 8 0))
+  let h1 ⇐ Gen.emit (.sel (Xm.getD 8 0) one two)
+  let hi ⇐ Gen.emit (.sel b h1 one)
+  let l1 ⇐ Gen.emit (.sel big two zr)
+  let lo ⇐ Gen.emit (.sel c zr l1)
   Gen.emit (.sel a lo hi)
 
 theorem gOver_spec (ρ₀ : Env Γ₀) {mask one : ℕ} {R : List ℕ} {ie IE : ℕ} (hR9 : R.length = 9)
@@ -169,15 +173,17 @@ theorem gOver_spec (ρ₀ : Env Γ₀) {mask one : ℕ} {R : List ℕ} {ie IE : 
 
 /-- The inputs `inp 0` (`x`), `inp 1` (`X`), `inp 2` (`T`), `inp 3` (`qw`), `inp 4` (`n`). -/
 def gCnOverX (D : PAccData) : Gen ℕ := do
-  let xb ← Gen.emit (.inp 0)
-  let Xb ← Gen.emit (.inp 1)
-  let Tb ← Gen.emit (.inp 2)
-  let qb ← Gen.emit (.inp 3)
-  let nb ← Gen.emit (.inp 4)
-  let k ← gCnLog D xb Xb Tb qb
-  let ye ← gCnYE nb
-  let Tf ← gPT k.2.2.1 k.2.2.2 k.1 k.2.1 ye.1 ye.2
-  let R ← gPExp k.2.2.1 D Tf
+  let xb ⇐ Gen.emit (.inp 0)
+  let Xb ⇐ Gen.emit (.inp 1)
+  let Tb ⇐ Gen.emit (.inp 2)
+  let qb ⇐ Gen.emit (.inp 3)
+  let nb ⇐ Gen.emit (.inp 4)
+  let k ⇐ gCnLog D xb Xb Tb qb
+  let ye ⇐ gCnYE nb
+  let Tf ⇐ Gen.noted "\nT = 2048 + n*log2(1 + x), scaled by 2^256, as pow forms it."
+      (gPT k.2.2.1 k.2.2.2 k.1 k.2.1 ye.1 ye.2)
+  let R ⇐ Gen.noted "\nR: the fraction of 2^T; its integer part is the top limb of T."
+      (gPExp k.2.2.1 D Tf)
   gOver k.2.2.1 k.2.2.2 R (Tf.getD 8 0)
 
 /-- `compoundn_over_word` as MathriIR, on the five words on top of the context. -/

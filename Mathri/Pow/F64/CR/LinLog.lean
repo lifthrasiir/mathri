@@ -43,11 +43,11 @@ def gHorN (mask one neg : ℕ) (a : List ℕ) : List ℕ → Gen (List ℕ)
   | [] => constLimbs 0 10
   | [c] => constLimbs c 10
   | c :: c' :: cs => do
-      let h ← gHorN mask one neg a (c' :: cs)
-      let m ← mulLimbs mask a h
-      let k ← constLimbs c 10
-      let s ← addRow mask none k (m.drop 4)
-      let t ← subLimbs mask one k (m.drop 4)
+      let h ⇐ gHorN mask one neg a (c' :: cs)
+      let m ⇐ mulLimbs mask a h
+      let k ⇐ constLimbs c 10
+      let s ⇐ addRow mask none k (m.drop 4)
+      let t ⇐ subLimbs mask one k (m.drop 4)
       selLimbs neg (s.take 10) (t.take 10)
 
 /-- The value of one step of `gHorN`. -/
@@ -166,21 +166,29 @@ private theorem bnd_S2P {M : ℕ} (hM : M < 2 ^ 344) : 2049 * 2 ^ 320 + M < 2 ^ 
 
 /-- `S1` and `S2` of `paLog` from the words of `k + 2048`, `j` and `Z`, each in 11 limbs. -/
 def gPLog (D : PAccData) (Kw j Z : ℕ) : Gen (List ℕ × List ℕ × ℕ × ℕ) := do
-  let mask ← Gen.emit (.const 0xffffffff)
-  let one ← Gen.emit (.const 1)
-  let w ← gW mask one D.Rn j Z
-  let H ← gHorN mask one w.2 w.1 D.C
-  let aq ← mulLimbs mask w.1 H
-  let c11 ← Gen.emit (.const (ow 11))
-  let b ← Gen.emit (.mul j c11)
-  let L ← tabLimbs (limbTab D.Lam 11 2048) b 0 11
-  let zr ← Gen.emit (.const 0)
-  let X ← addRow mask none L (List.replicate 10 zr ++ [Kw])
-  let Mp ← selLimbs w.2 (List.replicate 11 zr) (aq.drop 3)
-  let Mn ← selLimbs w.2 (aq.drop 3) (List.replicate 11 zr)
-  let S1 ← addRow mask none (X.take 11) Mp
-  let C ← constLimbs (2049 * 2 ^ 320) 11
-  let S2 ← addRow mask none C Mn
+  let mask ⇐ Gen.emit (.const 0xffffffff)
+  let one ⇐ Gen.emit (.const 1)
+  let w ⇐ Gen.noted "\nReduced argument: w = z R[j] - 1; w.1 holds |w| * 2^128," <|
+      Gen.noted "w.2 is 1 where w < 0" <|
+      gW mask one D.Rn j Z
+  let H ⇐ Gen.noted "\nSeries: H ~ (log2(1 + w) / w) * 2^288, by Horner's scheme on 10 limbs;" <|
+      Gen.noted "the sign of w selects add or subtract at each step" <|
+      gHorN mask one w.2 w.1 D.C
+  let aq ⇐ Gen.noted "M = |log2(1 + w)| * 2^320: the product |w| H without its 3 low limbs" <|
+      mulLimbs mask w.1 H
+  let c11 ⇐ Gen.noted "\nTable: L = (1 - log2(R[j])) * 2^320, 11 limbs per entry" <|
+      Gen.emit (.const (ow 11))
+  let b ⇐ Gen.emit (.mul j c11)
+  let L ⇐ tabLimbs "" (limbTab D.Lam 11 2048) b 0 11
+  let zr ⇐ Gen.noted "X = (k + 2048) * 2^320 + L" <| Gen.emit (.const 0)
+  let X ⇐ addRow mask none L (List.replicate 10 zr ++ [Kw])
+  let Mp ⇐ Gen.noted "M goes to S1 where w >= 0 and to S2 where w < 0, so both stay nonnegative" <|
+      selLimbs w.2 (List.replicate 11 zr) (aq.drop 3)
+  let Mn ⇐ selLimbs w.2 (aq.drop 3) (List.replicate 11 zr)
+  let S1 ⇐ addRow mask none (X.take 11) Mp
+  let C ⇐ Gen.noted "S1 - S2 = (k + 2048 - 2049) * 2^320 + L +- M = log2(x) * 2^320" <|
+      constLimbs (2049 * 2 ^ 320) 11
+  let S2 ⇐ addRow mask none C Mn
   return (S1.take 11, S2.take 11, mask, one)
 
 /-- **The logarithm as a word program.** -/

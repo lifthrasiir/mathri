@@ -23,11 +23,19 @@ set_option maxRecDepth 20000
 
 /-- The accurate path, from the word `xb` of `W`. -/
 def gLnAcc (D : L64AccData) (xb : ℕ) : Gen ℕ := do
-  let r ← gRed xb
-  let k ← gKer D r.1 r.2.1 r.2.2
-  let d ← gDiff k.2.2.1 k.2.2.2 k.1 k.2.1
-  let C ← constLimbs Mathri.Real.ln2N256 8
-  let P ← mulLimbs k.2.2.1 d.2 C
+  let r ⇐ Gen.noted "Accurate path of ln x in multi-word integer" <|
+    Gen.noted "arithmetic, on W: the bits of x" <|
+    Gen.noted "(of x * 2^52 with the sign bit set, for a" <|
+    Gen.noted "subnormal x). Table reduction first." <|
+    gRed xb
+  let k ⇐ Gen.noted "\nKernel: two fixed-point sums whose difference is log2(x)" <|
+    gKer D r.1 r.2.1 r.2.2
+  let d ⇐ Gen.noted "|difference| and its sign" <|
+    gDiff k.2.2.1 k.2.2.2 k.1 k.2.1
+  let C ⇐ Gen.noted "\nnatural log: times ln 2 as a 256-bit fraction," <|
+    Gen.noted "dropping 8 limbs. Round to nearest." <|
+    constLimbs Mathri.Real.ln2N256 8
+  let P ⇐ mulLimbs k.2.2.1 d.2 C
   gOutT k.2.2.1 k.2.2.2 d.1 (P.drop 8)
 
 /-- What the word program needs of `W`: `|w|·2^128 ≤ 2^120`, and `T' = 0` or `T' ≥ 2^194`. -/
@@ -78,7 +86,7 @@ private theorem gLnAcc_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {D : L64AccDat
 
 /-- The accurate path on the input word `inp 0`. -/
 def gLnAccX (D : L64AccData) : Gen ℕ := do
-  let x ← Gen.emit (.inp 0)
+  let x ⇐ Gen.emit (.inp 0)
   gLnAcc D x
 
 /-- The accurate path as MathriIR, on the word on top of the context. -/
@@ -115,7 +123,8 @@ private theorem lnAccIR_eval (pool : ℕ → FloatLib.Floats.Binary32) {D : L64A
 set_option compiler.extract_closed false in
 /-- The accurate path as the cold C function `log_accurate`, on the word on top of the context. -/
 def lnAccCall (D : L64AccData) (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
-  .call (ps := [.u64]) "log_accurate" .cold (lnAccIR D [.u64]) (.tcons (v# 0) .tnil)
+  .call (ps := [.u64]) (params := ["w"]) "log_accurate" .cold
+    (lnAccIR D [.u64]) (.tcons (v# 0) .tnil)
 
 /-- What `lnAccCall` computes, as a function of the word. -/
 def lnAccF (D : L64AccData) (w : BitVec 64) : Binary64 :=

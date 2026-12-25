@@ -105,25 +105,40 @@ variable (T E : List (BitVec 64)) (slowName : String)
 
 /-- The fast path in front of `slowBody`. -/
 def fastIR (slowBody : Exp [.f32, .f32] .f32) : Exp [.f32, .f32] .f32 :=
+  .note (.rem "Fast path: x positive, normal and not 1, y finite and nonzero. It computes x^y") <|
+  .note (.rem "in binary64 and returns it when the rounding to binary32 is certain; every other") <|
+  .note (.rem "case goes to the slow correctly rounded function.") <|
   .ite (fkDomIR (.bits (v# 1)) (.and (.bits (v# 0)) (.word 0x7fffffff#32)))
     -- [y, x]; [yd, y, x]; [x, yd, y, x]
-    (.let_ (.ext (v# 0))
-    (.let_ (v# 2)
-    (.unpack (fkIR T E)
+    (.let_ "yd" (.ext (v# 0))
+    (.let_ "" (v# 2)
+    (.unpack (names := ["res", "flag"]) (fkIR T E)
     -- [flag, value, x, yd, y, x]
-    (.ite (.eq (v# 0) (.word 0#64)) (v# 1)
-      (.call (ps := [.f32, .f32]) slowName .cold slowBody (.tcons (v# 2) (.tcons (v# 4) .tnil)))))))
-    (.call (ps := [.f32, .f32]) slowName .cold slowBody (.tcons (v# 1) (.tcons (v# 0) .tnil)))
+    (.note (.rem "flag is 0 when res is the correctly rounded result.") <|
+    .ite (.eq (v# 0) (.word 0#64)) (v# 1)
+      (.call (ps := [.f32, .f32]) (params := ["x", "y"]) slowName .cold slowBody
+        (.tcons (v# 2) (.tcons (v# 4) .tnil)))))))
+    (.note (.rem "Special arguments.") <|
+      .call (ps := [.f32, .f32]) (params := ["x", "y"]) slowName .cold slowBody
+        (.tcons (v# 1) (.tcons (v# 0) .tnil)))
 
 /-- `fastIR` for `pownf`, on `[n, x]`. -/
 def fastNIR (slowBody : Exp [.u64, .f32] .f32) : Exp [.u64, .f32] .f32 :=
+  .note (.rem "Fast path: x positive, normal and not 1, |n| <= 2^53 (so that n is exact in") <|
+  .note (.rem "binary64). It computes x^n in binary64 and returns it when the rounding to") <|
+  .note (.rem "binary32 is certain; every other case goes to the slow correctly rounded") <|
+  .note (.rem "function.") <|
   .ite (fkDomNIR (.bits (v# 1)) (v# 0))
-    (.let_ (.cvt64 (v# 0))
-    (.let_ (v# 2)
-    (.unpack (fkIR T E)
-    (.ite (.eq (v# 0) (.word 0#64)) (v# 1)
-      (.call (ps := [.f32, .u64]) slowName .cold slowBody (.tcons (v# 2) (.tcons (v# 4) .tnil)))))))
-    (.call (ps := [.f32, .u64]) slowName .cold slowBody (.tcons (v# 1) (.tcons (v# 0) .tnil)))
+    (.let_ "nd" (.cvt64 (v# 0))
+    (.let_ "" (v# 2)
+    (.unpack (names := ["res", "flag"]) (fkIR T E)
+    (.note (.rem "flag is 0 when res is the correctly rounded result.") <|
+    .ite (.eq (v# 0) (.word 0#64)) (v# 1)
+      (.call (ps := [.f32, .u64]) (params := ["x", "n"]) slowName .cold slowBody
+        (.tcons (v# 2) (.tcons (v# 4) .tnil)))))))
+    (.note (.rem "Special arguments.") <|
+      .call (ps := [.f32, .u64]) (params := ["x", "n"]) slowName .cold slowBody
+        (.tcons (v# 1) (.tcons (v# 0) .tnil)))
 
 /-- What `fastIR` computes around `slow`. -/
 def fastRun (slow : Binary32 → Binary32 → Binary32) (x y : Binary32) : Binary32 :=

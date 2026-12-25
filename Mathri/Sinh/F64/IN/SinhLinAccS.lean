@@ -33,14 +33,20 @@ def shAccSInW (w : ℕ) : ℕ := Mathri.Atan.arcOutZ (shAccSV w) false
 
 /-- The accurate path on `[2^-26, 1/16)`, from the word `xb` of `a`. -/
 def gShAccSIn (xb : ℕ) : Gen ℕ := do
-  let c ← gCst
-  let d ← gDec c xb
-  let A ← gA c d.2.1 d.2.2.2.1
-  let U ← gMulShr c A A 5 30 6
-  let H ← gShHor c U (shCRCs 0 8)
-  let W ← gMulShr c A U 5 30 6
-  let V ← gMulShr c W H 5 30 6
-  let S ← gAdd c A V
+  let c ⇐ gCst
+  let d ⇐ Gen.noted
+    "Accurate path for sinh a, 2^-26 <= a < 1/16, truncated: A = a in fixed point"
+    (gDec c xb)
+  let A ⇐ gA c d.2.1 d.2.2.2.1
+  let U ⇐ Gen.noted
+    "\nTaylor series: U = a^2, H = Horner's scheme on the coefficients in U"
+    (gMulShr c A A 5 30 6)
+  let H ⇐ gShHor c U (shCRCs 0 8)
+  let W ⇐ Gen.noted
+    "S = a + a^3*H(a^2)"
+    (gMulShr c A U 5 30 6)
+  let V ⇐ gMulShr c W H 5 30 6
+  let S ⇐ Gen.noted "\nAdd, then convert S to binary64, truncating" (gAdd c A V)
   gArcOutZ c (S.take 6) c.2.2
 
 /-- **The accurate path on `[2^-26, 1/16)` as a word program.** -/
@@ -115,7 +121,7 @@ private theorem gShAccSIn_spec (ρ₀ : Env Γ₀) {xb w : ℕ} (hw : w < 2 ^ 64
 
 /-- The accurate path on `[2^-26, 1/16)` on the input word `inp 0`. -/
 def gShAccSInX : Gen ℕ := do
-  let x ← Gen.emit (.inp 0)
+  let x ⇐ Gen.emit (.inp 0)
   gShAccSIn x
 
 /-- The accurate path on `[2^-26, 1/16)` as MathriIR, on the word on top of the context. -/
@@ -170,7 +176,8 @@ set_option compiler.extract_closed false in
 /-- The accurate path on `[2^-26, 1/16)` as the cold C function `sinh_accurate_small_in`, on the word on
 top of the context. -/
 def shAccSInCall (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
-  .call (ps := [.u64]) "sinh_accurate_small_in" .cold (shAccSInIR [.u64]) (.tcons (.var .zero) .tnil)
+  .call (ps := [.u64]) (params := ["a"]) "sinh_accurate_small_in" .cold (shAccSInIR [.u64])
+    (.tcons (.var .zero) .tnil)
 
 /-- **The accurate path on `[2^-26, 1/16)` in MathriIR**, on the word `w` of `a`. -/
 theorem shAccSInCall_eval (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} (ρ : Env Γ)

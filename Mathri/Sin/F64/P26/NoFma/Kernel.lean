@@ -277,11 +277,15 @@ theorem d5nKer_ok {T : D1Tab} (hok : T.ok = true) : D1KerOK (d5nKer T.ws) 26 (1 
 
 /-- The kernel as a program, in the context `[rl, rh, i, …]`. -/
 def d5nKerIR (ws : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
-  .let_ (.shl (v# 2) 2)
-  (.let_ (.ofBits64 (.table ws (v# 0)))
-  (.let_ (.ofBits64 (.table ws (.iadd (v# 1) (.word (2#32)))))
-  (.let_ (.add64 (v# 4) (v# 3))
-  (.let_ (.mul64 (v# 0) (v# 0))
+  .note (.rem "Kernel without FMA, leading table words only: sh, ch are sin and cos of i*pi/128 \
+      for the row i mod 256.") <|
+    .let_ "j" (.shl (v# 2) 2)
+  (.let_ "sh" (.ofBits64 (.table "" ws (v# 0)))
+  (.let_ "ch" (.ofBits64 (.table "" ws (.iadd (v# 1) (.word (2#32)))))
+  (.note (.rem "\nsh*cos q + ch*sin q with q = rh + rl, cos q ~ 1 - q^2/2 and sin q ~ q + \
+      S1*q^3.") <|
+    .let_ "q" (.add64 (v# 4) (v# 3))
+  (.let_ "z" (.mul64 (v# 0) (v# 0))
     (.add64 (.mul64 (v# 3) (.add64 (.mul64 (v# 0) (.f64 wNH)) (.f64 wONE)))
       (.mul64 (v# 2) (.add64 (.mul64 (.mul64 (v# 1) (v# 0)) (.f64 wS1)) (v# 1))))))))
 

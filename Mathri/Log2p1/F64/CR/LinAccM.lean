@@ -18,8 +18,8 @@ open Mathri.IR Mathri.IR.Lin Mathri.Log2 Mathri.F64 FloatLib.Floats
 
 /-- The main accurate path on the input words `inp 0` (`X`) and `inp 1` (`T`). -/
 def gAccMX (D : L64AccData) : Gen ℕ := do
-  let xb ← Gen.emit (.inp 0)
-  let tb ← Gen.emit (.inp 1)
+  let xb ⇐ Gen.emit (.inp 0)
+  let tb ⇐ Gen.emit (.inp 1)
   gAccM D xb tb
 
 /-- The main accurate path as MathriIR, on the two words on top of the context. -/

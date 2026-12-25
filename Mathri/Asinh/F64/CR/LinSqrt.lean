@@ -21,19 +21,22 @@ set_option exponentiation.threshold 2000
 
 /-- The body of `gAsSqrt`: `asSqrt D W` from `W` at the words `0 … 11`. -/
 def gAsSqrtBody (D : ArcAccData) : Gen (List ℕ) := do
-  let c ← gCst
+  let c ⇐ gCst
   let W := List.range' 0 12
-  let L ← gLogW c W
-  let c379 ← Gen.emit (.const (ow 379))
-  let t ← Gen.emit (.sub c379 L)
-  let k ← Gen.emit (.shr t 1)
-  let s ← Gen.emit (.shl k 1)
-  let P ← gPow2 c s 2
-  let WP ← mulLimbs c.1 W P
-  let wt ← gShr c WP 5 30 6
-  let y0 ← gSeed c D.SD wt 6
-  let y ← gRsqIter c wt 4 y0
-  let Sp ← gMulShr c wt y 5 30 6
+  let L ⇐ Gen.noted "S ~= sqrt(W) for 2^320 <= W < 2^380.\nScale by 4^k, k = floor((379 - log2 \
+      W)/2), and keep the top bits: wt"
+      (gLogW c W)
+  let c379 ⇐ Gen.emit (.const (ow 379))
+  let t ⇐ Gen.emit (.sub c379 L)
+  let k ⇐ Gen.emit (.shr t 1)
+  let s ⇐ Gen.emit (.shl k 1)
+  let P ⇐ gPow2 c s 2
+  let WP ⇐ mulLimbs c.1 W P
+  let wt ⇐ gShr c WP 5 30 6
+  let y0 ⇐ Gen.noted "\ny ~= 1/sqrt(wt) in fixed point: a table seed and 4 Newton steps"
+      (gSeed c D.SD wt 6)
+  let y ⇐ gRsqIter c wt 4 y0
+  let Sp ⇐ Gen.noted "\nsqrt(wt) = wt*y, shifted back by k" (gMulShr c wt y 5 30 6)
   shrWin c.1 k (Sp ++ [c.2.2])
 
 private theorem gAsSqrtBody_spec {D : ArcAccData} (hD : ArcLinOK D = true) {Wv : ℕ} (hW1 : 2 ^ 320 ≤ Wv)
@@ -99,6 +102,7 @@ private theorem gAsSqrtBody_spec {D : ArcAccData} (hD : ArcLinOK D = true) {Wv :
 /-- `S` as a call of the C function `asinh_sqrt`. -/
 def gAsSqrt (D : ArcAccData) (W : List ℕ) : Gen (List ℕ) :=
   Gen.call "asinh_sqrt" .dontCare (12 + 0) (gAsSqrtBody D) (W ++ [])
+    (params := ["w0", "w1", "w2", "w3", "w4", "w5", "w6", "w7", "w8", "w9", "w10", "w11"])
 
 theorem gAsSqrt_spec (ρ₀ : Env Γ₀) {D : ArcAccData} (hD : ArcLinOK D = true) {W : List ℕ} {Wv : ℕ}
     (hW1 : 2 ^ 320 ≤ Wv) (hW2 : Wv < 2 ^ 380) :

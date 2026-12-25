@@ -64,16 +64,21 @@ variable {Γ : List Ty}
 
 /-- A word of the table. -/
 def rwIR (T : List (BitVec 64)) (r : Exp Γ .u32) (n : ℕ) : Exp Γ .f64 :=
-  .ofBits64 (.table T (.iadd r (.word (BitVec.ofNat 32 n))))
+  .ofBits64 (.table "" T (.iadd r (.word (BitVec.ofNat 32 n))))
 
 /-- The kernel, on `[zs, z, r', r, …]`. -/
 def rowKerIR (T : List (BitVec 64)) :
     Exp (.f64 :: .f64 :: .u32 :: .u32 :: Γ) (.tup [.f64, .f64]) :=
-  .let_ (rwIR T (v# 3) 0) <| .let_ (rwIR T (v# 4) 1) <| .let_ (rwIR T (v# 5) 2) <|
-  .let_ (rwIR T (v# 6) 3) <| .let_ (rwIR T (v# 7) 4) <| .let_ (rwIR T (v# 8) 5) <|
-  .let_ (rwIR T (v# 9) 6) <| .let_ (rwIR T (v# 10) 7) <| .let_ (rwIR T (v# 11) 8) <|
-  .let_ (rwIR T (v# 12) 9) <| .let_ (rwIR T (v# 12) 10) <| .let_ (rwIR T (v# 13) 11) <|
-  .let_ (v# 13) <| .let_ (v# 13) <|
+  .let_ "c1h" (.note (.rem
+      "Coefficients of the row of the cell: the polynomial's, and h0 + h1 of erf at its center")
+    (rwIR T (v# 3) 0)) <|
+  .let_ "c1l" (rwIR T (v# 4) 1) <|
+  .let_ "k0" (rwIR T (v# 5) 2) <|
+  .let_ "k1" (rwIR T (v# 6) 3) <| .let_ "k2" (rwIR T (v# 7) 4) <| .let_ "k3" (rwIR T (v# 8) 5) <|
+  .let_ "k4" (rwIR T (v# 9) 6) <| .let_ "k5" (rwIR T (v# 10) 7) <| .let_ "k6" (rwIR T (v# 11) 8) <|
+  .let_ "k7" (rwIR T (v# 12) 9) <| .let_ "h0" (rwIR T (v# 12) 10) <|
+  .let_ "h1" (rwIR T (v# 13) 11) <|
+  .let_ "" (v# 13) <| .let_ "" (v# 13) <|
   SL.compile (Γ := .f64 :: .f64 :: .u32 :: .u32 :: Γ) rowOps 14
     (.tcons (SL.varIR (SL.after rowOps 14) 5) (.tcons (SL.varIR (SL.after rowOps 14) 0) .tnil))
 
@@ -86,21 +91,30 @@ end
 
 /-- `erf` to nearest. -/
 def erfRowIR (T : List (BitVec 64)) (g : Fn1D) (cold : String) : Exp [.f64] .f64 :=
-  .let_ (.bits64 (v# 0)) <|
-  .let_ (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
+  .let_ "ux" (.note (.rem "erf(x) to nearest. ux: the word of x; ax: the word of \
+      |x|.")
+      (.bits64 (v# 0))) <|
+  .let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
   -- [ax, ux, x]
   .ite (.expect (.ult (.isub (v# 0) (.word (BitVec.ofNat 64 erLo))) (.word (BitVec.ofNat 64 erN))) true)
-    (.let_ (.ofBits64 (v# 0)) <|
-     .let_ (.add64 (v# 0) (.f64 rwM)) <|
-     .let_ (.shl (.trunc (.bits64 (v# 0))) 4) <|
-     .let_ (v# 0) <|
+    (.let_ "a" (.note (.rem
+        "\nFor 2^-30 <= |x| < 95.5/16: j/16 is the multiple of 1/16 nearest to a = |x|, read \
+            from the low bits of s = a + 1.5*2^48; r = 16*j is the offset of its row in the \
+            table")
+        (.ofBits64 (v# 0))) <|
+     .let_ "s" (.add64 (v# 0) (.f64 rwM)) <|
+     .let_ "r" (.shl (.trunc (.bits64 (v# 0))) 4) <|
+     .let_ "" (v# 0) <|
      -- [r', r, s, a, ax, ux, x]
-     .let_ (.sub64 (v# 3) (.sub64 (v# 2) (.f64 rwM))) <|
-     .let_ (v# 0) <|
-     .unpack (rowKerIR T) <|
+     .let_ "z" (.note (.rem "z = a - j/16, exact") (.sub64 (v# 3) (.sub64 (v# 2) (.f64 rwM)))) <|
+     .let_ "" (v# 0) <|
+     .unpack (names := ["s", "l"]) (rowKerIR T) <|
      -- [l, s, zs, z, r', r, …], then [c, y, l, s, zs, z, r', r, s, a, ax, ux, x]
-     .let_ (.add64 (v# 1) (v# 0)) <|
-     .let_ (rwIR T (v# 5) 12) <|
+     .let_ "y" (.note (.rem
+         "\nRounding test: y = s + l is the result when fma(l - (y - s), c, y) = y; a rare \
+             rejected x, like every other x, takes the program of every mode")
+         (.add64 (v# 1) (v# 0))) <|
+     .let_ "c" (rwIR T (v# 5) 12) <|
      .ite rowAccIR (a64SgnIR (v# 1) (v# 11)) (g.cold cold (v# 12)))
     (g.cold cold (v# 2))
 
@@ -130,12 +144,13 @@ theorem ite_eval {Γ : List Ty} {t : Ty} {c : Exp Γ .bool} {a b : Exp Γ t} {ρ
   rw [hc, ha, hb]
   by_cases h : P <;> simp [h]
 
-theorem unpack_eval {Γ : List Ty} {ts : List Ty} {t : Ty} (c : Exp Γ (.tup ts))
+theorem unpack_eval {nms : List String} {Γ : List Ty} {ts : List Ty} {t : Ty} (c : Exp Γ (.tup ts))
     (b : Exp (ts.reverseAux Γ) t) (ρ : Env Γ) :
-    (Exp.unpack c b).evalP rwPool ρ = b.evalP rwPool (Env.pushT (c.evalP rwPool ρ) ρ) := rfl
+    (Exp.unpack c b nms).evalP rwPool ρ = b.evalP rwPool (Env.pushT (c.evalP rwPool ρ) ρ) := rfl
 
-theorem let_eval {Γ : List Ty} {s t : Ty} (e : Exp Γ s) (b : Exp (s :: Γ) t) (ρ : Env Γ) :
-    (Exp.let_ e b).evalP rwPool ρ = b.evalP rwPool (.cons (e.evalP rwPool ρ) ρ) := rfl
+theorem let_eval {nm : String} {Γ : List Ty} {s t : Ty} (e : Exp Γ s) (b : Exp (s :: Γ) t)
+    (ρ : Env Γ) :
+    (Exp.let_ nm e b).evalP rwPool ρ = b.evalP rwPool (.cons (e.evalP rwPool ρ) ρ) := rfl
 
 /-- **The program is the model.** -/
 theorem erfRowIR_eval (T : List (BitVec 64)) (g : Fn1D) (cold : String) (x : Binary64) :

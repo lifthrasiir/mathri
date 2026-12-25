@@ -29,11 +29,15 @@ def erfSgnFM (m : Mode) (W : ErfWords) (ux : BitVec 32) : Binary64 :=
 
 /-- The kernel with FMAs, in the context `[ax, …]`. -/
 def erfKerFIR {Γ : List Ty} (W : ErfWords) : Exp (.u32 :: Γ) .f64 :=
-  .let_ (.ext (.ofBits (v# 0))) <|
+  .note (.rem "za = |x|, exact in double. Below 7/16: erf x = za*Q(za^2)") <|
+  .let_ "za" (.ext (.ofBits (v# 0))) <|
   .ite (.ult (v# 1) (.word (BitVec.ofNat 32 wSmall)))
-    (.let_ (.mul64 (v# 0) (v# 0)) (.mul64 (v# 1) (hornerFIR (v# 0) W.Q)))
-    (.let_ (.let_ (v# 1) erfIdxIR) <|
-      .let_ (.sub64 (v# 1) (.ofBits64 (.table W.C (v# 0)))) <|
+    (.let_ "w" (.mul64 (v# 0) (v# 0)) (.mul64 (v# 1) (hornerFIR (v# 0) W.Q)))
+    (.note (.rem "\nElse the cell i = floor(16*|x|) - 7, taken from the bits of ax") <|
+     .let_ "i" (.let_ "" (v# 1) erfIdxIR) <|
+      .note (.rem
+          "h = za - center of the cell i (exact), then the cell's polynomial of degree 7") <|
+      .let_ "h" (.sub64 (v# 1) (.ofBits64 (.table "" W.C (v# 0)))) <|
       hornerTFIR (v# 0) (v# 1) W.T)
 
 theorem erfKerFIR_evalM (m : Mode) (W : ErfWords) {Γ : List Ty} (ax : BitVec 32) (ρ : Env Γ) :
@@ -45,7 +49,8 @@ theorem erfKerFIR_evalM (m : Mode) (W : ErfWords) {Γ : List Ty} (ax : BitVec 32
 
 /-- The kernel with FMAs and the sign of `x`, in the context `[ux, …]`. -/
 def erfSgnFIR {Γ : List Ty} (W : ErfWords) : Exp (.u32 :: Γ) .f64 :=
-  .let_ (.let_ (.and (v# 0) (.word 0x7fffffff#32)) (erfKerFIR W)) <|
+  .note (.rem "\nThe kernel on |x|, then the sign of x") <|
+  .let_ "y" (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32)) (erfKerFIR W)) <|
   .ite (.ult (v# 1) (.word 0x80000000#32)) (v# 0) (.neg64 (v# 0))
 
 theorem erfSgnFIR_evalM (m : Mode) (W : ErfWords) {Γ : List Ty} (ux : BitVec 32) (ρ : Env Γ) :
@@ -61,9 +66,14 @@ def erfCRFF (m : Mode) (W : ErfWords) (X : List (Nat × Nat)) (x : Binary32) : B
 
 /-- The MathriIR of `mathri_erff_cr` with FMA. -/
 def erfCRFIR (W : ErfWords) (X : List (Nat × Nat)) (H : ExHash) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
+  .note (.rem "Correctly rounded erf(x)") <|
+  .let_ "ux" (.bits (v# 0))
   (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
-    (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 wBig)))
+    (.note (.rem
+        "\nBelow 0x1.f64p1: the kernel rounded, except for the inputs listed as hard to \
+            round.\nAbove: erf x is within 2^-25 of +-1, so +-(1 - 2^-40) rounds as erf x \
+            does.") <|
+     .ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 wBig)))
       (cpExcIR H X (.rnd (erfSgnFIR W)))
       (.rnd (.opq64 (.ite (.ult (v# 0) (.word 0x80000000#32)) (.f64 wOneM) (.f64 wMOneM)))))
     (.ite (.eq (v# 0) (.word 0x7f800000#32))

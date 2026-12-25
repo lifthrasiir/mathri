@@ -40,39 +40,47 @@ def l64pMainF (W : L64Words) (x : Binary64) : Binary64 :=
 /-- The kernel on `x` on top of `a`: the tuple `(h, l)`. -/
 def l64pKerIR (W : L64Words) {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
   -- ix: [x, a]
-  .let_ (.bits64 (v# 0))
+  .note (.rem "Reduction: x' = 2^(kk - a) * z with z in about [0.7, 1.4).") <|
+  .note (.rem "The bits j of u above bit 45 select R = R[j], near 1/z, from the tables.") <|
+  .let_ "ix" (.bits64 (v# 0))
   -- u: [ix, x, a]
-  (.let_ (.iadd (v# 0) (.word wAdd))
+  (.let_ "u" (.iadd (v# 0) (.word wAdd))
   -- kk: [u, ix, x, a]
-  (.let_ (.shr (v# 0) 52)
+  (.let_ "kk" (.shr (v# 0) 52)
   -- iw: [kk, u, ix, x, a]
-  (.let_ (.shr (v# 1) 45)
+  (.let_ "iw" (.shr (v# 1) 45)
   -- z: [iw, kk, u, ix, x, a]
-  (.let_ (.ofBits64 (.iadd (.isub (v# 3) (.shl (v# 1) 52)) (.word 0x4000000000000000#64)))
+  (.let_ "z" (.ofBits64 (.iadd (.isub (v# 3) (.shl (v# 1) 52)) (.word 0x4000000000000000#64)))
   -- r: [z, iw, kk, u, ix, x, a]
-  (.let_ (l64TabIR W.R (v# 1))
+  (.let_ "r" (l64TabIR W.R (v# 1))
   -- zr: [r, z, iw, kk, u, ix, x, a]
-  (.let_ (.mul64 (v# 1) (v# 0))
+  (.note (.rem "\nw = z*R - 1 = wh + zl exactly (zl is the rounding error of z*R).") <|
+   .let_ "zr" (.mul64 (v# 1) (v# 0))
   -- zl: [zr, r, z, iw, kk, u, ix, x, a]
-  (.let_ (.fma64 (v# 2) (v# 1) (.neg64 (v# 0)))
+  (.let_ "zl" (.fma64 (v# 2) (v# 1) (.neg64 (v# 0)))
   -- wh: [zl, zr, r, z, iw, kk, u, ix, x, a]
-  (.let_ (.sub64 (v# 1) (.f64 wOne64))
+  (.let_ "wh" (.sub64 (v# 1) (.f64 wOne64))
   -- s0: [wh, zl, zr, r, z, iw, kk, u, ix, x, a]
-  (.let_ (.add64 (.sub64 (.cvt64 (v# 6)) (v# 10)) (l64TabIR W.Lh (v# 5)))
+  (.note (.rem "s0 = (kk - a) + Lh[j], the exponent minus log2(R), high part.") <|
+   .let_ "s0" (.add64 (.sub64 (.cvt64 (v# 6)) (v# 10)) (l64TabIR W.Lh (v# 5)))
   -- th: [s0, wh, zl, zr, r, z, iw, kk, u, ix, x, a]
-  (.let_ (.mul64 (v# 1) (.f64 W.wC1h))
+  (.note (.rem "\nlog2(1 + w): th + t1 = wh * C1h exactly.") <|
+   .let_ "th" (.mul64 (v# 1) (.f64 W.wC1h))
   -- t1: [th, s0, wh, zl, zr, r, z, iw, kk, u, ix, x, a]
-  (.let_ (.fma64 (v# 2) (.f64 W.wC1h) (.neg64 (v# 0)))
+  (.let_ "t1" (.fma64 (v# 2) (.f64 W.wC1h) (.neg64 (v# 0)))
   -- w2: [t1, th, s0, wh, zl, zr, r, z, iw, kk, u, ix, x, a]
-  (.let_ (.mul64 (v# 3) (v# 3))
+  (.note (.rem "q: the higher terms of the polynomial, by Estrin's scheme.") <|
+   .let_ "w2" (.mul64 (v# 3) (v# 3))
   -- q: [w2, t1, th, s0, wh, zl, zr, r, z, iw, kk, u, ix, x, a]
-  (.let_ (.fma64 (v# 0) (.fma64 (v# 0) (.fma64 (v# 4) (.f64 W.wC7) (.f64 W.wC6)) (.fma64 (v# 4) (.f64 W.wC5) (.f64 W.wC4))) (.fma64 (v# 4) (.f64 W.wC3) (.f64 W.wC2h)))
+  (.let_ "q" (.fma64 (v# 0) (.fma64 (v# 0) (.fma64 (v# 4) (.f64 W.wC7) (.f64 W.wC6)) (.fma64 (v# 4) (.f64 W.wC5) (.f64 W.wC4))) (.fma64 (v# 4) (.f64 W.wC3) (.f64 W.wC2h)))
   -- lo: [q, w2, t1, th, s0, wh, zl, zr, r, z, iw, kk, u, ix, x, a]
-  (.let_ (.add64 (.fma64 (v# 5) (.f64 W.wC1l) (.mul64 (v# 6) (.f64 W.wC1h))) (.mul64 (.mul64 (v# 5) (.add64 (v# 5) (.add64 (v# 6) (v# 6)))) (v# 0)))
+  (.note (.rem "lo: everything of log2(1 + w) below th and t1.") <|
+   .let_ "lo" (.add64 (.fma64 (v# 5) (.f64 W.wC1l) (.mul64 (v# 6) (.f64 W.wC1h))) (.mul64 (.mul64 (v# 5) (.add64 (v# 5) (.add64 (v# 6) (v# 6)))) (v# 0)))
   -- h: [lo, q, w2, t1, th, s0, wh, zl, zr, r, z, iw, kk, u, ix, x, a]
-  (.let_ (.add64 (v# 5) (v# 4))
+  (.note (.rem "\nh + e = s0 + th; the result is h + l, l collecting the small terms.") <|
+   .let_ "h" (.add64 (v# 5) (v# 4))
   -- e: [h, lo, q, w2, t1, th, s0, wh, zl, zr, r, z, iw, kk, u, ix, x, a]
-  (.let_ (.add64 (.sub64 (v# 6) (v# 0)) (v# 5))
+  (.let_ "e" (.add64 (.sub64 (v# 6) (v# 0)) (v# 5))
   -- [e, h, lo, q, w2, t1, th, s0, wh, zl, zr, r, z, iw, kk, u, ix, x, a]
   (.tcons (v# 1) (.tcons (.add64 (.add64 (.add64 (v# 0) (v# 5)) (v# 2)) (l64TabIR W.Ll (v# 13))) .tnil))))))))))))))))))
 
@@ -84,13 +92,15 @@ theorem l64pKerIR_eval (W : L64Words) (pool : Nat → Binary32) {Γ : List Ty} (
 
 /-- The main path. -/
 def l64pMainIR (W : L64Words) : Exp [.u64, .f64] .f64 :=
-  .let_ (.ite (.ult (v# 0) (.word wMinN)) (.f64 w1076) (.f64 w1024))
-  (.let_ (.ite (.ult (v# 1) (.word wMinN)) (.mul64 (v# 2)
+  .note (.rem "A subnormal x is scaled by 2^52; its exponent offset a is 1076, not 1024.") <|
+  .let_ "a" (.ite (.ult (v# 0) (.word wMinN)) (.f64 w1076) (.f64 w1024))
+  (.let_ "xp" (.ite (.ult (v# 1) (.word wMinN)) (.mul64 (v# 2)
       (.f64 w2p52)) (v# 2))
   -- [x', a, ux, x]
-  (.unpack (l64pKerIR W)
+  (.unpack (names := ["h", "l"]) (l64pKerIR W)
   -- [l, h, x', a, ux, x]
-  (.add64 (v# 1) (v# 0))))
+  (.note (.rem "Faithfully rounded log2(x).") <|
+   .add64 (v# 1) (v# 0))))
 
 private theorem l64pMainIR_eval (W : L64Words) (pool : Nat → Binary32) (x : Binary64) :
     (l64pMainIR W).evalP pool (.cons (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) (.cons x .nil)) =

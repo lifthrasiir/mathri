@@ -20,12 +20,14 @@ set_option exponentiation.threshold 2000
 
 /-- `newt` on the limbs of `M` (2) and `ρ` (8). -/
 def gNewt (c : ℕ × ℕ × ℕ) (M ρ : List ℕ) : Gen (List ℕ) := do
-  let P ← mulLimbs c.1 M ρ
-  let T ← constLimbs (2 ^ 244) 10
-  let e ← subLimbs c.1 c.2.1 T P
-  let se ← gAbs c (e.take 8)
-  let d ← gMulShr c (ρ.drop 3) se.2 4 20 8
-  let ds ← gCneg c se.1 d
+  let P ⇐ Gen.noted "Newton step for rho ~ 2^244/M: rho + rho*(2^244 - M*rho)/2^244" <|
+    mulLimbs c.1 M ρ
+  let T ⇐ constLimbs (2 ^ 244) 10
+  let e ⇐ subLimbs c.1 c.2.1 T P
+  let se ⇐ gAbs c (e.take 8)
+  let d ⇐ Gen.noted "correction d = (rho >> 96)*|e| >> 148, with the sign of e" <|
+    gMulShr c (ρ.drop 3) se.2 4 20 8
+  let ds ⇐ gCneg c se.1 d
   gSAdd c ρ ds
 
 private theorem newt_arith {M ρ : ℕ} (hM0 : 2 ^ 52 ≤ M) (hM : M < 2 ^ 53) (hρ : ρ < 2 ^ 200)

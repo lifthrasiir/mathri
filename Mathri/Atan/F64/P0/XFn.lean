@@ -71,23 +71,31 @@ def a64XDenIR (fm : Bool) (a t : Exp Γ .f64) : Exp Γ .f64 :=
 /-- The table branch, on `[a, …]`. -/
 def a64KerXBIR (fm : Bool) (W : A64Words) : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
   -- [tw, a, …]
-  .let_ (.and (.iadd (.bits64 (v# 0)) (.word 0x200000000000#64)) (.word 0xffffc00000000000#64))
+  .note (.rem "Table branch: arctan a = arctan t + arctan h with h = (a - t)/(1 + a*t). t = a") <|
+  .note (.rem "rounded to 7 significant bits, by adding half a unit and masking its word.") <|
+  .let_ "tw" (.and (.iadd (.bits64 (v# 0)) (.word 0x200000000000#64)) (.word 0xffffc00000000000#64))
   -- [t, tw, a, …]
-  (.let_ (.ofBits64 (v# 0))
+  (.let_ "t" (.ofBits64 (v# 0))
   -- [j, t, tw, a, …]
-  (.let_ (.trunc (.shr (.isub (v# 1) (.word 0x3f70000000000000#64)) 46))
+  (.note (.rem "j: index of t in the table, counted from 2^-8; |h| <= 2^-8.") <|
+  .let_ "j" (.trunc (.shr (.isub (v# 1) (.word 0x3f70000000000000#64)) 46))
   -- [h, j, t, tw, a, …]
-  (.let_ (.div64 (.sub64 (v# 3) (v# 1)) (a64XDenIR fm (v# 3) (v# 1)))
+  (.let_ "h" (.div64 (.sub64 (v# 3) (v# 1)) (a64XDenIR fm (v# 3) (v# 1)))
   -- [S, h, j, t, tw, a, …]
-  (.let_ (.mul64 (v# 0) (v# 0))
-  (.tcons (.ofBits64 (.table F64.XData.Th (v# 2)))
-    (.tcons (.add64 (.ofBits64 (.table F64.XData.Tl (v# 2))) (.add64 (v# 1) (.mul64 (v# 1)
+  (.note (.rem "Result pair (hi, lo): arctan t from the table, plus h + h*(S*(C3 + S*(C5 +") <|
+   .note (.rem "S*C7))) with S = h^2.") <|
+  .let_ "S" (.mul64 (v# 0) (v# 0))
+  (.tcons (.ofBits64 (.table "" F64.XData.Th (v# 2)))
+    (.tcons (.add64 (.ofBits64 (.table "" F64.XData.Tl (v# 2))) (.add64 (v# 1) (.mul64 (v# 1)
       (.mul64 (v# 0) (.add64 (.f64 W.wC3) (.mul64 (v# 0)
         (.add64 (.f64 W.wC5) (.mul64 (v# 0) (.f64 W.wC7))))))))) .tnil))))))
 
 /-- `arctan a`, on `[a, …]`. -/
 def a64AtanXIR (fm : Bool) (W : A64Words) : Exp (.f64 :: Γ) .f64 :=
-  .ite (.ult (.bits64 (v# 0)) (.word 0x3fb0200000000000#64))
+  .ite (.note (.rem "arctan a for a >= 2^-27. Below 2^-4*(1 + 2^-7) use the Taylor branch of") <|
+        .note (.rem "the core; below 255 the table and one division; above that pi/2 -") <|
+        .note (.rem "arctan(1/a).")
+      (.ult (.bits64 (v# 0)) (.word 0x3fb0200000000000#64)))
     (a64SumIR (a64KerIR W (v# 0) (.f64 wZero64)))
     (.ite (.ult (.bits64 (v# 0)) (.word 0x406fe00000000000#64))
       (a64SumIR (a64KerXBIR fm W))
@@ -136,7 +144,7 @@ private theorem a64AtanXIR_eval (W : A64Words) (a : Binary64) (ρ : Env Γ) :
 private theorem atan64XIR_evalP (W : A64Words) (x : Binary64) :
     (atan64XIR fm W).evalP pool (.cons x .nil) = atan64XF fm W x := by
   unfold atan64XIR atan64IRk atan64XF
-  rw [a64let_eval, a64let_eval]
+  rw [a64note_eval, a64let_eval, a64let_eval]
   by_cases h1 : (absW x).toNat < 0x7ff0000000000001
   · iteT h1; rw [ite_eq_left h1]
     by_cases h2 : (absW x).toNat < 0x4350000000000000

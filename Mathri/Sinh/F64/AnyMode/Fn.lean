@@ -83,49 +83,56 @@ noncomputable def chaF (E : E64eWords) (m : Mode) (x : Binary64) : Binary64 :=
 /-- `fixDD(h, l)` on `l` and `h` on top of the context. -/
 def fixIR {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) .f64 :=
   -- y: [y, l, h, …]
-  .let_ (.add64 (v# 1) (v# 0))
+  .note (.rem "y + 2e, with y = h + l and e its rounding error: a faithful double in every \
+      rounding mode.") <|
+    .let_ "y" (.add64 (v# 1) (v# 0))
   -- e: [e, y, l, h, …]
-  (.let_ (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
+  (.let_ "e" (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
     (.add64 (v# 1) (.add64 (v# 0) (v# 0))))
 
 /-- `exp_cr`'s kernel on the top of the context, then `body` on `[sb, fl, th, …]`. -/
 def withKer (E : E64eWords) {Γ : List Ty} {t : Ty} (body : Exp (.u64 :: .f64 :: .f64 :: .f64 :: Γ) t) :
     Exp (.f64 :: Γ) t :=
-  .unpack (acKerIR E) body
+  .unpack (names := ["th", "fl", "sb"]) (acKerIR E) body
 
 /-- The program on `x` (variable 0). -/
 def chaIR (E : E64eWords) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- ax: [ax, x]
-  .let_ (.and (.bits64 (v# 0)) (.word wAbsMask))
+  .note (.rem "cosh x on a = |x|, every operation in the caller's rounding mode.") <|
+    .let_ "ax" (.and (.bits64 (v# 0)) (.word wAbsMask))
   (.ite (.ult (v# 0) (.word wT26))
-    (.fma64 (v# 1) (v# 1) (.f64 wOneC))
+    (.note (.rem "a < 2^-26: 1 + x*x.") (.fma64 (v# 1) (v# 1) (.f64 wOneC)))
   -- a: [a, ax, x]
-  (.let_ (.ofBits64 (v# 0))
+  (.let_ "a" (.ofBits64 (v# 0))
   (.ite (.ult (v# 1) (.word wT11))
     -- a2: [a2, a, …]
-    (.let_ (.mul64 (v# 0) (v# 0))
-      (.let_ (.f64 wOneC) (.let_ (.mul64 (v# 1) (.fma64 (v# 1) (.f64 wC24) (.f64 wHalfC)))
+    (.note (.rem "a < 2^-11: cosh a = 1 + a^2*(1/2 + a^2/24).") <| .let_ "a2" (.mul64 (v# 0) (v# 0))
+      (.let_ "h" (.f64 wOneC) (.let_ "l" (.mul64 (v# 1) (.fma64 (v# 1) (.f64 wC24) (.f64 wHalfC)))
         fixIR)))
   -- [sb, fl, th, a, ax, x]
-  (withKer E
+  (.note (.rem "\nElse th + fl, scaled by 2^ie (in sb), approximates e^a: the kernel of exp.") <|
+      withKer E
   (.ite (.lt64 (.f64 wT22) (v# 3))
-    (.mul64 (scaleIR (.let_ (v# 2) (.let_ (v# 2) fixIR)) (v# 0)) (.f64 wHalfC))
+    (.note (.rem "a > 22: e^-a is negligible, cosh a = e^a/2.") <|
+     .mul64 (scaleIR (.let_ "" (v# 2) (.let_ "" (v# 2) fixIR)) (v# 0)) (.f64 wHalfC))
   -- na: [na, sb, fl, th, a, …]
-  (.let_ (.neg64 (v# 3))
+  (.note (.rem "\nElse the kernel again, on -a, for e^-a.") <|
+      .let_ "na" (.neg64 (v# 3))
   -- [sb2, fl2, th2, na, sb, fl, th, a, …]
   (withKer E
   -- D: [D, sb2, fl2, th2, na, sb, fl, th, …]
-  (.let_ (.ofBits64 (.iadd (.word 0x3ff0000000000000#64)
+  (.note (.rem "\nN = e^-a on the scale 2^ie of e^a, exact; then add it to e^a.") <|
+    .let_ "D" (.ofBits64 (.iadd (.word 0x3ff0000000000000#64)
       (.isub (.shl (.shr (v# 0) 12) 52) (.shl (.shr (v# 4) 12) 52))))
   -- N: [N, D, sb2, fl2, th2, na, sb, fl, th, …]
-  (.let_ (.mul64 (v# 3) (v# 0))
+  (.let_ "N" (.mul64 (v# 3) (v# 0))
   -- h: [h, N, D, sb2, fl2, th2, na, sb, fl, th, …]
-  (.let_ (.add64 (v# 8) (v# 0))
+  (.let_ "h" (.add64 (v# 8) (v# 0))
   -- e: [e, h, N, D, sb2, fl2, th2, na, sb, fl, th, …]
-  (.let_ (.add64 (.sub64 (v# 9) (v# 0)) (v# 1))
+  (.let_ "e" (.add64 (.sub64 (v# 9) (v# 0)) (v# 1))
   -- l: [l, e, h, N, D, sb2, fl2, th2, na, sb, fl, th, …]
-  (.let_ (.add64 (.fma64 (v# 5) (v# 3) (v# 9)) (v# 0))
-    (.mul64 (scaleIR (.let_ (v# 2) (.let_ (v# 1) fixIR)) (v# 9)) (.f64 wHalfC))))))))))))))
+  (.let_ "l" (.add64 (.fma64 (v# 5) (v# 3) (v# 9)) (v# 0))
+    (.mul64 (scaleIR (.let_ "" (v# 2) (.let_ "" (v# 1) fixIR)) (v# 9)) (.f64 wHalfC))))))))))))))
 
 /-- The program, named `name`. -/
 def chaFn (E : E64eWords) (name : String) : Fn1D := ⟨name, chaIR E⟩

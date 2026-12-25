@@ -31,30 +31,39 @@ def asDomIR : Exp [.f64] .bool :=
 def fsSqrtIR {Γ : List Ty} {t : Ty} (body : Exp (.f64 :: .f64 :: .f64 :: .f64 :: Γ) t) :
     Exp (.f64 :: .f64 :: Γ) t :=
   -- r: [sl, sh, …]
-  .let_ (.sqrt64 (v# 1))
+  .note (.rem "r + rl ~= sqrt(sh + sl): r = sqrt(sh), rl = (sh - r^2 + sl)/(2r), a Newton step") <|
+  .let_ "r" (.sqrt64 (v# 1))
   -- rl: [r, sl, sh, …]
-  (.let_ (.mul64 (.add64 (.fma64 (.neg64 (v# 0)) (v# 0) (v# 2)) (v# 1)) (.div64 (.f64 wHalfFs) (v# 0)))
+  (.let_ "rl" (.mul64 (.add64 (.fma64 (.neg64 (v# 0)) (v# 0) (v# 2)) (v# 1)) (.div64 (.f64 wHalfFs) (v# 0)))
     body)
 
 /-- `(T, X)`, on `[a, …]`, `a = |x|`. -/
 def asXIR {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
+  .note (.rem "(T, X) with X + T ~= a + sqrt(1 + a^2), so that asinh(a) = log(X + T), for a = \
+      |x|") <|
   .ite (.expect (.lt64 (v# 0) (.f64 wP25)) true)
     -- p: [a, …]
-    (.let_ (.mul64 (v# 0) (v# 0))
+    (.note (.rem "a < 2^25: sh + sl ~= 1 + a^2, sl from the rounding errors of the sum and of \
+        a*a") <|
+    .let_ "p" (.mul64 (v# 0) (v# 0))
     -- sh: [p, a, …]
-    (.let_ (.add64 (.f64 wOne64) (v# 0))
+    (.let_ "sh" (.add64 (.f64 wOne64) (v# 0))
     -- sl: [sh, p, a, …]
-    (.let_ (.add64 (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wOne64))) (.fma64 (v# 2) (v# 2) (.neg64 (v# 1))))
+    (.let_ "sl" (.add64 (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wOne64))) (.fma64 (v# 2) (v# 2) (.neg64 (v# 1))))
     (fsSqrtIR
       -- X: [rl, r, sl, sh, p, a, …]
-      (.let_ (.add64 (v# 1) (v# 5))
+      (.note (.rem "X + T ~= a + (r + rl): X = r + a, T its rounding error plus rl") <|
+      .let_ "X" (.add64 (v# 1) (v# 5))
       -- [X, rl, r, sl, sh, p, a, …]
       (.tcons (.add64 (.sub64 (v# 6) (.sub64 (v# 0) (v# 2))) (v# 1)) (.tcons (v# 0) .tnil)))))))
-    (.tcons (.div64 (.f64 wHalfFs) (v# 0)) (.tcons (.add64 (v# 0) (v# 0)) .tnil))
+    (.note (.rem "a >= 2^25: X = 2a and T = 0.5/a, as a + sqrt(1 + a^2) = 2a + 1/(2a) + ...") <|
+    .tcons (.div64 (.f64 wHalfFs) (v# 0)) (.tcons (.add64 (v# 0) (v# 0)) .tnil))
 
 /-- `(T, X)`, on `x`. -/
 def asArgIR : Exp [.f64] (.tup [.f64, .f64]) :=
-  .let_ (.ofBits64 (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))) asXIR
+  .note (.rem "Fast path of asinh for 2^-26 <= |x| < 2^1000: log of a double-double, a \
+      rounding\ntest, and the slow path where the test fails") <|
+  .let_ "a" (.ofBits64 (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))) asXIR
 
 /-- `h + l` with the sign of `x`. -/
 def asFinIR : Exp FsCtx .f64 :=

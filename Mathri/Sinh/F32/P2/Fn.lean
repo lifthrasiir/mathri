@@ -53,29 +53,34 @@ def shFullF (σ : Bool) (slow : Binary32 → Binary32) (x : Binary32) : Binary32
 /-- The kernel path, on `x` on top of the context. -/
 def shKerIR (σ : Bool) {Γ : List Ty} : Exp (.f32 :: Γ) .f32 :=
   -- a: [x]
-  .let_ (.abs (v# 0))
+  .note (.rem "a = |x| = n*log 2 + r with n the nearest integer (t = n + shifter).") <|
+    .let_ "a" (.abs (v# 0))
   -- t: [a, x]
-  (.let_ (.fma (v# 0) (.f32 0x3fb8aa3b) (.f32 0x4b400000))
+  (.let_ "t" (.fma (v# 0) (.f32 0x3fb8aa3b) (.f32 0x4b400000))
   -- n: [t, a, x]
-  (.let_ (.sub (v# 0) (.f32 0x4b400000))
+  (.let_ "n" (.sub (v# 0) (.f32 0x4b400000))
   -- r: [n, t, a, x]
-  (.let_ (.fma (v# 0) (.f32 0x3102e308) (.fma (v# 0) (.f32 0xbf317218) (v# 2)))
+  (.let_ "r" (.fma (v# 0) (.f32 0x3102e308) (.fma (v# 0) (.f32 0xbf317218) (v# 2)))
   -- hi: [r, n, t, a, x]
-  (.let_ (.ofBits (if σ then .iadd (.shl (.iadd (.bits (v# 2)) (.word wKh)) 23)
+  (.note (.rem "\nhi = 2^(n-1) with the sign of x, m = 2^-n, from the bits of t.") <|
+    .let_ "hi" (.ofBits (if σ then .iadd (.shl (.iadd (.bits (v# 2)) (.word wKh)) 23)
       (.and (.bits (v# 4)) (.word 0x80000000#32))
     else .shl (.iadd (.bits (v# 2)) (.word wKh)) 23))
   -- m: [hi, r, n, t, a, x]
-  (.let_ (.ofBits (.shl (.isub (.word wKm) (.bits (v# 3))) 23))
+  (.let_ "m" (.ofBits (.shl (.isub (.word wKm) (.bits (v# 3))) 23))
   -- w: [m, hi, r, n, t, a, x]
-  (.let_ (if σ then .neg (.mul (v# 0) (v# 0)) else .mul (v# 0) (v# 0))
+  (.note (.rem "sinh: w = -4^-n, cosh: w = 4^-n. The result is hi*(cP*cosh r + cM*sinh r), cP = 1 \
+      + w, cM = 1 - w.") <|
+    .let_ "w" (if σ then .neg (.mul (v# 0) (v# 0)) else .mul (v# 0) (v# 0))
   -- cP: [w, m, hi, r, n, t, a, x]
-  (.let_ (.add (.f32 0x3f800000) (v# 0))
+  (.let_ "cP" (.add (.f32 0x3f800000) (v# 0))
   -- cM: [cP, w, m, hi, r, n, t, a, x]
-  (.let_ (.sub (.f32 0x3f800000) (v# 1))
+  (.let_ "cM" (.sub (.f32 0x3f800000) (v# 1))
   -- s: [cM, cP, w, m, hi, r, n, t, a, x]
-  (.let_ (.mul (v# 5) (v# 5))
+  (.let_ "s" (.mul (v# 5) (v# 5))
   -- T: [s, cM, cP, w, m, hi, r, n, t, a, x]
-  (.let_ (.fma (.mul (v# 2) (v# 0))
+  (.note (.rem "\nT = cP*(cosh r - 1) + cM*sinh r + w, so the result is hi*(1 + T).") <|
+    .let_ "T" (.fma (.mul (v# 2) (v# 0))
       (.fma (v# 0) (.fma (v# 0) (.f32 wE6) (.f32 wE4)) (.f32 wE2))
       (.fma (.mul (.mul (v# 1) (v# 6)) (v# 0)) (.fma (v# 0) (.f32 wE5) (.f32 wE3))
         (.fma (v# 1) (v# 6) (v# 3))))
@@ -85,7 +90,8 @@ def shKerIR (σ : Bool) {Γ : List Ty} : Exp (.f32 :: Γ) .f32 :=
 /-- The polynomial path, on `x` on top of the context. -/
 def spIR {Γ : List Ty} : Exp (.f32 :: Γ) .f32 :=
   -- a2: [x]
-  .let_ (.mul (v# 0) (v# 0))
+  .note (.rem "sinh x for small |x|: an odd polynomial in x, a2 = x^2.") <|
+    .let_ "a2" (.mul (v# 0) (v# 0))
   -- [a2, x]
   (.fma (.mul (v# 1) (v# 0))
     (.fma (v# 0) (.fma (v# 0) (.fma (v# 0) (.f32 wS9) (.f32 wS7)) (.f32 wS5)) (.f32 wS3))
@@ -111,6 +117,7 @@ def axIR {Γ : List Ty} : Exp (.f32 :: Γ) .u32 := .and (.bits (v# 0)) (.word 0x
 
 /-- The whole program, around the program `slow` of the other inputs. -/
 def shIR (σ : Bool) (slow : Exp [.f32] .f32) : Exp [.f32] .f32 :=
+  .note (.rem "|x| < 87: the fast path in binary32; else the slow path.") <|
   .ite (.ult axIR (.word wThr87))
     (if σ then .ite (.ult axIR (.word wThrP)) spIR (shKerIR true) else shKerIR false) slow
 

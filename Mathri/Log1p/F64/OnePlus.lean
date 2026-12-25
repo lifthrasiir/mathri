@@ -17,13 +17,15 @@ open Mathri.IR Mathri.F64 FloatLib.Floats
 /-- `(X, T)` with `X + T = 1 + x`, on `[ax, x, …]`. -/
 def log1pTIR {Γ : List Ty} : Exp (.u64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
   -- [bg, ax, x, …]
-  .let_ (.ite (.ult (v# 0) (.word 0x3ff0000000000000#64)) (.f64 wOne64) (v# 1))
+  .note (.rem "1 + x = X + T exactly: Fast2Sum of the larger (bg) and the smaller")
+    <| .note (.rem "(sm) of 1 and |x| by magnitude; from 2^53 up, (X, T) = (x, 1).")
+  <| .let_ "bg" (.ite (.ult (v# 0) (.word 0x3ff0000000000000#64)) (.f64 wOne64) (v# 1))
   -- [sm, bg, ax, x, …]
-  (.let_ (.ite (.ult (v# 1) (.word 0x3ff0000000000000#64)) (v# 2) (.f64 wOne64))
+  (.let_ "sm" (.ite (.ult (v# 1) (.word 0x3ff0000000000000#64)) (v# 2) (.f64 wOne64))
   -- [th, sm, bg, ax, x, …]
-  (.let_ (.add64 (v# 1) (v# 0))
+  (.let_ "th" (.add64 (v# 1) (v# 0))
   -- [tl, th, sm, bg, ax, x, …]
-  (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (v# 2)))
+  (.let_ "tl" (.sub64 (v# 1) (.sub64 (v# 0) (v# 2)))
   (.tcons (.ite (.ult (v# 4) (.word 0x4340000000000000#64)) (v# 1) (v# 5))
     (.tcons (.ite (.ult (v# 4) (.word 0x4340000000000000#64)) (v# 0) (.f64 wOne64)) .tnil)))))
 

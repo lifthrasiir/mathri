@@ -115,14 +115,18 @@ end ExHash2
 
 /-- The slot of the input's word (in `v# 0`). -/
 def slot2IR {Γ : List Ty} (H : ExHash2) : Exp (.u32 :: Γ) .u32 :=
+  .note (.rem
+    "Two-level perfect hash: a multiplicative slot, xored with its bucket's displacement.") <|
   .xor (.shr (.imul (v# 0) (.word H.mul2)) (32 - H.b2))
-    (.table H.D (.shr (.imul (v# 0) (.word H.mul1)) (32 - H.b1)))
+    (.table "" H.D (.shr (.imul (v# 0) (.word H.mul1)) (32 - H.b1)))
 
 /-- The MathriIR of the exceptions, with the input's word in `v# 0`, as `Mathri.CellPoly.cpExcIR`. -/
 def exc2IR {Γ : List Ty} (H : ExHash2) (K : List (BitVec 32)) (V : List (BitVec 64))
     (k : Exp (.u32 :: Γ) .f32) : Exp (.u32 :: Γ) .f32 :=
-  .ite (.eq (.table K (slot2IR H)) (v# 0))
-    (.let_ (.table V (slot2IR H)) (.rnd (.ofBits64 (v# 0)))) k
+  .note (.rem
+    "Exception table: the key at the slot of the input's word is that word only for listed x.") <|
+  .ite (.eq (.table "" K (slot2IR H)) (v# 0))
+    (.let_ "z" (.table "" V (slot2IR H)) (.rnd (.ofBits64 (v# 0)))) k
 
 theorem slot2IR_evalM (m : Mode) (pool : Nat → Binary32) {Γ : List Ty} {H : ExHash2}
     (hs : H.shapeOK = true) (ux : BitVec 32) (ρ : Env Γ) :

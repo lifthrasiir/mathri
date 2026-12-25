@@ -204,13 +204,15 @@ def kc : Binary32 → Binary32 :=
 
 /-- `ks` on `r` (variable 0). -/
 def ksIR {{Γ : List Ty}} : Exp (.f32 :: Γ) .f32 :=
-  .let_ (.ext (v# 0)) (.let_ (.mul64 (v# 0) (v# 0))
+  .note (.rem "sin(pi*r) = r*Q(r^2) in binary64, then rounded to binary32: no FMA needed.") <|
+  .let_ "rd" (.ext (v# 0)) (.let_ "r2" (.mul64 (v# 0) (v# 0))
     (.rnd (.mul64 (v# 1) (hornerDIR 0x{word64(sc[0]):016X}
       {ws(sc[1:])}))))
 
 /-- `kc` on `r` (variable 0). -/
 def kcIR {{Γ : List Ty}} : Exp (.f32 :: Γ) .f32 :=
-  .let_ (.ext (v# 0)) (.let_ (.mul64 (v# 0) (v# 0))
+  .note (.rem "cos(pi*r) = 1 + r^2*P(r^2), in binary64, then rounded to binary32.") <|
+  .let_ "rd" (.ext (v# 0)) (.let_ "r2" (.mul64 (v# 0) (v# 0))
     (.rnd (hornerDIR 0x3FF0000000000000
       {ws(cc)})))
 

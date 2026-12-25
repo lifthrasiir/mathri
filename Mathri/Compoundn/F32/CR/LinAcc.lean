@@ -45,11 +45,16 @@ private theorem paToff_lt' {S1 S2 Y E : ℕ} (h : paTAbs S1 S2 Y E < 2 ^ 267) :
 
 /-- Arm (a), from the words `xb` of `W`, `yb` of `Y` and `eb` of `E`. -/
 def gCmA (D : PAccData) (xb yb eb : ℕ) : Gen ℕ := do
-  let r ← gRed xb
-  let k ← gPLog D r.1 r.2.1 r.2.2
-  let Tf ← gPT k.2.2.1 k.2.2.2 k.1 k.2.1 yb eb
-  let R ← gPExp k.2.2.1 D Tf
-  let zr ← Gen.emit (.const 0)
+  let r ⇐ Gen.noted "\nAccurate path, arm (a), in integers: W is 1 + x as log2 takes it; reduce it."
+    (gRed xb)
+  let k ⇐ Gen.noted "log2(1 + x) by pow's accurate logarithm."
+    (gPLog D r.1 r.2.1 r.2.2)
+  let Tf ⇐
+    Gen.noted "\nT: t = n*log2(1 + x) in fixed point, offset to keep it nonnegative (Y = |n|)."
+    (gPT k.2.2.1 k.2.2.2 k.1 k.2.1 yb eb)
+  let R ⇐ Gen.noted "\n2^t from the tables and series of pow's accurate exponential."
+    (gPExp k.2.2.1 D Tf)
+  let zr ⇐ Gen.emit (.const 0)
   gCmOut (k.2.2.1, k.2.2.2, zr) R (Tf.getD 8 0)
 
 /-- **Arm (a) as a word program**, under `pow`'s `PPre`. -/
@@ -100,19 +105,26 @@ theorem gCmA_spec (ρ₀ : Env Γ₀) {D : PAccData} (hL : paLinOK D = true)
 /-- Arm (b), from the words `a0`, `a1` of `a = a0 + 2^64·a1`, `nb` of the sign of `x`, `yb` of
 `Y` and `eb` of `E`. -/
 def gCmB (D : PAccData) (a0 a1 nb yb eb : ℕ) : Gen ℕ := do
-  let mask ← Gen.emit (.const 0xffffffff)
-  let one ← Gen.emit (.const 1)
-  let zr ← Gen.emit (.const 0)
-  let l0 ← Gen.emit (.and a0 mask)
-  let l1 ← Gen.emit (.shr a0 32)
-  let l2 ← Gen.emit (.and a1 mask)
-  let l3 ← Gen.emit (.shr a1 32)
-  let H ← gHorN mask one nb [l0, l1, l2, l3] D.C
-  let aq ← mulLimbs mask [l0, l1, l2, l3] H
-  let S1 ← selLimbs nb (List.replicate 11 zr) (aq.drop 3)
-  let S2 ← selLimbs nb (aq.drop 3) (List.replicate 11 zr)
-  let Tf ← gPT mask one S1 S2 yb eb
-  let R ← gPExp mask D Tf
+  let mask ⇐
+    Gen.noted
+      "\nArm (b), tiny |x|: a = |x|*2^128, M = floor(a*H/2^96), H ~ log2(1 + w)/w."
+    (Gen.emit (.const 0xffffffff))
+  let one ⇐ Gen.emit (.const 1)
+  let zr ⇐ Gen.emit (.const 0)
+  let l0 ⇐ Gen.emit (.and a0 mask)
+  let l1 ⇐ Gen.emit (.shr a0 32)
+  let l2 ⇐ Gen.emit (.and a1 mask)
+  let l3 ⇐ Gen.emit (.shr a1 32)
+  let H ⇐ gHorN mask one nb [l0, l1, l2, l3] D.C
+  let aq ⇐ mulLimbs mask [l0, l1, l2, l3] H
+  let S1 ⇐
+    Gen.noted
+      "\nt = n*log2(1 + x) as a difference S1 - S2: M goes to the side given by the sign of x."
+    (selLimbs nb (List.replicate 11 zr) (aq.drop 3))
+  let S2 ⇐ selLimbs nb (aq.drop 3) (List.replicate 11 zr)
+  let Tf ⇐ gPT mask one S1 S2 yb eb
+  let R ⇐ Gen.noted "\n2^t, as in arm (a)."
+    (gPExp mask D Tf)
   gCmOut (mask, one, zr) R (Tf.getD 8 0)
 
 private theorem lval_rep0 {vs : List (BitVec 64)} {zr : ℕ} (h : (vs.getD zr 0).toNat = 0) :
@@ -226,9 +238,9 @@ theorem gCmB_spec (ρ₀ : Env Γ₀) {D : PAccData} (hL : paLinOK D = true)
 
 /-- Arm (a) on the input words `inp 0` (`W`), `inp 1` (`Y`) and `inp 2` (`E`). -/
 def gCmAX (D : PAccData) : Gen ℕ := do
-  let xb ← Gen.emit (.inp 0)
-  let yb ← Gen.emit (.inp 1)
-  let eb ← Gen.emit (.inp 2)
+  let xb ⇐ Gen.emit (.inp 0)
+  let yb ⇐ Gen.emit (.inp 1)
+  let eb ⇐ Gen.emit (.inp 2)
   gCmA D xb yb eb
 
 /-- Arm (a) as MathriIR, on the three words on top of the context. -/
@@ -267,11 +279,11 @@ theorem cmAccAIR_eval (pool : ℕ → FloatLib.Floats.Binary32) {D : PAccData}
 /-- Arm (b) on the input words `inp 0`, `inp 1` (`a`), `inp 2` (the sign), `inp 3` (`Y`) and
 `inp 4` (`E`). -/
 def gCmBX (D : PAccData) : Gen ℕ := do
-  let a0 ← Gen.emit (.inp 0)
-  let a1 ← Gen.emit (.inp 1)
-  let nb ← Gen.emit (.inp 2)
-  let yb ← Gen.emit (.inp 3)
-  let eb ← Gen.emit (.inp 4)
+  let a0 ⇐ Gen.emit (.inp 0)
+  let a1 ⇐ Gen.emit (.inp 1)
+  let nb ⇐ Gen.emit (.inp 2)
+  let yb ⇐ Gen.emit (.inp 3)
+  let eb ⇐ Gen.emit (.inp 4)
   gCmB D a0 a1 nb yb eb
 
 /-- Arm (b) as MathriIR, on the five words on top of the context. -/

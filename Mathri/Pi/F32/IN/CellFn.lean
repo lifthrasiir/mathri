@@ -87,61 +87,76 @@ def pcInCosF (m : Mode) (P : PCPoly) (E : List (Nat × Nat)) (x : Binary32) : En
 
 /-- Both ends at the binary32 `e`. -/
 def pcBothIR {Γ : List Ty} (e : Exp Γ .f32) : Exp Γ (.tup [.f32, .f32]) :=
-  .let_ e (.tcons (v# 0) (.tcons (v# 0) .tnil))
+  .let_ "e" e (.tcons (v# 0) (.tcons (v# 0) .tnil))
 
 /-- The reduced branch on `r` (variable 1) and the sign word (variable 0). -/
 def pcBranchInIR {Γ : List Ty} (P : PCPoly) (zero : Exp (.u32 :: .f64 :: Γ) .f32) :
     Exp (.u32 :: .f64 :: Γ) (.tup [.f32, .f32]) :=
   .ite (.lt64 (.f64 0) (v# 1))
     (.ite (.lt64 (v# 1) (.f64 wPCHalf))
-      (.let_ (.let_ (.mul64 (v# 1) (v# 1))
-          (.let_ (.mul64 (v# 2) (pcHornerIR P.c P.cs))
+      (.note (.rem "0 < r < 1/2: y = +-r*P(r^2) in binary64; the ends are the binary32 rounding") <|
+        .note (.rem "down and up of y.") <|
+      .let_ "y" (.let_ "s" (.mul64 (v# 1) (v# 1))
+          (.let_ "p" (.mul64 (v# 2) (pcHornerIR P.c P.cs))
             (.ite (.eq (v# 2) (.word 1#32)) (.neg64 (v# 0)) (v# 0))))
         F32.tail2IR)
-      (pcBothIR (.ite (.eq (v# 0) (.word 1#32)) (.f32 0xbf800000) (.f32 0x3f800000))))
-    (pcBothIR zero)
+      (.note (.rem "r = 1/2: the value is exactly +-1.") <|
+        pcBothIR (.ite (.eq (v# 0) (.word 1#32)) (.f32 0xbf800000) (.f32 0x3f800000))))
+    (.note (.rem "r = 0: the value is an exact zero.") (pcBothIR zero))
 
 /-- `pcRedIR` with ends. -/
 def pcRedInIR {Γ : List Ty}
     (body : Exp (.f64 :: .f64 :: .f64 :: .u32 :: .u32 :: .f32 :: Γ) (.tup [.f32, .f32])) :
     Exp (.u32 :: .u32 :: .f32 :: Γ) (.tup [.f32, .f32]) :=
-  .let_ (.ext (.abs (v# 2)))
-    (.let_ (.add64 (v# 0) (.f64 wPCSH))
-      (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wPCSH))) body))
+  .note (.rem "Reduction: a = |x| = K + u with K an integer and |u| <= 1/2 (by adding and") <|
+  .note (.rem "subtracting 1.5*2^52).") <|
+  .let_ "a" (.ext (.abs (v# 2)))
+    (.let_ "s" (.add64 (v# 0) (.f64 wPCSH))
+      (.let_ "u" (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wPCSH))) body))
 
 /-- `pcInSinC` on `ux` and `x`. -/
 def pcInSinCIR (P : PCPoly) : Exp [.u32, .f32] (.tup [.f32, .f32]) :=
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
     (.ite (.ult (.isub (v# 0) (.word 1#32)) (.word 0x30ffffff#32))
-      (.let_ (.mul64 (.ext (v# 2)) (.f64 wPCPi)) F32.tail2IR)
+      (.note (.rem "0 < |x| < 2^-29: the ends of x*pi.") <|
+        .let_ "y" (.mul64 (.ext (v# 2)) (.f64 wPCPi)) F32.tail2IR)
       (.ite (.ult (v# 0) (.word 0x4b000000#32))
         (pcRedInIR
-          (.let_ (.sub64 (.f64 wPCHalf) (pcAbsIR (.sub64 (.f64 wPCHalf) (pcAbsIR (v# 0)))))
-            (.let_ (.xor (.xor (.shr (v# 5) 31) (.and (.trunc (.bits64 (v# 2))) (.word 1#32)))
+          (.note (.rem "r = 1/2 - |1/2 - |u||, in [0, 1/2], so that |sin(pi*a)| = sin(pi*r).") <|
+            .note (.rem "sg: sign of the result (1: negative), from x, the parity of K and u < 0.") <|
+          .let_ "r" (.sub64 (.f64 wPCHalf) (pcAbsIR (.sub64 (.f64 wPCHalf) (pcAbsIR (v# 0)))))
+            (.let_ "sg" (.xor (.xor (.shr (v# 5) 31) (.and (.trunc (.bits64 (v# 2))) (.word 1#32)))
                 (.ite (.lt64 (v# 1) (.f64 0)) (.word 1#32) (.word 0#32)))
               (pcBranchInIR P (.ofBits (.and (v# 6) (.word 0x80000000#32)))))))
         (.ite (.ult (v# 0) (.word 0x7f800000#32))
-          (pcBothIR (.ofBits (.and (v# 1) (.word 0x80000000#32))))
-          (endsWIR 0x7fc00000#32 0x7fc00000#32)))))
+          (.note (.rem "\n|x| >= 2^23 is an integer: [+-0, +-0], with the sign of x.") <|
+            pcBothIR (.ofBits (.and (v# 1) (.word 0x80000000#32))))
+          (.note (.rem "x is NaN or infinity: [NaN, NaN].")
+              (endsWIR 0x7fc00000#32 0x7fc00000#32))))))
 
 /-- `pcInCosC` on `ux` and `x`. -/
 def pcInCosCIR (P : PCPoly) : Exp [.u32, .f32] (.tup [.f32, .f32]) :=
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
     (.ite (.ult (.isub (v# 0) (.word 1#32)) (.word 0x387fffff#32))
-      (.let_ (.f64 wPCCos1) F32.tail2IR)
+      (.note (.rem "0 < |x| < 2^-14: the ends of 1 - 2^-31, which are [1 - 2^-24, 1].") <|
+        .let_ "y" (.f64 wPCCos1) F32.tail2IR)
       (.ite (.ult (v# 0) (.word 0x4b000000#32))
         (pcRedInIR
-          (.let_ (.sub64 (.f64 wPCHalf) (pcAbsIR (v# 0)))
-            (.let_ (pcAbsIR (v# 0))
-              (.let_ (.xor (.and (.trunc (.bits64 (v# 3))) (.word 1#32))
+          (.note (.rem "v = 1/2 - |u| and r = |v|, so that |cos(pi*a)| = sin(pi*r).") <|
+            .note (.rem "sg: sign of the result (1: negative), from the parity of K and v < 0.") <|
+          .let_ "v" (.sub64 (.f64 wPCHalf) (pcAbsIR (v# 0)))
+            (.let_ "r" (pcAbsIR (v# 0))
+              (.let_ "sg" (.xor (.and (.trunc (.bits64 (v# 3))) (.word 1#32))
                   (.ite (.lt64 (v# 1) (.f64 0)) (.word 1#32) (.word 0#32)))
                 (pcBranchInIR P (.f32 0))))))
         (.ite (.ult (v# 0) (.word 0x4b800000#32))
-          (pcBothIR (.ite (.eq (.and (v# 1) (.word 1#32)) (.word 1#32)) (.f32 0xbf800000)
-            (.f32 0x3f800000)))
+          (.note (.rem "\n2^23 <= |x| < 2^24: an integer of parity ax & 1: [+-1, +-1].") <|
+            pcBothIR (.ite (.eq (.and (v# 1) (.word 1#32)) (.word 1#32)) (.f32 0xbf800000)
+              (.f32 0x3f800000)))
           (.ite (.ult (v# 0) (.word 0x7f800000#32))
-            (pcBothIR (.f32 0x3f800000))
-            (endsWIR 0x7fc00000#32 0x7fc00000#32))))))
+            (.note (.rem "|x| >= 2^24 is an even integer: [1, 1].") (pcBothIR (.f32 0x3f800000)))
+            (.note (.rem "x is NaN or infinity: [NaN, NaN].")
+              (endsWIR 0x7fc00000#32 0x7fc00000#32)))))))
 
 /-- The exceptions by the perfect hash `H` on the word `ux` (variable 0), around `k`. -/
 def pcExcInIR {Γ : List Ty} (H : ExHash) (E : List (Nat × Nat))
@@ -149,14 +164,16 @@ def pcExcInIR {Γ : List Ty} (H : ExHash) (E : List (Nat × Nat))
   match E with
   | [] => k
   | _ :: _ =>
-    .ite (.eq (.table (cpKeys H E) (cpSlotIR H)) (v# 0))
-      (.let_ (.ofBits64 (.table (cpVals H E) (cpSlotIR H))) F32.tail2IR) k
+    .note (.rem "Listed inputs (exceptions and hard cases), by a perfect hash on the bits of x:") <|
+    .note (.rem "the ends come from a stored binary64 z inside the right binary32 cell.") <|
+    .ite (.eq (.table "" (cpKeys H E) (cpSlotIR H)) (v# 0))
+      (.let_ "z" (.ofBits64 (.table "" (cpVals H E) (cpSlotIR H))) F32.tail2IR) k
 
 /-- The programs. -/
 def pcInSinFn (P : PCPoly) (E : List (Nat × Nat)) (H : ExHash) (name : String) : Fn1I :=
-  ⟨name, .let_ (.bits (v# 0)) (pcExcInIR H E (pcInSinCIR P))⟩
+  ⟨name, .let_ "ux" (.bits (v# 0)) (pcExcInIR H E (pcInSinCIR P))⟩
 def pcInCosFn (P : PCPoly) (E : List (Nat × Nat)) (H : ExHash) (name : String) : Fn1I :=
-  ⟨name, .let_ (.bits (v# 0)) (pcExcInIR H E (pcInCosCIR P))⟩
+  ⟨name, .let_ "ux" (.bits (v# 0)) (pcExcInIR H E (pcInCosCIR P))⟩
 
 /-! ## The programs are the models -/
 

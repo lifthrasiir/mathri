@@ -56,47 +56,56 @@ private theorem ecTab_val (cells : List XACell) {i k : ℕ} (hi : i < 96) (hk : 
 
 /-- The program, from the word `wb` of `x`. -/
 def gEcu (I : ℕ) (D : A64Data) (ws : List (BitVec 64)) (wb : ℕ) : Gen ℕ := do
-  let c ← gCst
-  let e0 ← Gen.emit (.shr wb 52)
-  let c11 ← Gen.emit (.const (ow (2 ^ 11 - 1)))
-  let E ← Gen.emit (.and e0 c11)
-  let c52 ← Gen.emit (.const (ow (2 ^ 52 - 1)))
-  let m ← Gen.emit (.and wb c52)
-  let h52 ← Gen.emit (.const (ow (2 ^ 52)))
-  let mM ← Gen.emit (.add m h52)
-  let k1021 ← Gen.emit (.const (ow 1021))
-  let s ← Gen.emit (.sub E k1021)
-  let M ← Gen.emit (.shlv mM s)
-  let m0 ← Gen.emit (.and M c.1)
-  let m1 ← Gen.emit (.shr M 32)
-  let M2 ← mulLimbs c.1 [m0, m1] [m0, m1]
-  let Ic ← constLimbs I 5
-  let Q ← mulLimbs c.1 M2 Ic
-  let K ← constLimbs (2 ^ 139 - 2) 5
-  let Yl ← subLimbs c.1 c.2.1 K ((Q.drop 4).take 5)
-  let o ← gSplit (Yl.take 5)
-  let R ← gKer D o.1 o.2.1
-  let C128 ← constLimbs (2 ^ 128) 6
-  let V ← gAdd c C128 R
-  let i0 ← Gen.emit (.shr wb 48)
-  let k16348 ← Gen.emit (.const (ow 16348))
-  let i ← Gen.emit (.sub i0 k16348)
-  let k100 ← Gen.emit (.const (ow 100))
-  let base ← Gen.emit (.mul i k100)
-  let c48 ← Gen.emit (.const (ow (2 ^ 48 - 1)))
-  let z48 ← Gen.emit (.and wb c48)
-  let zt ← Gen.emit (.shl z48 16)
-  let z0 ← Gen.emit (.and zt c.1)
-  let z1 ← Gen.emit (.shr zt 32)
-  let C60 ← constLimbs (2 ^ 60) 2
-  let N ← mulLimbs c.1 [z0, z1] C60
+  let c ⇐ Gen.noted "erfc(x) for 7/16 <= x < 27.25 in fixed point: erfc(x) = exp(-x^2)*erfcx(x).\nE = exponent field of x."
+    (gCst)
+  let e0 ⇐ Gen.emit (.shr wb 52)
+  let c11 ⇐ Gen.emit (.const (ow (2 ^ 11 - 1)))
+  let E ⇐ Gen.emit (.and e0 c11)
+  let c52 ⇐ Gen.noted "\nM = (2^52 + fraction) * 2^(E - 1021) = x*2^54, in one word."
+    (Gen.emit (.const (ow (2 ^ 52 - 1))))
+  let m ⇐ Gen.emit (.and wb c52)
+  let h52 ⇐ Gen.emit (.const (ow (2 ^ 52)))
+  let mM ⇐ Gen.emit (.add m h52)
+  let k1021 ⇐ Gen.emit (.const (ow 1021))
+  let s ⇐ Gen.emit (.sub E k1021)
+  let M ⇐ Gen.emit (.shlv mM s)
+  let m0 ⇐ Gen.emit (.and M c.1)
+  let m1 ⇐ Gen.emit (.shr M 32)
+  let M2 ⇐ Gen.noted "\nY = 2^139 - 2 - floor(M^2*I / 2^128), about (2^11 - x^2/ln 2)*2^128, I ~ 2^148/ln 2."
+    (mulLimbs c.1 [m0, m1] [m0, m1])
+  let Ic ⇐ constLimbs I 5
+  let Q ⇐ mulLimbs c.1 M2 Ic
+  let K ⇐ constLimbs (2 ^ 139 - 2) 5
+  let Yl ⇐ subLimbs c.1 c.2.1 K ((Q.drop 4).take 5)
+  let o ⇐ Gen.noted "\nexp2 kernel of binary64 on Y: V = 2^128 + R, the power of 2 of the fraction of Y."
+    (gSplit (Yl.take 5))
+  let R ⇐ gKer D o.1 o.2.1
+  let C128 ⇐ constLimbs (2 ^ 128) 6
+  let V ⇐ gAdd c C128 R
+  let i0 ⇐ Gen.noted "\nCell of erfcx: i = top 16 bits of x, less those of 7/16. 25 coefficients per cell,\neach 4 limbs of the table."
+    (Gen.emit (.shr wb 48))
+  let k16348 ⇐ Gen.emit (.const (ow 16348))
+  let i ⇐ Gen.emit (.sub i0 k16348)
+  let k100 ⇐ Gen.emit (.const (ow 100))
+  let base ⇐ Gen.emit (.mul i k100)
+  let c48 ⇐ Gen.noted "zt = low 48 bits of x, shifted to the top: the position in the cell."
+    (Gen.emit (.const (ow (2 ^ 48 - 1))))
+  let z48 ⇐ Gen.emit (.and wb c48)
+  let zt ⇐ Gen.emit (.shl z48 16)
+  let z0 ⇐ Gen.emit (.and zt c.1)
+  let z1 ⇐ Gen.emit (.shr zt 32)
+  let C60 ⇐ Gen.noted "N = zt*2^60 and -N mod 2^128, for Horner's scheme modulo 2^128."
+    (constLimbs (2 ^ 60) 2)
+  let N ⇐ mulLimbs c.1 [z0, z1] C60
   let Z4 := List.replicate 4 c.2.2
-  let NZ ← subLimbs c.1 c.2.1 Z4 N
-  let Qh ← gHorC c ws base [z0, z1] (NZ.take 4) Z4 0 24
-  let T ← mulLimbs c.1 Qh (V.take 5)
+  let NZ ⇐ subLimbs c.1 c.2.1 Z4 N
+  let Qh ⇐ Gen.noted "\nQh ~ erfcx(x) from the cell's polynomial of degree 24."
+    (gHorC c ws base [z0, z1] (NZ.take 4) Z4 0 24)
+  let T ⇐ Gen.noted "\nT = Qh*V, the product erfcx * exp; keep its words 2 and 3 (floor(T / 2^128))."
+    (mulLimbs c.1 Qh (V.take 5))
   let Th := (T.drop 4).take 4
-  let lo ← gWord2 (Th.take 2)
-  let hi ← gWord2 (Th.drop 2)
+  let lo ⇐ gWord2 (Th.take 2)
+  let hi ⇐ gWord2 (Th.drop 2)
   gEcOut c lo hi o.2.2 E
 
 private theorem ow_mod64' (x : ℕ) : ow (x % 2 ^ 64) = ow x :=

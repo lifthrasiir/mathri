@@ -153,7 +153,7 @@ the range check and table load. -/
 def isExactIR : Exp MainCtx .bool :=
   .ite (.eq (.shl (v# 2) 16) (.word 0#64))
     (.ite (.ult (.isub (v# 2) (.word wEx1)) (.word wExSpan))
-      (.eq (.shr (.table e10ExTab (.trunc (.shr (.isub (v# 2) (.word wEx1)) 48))) 63) (.word 0#64))
+      (.eq (.shr (.table "" e10ExTab (.trunc (.shr (.isub (v# 2) (.word wEx1)) 48))) 63) (.word 0#64))
       (.eq (.word 1#64) (.word 0#64)))
     (.eq (.word 1#64) (.word 0#64))
 
@@ -161,7 +161,7 @@ def isExactIR : Exp MainCtx .bool :=
 def e10InMainIR (kerIR : Ker64IR) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) :
     Exp MainCtx (.tup [.f64, .u64]) :=
   .ite isExactIR
-    (.tcons (.ofBits64 (.table e10ExTab (.trunc (.shr (.isub (v# 2) (.word wEx1)) 48))))
+    (.tcons (.ofBits64 (.table "" e10ExTab (.trunc (.shr (.isub (v# 2) (.word wEx1)) 48))))
       (.tcons (.word 0#64) .tnil))
     (e64InMainIRG wSubInT kerIR acc)
 

@@ -78,12 +78,17 @@ theorem gPiOut_spec (ρ₀ : Env Γ₀) {Nl : List ℕ} {sg N : ℕ} {sb : Bool}
 
 /-- The accurate path of `asinpi`, from the word `xb` of `w`. -/
 def gAsinpi (D : ArcAccData) (xb : ℕ) (z : Bool) : Gen ℕ := do
-  let r ← gSinTh D xb
-  let P ← constLimbs D.PI2 7
-  let Vi ← gSubSat r.1 P r.2.2.2
-  let V ← selLimbs r.2.1 r.2.2.2 Vi
-  let IP ← constLimbs tpIP 6
-  let N ← gMulShr r.1 (V.take 6) IP 4 30 8
+  let r ⇐
+    Gen.noted "\nAccurate path of asinpi: th = asin|x|, or pi/2 - asin|x| if |x| >= sqrt(1/2)."
+    (gSinTh D xb)
+  let P ⇐ Gen.noted "V ~= asin|x| * 2^190: th, or pi/2 - th."
+    (constLimbs D.PI2 7)
+  let Vi ⇐ gSubSat r.1 P r.2.2.2
+  let V ⇐ selLimbs r.2.1 r.2.2.2 Vi
+  let IP ⇐
+    Gen.noted "\nN = floor(V*IP/2^158) ~= asin|x|/pi * 2^224, IP = floor(2^192/pi); then round."
+    (constLimbs tpIP 6)
+  let N ⇐ gMulShr r.1 (V.take 6) IP 4 30 8
   gPiOut N r.2.2.1 z
 
 theorem gAsinpi_spec (ρ₀ : Env Γ₀) {D : ArcAccData} (hD : ArcLinOK D = true) {xb w : ℕ}
@@ -119,18 +124,22 @@ theorem gAsinpi_spec (ρ₀ : Env Γ₀) {D : ArcAccData} (hD : ArcLinOK D = tru
 
 /-- The accurate path of `acospi`, from the word `xb` of `w`. -/
 def gAcospi (D : ArcAccData) (xb : ℕ) (z : Bool) : Gen ℕ := do
-  let r ← gSinTh D xb
+  let r ⇐ Gen.noted "\nAccurate path of acospi: th = asin|x|, or acos|x| if |x| >= sqrt(1/2)."
+    (gSinTh D xb)
   let c := r.1
-  let P ← constLimbs D.PI2 7
-  let P2 ← constLimbs (2 * D.PI2) 7
-  let a ← gAdd c P r.2.2.2
-  let b ← gSubSat c P2 r.2.2.2
-  let d ← gSubSat c P r.2.2.2
-  let ng ← selLimbs r.2.1 a (b ++ [c.2.2])
-  let ps ← selLimbs r.2.1 (d ++ [c.2.2]) (r.2.2.2 ++ [c.2.2])
-  let V ← selLimbs r.2.2.1 ng ps
-  let IP ← constLimbs tpIP 6
-  let N ← gMulShr c (V.take 6) IP 4 30 8
+  let P ⇐ Gen.noted "acos x: for |x| < sqrt(1/2), pi/2 -+ th; else th, or pi - th for x < 0."
+    (constLimbs D.PI2 7)
+  let P2 ⇐ constLimbs (2 * D.PI2) 7
+  let a ⇐ gAdd c P r.2.2.2
+  let b ⇐ gSubSat c P2 r.2.2.2
+  let d ⇐ gSubSat c P r.2.2.2
+  let ng ⇐ selLimbs r.2.1 a (b ++ [c.2.2])
+  let ps ⇐ selLimbs r.2.1 (d ++ [c.2.2]) (r.2.2.2 ++ [c.2.2])
+  let V ⇐ selLimbs r.2.2.1 ng ps
+  let IP ⇐
+    Gen.noted "\nN = floor(V*IP/2^158) ~= acos x/pi * 2^224, IP = floor(2^192/pi); then round."
+    (constLimbs tpIP 6)
+  let N ⇐ gMulShr c (V.take 6) IP 4 30 8
   gPiOut N c.2.2 z
 
 theorem gAcospi_spec (ρ₀ : Env Γ₀) {D : ArcAccData} (hD : ArcLinOK D = true) {xb w : ℕ}
@@ -183,12 +192,12 @@ theorem gAcospi_spec (ρ₀ : Env Γ₀) {D : ArcAccData} (hD : ArcLinOK D = tru
 
 /-- The accurate path of `asinpi` on the input word `inp 0`. -/
 def gAsinpiX (D : ArcAccData) (z : Bool) : Gen ℕ := do
-  let x ← Gen.emit (.inp 0)
+  let x ⇐ Gen.emit (.inp 0)
   gAsinpi D x z
 
 /-- The accurate path of `acospi` on the input word `inp 0`. -/
 def gAcospiX (D : ArcAccData) (z : Bool) : Gen ℕ := do
-  let x ← Gen.emit (.inp 0)
+  let x ⇐ Gen.emit (.inp 0)
   gAcospi D x z
 
 /-- The accurate path of `asinpi` as MathriIR, on the word on top of the context. -/

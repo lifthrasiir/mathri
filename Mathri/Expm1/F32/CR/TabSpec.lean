@@ -53,10 +53,14 @@ noncomputable def kF (m : Mode) (x : Binary32) : Binary64 :=
 
 /-- The MathriIR of the kernel, in the context `[ux, x]`. -/
 def kIR : Exp [.u32, .f32] .f64 :=
-  .let_ (.fma (v# 1) (.f32 wC32) (.f32 (wBig 7)))
-  (.let_ (.fma64 (.neg64 (.ext (.sub (v# 0) (.f32 (wBig 7))))) (.f64 wL64) (.ext (v# 2)))
-  (.let_ (teIR T7 45 (v# 1))
-  (.let_ (.add64 (v# 1) (tlIR TL7 (v# 2))) (tail7IR CE))))
+  .note (.rem "kd = s - 1.5*2^16 = k/128, within 1/128 of x/log 2 (C32 ~ 1/log 2)") <|
+  .let_ "s" (.fma (v# 1) (.f32 wC32) (.f32 (wBig 7)))
+  (.note (.rem "r = x - kd * log 2") <|
+    .let_ "r" (.fma64 (.neg64 (.ext (.sub (v# 0) (.f32 (wBig 7))))) (.f64 wL64) (.ext (v# 2)))
+  (.note (.rem "\nte = 2^(k/128) from the table (double), TL its relative correction") <|
+    .let_ "te" (teIR T7 45 (v# 1))
+  (.note (.rem "w0 = r + TL; then y = te - 1 + te*(w0 + r^2*p(r)) ~ e^x - 1") <|
+    .let_ "w0" (.add64 (v# 1) (tlIR TL7 (v# 2))) (tail7IR CE))))
 
 theorem kIR_evalM (m : Mode) (ux : BitVec 32) (x : Binary32) :
     kIR.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) = kF m x := (rfl)

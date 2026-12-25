@@ -62,26 +62,33 @@ end
 /-- The general case, in a context `[ux, ax, ay, …]`. -/
 def a2fGenIRW (W : AtWords) {Γ : List Ty} : Exp (.u32 :: .u32 :: .u32 :: Γ) .u32 :=
   -- [inv, ux, ax, ay]
-  .let_ (.ult (v# 1) (v# 2))
+  .note (.rem "atan2f in every rounding mode, general case (both finite, nonzero): q0 = a/b") <|
+  .note (.rem "with a <= b the magnitudes |x|, |y| in binary64. inv: |y| > |x|.") <|
+  .let_ "inv" (.ult (v# 1) (v# 2))
   -- [mn, inv, ux, ax, ay]
-  (.let_ (.ite (v# 0) (v# 2) (v# 3))
+  (.let_ "mn" (.ite (v# 0) (v# 2) (v# 3))
   -- [mx, mn, inv, ux, ax, ay]
-  (.let_ (.ite (v# 1) (v# 4) (v# 3))
+  (.let_ "mx" (.ite (v# 1) (v# 4) (v# 3))
   -- [a, mx, mn, inv, ux, ax, ay]
-  (.let_ (.ext (.ofBits (v# 1)))
+  (.let_ "a" (.ext (.ofBits (v# 1)))
   -- [b, a, mx, mn, inv, ux, ax, ay]
-  (.let_ (.ext (.ofBits (v# 1)))
+  (.let_ "b" (.ext (.ofBits (v# 1)))
   -- [q0, b, a, mx, mn, inv, ux, ax, ay]
-  (.let_ (.div64 (v# 1) (v# 0))
+  (.let_ "q0" (.div64 (v# 1) (v# 0))
   -- [xpos, q0, b, a, mx, mn, inv, ux, ax, ay]
-  (.let_ (.ult (v# 6) (.word 0x80000000#32))
-  (.ite (.lt64 (.ite (v# 0) (.ite (v# 6) (.f64 wOne) (v# 1)) (.f64 wOne)) (.f64 w2m12))
+  (.let_ "xpos" (.ult (v# 6) (.word 0x80000000#32))
+  (.note (.rem "\nTiny case (x > 0, |y| <= |x|, q0 < 2^-12): atan q0 is within 2^-25 relative") <|
+   .note (.rem "of q0 and below it; round the binary64 just below q0 to binary32 on its words.") <|
+  .ite (.lt64 (.ite (v# 0) (.ite (v# 6) (.f64 wOne) (v# 1)) (.f64 wOne)) (.f64 w2m12))
     (.bits (F32.rndWIR (.ofBits64 (.isub (.bits64 (v# 1)) (.word 1#64)))))
     -- [q, xpos, q0, b, a, mx, mn, inv, ux, ax, ay]
-    (.let_ (.ite (.lt64 (v# 1) (.f64 w2m60)) (.f64 0) (v# 1))
+    (.note (.rem "\nq0 < 2^-60 is replaced by 0 for the core.") <|
+    .let_ "q" (.ite (.lt64 (v# 1) (.f64 w2m60)) (.f64 0) (v# 1))
     -- [k, q, xpos, q0, b, a, mx, mn, inv, ux, ax, ay]
-    (.let_ (atKIR W)
-    (.bits (F32.rndWIR (.ite (v# 2)
+    (.let_ "k" (atKIR W)
+    (.note (.rem "k = arctan q; the angle is k, pi/2 - k, pi - k or pi/2 + k by x > 0 and inv;") <|
+     .note (.rem "rounded on the words, the same in every mode.") <|
+    .bits (F32.rndWIR (.ite (v# 2)
         (.ite (v# 8) (.sub64 (.f64 wPI2) (v# 0)) (v# 0))
         (.ite (v# 8) (.add64 (.f64 wPI2) (v# 0)) (.sub64 (.f64 wPI) (v# 0)))))))))))))))
 

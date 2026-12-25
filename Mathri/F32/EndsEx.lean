@@ -89,9 +89,10 @@ def exWordIR {Γ : List Ty} (u : Var Γ .u32) (l : List (BitVec 32 × BitVec 32)
 /-- The exceptions, in front of `d`, for the word at `u`. -/
 def inExIR {Γ : List Ty} (u : Var Γ .u32) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
     (d : Exp Γ (.tup [.f32, .f32])) : Exp Γ (.tup [.f32, .f32]) :=
-  .unpack d
+  .unpack (names := ["lo", "hi"]) d
   -- [l, hi, lo, ...]
-  (.let_ (exWordIR u.succ.succ ex H)
+  (.note (.rem "l: the listed lower end if the input is a hard case, else all ones (none).") <|
+   .let_ "l" (exWordIR u.succ.succ ex H)
     (.ite (.eq (v# 0) (.word exNone))
       (.tcons (v# 2) (.tcons (v# 1) .tnil))
       (.tcons (.ofBits (v# 0)) (.tcons (.ofBits (.isub (.iadd (v# 0) (.word 1#32))

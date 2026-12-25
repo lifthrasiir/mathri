@@ -119,21 +119,26 @@ abbrev tanhfF (S : ShWords) (ex : List (BitVec 32 × BitVec 32)) : Binary32 → 
 /-- `e^x` by the `exp` kernel, in a context `[x, …]` (`Mathri.Exp.efKerIR` on any context). -/
 def shExpIR (E : EfWords) {Γ : List Ty} : Exp (.f32 :: Γ) .f64 :=
   -- [xd, x, …]
-  .let_ (.ext (.var .zero))
+  .note (.rem "e^x by the kernel of expf: t ~ x/log 2; adding the shifter rounds t to the table's \
+      grid as s.") <|
+    .let_ "xd" (.ext (.var .zero))
   -- [t, xd, x, …]
-  (.let_ (.mul64 (.var .zero) (.f64 E.wIH))
+  (.let_ "t" (.mul64 (.var .zero) (.f64 E.wIH))
   -- [s, t, xd, x, …]
-  (.let_ (.add64 (.var .zero) (.f64 wSH))
+  (.let_ "s" (.add64 (.var .zero) (.f64 wSH))
   -- [r, s, t, xd, x, …]
-  (.let_ (.add64 (.sub64 (.var (.succ .zero)) (.sub64 (.var .zero) (.f64 wSH)))
+  (.note (.rem "r is the rest, with the low part of 1/log 2; sb, the bits of s, holds the table \
+      index and the exponent.") <|
+    .let_ "r" (.add64 (.sub64 (.var (.succ .zero)) (.sub64 (.var .zero) (.f64 wSH)))
       (.mul64 (.var (.succ (.succ .zero))) (.f64 E.wIL)))
   -- [sb, r, s, t, xd, x, …]
-  (.let_ (.bits64 (.var (.succ .zero))) (e2CoreIR E.W)))))
+  (.let_ "sb" (.bits64 (.var (.succ .zero))) (e2CoreIR E.W)))))
 
 /-- The odd polynomial, in a context `[a, …]`. -/
 def shPolyIR (S : ShWords) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- [a2, a, …]
-  .let_ (.mul64 (.var .zero) (.var .zero))
+  .note (.rem "sinh a ~ a + a^3*(S3 + a^2*(S5 + a^2*(S7 + a^2*S9))), for small a.") <|
+    .let_ "a2" (.mul64 (.var .zero) (.var .zero))
   (.add64 (.var (.succ .zero))
     (.mul64 (.mul64 (.var (.succ .zero)) (.var .zero))
       (.add64 (.f64 S.wS3) (.mul64 (.var .zero) (.add64 (.f64 S.wS5) (.mul64 (.var .zero)
@@ -143,24 +148,29 @@ def shPolyIR (S : ShWords) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
 def shExpsIR (S : ShWords) {Γ : List Ty} {t : Ty}
     (body : Exp (.f64 :: .f64 :: .u32 :: Γ) t) : Exp (.u32 :: Γ) t :=
   -- [ep, ax, …]
-  .let_ (.let_ (.ofBits (.var .zero)) (shExpIR S.E))
+  .note (.rem "ep ~ e^a and en ~ e^-a.") <|
+    .let_ "ep" (.let_ "a" (.ofBits (.var .zero)) (shExpIR S.E))
   -- [en, ep, ax, …]
-  (.let_ (.let_ (.ofBits (.or (.var (.succ .zero)) (.word 0x80000000#32))) (shExpIR S.E)) body)
+  (.let_ "en" (.let_ "na" (.ofBits (.or (.var (.succ .zero)) (.word 0x80000000#32))) (shExpIR S.E)) body)
 
 /-- `sinh a` from `ax`, in a context `[en, ep, ax, …]`. -/
 def shSinIR (S : ShWords) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
+  .note (.rem "\nsinh a: the polynomial below 1/8, where the difference would cancel, else (e^a - \
+      e^-a)/2.") <|
   .ite (.ult (.var (.succ (.succ .zero))) (.word 0x3e000000#32))
-    (.let_ (.ext (.ofBits (.var (.succ (.succ .zero))))) (shPolyIR S))
+    (.let_ "a" (.ext (.ofBits (.var (.succ (.succ .zero))))) (shPolyIR S))
     (.mul64 (.sub64 (.var (.succ .zero)) (.var .zero)) (.f64 wHalf))
 
 /-- `cosh a`, in a context `[en, ep, …]`. -/
 def shCosIR {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) .f64 :=
+  .note (.rem "\ncosh a = (e^a + e^-a)/2.") <|
   .mul64 (.add64 (.var (.succ .zero)) (.var .zero)) (.f64 wHalf)
 
 /-- `sinh a`, in a context `[ax, …]`: the exponentials only off the polynomial. -/
 def sinhKerIR (S : ShWords) {Γ : List Ty} : Exp (.u32 :: Γ) .f64 :=
+  .note (.rem "sinh a: the polynomial below 1/8, else (e^a - e^-a)/2.") <|
   .ite (.ult (.var .zero) (.word 0x3e000000#32))
-    (.let_ (.ext (.ofBits (.var .zero))) (shPolyIR S))
+    (.let_ "a" (.ext (.ofBits (.var .zero))) (shPolyIR S))
     (shExpsIR S (.mul64 (.sub64 (.var (.succ .zero)) (.var .zero)) (.f64 wHalf)))
 
 /-- `cosh a`, in a context `[ax, …]`. -/
@@ -178,12 +188,15 @@ def oddIR (lim big : BitVec 32) (ker : Exp [.u32, .u32, .f32] .f64)
     (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
     (fl : Exp [.u32, .u32, .f32] .f32 → Exp [.u32, .u32, .f32] .f32 := id) : Exp [.f32] .f32 :=
   -- [ux, x], then [ax, ux, x]
-  .let_ (.bits (.var .zero))
-  (.let_ (.and (.var .zero) (.word 0x7fffffff#32))
+  .note (.rem "Odd function: compute on |x| (ax is its bits), then give the result the sign of \
+      x.") <|
+    .let_ "ux" (.bits (.var .zero))
+  (.let_ "ax" (.and (.var .zero) (.word 0x7fffffff#32))
   (.ite (.ult (.var .zero) (.word lim))
     (.flag .underflow (v# 2) (.ofBits (.xor (.bits (atExIR ex H (.rnd ker)))
       (.and (.var (.succ .zero)) (.word 0x80000000#32)))))
-    (.ite (.ult (.var .zero) (.word 0x7f800001#32))
+    (.note (.rem "\nAt and above the limit: a constant with the sign of x; NaN for NaN.") <|
+      .ite (.ult (.var .zero) (.word 0x7f800001#32))
       (fl (.ofBits (.xor (.word big) (.and (.var (.succ .zero)) (.word 0x80000000#32)))))
       (.ofBits (.word 0x7fc00000#32)))))
 
@@ -206,11 +219,13 @@ def tanhfIR (S : ShWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) :
 /-- `coshf`. -/
 def coshfIR (S : ShWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) :
     Exp [.f32] .f32 :=
-  .let_ (.bits (.var .zero))
-  (.let_ (.and (.var .zero) (.word 0x7fffffff#32))
+  .note (.rem "cosh is even: it depends only on |x| (ax is its bits).") <|
+    .let_ "ux" (.bits (.var .zero))
+  (.let_ "ax" (.and (.var .zero) (.word 0x7fffffff#32))
   (.ite (.ult (.var .zero) (.word 0x42b2d4fd#32))
     (atExIR ex H (.rnd (coshKerIR S)))
-    (.ite (.ult (.var .zero) (.word 0x7f800001#32))
+    (.note (.rem "\n|x| at least 0x42b2d4fd (about 89.4): overflow to +inf; NaN for NaN.") <|
+      .ite (.ult (.var .zero) (.word 0x7f800001#32))
       (ovfIR (.ofBits (.word 0x7f800000#32)))
       (.ofBits (.word 0x7fc00000#32)))))
 

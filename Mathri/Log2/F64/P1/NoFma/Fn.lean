@@ -61,55 +61,62 @@ def lq64nFast (P : LQ64Words) (a x : Binary64) : Binary64 :=
 /-- The fast path, on `x` and the offset `a` on top of the context. -/
 def lq64nFastIR (P : LQ64Words) {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) .f64 :=
   -- ix: [x, a]
-  .let_ (.bits64 (v# 0))
+  .note (.rem "Reduction: x' = 2^(kk - a) * z with z in [0.7, 1.4); j selects the tables.") <|
+  .let_ "ix" (.bits64 (v# 0))
   -- u: [ix, x]
-  (.let_ (.iadd (v# 0) (.word wAdd))
+  (.let_ "u" (.iadd (v# 0) (.word wAdd))
   -- kk: [u, ix, x]
-  (.let_ (.shr (v# 0) 52)
+  (.let_ "kk" (.shr (v# 0) 52)
   -- iw: [kk, u, ix, x]
-  (.let_ (.shr (v# 1) 45)
+  (.let_ "iw" (.shr (v# 1) 45)
   -- z: [iw, kk, u, ix, x]
-  (.let_ (.ofBits64 (.iadd (.isub (v# 3) (.shl (v# 1) 52))
+  (.let_ "z" (.ofBits64 (.iadd (.isub (v# 3) (.shl (v# 1) 52))
     (.word 0x4000000000000000#64)))
   -- r: [z, iw, kk, u, ix, x]
-  (.let_ (l64TabIR P.R (v# 1))
+  (.let_ "r" (l64TabIR P.R (v# 1))
   -- zh: [r, z, iw, kk, u, ix, x]
-  (.let_ (hiIR (v# 1) 27)
+  (.note (.rem "\nw = z*R[j] - 1 without FMA: zh * hi(R[j]) is exact, the other two") <|
+   .note (.rem "products give the rest.") <|
+   .let_ "zh" (hiIR (v# 1) 27)
   -- w: [zh, r, z, iw, kk, u, ix, x]
-  (.let_ (.add64 (.sub64 (.mul64 (v# 0) (hiIR (v# 1) 26)) (.f64 wOne64))
+  (.let_ "w" (.add64 (.sub64 (.mul64 (v# 0) (hiIR (v# 1) 26)) (.f64 wOne64))
       (.add64 (.mul64 (v# 0) (.sub64 (v# 1) (hiIR (v# 1) 26)))
         (.mul64 (.sub64 (v# 2) (v# 0)) (v# 1))))
   -- kf: [w, zh, r, z, iw, kk, u, ix, x]
-  (.let_ (.sub64 (.cvt64 (v# 5))
+  (.note (.rem "\ns + lo = kf*log_b(2) - log_b(R[j]) in two parts, s exact.") <|
+   .let_ "kf" (.sub64 (.cvt64 (v# 5))
     (v# 9))
   -- s: [kf, w, zh, r, z, iw, kk, u, ix, x]
-  (.let_ (.add64 (.mul64 (v# 0) (.f64 P.wCH))
+  (.let_ "s" (.add64 (.mul64 (v# 0) (.f64 P.wCH))
     (l64TabIR P.Lh (v# 5)))
   -- lo: [s, kf, w, zh, r, z, iw, kk, u, ix, x]
-  (.let_ (.add64 (.mul64 (v# 1) (.f64 P.wCL))
+  (.let_ "lo" (.add64 (.mul64 (v# 1) (.f64 P.wCL))
     (l64TabIR P.Ll (v# 6)))
   -- w2: [lo, s, kf, w, zh, r, z, iw, kk, u, ix, x]
-  (.let_ (.mul64 (v# 3) (v# 3))
+  (.note (.rem "\nPolynomial for log_b(1 + w), by Estrin's scheme.") <|
+   .let_ "w2" (.mul64 (v# 3) (v# 3))
   -- w4: [w2, lo, s, kf, w, zh, r, z, iw, kk, u, ix, x]
-  (.let_ (.mul64 (v# 0) (v# 0))
+  (.let_ "w4" (.mul64 (v# 0) (v# 0))
   -- q: [w4, w2, lo, s, kf, w, zh, r, z, iw, kk, u, ix, x]
-  (.let_ (.add64
+  (.let_ "q" (.add64
       (.mul64 (v# 0) (.add64 (.mul64 (v# 1) (.f64 P.c7))
         (.add64 (.mul64 (v# 5) (.f64 P.c6)) (.f64 P.c5))))
       (.add64 (.mul64 (v# 1)
           (.add64 (.mul64 (v# 5) (.f64 P.c4)) (.f64 P.c3)))
         (.add64 (.mul64 (v# 5) (.f64 P.c2)) (.f64 P.c1))))
   -- m: [q, w4, w2, lo, s, kf, w, zh, r, z, iw, kk, u, ix, x]
-  (.let_ (.add64 (.mul64 (v# 2) (v# 0)) (v# 3))
+  (.let_ "m" (.add64 (.mul64 (v# 2) (v# 0)) (v# 3))
   -- ch: [m, q, w4, w2, lo, s, kf, w, zh, r, z, iw, kk, u, ix, x]
-  (.let_ (hiIR (.f64 P.c0) 27)
+  (.note (.rem "Linear term w*C0 without FMA: ch * hi(w) is exact, the rest is small.") <|
+   .let_ "ch" (hiIR (.f64 P.c0) 27)
   -- t: [ch, m, q, w4, w2, lo, s, kf, w, zh, r, z, iw, kk, u, ix, x]
-  (.let_ (.add64 (.mul64 (v# 0) (hiIR (v# 8) 26))
+  (.let_ "t" (.add64 (.mul64 (v# 0) (hiIR (v# 8) 26))
     (.add64 (.add64
         (.mul64 (v# 0) (.sub64 (v# 8) (hiIR (v# 8) 26)))
         (.mul64 (.sub64 (.f64 P.c0) (v# 0)) (v# 8))) (v# 1)))
   -- [t, ch, m, q, w4, w2, lo, s, kf, w, zh, r, z, iw, kk, u, ix, x]
-  (.add64 (v# 7) (v# 0))))))))))))))))))
+  (.note (.rem "Result: s + t.") <|
+   .add64 (v# 7) (v# 0))))))))))))))))))
 
 set_option maxRecDepth 4000 in
 private theorem lq64nFastIR_eval (P : LQ64Words) (pool : Nat → Binary32) {Γ : List Ty} (x a : Binary64)
@@ -123,9 +130,10 @@ def lq64nMainF (P : LQ64Words) (x : Binary64) : Binary64 :=
 
 /-- The main path as a program, on `[ux, x]`. -/
 def lq64nMainIR (P : LQ64Words) : Exp [.u64, .f64] .f64 :=
-  .let_ (.ite (.ult (v# 0) (.word wMinN)) (.f64 w1076) (.f64 w1024))
+  .note (.rem "A subnormal x is scaled by 2^52; its exponent offset a is 1076, not 1024.") <|
+  .let_ "a" (.ite (.ult (v# 0) (.word wMinN)) (.f64 w1076) (.f64 w1024))
   -- [a, ux, x]
-  (.let_ (.ite (.ult (v# 1) (.word wMinN)) (.mul64 (v# 2)
+  (.let_ "xp" (.ite (.ult (v# 1) (.word wMinN)) (.mul64 (v# 2)
       (.f64 w2p52)) (v# 2))
   -- [x', a, ux, x]
   (lq64nFastIR P))

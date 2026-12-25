@@ -477,18 +477,23 @@ open Mathri.IR in
 /-- The MathriIR of `rndWF`, raising underflow (`flag`) below `2^-126`: C's Annex F asks for it where
 the result is below `2^-126` and inexact. -/
 def rndWIR {Γ : List Ty} (a : Exp Γ .f64) : Exp Γ .f32 :=
-  .let_ (.bits64 a)
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
-  (.let_ (.shr (v# 0) 52)
-  (.let_ (.shl (.shr (v# 2) 63) 31)
+  .note (.rem "Round the double a to float on its bits (nearest, ties to even), in any") <|
+  .note (.rem "rounding mode. A: |a|, E: exponent field, S: sign bit of the float.") <|
+  .let_ "b" (.bits64 a)
+  (.let_ "A" (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  (.let_ "E" (.shr (v# 0) 52)
+  (.let_ "S" (.shl (.shr (v# 2) 63) 31)
   (.ofBits (.ite (.ult (v# 1) (.word 897#64))
-    (.let_ (.ite (.ult (v# 1) (.word 863#64)) (.word 863#64) (v# 1))
-    (.let_ (.isub (.iadd (v# 3) (.word 0x10000000000000#64)) (.shl (v# 2) 52))
-    (.let_ (.isub (.word 926#64) (v# 1))
+    (.note (.rem "Below 2^-126 (subnormal float): shift the significand X right by sh with") <|
+     .note (.rem "round-half-even. Raises underflow.") <|
+     .let_ "c" (.ite (.ult (v# 1) (.word 863#64)) (.word 863#64) (v# 1))
+    (.let_ "X" (.isub (.iadd (v# 3) (.word 0x10000000000000#64)) (.shl (v# 2) 52))
+    (.let_ "sh" (.isub (.word 926#64) (v# 1))
     (.flag .underflow (.f32 1) (.trunc (.iadd
       (.shrv (.iadd (.iadd (v# 1) (.isub (.shlv (.word 1#64) (.isub (v# 0) (.word 1#64)))
         (.word 1#64))) (.and (.shrv (v# 1) (v# 0)) (.word 1#64))) (v# 0)) (v# 3)))))))
-    (.trunc (.iadd (.shr (.isub (.iadd (.iadd (v# 2) (.word 0xfffffff#64))
+    (.note (.rem "Normal: add half an ulp less one plus the odd bit, rebias, shift by 29.") <|
+     .trunc (.iadd (.shr (.isub (.iadd (.iadd (v# 2) (.word 0xfffffff#64))
       (.and (.shr (v# 2) 29) (.word 1#64))) (.word 0x3800000000000000#64)) 29) (v# 0))))))))
 
 open Mathri.IR in

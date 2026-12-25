@@ -97,8 +97,11 @@ def acosfGW (R : Binary64 → Binary32) (ker : BitVec 32 → Binary64) (x : Bina
 /-- `asinf` around a kernel on `[ax, ux, x]`, its last rounding `rd`. -/
 def asinfIRG (ker : Exp [.u32, .u32, .f32] .f64)
     (rd : Exp [.u32, .u32, .f32] .f64 → Exp [.u32, .u32, .f32] .f32) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  .note (.rem "asinf in any rounding mode: |x| < 2^-12 returns x (underflow flag); |x| <= 1 is
+      the kernel on |x|; else NaN.
+      abs before the sign is put back: a kernel result of -0 then gives +0.") <|
+  .let_ "ux" (.bits (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
   (.ite (.ult (v# 0) (.word 0x39800000#32))
     (.flag .underflow (v# 2) (v# 2))
     (.ite (.ult (v# 0) (.word 0x3f800001#32))
@@ -109,8 +112,10 @@ def asinfIRG (ker : Exp [.u32, .u32, .f32] .f64)
 /-- `acosf` around a kernel on `[ax, ux, x]`, its last rounding `rd`. -/
 def acosfIRG (ker : Exp [.u32, .u32, .f32] .f64)
     (rd : Exp [.u32, .u32, .f32] .f64 → Exp [.u32, .u32, .f32] .f32) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  .note (.rem "acosf in any rounding mode: |x| <= 1 is the kernel on x, else NaN.
+      abs turns a kernel result of -0 (rounding downward) into +0.") <|
+  .let_ "ux" (.bits (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
   (.ite (.ult (v# 0) (.word 0x3f800001#32))
     (.abs (rd ker))
     (.flag .invalid (v# 2) (.ofBits (.word 0x7fc00000#32)))))

@@ -127,10 +127,11 @@ abbrev acosfF (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) : Binary32 → 
 
 /-- `|atan|`, in a context `[ax, …]`. -/
 def atanKerIR (W : AtWords) {Γ : List Ty} : Exp (.u32 :: Γ) .f64 :=
-  .let_ (.ext (.ofBits (v# 0)))
+  .note (.rem "atan(a) in binary64, a = |x|: the core for a <= 1, else pi/2 - atan(1/a).") <|
+  .let_ "a" (.ext (.ofBits (v# 0)))
   (.ite (.ult (v# 1) (.word 0x3f800001#32))
-    (.let_ (v# 0) (atKIR W))
-    (.sub64 (.f64 wPI2) (.let_ (.div64 (.f64 wOne) (v# 0)) (atKIR W))))
+    (.let_ "" (v# 0) (atKIR W))
+    (.sub64 (.f64 wPI2) (.let_ "q" (.div64 (.f64 wOne) (v# 0)) (atKIR W))))
 
 /-- `√(1 - a·a)`, in a context `[a, …]`. -/
 def atCoIR {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
@@ -138,23 +139,27 @@ def atCoIR {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
 
 /-- `|asin|`, in a context `[ax, …]`. -/
 def asinKerIR (W : AtWords) {Γ : List Ty} : Exp (.u32 :: Γ) .f64 :=
-  .let_ (.ext (.ofBits (v# 0)))
-  (.let_ atCoIR
+  .note (.rem "asin(a) = atan(a/s) with s = sqrt(1 - a^2); from a = sqrt(1/2) up pi/2 -
+      atan(s/a), so the core's argument is at most 1.") <|
+  .let_ "a" (.ext (.ofBits (v# 0)))
+  (.let_ "s" atCoIR
   (.ite (.ult (v# 2) (.word 0x3f3504f4#32))
-    (.let_ (.div64 (v# 1) (v# 0)) (atKIR W))
-    (.sub64 (.f64 wPI2) (.let_ (.div64 (v# 0) (v# 1)) (atKIR W)))))
+    (.let_ "q" (.div64 (v# 1) (v# 0)) (atKIR W))
+    (.sub64 (.f64 wPI2) (.let_ "q" (.div64 (v# 0) (v# 1)) (atKIR W)))))
 
 /-- `acos`, in a context `[ax, ux, …]`. -/
 def acosKerIR (W : AtWords) {Γ : List Ty} : Exp (.u32 :: .u32 :: Γ) .f64 :=
   -- [a, ax, ux, …], then [s, a, ax, ux, …]
-  .let_ (.ext (.ofBits (v# 0)))
-  (.let_ atCoIR
+  .note (.rem "acos(x) from s = sqrt(1 - a^2), a = |x|. a < sqrt(1/2): pi/2 -+ atan(a/s) by the
+      sign of x; else atan(s/a) for x > 0 and pi - atan(s/a) for x < 0.") <|
+  .let_ "a" (.ext (.ofBits (v# 0)))
+  (.let_ "s" atCoIR
   (.ite (.ult (v# 2) (.word 0x3f3504f4#32))
     -- [k, s, a, ax, ux, …]
-    (.let_ (.let_ (.div64 (v# 1) (v# 0)) (atKIR W))
+    (.let_ "k" (.let_ "q" (.div64 (v# 1) (v# 0)) (atKIR W))
       (.ite (.ult (v# 4) (.word 0x80000000#32))
         (.sub64 (.f64 wPI2) (v# 0)) (.add64 (.f64 wPI2) (v# 0))))
-    (.let_ (.let_ (.div64 (v# 0) (v# 1)) (atKIR W))
+    (.let_ "k" (.let_ "q" (.div64 (v# 0) (v# 1)) (atKIR W))
       (.ite (.ult (v# 4) (.word 0x80000000#32))
         (v# 0) (.sub64 (.f64 wPI) (v# 0))))))
 
@@ -176,8 +181,10 @@ def atExIR {Γ : List Ty} (l : List (BitVec 32 × BitVec 32)) (H : ExHash)
 def atanfIR (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) :
     Exp [.f32] .f32 :=
   -- [ux, x], then [ax, ux, x]
-  .let_ (.bits (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  .note (.rem "atanf: finite x is the binary64 kernel on |x|, rounded, with listed exceptions
+      and the sign of x; +-inf gives +-pi/2, NaN gives NaN.") <|
+  .let_ "ux" (.bits (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
   (.ite (.ult (v# 0) (.word 0x7f800000#32))
     (.flag .underflow (v# 2) (.ofBits (.xor (.bits (atExIR ex H (.rnd (atanKerIR W))))
       (.and (v# 1) (.word 0x80000000#32)))))
@@ -188,8 +195,10 @@ def atanfIR (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) :
 /-- `asinf`. -/
 def asinfIR (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) :
     Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  .note (.rem "asinf: for |x| <= 1 the binary64 kernel on |x|, rounded, with listed exceptions
+      and the sign of x; else NaN.") <|
+  .let_ "ux" (.bits (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
   (.ite (.ult (v# 0) (.word 0x3f800001#32))
     (.flag .underflow (v# 2) (.ofBits (.xor (.bits (atExIR ex H (.rnd (asinKerIR W))))
       (.and (v# 1) (.word 0x80000000#32)))))
@@ -198,10 +207,12 @@ def asinfIR (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) :
 /-- `acosf`. -/
 def acosfIR (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) :
     Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  .note (.rem "acosf: for |x| <= 1 the binary64 kernel on x, rounded, with listed exceptions;
+      else NaN.") <|
+  .let_ "ux" (.bits (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
   (.ite (.ult (v# 0) (.word 0x3f800001#32))
-    (.let_ (v# 1) (atExIR ex H (.rnd (.let_ (v# 1) (acosKerIR W)))))
+    (.let_ "" (v# 1) (atExIR ex H (.rnd (.let_ "" (v# 1) (acosKerIR W)))))
     (.flag .invalid (v# 2) (.ofBits (.word 0x7fc00000#32)))))
 
 /-! ## The programs compute the models -/

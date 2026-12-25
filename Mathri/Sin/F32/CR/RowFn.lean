@@ -60,16 +60,21 @@ def inRangeIR {Γ : List Ty} (x : Exp Γ .f32) : Exp Γ .bool :=
 
 /-- `redR` in the context `[kf, x]`. -/
 def redIR {Γ : List Ty} (w : Nat) : Exp (.f32 :: .f32 :: Γ) .f64 :=
-  .let_ (.ext (v# 1))
+  .note (.rem "r = x/pi - (kf - C), with 1/pi in two doubles.") <|
+  .let_ "xd" (.ext (v# 1))
     (.fma64 (v# 0) (.f64 0xbdeb1bbead603d8b)
       (.fma64 (v# 0) (.f64 0x3fd45f306e000000) (.ext (.sub (.f32 w) (v# 1)))))
 
 /-- The program in round-to-nearest. -/
 def scIR (c : Bool) (g : Fn1) (cold : String) : Exp [.f32] .f32 :=
+  .note (.rem "Round-to-nearest only; other x go to the general program.") <|
   .ite (.expect (inRangeIR (v# 0)) true)
-    (.let_ (.fma (v# 0) (.f32 0x3ea2f983) (.f32 (scC c)))
-    (.let_ (redIR (scC c))
-    (.let_ (.shl (.and (.bits (v# 1)) (.word 127#32)) 3)
+    (.note (.rem "Fast path, 2^-12 <= |x| < 2^10: x/pi (+ 1/2 for cosine) = kf - C + r.") <|
+    .note (.rem "The float kf = x/pi + C holds that sum in steps of 1/64 in its low bits.") <|
+    .let_ "kf" (.fma (v# 0) (.f32 0x3ea2f983) (.f32 (scC c)))
+    (.let_ "r" (redIR (scC c))
+    (.note (.rem "i = 8 * (kf mod 128): the first entry of row j of the table.") <|
+    .let_ "i" (.shl (.and (.bits (v# 1)) (.word 127#32)) 3)
     (.rnd ksinIR))))
     (g.cold cold (v# 0))
 

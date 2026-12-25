@@ -16,32 +16,41 @@ open Mathri.IR Mathri.F64 Mathri.NoFma FloatLib.Floats
 /-- The kernel without FMA on `x` on top of the context: the tuple `(th, fl, sb)`. -/
 def e64nKerIR (W : E64Words) {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64, .u64]) :=
   -- s
-  .let_ (.add64 (v# 0) (.f64 wSH64))
+  .note (.rem "exp2 kernel without FMA: 2^x = 2^ie * (th + fl). SH = 1.5 * 2^40, so s - SH") <|
+  .note (.rem "is x rounded to a multiple of 2^-12") <|
+  .let_ "s" (.add64 (v# 0) (.f64 wSH64))
   -- z: [s, x]
-  (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH64)))
+  (.note (.rem "z = x - (s - SH), the rest, |z| <= 2^-13, exact") <|
+    .let_ "z" (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH64)))
   -- sb: [z, s, x]
-  (.let_ (.bits64 (v# 1))
+  (.let_ "sb" (.bits64 (v# 1))
   -- t0h, t0l, t1h, t1l: [sb, z, s, x]
-  (.let_ (tabIR W.T0h (.shr (v# 0) 6))
-  (.let_ (tabIR W.T0l (.shr (v# 1) 6))
-  (.let_ (tabIR W.T1h (v# 2))
-  (.let_ (tabIR W.T1l (v# 3))
+  (.note (.rem "\nDouble-double table entries of 2^(j/64) and of 2^(j/4096), j from the low") <|
+  .note (.rem "bits of s") <|
+    .let_ "t0h" (tabIR W.T0h (.shr (v# 0) 6))
+  (.let_ "t0l" (tabIR W.T0l (.shr (v# 1) 6))
+  (.let_ "t1h" (tabIR W.T1h (v# 2))
+  (.let_ "t1l" (tabIR W.T1l (v# 3))
   -- a0 = hi(t0h, 27): [t1l, t1h, t0l, t0h, sb, z, s, x]
-  (.let_ (hiIR (v# 3) 27)
+  (.note (.rem "\nTable product without FMA: split each high word; p = a0 * b0 is exact") <|
+    .let_ "a0" (hiIR (v# 3) 27)
   -- b0 = hi(t1h, 26): [a0, t1l, t1h, t0l, t0h, ...]
-  (.let_ (hiIR (v# 2) 26)
+  (.let_ "b0" (hiIR (v# 2) 26)
   -- p: [b0, a0, t1l, t1h, t0l, t0h, ...]
-  (.let_ (.mul64 (v# 1) (v# 0))
+  (.let_ "p" (.mul64 (v# 1) (v# 0))
   -- u: [p, b0, a0, t1l, t1h, t0l, t0h, ...]
-  (.let_ (.add64 (.add64 (.mul64 (v# 2) (.sub64 (v# 4) (v# 1)))
+  (.note (.rem "u = the rest of (t0h + t0l) * (t1h + t1l) - p") <|
+    .let_ "u" (.add64 (.add64 (.mul64 (v# 2) (.sub64 (v# 4) (v# 1)))
         (.mul64 (.sub64 (v# 6) (v# 2)) (v# 4)))
       (.add64 (.mul64 (v# 6) (v# 3)) (.mul64 (v# 5) (v# 4))))
   -- th: [u, p, b0, a0, t1l, t1h, t0l, t0h, ...]
-  (.let_ (.add64 (v# 1) (v# 0))
+  (.note (.rem "th + tl = p + u (Fast2Sum)") <|
+    .let_ "th" (.add64 (v# 1) (v# 0))
   -- tl: [th, u, p, b0, a0, t1l, t1h, t0l, t0h, sb, z, s, x]
-  (.let_ (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
+  (.let_ "tl" (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
   -- P: [tl, th, u, p, b0, a0, t1l, t1h, t0l, t0h, sb, z, s, x]
-  (.let_ (.add64 (.f64 W.wC1)
+  (.note (.rem "\nP ~ (2^z - 1) / z; the result is (th, th * z * P + tl, sb)") <|
+    .let_ "P" (.add64 (.f64 W.wC1)
       (.add64 (.mul64 (v# 11) (.f64 W.wC2))
         (.mul64 (.mul64 (v# 11) (v# 11))
           (.add64 (.f64 W.wC3) (.mul64 (v# 11) (.f64 W.wC4))))))

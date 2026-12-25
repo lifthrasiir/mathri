@@ -19,33 +19,42 @@ set_option maxRecDepth 20000
 
 /-- The kernel, in the context `[r, rl, rh, i]`: `(q0, rr, inv)`. -/
 def tqKerIR (ws : List (BitVec 64)) : Exp [.f64, .f64, .f64, .u32] (.tup [.f64, .f64, .f64]) :=
-  .let_ (.shl (v# 3) 2)
-  (.let_ (.ofBits64 (.table ws (v# 0)))
-  (.let_ (.ofBits64 (.table ws (.iadd (v# 1) (.word (1#32)))))
-  (.let_ (.ofBits64 (.table ws (.iadd (v# 2) (.word (2#32)))))
-  (.let_ (.ofBits64 (.table ws (.iadd (v# 3) (.word (3#32)))))
-  (.let_ (.mul64 (v# 5) (v# 5))
-  (.let_ (.mul64 (v# 6) (v# 0))
-  (.let_ (.fma64 (v# 1) (.f64 wqC4) (.f64 wNH))
-  (.let_ (.fma64 (v# 1) (.f64 wtA3) (v# 8))
-  (.let_ (.fma64 (v# 5) (v# 0) (.fma64 (.mul64 (v# 7) (v# 3)) (v# 1) (v# 7)))
-  (.let_ (.fma64 (.neg64 (v# 8)) (v# 1) (.fma64 (.mul64 (v# 6) (v# 4)) (v# 2) (v# 6)))
-  (.let_ (.div64 (v# 1) (v# 0))
-  (.let_ (.div64 (.f64 wt1) (v# 1))
-  (.let_ (.mul64 (v# 7) (v# 7))
-  (.let_ (.fma64 (v# 7) (.fma64 (v# 8) (.fma64 (v# 8) (.f64 wS3) (.f64 wS2)) (.f64 wS1)) (v# 15))
-  (.let_ (.mul64 (v# 9) (.fma64 (v# 1) (.f64 wqC6) (v# 7)))
-  (.let_ (.mul64 (v# 12) (v# 18))
-  (.let_ (.fma64 (v# 13) (v# 19) (.neg64 (v# 0)))
-  (.let_ (.add64 (v# 16) (v# 1))
-  (.let_ (.add64 (.sub64 (v# 17) (v# 0)) (v# 2))
-  (.let_ (.fma64 (v# 16) (v# 5) (.fma64 (v# 18) (v# 4) (.add64 (.add64 (v# 0) (v# 17)) (.fma64 (v# 15) (v# 22) (v# 2)))))
-  (.let_ (.mul64 (.neg64 (v# 19)) (v# 23))
-  (.let_ (.fma64 (.neg64 (v# 20)) (v# 24) (.neg64 (v# 0)))
-  (.let_ (.add64 (v# 19) (v# 1))
-  (.let_ (.add64 (.sub64 (v# 20) (v# 0)) (v# 2))
-  (.let_ (.fma64 (.neg64 (v# 23)) (v# 10) (.fma64 (v# 21) (v# 9) (.add64 (.add64 (v# 0) (v# 20)) (.fma64 (.neg64 (v# 22)) (v# 27) (v# 2)))))
-    (.tcons (v# 14) (.tcons (.add64 (.fma64 (.neg64 (v# 14)) (v# 2) (v# 7)) (.fma64 (.neg64 (v# 14)) (v# 0) (v# 5))) (.tcons (v# 13) .tnil))))))))))))))))))))))))))))
+  .note (.rem
+      "First stage: tan(a + r) ~ q0 + rr*inv, a = i*pi/128, r = rh + rl, from table row i.") <|
+  .let_ "idx" (.shl (v# 3) 2)
+  (.let_ "sh" (.ofBits64 (.table "" ws (v# 0)))
+  (.let_ "sl" (.ofBits64 (.table "" ws (.iadd (v# 1) (.word (1#32)))))
+  (.let_ "ch" (.ofBits64 (.table "" ws (.iadd (v# 2) (.word (2#32)))))
+  (.let_ "cl" (.ofBits64 (.table "" ws (.iadd (v# 3) (.word (3#32)))))
+  (.let_ "z" (.mul64 (v# 5) (v# 5))
+  (.let_ "r3" (.mul64 (v# 6) (v# 0))
+  (.note (.rem
+       "\nCheap sin and cos of a + r (to about 2^-34) give q0 = sA/cA and inv = 1/cA.") <|
+   .let_ "q1" (.fma64 (v# 1) (.f64 wqC4) (.f64 wNH))
+  (.let_ "v1" (.fma64 (v# 1) (.f64 wtA3) (v# 8))
+  (.let_ "sA" (.fma64 (v# 5) (v# 0) (.fma64 (.mul64 (v# 7) (v# 3)) (v# 1) (v# 7)))
+  (.let_ "cA" (.fma64 (.neg64 (v# 8)) (v# 1) (.fma64 (.mul64 (v# 6) (v# 4)) (v# 2) (v# 6)))
+  (.let_ "q0" (.div64 (v# 1) (v# 0))
+  (.let_ "inv" (.div64 (.f64 wt1) (v# 1))
+  (.note (.rem "\nPolynomials shared by both sides: v ~ sin(r) - r + rl, c ~ cos(r) - 1.") <|
+   .let_ "z4" (.mul64 (v# 7) (v# 7))
+  (.let_ "v" (.fma64 (v# 7) (.fma64 (v# 8) (.fma64 (v# 8) (.f64 wS3) (.f64 wS2)) (.f64 wS1)) (v# 15))
+  (.let_ "c" (.mul64 (v# 9) (.fma64 (v# 1) (.f64 wqC6) (v# 7)))
+  (.note (.rem "\nsin(a + r) as a double-double hs + ls.") <|
+   .let_ "p" (.mul64 (v# 12) (v# 18))
+  (.let_ "pe" (.fma64 (v# 13) (v# 19) (.neg64 (v# 0)))
+  (.let_ "hs" (.add64 (v# 16) (v# 1))
+  (.let_ "he" (.add64 (.sub64 (v# 17) (v# 0)) (v# 2))
+  (.let_ "ls" (.fma64 (v# 16) (v# 5) (.fma64 (v# 18) (v# 4) (.add64 (.add64 (v# 0) (v# 17)) (.fma64 (v# 15) (v# 22) (v# 2)))))
+  (.note (.rem "\ncos(a + r) as hc + lc: the row (ch, cl, -sh, -sl) is that of a + pi/2.") <|
+   .let_ "p" (.mul64 (.neg64 (v# 19)) (v# 23))
+  (.let_ "pe" (.fma64 (.neg64 (v# 20)) (v# 24) (.neg64 (v# 0)))
+  (.let_ "hc" (.add64 (v# 19) (v# 1))
+  (.let_ "he" (.add64 (.sub64 (v# 20) (v# 0)) (v# 2))
+  (.let_ "lc" (.fma64 (.neg64 (v# 23)) (v# 10) (.fma64 (v# 21) (v# 9) (.add64 (.add64 (v# 0) (v# 20)) (.fma64 (.neg64 (v# 22)) (v# 27) (v# 2)))))
+    (.note (.rem
+         "\nrr = (hs + ls) - q0*(hc + lc), the remainder of q0, so that rr*inv corrects q0.") <|
+     .tcons (v# 14) (.tcons (.add64 (.fma64 (.neg64 (v# 14)) (v# 2) (v# 7)) (.fma64 (.neg64 (v# 14)) (v# 0) (v# 5))) (.tcons (v# 13) .tnil))))))))))))))))))))))))))))
 
 theorem tqKerIR_eval (ws : List (BitVec 64)) (i : BitVec 32) (rh rl r : Binary64) :
     (tqKerIR ws).evalP (fun w => ExecFloat.Binary.ofNatBits w)
@@ -58,6 +67,7 @@ def tqCall {Γ : List Ty} (ws : List (BitVec 64)) (i : Exp Γ .u32) (rh rl r : E
     Exp Γ (.tup [.f64, .f64, .f64]) :=
   .call (ps := [.u32, .f64, .f64, .f64]) "trig64_tan_quick" .hot (tqKerIR ws)
     (.tcons i (.tcons rh (.tcons rl (.tcons r .tnil))))
+    (params := ["i", "rh", "rl", "r"])
 
 theorem tqCall_eval {Γ : List Ty} (ws : List (BitVec 64)) (i : Exp Γ .u32) (rh rl r : Exp Γ .f64)
     (ρ : Env Γ) {q : Binary64 × Binary64 × Binary64}
@@ -73,7 +83,7 @@ theorem tqCall_eval {Γ : List Ty} (ws : List (BitVec 64)) (i : Exp Γ .u32) (rh
 /-- Bind three doubles, the last on top. -/
 def unpack3 {Γ : List Ty} {t : Ty} (e : Exp Γ (.tup [.f64, .f64, .f64]))
     (body : Exp (.f64 :: .f64 :: .f64 :: Γ) t) : Exp Γ t :=
-  .unpack (ts := [.f64, .f64, .f64]) e body
+  .unpack (names := ["q0", "rr", "inv"]) (ts := [.f64, .f64, .f64]) e body
 
 theorem unpack3_eval {Γ : List Ty} {t : Ty} (pool : Nat → Binary32)
     (e : Exp Γ (.tup [.f64, .f64, .f64])) (body : Exp (.f64 :: .f64 :: .f64 :: Γ) t) (ρ : Env Γ) :
@@ -95,12 +105,16 @@ def tqSel (ax : BitVec 64) (q0 rr inv s : Binary64) : Binary64 :=
 /-- `tqSel`, in the context `[inv, rr, q0, r, rl, rh, kf, kf0, ax, x]`. -/
 def tqSelIR (sname : String) (slow : Exp [.f64] .f64) :
     Exp [.f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .u64, .f64] .f64 :=
-  .let_ (.fma64 (v# 1) (v# 0) (v# 2))
-  (.let_ (.mul64 (v# 2) (v# 1))
-  (.let_ (.add64 (v# 4) (.fma64 (v# 4) (.neg64 (.f64 wtE)) (v# 0)))
-  (.let_ (.add64 (v# 5) (.fma64 (v# 5) (.f64 wtE) (v# 1)))
-  (.let_ (.and (.bits64 (v# 6)) (.word (0x7fffffffffffffff#64)))
-    (.ite (.expect (.eq (.bits64 (v# 2)) (.bits64 (v# 1))) true)
+  .note (.rem
+      "y = RN(q0 + rr*inv). Test: q0 + (rr*inv -+ 1.25*2^-61*q0) round alike.") <|
+  .let_ "y" (.fma64 (v# 1) (v# 0) (v# 2))
+  (.let_ "w" (.mul64 (v# 2) (v# 1))
+  (.let_ "lb" (.add64 (v# 4) (.fma64 (v# 4) (.neg64 (.f64 wtE)) (v# 0)))
+  (.let_ "ub" (.add64 (v# 5) (.fma64 (v# 5) (.f64 wtE) (v# 1)))
+  (.let_ "aq" (.and (.bits64 (v# 6)) (.word (0x7fffffffffffffff#64)))
+    (.note (.rem
+         "\nKeep y if it passes, |x| < ~2^37*|q0| and |q0| < 2^9; else the second stage.") <|
+     .ite (.expect (.eq (.bits64 (v# 2)) (.bits64 (v# 1))) true)
       (.ite (.expect (.ult (v# 13) (.iadd (v# 0) (.word (0x0250000000000000#64)))) true)
         (.ite (.expect (.ult (v# 0) (.word (0x4080000000000000#64))) true)
           (v# 4) (qkSlow sname slow (v# 14)))
@@ -118,14 +132,17 @@ theorem tqSelIR_eval (sname : String) (slow : Exp [.f64] .f64)
 
 /-- The whole program: `2^-26 ≤ |x| < 2^30` takes the first stage. -/
 def tqIR (ws : List (BitVec 64)) (sname : String) (slow : Exp [.f64] .f64) : Exp [.f64] .f64 :=
-  .let_ (.and (.bits64 (v# 0)) (.word (0x7fffffffffffffff#64)))
+  .note (.rem "First stage for 2^-26 <= |x| < 2^30, the second stage for every other x.") <|
+  .let_ "ax" (.and (.bits64 (v# 0)) (.word (0x7fffffffffffffff#64)))
   (.ite (.expect (.ult (.isub (v# 0) (.word (0x3e50000000000000#64)))
       (.word (0x0380000000000000#64))) true)
-    (.let_ (.fma64 (v# 1) (.f64 wMK) (.f64 wC))
-    (.let_ (.sub64 (v# 0) (.f64 wC))
-    (.let_ (.fma64 (v# 0) (.f64 wNP1) (v# 3))
-    (.let_ (.mul64 (v# 1) (.f64 wqNP2))
-    (.let_ (.add64 (v# 1) (v# 0))
+    (.note (.rem
+         "\nCody-Waite: kf = round(x*128/pi) (low bits of kf0), rh + rl = x - kf*pi/128.") <|
+     .let_ "kf0" (.fma64 (v# 1) (.f64 wMK) (.f64 wC))
+    (.let_ "kf" (.sub64 (v# 0) (.f64 wC))
+    (.let_ "rh" (.fma64 (v# 0) (.f64 wNP1) (v# 3))
+    (.let_ "rl" (.mul64 (v# 1) (.f64 wqNP2))
+    (.let_ "r" (.add64 (v# 1) (v# 0))
     (unpack3 (tqCall ws (.trunc (.bits64 (v# 4))) (v# 2) (v# 1) (v# 0))
       (tqSelIR sname slow)))))))
     (qkSlow sname slow (v# 1)))

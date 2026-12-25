@@ -29,17 +29,19 @@ open Mathri.IR Mathri.Exp Mathri.Exp2 Mathri.F64 FloatLib.Floats
 /-- The polynomial path of `sinh_in` on `a` on top of the context. -/
 def shPolyInIR {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- [a2, a, …]
-  .let_ (.mul64 (.var .zero) (.var .zero))
+  .note (.rem "Small path: sinh a ~ a + n, n = a a^2 q(a^2) (odd Taylor terms up to a^9)") <|
+  .let_ "a2" (.mul64 (.var .zero) (.var .zero))
   -- [n, a2, a, …]
-  (.let_ (.mul64 (.mul64 (.var (.succ .zero)) (.var .zero))
+  (.let_ "n" (.mul64 (.mul64 (.var (.succ .zero)) (.var .zero))
       (.add64 (.f64 wS3d) (.mul64 (.var .zero) (.add64 (.f64 wS5d) (.mul64 (.var .zero)
         (.add64 (.f64 wS7d) (.mul64 (.var .zero) (.f64 wS9d))))))))
   -- [W, n, a2, a, …]
-  (.let_ (.mul64 (.var .zero) (.f64 wE50))
+  (.note (.rem "error bound W = n 2^-50: take y = a + n toward zero, NaN if unsure") <|
+  .let_ "W" (.mul64 (.var .zero) (.f64 wE50))
   -- [y, W, n, a2, a, …]
-  (.let_ (.add64 (.var (.succ (.succ (.succ .zero)))) (.var (.succ .zero)))
+  (.let_ "y" (.add64 (.var (.succ (.succ (.succ .zero)))) (.var (.succ .zero)))
   -- [d, y, W, n, a2, a, …]
-  (.let_ (.add64 (.sub64 (.var (.succ (.succ (.succ (.succ .zero))))) (.var .zero)) (.var (.succ (.succ .zero))))
+  (.let_ "d" (.add64 (.sub64 (.var (.succ (.succ (.succ (.succ .zero))))) (.var .zero)) (.var (.succ (.succ .zero))))
   (.ite (.ult (.and (.bits64 (.var (.succ (.succ .zero)))) (.word 0x7fffffffffffffff#64))
       (.and (.bits64 (.var .zero)) (.word 0x7fffffffffffffff#64)))
     (.ofBits64 (.isub (.bits64 (.var (.succ .zero))) (.shr (.xor (.bits64 (.var .zero)) (.bits64 (.var (.succ .zero)))) 63)))
@@ -48,32 +50,37 @@ def shPolyInIR {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
 /-- The middle path of `sinh_in` on `a` on top of the context. -/
 def shMidInIR (kerIR : Ker64IR) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- [sbp, flp, thp, a, …]
-  .unpack kerIR
+  .note (.rem "Middle sinh path: sinh a = (e^a - e^-a) / 2 from two exp kernels.") <|
+  .unpack (names := ["thp", "flp", "sbp"]) kerIR
   -- [na, sbp, flp, thp, a, …]
-  (.let_ (.neg64 (.var (.succ (.succ (.succ .zero)))))
+  (.let_ "na" (.neg64 (.var (.succ (.succ (.succ .zero)))))
   -- [sbn, fln, thn, na, sbp, flp, thp, a, …]
-  (.unpack kerIR
+  (.unpack (names := ["thn", "fln", "sbn"]) kerIR
   -- [qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
-  (.let_ (scaleIR (.f64 wHalf64) (.var (.succ (.succ (.succ (.succ .zero))))))
+  (.note (.rem "q = 2^(ie-1), by the exponent; P = thp qp and N = thn qn are exact") <|
+  .let_ "qp" (scaleIR (.f64 wHalf64) (.var (.succ (.succ (.succ (.succ .zero))))))
   -- [qn, qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
-  (.let_ (scaleIR (.f64 wHalf64) (.var (.succ .zero)))
+  (.let_ "qn" (scaleIR (.f64 wHalf64) (.var (.succ .zero)))
   -- [P, qn, qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
-  (.let_ (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))) (.var (.succ .zero)))
+  (.let_ "P" (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))) (.var (.succ .zero)))
   -- [N, P, qn, qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
-  (.let_ (.mul64 (.var (.succ (.succ (.succ (.succ (.succ .zero)))))) (.var (.succ .zero)))
+  (.let_ "N" (.mul64 (.var (.succ (.succ (.succ (.succ (.succ .zero)))))) (.var (.succ .zero)))
   -- [s, N, P, qn, qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
-  (.let_ (.sub64 (.var (.succ .zero)) (.var .zero))
+  (.note (.rem "s + l ~ sinh a: s + e = P - N (Fast2Sum), l adds the low parts") <|
+  .let_ "s" (.sub64 (.var (.succ .zero)) (.var .zero))
   -- [e, s, N, P, qn, qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
-  (.let_ (.sub64 (.sub64 (.var (.succ (.succ .zero))) (.var .zero)) (.var (.succ .zero)))
+  (.let_ "e" (.sub64 (.sub64 (.var (.succ (.succ .zero))) (.var .zero)) (.var (.succ .zero)))
   -- [l, e, s, N, P, qn, qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
-  (.let_ (.add64 (.var .zero) (.sub64 (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))) (.var (.succ (.succ (.succ (.succ (.succ .zero))))))) (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))) (.var (.succ (.succ (.succ (.succ .zero))))))))
+  (.let_ "l" (.add64 (.var .zero) (.sub64 (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))) (.var (.succ (.succ (.succ (.succ (.succ .zero))))))) (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))) (.var (.succ (.succ (.succ (.succ .zero))))))))
   -- [W, l, e, s, N, P, …]
-  (.let_ (.mul64 (.var (.succ (.succ (.succ (.succ .zero))))) (.f64 wE61))
+  (.note (.rem "error bound W = P 2^-61: take y = s + l toward zero (d = exact error of y)") <|
+  .let_ "W" (.mul64 (.var (.succ (.succ (.succ (.succ .zero))))) (.f64 wE61))
   -- [y, W, l, e, s, …]
-  (.let_ (.add64 (.var (.succ (.succ (.succ .zero)))) (.var (.succ .zero)))
+  (.let_ "y" (.add64 (.var (.succ (.succ (.succ .zero)))) (.var (.succ .zero)))
   -- [d, y, W, l, e, s, …]
-  (.let_ (.add64 (.sub64 (.var (.succ (.succ (.succ (.succ .zero))))) (.var .zero)) (.var (.succ (.succ .zero))))
-  (.ite (.ult (.and (.bits64 (.var (.succ (.succ .zero)))) (.word 0x7fffffffffffffff#64))
+  (.let_ "d" (.add64 (.sub64 (.var (.succ (.succ (.succ (.succ .zero))))) (.var .zero)) (.var (.succ (.succ .zero))))
+  (.note (.rem "if |W| >= |d| the sign is unsure: NaN, which sends to the accurate path") <|
+  .ite (.ult (.and (.bits64 (.var (.succ (.succ .zero)))) (.word 0x7fffffffffffffff#64))
       (.and (.bits64 (.var .zero)) (.word 0x7fffffffffffffff#64)))
     (.ofBits64 (.isub (.bits64 (.var (.succ .zero))) (.shr (.xor (.bits64 (.var .zero)) (.bits64 (.var (.succ .zero)))) 63)))
     (.ofBits64 (.word 0x7ff8000000000000#64)))))))))))))))
@@ -139,7 +146,7 @@ theorem shInFastIR_dk {kerIR : Ker64IR} {ker : Ker64} (hk : kerIR.Eval ker) :
 `S` below the word `cut` and `B` above. -/
 def accIR2 (hard : List (ℕ × ℕ)) (cut : BitVec 64) (S B : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) :
     Exp [.u64, .f64, .f64, .u64, .u64, .f64] .f64 :=
-  .let_ (.var .zero) (excIR (.word 0#64) hard (.ite (.ult (.var .zero) (.word cut)) (S _) (B _)))
+  .let_ "" (.var .zero) (excIR (.word 0#64) hard (.ite (.ult (.var .zero) (.word cut)) (S _) (B _)))
 
 /-- The accurate paths of `sinh_in`: the exceptions, then `sinh_accurate_small_in` below `1/16`
 and `sinh_accurate_in` above. -/
@@ -148,7 +155,7 @@ def shInAccIR (I : ℕ) (D : A64Data) : Exp [.u64, .f64, .f64, .u64, .u64, .f64]
 
 /-- `sinh` on `|x| < 2^-26`: `endsSF(x, ux)`. -/
 def shInTinyIR : Exp [.u64, .u64, .f64] (.tup [.f64, .f64]) :=
-  .let_ (.var (.succ (.succ .zero))) (.let_ (.var (.succ (.succ .zero))) endsSIR)
+  .let_ "" (.var (.succ (.succ .zero))) (.let_ "" (.var (.succ (.succ .zero))) endsSIR)
 
 /-- `sinh(±∞) = ±∞`. -/
 def shInInfIR : Exp [.u64, .u64, .f64] (.tup [.f64, .f64]) :=

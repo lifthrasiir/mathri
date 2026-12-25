@@ -44,17 +44,19 @@ private theorem arcA_pos (w : ℕ) : 0 < arcA w := by
 
 /-- The shared part: the words of the context, the selecting bit, the sign and `θ`. -/
 def gSinTh (D : ArcAccData) (xb : ℕ) : Gen ((ℕ × ℕ × ℕ) × ℕ × ℕ × List ℕ) := do
-  let c ← gCst
-  let d ← gDec c xb
-  let A ← gA c d.2.1 d.2.2.2.1
-  let S ← gSqrt D A
-  let S2 ← gAdd c S S
-  let A2 ← gAdd c A A
-  let cW ← Gen.emit (.const (ow wISq2N))
-  let lt ← Gen.emit (.ltu d.1 cW)
-  let X ← selLimbs lt (S2.take 6) (A2.take 6)
-  let Y ← selLimbs lt (A2.take 6) (S2.take 6)
-  let th ← gTheta D X Y
+  let c ⇐ Gen.noted "Shared by asin and acos: A = |x|*F (F = 2^190), S = sqrt(F^2 - A^2)." gCst
+  let d ⇐ gDec c xb
+  let A ⇐ gA c d.2.1 d.2.2.2.1
+  let S ⇐ gSqrt D A
+  let S2 ⇐ Gen.noted
+      "(X, Y) = (2S, 2A) if |x| < 1/sqrt 2, else (2A, 2S): X in [F, 2F), Y <= X." <|
+      gAdd c S S
+  let A2 ⇐ gAdd c A A
+  let cW ⇐ Gen.emit (.const (ow wISq2N))
+  let lt ⇐ Gen.emit (.ltu d.1 cW)
+  let X ⇐ selLimbs lt (S2.take 6) (A2.take 6)
+  let Y ⇐ selLimbs lt (A2.take 6) (S2.take 6)
+  let th ⇐ gTheta D X Y
   return (c, lt, d.2.2.2.2, th)
 
 theorem gSinTh_spec (ρ₀ : Env Γ₀) {D : ArcAccData} (hD : ArcLinOK D = true) {xb w : ℕ} (hw : w < 2 ^ 64)

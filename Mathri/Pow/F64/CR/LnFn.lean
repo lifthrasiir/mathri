@@ -54,28 +54,39 @@ def pzE (T : List (BitVec 64)) (th tl : Binary64) : Binary64 × Binary64 :=
 /-- `pzE` as a program on `[th, tl, …]`: the tuple `(lo, hi)`. -/
 def pzEIR (T : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
   -- s: [th, tl]
-  .let_ (.add64 (v# 0) (.f64 wSH44))
+  .note (.rem "2^(th + tl) with Ziv's rounding test.") <|
+  .note (.rem "s = th + 3*2^43 rounds th to a multiple of 1/256") <|
+  .let_ "s" (.add64 (v# 0) (.f64 wSH44))
   -- r: [s, th, tl]
-  (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH44)))
+  (.note (.rem "r = th - n/256, the reduced argument") <|
+   .let_ "r" (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH44)))
   -- sb: [r, s, th, tl]
-  (.let_ (.bits64 (v# 1))
+  (.let_ "sb" (.bits64 (v# 1))
   -- idx: [sb, r, s, th, tl]
-  (.let_ (.shl (.and (v# 0) (.word 255#64)) 1)
+  (.note (.rem "\nTable: 2^(n/256) = 2^k t[j] with n = 256 k + j;") <|
+   .note (.rem "tr is the relative correction of t") <|
+   .let_ "idx" (.shl (.and (v# 0) (.word 255#64)) 1)
   -- t: [idx, sb, r, s, th, tl]
-  (.let_ (.ofBits64 (.iadd (.table T (.trunc (v# 0))) (.shl (.shr (v# 1) 8) 52)))
+  (.let_ "t" (.ofBits64 (.iadd (.table "" T (.trunc (v# 0))) (.shl (.shr (v# 1) 8) 52)))
   -- tr: [t, idx, sb, r, s, th, tl]
-  (.let_ (.ofBits64 (.table T (.trunc (.iadd (v# 1) (.word 1#64)))))
+  (.let_ "tr" (.ofBits64 (.table "" T (.trunc (.iadd (v# 1) (.word 1#64)))))
   -- E: [tr, t, idx, sb, r, s, th, tl]
-  (.let_ (.fma64 (.ofBits64 (.and (.bits64 (v# 6)) (.word 0x7fffffffffffffff#64))) (.f64 wZC1)
+  (.note (.rem "\nWidth of the test: E = |th|*C1 + C0, C1 = 1.125*2^-65, C0 = 1.625*2^-62") <|
+   .let_ "E" (.fma64 (.ofBits64 (.and (.bits64 (v# 6)) (.word 0x7fffffffffffffff#64))) (.f64 wZC1)
       (.f64 wZC0))
   -- r2: [E, tr, t, idx, sb, r, s, th, tl]
-  (.let_ (.mul64 (v# 5) (v# 5))
+  (.note (.rem "\nPolynomial of 2^r - 1; the linear term is kept out of P, in an FMA of its own") <|
+   .let_ "r2" (.mul64 (v# 5) (v# 5))
   -- P: [r2, E, tr, t, idx, sb, r, s, th, tl]
-  (.let_ (.fma64 (v# 0) (.fma64 (v# 6) (.f64 wE5) (.f64 wE4)) (.fma64 (v# 6) (.f64 wE3) (.f64 wE2)))
+  (.let_ "P" (.fma64 (v# 0) (.fma64 (v# 6) (.f64 wE5) (.f64 wE4)) (.fma64 (v# 6) (.f64 wE3) (.f64 wE2)))
   -- c: [P, r2, E, tr, t, idx, sb, r, s, th, tl]
-  (.let_ (.fma64 (.fma64 (v# 3) (v# 7) (v# 10)) (.fma64 (v# 7) (.f64 wE2X2) (.f64 wE1)) (v# 3))
+  (.note (.rem "c = tr + tl*(1 + tr)*(log 2 + r*(log 2)^2), the low part") <|
+   .let_ "c" (.fma64 (.fma64 (v# 3) (v# 7) (v# 10)) (.fma64 (v# 7) (.f64 wE2X2) (.f64 wE1)) (v# 3))
   -- [c, P, r2, E, tr, t, idx, sb, r, s, th, tl]
-  (.tcons (.fma64 (v# 5) (.fma64 (v# 2) (v# 1) (.fma64 (v# 8) (.f64 wE1) (.sub64 (v# 0) (v# 3)))) (v# 5))
+  (.note (.rem "\nLower and upper ends: the same with c - E and c + E.") <|
+   .note (.rem "Equal ends mean a correct rounding") <|
+   .tcons (.fma64 (v# 5) (.fma64 (v# 2) (v# 1) (.fma64 (v# 8) (.f64 wE1) (.sub64 (v# 0) (v# 3))))
+       (v# 5))
     (.tcons (.fma64 (v# 5) (.fma64 (v# 2) (v# 1) (.fma64 (v# 8) (.f64 wE1) (.add64 (v# 0) (v# 3))))
       (v# 5)) .tnil)))))))))))
 

@@ -52,8 +52,8 @@ def erfcZIR {Γ : List Ty} (H : ExHash) (E : List (Nat × Nat)) (k : Exp (.u32 :
   match E with
   | [] => k
   | _ :: _ =>
-    .ite (.eq (.table (cpKeys H E) (cpSlotIR H)) (v# 0))
-      (.ofBits64 (.table (cpVals H E) (cpSlotIR H))) k
+    .ite (.eq (.table "" (cpKeys H E) (cpSlotIR H)) (v# 0))
+      (.ofBits64 (.table "" (cpVals H E) (cpSlotIR H))) k
 
 /-- `erfcEnds`, on the binary64 in front of the context. -/
 def erfcEndsIR {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f32, .f32]) :=
@@ -62,7 +62,8 @@ def erfcEndsIR {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f32, .f32]) :=
 /-- The ends of `erfcZ`, as a program on `ux` in `v# 0`, the kernel `k`. -/
 def erfcTailIR {Γ : List Ty} (H : ExHash) (E : List (Nat × Nat)) (k : Exp (.u32 :: Γ) .f64) :
     Exp (.u32 :: Γ) (.tup [.f32, .f32]) :=
-  .let_ (erfcZIR H E k) erfcEndsIR
+  .note (.rem "v = binary64 value of erfc(x) (or the listed hard case). Its ends are [+0, 2^-149]\nbelow 2^-149, else the two binary32 neighbours around v.") <|
+  .let_ "v" (erfcZIR H E k) erfcEndsIR
 
 theorem erfcZIR_evalM (m : Mode) {Γ : List Ty} {H : ExHash} {E : List (Nat × Nat)}
     (hok : cpHashOK H E = true) (k : Exp (.u32 :: Γ) .f64) (ux : BitVec 32) (ρ : Env Γ) :
@@ -125,14 +126,17 @@ noncomputable def erfcInG (HM : Mode → Binary64 → List Nat → Binary64)
 /-- The MathriIR of `mathri_erfcf_in` around the kernel value `val` (in the context `[ux, x]`). -/
 def erfcInIR (X : List (Nat × Nat)) (H : ExHash) (val : Exp [.u32, .f32] .f64) :
     Exp [.f32] (.tup [.f32, .f32]) :=
-  .let_ (.bits (v# 0))
+  .note (.rem "Bounds lo, hi with erfc(x) between them.") <|
+  .let_ "ux" (.bits (v# 0))
   (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
+    (.note (.rem "x = +-0: erfc(x) = 1 exactly")
     (.ite (.eq (.and (v# 0) (.word 0x7fffffff#32)) (.word 0#32))
       (endsWIR 0x3f800000#32 0x3f800000#32)
-      (erfcTailIR H X val))
+      (erfcTailIR H X val)))
+    (.note (.rem "+inf gives [+0, +0], -inf gives [2, 2], NaN gives [NaN, NaN]")
     (.ite (.eq (v# 0) (.word 0x7f800000#32)) (endsWIR 0#32 0#32)
       (.ite (.eq (v# 0) (.word 0xff800000#32)) (endsWIR 0x40000000#32 0x40000000#32)
-        (endsWIR 0x7fc00000#32 0x7fc00000#32))))
+        (endsWIR 0x7fc00000#32 0x7fc00000#32)))))
 
 /-- The program. -/
 def erfcInFn (X : List (Nat × Nat)) (H : ExHash) (val : Exp [.u32, .f32] .f64) (name : String) :

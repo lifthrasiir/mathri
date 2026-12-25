@@ -33,19 +33,24 @@ set_option exponentiation.threshold 2000
 /-- `y ≈ arctan h` with FMA, in a context `[h, …]`. -/
 def atPolyFmaIR (W : AtWords) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- S: [S, h, …]
-  .let_ (.mul64 (v# 0) (v# 0))
+  .note (.rem "arctan h = h + h^3 * (C1 + C2*h^2 + C3*h^4), S = h^2.") <|
+  .let_ "S" (.mul64 (v# 0) (v# 0))
     (.fma64 (.mul64 (v# 1) (v# 0))
       (.fma64 (v# 0) (.fma64 (v# 0) (.f64 W.wC3) (.f64 W.wC2)) (.f64 W.wC1)) (v# 1))
 
 /-- `K(q)` with FMA, in a context `[q, …]`. -/
 def atKFmaIR (W : AtWords) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- s: [s, q, …]
-  .let_ (.fma64 (v# 0) (.f64 w64) (.f64 wSH))
+  .note (.rem "arctan q for 0 <= q <= 1: with t = i/64 next to q, arctan q = arctan t + arctan
+      h, h = (q - t)/(1 + q*t).
+      s = 64q + 1.5*2^52 holds i = round(64q) in its low bits.") <|
+  .let_ "s" (.fma64 (v# 0) (.f64 w64) (.f64 wSH))
   -- t: [t, s, q, …]
-  (.let_ (.mul64 (.sub64 (v# 0) (.f64 wSH)) (.f64 wI64))
+  (.let_ "t" (.mul64 (.sub64 (v# 0) (.f64 wSH)) (.f64 wI64))
   -- h: [h, t, s, q, …]
-  (.let_ (.div64 (.sub64 (v# 2) (v# 0)) (.fma64 (v# 2) (v# 0) (.f64 wOne)))
-  (.add64 (.ofBits64 (.table W.T (.trunc (.bits64 (v# 2)))))
+  (.let_ "h" (.div64 (.sub64 (v# 2) (v# 0)) (.fma64 (v# 2) (v# 0) (.f64 wOne)))
+  (.note (.rem "arctan(i/64) from the table plus arctan h.") <|
+   .add64 (.ofBits64 (.table "" W.T (.trunc (.bits64 (v# 2)))))
     (atPolyFmaIR W))))
 
 section

@@ -51,7 +51,8 @@ def ppTab : PiFn → List (BitVec 64)
 divide-by-zero (`Flag`) at a pole of `tan`: `1/c`, where `c` is `0` at the entries `64` and `192`
 (the infinities) and `1` at the others. -/
 def ppPoleIR {Γ : List Ty} : PiFn → Exp (.u32 :: Γ) .f64 → Exp (.u32 :: Γ) .f64
-  | .tan, e => .flag .divByZero (.ofBits64 (.table
+  | .tan, e => .note (.rem "Raise divide-by-zero at the poles of tanpi (table entries 64 and 192).") <|
+      .flag .divByZero (.ofBits64 (.table ""
       [0x3ff0000000000000#64, 0#64, 0x3ff0000000000000#64, 0#64] (.and (.shr (v# 0) 6) (.word 3#32)))) e
   | _, e => e
 
@@ -173,7 +174,7 @@ def ppF (ker : BitVec 32 → Binary64 → Binary64 → Binary64) (fn : PiFn) : B
 def ppKerIR (ws : List (BitVec 64)) {Γ : List Ty} : PiFn → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64
   | .sin => kerCall "sin_p0_kernel" (d1KerIR ws)
   | .cos =>
-    .call (ps := [.u32, .f64, .f64]) "sin_p0_kernel" .hot (d1KerIR ws (Γ := []))
+    .call (ps := [.u32, .f64, .f64]) (params := ["i", "rh", "rl"]) "sin_p0_kernel" .hot (d1KerIR ws (Γ := []))
       (.tcons (.iadd (v# 2) (.word 64#32))
         (.tcons (v# 1) (.tcons (v# 0) .tnil)))
   | .tan => kerCall "tan_p0_kernel" (tanKerIR ws)
@@ -214,9 +215,9 @@ def TinyIROK (tinyIR : Exp [.u64, .u64, .f64] .f64) (tiny : Binary64 → Binary6
 def ppRestIR (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) (fn : PiFn) :
     Exp RestCtx .f64 :=
   -- [rh, i, t, …]
-  .let_ (.mul64 (v# 1) (.f64 wP1)) <|
+  .let_ "rh" (.mul64 (v# 1) (.f64 wP1)) <|
   -- [rl, rh, i, t, kf, y, a2, n2, h, a, ax, ux, x]
-  .let_ (.fma64 (v# 2) (.f64 wP2) (.fma64 (v# 2) (.f64 wP1) (.neg64 (v# 0)))) <|
+  .let_ "rl" (.fma64 (v# 2) (.f64 wP2) (.fma64 (v# 2) (.f64 wP1) (.neg64 (v# 0)))) <|
   .ofBits64 (.xor (.bits64 kerIR) (ppSgnIR fn (v# 11)))
 
 set_option maxRecDepth 10000 in
@@ -233,44 +234,54 @@ private theorem ppRestIR_ok {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u3
 /-- The main path, in the context `[ax, ux, x]`, on the rest `restIR`. -/
 def ppMainIRG (fn : PiFn) (restIR : Exp RestCtx .f64) : Exp [.u64, .u64, .f64] .f64 :=
   -- [a, ax, ux, x]
-  .let_ (.ofBits64 (v# 0)) <|
+  .note (.rem "Reduction of a = |x|: a2 = a - 2*round(a/2) in [-1, 1], exact.") <|
+  .let_ "a" (.ofBits64 (v# 0)) <|
   -- [h, a, ax, ux, x]
-  .let_ (.mul64 (v# 0) (.f64 wHalf)) <|
+  .let_ "h" (.mul64 (v# 0) (.f64 wHalf)) <|
   -- [n2, h, a, ax, ux, x]
-  .let_ (.sub64 (.add64 (v# 0) (.f64 wCd)) (.f64 wCd)) <|
+  .let_ "n2" (.sub64 (.add64 (v# 0) (.f64 wCd)) (.f64 wCd)) <|
   -- [a2, n2, h, a, ax, ux, x]
-  .let_ (.sub64 (v# 2) (.add64 (v# 0) (v# 0))) <|
+  .let_ "a2" (.sub64 (v# 2) (.add64 (v# 0) (v# 0))) <|
   -- [y, a2, n2, h, a, ax, ux, x]
-  .let_ (.mul64 (v# 0) (.f64 w128d)) <|
+  .note (.rem "y = 128*a2 = K + t with K an integer and |t| <= 1/2; i = K mod 2^32 is read from") <|
+  .note (.rem "the bits of kf = y + 1.5*2^52.") <|
+  .let_ "y" (.mul64 (v# 0) (.f64 w128d)) <|
   -- [kf, y, a2, n2, h, a, ax, ux, x]
-  .let_ (.add64 (v# 0) (.f64 wCd)) <|
+  .let_ "kf" (.add64 (v# 0) (.f64 wCd)) <|
   -- [t, kf, y, a2, n2, h, a, ax, ux, x]
-  .let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wCd))) <|
+  .let_ "t" (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wCd))) <|
   -- [i, t, kf, y, a2, n2, h, a, ax, ux, x]
-  .let_ (.trunc (.bits64 (v# 1))) <|
+  .let_ "i" (.trunc (.bits64 (v# 1))) <|
   .ite (.ult (.or (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))
       (.zext (.and (v# 0) (.word 63#32)))) (.word 1#64))
-    (ppPoleIR fn (.ofBits64 (.xor (.table (ppTab fn) (.and (.shr (v# 0) 6) (.word 3#32)))
+    (.note (.rem "2*a is an integer (t = 0, i a multiple of 64): the exact value from a table of") <|
+      .note (.rem "four words, with the sign of x for the odd functions.") <|
+    ppPoleIR fn (.ofBits64 (.xor (.table "" (ppTab fn) (.and (.shr (v# 0) 6) (.word 3#32)))
       (ppSgnIR fn (v# 9)))))
     restIR
 
 /-- The result on an integer `|x| ≥ 2^52`, in the context `[ax, ux, x]`. -/
 def ppBigIR : PiFn → Exp [.u64, .u64, .f64] .f64
-  | .sin => .ofBits64 (.and (v# 1) (.word 0x8000000000000000#64))
+  | .sin => .note (.rem "|x| >= 2^52 is an integer: sinpi(x) = +-0, with the sign of x.") <|
+      .ofBits64 (.and (v# 1) (.word 0x8000000000000000#64))
   | .cos =>
+    .note (.rem "|x| >= 2^52 is an integer: cospi = +-1 by its parity (below 2^53 the last bit).") <|
     .ofBits64 (.or (.word 0x3ff0000000000000#64)
       (.shl (.ite (.ult (v# 0) (.word 0x4340000000000000#64))
         (.and (v# 1) (.word 1#64)) (.word 0#64)) 63))
   | .tan =>
+    .note (.rem "|x| >= 2^52 is an integer: tanpi = +-0, the sign of x flipped for odd x.") <|
     .ofBits64 (.xor (.and (v# 1) (.word 0x8000000000000000#64))
       (.shl (.ite (.ult (v# 0) (.word 0x4340000000000000#64))
         (.and (v# 1) (.word 1#64)) (.word 0#64)) 63))
 
 /-- The result below `2^-60`, in the context `[ax, ux, x]`. -/
 def ppTinyIR : PiFn → Exp [.u64, .u64, .f64] .f64
-  | .cos => .f64 0x3ff0000000000000
-  | .sin => .mul64 (v# 2) (.f64 wPI)
-  | .tan => .mul64 (v# 2) (.f64 wPI)
+  | .cos => .note (.rem "|x| < 2^-60: cospi(x) = 1.") (.f64 0x3ff0000000000000)
+  | .sin => .note (.rem "|x| < 2^-60: sinpi(x) = pi*x to the required accuracy.") <|
+      .mul64 (v# 2) (.f64 wPI)
+  | .tan => .note (.rem "|x| < 2^-60: tanpi(x) = pi*x to the required accuracy.") <|
+      .mul64 (v# 2) (.f64 wPI)
 
 theorem ppTinyIR_ok (fn : PiFn) : TinyIROK (ppTinyIR fn) (ppTiny fn) := by
   intro x; cases fn <;> rfl
@@ -278,15 +289,16 @@ theorem ppTinyIR_ok (fn : PiFn) : TinyIROK (ppTinyIR fn) (ppTiny fn) := by
 /-- The whole program, on a main path and a path below `2^-60`; underflow (`Flag`) where the latter
 gives a subnormal (`sinpi` and `tanpi` of a nonzero `x` are never exact there). -/
 def ppIRG (fn : PiFn) (mainIR tinyIR : Exp [.u64, .u64, .f64] .f64) : Exp [.f64] .f64 :=
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .let_ "ux" (.bits64 (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
     (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
       (.ite (.ult (v# 0) (.word 0x4330000000000000#64))
         (.ite (.ult (v# 0) (.word 0x3c30000000000000#64))
-          (.let_ tinyIR (.flag .underflow (v# 0) (v# 0)))
+          (.let_ "r" tinyIR (.flag .underflow (v# 0) (v# 0)))
           mainIR)
         (ppBigIR fn))
-      (.flag .invalid (v# 2) (.ofBits64 (.word 0x7ff8000000000000#64)))))
+      (.note (.rem "\nx is infinity or NaN: the result is NaN.") <|
+        .flag .invalid (v# 2) (.ofBits64 (.word 0x7ff8000000000000#64)))))
 
 set_option maxRecDepth 10000 in
 /-- **The program computes `ppFG`**, for a rest and a tiny path that mean `rest` and `tiny`. -/

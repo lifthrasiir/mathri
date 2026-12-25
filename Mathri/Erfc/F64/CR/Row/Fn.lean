@@ -52,26 +52,31 @@ def erfcRowF (T : List (BitVec 64)) (g : Binary64 → Binary64) (x : Binary64) :
 
 /-- `erfc` to nearest. -/
 def erfcRowIR (T : List (BitVec 64)) (g : Fn1D) (cold : String) : Exp [.f64] .f64 :=
-  .let_ (.bits64 (v# 0)) <|
-  .let_ (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
-  .let_ (.isub (.word 0#64) (.shr (v# 1) 63)) <|
+  .let_ "ux" (.bits64 (v# 0)) <|
+  .let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
+  .let_ "m" (.note (.rem "First stage of erfc(x), to nearest, with FMA. m = all ones for x < 0.")
+      (.isub (.word 0#64) (.shr (v# 1) 63))) <|
   -- [m, ax, ux, x]
   .ite (.expect (.ult (.isub (v# 1) (.word (BitVec.ofNat 64 rcLo)))
       (.iadd (.word (BitVec.ofNat 64 rcP)) (.and (v# 0) (.word (BitVec.ofNat 64 rcD))))) true)
-    (.let_ (.ofBits64 (v# 1)) <|
-     .let_ (.add64 (v# 0) (.f64 rwM)) <|
-     .let_ (.shl (.trunc (.bits64 (v# 0))) 4) <|
-     .let_ (.iadd (v# 0) (.and (.trunc (v# 3)) (.word 3#32))) <|
+    (.let_ "a" (.ofBits64 (v# 1)) <|
+     .let_ "sh" (.note (.rem "j/16 is the cell nearest to a = |x|: sh = a + shifter holds j in its low bits")
+      (.add64 (v# 0) (.f64 rwM))) <|
+     .let_ "r" (.shl (.trunc (.bits64 (v# 0))) 4) <|
+     .let_ "rc" (.iadd (v# 0) (.and (.trunc (v# 3)) (.word 3#32))) <|
      -- [r', r, s, a, m, ax, ux, x]
-     .let_ (.sub64 (v# 3) (.sub64 (v# 2) (.f64 rwM))) <|
-     .let_ (.mul64 (.ofBits64 (.xor (.and (v# 7) (.word 0x8000000000000000#64))
+     .let_ "z" (.note (.rem "z = a - j/16, zs = -sign(x)*z. erfc(x) = 1 - sign(x)*erf(a).")
+       (.sub64 (v# 3) (.sub64 (v# 2) (.f64 rwM)))) <|
+     .let_ "zs" (.mul64 (.ofBits64 (.xor (.and (v# 7) (.word 0x8000000000000000#64))
        (.word 0xbff0000000000000#64))) (v# 0)) <|
-     .unpack (rowKerIR T) <|
+     .unpack (names := ["s", "l"]) (rowKerIR T) <|
      -- [l, s, zs, z, r', r, …], then [c, y, l, s, zs, z, r', r, s, a, m, ax, ux, x]
-     .let_ (.add64 (v# 1) (v# 0)) <|
-     .let_ (rwIR T (v# 5) 12) <|
+     .let_ "y" (.note (.rem "y = s + l, c = the constant of the rounding test (row of the sign of x)")
+       (.add64 (v# 1) (v# 0))) <|
+     .let_ "c" (rwIR T (v# 5) 12) <|
      .ite rowAccIR (v# 1) (g.cold cold (v# 13)))
-    (g.cold cold (v# 3))
+    (.note (.rem "outside the range, or rejected: the program of every mode")
+      (g.cold cold (v# 3)))
 
 /-- **The program is the model.** -/
 theorem erfcRowIR_eval (T : List (BitVec 64)) (g : Fn1D) (cold : String) (x : Binary64) :

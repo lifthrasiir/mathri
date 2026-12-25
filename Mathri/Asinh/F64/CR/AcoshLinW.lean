@@ -23,23 +23,26 @@ set_option exponentiation.threshold 2000
 
 /-- The sign, `2·ea`, `A`, `P2` and `W` from the word `xb` of `x`. -/
 def gAcCRW (c : ℕ × ℕ × ℕ) (xb : ℕ) : Gen (ℕ × ℕ × List ℕ × List ℕ × List ℕ) := do
-  let d ← gDec c xb
-  let c1023 ← Gen.emit (.const (ow 1023))
-  let lt ← Gen.emit (.ltu d.2.1 c1023)
-  let Em ← Gen.emit (.sel lt d.2.1 c1023)
-  let ea ← Gen.emit (.sub d.2.1 Em)
-  let c2 ← Gen.emit (.const (ow 2))
-  let Ep ← Gen.emit (.sub Em c2)
-  let A ← gA c Ep d.2.2.2.1
-  let ea2 ← Gen.emit (.add ea ea)
-  let c376 ← Gen.emit (.const (ow 376))
-  let c384 ← Gen.emit (.const (ow 384))
-  let big ← Gen.emit (.ltu c376 ea2)
-  let s0 ← Gen.emit (.sub c376 ea2)
-  let s ← Gen.emit (.sel big c384 s0)
-  let P2 ← gPow2 c s 12
-  let AA ← mulLimbs c.1 A A
-  let Wp ← gSubSat c AA P2
+  let d ⇐ Gen.noted "Decode x, then A = M*2^(E' - 885) for E' = min(E, 1023) - 2, M the mantissa"
+      (gDec c xb)
+  let c1023 ⇐ Gen.emit (.const (ow 1023))
+  let lt ⇐ Gen.emit (.ltu d.2.1 c1023)
+  let Em ⇐ Gen.emit (.sel lt d.2.1 c1023)
+  let ea ⇐ Gen.emit (.sub d.2.1 Em)
+  let c2 ⇐ Gen.emit (.const (ow 2))
+  let Ep ⇐ Gen.emit (.sub Em c2)
+  let A ⇐ gA c Ep d.2.2.2.1
+  let ea2 ⇐ Gen.noted "\nea = max(E - 1023, 0) scales large x down; P2 = 2^(376 - 2*ea), and 0 \
+      when\nea > 188 (a shift by 384 leaves nothing in 12 limbs)"
+      (Gen.emit (.add ea ea))
+  let c376 ⇐ Gen.emit (.const (ow 376))
+  let c384 ⇐ Gen.emit (.const (ow 384))
+  let big ⇐ Gen.emit (.ltu c376 ea2)
+  let s0 ⇐ Gen.emit (.sub c376 ea2)
+  let s ⇐ Gen.emit (.sel big c384 s0)
+  let P2 ⇐ gPow2 c s 12
+  let AA ⇐ Gen.noted "\nW = A^2 - P2" (mulLimbs c.1 A A)
+  let Wp ⇐ gSubSat c AA P2
   return (d.2.2.2.2, ea2, A, P2, Wp)
 
 theorem gAcCRW_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {xb w : ℕ} (hw : w < 2 ^ 64) (hE : 997 ≤ arcE w) :
@@ -119,10 +122,10 @@ theorem gAcCRW_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {xb w : ℕ} (hw
 
 /-- `V` in 12 limbs. -/
 def gAcCRV (D : ArcAccData) (c : ℕ × ℕ × ℕ) (A P2 W : List ℕ) : Gen (List ℕ) := do
-  let S ← gAsSqrt D W
-  let T ← gAdd c A S
-  let AT ← mulLimbs c.1 A T
-  let V1 ← gAdd c (AT.take 12) (AT.take 12)
+  let S ⇐ Gen.noted "V = 2*A*(A + S) - P2 with S ~= sqrt(W)" (gAsSqrt D W)
+  let T ⇐ gAdd c A S
+  let AT ⇐ mulLimbs c.1 A T
+  let V1 ⇐ gAdd c (AT.take 12) (AT.take 12)
   gSubSat c (V1.take 12) P2
 
 theorem gAcCRV_spec (ρ₀ : Env Γ₀) {D : ArcAccData} (hD : ArcLinOK D = true) {c : ℕ × ℕ × ℕ}

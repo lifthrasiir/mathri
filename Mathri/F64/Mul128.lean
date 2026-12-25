@@ -70,7 +70,8 @@ theorem mrr_spec (M R : ℕ) (hM : M < 2 ^ 64) (hR : R < 2 ^ 64) :
 open Mathri.IR in
 /-- The pair `(hi, lo)` of `M·R·R mod 2^128`, of the parameters `[M, R]` (context `[R, M]`). -/
 def mrrIR : Exp [.u64, .u64] (.tup [.u64, .u64]) :=
-  .let_ (.imul (v# 0) (v# 0))                                   -- R²'s low word: [L, R, M]
+  .note (.rem "M*R*R mod 2^128 as (hi, lo), from the 64-bit halves of R*R.") <|
+  .let_ "r2lo" (.imul (v# 0) (v# 0))                               -- R²'s low word: [L, R, M]
   (.tcons (.iadd (.umulhi (v# 2) (v# 0)) (.imul (v# 2) (.umulhi (v# 1) (v# 1))))
     (.tcons (.imul (v# 2) (v# 0)) .tnil))
 

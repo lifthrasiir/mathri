@@ -79,70 +79,81 @@ noncomputable def ddLog2N (L : L64Words) (Q : DdWords) (ah al a : Binary64) :
 def ddLog2NIR (L : L64Words) (Q : DdWords) {Γ : List Ty} :
     Exp (.f64 :: .f64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
   -- ix: [ah, al, a]
-  .let_ (.bits64 (v# 0))
+  .note (.rem "(H, L) = log2(ah + al) + 1024 - a as a double-double,")
+    <| .note (.rem "to about 2^-100: ah = 2^(kk - 1024) * z")
+    <| .note (.rem "with z in [0.7, 1.4), and j the table index.")
+  <| .let_ "ix" (.bits64 (v# 0))
   -- u: [ix, ah, al, a]
-  (.let_ (.iadd (v# 0) (.word wAdd))
+  (.let_ "u" (.iadd (v# 0) (.word wAdd))
   -- kk: [u, ix, ah, al, a]
-  (.let_ (.shr (v# 0) 52)
+  (.let_ "kk" (.shr (v# 0) 52)
   -- iw: [kk, u, ix, ah, al, a]
-  (.let_ (.shr (v# 1) 45)
+  (.let_ "iw" (.shr (v# 1) 45)
   -- z: [iw, kk, u, ix, ah, al, a]
-  (.let_ (.ofBits64 (.iadd (.isub (v# 3) (.shl (v# 1) 52)) (.word 0x4000000000000000#64)))
+  (.let_ "z" (.ofBits64 (.iadd (.isub (v# 3) (.shl (v# 1) 52)) (.word 0x4000000000000000#64)))
   -- r: [z, iw, kk, u, ix, ah, al, a]
-  (.let_ (l64TabIR L.R (v# 1))
+  (.let_ "r" (l64TabIR L.R (v# 1))
   -- zr: [r, z, iw, kk, u, ix, ah, al, a]
-  (.let_ (.mul64 (v# 1) (v# 0))
+  (.note (.rem "\nz * r - 1 = wh + zl0 exactly, with r = R[j].")
+  <| .let_ "zr" (.mul64 (v# 1) (v# 0))
   -- zl0: [zr, r, z, iw, kk, u, ix, ah, al, a]
-  (.let_ (dkPCall (v# 2) (v# 1) (v# 0))
+  (.let_ "zl0" (dkPCall (v# 2) (v# 1) (v# 0))
   -- wh: [zl0, zr, r, z, iw, kk, u, ix, ah, al, a]
-  (.let_ (.sub64 (v# 1) (.f64 wOne64))
+  (.let_ "wh" (.sub64 (v# 1) (.f64 wOne64))
   -- zl: [wh, zl0, zr, r, z, iw, kk, u, ix, ah, al, a]
-  (.let_ (.add64 (.mul64 (.mul64 (.mul64 (v# 10)
+  (.note (.rem "al, scaled as ah by 2^(1024 - kk) (in two factors, both normal), times r.")
+    <| .note (.rem "Then w = (ah + al) / 2^(kk - 1024) * r - 1 = zh + zt.")
+  <| .let_ "zl" (.add64 (.mul64 (.mul64 (.mul64 (v# 10)
       (.ofBits64 (.shl (.isub (.word 0x5ff#64) (.shr (v# 6) 1)) 52)))
       (.ofBits64 (.shl (.isub (.iadd (.word 0x5ff#64) (.shr (v# 6) 1)) (v# 6)) 52))) (v# 3))
     (v# 1))
   -- zh: [zl, wh, zl0, zr, r, z, iw, kk, u, ix, ah, al, a]
-  (.let_ (.add64 (v# 1) (v# 0))
+  (.let_ "zh" (.add64 (v# 1) (v# 0))
   -- zt: [zh, zl, wh, zl0, zr, r, z, iw, kk, u, ix, ah, al, a]
-  (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (v# 2)))
+  (.let_ "zt" (.sub64 (v# 1) (.sub64 (v# 0) (v# 2)))
   -- q: [zt, zh, zl, wh, zl0, zr, r, z, iw, kk, u, ix, ah, al, a]
-  (.let_ (.add64 (.mul64 (.add64 (.mul64 (.add64 (.mul64 (.add64 (.mul64 (.add64
+  (.note (.rem "\nSeries of log2(1 + zh) / zh: terms c7..c12 in doubles, c1..c6 in double-doubles.")
+  <| .let_ "q" (.add64 (.mul64 (.add64 (.mul64 (.add64 (.mul64 (.add64 (.mul64 (.add64
       (.mul64 (.f64 Q.q12) (v# 1)) (.f64 Q.q11)) (v# 1)) (.f64 Q.q10)) (v# 1)) (.f64 Q.q9))
       (v# 1)) (.f64 Q.q8)) (v# 1)) (.f64 Q.q7))
   -- l0: [q, zt, zh, …]
-  (.let_ (.f64 0)
+  (.let_ "l0" (.f64 0)
   -- [l0, q, zt, zh, …]: six steps, `zh` at 1, 3, …, 11 below the pair
-  (.unpack (ddStepNIR Q.q6h Q.q6l (.succ .zero))
-  (.unpack (ddStepNIR Q.q5h Q.q5l (.succ (.succ (.succ .zero))))
-  (.unpack (ddStepNIR Q.q4h Q.q4l (.succ (.succ (.succ (.succ (.succ .zero))))))
-  (.unpack (ddStepNIR Q.q3h Q.q3l (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))
-  (.unpack (ddStepNIR Q.q2h Q.q2l
+  (.unpack (names := ["h6", "l6"]) (ddStepNIR Q.q6h Q.q6l (.succ .zero))
+  (.unpack (names := ["h5", "l5"]) (ddStepNIR Q.q5h Q.q5l (.succ (.succ (.succ .zero))))
+  (.unpack (names := ["h4", "l4"])
+      (ddStepNIR Q.q4h Q.q4l (.succ (.succ (.succ (.succ (.succ .zero))))))
+  (.unpack (names := ["h3", "l3"])
+      (ddStepNIR Q.q3h Q.q3l (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))
+  (.unpack (names := ["h2", "l2"]) (ddStepNIR Q.q2h Q.q2l
     (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))
-  (.unpack (ddStepNIR Q.q1h Q.q1l
+  (.unpack (names := ["h1", "l1"]) (ddStepNIR Q.q1h Q.q1l
     (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))))
   -- ph: [l1, h1, l2, h2, l3, h3, l4, h4, l5, h5, l6, h6, l0, q, zt(14), zh(15), zl, wh, zl0, zr,
   -- r, z, iw(22), kk(23), u, ix, ah, al, a(28)]
-  (.let_ (.mul64 (v# 15) (v# 1))
+  (.note (.rem "\np = zh * (h1, l1) + zt / (1 + zh) * c1 ~ log2(1 + w).")
+  <| .let_ "ph" (.mul64 (v# 15) (v# 1))
   -- pl: [ph, l1, h1, …, zh(16)]
-  (.let_ (dkPCall (v# 16) (v# 2) (v# 0))
+  (.let_ "pl" (dkPCall (v# 16) (v# 2) (v# 0))
   -- pl2: [pl, ph, l1, h1, …, zh(17)]
-  (.let_ (.add64 (.mul64 (v# 17) (v# 2)) (v# 0))
+  (.let_ "pl2" (.add64 (.mul64 (v# 17) (v# 2)) (v# 0))
   -- pl3: [pl2, pl, ph, l1, …, zt(17), zh(18)]
-  (.let_ (.add64 (.mul64 (.div64 (v# 17) (.add64 (.f64 wOne64) (v# 18))) (.f64 Q.q1h)) (v# 0))
+  (.let_ "pl3" (.add64 (.mul64 (.div64 (v# 17) (.add64 (.f64 wOne64) (v# 18))) (.f64 Q.q1h)) (v# 0))
   -- t: [pl3, pl2, pl, ph, …, iw(26), kk(27), …, a(32)]
-  (.let_ (.add64 (.sub64 (.cvt64 (v# 27)) (v# 32)) (l64TabIR L.Lh (v# 26)))
+  (.note (.rem "\n(H, L) = t + p + Ll[j] with t = k + Lh[j] exact, by TwoSum and Fast2Sum.")
+  <| .let_ "t" (.add64 (.sub64 (.cvt64 (v# 27)) (v# 32)) (l64TabIR L.Lh (v# 26)))
   -- tl: [t, pl3, pl2, pl, ph, …, iw(27)]
-  (.let_ (l64TabIR L.Ll (v# 27))
+  (.let_ "tl" (l64TabIR L.Ll (v# 27))
   -- sh: [tl, t, pl3, pl2, pl, ph]
-  (.let_ (.add64 (v# 1) (v# 5))
+  (.let_ "sh" (.add64 (v# 1) (v# 5))
   -- bb: [sh, tl, t, pl3, pl2, pl, ph]
-  (.let_ (.sub64 (v# 0) (v# 2))
+  (.let_ "bb" (.sub64 (v# 0) (v# 2))
   -- err: [bb, sh, tl, t, pl3, pl2, pl, ph]
-  (.let_ (.add64 (.sub64 (v# 3) (.sub64 (v# 1) (v# 0))) (.sub64 (v# 7) (v# 0)))
+  (.let_ "err" (.add64 (.sub64 (v# 3) (.sub64 (v# 1) (v# 0))) (.sub64 (v# 7) (v# 0)))
   -- lo: [err, bb, sh, tl, t, pl3]
-  (.let_ (.add64 (v# 0) (.add64 (v# 3) (v# 5)))
+  (.let_ "lo" (.add64 (v# 0) (.add64 (v# 3) (v# 5)))
   -- H: [lo, err, bb, sh]
-  (.let_ (.add64 (v# 3) (v# 0))
+  (.let_ "H" (.add64 (v# 3) (v# 0))
   -- [H, lo, err, bb, sh]
   (.tcons (v# 0) (.tcons (.sub64 (v# 1) (.sub64 (v# 0) (v# 4))) .tnil))))))))))))))))))))))))
   ))))))))

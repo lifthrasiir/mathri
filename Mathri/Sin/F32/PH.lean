@@ -635,20 +635,25 @@ theorem sinPH_spec {Ch Cl : Binary32} {K : Binary32 → Binary32} {lo hi : ℚ} 
 
 /-- `G` from the word `ux` (variable 0). -/
 def phGIR {Γ : List Ty} (HI MID : List (BitVec 64)) : Exp (.u32 :: Γ) .u64 :=
-  .let_ (.zext (.iadd (.and (v# 0) (.word 0x7fffff#32)) (.word 0x800000#32)))
-  (.let_ (.and (.shr (v# 1) 23) (.word 0xff#32))
-  (.iadd (.iadd (.imul (v# 1) (.table HI (v# 0)))
-      (.shr (.imul (v# 1) (.table MID (v# 0))) 32))
+  .note (.rem "Top 64 bits of m * T_b mod 2^96 (T_b: table bits of 2^(b-55)/pi), plus 2^62.") <|
+  .let_ "m" (.zext (.iadd (.and (v# 0) (.word 0x7fffff#32)) (.word 0x800000#32)))
+  (.let_ "b" (.and (.shr (v# 1) 23) (.word 0xff#32))
+  (.iadd (.iadd (.imul (v# 1) (.table "" HI (v# 0)))
+      (.shr (.imul (v# 1) (.table "" MID (v# 0))) 32))
     (.word 0x4000000000000000#64)))
 
 /-- The Payne–Hanek path on `x` (variable 0). -/
 def sinPHIR (HI MID : List (BitVec 64)) (wCh wCl c : Nat) (cs : List Nat) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-  (.let_ (phGIR HI MID)
-  (.let_ (.cvt (.isub (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .note (.rem "\nPayne-Hanek: |x|/pi = k + f mod 2, |f| <= 1/2; then sin of pi*f.") <|
+  .let_ "ux" (.bits (v# 0))
+  (.let_ "G" (phGIR HI MID)
+  (.note (.rem "Bit 63 of G is the parity of k; the other bits give f * 2^63, offset by 2^62.") <|
+  .let_ "fh" (.cvt (.isub (.and (v# 0) (.word 0x7fffffffffffffff#64))
       (.word 0x4000000000000000#64)))
-  (.let_ (.fma (v# 0) (.f32 wCh) (.mul (v# 0) (.f32 wCl)))
-  (.let_ (oddPolyIR c cs)
+  (.note (.rem "r = pi*f, Ch + Cl = pi * 2^-63.") <|
+  .let_ "r" (.fma (v# 0) (.f32 wCh) (.mul (v# 0) (.f32 wCl)))
+  (.note (.rem "Negate when k is odd, and once more for negative x.") <|
+  .let_ "y" (oddPolyIR c cs)
     (.ofBits (.xor (.bits (v# 0))
       (.shl (.xor (.trunc (.shr (v# 3) 63))
         (.shr (v# 4) 31)) 31)))))))

@@ -37,7 +37,7 @@ open Mathri.Exp2 (E64Words absF)
 /-- `B^n = G` by `pow_eq`, on the words `bw`, `n`, `gM`, `gE + 4096`. -/
 def powEqCallIR (eq : Exp [.u64, .u64, .u64, .u64] .u64) {Γ : List Ty} (bw n gM gE : Exp Γ .u64) :
     Exp Γ .u64 :=
-  .call (ps := [.u64, .u64, .u64, .u64]) "pow_eq" .dontCare eq
+  .call (ps := [.u64, .u64, .u64, .u64]) (params := ["gE", "gM", "n", "bw"]) "pow_eq" .dontCare eq
     (.tcons gE (.tcons gM (.tcons n (.tcons bw .tnil))))
 
 /-- `gM`, the integer significand of the word `ax`. -/
@@ -54,22 +54,25 @@ def rtiAccBodyIR (nf : Bool) (acc eq : Exp [.u64, .u64, .u64, .u64] .u64) : Exp 
     .u64 :=
   rtQ0IR
   -- aw: [q0, dN, N, ax, n, W]
-  (.let_ (.call (ps := [.u64, .u64, .u64, .u64]) (if nf then "rootn_accurate_in_word_nofma" else
+  (.let_ "aw" (.call (ps := [.u64, .u64, .u64, .u64]) (params := ["qw", "dw", "n", "W"])
+      (if nf then "rootn_accurate_in_word_nofma" else
       "rootn_accurate_in_word") .dontCare acc
     (.tcons (.bits64 (v# 0)) (.tcons (.bits64 (v# 1)) (.tcons (v# 4) (.tcons (v# 5) .tnil)))))
   -- [aw, q0, dN, N, ax, n, W]
+  (.note (.rem "Top bit of aw: it names a binary64 z near the root; [z, z] only if z^n = |x|")
   (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 0))
     (.ite (.eq (powEqCallIR eq (.and (v# 0) (.word 0x7fffffffffffffff#64)) (v# 5) (peMIR (v# 4))
         (peEIR (v# 4))) (.word 1#64))
       (v# 0)
       (.fail (.tcons (.ofBits64 (v# 4)) (.tcons (.cvt64 (v# 5)) .tnil))))
-    (v# 0)))
+    (v# 0))))
 
 /-- The call of the interval accurate path on `W`, `n`, `ax`. -/
 def rtiAccIR (nf : Bool) (acc eq : Exp [.u64, .u64, .u64, .u64] .u64) {Γ : List Ty} (W n ax : Exp Γ
     .u64) :
     Exp Γ .u64 :=
-  .call (ps := [.u64, .u64, .u64]) (if nf then "rootn_accurate_in_nofma" else "rootn_accurate_in")
+  .call (ps := [.u64, .u64, .u64]) (params := ["W", "n", "ax"]) (if nf then
+    "rootn_accurate_in_nofma" else "rootn_accurate_in")
       .cold (rtiAccBodyIR nf acc eq)
     (.tcons W (.tcons n (.tcons ax .tnil)))
 
@@ -78,16 +81,20 @@ def rtiAccIR (nf : Bool) (acc eq : Exp [.u64, .u64, .u64, .u64] .u64) {Γ : List
 def rtiBodyIR (nf : Bool) (acc eq : Exp [.u64, .u64, .u64, .u64] .u64) (E : E64Words) :
     Exp [.f64, .f64, .f64, .f64, .f64, .f64, .u64, .u64, .f64, .f64, .f64, .f64, .f64, .f64, .f64,
       .u64, .u64] .u64 :=
+  .note (.rem "Lower end of [L, L+] around 2^(th + tl), with overflow and underflow, as pow_in") <|
   .ite (.lt64 (v# 1) (.f64 w1025))
     (.ite (.lt64 (.f64 wM1076) (v# 1))
       (.ite (.lt64 (.f64 wM1021) (v# 1))
         (.ite (.lt64 (v# 1) (.f64 w1023))
-          (.let_ (v# 1)
-          (.unpack (pdEKIR nf E)
-          (.let_ (pdMAIR nf (.add64 (v# 2) (v# 1)) (.mul64 (v# 4) (.f64 E.wC1)) (v# 1))
-          (.let_ (.add64 (v# 3) (v# 0))
-          (.let_ (.add64 (.sub64 (v# 4) (v# 0)) (v# 1))
-          (.let_ (.mul64 (v# 5)
+          (.note (.rem "\nFast path: y' + d is the kernel result; if the error bound e < |d|") <|
+          .note (.rem "the") <|
+          .note (.rem "lower end is decided, else the accurate path")
+          (.let_ "" (v# 1)
+          (.unpack (names := ["thp", "fl", "sb"]) (pdEKIR nf E)
+          (.let_ "flp" (pdMAIR nf (.add64 (v# 2) (v# 1)) (.mul64 (v# 4) (.f64 E.wC1)) (v# 1))
+          (.let_ "yp" (.add64 (v# 3) (v# 0))
+          (.let_ "d" (.add64 (.sub64 (v# 4) (v# 0)) (v# 1))
+          (.let_ "e" (.mul64 (v# 5)
               (pdMAIR nf (.ofBits64 (.and (.bits64 (v# 6)) (.word 0x7fffffffffffffff#64)))
                   (.f64 wZ63)
                 (.f64 wZ62)))
@@ -95,7 +102,7 @@ def rtiBodyIR (nf : Bool) (acc eq : Exp [.u64, .u64, .u64, .u64] .u64) (E : E64W
           -- n, ax]
           (.ite (.lt64 (v# 0) (.ofBits64 (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))))
             (.isub (.iadd (.bits64 (v# 2)) (.shl (.shr (v# 4) 12) 52)) (.shr (.bits64 (v# 1)) 63))
-            (rtiAccIR nf acc eq (pcWIR (v# 21) (v# 24)) (v# 23) (v# 24)))))))))
+            (rtiAccIR nf acc eq (pcWIR (v# 21) (v# 24)) (v# 23) (v# 24))))))))))
           (rtiAccIR nf acc eq (pcWIR (v# 13) (v# 16)) (v# 15) (v# 16)))
         (rtiAccIR nf acc eq (pcWIR (v# 13) (v# 16)) (v# 15) (v# 16)))
       (.word 0#64))
@@ -104,13 +111,15 @@ def rtiBodyIR (nf : Bool) (acc eq : Exp [.u64, .u64, .u64, .u64] .u64) (E : E64W
 /-- **The core of `rootn_in`**, context `[n, ax]`. -/
 def rtiMagWIR (nf : Bool) (acc eq : Exp [.u64, .u64, .u64, .u64] .u64) (L : L64Words)
     (E : E64Words) : Exp [.u64, .u64] .u64 :=
+  .note (.rem "Core of rootn_in: [|x|^(1/n)] ends; n = 1 gives the exact [|x|, |x|] (top bit)") <|
   .ite (.eq (v# 0) (.word 1#64)) (.or (v# 1) (.word 0x8000000000000000#64))
     (rtThTlIR nf L (rtiBodyIR nf acc eq E))
 
 /-- The call of the core on `(ax, n)`, as the C function `name`. -/
 def rtiCallIR (nf : Bool) (name : String) (acc eq : Exp [.u64, .u64, .u64, .u64] .u64)
     (L : L64Words) (E : E64Words) {Γ : List Ty} (ax n : Exp Γ .u64) : Exp Γ .u64 :=
-  .call (ps := [.u64, .u64]) name .hot (rtiMagWIR nf acc eq L E) (.tcons ax (.tcons n .tnil))
+  .call (ps := [.u64, .u64]) (params := ["ax", "n"]) name .hot (rtiMagWIR nf acc eq L E) (.tcons ax
+    (.tcons n .tnil))
 
 /-! ## The models -/
 

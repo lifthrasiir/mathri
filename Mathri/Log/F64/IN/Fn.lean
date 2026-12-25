@@ -62,50 +62,61 @@ def lnInF (nf : Bool) (W : L64Words) (acc : BitVec 64 → Binary64) : Binary64 �
 /-- The main path, for an accurate path program on the word on top of the context. -/
 def lnInMainIR (nf : Bool) (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) :
     Exp [.u64, .f64] (.tup [.f64, .u64]) :=
+  .note (.rem "(c, e): c ~ ln x, e a word with the sign of ln x - c.") <|
+  .note (.rem "x = 1 gives exactly (0, 0).") <|
   .ite (.eq (v# 0) (.word 0x3ff0000000000000#64))
     (.tcons (.f64 0) (.tcons (.word 0#64) .tnil))
-  (.let_ (.ite (.ult (v# 0) (.word wMinN)) (.f64 w1076) (.f64 w1024))
-  (.let_ (.ite (.ult (v# 1) (.word wMinN)) (.mul64 (v# 2) (.f64 w2p52)) (v# 2))
+  (.note (.rem "\nA subnormal x is scaled by 2^52 (exact), and a adjusted to match.") <|
+   .let_ "a" (.ite (.ult (v# 0) (.word wMinN)) (.f64 w1076) (.f64 w1024))
+  (.let_ "xp" (.ite (.ult (v# 1) (.word wMinN)) (.mul64 (v# 2) (.f64 w2p52)) (v# 2))
   -- [x', a, ux, x]
-  (.let_ (.or (.bits64 (v# 0)) (.ite (.ult (v# 2) (.word wMinN)) (.word 0x8000000000000000#64) (.word 0#64)))
+  (.let_ "w" (.or (.bits64 (v# 0))
+      (.ite (.ult (v# 2) (.word wMinN)) (.word 0x8000000000000000#64) (.word 0#64)))
   -- [w, x', a, ux, x]
     (if nf then
-    (.let_ (v# 2) (.let_ (v# 2) (.unpack (l64dKerIR W)
+    (.let_ "" (v# 2) (.let_ "" (v# 2) (.unpack (names := ["h", "l"]) (l64dKerIR W)
     -- [l, h, x', a, w, x', a, ux, x]
-    (.let_ (hiIR (v# 1) 27)
+    (.note (.rem "\n(h + l) * ln 2 without FMA: rh = h1*LHa is exact for the head h1 of h") <|
+     .let_ "h1" (hiIR (v# 1) 27)
     -- [h1, l, h, …]
-    (.let_ (.mul64 (v# 0) (.f64 wLnHa))
+    (.let_ "rh" (.mul64 (v# 0) (.f64 wLnHa))
     -- [rh, h1, l, h, …]
-    (.let_ (.add64 (.mul64 (v# 2) (.f64 wLnH))
+    (.let_ "d" (.add64 (.mul64 (v# 2) (.f64 wLnH))
         (.add64 (.mul64 (v# 3) (.f64 wLnHb)) (.mul64 (.sub64 (v# 3) (v# 1)) (.f64 wLnHa))))
     -- [d, rh, h1, l, h, …]
-    (.let_ (.add64 (v# 1) (v# 0))
+    (.let_ "y" (.add64 (v# 1) (v# 0))
     -- [y, d, rh, h1, l, h, …]
-    (.let_ (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
+    (.note (.rem "y = rh + d rounded, dd the exact rest of that sum") <|
+     .let_ "dd" (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
     -- [dd, y, d, rh, h1, l, h, x', a, w, …]
-      (.ite (.lt64 (.mul64 (.ofBits64 (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)))
+      (.note (.rem "\nif |dd| > |y|*2^-62, dd has the right sign: (y, dd); else accurate path,") <|
+       .note (.rem "whose truncated result c gives the sign of ln x - c") <|
+       .ite (.lt64 (.mul64 (.ofBits64 (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)))
             (.f64 Mathri.Exp2.wE62))
           (.ofBits64 (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))))
         (.tcons (v# 1) (.tcons (.bits64 (v# 0)) .tnil))
-        (withBitsIR (.let_ (v# 9) (acc _))))))))))))
+        (withBitsIR (.let_ "" (v# 9) (acc _))))))))))))
     else
-    (.let_ (v# 2) (.let_ (v# 2) (.unpack (l64KerIR W)
+    (.let_ "" (v# 2) (.let_ "" (v# 2) (.unpack (names := ["h", "l"]) (l64KerIR W)
     -- [l, h, x', a, w, x', a, ux, x]
-    (.let_ (.mul64 (v# 1) (.f64 wLnH))
+    (.note (.rem "\nln x = (h + l) * ln 2: rh + t = h*(LH + LL), lp adds l*LH") <|
+     .let_ "rh" (.mul64 (v# 1) (.f64 wLnH))
     -- [rh, l, h, …]
-    (.let_ (.fma64 (v# 2) (.f64 wLnL) (.fma64 (v# 2) (.f64 wLnH) (.neg64 (v# 0))))
+    (.let_ "t" (.fma64 (v# 2) (.f64 wLnL) (.fma64 (v# 2) (.f64 wLnH) (.neg64 (v# 0))))
     -- [t, rh, l, h, …]
-    (.let_ (.fma64 (v# 2) (.f64 wLnH) (v# 0))
+    (.let_ "lp" (.fma64 (v# 2) (.f64 wLnH) (v# 0))
     -- [l', t, rh, l, h, …]
-    (.let_ (.add64 (v# 2) (v# 0))
+    (.let_ "y" (.add64 (v# 2) (v# 0))
     -- [y, l', t, rh, l, h, …]
-    (.let_ (.add64 (.sub64 (v# 3) (v# 0)) (v# 1))
+    (.let_ "d" (.add64 (.sub64 (v# 3) (v# 0)) (v# 1))
     -- [d, y, l', t, rh, l, h, x', a, w, …]
-      (.ite (.lt64 (.mul64 (.ofBits64 (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)))
+      (.note (.rem "\nif |d| > |y|*2^-62, d has the right sign: (y, d); else accurate path,") <|
+       .note (.rem "whose truncated result c gives the sign of ln x - c") <|
+       .ite (.lt64 (.mul64 (.ofBits64 (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)))
             (.f64 Mathri.Exp2.wE62))
           (.ofBits64 (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))))
         (.tcons (v# 1) (.tcons (.bits64 (v# 0)) .tnil))
-        (withBitsIR (.let_ (v# 9) (acc _))))))))))))))))
+        (withBitsIR (.let_ "" (v# 9) (acc _))))))))))))))))
 
 private theorem lnInMainIR_eval (nf : Bool) (W : L64Words) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
     {accF : BitVec 64 → Binary64} (hacc : AccIR64 acc accF) (x : Binary64) :

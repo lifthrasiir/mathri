@@ -137,8 +137,10 @@ def exTabY : List (BitVec 64) :=
 of `exTabX`, and one load of `exTabY`. -/
 def exIR {Γ : List Ty} (r : Exp (.u64 :: Γ) (.tup [.f64, .u64])) :
     Exp (.u64 :: Γ) (.tup [.f64, .u64]) :=
-  .ite (.eq (v# 0) (.table exTabX (.trunc (.shr (.isub (v# 0) (.word wEx1)) 48))))
-    (.tcons (.ofBits64 (.table exTabY (.trunc (.shr (.isub (v# 0) (.word wEx1)) 48))))
+  .note (.rem "Exact cases: x = 1 .. 15, where 10^x - 1 is a double. The tables") <|
+  .note (.rem "hold the word of x and of 10^x - 1 in the slot picked by bits of x.") <|
+  .ite (.eq (v# 0) (.table "" exTabX (.trunc (.shr (.isub (v# 0) (.word wEx1)) 48))))
+    (.tcons (.ofBits64 (.table "" exTabY (.trunc (.shr (.isub (v# 0) (.word wEx1)) 48))))
       (.tcons (.word 0#64) .tnil))
     r
 
@@ -215,15 +217,17 @@ theorem exIR_eval {Γ : List Ty} (r : Exp (.u64 :: Γ) (.tup [.f64, .u64])) (rF 
 /-- The step on a triple `(s, l, w)` of the small paths, with the accurate path on `ux`. -/
 def smStepIR (t : Exp SmCtx (.tup [.f64, .f64, .f64])) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) :
     Exp SmCtx .f64 :=
-  .unpack t
+  .unpack (names := ["s", "l", "w"]) t
   -- y: [y, w, l, s, zl, zh, ax, ux, x]
-  (.let_ (.add64 (v# 2) (v# 1))
+  (.let_ "y" (.add64 (v# 2) (v# 1))
   -- d: [d, y, w, l, s, zl, zh, ax, ux, x]
-  (.let_ (.add64 (.sub64 (v# 3) (v# 0)) (v# 2))
-  (.ite (.ult (.and (.bits64 (v# 2)) (.word 0x7fffffffffffffff#64))
+  (.let_ "d" (.add64 (.sub64 (v# 3) (v# 0)) (v# 2))
+  (.note (.rem "y = s + l rounded and d its error. If |d| exceeds the width w, the") <|
+    .note (.rem "truncation toward zero is y or its neighbour; else the accurate path.") <|
+    .ite (.ult (.and (.bits64 (v# 2)) (.word 0x7fffffffffffffff#64))
       (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)))
     (.ofBits64 (.isub (.bits64 (v# 1)) (.shr (.xor (.bits64 (v# 0)) (.bits64 (v# 1))) 63)))
-    (.let_ (v# 8) (acc _)))))
+    (.let_ "" (v# 8) (acc _)))))
 
 /-- The small paths, in the context `[ax, ux, x]`, with `zloIR` on `[zh, x, …]`. -/
 def smallInIR (zloIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: Γ) .f64)
@@ -231,49 +235,60 @@ def smallInIR (zloIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: Γ) .f64)
     (loIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .f64 :: Γ) .f64)
     (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) : Exp [.u64, .u64, .f64] (.tup [.f64, .u64]) :=
   -- zh: [zh, ax, ux, x]
-  .let_ (.mul64 (v# 2) (.f64 wL10H))
+  .note (.rem "Small arguments: z = x*log(10) as zh + zl, zh = x*C1H rounded.") <|
+  .let_ "zh" (.mul64 (v# 2) (.f64 wL10H))
   -- zl: [zl, zh, ax, ux, x]
-  (.let_ (.add64 (.let_ (v# 3) (.let_ (v# 1) zloIR)) (.mul64 (v# 3) (.f64 wL10L)))
-  (.let_ (.ite (.ult (v# 2) (.word wT55)) (smStepIR tinyTupIR acc) (smStepIR (polyTupIR horIR loIR) acc))
+  (.let_ "zl" (.add64 (.let_ "" (v# 3) (.let_ "" (v# 1) zloIR)) (.mul64 (v# 3) (.f64 wL10L)))
+  (.note (.rem "Tiny path below 2^-55, else the polynomial path; then the step toward zero.") <|
+    .let_ "z" (.ite (.ult (v# 2) (.word wT55)) (smStepIR tinyTupIR acc) (smStepIR (polyTupIR horIR loIR) acc))
     tagIR))
 
 /-- The exp path with the step, on `x` on top of `[x, ax, ux, x]`. -/
 def expInIR (kerIR : Ker64IR) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) :
     Exp [.f64, .u64, .u64, .f64] (.tup [.f64, .u64]) :=
   -- [K, w, l, s, x, …]
-  .unpack (expIR kerIR)
+  .note (.rem "Exp path with the same step, then scaled by 2^ie (add K) with the sign of x.") <|
+  .unpack (names := ["s", "l", "w", "K"]) (expIR kerIR)
   -- y: [y, K, w, l, s, x, …]
-  (.let_ (.add64 (v# 3) (v# 2))
+  (.let_ "y" (.add64 (v# 3) (v# 2))
   -- d: [d, y, K, w, l, s, x, …]
-  (.let_ (.add64 (.sub64 (v# 4) (v# 0)) (v# 3))
+  (.let_ "d" (.add64 (.sub64 (v# 4) (v# 0)) (v# 3))
   (.ite (.ult (.and (.bits64 (v# 3)) (.word 0x7fffffffffffffff#64))
       (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)))
     -- z: [z, d, y, K, w, l, s, x, …]
-    (.let_ (.ofBits64 (.isub (.bits64 (v# 1)) (.shr (.xor (.bits64 (v# 0)) (.bits64 (v# 1))) 63)))
+    (.let_ "z" (.ofBits64 (.isub (.bits64 (v# 1)) (.shr (.xor (.bits64 (v# 0)) (.bits64 (v# 1))) 63)))
     -- r: [r, z, d, y, K, w, l, s, x, …]
-    (.let_ (.ofBits64 (.iadd (.bits64 (v# 0)) (v# 3)))
-      (.let_ (.ite (.ult (.bits64 (v# 8)) (.word 0x8000000000000000#64)) (v# 0) (.neg64 (v# 0)))
+    (.let_ "r" (.ofBits64 (.iadd (.bits64 (v# 0)) (v# 3)))
+      (.let_ "rs" (.ite (.ult (.bits64 (v# 8)) (.word 0x8000000000000000#64)) (v# 0) (.neg64 (v# 0)))
         tagIR)))
-    (.let_ (.bits64 (v# 6)) (exIR (.let_ (acc _) tagIR))))))
+    (.note (.rem "Not decided: exact case or the accurate path.") <|
+      .let_ "ux" (.bits64 (v# 6)) (exIR (.let_ "z" (acc _) tagIR))))))
 
 /-- The whole program around the paths. -/
 def inIRG (small : Exp [.u64, .u64, .f64] (.tup [.f64, .u64]))
     (ex : Exp [.f64, .u64, .u64, .f64] (.tup [.f64, .u64])) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) :
     Exp [.f64] (.tup [.f64, .f64]) :=
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .note (.rem "Interval version of exp10m1: z = truncation of 10^x - 1 toward") <|
+  .note (.rem "zero and its word e (0 when z is exact), then the two ends.") <|
+  .let_ "ux" (.bits64 (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   -- [ax, ux, x]
   (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
-    (.unpack
-      (.ite (.ult (v# 0) (.word wT0))
+    (.unpack (names := ["z", "e"])
+      (.note (.rem "\nFinite x. |x| < 2^-480: x = +-0 is exact, else the accurate path.") <|
+        .ite (.ult (v# 0) (.word wT0))
         (.ite (.eq (v# 0) (.word 0#64)) (.tcons (v# 2) (.tcons (.word 0#64) .tnil))
-          (.let_ (.let_ (v# 1) (acc _)) tagIR))
-        (.ite (.ult (v# 0) (.word wXT)) small
-          (.ite (.ult (v# 1) (.word Exp10.wHiT64)) (.let_ (v# 2) ex)
-            (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.let_ (.f64 wMaxZ) tagIR)
-              (.ite (.ult (v# 1) (.word wLoN)) (.let_ (v# 2) ex) (.let_ (.f64 wM1Z) tagIR))))))
+          (.let_ "z" (.let_ "" (v# 1) (acc _)) tagIR))
+        (.note (.rem "\n|x| < 27/1024: small paths. Beyond: the exp path,") <|
+          .note (.rem "the largest finite double above the overflow") <|
+          .note (.rem "threshold, or -1 + 2^-53 below the lower end.") <|
+          .ite (.ult (v# 0) (.word wXT)) small
+          (.ite (.ult (v# 1) (.word Exp10.wHiT64)) (.let_ "" (v# 2) ex)
+            (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.let_ "z" (.f64 wMaxZ) tagIR)
+              (.ite (.ult (v# 1) (.word wLoN)) (.let_ "" (v# 2) ex) (.let_ "z" (.f64 wM1Z) tagIR))))))
       endsSIR)
-    (.ite (.eq (v# 1) (.word 0xfff0000000000000#64))
+    (.note (.rem "\n-inf gives [-1, -1]; +inf and NaN give [x, x].") <|
+      .ite (.eq (v# 1) (.word 0xfff0000000000000#64))
       (.tcons (.f64 0xbff0000000000000) (.tcons (.f64 0xbff0000000000000) .tnil))
       (.tcons (v# 2) (.tcons (v# 2) .tnil)))))
 
@@ -316,7 +331,7 @@ private theorem expInIR_eval (x : Binary64) (ρ : Env [.u64, .u64, .f64]) :
   simp only [expInIR, expZ, emFin, stepZ, tagZ, tagIR, Exp.evalP, expIR_eval' hk, Env.pushT,
     List.reverseAux, Env.get, decide_eq_true_eq]
   have hr : ∀ {Γ : List Ty} (ρ' : Env Γ),
-      (Exp.let_ (acc _) tagIR).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons (wordOf x) ρ') =
+      (Exp.let_ "z" (acc _) tagIR).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons (wordOf x) ρ') =
         ((accF (wordOf x), wordOf (accF (wordOf x))).1, (accF (wordOf x), wordOf (accF (wordOf x))).2, ()) :=
     fun ρ' => by simp only [tagIR, Exp.evalP, Env.get, ha]
   split_ifs <;> first | rfl | exact exIR_eval _ _ _ _ (hr _)

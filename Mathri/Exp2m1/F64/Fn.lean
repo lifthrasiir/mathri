@@ -97,51 +97,63 @@ noncomputable def shellD (ker : Ker64) (x : Binary64) : Binary64 :=
 
 /-- The tiny path, in the context `[x, ax, ux, x]`. -/
 def tinyDIR : Exp [.f64, .u64, .u64, .f64] .f64 :=
-  .let_ (hiIR (v# 0) 28)
+  .note (.rem "|x| < 2^-7: xh = high part of x (28 bits), so that xh*C1H is exact; y =") <|
+  .note (.rem "xh*C1H + ((x - xh)*C1H + x*(C1L + x*P2(x)))") <|
+  .let_ "xh" (hiIR (v# 0) 28)
   -- [xh, x, ax, ux, x]
   (.add64 (.mul64 (v# 0) (.f64 wC1H))
     (.add64 (.mul64 (.sub64 (v# 1) (v# 0)) (.f64 wC1H))
-      (.mul64 (v# 1) (.add64 (.f64 wC1L) (.mul64 (v# 1) (.let_ (v# 1) p2IR))))))
+      (.mul64 (v# 1) (.add64 (.f64 wC1L) (.mul64 (v# 1) (.let_ "" (v# 1) p2IR))))))
 
 /-- The main and the large paths, in the context `[sb, fl, th, x, ax, ux, x]`: both, selected. -/
 def mainDIR : Exp [.u64, .f64, .f64, .f64, .u64, .u64, .f64] .f64 :=
   -- sc: [sc, sb, fl, th, x, ax, ux, x]
-  .let_ (.ofBits64 (.iadd (.shl (.shr (v# 0) 12) 52) (.word 0x3ff0000000000000#64)))
+  .note (.rem "Kernel: 2^x = 2^ie * (th + fl). Scale: T = th*2^ie (exact), f = fl*2^ie") <|
+  .let_ "sc" (.ofBits64 (.iadd (.shl (.shr (v# 0) 12) 52) (.word 0x3ff0000000000000#64)))
   -- T: [T, sc, sb, fl, th, ...]
-  (.let_ (.mul64 (v# 3) (v# 0))
+  (.let_ "T" (.mul64 (v# 3) (v# 0))
   -- f: [f, T, sc, sb, fl, th, x, ax, ux, x]
-  (.let_ (.mul64 (v# 3) (v# 1))
+  (.let_ "f" (.mul64 (v# 3) (v# 1))
   -- pos: [pos, f, T, sc, sb, fl, th, x, ax, ux, x]
-  (.let_ (.ult (v# 8) (.word 0x8000000000000000#64))
+  (.note (.rem "\n2^x - 1 = T - 1 + f; order by magnitude: (T, -1) for x > 0, else (-1, T)") <|
+    .let_ "pos" (.ult (v# 8) (.word 0x8000000000000000#64))
   -- m1: [m1, pos, f, T, ...]
-  (.let_ (.f64 wM1)
+  (.let_ "m1" (.f64 wM1)
   -- big: [big, m1, pos, f, T, ...]
-  (.let_ (.ite (v# 1) (v# 3) (v# 0))
+  (.let_ "big" (.ite (v# 1) (v# 3) (v# 0))
   -- small: [small, big, m1, pos, f, T, ...]
-  (.let_ (.ite (v# 2) (v# 1) (v# 4))
+  (.let_ "small" (.ite (v# 2) (v# 1) (v# 4))
   -- h: [h, small, big, m1, pos, f, T, sc, sb, fl, th, x, ax, ux, x]
-  (.let_ (.add64 (v# 1) (v# 0))
-  -- mv: [mv, h, small, big, m1, pos, f, T, sc, sb, fl, th, x, ax, ux, x]
-  (.let_ (.add64 (v# 0) (.add64 (.sub64 (v# 1) (.sub64 (v# 0) (v# 2))) (v# 5)))
+  (.note (.rem "h + e = big + small = T - 1 (Fast2Sum), then y = h + (e + f)") <|
+    .let_ "h" (.add64 (v# 1) (v# 0))
+  -- y: [y, h, small, big, m1, pos, f, T, sc, sb, fl, th, x, ax, ux, x]
+  (.let_ "y" (.add64 (v# 0) (.add64 (.sub64 (v# 1) (.sub64 (v# 0) (v# 2))) (v# 5)))
   -- one test for `w60 ≤ ux < 2^63`, the rare large results
-  (.ite (.expect (.ult (.isub (v# 14) (.word w60)) (.word w60c)) false)
+  (.note (.rem "60 <= x < 1024: -1 is negligible, return (th + fl) * 2^ie") <|
+    .ite (.expect (.ult (.isub (v# 14) (.word w60)) (.word w60c)) false)
     (scaleIR (.add64 (v# 11) (v# 10)) (v# 9)) (v# 0))))))))))
 
 /-- The whole program around a kernel program. -/
 def shellDIR (kerIR : Ker64IR) : Exp [.f64] .f64 :=
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .note (.rem "2^x - 1 for double: tiny |x| by series, then exp2 kernel minus 1, then") <|
+  .note (.rem "special cases") <|
+  .let_ "ux" (.bits64 (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   -- [ax, ux, x]
-  (.ite (.ult (v# 0) (.word wT7))
-    (.ite (.ult (v# 0) (.word wT60)) (.mul64 (v# 2) (.f64 wC1)) (.let_ (v# 2) tinyDIR))
-    (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
+  (.note (.rem "|x| < 2^-7: x*log 2 below 2^-60, else the polynomial") <|
+    .ite (.ult (v# 0) (.word wT7))
+    (.ite (.ult (v# 0) (.word wT60)) (.mul64 (v# 2) (.f64 wC1)) (.let_ "" (v# 2) tinyDIR))
+    (.note (.rem "\nx finite with -54 <= x < 1024: kernel") <|
+      .ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
       (.ite (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.ult (v# 1) (.word Exp2.wHi64))
           (.ult (v# 0) (.word w54)))
-        (.let_ (v# 2) (.unpack kerIR mainDIR))
-        (.ite (.ult (v# 1) (.word 0x8000000000000000#64))
+        (.let_ "" (v# 2) (.unpack (names := ["th", "fl", "sb"]) kerIR mainDIR))
+        (.note (.rem "x >= 1024: overflow to +inf; x < -54: -1") <|
+          .ite (.ult (v# 1) (.word 0x8000000000000000#64))
           (.flag .overflow (.f64 0x7fe0000000000000) (.ofBits64 (.word 0x7ff0000000000000#64)))
           (.f64 wM1)))
-      (.ite (.eq (v# 1) (.word 0x7ff0000000000000#64))
+      (.note (.rem "+inf -> +inf, -inf -> -1, NaN -> NaN") <|
+        .ite (.eq (v# 1) (.word 0x7ff0000000000000#64))
         (.ofBits64 (.word 0x7ff0000000000000#64))
         (.ite (.eq (v# 1) (.word 0xfff0000000000000#64))
           (.f64 wM1)

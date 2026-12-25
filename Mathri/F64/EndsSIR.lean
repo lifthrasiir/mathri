@@ -16,13 +16,15 @@ open Mathri.IR FloatLib.Floats
 /-- The ends from `[e, c, …]` (`endsSF`). -/
 def endsSIR {Γ : List Ty} : Exp (.u64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
   -- wc: [wc, e, c]
-  .let_ (.bits64 (v# 1))
+  .note (.rem "Ends [lo, hi] around c from the sign word e of h - c (h: the exact value): c and") <|
+  .note (.rem "its neighbour toward h, both c if h = c.") <|
+  .let_ "wc" (.bits64 (v# 1))
   -- nz: [nz, wc, e, c]
-  (.let_ (.shr (.iadd (.and (v# 1) (.word 0x7fffffffffffffff#64)) (.word 0x7fffffffffffffff#64)) 63)
+  (.let_ "nz" (.shr (.iadd (.and (v# 1) (.word 0x7fffffffffffffff#64)) (.word 0x7fffffffffffffff#64)) 63)
   -- dn: [dn, nz, wc, e, c]
-  (.let_ (.shr (.iadd (v# 0) (.shr (v# 2) 63)) 1)
+  (.let_ "dn" (.shr (.iadd (v# 0) (.shr (v# 2) 63)) 1)
   -- m: [m, dn, nz, wc, e, c]
-  (.let_ (.isub (.word 0#64) (.shr (v# 2) 63))
+  (.let_ "m" (.isub (.word 0#64) (.shr (v# 2) 63))
     (.tcons (.ofBits64 (.isub (v# 3) (.isub (.xor (v# 1) (v# 0)) (v# 0))))
       (.tcons (.ofBits64 (.iadd (v# 3) (.isub (.xor (.isub (v# 2) (v# 1)) (v# 0)) (v# 0)))) .tnil)))))
 

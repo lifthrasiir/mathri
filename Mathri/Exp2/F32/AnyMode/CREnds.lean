@@ -33,6 +33,8 @@ open Mathri.IR FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 /-- The shell of `e2FGW` around a binary32 program `body` of `x`. -/
 def e2IRGC (hi lo : Nat) (body : Exp [.f32] .f32) : Exp [.f32] .f32 :=
+  .note (.rem "Special values around the binary32 program: overflow") <|
+  .note (.rem "from x >= hi, underflow below lo, +-inf and NaN.") <|
   .ite (.ult (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
     (.ite (.lt (v# 0) (.f32 hi))
       (.ite (.lt (v# 0) (.f32 lo)) (.flag .underflow (.f32 1) (.f32 0)) body)
@@ -47,7 +49,9 @@ def e2IRGC (hi lo : Nat) (body : Exp [.f32] .f32) : Exp [.f32] .f32 :=
 shell elsewhere. -/
 def e2FnGC (fw hi lo : Nat) (f : Fn1) (fname name : String) : Fn1 :=
   let c : Exp [.f32] .f32 := .call (ps := [.f32]) fname .hot f.body (.tcons (v# 0) .tnil)
-  ⟨name, .ite (.ult (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 fw))) c
+  ⟨name, .note (.rem "|x| below the bound keeps off the overflow and") <|
+    .note (.rem "underflow ends: call the program directly.") <|
+    .ite (.ult (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 fw))) c
     (e2IRGC hi lo c)⟩
 
 theorem e2FnGC_runM (m : Mode) (fw hi lo : Nat) (f : Fn1) (fname name : String) (x : Binary32) :
@@ -152,6 +156,8 @@ def e2FGM (hi : Nat) (fin : Binary32 → Binary32) (x : Binary32) : Binary32 :=
 
 /-- The MathriIR of `e2FGM` around a binary32 program `body` of `x`. -/
 def e2IRGM (hi : Nat) (body : Exp [.f32] .f32) : Exp [.f32] .f32 :=
+  .note (.rem "Overflow from x >= hi for finite x; infinities") <|
+  .note (.rem "and NaN go to the body as they are.") <|
   .ite (.ult (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
     (.ite (.lt (v# 0) (.f32 hi)) body
       (.flag .overflow (.f32 0x7f000000) (.ofBits (.word 0x7f800000#32))))
@@ -161,7 +167,8 @@ def e2IRGM (hi : Nat) (body : Exp [.f32] .f32) : Exp [.f32] .f32 :=
 `|x| < fw` (on the word) as the hot path. -/
 def e2FnGM (fw hi : Nat) (f : Fn1) (fname name : String) : Fn1 :=
   let c : Exp [.f32] .f32 := .call (ps := [.f32]) fname .hot f.body (.tcons (v# 0) .tnil)
-  ⟨name, .ite (.ult (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 fw))) c
+  ⟨name, .note (.rem "|x| below the bound keeps off the overflow end: hot path.") <|
+    .ite (.ult (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 fw))) c
     (e2IRGM hi c)⟩
 
 theorem e2FnGM_runM (m : Mode) (fw hi : Nat) (f : Fn1) (fname name : String) (x : Binary32) :

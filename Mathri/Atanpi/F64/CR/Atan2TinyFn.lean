@@ -53,20 +53,25 @@ theorem a2tWIR_eval (pool : Nat → Binary32) {out : ℕ × ℕ × ℕ → List 
 /-- The tiny branch's function, on `[b, a]`. -/
 def a2pTinyBodyIR (w : Exp [.u64, .u64, .u64] .u64) : Exp [.f64, .f64] .f64 :=
   -- [sub, b, a]
-  .let_ (.ult (.bits64 (v# 1)) (.word 0x0010000000000000#64))
+  .note (.rem "atan2(y, x)/pi for a tiny ratio a/b, with a1 = a*2^64 if a is subnormal.") <|
+  .let_ "sub" (.ult (.bits64 (v# 1)) (.word 0x0010000000000000#64))
   -- [a1, sub, b, a]
-  (.let_ (.ite (v# 0) (.mul64 (v# 2) (.f64 w2p64)) (v# 2))
+  (.let_ "a1" (.ite (v# 0) (.mul64 (v# 2) (.f64 w2p64)) (v# 2))
   -- [word, a1, sub, b, a]
-  (.let_ (.call (ps := [.u64, .u64, .u64]) "atan2pi_tiny_word" .dontCare w
+  (.let_ "word" (.note
+      (.rem "Accurate integer path on the words of a1, b and the flag of the 2^64.")
+    (.call (ps := [.u64, .u64, .u64]) (params := ["s", "wb", "wa"]) "atan2pi_tiny_word" .dontCare w
       (.tcons (.ite (v# 1) (.word 1#64) (.word 0#64)) (.tcons (.bits64 (v# 2))
-        (.tcons (.bits64 (v# 0)) .tnil))))
-    (.ite (.ult (v# 0) (.word (BitVec.ofNat 64 paUnd)))
+        (.tcons (.bits64 (v# 0)) .tnil)))))
+    (.note (.rem "Underflow if subnormal or zero; an undecided word fails.") <|
+    .ite (.ult (v# 0) (.word (BitVec.ofNat 64 paUnd)))
       (.flag .underflow (.ofBits64 (.or (v# 0) (.word 1#64))) (.ofBits64 (v# 0)))
       (.fail (ps := [.f64, .f64]) (.tcons (v# 4) (.tcons (v# 3) .tnil))))))
 
 /-- **The tiny branch** of the correctly rounded `atan2pi`, around the word program `w`. -/
 def a2pTinyCRIR (w : Exp [.u64, .u64, .u64] .u64) {Γ : List Ty} : Exp (Tiny64Ctx Γ) .f64 :=
-  .call (ps := [.f64, .f64]) "atan2pi_tiny" .cold (a2pTinyBodyIR w) (.tcons (v# 3) (.tcons (v# 2) .tnil))
+  .call (ps := [.f64, .f64]) (params := ["a", "b"]) "atan2pi_tiny" .cold (a2pTinyBodyIR w)
+    (.tcons (v# 3) (.tcons (v# 2) .tnil))
 
 /-! ## The models -/
 

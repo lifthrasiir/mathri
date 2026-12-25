@@ -41,13 +41,16 @@ def tgKer (T : List (BitVec 64)) (x : Binary32) : Binary64 :=
 
 /-- The scheme's IR, in the context `[h, i, …]`. -/
 def est14IR {Γ : List Ty} (T : List (BitVec 64)) : Exp (.f64 :: .u32 :: Γ) .f64 :=
-  .let_ (.shl (v# 1) 4) <|
-  .let_ (.mul64 (v# 1) (v# 1)) <|
-  .let_ (.mul64 (v# 0) (v# 0)) <|
-  .let_ (.mul64 (v# 0) (v# 0)) <|
+  .note (.rem "\nEstrin's scheme with FMA for g = sum T[16*i + n] * h^n, n = 0 .. 13, over row") <|
+  .note (.rem "i of the table:") <|
+  .note (.rem "g is Gamma(x), or Gamma(x)*(x - n) in the cells next to a pole at x = n.") <|
+  .let_ "r" (.shl (v# 1) 4) <|
+  .let_ "h2" (.mul64 (v# 1) (v# 1)) <|
+  .let_ "h4" (.mul64 (v# 0) (v# 0)) <|
+  .let_ "h8" (.mul64 (v# 0) (v# 0)) <|
   -- [h8, h4, h2, r, h, i, …]
   let c (n : ℕ) : Exp (.f64 :: .f64 :: .f64 :: .u32 :: .f64 :: .u32 :: Γ) .f64 :=
-    .ofBits64 (.table T (.iadd (v# 3) (.word (BitVec.ofNat 32 n))))
+    .ofBits64 (.table "" T (.iadd (v# 3) (.word (BitVec.ofNat 32 n))))
   let q (n : ℕ) : Exp (.f64 :: .f64 :: .f64 :: .u32 :: .f64 :: .u32 :: Γ) .f64 :=
     .fma64 (v# 2) (.fma64 (v# 4) (c (n + 3)) (c (n + 2))) (.fma64 (v# 4) (c (n + 1)) (c n))
   .fma64 (v# 0) (.fma64 (v# 1) (.fma64 (v# 4) (c 13) (c 12)) (q 8)) (.fma64 (v# 1) (q 4) (q 0))
@@ -67,10 +70,13 @@ theorem est14IR_evalP (T : List (BitVec 64)) (pool : Nat → Binary32) {Γ : Lis
 
 /-- The fast path, for the words `M` and `S` of the addend and of the side's bound. -/
 def tgFastG (M S : ℕ) (T : List (BitVec 64)) : Exp PoleCtx .f32 :=
-  .let_ (.ite (.lt (v# 2) (.f32 S)) (v# 0) (.ofBits (.word 0x3f800000#32))) <|
-  .let_ (.ext (.sub (v# 4) (.sub (v# 3) (.f32 M)))) <|
+  .note (.rem "The divisor d is t = x - n in the cells next to a pole, and 1 elsewhere.") <|
+  .let_ "d" (.ite (.lt (v# 2) (.f32 S)) (v# 0) (.ofBits (.word 0x3f800000#32))) <|
+  .note (.rem "h = x minus the center of its cell of width 1/8.") <|
+  .let_ "h" (.ext (.sub (v# 4) (.sub (v# 3) (.f32 M)))) <|
   -- [h, d, t, i, s, x]
-  .rnd (.mul64 (.let_ (v# 3) (.let_ (v# 1) (est14IR T)))
+  .note (.rem "Result g/d in binary32: the reciprocal of d runs beside the polynomial.") <|
+  .rnd (.mul64 (.let_ "" (v# 3) (.let_ "" (v# 1) (est14IR T)))
     (.div64 (.f64 0x3ff0000000000000) (.ext (v# 1))))
 
 theorem tgFastG_evalP (M S : ℕ) (T : List (BitVec 64)) (pool : Nat → Binary32) (t s x : Binary32)

@@ -29,24 +29,28 @@ set_option exponentiation.threshold 2000
 /-- From the 6 limbs of `X` and `Y`: the word of `j`, the 6 limbs of `T[j]` and of `⌊X1/2^9⌋`,
 and the 7 limbs of `Y1`. -/
 def gRot (D : ArcAccData) (c : ℕ × ℕ × ℕ) (X Y : List ℕ) : Gen (ℕ × List ℕ × List ℕ × List ℕ) := do
-  let yt ← Gen.emit (.shr (Y.getD 5 0) 20)
-  let xt ← Gen.emit (.shr (X.getD 5 0) 20)
-  let m ← Gen.emit (.const (ow (2 ^ 10 - 1)))
-  let xi ← Gen.emit (.and xt m)
-  let q ← Gen.emit (.tab (wTab D.Q) xi)
-  let jp ← Gen.emit (.mul yt q)
-  let j ← Gen.emit (.shr jp 17)
-  let c6 ← Gen.emit (.const (ow 6))
-  let b ← Gen.emit (.mul j c6)
-  let T ← tabLimbs (limbTab D.T 6 2048) b 0 6
-  let c128 ← Gen.emit (.const (ow 128))
-  let x128 ← mulLimbs c.1 [c128] X
-  let jy ← mulLimbs c.1 [j] Y
-  let X1 ← gAdd c x128 jy
-  let y128 ← mulLimbs c.1 [c128] Y
-  let jx ← mulLimbs c.1 [j] X
-  let Y1 ← gSubSat c y128 jx
-  let Dd ← gShr c X1 0 9 6
+  let yt ⇐ Gen.noted
+      "Rotate by j/128 with j about 128*Y/X, from the top bits of Y and a table Q of 1/X."
+    <| Gen.emit (.shr (Y.getD 5 0) 20)
+  let xt ⇐ Gen.emit (.shr (X.getD 5 0) 20)
+  let m ⇐ Gen.emit (.const (ow (2 ^ 10 - 1)))
+  let xi ⇐ Gen.emit (.and xt m)
+  let q ⇐ Gen.emit (.tab "" (wTab D.Q) xi)
+  let jp ⇐ Gen.emit (.mul yt q)
+  let j ⇐ Gen.emit (.shr jp 17)
+  let c6 ⇐ Gen.emit (.const (ow 6))
+  let b ⇐ Gen.emit (.mul j c6)
+  let T ⇐ Gen.noted "T = atan(j/128)*F." <| tabLimbs "" (limbTab D.T 6 2048) b 0 6
+  let c128 ⇐ Gen.noted
+      "atan(Y/X) = atan(j/128) + atan(Y1/X1), X1 = 128X + jY, Y1 = 128Y - jX. Dd = X1/2^9." <|
+      Gen.emit (.const (ow 128))
+  let x128 ⇐ mulLimbs c.1 [c128] X
+  let jy ⇐ mulLimbs c.1 [j] Y
+  let X1 ⇐ gAdd c x128 jy
+  let y128 ⇐ mulLimbs c.1 [c128] Y
+  let jx ⇐ mulLimbs c.1 [j] X
+  let Y1 ⇐ gSubSat c y128 jx
+  let Dd ⇐ gShr c X1 0 9 6
   return (j, T, Dd, Y1)
 
 private theorem rot_j_lt {Yv Q : ℕ} (hY : Yv < 2 ^ 191) (hQ : Q < 2 ^ 14) : Yv / 2 ^ 180 * Q / 2 ^ 17 < 256 := by
@@ -142,9 +146,9 @@ theorem gRot_spec (ρ₀ : Env Γ₀) {D : ArcAccData} (hD : ArcLinOK D = true) 
 
 /-- A Newton step of `1/D` on 7 limbs, `D` in 6. -/
 def gRecStep (c : ℕ × ℕ × ℕ) (Dd R : List ℕ) : Gen (List ℕ) := do
-  let e ← gMulShr c Dd R 5 30 7
-  let k ← constLimbs (2 * aF) 7
-  let d ← gSubSat c k e
+  let e ⇐ Gen.noted "Newton step of 1/D: R = R*(2F - D*R/F)/F, F = 2^190." (gMulShr c Dd R 5 30 7)
+  let k ⇐ constLimbs (2 * aF) 7
+  let d ⇐ gSubSat c k e
   gMulShr c R (d.take 6) 5 30 7
 
 private theorem gRecStep_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {Dd R : List ℕ} {Dv Rv : ℕ}
@@ -175,7 +179,7 @@ private theorem gRecStep_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {Dd R 
 def gRecIter (c : ℕ × ℕ × ℕ) (Dd : List ℕ) : ℕ → List ℕ → Gen (List ℕ)
   | 0, R => pure R
   | n + 1, R => do
-      let R' ← gRecStep c Dd R
+      let R' ⇐ gRecStep c Dd R
       gRecIter c Dd n R'
 
 theorem gRecIter_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {Dd : List ℕ} {Dv : ℕ} (hD : 2 ^ 188 ≤ Dv) :

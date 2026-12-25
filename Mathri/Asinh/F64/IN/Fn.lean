@@ -103,16 +103,20 @@ def atInF (nf : Bool) (W : L64Words) (acc : BitVec 64 → Binary64) (x : Binary6
 def arZIR (name : String) (half : Bool) (W : L64Words) {Γ : List Ty} :
     Exp (.f64 :: .f64 :: Γ) .f64 :=
   -- [A, X, c, …]
-  .let_ (.f64 w1024)
+  .note (.rem "The result toward zero from y ~= log(X) + c (halved for atanh):\nh + l ~= log2(X) \
+      from log2's kernel (a = 1024 is its exponent offset)") <|
+  .let_ "A" (.f64 w1024)
   -- [X, A, X, c, …]
-  (.let_ (v# 1)
+  (.let_ "X" (v# 1)
   -- [l, h, X, A, X, c, …]
-  (.unpack (l64KerIR W)
+  (.unpack (names := ["h", "l"]) (l64KerIR W)
   -- [rh, l, h, X, A, X, c, …]
-  (.let_ (.mul64 (v# 1) (.f64 wLnH))
+  (.note (.rem "Times log 2 = LH + LL: y ~= rh + (l*LH + t + c), which the step function rounds \
+      toward\nzero; it returns NaN where it cannot decide") <|
+  .let_ "rh" (.mul64 (v# 1) (.f64 wLnH))
   -- [t, rh, l, h, X, A, X, c, …]
-  (.let_ (.fma64 (v# 2) (.f64 wLnL) (.fma64 (v# 2) (.f64 wLnH) (.neg64 (v# 0))))
-  (.call (ps := [.f64, .f64]) name .hot (zStepIR wInE62)
+  (.let_ "t" (.fma64 (v# 2) (.f64 wLnL) (.fma64 (v# 2) (.f64 wLnH) (.neg64 (v# 0))))
+  (.call (ps := [.f64, .f64]) (params := ["h", "l"]) name .hot (zStepIR wInE62)
     (if half then
       .tcons (.mul64 (v# 1) (.f64 wHalfAt))
         (.tcons (.mul64 (.fma64 (v# 2) (.f64 wLnH) (.add64 (v# 0) (v# 7))) (.f64 wHalfAt)) .tnil)
@@ -123,19 +127,23 @@ the hot C function `name` on `(rh·k, m·k)`, with `k = ½` when `half`. -/
 def arnZIR (name : String) (half : Bool) (W : L64Words) {Γ : List Ty} :
     Exp (.f64 :: .f64 :: Γ) .f64 :=
   -- [A, X, c, …]
-  .let_ (.f64 w1024)
+  .note (.rem "The same without FMA. h + l ~= log2(X) from log2's kernel\n(a = 1024 is its \
+      exponent offset)") <|
+  .let_ "A" (.f64 w1024)
   -- [X, A, X, c, …]
-  (.let_ (v# 1)
+  (.let_ "X" (v# 1)
   -- [l, h, X, A, X, c, …]
-  (.unpack (l64dKerIR W)
+  (.unpack (names := ["h", "l"]) (l64dKerIR W)
   -- [h1, l, h, X, A, X, c, …]
-  (.let_ (hiIR (v# 1) 27)
+  (.note (.rem "Times log 2 with a head and a tail: rh = h1*(head of log 2), h1 the high part of \
+      h, is\nexact and d collects the other terms; the step function gets rh and d + c") <|
+  .let_ "h1" (hiIR (v# 1) 27)
   -- [rh, h1, l, h, X, A, X, c, …]
-  (.let_ (.mul64 (v# 0) (.f64 wLnHa))
+  (.let_ "rh" (.mul64 (v# 0) (.f64 wLnHa))
   -- [d, rh, h1, l, h, X, A, X, c, …]
-  (.let_ (.add64 (.mul64 (v# 2) (.f64 wLnH))
+  (.let_ "d" (.add64 (.mul64 (v# 2) (.f64 wLnH))
       (.add64 (.mul64 (v# 3) (.f64 wLnHb)) (.mul64 (.sub64 (v# 3) (v# 1)) (.f64 wLnHa))))
-  (.call (ps := [.f64, .f64]) name .hot (zStepIR Mathri.Sinh.wE61)
+  (.call (ps := [.f64, .f64]) (params := ["h", "l"]) name .hot (zStepIR Mathri.Sinh.wE61)
     (if half then
       .tcons (.mul64 (v# 1) (.f64 wHalfAt)) (.tcons (.mul64 (.add64 (v# 0) (v# 8)) (.f64 wHalfAt)) .tnil)
     else .tcons (v# 1) (.tcons (.add64 (v# 0) (v# 8)) .tnil))))))))
@@ -157,72 +165,92 @@ def nan2IR {Γ : List Ty} : Exp Γ (.tup [.f64, .f64]) :=
 /-- `asinh_in`'s `z`, on `[ax, ux, x]`. -/
 def asZIR (nf : Bool) (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) :
     Exp [.u64, .u64, .f64] .f64 :=
+  .note (.rem "z = asinh(x) toward zero: below 2^1022 the fast path, the accurate path where \
+      it\ncannot decide (NaN) and above") <|
   .ite (.ult (v# 0) (.word wHuge))
     -- [a, ax, ux, x], then [X, c, a, ax, ux, x], then [z0, X, c, a, ax, ux, x]
-    (.let_ (.ofBits64 (v# 0)) (.unpack (asArgCRIR nf) (.let_ (arZIRN nf "asinh_in_step" false W)
+    (.let_ "a" (.ofBits64 (v# 0)) (.unpack (names := ["c", "X"]) (asArgCRIR nf) (.let_ "z"
+      (arZIRN nf "asinh_in_step" false W)
       (.ite finIR
         (.ofBits64 (.xor (.bits64 (v# 0)) (.and (v# 5) (.word 0x8000000000000000#64))))
-        (.let_ (v# 5) (acc _))))))
-    (.let_ (v# 1) (acc _))
+        (.let_ "" (v# 5) (acc _))))))
+    (.let_ "" (v# 1) (acc _))
 
 /-- `asinh_in`. -/
 def asInIR (nf : Bool) (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) :
     Exp [.f64] (.tup [.f64, .f64]) :=
   -- [ux, x], then [ax, ux, x]
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .note (.rem "The interval [lo, hi] around asinh(x): asinh(x) rounded down and up") <|
+  .let_ "ux" (.bits64 (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
     (.ite (.ult (v# 0) (.word wTiny))
-      (.let_ (v# 2) (.let_ (.bits64 (.neg64 (v# 3))) endsSIR))
-      (.let_ (asZIR nf W acc) (.let_ (.bits64 (v# 0)) endsSIR)))
-    (.tcons (v# 2) (.tcons (v# 2) .tnil))))
+      (.note (.rem "|x| < 2^-26: asinh(x) is between x and the next binary64 toward zero") <|
+      .let_ "" (v# 2) (.let_ "umx" (.bits64 (.neg64 (v# 3))) endsSIR))
+      (.note (.rem "Otherwise the ends are z and the next binary64 away from zero") <|
+      .let_ "z" (asZIR nf W acc) (.let_ "uz" (.bits64 (v# 0)) endsSIR)))
+    (.note (.rem "Infinities and NaN: both ends are x") <| .tcons (v# 2) (.tcons (v# 2) .tnil))))
 
 /-- `acosh_in`'s `z`, on `[ux, x]`. -/
 def acZIR (nf : Bool) (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) :
     Exp [.u64, .f64] .f64 :=
+  .note (.rem "z = acosh(x) toward zero: below 2^1022 the fast path, the accurate path where \
+      it\ncannot decide (NaN) and above") <|
   .ite (.ult (v# 0) (.word wHuge))
     -- [x, ux, x], then [X, c, x, ux, x], then [z0, X, c, x, ux, x]
-    (.let_ (v# 1) (.unpack (acCRArgIR nf) (.let_ (arZIRN nf "acosh_in_step" false W)
-      (.ite finIR (v# 0) (.let_ (v# 4) (acc _))))))
+    (.let_ "x" (v# 1) (.unpack (names := ["c", "X"]) (acCRArgIR nf) (.let_ "z"
+      (arZIRN nf "acosh_in_step" false W)
+      (.ite finIR (v# 0) (.let_ "" (v# 4) (acc _))))))
     (acc _)
 
 /-- `acosh_in`. -/
 def acInIR (nf : Bool) (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) :
     Exp [.f64] (.tup [.f64, .f64]) :=
   -- [ux, x]
-  .let_ (.bits64 (v# 0))
+  .note (.rem "The interval [lo, hi] around acosh(x): acosh(x) rounded down and up") <|
+  .let_ "ux" (.bits64 (v# 0))
   (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
-    (.ite (.ult (v# 0) (.word 0x3ff0000000000001#64))
+    (.note (.rem "x < 1: NaN; x = 1: [+0, +0]") <| .ite (.ult (v# 0) (.word 0x3ff0000000000001#64))
       (.ite (.ult (v# 0) (.word 0x3ff0000000000000#64)) (.flag .invalid (v# 1) nan2IR)
         (.tcons (.f64 0) (.tcons (.f64 0) .tnil)))
-      (.let_ (acZIR nf W acc) (.let_ (.bits64 (v# 0)) endsSIR)))
-    (.ite (.ult (v# 0) (.word 0x7ff0000000000001#64)) (.tcons (v# 1) (.tcons (v# 1) .tnil))
+      (.note (.rem "1 < x < +infinity: the ends are z and the next binary64 away from zero") <|
+      .let_ "z" (acZIR nf W acc) (.let_ "uz" (.bits64 (v# 0)) endsSIR)))
+    (.note (.rem "+infinity: both ends are x; NaN and negative x: NaN") <|
+    .ite (.ult (v# 0) (.word 0x7ff0000000000001#64)) (.tcons (v# 1) (.tcons (v# 1) .tnil))
       (.flag .invalid (v# 1) nan2IR)))
 
 /-- `atanh_in`'s `z`, on `[ax, ux, x]`. -/
 def atZIR (nf : Bool) (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) :
     Exp [.u64, .u64, .f64] .f64 :=
+  .note (.rem "z = atanh(x) toward zero: below 2^-26 the accurate path; else the fast path, and \
+      the\naccurate path where it cannot decide (NaN)") <|
   .ite (.ult (v# 0) (.word wTiny))
-    (.let_ (v# 1) (acc _))
+    (.let_ "" (v# 1) (acc _))
     -- [a, ax, ux, x], then [X, c, a, ax, ux, x], then [z0, X, c, a, ax, ux, x]
-    (.let_ (.ofBits64 (v# 0)) (.unpack (atCRArgIR nf) (.let_ (arZIRN nf "atanh_in_step" true W)
+    (.let_ "a" (.ofBits64 (v# 0)) (.unpack (names := ["c", "X"]) (atCRArgIR nf) (.let_ "z"
+      (arZIRN nf "atanh_in_step" true W)
       (.ite finIR
         (.ofBits64 (.xor (.bits64 (v# 0)) (.and (v# 5) (.word 0x8000000000000000#64))))
-        (.let_ (v# 5) (acc _))))))
+        (.let_ "" (v# 5) (acc _))))))
 
 /-- `atanh_in`. -/
 def atInIR (nf : Bool) (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) :
     Exp [.f64] (.tup [.f64, .f64]) :=
   -- [ux, x], then [ax, ux, x]
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .note (.rem "The interval [lo, hi] around atanh(x): atanh(x) rounded down and up") <|
+  .let_ "ux" (.bits64 (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (v# 0) (.word 0x3ff0000000000000#64))
-    (.ite (.ult (v# 0) (.word atCRwTiny))
-      (.let_ (v# 2) (.let_ (v# 2) endsSIR))
-      (.let_ (atZIR nf W acc) (.let_ (.bits64 (v# 0)) endsSIR)))
-    (.ite (.ult (v# 0) (.word 0x3ff0000000000001#64))
+    (.note (.rem "|x| < 2^-27: atanh(x) is between x and the next binary64 away from zero") <|
+    .ite (.ult (v# 0) (.word atCRwTiny))
+      (.let_ "" (v# 2) (.let_ "" (v# 2) endsSIR))
+      (.note (.rem "Otherwise the ends are z and the next binary64 away from zero") <|
+      .let_ "z" (atZIR nf W acc) (.let_ "uz" (.bits64 (v# 0)) endsSIR)))
+    (.note (.rem "|x| = 1: both ends are +-infinity; otherwise NaN") <|
+    .ite (.ult (v# 0) (.word 0x3ff0000000000001#64))
       (.flag .divByZero (.f64 0)
-        (.let_ (.ofBits64 (.xor (.word 0x7ff0000000000000#64) (.and (v# 1) (.word 0x8000000000000000#64))))
+        (.let_ "xinf" (.ofBits64 (.xor (.word 0x7ff0000000000000#64) (.and (v# 1)
+          (.word 0x8000000000000000#64))))
           (.tcons (v# 0) (.tcons (v# 0) .tnil))))
       (.flag .invalid (v# 2) nan2IR))))
 

@@ -111,7 +111,7 @@ theorem stepCallE_evalM {Γ : List Ty} (H L E : Exp Γ .f64) (ρ : Env Γ) :
 
 theorem call_evalM1 {Γ : List Ty} {t : Ty} (name : String) (hint : Inline) (B : Exp [.f64] t)
     (x : Exp Γ .f64) (ρ : Env Γ) :
-    (Exp.call (ps := [.f64]) name hint B (.tcons x .tnil)).evalM .nearest pool ρ =
+    (Exp.call (ps := [.f64]) (params := ["x"]) name hint B (.tcons x .tnil)).evalM .nearest pool ρ =
       B.evalM .nearest pool (.cons (x.evalM .nearest pool ρ) .nil) := by
   simp only [Exp.evalM, Env.pushT, List.reverseAux]
 

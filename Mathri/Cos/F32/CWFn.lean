@@ -33,14 +33,22 @@ open FloatLib.Floats.Formats.BinaryInterchange
     ofBits(bits(y) ^ (bits(t) << 31))
 -/
 def cosCWIR (wIP wH wSH wTWO wNONE wQ1 wQ2 wQ3 c : Nat) (cs : List Nat) : Exp [.f32] .f32 :=
-  .let_ (.fma (v# 0) (.f32 wIP) (.f32 wH))
-  (.let_ (.add (v# 0) (.f32 wSH))
-  (.let_ (.sub (v# 0) (.f32 wSH))
-  (.let_ (.fma (v# 0) (.f32 wTWO) (.f32 wNONE))
-  (.let_ (.fma (v# 0) (.f32 wQ3)
+  .note (.rem
+      "cos x = (-1)^k sin r with r = x - (2k - 1)*pi/2.\nv is about x/pi + 1/2; adding SH = \
+          1.5*2^23 rounds it to k, kept in the low bits of t.") <|
+  .let_ "v" (.fma (v# 0) (.f32 wIP) (.f32 wH))
+  (.let_ "t" (.add (v# 0) (.f32 wSH))
+  (.let_ "kf" (.sub (v# 0) (.f32 wSH))
+  (.note (.rem "\nmf = 2k - 1, the odd multiple of pi/2") <|
+   .let_ "mf" (.fma (v# 0) (.f32 wTWO) (.f32 wNONE))
+  (.note (.rem
+      "\nCody-Waite reduction: r = x - mf*pi/2, with pi/2 split into three parts, one FMA \
+          each") <|
+   .let_ "r" (.fma (v# 0) (.f32 wQ3)
             (.fma (v# 0) (.f32 wQ2)
               (.fma (v# 0) (.f32 wQ1) (v# 4))))
-  (.let_ (oddPolyIR c cs)
+  (.note (.rem "\nsin r by an odd polynomial, then the sign (-1)^k from the low bit of t") <|
+   .let_ "y" (oddPolyIR c cs)
     (.ofBits (.xor (.bits (v# 0))
       (.shl (.bits (v# 4)) 31))))))))
 

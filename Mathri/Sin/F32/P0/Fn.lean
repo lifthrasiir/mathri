@@ -27,19 +27,23 @@ open Mathri.F32 Mathri.IR Mathri.Kernel Mathri.Real FloatLib.Floats
 -/
 def sinQPHIR (HI MID : List (BitVec 64)) (wCh wCl wMH wONE sc : Nat) (scs : List Nat) (cc : Nat)
     (ccs : List Nat) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-  (.let_ (.isub (phGIR HI MID) (.word 0x2000000000000000#64))
-  (.let_ (.isub (.and (v# 0) (.word 0x3fffffffffffffff#64)) (.word 0x2000000000000000#64))
-  (.let_ (.and (v# 0) (.word 0x1fffffffff#64))
-  (.let_ (.cvt (.isub (v# 1) (v# 0)))
-  (.let_ (.cvt (.isub (v# 1) (.and (v# 2) (.word 0x1fff#64))))
-  (.let_ (.cvt (.and (v# 3) (.word 0x1fff#64)))
-  (.let_ (.add (v# 2) (v# 1))
-  (.let_ (.add (.sub (v# 2) (.sub (v# 0) (v# 3))) (v# 1))
-  (.let_ (.fma (v# 1) (.f32 wCl) (.mul (v# 0) (.f32 wCh)))
-  (.let_ (.fma (v# 2) (.f32 wCh) (v# 0))
-  (.let_ (.add (.fma (v# 3) (.f32 wCh) (.neg (v# 0))) (v# 1))
-  (.let_ (.xor (.trunc (.shr (v# 10) 62)) (.shl (.shr (v# 11) 31) 1))
+  .note (.rem "Payne-Hanek: G holds |x|/pi mod 2 in fixed point, its top two bits the quadrant.") <|
+  .let_ "ux" (.bits (v# 0))
+  (.let_ "G" (.isub (phGIR HI MID) (.word 0x2000000000000000#64))
+  (.let_ "F" (.isub (.and (v# 0) (.word 0x3fffffffffffffff#64)) (.word 0x2000000000000000#64))
+  (.note (.rem "\nF, the signed fraction, as three floats a + b + c without rounding.") <|
+  .let_ "lw" (.and (v# 0) (.word 0x1fffffffff#64))
+  (.let_ "a" (.cvt (.isub (v# 1) (v# 0)))
+  (.let_ "b" (.cvt (.isub (v# 1) (.and (v# 2) (.word 0x1fff#64))))
+  (.let_ "c" (.cvt (.and (v# 3) (.word 0x1fff#64)))
+  (.let_ "s" (.add (v# 2) (v# 1))
+  (.let_ "l" (.add (.sub (v# 2) (.sub (v# 0) (v# 3))) (v# 1))
+  (.note (.rem "\nThe angle hi + lo = (s + l) * (Ch + Cl), Ch + Cl = pi * 2^-63.") <|
+  .let_ "l0" (.fma (v# 1) (.f32 wCl) (.mul (v# 0) (.f32 wCh)))
+  (.let_ "hi" (.fma (v# 2) (.f32 wCh) (v# 0))
+  (.let_ "lo" (.add (.fma (v# 3) (.f32 wCh) (.neg (v# 0))) (v# 1))
+  (.note (.rem "The quadrant of x: that of |x|, with bit 1 flipped for negative x.") <|
+  .let_ "q" (.xor (.trunc (.shr (v# 10) 62)) (.shl (.shr (v# 11) 31) 1))
     (sinQKIR wMH wONE sc scs cc ccs)))))))))))))
 
 private theorem sinQPHIR_eval (pool : Nat → Binary32) (HI MID : List (BitVec 64))
@@ -95,6 +99,7 @@ def QPHParams.ok (R : QPHParams) (P : QParams) : Bool :=
 
 /-- The whole program. -/
 def sinQFullIR (P : QParams) (R : QPHParams) : Exp [.f32] .f32 :=
+  .note (.rem "Finite |x| < M: Cody-Waite; larger: Payne-Hanek; inf and NaN: NaN.") <|
   .ite (.ult (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
     (.ite (.lt (.abs (v# 0)) (.f32 R.wM))
       (sinQIR P.wT P.wIP P.wSH P.wP1 P.wP2 P.wP3 P.wMH P.wONE P.sc P.scs P.cc P.ccs)

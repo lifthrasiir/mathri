@@ -16,29 +16,32 @@ open Mathri.IR Mathri.Hypot Mathri.Hypot.F64 Mathri.F64 FloatLib.Floats
 /-- The kernel in the context `[wy, wx, y, x]`. -/
 def kerIR : Exp KCtx .f64 :=
   -- a = |x|: [a, wy, wx, y, x]
-  .let_ (.ofBits64 (v# 1))
+  .note (.rem "M = max(|x|, |y|), m = min(|x|, |y|).") <|
+  .let_ "a" (.ofBits64 (v# 1))
   -- b = |y|: [b, a, wy, wx, y, x]
-  (.let_ (.ofBits64 (v# 1))
+  (.let_ "b" (.ofBits64 (v# 1))
   -- c = a < b: [c, b, a, …]
-  (.let_ (.lt64 (v# 1) (v# 0))
+  (.let_ "swap" (.lt64 (v# 1) (v# 0))
   -- M: [M, c, b, a, …]
-  (.let_ (.ite (v# 0) (v# 1) (v# 2))
+  (.let_ "M" (.ite (v# 0) (v# 1) (v# 2))
   -- m: [m, M, c, b, a, …]
-  (.let_ (.ite (v# 1) (v# 3)
+  (.let_ "m" (.ite (v# 1) (v# 3)
     (v# 2))
   -- the lines: [L0, m, M, …] up to [L3, L2, L1, L0, m, M, …], each through `opq64`: Clang's SLP
   -- vectorizer packs the four into vectors and doubles the latency
-  (.let_ (.opq64 <| lineIR wHA0 wHB0 (v# 1) (v# 0))
-  (.let_ (.opq64 <| lineIR wHA1 wHB1 (v# 2) (v# 1))
-  (.let_ (.opq64 <| lineIR wHA2 wHB2 (v# 3)
+  (.note (.rem "\nsqrt(x^2 + y^2) / 2 is approximated by the largest of four lines in M and m.") <|
+    .let_ "L0" (.opq64 <| lineIR wHA0 wHB0 (v# 1) (v# 0))
+  (.let_ "L1" (.opq64 <| lineIR wHA1 wHB1 (v# 2) (v# 1))
+  (.let_ "L2" (.opq64 <| lineIR wHA2 wHB2 (v# 3)
     (v# 2))
-  (.let_ (.opq64 <| lineIR wHA3 wHB3 (v# 4)
+  (.let_ "L3" (.opq64 <| lineIR wHA3 wHB3 (v# 4)
     (v# 3))
   -- [q01, L3, L2, L1, L0, …], then [q23, q01, …], then [k, q23, q01, …]
-  (.let_ (maxIR (v# 3) (v# 2))
-  (.let_ (maxIR (v# 2) (v# 1))
-  (.let_ (maxIR (v# 1) (v# 0))
-    (.add64 (v# 0) (v# 0)))))))))))))
+  (.let_ "q01" (maxIR (v# 3) (v# 2))
+  (.let_ "q23" (maxIR (v# 2) (v# 1))
+  (.let_ "k" (maxIR (v# 1) (v# 0))
+    (.note (.rem "Double the halved value.") <|
+     .add64 (v# 0) (v# 0)))))))))))))
 
 set_option maxRecDepth 8000 in
 private theorem kerIR_eval (x y : Binary64) :

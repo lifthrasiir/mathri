@@ -145,27 +145,32 @@ private theorem lnnCRMainF_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c
 context. -/
 def lnnCRMainIR (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) :
     Exp [.u64, .f64] .f64 :=
-  .let_ (.ite (.ult (v# 0) (.word wMinN)) (.f64 w1076) (.f64 w1024))
-  (.let_ (.ite (.ult (v# 1) (.word wMinN)) (.mul64 (v# 2)
+  .note (.rem "A subnormal x is scaled by 2^52 (exact), and a adjusted to match.") <|
+  .let_ "a" (.ite (.ult (v# 0) (.word wMinN)) (.f64 w1076) (.f64 w1024))
+  (.let_ "xp" (.ite (.ult (v# 1) (.word wMinN)) (.mul64 (v# 2)
       (.f64 w2p52)) (v# 2))
   -- [x', a, ux, x]
-  (.unpack (l64dKerIR W)
+  (.unpack (names := ["h", "l"]) (l64dKerIR W)
   -- [l, h, x', a, ux, x]
-  (.let_ (hiIR (v# 1) 27)
+  (.note (.rem "\nln x = (h + l) * ln 2 without FMA: rh = h1*LHa is exact for the head h1") <|
+   .note (.rem "of h; d collects the remaining products") <|
+   .let_ "h1" (hiIR (v# 1) 27)
   -- [h1, l, h, x', a, ux, x]
-  (.let_ (.mul64 (v# 0) (.f64 wLnHa))
+  (.let_ "rh" (.mul64 (v# 0) (.f64 wLnHa))
   -- [rh, h1, l, h, x', a, ux, x]
-  (.let_ (.add64 (.mul64 (v# 2) (.f64 wLnH))
+  (.let_ "d" (.add64 (.mul64 (v# 2) (.f64 wLnH))
       (.add64 (.mul64 (v# 3) (.f64 wLnHb)) (.mul64 (.sub64 (v# 3) (v# 1)) (.f64 wLnHa))))
   -- [d, rh, h1, l, h, x', a, ux, x]
-  (.let_ (.mul64 (.ofBits64 (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))) (.f64 wE61))
+  (.let_ "e" (.mul64 (.ofBits64 (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))) (.f64 wE61))
   -- [e, d, rh, h1, l, h, x', a, ux, x]
-  (.let_ (.add64 (v# 2) (.sub64 (v# 1) (v# 0)))
+  (.note (.rem "\nZiv's test: do both ends rh + (d +- e) round to the same double?") <|
+   .let_ "lb" (.add64 (v# 2) (.sub64 (v# 1) (v# 0)))
   -- [lb, e, d, rh, h1, l, h, x', a, ux, x]
-  (.let_ (.add64 (v# 3) (.add64 (v# 2) (v# 1)))
+  (.let_ "ub" (.add64 (v# 3) (.add64 (v# 2) (v# 1)))
   -- [ub, lb, e, d, rh, h1, l, h, x', a, ux, x]
-  (.ite (.ult (.word 0#64) (.xor (.bits64 (v# 1)) (.bits64 (v# 0))))
-    (.let_ (.or (.bits64 (v# 8))
+  (.note (.rem "If not: the accurate path on the word of x', its sign bit set if x was scaled.") <|
+   .ite (.ult (.word 0#64) (.xor (.bits64 (v# 1)) (.bits64 (v# 0))))
+    (.let_ "w" (.or (.bits64 (v# 8))
         (.ite (.ult (v# 10)
           (.word wMinN)) (.word 0x8000000000000000#64) (.word 0#64)))
       (acc _))

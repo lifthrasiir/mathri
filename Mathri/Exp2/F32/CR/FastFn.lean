@@ -46,8 +46,10 @@ def e2FastF (m : Mode) (K : Binary32 → Binary64) (W : E2Words) (E : List (Nat 
 `mathri_exp2f_cr`'s program; `ker` in the context `[ux, x]`. -/
 def e2FastIR (ker : Exp [.u32, .f32] .f64) (W : E2Words) (E : List (Nat × Nat)) (H : ExHash) :
     Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-  (.ite (.ult (.isub (.and (v# 0) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 e2FastLoW)))
+  .let_ "ux" (.bits (v# 0))
+  (.note (.rem "Fast path: for |x| in its range, listed exceptions first, else the") <|
+    .note (.rem "kernel rounded to binary32. Outside, the program of mathri_exp2f_cr.") <|
+    .ite (.ult (.isub (.and (v# 0) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 e2FastLoW)))
       (.word (BitVec.ofNat 32 e2FastSpanW)))
     (cpExcIR H E (.rnd ker)) (e2CPBodyIR W E H))
 

@@ -146,36 +146,38 @@ def emEstN (x : Binary64) : Binary64 :=
 /-- `emEst` on `x` on top of the context. -/
 def emEstIR {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- x2: [x2, x]
-  .let_ (.mul64 (v# 0) (v# 0))
+  .note (.rem "Q(x) = sum 2 x^k/(k+3)!, k = 0..9, by Estrin's scheme.") <|
+  .let_ "x2" (.mul64 (v# 0) (v# 0))
   -- x4: [x4, x2, x]
-  (.let_ (.mul64 (v# 0) (v# 0))
+  (.let_ "x4" (.mul64 (v# 0) (v# 0))
   -- p12: [p12, x4, x2, x]
-  (.let_ (.fma64 (v# 2) (.f64 0x3f91111111111111) (.f64 0x3fb5555555555555))
+  (.let_ "p12" (.fma64 (v# 2) (.f64 0x3f91111111111111) (.f64 0x3fb5555555555555))
   -- p34: [p34, p12, x4, x2, x]
-  (.let_ (.fma64 (v# 3) (.f64 0x3f3a01a01a01a01a) (.f64 0x3f66c16c16c16c17))
+  (.let_ "p34" (.fma64 (v# 3) (.f64 0x3f3a01a01a01a01a) (.f64 0x3f66c16c16c16c17))
   -- p56: [p56, p34, p12, x4, x2, x]
-  (.let_ (.fma64 (v# 4) (.f64 0x3ed71de3a556c734) (.f64 0x3f0a01a01a01a01a))
+  (.let_ "p56" (.fma64 (v# 4) (.f64 0x3ed71de3a556c734) (.f64 0x3f0a01a01a01a01a))
   -- p78: [p78, p56, p34, p12, x4, x2, x]
-  (.let_ (.fma64 (v# 5) (.f64 0x3e6ae64567f544e4) (.f64 0x3ea27e4fb7789f5c))
+  (.let_ "p78" (.fma64 (v# 5) (.f64 0x3e6ae64567f544e4) (.f64 0x3ea27e4fb7789f5c))
   -- q0: [q0, p78, p56, p34, p12, x4, x2, x]
-  (.let_ (.fma64 (v# 5) (v# 2) (v# 3))
+  (.let_ "q0" (.fma64 (v# 5) (v# 2) (v# 3))
   -- q1: [q1, q0, p78, p56, p34, p12, x4, x2, x]
-  (.let_ (.fma64 (v# 6) (.fma64 (v# 6) (.f64 0x3e31eed8eff8d898) (v# 1)) (v# 2))
+  (.let_ "q1" (.fma64 (v# 6) (.fma64 (v# 6) (.f64 0x3e31eed8eff8d898) (v# 1)) (v# 2))
   -- p1: [p1, q1, q0, p78, p56, p34, p12, x4, x2, x]
-  (.let_ (.fma64 (v# 6) (v# 0) (v# 1))
+  (.let_ "p1" (.fma64 (v# 6) (v# 0) (v# 1))
     (.fma64 (v# 9) (v# 0) (.f64 0x3fd5555555555555))))))))))
 
 /-- `emEstN` on `x` on top of the context. -/
 def emEstNIR {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
-  .let_ (.mul64 (v# 0) (v# 0))
-  (.let_ (.mul64 (v# 0) (v# 0))
-  (.let_ (.add64 (.f64 0x3fb5555555555555) (.mul64 (v# 2) (.f64 0x3f91111111111111)))
-  (.let_ (.add64 (.f64 0x3f66c16c16c16c17) (.mul64 (v# 3) (.f64 0x3f3a01a01a01a01a)))
-  (.let_ (.add64 (.f64 0x3f0a01a01a01a01a) (.mul64 (v# 4) (.f64 0x3ed71de3a556c734)))
-  (.let_ (.add64 (.f64 0x3ea27e4fb7789f5c) (.mul64 (v# 5) (.f64 0x3e6ae64567f544e4)))
-  (.let_ (.add64 (v# 3) (.mul64 (v# 5) (v# 2)))
-  (.let_ (.add64 (v# 2) (.mul64 (v# 6) (.add64 (v# 1) (.mul64 (v# 6) (.f64 0x3e31eed8eff8d898)))))
-  (.let_ (.add64 (v# 1) (.mul64 (v# 6) (v# 0)))
+  .note (.rem "Q(x) = sum 2 x^k/(k+3)!, k = 0..9, by Estrin's scheme.") <|
+  .let_ "x2" (.mul64 (v# 0) (v# 0))
+  (.let_ "x4" (.mul64 (v# 0) (v# 0))
+  (.let_ "p12" (.add64 (.f64 0x3fb5555555555555) (.mul64 (v# 2) (.f64 0x3f91111111111111)))
+  (.let_ "p34" (.add64 (.f64 0x3f66c16c16c16c17) (.mul64 (v# 3) (.f64 0x3f3a01a01a01a01a)))
+  (.let_ "p56" (.add64 (.f64 0x3f0a01a01a01a01a) (.mul64 (v# 4) (.f64 0x3ed71de3a556c734)))
+  (.let_ "p78" (.add64 (.f64 0x3ea27e4fb7789f5c) (.mul64 (v# 5) (.f64 0x3e6ae64567f544e4)))
+  (.let_ "q0" (.add64 (v# 3) (.mul64 (v# 5) (v# 2)))
+  (.let_ "q1" (.add64 (v# 2) (.mul64 (v# 6) (.add64 (v# 1) (.mul64 (v# 6) (.f64 0x3e31eed8eff8d898)))))
+  (.let_ "p1" (.add64 (v# 1) (.mul64 (v# 6) (v# 0)))
     (.add64 (.f64 0x3fd5555555555555) (.mul64 (v# 9) (v# 0)))))))))))
 
 theorem emEstIR_eval (pool : Nat → Binary32) {Γ : List Ty} (x : Binary64) (ρ : Env Γ) :
@@ -311,17 +313,21 @@ theorem ite_skip {α : Type} {a b c d : Prop} [Decidable a] [Decidable b] [Decid
 
 /-- The whole program around the paths, as `em64G`. -/
 def em64IRG (poly ex : {Γ : List Ty} → Exp (.f64 :: Γ) .f64) : Exp [.f64] .f64 :=
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .note (.rem "expm1: split on the magnitude ax and the word ux of x.") <|
+  .let_ "ux" (.bits64 (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   -- [ax, ux, x]
   (.ite (.ult (v# 0) (.word wPolyE))
-    (.ite (.ult (v# 0) (.word wTinyE))
+    (.note (.rem "|x| < 1/16: below 2^-54 the result is x itself, else the polynomial path.") <|
+     .ite (.ult (v# 0) (.word wTinyE))
       (.flag .underflow (v# 2) (v# 2))
-      (.let_ (v# 2) poly))
+      (.let_ "" (v# 2) poly))
     -- `|x|` below `0x1.2b708872320e2p5` first, so that the branch does not depend on the sign
-    (.ite (.ult (v# 0) (.word wLoAbsE)) (.let_ (v# 2) ex)
-    (.ite (.ult (v# 1) (.word wHiE)) (.let_ (v# 2) ex)
-      (.ite (.ult (v# 1) (.word 0x8000000000000000#64))
+    (.note (.rem "Exp path: 1/16 <= |x| < 0x1.2b708872320e2p5, or x below 1024*log(2).") <|
+     .ite (.ult (v# 0) (.word wLoAbsE)) (.let_ "" (v# 2) ex)
+    (.ite (.ult (v# 1) (.word wHiE)) (.let_ "" (v# 2) ex)
+      (.note (.rem "x >= 1024*log(2), +inf or NaN; else x <= -0x1.2b708872320e2p5 or NaN.") <|
+       .ite (.ult (v# 1) (.word 0x8000000000000000#64))
         (.ite (.ult (v# 1) (.word 0x7ff0000000000001#64))
           -- x·2^1000 overflows for a finite x ≥ 709
           (.flag .overflow (.mul64 (v# 2) (.f64 0x7e70000000000000))
@@ -350,20 +356,25 @@ def emPolyIR (horIR : {Γ : List Ty} → Exp (.f64 :: Γ) .f64)
     (loIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .f64 :: Γ) .f64) {Γ : List Ty} :
     Exp (.f64 :: Γ) (.tup [.f64, .f64, .f64]) :=
   -- hx: [hx, x]
-  .let_ (.mul64 (v# 0) (.f64 wHalfE))
+  .note (.rem "Polynomial path: e^x - 1 = x + x^2/2 + x^3/2*Q(x) as a pair (s, l), and the") <|
+  .note (.rem "width w of the rounding test. x2h + x2l = x*x/2 exactly.") <|
+  .let_ "hx" (.mul64 (v# 0) (.f64 wHalfE))
   -- x2h: [x2h, hx, x]
-  (.let_ (.mul64 (v# 1) (v# 0))
+  (.let_ "x2h" (.mul64 (v# 1) (v# 0))
   -- x2l: [x2l, x2h, hx, x]
-  (.let_ loIR
+  (.let_ "x2l" loIR
   -- s: [s, x2l, x2h, hx, x]
-  (.let_ (.add64 (v# 3) (v# 1))
+  (.note (.rem "Fast2Sum: s + e = x + x2h exactly.") <|
+   .let_ "s" (.add64 (v# 3) (v# 1))
   -- e: [e, s, x2l, x2h, hx, x]
-  (.let_ (.sub64 (v# 2) (.sub64 (v# 0) (v# 4)))
+  (.let_ "e" (.sub64 (v# 2) (.sub64 (v# 0) (v# 4)))
   -- q: [q, e, s, x2l, x2h, hx, x]
-  (.let_ (.let_ (v# 5) horIR)
+  (.note (.rem "n = x^3/2 * Q(x), the rest of the series.") <|
+   .let_ "q" (.let_ "" (v# 5) horIR)
   -- n: [n, q, e, s, x2l, x2h, hx, x]
-  (.let_ (.mul64 (.mul64 (v# 6) (v# 4)) (v# 0))
-  (.tcons (v# 3)
+  (.let_ "n" (.mul64 (.mul64 (v# 6) (v# 4)) (v# 0))
+  (.note (.rem "l = e + x2l + n. Width w = |x|*(x2h*2^-51 + 2^-104).") <|
+   .tcons (v# 3)
     (.tcons (.add64 (v# 2) (.add64 (v# 4) (v# 0)))
       (.tcons (.mul64 (.ofBits64 (.and (.bits64 (v# 7)) (.word 0x7fffffffffffffff#64)))
           (.add64 (.mul64 (v# 5) (.f64 wKp)) (.f64 wCw))) .tnil)))))))))
@@ -393,27 +404,34 @@ theorem fmaLoIR_eval {Γ : List Ty} (x hx x2h : Binary64) (ρ : Env Γ) :
 `(s, l, w, K)`. All selects have variable arms so the emitter prints `?:` (`fcsel`). -/
 def emExpIR (kerIR : Ker64IR) {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64, .f64, .u64]) :=
   -- [sb, fl, th, x]
+  .note (.rem "Exp path. The kernel gives th + fl = 2^(x/log 2 - ie), and ie in sb.") <|
   .unpack kerIR
   -- K: [K, sb, fl, th, x]
-  (.let_ (.shl (.shr (v# 0) 12) 52)
+  (.note (.rem "K = ie*2^52, the exponent to add to the result; m = 2^-ie.") <|
+   .let_ "K" (.shl (.shr (v# 0) 12) 52)
   -- m: [m, K, sb, fl, th, x]
-  (.let_ (.ofBits64 (.isub (.word 0x3ff0000000000000#64) (v# 0)))
+  (.let_ "m" (.ofBits64 (.isub (.word 0x3ff0000000000000#64) (v# 0)))
   -- ux: [ux, m, K, sb, fl, th, x]
-  (.let_ (.bits64 (v# 5))
+  (.let_ "ux" (.bits64 (v# 5))
   -- z0: [z0, ux, m, K, sb, fl, th, x]
-  (.let_ (.f64 0)
+  (.note (.rem "e^x - 1 = 2^ie*(T - 2^-ie), T = th + fl. From x >= 709 on, 2^-ie is dropped") <|
+   .note (.rem "(replaced by 0).") <|
+   .let_ "z0" (.f64 0)
   -- m709: [m709, z0, ux, m, K, sb, fl, th, x]
-  (.let_ (.ite (.ult (v# 1) (.word w709)) (v# 2) (v# 0))
+  (.let_ "m709" (.ite (.ult (v# 1) (.word w709)) (v# 2) (v# 0))
   -- nfl: [nfl, m709, z0, ux, m, K, sb, fl, th, x]
-  (.let_ (.neg64 (v# 6))
+  (.let_ "nfl" (.neg64 (v# 6))
   -- A: [A, nfl, m709, z0, ux, m, K, sb, fl, th, x]
-  (.let_ (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 3)) (v# 4) (v# 8))
+  (.note (.rem "Order the operands: x > 0: A = th, B = 2^-ie, F = fl (s + l = T - 2^-ie);") <|
+   .note (.rem "x < 0: A = 2^-ie, B = th, F = -fl (s + l = 2^-ie - T).") <|
+   .let_ "A" (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 3)) (v# 4) (v# 8))
   -- B: [B, A, nfl, m709, z0, ux, m, K, sb, fl, th, x]
-  (.let_ (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 4)) (v# 9) (v# 2))
+  (.let_ "B" (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 4)) (v# 9) (v# 2))
   -- F: [F, B, A, nfl, m709, z0, ux, m, K, sb, fl, th, x]
-  (.let_ (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 5)) (v# 2) (v# 9))
+  (.let_ "F" (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 5)) (v# 2) (v# 9))
   -- s: [s, F, B, A, nfl, m709, z0, ux, m, K, sb, fl, th, x]
-  (.let_ (.sub64 (v# 2) (v# 1))
+  (.note (.rem "Fast2Sum: s = A - B, l = its error + F. Test width w = A*2^-62.") <|
+   .let_ "s" (.sub64 (v# 2) (v# 1))
   (.tcons (v# 0)
     (.tcons (.add64 (.sub64 (.sub64 (v# 3) (v# 0)) (v# 2)) (v# 1))
       (.tcons (.mul64 (v# 3) (.f64 wK62))
@@ -456,7 +474,8 @@ def emPolyP0IR (horIR : {Γ : List Ty} → Exp (.f64 :: Γ) .f64)
 def emExpP0IR (kerIR : Ker64IR) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- [K, w, l, s, x, …]
   .unpack (emExpIR kerIR)
-    (.ofBits64 (.xor (.iadd (.bits64 (.add64 (v# 3) (v# 2))) (v# 0))
+    (.note (.rem "Round s + l, multiply by 2^ie in the exponent field, take the sign of x.") <|
+     .ofBits64 (.xor (.iadd (.bits64 (.add64 (v# 3) (v# 2))) (v# 0))
       (.and (.bits64 (v# 4)) (.word 0x8000000000000000#64))))
 
 /-- `cr`'s polynomial path on `x` on top of the context. -/
@@ -466,11 +485,13 @@ def emPolyCRIR (horIR : {Γ : List Ty} → Exp (.f64 :: Γ) .f64)
   -- [w, l, s, x, …]
   .unpack (emPolyIR horIR loIR)
   -- [lb, w, l, s, x, …]
-  (.let_ (.add64 (v# 2) (.sub64 (v# 1) (v# 0)))
+  (.note (.rem "Ziv's test: s + (l - w) and s + (l + w) round to the same double, else the") <|
+   .note (.rem "accurate path (on the word of x).") <|
+   .let_ "lb" (.add64 (v# 2) (.sub64 (v# 1) (v# 0)))
   -- [ub, lb, w, l, s, x, …]
-  (.let_ (.add64 (v# 3) (.add64 (v# 2) (v# 1)))
+  (.let_ "ub" (.add64 (v# 3) (.add64 (v# 2) (v# 1)))
   (.ite (.ult (.word 0#64) (.xor (.bits64 (v# 1)) (.bits64 (v# 0))))
-    (.let_ (.bits64 (v# 5)) (acc _))
+    (.let_ "u" (.bits64 (v# 5)) (acc _))
     (v# 1))))
 
 /-- `cr`'s exp path on `x` on top of the context. -/
@@ -479,12 +500,14 @@ def emExpCRIR (kerIR : Ker64IR) (accP accN : (Γ : List Ty) → Exp (.u64 :: Γ)
   -- [K, w, l, s, x, …]
   .unpack (emExpIR kerIR)
   -- [lb, K, w, l, s, x, …]
-  (.let_ (.add64 (v# 3) (.sub64 (v# 2) (v# 1)))
+  (.note (.rem "Ziv's test as in the polynomial path; lb is then scaled by 2^ie and gets the") <|
+   .note (.rem "sign of x. Else the accurate path of the sign of x.") <|
+   .let_ "lb" (.add64 (v# 3) (.sub64 (v# 2) (v# 1)))
   -- [ub, lb, K, w, l, s, x, …]
-  (.let_ (.add64 (v# 4) (.add64 (v# 3) (v# 2)))
+  (.let_ "ub" (.add64 (v# 4) (.add64 (v# 3) (v# 2)))
   (.ite (.ult (.word 0#64) (.xor (.bits64 (v# 1)) (.bits64 (v# 0))))
     -- [u, ub, lb, K, w, l, s, x, …]
-    (.let_ (.bits64 (v# 6))
+    (.let_ "u" (.bits64 (v# 6))
       (.ite (.ult (v# 0) (.word 0x8000000000000000#64)) (accP _) (accN _)))
     (.ofBits64 (.xor (.iadd (.bits64 (v# 1)) (v# 2))
       (.and (.bits64 (v# 6)) (.word 0x8000000000000000#64)))))))

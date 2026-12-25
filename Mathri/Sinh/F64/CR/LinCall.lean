@@ -15,7 +15,7 @@ open Mathri.IR Mathri.IR.Lin Mathri.Exp2 Mathri.Exp FloatLib.Floats
 
 /-- The accurate path on the input word `inp 0`. -/
 def gChAccX (I : ℕ) (D : A64Data) : Gen ℕ := do
-  let x ← Gen.emit (.inp 0)
+  let x ⇐ Gen.emit (.inp 0)
   gChAcc I D x
 
 /-- The accurate path as MathriIR, on the word on top of the context. -/
@@ -62,7 +62,7 @@ private theorem chAccIR_eval (pool : ℕ → FloatLib.Floats.Binary32) {I : ℕ}
 set_option compiler.extract_closed false in
 /-- The accurate path as the cold C function `cosh_accurate` on the word on top of the context. -/
 def chAccCall (I : ℕ) (D : A64Data) (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
-  .call (ps := [.u64]) "cosh_accurate" .cold (chAccIR I D [.u64]) (.tcons (.var .zero) .tnil)
+  .call (ps := [.u64]) (params := ["w"]) "cosh_accurate" .cold (chAccIR I D [.u64]) (.tcons (.var .zero) .tnil)
 
 /-- **The accurate path in MathriIR**, on the word `W` of `a`. -/
 theorem chAccCall_eval (pool : ℕ → FloatLib.Floats.Binary32) {I : ℕ} {D : A64Data} (hI : AE64Inst I)

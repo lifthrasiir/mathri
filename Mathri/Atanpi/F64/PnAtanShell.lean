@@ -44,14 +44,16 @@ def atpGF (K : Binary64 → Binary64) (x : Binary64) : Binary64 :=
 /-- `atanpi` around the function `K` on `a = |x|`. -/
 def atp64IRk (K : (Γ : List Ty) → Exp (.f64 :: Γ) .f64) : Exp [.f64] .f64 :=
   -- [ux, x], then [ax, ux, x]
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .let_ "ux" (.note (.rem "atanpi(x) = atan(x)/pi: special cases, else the core on |x|.")
+      (.bits64 (v# 0)))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (v# 0) (.word 0x7ff0000000000001#64))
     (.ite (.ult (v# 0) (.word 0x4350000000000000#64))
-      (.ite (.ult (v# 0) (.word 0x3e40000000000000#64)) (.div64 (v# 2) (.f64 wPIh))
-        (a64SgnIR (.let_ (.ofBits64 (v# 0)) (K _)) (v# 1)))
-      (a64SgnIR (.f64 wHalf64) (v# 1)))
-    (.ofBits64 (.word 0x7ff8000000000000#64))))
+      (.ite (.note (.rem "|x| < 2^-27: x/pi.") (.ult (v# 0) (.word 0x3e40000000000000#64)))
+        (.div64 (v# 2) (.f64 wPIh))
+        (a64SgnIR (.let_ "a" (.ofBits64 (v# 0)) (K _)) (v# 1)))
+      (.note (.rem "|x| >= 2^54 and infinities: +-1/2.") (a64SgnIR (.f64 wHalf64) (v# 1))))
+    (.note (.rem "NaN input.") (.ofBits64 (.word 0x7ff8000000000000#64)))))
 
 section
 variable (pool : Nat → Binary32)

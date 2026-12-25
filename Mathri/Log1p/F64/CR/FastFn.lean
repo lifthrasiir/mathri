@@ -36,15 +36,17 @@ noncomputable def lpFast (P : LFWords) (x slow : Binary64) : Binary64 :=
 
 /-- The fast path as a program. -/
 def lpFastIR (P : LFWords) (g : Fn1D) (cold : String) : Exp [.f64] .f64 :=
+  .note (.rem "X + T = 1 + x exactly, then log(X + T) in double-double with a rounding test.") <|
   -- X, T, X on top of [x]
-  .let_ (.add64 (.f64 wOne64) (v# 0))
-  (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wOne64)))
-  (.let_ (v# 1)
+  .let_ "X" (.add64 (.f64 wOne64) (v# 0))
+  (.let_ "T" (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wOne64)))
+  (.let_ "" (v# 1)
     (lfDDIR P (g.cold cold (v# 20)) (.add64 (v# 3) (v# 1)))))
 
 /-- The program, `g` its slow path, printed as the cold function `cold`. -/
 def log1pFastFn (P : LFWords) (g : Fn1D) (cold name : String) : Fn1D :=
-  ⟨name, .ite (.expect (.ult (.isub (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))
+  ⟨name, .note (.rem "Fast path for 2^-26 <= |x| < 2^53 and x > -1; else the slow routine.") <|
+    .ite (.expect (.ult (.isub (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))
       (.word 0x3e50000000000000#64)) (.word 0x04f0000000000000#64)) true)
     (.ite (.expect (.ult (.bits64 (v# 0)) (.word 0xbff0000000000000#64)) true)
       (lpFastIR P g cold)

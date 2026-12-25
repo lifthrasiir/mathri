@@ -98,12 +98,14 @@ def crSinF (W : CRWords) (x : Binary32) : Binary32 :=
 
 /-- The kernel, with the index at variable 0 and `t` at variable 1. -/
 def crKerIR {Γ : List Ty} (W : CRWords) : Exp (.u32 :: .f64 :: Γ) .f64 :=
-  .let_ (.ofBits64 (.table W.SN (v# 0)))
-  (.let_ (.ofBits64 (.table W.CS (v# 1)))
-  (.let_ (.mul64 (v# 3) (v# 3))
-  (.let_ (.mul64 (v# 1) (v# 4))
-  (.let_ (.add64 (.f64 W.wD0) (.mul64 (.f64 W.wD1) (v# 1)))
-  (.let_ (.add64 (.f64 W.wS0) (.mul64 (.f64 W.wS1) (v# 2)))
+  .note (.rem "\nKernel: sin(2*pi*(i + t)/256) from tables, s = sin, c = cos * 2*pi/256 at i.") <|
+  .let_ "s" (.ofBits64 (.table "" W.SN (v# 0)))
+  (.let_ "c" (.ofBits64 (.table "" W.CS (v# 1)))
+  (.let_ "t2" (.mul64 (v# 3) (v# 3))
+  (.let_ "ct" (.mul64 (v# 1) (v# 4))
+  (.note (.rem "cos(step*t) = 1 + t^2*pc, sin(step*t) = step*t*(1 + t^2*ps), step = 2*pi/256.") <|
+  .let_ "pc" (.add64 (.f64 W.wD0) (.mul64 (.f64 W.wD1) (v# 1)))
+  (.let_ "ps" (.add64 (.f64 W.wS0) (.mul64 (.f64 W.wS1) (v# 2)))
     (.add64
       (.add64 (v# 5)
         (.mul64 (.mul64 (v# 5)
@@ -119,44 +121,52 @@ theorem crKerIR_eval {Γ : List Ty} (pool : Nat → Binary32) (W : CRWords) (i :
 
 /-- The fast path, in the context `[ax, ux, x]`. -/
 def crFastIR (W : CRWords) : Exp [.u32, .u32, .f32] .f32 :=
-  .let_ (.ext (v# 2))
-  (.let_ (.add64 (.mul64 (v# 0) (.f64 wMK)) (.f64 wC))
-  (.let_ (.add64 (.sub64 (.mul64 (v# 1) (.f64 wMHI)) (.sub64 (v# 0) (.f64 wC)))
+  .note (.rem "\nFast reduction (|x| < 2^20): x*128/pi = K + t; kf = x*128/pi + 1.5*2^52.") <|
+  .let_ "xd" (.ext (v# 2))
+  (.let_ "kf" (.add64 (.mul64 (v# 0) (.f64 wMK)) (.f64 wC))
+  (.let_ "t" (.add64 (.sub64 (.mul64 (v# 1) (.f64 wMHI)) (.sub64 (v# 0) (.f64 wC)))
     (.mul64 (v# 1) (.f64 wMLO)))
-  (.let_ (.trunc (.bits64 (v# 1)))
+  (.note (.rem "The low bits of kf hold K; the table index is K mod 256.") <|
+  .let_ "i" (.trunc (.bits64 (v# 1)))
     (.rnd (crKerIR W)))))
 
 /-- The 128-bit Payne–Hanek path, in the context `[ax, ux, x]`. -/
 def crSlowIR (W : CRWords) : Exp [.u32, .u32, .f32] .f32 :=
   -- m, b
-  .let_ (.zext (.iadd (.and (v# 1) (.word 0x7fffff#32)) (.word 0x800000#32)))
-  (.let_ (.and (.shr (v# 2) 23) (.word 0xff#32))
+  .note (.rem "\nPayne-Hanek reduction (|x| >= 2^20): mantissa m and biased exponent b of |x|.") <|
+  .let_ "m" (.zext (.iadd (.and (v# 1) (.word 0x7fffff#32)) (.word 0x800000#32)))
+  (.let_ "b" (.and (.shr (v# 2) 23) (.word 0xff#32))
   -- P3, P2, P1, P0: context [b, m, ...] then [P3, b, m, ...] and so on
-  (.let_ (.imul (v# 1) (.table W.T3 (v# 0)))
-  (.let_ (.iadd (.imul (v# 2) (.table W.T2 (v# 1)))
+  (.note (.rem "Multiply m by 128 bits of the table of 2^(b-23)/pi, from 32-bit limbs.") <|
+  .let_ "P3" (.imul (v# 1) (.table "" W.T3 (v# 0)))
+  (.let_ "P2" (.iadd (.imul (v# 2) (.table "" W.T2 (v# 1)))
     (.shr (v# 0) 32))
-  (.let_ (.iadd (.imul (v# 3) (.table W.T1 (v# 2)))
+  (.let_ "P1" (.iadd (.imul (v# 3) (.table "" W.T1 (v# 2)))
     (.shr (v# 0) 32))
-  (.let_ (.iadd (.imul (v# 4)
-      (.table W.T0 (v# 3)))
+  (.let_ "P0" (.iadd (.imul (v# 4)
+      (.table "" W.T0 (v# 3)))
     (.shr (v# 0) 32))
   -- fhi, flo: context [P0, P1, P2, P3, b, m, ax, ux, x]
-  (.let_ (.iadd (.shl (v# 0) 32) (.and (v# 1) (.word 0xffffffff#64)))
-  (.let_ (.iadd (.shl (.and (v# 3) (.word 0xffffffff#64)) 32)
+  (.note (.rem "fhi, flo: the high and low 64 bits of the product.") <|
+  .let_ "fhi" (.iadd (.shl (v# 0) 32) (.and (v# 1) (.word 0xffffffff#64)))
+  (.let_ "flo" (.iadd (.shl (.and (v# 3) (.word 0xffffffff#64)) 32)
     (.and (v# 4) (.word 0xffffffff#64)))
   -- r, rem, lb: context [flo, fhi, ...]
-  (.let_ (.iadd (v# 1) (.word 0x80000000000000#64))
-  (.let_ (.isub (.and (v# 0) (.word 0xffffffffffffff#64)) (.word 0x80000000000000#64))
-  (.let_ (.and (v# 3) (.word 0xff#64))
+  (.note (.rem "\nSplit: the top byte of r is the index i, rounded; rem is the signed rest.") <|
+  .let_ "r" (.iadd (v# 1) (.word 0x80000000000000#64))
+  (.let_ "rem" (.isub (.and (v# 0) (.word 0xffffffffffffff#64)) (.word 0x80000000000000#64))
+  (.let_ "lb" (.and (v# 3) (.word 0xff#64))
   -- t, i: context [lb, rem, r, flo, fhi, ...]
-  (.let_ (.add64
+  (.note (.rem "The rest t of the fraction as a double, in two parts to keep its precision.") <|
+  .let_ "t" (.add64
       (.mul64 (.cvt64 (.isub (v# 1) (v# 0))) (.f64 w2m56))
       (.mul64 (.cvt64 (.iadd (.shl (v# 0) 45) (.shr (v# 3) 19)))
         (.f64 w2m101)))
-  (.let_ (.trunc (.shr (v# 3) 56))
+  (.let_ "i" (.trunc (.shr (v# 3) 56))
   -- y: context [i, t, lb, rem, r, flo, fhi, P0, P1, P2, P3, b, m, ax, ux, x]
-  (.let_ (.rnd (crKerIR W))
-    (.ite (.lt (v# 16)
+  (.let_ "y" (.rnd (crKerIR W))
+    (.note (.rem "The reduction used |x|; sine is odd.") <|
+    .ite (.lt (v# 16)
         (.f32 0))
       (.neg (v# 0)) (v# 0)))))))))))))))
 
@@ -179,10 +189,12 @@ def crExIR (l : List (BitVec 32 × BitVec 32)) (H : ExHash) (d : Exp [.u32, .u32
 
 /-- The whole program. -/
 def crIR (W : CRWords) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  .note (.rem "Correctly rounded sine, in round-to-nearest.") <|
+  .let_ "ux" (.bits (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
     (.ite (.ult (v# 0) (.word 0x7f800000#32))
-      (.ite (.lt (.abs (v# 2)) (.f32 0x39800000)) (.flag .underflow (v# 2) (v# 2))
+      (.note (.rem "|x| < 2^-12 gives x. Else a few inputs have listed results.") <|
+      .ite (.lt (.abs (v# 2)) (.f32 0x39800000)) (.flag .underflow (v# 2) (v# 2))
         (crExIR W.ex .empty (.ite (.lt (.abs (v# 2)) (.f32 0x49800000))
           (crFastIR W) (crSlowIR W))))
       (.flag .invalid (v# 2) (.ofBits (.word 0x7fc00000#32)))))

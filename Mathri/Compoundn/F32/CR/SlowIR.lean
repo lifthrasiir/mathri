@@ -69,32 +69,42 @@ theorem hiIR_eval (pool : ℕ → Binary32) {Γ : List Ty} (a : Exp Γ .f64) (k 
 /-- `cmBig n x`, in the context `[n, x]`. -/
 def cmBigZIR : Exp [.u64, .f32] .f64 :=
   -- X: [n, x]
-  .let_ (.ext (v# 1))
+  .note (.rem "x >= 2^53: (1 + x)^n for n = -1, -2 or 2 is x^n times (1 + tiny). Compute it") <|
+  .note (.rem "in binary64 and move it to the correct side, so that rounding to binary32 is") <|
+  .note (.rem "right.") <|
+  .let_ "X" (.ext (v# 1))
   -- a: [X, n, x]
-  (.let_ (.ite (.eq (v# 1) (.word 2#64)) (.mul64 (v# 0) (v# 0))
+  (.note (.rem "a = x^n: x^2 for n = 2, 1/x for n = -1, 1/x^2 otherwise (n = -2).") <|
+   .let_ "a" (.ite (.eq (v# 1) (.word 2#64)) (.mul64 (v# 0) (v# 0))
       (.ite (.eq (v# 1) (.word 0xffffffffffffffff#64)) (.div64 (.f64 wOne64) (v# 0))
         (.div64 (.f64 wOne64) (.mul64 (v# 0) (v# 0)))))
   -- b: [a, X, n, x]
-  (.let_ (cmR25IR (v# 0))
+  (.note (.rem "b = a rounded to 25 significant bits, so that the test below is accurate.") <|
+   .let_ "b" (cmR25IR (v# 0))
   -- T: [b, a, X, n, x]
-  (.let_ (.mul64 (v# 0) (v# 2))
+  (.let_ "T" (.mul64 (v# 0) (v# 2))
   -- up: [T, b, a, X, n, x]
-  (.let_ (.ite (.eq (v# 4) (.word 2#64))
+  (.note (.rem "up: whether (1 + x)^n lies above b. n = 2: x^2 >= b. n = -1: b < 1 - b*x. n =") <|
+   .note (.rem "-2: 2*b*x + b*x^2 < 1, with b*x split in two halves in one product.") <|
+   .let_ "up" (.ite (.eq (v# 4) (.word 2#64))
       (.ite (.lt64 (.mul64 (v# 3) (v# 3)) (v# 1)) (.bconst false) (.bconst true))
       (.ite (.eq (v# 4) (.word 0xffffffffffffffff#64)) (.lt64 (v# 1) (.sub64 (.f64 wOne64) (v# 0)))
         (.lt64 (.add64 (v# 0) (v# 0))
           (.sub64 (.sub64 (.f64 wOne64) (.mul64 (NoFma.hiIR (v# 0) 27) (v# 3)))
             (.mul64 (.sub64 (v# 0) (NoFma.hiIR (v# 0) 27)) (v# 3))))))
   -- [up, T, b, a, X, n, x]
-  (.mul64 (v# 2) (.ite (v# 0) (.f64 wUp27) (.f64 wDn27)))))))
+  (.note (.rem "Return b*(1 + 2^-27) or b*(1 - 2^-27), on the side of the true value.") <|
+   .mul64 (v# 2) (.ite (v# 0) (.f64 wUp27) (.f64 wDn27)))))))
 
 /-- The arm `x ≥ 2^53`, in the context `[n, x]`: `rnd(cmBig n x)` for `n ∈ {-1, -2}` or
 `x < 2^64`, `+∞` otherwise. -/
 def cmBigBody : Exp [.u64, .f32] .u32 :=
   -- z: [n, x]
-  .let_ cmBigZIR
+  .let_ "z" cmBigZIR
   -- [z, n, x]
-  (.ite (.ite (.eq (v# 1) (.word 0xffffffffffffffff#64)) (.bconst true)
+  (.note (.rem "Round z for n = -1, -2 and for x < 2^64 (n = 2). Otherwise (1 + x)^n >=") <|
+   .note (.rem "2^128: +inf.") <|
+   .ite (.ite (.eq (v# 1) (.word 0xffffffffffffffff#64)) (.bconst true)
         (.ite (.eq (v# 1) (.word 0xfffffffffffffffe#64)) (.bconst true)
           (.ult (.bits (v# 2)) (.word 0x5f800000#32))))
     (.bits (.rnd (v# 0)))
@@ -124,8 +134,10 @@ theorem ev_lt64 (a b : Exp Γ .f64) :
     (Exp.lt64 a b).evalP pool ρ = decide (a.evalP pool ρ < b.evalP pool ρ) := rfl
 theorem ev_ite {t : Ty} (c : Exp Γ .bool) (a b : Exp Γ t) :
     (Exp.ite c a b).evalP pool ρ = if c.evalP pool ρ then a.evalP pool ρ else b.evalP pool ρ := rfl
-theorem ev_let {t u : Ty} (e : Exp Γ t) (b : Exp (t :: Γ) u) :
-    (Exp.let_ e b).evalP pool ρ = b.evalP pool (.cons (e.evalP pool ρ) ρ) := rfl
+theorem ev_let {nm : String} {t u : Ty} (e : Exp Γ t) (b : Exp (t :: Γ) u) :
+    (Exp.let_ nm e b).evalP pool ρ = b.evalP pool (.cons (e.evalP pool ρ) ρ) := rfl
+theorem ev_note {t : Ty} (n : Note) (e : Exp Γ t) :
+    (Exp.note n e).evalP pool ρ = e.evalP pool ρ := rfl
 theorem ev_eq {n : ℕ} (a b : Exp Γ (.bv n)) :
     (Exp.eq a b).evalP pool ρ = decide (a.evalP pool ρ = b.evalP pool ρ) := rfl
 theorem ev_ult {n : ℕ} (a b : Exp Γ (.bv n)) :
@@ -154,13 +166,13 @@ theorem ev_bits64 (a : Exp Γ .f64) :
 theorem ev_tcons {t : Ty} {ts : List Ty} (a : Exp Γ t) (b : Exp Γ (.tup ts)) :
     (Exp.tcons a b).evalP pool ρ = (a.evalP pool ρ, b.evalP pool ρ) := rfl
 theorem ev_tnil : (Exp.tnil (Γ := Γ)).evalP pool ρ = () := rfl
-theorem ev_call2 {t : Ty} (name : String) (h : Inline) (body : Exp [.u64, .f32] t)
+theorem ev_call2 {prm : List String} {t : Ty} (name : String) (h : Inline) (body : Exp [.u64, .f32] t)
     (a : Exp Γ .f32) (b : Exp Γ .u64) :
-    (Exp.call (ps := [.f32, .u64]) name h body (.tcons a (.tcons b .tnil))).evalP pool ρ =
+    (Exp.call (ps := [.f32, .u64]) (params := prm) name h body (.tcons a (.tcons b .tnil))).evalP pool ρ =
       body.evalP pool (.cons (b.evalP pool ρ) (.cons (a.evalP pool ρ) .nil)) := rfl
-theorem ev_call2' {t : Ty} (name : String) (h : Inline) (body : Exp [.u32, .f32] t)
+theorem ev_call2' {prm : List String} {t : Ty} (name : String) (h : Inline) (body : Exp [.u32, .f32] t)
     (a : Exp Γ .f32) (b : Exp Γ .u32) :
-    (Exp.call (ps := [.f32, .u32]) name h body (.tcons a (.tcons b .tnil))).evalP pool ρ =
+    (Exp.call (ps := [.f32, .u32]) (params := prm) name h body (.tcons a (.tcons b .tnil))).evalP pool ρ =
       body.evalP pool (.cons (b.evalP pool ρ) (.cons (a.evalP pool ρ) .nil)) := rfl
 theorem ev_cvt64 (a : Exp Γ .u64) :
     (Exp.cvt64 a).evalP pool ρ = cvt64F (a.evalP pool ρ) := rfl
@@ -168,15 +180,15 @@ theorem ev_flag {s t : Ty} (k : Flag) (a : Exp Γ s) (e : Exp Γ t) :
     (Exp.flag k a e).evalP pool ρ = e.evalP pool ρ := rfl
 theorem ev_expect (c : Exp Γ .bool) (b : Bool) :
     (Exp.expect c b).evalP pool ρ = c.evalP pool ρ := rfl
-theorem ev_call3 {t : Ty} (name : String) (h : Inline) (body : Exp [.u64, .u64, .u64] t)
+theorem ev_call3 {prm : List String} {t : Ty} (name : String) (h : Inline) (body : Exp [.u64, .u64, .u64] t)
     (a b c : Exp Γ .u64) :
-    (Exp.call (ps := [.u64, .u64, .u64]) name h body
+    (Exp.call (ps := [.u64, .u64, .u64]) (params := prm) name h body
         (.tcons a (.tcons b (.tcons c .tnil)))).evalP pool ρ =
       body.evalP pool
         (.cons (c.evalP pool ρ) (.cons (b.evalP pool ρ) (.cons (a.evalP pool ρ) .nil))) := rfl
-theorem ev_call5 {t : Ty} (name : String) (h : Inline)
+theorem ev_call5 {prm : List String} {t : Ty} (name : String) (h : Inline)
     (body : Exp [.u64, .u64, .u64, .u64, .u64] t) (a b c d e : Exp Γ .u64) :
-    (Exp.call (ps := [.u64, .u64, .u64, .u64, .u64]) name h body
+    (Exp.call (ps := [.u64, .u64, .u64, .u64, .u64]) (params := prm) name h body
         (.tcons a (.tcons b (.tcons c (.tcons d (.tcons e .tnil)))))).evalP pool ρ =
       body.evalP pool (.cons (e.evalP pool ρ) (.cons (d.evalP pool ρ) (.cons (c.evalP pool ρ)
         (.cons (b.evalP pool ρ) (.cons (a.evalP pool ρ) .nil))))) := rfl
@@ -191,7 +203,7 @@ theorem cmBigZIR_eval (pool : ℕ → Binary32) (x : Binary32) (n : BitVec 64) :
     cmBigZIR.evalP pool (.cons n (.cons x .nil)) = cmBig n.toInt x := by
   have e2 := toInt_eq n 2#64 2 rfl
   have e1 := toInt_eq n 0xffffffffffffffff#64 (-1) rfl
-  simp only [cmBigZIR, ev_let, ev_ext, ev_f64, ev_mul64, ev_div64, ev_add64,
+  simp only [cmBigZIR, ev_let, ev_note, ev_ext, ev_f64, ev_mul64, ev_div64, ev_add64,
     ev_sub64, ev_lt64, ev_ite, ev_eq, ev_word, ev_bconst, ev_var, Env.get,
     cmR25IR_eval, hiIR_eval, decide_eq_true_eq]
   unfold cmBig cmBigA cmBigUp
@@ -209,7 +221,7 @@ theorem cmBigBody_eval (pool : ℕ → Binary32) (x : Binary32) (n : BitVec 64) 
       else 0x7f800000#32 := by
   have e1 := toInt_eq n 0xffffffffffffffff#64 (-1) rfl
   have e3 := toInt_eq n 0xfffffffffffffffe#64 (-2) rfl
-  simp only [cmBigBody, ev_let, ev_rnd, ev_bits, ev_ite, ev_eq, ev_ult, ev_word, ev_bconst, ev_var,
+  simp only [cmBigBody, ev_let, ev_note, ev_rnd, ev_bits, ev_ite, ev_eq, ev_ult, ev_word, ev_bconst, ev_var,
     Env.get, cmBigZIR_eval, decide_eq_true_eq, F32.wordOf_toNat, e1, e3]
   have h5 : (1602224128#32 : BitVec 32).toNat = 0x5f800000 := rfl
   rw [h5]
@@ -224,13 +236,17 @@ theorem cmBigBody_eval (pool : ℕ → Binary32) (x : Binary32) (n : BitVec 64) 
 /-- The words of arm (b), in the context `[a64, E, Y, a, B, n, x]`: `s`, `m`, `t = m << s`, then
 the call on `(E, Y, sign, a1, a0)`. -/
 def cmArmBIR (D : PAccData) : Exp [.u64, .u64, .u64, .u32, .u32, .u64, .f32] .u64 :=
-  .let_ (.isub (.shr (v# 0) 23) (.word 22#64))
+  .note (.rem "Arm (b), 2^-89 <= |x| < 2^-29: 1 + x is not exact in binary64. Pass a =") <|
+  .note (.rem "|x|*2^128 as a 128-bit integer a1:a0 = m << s, with m the significand of x and") <|
+  .note (.rem "s the shift.") <|
+  .let_ "s" (.isub (.shr (v# 0) 23) (.word 22#64))
   -- s: [s, a64, E, Y, a, B, n, x]
-  (.let_ (.iadd (.and (v# 1) (.word 0x7fffff#64)) (.word 0x800000#64))
+  (.let_ "m" (.iadd (.and (v# 1) (.word 0x7fffff#64)) (.word 0x800000#64))
   -- m: [m, s, a64, E, Y, a, B, n, x]
-  (.let_ (.shlv (v# 0) (v# 1))
+  (.let_ "t" (.shlv (v# 0) (v# 1))
   -- t: [t, m, s, a64, E, Y, a, B, n, x]
-  (.call (ps := [.u64, .u64, .u64, .u64, .u64]) "compoundnf_acc_b" .cold
+  (.call (ps := [.u64, .u64, .u64, .u64, .u64]) (params := ["E", "Y", "neg", "a1", "a0"])
+    "compoundnf_acc_b" .cold
     (cmAccBIR D [.u64, .u64, .u64, .u64, .u64])
     (.tcons (v# 4) (.tcons (v# 5) (.tcons (.zext (.shr (v# 7) 31))
       (.tcons (.ite (.ult (v# 2) (.word 64#64)) (.shrv (v# 1) (.isub (.word 64#64) (v# 2))) (v# 0))
@@ -238,33 +254,43 @@ def cmArmBIR (D : PAccData) : Exp [.u64, .u64, .u64, .u32, .u32, .u64, .f32] .u6
 
 /-- Arms (a) and (b), in the context `[E, Y, a, B, n, x]`: both words of `cmFromT2`. -/
 def cmAccPart (D : PAccData) : Exp [.u64, .u64, .u32, .u32, .u64, .f32] .u64 :=
+  .note (.rem "\nAccurate evaluation: by |x|*2^128 for |x| < 2^-29, otherwise by X = 1 + x,") <|
+  .note (.rem "which is exact in binary64.") <|
   .ite (.ult (v# 2) (.word 0x31000000#32))
-    (.let_ (.zext (v# 2)) (cmArmBIR D))
-    (.call (ps := [.u64, .u64, .u64]) "compoundnf_acc_a" .cold (cmAccAIR D [.u64, .u64, .u64])
+    (.let_ "a64" (.zext (v# 2)) (cmArmBIR D))
+    (.call (ps := [.u64, .u64, .u64]) (params := ["E", "Y", "W"]) "compoundnf_acc_a" .cold
+      (cmAccAIR D [.u64, .u64, .u64])
       (.tcons (v# 0) (.tcons (v# 1)
         (.tcons (.bits64 (.add64 (.f64 wOne64) (.ext (v# 5)))) .tnil))))
 
 /-- The slow path, in the context `[n, x]`. -/
 def cmSlowBody (D : PAccData) : Exp [.u64, .f32] .u32 :=
+  .note (.rem "Slow path, for inputs that the fast path cannot round. n = 1: the result is 1") <|
+  .note (.rem "+ x.") <|
   .ite (.eq (v# 0) (.word 1#64)) (cmOneIR (v# 1))
-  (.let_ (.bits (v# 1))
+  (.let_ "B" (.bits (v# 1))
   -- B: [B, n, x]
-  (.ite (.ult (.isub (v# 0) (.word 0x5a000000#32)) (.word 0x26000000#32))
-    (.call (ps := [.f32, .u64]) "compoundnf_big" .cold cmBigBody
+  (.note (.rem "\nx >= 2^53, where 1 + x is not exact in binary64.") <|
+   .ite (.ult (.isub (v# 0) (.word 0x5a000000#32)) (.word 0x26000000#32))
+    (.call (ps := [.f32, .u64]) (params := ["x", "n"]) "compoundnf_big" .cold cmBigBody
       (.tcons (v# 2) (.tcons (v# 1) .tnil)))
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  (.let_ "a" (.and (v# 0) (.word 0x7fffffff#32))
   -- a: [a, B, n, x]
-  (.ite (.ult (v# 0) (.word 0x13000000#32)) (.word 0x3f800000#32)
-  (.let_ (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 2)) (.isub (.word 0#64) (v# 2)) (v# 2))
+  (.note (.rem "\n|x| < 2^-89: the result rounds to 1.") <|
+   .ite (.ult (v# 0) (.word 0x13000000#32)) (.word 0x3f800000#32)
+  (.note (.rem "Y = |n|; E = 1075, plus 2048 when n < 0: the form of the exponent that the") <|
+   .note (.rem "accurate path of pow takes.") <|
+   .let_ "Y" (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 2)) (.isub (.word 0#64) (v# 2)) (v# 2))
   -- Y: [Y, a, B, n, x]
-  (.let_ (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 3)) (.word 3123#64) (.word 1075#64))
+  (.let_ "E" (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 3)) (.word 3123#64) (.word 1075#64))
   -- E: [E, Y, a, B, n, x]
   (.trunc (cmAccPart D))))))))
 
 /-- The slow path as a cold call on `x`, `n` (irreducible: its evaluation is `cmSlowIR_eval`). -/
 @[irreducible] def cmSlowIR (D : PAccData) {Γ : List Ty} (x : Exp Γ .f32) (n : Exp Γ .u64) :
     Exp Γ .u32 :=
-  .call (ps := [.f32, .u64]) "compoundnf_slow" .cold (cmSlowBody D) (.tcons x (.tcons n .tnil))
+  .call (ps := [.f32, .u64]) (params := ["x", "n"]) "compoundnf_slow" .cold (cmSlowBody D)
+    (.tcons x (.tcons n .tnil))
 
 
 set_option maxRecDepth 10000 in
@@ -388,7 +414,7 @@ theorem cmArmBIR_eval {D : PAccData} (hLin : paLinOK D = true) (a64 E Y : BitVec
         (if wneg then 0 else cmM D (cmA a64.toNat) wneg)
         (if wneg then cmM D (cmA a64.toNat) wneg else 0)
         Y.toNat E.toNat)) := by
-  simp only [cmArmBIR, ev_let, ev_ite, ev_ult, ev_word, ev_var, Env.get, ev_and, ev_isub, ev_shr,
+  simp only [cmArmBIR, ev_let, ev_note, ev_ite, ev_ult, ev_word, ev_var, Env.get, ev_and, ev_isub, ev_shr,
     ev_shlv, ev_shrv, ev_zext, ev_call5, ev_iadd, e64, decide_eq_true_eq]
   obtain ⟨hsum, hA1, hle⟩ := armB_words h1 h2
   set m := (a64 &&& 8388607#64) + 8388608#64 with hm
@@ -499,7 +525,7 @@ theorem cmAccPart_eval {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : �
   obtain ⟨hx, hx1, hx0, hn0⟩ := hd
   unfold cmToff
   dsimp only
-  simp only [cmAccPart, ev_let, ev_ext, ev_f64, ev_add64, ev_ite, ev_ult, ev_word, ev_var, Env.get,
+  simp only [cmAccPart, ev_let, ev_note, ev_ext, ev_f64, ev_add64, ev_ite, ev_ult, ev_word, ev_var, Env.get,
     ev_zext, ev_bits64, ev_call3, decide_eq_true_eq]
   set B := ExecFloat.Binary.toNatBits x with hB
   have hBl : B < 2 ^ 32 := F32.bits32_lt x
@@ -584,7 +610,7 @@ theorem cmSlowBody_eval {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : �
       cmSlow D x n := by
   unfold cmSlow
   dsimp only
-  simp only [cmSlowBody, ev_let, ev_bits, ev_ite, ev_eq, ev_ult, ev_word, ev_var, Env.get, ev_and,
+  simp only [cmSlowBody, ev_let, ev_note, ev_bits, ev_ite, ev_eq, ev_ult, ev_word, ev_var, Env.get, ev_and,
     ev_isub, ev_trunc, ev_call2, cmOneIR_eval, decide_eq_true_eq]
   set B := ExecFloat.Binary.toNatBits x with hB
   have hBl : B < 2 ^ 32 := F32.bits32_lt x

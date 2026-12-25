@@ -32,20 +32,29 @@ open Mathri.Sin Mathri.F64 Mathri.IR Mathri.IR.Lin FloatLib.Floats Formats.Binar
 context holds, on top, the word of `x`. -/
 def t64InIRG (fast : Exp [.u64, .u64, .f64] .f64) (acc : Exp [.u64, .f64, .u64, .u64, .f64] .f64) :
     Exp [.f64] (.tup [.f64, .f64]) :=
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word (0x7fffffffffffffff#64)))
+  .note (.rem "Strict enclosure of tan x: ux is the bits of x, ax the bits of |x|.") <|
+  .let_ "ux" (.bits64 (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word (0x7fffffffffffffff#64)))
     -- [ax, ux, x]
     (.ite (.ult (v# 0) (.word (0x7ff0000000000000#64)))
-      (.let_ (.ite (.ult (v# 0) (.word (0x3e40000000000000#64)))
+      (.note (.rem "\nz is the truncation of tan x toward zero. For |x| < 2^-27 take z = x:") <|
+       .note (.rem "RN(tan x) = x") <|
+       .note (.rem "and tan x - x has the sign of x. Otherwise take the fast path and, when its") <|
+       .note (.rem "test fails") <|
+       .note (.rem "(NaN), the cold accurate path.") <|
+      .let_ "z" (.ite (.ult (v# 0) (.word (0x3e40000000000000#64)))
           (v# 2)
-          (.let_ fast
+          (.let_ "y" fast
             -- [y, ax, ux, x]
             (.ite (.ult (.and (.bits64 (v# 0)) (.word (0x7fffffffffffffff#64)))
                 (.word (0x7ff0000000000000#64)))
               (v# 0)
-              (.let_ (v# 2) acc))))
-        (.let_ (.bits64 (v# 0)) endsSIR))
-      (.flag .invalid (v# 2)
+              (.let_ "" (v# 2) acc))))
+        (.note (.rem "The two ends around tan x: z and the next binary64 away from zero; [x, x]") <|
+         .note (.rem "at zero.") <|
+        .let_ "uz" (.bits64 (v# 0)) endsSIR))
+      (.note (.rem "\nNaN or infinite x: [NaN, NaN], with the invalid flag.") <|
+      .flag .invalid (v# 2)
         (.tcons (.ofBits64 (.word (0x7ff8000000000000#64)))
           (.tcons (.ofBits64 (.word (0x7ff8000000000000#64))) .tnil)))))
 

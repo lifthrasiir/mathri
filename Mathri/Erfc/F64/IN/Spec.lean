@@ -84,9 +84,9 @@ theorem erfc_cell_two {x : ℝ} (hx : x ≤ -(95 / 16)) :
 
 /-! ## The accurate path -/
 
-theorem let_evalM_gen {Γ : List Ty} {t₁ t₂ : Ty} (pool : Nat → Binary32) (e : Exp Γ t₁)
+theorem let_evalM_gen {nm : String} {Γ : List Ty} {t₁ t₂ : Ty} (pool : Nat → Binary32) (e : Exp Γ t₁)
     (b : Exp (t₁ :: Γ) t₂) (ρ : Env Γ) :
-    (Exp.let_ e b).evalM .nearest pool ρ =
+    (Exp.let_ nm e b).evalM .nearest pool ρ =
       b.evalM .nearest pool (.cons (e.evalM .nearest pool ρ) ρ) := by
   simp only [Exp.evalM]
 

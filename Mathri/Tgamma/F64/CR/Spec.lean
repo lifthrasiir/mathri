@@ -93,8 +93,8 @@ theorem tgCrProg_eval (nf : Bool) (x : Binary64) : (tgCrFn nf).run x = tgCrW nf 
       (fun w => ExecFloat.Binary.ofNatBits w) (.cons (tgB x) (.cons x .nil)) = tgA x := by
     rw [ev_and, ev_var, get0, ev_word]
   unfold tgCrProg tgCrW
-  rw [ev_let, eb, ev_let, ea]
-  simp only [ev_ite, ev_ult, ev_eq, ev_word, ev_var, get0, getS, ev_lt, ev_f64, eflag,
+  rw [ev_note, ev_note, ev_note, ev_let, eb, ev_let, ea]
+  simp only [ev_note, ev_ite, ev_ult, ev_eq, ev_word, ev_var, get0, getS, ev_lt, ev_f64, eflag,
     ev_ofBits, eor, ev_and, ev_add, ev_call1, yNotIntDIR_eval, tgCrIR_eval, tgUnderIR_eval,
     tgBadIR, tgTinyFlagIR_eval, decide_eq_true_eq]
   rw [rn _ _ _ _ (tgB x &&& 0x8000000000000000#64) (by rw [ev_and, ev_var, getS, getS, get0,
@@ -142,8 +142,9 @@ theorem tg_sign {x : Binary64} (fx : Fin64 x) (h : |val x| ≤ 2 ^ 50)
 -- The body is a variable: `simp` must not unfold the accurate program.
 private theorem cr_call (B : Exp [.f64] (.tup [.u64, .u64])) (x : Binary64) (s n : BitVec 64)
     (h : B.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) = (s, (n, ()))) :
-    (Exp.unpack (.call (ps := [.f64]) "tgamma_cell" .cold B (.tcons (v# 0) .tnil))
-        (.let_ (v# 1) tgCrFin)).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) =
+    (Exp.unpack (names := ["s", "n"])
+        (.call (ps := [.f64]) (params := ["x"]) "tgamma_cell" .cold B (.tcons (v# 0) .tnil))
+        (.let_ "" (v# 1) tgCrFin)).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) =
       ExecFloat.Binary.ofNatBits (tgRnW s n).toNat := by
   simp only [tgCrFin, tgRnW, Exp.evalP, Env.get, Env.pushT, List.reverseAux]
   rw [h]

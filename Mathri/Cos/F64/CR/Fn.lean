@@ -37,15 +37,21 @@ def CosFastIR (fast : Exp [.u64, .u64, .f64] .f64) (F : Binary64 → Binary64) :
 context holds, on top, the word of `x`. -/
 def c64CosCRIRG (fast : Exp [.u64, .u64, .f64] .f64) (acc : Exp [.u64, .f64, .u64, .u64, .f64] .f64) :
     Exp [.f64] .f64 :=
-  .let_ (.and (.bits64 (v# 0)) (.word (0x7fffffffffffffff#64)))
-  (.let_ (v# 0)
+  .note (.rem "Correctly rounded cos(x). cos is even; ax is the word of |x|.") <|
+  .let_ "ax" (.and (.bits64 (v# 0)) (.word (0x7fffffffffffffff#64)))
+  (.let_ "" (v# 0)
     (.ite (.ult (v# 0) (.word (0x7ff0000000000000#64)))
-      (.ite (.ult (v# 0) (.word (0x3e40000000000000#64))) (.f64 wONE)
-        (.let_ fast
+      (.note (.rem "\nNaN and infinities give NaN; below 2^-27 cos x rounds to 1") <|
+       .ite (.ult (v# 0) (.word (0x3e40000000000000#64))) (.f64 wONE)
+        (.note (.rem
+       "\nFast path: the correctly rounded result, or not finite when its rounding test \
+           failed") <|
+         .let_ "y0" fast
           (.ite (.ult (.and (.bits64 (v# 0)) (.word (0x7fffffffffffffff#64)))
               (.word (0x7ff0000000000000#64)))
             (v# 0)
-            (.let_ (.bits64 (v# 3)) acc))))
+            (.note (.rem "The test failed: the accurate path, on the word of x") <|
+             .let_ "ux" (.bits64 (v# 3)) acc))))
       (.flag .invalid (v# 2) (.ofBits64 (.word (0x7ff8000000000000#64))))))
 
 /-- The function of a fast path and an accurate path. -/
@@ -190,6 +196,7 @@ private theorem c64CosFast_ok {cw : Binary64 → Binary64 × Binary64 × Binary6
 /-- The fast path as a program on `[ax, ax, x]`, for a kernel program. -/
 def c64CosFastIR (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) :
     Exp [.u64, .u64, .f64] .f64 :=
+  .note (.rem "Cody-Waite reduction below 2^30, else Payne-Hanek") <|
   .ite (.ult (v# 0) (.word (0x41d0000000000000#64))) (d1CWIR kerIR) (d1PHIR kerIR)
 
 theorem c64CosFastIR_eval {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}

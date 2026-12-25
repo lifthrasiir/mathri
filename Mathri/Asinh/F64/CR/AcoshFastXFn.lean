@@ -26,22 +26,27 @@ def acDomIR : Exp [.f64] .bool :=
 
 /-- `(T, X)`, on `[x, …]`. -/
 def acXIR {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
+  .note (.rem "(T, X) with X + T ~= x + sqrt(x^2 - 1), so that acosh(x) = log(X + T)") <|
   .ite (.expect (.lt64 (v# 0) (.f64 wP25)) true)
     -- g: [x, …]
-    (.let_ (.sub64 (v# 0) (.f64 wOne64))
+    (.note (.rem "x < 2^25: x^2 - 1 = (x - 1)*(x + 1) has no cancellation; g = x - 1 is exact") <|
+    .let_ "g" (.sub64 (v# 0) (.f64 wOne64))
     -- p: [g, x, …]
-    (.let_ (.add64 (v# 1) (.f64 wOne64))
+    (.let_ "p" (.add64 (v# 1) (.f64 wOne64))
     -- sh: [p, g, x, …]
-    (.let_ (.mul64 (v# 1) (v# 0))
+    (.note (.rem "sh + sl ~= x^2 - 1 (p plus the error of rounding x + 1)") <|
+    .let_ "sh" (.mul64 (v# 1) (v# 0))
     -- sl: [sh, p, g, x, …]
-    (.let_ (.fma64 (v# 2) (.sub64 (.f64 wOne64) (.sub64 (v# 1) (v# 3)))
+    (.let_ "sl" (.fma64 (v# 2) (.sub64 (.f64 wOne64) (.sub64 (v# 1) (v# 3)))
       (.fma64 (v# 2) (v# 1) (.neg64 (v# 0))))
     (fsSqrtIR
       -- X: [rl, r, sl, sh, p, g, x, …]
-      (.let_ (.add64 (v# 6) (v# 1))
+      (.note (.rem "X + T ~= x + (r + rl), with X = x + r and T its rounding error plus rl") <|
+      .let_ "X" (.add64 (v# 6) (v# 1))
       -- [X, rl, r, sl, sh, p, g, x, …]
       (.tcons (.add64 (.sub64 (v# 2) (.sub64 (v# 0) (v# 7))) (v# 1)) (.tcons (v# 0) .tnil))))))))
-    (.tcons (.neg64 (.div64 (.f64 wHalfFs) (v# 0))) (.tcons (.add64 (v# 0) (v# 0)) .tnil))
+    (.note (.rem "x >= 2^25: X = 2x and T = -0.5/x, as acosh(x) = log(2x - 1/(2x) - ...)") <|
+    .tcons (.neg64 (.div64 (.f64 wHalfFs) (v# 0))) (.tcons (.add64 (v# 0) (v# 0)) .tnil))
 
 /-- `h + l`. -/
 def acFinIR : Exp FsCtx .f64 := .add64 (v# 3) (v# 1)

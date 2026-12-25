@@ -61,14 +61,16 @@ private theorem cell_idx (b : ℕ) :
   omega
 
 def lgCellB (nf : Bool) : Exp [.f64] ddT :=
-  .let_ (.mul64 (.f64 0x4040000000000000) (v# 0)) <|
-  .let_ (.add64 (v# 0) (.f64 0x4338000000000000)) <|
-  .let_ (.sub64 (v# 0) (.f64 0x4338000000000000)) <|
+  .note (.rem "log Gamma(1 + t), |t| <= 1/2, from the cell k = round(64 t) of width 1/64.") <|
+  .let_ "y" (.mul64 (.f64 0x4040000000000000) (v# 0)) <|
+  .let_ "s" (.add64 (v# 0) (.f64 0x4338000000000000)) <|
+  .let_ "k" (.sub64 (v# 0) (.f64 0x4338000000000000)) <|
   cellIR nf "gam64_lgcell" (col lgC) 17 (.sub64 (v# 2) (v# 0)) (.iadd (.trunc (.bits64 (v# 1)))
       (.word 16#32))
 
 def lgfCellIR (nf : Bool) {Γ : List Ty} (t : Exp Γ .f64) : Exp Γ ddT :=
-  .call (ps := [.f64]) (nm nf "gam64_lg_cell") .hot (lgCellB nf) (.tcons (t) (.tnil))
+  .call (ps := [.f64]) (params := ["t"]) (nm nf "gam64_lg_cell") .hot (lgCellB nf) (.tcons (t)
+      (.tnil))
 
 theorem lgCellB_nofail (nf : Bool) : (lgCellB nf).hasFail = false := by
   unfold lgCellB
@@ -90,13 +92,15 @@ theorem lgfCellIR_eval (nf : Bool) {Γ : List Ty} (t : Exp Γ .f64) (pool : Nat 
   try dsimp only [List.reverseAux]
   simp only [lgFCell, rnd52, ev_var, get0, getS, ev_f64, ev_word, ev_neg, ev_add, ev_sub, ev_mul,
     ev_div, ev_bits, ev_ofBits, ev_and, ev_iadd, ev_shr, ev_trunc, ev_table, ev_lt, ev_ult, ev_eq,
-    ev_expect, ev_bconst, ev_ite, ev_let, ev_un2, ev_un3, ev_tcons, ev_tnil, Prod.mk.eta, fw_def]
+    ev_expect, ev_bconst, ev_ite, ev_let, ev_note, ev_un2, ev_un3, ev_tcons, ev_tnil, Prod.mk.eta,
+        fw_def]
   refine (cellIR_eval nf _ _ _ _ _ pool _ (row17 lgC ((((ExecFloat.Binary.toNatBits
     (fw 0x4040000000000000 * vt + fw 0x4338000000000000) % 2 ^ 52 : ℕ) : Int) - 2 ^ 51 + 16) %
       64).toNat) (by simp [row17]) (by norm_num) fun j hj => ?_).trans ?_
   · simp only [ev_var, get0, getS, ev_f64, ev_word, ev_neg, ev_add, ev_sub, ev_mul, ev_div,
     ev_bits, ev_ofBits, ev_and, ev_iadd, ev_shr, ev_trunc, ev_table, ev_lt, ev_ult, ev_eq,
-    ev_expect, ev_bconst, ev_ite, ev_let, ev_un2, ev_un3, ev_tcons, ev_tnil, Prod.mk.eta, fw_def]
+    ev_expect, ev_bconst, ev_ite, ev_let, ev_note, ev_un2, ev_un3, ev_tcons, ev_tnil, Prod.mk.eta,
+        fw_def]
     rw [← cell_idx]
     have l : (col lgC j).length = 64 := col_length _ _
     have h := lg_cell_word _ (Nat.mod_lt ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits
@@ -107,18 +111,23 @@ theorem lgfCellIR_eval (nf : Bool) {Γ : List Ty} (t : Exp Γ .f64) (pool : Nat 
     exact h
   · simp only [ev_var, get0, getS, ev_f64, ev_word, ev_neg, ev_add, ev_sub, ev_mul, ev_div,
     ev_bits, ev_ofBits, ev_and, ev_iadd, ev_shr, ev_trunc, ev_table, ev_lt, ev_ult, ev_eq,
-    ev_expect, ev_bconst, ev_ite, ev_let, ev_un2, ev_un3, ev_tcons, ev_tnil, Prod.mk.eta, fw_def]
+    ev_expect, ev_bconst, ev_ite, ev_let, ev_note, ev_un2, ev_un3, ev_tcons, ev_tnil, Prod.mk.eta,
+        fw_def]
 
 def lgLnAbsB (nf : Bool) : Exp [.f64] ddT :=
-  .let_ (absD (v# 0)) <|
+  .note (.rem "log |x| for tiny x.") <|
+  .let_ "a" (absD (v# 0)) <|
   .ite (.ult (.bits64 (v# 0)) (.word 0x0010000000000000#64))
-    (.unpack (lnDDIR nf (.mul64 (v# 0) (.f64 0x4350000000000000)) (.f64 0)) <|
-    .unpack (lnDDIR nf (.f64 0x4350000000000000) (.f64 0)) <|
+    (.note (.rem "Subnormal |x|: log(|x| * 2^54) - log(2^54).") <|
+     .unpack (names := ["lh", "ll"]) (lnDDIR nf (.mul64 (v# 0) (.f64 0x4350000000000000)) (.f64 0))
+         <|
+    .unpack (names := ["ch", "cl"]) (lnDDIR nf (.f64 0x4350000000000000) (.f64 0)) <|
     ddAddIR (v# 3) (v# 2) (.neg64 (v# 1)) (.neg64 (v# 0)))
     (lnDDIR nf (v# 0) (.f64 0))
 
 def lgLnAbsIR (nf : Bool) {Γ : List Ty} (x : Exp Γ .f64) : Exp Γ ddT :=
-  .call (ps := [.f64]) (nm nf "gam64_lg_lnabs") .cold (lgLnAbsB nf) (.tcons (x) (.tnil))
+  .call (ps := [.f64]) (params := ["x"]) (nm nf "gam64_lg_lnabs") .cold (lgLnAbsB nf) (.tcons (x)
+      (.tnil))
 
 theorem lgLnAbsB_nofail (nf : Bool) : (lgLnAbsB nf).hasFail = false := by
   unfold lgLnAbsB
@@ -131,13 +140,16 @@ theorem lgLnAbsIR_nofail (nf : Bool) {Γ : List Ty} (x : Exp Γ .f64) :
   simp [lgLnAbsIR, Exp.hasFail, lgLnAbsB_nofail, Bool.or_assoc]
 
 def lgTinyB (nf : Bool) : Exp [.f64] ddT :=
-  .unpack (lgLnAbsIR nf (v# 0)) <|
-  .unpack (ddAddDIR (.neg64 (v# 1)) (.neg64 (v# 0)) (.neg64 (.mul64 (.f64 (fc.getD 9 0)) (v# 2))))
+  .note (.rem "Tiny |x|: log |Gamma(x)| = -log |x| - g * x, g Euler's constant.") <|
+  .unpack (names := ["lh", "ll"]) (lgLnAbsIR nf (v# 0)) <|
+  .unpack (names := ["h", "l"]) (ddAddDIR (.neg64 (v# 1)) (.neg64 (v# 0)) (.neg64 (.mul64 (.f64
+      (fc.getD 9 0)) (v# 2))))
       <|
   .tcons ((v# 1)) (.tcons ((v# 0)) .tnil)
 
 def lgfTinyIR (nf : Bool) {Γ : List Ty} (x : Exp Γ .f64) : Exp Γ ddT :=
-  .call (ps := [.f64]) (nm nf "gam64_lg_tiny") .cold (lgTinyB nf) (.tcons (x) (.tnil))
+  .call (ps := [.f64]) (params := ["x"]) (nm nf "gam64_lg_tiny") .cold (lgTinyB nf) (.tcons (x)
+      (.tnil))
 
 theorem lgTinyB_nofail (nf : Bool) : (lgTinyB nf).hasFail = false := by
   unfold lgTinyB
@@ -151,18 +163,26 @@ theorem lgfTinyIR_nofail (nf : Bool) {Γ : List Ty} (x : Exp Γ .f64) :
   simp [lgfTinyIR, Exp.hasFail, lgTinyB_nofail, Bool.or_assoc]
 
 def lgBigB (nf : Bool) : Exp [.f64, .f64, .f64] ddT :=
-  .unpack (ddAddDIR (v# 1) (v# 0) (.f64 0xbff0000000000000)) <|
-  .unpack (ddMulDIR nf (v# 1) (v# 0) (.mul64 (v# 4) (.f64 0x1f70000000000000))) <|
-  .unpack (ddAddIR (v# 1) (v# 0) (.mul64 (v# 5) (.f64 0x9f60000000000000)) (.mul64 (v# 4) (.f64
+  .note (.rem
+    "Huge x >= 2^52: x (log x - 1) - log(x)/2 + log(2 pi)/2, in units of 2^520") <|
+  .note (.rem
+    "so that nothing overflows.") <|
+  .unpack (names := ["mh", "ml"]) (ddAddDIR (v# 1) (v# 0) (.f64 0xbff0000000000000)) <|
+  .unpack (names := ["ah", "al"]) (ddMulDIR nf (v# 1) (v# 0) (.mul64 (v# 4) (.f64
+      0x1f70000000000000))) <|
+  .unpack (names := ["bh", "bl"]) (ddAddIR (v# 1) (v# 0) (.mul64 (v# 5) (.f64 0x9f60000000000000))
+      (.mul64 (v# 4) (.f64
       0x9f60000000000000))) <|
-  .unpack (ddAddIR (v# 1) (v# 0) (.mul64 (.f64 (fc.getD 7 0)) (.f64 0x1f70000000000000)) (.mul64
+  .unpack (names := ["ch", "cl"]) (ddAddIR (v# 1) (v# 0) (.mul64 (.f64 (fc.getD 7 0)) (.f64
+      0x1f70000000000000)) (.mul64
       (.f64 (fc.getD 8 0)) (.f64 0x1f70000000000000))) <|
   .tcons (.mul64 (v# 1) (.f64 0x6070000000000000)) (.tcons (.mul64 (v# 0) (.f64
       0x6070000000000000)) .tnil)
 
 def lgfBigIR (nf : Bool) {Γ : List Ty} (x : Exp Γ .f64) (lh : Exp Γ .f64) (ll : Exp Γ .f64) : Exp Γ
     ddT :=
-  .call (ps := [.f64, .f64, .f64]) (nm nf "gam64_lg_big") .cold (lgBigB nf) (.tcons (x) (.tcons
+  .call (ps := [.f64, .f64, .f64]) (params := ["x", "lh", "ll"]) (nm nf "gam64_lg_big") .cold
+      (lgBigB nf) (.tcons (x) (.tcons
       (lh) (.tcons (ll) (.tnil))))
 
 theorem lgBigB_nofail (nf : Bool) : (lgBigB nf).hasFail = false := by
@@ -178,13 +198,15 @@ theorem lgfBigIR_nofail (nf : Bool) {Γ : List Ty} (x : Exp Γ .f64) (lh : Exp �
   simp [lgfBigIR, Exp.hasFail, lgBigB_nofail, Bool.or_assoc]
 
 def lgStirB (nf : Bool) : Exp [.f64] ddT :=
-  .unpack (lnDDIR nf (v# 0) (.f64 0)) <|
+  .note (.rem "x >= 8.5: Stirling's series; another form from 2^52 on.") <|
+  .unpack (names := ["lh", "ll"]) (lnDDIR nf (v# 0) (.f64 0)) <|
   .ite (.ult (.bits64 (v# 2)) (.word 0x4330000000000000#64))
     (lgfStirIR nf (v# 2) (v# 1) (v# 0))
     (lgfBigIR nf (v# 2) (v# 1) (v# 0))
 
 def lgStirIR (nf : Bool) {Γ : List Ty} (x : Exp Γ .f64) : Exp Γ ddT :=
-  .call (ps := [.f64]) (nm nf "gam64_lg_stir") .dontCare (lgStirB nf) (.tcons (x) (.tnil))
+  .call (ps := [.f64]) (params := ["x"]) (nm nf "gam64_lg_stir") .dontCare (lgStirB nf) (.tcons (x)
+      (.tnil))
 
 theorem lgStirB_nofail (nf : Bool) : (lgStirB nf).hasFail = false := by
   unfold lgStirB
@@ -198,21 +220,25 @@ theorem lgStirIR_nofail (nf : Bool) {Γ : List Ty} (x : Exp Γ .f64) :
   simp [lgStirIR, Exp.hasFail, lgStirB_nofail, Bool.or_assoc]
 
 def lgReflB (nf : Bool) : Exp [.f64] ddT :=
-  .let_ (.neg64 (v# 0)) <|
-  .let_ (.sub64 (.sub64 (.add64 (v# 0) (.f64 0x4330000000000000)) (.f64 0x4330000000000000)) (v#
+  .note (.rem "Reflection for x <= -17.5: y = -x, t = round(y) - y.") <|
+  .let_ "y" (.neg64 (v# 0)) <|
+  .let_ "t" (.sub64 (.sub64 (.add64 (v# 0) (.f64 0x4330000000000000)) (.f64 0x4330000000000000)) (v#
       0)) <|
-  .unpack (lnDDIR nf (v# 1) (.f64 0)) <|
-  .unpack (lgfCellIR nf (v# 2)) <|
-  .unpack (lgfCellIR nf (.neg64 (v# 4))) <|
-  .unpack (ddAddIR (v# 3) (v# 2) (v# 1) (v# 0)) <|
-  .unpack (lnDDIR nf (absD (v# 8)) (.f64 0)) <|
-  .unpack (ddAddIR (v# 3) (v# 2) (.neg64 (v# 1)) (.neg64 (v# 0))) <|
-  .unpack (ddAddIR (v# 1) (v# 0) (.neg64 (v# 11)) (.neg64 (v# 10))) <|
-  .unpack (lgfStirIR nf (v# 15) (v# 13) (v# 12)) <|
+  .unpack (names := ["yh", "yl"]) (lnDDIR nf (v# 1) (.f64 0)) <|
+  .note (.rem
+    "\nlog |Gamma(x)| = log Gamma(1 + t) + log Gamma(1 - t) - log |t| - log y - log Gamma(y).") <|
+  .unpack (names := ["g1h", "g1l"]) (lgfCellIR nf (v# 2)) <|
+  .unpack (names := ["g2h", "g2l"]) (lgfCellIR nf (.neg64 (v# 4))) <|
+  .unpack (names := ["gh", "gl"]) (ddAddIR (v# 3) (v# 2) (v# 1) (v# 0)) <|
+  .unpack (names := ["th", "tl"]) (lnDDIR nf (absD (v# 8)) (.f64 0)) <|
+  .unpack (names := ["rh", "rl"]) (ddAddIR (v# 3) (v# 2) (.neg64 (v# 1)) (.neg64 (v# 0))) <|
+  .unpack (names := ["uh", "ul"]) (ddAddIR (v# 1) (v# 0) (.neg64 (v# 11)) (.neg64 (v# 10))) <|
+  .unpack (names := ["sh", "sl"]) (lgfStirIR nf (v# 15) (v# 13) (v# 12)) <|
   ddAddIR (v# 3) (v# 2) (.neg64 (v# 1)) (.neg64 (v# 0))
 
 def lgReflIR (nf : Bool) {Γ : List Ty} (x : Exp Γ .f64) : Exp Γ ddT :=
-  .call (ps := [.f64]) (nm nf "gam64_lg_refl") .dontCare (lgReflB nf) (.tcons (x) (.tnil))
+  .call (ps := [.f64]) (params := ["x"]) (nm nf "gam64_lg_refl") .dontCare (lgReflB nf) (.tcons (x)
+      (.tnil))
 
 theorem lgReflB_nofail (nf : Bool) : (lgReflB nf).hasFail = false := by
   unfold lgReflB
@@ -239,22 +265,25 @@ private theorem slotP_eval (pool : Nat → Binary32) (r x : Binary64) (j : ℕ) 
     (lgSlotPIR j).evalP pool (.cons l (.cons h (.cons r (.cons x .nil)))) = lgSlotP x r j := by
   simp only [lgSlotPIR, lgSlotP, ev_var, get0, getS, ev_f64, ev_word, ev_neg, ev_add, ev_sub,
     ev_mul, ev_div, ev_bits, ev_ofBits, ev_and, ev_iadd, ev_shr, ev_trunc, ev_table, ev_lt,
-    ev_ult, ev_eq, ev_expect, ev_bconst, ev_ite, ev_let, ev_un2, ev_un3, ev_tcons, ev_tnil,
+    ev_ult, ev_eq, ev_expect, ev_bconst, ev_ite, ev_let, ev_note, ev_un2, ev_un3, ev_tcons, ev_tnil,
     Prod.mk.eta, fw_def]
 
 private theorem slotN_eval (pool : Nat → Binary32) (r x : Binary64) (j : ℕ) (h l : Binary64) :
     (lgSlotNIR j).evalP pool (.cons l (.cons h (.cons r (.cons x .nil)))) = lgSlotN x r j := by
   simp only [lgSlotNIR, lgSlotN, absD_eval, ev_var, get0, getS, ev_f64, ev_word, ev_neg, ev_add,
     ev_sub, ev_mul, ev_div, ev_bits, ev_ofBits, ev_and, ev_iadd, ev_shr, ev_trunc, ev_table,
-    ev_lt, ev_ult, ev_eq, ev_expect, ev_bconst, ev_ite, ev_let, ev_un2, ev_un3, ev_tcons, ev_tnil,
+    ev_lt, ev_ult, ev_eq, ev_expect, ev_bconst, ev_ite, ev_let, ev_note, ev_un2, ev_un3, ev_tcons,
+        ev_tnil,
     Prod.mk.eta, fw_def]
 
 def lgChainPB (nf : Bool) : Exp [.f64, .f64] ddT :=
+  .note (.rem "Product (x - 1)(x - 2)... of the recurrence; a factor out of range is 1.") <|
   chainIR nf lgSlotPIR (.tcons (.sub64 (v# 1) (.f64 0x3ff0000000000000)) (.tcons (.f64 0) .tnil))
       (List.range 6)
 
 def lgfChainPIR (nf : Bool) {Γ : List Ty} (x r : Exp Γ .f64) : Exp Γ ddT :=
-  .call (ps := [.f64, .f64]) (nm nf "gam64_lg_chainp") .hot (lgChainPB nf) (.tcons x (.tcons r
+  .call (ps := [.f64, .f64]) (params := ["x", "r"]) (nm nf "gam64_lg_chainp") .hot (lgChainPB nf)
+      (.tcons x (.tcons r
     .tnil))
 
 theorem lgfChainPIR_nofail (nf : Bool) {Γ : List Ty} (x r : Exp Γ .f64) :
@@ -265,11 +294,13 @@ theorem lgfChainPIR_nofail (nf : Bool) {Γ : List Ty} (x r : Exp Γ .f64) :
   simp [lgfChainPIR, Exp.hasFail, b]
 
 def lgChainNB (nf : Bool) : Exp [.f64, .f64] ddT :=
+  .note (.rem "Product |t| |x| |x + 1|... of the recurrence; a factor out of range is 1.") <|
   chainIR nf lgSlotNIR (.tcons (absD (.sub64 (v# 1) (v# 0))) (.tcons (.f64 0) .tnil)) (List.range
       17)
 
 def lgfChainNIR (nf : Bool) {Γ : List Ty} (x r : Exp Γ .f64) : Exp Γ ddT :=
-  .call (ps := [.f64, .f64]) (nm nf "gam64_lg_chainn") .hot (lgChainNB nf) (.tcons x (.tcons r
+  .call (ps := [.f64, .f64]) (params := ["x", "r"]) (nm nf "gam64_lg_chainn") .hot (lgChainNB nf)
+      (.tcons x (.tcons r
     .tnil))
 
 theorem lgfChainNIR_nofail (nf : Bool) {Γ : List Ty} (x r : Exp Γ .f64) :
@@ -290,7 +321,7 @@ theorem lgfChainPIR'_eval (nf : Bool) {Γ : List Ty} (x r : Exp Γ .f64) (pool :
   exact chainIR_eval nf _ pool _ _ (slotP_eval pool vr vx) _ _
     (vx - fw 0x3ff0000000000000, fw 0) (by simp only [ev_var, get0, getS, ev_f64, ev_word, ev_neg,
       ev_add, ev_sub, ev_mul, ev_div, ev_bits, ev_ofBits, ev_and, ev_iadd, ev_shr, ev_trunc,
-      ev_table, ev_lt, ev_ult, ev_eq, ev_expect, ev_bconst, ev_ite, ev_let, ev_un2, ev_un3,
+      ev_table, ev_lt, ev_ult, ev_eq, ev_expect, ev_bconst, ev_ite, ev_let, ev_note, ev_un2, ev_un3,
       ev_tcons, ev_tnil, Prod.mk.eta, fw_def, pr])
 
 theorem lgfChainNIR'_eval (nf : Bool) {Γ : List Ty} (x r : Exp Γ .f64) (pool : Nat → Binary32)
@@ -306,15 +337,17 @@ theorem lgfChainNIR'_eval (nf : Bool) {Γ : List Ty} (x r : Exp Γ .f64) (pool :
     (ExecFloat.Binary.abs (vx - vr), fw 0) (by simp only [absD_eval, ev_var, get0, getS, ev_f64,
       ev_word, ev_neg, ev_add, ev_sub, ev_mul, ev_div, ev_bits, ev_ofBits, ev_and, ev_iadd,
       ev_shr, ev_trunc, ev_table, ev_lt, ev_ult, ev_eq, ev_expect, ev_bconst, ev_ite, ev_let,
-      ev_un2, ev_un3, ev_tcons, ev_tnil, Prod.mk.eta, fw_def, pr])
+      ev_note, ev_un2, ev_un3, ev_tcons, ev_tnil, Prod.mk.eta, fw_def, pr])
 
 /-- The chain of `n ≥ 2` (`n = round(x)`): `x - 1`, and the slots from `n = 3` on. -/
 def lgfPosIR (nf : Bool) {Γ : List Ty} (x n : Exp Γ .f64) : Exp Γ ddT :=
+  .note (.rem "Product (x - 1)(x - 2)... down to the argument of the cell (round(x) >= 2).") <|
   .ite (.lt64 (.f64 0x4004000000000000) n) (lgfChainPIR nf x n)
     (.tcons (.sub64 x (.f64 0x3ff0000000000000)) (.tcons (.f64 0) .tnil))
 
 /-- The chain of `n ≤ 0` (`lgNegChain`), `t = x - n`. -/
 def lgfNegIR (nf : Bool) {Γ : List Ty} (x n t : Exp Γ .f64) : Exp Γ ddT :=
+  .note (.rem "Product |t| |x| |x + 1|... up to the argument of the cell (round(x) <= 0).") <|
   .ite (.lt64 (.f64 0xbfe0000000000000) n) (.tcons (absD t) (.tcons (.f64 0) .tnil))
     (.ite (.lt64 (.f64 0xbff8000000000000) n) (ddMDIR nf (absD t) (.f64 0) (absD x))
       (lgfChainNIR nf x n))
@@ -335,7 +368,7 @@ theorem lgfPosIR_eval (nf : Bool) {Γ : List Ty} (x n : Exp Γ .f64) (pool : Nat
         Mathri.Tgamma.ddChain nf (x.evalP pool ρ - fw 0x3ff0000000000000, fw 0)
           ((List.range 6).map (lgSlotP (x.evalP pool ρ) (n.evalP pool ρ)))
       else (x.evalP pool ρ - fw 0x3ff0000000000000, fw 0)) := by
-  simp only [lgfPosIR, ev_ite, ev_lt, ev_f64, ev_tcons, ev_tnil, ev_sub, lgfChainPIR'_eval]
+  simp only [lgfPosIR, ev_note, ev_ite, ev_lt, ev_f64, ev_tcons, ev_tnil, ev_sub, lgfChainPIR'_eval]
   split_ifs <;> rfl
 
 theorem lgfNegIR_eval (nf : Bool) {Γ : List Ty} (x n t : Exp Γ .f64) (pool : Nat → Binary32)
@@ -343,29 +376,36 @@ theorem lgfNegIR_eval (nf : Bool) {Γ : List Ty} (x n t : Exp Γ .f64) (pool : N
     (lgfNegIR nf x n t).evalP pool ρ =
       pr (lgNegChain nf (x.evalP pool ρ) (n.evalP pool ρ)
         (x.evalP pool ρ - n.evalP pool ρ)) := by
-  simp only [lgfNegIR, lgNegChain, ev_ite, ev_lt, ev_f64, ev_tcons, ev_tnil, absD_eval,
+  simp only [lgfNegIR, lgNegChain, ev_note, ev_ite, ev_lt, ev_f64, ev_tcons, ev_tnil, absD_eval,
     ddMDIR_eval, lgfChainNIR'_eval, ht]
   split_ifs <;> rfl
 
 def lgMidB (nf : Bool) : Exp [.f64] ddT :=
-  .let_ (.add64 (v# 0) (.f64 0x4338000000000000)) <|
-  .let_ (.sub64 (v# 0) (.f64 0x4338000000000000)) <|
-  .let_ (.sub64 (v# 2) (v# 0)) <|
-  .unpack (lgfCellIR nf (v# 0)) <|
+  .note (.rem "-17.5 < x < 8.5 away from the zeros: with n = round(x), t = x - n and") <|
+  .note (.rem "G = log Gamma(1 + t) from a cell, the recurrence adds the log of a product of") <|
+  .note (.rem "factors.") <|
+  .let_ "s" (.add64 (v# 0) (.f64 0x4338000000000000)) <|
+  .let_ "n" (.sub64 (v# 0) (.f64 0x4338000000000000)) <|
+  .let_ "t" (.sub64 (v# 2) (v# 0)) <|
+  .unpack (names := ["gh", "gl"]) (lgfCellIR nf (v# 0)) <|
   .ite (.lt64 (.f64 0x3ff8000000000000) (v# 3))
-    (.unpack (lgfPosIR nf (v# 5) (v# 3)) <|
-    .unpack (f2sIR (v# 1) (v# 0)) <|
-    .unpack (lnDDIR nf (v# 1) (v# 0)) <|
+    (.note (.rem "n >= 2: G + log(product).") <|
+     .unpack (names := ["ph", "pl"]) (lgfPosIR nf (v# 5) (v# 3)) <|
+    .unpack (names := ["dh", "dl"]) (f2sIR (v# 1) (v# 0)) <|
+    .unpack (names := ["lh", "ll"]) (lnDDIR nf (v# 1) (v# 0)) <|
     ddAddIR (v# 7) (v# 6) (v# 1) (v# 0))
     (.ite (.lt64 (.f64 0x3fe0000000000000) (v# 3))
-      (.tcons ((v# 1)) (.tcons ((v# 0)) .tnil))
-      (.unpack (lgfNegIR nf (v# 5) (v# 3) (v# 2)) <|
-      .unpack (f2sIR (v# 1) (v# 0)) <|
-      .unpack (lnDDIR nf (v# 1) (v# 0)) <|
+      (.note (.rem "n = 1: the result is G.") <|
+       .tcons ((v# 1)) (.tcons ((v# 0)) .tnil))
+      (.note (.rem "n <= 0: G - log(product).") <|
+       .unpack (names := ["ph", "pl"]) (lgfNegIR nf (v# 5) (v# 3) (v# 2)) <|
+      .unpack (names := ["dh", "dl"]) (f2sIR (v# 1) (v# 0)) <|
+      .unpack (names := ["lh", "ll"]) (lnDDIR nf (v# 1) (v# 0)) <|
       ddAddIR (v# 7) (v# 6) (.neg64 (v# 1)) (.neg64 (v# 0))))
 
 def lgfMidIR (nf : Bool) {Γ : List Ty} (x : Exp Γ .f64) : Exp Γ ddT :=
-  .call (ps := [.f64]) (nm nf "gam64_lg_mid") .dontCare (lgMidB nf) (.tcons (x) (.tnil))
+  .call (ps := [.f64]) (params := ["x"]) (nm nf "gam64_lg_mid") .dontCare (lgMidB nf) (.tcons (x)
+      (.tnil))
 
 theorem lgMidB_nofail (nf : Bool) : (lgMidB nf).hasFail = false := by
   unfold lgMidB
@@ -416,19 +456,25 @@ private theorem zh_get (k : ℕ) {i : ℕ} (hi : i < 32) :
   zcol_get (fun z => (zfH z).getD k 0) (fun i hi => getD_small (zf_row i hi).2.1 k) hi
 
 def lgZeroB (nf : Bool) : Exp [.u32, .f64] tripleT :=
-  .let_ (.sub64 (v# 1) (tabIR (lgfZcol fun z => z.getD 0 0) (v# 0))) <|
-  .let_ (.mul64 (v# 0) (tabIR (lgfZcol zfPow) (v# 1))) <|
-  .unpack (cellIR nf "gam64_lgzcell" (fun k => lgfZcol fun z => (zfH z).getD k 0) 18 (v# 0)
+  .note (.rem
+    "Near a zero of log |Gamma|: with u = x - c, the result is a0 + u * H(u),") <|
+  .note (.rem
+    "H a cell polynomial in v = u * 2^e; a0 and c are from the table of the zero.") <|
+  .let_ "u" (.sub64 (v# 1) (tabIR (lgfZcol fun z => z.getD 0 0) (v# 0))) <|
+  .let_ "v" (.mul64 (v# 0) (tabIR (lgfZcol zfPow) (v# 1))) <|
+  .unpack (names := ["ph", "pl"]) (cellIR nf "gam64_lgzcell" (fun k => lgfZcol fun z => (zfH z).getD
+      k 0) 18 (v# 0)
     (v# 2)) <|
-  .unpack (ddMulDIR nf (v# 1) (v# 0) (v# 3)) <|
-  .unpack (ddAddIR (v# 1) (v# 0) (tabIR (lgfZcol fun z => z.getD 1 0) (v# 6))
+  .unpack (names := ["qh", "ql"]) (ddMulDIR nf (v# 1) (v# 0) (v# 3)) <|
+  .unpack (names := ["h", "l"]) (ddAddIR (v# 1) (v# 0) (tabIR (lgfZcol fun z => z.getD 1 0) (v# 6))
       (tabIR (lgfZcol fun z => z.getD 2 0) (v# 6))) <|
   .tcons ((v# 1)) (.tcons ((v# 0)) (.tcons (.add64 (.mul64 (absD (v# 1)) (.f64
       0x3be0000000000000)) (.mul64 (absD (tabIR (lgfZcol fun z => z.getD 1 0) (v# 8))) (.f64
       0x3b70000000000000))) (.tnil)))
 
 def lgZeroIR (nf : Bool) {Γ : List Ty} (x : Exp Γ .f64) (j : Exp Γ .u32) : Exp Γ tripleT :=
-  .call (ps := [.f64, .u32]) (nm nf "gam64_lg_zero") .dontCare (lgZeroB nf) (.tcons (x) (.tcons
+  .call (ps := [.f64, .u32]) (params := ["x", "j"]) (nm nf "gam64_lg_zero") .dontCare (lgZeroB nf)
+      (.tcons (x) (.tcons
       (j) (.tnil)))
 
 theorem lgZeroB_nofail (nf : Bool) : (lgZeroB nf).hasFail = false := by
@@ -488,7 +534,7 @@ theorem lgLnAbsIR_eval (nf : Bool) {Γ : List Ty} (x : Exp Γ .f64) (pool : Nat 
   try dsimp only [List.reverseAux]
   simp only [lgFastLnAbs, absD_eval, lnDDIR_eval, ddAddIR_eval, ev_var, get0, getS, ev_f64,
     ev_word, ev_neg, ev_add, ev_sub, ev_mul, ev_div, ev_bits, ev_ofBits, ev_and, ev_iadd, ev_shr,
-    ev_trunc, ev_table, ev_lt, ev_ult, ev_eq, ev_expect, ev_bconst, ev_ite, ev_let, ev_un2,
+    ev_trunc, ev_table, ev_lt, ev_ult, ev_eq, ev_expect, ev_bconst, ev_ite, ev_let, ev_note, ev_un2,
     ev_un3, ev_tcons, ev_tnil, Prod.mk.eta, pr, word64_toNat, e, decide_eq_true_eq, ddNeg, ddAdd]
   split_ifs <;> rfl
 
@@ -502,7 +548,7 @@ theorem lgfTinyIR_eval (nf : Bool) {Γ : List Ty} (x : Exp Γ .f64) (pool : Nat 
   try dsimp only [List.reverseAux]
   simp only [lgFastTiny, fcw, lgLnAbsIR_eval, ddAddDIR_eval, ev_var, get0, getS, ev_f64, ev_word,
     ev_neg, ev_add, ev_sub, ev_mul, ev_div, ev_bits, ev_ofBits, ev_and, ev_iadd, ev_shr, ev_trunc,
-    ev_table, ev_lt, ev_ult, ev_eq, ev_expect, ev_bconst, ev_ite, ev_let, ev_un2, ev_un3,
+    ev_table, ev_lt, ev_ult, ev_eq, ev_expect, ev_bconst, ev_ite, ev_let, ev_note, ev_un2, ev_un3,
     ev_tcons, ev_tnil, Prod.mk.eta, pr, ddNeg]
 
 theorem lgfBigIR_eval (nf : Bool) {Γ : List Ty} (x : Exp Γ .f64) (lh : Exp Γ .f64) (ll : Exp Γ
@@ -518,7 +564,7 @@ theorem lgfBigIR_eval (nf : Bool) {Γ : List Ty} (x : Exp Γ .f64) (lh : Exp Γ 
   try dsimp only [List.reverseAux]
   simp only [lgFastBig, fcw, ddAddDIR_eval, ddMulDIR_eval, ddAddIR_eval, ev_var, get0, getS,
     ev_f64, ev_word, ev_neg, ev_add, ev_sub, ev_mul, ev_div, ev_bits, ev_ofBits, ev_and, ev_iadd,
-    ev_shr, ev_trunc, ev_table, ev_lt, ev_ult, ev_eq, ev_expect, ev_bconst, ev_ite, ev_let,
+    ev_shr, ev_trunc, ev_table, ev_lt, ev_ult, ev_eq, ev_expect, ev_bconst, ev_ite, ev_let, ev_note,
     ev_un2, ev_un3, ev_tcons, ev_tnil, Prod.mk.eta, pr]
 
 theorem lgStirIR_eval (nf : Bool) {Γ : List Ty} (x : Exp Γ .f64) (pool : Nat → Binary32) (ρ : Env
@@ -532,7 +578,7 @@ theorem lgStirIR_eval (nf : Bool) {Γ : List Ty} (x : Exp Γ .f64) (pool : Nat �
   try dsimp only [List.reverseAux]
   simp only [lgFastStir, lnDDIR_eval, lgfStirIR_eval, lgfBigIR_eval, ev_var, get0, getS, ev_f64,
     ev_word, ev_neg, ev_add, ev_sub, ev_mul, ev_div, ev_bits, ev_ofBits, ev_and, ev_iadd, ev_shr,
-    ev_trunc, ev_table, ev_lt, ev_ult, ev_eq, ev_expect, ev_bconst, ev_ite, ev_let, ev_un2,
+    ev_trunc, ev_table, ev_lt, ev_ult, ev_eq, ev_expect, ev_bconst, ev_ite, ev_let, ev_note, ev_un2,
     ev_un3, ev_tcons, ev_tnil, Prod.mk.eta, pr, word64_toNat, e, decide_eq_true_eq]
   split_ifs <;> rfl
 
@@ -547,7 +593,8 @@ theorem lgReflIR_eval (nf : Bool) {Γ : List Ty} (x : Exp Γ .f64) (pool : Nat �
   simp only [lgFastRefl, absD_eval, lnDDIR_eval, lgfCellIR_eval, ddAddIR_eval,
     lgfStirIR_eval, ev_var, get0, getS, ev_f64, ev_word, ev_neg, ev_add, ev_sub, ev_mul, ev_div,
       ev_bits, ev_ofBits, ev_and, ev_iadd, ev_shr, ev_trunc, ev_table, ev_lt, ev_ult, ev_eq,
-      ev_expect, ev_bconst, ev_ite, ev_let, ev_un2, ev_un3, ev_tcons, ev_tnil, Prod.mk.eta, pr,
+      ev_expect, ev_bconst, ev_ite, ev_let, ev_note, ev_un2, ev_un3, ev_tcons, ev_tnil, Prod.mk.eta,
+          pr,
       ddNeg]
 
 theorem lgfMidIR_eval (nf : Bool) {Γ : List Ty} (x : Exp Γ .f64) (pool : Nat → Binary32) (ρ : Env
@@ -559,15 +606,18 @@ theorem lgfMidIR_eval (nf : Bool) {Γ : List Ty} (x : Exp Γ .f64) (pool : Nat �
   unfold lgMidB lgFastMid rnd52
   try dsimp only [List.reverseAux]
   by_cases h1 : fw 0x3ff8000000000000 < vx + fw 0x4338000000000000 - fw 0x4338000000000000
-  · simp only [lgfCellIR_eval, ev_let, ev_un2, ev_ite, ev_lt, ev_f64, ev_var, get0, getS, ev_add,
+  · simp only [lgfCellIR_eval, ev_let, ev_note, ev_un2, ev_ite, ev_lt, ev_f64, ev_var, get0, getS,
+      ev_add,
       ev_sub, h1, decide_true, ↓reduceIte]
     simp only [lgfPosIR_eval, f2sIR_eval, lnDDIR_eval, ddAddIR_eval, ev_var, get0, getS, pr,
       Prod.mk.eta]
   by_cases h2 : fw 0x3fe0000000000000 < vx + fw 0x4338000000000000 - fw 0x4338000000000000
-  · simp only [lgfCellIR_eval, ev_let, ev_un2, ev_ite, ev_lt, ev_f64, ev_var, get0, getS, ev_add,
+  · simp only [lgfCellIR_eval, ev_let, ev_note, ev_un2, ev_ite, ev_lt, ev_f64, ev_var, get0, getS,
+      ev_add,
       ev_sub, ev_tcons, ev_tnil, pr, Prod.mk.eta, h1, h2, decide_true, decide_false,
       Bool.false_eq_true, ↓reduceIte]
-  · simp only [lgfCellIR_eval, ev_let, ev_un2, ev_ite, ev_lt, ev_f64, ev_var, get0, getS, ev_add,
+  · simp only [lgfCellIR_eval, ev_let, ev_note, ev_un2, ev_ite, ev_lt, ev_f64, ev_var, get0, getS,
+      ev_add,
       ev_sub, h1, h2, decide_false, Bool.false_eq_true, ↓reduceIte]
     rw [lgfNegIR_eval]
     · simp only [f2sIR_eval, lnDDIR_eval, ddAddIR_eval, ev_neg, ev_var, get0, getS, pr,

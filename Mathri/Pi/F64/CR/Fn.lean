@@ -45,7 +45,7 @@ def crKer (ws : List (BitVec 64)) (cos : Bool) : BitVec 32 → Binary64 → Bina
 /-- The kernel as a call of `sin_cr_kernel`, in the context `[rl, rh, i, …]`. -/
 def crKerIR (ws : List (BitVec 64)) (cos : Bool) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
   if cos then
-    .call (ps := [.u32, .f64, .f64]) "sin_cr_kernel" .hot (c64FKerIR ws (Γ := []))
+    .call (ps := [.u32, .f64, .f64]) (params := ["i", "rh", "rl"]) "sin_cr_kernel" .hot (c64FKerIR ws (Γ := []))
       (.tcons (.iadd (v# 2) (.word 64#32))
         (.tcons (v# 1) (.tcons (v# 0) .tnil)))
   else kerCall "sin_cr_kernel" (c64FKerIR ws)
@@ -84,14 +84,17 @@ program `kerIR` and an accurate path `accIR` on the word on top of its context. 
 def ppRestCRIRK (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) (fn : PiFn)
     (accIR : Exp AccCtx .f64) : Exp RestCtx .f64 :=
   -- [rh, i, t, …]
-  .let_ (.mul64 (v# 1) (.f64 wP1)) <|
+  .note (.rem "t*pi/128 as a double-double rh + rl, then the correctly rounded kernel.") <|
+  .let_ "rh" (.mul64 (v# 1) (.f64 wP1)) <|
   -- [rl, rh, i, t, kf, y, a2, n2, h, a, ax, ux, x]
-  .let_ (.fma64 (v# 2) (.f64 wP2) (.fma64 (v# 2) (.f64 wP1) (.neg64 (v# 0)))) <|
+  .let_ "rl" (.fma64 (v# 2) (.f64 wP2) (.fma64 (v# 2) (.f64 wP1) (.neg64 (v# 0)))) <|
   -- [k, rl, rh, i, t, kf, y, a2, n2, h, a, ax, ux, x]
-  .let_ kerIR <|
+  .let_ "k" kerIR <|
+  .note (.rem "A finite k is decided: add the sign. Otherwise the kernel could not decide") <|
+  .note (.rem "the rounding: take the accurate path.") <|
   .ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word 0x7ff0000000000000#64))
     (.ofBits64 (.xor (.bits64 (v# 0)) (ppSgnIR fn (v# 12))))
-    (.let_ (v# 12) accIR)
+    (.let_ "" (v# 12) accIR)
 
 /-- The rest, in the context `RestCtx`. -/
 def ppRestCRIR (ws : List (BitVec 64)) (cos : Bool) : Exp RestCtx .f64 :=
@@ -126,7 +129,9 @@ def ppTinyCR (cos : Bool) (x : Binary64) : Binary64 :=
 
 /-- The path below `2^-60`, in the context `[ax, ux, x]`. -/
 def ppTinyCRIR (cos : Bool) : Exp [.u64, .u64, .f64] .f64 :=
-  if cos then .f64 0x3ff0000000000000 else .let_ (v# 1) (tinyCallP _)
+  if cos then .note (.rem "|x| < 2^-60: cospi(x) = 1.") (.f64 0x3ff0000000000000)
+  else .note (.rem "|x| < 2^-60: pi*x, correctly rounded in integers.") <|
+    .let_ "" (v# 1) (tinyCallP _)
 
 theorem ppTinyCRIR_ok (cos : Bool) : TinyIROK (ppTinyCRIR cos) (ppTinyCR cos) := by
   intro x

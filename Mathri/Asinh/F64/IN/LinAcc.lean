@@ -34,10 +34,13 @@ def atAccIn (DA : ArcAccData) (D : L64AccData) (w : ℕ) : ℕ := l64OutTZ (atCR
 /-- The common tail: `S1 - S2`, its product by `⌊log 2·2^256⌋` shifted by 257 bits, and the
 truncating output with the sign word `s`. -/
 def gTailZ (c : ℕ × ℕ × ℕ) (s : ℕ) (k : List ℕ × List ℕ) : Gen ℕ := do
-  let d ← gDiff c.1 c.2.1 k.1 k.2
-  let C ← constLimbs Mathri.Real.ln2N256 8
-  let P ← mulLimbs c.1 d.2 C
-  let T ← gShr c P 8 1 9
+  let d ⇐ Gen.noted "S1 - S2 = log2(u) in units of 2^-256: take its magnitude and sign"
+      (gDiff c.1 c.2.1 k.1 k.2)
+  let C ⇐ Gen.noted "\nT = |S1 - S2|*floor(log(2)*2^256) / 2^257, the result times 2^256, then \
+      rounded toward zero"
+    (constLimbs Mathri.Real.ln2N256 8)
+  let P ⇐ mulLimbs c.1 d.2 C
+  let T ⇐ gShr c P 8 1 9
   gOutTZ c.1 c.2.1 s T
 
 variable {Γ₀ : List Ty}
@@ -79,11 +82,15 @@ private theorem gTailZ_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {s : ℕ
 
 /-- `asinh_in`'s accurate path, from the word `xb` of `x`. -/
 def gAsAccZ (DA : ArcAccData) (D : L64AccData) (xb : ℕ) : Gen ℕ := do
-  let c ← gCst
-  let a ← gAsW c xb
-  let V ← gAsV DA c a.2.2.1 a.2.2.2.1 a.2.2.2.2
-  let r ← gAsRed D c V
-  let k ← gAsKer D c a.2.1 r.1 r.2.1 r.2.2
+  let c ⇐ Gen.noted "asinh toward zero: asinh|x| = log(u)/2 for u = (|x| + sqrt(x^2 + 1))^2"
+    (gCst)
+  let a ⇐ Gen.noted "\nDecode x: sign, 2*ea, A (|x| scaled), P2 = 2^(376 - 2*ea) and W = A^2 + P2"
+    (gAsW c xb)
+  let V ⇐ Gen.noted "\nV = 2*A*(A + sqrt(W)) + P2 ~= u*2^(376 - 2*ea)"
+    (gAsV DA c a.2.2.1 a.2.2.2.1 a.2.2.2.2)
+  let r ⇐ Gen.noted "\nlog2 of V/2^376: table reduction, then a polynomial kernel"
+    (gAsRed D c V)
+  let k ⇐ gAsKer D c a.2.1 r.1 r.2.1 r.2.2
   gTailZ c a.1 k
 
 theorem gAsAccZ_spec (ρ₀ : Env Γ₀) {DA : ArcAccData} {D : L64AccData}
@@ -122,11 +129,15 @@ theorem gAsAccZ_spec (ρ₀ : Env Γ₀) {DA : ArcAccData} {D : L64AccData}
 
 /-- `acosh_in`'s accurate path, from the word `xb` of `x`. -/
 def gAcAccZ (DA : ArcAccData) (D : L64AccData) (xb : ℕ) : Gen ℕ := do
-  let c ← gCst
-  let a ← gAcCRW c xb
-  let V ← gAcCRV DA c a.2.2.1 a.2.2.2.1 a.2.2.2.2
-  let r ← gAsRed D c V
-  let k ← gAsKer D c a.2.1 r.1 r.2.1 r.2.2
+  let c ⇐ Gen.noted "acosh toward zero: acosh(x) = log(u)/2 for u = (x + sqrt(x^2 - 1))^2"
+    (gCst)
+  let a ⇐ Gen.noted "\nDecode x: sign, 2*ea, A (x scaled), P2 = 2^(376 - 2*ea) and W = A^2 - P2"
+    (gAcCRW c xb)
+  let V ⇐ Gen.noted "\nV = 2*A*(A + sqrt(W)) - P2 ~= u*2^(376 - 2*ea)"
+    (gAcCRV DA c a.2.2.1 a.2.2.2.1 a.2.2.2.2)
+  let r ⇐ Gen.noted "\nlog2 of V/2^376: table reduction, then a polynomial kernel"
+    (gAsRed D c V)
+  let k ⇐ gAsKer D c a.2.1 r.1 r.2.1 r.2.2
   gTailZ c a.1 k
 
 theorem gAcAccZ_spec (ρ₀ : Env Γ₀) {DA : ArcAccData} {D : L64AccData}
@@ -163,11 +174,15 @@ theorem gAcAccZ_spec (ρ₀ : Env Γ₀) {DA : ArcAccData} {D : L64AccData}
 
 /-- `atanh_in`'s accurate path, from the word `xb` of `x`. -/
 def gAtAccZ (DA : ArcAccData) (D : L64AccData) (xb : ℕ) : Gen ℕ := do
-  let c ← gCst
-  let dc ← gDec c xb
-  let v ← gAtV DA c dc.2.1 dc.2.2.2.1
-  let r ← gAsRed D c v.2
-  let k ← gAsKer D c v.1 r.1 r.2.1 r.2.2
+  let c ⇐ Gen.noted "atanh toward zero: atanh|x| = log(u)/2 for u = (1 + |x|)/(1 - |x|)"
+    (gCst)
+  let dc ⇐ Gen.noted "\nDecode x: exponent word, 53-bit mantissa and sign"
+    (gDec c xb)
+  let v ⇐ Gen.noted "\nK and V with u ~= V/2^(376 - K)"
+    (gAtV DA c dc.2.1 dc.2.2.2.1)
+  let r ⇐ Gen.noted "\nlog2 of V/2^376: table reduction, then a polynomial kernel"
+    (gAsRed D c v.2)
+  let k ⇐ gAsKer D c v.1 r.1 r.2.1 r.2.2
   gTailZ c dc.2.2.2.2 k
 
 theorem gAtAccZ_spec (ρ₀ : Env Γ₀) {DA : ArcAccData} {D : L64AccData}
@@ -204,7 +219,7 @@ theorem gAtAccZ_spec (ρ₀ : Env Γ₀) {DA : ArcAccData} {D : L64AccData}
 
 /-- A word program on the input word `inp 0`. -/
 def gZX (g : ℕ → Gen ℕ) : Gen ℕ := do
-  let x ← Gen.emit (.inp 0)
+  let x ⇐ Gen.emit (.inp 0)
   g x
 
 /-- A word program as MathriIR, on the word on top of the context: the binary64 of its word. -/

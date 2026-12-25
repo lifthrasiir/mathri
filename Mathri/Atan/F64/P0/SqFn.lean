@@ -131,57 +131,64 @@ def acosSqF (x : Binary64) : Binary64 :=
 /-- `P(w)`, on `[w]`. -/
 def sqPolyB : Exp [.f64] .f64 :=
   -- [w2, w]
-  .let_ (.mul64 (v# 0) (v# 0))
+  .note (.rem "P(w), of degree 13, by Estrin's scheme with w2 = w^2, w4 = w^4, w8 = w^8:") <|
+  .note (.rem "arcsin z = z + z*w*P(w), where w = z^2.") <|
+  .let_ "w2" (.mul64 (v# 0) (v# 0))
   -- [w4, w2, w]
-  (.let_ (.mul64 (v# 0) (v# 0))
+  (.let_ "w4" (.mul64 (v# 0) (v# 0))
   -- [w8, w4, w2, w]
-  (.let_ (.mul64 (v# 0) (v# 0))
+  (.let_ "w8" (.mul64 (v# 0) (v# 0))
   -- [p1, w8, w4, w2, w]
-  (.let_ (.fma64 (v# 3) (.f64 wC2) (.f64 wC1))
+  (.let_ "p1" (.fma64 (v# 3) (.f64 wC2) (.f64 wC1))
   -- [p3, p1, w8, w4, w2, w]
-  (.let_ (.fma64 (v# 4) (.f64 wC4) (.f64 wC3))
+  (.let_ "p3" (.fma64 (v# 4) (.f64 wC4) (.f64 wC3))
   -- [p5, p3, p1, w8, w4, w2, w]
-  (.let_ (.fma64 (v# 5) (.f64 wC6) (.f64 wC5))
+  (.let_ "p5" (.fma64 (v# 5) (.f64 wC6) (.f64 wC5))
   -- [p7, p5, p3, p1, w8, w4, w2, w]
-  (.let_ (.fma64 (v# 6) (.f64 wC8) (.f64 wC7))
+  (.let_ "p7" (.fma64 (v# 6) (.f64 wC8) (.f64 wC7))
   -- [p9, p7, p5, p3, p1, w8, w4, w2, w]
-  (.let_ (.fma64 (v# 7) (.f64 wC10) (.f64 wC9))
+  (.let_ "p9" (.fma64 (v# 7) (.f64 wC10) (.f64 wC9))
   -- [p11, p9, p7, p5, p3, p1, w8, w4, w2, w]
-  (.let_ (.fma64 (v# 8) (.f64 wC12) (.f64 wC11))
+  (.let_ "p11" (.fma64 (v# 8) (.f64 wC12) (.f64 wC11))
   -- [q0, p11, p9, p7, p5, p3, p1, w8, w4, w2, w]
-  (.let_ (.fma64 (v# 8) (v# 4) (v# 5))
+  (.let_ "q0" (.fma64 (v# 8) (v# 4) (v# 5))
   -- [q1, q0, p11, p9, p7, p5, p3, p1, w8, w4, w2, w]
-  (.let_ (.fma64 (v# 9) (v# 3) (v# 4))
+  (.let_ "q1" (.fma64 (v# 9) (v# 3) (v# 4))
   -- [q2, q1, q0, p11, p9, p7, p5, p3, p1, w8, w4, w2, w]
-  (.let_ (.fma64 (v# 10) (v# 2) (v# 3))
+  (.let_ "q2" (.fma64 (v# 10) (v# 2) (v# 3))
   -- [r0, q2, q1, q0, …, w8 (9), w4 (10), w2, w]
-  (.let_ (.fma64 (v# 10) (v# 1) (v# 2))
+  (.let_ "r0" (.fma64 (v# 10) (v# 1) (v# 2))
   -- [r1, r0, q2, …, w8 (10), w4 (11), w2, w]
-  (.let_ (.fma64 (v# 11) (.f64 wC13) (v# 1))
+  (.let_ "r1" (.fma64 (v# 11) (.f64 wC13) (v# 1))
   -- [p, r1, r0, …, w8 (12), w4, w2, w (15)]
-  (.let_ (.fma64 (v# 11) (v# 0) (v# 1))
+  (.let_ "p" (.fma64 (v# 11) (v# 0) (v# 1))
   (.fma64 (v# 15) (v# 0) (.f64 wC0))))))))))))))))
 
 /-- The tail, on `[kq, cl, ch, ku, zh, w]`. -/
 def sqTailB : Exp [.f64, .f64, .f64, .f64, .f64, .f64] .f64 :=
   -- [s, kq, cl, ch, ku, zh, w]
-  .let_ (.add64 (v# 2) (v# 3))
+  .note (.rem "Tail: C + K*arcsin z, C = ch + cl, ku = K*z rounded. s + e = ch + ku exactly") <|
+  .note (.rem "(Fast2Sum).") <|
+  .let_ "s" (.add64 (v# 2) (v# 3))
   -- [e, s, kq, cl, ch, ku, zh, w]
-  (.let_ (.add64 (.sub64 (v# 3) (v# 0)) (v# 4))
+  (.let_ "e" (.add64 (.sub64 (v# 3) (v# 0)) (v# 4))
   -- [h, e, s, kq, cl, ch, ku, zh, w]
-  (.let_ (.mul64 (v# 6) (v# 2))
+  (.note (.rem "h = zh*kq, d = w - zh^2 (FMA), so d*h is about K*(sqrt(w) - zh): the error of") <|
+   .note (.rem "the rounded square root. It is zero when z = a (kq = 0).") <|
+  .let_ "h" (.mul64 (v# 6) (v# 2))
   -- [d, h, e, s, kq, cl, ch, ku, zh, w]
-  (.let_ (.fma64 (.neg64 (v# 7)) (v# 7) (v# 8))
+  (.let_ "d" (.fma64 (.neg64 (v# 7)) (v# 7) (v# 8))
   -- [c1, d, h, e, s, kq, cl, ch, ku, zh, w]
-  (.let_ (.fma64 (v# 0) (v# 1) (v# 5))
+  (.let_ "c1" (.fma64 (v# 0) (v# 1) (v# 5))
   -- [c2, c1, d, h, e, s, kq, cl, ch, ku, zh, w]
-  (.let_ (.add64 (v# 0) (v# 3))
+  (.let_ "c2" (.add64 (v# 0) (v# 3))
   -- [m, c2, c1, d, h, e, s, kq, cl, ch, ku, zh, w]
-  (.let_ (.mul64 (v# 9) (v# 11))
+  (.note (.rem "Result: s + (c2 + m*P(w)), with m = ku*w.") <|
+  .let_ "m" (.mul64 (v# 9) (v# 11))
   -- [p, m, c2, c1, d, h, e, s, kq, cl, ch, ku, zh, w]
-  (.let_ (.call (ps := [.f64]) "sq_poly" .hot sqPolyB (.tcons (v# 12) .tnil))
+  (.let_ "p" (.call (ps := [.f64]) "sq_poly" .hot sqPolyB (.tcons (v# 12) .tnil))
   -- [t, p, m, c2, c1, d, h, e, s, …]
-  (.let_ (.fma64 (v# 1) (v# 0) (v# 2))
+  (.let_ "t" (.fma64 (v# 1) (v# 0) (v# 2))
   (.add64 (v# 8) (v# 0))))))))))
 
 section
@@ -189,79 +196,91 @@ variable {Γ : List Ty}
 
 /-- The tail as a call. -/
 def sqTailIR (w zh ku ch cl kq : Exp Γ .f64) : Exp Γ .f64 :=
-  .call (ps := [.f64, .f64, .f64, .f64, .f64, .f64]) "sq_tail" .hot sqTailB
+  .call (ps := [.f64, .f64, .f64, .f64, .f64, .f64]) (params := ["w", "zh", "ku", "ch", "cl", "kq"])
+    "sq_tail" .hot sqTailB
     (.tcons w (.tcons zh (.tcons ku (.tcons ch (.tcons cl (.tcons kq .tnil))))))
 
 /-- `arcsin a`, on `[a, …]`. -/
 def sqAsinKIR : Exp (.f64 :: Γ) .f64 :=
   -- [lo, a]
-  .let_ (.ult (.bits64 (v# 0)) (.word 0x3fe0000000000000#64))
+  .note (.rem "arcsin a for 2^-26 <= a < 1. Below 1/2: w = a^2. From 1/2 up: w = (1 - a)/2") <|
+  .note (.rem "(exact), since arcsin a = pi/2 - 2*arcsin(sqrt(w)). Both arms are computed and") <|
+  .note (.rem "selected, so there is no branch.") <|
+  .let_ "lo" (.ult (.bits64 (v# 0)) (.word 0x3fe0000000000000#64))
   -- [wA, lo, a]
-  (.let_ (.mul64 (v# 1) (v# 1))
+  (.let_ "wA" (.mul64 (v# 1) (v# 1))
   -- [wB, wA, lo, a]
-  (.let_ (.mul64 (.sub64 (.f64 wOne64) (v# 2)) (.f64 wHalf64))
+  (.let_ "wB" (.mul64 (.sub64 (.f64 wOne64) (v# 2)) (.f64 wHalf64))
   -- [w, wB, wA, lo, a]
-  (.let_ (.ite (v# 2) (v# 1) (v# 0))
+  (.let_ "w" (.ite (v# 2) (v# 1) (v# 0))
   -- [zh, w, wB, wA, lo, a]
-  (.let_ (.sqrt64 (v# 0))
+  (.note (.rem "zh = sqrt(w) rounded; q = 1/w for the correction of that rounding.") <|
+  .let_ "zh" (.sqrt64 (v# 0))
   -- [q, zh, w, wB, wA, lo, a]
-  (.let_ (.div64 (.f64 wOne64) (v# 1))
+  (.let_ "q" (.div64 (.f64 wOne64) (v# 1))
   -- [k2, q, zh, w, wB, wA, lo, a]
-  (.let_ (.mul64 (v# 1) (.f64 wMTwo64))
+  (.let_ "k2" (.mul64 (v# 1) (.f64 wMTwo64))
   -- [nq, k2, q, zh, w, wB, wA, lo, a]
-  (.let_ (.neg64 (v# 1))
+  (.let_ "nq" (.neg64 (v# 1))
   -- [ku, nq, k2, q, zh, w, wB, wA, lo, a]
-  (.let_ (.ite (v# 7) (v# 8) (v# 1))
+  (.note (.rem "K = 1, C = 0 below 1/2; K = -2, C = pi/2 above. ku = K*z, (ch, cl) = C, kq =") <|
+   .note (.rem "(K/2)/w.") <|
+  .let_ "ku" (.ite (v# 7) (v# 8) (v# 1))
   -- [ch, ku, nq, k2, q, zh, w, wB, wA, lo, a]
-  (.let_ (.ite (v# 8) (.f64 wZero64) (.f64 wPI2h))
+  (.let_ "ch" (.ite (v# 8) (.f64 wZero64) (.f64 wPI2h))
   -- [cl, ch, ku, nq, k2, q, zh, w, wB, wA, lo, a]
-  (.let_ (.ite (v# 9) (.f64 wZero64) (.f64 wPI2l))
+  (.let_ "cl" (.ite (v# 9) (.f64 wZero64) (.f64 wPI2l))
   -- [kq, cl, ch, ku, nq, k2, q, zh, w, wB, wA, lo, a]
-  (.let_ (.ite (v# 10) (.f64 wZero64) (v# 3))
+  (.let_ "kq" (.ite (v# 10) (.f64 wZero64) (v# 3))
   (sqTailIR (v# 8) (v# 7) (v# 3) (v# 2) (v# 1) (v# 0)))))))))))))
 
 /-- `arccos x`, on `[a, ux, …]`. -/
 def sqAcosKIR : Exp (.f64 :: .u64 :: Γ) .f64 :=
   -- [pos, a, ux]
-  .let_ (.ult (v# 1) (.word 0x8000000000000000#64))
+  .note (.rem "arccos x with a = |x|. pos: x >= 0. Below 1/2: pi/2 -+ arcsin a. From 1/2 up:") <|
+  .note (.rem "2*arcsin(sqrt(w)) for x > 0 and pi - 2*arcsin(sqrt(w)) for x < 0, w = (1 -") <|
+  .note (.rem "a)/2. All arms are selected, not branched.") <|
+  .let_ "pos" (.ult (v# 1) (.word 0x8000000000000000#64))
   -- [lo, pos, a, ux]
-  (.let_ (.ult (.bits64 (v# 1)) (.word 0x3fe0000000000000#64))
+  (.let_ "lo" (.ult (.bits64 (v# 1)) (.word 0x3fe0000000000000#64))
   -- [wA, lo, pos, a, ux]
-  (.let_ (.mul64 (v# 2) (v# 2))
+  (.let_ "wA" (.mul64 (v# 2) (v# 2))
   -- [wB, wA, lo, pos, a, ux]
-  (.let_ (.mul64 (.sub64 (.f64 wOne64) (v# 3)) (.f64 wHalf64))
+  (.let_ "wB" (.mul64 (.sub64 (.f64 wOne64) (v# 3)) (.f64 wHalf64))
   -- [w, wB, wA, lo, pos, a, ux]
-  (.let_ (.ite (v# 2) (v# 1) (v# 0))
+  (.let_ "w" (.ite (v# 2) (v# 1) (v# 0))
   -- [zh, w, wB, wA, lo, pos, a, ux]
-  (.let_ (.sqrt64 (v# 0))
+  (.note (.rem "zh = sqrt(w) rounded; q = 1/w for the correction of that rounding.") <|
+  .let_ "zh" (.sqrt64 (v# 0))
   -- [q, zh, w, wB, wA, lo, pos, a, ux]
-  (.let_ (.div64 (.f64 wOne64) (v# 1))
+  (.let_ "q" (.div64 (.f64 wOne64) (v# 1))
   -- [z2, q, zh, w, wB, wA, lo, pos, a, ux]
-  (.let_ (.mul64 (v# 1) (.f64 wTwo64))
+  (.let_ "z2" (.mul64 (v# 1) (.f64 wTwo64))
   -- [nz2, z2, q, zh, w, wB, wA, lo, pos, a, ux]
-  (.let_ (.neg64 (v# 0))
+  (.let_ "nz2" (.neg64 (v# 0))
   -- [na, nz2, z2, q, zh, w, wB, wA, lo, pos, a, ux]
-  (.let_ (.neg64 (v# 9))
+  (.let_ "na" (.neg64 (v# 9))
   -- [nq, na, nz2, z2, q, zh, w, wB, wA, lo, pos, a, ux]
-  (.let_ (.neg64 (v# 3))
+  (.let_ "nq" (.neg64 (v# 3))
   -- [kuA, nq, na, nz2, z2, q, zh, w, wB, wA, lo, pos, a, ux]
-  (.let_ (.ite (v# 10) (v# 1) (v# 11))
+  (.note (.rem "\nSelect ku = K*z, C = ch + cl and kq = (K/2)/w by the two conditions.") <|
+  .let_ "kuA" (.ite (v# 10) (v# 1) (v# 11))
   -- [kuB, kuA, nq, na, nz2, z2, q, zh, w, wB, wA, lo, pos, a, ux]
-  (.let_ (.ite (v# 11) (v# 4) (v# 3))
+  (.let_ "kuB" (.ite (v# 11) (v# 4) (v# 3))
   -- [ku, kuB, kuA, nq, na, nz2, z2, q, zh, w, wB, wA, lo, pos, a, ux]
-  (.let_ (.ite (v# 11) (v# 1) (v# 0))
+  (.let_ "ku" (.ite (v# 11) (v# 1) (v# 0))
   -- [chB, ku, kuB, kuA, nq, na, nz2, z2, q, zh, w, wB, wA, lo, pos, a, ux]
-  (.let_ (.ite (v# 13) (.f64 wZero64) (.f64 wPIh))
+  (.let_ "chB" (.ite (v# 13) (.f64 wZero64) (.f64 wPIh))
   -- [ch, chB, ku, kuB, kuA, nq, na, nz2, z2, q, zh, w, wB, wA, lo, pos, a, ux]
-  (.let_ (.ite (v# 13) (.f64 wPI2h) (v# 0))
+  (.let_ "ch" (.ite (v# 13) (.f64 wPI2h) (v# 0))
   -- [clB, ch, chB, ku, kuB, kuA, nq, na, nz2, z2, q, zh, w, wB, wA, lo, pos, a, ux]
-  (.let_ (.ite (v# 15) (.f64 wZero64) (.f64 wPIl))
+  (.let_ "clB" (.ite (v# 15) (.f64 wZero64) (.f64 wPIl))
   -- [cl, clB, ch, chB, ku, kuB, kuA, nq, na, nz2, z2, q, zh, w, wB, wA, lo, pos, a, ux]
-  (.let_ (.ite (v# 15) (.f64 wPI2l) (v# 0))
+  (.let_ "cl" (.ite (v# 15) (.f64 wPI2l) (v# 0))
   -- [kqB, cl, clB, ch, chB, ku, kuB, kuA, nq, na, nz2, z2, q, zh, w, wB, wA, lo, pos, a, ux]
-  (.let_ (.ite (v# 17) (v# 11) (v# 7))
+  (.let_ "kqB" (.ite (v# 17) (v# 11) (v# 7))
   -- [kq, kqB, cl, clB, ch, chB, ku, kuB, kuA, nq, na, nz2, z2, q, zh, w, wB, wA, lo, pos, a, ux]
-  (.let_ (.ite (v# 17) (.f64 wZero64) (v# 0))
+  (.let_ "kq" (.ite (v# 17) (.f64 wZero64) (v# 0))
   (sqTailIR (v# 15) (v# 14) (v# 6) (v# 4) (v# 2) (v# 0)))))))))))))))))))))
 
 end
@@ -313,7 +332,7 @@ private theorem sqAcosKIR_eval (a : Binary64) (ux : BitVec 64) (ρ : Env Γ) :
 private theorem asin64IRk_evalSq (x : Binary64) :
     (asin64IRk fun _ => sqAsinKIR).evalP pool (.cons x .nil) = asinSqF x := by
   unfold asin64IRk asinSqF
-  rw [a64let_eval, a64let_eval]
+  rw [a64note_eval, a64let_eval, a64let_eval]
   by_cases h1 : (absW x).toNat < wOne64
   · iteT h1; rw [ite_eq_left h1]
     by_cases h3 : (absW x).toNat < 0x3e50000000000000
@@ -329,7 +348,7 @@ private theorem asin64IRk_evalSq (x : Binary64) :
 private theorem acos64IRk_evalSq (x : Binary64) :
     (acos64IRk fun _ => sqAcosKIR).evalP pool (.cons x .nil) = acosSqF x := by
   unfold acos64IRk acosSqF
-  rw [a64let_eval, a64let_eval]
+  rw [a64note_eval, a64let_eval, a64let_eval]
   by_cases h1 : (absW x).toNat < wOne64
   · iteT h1; rw [ite_eq_left h1]
     by_cases h3 : (absW x).toNat < 0x3c80000000000000

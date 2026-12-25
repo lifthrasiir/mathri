@@ -28,9 +28,10 @@ set_option exponentiation.threshold 2000
 
 /-- The index of the zero cell of `|x|`. -/
 def lgZidxGen : Gen ℕ := do
-  let w ← Gen.emit (.inp 4)
-  let m ← Gen.emit (.const (ow (2 ^ 63 - 1)))
-  let a ← Gen.emit (.and w m)
+  let w ⇐ Gen.noted "Index of the zero cell of |x| (near a zero of log|Gamma|), 28 if none." <|
+    Gen.emit (.inp 4)
+  let m ⇐ Gen.emit (.const (ow (2 ^ 63 - 1)))
+  let a ⇐ Gen.emit (.and w m)
   gZIdx a
 
 /-- `lgZidxGen` as an expression. -/
@@ -66,7 +67,7 @@ private theorem lgZidxE_eval (pool : ℕ → Binary32) {Γ : List Ty} (ρ : Env 
       (fun o vs => Has vs o (ow (zIdxM (w % 2 ^ 63)))) := by
     unfold lgZidxGen
     refine Spec.start fun vs0 _ => ?_
-    refine Spec.emit_step (w := ow w) (fun _ _ => hρ.w) fun wr vs1 e1 hwr => ?_
+    refine Spec.emit_step (w := ow w) (fun _ _ => by exact hρ.w) fun wr vs1 e1 hwr => ?_
     refine Spec.emit_step (w := ow (2 ^ 63 - 1)) (fun _ _ => rfl) fun m vs2 e2 hm => ?_
     refine Spec.emit_step (w := ow (w % 2 ^ 63))
       (fun vs hv => by

@@ -63,15 +63,17 @@ variable {Γ : List Ty}
 def ap64SelUIR (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64)
     (k : Exp (.u64 :: Γ) (.tup [.f64, .f64])) : Exp (.u64 :: Γ) .f64 :=
   -- [l, h, ux, …]
-  .unpack k
+  .unpack (names := ["h", "l"]) k
   -- [e, l, h, ux, …]
-  (.let_ (.mul64 (v# 1) (.f64 wE62))
+  (.let_ "e" (.note (.rem "Ziv test: h + (l - e) and h + (l + e), e = l*2^-62, must round alike.")
+      (.mul64 (v# 1) (.f64 wE62)))
   -- [lb, e, l, h, ux, …]
-  (.let_ (.add64 (v# 2) (.sub64 (v# 1) (v# 0)))
+  (.let_ "lb" (.add64 (v# 2) (.sub64 (v# 1) (v# 0)))
   -- [ub, lb, e, l, h, ux, …]
-  (.let_ (.add64 (v# 3) (.add64 (v# 2) (v# 1)))
+  (.let_ "ub" (.add64 (v# 3) (.add64 (v# 2) (v# 1)))
   (.ite (.ult (.word 0#64) (.xor (.bits64 (v# 1)) (.bits64 (v# 0))))
-    (.let_ (v# 5) (acc _))
+    (.note (.rem "They differ: the accurate path.") <|
+      .let_ "" (v# 5) (acc _))
     (v# 1)))))
 
 end
@@ -80,10 +82,12 @@ end
 `2^-60`, `asin`'s accurate path times `1/π` above; rounded to nearest, or truncated (`z`). -/
 def asinpiColdIR (D : ArcAccData) (z : Bool := false) : Exp [.u64] .f64 :=
   -- [ax, ux]
-  .let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .let_ "ax" (.note (.rem "Accurate asin(x)/pi.") (.and (v# 0) (.word 0x7fffffffffffffff#64)))
   (.ite (.ult (v# 0) (.word (BitVec.ofNat 64 wTiny60)))
-    (.let_ (v# 1) (.let_ (tinyIR z _) (.flag .underflow (v# 0) (v# 0))))
-    (.let_ (v# 1) (asinpiAccIR D _ z)))
+    (.let_ "" (v# 1) (.let_ "r"
+      (.note (.rem "Below 2^-60 asin(x)/pi = x/pi to 2^-121: the tiny path of atan(x)/pi.")
+        (tinyIR z _)) (.flag .underflow (v# 0) (v# 0))))
+    (.let_ "" (v# 1) (asinpiAccIR D _ z)))
 
 /-- The cold accurate path of `acospi` on the word on top of its context. -/
 def acospiColdIR (D : ArcAccData) (z : Bool := false) : Exp [.u64] .f64 :=
@@ -92,27 +96,34 @@ def acospiColdIR (D : ArcAccData) (z : Bool := false) : Exp [.u64] .f64 :=
 /-- `asinpi` `cr`. -/
 def asinpi64CRIR (fm : Bool) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) : Exp [.f64] .f64 :=
   -- [ux, x], then [ax, ux, x]
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .let_ "ux" (.note (.rem "Correctly rounded asin(x)/pi.") (.bits64 (v# 0)))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (v# 0) (.word 0x3ff0000000000000#64))
     (.ite (.ult (v# 0) (.word 0x3e50000000000000#64))
       -- [ux, ax, ux, x]
-      (.let_ (v# 1) (acc _))
+      (.let_ "ux" (v# 1) (acc _))
       -- [ux, ax, ux, x], then [a, ux, ax, ux, x]
-      (.let_ (v# 1) (ap64SelIR acc (ap64MulZIR fm (.let_ (.ofBits64 (v# 1)) (sqAsinCRIR fm))))))
+      (.let_ "ux" (v# 1) (ap64SelIR acc (ap64MulZIR fm (.let_ "a"
+        (.note (.rem "2^-26 <= |x| < 1: fast asin(|x|)/pi in double-double, then Ziv's test.")
+          (.ofBits64 (v# 1))) (sqAsinCRIR fm))))))
     (.ite (.ult (v# 0) (.word 0x3ff0000000000001#64)) (a64SgnIR (.f64 wHalf64) (v# 1))
-      (.flag .invalid (v# 2) (.ofBits64 (.word 0x7ff8000000000000#64))))))
+      (.note (.rem "Outside [-1, 1], or NaN: NaN, with invalid.")
+        (.flag .invalid (v# 2) (.ofBits64 (.word 0x7ff8000000000000#64)))))))
 
 /-- `acospi` `cr`. -/
 def acospi64CRIR (fm : Bool) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) : Exp [.f64] .f64 :=
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .let_ "ux" (.note (.rem "Correctly rounded acos(x)/pi; below |x| = 2^-55 it rounds to 1/2.")
+      (.bits64 (v# 0)))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (v# 0) (.word 0x3ff0000000000000#64))
     (.ite (.ult (v# 0) (.word 0x3c80000000000000#64)) (.f64 wHalf64)
-      (.let_ (v# 1) (ap64SelUIR acc (ap64MulZIR fm (.let_ (.ofBits64 (v# 1)) (sqAcosCRIR fm))))))
+      (.let_ "" (v# 1) (ap64SelUIR acc (ap64MulZIR fm (.let_ "a"
+        (.note (.rem "Fast acos(x)/pi as a double-double, then Ziv's test.") (.ofBits64 (v# 1)))
+        (sqAcosCRIR fm))))))
     (.ite (.ult (v# 0) (.word 0x3ff0000000000001#64))
       (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.f64 wZero64) (.f64 wOne64))
-      (.flag .invalid (v# 2) (.ofBits64 (.word 0x7ff8000000000000#64))))))
+      (.note (.rem "Outside [-1, 1], or NaN: NaN, with invalid.")
+        (.flag .invalid (v# 2) (.ofBits64 (.word 0x7ff8000000000000#64)))))))
 
 /-! ## The programs compute the models -/
 

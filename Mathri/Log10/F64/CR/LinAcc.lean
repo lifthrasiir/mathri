@@ -24,15 +24,18 @@ set_option maxRecDepth 20000
 
 /-- The accurate path, from the word `xb` of `W`. -/
 def gLgAcc (D : L64AccData) (xb : ℕ) : Gen ℕ := do
-  let r ← gRed xb
-  let k ← gKer D r.1 r.2.1 r.2.2
-  let d ← gDiff k.2.2.1 k.2.2.2 k.1 k.2.1
-  let C ← constLimbs Mathri.Log10.lg2N256 8
-  let P ← mulLimbs k.2.2.1 d.2 C
-  let o ← gOutT k.2.2.1 k.2.2.2 d.1 (P.drop 8)
-  let hx ← Gen.emit (.const (BitVec.ofNat 64 Mathri.TMD.log10HardX))
-  let dx ← Gen.emit (.xor xb hx)
-  let hy ← Gen.emit (.const (BitVec.ofNat 64 Mathri.TMD.log10HardY))
+  let r ⇐ Gen.noted "Accurate log10 in fixed point: reduce the argument of the word w." (gRed xb)
+  let k ⇐ Gen.noted "Kernel: log2 as a difference of two sums." (gKer D r.1 r.2.1 r.2.2)
+  let d ⇐ Gen.noted "Magnitude and sign of the difference." (gDiff k.2.2.1 k.2.2.2 k.1 k.2.1)
+  let C ⇐ Gen.noted
+    "\nTimes log10(2) = floor(log10(2) * 2^256) / 2^256; the 8 low limbs are dropped."
+    (constLimbs Mathri.Log10.lg2N256 8)
+  let P ⇐ mulLimbs k.2.2.1 d.2 C
+  let o ⇐ Gen.noted "Round to binary64." (gOutT k.2.2.1 k.2.2.2 d.1 (P.drop 8))
+  let hx ⇐ Gen.noted "\nOne hard input is listed: return its stored result instead."
+    (Gen.emit (.const (BitVec.ofNat 64 Mathri.TMD.log10HardX)))
+  let dx ⇐ Gen.emit (.xor xb hx)
+  let hy ⇐ Gen.emit (.const (BitVec.ofNat 64 Mathri.TMD.log10HardY))
   Gen.emit (.sel dx o hy)
 
 private theorem xor_eq_zero64 {x y : BitVec 64} : x ^^^ y = 0 ↔ x = y :=
@@ -115,7 +118,7 @@ private theorem gLgAcc_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {D : L64AccDat
 
 /-- The accurate path on the input word `inp 0`. -/
 def gLgAccX (D : L64AccData) : Gen ℕ := do
-  let x ← Gen.emit (.inp 0)
+  let x ⇐ Gen.emit (.inp 0)
   gLgAcc D x
 
 /-- The accurate path as MathriIR, on the word on top of the context. -/
@@ -152,7 +155,8 @@ private theorem lgAccIR_eval (pool : ℕ → FloatLib.Floats.Binary32) {D : L64A
 set_option compiler.extract_closed false in
 /-- The accurate path as the cold C function `log10_accurate`, on the word on top of the context. -/
 def lgAccCall (D : L64AccData) (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
-  .call (ps := [.u64]) "log10_accurate" .cold (lgAccIR D [.u64]) (.tcons (v# 0) .tnil)
+  .call (ps := [.u64]) (params := ["w"]) "log10_accurate" .cold (lgAccIR D [.u64])
+    (.tcons (v# 0) .tnil)
 
 /-- What `lgAccCall` computes, as a function of the word. -/
 def lgAccF (D : L64AccData) (w : BitVec 64) : Binary64 :=

@@ -22,22 +22,28 @@ set_option exponentiation.threshold 2000
 
 /-- **The output word** of `powf_in`, from the 6 limbs of `R` and the word `ie` of `ie'`. -/
 def gOut32In (c : ℕ × ℕ × ℕ) (R : List ℕ) (ie : ℕ) : Gen ℕ := do
-  let x1 ← gHi c R (2 ^ 128 + 2 ^ 24)
-  let x0 ← gHi c R (2 ^ 128 - 2 ^ 24)
-  let c1922 ← Gen.emit (.const (ow 1922))
-  let t ← gSubW c c1922 ie
-  let c26 ← Gen.emit (.const (ow 26))
-  let lt ← Gen.emit (.ltu t c26)
-  let a ← Gen.emit (.sel lt t c26)
-  let c9 ← Gen.emit (.const (ow 9))
-  let sB ← Gen.emit (.add a c9)
-  let T1 ← Gen.emit (.shrv x1 sB)
-  let T0 ← Gen.emit (.shrv x0 sB)
-  let d ← Gen.emit (.ltu T0 T1)
-  let f ← Gen.emit (.shl d 31)
-  let E ← gSubW c ie c1922
-  let Es ← Gen.emit (.shl E 23)
-  let w ← Gen.emit (.add T1 Es)
+  let x1 ⇐ Gen.noted "Output: N = 2^128 + R is the significand, ie the exponent (biased, 2048)."
+    (Gen.noted "Truncate N + 2^24 and N - 2^24 (kept as their bits above 2^96)."
+    (gHi c R (2 ^ 128 + 2 ^ 24)))
+  let x0 ⇐ gHi c R (2 ^ 128 - 2 ^ 24)
+  let c1922 ⇐ Gen.noted "a = how far the result is below the normal range, 1922 - ie in [0, 26]."
+    (Gen.emit (.const (ow 1922)))
+  let t ⇐ gSubW c c1922 ie
+  let c26 ⇐ Gen.emit (.const (ow 26))
+  let lt ⇐ Gen.emit (.ltu t c26)
+  let a ⇐ Gen.emit (.sel lt t c26)
+  let c9 ⇐ Gen.noted "T1, T0 = both truncated at bit 105 + a, the unit of the result's last place."
+    (Gen.emit (.const (ow 9)))
+  let sB ⇐ Gen.emit (.add a c9)
+  let T1 ⇐ Gen.emit (.shrv x1 sB)
+  let T0 ⇐ Gen.emit (.shrv x0 sB)
+  let d ⇐ Gen.noted "T0 < T1: N is within 2^24 of a float, so |x|^y is exact: set bit 31."
+    (Gen.emit (.ltu T0 T1))
+  let f ⇐ Gen.emit (.shl d 31)
+  let E ⇐ Gen.noted "Add the exponent field (ie - 1922, or 0 if subnormal) above the significand."
+    (gSubW c ie c1922)
+  let Es ⇐ Gen.emit (.shl E 23)
+  let w ⇐ Gen.emit (.add T1 Es)
   Gen.emit (.add w f)
 
 /-- The truncation through `⌊X/2^96⌋`. -/

@@ -46,7 +46,9 @@ def e10FastF (m : Mode) (K : Binary32 → Binary64) (E : EfWords) (X : List (Nat
 `mathri_exp10f_cr`'s program; `ker` in the context `[ux, x]`. -/
 def e10FastIR (ker : Exp [.u32, .f32] .f64) (E : EfWords) (X : List (Nat × Nat)) (H : ExHash) :
     Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
+  .note (.rem "exp10f(x), correctly rounded in the caller's mode. One unsigned test sends") <|
+  .note (.rem "2^-27 <= |x|, below overflow, straight to the exceptions and the kernel.") <|
+  .let_ "ux" (.bits (v# 0))
   (.ite (.ult (.isub (.and (v# 0) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 e10FastLoW)))
       (.word (BitVec.ofNat 32 e10FastSpanW)))
     (cpExcIR H X (.rnd ker)) (e10CPBodyIR E X H))

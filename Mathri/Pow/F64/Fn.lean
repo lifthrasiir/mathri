@@ -225,36 +225,47 @@ def powrG (mag : BitVec 64 → Binary64 → BitVec 64) (x y : Binary64) : Binary
 /-- The core on `|y| < 2^64`, context `[y, ax]`: the word of `pdMag`. -/
 def pdMagIR (nf : Bool) (L : L64Words) (E : E64Words) : Exp [.f64, .u64] .u64 :=
   -- a: [y, ax]
-  .let_ (.ite (.ult (v# 1) (.word wMinN)) (.f64 w1076) (.f64 w1024))
+  .note (.rem "|x|^y = 2^(y log2|x|) for finite nonzero x. A subnormal |x| is scaled by 2^52,") <|
+  .note (.rem "and the exponent offset a of the log2 kernel is adjusted") <|
+  .let_ "a" (.ite (.ult (v# 1) (.word wMinN)) (.f64 w1076) (.f64 w1024))
   -- x': [a, y, ax]
-  (.let_ (.ite (.ult (v# 2) (.word wMinN)) (.mul64 (.ofBits64 (v# 2)) (.f64 w2p52)) (.ofBits64 (v# 2)))
+  (.let_ "xp" (.ite (.ult (v# 2) (.word wMinN)) (.mul64 (.ofBits64 (v# 2)) (.f64 w2p52)) (.ofBits64 (v# 2)))
   -- [x', a, y, ax]
-  (.unpack (l64KerNIR nf L)
+  (.note (.rem "(h, l) ~ log2|x| as a double-double") <|
+   .unpack (names := ["h", "l"]) (l64KerNIR nf L)
   -- hn: [l, h, x', a, y, ax]
-  (.let_ (.add64 (v# 1) (v# 0))
+  (.note (.rem "Renormalize: hn + ln = h + l") <| .let_ "hn" (.add64 (v# 1) (v# 0))
   -- ln: [hn, l, h, x', a, y, ax]
-  (.let_ (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
+  (.let_ "ln" (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
   -- th: [ln, hn, l, h, x', a, y, ax]
-  (.let_ (.mul64 (v# 6) (v# 1))
+  (.note (.rem "\nProduct: th + tl ~ y log2|x|, tl with the rounding error of y*hn") <|
+   .let_ "th" (.mul64 (v# 6) (v# 1))
   -- tl: [th, ln, hn, l, h, x', a, y, ax]
-  (.let_ (.add64 (pdTPIR nf (v# 7) (v# 2) (v# 0)) (.mul64 (v# 7) (v# 1)))
+  (.let_ "tl" (.add64 (pdTPIR nf (v# 7) (v# 2) (v# 0)) (.mul64 (v# 7) (v# 1)))
   -- [tl, th, ln, hn, l, h, x', a, y, ax]
-  (.ite (.lt64 (v# 1) (.f64 w1024p))
+  (.note (.rem "\nth >= 1024 + 2^-41 overflows; th <= -1075 underflows to +0") <|
+   .ite (.lt64 (v# 1) (.f64 w1024p))
     (.ite (.lt64 (.f64 wM1075) (v# 1))
       -- [th, tl, th, …], then the kernel: [sb, fl, th', th, tl, th, …]
-      (.let_ (v# 1)
-      (.unpack (pdEKIR nf E)
+      (.let_ "" (v# 1)
+      (.note (.rem "exp2 kernel on th: 2^th = 2^ie (thp + fl), ie held in sb above bit 12") <|
+       .unpack (names := ["thp", "fl", "sb"]) (pdEKIR nf E)
       -- fl': [sb, fl, th', th, tl, …]
-      (.let_ (pdMAIR nf (.add64 (v# 2) (v# 1)) (.mul64 (v# 4) (.f64 E.wC1)) (v# 1))
+      (.note (.rem "Apply tl: 2^(th + tl) ~ 2^th (1 + tl log 2)") <|
+       .let_ "flp" (pdMAIR nf (.add64 (v# 2) (v# 1)) (.mul64 (v# 4) (.f64 E.wC1)) (v# 1))
       -- W: [fl', sb, fl, th', th, tl, …]
-      (.let_ (.iadd (.bits64 (.add64 (v# 3) (v# 0))) (.shl (.shr (v# 1) 12) 52))
+      (.note (.rem "Word of thp + flp rounded, with ie added to its exponent field") <|
+       .let_ "W" (.iadd (.bits64 (.add64 (v# 3) (v# 0))) (.shl (.shr (v# 1) 12) 52))
       -- [W, fl', sb, fl, th', th, tl, …]
-      (.ite (.lt64 (v# 5) (.f64 wM1020))
-        (.let_ (.mul64 (.ofBits64 (.iadd (v# 0) (.word 0x0400000000000000#64))) (.f64 wM64))
+      (.note (.rem "\nBelow -1020: build 2^(ie + 64),") <|
+       .note (.rem "then scale by 2^-64 (the result may be subnormal)") <|
+       .ite (.lt64 (v# 5) (.f64 wM1020))
+        (.let_ "z" (.mul64 (.ofBits64 (.iadd (v# 0) (.word 0x0400000000000000#64))) (.f64 wM64))
           -- a result below `2^-1022` raises underflow (its operations may be exact)
           (.ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word wMinN))
             (.flag .underflow (.f64 1) (.bits64 (v# 0))) (.bits64 (v# 0))))
-        (.ite (.lt64 (v# 5) (.f64 w1022)) (v# 0)
+        (.note (.rem "From 1022 up: build 2^(ie - 1), then double (it may overflow)") <|
+         .ite (.lt64 (v# 5) (.f64 w1022)) (v# 0)
           (.bits64 (.mul64 (.ofBits64 (.iadd (v# 0) (.word 0xfff0000000000000#64)))
             (.f64 wTwo64)))))))))
       (.flag .underflow (.f64 1) (.word 0#64)))
@@ -262,9 +273,12 @@ def pdMagIR (nf : Bool) (L : L64Words) (E : E64Words) : Exp [.f64, .u64] .u64 :=
 
 /-- The whole core, context `[y, ax]`: `|y| ≥ 2^64` first. -/
 def pdMagWIR (nf : Bool) (L : L64Words) (E : E64Words) : Exp [.f64, .u64] .u64 :=
+  .note (.rem "|x|^y as a word without sign, for finite nonzero |x| (word ax) and finite y") <|
   .ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word wBig64))
     (.and (pdMagIR nf L E) (.word 0x7fffffffffffffff#64))
-    (.ite (.eq (v# 1) (.word 0x3ff0000000000000#64)) (.word 0x3ff0000000000000#64)
+    (.note (.rem "\n|y| >= 2^64 (an even integer): 1 for |x| = 1, else") <|
+     .note (.rem "+inf or +0 by |x| < 1 and the sign of y") <|
+     .ite (.eq (v# 1) (.word 0x3ff0000000000000#64)) (.word 0x3ff0000000000000#64)
     (.ite (.eq (.ite (.ult (v# 1) (.word 0x3ff0000000000000#64)) (.word 1#64) (.word 0#64))
         (.ite (.ult (.word 0x7fffffffffffffff#64) (.bits64 (v# 0))) (.word 1#64) (.word 0#64)))
       (.flag .overflow (.f64 0x7fe0000000000000) (.word 0x7ff0000000000000#64))
@@ -273,14 +287,18 @@ def pdMagWIR (nf : Bool) (L : L64Words) (E : E64Words) : Exp [.f64, .u64] .u64 :
 /-- The call of the core on `(ax, y)`, as the C function `name`. -/
 def pdCallIR (nf : Bool) (name : String) (L : L64Words) (E : E64Words) {Γ : List Ty} (ax : Exp Γ .u64)
     (y : Exp Γ .f64) : Exp Γ .u64 :=
-  .call (ps := [.u64, .f64]) name .hot (pdMagWIR nf L E) (.tcons ax (.tcons y .tnil))
+  .call (ps := [.u64, .f64]) (params := ["ax", "y"]) name .hot (pdMagWIR nf L E)
+    (.tcons ax (.tcons y .tnil))
 
 /-- `yFracZeroD`, `yIntD` and `yOddD` on `ay`: the context `[s, be, ay, …]` after two lets. -/
 def yFracZeroDIR {Γ : List Ty} : Exp (.u64 :: .u64 :: .u64 :: Γ) .bool :=
   .eq (.and (v# 2) (.isub (.shlv (.word 1#64) (v# 0)) (.word 1#64))) (.word 0#64)
 
 def yNotIntDIR {Γ : List Ty} (ay : Exp Γ .u64) : Exp Γ .bool :=
-  .let_ ay (.let_ (.shr (v# 0) 52) (.let_ (.and (.isub (.word 1075#64) (v# 0)) (.word 63#64))
+  .note (.rem "y is not an integer: be its exponent field,") <|
+  .note (.rem "s = 1075 - be its number of fraction bits") <|
+  .let_ "" ay (.let_ "be" (.shr (v# 0) 52)
+    (.let_ "s" (.and (.isub (.word 1075#64) (v# 0)) (.word 63#64))
     (.ite (.ult (v# 1) (.word 1075#64))
       (.ite (.ult (.word 1022#64) (v# 1))
         (.ult (.word 0#64) (.and (v# 2) (.isub (.shlv (.word 1#64) (v# 0)) (.word 1#64))))
@@ -288,7 +306,10 @@ def yNotIntDIR {Γ : List Ty} (ay : Exp Γ .u64) : Exp Γ .bool :=
       (.ult (v# 1) (.word 1075#64)))))
 
 def yOddDIR {Γ : List Ty} (ay : Exp Γ .u64) : Exp Γ .bool :=
-  .let_ ay (.let_ (.shr (v# 0) 52) (.let_ (.and (.isub (.word 1075#64) (v# 0)) (.word 63#64))
+  .note (.rem "y is an odd integer: the s = 1075 - be fraction") <|
+  .note (.rem "bits are 0 and the bit above them is 1") <|
+  .let_ "" ay (.let_ "be" (.shr (v# 0) 52)
+    (.let_ "s" (.and (.isub (.word 1075#64) (v# 0)) (.word 63#64))
     (.ite (.ult (v# 1) (.word 1076#64))
       (.ite (.ult (.word 1022#64) (v# 1))
         (.ite yFracZeroDIR (.eq (.and (.shrv (v# 2) (v# 0)) (.word 1#64)) (.word 1#64)) yFracZeroDIR)
@@ -298,25 +319,30 @@ def yOddDIR {Γ : List Ty} (ay : Exp Γ .u64) : Exp Γ .bool :=
 /-- `pow`, in the context `[y, x]`, with the core `mag` on `(ax, y)`. -/
 def powIR (mag : ∀ {Γ' : List Ty}, Exp Γ' .u64 → Exp Γ' .f64 → Exp Γ' .u64) : Exp [.f64, .f64] .f64 :=
   -- ux: [y, x]; uy: [ux, y, x]; ax: [uy, ux, y, x]; ay: [ax, uy, ux, y, x]
-  .let_ (.bits64 (v# 1))
-  (.let_ (.bits64 (v# 1))
-  (.let_ (.and (v# 1) (.word 0x7fffffffffffffff#64))
-  (.let_ (.and (v# 1) (.word 0x7fffffffffffffff#64))
+  .note (.rem "pow(x, y), the special cases of C's Annex F first. ax = |x|, ay = |y| as words") <|
+  .let_ "ux" (.bits64 (v# 1))
+  (.let_ "uy" (.bits64 (v# 1))
+  (.let_ "ax" (.and (v# 1) (.word 0x7fffffffffffffff#64))
+  (.let_ "ay" (.and (v# 1) (.word 0x7fffffffffffffff#64))
   -- [ay, ax, uy, ux, y, x]
-  (.ite (.ult (v# 0) (.word 1#64)) (.ofBits64 (.word 0x3ff0000000000000#64))
+  (.note (.rem "pow(x, +-0) = 1 and pow(1, y) = 1, even for NaN") <|
+   .ite (.ult (v# 0) (.word 1#64)) (.ofBits64 (.word 0x3ff0000000000000#64))
   (.ite (.eq (v# 3) (.word 0x3ff0000000000000#64)) (.ofBits64 (.word 0x3ff0000000000000#64))
-  (.ite (.ult (.word 0x7ff0000000000000#64) (v# 1)) (.ofBits64 (.word 0x7ff8000000000000#64))
+  (.note (.rem "NaN arguments give NaN") <|
+   .ite (.ult (.word 0x7ff0000000000000#64) (v# 1)) (.ofBits64 (.word 0x7ff8000000000000#64))
   (.ite (.ult (.word 0x7ff0000000000000#64) (v# 0)) (.ofBits64 (.word 0x7ff8000000000000#64))
   -- yneg: [ay, ax, uy, ux, y, x]
-  (.let_ (.ult (.word 0x7fffffffffffffff#64) (v# 2))
+  (.note (.rem "\nyneg, xneg: sign bits. fy: y is finite. yo: y is an odd integer") <|
+   .let_ "yneg" (.ult (.word 0x7fffffffffffffff#64) (v# 2))
   -- xneg: [yneg, ay, ax, uy, ux, y, x]
-  (.let_ (.ult (.word 0x7fffffffffffffff#64) (v# 4))
+  (.let_ "xneg" (.ult (.word 0x7fffffffffffffff#64) (v# 4))
   -- fy: [xneg, yneg, ay, ax, uy, ux, y, x]
-  (.let_ (.ult (v# 2) (.word 0x7ff0000000000000#64))
+  (.let_ "fy" (.ult (v# 2) (.word 0x7ff0000000000000#64))
   -- yo: [fy, xneg, yneg, ay, ax, uy, ux, y, x]
-  (.let_ (.ite (v# 0) (yOddDIR (v# 3)) (v# 0))
+  (.let_ "yo" (.ite (v# 0) (yOddDIR (v# 3)) (v# 0))
   -- [yo, fy, xneg, yneg, ay, ax, uy, ux, y, x]
-  (.ite (.ult (v# 5) (.word 1#64))
+  (.note (.rem "x = +-0: infinity for y < 0, else 0; the sign of x for odd integer y") <|
+   .ite (.ult (v# 5) (.word 1#64))
     -- divide-by-zero for finite `y` only: `pow(±0, -∞) = +∞` raises nothing
     (.ite (v# 3)
       (.ite (v# 0)
@@ -325,16 +351,20 @@ def powIR (mag : ∀ {Γ' : List Ty}, Exp Γ' .u64 → Exp Γ' .f64 → Exp Γ' 
         (.ite (v# 1) (.flag .divByZero (v# 9) (.ofBits64 (.word 0x7ff0000000000000#64)))
           (.ofBits64 (.word 0x7ff0000000000000#64))))
       (.ite (v# 0) (v# 9) (.ofBits64 (.word 0#64))))
-  (.ite (.eq (v# 5) (.word 0x7ff0000000000000#64))
+  (.note (.rem "x = +-inf: 0 for y < 0, else infinity; negative for x < 0 and odd integer y") <|
+   .ite (.eq (v# 5) (.word 0x7ff0000000000000#64))
     (.ite (.ite (v# 2) (v# 0) (v# 2))
       (.ite (v# 3) (.ofBits64 (.word 0x8000000000000000#64)) (.ofBits64 (.word 0xfff0000000000000#64)))
       (.ite (v# 3) (.ofBits64 (.word 0#64)) (.ofBits64 (.word 0x7ff0000000000000#64))))
-  (.ite (v# 1)
+  (.note (.rem "\nFinite y: a negative x needs an integer y; the core computes |x|^y") <|
+   .ite (v# 1)
     (.ite (.ite (v# 2) (yNotIntDIR (v# 4)) (v# 2))
       (.flag .invalid (v# 9) (.ofBits64 (.word 0x7ff8000000000000#64)))
       (.ofBits64 (.or (mag (v# 5) (v# 8))
         (.ite (.ite (v# 2) (v# 0) (v# 2)) (.word 0x8000000000000000#64) (.word 0#64)))))
-  (.ite (.eq (v# 5) (.word 0x3ff0000000000000#64)) (.ofBits64 (.word 0x3ff0000000000000#64))
+  (.note (.rem "y = +-inf: 1 for |x| = 1, else +inf where (|x| < 1) agrees with (y < 0),") <|
+   .note (.rem "else +0") <|
+   .ite (.eq (v# 5) (.word 0x3ff0000000000000#64)) (.ofBits64 (.word 0x3ff0000000000000#64))
   (.ite (.eq (.ite (.ult (v# 5) (.word 0x3ff0000000000000#64)) (.word 1#64) (.word 0#64))
       (.ite (v# 3) (.word 1#64) (.word 0#64)))
     (.ofBits64 (.word 0x7ff0000000000000#64)) (.ofBits64 (.word 0#64))))))))))))))))))
@@ -342,20 +372,24 @@ def powIR (mag : ∀ {Γ' : List Ty}, Exp Γ' .u64 → Exp Γ' .f64 → Exp Γ' 
 /-- `powr`, in the context `[y, x]`. -/
 def powrIR (mag : ∀ {Γ' : List Ty}, Exp Γ' .u64 → Exp Γ' .f64 → Exp Γ' .u64) :
     Exp [.f64, .f64] .f64 :=
-  .let_ (.bits64 (v# 1))
-  (.let_ (.bits64 (v# 1))
-  (.let_ (.and (v# 1) (.word 0x7fffffffffffffff#64))
-  (.let_ (.and (v# 1) (.word 0x7fffffffffffffff#64))
+  .note (.rem "powr(x, y) = exp(y log x), defined for x >= 0. ax = |x|, ay = |y| as words") <|
+  .let_ "ux" (.bits64 (v# 1))
+  (.let_ "uy" (.bits64 (v# 1))
+  (.let_ "ax" (.and (v# 1) (.word 0x7fffffffffffffff#64))
+  (.let_ "ay" (.and (v# 1) (.word 0x7fffffffffffffff#64))
   -- [ay, ax, uy, ux, y, x]
-  (.ite (.ult (.word 0x7ff0000000000000#64) (v# 1)) (.ofBits64 (.word 0x7ff8000000000000#64))
+  (.note (.rem "NaN arguments give NaN; x < 0 is invalid") <|
+   .ite (.ult (.word 0x7ff0000000000000#64) (v# 1)) (.ofBits64 (.word 0x7ff8000000000000#64))
   (.ite (.ult (.word 0x7ff0000000000000#64) (v# 0)) (.ofBits64 (.word 0x7ff8000000000000#64))
   (.ite (.ult (.word 0x8000000000000000#64) (v# 3))
     (.flag .invalid (v# 5) (.ofBits64 (.word 0x7ff8000000000000#64)))
   -- yneg: [ay, ax, uy, ux, y, x]; yz: [yneg, …]
-  (.let_ (.ult (.word 0x7fffffffffffffff#64) (v# 2))
-  (.let_ (.ult (v# 1) (.word 1#64))
+  (.note (.rem "yneg: sign of y. yz: y = +-0") <|
+   .let_ "yneg" (.ult (.word 0x7fffffffffffffff#64) (v# 2))
+  (.let_ "yz" (.ult (v# 1) (.word 1#64))
   -- [yz, yneg, ay, ax, uy, ux, y, x]
-  (.ite (.ult (v# 3) (.word 1#64))
+  (.note (.rem "\nx = +-0: invalid for y = 0, +inf for y < 0, else +0") <|
+   .ite (.ult (v# 3) (.word 1#64))
     (.ite (v# 0) (.flag .invalid (v# 7) (.ofBits64 (.word 0x7ff8000000000000#64)))
       (.ite (v# 1)
         -- divide-by-zero for finite `y` only: `powr(±0, -∞) = +∞` raises nothing
@@ -363,14 +397,17 @@ def powrIR (mag : ∀ {Γ' : List Ty}, Exp Γ' .u64 → Exp Γ' .f64 → Exp Γ'
           (.flag .divByZero (v# 7) (.ofBits64 (.word 0x7ff0000000000000#64)))
           (.ofBits64 (.word 0x7ff0000000000000#64)))
         (.ofBits64 (.word 0#64))))
-  (.ite (.eq (v# 3) (.word 0x7ff0000000000000#64))
+  (.note (.rem "x = +inf: invalid for y = 0, +0 for y < 0, else +inf") <|
+   .ite (.eq (v# 3) (.word 0x7ff0000000000000#64))
     (.ite (v# 0) (.flag .invalid (v# 7) (.ofBits64 (.word 0x7ff8000000000000#64)))
       (.ite (v# 1) (.ofBits64 (.word 0#64)) (.ofBits64 (.word 0x7ff0000000000000#64))))
-  (.ite (v# 0) (.ofBits64 (.word 0x3ff0000000000000#64))
-  (.ite (.ult (v# 2) (.word 0x7ff0000000000000#64))
+  (.note (.rem "y = +-0: 1") <| .ite (v# 0) (.ofBits64 (.word 0x3ff0000000000000#64))
+  (.note (.rem "Finite y: the core computes x^y") <|
+   .ite (.ult (v# 2) (.word 0x7ff0000000000000#64))
     (.ite (.eq (v# 3) (.word 0x3ff0000000000000#64)) (.ofBits64 (.word 0x3ff0000000000000#64))
       (.ofBits64 (mag (v# 3) (v# 6))))
-  (.ite (.eq (v# 3) (.word 0x3ff0000000000000#64))
+  (.note (.rem "\ny = +-inf: invalid for x = 1, else +inf or +0 by x < 1 and the sign of y") <|
+   .ite (.eq (v# 3) (.word 0x3ff0000000000000#64))
     (.flag .invalid (v# 7) (.ofBits64 (.word 0x7ff8000000000000#64)))
   (.ite (.eq (.ite (.ult (v# 3) (.word 0x3ff0000000000000#64)) (.word 1#64) (.word 0#64))
       (.ite (v# 1) (.word 1#64) (.word 0#64)))
@@ -392,9 +429,9 @@ theorem yOddDIR_eval {Γ : List Ty} (ay : Exp Γ .u64) (ρ : Env Γ) :
   rfl
 
 /-- The core's call, for any body (the kernel then never unfolds it). -/
-theorem pdCall_eval (name : String) (B : Exp [.f64, .u64] .u64) {Γ : List Ty}
+theorem pdCall_eval (name : String) (B : Exp [.f64, .u64] .u64) {Γ : List Ty} {params : List String}
     (ax : Exp Γ .u64) (y : Exp Γ .f64) (ρ : Env Γ) :
-    (Exp.call (ps := [.u64, .f64]) name .hot B (.tcons ax (.tcons y .tnil))).evalP pool ρ =
+    (Exp.call (ps := [.u64, .f64]) name .hot B (.tcons ax (.tcons y .tnil)) params).evalP pool ρ =
       B.evalP pool (.cons (y.evalP pool ρ) (.cons (ax.evalP pool ρ) .nil)) := rfl
 
 end

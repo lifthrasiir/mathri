@@ -40,14 +40,20 @@ def acc16 : Exp [.u64, .u64] .f64 := .add64 (.f64 wE16) (.opq64 (.f64 wM1))
 /-- The body of `exp10m1_accurate` around the word programs, on the word on top of `[_, ax, u]`. -/
 def accBodyG (sp sn pp nn : Exp [.u64, .u64, .u64] .f64) : Exp [.u64] .f64 :=
   -- ax: [ax, u]
-  .let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .note (.rem "Accurate path of exp10m1, on the word u of x, by range of |x|.") <|
+  .let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (v# 0) (.word w1o32))
     -- the word of `x·2^512`: [ws, ax, u]
-    (.let_ (.bits64 (.mul64 (.ofBits64 (v# 1)) (.f64 w2p512)))
+    (.note (.rem "|x| < 1/32: integer series on the word of x*2^512") <|
+      .note (.rem "(the scaling is exact), one program per sign.") <|
+      .let_ "ws" (.bits64 (.mul64 (.ofBits64 (v# 1)) (.f64 w2p512)))
       (.ite (.ult (v# 2) (.word 0x8000000000000000#64)) sp sn))
     (.ite (.ult (v# 1) (.word 0x8000000000000000#64))
-      (.ite (.eq (v# 1) (.word w16)) acc16 (.let_ (v# 1) pp))
-      (.let_ (v# 1) nn)))
+      (.note (.rem "\nx >= 1/32: integer exp path. x = 16 apart: 10^16 - 1 is a midpoint") <|
+        .note (.rem "between two doubles, so it is left to the rounding of 10^16 + (-1).") <|
+        .ite (.eq (v# 1) (.word w16)) acc16 (.let_ "" (v# 1) pp))
+      (.note (.rem "\nx <= -1/32.") <|
+        .let_ "" (v# 1) nn)))
 
 /-- The body of `exp10m1_accurate`. -/
 abbrev accBody (I : ℕ) (D : A64Data) : Exp [.u64] .f64 :=

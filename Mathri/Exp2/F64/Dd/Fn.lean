@@ -97,55 +97,65 @@ noncomputable def ddRoundInW (E : E64Words) (Q : DdWords) (Xh Xl w : Binary64) :
 def ddExp2IR (E : E64Words) (Q : DdWords) {Γ : List Ty} :
     Exp (.f64 :: .f64 :: Γ) (.tup [.f64, .f64, .u64]) :=
   -- s: [Xh, Xl]
-  .let_ (.add64 (v# 0) (.f64 wSH64))
+  .note (.rem "2^(Xh + Xl) as (Rh + Rl) * 2^floor(k/4096): adding the big") <|
+  .note (.rem "constant gives k = about 4096*Xh in the low bits of sb.") <|
+  .let_ "s" (.add64 (v# 0) (.f64 wSH64))
   -- kd: [s, Xh, Xl]
-  (.let_ (.sub64 (v# 0) (.f64 wSH64))
+  (.let_ "kd" (.sub64 (v# 0) (.f64 wSH64))
   -- sb: [kd, s, Xh, Xl]
-  (.let_ (.bits64 (v# 1))
+  (.let_ "sb" (.bits64 (v# 1))
   -- rh0: [sb, kd, s, Xh, Xl]
-  (.let_ (.sub64 (v# 3) (v# 1))
+  (.note (.rem "rh + rl = Xh - k/4096 + Xl, the reduced argument as a double-double.") <|
+    .let_ "rh0" (.sub64 (v# 3) (v# 1))
   -- rh: [rh0, sb, kd, s, Xh, Xl]
-  (.let_ (.add64 (v# 0) (v# 5))
+  (.let_ "rh" (.add64 (v# 0) (v# 5))
   -- bb: [rh, rh0, sb, kd, s, Xh, Xl]
-  (.let_ (.sub64 (v# 0) (v# 1))
+  (.let_ "bb" (.sub64 (v# 0) (v# 1))
   -- rl: [bb, rh, rh0, sb, kd, s, Xh, Xl]
-  (.let_ (.add64 (.sub64 (v# 2) (.sub64 (v# 1) (v# 0))) (.sub64 (v# 7) (v# 0)))
+  (.let_ "rl" (.add64 (.sub64 (v# 2) (.sub64 (v# 1) (v# 0))) (.sub64 (v# 7) (v# 0)))
   -- t: [rl, bb, rh, rh0, sb, …]
-  (.let_ (.fma64 (.fma64 (.fma64 (.f64 Q.e6) (v# 2) (.f64 Q.e5)) (v# 2) (.f64 Q.e4)) (v# 2)
+  (.note (.rem "Series of e^(rh*ln 2): a polynomial tail t, then") <|
+    .note (.rem "two double-double Horner steps (h2 + l2, h1 + l1).") <|
+    .let_ "t" (.fma64 (.fma64 (.fma64 (.f64 Q.e6) (v# 2) (.f64 Q.e5)) (v# 2) (.f64 Q.e4)) (v# 2)
       (.f64 Q.e3))
   -- l0: [t, rl, bb, rh, …]
-  (.let_ (.f64 0)
+  (.let_ "l0" (.f64 0)
   -- [l0, t, rl, bb, rh, …]: `rh` at 2, then 4, below the pair
-  (.unpack (ddStepIR Q.e2h Q.e2l (.succ (.succ .zero)))
-  (.unpack (ddStepIR Q.e1h Q.e1l (.succ (.succ (.succ (.succ .zero)))))
+  (.unpack (names := ["h2", "l2"]) (ddStepIR Q.e2h Q.e2l (.succ (.succ .zero)))
+  (.unpack (names := ["h1", "l1"]) (ddStepIR Q.e1h Q.e1l (.succ (.succ (.succ (.succ .zero)))))
   -- ph: [l1, h1, l2, h2, l0, t, rl(6), bb, rh(8), rh0, sb(10), kd, s, Xh, Xl]
-  (.let_ (.mul64 (v# 8) (v# 1))
+  (.note (.rem "(ph, pl) = rh * h1 exactly; oh + ol = 1 + rh*(h1 + l1).") <|
+    .let_ "ph" (.mul64 (v# 8) (v# 1))
   -- pl: [ph, l1, h1, …, rh(9)]
-  (.let_ (.fma64 (v# 9) (v# 2) (.neg64 (v# 0)))
+  (.let_ "pl" (.fma64 (v# 9) (v# 2) (.neg64 (v# 0)))
   -- pl2: [pl, ph, l1, h1, …, rh(10)]
-  (.let_ (.fma64 (v# 10) (v# 2) (v# 0))
+  (.let_ "pl2" (.fma64 (v# 10) (v# 2) (v# 0))
   -- oh: [pl2, pl, ph, …]
-  (.let_ (.add64 (.f64 wOne64) (v# 2))
+  (.let_ "oh" (.add64 (.f64 wOne64) (v# 2))
   -- oe: [oh, pl2, pl, ph, …]
-  (.let_ (.add64 (.sub64 (.f64 wOne64) (v# 0)) (v# 3))
+  (.let_ "oe" (.add64 (.sub64 (.f64 wOne64) (v# 0)) (v# 3))
   -- ol: [oe, oh, pl2, …]
-  (.let_ (.add64 (v# 0) (v# 2))
+  (.let_ "ol" (.add64 (v# 0) (v# 2))
   -- cl0: [ol, oe, oh, pl2, pl, ph, l1, h1, l2, h2, l0, t, rl(12), …]
-  (.let_ (.mul64 (v# 12) (.f64 Q.e1h))
+  (.note (.rem "Include the low part rl of the argument: ol2 = oh*(cl0 + cl0^2/2) + ol.") <|
+    .let_ "cl0" (.mul64 (v# 12) (.f64 Q.e1h))
   -- ol2: [cl0, ol, oe, oh, …]
-  (.let_ (.fma64 (v# 3) (.fma64 (.mul64 (v# 0) (.f64 0x3fe0000000000000)) (v# 0) (v# 0)) (v# 1))
+  (.let_ "ol2" (.fma64 (v# 3) (.fma64 (.mul64 (v# 0) (.f64 0x3fe0000000000000)) (v# 0) (v# 0)) (v# 1))
   -- t0h: [ol2, cl0, ol, oe, oh, pl2, pl, ph, l1, h1, l2, h2, l0, t, rl, bb, rh, rh0, sb(18)]
-  (.let_ (tabIR E.T0h (.shr (v# 18) 6))
-  (.let_ (tabIR E.T0l (.shr (v# 19) 6))
-  (.let_ (tabIR E.T1h (v# 20))
-  (.let_ (tabIR E.T1l (v# 21))
+  (.note (.rem "2^(j/4096) as the product of the table entries for") <|
+    .note (.rem "the high and low 6 bits of j, both double-doubles.") <|
+    .let_ "t0h" (tabIR E.T0h (.shr (v# 18) 6))
+  (.let_ "t0l" (tabIR E.T0l (.shr (v# 19) 6))
+  (.let_ "t1h" (tabIR E.T1h (v# 20))
+  (.let_ "t1l" (tabIR E.T1l (v# 21))
   -- th: [t1l, t1h, t0l, t0h, ol2, cl0, ol, oe, oh, …]
-  (.let_ (.mul64 (v# 3) (v# 1))
+  (.let_ "th" (.mul64 (v# 3) (v# 1))
   -- tl: [th, t1l, t1h, t0l, t0h, …]
-  (.let_ (.add64 (.fma64 (v# 4) (v# 2) (.neg64 (v# 0)))
+  (.let_ "tl" (.add64 (.fma64 (v# 4) (v# 2) (.neg64 (v# 0)))
       (.add64 (.mul64 (v# 4) (v# 1)) (.mul64 (v# 3) (v# 2))))
   -- Rh: [tl, th, t1l, t1h, t0l, t0h, ol2, cl0, ol, oe, oh(10), …]
-  (.let_ (.mul64 (v# 1) (v# 10))
+  (.note (.rem "Result Rh + Rl = (th + tl) * (oh + ol2), and sb for the exponent.") <|
+    .let_ "Rh" (.mul64 (v# 1) (v# 10))
   -- [Rh, tl, th, t1l, t1h, t0l, t0h, ol2(7), cl0, ol, oe, oh(11), …, sb(25)]
   (.tcons (v# 0)
     (.tcons (.add64 (.fma64 (v# 2) (v# 11) (.neg64 (v# 0)))
@@ -155,15 +165,17 @@ def ddExp2IR (E : E64Words) (Q : DdWords) {Γ : List Ty} :
 /-- **`ddRoundW`** on `[Xh, Xl, w]`. -/
 def ddRoundIR (E : E64Words) (Q : DdWords) {Γ : List Ty} :
     Exp (.f64 :: .f64 :: .f64 :: Γ) .u64 :=
+  .note (.rem "RN(2^(Xh + Xl)) as a word, or the undecided marker: decide") <|
+  .note (.rem "when both ends Rh + (Rl -+ eps), eps = Rh*w, round alike.") <|
   .ite (.lt64 (.f64 wM1021) (v# 0))
     (.ite (.lt64 (v# 0) (.f64 wDd1022))
-      (.unpack (ddExp2IR E Q)
+      (.unpack (names := ["Rh", "Rl", "sb"]) (ddExp2IR E Q)
       -- eps: [sb, Rl, Rh, Xh, Xl, w]
-      (.let_ (.mul64 (v# 2) (v# 5))
+      (.let_ "eps" (.mul64 (v# 2) (v# 5))
       -- lb: [eps, sb, Rl, Rh]
-      (.let_ (.add64 (v# 3) (.sub64 (v# 2) (v# 0)))
+      (.let_ "lb" (.add64 (v# 3) (.sub64 (v# 2) (v# 0)))
       -- ub: [lb, eps, sb, Rl, Rh]
-      (.let_ (.add64 (v# 4) (.add64 (v# 3) (v# 1)))
+      (.let_ "ub" (.add64 (v# 4) (.add64 (v# 3) (v# 1)))
       -- [ub, lb, eps, sb]
       (.ite (.eq (.bits64 (v# 0)) (.bits64 (v# 1)))
         (.iadd (.bits64 (v# 1)) (.shl (.shr (v# 3) 12) 52))
@@ -174,15 +186,17 @@ def ddRoundIR (E : E64Words) (Q : DdWords) {Γ : List Ty} :
 /-- **`ddRoundInW`** on `[Xh, Xl, w]`. -/
 def ddRoundInIR (E : E64Words) (Q : DdWords) {Γ : List Ty} :
     Exp (.f64 :: .f64 :: .f64 :: Γ) .u64 :=
+  .note (.rem "Word of the lower end L of [L, next(L)] around 2^(Xh + Xl), or the") <|
+  .note (.rem "undecided marker when the error d of y = Rh + Rl is within eps = Rh*w.") <|
   .ite (.lt64 (.f64 wM1021) (v# 0))
     (.ite (.lt64 (v# 0) (.f64 wDd1022))
-      (.unpack (ddExp2IR E Q)
+      (.unpack (names := ["Rh", "Rl", "sb"]) (ddExp2IR E Q)
       -- eps: [sb, Rl, Rh, Xh, Xl, w]
-      (.let_ (.mul64 (v# 2) (v# 5))
+      (.let_ "eps" (.mul64 (v# 2) (v# 5))
       -- y: [eps, sb, Rl, Rh]
-      (.let_ (.add64 (v# 3) (v# 2))
+      (.let_ "y" (.add64 (v# 3) (v# 2))
       -- d: [y, eps, sb, Rl, Rh]
-      (.let_ (.add64 (.sub64 (v# 4) (v# 0)) (v# 3))
+      (.let_ "d" (.add64 (.sub64 (v# 4) (v# 0)) (v# 3))
       -- [d, y, eps, sb]
       (.ite (.lt64 (v# 2) (.ofBits64 (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))))
         (.isub (.iadd (.bits64 (v# 1)) (.shl (.shr (v# 3) 12) 52)) (.shr (.bits64 (v# 0)) 63))

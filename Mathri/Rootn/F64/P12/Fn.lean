@@ -37,27 +37,31 @@ def rqMagW (P : LQ64Words) (W : E64Words) (T : List (BitVec 64)) (L : L64Words) 
 /-- The core below `2^53`, context `[nd, ax]`. -/
 def rqCoreIR (P : LQ64Words) (W : E64Words) (T : List (BitVec 64)) : Exp [.f64, .u64] .u64 :=
   -- s: [nd, ax]; x': [s, nd, ax]; L': [x', s, nd, ax]; L: [L', x', s, nd, ax]
-  .let_ (.ult (v# 1) (.word wMinN))
-  (.let_ (.ite (v# 0) (.mul64 (.ofBits64 (v# 2)) (.f64 w2p52)) (.ofBits64 (v# 2)))
-  (.let_ (Mathri.Log2.lq64FastIR P)
-  (.let_ (.ite (v# 2) (.sub64 (v# 0) (.f64 wD52)) (v# 0))
+  .note (.rem "|x|^(1/n) = 2^t, t = log2|x|/nd with nd = (double)n exact") <|
+  .note (.rem "Subnormal |x| is scaled by 2^52 first, and 52 is subtracted from the log") <|
+  .let_ "s" (.ult (v# 1) (.word wMinN))
+  (.let_ "xp" (.ite (v# 0) (.mul64 (.ofBits64 (v# 2)) (.f64 w2p52)) (.ofBits64 (v# 2)))
+  (.let_ "Lp" (Mathri.Log2.lq64FastIR P)
+  (.let_ "L" (.ite (v# 2) (.sub64 (v# 0) (.f64 wD52)) (v# 0))
   -- t: [L, L', x', s, nd, ax]
-  (.let_ (.div64 (v# 0) (v# 4))
+  (.let_ "t" (.div64 (v# 0) (v# 4))
   (.and (.bits64 (pqExpIR W T)) (.word 0x7fffffffffffffff#64))))))
 
 /-- The core, context `[n, ax]`. -/
 def rqMagIR (P : LQ64Words) (W : E64Words) (T : List (BitVec 64)) (L : L64Words) (E : E64Words) :
     Exp [.u64, .u64] .u64 :=
+  .note (.rem "|n| <= 2^53: fast core on (double)n; larger n take a cold general core") <|
   .ite (.ult (.iadd (v# 0) (.word 0x20000000000000#64)) (.word 0x40000000000001#64))
-    (.call (ps := [.u64, .f64]) "rootn_core_p12_main" .hot (rqCoreIR P W T)
+    (.call (ps := [.u64, .f64]) (params := ["ax", "nd"]) "rootn_core_p12_main" .hot (rqCoreIR P W T)
       (.tcons (v# 1) (.tcons (.cvt64 (v# 0)) .tnil)))
-    (.call (ps := [.u64, .u64]) "rootn_core_p12_big" .cold (rtMagWIR false L E)
+    (.call (ps := [.u64, .u64]) (params := ["ax", "n"]) "rootn_core_p12_big" .cold
+      (rtMagWIR false L E)
       (.tcons (v# 1) (.tcons (v# 0) .tnil)))
 
 /-- The call of the core on `(ax, n)`. -/
 def rqCallIR (P : LQ64Words) (W : E64Words) (T : List (BitVec 64)) (L : L64Words) (E : E64Words)
     {Γ : List Ty} (ax : Exp Γ .u64) (n : Exp Γ .u64) : Exp Γ .u64 :=
-  .call (ps := [.u64, .u64]) "rootn_core_p12" .hot (rqMagIR P W T L E)
+  .call (ps := [.u64, .u64]) (params := ["ax", "n"]) "rootn_core_p12" .hot (rqMagIR P W T L E)
     (.tcons ax (.tcons n .tnil))
 
 /-! ## The programs compute the models -/
@@ -76,21 +80,25 @@ private theorem rqMagIR_eval (P : LQ64Words) (W : E64Words) (T : List (BitVec 64
     (E : E64Words) (ax n : BitVec 64) :
     (rqMagIR P W T L E).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons n (.cons ax .nil)) =
       rqMagW P W T L E ax n := by
-  have hb : (Exp.call (ps := [.u64, .u64]) "rootn_core_p12_big" .cold (rtMagWIR false L E)
+  have hb : (Exp.call (ps := [.u64, .u64]) (params := ["ax", "n"]) "rootn_core_p12_big" .cold
+    (rtMagWIR false L E)
       (.tcons (v# 1) (.tcons (v# 0) .tnil)) : Exp [.u64, .u64] .u64).evalP
         (fun w => ExecFloat.Binary.ofNatBits w) (.cons n (.cons ax .nil)) =
       rtMagW false L E ax n :=
     rtCallIR_ok false "rootn_core_p12_big" L E (Γ' := [.u64, .u64]) (v# 1) (v# 0)
       (.cons n (.cons ax .nil))
-  have hc : (Exp.call (ps := [.u64, .f64]) "rootn_core_p12_main" .hot (rqCoreIR P W T)
+  have hc : (Exp.call (ps := [.u64, .f64]) (params := ["ax", "nd"]) "rootn_core_p12_main" .hot
+    (rqCoreIR P W T)
       (.tcons (v# 1) (.tcons (.cvt64 (v# 0)) .tnil)) : Exp [.u64, .u64] .u64).evalP
         (fun w => ExecFloat.Binary.ofNatBits w) (.cons n (.cons ax .nil)) =
       word64 (rqMagS P W T ax (cvt64F n)) &&& 0x7fffffffffffffff#64 :=
     (rqCoreIR_eval P W T ax (cvt64F n))
   unfold rqMagIR rqMagW
-  generalize (Exp.call (ps := [.u64, .u64]) "rootn_core_p12_big" .cold (rtMagWIR false L E)
+  generalize (Exp.call (ps := [.u64, .u64]) (params := ["ax", "n"]) "rootn_core_p12_big" .cold
+    (rtMagWIR false L E)
       (.tcons (v# 1) (.tcons (v# 0) .tnil)) : Exp [.u64, .u64] .u64) = D at hb ⊢
-  generalize (Exp.call (ps := [.u64, .f64]) "rootn_core_p12_main" .hot (rqCoreIR P W T)
+  generalize (Exp.call (ps := [.u64, .f64]) (params := ["ax", "nd"]) "rootn_core_p12_main" .hot
+    (rqCoreIR P W T)
       (.tcons (v# 1) (.tcons (.cvt64 (v# 0)) .tnil)) : Exp [.u64, .u64] .u64) = C at hc ⊢
   simp only [Exp.evalP, Env.get] at hb hc ⊢
   rw [hb, hc]
@@ -102,7 +110,8 @@ theorem rqCallIR_ok (P : LQ64Words) (W : E64Words) (T : List (BitVec 64)) (L : L
   intro Γ' ax n ρ
   unfold rqCallIR
   rw [show ∀ (B : Exp [.u64, .u64] .u64),
-      (Exp.call (ps := [.u64, .u64]) "rootn_core_p12" .hot B (.tcons ax (.tcons n .tnil))).evalP
+      (Exp.call (ps := [.u64, .u64]) (params := ["ax", "n"]) "rootn_core_p12" .hot B (.tcons ax
+        (.tcons n .tnil))).evalP
         (fun w => ExecFloat.Binary.ofNatBits w) ρ =
       B.evalP (fun w => ExecFloat.Binary.ofNatBits w)
         (.cons (n.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ)

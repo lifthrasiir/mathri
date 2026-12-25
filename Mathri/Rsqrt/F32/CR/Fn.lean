@@ -84,21 +84,28 @@ def rsHardZIR : Exp [.u64, .u64, .u64, .u64, .u64, .u64] .f64 :=
 def rsHardLets {τ : Ty} (body : Exp [.u64, .u64, .u64, .u64, .u64, .u64] τ) :
     Exp [.u64, .u64] τ :=
   -- cb: [cb, wd, wy]
-  .let_ (.shr (.iadd (v# 1) (.word 0x8000000#64)) 28)
+  .note (.rem "b = B*2^e: the nearest 25-bit point to y; D = X*B^2 mod 2^64 = b^2*x*2^K - 2^K") <|
+  .let_ "cb" (.shr (.iadd (v# 1) (.word 0x8000000#64)) 28)
   -- B: [B, cb, wd, wy]
-  (.let_ (.or (.and (v# 0) (.word 0xffffff#64)) (.word 0x1000000#64))
+  (.let_ "B" (.or (.and (v# 0) (.word 0xffffff#64)) (.word 0x1000000#64))
   -- D: [D, B, cb, wd, wy]
-  (.let_ (.imul (.imul (.shr (.or (.and (v# 2) (.word 0xfffffffffffff#64))
+  (.let_ "D" (.imul (.imul (.shr (.or (.and (v# 2) (.word 0xfffffffffffff#64))
       (.word 0x10000000000000#64)) 29) (v# 0)) (v# 0))
   -- wb: [wb, D, B, cb, wd, wy]
-  (.let_ (.shl (v# 2) 28)
+  (.let_ "wb" (.shl (v# 2) 28)
   body)))
 
 /-- The cold path, of the parameters `[wy, wd]` (context `[wd, wy]`). -/
-def rsHardIR : Exp [.u64, .u64] .f32 := rsHardLets (.rnd rsHardZIR)
+def rsHardIR : Exp [.u64, .u64] .f32 :=
+  .note (.rem "Hard case: y is close to a binary32 value or midpoint. Sign of b^2*x - 1 (=") <|
+  .note (.rem "D),") <|
+  .note (.rem "then z = b if x = b^-2, else b moved one binary64 ulp toward 1/sqrt(x), and") <|
+  .note (.rem "round z.") <|
+  rsHardLets (.rnd rsHardZIR)
 
 /-- The program for the inputs that are no finite positive `x`, in the context `[w, x]`. -/
 def rsShellIR : Exp [.u32, .f32] .f32 :=
+  .note (.rem "+-0 gives +-inf, +inf gives +0, anything else (x < 0, NaN) gives NaN") <|
   .ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 1#32))
     (.flag .divByZero (v# 1)
       (.ofBits (.or (.and (v# 0) (.word 0x80000000#32)) (.word 0x7f800000#32))))
@@ -109,16 +116,20 @@ def rsShellIR : Exp [.u32, .f32] .f32 :=
 /-- The program, on `x` in context `[w, x]` (`w` its word). -/
 def rsIR : Exp [.f32] .f32 :=
   -- w: [w, x]
-  .let_ (.bits (v# 0))
+  .note (.rem "rsqrt(x) = sqrt(d)*(1/d) in binary64 with d = x, then rounded") <|
+  .let_ "w" (.bits (v# 0))
   (.ite (.ult (.isub (v# 0) (.word 1#32)) (.word 0x7f7fffff#32))
     -- d: [d, w, x]
-    (.let_ (.ext (v# 1))
+    (.let_ "d" (.ext (v# 1))
     -- wy: [wy, d, w, x]
-    (.let_ (.bits64 (.mul64 (.sqrt64 (v# 0)) (.div64 (.f64 wOne64) (v# 0))))
+    (.let_ "wy" (.bits64 (.mul64 (.sqrt64 (v# 0)) (.div64 (.f64 wOne64) (v# 0))))
+      (.note (.rem "y is within 3*2^-52 relative: rounding is safe unless its low 28 bits") <|
+      .note (.rem "are within") <|
+      .note (.rem "32 of a multiple of 2^28")
       (.ite (.ult (.and (.iadd (v# 0) (.word 32#64)) (.word 0xfffffff#64)) (.word 64#64))
-        (.call (ps := [.u64, .u64]) "rsqrtf_hard" .cold rsHardIR
+        (.call (ps := [.u64, .u64]) (params := ["wy", "wd"]) "rsqrtf_hard" .cold rsHardIR
           (.tcons (v# 0) (.tcons (.bits64 (v# 1)) .tnil)))
-        (.rnd (.ofBits64 (v# 0))))))
+        (.rnd (.ofBits64 (v# 0)))))))
     rsShellIR)
 
 /-- The program. -/

@@ -70,16 +70,19 @@ noncomputable def hcpInF (m : Mode) (W : HCPWords) (kind : HKind) (E : List (Nat
 
 /-- `hcpInSgnBigF`, in the context `[ux, x]`. -/
 def hcpInSgnBigIR (lo hi inf : BitVec 32) : Exp [.u32, .f32] (.tup [.f32, .f32]) :=
+  .note (.rem "The ends (lo, hi) for finite x, mirrored for negative x; an infinity is exact, NaN \
+      gives NaN.") <|
   .ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
     (.ite (.ult (v# 0) (.word 0x80000000#32)) (endsWIR lo hi)
       (endsWIR (hi ^^^ 0x80000000#32) (lo ^^^ 0x80000000#32)))
     (.ite (.eq (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
-      (.let_ (.xor (.word inf) (.and (v# 0) (.word 0x80000000#32)))
+      (.let_ "inf" (.xor (.word inf) (.and (v# 0) (.word 0x80000000#32)))
         (.tcons (.ofBits (v# 0)) (.tcons (.ofBits (v# 0)) .tnil)))
       (endsWIR 0x7fc00000#32 0x7fc00000#32))
 
 /-- `hcpInEvenBigF`, in the context `[ux, x]`. -/
 def hcpInEvenBigIR : Exp [.u32, .f32] (.tup [.f32, .f32]) :=
+  .note (.rem "cosh: (max float, inf) for finite x, +inf exactly for infinity, NaN for NaN.") <|
   .ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
     (endsWIR 0x7f7fffff#32 0x7f800000#32)
     (.ite (.eq (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
@@ -102,11 +105,16 @@ def hcpInBigIR : HKind → Exp [.u32, .f32] (.tup [.f32, .f32])
 /-- The MathriIR of the interval program. -/
 def hcpInIR (W : HCPWords) (kind : HKind) (E : List (Nat × Nat)) (H : ExHash) :
     Exp [.f32] (.tup [.f32, .f32]) :=
-  .let_ (.bits (v# 0))
+  .note (.rem "Interval version: the two floats (lower, upper) around the exact value.") <|
+    .let_ "ux" (.bits (v# 0))
   (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 wHTiny)))
-    (.let_ (.and (v# 0) (.word 0x7fffffff#32)) (hcpInTinyIR kind))
+    (.note (.rem "|x| < 2^-12: the ends follow from x alone.")
+      (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32)) (hcpInTinyIR kind)))
     (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 (hcpLim kind))))
-      (F32.cpTail2IR H E (hcpKerIR W kind)) (hcpInBigIR kind)))
+      (.note (.rem "\nKernel in binary64, then both ends from its value; listed inputs are \
+          handled apart.")
+      (F32.cpTail2IR H E (hcpKerIR W kind))) (.note (.rem "\nFrom the limit up, infinity and NaN.")
+      (hcpInBigIR kind))))
 
 /-- The interval program. -/
 def hcpInFn (W : HCPWords) (kind : HKind) (E : List (Nat × Nat)) (H : ExHash) (name : String) :

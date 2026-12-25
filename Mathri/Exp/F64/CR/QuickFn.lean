@@ -63,18 +63,22 @@ def quickEF (T : List (BitVec 64)) (slow : Binary64 → Binary64) : Binary64 →
 def quickEFn (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String) : Fn1D :=
   ⟨name, quickShellIR wQuickLo wQuickHiE
     -- s: [s, x]
-    (.let_ (.fma64 (v# 0) (.f64 wQInv) (.f64 wSH52))
+    (.note (.rem "Fast stage for e^x: s = 1.5*2^52 + k, k = x*512/log(2) rounded.") <|
+      .let_ "s" (.fma64 (v# 0) (.f64 wQInv) (.f64 wSH52))
     -- k: [k, s, x]
-    (.let_ (.sub64 (v# 0) (.f64 wSH52))
+    (.let_ "k" (.sub64 (v# 0) (.f64 wSH52))
     -- r: [r, k, s, x]
-    (.let_ (.fma64 (.neg64 (v# 0)) (.f64 wQL2L) (.fma64 (.neg64 (v# 0)) (.f64 wQL2H) (v# 2)))
+    (.note (.rem "r = x - k*log(2)/512 by two FMAs.") <|
+      .let_ "r" (.fma64 (.neg64 (v# 0)) (.f64 wQL2L) (.fma64 (.neg64 (v# 0)) (.f64 wQL2H) (v# 2)))
     -- v: [v, r, k, s, x]
-    (.let_ (.bits64 (v# 2))
+    (.note (.rem "2^(k/512) from a table by the bits of s, polynomial, rounding test,") <|
+      .note (.rem "and the slow path when the test fails.") <|
+      .let_ "v" (.bits64 (v# 2))
       (quickTabIR T
         -- r2: [r2, tr, t, i, v, r, k, s, x]
-        (.let_ (.mul64 (v# 4) (v# 4))
+        (.let_ "r2" (.mul64 (v# 4) (v# 4))
         -- q: [q, r2, tr, t, i, v, r, k, s, x]
-        (.let_ (.fma64 (v# 0) (.fma64 (v# 5) (.fma64 (v# 5) (.f64 wQC4) (.f64 wQC3)) (.f64 wQC2))
+        (.let_ "q" (.fma64 (v# 0) (.fma64 (v# 5) (.fma64 (v# 5) (.f64 wQC4) (.f64 wQC3)) (.f64 wQC2))
             (.add64 (v# 5) (v# 1)))
           (quickEndIR wQuickC (.succ (.succ (.succ .zero))) (slow.cold slowName (v# 11))))))))))
     (slow.cold slowName (v# 0))⟩

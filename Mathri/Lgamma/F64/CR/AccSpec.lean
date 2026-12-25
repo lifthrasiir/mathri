@@ -607,7 +607,8 @@ private theorem val_word_sgn (b : Bool) {k : ℕ} (hk : k < 0x7ff0000000000000) 
 -- The calls below take the body as a variable: `simp` must not unfold the accurate program.
 private theorem cr_call (B : Exp [.f64] LgOutTy) (pool : ℕ → Binary32) (x : Binary64)
     (sg n : BitVec 64) (h : B.evalP pool (.cons x .nil) = (sg, (n, ()))) :
-    (Exp.unpack (.call (ps := [.f64]) "lgamma_cell" .cold B (.tcons (v# 0) .tnil))
+    (Exp.unpack (names := ["sg", "n"])
+        (.call (ps := [.f64]) (params := ["x"]) "lgamma_cell" .cold B (.tcons (v# 0) .tnil))
         (.ofBits64 (.or (.shr (.iadd (v# 0) (.word 1#64)) 1) (.shl (v# 1) 63)))).evalP pool
         (.cons x .nil) =
       (ExecFloat.Binary.ofNatBits ((n + 1#64) >>> 1 ||| sg <<< 63).toNat : Binary64) := by
@@ -617,8 +618,9 @@ private theorem cr_call (B : Exp [.f64] LgOutTy) (pool : ℕ → Binary32) (x : 
 private theorem in_call (B : Exp [.f64] LgOutTy) (x : Binary64)
     (sg n : BitVec 64)
     (h : B.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) = (sg, (n, ()))) :
-    (Exp.unpack (.call (ps := [.f64]) "lgamma_cell" .cold B (.tcons (v# 0) .tnil))
-        (.let_ (.shl (v# 1) 63) cellInIR)).evalP (fun w => ExecFloat.Binary.ofNatBits w)
+    (Exp.unpack (names := ["sg", "n"])
+        (.call (ps := [.f64]) (params := ["x"]) "lgamma_cell" .cold B (.tcons (v# 0) .tnil))
+        (.let_ "sb" (.shl (v# 1) 63) cellInIR)).evalP (fun w => ExecFloat.Binary.ofNatBits w)
         (.cons x .nil) =
       (ExecFloat.Binary.ofNatBits (cellInW (sg <<< 63) n).1.toNat,
         ExecFloat.Binary.ofNatBits (cellInW (sg <<< 63) n).2.toNat, ()) := by

@@ -66,13 +66,17 @@ def quick10F (T : List (BitVec 64)) (slow : Binary64 → Binary64) : Binary64 �
 def quick10Fn (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String) : Fn1D :=
   ⟨name, quickShellIR wQuickLo wQuickHi10
     -- s: [s, x]
-    (.let_ (.fma64 (v# 0) (.f64 wQInv10) (.f64 wSH52))
+    (.note (.rem "Fast stage for 10^x: s = 1.5*2^52 + k, k = x*512/log10(2) rounded.") <|
+      .let_ "s" (.fma64 (v# 0) (.f64 wQInv10) (.f64 wSH52))
     -- k: [k, s, x]
-    (.let_ (.sub64 (v# 0) (.f64 wSH52))
+    (.let_ "k" (.sub64 (v# 0) (.f64 wSH52))
     -- r: [r, k, s, x]
-    (.let_ (.fma64 (.neg64 (v# 0)) (.f64 wQL2L10) (.fma64 (.neg64 (v# 0)) (.f64 wQL2H10) (v# 2)))
+    (.note (.rem "r = x - k*log10(2)/512 by two FMAs.") <|
+      .let_ "r" (.fma64 (.neg64 (v# 0)) (.f64 wQL2L10) (.fma64 (.neg64 (v# 0)) (.f64 wQL2H10) (v# 2)))
     -- v: [v, r, k, s, x]
-    (.let_ (.bits64 (v# 2))
+    (.note (.rem "2^(k/512) from a table by the bits of s, polynomial, rounding test,") <|
+      .note (.rem "and the slow path when the test fails.") <|
+      .let_ "v" (.bits64 (v# 2))
       (quickTabIR T (quickPolyIR quickW10 wQuickC10 (slow.cold slowName (v# 12))))))))
     (slow.cold slowName (v# 0))⟩
 

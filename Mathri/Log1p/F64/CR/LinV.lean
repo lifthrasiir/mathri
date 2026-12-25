@@ -23,22 +23,26 @@ set_option exponentiation.threshold 2000
 
 /-- `K` and `V` from the word of `E` and the 2 limbs of `M`. -/
 def gLpV (c : ℕ × ℕ × ℕ) (E : ℕ) (m : List ℕ) : Gen (ℕ × List ℕ) := do
-  let c1024 ← Gen.emit (.const (ow 1024))
-  let lt ← Gen.emit (.ltu E c1024)
-  let mE ← Gen.emit (.sel lt E c1024)
-  let K ← Gen.emit (.sub E mE)
-  let c377 ← Gen.emit (.const (ow 377))
-  let sm ← Gen.emit (.ltu K c377)
-  let c376 ← Gen.emit (.const (ow 376))
-  let e1 ← Gen.emit (.sub c376 K)
-  let c384 ← Gen.emit (.const (ow 384))
-  let eP ← Gen.emit (.sel sm e1 c384)
-  let P0 ← gPow2 c eP 12
-  let c699 ← Gen.emit (.const (ow 699))
-  let em ← Gen.emit (.sub mE c699)
-  let Pm ← gPow2 c em 11
-  let MP ← mulLimbs c.1 m Pm
-  let V ← gAdd c P0 (MP.take 12)
+  let c1024 ⇐ Gen.noted "K = max(E - 1024, 0), mE = min(E, 1024)."
+      (Gen.emit (.const (ow 1024)))
+  let lt ⇐ Gen.emit (.ltu E c1024)
+  let mE ⇐ Gen.emit (.sel lt E c1024)
+  let K ⇐ Gen.emit (.sub E mE)
+  let c377 ⇐ Gen.noted "P0 = 2^(376 - K), the 1 of 1 + x at this scale;"
+      <| Gen.noted "for K > 376 the shift 384 makes it 0 in 12 limbs."
+      (Gen.emit (.const (ow 377)))
+  let sm ⇐ Gen.emit (.ltu K c377)
+  let c376 ⇐ Gen.emit (.const (ow 376))
+  let e1 ⇐ Gen.emit (.sub c376 K)
+  let c384 ⇐ Gen.emit (.const (ow 384))
+  let eP ⇐ Gen.emit (.sel sm e1 c384)
+  let P0 ⇐ gPow2 c eP 12
+  let c699 ⇐ Gen.noted "V = P0 + M * 2^(mE - 699) = (1 + x) * 2^(376 - K), rounded down."
+      (Gen.emit (.const (ow 699)))
+  let em ⇐ Gen.emit (.sub mE c699)
+  let Pm ⇐ gPow2 c em 11
+  let MP ⇐ mulLimbs c.1 m Pm
+  let V ⇐ gAdd c P0 (MP.take 12)
   return (K, V.take 12)
 
 theorem gLpV_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {E : ℕ} {m : List ℕ} {w : ℕ}

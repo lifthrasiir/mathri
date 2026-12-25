@@ -69,7 +69,7 @@ theorem atan64IRk_evalG {K : (Γ : List Ty) → Exp (.f64 :: Γ) .f64} {k : Bina
     (hK : ∀ (Γ : List Ty) (a : Binary64) (ρ : Env Γ), (K Γ).evalP pool (.cons a ρ) = k a)
     (x : Binary64) : (atan64IRk K).evalP pool (.cons x .nil) = atanGF k x := by
   unfold atan64IRk atanGF
-  rw [a64let_eval, a64let_eval]
+  rw [a64note_eval, a64let_eval, a64let_eval]
   by_cases h1 : (absW x).toNat < 0x7ff0000000000001
   · iteT h1; rw [ite_eq_left h1]
     by_cases h2 : (absW x).toNat < 0x4350000000000000
@@ -86,7 +86,7 @@ theorem asin64IRk_evalG {K : (Γ : List Ty) → Exp (.f64 :: Γ) .f64} {k : Bina
     (hK : ∀ (Γ : List Ty) (a : Binary64) (ρ : Env Γ), (K Γ).evalP pool (.cons a ρ) = k a)
     (x : Binary64) : (asin64IRk K).evalP pool (.cons x .nil) = asinGF k x := by
   unfold asin64IRk asinGF
-  rw [a64let_eval, a64let_eval]
+  rw [a64note_eval, a64let_eval, a64let_eval]
   by_cases h1 : (absW x).toNat < wOne64
   · iteT h1; rw [ite_eq_left h1]
     by_cases h3 : (absW x).toNat < 0x3e50000000000000
@@ -105,7 +105,7 @@ theorem acos64IRk_evalG {K : (Γ : List Ty) → Exp (.f64 :: .u64 :: Γ) .f64}
       (K Γ).evalP pool (.cons a (.cons ux ρ)) = k a ux)
     (x : Binary64) : (acos64IRk K).evalP pool (.cons x .nil) = acosGF k x := by
   unfold acos64IRk acosGF
-  rw [a64let_eval, a64let_eval]
+  rw [a64note_eval, a64let_eval, a64let_eval]
   by_cases h1 : (absW x).toNat < wOne64
   · iteT h1; rw [ite_eq_left h1]
     by_cases h3 : (absW x).toNat < 0x3c80000000000000

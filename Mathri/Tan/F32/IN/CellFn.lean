@@ -50,19 +50,25 @@ def tcpInVIR (H : ExHash) (E : List (Nat × Nat)) (k : Exp [.u32, .u32, .f32] .f
   match E with
   | [] => k
   | _ :: _ =>
-    .ite (.eq (.table (cpKeys H E) (cpSlotIR H)) (v# 0))
-      (.let_ (.ofBits64 (.table (cpVals H E) (cpSlotIR H)))
-        (.let_ (.neg64 (v# 0))
+    .note (.rem "Exceptions, by a perfect hash on ax: the listed value z replaces the kernel's,") <|
+    .note (.rem "with the sign of x.") <|
+    .ite (.eq (.table "" (cpKeys H E) (cpSlotIR H)) (v# 0))
+      (.let_ "z" (.ofBits64 (.table "" (cpVals H E) (cpSlotIR H)))
+        (.let_ "nz" (.neg64 (v# 0))
           (.ite (.eq (.shr (v# 3) 31) (.word 1#32)) (v# 0) (v# 1)))) k
 
 /-- The MathriIR of the interval program. -/
 def tcpInIR (W : TcpWords) (E : List (Nat × Nat)) (H : ExHash) : Exp [.f32] (.tup [.f32, .f32]) :=
-  .let_ (.bits (v# 0))
+  .note (.rem "tanf interval: the two binary32 ends of an enclosure of tan(x) in the current") <|
+  .note (.rem "rounding mode.") <|
+  .let_ "ux" (.bits (v# 0))
   (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
     (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 wcpTiny)))
-      (.let_ (.and (v# 0) (.word 0x7fffffff#32)) tinyAboveIR)
-      (.let_ (.and (v# 0) (.word 0x7fffffff#32))
-        (.let_ (tcpInVIR H E (tcpKerIR W)) F32.tail2IR)))
+      (.note (.rem "Below 2^-12: x and its neighbour away from zero, [x, x] at x = 0.") <|
+       .let_ "ax" (.and (v# 0) (.word 0x7fffffff#32)) tinyAboveIR)
+      (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
+        (.note (.rem "\ny ~ tan(x) in binary64, then the binary32 ends around it.") <|
+         .let_ "y" (tcpInVIR H E (tcpKerIR W)) F32.tail2IR)))
     (endsWIR 0x7fc00000#32 0x7fc00000#32))
 
 /-- The interval program. -/

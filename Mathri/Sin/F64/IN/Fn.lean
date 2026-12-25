@@ -55,20 +55,28 @@ theorem d1FastIR_eval {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: �
 context holds, on top, the word of `x`. -/
 def s64InIRG (fast : Exp [.u64, .u64, .f64] .f64)
     (acc : Exp [.u64, .f64, .u64, .u64, .f64] .f64) : Exp [.f64] (.tup [.f64, .f64]) :=
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word (0x7fffffffffffffff#64)))
+  .note (.rem "sin_in: the two neighboring doubles around sin x, the lower one first.") <|
+    .let_ "ux" (.bits64 (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word (0x7fffffffffffffff#64)))
     -- [ax, ux, x]
     (.ite (.ult (v# 0) (.word (0x7ff0000000000000#64)))
       (.ite (.ult (v# 0) (.word (0x3e50000000000000#64)))
-        (.let_ (v# 2) (.let_ (.bits64 (.neg64 (v# 3))) endsSIR))
-        (.let_ fast
+        (.note (.rem "|x| < 2^-26: sin x is between x and the next double toward zero (zeros: \
+            both ends are x).")
+          (.let_ "" (v# 2) (.let_ "e" (.bits64 (.neg64 (v# 3))) endsSIR)))
+        (.note (.rem "\nFast path: sin x rounded toward zero, or NaN when its test fails.") <|
+          .let_ "y0" fast
           -- [y, ax, ux, x]
-          (.let_ (.ite (.ult (.and (.bits64 (v# 0)) (.word (0x7fffffffffffffff#64)))
+          (.note (.rem "A failed test takes the accurate path, in integer arithmetic.") <|
+            .let_ "y" (.ite (.ult (.and (.bits64 (v# 0)) (.word (0x7fffffffffffffff#64)))
               (.word (0x7ff0000000000000#64)))
             (v# 0)
-            (.let_ (v# 2) acc))
-          (.let_ (.bits64 (v# 0)) endsSIR))))
-      (.flag .invalid (v# 2)
+            (.let_ "" (v# 2) acc))
+          (.note (.rem "sin x lies strictly beyond y, away from zero: the ends are y and the next \
+              double out.") <|
+            .let_ "e" (.bits64 (v# 0)) endsSIR))))
+      (.note (.rem "\nInfinity or NaN: both ends are NaN.") <|
+       .flag .invalid (v# 2)
         (.tcons (.ofBits64 (.word (0x7ff8000000000000#64)))
           (.tcons (.ofBits64 (.word (0x7ff8000000000000#64))) .tnil)))))
 

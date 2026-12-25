@@ -65,39 +65,49 @@ private theorem LV_one {vs : List (BitVec 64)} {i v : ℕ} (h : Has vs i (ow v))
 
 /-- The accurate path for `2^-54 ≤ |x| < 2^-26`, from the word `xb` of `x`. -/
 def gLpSZ (xb : ℕ) : Gen ℕ := do
-  let c ← gCst
-  let dc ← gDec c xb
-  let c969 ← Gen.emit (.const (ow 969))
-  let s ← Gen.emit (.sub dc.2.1 c969)
-  let p ← gPow2 c s 1
-  let u ← mulLimbs c.1 dc.2.2.2.1 p
-  let u2f ← mulLimbs c.1 u u
+  let c ⇐ Gen.noted "Accurate path of log1p_in for 2^-54 <= |x| < 2^-26: the"
+      <| Gen.noted "series x - x^2/2 + ... + x^7/7 in fixed point (32-bit"
+      <| Gen.noted "limbs), strictly truncated. Decode x = M * 2^(E - 1075)."
+      (gCst)
+  let dc ⇐ gDec c xb
+  let c969 ⇐ Gen.noted "\nu = |x| * 2^106 = M * 2^(E - 969), an integer in 3 limbs."
+      (Gen.emit (.const (ow 969)))
+  let s ⇐ Gen.emit (.sub dc.2.1 c969)
+  let p ⇐ gPow2 c s 1
+  let u ⇐ mulLimbs c.1 dc.2.2.2.1 p
+  let u2f ⇐ Gen.noted "\nPowers u^2 ... u^7."
+      (mulLimbs c.1 u u)
   let u2 := u2f.take 5
-  let u3 ← mulLimbs c.1 u2 u
-  let u4 ← mulLimbs c.1 u2 u2
-  let u5 ← mulLimbs c.1 u4 u
-  let u6f ← mulLimbs c.1 u3 u3
+  let u3 ⇐ mulLimbs c.1 u2 u
+  let u4 ⇐ mulLimbs c.1 u2 u2
+  let u5 ⇐ mulLimbs c.1 u4 u
+  let u6f ⇐ mulLimbs c.1 u3 u3
   let u6 := u6f.take 15
-  let u7 ← mulLimbs c.1 u6 u
-  let K1 ← constLimbs (2 ^ 118) 4
-  let A1 ← mulLimbs c.1 u K1
-  let K2 ← constLimbs (2 ^ 11) 2
-  let A2 ← mulLimbs c.1 u2 K2
-  let A3 ← gLpST c u3 3 6 30
-  let A4 ← gLpST c u4 4 10 8
-  let A5 ← gLpST c u5 5 13 18
-  let A6 ← gLpST c u6 6 16 28
-  let A7 ← gLpST c u7 7 20 6
-  let S13 ← gAdd c A1 A3
-  let S57 ← gAdd c A5 A7
-  let P ← gAdd c (S13.take 7) (S57.take 7)
-  let S24 ← gAdd c A2 A4
-  let Q ← gAdd c (S24.take 7) A6
-  let PQ ← gAdd c P Q
-  let d ← Gen.emit (.sub c.2.1 dc.2.2.2.2)
-  let d2 ← Gen.emit (.add d d)
-  let Q2 ← mulLimbs c.1 Q [d2]
-  let N ← gSubSat c (PQ.take 8) (Q2.take 8)
+  let u7 ⇐ mulLimbs c.1 u6 u
+  let K1 ⇐ Gen.noted "\nTerms A_k = |x|^k / k * 2^224, k = 1..7: A1 = u * 2^118, A2 = u^2 *"
+      <| Gen.noted "2^11, and for k >= 3 floor(u^k * floor(2^128 / k) / 2^(106*k - 96))."
+      (constLimbs (2 ^ 118) 4)
+  let A1 ⇐ mulLimbs c.1 u K1
+  let K2 ⇐ constLimbs (2 ^ 11) 2
+  let A2 ⇐ mulLimbs c.1 u2 K2
+  let A3 ⇐ gLpST c u3 3 6 30
+  let A4 ⇐ gLpST c u4 4 10 8
+  let A5 ⇐ gLpST c u5 5 13 18
+  let A6 ⇐ gLpST c u6 6 16 28
+  let A7 ⇐ gLpST c u7 7 20 6
+  let S13 ⇐ Gen.noted "\nOdd terms P = A1 + A3 + A5 + A7, even terms Q = A2 + A4 + A6."
+      (gAdd c A1 A3)
+  let S57 ⇐ gAdd c A5 A7
+  let P ⇐ gAdd c (S13.take 7) (S57.take 7)
+  let S24 ⇐ gAdd c A2 A4
+  let Q ⇐ gAdd c (S24.take 7) A6
+  let PQ ⇐ gAdd c P Q
+  let d ⇐ Gen.noted "\nN = |log1p(x)| * 2^224 is P + Q for x < 0 and P - Q for x > 0: N = (P + Q)"
+      <| Gen.noted "- d2 * Q with d2 = 2 for x > 0, else 0. Then truncate, with the sign of x."
+      (Gen.emit (.sub c.2.1 dc.2.2.2.2))
+  let d2 ⇐ Gen.emit (.add d d)
+  let Q2 ⇐ mulLimbs c.1 Q [d2]
+  let N ⇐ gSubSat c (PQ.take 8) (Q2.take 8)
   gOutZ N dc.2.2.2.2
 
 private theorem lt_add2 {a b n : ℕ} (ha : a < 2 ^ n) (hb : b < 2 ^ n) : a + b < 2 ^ (n + 1) := by
@@ -270,7 +280,8 @@ def LpSInAccSpec (acc : BitVec 64 → Binary64) : Prop :=
 set_option compiler.extract_closed false in
 /-- The accurate path for `2^-54 ≤ |x| < 2^-26` as the cold C function `log1p_accurate_small_in`. -/
 def lpSInCall (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
-  .call (ps := [.u64]) "log1p_accurate_small_in" .cold (Mathri.Asinh.zIR gLpSZ [.u64])
+  .call (ps := [.u64]) (params := ["ux"]) "log1p_accurate_small_in" .cold
+    (Mathri.Asinh.zIR gLpSZ [.u64])
     (.tcons (.var .zero) .tnil)
 
 /-- What `lpSInCall` computes, as a function of the word. -/

@@ -24,7 +24,7 @@ def D1KerIR (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) (
 /-- A kernel program as a call of the C function `name` on `i, rh, rl`: the same kernel, printed
 once however many reductions run it. -/
 def kerCall (name : String) (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 := fun {_} =>
-  .call (ps := [.u32, .f64, .f64]) name .hot (kerIR (Γ := []))
+  .call (ps := [.u32, .f64, .f64]) (params := ["i", "rh", "rl"]) name .hot (kerIR (Γ := []))
     (.tcons (v# 2) (.tcons (v# 1) (.tcons (v# 0) .tnil)))
 
 theorem kerCall_eval {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64} {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (name : String) (h : D1KerIR kerIR ker) :
@@ -35,18 +35,21 @@ theorem kerCall_eval {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ
 
 /-- The faithful kernel (`p = 0`). In the context `[rl, rh, i, …]`. -/
 def d1KerIR (ws : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
-  .let_ (.shl (v# 2) 2)
-  (.let_ (.ofBits64 (.table ws (v# 0)))
-  (.let_ (.ofBits64 (.table ws (.iadd (v# 1) (.word (1#32)))))
-  (.let_ (.ofBits64 (.table ws (.iadd (v# 2) (.word (2#32)))))
-  (.let_ (.ofBits64 (.table ws (.iadd (v# 3) (.word (3#32)))))
-  (.let_ (.mul64 (v# 6) (v# 6))
-  (.let_ (.mul64 (.mul64 (v# 7) (v# 0)) (.fma64 (v# 0) (.fma64 (v# 0) (.f64 wS3) (.f64 wS2)) (.f64 wS1)))
-  (.let_ (.mul64 (v# 1) (.fma64 (v# 1) (.fma64 (v# 1) (.f64 wC3) (.f64 wC2)) (.f64 wNH)))
-  (.let_ (.mul64 (v# 4) (v# 9))
-  (.let_ (.fma64 (v# 5) (v# 10) (.neg64 (v# 0)))
-  (.let_ (.add64 (v# 8) (v# 1))
-  (.let_ (.add64 (.sub64 (v# 9) (v# 0)) (v# 2))
+  .note (.rem "S = sin(i*pi/128) and C = cos(i*pi/128), each as two words (sh + sl, ch + cl), from the table entry i mod 256 of four words.") <|
+  .let_ "idx" (.shl (v# 2) 2)
+  (.let_ "sh" (.ofBits64 (.table "" ws (v# 0)))
+  (.let_ "sl" (.ofBits64 (.table "" ws (.iadd (v# 1) (.word (1#32)))))
+  (.let_ "ch" (.ofBits64 (.table "" ws (.iadd (v# 2) (.word (2#32)))))
+  (.let_ "cl" (.ofBits64 (.table "" ws (.iadd (v# 3) (.word (3#32)))))
+  (.note (.rem "\nPolynomials: ps = sin(rh) - rh and pc = cos(rh) - 1.") <|
+  .let_ "z" (.mul64 (v# 6) (v# 6))
+  (.let_ "ps" (.mul64 (.mul64 (v# 7) (v# 0)) (.fma64 (v# 0) (.fma64 (v# 0) (.f64 wS3) (.f64 wS2)) (.f64 wS1)))
+  (.let_ "pc" (.mul64 (v# 1) (.fma64 (v# 1) (.fma64 (v# 1) (.f64 wC3) (.f64 wC2)) (.f64 wNH)))
+  (.note (.rem "\nsin = S*cos(rh + rl) + C*sin(rh + rl). The leading terms without error: p + pe = ch*rh and s0 + se = sh + p, both exactly.") <|
+  .let_ "p" (.mul64 (v# 4) (v# 9))
+  (.let_ "pe" (.fma64 (v# 5) (v# 10) (.neg64 (v# 0)))
+  (.let_ "s0" (.add64 (v# 8) (v# 1))
+  (.let_ "se" (.add64 (.sub64 (v# 9) (v# 0)) (v# 2))
     (.add64 (v# 1) (.fma64 (v# 8) (.add64 (v# 12) (v# 5)) (.fma64 (v# 10) (v# 4) (.add64 (.add64 (v# 9) (v# 0)) (.fma64 (v# 7) (v# 13) (v# 2)))))))))))))))))
 
 theorem d1KerIR_eval (ws : List (BitVec 64)) : D1KerIR (d1KerIR ws) (d1Ker ws) := by
@@ -55,15 +58,18 @@ theorem d1KerIR_eval (ws : List (BitVec 64)) : D1KerIR (d1KerIR ws) (d1Ker ws) :
 
 /-- The kernel within 4 ulps (`p = 2`). In the context `[rl, rh, i, …]`. -/
 def d2KerIR (ws : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
-  .let_ (.shl (v# 2) 2)
-  (.let_ (.ofBits64 (.table ws (v# 0)))
-  (.let_ (.ofBits64 (.table ws (.iadd (v# 1) (.word (1#32)))))
-  (.let_ (.ofBits64 (.table ws (.iadd (v# 2) (.word (2#32)))))
-  (.let_ (.ofBits64 (.table ws (.iadd (v# 3) (.word (3#32)))))
-  (.let_ (.mul64 (v# 6) (v# 6))
-  (.let_ (.mul64 (.mul64 (v# 7) (v# 0)) (.fma64 (v# 0) (.fma64 (v# 0) (.f64 wS3) (.f64 wS2)) (.f64 wS1)))
-  (.let_ (.mul64 (v# 1) (.fma64 (v# 1) (.fma64 (v# 1) (.f64 wC3) (.f64 wC2)) (.f64 wNH)))
-    (.add64 (v# 6) (.fma64 (v# 4) (v# 9) (.fma64 (v# 4) (.add64 (v# 8) (v# 1)) (.fma64 (v# 3) (v# 9) (.fma64 (v# 6) (v# 0) (v# 5)))))))))))))
+  .note (.rem "S = sin(i*pi/128) and C = cos(i*pi/128), each as two words (sh + sl, ch + cl), from the table entry i mod 256 of four words.") <|
+  .let_ "idx" (.shl (v# 2) 2)
+  (.let_ "sh" (.ofBits64 (.table "" ws (v# 0)))
+  (.let_ "sl" (.ofBits64 (.table "" ws (.iadd (v# 1) (.word (1#32)))))
+  (.let_ "ch" (.ofBits64 (.table "" ws (.iadd (v# 2) (.word (2#32)))))
+  (.let_ "cl" (.ofBits64 (.table "" ws (.iadd (v# 3) (.word (3#32)))))
+  (.note (.rem "\nPolynomials: ps = sin(rh) - rh and pc = cos(rh) - 1.") <|
+  .let_ "z" (.mul64 (v# 6) (v# 6))
+  (.let_ "ps" (.mul64 (.mul64 (v# 7) (v# 0)) (.fma64 (v# 0) (.fma64 (v# 0) (.f64 wS3) (.f64 wS2)) (.f64 wS1)))
+  (.let_ "pc" (.mul64 (v# 1) (.fma64 (v# 1) (.fma64 (v# 1) (.f64 wC3) (.f64 wC2)) (.f64 wNH)))
+    (.note (.rem "\nsin = sh + ch*rh + the corrections, within 4 ulps: ch*(rl + ps), cl*rh, sh*pc and sl.") <|
+      (.add64 (v# 6) (.fma64 (v# 4) (v# 9) (.fma64 (v# 4) (.add64 (v# 8) (v# 1)) (.fma64 (v# 3) (v# 9) (.fma64 (v# 6) (v# 0) (v# 5))))))))))))))
 
 theorem d2KerIR_eval (ws : List (BitVec 64)) : D1KerIR (d2KerIR ws) (d2Ker ws) := by
   intro Γ i rh rl ρ
@@ -71,13 +77,16 @@ theorem d2KerIR_eval (ws : List (BitVec 64)) : D1KerIR (d2KerIR ws) (d2Ker ws) :
 
 /-- The kernel within `2^9` ulps (`p = 9`). In the context `[rl, rh, i, …]`. -/
 def d3KerIR (ws : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
-  .let_ (.shl (v# 2) 2)
-  (.let_ (.ofBits64 (.table ws (v# 0)))
-  (.let_ (.ofBits64 (.table ws (.iadd (v# 1) (.word (2#32)))))
-  (.let_ (.mul64 (v# 4) (v# 4))
-  (.let_ (.mul64 (.mul64 (v# 5) (v# 0)) (.fma64 (v# 0) (.f64 wS2) (.f64 wS1)))
-  (.let_ (.mul64 (v# 1) (.fma64 (v# 1) (.f64 wC2) (.f64 wNH)))
-    (.add64 (v# 4) (.fma64 (v# 3) (v# 7) (.fma64 (v# 4) (v# 0) (.mul64 (v# 3) (.add64 (v# 6) (v# 1)))))))))))
+  .note (.rem "S = sin(i*pi/128) and C = cos(i*pi/128), their high words, from the table entry i mod 256 of four words.") <|
+  .let_ "idx" (.shl (v# 2) 2)
+  (.let_ "sh" (.ofBits64 (.table "" ws (v# 0)))
+  (.let_ "ch" (.ofBits64 (.table "" ws (.iadd (v# 1) (.word (2#32)))))
+  (.note (.rem "\nPolynomials: ps = sin(rh) - rh and pc = cos(rh) - 1.") <|
+  .let_ "z" (.mul64 (v# 4) (v# 4))
+  (.let_ "ps" (.mul64 (.mul64 (v# 5) (v# 0)) (.fma64 (v# 0) (.f64 wS2) (.f64 wS1)))
+  (.let_ "pc" (.mul64 (v# 1) (.fma64 (v# 1) (.f64 wC2) (.f64 wNH)))
+    (.note (.rem "\nsin = sh + ch*rh + sh*pc + ch*(rl + ps), within 2^9 ulps.") <|
+      (.add64 (v# 4) (.fma64 (v# 3) (v# 7) (.fma64 (v# 4) (v# 0) (.mul64 (v# 3) (.add64 (v# 6) (v# 1))))))))))))
 
 theorem d3KerIR_eval (ws : List (BitVec 64)) : D1KerIR (d3KerIR ws) (d3Ker ws) := by
   intro Γ i rh rl ρ
@@ -85,12 +94,15 @@ theorem d3KerIR_eval (ws : List (BitVec 64)) : D1KerIR (d3KerIR ws) (d3Ker ws) :
 
 /-- The kernel within `2^26` ulps (`p = 26`), for the short reduction. In the context `[rl, rh, i, …]`. -/
 def d5KerIR (ws : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
-  .let_ (.shl (v# 2) 2)
-  (.let_ (.ofBits64 (.table ws (v# 0)))
-  (.let_ (.ofBits64 (.table ws (.iadd (v# 1) (.word (2#32)))))
-  (.let_ (.add64 (v# 4) (v# 3))
-  (.let_ (.mul64 (v# 0) (v# 0))
-    (.fma64 (v# 3) (.fma64 (v# 0) (.f64 wNH) (.f64 wONE)) (.mul64 (v# 2) (.fma64 (.mul64 (v# 1) (v# 0)) (.f64 wS1) (v# 1))))))))
+  .note (.rem "S = sin(i*pi/128) and C = cos(i*pi/128), their high words, from the table entry i mod 256 of four words.") <|
+  .let_ "idx" (.shl (v# 2) 2)
+  (.let_ "sh" (.ofBits64 (.table "" ws (v# 0)))
+  (.let_ "ch" (.ofBits64 (.table "" ws (.iadd (v# 1) (.word (2#32)))))
+  (.note (.rem "\nThe reduced argument in one word.") <|
+  .let_ "q" (.add64 (v# 4) (v# 3))
+  (.let_ "z" (.mul64 (v# 0) (v# 0))
+    (.note (.rem "sin = sh*(1 - q^2/2) + ch*(q - q^3/6), within 2^26 ulps.") <|
+      (.fma64 (v# 3) (.fma64 (v# 0) (.f64 wNH) (.f64 wONE)) (.mul64 (v# 2) (.fma64 (.mul64 (v# 1) (v# 0)) (.f64 wS1) (v# 1)))))))))
 
 theorem d5KerIR_eval (ws : List (BitVec 64)) : D1KerIR (d5KerIR ws) (d5Ker ws) := by
   intro Γ i rh rl ρ
@@ -98,15 +110,18 @@ theorem d5KerIR_eval (ws : List (BitVec 64)) : D1KerIR (d5KerIR ws) (d5Ker ws) :
 
 /-- The kernel within `2^29` ulps (`p = 29`), the corrections in binary32. In the context `[rl, rh, i, …]`. -/
 def d4KerIR (ws : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
-  .let_ (.shl (v# 2) 2)
-  (.let_ (.ofBits64 (.table ws (v# 0)))
-  (.let_ (.ofBits64 (.table ws (.iadd (v# 1) (.word (2#32)))))
-  (.let_ (.rnd (v# 4))
-  (.let_ (.mul (v# 0) (v# 0))
-  (.let_ (.mul (.mul (v# 1) (v# 0)) (.f32 wS1f))
-  (.let_ (.mul (v# 1) (.f32 wMHf))
-  (.let_ (.fma (.rnd (v# 5)) (v# 0) (.mul (.rnd (v# 4)) (v# 1)))
-    (.add64 (v# 6) (.fma64 (v# 5) (v# 9) (.fma64 (v# 5) (v# 8) (.ext (v# 0))))))))))))
+  .note (.rem "S = sin(i*pi/128) and C = cos(i*pi/128), their high words, from the table entry i mod 256 of four words.") <|
+  .let_ "idx" (.shl (v# 2) 2)
+  (.let_ "sh" (.ofBits64 (.table "" ws (v# 0)))
+  (.let_ "ch" (.ofBits64 (.table "" ws (.iadd (v# 1) (.word (2#32)))))
+  (.note (.rem "\nThe small corrections c = sh*(cos(rh) - 1) + ch*(sin(rh) - rh) in binary32, with one term of each polynomial.") <|
+  .let_ "rf" (.rnd (v# 4))
+  (.let_ "z" (.mul (v# 0) (v# 0))
+  (.let_ "ps" (.mul (.mul (v# 1) (v# 0)) (.f32 wS1f))
+  (.let_ "pc" (.mul (v# 1) (.f32 wMHf))
+  (.let_ "c" (.fma (.rnd (v# 5)) (v# 0) (.mul (.rnd (v# 4)) (v# 1)))
+    (.note (.rem "sin = sh + ch*rh + ch*rl + c, within 2^29 ulps.") <|
+      (.add64 (v# 6) (.fma64 (v# 5) (v# 9) (.fma64 (v# 5) (v# 8) (.ext (v# 0)))))))))))))
 
 theorem d4KerIR_eval (ws : List (BitVec 64)) : D1KerIR (d4KerIR ws) (d4Ker ws) := by
   intro Γ i rh rl ρ
@@ -121,14 +136,17 @@ def D1CWIR (cwIR : Exp [.u64, .u64, .f64] .f64) (cw : Binary64 → Binary64 × B
 
 /-- Cody–Waite (`d1CWF`), then the kernel, in the context `[ax, ux, x]`. -/
 def d1CWIR (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) : Exp [.u64, .u64, .f64] .f64 :=
-  .let_ (.fma64 (v# 2) (.f64 wMK) (.f64 wC))
-  (.let_ (.sub64 (v# 0) (.f64 wC))
-  (.let_ (.fma64 (v# 0) (.f64 wNP1) (v# 4))
-  (.let_ (.mul64 (v# 1) (.f64 wP2))
-  (.let_ (.fma64 (v# 2) (.f64 wP2) (.neg64 (v# 0)))
-  (.let_ (.trunc (.bits64 (v# 4)))
-  (.let_ (.sub64 (v# 3) (v# 2))
-  (.let_ (.sub64 (.sub64 (.sub64 (v# 4) (v# 0)) (v# 3)) (.fma64 (v# 5) (.f64 wP3) (v# 2)))
+  .note (.rem "\nCody-Waite reduction: r = x - k*pi/128 = rh + rl, k the integer nearest to x*128/pi. Adding the shift 1.5*2^52 leaves k in the low bits of kf0.") <|
+  .let_ "kf0" (.fma64 (v# 2) (.f64 wMK) (.f64 wC))
+  (.let_ "kf" (.sub64 (v# 0) (.f64 wC))
+  (.let_ "r1" (.fma64 (v# 0) (.f64 wNP1) (v# 4))
+  (.note (.rem "pi/128 = P1 + P2 + P3: r1 = x - k*P1, then subtract k*P2 = w + we (exact) and k*P3.") <|
+  .let_ "w" (.mul64 (v# 1) (.f64 wP2))
+  (.let_ "we" (.fma64 (v# 2) (.f64 wP2) (.neg64 (v# 0)))
+  (.let_ "i" (.trunc (.bits64 (v# 4)))
+  (.let_ "rh" (.sub64 (v# 3) (v# 2))
+  (.note (.rem "rl: the rounding error of rh = r1 - w, minus the lower parts of k*pi/128.") <|
+  .let_ "rl" (.sub64 (.sub64 (.sub64 (v# 4) (v# 0)) (v# 3)) (.fma64 (v# 5) (.f64 wP3) (v# 2)))
     (kerIR))))))))
 
 theorem d1CWIR_eval {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64} {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hk : D1KerIR kerIR ker) :
@@ -140,14 +158,17 @@ theorem d1CWIR_eval {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ)
 
 /-- The short Cody–Waite (`d1CWF5`), then the kernel, in the context `[ax, ux, x]`. -/
 def d1CW5IR (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) : Exp [.u64, .u64, .f64] .f64 :=
-  .let_ (.fma64 (v# 2) (.f64 wMK) (.f64 wC))
-  (.let_ (.sub64 (v# 0) (.f64 wC))
-  (.let_ (.fma64 (v# 0) (.f64 wNP1) (v# 4))
-  (.let_ (.mul64 (v# 1) (.f64 wP2))
-  (.let_ (.fma64 (v# 2) (.f64 wP2) (.neg64 (v# 0)))
-  (.let_ (.trunc (.bits64 (v# 4)))
-  (.let_ (.sub64 (v# 3) (v# 2))
-  (.let_ (.neg64 (.fma64 (v# 5) (.f64 wP3) (v# 2)))
+  .note (.rem "\nCody-Waite reduction: r = x - k*pi/128 = rh + rl, k the integer nearest to x*128/pi. Adding the shift 1.5*2^52 leaves k in the low bits of kf0.") <|
+  .let_ "kf0" (.fma64 (v# 2) (.f64 wMK) (.f64 wC))
+  (.let_ "kf" (.sub64 (v# 0) (.f64 wC))
+  (.let_ "r1" (.fma64 (v# 0) (.f64 wNP1) (v# 4))
+  (.note (.rem "pi/128 = P1 + P2 + P3: r1 = x - k*P1, then subtract k*P2 = w + we (exact) and k*P3.") <|
+  .let_ "w" (.mul64 (v# 1) (.f64 wP2))
+  (.let_ "we" (.fma64 (v# 2) (.f64 wP2) (.neg64 (v# 0)))
+  (.let_ "i" (.trunc (.bits64 (v# 4)))
+  (.let_ "rh" (.sub64 (v# 3) (v# 2))
+  (.note (.rem "Short form, without the rounding error of rh: rh + rl is within 2^-52*|r| of r, enough for the coarse programs.") <|
+  .let_ "rl" (.neg64 (.fma64 (v# 5) (.f64 wP3) (v# 2)))
     (kerIR))))))))
 
 theorem d1CW5IR_eval {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64} {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hk : D1KerIR kerIR ker) :
@@ -160,58 +181,69 @@ theorem d1CW5IR_eval {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ
 /-- Payne–Hanek, then the kernel and the sign, in the context `[ax, ux, x]` with
 `ax = ux & 0x7fff…`, `ux = bits(x)`. -/
 def d1PHIR (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) : Exp [.u64, .u64, .f64] .f64 :=
-  .let_ (.isub (.word (0x7fe#64)) (.shr (v# 0) 52))
-  (.let_ (.trunc (.shr (v# 0) 5))
-  (.let_ (.and (v# 1) (.word (0x1f#64)))
-  (.let_ (.table d1PB (v# 1))
-  (.let_ (.table d1PB (.iadd (v# 2) (.word (1#32))))
-  (.let_ (.table d1PB (.iadd (v# 3) (.word (2#32))))
-  (.let_ (.table d1PB (.iadd (v# 4) (.word (3#32))))
-  (.let_ (.table d1PB (.iadd (v# 5) (.word (4#32))))
-  (.let_ (.table d1PB (.iadd (v# 6) (.word (5#32))))
-  (.let_ (.table d1PB (.iadd (v# 7) (.word (6#32))))
-  (.let_ (.and (.shrv (.or (.shl (v# 5) 32) (v# 6)) (v# 7)) (.word (0xffffffff#64)))
-  (.let_ (.and (.shrv (.or (.shl (v# 5) 32) (v# 6)) (v# 8)) (.word (0xffffffff#64)))
-  (.let_ (.and (.shrv (.or (.shl (v# 5) 32) (v# 6)) (v# 9)) (.word (0xffffffff#64)))
-  (.let_ (.and (.shrv (.or (.shl (v# 5) 32) (v# 6)) (v# 10)) (.word (0xffffffff#64)))
-  (.let_ (.and (.shrv (.or (.shl (v# 5) 32) (v# 6)) (v# 11)) (.word (0xffffffff#64)))
-  (.let_ (.and (.shrv (.or (.shl (v# 5) 32) (v# 6)) (v# 12)) (.word (0xffffffff#64)))
-  (.let_ (.iadd (.and (v# 16) (.word (0xfffffffffffff#64))) (.word (0x10000000000000#64)))
-  (.let_ (.shr (v# 0) 32)
-  (.let_ (.and (v# 1) (.word (0xffffffff#64)))
-  (.let_ (.imul (v# 0) (v# 8))
-  (.let_ (.iadd (.imul (v# 1) (v# 8)) (.shr (v# 0) 32))
-  (.let_ (.iadd (.imul (v# 2) (v# 8)) (.shr (v# 0) 32))
-  (.let_ (.iadd (.imul (v# 3) (v# 8)) (.shr (v# 0) 32))
-  (.let_ (.iadd (.imul (v# 4) (v# 8)) (.shr (v# 0) 32))
-  (.let_ (.iadd (.imul (v# 5) (v# 8)) (.shr (v# 0) 32))
-  (.let_ (.imul (v# 7) (v# 14))
-  (.let_ (.iadd (.imul (v# 8) (v# 14)) (.shr (v# 0) 32))
-  (.let_ (.iadd (.imul (v# 9) (v# 14)) (.shr (v# 0) 32))
-  (.let_ (.iadd (.imul (v# 10) (v# 14)) (.shr (v# 0) 32))
-  (.let_ (.iadd (.imul (v# 11) (v# 14)) (.shr (v# 0) 32))
-  (.let_ (.iadd (.and (v# 9) (.word (0xffffffff#64))) (.and (v# 4) (.word (0xffffffff#64))))
-  (.let_ (.iadd (.iadd (.and (v# 9) (.word (0xffffffff#64))) (.and (v# 4) (.word (0xffffffff#64)))) (.shr (v# 0) 32))
-  (.let_ (.iadd (.iadd (.and (v# 9) (.word (0xffffffff#64))) (.and (v# 4) (.word (0xffffffff#64)))) (.shr (v# 0) 32))
-  (.let_ (.iadd (.iadd (.and (v# 9) (.word (0xffffffff#64))) (.and (v# 4) (.word (0xffffffff#64)))) (.shr (v# 0) 32))
-  (.let_ (.iadd (.iadd (.and (v# 9) (.word (0xffffffff#64))) (.and (v# 4) (.word (0xffffffff#64)))) (.shr (v# 0) 32))
-  (.let_ (.iadd (.and (v# 15) (.word (0xffffffff#64))) (.shl (.and (v# 4) (.word (0xffffffff#64))) 32))
-  (.let_ (.iadd (.and (v# 4) (.word (0xffffffff#64))) (.shl (.and (v# 3) (.word (0xffffffff#64))) 32))
-  (.let_ (.iadd (.and (v# 3) (.word (0xffffffff#64))) (.shl (v# 2) 32))
-  (.let_ (.iadd (v# 0) (.word (0x80000000000000#64)))
-  (.let_ (.shr (.shl (v# 0) 8) 11)
-  (.let_ (.iadd (.shl (.and (v# 1) (.word (0x7#64))) 49) (.shr (v# 3) 15))
-  (.let_ (.iadd (.shl (.and (v# 4) (.word (0x7fff#64))) 37) (.shr (v# 5) 27))
-  (.let_ (.fma64 (.cvt64 (v# 2)) (.f64 wT53) (.f64 wNH))
-  (.let_ (.mul64 (.cvt64 (v# 2)) (.f64 wT105))
-  (.let_ (.mul64 (.cvt64 (v# 2)) (.f64 wT157))
-  (.let_ (.add64 (v# 2) (v# 1))
-  (.let_ (.add64 (.add64 (.sub64 (v# 3) (v# 0)) (v# 2)) (v# 1))
-  (.let_ (.trunc (.shr (v# 8) 56))
-  (.let_ (.mul64 (v# 2) (.f64 wPCH))
-  (.let_ (.add64 (.fma64 (v# 3) (.f64 wPCH) (.neg64 (v# 0))) (.fma64 (v# 3) (.f64 wP2) (.mul64 (v# 2) (.f64 wPCH))))
-  (.let_ (kerIR)
-    (.ite (.ult (v# 52) (.word (0x8000000000000000#64))) (v# 0) (.neg64 (v# 0)))))))))))))))))))))))))))))))))))))))))))))))))))))
+  .note (.rem "\nPayne-Hanek reduction. |x| = m*2^(e - 1075), and only a 192-bit window W of B = 2^1162/pi matters for x*128/pi mod 256: B shifted right by sft = 2046 - e.") <|
+  .let_ "sft" (.isub (.word (0x7fe#64)) (.shr (v# 0) 52))
+  (.let_ "q" (.trunc (.shr (v# 0) 5))
+  (.let_ "r" (.and (v# 1) (.word (0x1f#64)))
+  (.note (.rem "Seven 32-bit limbs of B from limb q = sft >> 5.") <|
+  .let_ "b0" (.table "" d1PB (v# 1))
+  (.let_ "b1" (.table "" d1PB (.iadd (v# 2) (.word (1#32))))
+  (.let_ "b2" (.table "" d1PB (.iadd (v# 3) (.word (2#32))))
+  (.let_ "b3" (.table "" d1PB (.iadd (v# 4) (.word (3#32))))
+  (.let_ "b4" (.table "" d1PB (.iadd (v# 5) (.word (4#32))))
+  (.let_ "b5" (.table "" d1PB (.iadd (v# 6) (.word (5#32))))
+  (.let_ "b6" (.table "" d1PB (.iadd (v# 7) (.word (6#32))))
+  (.note (.rem "The 32-bit limbs of W: two limbs of B shifted right by r = sft & 31.") <|
+  .let_ "w0" (.and (.shrv (.or (.shl (v# 5) 32) (v# 6)) (v# 7)) (.word (0xffffffff#64)))
+  (.let_ "w1" (.and (.shrv (.or (.shl (v# 5) 32) (v# 6)) (v# 8)) (.word (0xffffffff#64)))
+  (.let_ "w2" (.and (.shrv (.or (.shl (v# 5) 32) (v# 6)) (v# 9)) (.word (0xffffffff#64)))
+  (.let_ "w3" (.and (.shrv (.or (.shl (v# 5) 32) (v# 6)) (v# 10)) (.word (0xffffffff#64)))
+  (.let_ "w4" (.and (.shrv (.or (.shl (v# 5) 32) (v# 6)) (v# 11)) (.word (0xffffffff#64)))
+  (.let_ "w5" (.and (.shrv (.or (.shl (v# 5) 32) (v# 6)) (v# 12)) (.word (0xffffffff#64)))
+  (.note (.rem "\nF = m*W mod 2^192, m the 53-bit significand, in exact 64-bit products of 32-bit halves.") <|
+  .let_ "m" (.iadd (.and (v# 16) (.word (0xfffffffffffff#64))) (.word (0x10000000000000#64)))
+  (.let_ "mh" (.shr (v# 0) 32)
+  (.let_ "ml" (.and (v# 1) (.word (0xffffffff#64)))
+  (.note (.rem "The carry chain of ml*W.") <|
+  .let_ "t0" (.imul (v# 0) (v# 8))
+  (.let_ "t1" (.iadd (.imul (v# 1) (v# 8)) (.shr (v# 0) 32))
+  (.let_ "t2" (.iadd (.imul (v# 2) (v# 8)) (.shr (v# 0) 32))
+  (.let_ "t3" (.iadd (.imul (v# 3) (v# 8)) (.shr (v# 0) 32))
+  (.let_ "t4" (.iadd (.imul (v# 4) (v# 8)) (.shr (v# 0) 32))
+  (.let_ "t5" (.iadd (.imul (v# 5) (v# 8)) (.shr (v# 0) 32))
+  (.note (.rem "The carry chain of mh*W, which is 32 bits higher.") <|
+  .let_ "u0" (.imul (v# 7) (v# 14))
+  (.let_ "u1" (.iadd (.imul (v# 8) (v# 14)) (.shr (v# 0) 32))
+  (.let_ "u2" (.iadd (.imul (v# 9) (v# 14)) (.shr (v# 0) 32))
+  (.let_ "u3" (.iadd (.imul (v# 10) (v# 14)) (.shr (v# 0) 32))
+  (.let_ "u4" (.iadd (.imul (v# 11) (v# 14)) (.shr (v# 0) 32))
+  (.note (.rem "Add the two chains column by column, with carries.") <|
+  .let_ "c1" (.iadd (.and (v# 9) (.word (0xffffffff#64))) (.and (v# 4) (.word (0xffffffff#64))))
+  (.let_ "c2" (.iadd (.iadd (.and (v# 9) (.word (0xffffffff#64))) (.and (v# 4) (.word (0xffffffff#64)))) (.shr (v# 0) 32))
+  (.let_ "c3" (.iadd (.iadd (.and (v# 9) (.word (0xffffffff#64))) (.and (v# 4) (.word (0xffffffff#64)))) (.shr (v# 0) 32))
+  (.let_ "c4" (.iadd (.iadd (.and (v# 9) (.word (0xffffffff#64))) (.and (v# 4) (.word (0xffffffff#64)))) (.shr (v# 0) 32))
+  (.let_ "c5" (.iadd (.iadd (.and (v# 9) (.word (0xffffffff#64))) (.and (v# 4) (.word (0xffffffff#64)))) (.shr (v# 0) 32))
+  (.let_ "P0" (.iadd (.and (v# 15) (.word (0xffffffff#64))) (.shl (.and (v# 4) (.word (0xffffffff#64))) 32))
+  (.let_ "P1" (.iadd (.and (v# 4) (.word (0xffffffff#64))) (.shl (.and (v# 3) (.word (0xffffffff#64))) 32))
+  (.let_ "P2" (.iadd (.and (v# 3) (.word (0xffffffff#64))) (.shl (v# 2) 32))
+  (.note (.rem "\nG = F + 2^183 rounds to the nearest multiple of pi/128: the index is G >> 184, and G mod 2^184, cut into n2, n1, n0 of 53, 52 and 52 bits, is the fraction.") <|
+  .let_ "G2" (.iadd (v# 0) (.word (0x80000000000000#64)))
+  (.let_ "n2" (.shr (.shl (v# 0) 8) 11)
+  (.let_ "n1" (.iadd (.shl (.and (v# 1) (.word (0x7#64))) 49) (.shr (v# 3) 15))
+  (.let_ "n0" (.iadd (.shl (.and (v# 4) (.word (0x7fff#64))) 37) (.shr (v# 5) 27))
+  (.note (.rem "\nIn floating point: f = n2/2^53 - 1/2 + n1/2^105 + n0/2^157, in [-1/2, 1/2), as sv + lo.") <|
+  .let_ "v2" (.fma64 (.cvt64 (v# 2)) (.f64 wT53) (.f64 wNH))
+  (.let_ "v1" (.mul64 (.cvt64 (v# 2)) (.f64 wT105))
+  (.let_ "v0" (.mul64 (.cvt64 (v# 2)) (.f64 wT157))
+  (.let_ "sv" (.add64 (v# 2) (v# 1))
+  (.let_ "lo" (.add64 (.add64 (.sub64 (v# 3) (v# 0)) (v# 2)) (v# 1))
+  (.let_ "i" (.trunc (.shr (v# 8) 56))
+  (.note (.rem "The reduced argument rh + rl = f*pi/128.") <|
+  .let_ "rh" (.mul64 (v# 2) (.f64 wPCH))
+  (.let_ "rl" (.add64 (.fma64 (v# 3) (.f64 wPCH) (.neg64 (v# 0))) (.fma64 (v# 3) (.f64 wP2) (.mul64 (v# 2) (.f64 wPCH))))
+  (.let_ "y" (kerIR)
+    (.note (.rem "The kernel ran on the reduction of |x|: negate for x < 0.") <|
+      (.ite (.ult (v# 52) (.word (0x8000000000000000#64))) (v# 0) (.neg64 (v# 0))))))))))))))))))))))))))))))))))))))))))))))))))))))
 
 set_option maxRecDepth 100000 in
 theorem d1PHIR_eval {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64} {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hk : D1KerIR kerIR ker) (x : Binary64) :
@@ -227,12 +259,14 @@ theorem d1PHIR_eval {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ)
 
 /-- The whole program, for a Cody–Waite program (with its kernel) and a kernel program. -/
 def d1IR (cwIR : Exp [.u64, .u64, .f64] .f64) (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) : Exp [.f64] .f64 :=
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word (0x7fffffffffffffff#64)))
+  .note (.rem "\nsin(x): Cody-Waite below 2^30, Payne-Hanek above.") <|
+  .let_ "ux" (.bits64 (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word (0x7fffffffffffffff#64)))
     (.ite (.ult (v# 0) (.word (0x7ff0000000000000#64))) (.ite (.ult (v# 0) (.word (0x3e50000000000000#64)))
-      (.flag .underflow (v# 2) (v# 2))
+      (.note (.rem "|x| < 2^-26: the result rounds to x.") (.flag .underflow (v# 2) (v# 2)))
       (.ite (.ult (v# 0) (.word (0x41d0000000000000#64))) (cwIR) (d1PHIR kerIR)))
-      (.flag .invalid (v# 2) (.ofBits64 (.word (0x7ff8000000000000#64))))))
+      (.note (.rem "Inf or NaN.")
+        (.flag .invalid (v# 2) (.ofBits64 (.word (0x7ff8000000000000#64)))))))
 
 /-- The function of a Cody–Waite program and a kernel program. -/
 def d1Fn (name : String) (cwIR : Exp [.u64, .u64, .f64] .f64) (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) : Fn1D :=

@@ -28,15 +28,21 @@ set_option exponentiation.threshold 2000
 
 /-- The accurate path, from the word `xb` of `x`. -/
 def gAtAcc (DA : ArcAccData) (D : L64AccData) (xb : ℕ) : Gen ℕ := do
-  let c ← gCst
-  let dc ← gDec c xb
-  let v ← gAtV DA c dc.2.1 dc.2.2.2.1
-  let r ← gAsRed D c v.2
-  let k ← gAsKer D c v.1 r.1 r.2.1 r.2.2
-  let d ← gDiff c.1 c.2.1 k.1 k.2
-  let C ← constLimbs Mathri.Real.ln2N256 8
-  let P ← mulLimbs c.1 d.2 C
-  let T ← gShr c P 8 1 9
+  let c ⇐ Gen.noted "Accurate path: the word of RN(atanh x) from the word of x, in integer \
+      arithmetic.\n2*atanh|x| = log(u) for u = (1 + |x|)/(1 - |x|)"
+      (gCst)
+  let dc ⇐ Gen.noted "\nDecode x: exponent word, 53-bit mantissa and sign" (gDec c xb)
+  let v ⇐ Gen.noted "\nK and V with u ~= V/2^(376 - K)" (gAtV DA c dc.2.1 dc.2.2.2.1)
+  let r ⇐ Gen.noted "\nlog2 of v = V/2^376: table reduction, then a polynomial kernel"
+      (gAsRed D c v.2)
+  let k ⇐ gAsKer D c v.1 r.1 r.2.1 r.2.2
+  let d ⇐ Gen.noted "\nS1 - S2 ~= log2(u) in units of 2^-256: take its magnitude and sign"
+      (gDiff c.1 c.2.1 k.1 k.2)
+  let C ⇐ Gen.noted "\nHalf of the natural log: T = |S1 - S2|*floor(log(2)*2^256) / 2^257,\nabout \
+      |atanh x|*2^256"
+      (constLimbs Mathri.Real.ln2N256 8)
+  let P ⇐ mulLimbs c.1 d.2 C
+  let T ⇐ gShr c P 8 1 9
   gOutT c.1 c.2.1 dc.2.2.2.2 T
 
 /-- **The accurate path as a word program.** -/
@@ -95,7 +101,7 @@ private theorem gAtAcc_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {DA : ArcAccDa
 
 /-- The accurate path on the input word `inp 0`. -/
 def gAtAccX (DA : ArcAccData) (D : L64AccData) : Gen ℕ := do
-  let x ← Gen.emit (.inp 0)
+  let x ⇐ Gen.emit (.inp 0)
   gAtAcc DA D x
 
 /-- The accurate path as MathriIR, on the word on top of the context. -/

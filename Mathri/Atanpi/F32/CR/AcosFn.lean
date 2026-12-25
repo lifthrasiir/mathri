@@ -58,11 +58,14 @@ noncomputable def aqpF (m : Mode) (W : ACPWords) (Tn : List (BitVec 64)) (E : Li
 /-- The MathriIR of the program. -/
 def aqpIR (W : ACPWords) (Tn : List (BitVec 64)) (E : List (Nat × Nat)) (H : ExHash) :
     Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-  (.ite (.ult (.isub (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x33000000#32))
+  .note (.rem "acos(x)/pi.") <|
+  .let_ "ux" (.bits (v# 0))
+  (.note (.rem "2^-25 <= |x| < 1: the acos kernel times RN(1/pi).") <|
+  .ite (.ult (.isub (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x33000000#32))
       (.word 0x0c800000#32))
     (cpExcIR H E (.rnd (.mul64 (acosKerCPIR W Tn) (.f64 wAtpInvPi))))
-    (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x33000000#32))
+    (.note (.rem "|x| < 2^-25: 1/2, or 1/2 -+ a little, to round right; then 1 and -1.") <|
+      .ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x33000000#32))
       (.rnd (.ite (.eq (.and (v# 0) (.word 0x7fffffff#32)) (.word 0#32)) (.f64 wAtpHalf)
         (.ite (.ult (v# 0) (.word 0x80000000#32)) (.f64 wAtpHalfLo) (.f64 wAqpHalfHi))))
       (.ite (.eq (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x3f800000#32))
@@ -77,8 +80,8 @@ def aqpFn (W : ACPWords) (Tn : List (BitVec 64)) (E : List (Nat × Nat)) (H : Ex
 private theorem arcKIR_acos' (m : Mode) (W : ACPWords) (Tn : List (BitVec 64)) (t s a : Binary64)
     (ax ux : BitVec 32) (x : Binary32) :
     (arcKIR (Γ := [.f64, .f64, .u32, .u32, .f32]) W
-      (.let_ (.add64 (.ofBits64 (.table W.T (v# 5))) (v# 0))
-      (.let_ (.add64 (.ofBits64 (.table Tn (v# 6))) (.neg64 (v# 1)))
+      (.let_ "yp" (.add64 (.ofBits64 (.table "" W.T (v# 5))) (v# 0))
+      (.let_ "yn" (.add64 (.ofBits64 (.table "" Tn (v# 6))) (.neg64 (v# 1)))
       (.ite (.ult (v# 13) (.word 0x80000000#32)) (v# 1) (v# 0))))).evalM m
         (fun w => ExecFloat.Binary.ofNatBits w)
         (.cons t (.cons s (.cons a (.cons ax (.cons ux (.cons x .nil)))))) =

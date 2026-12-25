@@ -141,35 +141,42 @@ def a2AtanhF (P : LQ32Words) (slow : Binary32 → Binary32) (x : Binary32) : Bin
 /-- The kernel, on `adj`, `vl`, `vh` on top of the context. -/
 def a2KerIR (P : LQ32Words) {Γ : List Ty} : Exp (.u32 :: .f32 :: .f32 :: Γ) .f32 :=
   -- ix: [adj, vl, vh]
-  .let_ (.bits (v# 2))
+  .note (.rem "\nlog((vh + vl)*2^adj): vh = 2^(kk - 128)*z, and j (the index into R, Lh, Ll) is") <|
+  .note (.rem "the next 7 bits of its mantissa; R[j] ~ 1/z and Lh + Ll ~ -log R[j]") <|
+  .let_ "ix" (.bits (v# 2))
   -- kk: [ix, adj, vl, vh]
-  (.let_ (.shr (.iadd (v# 0) (.word wAdd32)) 23)
+  (.let_ "kk" (.shr (.iadd (v# 0) (.word wAdd32)) 23)
   -- iw: [kk, ix, adj, vl, vh]
-  (.let_ (.shr (.iadd (v# 1) (.word wAdd32)) 16)
+  (.let_ "iw" (.shr (.iadd (v# 1) (.word wAdd32)) 16)
   -- z: [iw, kk, ix, adj, vl, vh]
-  (.let_ (.ofBits (.iadd (.isub (v# 2) (.shl (v# 1) 23)) (.word 0x40000000#32)))
+  (.let_ "z" (.ofBits (.iadd (.isub (v# 2) (.shl (v# 1) 23)) (.word 0x40000000#32)))
   -- r: [z, iw, kk, ix, adj, vl, vh]
-  (.let_ (.ofBits (.table P.R (v# 1)))
+  (.let_ "r" (.ofBits (.table "" P.R (v# 1)))
   -- w: [r, z, iw, kk, ix, adj, vl, vh]
-  (.let_ (.fma (v# 1) (v# 0) (.f32 wMOne32))
+  (.note (.rem "w = z*R[j] - 1; kf = kk + adj - 128") <|
+  .let_ "w" (.fma (v# 1) (v# 0) (.f32 wMOne32))
   -- kf: [w, r, z, iw, kk, ix, adj, vl, vh]
-  (.let_ (.sub (.cvt (.zext (.iadd (v# 4) (v# 6)))) (.f32 w128f))
+  (.let_ "kf" (.sub (.cvt (.zext (.iadd (v# 4) (v# 6)))) (.f32 w128f))
   -- s: [kf, w, r, z, iw, kk, ix, adj, vl, vh]
-  (.let_ (.fma (v# 0) (.f32 P.wCH) (.ofBits (.table P.Lh (v# 4))))
+  (.note (.rem "s + lo = kf*log 2 + Lh + Ll, with log 2 = CH + CL; s is exact") <|
+  .let_ "s" (.fma (v# 0) (.f32 P.wCH) (.ofBits (.table "" P.Lh (v# 4))))
   -- lo: [s, kf, w, r, z, iw, kk, ix, adj, vl, vh]
-  (.let_ (.fma (v# 1) (.f32 P.wCL) (.ofBits (.table P.Ll (v# 5))))
+  (.let_ "lo" (.fma (v# 1) (.f32 P.wCL) (.ofBits (.table "" P.Ll (v# 5))))
   -- c: [lo, s, kf, w, r, z, iw, kk, ix, adj, vl, vh]
-  (.let_ (.mul (.mul (v# 10) (.ofBits (.shl (.isub (.word 0xff#32) (v# 7)) 23))) (v# 4))
+  (.note (.rem "c = vl*2^(128 - kk)*R[j]: the share of vl, as a change of w") <|
+  .let_ "c" (.mul (.mul (v# 10) (.ofBits (.shl (.isub (.word 0xff#32) (v# 7)) 23))) (v# 4))
   -- lo2: [c, lo, s, kf, w, r, z, iw, kk, ix, adj, vl, vh]
-  (.let_ (.fma (.neg (v# 4)) (v# 0) (.add (v# 1) (v# 0)))
+  (.let_ "lo2" (.fma (.neg (v# 4)) (v# 0) (.add (v# 1) (v# 0)))
   -- w2: [lo2, c, lo, s, kf, w, r, …]
-  (.let_ (.mul (v# 5) (v# 5))
+  (.note (.rem "log(1 + w) ~ C0*w + w^2*q(w), q quadratic; the result is s + (C0*w + (w^2*q +") <|
+  .note (.rem "lo2))") <|
+  .let_ "w2" (.mul (v# 5) (v# 5))
   -- q: [w2, lo2, c, lo, s, kf, w, r, …]
-  (.let_ (.fma (v# 6) (.fma (v# 6) (.f32 P.c3) (.f32 P.c2)) (.f32 P.c1))
+  (.let_ "q" (.fma (v# 6) (.fma (v# 6) (.f32 P.c3) (.f32 P.c2)) (.f32 P.c1))
   -- m: [q, w2, lo2, c, lo, s, kf, w, r, …]
-  (.let_ (.fma (v# 1) (v# 0) (v# 2))
+  (.let_ "m" (.fma (v# 1) (v# 0) (v# 2))
   -- t: [m, q, w2, lo2, c, lo, s, kf, w, r, …]
-  (.let_ (.fma (v# 8) (.f32 P.c0) (v# 0))
+  (.let_ "t" (.fma (v# 8) (.f32 P.c0) (v# 0))
   -- [t, m, q, w2, lo2, c, lo, s, kf, w, r, …]
   (.add (v# 7) (v# 0))))))))))))))))
 
@@ -181,30 +188,34 @@ theorem a2KerIR_eval (P : LQ32Words) {Γ : List Ty} (adj : BitVec 32) (vl vh : B
 /-- The fast path of `asinhf`, on `x` on top of the context. -/
 def a2AsinhIR (P : LQ32Words) : Exp [.f32] .f32 :=
   -- ax: [x]
-  .let_ (.and (.bits (v# 0)) (.word 0x7fffffff#32))
+  .note (.rem "\nasinhf on finite |x| >= 2^-12: both arms are computed, then selected") <|
+  .let_ "ax" (.and (.bits (v# 0)) (.word 0x7fffffff#32))
   -- a: [ax, x]
-  (.let_ (.ofBits (v# 0))
+  (.let_ "a" (.ofBits (v# 0))
   -- sm: [a, ax, x]
-  (.let_ (.expect (.ult (v# 1) (.word 0x45800000#32)) true)
+  (.let_ "sm" (.expect (.ult (v# 1) (.word 0x45800000#32)) true)
   -- as: [sm, a, ax, x]
-  (.let_ (.ite (v# 0) (v# 1) (.f32 wZero32))
+  (.note (.rem "a < 2^12: u = a + a^2/(1 + sqrt(1 + a^2)) and 1 + u = vh + vl (a large a runs") <|
+  .note (.rem "this arm on 0, so no flag is raised)") <|
+  .let_ "as" (.ite (v# 0) (v# 1) (.f32 wZero32))
   -- uu: [as, sm, a, ax, x]
-  (.let_ (.fma (v# 0) (.div (v# 0) (.add (.f32 wOne32) (.sqrt (.fma (v# 0) (v# 0)
+  (.let_ "uu" (.fma (v# 0) (.div (v# 0) (.add (.f32 wOne32) (.sqrt (.fma (v# 0) (v# 0)
     (.f32 wOne32))))) (v# 0))
   -- vh0: [uu, as, sm, a, ax, x]
-  (.let_ (.add (.f32 wOne32) (v# 0))
+  (.let_ "vh0" (.add (.f32 wOne32) (v# 0))
   -- vl0: [vh0, uu, as, sm, a, ax, x]
-  (.let_ (.sub (v# 1) (.sub (v# 0) (.f32 wOne32)))
+  (.let_ "vl0" (.sub (v# 1) (.sub (v# 0) (.f32 wOne32)))
   -- ah: [vl0, vh0, uu, as, sm, a, ax, x]
-  (.let_ (.mul (v# 5) (.f32 wQuarter32))
+  (.note (.rem "a >= 2^12: arsinh a = log(2a) = log((a/4)*2^3)") <|
+  .let_ "ah" (.mul (v# 5) (.f32 wQuarter32))
   -- vh: [ah, vl0, vh0, uu, as, sm, a, ax, x]
-  (.let_ (.ite (v# 5) (v# 2) (v# 0))
+  (.let_ "vh" (.ite (v# 5) (v# 2) (v# 0))
   -- vl: [vh, ah, vl0, vh0, uu, as, sm, a, ax, x]
-  (.let_ (.ite (v# 6) (v# 2) (.f32 wZero32))
+  (.let_ "vl" (.ite (v# 6) (v# 2) (.f32 wZero32))
   -- adj: [vl, vh, ah, vl0, vh0, uu, as, sm, a, ax, x]
-  (.let_ (.ite (v# 7) (.word 0#32) (.word 3#32))
+  (.let_ "adj" (.ite (v# 7) (.word 0#32) (.word 3#32))
   -- y: [adj, vl, vh, ah, vl0, vh0, uu, as, sm, a, ax, x]
-  (.let_ (a2KerIR P)
+  (.let_ "y" (a2KerIR P)
   -- [y, adj, vl, vh, ah, vl0, vh0, uu, as, sm, a, ax, x]
   (.ofBits (.xor (.bits (v# 0)) (.and (.bits (v# 12)) (.word 0x80000000#32)))))))))))))))
 
@@ -217,23 +228,27 @@ theorem a2AsinhIR_eval (P : LQ32Words) (x : Binary32) :
 /-- The fast path of `acoshf`. -/
 def a2AcoshIR (P : LQ32Words) : Exp [.f32] .f32 :=
   -- sm: [x]
-  .let_ (.expect (.ult (.bits (v# 0)) (.word 0x45800000#32)) true)
+  .note (.rem "\nacoshf on finite x > 1: both arms are computed, then selected") <|
+  .let_ "sm" (.expect (.ult (.bits (v# 0)) (.word 0x45800000#32)) true)
   -- xs: [sm, x]
-  (.let_ (.ite (v# 0) (v# 1) (.f32 wOne32))
+  (.let_ "xs" (.ite (v# 0) (v# 1) (.f32 wOne32))
   -- sq: [xs, sm, x]
-  (.let_ (.sqrt (.fma (v# 0) (v# 0) (.f32 wMOne32)))
+  (.note (.rem "x < 2^12: log(x + sqrt(x^2 - 1)), the sum as vh + vl (a large x runs this arm") <|
+  .note (.rem "on 1)") <|
+  .let_ "sq" (.sqrt (.fma (v# 0) (v# 0) (.f32 wMOne32)))
   -- vh0: [sq, xs, sm, x]
-  (.let_ (.add (v# 1) (v# 0))
+  (.let_ "vh0" (.add (v# 1) (v# 0))
   -- vl0: [vh0, sq, xs, sm, x]
-  (.let_ (.sub (v# 1) (.sub (v# 0) (v# 2)))
+  (.let_ "vl0" (.sub (v# 1) (.sub (v# 0) (v# 2)))
   -- xh: [vl0, vh0, sq, xs, sm, x]
-  (.let_ (.mul (v# 5) (.f32 wQuarter32))
+  (.note (.rem "x >= 2^12: arcosh x = log(2x) = log((x/4)*2^3)") <|
+  .let_ "xh" (.mul (v# 5) (.f32 wQuarter32))
   -- vh: [xh, vl0, vh0, sq, xs, sm, x]
-  (.let_ (.ite (v# 5) (v# 2) (v# 0))
+  (.let_ "vh" (.ite (v# 5) (v# 2) (v# 0))
   -- vl: [vh, xh, vl0, vh0, sq, xs, sm, x]
-  (.let_ (.ite (v# 6) (v# 2) (.f32 wZero32))
+  (.let_ "vl" (.ite (v# 6) (v# 2) (.f32 wZero32))
   -- adj: [vl, vh, xh, vl0, vh0, sq, xs, sm, x]
-  (.let_ (.ite (v# 7) (.word 0#32) (.word 3#32))
+  (.let_ "adj" (.ite (v# 7) (.word 0#32) (.word 3#32))
   -- [adj, vl, vh, …]
   (a2KerIR P)))))))))
 
@@ -246,17 +261,18 @@ theorem a2AcoshIR_eval (P : LQ32Words) (x : Binary32) :
 /-- The fast path of `atanhf`. -/
 def a2AtanhIR (P : LQ32Words) : Exp [.f32] .f32 :=
   -- a: [x]
-  .let_ (.ofBits (.and (.bits (v# 0)) (.word 0x7fffffff#32)))
+  .note (.rem "\natanhf: log(1 + u)/2 with u = 2a/(1 - a), a = |x|, and 1 + u = vh + vl") <|
+  .let_ "a" (.ofBits (.and (.bits (v# 0)) (.word 0x7fffffff#32)))
   -- uu: [a, x]
-  (.let_ (.div (.add (v# 0) (v# 0)) (.sub (.f32 wOne32) (v# 0)))
+  (.let_ "uu" (.div (.add (v# 0) (v# 0)) (.sub (.f32 wOne32) (v# 0)))
   -- vh: [uu, a, x]
-  (.let_ (.add (.f32 wOne32) (v# 0))
+  (.let_ "vh" (.add (.f32 wOne32) (v# 0))
   -- vl: [vh, uu, a, x]
-  (.let_ (.sub (v# 1) (.sub (v# 0) (.f32 wOne32)))
+  (.let_ "vl" (.sub (v# 1) (.sub (v# 0) (.f32 wOne32)))
   -- adj: [vl, vh, uu, a, x]
-  (.let_ (.word 0#32)
+  (.let_ "adj" (.word 0#32)
   -- y: [adj, vl, vh, uu, a, x]
-  (.let_ (a2KerIR P)
+  (.let_ "y" (a2KerIR P)
   -- [y, adj, vl, vh, uu, a, x]
   (.ofBits (.xor (.bits (.mul (v# 0) (.f32 wHalf32)))
     (.and (.bits (v# 6)) (.word 0x80000000#32)))))))))

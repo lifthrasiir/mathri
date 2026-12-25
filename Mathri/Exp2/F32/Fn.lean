@@ -120,10 +120,12 @@ abbrev e2F (W : E2Words) (ex : List (BitVec 32 × BitVec 32)) : Binary32 → Bin
 /-- The core of the kernel, in a context `[sb, r, …]`. -/
 def e2CoreIR (W : E2Words) {Γ : List Ty} : Exp (.u64 :: .f64 :: Γ) .f64 :=
   -- te: context [sb, r, …]
-  .let_ (.mul64 (.ofBits64 (.table W.T (.trunc (v# 0))))
+  .note (.rem "te = 2^(k/64) = T[k mod 64] * 2^floor(k/64), k being the low bits of sb.") <|
+  .let_ "te" (.mul64 (.ofBits64 (.table "" W.T (.trunc (v# 0))))
       (.ofBits64 (.iadd (.shl (.shr (v# 0) 6) 52) (.word wBias))))
   -- q: context [te, sb, r, ...]
-  (.let_ (.mul64 (v# 2)
+  (.note (.rem "q = c1*r + ... + c5*r^5, approximately 2^r - 1; y = te + te*q.") <|
+    .let_ "q" (.mul64 (v# 2)
       (.add64 (.f64 W.wC1) (.mul64 (v# 2)
         (.add64 (.f64 W.wC2) (.mul64 (v# 2)
           (.add64 (.f64 W.wC3) (.mul64 (v# 2)
@@ -140,10 +142,12 @@ theorem e2CoreIR_eval (W : E2Words) (pool : Nat → Binary32) {Γ : List Ty} (sb
 /-- The kernel, in the context `[ux, x]`. -/
 def e2KerIR (W : E2Words) : Exp [.u32, .f32] .f64 :=
   -- xd, s, r, sb
-  .let_ (.ext (v# 1))
-  (.let_ (.add64 (v# 0) (.f64 wSH))
-  (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH)))
-  (.let_ (.bits64 (v# 1)) (e2CoreIR W))))
+  .note (.rem "Reduction: adding SH rounds x to a multiple of") <|
+  .note (.rem "1/64 (s), whose low word bits are k; r = x - k/64.") <|
+  .let_ "xd" (.ext (v# 1))
+  (.let_ "s" (.add64 (v# 0) (.f64 wSH))
+  (.let_ "r" (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH)))
+  (.let_ "sb" (.bits64 (v# 1)) (e2CoreIR W))))
 
 /-- The exceptions one after another in front of `d`, in the context `[ux, x]`. -/
 def e2ExChainIR : List (BitVec 32 × BitVec 32) → Exp [.u32, .f32] .f32 → Exp [.u32, .f32] .f32
@@ -159,8 +163,10 @@ def e2ExIR (l : List (BitVec 32 × BitVec 32)) (H : ExHash) (d : Exp [.u32, .f32
 /-- The whole program around a kernel `ker` (in the context `[ux, x]`), as `e2FG`. -/
 def e2IRG (hi lo : Nat) (ker : Exp [.u32, .f32] .f64) (ex : List (BitVec 32 × BitVec 32))
     (H : ExHash) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-  (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
+  .let_ "ux" (.bits (v# 0))
+  (.note (.rem "2^x: finite x between the underflow and overflow") <|
+    .note (.rem "thresholds goes to the exceptions and the kernel.") <|
+    .ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
     (.ite (.lt (v# 1) (.f32 hi))
       (.ite (.lt (v# 1) (.f32 lo)) (.flag .underflow (.f32 1) (.f32 0))
         (e2ExIR ex H (.rnd ker)))

@@ -84,33 +84,42 @@ def gateIR {Γ : List Ty} (x : Exp Γ .f64) : Exp Γ .u64 :=
 /-- The program past the test of the arguments. -/
 def nBodyIR : Exp [.f64, .f64] .f64 :=
   -- [y, x]; x2: [x2, y, x]
-  .let_ (.mul64 (v# 1) (v# 1))
+  .note (.rem "hypot with FMA, |x|, |y| < 2^499: r = RN(x2 + y2), th = sqrt(r) and a") <|
+  .note (.rem "correction, evaluated with a lower and an upper factor.") <|
+  .let_ "x2" (.mul64 (v# 1) (v# 1))
   -- y2: [y2, x2, y, x]
-  (.let_ (.mul64 (v# 1) (v# 1))
+  (.let_ "y2" (.mul64 (v# 1) (v# 1))
   -- r: [r, y2, x2, y, x]
-  (.let_ (.add64 (v# 1) (v# 0))
-  (.ite (.expect (.ult (.isub (.bits64 (v# 0)) (.word 0x07b0000000000000#64))
+  (.let_ "r" (.add64 (v# 1) (v# 0))
+  (.note (.rem "Fast path for 2^-900 <= r < 2^1000 (one comparison of words).") <|
+   .ite (.expect (.ult (.isub (.bits64 (v# 0)) (.word 0x07b0000000000000#64))
       (.word 0x76c0000000000000#64)) true)
     -- th: [th, r, y2, x2, y, x]
-    (.let_ (.sqrt64 (v# 0))
+    (.let_ "th" (.sqrt64 (v# 0))
     -- c: [c, th, r, y2, x2, y, x]
-    (.let_ (.lt64 (v# 3) (v# 2))
+    (.note (.rem "e = x^2 + y^2 - r: Fast2Sum of the squares (larger first) plus their") <|
+     .note (.rem "rounding errors from FMAs.") <|
+     .let_ "c" (.lt64 (v# 3) (v# 2))
     -- big: [big, c, th, r, y2, x2, y, x]
-    (.let_ (.ite (v# 0) (v# 3) (v# 4))
+    (.let_ "big" (.ite (v# 0) (v# 3) (v# 4))
     -- small: [small, big, c, th, r, y2, x2, y, x]
-    (.let_ (.ite (v# 1) (v# 5) (v# 4))
+    (.let_ "small" (.ite (v# 1) (v# 5) (v# 4))
     -- e: [e, small, big, c, th, r, y2, x2, y, x]
-    (.let_ (.add64 (.sub64 (v# 0) (.sub64 (v# 4) (v# 1)))
+    (.let_ "e" (.add64 (.sub64 (v# 0) (.sub64 (v# 4) (v# 1)))
       (.add64 (.fma64 (v# 8) (v# 8) (.neg64 (v# 6))) (.fma64 (v# 7) (v# 7) (.neg64 (v# 5)))))
     -- w: [w, e, small, big, c, th, r, y2, x2, y, x]
-    (.let_ (.ofBits64 (.isub (.word magicW) (.shr (.bits64 (v# 5)) 1)))
+    (.note (.rem "y0 just below 1/(2 sqrt r) (within 2^-9): bit-trick seed w, one Newton") <|
+     .note (.rem "step.") <|
+     .let_ "w" (.ofBits64 (.isub (.word magicW) (.shr (.bits64 (v# 5)) 1)))
     -- y0: [y0, w, e, small, big, c, th, r, y2, x2, y, x]
-    (.let_ (.mul64 (.mul64 (v# 0) (.f64 wK2))
+    (.let_ "y0" (.mul64 (.mul64 (v# 0) (.f64 wK2))
       (.fma64 (.neg64 (.mul64 (v# 6) (v# 0))) (v# 0) (.f64 wThree)))
     -- d: [d, y0, w, e, small, big, c, th, r, y2, x2, y, x]
-    (.let_ (.sub64 (v# 2) (.fma64 (v# 6) (v# 6) (.neg64 (v# 7))))
+    (.note (.rem "lo = th + d*y0, hi = th + d*y0*(1 + 119/65536), d = e - (th^2 - r): the true") <|
+     .note (.rem "root is between them, so if lo == hi it is the result; else the full program.") <|
+     .let_ "d" (.sub64 (v# 2) (.fma64 (v# 6) (v# 6) (.neg64 (v# 7))))
     -- lo: [lo, d, y0, w, e, small, big, c, th, r, y2, x2, y, x]
-    (.let_ (.fma64 (v# 0) (v# 1) (v# 7))
+    (.let_ "lo" (.fma64 (v# 0) (v# 1) (v# 7))
       (.ite (.expect (.eq (.bits64 (v# 0))
           (.bits64 (.fma64 (v# 1) (.mul64 (v# 2) (.f64 wC)) (v# 8)))) true)
         (v# 0)
@@ -119,6 +128,7 @@ def nBodyIR : Exp [.f64, .f64] .f64 :=
 
 /-- The program. -/
 def nFastIR : Exp [.f64, .f64] .f64 :=
+  .note (.rem "One test on both words for |x|, |y| < 2^499, so that no square overflows.") <|
   .ite (.expect (.ult (.or (gateIR (v# 1)) (gateIR (v# 0))) (.word 0x8000000000000000#64)) true)
     nBodyIR (crSlowCall false (v# 1) (v# 0))
 
@@ -130,9 +140,9 @@ private theorem nBody_eval (x y : Binary64) : nBodyIR.eval (.cons y (.cons x .ni
   simp only [Exp.evalP, Env.get, crSlowCall_eval, decide_eq_true_eq]
   rfl
 
-private theorem gate_eval (b c : Exp [.f64, .f64] .f64) (x y : Binary64) :
-    (Exp.ite (.expect (.ult (.or (gateIR (v# 1)) (gateIR (v# 0))) (.word 0x8000000000000000#64)) true)
-      b c).eval (.cons y (.cons x .nil)) =
+private theorem gate_eval {n : Note} (b c : Exp [.f64, .f64] .f64) (x y : Binary64) :
+    (Exp.note n (.ite (.expect (.ult (.or (gateIR (v# 1)) (gateIR (v# 0)))
+      (.word 0x8000000000000000#64)) true) b c)).eval (.cons y (.cons x .nil)) =
       if nGate x y then b.eval (.cons y (.cons x .nil)) else c.eval (.cons y (.cons x .nil)) := rfl
 
 private theorem slow_eval (x y : Binary64) :

@@ -44,31 +44,38 @@ private theorem limbs_sum_zero (R : ℕ) (h : R < 2 ^ 160) :
 
 /-- The output word from the 6 limbs of `R` and the word of `ie'`. -/
 def gOutIn (R : List ℕ) (ie : ℕ) : Gen ℕ := do
-  let one ← Gen.emit (.const 1)
-  let zr ← Gen.emit (.const 0)
-  let a2 ← Gen.emit (.shr (R.getD 2 0) 11)
-  let a3 ← Gen.emit (.shl (R.getD 3 0) 21)
-  let a4 ← Gen.emit (.shl (R.getD 4 0) 53)
-  let s1 ← Gen.emit (.add a2 a3)
-  let s2 ← Gen.emit (.add s1 a4)
-  let c53 ← Gen.emit (.const 0x20000000000000)
-  let J ← Gen.emit (.add s2 c53)
-  let c1026 ← Gen.emit (.const 1026)
-  let lt ← Gen.emit (.ltu ie c1026)
-  let d ← Gen.emit (.sub c1026 ie)
-  let a ← Gen.emit (.sel lt d zr)
-  let e1 ← Gen.emit (.sub ie c1026)
-  let E ← Gen.emit (.sel lt zr e1)
-  let sh ← gShr one a J 0 6
-  let q2 ← Gen.emit (.shr sh 1)
-  let e52 ← Gen.emit (.shl E 52)
-  let t1 ← Gen.emit (.add (R.getD 0 0) (R.getD 1 0))
-  let t2 ← Gen.emit (.add t1 (R.getD 2 0))
-  let t3 ← Gen.emit (.add t2 (R.getD 3 0))
-  let t4 ← Gen.emit (.add t3 (R.getD 4 0))
-  let nz ← Gen.emit (.ltu zr t4)
-  let top ← Gen.emit (.shl nz 63)
-  let o1 ← Gen.emit (.add q2 e52)
+  let one ⇐ Gen.noted "Truncated output: 2^x = (1 + R/2^128) * 2^(ie - 2048). Returns the"
+    (Gen.noted "truncation c in bits 0-62, and bit 63 = 1 if it is inexact"
+      (Gen.emit (.const 1)))
+  let zr ⇐ Gen.emit (.const 0)
+  let a2 ⇐ Gen.noted "\nJ = 2^53 + floor(R / 2^75), the significand with one extra bit"
+    (Gen.emit (.shr (R.getD 2 0) 11))
+  let a3 ⇐ Gen.emit (.shl (R.getD 3 0) 21)
+  let a4 ⇐ Gen.emit (.shl (R.getD 4 0) 53)
+  let s1 ⇐ Gen.emit (.add a2 a3)
+  let s2 ⇐ Gen.emit (.add s1 a4)
+  let c53 ⇐ Gen.emit (.const 0x20000000000000)
+  let J ⇐ Gen.emit (.add s2 c53)
+  let c1026 ⇐ Gen.noted "\nBelow ie = 1026 the result is subnormal: shift right by a = 1026 - ie"
+    (Gen.noted "and use exponent E = 0; else a = 0 and E = ie - 1026"
+      (Gen.emit (.const 1026)))
+  let lt ⇐ Gen.emit (.ltu ie c1026)
+  let d ⇐ Gen.emit (.sub c1026 ie)
+  let a ⇐ Gen.emit (.sel lt d zr)
+  let e1 ⇐ Gen.emit (.sub ie c1026)
+  let E ⇐ Gen.emit (.sel lt zr e1)
+  let sh ⇐ Gen.noted "Shift J right by a (barrel shifter); dropping one more bit truncates"
+    (gShr one a J 0 6)
+  let q2 ⇐ Gen.emit (.shr sh 1)
+  let e52 ⇐ Gen.emit (.shl E 52)
+  let t1 ⇐ Gen.noted "\nInexact if any of the limbs 0-4 of R (the bits below 2^160) is nonzero"
+    (Gen.emit (.add (R.getD 0 0) (R.getD 1 0)))
+  let t2 ⇐ Gen.emit (.add t1 (R.getD 2 0))
+  let t3 ⇐ Gen.emit (.add t2 (R.getD 3 0))
+  let t4 ⇐ Gen.emit (.add t3 (R.getD 4 0))
+  let nz ⇐ Gen.emit (.ltu zr t4)
+  let top ⇐ Gen.emit (.shl nz 63)
+  let o1 ⇐ Gen.emit (.add q2 e52)
   Gen.emit (.add o1 top)
 
 theorem gOutIn_spec (ρ₀ : Env Γ₀) {R : List ℕ} {ie IE : ℕ} (hR6 : R.length = 6)

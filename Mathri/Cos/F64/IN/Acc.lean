@@ -34,8 +34,11 @@ private theorem cosInZ_ok : ∀ p ∈ cosInZ, p.1 < 2 ^ 63 ∧ p.2 < 2 ^ 64 ∧
 
 /-- The body of the cold function on `[ux]`, for an accurate path `acc` on `[ux, ax, ux]`. -/
 def accCInIRG (acc : Exp [.u64, .u64, .u64] .f64) : Exp [.u64] .f64 :=
-  .let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
-    (excIR (.word 0#64) cosInZ (.let_ (v# 1) acc))
+  .note (.rem
+      "Accurate path of cos(x), truncated. The listed hard inputs have their result in the \
+          table;\nthe others run the integer path. cos is even.") <|
+  .let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
+    (excIR (.word 0#64) cosInZ (.let_ "" (v# 1) acc))
 
 set_option maxRecDepth 10000 in
 /-- **The cold function is a strict truncation of `cos x`** (axiom `Mathri.TMD.cos_in_tmd`), for an
@@ -78,7 +81,8 @@ set_option compiler.extract_closed false in
 /-- The accurate path of `cos_in` as the C function `c64_cos_in_accurate`, on the word on top of
 the context. It is cold, as `c64_cos_accurate`. -/
 def accCInCall (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
-  .call (ps := [.u64]) "c64_cos_in_accurate" .cold (accCInIRG (accCZIR _)) (.tcons (v# 0) .tnil)
+  .call (ps := [.u64]) (params := ["ux"]) "c64_cos_in_accurate" .cold
+    (accCInIRG (accCZIR _)) (.tcons (v# 0) .tnil)
 
 /-- **The accurate path of `cos_in` is a strict truncation of `cos x`** (axiom
 `Mathri.TMD.cos_in_tmd`), on the word of a finite `x` with `|x| ≥ 2^-27` on top of the context. -/

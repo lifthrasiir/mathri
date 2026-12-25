@@ -34,44 +34,48 @@ set_option maxRecDepth 20000
 def gOrAll (zr : ℕ) : List ℕ → Gen ℕ
   | [] => return zr
   | a :: A => do
-    let o ← gOrAll zr A
+    let o ⇐ gOrAll zr A
     Gen.emit (.or a o)
 
 /-- **The side test** on the words `Ma`, `Q`, `K`: `side4N`. -/
 def gSide4 (mask Ma Q K : ℕ) : Gen ℕ := do
-  let zr ← Gen.emit (.const 0)
-  let one ← Gen.emit (.const 1)
-  let two ← Gen.emit (.const 2)
-  let q0 ← Gen.emit (.and Q mask)
-  let q1 ← Gen.emit (.shr Q 32)
-  let m0 ← Gen.emit (.and Ma mask)
-  let m1 ← Gen.emit (.shr Ma 32)
-  let Q2 ← mulLimbs mask [q0, q1] [q0, q1]
-  let Q4 ← mulLimbs mask Q2 Q2
-  let L ← mulLimbs mask Q4 [m0, m1]
-  let C1 ← constLimbs 1 10
-  let L1 ← subLimbs mask one L C1
-  let c320 ← Gen.emit (.const (ow 320))
-  let big ← Gen.emit (.ltu c320 K)
-  let s ← Gen.emit (.sel big c320 K)
-  let A ← gShrV mask s L
-  let B ← gShrV mask s (L1.take 10)
-  let oA ← gOrAll zr A
-  let oB ← gOrAll zr B
-  let lt ← Gen.emit (.ltu oA one)
-  let le ← Gen.emit (.ltu oB one)
-  let cH ← Gen.emit (.const 0x7fffffffffffffff)
-  let neg ← Gen.emit (.ltu cH K)
-  let r1 ← Gen.emit (.sel le two zr)
-  let r2 ← Gen.emit (.sel lt one r1)
+  let zr ⇐ Gen.noted "Ma*Q^4 vs 2^K, root a^(-1/4): 1 below, 2 equal, 0 above or K < 0"
+    (Gen.emit (.const 0))
+  let one ⇐ Gen.emit (.const 1)
+  let two ⇐ Gen.emit (.const 2)
+  let q0 ⇐ Gen.noted "\nL = Ma*Q^4 in 32-bit limbs"
+    (Gen.emit (.and Q mask))
+  let q1 ⇐ Gen.emit (.shr Q 32)
+  let m0 ⇐ Gen.emit (.and Ma mask)
+  let m1 ⇐ Gen.emit (.shr Ma 32)
+  let Q2 ⇐ mulLimbs mask [q0, q1] [q0, q1]
+  let Q4 ⇐ mulLimbs mask Q2 Q2
+  let L ⇐ mulLimbs mask Q4 [m0, m1]
+  let C1 ⇐ Gen.noted
+    "\nA = L >> s and B = (L - 1) >> s, s = min(K, 320): zero iff L < 2^s or L <= 2^s"
+    (constLimbs 1 10)
+  let L1 ⇐ subLimbs mask one L C1
+  let c320 ⇐ Gen.emit (.const (ow 320))
+  let big ⇐ Gen.emit (.ltu c320 K)
+  let s ⇐ Gen.emit (.sel big c320 K)
+  let A ⇐ gShrV mask s L
+  let B ⇐ gShrV mask s (L1.take 10)
+  let oA ⇐ gOrAll zr A
+  let oB ⇐ gOrAll zr B
+  let lt ⇐ Gen.emit (.ltu oA one)
+  let le ⇐ Gen.emit (.ltu oB one)
+  let cH ⇐ Gen.emit (.const 0x7fffffffffffffff)
+  let neg ⇐ Gen.emit (.ltu cH K)
+  let r1 ⇐ Gen.emit (.sel le two zr)
+  let r2 ⇐ Gen.emit (.sel lt one r1)
   Gen.emit (.sel neg zr r2)
 
 /-- The inputs: `K`, `Q`, `Ma` from the top of the context (the call's arguments `Ma, Q, K`). -/
 def gSide4X : Gen ℕ := do
-  let K ← Gen.emit (.inp 0)
-  let Q ← Gen.emit (.inp 1)
-  let Ma ← Gen.emit (.inp 2)
-  let mask ← Gen.emit (.const 0xffffffff)
+  let K ⇐ Gen.emit (.inp 0)
+  let Q ⇐ Gen.emit (.inp 1)
+  let Ma ⇐ Gen.emit (.inp 2)
+  let mask ⇐ Gen.emit (.const 0xffffffff)
   gSide4 mask Ma Q K
 
 /-- The side test as MathriIR (`rootn_side4`). -/
@@ -318,18 +322,20 @@ def rtAccU (D : PAccData) (W n dw qw : ℕ) : ℕ :=
 
 /-- `gRoot` with `gPOutU`. -/
 def gRootU (D : PAccData) (xb nb dwb qwb : ℕ) : Gen ℕ := do
-  let r ← gRed xb
-  let k ← gPLog D r.1 r.2.1 r.2.2
-  let Tf ← gRtT k.2.2.1 k.2.2.2 k.1 k.2.1 nb dwb qwb
-  let R ← gPExp k.2.2.1 D Tf
+  let r ⇐ Gen.noted "rootn accurate path; if undecided, output the midpoint's upper neighbour"
+    (gRed xb)
+  let k ⇐ Gen.noted "Logarithm of the reduced argument" (gPLog D r.1 r.2.1 r.2.2)
+  let Tf ⇐ Gen.noted "Toff = (2048 + log2|x|/n)*2^256" (gRtT k.2.2.1 k.2.2.2 k.1 k.2.1 nb dwb qwb)
+  let R ⇐ Gen.noted "2^Toff"
+    (gPExp k.2.2.1 D Tf)
   gPOutU k.2.2.1 k.2.2.2 R (Tf.getD 8 0)
 
 /-- The inputs, as `gRootX`. -/
 def gRootUX (D : PAccData) : Gen ℕ := do
-  let xb ← Gen.emit (.inp 0)
-  let nb ← Gen.emit (.inp 1)
-  let dwb ← Gen.emit (.inp 2)
-  let qwb ← Gen.emit (.inp 3)
+  let xb ⇐ Gen.emit (.inp 0)
+  let nb ⇐ Gen.emit (.inp 1)
+  let dwb ⇐ Gen.emit (.inp 2)
+  let qwb ⇐ Gen.emit (.inp 3)
   gRootU D xb nb dwb qwb
 
 /-- `rtAccU` as MathriIR, on the four words on top of the context. -/

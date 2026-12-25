@@ -56,14 +56,19 @@ def trFn (g : Binary32 → Binary32) (x : Binary32) : Binary32 :=
 /-- The program in round-to-nearest. -/
 def trIR (g : Fn1) (cold : String) : Exp [.f32] .f32 :=
   .ite (.expect (.ult (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word 0x47000000#32)) true)
-    (.let_ (.add (v# 0) (.f32 0x47c00000))
-    (.let_ (.sub (v# 1) (.sub (v# 0) (.f32 0x47c00000)))
+    (.note (.rem "|x| < 2^15. Reduction: x = j/128 + r modulo 1, |r| <= 2^-8, with C = 1.5*2^16.") <|
+      .note (.rem "The low bits of kf = x + C are j, and r = x - (kf - C) is exact.") <|
+    .let_ "kf" (.add (v# 0) (.f32 0x47c00000))
+    (.let_ "r" (.sub (v# 1) (.sub (v# 0) (.f32 0x47c00000)))
     (.ite (.expect (.lt (.f32 0) (.abs (v# 0))) true)
-      (.let_ (.ext (v# 0))
-      (.let_ (.shl (.and (.bits (v# 2)) (.word 127#32)) 2)
+      (.note (.rem "tanpi(x) = tan(pi*(j/128 + r)), on the table row of j (4 entries per row),") <|
+        .note (.rem "in binary64 and then rounded once to binary32.") <|
+      .let_ "rd" (.ext (v# 0))
+      (.let_ "i" (.shl (.and (.bits (v# 2)) (.word 127#32)) 2)
         (.rnd ktanIR)))
-      (g.cold cold (v# 2)))))
-    (g.cold cold (v# 0))
+      (.note (.rem "r = 0: x is a multiple of 1/128 (the zeros and poles of tanpi are among these).")
+        (g.cold cold (v# 2))))))
+    (.note (.rem "\n|x| >= 2^15, infinity or NaN.") (g.cold cold (v# 0)))
 
 theorem trIR_eval (g : Fn1) (cold : String) (x : Binary32) :
     (trIR g cold).eval (.cons x .nil) = trFn g.run x := by

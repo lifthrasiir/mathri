@@ -93,22 +93,26 @@ def absIR {Γ : List Ty} (v : Exp Γ .f64) : Exp Γ .f64 :=
 
 /-- The tiny arm, on `[ax, ux, x]`. -/
 def lpInTinyIR (C : List ℕ) : Exp [.u64, .u64, .f64] (.tup [.f64, .u64]) :=
+  .note (.rem "|x| < 2^-60: the truncating accurate path.") <|
   withBitsIR (.call (ps := [.u64]) "log2p1_accurate_small_in" .cold (accSZIR C [.u64])
     (.tcons (v# 1) .tnil))
 
 /-- The small arm, on `[ax, ux, x]`. -/
 def lpInSmallIR (nf : Bool) (C : List ℕ) : Exp [.u64, .u64, .f64] (.tup [.f64, .u64]) :=
   -- [h, ax, ux, x]
-  .let_ (.mul64 (v# 2) (.f64 wKh))
+  .note (.rem "2^-60 <= |x| < 2^-25: h + l ~ log2(1 + x), as in _cr.") <|
+  .let_ "h" (.mul64 (v# 2) (.f64 wKh))
   -- [e, h, ax, ux, x]
-  (.let_ (fmsNIR nf (v# 3) (.f64 wKh) (v# 0))
+  (.let_ "e" (fmsNIR nf (v# 3) (.f64 wKh) (v# 0))
   -- [l, e, h, ax, ux, x]
-  (.let_ (.add64 (v# 0) (.mul64 (v# 4) (.add64 (.f64 wKl) (.mul64 (v# 4) (.add64 (.f64 wK2)
+  (.let_ "l" (.add64 (v# 0) (.mul64 (v# 4) (.add64 (.f64 wKl) (.mul64 (v# 4) (.add64 (.f64 wK2)
       (.mul64 (v# 4) (.f64 wK3)))))))
   -- [y, l, e, h, ax, ux, x]
-  (.let_ (.add64 (v# 2) (v# 0))
+  (.note (.rem "\ny + d = h + l: if |d| > |y| * 2^-62, the sign of d tells on which side of y") <|
+   .note (.rem "the value lies; else take the accurate path.") <|
+   .let_ "y" (.add64 (v# 2) (v# 0))
   -- [d, y, l, e, h, ax, ux, x]
-  (.let_ (.add64 (.sub64 (v# 3) (v# 0)) (v# 1))
+  (.let_ "d" (.add64 (.sub64 (v# 3) (v# 0)) (v# 1))
   (.ite (.lt64 (.mul64 (absIR (v# 1)) (.f64 Mathri.Exp2.wE62)) (absIR (v# 0)))
     (.tcons (v# 1) (.tcons (.bits64 (v# 0)) .tnil))
     (withBitsIR (.call (ps := [.u64]) "log2p1_accurate_small_in" .cold (accSZIR C [.u64])
@@ -118,30 +122,35 @@ def lpInSmallIR (nf : Bool) (C : List ℕ) : Exp [.u64, .u64, .f64] (.tup [.f64,
 def lpInMainIR (nf : Bool) (W : L64Words) (D : L64AccData) :
     Exp [.u64, .u64, .f64] (.tup [.f64, .u64]) :=
   -- [x, ax, ux, x], then [ax, x, ax, ux, x]
-  .let_ (v# 2) (.let_ (v# 1)
+  .let_ "x" (v# 2) (.let_ "" (v# 1)
   -- [T, X, ax, x, ax, ux, x]
-  (.unpack Mathri.Log1p.log1pTIR
-  (.ite (.ult (.or (.and (.bits64 (v# 1)) (.word wFrac64))
+  (.note (.rem "1 + x = X + T exactly (X rounded, T the error).") <|
+   .unpack (names := ["X", "T"]) Mathri.Log1p.log1pTIR
+  (.note (.rem "If T = 0 and X is a power of two, log2(1 + x) = its exponent, exactly.") <|
+   .ite (.ult (.or (.and (.bits64 (v# 1)) (.word wFrac64))
       (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))) (.word 1#64))
     (.tcons (.sub64 (.add64 (.cvt64 (.shr (.bits64 (v# 1)) 52)) (.f64 wOne64)) (.f64 w1024))
       (.tcons (.word 0#64) .tnil))
   -- [c, T, X, …], [a, c, T, X, …], [X, a, c, T, X, …]
-  (.let_ (.div64 (.ite (.ult (v# 2) (.word 0x7fd0000000000000#64)) (v# 0) (.f64 wZero64)) (v# 1))
-  (.let_ (.f64 w1024) (.let_ (v# 3)
+  (.note (.rem "\nElse c = T/X and (h, l) ~ log2(X) from the kernel of log2.") <|
+   .let_ "c" (.div64 (.ite (.ult (v# 2) (.word 0x7fd0000000000000#64)) (v# 0) (.f64 wZero64)) (v# 1))
+  (.let_ "a" (.f64 w1024) (.let_ "" (v# 3)
   -- [l, h, X, a, c, T, X, ax, x, ax, ux, x]
-  (.unpack (l64KerNIR nf W)
+  (.unpack (names := ["h", "l"]) (l64KerNIR nf W)
   -- [l', l, h, X, a, c, T, X, ax, x, ax, ux, x]
-  (.let_ (.add64 (v# 0) (.mul64 (v# 4) (.f64 wKh)))
+  (.let_ "lp" (.add64 (v# 0) (.mul64 (v# 4) (.f64 wKh)))
   -- [y, l', l, h, X, a, c, T, X, ax, x, ax, ux, x]
-  (.let_ (.add64 (v# 2) (v# 0))
+  (.note (.rem "\ny + d = h + l: if |d| > |y| * 2^-62, the sign of d decides.") <|
+   .let_ "y" (.add64 (v# 2) (v# 0))
   -- [d, y, l', l, h, X, a, c, T, X, ax, x, ax, ux, x]
-  (.let_ (.add64 (.sub64 (v# 3) (v# 0)) (v# 1))
+  (.let_ "d" (.add64 (.sub64 (v# 3) (v# 0)) (v# 1))
   (.ite (.lt64 (.mul64 (absIR (v# 1)) (.f64 Mathri.Exp2.wE62)) (absIR (v# 0)))
     (.tcons (v# 1) (.tcons (.bits64 (v# 0)) .tnil))
-    (withBitsIR (.ite (.ult (v# 12) (.word 0x3f70000000000000#64))
+    (.note (.rem "Undecided: the truncating accurate paths, the small one below 2^-8.") <|
+     withBitsIR (.ite (.ult (v# 12) (.word 0x3f70000000000000#64))
       (.call (ps := [.u64]) "log2p1_accurate_small_in" .cold (accSZIR D.C [.u64])
         (.tcons (v# 13) .tnil))
-      (.call (ps := [.u64, .u64]) "log2p1_accurate_in" .cold (accMZIR D [.u64, .u64])
+      (.call (ps := [.u64, .u64]) (params := ["wT", "wX"]) "log2p1_accurate_in" .cold (accMZIR D [.u64, .u64])
         (.tcons (.bits64 (v# 8)) (.tcons (.bits64 (v# 9)) .tnil))))))))))))))))
 
 /-- The arms from `2^-60` on, on `[ax, ux, x]`. -/
@@ -151,16 +160,18 @@ def lpInMnIR (nf : Bool) (W : L64Words) (D : L64AccData) :
 
 /-- Both ends `v`. -/
 def twiceIR {Γ : List Ty} (v : Exp Γ .f64) : Exp Γ (.tup [.f64, .f64]) :=
-  .let_ v (.tcons (v# 0) (.tcons (v# 0) .tnil))
+  .let_ "v" v (.tcons (v# 0) (.tcons (v# 0) .tnil))
 
 /-- `log2p1_in`. -/
 def lpInIR (nf : Bool) (W : L64Words) (D : L64AccData) : Exp [.f64] (.tup [.f64, .f64]) :=
   -- [ux, x], then [ax, ux, x]
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
-  (.ite (.ult (v# 0) (.word 0x3c30000000000000#64)) (.unpack (lpInTinyIR D.C) endsSIR)
+  .note (.rem "Each arm gives (c, e): c near log2(1 + x) and the sign word of the rest,") <|
+  .note (.rem "from which the two ends are made.") <|
+  .let_ "ux" (.bits64 (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  (.ite (.ult (v# 0) (.word 0x3c30000000000000#64)) (.unpack (names := ["c", "e"]) (lpInTinyIR D.C) endsSIR)
     (.ite (.ult (v# 1) (.word 0xbff0000000000000#64))
-      (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64)) (.unpack (lpInMnIR nf W D) endsSIR)
+      (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64)) (.unpack (names := ["c", "e"]) (lpInMnIR nf W D) endsSIR)
         (.ite (.eq (v# 1) (.word 0x7ff0000000000000#64)) (twiceIR (v# 2))
           (.flag .invalid (v# 2) (twiceIR (.ofBits64 (.word 0x7ff8000000000000#64))))))
       (.ite (.eq (v# 1) (.word 0xbff0000000000000#64))
@@ -176,7 +187,7 @@ def lpInFn (nf : Bool) (W : L64Words) (D : L64AccData) (name : String) : Fn1DI :
 private theorem lpInTinyIR_eval (C : List ℕ) (x : Binary64) :
     (lpInTinyIR C).evalP pool0 (.cons (absW x) (.cons (bits64 x) (.cons x .nil))) =
       ((lpInTiny C x).1, (lpInTiny C x).2, ()) := by
-  simp only [lpInTinyIR, withBitsIR_eval]
+  simp only [lpInTinyIR]
   rfl
 
 private theorem lpInSmallIR_eval (nf : Bool) (C : List ℕ) (x : Binary64) :

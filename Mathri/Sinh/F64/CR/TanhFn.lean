@@ -30,61 +30,68 @@ open Mathri.Atan (ArcAccData)
 /-- The polynomial fast path on `a` on top of the context. -/
 def thPolyCRIR (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- [z, a, …]
-  .let_ (.mul64 (v# 0) (v# 0))
+  .note (.rem "tanh by polynomial, a < 1/8: tanh a ~ a + a z h3(z), z = a^2 (terms up to a^15)") <|
+  .let_ "z" (.mul64 (v# 0) (v# 0))
   -- [h3, z, a, …]
-  (.let_ (.fma64 (v# 0) (.fma64 (v# 0) (.fma64 (v# 0) (.fma64 (v# 0) (.fma64 (v# 0)
+  (.let_ "h3" (.fma64 (v# 0) (.fma64 (v# 0) (.fma64 (v# 0) (.fma64 (v# 0) (.fma64 (v# 0)
       (.fma64 (v# 0) (.f64 wTC15) (.f64 wTC13)) (.f64 wTC11)) (.f64 wTC9)) (.f64 wTC7))
       (.f64 wTC5)) (.f64 wTC3))
   -- [l, h3, z, a, …]
-  (.let_ (.mul64 (v# 2) (.mul64 (v# 1) (v# 0)))
+  (.let_ "l" (.mul64 (v# 2) (.mul64 (v# 1) (v# 0)))
   -- [e, l, h3, z, a, …]
-  (.let_ (.mul64 (v# 0) (.f64 wEM11))
+  (.note (.rem "Ziv test on a + l, error bound e") <|
+  .let_ "e" (.mul64 (v# 0) (.f64 wEM11))
   -- [lb, e, l, h3, z, a, …]
-  (.let_ (.add64 (v# 4) (.sub64 (v# 1) (v# 0)))
+  (.let_ "lb" (.add64 (v# 4) (.sub64 (v# 1) (v# 0)))
   -- [ub, lb, e, l, h3, z, a, …]
-  (.let_ (.add64 (v# 5) (.add64 (v# 2) (v# 1)))
+  (.let_ "ub" (.add64 (v# 5) (.add64 (v# 2) (v# 1)))
   (.ite (.ult (.word 0#64) (.xor (.bits64 (v# 1)) (.bits64 (v# 0))))
-    (.let_ (.bits64 (v# 6)) (acc _))
+    (.let_ "w" (.bits64 (v# 6)) (acc _))
     (v# 1)))))))
 
 /-- The exp fast path on `a` on top of the context. -/
 def thExpCRIR (E : E64eWords) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) {Γ : List Ty} :
     Exp (.f64 :: Γ) .f64 :=
   -- [m, a, …]
-  .let_ (.neg64 (.add64 (v# 0) (v# 0)))
+  .note (.rem "tanh a = (1/2 - e^-2a / 2) / (1/2 + e^-2a / 2); exp kernel on -2a") <|
+  .let_ "m" (.neg64 (.add64 (v# 0) (v# 0)))
   -- [sb, fl, th, m, a, …]
-  (.unpack (efKer64FIR E)
+  (.unpack (names := ["th", "fl", "sb"]) (efKer64FIR E)
   -- [q, sb, fl, th, …]
-  (.let_ (scaleIR (.f64 wHalf64) (v# 0))
+  (.note (.rem "q = 2^(ie-1); (P, F) = (th q, fl q) is e^-2a / 2, then Ph + Pl (Fast2Sum)") <|
+  .let_ "q" (scaleIR (.f64 wHalf64) (v# 0))
   -- [P, q, sb, fl, th, …]
-  (.let_ (.mul64 (v# 3) (v# 0))
+  (.let_ "P" (.mul64 (v# 3) (v# 0))
   -- [F, P, …]
-  (.let_ (.mul64 (v# 3) (v# 1))
+  (.let_ "F" (.mul64 (v# 3) (v# 1))
   -- [Ph, F, P, …]
-  (.let_ (.add64 (v# 1) (v# 0))
+  (.let_ "Ph" (.add64 (v# 1) (v# 0))
   -- [Pl, Ph, F, P, …]
-  (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (v# 2)))
+  (.let_ "Pl" (.sub64 (v# 1) (.sub64 (v# 0) (v# 2)))
   -- [nh, Pl, Ph, …]
-  (.let_ (.sub64 (.f64 wHalf64) (v# 1))
+  (.note (.rem "numerator nh + nl = 1/2 - (Ph + Pl), denominator dh + dl = 1/2 + (Ph + Pl)") <|
+  .let_ "nh" (.sub64 (.f64 wHalf64) (v# 1))
   -- [dh, nh, Pl, Ph, …]
-  (.let_ (.add64 (.f64 wHalf64) (v# 2))
+  (.let_ "dh" (.add64 (.f64 wHalf64) (v# 2))
   -- [nl, dh, nh, Pl, Ph, …]
-  (.let_ (.sub64 (.sub64 (.sub64 (.f64 wHalf64) (v# 1)) (v# 3)) (v# 2))
+  (.let_ "nl" (.sub64 (.sub64 (.sub64 (.f64 wHalf64) (v# 1)) (v# 3)) (v# 2))
   -- [dl, nl, dh, nh, Pl, Ph, …]
-  (.let_ (.add64 (.sub64 (v# 4) (.sub64 (v# 1) (.f64 wHalf64))) (v# 3))
+  (.let_ "dl" (.add64 (.sub64 (v# 4) (.sub64 (v# 1) (.f64 wHalf64))) (v# 3))
   -- [inv, dl, nl, dh, nh, …]
-  (.let_ (.div64 (.f64 wOne64) (v# 2))
+  (.note (.rem "quotient q0 = nh inv, inv = 1/dh; correction ql from the remainder (FMA)") <|
+  .let_ "inv" (.div64 (.f64 wOne64) (v# 2))
   -- [q0, inv, dl, nl, dh, nh, …]
-  (.let_ (.mul64 (v# 4) (v# 0))
+  (.let_ "q0" (.mul64 (v# 4) (v# 0))
   -- [ql, q0, inv, dl, nl, dh, nh, …]
-  (.let_ (.mul64 (.add64 (.fma64 (.neg64 (v# 0)) (v# 4) (v# 5))
+  (.let_ "ql" (.mul64 (.add64 (.fma64 (.neg64 (v# 0)) (v# 4) (v# 5))
       (.fma64 (.neg64 (v# 0)) (v# 2) (v# 3))) (v# 1))
   -- [lb, ql, q0, inv, …]
-  (.let_ (.add64 (v# 1) (.sub64 (v# 0) (.f64 wE64)))
+  (.note (.rem "Ziv test on q0 + ql, fixed error bound") <|
+  .let_ "lb" (.add64 (v# 1) (.sub64 (v# 0) (.f64 wE64)))
   -- [ub, lb, ql, q0, inv, dl, nl, dh, nh, Pl, Ph, F, P, q, sb, fl, th, m, a, …]
-  (.let_ (.add64 (v# 2) (.add64 (v# 1) (.f64 wE64)))
+  (.let_ "ub" (.add64 (v# 2) (.add64 (v# 1) (.f64 wE64)))
   (.ite (.ult (.word 0#64) (.xor (.bits64 (v# 1)) (.bits64 (v# 0))))
-    (.let_ (.bits64 (v# 17)) (acc _))
+    (.let_ "w" (.bits64 (v# 17)) (acc _))
     (v# 1)))))))))))))))))
 
 private theorem thPolyCRIR_eval {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64} {accF : BitVec 64 → Binary64}

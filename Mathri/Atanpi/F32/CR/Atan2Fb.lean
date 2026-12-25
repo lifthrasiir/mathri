@@ -82,29 +82,42 @@ def a2pFbFB (pool : Nat → Binary32) (BT BR : Exp [.u64, .u64, .u64, .u64] .u32
 accurate path as the cold functions `atan2pif_accurate_t`, `atan2pif_accurate`. -/
 def a2pFbIRB (BT BR : Exp [.u64, .u64, .u64, .u64] .u32) {Γ : List Ty} :
     Exp (.f64 :: .f64 :: .bool :: .bool :: Γ) .f64 :=
+  .note
+      (.rem "Fallback: a double in the right cell of atan2(y, x)/pi. a = b: exactly 1/4 or 3/4.") <|
   .ite (.eq (.bits64 (v# 0)) (.bits64 (v# 1)))
     (.ite (v# 2) (.f64 wQ1d) (.f64 wQ3d))
     -- [q0, a, b, xpos, inv, …]
-    (.let_ (.div64 (v# 0) (v# 1))
-      (.ite (.lt64 (v# 0) (.ite (v# 3) (.ite (v# 4) (.f64 w2m40) (.f64 0)) (.f64 w2m40)))
+    (.let_ "q0" (.div64 (v# 0) (v# 1))
+      (.note (.rem "a/b < 2^-40 (not for x > 0, |y| <= |x|): the value is just off 1/2 or 1.") <|
+      .ite (.lt64 (v# 0) (.ite (v# 3) (.ite (v# 4) (.f64 w2m40) (.f64 0)) (.f64 w2m40)))
         (.ite (v# 3) (.f64 wNB1) (.ite (v# 4) (.f64 wNB2) (.f64 wNB3)))
         -- [E, q0, a, b, xpos, inv, …]
-        (.let_ (.shr (.bits64 (v# 0)) 52)
+        (.note
+            (.rem "\nOtherwise run the accurate path on a * 2^k and b, then scale back by 2^-k;") <|
+        .note
+          (.rem "k = 976 - exponent(q0) for a small quotient, x > 0 and |y| <= |x|, else 0.") <|
+        .let_ "E" (.shr (.bits64 (v# 0)) 52)
         -- [ks, E, q0, a, b, xpos, inv, …]
-        (.let_ (.ite (v# 4) (.ite (v# 5) (.word 0#64)
+        (.let_ "ks" (.ite (v# 4) (.ite (v# 5) (.word 0#64)
             (.ite (.ult (v# 0) (.word 976#64)) (.shl (.isub (.word 976#64) (v# 0)) 52) (.word 0#64)))
             (.word 0#64))
         -- [wa, ks, E, q0, a, b, xpos, inv, …]
-        (.let_ (.iadd (.bits64 (v# 3)) (v# 0))
+        (.let_ "wa" (.iadd (.bits64 (v# 3)) (v# 0))
         -- [t, wa, ks, E, q0, a, b, xpos, inv, …]
-        (.let_ (.call (ps := [.u64, .u64, .u64, .u64]) "atan2pif_accurate_t" .cold BT
+        (.let_ "t" (.note
+            (.rem "Truncated and nearest binary32 words t, r of the accurate value.") <|
+          .call (ps := [.u64, .u64, .u64, .u64]) (params := ["inv", "xneg", "wb", "wa"])
+            "atan2pif_accurate_t" .cold BT
             (.tcons (.ite (v# 7) (.word 1#64) (.word 0#64)) (.tcons (.ite (v# 6) (.word 0#64) (.word 1#64))
               (.tcons (.bits64 (v# 5)) (.tcons (v# 0) .tnil)))))
         -- [r, t, wa, ks, E, q0, a, b, xpos, inv, …]
-        (.let_ (.call (ps := [.u64, .u64, .u64, .u64]) "atan2pif_accurate" .cold BR
+        (.let_ "r" (.call (ps := [.u64, .u64, .u64, .u64]) (params := ["inv", "xneg", "wb", "wa"])
+            "atan2pif_accurate" .cold BR
             (.tcons (.ite (v# 8) (.word 1#64) (.word 0#64)) (.tcons (.ite (v# 7) (.word 0#64) (.word 1#64))
               (.tcons (.bits64 (v# 6)) (.tcons (v# 1) .tnil)))))
-        (.ofBits64 (.isub (.iadd (.shl (.iadd (.zext (v# 1)) (.zext (v# 0))) 28) (.word wRepC))
+        (.note
+          (.rem "Binary64 (t + r)*2^28 + 896*2^52 + 2^27 - k*2^52: the mean, in binary64 form.") <|
+          .ofBits64 (.isub (.iadd (.shl (.iadd (.zext (v# 1)) (.zext (v# 0))) 28) (.word wRepC))
           (v# 3))))))))))
 
 theorem a2pFbIRB_eval (pool : Nat → Binary32) (BT BR : Exp [.u64, .u64, .u64, .u64] .u32)

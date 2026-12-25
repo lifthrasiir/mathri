@@ -80,7 +80,8 @@ def flipIR {Γ : List Ty} (y t : Exp Γ .f32) : Exp Γ .f32 :=
 
 /-- The kernel on `r` (variable 0). -/
 def kIR {Γ : List Ty} (nf : Bool) (c : Nat) (cs : List Nat) : Exp (.f32 :: Γ) .f32 :=
-  .let_ (.mul (v# 0) (v# 0)) (.mul (v# 1) (if nf then hornerMAIR c cs else hornerIR c cs))
+  .note (.rem "K(r) = r*P(r^2), close to sin(pi*r) for |r| <= 1/2.") <|
+  .let_ "r2" (.mul (v# 0) (v# 0)) (.mul (v# 1) (if nf then hornerMAIR c cs else hornerIR c cs))
 
 theorem kIR_eval {Γ : List Ty} (nf : Bool) (c : Nat) (cs : List Nat) (r : Binary32) (ρ : Env Γ) :
     (kIR nf c cs).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons r ρ) =
@@ -90,13 +91,19 @@ theorem kIR_eval {Γ : List Ty} (nf : Bool) (c : Nat) (cs : List Nat) (r : Binar
 
 /-- The rest after `a1` (variable 0), in the variables `w, t, r`. -/
 def mainIR {Γ : List Ty} (nf : Bool) (c : Nat) (cs : List Nat) (fn : PiFn) : Exp (.f32 :: Γ) .f32 :=
-  .let_ (match fn with | .cos => .sub (.f32 0x3f000000) (v# 0) | _ => v# 0)
-  (.let_ (.add (v# 0) (.f32 0x4b400000))
-  (.let_ (.sub (v# 1) (.sub (v# 0) (.f32 0x4b400000)))
+  .note (.rem "w = n + r with n an integer and |r| <= 1/2; the parity of n is the low bit of t.") <|
+  .note (.rem "cospi uses w = 1/2 - a1.") <|
+  .let_ "w" (match fn with | .cos => .sub (.f32 0x3f000000) (v# 0) | _ => v# 0)
+  (.let_ "t" (.add (v# 0) (.f32 0x4b400000))
+  (.let_ "r" (.sub (v# 1) (.sub (v# 0) (.f32 0x4b400000)))
     (match fn with
-    | .tan => .let_ (kIR nf c cs) (.let_ (.let_ (.sub (.f32 0x3f000000) (.abs (v# 1))) (kIR nf c cs))
-        (.div (.add (flipIR (v# 1) (v# 3)) (.f32 0)) (flipIR (v# 0) (v# 3))))
-    | _ => .let_ (kIR nf c cs) (.add (flipIR (v# 0) (v# 2)) (.f32 0)))))
+    | .tan => .note (.rem "tanpi = sin/cos, with sine K(r) and cosine K(1/2 - |r|), both with") <|
+      .note (.rem "the sign flipped for odd n. Adding +0 makes a zero sine +0.") <|
+        .let_ "k" (kIR nf c cs)
+          (.let_ "kc" (.let_ "rc" (.sub (.f32 0x3f000000) (.abs (v# 1))) (kIR nf c cs))
+          (.div (.add (flipIR (v# 1) (v# 3)) (.f32 0)) (flipIR (v# 0) (v# 3))))
+    | _ => .note (.rem "The result is K(r), sign flipped for odd n. Adding +0 makes a zero +0.") <|
+        .let_ "k" (kIR nf c cs) (.add (flipIR (v# 0) (v# 2)) (.f32 0)))))
 
 theorem mainIR_eval {Γ : List Ty} (nf : Bool) (c : Nat) (cs : List Nat) (fn : PiFn) (a1 : Binary32)
     (ρ : Env Γ) :
@@ -108,8 +115,9 @@ theorem mainIR_eval {Γ : List Ty} (nf : Bool) (c : Nat) (cs : List Nat) (fn : P
 
 /-- The positive path, in the context `[ax, ux, x]`. -/
 def posIR (nf : Bool) (c : Nat) (cs : List Nat) (fn : PiFn) : Exp [.u32, .u32, .f32] .f32 :=
-  .let_ (.abs (v# 2))
-    (.let_ (.sub (v# 0) (.sub (.add (v# 0) (.f32 0x4c000000)) (.f32 0x4c000000)))
+  .note (.rem "a1 = a - 4M with |a1| <= 2: taking off a multiple of 4 changes nothing.") <|
+  .let_ "a" (.abs (v# 2))
+    (.let_ "a1" (.sub (v# 0) (.sub (.add (v# 0) (.f32 0x4c000000)) (.f32 0x4c000000)))
       (mainIR nf c cs fn))
 
 theorem posIR_eval (nf : Bool) (c : Nat) (cs : List Nat) (fn : PiFn) (ax ux : BitVec 32) (x : Binary32) :
@@ -122,13 +130,14 @@ theorem posIR_eval (nf : Bool) (c : Nat) (cs : List Nat) (fn : PiFn) (ax ux : Bi
 
 /-- The whole program. -/
 def progIR (nf : Bool) (c : Nat) (cs : List Nat) (fn : PiFn) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  .let_ "ux" (.bits (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
     (.ite (.ult (v# 0) (.word 0x4b800000#32))
       (pfSignIR fn (posIR nf c cs fn))
       (.ite (.ult (v# 0) (.word 0x7f800000#32))
         (pfBigIR fn)
-        (.flag .invalid (v# 2) (.ofBits (.word 0x7fc00000#32))))))
+        (.note (.rem "\nx is infinity or NaN: the result is NaN.") <|
+          .flag .invalid (v# 2) (.ofBits (.word 0x7fc00000#32))))))
 
 /-- The function an instance names. -/
 def mFn (nf : Bool) (c : Nat) (cs : List Nat) (fn : PiFn) (name : String) : Fn1 :=

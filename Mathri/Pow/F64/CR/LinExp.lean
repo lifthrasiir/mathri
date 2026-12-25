@@ -60,10 +60,10 @@ def gHorE (mask : ℕ) (v : List ℕ) : List ℕ → Gen (List ℕ)
   | [] => constLimbs 0 8
   | [c] => constLimbs c 8
   | c :: c' :: cs => do
-      let h ← gHorE mask v (c' :: cs)
-      let m ← mulLimbs mask v h
-      let k ← constLimbs c 8
-      let s ← addRow mask none k (m.drop 8)
+      let h ⇐ gHorE mask v (c' :: cs)
+      let m ⇐ mulLimbs mask v h
+      let k ⇐ constLimbs c 8
+      let s ⇐ addRow mask none k (m.drop 8)
       return s.take 8
 
 private theorem gHorE_spec (ρ₀ : Env Γ₀) {mask : ℕ} (v : List ℕ) (hv8 : v.length = 8) :
@@ -129,26 +129,35 @@ private theorem toff_fields (T : ℕ) :
 
 /-- `R` from the 9 limbs of `Toff`, in 9 limbs. -/
 def gPExp (mask : ℕ) (D : PAccData) (Tf : List ℕ) : Gen (List ℕ) := do
-  let i0 ← Gen.emit (.shr (Tf.getD 7 0) 26)
-  let s20 ← Gen.emit (.shr (Tf.getD 7 0) 20)
-  let c63 ← Gen.emit (.const (ow (2 ^ 6 - 1)))
-  let i1 ← Gen.emit (.and s20 c63)
-  let cV ← Gen.emit (.const (ow (2 ^ 20 - 1)))
-  let v7 ← Gen.emit (.and (Tf.getD 7 0) cV)
-  let c8 ← Gen.emit (.const (ow 8))
-  let b0 ← Gen.emit (.mul i0 c8)
-  let t0 ← tabLimbs (limbTab D.A0 8 512) b0 0 8
-  let b1 ← Gen.emit (.mul i1 c8)
-  let t1 ← tabLimbs (limbTab D.A1 8 512) b1 0 8
-  let H ← gHorE mask (Tf.take 7 ++ [v7]) D.E
-  let pm ← mulLimbs mask (Tf.take 7 ++ [v7]) H
-  let m1 ← mulLimbs mask t0 t1
-  let zr ← Gen.emit (.const 0)
-  let s1 ← addRow mask none t0 t1
-  let R1 ← addRow mask none s1 (m1.drop 8 ++ [zr])
-  let m2 ← mulLimbs mask (R1.take 9) (pm.drop 8 ++ [zr])
-  let s2 ← addRow mask none (R1.take 9) (pm.drop 8 ++ [zr])
-  let R ← addRow mask none (s2.take 9) ((m2.drop 8).take 9)
+  let i0 ⇐ Gen.noted "f = Tf mod 2^256 is the low 8 limbs. Split its top" <|
+      Gen.noted "limb: f = i0 * 2^250 + i1 * 2^244 + v" <|
+      Gen.emit (.shr (Tf.getD 7 0) 26)
+  let s20 ⇐ Gen.emit (.shr (Tf.getD 7 0) 20)
+  let c63 ⇐ Gen.emit (.const (ow (2 ^ 6 - 1)))
+  let i1 ⇐ Gen.emit (.and s20 c63)
+  let cV ⇐ Gen.emit (.const (ow (2 ^ 20 - 1)))
+  let v7 ⇐ Gen.emit (.and (Tf.getD 7 0) cV)
+  let c8 ⇐ Gen.noted "\nTable factors, 8 limbs per entry:" <|
+      Gen.noted "t0 = (2^(i0/64) - 1) * 2^256, t1 = (2^(i1/4096) - 1) * 2^256" <|
+      Gen.emit (.const (ow 8))
+  let b0 ⇐ Gen.emit (.mul i0 c8)
+  let t0 ⇐ tabLimbs "" (limbTab D.A0 8 512) b0 0 8
+  let b1 ⇐ Gen.emit (.mul i1 c8)
+  let t1 ⇐ tabLimbs "" (limbTab D.A1 8 512) b1 0 8
+  let H ⇐ Gen.noted "\nPolynomial: pm / 2^256 ~ 2^(v / 2^256) - 1," <|
+      Gen.noted "Taylor series by Horner's scheme," <|
+      Gen.noted "every product truncated" <|
+      gHorE mask (Tf.take 7 ++ [v7]) D.E
+  let pm ⇐ mulLimbs mask (Tf.take 7 ++ [v7]) H
+  let m1 ⇐ Gen.noted "\nR1 = (1 + t0)(1 + t1) - 1 = t0 + t1 + t0 t1, in 9 limbs" <|
+      mulLimbs mask t0 t1
+  let zr ⇐ Gen.emit (.const 0)
+  let s1 ⇐ addRow mask none t0 t1
+  let R1 ⇐ addRow mask none s1 (m1.drop 8 ++ [zr])
+  let m2 ⇐ Gen.noted "\nR = (1 + R1)(1 + p) - 1 = R1 + p + R1 p, where p is the polynomial value" <|
+      mulLimbs mask (R1.take 9) (pm.drop 8 ++ [zr])
+  let s2 ⇐ addRow mask none (R1.take 9) (pm.drop 8 ++ [zr])
+  let R ⇐ addRow mask none (s2.take 9) ((m2.drop 8).take 9)
   return R.take 9
 
 private theorem paMul_lt {a b : ℕ} (ha : a < 2 ^ 256) (hb : b < 2 ^ 256) : paMul a b < 2 ^ 256 := by

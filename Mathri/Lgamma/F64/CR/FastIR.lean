@@ -61,31 +61,39 @@ private theorem trunc_word (b : ℕ) : (BitVec.ofNat 64 b).setWidth 32 = BitVec.
   omega
 
 def lgFastB (nf : Bool) : Exp [.f64] tripleT :=
+  .note (.rem "Fast path: log |Gamma(x)| as h + l, and the width e = |h| * 2^-65 of the tests.") <|
   .ite (.lt64 (absD (v# 0)) (.f64 0x3c70000000000000))
-    (.unpack (lgfTinyIR nf (v# 0)) <|
+    (.note (.rem "|x| < 2^-56.") <|
+     .unpack (names := ["h", "l"]) (lgfTinyIR nf (v# 0)) <|
     .tcons ((v# 1)) (.tcons ((v# 0)) (.tcons (.mul64 (absD (v# 1)) (.f64 0x3be0000000000000))
         (.tnil))))
     (.ite (.lt64 (.f64 0xc031800000000000) (v# 0))
       (.ite (.lt64 (v# 0) (.f64 0x4021000000000000))
-        (.let_ (.add64 (v# 0) (.f64 0x4338000000000000)) <|
-        .let_ (.table ziT (.iadd (.iadd (.trunc (.bits64 (v# 0))) (.trunc (.bits64 (v# 0)))) (.ite
+        (.note (.rem
+          "-17.5 < x < 8.5: j is the zero of log |Gamma| whose neighborhood may hold x.") <|
+         .let_ "s" (.add64 (v# 0) (.f64 0x4338000000000000)) <|
+        .let_ "j" (.table "" ziT (.iadd (.iadd (.trunc (.bits64 (v# 0))) (.trunc (.bits64 (v# 0))))
+            (.ite
             (.lt64 (v# 1) (.sub64 (v# 0) (.f64 0x4338000000000000))) (.word 35#32) (.word
             34#32)))) <|
         .ite (.lt64 (tabIR (lgfZcol fun z => z.getD 3 0) (v# 0))
             (absD (.sub64 (v# 2) (tabIR (lgfZcol fun z => z.getD 0 0) (v# 0)))))
-          (.unpack (lgfMidIR nf (v# 2)) <|
+          (.unpack (names := ["h", "l"]) (lgfMidIR nf (v# 2)) <|
           .tcons ((v# 1)) (.tcons ((v# 0)) (.tcons (.mul64 (absD (v# 1)) (.f64
               0x3be0000000000000)) (.tnil))))
           (lgZeroIR nf (v# 2) (v# 0)))
-        (.unpack (lgStirIR nf (v# 0)) <|
+        (.note (.rem "x >= 8.5.") <|
+         .unpack (names := ["h", "l"]) (lgStirIR nf (v# 0)) <|
         .tcons ((v# 1)) (.tcons ((v# 0)) (.tcons (.mul64 (absD (v# 1)) (.f64 0x3be0000000000000))
             (.tnil)))))
-      (.unpack (lgReflIR nf (v# 0)) <|
+      (.note (.rem "x <= -17.5.") <|
+       .unpack (names := ["h", "l"]) (lgReflIR nf (v# 0)) <|
       .tcons ((v# 1)) (.tcons ((v# 0)) (.tcons (.mul64 (absD (v# 1)) (.f64 0x3be0000000000000))
           (.tnil)))))
 
 def lgfFastIR (nf : Bool) {Γ : List Ty} (x : Exp Γ .f64) : Exp Γ tripleT :=
-  .call (ps := [.f64]) (nm nf "gam64_lg_fast") .hot (lgFastB nf) (.tcons (x) (.tnil))
+  .call (ps := [.f64]) (params := ["x"]) (nm nf "gam64_lg_fast") .hot (lgFastB nf) (.tcons (x)
+      (.tnil))
 
 theorem lgFastB_nofail (nf : Bool) : (lgFastB nf).hasFail = false := by
   unfold lgFastB
@@ -111,6 +119,7 @@ theorem lgfFastIR_eval (nf : Bool) {Γ : List Ty} (x : Exp Γ .f64) (pool : Nat 
     lgfMidIR_eval, lgZeroIR_eval, lgStirIR_eval, lgReflIR_eval, ev_var, get0, getS, ev_f64,
       ev_word, ev_neg, ev_add, ev_sub, ev_mul, ev_div, ev_bits, ev_ofBits, ev_and, ev_iadd,
       ev_shr, ev_trunc, ev_table, ev_lt, ev_ult, ev_eq, ev_expect, ev_bconst, ev_ite, ev_let,
+          ev_note,
       ev_un2, ev_un3, ev_tcons, ev_tnil, Prod.mk.eta, pr, pr3, trunc_word, zi_get, zc_get _ (zi_lt
       _),
     Nat.mod_eq_of_lt (zi_lt _), decide_eq_true_eq]
@@ -148,7 +157,7 @@ theorem lgZivIR_eval {Γ : List Ty} (pool : Nat → Binary32) (h l e : Binary64)
     lgZivIR.evalP pool (.cons e (.cons l (.cons h ρ))) = lgZiv h l e := by
   simp only [lgZivIR, lgOKIR, lgZiv, lgOK, absD_eval, ev_var, get0, getS, ev_f64, ev_word, ev_neg,
     ev_add, ev_sub, ev_mul, ev_div, ev_bits, ev_ofBits, ev_and, ev_iadd, ev_shr, ev_trunc,
-    ev_table, ev_lt, ev_ult, ev_eq, ev_expect, ev_bconst, ev_ite, ev_let, ev_un2, ev_un3,
+    ev_table, ev_lt, ev_ult, ev_eq, ev_expect, ev_bconst, ev_ite, ev_let, ev_note, ev_un2, ev_un3,
     ev_tcons, ev_tnil, Prod.mk.eta, fw_def, word_beq]
   cases decide (ExecFloat.Binary.abs l < ExecFloat.Binary.abs h * fw 0x3e10000000000000) <;>
     cases decide (fw 0x07b0000000000000 < ExecFloat.Binary.abs h) <;> rfl
@@ -157,7 +166,7 @@ theorem lgNearIR_eval {Γ : List Ty} (pool : Nat → Binary32) (h l e : Binary64
     lgNearIR.evalP pool (.cons e (.cons l (.cons h ρ))) = lgNear h l e := by
   simp only [lgNearIR, lgOKIR, lgNear, lgOK, absD_eval, ev_var, get0, getS, ev_f64, ev_word,
     ev_neg, ev_add, ev_sub, ev_mul, ev_div, ev_bits, ev_ofBits, ev_and, ev_iadd, ev_shr, ev_trunc,
-    ev_table, ev_lt, ev_ult, ev_eq, ev_expect, ev_bconst, ev_ite, ev_let, ev_un2, ev_un3,
+    ev_table, ev_lt, ev_ult, ev_eq, ev_expect, ev_bconst, ev_ite, ev_let, ev_note, ev_un2, ev_un3,
     ev_tcons, ev_tnil, Prod.mk.eta, fw_def,
     word64_abs_toNat]
   cases decide (ExecFloat.Binary.abs l < ExecFloat.Binary.abs h * fw 0x3e10000000000000) <;>
@@ -165,18 +174,20 @@ theorem lgNearIR_eval {Γ : List Ty} (pool : Nat → Binary32) (h l e : Binary64
 
 /-- `lgCrM`: the sum of Ziv's test when it passes, else the function `aname` of body `acc`. -/
 def lgCrIR (nf : Bool) (aname : String) (acc : Exp [.f64] .f64) : Exp [.f64] .f64 :=
-  .unpack (lgfFastIR nf (v# 0)) <|
+  .unpack (names := ["h", "l", "e"]) (lgfFastIR nf (v# 0)) <|
+  .note (.rem "Ziv's test: if h + (l - e) = h + (l + e), that is the rounded result.") <|
   .ite (.expect lgZivIR true) (.add64 (v# 2) (.sub64 (v# 1) (v# 0)))
-    (.call (ps := [.f64]) (nm nf aname) .cold acc (.tcons (v# 3) .tnil))
+    (.call (ps := [.f64]) (params := ["x"]) (nm nf aname) .cold acc (.tcons (v# 3) .tnil))
 
 /-- `lgInM`: the ends of the enclosure when the test passes, else the function `aname`. -/
 def lgInCrIR (nf : Bool) (aname : String) (acc : Exp [.f64] (.tup [.f64, .f64])) :
     Exp [.f64] (.tup [.f64, .f64]) :=
-  .unpack (lgfFastIR nf (v# 0)) <|
+  .unpack (names := ["h", "l", "e"]) (lgfFastIR nf (v# 0)) <|
+  .note (.rem "If the value is farther than e from a double, the ends are its two neighbors.") <|
   .ite (.expect lgNearIR true)
-    (.let_ (.add64 (v# 2) (v# 1)) <|
-      .let_ (.bits64 (.add64 (.sub64 (v# 3) (v# 0)) (v# 2))) endsSIR)
-    (.call (ps := [.f64]) (nm nf aname) .cold acc (.tcons (v# 3) .tnil))
+    (.let_ "s" (.add64 (v# 2) (v# 1)) <|
+      .let_ "w" (.bits64 (.add64 (.sub64 (v# 3) (v# 0)) (v# 2))) endsSIR)
+    (.call (ps := [.f64]) (params := ["x"]) (nm nf aname) .cold acc (.tcons (v# 3) .tnil))
 
 theorem lgCrIR_eval (nf : Bool) (aname : String) (acc : Exp [.f64] .f64)
     (pool : Nat → Binary32) (x : Binary64) :

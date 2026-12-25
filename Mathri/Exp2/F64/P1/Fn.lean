@@ -59,15 +59,20 @@ def e64p1F (W : E64Words) (T : List (BitVec 64)) (x : Binary64) : Binary64 :=
 /-- The fast path on `x` (variable 0). -/
 def p1FastIR (W : E64Words) (T : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- s: [s, x]
-  .let_ (.add64 (v# 0) (.f64 wSH44))
+  .note (.rem "Fast exp2 for |x| < 1012. SH = 1.5 * 2^44, so s - SH is x rounded to n/256") <|
+  .let_ "s" (.add64 (v# 0) (.f64 wSH44))
   -- r: [r, s, x]
-  (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH44)))
+  (.note (.rem "r = x - n/256, exact, |r| <= 2^-9") <|
+    .let_ "r" (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH44)))
   -- sb: [sb, r, s, x]
-  (.let_ (.bits64 (v# 1))
+  (.let_ "sb" (.bits64 (v# 1))
   -- t: [t, sb, r, s, x]
-  (.let_ (.ofBits64 (.iadd (.table T (.trunc (v# 0))) (.shl (.shr (v# 0) 8) 52)))
+  (.note (.rem "t = 2^k * T[j] ~ 2^(n/256), with n = 256 k + j: k is added to the exponent") <|
+  .note (.rem "field") <|
+    .let_ "t" (.ofBits64 (.iadd (.table "" T (.trunc (v# 0))) (.shl (.shr (v# 0) 8) 52)))
   -- q: [q, t, sb, r, s, x]
-  (.let_ (.fma64 (v# 2)
+  (.note (.rem "\nq ~ (2^r - 1) / r, degree 3; 2^x ~ t * (1 + r * q)") <|
+    .let_ "q" (.fma64 (v# 2)
       (.fma64 (v# 2)
         (.fma64 (v# 2) (.f64 W.wC4) (.f64 W.wC3)) (.f64 W.wC2))
       (.f64 W.wC1))
@@ -76,6 +81,7 @@ def p1FastIR (W : E64Words) (T : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 ::
 
 /-- The whole program. -/
 def e64p1IR (W : E64Words) (T : List (BitVec 64)) : Exp [.f64] .f64 :=
+  .note (.rem "|x| < 1012 takes the fast path; larger inputs, NaN and infinity take exp2_p0") <|
   .ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word wP1))
     (p1FastIR W T) (e64ShellIRG wHi64 wLo64 (e64MainIR W) true)
 

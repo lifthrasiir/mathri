@@ -44,7 +44,11 @@ def erfInG (HM : Mode → Binary64 → List Nat → Binary64) (m : Mode) (W : Er
 /-- The MathriIR of `mathri_erff_in` around the signed kernel `sgn` (in the context `[ux, x]`). -/
 def erfInIR (X : List (Nat × Nat)) (H : ExHash) (sgn : Exp [.u32, .f32] .f64) :
     Exp [.f32] (.tup [.f32, .f32]) :=
-  .let_ (.bits (v# 0))
+  .note (.rem
+      "Enclosure [lo, hi] of erf(x). +-0 give [x, x]; below 0x1.f64p1 the ends come from \
+          the\nkernel; above, erf x lies between 1 - 2^-24 and 1 in magnitude. NaN gives [NaN, \
+          NaN].") <|
+  .let_ "ux" (.bits (v# 0))
   (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
     (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 wBig)))
       (.ite (.eq (.and (v# 0) (.word 0x7fffffff#32)) (.word 0#32))

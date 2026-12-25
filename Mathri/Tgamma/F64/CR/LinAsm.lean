@@ -27,9 +27,10 @@ set_option exponentiation.threshold 2500
 /-- The engine, then the cell of `|Γ(x)|`. The engine leaves `V` as a signed value in 8 limbs
 (`Mathri.Lgamma.SV`). -/
 def gTgAcc (D : Pow.PAccData) (eng : Gen (List ℕ)) : Gen ℕ := do
-  let v ← eng
-  let c ← gCst
-  let r ← gAbs c v
+  let v ⇐ eng
+  let c ⇐ Gen.noted "Sign and magnitude of V = log|Gamma(x)| * 2^192, then the cell of |Gamma(x)|."
+    gCst
+  let r ⇐ gAbs c v
   gTgCell D c (r.2.take 7) r.1
 
 theorem gTgAcc_spec (ρ₀ : Env Γ₀) {D : Pow.PAccData}
@@ -38,7 +39,7 @@ theorem gTgAcc_spec (ρ₀ : Env Γ₀) {D : Pow.PAccData}
     {V : ℤ} (hV : |V| < 2 ^ 202) (heng : Spec ρ₀ eng P (fun v vs => SV vs v V)) :
     Spec ρ₀ (gTgAcc D eng) P (fun o vs => Has vs o (ow (tgCellA D V))) := by
   unfold gTgAcc
-  refine Spec.bind heng fun v => ?_
+  refine Spec.bind (Spec.NamedOf.spec heng) fun v => ?_
   refine Spec.start fun vs1 hv1 => ?_
   refine Spec.gen_step (gCst_spec ρ₀) (fun _ _ => trivial) fun c vs2 e2 hc => ?_
   refine Spec.gen_step (gAbs_spec ρ₀ (c := c) (x := v) (a := V))

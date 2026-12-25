@@ -492,20 +492,23 @@ theorem dkP_near {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b) (ha : |val a| �
 /-- Dekker's product in a context `[p, b, a, …]`, for `p = RN(ab)`: `dkP a b p`. -/
 def dkPIR {Γ : List Mathri.IR.Ty} : Mathri.IR.Exp (.f64 :: .f64 :: .f64 :: Γ) .f64 :=
   -- ah: [ah, p, b, a]
-  .let_ (.ofBits64 (.shl (.shr (.iadd (.bits64 (v# 2)) (.word 0x4000000#64)) 27) 27))
+  .note (.rem "Dekker's product without FMA: the error a*b - p of p = RN(a*b). a and b are") <|
+  .note (.rem "split into 26-bit heads (ah, bh) and tails (al, bl).") <|
+  .let_ "ah" (.ofBits64 (.shl (.shr (.iadd (.bits64 (v# 2)) (.word 0x4000000#64)) 27) 27))
   -- bh: [bh, ah, p, b, a]
-  (.let_ (.ofBits64 (.shl (.shr (.iadd (.bits64 (v# 2)) (.word 0x4000000#64)) 27) 27))
+  (.let_ "bh" (.ofBits64 (.shl (.shr (.iadd (.bits64 (v# 2)) (.word 0x4000000#64)) 27) 27))
   -- al: [al, bh, ah, p, b, a]
-  (.let_ (.sub64 (v# 4) (v# 1))
+  (.let_ "al" (.sub64 (v# 4) (v# 1))
   -- bl: [bl, al, bh, ah, p, b, a]
-  (.let_ (.sub64 (v# 4) (v# 1))
+  (.let_ "bl" (.sub64 (v# 4) (v# 1))
     (.add64 (.add64 (.sub64 (.mul64 (v# 3) (v# 2)) (v# 4))
         (.add64 (.mul64 (v# 3) (v# 0)) (.mul64 (v# 1) (v# 2))))
       (.mul64 (v# 1) (v# 0))))))
 
 /-- `dkPIR` at `a`, `b`, `p`, inline. -/
 def dkPCall {Γ : List Mathri.IR.Ty} (a b p : Mathri.IR.Exp Γ .f64) : Mathri.IR.Exp Γ .f64 :=
-  .unpack (ts := [.f64, .f64, .f64]) (.tcons a (.tcons b (.tcons p .tnil))) dkPIR
+  .unpack (ts := [.f64, .f64, .f64]) (names := ["a", "b", "p"])
+    (.tcons a (.tcons b (.tcons p .tnil))) dkPIR
 
 theorem dkPCall_eval {Γ : List Mathri.IR.Ty} (a b p : Mathri.IR.Exp Γ .f64) (pool : Nat → Binary32)
     (ρ : Mathri.IR.Env Γ) :

@@ -103,17 +103,22 @@ noncomputable def shellE (W : T64Words) (ker : Ker64) (x : Binary64) : Binary64 
 /-- The tiny path, in the context `[ax, ux, x]`. -/
 def tinyEIR (W : T64Words) : Exp [.u64, .u64, .f64] .f64 :=
   -- big: [big, ax, ux, x]
-  .let_ (.ult (v# 0) (.word wT60))
+  .note (.rem "Tiny path, |x| < 2^-8: exp10m1(x) = x*(C1H + S(x)). Below") <|
+  .note (.rem "2^-60 x is scaled by 2^200 so that all products stay normal.") <|
+  .let_ "big" (.ult (v# 0) (.word wT60))
   -- sc, isc: [isc, sc, big, ax, ux, x]
-  (.let_ (.ite (v# 0) (.f64 w2p200) (.f64 wOne64))
-  (.let_ (.ite (v# 1) (.f64 w2m200) (.f64 wOne64))
+  (.let_ "sc" (.ite (v# 0) (.f64 w2p200) (.f64 wOne64))
+  (.let_ "isc" (.ite (v# 1) (.f64 w2m200) (.f64 wOne64))
   -- xs: [xs, isc, sc, big, ax, ux, x]
-  (.let_ (.mul64 (v# 5) (v# 1))
+  (.let_ "xs" (.mul64 (v# 5) (v# 1))
   -- xh: [xh, xs, isc, sc, big, ax, ux, x]
-  (.let_ (hiIR (v# 0) 28)
+  (.note (.rem "xh = high part of xs (low 28 bits cleared),") <|
+    .note (.rem "so that xh*C1H is exact (C1H has 28 bits).") <|
+    .let_ "xh" (hiIR (v# 0) 28)
   -- S: [S, xh, xs, isc, sc, big, ax, ux, x]
-  (.let_ (hornerIR (v# 7) W.S)
-  (.mul64
+  (.let_ "S" (hornerIR (v# 7) W.S)
+  (.note (.rem "y = (xh*C1H + ((xs - xh)*C1H + xs*S)) / sc.") <|
+    .mul64
     (.add64 (.mul64 (v# 1) (.f64 W.wC1H))
       (.add64 (.mul64 (.sub64 (v# 2) (v# 1)) (.f64 W.wC1H)) (.mul64 (v# 2) (v# 0))))
     (v# 3)))))))
@@ -122,42 +127,54 @@ def tinyEIR (W : T64Words) : Exp [.u64, .u64, .f64] .f64 :=
 (`Mathri.Exp2m1.mainDIR` with the threshold `wP60`). -/
 def mainEIR : Exp [.u64, .f64, .f64, .f64, .u64, .u64, .f64] .f64 :=
   -- sc: [sc, sb, fl, th, x, ax, ux, x]
-  .let_ (.ofBits64 (.iadd (.shl (.shr (v# 0) 12) 52) (.word 0x3ff0000000000000#64)))
+  .note (.rem "Main path: the kernel gives 10^x = 2^ie *") <|
+  .note (.rem "(th + fl). T + f = 10^x with sc = 2^ie.") <|
+  .let_ "sc" (.ofBits64 (.iadd (.shl (.shr (v# 0) 12) 52) (.word 0x3ff0000000000000#64)))
   -- T: [T, sc, sb, fl, th, ...]
-  (.let_ (.mul64 (v# 3) (v# 0))
+  (.let_ "T" (.mul64 (v# 3) (v# 0))
   -- f: [f, T, sc, sb, fl, th, x, ax, ux, x]
-  (.let_ (.mul64 (v# 3) (v# 1))
+  (.let_ "f" (.mul64 (v# 3) (v# 1))
   -- pos: [pos, f, T, sc, sb, fl, th, x, ax, ux, x]
-  (.let_ (.ult (v# 8) (.word 0x8000000000000000#64))
+  (.let_ "pos" (.ult (v# 8) (.word 0x8000000000000000#64))
   -- m1: [m1, pos, f, T, ...]
-  (.let_ (.f64 Exp2m1.wM1)
+  (.let_ "m1" (.f64 Exp2m1.wM1)
   -- big: [big, m1, pos, f, T, ...]
-  (.let_ (.ite (v# 1) (v# 3) (v# 0))
+  (.note (.rem "T - 1 by a two-sum: big and small are T and -1 in order of magnitude.") <|
+    .let_ "big" (.ite (v# 1) (v# 3) (v# 0))
   -- small: [small, big, m1, pos, f, T, ...]
-  (.let_ (.ite (v# 2) (v# 1) (v# 4))
+  (.let_ "small" (.ite (v# 2) (v# 1) (v# 4))
   -- h: [h, small, big, m1, pos, f, T, sc, sb, fl, th, x, ax, ux, x]
-  (.let_ (.add64 (v# 1) (v# 0))
+  (.let_ "h" (.add64 (v# 1) (v# 0))
   -- mv: [mv, h, small, big, m1, pos, f, T, sc, sb, fl, th, x, ax, ux, x]
-  (.let_ (.add64 (v# 0) (.add64 (.sub64 (v# 1) (.sub64 (v# 0) (v# 2))) (v# 5)))
+  (.let_ "mv" (.add64 (v# 0) (.add64 (.sub64 (v# 1) (.sub64 (v# 0) (v# 2))) (v# 5)))
   -- one test for `wP60 ≤ ux < 2^63`, the rare large results
-  (.ite (.expect (.ult (.isub (v# 14) (.word wP60)) (.word wP60c)) false)
+  (.note (.rem "Large results (x*log2(10) >= 60): the -1 is below") <|
+    .note (.rem "the rounding, so just scale th + fl by 2^ie.") <|
+    .ite (.expect (.ult (.isub (v# 14) (.word wP60)) (.word wP60c)) false)
     (scaleIR (.add64 (v# 11) (v# 10)) (v# 9)) (v# 0))))))))))
 
 /-- The whole program around a kernel program. -/
 def shellEIR (W : T64Words) (kerIR : Ker64IR) : Exp [.f64] .f64 :=
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .note (.rem "exp10m1(x) = 10^x - 1. Dispatch on the word") <|
+  .note (.rem "ux of x and on ax = ux without the sign bit.") <|
+  .let_ "ux" (.bits64 (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   -- [ax, ux, x]
-  (.ite (.ult (v# 0) (.word wT8))
+  (.note (.rem "\n|x| < 2^-8: x = +-0 returns x, else the tiny path.") <|
+    .ite (.ult (v# 0) (.word wT8))
     (.ite (.eq (v# 0) (.word 0#64)) (v# 2) (tinyEIR W))
-    (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
+    (.note (.rem "\nFinite x: the kernel range is x <") <|
+      .note (.rem "0x1.34413509f79ffp8 and x > -0x1.041704c068efp4.") <|
+      .ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
       (.ite (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.ult (v# 1) (.word Exp10.wHiT64))
           (.ult (v# 0) (.word wM54)))
-        (.let_ (v# 2) (.unpack kerIR mainEIR))
-        (.ite (.ult (v# 1) (.word 0x8000000000000000#64))
+        (.let_ "" (v# 2) (.unpack (names := ["th", "fl", "sb"]) kerIR mainEIR))
+        (.note (.rem "Outside: overflow to +inf, or -1.") <|
+          .ite (.ult (v# 1) (.word 0x8000000000000000#64))
           (.flag .overflow (.f64 0x7fe0000000000000) (.ofBits64 (.word 0x7ff0000000000000#64)))
           (.f64 Exp2m1.wM1)))
-      (.ite (.eq (v# 1) (.word 0x7ff0000000000000#64))
+      (.note (.rem "\n+inf, -inf, NaN.") <|
+        .ite (.eq (v# 1) (.word 0x7ff0000000000000#64))
         (.ofBits64 (.word 0x7ff0000000000000#64))
         (.ite (.eq (v# 1) (.word 0xfff0000000000000#64))
           (.f64 Exp2m1.wM1)

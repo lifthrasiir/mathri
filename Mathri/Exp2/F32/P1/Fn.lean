@@ -39,7 +39,8 @@ def e2p1F (W : E2Words) (K : Binary32 → Binary32) (x : Binary32) : Binary32 :=
 def estrinIR {Γ : List Ty} : List Nat → Exp (.f32 :: Γ) .f32
   | [c1, c2, c3, c4, c5, c6] =>
     -- s: context [s, r, …]
-    .let_ (.mul (v# 0) (v# 0))
+    .note (.rem "1 + c1*r + ... + c6*r^6 by Estrin, s = r^2; approximates 2^r.") <|
+    .let_ "s" (.mul (v# 0) (v# 0))
       (.fma (v# 1) (.fma (v# 0) (.fma (v# 0) (.fma (v# 1) (.f32 c6) (.f32 c5))
         (.fma (v# 1) (.f32 c4) (.f32 c3))) (.fma (v# 1) (.f32 c2) (.f32 c1))) (.f32 0x3f800000))
   | _ => v# 0
@@ -53,13 +54,16 @@ theorem estrinIR_eval {Γ : List Ty} (r : Binary32) (ρ : Env Γ) (c1 c2 c3 c4 c
 /-- The fast path on `x` (variable 0), with the kernel `ker` on `r` (variable 0). -/
 def e2pFastIR {Γ : List Ty} (ker : ∀ {Δ : List Ty}, Exp (.f32 :: Δ) .f32) : Exp (.f32 :: Γ) .f32 :=
   -- t: context [t, x]
-  .let_ (.add (v# 0) (.f32 0x4b400000))
+  .note (.rem "\nFast path in binary32: t = x + 1.5*2^23 rounds x to an integer k; r = x") <|
+  .note (.rem "- k; the result is ker(r) times 2^k, the scale built from the bits of t.") <|
+  .let_ "t" (.add (v# 0) (.f32 0x4b400000))
   -- r: context [r, t, x]
-  (.let_ (.sub (v# 1) (.sub (v# 0) (.f32 0x4b400000)))
+  (.let_ "r" (.sub (v# 1) (.sub (v# 0) (.f32 0x4b400000)))
     (.mul ker (.ofBits (.shl (.iadd (.bits (v# 1)) (.word wK)) 23))))
 
 /-- The whole program. -/
 def e2p1IR (W : E2Words) (ker : ∀ {Δ : List Ty}, Exp (.f32 :: Δ) .f32) : Exp [.f32] .f32 :=
+  .note (.rem "|x| < 126: the fast path (result and 2^k stay normal); else the full program.") <|
   .ite (.ult (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word 0x42fc0000#32))
     (e2pFastIR ker) (e2IR W [] .empty)
 

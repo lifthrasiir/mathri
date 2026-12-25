@@ -63,40 +63,47 @@ def ptTanF (m : Mode) (P : PCPoly) (E : List (Nat × Nat)) (x : Binary32) : Bina
 /-- The kernel on the variable `k` of the context. -/
 def ptKerIR {Γ : List Ty} (P : PCPoly) (r : Exp Γ .f64) (r' : Exp (.f64 :: Γ) .f64) :
     Exp Γ .f64 :=
-  .let_ (.mul64 r r) (.mul64 r' (pcHornerIR P.c P.cs))
+  .let_ "s" (.mul64 r r) (.mul64 r' (pcHornerIR P.c P.cs))
 
 /-- The reduced branch on `sgC`, `sgS`, `rc`, `rs` (variables 0 to 3). -/
 def ptBranchIR {Γ : List Ty} (P : PCPoly) :
     Exp (.u32 :: .u32 :: .f64 :: .f64 :: Γ) .f32 :=
+  .note (.rem "\ntan = +-ker(rs)/ker(rc), ker(r) = r*P(r^2). rs = 0: a zero (integer x);") <|
+  .note (.rem "rc = 0: an infinity, with divide-by-zero (an odd multiple of 1/2).") <|
   .ite (.lt64 (.f64 0) (v# 3))
     (.ite (.lt64 (.f64 0) (v# 2))
-      (.rnd (.let_ (.div64 (ptKerIR P (v# 3) (v# 4)) (ptKerIR P (v# 2) (v# 3)))
+      (.rnd (.let_ "q" (.div64 (ptKerIR P (v# 3) (v# 4)) (ptKerIR P (v# 2) (v# 3)))
         (.ite (.eq (.xor (v# 2) (v# 1)) (.word 1#32)) (.neg64 (v# 0)) (v# 0))))
       (.flag .divByZero (.f32 0) (.ofBits (.or (.word 0x7f800000#32) (.shl (v# 1) 31)))))
     (.ofBits (.shl (v# 1) 31))
 
 /-- The MathriIR of `tanpi` on `ux` and `x`, without the exceptions. -/
 def ptTanCIR (P : PCPoly) : Exp [.u32, .f32] .f32 :=
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
     (.ite (.ult (.isub (v# 0) (.word 1#32)) (.word 0x30ffffff#32))
-      (.rnd (.mul64 (.ext (v# 2)) (.f64 wPCPi)))
+      (.note (.rem "0 < |x| < 2^-29: x*pi rounded.") <|
+       .rnd (.mul64 (.ext (v# 2)) (.f64 wPCPi)))
       (.ite (.ult (v# 0) (.word 0x4b800000#32))
         (pcRedIR
-          (.let_ (.sub64 (.f64 wPCHalf) (pcAbsIR (v# 0)))
-            (.let_ (.sub64 (.f64 wPCHalf) (pcAbsIR (v# 0)))
-              (.let_ (pcAbsIR (v# 1))
-                (.let_ (.xor (.xor (.shr (v# 7) 31) (.and (.trunc (.bits64 (v# 4))) (.word 1#32)))
+          (.note (.rem "sin(pi*a) = +-sin(pi*rs), cos(pi*a) = +-sin(pi*rc), from u = a - K.") <|
+           .let_ "v" (.sub64 (.f64 wPCHalf) (pcAbsIR (v# 0)))
+            (.let_ "rs" (.sub64 (.f64 wPCHalf) (pcAbsIR (v# 0)))
+              (.let_ "rc" (pcAbsIR (v# 1))
+                (.note (.rem "Signs of sin and cos; the parity of K cancels in the quotient.") <|
+                 .let_ "sgS" (.xor (.xor (.shr (v# 7) 31) (.and (.trunc (.bits64 (v# 4))) (.word 1#32)))
                     (.ite (.lt64 (v# 3) (.f64 0)) (.word 1#32) (.word 0#32)))
-                  (.let_ (.xor (.and (.trunc (.bits64 (v# 5))) (.word 1#32))
+                  (.let_ "sgC" (.xor (.and (.trunc (.bits64 (v# 5))) (.word 1#32))
                       (.ite (.lt64 (v# 3) (.f64 0)) (.word 1#32) (.word 0#32)))
                     (ptBranchIR P)))))))
         (.ite (.ult (v# 0) (.word 0x7f800000#32))
-          (.ofBits (.shl (.shr (v# 1) 31) 31))
+          (.note (.rem "From 2^24 up x is an even integer: the zero with the sign of x.") <|
+           .ofBits (.shl (.shr (v# 1) 31) 31))
           (.flag .invalid (v# 2) (.ofBits (.word 0x7fc00000#32)))))))
 
 /-- The MathriIR of `tanpi`, the exceptions read by the perfect hash `H`. -/
 def ptTanIR (P : PCPoly) (E : List (Nat × Nat)) (H : ExHash) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0)) (cpExcIR H E (ptTanCIR P))
+  .note (.rem "Listed exceptional inputs return a stored value, found by a perfect hash.") <|
+  .let_ "ux" (.bits (v# 0)) (cpExcIR H E (ptTanCIR P))
 
 /-- The program. -/
 def ptTanFn (P : PCPoly) (E : List (Nat × Nat)) (H : ExHash) (name : String) : Fn1 :=

@@ -42,41 +42,57 @@ def crCosVF (W : CRWords) (x : Binary32) : Binary64 :=
 
 /-- The fast path of `crCosVF`, in the context `[ax, ux, x]`: `crCosFastIR` without the rounding. -/
 def crCosFastVIR (W : CRWords) : Exp [.u32, .u32, .f32] .f64 :=
-  .let_ (.ext (v# 2))
-  (.let_ (.add64 (.mul64 (v# 0) (.f64 wMK)) (.f64 wC))
-  (.let_ (.add64 (.sub64 (.mul64 (v# 1) (.f64 wMHI)) (.sub64 (v# 0) (.f64 wC)))
+  .note (.rem
+      "Fast reduction: x*128/pi = K + t. Adding C = 1.5*2^52 rounds x*128/pi to the integer \
+          K,\nwhich sits in the low bits of kf.") <|
+  .let_ "xd" (.ext (v# 2))
+  (.let_ "kf" (.add64 (.mul64 (v# 0) (.f64 wMK)) (.f64 wC))
+  (.note (.rem "t = (x*MHI - K) + x*MLO, where x*MHI and the subtraction are exact") <|
+   .let_ "t" (.add64 (.sub64 (.mul64 (v# 1) (.f64 wMHI)) (.sub64 (v# 0) (.f64 wC)))
     (.mul64 (v# 1) (.f64 wMLO)))
-  (.let_ (.iadd (.trunc (.bits64 (v# 1))) (.word 64#32))
+  (.note (.rem "\ni = K + 64: the kernel of sin at a quarter turn further is that of cos") <|
+   .let_ "i" (.iadd (.trunc (.bits64 (v# 1))) (.word 64#32))
     (crKerIR W))))
 
 /-- The 128-bit Payne–Hanek path of `crCosVF`, in the context `[ax, ux, x]`: `crCosSlowIR` without
 the rounding. -/
 def crCosSlowVIR (W : CRWords) : Exp [.u32, .u32, .f32] .f64 :=
-  .let_ (.zext (.iadd (.and (v# 1) (.word 0x7fffff#32)) (.word 0x800000#32)))
-  (.let_ (.and (.shr (v# 2) 23) (.word 0xff#32))
-  (.let_ (.imul (v# 1) (.table W.T3 (v# 0)))
-  (.let_ (.iadd (.imul (v# 2) (.table W.T2 (v# 1)))
+  .note (.rem
+      "Payne-Hanek reduction: x*128/pi mod 256 from the mantissa m of x and a window of the \
+          bits\nof 128/pi chosen by the exponent field b") <|
+  .let_ "m" (.zext (.iadd (.and (v# 1) (.word 0x7fffff#32)) (.word 0x800000#32)))
+  (.let_ "b" (.and (.shr (v# 2) 23) (.word 0xff#32))
+  (.note (.rem
+      "\nThe product of m and the 128-bit window, one 32-bit limb at a time with carries") <|
+   .let_ "P3" (.imul (v# 1) (.table "" W.T3 (v# 0)))
+  (.let_ "P2" (.iadd (.imul (v# 2) (.table "" W.T2 (v# 1)))
     (.shr (v# 0) 32))
-  (.let_ (.iadd (.imul (v# 3) (.table W.T1 (v# 2)))
+  (.let_ "P1" (.iadd (.imul (v# 3) (.table "" W.T1 (v# 2)))
     (.shr (v# 0) 32))
-  (.let_ (.iadd (.imul (v# 4)
-      (.table W.T0 (v# 3)))
+  (.let_ "P0" (.iadd (.imul (v# 4)
+      (.table "" W.T0 (v# 3)))
     (.shr (v# 0) 32))
-  (.let_ (.iadd (.shl (v# 0) 32) (.and (v# 1) (.word 0xffffffff#64)))
-  (.let_ (.iadd (.shl (.and (v# 3) (.word 0xffffffff#64)) 32)
+  (.let_ "fhi" (.iadd (.shl (v# 0) 32) (.and (v# 1) (.word 0xffffffff#64)))
+  (.let_ "flo" (.iadd (.shl (.and (v# 3) (.word 0xffffffff#64)) 32)
     (.and (v# 4) (.word 0xffffffff#64)))
-  (.let_ (.iadd (v# 1) (.word 0x80000000000000#64))
-  (.let_ (.isub (.and (v# 0) (.word 0xffffffffffffff#64)) (.word 0x80000000000000#64))
-  (.let_ (.and (v# 3) (.word 0xff#64))
-  (.let_ (.add64
+  (.note (.rem
+      "\nRound to the nearest multiple of pi/128: the index is in the top 8 bits of r, rem is \
+          the signed fraction below it") <|
+   .let_ "r" (.iadd (v# 1) (.word 0x80000000000000#64))
+  (.let_ "rem" (.isub (.and (v# 0) (.word 0xffffffffffffff#64)) (.word 0x80000000000000#64))
+  (.let_ "lb" (.and (v# 3) (.word 0xff#64))
+  (.note (.rem
+      "t = the fraction as a double: a high part that converts exactly, plus the next bits") <|
+   .let_ "t" (.add64
       (.mul64 (.cvt64 (.isub (v# 1) (v# 0))) (.f64 w2m56))
       (.mul64 (.cvt64 (.iadd (.shl (v# 0) 45) (.shr (v# 3) 19)))
         (.f64 w2m101)))
-  (.let_ (.iadd (.trunc (.shr (v# 3) 56)) (.word 64#32))
+  (.let_ "i" (.iadd (.trunc (.shr (v# 3) 56)) (.word 64#32))
     (crKerIR W)))))))))))))
 
 /-- `crCosVF`, in the context `[ax, ux, x]`. -/
 def crCosVIR (W : CRWords) : Exp [.u32, .u32, .f32] .f64 :=
+  .note (.rem "Below 2^20 the fast reduction is accurate enough, else Payne-Hanek") <|
   .ite (.lt (.abs (v# 2)) (.f32 0x49800000)) (crCosFastVIR W) (crCosSlowVIR W)
 
 theorem crCosVIR_eval (W : CRWords) (x : Binary32) :

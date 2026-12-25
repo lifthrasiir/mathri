@@ -62,59 +62,67 @@ noncomputable def cqMagW (P : LQ64Words) (W : E64Words) (T : List (BitVec 64)) (
 
 /-- `(Lk, ck)`, context `[ax, x, …]`. -/
 def cqLKIR (P : LQ64Words) {Γ : List Ty} : Exp (.u64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
+  .note (.rem "(Lk, ck) with log2(1 + x) = Lk + ck nearly.") <|
   .ite (.ult (v# 0) (.word (BitVec.ofNat 64 wSmall)))
     -- h: [h, ax, x, …]
-    (.let_ (.mul64 (v# 1) (.f64 wKh))
+    (.note (.rem "|x| < 2^-25: the series of log2(1 + x).") <|
+     .let_ "h" (.mul64 (v# 1) (.f64 wKh))
     -- l: [l, h, ax, x, …]
-    (.let_ (.add64 (fmsNIR false (v# 2) (.f64 wKh) (v# 0))
+    (.let_ "l" (.add64 (fmsNIR false (v# 2) (.f64 wKh) (v# 0))
         (.mul64 (v# 2) (.add64 (.f64 wKl)
           (.mul64 (v# 2) (.add64 (.f64 wK2) (.mul64 (v# 2) (.f64 wK3)))))))
     (.tcons (.add64 (v# 1) (v# 0)) (.tcons (.f64 wZero64) .tnil))))
     -- [T, X, ax, x, …]
-    (.unpack Mathri.Log1p.log1pTIR
+    (.note (.rem "\nOtherwise X + T = 1 + x; ck = T/(X ln 2) corrects log2(X).") <|
+     .unpack (names := ["X", "T"]) Mathri.Log1p.log1pTIR
     -- c: [c, T, X, ax, x, …]
-    (.let_ (.div64 (.ite (.ult (v# 2) (.word 0x7fd0000000000000#64)) (v# 0) (.f64 wZero64)) (v# 1))
+    (.let_ "c" (.div64 (.ite (.ult (v# 2) (.word 0x7fd0000000000000#64)) (v# 0) (.f64 wZero64)) (v# 1))
     -- ck: [ck, c, T, X, ax, x, …]
-    (.let_ (.mul64 (v# 0) (.f64 wKh))
+    (.let_ "ck" (.mul64 (v# 0) (.f64 wKh))
     -- wX: [wX, ck, c, T, X, …]
-    (.let_ (.bits64 (v# 3))
+    (.note (.rem "log2(X); a subnormal X is scaled by 2^52 and 52 subtracted afterwards.") <|
+     .let_ "wX" (.bits64 (v# 3))
     -- s: [s, wX, ck, …]
-    (.let_ (.ult (v# 0) (.word wMinN))
+    (.let_ "s" (.ult (v# 0) (.word wMinN))
     -- x': [x', s, wX, ck, …]
-    (.let_ (.ite (v# 0) (.mul64 (.ofBits64 (v# 1)) (.f64 w2p52)) (.ofBits64 (v# 1)))
+    (.let_ "xp" (.ite (v# 0) (.mul64 (.ofBits64 (v# 1)) (.f64 w2p52)) (.ofBits64 (v# 1)))
     -- L': [L', x', s, wX, ck, …]
-    (.let_ (lq64FastIR P)
+    (.let_ "Lp" (lq64FastIR P)
     -- Lk: [Lk, L', x', s, wX, ck, …]
-    (.let_ (.ite (v# 2) (.sub64 (v# 0) (.f64 wD52)) (v# 0))
+    (.let_ "Lk" (.ite (v# 2) (.sub64 (v# 0) (.f64 wD52)) (v# 0))
     (.tcons (v# 0) (.tcons (v# 5) .tnil))))))))))
 
 /-- The fast path, context `[x, nd]`. -/
 def cqCoreIR (P : LQ64Words) (W : E64Words) (T : List (BitVec 64)) : Exp [.f64, .f64] .u64 :=
   -- ax: [ax, x, nd]
-  .let_ (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))
+  .note (.rem "(1 + x)^n = 2^t with t = nd*(Lk + ck).") <|
+  .let_ "ax" (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))
   -- [ck, Lk, ax, x, nd]
-  (.unpack (cqLKIR P)
+  (.unpack (names := ["Lk", "ck"]) (cqLKIR P)
   -- p: [p, ck, Lk, ax, x, nd]
-  (.let_ (.mul64 (v# 4) (v# 0))
+  (.note (.rem "t = fma(nd, Lk, nd*ck), then 2^t.") <|
+   .let_ "p" (.mul64 (v# 4) (v# 0))
   -- t: [t, p, ck, Lk, ax, x, nd]
-  (.let_ (.fma64 (v# 5) (v# 2) (v# 0))
+  (.let_ "t" (.fma64 (v# 5) (v# 2) (v# 0))
   (.and (.bits64 (pqExpIR W T)) (.word 0x7fffffffffffffff#64)))))
 
 /-- The core, context `[n, x]`. -/
 def cqMagIR (P : LQ64Words) (W : E64Words) (T : List (BitVec 64)) (L : L64Words) (E : E64Words) :
     Exp [.u64, .f64] .u64 :=
+  .note (.rem "Fast path for |x| >= 2^-450 and |n| <= 2^53; otherwise the FMA-free general") <|
+  .note (.rem "core.") <|
   .ite (.ite (.ult (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))
         (.word (BitVec.ofNat 64 wTiny)))
       (.bconst false) (.ult (.iadd (v# 0) (.word 0x20000000000000#64)) (.word 0x40000000000001#64)))
-    (.call (ps := [.f64, .f64]) "compoundn_core_p12_main" .hot (cqCoreIR P W T)
+    (.call (ps := [.f64, .f64]) (params := ["nd", "x"]) "compoundn_core_p12_main" .hot (cqCoreIR P W T)
       (.tcons (.cvt64 (v# 0)) (.tcons (v# 1) .tnil)))
-    (.call (ps := [.f64, .u64]) "compoundn_core_p12_big" .cold (cnMagWIR false L E)
-      (.tcons (v# 1) (.tcons (v# 0) .tnil)))
+    (.call (ps := [.f64, .u64]) (params := ["x", "n"]) "compoundn_core_p12_big" .cold
+      (cnMagWIR false L E) (.tcons (v# 1) (.tcons (v# 0) .tnil)))
 
 /-- The call of the core on `(x, n)`. -/
 def cqCallIR (P : LQ64Words) (W : E64Words) (T : List (BitVec 64)) (L : L64Words) (E : E64Words)
     {Γ : List Ty} (x : Exp Γ .f64) (n : Exp Γ .u64) : Exp Γ .u64 :=
-  .call (ps := [.f64, .u64]) "compoundn_core_p12" .hot (cqMagIR P W T L E)
+  .call (ps := [.f64, .u64]) (params := ["x", "n"]) "compoundn_core_p12" .hot (cqMagIR P W T L E)
     (.tcons x (.tcons n .tnil))
 
 /-! ## The programs compute the models -/
@@ -147,19 +155,23 @@ private theorem cqMagIR_eval (P : LQ64Words) (W : E64Words) (T : List (BitVec 64
     (E : E64Words) (x : Binary64) (n : BitVec 64) :
     (cqMagIR P W T L E).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons n (.cons x .nil)) =
       cqMagW P W T L E x n := by
-  have hb : (Exp.call (ps := [.f64, .u64]) "compoundn_core_p12_big" .cold (cnMagWIR false L E)
+  have hb : (Exp.call (ps := [.f64, .u64]) (params := ["x", "n"])
+      "compoundn_core_p12_big" .cold (cnMagWIR false L E)
       (.tcons (v# 1) (.tcons (v# 0) .tnil)) : Exp [.u64, .f64] .u64).evalP
         (fun w => ExecFloat.Binary.ofNatBits w) (.cons n (.cons x .nil)) =
       cnMagW false L E x n := cnMagWIR_eval L E x n
-  have hc : (Exp.call (ps := [.f64, .f64]) "compoundn_core_p12_main" .hot (cqCoreIR P W T)
+  have hc : (Exp.call (ps := [.f64, .f64]) (params := ["nd", "x"])
+      "compoundn_core_p12_main" .hot (cqCoreIR P W T)
       (.tcons (.cvt64 (v# 0)) (.tcons (v# 1) .tnil)) : Exp [.u64, .f64] .u64).evalP
         (fun w => ExecFloat.Binary.ofNatBits w) (.cons n (.cons x .nil)) =
       word64 (cqMagS P W T x (cvt64F n)) &&& 0x7fffffffffffffff#64 :=
     cqCoreIR_eval P W T x (cvt64F n)
   unfold cqMagIR cqMagW
-  generalize (Exp.call (ps := [.f64, .u64]) "compoundn_core_p12_big" .cold (cnMagWIR false L E)
+  generalize (Exp.call (ps := [.f64, .u64]) (params := ["x", "n"])
+      "compoundn_core_p12_big" .cold (cnMagWIR false L E)
       (.tcons (v# 1) (.tcons (v# 0) .tnil)) : Exp [.u64, .f64] .u64) = D at hb ⊢
-  generalize (Exp.call (ps := [.f64, .f64]) "compoundn_core_p12_main" .hot (cqCoreIR P W T)
+  generalize (Exp.call (ps := [.f64, .f64]) (params := ["nd", "x"])
+      "compoundn_core_p12_main" .hot (cqCoreIR P W T)
       (.tcons (.cvt64 (v# 0)) (.tcons (v# 1) .tnil)) : Exp [.u64, .f64] .u64) = C at hc ⊢
   simp only [Exp.evalP, Env.get] at hb hc ⊢
   rw [hb, hc]
@@ -171,7 +183,8 @@ theorem cqCallIR_ok (P : LQ64Words) (W : E64Words) (T : List (BitVec 64)) (L : L
   intro Γ x n ρ
   unfold cqCallIR
   rw [show ∀ (B : Exp [.u64, .f64] .u64),
-      (Exp.call (ps := [.f64, .u64]) "compoundn_core_p12" .hot B (.tcons x (.tcons n .tnil))).evalP
+      (Exp.call (ps := [.f64, .u64]) (params := ["x", "n"])
+      "compoundn_core_p12" .hot B (.tcons x (.tcons n .tnil))).evalP
         (fun w => ExecFloat.Binary.ofNatBits w) ρ =
       B.evalP (fun w => ExecFloat.Binary.ofNatBits w)
         (.cons (n.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ)

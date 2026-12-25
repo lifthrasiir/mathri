@@ -26,10 +26,13 @@ set_option exponentiation.threshold 2000
 
 /-- The quotient and the output, from the 7 limbs of `X1` and `Y1`. -/
 def gThDiv (D : ArcAccData) (c : ℕ × ℕ × ℕ) (X1 Y1 : List ℕ) : Gen ℕ := do
-  let Dd ← gShr c X1 0 9 6
-  let R0 ← gSeed c D.RD Dd 7
-  let R ← gRecIter c Dd 4 R0
-  let V ← gMulShr c Y1 R 6 7 6
+  let Dd ⇐ Gen.noted
+    "\ntanh a = Y1 / X1 in fixed point. D = floor(X1 / 2^9), seed of 1/D, 4 Newton steps"
+    (gShr c X1 0 9 6)
+  let R0 ⇐ gSeed c D.RD Dd 7
+  let R ⇐ gRecIter c Dd 4 R0
+  let V ⇐ Gen.noted "V = Y1 R >> 199 (tanh a with 190 fraction bits), then round to a double"
+    (gMulShr c Y1 R 6 7 6)
   gArcOut c V c.2.2
 
 /-- **The quotient and the output as a word program.** -/

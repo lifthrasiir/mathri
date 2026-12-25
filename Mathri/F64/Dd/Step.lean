@@ -36,13 +36,14 @@ noncomputable def ddStep (ch cl z h l : Binary64) : Binary64 × Binary64 :=
 def ddStepIR (ch cl : Nat) {Γ : List Ty} (z : Var Γ .f64) :
     Exp (.f64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
   -- ph: [l, h]
-  .let_ (.mul64 (.var (.succ (.succ z))) (v# 1))
+  .note (.rem "Double-double Horner step (ch + cl) + z*(h + l), as the pair (sh, sl).") <|
+  .let_ "ph" (.mul64 (.var (.succ (.succ z))) (v# 1))
   -- pl: [ph, l, h]
-  (.let_ (.fma64 (.var (.succ (.succ (.succ z)))) (v# 2) (.neg64 (v# 0)))
+  (.let_ "pl" (.fma64 (.var (.succ (.succ (.succ z)))) (v# 2) (.neg64 (v# 0)))
   -- pl2: [pl, ph, l, h]
-  (.let_ (.fma64 (.var (.succ (.succ (.succ (.succ z))))) (v# 2) (v# 0))
+  (.let_ "pl2" (.fma64 (.var (.succ (.succ (.succ (.succ z))))) (v# 2) (v# 0))
   -- sh: [pl2, pl, ph, l, h]
-  (.let_ (.add64 (.f64 ch) (v# 2))
+  (.let_ "sh" (.add64 (.f64 ch) (v# 2))
   -- [sh, pl2, pl, ph, l, h]
   (.tcons (v# 0)
     (.tcons (.add64 (.add64 (.sub64 (.f64 ch) (v# 0)) (v# 3)) (.add64 (.f64 cl) (v# 1))) .tnil)))))

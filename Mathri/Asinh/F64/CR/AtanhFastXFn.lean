@@ -30,15 +30,18 @@ def atDomIR : Exp [.f64] .bool :=
 /-- `(T, X)`, on `[x, …]`. -/
 def atXIR {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
   -- n: [x, …]
-  .let_ (.add64 (.f64 wOne64) (v# 0))
+  .note (.rem "(T, X) with X + T ~= (1 + x)/(1 - x), so that atanh(x) = log(X + T)/2.\nFirst 1 + x \
+      = n + nl exactly.") <|
+  .let_ "n" (.add64 (.f64 wOne64) (v# 0))
   -- nl: [n, x, …]
-  (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wOne64)))
+  (.let_ "nl" (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wOne64)))
   -- D: [nl, n, x, …]
-  (.let_ (.add64 (.f64 wOne64) (.neg64 (v# 2)))
+  (.note (.rem "1 - x = D + dl exactly") <| .let_ "D" (.add64 (.f64 wOne64) (.neg64 (v# 2)))
   -- dl: [D, nl, n, x, …]
-  (.let_ (.sub64 (.neg64 (v# 3)) (.sub64 (v# 0) (.f64 wOne64)))
+  (.let_ "dl" (.sub64 (.neg64 (v# 3)) (.sub64 (v# 0) (.f64 wOne64)))
   -- X: [dl, D, nl, n, x, …]
-  (.let_ (.div64 (v# 3) (v# 1))
+  (.note (.rem "X = n/D, and T = (remainder of the division + nl - X*dl)/D") <|
+  .let_ "X" (.div64 (v# 3) (v# 1))
   -- [X, dl, D, nl, n, x, …]
   (.tcons (.mul64 (.add64 (.fma64 (.neg64 (v# 0)) (v# 2) (v# 4)) (.fma64 (.neg64 (v# 0)) (v# 1) (v# 3)))
       (.div64 (.f64 wOne64) (v# 2)))

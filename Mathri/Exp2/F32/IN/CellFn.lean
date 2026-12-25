@@ -45,8 +45,10 @@ def e2InMF (hi lo : Nat) (body : BitVec 32 → Binary32 → Ends32) (x : Binary3
 /-- The whole program around the body `body` (in the context `[ux, x]`), as `e2InMF`. -/
 def e2InMIR (hi lo : Nat) (body : Exp [.u32, .f32] (.tup [.f32, .f32])) :
     Exp [.f32] (.tup [.f32, .f32]) :=
-  .let_ (.bits (v# 0))
-  (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
+  .let_ "ux" (.bits (v# 0))
+  (.note (.rem "Interval version of 2^x: overflow, underflow and special") <|
+    .note (.rem "values give fixed ends; |x| < 2^-24 the ends around 1.") <|
+    .ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
     (.ite (.lt (v# 1) (.f32 hi))
       (.ite (.lt (v# 1) (.f32 lo)) (endsWIR 0#32 1#32)
         (.ite (.lt (.abs (v# 1)) (.f32 0x33800000)) e2TinyIR body))

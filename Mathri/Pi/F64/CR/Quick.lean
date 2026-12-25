@@ -140,9 +140,11 @@ def qpRest (ws : List (BitVec 64)) (cos : Bool) (slow : Fn1D) (ux : BitVec 64) (
 /-- `qpSel`, in the context `[l, h, rl, rh, i, t, kf, ax, ux, x]`. -/
 def qpSelIR (sname : String) (slow : Exp [.f64] .f64) :
     Exp [.f64, .f64, .f64, .f64, .u32, .f64, .f64, .u64, .u64, .f64] .f64 :=
-  .let_ (.add64 (v# 1) (v# 0))
-  (.let_ (.add64 (v# 2) (.fma64 (v# 2) (.neg64 (.f64 wqE)) (v# 1)))
-  (.let_ (.add64 (v# 3) (.fma64 (v# 3) (.f64 wqE) (v# 2)))
+  .note (.rem "Rounding test on the first stage's h + l: lo and hi are h + l with the error bound") <|
+  .note (.rem "taken off and added. If they agree, h + l is correctly rounded.") <|
+  .let_ "v" (.add64 (v# 1) (v# 0))
+  (.let_ "lo" (.add64 (v# 2) (.fma64 (v# 2) (.neg64 (.f64 wqE)) (v# 1)))
+  (.let_ "hi" (.add64 (v# 3) (.fma64 (v# 3) (.f64 wqE) (v# 2)))
     (.ite (.expect (.eq (.bits64 (v# 1)) (.bits64 (v# 0))) true)
       (v# 2) (qkSlow sname slow (.ofBits64 (v# 11))))))
 
@@ -159,8 +161,9 @@ private theorem qpSelIR_eval (sname : String) (slow : Exp [.f64] .f64) (l h rl r
 /-- `qpRest`, in the context `[i, t, kf, ax, ux, x]`. -/
 def qpRestIR (ws : List (BitVec 64)) (cos : Bool) (sname : String) (slow : Exp [.f64] .f64) :
     Exp [.u32, .f64, .f64, .u64, .u64, .f64] .f64 :=
-  .let_ (.mul64 (v# 1) (.f64 wPI))
-  (.let_ (.fma64 (v# 2) (.f64 wPI2) (.fma64 (v# 2) (.f64 wPI) (.neg64 (v# 0))))
+  .note (.rem "First stage: t*pi as rh + rl, then the sin kernel at i (cospi: i + 64).") <|
+  .let_ "rh" (.mul64 (v# 1) (.f64 wPI))
+  (.let_ "rl" (.fma64 (v# 2) (.f64 wPI2) (.fma64 (v# 2) (.f64 wPI) (.neg64 (v# 0))))
   (unpack2 (qkCall ws (if cos then .iadd (v# 2) (.word 64#32) else v# 2) (v# 1) (v# 0) (v# 1))
     (qpSelIR sname slow)))
 

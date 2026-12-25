@@ -54,7 +54,10 @@ def l2ShellW (ker : Binary32 → Binary64) (x : Binary32) : Binary32 :=
 
 /-- The MathriIR of `l2ShellW`: `l2ShellIR` without exceptions, the kernel rounded on the words. -/
 def l2ShellWIR (ker : Exp [.u32, .f32] .f64) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
+  .note (.rem "Positive finite x: round the binary64 kernel on the words; +0 at x =")
+    <| .note (.rem "1 (round-down would")
+    <| .note (.rem "give -0). Else -inf at x = +-0, +inf at +inf, NaN for x < 0 and NaN.")
+  <| .let_ "ux" (.bits (v# 0))
   (.ite (.ult (.isub (v# 0) (.word 1#32)) (.word 0x7f7fffff#32))
     (.ite (.eq (v# 0) (.word 0x3f800000#32)) (.f32 0) (F32.rndWIR ker))
     (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 1#32))

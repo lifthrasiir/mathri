@@ -21,37 +21,48 @@ set_option exponentiation.threshold 2000
 
 /-- The output word from the 9 limbs of `R` and the word of `ie'`, as `paOutU`. -/
 def gPOutU (mask one : ℕ) (R : List ℕ) (ie : ℕ) : Gen ℕ := do
-  let Cp ← constLimbs (2 ^ 256 + 64) 9
-  let Cm ← constLimbs (2 ^ 256 - 64) 9
-  let Xp ← addRow mask none R Cp
-  let Xm ← addRow mask none R Cm
-  let wp ← gJ Xp
-  let wm ← gJ Xm
-  let c1026 ← Gen.emit (.const (ow 1026))
-  let lt ← Gen.emit (.ltu ie c1026)
-  let d ← Gen.emit (.sub c1026 ie)
-  let zr ← Gen.emit (.const 0)
-  let sh ← Gen.emit (.sel lt d zr)
-  let Jp ← Gen.emit (.shrv wp sh)
-  let Jm ← Gen.emit (.shrv wm sh)
-  let x ← Gen.emit (.xor Jp Jm)
-  let nz ← Gen.emit (.ltu zr x)
-  let od ← Gen.emit (.and Jp one)
-  let und ← Gen.emit (.and nz od)
-  let e1 ← Gen.emit (.sub ie c1026)
-  let E ← Gen.emit (.sel lt zr e1)
-  let q1 ← Gen.emit (.add Jp one)
-  let q2 ← Gen.emit (.shr q1 1)
-  let e52 ← Gen.emit (.shl E 52)
-  let w ← Gen.emit (.add q2 e52)
-  let t ← Gen.emit (.shl und 63)
-  let w1 ← Gen.emit (.add w t)
-  let c972 ← Gen.emit (.const (ow 972))
-  let lo ← Gen.emit (.ltu ie c972)
-  let w2 ← Gen.emit (.sel lo zr w1)
-  let c3072 ← Gen.emit (.const (ow 3072))
-  let hi ← Gen.emit (.ltu ie c3072)
-  let cI ← Gen.emit (.const (ow 0x7ff0000000000000))
+  let Cp ⇐ Gen.noted "\nRounding: R has error below 64 units. Take X+- = R + 2^256 +- 64 and" <|
+      Gen.noted "J+- = floor(X+- / 2^203) >> sh" <|
+      constLimbs (2 ^ 256 + 64) 9
+  let Cm ⇐ constLimbs (2 ^ 256 - 64) 9
+  let Xp ⇐ addRow mask none R Cp
+  let Xm ⇐ addRow mask none R Cm
+  let wp ⇐ gJ Xp
+  let wm ⇐ gJ Xm
+  let c1026 ⇐ Gen.noted "ie = binary exponent of the result + 2048." <|
+      Gen.noted "A subnormal result (ie < 1026) is shifted" <|
+      Gen.noted "right by sh = 1026 - ie, else sh = 0" <|
+      Gen.emit (.const (ow 1026))
+  let lt ⇐ Gen.emit (.ltu ie c1026)
+  let d ⇐ Gen.emit (.sub c1026 ie)
+  let zr ⇐ Gen.emit (.const 0)
+  let sh ⇐ Gen.emit (.sel lt d zr)
+  let Jp ⇐ Gen.emit (.shrv wp sh)
+  let Jm ⇐ Gen.emit (.shrv wm sh)
+  let x ⇐ Gen.noted "\nJ+ != J- and J+ odd: a midpoint lies inside the error interval," <|
+      Gen.noted "so undecided" <|
+      Gen.emit (.xor Jp Jm)
+  let nz ⇐ Gen.emit (.ltu zr x)
+  let od ⇐ Gen.emit (.and Jp one)
+  let und ⇐ Gen.emit (.and nz od)
+  let e1 ⇐ Gen.noted "\nResult word: (J+ + 1) / 2 rounds to nearest; E =" <|
+      Gen.noted "max(0, ie - 1026) goes to the exponent" <|
+      Gen.emit (.sub ie c1026)
+  let E ⇐ Gen.emit (.sel lt zr e1)
+  let q1 ⇐ Gen.emit (.add Jp one)
+  let q2 ⇐ Gen.emit (.shr q1 1)
+  let e52 ⇐ Gen.emit (.shl E 52)
+  let w ⇐ Gen.emit (.add q2 e52)
+  let t ⇐ Gen.noted "An undecided case keeps the word and sets its top bit" <|
+      Gen.emit (.shl und 63)
+  let w1 ⇐ Gen.emit (.add w t)
+  let c972 ⇐ Gen.noted "ie < 972: below half the smallest subnormal, so 0" <|
+      Gen.emit (.const (ow 972))
+  let lo ⇐ Gen.emit (.ltu ie c972)
+  let w2 ⇐ Gen.emit (.sel lo zr w1)
+  let c3072 ⇐ Gen.noted "ie >= 3072: overflow, +inf" <| Gen.emit (.const (ow 3072))
+  let hi ⇐ Gen.emit (.ltu ie c3072)
+  let cI ⇐ Gen.emit (.const (ow 0x7ff0000000000000))
   Gen.emit (.sel hi w2 cI)
 
 /-- `paOutU` in words: what the selections compute. -/

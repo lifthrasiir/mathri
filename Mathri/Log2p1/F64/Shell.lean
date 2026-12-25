@@ -41,9 +41,11 @@ def lpShell64 (wt : ℕ) (sm mn : Binary64 → Binary64) (x : Binary64) : Binary
 /-- The shell, around arms on `[ax, ux, x]`. -/
 def lpShell64IR (wt : BitVec 64) (sm mn : Exp [.u64, .u64, .f64] .f64) : Exp [.f64] .f64 :=
   -- [ux, x], then [ax, ux, x]
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
-  (.ite (.ult (v# 0) (.word wt)) sm
+  .let_ "ux" (.bits64 (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  (.note (.rem "Small |x| take their own arm, finite x > -1 the main one. +inf is returned,") <|
+   .note (.rem "-1 gives -inf, and x < -1 or NaN give NaN.") <|
+   .ite (.ult (v# 0) (.word wt)) sm
     (.ite (.ult (v# 1) (.word 0xbff0000000000000#64))
       (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64)) mn
         (.ite (.eq (v# 1) (.word 0x7ff0000000000000#64)) (v# 2)

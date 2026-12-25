@@ -72,10 +72,10 @@ def pnF (fm : Bool) (W : PnWords) : Binary32 → Binary32 := erfTopF (pnSgn fm W
 def hornerWIR {Γ : List Ty} (fm : Bool) (r : Exp Γ .f32) (i : Exp Γ .u32) :
     List (List (BitVec 32)) → Exp Γ .f32
   | [] => .f32 0
-  | [T] => .ofBits (.table T i)
+  | [T] => .ofBits (.table "" T i)
   | T :: T' :: Ts =>
-    if fm then .fma r (hornerWIR fm r i (T' :: Ts)) (.ofBits (.table T i))
-    else .add (.ofBits (.table T i)) (.mul r (hornerWIR fm r i (T' :: Ts)))
+    if fm then .fma r (hornerWIR fm r i (T' :: Ts)) (.ofBits (.table "" T i))
+    else .add (.ofBits (.table "" T i)) (.mul r (hornerWIR fm r i (T' :: Ts)))
 
 theorem hornerWIR_evalP (pool : Nat → Binary32) (hp : ∀ w, pool w = ExecFloat.Binary.ofNatBits w)
     {Γ : List Ty} (fm : Bool) (r : Exp Γ .f32) (i : Exp Γ .u32) (ρ : Env Γ) :
@@ -97,21 +97,26 @@ def pnIdxIR {Γ : List Ty} : Exp (.u32 :: Γ) .u32 :=
 /-- The kernel, in the context `[ax, …]`. -/
 def pnKerIR {Γ : List Ty} (fm : Bool) (W : PnWords) : Exp (.u32 :: Γ) .f32 :=
   -- a: [a, ax, …]
-  .let_ (.ofBits (v# 0)) <|
+  .note (.rem "erf x = a*G_j(a - j/8) for a = |x|, with j = floor(8*a + 1/2), and 0 below \
+      1/16") <|
+  .let_ "a" (.ofBits (v# 0)) <|
   -- j: [j, a, ax, …]
-  .let_ (.let_ (v# 1) pnIdxIR) <|
+  .let_ "j" (.let_ "" (v# 1) pnIdxIR) <|
   -- h: [h, j, a, ax, …]
-  .let_ (.sub (v# 1) (.ofBits (.table W.C (v# 0)))) <|
+  .note (.rem "h = a - j/8 (exact), then G_j by Horner's scheme") <|
+  .let_ "h" (.sub (v# 1) (.ofBits (.table "" W.C (v# 0)))) <|
   .mul (v# 2) (hornerWIR fm (v# 0) (v# 1) W.T)
 
 /-- The signed kernel, in the context `[ux, …]`. -/
 def pnSgnIR {Γ : List Ty} (fm : Bool) (W : PnWords) : Exp (.u32 :: Γ) .f32 :=
-  .let_ (.let_ (.and (v# 0) (.word 0x7fffffff#32)) (pnKerIR fm W)) <|
+  .note (.rem "\nThe kernel on |x|, then the sign of x") <|
+  .let_ "y" (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32)) (pnKerIR fm W)) <|
   .ite (.ult (v# 1) (.word 0x80000000#32)) (v# 0) (.neg (v# 0))
 
 /-- The MathriIR of `mathri_erff_pN`. -/
 def pnIR (fm : Bool) (W : PnWords) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
+  .note (.rem "erf(x): +-1 from |x| = 0x1.f64p1 on, NaN for NaN") <|
+  .let_ "ux" (.bits (v# 0))
   (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
     (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 wBig)))
       (pnSgnIR fm W)

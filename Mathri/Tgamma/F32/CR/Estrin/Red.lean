@@ -167,13 +167,19 @@ abbrev PoleCtx : List Ty := [.f32, .u32, .f32, .f32]
 /-- The body to nearest. -/
 def poleBody (M I C : ℕ) (fast : Exp PoleCtx .f32) (cold : String) (g : Exp [.f32] .f32) :
     Exp [.f32] .f32 :=
-  .let_ (.add (v# 0) (.f32 M)) <|
-  .let_ (.isub (.bits (v# 0)) (.word (BitVec.ofNat 32 I))) <|
+  .note (.rem "Cell reduction: 44 cells of width 1/8 on -2.4375 < x < 3.0625. Adding the") <|
+  .note (.rem "constant M rounds x to") <|
+  .note (.rem "a multiple of 1/8 (s), and the low bits of s give the cell index i.") <|
+  .let_ "s" (.add (v# 0) (.f32 M)) <|
+  .let_ "i" (.isub (.bits (v# 0)) (.word (BitVec.ofNat 32 I))) <|
   .ite (.expect (.ult (v# 0) (.word (BitVec.ofNat 32 44))) true)
-    (.let_ (.sub (v# 2) (.sub (.add (v# 1) (.f32 wN1)) (.f32 wN2))) <|
+    (.note (.rem "t = x - n, the distance to the integer n of the cell (the pole for x <= 0).") <|
+     .note (.rem "Outside the cells, or with |t| too small, the slow function computes the") <|
+     .note (.rem "result.") <|
+     .let_ "t" (.sub (v# 2) (.sub (.add (v# 1) (.f32 wN1)) (.f32 wN2))) <|
       .ite (.expect (.lt (.f32 C) (.abs (v# 0))) true) fast
-        (.call (ps := [.f32]) cold .cold g (.tcons (v# 3) .tnil)))
-    (.call (ps := [.f32]) cold .cold g (.tcons (v# 2) .tnil))
+        (.call (ps := [.f32]) (params := ["x"]) cold .cold g (.tcons (v# 3) .tnil)))
+    (.call (ps := [.f32]) (params := ["x"]) cold .cold g (.tcons (v# 2) .tnil))
 
 private theorem poleBody_evalP (M I C : ℕ) (fast : Exp PoleCtx .f32) (cold : String)
     (g : Exp [.f32] .f32) (pool : Nat → Binary32) (x : Binary32) :
@@ -214,7 +220,7 @@ theorem poleRnFn_run {fast : Exp PoleCtx .f32} {v : Binary32 → Binary32}
 /-- The program: to nearest the cells, in the other modes `g`. -/
 def poleFn (fast : Exp PoleCtx .f32) (cold : String) (g : Fn1) (name : String) : Fn1 :=
   F32.dualFn name (poleRnFn fast cold g name)
-    ⟨name, .call (ps := [.f32]) cold .cold g.body (.tcons (v# 0) .tnil)⟩
+    ⟨name, .call (ps := [.f32]) (params := ["x"]) cold .cold g.body (.tcons (v# 0) .tnil)⟩
 
 theorem poleFn_runM (fast : Exp PoleCtx .f32) (cold : String) (g : Fn1) (name : String) (m : IR.Mode) :
     (poleFn fast cold g name).runM m =

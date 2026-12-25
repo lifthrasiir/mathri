@@ -32,7 +32,9 @@ noncomputable def tail7F (m : Mode) (C : C4) (te w0 r : Binary64) : Binary64 :=
 
 /-- The MathriIR of the kernel, `w0`, `te` and `r` in `v# 0`, `v# 1` and `v# 2`. -/
 def tail7IR {Γ : List Ty} (C : C4) : Exp (.f64 :: .f64 :: .f64 :: Γ) .f64 :=
-  .let_ (.mul64 (v# 2) (v# 2))
+  .note (.rem "y = fma(te, w, te - 1), with w = w0 + r^2*p(r)") <|
+  .note (.rem "(Estrin): y approximates te*(1 + TL)*e^(L*r) - 1.") <|
+  .let_ "r2" (.mul64 (v# 2) (v# 2))
     (.fma64 (v# 2) (.fma64 (v# 0) (est4IR C (v# 0) (v# 3)) (v# 1)) (.sub64 (v# 2) (.f64 wOne64)))
 
 theorem tail7IR_evalM {Γ : List Ty} (m : Mode) (pool : ℕ → Binary32) (C : C4)

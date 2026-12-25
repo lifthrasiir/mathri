@@ -64,34 +64,40 @@ instance (S T g : Binary64) : Decidable (midTest S T g) := inferInstanceAs (Deci
 def midKerIR (E : List (BitVec 64)) {Γ : List Ty} :
     Exp (.f64 :: .f64 :: .u64 :: Γ) (.tup [.f64, .f64]) :=
   -- w: [w, a, Pe, i, …], unused by the kernel; b: [b, w, a, Pe, i, …]
-  .let_ (v# 1)
-  (.let_ (v# 2)
+  .let_ "w" (v# 1)
+  (.let_ "b" (v# 2)
   -- a: [a, b, w, a, Pe, i, …]
-  (.let_ (v# 2)
+  (.let_ "a" (v# 2)
   -- h: [h, a, b, w, a, Pe, i, …]; t: [t, h, a, b, w, a, Pe, i, …]
-  (.let_ (.ofBits64 (.table E (.trunc (v# 5))))
-  (.let_ (.ofBits64 (.table E (.trunc (.iadd (v# 6) (.word 1#64)))))
+  (.note (.rem "Table pair h, t with 2^(j/256) about h*(1 + t); then the double-double") <|
+    .note (.rem "kernel: hi + l is about h*(1 + t) * 2^a * (1 + Pe*log(2)).") <|
+    .let_ "h" (.ofBits64 (.table "" E (.trunc (v# 5))))
+  (.let_ "t" (.ofBits64 (.table "" E (.trunc (.iadd (v# 6) (.word 1#64)))))
     (SL.compile2 (Γ := .f64 :: .f64 :: .u64 :: Γ) ddOpsE1 5 7 0)))))
 
 /-- `midExp` on `[x, …]`. -/
 def midExpIR (E : List (BitVec 64)) (c : BitVec 64) {Γ : List Ty} :
     Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
   -- P: [P, x]
-  .let_ (.mul64 (v# 0) (.f64 wMidI1))
+  .note (.rem "(hi, l) with hi + l about c*e^x: P + Pe is about x/log 2.") <|
+  .let_ "P" (.mul64 (v# 0) (.f64 wMidI1))
   -- s: [s, P, x]
-  (.let_ (.add64 (v# 0) (.f64 wSH44))
+  (.note (.rem "Adding 3*2^43 rounds P to n/256; n is in the low bits of s.") <|
+    .let_ "s" (.add64 (v# 0) (.f64 wSH44))
   -- sb: [sb, s, P, x]
-  (.let_ (.bits64 (v# 0))
+  (.let_ "sb" (.bits64 (v# 0))
   -- i: [i, sb, s, P, x]
-  (.let_ (.shl (.and (v# 0) (.word 255#64)) 1)
+  (.let_ "i" (.shl (.and (v# 0) (.word 255#64)) 1)
   -- Pe: [Pe, i, sb, s, P, x]
-  (.let_ (.fma64 (v# 4) (.f64 wMidI2) (.fma64 (v# 4) (.f64 wMidI1) (.neg64 (v# 3))))
+  (.let_ "Pe" (.fma64 (v# 4) (.f64 wMidI2) (.fma64 (v# 4) (.f64 wMidI1) (.neg64 (v# 3))))
   -- a: [a, Pe, i, sb, s, P, x]
-  (.let_ (.sub64 (v# 4) (.sub64 (v# 3) (.f64 wSH44)))
+  (.note (.rem "a = P - n/256, exact.") <|
+    .let_ "a" (.sub64 (v# 4) (.sub64 (v# 3) (.f64 wSH44)))
   -- [l, hi, a, Pe, i, sb, s, P, x]
-  (.unpack (midKerIR E)
+  (.unpack (names := ["hi", "l"]) (midKerIR E)
   -- sc: [sc, l, hi, a, Pe, i, sb, s, P, x]
-  (.let_ (.ofBits64 (.iadd (.shl (.shr (v# 5) 8) 52) (.word c)))
+  (.note (.rem "Scale both parts by c * 2^(n/256 rounded down), by adding to the exponent.") <|
+    .let_ "sc" (.ofBits64 (.iadd (.shl (.shr (v# 5) 8) 52) (.word c)))
     (.tcons (.mul64 (v# 2) (v# 0)) (.tcons (.mul64 (v# 1) (v# 0)) .tnil)))))))))
 
 -- the kernel stays folded: its values, written out, share nothing

@@ -143,22 +143,25 @@ def fsLoIR {Γ : List Ty} (r2 r sh s0 ph ll : Exp Γ .f64) : Exp Γ .f64 :=
 /-- `(th, tl, v)` on `[x, y, …]`. -/
 def fsPIR (T : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) (.tup [.f64, .f64, .f64]) :=
   -- ix: [x, y]; u: [ix, x, y]; i: [u, ix, x, y]; r: [i, u, ix, x, y]
-  .let_ (.bits64 (v# 0))
-  (.let_ (.iadd (v# 0) (.word wAdd))
-  (.let_ (.shl (.and (.shr (v# 0) 44) (.word 255#64)) 2)
-  (.let_ (.fma64 (.ofBits64 (.iadd (.isub (v# 2) (.shl (.shr (v# 1) 52) 52)) (.word 0x4000000000000000#64)))
-      (.ofBits64 (.table T (.trunc (v# 0)))) (.f64 wM1))
+  .note (.rem "(th, tl, v): y*log2 x = th + tl, v gives the table index. x = 2^k*z, j = cell.") <|
+  .let_ "ix" (.bits64 (v# 0))
+  (.let_ "u" (.iadd (v# 0) (.word wAdd))
+  (.let_ "i" (.shl (.and (.shr (v# 0) 44) (.word 255#64)) 2)
+  (.let_ "r" (.fma64 (.ofBits64 (.iadd (.isub (v# 2) (.shl (.shr (v# 1) 52) 52)) (.word 0x4000000000000000#64)))
+      (.ofBits64 (.table "" T (.trunc (v# 0)))) (.f64 wM1))
   -- ph: [r, i, u, ix, x, y]; s0: [ph, r, i, u, …]; sh: [s0, ph, r, …]; r2: [sh, s0, ph, r, …]
-  (.let_ (.mul64 (v# 0) (.f64 wC1h))
-  (.let_ (.add64 (.sub64 (.ofBits64 (.iadd (.word 0x4338000000000000#64) (.shr (v# 3) 52))) (.f64 wK))
-      (.ofBits64 (.table T (.trunc (.iadd (v# 2) (.word 1#64))))))
-  (.let_ (.add64 (v# 0) (v# 1))
-  (.let_ (.mul64 (v# 3) (v# 3))
+  (.note (.rem "sh = RN(s0 + C1*r) with s0 = k + Lh[j]; C1 = 1/log 2, so sh is about log2 x.") <|
+  .let_ "ph" (.mul64 (v# 0) (.f64 wC1h))
+  (.let_ "s0" (.add64 (.sub64 (.ofBits64 (.iadd (.word 0x4338000000000000#64) (.shr (v# 3) 52))) (.f64 wK))
+      (.ofBits64 (.table "" T (.trunc (.iadd (v# 2) (.word 1#64))))))
+  (.let_ "sh" (.add64 (v# 0) (v# 1))
+  (.let_ "r2" (.mul64 (v# 3) (v# 3))
   -- lo: [r2, sh, s0, ph, r, i, u, ix, x, y]
-  (.let_ (fsLoIR (v# 0) (v# 4) (v# 1) (v# 2) (v# 3)
-      (.ofBits64 (.table T (.trunc (.iadd (v# 5) (.word 2#64))))))
+  (.note (.rem "lo = r^2*Q(r) plus what rounding sh lost and Ll[j]; th + tl = y*(sh + lo).") <|
+  .let_ "lo" (fsLoIR (v# 0) (v# 4) (v# 1) (v# 2) (v# 3)
+      (.ofBits64 (.table "" T (.trunc (.iadd (v# 5) (.word 2#64))))))
   -- th: [lo, r2, sh, s0, ph, r, i, u, ix, x, y]; then [th, lo, r2, sh, …]
-  (.let_ (.mul64 (v# 10) (v# 2))
+  (.let_ "th" (.mul64 (v# 10) (v# 2))
   (.tcons (v# 0) (.tcons (.fma64 (v# 11) (v# 1) (.fma64 (v# 11) (v# 3) (.neg64 (v# 0))))
     (.tcons (.fma64 (v# 11) (.fma64 (v# 2) (.f64 wC2) (v# 3)) (.f64 wSH44)) .tnil))))))))))))
 
@@ -176,25 +179,32 @@ def fsRangeIR {Γ : List Ty} (th tl : Exp Γ .f64) : Exp Γ .bool :=
 
 /-- The rest, on `[v, tl, th, …]`. -/
 def fsEIR (E : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: Γ) (.tup [.f64, .u64]) :=
+  .note (.rem "\nExponential. v = y*(sh + C2*r^2) + 3*2^43 holds the index n/256 = v - 3*2^43,") <|
+  .note (.rem "and re = th - n/256 + tl is what remains (rr without tl).") <|
   -- rr: [v, tl, th]; re: [rr, v, tl, th]; e2: [re, rr, v, tl, th]; b: [e2, re, rr, v, tl, th]
-  .let_ (.sub64 (v# 2) (.sub64 (v# 0) (.f64 wSH44)))
-  (.let_ (.add64 (v# 0) (v# 2))
-  (.let_ (.mul64 (v# 0) (v# 0))
-  (.let_ (.bits64 (v# 3))
+  .let_ "rr" (.sub64 (v# 2) (.sub64 (v# 0) (.f64 wSH44)))
+  (.let_ "re" (.add64 (v# 0) (v# 2))
+  (.let_ "e2" (.mul64 (v# 0) (v# 0))
+  (.let_ "b" (.bits64 (v# 3))
   -- j: [b, e2, re, rr, v, tl, th]; T: [j, b, …]; q: [T, j, b, e2, re, rr, v, tl, th]
-  (.let_ (.shl (.and (v# 0) (.word 255#64)) 1)
-  (.let_ (.ofBits64 (.iadd (.shl (v# 1) 44) (.table E (.trunc (v# 0)))))
-  (.let_ (fsqIR (v# 5) (v# 4) (v# 3) (v# 7) (.ofBits64 (.table E (.trunc (.iadd (v# 1) (.word 1#64))))))
+  (.note (.rem "T*(1 + Tt) = 2^(n/256) from the table; the shift of v puts n's exponent into T.") <|
+  .let_ "j" (.shl (.and (v# 0) (.word 255#64)) 1)
+  (.let_ "T" (.ofBits64 (.iadd (.shl (v# 1) 44) (.table "" E (.trunc (v# 0)))))
+  (.note (.rem "q = (1 + Tt)*2^re - 1, so that the value is T + T*q.") <|
+  .let_ "q" (fsqIR (v# 5) (v# 4) (v# 3) (v# 7) (.ofBits64 (.table "" E (.trunc (.iadd (v# 1) (.word 1#64))))))
   -- e: [q, T, j, b, e2, re, rr, v, tl, th]; then [e, q, T, j, b, e2, re, rr, v, tl, th]
-  (.let_ (.fma64 (.ofBits64 (.and (.bits64 (v# 8)) (.word 0x7fffffffffffffff#64))) (.f64 wW1) (.f64 wW2))
+  (.note (.rem "Value RN(T + T*q); flag 0 if T + T*(q - e) and T + T*(q + e) round alike.") <|
+  .let_ "e" (.fma64 (.ofBits64 (.and (.bits64 (v# 8)) (.word 0x7fffffffffffffff#64))) (.f64 wW1) (.f64 wW2))
   (.tcons (.fma64 (v# 2) (v# 1) (v# 2))
     (.tcons (.ite (.eq (.bits64 (.fma64 (v# 2) (.sub64 (v# 1) (v# 0)) (v# 2)))
       (.bits64 (.fma64 (v# 2) (.add64 (v# 1) (v# 0)) (v# 2)))) (.word 0#64) (.word 1#64)) .tnil)))))))))
 
 /-- The fast path as a program on `[x, y, …]`. -/
 def fsIR (T E : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) (.tup [.f64, .u64]) :=
-  .unpack (fsPIR T) (.ite (fsRangeIR (v# 2) (v# 1)) (fsEIR E)
-    (.tcons (.f64 0) (.tcons (.word 1#64) .tnil)))
+  .note (.rem "Fast path of pow: returns (value, flag); flag 0 means correctly rounded.") <|
+  .unpack (names := ["th", "tl", "v"]) (fsPIR T) (.ite (fsRangeIR (v# 2) (v# 1)) (fsEIR E)
+    (.note (.rem "Out of range (|th| >= 1012 or |tl| >= 2^-6): flag 1.") <|
+    .tcons (.f64 0) (.tcons (.word 1#64) .tnil)))
 
 private theorem fsPIR_eval (T : List (BitVec 64)) {pool : Nat → Binary32} {Γ : List Ty} (x y : Binary64)
     (ρ : Env Γ) : (fsPIR T).evalP pool (.cons x (.cons y ρ)) =

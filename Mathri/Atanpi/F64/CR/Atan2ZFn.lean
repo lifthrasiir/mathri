@@ -32,37 +32,49 @@ def atan2piZK (W : A64CRWords) : Z2Ker := fun t h l c cl as bs a b =>
 /-- The kernel of `atan2pi`. -/
 def atan2piZKIR (W : A64CRWords) {Γ : List Ty} : Exp (Z2Ctx Γ) (.tup [.f64, .f64]) :=
   -- [cl, c, l, h, t, bs, as, b, a, …]
-  .let_ (.fma64 (.neg64 (v# 4)) (v# 5) (v# 6))
+  .let_ "nh"
+      (.note
+        (.rem "atan2pi kernel: zh ~= (as - t*bs)/(b + t*a), the tangent left after table point t.")
+      (.fma64 (.neg64 (v# 4)) (v# 5) (v# 6)))
   -- [nh, cl, c, l, h, t, bs, as, b, a]
-  (.let_ (.mul64 (v# 5) (v# 6))
+  (.let_ "p" (.mul64 (v# 5) (v# 6))
   -- [p, nh, cl, c, l, h, t, bs, as, b, a]
-  (.let_ (.sub64 (.sub64 (.sub64 (v# 8) (v# 0)) (v# 1)) (.fma64 (v# 6) (v# 7) (.neg64 (v# 0))))
+  (.let_ "nl" (.sub64 (.sub64 (.sub64 (v# 8) (v# 0)) (v# 1)) (.fma64 (v# 6) (v# 7) (.neg64 (v# 0))))
   -- [nl, p, nh, cl, c, l, h, t, bs, as, b, a]
-  (.let_ (.fma64 (v# 7) (v# 11) (v# 10))
+  (.let_ "dh" (.note (.rem "dh + dl = the denominator t*a + b, nh + nl = the numerator as - t*bs.")
+      (.fma64 (v# 7) (v# 11) (v# 10)))
   -- [dh, nl, p, nh, cl, c, l, h, t, bs, as, b, a]
-  (.let_ (.fma64 (v# 8) (v# 12) (.sub64 (v# 11) (v# 0)))
+  (.let_ "dl" (.fma64 (v# 8) (v# 12) (.sub64 (v# 11) (v# 0)))
   -- [dl, dh, nl, p, nh, cl, c, l, h, t, bs, as, b, a]
-  (.let_ (.div64 (v# 4) (v# 1))
+  (.let_ "zh" (.div64 (v# 4) (v# 1))
   -- [zh, dl, dh, nl, p, nh, cl, c, l, h, t, bs, as, b, a]
-  (.let_ (.add64 (.fma64 (.neg64 (v# 0)) (v# 2) (v# 5)) (.fma64 (.neg64 (v# 0)) (v# 1) (v# 3)))
+  (.let_ "r" (.note (.rem "r = the remainder (nh + nl) - zh*(dh + dl) of the division.")
+      (.add64 (.fma64 (.neg64 (v# 0)) (v# 2) (v# 5)) (.fma64 (.neg64 (v# 0)) (v# 1) (v# 3))))
   -- [r, zh, dl, dh, nl, p, nh, cl, c, l, h, t, bs, as, b, a]
-  (.let_ (.mul64 (v# 1) (v# 1))
+  (.let_ "s2" (.mul64 (v# 1) (v# 1))
   -- [s2, r, zh, dl, dh, nl, p, nh, cl, c, l, h, t, bs, as, b, …]
-  (.let_ (.add64 (v# 9) (v# 11))
+  (.let_ "fhi"
+      (.note
+        (.rem "\nfhi + flo = constant c plus table value h (low parts cl, l), already over pi.")
+      (.add64 (v# 9) (v# 11)))
   -- [fhi, s2, r, zh, dl, dh, nl, p, nh, cl, c, l, h, t, bs, as, …]
-  (.let_ (.add64 (.add64 (v# 9) (v# 11)) (.add64 (.sub64 (v# 10) (v# 0)) (v# 12)))
+  (.let_ "flo" (.add64 (.add64 (v# 9) (v# 11)) (.add64 (.sub64 (v# 10) (v# 0)) (v# 12)))
   -- [flo, fhi, s2, r, zh, dl, dh, nl, p, nh, cl, c, l, h, t, bs, …]
-  (.let_ (.mul64 (v# 4) (.f64 wIPh))
+  (.let_ "ph" (.note (.rem "ph + pl = zh*K, K ~= 1/pi, then s = fhi + ph.")
+      (.mul64 (v# 4) (.f64 wIPh)))
   -- [ph, flo, fhi, s2, r, zh, dl, dh, nl, p, nh, cl, c, l, h, t, …]
-  (.let_ (.fma64 (v# 5) (.f64 wIPh) (.neg64 (v# 0)))
+  (.let_ "pl" (.fma64 (v# 5) (.f64 wIPh) (.neg64 (v# 0)))
   -- [pl, ph, flo, fhi, s2, r, zh, dl, dh, nl, p, nh, cl, c, l, h, …]
-  (.let_ (.add64 (v# 3) (v# 1))
+  (.let_ "s" (.add64 (v# 3) (v# 1))
   -- [s, pl, ph, flo, fhi, s2, r, zh, dl, dh, nl, p, nh, cl, c, l, …]
-  (.let_ (.add64 (.fma64 (v# 7) (.f64 wIPl) (v# 3)) (v# 1))
+  (.let_ "low" (.add64 (.fma64 (v# 7) (.f64 wIPl) (v# 3)) (v# 1))
   -- [low, s, pl, ph, flo, fhi, s2, r, zh, dl, dh, nl, p, nh, cl, c, …]
-  (.let_ (.fma64 (.mul64 (v# 6) (v# 6)) (.fma64 (v# 6) (.f64 W.wC9) (.f64 W.wC7))
-      (.fma64 (v# 6) (.f64 W.wC5) (.f64 W.wC3)))
-  -- [pp, low, s, pl, ph, flo, fhi, s2, r, zh, dl, dh, nl, p, nh, cl, …]
+  (.let_ "P"
+      (.note
+        (.rem "\nResult s + L, L = zh^3*P(zh^2) plus r, the low parts and the rounding error of s.")
+      (.fma64 (.mul64 (v# 6) (v# 6)) (.fma64 (v# 6) (.f64 W.wC9) (.f64 W.wC7))
+      (.fma64 (v# 6) (.f64 W.wC5) (.f64 W.wC3))))
+  -- [P, low, s, pl, ph, flo, fhi, s2, r, zh, dl, dh, nl, p, nh, cl, …]
   (.tcons (v# 2) (.tcons (.add64
       (.fma64 (.mul64 (v# 9) (v# 7)) (v# 0)
         (.fma64 (.mul64 (.div64 (.f64 wOne64) (v# 11)) (.f64 wIPh)) (v# 8) (v# 1)))

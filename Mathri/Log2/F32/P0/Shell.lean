@@ -38,7 +38,10 @@ def l2ShellR (R : Binary64 → Binary32) (ker : Binary32 → Binary64) (x : Bina
 
 /-- The MathriIR of `l2ShellR`: `l2ShellWIR` with the last rounding `Mathri.F32.rndBIR`. -/
 def l2ShellBIR (ker : Exp [.u32, .f32] .f64) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
+  .note (.rem "Positive finite x: round the binary64 kernel")
+    <| .note (.rem "value; +0 at x = 1. Else -inf at x = +-0, +inf at")
+    <| .note (.rem "+inf, NaN for x < 0 and NaN.")
+  <| .let_ "ux" (.bits (v# 0))
   (.ite (.ult (.isub (v# 0) (.word 1#32)) (.word 0x7f7fffff#32))
     (.ite (.eq (v# 0) (.word 0x3f800000#32)) (.f32 0) (F32.rndBIR ker))
     (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 1#32))

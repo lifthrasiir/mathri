@@ -41,16 +41,19 @@ noncomputable def aqpInF (m : Mode) (W : ACPWords) (Tn : List (BitVec 64)) (E : 
 /-- The MathriIR of `mathri_acospif_in`. -/
 def aqpInIR (W : ACPWords) (Tn : List (BitVec 64)) (E : List (Nat × Nat)) (H : ExHash) :
     Exp [.f32] (.tup [.f32, .f32]) :=
-  .let_ (.bits (v# 0))
-  (.ite (.ult (.isub (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x33000000#32))
+  .let_ "ux" (.note (.rem "Ends of acos(x)/pi.") (.bits (v# 0)))
+  (.note (.rem "2^-25 <= |x| < 1: the ends of the kernel value.") <|
+  .ite (.ult (.isub (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x33000000#32))
       (.word 0x0c800000#32))
     (F32.cpTail2IR H E (.mul64 (acosKerCPIR W Tn) (.f64 wAtpInvPi)))
-    (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x33000000#32))
+    (.note (.rem "|x| < 2^-25: [1/2, 1/2] at 0, else the ends of a double beside 1/2.") <|
+      .ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x33000000#32))
       (.ite (.eq (.and (v# 0) (.word 0x7fffffff#32)) (.word 0#32))
         (endsWIR 0x3f000000#32 0x3f000000#32)
-        (.let_ (.ite (.ult (v# 0) (.word 0x80000000#32)) (.f64 wAtpHalfLo) (.f64 wAqpHalfHi))
+        (.let_ "y" (.ite (.ult (v# 0) (.word 0x80000000#32)) (.f64 wAtpHalfLo) (.f64 wAqpHalfHi))
           tail2IR))
-      (.ite (.eq (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x3f800000#32))
+      (.note (.rem "+1 gives [0, 0], -1 gives [1, 1]; |x| > 1, infinities and NaN give NaN.") <|
+        .ite (.eq (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x3f800000#32))
         (atpPmIR 0#32 0x3f800000#32)
         (endsWIR 0x7fc00000#32 0x7fc00000#32))))
 

@@ -155,10 +155,11 @@ def pcAbsIR {Γ : List Ty} (e : Exp Γ .f64) : Exp Γ .f64 :=
 /-- The reduced branch on `r` (variable 1) and the sign word (variable 0). -/
 def pcBranchIR {Γ : List Ty} (P : PCPoly) (zero : Exp (.u32 :: .f64 :: Γ) .f32) :
     Exp (.u32 :: .f64 :: Γ) .f32 :=
+  .note (.rem "0 < r < 1/2: round +-r*P(r^2), in the current mode; r = 1/2 gives +-1.") <|
   .ite (.lt64 (.f64 0) (v# 1))
     (.ite (.lt64 (v# 1) (.f64 wPCHalf))
-      (.rnd (.let_ (.mul64 (v# 1) (v# 1))
-        (.let_ (.mul64 (v# 2) (pcHornerIR P.c P.cs))
+      (.rnd (.let_ "s" (.mul64 (v# 1) (v# 1))
+        (.let_ "y" (.mul64 (v# 2) (pcHornerIR P.c P.cs))
           (.ite (.eq (v# 2) (.word 1#32)) (.neg64 (v# 0)) (v# 0)))))
       (.ite (.eq (v# 0) (.word 1#32)) (.f32 0xbf800000) (.f32 0x3f800000)))
     zero
@@ -166,50 +167,62 @@ def pcBranchIR {Γ : List Ty} (P : PCPoly) (zero : Exp (.u32 :: .f64 :: Γ) .f32
 /-- The reduction on `ax` (variable 0) and `x` (variable 2): `a`, `s`, `u`, then `body`. -/
 def pcRedIR {Γ : List Ty} (body : Exp (.f64 :: .f64 :: .f64 :: .u32 :: .u32 :: .f32 :: Γ) .f32) :
     Exp (.u32 :: .u32 :: .f32 :: Γ) .f32 :=
-  .let_ (.ext (.abs (v# 2)))
-    (.let_ (.add64 (v# 0) (.f64 wPCSH))
-      (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wPCSH))) body))
+  .note (.rem "\nReduction: u = a - K exactly, K = floor(a) or ceil(a) by the mode, from") <|
+  .note (.rem "s = a + 1.5*2^52, whose low bit is the parity of K.") <|
+  .let_ "a" (.ext (.abs (v# 2)))
+    (.let_ "s" (.add64 (v# 0) (.f64 wPCSH))
+      (.let_ "u" (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wPCSH))) body))
 
 /-- The MathriIR of `sinpi` on `ux` and `x`, without the exceptions. -/
 def pcSinCIR (P : PCPoly) : Exp [.u32, .f32] .f32 :=
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
     (.ite (.ult (.isub (v# 0) (.word 1#32)) (.word 0x30ffffff#32))
-      (.rnd (.mul64 (.ext (v# 2)) (.f64 wPCPi)))
+      (.note (.rem "0 < |x| < 2^-29: x*pi rounded.") <|
+       .rnd (.mul64 (.ext (v# 2)) (.f64 wPCPi)))
       (.ite (.ult (v# 0) (.word 0x4b000000#32))
         (pcRedIR
-          (.let_ (.sub64 (.f64 wPCHalf) (pcAbsIR (.sub64 (.f64 wPCHalf) (pcAbsIR (v# 0)))))
-            (.let_ (.xor (.xor (.shr (v# 5) 31) (.and (.trunc (.bits64 (v# 2))) (.word 1#32)))
+          (.note (.rem "sin(pi*a) = +-sin(pi*r), r = 1/2 - |1/2 - |u||.") <|
+           .note (.rem "Sign: sign(x) ^ (K odd) ^ (u < 0).") <|
+           .let_ "r" (.sub64 (.f64 wPCHalf) (pcAbsIR (.sub64 (.f64 wPCHalf) (pcAbsIR (v# 0)))))
+            (.let_ "sg" (.xor (.xor (.shr (v# 5) 31) (.and (.trunc (.bits64 (v# 2))) (.word 1#32)))
                 (.ite (.lt64 (v# 1) (.f64 0)) (.word 1#32) (.word 0#32)))
               (pcBranchIR P (.ofBits (.and (v# 6) (.word 0x80000000#32)))))))
         (.ite (.ult (v# 0) (.word 0x7f800000#32))
-          (.ofBits (.and (v# 1) (.word 0x80000000#32)))
+          (.note (.rem "From 2^23 up x is an integer: the zero with the sign of x.") <|
+           .ofBits (.and (v# 1) (.word 0x80000000#32)))
           (.flag .invalid (v# 2) (.ofBits (.word 0x7fc00000#32)))))))
 
 /-- The MathriIR of `cospi` on `ux` and `x`, without the exceptions. -/
 def pcCosCIR (P : PCPoly) : Exp [.u32, .f32] .f32 :=
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
     (.ite (.ult (.isub (v# 0) (.word 1#32)) (.word 0x387fffff#32))
-      (.rnd (.opq64 (.f64 wPCCos1)))
+      (.note (.rem "0 < |x| < 2^-14: 1 - 2^-31 rounds like cos(pi*x) in the current mode.") <|
+       .rnd (.opq64 (.f64 wPCCos1)))
       (.ite (.ult (v# 0) (.word 0x4b000000#32))
         (pcRedIR
-          (.let_ (.sub64 (.f64 wPCHalf) (pcAbsIR (v# 0)))
-            (.let_ (pcAbsIR (v# 0))
-              (.let_ (.xor (.and (.trunc (.bits64 (v# 3))) (.word 1#32))
+          (.note (.rem "cos(pi*a) = +-sin(pi*r), v = 1/2 - |u|, r = |v|.") <|
+           .note (.rem "Sign: (K odd) ^ (v < 0).") <|
+           .let_ "v" (.sub64 (.f64 wPCHalf) (pcAbsIR (v# 0)))
+            (.let_ "r" (pcAbsIR (v# 0))
+              (.let_ "sg" (.xor (.and (.trunc (.bits64 (v# 3))) (.word 1#32))
                   (.ite (.lt64 (v# 1) (.f64 0)) (.word 1#32) (.word 0#32)))
                 (pcBranchIR P (.f32 0))))))
         (.ite (.ult (v# 0) (.word 0x4b800000#32))
-          (.ite (.eq (.and (v# 1) (.word 1#32)) (.word 1#32)) (.f32 0xbf800000) (.f32 0x3f800000))
+          (.note (.rem "x is an integer: +-1 by its parity below 2^24; above, x is even.") <|
+           .ite (.eq (.and (v# 1) (.word 1#32)) (.word 1#32)) (.f32 0xbf800000) (.f32 0x3f800000))
           (.ite (.ult (v# 0) (.word 0x7f800000#32))
             (.f32 0x3f800000)
             (.flag .invalid (v# 2) (.ofBits (.word 0x7fc00000#32))))))))
 
 /-- The MathriIR of `sinpi`, the exceptions read by the perfect hash `H`. -/
 def pcSinIR (P : PCPoly) (E : List (Nat × Nat)) (H : ExHash) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0)) (cpExcIR H E (pcSinCIR P))
+  .note (.rem "Listed exceptional inputs return a stored value, found by a perfect hash.") <|
+  .let_ "ux" (.bits (v# 0)) (cpExcIR H E (pcSinCIR P))
 
 /-- The MathriIR of `cospi`. -/
 def pcCosIR (P : PCPoly) (E : List (Nat × Nat)) (H : ExHash) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0)) (cpExcIR H E (pcCosCIR P))
+  .note (.rem "Listed exceptional inputs return a stored value, found by a perfect hash.") <|
+  .let_ "ux" (.bits (v# 0)) (cpExcIR H E (pcCosCIR P))
 
 /-- The programs. -/
 def pcSinFn (P : PCPoly) (E : List (Nat × Nat)) (H : ExHash) (name : String) : Fn1 :=

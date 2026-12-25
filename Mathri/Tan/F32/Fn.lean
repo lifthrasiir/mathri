@@ -43,9 +43,11 @@ def tfF (W : CRWords) (ex : List (BitVec 32 × BitVec 32)) (x : Binary32) : Bina
 
 /-- The quotient, with the index at variable 0 and `t` at variable 1. -/
 def tfQIR {Γ : List Ty} (W : CRWords) : Exp (.u32 :: .f64 :: Γ) .f64 :=
+  .note (.rem "tan = sin/cos: the sine kernel at index idx, and at idx + 64 (a quarter period") <|
+  .note (.rem "further) for the cosine.") <|
   .div64 (crKerIR W)
-    (.let_ (v# 1)
-      (.let_ (.iadd (v# 1) (.word 64#32)) (crKerIR W)))
+    (.let_ "" (v# 1)
+      (.let_ "ic" (.iadd (v# 1) (.word 64#32)) (crKerIR W)))
 
 theorem tfQIR_eval {Γ : List Ty} (pool : Nat → Binary32) (W : CRWords) (i : BitVec 32)
     (t : Binary64) (ρ : Env Γ) :
@@ -54,49 +56,66 @@ theorem tfQIR_eval {Γ : List Ty} (pool : Nat → Binary32) (W : CRWords) (i : B
 
 /-- The fast path, in the context `[ax, ux, x]`. -/
 def tfFastIR (W : CRWords) : Exp [.u32, .u32, .f32] .f64 :=
-  .let_ (.ext (v# 2))
-  (.let_ (.add64 (.mul64 (v# 0) (.f64 wMK)) (.f64 wC))
-  (.let_ (.add64 (.sub64 (.mul64 (v# 1) (.f64 wMHI)) (.sub64 (v# 0) (.f64 wC)))
+  .note (.rem "Fast path (|x| < 2^20): x*128/pi = K + t, K the integer nearest to it. kf =") <|
+  .note (.rem "xd*128/pi + 1.5*2^52 holds K in the low bits of its word.") <|
+  .let_ "xd" (.ext (v# 2))
+  (.let_ "kf" (.add64 (.mul64 (v# 0) (.f64 wMK)) (.f64 wC))
+  (.note (.rem "t = xd*128/pi - K, with 128/pi split into a 28-bit head and a tail.") <|
+   .let_ "t" (.add64 (.sub64 (.mul64 (v# 1) (.f64 wMHI)) (.sub64 (v# 0) (.f64 wC)))
     (.mul64 (v# 1) (.f64 wMLO)))
-  (.let_ (.trunc (.bits64 (v# 1)))
+  (.let_ "idx" (.trunc (.bits64 (v# 1)))
     (tfQIR W))))
 
 /-- The 128-bit Payne–Hanek path, in the context `[ax, ux, x]` (as `Mathri.Sin.crSlowIR`). -/
 def tfSlowIR (W : CRWords) : Exp [.u32, .u32, .f32] .f64 :=
-  .let_ (.zext (.iadd (.and (v# 1) (.word 0x7fffff#32)) (.word 0x800000#32)))
-  (.let_ (.and (.shr (v# 2) 23) (.word 0xff#32))
-  (.let_ (.imul (v# 1) (.table W.T3 (v# 0)))
-  (.let_ (.iadd (.imul (v# 2) (.table W.T2 (v# 1)))
+  .note (.rem "Payne-Hanek reduction of |x| = m*2^(b-150): m is the 24-bit significand, b the") <|
+  .note (.rem "biased exponent. The table row b holds 128 bits of 2^(b-23)/pi in four 32-bit") <|
+  .note (.rem "limbs.") <|
+  .let_ "m" (.zext (.iadd (.and (v# 1) (.word 0x7fffff#32)) (.word 0x800000#32)))
+  (.let_ "b" (.and (.shr (v# 2) 23) (.word 0xff#32))
+  (.note (.rem "F = m * row mod 2^128, exact in 64-bit integer arithmetic, limb by limb from") <|
+   .note (.rem "the lowest. F*2^-120 is |x|*128/pi modulo 256, up to 2^-96.") <|
+   .let_ "p3" (.imul (v# 1) (.table "" W.T3 (v# 0)))
+  (.let_ "p2" (.iadd (.imul (v# 2) (.table "" W.T2 (v# 1)))
     (.shr (v# 0) 32))
-  (.let_ (.iadd (.imul (v# 3) (.table W.T1 (v# 2)))
+  (.let_ "p1" (.iadd (.imul (v# 3) (.table "" W.T1 (v# 2)))
     (.shr (v# 0) 32))
-  (.let_ (.iadd (.imul (v# 4)
-      (.table W.T0 (v# 3)))
+  (.let_ "p0" (.iadd (.imul (v# 4)
+      (.table "" W.T0 (v# 3)))
     (.shr (v# 0) 32))
-  (.let_ (.iadd (.shl (v# 0) 32) (.and (v# 1) (.word 0xffffffff#64)))
-  (.let_ (.iadd (.shl (.and (v# 3) (.word 0xffffffff#64)) 32)
+  (.let_ "fhi" (.iadd (.shl (v# 0) 32) (.and (v# 1) (.word 0xffffffff#64)))
+  (.let_ "flo" (.iadd (.shl (.and (v# 3) (.word 0xffffffff#64)) 32)
     (.and (v# 4) (.word 0xffffffff#64)))
-  (.let_ (.iadd (v# 1) (.word 0x80000000000000#64))
-  (.let_ (.isub (.and (v# 0) (.word 0xffffffffffffff#64)) (.word 0x80000000000000#64))
-  (.let_ (.and (v# 3) (.word 0xff#64))
-  (.let_ (.add64
+  (.note (.rem "The table index is the top byte of fhi rounded (r >> 56); rem is what the") <|
+   .note (.rem "rounding left, in [-2^55, 2^55).") <|
+   .let_ "r" (.iadd (v# 1) (.word 0x80000000000000#64))
+  (.let_ "rem" (.isub (.and (v# 0) (.word 0xffffffffffffff#64)) (.word 0x80000000000000#64))
+  (.let_ "lb" (.and (v# 3) (.word 0xff#64))
+  (.note (.rem "t = |x|*128/pi - K. The low byte lb of rem is moved to the second term, so both") <|
+   .note (.rem "conversions are exact and the sum rounds only once.") <|
+   .let_ "t" (.add64
       (.mul64 (.cvt64 (.isub (v# 1) (v# 0))) (.f64 w2m56))
       (.mul64 (.cvt64 (.iadd (.shl (v# 0) 45) (.shr (v# 3) 19)))
         (.f64 w2m101)))
-  (.let_ (.trunc (.shr (v# 3) 56))
+  (.let_ "idx" (.trunc (.shr (v# 3) 56))
   -- q: context [i, t, lb, rem, r, flo, fhi, P0, P1, P2, P3, b, m, ax, ux, x]
-  (.let_ (tfQIR W)
+  (.note (.rem "Quotient at |x|; tan is odd, so negate for negative x.") <|
+   .let_ "q" (tfQIR W)
     (.ite (.lt (v# 16)
         (.f32 0))
       (.neg64 (v# 0)) (v# 0)))))))))))))))
 
 /-- The whole program, with the exceptions `ex` (by the hash `H` where it serves). -/
 def tfIR (W : CRWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  .note (.rem "Binary32 tan: NaN for NaN and infinities, x itself below 2^-12, the listed") <|
+  .note (.rem "exceptions, otherwise the binary64 quotient sin/cos rounded to binary32.") <|
+  .let_ "ux" (.bits (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
     (.ite (.ult (v# 0) (.word 0x7f800000#32))
       (.ite (.lt (.abs (v# 2)) (.f32 0x39800000)) (.flag .underflow (v# 2) (v# 2))
-        (crExIR ex H (.rnd (.ite (.lt (.abs (v# 2)) (.f32 0x49800000))
+        (.note (.rem "\nExceptions: inputs where rounding the quotient is not correct. Below") <|
+         .note (.rem "2^20 the fast reduction, above it Payne-Hanek.") <|
+         crExIR ex H (.rnd (.ite (.lt (.abs (v# 2)) (.f32 0x49800000))
           (tfFastIR W) (tfSlowIR W)))))
       (.flag .invalid (v# 2) (.ofBits (.word 0x7fc00000#32)))))
 

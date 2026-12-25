@@ -27,11 +27,13 @@ set_option exponentiation.threshold 2000
 
 /-- `log₂ W` from the 12 limbs of `W ≥ 2^320`. -/
 def gLogW (c : ℕ × ℕ × ℕ) (W : List ℕ) : Gen ℕ := do
-  let cur ← Gen.emit (.sel (W.getD 11 0) (W.getD 11 0) (W.getD 10 0))
-  let b1 ← Gen.emit (.const (ow 352))
-  let b0 ← Gen.emit (.const (ow 320))
-  let base ← Gen.emit (.sel (W.getD 11 0) b1 b0)
-  let lg ← Mathri.F64.gLog c.2.2 cur
+  let cur ⇐ Gen.noted
+      "log2 W from its top nonzero limb (11 or 10)." <|
+      Gen.emit (.sel (W.getD 11 0) (W.getD 11 0) (W.getD 10 0))
+  let b1 ⇐ Gen.emit (.const (ow 352))
+  let b0 ⇐ Gen.emit (.const (ow 320))
+  let base ⇐ Gen.emit (.sel (W.getD 11 0) b1 b0)
+  let lg ⇐ Mathri.F64.gLog c.2.2 cur
   Gen.emit (.add base lg)
 
 private theorem logW_facts {Wv : ℕ} (h1 : 2 ^ 320 ≤ Wv) (h2 : Wv < 2 ^ (32 * 12)) :
@@ -106,10 +108,11 @@ theorem sqk_facts {W : ℕ} (h1 : 2 ^ 320 ≤ W) (h2 : W < 2 ^ 380) :
 
 /-- A Newton step of `1/√z` on 6 limbs. -/
 def gRsqStep (c : ℕ × ℕ × ℕ) (wt y : List ℕ) : Gen (List ℕ) := do
-  let q ← gMulShr c y y 5 30 7
-  let e ← gMulShr c wt q 5 30 7
-  let k ← constLimbs (3 * aF) 7
-  let d ← gSubSat c k e
+  let q ⇐ Gen.noted "Newton step of 1/sqrt(z): y = y*(3F - wt*y^2/F^2)/(2F), with F = 2^190."
+    (gMulShr c y y 5 30 7)
+  let e ⇐ gMulShr c wt q 5 30 7
+  let k ⇐ constLimbs (3 * aF) 7
+  let d ⇐ gSubSat c k e
   gMulShr c y (d.take 6) 5 31 6
 
 private theorem gRsqStep_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {wt y : List ℕ} {Wt Y : ℕ} (hwt : 2 ^ 188 ≤ Wt)
@@ -148,7 +151,7 @@ private theorem gRsqStep_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {wt y 
 def gRsqIter (c : ℕ × ℕ × ℕ) (wt : List ℕ) : ℕ → List ℕ → Gen (List ℕ)
   | 0, y => pure y
   | n + 1, y => do
-      let y' ← gRsqStep c wt y
+      let y' ⇐ gRsqStep c wt y
       gRsqIter c wt n y'
 
 theorem gRsqIter_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {wt : List ℕ} {Wt : ℕ} (hwt : 2 ^ 188 ≤ Wt)

@@ -46,22 +46,26 @@ def a2pTiny (fm : Bool) (a b : Binary64) : Binary64 :=
 /-- The tiny branch, in a context `[word(b), word(a), b, a, …]`. -/
 def a2pTinyIR (fm : Bool) {Γ : List Ty} : Exp (Tiny64Ctx Γ) .f64 :=
   -- [sub, wb, wa, b, a]
-  .let_ (.ult (v# 1) (.word 0x0010000000000000#64))
+  .let_ "sub" (.note (.rem "Tiny ratio: atan2(y, x)/pi ~ (a/b)/pi, computed with scaled operands.")
+      (.ult (v# 1) (.word 0x0010000000000000#64)))
   -- [a1, sub, wb, wa, b, a]
-  (.let_ (.ite (v# 0) (.mul64 (v# 4) (.f64 w2p64)) (v# 4))
+  (.let_ "a1" (.ite (v# 0) (.mul64 (v# 4) (.f64 w2p64)) (v# 4))
   -- [w1, a1, sub, wb, …]
-  (.let_ (.bits64 (v# 0))
+  (.let_ "w1" (.bits64 (v# 0))
   -- [A, w1, a1, sub, wb, …]
-  (.let_ (a2NormIR (v# 0) (.iadd (v# 0) (.word 0x0010000000000000#64)))
+  (.let_ "A" (.note (.rem "a1: a, scaled by 2^64 if subnormal. A in [1/4, 1/2), B in [1/2, 1).")
+    (a2NormIR (v# 0) (.iadd (v# 0) (.word 0x0010000000000000#64))))
   -- [B, A, w1, a1, sub, wb, …]
-  (.let_ (a2NormIR (v# 4) (v# 4))
+  (.let_ "B" (a2NormIR (v# 4) (v# 4))
   -- [z, B, A, w1, a1, sub, wb, …]
-  (.let_ (a64SumIR (ap64MulSIR fm (a64DivSIR fm (v# 1) (.f64 wZero64) (v# 0))))
+  (.let_ "z" (a64SumIR (ap64MulSIR fm (a64DivSIR fm (v# 1) (.f64 wZero64) (v# 0))))
   -- [f, z, …]
-  (.let_ (.isub (.iadd (.shr (v# 3) 52) (.ite (v# 5) (.word 2034#64) (.word 2098#64)))
-      (.shr (v# 6) 52))
+  (.let_ "f" (.note (.rem "z ~ (A/B)/pi. f: exponent field of 2^(e + 1074), where a/b = (A/B)*2^e.")
+    (.isub (.iadd (.shr (v# 3) 52) (.ite (v# 5) (.word 2034#64) (.word 2098#64)))
+      (.shr (v# 6) 52)))
   -- [r, f, z, …]
-  (.let_ (.mul64 (.mul64 (v# 1) (.ofBits64 (.shl (v# 0) 52))) (.f64 1))
+  (.let_ "r" (.note (.rem "z*2^(e + 1074) exactly, then times 2^-1074: a single rounding.")
+    (.mul64 (.mul64 (v# 1) (.ofBits64 (.shl (v# 0) 52))) (.f64 1)))
   (.flag .underflow (v# 0) (v# 0)))))))))
 
 theorem a2pTinyIR_ok (fm : Bool) :

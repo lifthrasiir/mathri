@@ -115,7 +115,11 @@ def lcpKerEIR (W : L2Words) (C : CPWords) : Exp [.u32, .f32] .f64 :=
 /-- The program around a kernel. -/
 def lcpShellIR (H : ExHash) (E : List (Nat × Nat)) (ker : Exp [.u32, .f32] .f64) :
     Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
+  .note (.rem "Positive finite x: round the binary64 kernel")
+    <| .note (.rem "value in the current mode, except for the listed")
+    <| .note (.rem "hard cases; +0 at x = 1. Else -inf at x = +-0,")
+    <| .note (.rem "+inf at +inf, NaN for x < 0 and NaN.")
+  <| .let_ "ux" (.bits (v# 0))
   (.ite (.ult (.isub (v# 0) (.word 1#32)) (.word 0x7f7fffff#32))
     (.ite (.eq (v# 0) (.word 0x3f800000#32)) (.f32 0) (cpExcIR H E (.rnd ker)))
     (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 1#32))

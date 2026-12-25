@@ -52,16 +52,21 @@ def e10fInF (m : Mode) (K : Binary32 → Binary64) (Ein : List (Nat × Nat)) (x 
 /-- The MathriIR, with the kernel `ker` in the context `[ux, x]`. -/
 def e10fInIR (ker : Exp [.u32, .f32] .f64) (Ein : List (Nat × Nat)) (H : ExHash) :
     Exp [.f32] (.tup [.f32, .f32]) :=
-  .let_ (.bits (v# 0))
+  .note (.rem "Interval version: returns [lo, hi] around 10^x, rounded in the caller's mode.") <|
+  .note (.rem "One unsigned test selects 2^-27 <= |x| below overflow: the exceptions or kernel.") <|
+  .let_ "ux" (.bits (v# 0))
   (.ite (.ult (.isub (.and (v# 0) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 e10FastLoW)))
       (.word (BitVec.ofNat 32 e10FastSpanW)))
     (cpTailXIR H Ein ker)
-    (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 wCPNear10))) e2TinyIR
+    (.note (.rem "\n|x| < 2^-27: 1 and its neighbour, by the sign of x.") <|
+      .ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 wCPNear10))) e2TinyIR
       (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
-        (.ite (.lt (v# 1) (.f32 wHiT32))
+        (.note (.rem "\nLarge finite x: below the range [0, 2^-149], above it [MAX, inf].") <|
+        .ite (.lt (v# 1) (.f32 wHiT32))
           (.ite (.lt (v# 1) (.f32 wLoI10)) (endsWIR 0#32 1#32) (cpTailXIR H Ein ker))
           (endsWIR 0x7f7fffff#32 0x7f800000#32))
-        (.ite (.eq (v# 0) (.word 0x7f800000#32)) (endsWIR 0x7f800000#32 0x7f800000#32)
+        (.note (.rem "\nInfinities give themselves (+0 for -inf), NaN gives NaN.") <|
+          .ite (.eq (v# 0) (.word 0x7f800000#32)) (endsWIR 0x7f800000#32 0x7f800000#32)
           (.ite (.eq (v# 0) (.word 0xff800000#32)) (endsWIR 0#32 0#32)
             (endsWIR 0x7fc00000#32 0x7fc00000#32))))))
 

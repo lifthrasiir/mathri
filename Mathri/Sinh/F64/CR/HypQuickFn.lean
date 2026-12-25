@@ -82,37 +82,42 @@ def quickCoshF (T : List (BitVec 64)) (x z : Binary64) : Binary64 :=
 def quickHypIR (sinh : Bool) (T : List (BitVec 64)) (slow : Fn1D) (slowName : String) :
     Exp [.f64] .f64 :=
   -- s: [s, x]
-  .let_ (.fma64 (v# 0) (.f64 wQInv) (.f64 wQSHb))
+  .note (.rem "First stage: e^x/2 and e^-x/2 from one reduction x = k log2/512 + r.") <|
+  .let_ "s" (.fma64 (v# 0) (.f64 wQInv) (.f64 wQSHb))
   -- k: [k, s, x]
-  (.let_ (.sub64 (v# 0) (.f64 wQSHb))
+  (.let_ "k" (.sub64 (v# 0) (.f64 wQSHb))
   -- r: [r, k, s, x]
-  (.let_ (.fma64 (.neg64 (v# 0)) (.f64 wQL2L) (.fma64 (.neg64 (v# 0)) (.f64 wQL2H) (v# 2)))
+  (.let_ "r" (.fma64 (.neg64 (v# 0)) (.f64 wQL2L) (.fma64 (.neg64 (v# 0)) (.f64 wQL2H) (v# 2)))
   -- v: [v, r, k, s, x]
-  (.let_ (.bits64 (v# 2))
+  (.note (.rem "v ends in n - 512, u = -1024 - v in -n - 512: tp, tm = 2^(+-n/512)/2") <|
+  .let_ "v" (.bits64 (v# 2))
     (quickTabIR T
     -- u: [u, lp, tp, i, v, r, k, s, x]
-    (.let_ (.isub (.word 0xfffffffffffffc00#64) (v# 3))
+    (.let_ "u" (.isub (.word 0xfffffffffffffc00#64) (v# 3))
       (quickTabIR T
       -- r2: [r2, lm, tm, i', u, lp, tp, i, v, r, k, s, x]
-      (.let_ (.mul64 (v# 8) (v# 8))
+      (.note (.rem "e^(+-r) - 1 = r^2 (e +- o) +- r: even part e, odd part o") <|
+      .let_ "r2" (.mul64 (v# 8) (v# 8))
       -- e: [e, r2, lm, tm, i', u, lp, tp, i, v, r, k, s, x]
-      (.let_ (.fma64 (v# 0) (.f64 wQC4) (.f64 wQC2))
+      (.let_ "e" (.fma64 (v# 0) (.f64 wQC4) (.f64 wQC2))
       -- o: [o, e, r2, lm, tm, i', u, lp, tp, i, v, r, k, s, x]
-      (.let_ (.mul64 (.f64 wQC3) (v# 10))
+      (.let_ "o" (.mul64 (.f64 wQC3) (v# 10))
       -- qp: [qp, o, e, r2, lm, tm, i', u, lp, tp, i, v, r, k, s, x]
-      (.let_ (.fma64 (v# 2) (.add64 (v# 1) (v# 0)) (.add64 (v# 11) (.fma64 (v# 7) (v# 11) (v# 7))))
+      (.let_ "qp" (.fma64 (v# 2) (.add64 (v# 1) (v# 0)) (.add64 (v# 11) (.fma64 (v# 7) (v# 11) (v# 7))))
       -- qm: [qm, qp, o, e, r2, lm, tm, i', u, lp, tp, i, v, r, k, s, x]
-      (.let_ (.fma64 (v# 3) (.sub64 (v# 2) (v# 1))
+      (.let_ "qm" (.fma64 (v# 3) (.sub64 (v# 2) (v# 1))
           (.sub64 (.fma64 (.neg64 (v# 4)) (v# 12) (v# 4)) (v# 12)))
       -- S: [S, qm, qp, o, e, r2, lm, tm, i', u, lp, tp, i, v, r, k, s, x]
-      (.let_ (.add64 (v# 10) (v# 6))
+      (.note (.rem "h + l: (tp + tp qp) - (tm + tm qm) for sinh, the sum of the two for cosh") <|
+      .let_ "S" (.add64 (v# 10) (v# 6))
       -- h: [h, S, qm, qp, o, e, r2, lm, tm, i', u, lp, tp, i, v, r, k, s, x]
-      (.let_ (if sinh then .sub64 (v# 11) (v# 7) else (v# 0))
+      (.let_ "h" (if sinh then .sub64 (v# 11) (v# 7) else (v# 0))
       -- l: [l, h, S, qm, qp, o, e, r2, lm, tm, i', u, lp, tp, i, v, r, k, s, x]
-      (.let_ (.fma64 (v# 12) (v# 3)
+      (.let_ "l" (.fma64 (v# 12) (v# 3)
           (if sinh then .neg64 (.mul64 (v# 8) (v# 2)) else .mul64 (v# 8) (v# 2)))
       -- g: [g, l, h, S, …, x]
-      (.let_ (.mul64 (v# 2) (.f64 wQuickG))
+      (.note (.rem "rounding test, half width g = S 0x1.64p-61; else the slow path") <|
+      .let_ "g" (.mul64 (v# 2) (.f64 wQuickG))
         (.ite (.eq (.bits64 (.add64 (v# 2) (.sub64 (v# 1) (v# 0))))
             (.bits64 (.add64 (v# 2) (.add64 (v# 1) (v# 0)))))
           (.add64 (v# 2) (v# 1))

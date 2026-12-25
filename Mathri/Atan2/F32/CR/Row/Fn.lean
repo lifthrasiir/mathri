@@ -89,9 +89,12 @@ def model (K : Tab) (slow : Binary32 → Binary32 → Binary32) (y x : Binary32)
 /-- The kernel in a context `[g, C, t, c, b, a, …]`. -/
 def kerIR (K : Tab) {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64 :=
   -- [h, g, C, t, c, b, a]
-  .let_ (.div64 (.fma64 (.neg64 (v# 3)) (v# 4) (v# 5)) (.fma64 (v# 3) (v# 5) (v# 4)))
+  .note (.rem "h = (b - c*a)/(a*c + b) for a, b = the two magnitudes, c from the table:") <|
+  .note (.rem "arctan(a/b) = arctan c + arctan h.") <|
+  .let_ "h" (.div64 (.fma64 (.neg64 (v# 3)) (v# 4) (v# 5)) (.fma64 (v# 3) (v# 5) (v# 4)))
   -- [s, h, g, C, t, c, b, a]
-  (.let_ (.mul64 (v# 0) (v# 0))
+  (.note (.rem "Result: (C + g*t) + g*h*p(h^2), p of degree 3.") <|
+  .let_ "s" (.mul64 (v# 0) (v# 0))
   (.fma64 (.mul64 (v# 2) (v# 1))
     (.fma64 (.mul64 (v# 0) (v# 0)) (.fma64 (v# 0) (.f64 K.k3) (.f64 K.k2))
       (.fma64 (v# 0) (.f64 K.k1) (.f64 K.k0)))
@@ -102,27 +105,35 @@ context of its rare arm. -/
 def fastIR (K : Tab) {Γ : List Ty} (slow : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 ::
     .f64 :: .u32 :: .u32 :: .u32 :: .u32 :: Γ) .f32) : Exp (.u32 :: .u32 :: .u32 :: .u32 :: Γ) .f32 :=
   -- [a, j, i, hi, lo], [b, a, j, i], [c, b, a, j, i], [t, c, b, a, j, i], [C, t, c, b, a, j]
-  .let_ (.ext (.ofBits (v# 3)))
-  (.let_ (.ext (.ofBits (v# 3)))
-  (.let_ (.ofBits64 (.table K.T (.or (v# 3) (.word 0#32))))
-  (.let_ (.ofBits64 (.table K.T (.or (v# 4) (.word 1#32))))
-  (.let_ (.ofBits64 (.table K.O (.or (v# 4) (.word 0#32))))
-  (.let_ (.ofBits64 (.table K.O (.or (v# 5) (.word 1#32))))
+  .note (.rem "c, t: the row of the table by (a - b) of the words, c near a/b, t = arctan c") <|
+  .note (.rem "(times kappa); C, g: the row of the signs of y, x and of |y| > |x|.") <|
+  .let_ "a" (.ext (.ofBits (v# 3)))
+  (.let_ "b" (.ext (.ofBits (v# 3)))
+  (.let_ "c" (.ofBits64 (.table "" K.T (.or (v# 3) (.word 0#32))))
+  (.let_ "t" (.ofBits64 (.table "" K.T (.or (v# 4) (.word 1#32))))
+  (.let_ "C" (.ofBits64 (.table "" K.O (.or (v# 4) (.word 0#32))))
+  (.let_ "g" (.ofBits64 (.table "" K.O (.or (v# 5) (.word 1#32))))
   -- [v, g, C, t, c, b, a, j, i, hi, lo]
-  (.let_ (kerIR K)
-  (.ite (.expect (.ult (.word 192#64)
+  (.let_ "v" (kerIR K)
+  (.note (.rem "\nRounding test: the 29 bits of v below the binary32 result are farther than 96") <|
+   .note (.rem "ulps from the midpoint, else the slow path.") <|
+  .ite (.expect (.ult (.word 192#64)
       (.and (.iadd (.bits64 (v# 0)) (.word 0x10000060#64)) (.word 0x1fffffff#64))) true)
     (.rnd (v# 0)) slow)))))))
 
 /-- The program from `[hi, lo, inv]` on. -/
 def bodyIR (K : Tab) (slow : ∀ {Γ : List Ty}, Exp Γ .f32 → Exp Γ .f32 → Exp Γ .f32) :
     Exp [.u32, .u32, .bool, .u32, .u32, .u32, .u32, .f32, .f32] .f32 :=
+  .note (.rem "The fast path needs the smaller magnitude at least 2^-126, the larger finite,") <|
+  .note (.rem "and their words no more than 25 binades apart; the test is the sign bit of an") <|
+  .note (.rem "OR of differences.") <|
   .ite (.expect (.ult (.or (.or (.isub (v# 1) (.word 0x00800000#32))
         (.isub (.word 0x7f7fffff#32) (v# 0)))
         (.isub (.word 0x0c800000#32) (.isub (v# 0) (v# 1)))) (.word 0x80000000#32)) true)
     -- [i, hi, lo, inv, ax, ay, ux, uy, x, y], [j, i, hi, lo, …]
-    (.let_ (.shl (.shr (.isub (.iadd (v# 1) (.word 0x0c800000#32)) (v# 0)) 19) 1)
-    (.let_ (.shl (.or (.shl (.shr (v# 7) 31) 2) (.or (.shl (.shr (v# 6) 31) 1)
+    (.note (.rem "i, j: twice the row of the two tables (two words a row).") <|
+    .let_ "i" (.shl (.shr (.isub (.iadd (v# 1) (.word 0x0c800000#32)) (v# 0)) 19) 1)
+    (.let_ "j" (.shl (.or (.shl (.shr (v# 7) 31) 2) (.or (.shl (.shr (v# 6) 31) 1)
         (.ite (v# 3) (.word 1#32) (.word 0#32)))) 1)
     (fastIR K (slow (v# 17) (v# 16)))))
     (slow (v# 8) (v# 7))
@@ -131,16 +142,19 @@ def bodyIR (K : Tab) (slow : ∀ {Γ : List Ty}, Exp Γ .f32 → Exp Γ .f32 →
 def ir (K : Tab) (slow : ∀ {Γ : List Ty}, Exp Γ .f32 → Exp Γ .f32 → Exp Γ .f32) :
     Exp [.f32, .f32] .f32 :=
   -- [uy, x, y], [ux, uy, x, y], [ay, ux, uy, x, y], [ax, ay, ux, uy, x, y]
-  .let_ (.bits (v# 1))
-  (.let_ (.bits (v# 1))
-  (.let_ (.and (v# 1) (.word 0x7fffffff#32))
-  (.let_ (.and (v# 1) (.word 0x7fffffff#32))
+  .note (.rem "atan2 by one division and a table of 401 centres, in round-to-nearest. uy, ux:") <|
+  .note (.rem "the words of y, x; ay, ax: of |y|, |x|.") <|
+  .let_ "uy" (.bits (v# 1))
+  (.let_ "ux" (.bits (v# 1))
+  (.let_ "ay" (.and (v# 1) (.word 0x7fffffff#32))
+  (.let_ "ax" (.and (v# 1) (.word 0x7fffffff#32))
   -- [inv, ax, ay, ux, uy, x, y]
-  (.let_ (.ult (v# 0) (v# 1))
+  (.note (.rem "lo, hi: the smaller and the larger of the two magnitudes.") <|
+  .let_ "inv" (.ult (v# 0) (v# 1))
   -- [lo, inv, ax, ay, ux, uy, x, y]
-  (.let_ (.ite (v# 0) (v# 1) (v# 2))
+  (.let_ "lo" (.ite (v# 0) (v# 1) (v# 2))
   -- [hi, lo, inv, ax, ay, ux, uy, x, y]
-  (.let_ (.ite (v# 1) (v# 3) (v# 2)) (bodyIR K slow)))))))
+  (.let_ "hi" (.ite (v# 1) (v# 3) (v# 2)) (bodyIR K slow)))))))
 
 theorem idx_lt {i : BitVec 32} {n k : Nat} (hi : i.toNat < 2 ^ n) (hn : n < 31) (hk : k < 2) :
     ((i <<< 1) ||| BitVec.ofNat 32 k).toNat < 2 ^ (n + 1) := by

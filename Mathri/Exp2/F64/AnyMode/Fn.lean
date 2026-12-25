@@ -111,49 +111,60 @@ def anyHeadIR (T : List (BitVec 64)) {Γ : List Ty} {t : Ty}
     (k : Exp (.f64 :: .f64 :: .bv 64 :: .u64 :: .f64 :: .f64 :: .f64 :: Γ) t) :
     Exp (.f64 :: Γ) t :=
   -- s: [s, x]
-  .let_ (.add64 (v# 0) (.f64 wSH43))
+  .note (.rem "Reduction in the current rounding mode: s = x + 1.5*2^43") <|
+  .note (.rem "has k = round(512*x) in its low bits; r = x - k/512.") <|
+  .let_ "s" (.add64 (v# 0) (.f64 wSH43))
   -- r: [r, s, x]
-  (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH43)))
+  (.let_ "r" (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH43)))
   -- sb: [sb, r, s, x]
-  (.let_ (.bits64 (v# 1))
+  (.let_ "sb" (.bits64 (v# 1))
   -- idx = (sb & 511) << 1: [idx, sb, r, s, x]
-  (.let_ (.shl (.and (v# 0) (.word 511#64)) 1)
+  (.note (.rem "t = 2^floor(k/512) times the high word of 2^(j/512), j = k") <|
+    .note (.rem "mod 512, and tr its relative tail; the table holds pairs.") <|
+    .let_ "idx" (.shl (.and (v# 0) (.word 511#64)) 1)
   -- t: [t, idx, sb, r, s, x]
-  (.let_ (.ofBits64 (.iadd (.table T (.trunc (v# 0))) (.shl (.shr (v# 1) 9) 52)))
+  (.let_ "t" (.ofBits64 (.iadd (.table "" T (.trunc (v# 0))) (.shl (.shr (v# 1) 9) 52)))
   -- tr: [tr, t, idx, sb, r, s, x]
-  (.let_ (.ofBits64 (.table T (.trunc (.iadd (v# 1) (.word 1#64))))) k)))))
+  (.let_ "tr" (.ofBits64 (.table "" T (.trunc (.iadd (v# 1) (.word 1#64))))) k)))))
 
 /-- The program with FMA on `x` (variable 0). -/
 def anyFastIR (W : E64Words) (T : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   anyHeadIR T
   -- r2: [r2, tr, t, idx, sb, r, s, x]
-  (.let_ (.mul64 (v# 4) (v# 4))
+  (.note (.rem "P = (2^r - 1)/r by Estrin, q = tr + r*P, so that t + t*q approximates 2^x.") <|
+    .let_ "r2" (.mul64 (v# 4) (v# 4))
   -- P: [P, r2, tr, t, idx, sb, r, s, x]
-  (.let_ (.fma64 (v# 0) (.fma64 (v# 5) (.f64 W.wC4) (.f64 W.wC3))
+  (.let_ "P" (.fma64 (v# 0) (.fma64 (v# 5) (.f64 W.wC4) (.f64 W.wC3))
       (.fma64 (v# 5) (.f64 W.wC2) (.f64 W.wC1)))
   -- q: [q, P, r2, tr, t, idx, sb, r, s, x]
-  (.let_ (.fma64 (v# 6) (v# 0) (v# 2))
+  (.let_ "q" (.fma64 (v# 6) (v# 0) (v# 2))
   -- y: [y, q, P, r2, tr, t, ...]
-  (.let_ (.fma64 (v# 4) (v# 0) (v# 4))
+  (.note (.rem "Correction: y = t + t*q by FMA, e its error; y + 2e") <|
+    .note (.rem "makes the rounding in the directed modes come out right.") <|
+    .let_ "y" (.fma64 (v# 4) (v# 0) (v# 4))
     (.fma64 (.f64 wTwo) (.fma64 (v# 5) (v# 1) (.sub64 (v# 5) (v# 0))) (v# 0))))))
 
 /-- The program without FMA on `x` (variable 0). -/
 def anynFastIR (W : E64Words) (T : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   anyHeadIR T
   -- r2: [r2, tr, t, idx, sb, r, s, x]
-  (.let_ (.mul64 (v# 4) (v# 4))
+  (.note (.rem "Without FMA: P = 2^r - 1 by Estrin, q = P") <|
+    .note (.rem "+ tr, so that t + t*q approximates 2^x.") <|
+    .let_ "r2" (.mul64 (v# 4) (v# 4))
   -- p: [p, r2, tr, t, idx, sb, r, s, x]
-  (.let_ (.add64 (.mul64 (v# 5) (.f64 W.wC1))
+  (.let_ "P" (.add64 (.mul64 (v# 5) (.f64 W.wC1))
       (.mul64 (v# 0) (.add64 (.add64 (.f64 W.wC2) (.mul64 (v# 5) (.f64 W.wC3)))
         (.mul64 (v# 0) (.f64 W.wC4)))))
   -- q: [q, p, r2, tr, t, ...]
-  (.let_ (.add64 (v# 0) (v# 2))
+  (.note (.rem "y = t + a with a = t*q, and e = (t - y)") <|
+    .note (.rem "+ a the error of the sum; return y + 2e.") <|
+    .let_ "q" (.add64 (v# 0) (v# 2))
   -- a: [a, q, p, r2, tr, t, ...]
-  (.let_ (.mul64 (v# 4) (v# 0))
+  (.let_ "a" (.mul64 (v# 4) (v# 0))
   -- y: [y, a, q, p, r2, tr, t, ...]
-  (.let_ (.add64 (v# 5) (v# 0))
+  (.let_ "y" (.add64 (v# 5) (v# 0))
   -- e: [e, y, a, q, p, r2, tr, t, ...]
-  (.let_ (.add64 (.sub64 (v# 6) (v# 0)) (v# 1))
+  (.let_ "e" (.add64 (.sub64 (v# 6) (v# 0)) (v# 1))
     (.add64 (v# 1) (.add64 (v# 0) (v# 0)))))))))
 
 /-- The program with FMA, named `name`. -/

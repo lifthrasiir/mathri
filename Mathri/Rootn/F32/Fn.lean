@@ -90,24 +90,29 @@ def rootnfRestIRN (mag : ∀ {Γ' : List Ty}, Exp Γ' .u32 → Exp Γ' .u64 → 
 def rootnfIRN (mag : ∀ {Γ' : List Ty}, Exp Γ' .u32 → Exp Γ' .u64 → Exp Γ' .u32) :
     Exp [.u64, .f32] .f32 :=
   -- ux: [n, x]; ax: [ux, n, x]
-  .let_ (.bits (v# 1))
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  .note (.rem "rootnf(x, n) with all special cases; the core computes |x|^(1/n) for finite") <|
+  .note (.rem "|x| > 0") <|
+  .let_ "ux" (.bits (v# 1))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
   -- [ax, ux, n, x]
   (.ite (.eq (v# 2) (.word 0#64)) (.flag .invalid (v# 3) (.ofBits (.word 0x7fc00000#32)))
   (.ite (.ult (.word 0x7f800000#32) (v# 0)) (.ofBits (.word 0x7fc00000#32))
   -- nneg: [ax, ux, n, x]; odd: [nneg, …]; sx: [odd, nneg, …]
-  (.let_ (.ult (.word 0x7fffffffffffffff#64) (v# 2))
-  (.let_ (.eq (.and (v# 3) (.word 1#64)) (.word 1#64))
-  (.let_ (.and (v# 3) (.word 0x80000000#32))
+  (.note (.rem "n != 0 and x not a NaN: sign of n, parity of n, sign of x")
+  (.let_ "nneg" (.ult (.word 0x7fffffffffffffff#64) (v# 2))
+  (.let_ "odd" (.eq (.and (v# 3) (.word 1#64)) (.word 1#64))
+  (.let_ "sx" (.and (v# 3) (.word 0x80000000#32))
   -- [sx, odd, nneg, ax, ux, n, x]
+  (.note (.rem "x = +-0")
   (.ite (.ult (v# 3) (.word 1#32))
     (.ite (v# 2)
       (.flag .divByZero (v# 6)
         (.ite (v# 1) (.ofBits (.or (v# 0) (.word 0x7f800000#32))) (.ofBits (.word 0x7f800000#32))))
       (.ite (v# 1) (v# 6) (.ofBits (.word 0#32))))
+  (.note (.rem "odd n keeps the sign of x; even n rejects x < 0")
   (.ite (v# 1) (rootnfRestIRN mag)
   (.ite (.eq (v# 0) (.word 0x80000000#32)) (.flag .invalid (v# 6) (.ofBits (.word 0x7fc00000#32)))
-    (rootnfRestIRN mag))))))))))
+    (rootnfRestIRN mag)))))))))))))
 
 theorem rootnfIRN_eval {mag : ∀ {Γ' : List Ty}, Exp Γ' .u32 → Exp Γ' .u64 → Exp Γ' .u32}
     {magF : BitVec 32 → BitVec 64 → BitVec 32} (hm : RtMagOK mag magF) (x : Binary32)
@@ -132,9 +137,11 @@ abbrev rootnfQG (mag : BitVec 32 → Binary64 → BitVec 32) : Binary32 → BitV
 def rootnfQIRGN (slow : String) (mag : ∀ {Γ' : List Ty}, Exp Γ' .u32 → Exp Γ' .u64 → Exp Γ' .u32) :
     Exp [.u64, .f32] .f32 :=
   .ite (pqFastNIR (.bits (v# 1)))
+    (.note (.rem "Fast path: x > 0 and finite; else the slow function")
     (.ite (.eq (v# 0) (.word 0#64)) (.flag .invalid (v# 1) (.ofBits (.word 0x7fc00000#32)))
-      (.ofBits (mag (.bits (v# 1)) (v# 0))))
-    (.call (ps := [.f32, .u64]) slow .cold (rootnfIRN mag) (.tcons (v# 1) (.tcons (v# 0) .tnil)))
+      (.ofBits (mag (.bits (v# 1)) (v# 0)))))
+    (.call (ps := [.f32, .u64]) (params := ["x", "n"]) slow .cold (rootnfIRN mag) (.tcons (v# 1)
+      (.tcons (v# 0) .tnil)))
 
 /-- The program around a core of `(ax, yd)`. -/
 abbrev rootnfQIRG (slow : String) (mag : ∀ {Γ' : List Ty}, Exp Γ' .u32 → Exp Γ' .f64 → Exp Γ' .u32) :
@@ -147,7 +154,8 @@ theorem rootnfQIRGN_eval (slow : String) {mag : ∀ {Γ' : List Ty}, Exp Γ' .u3
     (rootnfQIRGN slow mag).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons n (.cons x .nil)) =
       rootnfQGN magF x n := by
   have h := rootnfIRN_eval hm x n
-  have hc : (Exp.call (ps := [.f32, .u64]) slow .cold (rootnfIRN mag) (.tcons (v# 1) (.tcons (v# 0) .tnil))).evalP
+  have hc : (Exp.call (ps := [.f32, .u64]) (params := ["x", "n"]) slow .cold (rootnfIRN mag) (.tcons
+    (v# 1) (.tcons (v# 0) .tnil))).evalP
       (fun w => ExecFloat.Binary.ofNatBits w) (.cons n (.cons x .nil)) =
       (rootnfIRN mag).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons n (.cons x .nil)) := rfl
   unfold rootnfQIRGN

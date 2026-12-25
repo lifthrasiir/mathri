@@ -20,13 +20,17 @@ open Mathri.IR Mathri.Hypot Mathri.F64 FloatLib.Floats
 /-- The exact test at `c`, of the parameters `[X, Y, c]`: `hardDk 0`. -/
 def sgnIR : Exp [.f64, .f64, .f64] .u64 :=
   -- [c, Y, X]; wX: [wX, c, Y, X]
-  .let_ (.bits64 (v# 2))
+  .note (.rem
+    "Exact test of h - c, h = sqrt(X^2 + Y^2), in integers modulo 2^64.") <|
+  .note (.rem
+    "The sign of the returned word is that of h - c; 0 means h = c.") <|
+  .let_ "wX" (.bits64 (v# 2))
   -- wY: [wY, wX, c, Y, X]
-  (.let_ (.bits64 (v# 2))
+  (.let_ "wY" (.bits64 (v# 2))
   -- wc: [wc, wY, wX, c, Y, X]
-  (.let_ (.bits64 (v# 2))
+  (.let_ "wc" (.bits64 (v# 2))
   -- N = 2·sc·(dc + 1): [N, wc, wY, wX, c, Y, X]
-  (.let_ (.imul (.iadd (sigIR (v# 0)) (sigIR (v# 0)))
+  (.let_ "N" (.imul (.iadd (sigIR (v# 0)) (sigIR (v# 0)))
       (.iadd (.isub (.shr (v# 0) 52) (.shr (v# 2) 52)) (.word 1#64)))
     (.iadd
       (.shlv
@@ -48,15 +52,17 @@ def wT : Nat := 0x39B0000000000000
 /-- The kernel's rounding and the sign word, from its two ends: `(c, e)`. -/
 def hkSTail {Γ : List Ty} : Exp (PreCtx Γ) (.tup [.f64, .u64]) :=
   -- c: [c, hi, lo, eps, tl, th, e, r, Q, P, Y, X]
-  .let_ hkTail
+  .note (.rem "\nc is h rounded to nearest; e is a word with the sign of h - c (0 if exact).") <|
+  .let_ "c" hkTail
   -- δ: [δ, c, hi, lo, eps, tl, th, …]
-  (.let_ (.add64 (.sub64 (v# 5) (v# 0)) (v# 4))
+  (.note (.rem "delta approximates h - c; its sign is safe if |delta| > c * 2^-100.") <|
+    .let_ "delta" (.add64 (.sub64 (v# 5) (v# 0)) (v# 4))
     (.tcons (v# 1)
       (.tcons
         (.ite (.lt64 (.mul64 (v# 1) (.f64 wT))
             (.ofBits64 (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))))
           (.bits64 (v# 0))
-          (.call (ps := [.f64, .f64, .f64]) "hypot_sgn" .cold sgnIR
+          (.call (ps := [.f64, .f64, .f64]) (params := ["X", "Y", "c"]) "hypot_sgn" .cold sgnIR
             (.tcons (v# 12) (.tcons (v# 11) (.tcons (v# 1) .tnil)))))
         .tnil)))
 
@@ -65,7 +71,7 @@ def hkSIR (nf : Bool) {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) (.tup [.f64, .u6
 
 /-- The kernel with the sign word at `X`, `Y`, inline. -/
 def hkSCall (nf : Bool) {Γ : List Ty} (X Y : Exp Γ .f64) : Exp Γ (.tup [.f64, .u64]) :=
-  .unpack (ts := [.f64, .f64]) (.tcons X (.tcons Y .tnil)) (hkSIR nf)
+  .unpack (names := ["X", "Y"]) (ts := [.f64, .f64]) (.tcons X (.tcons Y .tnil)) (hkSIR nf)
 
 set_option maxRecDepth 8000 in
 private theorem hkSIR_eval (nf : Bool) {Γ : List Ty} (X Y : Binary64) (ρ : Env Γ) :
@@ -104,15 +110,20 @@ def denEIR {Γ : List Ty} (wM wm c : Exp Γ .u64) : Exp Γ .u64 :=
 /-- The ends from `[e, c, …]` (`endsF`). -/
 def endsIR {Γ : List Ty} : Exp (.u64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
   -- wc: [wc, e, c]
-  .let_ (.bits64 (v# 1))
+  .note (.rem
+    "\nEnds from c and the sign word e of h - c: c itself, or c and its neighbor on the") <|
+  .note (.rem
+    "side of h.") <|
+  .let_ "wc" (.bits64 (v# 1))
     (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
       -- nz: [nz, wc, e, c]
-      (.let_ (.shr (.iadd (.and (v# 1) (.word 0x7fffffffffffffff#64)) (.word 0x7fffffffffffffff#64)) 63)
+      (.let_ "nz" (.shr (.iadd (.and (v# 1) (.word 0x7fffffffffffffff#64)) (.word 0x7fffffffffffffff#64)) 63)
       -- dn: [dn, nz, wc, e, c]
-      (.let_ (.shr (.iadd (v# 0) (.shr (v# 2) 63)) 1)
+      (.let_ "dn" (.shr (.iadd (v# 0) (.shr (v# 2) 63)) 1)
         (.tcons (.ofBits64 (.isub (v# 2) (v# 0)))
           (.tcons (.ofBits64 (.iadd (v# 2) (.isub (v# 1) (v# 0)))) .tnil))))
-      (.tcons (.ofBits64 (.isub (v# 0) (.word 1#64))) (.tcons (v# 2) .tnil)))
+      (.note (.rem "c overflowed to +inf: the lower end is the largest finite number.") <|
+       .tcons (.ofBits64 (.isub (v# 0) (.word 1#64))) (.tcons (v# 2) .tnil)))
 
 theorem endsIR_eval {Γ : List Ty} (c : Binary64) (e : BitVec 64) (ρ : Env Γ) :
     endsIR.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons e (.cons c ρ)) =
@@ -158,26 +169,33 @@ def pairIR {Γ : List Ty} (c : Exp Γ .f64) (e : Exp Γ .u64) : Exp Γ (.tup [.f
 /-- The cases, in a context `[fx, Y, X, wm, wM, …]`: `(c, e)`. -/
 def pathsIR (nf : Bool) {Γ : List Ty} :
     Exp (.u64 :: .f64 :: .f64 :: .u64 :: .u64 :: Γ) (.tup [.f64, .u64]) :=
+  .note (.rem "Y = 0: the result is X, exactly.") <|
   .ite (.ult (v# 3) (.word 1#64)) (pairIR (v# 2) (.word 0#64))
-    (.ite (.ult (v# 4) (.word 0x10000000000000#64))
+    (.note (.rem "X is subnormal, so both are; the sign word is computed exactly.") <|
+     .ite (.ult (v# 4) (.word 0x10000000000000#64))
       -- c: [c, fx, Y, X, wm, wM, …]
-      (.let_ (denCall (v# 4) (v# 3))
+      (.let_ "c" (denCall (v# 4) (v# 3))
         (pairIR (v# 0) (denEIR (v# 5) (v# 4) (.bits64 (v# 0)))))
-      (.ite (.ult (.isub (v# 0) (.shr (v# 3) 52)) (.word 27#64))
-        (.ite (.ult (.word 1423#64) (v# 0))
+      (.note (.rem "Exponents 27 or more apart: X rounded to nearest, and h > X.") <|
+       .ite (.ult (.isub (v# 0) (.shr (v# 3) 52)) (.word 27#64))
+        (.note (.rem "X >= 2^401: scale both by 2^-600 so that the squares do not overflow.") <|
+         .ite (.ult (.word 1423#64) (v# 0))
           -- [e, cs, fx, …]
-          (.unpack (hkSCall nf (.mul64 (v# 2) (.f64 0x1A70000000000000))
+          (.unpack (names := ["cs", "e"]) (hkSCall nf (.mul64 (v# 2) (.f64 0x1A70000000000000))
               (.mul64 (v# 1) (.f64 0x1A70000000000000)))
             (pairIR (.mul64 (v# 1) (.f64 0x6570000000000000)) (v# 0)))
-          (.ite (.ult (v# 0) (.word 623#64))
+          (.note (.rem "X < 2^-400: scale both by 2^600 so that the squares do not underflow.") <|
+           .ite (.ult (v# 0) (.word 623#64))
             -- Xs: [Xs, fx, Y, X, …]
-            (.let_ (.mul64 (v# 2) (.f64 0x6570000000000000))
+            (.let_ "Xs" (.mul64 (v# 2) (.f64 0x6570000000000000))
             -- Ys: [Ys, Xs, fx, Y, X, …]
-            (.let_ (.mul64 (v# 2) (.f64 0x6570000000000000))
-              (.ite (.ult (.isub (.shr (.bits64 (v# 1)) 52)
+            (.let_ "Ys" (.mul64 (v# 2) (.f64 0x6570000000000000))
+              (.note (.rem
+                "Test the gap again: the field of a subnormal Y did not give its exponent.") <|
+               .ite (.ult (.isub (.shr (.bits64 (v# 1)) 52)
                     (.shr (.bits64 (v# 0)) 52)) (.word 27#64))
                 -- [e, cs, Ys, Xs, …]
-                (.unpack (hkSCall nf (v# 1) (v# 0))
+                (.unpack (names := ["cs", "e"]) (hkSCall nf (v# 1) (v# 0))
                   (pairIR (.mul64 (v# 1) (.f64 0x1A70000000000000)) (v# 0)))
                 (pairIR (v# 4) (.word 1#64)))))
             (hkSCall nf (v# 2) (v# 1))))
@@ -202,19 +220,20 @@ private theorem pathsIR_eval (nf : Bool) {Γ : List Ty} (wM wm : BitVec 64) (ρ 
 /-- The kernel in the context `[wy, wx, y, x]`. -/
 def inKerIR (nf : Bool) : Exp KCtx (.tup [.f64, .f64]) :=
   -- c: [c, wy, wx, y, x]
-  .let_ (.ult (v# 1) (v# 0))
+  .note (.rem "Order the pair: X = max(|x|, |y|), Y = min(|x|, |y|); wM, wm are their words.") <|
+  .let_ "swap" (.ult (v# 1) (v# 0))
   -- wM: [wM, c, wy, wx, y, x]
-  (.let_ (.ite (v# 0) (v# 1) (v# 2))
+  (.let_ "wM" (.ite (v# 0) (v# 1) (v# 2))
   -- wm: [wm, wM, c, wy, wx, y, x]
-  (.let_ (.ite (v# 1) (v# 3) (v# 2))
+  (.let_ "wm" (.ite (v# 1) (v# 3) (v# 2))
   -- X: [X, wm, wM, …]
-  (.let_ (.ofBits64 (v# 1))
+  (.let_ "X" (.ofBits64 (v# 1))
   -- Y: [Y, X, wm, wM, …]
-  (.let_ (.ofBits64 (v# 1))
+  (.let_ "Y" (.ofBits64 (v# 1))
   -- fx: [fx, Y, X, wm, wM, …]
-  (.let_ (.shr (v# 3) 52)
+  (.let_ "fx" (.shr (v# 3) 52)
   -- (c, e): [e, c, fx, Y, X, wm, wM, …]
-  (.unpack (pathsIR nf) endsIR))))))
+  (.unpack (names := ["c", "e"]) (pathsIR nf) endsIR))))))
 
 theorem inKerIR_eval (nf : Bool) (x y : Binary64) :
     (inKerIR nf).evalP (fun w => ExecFloat.Binary.ofNatBits w)

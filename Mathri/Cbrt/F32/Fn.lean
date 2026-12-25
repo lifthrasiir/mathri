@@ -83,6 +83,7 @@ end
 
 /-- The binary64 of the cold path, in the context `[D, wb, cb, wd, wy]`. -/
 def cbHardZIR : Exp [.u64, .u64, .u64, .u64, .u64] .f64 :=
+  .note (.rem "b if |x| = b^3, else b moved one double toward the cube root; sign of x.") <|
   .ofBits64 (.or
     (.ite (.eq (v# 0) (.word 0#64)) (v# 1)
       (.ite (.ult (v# 0) (.word 0x8000000000000000#64)) (.iadd (v# 1) (.word 1#64))
@@ -92,15 +93,17 @@ def cbHardZIR : Exp [.u64, .u64, .u64, .u64, .u64] .f64 :=
 /-- The cold path around `body`, of the parameters `[wy, wd]` (context `[wd, wy]`). -/
 def cbHardLets {τ : Ty} (body : Exp [.u64, .u64, .u64, .u64, .u64] τ) : Exp [.u64, .u64] τ :=
   -- cb: [cb, wd, wy]
-  .let_ (.shr (.iadd (.and (v# 1) (.word 0x7fffffffffffffff#64)) (.word 0x8000000#64)) 28)
+  .let_ "cb"
+      (.note (.rem "Cold path: b = B * 2^e is y rounded to the 25-bit grid (word cb * 2^28).")
+      (.shr (.iadd (.and (v# 1) (.word 0x7fffffffffffffff#64)) (.word 0x8000000#64)) 28))
   -- wb: [wb, cb, wd, wy]
-  (.let_ (.shl (v# 0) 28)
+  (.let_ "wb" (.shl (v# 0) 28)
   -- D: [D, wb, cb, wd, wy]
-  (.let_ (.isub
+  (.let_ "D" (.note (.rem "D = X * 2^s - B^3 mod 2^64 tells the sign of |x| - b^3.") <| .isub
       (.shlv (.shr (.or (.and (v# 2) (.word 0xfffffffffffff#64)) (.word 0x10000000000000#64)) 29)
         (.iadd (.isub (.and (.shr (v# 2) 52) (.word 0x7ff#64)) (.imul (.shr (v# 1) 24) (.word 3#64)))
           (.word 2095#64)))
-      (.let_ (.or (.and (v# 1) (.word 0xffffff#64)) (.word 0x1000000#64))
+      (.let_ "B" (.or (.and (v# 1) (.word 0xffffff#64)) (.word 0x1000000#64))
         (.imul (.imul (v# 0) (v# 0)) (v# 0))))
   body))
 
@@ -111,36 +114,43 @@ def cbHardIR : Exp [.u64, .u64] .f32 := cbHardLets (.rnd cbHardZIR)
 def cbYIR {Γ : List Ty} : Exp (.u64 :: Γ) .f64 :=
   .mul64
     -- the scale: n: [n, wd, …]
-    (.let_ (.isub (.and (.shr (v# 0) 52) (.word 0x7ff#64)) (.word 573#64))
+    (.let_ "n"
+      (.note (.rem "Scale +-G[128*i + j] * 2^(q - 150): n = exponent - 573 = 3*q + i, i < 3.")
+        (.isub (.and (.shr (v# 0) 52) (.word 0x7ff#64)) (.word 573#64)))
     -- q: [q, n, wd, …]
-    (.let_ (.shr (.imul (v# 0) (.word 21846#64)) 16)
+    (.let_ "q" (.shr (.imul (v# 0) (.word 21846#64)) 16)
     -- i: [i, q, n, wd, …]
-    (.let_ (.isub (v# 1) (.imul (v# 0) (.word 3#64)))
+    (.let_ "i" (.isub (v# 1) (.imul (v# 0) (.word 3#64)))
       (.ofBits64 (.or
-        (.iadd (.table Data.G (.trunc (.iadd (.shl (v# 0) 7) (.and (.shr (v# 3) 45) (.word 127#64)))))
+        (.iadd (.table "" Data.G (.trunc (.iadd (.shl (v# 0) 7) (.and (.shr (v# 3) 45) (.word 127#64)))))
           (.shl (.isub (v# 1) (.word 150#64)) 52))
         (.and (v# 3) (.word 0x8000000000000000#64)))))))
-    (.let_ (.sub64
+    (.let_ "t" (.note (.rem "t = M*R[j] - 1 is exact; then Q(t) ~= cbrt(1 + t).") <| .sub64
         (.mul64 (.ofBits64 (.or (.and (v# 0) (.word 0xfffffffffffff#64)) (.word 0x3ff0000000000000#64)))
-          (.ofBits64 (.table Data.R (.trunc (.and (.shr (v# 0) 45) (.word 127#64))))))
+          (.ofBits64 (.table "" Data.R (.trunc (.and (.shr (v# 0) 45) (.word 127#64))))))
         (.f64 wOne64))
       cbPolyIR)
 
 /-- The program, on `x` in context `[a, w, x]` (`w` its word, `a` that of `|x|`). -/
 def cbIR : Exp [.f32] .f32 :=
   -- w: [w, x]
-  .let_ (.bits (v# 0))
+  .let_ "w" (.note (.rem "cbrtf(x) in binary64: y = scale * Q(t), rounded once to float.")
+      (.bits (v# 0)))
   -- a: [a, w, x]
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  (.let_ "a" (.and (v# 0) (.word 0x7fffffff#32))
   (.ite (.ult (.isub (v# 0) (.word 1#32)) (.word 0x7f7fffff#32))
     -- wd: [wd, a, w, x]
-    (.let_ (.bits64 (.ext (v# 2)))
+    (.let_ "wd" (.bits64 (.ext (v# 2)))
     -- wy: [wy, wd, a, w, x]
-    (.let_ (.bits64 cbYIR)
-      (.ite (.ult (.and (.iadd (v# 0) (.word 32#64)) (.word 0xfffffff#64)) (.word 64#64))
-        (.call (ps := [.u64, .u64]) "cbrtf_hard" .cold cbHardIR (.tcons (v# 0) (.tcons (v# 1) .tnil)))
+    (.let_ "wy" (.bits64 cbYIR)
+      (.ite
+          (.note
+            (.rem "y within 32 units of a multiple of 2^28 (binary32 value or midpoint): exact.")
+          (.ult (.and (.iadd (v# 0) (.word 32#64)) (.word 0xfffffff#64)) (.word 64#64)))
+        (.call (ps := [.u64, .u64]) (params := ["wy", "wd"]) "cbrtf_hard" .cold cbHardIR
+          (.tcons (v# 0) (.tcons (v# 1) .tnil)))
         (.rnd (.ofBits64 (v# 0))))))
-    (.add (v# 2) (v# 2))))
+    (.note (.rem "\nZero, infinities and NaN: x + x.") (.add (v# 2) (v# 2)))))
 
 /-- The program. -/
 def fn : Fn1 := ⟨"mathri_cbrtf_cr", cbIR⟩

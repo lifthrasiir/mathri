@@ -28,18 +28,22 @@ def ahEndIR (P : LFWords) {Γ : List Ty} (slow : Exp (.f64 :: .f64 :: .f64 :: .f
     .f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64) :
     Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64 :=
   -- h: [a, d, lo, s, kf, w, …]
-  .let_ (.add64 (v# 3) (v# 5))
+  .note (.rem "log(X + T)/2 ~= h + l with h = s + w; the polynomial in w = v/2 gives the rest \
+      of\nlog(1 + v)/2, and l also takes the rounding error of s + w and the term a") <|
+  .let_ "h" (.add64 (v# 3) (v# 5))
   -- w2: [h, a, d, lo, s, kf, w, …]
-  (.let_ (.mul64 (v# 6) (v# 6))
+  (.let_ "w2" (.mul64 (v# 6) (v# 6))
   -- l: [w2, h, a, d, lo, s, kf, w, …]
-  (.let_ (.fma64 (v# 0)
+  (.let_ "l" (.fma64 (v# 0)
       (.fma64 (v# 0)
         (.fma64 (v# 0) (.fma64 (v# 7) (.f64 (ahWord 7 P.p5)) (.f64 (ahWord 6 P.p4)))
           (.fma64 (v# 7) (.f64 (ahWord 5 P.p3)) (.f64 (ahWord 4 P.p2))))
         (.fma64 (v# 7) (.f64 (ahWord 3 P.p1)) (.f64 (ahWord 2 P.p0))))
       (.add64 (.add64 (.sub64 (v# 5) (v# 1)) (v# 7)) (v# 2)))
   -- e: [l, w2, h, a, d, lo, s, kf, w, …]
-  (.let_ (.fma64 (v# 1) (.f64 (ahWord 2 P.cE)) (.mul64 (.ofBits64 (.and (.bits64 (v# 2))
+  (.note (.rem "Rounding test: e bounds the error of h + l; if h + (l - e) and h + (l + e) are \
+      the\nsame binary64, h + l is the correctly rounded result, else take the slow path") <|
+  .let_ "e" (.fma64 (v# 1) (.f64 (ahWord 2 P.cE)) (.mul64 (.ofBits64 (.and (.bits64 (v# 2))
       (.word 0x7fffffffffffffff#64))) (.f64 wP70)))
   -- [e, l, w2, h, a, d, lo, s, kf, w, …]
   (.ite (.expect (.ult (.word 0#64) (.xor (.bits64 (.add64 (v# 3) (.sub64 (v# 1) (v# 0))))
@@ -63,27 +67,33 @@ abbrev AhCtx (Γ : List Ty) : List Ty := .f64 :: .f64 :: .f64 :: .f64 :: .f64 ::
 /-- `ahDD` on `[X, T, …]`. -/
 def ahDDIR (P : LFWords) {Γ : List Ty} (slow : Exp (AhCtx Γ) .f64) : Exp (.f64 :: .f64 :: Γ) .f64 :=
   -- ix: [X, T, …]
-  .let_ (.bits64 (v# 0))
+  .note (.rem "Table reduction: X = 2^k*z, kk = k + 1023, iw indexes the tables, 1 + v = z*R") <|
+  .let_ "ix" (.bits64 (v# 0))
   -- u: [ix, X, T, …]
-  (.let_ (.iadd (v# 0) (.word wAdd))
+  (.let_ "u" (.iadd (v# 0) (.word wAdd))
   -- kk: [u, ix, X, T, …]
-  (.let_ (.shr (v# 0) 52)
+  (.let_ "kk" (.shr (v# 0) 52)
   -- iw: [kk, u, ix, X, T, …]
-  (.let_ (.shr (v# 1) 45)
+  (.let_ "iw" (.shr (v# 1) 45)
   -- w: [iw, kk, u, ix, X, T, …]
-  (.let_ (.fma64 (.ofBits64 (.iadd (.isub (v# 3) (.shl (v# 1) 52)) (.word 0x3ff0000000000000#64)))
+  (.note (.rem "w = (z*R - 1)/2 exactly (z/2 is z with the exponent lowered by one)") <|
+  .let_ "w" (.fma64 (.ofBits64 (.iadd (.isub (v# 3) (.shl (v# 1) 52))
+    (.word 0x3ff0000000000000#64)))
       (l64TabIR P.R (v# 0)) (.f64 wMHalf64))
   -- kf: [w, iw, kk, u, ix, X, T, …]
-  (.let_ (.cvt64 (v# 2))
+  (.note (.rem "s + lo ~= (k*log 2 - log R)/2, from the tables of this index") <|
+  .let_ "kf" (.cvt64 (v# 2))
   -- s: [kf, w, iw, kk, u, ix, X, T, …]
-  (.let_ (.fma64 (v# 0) (.f64 P.wCH) (l64TabIR P.Lh (v# 2)))
+  (.let_ "s" (.fma64 (v# 0) (.f64 P.wCH) (l64TabIR P.Lh (v# 2)))
   -- lo: [s, kf, w, iw, kk, u, ix, X, T, …]
-  (.let_ (.fma64 (v# 1) (.f64 P.wCL) (l64TabIR P.Ll (v# 3)))
+  (.let_ "lo" (.fma64 (v# 1) (.f64 P.wCL) (l64TabIR P.Ll (v# 3)))
   -- d: [lo, s, kf, w, iw, kk, u, ix, X, T, …]
-  (.let_ (.mul64 (v# 9) (.mul64 (.ofBits64 (.shl (.isub (.word 2046#64) (v# 5)) 52))
+  (.note (.rem "d ~= (T/X)*(1 + v)/2 without a division, so that log(X + T) = log X + d - d*v + \
+      ...\nand a = lo + d - 2*w*d") <|
+  .let_ "d" (.mul64 (v# 9) (.mul64 (.ofBits64 (.shl (.isub (.word 2046#64) (v# 5)) 52))
       (l64TabIR P.R (v# 4))))
   -- a: [d, lo, s, kf, w, iw, kk, u, ix, X, T, …]
-  (.let_ (.add64 (v# 1) (.fma64 (.neg64 (.add64 (v# 4) (v# 4))) (v# 0) (v# 0)))
+  (.let_ "a" (.add64 (v# 1) (.fma64 (.neg64 (.add64 (v# 4) (v# 4))) (v# 0) (v# 0)))
     (ahEndIR P slow))))))))))
 
 theorem ahDDIR_eval (P : LFWords) {Γ : List Ty} {slow : Exp (AhCtx Γ) .f64} {y : Binary64}
@@ -97,7 +107,8 @@ theorem ahDDIR_eval (P : LFWords) {Γ : List Ty} {slow : Exp (AhCtx Γ) .f64} {y
 
 /-- The program, `g` its slow path, printed as the cold function `cold`. -/
 def atanhHalfFn (g : Fn1D) (cold name : String) : Fn1D :=
-  ⟨name, .ite (.expect atDomIR true) (.unpack atXIR (ahDDIR ahP (g.cold cold (v# 16))))
+  ⟨name, .ite (.expect atDomIR true)
+    (.unpack (names := ["T", "X"]) atXIR (ahDDIR ahP (g.cold cold (v# 16))))
     (g.cold cold (v# 0))⟩
 
 theorem atanhHalfFn_run (g : Fn1D) (cold name : String) (x : Binary64) :
@@ -109,7 +120,7 @@ theorem atanhHalfFn_run (g : Fn1D) (cold name : String) (x : Binary64) :
   have hk := ahDDIR_eval ahP (Γ := [.f64]) (slow := g.cold cold (v# 16)) (y := g.run x) (atX x).1 (atX x).2
     (.cons x .nil) (fun w => ExecFloat.Binary.ofNatBits w) (fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ => by
       rw [Fn1D.cold_eval]; simp only [Exp.evalP, Env.get])
-  have hu : (Exp.unpack atXIR (ahDDIR ahP (g.cold cold (v# 16)))).evalP
+  have hu : (Exp.unpack (names := ["T", "X"]) atXIR (ahDDIR ahP (g.cold cold (v# 16)))).evalP
       (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) = ahDD ahP (atX x).1 (atX x).2 (g.run x) := by
     simp only [Exp.evalP, atXIR_eval]; exact hk
   unfold atanhHalfFn Fn1D.run Exp.eval

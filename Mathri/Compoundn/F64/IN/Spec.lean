@@ -154,7 +154,8 @@ private theorem cniCallIR_ok (name : String) (acc : Exp [.u64, .u64, .u64, .u64,
   intro Γ x n ρ
   unfold cniCallIR
   rw [show ∀ (B : Exp [.u64, .f64] .u64),
-      (Exp.call (ps := [.f64, .u64]) name .hot B (.tcons x (.tcons n .tnil))).evalP
+      (Exp.call (ps := [.f64, .u64]) (params := ["x", "n"]) name .hot B
+        (.tcons x (.tcons n .tnil))).evalP
         (fun w => ExecFloat.Binary.ofNatBits w) ρ =
       B.evalP (fun w => ExecFloat.Binary.ofNatBits w)
         (.cons (n.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ)

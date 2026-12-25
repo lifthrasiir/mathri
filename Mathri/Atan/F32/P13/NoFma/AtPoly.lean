@@ -39,25 +39,26 @@ def atPoly (s : Binary64) : Binary64 :=
 /-- `atPoly` on `[s, …]`. -/
 def atPolyIR {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- [s]
-  .let_ (.mul64 (.f64 wC1) (v# 0))
+  .note (.rem "P(s) by Estrin's scheme in binary64, without FMA.") <|
+  .let_ "m1" (.mul64 (.f64 wC1) (v# 0))
   -- [m1, s]
-  (.let_ (.add64 (.f64 wC0) (v# 0))
+  (.let_ "p0" (.add64 (.f64 wC0) (v# 0))
   -- [p0, m1, s]
-  (.let_ (.mul64 (.f64 wC3) (v# 2))
+  (.let_ "m3" (.mul64 (.f64 wC3) (v# 2))
   -- [m3, p0, m1, s]
-  (.let_ (.add64 (.f64 wC2) (v# 0))
+  (.let_ "p2" (.add64 (.f64 wC2) (v# 0))
   -- [p2, m3, p0, m1, …]
-  (.let_ (.mul64 (v# 4) (v# 4))
+  (.let_ "s2" (.mul64 (v# 4) (v# 4))
   -- [s2, p2, m3, p0, …]
-  (.let_ (.mul64 (v# 1) (v# 0))
+  (.let_ "p2x1" (.mul64 (v# 1) (v# 0))
   -- [p2x1, s2, p2, m3, …]
-  (.let_ (.add64 (v# 4) (v# 0))
+  (.let_ "p0y1" (.add64 (v# 4) (v# 0))
   -- [p0y1, p2x1, s2, p2, …]
-  (.let_ (.mul64 (v# 2) (v# 2))
+  (.let_ "s4" (.mul64 (v# 2) (v# 2))
   -- [s4, p0y1, p2x1, s2, …]
-  (.let_ (.mul64 (.f64 wC4) (v# 0))
+  (.let_ "c4x2" (.mul64 (.f64 wC4) (v# 0))
   -- [c4x2, s4, p0y1, p2x1, …]
-  (.let_ (.add64 (v# 2) (v# 0))
+  (.let_ "p0y1y2" (.add64 (v# 2) (v# 0))
   (v# 0))))))))))
 
 set_option maxRecDepth 20000 in

@@ -32,23 +32,31 @@ set_option exponentiation.threshold 2000
 
 /-- The accurate path on `[1/16, 1024·log 2)`, from the word `xb` of `x`. -/
 def gE2P (red : ℕ → Gen (List ℕ)) (D : A64Data) (xb : ℕ) : Gen ℕ := do
-  let c ← gCst
-  let Y ← red xb
-  let op ← gSplit Y
-  let R ← gKer D op.1 op.2.1
-  let t ← constLimbs (2 ^ 128) 6
-  let Np ← gAdd c R t
-  let b ← Gen.emit (.const 2048)
-  let ie ← Gen.emit (.sub op.2.2 b)
-  let k ← Gen.emit (.const 160)
-  let s ← gSubW c k ie
-  let P ← gPow2 c s 6
-  let Sh ← gMulShr c t P 5 0 6
-  let Dl ← gSubSat c (Np.take 6) Sh
-  let q ← constLimbs (2 ^ 62) 2
-  let V ← gMulShr c Dl q 0 0 6
-  let o ← gArcOut c V c.2.2
-  let ies ← Gen.emit (.shl ie 52)
+  let c ⇐ Gen.noted "x > 0: 2^x - 1 = 2^ie * D / 2^128, rounded to nearest"
+    (gCst)
+  let Y ⇐ Gen.noted "Reduction: Y ~ (x + 2048) * 2^128, a fixed-point integer"
+    (red xb)
+  let op ⇐ gSplit Y
+  let R ⇐ Gen.noted "Kernel: R ~ (2^frac - 1) * 2^128 for the fraction part of Y / 2^128"
+    (gKer D op.1 op.2.1)
+  let t ⇐ constLimbs (2 ^ 128) 6
+  let Np ⇐ Gen.noted "\nD = 2^128 + R - 2^(128 - ie), where ie = floor(Y / 2^128) - 2048 ="
+    (Gen.noted "floor(log2 of 2^x)"
+      (gAdd c R t))
+  let b ⇐ Gen.emit (.const 2048)
+  let ie ⇐ Gen.emit (.sub op.2.2 b)
+  let k ⇐ Gen.emit (.const 160)
+  let s ⇐ Gen.noted "Sh = 2^(128 - ie), by multiplying 2^128 with 2^(160 - ie) and shifting by"
+    (Gen.noted "160 bits"
+      (gSubW c k ie))
+  let P ⇐ gPow2 c s 6
+  let Sh ⇐ gMulShr c t P 5 0 6
+  let Dl ⇐ gSubSat c (Np.take 6) Sh
+  let q ⇐ Gen.noted "\nConvert D to binary64 and add ie to its exponent field"
+    (constLimbs (2 ^ 62) 2)
+  let V ⇐ gMulShr c Dl q 0 0 6
+  let o ⇐ gArcOut c V c.2.2
+  let ies ⇐ Gen.emit (.shl ie 52)
   Gen.emit (.add o ies)
 
 /-- What the program on `[1/16, 1024·log 2)` needs of the word `W` of `x`. -/
@@ -139,18 +147,23 @@ theorem gE2P_spec (ρ₀ : Env Γ₀) {red : ℕ → Gen (List ℕ)} {D : A64Dat
 
 /-- The accurate path on `(-0x1.2b708872320e2p+5, -1/16]`, from the word `xb` of `x`. -/
 def gE2N (red : ℕ → Gen (List ℕ)) (D : A64Data) (xb : ℕ) : Gen ℕ := do
-  let c ← gCst
-  let Y ← red xb
-  let op ← gSplit Y
-  let R ← gKer D op.1 op.2.1
-  let t ← constLimbs (2 ^ 128) 6
-  let Nn ← gAdd c R t
-  let b ← Gen.emit (.const 1986)
-  let s ← gSubW c op.2.2 b
-  let P ← gPow2 c s 6
-  let M ← gMulShr c Nn P 0 0 6
-  let F ← constLimbs (2 ^ 190) 6
-  let V ← gSubSat c F M
+  let c ⇐ Gen.noted "x < 0: 1 - 2^x = V / 2^190, rounded to nearest"
+    (gCst)
+  let Y ⇐ Gen.noted "Reduction: Y ~ (x + 2048) * 2^128, a fixed-point integer"
+    (red xb)
+  let op ⇐ gSplit Y
+  let R ⇐ Gen.noted "Kernel: R ~ (2^frac - 1) * 2^128 for the fraction part of Y / 2^128"
+    (gKer D op.1 op.2.1)
+  let t ⇐ constLimbs (2 ^ 128) 6
+  let Nn ⇐ Gen.noted "\nV = 2^190 - (2^128 + R) * 2^(ie - 1986), ie = floor(Y / 2^128)"
+    (gAdd c R t)
+  let b ⇐ Gen.emit (.const 1986)
+  let s ⇐ gSubW c op.2.2 b
+  let P ⇐ gPow2 c s 6
+  let M ⇐ gMulShr c Nn P 0 0 6
+  let F ⇐ Gen.noted "Subtract from 1 (2^190), then convert to binary64 with a minus sign"
+    (constLimbs (2 ^ 190) 6)
+  let V ⇐ gSubSat c F M
   gArcOut c V c.2.1
 
 /-- What the program on `(-0x1.2b708872320e2p+5, -1/16]` needs of the word `W` of `x`. -/

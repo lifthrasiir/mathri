@@ -66,10 +66,12 @@ def atpKerIR (W : ACPWords) : Exp [.u32, .f32] .f64 :=
 
 /-- The MathriIR of the program. -/
 def atpIR (W : ACPWords) (E : List (Nat × Nat)) (H : ExHash) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-  (.ite (.ult (.isub (.and (v# 0) (.word 0x7fffffff#32)) (.word 1#32)) (.word 0x4bffffff#32))
+  .let_ "ux" (.note (.rem "atan(x)/pi") (.bits (v# 0)))
+  (.note (.rem "0 < |x| < 2^25: the atanf kernel times RN(1/pi).") <|
+  .ite (.ult (.isub (.and (v# 0) (.word 0x7fffffff#32)) (.word 1#32)) (.word 0x4bffffff#32))
     (cpExcIR H E (.rnd (atpKerIR W)))
-    (.ite (.eq (.and (v# 0) (.word 0x7fffffff#32)) (.word 0#32)) (v# 1)
+    (.note (.rem "Zeros give themselves. From 2^25 on: just below 1/2, so that it rounds right.") <|
+      .ite (.eq (.and (v# 0) (.word 0x7fffffff#32)) (.word 0#32)) (v# 1)
       (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
         (.rnd (acpSgnIR (.opq64 (.f64 wAtpHalfLo))))
         (.ite (.eq (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))

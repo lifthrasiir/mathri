@@ -157,47 +157,56 @@ def ddRun (T E : List (BitVec 64)) (x y : Binary64) : Binary64 × BitVec 64 :=
 /-- `ddP` as a program on `[x, y, …]`. -/
 def ddPIR (T : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
   -- ix: [x, y]; u: [ix, x, y]; i: [u, ix, x, y]
-  .let_ (.bits64 (v# 0))
-  (.let_ (.iadd (v# 0) (.word wAdd))
-  (.let_ (.shl (.and (.shr (v# 0) 44) (.word 255#64)) 2)
+  .note (.rem "(P, Pe) = y*log2 x in double-double. x = 2^k*z, j = the cell of z (256 cells),") <|
+  .note (.rem "i = 4j indexes the table triple.") <|
+  .let_ "ix" (.bits64 (v# 0))
+  (.let_ "u" (.iadd (v# 0) (.word wAdd))
+  (.let_ "i" (.shl (.and (.shr (v# 0) 44) (.word 255#64)) 2)
   -- y: [i, u, ix, x, y]
-  (.let_ (v# 4)
+  (.let_ "y" (v# 4)
   -- r: [y, i, u, ix, x, y]
-  (.let_ (.fma64 (.ofBits64 (.iadd (.isub (v# 3) (.shl (.shr (v# 2) 52) 52)) (.word 0x4000000000000000#64)))
-      (.ofBits64 (.table T (.trunc (v# 1)))) (.f64 wM1))
+  (.note (.rem "r = z*R[j] - 1 (exact), s0 = k + Lh[j]: log2 x = s0 + Ll[j] + log2(1 + r).") <|
+  .let_ "r" (.fma64 (.ofBits64 (.iadd (.isub (v# 3) (.shl (.shr (v# 2) 52) 52)) (.word 0x4000000000000000#64)))
+      (.ofBits64 (.table "" T (.trunc (v# 1)))) (.f64 wM1))
   -- s0: [r, y, i, u, ix, x, y]
-  (.let_ (.add64 (.sub64 (.ofBits64 (.iadd (.word 0x4338000000000000#64) (.shr (v# 3) 52))) (.f64 wK))
-      (.ofBits64 (.table T (.trunc (.iadd (v# 2) (.word 1#64))))))
+  (.let_ "s0" (.add64 (.sub64 (.ofBits64 (.iadd (.word 0x4338000000000000#64) (.shr (v# 3) 52))) (.f64 wK))
+      (.ofBits64 (.table "" T (.trunc (.iadd (v# 2) (.word 1#64))))))
   -- tl: [s0, r, y, i, u, ix, x, y]
-  (.let_ (.ofBits64 (.table T (.trunc (.iadd (v# 3) (.word 2#64)))))
-    (SL.compile2 (Γ := .u64 :: .u64 :: .u64 :: .f64 :: .f64 :: Γ) ddOps 4 2 0)))))))
+  (.let_ "tl" (.ofBits64 (.table "" T (.trunc (.iadd (v# 3) (.word 2#64)))))
+    (.note (.rem "Series in r (two leading coefficients double-double), then times y.") <|
+    SL.compile2 (Γ := .u64 :: .u64 :: .u64 :: .f64 :: .f64 :: Γ) ddOps 4 2 0)))))))
 
 /-- The second part, on `[w2, w1, i, sb, a, s, Pe, …]`: the tuple `(lo, up)`. -/
 def ddEIR (E : List (BitVec 64)) {Γ : List Ty} :
     Exp (.f64 :: .f64 :: .u64 :: .u64 :: .f64 :: .f64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
   -- w: [w2, w1, i, sb, a, s, Pe]; Pe: [w, w2, w1, i, sb, a, s, Pe]; a: [Pe, w, w2, w1, i, sb, a, …]
-  .let_ (.ite (.lt64 (v# 1) (v# 0)) (v# 1) (v# 0))
-  (.let_ (v# 7)
-  (.let_ (v# 6)
+  .note (.rem "Error bound w = min(w1, w2), and the table of 2^(i/256) = h*(1 + t).") <|
+  .let_ "w" (.ite (.lt64 (v# 1) (v# 0)) (v# 1) (v# 0))
+  (.let_ "Pe" (v# 7)
+  (.let_ "a" (v# 6)
   -- h: [a, Pe, w, w2, w1, i, …]; t: [h, a, Pe, w, w2, w1, i, …]
-  (.let_ (.ofBits64 (.table E (.trunc (v# 5))))
-  (.let_ (.ofBits64 (.table E (.trunc (.iadd (v# 6) (.word 1#64)))))
-    (SL.compile2 (Γ := .f64 :: .f64 :: .u64 :: .u64 :: .f64 :: .f64 :: .f64 :: Γ) ddOpsE 5 1 0)))))
+  (.let_ "h" (.ofBits64 (.table "" E (.trunc (v# 5))))
+  (.let_ "t" (.ofBits64 (.table "" E (.trunc (.iadd (v# 6) (.word 1#64)))))
+    (.note (.rem "hi + l = 2^(i/256)*2^a*(1 + Pe*log 2), then lo, up = hi + (l -/+ e).") <|
+    SL.compile2 (Γ := .f64 :: .f64 :: .u64 :: .u64 :: .f64 :: .f64 :: .f64 :: Γ) ddOpsE 5 1 0)))))
 
 /-- The stage as a program on `[x, y, …]`. -/
 def ddIR (T E : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) (.tup [.f64, .u64]) :=
-  .unpack (ddPIR T)
+  .note (.rem "Double-double stage of pow: 2^(y*log2 x) for x > 0 normal; flag 0 means correct.") <|
+  .unpack (names := ["P", "Pe"]) (ddPIR T)
   -- s: [Pe, P, x, y]; a: [s, Pe, P, x, y]; sb: [a, s, Pe, P, x, y]; i: [sb, a, s, Pe, P, x, y]
-  (.let_ (.add64 (v# 1) (.f64 wSH44))
-  (.let_ (.sub64 (v# 2) (.sub64 (v# 0) (.f64 wSH44)))
-  (.let_ (.bits64 (v# 1))
-  (.let_ (.shl (.and (v# 0) (.word 255#64)) 1)
+  (.note (.rem "\nExponential: n = P*256 rounded (in the bits of s), a = P - n/256.") <|
+  .let_ "s" (.add64 (v# 1) (.f64 wSH44))
+  (.let_ "a" (.sub64 (v# 2) (.sub64 (v# 0) (.f64 wSH44)))
+  (.let_ "sb" (.bits64 (v# 1))
+  (.let_ "i" (.shl (.and (v# 0) (.word 255#64)) 1)
   -- w1: [i, sb, a, s, Pe, P, x, y]; w2: [w1, i, sb, a, s, Pe, P, x, y]
-  (.let_ (.mul64 (.ofBits64 (.and (.bits64 (v# 7)) (.word 0x7fffffffffffffff#64))) (.f64 wW1))
-  (.let_ (.mul64 (.ofBits64 (.and (.bits64 (v# 6)) (.word 0x7fffffffffffffff#64))) (.f64 wW2))
-  (.unpack (ddEIR E)
+  (.let_ "w1" (.mul64 (.ofBits64 (.and (.bits64 (v# 7)) (.word 0x7fffffffffffffff#64))) (.f64 wW1))
+  (.let_ "w2" (.mul64 (.ofBits64 (.and (.bits64 (v# 6)) (.word 0x7fffffffffffffff#64))) (.f64 wW2))
+  (.unpack (names := ["lo", "up"]) (ddEIR E)
   -- [up, lo, w2, w1, i, sb, a, s, Pe, P, x, y]
-  (.tcons (.ofBits64 (.iadd (.bits64 (v# 1)) (.shl (.shr (v# 5) 8) 52)))
+  (.note (.rem "The value is lo*2^(n/256); flag 0 when lo == up and |P| < 1012.") <|
+  .tcons (.ofBits64 (.iadd (.bits64 (v# 1)) (.shl (.shr (v# 5) 8) 52)))
     (.tcons (.or (.ite (.eq (.bits64 (v# 1)) (.bits64 (v# 0))) (.word 0#64) (.word 1#64))
       (.ite (.ult (.and (.bits64 (v# 9)) (.word 0x7fffffffffffffff#64)) (.word wP1))
         (.word 0#64) (.word 1#64))) .tnil)))))))))
