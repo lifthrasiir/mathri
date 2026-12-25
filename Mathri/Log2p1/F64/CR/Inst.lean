@@ -12,7 +12,7 @@ public import Mathri.Log2.F64.Inst
 
 @[expose] public section
 
-namespace Mathri.Log2p1.F64.CR.Gen
+namespace Mathri.Log2p1.F64.CR.Inst
 
 open Mathri.Log2p1 Mathri.Log2.F64.Data
 
@@ -23,7 +23,7 @@ theorem tabOK : lpTabOK D = true := by decide +kernel
 /-- The correctly rounded function, with FMA. -/
 def certified : CertifiedLog2p1CR where
   fn := lpCRFn false W D "mathri_log2p1_cr"
-  theorem_ := "Mathri.Log2p1.F64.CR.Gen.certified"
+  theorem_ := "Mathri.Log2p1.F64.CR.Inst.certified"
   sound := by
     rw [show (lpCRFn false W D "mathri_log2p1_cr").run = lpCRF false W D from
       funext (lpCRFn_run false W D _)]
@@ -33,11 +33,11 @@ def certified : CertifiedLog2p1CR where
 /-- The FMA-free variant. -/
 def noFma : CertifiedLog2p1CR where
   fn := lpCRFn true W D "mathri_log2p1_cr"
-  theorem_ := "Mathri.Log2p1.F64.CR.Gen.noFma"
+  theorem_ := "Mathri.Log2p1.F64.CR.Inst.noFma"
   sound := by
     rw [show (lpCRFn true W D "mathri_log2p1_cr").run = lpCRF true W D from
       funext (lpCRFn_run true W D _)]
     exact lpCRF_cr true Mathri.Log2.F64.Inst.inst Mathri.Log2.F64.Inst.accOK
       Mathri.Log2.F64.Inst.linOK tabOK
 
-end Mathri.Log2p1.F64.CR.Gen
+end Mathri.Log2p1.F64.CR.Inst

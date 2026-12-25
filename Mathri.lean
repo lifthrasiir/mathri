@@ -2937,7 +2937,7 @@ public import Mathri.Log2p1.F64.CR.AccSmall
 public import Mathri.Log2p1.F64.CR.FastMain
 public import Mathri.Log2p1.F64.CR.FastSmall
 public import Mathri.Log2p1.F64.CR.Fn
-public import Mathri.Log2p1.F64.CR.Gen
+public import Mathri.Log2p1.F64.CR.Inst
 public import Mathri.Log2p1.F64.CR.LinAccM
 public import Mathri.Log2p1.F64.CR.LinAccS
 public import Mathri.Log2p1.F64.CR.LinMain
@@ -2952,7 +2952,7 @@ public import Mathri.Log2p1.F64.IN.AccS
 public import Mathri.Log2p1.F64.IN.Exact
 public import Mathri.Log2p1.F64.IN.Fast
 public import Mathri.Log2p1.F64.IN.Fn
-public import Mathri.Log2p1.F64.IN.Gen
+public import Mathri.Log2p1.F64.IN.Inst
 public import Mathri.Log2p1.F64.IN.LinM
 public import Mathri.Log2p1.F64.IN.LinS
 public import Mathri.Log2p1.F64.IN.Spec
@@ -2960,7 +2960,7 @@ public import Mathri.Log2p1.F64.IN.TMD
 public import Mathri.Log2p1.F64.IN.ZOut
 public import Mathri.Log2p1.F64.P0.Err
 public import Mathri.Log2p1.F64.P0.Fn
-public import Mathri.Log2p1.F64.P0.Gen
+public import Mathri.Log2p1.F64.P0.Inst
 public import Mathri.Log2p1.F64.P0.Main
 public import Mathri.Log2p1.F64.P0.Spec
 public import Mathri.Log2p1.F64.P28.Gen

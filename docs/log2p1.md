@@ -64,7 +64,7 @@ kernel of `mathri_log2_p26`, in round-to-nearest (the C carries the rounding-mod
 
 ### `mathri_log2p1_p0`
 
-`mathri_log2p1_p0`, faithful with no axiom, with FMA (`Mathri.Log2p1.F64.P0.Gen.certified`) and its
+`mathri_log2p1_p0`, faithful with no axiom, with FMA (`Mathri.Log2p1.F64.P0.Inst.certified`) and its
 FMA-free variant under the same name (`noFma`), a program of its own. Both run in
 round-to-nearest, behind the rounding-mode guard of `mathri_log2_p0` (in another mode the program
 reruns in round-to-nearest and restores the mode): faithful in every mode.
@@ -116,7 +116,7 @@ below 1, any word): the same flags except the missing inexact at `x = ±2^k` bel
 
 `mathri_log2p1_cr`, correctly rounded in round-to-nearest under the axiom
 `Mathri.TMD.log2p1_tmd` (`Mathri/Log2p1/F64/CR/TMD.lean`), with FMA
-(`Mathri.Log2p1.F64.CR.Gen.certified`) and its FMA-free variant under the same name (`noFma`). Both
+(`Mathri.Log2p1.F64.CR.Inst.certified`) and its FMA-free variant under the same name (`noFma`). Both
 run on the data of the binary64 `log2` (`Mathri.Log2.F64.Data`, `Mathri.Log2.F64.Inst`): its
 kernel, its accurate path's table and polynomial. The directed modes come from the interval
 version `mathri_log2p1_in` (below).
@@ -185,7 +185,7 @@ FMA-free variant 9.3 and 29.3; CORE-MATH's `cr_log2p1` 4.6 and 21.7.
 
 `mathri_log2p1_in`, `[lo, hi]` around `log2(1 + x)` with no binary64 strictly between
 (`Log2p1Spec64In`) under the axiom `Mathri.TMD.log2p1_in_tmd`, with FMA
-(`Mathri.Log2p1.F64.IN.Gen.certified`) and its FMA-free variant under the same name (`noFma`): the
+(`Mathri.Log2p1.F64.IN.Inst.certified`) and its FMA-free variant under the same name (`noFma`): the
 directed modes of `mathri_log2p1_cr`. It runs in round-to-nearest, on the data of `cr`.
 
 ### Program (`Mathri/Log2p1/F64/IN/Fn.lean`)
@@ -225,7 +225,7 @@ the sign (`lpAccSZ`); both are strict truncations (`Mathri.F64.TruncOK`), from w
   ends are strict (`lp_strict`: the axiom off `2^n - 1`, `|y| ≥ 2^-61`); `log2p1In_strict` adds
   `±0` for `Mathri.Dir64`.
 
-`#print axioms Mathri.Log2p1.F64.IN.Gen.certified` (and `noFma`): `propext`, `Classical.choice`,
+`#print axioms Mathri.Log2p1.F64.IN.Inst.certified` (and `noFma`): `propext`, `Classical.choice`,
 `Quot.sound`, `Mathri.TMD.log2p1_in_tmd`. Every module compiles within 8 s.
 
 Generic lemmas that could move out of the family: `lpInFast_encl` (`log2_in`'s

@@ -9,7 +9,7 @@
 module
 
 public import Mathri.Log2p1.F64.P5.Spec
-public import Mathri.Log2p1.F64.P0.Gen
+public import Mathri.Log2p1.F64.P0.Inst
 public import Mathri.Log2.F64.P3.Data
 public import Mathri.Log2.F64.PnCore
 public import Mathri.Log2.F64.P3.NoFma.Core

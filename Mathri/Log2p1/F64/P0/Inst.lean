@@ -11,7 +11,7 @@ public import Mathri.Log2.F64.Inst
 
 @[expose] public section
 
-namespace Mathri.Log2p1.F64.P0.Gen
+namespace Mathri.Log2p1.F64.P0.Inst
 
 open Mathri.Log2p1 Mathri.Log2.F64.Data
 
@@ -19,7 +19,7 @@ open Mathri.Log2p1 Mathri.Log2.F64.Data
 def certified : CertifiedLog2p1 where
   fn := lp0Fn false W "mathri_log2p1_p0"
   p := 0
-  theorem_ := "Mathri.Log2p1.F64.P0.Gen.certified"
+  theorem_ := "Mathri.Log2p1.F64.P0.Inst.certified"
   sound := by
     rw [show (lp0Fn false W "mathri_log2p1_p0").run = lp0F false W from
       funext (lp0Fn_run false W _)]
@@ -29,10 +29,10 @@ def certified : CertifiedLog2p1 where
 def noFma : CertifiedLog2p1 where
   fn := lp0Fn true W "mathri_log2p1_p0"
   p := 0
-  theorem_ := "Mathri.Log2p1.F64.P0.Gen.noFma"
+  theorem_ := "Mathri.Log2p1.F64.P0.Inst.noFma"
   sound := by
     rw [show (lp0Fn true W "mathri_log2p1_p0").run = lp0F true W from
       funext (lp0Fn_run true W _)]
     exact lp0F_faithful true Mathri.Log2.F64.Inst.inst Mathri.Log2.F64.Inst.pinst
 
-end Mathri.Log2p1.F64.P0.Gen
+end Mathri.Log2p1.F64.P0.Inst

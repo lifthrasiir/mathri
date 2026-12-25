@@ -599,11 +599,11 @@ public import Mathri.Log2p1.F32.CR.Gen
 public import Mathri.Log2p1.F32.CR.GenFma
 public import Mathri.Log2p1.F32.CR.LK.Gen
 public import Mathri.Log2p1.F32.IN.Gen
-public import Mathri.Log2p1.F64.P0.Gen
+public import Mathri.Log2p1.F64.P0.Inst
 public import Mathri.Log2p1.F64.P28.Gen
 public import Mathri.Log2p1.F64.P5.Gen
-public import Mathri.Log2p1.F64.CR.Gen
-public import Mathri.Log2p1.F64.IN.Gen
+public import Mathri.Log2p1.F64.CR.Inst
+public import Mathri.Log2p1.F64.IN.Inst
 public import Mathri.Log10p1.Promise
 public import Mathri.Log10p1.F32.CrAlt
 public import Mathri.Log10p1.F32.Inst
@@ -2140,12 +2140,12 @@ def log2p1 : Fam where
   F := Log2p1.log2p1
   ladder := [prog Log2p1.ofLog2p1 Log2p1.F64.P28.Gen.p28,
     prog Log2p1.ofLog2p1 Log2p1.F64.P5.Gen.p5,
-    prog Log2p1.ofLog2p1 Log2p1.F64.P0.Gen.certified,
-    prog Log2p1.ofLog2p1CR Log2p1.F64.CR.Gen.certified]
+    prog Log2p1.ofLog2p1 Log2p1.F64.P0.Inst.certified,
+    prog Log2p1.ofLog2p1CR Log2p1.F64.CR.Inst.certified]
   ladderNoFma := [prog Log2p1.ofLog2p1 Log2p1.F64.P28.Gen.p28NoFma,
     prog Log2p1.ofLog2p1 Log2p1.F64.P5.Gen.p5NoFma,
-    prog Log2p1.ofLog2p1 Log2p1.F64.P0.Gen.noFma,
-    prog Log2p1.ofLog2p1CR Log2p1.F64.CR.Gen.noFma]
+    prog Log2p1.ofLog2p1 Log2p1.F64.P0.Inst.noFma,
+    prog Log2p1.ofLog2p1CR Log2p1.F64.CR.Inst.noFma]
 
 def log10p1 : Fam where
   F := Log10p1.log10p1
@@ -2539,7 +2539,7 @@ def inFams : List InFam :=
      Exp10m1.ofExp10m1In Exp10m1.F64.IN.Gen.certified Exp10m1.F64.IN.Gen.inNoFma⟩,
    ⟨Log10.log10In, Log10.ofLog10In Log10.F64.IN.Gen.certified Log10.F64.IN.Gen.inNoFma⟩,
    ⟨Log1p.log1pIn, Log1p.ofLog1pIn Log1p.F64.IN.Inst.log1p_in Log1p.F64.IN.Inst.log1p_inNoFma⟩,
-   ⟨Log2p1.log2p1In, Log2p1.ofLog2p1In Log2p1.F64.IN.Gen.certified Log2p1.F64.IN.Gen.noFma⟩,
+   ⟨Log2p1.log2p1In, Log2p1.ofLog2p1In Log2p1.F64.IN.Inst.certified Log2p1.F64.IN.Inst.noFma⟩,
    ⟨Log10p1.log10p1In,
      Log10p1.ofLog10p1In Log10p1.F64.IN.Inst.log10p1_in Log10p1.F64.IN.Inst.log10p1_inNoFma⟩,
    ⟨Cbrt.cbrtIn, Cbrt.ofCbrtIn Cbrt.F64.IN.Gen.cbrt_in⟩,
@@ -2679,7 +2679,7 @@ def dirs64 : List Dir64 :=
      Log1p.ofLog1pIn Log1p.F64.IN.Inst.log1p_in Log1p.F64.IN.Inst.log1p_inNoFma,
      fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx hd⟩,
    ⟨"log2p1", .mk Log2p1.log2p1R, (-1 < ·), Log2p1.log2p1In,
-     Log2p1.ofLog2p1In Log2p1.F64.IN.Gen.certified Log2p1.F64.IN.Gen.noFma,
+     Log2p1.ofLog2p1In Log2p1.F64.IN.Inst.certified Log2p1.F64.IN.Inst.noFma,
      fun _ h x hx hd => by rw [Erased.out_mk]; exact Log2p1.log2p1In_strict h hx hd⟩,
    ⟨"log10p1", .mk Log10p1.l10p1, (-1 < ·), Log10p1.log10p1In,
      Log10p1.ofLog10p1In Log10p1.F64.IN.Inst.log10p1_in Log10p1.F64.IN.Inst.log10p1_inNoFma,
