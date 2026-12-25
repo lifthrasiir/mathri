@@ -5,11 +5,25 @@
 | Program | Accuracy | Theorem |
 |---|---|---|
 | `mathri_acschf_p0` | within 1 ulp | `Mathri.Acsch.F32.P0.Gen.certified` |
+| `mathri_acsch_p0` | within 1 ulp | `Mathri.Acsch.F64.P0.Gen.certified` |
 | `mathri_acsch_p2` (work version) | within 4 ulp | `Mathri.Acsch.F64.P2.Gen.certified` |
 
 No axiom, no FMA: one program serves both ladders.
 
-## The programs
+## `mathri_acsch_p0`
+
+`Mathri/Acsch/F64/P0/Fn.lean`, with `a = |x|`, on the FMA-free double-double logarithm of `asinh_p0` (`log X + c`,
+rounded once):
+
+    0 < a < 2^-1000:     log X + C          X = 1/(2^56·a), C = 57·log 2
+    2^-1000 ≤ a < 2^26:  log X + (c + e)    (X, c) the arguments of asinh t, t = 1/a rounded
+    2^26 ≤ a:            1/a
+
+The rounding of `t` alone would cost an ulp. Its residual `1 - t·a` is exact (Dekker's product), and
+`e = (1 - t·a)/√(1 + a²)` is the first-order term of `asinh(1/a) - asinh t`, right to about `2^-101`
+(`Mathri.Real.arsinh_recip`), so that only the last rounding counts.
+
+## `mathri_acsch_p2` and `mathri_acschf_p0`
 
 With `a = |x|`, the binary64 program (`Mathri/Acsch/F64/Fn.lean`) is
 
