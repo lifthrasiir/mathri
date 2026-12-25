@@ -239,6 +239,106 @@ theorem rel_div {u n d x1 x2 s : ℝ} (hu0 : 0 ≤ u) (hu1 : u ≤ 1 / 2 ^ 20) (
   have := abs_sub_le s (n / d) (x1 / x2)
   linarith only [this, b5, b3, mul_nonneg hu0 hq]
 
+/-- The same with an error of its own for each number. -/
+theorem rel_div' {u un ud n d x1 x2 s : ℝ} (hu0 : 0 ≤ u) (hn0 : 0 ≤ un)
+    (hn1 : un ≤ 1 / 2 ^ 18) (hd0' : 0 ≤ ud) (hd1 : ud ≤ 1 / 2 ^ 18) (hx : 0 < x2) (hn : Rel un n x1)
+    (hd : Rel ud d x2) (hs : Rel u s (n / d)) : |s - x1 / x2| ≤ 1001 / 1000 * (un + ud + u) * |x1 / x2| := by
+  rw [Rel, abs_of_pos hx] at hd
+  have hux := mul_le_mul_of_nonneg_right hd1 hx.le
+  have hd0 : 9999 / 10000 * x2 ≤ d := by linarith only [(abs_le.1 hd).1, hux, hx]
+  have hdp : 0 < d := lt_of_lt_of_le (by linarith only [hx]) hd0
+  have h1 := abs_nonneg x1
+  have hw : 0 ≤ un + ud := add_nonneg hn0 hd0'
+  have e : n / d - x1 / x2 = ((n - x1) * x2 - x1 * (d - x2)) / (d * x2) := by
+    field_simp; ring
+  have b : |n / d - x1 / x2| ≤ (un + ud) * |x1| / d := by
+    rw [e, abs_div, abs_of_pos (mul_pos hdp hx), div_le_div_iff₀ (mul_pos hdp hx) hdp]
+    have a1 := abs_sub ((n - x1) * x2) (x1 * (d - x2))
+    rw [abs_mul, abs_mul, abs_of_pos hx] at a1
+    have a2 := mul_le_mul_of_nonneg_right hn hx.le
+    have a3 := mul_le_mul_of_nonneg_left hd h1
+    have a4 := mul_le_mul_of_nonneg_right (a1.trans (by linarith only [a2, a3] :
+      |n - x1| * x2 + |x1| * |d - x2| ≤ (un + ud) * |x1| * x2)) hdp.le
+    linarith only [a4]
+  have b2 : (un + ud) * |x1| / d ≤ 10002 / 10000 * (un + ud) * |x1 / x2| := by
+    rw [abs_div, abs_of_pos hx, ← mul_div_assoc, div_le_div_iff₀ hdp hx]
+    have := mul_le_mul_of_nonneg_left hd0 (mul_nonneg hw h1)
+    linarith only [this, mul_nonneg (mul_nonneg hw h1) hx.le]
+  have b3 := b.trans b2
+  have hq := abs_nonneg (x1 / x2)
+  have b4 : |n / d| ≤ 1001 / 1000 * |x1 / x2| := by
+    have := abs_sub_abs_le_abs_sub (n / d) (x1 / x2)
+    have h2 := mul_le_mul_of_nonneg_right (show un + ud ≤ 1 / 2 ^ 17 by linarith only [hn1, hd1]) hq
+    linarith only [this, b3, h2, hq]
+  have b5 := hs.trans (mul_le_mul_of_nonneg_left b4 hu0)
+  have := abs_sub_le s (n / d) (x1 / x2)
+  linarith only [this, b5, b3, mul_nonneg hw hq]
+
+theorem Rel.mono {u v r x : ℝ} (h : Rel u r x) (huv : u ≤ v) : Rel v r x :=
+  h.trans (mul_le_mul_of_nonneg_right huv (abs_nonneg x))
+
+/-- A rounding of a rounded number. -/
+theorem Rel.trans' {u v r y x : ℝ} (hu0 : 0 ≤ u) (hv : v ≤ 1 / 2 ^ 18) (h1 : Rel u r y)
+    (h2 : Rel v y x) : Rel (1001 / 1000 * u + v) r x := by
+  have h3 := abs_sub_abs_le_abs_sub y x
+  have h0 := abs_nonneg x
+  have h4 := mul_le_mul_of_nonneg_right hv h0
+  have h5 := h1.trans (mul_le_mul_of_nonneg_left (show |y| ≤ 1001 / 1000 * |x| by
+    linarith only [h3, h2, h4, h0]) hu0)
+  have := abs_sub_le r y x
+  rw [Rel]; linarith only [this, h5, h2]
+
+/-- A square root halves a relative error. -/
+theorem rel_sqrt {v a b : ℝ} (hb : 0 < b) (ha : 0 ≤ a) (hv : v ≤ 1 / 2 ^ 18) (h : Rel v a b) :
+    Rel (501 / 1000 * v) (√a) (√b) := by
+  have hq : 0 < √b := Real.sqrt_pos.2 hb
+  have hq2 : √b * √b = b := Real.mul_self_sqrt hb.le
+  have hp : 0 ≤ √a := Real.sqrt_nonneg a
+  have hp2 : √a * √a = a := Real.mul_self_sqrt ha
+  rw [Rel, abs_of_pos hb] at h
+  have hv0 : 0 ≤ v := by
+    by_contra hc; push Not at hc
+    have := mul_neg_of_neg_of_pos hc hb
+    linarith only [this, h, abs_nonneg (a - b)]
+  have hvb := mul_le_mul_of_nonneg_right hv hb.le
+  have h1 : 999 / 1000 * √b ≤ √a := by
+    refine Real.le_sqrt_of_sq_le ?_
+    have : (999 / 1000 * √b) ^ 2 = 999 / 1000 * (999 / 1000) * b := by rw [mul_pow, sq (√b), hq2]; ring
+    rw [this]; linarith only [(abs_le.1 h).1, hvb, hb]
+  have e : |a - b| = |√a - √b| * (√a + √b) := by
+    rw [← abs_of_nonneg (add_nonneg hp hq.le), ← abs_mul, ← hp2, ← hq2]
+    congr 1; rw [hp2, hq2]; ring_nf; rw [Real.sq_sqrt ha, Real.sq_sqrt hb.le]
+  rw [Rel, abs_of_pos hq]
+  have h2 := mul_le_mul_of_nonneg_left (show 1999 / 1000 * √b ≤ √a + √b by linarith only [h1])
+    (abs_nonneg (√a - √b))
+  rw [e] at h
+  have h3 : |√a - √b| * √b ≤ 501 / 1000 * v * √b * √b := by
+    have h4 := mul_nonneg hv0 (mul_nonneg hq.le hq.le)
+    have h5 : v * (√b * √b) = v * b := by rw [hq2]
+    linarith only [h, h2, h4, h5]
+  exact le_of_mul_le_mul_right h3 hq
+
+/-- The logarithm of a rounded number. -/
+theorem rel_log {v X Y : ℝ} (hY : 0 < Y) (hv0 : 0 ≤ v) (hv : v ≤ 1 / 2 ^ 18) (h : Rel v X Y) :
+    0 < X ∧ |Real.log X - Real.log Y| ≤ 1001 / 1000 * v := by
+  rw [Rel, abs_of_pos hY] at h
+  obtain ⟨h1, h2⟩ := abs_le.1 h
+  have hvY := mul_le_mul_of_nonneg_right hv hY.le
+  have hX : 999 / 1000 * Y ≤ X := by linarith only [h1, hvY, hY]
+  have hXp : 0 < X := lt_of_lt_of_le (by linarith only [hY]) hX
+  refine ⟨hXp, ?_⟩
+  have k1 := Real.log_le_sub_one_of_pos (div_pos hXp hY)
+  have k2 := Real.log_le_sub_one_of_pos (div_pos hY hXp)
+  rw [Real.log_div hXp.ne' hY.ne'] at k1
+  rw [Real.log_div hY.ne' hXp.ne'] at k2
+  have m1 : X / Y - 1 ≤ v := by rw [div_sub_one hY.ne', div_le_iff₀ hY]; exact h2
+  have m2 : Y / X - 1 ≤ 1001 / 1000 * v := by
+    rw [div_sub_one hXp.ne', div_le_iff₀ hXp]
+    have h3 : 9999 / 10000 * Y ≤ X := by linarith only [h1, hvY, hY]
+    have := mul_le_mul_of_nonneg_left h3 hv0
+    linarith only [this, h1, mul_nonneg hv0 hY.le]
+  rw [abs_le]; constructor <;> linarith only [k1, k2, m1, m2, hv0]
+
 /-! ## The reductions -/
 
 /-- `log(2^k·z)/2 = k·log 2/2 + artanh((z - 1)/(z + 1))`. -/

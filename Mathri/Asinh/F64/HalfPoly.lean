@@ -29,7 +29,7 @@ def hw9 (i : ℕ) : Nat := w9.getD i 0
 def hw4 (i : ℕ) : Nat := w4.getD i 0
 
 /-- Degree 8. -/
-def hq9 (t : Binary64) : Binary64 :=
+noncomputable def hq9 (t : Binary64) : Binary64 :=
   let t2 := t * t
   let t4 := t2 * t2
   ExecFloat.Binary.fma t4
@@ -40,7 +40,7 @@ def hq9 (t : Binary64) : Binary64 :=
       (ExecFloat.Binary.fma t (d64 (hw9 1)) (d64 (hw9 0))))
 
 /-- Degree 3. -/
-def hq4 (t : Binary64) : Binary64 :=
+noncomputable def hq4 (t : Binary64) : Binary64 :=
   ExecFloat.Binary.fma (t * t) (ExecFloat.Binary.fma t (d64 (hw4 3)) (d64 (hw4 2)))
     (ExecFloat.Binary.fma t (d64 (hw4 1)) (d64 (hw4 0)))
 
@@ -59,18 +59,28 @@ def hq4IR {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   .fma64 (.mul64 (v# 0) (v# 0)) (.fma64 (v# 0) (.f64 (hw4 3)) (.f64 (hw4 2)))
     (.fma64 (v# 0) (.f64 (hw4 1)) (.f64 (hw4 0)))
 
-/-- What a program does with a polynomial: its model and its MathriIR. -/
+/-- The MathriIR of a polynomial, which reads only its argument. -/
 structure HalfPoly where
-  Q : Binary64 → Binary64
   ir : (Γ : List Ty) → Exp (.f64 :: Γ) .f64
-  eval : ∀ (Γ : List Ty) (t : Binary64) (ρ : Env Γ) (pool : Nat → Binary32),
-    (ir Γ).evalP pool (.cons t ρ) = Q t
+  eval0 : ∀ (Γ : List Ty) (t : Binary64) (ρ : Env Γ) (pool : Nat → Binary32),
+    (ir Γ).evalP pool (.cons t ρ) = (ir []).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons t .nil)
 
-def hp9 : HalfPoly := ⟨hq9, fun _ => hq9IR, fun _ t ρ pool => by
-  simp only [hq9IR, Exp.evalP, Env.get]; rfl⟩
+/-- Its value. -/
+noncomputable def HalfPoly.Q (H : HalfPoly) (t : Binary64) : Binary64 :=
+  (H.ir []).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons t .nil)
 
-def hp4 : HalfPoly := ⟨hq4, fun _ => hq4IR, fun _ t ρ pool => by
-  simp only [hq4IR, Exp.evalP, Env.get]; rfl⟩
+theorem HalfPoly.eval (H : HalfPoly) {Γ : List Ty} (t : Binary64) (ρ : Env Γ) (pool : Nat → Binary32) :
+    (H.ir Γ).evalP pool (.cons t ρ) = H.Q t := H.eval0 Γ t ρ pool
+
+def hp9 : HalfPoly := ⟨fun _ => hq9IR, fun _ t ρ pool => by simp only [hq9IR, Exp.evalP, Env.get]⟩
+
+def hp4 : HalfPoly := ⟨fun _ => hq4IR, fun _ t ρ pool => by simp only [hq4IR, Exp.evalP, Env.get]⟩
+
+theorem hp9_Q : hp9.Q = hq9 := by
+  funext t; unfold HalfPoly.Q hp9 hq9IR; simp only [Exp.evalP, Env.get]; rfl
+
+theorem hp4_Q : hp4.Q = hq4 := by
+  funext t; unfold HalfPoly.Q hp4 hq4IR; simp only [Exp.evalP, Env.get]; rfl
 
 /-! ## The errors -/
 
@@ -184,7 +194,8 @@ private theorem halfQ_of {Q : Binary64 → Binary64} {l : List ℚ} {ε : ℝ}
   exact ⟨h.fin, by linarith only [h3, e1, e2], _, by linarith only [e1, h2], hf s hs⟩
 
 /-- **Degree 8.** -/
-theorem hq9_ok : HalfQ hq9 (1 / 2 ^ 57) := by
+theorem hq9_ok : HalfQ hp9.Q (1 / 2 ^ 57) := by
+  rw [hp9_Q]
   refine halfQ_of (l := q9) (fun s t ht => ?_) (fun s hs => ?_)
   · have h2 := Ap.mul (6 / 1000) (2 / 100) ht ht (by norm_num)
     have h4 := Ap.mul (4 / 100000) (1 / 1000) h2 h2 (by norm_num)
@@ -219,7 +230,8 @@ theorem hq9_ok : HalfQ hq9 (1 / 2 ^ 57) := by
     norm_num
 
 /-- **Degree 3.** -/
-theorem hq4_ok : HalfQ hq4 (1 / 2 ^ 28) := by
+theorem hq4_ok : HalfQ hp4.Q (1 / 2 ^ 28) := by
+  rw [hp4_Q]
   refine halfQ_of (l := q4) (fun s t ht => ?_) (fun s hs => ?_)
   · have h2 := Ap.mul (6 / 1000) (2 / 100) ht ht (by norm_num)
     have c3 := cst4 3 (15 / 100) (15 / 100) (by decide +kernel) (by decide +kernel) (by norm_num)

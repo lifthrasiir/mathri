@@ -1,10 +1,11 @@
 /-
 The binary64 `atanh` on the half-angle kernel (`atHalfFn`), and its error (`atHalfFn_spec`): `atHalf` of
-`Mathri.Asinh.F64.Half` at `|x|`, with the sign of `x`, for `2^-26 ≤ |x| < 1 - 2^-17`; elsewhere a program
+`Mathri.Asinh.F64.HalfAtanhKer` at `|x|`, with the sign of `x`, for `2^-26 ≤ |x| < 1 - 2^-17`; elsewhere a program
 of at least the same accuracy, called as a cold function. No table, one division; FMA.
 -/
 module
 
+public import Mathri.Asinh.F64.HalfAtanhKer
 public import Mathri.Asinh.F64.HalfPoly
 public import Mathri.Asinh.F64.Near
 public import Mathri.Asinh.F64.Shell
