@@ -1,11 +1,12 @@
 /-
-The registration of `erfinv` and `erfinvf` (docs/erfinv.md): one program each, without FMA, for both
-kinds of targets.
+The registration of `erfinv` and `erfinvf` (docs/erfinv.md): programs without FMA, for both kinds of
+targets. `erfinvf_cr` takes the directed modes from the interval version; `erfinvf_p0`, without an
+axiom, is a work version.
 -/
 module
 
 public import Mathri.Registry.Base
-public import Mathri.Erfinv.F32.P0.Gen
+public import Mathri.Erfinv.F32.CR.Gen
 public import Mathri.Erfinv.F64.P2.Gen
 
 @[expose] public section
@@ -15,11 +16,17 @@ namespace Mathri.Registry
 def erfinvEntries : Entries where
   fams := [
     { F := Erfinv.erfinvf
-      ladder := [prog Erfinv.ofErfinvf Erfinv.F32.P0.Gen.p0]
-      ladderNoFma := [prog Erfinv.ofErfinvf Erfinv.F32.P0.Gen.p0] },
+      ladder := [prog Erfinv.ofErfinvfCR Erfinv.F32.CR.Gen.cr]
+      ladderNoFma := [prog Erfinv.ofErfinvfCR Erfinv.F32.CR.Gen.cr]
+      work := [prog Erfinv.ofErfinvf Erfinv.F32.P0.Gen.p0]
+      workNoFma := [prog Erfinv.ofErfinvf Erfinv.F32.P0.Gen.p0] },
     { F := Erfinv.erfinv64
       ladder := [prog Erfinv.ofErfinv Erfinv.F64.P2.Gen.p2]
       ladderNoFma := [prog Erfinv.ofErfinv Erfinv.F64.P2.Gen.p2]
       minP := 2 }]
+  inFams := [⟨Erfinv.erfinvfIn, Erfinv.ofErfinvfIn Erfinv.F32.CR.Gen.certifiedIn⟩]
+  dirs32 := [⟨"erfinvf", .mk FloatLib.Numerics.erfInv, fun v => |v| < 1, Erfinv.erfinvfIn,
+    Erfinv.ofErfinvfIn Erfinv.F32.CR.Gen.certifiedIn,
+    fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx hd⟩]
 
 end Mathri.Registry

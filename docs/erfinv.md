@@ -4,10 +4,13 @@
 
 | Name | Promise | Theorem | Axioms |
 |---|---|---|---|
-| `mathri_erfinvf_pN`, `N ≥ 0` | within 2<sup>N</sup> ulp | `Mathri.Erfinv.F32.P0.Gen.p0` | none |
+| `mathri_erfinvf_cr` | correctly rounded, in every rounding mode | `Mathri.Erfinv.F32.CR.Gen.cr`, `certifiedIn` | `Mathri.TMD.erfinvf_cell` |
+| `mathri_erfinvf_in` | strict enclosure | `Mathri.Erfinv.F32.CR.Gen.certifiedIn` | `Mathri.TMD.erfinvf_cell` |
+| `mathri_erfinvf_pN`, `N ≥ 0` | within 2<sup>N</sup> ulp | as `_cr`, whose program they run | as `_cr` |
+| the work version `mathri_erfinvf_p0` | within one ulp | `Mathri.Erfinv.F32.P0.Gen.p0` | none |
 | `mathri_erfinv_pN`, `N ≥ 2` | within 2<sup>N</sup> ulp | `Mathri.Erfinv.F64.P2.Gen.p2` | none |
 
-There is no `_cr` and no `_in`: no search has decided the hard cases. The binary64 names start at `_p2` because no more accurate program is proved. Not timed yet.
+The binary64 family has no `_cr` and no `_in`: no search has decided its hard cases. Its names start at `_p2` because no more accurate program is proved. Not timed yet.
 
 `erfcinv` ([erfcinv.md](erfcinv.md)) and `ndtri` ([ndtri.md](ndtri.md)) run the same two kernels.
 
@@ -25,6 +28,20 @@ In the tail `y = erfc⁻¹(e^(-s))` grows like `√s`, so that a few cells cover
 
 The binary32 function is the binary64 one between two conversions, so that one rounding matters.
 
+## Correct rounding (binary32)
+
+`mathri_erfinvf_cr` looks the word of `x` up among the exceptions (a perfect hash) and rounds the binary64 listed there, else that of the binary64 program. `mathri_erfinvf_in` gives the two binary32 around it, and the directed modes of `_cr` take its ends. `Mathri/Erfinv/F32/Cell.lean` proves this for the three functions at once: the binary64 program is within 2<sup>-50</sup> relatively, and the axioms say that, but for the exceptions, no point of the grid of binary32 values and midpoints is that close to the result.
+
+`tools/tmd_erfinvf_cell.c` decides the axioms for every input. MPFR alone would take hours; the tool therefore first runs the binary64 program, whose error is a theorem without an axiom, and lets MPFR decide each input that this puts within 2<sup>-47</sup> of the grid, from the signs of `erf(y) - x` or `erfc(y) - x` at two points 2<sup>-99</sup> apart. So the inputs left out rest on that theorem and on the compiled C of the program, not on MPFR. 10 to 20 s a function on a 4-core cloud x86 machine:
+
+| Function | Inputs | Decided by MPFR | Listed |
+|---|---|---|---|
+| `erfinvf` | 1065353215 (`0 < x < 1`) | 512 | 8 |
+| `erfcinvf` | 1073741822 (`0 < x < 2`, not 1) | 529 | 45 |
+| `ndtrif` | 1065353214 (`0 < x < 1`, not 1/2) | 508 | 43 |
+
+`tools/gen_erfinvf_cr.py` writes the axioms and the exceptions from its output.
+
 ## The proof
 
 Nothing here needs a bound of `erf⁻¹` itself: `erf⁻¹` is the solution of a differential equation (`Mathri/Erfinv/Ode.lean`). For a polynomial `p` for `erfc⁻¹(e^(-κ(C + v)))` on `|v| ≤ r` put
@@ -39,4 +56,4 @@ These polynomials (degree 20, coefficients of 110 bits; the center has 44 odd te
 
 ## Tests
 
-`tests/ext_erfinv.c` compares every name, scalar and SPMD, in the four rounding modes with Newton's method on MPFR's `erf` and `erfc` (`tests/ext_erfinv.h`), on random inputs, at the cuts of the domain and on the special inputs.
+`tests/ext_erfinv.c` compares every name, scalar and SPMD, in the four rounding modes with Newton's method on MPFR's `erf` and `erfc` (`tests/ext_erfinv.h`), on random inputs, at the cuts of the domain, at every input the axioms list and on the special inputs.
