@@ -49,6 +49,25 @@ structure CertifiedNdtrif where
   theorem_ : String
   sound : NdtriSpec32 fn.run p
 
+/-- A binary32 MathriIR function together with its `NdtriSpec32CR`. -/
+structure CertifiedNdtrifCR where
+  fn : Mathri.IR.Fn1
+  theorem_ : String
+  sound : NdtriSpec32CR fn.run
+
+/-- The interval version: on the domain a strict enclosure of the result (`Mathri.F32.EnclX`: the
+ends differ only when it is no binary32, so that they are its directed roundings); both ends as
+`NdtriEnds32` says elsewhere, and at a zero of the function. -/
+def NdtriSpec32In (f : Binary32 → Binary32 × Binary32) : Prop :=
+  (∀ x : Binary32, Fin32 x → 0 < val x → val x < 1 → EnclX (f x).1 (f x).2 (ndtri (val x))) ∧
+  NdtriEnds32 (fun x => (f x).1) ∧ NdtriEnds32 (fun x => (f x).2)
+
+/-- A binary32 MathriIR interval function together with its `NdtriSpec32In`. -/
+structure CertifiedNdtrifIn where
+  fn : Mathri.IR.Fn1I
+  theorem_ : String
+  sound : NdtriSpec32In fn.run
+
 /-! ## binary64 -/
 
 /-- `ndtri` at `(1 / 2)`, at the poles `±0` and `1`, off the domain, at `±∞` and NaN. -/

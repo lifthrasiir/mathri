@@ -4,10 +4,13 @@
 
 | Name | Promise | Theorem | Axioms |
 |---|---|---|---|
-| `mathri_ndtrif_pN`, `N ≥ 0` | within 2<sup>N</sup> ulp | `Mathri.Ndtri.F32.P0.Gen.p0` | none |
+| `mathri_ndtrif_cr` | correctly rounded, in every rounding mode | `Mathri.Ndtri.F32.CR.Gen.cr`, `certifiedIn` | `Mathri.TMD.ndtrif_cell` |
+| `mathri_ndtrif_in` | strict enclosure | `Mathri.Ndtri.F32.CR.Gen.certifiedIn` | `Mathri.TMD.ndtrif_cell` |
+| `mathri_ndtrif_pN`, `N ≥ 0` | within 2<sup>N</sup> ulp | as `_cr`, whose program they run | as `_cr` |
+| the work version `mathri_ndtrif_p0` | within one ulp | `Mathri.Ndtri.F32.P0.Gen.p0` | none |
 | `mathri_ndtri_pN`, `N ≥ 3` | within 2<sup>N</sup> ulp | `Mathri.Ndtri.F64.P3.Gen.p3` | none |
 
-There is no `_cr` and no `_in`: no search has decided the hard cases. Not timed yet.
+The binary64 family has no `_cr` and no `_in`: no search has decided its hard cases. Not timed yet.
 
 ## The program
 
@@ -17,7 +20,7 @@ There is no `_cr` and no `_in`: no search has decided the hard cases. Not timed 
     1/4 ≤ x ≤ 3/4:       √2·center(2x - 1)
     3/4 < x < 1:         √2·tail(2 - 2x)
 
-The arguments are exact. The kernels are within 3.95 · 2<sup>-53</sup> relatively, `√2` and the product add one rounding each: more than the 4 ulp of `erfinv` at worst, so the promise is 8 ulp. The binary32 function is the binary64 one between two conversions. No FMA: one program for both ladders.
+The arguments are exact. The kernels are within 3.95 · 2<sup>-53</sup> relatively, `√2` and the product add one rounding each: more than the 4 ulp of `erfinv` at worst, so the promise is 8 ulp. The binary32 function is the binary64 one between two conversions, with the exceptions of its axiom for `_cr` and `_in` ([erfinv.md](erfinv.md#correct-rounding-binary32)). No FMA: one program for both ladders.
 
 ## Tests
 

@@ -57,11 +57,11 @@ theorem ndtri_eq_up {p : ℝ} (h0 : 0 < p) (h1 : p < 1) : ndtri p = √2 * erfcI
 
 /-! ## The product by `√2` -/
 
-/-- A product by `RN(±√2)`: from `3.95·u` relatively and `2^-1075` to 8 ulp. -/
+/-- A product by `RN(±√2)`: from `3.95·u` relatively and `2^-1075` to `6.2·u` and `3.1·2^-1075`. -/
 theorem mul_r2 {w : ℕ} {σ : ℝ} (hσ : |σ| = 1) {q : ℚ} (hw : decodes w q = true)
     (hq : |(q : ℝ) - σ * √2| ≤ u) {r : Binary64} {y : ℝ} (fr : Fin64 r) (hy : |y| ≤ 33)
     (h : |val r - y| ≤ 395 / 100 * u * |y| + η) :
-    Fin64 (f64w w * r) ∧ |val (f64w w * r) - σ * √2 * y| ≤ 2 ^ (3 : ℤ) * ulp (σ * √2 * y) := by
+    Fin64 (f64w w * r) ∧ |val (f64w w * r) - σ * √2 * y| ≤ 62 / 10 * u * |σ * √2 * y| + 31 / 10 * η := by
   obtain ⟨fw, vw⟩ := of_decodes hw
   have r0 : (14 / 10 : ℝ) ≤ √2 := Real.le_sqrt_of_sq_le (by norm_num)
   have r1 : √2 ≤ (15 / 10 : ℝ) := Real.sqrt_le_iff.2 ⟨by norm_num, by norm_num⟩
@@ -84,11 +84,6 @@ theorem mul_r2 {w : ℕ} {σ : ℝ} (hσ : |σ| = 1) {q : ℚ} (hw : decodes w q
   set Y := σ * √2 * y with hY
   have hYa : |Y| = √2 * |y| := by rw [hY, abs_mul, hs]
   have r2n : 0 ≤ √2 := Real.sqrt_nonneg _
-  have hη2 : 2 * η ≤ ulp Y := by
-    have := ulp64_ge_min Y
-    rwa [show (2 : ℝ) ^ (-1074 : ℤ) = 2 * 2 ^ (-1075 : ℤ) by
-      rw [← zpow_one_add₀ (by norm_num)]; norm_num] at this
-  have b1 := ulp_ge_u Y
   generalize u = U at *
   generalize η = H at *
   -- before the rounding
@@ -114,14 +109,12 @@ theorem mul_r2 {w : ℕ} {σ : ℝ} (hσ : |σ| = 1) {q : ℚ} (hw : decodes w q
     rw [e3]
     linarith only [a2, a3, a4, a5, a6, a7, p0, hη0]
   have hf := err_rnd hu0 em hd
-  have b2 := hη2
   have p1 : 0 ≤ U * |Y| := mul_nonneg hu0 (abs_nonneg _)
   have b3 : U * (U * |Y|) ≤ 1 / 2 ^ 50 * (U * |Y|) := mul_le_mul_of_nonneg_right hu p1
   have b4 : U * H ≤ 1 / 2 ^ 50 * H := mul_le_mul_of_nonneg_right hu hη0
   have e4 : U * (|Y| + (5 * U * |Y| + 2 * H)) = U * |Y| + 5 * (U * (U * |Y|)) + 2 * (U * H) := by ring
   rw [e4] at hf
-  rw [show (2 : ℝ) ^ (3 : ℤ) = 8 by norm_num]
-  linarith only [hf, b1, b2, b3, b4, p1, hη0]
+  linarith only [hf, b3, b4, p1, hη0]
 
 theorem r2_err : |((6369051672525773 / 4503599627370496 : ℚ) : ℝ) - 1 * √2| ≤ u := by
   rw [u_eq, one_mul]; push_cast
@@ -150,11 +143,11 @@ theorem two_mul_ok {x : Binary64} (fx : Fin64 x) (h : |val x| ≤ 1) :
   rw [v2, hme]
   exact ⟨m, e + 1, by rw [zpow_add_one₀ (by norm_num)]; ring, hm, by omega⟩
 
-theorem F_close {x : Binary64} (fx : Fin64 x) (h0 : 0 < val x) (h1 : val x < 1) :
-    Fin64 (F x) ∧ |val (F x) - ndtri (val x)| ≤ 2 ^ (3 : ℤ) * ulp (ndtri (val x)) := by
+theorem F_err {x : Binary64} (fx : Fin64 x) (h0 : 0 < val x) (h1 : val x < 1) :
+    Fin64 (F x) ∧ |val (F x) - ndtri (val x)| ≤ 62 / 10 * u * |ndtri (val x)| + 31 / 10 * η := by
   obtain ⟨f2, v2⟩ := two_mul_ok fx (by rw [abs_of_pos h0]; exact h1.le)
   refine invF_dom cuts fx h0 h1 (fun r => Fin64 r ∧ |val r - ndtri (val x)| ≤
-    2 ^ (3 : ℤ) * ulp (ndtri (val x))) (fun h => ?_) (fun h h' => ?_) (fun h => ?_)
+    62 / 10 * u * |ndtri (val x)| + 31 / 10 * η) (fun h => ?_) (fun h h' => ?_) (fun h => ?_)
   · obtain ⟨f3, hy, hy1, e3⟩ := tail_err f2 (by rw [v2]; linarith only [h0]) (by rw [v2]; linarith only [h])
     rw [v2] at hy hy1 e3
     have ha : |erfcInv (2 * val x)| = erfcInv (2 * val x) := abs_of_pos (by linarith only [hy])
@@ -197,6 +190,21 @@ theorem F_close {x : Binary64} (fx : Fin64 x) (h0 : 0 < val x) (h1 : val x < 1) 
     rw [ndtri_eq_up h0 h1, show √2 = 1 * √2 by ring]
     exact mul_r2 (by norm_num) (by decide +kernel) r2_err f4 (by rw [ha]; exact hy1)
       (by rw [ha]; exact e4.trans (le_add_of_nonneg_right (by positivity)))
+
+theorem F_close {x : Binary64} (fx : Fin64 x) (h0 : 0 < val x) (h1 : val x < 1) :
+    Fin64 (F x) ∧ |val (F x) - ndtri (val x)| ≤ 2 ^ (3 : ℤ) * ulp (ndtri (val x)) := by
+  obtain ⟨f, e⟩ := F_err fx h0 h1
+  refine ⟨f, ?_⟩
+  have b1 := ulp_ge_u (ndtri (val x))
+  have b2 : 2 * η ≤ ulp (ndtri (val x)) := by
+    have := ulp64_ge_min (ndtri (val x))
+    rwa [show (2 : ℝ) ^ (-1074 : ℤ) = 2 * 2 ^ (-1075 : ℤ) by
+      rw [← zpow_one_add₀ (by norm_num)]; norm_num] at this
+  have b3 : 0 ≤ u * |ndtri (val x)| := by positivity
+  rw [show (2 : ℝ) ^ (3 : ℤ) = 8 by norm_num]
+  generalize u = U at *
+  generalize η = H at *
+  linarith only [e, b1, b2, b3]
 
 theorem ndtri_abs_le {x : Binary64} (fx : Fin64 x) (h0 : 0 < val x) (h1 : val x < 1) :
     |ndtri (val x)| ≤ 100 := by

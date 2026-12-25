@@ -42,7 +42,7 @@ theorem F_ends : NdtriEnds32 F := by
 
 /-- The program's term. -/
 def body : Exp [.f32] .f32 :=
-  .rnd (.call (ps := [.f64]) "ndtrif_core" .hot Ndtri.F64.P3.Gen.body (.tcons (.ext (v# 0)) .tnil))
+  .rnd (.call (ps := [.f64]) "ndtrif_core" .dontCare Ndtri.F64.P3.Gen.body (.tcons (.ext (v# 0)) .tnil))
 
 theorem run_eq (x : Binary32) : (⟨"mathri_ndtrif_p0", body⟩ : Fn1).run x = F x :=
   congrArg rndF (Ndtri.F64.P3.Gen.run_eq (extF x))

@@ -27,11 +27,28 @@ def ndtrif : Family IR.Fn1 where
   progs := .f32
   promise := ndtrifPromise
   weaken := ndtrifPromise_weaken
-  noCR := some "no search has decided the hard cases"
   doc := "for every binary32 x with 0 < x < 1, mathri_ndtrif_pN(x) is finite and within 2^N ulp of
-   the x-quantile of the standard normal law; +-0 give -inf, 1 gives +inf, 1/2 gives +0, x < 0, x > 1, +-inf and NaN give NaN."
+   the x-quantile of the standard normal law, and mathri_ndtrif_cr(x) is its correct rounding to nearest-even; +-0 give -inf, 1 gives +inf, 1/2 gives +0, x < 0, x > 1, +-inf and NaN give NaN."
 
 def ofNdtrif (c : CertifiedNdtrif) : Impl ndtrif := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
+
+/-- The correctly rounded program, under its cell axiom. -/
+def ofNdtrifCR (c : CertifiedNdtrifCR) : Impl ndtrif :=
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.ndtrif_cell", c.sound, none⟩
+
+/-- The interval version of `ndtrif`. -/
+def ndtrifIn : InFamily IR.Fn1I where
+  name := "ndtrif"
+  progs := .f32
+  promise f := NdtriSpec32In f.run
+  doc := "for every binary32 x with 0 < x < 1, mathri_ndtrif_in(x) is [lo, hi] with lo <= Phi^-1(x) <= hi
+   and no finite binary32 strictly between lo and hi (lo == hi where Phi^-1(x) is a binary32);
+   +-0 give [-inf, -inf], 1 gives [+inf, +inf], 1/2 gives [+0, +0], x < 0, x > 1, +-inf and
+   NaN give [NaN, NaN]."
+
+/-- The interval version on the kernel of `ndtrif_cr`, under its axiom; no FMA. -/
+def ofNdtrifIn (c : CertifiedNdtrifIn) : InImpl ndtrifIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.ndtrif_cell", c.sound, none⟩
 
 /-- The promise of `mathri_ndtri_<acc>`. -/
 def ndtriPromise (f : IR.Fn1D) : Acc → Prop
