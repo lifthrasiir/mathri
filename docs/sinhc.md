@@ -1,4 +1,4 @@
-# `mathri_sinhcf_*` and `mathri_sinhc_p3`: `sinhc(x) = sinh(x)/x`
+# `mathri_sinhcf_*` and `mathri_sinhc_*`: `sinhc(x) = sinh(x)/x`
 
 `sinh(x)/x`, with `1` at `±0`: at least 1 everywhere, `+∞` at `±∞`, NaN on NaN. It overflows binary32 later than
 `sinh` does, from the word `0x42bbeaee` (`|x| = 0x1.77d5dcp6 ≈ 93.96`) on, where the result is `+∞`; the binary32 just
@@ -29,23 +29,24 @@ cases, which has not been made.
 
 ## The binary64 program
 
-`mathri_sinhc_p3` (`Mathri/Sinhc/F64/Fn.lean`) is within `2^3 = 8` ulp on every finite input whose result is finite, with
-no axiom and no FMA (`Mathri.Sinhc.F64.P3.Gen.certified`):
+`mathri_sinhc_p0` (`Mathri/Sinhc/F64/P0/Fn.lean`) is within an ulp on every finite input whose result is finite, with
+no axiom and no FMA (`Mathri.Sinhc.F64.P0.Gen.certified`). With `a = |x|`:
 
-    |x| < 2^-26                     1
-    |x| ≥ 0x1.668687662925cp9       +∞, ≈ 717.05
-    otherwise                       h = |x|/2, exact
-                                    (sinh(h)/h)·cosh(h)
+    a < 2^-26                       1
+    a < 1/8                         1 + a²·(1/6 + a²·(1/120 + a²·(1/5040 + a²/362880)))
+    a < 26                          (s + l)/a, rounded once, s + l ≈ sinh a
+    a < 0x1.668687662925cp9         2^k·((hi + t)/a), hi + t ≈ sinh(a)/2^k
+    otherwise                       +∞, from ≈ 717.05 on
 
-* `sinh h` and `cosh h` are the bodies of the FMA-free `mathri_sinh_p0` and `mathri_cosh_p0`, each within an ulp,
-  so within `2^-52` relatively; the quotient and the product add `2^-53` each: `6·2^-53` in all, and `2^-53·|v|` is at
-  most an ulp of `v`. Halving the argument keeps `sinh` and `cosh` from overflowing where `sinhc` does not, and dividing
-  first keeps their product from it.
+* Below `1/8` Taylor's remainder is under `2^-55`, and the sum that is rounded last is at least 1.
+* From there on, `s + l` and `hi + t` are the middle and big paths of the FMA-free `mathri_sinh_p0` before their last
+  addition: `(e^a - e^-a)/2` from two runs of the kernel of `exp`, and `(e^(a/2))²/2^(k+1)` with Dekker's square. They
+  are within `9·2^-59` relatively (`e^-a` is below `2^-74` of `e^a` on the big path).
+* `Mathri.Sinc.dqPair`, which `sinc` runs too, divides the pair by `a`: within `2^-55` relatively before its one rounding
+  (`dqPair_wide`), so that the result is one of the two neighbours. The big path then scales through the exponent
+  field, exactly.
 * The binary64 just below the threshold gives at most `2^1024·(1 - 2^-44)`, the next one `2^1024` or more
   (`Mathri.Sinhc.ovf_lo64`, `ovf_hi64`).
-
-The public names start at `mathri_sinhc_p3` (`Fam.minP`). `_p0` needs `sinh` as a pair, as `sinc` has `sin`: from the
-kernel of `exp` past `|x| = 1`, from a polynomial of `sinh(x)/x` below.
 
 ## Tests
 

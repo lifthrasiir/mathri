@@ -97,22 +97,4 @@ theorem ovf_hi64 {v : ℝ} (hv : 6307247359693404 / 2 ^ 43 ≤ v) : 2 ^ 1024 ≤
   norm_num at hP h4 ⊢
   linarith only [h4, hP]
 
-/-- `sinh` and `cosh` below `2^700` up to `360`. -/
-theorem sinh_cosh_small {h : ℝ} (h0 : 0 ≤ h) (h1 : h ≤ 360) :
-    |Real.sinh h| < 2 ^ 1024 ∧ Real.cosh h < 2 ^ 1024 ∧ Real.cosh h ≤ 2 ^ 700 := by
-  have e1 : Real.exp h ≤ 2 ^ 699 := by
-    calc Real.exp h ≤ Real.exp ((360 : ℕ) * 1) := Real.exp_le_exp.2 (by push_cast; linarith only [h1])
-      _ = Real.exp 1 ^ 360 := by rw [Real.exp_nat_mul]
-      _ ≤ 3 ^ 360 := pow_le_pow_left₀ (Real.exp_pos _).le Real.exp_one_lt_three.le _
-      _ ≤ 2 ^ 699 := by norm_num
-  have e2 : Real.exp (-h) ≤ 1 := Real.exp_le_one_iff.2 (by linarith only [h0])
-  have p1 : (1 : ℝ) ≤ 2 ^ 699 := one_le_pow₀ (by norm_num)
-  have p2 : (2 : ℝ) ^ 700 = 2 * 2 ^ 699 := by rw [pow_succ]; ring
-  have p3 : (2 : ℝ) ^ 700 < 2 ^ 1024 := pow_lt_pow_right₀ (by norm_num) (by norm_num)
-  have c : Real.cosh h ≤ 2 ^ 700 := by
-    rw [Real.cosh_eq, p2]; linarith only [e1, e2, p1]
-  refine ⟨?_, c.trans_lt p3, c⟩
-  rw [abs_of_nonneg (Real.sinh_nonneg_iff.2 h0)]
-  exact ((Real.sinh_lt_cosh (x := h)).le.trans c).trans_lt p3
-
 end Mathri.Sinhc

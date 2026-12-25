@@ -4,8 +4,8 @@ A pair over a binary64, without FMA, rounded once (`dqPair`):
     q = h/d;  p = q·d;  e = q·d - p (Dekker's product, exact)
     r = ((h - p) - e) + l;  q + r/d
 
-For `h + l ≈ S`, `2^-64 ≤ |S| ≤ 2^10` and `2^-240 ≤ d ≤ 2^400` the sum before its rounding is within
-`2^-55` relatively of `S/d` (`dqPair_spec`). Where `S/d` leaves this range, `d` is scaled first and the
+For `h + l ≈ S`, `2^-64 ≤ |S| ≤ 2^40` and `2^-240 ≤ d ≤ 2^400` the sum before its rounding is within
+`2^-55` relatively of `S/d` (`dqPair_wide`). Where `S/d` leaves this range, `d` is scaled first and the
 rounded quotient after (`scale_spec`): the result is still within an ulp, underflow included.
 -/
 module
@@ -66,7 +66,7 @@ theorem rnQ (z : ℝ) : |Model.roundAt fmt z - z| ≤ 1 / 2 ^ 53 * |z| + 1 / 2 ^
 `R ≈ R2 + L`, `C ≈ R/D`. -/
 theorem dq_real {S H L D Q P R1 R2 R C β : ℝ} (hS : 1 / 2 ^ 64 ≤ |S|) (hD0 : 0 < D)
     (hD1 : D ≤ 2 ^ 400) (hβ : β ≤ 1 / 2 ^ 1000)
-    (h1 : |H + L - S| ≤ 1 / 2 ^ 57 * |S|) (h2 : |L| ≤ 1 / 2 ^ 9 * |S|)
+    (h1 : |H + L - S| ≤ 9 / 2 ^ 59 * |S|) (h2 : |L| ≤ 1 / 2 ^ 8 * |S|)
     (hQ : |Q - H / D| ≤ 1 / 2 ^ 53 * |H / D| + β) (hP : |P - Q * D| ≤ 1 / 2 ^ 53 * |Q * D| + β)
     (hR1 : |R1 - (H - P)| ≤ 1 / 2 ^ 53 * |H - P| + β)
     (hR2 : |R2 - (R1 - (Q * D - P))| ≤ 1 / 2 ^ 53 * |R1 - (Q * D - P)| + β)
@@ -127,20 +127,20 @@ theorem dq_real {S H L D Q P R1 R2 R C β : ℝ} (hS : 1 / 2 ^ 64 ≤ |S|) (hD0 
     linarith only [k1, dR1, dQ, s0]
   have dR2 : |R2 - (R1 - (Q * D - P))| ≤ 1 / 2 ^ 100 * s := by linarith only [hR2, bR12, hβs, s0]
   -- `R2 + L` against `S - Q·D`
-  have dRL : |R2 + L - (S - Q * D)| ≤ 1 / 2 ^ 56 * s := by
+  have dRL : |R2 + L - (S - Q * D)| ≤ 10 / 2 ^ 59 * s := by
     have e : R2 + L - (S - Q * D) = (R2 - (R1 - (Q * D - P))) + ((R1 - (H - P)) + (H + L - S)) := by
       ring
     have k1 := abs_add_le (R2 - (R1 - (Q * D - P))) ((R1 - (H - P)) + (H + L - S))
     have k2 := abs_add_le (R1 - (H - P)) (H + L - S)
     rw [e]; linarith only [k1, k2, dR1, dR2, h1, s0]
-  have bRL : |R2 + L| ≤ 1 / 2 ^ 8 * s := by
+  have bRL : |R2 + L| ≤ 1 / 2 ^ 7 * s := by
     have k1 := abs_add_le R2 L
     have k2 := abs_sub_abs_le_abs_sub R2 (R1 - (Q * D - P))
     linarith only [k1, k2, dR2, bR12, h2, s0]
-  have dR : |R - (R2 + L)| ≤ 1 / 2 ^ 60 * s := by linarith only [hR, bRL, hβs, s0]
-  have bR : |R| ≤ 1 / 2 ^ 7 * s := by
+  have dR : |R - (R2 + L)| ≤ 3 / 2 ^ 61 * s := by linarith only [hR, bRL, hβs, s0]
+  have bR : |R| ≤ 1 / 2 ^ 6 * s := by
     have := abs_sub_abs_le_abs_sub R (R2 + L); linarith only [this, dR, bRL, s0]
-  have dC : |C * D - R| ≤ 1 / 2 ^ 59 * s := by
+  have dC : |C * D - R| ≤ 1 / 2 ^ 58 * s := by
     have e : C * D - R = (C - R / D) * D := by field_simp
     have k1 : |C - R / D| * D ≤ (1 / 2 ^ 53 * |R / D| + β) * D := by gcongr
     have k2 : (1 / 2 ^ 53 * |R / D| + β) * D = 1 / 2 ^ 53 * |R| + β * D := by
@@ -164,9 +164,9 @@ theorem mid_big {z : ℝ} (h : |z| ≤ 2 ^ 700) : |z| ≤ 2 ^ (1023 : ℤ) :=
 
 set_option maxHeartbeats 800000 in
 /-- **`(h + l)/d` against `S/d`**, before its one rounding: `val` of it is `RN(z)`. -/
-theorem dqPair_spec {h l d : Binary64} {S : ℝ} (fh : Fin64 h) (fl : Fin64 l) (fd : Fin64 d)
-    (hS : 1 / 2 ^ 64 ≤ |S|) (hS1 : |S| ≤ 2 ^ 10) (h1 : |val h + val l - S| ≤ 1 / 2 ^ 57 * |S|)
-    (h2 : |val l| ≤ 1 / 2 ^ 9 * |S|) (hd0 : 1 / 2 ^ 240 ≤ val d) (hd1 : val d ≤ 2 ^ 400) :
+theorem dqPair_wide {h l d : Binary64} {S : ℝ} (fh : Fin64 h) (fl : Fin64 l) (fd : Fin64 d)
+    (hS : 1 / 2 ^ 64 ≤ |S|) (hS1 : |S| ≤ 2 ^ 40) (h1 : |val h + val l - S| ≤ 9 / 2 ^ 59 * |S|)
+    (h2 : |val l| ≤ 1 / 2 ^ 8 * |S|) (hd0 : 1 / 2 ^ 240 ≤ val d) (hd1 : val d ≤ 2 ^ 400) :
     Fin64 (dqPair h l d) ∧ ∃ z : ℝ, val (dqPair h l d) = Model.roundAt fmt z ∧
       |z - S / val d| ≤ 1 / 2 ^ 55 * |S / val d| := by
   have d0 : 0 < val d := lt_of_lt_of_le (by positivity) hd0
@@ -178,7 +178,7 @@ theorem dqPair_spec {h l d : Binary64} {S : ℝ} (fh : Fin64 h) (fl : Fin64 l) (
     have k2 := abs_sub_abs_le_abs_sub (Model.roundAt fmt z) z
     have k3 := abs_nonneg z
     linarith only [k1, k2, k3, hz, hB, b1]
-  have bH : |val h| ≤ 2 ^ 11 := by
+  have bH : |val h| ≤ 2 ^ 41 := by
     have k1 := abs_sub (val h + val l - S + S) (val l)
     have k2 := abs_add_le (val h + val l - S) S
     rw [show val h + val l - S + S - val l = val h by ring] at k1
@@ -189,7 +189,7 @@ theorem dqPair_spec {h l d : Binary64} {S : ℝ} (fh : Fin64 h) (fl : Fin64 l) (
     have k2 := abs_add_le (val h + val l - S) (-val l)
     rw [show val h + val l - S + -val l = -(S - val h) by ring, abs_neg, abs_neg] at k2
     linarith only [k1, k2, h1, h2, hS]
-  have bL : |val l| ≤ 2 := by linarith only [h2, hS1]
+  have bL : |val l| ≤ 2 ^ 32 := by linarith only [h2, hS1]
   -- a quotient by `d`
   have qb : ∀ x B : ℝ, |x| ≤ B → 0 ≤ B → |x / val d| ≤ B * 2 ^ 240 := fun x B hx hB => by
     rw [abs_div, ad, div_le_iff₀ d0]
@@ -230,7 +230,7 @@ theorem dqPair_spec {h l d : Binary64} {S : ℝ} (fh : Fin64 h) (fl : Fin64 l) (
     exact zpow_le_zpow_right₀ (by norm_num) (by omega)
   have z500 : (2 : ℝ) ^ (500 : ℤ) = 2 ^ 500 := by norm_cast
   have z1000 : (2 : ℝ) ^ (1000 : ℤ) = 2 ^ 1000 := by norm_cast
-  have bQD : |val q * val d| ≤ 2 ^ 13 := by
+  have bQD : |val q * val d| ≤ 2 ^ 43 := by
     have k1 := rnQ (val h / val d)
     rw [← eq] at k1
     have e : val q * val d = (val q - val h / val d) * val d + val h := by field_simp; ring
@@ -254,23 +254,23 @@ theorem dqPair_spec {h l d : Binary64} {S : ℝ} (fh : Fin64 h) (fl : Fin64 l) (
   have ep := mul_val fp
   have bp := rb _ _ bQD (by norm_num)
   rw [← ep] at bp
-  have be : |val (dkP q d (q * d))| ≤ 2 ^ 16 := by
+  have be : |val (dkP q d (q * d))| ≤ 2 ^ 46 := by
     rw [ee]; have := abs_sub (val q * val d) (val (q * d)); norm_num at this bQD bp ⊢
     linarith only [this, bQD, bp]
-  have b2 : |val h - val (q * d)| ≤ 2 ^ 16 := by
+  have b2 : |val h - val (q * d)| ≤ 2 ^ 46 := by
     have := abs_sub (val h) (val (q * d)); norm_num at this bH bp ⊢; linarith only [this, bH, bp]
   have f2 : Fin64 (h - q * d) := sub_fin fh fp (mid_big (b2.trans (by norm_num)))
   have e2 := sub_val f2
   have b2' := rb _ _ b2 (by norm_num)
   rw [← e2] at b2'
-  have b3 : |val (h - q * d) - val (dkP q d (q * d))| ≤ 2 ^ 19 := by
+  have b3 : |val (h - q * d) - val (dkP q d (q * d))| ≤ 2 ^ 49 := by
     have := abs_sub (val (h - q * d)) (val (dkP q d (q * d)))
     norm_num at this b2' be ⊢; linarith only [this, b2', be]
   have f3 : Fin64 (h - q * d - dkP q d (q * d)) := sub_fin f2 fe (mid_big (b3.trans (by norm_num)))
   have e3 := sub_val f3
   have b3' := rb _ _ b3 (by norm_num)
   rw [← e3] at b3'
-  have b4 : |val (h - q * d - dkP q d (q * d)) + val l| ≤ 2 ^ 22 := by
+  have b4 : |val (h - q * d - dkP q d (q * d)) + val l| ≤ 2 ^ 52 := by
     have := abs_add_le (val (h - q * d - dkP q d (q * d))) (val l)
     norm_num at this b3' ⊢; linarith only [this, b3', bL]
   have f4 : Fin64 (h - q * d - dkP q d (q * d) + l) := add_fin f3 fl (mid_big (b4.trans (by norm_num)))
@@ -292,6 +292,16 @@ theorem dqPair_spec {h l d : Binary64} {S : ℝ} (fh : Fin64 h) (fl : Fin64 l) (
     (C := val ((h - q * d - dkP q d (q * d) + l) / d)) hS d0 hd1 le_rfl h1 h2 (by rw [eq]; exact rnQ _)
     (by rw [ep]; exact rnQ _) (by rw [e2]; exact rnQ _) (by rw [e3, ee]; exact rnQ _)
     (by rw [e4]; exact rnQ _) (by rw [e5]; exact rnQ _)
+
+/-- `dqPair_wide` for `|S| ≤ 2^10` and a more accurate pair. -/
+theorem dqPair_spec {h l d : Binary64} {S : ℝ} (fh : Fin64 h) (fl : Fin64 l) (fd : Fin64 d)
+    (hS : 1 / 2 ^ 64 ≤ |S|) (hS1 : |S| ≤ 2 ^ 10) (h1 : |val h + val l - S| ≤ 1 / 2 ^ 57 * |S|)
+    (h2 : |val l| ≤ 1 / 2 ^ 9 * |S|) (hd0 : 1 / 2 ^ 240 ≤ val d) (hd1 : val d ≤ 2 ^ 400) :
+    Fin64 (dqPair h l d) ∧ ∃ z : ℝ, val (dqPair h l d) = Model.roundAt fmt z ∧
+      |z - S / val d| ≤ 1 / 2 ^ 55 * |S / val d| :=
+  have s0 := abs_nonneg S
+  dqPair_wide fh fl fd hS (by linarith only [hS1]) (by linarith only [h1, s0])
+    (by linarith only [h2, s0]) hd0 hd1
 
 /-! ## The scaled quotient -/
 

@@ -25,19 +25,21 @@ static void f32(void) {
 }
 
 static void f64(void) {
-  EXT1V(64, mathri_sinhc_p3, ref, 3, -720, 720, 300000);
-  EXT1V(64, mathri_sinhc_p3, ref, 3, 717, 718, 60000);
-  EXT1V(64, mathri_sinhc_p3, ref, 3, -1, 1, 300000);
-  EXT1V(64, mathri_sinhc_p3, ref, 3, -0x1p-24, 0x1p-24, 100000);
-  EXT1(64, mathri_sinhc_p4, ref, 4, -20, 20, 20000);
-  EXT_BITS(mathri_sinhc_p3(0.0), 1.0);
-  EXT_BITS(mathri_sinhc_p3(-0.0), 1.0);
-  EXT_BITS(mathri_sinhc_p3(INFINITY), INFINITY);
-  EXT_BITS(mathri_sinhc_p3(-INFINITY), INFINITY);
-  EXT_BITS(mathri_sinhc_p3(NAN), NAN);
-  EXT_BITS(mathri_sinhc_p3(0x1.668687662925cp9), INFINITY);
-  EXT_BITS(mathri_sinhc_p3(-0x1.fffffffffffffp1023), INFINITY);
-  EXT1(64, mathri_sinhc_p3, ref, 3, 0x1.668687662925bp9, 0x1.668687662925bp9, 1);
+  EXT1V(64, mathri_sinhc_p0, ref, 0, -720, 720, 300000);
+  EXT1V(64, mathri_sinhc_p0, ref, 0, 717, 718, 60000);
+  EXT1V(64, mathri_sinhc_p0, ref, 0, -1, 1, 300000);
+  EXT1V(64, mathri_sinhc_p0, ref, 0, -27, 27, 300000);
+  EXT1V(64, mathri_sinhc_p0, ref, 0, 0.12, 0.13, 100000);
+  EXT1V(64, mathri_sinhc_p0, ref, 0, -0x1p-24, 0x1p-24, 100000);
+  EXT1(64, mathri_sinhc_p1, ref, 1, -20, 20, 20000);
+  EXT_BITS(mathri_sinhc_p0(0.0), 1.0);
+  EXT_BITS(mathri_sinhc_p0(-0.0), 1.0);
+  EXT_BITS(mathri_sinhc_p0(INFINITY), INFINITY);
+  EXT_BITS(mathri_sinhc_p0(-INFINITY), INFINITY);
+  EXT_BITS(mathri_sinhc_p0(NAN), NAN);
+  EXT_BITS(mathri_sinhc_p0(0x1.668687662925cp9), INFINITY);
+  EXT_BITS(mathri_sinhc_p0(-0x1.fffffffffffffp1023), INFINITY);
+  EXT1(64, mathri_sinhc_p0, ref, 0, 0x1.668687662925bp9, 0x1.668687662925bp9, 1);
 }
 
 int main(void) {
