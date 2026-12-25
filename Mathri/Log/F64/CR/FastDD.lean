@@ -184,7 +184,19 @@ theorem lfD_spec {P : LFWords} {L κ : ℝ} {X T v s lo : Binary64} {k : ℤ} {r
     rw [vsr, hD] at bD; have := (rd.abs_le bD).2; linarith only [this]
   exact ⟨fd, bd, hδ, rd, hℓ⟩
 
-/-- **The part of `T`**, in any base: `d1` is within `κ·2^-53·v²` and a little of `log(1 + T/X)`. -/
+/-- **The part of `T`**, in any base: `d1` is within `κ·2^-53·v²` and a little of `log(1 + T/X)`. Its operations within `203/100` half ulps. -/
+theorem lfD1_spec2 {P : LFWords} {L κ : ℝ} {X T v s lo d1 : Binary64} {k : ℤ} {r : ℝ} (h : LFRedV P L X k r v s lo)
+    (hκ' : κ ≤ 13 / 4) (hX0 : 2 ^ (-1022 : ℤ) ≤ val X) (hX1 : val X ≤ 2 ^ (1020 : ℤ)) (fT : Fin64 T)
+    (hT : |val T| ≤ κ / 2 ^ 53 * val X)
+    (hd1 : |val d1 - (-val v * val (lfD P X T) + val (lfD P X T))| ≤
+      203 / 100 * |-val v * val (lfD P X T) + val (lfD P X T)| / 2 ^ 53 + 1 / 2 ^ 198) :
+    |val d1| ≤ 83 / 100 / 2 ^ 51 ∧
+      |k * Real.log 2 - Real.log r + Real.log (1 + val v) + val d1 -
+        Real.log (val X + val T)| ≤ 1 / 2 ^ 101 + κ / 2 ^ 53 * (val v * val v) := by
+  obtain ⟨-, -, hδ, rd, hℓ⟩ := lfD_spec h hκ' hX0 hX1 fT hT
+  exact dd_real0 hκ' h.hv hδ rfl rd hd1 hℓ
+
+/-- The same within `102/100` half ulps. -/
 theorem lfD1_spec {P : LFWords} {L κ : ℝ} {X T v s lo d1 : Binary64} {k : ℤ} {r : ℝ} (h : LFRedV P L X k r v s lo)
     (hκ' : κ ≤ 13 / 4) (hX0 : 2 ^ (-1022 : ℤ) ≤ val X) (hX1 : val X ≤ 2 ^ (1020 : ℤ)) (fT : Fin64 T)
     (hT : |val T| ≤ κ / 2 ^ 53 * val X)
@@ -192,9 +204,9 @@ theorem lfD1_spec {P : LFWords} {L κ : ℝ} {X T v s lo d1 : Binary64} {k : ℤ
       102 / 100 * |-val v * val (lfD P X T) + val (lfD P X T)| / 2 ^ 53 + 1 / 2 ^ 198) :
     |val d1| ≤ 83 / 100 / 2 ^ 51 ∧
       |k * Real.log 2 - Real.log r + Real.log (1 + val v) + val d1 -
-        Real.log (val X + val T)| ≤ 1 / 2 ^ 101 + κ / 2 ^ 53 * (val v * val v) := by
-  obtain ⟨-, -, hδ, rd, hℓ⟩ := lfD_spec h hκ' hX0 hX1 fT hT
-  exact dd_real0 hκ' h.hv hδ rfl rd hd1 hℓ
+        Real.log (val X + val T)| ≤ 1 / 2 ^ 101 + κ / 2 ^ 53 * (val v * val v) :=
+  lfD1_spec2 h hκ' hX0 hX1 fT hT (hd1.trans (by
+    linarith only [abs_nonneg (-val v * val (lfD P X T) + val (lfD P X T))]))
 
 /-- `d1` with FMA. -/
 theorem lfD1_fma {P : LFWords} {X T : Binary64} (fv : Fin64 (lfV P X)) (hv : |val (lfV P X)| ≤ 23 / 4000)
@@ -225,7 +237,7 @@ theorem lfDD_preV {P : LFWords} {κ : ℚ} {X T v s lo d1 : Binary64} {k : ℤ} 
     (hX0 : 2 ^ (-1022 : ℤ) ≤ val X)
     (hX1 : val X ≤ 2 ^ (1020 : ℤ)) (hT : |val T| ≤ κ / 2 ^ 53 * val X) (fd1 : Fin64 d1)
     (hd1 : |val d1 - (-val v * val (lfD P X T) + val (lfD P X T))| ≤
-      102 / 100 * |-val v * val (lfD P X T) + val (lfD P X T)| / 2 ^ 53 + 1 / 2 ^ 198)
+      203 / 100 * |-val v * val (lfD P X T) + val (lfD P X T)| / 2 ^ 53 + 1 / 2 ^ 198)
     (hY0 : 1 / 2 ^ 27 ≤ |Y|) (hY : |Real.log (val X + val T) - Y| ≤ |Y| / 2 ^ 71) :
     LFPre (lfG 1) κ v s v (lo + d1) Y := by
   have hv := h.hv
@@ -233,7 +245,7 @@ theorem lfDD_preV {P : LFWords} {κ : ℚ} {X T v s lo d1 : Binary64} {k : ℤ} 
   have hκ' : (κ : ℝ) ≤ 13 / 4 := by
     have := (Rat.cast_le (K := ℝ)).2 hκ; push_cast at this; exact this
   replace hκ0 : 0 ≤ (κ : ℝ) := by exact_mod_cast hκ0
-  obtain ⟨b1, hreal0⟩ := lfD1_spec h hκ' hX0 hX1 fT hT hd1
+  obtain ⟨b1, hreal0⟩ := lfD1_spec2 h hκ' hX0 hX1 fT hT hd1
   have hreal : |k * Real.log 2 - Real.log r + Real.log (1 + val v) + val d1 - Y| ≤
       |Y| / 2 ^ 71 + 1 / 2 ^ 101 + κ / 2 ^ 53 * (val v * val v) := by
     have := abs_sub_le (k * Real.log 2 - Real.log r + Real.log (1 + val v) +
@@ -342,7 +354,8 @@ theorem lfDD_pre {P : LFWords} {Llo Lhi ch cl c0h c0l κ : ℚ}
     have := (Rat.cast_le (K := ℝ)).2 hκ; push_cast at this; exact this
   obtain ⟨fd, bd, -⟩ := lfD_spec h.toV hκ' hX0 hX1 fT hT
   obtain ⟨fd1, hd1⟩ := lfD1_fma h.fv h.hv fd bd
-  exact lfDD_preV h.toV hκ hκ0 fT hX0 hX1 hT fd1 hd1 hY0 hY
+  exact lfDD_preV h.toV hκ hκ0 fT hX0 hX1 hT fd1 (hd1.trans (by
+    linarith only [abs_nonneg (-val (lfV P X) * val (lfD P X T) + val (lfD P X T))])) hY0 hY
 
 /-- **The kernel**: where the test passes, `h + l` is `RN(Y)`. -/
 theorem lfDD_spec {P : LFWords} {Llo Lhi ch cl c0h c0l κ B φ cE p0 p1 p2 p3 p4 p5 : ℚ}
