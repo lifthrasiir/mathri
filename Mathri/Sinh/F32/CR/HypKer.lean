@@ -86,7 +86,7 @@ private theorem poly_s {z : ℝ} (hz : z ∈ Set.Icc (0 : ℝ) (1 / 16384)) :
   interval (depth := 14) (precision := 128)
 
 /-- `cosh r` and `sinh r` against the polynomials, on `|r| ≤ 1/128`. -/
-private theorem polys {r : ℝ} (hr : |r| ≤ 1 / 128) :
+theorem polys {r : ℝ} (hr : |r| ≤ 1 / 128) :
     |1 + r ^ 2 * (9007199254729341 / 18014398509481984 + 375300732498011 / 9007199254740992 * r ^ 2) -
         Real.cosh r| ≤ 1 / 4 / 2 ^ 52 ∧
       |r + r ^ 3 * (6004799503157333 / 36028797018963968 +
@@ -156,7 +156,7 @@ private theorem polys {r : ℝ} (hr : |r| ≤ 1 / 128) :
 /-! ## The error -/
 
 /-- One rounded linear polynomial `c1·z + c0`, `z` within `e` of `Z`. -/
-private theorem lin_real {z Z c0 c1 y H : ℝ} (hz : |z - Z| ≤ 1 / 2 ^ 52 * (1 / 1000))
+theorem lin_real {z Z c0 c1 y H : ℝ} (hz : |z - Z| ≤ 1 / 2 ^ 52 * (1 / 1000))
     (hZ : |Z| ≤ 1 / 16384) (h0 : |c0| ≤ 1 / 2) (h1 : |c1| ≤ 1 / 20) (hH : H ≤ 1 / 2 ^ 1000)
     (hy : |y - (z * c1 + c0)| ≤ 1 / 2 ^ 52 * |z * c1 + c0| + H) :
     |y - (c0 + c1 * Z)| ≤ 51 / 100 / 2 ^ 52 ∧ |y| ≤ 51 / 100 := by
@@ -280,7 +280,7 @@ private theorem hyp_total {A B As Bs r sr I y ch sh ch' sh' κ : ℝ}
   refine (abs_add_le _ _).trans ?_
   linarith only [ey, hd, hs, hA0, hBr0, hκ]
 
-private theorem consts : (Fin64 (f64w wG0) ∧ val (f64w wG0) = 6004799503157333 / 36028797018963968) ∧
+theorem consts : (Fin64 (f64w wG0) ∧ val (f64w wG0) = 6004799503157333 / 36028797018963968) ∧
     (Fin64 (f64w wG1) ∧ val (f64w wG1) = 4803846583559915 / 576460752303423488) ∧
     (Fin64 (f64w wH0) ∧ val (f64w wH0) = 9007199254729341 / 18014398509481984) ∧
     (Fin64 (f64w wH1) ∧ val (f64w wH1) = 375300732498011 / 9007199254740992) := by
