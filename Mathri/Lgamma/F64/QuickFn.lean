@@ -72,7 +72,7 @@ theorem qLnIR_nofail (nf : Bool) {Γ : List Ty} (a b : Exp Γ .f64) :
   have b' : (qLnB nf).hasFail = false := by
     unfold qLnB
     simp only [Exp.hasFail, tabIR_nofail, pdMAIR_nofail, pdTPIR_nofail, t2sIR_nofail, Bool.or_false]
-  simp [qLnIR, Exp.hasFail, b', Bool.or_assoc]
+  simp [qLnIR, Exp.hasFail, b']
 
 private theorem scale_word' (w : ℕ) (h : w < 2 ^ 64) :
     (0x7fe0000000000000#64 - (BitVec.ofNat 64 w &&& 0x7ff0000000000000#64)).toNat =
@@ -98,7 +98,7 @@ theorem qLnIR_eval (nf : Bool) {Γ : List Ty} (a b : Exp Γ .f64) (pool : Nat �
       fw (fc.getD 32 0), fw (fc.getD 33 0)] := rfl
   unfold qLnB qLn tabIR fcw
   rw [hC]
-  try dsimp only [List.reverseAux]
+  dsimp only [List.reverseAux]
   simp only [ev_var, get0, getS, ev_f64, ev_word, ev_neg, ev_add, ev_sub, ev_mul, ev_bits,
     ev_ofBits, ev_and, ev_iadd, ev_shr, ev_trunc, ev_table, ev_let, ev_un2, ev_tcons,
     ev_tnil, t2sIR_eval, ev_isub, pdMAIR_eval, pdTPIR_eval, pr, tailD, idx_word _ hw, mant_word _ hw,
@@ -133,7 +133,7 @@ theorem lgQShellIR_eval (nf : Bool) (T : List (BitVec 64)) {τ : Ty} (e : Exp Tg
   qShellIR_eval nf _ T _ e slow pool x (lgQK nf T x) ve vs
     (fun ρ h0 h1 h3 h4 => by
       unfold lgQKerIR
-      try dsimp only [List.reverseAux]
+      dsimp only [List.reverseAux]
       simp only [ev_un2, qLnIR_eval, t2sIR_eval, absD_eval, ev_ite, ev_lt, ev_neg, ev_f64, ev_var,
         ev_tcons, ev_tnil, ev_sub, ev_add, get0, getS, h0, h1, h3, h4, decide_eq_true_eq]
       rfl) hs he
