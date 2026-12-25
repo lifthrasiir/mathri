@@ -183,9 +183,10 @@ def lgQCrFn (nf : Bool) (T : List (BitVec 64)) (g : Fn1D) (cold name : String) :
 def lgQInFn (nf : Bool) (T : List (BitVec 64)) (g : Fn1DI) (cold name : String) : Fn1DI :=
   ⟨name, lgQShellIR nf T (lgQInEnd T fun _ y => g.cold cold y) fun _ y => g.cold cold y⟩
 
-/-- `_p0` in front of `g`. -/
-def lgQP0Fn (nf : Bool) (T : List (BitVec 64)) (g : Fn1D) (cold name : String) : Fn1D :=
-  ⟨name, lgQShellIR nf T (lgQP0End T fun _ y => g.cold cold y) fun _ y => g.cold cold y⟩
+/-- `_p0` in front of `f`, the function `wide`, out of the domain of the kernel, and of `g`, the cold
+function `cold`, beside the zeros. -/
+def lgQP0Fn (nf : Bool) (T : List (BitVec 64)) (f g : Fn1D) (wide cold name : String) : Fn1D :=
+  ⟨name, lgQShellIR nf T (lgQP0End T fun _ y => g.cold cold y) fun _ y => wideIR f wide y⟩
 
 /-! ## Their values -/
 
@@ -284,28 +285,37 @@ theorem lgQIn_run (nf : Bool) (T : List (BitVec 64)) (g : Fn1DI) (cold name : St
   · simp only [hd, true_and, ite_true]
   · simp only [hd, false_and, ite_false]
 
-theorem lgQP0_run (nf : Bool) (T : List (BitVec 64)) (g : Fn1D) (cold name : String)
-    (x : Binary64) : (lgQP0Fn nf T g cold name).run x =
-      if tgQDom x ∧ lgQFar nf T x then (lgQK nf T x).1 + (lgQK nf T x).2 else g.run x := by
+theorem lgQP0_run (nf : Bool) (T : List (BitVec 64)) (f g : Fn1D) (wide cold name : String)
+    (x : Binary64) : (lgQP0Fn nf T f g wide cold name).run x =
+      if tgQDom x then if lgQFar nf T x then (lgQK nf T x).1 + (lgQK nf T x).2 else g.run x
+      else f.run x := by
   have h := lgQShellIR_eval nf T (lgQP0End T fun _ y => g.cold cold y)
-    (fun _ y => g.cold cold y) (fun w => ExecFloat.Binary.ofNatBits w) x
-    (if lgQFar nf T x then (lgQK nf T x).1 + (lgQK nf T x).2 else g.run x) (g.run x)
-    (fun Γ y ρ hy => by rw [Fn1D.cold_eval, hy])
+    (fun _ y => wideIR f wide y) (fun w => ExecFloat.Binary.ofNatBits w) x
+    (if lgQFar nf T x then (lgQK nf T x).1 + (lgQK nf T x).2 else g.run x) (f.run x)
+    (fun Γ y ρ hy => by rw [wideIR_eval, hy])
     (fun ρ h0 h1 h4 h13 => by
       unfold lgQP0End
       rw [ev_ite, far_eval nf T x ρ h1 h4, ev_add, ev_var, ev_var, h0, h1, Fn1D.cold_eval, ev_var,
         h13]
       simp only [decide_eq_true_eq])
-  refine (show (lgQP0Fn nf T g cold name).run x = _ from h).trans ?_
-  by_cases hd : tgQDom x
-  · simp only [hd, true_and, ite_true]
-  · simp only [hd, false_and, ite_false]
+  exact h
 
 /-! ## Their promises -/
 
-private theorem ends_of {f g : Binary64 → Binary64} (hg : LgammaEnds64 g)
+theorem val_w1 : val (ExecFloat.Binary.ofNatBits 0x3ff0000000000000 : Binary64) = 1 := by
+  have := (of_decodes (w := 0x3ff0000000000000) (q := 1) (by decide +kernel)).2
+  rw [this]; simp
+
+theorem val_w2 : val (ExecFloat.Binary.ofNatBits 0x4000000000000000 : Binary64) = 2 := by
+  have := (of_decodes (w := 0x4000000000000000) (q := 2) (by decide +kernel)).2
+  rw [this]; simp
+
+theorem lg_ends_congr {f g : Binary64 → Binary64} (hg : LgammaEnds64 g)
     (h : ∀ x, ¬(Fin64 x ∧ Reg (val x)) → f x = g x)
-    (h' : ∀ x, val x = 1 ∨ val x = 2 → f x = g x) : LgammaEnds64 f := by
+    (h₁ : f (ExecFloat.Binary.ofNatBits 0x3ff0000000000000) =
+      g (ExecFloat.Binary.ofNatBits 0x3ff0000000000000))
+    (h₂ : f (ExecFloat.Binary.ofNatBits 0x4000000000000000) =
+      g (ExecFloat.Binary.ofNatBits 0x4000000000000000)) : LgammaEnds64 f := by
   obtain ⟨g1, g2, g3, g4, g5, g6, g7, g8⟩ := hg
   have nf : ∀ x : Binary64, ¬Fin64 x → f x = g x := fun x hx => h x fun c => hx c.1
   have z : ∀ x : Binary64, val x = 0 → f x = g x := fun x hx => h x fun c => c.2 0 (by
@@ -316,12 +326,6 @@ private theorem ends_of {f g : Binary64 → Binary64} (hg : LgammaEnds64 g)
   have v1 : val (ExecFloat.Binary.ofNatBits 0x8000000000000000 : Binary64) = 0 := by
     have := (of_decodes (w := 0x8000000000000000) (q := 0) (by decide +kernel)).2
     rw [this]; simp
-  have w1 : val (ExecFloat.Binary.ofNatBits 0x3ff0000000000000 : Binary64) = 1 := by
-    have := (of_decodes (w := 0x3ff0000000000000) (q := 1) (by decide +kernel)).2
-    rw [this]; simp
-  have w2 : val (ExecFloat.Binary.ofNatBits 0x4000000000000000 : Binary64) = 2 := by
-    have := (of_decodes (w := 0x4000000000000000) (q := 2) (by decide +kernel)).2
-    rw [this]; simp
   refine ⟨fun x hx => ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun x fx n hn hv => ?_⟩
   · rw [nf x (sp64_nan_not_fin hx)]
     exact g1 x hx
@@ -329,8 +333,8 @@ private theorem ends_of {f g : Binary64 → Binary64} (hg : LgammaEnds64 g)
   · rw [z _ v1]; exact g3
   · rw [nf _ (by decide +kernel)]; exact g4
   · rw [nf _ (by decide +kernel)]; exact g5
-  · rw [h' _ (.inl w1)]; exact g6
-  · rw [h' _ (.inr w2)]; exact g7
+  · rw [h₁]; exact g6
+  · rw [h₂]; exact g7
   · rw [h x fun c => c.2 n hv]; exact g8 x fx n hn hv
 
 private theorem e59 : (1 : ℝ) / 2 ^ 59 ≤ 1 / 2 ^ 50 := by norm_num
@@ -429,7 +433,12 @@ private theorem p6 : (50 : ℝ) ≤ 2 ^ 900 :=
 theorem lgQCr_spec (nf : Bool) {T : List (BitVec 64)} (hT : LgQuickOK T) {g : Fn1D}
     (hg : LgammaSpec64CR g.run) (cold name : String) :
     LgammaSpec64CR (lgQCrFn nf T g cold name).run := by
-  refine ⟨fun x fx reg => ?_, ends_of hg.2 (fun x hx => ?_) fun x hx => ?_⟩
+  have zero : ∀ x, val x = 1 ∨ val x = 2 → (lgQCrFn nf T g cold name).run x = g.run x :=
+    fun x hx => by
+      rw [lgQCr_run, ite_eq_right]
+      exact fun c => (zero_fails nf hT hx c.1).1 c.2
+  refine ⟨fun x fx reg => ?_, lg_ends_congr hg.2 (fun x hx => ?_) (zero _ (.inl val_w1))
+    (zero _ (.inr val_w2))⟩
   · rw [lgQCr_run]
     split_ifs with h
     swap
@@ -445,8 +454,6 @@ theorem lgQCr_spec (nf : Bool) {T : List (BitVec 64)} (hT : LgQuickOK T) {g : Fn
     linarith only [hE, ho, μ0, hE59, t0, n]
   · rw [lgQCr_run, ite_eq_right]
     exact fun c => hx ⟨(lgQK_spec nf hT c.1).1, (lgQK_spec nf hT c.1).2.1⟩
-  · rw [lgQCr_run, ite_eq_right]
-    exact fun c => (zero_fails nf hT hx c.1).1 c.2
 
 /-- No `fail` of its own. -/
 theorem lgQCr_nofail (nf : Bool) (T : List (BitVec 64)) {g : Fn1D} (hg : g.body.hasFail = false)
@@ -460,15 +467,26 @@ theorem lgQCr_nofail (nf : Bool) (T : List (BitVec 64)) {g : Fn1D} (hg : g.body.
   exact qCrIR_nofail _ _ _ _ (hc _ _ rfl)
 
 /-- **`_p0`.** -/
-theorem lgQP0_spec (nf : Bool) {T : List (BitVec 64)} (hT : LgQuickOK T) {g : Fn1D}
-    (hg : LgammaSpec64 g.run 0) (cold name : String) :
-    LgammaSpec64 (lgQP0Fn nf T g cold name).run 0 := by
-  refine ⟨fun x fx reg => ?_, ends_of hg.2 (fun x hx => ?_) fun x hx => ?_⟩
+theorem lgQP0_spec (nf : Bool) {T : List (BitVec 64)} (hT : LgQuickOK T) {f g : Fn1D}
+    (hf : LgammaSpec64 f.run 0) (hg : LgammaSpec64 g.run 0) (wide cold name : String) :
+    LgammaSpec64 (lgQP0Fn nf T f g wide cold name).run 0 := by
+  -- at `1` and `2` both programs give `+0`
+  have zero : ∀ x, val x = 1 ∨ val x = 2 → g.run x = f.run x →
+      (lgQP0Fn nf T f g wide cold name).run x = f.run x := fun x hx e => by
+    rw [lgQP0_run]
+    split_ifs with h1 h2
+    · exact absurd h2 (zero_fails nf hT hx h1).2
+    · exact e
+    · rfl
+  obtain ⟨-, -, -, -, -, f1, f2, -⟩ := hf.2
+  obtain ⟨-, -, -, -, -, g1, g2, -⟩ := hg.2
+  refine ⟨fun x fx reg => ?_, lg_ends_congr hf.2 (fun x hx => ?_)
+    (zero _ (.inl val_w1) (g1.trans f1.symm)) (zero _ (.inr val_w2) (g2.trans f2.symm))⟩
   · rw [lgQP0_run]
-    split_ifs with h
-    swap
+    split_ifs with hdom hf
+    rotate_left
     · exact hg.1 x fx reg
-    obtain ⟨hdom, hf⟩ := h
+    · exact hf.1 x fx reg
     obtain ⟨-, -, fq, fo, hq, μ, d, μ0, μ1, ho, hd, fE, hE, hE59, ft, ht, htE⟩ :=
       lgQK_spec nf hT hdom
     have hf' := (lt_iff ft (abs_fin fq)).1 hf
@@ -499,9 +517,7 @@ theorem lgQP0_spec (nf : Bool) {T : List (BitVec 64)} (hT : LgQuickOK T) {g : Fn
     have h6 : t / 4 ≤ |Y| := by linarith only [h1, h3, h5, h2, hf', ht, hE, h4]
     linarith only [h6, h2, hE, h4]
   · rw [lgQP0_run, ite_eq_right]
-    exact fun c => hx ⟨(lgQK_spec nf hT c.1).1, (lgQK_spec nf hT c.1).2.1⟩
-  · rw [lgQP0_run, ite_eq_right]
-    exact fun c => (zero_fails nf hT hx c.1).2 c.2
+    exact fun c => hx ⟨(lgQK_spec nf hT c).1, (lgQK_spec nf hT c).2.1⟩
 
 /-- **The ends of `_in`** where they pass the neighbour test. -/
 private theorem ends_encl (nf : Bool) {T : List (BitVec 64)} (hT : LgQuickOK T) {x : Binary64}
@@ -659,9 +675,9 @@ theorem lgQIn_spec (nf : Bool) {T : List (BitVec 64)} (hT : LgQuickOK T) {g : Fn
     fun x hx => by
       rw [lgQIn_run, ite_eq_right]
       exact fun c => (zero_fails nf hT hx c.1).2 c.2
-  refine ⟨fun x fx reg => ?_, ends_of h2 (fun x hx => by rw [off x hx])
-    (fun x hx => by rw [zero x hx]), ends_of h3 (fun x hx => by rw [off x hx])
-    (fun x hx => by rw [zero x hx])⟩
+  refine ⟨fun x fx reg => ?_, lg_ends_congr h2 (fun x hx => by rw [off x hx])
+    (by rw [zero _ (.inl val_w1)]) (by rw [zero _ (.inr val_w2)]), lg_ends_congr h3 (fun x hx => by rw [off x hx])
+    (by rw [zero _ (.inl val_w1)]) (by rw [zero _ (.inr val_w2)])⟩
   rw [lgQIn_run]
   split_ifs with hd
   · exact nbrSelS_enclX (fun h => ends_encl nf hT hd.1 hd.2 h) (h1 x fx reg)

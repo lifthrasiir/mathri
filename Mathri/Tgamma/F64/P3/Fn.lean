@@ -327,16 +327,16 @@ def tgP3End (nf : Bool) (T : List (BitVec 64)) : Exp TgDCtx .f64 :=
   .div64 (.call (ps := [.f64, .u32]) (nm nf "gam64_tg_pcell") .hot (pCellB nf T)
     (.tcons (v# 5) (.tcons (v# 0) .tnil))) (v# 1)
 
-/-- The program in front of `g`, the cold function `cold`. -/
-def tgP3Fn (nf : Bool) (T : List (BitVec 64)) (g : Fn1D) (cold name : String) : Fn1D :=
-  ⟨name, qDomIR (tgP3End nf T) fun _ y => g.cold cold y⟩
+/-- The program in front of `g`, the function `wide`. -/
+def tgP3Fn (nf : Bool) (T : List (BitVec 64)) (g : Fn1D) (wide name : String) : Fn1D :=
+  ⟨name, qDomIR (tgP3End nf T) fun _ y => wideIR g wide y⟩
 
 theorem tgP3_run (nf : Bool) (T : List (BitVec 64)) (g : Fn1D) (cold name : String)
     (x : Binary64) : (tgP3Fn nf T g cold name).run x =
       if tgQDom x then tgP3K nf T x else g.run x := by
-  refine qDomIR_eval (tgP3End nf T) (fun _ y => g.cold cold y)
+  refine qDomIR_eval (tgP3End nf T) (fun _ y => wideIR g cold y)
     (fun w => ExecFloat.Binary.ofNatBits w) x (tgP3K nf T x) (g.run x)
-    (fun Γ y ρ hy => by rw [Fn1D.cold_eval, hy]) fun ρ h0 h1 _ _ h5 _ => ?_
+    (fun Γ y ρ hy => by rw [wideIR_eval, hy]) fun ρ h0 h1 _ _ h5 _ => ?_
   unfold tgP3End
   rw [ev_div, ev_var, h1, ev_callC, ev_var, ev_var, h0, h5]
   unfold tgP3K

@@ -288,6 +288,14 @@ theorem tgQShellIR_nofail (nf : Bool) (T : List (BitVec 64)) {τ : Ty} (e : Exp 
     (tgQShellIR nf T e slow).hasFail = false :=
   qShellIR_nofail nf _ T _ e slow (by rw [qDivIR_nofail]; rfl) he hs
 
+/-- The program `g` as a function `name` that SPMD code runs on its lanes together. -/
+def wideIR (g : Fn1D) (name : String) {Γ : List Ty} (x : Exp Γ .f64) : Exp Γ .f64 :=
+  .call (ps := [.f64]) name .dontCare g.body (.tcons x .tnil)
+
+theorem wideIR_eval (g : Fn1D) (name : String) {Γ : List Ty} (x : Exp Γ .f64) (ρ : Env Γ) :
+    (wideIR g name x).evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ =
+      g.run (x.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ) := rfl
+
 /-- The ends of a function that is `g` at the poles and off the finite inputs. -/
 theorem tg_ends_of {f g : Binary64 → Binary64} (hg : TgammaEnds64 g)
     (h : ∀ x, ¬(Fin64 x ∧ Reg (val x)) → f x = g x) : TgammaEnds64 f := by

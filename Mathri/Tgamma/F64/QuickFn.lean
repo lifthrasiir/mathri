@@ -47,9 +47,9 @@ def tgQCrFn (nf : Bool) (T : List (BitVec 64)) (g : Fn1D) (cold name : String) :
 def tgQInFn (nf : Bool) (T : List (BitVec 64)) (g : Fn1DI) (cold name : String) : Fn1DI :=
   ⟨name, tgQShellIR nf T (tgQInEnd T fun _ y => g.cold cold y) fun _ y => g.cold cold y⟩
 
-/-- `_p0` in front of `g`. -/
-def tgQP0Fn (nf : Bool) (T : List (BitVec 64)) (g : Fn1D) (cold name : String) : Fn1D :=
-  ⟨name, tgQShellIR nf T (.add64 (v# 1) (v# 0)) fun _ y => g.cold cold y⟩
+/-- `_p0` in front of `g`, the function `wide`. -/
+def tgQP0Fn (nf : Bool) (T : List (BitVec 64)) (g : Fn1D) (wide name : String) : Fn1D :=
+  ⟨name, tgQShellIR nf T (.add64 (v# 1) (v# 0)) fun _ y => wideIR g wide y⟩
 
 /-! ## Their values -/
 
@@ -118,9 +118,9 @@ theorem tgQIn_run (nf : Bool) (T : List (BitVec 64)) (g : Fn1DI) (cold name : St
 theorem tgQP0_run (nf : Bool) (T : List (BitVec 64)) (g : Fn1D) (cold name : String)
     (x : Binary64) : (tgQP0Fn nf T g cold name).run x =
       if tgQDom x then (tgQK nf T x).1 + (tgQK nf T x).2 else g.run x :=
-  tgQShellIR_eval nf T (.add64 (v# 1) (v# 0)) (fun _ y => g.cold cold y)
+  tgQShellIR_eval nf T (.add64 (v# 1) (v# 0)) (fun _ y => wideIR g cold y)
     (fun w => ExecFloat.Binary.ofNatBits w) x _ (g.run x)
-    (fun Γ y ρ hy => by rw [Fn1D.cold_eval, hy])
+    (fun Γ y ρ hy => by rw [wideIR_eval, hy])
     (fun ρ h0 h1 _ _ => by rw [ev_add, ev_var, ev_var, h0, h1])
 
 /-! ## Their promises -/

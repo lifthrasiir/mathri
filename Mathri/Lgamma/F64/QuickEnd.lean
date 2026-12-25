@@ -112,25 +112,31 @@ theorem quick_rn {q o e : Binary64} {Y d : ℝ} (fq : Fin64 q) (fo : Fin64 o) (f
     exact (big _ (by linarith only [h1, h2, hd, hd', hq, ho, he, p9])).trans_lt ovf_big
   exact ⟨fun _ => ⟨g1, le_antisymm r1 r2⟩, fun h => absurd Yb (not_lt.2 h)⟩
 
-/-- **`RN(q + o)` within an ulp of `Y`**, for `q + o` within `2^-54·|Y|` of it. -/
-theorem quick_faithful {q o : Binary64} {Y : ℝ} (fq : Fin64 q) (fo : Fin64 o)
-    (hq : |val q| ≤ 2 ^ 900) (ho : |val o| ≤ 2 ^ 900)
-    (hd : |val q + val o - Y| ≤ 1 / 2 ^ 54 * |Y|) : Close64 (q + o) Y 0 := by
-  have p9 : (0 : ℝ) < 2 ^ 900 := by positivity
-  obtain ⟨f, v, -⟩ := op_add fq fo (by
-    rw [pow900]
-    have h1 := abs_add_le (val q) (val o)
-    have h2 : (2 : ℝ) ^ 900 * 2 ≤ 2 ^ 900 * 2 ^ 100 :=
-      mul_le_mul_of_nonneg_left (by norm_num) p9.le
-    linarith only [h1, h2, hq, ho])
-  refine Or.inl ⟨f, ?_⟩
-  rw [v, zpow_zero, one_mul]
+/-- `q + o`, when it does not overflow, is within an ulp of a `Y` within `2^-54·|Y|` of the sum. -/
+theorem quick_faithful_fin {q o : Binary64} {Y : ℝ} (f : Fin64 (q + o))
+    (hd : |val q + val o - Y| ≤ 1 / 2 ^ 54 * |Y|) : |val (q + o) - Y| ≤ ulp Y := by
+  rw [add_val f]
   refine faithful (hd.trans ?_)
   have h1 := ulp_ge Y
   rw [show (2 : ℝ) ^ (-53 : ℤ) = 1 / 2 ^ 53 by norm_num] at h1
   have h2 := mul_le_mul_of_nonneg_right (show (1 : ℝ) / 2 ^ 54 ≤ 1 / 2 ^ 53 / 2 by norm_num)
     (abs_nonneg Y)
   linarith only [h1, h2]
+
+/-- **`RN(q + o)` within an ulp of `Y`**, for `q + o` within `2^-54·|Y|` of it. -/
+theorem quick_faithful {q o : Binary64} {Y : ℝ} (fq : Fin64 q) (fo : Fin64 o)
+    (hq : |val q| ≤ 2 ^ 900) (ho : |val o| ≤ 2 ^ 900)
+    (hd : |val q + val o - Y| ≤ 1 / 2 ^ 54 * |Y|) : Close64 (q + o) Y 0 := by
+  have p9 : (0 : ℝ) < 2 ^ 900 := by positivity
+  obtain ⟨f, -⟩ := op_add fq fo (by
+    rw [pow900]
+    have h1 := abs_add_le (val q) (val o)
+    have h2 : (2 : ℝ) ^ 900 * 2 ≤ 2 ^ 900 * 2 ^ 100 :=
+      mul_le_mul_of_nonneg_left (by norm_num) p9.le
+    linarith only [h1, h2, hq, ho])
+  refine Or.inl ⟨f, ?_⟩
+  rw [zpow_zero, one_mul]
+  exact quick_faithful_fin f hd
 
 /-! ## In MathriIR -/
 
