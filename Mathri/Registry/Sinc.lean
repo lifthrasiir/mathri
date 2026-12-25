@@ -1,5 +1,5 @@
 /-
-The `sincf` family (`Mathri.Registry.Entries`).
+The `sincf` and `sinc` families (`Mathri.Registry.Entries`).
 -/
 module
 
@@ -7,6 +7,7 @@ public import Mathri.Registry.Base
 public import Mathri.Sinc.Promise
 public import Mathri.Sinc.F32.P0.Gen
 public import Mathri.Sinc.F32.P0.NoFma
+public import Mathri.Sinc.F64.P0.Gen
 
 @[expose] public section
 
@@ -18,7 +19,13 @@ def sincf : Fam where
   ladder := [prog Sinc.ofSincf Sinc.F32.P0.Gen.certified]
   ladderNoFma := [prog Sinc.ofSincf Sinc.F32.P0.NoFma.certified]
 
+/-- `mathri_sinc_*`: one program, with no FMA. -/
+def sinc : Fam where
+  F := Sinc.sinc
+  ladder := [prog Sinc.ofSinc Sinc.F64.P0.Gen.certified]
+  ladderNoFma := [prog Sinc.ofSinc Sinc.F64.P0.Gen.certified]
+
 def sincEntries : Entries where
-  fams := [sincf]
+  fams := [sincf, sinc]
 
 end Mathri.Registry
