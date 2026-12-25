@@ -193,14 +193,24 @@ def acospiArcGIR (pB : Exp [.f64] .f64) (pname : String) : Exp (.f64 :: .f64 :: 
 
 end
 
-/-- `acospi` around the core `K` on `[a, x, |x|'s word, x's word, x]`. -/
-def quickAcospiIR (K : Exp [.f64, .f64, .u64, .u64, .f64] .f64) (rname : String)
-    (rest : Exp [.f64] .f64) : Exp [.f64] .f64 :=
+/-- `acospi` off `[2^-55, 1)`: `1/2` for a tiny `x`, `±1`, NaN, on `[|x|'s word, x's word, x]`. -/
+def acospiOutIR : Exp [.u64, .u64, .f64] .f64 :=
+  .ite (.ult (v# 0) (.word 0x3c80000000000000#64)) (.f64 wHalf64)
+    (.ite (.expect (.ult (v# 0) (.word 0x3ff0000000000001#64)) true)
+      (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.f64 wZero64) (.f64 wOne64))
+      (.flag .invalid (v# 2) (.ofBits64 (.word 0x7ff8000000000000#64))))
+
+/-- `acospi` around the core `K` on `[a, x, |x|'s word, x's word, x]`, on constants in the SPMD lanes
+off its range. -/
+def quickAcospiIR (K : Exp [.f64, .f64, .u64, .u64, .f64] .f64) : Exp [.f64] .f64 :=
   .let_ (.bits64 (v# 0))
   (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.expect (.ult (.isub (v# 0) (.word 0x3c80000000000000#64)) (.word 0x0370000000000000#64)) true)
-    (.let_ (v# 2) (.let_ (.ofBits64 (v# 1)) K))
-    (.call (ps := [.f64]) rname .cold rest (.tcons (v# 2) .tnil))))
+    (.let_ (.ite (.ult (.isub (v# 0) (.word 0x3c80000000000000#64)) (.word 0x0370000000000000#64)) (v# 2)
+      (.f64 0x3c80000000000000))
+    (.let_ (.ofBits64 (.ite (.ult (.isub (v# 1) (.word 0x3c80000000000000#64))
+      (.word 0x0370000000000000#64)) (v# 1) (.word 0x3c80000000000000#64))) K))
+    acospiOutIR))
 
 /-! ## The programs compute the models -/
 
@@ -239,23 +249,60 @@ theorem acospiArcGIR_eval (n : String) (a x : Binary64) (ρ : Env Γ) :
 
 end
 
+/-- `Mathri.Atanpi.acp64F` off `[2^-55, 1)`. -/
+theorem acospiOut_eval (pool : Nat → Binary32) (x : Binary64)
+    (h : ¬ (absW x - 0x3c80000000000000#64).toNat < (0x0370000000000000#64).toNat) :
+    acospiOutIR.evalP pool (.cons (absW x) (.cons (bits64 x) (.cons x .nil))) = acp64F true x := by
+  rw [BitVec.toNat_sub] at h
+  simp only [BitVec.toNat_ofNat] at h
+  have hw : (absW x).toNat < 2 ^ 63 := by rw [sp64_absW]; omega
+  unfold acospiOutIR acp64F wOne64
+  by_cases h1 : (absW x).toNat < 0x3c80000000000000
+  · rw [ite_eq_left (by omega), ite_eq_left h1]
+    exact a64ite_T _ (by exact decide_eq_true h1)
+  · rw [ite_eq_right (by omega)]
+    refine (a64ite_F _ (by exact decide_eq_false h1)).trans ?_
+    by_cases h2 : (absW x).toNat < 0x3ff0000000000001
+    · rw [ite_eq_left (by omega)]
+      refine (a64ite_T _ (by exact decide_eq_true h2)).trans ?_
+      by_cases h3 : (bits64 x).toNat < 2 ^ 63
+      · rw [ite_eq_left h3]; exact a64ite_T _ (by exact decide_eq_true h3)
+      · rw [ite_eq_right h3]; exact a64ite_F _ (by exact decide_eq_false h3)
+    · rw [ite_eq_right (by omega)]
+      exact a64ite_F _ (by exact decide_eq_false h2)
+
+private theorem coreArgs_eval {lo len : BitVec 64} {c : Nat} {K : Exp [.f64, .f64, .u64, .u64, .f64] .f64}
+    {k : Binary64 → Binary64 → Binary64} (pool : Nat → Binary32)
+    (hK : ∀ (a x : Binary64) (ρ : Env [.u64, .u64, .f64]), K.evalP pool (.cons a (.cons x ρ)) = k a x)
+    (w u : BitVec 64) (x : Binary64) (h : (w - lo).toNat < len.toNat) :
+    (Exp.let_ (.ite (.ult (.isub (v# 0) (.word lo)) (.word len)) (v# 2) (.f64 c))
+      (.let_ (.ofBits64 (.ite (.ult (.isub (v# 1) (.word lo)) (.word len)) (v# 1) (.word lo))) K)).evalP
+      pool (.cons w (.cons u (.cons x .nil))) = k (d64 w.toNat) x := by
+  rw [a64let_eval, a64let_eval, hK]
+  refine congrArg₂ (fun (v : BitVec 64) y => k (d64 v.toNat) y) ?_ ?_
+  · refine (a64ite_T _ ?_).trans ?_
+    · exact decide_eq_true h
+    · rfl
+  · refine (a64ite_T _ ?_).trans ?_
+    · exact decide_eq_true h
+    · rfl
+
 theorem quickAcospiIR_eval {K : Exp [.f64, .f64, .u64, .u64, .f64] .f64}
     {k : Binary64 → Binary64 → Binary64}
     (hK : ∀ (pool : Nat → Binary32) (a x : Binary64) (ρ : Env [.u64, .u64, .f64]),
-      K.evalP pool (.cons a (.cons x ρ)) = k a x) (rname : String) (rest : Fn1D) (name : String) :
-    (⟨name, quickAcospiIR K rname rest.body⟩ : Fn1D).run = quickAcospiF k rest.run := by
+      K.evalP pool (.cons a (.cons x ρ)) = k a x) (name : String) :
+    (⟨name, quickAcospiIR K⟩ : Fn1D).run = quickAcospiF k (acp64F true) := by
   funext x
-  show (quickAcospiIR K rname rest.body).evalP _ (.cons x .nil) = _
+  show (quickAcospiIR K).evalP _ (.cons x .nil) = _
   unfold quickAcospiIR quickAcospiF
   rw [a64let_eval, a64let_eval]
   by_cases h : (absW x - 0x3c80000000000000#64).toNat < (0x0370000000000000#64).toNat
   · rw [ite_eq_left h]
     refine (a64ite_T _ ?_).trans ?_
     · exact decide_eq_true h
-    · rw [a64let_eval, a64let_eval]; exact hK _ _ _ _
+    · exact coreArgs_eval _ (hK _) (absW x) (bits64 x) x h
   · rw [ite_eq_right h]
-    refine (a64ite_F _ ?_).trans ?_
-    · exact decide_eq_false h
-    · rfl
+    refine (a64ite_F _ ?_).trans (acospiOut_eval _ x h)
+    exact decide_eq_false h
 
 end Mathri.Atanpi

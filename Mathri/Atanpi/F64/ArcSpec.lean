@@ -19,6 +19,7 @@ import Mathri.Atan.F64.P0.SqRed
 import Mathri.Atan.F64.PnShell
 import Mathri.Atan.F64.SpecWord
 import Mathri.Atanpi.F64.MulReal
+import Mathri.Atanpi.F64.P0.AcosSpec
 import Mathri.F64.Err
 import Mathri.F64.Exact
 import Mathri.F64.EFT
@@ -37,7 +38,7 @@ set_option exponentiation.threshold 2000
 
 /-- What the last rounding needs of the bounds. -/
 def ArcFin (δ0 δ1 ρ : ℝ) (p : ℤ) : Prop :=
-  ∀ v f : ℝ, 1 / 2 ^ 60 ≤ f → f ≤ 1 →
+  ∀ v f : ℝ, 1 / 2 ^ 84 ≤ f → f ≤ 1 →
     ((1 / 6 ≤ f ∧ |v - f| ≤ δ0 + 1 / 2 ^ 95 + ρ * f) ∨
       |v - f| ≤ (3142 / 1000 * (δ0 + δ1) + ρ + 1 / 2 ^ 95) * f) →
     |Model.roundAt fmt v - f| ≤ 2 ^ p * ulp f
@@ -167,7 +168,7 @@ private theorem arm_rel {w m ml C : Binary64} {z ω M f : ℝ} (hδ0 : 0 ≤ δ0
     (hw : ArcNear w z ω) (fm : Fin64 m) (fml : Fin64 ml) (fC : Fin64 C) (hM1 : |M| ≤ 1)
     (hm : |val m + val ml - M| ≤ |M| / 2 ^ 100 + 1 / 2 ^ 190)
     (hml : |val ml| ≤ |M| * (1001 / 1000 / 2 ^ 53) + 1 / 2 ^ 190) (vC : val C = 0)
-    (hfe : M * arcS z = f) (h0 : 1 / 2 ^ 60 ≤ f) (h1 : f ≤ 1) (hMf : |M| ≤ 3142 / 1000 * f) :
+    (hfe : M * arcS z = f) (h0 : 1 / 2 ^ 84 ≤ f) (h1 : f ≤ 1) (hMf : |M| ≤ 3142 / 1000 * f) :
     Fin64 (ker w m ml C) ∧ |val (ker w m ml C) - f| ≤ 2 ^ p * ulp f := by
   obtain ⟨fy, v, vy, hv⟩ := hk w m ml C z ω M hw fm fml fC hM1 hm hml (Or.inl vC)
   refine ⟨fy, ?_⟩
@@ -238,7 +239,8 @@ theorem asinpiArc_ok {ker : ArcKer} {δ0 δ1 ρ : ℝ} (hk : ArcKerOK ker δ0 δ
   intro a w fa ta h0 h1 va
   have h0' : 0x3e50000000000000 ≤ w := h0
   have h1' : w < 0x3ff0000000000000 := h1
-  have ha0 : 1 / 2 ^ 26 ≤ val a := by rw [va, ← sp64_wa_as]; exact sp64_le (by norm_num) h0'
+  have ha0 : 1 / 2 ^ 26 ≤ val a := by
+    rw [va, ← sp64_wa_as]; exact sp64_le (by norm_num) h0'
   have ha1 : val a < 1 := by rw [va, ← sp64_wa_one]; exact sp64_lt (by omega) h1'
   have hap : 0 < val a := lt_of_lt_of_le (by positivity) ha0
   obtain ⟨fz, vz⟩ := sp64_zero64
@@ -280,11 +282,11 @@ theorem asinpiArc_ok {ker : ArcKer} {δ0 δ1 ρ : ℝ} (hk : ArcKerOK ker δ0 δ
     rw [zero_mul, add_zero]
     exact mul_le_of_le_one_left hδ0 M1
 
-/-- **`acospi`** around a kernel on `2^-55 ≤ |x| < 1` and a program `rest` within `2^p` ulp. -/
+/-- **`acospi`** around a kernel on `2^-55 ≤ |x| < 1`. -/
 theorem quickAcospi_spec {ker : ArcKer} {δ0 δ1 ρ : ℝ} (hk : ArcKerOK ker δ0 δ1 ρ) {p : ℤ}
-    (hf : ArcFin δ0 δ1 ρ p) (hδ0 : 0 ≤ δ0) (hδ1 : 0 ≤ δ1) (h10 : δ1 ≤ δ0)
-    {rest : Binary64 → Binary64} (hr : AcospiSpec64 rest p) :
-    AcospiSpec64 (quickAcospiF (acospiArc ker) rest) p := by
+    (hf : ArcFin δ0 δ1 ρ p) (hδ0 : 0 ≤ δ0) (hδ1 : 0 ≤ δ1) (h10 : δ1 ≤ δ0) (hp0 : 0 ≤ p) :
+    AcospiSpec64 (quickAcospiF (acospiArc ker) (acp64F true)) p := by
+  have hr : AcospiSpec64 (acp64F true) p := acospiSpec64_mono hp0 acp64F_faithful
   have hin : ∀ x : Binary64, (absW x - 0x3c80000000000000#64).toNat < (0x0370000000000000#64).toNat ↔
       0x3c80000000000000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 ∧
         ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3ff0000000000000 := fun x => by

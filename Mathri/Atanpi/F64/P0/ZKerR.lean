@@ -5,6 +5,7 @@ The core of the binary64 `atanpi_p0` (`Mathri.Atanpi.ap64Q`) on real numbers, `�
   `|h| ≤ 1/250`;
 * `zq_real`: `Th + RN(zh·Q + Tl)` is within `2^-55` of `κ·arctan Q'`, relative, for the table point
   `t` next to `Q'`;
+* `zq_big`: beyond the table, `1/2 + RN(X)`, `X ≈ κ·arctan(RN(-1/Q'))`;
 * `zq_real0`: below the table, `Q'·K + RN(T·P + RN(Q'·Kl))` likewise.
 -/
 module
@@ -105,13 +106,14 @@ theorem zq_poly {κ h S C3 C5 K a5 Q : ℝ} (hκ0 : 318 / 1000 ≤ κ) (hκ1 : �
   refine (abs_sub _ _).trans ?_
   linarith only [m1, m2, abs_nonneg h]
 
-/-- **The table branch** before its last rounding. -/
-theorem zq_real {κ Q t Th Tl zh q r : ℝ} (hκ0 : 318 / 1000 ≤ κ) (hκ1 : κ ≤ 319 / 1000)
+/-- **The table branch** before its last rounding, on a sum `X ≈ κ·arctan zh + Tl`. -/
+theorem zq_realX {κ Q t Th Tl zh X r : ℝ} (hκ0 : 318 / 1000 ≤ κ) (hκ1 : κ ≤ 319 / 1000)
     (hQ0 : 129 / 32768 ≤ Q) (hQt : |Q - t| ≤ Q / 2 ^ 7)
     (hTab : |Th + Tl - Real.arctan t * κ| ≤ Real.arctan t / 2 ^ 100) (hTl : |Tl| ≤ 1 / 2 ^ 52)
     (hz : |zh - (Q - t) / (1 + Q * t)| ≤ |(Q - t) / (1 + Q * t)| / 2 ^ 50 + 1 / 2 ^ 200)
-    (hq : |zh * q - κ * Real.arctan zh| ≤ |zh| / 2 ^ 51) (hqb : |q| ≤ 1 / 3)
-    (er : |r - (zh * q + Tl)| ≤ u * |zh * q + Tl| + η) (hz1 : |zh| ≤ 1 / 127) :
+    (hX0 : |X - (κ * Real.arctan zh + Tl)| ≤ |zh| / 2 ^ 51 + 1 / 2 ^ 100)
+    (hXb : |X| ≤ |zh| / 2 + 2 * |Tl| + 1 / 2 ^ 100)
+    (er : |r - X| ≤ u * |X| + η) (hz1 : |zh| ≤ 1 / 127) :
     |Th + r - Real.arctan Q * κ| ≤ Real.arctan Q * κ / 2 ^ 55 := by
   have hq0 : 0 < Q := by linarith only [hQ0]
   obtain ⟨hHA, hH1⟩ := kx_Hb hq0 hQt
@@ -128,8 +130,6 @@ theorem zq_real {κ Q t Th Tl zh q r : ℝ} (hκ0 : 318 / 1000 ≤ κ) (hκ1 : �
   have hHA' : |H| ≤ A * (33 / 4096) := by linarith only [hHA]
   have hzh : |zh| ≤ A * (34 / 4096) := by
     have := abs_le_of_sub hz; linarith only [this, hHA', hA0]
-  have bzq : |zh * q| ≤ A * (34 / 4096) * (1 / 3) := pm hzh hqb
-  have k0 := abs_add_le (zh * q) Tl
   have hX := kx_atan_pert hz1 (show |H| ≤ 1 / 250 by linarith only [hH1])
     (show |zh - H| ≤ 1 / 2 ^ 40 by linarith only [hz, hH1])
   have hX' : |Real.arctan zh - Real.arctan H| ≤ |zh - H| * (1 + 1 / 2 ^ 14) := by
@@ -141,16 +141,66 @@ theorem zq_real {κ Q t Th Tl zh q r : ℝ} (hκ0 : 318 / 1000 ≤ κ) (hκ1 : �
     have k := abs_le.1 (Mathri.Real.abs_arctan_le H)
     linarith only [hsub, k.1, hHA', hA0]
   have hAκ : A * (318 / 1000) ≤ A * κ := mul_le_mul_of_nonneg_left hκ0 (by linarith only [hA0])
-  rw [show Th + r - A * κ = (r - (zh * q + Tl)) + (zh * q - κ * Real.arctan zh) +
+  rw [show Th + r - A * κ = (r - X) + (X - (κ * Real.arctan zh + Tl)) +
     (Th + Tl - θ * κ) + κ * (Real.arctan zh - Real.arctan H) by
       rw [hAd, show Real.arctan Q = θ + Real.arctan H by rw [← hsub]; ring]; ring]
-  have := abs_add4 (r - (zh * q + Tl)) (zh * q - κ * Real.arctan zh) (Th + Tl - θ * κ)
+  have := abs_add4 (r - X) (X - (κ * Real.arctan zh + Tl)) (Th + Tl - θ * κ)
     (κ * (Real.arctan zh - Real.arctan H))
-  linarith only [this, er, hq, hTab, x1, k0, bzq, hTl, hzh, hz, hHA', hθA', hAκ, hA0]
+  linarith only [this, er, hX0, hXb, hTab, x1, hTl, hzh, hz, hHA', hθA', hAκ, hA0]
+
+/-- **The table branch** before its last rounding. -/
+theorem zq_real {κ Q t Th Tl zh q r : ℝ} (hκ0 : 318 / 1000 ≤ κ) (hκ1 : κ ≤ 319 / 1000)
+    (hQ0 : 129 / 32768 ≤ Q) (hQt : |Q - t| ≤ Q / 2 ^ 7)
+    (hTab : |Th + Tl - Real.arctan t * κ| ≤ Real.arctan t / 2 ^ 100) (hTl : |Tl| ≤ 1 / 2 ^ 52)
+    (hz : |zh - (Q - t) / (1 + Q * t)| ≤ |(Q - t) / (1 + Q * t)| / 2 ^ 50 + 1 / 2 ^ 200)
+    (hq : |zh * q - κ * Real.arctan zh| ≤ |zh| / 2 ^ 51) (hqb : |q| ≤ 1 / 3)
+    (er : |r - (zh * q + Tl)| ≤ u * |zh * q + Tl| + η) (hz1 : |zh| ≤ 1 / 127) :
+    |Th + r - Real.arctan Q * κ| ≤ Real.arctan Q * κ / 2 ^ 55 := by
+  refine zq_realX hκ0 hκ1 hQ0 hQt hTab hTl hz ?_ ?_ er hz1
+  · rw [show zh * q + Tl - (κ * Real.arctan zh + Tl) = zh * q - κ * Real.arctan zh by ring]
+    linarith only [hq]
+  · have := pm (le_refl |zh|) hqb
+    linarith only [abs_add_le (zh * q) Tl, this, abs_nonneg zh, abs_nonneg Tl]
+
+/-- **Beyond the table**, `255 ≤ Q`, on `X ≈ κ·arctan zh`, `zh ≈ -1/Q`. -/
+theorem zq_big {κ Q zh X r : ℝ} (hκ0 : 318 / 1000 ≤ κ) (hκ1 : κ ≤ 319 / 1000)
+    (hκ : κ * (Real.pi / 2) = 1 / 2) (hQ : 255 ≤ Q) (hz : |zh - -1 / Q| ≤ u * |-1 / Q| + η)
+    (hX0 : |X - κ * Real.arctan zh| ≤ |zh| / 2 ^ 51 + 1 / 2 ^ 100)
+    (hXb : |X| ≤ |zh| / 2 + 1 / 2 ^ 100) (er : |r - X| ≤ u * |X| + η) :
+    |1 / 2 + r - Real.arctan Q * κ| ≤ Real.arctan Q * κ / 2 ^ 55 := by
+  have hq0 : 0 < Q := by linarith only [hQ]
+  replace hz := weaken_η hz; replace er := weaken_η er
+  have hH : |-1 / Q| ≤ 1 / 255 := by
+    rw [abs_div, abs_neg, abs_one, abs_of_pos hq0]
+    exact one_div_le_one_div_of_le (by norm_num) hQ
+  have hzh : |zh| ≤ 1 / 254 := by have := abs_le_of_sub hz; linarith only [this, hH]
+  have e : Real.arctan (-1 / Q) = -(Real.pi / 2 - Real.arctan Q) := by
+    rw [show -1 / Q = -Q⁻¹ by rw [neg_div, one_div], Real.arctan_neg, Real.arctan_inv_of_pos hq0]
+  have hX := kx_atan_pert (show |zh| ≤ 1 / 127 by linarith only [hzh])
+    (show |-1 / Q| ≤ 1 / 250 by linarith only [hH])
+    (show |zh - -1 / Q| ≤ 1 / 2 ^ 40 by linarith only [hz, hH])
+  have hX' : |Real.arctan zh - Real.arctan (-1 / Q)| ≤ |zh - -1 / Q| * (1 + 1 / 2 ^ 14) := by
+    have := abs_add_le (Real.arctan zh - Real.arctan (-1 / Q) - (zh - -1 / Q)) (zh - -1 / Q)
+    rw [sub_add_cancel] at this; linarith only [this, hX]
+  have x1 : |κ * (Real.arctan zh - Real.arctan (-1 / Q))| ≤
+      319 / 1000 * (|zh - -1 / Q| * (1 + 1 / 2 ^ 14)) :=
+    pm (by rw [abs_of_pos (by linarith only [hκ0])]; exact hκ1) hX'
+  have eA : 1 / 2 + r - Real.arctan Q * κ = (r - X) + (X - κ * Real.arctan zh) +
+      κ * (Real.arctan zh - Real.arctan (-1 / Q)) := by
+    rw [e, ← hκ]; ring
+  have hA : 1 / 4 ≤ Real.arctan Q * κ := by
+    have h1 : Real.pi / 4 ≤ Real.arctan Q := by
+      rw [← Real.arctan_one]; exact Real.arctan_strictMono.monotone (by linarith only [hQ])
+    have := mul_le_mul_of_nonneg_right h1 (by linarith only [hκ0] : 0 ≤ κ)
+    linarith only [this, hκ]
+  rw [eA]
+  have := abs_add_three (r - X) (X - κ * Real.arctan zh)
+    (κ * (Real.arctan zh - Real.arctan (-1 / Q)))
+  linarith only [this, er, hX0, hXb, hzh, x1, hz, hH, hA]
 
 /-- **Below the table** before the last rounding, `Q ≤ 1/252`. -/
 theorem zq_real0 {κ K Kl Q c m L : ℝ} (hκ0 : 318 / 1000 ≤ κ)
-    (hK : |K + Kl - κ| ≤ 1 / 2 ^ 100) (hKl : |Kl| ≤ 1 / 2 ^ 54) (hQ0 : 1 / 2 ^ 28 ≤ Q)
+    (hK : |K + Kl - κ| ≤ 1 / 2 ^ 100) (hKl : |Kl| ≤ 1 / 2 ^ 54) (hQ0 : 1 / 2 ^ 80 ≤ Q)
     (hQ1 : Q ≤ 1 / 252)
     (hc : |c - κ * (Real.arctan Q - Q)| ≤ |Q| * (Q * Q) / 2 ^ 51 + 1 / 2 ^ 190)
     (hcb : |c| ≤ |Q| * (Q * Q) * (3335 / 10000) + 1 / 2 ^ 190)

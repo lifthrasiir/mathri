@@ -5,13 +5,17 @@ The shell of the binary64 `atanpi` and `asinpi` programs with one test on the wa
     if lo ≤ word(a) < lo + len:  ±K(a)
     else rest(x)
 
-`rest` is a whole program with the promise, called cold: the special inputs, the tiny and the huge
-ones. `quickAtanpi_spec`, `quickAsinpi_spec`: with a core `K` within `2^p` ulp on the range, the
-whole is within `2^p` ulp.
+`rest` is the model of a whole program with the promise; the program holds its few operations off the
+range of the core (`atanpiOutIR`: `x/RN(π)` for a tiny `x`, `±1/2` for a huge one, NaN;
+`asinpiOutIR`), so that no input needs a call and SPMD code computes every arm in the vector.
+There the core's argument is a constant in the lanes off the range: a subnormal square costs x86
+a hundred cycles. `quickAtanpi_spec`, `quickAsinpi_spec`: with a core `K` within `2^p` ulp on the
+range, the whole is within `2^p` ulp.
 -/
 module
 
 public import Mathri.Atanpi.F64.Fn
+public import Mathri.Atanpi.F64.AsinFn
 public import Mathri.Atanpi.Spec64
 public import Mathri.Atan.F64.FnEval
 import Mathri.Atan.F64.PnShell
@@ -32,34 +36,100 @@ set_option exponentiation.threshold 2000
 def quickOddF (lo len : BitVec 64) (K rest : Binary64 → Binary64) (x : Binary64) : Binary64 :=
   if (absW x - lo).toNat < len.toNat then a64Sgn (K (d64 (absW x).toNat)) x else rest x
 
-/-- The program: the core on `[a, |x|'s word, x's word, x]`. -/
-def quickOddIR (lo len : BitVec 64) (K : Exp [.f64, .u64, .u64, .f64] .f64) (rname : String)
-    (rest : Exp [.f64] .f64) : Exp [.f64] .f64 :=
+/-- The program: the core on `[a, |x|'s word, x's word, x]`, `out` on `[|x|'s word, x's word, x]`. -/
+def quickOddIR (lo len : BitVec 64) (K : Exp [.f64, .u64, .u64, .f64] .f64)
+    (out : Exp [.u64, .u64, .f64] .f64) : Exp [.f64] .f64 :=
   .let_ (.bits64 (v# 0))
   (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.expect (.ult (.isub (v# 0) (.word lo)) (.word len)) true)
-    (a64SgnIR (.let_ (.ofBits64 (v# 0)) K) (v# 1))
-    (.call (ps := [.f64]) rname .cold rest (.tcons (v# 2) .tnil))))
+    (a64SgnIR (.let_ (.ofBits64 (.ite (.ult (.isub (v# 0) (.word lo)) (.word len)) (v# 0) (.word lo))) K)
+      (v# 1))
+    out))
+
+private theorem coreArg_eval {lo len : BitVec 64} {K : Exp [.f64, .u64, .u64, .f64] .f64}
+    {k : Binary64 → Binary64} (pool : Nat → Binary32)
+    (hK : ∀ (a : Binary64) (ρ : Env [.u64, .u64, .f64]), K.evalP pool (.cons a ρ) = k a)
+    (w : BitVec 64) (ρ : Env [.u64, .f64]) (h : (w - lo).toNat < len.toNat) :
+    (Exp.let_ (.ofBits64 (.ite (.ult (.isub (v# 0) (.word lo)) (.word len)) (v# 0) (.word lo))) K).evalP
+      pool (.cons w ρ) = k (d64 w.toNat) := by
+  rw [a64let_eval, hK]
+  refine congrArg (fun v : BitVec 64 => k (d64 v.toNat)) ?_
+  refine (a64ite_T _ ?_).trans ?_
+  · exact decide_eq_true h
+  · rfl
 
 theorem quickOddIR_eval {lo len : BitVec 64} {K : Exp [.f64, .u64, .u64, .f64] .f64}
-    {k : Binary64 → Binary64}
+    {out : Exp [.u64, .u64, .f64] .f64} {k rest : Binary64 → Binary64}
     (hK : ∀ (pool : Nat → Binary32) (a : Binary64) (ρ : Env [.u64, .u64, .f64]),
-      K.evalP pool (.cons a ρ) = k a) (rname : String) (rest : Fn1D) (name : String) :
-    (⟨name, quickOddIR lo len K rname rest.body⟩ : Fn1D).run = quickOddF lo len k rest.run := by
+      K.evalP pool (.cons a ρ) = k a)
+    (ho : ∀ (pool : Nat → Binary32) (x : Binary64), ¬ (absW x - lo).toNat < len.toNat →
+      out.evalP pool (.cons (absW x) (.cons (bits64 x) (.cons x .nil))) = rest x) (name : String) :
+    (⟨name, quickOddIR lo len K out⟩ : Fn1D).run = quickOddF lo len k rest := by
   funext x
-  show (quickOddIR lo len K rname rest.body).evalP _ (.cons x .nil) = _
+  show (quickOddIR lo len K out).evalP _ (.cons x .nil) = _
   unfold quickOddIR quickOddF
   rw [a64let_eval, a64let_eval]
   by_cases h : (absW x - lo).toNat < len.toNat
   · rw [ite_eq_left h]
     refine (a64ite_T _ ?_).trans ?_
     · exact decide_eq_true h
-    change ExecFloat.Binary.ofNatBits (bits64 (K.evalP _ (.cons _ _)) ^^^ _).toNat = _
-    rw [hK]; rfl
+    exact congrArg (fun r : Binary64 => ExecFloat.Binary.ofNatBits (bits64 r ^^^ (bits64 x &&& wSgn64)).toNat)
+      (coreArg_eval _ (hK _) (absW x) _ h)
   · rw [ite_eq_right h]
-    refine (a64ite_F _ ?_).trans ?_
-    · exact decide_eq_false h
-    · rfl
+    refine (a64ite_F _ ?_).trans (ho _ _ h)
+    exact decide_eq_false h
+
+/-! ## Off the range -/
+
+/-- `atanpi` off `[2^-80, 2^54)`, on `[|x|'s word, x's word, x]`. -/
+def atanpiOutIR : Exp [.u64, .u64, .f64] .f64 :=
+  .ite (.ult (v# 0) (.word 0x3af0000000000000#64)) (.div64 (v# 2) (.f64 wPIh))
+    (.ite (.expect (.ult (v# 0) (.word 0x7ff0000000000001#64)) true) (a64SgnIR (.f64 wHalf64) (v# 1))
+      (.ofBits64 (.word 0x7ff8000000000000#64)))
+
+/-- `asinpi` off `[2^-26, 1)`, on `[|x|'s word, x's word, x]`. -/
+def asinpiOutIR : Exp [.u64, .u64, .f64] .f64 :=
+  .ite (.ult (v# 0) (.word 0x3e50000000000000#64)) (.div64 (v# 2) (.f64 wPIh))
+    (.ite (.expect (.ult (v# 0) (.word 0x3ff0000000000001#64)) true) (a64SgnIR (.f64 wHalf64) (v# 1))
+      (.flag .invalid (v# 2) (.ofBits64 (.word 0x7ff8000000000000#64))))
+
+/-- Off its core's range `Mathri.Atanpi.atp64F` is the arms of `atanpiOutIR`. -/
+theorem atanpiOut_eval (W : A64Words) (pool : Nat → Binary32) (x : Binary64)
+    (h : ¬ (absW x - 0x3af0000000000000#64).toNat < (0x0860000000000000#64).toNat) :
+    atanpiOutIR.evalP pool (.cons (absW x) (.cons (bits64 x) (.cons x .nil))) = atp64F true W x := by
+  rw [BitVec.toNat_sub] at h
+  simp only [BitVec.toNat_ofNat] at h
+  have hw : (absW x).toNat < 2 ^ 63 := by rw [sp64_absW]; omega
+  unfold atanpiOutIR atp64F
+  by_cases h1 : (absW x).toNat < 0x3af0000000000000
+  · rw [ite_eq_left (by omega), ite_eq_left (by omega),
+      ite_eq_left (show (absW x).toNat < 0x3e30000000000000 by omega)]
+    exact a64ite_T _ (by exact decide_eq_true h1)
+  · refine (a64ite_F _ (by exact decide_eq_false h1)).trans ?_
+    by_cases h2 : (absW x).toNat < 0x7ff0000000000001
+    · rw [ite_eq_left h2, ite_eq_right (by omega)]
+      exact a64ite_T _ (by exact decide_eq_true h2)
+    · rw [ite_eq_right h2]
+      exact a64ite_F _ (by exact decide_eq_false h2)
+
+/-- `Mathri.Atanpi.asp64F` off `[2^-26, 1)`. -/
+theorem asinpiOut_eval (pool : Nat → Binary32) (x : Binary64)
+    (h : ¬ (absW x - 0x3e50000000000000#64).toNat < (0x01a0000000000000#64).toNat) :
+    asinpiOutIR.evalP pool (.cons (absW x) (.cons (bits64 x) (.cons x .nil))) = asp64F true x := by
+  rw [BitVec.toNat_sub] at h
+  simp only [BitVec.toNat_ofNat] at h
+  have hw : (absW x).toNat < 2 ^ 63 := by rw [sp64_absW]; omega
+  unfold asinpiOutIR asp64F wOne64
+  by_cases h1 : (absW x).toNat < 0x3e50000000000000
+  · rw [ite_eq_left (by omega), ite_eq_left (show (absW x).toNat < 0x3e50000000000000 by omega)]
+    exact a64ite_T _ (by exact decide_eq_true h1)
+  · rw [ite_eq_right (by omega)]
+    refine (a64ite_F _ (by exact decide_eq_false h1)).trans ?_
+    by_cases h2 : (absW x).toNat < 0x3ff0000000000001
+    · rw [ite_eq_left (by omega)]
+      exact a64ite_T _ (by exact decide_eq_true h2)
+    · rw [ite_eq_right (by omega)]
+      exact a64ite_F _ (by exact decide_eq_false h2)
 
 /-- Outside the range the program is `rest`. -/
 private theorem quickOddF_out {lo len : BitVec 64} (K rest : Binary64 → Binary64) {x : Binary64}
