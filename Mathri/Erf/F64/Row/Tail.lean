@@ -41,8 +41,8 @@ def erfTail (x : Binary64) : Binary64 :=
 /-- The program, on `[ax, ux, x]`. -/
 def erfTailIR : Exp [.u64, .u64, .f64] .f64 :=
   .note (.rem
-      "|x| >= 95.5/16: +-1. |x| < 2^-30 and NaN: x*(2/sqrt(pi)); x is 0 in the product where \
-          that is not\nthe result, so that it cannot overflow.") <|
+      "|x| >= 95.5/16: +-1. |x| < 2^-30 and NaN: x*(2/sqrt(pi)); x is 0 in the product \
+          where that is not the result, so that it cannot overflow.") <|
   .let_ "large" (.ult (.isub (v# 0) (.word (BitVec.ofNat 64 erLo))) (.word (BitVec.ofNat 64 (0x7ff0000000000001 - erLo)))) <|
   .let_ "y" (.mul64 (.ite (v# 0) (.f64 0) (v# 3)) (.f64 erC)) <|
   -- [y, large, ax, ux, x]

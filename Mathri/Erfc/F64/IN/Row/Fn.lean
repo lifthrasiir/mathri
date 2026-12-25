@@ -163,7 +163,9 @@ def erfcRowInF (f : Bool) (T : List (BitVec 64)) (g : Binary64 → Binary64 × B
 
 /-- The remark on the neighbour test. -/
 def erfcNbrRem : String :=
-  "\nw is a little less than half a unit of s. erfc(x) lies between the roundings of\ns + (l - w) and s + (l + w): the ends if they are neighbours in one binade, else the slow program."
+  "\nw is a little less than half a unit of s. erfc(x) lies between the roundings of s \
+          + (l - w) and s + (l + w): the ends if they are neighbours in one binade, else the \
+          slow program."
 
 /-- The program. -/
 def erfcRowInFn (f : Bool) (T : List (BitVec 64)) (slow : Fn1DI) (slowName name : String) : Fn1DI :=

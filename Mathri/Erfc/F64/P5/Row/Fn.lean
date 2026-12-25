@@ -47,7 +47,8 @@ noncomputable def erfcP5F (f : Bool) (T : List (BitVec 64)) (x : Binary64) : Bin
 /-- The program. -/
 def erfcP5Fn (f : Bool) (T : List (BitVec 64)) (name : String) : Fn1D :=
   ⟨name,
-    .note (.rem "ux = bits of x, ax = bits of |x|, m = all ones for x < 0. The cells hold 2^-30 <= |x|,\n-125/32 < x < 191/64.") <|
+    .note (.rem "ux = bits of x, ax = bits of |x|, m = all ones for x < 0. The cells hold 2^-30 <= \
+          |x|, -125/32 < x < 191/64.") <|
     .let_ "ux" (.bits64 (v# 0)) <|
     .let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
     .let_ "m" (.isub (.word 0#64) (.shr (v# 1) 63)) <|

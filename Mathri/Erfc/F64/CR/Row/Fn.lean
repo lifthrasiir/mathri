@@ -33,7 +33,7 @@ def erfcRowIR (f : Bool) (T : List (BitVec 64)) (g : Fn1D) (cold dir : String) :
     -- [l, s, …], then [c, y, l, s, zs, z, r', r, S, a, m, ax, ux, x]
     (.note (.rem
         "\nRounding test: y = s + l is right if y plus the rest times the row's constant c is \
-            still y\n(all but about 1%). Else the program of every rounding mode.") <|
+          still y (all but about 1%). Else the program of every rounding mode.") <|
      .let_ "y" (.add64 (v# 1) (v# 0)) <|
      .let_ "c" (rwIR T (v# 5) 12) <|
      .ite (rowAccIR f) (v# 1) (g.cold cold (v# 13)))

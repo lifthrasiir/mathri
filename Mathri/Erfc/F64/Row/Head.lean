@@ -19,7 +19,8 @@ open Mathri.IR Mathri.F64 Mathri.Atan Mathri.Erf FloatLib.Floats
 def erfcHeadIR {t : Ty} (f : Bool) (lo P : ℕ) (T : List (BitVec 64))
     (body : Exp [.f64, .f64, .f64, .f64, .u32, .u32, .f64, .f64, .u64, .u64, .u64, .f64] t)
     (out : Exp [.u64, .u64, .u64, .f64] t) : Exp [.f64] t :=
-  .note (.rem "ux = bits of x, ax = bits of |x|, m = all ones for x < 0. The rows of the table hold up to\n32.5/16 for x > 0 and to 95.5/16 for x < 0.") <|
+  .note (.rem "ux = bits of x, ax = bits of |x|, m = all ones for x < 0. The rows of the table hold \
+          up to 32.5/16 for x > 0 and to 95.5/16 for x < 0.") <|
   .let_ "ux" (.bits64 (v# 0)) <|
   .let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
   .let_ "m" (.isub (.word 0#64) (.shr (v# 1) 63)) <|
@@ -28,8 +29,9 @@ def erfcHeadIR {t : Ty} (f : Bool) (lo P : ℕ) (T : List (BitVec 64))
       (.iadd (.word (BitVec.ofNat 64 P)) (.and (v# 0) (.word (BitVec.ofNat 64 rcD))))) true)
     (.let_ "a" (.ofBits64 (v# 1)) <|
      .note (.rem
-        "S = a + 1.5*2^48 holds 16*a, rounded, in its low bits: the cell j; z = a - j/16, exact. \
-            erfc(x) is\n1 - erf(a) or 1 + erf(a): zs is z with the sign that x has not, and the row has both h0, h1 (at r, rp).") <|
+        "S = a + 1.5*2^48 holds 16*a, rounded, in its low bits: the cell j; z = a - j/16, \
+          exact. erfc(x) is 1 - erf(a) or 1 + erf(a): zs is z with the sign that x has not, \
+          and the row has both h0, h1 (at r, rp).") <|
      .let_ "S" (.add64 (v# 0) (.f64 rwM)) <|
      .let_ "r" (.shl (.trunc (.bits64 (v# 0))) 4) <|
      .let_ "rp" (.iadd (v# 0) (.and (.trunc (v# 3)) (.word 3#32))) <|

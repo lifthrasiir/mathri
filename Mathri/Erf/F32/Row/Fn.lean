@@ -78,8 +78,8 @@ def linIR (f : Bool) (k : ℕ) (T : List (BitVec 32)) : Exp (.f32 :: .u32 :: Γ)
 def row32IR (M I N : ℕ) (body : Exp [.f32, .u32, .f32, .f32] .f32) (out : Exp [.u32, .f32, .f32] .f32) :
     Exp [.f32] .f32 :=
   .note (.rem
-      "In binary32 arithmetic, for round-to-nearest. i = the cell whose center is nearest to x:\nadding M \
-          leaves it, rounded, in the low bits of s.") <|
+      "In binary32 arithmetic, for round-to-nearest. i = the cell whose center is nearest \
+          to x: adding a constant 1.5*2^k leaves it, rounded, in the low bits of s.") <|
   .let_ "s" (.add (v# 0) (.f32 M)) <|
   .let_ "i" (.isub (.bits (v# 0)) (.word (BitVec.ofNat 32 I))) <|
   .note (.rem

@@ -48,8 +48,8 @@ def rwIR (T : List (BitVec 64)) (r : Exp Γ .u32) (n : ℕ) : Exp Γ .f64 :=
 def rowKerIR (f : Bool) (T : List (BitVec 64)) :
     Exp (.f64 :: .f64 :: .u32 :: .u32 :: Γ) (.tup [.f64, .f64]) :=
   .note (.rem
-      "The row: s + l = h0 + h1 + c1*zs + zs*z*(k0 + k1*z + ... + k7*z^7), c1 = c1h + c1l, the \
-          polynomial by\nEstrin's scheme, the products with zs with their errors.") <|
+      "The row: s + l = h0 + h1 + c1*zs + zs*z*(k0 + k1*z + ... + k7*z^7), c1 = c1h + c1l, \
+          the polynomial by Estrin's scheme, the products with zs with their errors.") <|
   .let_ "c1h" (rwIR T (v# 3) 0) <| .let_ "c1l" (rwIR T (v# 4) 1) <| .let_ "k0" (rwIR T (v# 5) 2) <|
   .let_ "k1" (rwIR T (v# 6) 3) <| .let_ "k2" (rwIR T (v# 7) 4) <| .let_ "k3" (rwIR T (v# 8) 5) <|
   .let_ "k4" (rwIR T (v# 9) 6) <| .let_ "k5" (rwIR T (v# 10) 7) <| .let_ "k6" (rwIR T (v# 11) 8) <|

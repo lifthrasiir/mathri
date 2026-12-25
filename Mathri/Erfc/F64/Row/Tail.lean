@@ -81,8 +81,8 @@ def bigCall (x : Exp Γ .f64) : Exp Γ .f64 :=
 /-- `erfcEdge` on `[m, ax, ux, x]`. -/
 def erfcEdgeIR : Exp (.u64 :: .u64 :: .u64 :: .f64 :: Γ) .f64 :=
   .note (.rem
-      "x >= 27.25: +0. x <= -95/16: 2. |x| < 2^-30 and NaN: 1 - x*(2/sqrt(pi)); x is 0 in the \
-          product where\nthat is not the result, so that it cannot overflow.") <|
+      "x >= 27.25: +0. x <= -95/16: 2. |x| < 2^-30 and NaN: 1 - x*(2/sqrt(pi)); x is 0 in \
+          the product where that is not the result, so that it cannot overflow.") <|
   .let_ "y" (.sub64 (.f64 wOne64) (.mul64
     (.ite (.ult (.isub (v# 1) (.word (BitVec.ofNat 64 rtLo))) (.word (BitVec.ofNat 64 (0x7ff0000000000001 - rtLo))))
       (.f64 0) (v# 3)) (.f64 wC1H))) <|

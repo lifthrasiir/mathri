@@ -93,7 +93,9 @@ theorem oddEndIR_eval {Γ : List Ty} (a b : Var Γ .f64) {ux : Exp Γ .u64} {ρ 
 def erfRowInIR (T : List (BitVec 64)) (slow : Fn1DI) (slowName : String) :
     Exp [.f64, .f64, .f64, .f64, .u32, .u32, .f64, .f64, .u64, .u64, .f64] (.tup [.f64, .f64]) :=
   -- [l, s, z, z, r, …], then [wc, l, s, …], [w, wc, l, s, …], [lo, w, …], [hi, lo, w, …, ux, x]
-  .note (.rem "\nw is a little less than half a unit of s. erf|x| lies between the roundings of\ns + (l - w) and s + (l + w): the ends if they are neighbours in one binade, else the slow program.") <|
+  .note (.rem "\nw is a little less than half a unit of s. erf|x| lies between the roundings of s + \
+          (l - w) and s + (l + w): the ends if they are neighbours in one binade, else the \
+          slow program.") <|
   .let_ "wc" (.table "" T (.iadd (v# 4) (.word 12#32))) <|
   .let_ "w" (rowNwIR (v# 2) .zero) <|
   .let_ "lo" (.add64 (v# 3) (.sub64 (v# 2) (v# 0))) <|
