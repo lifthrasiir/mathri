@@ -1,12 +1,12 @@
 # `mathri_asinh_*`, `mathri_acosh_*`, `mathri_atanh_*`: binary64 inverse hyperbolic functions
 
-Each function has its public names: `mathri_<f>_p0` (faithful, no axiom) and `mathri_<f>_cr` (correctly rounded under `Mathri.TMD.<f>_tmd`), the ladders in [`Mathri/Registry.lean`](../Mathri/Registry.lean), and an interval version `mathri_<f>_in` (see [Interval versions](#interval-versions)), from which `mathri_<f>_cr` takes the directed rounding modes. Between them are `mathri_<f>_p26` and, on the [half-angle kernel](#the-half-angle-kernel-p2-p3-and-p26), `mathri_atanh_p2`, `mathri_asinh_p3` and `mathri_acosh_p3` (within `2^N` ulp). Without FMA the ladder is `p0`, `p1`, `p26` and `cr`, with programs of their own ([Without FMA](#without-fma)).
+Each function has its public names: `mathri_<f>_p0` (faithful, no axiom) and `mathri_<f>_cr` (correctly rounded under `Mathri.TMD.<f>_tmd`), the ladders in [`Mathri/Registry.lean`](../Mathri/Registry.lean), and an interval version `mathri_<f>_in` (see [Interval versions](#interval-versions)), from which `mathri_<f>_cr` takes the directed rounding modes. Between them are `mathri_<f>_p26` and, on the [half-angle kernel](#the-half-angle-kernel-p2-p3-and-p26), `mathri_atanh_p2`, `mathri_asinh_p3` and `mathri_acosh_p3` (within `2^N` ulp). Without FMA the ladder is `p0`, `p26` and `cr`, and on x86 `p1` in the SIMD versions of `atanh`, with programs of their own ([Without FMA](#without-fma)).
 
 ## Timings
 
 On an Apple M4, measured as in [timings.md](timings.md): `asinh` on `|x| ≤ π/2`, `atanh` on `|x| ≤ 1`, `acosh` on `1 ≤ x ≤ 1 + π/2`. Latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ).
 
-The cells with FMA of every Mathri row below, in every mode, are of earlier programs and are to be measured again, except those of `p0` in the directed modes, whose program is the same: `p0` and `in` have [new ones](#the-same-kernels-without-the-test-p0-and-in), and `cr`, which takes the directed modes from `in`, a shorter argument.
+The cells with FMA of every Mathri row below, in every mode, are of earlier programs and are to be measured again, except those of `p0` in the directed modes, whose program is the same: `p0` and `in` have [new ones](#the-same-kernels-without-the-test-p0-and-in), and `cr`, which takes the directed modes from `in`, a shorter argument. The FMA-free variants of `cr`, `p0` and `in` are new as well ([The fast paths without FMA](#the-fast-paths-without-fma)), and their cells are of earlier programs.
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
@@ -134,7 +134,7 @@ With `a = |x|` and the sign put back (`Mathri/Asinh/F64/AtanhFn.lean`):
 
 ### The fast paths of `cr`
 
-With FMA, the three `cr` programs run the fast path of `log_cr` ([log.md](log.md#the-fast-path-of-cr)) on an argument `X + T` of their own, theorems `Mathri.Asinh.F64.CR.Gen.asinh_cr`, `acosh_cr` and `atanh_cr` (`Mathri/Asinh/F64/CR/*Fast*X*.lean`). Where its rounding test fails, and on the inputs left out below, each calls the program of the next sections, which is also the whole program without FMA (work versions `mathri_<f>_cr_base2`).
+With FMA, the three `cr` programs run the fast path of `log_cr` ([log.md](log.md#the-fast-path-of-cr)) on an argument `X + T` of their own, theorems `Mathri.Asinh.F64.CR.Gen.asinh_cr`, `acosh_cr` and `atanh_cr` (`Mathri/Asinh/F64/CR/*Fast*X*.lean`). Where its rounding test fails, and on the inputs left out below, each calls the program of the next sections (work versions `mathri_<f>_cr_base2`). Without FMA there is [a fast path of the same kind](#the-fast-paths-without-fma).
 
 | Function | Inputs | `X + T` | Then |
 |---|---|---|---|
@@ -344,11 +344,11 @@ The axioms are `Mathri.TMD.asinh_in_tmd` (`|x| ≥ 2^-26`), `acosh_in_tmd` (`x >
 | `acosh` | 4,267,152 | 1: `0x6a462a88613629b6` | the same |
 | `atanh` | 8,419,705 | 2: `0x3eadfffffffffaba` (2<sup>-126.43</sup>), `0x3ebdffffffffeae8` (2<sup>-120.43</sup>) | `0x1.dffffffffabap-19`, 2<sup>-114.43</sup> |
 
-The proofs are `asInFn_spec`, `acInFn_spec` and `atInFn_spec` in [`Mathri/Asinh/F64/IN/Spec.lean`](../Mathri/Asinh/F64/IN/Spec.lean). Without FMA (`…NoFma`) the shells run with `nf`: the arguments on Dekker's products, as in `cr`, and the fast path on the parts of `asnZiv` ([`Mathri/Asinh/F64/IN/NoFma/Fast.lean`](../Mathri/Asinh/F64/IN/NoFma/Fast.lean)): `rh` and `m = RN(d + c)` without Ziv's test, within `143·2^-69·ℓ` of `ℓ` (`arnInParts_spec`), then the same step toward zero at the width `2^-61` (`arnInZ_ok`; `atnInZ_ok` after halving, `177·2^-69`), printed as the hot C functions `asinh_in_step_nf` and the like.
+The proofs are `asInFn_spec`, `acInFn_spec` and `atInFn_spec` in [`Mathri/Asinh/F64/IN/Spec.lean`](../Mathri/Asinh/F64/IN/Spec.lean). Without FMA (`…NoFma`, behind [the fast paths without FMA](#the-fast-paths-without-fma)) the shells run with `nf`: the arguments on Dekker's products, as in `cr`, and the fast path on the parts of `asnZiv` ([`Mathri/Asinh/F64/IN/NoFma/Fast.lean`](../Mathri/Asinh/F64/IN/NoFma/Fast.lean)): `rh` and `m = RN(d + c)` without Ziv's test, within `143·2^-69·ℓ` of `ℓ` (`arnInParts_spec`), then the same step toward zero at the width `2^-61` (`arnInZ_ok`; `atnInZ_ok` after halving, `177·2^-69`), printed as the hot C functions `asinh_in_step_nf` and the like.
 
 `Mathri.Registry.dirs64` has `mathri_asinh_cr`, `mathri_acosh_cr` and `mathri_atanh_cr` take the directed rounding modes from them: in RD, RU and RZ, `cr` returns the end of `mathri_<f>_in` the mode selects (`Mathri.Dir64.isRound`). The round-to-nearest path is unchanged. `tests/random_hyp64.c` with `-DMATHRI_TEST_DIR` checks it on every random input against MPFR, in each of the three modes.
 
-On Zen 5 (ns per call, throughput / latency, minimum of two alternating runs, the ranges of the timings above; the column without FMA measured with the FMA-free fast path of `in`, which the bench's latency chain does not keep inside `atanh`'s domain, hence no latency there):
+On Zen 5 (ns per call, throughput / latency, minimum of two alternating runs, the ranges of the timings above, of the programs before the fast paths in front of them, with and without FMA; the column without FMA measured with the FMA-free fast path of `in`, which the bench's latency chain does not keep inside `atanh`'s domain, hence no latency there):
 
 | Function | with FMA | without FMA |
 |---|---|---|
@@ -363,21 +363,74 @@ Before the FMA-free fast path of `in`, the FMA-free `in` ran the accurate path a
 
 ### Without FMA
 
-Without FMA each function's `cr` runs the same program with Dekker's products in place of the FMAs (`nf`; the variants in [`Mathri/Asinh/F64/CR/NoFma.lean`](../Mathri/Asinh/F64/CR/NoFma.lean)):
+#### The fast paths without FMA
+
+`mathri_<f>_cr`, `p0` and `in` without FMA run one kernel of `h`, `l` and the width `e`, as [with FMA](#the-same-kernels-without-the-test-p0-and-in), on the same inputs (`Mathri/Asinh/F64/NoFma/`). It takes `log(X + T)` in base `e` by the front and the end of `log1p`'s FMA-free kernel (`Mathri.Log1p.lnFrontIR` and `lnHLIR`, [log1p.md](log1p.md)); the programs of the sections below follow on the other inputs, and where a test fails (`mathri_<f>_cr_base2` and the like).
+
+* **The argument** (`Arg.lean`). `X + T` is the double-double `th + tl` of the reductions on Dekker's products, within 2<sup>-98</sup>. `tl` is at most `13/4` half units of `th` (`asinhT_tl`, `acoshT_tl`, `atanhT_tl`), so `X = th` serves as it is. A sum that brought `T` to half a unit first would make the kernel wait for the residue and its division, 10 to 25 cycles more of latency. From `2^25` on `asinh` and `acosh` take `r = a` and the residue `±1`, from `2^50` on `0`, in the same operations.
+* **The correction** (`D1.lean`). With `d ≈ T/X·(1 + v)` the kernel adds `d1 = d·((1 - v) + v²)`, within `v³·T/X` of `T/X`. `log1p`'s `d·(1 - v)` is off by `v²·T/X`, which with this `T` would take the width `e` beyond the eighth of a unit that the tests allow (`KNear.he`). `v²` is at hand, and neither it nor `1 - v` waits for `T`. So `e = v²·(37/8)·2^-53 + |h|·2^-69` is enough (`lfHLN_width`).
+* **The ends** (`Fn.lean`). `p0` and `cr` work on `|x|`, and for `atanh` on `2·artanh |x|`, and give the sign and the half to the result alone: rounding commutes with both, and the test is the same at twice the numbers. `in` gives them to `h`, `l` and `e`.
+* **Tiny inputs.** `asinh` and `atanh` return `x` in line, `p0` below 2<sup>-26</sup> and `cr` below 2<sup>-26</sup> and 2<sup>-27</sup> respectively (`tinyFn_asinhCR`, `tinyFn_atanhCR`). In the lanes of tiny inputs next to others the kernel runs on `1`, as Dekker's products of a tiny number would be subnormal.
+
+The theorems are `Mathri.Asinh.F64.P0.NoFma.<f>_p0NoFma`, `CR.NoFma.<f>_crNoFma` and `IN.NoFma.<f>_in`; `p0` needs no axiom, and the others those of the programs behind them. The largest errors measured for `p0` are 0.5117, 0.5138 and 0.6667 ulp for `asinh`, `acosh` and `atanh`.
+
+On the cloud machine of [log.md](log.md#the-fast-path-of-cr), TSC cycles, latency / throughput per element, the inputs of the timings above, against the programs these replaced, built for plain x86-64 (SSE2):
+
+| Function | now | before |
+|---|---|---|
+| `mathri_asinh_cr` | 68.7 / 33.7 | 90.3 / 64.6 |
+| `mathri_asinh_cr_x2` | 87.6 / 29.2 | 113.8 / 46.8 |
+| `mathri_asinh_cr_x4` | 116.9 / 25.0 | 170.5 / 37.8 |
+| `mathri_asinh_cr_x8` | 176.7 / 20.0 | 293.2 / 34.4 |
+| `mathri_acosh_cr` | 68.4 / 37.9 | 90.3 / 64.2 |
+| `mathri_acosh_cr_x2` | 80.2 / 23.6 | 124.7 / 48.8 |
+| `mathri_acosh_cr_x4` | 101.6 / 21.4 | 181.0 / 43.6 |
+| `mathri_acosh_cr_x8` | 151.7 / 17.5 | 299.2 / 37.7 |
+| `mathri_atanh_cr` | 58.5 / 28.2 | 76.7 / 51.1 |
+| `mathri_atanh_cr_x2` | 76.4 / 24.8 | 95.5 / 36.1 |
+| `mathri_atanh_cr_x4` | 102.9 / 22.3 | 151.5 / 33.9 |
+| `mathri_atanh_cr_x8` | 152.7 / 18.0 | 243.2 / 29.7 |
+| `mathri_asinh_p0` | 66.9 / 29.4 | 78.0 / 41.0 |
+| `mathri_asinh_p0_x2` | 76.9 / 22.2 | 91.8 / 33.2 |
+| `mathri_asinh_p0_x4` | 105.2 / 20.7 | 129.0 / 27.2 |
+| `mathri_asinh_p0_x8` | 153.4 / 18.1 | 195.0 / 23.1 |
+| `mathri_acosh_p0` | 62.8 / 28.8 | 72.7 / 46.1 |
+| `mathri_acosh_p0_x2` | 68.4 / 18.0 | 87.1 / 32.5 |
+| `mathri_acosh_p0_x4` | 90.7 / 17.5 | 124.2 / 27.6 |
+| `mathri_acosh_p0_x8` | 124.7 / 14.5 | 197.4 / 23.4 |
+| `mathri_atanh_p0` | 56.4 / 22.6 | 67.0 / 34.1 |
+| `mathri_asinh_in` | 69.3 / 41.2 | 103.2 / 68.8 |
+| `mathri_asinh_in_x2` | 81.8 / 28.4 | 131.1 / 52.3 |
+| `mathri_asinh_in_x4` | 107.6 / 23.9 | 191.8 / 44.7 |
+| `mathri_asinh_in_x8` | 164.3 / 19.9 | 334.7 / 41.5 |
+| `mathri_acosh_in` | 68.0 / 40.6 | 105.3 / 74.1 |
+| `mathri_acosh_in_x2` | 71.4 / 23.5 | 125.4 / 53.4 |
+| `mathri_acosh_in_x4` | 94.0 / 20.4 | 194.3 / 45.0 |
+| `mathri_acosh_in_x8` | 147.4 / 17.6 | 329.5 / 40.8 |
+| `mathri_atanh_in` | 59.5 / 30.7 | 92.2 / 54.8 |
+| `mathri_atanh_in_x2` | 71.1 / 24.1 | 127.6 / 42.5 |
+| `mathri_atanh_in_x4` | 96.3 / 21.4 | 164.1 / 40.5 |
+| `mathri_atanh_in_x8` | 138.0 / 17.0 | 294.6 / 34.6 |
+
+Built for AVX without FMA (`-march=ivybridge`) the gains are alike, but for `mathri_atanh_p0_x4` and `_x8`: 83.9 / 15.3 cycles against 76.5 / 12.0, and 119.0 / 12.3 against 109.8 / 11.1. On x86 the SIMD versions of `atanh_p0` therefore keep the kernel of `log2_p0` (`atanh_base2NoFma`), and those of `atanh_p1` their own (`ladderNoFmaX86`); elsewhere both run the new `p0`. `asinh_p1` and `acosh_p1` are work versions now: `p0` is faster (within 8% on AVX for `asinh_x4`), and so is it in scalar code for `atanh_p1`.
+
+#### The programs behind them
+
+Without FMA the slow path of each function's `cr` is the same program as with FMA, with Dekker's products in place of the FMAs (`nf`; the variants in [`Mathri/Asinh/F64/CR/NoFma.lean`](../Mathri/Asinh/F64/CR/NoFma.lean)):
 
 * The reductions keep their values. `a² - RN(a²)` is Dekker's product (`fmsN` in [`Mathri/F64/FmaN.lean`](../Mathri/F64/FmaN.lean)). The Newton residual `sh - r²` becomes `(sh - RN(r²)) - (r² - RN(r²))` (`resN`): the first difference is exact by Sterbenz and the second is Dekker's product, so the one rounding left gives `RN(sh - r²)`, as the FMA does. `asinh`'s and `acosh`'s double-doubles are therefore the same values, and so is `atanh`'s remainder `nh - q·dh`. `atanh`'s `fma(-q, dl, r + nl)` becomes `(r + nl) - RN(q·dl)` (`fnmaN`). That adds one rounding of at most `2^-105`, well within the `2^-98` bound (`atanh_div_real`).
 * Ziv's test (`asnZiv` in [`Mathri/Asinh/F64/CR/NoFma/Ziv.lean`](../Mathri/Asinh/F64/CR/NoFma/Ziv.lean)) runs `log2`'s kernel without FMA ([log2.md](log2.md#without-fma)) and `log`'s FMA-free product by `log 2` as a head `rh` and a tail `d` ([log.md](log.md#correct-rounding)). `m = RN(d + c)`, `lb = rh + (m - e)`, `ub = rh + (m + e)`. `rh + m` is within `143·2^-69·ℓ` of `ℓ`, so `e = RN(rh·2^-61)` (`256` units) covers it and the roundings of `m ∓ e` (`asn_cover`).
 
 They are correctly rounded under the same axioms.
 
-`p0` has its own FMA-free programs ([`Mathri/Asinh/F64/P0/NoFma.lean`](../Mathri/Asinh/F64/P0/NoFma.lean), faithful with no axiom: `asinhPNF_faithful`, `acoshPNF_faithful` and `atanhPNF_faithful` in `P0/NoFma/Spec.lean`). They keep the shells of `p0` (the tiny and special inputs, the sign, `atanh`'s halving) and replace the rest with `cr`'s fast path without Ziv's test:
+`p0` has FMA-free programs of its own behind the fast path, on x86 `atanh`'s SIMD versions in every case ([`Mathri/Asinh/F64/P0/NoFma.lean`](../Mathri/Asinh/F64/P0/NoFma.lean), faithful with no axiom: `asinhPNF_faithful`, `acoshPNF_faithful` and `atanhPNF_faithful` in `P0/NoFma/Spec.lean`). They keep the shells of `p0` (the tiny and special inputs, the sign, `atanh`'s halving) and replace the rest with `cr`'s fast path without Ziv's test:
 
 * The argument `(c, X)` is `cr`'s FMA-free one (`asArgCR true`, `acCRArg true`, `atCRArg true`): `log X + c` within `2^-68·ℓ` of `ℓ = f(a)` (`atanh`: `2·artanh a`), `|c| ≤ ℓ/2^20`, `ℓ ∈ [2^-28, 750]`. For `a ≥ 2^1022` (`asinh`, `acosh`) the argument is `(LH, a)`: `log a + LH` is within `2^-60·ℓ` of `ℓ` (`asinh_huge_real`, `acosh_huge_real` in `P0/NoFma/Core.lean`).
 * The kernel (`lnPN` in `P0/NoFma/Kernel.lean`) is `log2_p0`'s FMA-free kernel (`Mathri.Log2.l64nKer`, [log2.md](log2.md#without-fma)), within `(1.1·2^-55 + 2^-80)·|log2 X|`, and the head and tail of `log`'s FMA-free product by `log 2` (`lnHeadD`): `rh = hi(h, 27)·LHa` exact, `d = l·LH + (h·LHb + (h - h1)·LHa)`, and the result `rh + RN(d + c)`.
 
 Budget, in units of `2^-54·ℓ` before the last rounding: `rh + d` within `0.6` of `log X` (kernel `0.55`, `l`'s share of the product `0.05`), `RN(d + c)` at most `0.15` (`|d + c| ≤ 0.075·ℓ`), the argument `0.02`: within `0.81`, under the `1` (half an ulp) that makes `RN` of it faithful (`lnPN_spec`). `atanh` halves after rounding, which keeps it faithful (`atanh_half_ulp`). The C differs from `cr`'s FMA-free fast path only by the missing test and accurate path. The measured errors, without FMA: `asinh` 0.5158 ulp, `acosh` 0.5132, `atanh` 0.6667 (the tiny path of `p0`, near `2^-27`).
 
-On Zen 5 (ns per call, throughput / latency, minimum of two alternating runs, the ranges of the timings above; `atanh` without latency as above). Without FMA the `p0` names used to run `cr`'s FMA-free program, the column "before":
+On Zen 5 (ns per call, throughput / latency, minimum of two alternating runs, the ranges of the timings above; `atanh` without latency as above). The column "without FMA" is these programs, without the fast path. Before them the `p0` names ran `cr`'s FMA-free program, the column "before":
 
 | Function | without FMA | before (`cr`) | with FMA | libm |
 |---|---|---|---|---|
@@ -404,7 +457,7 @@ On Zen 5 (ns per call, throughput / latency, minimum of two alternating runs, th
 
 `tests/random_hyp64.c` without FMA (3,200,000 inputs per class, the scalar and x2/x4/x8 versions, against MPFR) gives at most 0.6175, 0.6281 and 0.6667 ulp (`p1`) and 2.24·10<sup>7</sup>, 1.85·10<sup>7</sup> and 4.47·10<sup>7</sup> ulp (`p26`, under `2^26 ≈ 6.7·10^7`) for `asinh`, `acosh` and `atanh`.
 
-On Zen 5, as the table above (two builds with the objects linked in opposite orders, two alternating runs of each; the machine was loaded, some cells' runs differ by up to 30%), against `p0`'s FMA-free variant, the next FMA-free rung:
+On Zen 5, as the table above (two builds with the objects linked in opposite orders, two alternating runs of each; the machine was loaded, some cells' runs differ by up to 30%), against the FMA-free `p0` of that time, now behind the fast path:
 
 | Function | without FMA | `p0` without FMA | with FMA | libm |
 |---|---|---|---|---|
@@ -423,7 +476,7 @@ On Zen 5, as the table above (two builds with the objects linked in opposite ord
 | `mathri_atanh_p26` | 2.6 | 9.8 | 2.4 | |
 | `mathri_atanh_p26_x8` | 1.0 | 2.0 | 1.0 | |
 
-Without FMA `p1` gains only 12–20% in throughput over `p0` and no latency: the double-double reductions, which FMA made cheap, now cost about as much as `p0`'s. `p26` without FMA keeps nearly all of its speed.
+Without FMA `p1` gained only 12–20% in throughput over that `p0` and no latency: the double-double reductions, which FMA made cheap, now cost about as much as `p0`'s. `p26` without FMA keeps nearly all of its speed.
 ### Tests
 
 `tests/random_hyp64.c`, run by `tools/check_c64.py`, checks each function against MPFR at 256 bits, with the error in ulps of the true value compared in MPFR: on every finite `x` in the domain where the result is finite, the result must be finite and within `2^p` ulp (`p = 0` here). Its input classes are random words, `2^[-30, 60]` log-uniform, `[-30, 30]`, `1 + [-2^-10, 2^-10]`, `|x| < 2^-20`, subnormals, a thousand words either side of the branch points (`1/8`, `26`, `2^28`, `2^-26`, `1/2`, `1`, `2` and the thresholds of `sinh` and `tanh`, both signs), and fixed cases. The special inputs are checked to the bit: `acosh(1) = +0`, `acosh` of every input below 1 a NaN, `atanh(±1) = ±∞`, every `|x| > 1` a NaN, `±∞`, `±0` and NaN. The largest errors measured are 0.5888 ulp for `asinh`, 0.5814 for `acosh` and 0.6667 for `atanh`.
