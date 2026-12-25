@@ -1025,6 +1025,7 @@ public import Mathri.Cos.F32.P12.Gen
 public import Mathri.Cos.F32.PH
 public import Mathri.Cos.F32.WordFn
 public import Mathri.Cos.F32.P0.GenScalar
+public import Mathri.Cos.F32.P3.GenScalar
 public import Mathri.Cos.F32.P12.GenScalar
 public import Mathri.Cos.F32.IN.RowInst
 public import Mathri.Cos.F64.CR.Acc
@@ -2600,7 +2601,6 @@ public import Mathri.F32.PiDist
 public import Mathri.F32.RndB
 public import Mathri.F32.Sign
 public import Mathri.F32.Step
-public import Mathri.F32.HalfPiDist
 public import Mathri.F64.Abs
 public import Mathri.F64.Bits
 public import Mathri.F64.Cell
@@ -3636,6 +3636,9 @@ public import Mathri.Sin.F32.WordFn
 public import Mathri.Sin.F32.P0.Row
 public import Mathri.Sin.F32.P0.RowFn
 public import Mathri.Sin.F32.P0.GenScalar
+public import Mathri.Sin.F32.P3.GenScalar
+public import Mathri.Sin.F32.Red20
+public import Mathri.Sin.F32.RowShell
 public import Mathri.Sin.F32.P12.RowFn
 public import Mathri.Sin.F32.P12.GenScalar
 public import Mathri.Sin.F32.IN.Quick
@@ -3717,6 +3720,7 @@ public import Mathri.Sin.F64.PHF
 public import Mathri.Sin.F64.PHR
 public import Mathri.Sin.F64.RelLower
 public import Mathri.Sin.F64.Short
+public import Mathri.Sin.F64.SlowCall
 public import Mathri.Sin.F64.ShortHigh
 public import Mathri.Sin.F64.ShortLow
 public import Mathri.Sin.F64.ShortRow
@@ -4329,8 +4333,6 @@ public import Mathri.Tan.F32.P3.RatFn
 public import Mathri.Tan.F32.P3.RatKer
 public import Mathri.Tan.F32.P3.RatRed
 public import Mathri.Tan.F32.Tiny
-public import Mathri.Tan.F32.P0.RowFn
-public import Mathri.Tan.F32.P0.GenScalar
 public import Mathri.Tan.F32.IN.Quick
 public import Mathri.Tan.F32.IN.RowInst
 public import Mathri.Tan.F64.CR.Acc
