@@ -1,7 +1,7 @@
 /-
 The binary64 `tgamma` in front of a slower program `g` of the same promise (docs/tgamma.md), to
 nearest: on `-1.59 < x < 2.4` away from the poles the quick kernel (`Mathri.Tgamma.F64.Quick`), and
-`g`, a cold function, elsewhere and where the test of `_cr` or `_in` fails.
+`g` elsewhere and where the test of `_cr` or `_in` fails.
 
 * `tgQCrFn`, `tgQCr_spec`: `RN(Γ(x))` for a `g` that is;
 * `tgQInFn`, `tgQIn_spec`: a strict enclosure;
@@ -40,12 +40,12 @@ def tgQInEnd (T : List (BitVec 64))
     nbrABxIR .zero (.succ (.succ .zero)) (.succ .zero) (slow _ (v# 17))
 
 /-- `_cr` in front of `g`, the cold function `cold`. -/
-def tgQCrFn (nf : Bool) (T : List (BitVec 64)) (g : Fn1D) (cold name : String) : Fn1D :=
-  ⟨name, tgQShellIR nf T (tgQCrEnd T fun _ y => g.cold cold y) fun _ y => g.cold cold y⟩
+def tgQCrFn (nf : Bool) (T : List (BitVec 64)) (g : Fn1D) (wide cold name : String) : Fn1D :=
+  ⟨name, tgQShellIR nf T (tgQCrEnd T fun _ y => g.cold cold y) fun _ y => wideIR g wide y⟩
 
 /-- `_in` in front of `g`. -/
-def tgQInFn (nf : Bool) (T : List (BitVec 64)) (g : Fn1DI) (cold name : String) : Fn1DI :=
-  ⟨name, tgQShellIR nf T (tgQInEnd T fun _ y => g.cold cold y) fun _ y => g.cold cold y⟩
+def tgQInFn (nf : Bool) (T : List (BitVec 64)) (g : Fn1DI) (wide cold name : String) : Fn1DI :=
+  ⟨name, tgQShellIR nf T (tgQInEnd T fun _ y => g.cold cold y) fun _ y => wideInIR g wide y⟩
 
 /-- `_p0` in front of `g`, the function `wide`. -/
 def tgQP0Fn (nf : Bool) (T : List (BitVec 64)) (g : Fn1D) (wide name : String) : Fn1D :=
@@ -57,15 +57,15 @@ def tgQP0Fn (nf : Bool) (T : List (BitVec 64)) (g : Fn1D) (wide name : String) :
 def tgQE (nf : Bool) (T : List (BitVec 64)) (x : Binary64) : Binary64 :=
   ExecFloat.Binary.abs (tgQK nf T x).1 * fw (tgQW T 13 x)
 
-theorem tgQCr_run (nf : Bool) (T : List (BitVec 64)) (g : Fn1D) (cold name : String)
-    (x : Binary64) : (tgQCrFn nf T g cold name).run x =
+theorem tgQCr_run (nf : Bool) (T : List (BitVec 64)) (g : Fn1D) (wide cold name : String)
+    (x : Binary64) : (tgQCrFn nf T g wide cold name).run x =
       if tgQDom x ∧ qTest (tgQK nf T x).1 (tgQK nf T x).2 (tgQE nf T x) then
         (tgQK nf T x).1 + ((tgQK nf T x).2 - tgQE nf T x) else g.run x := by
   have h := tgQShellIR_eval nf T (tgQCrEnd T fun _ y => g.cold cold y)
-    (fun _ y => g.cold cold y) (fun w => ExecFloat.Binary.ofNatBits w) x
+    (fun _ y => wideIR g wide y) (fun w => ExecFloat.Binary.ofNatBits w) x
     (if qTest (tgQK nf T x).1 (tgQK nf T x).2 (tgQE nf T x) then
       (tgQK nf T x).1 + ((tgQK nf T x).2 - tgQE nf T x) else g.run x) (g.run x)
-    (fun Γ y ρ hy => by rw [Fn1D.cold_eval, hy])
+    (fun Γ y ρ hy => by rw [wideIR_eval, hy])
     (fun ρ h0 h1 h4 h13 => by
       have hE : (Exp.mul64 (absD (v# 1)) (rowIR T (v# 5) 13)).evalP
           (fun w => ExecFloat.Binary.ofNatBits w) ρ = tgQE nf T x := by
@@ -78,21 +78,21 @@ theorem tgQCr_run (nf : Bool) (T : List (BitVec 64)) (g : Fn1D) (cold name : Str
         simp only [getS]
         rw [h13])]
       simp only [getS, get0, h0, h1])
-  refine (show (tgQCrFn nf T g cold name).run x = _ from h).trans ?_
+  refine (show (tgQCrFn nf T g wide cold name).run x = _ from h).trans ?_
   by_cases hd : tgQDom x
   · simp only [hd, true_and, ite_true]
   · simp only [hd, false_and, ite_false]
 
-theorem tgQIn_run (nf : Bool) (T : List (BitVec 64)) (g : Fn1DI) (cold name : String)
-    (x : Binary64) : (tgQInFn nf T g cold name).run x =
+theorem tgQIn_run (nf : Bool) (T : List (BitVec 64)) (g : Fn1DI) (wide cold name : String)
+    (x : Binary64) : (tgQInFn nf T g wide cold name).run x =
       if tgQDom x then nbrSelS (nbrAB (BitVec.ofNat 64 (tgQW T 14 x)) (tgQK nf T x).1
         (tgQK nf T x).1 (tgQK nf T x).2) (g.run x) else g.run x := by
   set p := nbrSelS (nbrAB (BitVec.ofNat 64 (tgQW T 14 x)) (tgQK nf T x).1
         (tgQK nf T x).1 (tgQK nf T x).2) (g.run x) with hp
   have h := tgQShellIR_eval nf T (tgQInEnd T fun _ y => g.cold cold y)
-    (fun _ y => g.cold cold y) (fun w => ExecFloat.Binary.ofNatBits w) x
+    (fun _ y => wideInIR g wide y) (fun w => ExecFloat.Binary.ofNatBits w) x
     ((p.1, p.2, ()) : Ty.denote (.tup [.f64, .f64])) ((g.run x).1, (g.run x).2, ())
-    (fun Γ y ρ hy => by rw [Fn1DI.cold_eval, hy])
+    (fun Γ y ρ hy => by rw [wideInIR_eval, hy])
     (fun ρ h0 h1 h4 h13 => by
       have hK : (Exp.table T (.iadd (v# 5) (.word (BitVec.ofNat 32 14)))).evalP
           (fun w => ExecFloat.Binary.ofNatBits w) ρ = BitVec.ofNat 64 (tgQW T 14 x) := by
@@ -106,7 +106,7 @@ theorem tgQIn_run (nf : Bool) (T : List (BitVec 64)) (g : Fn1DI) (cold name : St
         rw [h13])]
       simp only [getS, get0, h0, h1]
       rfl)
-  have h' : (tgQInFn nf T g cold name).run x =
+  have h' : (tgQInFn nf T g wide cold name).run x =
       ((if tgQDom x then ((p.1, p.2, ()) : Ty.denote (.tup [.f64, .f64]))
           else ((g.run x).1, (g.run x).2, ())).1,
         (if tgQDom x then ((p.1, p.2, ()) : Ty.denote (.tup [.f64, .f64]))
@@ -129,8 +129,8 @@ private theorem p63 : (2 : ℝ) ^ 63 ≤ 2 ^ 900 := pow_le_pow_right₀ (by norm
 
 /-- **`_cr`.** -/
 theorem tgQCr_spec (nf : Bool) {T : List (BitVec 64)} (hT : TgQuickOK T) {g : Fn1D}
-    (hg : TgammaSpec64CR g.run) (cold name : String) :
-    TgammaSpec64CR (tgQCrFn nf T g cold name).run := by
+    (hg : TgammaSpec64CR g.run) (wide cold name : String) :
+    TgammaSpec64CR (tgQCrFn nf T g wide cold name).run := by
   refine ⟨fun x fx reg => ?_, tg_ends_of hg.2 fun x hx => ?_⟩
   · rw [tgQCr_run]
     split_ifs with h
@@ -193,27 +193,28 @@ theorem tgQCr_spec (nf : Bool) {T : List (BitVec 64)} (hT : TgQuickOK T) {g : Fn
 
 /-- No `fail` of its own. -/
 theorem tgQCr_nofail (nf : Bool) (T : List (BitVec 64)) {g : Fn1D} (hg : g.body.hasFail = false)
-    (cold name : String) : (tgQCrFn nf T g cold name).body.hasFail = false := by
+    (wide cold name : String) : (tgQCrFn nf T g wide cold name).body.hasFail = false := by
   have hc : ∀ (Γ : List Ty) (y : Exp Γ .f64), y.hasFail = false →
       (g.cold cold y).hasFail = false := fun Γ y hy => by
     simp [Fn1D.cold, Exp.hasFail, hg, hy]
-  refine tgQShellIR_nofail nf T _ _ ?_ hc
+  refine tgQShellIR_nofail nf T _ _ ?_ fun Γ y hy => by
+    simp [wideIR, Exp.hasFail, hg, hy]
   unfold tgQCrEnd
   simp only [Exp.hasFail, absD_nofail, rowIR_nofail, Bool.or_self, Bool.false_or]
   exact qCrIR_nofail _ _ _ _ (hc _ _ rfl)
 
 /-- **`_in`.** -/
 theorem tgQIn_spec (nf : Bool) {T : List (BitVec 64)} (hT : TgQuickOK T) {g : Fn1DI}
-    (hg : TgammaSpec64In g.run) (cold name : String) :
-    TgammaSpec64In (tgQInFn nf T g cold name).run := by
+    (hg : TgammaSpec64In g.run) (wide cold name : String) :
+    TgammaSpec64In (tgQInFn nf T g wide cold name).run := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := hg
-  have off : ∀ x, ¬(Fin64 x ∧ Reg (val x)) → (tgQInFn nf T g cold name).run x = g.run x :=
+  have off : ∀ x, ¬(Fin64 x ∧ Reg (val x)) → (tgQInFn nf T g wide cold name).run x = g.run x :=
     fun x hx => by
       rw [tgQIn_run, ite_eq_right]
       exact fun c => hx ⟨(tgQK_spec nf hT c).1, (tgQK_spec nf hT c).2.1⟩
-  have inf : ∀ x : Binary64, ¬Fin64 x → (tgQInFn nf T g cold name).run x = g.run x :=
+  have inf : ∀ x : Binary64, ¬Fin64 x → (tgQInFn nf T g wide cold name).run x = g.run x :=
     fun x hx => off x fun c => hx c.1
-  have z : ∀ x : Binary64, val x = 0 → (tgQInFn nf T g cold name).run x = g.run x :=
+  have z : ∀ x : Binary64, val x = 0 → (tgQInFn nf T g wide cold name).run x = g.run x :=
     fun x hx => off x fun c => c.2 0 (by rw [hx]; simp)
   refine ⟨fun x fx reg => ?_, ?_, ?_, ?_, fun x hx => ?_, ?_, fun x fx n hn hv => ?_⟩
   · rw [tgQIn_run]

@@ -125,74 +125,77 @@ theorem qDivIR_nofail (nf : Bool) {Γ : List Ty} (h l D Dl : Exp Γ .f64) :
 
 /-! ## The kernel -/
 
-/-- What follows the reduction sees: `[r, D, d₂, x₁, d₁, z, j, s, x]`, `r` the start of the row. -/
+/-- What follows the reduction sees: `[r, z, D, d₂, x₁, d₁, j, s, x]`, `r` the start of the row. -/
 abbrev TgDCtx : List Ty := [.u32, .f64, .f64, .f64, .f64, .f64, .u64, .f64, .f64]
 
 /-- The reduction (`Mathri.Lgamma.F64.QuickRed`): `e` in the domain `tgQDom`, `slow` on `x` out of
-it. -/
+it. One test and one call of `slow`: SPMD code would run two calls one after the other on a vector
+with lanes in both. `z`, which is invalid at `±∞`, waits for the test. -/
 def qDomIR {τ : Ty} (e : Exp TgDCtx τ) (slow : (Γ : List Ty) → Exp Γ .f64 → Exp Γ τ) :
     Exp [.f64] τ :=
-  -- [s, x]; [j, s, x]
+  -- [s, x]; [j, s, x]; [d1, j, s, x]; [x1, d1, …]; [d2, x1, d1, …]; [D, d2, x1, d1, j, s, x]
   .let_ (.add64 (v# 0) (.f64 wQ47)) <|
   .let_ (.isub (.bits64 (v# 0)) (.word (BitVec.ofNat 64 (wQ47 - 51)))) <|
-  .ite (.expect (.ult (v# 0) (.word 128#64)) true)
-    -- [z, j, s, x]; [d1, z, j, s, x]; [x1, d1, …]; [d2, x1, d1, …]; [D, d2, x1, d1, z, j, s, x]
-    (.let_ (.sub64 (v# 2) (.sub64 (v# 1) (.f64 wQ47))) <|
-      .let_ (.ite (.ult (v# 1) (.word 64#64)) (v# 3) (.f64 0x3ff0000000000000)) <|
-      .let_ (.add64 (v# 4) (.f64 0x3ff0000000000000)) <|
-      .let_ (.ite (.ult (v# 3) (.word 32#64)) (v# 0) (.f64 0x3ff0000000000000)) <|
-      .let_ (.mul64 (v# 2) (v# 0)) <|
-      .ite (.expect (.lt64 (.f64 0x3c30000000000000) (absD (v# 0))) true)
-        (.let_ (.shl (.trunc (.iadd (v# 5) (.iadd
-            (.ite (.ult (v# 5) (.word 64#64)) (.word 32#64) (.word 0#64))
-            (.ite (.ult (v# 5) (.word 32#64)) (.word 32#64) (.word 0#64))))) 4) e)
-        (slow _ (v# 7)))
-    (slow _ (v# 2))
+  .let_ (.ite (.ult (v# 0) (.word 64#64)) (v# 2) (.f64 0x3ff0000000000000)) <|
+  .let_ (.add64 (v# 3) (.f64 0x3ff0000000000000)) <|
+  .let_ (.ite (.ult (v# 2) (.word 32#64)) (v# 0) (.f64 0x3ff0000000000000)) <|
+  .let_ (.mul64 (v# 2) (v# 0)) <|
+  .ite (.expect (.ite (.ult (v# 4) (.word 128#64))
+      (.lt64 (.f64 0x3c30000000000000) (absD (v# 0))) (.bconst false)) true)
+    -- [z, D, d2, x1, d1, j, s, x]
+    (.let_ (.sub64 (v# 6) (.sub64 (v# 5) (.f64 wQ47))) <|
+      .let_ (.shl (.trunc (.iadd (v# 5) (.iadd
+          (.ite (.ult (v# 5) (.word 64#64)) (.word 32#64) (.word 0#64))
+          (.ite (.ult (v# 5) (.word 32#64)) (.word 32#64) (.word 0#64))))) 4) e)
+    (slow _ (v# 6))
 
 theorem qDomIR_eval {τ : Ty} (e : Exp TgDCtx τ) (slow : (Γ : List Ty) → Exp Γ .f64 → Exp Γ τ)
     (pool : Nat → Binary32) (x : Binary64) (ve vs : τ.denote)
     (hs : ∀ (Γ : List Ty) (y : Exp Γ .f64) (ρ : Env Γ), y.evalP pool ρ = x →
       (slow Γ y).evalP pool ρ = vs)
-    (he : ∀ ρ : Env TgDCtx, ρ.get .zero = tgQR x <<< 4 → ρ.get (.succ .zero) = tgQD x →
-      ρ.get (.succ (.succ .zero)) = qD2 (qJ x) x →
-      ρ.get (.succ (.succ (.succ (.succ .zero)))) = qD1 (qJ x) x →
-      ρ.get (.succ (.succ (.succ (.succ (.succ .zero))))) = qZ x →
+    (he : ∀ ρ : Env TgDCtx, ρ.get .zero = tgQR x <<< 4 → ρ.get (.succ .zero) = qZ x →
+      ρ.get (.succ (.succ .zero)) = tgQD x →
+      ρ.get (.succ (.succ (.succ .zero))) = qD2 (qJ x) x →
+      ρ.get (.succ (.succ (.succ (.succ (.succ .zero))))) = qD1 (qJ x) x →
       ρ.get (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))) = x →
       e.evalP pool ρ = ve) :
     (qDomIR e slow).evalP pool (.cons x .nil) = if tgQDom x then ve else vs := by
   unfold qDomIR
-  rw [ev_let, ev_let, ev_ite]
+  rw [ev_let, ev_let, ev_let, ev_let, ev_let, ev_let, ev_ite]
   have hS : (Exp.add64 (v# 0) (.f64 wQ47)).evalP pool (.cons x .nil) = qSh x := by
     rw [ev_add, ev_var, get0, ev_f64]; rfl
   have hJ : (Exp.isub (.bits64 (v# 0)) (.word (BitVec.ofNat 64 (wQ47 - 51)))).evalP pool
       (.cons (t := .f64) (qSh x) (.cons (t := .f64) x .nil)) = qJ x := by
     rw [ev_isub, ev_bits, ev_word, ev_var, get0]; rfl
-  rw [hS, hJ, ev_expect, ev_ult, ev_var, get0, ev_word]
-  by_cases h1 : (qJ x).toNat < 128
-  swap
-  · rw [ite_eq_right (by simpa using h1), ite_eq_right (fun h => h1 h.1)]
-    exact hs _ _ _ (by simp only [ev_var, getS, get0])
-  rw [ite_eq_left (by simpa using h1)]
+  rw [hS, hJ]
   have ite1 : ∀ (c : Prop) [Decidable c] (a b : Binary64),
       (if decide c = true then a else b) = if c then a else b := fun c _ a b => by simp
-  rw [ev_let, ev_let, ev_let, ev_let, ev_let, ev_ite]
-  simp only [ev_expect, ev_lt, ev_ite, ev_ult, ev_sub, ev_add, ev_mul, ev_f64, ev_word, ev_var,
+  simp only [ev_expect, ev_lt, ev_ite, ev_ult, ev_add, ev_mul, ev_f64, ev_word, ev_var, ev_bconst,
     get0, getS, absD_eval, ite1]
   have eD : ((if (qJ x).toNat < (64#64).toNat then x else fw 0x3ff0000000000000) *
       (if (qJ x).toNat < (32#64).toNat then x + fw 0x3ff0000000000000
         else fw 0x3ff0000000000000) : Binary64) = tgQD x := rfl
   rw [eD]
-  by_cases h2 : fw 0x3c30000000000000 < ExecFloat.Binary.abs (tgQD x)
+  have hc : ((if decide ((qJ x).toNat < (128#64).toNat) = true then
+      decide (fw 0x3c30000000000000 < ExecFloat.Binary.abs (tgQD x)) else false) = true) =
+      tgQDom x := by
+    refine propext ⟨fun h => ?_, fun h => ?_⟩
+    · split_ifs at h with h1
+      exact ⟨by simpa using h1, by simpa using h⟩
+    · rw [if_pos (by simpa using h.1)]; simpa using h.2
+  by_cases h2 : tgQDom x
   swap
-  · rw [ite_eq_right (by simpa using h2), if_neg (c := tgQDom x) (fun h => h2 h.2)]
+  · rw [ite_eq_right (by rw [hc]; exact h2), ite_eq_right h2]
     exact hs _ _ _ (by simp only [ev_var, getS, get0])
-  rw [ite_eq_left (by simpa using h2), ite_eq_left (show tgQDom x from ⟨h1, h2⟩), ev_let]
-  refine he _ ?_ (by simp only [getS, get0]) (by simp only [getS, get0]; rfl)
-    (by simp only [getS, get0]; rfl) (by simp only [getS, get0]; rfl) (by simp only [getS, get0])
-  simp only [getS, get0, ev_shl, ev_trunc, ev_iadd, ev_ite, ev_ult, ev_var, ev_word]
-  unfold tgQR qI
-  simp only [decide_eq_true_eq]
-  rfl
+  rw [ite_eq_left (by rw [hc]; exact h2), ite_eq_left h2, ev_let, ev_let]
+  refine he _ ?_ ?_ (by simp only [getS, get0]) (by simp only [getS, get0]; rfl)
+    (by simp only [getS, get0]; rfl) (by simp only [getS, get0])
+  · simp only [getS, get0, ev_shl, ev_trunc, ev_iadd, ev_ite, ev_ult, ev_var, ev_word]
+    unfold tgQR qI
+    simp only [decide_eq_true_eq]
+    rfl
+  · simp only [getS, get0, ev_sub, ev_var, ev_f64]
+    rfl
 
 theorem qDomIR_nofail {τ : Ty} (e : Exp TgDCtx τ) (slow : (Γ : List Ty) → Exp Γ .f64 → Exp Γ τ)
     (he : e.hasFail = false)
@@ -202,7 +205,7 @@ theorem qDomIR_nofail {τ : Ty} (e : Exp TgDCtx τ) (slow : (Γ : List Ty) → E
     fun Γ v => hs Γ _ (by simp only [Exp.hasFail])
   simp only [qDomIR, Exp.hasFail, absD_nofail, he, hv, Bool.or_self]
 
-/-- What the kernel sees after the cell: `[l, h, Dl, r, D, d₂, x₁, d₁, z, j, s, x]`. -/
+/-- What the kernel sees after the cell: `[l, h, Dl, r, z, D, d₂, x₁, d₁, j, s, x]`. -/
 abbrev TgKCtx : List Ty := .f64 :: .f64 :: .f64 :: TgDCtx
 
 /-- What the end of the program sees: `o` and `q`, then `TgKCtx`. -/
@@ -213,9 +216,9 @@ apply. `name`: the C function of the cell. -/
 def qShellIR (nf : Bool) (name : String) (T : List (BitVec 64)) (ker : Exp TgKCtx ddT) {τ : Ty}
     (e : Exp TgQCtx τ) (slow : (Γ : List Ty) → Exp Γ .f64 → Exp Γ τ) : Exp [.f64] τ :=
   qDomIR
-    -- [Dl, r, D, d2, x1, d1, z, …]
-    (.let_ (pdTPIR nf (v# 4) (v# 2) (v# 1)) <|
-      .unpack (qCellIR nf name T (v# 6) (v# 1)) <|
+    -- [Dl, r, z, D, d2, x1, d1, …]
+    (.let_ (pdTPIR nf (v# 5) (v# 3) (v# 2)) <|
+      .unpack (qCellIR nf name T (v# 2) (v# 1)) <|
       .unpack ker e) slow
 
 /-- **The program**, from the value `ve` of its end and `vs` of `slow`. -/
@@ -225,7 +228,7 @@ theorem qShellIR_eval (nf : Bool) (name : String) (T : List (BitVec 64)) (ker : 
     (hk : ∀ ρ : Env TgKCtx, ρ.get .zero = (qCell nf (row16 T 13 (tgQR x)) (qZ x)).2 →
       ρ.get (.succ .zero) = (qCell nf (row16 T 13 (tgQR x)) (qZ x)).1 →
       ρ.get (.succ (.succ .zero)) = pdTP nf (qD1 (qJ x) x) (qD2 (qJ x) x) (tgQD x) →
-      ρ.get (.succ (.succ (.succ (.succ .zero)))) = tgQD x → ker.evalP pool ρ = pr K)
+      ρ.get (.succ (.succ (.succ (.succ (.succ .zero))))) = tgQD x → ker.evalP pool ρ = pr K)
     (hs : ∀ (Γ : List Ty) (y : Exp Γ .f64) (ρ : Env Γ), y.evalP pool ρ = x →
       (slow Γ y).evalP pool ρ = vs)
     (he : ∀ ρ : Env TgQCtx, ρ.get .zero = K.2 → ρ.get (.succ .zero) = K.1 →
@@ -234,12 +237,12 @@ theorem qShellIR_eval (nf : Bool) (name : String) (T : List (BitVec 64)) (ker : 
         (.succ .zero))))))))))))) = x → e.evalP pool ρ = ve) :
     (qShellIR nf name T ker e slow).evalP pool (.cons x .nil) = if tgQDom x then ve else vs := by
   unfold qShellIR
-  refine qDomIR_eval _ slow pool x ve vs hs fun ρ h0 h1 h2 h4 h5 h8 => ?_
-  have hT : (pdTPIR nf (v# 4) (v# 2) (v# 1)).evalP pool ρ =
+  refine qDomIR_eval _ slow pool x ve vs hs fun ρ h0 h5 h1 h2 h4 h8 => ?_
+  have hT : (pdTPIR nf (v# 5) (v# 3) (v# 2)).evalP pool ρ =
       pdTP nf (qD1 (qJ x) x) (qD2 (qJ x) x) (tgQD x) := by
     rw [pdTPIR_eval, ev_var, ev_var, ev_var, h1, h2, h4]
   rw [ev_let, hT]
-  refine (ev_un2 (Γ := .f64 :: TgDCtx) pool (qCellIR nf name T (v# 6) (v# 1))
+  refine (ev_un2 (Γ := .f64 :: TgDCtx) pool (qCellIR nf name T (v# 2) (v# 1))
     (Exp.unpack (Γ := TgKCtx) ker e) _).trans ?_
   rw [qCellIR_eval nf _ T _ _ (tgQR x) _ _ (by rw [ev_var, getS]; exact h0), ev_var]
   simp only [getS]
@@ -263,7 +266,7 @@ theorem qShellIR_nofail (nf : Bool) (name : String) (T : List (BitVec 64)) (ker 
 /-- The program of `tgamma`: the cells of `Γ` and the quotient. -/
 def tgQShellIR (nf : Bool) (T : List (BitVec 64)) {τ : Ty} (e : Exp TgQCtx τ)
     (slow : (Γ : List Ty) → Exp Γ .f64 → Exp Γ τ) : Exp [.f64] τ :=
-  qShellIR nf "gam64_tg_qcell" T (qDivIR nf (v# 1) (v# 0) (v# 4) (v# 2)) e slow
+  qShellIR nf "gam64_tg_qcell" T (qDivIR nf (v# 1) (v# 0) (v# 5) (v# 2)) e slow
 
 theorem tgQShellIR_eval (nf : Bool) (T : List (BitVec 64)) {τ : Ty} (e : Exp TgQCtx τ)
     (slow : (Γ : List Ty) → Exp Γ .f64 → Exp Γ τ) (pool : Nat → Binary32) (x : Binary64)
@@ -295,6 +298,16 @@ def wideIR (g : Fn1D) (name : String) {Γ : List Ty} (x : Exp Γ .f64) : Exp Γ 
 theorem wideIR_eval (g : Fn1D) (name : String) {Γ : List Ty} (x : Exp Γ .f64) (ρ : Env Γ) :
     (wideIR g name x).evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ =
       g.run (x.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ) := rfl
+
+/-- As `wideIR`, for an interval program. -/
+def wideInIR (g : Fn1DI) (name : String) {Γ : List Ty} (x : Exp Γ .f64) :
+    Exp Γ (.tup [.f64, .f64]) :=
+  .call (ps := [.f64]) name .dontCare g.body (.tcons x .tnil)
+
+theorem wideInIR_eval (g : Fn1DI) (name : String) {Γ : List Ty} (x : Exp Γ .f64) (ρ : Env Γ) :
+    (wideInIR g name x).evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ =
+      ((g.run (x.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ)).1,
+        (g.run (x.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ)).2, ()) := rfl
 
 /-- The ends of a function that is `g` at the poles and off the finite inputs. -/
 theorem tg_ends_of {f g : Binary64 → Binary64} (hg : TgammaEnds64 g)

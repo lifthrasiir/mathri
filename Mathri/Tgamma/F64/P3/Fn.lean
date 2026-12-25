@@ -322,10 +322,10 @@ def pCellB (nf : Bool) (T : List (BitVec 64)) : Exp [.u32, .f64] .f64 :=
         (pdMAIR nf (rowIR T (v# 2) 5) (v# 3) (rowIR T (v# 2) 4))))
     (rowIR T (v# 2) 2)) (rowIR T (v# 2) 0)
 
-/-- The end of the program, after the reduction `[r, D, d₂, x₁, d₁, z, …]`. -/
+/-- The end of the program, after the reduction `[r, z, D, d₂, x₁, d₁, …]`. -/
 def tgP3End (nf : Bool) (T : List (BitVec 64)) : Exp TgDCtx .f64 :=
   .div64 (.call (ps := [.f64, .u32]) (nm nf "gam64_tg_pcell") .hot (pCellB nf T)
-    (.tcons (v# 5) (.tcons (v# 0) .tnil))) (v# 1)
+    (.tcons (v# 1) (.tcons (v# 0) .tnil))) (v# 2)
 
 /-- The program in front of `g`, the function `wide`. -/
 def tgP3Fn (nf : Bool) (T : List (BitVec 64)) (g : Fn1D) (wide name : String) : Fn1D :=
@@ -336,7 +336,7 @@ theorem tgP3_run (nf : Bool) (T : List (BitVec 64)) (g : Fn1D) (cold name : Stri
       if tgQDom x then tgP3K nf T x else g.run x := by
   refine qDomIR_eval (tgP3End nf T) (fun _ y => wideIR g cold y)
     (fun w => ExecFloat.Binary.ofNatBits w) x (tgP3K nf T x) (g.run x)
-    (fun Γ y ρ hy => by rw [wideIR_eval, hy]) fun ρ h0 h1 _ _ h5 _ => ?_
+    (fun Γ y ρ hy => by rw [wideIR_eval, hy]) fun ρ h0 h5 h1 _ _ _ => ?_
   unfold tgP3End
   rw [ev_div, ev_var, h1, ev_callC, ev_var, ev_var, h0, h5]
   unfold tgP3K

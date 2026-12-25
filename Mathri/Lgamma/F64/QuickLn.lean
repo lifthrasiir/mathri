@@ -1,5 +1,5 @@
 /-
-`log (a + b)` of a double-double for the quick binary64 `lgamma`, `a < 2^1023` normal, `|b| ≤ a/2^52`:
+`log (a + b)` of a double-double for the quick binary64 `lgamma`, `2^-60 ≤ a ≤ 4`, `|b| ≤ a/2^52`:
 the reduction and the tables of `Mathri.Lgamma.lnDD`, with
 
     W = m·R - 1 exactly,   Wl = its low part      log (1 + W + Wl) = W + Wl + W·(W·Q(W) - Wl)
@@ -353,13 +353,13 @@ private theorem add_small {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b) {A B : 
   exact ⟨f, e.trans (add_le_add (mul_le_mul_of_nonneg_left h (by norm_num)) le_rfl)⟩
 
 private theorem sum_ev (nf : Bool) {W r ef Th Tl : Binary64} {k : ℤ} (fW : Fin64 W) (fr : Fin64 r)
-    (fe : Fin64 ef) (fTh : Fin64 Th) (fTl : Fin64 Tl) (ve : val ef = k) (hk : |k| ≤ 1023)
+    (fe : Fin64 ef) (fTh : Fin64 Th) (fTl : Fin64 Tl) (ve : val ef = k) (hk : |k| ≤ 61)
     (hW : |val W| ≤ 1 / 511) (hr : |val r| ≤ 1 / 2 ^ 18 * (51 / 100)) (hTh : |val Th| ≤ 1)
     (hTl : |val Tl| ≤ 1 / 2 ^ 53) :
     let t0 := t2s (ef * fcw 0) Th
     let t1 := t2s t0.1 W
     let l := r + ((t0.2 + t1.2) + pdMA nf ef (fcw 1) Tl)
-    Fin64 t1.1 ∧ Fin64 l ∧ |val t1.1| ≤ |(k : ℝ)| * (7 / 10) + 2 ∧ |val l| ≤ 1 / 2 ^ 18 ∧
+    Fin64 t1.1 ∧ Fin64 l ∧ |val t1.1| ≤ 45 ∧ |val l| ≤ 1 / 2 ^ 18 ∧
       |val t1.1 + val l - (k * Real.log 2 + (val Th + val Tl) + val W + val r)| ≤ 1 / 2 ^ 69 := by
   intro t0 t1 l
   obtain ⟨fh, fl, ⟨n, hn⟩, h0, h7, hl, herr, -⟩ := lnConsts_spec
@@ -370,10 +370,8 @@ private theorem sum_ev (nf : Bool) {W r ef Th Tl : Binary64} {k : ℤ} (fW : Fin
   change val (fcw 0) ≤ _ at h7
   change |val (fcw 1)| ≤ _ at hl
   change |val (fcw 0) + val (fcw 1) - Real.log 2| ≤ _ at herr
-  have kR : |(k : ℝ)| ≤ 1023 := by rw [← Int.cast_abs]; exact_mod_cast hk
-  have pk : |val ef * val (fcw 0)| ≤ |(k : ℝ)| * (7 / 10) := by
-    rw [ve, abs_mul, abs_of_nonneg h0]; exact mul_le_mul_of_nonneg_left h7 (abs_nonneg _)
-  have pb : |val ef * val (fcw 0)| ≤ 1023 * (7 / 10) := by
+  have kR : |(k : ℝ)| ≤ 61 := by rw [← Int.cast_abs]; exact_mod_cast hk
+  have pb : |val ef * val (fcw 0)| ≤ 61 * (7 / 10) := by
     rw [ve, abs_mul, abs_of_nonneg h0]; exact mul_le_mul kR h7 h0 (by norm_num)
   obtain ⟨fp, vp, -⟩ := op_mul fe fh (small_le' (pb.trans (by norm_num)))
   have g : OnGrid (val ef * val (fcw 0)) := by
@@ -397,20 +395,20 @@ private theorem sum_ev (nf : Bool) {W r ef Th Tl : Binary64} {k : ℤ} (fW : Fin
   change Fin64 t0.2 at g2
   change val t0.1 + val t0.2 = _ at x1
   change val t0.1 = _ at w1
-  have s0 : |val (ef * fcw 0) + val Th| ≤ 1023 * (7 / 10) + 1 := by
+  have s0 : |val (ef * fcw 0) + val Th| ≤ 61 * (7 / 10) + 1 := by
     rw [vp]; exact (abs_add_le _ _).trans (add_le_add pb hTh)
   have r0 := rerr (val (ef * fcw 0) + val Th)
   rw [← w1] at r0
-  have t02 : |val t0.2| ≤ 1 / 2 ^ 43 := by
+  have t02 : |val t0.2| ≤ 1 / 2 ^ 47 := by
     have e : val t0.2 = -(val t0.1 - (val (ef * fcw 0) + val Th)) := by linarith only [x1]
     rw [e, abs_neg]
     have := mul_le_mul_of_nonneg_left s0 (show (0 : ℝ) ≤ 1 / 2 ^ 53 by norm_num)
-    have n : (1 : ℝ) / 2 ^ 53 * (1023 * (7 / 10) + 1) + 1 / 2 ^ 1000 ≤ 1 / 2 ^ 43 := by norm_num
+    have n : (1 : ℝ) / 2 ^ 53 * (61 * (7 / 10) + 1) + 1 / 2 ^ 1000 ≤ 1 / 2 ^ 47 := by norm_num
     linarith only [r0, this, n]
-  have t01 : |val t0.1| ≤ 718 := by
+  have t01 : |val t0.1| ≤ 44 := by
     have := abs_le_of_sub r0
     have := mul_le_mul_of_nonneg_left s0 (show (0 : ℝ) ≤ 1 / 2 ^ 53 by norm_num)
-    have n : (1 : ℝ) / 2 ^ 53 * (1023 * (7 / 10) + 1) + 1 / 2 ^ 1000 + (1023 * (7 / 10) + 1) ≤ 718 := by
+    have n : (1 : ℝ) / 2 ^ 53 * (61 * (7 / 10) + 1) + 1 / 2 ^ 1000 + (61 * (7 / 10) + 1) ≤ 44 := by
       norm_num
     linarith only [abs_le_of_sub r0, this, n, s0]
   obtain ⟨g3, g4, w2, x2⟩ := t2s_spec g1 fW (small_le (t01.trans (by norm_num)))
@@ -419,51 +417,45 @@ private theorem sum_ev (nf : Bool) {W r ef Th Tl : Binary64} {k : ℤ} (fW : Fin
   change Fin64 t1.2 at g4
   change val t1.1 + val t1.2 = _ at x2
   change val t1.1 = _ at w2
-  have s1 : |val t0.1 + val W| ≤ 718 + 1 / 511 := (abs_add_le _ _).trans (add_le_add t01 hW)
+  have s1 : |val t0.1 + val W| ≤ 44 + 1 / 511 := (abs_add_le _ _).trans (add_le_add t01 hW)
   have r1 := rerr (val t0.1 + val W)
   rw [← w2] at r1
   have m1 := mul_le_mul_of_nonneg_left s1 (show (0 : ℝ) ≤ 1 / 2 ^ 53 by norm_num)
-  have t12 : |val t1.2| ≤ 1 / 2 ^ 43 := by
+  have t12 : |val t1.2| ≤ 1 / 2 ^ 47 := by
     have e : val t1.2 = -(val t1.1 - (val t0.1 + val W)) := by linarith only [x2]
     rw [e, abs_neg]
-    have n : (1 : ℝ) / 2 ^ 53 * (718 + 1 / 511) + 1 / 2 ^ 1000 ≤ 1 / 2 ^ 43 := by norm_num
+    have n : (1 : ℝ) / 2 ^ 53 * (44 + 1 / 511) + 1 / 2 ^ 1000 ≤ 1 / 2 ^ 47 := by norm_num
     linarith only [r1, m1, n]
-  have t11 : |val t1.1| ≤ |(k : ℝ)| * (7 / 10) + 2 := by
-    have n : (1 : ℝ) / 2 ^ 53 * (718 + 1 / 511) + 1 / 2 ^ 1000 + (1 / 2 ^ 43 + 1 + 1 / 511) ≤ 2 := by
-      norm_num
-    have e : val t0.1 = val (ef * fcw 0) + val Th + -val t0.2 := by linarith only [x1]
-    have a1 := abs_add_le (val (ef * fcw 0) + val Th) (-val t0.2)
-    rw [← e, abs_neg] at a1
-    have a2 := abs_add_le (val (ef * fcw 0)) (val Th)
-    rw [vp] at a1 a2
-    linarith only [abs_le_of_sub r1, m1, n, abs_add_le (val t0.1) (val W), hW, a1, a2, pk, hTh, t02]
+  have t11 : |val t1.1| ≤ 45 := by
+    have n : (1 : ℝ) / 2 ^ 53 * (44 + 1 / 511) + 1 / 2 ^ 1000 + (44 + 1 / 511) ≤ 45 := by norm_num
+    linarith only [abs_le_of_sub r1, m1, n, s1]
   -- the low parts
   obtain ⟨fa, ea⟩ := add_small g2 g4 t02 t12 (by norm_num)
-  have ab : |val (t0.2 + t1.2)| ≤ 1 / 2 ^ 41 := by
-    have n : (1 : ℝ) / 2 ^ 53 * (1 / 2 ^ 43 + 1 / 2 ^ 43) + 1 / 2 ^ 1000 + (1 / 2 ^ 43 + 1 / 2 ^ 43) ≤
-      1 / 2 ^ 41 := by norm_num
+  have ab : |val (t0.2 + t1.2)| ≤ 1 / 2 ^ 45 := by
+    have n : (1 : ℝ) / 2 ^ 53 * (1 / 2 ^ 47 + 1 / 2 ^ 47) + 1 / 2 ^ 1000 + (1 / 2 ^ 47 + 1 / 2 ^ 47) ≤
+      1 / 2 ^ 45 := by norm_num
     linarith only [abs_le_of_sub ea, abs_add_le (val t0.2) (val t1.2), t02, t12, n]
-  have kl : |val ef * val (fcw 1)| ≤ 1023 * (1 / 2 ^ 43) := by
+  have kl : |val ef * val (fcw 1)| ≤ 61 * (1 / 2 ^ 43) := by
     rw [ve, abs_mul]; exact mul_le_mul kR hl (abs_nonneg _) (by norm_num)
   obtain ⟨fy, ey⟩ := op_ma nf fe fl fTl (small_le (kl.trans (by norm_num)))
     (small_le (hTl.trans (by norm_num)))
   set y := pdMA nf ef (fcw 1) Tl
   have m2 := mul_le_mul_of_nonneg_left (add_le_add kl hTl) (show (0 : ℝ) ≤ 3 / 2 ^ 53 by norm_num)
-  have yb : |val y| ≤ 1 / 2 ^ 32 := by
-    have n : (3 : ℝ) / 2 ^ 53 * (1023 * (1 / 2 ^ 43) + 1 / 2 ^ 53) + 1 / 2 ^ 998 +
-        (1023 * (1 / 2 ^ 43) + 1 / 2 ^ 53) ≤ 1 / 2 ^ 32 := by norm_num
+  have yb : |val y| ≤ 1 / 2 ^ 36 := by
+    have n : (3 : ℝ) / 2 ^ 53 * (61 * (1 / 2 ^ 43) + 1 / 2 ^ 53) + 1 / 2 ^ 998 +
+        (61 * (1 / 2 ^ 43) + 1 / 2 ^ 53) ≤ 1 / 2 ^ 36 := by norm_num
     linarith only [abs_le_of_sub ey, abs_add_le (val ef * val (fcw 1)) (val Tl), m2, kl, hTl, n]
   obtain ⟨fb, eb⟩ := add_small fa fy ab yb (by norm_num)
-  have bb : |val (t0.2 + t1.2 + y)| ≤ 1 / 2 ^ 31 := by
-    have n : (1 : ℝ) / 2 ^ 53 * (1 / 2 ^ 41 + 1 / 2 ^ 32) + 1 / 2 ^ 1000 + (1 / 2 ^ 41 + 1 / 2 ^ 32) ≤
-      1 / 2 ^ 31 := by norm_num
+  have bb : |val (t0.2 + t1.2 + y)| ≤ 1 / 2 ^ 35 := by
+    have n : (1 : ℝ) / 2 ^ 53 * (1 / 2 ^ 45 + 1 / 2 ^ 36) + 1 / 2 ^ 1000 + (1 / 2 ^ 45 + 1 / 2 ^ 36) ≤
+      1 / 2 ^ 35 := by norm_num
     linarith only [abs_le_of_sub eb, abs_add_le (val (t0.2 + t1.2)) (val y), ab, yb, n]
   obtain ⟨fL, eL⟩ := add_small fr fb hr bb (by norm_num)
   change Fin64 l at fL
   change |val l - _| ≤ _ at eL
   refine ⟨g3, fL, t11, ?_, ?_⟩
-  · have n : (1 : ℝ) / 2 ^ 53 * (1 / 2 ^ 18 * (51 / 100) + 1 / 2 ^ 31) + 1 / 2 ^ 1000 +
-        (1 / 2 ^ 18 * (51 / 100) + 1 / 2 ^ 31) ≤ 1 / 2 ^ 18 := by norm_num
+  · have n : (1 : ℝ) / 2 ^ 53 * (1 / 2 ^ 18 * (51 / 100) + 1 / 2 ^ 35) + 1 / 2 ^ 1000 +
+        (1 / 2 ^ 18 * (51 / 100) + 1 / 2 ^ 35) ≤ 1 / 2 ^ 18 := by norm_num
     linarith only [abs_le_of_sub eL, abs_add_le (val r) (val (t0.2 + t1.2 + y)), hr, bb, n]
   · have e : val t1.1 + val l - (k * Real.log 2 + (val Th + val Tl) + val W + val r) =
         (val l - (val r + val (t0.2 + t1.2 + y))) +
@@ -474,7 +466,7 @@ private theorem sum_ev (nf : Bool) {W r ef Th Tl : Binary64} {k : ℤ} (fW : Fin
       rw [vp] at x1
       rw [ve] at x1 ⊢
       linarith only [x1, x2]
-    have hc : |(k : ℝ) * (val (fcw 0) + val (fcw 1) - Real.log 2)| ≤ 1023 * (1 / 2 ^ 96) := by
+    have hc : |(k : ℝ) * (val (fcw 0) + val (fcw 1) - Real.log 2)| ≤ 61 * (1 / 2 ^ 96) := by
       rw [abs_mul]; exact mul_le_mul kR herr (abs_nonneg _) (by norm_num)
     rw [e]
     have z1 := abs_add_le ((val l - (val r + val (t0.2 + t1.2 + y))) +
@@ -489,24 +481,25 @@ private theorem sum_ev (nf : Bool) {W r ef Th Tl : Binary64} {k : ℤ} (fW : Fin
         (val (t0.2 + t1.2) - (val t0.2 + val t1.2))
     have z4 := abs_add_le (val l - (val r + val (t0.2 + t1.2 + y)))
         (val (t0.2 + t1.2 + y) - (val (t0.2 + t1.2) + val y))
-    have n : (1 : ℝ) / 2 ^ 53 * (1 / 2 ^ 18 * (51 / 100) + 1 / 2 ^ 31) + 1 / 2 ^ 1000 +
-        (1 / 2 ^ 53 * (1 / 2 ^ 41 + 1 / 2 ^ 32) + 1 / 2 ^ 1000) +
-        (1 / 2 ^ 53 * (1 / 2 ^ 43 + 1 / 2 ^ 43) + 1 / 2 ^ 1000) +
-        (3 / 2 ^ 53 * (1023 * (1 / 2 ^ 43) + 1 / 2 ^ 53) + 1 / 2 ^ 998) + 1023 * (1 / 2 ^ 96) ≤
+    have n : (1 : ℝ) / 2 ^ 53 * (1 / 2 ^ 18 * (51 / 100) + 1 / 2 ^ 35) + 1 / 2 ^ 1000 +
+        (1 / 2 ^ 53 * (1 / 2 ^ 45 + 1 / 2 ^ 36) + 1 / 2 ^ 1000) +
+        (1 / 2 ^ 53 * (1 / 2 ^ 47 + 1 / 2 ^ 47) + 1 / 2 ^ 1000) +
+        (3 / 2 ^ 53 * (61 * (1 / 2 ^ 43) + 1 / 2 ^ 53) + 1 / 2 ^ 998) + 61 * (1 / 2 ^ 96) ≤
         1 / 2 ^ 69 := by norm_num
     linarith only [z1, z2, z3, z4, eL, eb, ea, ey, m2, hc, n]
 
 /-! ## The logarithm -/
 
-/-- **The logarithm** within `2^-66`, for every normal `a < 2^1023`; `2^k ≤ a < 2^(k + 1)`. -/
-theorem qLn_normal (nf : Bool) {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b)
-    (hpos : (2 : ℝ) ^ (-1022 : ℤ) ≤ val a) (htop : val a < 2 ^ (1023 : ℤ))
-    (hb : |val b| ≤ val a / 2 ^ 52) :
-    ∃ k : ℤ, |k| ≤ 1023 ∧ 2 ^ k ≤ val a ∧ val a < 2 * 2 ^ k ∧
-    Fin64 (qLn nf a b).1 ∧ Fin64 (qLn nf a b).2 ∧
-      |val (qLn nf a b).1| ≤ |(k : ℝ)| * (7 / 10) + 2 ∧
+/-- **The logarithm** within `2^-66`, on `2^-60 ≤ a ≤ 4`. -/
+theorem qLn_spec (nf : Bool) {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b)
+    (h1 : 1 / 2 ^ 60 ≤ val a) (h2 : val a ≤ 4) (hb : |val b| ≤ val a / 2 ^ 52) :
+    Fin64 (qLn nf a b).1 ∧ Fin64 (qLn nf a b).2 ∧ |val (qLn nf a b).1| ≤ 45 ∧
       |val (qLn nf a b).2| ≤ 1 / 2 ^ 18 ∧
       |val (qLn nf a b).1 + val (qLn nf a b).2 - Real.log (val a + val b)| ≤ 1 / 2 ^ 66 := by
+  have hpos : (2 : ℝ) ^ (-1022 : ℤ) ≤ val a := by
+    refine le_trans ?_ h1
+    rw [show (1 : ℝ) / 2 ^ 60 = 2 ^ (-60 : ℤ) by norm_num]
+    exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
   obtain ⟨e, f, e1, e2, hf, hw, va⟩ := pos_word fa hpos
   set i := f / 2 ^ 44 with hi_def
   have hi : i < 256 := by omega
@@ -551,11 +544,21 @@ theorem qLn_normal (nf : Bool) {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b)
   have PP : (2 : ℝ) ^ k * 2 ^ (-k) = 1 := by
     rw [← zpow_add₀ (two_ne_zero' ℝ), add_neg_cancel, zpow_zero]
   -- the exponent
-  have k3 : k < 1023 := by
-    have h := mul_le_mul_of_nonneg_right m1 P0.le
-    rw [one_mul, ← ak] at h
-    exact (zpow_lt_zpow_iff_right₀ (by norm_num : (1 : ℝ) < 2)).1 (h.trans_lt htop)
-  have hk : |k| ≤ 1023 := by rw [abs_le]; omega
+  have k1 : -61 < k := by
+    have : (2 : ℝ) ^ (-61 : ℤ) < 2 ^ k := by
+      have h3 := mul_lt_mul_of_pos_right m2 P0
+      rw [← ak] at h3
+      rw [show (2 : ℝ) ^ (-61 : ℤ) = 1 / 2 ^ 60 / 2 by norm_num]
+      linarith only [h3, h1]
+    exact (zpow_lt_zpow_iff_right₀ (by norm_num)).1 this
+  have k2 : k ≤ 2 := by
+    have : (2 : ℝ) ^ k ≤ 2 ^ (2 : ℤ) := by
+      have h3 := mul_le_mul_of_nonneg_right m1 P0.le
+      rw [← ak] at h3
+      rw [show (2 : ℝ) ^ (2 : ℤ) = 4 by norm_num]
+      linarith only [h3, h2]
+    exact (zpow_le_zpow_iff_right₀ (by norm_num)).1 this
+  have hk : |k| ≤ 61 := by rw [abs_le]; omega
   -- the low part, scaled
   have hsc := val_fw_norm (e := 2046 - e) (f := 0) (by omega) (by omega) (by norm_num)
   rw [show (2046 - e) * 2 ^ 52 + 0 =
@@ -603,11 +606,7 @@ theorem qLn_normal (nf : Bool) {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b)
   set r := pdMA nf W (pdMA nf W (tailD nf W (qLnC.map fw)) (-Wl)) Wl with hrd
   unfold qLn
   simp only [hw, q1, q2, q3, ← hmd, ← hscd, ← hRd, ← hWd, ← hWld, ← hrd]
-  refine ⟨k, hk, ?_, ?_, o1, o2, o3, o4, ?_⟩
-  · have h := mul_le_mul_of_nonneg_right m1 P0.le
-    rwa [one_mul, ← ak] at h
-  · have h := mul_lt_mul_of_pos_right m2 P0
-    rwa [← ak] at h
+  refine ⟨o1, o2, o3, o4, ?_⟩
   -- the logarithm
   have hs : val a + val b = 2 ^ k * (val m + a2) := by
     rw [ak, ha2d]; linear_combination -(val b) * PP
@@ -635,33 +634,5 @@ theorem qLn_normal (nf : Bool) {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b)
   constructor
   · linarith only [o5.1, re.1, hln.1, hln.2, hser.1, hser.2, htab.1, n]
   · linarith only [o5.2, re.2, hln.1, hln.2, hser.1, hser.2, htab.2, n]
-
-/-- On `2^-60 ≤ a ≤ 4`. -/
-theorem qLn_spec (nf : Bool) {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b)
-    (h1 : 1 / 2 ^ 60 ≤ val a) (h2 : val a ≤ 4) (hb : |val b| ≤ val a / 2 ^ 52) :
-    Fin64 (qLn nf a b).1 ∧ Fin64 (qLn nf a b).2 ∧ |val (qLn nf a b).1| ≤ 45 ∧
-      |val (qLn nf a b).2| ≤ 1 / 2 ^ 18 ∧
-      |val (qLn nf a b).1 + val (qLn nf a b).2 - Real.log (val a + val b)| ≤ 1 / 2 ^ 66 := by
-  obtain ⟨k, -, k1, k2, o1, o2, o3, o4, o5⟩ := qLn_normal nf fa fb (by
-    refine le_trans ?_ h1
-    rw [show (1 : ℝ) / 2 ^ 60 = 2 ^ (-60 : ℤ) by norm_num]
-    exact zpow_le_zpow_right₀ (by norm_num) (by norm_num))
-    (h2.trans_lt (by
-      rw [show (4 : ℝ) = 2 ^ (2 : ℤ) by norm_num]
-      exact zpow_lt_zpow_right₀ (by norm_num) (by norm_num))) hb
-  refine ⟨o1, o2, o3.trans ?_, o4, o5⟩
-  have l : -61 < k := by
-    have : (2 : ℝ) ^ (-61 : ℤ) < 2 ^ k := by
-      rw [show (2 : ℝ) ^ (-61 : ℤ) = 1 / 2 ^ 60 / 2 by norm_num]
-      linarith only [k2, h1]
-    exact (zpow_lt_zpow_iff_right₀ (by norm_num)).1 this
-  have u : k ≤ 2 := by
-    have : (2 : ℝ) ^ k ≤ 2 ^ (2 : ℤ) := by
-      rw [show (2 : ℝ) ^ (2 : ℤ) = 4 by norm_num]
-      exact k1.trans h2
-    exact (zpow_le_zpow_iff_right₀ (by norm_num)).1 this
-  have hk : |(k : ℝ)| ≤ 61 := by
-    rw [← Int.cast_abs]; exact_mod_cast (show |k| ≤ 61 by rw [abs_le]; omega)
-  linarith only [hk]
 
 end Mathri.Lgamma

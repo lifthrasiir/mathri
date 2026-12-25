@@ -24,10 +24,10 @@ theorem slow_spec (nf : Bool) : LgammaSpec64CR (slow nf).run := by
 
 /-- The certificate, without FMA when `nf`. -/
 def mk (nf : Bool) (thm : String) : CertifiedLgammaCR where
-  fn := lgQCrFn nf lgT (slow nf) (nm nf "gam64_lg_slow") "mathri_lgamma_cr"
+  fn := lgQCrFn nf lgT (slow nf) (nm nf "gam64_lg_wide") (nm nf "gam64_lg_slow") "mathri_lgamma_cr"
   theorem_ := thm
-  sound := lgQCr_spec nf F64.QuickOK.ok (slow_spec nf) _ _
-  noFail := fun _ => Exp.failsP_of_hasFail _ _ (lgQCr_nofail nf _ (lgCrProg_nofail nf) _ _) _
+  sound := lgQCr_spec nf F64.QuickOK.ok (slow_spec nf) _ _ _
+  noFail := fun _ => Exp.failsP_of_hasFail _ _ (lgQCr_nofail nf _ (lgCrProg_nofail nf) _ _ _) _
 
 /-- `mathri_lgamma_cr`. -/
 def cr : CertifiedLgammaCR := mk false "Mathri.Lgamma.F64.CR.Gen.cr"

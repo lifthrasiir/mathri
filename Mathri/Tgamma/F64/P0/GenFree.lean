@@ -1,8 +1,7 @@
 /-
 The binary64 `tgamma_p0` (`Mathri.Tgamma.tgIR`) on the kernels of `log2_cr`
 (`Mathri.Log2.F64.Inst`) and of `exp2` (`Mathri.Exp2.F64.Inst`): `mathri_tgamma_p0_free`, faithful with
-no axiom, with FMA and without. Not in the registry: `mathri_tgamma_p0` (`P0.Gen`) is faster, on the
-axiom of `_cr`.
+no axiom, with FMA and without. `P0.Gen` runs it behind the quick kernel.
 -/
 module
 
@@ -35,5 +34,10 @@ def p0 : CertifiedTgamma := mk false "" "Mathri.Tgamma.F64.P0.GenFree.p0"
 
 /-- `mathri_tgamma_p0_free` without FMA. -/
 def p0NoFma : CertifiedTgamma := mk true "_nofma" "Mathri.Tgamma.F64.P0.GenFree.p0NoFma"
+
+/-- With FMA (`nf = false`) or without. -/
+def ofNf (nf : Bool) : CertifiedTgamma := mk nf (if nf then "_nofma" else "") ""
+
+theorem ofNf_spec (nf : Bool) : TgammaSpec64 (ofNf nf).fn.run 0 := (ofNf nf).sound
 
 end Mathri.Tgamma.F64.P0.GenFree

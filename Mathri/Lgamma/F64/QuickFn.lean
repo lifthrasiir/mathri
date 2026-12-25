@@ -1,7 +1,7 @@
 /-
 The binary64 `lgamma` in front of a slower program `g` of the same promise (docs/lgamma.md), to
 nearest: on `-1.59 < x < 2.4` away from the poles the quick kernel (`Mathri.Lgamma.F64.Quick`), and
-`g`, a cold function, elsewhere, where the test of `_cr` or `_in` fails, and for `_in` and `_p0`
+`g` elsewhere, where the test of `_cr` or `_in` fails, and for `_in` and `_p0`
 where `|q| ≤ t_i`, beside the zeros of `lgamma`.
 
 * `lgQCrFn`, `lgQCr_spec`: `RN(log |Γ(x)|)` for a `g` that is;
@@ -107,10 +107,10 @@ theorem qLnIR_eval (nf : Bool) {Γ : List Ty} (a b : Exp Γ .f64) (pool : Nat �
 
 /-! ## The program -/
 
-/-- The kernel from the cell, context `[l, h, Dl, r, D, …]`. -/
+/-- The kernel from the cell, context `[l, h, Dl, r, z, D, …]`. -/
 def lgQKerIR (nf : Bool) : Exp TgKCtx ddT :=
-  -- [L₂, L₁, l, h, Dl, r, D, …]; [t₂, t₁, L₂, L₁, l, h, …]
-  .unpack (qLnIR nf (absD (v# 4)) (.ite (.lt64 (v# 4) (.f64 0)) (.neg64 (v# 2)) (v# 2))) <|
+  -- [L₂, L₁, l, h, Dl, r, z, D, …]; [t₂, t₁, L₂, L₁, l, h, …]
+  .unpack (qLnIR nf (absD (v# 5)) (.ite (.lt64 (v# 5) (.f64 0)) (.neg64 (v# 2)) (v# 2))) <|
   .unpack (t2sIR (v# 3) (.neg64 (v# 1))) <|
   .tcons (v# 1) (.tcons (.sub64 (.add64 (v# 0) (v# 4)) (v# 2)) .tnil)
 
@@ -176,12 +176,12 @@ def lgQP0End (T : List (BitVec 64)) (slow : (Γ : List Ty) → Exp Γ .f64 → E
   .ite (lgQFarIR T) (.add64 (v# 1) (v# 0)) (slow _ (v# 13))
 
 /-- `_cr` in front of `g`, the cold function `cold`. -/
-def lgQCrFn (nf : Bool) (T : List (BitVec 64)) (g : Fn1D) (cold name : String) : Fn1D :=
-  ⟨name, lgQShellIR nf T (lgQCrEnd T fun _ y => g.cold cold y) fun _ y => g.cold cold y⟩
+def lgQCrFn (nf : Bool) (T : List (BitVec 64)) (g : Fn1D) (wide cold name : String) : Fn1D :=
+  ⟨name, lgQShellIR nf T (lgQCrEnd T fun _ y => g.cold cold y) fun _ y => wideIR g wide y⟩
 
 /-- `_in` in front of `g`. -/
-def lgQInFn (nf : Bool) (T : List (BitVec 64)) (g : Fn1DI) (cold name : String) : Fn1DI :=
-  ⟨name, lgQShellIR nf T (lgQInEnd T fun _ y => g.cold cold y) fun _ y => g.cold cold y⟩
+def lgQInFn (nf : Bool) (T : List (BitVec 64)) (g : Fn1DI) (wide cold name : String) : Fn1DI :=
+  ⟨name, lgQShellIR nf T (lgQInEnd T fun _ y => g.cold cold y) fun _ y => wideInIR g wide y⟩
 
 /-- `_p0` in front of `f`, the function `wide`, out of the domain of the kernel, and of `g`, the cold
 function `cold`, beside the zeros. -/
@@ -206,15 +206,15 @@ private theorem far_eval (nf : Bool) (T : List (BitVec 64)) (x : Binary64) (ρ :
     rowIR_eval T _ (tgQR x) 14 (L := 16) (by norm_num) _ ρ (by rw [ev_var]; exact h4)]
   rfl
 
-theorem lgQCr_run (nf : Bool) (T : List (BitVec 64)) (g : Fn1D) (cold name : String)
-    (x : Binary64) : (lgQCrFn nf T g cold name).run x =
+theorem lgQCr_run (nf : Bool) (T : List (BitVec 64)) (g : Fn1D) (wide cold name : String)
+    (x : Binary64) : (lgQCrFn nf T g wide cold name).run x =
       if tgQDom x ∧ qTest (lgQK nf T x).1 (lgQK nf T x).2 (fw (tgQW T 13 x)) then
         (lgQK nf T x).1 + ((lgQK nf T x).2 - fw (tgQW T 13 x)) else g.run x := by
   have h := lgQShellIR_eval nf T (lgQCrEnd T fun _ y => g.cold cold y)
-    (fun _ y => g.cold cold y) (fun w => ExecFloat.Binary.ofNatBits w) x
+    (fun _ y => wideIR g wide y) (fun w => ExecFloat.Binary.ofNatBits w) x
     (if qTest (lgQK nf T x).1 (lgQK nf T x).2 (fw (tgQW T 13 x)) then
       (lgQK nf T x).1 + ((lgQK nf T x).2 - fw (tgQW T 13 x)) else g.run x) (g.run x)
-    (fun Γ y ρ hy => by rw [Fn1D.cold_eval, hy])
+    (fun Γ y ρ hy => by rw [wideIR_eval, hy])
     (fun ρ h0 h1 h4 h13 => by
       unfold lgQCrEnd
       rw [ev_let, rowIR_eval T _ (tgQR x) 13 (L := 16) (by norm_num) _ ρ (by rw [ev_var]; exact h4),
@@ -224,7 +224,7 @@ theorem lgQCr_run (nf : Bool) (T : List (BitVec 64)) (g : Fn1D) (cold name : Str
           rw [h13])]
       simp only [getS, get0, h0, h1]
       rfl)
-  refine (show (lgQCrFn nf T g cold name).run x = _ from h).trans ?_
+  refine (show (lgQCrFn nf T g wide cold name).run x = _ from h).trans ?_
   by_cases hd : tgQDom x
   · simp only [hd, true_and, ite_true]
   · simp only [hd, false_and, ite_false]
@@ -236,14 +236,14 @@ def lgQEnds (nf : Bool) (T : List (BitVec 64)) (x : Binary64) : Binary64 × Bina
   let w := lgQHalf q (fw (tgQW T 13 x))
   (q + (o - w), q + (o + w))
 
-theorem lgQIn_run (nf : Bool) (T : List (BitVec 64)) (g : Fn1DI) (cold name : String)
-    (x : Binary64) : (lgQInFn nf T g cold name).run x =
+theorem lgQIn_run (nf : Bool) (T : List (BitVec 64)) (g : Fn1DI) (wide cold name : String)
+    (x : Binary64) : (lgQInFn nf T g wide cold name).run x =
       if tgQDom x ∧ lgQFar nf T x then nbrSelS (lgQEnds nf T x) (g.run x) else g.run x := by
   set p := if lgQFar nf T x then nbrSelS (lgQEnds nf T x) (g.run x) else g.run x with hp
   have h := lgQShellIR_eval nf T (lgQInEnd T fun _ y => g.cold cold y)
-    (fun _ y => g.cold cold y) (fun w => ExecFloat.Binary.ofNatBits w) x
+    (fun _ y => wideInIR g wide y) (fun w => ExecFloat.Binary.ofNatBits w) x
     ((p.1, p.2, ()) : Ty.denote (.tup [.f64, .f64])) ((g.run x).1, (g.run x).2, ())
-    (fun Γ y ρ hy => by rw [Fn1DI.cold_eval, hy])
+    (fun Γ y ρ hy => by rw [wideInIR_eval, hy])
     (fun ρ h0 h1 h4 h13 => by
       have hH : (Exp.sub64 (nbrHalfIR 0x0350000000000001#64 (v# 1)) (rowIR T (v# 5) 13)).evalP
           (fun w => ExecFloat.Binary.ofNatBits w) ρ =
@@ -274,7 +274,7 @@ theorem lgQIn_run (nf : Bool) (T : List (BitVec 64)) (g : Fn1DI) (cold name : St
         rw [Fn1DI.cold_eval, ev_var]
         simp only [getS]
         rw [h13])])
-  have h' : (lgQInFn nf T g cold name).run x =
+  have h' : (lgQInFn nf T g wide cold name).run x =
       ((if tgQDom x then ((p.1, p.2, ()) : Ty.denote (.tup [.f64, .f64]))
           else ((g.run x).1, (g.run x).2, ())).1,
         (if tgQDom x then ((p.1, p.2, ()) : Ty.denote (.tup [.f64, .f64]))
@@ -431,9 +431,9 @@ private theorem p6 : (50 : ℝ) ≤ 2 ^ 900 :=
 
 /-- **`_cr`.** -/
 theorem lgQCr_spec (nf : Bool) {T : List (BitVec 64)} (hT : LgQuickOK T) {g : Fn1D}
-    (hg : LgammaSpec64CR g.run) (cold name : String) :
-    LgammaSpec64CR (lgQCrFn nf T g cold name).run := by
-  have zero : ∀ x, val x = 1 ∨ val x = 2 → (lgQCrFn nf T g cold name).run x = g.run x :=
+    (hg : LgammaSpec64CR g.run) (wide cold name : String) :
+    LgammaSpec64CR (lgQCrFn nf T g wide cold name).run := by
+  have zero : ∀ x, val x = 1 ∨ val x = 2 → (lgQCrFn nf T g wide cold name).run x = g.run x :=
     fun x hx => by
       rw [lgQCr_run, ite_eq_right]
       exact fun c => (zero_fails nf hT hx c.1).1 c.2
@@ -457,11 +457,12 @@ theorem lgQCr_spec (nf : Bool) {T : List (BitVec 64)} (hT : LgQuickOK T) {g : Fn
 
 /-- No `fail` of its own. -/
 theorem lgQCr_nofail (nf : Bool) (T : List (BitVec 64)) {g : Fn1D} (hg : g.body.hasFail = false)
-    (cold name : String) : (lgQCrFn nf T g cold name).body.hasFail = false := by
+    (wide cold name : String) : (lgQCrFn nf T g wide cold name).body.hasFail = false := by
   have hc : ∀ (Γ : List Ty) (y : Exp Γ .f64), y.hasFail = false →
       (g.cold cold y).hasFail = false := fun Γ y hy => by
     simp [Fn1D.cold, Exp.hasFail, hg, hy]
-  refine lgQShellIR_nofail nf T _ _ ?_ hc
+  refine lgQShellIR_nofail nf T _ _ ?_ fun Γ y hy => by
+    simp [wideIR, Exp.hasFail, hg, hy]
   unfold lgQCrEnd
   simp only [Exp.hasFail, rowIR_nofail, Bool.false_or]
   exact qCrIR_nofail _ _ _ _ (hc _ _ rfl)
@@ -664,14 +665,14 @@ private theorem ends_encl (nf : Bool) {T : List (BitVec 64)} (hT : LgQuickOK T) 
 
 /-- **`_in`.** -/
 theorem lgQIn_spec (nf : Bool) {T : List (BitVec 64)} (hT : LgQuickOK T) {g : Fn1DI}
-    (hg : LgammaSpec64In g.run) (cold name : String) :
-    LgammaSpec64In (lgQInFn nf T g cold name).run := by
+    (hg : LgammaSpec64In g.run) (wide cold name : String) :
+    LgammaSpec64In (lgQInFn nf T g wide cold name).run := by
   obtain ⟨h1, h2, h3⟩ := hg
-  have off : ∀ x, ¬(Fin64 x ∧ Reg (val x)) → (lgQInFn nf T g cold name).run x = g.run x :=
+  have off : ∀ x, ¬(Fin64 x ∧ Reg (val x)) → (lgQInFn nf T g wide cold name).run x = g.run x :=
     fun x hx => by
       rw [lgQIn_run, ite_eq_right]
       exact fun c => hx ⟨(lgQK_spec nf hT c.1).1, (lgQK_spec nf hT c.1).2.1⟩
-  have zero : ∀ x, val x = 1 ∨ val x = 2 → (lgQInFn nf T g cold name).run x = g.run x :=
+  have zero : ∀ x, val x = 1 ∨ val x = 2 → (lgQInFn nf T g wide cold name).run x = g.run x :=
     fun x hx => by
       rw [lgQIn_run, ite_eq_right]
       exact fun c => (zero_fails nf hT hx c.1).2 c.2

@@ -20,10 +20,11 @@ open Mathri.Tgamma Mathri.Lgamma Mathri.Lgamma.F64
 
 /-- `mathri_tgamma_cr` with FMA (`nf = false`) or without. -/
 def mk (nf : Bool) (thm : String) : CertifiedTgammaCR where
-  fn := tgQCrFn nf QuickData.tgT (tgCrFn nf) (nm nf "gam64_tg_slow") "mathri_tgamma_cr"
+  fn := tgQCrFn nf QuickData.tgT (tgCrFn nf) (nm nf "gam64_tg_wide") (nm nf "gam64_tg_slow")
+    "mathri_tgamma_cr"
   theorem_ := thm
-  sound := tgQCr_spec nf F64.QuickOK.ok (tgCr_spec nf) _ _
-  noFail := fun _ => IR.Exp.failsP_of_hasFail _ _ (tgQCr_nofail nf _ (tgCrProg_nofail nf) _ _) _
+  sound := tgQCr_spec nf F64.QuickOK.ok (tgCr_spec nf) _ _ _
+  noFail := fun _ => IR.Exp.failsP_of_hasFail _ _ (tgQCr_nofail nf _ (tgCrProg_nofail nf) _ _ _) _
 
 /-- `mathri_tgamma_cr` with FMA. -/
 def cr : CertifiedTgammaCR := mk false "Mathri.Tgamma.F64.CR.Gen.cr"

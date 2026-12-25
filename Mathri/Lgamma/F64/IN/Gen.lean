@@ -29,9 +29,10 @@ theorem slow_spec (nf : Bool) : LgammaSpec64In (slow nf).run := by
 
 /-- The certificate, without FMA when `nf`. -/
 def mk (nf : Bool) (thm : String) : CertifiedLgammaIn where
-  fn := lgQInFn nf lgT (slow nf) (nm nf "gam64_lgin_slow") "mathri_lgamma_in"
+  fn := lgQInFn nf lgT (slow nf) (nm nf "gam64_lgin_wide") (nm nf "gam64_lgin_slow")
+    "mathri_lgamma_in"
   theorem_ := thm
-  sound := lgQIn_spec nf F64.QuickOK.ok (slow_spec nf) _ _
+  sound := lgQIn_spec nf F64.QuickOK.ok (slow_spec nf) _ _ _
 
 /-- `mathri_lgamma_in`. -/
 def lgamma_in : CertifiedLgammaIn := mk false "Mathri.Lgamma.F64.IN.Gen.lgamma_in"
