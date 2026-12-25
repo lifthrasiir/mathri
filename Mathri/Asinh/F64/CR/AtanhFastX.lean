@@ -171,7 +171,7 @@ private theorem half_real {n nl D dl j q i : ℝ} (hD0 : 1 / 2 ^ 54 ≤ D) (hD1 
 
 /-- **The argument.** -/
 theorem atX_spec {x : Binary64} (fx : Fin64 x) (h0 : 1 / 2 ^ 26 ≤ |val x|)
-    (h1 : |val x| ≤ 1 - 1 / 2 ^ 53) : FsArg (atX x).1 (atX x).2 ((1 + val x) / (1 - val x)) := by
+    (h1 : |val x| ≤ 1 - 1 / 2 ^ 53) : FsArgS (atX x).1 (atX x).2 ((1 + val x) / (1 - val x)) := by
   obtain ⟨x1, x2⟩ := abs_le.1 h1
   have fnx := neg_fin fx
   have h0' : 1 / 2 ^ 1000 ≤ |val x| := le_trans (by norm_num) h0
@@ -270,7 +270,7 @@ theorem atX_spec {x : Binary64} (fx : Fin64 x) (h0 : 1 / 2 ^ 26 ≤ |val x|)
       have := mul_le_mul n0 h4 (by norm_num) hnp.le; linarith only [this]
     rw [abs_of_pos bnj0] at rX
     linarith only [(abs_le.1 rX).1, h2]
-  refine ⟨fX, fT, hXlo, ?_, k1, k2⟩
+  suffices h : val (n / D) ≤ 2 ^ (1020 : ℤ) from ⟨⟨fX, fT, hXlo, .inl h, k1, k2⟩, h⟩
   exact k4.trans (le_trans (le_of_eq (by norm_num : (2 : ℝ) ^ 57 = 2 ^ (57 : ℤ)))
     (zpow_le_zpow_right₀ (by norm_num) (by norm_num)))
 

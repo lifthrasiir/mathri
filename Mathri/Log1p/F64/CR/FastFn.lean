@@ -134,7 +134,7 @@ private theorem lpFast_spec {P : LFWords} {Llo Lhi ch cl c0h c0l κ B φ cE p0 p
   have k4 : |Real.log (val (lfOnePlus x).1 + val (lfOnePlus x).2) - Real.log (1 + val x)| ≤
       |Real.log (1 + val x)| / 2 ^ 71 := by
     rw [hXT, sub_self, abs_zero]; positivity
-  have key := lfDD_spec hI hQ hκ fX fT k1 k2 k3 hL k4
+  have key := lfDD_spec hI hQ hκ fX fT k1 (.inl k2) k3 hL k4
   unfold lpFast lfDD lfEndF
   split_ifs with hx
   · exact hs

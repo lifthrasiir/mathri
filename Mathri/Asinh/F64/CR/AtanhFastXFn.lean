@@ -135,7 +135,7 @@ private theorem atFast_spec {x slow : Binary64} (hd : atDom x = true)
   have hY := h26.trans (at_log_ge h1')
   have hR : Real.artanh (val x) = Real.log ((1 + val x) / (1 - val x)) * 2 ^ (-1 : ℤ) := by
     rw [Real.artanh_eq_half_log ⟨x1.le, x2.le⟩]; norm_num; ring
-  refine fsDD_of hA hZ0 (by linarith only [hY]) (fun y fy vy => ?_) hs
+  refine fsDD_of hA.toFsArg hZ0 (by linarith only [hY]) (fun y fy vy => ?_) hs
   set ℓ := Real.log ((1 + val x) / (1 - val x))
   have m1 : (2 : ℝ) ^ (-1022 : ℤ) ≤ 1 / 2 ^ 27 := by
     have h2 := zpow_le_zpow_right₀ (by norm_num : (1 : ℝ) ≤ 2) (by norm_num : (-1022 : ℤ) ≤ -27)

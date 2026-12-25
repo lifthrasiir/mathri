@@ -197,27 +197,24 @@ private theorem arg_lo {X T : Binary64} {Z : ℝ} (h : FsArg X T Z) : (2 : ℝ) 
   rw [show (2 : ℝ) ^ (-60 : ℤ) = 1 / 2 ^ 60 by norm_num] at h2
   exact h2.trans h.h0
 
-private theorem arg_hi {X T : Binary64} {Z : ℝ} (h : FsArg X T Z) : val X ≤ 2 ^ (1020 : ℤ) :=
-  h.h1.trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num))
-
 /-- **The kernel `log(X + T)`** on an argument. -/
 theorem fsKNear {X T : Binary64} {Z : ℝ} (h : FsArg X T Z) (hZ0 : 0 < Z)
     (hY : 1 / 2 ^ 27 ≤ |Real.log Z|) : KNear (lfH knP X) (lfT knP X T) (lfW knP X) (Real.log Z) := by
   obtain ⟨k, w, m⟩ := lfDD_near (P := knP)
     ⟨Mathri.Log.F64.CR.FastDDData.tab3.hL, Mathri.Log.F64.CR.FastDDData.tab3.dec,
       Mathri.Log.F64.CR.FastDDData.tab3.base, Mathri.Log.F64.CR.FastDDData.tab3.tab⟩ kn_poly le_rfl h.fX h.fT
-    (arg_lo h) (arg_hi h) (by have := h.hT; push_cast; exact this) hY
+    (arg_lo h) h.h1 (by have := h.hT; push_cast; exact this) hY
     ((fsArg_log h hZ0).trans (by linarith only [hY]))
   refine k.knear m ?_ ?_ <;> push_cast <;> linarith only [w, m]
 
 /-- **The kernel `log(X + T)/2`** on an argument. -/
-theorem ahKNear {X T : Binary64} {Z : ℝ} (h : FsArg X T Z) (hZ0 : 0 < Z)
+theorem ahKNear {X T : Binary64} {Z : ℝ} (h : FsArgS X T Z) (hZ0 : 0 < Z)
     (hY : 1 / 2 ^ 26 ≤ |Real.log Z|) :
     KNear (ahH ahnP X) (ahT ahnP X T) (ahEE ahnP X) (Real.log Z / 2) := by
   obtain ⟨k, w, m⟩ := ahDD_near (P := ahnP)
     ⟨F64.CR.AtanhHalfData.tab.hL, F64.CR.AtanhHalfData.tab.dec,
       F64.CR.AtanhHalfData.tab.base, F64.CR.AtanhHalfData.tab.tab⟩ ahn_poly ahn_words h.fX h.fT
-    (arg_lo h) (arg_hi h) h.hT hY ((fsArg_log h hZ0).trans (by linarith only [hY]))
+    (arg_lo h.toFsArg) h.h2 h.hT hY ((fsArg_log h.toFsArg hZ0).trans (by linarith only [hY]))
   refine k.knear m ?_ ?_ <;> push_cast <;> linarith only [w, m]
 
 theorem not_fin_nan {x : Binary64} (hx : ExecFloat.Binary.isNaN x = true) : ¬ Fin64 x := fun h =>

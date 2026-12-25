@@ -1,6 +1,6 @@
 /-
 The argument of the fast path of the binary64 correctly rounded `asinh`: `X + T ≈ a + √(1 + a²)` for
-`a = |x|`, `2^-26 ≤ a < 2^1000` (`asX_spec`):
+`a = |x|`, `2^-26 ≤ a < 2^1022` (`asX_spec`):
 
     a < 2^25:  sh = fma(a, a, 1),  sl = fma(a, a, 1 - sh)  1 - sh exact
                r = √sh,  n = fma(-r, r, sh) + sl           r + n·(0.5/r) ≈ √(sh + sl), FastSqrt
@@ -35,10 +35,14 @@ def asSq (a : Binary64) : Binary64 × Binary64 :=
 def asRN (a : Binary64) : Binary64 × Binary64 :=
   if a < d64 wP25 then (fsR (asSq a).1, fsN (asSq a).1 (asSq a).2) else (a, d64 wOne64)
 
-/-- `(X, T)`. -/
-def asX (a : Binary64) : Binary64 × Binary64 :=
+/-- `(X, T)`, below `2^50`. -/
+def asXM (a : Binary64) : Binary64 × Binary64 :=
   ((asRN a).1 + a, ExecFloat.Binary.fma (asRN a).2 (d64 wHalfFs / (asRN a).1)
     (a - (((asRN a).1 + a) - (asRN a).1)))
+
+/-- `(X, T)`. -/
+def asX (a : Binary64) : Binary64 × Binary64 :=
+  if a < d64 wP50 then asXM a else (a + a, d64 wZero64)
 
 /-- `x - 1` is a binary64 for `1 ≤ x < 2^53`. -/
 theorem sub_one_grid {v : ℝ} (hg : OnGrid v) (h1 : 1 ≤ v) (h2 : v < 2 ^ 53) :
@@ -175,9 +179,9 @@ private theorem as_big {A t : ℝ} (hA : 2 ^ 25 ≤ A)
   rw [show A + A + t - (A + q) = (t - w) + (w - (q - A)) by ring, e, abs_le]
   constructor <;> linarith only [t1, t2, h3, h4, hw, hA, hAq]
 
-/-- **The argument.** -/
-theorem asX_spec {a : Binary64} (fa : Fin64 a) (h0 : 1 / 2 ^ 26 ≤ val a)
-    (h1 : val a ≤ 2 ^ (1000 : ℤ)) : FsArg (asX a).1 (asX a).2 (val a + √(1 + val a * val a)) := by
+/-- The argument below `2^1000`. -/
+private theorem asXM_spec {a : Binary64} (fa : Fin64 a) (h0 : 1 / 2 ^ 26 ≤ val a)
+    (h1 : val a ≤ 2 ^ (1000 : ℤ)) : FsArg (asXM a).1 (asXM a).2 (val a + √(1 + val a * val a)) := by
   obtain ⟨f25, v25⟩ := of_decodes (w := wP25) (q := 2 ^ 25) (by decide +kernel)
   push_cast at v25
   have hA0 : 0 < val a := lt_of_lt_of_le (by norm_num) h0
@@ -185,7 +189,7 @@ theorem asX_spec {a : Binary64} (fa : Fin64 a) (h0 : 1 / 2 ^ 26 ≤ val a)
   set q := √(1 + val a * val a) with hqd
   have hqq : q * q = 1 + val a * val a := Real.mul_self_sqrt hS0
   have hq1 : 1 ≤ q := Real.one_le_sqrt.2 (by linarith only [mul_self_nonneg (val a)])
-  unfold asX asRN
+  unfold asXM asRN
   by_cases hc : a < d64 wP25
   · simp only [hc, ↓reduceIte]
     have h25 := (lt_iff fa f25).1 hc
@@ -229,9 +233,25 @@ theorem asX_spec {a : Binary64} (fa : Fin64 a) (h0 : 1 / 2 ^ 26 ≤ val a)
     · rw [vX]
       have m : (2 : ℝ) ^ (1000 : ℤ) * 2 = 2 ^ (1001 : ℤ) := by
         rw [← zpow_add_one₀ (by norm_num)]; norm_num
-      exact le_trans (by linarith only [h1, m]) (zpow_le_zpow_right₀ (by norm_num) (by norm_num : (1001 : ℤ) ≤ 1010))
+      exact .inl (le_trans (by linarith only [h1, m])
+        (zpow_le_zpow_right₀ (by norm_num) (by norm_num : (1001 : ℤ) ≤ 1020)))
     · have h2 := abs_sub_abs_le_abs_sub (val (d64 wHalfFs / a)) (1 / 2 / val a)
       rw [abs_of_pos hw0] at h2 eT
       rw [vX, vT]; linarith only [h2, eT, hw, h25]
+
+/-- **The argument.** -/
+theorem asX_spec {a : Binary64} (fa : Fin64 a) (h0 : 1 / 2 ^ 26 ≤ val a)
+    (h1 : val a ≤ 2 ^ (1022 : ℤ)) : FsArg (asX a).1 (asX a).2 (val a + √(1 + val a * val a)) := by
+  unfold asX
+  split_ifs with h
+  · obtain ⟨f50, v50⟩ := of_decodes (w := wP50) (q := 2 ^ 50) (by decide +kernel)
+    push_cast at v50
+    have h50 := (lt_iff fa f50).1 h
+    rw [v50] at h50
+    refine asXM_spec fa h0 (h50.le.trans ?_)
+    rw [← zpow_natCast]; exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
+  · refine fsHuge_spec fa h h1 (Real.sqrt_nonneg _) (le_of_eq ?_)
+    · rw [Real.mul_self_sqrt (by linarith only [mul_self_nonneg (val a)])]
+      rw [show 1 + val a * val a - val a * val a = 1 by ring, abs_one]
 
 end Mathri.Asinh

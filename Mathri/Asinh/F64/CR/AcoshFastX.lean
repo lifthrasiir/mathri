@@ -1,6 +1,6 @@
 /-
 The argument of the fast path of the binary64 correctly rounded `acosh`: `X + T ≈ x + √(x² - 1)` for
-`1 < x < 2^1000` (`acX_spec`):
+`1 < x < 2^1022` (`acX_spec`):
 
     x < 2^25:  g  = x - 1                                  exact
                p  = x + 1,  pl = 1 - (p - x)               p + pl = x + 1 exactly
@@ -36,10 +36,14 @@ def acSq (x : Binary64) : Binary64 × Binary64 :=
 def acRN (x : Binary64) : Binary64 × Binary64 :=
   if x < d64 wP25 then (fsR (acSq x).1, fsN (acSq x).1 (acSq x).2) else (x, d64 Log2.wMOne64)
 
-/-- `(X, T)`. -/
-def acX (x : Binary64) : Binary64 × Binary64 :=
+/-- `(X, T)`, below `2^50`. -/
+def acXM (x : Binary64) : Binary64 × Binary64 :=
   (x + (acRN x).1, ExecFloat.Binary.fma (acRN x).2 (d64 wHalfFs / (acRN x).1)
     ((acRN x).1 - ((x + (acRN x).1) - x)))
+
+/-- `(X, T)`. -/
+def acX (x : Binary64) : Binary64 × Binary64 :=
+  if x < d64 wP50 then acXM x else (x + x, d64 wZero64)
 
 private theorem acSq_spec {x : Binary64} (fx : Fin64 x) (h0 : 1 + 1 / 2 ^ 52 ≤ val x)
     (h1 : val x ≤ 2 ^ 25) :
@@ -160,15 +164,15 @@ private theorem ac_big {A t : ℝ} (hA : 2 ^ 25 ≤ A)
   rw [show A + A + -t - (A + q) = ((A - q) - w) - (t - w) by ring, e, abs_le]
   constructor <;> linarith only [t1, t2, h3, h4, hw, hA, hq0]
 
-/-- **The argument.** -/
-theorem acX_spec {x : Binary64} (fx : Fin64 x) (h0 : 1 + 1 / 2 ^ 52 ≤ val x)
-    (h1 : val x ≤ 2 ^ (1000 : ℤ)) : FsArg (acX x).1 (acX x).2 (val x + √(val x * val x - 1)) := by
+/-- The argument below `2^1000`. -/
+private theorem acXM_spec {x : Binary64} (fx : Fin64 x) (h0 : 1 + 1 / 2 ^ 52 ≤ val x)
+    (h1 : val x ≤ 2 ^ (1000 : ℤ)) : FsArg (acXM x).1 (acXM x).2 (val x + √(val x * val x - 1)) := by
   obtain ⟨f25, v25⟩ := of_decodes (w := wP25) (q := 2 ^ 25) (by decide +kernel)
   push_cast at v25
   have hA0 : 0 < val x := by linarith only [h0]
   have hS : 1 / 2 ^ 52 ≤ val x * val x - 1 := by
     have := mul_le_mul h0 h0 (by norm_num) hA0.le; linarith only [this]
-  unfold acX acRN
+  unfold acXM acRN
   by_cases hc : x < d64 wP25
   · simp only [hc, ↓reduceIte]
     have h25 := (lt_iff fx f25).1 hc
@@ -217,7 +221,24 @@ theorem acX_spec {x : Binary64} (fx : Fin64 x) (h0 : 1 + 1 / 2 ^ 52 ≤ val x)
     · rw [vX]
       have m : (2 : ℝ) ^ (1000 : ℤ) * 2 = 2 ^ (1001 : ℤ) := by
         rw [← zpow_add_one₀ (by norm_num)]; norm_num
-      exact le_trans (by linarith only [h1, m]) (zpow_le_zpow_right₀ (by norm_num) (by norm_num : (1001 : ℤ) ≤ 1010))
+      exact .inl (le_trans (by linarith only [h1, m])
+        (zpow_le_zpow_right₀ (by norm_num) (by norm_num : (1001 : ℤ) ≤ 1020)))
     · rw [vX, vT, abs_neg]; linarith only [h2, eT', hw, h25]
+
+/-- **The argument.** -/
+theorem acX_spec {x : Binary64} (fx : Fin64 x) (h0 : 1 + 1 / 2 ^ 52 ≤ val x)
+    (h1 : val x ≤ 2 ^ (1022 : ℤ)) : FsArg (acX x).1 (acX x).2 (val x + √(val x * val x - 1)) := by
+  unfold acX
+  split_ifs with h
+  · obtain ⟨f50, v50⟩ := of_decodes (w := wP50) (q := 2 ^ 50) (by decide +kernel)
+    push_cast at v50
+    have h50 := (lt_iff fx f50).1 h
+    rw [v50] at h50
+    refine acXM_spec fx h0 (h50.le.trans ?_)
+    rw [← zpow_natCast]; exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
+  · refine fsHuge_spec fx h h1 (Real.sqrt_nonneg _) (le_of_eq ?_)
+    · rw [Real.mul_self_sqrt (by
+        have := mul_le_mul h0 h0 (by norm_num) (by linarith only [h0]); linarith only [this])]
+      rw [show val x * val x - 1 - val x * val x = -1 by ring, abs_neg, abs_one]
 
 end Mathri.Asinh

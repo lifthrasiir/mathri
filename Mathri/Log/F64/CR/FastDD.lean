@@ -90,6 +90,44 @@ private theorem lfSc_spec {X : Binary64} {k : ℤ} (hk : (lfK X).toNat = k + 102
   obtain ⟨f, v⟩ := lf_word_fin (a := (2047 - q) * 2 ^ 52) (by omega) (by omega)
   exact ⟨f, by rw [v, lf_wordAbs_exp, show ((2047 - q : ℕ) : ℤ) - 1023 = -k by omega]⟩
 
+/-- With `T = 0` the scale is of no account, as long as it is finite. -/
+private theorem lfD_zero {P : LFWords} {X T : Binary64} {k : ℤ} (hk : (lfK X).toNat = k + 1024)
+    (h1 : -1022 ≤ k) (h2 : k ≤ 1023) (fR : Fin64 (l64Tab P.R (lfI X))) (r0 : 0 < val (l64Tab P.R (lfI X)))
+    (r1 : val (l64Tab P.R (lfI X)) ≤ 3 / 2) (fT : Fin64 T) (hT : val T = 0) :
+    Fin64 (lfD P X T) ∧ val (lfD P X T) = 0 := by
+  obtain ⟨fs, s0, s1⟩ : Fin64 (lfSc X) ∧ 0 ≤ val (lfSc X) ∧ val (lfSc X) ≤ 2 ^ (1022 : ℤ) := by
+    rcases (show k ≤ 1020 ∨ 1020 < k by omega) with h | h
+    · obtain ⟨f, v⟩ := lfSc_spec hk h1 h
+      exact ⟨f, v ▸ (two_zpow_pos _).le, v ▸ zpow_le_zpow_right₀ (by norm_num) (by omega)⟩
+    · obtain ⟨q, hq⟩ : ∃ q : ℕ, (lfK X).toNat = q := ⟨_, rfl⟩
+      have hw : ((2047#64 - lfK X) <<< 52).toNat = (2047 - q) * 2 ^ 52 := by
+        rw [BitVec.toNat_shiftLeft, BitVec.toNat_sub, hq]
+        simp only [BitVec.toNat_ofNat]
+        rw [Nat.shiftLeft_eq]
+        omega
+      have hz : (0 : ℝ) ≤ 2 ^ (1022 : ℤ) ∧ (1 : ℝ) ≤ 2 ^ (1022 : ℤ) :=
+        ⟨(two_zpow_pos _).le, one_le_zpow₀ (by norm_num) (by norm_num)⟩
+      unfold lfSc
+      rw [hw]
+      rcases (show 2047 - q = 0 ∨ 2047 - q = 1 ∨ 2047 - q = 2 by omega) with e | e | e <;> rw [e]
+      · obtain ⟨f, v⟩ := of_decodes (w := 0 * 2 ^ 52) (q := 0) (by decide +kernel)
+        rw [show val (ExecFloat.Binary.ofNatBits (0 * 2 ^ 52) : Binary64) = 0 by simpa using v]
+        exact ⟨f, le_rfl, hz.1⟩
+      · obtain ⟨f, v⟩ := lf_word_fin (a := 1 * 2 ^ 52) (by norm_num) (by norm_num)
+        rw [lf_wordAbs_exp] at v
+        exact ⟨f, v ▸ (two_zpow_pos _).le, v ▸ zpow_le_zpow_right₀ (by norm_num) (by norm_num)⟩
+      · obtain ⟨f, v⟩ := lf_word_fin (a := 2 * 2 ^ 52) (by norm_num) (by norm_num)
+        rw [lf_wordAbs_exp] at v
+        exact ⟨f, v ▸ (two_zpow_pos _).le, v ▸ zpow_le_zpow_right₀ (by norm_num) (by norm_num)⟩
+  have fsr : Fin64 (lfSc X * l64Tab P.R (lfI X)) := mul_fin fs fR (by
+    rw [abs_of_nonneg (mul_nonneg s0 r0.le), show (1023 : ℤ) = 1022 + 1 by norm_num,
+      zpow_add_one₀ (by norm_num)]
+    exact mul_le_mul s1 (r1.trans (by norm_num)) r0.le (two_zpow_pos _).le)
+  obtain ⟨fd, vd⟩ := mul_ok fT fsr (by rw [hT, zero_mul, abs_zero]; norm_num)
+  refine ⟨fd, ?_⟩
+  unfold lfD
+  rw [vd, hT, zero_mul]; exact roundAt_of_onGrid onGrid_zero
+
 set_option maxHeartbeats 1000000 in
 /-- **The kernel** without its test: `h + l` near `Y`, for `Y` within `2^-71·|Y|` of `log(X + T)`,
 and `v²` against `|s + v|`. -/
@@ -97,7 +135,7 @@ theorem lfDD_near {P : LFWords} {Llo Lhi ch cl c0h c0l κ B φ cE p0 p1 p2 p3 p4
     (hI : LFInst P 1 Llo Lhi ch cl c0h c0l) (hQ : LFPoly P (lfG 1) κ B φ cE p0 p1 p2 p3 p4 p5)
     {X T : Binary64} {Y : ℝ} (hκ : κ ≤ 13 / 4) (fX : Fin64 X) (fT : Fin64 T)
     (hX0 : 2 ^ (-1022 : ℤ) ≤ val X)
-    (hX1 : val X ≤ 2 ^ (1020 : ℤ)) (hT : |val T| ≤ κ / 2 ^ 53 * val X)
+    (hX1 : val X ≤ 2 ^ (1020 : ℤ) ∨ val T = 0 ∧ val X ≤ 2 ^ (1023 : ℤ)) (hT : |val T| ≤ κ / 2 ^ 53 * val X)
     (hY0 : 1 / 2 ^ 27 ≤ |Y|) (hY : |Real.log (val X + val T) - Y| ≤ |Y| / 2 ^ 71) :
     LFNear (lfH P X) (lfT P X T) (lfW P X) cE B (val (lfV P X) * val (lfV P X))
       |val (lfS P X) + val (lfV P X)| Y ∧
@@ -114,47 +152,10 @@ theorem lfDD_near {P : LFWords} {Llo Lhi ch cl c0h c0l κ B φ cE p0 p1 p2 p3 p4
     have hb := hQ.bnd
     simp only [Bool.and_eq_true, decide_eq_true_eq] at hb
     exact_mod_cast hb.1.1.1.1.1.1.1.1.2
-  -- `k ≤ 1020`
-  have hk : k ≤ 1020 := by
-    by_contra hc
-    have h1 : (2 : ℝ) ^ (-k) ≤ 2 ^ (-1021 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by omega)
-    have h2 := mul_le_mul hX1 h1 (two_zpow_pos _).le (two_zpow_pos _).le
-    rw [← zpow_add₀ (by norm_num), show (1020 : ℤ) + -1021 = -1 by norm_num,
-      show (2 : ℝ) ^ (-1 : ℤ) = 1 / 2 by norm_num] at h2
-    linarith only [h2, h.hz.1]
-  -- `sc·R`, exact
-  obtain ⟨fsc, vsc⟩ := lfSc_spec h.hk h.hk1 hk
-  have hr7 : 7 / 10 ≤ r := by
-    have h1 := mul_le_mul_of_nonneg_right h.hz.2 hr0.le
-    rw [h.hX] at h1; linarith only [h1, (abs_le.1 hv).1]
-  have h2k : (2 : ℝ) ^ (-k) ≤ 2 ^ (1022 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by linarith only [h.hk1])
-  have hsr : |val (lfSc X) * val (l64Tab P.R (lfI X))| ≤ 2 ^ (1023 : ℤ) := by
-    rw [vsc, h.vR, abs_of_pos (mul_pos (two_zpow_pos _) hr0)]
-    have := mul_le_mul h2k h.hr1 hr0.le (two_zpow_pos _).le
-    refine this.trans ?_
-    rw [show (1023 : ℤ) = 1022 + 1 by norm_num, zpow_add_one₀ (by norm_num)]
-    exact mul_le_mul_of_nonneg_left (by norm_num) (two_zpow_pos _).le
-  have fsr := mul_fin fsc h.fR hsr
-  have vsr : val (lfSc X * l64Tab P.R (lfI X)) = 2 ^ (-k) * r := by
-    rw [mul_exact fsr ?_, vsc, h.vR]
-    rw [vsc, h.vR]
-    obtain ⟨m, e, hm, hmb, -⟩ := (h.vR ▸ onGrid_val h.fR : OnGrid r)
-    have he : -53 ≤ e := by
-      by_contra hc
-      have h1 : (2 : ℝ) ^ e ≤ 2 ^ (-54 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by omega)
-      have h2 : |(m : ℝ)| ≤ 2 ^ 53 := by rw [← Int.cast_abs]; exact_mod_cast hmb.le
-      have h3 := mul_le_mul h2 h1 (two_zpow_pos _).le (by norm_num)
-      rw [← abs_of_pos (two_zpow_pos e), ← abs_mul, ← hm, abs_of_pos hr0] at h3
-      rw [show (2 : ℝ) ^ 53 * 2 ^ (-54 : ℤ) = 1 / 2 by norm_num] at h3
-      linarith only [hr7, h3]
-    refine ⟨m, -k + e, ?_, hmb, by omega⟩
-    rw [hm, zpow_add₀ (by norm_num)]; ring
   -- `T/X`
   set δ := val T / val X with hδd
   have hδ : |δ| ≤ κ / 2 ^ 53 := by
     rw [hδd, abs_div, abs_of_pos hXp, div_le_iff₀ hXp]; exact hT
-  have hD : val T * (2 ^ (-k) * r) = δ * (1 + val (lfV P X)) := by
-    rw [← h.hX, hδd]; field_simp
   have hδ1 : 0 < 1 + δ := by linarith only [(abs_le.1 hδ).1, hκ']
   have hℓ : Real.log (val X + val T) = k * Real.log 2 - Real.log r + Real.log (1 + val (lfV P X)) +
       Real.log (1 + δ) := by
@@ -163,14 +164,67 @@ theorem lfDD_near {P : LFWords} {Llo Lhi ch cl c0h c0l κ B φ cE p0 p1 p2 p3 p4
   have h1v : |1 + val (lfV P X)| ≤ 2 := by
     rw [abs_le]; constructor <;> linarith only [(abs_le.1 hv).1, (abs_le.1 hv).2]
   -- `d`, `d1`
-  have bD : |val T * val (lfSc X * l64Tab P.R (lfI X))| ≤ 1 := by
-    rw [vsr, hD, abs_mul]
+  have bδv : |δ * (1 + val (lfV P X))| ≤ 1 := by
+    rw [abs_mul]
     have := mul_le_mul hδ h1v (abs_nonneg _) (by positivity); linarith only [this, hκ']
-  obtain ⟨fd, vd⟩ := mul_ok fT fsr (bD.trans (by norm_num))
-  have rd : Rnd (val (lfD P X T)) (δ * (1 + val (lfV P X))) := by
-    rw [Rnd, lfD, vd, vsr, hD]; exact rn_err _
+  obtain ⟨fd, rd⟩ : Fin64 (lfD P X T) ∧ Rnd (val (lfD P X T)) (δ * (1 + val (lfV P X))) := by
+    rcases hX1 with hX1 | ⟨hT0, hX1⟩
+    · -- `k ≤ 1020`
+      have hk : k ≤ 1020 := by
+        by_contra hc
+        have h1 : (2 : ℝ) ^ (-k) ≤ 2 ^ (-1021 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by omega)
+        have h2 := mul_le_mul hX1 h1 (two_zpow_pos _).le (two_zpow_pos _).le
+        rw [← zpow_add₀ (by norm_num), show (1020 : ℤ) + -1021 = -1 by norm_num,
+          show (2 : ℝ) ^ (-1 : ℤ) = 1 / 2 by norm_num] at h2
+        linarith only [h2, h.hz.1]
+      -- `sc·R`, exact
+      obtain ⟨fsc, vsc⟩ := lfSc_spec h.hk h.hk1 hk
+      have hr7 : 7 / 10 ≤ r := by
+        have h1 := mul_le_mul_of_nonneg_right h.hz.2 hr0.le
+        rw [h.hX] at h1; linarith only [h1, (abs_le.1 hv).1]
+      have h2k : (2 : ℝ) ^ (-k) ≤ 2 ^ (1022 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by linarith only [h.hk1])
+      have hsr : |val (lfSc X) * val (l64Tab P.R (lfI X))| ≤ 2 ^ (1023 : ℤ) := by
+        rw [vsc, h.vR, abs_of_pos (mul_pos (two_zpow_pos _) hr0)]
+        have := mul_le_mul h2k h.hr1 hr0.le (two_zpow_pos _).le
+        refine this.trans ?_
+        rw [show (1023 : ℤ) = 1022 + 1 by norm_num, zpow_add_one₀ (by norm_num)]
+        exact mul_le_mul_of_nonneg_left (by norm_num) (two_zpow_pos _).le
+      have fsr := mul_fin fsc h.fR hsr
+      have vsr : val (lfSc X * l64Tab P.R (lfI X)) = 2 ^ (-k) * r := by
+        rw [mul_exact fsr ?_, vsc, h.vR]
+        rw [vsc, h.vR]
+        obtain ⟨m, e, hm, hmb, -⟩ := (h.vR ▸ onGrid_val h.fR : OnGrid r)
+        have he : -53 ≤ e := by
+          by_contra hc
+          have h1 : (2 : ℝ) ^ e ≤ 2 ^ (-54 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by omega)
+          have h2 : |(m : ℝ)| ≤ 2 ^ 53 := by rw [← Int.cast_abs]; exact_mod_cast hmb.le
+          have h3 := mul_le_mul h2 h1 (two_zpow_pos _).le (by norm_num)
+          rw [← abs_of_pos (two_zpow_pos e), ← abs_mul, ← hm, abs_of_pos hr0] at h3
+          rw [show (2 : ℝ) ^ 53 * 2 ^ (-54 : ℤ) = 1 / 2 by norm_num] at h3
+          linarith only [hr7, h3]
+        refine ⟨m, -k + e, ?_, hmb, by omega⟩
+        rw [hm, zpow_add₀ (by norm_num)]; ring
+      have hD : val T * (2 ^ (-k) * r) = δ * (1 + val (lfV P X)) := by
+        rw [← h.hX, hδd]; field_simp
+      have bD : |val T * val (lfSc X * l64Tab P.R (lfI X))| ≤ 1 := by
+        rw [vsr, hD, abs_mul]
+        have := mul_le_mul hδ h1v (abs_nonneg _) (by positivity); linarith only [this, hκ']
+      obtain ⟨fd, vd⟩ := mul_ok fT fsr (bD.trans (by norm_num))
+      have rd : Rnd (val (lfD P X T)) (δ * (1 + val (lfV P X))) := by
+        rw [Rnd, lfD, vd, vsr, hD]; exact rn_err _
+      exact ⟨fd, rd⟩
+    · obtain ⟨f, v⟩ := lfD_zero (P := P) h.hk h.hk1 (by
+        by_contra hc
+        have h1 : (2 : ℝ) ^ (-k) ≤ 2 ^ (-1024 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by omega)
+        have h2 := mul_le_mul hX1 h1 (two_zpow_pos _).le (two_zpow_pos _).le
+        rw [← zpow_add₀ (by norm_num), show (1023 : ℤ) + -1024 = -1 by norm_num,
+          show (2 : ℝ) ^ (-1 : ℤ) = 1 / 2 by norm_num] at h2
+        linarith only [h2, h.hz.1]) h.fR (h.vR ▸ hr0) (h.vR ▸ h.hr1) fT hT0
+      refine ⟨f, ?_⟩
+      rw [v, hδd, hT0, zero_div, zero_mul]
+      simp [Rnd]
   have bd : |val (lfD P X T)| ≤ 2 := by
-    rw [vsr, hD] at bD; have := (rd.abs_le bD).2; linarith only [this]
+    have := (rd.abs_le bδv).2; linarith only [this]
   have fnv := neg_fin fv
   have bm : |val (-lfV P X) * val (lfD P X T) + val (lfD P X T)| ≤ 2 ^ 64 := by
     rw [val_neg fv]
@@ -285,7 +339,7 @@ theorem lfDD_spec {P : LFWords} {Llo Lhi ch cl c0h c0l κ B φ cE p0 p1 p2 p3 p4
     (hI : LFInst P 1 Llo Lhi ch cl c0h c0l) (hQ : LFPoly P (lfG 1) κ B φ cE p0 p1 p2 p3 p4 p5)
     {X T : Binary64} {Y : ℝ} (hκ : κ ≤ 13 / 4) (fX : Fin64 X) (fT : Fin64 T)
     (hX0 : 2 ^ (-1022 : ℤ) ≤ val X)
-    (hX1 : val X ≤ 2 ^ (1020 : ℤ)) (hT : |val T| ≤ κ / 2 ^ 53 * val X)
+    (hX1 : val X ≤ 2 ^ (1020 : ℤ) ∨ val T = 0 ∧ val X ≤ 2 ^ (1023 : ℤ)) (hT : |val T| ≤ κ / 2 ^ 53 * val X)
     (hY0 : 1 / 2 ^ 27 ≤ |Y|) (hY : |Real.log (val X + val T) - Y| ≤ |Y| / 2 ^ 71)
     (hs : ¬ 0 < (lfOut P (lfV P X) (lfS P X) (lfV P X) (lfDA P X T)).2.toNat) :
     Fin64 (lfOut P (lfV P X) (lfS P X) (lfV P X) (lfDA P X T)).1 ∧
