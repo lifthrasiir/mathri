@@ -163,11 +163,11 @@ theorem nbr_core {lo hi : Binary64} {A B V w Y e ε δ : ℝ} {i : ℤ} (fl : Fi
     rw [h] at this
     exact absurd this (not_le.2 hY2)
 
-/-- **`w`**: for `|a|` from `2^-900` up, `2^i·(1 - δ)` with `2^i = 2^-k·2^E` for `a` in the binade
+/-- **`w`**: for `|a|` from `2^-960` up, `2^i·(1 - δ)` with `2^i = 2^-k·2^E` for `a` in the binade
 of `2^E`: half its unit for `k = 53`, half its binary32 unit for `k = 24`. -/
-theorem nbrHalf_spec' {k : ℕ} (hk1 : k ≤ 53) {K : BitVec 64} {D : ℕ}
+theorem nbrHalf_specW' {k : ℕ} (hk1 : k ≤ 53) {K : BitVec 64} {D : ℕ}
     (hK : K.toNat = k * 2 ^ 52 + D) (hD0 : 0 < D)
-    (hD : D ≤ 2 ^ 51) {a : Binary64} (fa : Fin64 a) (ha : (2 : ℝ) ^ (-900 : ℤ) ≤ |val a|) :
+    (hD : D ≤ 2 ^ 51) {a : Binary64} (fa : Fin64 a) (ha : (2 : ℝ) ^ (-960 : ℤ) ≤ |val a|) :
     Fin64 (nbrHalf K a) ∧ ∃ i : ℤ, val (nbrHalf K a) = 2 ^ i * (1 - (D : ℝ) / 2 ^ 53) ∧
       2 ^ i * 2 ^ k ≤ |val a| ∧ |val a| < 2 ^ i * 2 ^ (k + 1) := by
   have hf := (fin_iff_word64 a).1 fa
@@ -175,7 +175,7 @@ theorem nbrHalf_spec' {k : ℕ} (hk1 : k ≤ 53) {K : BitVec 64} {D : ℕ}
   have hn : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits a % 2 ^ 63 := by
     by_contra h
     have h1 := abs_val_lt_of_word (x := a) (by omega)
-    have h2 : (2 : ℝ) ^ (-1022 : ℤ) ≤ 2 ^ (-900 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
+    have h2 : (2 : ℝ) ^ (-1022 : ℤ) ≤ 2 ^ (-960 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
     linarith only [h1, h2, ha]
   have hv := val_word fa hn
   set n := ExecFloat.Binary.toNatBits a
@@ -185,9 +185,9 @@ theorem nbrHalf_spec' {k : ℕ} (hk1 : k ≤ 53) {K : BitVec 64} {D : ℕ}
     split_ifs <;> simp
   obtain ⟨E, hE⟩ : ∃ E, E = n % 2 ^ 63 / 2 ^ 52 := ⟨_, rfl⟩
   rw [← hav, ← hE] at b1 b2
-  have hE1 : 100 ≤ E := by
+  have hE1 : 62 ≤ E := by
     by_contra h
-    have h2 : (2 : ℝ) ^ ((E : ℤ) - 1022) ≤ 2 ^ (-900 : ℤ) :=
+    have h2 : (2 : ℝ) ^ ((E : ℤ) - 1022) ≤ 2 ^ (-960 : ℤ) :=
       zpow_le_zpow_right₀ (by norm_num) (by omega)
     linarith only [h2, b2, ha]
   have hE2 : E < 2047 := by omega
@@ -228,12 +228,27 @@ theorem nbrHalf_spec' {k : ℕ} (hk1 : k ≤ 53) {K : BitVec 64} {D : ℕ}
   · rw [← zpow_natCast (2 : ℝ) (k + 1), ← zpow_add₀ (by norm_num)]
     convert b2 using 2; push_cast; ring
 
+/-- `nbrHalf_specW'` from `2^-900` up. -/
+theorem nbrHalf_spec' {k : ℕ} (hk1 : k ≤ 53) {K : BitVec 64} {D : ℕ}
+    (hK : K.toNat = k * 2 ^ 52 + D) (hD0 : 0 < D)
+    (hD : D ≤ 2 ^ 51) {a : Binary64} (fa : Fin64 a) (ha : (2 : ℝ) ^ (-900 : ℤ) ≤ |val a|) :
+    Fin64 (nbrHalf K a) ∧ ∃ i : ℤ, val (nbrHalf K a) = 2 ^ i * (1 - (D : ℝ) / 2 ^ 53) ∧
+      2 ^ i * 2 ^ k ≤ |val a| ∧ |val a| < 2 ^ i * 2 ^ (k + 1) :=
+  nbrHalf_specW' hk1 hK hD0 hD fa ((zpow_le_zpow_right₀ (by norm_num) (by norm_num)).trans ha)
+
 /-- `w` for `k = 53`: `2^i` is half the unit of `a`'s binade. -/
+theorem nbrHalf_specW {K : BitVec 64} {D : ℕ} (hK : K.toNat = 53 * 2 ^ 52 + D) (hD0 : 0 < D)
+    (hD : D ≤ 2 ^ 51) {a : Binary64} (fa : Fin64 a) (ha : (2 : ℝ) ^ (-960 : ℤ) ≤ |val a|) :
+    Fin64 (nbrHalf K a) ∧ ∃ i : ℤ, val (nbrHalf K a) = 2 ^ i * (1 - (D : ℝ) / 2 ^ 53) ∧
+      2 ^ i * 2 ^ 53 ≤ |val a| ∧ |val a| < 2 ^ i * 2 ^ 54 :=
+  nbrHalf_specW' (k := 53) le_rfl hK hD0 hD fa ha
+
+/-- `nbrHalf_specW` from `2^-900` up. -/
 theorem nbrHalf_spec {K : BitVec 64} {D : ℕ} (hK : K.toNat = 53 * 2 ^ 52 + D) (hD0 : 0 < D)
     (hD : D ≤ 2 ^ 51) {a : Binary64} (fa : Fin64 a) (ha : (2 : ℝ) ^ (-900 : ℤ) ≤ |val a|) :
     Fin64 (nbrHalf K a) ∧ ∃ i : ℤ, val (nbrHalf K a) = 2 ^ i * (1 - (D : ℝ) / 2 ^ 53) ∧
       2 ^ i * 2 ^ 53 ≤ |val a| ∧ |val a| < 2 ^ i * 2 ^ 54 :=
-  nbrHalf_spec' (k := 53) le_rfl hK hD0 hD fa ha
+  nbrHalf_specW hK hD0 hD fa ((zpow_le_zpow_right₀ (by norm_num) (by norm_num)).trans ha)
 
 /-- The ends of `t + t·q`: `t + (t·q - w)` and `t + (t·q + w)`. -/
 def nbrTQ (K : BitVec 64) (t q : Binary64) : Binary64 × Binary64 :=
@@ -241,15 +256,15 @@ def nbrTQ (K : BitVec 64) (t q : Binary64) : Binary64 × Binary64 :=
 
 /-- One end, `t + RN(t·q + c)` for `c = ±w`. -/
 private theorem nbr_end {t q c : Binary64} {κ : ℝ} (ft : Fin64 t) (fq : Fin64 q) (fc : Fin64 c)
-    (ht1 : (2 : ℝ) ^ (-900 : ℤ) ≤ val t) (ht2 : val t ≤ 2 ^ (1001 : ℤ)) (hκ : κ ≤ 1 / 2)
+    (ht1 : (2 : ℝ) ^ (-960 : ℤ) ≤ val t) (ht2 : val t ≤ 2 ^ (1001 : ℤ)) (hκ : κ ≤ 1 / 2)
     (hq : |val q| ≤ κ) (hc : |val c| ≤ val t / 2 ^ 53) :
     Fin64 (t + ExecFloat.Binary.fma t q c) ∧ ∃ A : ℝ,
       val (t + ExecFloat.Binary.fma t q c) = Model.roundAt fmt A ∧
       |A - (val t * val q + val t + val c)| ≤ (κ / 2 ^ 53 + 1 / 2 ^ 100) * val t ∧
       val t / 4 ≤ val (t + ExecFloat.Binary.fma t q c) := by
   have ht0 : 0 < val t := (two_zpow_pos _).trans_le ht1
-  have hη : η ≤ val t / 2 ^ 170 := by
-    have h1 : η = 2 ^ (-900 : ℤ) / 2 ^ 175 := by unfold η; norm_num
+  have hη : η ≤ val t / 2 ^ 110 := by
+    have h1 : η = 2 ^ (-960 : ℤ) / 2 ^ 115 := by unfold η; norm_num
     rw [h1]
     exact (div_le_div_of_nonneg_right ht1 (by norm_num)).trans
       (div_le_div_of_nonneg_left ht0.le (by norm_num) (by norm_num))
@@ -287,15 +302,15 @@ private theorem nbr_end {t q c : Binary64} {κ : ℝ} (ft : Fin64 t) (fq : Fin64
 
 /-- **The ends of `t + t·q`** enclose strictly when they pass the neighbour test, for `t + t·q`
 within `ε·t` of `Y`. -/
-theorem nbr_tq {K : BitVec 64} {D : ℕ} (hK : K.toNat = 53 * 2 ^ 52 + D) (hD0 : 0 < D)
+theorem nbr_tqW {K : BitVec 64} {D : ℕ} (hK : K.toNat = 53 * 2 ^ 52 + D) (hD0 : 0 < D)
     (hD : D ≤ 2 ^ 51) {t q : Binary64} {Y ε κ : ℝ} (ft : Fin64 t) (fq : Fin64 q)
-    (ht1 : (2 : ℝ) ^ (-900 : ℤ) ≤ val t) (ht2 : val t ≤ 2 ^ (1001 : ℤ)) (hκ : κ ≤ 1 / 2)
+    (ht1 : (2 : ℝ) ^ (-960 : ℤ) ≤ val t) (ht2 : val t ≤ 2 ^ (1001 : ℤ)) (hκ : κ ≤ 1 / 2)
     (hq : |val q| ≤ κ) (hV : |val t * val q + val t - Y| ≤ ε * val t)
     (hε : ε + (κ / 2 ^ 53 + 1 / 2 ^ 100) ≤ (D : ℝ) / 2 ^ 107)
     (h : nbrOK (nbrTQ K t q).1 (nbrTQ K t q).2) :
     EnclX (nbrTQ K t q).1 (nbrTQ K t q).2 Y := by
   have ht0 : 0 < val t := (two_zpow_pos _).trans_le ht1
-  obtain ⟨fw, i, vw, i1, i2⟩ := nbrHalf_spec hK hD0 hD ft (by rwa [abs_of_pos ht0])
+  obtain ⟨fw, i, vw, i1, i2⟩ := nbrHalf_specW hK hD0 hD ft (by rwa [abs_of_pos ht0])
   rw [abs_of_pos ht0] at i1 i2
   have hDr : (0 : ℝ) < D := by exact_mod_cast hD0
   have hDr' : (D : ℝ) ≤ 2 ^ 51 := by exact_mod_cast hD
@@ -317,8 +332,8 @@ theorem nbr_tq {K : BitVec 64} {D : ℕ} (hK : K.toNat = 53 * 2 ^ 52 + D) (hD0 :
     by_contra hc
     have h1 := abs_val_lt_of_word (x := t + ExecFloat.Binary.fma t q (-nbrHalf K t)) (by omega)
     rw [abs_of_pos hl0] at h1
-    have h2 : (2 : ℝ) ^ (-1022 : ℤ) * 4 ≤ 2 ^ (-900 : ℤ) := by
-      rw [show (-900 : ℤ) = -1022 + 122 by norm_num, zpow_add₀ (by norm_num)]
+    have h2 : (2 : ℝ) ^ (-1022 : ℤ) * 4 ≤ 2 ^ (-960 : ℤ) := by
+      rw [show (-960 : ℤ) = -1022 + 62 by norm_num, zpow_add₀ (by norm_num)]
       exact mul_le_mul_of_nonneg_left (by norm_num) (two_zpow_pos _).le
     linarith only [h1, h2, hl, ht1]
   refine (nbr_core (δ := (D : ℝ) / 2 ^ 53) fl fh hn (by omega) h vl vh
@@ -326,5 +341,15 @@ theorem nbr_tq {K : BitVec 64} {D : ℕ} (hK : K.toNat = 53 * 2 ^ 52 + D) (hD0 :
   have h1 := mul_le_mul_of_nonneg_right hε ht0.le
   have h2 := mul_lt_mul_of_pos_left i2 (by positivity : 0 < (D : ℝ) / 2 ^ 107)
   linarith only [h1, h2]
+
+/-- `nbr_tqW` from `2^-900` up. -/
+theorem nbr_tq {K : BitVec 64} {D : ℕ} (hK : K.toNat = 53 * 2 ^ 52 + D) (hD0 : 0 < D)
+    (hD : D ≤ 2 ^ 51) {t q : Binary64} {Y ε κ : ℝ} (ft : Fin64 t) (fq : Fin64 q)
+    (ht1 : (2 : ℝ) ^ (-900 : ℤ) ≤ val t) (ht2 : val t ≤ 2 ^ (1001 : ℤ)) (hκ : κ ≤ 1 / 2)
+    (hq : |val q| ≤ κ) (hV : |val t * val q + val t - Y| ≤ ε * val t)
+    (hε : ε + (κ / 2 ^ 53 + 1 / 2 ^ 100) ≤ (D : ℝ) / 2 ^ 107)
+    (h : nbrOK (nbrTQ K t q).1 (nbrTQ K t q).2) :
+    EnclX (nbrTQ K t q).1 (nbrTQ K t q).2 Y :=
+  nbr_tqW hK hD0 hD ft fq ((zpow_le_zpow_right₀ (by norm_num) (by norm_num)).trans ht1) ht2 hκ hq hV hε h
 
 end Mathri.F64
