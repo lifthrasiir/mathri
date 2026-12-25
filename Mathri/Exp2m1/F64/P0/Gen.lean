@@ -2,24 +2,38 @@
 `mathri_exp2m1_p0`: the binary64 `2^x - 1`, faithful in round-to-nearest with no axiom, around the
 kernel of `exp2` (`Mathri.Exp2.F64.Inst`): with FMA (`e64KerIR`) and without (`e64nKerIR`), each
 proved on its own (`Mathri.Exp2m1.p0DFn_spec`).
+With FMA the kernel of `Mathri.Exp2m1.ker2` (`Mathri.Expm1.m1PFn`) comes first, and `full` is the
+slow path.
 -/
 module
 
 public import Mathri.Exp2m1.F64.Spec
 public import Mathri.Exp2.F64.Inst
+public import Mathri.Exp2.F64.CR.QuickData
+public import Mathri.Exp2.F64.CR.QuickHData
+public import Mathri.Exp2m1.F64.Quick
 
 @[expose] public section
 
 namespace Mathri.Exp2m1.F64.P0.Gen
 
-open Mathri.Exp2 Mathri.Exp2m1
+open Mathri.Exp2 Mathri.Exp2m1 Mathri.Expm1
+
+/-- The slow path of `mathri_exp2m1_p0`: faithful. -/
+def full : CertifiedExp2m1 where
+  fn := p0DFn (e64KerIR Mathri.Exp2.F64.Data.W) "mathri_exp2m1_p0_full"
+  p := 0
+  theorem_ := "Mathri.Exp2m1.F64.P0.Gen.full"
+  sound := p0DFn_spec (e64KerIR_Eval _) (e64Ker_good Mathri.Exp2.F64.Inst.ker) _
 
 /-- `mathri_exp2m1_p0`: faithful. -/
 def certified : CertifiedExp2m1 where
-  fn := p0DFn (e64KerIR Mathri.Exp2.F64.Data.W) "mathri_exp2m1_p0"
+  fn := m1PFn (ker2 Mathri.Exp2.F64.CR.QuickData.C
+    Mathri.Exp2.F64.CR.QuickHData.H512) quick2LoP0 quick2Hi full.fn "exp2m1_p0_full" "mathri_exp2m1_p0"
   p := 0
   theorem_ := "Mathri.Exp2m1.F64.P0.Gen.certified"
-  sound := p0DFn_spec (e64KerIR_Eval _) (e64Ker_good Mathri.Exp2.F64.Inst.ker) _
+  sound := quick2P0_spec Mathri.Exp2.F64.CR.QuickData.inst
+    Mathri.Exp2.F64.CR.QuickHData.tabOK Mathri.Exp2.F64.CR.QuickHData.shortOK full.sound _ _
 
 /-- `mathri_exp2m1_p0` without FMA: faithful. -/
 def noFma : CertifiedExp2m1 where
