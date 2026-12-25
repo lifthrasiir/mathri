@@ -12,10 +12,10 @@ NAMES = {'clogp1': 'clog1p'}  # second names
 
 def main():
     fs = {}
-    for b, p, f in re.findall(r'^MATHRI_CGRID(32|64)_p(\d+)\(MATHRI_CDECL\w+, (\w+)\)',
+    for b, p, f in re.findall(r'^MATHRI_CGRID(32|64)_(p[en]\d+k?)\(MATHRI_CDECL\w+, (\w+)\)',
                               (ROOT / 'c' / 'mathri_complex.h').read_text(), re.M):
         base = f[:-1] if b == '32' else f
-        fs.setdefault(base, {})[b] = f'`_p{p}`'
+        fs.setdefault(base, {})[b] = f'`_{p}`'
     rows = ['| Function | binary32 (`f`) | binary64 |', '|---|---|---|']
     for f in sorted(fs):
         note = f' (= `{NAMES[f]}`)' if f in NAMES else ''

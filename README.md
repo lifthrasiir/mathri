@@ -134,7 +134,7 @@ Each program comes with a Lean theorem (named in `mathri.h`) stating its error b
 
 ### Complex functions
 
-`mathri_complex.h` declares the complex versions of these functions by their ISO C names (`mathri_cexpf_p0`, `mathri_csqrt_p2`, …), those C23 only reserves (`cexp2`, `clog1p`, `csinpi`, …) included. As in GNU MPC, accuracy is per part: the real and the imaginary part are each within 2<sup>N</sup> ulp of the part of the exact value. They have no `_cr`, `_in` or vector versions. [docs/complex.md](docs/complex.md) lists the functions, their accuracy and the ones that are missing. `abi/exports.txt` does not cover their names yet.
+`mathri_complex.h` declares the complex versions of these functions by their ISO C names (`mathri_cexpf_pe0`, `mathri_csqrt_pe2`, …), those C23 only reserves (`cexp2`, `clog1p`, `csinpi`, …) included. Their suffixes say how the error is measured: with `_peN` the real and the imaginary part are each within 2<sup>N</sup> ulp of the part of the exact value *v*, in ulps of that part, as in GNU MPC; with `_pnN` each is within 2<sup>N</sup> ulp(|*v*|), and with `_pnNk` that bound grows with the condition of the function. Each function has one kind. The complex functions have no `_cr`, `_in` or vector versions. [docs/complex.md](docs/complex.md) lists the functions, their accuracy and the ones that are missing. `abi/exports.txt` does not cover their names yet.
 
 ## Building
 
