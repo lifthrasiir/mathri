@@ -47,7 +47,7 @@ The M4 rows of `_cr` with FMA in round-to-nearest are of the present program ([R
 
 Below `2^-25`, `acospi x = 1/2 - arcsin(x)/π` lies within `2^-26` of `1/2` (`|arcsin x| < 1.5·2^-25`, `Mathri.Real.arcsin_taylor3`): for `x > 0` in the cell `(1/2 - 2^-26, 1/2)` of the 25-bit grid, for `x < 0` in `(1/2, 1/2 + 2^-25)`, and `1/2 - 2^-28`, `1/2 + 2^-27` lie in the same cells (`aqp_tiny`).
 
-`cr` has no FMA: the same program serves both ladders, and every name without a `_pN` program below runs it (`Mathri.Registry.acospif`).
+The program above has no FMA: it is the FMA-free `cr`, and with FMA the SPMD one (the scalar one tries a table of cells first). Every name without a `_pN` program below runs `cr` (`Mathri.Registry.acospif`).
 
 ## The `_pN` programs
 

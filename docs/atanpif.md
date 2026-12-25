@@ -56,7 +56,7 @@ The product is within `6·2^-52·atanpi|x|` of `atanpi|x|` (`Mathri.Atanpi.atpAb
 
 From `2^25` on, `atanpi|x|` lies in `(1/2 - 2^-26, 1/2)`, the cell of the 25-bit grid just below `1/2` (`atanpiR_big`), and so does `1/2 - 2^-28`: it rounds as `atanpi x` in every mode.
 
-`cr` has no FMA: the same program serves both ladders, and every name without a `_pN` program below (`mathri_atanpif_p0` … `_p2`, `_p4`, `_p6` … `_p12`, the scalar `_p3`, and `_p3` … `_p14` without FMA, `Mathri.Registry.atanpif`) runs it. On x86 the scalar FMA-free `_p13` and `_p14` run it as well.
+The program above has no FMA: it is the FMA-free `cr`, and with FMA the SPMD one (the scalar one tries a table of cells first). Every name without a `_pN` program below (`mathri_atanpif_p0` … `_p2`, `_p4`, `_p6` … `_p12`, the scalar `_p3`, and `_p3` … `_p14` without FMA, `Mathri.Registry.atanpif`) runs `cr`. On x86 the scalar FMA-free `_p13` and `_p14` run it as well.
 
 ## The `_pN` programs
 

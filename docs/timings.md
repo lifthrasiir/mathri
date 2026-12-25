@@ -13,6 +13,13 @@ A cell reads **latency / throughput**, both in core cycles of an Apple M4 perfor
 - **throughput** (reciprocal): cycles per element over independent inputs. For an SPMD version
   (`_x2` … `_x16`) both are per element.
 
+A row of a page under `docs/` is of a program, not of the public name spelled the same: where `_cr` is
+faster than a `_pN` program on a target, the public name runs `_cr` there and the program serves only the
+SPMD versions, or a higher `_pN` (`Mathri.Registry`, or the end of each file of `c/impl/`). The README's
+cells are of the public names. The `_pN` programs of `logf`, `log2f`, `log10f`, `log2p1f`, `log10p1f` and
+`tanhf` with FMA run `_cr` in the directed modes since the last bench: their cells in RD, RU and RZ are
+still those of the former fallback, `_p0`.
+
 An interval version (`_in`) stores both ends and is chained through `lo`. A function of two arguments
 is chained through its first argument: `y` of `atan2`, `x` of `hypot` and of the powers.
 

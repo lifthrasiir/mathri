@@ -1170,7 +1170,7 @@ def atanpifRow : Rung Atanpi.atanpif := progV Atanpi.ofAtanpifCR Atanpi.F32.CR.R
   Atanpi.F32.CR.Gen.cr
 
 /-- `p14`, `p5` and `p3` (with FMA) and the FMA-free `p13` run outside
-round-to-nearest `cr`, which has no FMA (`Mathri.Atanpi.altAtanpif`); `cr` serves every other name.
+round-to-nearest `cr` (`Mathri.Atanpi.altAtanpif`); `cr` serves every other name.
 `p3` runs only in SPMD code: its scalar throughput is below `cr`'s. -/
 def atanpif : Fam where
   F := Atanpi.atanpif

@@ -46,7 +46,7 @@ The M4 rows of `_cr` with FMA in round-to-nearest are of the present program ([R
 
 `asinK` is the FMA-free `CellPoly` kernel of `mathri_asinf_cr` ([atanf.md](atanf.md)): `t = a/√(1 - a²)` and `arctan t` from a table and a polynomial, within `2^-49` relative of `arcsin a` (`Mathri.Atan.asinKer_acc`). With `RN(1/π)` (within `2^-55` of `1/π`) and one rounding of the product, the result is within `10·2^-52·asinpi a` (`Mathri.Atanpi.aspAbs_acc`, `Mathri/Atanpi/F32/CR/AsinKer.lean`). Below `2^-12`, which the kernel's proof leaves out, two terms of the series do: `a/π + a³/(6π) ≤ asinpi a ≤ a/π + a³/(6π) + a⁵/(10π)` (`Mathri.Real.arcsin_taylor3`, `Mathri/Real/ArcsinTaylor.lean`), and four roundings of normal binary64 values keep the result within `5·2^-52` relative (`aspTiny_acc`); on the subnormals `a ≥ 2^-149` keeps every intermediate above `2^-1022`.
 
-`cr` has no FMA: the same program serves both ladders, and every name without a `_pN` program below runs it (`Mathri.Registry.asinpif`).
+The program above has no FMA: it is the FMA-free `cr`, and with FMA the SPMD one (the scalar one tries a table of cells first). Every name without a `_pN` program below runs `cr` (`Mathri.Registry.asinpif`).
 
 ## The `_pN` programs
 
