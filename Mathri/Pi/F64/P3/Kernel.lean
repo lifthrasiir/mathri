@@ -280,7 +280,7 @@ private theorem core_piece {t : Binary64} {σ y E V : ℝ} (ft : Fin64 t) (h2 : 
     (hy : |y - σ * (val t * val (qF nf (t * t) (t * t * (t * t))))| ≤
       2 / 2 ^ 53 * |val t * val (qF nf (t * t) (t * t * (t * t)))| + |val t| * (1 / 2 ^ 70))
     (ha : |Q (val t * val t) - tay 1 1 13 (val t * val t)| ≤ E / 2 ^ 53)
-    (hV : V ≤ Real.pi * Mathri.Real.sinL (Real.pi ^ 2 * (val t * val t))) (hV0 : 1 ≤ V) (hE : 0 ≤ E)
+    (hV : V ≤ Real.pi * Mathri.Real.sinL (Real.pi ^ 2 * (val t * val t))) (_hV0 : 1 ≤ V) (_hE : 0 ≤ E)
     (hEV : E + 846 / 100 ≤ 586 / 100 * V) :
     |y - σ * Real.sin (Real.pi * val t)| ≤ ε * |Real.sin (Real.pi * val t)| := by
   set T := val t

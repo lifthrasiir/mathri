@@ -306,7 +306,7 @@ theorem sin_moved {t z : ℝ} (hd : |t - z| ≤ 2 ^ (-55 : ℤ)) :
 
 /-- `a·s + b·c ≤ M` on the circle, for `s ≥ 7/10`. -/
 private theorem circle {a M s c : ℝ} (ha : a ≤ M - 12 / 100) (hM : 4 ≤ M) (hs : 7 / 10 ≤ s)
-    (hs1 : s ≤ 1) (hc : 0 ≤ c) (h : s ^ 2 + c ^ 2 = 1) : a * s + 79 / 100 * c ≤ M - 1 / 1000 := by
+    (hs1 : s ≤ 1) (_hc : 0 ≤ c) (h : s ^ 2 + c ^ 2 = 1) : a * s + 79 / 100 * c ≤ M - 1 / 1000 := by
   have h1 : 79 / 100 * c ≤ 79 / 1000 + 2 * c ^ 2 := by nlinarith only [sq_nonneg (c - 79 / 400)]
   have h2 : c ^ 2 ≤ 2 * (1 - s) := by nlinarith only [h, hs1, hs]
   have h3 : a * s ≤ (M - 12 / 100) * s := mul_le_mul_of_nonneg_right ha (by linarith only [hs])

@@ -285,7 +285,7 @@ private theorem quot_real {n d N D a b e : ℝ} (hN : N ≠ 0) (hD : D ≠ 0) (h
 `(a + b)(1 + 2^-18) + 2^-53`. -/
 theorem quot_ok {n d kf : Binary64} {K : ℤ} {V D a b ε : ℝ} (fn : Fin64 n) (fd : Fin64 d)
     (hw : (ExecFloat.Binary.toNatBits kf : ℤ) % 4 = K % 4)
-    (hV0 : (2 : ℝ) ^ (-160 : ℤ) ≤ |V|) (hV1 : |V| ≤ 2) (hD0 : 1 / 2 ≤ |D|) (hD1 : |D| ≤ 2)
+    (hV0 : (2 : ℝ) ^ (-160 : ℤ) ≤ |V|) (hV1 : |V| ≤ 2) (hD0 : 1 / 2 ≤ |D|) (_hD1 : |D| ≤ 2)
     (hn : |val n - V * D| ≤ a * |V * D|) (hd : |val d - D| ≤ b * |D|) (ha0 : 0 ≤ a) (hb0 : 0 ≤ b)
     (ha : a ≤ 1 / 2 ^ 20) (hb : b ≤ 1 / 2 ^ 20) (hε : (a + b) * (1 + 1 / 2 ^ 18) + 101 / 100 / 2 ^ 53 ≤ ε) :
     Fin64 (quotF n d kf) ∧ |val (quotF n d kf) - tanV K V| ≤ ε * |tanV K V| := by

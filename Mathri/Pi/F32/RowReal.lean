@@ -80,7 +80,7 @@ private theorem pi3 : Real.pi ^ 3 ≤ 32 := by
   exact h.trans (by norm_num)
 
 private theorem coef_c {S C r c0 c1 c2 c3 : ℝ} (hr : |r| ≤ 1 / 2 ^ 7)
-    (h0 : |c0 - S| ≤ 1 / 2 ^ 52 * |S|) (h1 : |c1 - Real.pi * C| ≤ 1 / 2 ^ 52 * |Real.pi * C|)
+    (_h0 : |c0 - S| ≤ 1 / 2 ^ 52 * |S|) (h1 : |c1 - Real.pi * C| ≤ 1 / 2 ^ 52 * |Real.pi * C|)
     (h2 : |c2 - -(Real.pi ^ 2 / 2 * S)| ≤ 1 / 2 ^ 52 * |-(Real.pi ^ 2 / 2 * S)|)
     (h3 : |c3 - -(Real.pi ^ 3 / 6 * C)| ≤ 1 / 2 ^ 52 * |-(Real.pi ^ 3 / 6 * C)|) :
     |c1 * r - C * (Real.pi * r)| ≤ 1 / 2 ^ 52 * |C * (Real.pi * r)| ∧
@@ -120,8 +120,8 @@ theorem round3 {S C r c0 c1 c2 c3 r2 p01 p23 y : ℝ} (hr : |r| ≤ 1 / 2 ^ 7)
     (er : |r2 - r * r| ≤ 1 / 9007199254740992 * |r * r| + 1 / 2 ^ 200)
     (e01 : |p01 - (c1 * r + c0)| ≤ 1 / 9007199254740992 * |c1 * r + c0| + 1 / 2 ^ 200)
     (e23 : |p23 - (c3 * r + c2)| ≤ 1 / 9007199254740992 * |c3 * r + c2| + 1 / 2 ^ 200)
-    (ey : |y - (p23 * r2 + p01)| ≤ 1 / 9007199254740992 * |p23 * r2 + p01| + 1 / 2 ^ 200) (hS : |S| ≤ 1)
-    (hB1 : |C * (Real.pi * r)| ≤ 1) :
+    (ey : |y - (p23 * r2 + p01)| ≤ 1 / 9007199254740992 * |p23 * r2 + p01| + 1 / 2 ^ 200) (_hS : |S| ≤ 1)
+    (_hB1 : |C * (Real.pi * r)| ≤ 1) :
     |y - (S + C * (Real.pi * r) + (-(S * (Real.pi * r) ^ 2 / 2) - C * (Real.pi * r) * (Real.pi * r) ^ 2 / 6))| ≤
       1 / 2 ^ 50 * (|S| + |C * (Real.pi * r)|) + 1 / 2 ^ 190 := by
   obtain ⟨k1, k2, k3⟩ := facts (S := S) (C := C) hr
