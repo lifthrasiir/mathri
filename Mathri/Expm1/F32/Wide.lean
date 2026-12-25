@@ -3,15 +3,15 @@ The kernel in binary64 arithmetic of the binary32 `expm1`, `exp2m1` and `exp10m1
 round-to-nearest: the reduction and the table of the binary64 `p9` tiers (`Mathri.Expm1.F64.P9`),
 with a polynomial of degree 3,
 
-y = fma(t·r, fma(r, fma(r, c3, c2), c1), t - 1), t = 2^k·RN(2^(j/512)),
+    y = fma(t·r, fma(r, fma(r, c3, c2), c1), t - 1),  t = 2^k·RN(2^(j/512)),
 
 within `2^-36·|b^x - 1|` of `b^x - 1` (`wide_fin`), down to the least inputs of the fast path: with
 `k = j = 0`, `t = 1` and `x = r`.
 
-* `Mathri.FastM.fastFn` puts it in front of a correctly rounded program, and `y` rounded once is
-faithful (`wide_faithful`): the `p0` tiers; * `wideInFn`: the neighbour test of `Mathri.F32.Nbr` on
-`y`, in front of an interval program, which also runs in the other rounding modes: the interval
-versions (`wideInFn_or`, `wideInFn_runM`).
+* `Mathri.FastM.fastFn` puts it in front of a faithful program, and `y` rounded once is faithful
+  (`wide_faithful`): the `p0` tiers;
+* `wideInFn`: the neighbour test of `Mathri.F32.Nbr` on `y`, in front of an interval program, which
+  also runs in the other rounding modes: the interval versions (`wideInFn_or`, `wideInFn_runM`).
 -/
 module
 

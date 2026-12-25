@@ -2,8 +2,8 @@
 The binary32 `exp2m1f` on the kernel in binary64 arithmetic of `Mathri.Expm1.F32.Wide`, in
 round-to-nearest:
 
-X = x in binary64; s = X + SH; r = X - (s - SH) exactly `Mathri.Exp2.quickRed` y = fma(t·r, fma(r,
-fma(r, C3, C2), C1), t - 1) `Mathri.Expm1.wideF`
+    X = x in binary64;  s = X + SH;  r = X - (s - SH) exactly    `Mathri.Exp2.quickRed`
+    y = fma(t·r, fma(r, fma(r, C3, C2), C1), t - 1)              `Mathri.Expm1.wideF`
 
 `wide2_ok`: within `2^-36·|2^x - 1|` for `2^-50 ≤ |x| < 126`; `wide2P0_spec`: rounded once it is
 faithful, in front of a program that is; `wide2In_spec`: the ends by the neighbour test, in front of
