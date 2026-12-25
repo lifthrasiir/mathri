@@ -68,8 +68,8 @@ def lkInSel (y : Binary64) (z : Binary32 × Binary32) : Binary32 × Binary32 :=
 
 /-- The whole function around the slow `g`. -/
 def lkInF (W : Words) (g : Binary32 → Binary32 × Binary32) (x : Binary32) : Binary32 × Binary32 :=
-  if lkPos x = true then
-    if m = .nearest then lkInSel m (lkKerM m W (extM m x)) (g x) else g x
+  if m = .nearest then
+    if lkPos x = true then lkInSel m (lkKerM m W (extM m x)) (g x) else g x
   else g x
 
 end
@@ -107,21 +107,40 @@ theorem lkInEndIR_evalM (m : Mode) {Γ : List Ty}
   unfold lkInSel
   split_ifs <;> rfl
 
-/-- The program, `g` its slow path, printed as the cold function `cold`. -/
+/-- The program: in round-to-nearest the fast path, with `g` its slow path, printed as the cold function
+`cold`; in the other modes `g` in line, so that its SPMD version keeps the lanes together. -/
 def lkInFn (W : Words) (g : Fn1I) (cold name : String) : Fn1I :=
-  ⟨name, .let_ (.bits (v# 0))
-    (.ite (.expect lkPosIR true)
-      (.ite (.expect .isRn true)
+  ⟨name, .ite (.expect .isRn true)
+    (.let_ (.bits (v# 0))
+      (.ite (.expect lkPosIR true)
         (.let_ (lkKerIR W (.ext (v# 1))) (lkInEndIR (g.cold cold (v# 6))))
-        (g.cold cold (v# 1)))
-      (g.cold cold (v# 1)))⟩
-
-private theorem pair_eta (p : Binary32 × Binary32) : ((p.1, p.2, ()).1, (p.1, p.2, ()).2.1) = p := rfl
+        (g.cold cold (v# 1))))
+    g.body⟩
 
 private theorem cold_evalM (m : Mode) (g : Fn1I) (name : String) {Γ : List Ty} (x : Exp Γ .f32)
     (ρ : Env Γ) : (g.cold name x).evalM m (fun w => ExecFloat.Binary.ofNatBits w) ρ =
       ((g.runM m (x.evalM m (fun w => ExecFloat.Binary.ofNatBits w) ρ)).1,
         (g.runM m (x.evalM m (fun w => ExecFloat.Binary.ofNatBits w) ρ)).2, ()) := rfl
+
+/-- The arm of round-to-nearest. -/
+private theorem lkInRn_evalM (m : Mode) (W : Words) (g : Fn1I) (cold : String) (x : Binary32) :
+    (Exp.let_ (.bits (v# 0)) (.ite (.expect lkPosIR true)
+        (.let_ (lkKerIR W (.ext (v# 1))) (lkInEndIR (g.cold cold (v# 6))))
+        (g.cold cold (v# 1)))).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) =
+      ((if lkPos x = true then lkInSel m (lkKerM m W (extM m x)) (g.runM m x) else g.runM m x).1,
+        (if lkPos x = true then lkInSel m (lkKerM m W (extM m x)) (g.runM m x) else g.runM m x).2, ()) := by
+  have hp : lkPosIR.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons (wordF x) (.cons x .nil)) =
+      lkPos x := rfl
+  have hb : ∀ {t : Ty} (b : Exp [.u32, .f32] t),
+      (Exp.let_ (.bits (v# 0)) b).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) =
+        b.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons (wordF x) (.cons x .nil)) := fun b => rfl
+  rw [hb]
+  simp only [Exp.evalM, hp, lkKerIR_evalM]
+  split_ifs
+  · rw [lkInEndIR_evalM m (z := g.runM m x) _ _ (fun a b c d => by
+      rw [cold_evalM]; simp only [Exp.evalM, Env.get])]
+    rfl
+  · rw [cold_evalM]; simp only [Exp.evalM, Env.get]
 
 theorem lkInFn_runM (m : Mode) (W : Words) (g : Fn1I) (cold name : String) (x : Binary32) :
     (lkInFn W g cold name).runM m x = lkInF m W (g.runM m) x := by
@@ -129,22 +148,19 @@ theorem lkInFn_runM (m : Mode) (W : Words) (g : Fn1I) (cold name : String) (x : 
       (((lkInFn W g cold name).body.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil)).1,
         ((lkInFn W g cold name).body.evalM m (fun w => ExecFloat.Binary.ofNatBits w)
           (.cons x .nil)).2.1) := rfl
-  have hp : lkPosIR.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons (wordF x) (.cons x .nil)) =
-      lkPos x := rfl
-  have hb : ∀ {t : Ty} (b : Exp [.u32, .f32] t),
-      (Exp.let_ (.bits (v# 0)) b).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) =
-        b.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons (wordF x) (.cons x .nil)) := fun b => rfl
+  have hi : ∀ (a b : Exp [.f32] (.tup [.f32, .f32])),
+      (Exp.ite (.expect .isRn true) a b).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) =
+        if m = .nearest then a.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil)
+        else b.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) := fun a b => by
+    simp only [Exp.evalM, decide_eq_true_eq]
   rw [h0]
   unfold lkInFn lkInF
   dsimp only
-  rw [hb]
-  simp only [Exp.evalM, hp, lkKerIR_evalM, decide_eq_true_eq]
-  split_ifs
-  · rw [lkInEndIR_evalM m (z := g.runM m x) _ _ (fun a b c d => by
-      rw [cold_evalM]; simp only [Exp.evalM, Env.get])]
-    exact pair_eta _
-  · rw [cold_evalM]; simp only [Exp.evalM, Env.get]
-  · rw [cold_evalM]; simp only [Exp.evalM, Env.get]
+  rw [hi]
+  split_ifs with h1 h2
+  · rw [lkInRn_evalM, ite_eq_left h2]
+  · rw [lkInRn_evalM, ite_eq_right h2]
+  · rfl
 
 /-! ## The error -/
 
@@ -278,7 +294,7 @@ theorem lkInF_pos (m : Mode) {W : Words} {lam : ℝ} (h : OK lam W) {g : Binary3
     (hg : F32.EnclX (g x).1 (g x).2 (lam * Real.log (F32.val x))) :
     F32.EnclX (lkInF m W g x).1 (lkInF m W g x).2 (lam * Real.log (F32.val x)) := by
   unfold lkInF
-  split_ifs with h1 h2
+  split_ifs with h2 h1
   · subst h2
     obtain ⟨fv, vv⟩ := extM_spec .nearest hx
     have lo := Mathri.Log2.f32_pos_ge hx hpos
@@ -302,7 +318,7 @@ theorem lkInF_ends (m : Mode) (W : Words) {g : Binary32 → Binary32 × Binary32
   obtain ⟨h1, h2, h3, h4, h5⟩ := h
   have he : ∀ x : Binary32, ¬ (F32.Fin32 x ∧ 0 < F32.val x) → lkInF m W g x = g x := fun x hx => by
     unfold lkInF
-    rw [ite_eq_right fun h => hx (lkPos_iff.1 h)]
+    rw [ite_eq_right fun h => hx (lkPos_iff.1 h), ite_self]
   refine ⟨fun x hx h0 => ?_, fun x hx h0 => ?_, fun x hx => ?_, ?_, ?_⟩
   · rw [he x fun h => by rw [h0] at h; exact lt_irrefl _ h.2]; exact h1 x hx h0
   · rw [he x fun h => lt_asymm h0 h.2]; exact h2 x hx h0
