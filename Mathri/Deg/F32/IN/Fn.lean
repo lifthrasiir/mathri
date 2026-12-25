@@ -90,18 +90,58 @@ def dgInF (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 × BitVec 32)) (x : Bi
 
 /-! ## The program -/
 
-/-- `dgExactW` on the word at variable 1 and the index at variable 0. -/
-def dgExactWIR {Γ : List Ty} (fn : PiFn) : Exp (.u32 :: .u64 :: Γ) .bool :=
+/-- The zeros and poles, and `±1`: `y = 0` on an entry of `pfExMask`. -/
+def dgZeroWIR {Γ : List Ty} (fn : PiFn) : Exp (.u32 :: .u64 :: Γ) .bool :=
+  .eq (.or (.and (v# 1) (.word m63)) (.zext (.and (v# 0) (.word (pfExMask fn))))) (.word 0#64)
+
+/-- The same and the half points, for `sind` and `cosd`. -/
+def dgHalfWIR {Γ : List Ty} (fn : PiFn) : Exp (.u32 :: .u64 :: Γ) .bool :=
   .ite (.eq (v# 1) (.word w15)) (.eq (.and (v# 0) (.word 127#32)) (.word (dgHalf fn).1))
     (.ite (.eq (v# 1) (.word wm15)) (.eq (.and (v# 0) (.word 127#32)) (.word (dgHalf fn).2))
-      (.eq (.or (.and (v# 1) (.word m63)) (.zext (.and (v# 0) (.word (pfExMask fn))))) (.word 0#64)))
+      (dgZeroWIR fn))
+
+/-- `dgExactW` on the word at variable 1 and the index at variable 0; `tand` has no half point. -/
+def dgExactWIR {Γ : List Ty} (fn : PiFn) : Exp (.u32 :: .u64 :: Γ) .bool :=
+  match fn with
+  | .tan => dgZeroWIR .tan
+  | fn => dgHalfWIR fn
+
+/-- No index modulo 128 is `tand`'s mark. -/
+private theorem and127_ne (i : BitVec 32) : (i &&& 127#32 == 128#32) = false := by
+  rw [beq_eq_false_iff_ne]
+  intro h
+  have := congrArg BitVec.toNat h
+  rw [BitVec.toNat_and, show (127#32).toNat = 2 ^ 7 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod,
+    show (128#32).toNat = 128 from rfl] at this
+  omega
+
+private theorem or_ne (yw m : BitVec 64) (h : yw &&& m63 ≠ 0#64) :
+    ((yw &&& m63) ||| m == 0#64) = false := by
+  rw [beq_eq_false_iff_ne]
+  exact fun e => h (BitVec.or_eq_zero_iff.1 e).1
 
 private theorem dgExactWIR_eval {Γ : List Ty} (pool : Nat → Binary32) (fn : PiFn) (yw : BitVec 64)
     (i : BitVec 32) (ρ : Env Γ) :
     (dgExactWIR fn).evalP pool (.cons i (.cons yw ρ)) = dgExactW fn yw i := by
-  simp only [dgExactWIR, Exp.evalP, Env.get, decide_eq_true_eq]
-  unfold dgExactW
-  rfl
+  cases fn
+  case tan =>
+    have e : (dgExactWIR .tan).evalP pool (.cons i (.cons yw ρ)) =
+        (((yw &&& m63) ||| (i &&& pfExMask .tan).setWidth 64) == 0#64) := by
+      simp only [dgExactWIR, dgZeroWIR, Exp.evalP, Env.get]
+      rfl
+    rw [e]
+    unfold dgExactW
+    split
+    · rename_i h; subst h
+      exact (or_ne _ _ (by decide)).trans (and127_ne i).symm
+    · split
+      · rename_i h; subst h
+        exact (or_ne _ _ (by decide)).trans (and127_ne i).symm
+      · rfl
+  all_goals
+    simp only [dgExactWIR, dgHalfWIR, dgZeroWIR, Exp.evalP, Env.get, decide_eq_true_eq]
+    unfold dgExactW
+    rfl
 
 /-- `dgExactF`, in the context `[aw, ux, x]`. -/
 def dgExactIR (fn : PiFn) : Exp [.u32, .u32, .f32] .bool :=
