@@ -10,7 +10,8 @@ on the arguments of `HalfRootRed`, `atHalfT` of `HalfAtanhLast`), as MathriIR pr
 
 and elsewhere another program, in line. The small and the large arguments of `acoshf` differ in what they give
 the kernel, so that a vector of both runs it once. In the lanes of the tiny inputs, among others in a
-vector, the odd functions' kernels run on `0`: the square of a tiny number would underflow, which is slow. No table, one
+vector, the odd functions' kernels run on `2^-12`: the square of a tiny number would underflow, which is slow. That
+is a maximum of the words, one instruction, where a choice by the range would delay the root. No table, one
 division (and one square root); FMA.
 -/
 module
@@ -19,6 +20,7 @@ public import Mathri.Asinh.F32.HalfAtanhLast
 public import Mathri.Asinh.F32.HalfPoly
 public import Mathri.Asinh.F32.HalfRootRed
 public import Mathri.Asinh.F32.Tiny
+import Mathri.Asinh.F32.Pn.Wrap
 
 @[expose] public section
 
@@ -72,9 +74,9 @@ def acHDomIR : Exp [.f32] .bool :=
 /-- `2^-12`. -/
 def wT12 : BitVec 32 := 0x39800000#32
 
-/-- `|x|`, and `0` for a tiny `x`. -/
+/-- `max(|x|, 2^-12)`, of the words. -/
 def hAbsIR : Exp [.f32] .f32 :=
-  .ite (.expect (tinyIR wT12) false) (.f32 0) (.ofBits (.and (.bits (v# 0)) (.word 0x7fffffff#32)))
+  .ofBits (.ite (.expect (tinyIR wT12) false) (.word wT12) (.and (.bits (v# 0)) (.word 0x7fffffff#32)))
 
 /-- `a < 2^12`. -/
 def smallIR {Γ : List Ty} (a : Exp Γ .f32) : Exp Γ .bool := .ult (.bits a) (.word 0x45800000#32)
@@ -95,10 +97,10 @@ def acArgIR {Γ : List Ty} : Exp (.f32 :: Γ) (.tup [.f32, .f32, .f32, .u32]) :=
       (.tcons (v# 0) (.tcons (.add (v# 1) (.f32 wOne32)) (.tcons (.add (v# 0) (v# 1)) (.tcons (.word 127#32) .tnil)))))
     hrBigIR
 
-/-- `asinh` of `|x|`, with the sign of `x`; on `0` off the domain. -/
+/-- `asinh` of `|x|`, with the sign of `x`. -/
 def asHalfIR (H : HalfPoly) : Exp [.f32] .f32 :=
   -- a: [x]
-  .let_ (.ite (.expect asHDomIR true) (.ofBits (.and (.bits (v# 0)) (.word 0x7fffffff#32))) (.f32 0))
+  .let_ hAbsIR
   -- r: [a, x]
   (.let_ (.sqrt (.fma (v# 0) (v# 0) (.f32 wOne32)))
   -- N: [r, a, x]
@@ -192,8 +194,15 @@ def acHDom (x : Binary32) : Bool := decide ((wordOf x - 0x3f800001#32).toNat < (
 private theorem abs_eval {x : Binary32} (h : 0x39800000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31) :
     hAbsIR.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) = hAbs x := by
   unfold hAbsIR
-  refine (expect_evalP (tinyIR_eval wT12 x)).trans ?_
-  rw [ite_eq_right (by rw [decide_eq_true_eq, show wT12.toNat = 0x39800000 from rfl]; omega)]; rfl
+  rw [Exp.evalP, expect_evalP (tinyIR_eval wT12 x),
+    ite_eq_right (by rw [decide_eq_true_eq, show wT12.toNat = 0x39800000 from rfl]; omega)]; rfl
+
+private theorem asHDom_ge {x : Binary32} (h : asHDom x = true) :
+    0x39800000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31 := by
+  unfold asHDom at h
+  rw [decide_eq_true_eq, BitVec.toNat_sub, wordOf, ah_ax_eq] at h
+  simp only [BitVec.toNat_ofNat] at h
+  omega
 
 /-- A program of the shape of `atHalfFn`. -/
 private theorem tiny_run {K : Exp [.f32] .f32} {F : Binary32 → Binary32} {hi : BitVec 32} {g : Fn1}
@@ -223,11 +232,8 @@ theorem asHalfFn_run (H : HalfPoly) (g : Fn1) (name : String) (x : Binary32) :
   rw [body_eval]
   by_cases h : asHDom x = true
   · rw [ite_eq_left h, ite_eq_left h]
-    have ha : (Exp.ite (.expect asHDomIR true) (.ofBits (.and (.bits (v# 0)) (.word 0x7fffffff#32))) (.f32 0)
-        : Exp [.f32] .f32).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) = hAbs x := by
-      rw [expect_evalP hd, ite_eq_left h]; rfl
     unfold asHalfIR
-    rw [Exp.evalP, ha]
+    rw [Exp.evalP, abs_eval (asHDom_ge h)]
     simp only [hSgnIR, Exp.evalP, Env.get, hrKerIR_eval]
     rfl
   · rw [ite_eq_right h, ite_eq_right h]
