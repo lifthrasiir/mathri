@@ -19,17 +19,17 @@ open Mathri.F64 Mathri.Atan2 Mathri.Atanpi
 
 /-- `mathri_atan2pi_in`. -/
 def atan2pi_in : CertifiedAtan2piIn where
-  fn := z2InFn CR.Atan2ZGen.W (atan2piZKIR CR.Atan2ZGen.cW) Atan2Gen.atan2pi_in.fn "atan2pi_in_slow"
-    "mathri_atan2pi_in"
+  fn := z2InFn CR.Atan2ZGen.W (atan2piZKIR CR.Atan2ZGen.cW) Atan2Gen.atan2pi_in.fn
+    (restIR Atan2Gen.atan2pi_in.fn.body "atan2pi_in_rest") "atan2pi_in_slow" "mathri_atan2pi_in"
   theorem_ := "Mathri.Atanpi.F64.IN.Atan2Z.atan2pi_in"
   sound := by
     have h := z2InFn_cases CR.Atan2ZGen.inst (atan2piZKIR_ok _) CR.Atan2ZGen.ker Atan2Gen.atan2pi_in.fn
-      "atan2pi_in_slow" "mathri_atan2pi_in"
+      (restIR_eval Atan2Gen.atan2pi_in.fn.body "atan2pi_in_rest") "atan2pi_in_slow" "mathri_atan2pi_in"
     obtain ⟨s1, s2, s3⟩ := Atan2Gen.atan2pi_in.sound
     have key : ∀ y x, (FloatLib.Floats.ExecFloat.Binary.isFinite y = false ∨
         FloatLib.Floats.ExecFloat.Binary.isFinite x = false ∨ val y = 0 ∨ val x = 0) →
-        (z2InFn CR.Atan2ZGen.W (atan2piZKIR CR.Atan2ZGen.cW) Atan2Gen.atan2pi_in.fn "atan2pi_in_slow"
-          "mathri_atan2pi_in").run y x = Atan2Gen.atan2pi_in.fn.run y x := fun y x k => by
+        (z2InFn CR.Atan2ZGen.W (atan2piZKIR CR.Atan2ZGen.cW) Atan2Gen.atan2pi_in.fn
+          (restIR Atan2Gen.atan2pi_in.fn.body "atan2pi_in_rest") "atan2pi_in_slow" "mathri_atan2pi_in").run y x = Atan2Gen.atan2pi_in.fn.run y x := fun y x k => by
       rcases h y x with h | ⟨fy, fx, y0, x0, -⟩
       · exact h
       · exact absurd k (not_or.2 ⟨by rw [fy]; decide, not_or.2 ⟨by rw [fx]; decide, not_or.2 ⟨y0, x0⟩⟩⟩)
