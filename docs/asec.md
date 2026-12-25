@@ -5,11 +5,14 @@ NaN give NaN (invalid, but for a NaN).
 
 | Program | Accuracy | Theorem |
 |---|---|---|
-| `mathri_asecf_p0` | within 1 ulp | `Mathri.Asec.F32.P0.Gen.certified` |
+| `mathri_asecf_cr` | correctly rounded | `Mathri.Asec.F32.CR.Gen.certified` |
+| `mathri_asecf_in` | strict enclosure | `Mathri.Asec.F32.IN.Gen.certified` |
+| `mathri_asecf_p0` (not registered: `_p0` runs `_cr`) | within 1 ulp | `Mathri.Asec.F32.P0.Gen.certified` |
 | `mathri_asec_p0` | within 1 ulp | `Mathri.Asec.F64.P0.Gen.certified` |
 | `mathri_asec_p3` (work version) | within 8 ulp | `Mathri.Asec.F64.P3.Gen.certified` |
 
-No axiom, no FMA: one program serves both ladders.
+`_cr` and `_in` rest on the axiom `Mathri.TMD.asecf_cell`, the others on none. No FMA: one program serves both
+ladders.
 
 ## `mathri_asec_p0`
 
@@ -25,6 +28,18 @@ double-double right to about `2^-90`:
 
 (`Mathri/Acsc/F64/P0/Red.lean`), and the core is within `2^-55`, relative, of `arctan S` or `arctan(1/S)`.
 Only the last rounding counts.
+
+## `mathri_asecf_cr` and `mathri_asecf_in`
+
+Both run `asec_p0` on the binary32 argument (`Mathri/Asec/F32/Fn.lean`), or take the binary64 listed for one of the
+23 exceptions (a perfect hash of the word), and round it once, or return its two binary32 neighbours. The
+binary64 lies in the cell of `asec x` on the grid of the binary32 values and their midpoints (`asec_cell`), so
+it rounds like `asec x`:
+
+- for `1 < |x| < 2^26`, both signs, by the axiom `Mathri.TMD.asecf_cell`: `tools/tmd_asecf_cell.c` evaluates
+  `asec x` with MPFR for all 436,207,614 inputs and lists those with a point of the grid within `2^-50·asec x`
+  (501 s on 4 threads of a cloud machine), while `asec_p0` is within `2^-51·asec x`;
+- at `-1`, in the cell of `π`, and from `2^26` up, where `|asec x - π/2| < 1.5·10^-8`, in that of `π/2`: proved.
 
 ## `mathri_asec_p3` and `mathri_asecf_p0`
 
