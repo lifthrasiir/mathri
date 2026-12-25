@@ -1878,7 +1878,10 @@ def atanhf : Fam where
   F := Asinh.atanhf
   ladder := [
     prog Asinh.ofAtanhf Asinh.F32.P16.Inst.atanhf_p16,
-    prog Asinh.ofAtanhf Asinh.F32.P2.Inst.atanhf_p2,
+    rungAt (.p 2)
+      (progV Asinh.ofAtanhfCR Asinh.F32.CR.Tab.Gen.atanhf_cr
+        Asinh.F32.CR.CellPoly.FmaInst.atanhf_cr)
+      (prog Asinh.ofAtanhf Asinh.F32.P2.Inst.atanhf_p2),
     rungAt (.p 0)
       (progV Asinh.ofAtanhfCR Asinh.F32.CR.Tab.Gen.atanhf_cr
         Asinh.F32.CR.CellPoly.FmaInst.atanhf_cr)
@@ -1893,6 +1896,15 @@ def atanhf : Fam where
       (prog Asinh.ofAtanhf Asinh.F32.P2.NoFma.atanhf_p2NoFma),
     prog Asinh.ofAtanhf Asinh.F32.P0.Inst.atanhf_p0NoFma,
     prog Asinh.ofAtanhfCR Asinh.F32.CR.CellPoly.Inst.atanhf_cr]
+  ladderX86 := [
+    prog Asinh.ofAtanhf Asinh.F32.P16.Inst.atanhf_p16,
+    prog Asinh.ofAtanhf Asinh.F32.P2.Inst.atanhf_p2,
+    rungAt (.p 0)
+      (progV Asinh.ofAtanhfCR Asinh.F32.CR.Tab.Gen.atanhf_cr
+        Asinh.F32.CR.CellPoly.FmaInst.atanhf_cr)
+      (prog Asinh.ofAtanhf Asinh.F32.P0.Inst.atanhf_p0),
+    progV Asinh.ofAtanhfCR Asinh.F32.CR.Tab.Gen.atanhf_cr
+      Asinh.F32.CR.CellPoly.FmaInst.atanhf_cr]
   ladderNoFmaX86 := [
     prog Asinh.ofAtanhf Asinh.F32.P16.NoFma.atanhf_p16NoFma,
     rungAt (.p 6) (prog Asinh.ofAtanhf Asinh.F32.P0.Inst.atanhf_p0NoFma)
@@ -2416,13 +2428,19 @@ def atanh : Fam where
   F := Asinh.atanh
   ladder := [
     prog Asinh.ofAtanh Asinh.F64.P26.Gen.atanh_p26,
-    prog Asinh.ofAtanh Asinh.F64.P2.Gen.atanh_p2,
+    rungAt (.p 2) (prog Asinh.ofAtanh Asinh.F64.P0.Gen.atanh_p0)
+      (prog Asinh.ofAtanh Asinh.F64.P2.Gen.atanh_p2),
     prog Asinh.ofAtanh Asinh.F64.P0.Gen.atanh_p0,
     prog Asinh.ofAtanhCR Asinh.F64.CR.Gen.atanh_cr]
   ladderNoFma := List.reduceOption [some (prog Asinh.ofAtanh Asinh.F64.P26.NoFma.atanh_p26NoFma),
     some (prog Asinh.ofAtanh Asinh.F64.P1.NoFma.atanh_p1NoFma),
     some (prog Asinh.ofAtanh Asinh.F64.P0.NoFma.atanh_p0NoFma),
     auto Asinh.ofAtanhCR NoFma.forAtanhCR Asinh.F64.CR.Inst.atanh_cr]
+  ladderX86 := [
+    prog Asinh.ofAtanh Asinh.F64.P26.Gen.atanh_p26,
+    prog Asinh.ofAtanh Asinh.F64.P2.Gen.atanh_p2,
+    prog Asinh.ofAtanh Asinh.F64.P0.Gen.atanh_p0,
+    prog Asinh.ofAtanhCR Asinh.F64.CR.Gen.atanh_cr]
   work := [prog Asinh.ofAtanh Asinh.F64.P1.Inst.atanh_p1,
     prog Asinh.ofAtanhCR Asinh.F64.CR.Gen.atanh_ln,
     prog Asinh.ofAtanhCR Asinh.F64.CR.Gen.atanh_base2]
