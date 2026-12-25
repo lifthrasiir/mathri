@@ -130,7 +130,7 @@ When `MATHRI_IMPLS` is set to 1 (typically for tests), `mathri.h` also declares 
 
 Here each timing reads **latency / (reciprocal) throughput** in core cycles of an Apple M4: latency per call with each input depending on the previous result, throughput per element. The inputs are typical ones (e.g. `|y| ≤ 4` for the powers); [docs/timings.md](docs/timings.md) says how and on what they were measured, with the versions of the libraries. **Best libm** is the best of three libraries, for latency and for throughput separately, each marked by the library it comes from: ᵃ Apple's libm (macOS), ᶜ [CORE-MATH](https://core-math.gitlabpages.inria.fr/) and ᵍ glibc, several marks when they tie to the digits shown. Every library's own timings, in every rounding mode, and more timings and detailed notes are on the page linked from the function's name.
 
-These functions, most of them not in ISO C, have no timings yet. The fourth column has the most accurate `_pN`; `Φ` is the distribution function of the standard normal law.
+These functions, most of them not in ISO C, have no timings yet. The fourth column has the most accurate `_pN`; `Φ` is the distribution function of the standard normal law. Their axioms are not from CORE-MATH but state the outcome of our own searches through every binary32 input of a range, with MPFR (for `erfinvf`, `erfcinvf` and `ndtrif`, where the proved binary64 program leaves a doubt); the function's page describes the search, and `MathriTMD` does not prove them. `acotf` rests on those of `atan2f`. `logaddexpf` rests on an axiom of another kind, on how near 0 its result can come.
 
 | Function | | `_cr` | `_pN` from | `_in` | Assumptions |
 |----------|-|-------|------------|-------|-------------|
