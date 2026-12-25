@@ -1,10 +1,12 @@
 # `mathri_asinh_*`, `mathri_acosh_*`, `mathri_atanh_*`: binary64 inverse hyperbolic functions
 
-Each function has its public names: `mathri_<f>_p0` (faithful, no axiom) and `mathri_<f>_cr` (correctly rounded under `Mathri.TMD.<f>_tmd`), the ladders in [`Mathri/Registry.lean`](../Mathri/Registry.lean), and an interval version `mathri_<f>_in` (see [Interval versions](#interval-versions)), from which `mathri_<f>_cr` takes the directed rounding modes. Every program also runs without FMA, `p0`, `p1` and `p26` with programs of their own ([Without FMA](#without-fma)).
+Each function has its public names: `mathri_<f>_p0` (faithful, no axiom) and `mathri_<f>_cr` (correctly rounded under `Mathri.TMD.<f>_tmd`), the ladders in [`Mathri/Registry.lean`](../Mathri/Registry.lean), and an interval version `mathri_<f>_in` (see [Interval versions](#interval-versions)), from which `mathri_<f>_cr` takes the directed rounding modes. Between them are `mathri_<f>_p26` and, on the [half-angle kernel](#the-half-angle-kernel-p2-p3-and-p26), `mathri_atanh_p2`, `mathri_asinh_p3` and `mathri_acosh_p3` (within `2^N` ulp). Without FMA the ladder is `p0`, `p1`, `p26` and `cr`, with programs of their own ([Without FMA](#without-fma)).
 
 ## Timings
 
 On an Apple M4, measured as in [timings.md](timings.md): `asinh` on `|x| ≤ π/2`, `atanh` on `|x| ≤ 1`, `acosh` on `1 ≤ x ≤ 1 + π/2`. Latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ).
+
+The cells with FMA of every Mathri row below, in every mode, are of earlier programs and are to be measured again, except those of `p0` in the directed modes, whose program is the same: `p0` and `in` have [new ones](#the-same-kernels-without-the-test-p0-and-in), and `cr`, which takes the directed modes from `in`, a shorter argument.
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
@@ -56,7 +58,7 @@ On an Apple M4, measured as in [timings.md](timings.md): `asinh` on `|x| ≤ π/
 
 ## Programs
 
-The three functions share one kind of kernel, the logarithm of a double-double, and differ in the double-double they take it of. The result is faithful with no axiom (`asinh64F_faithful`, `acosh64F_faithful` and `atanh64F_faithful` in `Mathri/Asinh/F64/Spec.lean`, `AcoshSpec.lean` and `AtanhSpec.lean`, on any kernel of `LnAddSpec`; the programs are `Mathri.Asinh.F64.Inst`). The promises are `AsinhSpec64`, `AcoshSpec64` and `AtanhSpec64` with `p = 0`.
+The three functions share one kind of kernel, the logarithm of a double-double, and differ in the double-double they take it of. The result is faithful with no axiom (`asinh64F_faithful`, `acosh64F_faithful` and `atanh64F_faithful` in `Mathri/Asinh/F64/Spec.lean`, `AcoshSpec.lean` and `AtanhSpec.lean`, on any kernel of `LnAddSpec`; the programs are `Mathri.Asinh.F64.Inst`). The promises are `AsinhSpec64`, `AcoshSpec64` and `AtanhSpec64` with `p = 0`. With FMA these programs are the slow paths of `p0`, `p2`, `p3` and `atanh_p26`, for the tiny, huge and special inputs.
 
 ### The kernel
 
@@ -136,20 +138,21 @@ With FMA, the three `cr` programs run the fast path of `log_cr` ([log.md](log.md
 
 | Function | Inputs | `X + T` | Then |
 |---|---|---|---|
-| `asinh` | `2^-26 ≤ \|x\| < 2^1000`, `a = \|x\|` | `a + √(1 + a²)` | the sign of `x` |
-| `acosh` | `1 < x < 2^1000` | `x + √((x - 1)(x + 1))` | |
+| `asinh` | `2^-26 ≤ \|x\| < 2^1022`, `a = \|x\|` | `a + √(1 + a²)` | the sign of `x` |
+| `acosh` | `1 < x < 2^1022` | `x + √((x - 1)(x + 1))` | |
 | `atanh` | `2^-26 ≤ \|x\| < 1` | `(1 + x)/(1 - x)` | halved in the kernel, below |
 
-    √(sh + sl):      r = √sh,  rl = (fma(-r, r, sh) + sl)·(0.5/r)                  fsSqrt_spec
-    asinh, a < 2^25: p = a·a,  sh = 1 + p,  sl = (p - (sh - 1)) + fma(a, a, -p)
-                     X = r + a,  T = (a - (X - r)) + rl
+    √(sh + sl):      r = √sh,  n = fma(-r, r, sh) + sl       r + n·(0.5/r)            fsSqrt_spec
+    asinh, a < 2^25: sh = fma(a, a, 1),  sl = fma(a, a, 1 - sh)                      1 - sh is exact
     acosh, x < 2^25: g = x - 1,  p = x + 1,  sh = g·p,  sl = fma(g, 1 - (p - x), fma(g, p, -sh))
-                     X = x + r,  T = (r - (X - x)) + rl
-    from 2^25 on:    X = 2a,  T = ±0.5/a
+    from 2^25 on:    r = a,  n = ±1
+    asinh:           X = r + a,  T = fma(n, 0.5/r, a - (X - r))
+    acosh:           X = x + r,  T = fma(n, 0.5/r, r - (X - x))
+    from 2^50 on:    X = a + a,  T = 0                                             fsHuge_spec
     atanh:           n + nl = 1 + x,  D + dl = 1 - x                               as in log1p
-                     X = n/D,  T = (fma(-X, D, n) + fma(-X, dl, nl))·(1/D)
+                     X = n/D,  T = (fma(-X, D, n) + fma(-X, dl, nl))·((X + 1)/2)
 
-`X + T` is within 2<sup>-99</sup> of its value, relatively, and `|T| ≤ 3.25·2^-53·X` (`Mathri.Asinh.FsArg`); as the logarithm is at least 2<sup>-27</sup>, the part `|h|·2^-70` of the test's width covers the first. The kernel does not divide by `X`, so `asinh` and `acosh` divide once and `atanh` twice, side by side. `x² - 1` as a product has no cancellation, and `atanh` keeps the sign of `x` through the quotient. The M4 timings above were taken before these fast paths; those of a cloud machine are in [log.md](log.md#the-fast-path-of-cr).
+`X + T` is within 2<sup>-99</sup> of its value, relatively, and `|T| ≤ 3.25·2^-53·X` (`Mathri.Asinh.FsArg`); as the logarithm is at least 2<sup>-27</sup>, the part `|h|·2^-70` of the test's width covers the first. Each function divides once: the kernel does not divide by `X`, and `1/(1 - x) = ((1 + x)/(1 - x) + 1)/2` gives `atanh` its reciprocal. For a large `a`, `(r, n) = (a, ±1)` makes `X = 2a` and `T = ±0.5/a`, so that both arms share the division, in SIMD too. From 2<sup>50</sup> on `T` is below the 2<sup>-99</sup>: neither a root nor a division, and as `T = 0` needs no scale `2^-k`, the kernel takes `X` up to 2<sup>1023</sup> (`lfD_zero` in [`FastDD.lean`](../Mathri/Log/F64/CR/FastDD.lean)), so that but for the last two binades no large input is left to the slow path. `x² - 1` as a product has no cancellation, and `atanh` keeps the sign of `x` through the quotient. The M4 timings above were taken before these fast paths; those of a cloud machine are in [log.md](log.md#the-fast-path-of-cr).
 
 `atanh` takes `log(X + T)/2` as the logarithm in base `e²`, with nothing to halve at the end (`Mathri/Asinh/F64/CR/AtanhHalf*.lean`). With `kk`, `R` and the names of [log.md](log.md#the-fast-path-of-cr):
 
@@ -172,6 +175,80 @@ With FMA, the three `cr` programs run the fast path of `log_cr` ([log.md](log.md
 | `mathri_atanh_cr_ln` | 42.3 / 15.6 | 44.5 / 16.1 |
 
 It is 4–5% in latency, for 2 KB of tables; the latency was the lower one in each of the 12 runs. `tests/bench_table.c` gives the same difference (0.9–1.2 ns of 21–22) and, with clang, 27.5 / 3.22 ns against 28.7 / 3.44 for `x4`, and no clear difference for `x2` and `x8`.
+
+### The same kernels without the test: `p0` and `in`
+
+With FMA, `mathri_<f>_p0` and `mathri_<f>_in` run the arguments and the kernels of these fast paths, `h + l` before the test (`Mathri/Asinh/F64/Near.lean`), on the same inputs. Neither needs an axiom there. The tiny inputs of `asinh` and `atanh` are in line as well (`Mathri/Asinh/F64/Tiny.lean`): `p0` returns `x` below 2<sup>-26</sup>, which `asinh` tests first (`asinhTinyNearFn`), and `in` the ends around `x` (`TinyIn`). In a SIMD version a call runs lane by lane, so that one input in fifty that needs one costs as much as the others together. With `Y = f(|x|)` (`Y = f(x)` for `atanh`), `h + l` is within `e = fma(w2, cE·2^-53, |h|·2^-70)` of `Y`, `e` less than a quarter of a unit in the last place (`Mathri.Log.KNear`, in [`Mathri/Log/F64/CR/FastNear.lean`](../Mathri/Log/F64/CR/FastNear.lean)).
+
+* `p0` returns `RN(h + l)`, which is faithful (`KNear.faithful`; `P0/Fn.lean`, `P0/Gen.lean`). The largest errors measured are 0.5167, 0.5138 and 0.6667 ulp for `asinh`, `acosh` and `atanh`.
+* `in` returns the ends of the neighbour test (`IN/Quick.lean`, `IN/Gen.lean`): `w` is half a unit of `h`'s binade less `e`, `lo = h + (l - w)` and `hi = h + (l + w)`, right when they are adjacent in one binade (`KNear.nbr`, on [`Mathri/F64/NbrS.lean`](../Mathri/F64/NbrS.lean)). Otherwise, for about 0.1% of the inputs, the program of [Interval versions](#interval-versions) runs, cold.
+
+### The half-angle kernel: `p2`, `p3` and `p26`
+
+`mathri_atanh_p2`, `mathri_asinh_p3`, `mathri_acosh_p3` and `mathri_atanh_p26` have no table and one division, with FMA. All three functions are `λ·artanh` of something, `λ = 1` for `atanh` and `2` for the others, and so is `log`:
+
+    F = λ/2·log X = k·(λ/2·log 2) + λ·artanh s,    s = (X - 2^k)/(X + 2^k)
+
+    atanh:  n = 1 + a,  D = 1 - a                     X = n/D, never computed
+            kk = (bits n - bits D + (1023 + 1/4)·2^52) >> 52,  k = kk - 1023,  P = 2^k
+            s = fma(a, 1 + P, 1 - P)/fma(a, 1 - P, 1 + P)
+    asinh:  r = √fma(a, a, 1),           N = a,  M = 1 + r,  X = r + a
+    acosh:  M = x + 1,  r = √((x - 1)·M),  N = r,             X = r + x
+            kk = (bits X + (3/8)·2^52) >> 52
+            s = (k > 0 ? X - P : N)/(k > 0 ? X + P : M)
+
+    t = s·s,  y = fma(k, RN(λ/2·log 2), fma(λs·t, Q(t), λs))
+
+* The offsets of the words keep `|s| ≤ 0.2733` (`HalfSel.lean`), and the series of `artanh` starts at `s³/3`, so the last FMA rounds almost alone.
+* The error stays relative down to `F = 0`, where `k = 0`: `atanh` gets `s = a` exactly, and `asinh` and `acosh` the quotient `N/M`, equal to `(X - 1)/(X + 1)` with no cancellation. For `k ≥ 1`, `X - P` is exact.
+* `k` becomes a floating-point number as `(2^52 + kk) - (2^52 + 1023)`, the first read off the word `kk + 0x4330000000000000` (`haK` in `Half.lean`): AVX2 has no conversion of 64-bit words.
+* `Q` is a minimax polynomial in `t`, of degree 8 (2<sup>-57.4</sup>) for `p2` and `p3` and of degree 3 (2<sup>-28.7</sup>) for `p26`, written by [`tools/synth_half.py`](../tools/synth_half.py) with a certificate: the Chebyshev coefficients of its difference from the series, in integers, which Lean's kernel sums (`HalfData.lean`, `hq9_ok`, `hq4_ok` in `HalfPoly.lean`).
+
+The errors on the real numbers are in [`Mathri/Asinh/HalfReal.lean`](../Mathri/Asinh/HalfReal.lean) (`half_zero` for `k = 0`, `half_big` for `k ≥ 1`), shared with [`asinhf` and the others](asinhf.md#the-half-angle-kernel). In units of `2^-53·F` the bounds are 3.9 for `atanh` (`atHalf_spec`) and 7.85 for `asinh` and `acosh` (`asHalf_spec`, `acHalf_spec` on `hrKer_spec`), and the largest errors measured 1.41 ulp for `atanh_p2`, 4.03 for `asinh_p3`, 3.49 for `acosh_p3` and 2<sup>23.5</sup> for `atanh_p26`. What the kernel does not take is in line too:
+
+| | kernel | elsewhere |
+|---|---|---|
+| `atanh_p2` | `2^-26 ≤ \|x\| ≤ 1 - 3·2^-53` | `x` below; on the last two numbers below 1, where `1 + 2^k` is not a binary64, constants (`AtanhLast.lean`) |
+| `atanh_p26` | `2^-13 ≤ \|x\| ≤ 1 - 3·2^-53` | the same |
+| `asinh_p3` | `2^-26 ≤ \|x\| < 2^28` | `x` below, the kernel of `asinh_p0` above |
+| `acosh_p3` | `1 < x < 2^12` | the program of `acosh_p1` |
+
+In the lanes of tiny inputs next to others, the kernel runs on `0`: the square of a tiny number would underflow, which costs some 150 cycles on x86. A call is left for the special values and the last two binades of `asinh`.
+
+The root and the division of `asinh` and `acosh` follow each other, so `p3` has more latency than `p0`, and its public names in scalar code run `p0`. So do the scalar names of `atanh_p2`, but on x86, where its throughput is the higher by a quarter. In the SPMD versions, where `p0` gathers from its table, `p3` has the higher throughput. The SPMD versions of `mathri_acosh_p1` keep [their program](#p1-and-p26-on-the-logarithms-tables), which is faster than `p0` on large inputs.
+
+On the cloud machine of [log.md](log.md#the-fast-path-of-cr) (Intel Xeon, 2.1 GHz, AVX-512, clang 18), TSC cycles, latency / throughput per element, the inputs of the timings above, with the programs these replaced (`p1` was the rung above `p0`):
+
+| | scalar | x2 | x4 | x8 |
+|---|---|---|---|---|
+| `mathri_asinh_cr` | 48.6 / 18.4 | 58.7 / 12.7 | 67.1 / 7.6 | 90.0 / 5.6 |
+| before | 50.1 / 18.9 | 57.8 / 12.8 | 67.0 / 7.5 | 95.4 / 5.7 |
+| `mathri_asinh_p0` | 46.6 / 15.2 | 52.9 / 10.5 | 60.3 / 5.9 | 83.7 / 4.7 |
+| before | 61.5 / 22.9 | 61.9 / 13.2 | 68.2 / 7.9 | 100.0 / 6.5 |
+| `mathri_asinh_in` | 49.3 / 22.4 | 58.4 / 14.4 | 67.4 / 8.5 | 90.8 / 5.9 |
+| before | 89.9 / 48.4 | 90.8 / 27.2 | 104.5 / 15.9 | 161.4 / 13.4 |
+| `mathri_asinh_p3` | 58.3 / 14.2 | 60.9 / 7.4 | 60.9 / 3.8 | 87.4 / 3.7 |
+| `p1` before | 58.6 / 18.7 | 56.6 / 11.1 | 65.4 / 6.5 | 91.9 / 5.0 |
+| `mathri_acosh_cr` | 46.4 / 18.1 | 57.9 / 12.5 | 66.9 / 7.3 | 92.4 / 5.6 |
+| before | 46.3 / 18.3 | 56.0 / 11.9 | 65.2 / 7.1 | 93.9 / 5.5 |
+| `mathri_acosh_p0` | 45.4 / 15.5 | 52.3 / 10.4 | 59.0 / 6.1 | 84.1 / 4.8 |
+| before | 60.2 / 23.1 | 59.1 / 12.7 | 66.5 / 7.6 | 97.9 / 6.3 |
+| `mathri_acosh_in` | 46.3 / 22.5 | 56.9 / 14.3 | 64.7 / 8.1 | 90.8 / 5.8 |
+| before | 87.0 / 48.4 | 87.3 / 26.7 | 100.6 / 15.8 | 153.7 / 13.2 |
+| `mathri_acosh_p3` | 58.1 / 13.4 | 55.3 / 6.4 | 55.3 / 3.4 | 79.4 / 3.7 |
+| `p1` before | 56.2 / 18.9 | 57.6 / 11.1 | 63.4 / 6.5 | 89.7 / 5.0 |
+| `mathri_atanh_cr` | 41.0 / 16.1 | 48.1 / 10.2 | 56.3 / 6.3 | 77.7 / 4.4 |
+| before | 41.4 / 16.1 | 50.3 / 10.6 | 57.4 / 6.2 | 79.0 / 4.4 |
+| `mathri_atanh_p0` | 40.1 / 13.5 | 44.5 / 8.8 | 51.7 / 5.2 | 72.2 / 3.8 |
+| before | 54.2 / 18.3 | 56.2 / 11.3 | 63.2 / 6.9 | 84.5 / 5.3 |
+| `mathri_atanh_in` | 42.1 / 19.5 | 47.1 / 11.6 | 55.2 / 7.0 | 75.6 / 4.5 |
+| before | 77.6 / 40.1 | 86.5 / 24.7 | 97.3 / 14.3 | 137.1 / 10.9 |
+| `mathri_atanh_p2` | 44.2 / 9.8 | 46.7 / 5.7 | 46.5 / 3.0 | 63.5 / 2.3 |
+| `p1` before | 54.1 / 14.2 | 53.7 / 9.1 | 58.4 / 5.5 | 78.3 / 4.2 |
+| `mathri_atanh_p26` | 39.3 / 7.7 | 41.5 / 4.7 | 41.7 / 2.4 | 56.6 / 1.8 |
+| before | 40.6 / 8.2 | 41.2 / 5.2 | 49.7 / 3.0 | 65.4 / 2.2 |
+
+On inputs uniform in the exponent over the whole domain, one vector holds tiny and huge numbers, and there the arms in line replace calls made lane by lane: `mathri_asinh_in_x8` takes 7.5 cycles an element where it took 19.1.
 
 ### `asinh`: correct rounding
 
@@ -208,9 +285,9 @@ The accurate path (`AtanhAcc.lean`, `AtanhLinV.lean`, `AtanhLinAcc.lean`, the C 
 
 `Mathri.TMD.atanh_tmd` ([`AtanhTMD.lean`](../Mathri/Asinh/F64/CR/AtanhTMD.lean)): for a finite `x` with `2^-27 ≤ |x| < 1`, every real within `2^-118·|artanh x|` of `artanh x` rounds to nearest as `artanh x`. CORE-MATH's list (`src/binary64/atanh/atanh.wc`) comes no closer than `2^-109.20`, at `0x1.447027c857b99p-12`. On `[2^-27, 2^-26)`, below the list, `artanh x - x` runs from `0.08` to `0.67` ulp of `x` and crosses a rounding boundary once, near `0x1.d12ed0af1a27fp-27` (`x³/3 = 2^-80`); [`tools/tmd_hyp64.c`](../tools/tmd_hyp64.c) checks the `2^20` words around it and around `2^-27`. The theorem is `atanhCRFn_spec` (`AtanhSpec.lean`).
 
-### `p1` and `p26`: faster programs
+### `p1` and `p26` on the logarithm's tables
 
-`mathri_<f>_p1` (within 2 ulp) and `mathri_<f>_p26` (within `2^26` ulp) take their logarithm from the reduction and the tables `R`, `Lh` (and `Ll`) of `mathri_log_p1` ([log.md](log.md), `Mathri.Log2.F64.P1.Data`), base `e`: `th = 2^k·z`, `z·R[j] = 1 + w*`, `w = fma(z, R, -1)` exactly as there (`lnRed_spec` in [`Mathri/Asinh/F64/LnRed.lean`](../Mathri/Asinh/F64/LnRed.lean)), with `K = k + e` from a binary64 `off = 1024 - e`, so that one kernel gives `log th + e·log 2`. Both have FMA-free variants ([below](#p1-and-p26-without-fma)). The shells (tiny inputs, the special values, the sign) are those of `p0` with the kernel and the tiny threshold as parameters ([`Mathri/Asinh/F64/Shell.lean`](../Mathri/Asinh/F64/Shell.lean)).
+`mathri_asinh_p26`, `mathri_acosh_p26` (within `2^26` ulp), the FMA-free `mathri_atanh_p26` and `mathri_<f>_p1` (within 2 ulp) take their logarithm from the reduction and the tables `R`, `Lh` (and `Ll`) of `mathri_log_p1` ([log.md](log.md), `Mathri.Log2.F64.P1.Data`), base `e`: `th = 2^k·z`, `z·R[j] = 1 + w*`, `w = fma(z, R, -1)` exactly as there (`lnRed_spec` in [`Mathri/Asinh/F64/LnRed.lean`](../Mathri/Asinh/F64/LnRed.lean)), with `K = k + e` from a binary64 `off = 1024 - e`, so that one kernel gives `log th + e·log 2`. Both have FMA-free variants ([below](#p1-and-p26-without-fma)). With FMA `p1` is a work version: the new `p0` is faster in every cell measured. The shells (tiny inputs, the special values, the sign) are those of `p0` with the kernel and the tiny threshold as parameters ([`Mathri/Asinh/F64/Shell.lean`](../Mathri/Asinh/F64/Shell.lean)).
 
 `p1` keeps the double-double reductions of `p0` and folds the low word `tl` into the low part of `log_p1`'s kernel ([`Mathri/Asinh/F64/P1/Kernel.lean`](../Mathri/Asinh/F64/P1/Kernel.lean)): with `sc = 2^-k` built from the exponent word,
 
@@ -237,7 +314,7 @@ The cubic is within `3·2^-30·|w|` of `log(1 + w)` on the interval of the table
 
 ### Directed rounding modes
 
-With FMA, `mathri_<f>_p0`, `p1` and `p26` and their SPMD versions run, in round-down, round-up and round-toward-zero and below a bound on `|x|` read off the word, a program of their own in the caller's mode, with no change of mode (`Mathri.AltMode64`, entries `Asinh.F64.AnyMode.{Asinh,Acosh,Atanh}Inst.<f>_<acc>` of `Mathri.Registry.altModes64`, printed as `mathri_<f>_<acc>_any`); every other input, and round-to-nearest, goes to the name's own program. The bound is `2^25` for `asinh` and `acosh` (`p0`'s `log(2x)` branch needs `lnAddF`'s accuracy, which the directed kernel does not have) and `1` for `atanh`. The programs ([`Mathri/Asinh/F64/AnyMode/`](../Mathri/Asinh/F64/AnyMode/)) keep `p0`'s reductions on the same IR (`asinhTIR`, `acoshTIR`, `atanhTIR`) and replace the logarithm with `lnAddM`: the kernel of `log2_p0` in the caller's mode (`Mathri.Log2.l2mKerB`, [log2.md](log2.md#directed-rounding-modes)), `log`'s product by `log 2` (`lnHeadM`), and the correction of `Mathri.F64.fixDD`, faithful against any `T` within `|T|/2^60` of `log x + c` (`lnAddM_spec` in `LnAdd.lean`; `lnDDM_spec` in `LnDD.lean` for `th + tl` within `T/2^90`).
+With FMA, `mathri_<f>_p0`, `p1`, `p2`, `p3` and `p26` and their SPMD versions run, in round-down, round-up and round-toward-zero and below a bound on `|x|` read off the word, a program of their own in the caller's mode, with no change of mode (`Mathri.AltMode64`, entries `Asinh.F64.AnyMode.{Asinh,Acosh,Atanh}Inst.<f>_<acc>` of `Mathri.Registry.altModes64`, printed as `mathri_<f>_<acc>_any`); every other input, and round-to-nearest, goes to the name's own program. The bound is `2^25` for `asinh` and `acosh` (`p0`'s `log(2x)` branch needs `lnAddF`'s accuracy, which the directed kernel does not have) and `1` for `atanh`. The programs ([`Mathri/Asinh/F64/AnyMode/`](../Mathri/Asinh/F64/AnyMode/)) keep `p0`'s reductions on the same IR (`asinhTIR`, `acoshTIR`, `atanhTIR`) and replace the logarithm with `lnAddM`: the kernel of `log2_p0` in the caller's mode (`Mathri.Log2.l2mKerB`, [log2.md](log2.md#directed-rounding-modes)), `log`'s product by `log 2` (`lnHeadM`), and the correction of `Mathri.F64.fixDD`, faithful against any `T` within `|T|/2^60` of `log x + c` (`lnAddM_spec` in `LnAdd.lean`; `lnDDM_spec` in `LnDD.lean` for `th + tl` within `T/2^90`).
 
 In a directed mode every rounding of the reductions at most doubles its error, and the steps that are exact in round-to-nearest stay exact: the first step of each Fast2Sum (`Mathri.F64.f2s_first_onGrid`), `x - 1` (`sub1_exact`), `u + u`, `r + r` and `atanh`'s halving. So `th + tl` stays within `T/2^94` of `a + √(1 + a²)` (`asmT_spec`), of `x + √(x² - 1)` (`acmT_spec`) and, for `atanh`, `q + ql` within `t/2^96` of `(1 + a)/(1 - a)` (`atmT_spec`). `asm_spec`, `acm_spec` and `atm_spec` make the programs faithful, and `asinh_alt64_spec`, `acosh_alt64_spec` and `atanh_alt64_spec` give the promises with `p ≥ 0` in every mode. `acosh`'s program also sees `x < 1` and negative `x` (the bound is on `|x|`) and returns a NaN with the invalid flag there, as `p0` (`acm_nan`). The FMA-free programs keep the mode switch.
 
@@ -245,7 +322,7 @@ In round-down, round-up and round-toward-zero, with FMA, `asinh_p0` goes from 18
 
 ### Interval versions
 
-`mathri_asinh_in`, `mathri_acosh_in` and `mathri_atanh_in` (`Mathri/Asinh/F64/IN/`, theorems `Mathri.Asinh.F64.IN.Inst.asinh_in`, `acosh_in`, `atanh_in`) return a strict enclosure `[lo, hi]` of `f(x)` (`AsinhSpec64In`, `AcoshSpec64In`, `AtanhSpec64In`, `Mathri.F64.EnclX`), so that `lo` and `hi` are its directed roundings. `lo = hi` only on the exact results: `±0` (`[x, x]`) and `acosh(1)` (`[+0, +0]`); `±∞`, `atanh(±1)` and the NaNs are those of `cr`, at both ends. Every other path yields `z = RZ(f(x))` (`Mathri.F64.TruncOK`), and the ends are `z` and its neighbour away from zero (`endsSF(z, bits z)`):
+`mathri_asinh_in`, `mathri_acosh_in` and `mathri_atanh_in` (`Mathri/Asinh/F64/IN/`; with FMA the theorems `Mathri.Asinh.F64.IN.Gen.asinh_in`, `acosh_in`, `atanh_in`: [the neighbour test](#the-same-kernels-without-the-test-p0-and-in) in front of the programs of this section, `Mathri.Asinh.F64.IN.Inst`) return a strict enclosure `[lo, hi]` of `f(x)` (`AsinhSpec64In`, `AcoshSpec64In`, `AtanhSpec64In`, `Mathri.F64.EnclX`), so that `lo` and `hi` are its directed roundings. `lo = hi` only on the exact results: `±0` (`[x, x]`) and `acosh(1)` (`[+0, +0]`); `±∞`, `atanh(±1)` and the NaNs are those of `cr`, at both ends. Every other path yields `z = RZ(f(x))` (`Mathri.F64.TruncOK`), and the ends are `z` and its neighbour away from zero (`endsSF(z, bits z)`):
 
     asinh:  |x| < 2^-26            → endsSF(x, bits(-x))       RN(asinh x) = x, asinh x - x has the sign of -x
             |x| < 2^1022           → z = the fast path, if finite, else the accurate path

@@ -8,7 +8,9 @@ module
 
 public import Mathri.Log.Promise
 public import Mathri.Log.F32.CR.LK.Gen
+public import Mathri.Log.F32.CR.LK.GenNoFma
 public import Mathri.Log.F32.P1.Gen
+public import Mathri.Log.F32.P5.Gen
 public import Mathri.Log.F32.P6.Gen
 public import Mathri.Log.F32.P16.Gen
 public import Mathri.Log.F32.P19.Gen
@@ -47,6 +49,10 @@ theorem logf_p1_any (m : Mathri.IR.Mode) :
     LogSpec32 (P1.Gen.p1.fn.runAlt logfFma.fn m) 1 :=
   logf_alt P1.Gen.p1 logfFma logfFma_any (show (0 : ℤ) ≤ 1 by decide) m
 
+theorem logf_p5_any (m : Mathri.IR.Mode) :
+    LogSpec32 (P5.Gen.p5.fn.runAlt logfFma.fn m) 5 :=
+  logf_alt P5.Gen.p5 logfFma logfFma_any (show (0 : ℤ) ≤ 5 by decide) m
+
 theorem logf_p6_any (m : Mathri.IR.Mode) :
     LogSpec32 (P6.Gen.p6.fn.runAlt logfFma.fn m) 6 :=
   logf_alt P6.Gen.p6 logfFma logfFma_any (show (0 : ℤ) ≤ 6 by decide) m
@@ -59,5 +65,30 @@ theorem logf_p19_any (m : Mathri.IR.Mode) :
     LogSpec32 (P19.Gen.p19.fn.runAlt logfFma.fn m) 19 :=
   logf_alt P19.Gen.p19 logfFma logfFma_any (show (0 : ℤ) ≤ 19 by decide) m
 
+/-! Without FMA. -/
+
+/-- `mathri_logf_cr` without FMA as a `p0` program, as `logfFma`. -/
+def logfNoFma : CertifiedLogf where
+  fn := CR.LK.GenNoFma.fn
+  p := 0
+  theorem_ := CR.LK.GenNoFma.cr.theorem_
+  sound := (funext CR.LK.GenNoFma.fn.runM_nearest :
+      CR.LK.GenNoFma.fn.runM .nearest = CR.LK.GenNoFma.fn.run) ▸
+    logSpec32_of_RM (CR.LK.GenNoFma.spec .nearest)
+
+theorem logfNoFma_any (m : Mathri.IR.Mode) : LogSpec32 (logfNoFma.fn.runM m) logfNoFma.p :=
+  logSpec32_of_RM (CR.LK.GenNoFma.spec m)
+
+theorem logf_p6_nf_any (m : Mathri.IR.Mode) :
+    LogSpec32 (P6.Gen.p6NoFma.fn.runAlt logfNoFma.fn m) 6 :=
+  logf_alt P6.Gen.p6NoFma logfNoFma logfNoFma_any (show (0 : ℤ) ≤ 6 by decide) m
+
+theorem logf_p16_nf_any (m : Mathri.IR.Mode) :
+    LogSpec32 (P16.Gen.p16NoFma.fn.runAlt logfNoFma.fn m) 16 :=
+  logf_alt P16.Gen.p16NoFma logfNoFma logfNoFma_any (show (0 : ℤ) ≤ 16 by decide) m
+
+theorem logf_p19_nf_any (m : Mathri.IR.Mode) :
+    LogSpec32 (P19.Gen.p19NoFma.fn.runAlt logfNoFma.fn m) 19 :=
+  logf_alt P19.Gen.p19NoFma logfNoFma logfNoFma_any (show (0 : ℤ) ≤ 19 by decide) m
 
 end Mathri.Log.F32.CrAlt

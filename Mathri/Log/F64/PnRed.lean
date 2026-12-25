@@ -105,9 +105,11 @@ theorem ln_red {x : Binary64} (hx : Fin64 x) (h : 2 ^ (-1022 : ℤ) ≤ val x) :
 def lnKf (kk : BitVec 64) : Binary64 :=
   ExecFloat.Binary.ofNatBits (kk + 0x4330000000000000#64).toNat - d64 0x4330000000000400
 
-/-- **The exponent is exact.** -/
-theorem lnKf_spec {kk : BitVec 64} (h : kk.toNat ≤ 2048) :
-    Fin64 (lnKf kk) ∧ val (lnKf kk) = (((kk.toNat : ℤ) - 1024 : ℤ) : ℝ) := by
+private theorem kf_sub {kk : BitVec 64} (h : kk.toNat ≤ 2048) {w m : ℕ} (hm : m ≤ 1024)
+    (hc : Fin64 (d64 w) ∧ val (d64 w) = 2 ^ 52 + m) :
+    Fin64 (ExecFloat.Binary.ofNatBits (kk + 0x4330000000000000#64).toNat - d64 w) ∧
+      val (ExecFloat.Binary.ofNatBits (kk + 0x4330000000000000#64).toNat - d64 w) =
+        (((kk.toNat : ℤ) - m : ℤ) : ℝ) := by
   have hw : (kk + 0x4330000000000000#64).toNat = 0x4330000000000000 + kk.toNat := by
     rw [BitVec.toNat_add, show (0x4330000000000000#64).toNat = 0x4330000000000000 from rfl]; omega
   have hlt : 0x4330000000000000 + kk.toNat < 2 ^ 63 := by omega
@@ -123,20 +125,34 @@ theorem lnKf_spec {kk : BitVec 64} (h : kk.toNat ≤ 2048) :
     rw [show (0x4330000000000000 + kk.toNat) / 2 ^ 52 = 1075 by omega,
       show (0x4330000000000000 + kk.toNat) % 2 ^ 52 = kk.toNat by omega]
     push_cast; norm_num
-  obtain ⟨f2, v2⟩ := of_decodes (w := 0x4330000000000400) (q := 2 ^ 52 + 1024) (by decide +kernel)
-  push_cast at v2
-  unfold lnKf
+  obtain ⟨f2, v2⟩ := hc
   rw [hw]
-  have hb : |((kk.toNat : ℤ) - 1024 : ℤ)| < 2 ^ 53 := by rw [abs_lt]; constructor <;> omega
+  have hb : |((kk.toNat : ℤ) - m : ℤ)| < 2 ^ 53 := by rw [abs_lt]; constructor <;> omega
   have e : val (ExecFloat.Binary.ofNatBits (0x4330000000000000 + kk.toNat) : Binary64) -
-      val (d64 0x4330000000000400) = (((kk.toNat : ℤ) - 1024 : ℤ) : ℝ) := by
+      val (d64 w) = (((kk.toNat : ℤ) - m : ℤ) : ℝ) := by
     rw [v1, v2]; push_cast; ring
-  have g : OnGrid ((((kk.toNat : ℤ) - 1024 : ℤ) : ℝ)) := onGrid_int _ hb
+  have g : OnGrid ((((kk.toNat : ℤ) - m : ℤ) : ℝ)) := onGrid_int _ hb
   have f : Fin64 (ExecFloat.Binary.ofNatBits (0x4330000000000000 + kk.toNat) -
-      d64 0x4330000000000400) := sub_fin f1 f2 (by
+      d64 w) := sub_fin f1 f2 (by
     rw [e]
-    have : |(((kk.toNat : ℤ) - 1024 : ℤ) : ℝ)| < 2 ^ 53 := by rw [← Int.cast_abs]; exact_mod_cast hb
+    have : |(((kk.toNat : ℤ) - m : ℤ) : ℝ)| < 2 ^ 53 := by rw [← Int.cast_abs]; exact_mod_cast hb
     exact this.le.trans (by norm_num))
   exact ⟨f, by rw [sub_exact f (by rw [e]; exact g), e]⟩
+
+/-- **The exponent is exact.** -/
+theorem lnKf_spec {kk : BitVec 64} (h : kk.toNat ≤ 2048) :
+    Fin64 (lnKf kk) ∧ val (lnKf kk) = (((kk.toNat : ℤ) - 1024 : ℤ) : ℝ) := by
+  obtain ⟨f, v⟩ := of_decodes (w := 0x4330000000000400) (q := 2 ^ 52 + 1024) (by decide +kernel)
+  exact_mod_cast kf_sub h (m := 1024) le_rfl ⟨f, by rw [v]; push_cast; ring⟩
+
+/-- `kk` from the word `kk`, as `lnKf`. -/
+def lnKf0 (kk : BitVec 64) : Binary64 :=
+  ExecFloat.Binary.ofNatBits (kk + 0x4330000000000000#64).toNat - d64 0x4330000000000000
+
+theorem lnKf0_spec {kk : BitVec 64} (h : kk.toNat ≤ 2048) :
+    Fin64 (lnKf0 kk) ∧ val (lnKf0 kk) = kk.toNat := by
+  obtain ⟨f, v⟩ := of_decodes (w := 0x4330000000000000) (q := 2 ^ 52) (by decide +kernel)
+  have := kf_sub h (m := 0) (by norm_num) ⟨f, by rw [v]; push_cast; ring⟩
+  exact ⟨this.1, this.2.trans (by push_cast; ring)⟩
 
 end Mathri.Log

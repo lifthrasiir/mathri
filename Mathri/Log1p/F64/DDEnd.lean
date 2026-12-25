@@ -1,5 +1,5 @@
 /-
-Two more ends for the fast paths of the binary64 correctly rounded logarithms (`Mathri.Log.LFPre`),
+Two more ends for the fast paths of the binary64 correctly rounded logarithms (`Mathri.Log.LFPreF`),
 besides the rounding test of `Mathri.Log.F64.CR.FastEnd`, on their head `h` and tail `l`
 (`Mathri.Log.lfHL`), for a `v²` small against `s + t` (`hvv`):
 
@@ -95,7 +95,7 @@ theorem p0_end {h l : Binary64} {M Y : ℝ} (fh : Fin64 h) (fl : Fin64 l) (hM1 :
 /-- `lfHL_spec` and `budget` as `hl_real` takes them. -/
 theorem hl_fma {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5 : ℚ} {L : ℝ}
     (hP : LFPoly P G κ B φ cE p0 p1 p2 p3 p4 p5) {v s t a : Binary64} {Y : ℝ}
-    (H : LFPre G κ v s t a Y) (hL : L ≤ 24 / 10) (hcL : cE * L ≤ 7)
+    (H : LFPreF G κ v s t a Y) (hL : L ≤ 24 / 10) (hcL : cE * L ≤ 7)
     (hvv : val v * val v ≤ 17 / 1000 * (|val s + val t| * L)) :
     let M := |val s + val t|
     let h := val (lfHL P v s t a).1
@@ -121,7 +121,7 @@ theorem hl_fma {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5 : �
 /-- **The faithful end** of the kernel with FMA. -/
 theorem lfHL_p0 {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5 : ℚ} {L : ℝ}
     (hP : LFPoly P G κ B φ cE p0 p1 p2 p3 p4 p5) {v s t a : Binary64} {Y : ℝ}
-    (H : LFPre G κ v s t a Y) (hL : L ≤ 24 / 10) (hcL : cE * L ≤ 7)
+    (H : LFPreF G κ v s t a Y) (hL : L ≤ 24 / 10) (hcL : cE * L ≤ 7)
     (hvv : val v * val v ≤ 17 / 1000 * (|val s + val t| * L)) :
     Fin64 ((lfHL P v s t a).1 + (lfHL P v s t a).2) ∧
       |val ((lfHL P v s t a).1 + (lfHL P v s t a).2) - Y| ≤ ulp Y := by
@@ -174,7 +174,7 @@ theorem width_real {B C cE W v2 M h l q w0 w : ℝ}
   linarith only [s1, y2, x1, c2, hMq, hq0, hcW, k1]
 
 /-- `w0`, from `h`. -/
-theorem wNbrL_spec {h : Binary64} {M : ℝ} (fh : Fin64 h) (hM0 : 1 / 2 ^ 60 ≤ M) (hM1 : M ≤ 1101)
+theorem wNbrD_spec {h : Binary64} {M : ℝ} (fh : Fin64 h) (hM0 : 1 / 2 ^ 60 ≤ M) (hM1 : M ≤ 1101)
     (h1 : 99 / 100 * M ≤ |val h|) (h2 : |val h| ≤ 1001 / 1000 * M) :
     Fin64 (nbrHalf wNbrD h) ∧ ∃ i : ℤ, val (nbrHalf wNbrD h) = 2 ^ i * (1 - 1 / 2 ^ 10) ∧
       2 ^ i * 2 ^ 53 ≤ |val h| ∧ |val h| < 2 ^ i * 2 ^ 54 ∧ (2 : ℝ) ^ i ≤ 1 / 2 := by
@@ -241,7 +241,7 @@ theorem in_end {h l w : Binary64} {M Y E : ℝ} {i : ℤ} (fh : Fin64 h) (fl : F
 /-- **The interval end** of the kernel with FMA. -/
 theorem lfHL_in {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5 : ℚ} {L : ℝ}
     (hP : LFPoly P G κ B φ cE p0 p1 p2 p3 p4 p5) {v s t a : Binary64} {Y : ℝ}
-    (H : LFPre G κ v s t a Y) (hL : L ≤ 24 / 10) (hcL : cE * L ≤ 7)
+    (H : LFPreF G κ v s t a Y) (hL : L ≤ 24 / 10) (hcL : cE * L ≤ 7)
     (hvv : val v * val v ≤ 17 / 1000 * (|val s + val t| * L))
     (ht : nbrOKS (lfNbr P v s t a).1 (lfNbr P v s t a).2) :
     EnclX (lfNbr P v s t a).1 (lfNbr P v s t a).2 Y := by
@@ -257,7 +257,7 @@ theorem lfHL_in {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5 : 
   push_cast at wE
   unfold lfNbr at ht ⊢
   dsimp only at ht ⊢
-  obtain ⟨fw0, i, vw0, i1, i2, hq9⟩ := wNbrL_spec fh hM0 hM1 h1 h2
+  obtain ⟨fw0, i, vw0, i1, i2, hq9⟩ := wNbrD_spec fh hM0 hM1 h1 h2
   have hq := two_zpow_pos i
   have hv2 : |val (v * v)| ≤ 1 := by
     have := (rv2.abs_le (X := 1 / 2 ^ 14) (by rw [abs_of_nonneg hW0]; exact hW1)).2

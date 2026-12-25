@@ -1,12 +1,11 @@
 /-
 The argument of the fast path of the binary64 correctly rounded `asinh`: `X + T ≈ a + √(1 + a²)` for
-`a = |x|`, `2^-26 ≤ a < 2^1000` (`asX_spec`):
+`a = |x|`, `2^-26 ≤ a < 2^1022` (`asX_spec`):
 
-    a < 2^25:  p  = a·a,  pl = fma(a, a, -p)
-               sh = 1 + p,  sl = (p - (sh - 1)) + pl       sh + (p - (sh - 1)) = 1 + p exactly
-               r + rl = √(sh + sl)                         Mathri.Asinh.F64.CR.FastSqrt
-               X  = r + a,  T = (a - (X - r)) + rl
-    else:      X  = a + a,  T = 0.5/a
+    a < 2^25:  sh = fma(a, a, 1),  sl = fma(a, a, 1 - sh)  1 - sh exact
+               r = √sh,  n = fma(-r, r, sh) + sl           r + n·(0.5/r) ≈ √(sh + sl), FastSqrt
+    else:      r = a,  n = 1
+    X = r + a,  T = fma(n, 0.5/r, a - (X - r))             X = 2a and T = 0.5/a for a large a
 -/
 module
 
@@ -29,69 +28,126 @@ def wP25 : Nat := 0x4180000000000000
 
 /-- `sh + sl ≈ 1 + a²`. -/
 def asSq (a : Binary64) : Binary64 × Binary64 :=
-  ((lfOnePlus (a * a)).1, (lfOnePlus (a * a)).2 + ExecFloat.Binary.fma a a (-(a * a)))
+  (ExecFloat.Binary.fma a a (d64 wOne64),
+    ExecFloat.Binary.fma a a (d64 wOne64 - ExecFloat.Binary.fma a a (d64 wOne64)))
+
+/-- `(r, n)`: `√(1 + a²) ≈ r + n·(0.5/r)`. -/
+def asRN (a : Binary64) : Binary64 × Binary64 :=
+  if a < d64 wP25 then (fsR (asSq a).1, fsN (asSq a).1 (asSq a).2) else (a, d64 wOne64)
+
+/-- `(X, T)`, below `2^50`. -/
+def asXM (a : Binary64) : Binary64 × Binary64 :=
+  ((asRN a).1 + a, ExecFloat.Binary.fma (asRN a).2 (d64 wHalfFs / (asRN a).1)
+    (a - (((asRN a).1 + a) - (asRN a).1)))
 
 /-- `(X, T)`. -/
 def asX (a : Binary64) : Binary64 × Binary64 :=
-  if a < d64 wP25 then
-    let s := asSq a
-    let r := fsR s.1
-    (r + a, a - ((r + a) - r) + fsRl s.1 s.2)
-  else (a + a, d64 wHalfFs / a)
+  if a < d64 wP50 then asXM a else (a + a, d64 wZero64)
+
+/-- `x - 1` is a binary64 for `1 ≤ x < 2^53`. -/
+theorem sub_one_grid {v : ℝ} (hg : OnGrid v) (h1 : 1 ≤ v) (h2 : v < 2 ^ 53) :
+    OnGrid (v - 1) := by
+  have hv0 : 0 < v := by linarith only [h1]
+  obtain ⟨E, e1, e2⟩ := exists_binade hv0.ne'
+  obtain ⟨n, hn⟩ := exists_int_of_le hg E e1
+  rw [abs_of_pos hv0] at e1 e2
+  have hE0 : 0 ≤ E := by
+    by_contra hc
+    have := zpow_le_zpow_right₀ (by norm_num : (1 : ℝ) ≤ 2) (by omega : E + 1 ≤ 0)
+    rw [zpow_zero] at this; linarith only [this, e2, h1]
+  have hE1 : E ≤ 52 := by
+    by_contra hc
+    have := zpow_le_zpow_right₀ (by norm_num : (1 : ℝ) ≤ 2) (by omega : (53 : ℤ) ≤ E)
+    rw [show (2 : ℝ) ^ (53 : ℤ) = 2 ^ 53 by norm_cast] at this; linarith only [this, e1, h2]
+  have hp := two_zpow_pos (E - 52)
+  have hu : (2 : ℝ) ^ (52 - E).toNat * 2 ^ (E - 52) = 1 := by
+    rw [← zpow_natCast, ← zpow_add₀ (by norm_num)]
+    rw [show ((52 - E).toNat : ℤ) + (E - 52) = 0 by omega, zpow_zero]
+  have hE : (2 : ℝ) ^ (E + 1) = 2 ^ 53 * 2 ^ (E - 52) := by
+    rw [show (2 : ℝ) ^ 53 = 2 ^ (53 : ℤ) by norm_cast, ← zpow_add₀ (by norm_num)]; congr 1; ring
+  refine ⟨n - 2 ^ (52 - E).toNat, E - 52, by push_cast; rw [sub_mul, hu, ← hn], ?_, by omega⟩
+  have h3 : ((n - 2 ^ (52 - E).toNat : ℤ) : ℝ) * 2 ^ (E - 52) = v - 1 := by
+    push_cast; rw [sub_mul, hu, ← hn]
+  have h4 : |((n - 2 ^ (52 - E).toNat : ℤ) : ℝ)| < 2 ^ 53 := by
+    refine lt_of_mul_lt_mul_right ?_ hp.le
+    rw [← abs_of_pos hp, ← abs_mul, h3, abs_of_nonneg (by linarith only [h1]), abs_of_pos hp, ← hE]
+    linarith only [e2]
+  rw [← Int.cast_abs] at h4; exact_mod_cast h4
 
 private theorem asSq_spec {a : Binary64} (fa : Fin64 a) (h0 : 1 / 2 ^ 26 ≤ val a)
     (h1 : val a ≤ 2 ^ 25) :
     Fin64 (asSq a).1 ∧ Fin64 (asSq a).2 ∧
       |val (asSq a).1 - (1 + val a * val a)| ≤ 202 / 100 / 2 ^ 53 * (1 + val a * val a) ∧
       |val (asSq a).1 + val (asSq a).2 - (1 + val a * val a)| ≤ 1 / 2 ^ 102 * (1 + val a * val a) := by
-  set A := val a with hA
-  have hA0 : 0 < A := lt_of_lt_of_le (by norm_num) h0
-  have hAA1 : 1 / 2 ^ 52 ≤ A * A := by
-    have := mul_le_mul h0 h0 (by norm_num) hA0.le; linarith only [this]
-  have hAA2 : A * A ≤ 2 ^ 50 := by
+  obtain ⟨f1, v1⟩ := wOne64_spec
+  have e2 : (asSq a).2 = ExecFloat.Binary.fma a a (d64 wOne64 - (asSq a).1) := rfl
+  rw [e2]
+  set S := 1 + val a * val a with hS
+  have hA0 : 0 < val a := lt_of_lt_of_le (by norm_num) h0
+  have hAA : 0 ≤ val a * val a := mul_self_nonneg _
+  have hAA2 : val a * val a ≤ 2 ^ 50 := by
     have := mul_le_mul h1 h1 hA0.le (by norm_num); linarith only [this]
-  obtain ⟨fp, vp⟩ := mul_ok fa fa (by
-    rw [abs_of_nonneg (by linarith only [hAA1] : 0 ≤ val a * val a)]; linarith only [hAA2])
-  have ep := rn_err (val a * val a)
-  rw [← vp, abs_of_nonneg (by linarith only [hAA1] : 0 ≤ val a * val a), ← hA] at ep
-  obtain ⟨p1, p2⟩ := abs_le.1 ep
-  set p := a * a
-  have hp0 : 0 ≤ val p := by linarith only [p1, hAA1]
-  -- `pl`, exact
-  have hAE : (2 : ℝ) ^ (-26 : ℤ) ≤ |val a| := by
-    rw [← hA, abs_of_pos hA0]; exact le_of_eq_of_le (by norm_num) h0
-  have g := onGrid_neg (mul_err_onGrid (onGrid_val fa) (onGrid_val fa) hAE hAE (by norm_num))
-  rw [← vp, neg_sub] at g
-  have fnp := neg_fin fp
-  have epl : val a * val a + val (-p) = val a * val a - val p := by rw [val_neg fp]; ring
-  have fpl : Fin64 (ExecFloat.Binary.fma a a (-p)) := fma_fin fa fa fnp (big64 (by
-    rw [epl, ← hA, abs_sub_comm]; linarith only [ep, hAA2]))
-  have vpl : val (ExecFloat.Binary.fma a a (-p)) = A * A - val p := by
-    rw [fma_exact fpl (by rw [epl]; exact g), epl]
-  -- `sh`, `sl`
-  obtain ⟨fh, fl0, vh, hsum⟩ := lfOnePlus_spec fp (by
-    rw [abs_of_nonneg hp0]; linarith only [p2, hAA2]) (by
-    rw [abs_of_nonneg hp0]; exact le_trans (by norm_num : _ ≤ (1 : ℝ) / 2 ^ 53) (by linarith only [p1, hAA1]))
-  have eh := rn_err (1 + val p)
-  rw [← vh, abs_of_nonneg (by linarith only [hp0] : 0 ≤ 1 + val p)] at eh
-  have hd : |val (lfOnePlus p).1 - (1 + A * A)| ≤ 202 / 100 / 2 ^ 53 * (1 + A * A) := by
-    have := abs_add_le (val (lfOnePlus p).1 - (1 + val p)) (val p - A * A)
-    rw [show val (lfOnePlus p).1 - (1 + val p) + (val p - A * A) = val (lfOnePlus p).1 - (1 + A * A) by
-      ring] at this
-    linarith only [this, eh, ep, p2, hAA1]
-  have es : val (lfOnePlus p).2 + val (ExecFloat.Binary.fma a a (-p)) =
-      -(val (lfOnePlus p).1 - (1 + A * A)) := by rw [vpl]; linarith only [hsum]
-  obtain ⟨fl, vl⟩ := add_ok fl0 fpl (by rw [es, abs_neg]; linarith only [hd, hAA2])
-  have el := rn_err (val (lfOnePlus p).2 + val (ExecFloat.Binary.fma a a (-p)))
-  rw [← vl, es, abs_neg] at el
-  refine ⟨fh, fl, hd, ?_⟩
-  show |val (lfOnePlus p).1 + val ((lfOnePlus p).2 + ExecFloat.Binary.fma a a (-p)) - (1 + A * A)| ≤ _
-  rw [show val (lfOnePlus p).1 + val ((lfOnePlus p).2 + ExecFloat.Binary.fma a a (-p)) - (1 + A * A) =
-    val ((lfOnePlus p).2 + ExecFloat.Binary.fma a a (-p)) - -(val (lfOnePlus p).1 - (1 + A * A)) by ring]
-  linarith only [el, hd, hAA1]
+  have eS : val a * val a + val (d64 wOne64) = S := by rw [v1, hS]; ring
+  have hS1 : 1 ≤ S := by linarith only [hS, hAA]
+  have aS : |S| = S := abs_of_pos (by linarith only [hS1])
+  have fh : Fin64 (asSq a).1 := fma_fin fa fa f1 (big64 (by rw [eS, aS]; linarith only [hS, hAA2]))
+  have vh : val (asSq a).1 = Model.roundAt fmt S := by rw [← eS]; exact fma_val fh
+  have eh := rn_err S
+  rw [← vh, aS] at eh
+  have hh1 : 1 ≤ val (asSq a).1 := by rw [vh]; exact rn_ge onGrid_one hS1
+  -- `1 - sh`, exact
+  have g : OnGrid (val (d64 wOne64) - val (asSq a).1) := by
+    have := onGrid_neg (sub_one_grid (onGrid_val fh) hh1 (by
+      linarith only [(abs_le.1 eh).2, hS, hAA2]))
+    rwa [neg_sub, ← v1] at this
+  obtain ⟨fc, vc⟩ := sub_ex f1 fh g (by
+    rw [v1, abs_le]; constructor <;> linarith only [(abs_le.1 eh).2, hh1, hS, hAA2])
+  have es : val a * val a + val (d64 wOne64 - (asSq a).1) = -(val (asSq a).1 - S) := by
+    rw [vc, v1, hS]; ring
+  have fl := fma_fin fa fa fc (big64 (by
+    rw [es, abs_neg]; linarith only [eh, hS, hAA2]))
+  have el := rn_err (val a * val a + val (d64 wOne64 - (asSq a).1))
+  rw [← fma_val fl, es, abs_neg] at el
+  refine ⟨fh, fl, by linarith only [eh, hS1], ?_⟩
+  rw [show ∀ t : ℝ, val (asSq a).1 + t - S = t - -(val (asSq a).1 - S) from fun _ => by ring]
+  linarith only [el, eh, hS1]
+
+/-- `T` for a large argument: `fma(n, i, a - ((a + a) - a)) = n·i`, for `n = ±1`. -/
+theorem fsBig_spec {a n i : Binary64} (fa : Fin64 a) (h0 : 0 ≤ val a) (h1 : val a ≤ 2 ^ (1000 : ℤ))
+    (fn : Fin64 n) (hn : val n = 1 ∨ val n = -1) (fi : Fin64 i)
+    (hi : |val i| ≤ 1) :
+    Fin64 (a + a) ∧ val (a + a) = val a + val a ∧
+      Fin64 (ExecFloat.Binary.fma n i (a - ((a + a) - a))) ∧
+      val (ExecFloat.Binary.fma n i (a - ((a + a) - a))) = val n * val i := by
+  have m : (2 : ℝ) ^ (1000 : ℤ) * 2 = 2 ^ (1001 : ℤ) := by
+    rw [← zpow_add_one₀ (by norm_num)]; norm_num
+  have ha2 : |val a + val a| ≤ 2 ^ (1023 : ℤ) := by
+    rw [abs_of_nonneg (by linarith only [h0])]
+    exact le_trans (by linarith only [h1, m]) (zpow_le_zpow_right₀ (by norm_num) (by norm_num : (1001 : ℤ) ≤ 1023))
+  have ha1 : |val a| ≤ 2 ^ (1023 : ℤ) := by
+    rw [abs_of_nonneg h0]; exact h1.trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num))
+  have fX : Fin64 (a + a) := add_fin fa fa ha2
+  have vX : val (a + a) = val a + val a :=
+    add_exact fX (by rw [← two_mul]; exact onGrid_two_mul (onGrid_val fa))
+  have e1 : val (a + a) - val a = val a := by rw [vX]; ring
+  have f1 : Fin64 (a + a - a) := sub_fin fX fa (by rw [e1]; exact ha1)
+  have v1 : val (a + a - a) = val a := by rw [sub_exact f1 (by rw [e1]; exact onGrid_val fa), e1]
+  have e2 : val a - val (a + a - a) = 0 := by rw [v1, sub_self]
+  have f2 : Fin64 (a - (a + a - a)) := sub_fin fa f1 (by rw [e2, abs_zero]; positivity)
+  have v2 : val (a - (a + a - a)) = 0 := by rw [sub_exact f2 (by rw [e2]; exact onGrid_zero), e2]
+  have e3 : val n * val i + val (a - (a + a - a)) = val n * val i := by rw [v2, add_zero]
+  have hg : OnGrid (val n * val i) := by
+    rcases hn with h | h <;> rw [h]
+    · rw [one_mul]; exact onGrid_val fi
+    · rw [neg_one_mul]; exact onGrid_neg (onGrid_val fi)
+  have hb : |val n * val i| ≤ 1 := by
+    rcases hn with h | h <;> rw [h] <;> simpa using hi
+  have ff : Fin64 (ExecFloat.Binary.fma n i (a - ((a + a) - a))) := fma_fin fn fi f2 (big64 (by
+    rw [e3]; exact hb.trans (by norm_num)))
+  exact ⟨fX, vX, ff, by rw [fma_exact ff (by rw [e3]; exact hg), e3]⟩
 
 /-- `2A + 1/(2A)` against `A + √(1 + A²)`, for a large `A`. -/
-private theorem as_big {A t : ℝ} (hA : 2 ^ 25 ≤ A)
+theorem fs_big_as {A t : ℝ} (hA : 2 ^ 25 ≤ A)
     (ht : |t - 1 / 2 / A| ≤ |1 / 2 / A| / 2 ^ 53 + 1 / 2 ^ 200) :
     |A + A + t - (A + √(1 + A * A))| ≤ (A + √(1 + A * A)) / 2 ^ 99 := by
   have hA0 : 0 < A := lt_of_lt_of_le (by norm_num) hA
@@ -123,9 +179,9 @@ private theorem as_big {A t : ℝ} (hA : 2 ^ 25 ≤ A)
   rw [show A + A + t - (A + q) = (t - w) + (w - (q - A)) by ring, e, abs_le]
   constructor <;> linarith only [t1, t2, h3, h4, hw, hA, hAq]
 
-/-- **The argument.** -/
-theorem asX_spec {a : Binary64} (fa : Fin64 a) (h0 : 1 / 2 ^ 26 ≤ val a)
-    (h1 : val a ≤ 2 ^ (1000 : ℤ)) : FsArg (asX a).1 (asX a).2 (val a + √(1 + val a * val a)) := by
+/-- The argument below `2^1000`. -/
+private theorem asXM_spec {a : Binary64} (fa : Fin64 a) (h0 : 1 / 2 ^ 26 ≤ val a)
+    (h1 : val a ≤ 2 ^ (1000 : ℤ)) : FsArg (asXM a).1 (asXM a).2 (val a + √(1 + val a * val a)) := by
   obtain ⟨f25, v25⟩ := of_decodes (w := wP25) (q := 2 ^ 25) (by decide +kernel)
   push_cast at v25
   have hA0 : 0 < val a := lt_of_lt_of_le (by norm_num) h0
@@ -133,7 +189,7 @@ theorem asX_spec {a : Binary64} (fa : Fin64 a) (h0 : 1 / 2 ^ 26 ≤ val a)
   set q := √(1 + val a * val a) with hqd
   have hqq : q * q = 1 + val a * val a := Real.mul_self_sqrt hS0
   have hq1 : 1 ≤ q := Real.one_le_sqrt.2 (by linarith only [mul_self_nonneg (val a)])
-  unfold asX
+  unfold asXM asRN
   by_cases hc : a < d64 wP25
   · simp only [hc, ↓reduceIte]
     have h25 := (lt_iff fa f25).1 hc
@@ -142,46 +198,60 @@ theorem asX_spec {a : Binary64} (fa : Fin64 a) (h0 : 1 / 2 ^ 26 ≤ val a)
     have hqA : q ≤ 1 + val a := by
       rw [hqd, Real.sqrt_le_left (by linarith only [hA0])]
       linarith only [hA0]
-    have hAq : val a ≤ q := by
-      rw [hqd]; exact Real.le_sqrt_of_sq_le (by linarith only [sq (val a)])
     rw [← hqq] at hh hl
-    obtain ⟨fr, frl, vr, e1, e2, e3⟩ := fsSqrt_spec fh fl (q := q) (by linarith only [hq1])
+    obtain ⟨fr, fn, fi, vr, e1, e2, e3⟩ := fsSqrt_spec fh fl (q := q) (by linarith only [hq1])
       (by linarith only [hqA, h25]) hh hl
     have hra : val a ≤ val (fsR (asSq a).1) := by
       rw [vr]
       refine rn_ge (onGrid_val fa) (Real.le_sqrt_of_sq_le ?_)
       have h2 := mul_le_mul h25.le h25.le hA0.le (by norm_num)
       linarith only [sq (val a), (abs_le.1 hh).1, hqq, h2]
-    refine fsSum_spec fr fa frl hA0.le hra (by linarith only [hA0, hq1])
+    refine fsSum_spec fr fa fn fi hA0.le hra (by linarith only [hA0, hq1])
       (by linarith only [hqA, h25]) ?_ ?_
-    · rw [show val (fsR (asSq a).1) + val a + val (fsRl (asSq a).1 (asSq a).2) - (val a + q) =
-        val (fsR (asSq a).1) + val (fsRl (asSq a).1 (asSq a).2) - q by ring]
+    · rw [show ∀ t : ℝ, val (fsR (asSq a).1) + val a + t - (val a + q) = val (fsR (asSq a).1) + t - q from
+        fun _ => by ring]
       linarith only [e2, hA0]
     · linarith only [e3, hA0]
   · simp only [hc, ↓reduceIte]
     have h25 : 2 ^ 25 ≤ val a := by
       by_contra h; push Not at h; exact hc ((lt_iff fa f25).2 (by rw [v25]; exact h))
-    have ha2 : |val a + val a| ≤ 2 ^ (1001 : ℤ) := by
-      rw [abs_of_pos (by linarith only [hA0]), show (1001 : ℤ) = 1000 + 1 by norm_num,
-        zpow_add_one₀ (by norm_num)]
-      linarith only [h1]
-    have fX : Fin64 (a + a) := add_fin fa fa (ha2.trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num)))
-    have vX : val (a + a) = val a + val a :=
-      add_exact fX (by rw [← two_mul]; exact onGrid_two_mul (onGrid_val fa))
     obtain ⟨f5, v5⟩ := of_decodes (w := wHalfFs) (q := 1 / 2) (by decide +kernel)
     push_cast at v5
     have hw := fs_inv h25
     have hw0 : 0 < 1 / 2 / val a := by positivity
-    obtain ⟨fT, vT⟩ := div_ok f5 fa hA0.ne' (by
+    obtain ⟨fi, vi⟩ := div_ok f5 fa hA0.ne' (by
       rw [v5, abs_of_pos hw0]; linarith only [hw])
-    rw [v5] at vT
+    rw [v5] at vi
     have eT := rn_err (1 / 2 / val a)
-    rw [← vT] at eT
-    refine ⟨fX, fT, by rw [vX]; linarith only [h25], ?_, ?_, by rw [vX]; exact as_big h25 eT⟩
+    rw [← vi] at eT
+    obtain ⟨fX, vX, fT, vT⟩ := fsBig_spec fa hA0.le h1 wOne64_spec.1 (.inl wOne64_spec.2) fi (by
+      have h2 := abs_sub_abs_le_abs_sub (val (d64 wHalfFs / a)) (1 / 2 / val a)
+      rw [abs_of_pos hw0] at h2 eT
+      linarith only [h2, eT, hw])
+    rw [wOne64_spec.2, one_mul] at vT
+    refine ⟨fX, fT, by rw [vX]; linarith only [h25], ?_, ?_, by rw [vX, vT]; exact fs_big_as h25 eT⟩
     · rw [vX]
-      exact ((le_abs_self _).trans ha2).trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num))
+      have m : (2 : ℝ) ^ (1000 : ℤ) * 2 = 2 ^ (1001 : ℤ) := by
+        rw [← zpow_add_one₀ (by norm_num)]; norm_num
+      exact .inl (le_trans (by linarith only [h1, m])
+        (zpow_le_zpow_right₀ (by norm_num) (by norm_num : (1001 : ℤ) ≤ 1020)))
     · have h2 := abs_sub_abs_le_abs_sub (val (d64 wHalfFs / a)) (1 / 2 / val a)
       rw [abs_of_pos hw0] at h2 eT
-      rw [vX]; linarith only [h2, eT, hw, h25]
+      rw [vX, vT]; linarith only [h2, eT, hw, h25]
+
+/-- **The argument.** -/
+theorem asX_spec {a : Binary64} (fa : Fin64 a) (h0 : 1 / 2 ^ 26 ≤ val a)
+    (h1 : val a ≤ 2 ^ (1022 : ℤ)) : FsArg (asX a).1 (asX a).2 (val a + √(1 + val a * val a)) := by
+  unfold asX
+  split_ifs with h
+  · obtain ⟨f50, v50⟩ := of_decodes (w := wP50) (q := 2 ^ 50) (by decide +kernel)
+    push_cast at v50
+    have h50 := (lt_iff fa f50).1 h
+    rw [v50] at h50
+    refine asXM_spec fa h0 (h50.le.trans ?_)
+    rw [← zpow_natCast]; exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
+  · refine fsHuge_spec fa h h1 (Real.sqrt_nonneg _) (le_of_eq ?_)
+    · rw [Real.mul_self_sqrt (by linarith only [mul_self_nonneg (val a)])]
+      rw [show 1 + val a * val a - val a * val a = 1 by ring, abs_one]
 
 end Mathri.Asinh

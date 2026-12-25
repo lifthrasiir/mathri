@@ -7,7 +7,7 @@ low 13 bits:
     s  = kk·CH + Lh[j]                         exact
     lo = kk·CL + Ll[j]
 
-`v` and `s` have the values of the program with FMA, and `lo` is as good (`lfRedN_spec`).
+`v` and `s` have the values of the program with FMA, and `lo` is as good (`lpnRed_spec`).
 -/
 module
 
@@ -30,13 +30,13 @@ def lfZh (x : Binary64) : Binary64 :=
   ExecFloat.Binary.ofNatBits ((((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) - (lfK x <<< 52)) +
     0x4000000000000000#64)) &&& 0xffffffffffffe000#64).toNat
 
-def lfVN (P : LFWords) (x : Binary64) : Binary64 :=
+def lpnV (P : LFWords) (x : Binary64) : Binary64 :=
   (lfZh x * l64Tab P.R (lfI x) + d64 wMOne64) + (lfZ x - lfZh x) * l64Tab P.R (lfI x)
 
-def lfSN (P : LFWords) (x : Binary64) : Binary64 :=
+def lpnS (P : LFWords) (x : Binary64) : Binary64 :=
   cvt64F (lfK x) * d64 P.wCH + l64Tab P.Lh (lfI x)
 
-def lfLoN (P : LFWords) (x : Binary64) : Binary64 :=
+def lpnLo (P : LFWords) (x : Binary64) : Binary64 :=
   cvt64F (lfK x) * d64 P.wCL + l64Tab P.Ll (lfI x)
 
 /-! ## The values -/
@@ -202,10 +202,10 @@ private theorem v_exact {zw : ℕ} {zh z R : Binary64} {n : ℤ} (h1 : 1022 * 2 
 
 set_option maxHeartbeats 1000000 in
 /-- **The front without FMA.** -/
-theorem lfRedN_spec {P : LFWords} {L : ℝ} {Llo Lhi ch cl c0h c0l : ℚ}
+theorem lpnRed_spec {P : LFWords} {L : ℝ} {Llo Lhi ch cl c0h c0l : ℚ}
     (hI : LFInst P L Llo Lhi ch cl c0h c0l) {X : Binary64} (hx : Fin64 X)
     (hn : 2 ^ (-1022 : ℤ) ≤ val X) :
-    ∃ (k : ℤ) (r : ℝ), LFRedV P L X k r (lfVN P X) (lfSN P X) (lfLoN P X) := by
+    ∃ (k : ℤ) (r : ℝ), LFRedV P L X k r (lpnV P X) (lpnS P X) (lpnLo P X) := by
   obtain ⟨hL1, hL2, ⟨nCH, hnCH⟩, hch0, hch1, hcl, -⟩ := lfBase_spec hI.base hI.hL
   have hL0 : 0 < L := by linarith only [hL1]
   have hd := hI.dec
@@ -239,8 +239,8 @@ theorem lfRedN_spec {P : LFWords} {L : ℝ} {Llo Lhi ch cl c0h c0l : ℚ}
       mul_one]
   have evv : wordAbs zw * (r : ℝ) - 1 = val (lfV P X) := by
     have := h.hX; rw [hXz] at this; linarith only [this]
-  have hv : Fin64 (lfVN P X) ∧ val (lfVN P X) = val (lfV P X) := by
-    unfold lfVN
+  have hv : Fin64 (lpnV P X) ∧ val (lpnV P X) = val (lfV P X) := by
+    unfold lpnV
     rw [hTab _ hRl, eZ, eZh, ← evv]
     have := v_exact (zw := zw) (zh := ExecFloat.Binary.ofNatBits (zw / 2 ^ 13 * 2 ^ 13))
       (z := ExecFloat.Binary.ofNatBits zw) (R := ExecFloat.Binary.ofNatBits (P.R.getD j 0).toNat)
@@ -297,8 +297,8 @@ theorem lfRedN_spec {P : LFWords} {L : ℝ} {Llo Lhi ch cl c0h c0l : ℚ}
       at hb
     have h3 : |((q * nCH + nl : ℤ) : ℝ)| < 2 ^ 53 := by linarith only [hb]
     rw [← Int.cast_abs] at h3; exact_mod_cast h3
-  have hs : Fin64 (lfSN P X) ∧ val (lfSN P X) = val (lfS P X) := by
-    unfold lfSN
+  have hs : Fin64 (lpnS P X) ∧ val (lpnS P X) = val (lfS P X) := by
+    unfold lpnS
     rw [hTab _ hLhl]
     obtain ⟨f, v⟩ := ex_add f1 fLh (by rw [v1, vLh, ← eS]; exact onGrid_val h.fs)
       (by rw [v1, vLh, ← eS]; exact h.hsb.trans (by norm_num))
@@ -322,8 +322,8 @@ theorem lfRedN_spec {P : LFWords} {L : ℝ} {Llo Lhi ch cl c0h c0l : ℚ}
   obtain ⟨f3, v3⟩ := add_ok f2 fLl (by
     rw [vLl]; have := abs_add_le (val (cvt64F (lfK X) * d64 P.wCL)) ll; linarith only [this, b2, bll])
   rw [vLl] at v3
-  have eN : lfLoN P X = cvt64F (lfK X) * d64 P.wCL + ExecFloat.Binary.ofNatBits (P.Ll.getD j 0).toNat := by
-    unfold lfLoN; rw [hTab _ hLll]
+  have eN : lpnLo P X = cvt64F (lfK X) * d64 P.wCL + ExecFloat.Binary.ofNatBits (P.Ll.getD j 0).toNat := by
+    unfold lpnLo; rw [hTab _ hLll]
   rw [← eN] at f3 v3
   have r3 := rn_err (val (cvt64F (lfK X) * d64 P.wCL) + ll)
   rw [← v3] at r3
@@ -340,13 +340,13 @@ theorem lfRedN_spec {P : LFWords} {L : ℝ} {Llo Lhi ch cl c0h c0l : ℚ}
     have h2 : |(k : ℝ)| ≤ 1024 := by rw [abs_le]; constructor <;> linarith only [hqr, hq0, hqb]
     have h3 := mul_le_mul h2 hcl (abs_nonneg _) (by norm_num)
     linarith only [h1, h3, hll]
-  have hd : |val (lfLoN P X) - val (lfLo P X)| ≤ 301 / 100 / 2 ^ 84 := by
-    have e : val (lfLoN P X) - val (lfLo P X) =
-        (val (lfLoN P X) - (val (cvt64F (lfK X) * d64 P.wCL) + ll)) +
+  have hd : |val (lpnLo P X) - val (lfLo P X)| ≤ 301 / 100 / 2 ^ 84 := by
+    have e : val (lpnLo P X) - val (lfLo P X) =
+        (val (lpnLo P X) - (val (cvt64F (lfK X) * d64 P.wCL) + ll)) +
         (val (cvt64F (lfK X) * d64 P.wCL) - q * cl) + -(val (lfLo P X) - (q * cl + ll)) := by ring
-    have h1 := abs_add_le ((val (lfLoN P X) - (val (cvt64F (lfK X) * d64 P.wCL) + ll)) +
+    have h1 := abs_add_le ((val (lpnLo P X) - (val (cvt64F (lfK X) * d64 P.wCL) + ll)) +
         (val (cvt64F (lfK X) * d64 P.wCL) - q * cl)) (-(val (lfLo P X) - (q * cl + ll)))
-    have h2 := abs_add_le (val (lfLoN P X) - (val (cvt64F (lfK X) * d64 P.wCL) + ll))
+    have h2 := abs_add_le (val (lpnLo P X) - (val (cvt64F (lfK X) * d64 P.wCL) + ll))
         (val (cvt64F (lfK X) * d64 P.wCL) - q * cl)
     have h3 := abs_add_le (val (cvt64F (lfK X) * d64 P.wCL) - q * cl) (q * cl + ll)
     rw [show val (cvt64F (lfK X) * d64 P.wCL) - q * cl + (q * cl + ll) =
@@ -400,7 +400,7 @@ theorem lfRedN_spec {P : LFWords} {L : ℝ} {Llo Lhi ch cl c0h c0l : ℚ}
   · have hs2 : 32 / 10000 ≤ |val (lfS P X)| := by
       have := mul_le_mul_of_nonneg_left hL2 (abs_nonneg (val (lfS P X))); linarith only [this, s1]
     refine .inr ⟨s1, ?_, val (lfLo P X), by linarith only [hd, hs2], e1⟩
-    have := abs_sub_abs_le_abs_sub (val (lfLoN P X)) (val (lfLo P X))
+    have := abs_sub_abs_le_abs_sub (val (lpnLo P X)) (val (lfLo P X))
     linarith only [this, hd, l1, hs2]
 
 end Mathri.Log

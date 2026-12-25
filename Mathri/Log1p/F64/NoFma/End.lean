@@ -8,12 +8,13 @@ The ends of the fast paths of the correctly rounded logarithms without FMA, from
 The products of the polynomial are small against its sums, so `q` is as good as with FMA; `v2·q` rounds
 once more, `B·2^-53·v²` at most, and the test's constant pays for it (`hcN`):
 
-* `lfHLN_spec`: `h + l` against the result;
+* `lpnHL_spec`: `h + l` against the result;
 * `lfOutN_spec`: the rounding test, with `e = v2·cE + |h|·2^-69`;
 * `lfHLN_p0`: `h + l` is faithful;  `lfHLN_in`: the neighbour test, with `w = w0 - v2·cE`.
 -/
 module
 
+public import Mathri.Log.F64.CR.NoFma.End
 public import Mathri.Log1p.F64.DDEnd
 import Mathri.F64.Exact
 import Mathri.Log2.F64.Kernel
@@ -23,6 +24,7 @@ import Mathri.Log2.F64.Kernel
 namespace Mathri.Log
 
 open Mathri.F64 Mathri.Log2 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.Log.LFN (lfQN lfHLN)
 
 set_option exponentiation.threshold 2000
 
@@ -30,14 +32,6 @@ set_option exponentiation.threshold 2000
 def wP69 : Nat := 0x3ba0000000000000
 
 /-! ## The Lean model -/
-
-/-- The quintic. -/
-def lfQN (P : LFWords) (v v2 : Binary64) : Binary64 :=
-  v2 * (v2 * (v * d64 P.p5 + d64 P.p4) + (v * d64 P.p3 + d64 P.p2)) + (v * d64 P.p1 + d64 P.p0)
-
-/-- The head and the tail. -/
-def lfHLN (P : LFWords) (v s t a : Binary64) : Binary64 × Binary64 :=
-  (s + t, v * v * lfQN P v (v * v) + (((s - (s + t)) + t) + a))
 
 /-- `h + l`, and the test: a word that is `0` when both ends round alike. -/
 def lfOutN (P : LFWords) (v s t a : Binary64) : Binary64 × BitVec 64 :=
@@ -175,7 +169,7 @@ theorem lfQN_spec {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5 
 /-! ## `h + l` -/
 
 /-- **The head and the tail** against the result. -/
-theorem lfHLN_spec {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5 : ℚ}
+theorem lpnHL_spec {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5 : ℚ}
     (hP : LFPoly P G κ B φ cE p0 p1 p2 p3 p4 p5) {v s t a : Binary64} {Y : ℝ}
     (H : LFPreN G κ v s t a Y) :
     Fin64 (v * v) ∧ Rnd (val (v * v)) (val v * val v) ∧ val v * val v ≤ 1 / 2 ^ 14 ∧
@@ -240,7 +234,7 @@ theorem lfHLN_spec {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5
       (val (v * v) * val q - val v * val v * Q)
   linarith only [a1, a2, a3, a4, el, c0, hG, d0, hY, hBW, hB0, hB1, hM0]
 
-/-- `lfHLN_spec` as `hl_real` takes it. -/
+/-- `lpnHL_spec` as `hl_real` takes it. -/
 private theorem hl_nofma {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5 : ℚ} {L : ℝ}
     (hP : LFPoly P G κ B φ cE p0 p1 p2 p3 p4 p5)
     (hcN : 63 / 10 * B + (φ + κ) + 1 / 100 ≤ 99 / 100 * cE) {v s t a : Binary64} {Y : ℝ}
@@ -254,7 +248,7 @@ private theorem hl_nofma {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3
       |val (lfHLN P v s t a).2| ≤ 4 / 100 * |val s + val t| ∧
       |val (lfHLN P v s t a).1 + val (lfHLN P v s t a).2 - Y| ≤ |val s + val t| / 2 ^ 56 ∧
       94 / 100 * |val s + val t| ≤ |Y| := by
-  obtain ⟨-, -, -, fh, rh, fl, c1, c2⟩ := lfHLN_spec hP H
+  obtain ⟨-, -, -, fh, rh, fl, c1, c2⟩ := lpnHL_spec hP H
   have hb := hP.bnd
   simp only [Bool.and_eq_true, decide_eq_true_eq] at hb
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hB0, hB1⟩, hφ⟩, hκ⟩, hc1⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩ := hb
@@ -276,7 +270,7 @@ theorem lfHLN_p0 {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5 :
     (hvv : val v * val v ≤ 17 / 1000 * (|val s + val t| * L)) :
     Fin64 ((lfHLN P v s t a).1 + (lfHLN P v s t a).2) ∧
       |val ((lfHLN P v s t a).1 + (lfHLN P v s t a).2) - Y| ≤ ulp Y := by
-  obtain ⟨-, -, -, fh, -, fl, -, -⟩ := lfHLN_spec hP H
+  obtain ⟨-, -, -, fh, -, fl, -, -⟩ := lpnHL_spec hP H
   obtain ⟨-, -, -, -, -, h2, hl, hd, hY⟩ := hl_nofma hP hcN H hL hcL hvv
   exact p0_end fh fl ((abs_add_le _ _).trans (by linarith only [H.hsb, H.htb])) (abs_nonneg _) h2 hl hd hY
 
@@ -313,7 +307,7 @@ theorem lfOutN_spec {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p
     (hvv : val v * val v ≤ 17 / 1000 * (|val s + val t| * L))
     (hx : ¬ 0 < (lfOutN P v s t a).2.toNat) :
     Fin64 (lfOutN P v s t a).1 ∧ val (lfOutN P v s t a).1 = Model.roundAt fmt Y := by
-  obtain ⟨fv2, rv2, hW1, fh, rh, fl, c1, c2⟩ := lfHLN_spec hP H
+  obtain ⟨fv2, rv2, hW1, fh, rh, fl, c1, c2⟩ := lpnHL_spec hP H
   obtain ⟨hc0, hc1, hC, k1, h1, h2, hl, -, -⟩ := hl_nofma hP hcN H hL hcL hvv
   have hM0 := H.hM0
   have hM1 : |val s + val t| ≤ 1101 := (abs_add_le _ _).trans (by linarith only [H.hsb, H.htb])
@@ -374,7 +368,7 @@ theorem lfHLN_in {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5 :
     (hvv : val v * val v ≤ 17 / 1000 * (|val s + val t| * L))
     (ht : nbrOKS (lfNbrN P v s t a).1 (lfNbrN P v s t a).2) :
     EnclX (lfNbrN P v s t a).1 (lfNbrN P v s t a).2 Y := by
-  obtain ⟨fv2, rv2, hW1, fh, -, fl, c1, c2⟩ := lfHLN_spec hP H
+  obtain ⟨fv2, rv2, hW1, fh, -, fl, c1, c2⟩ := lpnHL_spec hP H
   obtain ⟨hc0, hc1, hC, k1, h1, h2, hl, -, -⟩ := hl_nofma hP hcN H hL hcL hvv
   have hW0 : 0 ≤ val v * val v := mul_self_nonneg _
   have hM0 := H.hM0
@@ -385,7 +379,7 @@ theorem lfHLN_in {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5 :
   push_cast at wE
   unfold lfNbrN at ht ⊢
   dsimp only at ht ⊢
-  obtain ⟨fw0, i, vw0, i1, i2, hq9⟩ := wNbrL_spec fh hM0 hM1 h1 h2
+  obtain ⟨fw0, i, vw0, i1, i2, hq9⟩ := wNbrD_spec fh hM0 hM1 h1 h2
   have hq := two_zpow_pos i
   obtain ⟨fp, rp, -, bp⟩ := v2cE fv2 fE wE rv2 hW0 hW1 hc0 hc1 k1 hM0
   obtain ⟨ep, up⟩ := rp.abs_le bp

@@ -69,7 +69,7 @@ def main():
     Path(t.name).unlink()
     if r.returncode or ': error' in r.stdout[:400]:
         sys.exit(r.stdout[-4000:] + r.stderr)
-    # internal.h declares the library's tables and shared functions under the same names
+    # internal.h declares the library's tables, shared functions and structures under the same names
     body = r.stdout.replace('mathri_tab_', a.prefix + 'tab_')
     shared = set(re.findall(r'\b(mathri_\w+)\(', (ROOT / 'c' / 'internal.h').read_text()))
     for h in (ROOT / 'c' / 'inline').glob('*.h'):
@@ -78,6 +78,9 @@ def main():
         body = re.sub(rf'\b{n}(_r)?\b', lambda m: a.prefix + m.group(0)[7:], body)
     if a.any:
         body = re.sub(r'^\s*MATHRI_RM_\w+\(.*\);?\n', '', body, flags=re.M)
+    lib = set(re.findall(r'\bstruct (mathri_\w+)', (ROOT / 'c' / 'internal.h').read_text()))
+    for n in set(re.findall(r'\bstruct (mathri_\w+)', body)) & lib:
+        body = re.sub(rf'\b{n}\b', a.prefix + n[7:], body)
     text = '#include "internal.h"\n\n' + body
     if a.out:
         Path(a.out).write_text(text)

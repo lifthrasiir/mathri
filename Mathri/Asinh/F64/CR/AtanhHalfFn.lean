@@ -141,8 +141,8 @@ private theorem ahFast_spec {x slow : Binary64} (hd : atDom x = true)
   · exact hs
   · rw [hR]
     exact ahDD_spec F64.CR.AtanhHalfData.tab F64.CR.AtanhHalfData.poly F64.CR.AtanhHalfData.words h.fX h.fT h0
-      (h.h1.trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num))) h.hT hY
-      ((fsArg_log h hZ0).trans (by linarith only [hY])) ht
+      h.h2 h.hT hY
+      ((fsArg_log h.toFsArg hZ0).trans (by linarith only [hY])) ht
 
 /-- **`atanh_cr` with its fast path in base `e²` is correctly rounded**, around a slow path that is. -/
 theorem atanhHalfFn_spec {g : Fn1D} (hg : AtanhSpec64CR g.run) (cold name : String) :

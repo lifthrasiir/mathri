@@ -14,10 +14,6 @@ import Mathri.Cos.F64.NoFma
 public import Mathri.Cos.F64.CR.NoFma
 public import Mathri.Tan.F64.NoFma
 public import Mathri.Tan.F64.CR.NoFma
-public import Mathri.Log.F32.Inst
-public import Mathri.Log.F64.Inst
-public import Mathri.Log2.F64.P1.Gen
-public import Mathri.Log.F64.P1.Gen
 public import Mathri.Hypot.F64.CR.Gen
 public import Mathri.Asinh.F64.CR.NoFma
 
@@ -44,33 +40,6 @@ def forTan64CR (c : Mathri.Tan.CertifiedTan64CR) : Option Mathri.Tan.CertifiedTa
     some ⟨Mathri.Tan.nfTanCRFn c.fn.name, "Mathri.Tan.nfTanCRFn_spec", Mathri.Tan.nfTanCRFn_spec
       c.fn.name⟩
   else none
-
-/-- The binary64 `log2_p0`'s variant: the same tables and coefficients, the body without FMA. -/
-def forLog2P0 (_ : Mathri.Log2.CertifiedLog2) : Option Mathri.Log2.CertifiedLog2 :=
-  some Mathri.Log2.F64.Inst.p0NoFma
-
-/-- The binary64 `log_p0`'s variant, as `forLog2P0`, with the product by `log 2` without FMA. -/
-def forLogP0 (_ : Mathri.Log.CertifiedLog) : Option Mathri.Log.CertifiedLog :=
-  some Mathri.Log.F64.Inst.p0NoFma
-
-/-- The binary64 `log2_p1`'s variant: the same tables, the exact products split, and the shell of
-`cr` in place of `p0`. -/
-def forLog2P1 (_ : Mathri.Log2.CertifiedLog2) : Option Mathri.Log2.CertifiedLog2 :=
-  some Mathri.Log2.F64.P1.Gen.p1NoFma
-
-/-- The binary64 `log_p1`'s variant, as `forLog2P1`. -/
-def forLogP1 (_ : Mathri.Log.CertifiedLog) : Option Mathri.Log.CertifiedLog :=
-  some Mathri.Log.F64.P1.Gen.p1NoFma
-
-/-- The correctly rounded binary64 `log2`'s variant: the fast path on the kernel without FMA
-(Dekker's products), then the accurate path. -/
-def forLog2CR (_ : Mathri.Log2.CertifiedLog2CR) : Option Mathri.Log2.CertifiedLog2CR :=
-  some Mathri.Log2.F64.Inst.crNoFma
-
-/-- The correctly rounded binary64 `log`'s variant: the fast path on `log2`'s kernel without FMA
-and `log`'s head, then the accurate path. -/
-def forLogCR (_ : Mathri.Log.CertifiedLogCR) : Option Mathri.Log.CertifiedLogCR :=
-  some Mathri.Log.F64.Inst.crNoFma
 
 /-- The correctly rounded binary64 `hypot`'s variant: the errors of the squares by Dekker's
 square. -/

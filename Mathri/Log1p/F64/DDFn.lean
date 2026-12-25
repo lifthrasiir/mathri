@@ -316,7 +316,7 @@ theorem lpShellIR_eval (q : Bool) (lo : BitVec 64) {τ : Ty} (fast : Exp [.f64, 
     · simp only [h1, h2, and_false, ↓reduceIte]
   · simp only [h1, false_and, ↓reduceIte]
 
-theorem lpKerIR_eval (e : Bool) (P : LFWords) {Γ : List Ty} {τ : Ty} (body : Exp (LpCtx Γ) τ)
+theorem lpDDKerIR_eval (e : Bool) (P : LFWords) {Γ : List Ty} {τ : Ty} (body : Exp (LpCtx Γ) τ)
     (pool : Nat → Binary32) (X T : Binary64) (ρ : Env Γ) :
     (lpDDKerIR e P body).evalP pool (.cons X (.cons T ρ)) = body.evalP pool
       (.cons (lpA e P X T) (.cons (lpT e P X) (.cons (lfS P X) (.cons (lfV P X) (.cons (lfD1 P X T)
@@ -342,7 +342,7 @@ theorem ddCrFn_run (e : Bool) (P : LFWords) (lo : BitVec 64) (g : Fn1D) (cold na
   unfold ddCrFn
   rw [fn1d_run, lpShellIR_eval, lpOnePlusB_false]
   refine if_congr Iff.rfl ?_ ?_
-  · rw [lpKerIR_eval]
+  · rw [lpDDKerIR_eval]
     refine lfEndIR_eval P _ _ _ _ _ _ (fun e l v2 h => ?_) fun e l v2 h => ?_
     · rw [Fn1D.cold_eval]
       simp only [Exp.evalP, Env.get]
@@ -355,7 +355,7 @@ theorem ddP0Fn_run (e : Bool) (P : LFWords) (lo : BitVec 64) (g : Fn1D) (cold na
   unfold ddP0Fn
   rw [fn1d_run, lpShellIR_eval, lpOnePlusB_false]
   refine if_congr Iff.rfl ?_ ?_
-  · rw [lpKerIR_eval, lpHLIR_eval]
+  · rw [lpDDKerIR_eval, lpHLIR_eval]
     simp only [Exp.evalP, Env.get, lpHL]
   · rw [lpRestPIR_eval, Fn1D.cold_eval]; simp only [Exp.evalP, Env.get]
 
@@ -370,7 +370,7 @@ theorem ddInFn_run (e : Bool) (P : LFWords) (lo : BitVec 64) (g : Fn1DI) (cold n
   refine fn1di_run _ _ _ ?_
   rw [lpShellIR_eval, lpOnePlusB_false]
   by_cases h : lpDom lo x
-  · rw [ite_eq_left h, ite_eq_left h, lpKerIR_eval, lpHLIR_eval]
+  · rw [ite_eq_left h, ite_eq_left h, lpDDKerIR_eval, lpHLIR_eval]
     simp only [nbrHalfIR, Exp.evalP, Env.get]
     rw [nbrEndSIR_eval (z := g.run x) _ _ _ (hc _ _ (by simp only [Exp.evalP, Env.get]))]
     simp only [lpIn, lfNbr, lfNbrW, nbrHalf, d64]

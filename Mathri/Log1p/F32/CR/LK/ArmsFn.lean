@@ -63,8 +63,8 @@ def armFn (nf : Bool) (W : Words) (S : SmWords) (f : Fn1) (slow name : String) :
     (.let_ (.ext (v# 1))
     (.let_ (armKerIR nf W S)
     -- a, b, b' : [k, X, ux, x]
-    (.let_ (maIR nf (v# 0) (.f64 wSmN) (v# 0))
-    (.let_ (maIR nf (v# 1) (.f64 wSmE) (v# 1))
+    (.let_ (lpMaIR nf (v# 0) (.f64 wSmN) (v# 0))
+    (.let_ (lpMaIR nf (v# 1) (.f64 wSmE) (v# 1))
     (.let_ (.add64 (v# 2) (.f64 wBr))
     -- A, B: [b', b, a, k, X, ux, x]
     (.let_ (.rnd (.ite (armSmallIR (v# 5)) (v# 2) (v# 3)))
@@ -93,7 +93,7 @@ theorem armFn_runM (nf : Bool) (m : Mode) (W : Words) (S : SmWords) (f : Fn1) (s
   have ho : (ExecFloat.Binary.toNatBits x).cast = ExecFloat.Binary.toNatBits x := rfl
   unfold armFn
   rw [fn1_runM]
-  simp only [Exp.evalM, Env.get, hu, armTestIR_evalM, maIR_evalM]
+  simp only [Exp.evalM, Env.get, hu, armTestIR_evalM, lpMaIR_evalM]
   unfold armShell
   by_cases ht : armTest x = true
   · rw [ite_eq_left ht, ite_eq_left ht]

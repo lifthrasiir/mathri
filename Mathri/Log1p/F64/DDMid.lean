@@ -295,7 +295,7 @@ theorem dm_core {q4 : Bool} {P : LFWords} {L β ℓ' : ℝ} {N : ℕ} {φ p0 p1 
     Fin64 (h + l) ∧ |val (h + l) - ℓ' / L| ≤
       2 ^ (N : ℤ) * ulp (ℓ' / L) := by
   have hL0 : 0 < L := by linarith only [hL1]
-  obtain ⟨-, -, hδ, rd, hℓ⟩ := lfD_spec hR (by norm_num) k1 k2 fT k3
+  obtain ⟨-, -, hδ, rd, hℓ⟩ := lfD_spec hR (by norm_num) k1 (.inl k2) fT k3
   obtain ⟨m1, m2, m3, -, m4, m5⟩ := dm_size hR hL1 hL2 hcL hc0
   obtain ⟨fr, rr⟩ := lf_add fh fl hb
   have hφ0 : 0 ≤ (φ : ℝ) := by
@@ -332,7 +332,7 @@ theorem dmMain_spec {e q4 : Bool} {P : LFWords} {L : ℝ} {lo : BitVec 64} {N : 
   generalize Real.log (1 + val x) = ℓ' at *
   generalize (lpOnePlusQ x).1 = X at *
   generalize (lpOnePlusQ x).2 = T at *
-  obtain ⟨fd, bd, -⟩ := lfD_spec h.toV (by norm_num) k1 k2 fT k3
+  obtain ⟨fd, bd, -⟩ := lfD_spec h.toV (by norm_num) k1 (.inl k2) fT k3
   have hv := h.hv
   have fv := h.fv
   have hW0 : 0 ≤ val (lfV P X) * val (lfV P X) := mul_self_nonneg _

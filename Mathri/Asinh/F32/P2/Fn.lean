@@ -1,5 +1,5 @@
 /-
-The binary32 `asinhf_p2`, `acoshf_p2` and `atanhf_p2` as MathriIR programs, all in binary32 with
+The binary32 `asinhf_p2` and `acoshf_p2` as MathriIR programs, all in binary32 with
 FMA: a binary32 `log` of `(vh + vl)·2^adj` on the reduction and the tables of `logf_p1`
 (`Mathri.Log2.F32.P1.Fn`), where `vh + vl` is a sum of two binary32 values.
 
@@ -17,8 +17,6 @@ FMA: a binary32 `log` of `(vh + vl)·2^adj` on the reduction and the tables of `
             2^12 ≤ a:                vh = a/4, vl = 0, adj = 3          log(2a)
     acoshf, 1 < x < 2^12:            s = √(fma(x, x, -1)), vh = x + s, vl = s - (vh - x), adj = 0
             2^12 ≤ x:                vh = x/4, vl = 0, adj = 3          log(2x)
-    atanhf, 2^-12 ≤ a ≤ 1 - 2^-22:   u = (a + a)/(1 - a), vh = 1 + u, vl = u - (vh - 1), adj = 0,
-                                     the kernel halved
 
 The small and the large arms of `asinhf` and `acoshf` are both computed (the small one on `0` or
 `1` in place of a large input, so that it raises no flag) and selected. The sign of `x` is put back
@@ -103,39 +101,20 @@ def a2AcoshFast (P : LQ32Words) (x : Binary32) : Binary32 :=
   let adj := if sm = true then 0#32 else 3#32
   a2Ker P vh vl adj
 
-/-- `u = 2a/(1 - a)`. -/
-def a2AtU (a : Binary32) : Binary32 := (a + a) / (d32 wOne32 - a)
-
-/-- `atanhf` on `2^-12 ≤ |x| ≤ 1 - 2^-22`. -/
-def a2AtanhFast (P : LQ32Words) (x : Binary32) : Binary32 :=
-  let ax := BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32
-  let uu := a2AtU (ExecFloat.Binary.ofNatBits ax.toNat)
-  sgnOr (a2Ker P (a2Vh uu) (a2Vl uu) 0#32 * d32 wHalf32)
-    (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))
-
-/-- The tests of the fast paths, on the word of `x`: `2^-12 ≤ |x| < ∞`, `1 < x < ∞`,
-`2^-12 ≤ |x| ≤ 1 - 2^-22`. -/
+/-- The tests of the fast paths, on the word of `x`: `2^-12 ≤ |x| < ∞`, `1 < x < ∞`. -/
 def a2AsinhCond (x : Binary32) : Prop :=
   ((BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32) - 0x39800000#32).toNat <
     (0x46000000#32).toNat
 def a2AcoshCond (x : Binary32) : Prop :=
   (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) - 0x3f800001#32).toNat < (0x3fffffff#32).toNat
-def a2AtanhCond (x : Binary32) : Prop :=
-  ((BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32) - 0x39800000#32).toNat <
-    (0x05fffffd#32).toNat
-
 instance (x : Binary32) : Decidable (a2AsinhCond x) := by unfold a2AsinhCond; infer_instance
 instance (x : Binary32) : Decidable (a2AcoshCond x) := by unfold a2AcoshCond; infer_instance
-instance (x : Binary32) : Decidable (a2AtanhCond x) := by unfold a2AtanhCond; infer_instance
 
 /-- The whole functions: the fast path, `slow` otherwise. -/
 def a2AsinhF (P : LQ32Words) (slow : Binary32 → Binary32) (x : Binary32) : Binary32 :=
   if a2AsinhCond x then a2AsinhFast P x else slow x
 def a2AcoshF (P : LQ32Words) (slow : Binary32 → Binary32) (x : Binary32) : Binary32 :=
   if a2AcoshCond x then a2AcoshFast P x else slow x
-def a2AtanhF (P : LQ32Words) (slow : Binary32 → Binary32) (x : Binary32) : Binary32 :=
-  if a2AtanhCond x then a2AtanhFast P x else slow x
-
 /-! ## The programs -/
 
 /-- The kernel, on `adj`, `vl`, `vh` on top of the context. -/
@@ -243,30 +222,6 @@ theorem a2AcoshIR_eval (P : LQ32Words) (x : Binary32) :
   rw [show (a2KerIR P).evalP _ _ = _ from a2KerIR_eval P _ _ _ _]
   rfl
 
-/-- The fast path of `atanhf`. -/
-def a2AtanhIR (P : LQ32Words) : Exp [.f32] .f32 :=
-  -- a: [x]
-  .let_ (.ofBits (.and (.bits (v# 0)) (.word 0x7fffffff#32)))
-  -- uu: [a, x]
-  (.let_ (.div (.add (v# 0) (v# 0)) (.sub (.f32 wOne32) (v# 0)))
-  -- vh: [uu, a, x]
-  (.let_ (.add (.f32 wOne32) (v# 0))
-  -- vl: [vh, uu, a, x]
-  (.let_ (.sub (v# 1) (.sub (v# 0) (.f32 wOne32)))
-  -- adj: [vl, vh, uu, a, x]
-  (.let_ (.word 0#32)
-  -- y: [adj, vl, vh, uu, a, x]
-  (.let_ (a2KerIR P)
-  -- [y, adj, vl, vh, uu, a, x]
-  (.ofBits (.xor (.bits (.mul (v# 0) (.f32 wHalf32)))
-    (.and (.bits (v# 6)) (.word 0x80000000#32)))))))))
-
-theorem a2AtanhIR_eval (P : LQ32Words) (x : Binary32) :
-    (a2AtanhIR P).eval (.cons x .nil) = a2AtanhFast P x := by
-  simp only [a2AtanhIR, Exp.eval, Exp.evalP, Env.get]
-  rw [show (a2KerIR P).evalP _ _ = _ from a2KerIR_eval P _ _ _ _]
-  rfl
-
 /-- The whole programs, around the program `slow` of the other inputs. -/
 def a2AsinhFn (P : LQ32Words) (slow : Exp [.f32] .f32) (name : String) : Fn1 :=
   ⟨name, .ite (.ult (.isub (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word 0x39800000#32))
@@ -274,10 +229,6 @@ def a2AsinhFn (P : LQ32Words) (slow : Exp [.f32] .f32) (name : String) : Fn1 :=
 def a2AcoshFn (P : LQ32Words) (slow : Exp [.f32] .f32) (name : String) : Fn1 :=
   ⟨name, .ite (.ult (.isub (.bits (v# 0)) (.word 0x3f800001#32)) (.word 0x3fffffff#32))
     (a2AcoshIR P) slow⟩
-def a2AtanhFn (P : LQ32Words) (slow : Exp [.f32] .f32) (name : String) : Fn1 :=
-  ⟨name, .ite (.ult (.isub (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word 0x39800000#32))
-    (.word 0x05fffffd#32)) (a2AtanhIR P) slow⟩
-
 theorem a2AsinhFn_run (P : LQ32Words) {slow : Exp [.f32] .f32} {slowF : Binary32 → Binary32}
     (hs : ∀ x, slow.eval (.cons x .nil) = slowF x) (name : String) (x : Binary32) :
     (a2AsinhFn P slow name).run x = a2AsinhF P slowF x := by
@@ -294,15 +245,6 @@ theorem a2AcoshFn_run (P : LQ32Words) {slow : Exp [.f32] .f32} {slowF : Binary32
   have h1 := a2AcoshIR_eval P x
   unfold Exp.eval at h0 h1
   unfold a2AcoshFn Fn1.run Exp.eval a2AcoshF a2AcoshCond
-  simp only [Exp.evalP, Env.get, decide_eq_true_eq, h0, h1]
-
-theorem a2AtanhFn_run (P : LQ32Words) {slow : Exp [.f32] .f32} {slowF : Binary32 → Binary32}
-    (hs : ∀ x, slow.eval (.cons x .nil) = slowF x) (name : String) (x : Binary32) :
-    (a2AtanhFn P slow name).run x = a2AtanhF P slowF x := by
-  have h0 := hs x
-  have h1 := a2AtanhIR_eval P x
-  unfold Exp.eval at h0 h1
-  unfold a2AtanhFn Fn1.run Exp.eval a2AtanhF a2AtanhCond
   simp only [Exp.evalP, Env.get, decide_eq_true_eq, h0, h1]
 
 end Mathri.Asinh
