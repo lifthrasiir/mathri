@@ -248,6 +248,7 @@ public import Mathri.Atan.F64.P0.XInst
 public import Mathri.Atan.F64.CR.XInst
 public import Mathri.Atan.F64.CR.ZInst
 public import Mathri.Atan.F64.CR.GeoGen
+public import Mathri.Atan.F64.CR.NoFma.GeoGen
 public import Mathri.Atan.F64.P0.SqInst
 public import Mathri.Atan.F64.P0.GeoInst
 public import Mathri.Atan.F64.P0.NoFma.GeoInst
@@ -2450,7 +2451,7 @@ def asin : Fam where
     rungAt (.p 10) asinCellsNoFma (prog Atan.ofAsin Atan.F64.P10.Inst.asin_p10NoFma),
     rungAt (.p 2) asinCellsNoFma (prog Atan.ofAsin Atan.F64.P2.Inst.asin_p2NoFma),
     asinCellsNoFma,
-    progV Atan.ofAsinCR Atan.F64.CR.Inst.asin_crNoFma Atan.F64.CR.Inst.asin_crNoFma_spmd]
+    progV Atan.ofAsinCR Atan.F64.CR.NoFma.GeoGen.asin_cr Atan.F64.CR.Inst.asin_crNoFma_spmd]
   ladderNoFmaX86 := [
     rungAt (.p 26) (prog Atan.ofAsin Atan.F64.P18.NoFma.Gen.certified)
       (prog Atan.ofAsin Atan.F64.P26.Inst.asin_p26NoFma),
@@ -2461,7 +2462,7 @@ def asin : Fam where
     rungAt (.p 0)
       asinCellsNoFma
       (progV Atan.ofAsinCR Atan.F64.CR.Inst.asin_crNoFma Atan.F64.CR.Inst.asin_crNoFma_spmd),
-    progV Atan.ofAsinCR Atan.F64.CR.Inst.asin_crNoFma Atan.F64.CR.Inst.asin_crNoFma_spmd]
+    progV Atan.ofAsinCR Atan.F64.CR.NoFma.GeoGen.asin_cr Atan.F64.CR.Inst.asin_crNoFma_spmd]
 
 /-- `mathri_acos_p0` with FMA: one polynomial for each cell of `x²` in scalar code, the program it
 replaces in SPMD code (whose lanes would read a row of coefficients each). -/
@@ -2492,7 +2493,7 @@ def acos : Fam where
       (prog Atan.ofAcos Atan.F64.P2.Inst.acos_p2NoFma),
     prog Atan.ofAcos Atan.F64.P2.Inst.acos_p2NoFma,
     acosCellsNoFma,
-    progV Atan.ofAcosCR Atan.F64.CR.Inst.acos_crNoFma Atan.F64.CR.Inst.acos_crNoFma_spmd]
+    progV Atan.ofAcosCR Atan.F64.CR.NoFma.GeoGen.acos_cr Atan.F64.CR.Inst.acos_crNoFma_spmd]
   ladderNoFmaX86 := [
     rungAt (.p 26) (prog Atan.ofAcos Atan.F64.P19.NoFma.Gen.certified)
       (prog Atan.ofAcos Atan.F64.P26.Inst.acos_p26NoFma),
@@ -2502,7 +2503,7 @@ def acos : Fam where
     rungAt (.p 0)
       acosCellsNoFma
       (progV Atan.ofAcosCR Atan.F64.CR.Inst.acos_crNoFma Atan.F64.CR.Inst.acos_crNoFma_spmd),
-    progV Atan.ofAcosCR Atan.F64.CR.Inst.acos_crNoFma Atan.F64.CR.Inst.acos_crNoFma_spmd]
+    progV Atan.ofAcosCR Atan.F64.CR.NoFma.GeoGen.acos_cr Atan.F64.CR.Inst.acos_crNoFma_spmd]
 
 /-- `p6` and `p3` run on the rows of `atan2f_cr`, the scalar `p0` is the first stage of `cr`
 (docs/atan2.md); the SPMD `p0` is a program of its own. -/

@@ -276,6 +276,8 @@ The scalar `mathri_asin_cr` and `mathri_acos_cr` with FMA (`Mathri/Atan/F64/CR/G
 
 `t`, `x·t` and `q` each have a relative error of a few units of 2<sup>-53</sup>, so the error of `s + L` is at most 6.11·2<sup>-53</sup>·|L| and a constant part from the polynomial and from what `L` adds to (`geo_real`): it vanishes towards the middle of a cell, where `L` does. A test with a constant bound, as above, would have to allow for the ends of the cells everywhere and reject more inputs; this one rejects 2.6% of those of `asin` and 1.3% of those of `acos`, for `x` uniform in the range. An accepted result is the rounding of `f` because rounding is monotone (`geo_test`). The kernel checks for each row that the polynomial is within 2<sup>-61</sup> of `S`, that `q` is within 3.1·2<sup>-53</sup> of its value, relatively, and that the two splits are exact (`rowOK9`, `rowOK9c`).
 
+Without FMA (`Mathri/Atan/F64/CR/NoFma/Geo*.lean`, `Mathri.Atan.F64.CR.NoFma.GeoGen`) the same first stage runs on the same table, with `t` and `x·c0` from the halves of `x` as in [`asin_p0`](#cells-of-x) without FMA. The error is then at most 8.4·2<sup>-53</sup>·|L| (`asin`) and 9.4·2<sup>-53</sup>·|L| (`acos`), and the test allows 11·2<sup>-53</sup>·|L| (`geo_realN`). Built for `x86-64-v2` on the same machine, `asin_cr` takes 53 / 22.0 where it took 87 / 62.5, and `acos_cr` 52 / 20.5 where it took 87 / 63.5.
+
 `atan` on its cells, written the same way, gains 4 ticks of latency (44 to 40) and loses 13% of the throughput, so `atan_cr` keeps its one division.
 
 ### The fast path

@@ -187,7 +187,7 @@ private theorem q_spec {ρ : ℝ} {a : SL.AV} {q : Binary64} {Q : ℝ} (h : qOK 
     exact h3.trans hm'
 
 /-- A bound of a value of any power of `ρ ≤ 1`. -/
-private theorem size_spec {ρ : ℝ} {a : SL.AV} {z : Binary64} {Z : ℝ} (h0 : 0 ≤ ρ) (h1 : ρ ≤ 1) {n : ℕ}
+theorem size_spec {ρ : ℝ} {a : SL.AV} {z : Binary64} {Z : ℝ} (h0 : 0 ≤ ρ) (h1 : ρ ≤ 1) {n : ℕ}
     (h : a.m + a.e ≤ 2 ^ n) (H : a.Good ρ z Z) : Fin64 z ∧ |val z| * 2 ^ 256 ≤ 2 ^ n := by
   obtain ⟨f, H⟩ := H
   have a1 := H.e; have a2 := H.m
@@ -201,7 +201,7 @@ private theorem size_spec {ρ : ℝ} {a : SL.AV} {z : Binary64} {Z : ℝ} (h0 : 
   have t' := mul_le_mul_of_nonneg_right t (by positivity : (0 : ℝ) ≤ 2 ^ 256)
   exact ⟨f, by linarith only [t', a1, a2, k1, k2, h']⟩
 
-private theorem weak300 {x z : ℝ} (h : |x - z| ≤ u * |z| + η) :
+theorem weak300 {x z : ℝ} (h : |x - z| ≤ u * |z| + η) :
     |x - z| ≤ 1 / 9007199254740992 * |z| + 1 / 2 ^ 300 := by
   have : η ≤ 1 / 2 ^ 300 := by unfold η; norm_num
   rw [u_eq] at h; linarith only [h, this]
@@ -431,13 +431,13 @@ theorem ker9c {A : Anch} (hS : Std A) (ha : A.asn = true) (hA : ∀ p < A.N, A.o
 
 /-! ## The test -/
 
-private theorem absW64_spec {a : Binary64} (fa : Fin64 a) : Fin64 (absW64 a) ∧ val (absW64 a) = |val a| := by
+theorem absW64_spec {a : Binary64} (fa : Fin64 a) : Fin64 (absW64 a) ∧ val (absW64 a) = |val a| := by
   have e : absW64 a = ExecFloat.Binary.abs a := by
     unfold absW64
     rw [toNat_and_mag64, sp64_bits, ← toNatBits_abs64, ExecFloat.Binary.ofNatBits_toNatBits]
   rw [e]; exact ⟨abs_fin fa, val_abs fa⟩
 
-private theorem wK_spec : (Fin64 (d64 wK1) ∧ val (d64 wK1) = 725 / 100 / 9007199254740992) ∧
+theorem wK_spec : (Fin64 (d64 wK1) ∧ val (d64 wK1) = 725 / 100 / 9007199254740992) ∧
     (Fin64 (d64 wK0) ∧ val (d64 wK0) = 1 / 2 ^ 60) ∧ (Fin64 (d64 wK0c) ∧ val (d64 wK0c) = 1 / 2 ^ 61) := by
   have a := of_decodes (w := wK1) (q := 725 / 100 / 9007199254740992) (by decide +kernel)
   have b := of_decodes (w := wK0) (q := 1 / 2 ^ 60) (by decide +kernel)
@@ -513,6 +513,31 @@ private theorem try_spec (co : Bool) {s L z : Binary64} {f : ℝ} (fs : Fin64 s)
   · exact hz
 
 /-! ## The functions -/
+
+/-- A function `quickShellF` around a kernel `K` and a slow path `z`, both correctly rounded. -/
+theorem cr_shell {lo : BitVec 64} {Lo : ℝ} (l1 : 2 ^ 52 ≤ lo.toNat) (l2 : lo.toNat ≤ wHiS.toNat)
+    (l3 : wordAbs lo.toNat = Lo) (l4 : 1 / 2 ^ 60 ≤ Lo) {f : ℝ → ℝ} {g K z : Binary64 → Binary64}
+    (hg : ∀ x, g x = quickShellF lo wHiS (fun _ => K x) z x)
+    (hk : ∀ x : Binary64, Fin64 x → |val x| ≤ 1 → 1 / 2 ^ 60 ≤ |val x| → val x ^ 2 ≤ xMax true →
+      Fin64 (K x) ∧ val (K x) = Model.roundAt fmt (f (val x)))
+    (hs : ∀ x : Binary64, Fin64 x → |val x| ≤ 1 → Fin64 (z x) ∧ val (z x) = Model.roundAt fmt (f (val x))) :
+    (∀ x : Binary64, Fin64 x → |val x| ≤ 1 → Fin64 (g x) ∧ val (g x) = Model.roundAt fmt (f (val x))) ∧
+    ∀ x : Binary64, ¬ (Fin64 x ∧ |val x| ≤ 1 ∧ val x ≠ 0) → g x = z x := by
+  have hHi : wordAbs wHiS.toNat = 16351 / 16384 := by
+    change wordAbs 0x3fefef8000000000 = _; unfold wordAbs; norm_num
+  have sh := fun x => quickShell_ge l1 l2 (by decide) l3 hHi (fun _ => K x) z x
+  refine ⟨fun x fx h1 => ?_, fun x hx => ?_⟩ <;> rw [hg]
+  · rcases sh x with ⟨-, a1, a2, e⟩ | e
+    · rw [e]
+      refine hk x fx h1 (l4.trans a1) ?_
+      simp only [xMax, ↓reduceIte]
+      rw [← sq_abs]
+      have := mul_self_le_mul_self (abs_nonneg _) a2.le
+      rw [← sq] at this; norm_num at this ⊢; linarith only [this]
+    · rw [e]; exact hs x fx h1
+  · refine (sh x).resolve_left fun h => hx ⟨h.1, ?_, fun h0 => ?_⟩
+    · have := h.2.2.1; norm_num at this; linarith only [this]
+    · have := l4.trans h.2.1; rw [h0, abs_zero] at this; norm_num at this
 
 private theorem shell {co : Bool} {lo : BitVec 64} {T U : List (BitVec 64)} {slow : Fn1D} {cold name : String}
     {Lo : ℝ} (l1 : 2 ^ 52 ≤ lo.toNat) (l2 : lo.toNat ≤ wHiS.toNat) (l3 : wordAbs lo.toNat = Lo)
