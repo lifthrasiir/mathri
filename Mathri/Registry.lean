@@ -161,6 +161,7 @@ public import Mathri.Exp.F64.P9.Gen
 public import Mathri.Exp.F64.P49.Gen
 public import Mathri.Log2.F32.Inst
 public import Mathri.Log2.F32.CR.CellPoly.Gen
+public import Mathri.Log2.F32.CR.CellPoly.GenFma
 public import Mathri.Log2.F32.CR.LK.Gen
 public import Mathri.Log2.F32.CrAlt
 public import Mathri.Log2.F32.P0.Gen
@@ -1142,15 +1143,15 @@ def log2f : Fam where
     prog Log2.ofLog2f Log2.F32.P19.Gen.p19,
     prog Log2.ofLog2f Log2.F32.P16.Gen.p16,
     prog Log2.ofLog2f Log2.F32.P6.Gen.p6,
-    rungAt (.p 1) (prog Log2.ofLog2fCR Log2.F32.CR.LK.Gen.cr)
+    rungAt (.p 1) (progV Log2.ofLog2fCR Log2.F32.CR.LK.Gen.cr Log2.F32.CR.CellPoly.GenFma.cr)
       (prog Log2.ofLog2f Log2.F32.P1.Gen.p1),
-    prog Log2.ofLog2fCR Log2.F32.CR.LK.Gen.cr]
+    progV Log2.ofLog2fCR Log2.F32.CR.LK.Gen.cr Log2.F32.CR.CellPoly.GenFma.cr]
   ladderX86 := [
     prog Log2.ofLog2f Log2.F32.P19.Gen.p19,
     prog Log2.ofLog2f Log2.F32.P16.Gen.p16,
     prog Log2.ofLog2f Log2.F32.P6.Gen.p6,
     prog Log2.ofLog2f Log2.F32.P1.Gen.p1,
-    prog Log2.ofLog2fCR Log2.F32.CR.LK.Gen.cr]
+    progV Log2.ofLog2fCR Log2.F32.CR.LK.Gen.cr Log2.F32.CR.CellPoly.GenFma.cr]
   ladderNoFma := [prog Log2.ofLog2f Log2.F32.P19.Gen.p19NoFma,
     prog Log2.ofLog2f Log2.F32.P16.Gen.p16NoFma,
     rungAt (.p 6) (progV Log2.ofLog2f Log2.F32.P1.Gen.p1NoFma Log2.F32.P1.Gen.p1NoFmaSpmd)
@@ -3377,6 +3378,10 @@ def crModes32Spmd : List CRMode32 :=
        rw [Erased.out_mk] at h0 ⊢
        exact (Tan.F32.CR.CellPoly.Gen.spec m).1 x hx fun e => h0 (by rw [e, Real.tan_zero]),
      "Mathri.Tan.F32.CR.CellPoly.Gen.spec"⟩,
+   ⟨Log2.log2f, .mk fun x => Real.logb 2 x, fun x => 0 < x,
+     Log2.ofLog2fCR Log2.F32.CR.CellPoly.GenFma.cr, rfl, fun {m} _ x hx hd _ => by
+       rw [Erased.out_mk]; exact (Log2.F32.CR.CellPoly.GenFma.spec m).1 x hx hd,
+     "Mathri.Log2.F32.CR.CellPoly.GenFma.spec"⟩,
    ⟨Log1p.log1pf, .mk fun v => Real.log (1 + v), (-1 < ·),
      Log1p.ofLog1pfCR Log1p.F32.CR.Gen.log1pf_cr, rfl, fun {m} _ x hx hd h0 => by
        rw [Erased.out_mk] at h0 ⊢

@@ -72,7 +72,7 @@ Both functions run a kernel of the binary64 `log2` ([log2.md](log2.md)) up to it
 
 With FMA, `mathri_log_p0`, `mathri_log2_p0`, `mathri_log10_p0` and the three `_in` run the kernel of the next section, on its own in [`FastKer.lean`](../Mathri/Log/F64/CR/FastKer.lean): `h + l` within `cE·2^-53·v² + 2^-70·|h|` of the logarithm on every normal `x ≠ 1` (`lfCore_near`). None of these fast paths needs an axiom.
 
-* **`p0`** returns `h + l`, and calls the previous whole program, cold, on what is not positive and normal (`Mathri.Log.lfP0Fn_spec`, [`P0/Quick.lean`](../Mathri/Log/F64/P0/Quick.lean)). That leaves an error of half an ulp and at most a few hundredths; the largest one measured prints as 0.5000 ulp.
+* **`p0`** returns `h + l`. The special inputs are in line, and a positive subnormal `x` goes to the previous whole program, a cold function (`Mathri.Log.lfP0Fn_spec`, [`P0/Quick.lean`](../Mathri/Log/F64/P0/Quick.lean)). That leaves an error of half an ulp and at most a few hundredths; the largest one measured prints as 0.5000 ulp.
 * **`in`** adds a neighbour test ([`F64/NbrS.lean`](../Mathri/F64/NbrS.lean)) in place of the rounding test (`Mathri.Log.lfInQFn_spec`, [`IN/Quick.lean`](../Mathri/Log/F64/IN/Quick.lean)):
 
         w  = 2^i·(1 - 2^-13) - cE·2^-53·v²                 2^i half a unit of h
@@ -107,6 +107,8 @@ On a cloud machine (Intel Xeon, 2.1 GHz TSC, AVX-512, gcc 13.3 with `-O3 -march=
 | `mathri_log_p0` | 16.3 / 5.01 → 16.5 / 3.81 | 25.8 / 5.20 → 17.0 / 2.66 | 29.2 / 3.23 → 21.3 / 1.97 | 31.4 / 2.30 → 28.4 / 1.93 |
 | `mathri_log_cr` | 15.9 / 5.04 → 17.4 / 5.25 | 22.1 / 3.90 → 22.9 / 3.93 | 23.3 / 2.46 → 24.7 / 2.51 | 30.5 / 2.23 → 30.7 / 2.29 |
 | `mathri_log_in` | 33.1 / 13.7 → 18.1 / 5.88 | 38.1 / 11.2 → 19.9 / 4.69 | 44.1 / 6.69 → 22.2 / 3.18 | 54.9 / 4.40 → 30.8 / 2.44 |
+
+The cold functions run lane by lane in SPMD code, so a vector must seldom need one. That is why the special inputs are in line: with them in the cold function, inputs of random sign took up to four times as long as before at x8. As it is, `_p0` and `_in` take no more time per input than the programs they replace on inputs uniform on `[0, 10^6]`, log-uniform over the finite positive range, and log-uniform with random signs (the same machine). Only `_in` on NaN results alone is slower, by 5 ns in scalar code.
 
 In round-up, the one directed mode measured (scalar): `mathri_log_in` 37.6 / 24.0 → 21.5 / 16.8, `mathri_log_cr` 39.6 / 29.2 → 22.8 / 22.4; `log2` and `log10` gain about the same. Over the three bases the SPMD versions gain 27–48% in latency and 14–42% in throughput. `p2`, `p20` and the SPMD versions of `p0` run there the program they ran before.
 
