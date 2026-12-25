@@ -60,7 +60,7 @@ static void *run(void *arg) {
   job *j = arg;
   for (uint32_t w = j->lo; w < j->hi; w++) {
     uint32_t in[LANES];
-    VT x;
+    VT x = {0};
     for (int l = 0; l < LANES; l++) {
       in[l] = j->spread ? w + (uint32_t)l * SPAN : w * LANES + (uint32_t)l;
       x[l] = flt(in[l]);
