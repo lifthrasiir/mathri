@@ -399,17 +399,18 @@ private theorem quo_fin {a : Binary32} {hi : Bool} (fa : Fin32 a) (a0 : 0 ≤ va
   | true => exact (inv_a fa (hh.1 rfl)).1
   | false => exact (quo_lo fa a0 (not_lt.1 fun h => Bool.false_ne_true (hh.2 h))).1
 
-/-- **The core** at a finite `a`, `s` for `t` or `0`. -/
-private theorem foldG_ok (hp : 4 * e + 115 / 100 ≤ (2 : ℝ) ^ p) {a s : Binary32} {hi : Bool} (fa : Fin32 a)
-    (a0 : 0 ≤ val a) (hh : hi = true ↔ 1 < val a) (hs : s = quo a hi ∧ (hi = false → 1 / 2 ^ 30 ≤ val (quo a hi)) ∨
-      (s = c32 0 ∧ val (quo a hi) ≤ 1 / 2 ^ 15)) :
-    Fin32 (foldG g (quo a hi) s hi) ∧
-      |val (foldG g (quo a hi) s hi) - atanpiR (val a)| ≤ 2 ^ p * ulp (atanpiR (val a)) := by
-  have hs' : s = quo a hi ∨ (s = c32 0 ∧ val (quo a hi) ≤ 1 / 2 ^ 15) := hs.imp And.left id
+/-- **The core** at a finite `a`, `q` for `1/a` or `a`, `s` for `q` or `0`. -/
+private theorem foldG_ok (hp : 4 * e + 115 / 100 ≤ (2 : ℝ) ^ p) {a s q : Binary32} {hi : Bool} (fa : Fin32 a)
+    (a0 : 0 ≤ val a) (hh : hi = true ↔ 1 < val a) (hq1 : hi = true → q = c32 0x3f800000 / a)
+    (hq0 : hi = false → Fin32 q ∧ val q = val a) (hs : s = q ∧ (hi = false → 1 / 2 ^ 30 ≤ val q) ∨
+      (s = c32 0 ∧ val q ≤ 1 / 2 ^ 15)) :
+    Fin32 (foldG g q s hi) ∧ |val (foldG g q s hi) - atanpiR (val a)| ≤ 2 ^ p * ulp (atanpiR (val a)) := by
+  have hs' : s = q ∨ (s = c32 0 ∧ val q ≤ 1 / 2 ^ 15) := hs.imp And.left id
   cases hi with
   | true =>
     have h := hh.1 rfl
-    simp only [quo, foldG, ↓reduceIte] at hs' ⊢
+    rw [hq1 rfl] at hs' ⊢
+    simp only [foldG, ↓reduceIte]
     obtain ⟨ft, t0, t1, ht⟩ := inv_a fa h
     generalize c32 0x3f800000 / a = t at *
     obtain ⟨fG, bG, hG⟩ := at_s hg ft t0 t1 hs'
@@ -431,10 +432,10 @@ private theorem foldG_ok (hp : 4 * e + 115 / 100 ≤ (2 : ℝ) ^ p) {a s : Binar
     exact div_nonneg (by linarith only [hg.e0]) (by norm_num)
   | false =>
     have h : val a ≤ 1 := not_lt.1 fun h => Bool.false_ne_true (hh.2 h)
-    obtain ⟨ft, vt⟩ := quo_lo fa a0 h
+    obtain ⟨ft, vt⟩ := hq0 rfl
     obtain ⟨fz, vz⟩ := k0
     simp only [foldG, Bool.false_eq_true, ↓reduceIte]
-    have bt : |val (quo a false)| ≤ 1 := by rw [vt, abs_of_nonneg a0]; exact h
+    have bt : |val q| ≤ 1 := by rw [vt, abs_of_nonneg a0]; exact h
     rcases hs with ⟨rfl, ha⟩ | ⟨rfl, hs⟩
     · obtain ⟨fG, bG, hG⟩ := at_s hg ft (by rw [vt]; exact a0) (by rw [vt]; exact h) (.inl rfl)
       have fy := fma_fin ft fG fz (big (by
@@ -609,7 +610,8 @@ theorem foldV_spec (hp : 4 * e + 115 / 100 ≤ (2 : ℝ) ^ p)
     have := of_decodes (w := 0x38000000) (q := 1 / 2 ^ 15) (by decide +kernel); push_cast at this; exact this
   have ft : Fin32 (quo (ofAx (wordOf x &&& 0x7fffffff#32)) (hiB (wordOf x &&& 0x7fffffff#32))) :=
     quo_fin fa a0 hh
-  refine foldG_ok hg hp fa a0 hh ?_
+  refine foldG_ok hg hp fa a0 hh (fun h => by rw [h]; rfl)
+    (fun h => by rw [h]; exact quo_lo fa a0 (not_lt.1 fun h' => Bool.false_ne_true (h ▸ hh.2 h'))) ?_
   by_cases h : quo (ofAx (wordOf x &&& 0x7fffffff#32)) (hiB (wordOf x &&& 0x7fffffff#32)) < c32 0x38000000
   · rw [ite_eq_left h]
     exact .inr ⟨rfl, by rw [← k15.2]; exact ((lt_iff ft k15.1).1 h).le⟩
@@ -656,9 +658,9 @@ theorem foldS_spec {hi : BitVec 32} {half : Bool} (hp : 4 * e + 115 / 100 ≤ (2
   rw [ite_eq_right h1]
   by_cases h2 : (wordOf x &&& 0x7fffffff#32).toNat < hi.toNat
   · rw [ite_eq_left h2]
-    refine foldG_ok hg hp fa a0 hh (.inl ⟨rfl, fun hl => ?_⟩)
-    rw [hl] at hh ⊢
-    rw [(quo_lo fa a0 (not_lt.1 fun h => Bool.false_ne_true (hh.2 h))).2]
+    refine foldG_ok hg hp fa a0 hh (fun h => by rw [h]; rfl) (fun h => by rw [h]; exact ⟨fa, rfl⟩)
+      (.inl ⟨rfl, fun hl => ?_⟩)
+    rw [hl]
     exact le_trans (by norm_num) (c12.2.1 h1)
   rw [ite_eq_right h2]
   cases half with

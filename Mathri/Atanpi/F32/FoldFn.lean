@@ -9,7 +9,7 @@ and no table, for every `a = |x|`, `∞` included:
 where `G(w) ≈ arctan(√w)/(π·√w)` on `[0, 1]` is a polynomial of degree 3, 6 or 8. For `t < 2^-15` the
 square is that of `0`: `m·G(0) + C` is as good, and no product underflows. In SPMD code every choice is
 a select, and the one branch is for NaN; scalar code has a branch for `a < 2^-12` and for a huge `a`
-instead, with `RN(a·c0)` and `fma(-1/a, c0, 1/2)` (or `1/2`) there.
+instead, with `RN(a·c0)` and `fma(-1/a, c0, 1/2)` (or `1/2`) there, and divides before it selects.
 -/
 module
 
@@ -78,6 +78,9 @@ def hiB (ax : BitVec 32) : Bool := decide ((0x3f800000#32).toNat < ax.toNat)
 def quo (a : Binary32) (hi : Bool) : Binary32 :=
   (if hi then c32 0x3f800000 else a) / (if hi then a else c32 0x3f800000)
 
+/-- `t`, for scalar code: the division does not wait for the comparison. -/
+def quoS (a : Binary32) (hi : Bool) : Binary32 := if hi then c32 0x3f800000 / a else a
+
 /-- `C ± t·G(s²)`, `s` for `t` or `0`. -/
 def foldG (G : Binary32 → Binary32) (t s : Binary32) (hi : Bool) : Binary32 :=
   ExecFloat.Binary.fma (if hi then -t else t) (G (s * s)) (if hi then c32 0x3f000000 else c32 0)
@@ -92,12 +95,12 @@ def foldS (G : Binary32 → Binary32) (c0 : Nat) (hi : BitVec 32) (half : Bool) 
     Binary32 :=
   if ax.toNat < (0x39800000#32).toNat then ofAx ax * c32 c0
   else if ax.toNat < hi.toNat then
-    foldG G (quo (ofAx ax) (hiB ax)) (quo (ofAx ax) (hiB ax)) (hiB ax)
+    foldG G (quoS (ofAx ax) (hiB ax)) (quoS (ofAx ax) (hiB ax)) (hiB ax)
   else if half then c32 0x3f000000
   else ExecFloat.Binary.fma (-(c32 0x3f800000 / ofAx ax)) (c32 c0) (c32 0x3f000000)
 
-/-- The core, on `[a, ax, ux, x]`; `v`: the square of `0` for a tiny `t`. -/
-def foldKIR (v : Bool) (g : {Γ : List Ty} → Exp (.f32 :: Γ) .f32) : Exp [.f32, .u32, .u32, .f32] .f32 :=
+/-- The core for SPMD code, on `[a, ax, ux, x]`. -/
+def foldKIR (g : {Γ : List Ty} → Exp (.f32 :: Γ) .f32) : Exp [.f32, .u32, .u32, .f32] .f32 :=
   -- [n, a, ax, …], [d, n, a, ax, …]
   .let_ (.ite (.ult (.word 0x3f800000#32) (v# 1)) (.f32 0x3f800000) (v# 0))
   (.let_ (.ite (.ult (.word 0x3f800000#32) (v# 2)) (v# 1) (.f32 0x3f800000))
@@ -108,12 +111,24 @@ def foldKIR (v : Bool) (g : {Γ : List Ty} → Exp (.f32 :: Γ) .f32) : Exp [.f3
   (.let_ (.ite (.ult (.word 0x3f800000#32) (v# 5)) (v# 0) (v# 1))
   (.let_ (.ite (.ult (.word 0x3f800000#32) (v# 6)) (.f32 0x3f000000) (.f32 0))
   -- [s, C, m, nt, t, …], [w, s, C, m, …], [G, w, s, C, m, …]
-  (.let_ (match v with
-    | true => .ite (.lt (v# 3) (.f32 0x38000000)) (.f32 0) (v# 3)
-    | false => v# 3)
+  (.let_ (.ite (.lt (v# 3) (.f32 0x38000000)) (.f32 0) (v# 3))
   (.let_ (.mul (v# 0) (v# 0))
   (.let_ g
   (.fma (v# 4) (v# 0) (v# 3))))))))))
+
+/-- The core for scalar code, on `[a, ax, ux, x]`. -/
+def foldKSIR (g : {Γ : List Ty} → Exp (.f32 :: Γ) .f32) : Exp [.f32, .u32, .u32, .f32] .f32 :=
+  -- [r, a, ax, …], [t, r, a, ax, …], [nt, t, r, a, ax, …]
+  .let_ (.div (.f32 0x3f800000) (v# 0))
+  (.let_ (.ite (.ult (.word 0x3f800000#32) (v# 2)) (v# 0) (v# 1))
+  (.let_ (.neg (v# 0))
+  -- [m, nt, t, r, a, ax, …], [C, m, nt, t, r, a, ax, …]
+  (.let_ (.ite (.ult (.word 0x3f800000#32) (v# 4)) (v# 0) (v# 1))
+  (.let_ (.ite (.ult (.word 0x3f800000#32) (v# 5)) (.f32 0x3f000000) (.f32 0))
+  -- [w, C, m, nt, t, …], [G, w, C, m, …]
+  (.let_ (.mul (v# 3) (v# 3))
+  (.let_ g
+  (.fma (v# 3) (v# 0) (v# 2))))))))
 
 /-- The end of the scalar shell: a tiny `a`, a huge one, on `[ax, ux, x]`. -/
 def outIR (c0 : Nat) (half : Bool) : Exp [.u32, .u32, .f32] .f32 :=
@@ -127,35 +142,37 @@ def outIR (c0 : Nat) (half : Bool) : Exp [.u32, .u32, .f32] .f32 :=
 
 /-- `atanpif`, for SPMD code. -/
 def foldFnV (name : String) (g : {Γ : List Ty} → Exp (.f32 :: Γ) .f32) : Fn1 :=
-  ⟨name, shellIR 0x7f800001#32 (signedIR (foldKIR true g))⟩
+  ⟨name, shellIR 0x7f800001#32 (signedIR (foldKIR g))⟩
 
 /-- `atanpif`, for scalar code. -/
 def foldFnS (name : String) (c0 : Nat) (len : BitVec 32) (half : Bool) (g : {Γ : List Ty} → Exp (.f32 :: Γ) .f32) : Fn1 :=
   ⟨name, .let_ (.bits (v# 0))
     (.let_ (.and (v# 0) (.word 0x7fffffff#32))
     (.ite (.expect (.ult (.isub (v# 0) (.word 0x39800000#32)) (.word len)) true)
-      (.let_ (.ofBits (v# 0)) (signedIR (foldKIR false g))) (outIR c0 half)))⟩
+      (.let_ (.ofBits (v# 0)) (signedIR (foldKSIR g))) (outIR c0 half)))⟩
 
 /-! ## The programs compute the models -/
 
 private theorem foldKIR_eval {g : {Γ : List Ty} → Exp (.f32 :: Γ) .f32} {G : Binary32 → Binary32}
-    (hg : PolyIs g G) (v : Bool) (ax ux : BitVec 32) (x : Binary32) :
-    (foldKIR v g).evalP (fun w => ExecFloat.Binary.ofNatBits w)
+    (hg : PolyIs g G) (ax ux : BitVec 32) (x : Binary32) :
+    (foldKIR g).evalP (fun w => ExecFloat.Binary.ofNatBits w)
+      (.cons (ofAx ax) (.cons ax (.cons ux (.cons x .nil)))) = foldV G ax := by
+  unfold foldKIR foldV foldG quo hiB
+  simp only [Exp.evalP, Env.get, decide_eq_true_eq, hg _ _]
+  rfl
+
+private theorem foldKSIR_eval {g : {Γ : List Ty} → Exp (.f32 :: Γ) .f32} {G : Binary32 → Binary32}
+    (hg : PolyIs g G) (ax ux : BitVec 32) (x : Binary32) :
+    (foldKSIR g).evalP (fun w => ExecFloat.Binary.ofNatBits w)
       (.cons (ofAx ax) (.cons ax (.cons ux (.cons x .nil)))) =
-        foldG G (quo (ofAx ax) (hiB ax))
-          (if v && decide (quo (ofAx ax) (hiB ax) < c32 0x38000000) then c32 0 else quo (ofAx ax) (hiB ax))
-          (hiB ax) := by
-  unfold foldKIR foldG quo hiB
-  cases v
-  · simp only [Exp.evalP, Env.get, decide_eq_true_eq, hg _ _, Bool.false_and, Bool.false_eq_true, ↓reduceIte]
-    rfl
-  · simp only [Exp.evalP, Env.get, decide_eq_true_eq, hg _ _, Bool.true_and]
-    rfl
+        foldG G (quoS (ofAx ax) (hiB ax)) (quoS (ofAx ax) (hiB ax)) (hiB ax) := by
+  unfold foldKSIR foldG quoS hiB
+  simp only [Exp.evalP, Env.get, decide_eq_true_eq, hg _ _]
+  rfl
 
 theorem foldFnV_run {g : {Γ : List Ty} → Exp (.f32 :: Γ) .f32} {G : Binary32 → Binary32} (hg : PolyIs g G)
     (name : String) (x : Binary32) : (foldFnV name g).run x = oddF 0x7f800001#32 (foldV G) x :=
-  shellIR_run (fun ax ux x => (foldKIR_eval hg true ax ux x).trans (by
-    rw [Bool.true_and]; unfold foldV; simp only [decide_eq_true_eq])) name x
+  shellIR_run (fun ax ux x => foldKIR_eval hg ax ux x) name x
 
 theorem foldFnS_run {g : {Γ : List Ty} → Exp (.f32 :: Γ) .f32} {G : Binary32 → Binary32} (hg : PolyIs g G)
     {len hi : BitVec 32} (hl : 0x39800000 + len.toNat = hi.toNat) (hh : hi.toNat ≤ 0x7f800001)
@@ -176,9 +193,9 @@ theorem foldFnS_run {g : {Γ : List Ty} → Exp (.f32 :: Γ) .f32} {G : Binary32
   · obtain ⟨a, b⟩ := hs.1 h1
     refine (ite_eq_left h1).trans ?_
     rw [ite_eq_left (show _ < (0x7f800001#32).toNat by omega)]
-    refine congrArg (fun r => sgnOr r (wordOf x)) ((foldKIR_eval hg false _ _ _).trans ?_)
+    refine congrArg (fun r => sgnOr r (wordOf x)) ((foldKSIR_eval hg _ _ _).trans ?_)
     unfold foldS
-    rw [ite_eq_right a, ite_eq_left b, Bool.false_and, ite_eq_right Bool.false_ne_true]
+    rw [ite_eq_right a, ite_eq_left b]
   · refine (ite_eq_right h1).trans ?_
     by_cases h2 : (wordOf x &&& 0x7fffffff#32).toNat < (0x39800000#32).toNat
     · refine (ite_eq_left h2).trans ?_
