@@ -36,15 +36,21 @@ set_option maxRecDepth 8000
 def nbrF32S (K : BitVec 64) (s y : Binary64) : Binary32 × Binary32 :=
   (rndF (y - nbrHalf K s), rndF (y + nbrHalf K s))
 
-/-- **The ends of `y`** enclose strictly when they pass the neighbour test, for `y` within `ε·|y|` of
-`Y`, in the normal range of binary32 and below `3·2^126`, and `s` near `y`. -/
-theorem nbr_enclX32S {K : BitVec 64} {D : ℕ} (hK : K.toNat = 24 * 2 ^ 52 + D) (hD0 : 0 < D)
+/-- The ends of `y` when their roundings to binary32 are finite. -/
+private theorem nbr_enclX32_fin {K : BitVec 64} {D : ℕ} (hK : K.toNat = 24 * 2 ^ 52 + D) (hD0 : 0 < D)
     (hD : D ≤ 2 ^ 51) {s y : Binary64} {Y ε : ℝ} (fs : F64.Fin64 s) (fy : F64.Fin64 y)
     (hs1 : |F64.val y| ≤ 3 * |F64.val s|) (hs2 : |F64.val s| ≤ 3 / 2 * |F64.val y|)
-    (hy1 : (2 : ℝ) ^ (-125 : ℤ) ≤ |F64.val y|) (hy2 : |F64.val y| ≤ 3 * 2 ^ (126 : ℤ))
+    (hy1 : (2 : ℝ) ^ (-125 : ℤ) ≤ |F64.val y|) (hy2 : |F64.val y| ≤ 2 ^ (1000 : ℤ))
     (hV : |F64.val y - Y| ≤ ε * |F64.val y|)
     (hε : (ε + 1 / 2 ^ 52) * |F64.val y| ≤ (D : ℝ) / 2 ^ 78 * |F64.val s|)
-    (h : nbrOK32 (nbrF32S K s y).1 (nbrF32S K s y).2) : EnclX (nbrF32S K s y).1 (nbrF32S K s y).2 Y := by
+    (h : nbrOK32 (nbrF32S K s y).1 (nbrF32S K s y).2)
+    (hmax : ∀ a b : Binary64, F64.Fin64 a → F64.Fin64 b →
+      |F64.val a| ≤ |F64.val y| * (1 + 1 / 2 ^ 20) → |F64.val b| ≤ |F64.val y| * (1 + 1 / 2 ^ 20) →
+      (0 < F64.val y → 0 < F64.val a ∧ 0 < F64.val b) → nbrOK32 (rndF a) (rndF b) →
+      (Fin32 (rndF a) ∧ val (rndF a) = Model.roundAt fmt (F64.val a)) ∧
+        Fin32 (rndF b) ∧ val (rndF b) = Model.roundAt fmt (F64.val b)) :
+    (EnclX (nbrF32S K s y).1 (nbrF32S K s y).2 Y ∧ val (nbrF32S K s y).1 < Y ∧
+      Y < val (nbrF32S K s y).2) ∧ Fin32 (nbrF32S K s y).1 ∧ Fin32 (nbrF32S K s y).2 := by
   obtain ⟨fw, i, vw, i1, i2⟩ := F64.nbrHalf_spec' (k := 24) (by norm_num) hK hD0 hD fs
     (by
       have : (2 : ℝ) ^ (-900 : ℤ) * 3 ≤ 2 ^ (-125 : ℤ) := by norm_num
@@ -60,7 +66,7 @@ theorem nbr_enclX32S {K : BitVec 64} {D : ℕ} (hK : K.toNat = 24 * 2 ^ 52 + D) 
     rw [← vw] at this
     linarith only [this, i1, hs2, hy0]
   have hw2 : |F64.val (nbrHalf K s)| ≤ |F64.val y| / 2 ^ 23 := by rwa [abs_of_nonneg hw0]
-  have hbig : (3 : ℝ) * 2 ^ (126 : ℤ) * 2 ≤ 2 ^ (1023 : ℤ) := by norm_num
+  have hbig : (2 : ℝ) ^ (1000 : ℤ) * 2 ≤ 2 ^ (1023 : ℤ) := by norm_num
   have hη : F64.η ≤ |F64.val y| / 2 ^ 100 := by
     refine le_trans ?_ (div_le_div_of_nonneg_right hy1 (by norm_num))
     unfold F64.η; norm_num
@@ -80,18 +86,18 @@ theorem nbr_enclX32S {K : BitVec 64} {D : ℕ} (hK : K.toNat = 24 * 2 ^ 52 + D) 
   have e2 := key _ a2
   rw [← F64.sub_val fl] at e1
   rw [← F64.add_val fh] at e2
-  have hmax : ∀ z : Binary64, F64.Fin64 z → |F64.val z| ≤ 4 * 2 ^ (125 : ℤ) * 7 / 4 →
-      Fin32 (rndF z) ∧ val (rndF z) = Model.roundAt fmt (F64.val z) := fun z fz hz =>
-    F64.rnd_spec_max fz (hz.trans (by rw [posMax_eq]; norm_num))
   have b1 := abs_sub_abs_le_abs_sub (F64.val (y - nbrHalf K s)) (F64.val y - F64.val (nbrHalf K s))
   have b2 := abs_sub_abs_le_abs_sub (F64.val (y + nbrHalf K s)) (F64.val y + F64.val (nbrHalf K s))
-  have c126 : (2 : ℝ) ^ (126 : ℤ) = 2 * 2 ^ (125 : ℤ) := by norm_num
-  obtain ⟨gl, vl⟩ := hmax _ fl (by linarith only [b1, e1, a1, hy2, hy0, c126])
-  obtain ⟨gh, vh⟩ := hmax _ fh (by linarith only [b2, e2, a2, hy2, hy0, c126])
+  have n1 := (abs_le.1 e1).1
+  have n2 := (abs_le.1 e2).1
+  obtain ⟨⟨gl, vl⟩, gh, vh⟩ := hmax _ _ fl fh (by linarith only [b1, e1, a1, hy0])
+    (by linarith only [b2, e2, a2, hy0]) (fun p => by
+      rw [abs_of_pos p] at n1 n2 hw1
+      exact ⟨by linarith only [n1, hw1, p], by linarith only [n2, hw0, p]⟩) h
   unfold nbrF32S at h ⊢
-  refine (nbr32_core (δ := (D : ℝ) / 2 ^ 53) (V := F64.val y) (w := F64.val (nbrHalf K s))
+  refine ⟨nbr32_core (δ := (D : ℝ) / 2 ^ 53) (V := F64.val y) (w := F64.val (nbrHalf K s))
     (e := ε * |F64.val y|) (ε := 1 / 2 ^ 52 * |F64.val y|) (i := i) gl gh ?_ h vl vh e1 e2 vw
-    (by linarith only [hDr']) hV ?_).1
+    (by linarith only [hDr']) hV ?_, gl, gh⟩
   · -- `lo` is normal: a grid value of magnitude below `2^-126` is no nearest to one above it
     by_contra hc
     rw [not_le] at hc
@@ -118,6 +124,56 @@ theorem nbr_enclX32S {K : BitVec 64} {D : ℕ} (hK : K.toNat = 24 * 2 ^ 52 + D) 
     have h2 := mul_lt_mul_of_pos_left i2 (by positivity : 0 < (D : ℝ) / 2 ^ 78)
     norm_num at h2
     linarith only [h1, h2]
+
+/-- **The ends of `y`** enclose strictly when they pass the neighbour test, for `y` within `ε·|y|` of
+`Y`, in the normal range of binary32 and below `3·2^126`, and `s` near `y`. -/
+theorem nbr_enclX32S {K : BitVec 64} {D : ℕ} (hK : K.toNat = 24 * 2 ^ 52 + D) (hD0 : 0 < D)
+    (hD : D ≤ 2 ^ 51) {s y : Binary64} {Y ε : ℝ} (fs : F64.Fin64 s) (fy : F64.Fin64 y)
+    (hs1 : |F64.val y| ≤ 3 * |F64.val s|) (hs2 : |F64.val s| ≤ 3 / 2 * |F64.val y|)
+    (hy1 : (2 : ℝ) ^ (-125 : ℤ) ≤ |F64.val y|) (hy2 : |F64.val y| ≤ 3 * 2 ^ (126 : ℤ))
+    (hV : |F64.val y - Y| ≤ ε * |F64.val y|)
+    (hε : (ε + 1 / 2 ^ 52) * |F64.val y| ≤ (D : ℝ) / 2 ^ 78 * |F64.val s|)
+    (h : nbrOK32 (nbrF32S K s y).1 (nbrF32S K s y).2) :
+    EnclX (nbrF32S K s y).1 (nbrF32S K s y).2 Y :=
+  have hmax : ∀ z : Binary64, F64.Fin64 z → |F64.val z| ≤ |F64.val y| * (1 + 1 / 2 ^ 20) →
+      Fin32 (rndF z) ∧ val (rndF z) = Model.roundAt fmt (F64.val z) := fun z fz hz =>
+    F64.rnd_spec_max fz (hz.trans (by
+      have : (3 : ℝ) * 2 ^ (126 : ℤ) * (1 + 1 / 2 ^ 20) ≤ 16777215 * 2 ^ (104 : ℤ) := by norm_num
+      rw [posMax_eq]; linarith only [hy2, this]))
+  (nbr_enclX32_fin hK hD0 hD fs fy hs1 hs2 hy1 (hy2.trans (by norm_num)) hV hε h
+    fun a b fa fb ha hb _ _ => ⟨hmax a fa ha, hmax b fb hb⟩).1.1
+
+/-- **The same for a positive `y` of any size**: an end past the largest finite binary32 is `+∞`, which
+has no neighbour in its binade. -/
+theorem nbr_enclX32P {K : BitVec 64} {D : ℕ} (hK : K.toNat = 24 * 2 ^ 52 + D) (hD0 : 0 < D)
+    (hD : D ≤ 2 ^ 51) {s y : Binary64} {Y ε : ℝ} (fs : F64.Fin64 s) (fy : F64.Fin64 y)
+    (hs1 : |F64.val y| ≤ 3 * |F64.val s|) (hs2 : |F64.val s| ≤ 3 / 2 * |F64.val y|)
+    (hy1 : (2 : ℝ) ^ (-125 : ℤ) ≤ F64.val y) (hy2 : F64.val y ≤ 2 ^ (1000 : ℤ))
+    (hV : |F64.val y - Y| ≤ ε * |F64.val y|)
+    (hε : (ε + 1 / 2 ^ 52) * |F64.val y| ≤ (D : ℝ) / 2 ^ 78 * |F64.val s|)
+    (h : nbrOK32 (nbrF32S K s y).1 (nbrF32S K s y).2) :
+    (EnclX (nbrF32S K s y).1 (nbrF32S K s y).2 Y ∧ val (nbrF32S K s y).1 < Y ∧
+      Y < val (nbrF32S K s y).2) ∧ Fin32 (nbrF32S K s y).1 ∧ Fin32 (nbrF32S K s y).2 := by
+  have y0 : 0 < F64.val y := (two_zpow_pos _).trans_le hy1
+  have ya : |F64.val y| = F64.val y := abs_of_pos y0
+  -- the end of a positive value is finite, or `+∞`
+  have hend : ∀ z : Binary64, F64.Fin64 z → 0 < F64.val z →
+      (Fin32 (rndF z) ∧ val (rndF z) = Model.roundAt fmt (F64.val z)) ∨
+        ExecFloat.Binary.toNatBits (rndF z) = 0x7f800000 := fun z fz z0 => by
+    rcases lt_or_ge (F64.val z) 340282356779733661637539395458142568448 with hz | hz
+    · exact .inl (F64.rnd_spec_ovf fz z0.le hz)
+    · right; rw [F64.rnd_inf fz hz]; decide
+  refine nbr_enclX32_fin hK hD0 hD fs fy hs1 hs2 (by rwa [ya]) (by rwa [ya]) hV hε h
+    fun a b fa fb _ _ h0 hn => ?_
+  obtain ⟨a0, b0⟩ := h0 y0
+  obtain ⟨hw, hd⟩ := nbrOK32_words hn
+  have small : ∀ {z : Binary32}, Fin32 z → ExecFloat.Binary.toNatBits z / 2 ^ 23 % 256 ≠ 255 :=
+    fun f => (fin_iff_word _).1 f
+  rcases hend a fa a0 with ga | ga <;> rcases hend b fb b0 with gb | gb
+  · exact ⟨ga, gb⟩
+  · have := small ga.1; rw [hw, gb] at this; exact absurd (by norm_num) this
+  · have := small gb.1; rw [← hw, ga] at this; exact absurd (by norm_num) this
+  · rw [ga, gb] at hd; omega
 
 /-! ## The scale from the argument's word -/
 
