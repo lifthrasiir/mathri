@@ -147,7 +147,8 @@ def a2fGenIRA {τ : Ty} (W : AtWords) (tiny : ∀ {Γ' : List Ty}, Exp (.bool ::
         (.ite (v# 8) (.sub64 (.f64 wPI2) (v# 0)) (v# 0))
         (.ite (v# 8) (.add64 (.f64 wPI2) (v# 0)) (.sub64 (.f64 wPI) (v# 0))))
     -- [inv, …], [xpos, inv, …], [b, xpos, inv, …], [a, b, xpos, inv, …], [r, a, b, xpos, inv, …]
-    (.let_ "inv" (v# 9) (.let_ "" (v# 4) (.let_ "" (v# 7) (.let_ "" (v# 9) (.let_ "" (v# 4) tl)))))))))))))))
+    (.let_ "inv" (v# 9) (.let_ "xpos" (v# 4) (.let_ "b" (v# 7) (.let_ "a" (v# 9)
+        (.let_ "r" (v# 4) tl)))))))))))))))
 
 /-- The general case of `atan2f`, with the tail `tl`. -/
 abbrev a2fGenIR (W : AtWords) (tl : ∀ {Γ' : List Ty}, Exp (TailCtx Γ') .u32) {Γ : List Ty} :
@@ -166,7 +167,7 @@ def a2fMagIR {Γ : List Ty} (gen : ∀ {Γ' : List Ty}, Exp (.u32 :: .u32 :: .u3
         (.ite (.ult (v# 2) (.word 0x80000000#32)) (.word 0#32) (.word wPIf))
         (.ite (.ult (v# 0) (.word 1#32)) (.word wPI2f)
           -- [ay, ax, ay, ux], [ax, ay, ax, ay, ux], [ux, ax, ay, …]
-          (.let_ "" (v# 1) (.let_ "" (v# 1) (.let_ "" (v# 4) gen)))))
+          (.let_ "ay" (v# 1) (.let_ "ax" (v# 1) (.let_ "ux" (v# 4) gen)))))
       (.ite (.ult (v# 2) (.word 0x80000000#32)) (.word 0#32) (.word wPIf)))
     (.ite (.ult (v# 0) (.word 0x7f800000#32)) (.word wPI2f)
       (.ite (.ult (v# 2) (.word 0x80000000#32)) (.word wPI4f) (.word wPI34f)))

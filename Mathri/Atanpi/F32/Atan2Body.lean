@@ -63,7 +63,7 @@ def a2pGenIRA {τ : Ty} (W : AtWords) (tl : ∀ {Γ' : List Ty}, Exp (TailCtx Γ
   (.ite (.lt64 (.ite (v# 0) (.ite (v# 6) (.f64 wOne) (v# 1)) (.f64 wOne)) (.f64 w2m26))
     -- the tiny branch: [inv, …], [xpos, inv, …], [b, xpos, inv, …], [a, b, …], [q0, a, b, …]
     (.note (.rem "x > 0, |y| <= |x| and q0 < 2^-26: atan(q0) is q0 to the accuracy needed.") <|
-    .let_ "" (v# 6) (.let_ "" (v# 1) (.let_ "" (v# 4) (.let_ "" (v# 6) (.let_ "" (v# 5) tl)))))
+    .let_ "inv" (v# 6) (.let_ "xpos" (v# 1) (.let_ "b" (v# 4) (.let_ "a" (v# 6) (.let_ "r" (v# 5) tl)))))
     -- [q, xpos, q0, b, a, mx, mn, inv, ux, ax, ay]
     (.note
         (.rem "\nGeneral branch: k = atan(a/b) by the kernel, with a/b below 2^-60 taken as 0.") <|
@@ -75,7 +75,8 @@ def a2pGenIRA {τ : Ty} (W : AtWords) (tl : ∀ {Γ' : List Ty}, Exp (TailCtx Γ
     .let_ "r" (.ite (v# 2)
         (.ite (v# 8) (.sub64 (.f64 wPI2) (v# 0)) (v# 0))
         (.ite (v# 8) (.add64 (.f64 wPI2) (v# 0)) (.sub64 (.f64 wPI) (v# 0))))
-    (.let_ "" (v# 9) (.let_ "" (v# 4) (.let_ "" (v# 7) (.let_ "" (v# 9) (.let_ "" (v# 4) tl)))))))))))))))
+    (.let_ "inv" (v# 9) (.let_ "xpos" (v# 4) (.let_ "b" (v# 7) (.let_ "a" (v# 9)
+        (.let_ "r" (v# 4) tl)))))))))))))))
 
 theorem a2pGenIRA_eval (pool : Nat → Binary32) {τ : Ty} (W : AtWords)
     {tl : ∀ {Γ' : List Ty}, Exp (TailCtx Γ') τ}

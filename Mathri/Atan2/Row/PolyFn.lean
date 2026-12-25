@@ -18,8 +18,8 @@ open Mathri.IR Mathri.F64 FloatLib.Floats
 def kerPIR (pe : ∀ {Γ : List Ty}, Exp (.f64 :: Γ) .f64) (fm : Bool := true) {Γ : List Ty} :
     Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64 :=
   -- [h, g, C, t, c, b, a], [s, h, g, C, t, c, b, a]
-  .let_ "h" (quotIR fm)
-  (.let_ "" (.mul64 (v# 0) (v# 0))
+  .let_ "h" (.note (.rem "h = (a - c*b)/(a*c + b): arctan(a/b) = arctan c + arctan h.") (quotIR fm))
+  (.let_ "s" (.note (.rem "Result: (C + g*t) + g*h*p(h^2).") (.mul64 (v# 0) (v# 0)))
   (maIR fm (.mul64 (v# 2) (v# 1)) pe (maIR fm (v# 2) (v# 4) (v# 3))))
 
 /-- `pe` computes `pf`. -/
@@ -138,7 +138,7 @@ def rp4 (k0 k1 k2 k3 k4 : Nat) (s : Binary64) (fm : Bool := true) : Binary64 :=
     (ma fm s (f64w k1) (f64w k0))
 
 def rp4IR (k0 k1 k2 k3 k4 : Nat) (fm : Bool := true) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
-  .let_ "" (.mul64 (v# 0) (v# 0))
+  .let_ "s2" (.mul64 (v# 0) (v# 0))
   (maIR fm (v# 0) (maIR fm (v# 0) (.f64 k4) (maIR fm (v# 1) (.f64 k3) (.f64 k2)))
     (maIR fm (v# 1) (.f64 k1) (.f64 k0)))
 

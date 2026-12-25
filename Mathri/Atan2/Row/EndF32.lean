@@ -26,12 +26,13 @@ def maIR32 (fm : Bool) {Γ : List Ty} (a b c : Exp Γ .f32) : Exp Γ .f32 :=
 /-- The operands and the rows in binary32, and `v`. The binary64 ones of the shell are not used, so
 they are not printed. -/
 def tailF32 (fm : Bool) (T O : List (BitVec 32)) (k : Nat) : Exp Ctx32 .f32 :=
-  .let_ "" (.ofBits (v# 9))
-  (.let_ "" (.ofBits (v# 9))
-  (.let_ "" (.ofBits (.table "" T (.or (v# 9) (.word 0#32))))
-  (.let_ "" (.ofBits (.table "" T (.or (v# 10) (.word 1#32))))
-  (.let_ "" (.ofBits (.table "" O (.or (v# 10) (.word 0#32))))
-  (.let_ "" (.ofBits (.table "" O (.or (v# 11) (.word 1#32))))
+  .let_ "af" (.note (.rem "All in binary32: a <= b, the row c, t = arctan c, and C, g by the signs; then")
+      (.note (.rem "h = (a - c*b)/(a*c + b) and (C + g*t) + g*h*k.") (.ofBits (v# 9))))
+  (.let_ "bf" (.ofBits (v# 9))
+  (.let_ "cf" (.ofBits (.table "" T (.or (v# 9) (.word 0#32))))
+  (.let_ "tf" (.ofBits (.table "" T (.or (v# 10) (.word 1#32))))
+  (.let_ "Cf" (.ofBits (.table "" O (.or (v# 10) (.word 0#32))))
+  (.let_ "gf" (.ofBits (.table "" O (.or (v# 11) (.word 1#32))))
   (maIR32 fm (v# 0) (maIR32 fm (.div (if fm then .fma (.neg (v# 3)) (v# 4) (v# 5) else
     .sub (v# 5) (.mul (v# 3) (v# 4))) (maIR32 fm (v# 3) (v# 5) (v# 4))) (.f32 k) (v# 2)) (v# 1)))))))
 
