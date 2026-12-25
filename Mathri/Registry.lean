@@ -1718,8 +1718,7 @@ def sinhf : Fam where
     prog Sinh.ofSinhf Sinh.F32.P2.GenSinh.sinhf_p2,
     rungAt (.p 0) (prog (Sinh.ofSinhfCR · "Mathri.TMD.sinhf_cell") Sinh.F32.CR.GenSinh.cr)
       (prog Sinh.ofSinhf Sinh.F32.P0.NoFma.Inst.sinhf_p0),
-    rungAt .cr (prog (Sinh.ofSinhfCR · "Mathri.TMD.sinhf_cell") Sinh.F32.CR.GenSinh.cr)
-      (prog (Sinh.ofSinhfCR · "Mathri.TMD.sinhf_cell") Sinh.F32.CR.GenSinh.prev)]
+    prog (Sinh.ofSinhfCR · "Mathri.TMD.sinhf_cell") Sinh.F32.CR.GenSinh.cr]
   ladderNoFma := [prog Sinh.ofSinhf Sinh.F32.P0.NoFma.Inst.sinhf_p0,
     { impl := Sinh.ofSinhfCR Sinh.F32.CR.CellPoly.Inst.sinhf_cr
         "Mathri.TMD.sinhf_tmd, Mathri.TMD.sinhf_cell"
@@ -1748,11 +1747,7 @@ def coshf : Fam where
       (prog Sinh.ofCoshf Sinh.F32.P2.GenCosh.coshf_p2),
     rungAt (.p 0) (prog Sinh.ofCoshf Sinh.F32.P0.GenCoshTab.certified)
       (prog Sinh.ofCoshf Sinh.F32.P0.Inst.coshf_p0),
-    rungAt .cr (prog (Sinh.ofCoshfCR · "Mathri.TMD.coshf_tmd, Mathri.TMD.coshf_cell")
-        Sinh.F32.CR.GenCosh.cr)
-      { impl := Sinh.ofCoshfCR Sinh.F32.CR.GenCosh.prev
-          "Mathri.TMD.coshf_tmd, Mathri.TMD.coshf_cell"
-        spmd := some (Sinh.ofCoshfCR Sinh.F32.CR.GenCosh.prevV "Mathri.TMD.coshf_cell") }]
+    prog (Sinh.ofCoshfCR · "Mathri.TMD.coshf_tmd, Mathri.TMD.coshf_cell") Sinh.F32.CR.GenCosh.cr]
   ladderNoFma := [
     rungAt (.p 2) (prog Sinh.ofCoshf Sinh.F32.P0.NoFma.Inst.coshf_p0)
       (prog Sinh.ofCoshf Sinh.F32.P2.NoFma.GenCosh.coshf_p2),
