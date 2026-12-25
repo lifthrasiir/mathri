@@ -175,8 +175,9 @@ def atan2pifIn : InFamily IR.Fn2I where
    binary32 (+-1/4, +-3/4 at |y| = |x|); a NaN gives [NaN, NaN]; the other zeros and infinities
    give [c, c] for the exact value c of ISO C 23 (+-0, +-1, +-1/2, +-1/4, +-3/4)."
 
-def ofAtan2pifIn (c : CertifiedAtan2pifIn) : InImpl atan2pifIn :=
-  ⟨c.fn, c.theorem_, some "Mathri.TMD.atan2pif_tmd", c.sound, none⟩
+/-- The interval `atan2pif` with FMA, and its FMA-free variant. -/
+def ofAtan2pifIn (c n : CertifiedAtan2pifIn) : InImpl atan2pifIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.atan2pif_tmd", c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
 
 /-- The promise of `mathri_atanpi_<acc>`. -/
 def atanpiPromise (f : IR.Fn1D) : Acc → Prop
