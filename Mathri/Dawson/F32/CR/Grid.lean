@@ -324,7 +324,6 @@ theorem cell_pow (m : Mode) {a : Binary32} (ha : F32.Fin32 a) (hp : 0 < F32.val 
     rw [e0, sub_zero, abs_of_pos hv0] at hL
     have h2 := (abs_le.1 hL).2
     have h3 := mul_le_mul_of_nonneg_left hLb' hv0.le
-    push_cast at h2
     have h4 : 2 * F32.val a * dawsonR (F32.val a) ≤ 1 + 1 / 2 ^ 40 := by
       have h5 : (1 : ℝ) / 2 ^ 43 + 1 / 2 ^ 55 ≤ 1 / 2 ^ 40 := by norm_num
       linarith only [h, h2, h3, hv1, h5]
