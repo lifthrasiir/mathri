@@ -326,7 +326,7 @@ private theorem tan2_quot {n d N D : ℝ} (h1 : N * N + D * D = 1) (hD0 : 1 / 2 
 /-- A row's error in the form `tan2_quot` asks. -/
 private theorem row_near {y S Y ρ : ℝ} (hρ : |ρ| ≤ 12273 / 1000000) (hYρ : 99 / 100 * |ρ| ≤ |Y|)
     (hYS : |S| ≤ 2011 / 1000 * |Y|) (hY0 : 1 / 2 ^ 61 ≤ |Y|) (hSY : S = 0 → |Y| ≤ |ρ|)
-    (h : (S = 0 ∧ |y - Y| ≤ 2499 / 10 ^ 19 * |ρ| + 3 / 10 ^ 38) ∨
+    (h : (S = 0 ∧ |y - Y| ≤ 2499 / 10 ^ 19 * |ρ| + 5 / 10 ^ 38) ∨
       (2453 / 100000 ≤ |S| ∧ 122 / 10000 ≤ |Y| ∧
         ∃ v, y = Model.roundAt fmt v ∧ |v - Y| ≤ 278 / 10 ^ 20 + 97 / 10 ^ 20 * |S|)) :
     (|Y| ≤ 13 / 1000 ∧ |y - Y| ≤ 2526 / 10 ^ 19 * |Y|) ∨ RowNear y Y := by

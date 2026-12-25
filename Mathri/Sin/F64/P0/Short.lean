@@ -33,35 +33,37 @@ set_option exponentiation.threshold 2000
 /-! ## The polynomials -/
 
 /-- What a row asks of `(r, sn, z, q)`: `r + sn` against `sin ρ`. -/
-structure Sh0OK (r sn z q : Binary64) (ρ : ℝ) : Prop where
+structure Sh0OK (r sn z q : Binary64) (ρ k : ℝ) : Prop where
   fr : Fin64 r
   fs : Fin64 sn
   fz : Fin64 z
   fq : Fin64 q
   bz : |val z| ≤ 1
   bq : |val q| ≤ 1
-  br : |val r| ≤ 1001 / 1000 * |ρ| + 21 / 10 ^ 22
-  bs : |val sn| ≤ 253 / 10 ^ 7 * |ρ| + 3 / 10 ^ 21
-  er : |val r + val sn - Real.sin ρ| ≤ 292 / 10 ^ 19 * |ρ| + 12 / 10 ^ 37
+  br : |val r| ≤ 1001 / 1000 * |ρ| + 15 / 10 ^ 20
+  bs : |val sn| ≤ 253 / 10 ^ 7 * |ρ| + 15 / 10 ^ 20
+  er : |val r + val sn - Real.sin ρ| ≤ 292 / 10 ^ 19 * |ρ| + 2 / 10 ^ 36 + 2 / 10 ^ 42 * |k|
   hc : ∀ s sz : ℝ, |sz - s * val z| ≤ 1 / 9007199254740992 * |s * val z| + 1 / 2 ^ 200 →
     |sz * val q - s * (Real.cos ρ - 1)| ≤ 5 / 10 ^ 20 * |s| + 1 / 2 ^ 200 ∧
       |sz * val q| ≤ 76 / 10 ^ 6 * |s| + 1 / 2 ^ 200
 
 theorem sh0P_ok {i : BitVec 32} {kf rh : Binary64} {K k : ℤ} {ρ : ℝ} (h : ShIn i kf rh K k ρ) :
-    Sh0OK (sh0P kf rh).1 (sh0P kf rh).2.1 (sh0P kf rh).2.2.1 (sh0P kf rh).2.2.2 ρ := by
+    Sh0OK (sh0P kf rh).1 (sh0P kf rh).2.1 (sh0P kf rh).2.2.1 (sh0P kf rh).2.2.2 ρ k := by
   obtain ⟨⟨f4, v4, b4⟩, ⟨f6, v6, b6⟩, ⟨fN, vN, bN⟩, ⟨f3, v3, b3⟩, ⟨f5, v5, b5⟩⟩ := shQ_vals
   have hρ := h.bρ
   have ha := abs_nonneg ρ
   obtain ⟨f1, fl, hr, hrl, bl⟩ := shRH_spec h
+  have hbk := h.bk
+  have hk0 := abs_nonneg (k : ℝ)
   unfold sh0P
   dsimp only
   generalize (shRH kf rh).1 = r at *
   generalize (shRH kf rh).2 = rl at *
   have hr' : |val r - ρ| ≤ _ := hr
-  have br : |val r| ≤ 1001 / 1000 * |ρ| + 21 / 10 ^ 22 := by
+  have br : |val r| ≤ 1001 / 1000 * |ρ| + 15 / 10 ^ 20 := by
     have := abs_le_of_sub hr'; linarith only [this, ha]
   have b1 : |val r| ≤ 1 := by linarith only [br, hρ]
-  have bl1 : |val rl| ≤ 1 := by linarith only [bl, hρ]
+  have bl1 : |val rl| ≤ 1 := by linarith only [bl, hρ, hbk]
   obtain ⟨fz, ez, bz⟩ := rn_mul f1 f1 b1 b1 (by norm_num)
   obtain ⟨g3, e3, c3⟩ := rn_mul f1 fz b1 bz (by norm_num)
   obtain ⟨gp, ep, cp⟩ := rn_fma fz f5 f3 bz b5 b3 (by norm_num)
@@ -98,11 +100,11 @@ theorem sh0P_ok {i : BitVec 32} {kf rh : Binary64} {K k : ℤ} {ρ : ℝ} (h : S
     generalize val (r * (r * r)) * val (ExecFloat.Binary.fma (r * r)
       (ExecFloat.Binary.ofNatBits wsS5) (ExecFloat.Binary.ofNatBits wsS3)) = T at *
     generalize val (ExecFloat.Binary.fma (r * (r * r)) _ rl) = sn at *
-  · have := abs_le_of_sub es; linarith only [this, m, hsb, bl, ha]
+  · have := abs_le_of_sub es; linarith only [this, m, hsb, bl, ha, hbk]
   · rw [show val r + sn - Real.sin ρ = (sn - (T + val rl)) + (T - (Real.sin ρ - ρ)) +
       (val r + val rl - ρ) by ring]
     refine (abs_add_three _ _ _).trans ?_
-    linarith only [es, m, hs, hsb, bl, hrl, ha]
+    linarith only [es, m, hs, hsb, bl, hrl, ha, hk0]
 
 /-! ## A row -/
 
@@ -166,11 +168,12 @@ private theorem sh0_round {sh : Binary64} {S ρ v Y : ℝ} (fs : Fin64 sh) (h0 :
       linarith only [u1, hMe, hsv, hρ, hYS, hY6]
 
 /-- **A row is faithful** for `Y = S·cos ρ + C·sin ρ`. -/
-theorem sh0Row_spec {sh sl ch cl r sn z q : Binary64} {S C ρ : ℝ} (h : ShRow sh sl ch cl S C)
-    (h1 : S * S + C * C = 1) (hρ : |ρ| ≤ 12273 / 1000000) (hp : Sh0OK r sn z q ρ)
+theorem sh0Row_spec {sh sl ch cl r sn z q : Binary64} {S C ρ k : ℝ} (h : ShRow sh sl ch cl S C)
+    (h1 : S * S + C * C = 1) (hρ : |ρ| ≤ 12273 / 1000000) (hp : Sh0OK r sn z q ρ k)
     (hY : 1 / 2 ^ 61 ≤ |S * Real.cos ρ + C * Real.sin ρ|)
     (hYρ : 99 / 100 * |ρ| ≤ |S * Real.cos ρ + C * Real.sin ρ|)
-    (hYS : |S| ≤ 2011 / 1000 * |S * Real.cos ρ + C * Real.sin ρ|) :
+    (hYS : |S| ≤ 2011 / 1000 * |S * Real.cos ρ + C * Real.sin ρ|)
+    (hYk : |k| ≤ 2 ^ 80 * |S * Real.cos ρ + C * Real.sin ρ|) (hk : |k| ≤ 42800000) :
     Fin64 (sh0Row sh sl ch cl r sn z q) ∧
       |val (sh0Row sh sl ch cl r sn z q) - (S * Real.cos ρ + C * Real.sin ρ)| ≤
         ulp (S * Real.cos ρ + C * Real.sin ρ) := by
@@ -214,7 +217,7 @@ theorem sh0Row_spec {sh sl ch cl r sn z q : Binary64} {S C ρ : ℝ} (h : ShRow 
     have e : val ch * val r + val ch * val sn - (S * Real.cos ρ + C * Real.sin ρ) =
         val ch * (val r + val sn - Real.sin ρ) := by rw [hS, hC]; ring
     rw [e, abs_mul, a2, one_mul]
-    linarith only [er, hY, hYρ]
+    linarith only [er, hY, hYρ, hYk]
   · have hl := h.large h0 hρ
     -- the exact value under the last two roundings
     obtain ⟨v, hv⟩ : ∃ v, v = val ch * val r + val (ExecFloat.Binary.fma ch sn
@@ -251,8 +254,9 @@ theorem sh0Row_spec {sh sl ch cl r sn z q : Binary64} {S C ρ : ℝ} (h : ShRow 
       linarith only [this, p4, q3, m3, p3, q2, m2, q0, m0, m0', c2, hsS, hsl, br, bs, hρ, hbS]
     have hsv : |val sh + v - (S * Real.cos ρ + C * Real.sin ρ)| ≤ 302 / 10 ^ 19 * |ρ| +
         97 / 10 ^ 20 * |S| + 1 / 10 ^ 22 := by
-      have t1 : |C * (val r + val sn - Real.sin ρ)| ≤ 292 / 10 ^ 19 * |ρ| + 12 / 10 ^ 37 := by
-        rw [abs_mul]; exact (mul_le_of_le_one_left (abs_nonneg _) h.bC).trans er
+      have t1 : |C * (val r + val sn - Real.sin ρ)| ≤ 292 / 10 ^ 19 * |ρ| + 1 / 10 ^ 34 := by
+        rw [abs_mul]
+        exact ((mul_le_of_le_one_left (abs_nonneg _) h.bC).trans er).trans (by linarith only [hk])
       have t2 := pm tC br
       have hCc : |val ch - C| ≤ 1 / 2 ^ 53 := by
         have a := abs_sub (val ch + val cl - C) (val cl)
@@ -295,6 +299,10 @@ theorem sh0Ker_ok {T : D1Tab} (hT : ShTab T) :
   rw [zpow_zero, one_mul]
   exact sh0Row_spec (sh_row hT h.idx) (by
     have := Real.sin_sq_add_cos_sq (K * Real.pi / 128); rw [sq, sq] at this; exact this) h.bρ (sh0P_ok h)
-    hY g1 g2
+    hY g1 g2 (by
+      have := h.rel
+      rw [Real.sin_add] at this
+      exact this.trans (mul_le_mul_of_nonneg_left (mul_le_of_le_one_right (abs_nonneg _)
+        (Real.abs_cos_le_one _)) (by positivity))) h.bk
 
 end Mathri.Sin

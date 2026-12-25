@@ -1,14 +1,15 @@
 /-
 The fast kernels of the low `pN` tiers of the binary64 `sin`, `cos` and `tan`, for the shell of
-`Mathri.Sin.F64.Short`: no low parts of the table, and the higher terms on `rh` alone, before the
-reduction is finished:
+`Mathri.Sin.F64.Short`: no low parts of the table, and the higher terms on a step of the reduction
+before the last:
 
+    z = r1·r1
+    sn = fma(r1·z, fma(z, S5, S3), r2);  cs = fma(z, fma(z, C4, -1/2), 1)       p9, p10
     z = rh·rh
-    sn = fma(rh·z, fma(z, S5, S3), r2);  cs = fma(z, fma(z, C4, -1/2), 1)       p9, p10
     sn = fma(rh·z, S3, r1);              cs = fma(z, -1/2, 1)                    p26, p27
     sin: fma(s, cs, c·sn)                tan: the same over fma(c, cs, -s·sn)
 
-`rh` is within `6.4e-13` of `ρ` (`ShIn.rh_near`), which moves `cs` by `8e-15` and `sn` by `4e-15·|ρ|`.
+`rh` is within `4.1e-11` of `ρ` (`ShIn.rh_near`), which moves `cs` by `5e-13`: too much for `p9`.
 -/
 module
 
@@ -32,11 +33,13 @@ set_option exponentiation.threshold 2000
 
 /-- `(sn, cs)` of `p9`. -/
 def sh9P (kf rh : Binary64) : Binary64 × Binary64 :=
-  let z := rh * rh
-  (ExecFloat.Binary.fma (rh * z) (ExecFloat.Binary.fma z (ExecFloat.Binary.ofNatBits wS2)
-      (ExecFloat.Binary.ofNatBits wS1)) (shR2 kf (shR1 kf rh)),
-    ExecFloat.Binary.fma z (ExecFloat.Binary.fma z (ExecFloat.Binary.ofNatBits wC2)
-      (ExecFloat.Binary.ofNatBits wNH)) (ExecFloat.Binary.ofNatBits wONE))
+  let r1 := shR1 kf rh
+  let z := r1 * r1
+  (ExecFloat.Binary.fma (r1 * z)
+      (ExecFloat.Binary.fma z (ExecFloat.Binary.ofNatBits wS2) (ExecFloat.Binary.ofNatBits wS1)) (shR2 kf r1),
+    ExecFloat.Binary.fma z
+      (ExecFloat.Binary.fma z (ExecFloat.Binary.ofNatBits wC2) (ExecFloat.Binary.ofNatBits wNH))
+      (ExecFloat.Binary.ofNatBits wONE))
 
 /-- `(sn, cs)` of `p26`. -/
 def sh26P (kf rh : Binary64) : Binary64 × Binary64 :=
@@ -58,15 +61,15 @@ def shLowTan (P : Binary64 → Binary64 → Binary64 × Binary64) (ws : List (Bi
   shLowRow (shWord ws i 0#32) (shWord ws i 2#32) (P kf rh).1 (P kf rh).2 /
     shLowRow (shWord ws i 2#32) (-shWord ws i 0#32) (P kf rh).1 (P kf rh).2
 
-/-- The context of the end: `[cs, sn, z, c, s, j, rh, kf, i, …]`. -/
+/-- The context of the end: `[cs, sn, z, c, s, j, …]`. -/
 abbrev ShLowCtx (Γ : List Ty) : List Ty :=
-  .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .u32 :: .f64 :: .f64 :: .u32 :: Γ
+  .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .u32 :: Γ
 
 /-- The two words of the row and `z`, then the polynomials and `e`. -/
 def shLowIR (ws : List (BitVec 64)) {Γ : List Ty}
     (sn : Exp (.f64 :: .f64 :: .f64 :: .u32 :: .f64 :: .f64 :: .u32 :: Γ) .f64)
     (cs : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .u32 :: .f64 :: .f64 :: .u32 :: Γ) .f64)
-    (e : Exp (ShLowCtx Γ) .f64) : Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
+    (e : Exp (ShLowCtx (.f64 :: .f64 :: .u32 :: Γ)) .f64) : Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
   .let_ (.shl (v# 2) 2)
   (.let_ (.ofBits64 (.table ws (v# 0)))
   (.let_ (.ofBits64 (.table ws (.iadd (v# 1) (.word (2#32)))))
@@ -78,13 +81,17 @@ def shLowTanE {Γ : List Ty} : Exp (ShLowCtx Γ) .f64 :=
   .div64 (.fma64 (v# 4) (v# 0) (.mul64 (v# 3) (v# 1)))
     (.fma64 (v# 3) (v# 0) (.mul64 (.neg64 (v# 4)) (v# 1)))
 
-/-- `sn` and `cs` of `p9`. -/
-def sh9Sn {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: .u32 :: .f64 :: .f64 :: .u32 :: Γ) .f64 :=
-  .fma64 (.mul64 (v# 4) (v# 0)) (.fma64 (v# 0) (.f64 wS2) (.f64 wS1))
-    (.fma64 (v# 5) (.f64 wNP3) (.fma64 (v# 5) (.f64 wNP2) (v# 4)))
-def sh9Cs {Γ : List Ty} :
-    Exp (.f64 :: .f64 :: .f64 :: .f64 :: .u32 :: .f64 :: .f64 :: .u32 :: Γ) .f64 :=
-  .fma64 (v# 1) (.fma64 (v# 1) (.f64 wC2) (.f64 wNH)) (.f64 wONE)
+/-- The kernel of `p9`: `r1`, the row, `z`, the polynomials, and `e`. -/
+def sh9IR (ws : List (BitVec 64)) {Γ : List Ty}
+    (e : Exp (ShLowCtx (.f64 :: .f64 :: .f64 :: .u32 :: Γ)) .f64) : Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
+  .let_ (.fma64 (v# 1) (.f64 wNP2) (v# 0))
+  (.let_ (.shl (v# 3) 2)
+  (.let_ (.ofBits64 (.table ws (v# 0)))
+  (.let_ (.ofBits64 (.table ws (.iadd (v# 1) (.word (2#32)))))
+  (.let_ (.mul64 (v# 3) (v# 3))
+  (.let_ (.fma64 (.mul64 (v# 4) (v# 0)) (.fma64 (v# 0) (.f64 wS2) (.f64 wS1))
+    (.fma64 (v# 6) (.f64 wNP3) (v# 4)))
+  (.let_ (.fma64 (v# 1) (.fma64 (v# 1) (.f64 wC2) (.f64 wNH)) (.f64 wONE)) e))))))
 /-- `sn` and `cs` of `p26`. -/
 def sh26Sn {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: .u32 :: .f64 :: .f64 :: .u32 :: Γ) .f64 :=
   .fma64 (.mul64 (v# 4) (v# 0)) (.f64 wS1) (.fma64 (v# 5) (.f64 wNP2) (v# 4))
@@ -93,9 +100,9 @@ def sh26Cs {Γ : List Ty} :
   .fma64 (v# 1) (.f64 wNH) (.f64 wONE)
 
 theorem sh9Sin_eval (ws : List (BitVec 64)) :
-    D1KerIR (shLowIR ws sh9Sn sh9Cs shLowSinE) (shLowKer sh9P ws) := by
+    D1KerIR (sh9IR ws shLowSinE) (shLowKer sh9P ws) := by
   intro Γ i kf rh ρ
-  simp only [shLowIR, sh9Sn, sh9Cs, shLowSinE, Exp.evalP, Env.get, shLowKer, sh9P, shLowRow, shWord,
+  simp only [sh9IR, shLowSinE, Exp.evalP, Env.get, shLowKer, sh9P, shLowRow, shWord,
     shR1, shR2, BitVec.add_zero]
 
 theorem sh26Sin_eval (ws : List (BitVec 64)) :
@@ -105,9 +112,9 @@ theorem sh26Sin_eval (ws : List (BitVec 64)) :
     shR1, BitVec.add_zero]
 
 theorem sh9Tan_eval (ws : List (BitVec 64)) :
-    D1KerIR (shLowIR ws sh9Sn sh9Cs shLowTanE) (shLowTan sh9P ws) := by
+    D1KerIR (sh9IR ws shLowTanE) (shLowTan sh9P ws) := by
   intro Γ i kf rh ρ
-  simp only [shLowIR, sh9Sn, sh9Cs, shLowTanE, Exp.evalP, Env.get, shLowTan, sh9P, shLowRow, shWord,
+  simp only [sh9IR, shLowTanE, Exp.evalP, Env.get, shLowTan, sh9P, shLowRow, shWord,
     shR1, shR2, BitVec.add_zero]
 
 theorem sh26Tan_eval (ws : List (BitVec 64)) :
@@ -180,6 +187,61 @@ private theorem sh_sq {h ρ z r3 : ℝ} (hρ : |ρ| ≤ 12273 / 1000000) (hh : |
   refine ⟨hz, hzb, h3, ?_⟩
   have := abs_le_of_sub h3; linarith only [this, hρ3, ha]
 
+/-- The same for an `h` farther from `ρ`. -/
+private theorem sh_sq26 {h ρ z r3 : ℝ} (hρ : |ρ| ≤ 12273 / 1000000) (hh : |h - ρ| ≤ 41 / 10 ^ 12)
+    (ez : |z - h * h| ≤ 1 / 9007199254740992 * |h * h| + 1 / 2 ^ 200)
+    (e3 : |r3 - h * z| ≤ 1 / 9007199254740992 * |h * z| + 1 / 2 ^ 200) :
+    |z - ρ * ρ| ≤ 101 / 10 ^ 14 ∧ |z| ≤ 1507 / 10 ^ 7 ∧
+      |r3 - ρ * (ρ * ρ)| ≤ 153 / 10 ^ 14 * |ρ| + 2 / 10 ^ 30 ∧ |r3| ≤ 1508 / 10 ^ 7 * |ρ| + 1 / 10 ^ 27 := by
+  have ha := abs_nonneg ρ
+  have hX : ρ * ρ ≤ 15063 / 10 ^ 8 := by
+    rw [← abs_mul_abs_self]; exact (mul_le_mul hρ hρ ha (by norm_num)).trans (by norm_num)
+  have hX0 := mul_self_nonneg ρ
+  have hXa : |ρ * ρ| = ρ * ρ := abs_of_nonneg hX0
+  -- `h² - ρ²`, with one factor `|ρ|` kept
+  have hd : |h * h - ρ * ρ| ≤ 82 / 10 ^ 12 * |ρ| + 17 / 10 ^ 22 := by
+    have e : h * h - ρ * ρ = (h - ρ) * (h - ρ) + 2 * (ρ * (h - ρ)) := by ring
+    rw [e]
+    have a := pm hh hh
+    have b := pm (le_refl |ρ|) hh
+    refine (abs_add_le _ _).trans ?_
+    rw [abs_mul 2, abs_two]; linarith only [a, b]
+  have hhb : |h * h| ≤ 15064 / 10 ^ 8 := by
+    have := abs_le_of_sub hd; rw [hXa] at this; linarith only [this, hX, hρ]
+  have h0 : |h| ≤ |ρ| + 41 / 10 ^ 12 := abs_le_of_sub hh
+  have hz : |z - ρ * ρ| ≤ 101 / 10 ^ 14 := by
+    rw [show z - ρ * ρ = (z - h * h) + (h * h - ρ * ρ) by ring]
+    refine (abs_add_le _ _).trans ?_; linarith only [ez, hd, hhb, hρ]
+  have hzb : |z| ≤ 1507 / 10 ^ 7 := by
+    have := abs_le_of_sub hz; rw [hXa] at this; linarith only [this, hX]
+  -- `h² - ρ²` again, for `h·z`: relative to `|ρ|`
+  have hhz : |h * z| ≤ 1507 / 10 ^ 7 * |ρ| + 1 / 10 ^ 14 := by
+    have := pm h0 hzb; linarith only [this]
+  have hhh : |h * h| ≤ 1229 / 10 ^ 5 * |ρ| + 17 / 10 ^ 22 := by
+    have a := mul_le_mul_of_nonneg_right hρ ha
+    rw [abs_mul_abs_self] at a
+    have := abs_le_of_sub hd; rw [hXa] at this; linarith only [this, a, ha]
+  have hz2 : |z - ρ * ρ| ≤ 83 / 10 ^ 12 * |ρ| + 18 / 10 ^ 22 := by
+    rw [show z - ρ * ρ = (z - h * h) + (h * h - ρ * ρ) by ring]
+    refine (abs_add_le _ _).trans ?_; linarith only [ez, hd, hhh, ha]
+  have hz3 : |h * z - ρ * (ρ * ρ)| ≤ 152 / 10 ^ 14 * |ρ| + 8 / 10 ^ 32 := by
+    have e : h * z - ρ * (ρ * ρ) = ρ * (z - ρ * ρ) + (h - ρ) * (z - ρ * ρ) + (h - ρ) * (ρ * ρ) := by ring
+    rw [e]
+    have a := pm (le_refl |ρ|) hz
+    have b := pm hh hz2
+    have c := pm hh (hXa.le.trans (show ρ * ρ ≤ 12273 / 1000000 * |ρ| by
+      rw [← abs_mul_abs_self]; exact mul_le_mul_of_nonneg_right hρ ha))
+    refine (abs_add_three _ _ _).trans ?_
+    linarith only [a, b, c, ha]
+  have hρ3 : |ρ * (ρ * ρ)| ≤ 15063 / 10 ^ 8 * |ρ| := by
+    rw [abs_mul, hXa, mul_comm]; exact mul_le_mul_of_nonneg_right hX ha
+  have hhz' := abs_le_of_sub hz3
+  have h3 : |r3 - ρ * (ρ * ρ)| ≤ 153 / 10 ^ 14 * |ρ| + 2 / 10 ^ 30 := by
+    rw [show r3 - ρ * (ρ * ρ) = (r3 - h * z) + (h * z - ρ * (ρ * ρ)) by ring]
+    refine (abs_add_le _ _).trans ?_; linarith only [e3, hz3, hhz', hρ3, ha]
+  refine ⟨hz, hzb, h3, ?_⟩
+  have := abs_le_of_sub h3; linarith only [this, hρ3, ha]
+
 private theorem sh_low_consts :
     (Fin64 (ExecFloat.Binary.ofNatBits wS1 : Binary64) ∧ val (ExecFloat.Binary.ofNatBits wS1 : Binary64) = (qkS3 : ℝ)) ∧
     (Fin64 (ExecFloat.Binary.ofNatBits wS2 : Binary64) ∧ val (ExecFloat.Binary.ofNatBits wS2 : Binary64) = (qkS5 : ℝ)) ∧
@@ -233,9 +295,10 @@ theorem sh9P_ok {i : BitVec 32} {kf rh : Binary64} {K k : ℤ} {ρ : ℝ} (h : S
     ShLowOK (sh9P kf rh).1 (sh9P kf rh).2 ρ (13 / 10 ^ 15) (6 / 10 ^ 15) (1 / 10 ^ 36) := by
   obtain ⟨⟨fS1, vS1⟩, ⟨fS2, vS2⟩, ⟨fC2, vC2⟩, ⟨fNH, vNH⟩, ⟨fO, vO⟩⟩ := sh_low_consts
   have hρ := h.bρ
-  have hn := h.rh_near
   have ha := abs_nonneg ρ
-  have b0 : |val rh| ≤ 1 := by have := abs_le_of_sub hn; linarith only [this, hρ]
+  obtain ⟨f1, -⟩ := h.r1
+  have hn : |val (shR1 kf rh) - ρ| ≤ 64 / 10 ^ 14 := h.r1_err.trans (by linarith only [hρ])
+  have b0 : |val (shR1 kf rh)| ≤ 1 := by have := abs_le_of_sub hn; linarith only [this, hρ]
   obtain ⟨f2, -⟩ := h.r2
   have e2 := h.r2_err
   have b2 : |val (shR2 kf (shR1 kf rh))| ≤ 1 := by have := abs_le_of_sub e2; linarith only [this, hρ]
@@ -249,8 +312,9 @@ theorem sh9P_ok {i : BitVec 32} {kf rh : Binary64} {K k : ℤ} {ρ : ℝ} (h : S
   have bO : |val (ExecFloat.Binary.ofNatBits wONE : Binary64)| ≤ 1 := by rw [vO]; norm_num
   unfold sh9P
   dsimp only
-  obtain ⟨fz, ez, bz⟩ := rn_mul h.fr h.fr b0 b0 (by norm_num)
-  obtain ⟨f3, e3, b3⟩ := rn_mul h.fr fz b0 bz (by norm_num)
+  generalize shR1 kf rh = r1 at *
+  obtain ⟨fz, ez, bz⟩ := rn_mul f1 f1 b0 b0 (by norm_num)
+  obtain ⟨f3, e3, b3⟩ := rn_mul f1 fz b0 bz (by norm_num)
   obtain ⟨fp, ep, bp⟩ := rn_fma fz fS2 fS1 bz bS2 bS1 (by norm_num)
   obtain ⟨fs, es, -⟩ := rn_fma f3 fp f2 b3 bp b2 (by norm_num)
   obtain ⟨fq, eq, bq⟩ := rn_fma fz fC2 fNH bz (c4.trans (show _ ≤ (1 : ℝ) by norm_num)) bNH (by norm_num)
@@ -261,10 +325,10 @@ theorem sh9P_ok {i : BitVec 32} {kf rh : Binary64} {K k : ℤ} {ρ : ℝ} (h : S
     obtain ⟨ht, -⟩ := sh_taylor hρ
     replace eq := weaken_η eq; replace ec := weaken_η ec
     rw [vNH] at eq; rw [vO] at ec
-    generalize val (rh * rh) = z at *
-    generalize val (ExecFloat.Binary.fma (rh * rh) (ExecFloat.Binary.ofNatBits wC2)
+    generalize val (r1 * r1) = z at *
+    generalize val (ExecFloat.Binary.fma (r1 * r1) (ExecFloat.Binary.ofNatBits wC2)
       (ExecFloat.Binary.ofNatBits wNH)) = q at *
-    generalize val (ExecFloat.Binary.fma (rh * rh) _ (ExecFloat.Binary.ofNatBits wONE)) = c at *
+    generalize val (ExecFloat.Binary.fma (r1 * r1) _ (ExecFloat.Binary.ofNatBits wONE)) = c at *
     generalize val (ExecFloat.Binary.ofNatBits wC2 : Binary64) = C4 at *
     have hX : |ρ * ρ| ≤ 15063 / 10 ^ 8 := (pm hρ hρ).trans (by norm_num)
     generalize ρ * ρ = X at *
@@ -295,12 +359,12 @@ theorem sh9P_ok {i : BitVec 32} {kf rh : Binary64} {K k : ℤ} {ρ : ℝ} (h : S
     obtain ⟨-, ht⟩ := sh_taylor hρ
     replace ep := weaken_η ep; replace es := weaken_η es
     rw [vS1, vS2] at ep
-    generalize val (rh * rh) = z at *
-    generalize val (rh * (rh * rh)) = r3 at *
-    generalize val (ExecFloat.Binary.fma (rh * rh) (ExecFloat.Binary.ofNatBits wS2)
+    generalize val (r1 * r1) = z at *
+    generalize val (r1 * (r1 * r1)) = r3 at *
+    generalize val (ExecFloat.Binary.fma (r1 * r1) (ExecFloat.Binary.ofNatBits wS2)
       (ExecFloat.Binary.ofNatBits wS1)) = p at *
-    generalize val (ExecFloat.Binary.fma (rh * (rh * rh)) _ _) = s at *
-    generalize val (shR2 kf (shR1 kf rh)) = r at *
+    generalize val (ExecFloat.Binary.fma (r1 * (r1 * r1)) _ _) = s at *
+    generalize val (shR2 kf r1) = r at *
     generalize (qkS3 : ℝ) = S3 at *
     generalize (qkS5 : ℝ) = S5 at *
     have hX : |ρ * ρ| ≤ 15063 / 10 ^ 8 := (pm hρ hρ).trans (by norm_num)
@@ -331,7 +395,7 @@ theorem sh9P_ok {i : BitVec 32} {kf rh : Binary64} {K k : ℤ} {ρ : ℝ} (h : S
     linarith only [this, ht, es, m, b1, b2, b3, b4, e2, ha]
 
 theorem sh26P_ok {i : BitVec 32} {kf rh : Binary64} {K k : ℤ} {ρ : ℝ} (h : ShIn i kf rh K k ρ) :
-    ShLowOK (sh26P kf rh).1 (sh26P kf rh).2 ρ (96 / 10 ^ 11) (2 / 10 ^ 10) (1 / 10 ^ 28) := by
+    ShLowOK (sh26P kf rh).1 (sh26P kf rh).2 ρ (96 / 10 ^ 11) (2 / 10 ^ 10) (102 / 10 ^ 29) := by
   obtain ⟨⟨fS1, vS1⟩, -, -, ⟨fNH, vNH⟩, ⟨fO, vO⟩⟩ := sh_low_consts
   have hρ := h.bρ
   have hn := h.rh_near
@@ -351,7 +415,7 @@ theorem sh26P_ok {i : BitVec 32} {kf rh : Binary64} {K k : ℤ} {ρ : ℝ} (h : 
   obtain ⟨f3, e3, b3⟩ := rn_mul h.fr fz b0 bz (by norm_num)
   obtain ⟨fs, es, -⟩ := rn_fma f3 fS1 f2 b3 bS1 b2 (by norm_num)
   obtain ⟨fc, ec, -⟩ := rn_fma fz fNH fO bz bNH bO (by norm_num)
-  obtain ⟨hz, hzb, h3, h3b⟩ := sh_sq hρ hn (weaken_η ez) (weaken_η e3)
+  obtain ⟨hz, hzb, h3, h3b⟩ := sh_sq26 hρ hn (weaken_η ez) (weaken_η e3)
   obtain ⟨hc, hs⟩ := sh_taylor hρ
   refine ⟨fs, fc, ?_, ?_⟩
   all_goals clear fs fc f3 fz bz b3 fS1 fNH fO f2 bS1 bNH bO b0 b2 ez e3
@@ -366,7 +430,7 @@ theorem sh26P_ok {i : BitVec 32} {kf rh : Binary64} {K k : ℤ} {ρ : ℝ} (h : 
         (Real.cos ρ - (1 - X / 2 + X * X / 24)) := by ring
     have m : |z * (-1 / 2) + 1| ≤ 10001 / 10000 := by
       rw [abs_le] at hzb ⊢; constructor <;> linarith only [hzb.1, hzb.2]
-    have a : |(z - X) * (-1 / 2)| ≤ 1573 / 10 ^ 17 := by
+    have a : |(z - X) * (-1 / 2)| ≤ 101 / 10 ^ 14 := by
       have := pm hz (show |(-1 / 2 : ℝ)| ≤ 1 by norm_num); linarith only [this]
     have b := pm hX2 (show |(-1 / 24 : ℝ)| ≤ 1 / 24 by norm_num [abs_le])
     rw [e]; refine (abs_sub _ _).trans ?_
@@ -518,7 +582,7 @@ theorem sh9Ker_ok {T : D1Tab} (hT : ShTab T) :
 /-- **`p26`**: within `2^26` ulps. -/
 theorem sh26Ker_ok {T : D1Tab} (hT : ShTab T) :
     ShKerOK (shLowKer sh26P T.ws) 26 := fun h hY => by
-  obtain ⟨f, e⟩ := shLowKer_rel (E := 1 / 2 ^ 27) (Et := 1 / 10 ^ 28) (fun h => sh26P_ok h)
+  obtain ⟨f, e⟩ := shLowKer_rel (E := 1 / 2 ^ 27) (Et := 102 / 10 ^ 29) (fun h => sh26P_ok h)
     (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
     hT h hY
   exact ⟨f, ulp_of_rel64 e (by norm_num)⟩

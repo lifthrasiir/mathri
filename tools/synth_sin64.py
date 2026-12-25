@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Write the binary64 `sin` family on every input: the table `Mathri/Sin/F64/TableData.lean`, the
-instances `Mathri/Sin/F64/P0/GenFull.lean` and `Mathri/Cos/F64/P0/GenFull.lean` (the same kernel at the
-table entry `k + 64`, `Mathri.Cos.d1CosFn`), and for `tan` `Mathri/Tan/F64/P2/GenFull.lean`, which divides
+instances `Mathri/Sin/F64/P*/GenFull.lean` and `Mathri/Cos/F64/P*/GenFull.lean` (the same kernels at the
+table entry `k + 64`, `Mathri.Cos.d1CosFn`), and for `tan` `Mathri/Tan/F64/P*/GenFull.lean`, which divide
 two `sin` kernels at `k` and `k + 64` (`Mathri.Tan.tanDFn`).
 
 The programs of the public `pN` names are written by hand (`Mathri/Sin/F64/P*/Gen.lean`, …): they have a
@@ -31,6 +31,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VARIANTS = [
     ('mathri_sin_p0_full', 0, 'd1CWIR', 'd1KerIR', 'd1Ker_ok', 'd1CW_ok',
      'the faithful binary64 `sin` (within one ulp)'),
+    ('mathri_sin_p2_full', 2, 'd1CWIR', 'd2KerIR', 'd2Ker_ok', 'd1CW_ok',
+     'the binary64 `sin` within 4 ulps: the kernel without the exact product'),
+    ('mathri_sin_p9_full', 9, 'd1CWIR', 'd3KerIR', 'd3Ker_ok', 'd1CW_ok',
+     'the binary64 `sin` within `2^9` ulps: no table tails, degree-5 polynomials'),
+    ('mathri_sin_p26_full', 26, 'd1CW5IR', 'd5KerIR', 'd5Ker_ok', 'd1CW5_ok',
+     'the binary64 `sin` within `2^26` ulps: the short reduction, degree 2/3 from `rh + rl`'),
     ('mathri_sin_p29_f32', 29, 'd1CWIR', 'd4KerIR', 'd4Ker_ok', 'd1CW_ok',
      'a binary64 `sin` within `2^29` ulps with the corrections in binary32, a work version kept '
      'to measure the demotion'),
@@ -40,6 +46,9 @@ VARIANTS = [
 # The work version `mathri_sin_p29_f32` has no `cos`.
 COS_VARIANTS = [
     ('mathri_cos_p0_full', 0, 'mathri_sin_p0_full', 'the faithful binary64 `cos` (within one ulp)'),
+    ('mathri_cos_p2_full', 2, 'mathri_sin_p2_full', 'the binary64 `cos` within 4 ulps'),
+    ('mathri_cos_p9_full', 9, 'mathri_sin_p9_full', 'the binary64 `cos` within `2^9` ulps'),
+    ('mathri_cos_p26_full', 26, 'mathri_sin_p26_full', 'the binary64 `cos` within `2^26` ulps'),
 ]
 
 # The `tan` instances `RN(s/c)`: (name, p, the `sin` variant whose kernel gives `s` and `c`,
@@ -48,6 +57,10 @@ COS_VARIANTS = [
 TAN_VARIANTS = [
     ('mathri_tan_p2_full', 2, 'sin_p0_full', 'd1KerIR', 'd1Ker_rel',
      'the binary64 `tan` within 4 ulps: the faithful `sin` kernel at `k` and `k + 64`'),
+    ('mathri_tan_p10_full', 10, 'sin_p9_full', 'd3KerIR', 'd3Ker_rel',
+     'the binary64 `tan` within `2^10` ulps: the `p = 9` `sin` kernel at `k` and `k + 64`'),
+    ('mathri_tan_p27_full', 27, 'sin_p26_full', 'd5KerIR', 'd5Ker_rel',
+     'the binary64 `tan` within `2^27` ulps: the `p = 26` `sin` kernel at `k` and `k + 64`'),
 ]
 
 mp.mp.prec = 400

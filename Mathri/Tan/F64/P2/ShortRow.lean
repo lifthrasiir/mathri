@@ -80,9 +80,9 @@ structure Sh2tOK (r sn z q : Binary64) (ρ : ℝ) : Prop where
   fq : Fin64 q
   bz : |val z| ≤ 1
   bq : |val q| ≤ 1
-  br : |val r| ≤ 1001 / 1000 * |ρ| + 1 / 10 ^ 28
-  bs : |val sn| ≤ 253 / 10 ^ 7 * |ρ| + 1 / 10 ^ 28
-  er : |val r + val sn - Real.sin ρ| ≤ 1386 / 10 ^ 19 * |ρ| + 1 / 10 ^ 38
+  br : |val r| ≤ 1001 / 1000 * |ρ| + 2 / 10 ^ 27
+  bs : |val sn| ≤ 253 / 10 ^ 7 * |ρ| + 2 / 10 ^ 27
+  er : |val r + val sn - Real.sin ρ| ≤ 1386 / 10 ^ 19 * |ρ| + 3 / 10 ^ 38
   ea : |val r + val sn - Real.sin ρ| ≤ 1206 / 10 ^ 21
   hc : ∀ s sz : ℝ, |sz - s * val z| ≤ 1 / 9007199254740992 * |s * val z| + 1 / 2 ^ 200 →
     |sz * val q - s * (Real.cos ρ - 1)| ≤ 5 / 10 ^ 20 * |s| + 1 / 2 ^ 200 ∧
@@ -99,10 +99,10 @@ theorem sh2tP_ok {i : BitVec 32} {kf rh : Binary64} {K k : ℤ} {ρ : ℝ} (h : 
   have hr : ShNear (val (shR1 kf rh)) ρ := by unfold ShNear; linarith only [e1, ha]
   have b1 : |val (shR1 kf rh)| ≤ 1 := by have := abs_le_of_sub e1; linarith only [this, hρ]
   obtain ⟨fN, vN⟩ := wNP3_val
-  have hq3 : |(-qP3 : ℝ)| ≤ 1 / 2 ^ 114 := by unfold qP3; push_cast; norm_num [abs_le]
+  have hq3 : |(-qP3 : ℝ)| ≤ 23398 / 10 ^ 39 := by unfold qP3; push_cast; norm_num [abs_le]
   have bN : |val (ExecFloat.Binary.ofNatBits wNP3 : Binary64)| ≤ 1 := by
     rw [vN]; exact hq3.trans (by norm_num)
-  have bk : |val kf| ≤ 668000 := by rw [h.vk]; exact h.bk
+  have bk : |val kf| ≤ 42800000 := by rw [h.vk]; exact h.bk
   obtain ⟨fk, ek, ck⟩ := rn_mul h.fk fN bk bN (by norm_num)
   obtain ⟨fz, ez, bz⟩ := rn_mul f1 f1 b1 b1 (by norm_num)
   obtain ⟨g3, e3, c3⟩ := rn_mul f1 fz b1 bz (by norm_num)
@@ -117,7 +117,7 @@ theorem sh2tP_ok {i : BitVec 32} {kf rh : Binary64} {K k : ℤ} {ρ : ℝ} (h : 
   have h3 := pm h.bk d1_P123
   -- `r + sn` errs by the rounding of `r` and little else
   have key : |val (sh2tP kf rh).1 + val (sh2tP kf rh).2.1 - Real.sin ρ| ≤
-      |Model.roundAt fmt a - a| + 2754 / 10 ^ 20 * |ρ| + 2 / 10 ^ 40 := by
+      |Model.roundAt fmt a - a| + 2755 / 10 ^ 20 * |ρ| + 2 / 10 ^ 38 := by
     change |val (shR1 kf rh) + val (ExecFloat.Binary.fma _ _ _) - Real.sin ρ| ≤ _
     have m := abs_add_le (val (shR1 kf rh * (shR1 kf rh * shR1 kf rh)) * val (ExecFloat.Binary.fma
       (shR1 kf rh * shR1 kf rh) (ExecFloat.Binary.ofNatBits wsS5) (ExecFloat.Binary.ofNatBits wsS3)))
@@ -158,7 +158,7 @@ theorem sh2tRow_spec {sh sl ch cl r sn z q : Binary64} {S C ρ : ℝ} (h : ShRow
     (h1 : S * S + C * C = 1) (hρ : |ρ| ≤ 12273 / 1000000) (hp : Sh2tOK r sn z q ρ) :
     Fin64 (sh2tRow sh sl ch r sn z q) ∧
       ((S = 0 ∧ |val (sh2tRow sh sl ch r sn z q) - (S * Real.cos ρ + C * Real.sin ρ)| ≤
-          2499 / 10 ^ 19 * |ρ| + 3 / 10 ^ 38) ∨
+          2499 / 10 ^ 19 * |ρ| + 5 / 10 ^ 38) ∨
         (2453 / 100000 ≤ |S| ∧ 122 / 10000 ≤ |S * Real.cos ρ + C * Real.sin ρ| ∧
           ∃ v, val (sh2tRow sh sl ch r sn z q) = Model.roundAt fmt v ∧
             |v - (S * Real.cos ρ + C * Real.sin ρ)| ≤ 278 / 10 ^ 20 + 97 / 10 ^ 20 * |S|)) := by
@@ -195,10 +195,10 @@ theorem sh2tRow_spec {sh sl ch cl r sn z q : Binary64} {S C ρ : ℝ} (h : ShRow
     rw [v3, ← mul_add] at e4
     rw [add_exact g5 (by rw [a0, zero_add]; exact onGrid_val g4), a0, zero_add]
     generalize val (ExecFloat.Binary.fma ch r _) = M at *
-    have m : |val ch * (val r + val sn)| ≤ 1002 / 1000 * |ρ| + 2 / 10 ^ 28 := by
+    have m : |val ch * (val r + val sn)| ≤ 1002 / 1000 * |ρ| + 5 / 10 ^ 27 := by
       rw [abs_mul, a2, one_mul]
       have := abs_add_le (val r) (val sn); linarith only [this, br, bs, ha]
-    have t : |val ch * (val r + val sn - Real.sin ρ)| ≤ 1386 / 10 ^ 19 * |ρ| + 1 / 10 ^ 38 := by
+    have t : |val ch * (val r + val sn - Real.sin ρ)| ≤ 1386 / 10 ^ 19 * |ρ| + 3 / 10 ^ 38 := by
       rw [abs_mul, a2, one_mul]; exact er
     rw [show M - (S * Real.cos ρ + C * Real.sin ρ) = (M - val ch * (val r + val sn)) +
       val ch * (val r + val sn - Real.sin ρ) by rw [hS, hC]; ring]

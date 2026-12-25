@@ -16,7 +16,7 @@ module
 public import Mathri.Tan.F64.CR.QuickFn
 public import Mathri.F64.NbrIR
 public import Mathri.F64.NbrS
-public import Mathri.IR.Cold
+public import Mathri.Sin.F64.SlowCall
 import Mathri.F64.Word
 
 @[expose] public section
@@ -52,9 +52,10 @@ def tqUseF {α : Type} (ws : List (BitVec 64)) (f : Binary64 × Binary64 × Bina
 abbrev TqCtx : List Ty :=
   [.u64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .u64, .f64]
 
-/-- The program around the end `e`, over the slow path `s` (a cold call on a variable). -/
+/-- The program around the end `e`, over the slow path `s` (a cold call on a variable) and `s0`, the same
+out of the range (a call that is not cold: a vector runs it once, on its lanes there). -/
 def tqUseIR (ws : List (BitVec 64)) {t : Ty} (e : Exp TqCtx t)
-    (s : {Γ : List Ty} → Exp Γ .f64 → Exp Γ t) : Exp [.f64] t :=
+    (s s0 : {Γ : List Ty} → Exp Γ .f64 → Exp Γ t) : Exp [.f64] t :=
   .let_ (.and (.bits64 (v# 0)) (.word (0x7fffffffffffffff#64)))
   (.ite (.expect (.ult (.isub (v# 0) (.word (0x3e50000000000000#64)))
       (.word (0x0380000000000000#64))) true)
@@ -68,24 +69,26 @@ def tqUseIR (ws : List (BitVec 64)) {t : Ty} (e : Exp TqCtx t)
       (.ite (.expect (.ult (v# 9) (.iadd (v# 0) (.word (0x0250000000000000#64)))) true)
         (.ite (.expect (.ult (v# 0) (.word (0x4080000000000000#64))) true) e (s (v# 10)))
         (s (v# 10))))))))))
-    (s (v# 1)))
+    (s0 (v# 1)))
 
 /-- `tqUseIR` against its model, for `e` and `s` of values `E` and `Sl`. -/
 private theorem tqUseIR_eval (ws : List (BitVec 64)) {t : Ty} {e : Exp TqCtx t}
-    {s : {Γ : List Ty} → Exp Γ .f64 → Exp Γ t} {E : Binary64 × Binary64 × Binary64 → t.denote → t.denote}
+    {s s0 : {Γ : List Ty} → Exp Γ .f64 → Exp Γ t} {E : Binary64 × Binary64 × Binary64 → t.denote → t.denote}
     {Sl : Binary64 → t.denote} (x : Binary64)
     (hs : ∀ {Γ : List Ty} (y : Exp Γ .f64) (ρ : Env Γ), (s y).evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ =
+      Sl (y.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ))
+    (hs0 : ∀ {Γ : List Ty} (y : Exp Γ .f64) (ρ : Env Γ), (s0 y).evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ =
       Sl (y.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ))
     (he : ∀ aq q0 rr inv r rl rh kf kf0 ax, e.evalP (fun w => ExecFloat.Binary.ofNatBits w)
       (.cons aq (.cons inv (.cons rr (.cons q0 (.cons r (.cons rl (.cons rh (.cons kf (.cons kf0 (.cons ax
         (.cons x .nil))))))))))) = E (q0, rr, inv) (Sl x)) :
-    (tqUseIR ws e s).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) =
+    (tqUseIR ws e s s0).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) =
       tqUseF ws E Sl x := by
   have hK : tqKer ws ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (qkRed x).1)).setWidth 32)
       (qkRed x).2.1 (qkRed x).2.2.1 (qkRed x).2.2.2 = tqHL ws x := (rfl)
   simp only [qkRed] at hK
   rw [tqUseIR]
-  simp only [Exp.evalP, Env.get, unpack3_eval, decide_eq_true_eq, hs]
+  simp only [Exp.evalP, Env.get, unpack3_eval, decide_eq_true_eq, hs, hs0]
   rw [tqCall_eval (q := tqHL ws x) (hq := by simpa only [Exp.evalP, Env.get] using hK)]
   simp only [he]
   rfl
@@ -98,12 +101,14 @@ def tqP0End (q : Binary64 × Binary64 × Binary64) (_ : Binary64) : Binary64 :=
 
 /-- The program. -/
 def tqP0Fn (name : String) (ws : List (BitVec 64)) (sname : String) (slow : Fn1D) : Fn1D :=
-  ⟨name, tqUseIR ws (.fma64 (v# 2) (v# 1) (v# 3)) (fun {_} y => slow.cold sname y)⟩
+  ⟨name, tqUseIR ws (.fma64 (v# 2) (v# 1) (v# 3)) (fun {_} y => retryD slow sname y)
+    (fun {_} y => warmD slow sname y)⟩
 
 theorem tqP0Fn_run (name : String) (ws : List (BitVec 64)) (sname : String) (slow : Fn1D)
     (x : Binary64) : (tqP0Fn name ws sname slow).run x = tqUseF ws tqP0End slow.run x :=
-  tqUseIR_eval (t := .f64) ws (s := fun {_} y => slow.cold sname y) (E := tqP0End) (Sl := slow.run) x
-    (fun _ _ => rfl) (fun _ _ _ _ _ _ _ _ _ _ => rfl)
+  tqUseIR_eval (t := .f64) ws (s := fun {_} y => retryD slow sname y) 
+    (s0 := fun {_} y => warmD slow sname y) (E := tqP0End)
+    (Sl := slow.run) x (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ _ _ _ _ _ _ _ _ => rfl)
 
 /-! ### The enclosure -/
 
@@ -125,7 +130,8 @@ def tqInEndIR (s : {Γ : List Ty} → Exp Γ .f64 → Exp Γ (.tup [.f64, .f64])
 
 /-- The program. -/
 def tqInFn (name : String) (ws : List (BitVec 64)) (sname : String) (slow : Fn1DI) : Fn1DI :=
-  ⟨name, tqUseIR ws (tqInEndIR (fun {_} y => slow.cold sname y)) (fun {_} y => slow.cold sname y)⟩
+  ⟨name, tqUseIR ws (tqInEndIR (fun {_} y => retryDI slow sname y)) (fun {_} y => retryDI slow sname y)
+    (fun {_} y => warmDI slow sname y)⟩
 
 private def tup2 (p : Binary64 × Binary64) : Binary64 × Binary64 × Unit := (p.1, p.2, ())
 
@@ -138,7 +144,7 @@ private theorem run_of_eval (f : Fn1DI) (x : Binary64) (p : Binary64 × Binary64
 
 private theorem tqInEndIR_eval (sname : String) (slow : Fn1DI) (aq ax : BitVec 64)
     (q0 rr inv r rl rh kf kf0 x : Binary64) :
-    (tqInEndIR (fun {_} y => slow.cold sname y)).evalP (fun w => ExecFloat.Binary.ofNatBits w)
+    (tqInEndIR (fun {_} y => retryDI slow sname y)).evalP (fun w => ExecFloat.Binary.ofNatBits w)
       (.cons aq (.cons inv (.cons rr (.cons q0 (.cons r (.cons rl (.cons rh (.cons kf (.cons kf0 (.cons ax
         (.cons x .nil))))))))))) = tup2 (nbrSelS (tqEnds (q0, rr, inv)) (slow.run x)) := by
   unfold tqInEndIR
@@ -150,9 +156,10 @@ theorem tqInFn_run (name : String) (ws : List (BitVec 64)) (sname : String) (slo
     (x : Binary64) :
     (tqInFn name ws sname slow).run x = tqUseF ws (fun q z => nbrSelS (tqEnds q) z) slow.run x := by
   refine run_of_eval _ _ _ ?_
-  refine (tqUseIR_eval (t := .tup [.f64, .f64]) ws (s := fun {_} y => slow.cold sname y)
+  refine (tqUseIR_eval (t := .tup [.f64, .f64]) ws (s := fun {_} y => retryDI slow sname y)
+    (s0 := fun {_} y => warmDI slow sname y)
     (E := fun q _ => tup2 (nbrSelS (tqEnds q) (slow.run x))) (Sl := fun y => tup2 (slow.run y)) x
-    (fun _ _ => rfl) (fun aq q0 rr inv r rl rh kf kf0 ax =>
+    (fun _ _ => rfl) (fun _ _ => rfl) (fun aq q0 rr inv r rl rh kf kf0 ax =>
       tqInEndIR_eval sname slow aq ax q0 rr inv r rl rh kf kf0 x)).trans ?_
   unfold tqUseF tqGated
   split_ifs <;> rfl

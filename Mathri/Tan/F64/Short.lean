@@ -31,7 +31,7 @@ def ShTanOK (ker : BitVec 32 → Binary64 → Binary64 → Binary64) (p : ℤ) :
 theorem shTan_spec {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {p : ℤ} (hk : ShTanOK ker p)
     {slow : Binary64 → Binary64} (hs : TanSpec64 slow p) :
     TanSpec64 (shF 0x3e50000000000000#64 0#32 ker slow) p := by
-  have key := shF_or (lo := 0x3e50000000000000#64) (T0 := 997) rfl (by norm_num) (by norm_num) 0#32 ker slow
+  have key := shF_or (lo := 0x3e50000000000000#64) (T0 := 997) rfl (by norm_num) (by norm_num) 0#32 (.inl rfl) ker slow
   refine ⟨fun x hx => ?_, fun x hx => ?_, fun x hx h0 => ?_⟩
   · rcases key x with h | ⟨-, hlo, i, kf, rh, k, hin, h⟩
     · rw [h]; exact hs.1 x hx
@@ -130,7 +130,7 @@ theorem sh9Tan_ok {T : D1Tab} (hT : ShTab T) : ShTanOK (shLowTan sh9P T.ws) 10 :
 
 /-- **`p27`**: within `2^27` ulps. -/
 theorem sh26Tan_ok {T : D1Tab} (hT : ShTab T) : ShTanOK (shLowTan sh26P T.ws) 27 := fun h hS hC => by
-  obtain ⟨f, e⟩ := shLowTan_rel (E := 1 / 2 ^ 28) (F := 1 / 2 ^ 26) (Et := 1 / 10 ^ 28)
+  obtain ⟨f, e⟩ := shLowTan_rel (E := 7 / 10 ^ 9) (F := 1 / 2 ^ 26) (Et := 102 / 10 ^ 29)
     (fun h => sh26P_ok h) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
     (by norm_num) (by norm_num) (by norm_num) (by norm_num) hT h hS hC
   exact ⟨f, ulp_of_rel64 e (by norm_num)⟩

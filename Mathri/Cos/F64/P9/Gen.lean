@@ -1,11 +1,11 @@
 /-
 `mathri_cos_p9`: the binary64 `cos`, within `2^9` ulps, on every input, with no axiom. Below `2^14` it runs the short
 reduction and the fast kernel of this accuracy (`Mathri.Sin.F64.Short`), the `sin` kernel at the row `k + 64`, and any other
-input goes to `mathri_cos_p0_full`.
+input goes to `mathri_cos_p9_full`.
 -/
 module
 
-public import Mathri.Cos.F64.P0.GenFull
+public import Mathri.Cos.F64.P9.GenFull
 public import Mathri.Sin.F64.ShortLow
 public import Mathri.Sin.F64.ShortTable
 import Mathri.Cos.F64.Short
@@ -18,12 +18,12 @@ open Mathri.Sin Mathri.Cos Mathri.Cos.F64 Mathri.Sin.F64.TableData
 
 /-- The certified function. -/
 def certified : CertifiedCos64 where
-  fn := shFn "mathri_cos_p9" 0x3e40000000000000#64 64#32 "sin_p9_kernel" (shLowIR T.ws sh9Sn sh9Cs shLowSinE) "cos_p0_full"
-    P0.GenFull.certified.fn
+  fn := shFn "mathri_cos_p9" 0x3e40000000000000#64 64#32 "sin_p9_kernel" (sh9IR T.ws shLowSinE) "cos_p9_full"
+    P9.GenFull.certified.fn
   p := 9
   theorem_ := "Mathri.Cos.F64.P9.Gen.certified"
   sound := by
     rw [funext (shFn_run (sh9Sin_eval T.ws) _ _ _ _ _ _)]
-    exact shCos_spec (sh9Ker_ok T_sh) (P0.GenFull.certified.sound.mono (by decide))
+    exact shCos_spec (sh9Ker_ok T_sh) P9.GenFull.certified.sound
 
 end Mathri.Cos.F64.P9.Gen

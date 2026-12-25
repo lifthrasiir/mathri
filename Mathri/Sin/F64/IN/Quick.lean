@@ -12,14 +12,15 @@ The binary64 `sin_in` and `cos_in` with a fast path: the kernel of the first sta
       else slow(x)
     else slow(x)
 
-`slow` is a whole interval program, called cold, on about 1% of the inputs. The fast path needs no axiom.
+`slow` is a whole interval program, called cold on the 1% of the inputs in range that fail a test, and
+not cold outside the range. The fast path needs no axiom.
 -/
 module
 
 public import Mathri.Sin.F64.CR.QuickFn
 public import Mathri.F64.NbrIR
 public import Mathri.F64.NbrS
-public import Mathri.IR.Cold
+public import Mathri.Sin.F64.SlowCall
 import Mathri.F64.Word
 
 @[expose] public section
@@ -56,8 +57,8 @@ def qkInSelIR (sname : String) (slow : Fn1DI) :
   .let_ (.add64 (v# 1) (v# 0))
     (.ite (.expect (.ult (v# 8) (.iadd (.and (.bits64 (v# 0)) (.word (0x7fffffffffffffff#64)))
         (.word (0x0250000000000000#64)))) true)
-      (nbrABIR wqNbr .zero (.succ (.succ .zero)) (.succ .zero) (slow.cold sname (v# 12)))
-      (slow.cold sname (v# 9)))
+      (nbrABIR wqNbr .zero (.succ (.succ .zero)) (.succ .zero) (retryDI slow sname (v# 12)))
+      (retryDI slow sname (v# 9)))
 
 private theorem run_of_eval (f : Fn1DI) (x : Binary64) (p : Binary64 × Binary64)
     (h : f.body.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) = (p.1, p.2, ())) :
@@ -70,11 +71,6 @@ private theorem ite_ends {c : Prop} [Decidable c] (p q : Binary64 × Binary64) :
     (if c then (p.1, p.2, ()) else (q.1, q.2, ()) : Binary64 × Binary64 × Unit) =
       ((if c then p else q).1, (if c then p else q).2, ()) := by split_ifs <;> rfl
 
-private theorem cold_eval {Γ : List Ty} (f : Fn1DI) (n : String) (x : Exp Γ .f64) (ρ : Env Γ) :
-    (f.cold n x).evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ =
-      ((f.run (x.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ)).1,
-        (f.run (x.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ)).2, ()) := (rfl)
-
 theorem qkInSelIR_eval (sname : String) (slow : Fn1DI) (l h r rl rh kf kf0 : Binary64)
     (ax : BitVec 64) (x : Binary64) :
     (qkInSelIR sname slow).evalP (fun w => ExecFloat.Binary.ofNatBits w)
@@ -84,9 +80,9 @@ theorem qkInSelIR_eval (sname : String) (slow : Fn1DI) (l h r rl rh kf kf0 : Bin
   unfold qkInSelIR qkInSel
   simp only [Exp.evalP, Env.get, decide_eq_true_eq]
   split_ifs
-  · rw [nbrABIR_eval (z := slow.run x) wqNbr _ _ _ _ (fun a b c => by rw [cold_eval]; rfl)]
+  · rw [nbrABIR_eval (z := slow.run x) wqNbr _ _ _ _ (fun a b c => by rw [retryDI_eval]; rfl)]
     rfl
-  · rw [cold_eval]; rfl
+  · rw [retryDI_eval]; rfl
 
 /-- The program. -/
 def qkInIR (lo : BitVec 64) (off : BitVec 32) (ws : List (BitVec 64)) (sname : String) (slow : Fn1DI) :
@@ -100,7 +96,7 @@ def qkInIR (lo : BitVec 64) (off : BitVec 32) (ws : List (BitVec 64)) (sname : S
     (.let_ (.add64 (v# 1) (v# 0))
     (unpack2 (qkCall ws (qkIdx off (.trunc (.bits64 (v# 4)))) (v# 2) (v# 1) (v# 0))
       (qkInSelIR sname slow)))))))
-    (slow.cold sname (v# 1)))
+    (warmDI slow sname (v# 1)))
 
 /-- The function. -/
 def qkInFn (name : String) (lo : BitVec 64) (off : BitVec 32) (ws : List (BitVec 64)) (sname : String)
@@ -120,7 +116,7 @@ private theorem qkInIR_eval (lo : BitVec 64) (off : BitVec 32) (ws : List (BitVe
       ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (qkRed x).1)).setWidth 32 + off)
       (qkRed x).2.1 (qkRed x).2.2.1 (qkRed x).2.2.2 := (rfl)
   rw [qkInIR]
-  simp only [Exp.evalP, Env.get, unpack2_eval, qkCall_eval, qkIdx_eval, qkInSelIR_eval, cold_eval,
+  simp only [Exp.evalP, Env.get, unpack2_eval, qkCall_eval, qkIdx_eval, qkInSelIR_eval, warmDI_eval,
     decide_eq_true_eq]
   rw [hK]
   simp only [qkRed]

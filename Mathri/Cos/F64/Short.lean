@@ -20,7 +20,7 @@ theorem shCos_spec {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {p :
     {slow : Binary64 → Binary64} (hs : CosSpec64 slow p) :
     CosSpec64 (shF 0x3e40000000000000#64 64#32 ker slow) p := by
   have key := shF_cases (lo := 0x3e40000000000000#64) (T0 := 996) rfl (by norm_num) (by norm_num)
-    (off := 64#32) hk slow
+    (off := 64#32) (.inr rfl) hk slow
   refine ⟨fun x hx => ?_, fun x hx => ?_⟩
   · rcases key x with h | ⟨-, -, h⟩
     · rw [h]; exact hs.1 x hx

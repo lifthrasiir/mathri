@@ -77,7 +77,7 @@ structure Sh2OK (sn z q : Binary64) (ρ : ℝ) : Prop where
   fq : Fin64 q
   bz : |val z| ≤ 1
   bq : |val q| ≤ 1
-  er : |val sn - Real.sin ρ| ≤ 363 / 10 ^ 18 * |ρ| + 1 / 10 ^ 39
+  er : |val sn - Real.sin ρ| ≤ 363 / 10 ^ 18 * |ρ| + 3 / 10 ^ 38
   ea : |val sn - Real.sin ρ| ≤ 2076 / 10 ^ 21
   hc : ∀ s sz : ℝ, |sz - s * val z| ≤ 1 / 9007199254740992 * |s * val z| + 1 / 2 ^ 200 →
     |sz * val q - s * (Real.cos ρ - 1)| ≤ 5 / 10 ^ 20 * |s| + 1 / 2 ^ 200 ∧
@@ -141,7 +141,7 @@ theorem sh2P_ok {i : BitVec 32} {kf rh : Binary64} {K k : ℤ} {ρ : ℝ} (h : S
     linarith only [hsb, b2, hρ]
   have hz1 : |val (shR1 kf rh * shR1 kf rh)| ≤ 1 := by
     have := pm (abs_le_of_sub e1) (abs_le_of_sub e1)
-    have h4 : (|ρ| + (1 / 9007199254740992 * |ρ| + 1001 / 1000 * (1 / 2 ^ 94))) ≤ 1 / 80 := by
+    have h4 : (|ρ| + (1 / 9007199254740992 * |ρ| + 1001 / 1000 * (101 / 10 ^ 29))) ≤ 1 / 80 := by
       linarith only [hρ]
     have h5 := mul_le_mul h4 h4 (by positivity) (by norm_num)
     have := abs_le_of_sub ez
@@ -164,7 +164,7 @@ theorem sh2P_ok {i : BitVec 32} {kf rh : Binary64} {K k : ℤ} {ρ : ℝ} (h : S
     rw [show |(-1 / 2 : ℝ)| = 1 / 2 by norm_num [abs_of_neg]] at m2
     have hz2 : |val (shR1 kf rh * shR1 kf rh)| ≤ 1 / 6000 := by
       have := pm (abs_le_of_sub e1) (abs_le_of_sub e1)
-      have h4 : (|ρ| + (1 / 9007199254740992 * |ρ| + 1001 / 1000 * (1 / 2 ^ 94))) ≤ 12274 / 10 ^ 6 := by
+      have h4 : (|ρ| + (1 / 9007199254740992 * |ρ| + 1001 / 1000 * (101 / 10 ^ 29))) ≤ 12274 / 10 ^ 6 := by
         linarith only [hρ]
       have h5 := mul_le_mul h4 h4 (by positivity) (by norm_num)
       have := abs_le_of_sub ez
@@ -187,7 +187,7 @@ theorem sh2P_ok {i : BitVec 32} {kf rh : Binary64} {K k : ℤ} {ρ : ℝ} (h : S
   · -- absolutely
     have hra : |Model.roundAt fmt a - a| ≤ 1 / 2 ^ 60 := rn_6 (by
       have := abs_le_of_sub had; linarith only [this, hρ])
-    have e3 : |val (shR2 kf (shR1 kf rh)) - ρ| ≤ 1 / 2 ^ 60 + 1 / 2 ^ 93 := by
+    have e3 : |val (shR2 kf (shR1 kf rh)) - ρ| ≤ 1 / 2 ^ 60 + 1 / 2 ^ 88 := by
       rw [hvb, show Model.roundAt fmt b - ρ = (Model.roundAt fmt b - b) +
         (b - (ρ + (Model.roundAt fmt a - a))) + (Model.roundAt fmt a - a) by ring]
       refine (abs_add_three _ _ _).trans ?_
@@ -244,7 +244,7 @@ theorem sh2Row_spec {sh sl ch cl sn z q : Binary64} {S C ρ : ℝ} (h : ShRow sh
     (h1 : S * S + C * C = 1) (hρ : |ρ| ≤ 12273 / 1000000) (hp : Sh2OK sn z q ρ) :
     Fin64 (sh2Row sh sl ch sn z q) ∧
       ((S = 0 ∧ |val (sh2Row sh sl ch sn z q) - (S * Real.cos ρ + C * Real.sin ρ)| ≤
-          363 / 10 ^ 18 * |ρ| + 1 / 10 ^ 39) ∨
+          363 / 10 ^ 18 * |ρ| + 3 / 10 ^ 38) ∨
         (122 / 10000 ≤ |S * Real.cos ρ + C * Real.sin ρ| ∧
           ∃ v, val (sh2Row sh sl ch sn z q) = Model.roundAt fmt v ∧
             |v - (S * Real.cos ρ + C * Real.sin ρ)| ≤ 364 / 10 ^ 20 + 96 / 10 ^ 20 * |S|)) := by

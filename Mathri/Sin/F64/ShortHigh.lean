@@ -18,6 +18,7 @@ public import Mathri.Sin.F64.CR.QuickKernel
 import Mathri.Sin.F64.CR.QuickReal
 import Mathri.Sin.F64.CW
 import Mathri.F64.Exact
+import Mathri.F64.MagExact
 
 @[expose] public section
 
@@ -121,35 +122,35 @@ private theorem sh_polys {ρ : ℝ} (hρ : |ρ| ≤ 12273 / 1000000) :
 
 /-- What the polynomials ask of `r`: one rounding of `ρ`, and an absolute part. -/
 def ShNear (r ρ : ℝ) : Prop :=
-  |r - ρ| ≤ 1001 / 1000 * (1 / 9007199254740992) * |ρ| + 21 / 10 ^ 22
+  |r - ρ| ≤ 1001 / 1000 * (1 / 9007199254740992) * |ρ| + 14 / 10 ^ 20
 
 /-- `z` and `r·z`. -/
 private theorem shHi_z {r ρ z r3 : ℝ} (hρ : |ρ| ≤ 12273 / 1000000) (hr : ShNear r ρ)
     (ez : |z - r * r| ≤ 1 / 9007199254740992 * |r * r| + 1 / 2 ^ 200)
     (e3 : |r3 - r * z| ≤ 1 / 9007199254740992 * |r * z| + 1 / 2 ^ 200) :
-    |z - ρ * ρ| ≤ 52 / 10 ^ 21 ∧ |z| ≤ 15064 / 10 ^ 8 ∧
-      |r3 - ρ * (ρ * ρ)| ≤ 87 / 10 ^ 21 * |ρ| + 3 / 10 ^ 40 := by
+    |z - ρ * ρ| ≤ 55 / 10 ^ 21 ∧ |z| ≤ 15064 / 10 ^ 8 ∧
+      |r3 - ρ * (ρ * ρ)| ≤ 92 / 10 ^ 21 * |ρ| + 2 / 10 ^ 38 := by
   obtain ⟨h0, h1, h2, h3⟩ := sh_X hρ
   have ha := abs_nonneg ρ
   unfold ShNear at hr
   have hr' : |r - ρ| ≤ 1 / 10 ^ 17 := by linarith only [hr, hρ]
-  have hd : |r * r - ρ * ρ| ≤ 2224 / 10 ^ 19 * (ρ * ρ) + 43 / 10 ^ 22 * |ρ| + 1 / 10 ^ 37 := by
+  have hd : |r * r - ρ * ρ| ≤ 2224 / 10 ^ 19 * (ρ * ρ) + 29 / 10 ^ 20 * |ρ| + 2 / 10 ^ 36 := by
     have e : r * r - ρ * ρ = (r - ρ) * (r - ρ) + 2 * (ρ * (r - ρ)) := by ring
     have a := pm hr' hr
     have b := pm (le_refl |ρ|) hr
     have c : |ρ| * |ρ| = ρ * ρ := abs_mul_abs_self ρ
     rw [e]; refine (abs_add_le _ _).trans ?_
     rw [abs_mul 2, abs_two]
-    have d : |ρ| * (1001 / 1000 * (1 / 9007199254740992) * |ρ| + 21 / 10 ^ 22) =
-      1001 / 1000 * (1 / 9007199254740992) * (ρ * ρ) + 21 / 10 ^ 22 * |ρ| := by rw [← c]; ring
+    have d : |ρ| * (1001 / 1000 * (1 / 9007199254740992) * |ρ| + 14 / 10 ^ 20) =
+      1001 / 1000 * (1 / 9007199254740992) * (ρ * ρ) + 14 / 10 ^ 20 * |ρ| := by rw [← c]; ring
     rw [d] at b
     linarith only [a, b, ha, h0]
-  have hrr : |r * r| ≤ ρ * ρ + 1 / 10 ^ 15 * (ρ * ρ) + 5 / 10 ^ 21 * |ρ| + 1 / 10 ^ 37 := by
+  have hrr : |r * r| ≤ ρ * ρ + 1 / 10 ^ 15 * (ρ * ρ) + 3 / 10 ^ 19 * |ρ| + 2 / 10 ^ 36 := by
     have := abs_le_of_sub hd; rw [h3] at this; linarith only [this, h0, ha]
-  have hz : |z - ρ * ρ| ≤ 334 / 10 ^ 18 * (ρ * ρ) + 44 / 10 ^ 22 * |ρ| + 2 / 10 ^ 37 := by
+  have hz : |z - ρ * ρ| ≤ 334 / 10 ^ 18 * (ρ * ρ) + 30 / 10 ^ 20 * |ρ| + 3 / 10 ^ 36 := by
     rw [show z - ρ * ρ = (z - r * r) + (r * r - ρ * ρ) by ring]
     refine (abs_add_le _ _).trans ?_; linarith only [ez, hd, hrr, h0, ha]
-  have hz' : |z - ρ * ρ| ≤ 52 / 10 ^ 21 := by linarith only [hz, h1, hρ]
+  have hz' : |z - ρ * ρ| ≤ 55 / 10 ^ 21 := by linarith only [hz, h1, hρ]
   have hzb : |z| ≤ 15064 / 10 ^ 8 := by
     have := abs_le_of_sub hz'; rw [h3] at this; linarith only [this, h1]
   refine ⟨hz', hzb, ?_⟩
@@ -157,10 +158,10 @@ private theorem shHi_z {r ρ z r3 : ℝ} (hρ : |ρ| ≤ 12273 / 1000000) (hr : 
   have b := pm hr hz'
   have c := pm hr (h3.le.trans h1)
   have c' := pm hr' (h3.le.trans h2)
-  have hrz : |r * z - ρ * (ρ * ρ)| ≤ 697 / 10 ^ 22 * |ρ| + 2 / 10 ^ 40 := by
+  have hrz : |r * z - ρ * (ρ * ρ)| ≤ 74 / 10 ^ 21 * |ρ| + 1 / 10 ^ 38 := by
     have e : r * z - ρ * (ρ * ρ) = ρ * (z - ρ * ρ) + (r - ρ) * (z - ρ * ρ) + (r - ρ) * (ρ * ρ) := by ring
     -- `(r - ρ)·ρ²`, with `ρ² ≤ 0.0123·|ρ|` for the absolute part
-    have c2 : |(r - ρ) * (ρ * ρ)| ≤ 1678 / 10 ^ 23 * |ρ| := by
+    have c2 : |(r - ρ) * (ρ * ρ)| ≤ 186 / 10 ^ 22 * |ρ| := by
       rw [abs_mul, h3]
       have u1 := mul_le_mul_of_nonneg_right hr h0
       have u2 := mul_le_mul_of_nonneg_left h1 ha
@@ -178,8 +179,8 @@ theorem shHi_sin {r ρ z r3 p : ℝ} (hρ : |ρ| ≤ 12273 / 1000000) (hr : ShNe
     (ez : |z - r * r| ≤ 1 / 9007199254740992 * |r * r| + 1 / 2 ^ 200)
     (e3 : |r3 - r * z| ≤ 1 / 9007199254740992 * |r * z| + 1 / 2 ^ 200)
     (ep : |p - (z * shS5 + shS3)| ≤ 1 / 9007199254740992 * |z * shS5 + shS3| + 1 / 2 ^ 200) :
-    |r3 * p - (Real.sin ρ - ρ)| ≤ 2753 / 10 ^ 20 * |ρ| + 1 / 10 ^ 40 ∧
-      |r3 * p| ≤ 252 / 10 ^ 7 * |ρ| + 1 / 10 ^ 40 := by
+    |r3 * p - (Real.sin ρ - ρ)| ≤ 2754 / 10 ^ 20 * |ρ| + 1 / 10 ^ 38 ∧
+      |r3 * p| ≤ 252 / 10 ^ 7 * |ρ| + 1 / 10 ^ 38 := by
   obtain ⟨hz, hzb, h3⟩ := shHi_z hρ hr ez e3
   have ht := sh_polys hρ
   obtain ⟨h0, h1, h2, h3'⟩ := sh_X hρ
@@ -205,7 +206,7 @@ theorem shHi_sin {r ρ z r3 p : ℝ} (hρ : |ρ| ≤ 12273 / 1000000) (hr : ShNe
   have b2 := pm h3 hp
   have b3 := pm hρX p1
   have b4 := pm hρX hP
-  have d : |r3 * p - ρ * X * (S3 + X * S5)| ≤ 18 / 10 ^ 21 * |ρ| + 1 / 10 ^ 40 := by
+  have d : |r3 * p - ρ * X * (S3 + X * S5)| ≤ 19 / 10 ^ 21 * |ρ| + 1 / 10 ^ 38 := by
     rw [show r3 * p - ρ * X * (S3 + X * S5) = (r3 - ρ * X) * p + ρ * X * (p - (S3 + X * S5)) by ring]
     refine (abs_add_le _ _).trans ?_
     linarith only [b2, b3, ha]
@@ -259,7 +260,7 @@ theorem shHi_cos {r ρ z r3 c q s sz : ℝ} (hρ : |ρ| ≤ 12273 / 1000000) (hr
     have := abs_le_of_sub eq; linarith only [this, hzc, eq]
   have d1 := pm hz hq
   have d2 := pm hX q1
-  have hzq : |z * q - (Real.cos ρ - 1)| ≤ 36 / 10 ^ 21 := by
+  have hzq : |z * q - (Real.cos ρ - 1)| ≤ 38 / 10 ^ 21 := by
     rw [show z * q - (Real.cos ρ - 1) = (z - X) * q + X * (q - (X * (X * C6 + C4) + -1 / 2)) -
       (Real.cos ρ - 1 - X * (-1 / 2 + X * C4 + X * X * C6)) by ring]
     refine (abs_sub _ _).trans ?_
@@ -298,13 +299,13 @@ def shRH (kf rh : Binary64) : Binary64 × Binary64 :=
   let r := rh - p2
   (r, ExecFloat.Binary.fma kf (ExecFloat.Binary.ofNatBits wNP3H) ((rh - r) - p2))
 
-private theorem shP3H_err : |Real.pi / 128 - qP1 - shP2H - shP3H| ≤ 1 / 2 ^ 141 ∧
+private theorem shP3H_err : |Real.pi / 128 - qP1 - shP2H - shP3H| ≤ 1 / 2 ^ 147 ∧
     |(shP3H : ℝ)| ≤ 299 / 10 ^ 29 := by
   have h3 := d1_P123
   constructor
   · have e : Real.pi / 128 - qP1 - shP2H - shP3H = (Real.pi / 128 - (qP1 + qP2 + qP3)) +
         ((qP2 : ℝ) + qP3 - shP2H - shP3H) := by ring
-    have h : |(qP2 : ℝ) + qP3 - shP2H - shP3H| ≤ 1 / 2 ^ 142 := by
+    have h : |(qP2 : ℝ) + qP3 - shP2H - shP3H| ≤ 4 / 10 ^ 45 := by
       unfold qP2 qP3 shP2H shP3H; push_cast; norm_num [abs_le]
     rw [e]; refine (abs_add_le _ _).trans ?_; linarith only [h3, h]
   · unfold shP3H; push_cast; norm_num [abs_le]
@@ -312,8 +313,9 @@ private theorem shP3H_err : |Real.pi / 128 - qP1 - shP2H - shP3H| ≤ 1 / 2 ^ 14
 /-- **The reduction of `p0`**: `r` one rounding from `ρ`, and `r + rl` within `1.5e-18·|ρ|`. -/
 theorem shRH_spec {i : BitVec 32} {kf rh : Binary64} {K k : ℤ} {ρ : ℝ} (h : ShIn i kf rh K k ρ) :
     Fin64 (shRH kf rh).1 ∧ Fin64 (shRH kf rh).2 ∧ ShNear (val (shRH kf rh).1) ρ ∧
-      |val (shRH kf rh).1 + val (shRH kf rh).2 - ρ| ≤ 15 / 10 ^ 19 * |ρ| + 7 / 10 ^ 37 ∧
-      |val (shRH kf rh).2| ≤ 113 / 10 ^ 18 * |ρ| + 22 / 10 ^ 22 := by
+      |val (shRH kf rh).1 + val (shRH kf rh).2 - ρ| ≤ 15 / 10 ^ 19 * |ρ| + 7 / 10 ^ 37 +
+        1 / 10 ^ 42 * |(k : ℝ)| ∧
+      |val (shRH kf rh).2| ≤ 113 / 10 ^ 18 * |ρ| + 3 / 10 ^ 27 * |(k : ℝ)| + 1 / 10 ^ 30 := by
   obtain ⟨⟨f2, v2⟩, ⟨f3, v3⟩⟩ := shPH_vals
   obtain ⟨hP3, bP3⟩ := shP3H_err
   have hρ := h.bρ
@@ -322,7 +324,7 @@ theorem shRH_spec {i : BitVec 32} {kf rh : Binary64} {K k : ℤ} {ρ : ℝ} (h :
   have brh := abs_le_of_sub hn
   have bk := h.bk
   have bP2 : |(shP2H : ℝ)| ≤ 957 / 10 ^ 21 := by unfold shP2H; push_cast; norm_num [abs_le]
-  have hkZ : |k| ≤ 668000 := by exact_mod_cast bk
+  have hkZ : |k| ≤ 42800000 := by exact_mod_cast bk
   have hkm : |k * 74025357| < 2 ^ 53 := by rw [abs_mul]; norm_num; omega
   have ep : (k : ℝ) * shP2H = ((k * 74025357 : ℤ) : ℝ) * 2 ^ (-86 : ℤ) := by
     unfold shP2H; push_cast; norm_num; ring
@@ -333,13 +335,13 @@ theorem shRH_spec {i : BitVec 32} {kf rh : Binary64} {K k : ℤ} {ρ : ℝ} (h :
   have fp : Fin64 p2 := mul_fin h.fk f2 (fin_le (by rw [h.vk, v2]; linarith only [bkP]))
   have vp : val p2 = k * shP2H := by
     rw [hp2, mul_exact fp (by rw [h.vk, v2, ep]; exact onGrid_of_int _ _ hkm (by norm_num)), h.vk, v2]
-  have bp : |val p2| ≤ 64 / 10 ^ 14 := by rw [vp]; linarith only [bkP]
+  have bp : |val p2| ≤ 41 / 10 ^ 12 := by rw [vp]; linarith only [bkP]
   obtain ⟨V, hV⟩ : ∃ V, V = val rh - val p2 := ⟨_, rfl⟩
   have hVρ : V - ρ = k * (Real.pi / 128 - qP1 - shP2H - shP3H) + k * shP3H := by
     rw [hV, h.vr, vp]; ring
   have k1 := pm bk hP3
   have k2 := pm bk bP3
-  have hVd : |V - ρ| ≤ 2 / 10 ^ 21 := by
+  have hVd : |V - ρ| ≤ 13 / 10 ^ 20 := by
     rw [hVρ]; refine (abs_add_le _ _).trans ?_; linarith only [k1, k2]
   have bV := abs_le_of_sub hVd
   have fr : Fin64 (rh - p2) := sub_fin h.fr fp (fin_le (by rw [← hV]; linarith only [bV, hρ]))
@@ -348,7 +350,7 @@ theorem shRH_spec {i : BitVec 32} {kf rh : Binary64} {K k : ℤ} {ρ : ℝ} (h :
   have er : |val r - V| ≤ 1 / 9007199254740992 * |V| + 1 / 2 ^ 200 := by
     rw [vr]; exact weaken_η (roundAt_err V)
   have br := abs_le_of_sub er
-  have b1 : |val rh - val r| ≤ 65 / 10 ^ 14 := by
+  have b1 : |val rh - val r| ≤ 42 / 10 ^ 12 := by
     rw [show val rh - val r = val p2 - (val r - V) by rw [hV]; ring]
     refine (abs_sub _ _).trans ?_; linarith only [bp, er, bV, hρ]
   have fd1 : Fin64 (rh - r) := sub_fin h.fr fr (fin_le (by linarith only [b1]))
@@ -360,7 +362,7 @@ theorem shRH_spec {i : BitVec 32} {kf rh : Binary64} {K k : ℤ} {ρ : ℝ} (h :
   have fd : Fin64 (rh - r - p2) := sub_fin fd1 fp (fin_le (b2.trans (by norm_num)))
   -- `d` is the rounding error of `r`
   have hd : |val (rh - r - p2) - (V - val r)| ≤ 13 / 10 ^ 19 * |V| + 1 / 10 ^ 58 := by
-    by_cases hc : |V| < 1 / 2 ^ 34
+    by_cases hc : |V| < 1 / 2 ^ 33
     · have hVg : OnGrid V := by
         rcases h.gr with ⟨j, hj⟩ | h0
         · have e : V = ((j * 2 ^ 27 - k * 74025357 : ℤ) : ℝ) * 2 ^ (-86 : ℤ) := by
@@ -381,6 +383,30 @@ theorem shRH_spec {i : BitVec 32} {kf rh : Binary64} {K k : ℤ} {ρ : ℝ} (h :
         rw [sub_exact fd (by rw [vd1, sub_self]; simpa using onGrid_int 0 (by norm_num)), vd1, sub_self]
       rw [vd, vr', sub_self, sub_self, abs_zero]; positivity
     · rw [not_lt] at hc
+      -- `rh` and `r` are close, against `r`: their difference is exact
+      have vd1 : val (rh - r) = val rh - val r := by
+        have b0 : |val rh - val r| ≤ |val r| / 2 := by
+          have g := abs_sub_abs_le_abs_sub V (val r)
+          rw [abs_sub_comm V] at g
+          linarith only [b1, hc, g, er]
+        have hpos : 0 < val rh * val r := by
+          have hr0 : 0 < |val r| := by
+            have g := abs_sub_abs_le_abs_sub V (val r)
+            rw [abs_sub_comm V] at g
+            linarith only [hc, g, er]
+          have e : val rh * val r = val r * val r + (val rh - val r) * val r := by ring
+          have g := neg_abs_le ((val rh - val r) * val r)
+          rw [abs_mul] at g
+          have g2 := mul_le_mul_of_nonneg_right b0 (abs_nonneg (val r))
+          have g3 : |val r| * |val r| = val r * val r := abs_mul_abs_self _
+          have g4 := mul_pos hr0 hr0
+          rw [e]; linarith only [g, g2, g3, g4]
+        have g := abs_sub_abs_le_abs_sub (val r) (val rh)
+        have g' := abs_sub_abs_le_abs_sub (val rh) (val r)
+        rw [abs_sub_comm (val r)] at g
+        exact (sub_val fd1).trans (sterbenz_of_mul_pos (onGrid_val h.fr) (onGrid_val fr) hpos
+          (by linarith only [g', b0, abs_nonneg (val r)]) (by linarith only [g, b0, abs_nonneg (val r)]))
+      have z0 : |val (rh - r) - (val rh - val r)| = 0 := by rw [vd1, sub_self, abs_zero]
       have ed := weaken_η (roundAt_err (val (rh - r) - val p2))
       rw [← sub_val fd] at ed
       have e1 : val (rh - r) - val p2 = (val (rh - r) - (val rh - val r)) - (val r - V) := by
@@ -390,7 +416,7 @@ theorem shRH_spec {i : BitVec 32} {kf rh : Binary64} {K k : ℤ} {ρ : ℝ} (h :
       have e2 : val (rh - r - p2) - (V - val r) = (val (rh - r - p2) - (val (rh - r) - val p2)) +
         (val (rh - r) - (val rh - val r)) := by rw [hV]; ring
       rw [e2]; refine (abs_add_le _ _).trans ?_
-      linarith only [ed, ed1, b1, b3, er, hc]
+      linarith only [ed, z0, b3, er, hc]
   generalize rh - r - p2 = d at hd fd ⊢
   have hVr : |V - val r| ≤ 1 / 9007199254740992 * |V| + 1 / 2 ^ 200 := by rw [abs_sub_comm]; exact er
   have bd := abs_le_of_sub hd
@@ -402,6 +428,7 @@ theorem shRH_spec {i : BitVec 32} {kf rh : Binary64} {K k : ℤ} {ρ : ℝ} (h :
   rw [← fma_val fl, h.vk, v3] at el
   generalize val (ExecFloat.Binary.fma kf (ExecFloat.Binary.ofNatBits wNP3H) d) = L at el ⊢
   have m := abs_add_le ((k : ℝ) * -shP3H) (val d)
+  have k3 := pm (le_refl |(k : ℝ)|) bP3
   rw [show |(k : ℝ) * -shP3H| = |(k : ℝ) * shP3H| by rw [mul_neg, abs_neg]] at m
   refine ⟨fr, fl, ?_, ?_, ?_⟩
   · unfold ShNear
@@ -411,8 +438,8 @@ theorem shRH_spec {i : BitVec 32} {kf rh : Binary64} {K k : ℤ} {ρ : ℝ} (h :
         k * (Real.pi / 128 - qP1 - shP2H - shP3H) := by
       have := hVρ; linear_combination this
     rw [e]; refine (abs_add_three _ _ _).trans ?_
-    linarith only [el, m, hd, k1, k2, bd, hVr, bV, ha]
+    linarith only [el, m, hd, k1, k3, bd, hVr, bV, ha, abs_nonneg (k : ℝ)]
   · have := abs_le_of_sub el
-    linarith only [this, m, k2, bd, hVr, bV, ha]
+    linarith only [this, m, k3, bd, hVr, bV, ha, abs_nonneg (k : ℝ)]
 
 end Mathri.Sin

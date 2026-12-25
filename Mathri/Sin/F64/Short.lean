@@ -1,17 +1,18 @@
 /-
 The shell and the reductions of the fast `pN` programs of the binary64 `sin`, `cos` and `tan`, on
-`lo ≤ |x| < 2^14`:
+`lo ≤ |x| < 2^20`:
 
     kf0 = fma(x, 128/π, SHIFT);  k = kf0 - SHIFT
     rh = fma(k, -P1, x)          exact
     y = kernel(row k + off, k, rh)
 
-and any other input goes to a whole program `slow` of the same function, by a cold call. The kernel
+and any other input goes to a whole program `slow` of the same function, by a call that is not
+cold, so that a vector runs it once on its lanes there. The kernel
 finishes the reduction to what its accuracy needs (`shR1`, `shR2`, `shRH`), with `x - kπ/128 = ρ`:
 
-    r1 = fma(k, -P2, rh)         one rounding, and an absolute 2^-94
+    r1 = fma(k, -P2, rh)         one rounding, and an absolute 2^-88
     r2 = fma(k, -P3, r1)         two roundings, and an absolute 2^-140
-    rh itself                    within 2^-40, enough for the higher terms of the low tiers
+    rh itself                    within 2^-34, enough for the higher terms of the lowest tiers
 
 `ShIn` is what a kernel may assume, `ShKerOK` what it promises, and `shFn_cases` puts it together.
 -/
@@ -19,6 +20,7 @@ module
 
 public import Mathri.Sin.F64.FnIR
 public import Mathri.F64.Err
+import Mathri.Sin.F64.RelLower
 import Mathri.Sin.F64.CW
 import Mathri.Sin.F64.Core
 import Mathri.F64.Word
@@ -39,13 +41,16 @@ structure ShIn (i : BitVec 32) (kf rh : Binary64) (K k : ℤ) (ρ : ℝ) : Prop 
   idx : (i.toNat : ℤ) % 256 = K % 256
   fk : Fin64 kf
   vk : val kf = k
-  bk : |(k : ℝ)| ≤ 668000
+  bk : |(k : ℝ)| ≤ 42800000
   fr : Fin64 rh
   vr : val rh = ρ + k * (Real.pi / 128 - qP1)
   bρ : |ρ| ≤ 12273 / 1000000
   hρ : |ρ| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10)
   /-- `rh` is a multiple of `2^-59`, unless `k = 0`. -/
   gr : (∃ j : ℤ, val rh = j * 2 ^ (-59 : ℤ)) ∨ k = 0
+  /-- What errs in proportion to `k` is small against the result. -/
+  rel : |(k : ℝ)| ≤ 2 ^ 80 *
+    (|Real.sin (K * Real.pi / 128 + ρ)| * |Real.cos (K * Real.pi / 128 + ρ)|)
 
 /-- **A kernel's promise**: within `2^p` ulps of `sin(Kπ/128 + ρ)`. -/
 def ShKerOK (ker : BitVec 32 → Binary64 → Binary64 → Binary64) (p : ℤ) : Prop :=
@@ -57,7 +62,7 @@ def ShKerOK (ker : BitVec 32 → Binary64 → Binary64 → Binary64) (p : ℤ) :
 /-! ## The program -/
 
 /-- The end of the range. -/
-def wShHi : BitVec 64 := 0x40d0000000000000#64
+def wShHi : BitVec 64 := 0x4130000000000000#64
 
 /-- `(kf0, kf, rh)`. -/
 def shRed (x : Binary64) : Binary64 × Binary64 × Binary64 :=
@@ -117,7 +122,7 @@ def shIR (lo : BitVec 64) (off : BitVec 32) (kname : String)
     (.let_ (.sub64 (v# 0) (.f64 wC))
     (.let_ (.fma64 (v# 0) (.f64 wNP1) (v# 3))
       (shCall kname kerIR (shIdx off (.trunc (.bits64 (v# 2)))) (v# 1) (v# 0)))))
-    (.call (ps := [.f64]) sname .cold slow (.tcons (v# 1) .tnil)))
+    (.call (ps := [.f64]) sname .dontCare slow (.tcons (v# 1) .tnil)))
 
 /-- The function. -/
 def shFn (name : String) (lo : BitVec 64) (off : BitVec 32) (kname : String)
@@ -138,7 +143,40 @@ theorem shFn_run {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f
 
 /-! ## The reduction -/
 
-theorem shRed_spec {x : Binary64} (hx : Fin64 x) (hhi : |val x| < 2 ^ 14) (off : BitVec 32) :
+/-- `ShIn.rel` for the row `k` itself. -/
+private theorem k_rel {X ρ : ℝ} {k : ℤ} (hX : OnGrid X) (hhi : |X| < 2 ^ 20) (hρ : |ρ| ≤ 12273 / 1000000)
+    (e : ρ = X - k * Real.pi / 128) : |(k : ℝ)| ≤ 2 ^ 80 * (|Real.sin X| * |Real.cos X|) := by
+  by_cases hk0 : k = 0
+  · rw [hk0]; simp only [Int.cast_zero, abs_zero]; positivity
+  have hk1 : (1 : ℝ) ≤ |(k : ℝ)| := by
+    rw [← Int.cast_abs]; exact_mod_cast Int.one_le_abs hk0
+  have hp := Real.pi_gt_d4
+  have hkp : 31415 / 10000 * |(k : ℝ)| ≤ |k * Real.pi| := by
+    rw [abs_mul, abs_of_pos Real.pi_pos, mul_comm]
+    exact mul_le_mul_of_nonneg_left (by linarith only [hp]) (abs_nonneg _)
+  have h1 : |k * Real.pi| ≤ 128 * (|X| + |ρ|) := by
+    rw [show (k : ℝ) * Real.pi = 128 * (X - ρ) by rw [e]; ring, abs_mul,
+      abs_of_pos (by norm_num : (0 : ℝ) < 128)]
+    exact mul_le_mul_of_nonneg_left (abs_sub _ _) (by norm_num)
+  rcases le_or_gt 1 |X| with h | h
+  · have := sc_lower_rel20 hX h hhi
+    linarith only [this, hkp, h1, hρ, h]
+  · have hXl : 1 / 100 ≤ |X| := by linarith only [hkp, h1, hρ, hk1]
+    have hc : 1 / 2 ≤ |Real.cos X| := by
+      have := Real.one_sub_sq_div_two_le_cos (x := X)
+      have h2 : X ^ 2 ≤ 1 := by rw [← sq_abs]; exact pow_le_one₀ (abs_nonneg _) h.le
+      exact le_trans (by linarith only [this, h2]) (le_abs_self _)
+    have hs : 1 / 200 ≤ |Real.sin X| := by
+      have a := Real.mul_abs_le_abs_sin (x := X) (by linarith only [h, hp])
+      have b : 1 / 2 ≤ 2 / Real.pi := by
+        rw [le_div_iff₀ Real.pi_pos]; linarith only [Real.pi_le_four]
+      have c := mul_le_mul_of_nonneg_right b (abs_nonneg X)
+      linarith only [a, c, hXl]
+    have hsc := mul_le_mul hs hc (by norm_num) (abs_nonneg _)
+    linarith only [hsc, hkp, h1, hρ, h]
+
+theorem shRed_spec {x : Binary64} (hx : Fin64 x) (hhi : |val x| < 2 ^ 20) (off : BitVec 32)
+    (ho : off = 0#32 ∨ off = 64#32) :
     ∃ k : ℤ, ShIn ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (shRed x).1)).setWidth 32 + off)
       (shRed x).2.1 (shRed x).2.2 (k + off.toNat) k (val x - k * Real.pi / 128) := by
   have hhi' : |val x| < 2 ^ 30 := hhi.trans (by norm_num)
@@ -159,7 +197,7 @@ theorem shRed_spec {x : Binary64} (hx : Fin64 x) (hhi : |val x| < 2 ^ 14) (off :
     rw [show (k : ℝ) * -(qP1 : ℝ) + val x = val x - k * qP1 by ring]; linarith only [hz1])
   have vrh := fma_exact frh (by rw [hkv, hNP1v]; convert hg using 1; ring)
   rw [hkv, hNP1v] at vrh
-  refine ⟨k, ⟨?_, hkff, hkv, ?_, frh, by rw [vrh]; ring, hr0, ?_, ?_⟩⟩
+  refine ⟨k, ⟨?_, hkff, hkv, ?_, frh, by rw [vrh]; ring, hr0, ?_, ?_, ?_⟩⟩
   · rw [BitVec.toNat_add, BitVec.toNat_setWidth, BitVec.toNat_ofNat]
     have := toNatBits_lt64 (d1CWF x).1
     omega
@@ -171,10 +209,19 @@ theorem shRed_spec {x : Binary64} (hx : Fin64 x) (hhi : |val x| < 2 ^ 14) (off :
   · rcases hj with h | h
     · left; exact ⟨j, by rw [vrh, ← h]; ring⟩
     · right; exact h
+  · have g := k_rel (onGrid_val hx) hhi hr0 rfl
+    rcases ho with rfl | rfl
+    · have e : ((k + ((0#32).toNat : ℤ) : ℤ) : ℝ) * Real.pi / 128 + (val x - k * Real.pi / 128) = val x := by
+        simp
+      rw [e]; exact g
+    · have e : ((k + ((64#32).toNat : ℤ) : ℤ) : ℝ) * Real.pi / 128 + (val x - k * Real.pi / 128) =
+          val x + Real.pi / 2 := by
+        rw [show ((64#32).toNat : ℤ) = 64 from rfl]; push_cast; ring
+      rw [e, Real.sin_add_pi_div_two, Real.cos_add_pi_div_two, abs_neg, mul_comm |Real.cos _|]; exact g
 
 /-- **The shell**: at every input it is the slow path's value, or the kernel's on a reduction. -/
 theorem shF_or {lo : BitVec 64} {T0 : ℕ} (hT : lo.toNat = T0 * 2 ^ 52) (hT1 : 996 ≤ T0)
-    (hT2 : T0 ≤ 1000) (off : BitVec 32) (ker : BitVec 32 → Binary64 → Binary64 → Binary64)
+    (hT2 : T0 ≤ 1000) (off : BitVec 32) (ho : off = 0#32 ∨ off = 64#32) (ker : BitVec 32 → Binary64 → Binary64 → Binary64)
     (slow : Binary64 → Binary64) (x : Binary64) :
     shF lo off ker slow x = slow x ∨
       (Fin64 x ∧ 2 ^ ((T0 : ℤ) - 1023) ≤ |val x| ∧
@@ -185,22 +232,22 @@ theorem shF_or {lo : BitVec 64} {T0 : ℕ} (hT : lo.toNat = T0 * 2 ^ 52) (hT1 : 
   split_ifs with h1
   · right
     have hw := toNatBits_lt64 x
-    have c14 : wShHi.toNat = 1037 * 2 ^ 52 := rfl
-    rw [BitVec.toNat_sub, BitVec.toNat_sub, F64.word64_abs_toNat, hT, c14] at h1
+    have c20 : wShHi.toNat = 1043 * 2 ^ 52 := rfl
+    rw [BitVec.toNat_sub, BitVec.toNat_sub, F64.word64_abs_toNat, hT, c20] at h1
     have hb : T0 * 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 ∧
-        ExecFloat.Binary.toNatBits x % 2 ^ 63 < 1037 * 2 ^ 52 := by omega
+        ExecFloat.Binary.toNatBits x % 2 ^ 63 < 1043 * 2 ^ 52 := by omega
     have hx : Fin64 x := (fin_iff_word64 x).2 (by omega)
     have hlo := (le_abs_of_word hx (T := T0) (by omega) (by omega)).1
-    have hhi := abs_lt_of_word hx (T := 1037) (by norm_num) (by omega)
-    rw [show (2 : ℝ) ^ ((1037 : ℕ) - 1023 : ℤ) = 2 ^ 14 by norm_num] at hhi
-    obtain ⟨k, hin⟩ := shRed_spec hx hhi off
+    have hhi := abs_lt_of_word hx (T := 1043) (by norm_num) (by omega)
+    rw [show (2 : ℝ) ^ ((1043 : ℕ) - 1023 : ℤ) = 2 ^ 20 by norm_num] at hhi
+    obtain ⟨k, hin⟩ := shRed_spec hx hhi off ho
     exact ⟨hx, hlo, _, _, _, k, hin, rfl⟩
   · left; rfl
 
 /-- The shell over a kernel within `2^p` ulps: `sin(x + off·π/128)` within `2^p` ulps, for an `x` with
 `2^-27 ≤ |x|`, or the slow path's value. -/
 theorem shF_cases {lo : BitVec 64} {T0 : ℕ} (hT : lo.toNat = T0 * 2 ^ 52) (hT1 : 996 ≤ T0)
-    (hT2 : T0 ≤ 1000) {off : BitVec 32} {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {p : ℤ}
+    (hT2 : T0 ≤ 1000) {off : BitVec 32} (ho : off = 0#32 ∨ off = 64#32) {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {p : ℤ}
     (hk : ShKerOK ker p) (slow : Binary64 → Binary64) (x : Binary64) :
     shF lo off ker slow x = slow x ∨
       (Fin64 x ∧ 2 ^ ((T0 : ℤ) - 1023) ≤ |val x| ∧
@@ -208,7 +255,7 @@ theorem shF_cases {lo : BitVec 64} {T0 : ℕ} (hT : lo.toNat = T0 * 2 ^ 52) (hT1
           Fin64 (shF lo off ker slow x) ∧
           |val (shF lo off ker slow x) - Real.sin (val x + off.toNat * Real.pi / 128)| ≤
             2 ^ p * ulp (Real.sin (val x + off.toNat * Real.pi / 128)))) := by
-  rcases shF_or hT hT1 hT2 off ker slow x with h | ⟨hx, hlo, i, kf, rh, k, hin, h⟩
+  rcases shF_or hT hT1 hT2 off ho ker slow x with h | ⟨hx, hlo, i, kf, rh, k, hin, h⟩
   · exact .inl h
   refine .inr ⟨hx, hlo, fun hlow => ?_⟩
   have e : val x + off.toNat * Real.pi / 128 =
@@ -223,7 +270,7 @@ theorem shSin_spec {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {p :
     {slow : Binary64 → Binary64} (hs : SinSpec64 slow p) :
     SinSpec64 (shF 0x3e50000000000000#64 0#32 ker slow) p := by
   have key := shF_cases (lo := 0x3e50000000000000#64) (T0 := 997) rfl (by norm_num) (by norm_num)
-    (off := 0#32) hk slow
+    (off := 0#32) (.inl rfl) hk slow
   refine ⟨fun x hx => ?_, fun x hx => ?_, fun x hx h0 => ?_⟩
   · rcases key x with h | ⟨-, hlo, h⟩
     · rw [h]; exact hs.1 x hx
@@ -266,9 +313,9 @@ def shR1 (kf rh : Binary64) : Binary64 := ExecFloat.Binary.fma kf (ExecFloat.Bin
 /-- `fma(k, -P3, r1)`. -/
 def shR2 (kf r1 : Binary64) : Binary64 := ExecFloat.Binary.fma kf (ExecFloat.Binary.ofNatBits wNP3) r1
 
-/-- `|π/128 - P1| ≤ 9.57e-19`, so `rh` is within `6.4e-13` of `ρ`. -/
+/-- `|π/128 - P1| ≤ 9.57e-19`, so `rh` is within `4.1e-11` of `ρ`. -/
 theorem ShIn.rh_near {i : BitVec 32} {kf rh : Binary64} {K k : ℤ} {ρ : ℝ} (h : ShIn i kf rh K k ρ) :
-    |val rh - ρ| ≤ 64 / 10 ^ 14 := by
+    |val rh - ρ| ≤ 41 / 10 ^ 12 := by
   have h1 : |Real.pi / 128 - qP1| ≤ 957 / 10 ^ 21 := by
     have h3 := d1_P123
     have h2 : |(qP2 : ℝ) + qP3| ≤ 9569 / 10 ^ 22 := by
@@ -278,15 +325,15 @@ theorem ShIn.rh_near {i : BitVec 32} {kf rh : Binary64} {K k : ℤ} {ρ : ℝ} (
   rw [h.vr, add_sub_cancel_left]
   exact (pm h.bk h1).trans (by norm_num)
 
-/-- **One more step**: `r1`, one rounding of a value within `2^-94` of `ρ`. -/
+/-- **One more step**: `r1`, one rounding of a value within `1.01e-27` of `ρ`. -/
 theorem ShIn.r1 {i : BitVec 32} {kf rh : Binary64} {K k : ℤ} {ρ : ℝ} (h : ShIn i kf rh K k ρ) :
-    Fin64 (shR1 kf rh) ∧ ∃ a : ℝ, |a - ρ| ≤ 1 / 2 ^ 94 ∧ a = ρ + k * (qP3 + (Real.pi / 128 - (qP1 + qP2 + qP3))) ∧
+    Fin64 (shR1 kf rh) ∧ ∃ a : ℝ, |a - ρ| ≤ 101 / 10 ^ 29 ∧ a = ρ + k * (qP3 + (Real.pi / 128 - (qP1 + qP2 + qP3))) ∧
       val (shR1 kf rh) = Model.roundAt fmt a := by
   obtain ⟨⟨f2, v2⟩, -⟩ := np_vals
   have hn := h.rh_near
   have h3 := d1_P123
   have hq2 : |(-qP2 : ℝ)| ≤ 957 / 10 ^ 21 := by unfold qP2; push_cast; norm_num [abs_le]
-  have hq3 : |(qP3 : ℝ)| ≤ 1 / 2 ^ 114 := by unfold qP3; push_cast; norm_num [abs_le]
+  have hq3 : |(qP3 : ℝ)| ≤ 23398 / 10 ^ 39 := by unfold qP3; push_cast; norm_num [abs_le]
   have b1 := pm h.bk hq2
   have hρ := h.bρ
   have brh := abs_le_of_sub hn
@@ -300,7 +347,7 @@ theorem ShIn.r1 {i : BitVec 32} {kf rh : Binary64} {K k : ℤ} {ρ : ℝ} (h : S
 
 /-- `r1` against `ρ`: one rounding, relatively, and an absolute part. -/
 theorem ShIn.r1_err {i : BitVec 32} {kf rh : Binary64} {K k : ℤ} {ρ : ℝ} (h : ShIn i kf rh K k ρ) :
-    |val (shR1 kf rh) - ρ| ≤ 1 / 9007199254740992 * |ρ| + 1001 / 1000 * (1 / 2 ^ 94) := by
+    |val (shR1 kf rh) - ρ| ≤ 1 / 9007199254740992 * |ρ| + 1001 / 1000 * (101 / 10 ^ 29) := by
   obtain ⟨-, a, ha, -, hv⟩ := h.r1
   have h1 := weaken_η (roundAt_err a)
   have h2 := abs_le_of_sub ha
@@ -308,19 +355,19 @@ theorem ShIn.r1_err {i : BitVec 32} {kf rh : Binary64} {K k : ℤ} {ρ : ℝ} (h
   refine (abs_add_le _ _).trans ?_
   linarith only [h1, h2, ha]
 
-/-- **The whole reduction**: `r2` is within `2^-139` of `ρ + e1 + e2`, with `e1` the rounding of `r1` and
-`e2` its own, which is also below `2^-94`. -/
+/-- **The whole reduction**: `r2` is within `2^-142` of `ρ + e1 + e2`, with `e1` the rounding of `r1` and
+`e2` its own, which is also below `1.01e-27`. -/
 theorem ShIn.r2 {i : BitVec 32} {kf rh : Binary64} {K k : ℤ} {ρ : ℝ} (h : ShIn i kf rh K k ρ) :
-    Fin64 (shR2 kf (shR1 kf rh)) ∧ ∃ a b : ℝ, |a - ρ| ≤ 1 / 2 ^ 94 ∧
+    Fin64 (shR2 kf (shR1 kf rh)) ∧ ∃ a b : ℝ, |a - ρ| ≤ 101 / 10 ^ 29 ∧
       val (shR1 kf rh) = Model.roundAt fmt a ∧
       val (shR2 kf (shR1 kf rh)) = Model.roundAt fmt b ∧
-      |b - (ρ + (Model.roundAt fmt a - a))| ≤ 1 / 2 ^ 149 ∧
-      |Model.roundAt fmt b - b| ≤ 1 / 2 ^ 94 := by
+      |b - (ρ + (Model.roundAt fmt a - a))| ≤ 1 / 2 ^ 142 ∧
+      |Model.roundAt fmt b - b| ≤ 101 / 10 ^ 29 := by
   obtain ⟨-, f3, v3⟩ := np_vals
   obtain ⟨f1, a, ha, hae, hv⟩ := h.r1
   have h3 := d1_P123
-  have hq3 : |(-qP3 : ℝ)| ≤ 1 / 2 ^ 114 := by unfold qP3; push_cast; norm_num [abs_le]
-  have b1 : |(k : ℝ) * -qP3| ≤ 1 / 2 ^ 94 := (pm h.bk hq3).trans (by norm_num)
+  have hq3 : |(-qP3 : ℝ)| ≤ 23398 / 10 ^ 39 := by unfold qP3; push_cast; norm_num [abs_le]
+  have b1 : |(k : ℝ) * -qP3| ≤ 101 / 10 ^ 29 := (pm h.bk hq3).trans (by norm_num)
   have hr := h.r1_err
   have hρ := h.bρ
   have br := abs_le_of_sub hr
@@ -339,7 +386,7 @@ theorem ShIn.r2 {i : BitVec 32} {kf rh : Binary64} {K k : ℤ} {ρ : ℝ} (h : S
 
 /-- `r2` against `ρ`: two roundings, relatively. -/
 theorem ShIn.r2_err {i : BitVec 32} {kf rh : Binary64} {K k : ℤ} {ρ : ℝ} (h : ShIn i kf rh K k ρ) :
-    |val (shR2 kf (shR1 kf rh)) - ρ| ≤ 201 / 100 * (1 / 9007199254740992) * |ρ| + 1 / 2 ^ 140 := by
+    |val (shR2 kf (shR1 kf rh)) - ρ| ≤ 201 / 100 * (1 / 9007199254740992) * |ρ| + 1 / 2 ^ 138 := by
   obtain ⟨-, a, b, ha, -, hv2, hb, -⟩ := h.r2
   have h1 := weaken_η (roundAt_err a)
   have h2 := weaken_η (roundAt_err b)
