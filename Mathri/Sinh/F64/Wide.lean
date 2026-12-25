@@ -38,7 +38,7 @@ private theorem rerr (v : ℝ) :
     |Model.roundAt fmt v - v| ≤ 1 / 9007199254740992 * |v| + 1 / 2 ^ 200 := weaken_η (roundAt_err v)
 
 /-- The sum of two halves and what it rounds off. -/
-private theorem sum_tail {P M : Binary64} (fP : Fin64 P) (fM : Fin64 M) (hP : |val P| ≤ 2 ^ 900)
+theorem sum_tail {P M : Binary64} (fP : Fin64 P) (fM : Fin64 M) (hP : |val P| ≤ 2 ^ 900)
     (hM : |val M| ≤ 2 ^ 900) (h : OnGrid (val P + val M) ∨ |val M| ≤ |val P| ∧ 1 ≤ |val P|) :
     Fin64 (P + M) ∧ Fin64 (P - (P + M)) ∧ Fin64 ((P - (P + M)) + M) ∧
       val ((P - (P + M)) + M) = val P + val M - val (P + M) := by
@@ -75,7 +75,7 @@ private theorem sum_tail {P M : Binary64} (fP : Fin64 P) (fM : Fin64 M) (hP : |v
   exact ⟨fs, fd, ft, by rw [add_val ft, roundAt_of_onGrid g2, e]⟩
 
 /-- The same for the difference. -/
-private theorem sub_tail {P M : Binary64} (fP : Fin64 P) (fM : Fin64 M) (hP : |val P| ≤ 2 ^ 900)
+theorem sub_tail {P M : Binary64} (fP : Fin64 P) (fM : Fin64 M) (hP : |val P| ≤ 2 ^ 900)
     (hM : |val M| ≤ 2 ^ 900) (h : OnGrid (val P - val M) ∨ |val M| ≤ |val P| ∧ 1 ≤ |val P|) :
     Fin64 (P - M) ∧ Fin64 (P - (P - M)) ∧ Fin64 ((P - (P - M)) - M) ∧
       val ((P - (P - M)) - M) = val P - val M - val (P - M) := by

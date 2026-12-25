@@ -30,24 +30,18 @@ set_option exponentiation.threshold 2000
 private theorem le_two1023 {a : ℝ} (h : a ≤ 2 ^ (64 : ℕ)) : a ≤ (2 : ℝ) ^ (1023 : ℤ) :=
   h.trans two64_le
 
-/-- The shifted argument: `s = S + n`. -/
-private theorem stepS {x c S : Binary64} {p N : ℝ} {b : ℤ} (hx : Fin64 x) (hc : Fin64 c)
-    (fS : Fin64 S) (vS : val S = 6755399441055744 + b) (hb : |b| ≤ 2 ^ 20)
-    (hp : val x * val c = p) (hpN : |p| ≤ N) (hN : N + 1 ≤ 2 ^ 20) :
+/-- The shifted argument, a rounding of `p + S`: `s = S + n`. -/
+theorem stepS_of {s S : Binary64} {p N : ℝ} {b : ℤ}
+    (fS : Fin64 S) (vS : val S = 6755399441055744 + b) (hb : |b| ≤ 2 ^ 20) (hsf : Fin64 s)
+    (hsv : val s = Model.roundAt fmt (p + (6755399441055744 + b))) (hpN : |p| ≤ N) (hN : N + 1 ≤ 2 ^ 20) :
     ∃ n : ℤ, |(n : ℝ)| ≤ N + 1 ∧ |(n : ℝ) - p| ≤ 1 / 2 ∧
-      Fin64 (ExecFloat.Binary.fma x c S - S) ∧ val (ExecFloat.Binary.fma x c S - S) = n ∧
-      (ExecFloat.Binary.toNatBits (ExecFloat.Binary.fma x c S) : ℤ) % 4503599627370496 =
+      Fin64 (s - S) ∧ val (s - S) = n ∧
+      (ExecFloat.Binary.toNatBits s : ℤ) % 4503599627370496 =
         2251799813685248 + b + n := by
   have hbR : |(b : ℝ)| ≤ 2 ^ 20 := by rw [← Int.cast_abs]; exact_mod_cast hb
   obtain ⟨b1, b2⟩ := abs_le.1 hbR
   obtain ⟨i1, i2⟩ := abs_le.1 hb
   obtain ⟨p1, p2⟩ := abs_le.1 hpN
-  have hsf : Fin64 (ExecFloat.Binary.fma x c S) := fma_fin hx hc fS (by
-    rw [hp, vS]
-    refine le_two1023 ?_
-    rw [abs_le]; constructor <;> norm_num at * <;> linarith only [b1, b2, p1, p2, hN])
-  have hsv : val (ExecFloat.Binary.fma x c S) = Model.roundAt fmt (p + (6755399441055744 + b)) := by
-    rw [fma_val hsf, hp, vS]
   set k0 : ℤ := ⌊p + 1 / 2⌋
   have ha : (k0 : ℝ) ≤ p + 1 / 2 := Int.floor_le _
   have hb' : p + 1 / 2 < k0 + 1 := Int.lt_floor_add_one _
@@ -62,11 +56,11 @@ private theorem stepS {x c S : Binary64} {p N : ℝ} {b : ℤ} (hx : Fin64 x) (h
     push_cast at this; exact this
   have hnear := round_nearest hg (p + (6755399441055744 + b))
   rw [← hsv] at hnear
-  have hs1 : |val (ExecFloat.Binary.fma x c S) - (p + (6755399441055744 + b))| ≤ 1 / 2 := by
+  have hs1 : |val s - (p + (6755399441055744 + b))| ≤ 1 / 2 := by
     refine hnear.trans ?_
     rw [show 6755399441055744 + (b : ℝ) + k0 - (p + (6755399441055744 + b)) = k0 - p by ring, abs_le]
     constructor <;> linarith only [ha, hb']
-  have hsbig : (2 : ℝ) ^ (52 : ℤ) ≤ |val (ExecFloat.Binary.fma x c S)| := by
+  have hsbig : (2 : ℝ) ^ (52 : ℤ) ≤ |val s| := by
     have := (abs_le.1 hs1).1
     have h52 : (2 : ℝ) ^ (52 : ℤ) = 4503599627370496 := by norm_num
     rw [h52, abs_of_nonneg (by norm_num at b1 hN; linarith only [this, p1, b1, hN])]
@@ -74,7 +68,7 @@ private theorem stepS {x c S : Binary64} {p N : ℝ} {b : ℤ} (hx : Fin64 x) (h
   obtain ⟨m, hm⟩ := exists_int_of_le (hsv ▸ onGrid_roundAt _) 52 hsbig
   rw [show (52 : ℤ) - 52 = 0 by norm_num, zpow_zero, mul_one] at hm
   set n : ℤ := m - 6755399441055744 - b with hnd
-  have hsn : val (ExecFloat.Binary.fma x c S) = 6755399441055744 + b + n := by
+  have hsn : val s = 6755399441055744 + b + n := by
     rw [hm, hnd]; push_cast; ring
   have hnp : |(n : ℝ) - p| ≤ 1 / 2 := by
     rw [hsn, show 6755399441055744 + (b : ℝ) + n - (p + (6755399441055744 + b)) = n - p by ring] at hs1
@@ -84,17 +78,33 @@ private theorem stepS {x c S : Binary64} {p N : ℝ} {b : ℤ} (hx : Fin64 x) (h
     have : |(n : ℝ)| ≤ 2 ^ 20 := hna.trans hN
     rw [← Int.cast_abs] at this; exact_mod_cast this
   obtain ⟨n1, n2⟩ := abs_le.1 hnZ
-  have e : val (ExecFloat.Binary.fma x c S) - val S = n := by rw [hsn, vS]; ring
-  have hndf : Fin64 (ExecFloat.Binary.fma x c S - S) := sub_fin hsf fS (by
+  have e : val s - val S = n := by rw [hsn, vS]; ring
+  have hndf : Fin64 (s - S) := sub_fin hsf fS (by
     rw [e]; exact le_two1023 (hna.trans (hN.trans (by norm_num))))
   refine ⟨n, hna, hnp, hndf, ?_, ?_⟩
   · rw [sub_exact hndf (by rw [e]; exact onGrid_int n (by rw [abs_lt]; constructor <;> omega)), e]
-  · have := toNatBits_mod_normal (ExecFloat.Binary.fma x c S) hsf m 0
+  · have := toNatBits_mod_normal s hsf m 0
       (by rw [hm, zpow_zero, mul_one]) (by omega) (by omega) (by norm_num)
     rw [this]; omega
 
+private theorem stepS {x c S : Binary64} {p N : ℝ} {b : ℤ} (hx : Fin64 x) (hc : Fin64 c)
+    (fS : Fin64 S) (vS : val S = 6755399441055744 + b) (hb : |b| ≤ 2 ^ 20)
+    (hp : val x * val c = p) (hpN : |p| ≤ N) (hN : N + 1 ≤ 2 ^ 20) :
+    ∃ n : ℤ, |(n : ℝ)| ≤ N + 1 ∧ |(n : ℝ) - p| ≤ 1 / 2 ∧
+      Fin64 (ExecFloat.Binary.fma x c S - S) ∧ val (ExecFloat.Binary.fma x c S - S) = n ∧
+      (ExecFloat.Binary.toNatBits (ExecFloat.Binary.fma x c S) : ℤ) % 4503599627370496 =
+        2251799813685248 + b + n := by
+  have hbR : |(b : ℝ)| ≤ 2 ^ 20 := by rw [← Int.cast_abs]; exact_mod_cast hb
+  obtain ⟨b1, b2⟩ := abs_le.1 hbR
+  obtain ⟨p1, p2⟩ := abs_le.1 hpN
+  have hsf : Fin64 (ExecFloat.Binary.fma x c S) := fma_fin hx hc fS (by
+    rw [hp, vS]
+    refine le_two1023 ?_
+    rw [abs_le]; constructor <;> norm_num at * <;> linarith only [b1, b2, p1, p2, hN])
+  exact stepS_of fS vS hb hsf (by rw [fma_val hsf, hp, vS]) hpN hN
+
 /-- `x - n·H` is a binary64 value. -/
-private theorem stepGrid {X : ℝ} (hX : OnGrid X) (n : ℤ) (M g : ℕ) (hg : g ≤ 100)
+theorem stepGrid {X : ℝ} (hX : OnGrid X) (n : ℤ) (M g : ℕ) (hg : g ≤ 100)
     (hlt : |-(n : ℝ) * ((M : ℝ) / 2 ^ (g + 52)) + X| < 1 / 2 ^ g)
     (hbig : n ≠ 0 → 1 / 2 ^ (g + 1) ≤ |X|) :
     OnGrid (-(n : ℝ) * ((M : ℝ) / 2 ^ (g + 52)) + X) := by

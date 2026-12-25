@@ -11,11 +11,11 @@ rounded second stage). With `S = tp + tm ≈ cosh x`, in units of `2^-63·S`:
 -/
 module
 
+public import Mathri.Exp.F64.CR.QuickH
 public import Mathri.Sinh.F64.CR.HypQuickFn
 public import Mathri.Sinh.Spec
 public import Mathri.Exp2.F64.CR.QuickTable
 import Mathri.Exp.F64.CR.Quick
-import Mathri.Exp.F64.CR.QuickH
 import Mathri.Exp2.F64.CR.Quick
 import Mathri.F64.Bits
 import Mathri.F64.Err
@@ -33,7 +33,7 @@ set_option exponentiation.threshold 2000
 
 /-! ## The polynomials -/
 
-private theorem hypP_real {r z σ w e o p : ℝ} (hσ : σ * σ = 1) (hσ1 : |σ| ≤ 1)
+theorem hypP_real {r z σ w e o p : ℝ} (hσ : σ * σ = 1) (hσ1 : |σ| ≤ 1)
     (hz : |z| ≤ 67691 / 10 ^ 8) (hrz : |r - z| ≤ 1 / 2 ^ 64 + 1 / 2 ^ 97) (hr : |r| ≤ 6770 / 10 ^ 7)
     (ew : |w - r * r| ≤ 1 / 2 ^ 74 + 1 / 2 ^ 200)
     (ee : |e - (w * rC4 + 1 / 2)| ≤ 1 / 2 ^ 54 + 1 / 2 ^ 200)

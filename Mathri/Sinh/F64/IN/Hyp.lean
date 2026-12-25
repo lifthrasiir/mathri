@@ -1,11 +1,12 @@
 /-
 The binary64 `sinh_in` and `cosh_in` with a fast path: the kernel of the first stages of
 `mathri_sinh_cr` and `mathri_cosh_cr` on the whole range (`Mathri.Sinh.wideKerIR`), `h + l` within
-`4.83·2^-63·cosh x` of `sinh |x|` or `cosh x`, and the neighbour test:
+`4.83·2^-63·cosh x` (without FMA 5.56) of `sinh |x|` or `cosh x`, and the neighbour test:
 
     sinh, 1/16 ≤ |x| < 620:    h, l with the sign of x
-                               w = half a unit of h, less S·0x1.64p-61, S ≈ cosh x  (`Mathri.F64.nbr_abg`)
-    cosh, 2^-26 ≤ |x| < 620:   w = half a unit of S, less 6/512 of it               (`Mathri.F64.nbr_ab`)
+                               w = half a unit of h, less S·G, S ≈ cosh x  (`Mathri.F64.nbr_abg`)
+                               G = 0x1.64p-61 (without FMA 0x1.ap-61)
+    cosh, 2^-26 ≤ |x| < 620:   w = half a unit of S, less 6/512 of it (without FMA 7/512)  (`Mathri.F64.nbr_ab`)
           |x| < 2^-26:         [1, 1⁺], and [1, 1] at ±0
       lo = h + (l - w);  hi = h + (l + w)
       [lo, hi] if they are adjacent in one binade, else slow(x)
@@ -48,22 +49,22 @@ open Mathri.IR Mathri.F64 Mathri.Exp2 Mathri.Exp FloatLib.Floats
 
 set_option exponentiation.threshold 2000
 
-/-- `53·2^52 + δ·2^53` for `δ = 6/512`. -/
-def wNbrC : BitVec 64 := 0x0350600000000000#64
+/-- `53·2^52 + δ·2^53` for `δ = 6/512`, without FMA `7/512`. -/
+def wNbrC (f : Bool) : BitVec 64 := if f then 0x0350600000000000#64 else 0x0350700000000000#64
 
 /-- The ends of `sinh` by the kernel. -/
-def sinhInEnds (T : List (BitVec 64)) (x : Binary64) : Binary64 × Binary64 :=
-  nbrABG (a64Sgn (quickSh T (absF64 x)) x) (a64Sgn (quickSh T (absF64 x)) x)
-    (a64Sgn (wideSl T (absF64 x)) x) (quickHS T (absF64 x) * d64 wQuickG)
+def sinhInEnds (f : Bool) (T : List (BitVec 64)) (x : Binary64) : Binary64 × Binary64 :=
+  nbrABG (a64Sgn (wSh f T (absF64 x)) x) (a64Sgn (wSh f T (absF64 x)) x)
+    (a64Sgn (wSl f T (absF64 x)) x) (wHS f T (absF64 x) * d64 (wGW f))
 
 /-- The ends of `cosh` by the kernel. -/
-def coshInEnds (T : List (BitVec 64)) (x : Binary64) : Binary64 × Binary64 :=
-  nbrAB wNbrC (quickHS T (absF64 x)) (quickHS T (absF64 x)) (wideCl T (absF64 x))
+def coshInEnds (f : Bool) (T : List (BitVec 64)) (x : Binary64) : Binary64 × Binary64 :=
+  nbrAB (wNbrC f) (wHS f T (absF64 x)) (wHS f T (absF64 x)) (wCl f T (absF64 x))
 
 /-- The Lean model of `sinh_in`. -/
-def sinhInQF (T : List (BitVec 64)) (slow : Binary64 → Binary64 × Binary64) :
+def sinhInQF (f : Bool) (T : List (BitVec 64)) (slow : Binary64 → Binary64 × Binary64) :
     Binary64 → Binary64 × Binary64 :=
-  quickShellF wQuickLoS wWideHi (fun x => nbrSelS (sinhInEnds T x) (slow x)) slow
+  quickShellF wQuickLoS wWideHi (fun x => nbrSelS (sinhInEnds f T x) (slow x)) slow
 
 /-- `[1, 1⁺]`, or `[1, 1]` at `±0`. -/
 def coshLowEnds (x : Binary64) : Binary64 × Binary64 :=
@@ -74,53 +75,57 @@ def coshLowF {α : Type} (tiny slow : Binary64 → α) (x : Binary64) : α :=
   if (absW x).toNat < wQuickLoC.toNat then tiny x else slow x
 
 /-- The Lean model of `cosh_in`. -/
-def coshInQF (T : List (BitVec 64)) (slow : Binary64 → Binary64 × Binary64) :
+def coshInQF (f : Bool) (T : List (BitVec 64)) (slow : Binary64 → Binary64 × Binary64) :
     Binary64 → Binary64 × Binary64 :=
-  quickShellF wQuickLoC wWideHi (fun x => nbrSelS (coshInEnds T x) (slow x))
+  quickShellF wQuickLoC wWideHi (fun x => nbrSelS (coshInEnds f T x) (slow x))
     (coshLowF coshLowEnds slow)
 
 /-- `sinh_in`. -/
-def sinhInQFn (T : List (BitVec 64)) (slow : Fn1DI) (slowName name : String) : Fn1DI :=
+def sinhInQFn (f : Bool) (T : List (BitVec 64)) (slow : Fn1DI) (slowName name : String) : Fn1DI :=
   ⟨name, quickShellIR wQuickLoS wWideHi
-    (.let_ (absIR64 (v# 0)) (wideKerIR true T
+    (.let_ (absIR64 (v# 0)) (wKerIR f true T
       -- h': [h', l, h, S, …, x]
       (.let_ (.ofBits64 (.xor (.bits64 (v# 1)) (.and (.bits64 (v# 20)) (.word wSgn64))))
       -- l': [l', h', l, h, S, …, x]
       (.let_ (.ofBits64 (.xor (.bits64 (v# 1)) (.and (.bits64 (v# 21)) (.word wSgn64))))
       -- g: [g, l', h', l, h, S, …, x]
-      (.let_ (.mul64 (v# 4) (.f64 wQuickG))
+      (.let_ (.mul64 (v# 4) (.f64 (wGW f)))
         (nbrABGIR (.succ (.succ .zero)) (.succ (.succ .zero)) (.succ .zero) .zero
           (slow.cold slowName (v# 26))))))))
     (slow.far slowName (v# 0))⟩
 
 /-- `cosh_in`. -/
-def coshInQFn (T : List (BitVec 64)) (slow : Fn1DI) (slowName name : String) : Fn1DI :=
+def coshInQFn (f : Bool) (T : List (BitVec 64)) (slow : Fn1DI) (slowName name : String) : Fn1DI :=
   ⟨name, quickShellIR wQuickLoC wWideHi
-    (.let_ (absIR64 (v# 0)) (wideKerIR false T
-      (nbrABIR wNbrC (.succ .zero) (.succ .zero) .zero (slow.cold slowName (v# 23)))))
+    (.let_ (absIR64 (v# 0)) (wKerIR f false T
+      (nbrABIR (wNbrC f) (.succ .zero) (.succ .zero) .zero (slow.cold slowName (v# 23)))))
     (.ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word wQuickLoC))
       (.let_ (.ofBits64 (.word 0x3ff0000000000000#64))
         (.let_ (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)) endsSIR))
       (slow.far slowName (v# 0)))⟩
 
-theorem sinhInQFn_run (T : List (BitVec 64)) (slow : Fn1DI) (slowName name : String) (x : Binary64) :
-    (sinhInQFn T slow slowName name).run x = sinhInQF T slow.run x := by
-  unfold sinhInQFn quickShellIR wideKerIR quickTabIR sinhInQF quickShellF Fn1DI.run Exp.eval
-  simp only [Exp.evalP, Env.get, decide_eq_true_eq, ite_true]
-  split_ifs
-  · rw [nbrABGIR_eval (z := slow.run x) _ _ _ _ _ (fun a b c => rfl)]
-    rfl
-  · rfl
+theorem sinhInQFn_run (f : Bool) (T : List (BitVec 64)) (slow : Fn1DI) (slowName name : String) (x : Binary64) :
+    (sinhInQFn f T slow slowName name).run x = sinhInQF f T slow.run x := by
+  unfold sinhInQFn quickShellIR wKerIR wideKerIR wideKerNIR quickTabIR sinhInQF quickShellF Fn1DI.run
+    Exp.eval
+  cases f <;>
+  · simp only [Exp.evalP, Env.get, decide_eq_true_eq, ite_true, Bool.false_eq_true, ite_false]
+    split_ifs
+    · rw [nbrABGIR_eval (z := slow.run x) _ _ _ _ _ (fun a b c => rfl)]
+      rfl
+    · rfl
 
-theorem coshInQFn_run (T : List (BitVec 64)) (slow : Fn1DI) (slowName name : String) (x : Binary64) :
-    (coshInQFn T slow slowName name).run x = coshInQF T slow.run x := by
-  unfold coshInQFn quickShellIR wideKerIR quickTabIR coshInQF coshLowF quickShellF Fn1DI.run Exp.eval
-  simp only [Exp.evalP, Env.get, decide_eq_true_eq, Bool.false_eq_true, ite_false]
-  split_ifs
-  · rw [nbrABIR_eval (z := slow.run x) wNbrC _ _ _ _ (fun a b c => rfl)]
-    rfl
-  · rw [endsSIR_eval]; rfl
-  · rfl
+theorem coshInQFn_run (f : Bool) (T : List (BitVec 64)) (slow : Fn1DI) (slowName name : String) (x : Binary64) :
+    (coshInQFn f T slow slowName name).run x = coshInQF f T slow.run x := by
+  unfold coshInQFn quickShellIR wKerIR wideKerIR wideKerNIR quickTabIR coshInQF coshLowF quickShellF
+    Fn1DI.run Exp.eval
+  cases f <;>
+  · simp only [Exp.evalP, Env.get, decide_eq_true_eq, Bool.false_eq_true, ite_false, ite_true]
+    split_ifs
+    · rw [nbrABIR_eval (z := slow.run x) _ _ _ _ _ (fun a b c => rfl)]
+      rfl
+    · rw [endsSIR_eval]; rfl
+    · rfl
 
 private theorem two_1001 : (2 : ℝ) ^ 984 ≤ 2 ^ (1001 : ℤ) := by
   rw [← zpow_natCast]; exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
@@ -135,44 +140,58 @@ private theorem two_m900 : (2 : ℝ) ^ (-900 : ℤ) ≤ 1 / 100 := by
 private theorem p984 : (2 : ℝ) ^ 984 = 2 * 2 ^ 983 := by rw [← pow_succ']
 
 /-- `S` against `cosh x`. -/
-private theorem wideS {S l C : ℝ} (hl : |l| ≤ 69 / 10 ^ 5 * C) (hV : |S + l - C| ≤ 483 / 100 / 2 ^ 63 * C) :
-    9993 / 10 ^ 4 * C ≤ S ∧ S ≤ 10007 / 10 ^ 4 * C := by
+private theorem wideS {S l C : ℝ} (hl : |l| ≤ 70 / 10 ^ 5 * C) (hV : |S + l - C| ≤ 556 / 100 / 2 ^ 63 * C) :
+    9992 / 10 ^ 4 * C ≤ S ∧ S ≤ 10008 / 10 ^ 4 * C := by
   obtain ⟨a1, a2⟩ := abs_le.1 hl
   obtain ⟨b1, b2⟩ := abs_le.1 hV
   norm_num at a1 a2 b1 b2 ⊢
   constructor <;> linarith only [a1, a2, b1, b2]
 
-private theorem sinhIn_fast {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42) T = true)
+private theorem sinhIn_fast (f : Bool) {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42) T = true)
     (hs : quickShortOK T = true) {x : Binary64} (hx : Fin64 x) (hxl : 1 / 16 ≤ |val x|)
     (hxa : |val x| ≤ 620) :
-    nbrOKS (sinhInEnds T x).1 (sinhInEnds T x).2 →
-      EnclX (sinhInEnds T x).1 (sinhInEnds T x).2 (Real.sinh (val x)) := by
+    nbrOKS (sinhInEnds f T x).1 (sinhInEnds f T x).2 →
+      EnclX (sinhInEnds f T x).1 (sinhInEnds f T x).2 (Real.sinh (val x)) := by
   obtain ⟨fa, va⟩ := wideAbs_spec hx
   change Fin64 (absF64 x) at fa
   change val (absF64 x) = |val x| at va
   have a0 : 0 ≤ val (absF64 x) := by rw [va]; exact abs_nonneg _
   have a1 : val (absF64 x) ≤ 620 := by rw [va]; exact hxa
-  obtain ⟨fh, fl, ah, al, hV⟩ := wideSinhV hT hs fa a0 a1
-  obtain ⟨fS, -, -, cl, cV⟩ := wideCoshV hT hs fa a0 a1
+  obtain ⟨fh, fl, ah, al, hV⟩ := wSinhV f hT hs fa a0 a1
+  obtain ⟨fS, -, -, cl, cV⟩ := wCoshV f hT hs fa a0 a1
   rw [va, Real.cosh_abs] at ah al hV cl cV
+  replace cV := cV.trans (wErr_mul f _)
+  have hV5 := hV.trans (wErr_mul f _)
   have hC := Real.one_le_cosh (val x)
   have hb := cosh_wide hxa
   have hc := cosh_le_sinh hxl
   obtain ⟨S1, S2⟩ := wideS cl cV
   set C := Real.cosh (val x)
   unfold sinhInEnds
-  set S := quickHS T (absF64 x)
-  set h := quickSh T (absF64 x)
-  set l := wideSl T (absF64 x)
+  set S := wHS f T (absF64 x)
+  set h := wSh f T (absF64 x)
+  set l := wSl f T (absF64 x)
   -- the bound of the error
-  obtain ⟨fG, vG⟩ := of_decodes (w := wQuickG) (q := 89 / 2 ^ 67) (by decide +kernel)
-  push_cast at vG
-  have hS0 : 0 ≤ val S * (89 / 2 ^ 67) := mul_nonneg (by linarith only [S1, hC]) (by norm_num)
-  have fg : Fin64 (S * d64 wQuickG) := mul_fin fS fG (by
+  obtain ⟨γ, fG, vG, hγ⟩ : ∃ γ : ℝ, Fin64 (d64 (wGW f)) ∧ val (d64 (wGW f)) = γ / 2 ^ 67 ∧
+      ((wErr f = 483 / 100 ∧ γ = 89) ∨ (wErr f = 556 / 100 ∧ γ = 104)) := by
+    cases f with
+    | true =>
+      obtain ⟨a, b⟩ := of_decodes (w := wQuickG) (q := 89 / 2 ^ 67) (by decide +kernel)
+      exact ⟨89, a, b.trans (by push_cast; rfl), .inl ⟨rfl, rfl⟩⟩
+    | false =>
+      obtain ⟨a, b⟩ := of_decodes (w := 0x3c2a000000000000) (q := 104 / 2 ^ 67) (by decide +kernel)
+      exact ⟨104, a, b.trans (by push_cast; rfl), .inr ⟨rfl, rfl⟩⟩
+  have hγ0 : 0 ≤ γ := by rcases hγ with ⟨-, h⟩ | ⟨-, h⟩ <;> rw [h] <;> norm_num
+  have hγ1 : γ ≤ 104 := by rcases hγ with ⟨-, h⟩ | ⟨-, h⟩ <;> rw [h]; norm_num
+  have hSp : 0 ≤ val S := by linarith only [S1, hC]
+  have hS0 : 0 ≤ val S * (γ / 2 ^ 67) := mul_nonneg hSp (by positivity)
+  have hS104 : val S * (γ / 2 ^ 67) ≤ val S * (104 / 2 ^ 67) :=
+    mul_le_mul_of_nonneg_left (div_le_div_of_nonneg_right hγ1 (by positivity)) hSp
+  have fg : Fin64 (S * d64 (wGW f)) := mul_fin fS fG (by
     rw [vG, abs_of_nonneg hS0]
-    refine le_trans ?_ two_1023
+    refine hS104.trans (le_trans ?_ two_1023)
     rw [p984]; norm_num at S2 ⊢; linarith only [S2, hb, hC])
-  have eg := weaken_η (roundAt_err (val S * val (d64 wQuickG)))
+  have eg := weaken_η (roundAt_err (val S * val (d64 (wGW f))))
   rw [← mul_val fg, vG, abs_of_nonneg hS0] at eg
   obtain ⟨g1, g2⟩ := abs_le.1 eg
   -- the values with the sign of `x`
@@ -192,61 +211,75 @@ private theorem sinhIn_fast {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42)
     have t2 := abs_sub (val l) (val h + val l - Real.sinh |val x|)
     rw [show val l - (val h + val l - Real.sinh |val x|) = Real.sinh |val x| - val h by ring] at t2
     rw [← Real.abs_sinh, abs_abs] at t1
-    rw [← Real.abs_sinh] at hV t2
-    norm_num at al hV ⊢; linarith only [t1, t2, al, hV, hc, hC]
+    rw [← Real.abs_sinh] at hV5 t2
+    norm_num at al hV5 ⊢; linarith only [t1, t2, al, hV5, hc, hC]
   have t0 := two_m900
-  refine nbr_abg (e := 483 / 100 / 2 ^ 63 * C) (B := 69 / 10 ^ 5 * C) fh' fh' fl' fg ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+  refine nbr_abg (e := wErr f / 2 ^ 63 * C) (B := 70 / 10 ^ 5 * C) fh' fh' fl' fg ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
   · rw [e1, s1]; exact t0.trans (by linarith only [hh, hC])
   · linarith only [abs_nonneg (val (a64Sgn h x))]
   · rw [e1, s1]; refine le_trans ?_ two_1001; rw [p984]; linarith only [ah, hb, hC]
   · rw [e2, s1]; exact al
   · rw [e1, s1]; linarith only [hh, hC]
-  · rw [e1, s1]; norm_num at g2 ⊢; linarith only [g2, S2, hC, hh]
+  · rw [e1, s1]; norm_num at g2 hS104 ⊢; linarith only [g2, hS104, S2, hC, hh]
   · rw [e1, e2, e3, show σ * val h + σ * val l - σ * Real.sinh |val x| =
       σ * (val h + val l - Real.sinh |val x|) by ring, s1]; exact hV
-  · rw [e1, s1]; norm_num at g1 ⊢; linarith only [g1, S1, hC, ah]
+  · rw [e1, s1]
+    rcases hγ with ⟨hf, hg⟩ | ⟨hf, hg⟩ <;> rw [hf] <;> rw [hg] at g1 <;> norm_num at g1 ⊢ <;>
+      linarith only [g1, S1, hC, ah]
 
-private theorem coshIn_fast {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42) T = true)
+private theorem coshIn_fast (f : Bool) {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42) T = true)
     (hs : quickShortOK T = true) {x : Binary64} (hx : Fin64 x) (hxa : |val x| ≤ 620) :
-    nbrOKS (coshInEnds T x).1 (coshInEnds T x).2 →
-      EnclX (coshInEnds T x).1 (coshInEnds T x).2 (Real.cosh (val x)) := by
+    nbrOKS (coshInEnds f T x).1 (coshInEnds f T x).2 →
+      EnclX (coshInEnds f T x).1 (coshInEnds f T x).2 (Real.cosh (val x)) := by
   obtain ⟨fa, va⟩ := wideAbs_spec hx
   change Fin64 (absF64 x) at fa
   change val (absF64 x) = |val x| at va
-  obtain ⟨fS, fl, -, al, hV⟩ := wideCoshV hT hs fa (by rw [va]; exact abs_nonneg _) (by rw [va]; exact hxa)
+  obtain ⟨fS, fl, -, al, hV⟩ := wCoshV f hT hs fa (by rw [va]; exact abs_nonneg _) (by rw [va]; exact hxa)
   rw [va, Real.cosh_abs] at al hV
+  have hV5 := hV.trans (wErr_mul f _)
   have hC := Real.one_le_cosh (val x)
   have hb := cosh_wide hxa
-  obtain ⟨S1, S2⟩ := wideS al hV
+  obtain ⟨S1, S2⟩ := wideS al hV5
   unfold coshInEnds
   set C := Real.cosh (val x)
-  set S := quickHS T (absF64 x)
+  set S := wHS f T (absF64 x)
   have aS : |val S| = val S := abs_of_nonneg (by linarith only [S1, hC])
   have t0 := two_m900
-  refine nbr_ab (D := 6 * 2 ^ 44) (ε := 484 / 100 / 2 ^ 63) (κ := 70 / 10 ^ 5) (by decide)
-    (by norm_num) (by norm_num) fS fS fl ?_ ?_ ?_ (by norm_num) ?_ ?_ ?_
-  · rw [aS]; exact t0.trans (by linarith only [S1, hC])
-  · linarith only [abs_nonneg (val S)]
-  · rw [aS]; refine le_trans ?_ two_1001; rw [p984]; linarith only [S2, hb, hC]
-  · rw [aS]; exact al.trans (by linarith only [S1, hC])
-  · rw [aS]; exact hV.trans (by norm_num; linarith only [S1, hC])
-  · rw [aS]; norm_num; linarith only [S1, hC]
+  cases f with
+  | true =>
+    refine nbr_ab (D := 6 * 2 ^ 44) (ε := 484 / 100 / 2 ^ 63) (κ := 71 / 10 ^ 5) (by decide)
+      (by norm_num) (by norm_num) fS fS fl ?_ ?_ ?_ (by norm_num) ?_ ?_ ?_
+    · rw [aS]; exact t0.trans (by linarith only [S1, hC])
+    · linarith only [abs_nonneg (val S)]
+    · rw [aS]; refine le_trans ?_ two_1001; rw [p984]; linarith only [S2, hb, hC]
+    · rw [aS]; exact al.trans (by linarith only [S1, hC])
+    · rw [aS]; exact hV.trans (by unfold wErr; norm_num; linarith only [S1, hC])
+    · rw [aS]; norm_num; linarith only [S1, hC]
+  | false =>
+    refine nbr_ab (D := 7 * 2 ^ 44) (ε := 557 / 100 / 2 ^ 63) (κ := 71 / 10 ^ 5) (by decide)
+      (by norm_num) (by norm_num) fS fS fl ?_ ?_ ?_ (by norm_num) ?_ ?_ ?_
+    · rw [aS]; exact t0.trans (by linarith only [S1, hC])
+    · linarith only [abs_nonneg (val S)]
+    · rw [aS]; refine le_trans ?_ two_1001; rw [p984]; linarith only [S2, hb, hC]
+    · rw [aS]; exact al.trans (by linarith only [S1, hC])
+    · rw [aS]; exact hV.trans (by unfold wErr; norm_num; linarith only [S1, hC])
+    · rw [aS]; norm_num; linarith only [S1, hC]
 
 /-- **`sinh_in` with the fast path encloses strictly**, given a slow path that does. -/
-theorem sinhInQFn_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42) T = true)
+theorem sinhInQFn_spec (f : Bool) {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42) T = true)
     (hs : quickShortOK T = true) {slow : Fn1DI} (hS : SinhSpec64In slow.run)
-    (slowName name : String) : SinhSpec64In (sinhInQFn T slow slowName name).run := by
-  rw [funext (sinhInQFn_run T slow slowName name)]
+    (slowName name : String) : SinhSpec64In (sinhInQFn f T slow slowName name).run := by
+  rw [funext (sinhInQFn_run f T slow slowName name)]
   obtain ⟨hin, hinf, hninf, hnan, h0⟩ := hS
   have hslow : ∀ x : Binary64, (Fin64 x → |val x| < 1 / 16) →
-      sinhInQF T slow.run x = slow.run x :=
+      sinhInQF f T slow.run x = slow.run x :=
     fun x hx => (quickShell_ge (by decide) (by decide) (by decide) wordAbs_loS wordAbs_wide _ _
       x).resolve_left fun h => absurd h.2.1 (not_le.2 (hx h.1))
   refine ⟨fun x hx => ?_, ?_, ?_, fun x hx => ?_, fun x hx h => ?_⟩
   · unfold sinhInQF
     rcases quickShell_ge (lo := wQuickLoS) (by decide) (by decide) (by decide) wordAbs_loS wordAbs_wide
-      (fun x => nbrSelS (sinhInEnds T x) (slow.run x)) slow.run x with ⟨-, hxl, hxa, he⟩ | he
-    · rw [he]; exact nbrSelS_enclX (sinhIn_fast hT hs hx hxl hxa.le) (hin x hx)
+      (fun x => nbrSelS (sinhInEnds f T x) (slow.run x)) slow.run x with ⟨-, hxl, hxa, he⟩ | he
+    · rw [he]; exact nbrSelS_enclX (sinhIn_fast f hT hs hx hxl hxa.le) (hin x hx)
     · rw [he]; exact hin x hx
   · rw [hslow inf64 (fun hf => absurd hf (by decide))]; exact hinf
   · rw [hslow ninf64 (fun hf => absurd hf (by decide))]; exact hninf
@@ -269,21 +302,21 @@ private theorem coshLow_ge {α : Type} (tiny slow : Binary64 → α) (x : Binary
   · exact .inr rfl
 
 /-- **`cosh_in` with the fast path encloses strictly**, given a slow path that does. -/
-theorem coshInQFn_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42) T = true)
+theorem coshInQFn_spec (f : Bool) {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42) T = true)
     (hs : quickShortOK T = true) {slow : Fn1DI} (hS : CoshSpec64In slow.run)
-    (slowName name : String) : CoshSpec64In (coshInQFn T slow slowName name).run := by
-  rw [funext (coshInQFn_run T slow slowName name)]
+    (slowName name : String) : CoshSpec64In (coshInQFn f T slow slowName name).run := by
+  rw [funext (coshInQFn_run f T slow slowName name)]
   obtain ⟨hin, hinf, hninf, hnan⟩ := hS
-  have hslow : ∀ x : Binary64, ¬ Fin64 x → coshInQF T slow.run x = slow.run x := fun x hx =>
+  have hslow : ∀ x : Binary64, ¬ Fin64 x → coshInQF f T slow.run x = slow.run x := fun x hx =>
     ((quickShell_ge (by decide) (by decide) (by decide) wordAbs_loC wordAbs_wide _ _
       x).resolve_left fun h => hx h.1).trans
       ((coshLow_ge coshLowEnds slow.run x).resolve_left fun h => hx h.1)
   refine ⟨fun x hx => ?_, ?_, ?_, fun x hx => ?_⟩
   · unfold coshInQF
     rcases quickShell_ge (lo := wQuickLoC) (by decide) (by decide) (by decide) wordAbs_loC wordAbs_wide
-      (fun x => nbrSelS (coshInEnds T x) (slow.run x)) (coshLowF coshLowEnds slow.run) x with
+      (fun x => nbrSelS (coshInEnds f T x) (slow.run x)) (coshLowF coshLowEnds slow.run) x with
       ⟨-, -, hxa, he⟩ | he
-    · rw [he]; exact nbrSelS_enclX (coshIn_fast hT hs hx hxa.le) (hin x hx)
+    · rw [he]; exact nbrSelS_enclX (coshIn_fast f hT hs hx hxa.le) (hin x hx)
     · rw [he]
       rcases coshLow_ge coshLowEnds slow.run x with ⟨-, h, e⟩ | e
       · rw [e]; exact cosh_tiny_encl hx h
