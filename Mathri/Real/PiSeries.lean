@@ -96,7 +96,7 @@ theorem sin_tay (n : ℕ) {t : ℝ} (ht : |t| ≤ 1 / 2) :
   rw [sum_range_succ, Mathri.Kernel.sin_taylor_odd] at hT
   have h0 : iteratedDeriv (2 * n + 2) Real.sin 0 = 0 := by
     rw [← FloatLib.Numerics.Enclosure.cast_sinCoefficient]
-    unfold FloatLib.Numerics.Enclosure.sinCoefficient; rw [if_pos (by omega)]; simp
+    unfold FloatLib.Numerics.Enclosure.sinCoefficient; rw [ite_eq_left (by omega)]; simp
   rw [h0, zero_mul, zero_div, add_zero] at hT
   have hs : ∑ j ∈ range (n + 1),
       (-1 : ℝ) ^ j / ((2 * j + 1).factorial : ℝ) * (Real.pi * t) ^ (2 * j + 1) =

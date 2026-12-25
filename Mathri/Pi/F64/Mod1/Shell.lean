@@ -250,7 +250,7 @@ private theorem circle {a M s c : ℝ} (ha : a ≤ M - 12 / 100) (hM : 4 ≤ M) 
 
 /-- **`cospi`** around a kernel. -/
 theorem cosIR_spec {e : Exp [.f64, .f64, .u64, .u64, .f64] .f64}
-    {k : Binary64 → Binary64 → Binary64} (he : KerIR e k) {ε : ℝ} (h0 : 0 ≤ ε)
+    {k : Binary64 → Binary64 → Binary64} (he : KerIR e k) {ε : ℝ} (_h0 : 0 ≤ ε)
     (hk : CosKer k ε) {p : ℤ} (hp : ε * 2 ^ 53 ≤ 2 ^ p - 12 / 100) (hp2 : 2 ≤ p) (slow : Fn1D)
     (hslow : PiSpec64 .cos slow.run (some p)) (name slowName : String) :
     PiSpec64 .cos (Fn1D.mk name (cosIR e slowName slow.body)).run (some p) := by
