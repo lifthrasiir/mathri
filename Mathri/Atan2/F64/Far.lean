@@ -51,10 +51,6 @@ def farVal (c2 c1 : Nat) (tnF : Binary64 → Binary64 → Binary64) (y x : Binar
   d64 (((bits64 (farMag (d64 c2) (d64 c1) tnF y x) &&& 0x7fffffffffffffff#64) |||
     (bits64 y &&& 0x8000000000000000#64)).toNat)
 
-theorem bits_d64 (w : BitVec 64) : bits64 (d64 w.toNat) = w := by
-  apply BitVec.eq_of_toNat_eq
-  rw [sp64_bits, toNatBits_ofNatBits_lt _ w.isLt]
-
 theorem farIR_eval {c2 c1 : Nat} {tn : ∀ {Γ' : List Ty}, Exp (Tiny64Ctx Γ') .f64}
     {tnF : Binary64 → Binary64 → Binary64}
     (htn : Tiny64OK (fun w => ExecFloat.Binary.ofNatBits w) tn tnF) (S : Exp [.f64, .f64] .f64)

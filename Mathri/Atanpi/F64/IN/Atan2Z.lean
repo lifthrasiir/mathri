@@ -28,7 +28,8 @@ def cert (fm : Bool) (theorem_ : String) : CertifiedAtan2piIn where
   fn := fn fm
   theorem_ := theorem_
   sound := by
-    have h := z2InFn_cases CR.Atan2ZGen.inst (atan2piZKIR_ok _ fm) (CR.Atan2ZGen.ker fm)
+    have h := z2InFn_cases CR.Atan2ZGen.inst (atan2piZKIR_ok _ fm) (CR.Atan2ZGen.kfail fm)
+      (CR.Atan2ZGen.ker fm)
       (Atan2Gen.cert fm "").fn
       (restIR_eval (Atan2Gen.cert fm "").fn.body (if fm then "atan2pi_in_rest" else "atan2pi_in_rest_nf"))
       (if fm then "atan2pi_in_slow" else "atan2pi_in_slow_nf") "mathri_atan2pi_in"

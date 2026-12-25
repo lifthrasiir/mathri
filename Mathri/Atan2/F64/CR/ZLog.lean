@@ -2,7 +2,7 @@
 The table point of the two-stage binary64 `atan2` and `atan2pi` from the words of the operands. For a
 normal word `w`, `lg w = w/2^42 + corr[w/2^45 mod 128]` is `1024·(log2(value) + 1023)` within `3`
 (`z2_lg`; the correction of the 7 leading bits is checked against 1024th powers, for every 10 leading
-bits, by the kernel). For `a ≤ b` it gives `D = |lg a - lg b|` and the row `j = (D + 16)/32` of
+bits, by the kernel). For `a ≤ b` it gives `D = lg b - lg a` and the row `j = (D + 16)/32` of
 `t ≈ 2^(-j/32)`: the quotient `Q = a/b` is within `t/65` of `t` (`z2_near`), and from row 225 on, where
 the table holds `t = 0`, `Q ≤ 1/128` (`z2_far`).
 -/
@@ -98,8 +98,16 @@ theorem z2_lg (w : ℕ) :
   rw [hv]
   exact z2_exp r1 r2 (by rw [hL]; push_cast; ring)
 
-/-- The distance of `lg a` and `lg b`. -/
-def z2D (wa wb : ℕ) : ℕ := if z2Lg wa ≤ z2Lg wb then z2Lg wb - z2Lg wa else z2Lg wa - z2Lg wb
+/-- `lg b - lg a`, or `0`. -/
+def z2D (wa wb : ℕ) : ℕ := z2Lg wb - z2Lg wa
+
+/-- `lg` is monotone up to `6`. -/
+theorem z2_lg_le {wa wb : ℕ} (hab : wordAbs wa ≤ wordAbs wb) : z2Lg wa ≤ z2Lg wb + 6 := by
+  have a1 := (z2_lg wa).1
+  have b2 := (z2_lg wb).2
+  have := (a1.trans (pow_le_pow_left₀ (wordAbs_pos wa).le hab _)).trans b2
+  have := (zpow_le_zpow_iff_right₀ (by norm_num : (1 : ℝ) < 2)).1 this
+  omega
 
 /-- `X = Q^32·2^j`: its 32nd power is between `2^-21` and `2^22`. -/
 private theorem z2_X {wa wb j : ℕ} (hab : wordAbs wa ≤ wordAbs wb) (hj : j = (z2D wa wb + 16) / 32) :
@@ -119,13 +127,10 @@ private theorem z2_X {wa wb j : ℕ} (hab : wordAbs wa ≤ wordAbs wb) (hj : j =
     ring
   have hp := two_zpow_pos (32 * (j : ℤ))
   -- the distance of the logarithms
-  have hd : (z2Lg wb : ℤ) - z2Lg wa ≤ 32 * j + 15 := by unfold z2D at hj; split_ifs at hj <;> omega
-  have hd2 : (z2Lg wa : ℤ) - z2Lg wb ≤ 6 := by
-    have := (a1.trans hQ1).trans b2
-    have := (zpow_le_zpow_iff_right₀ (by norm_num : (1 : ℝ) < 2)).1 this
-    omega
+  have hd : (z2Lg wb : ℤ) - z2Lg wa ≤ 32 * j + 15 := by unfold z2D at hj; omega
+  have hd2 : (z2Lg wa : ℤ) - z2Lg wb ≤ 6 := by have := z2_lg_le hab; omega
   have hd3 : 32 * (j : ℤ) - 16 ≤ z2Lg wb - z2Lg wa ∨ j = 0 := by
-    unfold z2D at hj; split_ifs at hj <;> omega
+    unfold z2D at hj; omega
   rw [e]
   constructor
   · rw [le_div_iff₀ hb']
@@ -200,21 +205,19 @@ theorem z2_far {wa wb j : ℕ} (hab : wordAbs wa ≤ wordAbs wb) (hj : j = (z2D 
 
 /-- `Q ≥ 2^-60` where the distance is in the first stage's range. -/
 theorem z2_low {wa wb j : ℕ} (hab : wordAbs wa ≤ wordAbs wb) (hj : j = (z2D wa wb + 16) / 32)
-    (h : j ≤ 1728) : 1 / 2 ^ 60 ≤ wordAbs wa / wordAbs wb := by
+    (h : j ≤ 1792) : 1 / 2 ^ 60 ≤ wordAbs wa / wordAbs wb := by
   obtain ⟨x1, -⟩ := z2_X hab hj
   have hQ0 : 0 < wordAbs wa / wordAbs wb := div_pos (wordAbs_pos _) (wordAbs_pos _)
   set Q := wordAbs wa / wordAbs wb
   by_contra hc
   have hc' : Q ≤ 1 / 2 ^ 60 := by linarith only [hc]
   have k1 : Q ^ 32 * 2 ^ j ≤ 1 / 2 := by
-    calc Q ^ 32 * 2 ^ j ≤ (1 / 2 ^ 60) ^ 32 * 2 ^ 1728 :=
+    calc Q ^ 32 * 2 ^ j ≤ (1 / 2 ^ 60) ^ 32 * 2 ^ 1792 :=
           mul_le_mul (pow_le_pow_left₀ hQ0.le hc' _) (pow_le_pow_right₀ (by norm_num) h)
             (by positivity) (by positivity)
       _ ≤ 1 / 2 := by norm_num
   have k2 := pow_le_pow_left₀ (by positivity) k1 32
   exact absurd (x1.trans k2) (not_le.2 (by norm_num))
-
-theorem z2D_comm (wa wb : ℕ) : z2D wa wb = z2D wb wa := by unfold z2D; split_ifs <;> omega
 
 theorem z2Corr_le (k : ℕ) (hk : k < 128) : (z2Corr.getD k 0).toNat ≤ 100 := by
   have := (z2_i (i := 8 * k) (by omega)).2.2

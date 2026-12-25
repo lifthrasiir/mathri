@@ -1,9 +1,11 @@
 /-
-The correctly rounded binary64 `atan2pi` in two stages, with FMA and without (`…NoFma`): `mathri_atan2pi_cr`, the first stage
-`Mathri.Atanpi.atan2piZK` on the rows of `Mathri.Atanpi.F64.CR.Atan2ZData` with its test after the
-result, and the program of `Mathri.Atanpi.F64.CR.Atan2Gen` (axiom `Mathri.TMD.atan2pi_tmd`), a cold
-call, on a rejected input and outside the first stage's range. As that program, it can fail: `exact`
-rests on no axiom.
+The correctly rounded binary64 `atan2pi` in two stages, with FMA and without (`…NoFma`):
+`mathri_atan2pi_cr`, the first stage `Mathri.Atanpi.atan2piZK` on the rows of
+`Mathri.Atanpi.F64.CR.Atan2ZData` in the frame of `Mathri.Atan2.z2CrFn`. The program of
+`Mathri.Atanpi.F64.CR.Atan2Gen` (axiom `Mathri.TMD.atan2pi_tmd`) takes the inputs the rounding test
+rejects and those outside the frame, but for the far quotients (`rest`), in a cold function; `crV`, for
+the lanes of a vector, and the FMA-free program have the latter inline. As that program, it can fail:
+`exact` rests on no axiom.
 -/
 module
 
@@ -11,7 +13,10 @@ public import Mathri.Atanpi.F64.CR.Atan2Gen
 public import Mathri.Atanpi.F64.CR.Atan2ZFn
 public import Mathri.Atanpi.F64.CR.Atan2ZData
 public import Mathri.Atanpi.F64.CR.ZData
-public import Mathri.Atan2.F64.CR.ZSpec
+public import Mathri.Atan2.F64.CR.ZFrame
+public import Mathri.Atanpi.F64.Atan2Far
+import Mathri.Atan2.F64.CR.FarFails
+import Mathri.Atanpi.F64.CR.Atan2Fails
 import Mathri.Atanpi.F64.CR.Atan2ZKerF
 import Mathri.Atanpi.F64.CR.ZKerF
 import Mathlib.Analysis.Real.Pi.Bounds
@@ -99,33 +104,56 @@ theorem kfail (fm : Bool) (Γ : List Ty) :
     (atan2piZKIR cW fm (Γ := Γ)).hasFail = false := by
   cases fm <;> rfl
 
-theorem exact_ {c : CertifiedAtan2piCR} {fm : Bool} {name cold : String} {y x : Binary64}
-    (hf : (⟨name, atan2ZIR z2Corr W (atan2piZKIR cW fm) cold c.fn.body fm⟩ :
-      Fn2D).fails y x = false) (hy : Fin64 y) (hx : Fin64 x) (hy0 : val y ≠ 0) (hx0 : val x ≠ 0) :
-    Fin64 ((⟨name, atan2ZIR z2Corr W (atan2piZKIR cW fm) cold c.fn.body fm⟩ :
-        Fn2D).run y x) ∧
-      val ((⟨name, atan2ZIR z2Corr W (atan2piZKIR cW fm) cold c.fn.body fm⟩ :
-        Fn2D).run y x) = Formats.BinaryInterchange.Model.roundAt fmt (atan2piR (val y) (val x)) := by
-  have := z2_exact (fm := fm) (name' := c.fn.name) (rest := c.fn.body) inst (atan2piZKIR_ok _ fm) (kfail fm) (ker fm)
-    hy hx hy0 hx0 (fun h => by rw [real]; exact c.exact y x h hy hx hy0 hx0) hf
+/-- The far quotients, and `Mathri.Atanpi.F64.CR.Atan2Gen` inline for the rest. -/
+def rest (fm : Bool) : Exp Flat .f64 :=
+  farIR wHalf64 wOne64 (a2pTinyCRIR fm Atan2Gen.tinyW) (Atan2Gen.fn fm).body
+    (if fm then "atan2pi_rest" else "atan2pi_rest_nf")
+
+theorem rest_run (fm : Bool) (y x : Binary64) :
+    (rest fm).eval (flatEnv y x) = (Atan2Gen.fn fm).run y x :=
+  farIR_atan2pi (a2pTinyCRIR_ok fm _) (a2pTail64CRIR_ok _ Atan2Gen.accW) _ _ y x
+
+theorem rest_fails (fm : Bool) (y x : Binary64) :
+    (rest fm).failsP (fun w => ExecFloat.Binary.ofNatBits w) (flatEnv y x) =
+      (Atan2Gen.fn fm).fails y x :=
+  farIR_fails (fun a b ρ => a2pTinyCRIR_fails fm Atan2Gen.tinyW Atan2Gen.tinyW_nf a b ρ)
+    (fun y x => atan2pFn_fails (fun a b ρ => a2pTinyCRIR_fails fm Atan2Gen.tinyW Atan2Gen.tinyW_nf a b ρ)
+      (a2pTail64CRIR_fails _ Atan2Gen.accW Atan2Gen.accW_nf) _ y x) _ y x
+
+/-- The two-stage function; `inl` for the lanes of a vector (`Mathri.Atan2.z2CrFn`). -/
+def fn (fm inl : Bool) : Fn2D :=
+  z2CrFn W (atan2piZKIR cW fm) fm inl (rest fm)
+    (if fm then "atan2pi_slow" else "atan2pi_slow_nf") "mathri_atan2pi_cr"
+
+theorem nofail (fm inl : Bool) (y x : Binary64) : (fn fm inl).fails y x = false :=
+  z2Cr_nofail inst (atan2piZKIR_ok _ fm) (kfail fm) (ker fm) fm inl (rest_run fm) (rest_fails fm) _ _
+    (Atan2Gen.cert fm "").noFail y x
+
+theorem exact_ {fm inl : Bool} {y x : Binary64} (hf : (fn fm inl).fails y x = false) (hy : Fin64 y)
+    (hx : Fin64 x) (hy0 : val y ≠ 0) (hx0 : val x ≠ 0) :
+    Fin64 ((fn fm inl).run y x) ∧
+      val ((fn fm inl).run y x) = Formats.BinaryInterchange.Model.roundAt fmt (atan2piR (val y) (val x)) := by
+  have := z2Cr_exact inst (atan2piZKIR_ok _ fm) (kfail fm) (ker fm) fm inl (rest_run fm) (rest_fails fm) _ _
+    (fun h => by rw [real]; exact Atan2Gen.fn_exact h hy hx hy0 hx0) hf
   rwa [real] at this
 
-/-- The two-stage function around a correctly rounded one. -/
-def cert (fm : Bool) (c : CertifiedAtan2piCR) (theorem_ : String) : CertifiedAtan2piCR where
-  fn := ⟨"mathri_atan2pi_cr", atan2ZIR z2Corr W (atan2piZKIR cW fm)
-    (if fm then "atan2pi_rest" else "atan2pi_rest_nf") c.fn.body fm⟩
+/-- The certificate of `mathri_atan2pi_cr` with or without FMA. -/
+def cert (fm inl : Bool) (theorem_ : String) : CertifiedAtan2piCR where
+  fn := fn fm inl
   theorem_ := theorem_
-  sound := ⟨fun _ _ hy hx hy0 hx0 => exact_ (z2_nofail (fm := fm) (name' := c.fn.name) (atan2piZKIR_ok _ fm)
-      (kfail fm) c.noFail _ _) hy hx hy0 hx0,
-    z2_ends (fm := fm) (name' := c.fn.name) (atan2piZKIR_ok _ fm) (kfail fm) c.sound.2⟩
-  noFail := z2_nofail (fm := fm) (name' := c.fn.name) (atan2piZKIR_ok _ fm) (kfail fm) c.noFail
+  sound := ⟨fun y x hy hx hy0 hx0 => exact_ (nofail fm inl y x) hy hx hy0 hx0,
+    z2Cr_ends inst (atan2piZKIR_ok _ fm) (kfail fm) (ker fm) fm inl (rest_run fm) (rest_fails fm) _ _
+      (Atan2Gen.cert fm "").sound.2⟩
+  noFail := nofail fm inl
   exact := fun _ _ hf hy hx hy0 hx0 => exact_ hf hy hx hy0 hx0
 
 /-- `mathri_atan2pi_cr` with FMA, in two stages. -/
-def cr : CertifiedAtan2piCR := cert true Atan2Gen.cr "Mathri.Atanpi.F64.CR.Atan2ZGen.cr"
+def cr : CertifiedAtan2piCR := cert true false "Mathri.Atanpi.F64.CR.Atan2ZGen.cr"
+
+/-- `mathri_atan2pi_cr` with FMA for the lanes of a vector. -/
+def crV : CertifiedAtan2piCR := cert true true "Mathri.Atanpi.F64.CR.Atan2ZGen.crV"
 
 /-- `mathri_atan2pi_cr` without FMA, in two stages. -/
-def crNoFma : CertifiedAtan2piCR :=
-  cert false Atan2Gen.crNoFma "Mathri.Atanpi.F64.CR.Atan2ZGen.crNoFma"
+def crNoFma : CertifiedAtan2piCR := cert false true "Mathri.Atanpi.F64.CR.Atan2ZGen.crNoFma"
 
 end Mathri.Atanpi.F64.CR.Atan2ZGen
