@@ -2484,7 +2484,6 @@ public import Mathri.Exp10.F32.Fn
 public import Mathri.Exp10.F32.IN.Data
 public import Mathri.Exp10.F32.IN.Fn
 public import Mathri.Exp10.F32.IN.Gen
-public import Mathri.Exp10.F32.IN.GenTab
 public import Mathri.Exp10.F32.IN.Spec
 public import Mathri.Exp10.F32.Inst
 public import Mathri.Exp10.F32.NearTab
