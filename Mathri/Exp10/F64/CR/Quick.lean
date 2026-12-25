@@ -247,7 +247,7 @@ theorem quick10RedH {x : Binary64} (hx : Fin64 x) (hxa : |val x| ≤ 270) :
   refine ⟨n, hn.trans (by norm_num), hH, fr, hrz, hz.trans ?_, hm⟩
   norm_num at hΛ2 ⊢; linarith only [hΛ2]
 
-private theorem quick10Red {x : Binary64} (hx : Fin64 x) (hxa : |val x| ≤ 270) :
+theorem quick10Red {x : Binary64} (hx : Fin64 x) (hxa : |val x| ≤ 270) :
     let s := ExecFloat.Binary.fma x (d64 wQInv10) (d64 wSH52)
     let r := ExecFloat.Binary.fma (-(s - d64 wSH52)) (d64 wQL2L10)
       (ExecFloat.Binary.fma (-(s - d64 wSH52)) (d64 wQL2H10) x)
