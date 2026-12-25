@@ -4,8 +4,8 @@
 #include "../internal.h"
 #include "../inline/gam64_ddaddd_x2.h"
 #include "../inline/gam64_ddadd_x2.h"
-#include "../inline/gam64_ddmuld_nofma_x2.h"
 #include "../inline/gam64_ddmul_nofma_x2.h"
+#include "../inline/gam64_ddmuld_nofma_x2.h"
 
 struct mathri_gam64_stir_nofma_x2_r { mv_f64x2 r0; mv_f64x2 r1; };
 static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_gam64_stir_nofma_x2_r mathri_gam64_stir_nofma_x2(mv_f64x2 p0, mv_f64x2 p1, mv_f64x2 p2, mv_mx2 act) {

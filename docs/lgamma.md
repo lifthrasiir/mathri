@@ -85,18 +85,18 @@ On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency
 | Apple `lgamma` | 132 / 68.9 | 132 / 67.0 | 132 / 66.8 | 132 / 66.8 |
 | glibc `lgamma` | 126 / 67.7 | 160 / 125 | 160 / 125 | 160 / 125 |
 | CORE-MATH `lgamma` | 139 / 52.4 | 138 / 53.1 | 138 / 52.9 | 138 / 53.0 |
-| `mathri_lgamma_cr` | 243 / 106<br>(332 / 184) | 368 / 371<br>(464 / 467) | 369 / 372<br>(463 / 466) | 379 / 376<br>(474 / 471) |
-| `mathri_lgamma_cr_x2` | 366 / 139<br>(510 / 204) | 491 / 247<br>(624 / 314) | 491 / 247<br>(624 / 314) | 495 / 247<br>(627 / 314) |
-| `mathri_lgamma_cr_x4` | 675 / 150<br>(979 / 225) | 819 / 203<br>(1131 / 281) | 819 / 203<br>(1131 / 281) | 829 / 204<br>(1141 / 283) |
-| `mathri_lgamma_cr_x8` | 1166 / 142<br>(1766 / 217) | 1386 / 173<br>(2007 / 250) | 1386 / 173<br>(2006 / 250) | 1400 / 174<br>(2023 / 251) |
-| `mathri_lgamma_in` | 260 / 109<br>(348 / 190) | 345 / 345<br>(440 / 440) | 344 / 344<br>(439 / 440) | 345 / 345<br>(440 / 440) |
-| `mathri_lgamma_in_x2` | 388 / 148<br>(524 / 213) | 488 / 245<br>(621 / 312) | 487 / 245<br>(620 / 312) | 487 / 245<br>(620 / 313) |
-| `mathri_lgamma_in_x4` | 707 / 160<br>(1016 / 237) | 799 / 200<br>(1112 / 278) | 797 / 199<br>(1113 / 278) | 802 / 200<br>(1113 / 278) |
-| `mathri_lgamma_in_x8` | 1257 / 156<br>(1874 / 233) | 1362 / 171<br>(1981 / 248) | 1359 / 171<br>(1979 / 248) | 1362 / 170<br>(1985 / 248) |
-| `mathri_lgamma_p0` | 170 / 77.2<br>(205 / 128) | 259 / 260<br>(294 / 295) | 259 / 260<br>(293 / 294) | 261 / 260<br>(294 / 294) |
-| `mathri_lgamma_p0_x2` | 224 / 74.5<br>(275 / 108) | 322 / 162<br>(369 / 187) | 321 / 162<br>(369 / 187) | 321 / 162<br>(369 / 186) |
-| `mathri_lgamma_p0_x4` | 317 / 64.7<br>(472 / 106) | 415 / 101<br>(567 / 139) | 411 / 100<br>(567 / 139) | 415 / 101<br>(567 / 139) |
-| `mathri_lgamma_p0_x8` | 493 / 59.5<br>(855 / 103) | 595 / 72.9<br>(957 / 118) | 595 / 72.8<br>(956 / 118) | 596 / 72.9<br>(956 / 118) |
+| `mathri_lgamma_cr` | 139 / 65.7<br>(171 / 89.8) | 268 / 271<br>(305 / 306) | 269 / 270<br>(304 / 305) | 276 / 274<br>(309 / 309) |
+| `mathri_lgamma_cr_x2` | 236 / 89.6<br>(269 / 109) | 353 / 178<br>(388 / 195) | 352 / 178<br>(387 / 196) | 357 / 178<br>(391 / 195) |
+| `mathri_lgamma_cr_x4` | 426 / 95.6<br>(523 / 121) | 568 / 140<br>(665 / 164) | 567 / 140<br>(665 / 164) | 578 / 142<br>(673 / 166) |
+| `mathri_lgamma_cr_x8` | 810 / 97.6<br>(1013 / 123) | 1038 / 129<br>(1258 / 156) | 1039 / 129<br>(1260 / 156) | 1047 / 130<br>(1268 / 157) |
+| `mathri_lgamma_in` | 157 / 68.1<br>(189 / 91.6) | 243 / 244<br>(277 / 278) | 243 / 243<br>(277 / 278) | 242 / 243<br>(278 / 278) |
+| `mathri_lgamma_in_x2` | 252 / 98.1<br>(285 / 116) | 349 / 177<br>(383 / 194) | 350 / 177<br>(384 / 194) | 350 / 177<br>(384 / 194) |
+| `mathri_lgamma_in_x4` | 455 / 104<br>(550 / 128) | 549 / 137<br>(642 / 161) | 549 / 137<br>(643 / 160) | 549 / 137<br>(643 / 160) |
+| `mathri_lgamma_in_x8` | 901 / 112<br>(1124 / 140) | 1013 / 127<br>(1235 / 154) | 1010 / 127<br>(1234 / 154) | 1011 / 127<br>(1236 / 154) |
+| `mathri_lgamma_p0` | 170 / 77.2<br>(205 / 128) | 259 / 260<br>(293 / 295) | 259 / 260<br>(293 / 295) | 260 / 260<br>(294 / 295) |
+| `mathri_lgamma_p0_x2` | 224 / 74.5<br>(274 / 108) | 321 / 161<br>(368 / 186) | 321 / 161<br>(368 / 186) | 321 / 161<br>(368 / 186) |
+| `mathri_lgamma_p0_x4` | 317 / 64.5<br>(471 / 105) | 415 / 101<br>(570 / 140) | 415 / 102<br>(570 / 140) | 415 / 101<br>(570 / 140) |
+| `mathri_lgamma_p0_x8` | 493 / 59.7<br>(854 / 103) | 595 / 73.0<br>(957 / 118) | 597 / 73.2<br>(957 / 118) | 595 / 73.0<br>(958 / 118) |
 
 `mathri_lgamma_cr` is [correctly rounded](#correct-rounding-binary64) and `mathri_lgamma_in` a [strict enclosure](#interval-version-binary64), both on the axiom `Mathri.TMD.lgamma_tmd`.
 
@@ -138,7 +138,7 @@ The program (`Mathri/Lgamma/F64/CR/Fn.lean`) returns the special values, then ru
     2^52 ≤ x:                   x·(log x - 1) - log x/2 + log(2π)/2, in units of 2^520
     x ≤ -17.5:                  the reflection: the cells at t and -t, log |t|, log y, Stirling at y = -x
 
-The kernels (`FastKer.lean`) are 33 cells of `log Γ(1 + t)` of degree 12 with double-double leading coefficients, a logarithm with a 256-entry table, and Stirling's series on it; the cells and zero cells are checked against Taylor models by the kernel (`FastCert`, `FastCheck.lean`), their data from `tools/gen_gamma64fast.py`. On a C prototype the test fails on about 0.037% of the inputs.
+The kernels (`FastKer.lean`) are 33 cells of `log Γ(1 + t)` of degree 12 with double-double leading coefficients (Estrin's scheme on the upper ones, then four double-double steps without renormalisation and one Fast2Sum), a logarithm with a 256-entry table (`2^-e` from the exponent bits, its terms summed by 2Sums and one Fast2Sum), and Stirling's series on it. The product of the middle path (`lgFastMid`) is taken only as far as `n` needs: none for `n = 1` (and `log |t|` alone for `n = 0`, `x - 1` for `n = 2`), one multiplication for `n = -1`, and all the slots of the chain (6 for `n ≥ 3`, 17 for `n ≤ -2`) beyond. The cells and zero cells are checked against Taylor models by the kernel (`FastCert`, `FastCheck.lean`), their data from `tools/gen_gamma64fast.py`. On a C prototype the test fails on about 0.037% of the inputs.
 
 **The accurate path** (`lgamma_cell`; `Acc.lean` and `AccCell.lean`, `AccZero.lean`, `AccRel.lean`) is integer arithmetic: `L = log |Γ(x)|` in signed fixed point `2^-192`, by Taylor cells of `log Γ` (49 on `[1/2, 34]`), Stirling's series (19 terms, `1/y` by Newton's iteration) from 32 on, `log Γ(1 + x) - log |x|` on `|x| < 1/2`, the reflection below `-1/2`, and 28 cells around the negative zeros, with `pow`'s accurate logarithm. `L` is within `2^-124·|log |Γ(x)||` (`lgL_spec`), so it names the cell of the grid of binary64 values and midpoints (`Mathri.F64.g54`) holding `|L|`, which the axiom keeps the value away from; `_cr` rounds that cell to nearest. The certificates (`AccCert/`, `decide +kernel`) and data are generated by `tools/gen_gamma64cr.py`.
 

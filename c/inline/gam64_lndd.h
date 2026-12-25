@@ -2,9 +2,8 @@
 #ifndef MATHRI_INLINE_GAM64_LNDD_H
 #define MATHRI_INLINE_GAM64_LNDD_H
 #include "../internal.h"
+#include "../inline/gam64_t2s.h"
 #include "../inline/gam64_f2s.h"
-#include "../inline/gam64_ddaddd.h"
-#include "../inline/gam64_ddadd.h"
 
 #if MATHRI_FMA
 struct mathri_gam64_lndd_r { double r0; double r1; };
@@ -27,20 +26,21 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_gam64_lndd_r math
   const uint64_t v0 = mathri_bits64(p0);
   const uint32_t v1 = (uint32_t)((v0 >> 44) & 0xff);
   const double v2 = mathri_double(mathri_low64(v0, 52) + UINT64_C(0x3ff0000000000000));
-  const double v3 = p1 * (v2 / p0);
+  const double v3 = p1 * mathri_double(UINT64_C(0x7ff0000000000000) - (v0 & UINT64_C(0x7ff0000000000000))) * 0x1p-1;
   const double v4 = mathri_double(mathri_tab_d6ba5c85[v1]);
   const double v5 = v2 * v4;
   const struct mathri_gam64_f2s_r v6 = mathri_gam64_f2s(v5 - 0x1p0, mathri_fma(v3, v4, mathri_fma(v2, v4, -v5)));
-  const double v7 = mathri_fma(mathri_fma(mathri_fma(mathri_fma(mathri_fma(mathri_fma(mathri_fma(mathri_fma(kd4, v6.r0, kd5), v6.r0, kd6), v6.r0, -0x1p-3), v6.r0, kd7), v6.r0, kd8), v6.r0, kd9), v6.r0, -0x1p-2), v6.r0, kd10);
-  const double v8 = v6.r0 * v6.r0;
-  const double v9 = mathri_fma(v6.r0, v6.r0, -v8);
-  const struct mathri_gam64_ddaddd_r v10 = mathri_gam64_ddaddd(v6.r0, v6.r1, -(0x1p-1 * v8));
-  const struct mathri_gam64_ddaddd_r v11 = mathri_gam64_ddaddd(v10.r0, v10.r1, mathri_fma(v8 * v6.r0, v7, -(0x1p-1 * v9)) - v6.r0 * v6.r1);
-  const struct mathri_gam64_ddadd_r v12 = mathri_gam64_ddadd(mathri_double(mathri_tab_4aed9ea2[v1]), mathri_double(mathri_tab_2f6b63eb[v1]), v11.r0, v11.r1);
-  const double v13 = mathri_double(UINT64_C(0x4330000000000000) + ((v0 >> 52) & 0x7ff)) - kd2 - kd3;
-  const struct mathri_gam64_f2s_r v14 = mathri_gam64_f2s(v13 * kd0, v13 * kd1);
-  const struct mathri_gam64_ddadd_r v15 = mathri_gam64_ddadd(v14.r0, v14.r1, v12.r0, v12.r1);
-  return (struct mathri_gam64_lndd_r){ v15.r0, v15.r1 };
+  const double v7 = v6.r0 * v6.r0;
+  const double v8 = v7 * v7;
+  const double v9 = mathri_fma(mathri_fma(mathri_fma(mathri_fma(kd4, v6.r0, kd5), v7, mathri_fma(kd6, v6.r0, -0x1p-3)), v8, mathri_fma(mathri_fma(kd7, v6.r0, kd8), v7, mathri_fma(kd9, v6.r0, -0x1p-2))), v6.r0, kd10);
+  const double v10 = mathri_double(UINT64_C(0x4330000000000000) + ((v0 >> 52) & 0x7ff)) - kd2 - kd3;
+  const struct mathri_gam64_t2s_r v11 = mathri_gam64_t2s(v10 * kd0, mathri_double(mathri_tab_4aed9ea2[v1]));
+  const struct mathri_gam64_t2s_r v12 = mathri_gam64_t2s(v11.r0, v6.r0);
+  const double v13 = -(0x1p-1 * v7);
+  const double v14 = -(0x1p-1 * mathri_fma(v6.r0, v6.r0, -v7));
+  const struct mathri_gam64_t2s_r v15 = mathri_gam64_t2s(v12.r0, v13);
+  const struct mathri_gam64_f2s_r v16 = mathri_gam64_f2s(v15.r0, v11.r1 + v12.r1 + (v15.r1 + v14) + (v10 * kd1 + mathri_double(mathri_tab_2f6b63eb[v1]) + (v6.r1 - v6.r0 * v6.r1)) + v7 * v6.r0 * v9);
+  return (struct mathri_gam64_lndd_r){ v16.r0, v16.r1 };
 }
 #endif
 

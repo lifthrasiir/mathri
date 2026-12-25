@@ -2,10 +2,10 @@
 #ifndef MATHRI_INLINE_GAM64_STIR_X2_H
 #define MATHRI_INLINE_GAM64_STIR_X2_H
 #include "../internal.h"
+#include "../inline/gam64_ddmul_x2.h"
 #include "../inline/gam64_ddaddd_x2.h"
 #include "../inline/gam64_ddmuld_x2.h"
 #include "../inline/gam64_ddadd_x2.h"
-#include "../inline/gam64_ddmul_x2.h"
 
 #if MATHRI_FMA
 struct mathri_gam64_stir_x2_r { mv_f64x2 r0; mv_f64x2 r1; };

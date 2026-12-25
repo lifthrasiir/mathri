@@ -89,7 +89,7 @@ When `MATHRI_IMPLS` is set to 1 (typically for tests), `mathri.h` also declares 
 | **[`expm1f`](docs/expm1f.md)** | 44.1ᶜ / 8.7ᶜ | 71.9 / 10.8 | 45.3 / 7.1 | 84.7 / 12.6 | [`expm1f_cell`](Mathri/Expm1/F32/CR/TMD.lean#L145) |
 | **[`hypot`](docs/hypot.md)** | 43.8ᵃ / 5.0ᵃ | 46.0 / 8.7 | 40.2 / 5.3 | 65.7 / 12.8 | — |
 | **[`hypotf`](docs/hypotf.md)** | 29.1ᵍ / 4.0ᵃ | 33.0 / 4.3 | 33.0 / 4.3 | 59.4 / 7.0 | — |
-| **[`lgamma`](docs/lgamma.md)** | 126ᵍ / 52.4ᶜ | 243 / 106 | 170 / 77.2 | 260 / 109 | [`lgamma_tmd`](Mathri/Lgamma/F64/CR/TMD.lean#L57) |
+| **[`lgamma`](docs/lgamma.md)** | 126ᵍ / 52.4ᶜ | 139 / 65.7 | 170 / 77.2 | 157 / 68.1 | [`lgamma_tmd`](Mathri/Lgamma/F64/CR/TMD.lean#L57) |
 | **[`lgammaf`](docs/lgamma.md)** | 88.6ᶜ / 53.0ᶜ | 217 / 68.1 | 189 / 58.9 | 234 / 70.5 | ([`lgammaf_cell`](Mathri/Lgamma/F32/CR/TMD.lean#L1057)) |
 | **[`log`](docs/log.md)** | 47.3ᵍ / 9.4ᵍ | 63.7 / 15.2 | 53.4 / 9.1 | 83.7 / 17.5 | [`log_tmd`](Mathri/Log/F64/CR/TMD.lean#L39) |
 | **[`log10`](docs/log10.md)** | 50.2ᵃ / 13.6ᶜ | 63.5 / 15.2 | 53.4 / 9.0 | 84.7 / 17.8 | [`log10_tmd`](Mathri/Log10/F64/CR/TMD.lean#L51) |
@@ -125,7 +125,7 @@ When `MATHRI_IMPLS` is set to 1 (typically for tests), `mathri.h` also declares 
 | **[`tanhf`](docs/sinhf.md)** | 41.8ᶜ / 8.1ᶜ | 70.0 / 10.6 | 70.0 / 10.6 | 96.2 / 13.2 | ([`tanhf_tmd`](Mathri/Sinh/F32/CR/TMD.lean#L101), [`tanhf_cell`](Mathri/Sinh/F32/CR/CellPoly/TMD.lean#L148)) |
 | **[`tanpi`](docs/pi.md)** | 56.0ᵃ / 17.7ᶜ | 94.4 / 39.1 | 74.5 / 27.5 | 145 / 47.8 | [`tanpi_tmd`](Mathri/Pi/F64/CR/TMD.lean#L65), [`pix_tmd`](Mathri/Pi/F64/CR/TMD.lean#L74) |
 | **[`tanpif`](docs/pif.md)** | 43.7ᶜ / 8.3ᶜ | 68.6 / 10.4 | 68.6 / 10.4 | 83.7 / 14.1 | ([`tanpif_tmd`](Mathri/Pi/F32/CR/TMD.lean#L125), [`tanpif_cell`](Mathri/Pi/F32/CR/CellPoly/TMD.lean#L600)) |
-| **[`tgamma`](docs/tgamma.md)** | 130ᶜ / 61.6ᵃ | 235 / 73.4 | 171 / 56.0 | 250 / 76.5 | [`tgamma_tmd`](Mathri/Tgamma/F64/CR/TMD.lean#L55) |
+| **[`tgamma`](docs/tgamma.md)** | 130ᶜ / 61.6ᵃ | 148 / 56.1 | 172 / 54.8 | 162 / 58.9 | [`tgamma_tmd`](Mathri/Tgamma/F64/CR/TMD.lean#L55) |
 | **[`tgammaf`](docs/tgamma.md)** | 63.6ᶜ / 36.0ᶜ | 119 / 47.9 | 93.7 / 46.4 | 135 / 48.6 | ([`tgammaf_cell`](Mathri/Tgamma/F32/CR/TMD.lean#L191)) |
 
 Here each timing reads **latency / (reciprocal) throughput** in core cycles of an Apple M4: latency per call with each input depending on the previous result, throughput per element. The inputs are typical ones (e.g. `|y| ≤ 4` for the powers); [docs/timings.md](docs/timings.md) says how and on what they were measured, with the versions of the libraries. **Best libm** is the best of three libraries, for latency and for throughput separately, each marked by the library it comes from: ᵃ Apple's libm (macOS), ᶜ [CORE-MATH](https://core-math.gitlabpages.inria.fr/) and ᵍ glibc, several marks when they tie to the digits shown. Every library's own timings, in every rounding mode, and more timings and detailed notes are on the page linked from the function's name.

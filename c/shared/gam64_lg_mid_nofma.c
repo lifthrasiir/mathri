@@ -196,20 +196,48 @@ MATHRI_HIDDEN struct mathri_gam64_lg_mid_nofma_r mathri_gam64_lg_mid_nofma(doubl
   const double v2 = p0 - v1;
   const struct mathri_gam64_lg_cell_nofma_r v3 = mathri_gam64_lg_cell_nofma(v2);
   if (0x1.8p0 < v1) {
-    const struct mathri_gam64_lg_chainp_nofma_r v4 = mathri_gam64_lg_chainp_nofma(p0, v1);
-    const struct mathri_gam64_f2s_r v5 = mathri_gam64_f2s(v4.r0, v4.r1);
-    const struct mathri_gam64_lndd_nofma_r v6 = mathri_gam64_lndd_nofma(v5.r0, v5.r1);
-    const struct mathri_gam64_ddadd_r v7 = mathri_gam64_ddadd(v3.r0, v3.r1, v6.r0, v6.r1);
-    return (struct mathri_gam64_lg_mid_nofma_r){ v7.r0, v7.r1 };
+    double v5;
+    double v6;
+    if (0x1.4p1 < v1) {
+      const struct mathri_gam64_lg_chainp_nofma_r v4 = mathri_gam64_lg_chainp_nofma(p0, v1);
+      v5 = v4.r0;
+      v6 = v4.r1;
+    } else {
+      v5 = p0 - 0x1p0;
+      v6 = 0.0;
+    }
+    const struct mathri_gam64_f2s_r v7 = mathri_gam64_f2s(v5, v6);
+    const struct mathri_gam64_lndd_nofma_r v8 = mathri_gam64_lndd_nofma(v7.r0, v7.r1);
+    const struct mathri_gam64_ddadd_r v9 = mathri_gam64_ddadd(v3.r0, v3.r1, v8.r0, v8.r1);
+    return (struct mathri_gam64_lg_mid_nofma_r){ v9.r0, v9.r1 };
   } else {
     if (0x1p-1 < v1) {
       return (struct mathri_gam64_lg_mid_nofma_r){ v3.r0, v3.r1 };
     } else {
-      const struct mathri_gam64_lg_chainn_nofma_r v8 = mathri_gam64_lg_chainn_nofma(p0, v1);
-      const struct mathri_gam64_f2s_r v9 = mathri_gam64_f2s(v8.r0, v8.r1);
-      const struct mathri_gam64_lndd_nofma_r v10 = mathri_gam64_lndd_nofma(v9.r0, v9.r1);
-      const struct mathri_gam64_ddadd_r v11 = mathri_gam64_ddadd(v3.r0, v3.r1, -v10.r0, -v10.r1);
-      return (struct mathri_gam64_lg_mid_nofma_r){ v11.r0, v11.r1 };
+      double v14;
+      double v15;
+      if (-0x1p-1 < v1) {
+        v14 = mathri_fabs(v2);
+        v15 = 0.0;
+      } else {
+        double v12;
+        double v13;
+        if (-0x1.8p0 < v1) {
+          const struct mathri_gam64_ddmd_nofma_r v10 = mathri_gam64_ddmd_nofma(mathri_fabs(v2), 0.0, mathri_fabs(p0));
+          v12 = v10.r0;
+          v13 = v10.r1;
+        } else {
+          const struct mathri_gam64_lg_chainn_nofma_r v11 = mathri_gam64_lg_chainn_nofma(p0, v1);
+          v12 = v11.r0;
+          v13 = v11.r1;
+        }
+        v14 = v12;
+        v15 = v13;
+      }
+      const struct mathri_gam64_f2s_r v16 = mathri_gam64_f2s(v14, v15);
+      const struct mathri_gam64_lndd_nofma_r v17 = mathri_gam64_lndd_nofma(v16.r0, v16.r1);
+      const struct mathri_gam64_ddadd_r v18 = mathri_gam64_ddadd(v3.r0, v3.r1, -v17.r0, -v17.r1);
+      return (struct mathri_gam64_lg_mid_nofma_r){ v18.r0, v18.r1 };
     }
   }
 }

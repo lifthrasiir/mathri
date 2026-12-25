@@ -2,10 +2,10 @@
 #ifndef MATHRI_INLINE_GAM64_STIR_H
 #define MATHRI_INLINE_GAM64_STIR_H
 #include "../internal.h"
+#include "../inline/gam64_ddmul.h"
 #include "../inline/gam64_ddaddd.h"
 #include "../inline/gam64_ddmuld.h"
 #include "../inline/gam64_ddadd.h"
-#include "../inline/gam64_ddmul.h"
 
 #if MATHRI_FMA
 struct mathri_gam64_stir_r { double r0; double r1; };

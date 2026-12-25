@@ -20,10 +20,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency
 | Apple `tgamma` | 158 / 61.6 | 158 / 61.5 | 158 / 61.4 | 158 / 61.6 |
 | glibc `tgamma` | 187 / 88.7 | 269 / 262 | 267 / 262 | 269 / 261 |
 | CORE-MATH `tgamma` | 130 / 70.4 | 130 / 70.1 | 130 / 70.0 | 130 / 70.1 |
-| `mathri_tgamma_p4` | 132 / 43.9<br>(135 / 44.3) | 213 / 213<br>(211 / 213) | 212 / 213<br>(211 / 214) | 211 / 212<br>(213 / 213) |
-| `mathri_tgamma_p4_x2` | 203 / 56.4<br>(204 / 56.5) | 292 / 147<br>(293 / 148) | 292 / 147<br>(293 / 148) | 292 / 147<br>(292 / 148) |
-| `mathri_tgamma_p4_x4` | 325 / 61.6<br>(324 / 61.6) | 417 / 101<br>(416 / 102) | 417 / 101<br>(416 / 102) | 417 / 102<br>(417 / 101) |
-| `mathri_tgamma_p4_x8` | 554 / 65.2<br>(554 / 65.3) | 656 / 80.8<br>(659 / 80.9) | 658 / 80.8<br>(657 / 80.9) | 657 / 80.8<br>(658 / 80.9) |
+| `mathri_tgamma_p4` | 132 / 43.8<br>(135 / 44.4) | 211 / 212<br>(211 / 214) | 209 / 212<br>(211 / 214) | 213 / 212<br>(211 / 214) |
+| `mathri_tgamma_p4_x2` | 203 / 56.5<br>(204 / 56.2) | 294 / 148<br>(292 / 148) | 294 / 149<br>(294 / 148) | 293 / 148<br>(293 / 148) |
+| `mathri_tgamma_p4_x4` | 324 / 61.4<br>(323 / 61.3) | 416 / 101<br>(417 / 102) | 416 / 101<br>(418 / 101) | 417 / 101<br>(416 / 101) |
+| `mathri_tgamma_p4_x8` | 554 / 65.3<br>(554 / 65.3) | 657 / 81.0<br>(658 / 81.0) | 657 / 80.8<br>(658 / 81.0) | 658 / 81.0<br>(659 / 81.0) |
 
 `mathri_tgammaf_cr` runs this program (`p0` to `p22` run the shorter one of [The `p0` program](#the-p0-program)) in the table above.
 
@@ -83,18 +83,18 @@ On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency
 | Apple `tgamma` | 158 / 61.6 | 158 / 61.5 | 158 / 61.4 | 158 / 61.6 |
 | glibc `tgamma` | 187 / 88.7 | 269 / 262 | 267 / 262 | 269 / 261 |
 | CORE-MATH `tgamma` | 130 / 70.4 | 130 / 70.1 | 130 / 70.0 | 130 / 70.1 |
-| `mathri_tgamma_cr` | 235 / 73.4<br>(330 / 146) | 360 / 360<br>(456 / 455) | 361 / 360<br>(458 / 456) | 365 / 365<br>(460 / 460) |
-| `mathri_tgamma_cr_x2` | 247 / 77.4<br>(308 / 121) | 368 / 185<br>(427 / 214) | 367 / 185<br>(427 / 213) | 370 / 185<br>(429 / 214) |
-| `mathri_tgamma_cr_x4` | 321 / 71.7<br>(481 / 106) | 470 / 114<br>(628 / 154) | 471 / 114<br>(630 / 155) | 480 / 117<br>(639 / 157) |
-| `mathri_tgamma_cr_x8` | 473 / 56.8<br>(738 / 89.6) | 625 / 77.3<br>(877 / 109) | 626 / 77.4<br>(878 / 109) | 639 / 78.7<br>(891 / 110) |
-| `mathri_tgamma_in` | 250 / 76.5<br>(342 / 149) | 334 / 336<br>(430 / 432) | 333 / 336<br>(430 / 432) | 334 / 336<br>(431 / 432) |
-| `mathri_tgamma_in_x2` | 262 / 81.9<br>(322 / 124) | 364 / 183<br>(426 / 213) | 364 / 183<br>(426 / 213) | 364 / 183<br>(426 / 213) |
-| `mathri_tgamma_in_x4` | 361 / 74.8<br>(520 / 110) | 453 / 113<br>(612 / 153) | 454 / 113<br>(613 / 153) | 454 / 113<br>(612 / 153) |
-| `mathri_tgamma_in_x8` | 505 / 59.8<br>(760 / 91.7) | 611 / 76.7<br>(862 / 108) | 613 / 76.8<br>(863 / 108) | 609 / 76.6<br>(863 / 108) |
-| `mathri_tgamma_p0` | 171 / 56.0<br>(203 / 87.2) | 257 / 255<br>(283 / 285) | 254 / 255<br>(281 / 285) | 255 / 256<br>(282 / 285) |
-| `mathri_tgamma_p0_x2` | 214 / 58.7<br>(248 / 86.2) | 304 / 153<br>(339 / 170) | 304 / 153<br>(339 / 170) | 304 / 153<br>(338 / 170) |
-| `mathri_tgamma_p0_x4` | 325 / 61.7<br>(422 / 91.7) | 420 / 101<br>(516 / 126) | 420 / 101<br>(515 / 126) | 420 / 101<br>(516 / 126) |
-| `mathri_tgamma_p0_x8` | 547 / 63.6<br>(699 / 82.7) | 664 / 82.0<br>(815 / 100) | 664 / 82.0<br>(814 / 100) | 663 / 81.8<br>(814 / 100) |
+| `mathri_tgamma_cr` | 148 / 56.1<br>(171 / 71.5) | 275 / 273<br>(299 / 298) | 276 / 274<br>(299 / 298) | 280 / 278<br>(303 / 303) |
+| `mathri_tgamma_cr_x2` | 159 / 57.0<br>(174 / 64.0) | 273 / 138<br>(291 / 147) | 274 / 138<br>(291 / 147) | 276 / 138<br>(293 / 147) |
+| `mathri_tgamma_cr_x4` | 237 / 46.7<br>(276 / 57.5) | 386 / 93.5<br>(423 / 104) | 387 / 93.9<br>(423 / 104) | 396 / 96.2<br>(432 / 106) |
+| `mathri_tgamma_cr_x8` | 360 / 42.4<br>(454 / 53.9) | 504 / 62.3<br>(605 / 74.6) | 506 / 62.5<br>(607 / 74.5) | 520 / 64.0<br>(619 / 76.2) |
+| `mathri_tgamma_in` | 162 / 58.9<br>(186 / 74.2) | 247 / 249<br>(273 / 274) | 247 / 249<br>(271 / 274) | 248 / 249<br>(272 / 274) |
+| `mathri_tgamma_in_x2` | 173 / 59.8<br>(189 / 67.1) | 270 / 136<br>(287 / 145) | 271 / 136<br>(287 / 145) | 270 / 136<br>(287 / 145) |
+| `mathri_tgamma_in_x4` | 278 / 51.2<br>(318 / 62.8) | 368 / 92.2<br>(407 / 102) | 370 / 92.2<br>(407 / 102) | 369 / 92.2<br>(406 / 102) |
+| `mathri_tgamma_in_x8` | 383 / 44.6<br>(473 / 55.6) | 484 / 60.4<br>(577 / 72.1) | 484 / 60.5<br>(578 / 72.0) | 484 / 60.5<br>(577 / 71.9) |
+| `mathri_tgamma_p0` | 172 / 54.8<br>(203 / 87.2) | 253 / 255<br>(284 / 283) | 255 / 256<br>(284 / 285) | 253 / 255<br>(285 / 284) |
+| `mathri_tgamma_p0_x2` | 214 / 58.6<br>(248 / 86.0) | 305 / 153<br>(339 / 170) | 305 / 154<br>(339 / 170) | 304 / 154<br>(338 / 170) |
+| `mathri_tgamma_p0_x4` | 324 / 61.8<br>(422 / 91.6) | 419 / 101<br>(515 / 125) | 420 / 101<br>(515 / 126) | 420 / 101<br>(515 / 126) |
+| `mathri_tgamma_p0_x8` | 547 / 63.5<br>(698 / 82.9) | 663 / 81.9<br>(814 / 100) | 664 / 81.9<br>(815 / 100) | 664 / 81.9<br>(813 / 100) |
 
 `mathri_tgamma_cr` is [correctly rounded](#correct-rounding-binary64) and `mathri_tgamma_in` a [strict enclosure](#interval-version-binary64), both on the axiom `Mathri.TMD.tgamma_tmd`.
 
@@ -137,12 +137,11 @@ Below `2^-106`, `Γ(x) = 1/x - γ + O(x)` and `1/x` is at least `2^-106·|1/x|` 
 
 **The fast path** (`Fast.lean`, `FastIR.lean`) computes `2^ie·(h + l) ≈ Γ(x)` in double-doubles, within `2^-66` relatively, and Ziv's test has the width `|h|·2^-65`:
 
-    |x| < 8.5:           n = round(x), t = x - n; a cell of Γ(1 + t), then p0's double-double
-                         chain and quotient
+    |x| < 8.5:           n = round(x), t = x - n; a cell of Γ(1 + t), then the chain to Γ(x)
     8.5 ≤ x:             e^L, L = Stirling's log Γ(x)
     -184 < x ≤ -8.5:     e^L, L = log(G(t)·G(-t)/(|t|·y)) - log Γ(y), y = -x, G(t) ≈ Γ(1 + t)
 
-Results outside the normal range go to the accurate path, as does a failed test. The kernels are those of [`lgamma`](lgamma.md#correct-rounding-binary64): 33 cells of `Γ(1 + t)` of degree 12, the logarithm, `exp` on the double-double tables of `exp2`, and Stirling's series of 16 terms. On a C prototype the test fails on about 0.035% of the inputs.
+The chain is taken only as far as `n` needs: none for `n = 1`, one product for `n = 2`; for `n ≥ 3` the product `(x - 1)…(x - n + 1)` from `1`, beside the cell, then one double-double product; for `n ≤ 0` the divisor `t`, `t·x`, or the whole chain below `-1`, and the quotient with one reciprocal of the divisor's high part, also beside the cell (`ddDivR`, `FastDivR.lean`: `2^-85` relatively, as `p0`'s `ddDiv`). Results outside the normal range go to the accurate path, as does a failed test. The kernels are those of [`lgamma`](lgamma.md#correct-rounding-binary64): 33 cells of `Γ(1 + t)` of degree 12 (Estrin's scheme, then double-double steps without renormalisation), the logarithm, `exp` on the double-double tables of `exp2`, and Stirling's series of 16 terms. On a C prototype the test fails on about 0.035% of the inputs.
 
 **The accurate path** (`tgamma_cell`; `Acc.lean`) is `lgamma`'s integer `L = log |Γ(x)|`, here within `2^-130` absolutely (`lgL_abs_spec`), then `|Γ(x)| = 2^(L/log 2)` by `pow`'s accurate exponential and the cell of the grid of binary64 values and midpoints (`Mathri.F64.g54`) holding it, with the sign of `Γ(x)`. `_cr` rounds that cell to nearest. It is one C function, shared by `_cr`, `_in` and both ladders (about 1.5 MB of C).
 
