@@ -71,12 +71,6 @@ Each cubic is within `7·2^-53` relative of its multiple of the sine or the cosi
 
 On an Intel Xeon at 2.1 GHz (a virtual machine, GCC, `|x| ≤ π/2`, time-stamp counter cycles, the best of several runs), latency / throughput, against the former `cr` program: 40.9 / 8.8 against 48.8 / 14.7.
 
-### The scalar `pN`
-
-With FMA, the scalar `mathri_tanf_p0` and `p3` run the same kernel for 2<sup>-12</sup> ≤ |x| < 2<sup>7</sup> after the reduction with one FMA of [`mathri_sinf_p0`](sinf.md#the-scalar-pn) (`mathri_tanf_p0_scalar`, [`Mathri/Tan/F32/P0/RowFn.lean`](../Mathri/Tan/F32/P0/RowFn.lean)). It is faithful with no axiom: at most 0.655 ulp over all inputs, the reduction's error next to a multiple of π/2 included. From 2<sup>7</sup> to 2<sup>10</sup> the row kernel of `cr` runs, called cold, and elsewhere the program of [Programs](#programs), which also takes the other rounding modes and the SPMD versions of `p0`.
-
-Measured as [for `sinf`](sinf.md#the-scalar-pn), it takes 31.5 / 5.8, where the former scalar programs took 34.2 / 6.7 (`p0`, the program of `cr`) and 32.4 / 5.7 (`p3`). The M4 cells above are those of the former programs.
-
 ## CellPoly
 
 A second program, `mathri_cellpoly_tanf` in [`tools/cellpoly/generated/tanf.c`](../tools/cellpoly/generated/tanf.c) (the generator in `tools/cellpoly/src/funcs/trig.rs`, see [cellpoly.md](cellpoly.md)), is correctly rounded in all six rounding modes with no rounding-mode guard and no accurate path: one binary64 kernel, then the hardware's conversion to binary32 in the caller's mode.

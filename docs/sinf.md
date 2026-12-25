@@ -63,24 +63,31 @@ On an Intel Xeon at 2.1 GHz (a virtual machine, GCC, `|x| ≤ π/2`, time-stamp 
 
 ### The scalar `pN`
 
-With FMA, the scalar `mathri_sinf_p0` and `mathri_sinf_p3` run one faithful program on the same rows, `mathri_sinf_p0_scalar` ([`Mathri/Sin/F32/P0/RowFn.lean`](../Mathri/Sin/F32/P0/RowFn.lean)), for 2<sup>-12</sup> ≤ |x| < 2<sup>7</sup>:
+With FMA, the scalar `mathri_sinf_p0`, `p3` and `p12` run one shell on the same rows for 2<sup>-12</sup> ≤ |x| < 2<sup>20</sup> ([`Mathri/Sin/F32/RowShell.lean`](../Mathri/Sin/F32/RowShell.lean)), with the reduction in binary64 ([`Red20.lean`](../Mathri/Sin/F32/Red20.lean)):
 
-    kf = fma(x, RN32(1/π), 1.5·2^17);  j = the low 7 bits of kf
-    r  = fma(x, RN64(1/π), (double)(1.5·2^17 - kf))        one FMA
-    RN32((c0 + c1·r) + r²·(c2 + c3·r))                     the first four coefficients of row j
+    k0 = fma(x, RN64(1/π), 1.5·2^46);  j = the low 7 bits of k0
+    r  = fma(x, 1/π - RN64(1/π), fma(x, RN64(1/π), 1.5·2^46 - k0))
+    p0, p3:  RN32((c0 + c1·r) + r²·(c2 + c3·r))          the first four coefficients of row j
+    p12:     RN32(c0 + r·(c1 + r·c2))                    the first three
 
-* The reduction errs by `1.97·10^-17·|x|`, which matters only next to a multiple of π. There a binary32 below 2<sup>7</sup> keeps a distance of `|x|/(1.25·10^9)`, in units of π (`half_pi_dist` in [`Mathri/F32/HalfPiDist.lean`](../Mathri/F32/HalfPiDist.lean)), so the error is at most 0.41 ulp of the result.
-* The truncation is up to 0.41 ulp in row 1, and next to nothing where the reduction's error counts ([`Row.lean`](../Mathri/Sin/F32/P0/Row.lean)).
+* The reduction leaves nothing to see: what it errs next to a multiple of π is below 2<sup>-35</sup> of the result (`red20`, `rwY_spec`).
+* The truncation of the cubic is up to 0.41 ulp in row 1 ([`P0/Row.lean`](../Mathri/Sin/F32/P0/Row.lean)), so that with the last rounding the result is faithful. `p3` runs the cubic too; the quadratic of `p12` is within 2<sup>12</sup> ulps ([`P12/RowFn.lean`](../Mathri/Sin/F32/P12/RowFn.lean)).
 
-Each stays below half an ulp, so the result is faithful, with no axiom: over all 2<sup>32</sup> inputs the largest error is 0.858 ulp. From 2<sup>7</sup> to 2<sup>10</sup> the row kernel of `cr` runs, called cold, and elsewhere the binary32 program of `p0`.
+No axiom is used. Elsewhere, by a call that is not cold, they run the program of `mathri_sinf_cr` without FMA and without its hard cases (`Mathri.NoFma.sinfP0`), also faithful. Over all 2<sup>32</sup> inputs the largest error is 0.858 ulp for `p0` and `p3`, and 1323 ulp for `p12`. The SPMD versions keep the binary32 programs of [Programs](#programs): a row would be four gathers. Outside round-to-nearest all three return `mathri_sinf_p0_any` (theorems `Mathri.Registry.sinf_p0_scalar_any` and so on).
 
-The scalar `mathri_sinf_p12` runs the same with the quadratic of the row, `c0 + r·(c1 + r·c2)` (`mathri_sinf_p12_scalar`, [`P12/RowFn.lean`](../Mathri/Sin/F32/P12/RowFn.lean)): at most 1324 ulp over all inputs. The SPMD versions keep the binary32 programs of [Programs](#programs). Outside round-to-nearest both return `mathri_sinf_p0_any`.
+On a cloud virtual machine with an Intel Xeon at 2.3 GHz (AVX-512; clang 18, `-O3 -march=native`), in ticks of the time stamp counter, latency / throughput, the former scalar program (for `p0` that of `cr`) and the new one, the minimum of 60 rounds in one process (the M4 cells above are those of the former programs):
 
-On a cloud virtual machine with an Intel Xeon at 2.3 GHz (clang 18, `-O3 -march=native`, time-stamp counter ticks, `|x| ≤ π/2`, the minimum of 60 rounds in one process), latency / throughput: `mathri_sinf_p0` and `p3` 22.1 / 4.5 and `p12` 21.4 / 4.1, where the former scalar programs took 28.4 / 6.9 (`p0`, the program of `cr`), 29.2 / 4.9 (`p3`) and 24.8 / 4.2 (`p12`). The M4 cells above are those of the former programs. The cold call costs: with `|x|` up to 1000 the new programs take 29.9 / 8.8, more than the former ones, whose times do not change there.
+| Function | `\|x\| ≤ π/2` | `\|x\| ≤ 1000` | `\|x\| ≤ 2^20` | uniform exponents |
+|---|---|---|---|---|
+| `mathri_sinf_p0` | 28.3 / 6.99 → 24.2 / 4.46 | 28.3 / 6.99 → 24.2 / 4.46 | 29.8 / 10.00 → 24.2 / 4.46 | 34.0 / 19.40 → 31.9 / 17.22 |
+| `mathri_sinf_p3` | 29.2 / 4.95 → 24.2 / 4.47 | 29.2 / 4.98 → 24.2 / 4.46 | 35.6 / 7.25 → 24.2 / 4.46 | 58.1 / 34.60 → 32.1 / 17.36 |
+| `mathri_sinf_p12` | 24.8 / 4.62 → 23.7 / 4.06 | 24.8 / 4.63 → 23.7 / 4.06 | 31.0 / 6.64 → 23.7 / 4.07 | 46.4 / 26.91 → 32.2 / 17.20 |
 
 ## Without FMA
 
 The former program of `mathri_sinf_cr` uses no FMA. Without its hard cases it is faithful with no axiom, because every binary32 value is at least 2<sup>-29</sup> from the nonzero multiples of π (`Mathri/Sin/F32/NoFma.lean`). Without FMA, `mathri_sinf_cr` keeps its own program, and the scalar `p0` and `p3` run that program without its hard cases (`mathri_sinf_p0_scalar`, `Mathri.NoFma.sinfP0`), faithful with no axiom and as fast there: the `p0` rung of the FMA-free ladder runs it in scalar code and the program below in the x4, x8 and x16 versions (`rungAt` in `Mathri.Registry.sinf`). The timings without FMA in parentheses in the table of [Timings](#timings) are those of the scalar program, and of the earlier FMA-free SPMD versions, which were not measured again.
+
+Below 2<sup>20</sup>, from 2<sup>-12</sup> up, the scalar `p0` and `p3` now run [the cubic of the rows](#the-scalar-pn) in products and sums instead (`mathri_sinf_p0_row`, [`Mathri/Sin/F32/P0/GenRow.lean`](../Mathri/Sin/F32/P0/GenRow.lean)), and that program only elsewhere. The reduction splits 1/π into parts of 28, 29 and 53 bits, so that the first two products with a binary32 are exact ([`NoFma/Red20.lean`](../Mathri/Sin/F32/NoFma/Red20.lean)), and keeps the same bound as with FMA. It is faithful with no axiom, at most 0.858 ulp over all inputs. On the machine of [the scalar `pN`](#the-scalar-pn), before and now: 29.5 / 7.74 → 27.8 / 5.84 for `|x| ≤ π/2` (the same up to 2<sup>20</sup>) and 33.3 / 18.01 → 32.2 / 17.57 on uniform exponents. The x4, x8 and x16 versions of `p0` keep the former program, as do the M4 cells in parentheses above.
 
 ### SPMD without tables
 
@@ -104,7 +111,7 @@ So it gains about 15% at x8 and 30% at x16, and loses 13% at x4. Polynomials of 
 
 ### `p3` without FMA
 
-`mathri_sinf_p3` without FMA (`Mathri.Sin.F32.P3.NoFma.Gen`, generated by `tools/synth_sinf_nf.py`) is within 2<sup>3</sup> ulp on every input. Below `|x| = 128` it is a three-constant Cody–Waite reduction with a product and a sum per step, the constants having few enough bits that each product is exact, and the odd degree-9 kernel, all in binary32 (`Mathri/Sin/F32/NoFma/CW.lean`). Larger arguments, NaN and infinities run the FMA-free `mathri_sinf_nofma`, chosen by a test on the word (`Cut.lean`). It is what the x4, x8 and x16 versions of the `p3` names run without FMA; the scalar function runs `mathri_sinf_p0_scalar`, whose latency is lower. Outside round-to-nearest it returns `mathri_sinf_p0_any` (theorem `Mathri.Registry.sinf_p3_nf_any`).
+`mathri_sinf_p3` without FMA (`Mathri.Sin.F32.P3.NoFma.Gen`, generated by `tools/synth_sinf_nf.py`) is within 2<sup>3</sup> ulp on every input. Below `|x| = 128` it is a three-constant Cody–Waite reduction with a product and a sum per step, the constants having few enough bits that each product is exact, and the odd degree-9 kernel, all in binary32 (`Mathri/Sin/F32/NoFma/CW.lean`). Larger arguments, NaN and infinities run the FMA-free `mathri_sinf_nofma`, chosen by a test on the word (`Cut.lean`). It is what the x4, x8 and x16 versions of the `p3` names run without FMA; the scalar function runs `mathri_sinf_p0_row`, whose latency is lower. Outside round-to-nearest it returns `mathri_sinf_p0_any` (theorem `Mathri.Registry.sinf_p3_nf_any`).
 
 ## CellPoly
 
@@ -143,7 +150,7 @@ A faster scalar program is proved but not registered (`Mathri.Sin.F32.IN.RowInst
 
 ## Directed rounding modes
 
-`mathri_sinf_p0` and `mathri_sinf_p3` compute in binary32 arithmetic, whose error budget has no room for the directed modes. Built with FMA, outside round-to-nearest they return the hidden work program `mathri_sinf_p0_any` instead, with no mode switch (`MATHRI_RM_ALT`; theorems `Mathri.Registry.sinf_p0_any` and `sinf_p3_any`, listed in `Mathri.Registry.altModes32`). Their FMA-free programs keep the guard, except `mathri_sinf_p0_scalar`, the scalar `p0` without FMA, which returns the FMA-free `mathri_sinf_p0_any` outside round-to-nearest (theorem `Mathri.Registry.sinf_p0_nf_any`, in `altModes32NoFma`): in round-down 69 / 10 cycles on the M4 against 125 / 125 with the guard's mode switch.
+`mathri_sinf_p0` and `mathri_sinf_p3` compute in binary32 arithmetic, whose error budget has no room for the directed modes. Built with FMA, outside round-to-nearest they return the hidden work program `mathri_sinf_p0_any` instead, with no mode switch (`MATHRI_RM_ALT`; theorems `Mathri.Registry.sinf_p0_any` and `sinf_p3_any`, listed in `Mathri.Registry.altModes32`). Their FMA-free programs keep the guard, except `mathri_sinf_p0_row` (theorem `Mathri.Registry.sinf_p0_row_any`) and `mathri_sinf_p0_scalar`, its former program, which return the FMA-free `mathri_sinf_p0_any` outside round-to-nearest (theorem `Mathri.Registry.sinf_p0_nf_any`, in `altModes32NoFma`): in round-down 69 / 10 cycles on the M4 against 125 / 125 with the guard's mode switch.
 
 `mathri_sinf_p0_any` is faithful in every rounding mode, with FMA and in its FMA-free variant (theorems `Mathri.Sin.F32.P0.GenAny.any` and `noFma_any`, listed in `Mathri.Registry.anyModes32` and `anyModes32NoFma`; proofs in `Mathri/Sin/F32/AnyMode/` and `Mathri/Sin/F32/P0/Any*.lean`, the reduction in `Mathri/Tan/F32/AnyMode/Red.lean`). It is the binary64 kernel of `mathri_sinf_cr`, with its tables and polynomial and no exceptions:
 - Below `2^-12` it returns `x` itself.
