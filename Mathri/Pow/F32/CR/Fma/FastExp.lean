@@ -243,64 +243,70 @@ private theorem poly {r : Binary64} (fr : Fin64 r) (hr : |val r| ≤ 1 / 256) :
 /-! ## The result -/
 
 /-- The real-number part, in units of the scaled table value `H`. -/
-private theorem real {H G r s P e : ℝ} (hH : 1 / 2 ^ 125 ≤ H) (hG : |H - G| ≤ 101 / 100 / 2 ^ 53 * H)
-    (hP : |P| ≤ 3 / 1000) (hs : |s - P| ≤ 1 / 2 ^ 58) (hr : |P - ((2 : ℝ) ^ r - 1)| ≤ 65 / 100 / 2 ^ 40)
+private theorem real {H G r s e ε : ℝ} (hH : 1 / 2 ^ 125 ≤ H) (hG : |H - G| ≤ 101 / 100 / 2 ^ 53 * H)
+    (hP : |s| ≤ 31 / 10000) (hε : ε ≤ 1 / 2 ^ 17) (hr : |s - ((2 : ℝ) ^ r - 1)| ≤ ε)
     (he : |e - (H * s + H)| ≤ 1 / 9007199254740992 * |H * s + H| + 1 / 2 ^ 200) :
-    99 / 100 * H ≤ e ∧ |e - G * (2 : ℝ) ^ r| ≤ 67 / 100 / 2 ^ 40 * e := by
+    995 / 1000 * H ≤ e ∧ |e - G * (2 : ℝ) ^ r| ≤ (101 / 100 * ε + 3 / 2 ^ 53) * e := by
   have H0 : 0 < H := lt_of_lt_of_le (by positivity) hH
   have aH : |H| ≤ H := (abs_of_pos H0).le
-  have s1 := abs_le_of_sub hs
-  have m1 := pm aH s1
-  have m1' := pm aH hP
+  have m1 := pm aH hP
   have m2 : |H * s + H| ≤ 1004 / 1000 * H := by
     have a := abs_add_le (H * s) H
     rw [abs_of_pos H0] at a
-    have : |H * s| ≤ H * (31 / 10000) := m1.trans (mul_le_mul_of_nonneg_left (by linarith only [hP]) H0.le)
-    linarith only [a, this, H0]
+    linarith only [a, m1, H0]
   have p : |(2 : ℝ) ^ r| ≤ 1004 / 1000 := by
-    have a := abs_sub (P + 1) (P - ((2 : ℝ) ^ r - 1))
-    rw [show P + 1 - (P - ((2 : ℝ) ^ r - 1)) = (2 : ℝ) ^ r by ring] at a
-    have b := abs_add_le P 1
+    have a := abs_sub (s + 1) (s - ((2 : ℝ) ^ r - 1))
+    rw [show s + 1 - (s - ((2 : ℝ) ^ r - 1)) = (2 : ℝ) ^ r by ring] at a
+    have b := abs_add_le s 1
     rw [abs_one] at b
-    linarith only [a, b, hP, hr]
+    linarith only [a, b, hP, hr, hε]
   have m3 := pm hG p
-  have q : |1 + s - (2 : ℝ) ^ r| ≤ 1 / 2 ^ 58 + 65 / 100 / 2 ^ 40 := by
-    have a := abs_add_le (s - P) (P - ((2 : ℝ) ^ r - 1))
-    rw [show s - P + (P - ((2 : ℝ) ^ r - 1)) = 1 + s - (2 : ℝ) ^ r by ring] at a
-    linarith only [a, hs, hr]
-  have m4 := pm aH q
-  have T : |e - G * (2 : ℝ) ^ r| ≤ 66 / 100 / 2 ^ 40 * H := by
+  have m4 := pm aH (show |1 + s - (2 : ℝ) ^ r| ≤ ε by
+    rw [show 1 + s - (2 : ℝ) ^ r = s - ((2 : ℝ) ^ r - 1) by ring]; exact hr)
+  have T : |e - G * (2 : ℝ) ^ r| ≤ (ε + 25 / 10 / 2 ^ 53) * H := by
     have a := abs_add_le (e - (H * s + H)) (H * (1 + s - (2 : ℝ) ^ r) + (H - G) * (2 : ℝ) ^ r)
     rw [show e - (H * s + H) + (H * (1 + s - (2 : ℝ) ^ r) + (H - G) * (2 : ℝ) ^ r) =
       e - G * (2 : ℝ) ^ r by ring] at a
     have b := abs_add_le (H * (1 + s - (2 : ℝ) ^ r)) ((H - G) * (2 : ℝ) ^ r)
     linarith only [a, b, he, m2, m3, m4, hH, H0]
-  have lo : 99 / 100 * H ≤ e := by
+  have lo : 995 / 1000 * H ≤ e := by
     have a := (abs_le.1 he).1
-    have b := (abs_le.1 (m1.trans (mul_le_mul_of_nonneg_left
-      (by linarith only [hP] : _ ≤ (31 / 10000 : ℝ)) H0.le))).1
+    have b := (abs_le.1 m1).1
     linarith only [a, b, m2, H0, hH]
-  exact ⟨lo, T.trans (by linarith only [lo, H0])⟩
+  have ε0 : 0 ≤ ε := (abs_nonneg _).trans hr
+  have q := mul_le_mul_of_nonneg_left lo (by positivity : 0 ≤ 101 / 100 * ε + 3 / 2 ^ 53)
+  have q2 := mul_nonneg ε0 H0.le
+  exact ⟨lo, T.trans (by linarith only [q, q2, H0])⟩
 
-/-- **The exponential.** -/
-theorem fkE_spec {T : List (BitVec 64)} (hT : p0TabOK T = true) {t : Binary64} (ft : Fin64 t)
+/-- `fkE` with the polynomial `r·P(r)` for `2^r - 1`. -/
+def fkEP (P : Binary64 → Binary64) (E : List (BitVec 64)) (t : Binary64) : Binary64 :=
+  let v := t + d64 wS
+  let r := t - (v - d64 wS)
+  let n := BitVec.ofNat 64 (ExecFloat.Binary.toNatBits v)
+  let Tn : Binary64 := ExecFloat.Binary.ofNatBits
+    ((n <<< 45) + E.getD (((n &&& 127#64).setWidth 32).toNat % E.length) 0).toNat
+  ExecFloat.Binary.fma Tn (r * P r) Tn
+
+/-- **The exponential**, for a polynomial within `ε`. -/
+theorem fkEP_spec {T : List (BitVec 64)} (hT : p0TabOK T = true) {P : Binary64 → Binary64} {ε : ℝ}
+    (hP : ∀ r : Binary64, Fin64 r → |val r| ≤ 1 / 256 → Fin64 (r * P r) ∧ |val (r * P r)| ≤ 31 / 10000 ∧
+      |val (r * P r) - ((2 : ℝ) ^ val r - 1)| ≤ ε) (hε : ε ≤ 1 / 2 ^ 17) {t : Binary64} (ft : Fin64 t)
     (h : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (t + d64 wS)) - 0x42c7ffffffffc180#64).toNat <
       (32256#64).toNat) :
-    Fin64 (fkE (fkExp T) t) ∧ (2 : ℝ) ^ (-126 : ℤ) ≤ val (fkE (fkExp T) t) ∧
-      val (fkE (fkExp T) t) ≤ 2 ^ (127 : ℤ) ∧ |val t| ≤ 127 ∧
-      |val (fkE (fkExp T) t) - (2 : ℝ) ^ val t| ≤ 67 / 100 / 2 ^ 40 * val (fkE (fkExp T) t) := by
+    Fin64 (fkEP P (fkExp T) t) ∧ (2 : ℝ) ^ (-126 : ℤ) ≤ val (fkEP P (fkExp T) t) ∧
+      val (fkEP P (fkExp T) t) ≤ 2 ^ (127 : ℤ) ∧ |val t| ≤ 127 ∧
+      |val (fkEP P (fkExp T) t) - (2 : ℝ) ^ val t| ≤ (101 / 100 * ε + 3 / 2 ^ 53) * val (fkEP P (fkExp T) t) := by
   obtain ⟨N, n1, n2, hb, fv, vv⟩ := v_word h
   obtain ⟨fr, vr, hr⟩ := red ft n1 n2 fv vv
   obtain ⟨k, i, hh, k1, k2, hN, b1, b2, b3, fT, vT⟩ := Tn_spec hT (toNatBits_lt64 _) n1 n2 hb
-  obtain ⟨fp, p1, p2⟩ := poly fr (by rw [vr]; exact hr)
-  have p3 := polyE_spec (r := val (t - (t + d64 wS - d64 wS))) (by rw [vr]; exact hr)
-  unfold fkE
+  obtain ⟨fp, p1, p3⟩ := hP _ fr (by rw [vr]; exact hr)
+  unfold fkEP
   simp only
   set Tn : Binary64 := ExecFloat.Binary.ofNatBits ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits
     (t + d64 wS)) <<< 45) + (fkExp T).getD (((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits
     (t + d64 wS)) &&& 127#64).setWidth 32).toNat % (fkExp T).length) 0).toNat
   set r := t - (t + d64 wS - d64 wS)
-  set p := r * ExecFloat.Binary.fma r (ExecFloat.Binary.fma r (d64 wE3) (d64 wE2)) (d64 wE1)
+  set p := r * P r
   have gk := two_zpow_pos k
   have g1 : (2 : ℝ) ^ (-125 : ℤ) ≤ 2 ^ k := zpow_le_zpow_right₀ (by norm_num) k1
   have g2 : (2 : ℝ) ^ k ≤ 2 ^ (126 : ℤ) := zpow_le_zpow_right₀ (by norm_num) k2
@@ -309,10 +315,9 @@ theorem fkE_spec {T : List (BitVec 64)} (hT : p0TabOK T = true) {t : Binary64} (
   have H2 : val Tn ≤ 2 ^ (127 : ℤ) := by
     rw [vT]; refine (mul_le_mul b2 g2 gk.le (by norm_num)).trans (le_of_eq (by norm_num))
   have H0 : 0 < val Tn := lt_of_lt_of_le (by positivity) H1
-  have ps : |val p| ≤ 1 := by have := abs_le_of_sub p2; linarith only [this, p1]
   have fE : Fin64 (ExecFloat.Binary.fma Tn p Tn) := fma_fin fT fp fT (by
     have a := abs_add_le (val Tn * val p) (val Tn)
-    have b := pm (abs_of_pos H0).le ps
+    have b := pm (abs_of_pos H0).le (p1.trans (by norm_num : (31 / 10000 : ℝ) ≤ 1))
     rw [abs_of_pos H0] at a
     refine (a.trans (by linarith only [b, H2] : _ ≤ 2 * (2 : ℝ) ^ (127 : ℤ))).trans ?_
     norm_num)
@@ -322,7 +327,7 @@ theorem fkE_spec {T : List (BitVec 64)} (hT : p0TabOK T = true) {t : Binary64} (
     rw [vT, show hh * 2 ^ k - 2 ^ k * (2 : ℝ) ^ ((i : ℝ) / 128) =
       (hh - (2 : ℝ) ^ ((i : ℝ) / 128)) * 2 ^ k by ring, abs_mul, abs_of_pos gk, ← mul_assoc]
     exact mul_le_mul_of_nonneg_right b3 gk.le
-  obtain ⟨lo, err⟩ := real H1 hG p1 p2 p3 (weaken_η eE)
+  obtain ⟨lo, err⟩ := real H1 hG p1 hε p3 (weaken_η eE)
   have e2 : 2 ^ k * (2 : ℝ) ^ ((i : ℝ) / 128) * (2 : ℝ) ^ val r = (2 : ℝ) ^ val t := by
     rw [← Mathri.Real.two_rpow_int, ← Mathri.Real.two_rpow_add, ← Mathri.Real.two_rpow_add, vr, hN]
     congr 1; ring
@@ -344,9 +349,35 @@ theorem fkE_spec {T : List (BitVec 64)} (hT : p0TabOK T = true) {t : Binary64} (
       have q : polyE (-1 / 256) ≤ -2 / 1000 := by unfold polyE; norm_num
       linarith only [this, q]
     have d := mul_le_mul_of_nonneg_left c (two_zpow_pos 127).le
-    have e := (abs_le.1 err).2
+    have e0 : 0 ≤ val (ExecFloat.Binary.fma Tn p Tn) := by linarith only [lo, H0]
+    have e := (abs_le.1 (err.trans (mul_le_mul_of_nonneg_right
+      (by linarith only [hε] : _ ≤ (1 / 10000 : ℝ)) e0))).2
     have g := two_zpow_pos 127
     by_contra hc
     linarith only [a, d, e, g, not_le.1 hc]
+
+/-- `e1 + e2·r + e3·r²`. -/
+def fkP (r : Binary64) : Binary64 :=
+  ExecFloat.Binary.fma r (ExecFloat.Binary.fma r (d64 wE3) (d64 wE2)) (d64 wE1)
+
+theorem fkP_spec (r : Binary64) (fr : Fin64 r) (hr : |val r| ≤ 1 / 256) :
+    Fin64 (r * fkP r) ∧ |val (r * fkP r)| ≤ 31 / 10000 ∧
+      |val (r * fkP r) - ((2 : ℝ) ^ val r - 1)| ≤ 651 / 1000 / 2 ^ 40 := by
+  obtain ⟨f, p1, p2⟩ := poly fr hr
+  have p3 := polyE_spec hr
+  change |val (r * fkP r) - _| ≤ _ at p2
+  have a := abs_le_of_sub p2
+  have b := abs_sub_le (val (r * fkP r)) (polyE (val r)) ((2 : ℝ) ^ val r - 1)
+  exact ⟨f, by linarith only [a, p1], by linarith only [b, p2, p3]⟩
+
+/-- **The exponential.** -/
+theorem fkE_spec {T : List (BitVec 64)} (hT : p0TabOK T = true) {t : Binary64} (ft : Fin64 t)
+    (h : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (t + d64 wS)) - 0x42c7ffffffffc180#64).toNat <
+      (32256#64).toNat) :
+    Fin64 (fkE (fkExp T) t) ∧ (2 : ℝ) ^ (-126 : ℤ) ≤ val (fkE (fkExp T) t) ∧
+      val (fkE (fkExp T) t) ≤ 2 ^ (127 : ℤ) ∧ |val t| ≤ 127 ∧
+      |val (fkE (fkExp T) t) - (2 : ℝ) ^ val t| ≤ 67 / 100 / 2 ^ 40 * val (fkE (fkExp T) t) := by
+  obtain ⟨a, b, c, d, e⟩ := fkEP_spec hT fkP_spec (by norm_num) ft h
+  refine ⟨a, b, c, d, e.trans (mul_le_mul_of_nonneg_right (by norm_num) ((two_zpow_pos _).le.trans b))⟩
 
 end Mathri.Pow.F32.Fast
