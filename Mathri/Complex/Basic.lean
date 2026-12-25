@@ -3,18 +3,15 @@ What the complex functions share: a complex argument or result as a pair of floa
 on a result, and calls of the certified real functions.
 
 A complex function is a MathriIR program that takes the parts of its arguments and returns the pair
-`(re, im)` (`Mathri.IR.Fn2I`, `Mathri.IR.Fn2DI`; `Fn4I`, `Fn4DI`, `Fn3NI`, `Fn3NDI` here for two complex arguments, or
-one and an integer). It calls the correctly rounded real functions (`call1`, `call2`), whose own
-theorems it stands on: a program is a function of the real programs it calls, given by their
-certified structures, so that the same theorem holds of the programs with FMA and without.
+`(re, im)` (`Mathri.IR.Fn2I`, `Mathri.IR.Fn2DI`; here `Fn4I`, `Fn4DI`, `Fn3NI`, `Fn3NDI` for two
+complex arguments, or one and an integer). It calls the correctly rounded real functions (`call1`,
+`call2`), whose own theorems it stands on: a program is a function of the real programs it calls,
+given by their certified structures, so that the same theorem holds with FMA and without.
 
-Accuracy is stated in one of two ways, by family:
-
-* `CClose32`, `CClose64`: **componentwise**, each part within `2^p` ulp of the part of the exact result;
-* `NClose32`, `NClose64`: **normwise**, `|w - f(z)| ≤ 2^p ulp(|f(z)|)`: the error of either part is
-  bounded in ulps of the larger one, so a part much smaller than the other may lose its accuracy.
-
-In both, a part beyond the largest finite value may be the infinity of its sign.
+Accuracy is componentwise, as in GNU MPC: the real and the imaginary part are each rounded, and their
+errors measured in ulps, on their own (`CClose32`, `CClose64`: each part within `2^p` ulp of that
+part of the exact result). MPC takes one rounding mode per part; here the one (real) rounding mode
+in force applies to both. A part beyond the largest finite value may be the infinity of its sign.
 -/
 module
 
@@ -78,11 +75,11 @@ def Fn3NDI.run (f : Fn3NDI) (x y : Binary64) (n : BitVec 64) : Binary64 × Binar
 
 /-- A call of a real binary64 function of one argument. -/
 def call1 {Γ : List Ty} (f : Fn1D) (a : Exp Γ .f64) : Exp Γ .f64 :=
-  .call f.name .dontCare f.body (.tcons a .tnil)
+  .call (ps := [.f64]) f.name .dontCare f.body (.tcons a .tnil)
 
 /-- A call of a real binary64 function of two arguments. -/
 def call2 {Γ : List Ty} (f : Fn2D) (a b : Exp Γ .f64) : Exp Γ .f64 :=
-  .call f.name .dontCare f.body (.tcons a (.tcons b .tnil))
+  .call (ps := [.f64, .f64]) f.name .dontCare f.body (.tcons a (.tcons b .tnil))
 
 theorem call1_eval {Γ : List Ty} (f : Fn1D) (a : Exp Γ .f64) (ρ : Env Γ) :
     (call1 f a).eval ρ = f.run (a.eval ρ) := rfl
@@ -135,18 +132,6 @@ def CClose32 (w : Binary32 × Binary32) (v : ℂ) (p : ℤ) : Prop :=
 def CClose64 (w : Binary64 × Binary64) (v : ℂ) (p : ℤ) : Prop :=
   F64.Close64 w.1 v.re p ∧ F64.Close64 w.2 v.im p
 
-/-- Normwise: within `2^p` binary32 ulp of `|v|`, or, where a value that close has a part beyond
-the largest finite value, a result with an infinite part. -/
-def NClose32 (w : Binary32 × Binary32) (v : ℂ) (p : ℤ) : Prop :=
-  (F32.Fin32 w.1 ∧ F32.Fin32 w.2 ∧ ‖c32 w - v‖ ≤ 2 ^ p * F32.ulp ‖v‖) ∨
-    ((Inf32 w.1 ∨ Inf32 w.2) ∧ max32 < ‖v‖ + 2 ^ p * F32.ulp ‖v‖)
-
-/-- Normwise: within `2^p` binary64 ulp of `|v|`, or, where a value that close has a part beyond
-the largest finite value, a result with an infinite part. -/
-def NClose64 (w : Binary64 × Binary64) (v : ℂ) (p : ℤ) : Prop :=
-  (F64.Fin64 w.1 ∧ F64.Fin64 w.2 ∧ ‖c64 w - v‖ ≤ 2 ^ p * F64.ulp ‖v‖) ∨
-    ((Inf64 w.1 ∨ Inf64 w.2) ∧ F64.max64 < ‖v‖ + 2 ^ p * F64.ulp ‖v‖)
-
 theorem ulp32_nonneg (v : ℝ) : 0 ≤ F32.ulp v := by
   obtain ⟨c, -, hc, -⟩ := F32.ulp_spec v
   exact hc ▸ (zpow_pos (by norm_num) c).le
@@ -168,22 +153,6 @@ theorem CClose32.mono {w : Binary32 × Binary32} {v : ℂ} {m n : ℤ} (h : CClo
 
 theorem CClose64.mono {w : Binary64 × Binary64} {v : ℂ} {m n : ℤ} (h : CClose64 w v m)
     (hmn : m ≤ n) : CClose64 w v n := ⟨h.1.mono hmn, h.2.mono hmn⟩
-
-theorem NClose32.mono {w : Binary32 × Binary32} {v : ℂ} {m n : ℤ} (h : NClose32 w v m)
-    (hmn : m ≤ n) : NClose32 w v n := by
-  have hp : (2 : ℝ) ^ m * F32.ulp ‖v‖ ≤ 2 ^ n * F32.ulp ‖v‖ :=
-    mul_le_mul_of_nonneg_right (zpow_le_zpow_right₀ (by norm_num) hmn) (ulp32_nonneg _)
-  rcases h with ⟨h1, h2, h3⟩ | ⟨h1, h2⟩
-  · exact .inl ⟨h1, h2, h3.trans hp⟩
-  · exact .inr ⟨h1, h2.trans_le (by linarith only [hp])⟩
-
-theorem NClose64.mono {w : Binary64 × Binary64} {v : ℂ} {m n : ℤ} (h : NClose64 w v m)
-    (hmn : m ≤ n) : NClose64 w v n := by
-  have hp : (2 : ℝ) ^ m * F64.ulp ‖v‖ ≤ 2 ^ n * F64.ulp ‖v‖ :=
-    mul_le_mul_of_nonneg_right (zpow_le_zpow_right₀ (by norm_num) hmn) (ulp64_nonneg _)
-  rcases h with ⟨h1, h2, h3⟩ | ⟨h1, h2⟩
-  · exact .inl ⟨h1, h2, h3.trans hp⟩
-  · exact .inr ⟨h1, h2.trans_le (by linarith only [hp])⟩
 
 /-! ## Certified complex functions -/
 
