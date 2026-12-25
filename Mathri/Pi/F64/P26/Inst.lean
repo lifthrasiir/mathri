@@ -1,7 +1,8 @@
 /-
 The binary64 `sinpi` and `cospi` within `2^26` ulps, without a table (`Mathri.Pi.F64.P26.Kernel`), no
 axiom: one program with FMA and, on products and sums in its place, one without (`…NoFma`). Outside
-`2^-60 ≤ |x| < 2^43` they call the slow path of the faithful programs.
+`2^-60 ≤ |x| < 2^43` they call the slow path of the faithful programs. The FMA-free `cospi` is printed as `mathri_cospi_p26_poly`: x86 without FMA has a table
+program `mathri_cospi_p26` beside it, faster in scalar code.
 -/
 module
 
@@ -47,7 +48,7 @@ def sinpi_p26NoFma : CertifiedPi64 where
 
 def cospi_p26NoFma : CertifiedPi64 where
   which := .cos
-  fn := ⟨"mathri_cospi_p26", cosIR (Kernel.kCIR true) "cospi_p0_nf_slow" (ppnCosFn T.ws "mathri_cospi_p0").body⟩
+  fn := ⟨"mathri_cospi_p26_poly", cosIR (Kernel.kCIR true) "cospi_p0_nf_slow" (ppnCosFn T.ws "mathri_cospi_p0").body⟩
   p := some 26
   theorem_ := "Mathri.Pi.F64.P26.Inst.cospi_p26NoFma"
   sound := cosIR_spec (Kernel.kCIR_eval true) (by unfold Kernel.ε; norm_num) Kernel.kC_ok ok (by norm_num) _

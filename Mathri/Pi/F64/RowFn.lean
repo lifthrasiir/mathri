@@ -50,7 +50,7 @@ variable {T : D1Tab} {W : List (BitVec 64)} {Q : List (ℚ × ℚ)}
 
 /-- The faithful program. -/
 def rowP0Fn (W : List (BitVec 64)) (cos : Bool) (slow : Fn1D) (sname name : String) : Fn1D :=
-  rowFn cos (rowRestIR W cos (.add64 (v# 1) (v# 0))) slow sname name
+  rowShellFn cos (rowRestIR W cos (.add64 (v# 1) (v# 0))) slow sname name
 
 theorem rowP0Fn_spec (hok : T.ok = true)
     (hcr : d1TabCR T.qs Mathri.Sin.F64.CR.AccTableData.c64T = true) (hW : rowsOK W T.ws T.qs Q = true)
@@ -87,7 +87,7 @@ def rowSelIR (sname : String) (slow : Exp [.f64] .f64) :
 
 /-- The correctly rounded program. -/
 def rowCRFn (W : List (BitVec 64)) (cos : Bool) (slow : Fn1D) (sname name : String) : Fn1D :=
-  rowFn cos (rowRestIR W cos (rowSelIR sname slow.body)) slow sname name
+  rowShellFn cos (rowRestIR W cos (rowSelIR sname slow.body)) slow sname name
 
 /-- Its value. -/
 def rowSel (h l s : Binary64) : Binary64 :=

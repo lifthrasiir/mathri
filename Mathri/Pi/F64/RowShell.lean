@@ -163,7 +163,7 @@ private theorem rest_at {α : Type} {cos : Bool} {R : Binary64 → BitVec 32 →
 /-! ## One double -/
 
 /-- The program of one double. -/
-def rowFn (cos : Bool) (rest : Exp [.u32, .f64, .f64, .u64, .u64, .f64] .f64) (slow : Fn1D)
+def rowShellFn (cos : Bool) (rest : Exp [.u32, .f64, .f64, .u64, .u64, .f64] .f64) (slow : Fn1D)
     (sname name : String) : Fn1D := ⟨name, rowShellIR (rowExactIR cos) rest sname slow.body⟩
 
 /-- **The accuracy of the rest and of `slow` is the program's.** -/
@@ -173,10 +173,10 @@ theorem rowFn_spec {cos : Bool} {rest : Exp [.u32, .f64, .f64, .u64, .u64, .f64]
       rest.evalP (fun w => ExecFloat.Binary.ofNatBits w)
         (.cons i (.cons t (.cons kf (.cons ax (.cons ux (.cons x .nil)))))) = R x i t)
     (hR : RestGood cos R (Acc64 p)) {slow : Fn1D} (hs : PiSpec64 (ppFnOf cos) slow.run p)
-    (sname name : String) : PiSpec64 (ppFnOf cos) (rowFn cos rest slow sname name).run p := by
+    (sname name : String) : PiSpec64 (ppFnOf cos) (rowShellFn cos rest slow sname name).run p := by
   have key := fun x => rowShell_cases (cos := cos) (ex := rowExactIR cos) (rest := rest) (E := fun v => v) (R := R)
     (fun i t kf ax ux x => ⟨rowExactIR_eval cos i t kf ax ux x, hr i t kf ax ux x⟩) sname slow.body x
-  change ∀ x, (rowFn cos rest slow sname name).run x = slow.run x ∨ _ at key
+  change ∀ x, (rowShellFn cos rest slow sname name).run x = slow.run x ∨ _ at key
   have exact_acc : ∀ {r : Binary64} {v : ℝ}, Fin64 r → val r = v → Acc64 p r v := by
     intro r v f e
     rcases p with _ | p
@@ -189,12 +189,12 @@ theorem rowFn_spec {cos : Bool} {rest : Exp [.u32, .f64, .f64, .u64, .u64, .f64]
     · rcases key x with h | ⟨-, v, h, hv, -⟩ | ⟨-, hlo, -, hn2, i, K, t, a1, a2, a3, a4, a5, h⟩
       · rw [h]; exact hs.1 x hx hn
       · obtain ⟨f, e⟩ := (hv rfl).1 hn
-        rw [show (rowFn false rest slow sname name).run x = v from h]; exact exact_acc f e
-      · rw [show (rowFn false rest slow sname name).run x = R x i t from h]
+        rw [show (rowShellFn false rest slow sname name).run x = v from h]; exact exact_acc f e
+      · rw [show (rowShellFn false rest slow sname name).run x = R x i t from h]
         exact rest_at hR hx hlo hn2 a1 a2 a3 a4 a5
     · rcases key x with h | ⟨-, v, h, hv, -⟩ | ⟨-, -, -, hn2, -⟩
       · rw [h]; exact hs.2.1 x hx n hn
-      · rw [show (rowFn false rest slow sname name).run x = v from h]; exact (hv rfl).2 n hn
+      · rw [show (rowShellFn false rest slow sname name).run x = v from h]; exact (hv rfl).2 n hn
       · exact absurd (by rw [hn]; push_cast; ring) (hn2 (2 * n))
     · rcases key x with h | ⟨hx, -⟩ | ⟨hx, -⟩
       · rw [h]; exact hs.2.2 x hnf
@@ -204,12 +204,12 @@ theorem rowFn_spec {cos : Bool} {rest : Exp [.u32, .f64, .f64, .u64, .u64, .f64]
     · rcases key x with h | ⟨-, v, h, -, hv⟩ | ⟨-, hlo, -, hn2, i, K, t, a1, a2, a3, a4, a5, h⟩
       · rw [h]; exact hs.1 x hx hn
       · obtain ⟨f, e⟩ := (hv rfl).1 hn
-        rw [show (rowFn true rest slow sname name).run x = v from h]; exact exact_acc f e
-      · rw [show (rowFn true rest slow sname name).run x = R x i t from h]
+        rw [show (rowShellFn true rest slow sname name).run x = v from h]; exact exact_acc f e
+      · rw [show (rowShellFn true rest slow sname name).run x = R x i t from h]
         exact rest_at hR hx hlo hn2 a1 a2 a3 a4 a5
     · rcases key x with h | ⟨-, v, h, -, hv⟩ | ⟨-, -, -, hn2, -⟩
       · rw [h]; exact hs.2.1 x hx n hn
-      · rw [show (rowFn true rest slow sname name).run x = v from h]; exact (hv rfl).2 n hn
+      · rw [show (rowShellFn true rest slow sname name).run x = v from h]; exact (hv rfl).2 n hn
       · exact absurd (by rw [hn]; push_cast; ring) (hn2 (2 * n + 1))
     · rcases key x with h | ⟨hx, -⟩ | ⟨hx, -⟩
       · rw [h]; exact hs.2.2 x hnf
