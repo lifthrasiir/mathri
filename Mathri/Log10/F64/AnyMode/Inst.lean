@@ -8,6 +8,7 @@ module
 
 public import Mathri.Log10.F64.AnyMode.Fn
 public import Mathri.Log10.F64.Inst
+public import Mathri.Log10.F64.P0.Gen
 public import Mathri.Log10.Promise
 public import Mathri.Log2.F64.AnyMode.Inst
 public import Mathri.Log10.F64.P4.Gen
@@ -45,7 +46,7 @@ def altLog10 (c : CertifiedLog10) (hp : 0 ≤ c.p) (g : Fn1D)
 
 /-- `mathri_log10_p0`, `any` (as `mathri_log10_p0_any`) outside round-to-nearest. -/
 def p0 : AltMode64 :=
-  altLog10 F64.Inst.p0 le_rfl (any "mathri_log10_p0_any") (fun _ hm => any_spec _ hm)
+  altLog10 F64.P0.Gen.certified le_rfl (any "mathri_log10_p0_any") (fun _ hm => any_spec _ hm)
     "Mathri.Log10.F64.AnyMode.Inst.p0"
 
 /-- `mathri_log10_p4`, `any` (as `mathri_log10_p4_any`) outside round-to-nearest. -/

@@ -10,6 +10,7 @@ module
 
 public import Mathri.Log2.F64.AnyMode.Fn
 public import Mathri.Log2.F64.Inst
+public import Mathri.Log2.F64.P0.Gen
 public import Mathri.Log2.F64.P1.Gen
 public import Mathri.Log2.F64.P3.Gen
 public import Mathri.Log2.F64.P26.Gen
@@ -76,7 +77,7 @@ def altLog2 (c : CertifiedLog2) (hp : 0 ≤ c.p) (g : Fn1D)
 
 /-- `mathri_log2_p0`, `any` (as `mathri_log2_p0_any`) outside round-to-nearest. -/
 def p0 : AltMode64 :=
-  altLog2 F64.Inst.p0 le_rfl (any "mathri_log2_p0_any") (fun _ hm => any_spec _ hm)
+  altLog2 F64.P0.Gen.certified le_rfl (any "mathri_log2_p0_any") (fun _ hm => any_spec _ hm)
     "Mathri.Log2.F64.AnyMode.Inst.p0"
 
 /-- `mathri_log2_p1`, `any` (as `mathri_log2_p1_any`) outside round-to-nearest. -/
