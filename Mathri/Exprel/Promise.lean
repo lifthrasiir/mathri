@@ -10,7 +10,9 @@ them; the special inputs follow the limits:
 * `sqrt1pm1f`: `x ≥ -1`; `±0` give `±0`, `+∞` gives `+∞`, `x < -1` gives NaN;
 * NaN gives NaN.
 
-They are within one ulp: no search of their cells was made, so they have no `cr`.
+`log1mexpf` is correctly rounded and has an interval version, on the axiom
+`Mathri.TMD.log1mexpf_cell`. The others are within one ulp: no search of their cells was made, so they
+have no `cr`.
 -/
 module
 
@@ -97,11 +99,11 @@ def exprelf : Family IR.Fn1 where
 def log1mexpf : Family IR.Fn1 where
   name := "log1mexpf"
   progs := .f32
-  promise := promise32P LmDom log1mexp LmEnds
-  weaken := promise32P_weaken _ _ _
-  noCR := some noCRReason
+  promise := promise32 LmDom log1mexp LmEnds
+  weaken := promise32_weaken _ _ _
   doc := "for every finite binary32 x < 0, mathri_log1mexpf_pN(x) is finite and within 2^N ulp of
-   log(1 - exp(x)); +-0 give -inf, -inf gives -0, every x > 0 (+inf included) and NaN give NaN."
+   log(1 - exp(x)), and mathri_log1mexpf_cr(x) is log(1 - exp(x)) correctly rounded to
+   nearest-even; +-0 give -inf, -inf gives -0, every x > 0 (+inf included) and NaN give NaN."
 
 /-- The `log1pmxf` family. -/
 def log1pmxf : Family IR.Fn1 where
@@ -128,6 +130,21 @@ def ofExprelf (c : Certified32 ExDom exprel ExEnds) : Impl exprelf :=
   ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 def ofLog1mexpf (c : Certified32 LmDom log1mexp LmEnds) : Impl log1mexpf :=
   ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
+def ofLog1mexpfCR (c : Certified32CR LmDom log1mexp LmEnds) : Impl log1mexpf :=
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.log1mexpf_cell", c.sound, none⟩
+
+/-- The interval version of `log1mexpf`. -/
+def log1mexpfIn : InFamily IR.Fn1I where
+  name := "log1mexpf"
+  progs := .f32
+  promise f := Spec32In LmDom log1mexp LmEnds f.run
+  doc := "for every finite binary32 x < 0, mathri_log1mexpf_in(x) is [lo, hi] with
+   lo <= log(1 - exp(x)) <= hi and no finite binary32 strictly between lo and hi ([-2^-149, -0]
+   where the value is above -2^-149); +-0 give [-inf, -inf], -inf gives [-0, -0], every x > 0 (+inf
+   included) and NaN give [NaN, NaN]."
+
+def ofLog1mexpfIn (c : Certified32In LmDom log1mexp LmEnds) : InImpl log1mexpfIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.log1mexpf_cell", c.sound, none⟩
 def ofLog1pmxf (c : Certified32 LpDom log1pmx LpEnds) : Impl log1pmxf :=
   ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 def ofSqrt1pm1f (c : Certified32 SqDom sqrt1pm1 SqEnds) : Impl sqrt1pm1f :=
