@@ -1,35 +1,38 @@
 /-
-`mathri_log2_in`, the enclosure of the binary64 `log2` under the axiom `Mathri.TMD.log2_in_tmd`
-(`Mathri.Log2.l64InFn_spec`): the kernel and the data of `mathri_log2_cr` (`Mathri.Log2.F64.Inst`),
-the accurate path with the truncating output (`log2_accurate_in`), with FMA, and without (`inNoFma`:
-the kernel with Dekker's products, `Mathri.Log2.l64dKer`, as in `cr`'s FMA-free variant).
+`mathri_log2_in`, the strict enclosure of the binary64 `log2`: the kernel of `mathri_log2_cr`'s first stage
+with the neighbour test (`Mathri.Log.lfInQFn`), and `Mathri.Log2.F64.IN.Inst.full` as the slow path, which
+alone needs the axiom `Mathri.TMD.log2_in_tmd`.
 -/
 module
 
-public import Mathri.Log2.F64.Inst
-public import Mathri.Log2.F64.IN.Spec
-public import Mathri.Log2.F64.IN.LinAcc
+public import Mathri.Log.F64.IN.Quick
+public import Mathri.Log2.F64.KerData
+public import Mathri.Log2.F64.IN.Inst
+public import Mathri.Log2.F64.CR.NoFma.Data
 
 @[expose] public section
 
 namespace Mathri.Log2.F64.IN.Gen
 
-open Mathri.Log2 Mathri.F64 Mathri.Log2.F64.Data Mathri.Log2.F64.Inst
+open Mathri.Log Mathri.Log.LFN Mathri.Log2 Mathri.Log2.F64.CR
 
 set_option maxRecDepth 100000 in
-theorem accIn : L64InAccSpec (accInF D) := fun _ hx hpos hp2 =>
-  accInCall_spec inst accOK linOK Mathri.TMD.log2_in_tmd hx hpos hp2
+/-- At `x = 1`, whose result is exact, the neighbour test fails. -/
+theorem one : lfInOneOK false FastData.P = true := by decide +kernel
 
 /-- The enclosure. -/
 def certified : CertifiedLog2In where
-  fn := l64InFn false W (accInCall D) "mathri_log2_in"
+  fn := lfInQFn false FastData.P Inst.full.fn "log2_in_full" "mathri_log2_in"
   theorem_ := "Mathri.Log2.F64.IN.Gen.certified"
-  sound := l64InFn_spec false inst (accInCall_ir D) accIn _
+  sound := lfInQFn_spec FastData.all (by simp) KerData.width one Inst.full.sound _ _
 
-/-- The FMA-free variant: the kernel with Dekker's products. -/
-def inNoFma : CertifiedLog2In where
-  fn := l64InFn true W (accInCall D) "mathri_log2_in"
-  theorem_ := "Mathri.Log2.F64.IN.Gen.inNoFma"
-  sound := l64InFn_spec true inst (accInCall_ir D) accIn _
+set_option maxRecDepth 100000 in
+theorem oneN : lfInOneOKN false FastData.P CR.NoFma.Data.N = true := by decide +kernel
+
+/-- The FMA-free variant, on the kernel without FMA, with the FMA-free slow path. -/
+def noFma : CertifiedLog2In where
+  fn := lfInQFnN false FastData.P CR.NoFma.Data.N Inst.inNoFma.fn "log2_in_full_nf" "mathri_log2_in"
+  theorem_ := "Mathri.Log2.F64.IN.Gen.noFma"
+  sound := lfInQFnN_spec CR.NoFma.Data.all (by simp) oneN Inst.inNoFma.sound _ _
 
 end Mathri.Log2.F64.IN.Gen

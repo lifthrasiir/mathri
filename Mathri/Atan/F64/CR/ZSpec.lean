@@ -19,7 +19,7 @@ open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 set_option exponentiation.threshold 2000
 
-private theorem z_range {x : Binary64}
+theorem z_range {x : Binary64}
     (h : (absW x - 0x3e40000000000000#64).toNat < 0x022fe00000000000) :
     0x3e40000000000000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 ∧
       ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x406fe00000000000 := by

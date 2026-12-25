@@ -194,7 +194,7 @@ theorem tq_formula {T Tl A Al R c : ℝ} (hT0 : 1 / 20 ≤ T) (hT1 : T ≤ 1) (h
   obtain ⟨w0, w1⟩ := sq_le hR
   obtain ⟨hv0, hD0⟩ := tq_den (by linarith only [hT0]) hT1 hR
   have hG := tq_G_le (by linarith only [hT0]) hT1 hR
-  have hconv := tanh_conv hR
+  have hconv := tanh_conv (hR.trans (by norm_num))
   have hadd := tanh_add' c R
   set Th := Real.tanh c
   set τ := Real.tanh R

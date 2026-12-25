@@ -72,7 +72,7 @@ def lfEntryOK (Llo Lhi ch cl : ℚ) (i : ℕ) (r lh ll : ℚ) : Bool :=
 abbrev lfTabOK (Llo Lhi ch cl : ℚ) (R Lh Ll : List (BitVec 64)) : Bool :=
   l2TabOKP (lfEntryOK Llo Lhi ch cl) R Lh Ll
 
-private theorem int_of_den {q : ℚ} {n : ℕ} (h : (q * 2 ^ n).den = 1) :
+theorem int_of_den {q : ℚ} {n : ℕ} (h : (q * 2 ^ n).den = 1) :
     ∃ m : ℤ, (q : ℝ) = m * 2 ^ (-(n : ℤ)) := by
   refine ⟨(q * 2 ^ n).num, ?_⟩
   have hq : (((q * 2 ^ n).num : ℚ) : ℝ) = ((q * 2 ^ n : ℚ) : ℝ) :=
@@ -123,7 +123,7 @@ theorem lfEntry_spec {Llo Lhi ch cl : ℚ} {i : ℕ} {r lh ll : ℚ}
       (∀ z : ℝ, OnGrid z → (zLo i : ℝ) ≤ z → z < zHi i →
         |z * r - 1| ≤ 23 / 4000 ∧ ∃ m : ℤ, z * r - 1 = m * 2 ^ (-60 : ℤ)) ∧
       ((r = 1 ∧ (lh : ℝ) + 1024 * ch = 0 ∧ (ll : ℝ) + 1024 * cl = 0) ∨
-        77 / 10000 ≤ |(lh : ℝ) + 1024 * ch| * L) := by
+        77 / 10000 ≤ |(lh : ℝ) + 1024 * ch| * L) ∧ ∃ b : ℤ, (r : ℝ) = b * 2 ^ (-8 : ℤ) := by
   unfold lfEntryOK at h
   simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hz1, hz2⟩, hr0⟩, hr1⟩, hld⟩, hlh⟩, hll⟩, hm⟩, hw1⟩, hw2⟩, hc⟩ := h
@@ -135,7 +135,7 @@ theorem lfEntry_spec {Llo Lhi ch cl : ℚ} {i : ℕ} {r lh ll : ℚ}
   have hln := lfNear_spec hm hL (Mathri.Real.log_mem_logSeries r hr0 41)
   push_cast at hln
   refine ⟨hz1, hz2, hr0', hr1, int_of_den hld,
-    (mul_le_mul_of_nonneg_left hL.2 (abs_nonneg _)).trans hlh, hll, hln, fun z hg z1 z2 => ?_, ?_⟩
+    (mul_le_mul_of_nonneg_left hL.2 (abs_nonneg _)).trans hlh, hll, hln, fun z hg z1 z2 => ?_, ?_, ?_⟩
   · have hv := (abs_mul_sub_one_le_ends hr0'.le z1 z2.le).trans (max_le hw1 hw2)
     refine ⟨hv, ?_⟩
     have hz0 : (7 : ℝ) / 10 ≤ z := hz1.trans z1
@@ -159,5 +159,14 @@ theorem lfEntry_spec {Llo Lhi ch cl : ℚ} {i : ℕ} {r lh ll : ℚ}
     · simp only [hr, ↓reduceIte, Bool.and_eq_true, decide_eq_true_eq] at hc
       have h1 := cast hc.1; push_cast at h1
       exact Or.inr (h1.trans (mul_le_mul_of_nonneg_left hL.1 (abs_nonneg _)))
+  · by_cases hr : r = 1
+    · exact ⟨2 ^ 8, by rw [hr]; norm_num⟩
+    · simp only [hr, ↓reduceIte, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq,
+        beq_iff_eq] at hc
+      rcases hc.2 with ⟨-, hd⟩ | ⟨-, hd⟩
+      · obtain ⟨b, hb⟩ := int_of_den hd
+        exact ⟨2 * b, by rw [hb]; push_cast; norm_num; ring⟩
+      · obtain ⟨b, hb⟩ := int_of_den hd
+        exact ⟨b, by rw [hb]; norm_num⟩
 
 end Mathri.Log

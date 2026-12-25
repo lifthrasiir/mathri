@@ -148,12 +148,16 @@ theorem lfLg_ops {P : LFWords} {L : ℝ} {Llo Lhi ch cl c0h c0l : ℚ}
   · left; rw [vt, h0, zero_mul]; exact roundAt_of_onGrid onGrid_zero
   · right; linarith only [c4, h0]
 
-/-- Another base, `x ≠ 1`. -/
-theorem lfLg_spec {P : LFWords} {L : ℝ} (hP : LFAll P L) {x slow : Binary64} (hx : Fin64 x)
-    (hn : 2 ^ (-1022 : ℤ) ≤ val x) (h1 : val x ≠ 1)
-    (hs : Fin64 slow ∧ val slow = Model.roundAt fmt (Real.log (val x) / L)) :
-    Fin64 (lfLg P x slow) ∧ val (lfLg P x slow) = Model.roundAt fmt (Real.log (val x) / L) := by
-  obtain ⟨⟨_, _, _, _, _, _, hI⟩, ⟨_, _, _, _, _, _, _, _, _, hQ⟩⟩ := hP
+/-- The rest `a` of the fast path in another base. -/
+def lfA (P : LFWords) (x : Binary64) : Binary64 :=
+  ExecFloat.Binary.fma (lfV P x) (d64 P.c0h) (-(lfV P x * d64 P.c0h)) +
+    ExecFloat.Binary.fma (lfV P x) (d64 P.c0l) (lfLo P x)
+
+/-- The front in another base, `x ≠ 1`. -/
+theorem lfLg_front {P : LFWords} {L : ℝ} (hP : LFAll P L) {x : Binary64} (hx : Fin64 x)
+    (hn : 2 ^ (-1022 : ℤ) ≤ val x) (h1 : val x ≠ 1) :
+    LFFront L (lfV P x) (lfS P x) (lfV P x * d64 P.c0h) (lfA P x) (Real.log (val x) / L) := by
+  obtain ⟨⟨_, _, _, _, _, _, hI⟩, -⟩ := hP
   obtain ⟨k, r, h⟩ := lfRed_spec hI hx hn
   obtain ⟨hL1, hL2, -⟩ := lfBase_spec hI.base hI.hL
   have hL0 : 0 < L := by linarith only [hL1]
@@ -166,8 +170,7 @@ theorem lfLg_spec {P : LFWords} {L : ℝ} (hP : LFAll P L) {x slow : Binary64} (
     · rw [l0]; norm_num
     · linarith only [l1, h.hsb]
   obtain ⟨ft, fa, -, c1, c2, c3, c4, c5, ht0⟩ := lfLg_ops hI fv flo hv h.v0 hlo1
-  unfold lfLg
-  simp only []
+  unfold lfA
   set v := lfV P x
   set t := v * d64 P.c0h
   set a := ExecFloat.Binary.fma v (d64 P.c0h) (-t) + ExecFloat.Binary.fma v (d64 P.c0l) (lfLo P x)
@@ -180,9 +183,14 @@ theorem lfLg_spec {P : LFWords} {L : ℝ} (hP : LFAll P L) {x slow : Binary64} (
       have hl : Real.log (val x) = 0 := by rw [hlog, hk, h0]; simp
       exact Real.eq_one_of_pos_of_log_eq_zero (lt_of_lt_of_le (two_zpow_pos _) hn) hl
     rw [l0, abs_zero] at c1 c2
-    refine lfEnd_of (lfOut_spec hQ fv h.fs ft fa hv h.hsg h.hsb c5 ht0 ?_ ?_ ?_) hs
+    refine ⟨fv, h.fs, ft, fa, hv, h.hsg, h.hsb, c5, ht0, ?_, ?_, ?_, lfFront_hvM hv (.inl ?_)⟩
     · rw [s0, zero_add]; linarith only [c4, hv1]
     · rw [s0, zero_add]; linarith only [c4, hv1, c1]
+    rotate_left
+    · rw [s0, zero_add]
+      have c6 : 38 / 100 * |val v| ≤ |val t| := by linarith only [c4, hv1]
+      have := mul_le_mul c6 hL1 (by norm_num) (abs_nonneg _)
+      linarith only [this, abs_nonneg (val v)]
     · refine no_kappa ?_
       rw [hYe _ _ _ 0, s0, hk, zero_add]
       simp only [zero_add, add_zero, zero_mul, sub_zero, zero_div] at c2 ⊢
@@ -196,8 +204,12 @@ theorem lfLg_spec {P : LFWords} {L : ℝ} (hP : LFAll P L) {x slow : Binary64} (
       have := abs_sub_abs_le_abs_sub (val (lfS P x)) (-val t)
       rw [abs_neg, sub_neg_eq_add] at this
       linarith only [this, hts]
-    refine lfEnd_of (lfOut_spec hQ fv h.fs ft fa hv h.hsg h.hsb c5 ht0
-      (by linarith only [hM, hs2]) (by linarith only [hM, l1, hs2, c1, hv]) ?_) hs
+    refine ⟨fv, h.fs, ft, fa, hv, h.hsg, h.hsb, c5, ht0, by linarith only [hM, hs2],
+      by linarith only [hM, l1, hs2, c1, hv], ?_,
+      lfFront_hvM hv (.inr ?_)⟩
+    rotate_left
+    · have := mul_le_mul_of_nonneg_right hM hL0.le
+      linarith only [this, s1]
     refine no_kappa ?_
     rw [hYe _ _ _ (val (lfLo P x))]
     have h2 : |((val (lfS P x) + val (lfLo P x)) * L - (k * Real.log 2 - Real.log r)) / L| ≤
@@ -208,5 +220,14 @@ theorem lfLg_spec {P : LFWords} {L : ℝ} (hP : LFAll P L) {x slow : Binary64} (
     have h3 := abs_add_le (val t + val a - (val v / L + val (lfLo P x)))
       (((val (lfS P x) + val (lfLo P x)) * L - (k * Real.log 2 - Real.log r)) / L)
     linarith only [h2, h3, c2, hv, hM, hs2, l1]
+
+/-- Another base, `x ≠ 1`. -/
+theorem lfLg_spec {P : LFWords} {L : ℝ} (hP : LFAll P L) {x slow : Binary64} (hx : Fin64 x)
+    (hn : 2 ^ (-1022 : ℤ) ≤ val x) (h1 : val x ≠ 1)
+    (hs : Fin64 slow ∧ val slow = Model.roundAt fmt (Real.log (val x) / L)) :
+    Fin64 (lfLg P x slow) ∧ val (lfLg P x slow) = Model.roundAt fmt (Real.log (val x) / L) := by
+  have hF := lfLg_front hP hx hn h1
+  obtain ⟨-, ⟨_, _, _, _, _, _, _, _, _, hQ⟩⟩ := hP
+  exact lfEnd_front hQ hF hs
 
 end Mathri.Log
