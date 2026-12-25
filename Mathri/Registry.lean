@@ -410,6 +410,7 @@ public import Mathri.Rsqrt.F32.P2.Gen
 public import Mathri.Rsqrt.F64.CR.Gen
 public import Mathri.Rsqrt.F64.CR.GenInt
 public import Mathri.Rsqrt.F64.P2.Gen
+public import Mathri.Rsqrt.F64.P2.GenDiv
 public import Mathri.Rsqrt.F64.P43.Gen
 public import Mathri.Erf.Promise
 public import Mathri.Erf.F32.CR.Gen
@@ -496,6 +497,7 @@ public import Mathri.Cos.F32.IN.Inst
 public import Mathri.Tan.F32.IN.Gen
 public import Mathri.Tan.F32.IN.Inst
 public import Mathri.Hypot.F32.P20.Gen
+public import Mathri.Hypot.F32.P20.GenD
 public import Mathri.Hypot.F32.P1.Gen
 public import Mathri.Hypot.F64.CR.Gen
 public import Mathri.Hypot.F64.CR.GenTab
@@ -1528,21 +1530,25 @@ def rsqrtf : Fam where
   ladderNoFma := [prog Rsqrt.ofRsqrtf Rsqrt.F32.P2.Gen.certified,
     prog Rsqrt.ofRsqrtfCR Rsqrt.F32.CR.Gen.cr]
 
+/-- `rsqrt` at `p2`: the root and the division side by side in scalar code, `1/√x` in the SPMD versions, which
+gain nothing from that. -/
+def rsqrtP2 : Rung Rsqrt.rsqrt :=
+  rungAt (.p 2) (prog Rsqrt.ofRsqrt Rsqrt.F64.P2.Gen.p2) (prog Rsqrt.ofRsqrt Rsqrt.F64.P2.GenDiv.p2)
+
 /-- The ladder of `rsqrt` on x86, with FMA and without. `p43` (a bit-trick seed and one Newton step)
 is faster than `p2` only in the SPMD versions on x86: on the M4 it loses everywhere. -/
 def rsqrtX86 (cr : Rsqrt.CertifiedRsqrtCR) : List (Rung Rsqrt.rsqrt) := [
   rungAt (.p 43) (prog Rsqrt.ofRsqrt Rsqrt.F64.P2.Gen.p2)
     (prog Rsqrt.ofRsqrt Rsqrt.F64.P43.Gen.p43),
-  prog Rsqrt.ofRsqrt Rsqrt.F64.P2.Gen.p2, prog Rsqrt.ofRsqrtCR cr]
+  rsqrtP2, prog Rsqrt.ofRsqrtCR cr]
 
 /-- `cr` with FMA tries residuals of the root and the reciprocal before the integer program, which
 is
 the FMA-free `cr` and the work version `cr_int`. -/
 def rsqrt : Fam where
   F := Rsqrt.rsqrt
-  ladder := [prog Rsqrt.ofRsqrt Rsqrt.F64.P2.Gen.p2, prog Rsqrt.ofRsqrtCR Rsqrt.F64.CR.Gen.cr]
-  ladderNoFma := [prog Rsqrt.ofRsqrt Rsqrt.F64.P2.Gen.p2,
-    prog Rsqrt.ofRsqrtCR Rsqrt.F64.CR.Gen.crNoFma]
+  ladder := [rsqrtP2, prog Rsqrt.ofRsqrtCR Rsqrt.F64.CR.Gen.cr]
+  ladderNoFma := [rsqrtP2, prog Rsqrt.ofRsqrtCR Rsqrt.F64.CR.Gen.crNoFma]
   ladderX86 := rsqrtX86 Rsqrt.F64.CR.Gen.cr
   ladderNoFmaX86 := rsqrtX86 Rsqrt.F64.CR.Gen.crNoFma
   work := [prog Rsqrt.ofRsqrtCR Rsqrt.F64.CR.GenInt.cr]
@@ -2216,20 +2222,30 @@ def log : Fam where
 
 /-- `cr` with FMA fuses the sum and tests the root alone; the FMA-free `cr`, which gives the same
 bits,
-is also the work version `cr_sq`. -/
+is also the work version `cr_sq`. `p1` is one path for every pair, scaled by words: it pays in a vector, and
+scalar code runs `cr`, whose one path is shorter. -/
 def hypotf : Fam where
   F := Hypot.hypotf
   ladder := [prog Hypot.ofHypotf Hypot.F32.P20.Gen.certified,
-    prog Hypot.ofHypotf Hypot.F32.P1.Gen.certified,
+    rungAt (.p 1) (prog Hypot.ofHypotfCR Hypot.F32.CR.Gen.certified)
+      (prog Hypot.ofHypotf Hypot.F32.P1.Gen.certified),
     prog Hypot.ofHypotfCR Hypot.F32.CR.Gen.certified]
   ladderNoFma := [prog Hypot.ofHypotf Hypot.F32.P20.Gen.certified,
-    prog Hypot.ofHypotf Hypot.F32.P1.Gen.certified,
+    rungAt (.p 1) (prog Hypot.ofHypotfCR Hypot.F32.CR.Gen.crNoFma)
+      (prog Hypot.ofHypotf Hypot.F32.P1.Gen.certified),
+    prog Hypot.ofHypotfCR Hypot.F32.CR.Gen.crNoFma]
+  -- without AVX2, GCC compares the lanes of 256-bit words one by one, which `p20` does twice
+  ladderNoFmaX86 := [rungAt (.p 20) (prog Hypot.ofHypotf Hypot.F32.P20.Gen.certified)
+      (prog Hypot.ofHypotf Hypot.F32.P20.GenD.certified),
+    rungAt (.p 1) (prog Hypot.ofHypotfCR Hypot.F32.CR.Gen.crNoFma)
+      (prog Hypot.ofHypotf Hypot.F32.P1.Gen.certified),
     prog Hypot.ofHypotfCR Hypot.F32.CR.Gen.crNoFma]
   work := [prog Hypot.ofHypotfCR Hypot.F32.CR.GenSq.certified]
 
 /-- `cr` with FMA has a fast path without a table or a division (`Mathri.Hypot.F64.nFastFn`); the work
-version `cr_tab` is the program with the table, which the FMA-free `cr` runs too. `p45` pays only in the
-wide SPMD versions on x86, whose square root is slow. -/
+version `cr_tab` is the program with the table, which the FMA-free `cr` runs too. `p45` pays only on
+x86, whose square root is slow: in the wide SPMD versions, and on arguments of any size, where `p1` leaves
+its one range. -/
 def hypot : Fam where
   F := Hypot.hypot
   ladder := [prog Hypot.ofHypot Hypot.F64.P49.Gen.certified,
@@ -2242,15 +2258,13 @@ def hypot : Fam where
     auto Hypot.ofHypotCR NoFma.forHypotCR Hypot.F64.CR.Gen.certified]
   ladderX86 := [
     prog Hypot.ofHypot Hypot.F64.P49.Gen.certified,
-    rungAt (.p 45) (prog Hypot.ofHypot Hypot.F64.P1.Gen.certified)
-      (prog Hypot.ofHypot Hypot.F64.P45.Gen.certified),
+    prog Hypot.ofHypot Hypot.F64.P45.Gen.certified,
     prog Hypot.ofHypot Hypot.F64.P1.Gen.certified,
     prog Hypot.ofHypot Hypot.F64.P0.Gen.certified,
     prog Hypot.ofHypotCR Hypot.F64.CR.Gen.certified]
   -- without AVX2, GCC compares the lanes of the two range tests of `p1` one by one
   ladderNoFmaX86 := List.reduceOption [some (prog Hypot.ofHypot Hypot.F64.P49.Gen.certified),
-    some (rungAt (.p 45) (prog Hypot.ofHypot Hypot.F64.P1.Gen.certified)
-      (prog Hypot.ofHypot Hypot.F64.P45.Gen.certified)),
+    some (prog Hypot.ofHypot Hypot.F64.P45.Gen.certified),
     some (rungAt (.p 1) (prog Hypot.ofHypot Hypot.F64.P1.Gen.certified)
       (prog Hypot.ofHypot Hypot.F64.P0.Gen.p0NoFma)),
     some (prog Hypot.ofHypot Hypot.F64.P0.Gen.p0NoFma),
@@ -2505,7 +2519,7 @@ def inFams : List InFam :=
    ⟨Pi.pi32In .sin, Pi.ofPi32In Pi.F32.IN.AnyInst.sinpif_in⟩,
    ⟨Pi.pi32In .cos, Pi.ofPi32In Pi.F32.IN.AnyInst.cospif_in⟩,
    ⟨Pi.pi32In .tan, Pi.ofPi32In Pi.F32.IN.AnyInst.tanpif_in⟩,
-   ⟨Hypot.hypotfIn, Hypot.ofHypotfIn Hypot.F32.IN.AnyGen.certified⟩,
+   ⟨Hypot.hypotfIn, Hypot.ofHypotfIn Hypot.F32.IN.AnyGen.certified Hypot.F32.IN.AnyGen.certifiedNoFma⟩,
    ⟨Atan2.atan2fIn, Atan2.ofAtan2fIn Atan2.F32.IN.Gen.certified⟩,
    ⟨Atanpi.atan2pifIn, Atanpi.ofAtan2pifIn Atanpi.F32.IN.Atan2Gen.certified⟩,
    ⟨Pow.powfIn, Pow.ofPowfIn Pow.F32.IN.Inst.powf_in⟩,
@@ -2594,7 +2608,7 @@ def dirs32 : List Dir32 :=
 strict interval version (`Mathri.Dir32Of2`), in the order of the C. -/
 def dirs32Of2 : List Dir32Of2 :=
   [⟨"hypotf", .mk Hypot.norm, fun _ _ => True, Hypot.hypotfIn,
-     Hypot.ofHypotfIn Hypot.F32.IN.AnyGen.certified,
+     Hypot.ofHypotfIn Hypot.F32.IN.AnyGen.certified Hypot.F32.IN.AnyGen.certifiedNoFma,
      fun _ h x y hx hy _ => by rw [Erased.out_mk]; exact h.1 x y hx hy⟩,
    ⟨"atan2f", .mk Real.atan2R, fun vy vx => vy ≠ 0 ∧ vx ≠ 0, Atan2.atan2fIn,
      Atan2.ofAtan2fIn Atan2.F32.IN.Gen.certified,
@@ -3412,6 +3426,7 @@ def anyModesIn : List AnyModeIn :=
    Atan.F32.IN.Gen.any, Asinh.F32.IN.Inst.asinhAny, Asinh.F32.IN.Inst.acoshAny,
    Asinh.F32.IN.Inst.atanhAny, Sinh.F32.IN.Inst.tanhAny, Sin.F32.IN.Inst.any, Cos.F32.IN.Inst.any,
    Sinh.F32.IN.Inst.sinhAny, Sinh.F32.IN.Inst.coshAny, Hypot.F32.IN.AnyGen.any,
+   Hypot.F32.IN.AnyGen.anyNoFma,
    Tan.F32.IN.Inst.any, Pi.F32.IN.AnyInst.sinAny, Pi.F32.IN.AnyInst.cosAny,
    Pi.F32.IN.AnyInst.tanAny,
    Atanpi.F32.IN.Gen.any, Atanpi.F32.IN.AsinGen.any, Atanpi.F32.IN.AcosGen.any,
@@ -4721,6 +4736,7 @@ def altModes64 : List AltMode64 :=
     Asinh.F64.AnyMode.AcoshInst.acosh_p0, Asinh.F64.AnyMode.AcoshInst.acosh_p1,
     Asinh.F64.AnyMode.AcoshInst.acosh_p26, Erf.F64.P0.GenFma.alt,
     Erf.F64.P4.GenFma.alt, Erfc.F64.P0.Gen.alt, Erfc.F64.P5.Gen.alt, Rsqrt.F64.P2.Gen.alt,
+    Rsqrt.F64.P2.GenDiv.alt,
     Rsqrt.F64.P43.Gen.alt,
     Cbrt.F64.P40.Gen.alt, Cbrt.F64.P31.Gen.alt, Cbrt.F64.P21.Gen.alt,
     Cbrt.F64.P12.Gen.alt, Cbrt.F64.P5.Gen.alt,
