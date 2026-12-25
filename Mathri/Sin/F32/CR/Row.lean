@@ -11,8 +11,8 @@ module
 
 public import Mathri.Sin.F32.CR.RowData
 public import Mathri.F64.Ops
-import Mathri.Sin.F32.CR.RowEnt
-import Mathri.Sin.F32.CR.RowKernel
+public import Mathri.Sin.F32.CR.RowEnt
+public import Mathri.Sin.F32.CR.RowKernel
 import Mathri.Sin.F32.CR.Table
 import Mathri.Real.PiBounds
 
@@ -79,7 +79,7 @@ private theorem coef_eq (S C : ℝ) {i : ℕ} (hi : i < 8) :
   interval_cases i <;> norm_num [coef, Nat.factorial]
 
 /-- **The table**: every coefficient, and the least nonzero `|sin(πj/64)|`. -/
-private theorem row_spec {j : ℕ} (hj : j < 128) :
+theorem row_spec {j : ℕ} (hj : j < 128) :
     (Real.sin (Real.pi * (j / 64)) = 0 ∨ 0.04906 ≤ |Real.sin (Real.pi * (j / 64))|) ∧
     ∀ i < 8, Fin64 (ExecFloat.Binary.ofNatBits (TS.getD (8 * j + i) 0).toNat : Binary64) ∧
       |val (ExecFloat.Binary.ofNatBits (TS.getD (8 * j + i) 0).toNat : Binary64) -
@@ -140,7 +140,7 @@ theorem cf_eq {i8 i : BitVec 32} {j k : ℕ} (hi8 : i8.toNat = 8 * j) (hi : i.to
   rw [cf, hl, BitVec.toNat_add, hi8, hi, Nat.mod_eq_of_lt (by omega : 8 * j + k < 2 ^ 32),
     Nat.mod_eq_of_lt (by omega)]
 
-private theorem coef_le (x : ℝ) {i : ℕ} (hi : i < 8) :
+theorem coef_le (x : ℝ) {i : ℕ} (hi : i < 8) :
     |coef (Real.sin x) (Real.cos x) i| ≤ 700 := by
   have h1 := Real.pi_lt_d2
   rw [coef_eq _ _ hi, abs_mul, abs_mul]
