@@ -55,7 +55,7 @@ def p4 : CertifiedExp2 where
 
 /-- Within 16 ulp, without FMA. -/
 def p4NoFma : CertifiedExp2 where
-  fn := pn2Fn false false false W4 CR.QuickData.T512 Inst.p0NoFma.fn "exp2_p0_full"
+  fn := pn2Fn false false false W4 CR.QuickData.T512 Inst.p0NoFma.fn "exp2_p0_nofma_full"
     "mathri_exp2_p4"
   p := 4
   theorem_ := "Mathri.Exp2.F64.PnInst.p4NoFma"

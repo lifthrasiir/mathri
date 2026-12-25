@@ -65,7 +65,7 @@ def p4 : CertifiedExp where
 
 /-- Faithful, without FMA. -/
 def p0NoFma : CertifiedExp where
-  fn := pnEFn wQuickHiE false true true true (pnEV false W) Mathri.Exp2.F64.CR.QuickData.T512 Inst.p0NoFma.fn "exp_p0_full"
+  fn := pnEFn wQuickHiE false true true true (pnEV false W) Mathri.Exp2.F64.CR.QuickData.T512 Inst.p0NoFma.fn "exp_p0_nofma_full"
     "mathri_exp_p0"
   p := 0
   theorem_ := "Mathri.Exp.F64.PnInst.p0NoFma"
@@ -74,7 +74,7 @@ def p0NoFma : CertifiedExp where
 
 /-- Within 16 ulp, without FMA. -/
 def p4NoFma : CertifiedExp where
-  fn := pnEFn wQuickHiE false true false false (pnEV false W4) Mathri.Exp2.F64.CR.QuickData.T512 Inst.p0NoFma.fn "exp_p0_full"
+  fn := pnEFn wQuickHiE false true false false (pnEV false W4) Mathri.Exp2.F64.CR.QuickData.T512 Inst.p0NoFma.fn "exp_p0_nofma_full"
     "mathri_exp_p4"
   p := 4
   theorem_ := "Mathri.Exp.F64.PnInst.p4NoFma"

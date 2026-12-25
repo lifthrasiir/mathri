@@ -17,7 +17,7 @@ open Mathri.Exp10 Mathri.Exp2
 open Mathri.Exp (pnECRnFn pnEInnFn)
 
 def cr : CertifiedExp10CR where
-  fn := pnECRnFn wQuickHi10 false (pnTV false quickW10) Mathri.Exp2.F64.CR.QuickData.T512 0x3ff0380000000000 CR.Gen.crNoFma.fn "exp10_cr_full"
+  fn := pnECRnFn wQuickHi10 false (pnTV false quickW10) Mathri.Exp2.F64.CR.QuickData.T512 0x3ff0380000000000 CR.Gen.crNoFma.fn "exp10_cr_nofma_full"
     "mathri_exp10_cr"
   theorem_ := "Mathri.Exp10.F64.CR.NoFma.cr"
   sound := quick10NFn_spec PnInst.inst (by norm_num [abs_le]) (by norm_num [abs_le])
