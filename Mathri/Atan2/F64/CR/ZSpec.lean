@@ -34,7 +34,7 @@ def Z2KerOK (κ : ℝ) (k : Z2Ker) : Prop :=
     ZNear (19 / 10 / 2 ^ 64) (k t h l c cl as bs a b).1 (k t h l c cl as bs a b).2 f
 
 /-- The first stage takes finite nonzero operands only. -/
-private theorem z2_in_fin {x : Binary64}
+theorem z2_in_fin {x : Binary64}
     (h : ((absW x) - 0x2000000000000000#64).toNat < 0x4000000000000000) : Fin64 x ∧ val x ≠ 0 := by
   rw [BitVec.toNat_sub, sp64_absW] at h
   simp only [BitVec.toNat_ofNat] at h
@@ -45,7 +45,7 @@ private theorem z2_in_fin {x : Binary64}
   exact ⟨f, fun h0 => by have := sp64_zero f h0; omega⟩
 
 /-- `A2Ends` depends on the special operands only. -/
-private theorem A2Ends.congr {B : Type} {nan fin : B → Bool} {v : B → ℝ} {bits : B → ℕ} {ofW : ℕ → B}
+theorem A2Ends.congr {B : Type} {nan fin : B → Bool} {v : B → ℝ} {bits : B → ℕ} {ofW : ℕ → B}
     {K : A2Words} {f g : B → B → B} (hn : ∀ x, nan x = true → fin x = false)
     (h : ∀ y x, (fin y = false ∨ fin x = false ∨ v y = 0 ∨ v x = 0) → f y x = g y x)
     (hg : A2Ends nan fin v bits ofW K g) : A2Ends nan fin v bits ofW K f := by

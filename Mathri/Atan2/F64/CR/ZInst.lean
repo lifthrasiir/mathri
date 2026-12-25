@@ -64,7 +64,7 @@ private theorem con (nx ny gt : Bool) : Z2C 1 (d64 (W.wC.getD (z2q nx ny gt) 0).
   · exact n2
   · exact n1
 
-private theorem inst : Z2Inst W 1 where
+theorem inst : Z2Inst W 1 where
   κ0 := by norm_num
   κ1 := le_rfl
   len := ZData.len
@@ -79,7 +79,7 @@ private theorem coef : Z2Coef Mathri.Atan.F64.CR.FastData.W 1 where
   c7 := by rw [Z2Cf, one_mul]; exact Mathri.Atan.F64.CR.FastData.inst.c7
   c9 := by rw [Z2Cf, one_mul]; exact Mathri.Atan.F64.CR.FastData.inst.c9
 
-private theorem ker : Z2KerOK 1 (atan2ZK Mathri.Atan.F64.CR.FastData.W) :=
+theorem ker : Z2KerOK 1 (atan2ZK Mathri.Atan.F64.CR.FastData.W) :=
   fun _ _ _ _ _ _ _ _ _ _ _ _ hA => atan2ZK_spec coef hA
 
 theorem exact_ {c : CertifiedAtan2CR} {name cold : String} {y x : Binary64}
