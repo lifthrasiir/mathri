@@ -53,6 +53,8 @@ def wideE (T : List (BitVec 64)) (x : Binary32) : Binary64 :=
 /-- The kernel as a program, on `[ux, x]`. -/
 def wideEIR (T : List (BitVec 64)) : Exp [.u32, .f32] .f64 :=
   -- X: [X, ux, x]
+  .note (.rem "X = x, exact. Reduction: x = k*log(2)/512 + r, k an integer.") <|
+  .note (.rem "k is in the low bits of s = x*512/log 2 + 1.5*2^52.") <|
   .let_ "X" (.ext (v# 1))
   -- s: [s, X, ux, x]
   (.let_ "s" (.fma64 (v# 0) (.f64 wQInv) (.f64 wSH52))

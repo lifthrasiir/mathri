@@ -34,6 +34,7 @@ set_option exponentiation.threshold 2000
 def tab1IR (T : List (BitVec 64)) {Γ : List Ty} {τ : Ty}
     (k : Exp (.f64 :: .u64 :: .u64 :: Γ) τ) : Exp (.u64 :: Γ) τ :=
   -- i: [i, v, …]
+  .note (.rem "\nt = 2^(k/512): the high word of the table pair, plus the exponent.") <|
   .let_ "i" (.shl (.and (v# 0) (.word 511#64)) 1)
   -- t: [t, i, v, …]
   (.let_ "t" (.ofBits64 (.iadd (.table "" T (.trunc (v# 0))) (.shl (v# 1) 43))) k)

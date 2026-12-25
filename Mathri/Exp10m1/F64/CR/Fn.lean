@@ -152,7 +152,7 @@ def smZivIR (t : Exp SmCtx (.tup [.f64, .f64, .f64])) (acc : (Γ : List Ty) → 
   (.note (.rem "Ziv test: lb = s + (l - w) and ub = s + (l + w) bound the result.") <|
     .note (.rem "If they differ, the accurate path decides; otherwise return lb.") <|
     .ite (.ult (.word 0#64) (.xor (.bits64 (v# 1)) (.bits64 (v# 0))))
-    (.let_ "" (v# 8) (acc _))
+    (.let_ "ux" (v# 8) (acc _))
     (v# 1))))
 
 /-- `|a|` through the word. -/
@@ -169,7 +169,7 @@ def tinyTupIR : Exp SmCtx (.tup [.f64, .f64, .f64]) :=
 def polyTupIR (horIR : {Γ : List Ty} → Exp (.f64 :: Γ) .f64)
     (loIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .f64 :: Γ) .f64) :
     Exp SmCtx (.tup [.f64, .f64, .f64]) :=
-  .unpack (names := ["s", "l0", "w0"]) (.let_ "" (v# 1) (emPolyIR horIR loIR))
+  .unpack (names := ["s", "l0", "w0"]) (.let_ "zh" (v# 1) (emPolyIR horIR loIR))
   -- [w0, l0, s, zl, zh, ax, ux, x]
   (.tcons (v# 2)
     (.tcons (.add64 (v# 1) (.add64 (v# 3) (.mul64 (v# 3) (v# 2))))
@@ -185,7 +185,7 @@ def smallIR (zloIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: Γ) .f64)
   .note (.rem "rounded and zl = (x*C1H - zh) + x*C1L, C1H + C1L = log(10).") <|
   .let_ "zh" (.mul64 (v# 2) (.f64 wL10H))
   -- zl: [zl, zh, ax, ux, x]
-  (.let_ "zl" (.add64 (.let_ "" (v# 3) (.let_ "" (v# 1) zloIR)) (.mul64 (v# 3) (.f64 wL10L)))
+  (.let_ "zl" (.add64 (.let_ "x" (v# 3) (.let_ "zh" (v# 1) zloIR)) (.mul64 (v# 3) (.f64 wL10L)))
   (.note (.rem "|x| < 2^-55: e^z - 1 = zh + zl + zh^2/2 is enough (tiny path).") <|
     .note (.rem "Else the polynomial path of expm1 on zh, corrected by zl.") <|
     .ite (.ult (v# 2) (.word wT55)) (smZivIR tinyTupIR acc) (smZivIR (polyTupIR horIR loIR) acc)))
@@ -251,13 +251,13 @@ def crIRG (small : Exp [.u64, .u64, .f64] .f64)
     .ite (.ult (v# 0) (.word wT0))
     (.ite (.eq (v# 0) (.word 0#64)) (v# 2)
       -- the result is subnormal below `2^-1022·log10 e`: underflow
-      (.let_ "y" (.let_ "" (v# 1) (acc _)) (.flag .underflow (v# 0) (v# 0))))
+      (.let_ "y" (.let_ "ux" (v# 1) (acc _)) (.flag .underflow (v# 0) (v# 0))))
     (.note (.rem "\n|x| < 27/1024: the small paths (tiny or polynomial).") <|
       .ite (.ult (v# 0) (.word wXT)) small
       -- `|x|` below `0x1.041704c068efp4` first, so that the branch does not depend on the sign
       (.note (.rem "\nThe exp path, up to the overflow threshold 1024*log10(2) for x > 0.") <|
-        .ite (.ult (v# 0) (.word wALoN)) (.let_ "" (v# 2) ex)
-      (.ite (.ult (v# 1) (.word Exp10.wHiT64)) (.let_ "" (v# 2) ex)
+        .ite (.ult (v# 0) (.word wALoN)) (.let_ "x" (v# 2) ex)
+      (.ite (.ult (v# 1) (.word Exp10.wHiT64)) (.let_ "x" (v# 2) ex)
         (.note (.rem "\nx at or above the overflow threshold, +inf, NaN.") <|
           .ite (.ult (v# 1) (.word 0x8000000000000000#64))
           (.ite (.ult (v# 1) (.word 0x7ff0000000000001#64))
@@ -267,7 +267,7 @@ def crIRG (small : Exp [.u64, .u64, .f64] .f64)
             (.ofBits64 (.word 0x7ff8000000000000#64)))
           (.note (.rem "\nNegative x: the exp path down to -0x1.041704c068efp4,") <|
             .note (.rem "below it the result rounds to -1.") <|
-            .ite (.ult (v# 1) (.word wLoN)) (.let_ "" (v# 2) ex)
+            .ite (.ult (v# 1) (.word wLoN)) (.let_ "x" (v# 2) ex)
             -- `-1 + 2^-60` is inexact on a finite `x`, and rounds to `-1`
             (.ite (.ult (v# 1) (.word 0xfff0000000000000#64))
               (.add64 (.f64 0xbff0000000000000) (.opq64 (.f64 0x3c30000000000000)))

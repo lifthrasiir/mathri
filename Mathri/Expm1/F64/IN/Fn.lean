@@ -95,17 +95,17 @@ def emInIRG (poly ex : {Γ : List Ty} → Exp (.f64 :: Γ) .f64) : Exp [.f64] (.
   (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
     (.note (.rem "|x| < 2^-54: the truncation is x itself.") <|
      .ite (.ult (v# 0) (.word wTinyE))
-      (.let_ "" (v# 2) (.let_ "" (v# 1) endsSIR))
+      (.let_ "z" (v# 2) (.let_ "uz" (v# 1) endsSIR))
       (.note (.rem "z: polynomial path for |x| < 1/16; exp path for |x| < 0x1.2b708872320e2p5") <|
        .note (.rem "or x below 1024*log(2); else the largest double (x > 0) or -1 + 2^-53.") <|
        .let_ "z"
-        (.ite (.ult (v# 0) (.word wPolyE)) (.let_ "" (v# 2) poly)
+        (.ite (.ult (v# 0) (.word wPolyE)) (.let_ "x" (v# 2) poly)
           (.let_ "zero" (.word 0#64)
           (.let_ "one" (.word 1#64)
           (.let_ "small" (.ite (.ult (v# 2) (.word wLoAbsE)) (v# 0) (v# 1))
           (.let_ "below" (.ite (.ult (v# 4) (.word wHiE)) (v# 1) (v# 2))
           (.ite (.ult (v# 3) (.or (v# 1) (v# 0)))
-            (.let_ "" (v# 6) ex)
+            (.let_ "x" (v# 6) ex)
             (.ite (.ult (v# 5) (.word 0x8000000000000000#64)) (.f64 wMaxZ) (.f64 wM1Z))))))))
         (.let_ "uz" (.bits64 (v# 0)) endsSIR)))
     (.note (.rem "x not finite: [-1, -1] for -inf, [x, x] for +inf and NaN.") <|

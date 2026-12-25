@@ -72,7 +72,9 @@ def m1CRFn (K : M1Ker) (lo hi : BitVec 64) (D : Nat) (slow : Fn1D) (slowName nam
   ⟨name, quickShellIR lo hi
     (K.ir
       -- A: [A, …]
-      (.let_ "A" (.sub64 (.var K.t) (.f64 wOne64))
+      (.note (.rem "\nA = t - 1 is exact. Rounding test: fma(t, q, A) if q - delta and q + delta") <|
+        .note (.rem "give the same double, else the slower program (cold). Error at most delta*t.") <|
+        .let_ "A" (.sub64 (.var K.t) (.f64 wOne64))
         (.ite (.eq (.bits64 (.fma64 (.var K.t.succ) (.sub64 (.var K.q.succ) (.f64 D)) (v# 0)))
             (.bits64 (.fma64 (.var K.t.succ) (.add64 (.var K.q.succ) (.f64 D)) (v# 0))))
           (.fma64 (.var K.t.succ) (.var K.q.succ) (v# 0))
@@ -82,13 +84,15 @@ def m1CRFn (K : M1Ker) (lo hi : BitVec 64) (D : Nat) (slow : Fn1D) (slowName nam
 /-- The kernel's result, with no test. -/
 def m1PFn (K : M1Ker) (lo hi : BitVec 64) (slow : Fn1D) (name : String) : Fn1D :=
   ⟨name, quickShellIR lo hi
-    (K.ir (.fma64 (.var K.t) (.var K.q) (.sub64 (.var K.t) (.f64 wOne64))))
+    (K.ir (.note (.rem "\nt - 1 + t*q; no test.") <|
+      .fma64 (.var K.t) (.var K.q) (.sub64 (.var K.t) (.f64 wOne64))))
     slow.body⟩
 
 /-- The same without FMA. -/
 def m1PnFn (K : M1Ker) (lo hi : BitVec 64) (slow : Fn1D) (name : String) : Fn1D :=
   ⟨name, quickShellIR lo hi
-    (K.ir (.add64 (.sub64 (.var K.t) (.f64 wOne64)) (.mul64 (.var K.t) (.var K.q))))
+    (K.ir (.note (.rem "\nt - 1 + t*q; no test.") <|
+      .add64 (.sub64 (.var K.t) (.f64 wOne64)) (.mul64 (.var K.t) (.var K.q))))
     slow.body⟩
 
 section run
