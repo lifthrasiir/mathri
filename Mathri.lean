@@ -3291,6 +3291,7 @@ public import Mathri.Pi.F64.P3.Kernel
 public import Mathri.Pi.F64.Red
 public import Mathri.Pi.F64.RowFn
 public import Mathri.Pi.F64.RowInst
+public import Mathri.Pi.F64.RowKerReal
 public import Mathri.Pi.F64.RowKernel
 public import Mathri.Pi.F64.RowReal
 public import Mathri.Pi.F64.RowShell
@@ -3301,6 +3302,7 @@ public import Mathri.Pi.F64.TauFn
 public import Mathri.Pi.F64.TauKernel
 public import Mathri.Pi.F64.TauQuot
 public import Mathri.Pi.F64.TauReal
+public import Mathri.Pi.F64.TauSide
 public import Mathri.Pi.Promise
 public import Mathri.Pi.Spec
 public import Mathri.Pow.F32.CR.Acc
