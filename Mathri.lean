@@ -1039,6 +1039,7 @@ public import Mathri.Cos.F64.IN.Fn
 public import Mathri.Cos.F64.IN.Gen
 public import Mathri.Cos.F64.IN.LinAcc
 public import Mathri.Cos.F64.IN.NoFma
+public import Mathri.Cos.F64.IN.NoFma.Fn
 public import Mathri.Cos.F64.IN.Quick
 public import Mathri.Cos.F64.IN.TMD
 public import Mathri.Cos.F64.Lower
@@ -3688,6 +3689,8 @@ public import Mathri.Sin.F64.IN.Gen
 public import Mathri.Sin.F64.IN.LinAcc
 public import Mathri.Sin.F64.IN.Near
 public import Mathri.Sin.F64.IN.NoFma
+public import Mathri.Sin.F64.IN.NoFma.Fn
+public import Mathri.Sin.F64.IN.NoFma.Nbr
 public import Mathri.Sin.F64.IN.Quick
 public import Mathri.Sin.F64.IN.TMD
 public import Mathri.Sin.F64.IN.Tight
@@ -3701,6 +3704,7 @@ public import Mathri.Sin.F64.NoFma.FnIR
 public import Mathri.Sin.F64.NoFma.Kernel
 public import Mathri.Sin.F64.NoFma.PHF
 public import Mathri.Sin.F64.NoFma.PHR
+public import Mathri.Sin.F64.NoFma.Red
 public import Mathri.Sin.F64.P0.NoFma
 public import Mathri.Sin.F64.P0.Short
 public import Mathri.Sin.F64.P0.ShortFn
@@ -4357,6 +4361,7 @@ public import Mathri.Tan.F64.IN.Fn
 public import Mathri.Tan.F64.IN.Gen
 public import Mathri.Tan.F64.IN.LinAcc
 public import Mathri.Tan.F64.IN.NoFma
+public import Mathri.Tan.F64.IN.NoFma.Fn
 public import Mathri.Tan.F64.IN.TMD
 public import Mathri.Tan.F64.NoFma
 public import Mathri.Tan.F64.NoFma.FnCW
