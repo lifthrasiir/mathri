@@ -246,6 +246,11 @@ private theorem adj {lo hi : Binary32} {M J : ℤ} {Y : ℝ} (fl : F32.Fin32 lo)
   · exact absurd (k2 ▸ fh) (by decide)
   exact hgap z fz k1 k2
 
+/-- `lo` and `hi` are neighbours of 24 bits, `R` strictly between them. -/
+def Adj (lo hi : Binary32) (R : ℝ) : Prop :=
+  F32.Fin32 lo ∧ F32.Fin32 hi ∧ ∃ M J : ℤ, 2 ^ 23 ≤ M ∧ -149 ≤ J ∧ F32.val lo = M * 2 ^ J ∧
+    F32.val hi = (M + 1) * 2 ^ J ∧ F32.val lo < R ∧ R < F32.val hi
+
 /-- The real-number part: `A + m/2^29` in units `U`, against `R`. -/
 private theorem between {A m U E R : ℝ} (hU : 0 < U) (hE : E = (A + m / 2 ^ 29) * U) (hA : A + 1 ≤ 2 ^ 24)
     (m1 : 2 ^ 15 + 1 ≤ m) (m2 : m + 1 ≤ 2 ^ 29 - 2 ^ 15) (hR : |E - R| ≤ 1 / 2 ^ 38 * E) :
@@ -263,7 +268,7 @@ private theorem between {A m U E R : ℝ} (hU : 0 < U) (hE : E = (A + m / 2 ^ 29
 private theorem pair {l h : Binary64} {A : ℕ} {m : ℝ} {c : ℤ} {E R : ℝ} (g1 : Fin64 l) (g2 : Fin64 h)
     (v1 : val l = A * 2 ^ c) (v2 : val h = (A + 1) * 2 ^ c) (hA1 : 2 ^ 23 ≤ A) (hA2 : A < 2 ^ 24)
     (hc : -149 ≤ c) (hE : E = (A + m / 2 ^ 29) * 2 ^ c) (hE2 : E ≤ 2 ^ (127 : ℤ)) (m1 : 2 ^ 15 + 1 ≤ m)
-    (m2 : m + 1 ≤ 2 ^ 29 - 2 ^ 15) (hR : |E - R| ≤ 1 / 2 ^ 38 * E) : F32.EnclX (rndF l) (rndF h) R := by
+    (m2 : m + 1 ≤ 2 ^ 29 - 2 ^ 15) (hR : |E - R| ≤ 1 / 2 ^ 38 * E) : Adj (rndF l) (rndF h) R := by
   have hU := two_zpow_pos c
   have A1 : (2 : ℝ) ^ 23 ≤ A := by exact_mod_cast hA1
   have A2 : (A : ℝ) + 1 ≤ 2 ^ 24 := by exact_mod_cast hA2
@@ -291,8 +296,8 @@ private theorem pair {l h : Binary64} {A : ℕ} {m : ℝ} {c : ℤ} {E R : ℝ} 
   obtain ⟨f2, w2⟩ := rnd_spec_max g2 (by rw [v2, abs_of_nonneg (by positivity)]; exact top)
   rw [v1, F32.roundAt_of_onGrid o1] at w1
   rw [v2, F32.roundAt_of_onGrid o2] at w2
-  exact adj (M := A) f1 f2 hZ (by rw [w1, Int.cast_natCast]) (by rw [w2, Int.cast_natCast])
-    (by rw [w1]; exact b1) (by rw [w2]; exact b2)
+  exact ⟨f1, f2, A, c, hZ, hc, by rw [w1, Int.cast_natCast], by rw [w2, Int.cast_natCast],
+    by rw [w1]; exact b1, by rw [w2]; exact b2⟩
 
 /-- The binary32 neighbours of a binary64 `E > 0` that is none, from its word. -/
 def fkEnds (E : Binary64) : Binary32 × Binary32 :=
@@ -301,10 +306,10 @@ def fkEnds (E : Binary64) : Binary32 × Binary32 :=
 
 set_option maxRecDepth 8000 in
 /-- **The test of the interval versions**: `E` farther than `2^15` units from every binary32. -/
-theorem ends_spec {E : Binary64} (fE : Fin64 E) (h1 : (2 : ℝ) ^ (-126 : ℤ) ≤ val E)
+theorem ends_adj {E : Binary64} (fE : Fin64 E) (h1 : (2 : ℝ) ^ (-126 : ℤ) ≤ val E)
     (h2 : val E ≤ 2 ^ (127 : ℤ)) {R : ℝ} (hR : |val E - R| ≤ 1 / 2 ^ 38 * val E)
     (hg : (65536#64).toNat < ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits E) + 0x8000#64) &&&
-      0x1fffffff#64).toNat) : F32.EnclX (fkEnds E).1 (fkEnds E).2 R := by
+      0x1fffffff#64).toNat) : Adj (fkEnds E).1 (fkEnds E).2 R := by
   obtain ⟨w1, w2, hv⟩ := pos_word fE (le_trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num)) h1)
   have hm := low_bits' _ hg
   unfold fkEnds
@@ -359,5 +364,12 @@ theorem ends_spec {E : Binary64} (fE : Fin64 E) (h1 : (2 : ℝ) ^ (-126 : ℤ) �
     have := (Nat.cast_le (α := ℝ)).2 hm.2
     push_cast at this; linarith only [this]
   exact pair g1 g2 v1 (by rw [v2]; push_cast; rfl) hA1 hA2 hc149 eE h2 m1 m2 hR
+
+theorem ends_spec {E : Binary64} (fE : Fin64 E) (h1 : (2 : ℝ) ^ (-126 : ℤ) ≤ val E)
+    (h2 : val E ≤ 2 ^ (127 : ℤ)) {R : ℝ} (hR : |val E - R| ≤ 1 / 2 ^ 38 * val E)
+    (hg : (65536#64).toNat < ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits E) + 0x8000#64) &&&
+      0x1fffffff#64).toNat) : F32.EnclX (fkEnds E).1 (fkEnds E).2 R := by
+  obtain ⟨fl, fh, M, J, hM, -, hl, hh, k1, k2⟩ := ends_adj fE h1 h2 hR hg
+  exact adj fl fh hM hl hh k1 k2
 
 end Mathri.Pow.F32.Fast

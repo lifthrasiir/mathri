@@ -6,15 +6,17 @@ on `[a, x]`, `x` binary32 (`FRed.OK`), with its three ends:
 * `FRed.pn`: `2^X` within `2^p` ulp (`pn_spec`), polynomials of a tier (`TierPN`: `t0`, `t7`, `t14`);
 * `FRed.enc`: the binary32 neighbours of `2^X` (`enc_spec`), polynomials `tCR`.
 
-Each gives a flag as well, `0` where its result is proved. `powfRed` and `pownfRed` are the reductions of
+Each gives a flag as well, `0` where its result is proved; `pn` answers every input its guard lets in. `powfRed` and `pownfRed` are the reductions of
 `powf`, `powrf` and `pownf`.
 -/
 module
 
-public import Mathri.Pow.F32.FastCore
+public import Mathri.Pow.F32.FastEnds
 public import Mathri.Pow.F32.CR.Fma.FastStage
 import Mathri.Pow.F64.CR.SpecN
+import Mathri.Pow.F32.FastEndsSpec
 import Mathri.Pow.F32.Shell
+import Mathri.F32.EFT
 import Mathri.F32.Cmp
 import Mathri.F64.Cvt
 
@@ -30,8 +32,6 @@ open Mathri.Pow.F64.Lite (Poly ltL)
 
 set_option exponentiation.threshold 2000
 
-abbrev P0 : Nat → Binary32 := fun w => ExecFloat.Binary.ofNatBits w
-
 structure FRed (α : Ty) where
   g : Exp [α, .f32] .bool
   red : Exp [α, .f32] (.tup [.f64, .f64, .f64])
@@ -40,99 +40,101 @@ structure FRed (α : Ty) where
 def FRed.OK {α : Ty} (R : FRed α) (X : Binary32 → α.denote → ℝ) : Prop :=
   ∀ (x : Binary32) (a : α.denote), R.g.evalP P0 (.cons a (.cons x .nil)) = true →
     let t := R.red.evalP P0 (.cons a (.cons x .nil))
-    ∃ L : ℝ, InK L t.2.1 t.2.2.1 ∧ Fin64 t.1 ∧ |val t.1| ≤ 2 ^ (128 : ℤ) ∧ |X x a - val t.1 * L| ≤ 1 / 2 ^ 45
+    ∃ L : ℝ, InK L t.2.1 t.2.2.1 ∧ Fin64 t.1 ∧ 1 / 2 ^ 150 ≤ |val t.1| ∧ |val t.1| ≤ 2 ^ (128 : ℤ) ∧
+      |X x a - val t.1 * L| ≤ 1 / 2 ^ 52 * |val t.1 * L|
 
 /-- What the polynomials of a tier are good for. -/
 def TierPN (S : Poly) (p : ℤ) : Prop := ∃ κ ε ρ : ℝ, TierOK S κ ε ∧ 0 ≤ κ ∧ κ ≤ 1 / 2 ^ 16 ∧ 0 ≤ ε ∧
-  ε ≤ 1 / 2 ^ 17 ∧ 100 * κ + 102 / 100 * ε + 1 / 2 ^ 42 ≤ ρ ∧
-  ((0 ≤ p ∧ ρ ≤ 1 / 2 ^ 26) ∨ (ρ ≤ 1 / 128 ∧ 102 / 100 * (ρ + 1 / 2 ^ 23) ≤ 2 ^ p / 2 ^ 24))
+  ε ≤ 1 / 2 ^ 17 ∧ 120 * κ + 102 / 100 * ε + 1 / 2 ^ 42 ≤ ρ ∧ 0 ≤ p ∧ PNok ρ p
 
 theorem t0_pn {p : ℤ} (hp : 0 ≤ p) : TierPN t0 p :=
   ⟨_, _, 1 / 2 ^ 26, t0_ok, by positivity, by norm_num, by positivity, by norm_num, by norm_num,
-    .inl ⟨hp, le_rfl⟩⟩
+    hp, .inl ⟨hp, le_rfl⟩⟩
 
 theorem t7_pn : TierPN t7 7 :=
   ⟨_, _, 1 / 2 ^ 17 * (9 / 10), t7_ok, by positivity, by norm_num, by positivity, by norm_num, by norm_num,
-    .inr ⟨by norm_num, by norm_num⟩⟩
+    by norm_num, .inr ⟨by norm_num, by norm_num⟩⟩
 
 theorem t14_pn : TierPN t14 14 :=
-  ⟨_, _, 1 / 2 ^ 10 * (9 / 10), t14_ok, by positivity, by norm_num, by positivity, by norm_num, by norm_num,
-    .inr ⟨by norm_num, by norm_num⟩⟩
+  ⟨_, _, 1 / 2 ^ 10 * (97 / 100), t14_ok, by positivity, by norm_num, by positivity, by norm_num, by norm_num,
+    by norm_num, .inr ⟨by norm_num, by norm_num⟩⟩
 
 namespace FRed
 
 variable {α : Ty} (R : FRed α) (E : List (BitVec 64))
 
-def cr : Exp [α, .f32] (.tup [.f32, .u64]) := .unpack R.red (fkKIR tCR E endCR off1)
-def pn (S : Poly) : Exp [α, .f32] (.tup [.f32, .u64]) := .unpack R.red (fkKIR S E endPN off1)
-def enc : Exp [α, .f32] (.tup [.f32, .f32, .u64]) := .unpack R.red (fkKIR tCR E endIN off2)
-
-private theorem word1 : ((1#64 : BitVec 64) = 0#64) → False := by decide
+def cr : Exp [α, .f32] (.tup [.f32, .u64]) := .unpack R.red (fkKIR tCR E loN szN endCR (farCR tCR E))
+def pn (S : Poly) : Exp [α, .f32] (.tup [.f32, .u64]) := .unpack R.red (fkKIR S E loA szA endPN farPN)
+def enc : Exp [α, .f32] (.tup [.f32, .f32, .u64]) := .unpack R.red (fkKIR tCR E loN szN endIN (farIN tCR E))
 
 variable {R E} {X : Binary32 → α.denote → ℝ} {T : List (BitVec 64)}
 
-private theorem kern (hR : R.OK X) (hT : p0TabOK T = true) {S : Poly} {κ ε ρ : ℝ} (hS : TierOK S κ ε)
-    (hκ0 : 0 ≤ κ) (hκ : κ ≤ 1 / 2 ^ 16) (hε0 : 0 ≤ ε) (hε : ε ≤ 1 / 2 ^ 17)
-    (hρ : 100 * κ + 102 / 100 * ε + 1 / 2 ^ 42 ≤ ρ) {τ : Ty} {f : ∀ {Γ : List Ty}, Exp (.f64 :: Γ) τ}
-    {d : ∀ {Γ : List Ty}, Exp Γ τ} {F : Binary64 → τ.denote} {D : τ.denote}
-    (hf : ∀ {Γ : List Ty} (e : Binary64) (ρ : Env Γ), f.evalP P0 (.cons e ρ) = F e)
-    (hd : ∀ {Γ : List Ty} (ρ : Env Γ), d.evalP P0 ρ = D) {x : Binary32} {a : α.denote}
+/-- The two sides of the test, with `t` and what holds of it. -/
+private theorem kern (hR : R.OK X) {S : Poly} {κ ε : ℝ} (hS : TierOK S κ ε)
+    (hκ0 : 0 ≤ κ) (hκ : κ ≤ 1 / 2 ^ 16) {lo sz : BitVec 64} {τ : Ty} {f : ∀ {Γ : List Ty}, Exp (KE Γ) τ}
+    {d : ∀ {Γ : List Ty}, Exp (.u64 :: .f64 :: .f64 :: Γ) τ}
+    {F : Binary64 → Binary64 → τ.denote} {D : Binary64 → τ.denote}
+    (hf : ∀ {Γ : List Ty} e T r n v t (ρ : Env Γ),
+      f.evalP P0 (.cons e (.cons T (.cons r (.cons n (.cons v (.cons t ρ)))))) = F e t)
+    (hd : ∀ {Γ : List Ty} t (ρ : Env Γ), d.evalP P0 (.cons (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits
+      (t + d64 wS))) (.cons (t + d64 wS) (.cons t ρ))) = D t) {x : Binary32} {a : α.denote}
     (hg : R.g.evalP P0 (.cons a (.cons x .nil)) = true) :
-    (∃ e, EOK ρ (X x a) e ∧
-        (Exp.unpack R.red (fkKIR S (fkExp T) (@f) (@d))).evalP P0 (.cons a (.cons x .nil)) = F e) ∨
-      (Exp.unpack R.red (fkKIR S (fkExp T) (@f) (@d))).evalP P0 (.cons a (.cons x .nil)) = D := by
-  obtain ⟨L, H, fy, hy, hX⟩ := hR x a hg
-  have e : (Exp.unpack R.red (fkKIR S (fkExp T) (@f) (@d))).evalP P0 (.cons a (.cons x .nil)) =
-      let t := R.red.evalP P0 (.cons a (.cons x .nil))
-      if fkRange (t.1 * ltL S t.2.1 t.2.2.1) = true then F (fkEP S.P (fkExp T) (t.1 * ltL S t.2.1 t.2.2.1))
-        else D := fkKIR_eval S (fkExp T) hf hd _ _ _ _
-  rw [e]
-  simp only
-  by_cases h : fkRange ((R.red.evalP P0 (.cons a (.cons x .nil))).1 *
-      ltL S (R.red.evalP P0 (.cons a (.cons x .nil))).2.1 (R.red.evalP P0 (.cons a (.cons x .nil))).2.2.1) = true
-  · rw [ite_eq_left h]
-    exact .inl ⟨_, fk_spec hT hS hκ0 hκ hε0 hε hρ H fy hy hX h, rfl⟩
-  · rw [ite_eq_right h]; exact .inr rfl
+    ∃ (t : Binary64) (L Y g : ℝ), Fin64 t ∧ |X x a - Y * L| ≤ 1 / 2 ^ 52 * |Y * L| ∧ TOK (X x a) Y L κ (val t) g ∧
+      (Exp.unpack R.red (fkKIR S E lo sz (@f) (@d))).evalP P0 (.cons a (.cons x .nil)) =
+        if rng lo sz t = true then F (fkEP S.P E t) t else D t := by
+  obtain ⟨L, H, fy, hy0, hy, hX⟩ := hR x a hg
+  obtain ⟨ft, ht⟩ := t_spec hS hκ0 hκ H fy hy0 hy hX
+  exact ⟨_, L, _, _, ft, hX, ht, fkKIR_eval S E lo sz hf hd _ _ _ _⟩
 
 theorem pn_spec (hR : R.OK X) (hT : p0TabOK T = true) {S : Poly} {p : ℤ} (hS : TierPN S p) {x : Binary32}
-    {a : α.denote} (hg : R.g.evalP P0 (.cons a (.cons x .nil)) = true)
-    (h : ((R.pn (fkExp T) S).evalP P0 (.cons a (.cons x .nil))).2.1 = 0#64) :
+    {a : α.denote} (hg : R.g.evalP P0 (.cons a (.cons x .nil)) = true) :
     Close32 ((R.pn (fkExp T) S).evalP P0 (.cons a (.cons x .nil))).1 ((2 : ℝ) ^ X x a) p := by
-  obtain ⟨κ, ε, ρ, hS, h1, h2, h3, h4, h5, h6⟩ := hS
-  unfold pn at h ⊢
-  rcases kern hR hT hS h1 h2 h3 h4 h5 (f := endPN) (d := off1) (F := fun e => (rndF e, 0#64, ()))
-    (D := (ExecFloat.Binary.ofNatBits 0, 1#64, ())) (fun _ _ => rfl) (fun _ => rfl) hg with ⟨e, H, he⟩ | he
-  · rw [he]; exact endPN_spec H h6
-  · rw [he] at h; exact (word1 h).elim
+  obtain ⟨κ, ε, ρ, hS, h1, h2, h3, h4, h5, hp, h6⟩ := hS
+  obtain ⟨t, L, Y, g, ft, hX, ht, he⟩ := kern (E := fkExp T) (lo := loA) (sz := szA) hR hS h1 h2 (f := endPN) (d := farPN)
+    (F := fun e _ => (rndF e, 0#64, ())) (D := farPNv) (fun _ _ _ _ _ _ _ => rfl) (fun _ _ => rfl) hg
+  unfold pn
+  rw [he]
+  split_ifs with h
+  · exact endPN_spec (fk_spec hT hS h1 h2 h3 h4 h5 ft hX ht h) h6
+  · exact farPN_spec hp ft ht.hX h
 
-private theorem cr38 : 100 * (115 / 100 / 2 ^ 46 + 1 / 2 ^ 60) + 102 / 100 * (651 / 1000 / 2 ^ 40) + 1 / 2 ^ 42 ≤
-    (1 / 2 ^ 38 : ℝ) := by norm_num
+private theorem cr38 : 120 * (115 / 100 / 2 ^ 46 + 1 / 2 ^ 60) + 102 / 100 * (651 / 1000 / 2 ^ 40) + 1 / 2 ^ 42 ≤
+    (9 / 10 / 2 ^ 38 : ℝ) := by norm_num
+
+private theorem eok_le {ρ ρ' X : ℝ} {e : Binary64} (H : EOK ρ X e) (h : ρ ≤ ρ') : EOK ρ' X e :=
+  ⟨H.fin, H.lo, H.hi, H.err.trans (mul_le_mul_of_nonneg_right h ((F32.two_zpow_pos _).le.trans H.lo))⟩
 
 theorem cr_spec (hR : R.OK X) (hT : p0TabOK T = true) {x : Binary32}
     {a : α.denote} (hg : R.g.evalP P0 (.cons a (.cons x .nil)) = true)
     (h : ((R.cr (fkExp T)).evalP P0 (.cons a (.cons x .nil))).2.1 = 0#64) :
     RN32 ((R.cr (fkExp T)).evalP P0 (.cons a (.cons x .nil))).1 ((2 : ℝ) ^ X x a) := by
+  obtain ⟨t, L, Y, g, ft, hX, ht, he⟩ := kern (E := fkExp T) (lo := loN) (sz := szN) hR tCR_ok (by positivity)
+    (by norm_num) (f := endCR) (d := farCR tCR (fkExp T)) (F := fun e _ => (rndF e, fkFlagC e, ()))
+    (D := farCRv tCR.P (fkExp T)) (fun _ _ _ _ _ _ _ => rfl) (fun _ _ => farCR_eval _ _ _ _) hg
   unfold cr at h ⊢
-  rcases kern hR hT tCR_ok (by positivity) (by norm_num) (by positivity) (by norm_num) cr38 (f := endCR)
-    (d := off1) (F := fun e => (rndF e, fkFlag e, ())) (D := (ExecFloat.Binary.ofNatBits 0, 1#64, ()))
-    (fun _ _ => rfl) (fun _ => rfl) hg with ⟨e, H, he⟩ | he
-  · rw [he] at h ⊢
-    have := endCR_spec H h
-    exact ⟨fun _ => this.2, fun g => absurd g (not_le.2 this.1)⟩
-  · rw [he] at h; exact (word1 h).elim
+  rw [he] at h ⊢
+  split_ifs at h ⊢ with hr
+  · exact endCR_spec (eok_le (fkN_spec hT tCR_ok (by positivity) (by norm_num) (by positivity) (by norm_num) cr38 ft hX
+      ht hr) (by norm_num)) h
+  · exact farCR_spec ft ht.hX le_rfl (fk_spec hT tCR_ok (by positivity) (by norm_num) (by positivity)
+      (by norm_num) cr38 ft hX ht) h
 
 theorem enc_spec (hR : R.OK X) (hT : p0TabOK T = true) {x : Binary32}
     {a : α.denote} (hg : R.g.evalP P0 (.cons a (.cons x .nil)) = true)
     (h : ((R.enc (fkExp T)).evalP P0 (.cons a (.cons x .nil))).2.2.1 = 0#64) :
     F32.EnclX ((R.enc (fkExp T)).evalP P0 (.cons a (.cons x .nil))).1
       ((R.enc (fkExp T)).evalP P0 (.cons a (.cons x .nil))).2.1 ((2 : ℝ) ^ X x a) := by
+  obtain ⟨t, L, Y, g, ft, hX, ht, he⟩ := kern (E := fkExp T) (lo := loN) (sz := szN) hR tCR_ok (by positivity)
+    (by norm_num) (f := endIN) (d := farIN tCR (fkExp T)) (F := fun e t => nbr (wNear e t))
+    (D := farINv tCR.P (fkExp T)) (fun _ _ _ _ _ _ _ => endIN_eval _ _ _ _ _ _ _)
+    (fun _ _ => farIN_eval _ _ _ _) hg
   unfold enc at h ⊢
-  rcases kern hR hT tCR_ok (by positivity) (by norm_num) (by positivity) (by norm_num) cr38 (f := endIN)
-    (d := off2) (F := fun e => ((fkEnds e).1, (fkEnds e).2, fkFlagI e, ()))
-    (D := (ExecFloat.Binary.ofNatBits 0, ExecFloat.Binary.ofNatBits 0, 1#64, ()))
-    (fun _ _ => rfl) (fun _ => rfl) hg with ⟨e, H, he⟩ | he
-  · rw [he] at h ⊢; exact endIN_spec H h
-  · rw [he] at h; exact (word1 h).elim
+  rw [he] at h ⊢
+  split_ifs at h ⊢ with hr
+  · exact endIN_spec ft ht.hX ht.t0 (eok_le (fkN_spec hT tCR_ok (by positivity) (by norm_num) (by positivity)
+      (by norm_num) cr38 ft hX ht hr) (by norm_num)) h
+  · exact farIN_spec ft ht.hX le_rfl (fk_spec hT tCR_ok (by positivity) (by norm_num) (by positivity)
+      (by norm_num) cr38 ft hX ht) h
 
 end FRed
 
@@ -210,6 +212,14 @@ theorem log_le128 {x : Binary32} (h1 : 2 ^ 23 ≤ ExecFloat.Binary.toNatBits x)
   exact abs_le.2 ⟨(Real.le_logb_iff_rpow_le (by norm_num) p).2 c1,
     (Real.logb_le_iff_le_rpow (by norm_num) p).2 c2⟩
 
+private theorem tiny_le {y : Binary32} (fy : F32.Fin32 y) (y0 : F32.val y ≠ 0) :
+    (2 : ℝ) ^ (-149 : ℤ) ≤ |F32.val y| := by
+  obtain ⟨m, e, h, -, he⟩ := F32.onGrid_val fy
+  have m0 : m ≠ 0 := fun g => y0 (by rw [h, g, Int.cast_zero, zero_mul])
+  have m1 : (1 : ℝ) ≤ |(m : ℝ)| := by rw [← Int.cast_abs]; exact_mod_cast Int.one_le_abs m0
+  rw [h, abs_mul, abs_of_pos (F32.two_zpow_pos e)]
+  exact (zpow_le_zpow_right₀ (by norm_num) he).trans (le_mul_of_one_le_left (F32.two_zpow_pos e).le m1)
+
 /-- `powf` and `powrf`: `y` as a binary64. -/
 def powfRed (T : List (BitVec 64)) : FRed .f32 where
   g := powfG'
@@ -225,31 +235,33 @@ variable {R Lh Ll : List (BitVec 64)}
 theorem powfRed_ok (hL : l64TabOK R Lh Ll = true) :
     (powfRed (fkTab R Lh Ll)).OK fun x y => F32.val y * Real.logb 2 (F32.val x) := by
   intro x y h
-  obtain ⟨x1, x2, -, x4, fy, -⟩ := powfG'_dom h
+  obtain ⟨x1, x2, -, x4, fy, y0⟩ := powfG'_dom h
   obtain ⟨fe, ve⟩ := ext_spec fy
   unfold powfRed
   simp only [Exp.evalP, Env.get]
   rw [fkInIR_eval (fkTab R Lh Ll) x _ (f := fun w kt => (extF y, w, kt, ())) (fun _ _ _ _ _ => rfl)]
-  refine ⟨_, (fkIn_spec hL x1 x2 x4).toK (log_le128 x1 x2), fe, by rw [ve]; exact abs_le_128 fy, ?_⟩
+  refine ⟨_, (fkIn_spec hL x1 x2 x4).toK (log_le128 x1 x2), fe, ?_, by rw [ve]; exact abs_le_128 fy, ?_⟩
+  · rw [ve]
+    exact le_trans (by norm_num) (tiny_le fy y0)
   rw [ve, sub_self, abs_zero]; positivity
 
-theorem cvt_128 {n : BitVec 64} (hn : |n.toInt| ≤ 2 ^ 53) :
-    Fin64 (cvt64F n) ∧ val (cvt64F n) = n.toInt ∧ |val (cvt64F n)| ≤ 2 ^ (128 : ℤ) := by
+theorem cvt_128 {n : BitVec 64} (hn : |n.toInt| ≤ 2 ^ 53) (h0 : n ≠ 0#64) :
+    Fin64 (cvt64F n) ∧ val (cvt64F n) = n.toInt ∧ 1 ≤ |val (cvt64F n)| ∧ |val (cvt64F n)| ≤ 2 ^ (128 : ℤ) := by
   obtain ⟨fy, vy⟩ := cvt64_small hn
-  refine ⟨fy, vy, ?_⟩
   rw [vy, ← Int.cast_abs]
+  refine ⟨fy, rfl, by exact_mod_cast Int.one_le_abs fun g => h0 (BitVec.eq_of_toInt_eq (by rw [g]; rfl)), ?_⟩
   refine le_trans (by exact_mod_cast hn : _ ≤ (2 : ℝ) ^ 53) ?_
   norm_num
 
 theorem pownfRed_ok (hL : l64TabOK R Lh Ll = true) :
     (pownfRed (fkTab R Lh Ll)).OK fun x n => n.toInt * Real.logb 2 (F32.val x) := by
   intro x n h
-  obtain ⟨x1, x2, x4, hn, -⟩ := pownfG'_dom h
-  obtain ⟨fy, vy, by'⟩ := cvt_128 hn
+  obtain ⟨x1, x2, x4, hn, h0⟩ := pownfG'_dom h
+  obtain ⟨fy, vy, y0, by'⟩ := cvt_128 hn h0
   unfold pownfRed
   simp only [Exp.evalP, Env.get]
   rw [fkInIR_eval (fkTab R Lh Ll) x _ (f := fun w kt => (cvt64F n, w, kt, ())) (fun _ _ _ _ _ => rfl)]
-  refine ⟨_, (fkIn_spec hL x1 x2 x4).toK (log_le128 x1 x2), fy, by', ?_⟩
+  refine ⟨_, (fkIn_spec hL x1 x2 x4).toK (log_le128 x1 x2), fy, le_trans (by norm_num) y0, by', ?_⟩
   rw [vy, sub_self, abs_zero]; positivity
 
 end Mathri.Pow.F32.Fast

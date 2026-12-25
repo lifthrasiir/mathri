@@ -5,9 +5,9 @@ with the polynomials of a tier `S` (`Mathri.Pow.F32.FastTier`),
 
     g = fma(w², Q(w), fma(w, C1, kt)),  t = y·g,  E = fma(T, r·P(r), T) ≈ 2^t
 
-within `ρ·E` of `2^X` where the test of the range passes (`fk_spec`). `fkKIR` is the program, with what
-follows from `E` as a parameter; `endCR`, `endPN` and `endIN` are the three ends: `E` rounded, behind the
-rounding test or not, and its two binary32 neighbours.
+`t` is within `|t|/40000` of `X` (`t_spec`), and `E` within `ρ·E` of `2^X` for `t` from `-153` up to `129`
+(`fk_spec`); where the results are normal, `fkN_spec` bounds `E` as well. The programs are in
+`Mathri.Pow.F32.FastEnds`.
 -/
 module
 
@@ -18,6 +18,7 @@ public import Mathri.Pow.Spec
 import Mathri.Pow.F32.CR.Fma.FastExp
 import Mathri.F32.EFT
 import Mathri.F64.Err
+import Mathri.F64.EFT
 import Mathri.Real.Exp2
 import Mathri.Real.Log2
 
@@ -37,7 +38,7 @@ structure InK (L : ℝ) (w kt : Binary64) : Prop where
   fk : Fin64 kt
   hw : |val w| ≤ 1 / 256
   wL : |val w| ≤ 11 / 10 * |L|
-  L0 : 1 / 2 ^ 30 ≤ |L|
+  L0 : 1 / 2 ^ 150 ≤ |L|
   hL : |L| ≤ 130
   err : |val kt + Real.logb 2 (1 + val w) - L| ≤ 5 / 2 ^ 53 * |L|
 
@@ -47,6 +48,15 @@ theorem In.toK {X : ℝ} {w kt : Binary64} (H : In X w kt) (hX : |Real.logb 2 X|
     H.err.trans (mul_le_mul_of_nonneg_right (by norm_num) (abs_nonneg _))⟩
 
 /-! ## The logarithm -/
+
+/-- `η` as an absolute term far below any `y·L`. -/
+private theorem weaken300 {a z : ℝ} (h : |a| ≤ u * |z| + η) :
+    |a| ≤ 1 / 9007199254740992 * |z| + 1 / 2 ^ 300 := by
+  rw [u_eq] at h
+  refine h.trans (add_le_add le_rfl ?_)
+  unfold η
+  rw [one_div, ← zpow_natCast, ← zpow_neg]
+  exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
 
 theorem fkL_spec {S : Poly} {κ ε L : ℝ} (hS : TierOK S κ ε) (hκ0 : 0 ≤ κ) (hκ : κ ≤ 1 / 2 ^ 16)
     {w kt : Binary64} (H : InK L w kt) :
@@ -76,7 +86,7 @@ theorem fkL_spec {S : Poly} {κ ε L : ℝ} (hS : TierOK S κ ε) (hκ0 : 0 ≤ 
   -- `fma(w, C1, kt)`
   obtain ⟨f1, e1, -⟩ := rn_fma fr hC.1 fs hr (B := 2)
     (by rw [hC.2, abs_of_pos (by norm_num)]; norm_num) bs (by norm_num)
-  have e1 := weaken_η e1
+  have e1 := weaken300 e1
   rw [hC.2] at e1
   have p2 := pm (le_of_eq (abs_of_nonneg sq0) : |val w ^ 2| ≤ val w ^ 2) bQ
   have b1 : |val w * (3248660424278399 / 2251799813685248) + val kt| ≤ 1004 / 1000 * |L| := by
@@ -91,7 +101,7 @@ theorem fkL_spec {S : Poly} {κ ε L : ℝ} (hS : TierOK S κ ε) (hκ0 : 0 ≤ 
     linarith only [a, b, c, p2, eK', err, sq1, l0]
   -- `w²`
   obtain ⟨f2, e2, -⟩ := rn_mul fr fr hr hr (by norm_num)
-  have e2 := weaken_η e2
+  have e2 := weaken300 e2
   rw [← sq, abs_of_nonneg sq0] at e2
   have b2 : |val (w * w)| ≤ 1 := by
     have := abs_le_of_sub e2
@@ -105,7 +115,7 @@ theorem fkL_spec {S : Poly} {κ ε L : ℝ} (hS : TierOK S κ ε) (hκ0 : 0 ≤ 
   have bp := abs_le_of_sub e1
   obtain ⟨f3, e3, -⟩ := rn_fma f2 fQ f1 b2 (B := 1) (by linarith only [bQ]) (C := 200)
     (by linarith only [bp, b1, hL]) (by norm_num)
-  have e3 := weaken_η e3
+  have e3 := weaken300 e3
   refine ⟨f3, ?_⟩
   generalize val (ExecFloat.Binary.fma (w * w) (S.Q w (w * w)) p) = ℓ at *
   generalize val (S.Q w (w * w)) = q at *
@@ -131,7 +141,78 @@ theorem fkL_spec {S : Poly} {κ ε L : ℝ} (hS : TierOK S κ ε) (hκ0 : 0 ≤ 
   rw [show κ * (11 / 10 * |L|) = 11 / 10 * κ * |L| by ring] at eK
   linarith only [t1, t2, t3, t4, a1, a2, m, p2, e3, e1, b1, bp, err, eK, sq1, hL0, l0]
 
+/-! ## The product -/
+
+/-- The relative error of a rounding in the normal range. -/
+private theorem round_rel {v : ℝ} (h : 1 / 2 ^ 1000 ≤ |v|) :
+    |Model.roundAt fmt v - v| ≤ 1 / 2 ^ 53 * |v| := by
+  have hv : 0 < |v| := lt_of_lt_of_le (by positivity) h
+  obtain ⟨E, h1, h2⟩ := exists_mem_Ico_zpow (y := (2 : ℝ)) hv (by norm_num)
+  have hE : -1021 ≤ E := by
+    have a : (2 : ℝ) ^ (-1000 : ℤ) < 2 ^ (E + 1) :=
+      lt_of_le_of_lt (le_trans (le_of_eq (by rw [zpow_neg]; norm_cast; rw [one_div])) h) h2
+    have := (zpow_lt_zpow_iff_right₀ (by norm_num : (1 : ℝ) < 2)).1 a
+    omega
+  refine (round_near v E hE h1 h2).1.trans ?_
+  rw [zpow_sub₀ (by norm_num), div_eq_mul_one_div, mul_comm]
+  exact mul_le_mul_of_nonneg_left h1 (by positivity)
+
+/-- `t = y·g` against `X`. -/
+structure TOK (X Y L κ : ℝ) (t g : ℝ) : Prop where
+  hg : |g - L| ≤ (11 / 10 * κ + 8 / 2 ^ 53) * |L|
+  ht : |t - Y * g| ≤ 1 / 2 ^ 53 * |Y * g|
+  hX : |X - t| ≤ 1 / 40000 * |t|
+  t0 : t ≠ 0
+
+theorem t_spec {S : Poly} {κ ε L X : ℝ} (hS : TierOK S κ ε)
+    (hκ0 : 0 ≤ κ) (hκ : κ ≤ 1 / 2 ^ 16) {y w kt : Binary64} (H : InK L w kt) (fy : Fin64 y)
+    (hy0 : 1 / 2 ^ 150 ≤ |val y|) (hy : |val y| ≤ 2 ^ (128 : ℤ)) (hX : |X - val y * L| ≤ 1 / 2 ^ 52 * |val y * L|) :
+    Fin64 (y * ltL S w kt) ∧ TOK X (val y) L κ (val (y * ltL S w kt)) (val (ltL S w kt)) := by
+  obtain ⟨fg, eg⟩ := fkL_spec hS hκ0 hκ H
+  generalize ltL S w kt = g at *
+  have l0 := abs_nonneg L
+  have γ1 : 11 / 10 * κ + 8 / 2 ^ 53 ≤ (1 / 50000 : ℝ) := by linarith only [hκ]
+  have eg' := eg.trans (mul_le_mul_of_nonneg_right γ1 l0)
+  have hgb : |val g| ≤ 131 := by
+    have a := abs_le_of_sub eg'
+    linarith only [a, H.hL]
+  have ft : Fin64 (y * g) := mul_fin fy fg ((pm hy hgb).trans (by
+    refine le_trans ?_ (zpow_le_zpow_right₀ (by norm_num) (by norm_num : (136 : ℤ) ≤ 1023))
+    norm_num))
+  have g0 : 1 / 2 ^ 151 ≤ |val g| := by
+    have a := abs_sub_abs_le_abs_sub L (val g)
+    rw [abs_sub_comm] at a
+    linarith only [a, eg', H.L0]
+  have p0 : 1 / 2 ^ 1000 ≤ |val y * val g| := by
+    rw [abs_mul]
+    refine le_trans ?_ (mul_le_mul hy0 g0 (by positivity) (abs_nonneg _))
+    norm_num
+  have et := round_rel p0
+  rw [← mul_val ft] at et
+  have P0 : 0 < |val y * val g| := lt_of_lt_of_le (by positivity) p0
+  have t1 := abs_sub_abs_le_abs_sub (val y * val g) (val (y * g))
+  rw [abs_sub_comm] at t1
+  refine ⟨ft, eg, et, ?_, fun h => ?_⟩
+  · have a : |val y * val g - val y * L| ≤ 1 / 50000 * |val y * L| := by
+      rw [← mul_sub, abs_mul, abs_mul (val y) L]
+      have := mul_le_mul_of_nonneg_left eg' (abs_nonneg (val y))
+      linarith only [this]
+    have b := abs_sub_abs_le_abs_sub (val y * L) (val y * val g)
+    rw [abs_sub_comm] at b
+    have c := abs_sub_le X (val y * L) (val (y * g))
+    rw [abs_sub_comm (val y * L) (val (y * g))] at c
+    have d := abs_sub_le (val (y * g)) (val y * val g) (val y * L)
+    linarith only [a, b, c, d, hX, et, t1, P0]
+  · have h' : |val (y * g)| = 0 := by rw [h, abs_zero]
+    linarith only [t1, et, P0, h']
+
 /-! ## The kernel -/
+
+/-- `E` for `2^X`. -/
+structure EPN (ρ X : ℝ) (e : Binary64) : Prop where
+  fin : Fin64 e
+  pos : 0 < val e
+  err : |val e - (2 : ℝ) ^ X| ≤ ρ * val e
 
 /-- What `E` is good for. -/
 structure EOK (ρ X : ℝ) (e : Binary64) : Prop where
@@ -140,8 +221,12 @@ structure EOK (ρ X : ℝ) (e : Binary64) : Prop where
   hi : val e ≤ 2 ^ (127 : ℤ)
   err : |val e - (2 : ℝ) ^ X| ≤ ρ * val e
 
+/-- What the bound of a tier must be for `2^p` ulp. -/
+def PNok (ρ : ℝ) (p : ℤ) : Prop :=
+  (0 ≤ p ∧ ρ ≤ 1 / 2 ^ 26) ∨ (ρ ≤ 1 / 128 ∧ 102 / 100 * (ρ + 1 / 2 ^ 23) ≤ 2 ^ p / 2 ^ 24)
+
 /-- `2^d` near `1`. -/
-private theorem pow_near {d : ℝ} (h : |d| ≤ 1 / 256) : |(2 : ℝ) ^ d - 1| ≤ 696 / 1000 * |d| := by
+theorem pow_near {d : ℝ} (h : |d| ≤ 1 / 256) : |(2 : ℝ) ^ d - 1| ≤ 696 / 1000 * |d| := by
   have g := Real.log_two_lt_d9
   have g0 : 0 < Real.log 2 := Real.log_pos (by norm_num)
   have d0 := abs_nonneg d
@@ -157,10 +242,10 @@ private theorem pow_near {d : ℝ} (h : |d| ≤ 1 / 256) : |(2 : ℝ) ^ d - 1| �
 
 /-- From `L` and `2^t` to `2^X`. -/
 private theorem comb {L Y g t e κ ε ρ X : ℝ} (hκ0 : 0 ≤ κ) (hκ : κ ≤ 1 / 2 ^ 16) (hε0 : 0 ≤ ε)
-    (hε : ε ≤ 1 / 2 ^ 17) (hρ : 100 * κ + 102 / 100 * ε + 1 / 2 ^ 42 ≤ ρ) (hX : |X - Y * L| ≤ 1 / 2 ^ 45)
-    (hg : |g - L| ≤ (11 / 10 * κ + 8 / 2 ^ 53) * |L|)
-    (ht : |t - Y * g| ≤ 1 / 9007199254740992 * |Y * g| + 1 / 2 ^ 200) (t1 : |t| ≤ 127) (e0 : 0 ≤ e)
-    (he : |e - (2 : ℝ) ^ t| ≤ (101 / 100 * ε + 3 / 2 ^ 53) * e) : |e - (2 : ℝ) ^ X| ≤ ρ * e := by
+    (hε : ε ≤ 1 / 2 ^ 17) (hρ : 120 * κ + 102 / 100 * ε + 1 / 2 ^ 42 ≤ ρ) (hX : |X - Y * L| ≤ 1 / 2 ^ 52 * |Y * L|)
+    (H : TOK X Y L κ t g) (t1 : |t| ≤ 154) (e0 : 0 ≤ e)
+    (he : |e - (2 : ℝ) ^ t| ≤ (101 / 100 * ε + 1 / 2 ^ 45) * e) : |e - (2 : ℝ) ^ X| ≤ ρ * e := by
+  obtain ⟨hg, ht, -, -⟩ := H
   obtain ⟨γ, hγ⟩ : ∃ γ, γ = 11 / 10 * κ + 8 / 2 ^ 53 := ⟨_, rfl⟩
   rw [← hγ] at hg
   have γ1 : γ ≤ 1 / 50000 := by rw [hγ]; linarith only [hκ]
@@ -174,14 +259,14 @@ private theorem comb {L Y g t e κ ε ρ X : ℝ} (hκ0 : 0 ≤ κ) (hκ : κ �
   rw [abs_sub_comm] at c
   have c2 := abs_sub_abs_le_abs_sub (Y * L) (Y * g)
   rw [abs_sub_comm] at c2
-  have yL : |Y * L| ≤ 12701 / 100 := by linarith only [a', b, c, c2, ht, t1]
+  have yL : |Y * L| ≤ 15401 / 100 := by linarith only [a', b, c, c2, ht, t1]
   have γ0 : 0 ≤ γ := by rw [hγ]; positivity
   have m := a.trans (mul_le_mul_of_nonneg_left yL γ0)
   have d1 := abs_add_le (X - Y * L) ((Y * L - Y * g) + (Y * g - t))
   have d2 := abs_add_le (Y * L - Y * g) (Y * g - t)
   rw [show X - Y * L + ((Y * L - Y * g) + (Y * g - t)) = X - t by ring] at d1
   rw [abs_sub_comm (Y * L), abs_sub_comm (Y * g) t] at d2
-  have d : |X - t| ≤ 140 * κ + 14 / 10 / 2 ^ 43 := by
+  have d : |X - t| ≤ 170 * κ + 17 / 10 / 2 ^ 43 := by
     rw [hγ] at m
     linarith only [d1, d2, m, hX, ht, a', yL, b, hκ0]
   have n := pow_near (d := X - t) (d.trans (by linarith only [hκ]))
@@ -200,139 +285,45 @@ private theorem comb {L Y g t e κ ε ρ X : ℝ} (hκ0 : 0 ≤ κ) (hκ : κ �
   have k3 := mul_le_mul_of_nonneg_right hρ e0
   linarith only [r2, s, he, e0, k1, k2, k3]
 
-/-- **The kernel**, where the test of the range passes. -/
+/-! ### The ranges -/
+
+/-- The test of a range of `sz` words of `t + 3·2^44` from `lo`. -/
+def rng (lo sz : BitVec 64) (t : Binary64) : Bool :=
+  decide ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (t + d64 wS)) - lo).toNat < sz.toNat)
+
+/-- Normal results: from `-126` up to `127`. -/
+def loN : BitVec 64 := 0x42c7ffffffffc101#64
+def szN : BitVec 64 := 32383#64
+/-- From `-153` up to `129`. -/
+def loA : BitVec 64 := 0x42c7ffffffffb380#64
+def szA : BitVec 64 := 36096#64
+
+/-- **The kernel** from `-153` up to `129`. -/
 theorem fk_spec {T : List (BitVec 64)} (hT : p0TabOK T = true) {S : Poly} {κ ε ρ L X : ℝ} (hS : TierOK S κ ε)
     (hκ0 : 0 ≤ κ) (hκ : κ ≤ 1 / 2 ^ 16) (hε0 : 0 ≤ ε) (hε : ε ≤ 1 / 2 ^ 17)
-    (hρ : 100 * κ + 102 / 100 * ε + 1 / 2 ^ 42 ≤ ρ) {y w kt : Binary64} (H : InK L w kt) (fy : Fin64 y)
-    (hy : |val y| ≤ 2 ^ (128 : ℤ)) (hX : |X - val y * L| ≤ 1 / 2 ^ 45)
-    (h : fkRange (y * ltL S w kt) = true) : EOK ρ X (fkEP S.P (fkExp T) (y * ltL S w kt)) := by
-  obtain ⟨fg, eg⟩ := fkL_spec hS hκ0 hκ H
-  generalize ltL S w kt = g at *
-  have hgb : |val g| ≤ 131 := by
-    have a := abs_le_of_sub eg
-    have b := mul_le_mul_of_nonneg_right (by linarith only [hκ] : 11 / 10 * κ + 8 / 2 ^ 53 ≤ (1 / 1000 : ℝ))
-      (abs_nonneg L)
-    linarith only [a, b, H.hL]
-  have ft : Fin64 (y * g) := mul_fin fy fg ((pm hy hgb).trans (by
-    refine le_trans ?_ (zpow_le_zpow_right₀ (by norm_num) (by norm_num : (136 : ℤ) ≤ 1023))
-    norm_num))
-  have et := roundAt_err (val y * val g)
-  rw [← mul_val ft] at et
-  obtain ⟨f, e1, e2, t1, e3⟩ := fkEP_spec hT hS.p hε ft (of_decide_eq_true h)
-  exact ⟨f, e1, e2, comb hκ0 hκ hε0 hε hρ hX eg (weaken_η et) t1 ((two_zpow_pos _).le.trans e1) e3⟩
+    (hρ : 120 * κ + 102 / 100 * ε + 1 / 2 ^ 42 ≤ ρ) {t : Binary64} {Y g : ℝ} (ft : Fin64 t)
+    (hX : |X - Y * L| ≤ 1 / 2 ^ 52 * |Y * L|) (H : TOK X Y L κ (val t) g) (h : rng loA szA t = true) :
+    EPN ρ X (fkEP S.P (fkExp T) t) := by
+  obtain ⟨f, e0, t1, t2, err⟩ := fkEP_gen hT hS.p hε ft (K := -153) (β := 1 / 2 ^ 47) (a := -19584)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by decide) (by decide) (of_decide_eq_true h)
+  rw [show szA.toNat = 36096 from rfl] at t2
+  push_cast at t1 t2
+  exact ⟨f, e0, comb hκ0 hκ hε0 hε hρ hX H (abs_le.2 ⟨by linarith only [t1], by linarith only [t2]⟩) e0.le
+    (err.trans (mul_le_mul_of_nonneg_right (by linarith only []) e0.le))⟩
 
-/-! ## The program -/
-
-/-- The kernel on `[kt, w, y, …]`, `f` on `[E, …]` where the test of the range passes, `d` elsewhere. -/
-def fkKIR (S : Poly) (E : List (BitVec 64)) {τ : Ty} (f : ∀ {Γ : List Ty}, Exp (.f64 :: Γ) τ)
-    (d : ∀ {Γ : List Ty}, Exp Γ τ) {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: Γ) τ :=
-  -- w2: [kt, w, y]; t: [w2, kt, w, y]; v: [t, w2, kt, w, y]; n: [v, t, …]
-  .let_ (.mul64 (v# 1) (v# 1))
-  (.let_ (.mul64 (v# 3) (.fma64 (v# 0) (S.QIR (v# 2) (v# 0)) (.fma64 (v# 2) (.f64 Mathri.Pow.F64.Fs.wC1h) (v# 1))))
-  (.let_ (.add64 (v# 0) (.f64 wS))
-  (.let_ (.bits64 (v# 0))
-  (.ite (.ult (.isub (v# 0) (.word 0x42c7ffffffffc180#64)) (.word 32256#64))
-    -- r: [n, v, t, …]; Tn: [r, n, v, t, …]; E: [Tn, r, n, v, t, …]
-    (.let_ (.sub64 (v# 2) (.sub64 (v# 1) (.f64 wS)))
-    (.let_ (.ofBits64 (.iadd (.shl (v# 1) 45) (.table E (.trunc (.and (v# 1) (.word 127#64))))))
-    (.let_ (.fma64 (v# 0) (.mul64 (v# 1) (S.PIR (v# 1))) (v# 0)) f)))
-    d))))
-
-theorem fkKIR_eval (S : Poly) (E : List (BitVec 64)) {τ : Ty} {f : ∀ {Γ : List Ty}, Exp (.f64 :: Γ) τ}
-    {d : ∀ {Γ : List Ty}, Exp Γ τ} {pool : Nat → Binary32} {F : Binary64 → τ.denote} {D : τ.denote}
-    (hf : ∀ {Γ : List Ty} (e : Binary64) (ρ : Env Γ), f.evalP pool (.cons e ρ) = F e)
-    (hd : ∀ {Γ : List Ty} (ρ : Env Γ), d.evalP pool ρ = D) {Γ : List Ty} (y w kt : Binary64) (ρ : Env Γ) :
-    (fkKIR S E (@f) (@d)).evalP pool (.cons kt (.cons w (.cons y ρ))) =
-      if fkRange (y * ltL S w kt) = true then F (fkEP S.P E (y * ltL S w kt)) else D := by
-  simp only [fkKIR, Exp.evalP, Env.get, S.evQ, S.evP, hf, hd]
-  rfl
-
-/-- `E` rounded, and the flag of the rounding test. -/
-def endCR {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f32, .u64]) :=
-  .tcons (.rnd (v# 0)) (.tcons (.ite (.ult (.word 65536#64) (.and (.iadd (.bits64 (v# 0))
-    (.word 0x10008000#64)) (.word 0x1fffffff#64))) (.word 0#64) (.word 1#64)) .tnil)
-
-/-- `E` rounded. -/
-def endPN {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f32, .u64]) :=
-  .tcons (.rnd (v# 0)) (.tcons (.word 0#64) .tnil)
-
-/-- The neighbours of `E`, and the flag of their test. -/
-def endIN {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f32, .f32, .u64]) :=
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0xffffffffe0000000#64))
-  (.tcons (.rnd (.ofBits64 (v# 0))) (.tcons (.rnd (.ofBits64 (.iadd (v# 0) (.word 0x20000000#64))))
-    (.tcons (.ite (.ult (.word 65536#64) (.and (.iadd (v# 1) (.word 0x8000#64)) (.word 0x1fffffff#64)))
-      (.word 0#64) (.word 1#64)) .tnil))))
-
-/-- Off the range. -/
-def off1 {Γ : List Ty} : Exp Γ (.tup [.f32, .u64]) := .tcons (.f32 0) (.tcons (.word 1#64) .tnil)
-def off2 {Γ : List Ty} : Exp Γ (.tup [.f32, .f32, .u64]) :=
-  .tcons (.f32 0) (.tcons (.f32 0) (.tcons (.word 1#64) .tnil))
-
-/-- The flag of `endIN`. -/
-def fkFlagI (e : Binary64) : BitVec 64 :=
-  if decide ((65536#64).toNat < ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits e) + 0x8000#64) &&&
-    0x1fffffff#64).toNat) then 0#64 else 1#64
-
-private theorem flag_zero {a : Prop} [Decidable a] (h : (if a then 0#64 else 1#64) = 0#64) : a := by
-  split_ifs at h with h1
-  · exact h1
-  · exact absurd h (by decide)
-
-/-- `E` rounded is `RN(2^X)`. -/
-theorem endCR_spec {X : ℝ} {e : Binary64} (H : EOK (1 / 2 ^ 38) X e) (h : fkFlag e = 0#64) :
-    |(2 : ℝ) ^ X| < ovf32 ∧ F32.Fin32 (rndF e) ∧ F32.val (rndF e) = Model.roundAt F32.fmt ((2 : ℝ) ^ X) := by
-  have gt := gate_spec H.fin H.lo H.err (of_decide_eq_true (flag_zero h))
-  have e0 : 0 < val e := (two_zpow_pos _).trans_le H.lo
-  obtain ⟨fz, vz⟩ := rnd_spec H.fin (by rw [abs_of_pos e0]; exact H.hi)
-  refine ⟨?_, fz, by rw [vz, gt]⟩
-  rw [abs_of_pos (Mathri.Real.two_rpow_pos _), ovf32_def]
-  have a := (abs_le.1 H.err).1
-  have b := H.hi
-  rw [show (2 : ℝ) ^ (127 : ℤ) = 2 ^ 127 by norm_cast] at b
-  linarith only [a, b]
-
-/-- `E` rounded is within `2^p` ulp of `2^X`. -/
-theorem endPN_spec {ρ X : ℝ} {p : ℤ} {e : Binary64} (H : EOK ρ X e)
-    (hp : (0 ≤ p ∧ ρ ≤ 1 / 2 ^ 26) ∨ (ρ ≤ 1 / 128 ∧ 102 / 100 * (ρ + 1 / 2 ^ 23) ≤ 2 ^ p / 2 ^ 24)) :
-    Close32 (rndF e) ((2 : ℝ) ^ X) p := by
-  have e0 : 0 < val e := (two_zpow_pos _).trans_le H.lo
-  obtain ⟨fz, vz⟩ := rnd_spec H.fin (by rw [abs_of_pos e0]; exact H.hi)
-  refine .inl ⟨fz, ?_⟩
-  rw [vz]
-  have V0 := Mathri.Real.two_rpow_pos X
-  have hu := F32.ulp_ge ((2 : ℝ) ^ X)
-  rw [abs_of_pos V0, show (2 : ℝ) ^ (-24 : ℤ) = 1 / 2 ^ 24 by norm_num] at hu
-  have he := H.err
-  generalize (2 : ℝ) ^ X = V at *
-  rcases hp with ⟨h0, h1⟩ | ⟨h1, h2⟩
-  · have e1 := he.trans (mul_le_mul_of_nonneg_right h1 e0.le)
-    have a := (abs_le.1 e1).2
-    refine (F32.faithful (by linarith only [e1, a, hu, V0])).trans ?_
-    have u0 : 0 ≤ F32.ulp V := le_trans (by positivity) hu
-    exact le_mul_of_one_le_left u0 (one_le_zpow₀ (by norm_num) h0)
-  · have a := (abs_le.1 (he.trans (mul_le_mul_of_nonneg_right h1 e0.le))).2
-    have r := (Model.abs_roundAt_sub_le F32.fmt (val e)).trans (F32.halfUlp_le (val e))
-    rw [F32.u_eq, abs_of_pos e0] at r
-    have hη : F32.η ≤ val e / 2 ^ 24 := by
-      rw [F32.η_eq]
-      refine le_trans ?_ (div_le_div_of_nonneg_right H.lo (by norm_num))
-      norm_num
-    have t := abs_sub_le (Model.roundAt F32.fmt (val e)) (val e) V
-    have ρ0 : 0 ≤ ρ := by
-      by_contra hc
-      have := mul_neg_of_neg_of_pos (not_le.1 hc) e0
-      linarith only [this, he, abs_nonneg (val e - V)]
-    have eV : val e ≤ 101 / 100 * V := by linarith only [a, V0]
-    have k1 := mul_le_mul_of_nonneg_left eV (by positivity : 0 ≤ ρ + 1 / 2 ^ 23)
-    have k2 := mul_le_mul_of_nonneg_right h2 V0.le
-    have k3 := mul_le_mul_of_nonneg_left hu (two_zpow_pos p).le
-    have k4 := mul_nonneg ρ0 V0.le
-    linarith only [t, r, hη, he, k1, k2, k3, k4, V0]
-
-/-- The neighbours enclose `2^X`. -/
-theorem endIN_spec {X : ℝ} {e : Binary64} (H : EOK (1 / 2 ^ 38) X e) (h : fkFlagI e = 0#64) :
-    F32.EnclX (fkEnds e).1 (fkEnds e).2 ((2 : ℝ) ^ X) :=
-  ends_spec H.fin H.lo H.hi H.err (of_decide_eq_true (flag_zero h))
+/-- Where the test of the normal results passes. -/
+theorem fkN_spec {T : List (BitVec 64)} (hT : p0TabOK T = true) {S : Poly} {κ ε ρ L X : ℝ} (hS : TierOK S κ ε)
+    (hκ0 : 0 ≤ κ) (hκ : κ ≤ 1 / 2 ^ 16) (hε0 : 0 ≤ ε) (hε : ε ≤ 1 / 2 ^ 17)
+    (hρ : 120 * κ + 102 / 100 * ε + 1 / 2 ^ 42 ≤ ρ) {t : Binary64} {Y g : ℝ} (ft : Fin64 t)
+    (hX : |X - Y * L| ≤ 1 / 2 ^ 52 * |Y * L|) (H : TOK X Y L κ (val t) g) (h : rng loN szN t = true) :
+    EOK ρ X (fkEP S.P (fkExp T) t) := by
+  obtain ⟨f, e0, t1, t2, err⟩ := fkEP_gen hT hS.p hε ft (K := -126) (β := 1 / 2 ^ 47) (a := -16127)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by decide) (by decide) (of_decide_eq_true h)
+  rw [show szN.toNat = 32383 from rfl] at t2
+  push_cast at t1 t2
+  obtain ⟨b1, b2⟩ := fkEP_ends (err.trans (mul_le_mul_of_nonneg_right
+    (by linarith only [hε] : _ ≤ (1 / 10000 : ℝ)) e0.le)) (by linarith only [t1]) (by linarith only [t2])
+  exact ⟨f, b1, b2, comb hκ0 hκ hε0 hε hρ hX H (abs_le.2 ⟨by linarith only [t1], by linarith only [t2]⟩) e0.le
+    (err.trans (mul_le_mul_of_nonneg_right (by linarith only []) e0.le))⟩
 
 end Mathri.Pow.F32.Fast

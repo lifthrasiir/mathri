@@ -31,9 +31,10 @@ def rootnfRed (T : List (BitVec 64)) : FRed .u64 where
 
 variable {R Lh Ll E : List (BitVec 64)}
 
-private theorem div_err {n : Binary64} {L : ℝ} (fn : Fin64 n) (hL : |L| ≤ 128) (n1 : 1 ≤ |val n|) :
-    Fin64 (d64 0x3ff0000000000000 / n) ∧ |val (d64 0x3ff0000000000000 / n)| ≤ 2 ∧
-      |1 / val n * L - val (d64 0x3ff0000000000000 / n) * L| ≤ 1 / 2 ^ 45 := by
+private theorem div_err {n : Binary64} {L : ℝ} (fn : Fin64 n) (n1 : 1 ≤ |val n|) (n2 : |val n| ≤ 2 ^ 53) :
+    Fin64 (d64 0x3ff0000000000000 / n) ∧ 1 / 2 ^ 54 ≤ |val (d64 0x3ff0000000000000 / n)| ∧
+      |val (d64 0x3ff0000000000000 / n)| ≤ 2 ∧ |1 / val n * L - val (d64 0x3ff0000000000000 / n) * L| ≤
+        1 / 2 ^ 52 * |val (d64 0x3ff0000000000000 / n) * L| := by
   have h1 : Fin64 (d64 0x3ff0000000000000) ∧ val (d64 0x3ff0000000000000) = 1 := by
     have := of_decodes (w := 0x3ff0000000000000) (q := 1) (by decide +kernel)
     exact ⟨this.1, by rw [this.2]; norm_num⟩
@@ -47,26 +48,27 @@ private theorem div_err {n : Binary64} {L : ℝ} (fn : Fin64 n) (hL : |L| ≤ 12
   have ey := weaken_η (roundAt_err (1 / val n))
   rw [← vy] at ey
   have b := abs_le_of_sub ey
-  refine ⟨fy, by linarith only [b, i1], ?_⟩
-  rw [← sub_mul, abs_mul, abs_sub_comm]
-  exact (mul_le_mul (ey.trans (by linarith only [i1] : _ ≤ (1 / 2 ^ 52 : ℝ))) hL (abs_nonneg _)
-    (by positivity)).trans (by norm_num)
+  have i2 : 1 / 2 ^ 53 ≤ |1 / val n| := by
+    rw [abs_div, abs_one]; exact one_div_le_one_div_of_le hp n2
+  have c := abs_sub_abs_le_abs_sub (1 / val n) (val (d64 0x3ff0000000000000 / n))
+  rw [abs_sub_comm] at c
+  refine ⟨fy, by linarith only [c, ey, i2], by linarith only [b, i1], ?_⟩
+  rw [← sub_mul, abs_mul, abs_mul, abs_sub_comm, ← mul_assoc]
+  exact mul_le_mul_of_nonneg_right (by linarith only [c, ey, i2]) (abs_nonneg _)
 
 theorem rootnfRed_ok (hL : l64TabOK R Lh Ll = true) :
     (rootnfRed (fkTab R Lh Ll)).OK fun x n => 1 / (n.toInt : ℝ) * Real.logb 2 (Mathri.F32.val x) := by
   intro x n h
   obtain ⟨x1, x2, x4, hn, h0⟩ := pownfG'_dom h
-  obtain ⟨fn, vn, -⟩ := cvt_128 hn
-  have n1 : 1 ≤ |val (cvt64F n)| := by
-    rw [vn, ← Int.cast_abs]
-    exact_mod_cast Int.one_le_abs fun g => h0 (BitVec.eq_of_toInt_eq (by rw [g]; rfl))
-  obtain ⟨fy, by', e⟩ := div_err fn (log_le128 x1 x2) n1
+  obtain ⟨fn, vn, n1, -⟩ := cvt_128 hn h0
+  obtain ⟨fy, y0, by', e⟩ := div_err (L := Real.logb 2 (Mathri.F32.val x)) fn n1
+    (by rw [vn, ← Int.cast_abs]; exact_mod_cast hn)
   rw [vn] at e
   unfold rootnfRed
   simp only [Exp.evalP, Env.get]
   rw [fkInIR_eval (fkTab R Lh Ll) x _ (f := fun w kt => (d64 0x3ff0000000000000 / cvt64F n, w, kt, ()))
     (fun _ _ _ _ _ => rfl)]
-  exact ⟨_, (fkIn_spec hL x1 x2 x4).toK (log_le128 x1 x2), fy, by'.trans (by norm_num), e⟩
+  exact ⟨_, (fkIn_spec hL x1 x2 x4).toK (log_le128 x1 x2), fy, le_trans (by norm_num) y0, by'.trans (by norm_num), e⟩
 
 theorem rootnfEnds_patch {f f' : Binary32 → BitVec 64 → Binary32} (h : RootnEnds32 f)
     (H : ∀ x n, f' x n = f x n ∨ pownfG'.evalP P0 (.cons n (.cons x .nil)) = true) : RootnEnds32 f' :=
@@ -90,7 +92,7 @@ def rootnfPN {S : Poly} {p : ℤ} (hS : TierPN S p) (C : CertifiedRootnf) (hC : 
         C.fn.body⟩ x n = _ := fun x n => front1_eval pownfG' slowName _ C.fn.body _
     refine ⟨fun x n hd => ?_, rootnfEnds_patch C.sound.2 fun x n => ?_⟩
     · rw [e]; split_ifs with h
-      · have := FRed.pn_spec (rootnfRed_ok hL) hE hS h.1 h.2
+      · have := FRed.pn_spec (rootnfRed_ok hL) hE hS h.1
         rwa [root_X (pownfG'_ends h.1).2.1] at this
       · exact close_le (C.sound.1 x n hd) hC
     · rw [e]; split_ifs with h
