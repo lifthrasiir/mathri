@@ -4,10 +4,13 @@
 
 | Name | Promise | Theorem | Axioms |
 |---|---|---|---|
-| `mathri_erfcinvf_pN`, `N ≥ 0` | within 2<sup>N</sup> ulp | `Mathri.Erfcinv.F32.P0.Gen.p0` | none |
+| `mathri_erfcinvf_cr` | correctly rounded, in every rounding mode | `Mathri.Erfcinv.F32.CR.Gen.cr`, `certifiedIn` | `Mathri.TMD.erfcinvf_cell` |
+| `mathri_erfcinvf_in` | strict enclosure | `Mathri.Erfcinv.F32.CR.Gen.certifiedIn` | `Mathri.TMD.erfcinvf_cell` |
+| `mathri_erfcinvf_pN`, `N ≥ 0` | within 2<sup>N</sup> ulp | as `_cr`, whose program they run | as `_cr` |
+| the work version `mathri_erfcinvf_p0` | within one ulp | `Mathri.Erfcinv.F32.P0.Gen.p0` | none |
 | `mathri_erfcinv_pN`, `N ≥ 2` | within 2<sup>N</sup> ulp | `Mathri.Erfcinv.F64.P2.Gen.p2` | none |
 
-There is no `_cr` and no `_in`: no search has decided the hard cases. Not timed yet.
+The binary64 family has no `_cr` and no `_in`: no search has decided its hard cases. Not timed yet.
 
 ## The program
 
@@ -17,7 +20,7 @@ The kernels are those of `erfinv` ([erfinv.md](erfinv.md)), `center(t) = erf⁻�
     1/2 ≤ x ≤ 3/2:       center(1 - x)
     3/2 < x < 2:         -tail(2 - x)
 
-Both differences are exact, so that the error is the kernels': within 4 ulp. The result near `x = 1`, where it vanishes, is as accurate as elsewhere. The binary32 function is the binary64 one between two conversions. No FMA: one program for both ladders.
+Both differences are exact, so that the error is the kernels': within 4 ulp. The result near `x = 1`, where it vanishes, is as accurate as elsewhere. The binary32 function is the binary64 one between two conversions, with the exceptions of its axiom for `_cr` and `_in` ([erfinv.md](erfinv.md#correct-rounding-binary32)). No FMA: one program for both ladders.
 
 ## Tests
 

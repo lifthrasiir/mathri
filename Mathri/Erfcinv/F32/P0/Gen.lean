@@ -42,7 +42,7 @@ theorem F_ends : ErfcinvEnds32 F := by
 
 /-- The program's term. -/
 def body : Exp [.f32] .f32 :=
-  .rnd (.call (ps := [.f64]) "erfcinvf_core" .hot Erfcinv.F64.P2.Gen.body (.tcons (.ext (v# 0)) .tnil))
+  .rnd (.call (ps := [.f64]) "erfcinvf_core" .dontCare Erfcinv.F64.P2.Gen.body (.tcons (.ext (v# 0)) .tnil))
 
 theorem run_eq (x : Binary32) : (⟨"mathri_erfcinvf_p0", body⟩ : Fn1).run x = F x :=
   congrArg rndF (Erfcinv.F64.P2.Gen.run_eq (extF x))

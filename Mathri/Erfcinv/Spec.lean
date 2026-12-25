@@ -48,6 +48,25 @@ structure CertifiedErfcinvf where
   theorem_ : String
   sound : ErfcinvSpec32 fn.run p
 
+/-- A binary32 MathriIR function together with its `ErfcinvSpec32CR`. -/
+structure CertifiedErfcinvfCR where
+  fn : Mathri.IR.Fn1
+  theorem_ : String
+  sound : ErfcinvSpec32CR fn.run
+
+/-- The interval version: on the domain a strict enclosure of the result (`Mathri.F32.EnclX`: the
+ends differ only when it is no binary32, so that they are its directed roundings); both ends as
+`ErfcinvEnds32` says elsewhere, and at a zero of the function. -/
+def ErfcinvSpec32In (f : Binary32 → Binary32 × Binary32) : Prop :=
+  (∀ x : Binary32, Fin32 x → 0 < val x → val x < 2 → EnclX (f x).1 (f x).2 (erfcInv (val x))) ∧
+  ErfcinvEnds32 (fun x => (f x).1) ∧ ErfcinvEnds32 (fun x => (f x).2)
+
+/-- A binary32 MathriIR interval function together with its `ErfcinvSpec32In`. -/
+structure CertifiedErfcinvfIn where
+  fn : Mathri.IR.Fn1I
+  theorem_ : String
+  sound : ErfcinvSpec32In fn.run
+
 /-! ## binary64 -/
 
 /-- `erfcinv` at `1`, at the poles `±0` and `2`, off the domain, at `±∞` and NaN. -/
