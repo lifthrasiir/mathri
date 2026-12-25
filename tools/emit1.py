@@ -11,6 +11,7 @@ programs are `mathri_impl_<name>` with -DMATHRI_IMPLS=1), and with --lanes the S
 Compile the output with the flags of c/Makefile and -Ic.
 """
 import argparse
+import re
 import subprocess
 import sys
 import tempfile
@@ -65,8 +66,12 @@ def main():
     Path(t.name).unlink()
     if r.returncode or ': error' in r.stdout[:400]:
         sys.exit(r.stdout[-4000:] + r.stderr)
-    # internal.h declares the library's tables under the same names
+    # internal.h declares the library's tables, and the functions of c/shared with their structs,
+    # under the same names
     text = '#include "internal.h"\n\n' + r.stdout.replace('mathri_tab_', a.prefix + 'tab_')
+    shared = re.findall(r'^MATHRI_HIDDEN [^(\n]*?\bmathri_(\w+)\(', (ROOT / 'c/internal.h').read_text(), re.M)
+    for f in shared:
+        text = re.sub(rf'\bmathri_{f}(_r)?\b', lambda m: f'{a.prefix}{f}{m.group(1) or ""}', text)
     if a.out:
         Path(a.out).write_text(text)
     else:
