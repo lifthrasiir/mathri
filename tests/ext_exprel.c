@@ -1,6 +1,5 @@
 /* exprel, log1mexp, sqrt1pm1 (binary32 and binary64) and log1pmxf against MPFR (tests/ext.h): random
- * inputs, and the
- * zones where the programs change formulas. */
+ * inputs, and the zones where the programs change formulas. */
 #include "ext.h"
 
 /* (e^x - 1)/x */
@@ -51,6 +50,14 @@ int main(void) {
   EXT1V(32, mathri_log1mexpf_p0, ref_log1mexp, 0, -0x1p-15, -0x1p-17, 100000);
   EXT1V(32, mathri_log1mexpf_p0, ref_log1mexp, 0, -105, -103, 50000);
   EXT1V(32, mathri_log1mexpf_p0, ref_log1mexp, 0, -max, -100, 50000);
+  EXT1V(32, mathri_log1mexpf_cr, ref_log1mexp, EXT_CR, -110, -0x1p-149, 200000);
+  EXT1IN(32, mathri_log1mexpf_in, ref_log1mexp, -110, -0x1p-149, 200000);
+  EXT1V(32, mathri_log1mexpf_cr, ref_log1mexp, EXT_CR, -2, -0.25, 100000);
+  EXT1IN(32, mathri_log1mexpf_in, ref_log1mexp, -2, -0.25, 100000);
+  EXT1V(32, mathri_log1mexpf_cr, ref_log1mexp, EXT_CR, -105, -103, 50000);
+  EXT1IN(32, mathri_log1mexpf_in, ref_log1mexp, -105, -103, 50000);
+  EXT1V(32, mathri_log1mexpf_cr, ref_log1mexp, EXT_CR, -max, -100, 50000);
+  EXT1IN(32, mathri_log1mexpf_in, ref_log1mexp, -max, -100, 50000);
   EXT1V(32, mathri_log1pmxf_p0, ref_log1pmx, 0, -0x1.fffffep-1, max, 300000);
   EXT1V(32, mathri_log1pmxf_p0, ref_log1pmx, 0, -0x1.fffffep-1, 10, 200000);
   EXT1V(32, mathri_log1pmxf_p0, ref_log1pmx, 0, -0x1p-15, 0x1p-15, 100000);
@@ -101,6 +108,27 @@ int main(void) {
   EXT_BITS(mathri_exprelf_p0(-0.0f), 1);
   EXT_BITS(mathri_exprelf_p0(0x1.75086ap+6f), INFINITY);
   EXT_BITS(mathri_exprelf_p0(max), INFINITY);
+  EXT_BITS(mathri_log1mexpf_cr(NAN), NAN);
+  EXT_BITS(mathri_log1mexpf_in(NAN).lo, NAN);
+  EXT_BITS(mathri_log1mexpf_in(NAN).hi, NAN);
+  EXT_BITS(mathri_log1mexpf_cr(INFINITY), NAN);
+  EXT_BITS(mathri_log1mexpf_in(INFINITY).lo, NAN);
+  EXT_BITS(mathri_log1mexpf_in(INFINITY).hi, NAN);
+  EXT_BITS(mathri_log1mexpf_cr(-INFINITY), -0.0);
+  EXT_BITS(mathri_log1mexpf_in(-INFINITY).lo, -0.0);
+  EXT_BITS(mathri_log1mexpf_in(-INFINITY).hi, -0.0);
+  EXT_BITS(mathri_log1mexpf_cr(0.0f), -INFINITY);
+  EXT_BITS(mathri_log1mexpf_in(0.0f).lo, -INFINITY);
+  EXT_BITS(mathri_log1mexpf_in(0.0f).hi, -INFINITY);
+  EXT_BITS(mathri_log1mexpf_cr(-0.0f), -INFINITY);
+  EXT_BITS(mathri_log1mexpf_in(-0.0f).lo, -INFINITY);
+  EXT_BITS(mathri_log1mexpf_in(-0.0f).hi, -INFINITY);
+  EXT_BITS(mathri_log1mexpf_cr(0x1p-149f), NAN);
+  EXT_BITS(mathri_log1mexpf_in(0x1p-149f).lo, NAN);
+  EXT_BITS(mathri_log1mexpf_in(0x1p-149f).hi, NAN);
+  EXT_BITS(mathri_log1mexpf_cr(3), NAN);
+  EXT_BITS(mathri_log1mexpf_in(3).lo, NAN);
+  EXT_BITS(mathri_log1mexpf_in(3).hi, NAN);
   EXT_BITS(mathri_log1mexpf_p0(NAN), NAN);
   EXT_BITS(mathri_log1mexpf_p0(INFINITY), NAN);
   EXT_BITS(mathri_log1mexpf_p0(-INFINITY), -0.0);
