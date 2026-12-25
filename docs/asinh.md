@@ -138,8 +138,8 @@ With FMA, the three `cr` programs run the fast path of `log_cr` ([log.md](log.md
 
 | Function | Inputs | `X + T` | Then |
 |---|---|---|---|
-| `asinh` | `2^-26 ≤ \|x\| < 2^1000`, `a = \|x\|` | `a + √(1 + a²)` | the sign of `x` |
-| `acosh` | `1 < x < 2^1000` | `x + √((x - 1)(x + 1))` | |
+| `asinh` | `2^-26 ≤ \|x\| < 2^1022`, `a = \|x\|` | `a + √(1 + a²)` | the sign of `x` |
+| `acosh` | `1 < x < 2^1022` | `x + √((x - 1)(x + 1))` | |
 | `atanh` | `2^-26 ≤ \|x\| < 1` | `(1 + x)/(1 - x)` | halved in the kernel, below |
 
     √(sh + sl):      r = √sh,  n = fma(-r, r, sh) + sl       r + n·(0.5/r)            fsSqrt_spec
@@ -148,10 +148,11 @@ With FMA, the three `cr` programs run the fast path of `log_cr` ([log.md](log.md
     from 2^25 on:    r = a,  n = ±1
     asinh:           X = r + a,  T = fma(n, 0.5/r, a - (X - r))
     acosh:           X = x + r,  T = fma(n, 0.5/r, r - (X - x))
+    from 2^50 on:    X = a + a,  T = 0                                             fsHuge_spec
     atanh:           n + nl = 1 + x,  D + dl = 1 - x                               as in log1p
                      X = n/D,  T = (fma(-X, D, n) + fma(-X, dl, nl))·((X + 1)/2)
 
-`X + T` is within 2<sup>-99</sup> of its value, relatively, and `|T| ≤ 3.25·2^-53·X` (`Mathri.Asinh.FsArg`); as the logarithm is at least 2<sup>-27</sup>, the part `|h|·2^-70` of the test's width covers the first. Each function divides once: the kernel does not divide by `X`, and `1/(1 - x) = ((1 + x)/(1 - x) + 1)/2` gives `atanh` its reciprocal. For a large `a`, `(r, n) = (a, ±1)` makes `X = 2a` and `T = ±0.5/a`, so that both arms share the division, in SIMD too. `x² - 1` as a product has no cancellation, and `atanh` keeps the sign of `x` through the quotient. The M4 timings above were taken before these fast paths; those of a cloud machine are in [log.md](log.md#the-fast-path-of-cr).
+`X + T` is within 2<sup>-99</sup> of its value, relatively, and `|T| ≤ 3.25·2^-53·X` (`Mathri.Asinh.FsArg`); as the logarithm is at least 2<sup>-27</sup>, the part `|h|·2^-70` of the test's width covers the first. Each function divides once: the kernel does not divide by `X`, and `1/(1 - x) = ((1 + x)/(1 - x) + 1)/2` gives `atanh` its reciprocal. For a large `a`, `(r, n) = (a, ±1)` makes `X = 2a` and `T = ±0.5/a`, so that both arms share the division, in SIMD too. From 2<sup>50</sup> on `T` is below the 2<sup>-99</sup>: neither a root nor a division, and as `T = 0` needs no scale `2^-k`, the kernel takes `X` up to 2<sup>1023</sup> (`lfD_zero` in [`FastDD.lean`](../Mathri/Log/F64/CR/FastDD.lean)), so that but for the last two binades no large input is left to the slow path. `x² - 1` as a product has no cancellation, and `atanh` keeps the sign of `x` through the quotient. The M4 timings above were taken before these fast paths; those of a cloud machine are in [log.md](log.md#the-fast-path-of-cr).
 
 `atanh` takes `log(X + T)/2` as the logarithm in base `e²`, with nothing to halve at the end (`Mathri/Asinh/F64/CR/AtanhHalf*.lean`). With `kk`, `R` and the names of [log.md](log.md#the-fast-path-of-cr):
 
@@ -177,7 +178,7 @@ It is 4–5% in latency, for 2 KB of tables; the latency was the lower one in ea
 
 ### The same kernels without the test: `p0` and `in`
 
-With FMA, `mathri_<f>_p0` and `mathri_<f>_in` run the arguments and the kernels of these fast paths, `h + l` before the test (`Mathri/Asinh/F64/Near.lean`), on the same inputs. Neither needs an axiom there. With `Y = f(|x|)` (`Y = f(x)` for `atanh`), `h + l` is within `e = fma(w2, cE·2^-53, |h|·2^-70)` of `Y`, `e` less than a quarter of a unit in the last place (`Mathri.Log.KNear`, in [`Mathri/Log/F64/CR/FastNear.lean`](../Mathri/Log/F64/CR/FastNear.lean)).
+With FMA, `mathri_<f>_p0` and `mathri_<f>_in` run the arguments and the kernels of these fast paths, `h + l` before the test (`Mathri/Asinh/F64/Near.lean`), on the same inputs. Neither needs an axiom there. The tiny inputs of `asinh` and `atanh` are in line as well (`Mathri/Asinh/F64/Tiny.lean`): `p0` returns `x` below 2<sup>-26</sup>, which `asinh` tests first (`asinhTinyNearFn`), and `in` the ends around `x` (`TinyIn`). In a SIMD version a call runs lane by lane, so that one input in fifty that needs one costs as much as the others together. With `Y = f(|x|)` (`Y = f(x)` for `atanh`), `h + l` is within `e = fma(w2, cE·2^-53, |h|·2^-70)` of `Y`, `e` less than a quarter of a unit in the last place (`Mathri.Log.KNear`, in [`Mathri/Log/F64/CR/FastNear.lean`](../Mathri/Log/F64/CR/FastNear.lean)).
 
 * `p0` returns `RN(h + l)`, which is faithful (`KNear.faithful`; `P0/Fn.lean`, `P0/Gen.lean`). The largest errors measured are 0.5167, 0.5138 and 0.6667 ulp for `asinh`, `acosh` and `atanh`.
 * `in` returns the ends of the neighbour test (`IN/Quick.lean`, `IN/Gen.lean`): `w` is half a unit of `h`'s binade less `e`, `lo = h + (l - w)` and `hi = h + (l + w)`, right when they are adjacent in one binade (`KNear.nbr`, on [`Mathri/F64/NbrS.lean`](../Mathri/F64/NbrS.lean)). Otherwise, for about 0.1% of the inputs, the program of [Interval versions](#interval-versions) runs, cold.
@@ -202,40 +203,77 @@ With FMA, `mathri_<f>_p0` and `mathri_<f>_in` run the arguments and the kernels 
 * The error stays relative down to `F = 0`, where `k = 0`: `atanh` gets `s = a` exactly, and `asinh` and `acosh` the quotient `N/M`, equal to `(X - 1)/(X + 1)` with no cancellation. For `k ≥ 1`, `X - P` is exact.
 * `Q` is a minimax polynomial in `t`, of degree 8 (2<sup>-57.4</sup>) for `p2` and `p3` and of degree 3 (2<sup>-28.7</sup>) for `p26`, written by [`tools/synth_half.py`](../tools/synth_half.py) with a certificate: the Chebyshev coefficients of its difference from the series, in integers, which Lean's kernel sums (`HalfData.lean`, `hq9_ok`, `hq4_ok` in `HalfPoly.lean`).
 
-The errors on the real numbers are in [`Mathri/Asinh/HalfReal.lean`](../Mathri/Asinh/HalfReal.lean) (`half_zero` for `k = 0`, `half_big` for `k ≥ 1`), shared with [`asinhf` and the others](asinhf.md#the-half-angle-kernel). In units of `2^-53·F` the bounds are 3.9 for `atanh` (`atHalf_spec`) and 7.85 for `asinh` and `acosh` (`asHalf_spec`, `acHalf_spec` on `hrKer_spec`), and the largest errors measured 1.41 ulp for `atanh_p2`, 4.03 for `asinh_p3`, 3.49 for `acosh_p3` and 2<sup>23.5</sup> for `atanh_p26`. The kernel takes `2^-26 ≤ |x| < 1 - 2^-17` for `atanh`, `2^-26 ≤ |x| < 2^500` for `asinh` and `1 < x < 2^500` for `acosh`; elsewhere the programs of [`Mathri.Asinh.F64.Inst`](../Mathri/Asinh/F64/Inst.lean) run, cold.
+The errors on the real numbers are in [`Mathri/Asinh/HalfReal.lean`](../Mathri/Asinh/HalfReal.lean) (`half_zero` for `k = 0`, `half_big` for `k ≥ 1`), shared with [`asinhf` and the others](asinhf.md#the-half-angle-kernel). In units of `2^-53·F` the bounds are 3.9 for `atanh` (`atHalf_spec`) and 7.85 for `asinh` and `acosh` (`asHalf_spec`, `acHalf_spec` on `hrKer_spec`), and the largest errors measured 1.41 ulp for `atanh_p2`, 4.03 for `asinh_p3`, 3.49 for `acosh_p3` and 2<sup>23.5</sup> for `atanh_p26`. What the kernel does not take is in line too:
 
-The root and the division of `asinh` and `acosh` follow each other, so `p3` has more latency than `p0`, and its public names in scalar code run `p0`. In the SPMD versions, where `p0` gathers from its table, `p3` has the higher throughput.
+| | kernel | elsewhere |
+|---|---|---|
+| `atanh_p2` | `2^-26 ≤ \|x\| ≤ 1 - 3·2^-53` | `x` below; on the last two numbers below 1, where `1 + 2^k` is not a binary64, constants (`AtanhLast.lean`) |
+| `atanh_p26` | `2^-13 ≤ \|x\| ≤ 1 - 3·2^-53` | the same |
+| `asinh_p3` | `2^-26 ≤ \|x\| < 2^28` | `x` below, the kernel of `asinh_p0` above |
+| `acosh_p3` | `1 < x < 2^12` | the program of `acosh_p1` |
+
+In the lanes of tiny inputs next to others, the kernel runs on `0`: the square of a tiny number would underflow, which costs some 150 cycles on x86. A call is left for the special values and the last two binades of `asinh`.
+
+The root and the division of `asinh` and `acosh` follow each other, so `p3` has more latency than `p0`, and its public names in scalar code run `p0`. In the SPMD versions, where `p0` gathers from its table, `p3` has the higher throughput. The SPMD versions of `mathri_acosh_p1` keep [their program](#p1-and-p26-on-the-logarithms-tables), which is faster than `p0` on large inputs.
 
 On the cloud machine of [log.md](log.md#the-fast-path-of-cr) (Intel Xeon, 2.1 GHz, AVX-512, clang 18), TSC cycles, latency / throughput per element, the inputs of the timings above, with the programs these replaced (`p1` was the rung above `p0`):
 
 | | scalar | x2 | x4 | x8 |
 |---|---|---|---|---|
-| `mathri_asinh_cr` | 51.4 / 18.8 | 57.3 / 11.8 | 65.2 / 7.3 | 89.4 / 5.3 |
-| before | 48.9 / 19.6 | 57.6 / 12.8 | 66.1 / 7.5 | 93.6 / 5.8 |
-| `mathri_asinh_p0` | 46.9 / 15.2 | 51.7 / 9.7 | 58.2 / 5.5 | 79.8 / 4.5 |
-| before | 62.3 / 23.0 | 61.4 / 13.2 | 68.2 / 7.8 | 99.5 / 6.5 |
-| `mathri_asinh_in` | 49.0 / 22.3 | 56.3 / 13.5 | 64.3 / 7.7 | 89.3 / 5.8 |
-| before | 88.4 / 48.5 | 91.5 / 26.9 | 104.5 / 16.0 | 159.8 / 13.3 |
-| `mathri_asinh_p3` | 64.3 / 15.9 | 62.5 / 7.2 | 61.7 / 3.8 | 82.9 / 3.7 |
-| `p1` before | 59.9 / 18.7 | 60.4 / 11.5 | 66.7 / 6.7 | 93.0 / 5.1 |
-| `mathri_acosh_cr` | 47.8 / 19.1 | 57.3 / 12.0 | 63.8 / 6.8 | 91.1 / 5.2 |
-| before | 46.0 / 18.7 | 57.0 / 12.0 | 65.0 / 7.2 | 93.4 / 5.5 |
-| `mathri_acosh_p0` | 45.2 / 15.5 | 50.9 / 9.9 | 57.4 / 5.7 | 82.3 / 4.5 |
-| before | 60.8 / 23.3 | 59.4 / 12.8 | 65.7 / 7.7 | 98.2 / 6.3 |
-| `mathri_acosh_in` | 45.8 / 22.2 | 57.5 / 13.7 | 61.9 / 7.5 | 89.7 / 5.8 |
-| before | 87.4 / 49.1 | 88.3 / 26.4 | 102.5 / 15.7 | 152.4 / 13.3 |
-| `mathri_acosh_p3` | 61.0 / 14.4 | 60.4 / 6.8 | 61.1 / 3.7 | 81.0 / 3.7 |
-| `p1` before | 56.4 / 18.9 | 60.2 / 11.1 | 66.4 / 6.5 | 90.4 / 5.0 |
-| `mathri_atanh_cr` | 40.7 / 16.2 | 48.9 / 10.2 | 56.3 / 6.3 | 75.7 / 4.4 |
-| before | 41.3 / 16.3 | 49.4 / 10.6 | 57.0 / 6.2 | 78.7 / 4.4 |
-| `mathri_atanh_p0` | 39.4 / 13.4 | 44.6 / 8.3 | 50.6 / 5.0 | 70.1 / 3.6 |
-| before | 55.1 / 18.7 | 54.9 / 11.4 | 62.9 / 6.9 | 85.5 / 5.5 |
-| `mathri_atanh_in` | 41.4 / 20.0 | 47.6 / 11.7 | 56.0 / 7.0 | 75.3 / 4.7 |
-| before | 78.5 / 40.2 | 85.9 / 24.6 | 96.5 / 14.2 | 135.1 / 10.8 |
-| `mathri_atanh_p2` | 43.9 / 9.8 | 43.6 / 5.1 | 42.6 / 2.6 | 58.0 / 2.1 |
-| `p1` before | 55.2 / 14.2 | 53.8 / 9.1 | 58.6 / 5.5 | 78.5 / 4.2 |
-| `mathri_atanh_p26` | 38.7 / 7.6 | 37.7 / 4.1 | 37.7 / 2.1 | 52.5 / 1.6 |
-| before | 41.3 / 8.5 | 42.5 / 5.2 | 50.2 / 3.0 | 64.2 / 2.2 |
+| `mathri_asinh_cr` | 48.6 / 18.5 | 58.7 / 12.7 | 67.2 / 7.6 | 89.9 / 5.6 |
+| before | 49.7 / 19.0 | 57.9 / 12.9 | 67.4 / 7.5 | 95.4 / 5.8 |
+| `mathri_asinh_p0` | 46.6 / 15.2 | 52.9 / 10.5 | 60.3 / 5.9 | 83.7 / 4.7 |
+| before | 62.9 / 22.9 | 61.9 / 13.2 | 68.2 / 7.9 | 100.0 / 6.5 |
+| `mathri_asinh_in` | 49.5 / 22.6 | 58.9 / 14.6 | 68.0 / 8.6 | 90.6 / 6.0 |
+| before | 88.3 / 48.1 | 92.0 / 27.5 | 105.6 / 16.2 | 161.1 / 13.7 |
+| `mathri_asinh_p3` | 56.6 / 14.0 | 60.5 / 7.3 | 60.5 / 3.7 | 88.3 / 3.6 |
+| `p1` before | 59.2 / 18.7 | 56.6 / 11.2 | 65.5 / 6.5 | 92.5 / 5.1 |
+| `mathri_acosh_cr` | 46.4 / 18.1 | 57.9 / 12.5 | 66.9 / 7.3 | 92.4 / 5.6 |
+| before | 46.3 / 18.4 | 56.0 / 11.9 | 65.2 / 7.1 | 94.1 / 5.5 |
+| `mathri_acosh_p0` | 45.4 / 15.5 | 52.2 / 10.4 | 59.0 / 6.1 | 84.0 / 4.8 |
+| before | 60.1 / 23.1 | 59.1 / 12.7 | 66.5 / 7.6 | 98.0 / 6.3 |
+| `mathri_acosh_in` | 46.4 / 22.5 | 56.9 / 14.3 | 64.7 / 8.1 | 90.8 / 5.8 |
+| before | 86.2 / 48.9 | 87.1 / 26.7 | 100.5 / 16.0 | 153.6 / 13.0 |
+| `mathri_acosh_p3` | 57.1 / 13.1 | 56.1 / 6.2 | 55.8 / 3.4 | 80.4 / 3.7 |
+| `p1` before | 56.2 / 18.9 | 57.6 / 11.1 | 63.4 / 6.5 | 89.6 / 5.0 |
+| `mathri_atanh_cr` | 41.0 / 16.1 | 48.0 / 10.2 | 56.3 / 6.3 | 77.7 / 4.4 |
+| before | 41.4 / 16.2 | 50.3 / 10.6 | 57.4 / 6.2 | 79.0 / 4.4 |
+| `mathri_atanh_p0` | 40.1 / 13.5 | 45.9 / 8.8 | 51.8 / 5.2 | 72.2 / 3.8 |
+| before | 54.6 / 18.5 | 56.2 / 11.3 | 63.2 / 6.9 | 84.5 / 5.4 |
+| `mathri_atanh_in` | 42.2 / 19.5 | 47.1 / 11.6 | 55.2 / 7.0 | 75.6 / 4.5 |
+| before | 78.2 / 40.4 | 86.6 / 25.1 | 96.9 / 14.2 | 137.6 / 11.0 |
+| `mathri_atanh_p2` | 44.1 / 9.9 | 45.9 / 5.9 | 45.7 / 3.0 | 60.6 / 2.4 |
+| `p1` before | 54.1 / 14.2 | 53.7 / 9.1 | 58.4 / 5.5 | 78.3 / 4.2 |
+| `mathri_atanh_p26` | 38.4 / 7.6 | 40.8 / 4.8 | 41.1 / 2.4 | 58.0 / 1.9 |
+| before | 40.6 / 8.2 | 41.2 / 5.2 | 49.7 / 3.0 | 65.6 / 2.2 |
+
+Outside those inputs, the program before → the one now, with `asinh` and `acosh` on `|x| ≤ 1000` (uniform) and all three on inputs uniform in the exponent over the whole finite domain, where one vector holds tiny and huge numbers:
+
+| | scalar | x2 | x4 | x8 |
+|---|---|---|---|---|
+| `asinh_cr`, `\|x\| ≤ 1000` | 49.5 / 18.9 → 49.0 / 18.3 | 57.8 / 12.5 → 58.7 / 12.8 | 66.9 / 7.3 → 66.8 / 7.4 | 95.4 / 5.8 → 89.8 / 5.4 |
+| `asinh_p0`, `\|x\| ≤ 1000` | 62.0 / 22.9 → 46.6 / 15.2 | 60.3 / 12.8 → 52.8 / 10.3 | 68.5 / 7.8 → 60.3 / 5.9 | 98.8 / 6.5 → 84.2 / 4.8 |
+| `asinh_in`, `\|x\| ≤ 1000` | 88.9 / 49.2 → 50.7 / 22.2 | 93.2 / 28.4 → 58.5 / 14.4 | 107.8 / 16.9 → 66.9 / 8.1 | 167.6 / 14.0 → 89.9 / 5.6 |
+| `asinh_p3`, `\|x\| ≤ 1000` | 59.0 / 18.7 → 56.7 / 14.0 | 56.0 / 10.9 → 60.5 / 7.3 | 64.2 / 6.4 → 60.4 / 3.6 | 91.3 / 5.0 → 88.0 / 3.6 |
+| `asinh_cr`, exponent | 34.7 / 22.9 → 32.2 / 20.6 | 58.4 / 21.8 → 50.9 / 18.5 | 94.9 / 19.8 → 77.0 / 15.1 | 182.7 / 21.5 → 140.4 / 15.6 |
+| `asinh_p0`, exponent | 31.9 / 17.2 → 27.5 / 16.2 | 42.1 / 10.4 → 37.0 / 9.5 | 56.2 / 6.3 → 49.6 / 5.6 | 87.1 / 5.7 → 77.4 / 4.9 |
+| `asinh_in`, exponent | 49.8 / 28.5 → 32.9 / 21.2 | 78.3 / 25.5 → 45.0 / 15.9 | 112.3 / 19.8 → 60.1 / 9.2 | 195.1 / 19.3 → 92.9 / 7.6 |
+| `asinh_p3`, exponent | 32.3 / 17.0 → 28.0 / 16.9 | 41.4 / 10.2 → 38.6 / 9.7 | 59.9 / 7.8 → 49.7 / 5.3 | 96.9 / 7.7 → 69.9 / 4.1 |
+| `acosh_cr`, `\|x\| ≤ 1000` | 46.4 / 18.5 → 46.3 / 18.1 | 56.0 / 11.9 → 57.9 / 12.5 | 65.2 / 7.1 → 66.8 / 7.3 | 94.0 / 5.5 → 92.4 / 5.6 |
+| `acosh_p0`, `\|x\| ≤ 1000` | 60.2 / 23.1 → 45.5 / 15.5 | 59.1 / 12.7 → 52.3 / 10.4 | 66.5 / 7.6 → 59.0 / 6.1 | 98.0 / 6.3 → 84.0 / 4.8 |
+| `acosh_in`, `\|x\| ≤ 1000` | 86.7 / 50.1 → 46.9 / 22.5 | 88.8 / 27.1 → 56.9 / 14.3 | 105.1 / 16.2 → 64.7 / 8.1 | 158.7 / 13.8 → 90.8 / 5.8 |
+| `acosh_p3`, `\|x\| ≤ 1000` | 56.6 / 18.9 → 57.1 / 13.1 | 57.6 / 11.1 → 56.1 / 6.2 | 63.4 / 6.5 → 56.1 / 3.4 | 89.6 / 5.1 → 80.4 / 3.7 |
+| `acosh_cr`, exponent | 36.9 / 19.8 → 33.3 / 14.5 | 57.5 / 16.5 → 48.3 / 11.6 | 78.7 / 12.9 → 61.1 / 7.7 | 131.4 / 12.3 → 90.2 / 6.2 |
+| `acosh_p0`, exponent | 44.9 / 14.6 → 31.1 / 10.6 | 50.1 / 11.1 → 37.7 / 8.1 | 59.0 / 6.7 → 48.7 / 5.3 | 83.3 / 5.4 → 71.4 / 4.1 |
+| `acosh_in`, exponent | 69.7 / 37.9 → 34.4 / 16.4 | 83.4 / 27.0 → 46.1 / 12.2 | 109.4 / 19.3 → 59.0 / 8.6 | 178.6 / 17.3 → 89.4 / 6.6 |
+| `acosh_p3`, exponent | 33.3 / 9.9 → 33.8 / 10.3 | 39.8 / 7.6 → 41.8 / 8.3 | 49.6 / 4.6 → 50.8 / 5.0 | 67.0 / 3.6 → 67.0 / 3.8 |
+| `atanh_cr`, exponent | 10.3 / 9.9 → 10.2 / 9.8 | 30.0 / 10.9 → 29.9 / 11.0 | 54.9 / 11.2 → 54.1 / 11.0 | 124.5 / 13.3 → 125.6 / 13.1 |
+| `atanh_p0`, exponent | 9.1 / 8.0 → 4.1 / 3.4 | 7.2 / 2.9 → 5.9 / 2.3 | 14.4 / 2.8 → 12.0 / 2.1 | 42.3 / 4.3 → 31.9 / 3.0 |
+| `atanh_in`, exponent | 13.8 / 6.7 → 12.6 / 6.5 | 19.3 / 5.9 → 18.3 / 5.5 | 28.9 / 4.9 → 25.7 / 4.3 | 64.8 / 6.2 → 51.3 / 4.8 |
+| `atanh_p2`, exponent | 9.1 / 7.9 → 4.0 / 3.1 | 7.2 / 2.9 → 5.5 / 1.9 | 15.0 / 2.9 → 8.3 / 1.4 | 43.8 / 4.5 → 17.1 / 1.1 |
+| `atanh_p26`, exponent | 8.1 / 7.3 → 3.2 / 2.7 | 4.8 / 2.0 → 3.9 / 1.6 | 6.3 / 1.2 → 5.3 / 0.9 | 11.7 / 0.9 → 9.8 / 0.7 |
+
+(`p2` and `p3` against `p1`.) The scalar and x2 to x8 timings are the lowest of two passes of 15 rounds.
 
 ### `asinh`: correct rounding
 

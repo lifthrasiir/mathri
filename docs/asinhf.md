@@ -88,7 +88,13 @@ These programs use no FMA (the `log2` kernel is its FMA-free one). `mathri_<f>_c
 
 ### The half-angle kernel
 
-`mathri_asinhf_p3`, `mathri_acoshf_p3` (within 2<sup>3</sup> ulp) and `mathri_atanhf_p2` (within 2<sup>2</sup>), with FMA, are the binary32 forms of the binary64 [half-angle kernel](asinh.md#the-half-angle-kernel-p2-p3-and-p26): `F = k·(λ/2·log 2) + λ·artanh s`, with no table and one division, all in binary32 (`Mathri/Asinh/F32/HalfFn.lean`). `Q` has degree 3 (2<sup>-28.4</sup>, `hq4_ok`). They take `2^-12 ≤ |x| < 2^60`, `1 < x < 2^60` and `2^-12 ≤ |x| < 1 - 2^-17`; elsewhere `mathri_<f>_p0` runs, cold, and it runs outside round-to-nearest (`…_any`). The proofs share the real analysis with binary64 ([`Mathri/Asinh/HalfReal.lean`](../Mathri/Asinh/HalfReal.lean)); the theorems are `asHalfFn_spec`, `acHalfFn_spec` and `atHalfFn_spec` in `Mathri/Asinh/F32/HalfSpec.lean`, with no axiom.
+`mathri_asinhf_p3`, `mathri_acoshf_p3` (within 2<sup>3</sup> ulp) and `mathri_atanhf_p2` (within 2<sup>2</sup>), with FMA, are the binary32 forms of the binary64 [half-angle kernel](asinh.md#the-half-angle-kernel-p2-p3-and-p26): `F = k·(λ/2·log 2) + λ·artanh s`, with no table and one division, all in binary32 (`Mathri/Asinh/F32/HalfFn.lean`). `Q` has degree 3 (2<sup>-28.4</sup>, `hq4_ok`). Their ranges:
+
+* `atanhf_p2`: `2^-12 ≤ |x| < 1`, and `x` below, in line. On the last two numbers below 1 `1 + 2^k` is not a binary32, but `(1 + |x|)/(1 - |x|)` is `2^k` to 2<sup>-24</sup>: the numerator of `s` is put to `0` there (`atHalfT_spec` in `HalfAtanhLast.lean`).
+* `acoshf_p3`: all of `1 < x < ∞`. From 2<sup>12</sup> on the kernel gets `x/8` with `k + 4` for `k`, since `arcosh x` is within 2<sup>-24</sup> of `log 2x` (`acHalfV_spec` in `HalfLarge.lean`), so that a vector of small and large arguments runs it once.
+* `asinhf_p3`: `2^-12 ≤ |x| < 2^60`; elsewhere the program of `asinhf_p0`, in line.
+
+In the lanes of tiny inputs next to others, the kernel runs on `2^-12`, the maximum of two words. On the special values `mathri_<f>_p0` runs, cold for the first two, and it runs outside round-to-nearest (`…_any`). The proofs share the real analysis with binary64 ([`Mathri/Asinh/HalfReal.lean`](../Mathri/Asinh/HalfReal.lean)); the theorems are `asHalfFn_spec`, `acHalfFn_spec` and `atHalfFn_spec` in `Mathri/Asinh/F32/HalfSpec.lean`, with no axiom.
 
 Over all binary32 inputs the largest errors are 3.88, 3.15 and 1.27 ulp for `asinhf_p3`, `acoshf_p3` and `atanhf_p2` (scalar, against the binary64 libm).
 
@@ -96,16 +102,26 @@ On the cloud machine of [log.md](log.md#the-fast-path-of-cr) (Intel Xeon, 2.1 GH
 
 | | scalar | x4 | x8 | x16 |
 |---|---|---|---|---|
-| `mathri_asinhf_p3` | 46.7 / 10.2 | 45.7 / 2.4 | 45.8 / 1.2 | 64.0 / 1.1 |
-| `p6` | 53.4 / 11.8 | 52.4 / 3.1 | 51.3 / 1.5 | 61.4 / 1.2 |
-| `mathri_acoshf_p3` | 44.5 / 9.4 | 44.4 / 2.2 | 44.4 / 1.1 | 60.7 / 1.1 |
-| `p2` | 46.6 / 12.6 | 54.1 / 4.5 | 56.5 / 2.5 | 75.7 / 2.2 |
-| `p6` | 57.3 / 11.7 | 49.1 / 3.0 | 48.8 / 1.4 | 60.7 / 1.2 |
-| `mathri_atanhf_p2` | 37.1 / 7.7 | 35.7 / 2.0 | 35.6 / 1.1 | 48.6 / 0.9 |
-| `p2` before | 43.7 / 11.8 | 55.9 / 4.2 | 56.2 / 2.3 | 78.1 / 1.9 |
-| `p6` | 42.7 / 11.7 | 46.7 / 2.6 | 46.8 / 1.4 | 55.5 / 1.0 |
+| `mathri_asinhf_p3` | 47.2 / 10.2 | 45.9 / 2.6 | 45.7 / 1.3 | 63.0 / 1.2 |
+| `p6` | 53.2 / 11.8 | 49.5 / 2.9 | 48.8 / 1.5 | 61.7 / 1.1 |
+| `mathri_acoshf_p3` | 44.8 / 10.1 | 46.9 / 2.7 | 46.1 / 1.4 | 63.6 / 1.2 |
+| `p2` | 45.8 / 12.4 | 52.3 / 4.5 | 54.3 / 2.4 | 75.7 / 2.2 |
+| `p6` | 53.9 / 10.9 | 47.4 / 2.8 | 46.8 / 1.4 | 58.9 / 1.2 |
+| `mathri_atanhf_p2` | 38.0 / 8.0 | 38.5 / 2.4 | 39.0 / 1.2 | 53.2 / 1.0 |
+| `p2` before | 42.4 / 11.1 | 53.9 / 4.2 | 56.8 / 2.3 | 77.5 / 1.9 |
+| `p6` | 41.1 / 11.7 | 46.3 / 2.5 | 45.9 / 1.3 | 54.9 / 1.0 |
 
-`p6` of all three and `asinhf_p2` are work versions with FMA since; the SPMD versions of `mathri_acoshf_p2` keep its program, which has less latency than `p0`. In scalar code `mathri_asinhf_cr` and `mathri_acoshf_cr` are faster than `p3`, and the public names run them (on the M4, `asinhf_p0`).
+Over other inputs, the program before → the one now: `|x| ≤ 1000` (uniform), and inputs uniform in the exponent over the whole finite domain. For `p3` "before" is `p6`, whose place it takes for `asinhf`:
+
+| | scalar | x4 | x8 | x16 |
+|---|---|---|---|---|
+| `asinhf_p3`, `\|x\| ≤ 1000` | 53.8 / 11.8 → 48.2 / 10.2 | 50.1 / 2.8 → 46.7 / 2.5 | 49.9 / 1.4 → 45.8 / 1.2 | 60.6 / 1.1 → 62.6 / 1.1 |
+| `asinhf_p3`, exponent | 44.0 / 21.3 → 40.4 / 21.9 | 112.0 / 23.3 → 64.1 / 7.1 | 177.1 / 20.6 → 91.1 / 4.4 | 301.3 / 18.2 → 118.8 / 4.1 |
+| `acoshf_p3`, `\|x\| ≤ 1000` | 53.9 / 11.1 → 44.8 / 10.1 | 47.5 / 2.9 → 46.9 / 2.7 | 46.8 / 1.4 → 46.1 / 1.4 | 59.0 / 1.2 → 63.6 / 1.3 |
+| `acoshf_p3`, exponent | 53.9 / 11.1 → 36.1 / 8.2 | 47.4 / 2.8 → 44.2 / 3.8 | 46.8 / 1.4 → 50.0 / 2.2 | 59.0 / 1.2 → 63.8 / 1.3 |
+| `atanhf_p2`, exponent | 20.9 / 19.1 → 6.8 / 4.1 | 60.8 / 13.0 → 19.1 / 2.5 | 147.9 / 17.7 → 30.8 / 1.6 | 314.3 / 19.4 → 46.3 / 1.0 |
+
+`p6` of `asinhf` and `atanhf` and `asinhf_p2` are work versions with FMA since. The SPMD versions of `mathri_acoshf_p6` keep its program, which over the whole range is a little faster than `p3`, and those of `mathri_acoshf_p2` theirs, which has less latency than `p0`. In scalar code `mathri_asinhf_cr` and `mathri_acoshf_cr` are faster than `p3`, and the public names run them (on the M4, `asinhf_p0`).
 
 ### Within 4 ulp, on `logf`'s kernel
 
@@ -221,18 +237,28 @@ The axiom of `atanhf` is proved there as well (`Mathri.TMD.atanhf_tmd_proved`, r
 
 ## Interval version
 
-With FMA, `mathri_<f>_in` in round-to-nearest runs the kernels of the [fast paths of `cr`](#fast-paths-with-fma) and the neighbour test of [`Mathri/F32/Nbr.lean`](../Mathri/F32/Nbr.lean) (`Mathri/Asinh/F32/IN/Tab.lean`, `asInF_spec`, `acInF_spec`, `atInF_spec`; `IN/Gen.lean`): with the kernel's binary64 `y`, `w` half a binary32 unit of its binade less a share `δ`, the ends `(float)(y - w)` and `(float)(y + w)` are right when they are adjacent in one binade. `δ` covers the kernel's error, 2<sup>-12</sup> for `asinhf` and the small arguments, 2<sup>-10</sup> for `acoshf`, 2<sup>-9</sup> for `atanhf` from `2^-5` up (where `y` is the middle of the bracket of `LK`), and is the share of the inputs that fail. Those and the other inputs go to the program below, cold; it also runs in the other modes, behind a test of the mode, and without FMA it is the whole function. The fast path needs no axiom.
+With FMA, `mathri_<f>_in` in round-to-nearest runs the kernels of the [fast paths of `cr`](#fast-paths-with-fma) and the neighbour test of [`Mathri/F32/Nbr.lean`](../Mathri/F32/Nbr.lean) (`Mathri/Asinh/F32/IN/Tab.lean`, `asInF_spec`, `acInF_spec`, `atInF_spec`; `IN/Gen.lean`): with the kernel's binary64 `y`, `w` half a binary32 unit of its binade less a share `δ`, the ends `(float)(y - w)` and `(float)(y + w)` are right when they are adjacent in one binade. `δ` covers the kernel's error, 2<sup>-12</sup> for `asinhf` and the small arguments, 2<sup>-10</sup> for `acoshf`, 2<sup>-9</sup> for `atanhf` from `2^-5` up (where `y` is the middle of the bracket of `LK`), and is the share of the inputs that fail. For `|x| ≥ 8`, where the cells of `cr` end, `asinhf_in` and `acoshf_in` take the kernel `LK` of [`logf_cr`](logf.md) on `|x| + √(x² ± 1)` in binary64, with `δ` = 2<sup>-12</sup> (`bigKer_spec` in `IN/Big.lean`; 2<sup>-38</sup> absolutely). The ends of the tiny inputs of `asinhf_in` and `atanhf_in` are in line, by integer arithmetic without a choice on the sign (`IN/TinyEnds.lean`). The inputs that fail and the special ones go to the program below, cold; it also runs in the other modes, behind a test of the mode, and without FMA it is the whole function. The fast path needs no axiom.
 
 On the machine of [the half-angle kernel](#the-half-angle-kernel), TSC cycles, latency / throughput per element:
 
 | | scalar | x4 | x8 | x16 |
 |---|---|---|---|---|
-| `mathri_asinhf_in` | 33.7 / 12.0 | 54.9 / 6.4 | 64.7 / 4.4 | 92.5 / 4.6 |
-| before | 79.7 / 30.4 | 101.8 / 10.9 | 138.4 / 7.2 | 167.3 / 6.8 |
-| `mathri_acoshf_in` | 34.4 / 11.6 | 48.9 / 4.8 | 58.3 / 3.1 | 83.7 / 2.9 |
-| before | 68.7 / 24.8 | 83.8 / 8.4 | 116.4 / 5.5 | 142.2 / 5.5 |
-| `mathri_atanhf_in` | 47.6 / 15.4 | 62.9 / 5.9 | 82.8 / 4.1 | 102.1 / 4.1 |
-| before | 66.9 / 23.6 | 81.1 / 7.5 | 108.6 / 4.9 | 129.2 / 4.5 |
+| `mathri_asinhf_in` | 33.2 / 11.4 | 51.5 / 5.9 | 64.4 / 4.3 | 91.9 / 4.4 |
+| before | 78.1 / 28.7 | 95.2 / 10.2 | 138.4 / 7.2 | 167.2 / 6.9 |
+| `mathri_acoshf_in` | 32.2 / 10.6 | 46.2 / 4.3 | 57.8 / 3.1 | 81.8 / 2.9 |
+| before | 65.2 / 23.2 | 81.1 / 7.9 | 116.4 / 5.5 | 142.2 / 5.5 |
+| `mathri_atanhf_in` | 45.5 / 15.0 | 63.5 / 6.0 | 84.6 / 4.3 | 104.5 / 4.2 |
+| before | 65.4 / 23.5 | 78.6 / 7.2 | 108.5 / 4.9 | 128.8 / 4.5 |
+
+Before → now on the wider inputs:
+
+| | scalar | x4 | x8 | x16 |
+|---|---|---|---|---|
+| `asinhf_in`, `\|x\| ≤ 1000` | 78.3 / 28.8 → 52.4 / 17.1 | 95.2 / 10.1 → 73.6 / 7.1 | 139.2 / 7.1 → 103.8 / 5.0 | 167.0 / 6.7 → 127.5 / 4.4 |
+| `asinhf_in`, exponent | 51.1 / 21.3 → 37.9 / 15.9 | 93.6 / 10.2 → 77.4 / 8.3 | 141.1 / 7.6 → 117.2 / 6.2 | 170.1 / 7.0 → 159.1 / 6.1 |
+| `acoshf_in`, `\|x\| ≤ 1000` | 65.2 / 23.2 → 50.6 / 16.0 | 81.2 / 7.9 → 68.3 / 5.9 | 116.4 / 5.5 → 93.0 / 4.2 | 142.2 / 5.5 → 120.3 / 4.0 |
+| `acoshf_in`, exponent | 65.3 / 23.2 → 50.5 / 16.0 | 81.2 / 7.9 → 70.0 / 6.2 | 116.4 / 5.5 → 97.6 / 4.6 | 142.2 / 5.5 → 133.6 / 4.7 |
+| `atanhf_in`, exponent | 15.5 / 5.3 → 12.3 / 5.4 | 36.5 / 3.6 → 28.1 / 3.8 | 71.5 / 3.4 → 52.3 / 2.8 | 106.6 / 3.8 → 74.6 / 2.6 |
 
 `mathri_asinhf_in`, `mathri_acoshf_in` and `mathri_atanhf_in` return strict enclosures `[lo, hi]` of their functions in every rounding mode (`AsinhSpec32In`, `AcoshSpec32In`, `AtanhSpec32In` in `Mathri/Asinh/Spec.lean`; theorems `Mathri.Asinh.cpAsInFn_spec`, `cpAcInFn_spec`, `cpAtInFn_spec`, instances in [`Mathri/Asinh/F32/IN/Inst.lean`](../Mathri/Asinh/F32/IN/Inst.lean)). They run the FMA-free [CellPoly](#cellpoly) kernels of `mathri_<f>_cr` (`Mathri.Asinh.F32.CR.CellPoly.Inst`), with no axiom beyond theirs (`Mathri.TMD.asinhf_cell`, `acoshf_cell`, `atanhf_cell`), and no rounding-mode guard (`Mathri.Registry.anyModesIn`): the kernel's binary64 `y`, or the binary64 listed for the word of `|x|` among the exceptions of the `cr` program, takes the sign of `x`, and its binary32 ends in the caller's mode come from `Mathri.F32.tail2IR` (one comparison and two selects). `y` lies strictly inside the rounding cell of `f(|x|)` by the `cr` axioms and the rational checks of the `cr` programs, so no input is listed beyond the `cr` exceptions (`cp_main_in` in `CellMain.lean`). The shells ([`Mathri/Asinh/F32/IN/CellFn.lean`](../Mathri/Asinh/F32/IN/CellFn.lean)) handle the rest. Below 2<sup>-12</sup> the ends need no kernel ([`Mathri/Real/HypTiny.lean`](../Mathri/Real/HypTiny.lean)):
 
