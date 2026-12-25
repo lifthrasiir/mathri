@@ -50,7 +50,7 @@ private theorem erfc_range {a : ℝ} (ha : |a| ≤ 251 / 64) : 1 / 2 ^ 100 ≤ e
   · linarith only [h4]
 
 /-- **`mathri_erfcf_in` with FMA keeps its promise in every rounding mode.** -/
-theorem spec (m : Mode) : ErfcSpec32In (fn.runM m) := by
+theorem spec (m : IR.Mode) : ErfcSpec32In (fn.runM m) := by
   unfold fn
   rw [estInFn_runM W IN.Gen.fn _ _ m (c := inC) (fun x => rfl)]
   split_ifs with hm

@@ -14,6 +14,7 @@ import Mathri.Erf.F32.Row.Spec
 import Mathri.F32.Bits
 import Mathri.F32.Class
 import Mathri.F32.Cmp
+import Mathri.F32.Word
 
 @[expose] public section
 
@@ -66,7 +67,7 @@ private theorem low {a : ℝ} (ha : 1 / 2 ^ 100 ≤ a) : 1 / 2 ^ 100 ≤ erf a :
   exact h.trans (FloatLib.Numerics.strictMono_erf.monotone ha)
 
 /-- **`mathri_erff_in` with FMA keeps its promise in every rounding mode.** -/
-theorem spec (m : Mode) : ErfSpec32In (fn.runM m) := by
+theorem spec (m : IR.Mode) : ErfSpec32In (fn.runM m) := by
   unfold fn
   rw [estInFn_runM W IN.Gen.fn _ _ m (c := inC) (fun x => rfl)]
   split_ifs with hm
