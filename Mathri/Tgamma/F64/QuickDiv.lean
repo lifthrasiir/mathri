@@ -101,6 +101,55 @@ theorem qRes_spec (nf : Bool) {q D h : Binary64} (fq : Fin64 q) (fD : Fin64 D) (
       norm_num
     linarith only [r, t, he, m, n]
 
+/-- The residual of `q` over the divisor's high part, against the exact quotient. -/
+private theorem quot_real {h l D Dl q lam : ℝ} (B0 : 0 < |D|) (hDl : |Dl| ≤ |D| / 2 ^ 52)
+    (hl : |l| ≤ lam * |h|) (hlam : lam ≤ 1 / 64)
+    (eq : |q - h / D| ≤ 201 / 100 / 2 ^ 53 * |h / D|) :
+    |q + (h - q * D + (l - q * Dl)) / D - (h + l) / (D + Dl)| ≤
+      1 / 2 ^ 52 * (lam * |h / D| + 1 / 2 ^ 50 * |h / D|) := by
+  have Bne : D ≠ 0 := abs_pos.1 B0
+  set Q := |h / D| with hQ
+  have Q0 : 0 ≤ Q := abs_nonneg _
+  have dl1 : |Dl / D| ≤ 1 / 2 ^ 52 := by
+    rw [abs_div, div_le_iff₀ B0]; linarith only [hDl]
+  have Dne : D + Dl ≠ 0 := by
+    intro h0
+    have : |Dl| = |D| := by rw [show Dl = -D by linarith only [h0], abs_neg]
+    rw [this] at hDl
+    have n : |D| / 2 ^ 52 ≤ |D| * (1 / 2) := by
+      rw [div_eq_mul_one_div]; exact mul_le_mul_of_nonneg_left (by norm_num) B0.le
+    linarith only [hDl, n, B0]
+  set Y := (h + l) / (D + Dl) with hY
+  have eY : (h + l) / D = Y + Y * (Dl / D) := by rw [hY]; field_simp
+  have lD : |l / D| ≤ lam * Q := by
+    rw [hQ, abs_div, abs_div, div_eq_mul_one_div]
+    exact (mul_le_mul_of_nonneg_right hl (by positivity)).trans (le_of_eq (by ring))
+  have Xu : lam * Q ≤ 1 / 64 * Q := mul_le_mul_of_nonneg_right hlam Q0
+  have hYd : |Y * (Dl / D)| ≤ 1 / 2 ^ 52 * |Y| := by
+    rw [abs_mul, mul_comm]; exact mul_le_mul_of_nonneg_right dl1 (abs_nonneg _)
+  have eY' : Y = h / D + l / D - Y * (Dl / D) := by rw [← add_div, eY]; ring
+  have hYb : |Y| ≤ 11 / 10 * Q := by
+    have a1 := abs_sub (h / D + l / D) (Y * (Dl / D))
+    rw [← eY'] at a1
+    have a2 := abs_add_le (h / D) (l / D)
+    have n : (1 : ℝ) / 2 ^ 52 * |Y| ≤ 1 / 100 * |Y| :=
+      mul_le_mul_of_nonneg_right (by norm_num) (abs_nonneg _)
+    linarith only [a1, a2, hYd, lD, Xu, n, hQ, Q0]
+  have Yq : |Y - q| ≤ lam * Q + 1 / 2 ^ 50 * Q := by
+    have e : Y - q = l / D - Y * (Dl / D) - (q - h / D) := by linarith only [eY']
+    rw [e]
+    have a1 := abs_sub (l / D - Y * (Dl / D)) (q - h / D)
+    have a2 := abs_sub (l / D) (Y * (Dl / D))
+    have n : (1 / 2 ^ 52 * (11 / 10) + 201 / 100 / 2 ^ 53 : ℝ) * Q ≤ 1 / 2 ^ 50 * Q :=
+      mul_le_mul_of_nonneg_right (by norm_num) Q0
+    linarith only [a1, a2, lD, hYd, hYb, eq, n]
+  have e : q + (h - q * D + (l - q * Dl)) / D - Y = (Y - q) * (Dl / D) := by
+    have h1 : q + (h - q * D + (l - q * Dl)) / D = (h + l) / D - q * (Dl / D) := by
+      field_simp; ring
+    rw [h1, eY]; ring
+  rw [e, abs_mul, mul_comm]
+  exact mul_le_mul dl1 Yq (abs_nonneg _) (by positivity)
+
 /-- **The quotient.** -/
 theorem qDiv_spec (nf : Bool) {h l D Dl : Binary64} (fh : Fin64 h) (fl : Fin64 l) (fD : Fin64 D)
     (fDl : Fin64 Dl) (hh : |val h| ≤ 4) (hh0 : 1 / 4 ≤ |val h|) (hD : |val D| ≤ 4)
@@ -267,53 +316,9 @@ theorem qDiv_spec (nf : Bool) {h l D Dl : Binary64} (fh : Fin64 h) (fl : Fin64 l
   have e3 : |val w / val D - N / val D| ≤ (202 / 100 / 2 ^ 53 * (lam * H) + 1 / 2 ^ 99) * K := by
     rw [← sub_div, div_eq_mul_one_div, abs_mul]
     exact mul_le_mul_of_nonneg_right wN K0.le
-  -- the exact quotient
-  have dl1 : |val Dl / val D| ≤ 1 / 2 ^ 52 := by
-    rw [abs_div, div_le_iff₀ B0]; linarith only [hDl]
-  have Dne : val D + val Dl ≠ 0 := by
-    intro h0
-    have : |val Dl| = |val D| := by
-      rw [show val Dl = -val D by linarith only [h0], abs_neg]
-    rw [this] at hDl
-    have n : |val D| / 2 ^ 52 ≤ |val D| * (1 / 2) := by
-      rw [div_eq_mul_one_div]; exact mul_le_mul_of_nonneg_left (by norm_num) B0.le
-    linarith only [hDl, n, B0]
+  have e4 := quot_real (q := val q) B0 hDl hl hlam (by rw [eQ]; exact eq)
+  rw [← hN, eQ] at e4
   set Y := (val h + val l) / (val D + val Dl) with hY
-  have eY : (val h + val l) / val D = Y + Y * (val Dl / val D) := by
-    rw [hY]; field_simp
-  have lD : |val l / val D| ≤ lam * (H * K) := by
-    rw [div_eq_mul_one_div, abs_mul]
-    exact (mul_le_mul_of_nonneg_right hl K0.le).trans (le_of_eq (by ring))
-  have hYd : |Y * (val Dl / val D)| ≤ 1 / 2 ^ 52 * |Y| := by
-    rw [abs_mul, mul_comm]; exact mul_le_mul_of_nonneg_right dl1 (abs_nonneg _)
-  have hYb : |Y| ≤ 11 / 10 * (H * K) := by
-    have e : Y = val h / val D + val l / val D - Y * (val Dl / val D) := by
-      rw [← add_div, eY]; ring
-    have a1 := abs_sub (val h / val D + val l / val D) (Y * (val Dl / val D))
-    rw [← e] at a1
-    have a2 := abs_add_le (val h / val D) (val l / val D)
-    rw [eQ] at a2
-    have n : (1 : ℝ) / 2 ^ 52 * |Y| ≤ 1 / 100 * |Y| :=
-      mul_le_mul_of_nonneg_right (by norm_num) (abs_nonneg _)
-    linarith only [a1, a2, hYd, lD, Xu, n, HK]
-  have Yq : |Y - val q| ≤ lam * (H * K) + 1 / 2 ^ 50 * (H * K) := by
-    have e : Y - val q = val l / val D - Y * (val Dl / val D) - (val q - val h / val D) := by
-      have : Y = val h / val D + val l / val D - Y * (val Dl / val D) := by
-        rw [← add_div, eY]; ring
-      linarith only [this]
-    rw [e]
-    have a1 := abs_sub (val l / val D - Y * (val Dl / val D)) (val q - val h / val D)
-    have a2 := abs_sub (val l / val D) (Y * (val Dl / val D))
-    have n : (1 / 2 ^ 52 * (11 / 10) + 201 / 100 / 2 ^ 53 : ℝ) * (H * K) ≤
-        1 / 2 ^ 50 * (H * K) := mul_le_mul_of_nonneg_right (by norm_num) (by positivity)
-    linarith only [a1, a2, lD, hYd, hYb, eq, n]
-  have e4 : |val q + N / val D - Y| ≤ 1 / 2 ^ 52 * (lam * (H * K) + 1 / 2 ^ 50 * (H * K)) := by
-    have e : val q + N / val D - Y = (Y - val q) * (val Dl / val D) := by
-      have h1 : val q + N / val D = (val h + val l) / val D - val q * (val Dl / val D) := by
-        rw [hN]; field_simp; ring
-      rw [h1, eY]; ring
-    rw [e, abs_mul, mul_comm]
-    exact mul_le_mul dl1 Yq (abs_nonneg _) (by positivity)
   refine ⟨fq, fv, ?_, eq, ?_⟩
   · change |val q + val o - Y| ≤ _
     have e : val q + val o - Y = (val o - val w / val D) + (val w / val D - N / val D) +

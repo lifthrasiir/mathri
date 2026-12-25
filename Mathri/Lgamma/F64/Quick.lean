@@ -75,6 +75,9 @@ private theorem big {x : ℝ} (h : x ≤ 2 ^ 60) : x ≤ 2 ^ 1000 :=
 private theorem big' {x : ℝ} (h : x ≤ 2 ^ 60) : x ≤ 2 ^ 900 :=
   h.trans (pow_le_pow_right₀ (by norm_num) (by norm_num))
 
+private theorem lgQSub_eq (c L : Binary64 × Binary64) : lgQSub c L =
+    ((t2s c.1 (-L.1)).1, ((t2s c.1 (-L.1)).2 + c.2) - L.2) := rfl
+
 private theorem sub_spec {c L : Binary64 × Binary64} {l₀ : ℝ} (f1 : Fin64 c.1) (f2 : Fin64 c.2)
     (g1 : Fin64 L.1) (g2 : Fin64 L.2) (h1 : |val c.1| ≤ 4) (h2 : |val c.2| ≤ l₀)
     (hl : l₀ ≤ 1 / 2 ^ 6) (k1 : |val L.1| ≤ 45) (k2 : |val L.2| ≤ 1 / 2 ^ 18) :
@@ -113,9 +116,8 @@ private theorem sub_spec {c L : Binary64 × Binary64} {l₀ : ℝ} (f1 : Fin64 c
     have n : (1 : ℝ) / 2 ^ 6 + 1 / 2 ^ 46 + 1 / 2 ^ 18 ≤ 2 ^ 60 := by norm_num
     linarith only [hl, n])))
   have m2 := mul_le_mul_of_nonneg_left s2 (show (0 : ℝ) ≤ 1 / 2 ^ 53 by norm_num)
-  change Fin64 t.1 ∧ Fin64 ((t.2 + c.2) - L.2) ∧ |val t.1| ≤ 50 ∧
-    |val ((t.2 + c.2) - L.2)| ≤ l₀ + 1 / 2 ^ 17 ∧
-    |val t.1 + val ((t.2 + c.2) - L.2) - (val c.1 + val c.2 - (val L.1 + val L.2))| ≤ _
+  rw [lgQSub_eq, ← ht]
+  dsimp only
   refine ⟨a1, b2, t1, ?_, ?_⟩
   · have n : (1 : ℝ) / 2 ^ 53 * (1 / 2 ^ 6 + 1 / 2 ^ 46 + 1 / 2 ^ 18) + 1 / 2 ^ 1000 + 1 / 2 ^ 46 +
         1 / 2 ^ 18 ≤ 1 / 2 ^ 17 := by norm_num
