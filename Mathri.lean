@@ -900,7 +900,10 @@ public import Mathri.Cbrt.F64.CR.D6Tab
 public import Mathri.Cbrt.F64.CR.D6Word
 public import Mathri.Cbrt.F64.CR.Dec
 public import Mathri.Cbrt.F64.CR.FastD6
+public import Mathri.Cbrt.F64.CR.FastNoFma
+public import Mathri.Cbrt.F64.CR.FastNoFmaErr
 public import Mathri.Cbrt.F64.CR.Fn
+public import Mathri.Cbrt.F64.CR.NoFmaSpec
 public import Mathri.Cbrt.F64.CR.Gen
 public import Mathri.Cbrt.F64.CR.GenInt
 public import Mathri.Cbrt.Magic.Core
@@ -930,6 +933,7 @@ public import Mathri.Cbrt.F32.P2.Gen
 public import Mathri.Cbrt.F32.Red
 public import Mathri.Cbrt.F64.IN.Gen
 public import Mathri.Cbrt.F64.IN.Quick
+public import Mathri.Cbrt.F64.IN.QuickNoFma
 public import Mathri.Cbrt.F64.P0.Gen
 public import Mathri.Cbrt.F64.P15.Gen
 public import Mathri.Cbrt.F64.P24.Gen
@@ -3576,7 +3580,6 @@ public import Mathri.Rsqrt.F32.P14.Gen
 public import Mathri.Rsqrt.F32.P14.Spec
 public import Mathri.Rsqrt.F32.P2.Fn
 public import Mathri.Rsqrt.F32.P2.Gen
-public import Mathri.Rsqrt.F32.P2.Quick
 public import Mathri.Rsqrt.F32.P2.Spec
 public import Mathri.Rsqrt.F32.Shell
 public import Mathri.Rsqrt.F64.CR.Any
