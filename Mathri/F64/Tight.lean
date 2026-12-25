@@ -4,7 +4,8 @@ Sharper facts of rounding to nearest in binary64, for programs promised within t
 * `rn_tight`: in the normal range `|RN(z) - z| ≤ u/(1 + u)·|z|`; the slack against `u·|z|` takes an
   underflow elsewhere;
 * `rn_half`: the absolute error `2^(e-54)` of `|z| ≤ 2^e`;
-* `rn_two`: a real within one unit of `s` rounds to within two units of `s`, also across a power of two.
+* `rn_two`: a real within one unit of `s` rounds to within two units of `s`, also across a power of two;
+  `rn_one`: one within half a unit, to within one.
 -/
 module
 
@@ -72,10 +73,11 @@ theorem rn_half {z : ℝ} (e : ℤ) (he : -1021 ≤ e) (hz : |z| ≤ 2 ^ e) :
   rw [this, abs_mul, abs_of_pos hg]
   exact mul_le_mul_of_nonneg_right hr hg.le
 
-/-- **Within one unit, rounded, within two.** -/
-theorem rn_two {z s : ℝ} (h : |z - s| ≤ ulp s) : |Model.roundAt fmt z - s| ≤ 2 * ulp s := by
+/-- **Rounding at most doubles a distance of half a unit or more.** -/
+theorem rn_twice {z s e : ℝ} (h : |z - s| ≤ e) (he : ulp s ≤ 2 * e) :
+    |Model.roundAt fmt z - s| ≤ 2 * e := by
   obtain ⟨c, hc, hu, hs, -⟩ := ulp_spec s
-  rw [hu] at h ⊢
+  rw [hu] at he
   have hg := two_zpow_pos c
   have hP : (2 : ℝ) ^ (c + 53) = 2 ^ 53 * 2 ^ c := by
     rw [add_comm, zpow_add₀ (by norm_num)]; norm_cast
@@ -106,15 +108,23 @@ theorem rn_two {z s : ℝ} (h : |z - s| ≤ ulp s) : |Model.roundAt fmt z - s| �
   rcases le_total z (n * g) with k | k
   · replace r0 := r0.trans (le_of_eq (abs_of_nonneg (by linarith only [k])))
     have := abs_le.1 r0
-    constructor <;> linarith only [this.1, this.2, a1, a2, h0, h1, hg]
+    constructor <;> linarith only [this.1, this.2, a1, a2, h0, h1, hg, he]
   rcases le_total z ((n + 1) * g) with k' | k'
   · replace r0 := r0.trans (le_of_eq (abs_of_nonpos (by linarith only [k])))
     replace r1 := r1.trans (le_of_eq (abs_of_nonneg (by linarith only [k'])))
     have t0 := abs_le.1 r0
     have t1 := abs_le.1 r1
-    constructor <;> linarith only [t0.1, t1.2, h0, h1, hg]
+    constructor <;> linarith only [t0.1, t1.2, h0, h1, hg, he]
   · replace r1 := r1.trans (le_of_eq (abs_of_nonpos (by linarith only [k'])))
     have := abs_le.1 r1
-    constructor <;> linarith only [this.1, this.2, a1, a2, h0, h1, hg]
+    constructor <;> linarith only [this.1, this.2, a1, a2, h0, h1, hg, he]
+
+/-- **Within one unit, rounded, within two.** -/
+theorem rn_two {z s : ℝ} (h : |z - s| ≤ ulp s) : |Model.roundAt fmt z - s| ≤ 2 * ulp s :=
+  rn_twice h (by linarith only [(abs_nonneg _).trans h])
+
+/-- **Within half a unit, rounded, within one.** -/
+theorem rn_one {z s : ℝ} (h : |z - s| ≤ ulp s / 2) : |Model.roundAt fmt z - s| ≤ ulp s :=
+  (rn_twice h (by linarith only)).trans (by linarith only)
 
 end Mathri.F64
