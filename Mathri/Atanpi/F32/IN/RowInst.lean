@@ -1,19 +1,20 @@
 /-
-`mathri_atanpif_in`, `mathri_asinpif_in` and `mathri_acospif_in`: in round-to-nearest a binary64
-kernel with the neighbour test (`Mathri.Atanpi.rowIn32`; the core of `atanpi_p0`, and the rows of
-`asinpif_cr` and `acospif_cr`), and the programs of
-`Mathri.Atanpi.F32.IN.Gen`, `AsinGen` and `AcosGen` as the slow path and in the other rounding modes,
-which alone need the axioms `Mathri.TMD.atanpif_cell`, `asinpif_cell` and `acospif_cell`. They hold in
-every mode: the C runs them without the rounding-mode guard (`Mathri.Registry.anyModesIn`).
+`mathri_atanpif_in`, `mathri_asinpif_in` and `mathri_acospif_in`: in round-to-nearest a binary64 kernel with
+the neighbour test on every ordinary input and constants next to `±1/2` where the value is that close to it
+(`Mathri.Atanpi.F32.IN.WideFn`), and the programs of `Mathri.Atanpi.F32.IN.Gen`, `AsinGen` and `AcosGen` as
+the slow path and in the other rounding modes, which alone need the axioms `Mathri.TMD.atanpif_cell`,
+`asinpif_cell` and `acospif_cell`. They hold in every mode: the C runs them without the rounding-mode guard
+(`Mathri.Registry.anyModesIn`).
 -/
 module
 
-public import Mathri.Atanpi.F32.IN.Row
 public import Mathri.Atanpi.F32.IN.Gen
 public import Mathri.Atanpi.F32.IN.AsinGen
 public import Mathri.Atanpi.F32.IN.AcosGen
-public import Mathri.Atanpi.F32.IN.Core
+public import Mathri.Atanpi.F32.IN.WideFn
+public import Mathri.Atanpi.F32.IN.WideSpec
 public import Mathri.Atanpi.F32.CR.ArcRow.Rows
+public import Mathri.Atanpi.F64.CR.ZData
 
 @[expose] public section
 
@@ -25,12 +26,13 @@ private theorem lenArc : CR.ArcRow.Data.T.length = 1024 := by decide +kernel
 
 /-! ## `atanpif_in` -/
 
-def atanpifFn : Fn1I := rowIn32 0x32000000#32 0x117f0000#32 (coreKIR F64.CR.ZData.Th F64.CR.ZData.Tl) Gen.fn
-  "atanpif_in_full" "mathri_atanpif_in"
+def atanpifFn : Fn1I := wideIn32 0x02800000#32 0x48a2f984#32 (coreWKIR F64.CR.ZData.Th)
+  (constSlowIR 0x4b22f984#32 0x345d067c#32 (0xbf000000#32, 0xbeffffff#32) (0x3effffff#32, 0x3f000000#32) Gen.fn
+    "atanpif_in_full") Gen.fn "atanpif_in_full" "mathri_atanpif_in"
 
 /-- **`mathri_atanpif_in` keeps its promise in every rounding mode.** -/
 theorem atanpifSpec (m : Mode) : AtanpiSpec32In (atanpifFn.runM m) :=
-  coreIn_spec Gen.spec _ _ m
+  atanWide_spec Gen.spec _ _ m
 
 /-- `mathri_atanpif_in`. -/
 def atanpif_in : CertifiedAtanpifIn where
@@ -52,12 +54,12 @@ def atanpifAny : AnyModeIn where
 
 /-! ## `asinpif_in` -/
 
-def asinpifFn : Fn1I := rowIn32 0x3c800000#32 0x03000000#32 (arcRowKIR CR.ArcRow.Data.T none) AsinGen.fn
-  "asinpif_in_full" "mathri_asinpif_in"
+def asinpifFn : Fn1I := wideIn32 0x02800000#32 0x3d000000#32 (arcWideKIR CR.ArcRow.Data.T none)
+  (AsinGen.fn.cold "asinpif_in_full") AsinGen.fn "asinpif_in_full" "mathri_asinpif_in"
 
 /-- **`mathri_asinpif_in` keeps its promise in every rounding mode.** -/
 theorem asinpifSpec (m : Mode) : AsinpiSpec32In (asinpifFn.runM m) :=
-  asinRowIn_spec CR.ArcRow.φ_ok rfl CR.ArcRow.rows lenArc AsinGen.spec _ _ m
+  asinWide_spec CR.ArcRow.φ_ok rfl CR.ArcRow.rows lenArc AsinGen.spec _ _ m
 
 /-- `mathri_asinpif_in`. -/
 def asinpif_in : CertifiedAsinpifIn where
@@ -79,12 +81,14 @@ def asinpifAny : AnyModeIn where
 
 /-! ## `acospif_in` -/
 
-def acospifFn : Fn1I := rowIn32 0x3c800000#32 0x03000000#32 (arcRowKIR CR.ArcRow.Data.T (some CR.ArcRow.φ.H)) AcosGen.fn
-  "acospif_in_full" "mathri_acospif_in"
+def acospifFn : Fn1I := wideIn32 0x33c00000#32 0x0bc00000#32
+  (arcWideKIR CR.ArcRow.Data.T (some CR.ArcRow.φ.H))
+  (constSlowIR 0x00000001#32 0x33bfffff#32 (0x3f000000#32, 0x3f000001#32) (0x3effffff#32, 0x3f000000#32)
+    AcosGen.fn "acospif_in_full") AcosGen.fn "acospif_in_full" "mathri_acospif_in"
 
 /-- **`mathri_acospif_in` keeps its promise in every rounding mode.** -/
 theorem acospifSpec (m : Mode) : AcospiSpec32In (acospifFn.runM m) :=
-  acosRowIn_spec CR.ArcRow.φ_ok rfl CR.ArcRow.rows lenArc AcosGen.spec _ _ m
+  acosWide_spec CR.ArcRow.φ_ok rfl CR.ArcRow.rows lenArc AcosGen.spec _ _ m
 
 /-- `mathri_acospif_in`. -/
 def acospif_in : CertifiedAcospifIn where
