@@ -54,9 +54,11 @@ noncomputable def tgW (nf : Bool) (L : L64Words) (E : E64Words) (x : Binary64) :
   tgWm (tgMid nf) nf L E x
 
 /-- The program, context `[x]`: the C functions `mname` (the middle path, the program `midIR`),
-`ename` (the power of two), `pname` and `qname` (Stirling's series, the reflection). -/
+`ename` (the power of two), `pname` and `qname` (Stirling's series, the reflection), and those of
+`out`, if given, for the parts of these two (`tgPosIR`, `tgNegIR`). -/
 def tgIRm (midIR : Exp [.f64] .f64) (nf : Bool) (L : L64Words) (E : E64Words)
-    (mname ename pname qname : String) : Exp [.f64] .f64 :=
+    (mname ename pname qname : String) (out : String → Option String := fun _ => none) :
+    Exp [.f64] .f64 :=
   -- [b, x]; [a, b, x]
   .note (.rem "b = bits of x, a = bits of |x|. |x| < 2^-56: Gamma(x) = 1/x. Then the middle path") <|
   .note (.rem "below 8.5, Stirling above, the reflection for x <= -8.5.") <|
@@ -80,11 +82,11 @@ def tgIRm (midIR : Exp [.f64] .f64) (nf : Bool) (L : L64Words) (E : E64Words)
           (.flag .invalid (v# 2) (.ofBits64 (.word 0x7ff8000000000000#64)))))
     (.ite (.ult (v# 1) (.word 0x8000000000000000#64))
       (.ite (.lt64 (v# 2) (.f64 w172))
-        (.ofBits64 (.call (ps := [.f64]) (params := ["x"]) pname .dontCare (tgPosIR nf L E ename)
+        (.ofBits64 (.call (ps := [.f64]) (params := ["x"]) pname .dontCare (tgPosIR nf L E ename out)
           (.tcons (v# 2) .tnil)))
         (.flag .overflow (.f64 0x7fe0000000000000) (.ofBits64 (.word 0x7ff0000000000000#64))))
       (.ite (yNotIntDIR (v# 0))
-        (.ofBits64 (.call (ps := [.f64]) (params := ["x"]) qname .dontCare (tgNegIR nf L E ename)
+        (.ofBits64 (.call (ps := [.f64]) (params := ["x"]) qname .dontCare (tgNegIR nf L E ename out)
           (.tcons (v# 2) .tnil)))
         (.flag .invalid (v# 2) (.ofBits64 (.word 0x7ff8000000000000#64))))))
     (.ite (.eq (v# 1) (.word 0xfff0000000000000#64))
@@ -92,34 +94,37 @@ def tgIRm (midIR : Exp [.f64] .f64) (nf : Bool) (L : L64Words) (E : E64Words)
       (.add64 (v# 2) (v# 2))))
 
 /-- The program on the middle path `tgMidIR` (`tgamma_p0`). -/
-def tgIR (nf : Bool) (L : L64Words) (E : E64Words) (mname ename pname qname : String) :
+def tgIR (nf : Bool) (L : L64Words) (E : E64Words) (mname ename pname qname : String)
+    (out : String → Option String := fun _ => none) :
     Exp [.f64] .f64 :=
-  tgIRm (tgMidIR nf) nf L E mname ename pname qname
+  tgIRm (tgMidIR nf) nf L E mname ename pname qname out
 
 set_option maxRecDepth 100000 in
 theorem tgIRm_evalP (midIR : Exp [.f64] .f64) (mid : Binary64 → Binary64)
     (hm : ∀ (y : Binary64) (ρ : Env []), midIR.evalP (fun w => ExecFloat.Binary.ofNatBits w)
       (.cons y ρ) = mid y)
-    (nf : Bool) (L : L64Words) (E : E64Words) (mname ename pname qname : String) (x : Binary64) :
-    (tgIRm midIR nf L E mname ename pname qname).evalP (fun w => ExecFloat.Binary.ofNatBits w)
+    (nf : Bool) (L : L64Words) (E : E64Words) (mname ename pname qname : String) (x : Binary64)
+    (out : String → Option String := fun _ => none) :
+    (tgIRm midIR nf L E mname ename pname qname out).evalP (fun w => ExecFloat.Binary.ofNatBits w)
       (.cons x .nil) = tgWm mid nf L E x := by
   have hm' : ∀ ρ : Env [.f64], midIR.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ =
       mid (ρ.get .zero) := by
     intro ρ; cases ρ with | cons y ρ => cases ρ; exact hm y .nil
-  have hp : ∀ ρ : Env [.f64], (tgPosIR nf L E ename).evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ =
+  have hp : ∀ ρ : Env [.f64], (tgPosIR nf L E ename out).evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ =
       tgPosW nf L E (ρ.get .zero) := by
-    intro ρ; cases ρ with | cons y ρ => cases ρ; exact tgPosIR_evalP nf L E ename y
-  have hq : ∀ ρ : Env [.f64], (tgNegIR nf L E ename).evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ =
+    intro ρ; cases ρ with | cons y ρ => cases ρ; exact tgPosIR_evalP nf L E ename out y
+  have hq : ∀ ρ : Env [.f64], (tgNegIR nf L E ename out).evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ =
       tgNegW nf L E (ρ.get .zero) := by
-    intro ρ; cases ρ with | cons y ρ => cases ρ; exact tgNegIR_evalP nf L E ename y
+    intro ρ; cases ρ with | cons y ρ => cases ρ; exact tgNegIR_evalP nf L E ename out y
   simp only [tgIRm, Exp.evalP, Env.get, Env.pushT, List.reverseAux, hm', hp, hq, yNotIntDIR_eval]
   rfl
 
 set_option maxRecDepth 100000 in
 theorem tgIR_evalP (nf : Bool) (L : L64Words) (E : E64Words) (mname ename pname qname : String)
-    (x : Binary64) :
-    (tgIR nf L E mname ename pname qname).evalP (fun w => ExecFloat.Binary.ofNatBits w)
+    (x : Binary64) (out : String → Option String := fun _ => none) :
+    (tgIR nf L E mname ename pname qname out).evalP (fun w => ExecFloat.Binary.ofNatBits w)
       (.cons x .nil) = tgW nf L E x :=
   tgIRm_evalP _ _ (fun y ρ => by cases ρ; exact tgMidIR_evalP nf _ y) nf L E mname ename pname qname x
+    out
 
 end Mathri.Tgamma

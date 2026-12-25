@@ -6,7 +6,7 @@ kinds of targets.
 module
 
 public import Mathri.Beta.F32.Bound
-public import Mathri.Tgamma.F64.P0.Gen
+public import Mathri.Tgamma.F64.P0.GenFree
 public import Mathri.Exp.F64.Inst
 public import Mathri.Log.F64.Inst
 public import Mathri.Log1p.F64.P0.Inst
@@ -18,11 +18,11 @@ namespace Mathri.Beta.F32.P0.Gen
 /-- The certified function. -/
 def certified : CertifiedBeta32 where
   fn := btfFn "mathri_betaf_p0" ⟨"tgamma_nf_frame", "exp_nf_frame", "log_nf_frame", "log1p_nf_frame"⟩
-    Tgamma.F64.P0.Gen.p0NoFma.fn Exp.F64.Inst.p0NoFma.fn Log.F64.Inst.p0NoFma.fn
+    Tgamma.F64.P0.GenFree.p0Wide.fn Exp.F64.Inst.p0NoFma.fn Log.F64.Inst.p0NoFma.fn
     Log1p.F64.P0.Inst.log1p_p0NoFma.fn
   p := 0
   theorem_ := "Mathri.Beta.F32.P0.Gen.certified"
-  sound := btfFn_spec Tgamma.F64.P0.Gen.p0NoFma.sound Exp.F64.Inst.p0NoFma.sound
+  sound := btfFn_spec Tgamma.F64.P0.GenFree.p0Wide.sound Exp.F64.Inst.p0NoFma.sound
     Log.F64.Inst.p0NoFma.sound Log1p.F64.P0.Inst.log1p_p0NoFma.sound _ _
 
 end Mathri.Beta.F32.P0.Gen

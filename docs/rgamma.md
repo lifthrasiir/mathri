@@ -17,7 +17,9 @@ No timings have been taken yet.
     otherwise    round(1/y)
 
 * `tgamma` is the body of the FMA-free `mathri_tgamma_p0` ([tgamma.md](tgamma.md)), called as a C function of its own:
-  within an ulp, and NaN at the negative integers.
+  within an ulp, and NaN at the negative integers. Its Stirling series and its reflection are C functions of
+  their own (`Mathri.Tgamma.F64.P0.GenFree.p0Wide`), never inlined in the SPMD versions (`Mathri.Emit.Vec.isFramed`), which
+  keeps the stack frames within a page on 16 lanes.
 * From `-64` on `|Γ(x)| ≥ 2^-300` (the reflection), so the quotient is within `2^-40` relatively, and the one
   rounding to binary32 gives one of the two neighbours, subnormal results and `±∞` included (`Mathri.F64.rnd_close`).
   Where `tgamma` overflows, `1/Γ(x) < 2^-200` and the result is a zero.

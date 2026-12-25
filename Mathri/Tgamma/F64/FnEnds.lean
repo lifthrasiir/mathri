@@ -31,15 +31,37 @@ def w184 : Nat := 0x4067000000000000
 def tgPosW (nf : Bool) (L : L64Words) (E : E64Words) (x : Binary64) : BitVec 64 :=
   tgExpW nf E (tgStir nf L x).1 (tgStir nf L x).2
 
-/-- The positive path, context `[x]`, the power of two as the C function `ename`. -/
-def tgPosIR (nf : Bool) (L : L64Words) (E : E64Words) (ename : String) : Exp [.f64] .u64 :=
-  .note (.rem "x >= 8.5: log2 Gamma(x) = th + tl by Stirling's series, then 2 to that power.") <|
-  .unpack (names := ["th", "tl"]) (tgStirIR nf L) (tgExpCall nf ename E (v# 1) (v# 0))
+/-- A program of one binary64, on `v# 0`: in place, or as the C function `name`, which keeps the stack
+frame of its caller small on wide vectors. -/
+def outIR {t : Ty} (name : Option String) (p : ∀ {Δ : List Ty}, Exp (.f64 :: Δ) t)
+    {Γ : List Ty} : Exp (.f64 :: Γ) t :=
+  match name with
+  | none => p
+  | some s => .call (ps := [.f64]) (params := ["x"]) s .dontCare (p (Δ := [])) (.tcons (v# 0) .tnil)
 
-theorem tgPosIR_evalP (nf : Bool) (L : L64Words) (E : E64Words) (ename : String) (x : Binary64) :
-    (tgPosIR nf L E ename).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) =
+theorem outIR_evalP {t : Ty} (name : Option String) (p : ∀ {Δ : List Ty}, Exp (.f64 :: Δ) t)
+    (pool : Nat → Binary32) (y : Binary64)
+    (h : ∀ {Δ : List Ty} (ρ : Env Δ), (p (Δ := Δ)).evalP pool (.cons y ρ) =
+      (p (Δ := [])).evalP pool (.cons y .nil)) {Γ : List Ty} (ρ : Env Γ) :
+    (outIR name p).evalP pool (.cons y ρ) = (p (Δ := Γ)).evalP pool (.cons y ρ) := by
+  cases name with
+  | none => rfl
+  | some s => exact (h ρ).symm
+
+/-- The positive path, context `[x]`, the power of two as the C function `ename`, Stirling's series as
+that of `out "tgamma_stir"`, if given. -/
+def tgPosIR (nf : Bool) (L : L64Words) (E : E64Words) (ename : String)
+    (out : String → Option String := fun _ => none) : Exp [.f64] .u64 :=
+  .note (.rem "x >= 8.5: log2 Gamma(x) = th + tl by Stirling's series, then 2 to that power.") <|
+  .unpack (names := ["th", "tl"]) (outIR (out "tgamma_stir") (tgStirIR nf L)) (tgExpCall nf ename E (v# 1) (v# 0))
+
+theorem tgPosIR_evalP (nf : Bool) (L : L64Words) (E : E64Words) (ename : String)
+    (out : String → Option String) (x : Binary64) :
+    (tgPosIR nf L E ename out).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) =
       tgPosW nf L E x := by
-  simp only [tgPosIR, Exp.evalP, tgStirIR_eval, tgExpCall_eval]
+  have h := outIR_evalP (Γ := []) (out "tgamma_stir") (tgStirIR nf L)
+    (fun w => ExecFloat.Binary.ofNatBits w) x fun ρ => by rw [tgStirIR_eval, tgStirIR_eval]
+  simp only [tgPosIR, Exp.evalP, h, tgStirIR_eval, tgExpCall_eval]
   rfl
 
 /-- The sign of `Γ(x)`, `x = n + t` non-integer below `-8.5`, from the parity of `n` (the last bit of
@@ -123,11 +145,13 @@ theorem tgQIR_evalP (nf : Bool) (pool : Nat → Binary32) (x : Binary64) (ρ : E
   generalize tgP nf (x - ((x + f64w wMagic) - f64w wMagic)) = p
   rfl
 
-/-- `tgX`, context `[x, …]`. -/
-def tgXIR (nf : Bool) (L : L64Words) : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
+/-- `tgX`, context `[x, …]`; `out`: the C functions for its parts `tgamma_quot` (`tgQ`) and
+`tgamma_stir` (`tgStir`), if they get one each. -/
+def tgXIR (nf : Bool) (L : L64Words) (out : String → Option String := fun _ => none) :
+    Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
   -- [q2, q1, x]; the kernel at q1: [q1, 1024, q2, q1, x], [r2, r1, q1, 1024, q2, q1, x]
   .note (.rem "log2|Gamma(x)| = log2(Q) - log2 Gamma(-x), x <= -8.5; log2(Q) from q1 and q2/q1.") <|
-  .unpack (names := ["q1", "q2"]) (tgQIR nf) <|
+  .unpack (names := ["q1", "q2"]) (outIR (out "tgamma_quot") (tgQIR nf)) <|
   .let_ "off" (.f64 w1024) <| .let_ "q1" (v# 2) <|
   .unpack (names := ["r1", "r2"]) (tgL2kIR nf L) <|
   -- hn: [hn, r2, r1, q1, 1024, q2, q1, x]; ln: [ln, hn, r2, r1, q1, 1024, q2, q1, x]
@@ -137,7 +161,7 @@ def tgXIR (nf : Bool) (L : L64Words) : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
   .let_ "c" (.mul64 (.div64 (v# 6) (v# 7)) (.f64 wN1h)) <|
   -- [-x, c, ln, hn, …]; [sl, sh, -x, c, ln, hn, …]
   .let_ "mx" (.neg64 (v# 9)) <|
-  .unpack (names := ["sh", "sl"]) (tgStirIR nf L) <|
+  .unpack (names := ["sh", "sl"]) (outIR (out "tgamma_stir") (tgStirIR nf L)) <|
   -- cb: [cb, sl, sh, -x, c, ln, hn]; big: [big, cb, sl, sh, -x, c, ln, hn]
   .note (.rem "Exact sum of the two exponents: add the larger first (two-sum).") <|
   .let_ "cb" (.lt64 (v# 5) (v# 1)) <|
@@ -149,11 +173,18 @@ def tgXIR (nf : Bool) (L : L64Words) : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
     (.sub64 (.sub64 (v# 8) (v# 7)) (v# 4))) .tnil)
 
 set_option maxRecDepth 100000 in
-theorem tgXIR_evalP (nf : Bool) (L : L64Words) (x : Binary64) (ρ : Env Γ) :
-    (tgXIR nf L).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x ρ) =
+theorem tgXIR_evalP (nf : Bool) (L : L64Words) (out : String → Option String) (x : Binary64)
+    (ρ : Env Γ) :
+    (tgXIR nf L out).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x ρ) =
       ((tgX nf L x).1, (tgX nf L x).2, ()) := by
-  simp only [tgXIR, Exp.evalP, Env.get, Env.pushT, List.reverseAux, tgQIR_evalP, tgL2kIR_eval,
-    tgStirIR_eval]
+  have hq : ∀ {Δ : List Ty} (ρ : Env Δ), (outIR (out "tgamma_quot") (tgQIR nf)).evalP
+      (fun w => ExecFloat.Binary.ofNatBits w) (.cons x ρ) = ((tgQ nf x).1, (tgQ nf x).2, ()) := fun ρ => by
+    rw [outIR_evalP _ _ _ _ fun ρ => by rw [tgQIR_evalP, tgQIR_evalP]]; exact tgQIR_evalP ..
+  have hs : ∀ {Δ : List Ty} (y : Binary64) (ρ : Env Δ), (outIR (out "tgamma_stir") (tgStirIR nf L)).evalP
+      (fun w => ExecFloat.Binary.ofNatBits w) (.cons y ρ) =
+        ((tgStir nf L y).1, (tgStir nf L y).2, ()) := fun y ρ => by
+    rw [outIR_evalP _ _ _ _ fun ρ => by rw [tgStirIR_eval, tgStirIR_eval]]; exact tgStirIR_eval ..
+  simp only [tgXIR, Exp.evalP, Env.get, Env.pushT, List.reverseAux, tgL2kIR_eval, hq, hs]
   unfold tgX tgLq
   generalize tgQ nf x = q
   generalize tgStir nf L (-x) = st
@@ -161,12 +192,14 @@ theorem tgXIR_evalP (nf : Bool) (L : L64Words) (x : Binary64) (ρ : Env Γ) :
 
 end
 
-/-- The negative path, context `[x]`, the power of two as the C function `ename`. -/
-def tgNegIR (nf : Bool) (L : L64Words) (E : E64Words) (ename : String) : Exp [.f64] .u64 :=
+/-- The negative path, context `[x]`, the power of two as the C function `ename`, and the parts of
+`tgXIR` and itself (`tgamma_refl`) as those of `out`, if given. -/
+def tgNegIR (nf : Bool) (L : L64Words) (E : E64Words) (ename : String)
+    (out : String → Option String := fun _ => none) : Exp [.f64] .u64 :=
   .note (.rem "x > -184: the magnitude 2^(Xh + Xl), then the sign of Gamma(x). Below, +0.") <|
   .ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word (BitVec.ofNat 64 w184)))
     (-- [Xl, Xh, x]
-    .unpack (names := ["Xh", "Xl"]) (tgXIR nf L) <|
+    .unpack (names := ["Xh", "Xl"]) (outIR (out "tgamma_refl") (tgXIR nf L out)) <|
     .or (.and (tgExpCall nf ename E (v# 1) (v# 0)) (.word 0x7fffffffffffffff#64))
       (.note (.rem "Sign from the parity of round(x) and the sign of t = x - round(x).") <|
        .let_ "t" (.sub64 (v# 2) (.sub64 (.add64 (v# 2) (.f64 wMagic)) (.f64 wMagic))) <|
@@ -177,10 +210,13 @@ def tgNegIR (nf : Bool) (L : L64Words) (E : E64Words) (ename : String) : Exp [.f
     (.flag .underflow (.f64 1) (.word 0#64))
 
 set_option maxRecDepth 100000 in
-theorem tgNegIR_evalP (nf : Bool) (L : L64Words) (E : E64Words) (ename : String) (x : Binary64) :
-    (tgNegIR nf L E ename).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) =
+theorem tgNegIR_evalP (nf : Bool) (L : L64Words) (E : E64Words) (ename : String)
+    (out : String → Option String) (x : Binary64) :
+    (tgNegIR nf L E ename out).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) =
       tgNegW nf L E x := by
-  simp only [tgNegIR, Exp.evalP, Env.get, tgXIR_evalP, tgExpCall_eval]
+  have hX := outIR_evalP (Γ := []) (out "tgamma_refl") (tgXIR nf L out) _ x fun ρ => by
+    rw [tgXIR_evalP, tgXIR_evalP]
+  simp only [tgNegIR, Exp.evalP, Env.get, hX, tgXIR_evalP, tgExpCall_eval]
   unfold tgNegW tgSign tgTt tgR
   rfl
 
