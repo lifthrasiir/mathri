@@ -319,7 +319,7 @@ public import Mathri.Asinh.F64.P26.NoFma
 public import Mathri.Asinh.F64.CR.Inst
 public import Mathri.Asinh.F64.CR.Gen
 public import Mathri.Asinh.F64.IN.Gen
-public import Mathri.Asinh.F64.IN.Inst
+public import Mathri.Asinh.F64.IN.NoFma
 public import Mathri.Asinh.F64.P0.Gen
 public import Mathri.Asinh.F64.P2.Gen
 public import Mathri.Asinh.F64.P3.Gen
@@ -2602,11 +2602,11 @@ def asinh : Fam where
     prog Asinh.ofAsinh Asinh.F64.P0.Gen.asinh_p0,
     prog Asinh.ofAsinhCR Asinh.F64.CR.Gen.asinh_cr]
   ladderNoFma := List.reduceOption [some (prog Asinh.ofAsinh Asinh.F64.P26.NoFma.asinh_p26NoFma),
-    some (prog Asinh.ofAsinh Asinh.F64.P1.NoFma.asinh_p1NoFma),
     some (prog Asinh.ofAsinh Asinh.F64.P0.NoFma.asinh_p0NoFma),
     auto Asinh.ofAsinhCR NoFma.forAsinhCR Asinh.F64.CR.Inst.asinh_cr]
   work := [prog Asinh.ofAsinh Asinh.F64.P1.Inst.asinh_p1,
     prog Asinh.ofAsinhCR Asinh.F64.CR.Gen.asinh_base2]
+  workNoFma := [prog Asinh.ofAsinh Asinh.F64.P1.NoFma.asinh_p1NoFma]
 
 def acosh : Fam where
   F := Asinh.acosh
@@ -2619,10 +2619,10 @@ def acosh : Fam where
     prog Asinh.ofAcosh Asinh.F64.P0.Gen.acosh_p0,
     prog Asinh.ofAcoshCR Asinh.F64.CR.Gen.acosh_cr]
   ladderNoFma := List.reduceOption [some (prog Asinh.ofAcosh Asinh.F64.P26.NoFma.acosh_p26NoFma),
-    some (prog Asinh.ofAcosh Asinh.F64.P1.NoFma.acosh_p1NoFma),
     some (prog Asinh.ofAcosh Asinh.F64.P0.NoFma.acosh_p0NoFma),
     auto Asinh.ofAcoshCR NoFma.forAcoshCR Asinh.F64.CR.Inst.acosh_cr]
   work := [prog Asinh.ofAcoshCR Asinh.F64.CR.Gen.acosh_base2]
+  workNoFma := [prog Asinh.ofAcosh Asinh.F64.P1.NoFma.acosh_p1NoFma]
 
 def atanh : Fam where
   F := Asinh.atanh
@@ -2632,9 +2632,12 @@ def atanh : Fam where
       (prog Asinh.ofAtanh Asinh.F64.P2.Gen.atanh_p2),
     prog Asinh.ofAtanh Asinh.F64.P0.Gen.atanh_p0,
     prog Asinh.ofAtanhCR Asinh.F64.CR.Gen.atanh_cr]
+  -- vectors of AVX without FMA are faster on the base-2 kernel (docs/asinh.md)
   ladderNoFma := List.reduceOption [some (prog Asinh.ofAtanh Asinh.F64.P26.NoFma.atanh_p26NoFma),
-    some (prog Asinh.ofAtanh Asinh.F64.P1.NoFma.atanh_p1NoFma),
-    some (prog Asinh.ofAtanh Asinh.F64.P0.NoFma.atanh_p0NoFma),
+    some (rungAt (.p 1) (prog Asinh.ofAtanh Asinh.F64.P0.NoFma.atanh_p0NoFma)
+      (prog Asinh.ofAtanh Asinh.F64.P1.NoFma.atanh_p1NoFma)),
+    some (rungAt (.p 0) (prog Asinh.ofAtanh Asinh.F64.P0.NoFma.atanh_p0NoFma)
+      (prog Asinh.ofAtanh Asinh.F64.P0.NoFma.atanh_base2NoFma)),
     auto Asinh.ofAtanhCR NoFma.forAtanhCR Asinh.F64.CR.Inst.atanh_cr]
   ladderX86 := [
     prog Asinh.ofAtanh Asinh.F64.P26.Gen.atanh_p26,
@@ -2747,9 +2750,9 @@ def inFams : List InFam :=
    ⟨Pi.pi64In .cos, Pi.ofPi64In Pi.F64.IN.Inst.cospi_in Pi.F64.IN.Inst.cospi_inNoFma⟩,
    ⟨Pi.pi64In .tan, Pi.ofPi64In Pi.F64.IN.Inst.tanpi_in Pi.F64.IN.Inst.tanpi_inNoFma⟩,
    ⟨Hypot.hypotIn, Hypot.ofHypotIn Hypot.F64.IN.Gen.certified Hypot.F64.IN.Gen.inNoFma⟩,
-   ⟨Asinh.asinhIn, Asinh.ofAsinhIn Asinh.F64.IN.Gen.asinh_in Asinh.F64.IN.Inst.asinh_inNoFma⟩,
-   ⟨Asinh.acoshIn, Asinh.ofAcoshIn Asinh.F64.IN.Gen.acosh_in Asinh.F64.IN.Inst.acosh_inNoFma⟩,
-   ⟨Asinh.atanhIn, Asinh.ofAtanhIn Asinh.F64.IN.Gen.atanh_in Asinh.F64.IN.Inst.atanh_inNoFma⟩,
+   ⟨Asinh.asinhIn, Asinh.ofAsinhIn Asinh.F64.IN.Gen.asinh_in Asinh.F64.IN.NoFma.asinh_in⟩,
+   ⟨Asinh.acoshIn, Asinh.ofAcoshIn Asinh.F64.IN.Gen.acosh_in Asinh.F64.IN.NoFma.acosh_in⟩,
+   ⟨Asinh.atanhIn, Asinh.ofAtanhIn Asinh.F64.IN.Gen.atanh_in Asinh.F64.IN.NoFma.atanh_in⟩,
    ⟨Atan2.atan2In, Atan2.ofAtan2In Atan2.F64.IN.Inst.atan2_in Atan2.F64.IN.Inst.atan2_inNoFma⟩,
    ⟨Exp10.exp10In, Exp10.ofExp10In Exp10.F64.IN.Gen.certified Exp10.F64.IN.NoFma.certified⟩,
    ⟨Exp2m1.exp2m1In, Exp2m1.ofExp2m1In Exp2m1.F64.IN.Gen.certified Exp2m1.F64.IN.Gen.inNoFma⟩,
@@ -2871,13 +2874,13 @@ def dirs64 : List Dir64 :=
      Sinh.ofTanhIn Sinh.F64.IN.GenTanh.certified Sinh.F64.IN.Inst.tanh_inNoFma,
      fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩,
    ⟨"asinh", .mk Real.arsinh, fun _ => True, Asinh.asinhIn,
-     Asinh.ofAsinhIn Asinh.F64.IN.Gen.asinh_in Asinh.F64.IN.Inst.asinh_inNoFma,
+     Asinh.ofAsinhIn Asinh.F64.IN.Gen.asinh_in Asinh.F64.IN.NoFma.asinh_in,
      fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩,
    ⟨"acosh", .mk Real.arcosh, (1 ≤ ·), Asinh.acoshIn,
-     Asinh.ofAcoshIn Asinh.F64.IN.Gen.acosh_in Asinh.F64.IN.Inst.acosh_inNoFma,
+     Asinh.ofAcoshIn Asinh.F64.IN.Gen.acosh_in Asinh.F64.IN.NoFma.acosh_in,
      fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx hd⟩,
    ⟨"atanh", .mk Real.artanh, (|·| < 1), Asinh.atanhIn,
-     Asinh.ofAtanhIn Asinh.F64.IN.Gen.atanh_in Asinh.F64.IN.Inst.atanh_inNoFma,
+     Asinh.ofAtanhIn Asinh.F64.IN.Gen.atanh_in Asinh.F64.IN.NoFma.atanh_in,
      fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx hd⟩,
    ⟨"exp10", .mk fun x => (10 : ℝ) ^ x, fun _ => True, Exp10.exp10In,
      Exp10.ofExp10In Exp10.F64.IN.Gen.certified Exp10.F64.IN.NoFma.certified,
