@@ -1,6 +1,6 @@
 /-
 The reduction of the first stage of the correctly rounded binary64 `exp2` (`Mathri.Exp2.quickTQ`):
-for a finite binary64 `x` with `|x| < 989`,
+for a finite binary64 `x` with `|x| < 1012`,
 
     s = x + SH  is  SH + n/512  with  |x - n/512| ≤ 2^-10  (`SH = 1.5·2^43`, round to nearest)
     r = x - (s - SH)  is exactly  x - n/512
@@ -67,8 +67,8 @@ private theorem quickRed_onGrid {X : ℝ} (hX : OnGrid X) (n : ℤ) (hnX : |X - 
 
 set_option maxHeartbeats 1000000 in
 /-- **The reduction.** -/
-theorem quickRed {x : Binary64} (hx : Fin64 x) (hxa : |val x| < 989) :
-    ∃ n : ℤ, -506368 ≤ n ∧ n ≤ 506368 ∧
+theorem quickRed {x : Binary64} (hx : Fin64 x) (hxa : |val x| < 1012) :
+    ∃ n : ℤ, -518144 ≤ n ∧ n ≤ 518144 ∧
       Fin64 (x - (x + d64 wSH43 - d64 wSH43)) ∧
       val (x - (x + d64 wSH43 - d64 wSH43)) = val x - n / 512 ∧
       |val x - n / 512| ≤ 1 / 1024 ∧
@@ -90,11 +90,11 @@ theorem quickRed {x : Binary64} (hx : Fin64 x) (hxa : |val x| < 989) :
   set n0 : ℤ := ⌊512 * X + 1 / 2⌋ with hn0
   have hn0a : (n0 : ℝ) ≤ 512 * X + 1 / 2 := Int.floor_le _
   have hn0b : 512 * X + 1 / 2 < n0 + 1 := Int.lt_floor_add_one _
-  have hn0lo : -506369 < n0 := by
-    have : (-506369 : ℝ) < n0 := by linarith only [hn0b, hX1]
+  have hn0lo : -518145 < n0 := by
+    have : (-518145 : ℝ) < n0 := by linarith only [hn0b, hX1]
     exact_mod_cast this
-  have hn0hi : n0 < 506369 := by
-    have : (n0 : ℝ) < 506369 := by linarith only [hn0a, hX2]
+  have hn0hi : n0 < 518145 := by
+    have : (n0 : ℝ) < 518145 := by linarith only [hn0a, hX2]
     exact_mod_cast this
   have h9 : (2 : ℝ) ^ (-9 : ℤ) = 1 / 512 := by norm_num
   have hg : OnGrid (SH + n0 / 512) := by
@@ -121,23 +121,23 @@ theorem quickRed {x : Binary64} (hx : Fin64 x) (hxa : |val x| < 989) :
   have hnX : |X - n / 512| ≤ 1 / 1024 := by
     rw [hsn, show SH + n / 512 - (X + SH) = -(X - n / 512) by ring, abs_neg] at hs1
     exact hs1
-  have hn1 : -506368 ≤ n := by
-    have : (-506369 : ℝ) < n := by have := (abs_le.1 hnX).2; linarith only [this, hX1]
-    have : (-506369 : ℤ) < n := by exact_mod_cast this
+  have hn1 : -518144 ≤ n := by
+    have : (-518145 : ℝ) < n := by have := (abs_le.1 hnX).2; linarith only [this, hX1]
+    have : (-518145 : ℤ) < n := by exact_mod_cast this
     omega
-  have hn2 : n ≤ 506368 := by
-    have : (n : ℝ) < 506369 := by have := (abs_le.1 hnX).1; linarith only [this, hX2]
-    have : n < (506369 : ℤ) := by exact_mod_cast this
+  have hn2 : n ≤ 518144 := by
+    have : (n : ℝ) < 518145 := by have := (abs_le.1 hnX).1; linarith only [this, hX2]
+    have : n < (518145 : ℤ) := by exact_mod_cast this
     omega
   -- s - SH = n/512, exactly
   have hng : OnGrid ((n : ℝ) / 512) :=
     ⟨n, -9, by rw [h9]; ring, by rw [abs_lt]; constructor <;> omega, by norm_num⟩
-  have hn1r : (-506368 : ℝ) ≤ n := by exact_mod_cast hn1
-  have hn2r : (n : ℝ) ≤ 506368 := by exact_mod_cast hn2
+  have hn1r : (-518144 : ℝ) ≤ n := by exact_mod_cast hn1
+  have hn2r : (n : ℝ) ≤ 518144 := by exact_mod_cast hn2
   have hndf : Fin64 (x + d64 wSH43 - d64 wSH43) := sub_fin hsf hSf (by
     rw [hsn, hSv, show SH + n / 512 - SH = (n : ℝ) / 512 by rw [hSHd]; ring]
-    have hb : (990 : ℝ) ≤ 2 ^ (1023 : ℤ) :=
-      le_trans (by norm_num : (990 : ℝ) ≤ 2 ^ (10 : ℤ)) (zpow_le_zpow_right₀ (by norm_num) (by norm_num))
+    have hb : (1013 : ℝ) ≤ 2 ^ (1023 : ℤ) :=
+      le_trans (by norm_num : (1013 : ℝ) ≤ 2 ^ (10 : ℤ)) (zpow_le_zpow_right₀ (by norm_num) (by norm_num))
     rw [abs_le]
     constructor <;> linarith only [hn1r, hn2r, hb])
   have hndv : val (x + d64 wSH43 - d64 wSH43) = n / 512 := by

@@ -19,18 +19,18 @@ set_option exponentiation.threshold 2000
 
 /-! ## The whole functions -/
 
-private theorem wordAbs_quick : wordAbs wQuickHi.toNat = 989 := by
-  change wordAbs 0x408ee80000000000 = 989
+private theorem wordAbs_quick : wordAbs wPnHi.toNat = 1012 := by
+  change wordAbs 0x408fa00000000000 = 1012
   unfold wordAbs; norm_num
 
-/-- A fast path within `2^p` ulp on `|x| < 989`, `p ≥ 0`, and a faithful slow path. -/
+/-- A fast path within `2^p` ulp on `|x| < 1012`, `p ≥ 0`, and a faithful slow path. -/
 theorem pn2_shell {fast : Binary64 → Binary64} {slow : Binary64 → Binary64} {p : ℕ}
     (hS : Exp2Spec64 slow 0)
-    (hF : ∀ x : Binary64, Fin64 x → |val x| < 989 →
+    (hF : ∀ x : Binary64, Fin64 x → |val x| < 1012 →
       Fin64 (fast x) ∧ |val (fast x) - (2 : ℝ) ^ val x| ≤ 2 ^ (p : ℤ) * ulp ((2 : ℝ) ^ val x)) :
-    Exp2Spec64 (pnShellF wQuickHi fast slow) p := by
+    Exp2Spec64 (pnShellF wPnHi fast slow) p := by
   obtain ⟨hp0, hhi, hlo, hnan, hinf, hninf⟩ := hS
-  have hslow : ∀ x : Binary64, (Fin64 x → 989 ≤ |val x|) → pnShellF wQuickHi fast slow x = slow x :=
+  have hslow : ∀ x : Binary64, (Fin64 x → 1012 ≤ |val x|) → pnShellF wPnHi fast slow x = slow x :=
     fun x hx => pnShell_slow (by decide) (by decide) wordAbs_quick _ _ hx
   refine ⟨fun x hx h1024 => ?_, fun x hx h => ?_, fun x hx h => ?_, fun x hx => ?_, ?_, ?_⟩
   · rcases pnShell_or (by decide) (by decide) wordAbs_quick fast slow x with ⟨-, hxa, he⟩ | he
@@ -52,10 +52,10 @@ variable {W : QuickWords} {T : List (BitVec 64)} {lo hi B c1 c2 c3 c4 : ℚ} {sl
 /-- **`p1`**: degree 4 without the tail. -/
 theorem pn2_p1 (f : Bool) (hI : PnInst true W T lo hi (1 / 1024) B c1 c2 c3 c4) (hL : Real.log 2 ∈ Set.Icc (lo : ℝ) hi)
     (hhi : hi ≤ 6931472 / 10000000) (hc1 : |c1| ≤ 7 / 10) (hB : B ≤ 100 / 2 ^ 63) (hS : Exp2Spec64 slow.run 0)
-    (slowName name : String) :
-    Exp2Spec64 (pn2Fn f false true W T slow slowName name).run 1 := by
-  rw [show (pn2Fn f false true W T slow slowName name).run = _ from
-    funext (pn2Fn_run f false true W T slow slowName name)]
+    (name : String) :
+    Exp2Spec64 (pn2Fn f false true W T slow name).run 1 := by
+  rw [show (pn2Fn f false true W T slow name).run = _ from
+    funext (pn2Fn_run f false true W (quickTab_spec hI.tab).1 slow name)]
   have hB' : (B : ℝ) ≤ 100 / 2 ^ 63 := by
     have := (Rat.cast_le (K := ℝ)).2 hB; push_cast at this; exact this
   exact pn2_shell (p := 1) hS fun x hx hxa => pnEnd_p1 (δ := 240)
@@ -64,10 +64,10 @@ theorem pn2_p1 (f : Bool) (hI : PnInst true W T lo hi (1 / 1024) B c1 c2 c3 c4) 
 /-- **`p4`**: degree 3 without the tail. -/
 theorem pn2_p4 (f : Bool) (hI : PnInst false W T lo hi (1 / 1024) B c1 c2 c3 c4) (hL : Real.log 2 ∈ Set.Icc (lo : ℝ) hi)
     (hhi : hi ≤ 6931472 / 10000000) (hc1 : |c1| ≤ 7 / 10) (hB : B ≤ 14000 / 2 ^ 63) (hS : Exp2Spec64 slow.run 0)
-    (slowName name : String) :
-    Exp2Spec64 (pn2Fn f false false W T slow slowName name).run 4 := by
-  rw [show (pn2Fn f false false W T slow slowName name).run = _ from
-    funext (pn2Fn_run f false false W T slow slowName name)]
+    (name : String) :
+    Exp2Spec64 (pn2Fn f false false W T slow name).run 4 := by
+  rw [show (pn2Fn f false false W T slow name).run = _ from
+    funext (pn2Fn_run f false false W (quickTab_spec hI.tab).1 slow name)]
   have hB' : (B : ℝ) ≤ 14000 / 2 ^ 63 := by
     have := (Rat.cast_le (K := ℝ)).2 hB; push_cast at this; exact this
   exact pn2_shell (p := 4) hS fun x hx hxa => pnEnd_pN (δ := 14200)

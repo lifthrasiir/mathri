@@ -1,6 +1,6 @@
 /-
 The `pN` tiers of the binary64 `exp` (`Mathri.Exp.pnEFn`): their reductions with FMA (`pnE_lin`) and
-without (`pnEn_lin`), the fast path on `|x| < 685` (`pnEF_V`), and the promises, given a faithful slow
+without (`pnEn_lin`), the fast path on `|x| < 700` (`pnEF_V`), and the promises, given a faithful slow
 path (`pnE_p0`, `pnE_p1`, `pnE_pN`). No axiom.
 
 With FMA, `z = x - n·H` is off the reduced argument by `n·L`, at most `2.4·10^-14`, which the
@@ -68,7 +68,7 @@ private theorem hR (tl : Bool) (t : ℝ) :
 
 /-- **The reduction with FMA.** -/
 theorem pnE_lin (tl : Bool) {W : QuickWords} {T : List (BitVec 64)}
-    (hT : quickTabOK (1 / 2 ^ 53) T = true) {x : Binary64} (hx : Fin64 x) (hxa : |val x| < 685) :
+    (hT : quickTabOK (1 / 2 ^ 53) T = true) {x : Binary64} (hx : Fin64 x) (hxa : |val x| < 700) :
     let s := pnSF true (pnEV true W) x
     let k := s - d64 wSH52
     let z := pnZF true (pnEV true W) x k
@@ -82,11 +82,11 @@ theorem pnE_lin (tl : Bool) {W : QuickWords} {T : List (BitVec 64)}
   obtain ⟨n, hn, ⟨fk, vk, fz, ez⟩, fr, hrz, hz, hmod⟩ := quickERedH (b := 0) hx hxa.le fS
     (by rw [vS]; norm_num) (by norm_num)
   rw [add_zero] at hmod
-  have hn' : |(n : ℝ)| ≤ 512000 := hn.trans (by norm_num)
+  have hn' : |(n : ℝ)| ≤ 518400 := hn.trans (by norm_num)
   obtain ⟨ftr, htr⟩ := pnTr_le hT _ n hn' hmod
   refine ⟨ftr, htr, n, hn', ?_, fz, ?_, ?_⟩
   · unfold ρpE; push_cast; exact hz
-  · have h1 : |(n : ℝ) * (7525737178955839 / 166153499473114484112975882535043072)| ≤ 230 / 10 ^ 16 :=
+  · have h1 : |(n : ℝ) * (7525737178955839 / 166153499473114484112975882535043072)| ≤ 235 / 10 ^ 16 :=
       (pm hn (le_refl _)).trans (by norm_num [abs_of_pos])
     have h2 := abs_add_le (val z - (val x - n * (Real.log 2 / 512)) -
       n * (7525737178955839 / 166153499473114484112975882535043072))
@@ -114,7 +114,7 @@ private theorem wNL_red : Fin64 (d64 wPnL2H) ∧ val (d64 wPnL2H) = ((372130559 
 
 /-- **The reduction without FMA.** -/
 theorem pnEn_lin (tl : Bool) {W : QuickWords} {T : List (BitVec 64)}
-    (hT : quickTabOK (1 / 2 ^ 53) T = true) {x : Binary64} (hx : Fin64 x) (hxa : |val x| < 685) :
+    (hT : quickTabOK (1 / 2 ^ 53) T = true) {x : Binary64} (hx : Fin64 x) (hxa : |val x| < 700) :
     let s := pnSF false (pnEV false W) x
     let k := s - d64 wSH52
     let z := pnZF false (pnEV false W) x k
@@ -141,7 +141,7 @@ theorem pnEn_lin (tl : Bool) {W : QuickWords} {T : List (BitVec 64)}
         rw [le_div_iff₀ hL0]; norm_num at l2 ⊢; linarith only [l2]
       linarith only [this]
   have hC : |val (d64 wQInv)| ≤ 73867 / 100 := by rw [v1]; norm_num [abs_le]
-  obtain ⟨n, hn, fr, hrz, hz, hmod⟩ := stepRedN (Λ := Real.log 2 / 512) (N := 506801) (g := 10) hx f1 fS
+  obtain ⟨n, hn, fr, hrz, hz, hmod⟩ := stepRedN (Λ := Real.log 2 / 512) (N := 517101) (g := 10) hx f1 fS
     f2 f3 vS v2 v3 (by norm_num) (by norm_num) (by norm_num) (by positivity)
     (by norm_num at l1 ⊢; linarith only [l1]) (by norm_num at l2 ⊢; linarith only [l2])
     ((pm hxa.le hC).trans (by norm_num)) (by norm_num)
@@ -155,7 +155,7 @@ theorem pnEn_lin (tl : Bool) {W : QuickWords} {T : List (BitVec 64)}
           -3250300606318355 / 39614081257132168796771975168 - Real.log 2 / 512| ≤ 1 / 2 ^ 118 + 26 / 10 ^ 31 := by
         rw [abs_le]; norm_num at l1 l2 ⊢; constructor <;> linarith only [l1, l2]
       refine (mul_le_mul_of_nonneg_left this (by norm_num)).trans (by norm_num))
-  have hn' : |(n : ℝ)| ≤ 512000 := hn.trans (by norm_num)
+  have hn' : |(n : ℝ)| ≤ 518400 := hn.trans (by norm_num)
   have hz' : |val x - n * (Real.log 2 / 512)| ≤ 67691 / 10 ^ 8 := by
     refine hz.trans ?_
     norm_num at l2 ⊢; linarith only [l2]
@@ -176,7 +176,7 @@ theorem pnEn_lin (tl : Bool) {W : QuickWords} {T : List (BitVec 64)}
 theorem pnETQ_ker (f tl : Bool) {d4 : Bool} {W : QuickWords} {T : List (BitVec 64)} {B c2 c3 c4 : ℚ}
     (hI : PnInst d4 W T 1 1 ρpE B 1 c2 c3 c4) (h2 : |c2| ≤ 51 / 100) (h3 : |c3| ≤ 1 / 5)
     (h4 : |c4| ≤ 1 / 5) {δ : ℝ} (hδ : 156 / 2 ^ 63 + (B : ℝ) ≤ δ / 2 ^ 63)
-    {x : Binary64} (hx : Fin64 x) (hxa : |val x| < 685) :
+    {x : Binary64} (hx : Fin64 x) (hxa : |val x| < 700) :
     PnKer (pnETQ f true tl d4 (pnEV f W) T x).1 (pnETQ f true tl d4 (pnEV f W) T x).2 (Real.exp (val x)) δ
       (if tl then 1 else 0) := by
   have hb : (if tl then (1 : ℝ) else 0) = 0 ∨ (if tl then (1 : ℝ) else 0) = 1 := by cases tl <;> simp
@@ -222,7 +222,7 @@ theorem pnETQ_ker (f tl : Bool) {d4 : Bool} {W : QuickWords} {T : List (BitVec 6
 theorem pnETQ_kerN (tl : Bool) {d4 : Bool} {W : QuickWords} {T : List (BitVec 64)} {B c2 c3 c4 : ℚ}
     (hI : PnInst d4 W T 1 1 ρpE B 1 c2 c3 c4) (h2 : |c2| ≤ 51 / 100) (h3 : |c3| ≤ 1 / 5)
     (h4 : |c4| ≤ 1 / 5) {δ : ℝ} (hδ : 2 / 2 ^ 63 + (B : ℝ) ≤ δ / 2 ^ 63)
-    {x : Binary64} (hx : Fin64 x) (hxa : |val x| < 685) :
+    {x : Binary64} (hx : Fin64 x) (hxa : |val x| < 700) :
     PnKer (pnETQ false true tl d4 (pnEV false W) T x).1 (pnETQ false true tl d4 (pnEV false W) T x).2 (Real.exp (val x)) δ
       (if tl then 1 else 0) := by
   have hb : (if tl then (1 : ℝ) else 0) = 0 ∨ (if tl then (1 : ℝ) else 0) = 1 := by cases tl <;> simp
@@ -260,24 +260,24 @@ theorem pnETQ_kerN (tl : Bool) {d4 : Bool} {W : QuickWords} {T : List (BitVec 64
 theorem pnEF_V (f tl : Bool) {d4 : Bool} {W : QuickWords} {T : List (BitVec 64)} {B c2 c3 c4 : ℚ}
     (hI : PnInst d4 W T 1 1 ρpE B 1 c2 c3 c4) (h2 : |c2| ≤ 51 / 100) (h3 : |c3| ≤ 1 / 5)
     (h4 : |c4| ≤ 1 / 5) {δ : ℝ} (hδ : 156 / 2 ^ 63 + (B : ℝ) ≤ δ / 2 ^ 63) (hδ' : δ ≤ 1000000)
-    {x : Binary64} (hx : Fin64 x) (hxa : |val x| < 685) :
+    {x : Binary64} (hx : Fin64 x) (hxa : |val x| < 700) :
     PnV (pnEF f true tl d4 (pnEV f W) T x) (Real.exp (val x)) δ (if tl then 1 else 0) :=
   pnYF_V f (pnETQ_ker f tl hI h2 h3 h4 hδ hx hxa) (by cases tl <;> simp) hδ'
 
 /-! ## The whole functions -/
 
-private theorem wordAbs_quickE : wordAbs wQuickHiE.toNat = 685 := by
-  change wordAbs 0x4085680000000000 = 685
+private theorem wordAbs_quickE : wordAbs wPnHiE.toNat = 700 := by
+  change wordAbs 0x4085e00000000000 = 700
   unfold wordAbs; norm_num
 
-/-- A fast path within `2^p` ulp on `|x| < 685`, `p ≥ 0`, and a faithful slow path. -/
+/-- A fast path within `2^p` ulp on `|x| < 700`, `p ≥ 0`, and a faithful slow path. -/
 theorem pnE_shell {fast : Binary64 → Binary64} {slow : Binary64 → Binary64} {p : ℕ}
     (hS : ExpSpec64 slow 0)
-    (hF : ∀ x : Binary64, Fin64 x → |val x| < 685 →
+    (hF : ∀ x : Binary64, Fin64 x → |val x| < 700 →
       Fin64 (fast x) ∧ |val (fast x) - Real.exp (val x)| ≤ 2 ^ (p : ℤ) * ulp (Real.exp (val x))) :
-    ExpSpec64 (pnShellF wQuickHiE fast slow) p := by
+    ExpSpec64 (pnShellF wPnHiE fast slow) p := by
   obtain ⟨hp0, hhi, hlo, hnan, hinf, hninf⟩ := hS
-  have hslow : ∀ x : Binary64, (Fin64 x → 685 ≤ |val x|) → pnShellF wQuickHiE fast slow x = slow x :=
+  have hslow : ∀ x : Binary64, (Fin64 x → 700 ≤ |val x|) → pnShellF wPnHiE fast slow x = slow x :=
     fun x hx => pnShell_slow (by decide) (by decide) wordAbs_quickE _ _ hx
   have hL : 6931 / 10000 < Real.log 2 := by have := Real.log_two_gt_d9; linarith only [this]
   refine ⟨fun x hx h1024 => ?_, fun x hx h => ?_, fun x hx h => ?_, fun x hx => ?_, ?_, ?_⟩
@@ -300,10 +300,10 @@ variable {W : QuickWords} {T : List (BitVec 64)} {B c2 c3 c4 : ℚ} {slow : Fn1D
 /-- **`p0`**: the table's tail and degree 4. -/
 theorem pnE_p0 (f : Bool) (hI : PnInst true W T 1 1 ρpE B 1 c2 c3 c4) (h2 : |c2| ≤ 51 / 100)
     (h3 : |c3| ≤ 1 / 5) (h4 : |c4| ≤ 1 / 5) (hB : B ≤ 80 / 2 ^ 63) (hS : ExpSpec64 slow.run 0)
-    (slowName name : String) :
-    ExpSpec64 (pnEFn wQuickHiE f true true true (pnEV f W) T slow slowName name).run 0 := by
-  rw [show (pnEFn wQuickHiE f true true true (pnEV f W) T slow slowName name).run = _ from
-    funext (pnEFn_run _ f true true true _ T slow slowName name)]
+    (name : String) :
+    ExpSpec64 (pnEFn wPnHiE f true true true (pnEV f W) T slow name).run 0 := by
+  rw [show (pnEFn wPnHiE f true true true (pnEV f W) T slow name).run = _ from
+    funext (pnEFn_run _ f true true true _ (quickTab_spec hI.tab).1 slow name)]
   have hB' : (B : ℝ) ≤ 80 / 2 ^ 63 := by
     have := (Rat.cast_le (K := ℝ)).2 hB; push_cast at this; exact this
   exact pnE_shell (p := 0) hS fun x hx hxa => pnEnd_p0 (δ := 240)
@@ -312,10 +312,10 @@ theorem pnE_p0 (f : Bool) (hI : PnInst true W T 1 1 ρpE B 1 c2 c3 c4) (h2 : |c2
 /-- **`p1`**: degree 4 without the tail. -/
 theorem pnE_p1 (f : Bool) (hI : PnInst true W T 1 1 ρpE B 1 c2 c3 c4) (h2 : |c2| ≤ 51 / 100)
     (h3 : |c3| ≤ 1 / 5) (h4 : |c4| ≤ 1 / 5) (hB : B ≤ 80 / 2 ^ 63) (hS : ExpSpec64 slow.run 0)
-    (slowName name : String) :
-    ExpSpec64 (pnEFn wQuickHiE f true false true (pnEV f W) T slow slowName name).run 1 := by
-  rw [show (pnEFn wQuickHiE f true false true (pnEV f W) T slow slowName name).run = _ from
-    funext (pnEFn_run _ f true false true _ T slow slowName name)]
+    (name : String) :
+    ExpSpec64 (pnEFn wPnHiE f true false true (pnEV f W) T slow name).run 1 := by
+  rw [show (pnEFn wPnHiE f true false true (pnEV f W) T slow name).run = _ from
+    funext (pnEFn_run _ f true false true _ (quickTab_spec hI.tab).1 slow name)]
   have hB' : (B : ℝ) ≤ 80 / 2 ^ 63 := by
     have := (Rat.cast_le (K := ℝ)).2 hB; push_cast at this; exact this
   exact pnE_shell (p := 1) hS fun x hx hxa => pnEnd_p1 (δ := 240)
@@ -324,10 +324,10 @@ theorem pnE_p1 (f : Bool) (hI : PnInst true W T 1 1 ρpE B 1 c2 c3 c4) (h2 : |c2
 /-- **`p4`**: degree 3 without the tail. -/
 theorem pnE_p4 (f : Bool) (hI : PnInst false W T 1 1 ρpE B 1 c2 c3 c4) (h2 : |c2| ≤ 51 / 100)
     (h3 : |c3| ≤ 1 / 5) (h4 : |c4| ≤ 1 / 5) (hB : B ≤ 14000 / 2 ^ 63) (hS : ExpSpec64 slow.run 0)
-    (slowName name : String) :
-    ExpSpec64 (pnEFn wQuickHiE f true false false (pnEV f W) T slow slowName name).run 4 := by
-  rw [show (pnEFn wQuickHiE f true false false (pnEV f W) T slow slowName name).run = _ from
-    funext (pnEFn_run _ f true false false _ T slow slowName name)]
+    (name : String) :
+    ExpSpec64 (pnEFn wPnHiE f true false false (pnEV f W) T slow name).run 4 := by
+  rw [show (pnEFn wPnHiE f true false false (pnEV f W) T slow name).run = _ from
+    funext (pnEFn_run _ f true false false _ (quickTab_spec hI.tab).1 slow name)]
   have hB' : (B : ℝ) ≤ 14000 / 2 ^ 63 := by
     have := (Rat.cast_le (K := ℝ)).2 hB; push_cast at this; exact this
   exact pnE_shell (p := 4) hS fun x hx hxa => pnEnd_pN (δ := 14200)

@@ -1,6 +1,6 @@
 /-
 `mathri_exp2_p30`, within `2^30` ulp with no axiom: a degree-5 polynomial and no table
-(`Mathri.Exp2.F64.P30.Fn`) on `|x| < 989`, `mathri_exp2_p0` elsewhere. For vectors: scalar code
+(`Mathri.Exp2.F64.P30.Fn`) on `|x| < 1012`, `mathri_exp2_p0` elsewhere. For vectors: scalar code
 runs `mathri_exp2_p4`, as fast there. Without FMA `p4` is as good in vectors too: here `x·INV` and
 `k·Λ` are products by `1`, which only an FMA hides.
 -/
@@ -23,7 +23,7 @@ def V : P30Words :=
   ⟨0x3ff0000000000000, 0x3ff0000000000000, 0x3fe62e4291f6c760, 0x3fcebf9bb602e6db, 0x3fac6b75365c23b9,
     0x3f83cea98a48416e, 0x3f55bba01db5c98f⟩
 
-theorem inst : P30Inst V 1 (Real.log 2) 989 (1) (1)
+theorem inst : P30Inst V 1 (Real.log 2) 1012 (1) (1)
     (195103529350715/281474976710656) (8654924795799259/36028797018963968)
     (7999450515252153/144115188075855872) (2787626061144247/288230376151711744)
     (6117270878538127/4611686018427387904) := by
@@ -45,19 +45,19 @@ theorem inst : P30Inst V 1 (Real.log 2) 989 (1) (1)
     h5 := p30_coef (by decide +kernel) l1 l2 }
 
 /-- Within `2^30` ulp around a faithful `slow`. -/
-theorem spec (f : Bool) {slow : Fn1D} (hS : Exp2Spec64 slow.run 0) (slowName name : String) :
-    Exp2Spec64 (p30Fn wQuickHi f V slow slowName name).run 30 := by
-  rw [show (p30Fn wQuickHi f V slow slowName name).run = _ from
-    funext (p30Fn_run _ f V slow slowName name)]
+theorem spec (f : Bool) {slow : Fn1D} (hS : Exp2Spec64 slow.run 0) (name : String) :
+    Exp2Spec64 (p30Fn wPnHi f V slow name).run 30 := by
+  rw [show (p30Fn wPnHi f V slow name).run = _ from
+    funext (p30Fn_run _ f V slow name)]
   refine pn2_shell (p := 30) hS fun x hx hxa => ?_
   · have h := p30F_spec f inst hx hxa.le
     rwa [← Mathri.Real.two_rpow_eq] at h
 
 /-- With FMA. -/
 def p30 : CertifiedExp2 where
-  fn := p30Fn wQuickHi true V Mathri.Exp2.F64.Inst.p0.fn "exp2_p0_full" "mathri_exp2_p30"
+  fn := p30Fn wPnHi true V (e64Fn Mathri.Exp2.F64.Data.W "mathri_exp2_p30") "mathri_exp2_p30"
   p := 30
   theorem_ := "Mathri.Exp2.F64.P30.Gen.p30"
-  sound := spec true Mathri.Exp2.F64.Inst.p0.sound _ _
+  sound := spec true (e64Fn_spec Mathri.Exp2.F64.Inst.ker _) _
 
 end Mathri.Exp2.F64.P30.Gen

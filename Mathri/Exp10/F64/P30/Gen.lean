@@ -1,6 +1,6 @@
 /-
 `mathri_exp10_p30`, within `2^30` ulp with no axiom: a degree-5 polynomial and no table
-(`Mathri.Exp2.F64.P30.Fn`) on `|x| < 297`, `mathri_exp10_p0` elsewhere. For vectors: scalar code
+(`Mathri.Exp2.F64.P30.Fn`) on `|x| < 304`, `mathri_exp10_p0` elsewhere. For vectors: scalar code
 runs `mathri_exp10_p4`, as fast there. `p30NoFma` without FMA.
 -/
 module
@@ -23,7 +23,7 @@ def V : P30Words :=
   ⟨0x400a934f0979a371, 0x3fd34413509f79ff, 0x40026bb1612cb2ea, 0x4005350d2164a31c, 0x40004743a4cdd2d0,
     0x3ff2d817adb1f14f, 0x3fe12bcfbfa4bf59⟩
 
-theorem inst : P30Inst V (Real.log 2 / Real.log 10) (Real.log 10) 297 (7480317065143153/2251799813685248) (5422874305198591/18014398509481984)
+theorem inst : P30Inst V (Real.log 2 / Real.log 10) (Real.log 10) 304 (7480317065143153/2251799813685248) (5422874305198591/18014398509481984)
     (2592479582247285/1125899906842624) (1492326255503559/562949953421312)
     (286372217543981/140737488355328) (5304145790759247/4503599627370496)
     (4833245877550937/9007199254740992) := by
@@ -67,26 +67,26 @@ theorem inst : P30Inst V (Real.log 2 / Real.log 10) (Real.log 10) 297 (748031706
     h5 := p30_coef (by decide +kernel) t1 t2 }
 
 /-- Within `2^30` ulp around a faithful `slow`. -/
-theorem spec (f : Bool) {slow : Fn1D} (hS : Exp10Spec64 slow.run 0) (slowName name : String) :
-    Exp10Spec64 (p30Fn wQuickHi10 f V slow slowName name).run 30 := by
-  rw [show (p30Fn wQuickHi10 f V slow slowName name).run = _ from
-    funext (p30Fn_run _ f V slow slowName name)]
+theorem spec (f : Bool) {slow : Fn1D} (hS : Exp10Spec64 slow.run 0) (name : String) :
+    Exp10Spec64 (p30Fn wPnHi10 f V slow name).run 30 := by
+  rw [show (p30Fn wPnHi10 f V slow name).run = _ from
+    funext (p30Fn_run _ f V slow name)]
   refine pnT_shell (p := 30) hS fun x hx hxa => ?_
   · have h := p30F_spec f inst hx hxa.le
     rwa [mul_comm, ← Real.rpow_def_of_pos (by norm_num : (0 : ℝ) < 10)] at h
 
 /-- With FMA. -/
 def p30 : CertifiedExp10 where
-  fn := p30Fn wQuickHi10 true V Mathri.Exp10.F64.P0.Gen.certified.fn "exp10_p0_full" "mathri_exp10_p30"
+  fn := p30Fn wPnHi10 true V Mathri.Exp10.F64.P0.Gen.certified.fn "mathri_exp10_p30"
   p := 30
   theorem_ := "Mathri.Exp10.F64.P30.Gen.p30"
-  sound := spec true Mathri.Exp10.F64.P0.Gen.certified.sound _ _
+  sound := spec true Mathri.Exp10.F64.P0.Gen.certified.sound _
 
 /-- Without FMA. -/
 def p30NoFma : CertifiedExp10 where
-  fn := p30Fn wQuickHi10 false V Mathri.Exp10.F64.P0.Gen.noFma.fn "exp10_p0_nofma_full" "mathri_exp10_p30"
+  fn := p30Fn wPnHi10 false V Mathri.Exp10.F64.P0.Gen.noFma.fn "mathri_exp10_p30"
   p := 30
   theorem_ := "Mathri.Exp10.F64.P30.Gen.p30NoFma"
-  sound := spec false Mathri.Exp10.F64.P0.Gen.noFma.sound _ _
+  sound := spec false Mathri.Exp10.F64.P0.Gen.noFma.sound _
 
 end Mathri.Exp10.F64.P30.Gen

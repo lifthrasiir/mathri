@@ -210,16 +210,15 @@ theorem quickV_err {s h tr q E A δ : ℝ} (hs : 0 < s) (h1 : 1 ≤ h) (htr : |t
 
 /-- **The kernel**: `V = t + t·q` is within `3.86·2^-63·t` of `2^x`. -/
 theorem quickTQ_spec {W : QuickWords} {T : List (BitVec 64)} {c1 c2 c3 c4 : ℚ}
-    (hI : QuickInst W T c1 c2 c3 c4) {x : Binary64} (hx : Fin64 x) (hxa : |val x| < 989) :
+    (hI : QuickInst W T c1 c2 c3 c4) {x : Binary64} (hx : Fin64 x) (hxa : |val x| < 1012) :
     Fin64 (quickTQ W T x).1 ∧ Fin64 (quickTQ W T x).2 ∧
-      (2 : ℝ) ^ (-990 : ℤ) ≤ val (quickTQ W T x).1 ∧ val (quickTQ W T x).1 ≤ 2 ^ (1001 : ℤ) ∧
+      (2 : ℝ) ^ (-1013 : ℤ) ≤ val (quickTQ W T x).1 ∧ val (quickTQ W T x).1 ≤ 2 ^ (1013 : ℤ) ∧
       |val (quickTQ W T x).2| ≤ 1 / 1000 ∧
       |val (quickTQ W T x).1 * val (quickTQ W T x).2 + val (quickTQ W T x).1 - (2 : ℝ) ^ val x| ≤
         386 / 100 / 2 ^ 63 * val (quickTQ W T x).1 := by
   obtain ⟨n, hn1, hn2, hrf, hrv, hnX, hmod⟩ := quickRed hx hxa
-  obtain ⟨k, j, h, tr, hj, hn, -, hk2, ft, ftr, vt, vtr, h1, h2, htr, hTj⟩ :=
-    quickT_spec hI.tab _ n (by omega) (by omega) hmod
-  have hk1 : -990 ≤ k := by omega
+  obtain ⟨k, j, h, tr, hj, hn, hk1, hk2, ft, ftr, vt, vtr, h1, h2, htr, hTj⟩ :=
+    quickT_specW hI.tab _ n (by omega) (by omega) hmod
   unfold quickTQ
   dsimp only
   set r := x - (x + d64 wSH43 - d64 wSH43)
@@ -237,10 +236,10 @@ theorem quickTQ_spec {W : QuickWords} {T : List (BitVec 64)} {c1 c2 c3 c4 : ℚ}
   have vt' : val (quickTF T v) = 2 ^ k * h := by rw [vt, mul_comm]
   refine ⟨ft, fq, ?_, ?_, hqa, ?_⟩
   · rw [vt']
-    have : (2 : ℝ) ^ (-990 : ℤ) ≤ 2 ^ k := zpow_le_zpow_right₀ (by norm_num) hk1
+    have : (2 : ℝ) ^ (-1013 : ℤ) ≤ 2 ^ k := zpow_le_zpow_right₀ (by norm_num) hk1
     nlinarith only [this, h1, hk]
   · rw [vt']
-    have h3 : (2 : ℝ) ^ (k + 1) ≤ 2 ^ (1001 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by omega)
+    have h3 : (2 : ℝ) ^ (k + 1) ≤ 2 ^ (1013 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by omega)
     rw [zpow_add₀ (by norm_num), zpow_one] at h3
     nlinarith only [h3, h2, hk]
   · rw [vt', hX]
@@ -347,15 +346,17 @@ theorem quickEnd_spec {C : ℕ} {c ε : ℚ} (hC : decodes C (1 + c) = true) (hc
     · rw [add_comm, mul_comm]; exact vw
   · exact hz
 
-/-- `t ≥ 2^-960` from the value. -/
-theorem quick_low {t q Y ε : ℝ} (h0 : 0 < t) (hq : |q| ≤ 1 / 1000) (hV : |t * q + t - Y| ≤ ε * t)
-    (hε : ε ≤ 1 / 1000) (hY : (2 : ℝ) ^ (-959 : ℤ) ≤ Y) : (2 : ℝ) ^ (-960 : ℤ) ≤ t := by
-  have e : (2 : ℝ) ^ (-959 : ℤ) = 2 * 2 ^ (-960 : ℤ) := by
-    rw [show (-959 : ℤ) = 1 + -960 by norm_num, zpow_add₀ (by norm_num), zpow_one]
-  rw [e] at hY
-  have h1 := mul_le_mul_of_nonneg_right hε h0.le
-  have h2 := mul_le_mul_of_nonneg_left (abs_le.1 hq).2 h0.le
-  linarith only [hY, h1, h2, (abs_le.1 hV).1, h0]
+/-- `t` from the value: at least `2^m` and at most `2^M`. -/
+theorem quick_low {t q Y ε : ℝ} {m M : ℤ} (h0 : 0 < t) (hq : |q| ≤ 1 / 1000)
+    (hV : |t * q + t - Y| ≤ ε * t) (hε : ε ≤ 1 / 1000) (h1 : (2 : ℝ) ^ (m + 1) ≤ Y)
+    (h2 : Y ≤ (2 : ℝ) ^ (M - 1)) : (2 : ℝ) ^ m ≤ t ∧ t ≤ (2 : ℝ) ^ M := by
+  rw [zpow_add₀ (by norm_num), zpow_one] at h1
+  have e : (2 : ℝ) ^ M = 2 ^ (M - 1) * 2 := by
+    rw [← zpow_add_one₀ (by norm_num), sub_add_cancel]
+  have h3 := mul_le_mul_of_nonneg_right hε h0.le
+  have h4 := mul_le_mul_of_nonneg_left (abs_le.1 hq).2 h0.le
+  have h5 := mul_le_mul_of_nonneg_left (abs_le.1 hq).1 h0.le
+  constructor <;> linarith only [h1, h2, e, h3, h4, h5, (abs_le.1 hV).1, (abs_le.1 hV).2, h0]
 
 /-! ## The whole function -/
 
@@ -377,6 +378,12 @@ theorem quickShell_or {α : Type} {lo hi : BitVec 64} {H : ℝ} (h1 : 2 ^ 52 ≤
     rw [hH] at this
     exact ⟨hf, this, rfl⟩
   · exact .inr rfl
+
+private theorem two_rpow_ge {n : ℤ} {X : ℝ} (h : (n : ℝ) ≤ X) : (2 : ℝ) ^ n ≤ (2 : ℝ) ^ X := by
+  rw [← Mathri.Real.two_rpow_int]; exact Mathri.Real.two_rpow_le h
+
+private theorem two_rpow_le' {n : ℤ} {X : ℝ} (h : X ≤ n) : (2 : ℝ) ^ X ≤ (2 : ℝ) ^ n := by
+  rw [← Mathri.Real.two_rpow_int]; exact Mathri.Real.two_rpow_le h
 
 private theorem wordAbs_quick : wordAbs wQuickHi.toNat = 989 := by
   change wordAbs 0x408ee80000000000 = 989
@@ -411,7 +418,10 @@ theorem quickFn_spec {W : QuickWords} {T : List (BitVec 64)} {c1 c2 c3 c4 : ℚ}
       (fun x => quickEndF wQuickC (quickTQ W T x).1 (quickTQ W T x).2 (slow.run x)) rest.run x with
       ⟨-, hxa, he⟩ | he
     · rw [he]
-      obtain ⟨ft, fq, h1, h2, hq, hV⟩ := quickTQ_spec hI hx hxa
+      obtain ⟨ft, fq, h1, -, hq, hV⟩ := quickTQ_spec hI hx (hxa.trans (by norm_num))
+      obtain ⟨h1, h2⟩ := quick_low (m := -990) (M := 1001) ((two_zpow_pos _).trans_le h1) hq hV
+        (by norm_num) (two_rpow_ge (by push_cast; linarith only [(abs_lt.1 hxa).1]))
+        (two_rpow_le' (by push_cast; linarith only [(abs_lt.1 hxa).2]))
       exact quickEnd_spec (c := 1 / 2 ^ 7) (ε := 386 / 100 / 2 ^ 63) (by decide +kernel)
         (by norm_num) (by norm_num) (by norm_num) (by norm_num) ft fq h1 h2 hq
         (by push_cast; exact hV) (hcr x hx h1024)

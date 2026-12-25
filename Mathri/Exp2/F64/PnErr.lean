@@ -60,7 +60,7 @@ private theorem pnQF_round (f d4 : Bool) {W : QuickWords} {c1 c2 c3 c4 : ℚ} {z
 /-- What the reduction of `X` gives: `n` read off the word `w`, `z` within `e` of `ζ = X - n·Λ`,
 `|ζ| ≤ ρ`, and the linear term `l` within `σ` of `c1·ζ + R`. -/
 def PnLin (X Λ : ℝ) (w : ℕ) (z l : Binary64) (c1 ρ e σ R : ℝ) : Prop :=
-  ∃ n : ℤ, |(n : ℝ)| ≤ 512000 ∧ |X - n * Λ| ≤ ρ ∧ Fin64 z ∧ |val z - (X - n * Λ)| ≤ e ∧
+  ∃ n : ℤ, |(n : ℝ)| ≤ 518400 ∧ |X - n * Λ| ≤ ρ ∧ Fin64 z ∧ |val z - (X - n * Λ)| ≤ e ∧
     Fin64 l ∧ |val l - (c1 * (X - n * Λ) + R)| ≤ σ ∧
     (w : ℤ) % 4503599627370496 = 2251799813685248 + n
 
@@ -89,7 +89,7 @@ theorem pnKer_lin (f : Bool) {d4 : Bool} {W : QuickWords} {T : List (BitVec 64)}
   set ζ := X - n * Λ with hζd
   have he0 : 0 ≤ e := (abs_nonneg _).trans hze
   have hz : |val z| ≤ ρ + e := by have := abs_le_of_sub hze; linarith only [this, hζ]
-  have hnZ : |n| ≤ 512000 := by rw [← Int.cast_abs] at hn; exact_mod_cast hn
+  have hnZ : |n| ≤ 518400 := by rw [← Int.cast_abs] at hn; exact_mod_cast hn
   obtain ⟨n1, n2⟩ := abs_le.1 hnZ
   have hR : |b * tr| ≤ 1 / 2 ^ 53 := by
     rcases hb with rfl | rfl
@@ -139,12 +139,12 @@ theorem pnYF_V (f : Bool) {t q : Binary64} {Y δ b : ℝ} (h : PnKer t q Y δ b)
 
 /-- The tail read by any word is small. -/
 theorem pnTr_le {T : List (BitVec 64)} (h : quickTabOK (1 / 2 ^ 53) T = true) (w : ℕ) (n : ℤ)
-    (hn : |(n : ℝ)| ≤ 512000) (hmod : (w : ℤ) % 4503599627370496 = 2251799813685248 + n) :
+    (hn : |(n : ℝ)| ≤ 518400) (hmod : (w : ℤ) % 4503599627370496 = 2251799813685248 + n) :
     Fin64 (quickTrF T (BitVec.ofNat 64 w)) ∧ |val (quickTrF T (BitVec.ofNat 64 w))| ≤ 1 / 2 ^ 53 := by
-  have hnZ : |n| ≤ 512000 := by rw [← Int.cast_abs] at hn; exact_mod_cast hn
+  have hnZ : |n| ≤ 518400 := by rw [← Int.cast_abs] at hn; exact_mod_cast hn
   obtain ⟨n1, n2⟩ := abs_le.1 hnZ
   obtain ⟨-, -, -, r, -, -, -, -, -, ft, -, vt, -, -, hr, -⟩ :=
-    quickT_spec h w n (by omega) (by omega) hmod
+    quickT_specW h w n (by omega) (by omega) hmod
   exact ⟨ft, by rw [vt]; exact hr⟩
 
 /-! ## The shell -/
@@ -219,17 +219,17 @@ theorem pnLinF_spec (f tl : Bool) {W : QuickWords} {c1 c2 c3 c4 : ℚ} (hW : PnC
       rw [← fma_val fs, v1, mul_comm (val z)] at es
       exact ⟨fs, es.trans (by norm_num)⟩
 
-/-- **The kernel of `exp2`** on `|x| < 989`. -/
+/-- **The kernel of `exp2`** on `|x| < 1012`. -/
 theorem pn2TQ_ker (f tl : Bool) {d4 : Bool} {W : QuickWords} {T : List (BitVec 64)} {lo hi B c1 c2 c3 c4 : ℚ}
     (hI : PnInst d4 W T lo hi (1 / 1024) B c1 c2 c3 c4)
     (hL : Real.log 2 ∈ Set.Icc (lo : ℝ) hi) (hhi : hi ≤ 6931472 / 10000000)
     (hc1 : |c1| ≤ 7 / 10) {δ : ℝ} (hδ : 2 / 2 ^ 63 + (B : ℝ) ≤ δ / 2 ^ 63)
-    {x : Binary64} (hx : Fin64 x) (hxa : |val x| < 989) :
+    {x : Binary64} (hx : Fin64 x) (hxa : |val x| < 1012) :
     PnKer (pn2TQ f tl d4 W T x).1 (pn2TQ f tl d4 W T x).2 ((2 : ℝ) ^ val x) δ
       (if tl then 1 else 0) := by
   obtain ⟨n, hn1, hn2, hrf, hrv, hnX, hmod⟩ := quickRed hx hxa
   have hb : (if tl then (1 : ℝ) else 0) = 0 ∨ (if tl then (1 : ℝ) else 0) = 1 := by cases tl <;> simp
-  have hn : |(n : ℝ)| ≤ 512000 := by
+  have hn : |(n : ℝ)| ≤ 518400 := by
     rw [← Int.cast_abs]; exact_mod_cast abs_le.2 ⟨by omega, by omega⟩
   obtain ⟨ftr, htr⟩ := pnTr_le hI.tab _ n hn hmod
   have hc1' : |(c1 : ℝ)| ≤ 7 / 10 := by
@@ -260,12 +260,12 @@ theorem pn2TQ_ker (f tl : Bool) {d4 : Bool} {W : QuickWords} {T : List (BitVec 6
     refine le_trans ?_ hδ
     norm_num
 
-/-- **The fast path of `exp2`** on `|x| < 989`. -/
+/-- **The fast path of `exp2`** on `|x| < 1012`. -/
 theorem pn2F_V (f tl : Bool) {d4 : Bool} {W : QuickWords} {T : List (BitVec 64)} {lo hi B c1 c2 c3 c4 : ℚ}
     (hI : PnInst d4 W T lo hi (1 / 1024) B c1 c2 c3 c4)
     (hL : Real.log 2 ∈ Set.Icc (lo : ℝ) hi) (hhi : hi ≤ 6931472 / 10000000)
     (hc1 : |c1| ≤ 7 / 10) {δ : ℝ} (hδ : 2 / 2 ^ 63 + (B : ℝ) ≤ δ / 2 ^ 63) (hδ' : δ ≤ 1000000)
-    {x : Binary64} (hx : Fin64 x) (hxa : |val x| < 989) :
+    {x : Binary64} (hx : Fin64 x) (hxa : |val x| < 1012) :
     PnV (pn2F f tl d4 W T x) ((2 : ℝ) ^ val x) δ (if tl then 1 else 0) :=
   pnYF_V f (pn2TQ_ker f tl hI hL hhi hc1 hδ hx hxa) (by cases tl <;> simp) hδ'
 

@@ -29,8 +29,8 @@ open Mathri.Exp (wSH52)
 
 /-- The word of `297`. -/
 def wQuickHi10 : BitVec 64 := 0x4072900000000000#64
-/-- The word of `288`, the limit of the fast path of `in`, and of `cr` without FMA: the half unit of `t` stays normal. -/
-def wNbrHi10 : BitVec 64 := 0x4072000000000000#64
+/-- The word of `304`, the limit of the fast paths of `pN`, of `in`, and of `cr` without FMA. -/
+def wPnHi10 : BitVec 64 := 0x4073000000000000#64
 /-- `2^-56`, the least `|x|` of the fast paths. -/
 def wQuickLo10 : BitVec 64 := 0x3c70000000000000#64
 /-- `RN(512·log2 10)`. -/

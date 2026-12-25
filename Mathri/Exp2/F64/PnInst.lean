@@ -37,30 +37,30 @@ theorem inst4 : PnInst false W4 CR.QuickData.T512 Mathri.Real.ln2Lo Mathri.Real.
 
 /-- Within 2 ulp. -/
 def p1 : CertifiedExp2 where
-  fn := pn2Fn true false true CR.QuickData.C CR.QuickData.T512 Inst.p0.fn "exp2_p0_full"
+  fn := pn2Fn true false true CR.QuickData.C CR.QuickData.T512 (e64Fn Mathri.Exp2.F64.Data.W "mathri_exp2_p1")
     "mathri_exp2_p1"
   p := 1
   theorem_ := "Mathri.Exp2.F64.PnInst.p1"
   sound := pn2_p1 true inst Mathri.Real.ln2_mem (by unfold Mathri.Real.ln2Hi; norm_num)
-    (by norm_num [abs_le]) (by norm_num) Inst.p0.sound _ _
+    (by norm_num [abs_le]) (by norm_num) (e64Fn_spec Mathri.Exp2.F64.Inst.ker _) _
 
 /-- Within 16 ulp. -/
 def p4 : CertifiedExp2 where
-  fn := pn2Fn true false false W4 CR.QuickData.T512 Inst.p0.fn "exp2_p0_full"
+  fn := pn2Fn true false false W4 CR.QuickData.T512 (e64Fn Mathri.Exp2.F64.Data.W "mathri_exp2_p4")
     "mathri_exp2_p4"
   p := 4
   theorem_ := "Mathri.Exp2.F64.PnInst.p4"
   sound := pn2_p4 true inst4 Mathri.Real.ln2_mem (by unfold Mathri.Real.ln2Hi; norm_num)
-    (by norm_num [abs_le]) (by norm_num) Inst.p0.sound _ _
+    (by norm_num [abs_le]) (by norm_num) (e64Fn_spec Mathri.Exp2.F64.Inst.ker _) _
 
 /-- Within 16 ulp, without FMA. -/
 def p4NoFma : CertifiedExp2 where
-  fn := pn2Fn false false false W4 CR.QuickData.T512 Inst.p0NoFma.fn "exp2_p0_nofma_full"
+  fn := pn2Fn false false false W4 CR.QuickData.T512 Inst.p0NoFma.fn
     "mathri_exp2_p4"
   p := 4
   theorem_ := "Mathri.Exp2.F64.PnInst.p4NoFma"
   sound := pn2_p4 false inst4 Mathri.Real.ln2_mem (by unfold Mathri.Real.ln2Hi; norm_num)
-    (by norm_num [abs_le]) (by norm_num) Inst.p0NoFma.sound _ _
+    (by norm_num [abs_le]) (by norm_num) Inst.p0NoFma.sound _
 
 
 end Mathri.Exp2.F64.PnInst

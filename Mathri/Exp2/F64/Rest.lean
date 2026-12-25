@@ -3,13 +3,15 @@ What the binary64 `exp2`, `exp` and `exp10` with a fast path run outside its ran
 through a call that is not cold (`restD`, `restDI`), so that the SPMD versions run its vector code
 once instead of its scalar code lane by lane; and, for `_cr` and `_in`, the result at once for a
 tiny `x` (`tinyCR`, `tinyIn`), which the fast paths leave out: `b^x` rounds to `1` there, and
-lies between `1` and its neighbour on the side of `x`.
+lies between `1` and its neighbour on the side of `x` (up to the length of that step).
 -/
 module
 
 public import Mathri.Exp2.F64.IN.Fn
 public import Mathri.F64.EndsX
+import Mathri.Exp2.F64.Scaled
 import Mathri.F64.Word
+import Mathri.F64.Sign
 import Mathri.F64.Bits
 import Mathri.F64.Scale
 import Mathri.F64.Err
@@ -82,22 +84,62 @@ theorem round_one {Y : ℝ} (h1 : -(1 / 2 ^ 54) < Y - 1) (h2 : Y - 1 < 1 / 2 ^ 5
     · rw [abs_of_nonpos (by linarith only [h5])] at h4
       linarith only [h4, h3, h5, h2]
 
-/-- **The ends for a tiny `x`**: `Y` near `1`, on the side of the sign of `x`. -/
-theorem tinyEnds {x : Binary64} (hx : Fin64 x) {Y : ℝ} (h1 : -(1 / 2 ^ 54) < Y - 1)
-    (h2 : Y - 1 < 1 / 2 ^ 53) (h0 : val x = 0 → Y = 1) (hp : 0 < val x → 1 < Y)
+private theorem one_bits : ExecFloat.Binary.toNatBits (d64 wOne64) = 0x3ff0000000000000 :=
+  toNatBits_ofNatBits_lt _ (by norm_num [wOne64])
+
+private theorem endsF_one {e : BitVec 64} (h0 : e.toNat % 2 ^ 63 ≠ 0) :
+    endsF (d64 wOne64) e = if e.toNat < 2 ^ 63 then
+      (ExecFloat.Binary.ofNatBits 0x3ff0000000000000, ExecFloat.Binary.ofNatBits 0x3ff0000000000001)
+    else (ExecFloat.Binary.ofNatBits 0x3fefffffffffffff, ExecFloat.Binary.ofNatBits 0x3ff0000000000000) := by
+  have ha := and_mask e
+  obtain ⟨-, h1, h2⟩ := steps e (e &&& 0x7fffffffffffffff#64) ha
+  have hz : (e &&& 0x7fffffffffffffff#64) ≠ 0 := fun h => h0 (by rw [← ha, h]; rfl)
+  unfold endsF
+  rw [one_bits, ite_eq_left (by decide)]
+  split_ifs with h
+  · obtain ⟨a, b⟩ := h1 hz h
+    rw [b, a]; rfl
+  · obtain ⟨a, b⟩ := h2 hz h
+    rw [b, a]; rfl
+
+/-- **The ends for a tiny `x`**: the binary64 numbers around `Y` between the neighbours of `1`, on the side
+of the sign of `x`. -/
+theorem tinyEnds {x : Binary64} (hx : Fin64 x) {Y : ℝ} (h1 : -(1 / 2 ^ 53) < Y - 1)
+    (h2 : Y - 1 < 1 / 2 ^ 52) (h0 : val x = 0 → Y = 1) (hp : 0 < val x → 1 < Y)
     (hn : val x < 0 → Y < 1) :
     EnclX (endsF (d64 wOne64) (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x))).1
       (endsF (d64 wOne64) (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x))).2 Y := by
   obtain ⟨f1, v1⟩ := wOne64_spec
-  have he : (2 : ℝ) ^ (-1074 : ℤ) ≤ |Y| := by
-    have h3 : (2 : ℝ) ^ (-1074 : ℤ) ≤ 1 / 2 := by
-      rw [show (1 : ℝ) / 2 = 2 ^ (-1 : ℤ) by norm_num]
-      exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
-    exact le_trans (by linarith only [h1, h3]) (le_abs_self Y)
-  refine enclX_rn f1 (by rw [v1]; norm_num) (by rw [v1, round_one h1 h2]) ?_ he
-  rw [v1]
-  exact signW_bits hx (fun h => by rw [h0 h, sub_self]) (fun h => by linarith only [hp h])
-    (fun h => by linarith only [hn h])
+  by_cases hx0 : val x = 0
+  · have hY := h0 hx0
+    subst hY
+    refine enclX_rn f1 (by rw [v1]; norm_num) (by rw [v1, round_one (by norm_num) (by norm_num)]) ?_ ?_
+    · rw [v1, sub_self]
+      exact signW_bits hx (fun _ => rfl) (fun h => absurd hx0 h.ne') (fun h => absurd hx0 h.ne)
+    · rw [abs_one]; exact zpow_le_one_of_nonpos₀ (by norm_num) (by norm_num)
+  have hs := val_word_sign x hx
+  have hw := toNatBits_lt64 x
+  have ew : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)).toNat = ExecFloat.Binary.toNatBits x := by
+    rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt hw
+  have f1' : Fin64 (ExecFloat.Binary.ofNatBits 0x3ff0000000000000 : Binary64) := f1
+  have v1' : val (ExecFloat.Binary.ofNatBits 0x3ff0000000000000 : Binary64) = 1 := v1
+  have b1 : ExecFloat.Binary.toNatBits (ExecFloat.Binary.ofNatBits 0x3ff0000000000000 : Binary64) =
+    0x3ff0000000000000 := one_bits
+  rw [endsF_one (by rw [ew]; intro h; exact hx0 (hs.2.2.2 h)), ew]
+  split_ifs with h
+  · obtain ⟨f2, v2⟩ := of_decodes (w := 0x3ff0000000000001) (q := 1 + 1 / 2 ^ 52) (by decide +kernel)
+    push_cast at v2
+    have hY := hp (lt_of_le_of_ne (hs.1 h) (Ne.symm hx0))
+    refine enclX_next f1' f2 ?_ (by rw [v1']; norm_num) (by rw [v1']; exact hY)
+      (lt_of_lt_of_eq (by linarith only [h2]) v2.symm)
+    rw [b1]; exact toNatBits_ofNatBits_lt _ (by norm_num)
+  · obtain ⟨f2, v2⟩ := of_decodes (w := 0x3fefffffffffffff) (q := 1 - 1 / 2 ^ 53) (by decide +kernel)
+    push_cast at v2
+    have hY := hn (lt_of_le_of_ne (hs.2.1 (by omega)) hx0)
+    have e2 : ExecFloat.Binary.toNatBits (ExecFloat.Binary.ofNatBits 0x3fefffffffffffff : Binary64) =
+      0x3fefffffffffffff := toNatBits_ofNatBits_lt _ (by norm_num)
+    refine enclX_next f2 f1' (by rw [b1, e2]) (lt_of_lt_of_eq (by norm_num) v2.symm)
+      (lt_of_eq_of_lt v2 (by linarith only [h1])) (by rw [v1']; exact hY)
 
 /-- A tiny `x`, and what it is not. -/
 theorem tinyT_lt {lo : BitVec 64} {H : ℝ} (h1 : 2 ^ 52 ≤ lo.toNat) (h3 : lo.toNat < 2047 * 2 ^ 52)
@@ -117,11 +159,12 @@ theorem exp_near_one {t : ℝ} (h : |t| < 1 / 2 ^ 54) :
   exact ⟨by linarith only [h1, (abs_lt.1 h).1], by linarith only [h2, h]⟩
 
 /-- The ends of `e^(x·L)`, `L > 0`, for a tiny `x`. -/
-theorem tinyEnds_exp {x : Binary64} (hx : Fin64 x) {L : ℝ} (hL : 0 < L) (h : |val x * L| < 1 / 2 ^ 54) :
+theorem tinyEnds_exp {x : Binary64} (hx : Fin64 x) {L : ℝ} (hL : 0 < L) (h : |val x * L| < 1 / 2 ^ 53) :
     EnclX (endsF (d64 wOne64) (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x))).1
       (endsF (d64 wOne64) (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x))).2 (Real.exp (val x * L)) := by
-  obtain ⟨h1, h2⟩ := exp_near_one h
-  exact tinyEnds hx h1 h2 (fun h => by rw [h, zero_mul, Real.exp_zero])
+  have h1 := Real.add_one_le_exp (val x * L)
+  have h2 := (abs_le.1 (Real.abs_exp_sub_one_le (x := val x * L) (h.le.trans (by norm_num)))).2
+  exact tinyEnds hx (by linarith only [h1, (abs_lt.1 h).1]) (by linarith only [h2, h]) (fun h => by rw [h, zero_mul, Real.exp_zero])
     (fun h => Real.one_lt_exp_iff.2 (mul_pos h hL)) (fun h => by have := Real.exp_lt_exp.2 (mul_neg_of_neg_of_pos h hL); rwa [Real.exp_zero] at this)
 
 /-- `RN(e^(x·L))` for a tiny `x`. -/

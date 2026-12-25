@@ -63,7 +63,7 @@ private theorem pnEntry_spec {h r : Binary64} (hj : pnEntryOK h r = true) :
 /-- `t` and `q` with `t + t·q ≈ Y`: `t = 2^k·h` of the table, `h·(1 + r) ≈ A`, `Y = 2^k·A·(1 + E)`, and
 `q` within `δ·2^-63` of `E + b·r` (`b = 1` with the tail, `0` without). -/
 def PnKer (t q : Binary64) (Y δ b : ℝ) : Prop :=
-  ∃ (k : ℤ) (h r A E : ℝ), Fin64 t ∧ Fin64 q ∧ val t = 2 ^ k * h ∧ -1000 ≤ k ∧ k ≤ 1000 ∧
+  ∃ (k : ℤ) (h r A E : ℝ), Fin64 t ∧ Fin64 q ∧ val t = 2 ^ k * h ∧ -1013 ≤ k ∧ k ≤ 1013 ∧
     1 ≤ h ∧ h ≤ 1998 / 1000 ∧ |r| ≤ 1 / 2 ^ 53 ∧
     (h * |r| ≤ 1001 / 1000 / 2 ^ 53 ∧ (r = 0 ∨ 1001 / 1000 ≤ h)) ∧
     |h * (1 + r) - A| ≤ h * (1 + r) / 2 ^ 74 ∧ |E| ≤ 678 / 1000000 ∧ Y = 2 ^ k * A * (1 + E) ∧
@@ -71,7 +71,7 @@ def PnKer (t q : Binary64) (Y δ b : ℝ) : Prop :=
 
 /-- **The lookup** for `PnKer`: `Y = 2^(n/512)·(1 + E)`. -/
 theorem pnKer_of {T : List (BitVec 64)} (htab : quickTabOK (1 / 2 ^ 53) T = true)
-    (hT : pnTabOK T = true) (w : ℕ) (n : ℤ) (hn1 : -512000 ≤ n) (hn2 : n ≤ 512000)
+    (hT : pnTabOK T = true) (w : ℕ) (n : ℤ) (hn1 : -518400 ≤ n) (hn2 : n ≤ 518400)
     (hmod : (w : ℤ) % 4503599627370496 = 2251799813685248 + n) {q : Binary64} {Y E δ b : ℝ}
     (fq : Fin64 q) (hE : |E| ≤ 678 / 1000000)
     (hY : ∀ (k : ℤ) (j : ℕ), n = 512 * k + j → Y = 2 ^ k * 2 ^ ((j : ℝ) / 512) * (1 + E))
@@ -89,31 +89,31 @@ theorem pnKer_of {T : List (BitVec 64)} (htab : quickTabOK (1 / 2 ^ 53) T = true
 
 /-! ## The value before the last rounding -/
 
-/-- `y = RN(V)` with `V` within `(δ + 2)·2^-63·T + ρ` of `Y`, `T` in `[2^k, 2^(k+1)]` and `ρ` what the
+/-- `y = RN(V)` with `V` within `(δ + 4)·2^-63·T + ρ` of `Y`, `T` in `[2^k, 2^(k+1)]` and `ρ` what the
 table without its tails adds (none for `b = 1`). -/
 def PnV (y : Binary64) (Y δ b : ℝ) : Prop :=
-  ∃ (V T ρ : ℝ) (k : ℤ), Fin64 y ∧ val y = Model.roundAt fmt V ∧ -1000 ≤ k ∧ 2 ^ k ≤ T ∧ T ≤ 2 * 2 ^ k ∧
-    9993 / 10000 * T ≤ Y ∧ |V - Y| ≤ (δ + 2) / 2 ^ 63 * T + ρ ∧
+  ∃ (V T ρ : ℝ) (k : ℤ), Fin64 y ∧ val y = Model.roundAt fmt V ∧ -1013 ≤ k ∧ 2 ^ k ≤ T ∧ T ≤ 2 * 2 ^ k ∧
+    9993 / 10000 * T ≤ Y ∧ |V - Y| ≤ (δ + 4) / 2 ^ 63 * T + ρ ∧
     (ρ = 0 ∨ b = 0 ∧ ρ ≤ 1001 / 1000 * (2 ^ k / 2 ^ 53) ∧ 2 ^ k ≤ Y)
 
-private theorem pn_big {k : ℤ} (hk : k ≤ 1000) : (2 : ℝ) ^ k * 4 ≤ 2 ^ (1023 : ℤ) := by
-  have h1 : (2 : ℝ) ^ k ≤ 2 ^ (1000 : ℤ) := zpow_le_zpow_right₀ (by norm_num) hk
-  have h2 : (2 : ℝ) ^ (1023 : ℤ) = 2 ^ (1000 : ℤ) * 2 ^ (23 : ℤ) := by
+private theorem pn_big {k : ℤ} (hk : k ≤ 1013) : (2 : ℝ) ^ k * 4 ≤ 2 ^ (1023 : ℤ) := by
+  have h1 : (2 : ℝ) ^ k ≤ 2 ^ (1013 : ℤ) := zpow_le_zpow_right₀ (by norm_num) hk
+  have h2 : (2 : ℝ) ^ (1023 : ℤ) = 2 ^ (1013 : ℤ) * 2 ^ (10 : ℤ) := by
     rw [← zpow_add₀ (by norm_num)]; norm_num
   rw [h2]
-  have h3 := two_zpow_pos 1000
+  have h3 := two_zpow_pos 1013
   norm_num at h1 h3 ⊢
   linarith only [h1, h3]
 
-private theorem pn_eta {k : ℤ} (hk : -1000 ≤ k) : η ≤ (2 : ℝ) ^ k / 2 ^ 75 := by
-  have h1 : η = 2 ^ (-1000 : ℤ) / 2 ^ 75 := by unfold η; norm_num
+private theorem pn_eta {k : ℤ} (hk : -1013 ≤ k) : η ≤ (2 : ℝ) ^ k / 2 ^ 62 := by
+  have h1 : η = 2 ^ (-1013 : ℤ) / 2 ^ 62 := by unfold η; norm_num
   rw [h1]
   exact div_le_div_of_nonneg_right (zpow_le_zpow_right₀ (by norm_num) hk) (by norm_num)
 
 /-- What a `PnKer` says of `t·q + t`. -/
-private theorem pnKer_V {t q : Binary64} {Y δ b : ℝ} (h : PnKer t q Y δ b) (hb : b = 0 ∨ b = 1)
+theorem pnKer_V {t q : Binary64} {Y δ b : ℝ} (h : PnKer t q Y δ b) (hb : b = 0 ∨ b = 1)
     (hδ : δ ≤ 1000000) :
-    ∃ (ρ : ℝ) (k : ℤ), Fin64 t ∧ Fin64 q ∧ -1000 ≤ k ∧ k ≤ 1000 ∧ 2 ^ k ≤ val t ∧ val t ≤ 2 * 2 ^ k ∧
+    ∃ (ρ : ℝ) (k : ℤ), Fin64 t ∧ Fin64 q ∧ -1013 ≤ k ∧ k ≤ 1013 ∧ 2 ^ k ≤ val t ∧ val t ≤ 2 * 2 ^ k ∧
       9993 / 10000 * val t ≤ Y ∧ |val q| ≤ 1001 / 1000000 ∧
       |val t * val q + val t - Y| ≤ (δ + 7 / 10) / 2 ^ 63 * val t + ρ ∧
       (ρ = 0 ∨ b = 0 ∧ ρ ≤ 1001 / 1000 * (2 ^ k / 2 ^ 53) ∧ 2 ^ k ≤ Y) := by
@@ -179,17 +179,17 @@ theorem pnV_fma {t q : Binary64} {Y δ b : ℝ} (h : PnKer t q Y δ b) (hb : b =
     obtain ⟨m1, m2⟩ := abs_le.1 hm
     rw [abs_le]; constructor <;> linarith only [m1, m2, t1, t2, hk, hbig])
   refine ⟨_, val t, ρ, k, fy, fma_val fy, hk1, t1, t2, hY, hV.trans ?_, hρ⟩
-  have : (δ + 7 / 10) / 2 ^ 63 * val t ≤ (δ + 2) / 2 ^ 63 * val t :=
+  have : (δ + 7 / 10) / 2 ^ 63 * val t ≤ (δ + 4) / 2 ^ 63 * val t :=
     mul_le_mul_of_nonneg_right (by linarith) (hk.le.trans t1)
   linarith only [this]
 
 /-- The product `t·q` alone, rounded: what `t + t·q` without FMA adds to `t`. -/
 theorem pnKer_prod {t q : Binary64} {Y δ b : ℝ} (h : PnKer t q Y δ b) (hb : b = 0 ∨ b = 1)
     (hδ : δ ≤ 1000000) :
-    ∃ (ρ : ℝ) (k : ℤ), Fin64 t ∧ Fin64 q ∧ -1000 ≤ k ∧ k ≤ 1000 ∧ 2 ^ k ≤ val t ∧ val t ≤ 2 * 2 ^ k ∧
+    ∃ (ρ : ℝ) (k : ℤ), Fin64 t ∧ Fin64 q ∧ -1013 ≤ k ∧ k ≤ 1013 ∧ 2 ^ k ≤ val t ∧ val t ≤ 2 * 2 ^ k ∧
       9993 / 10000 * val t ≤ Y ∧ |val q| ≤ 1001 / 1000000 ∧ Fin64 (t * q) ∧
       |val (t * q)| ≤ 11 / 10000 * val t ∧
-      |val t + val (t * q) - Y| ≤ (δ + 2) / 2 ^ 63 * val t + ρ ∧
+      |val t + val (t * q) - Y| ≤ (δ + 4) / 2 ^ 63 * val t + ρ ∧
       (ρ = 0 ∨ b = 0 ∧ ρ ≤ 1001 / 1000 * (2 ^ k / 2 ^ 53) ∧ 2 ^ k ≤ Y) := by
   obtain ⟨ρ, k, ft, fq, hk1, hk2, t1, t2, hY, hq, hV, hρ⟩ := pnKer_V h hb hδ
   have hk := two_zpow_pos k
@@ -221,6 +221,16 @@ theorem pnV_add {t q : Binary64} {Y δ b : ℝ} (h : PnKer t q Y δ b) (hb : b =
     rw [abs_le]; constructor <;> linarith only [m1, m2, t1, t2, hk, hbig])
   exact ⟨_, val t, ρ, k, fy, add_val fy, hk1, t1, t2, hY, hV, hρ⟩
 
+/-- What a `PnKer` with the table's tails says of `t` and `q`, for the scaled ends (`Mathri.Exp2.F64.Scaled`). -/
+theorem pnKer_scl {t q : Binary64} {Y δ : ℝ} (h : PnKer t q Y δ 1) (hδ : δ ≤ 1000000) :
+    Fin64 t ∧ Fin64 q ∧ (2 : ℝ) ^ (-1021 : ℤ) ≤ val t ∧ val t ≤ 2 ^ (1021 : ℤ) ∧
+      |val q| ≤ 1001 / 1000000 ∧ |val t * val q + val t - Y| ≤ (δ + 7 / 10) / 2 ^ 63 * val t := by
+  obtain ⟨ρ, k, ft, fq, hk1, hk2, t1, t2, -, hq, hV, hρ⟩ := pnKer_V h (.inr rfl) hδ
+  rw [hρ.resolve_right fun h => absurd h.1 one_ne_zero, add_zero] at hV
+  refine ⟨ft, fq, (zpow_le_zpow_right₀ (by norm_num) (by omega)).trans t1, t2.trans ?_, hq, hV⟩
+  rw [← zpow_one_add₀ (by norm_num)]
+  exact zpow_le_zpow_right₀ (by norm_num) (by omega)
+
 /-! ## The errors in ulp -/
 
 private theorem ulp_low {Y : ℝ} (hY : 0 ≤ Y) : Y / 2 ^ 53 ≤ ulp Y := by
@@ -238,7 +248,7 @@ theorem pnEnd_p0 {y : Binary64} {Y δ : ℝ} (h : PnV y Y δ 1) (hδ : δ ≤ 25
   rw [vy, zpow_zero, one_mul]
   refine ⟨fy, faithful (hV.trans ?_)⟩
   have h1 := ulp_low (Y := Y) (by linarith only [hY, hT])
-  have h2 : (δ + 2) / 2 ^ 63 * T ≤ 252 / 2 ^ 63 * T :=
+  have h2 : (δ + 4) / 2 ^ 63 * T ≤ 254 / 2 ^ 63 * T :=
     mul_le_mul_of_nonneg_right (by linarith) hT.le
   rw [hρ0]
   linarith only [h1, h2, hY, hT]
@@ -251,7 +261,7 @@ theorem pnEnd_p1 {y : Binary64} {Y δ b : ℝ} (h : PnV y Y δ b) (hδ : δ ≤ 
   have hT : 0 < T := hk.trans_le t1
   have hY0 : 0 < Y := by linarith only [hY, hT]
   have h1 := ulp_low hY0.le
-  have h2 : (δ + 2) / 2 ^ 63 * T ≤ 242 / 2 ^ 63 * T :=
+  have h2 : (δ + 4) / 2 ^ 63 * T ≤ 244 / 2 ^ 63 * T :=
     mul_le_mul_of_nonneg_right (by linarith) hT.le
   have hc : |V - Y| ≤ 3 / 4 * ulp Y := by
     rcases hρ with h0 | ⟨-, h0, h3⟩
@@ -271,7 +281,7 @@ theorem pnEnd_p1 {y : Binary64} {Y δ b : ℝ} (h : PnV y Y δ b) (hδ : δ ≤ 
 
 /-- **Within `2^p` ulp.** -/
 theorem pnEnd_pN {y : Binary64} {Y δ b : ℝ} {p : ℕ} (h : PnV y Y δ b) (h0 : 0 ≤ δ)
-    (hδ : (δ + 1030) * (1001 / 1000) + 1026 ≤ 2 ^ p * 1024) (hδ' : δ ≤ 1000000) :
+    (hδ : (δ + 1036) * (1001 / 1000) + 1026 ≤ 2 ^ p * 1024) (hδ' : δ ≤ 1000000) :
     Fin64 y ∧ |val y - Y| ≤ 2 ^ (p : ℤ) * ulp Y := by
   obtain ⟨V, T, ρ, k, fy, vy, hk1, t1, t2, hY, hV, hρ⟩ := h
   have hk := two_zpow_pos k
@@ -284,10 +294,10 @@ theorem pnEnd_pN {y : Binary64} {Y δ b : ℝ} {p : ℕ} (h : PnV y Y δ b) (h0 
     · rw [h0]; positivity
     · linarith only [h0, t1, hk]
   have hTY : T ≤ 10007006 / 10000000 * Y := by linarith only [hY, hY0]
-  have e1 : (δ + 2) / 2 ^ 63 * T + ρ ≤ (δ + 1028) / 2 ^ 63 * (10007006 / 10000000 * Y) := by
-    have := mul_le_mul_of_nonneg_left hTY (by positivity : 0 ≤ (δ + 1028) / 2 ^ 63)
+  have e1 : (δ + 4) / 2 ^ 63 * T + ρ ≤ (δ + 1030) / 2 ^ 63 * (10007006 / 10000000 * Y) := by
+    have := mul_le_mul_of_nonneg_left hTY (by positivity : 0 ≤ (δ + 1030) / 2 ^ 63)
     linarith only [this, hρ']
-  have e2 : (δ + 1028) / 2 ^ 63 * (10007006 / 10000000 * Y) ≤ Y / 1000000 := by
+  have e2 : (δ + 1030) / 2 ^ 63 * (10007006 / 10000000 * Y) ≤ Y / 1000000 := by
     have := mul_le_mul_of_nonneg_right hδ' hY0.le
     linarith only [this, hY0]
   have e3 := roundAt_err V

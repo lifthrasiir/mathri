@@ -38,48 +38,48 @@ theorem inst4 : PnInst false W4 Mathri.Exp2.F64.CR.QuickData.T512 1 1 ρpE (1389
 
 /-- Faithful. -/
 def p0 : CertifiedExp where
-  fn := pnEFn wQuickHiE true true true true (pnEV true W) Mathri.Exp2.F64.CR.QuickData.T512 Inst.p0.fn "exp_p0_full"
+  fn := pnEFn wPnHiE true true true true (pnEV true W) Mathri.Exp2.F64.CR.QuickData.T512 Inst.p0.fn
     "mathri_exp_p0"
   p := 0
   theorem_ := "Mathri.Exp.F64.PnInst.p0"
   sound := pnE_p0 true inst (by norm_num [abs_le]) (by norm_num [abs_le]) (by norm_num [abs_le])
-    (by norm_num) Inst.p0.sound _ _
+    (by norm_num) Inst.p0.sound _
 
 /-- Within 2 ulp. -/
 def p1 : CertifiedExp where
-  fn := pnEFn wQuickHiE true true false true (pnEV true W) Mathri.Exp2.F64.CR.QuickData.T512 Inst.p0.fn "exp_p0_full"
+  fn := pnEFn wPnHiE true true false true (pnEV true W) Mathri.Exp2.F64.CR.QuickData.T512 Inst.p0.fn
     "mathri_exp_p1"
   p := 1
   theorem_ := "Mathri.Exp.F64.PnInst.p1"
   sound := pnE_p1 true inst (by norm_num [abs_le]) (by norm_num [abs_le]) (by norm_num [abs_le])
-    (by norm_num) Inst.p0.sound _ _
+    (by norm_num) Inst.p0.sound _
 
 /-- Within 16 ulp. -/
 def p4 : CertifiedExp where
-  fn := pnEFn wQuickHiE true true false false (pnEV true W4) Mathri.Exp2.F64.CR.QuickData.T512 Inst.p0.fn "exp_p0_full"
+  fn := pnEFn wPnHiE true true false false (pnEV true W4) Mathri.Exp2.F64.CR.QuickData.T512 Inst.p0.fn
     "mathri_exp_p4"
   p := 4
   theorem_ := "Mathri.Exp.F64.PnInst.p4"
   sound := pnE_p4 true inst4 (by norm_num [abs_le]) (by norm_num [abs_le]) (by norm_num [abs_le])
-    (by norm_num) Inst.p0.sound _ _
+    (by norm_num) Inst.p0.sound _
 
 /-- Faithful, without FMA. -/
 def p0NoFma : CertifiedExp where
-  fn := pnEFn wQuickHiE false true true true (pnEV false W) Mathri.Exp2.F64.CR.QuickData.T512 Inst.p0NoFma.fn "exp_p0_nofma_full"
+  fn := pnEFn wPnHiE false true true true (pnEV false W) Mathri.Exp2.F64.CR.QuickData.T512 Inst.p0NoFma.fn
     "mathri_exp_p0"
   p := 0
   theorem_ := "Mathri.Exp.F64.PnInst.p0NoFma"
   sound := pnE_p0 false inst (by norm_num [abs_le]) (by norm_num [abs_le]) (by norm_num [abs_le])
-    (by norm_num) Inst.p0NoFma.sound _ _
+    (by norm_num) Inst.p0NoFma.sound _
 
 /-- Within 16 ulp, without FMA. -/
 def p4NoFma : CertifiedExp where
-  fn := pnEFn wQuickHiE false true false false (pnEV false W4) Mathri.Exp2.F64.CR.QuickData.T512 Inst.p0NoFma.fn "exp_p0_nofma_full"
+  fn := pnEFn wPnHiE false true false false (pnEV false W4) Mathri.Exp2.F64.CR.QuickData.T512 Inst.p0NoFma.fn
     "mathri_exp_p4"
   p := 4
   theorem_ := "Mathri.Exp.F64.PnInst.p4NoFma"
   sound := pnE_p4 false inst4 (by norm_num [abs_le]) (by norm_num [abs_le]) (by norm_num [abs_le])
-    (by norm_num) Inst.p0NoFma.sound _ _
+    (by norm_num) Inst.p0NoFma.sound _
 
 
 end Mathri.Exp.F64.PnInst

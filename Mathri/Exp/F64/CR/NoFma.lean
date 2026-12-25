@@ -17,7 +17,7 @@ namespace Mathri.Exp.F64.CR.NoFma
 open Mathri.Exp Mathri.Exp2
 
 def cr : CertifiedExpCR where
-  fn := pnECRnFn wQuickLo wNbrHiE true (pnEV false PnInst.W) Mathri.Exp2.F64.CR.QuickData.T512 0x3ff0320000000000 Inst.crNoFma.fn "exp_cr_nofma_full"
+  fn := pnECRnFn wQuickLo wPnHiE true (pnEV false PnInst.W) Mathri.Exp2.F64.CR.QuickData.T512 0x3ff0320000000000 Inst.crNoFma.fn "exp_cr_nofma_full"
     (Mathri.Exp2.tinyCR Mathri.Exp.wTinyE Inst.crNoFma.fn "exp_cr_nofma_rest") "mathri_exp_cr"
   theorem_ := "Mathri.Exp.F64.CR.NoFma.cr"
   sound := quickENFn_spec PnInst.inst (by norm_num [abs_le]) (by norm_num [abs_le])

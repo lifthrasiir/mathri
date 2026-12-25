@@ -11,8 +11,8 @@ The programs of the `pN` tiers of the binary64 `exp2`, and what `exp` and `exp10
     else slow(x)
 
 The switches: `f` with FMA, or else products and sums; `tl` with the table's tail (`p0`) or without;
-`d4` a polynomial of degree 4 (`p0`, `p1`) or 3 (`p4`). `slow` is a whole faithful function, called
-cold: the special inputs, the ends of the range and the results near and in the subnormal range.
+`d4` a polynomial of degree 4 (`p0`, `p1`) or 3 (`p4`). `slow` is a whole faithful function, in
+place: the special inputs, the ends of the range and the results near and in the subnormal range.
 -/
 module
 
@@ -92,6 +92,23 @@ def pnEndIR (f d4 : Bool) (W : QuickWords) {Γ : List Ty} {τ : Ty} (z : Var (.f
     | true => .fma64 (v# 1) (v# 0) (v# 2)
     | false => .add64 (v# 2) (.mul64 (v# 1) (v# 0))) k))
 
+/-- The index `2·(v mod 512)`: the lookup takes `2·v` modulo the table's length itself. -/
+theorem pn_idx {T : List (BitVec 64)} (hT : T.length = 1024) (v : BitVec 64) :
+    ((v <<< 1).setWidth 32).toNat % T.length = (((v &&& 511#64) <<< 1).setWidth 32).toNat % T.length := by
+  rw [hT, BitVec.toNat_setWidth, BitVec.toNat_setWidth, BitVec.toNat_shiftLeft, BitVec.toNat_shiftLeft,
+    BitVec.toNat_and, show (511#64).toNat = 2 ^ 9 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod]
+  simp only [Nat.shiftLeft_eq]
+  omega
+
+theorem pn_idx1 {T : List (BitVec 64)} (hT : T.length = 1024) (v : BitVec 64) :
+    ((v <<< 1 + 1#64).setWidth 32).toNat % T.length =
+      (((v &&& 511#64) <<< 1 + 1#64).setWidth 32).toNat % T.length := by
+  rw [hT, BitVec.toNat_setWidth, BitVec.toNat_setWidth, BitVec.toNat_add, BitVec.toNat_add,
+    BitVec.toNat_shiftLeft, BitVec.toNat_shiftLeft, BitVec.toNat_and,
+    show (511#64).toNat = 2 ^ 9 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod]
+  simp only [Nat.shiftLeft_eq, BitVec.toNat_ofNat]
+  omega
+
 /-- The table's tail, on `[t, i, …]`. -/
 def pnTrIR (T : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .u64 :: Γ) .f64 :=
   .ofBits64 (.table T (.trunc (.iadd (v# 1) (.word 1#64))))
@@ -110,7 +127,7 @@ def pnTailIR (f d4 : Bool) (W : QuickWords) (T : List (BitVec 64)) {Γ : List Ty
     (z : Var Γ .f64) (l : Exp (.f64 :: .u64 :: .u64 :: Γ) .f64)
     (k : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .u64 :: .u64 :: Γ) τ) : Exp (.u64 :: Γ) τ :=
   -- i: [i, v, …]
-  .let_ (.shl (.and (v# 0) (.word 511#64)) 1)
+  .let_ (.shl (v# 0) 1)
   -- t: [t, i, v, …]
   (.let_ (.ofBits64 (.iadd (.table T (.trunc (v# 0))) (.shl (v# 1) 43)))
   -- l: [l, t, i, v, …]
@@ -135,15 +152,17 @@ def pn2IR (f tl d4 : Bool) (W : QuickWords) (T : List (BitVec 64)) {τ : Ty} (k 
 
 /-- The program of `exp2`. -/
 def pn2Fn (f tl d4 : Bool) (W : QuickWords) (T : List (BitVec 64)) (slow : Fn1D)
-    (slowName name : String) : Fn1D :=
-  ⟨name, pnShellIR wQuickHi (pn2IR f tl d4 W T (pnYIR f)) (restD slow slowName (v# 0))⟩
+    (name : String) : Fn1D :=
+  ⟨name, pnShellIR wPnHi (pn2IR f tl d4 W T (pnYIR f)) slow.body⟩
 
-theorem pn2Fn_run (f tl d4 : Bool) (W : QuickWords) (T : List (BitVec 64)) (slow : Fn1D)
-    (slowName name : String) (x : Binary64) :
-    (pn2Fn f tl d4 W T slow slowName name).run x = pnShellF wQuickHi (pn2F f tl d4 W T) slow.run x := by
+theorem pn2Fn_run (f tl d4 : Bool) (W : QuickWords) {T : List (BitVec 64)} (hT : T.length = 1024) (slow : Fn1D)
+    (name : String) (x : Binary64) :
+    (pn2Fn f tl d4 W T slow name).run x = pnShellF wPnHi (pn2F f tl d4 W T) slow.run x := by
   cases f <;> cases tl <;> cases d4 <;>
-  · unfold pn2Fn pnShellIR pn2IR pnTailIR pnLinIR pnTrIR pnEndIR pnYIR pnShellF restD Fn1D.run Exp.eval
-    simp only [Exp.evalP, Env.get, Env.pushT, List.reverseAux, decide_eq_true_eq]
+  · unfold pn2Fn pnShellIR pn2IR pnTailIR pnLinIR pnTrIR pnEndIR pnYIR pnShellF Fn1D.run Exp.eval
+    simp only [Exp.evalP, Env.get, decide_eq_true_eq]
+    rw [pn_idx hT]
+    try rw [pn_idx1 hT]
     rfl
 
 end Mathri.Exp2

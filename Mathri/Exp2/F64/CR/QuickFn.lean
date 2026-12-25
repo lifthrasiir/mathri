@@ -41,8 +41,8 @@ structure QuickWords where
 def wQuickLo : BitVec 64 := 0x3c90000000000000#64
 /-- The word of `989`. -/
 def wQuickHi : BitVec 64 := 0x408ee80000000000#64
-/-- The word of `959`, the limit of the fast path of `in`, and of `cr` without FMA: the half unit of `t` stays normal. -/
-def wNbrHi : BitVec 64 := 0x408df80000000000#64
+/-- The word of `1012`, the limit of the fast paths of `pN`, of `in`, and of `cr` without FMA. -/
+def wPnHi : BitVec 64 := 0x408fa00000000000#64
 /-- The word of `1 + 2^-7`, the factor of the rounding test. -/
 def wQuickC : Nat := 0x3ff0200000000000
 

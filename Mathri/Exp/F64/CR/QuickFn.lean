@@ -27,8 +27,8 @@ open Mathri.F64 (d64)
 
 /-- The word of `685`. -/
 def wQuickHiE : BitVec 64 := 0x4085680000000000#64
-/-- The word of `664`, the limit of the fast path of `in`, and of `cr` without FMA: the half unit of `t` stays normal. -/
-def wNbrHiE : BitVec 64 := 0x4084c00000000000#64
+/-- The word of `700`, the limit of the fast paths of `pN`, of `in`, and of `cr` without FMA. -/
+def wPnHiE : BitVec 64 := 0x4085e00000000000#64
 /-- `RN(512/log 2)`. -/
 def wQInv : Nat := 0x40871547652b82fe
 /-- `RN(log 2/512)`, and the rest. -/

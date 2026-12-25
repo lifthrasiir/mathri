@@ -40,15 +40,27 @@ theorem tinyCR_spec {slow : Fn1D} (hS : ExpSpec64CR slow.run) (nm : String) :
   · rw [hslow _ (fun hf => absurd hf (by decide))]; exact hinf
   · rw [hslow _ (fun hf => absurd hf (by decide))]; exact hninf
 
+/-- The word below which `x` is tiny for `in`: `2^-53`. -/
+def wTinyIE : BitVec 64 := 0x3ca0000000000000#64
+
+private theorem wordAbs_in : wordAbs (0x3ca0000000000000#64).toNat = 1 / 2 ^ 53 := by
+  change wordAbs 0x3ca0000000000000 = _
+  unfold wordAbs; norm_num
+
+/-- An input that is not tiny for `in`. -/
+private theorem not_tinyI {x : Binary64} (h : Fin64 x → 1 / 2 ^ 53 ≤ |val x|) : ¬ tinyT wTinyIE x := fun ht => by
+  obtain ⟨hf, hl⟩ := tinyT_lt (by decide) (by decide) wordAbs_in ht
+  exact absurd (h hf) (not_le.2 hl)
+
 theorem tinyIn_spec {slow : Fn1DI} (hS : ExpSpec64In slow.run) (nm : String) :
-    ExpSpec64In (tinyIn wTinyE slow nm).run := by
+    ExpSpec64In (tinyIn wTinyIE slow nm).run := by
   obtain ⟨hin, hnan, hinf, hninf⟩ := hS
-  have hslow : ∀ x : Binary64, ¬ Fin64 x → (tinyIn wTinyE slow nm).run x = slow.run x :=
-    fun x h => by rw [tinyIn_run, ite_eq_right (not_tiny fun hf => absurd hf h)]
+  have hslow : ∀ x : Binary64, ¬ Fin64 x → (tinyIn wTinyIE slow nm).run x = slow.run x :=
+    fun x h => by rw [tinyIn_run, ite_eq_right (not_tinyI fun hf => absurd hf h)]
   refine ⟨fun x hx => ?_, fun x hx => ?_, ?_, ?_⟩
   · rw [tinyIn_run]
     split_ifs with ht
-    · obtain ⟨-, hl⟩ := tinyT_lt (by decide) (by decide) wordAbs_54 ht
+    · obtain ⟨-, hl⟩ := tinyT_lt (by decide) (by decide) wordAbs_in ht
       have := tinyEnds_exp hx one_pos (by rwa [mul_one])
       rwa [mul_one] at this
     · exact hin x hx

@@ -18,7 +18,7 @@ open Mathri.Exp Mathri.Exp2.F64.CR
 
 def certified : CertifiedExpIn where
   fn := quickEInFn QuickData.T512 Inst.full.fn "exp_in_full"
-    (Mathri.Exp2.tinyIn Mathri.Exp.wTinyE Inst.full.fn "exp_in_rest") "mathri_exp_in"
+    (Mathri.Exp2.tinyIn Mathri.Exp.wTinyIE Inst.full.fn "exp_in_rest") "mathri_exp_in"
   theorem_ := "Mathri.Exp.F64.IN.Gen.certified"
   sound := quickEInFn_spec QuickData.tabOK Inst.full.sound
     (Mathri.Exp.tinyIn_spec Inst.full.sound _) _ _
