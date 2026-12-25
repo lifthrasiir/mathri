@@ -3456,6 +3456,9 @@ public import Mathri.Pi.F64.RowFn
 public import Mathri.Pi.F64.RowInst
 public import Mathri.Pi.F64.RowKerReal
 public import Mathri.Pi.F64.RowKernel
+public import Mathri.Pi.F64.RowLow
+public import Mathri.Pi.F64.RowLowInst
+public import Mathri.Pi.F64.RowLowReal
 public import Mathri.Pi.F64.RowReal
 public import Mathri.Pi.F64.RowShell
 public import Mathri.Pi.F64.Rows

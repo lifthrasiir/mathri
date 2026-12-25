@@ -110,6 +110,7 @@ public import Mathri.Sinh.F32.IN.Inst
 public import Mathri.Asinh.F32.IN.Inst
 public import Mathri.Pi.F64.Inst
 public import Mathri.Pi.F64.RowInst
+public import Mathri.Pi.F64.RowLowInst
 public import Mathri.Pi.F64.P2.Inst
 public import Mathri.Pi.F64.P3.Inst
 public import Mathri.Pi.F64.P19.Inst
@@ -893,8 +894,7 @@ def sinpif : Fam where
   ladder := [
     rungAt (.p 12) (pi32 .sin Pi.F32.P11.Inst.sinpif_p11) (pi32 .sin Pi.F32.P12.Gen.sinpif_p12),
     rungAt (.p 2) (pi32 .sin Pi.F32.P0.RowInst.sinpif_p0) (pi32 .sin Pi.F32.P2.Gen.sinpif_p2),
-    rungAt (.p 1) (pi32 .sin Pi.F32.P0.RowInst.sinpif_p0) (pi32 .sin Pi.F32.Inst.sinpif_p1),
-    rungAt (.p 0) (pi32 .sin Pi.F32.P0.RowInst.sinpif_p0) sinpifRow,
+    rungAt (.p 0) (pi32 .sin Pi.F32.P0.RowInst.sinpif_p0) (pi32 .sin Pi.F32.P0.WideInst.sinpif_p0),
     sinpifRow]
   -- without FMA: the p2 program only in SPMD code, `p0` in scalar code (docs/pif.md)
   ladderNoFma := [
@@ -902,6 +902,7 @@ def sinpif : Fam where
     rungAt (.p 2) (pi32 .sin Pi.F32.P0.WideInst.sinpif_p0NoFma) (pi32 .sin Pi.F32.NoFma.sinpif_p2),
     pi32 .sin Pi.F32.P0.WideInst.sinpif_p0NoFma,
     pi32 .sin Pi.F32.CR.CellPoly.Inst.sinpif_cr]
+  -- the p1 program is faster at 8 lanes on x86 only
   ladderX86 := [
     rungAt (.p 12) (pi32 .sin Pi.F32.P11.Inst.sinpif_p11) (pi32 .sin Pi.F32.P12.Gen.sinpif_p12),
     rungAt (.p 2) (pi32 .sin Pi.F32.P0.RowInst.sinpif_p0) (pi32 .sin Pi.F32.P2.Gen.sinpif_p2),
@@ -919,8 +920,7 @@ def cospif : Fam where
   ladder := [
     rungAt (.p 12) (pi32 .cos Pi.F32.P11.Inst.cospif_p11) (pi32 .cos Pi.F32.P12.Gen.cospif_p12),
     rungAt (.p 2) (pi32 .cos Pi.F32.P0.RowInst.cospif_p0) (pi32 .cos Pi.F32.P2.Gen.cospif_p2),
-    rungAt (.p 1) (pi32 .cos Pi.F32.P0.RowInst.cospif_p0) (pi32 .cos Pi.F32.Inst.cospif_p1),
-    rungAt (.p 0) (pi32 .cos Pi.F32.P0.RowInst.cospif_p0) cospifRow,
+    rungAt (.p 0) (pi32 .cos Pi.F32.P0.RowInst.cospif_p0) (pi32 .cos Pi.F32.P0.WideInst.cospif_p0),
     cospifRow]
   -- without FMA: the p2 and p0 programs only in SPMD code, `cr` in scalar code (docs/pif.md)
   ladderNoFma := [
@@ -929,6 +929,7 @@ def cospif : Fam where
     rungAt (.p 0) (pi32 .cos Pi.F32.CR.CellPoly.Inst.cospif_cr)
       (pi32 .cos Pi.F32.P0.WideInst.cospif_p0NoFma),
     pi32 .cos Pi.F32.CR.CellPoly.Inst.cospif_cr]
+  -- the p1 program is faster at 8 lanes on x86 only
   ladderX86 := [
     rungAt (.p 12) (pi32 .cos Pi.F32.P11.Inst.cospif_p11) (pi32 .cos Pi.F32.P12.Gen.cospif_p12),
     rungAt (.p 2) (pi32 .cos Pi.F32.P0.RowInst.cospif_p0) (pi32 .cos Pi.F32.P2.Gen.cospif_p2),
@@ -952,9 +953,8 @@ def tanpif : Fam where
     rungAt (.p 10) (pi32 .tan Pi.F32.P10.Inst.tanpif_p10) (pi32 .tan Pi.F32.P4.Gen.tanpif_p4),
     rungAt (.p 4) (pi32 .tan Pi.F32.P0.RowInst.tanpif_p0)
       (pi32 .tan Pi.F32.P4.Gen.tanpif_p4),
-    rungAt (.p 3) (pi32 .tan Pi.F32.P0.RowInst.tanpif_p0)
-      (pi32 .tan Pi.F32.Inst.tanpif_p3),
-    rungAt (.p 0) (pi32 .tan Pi.F32.P0.RowInst.tanpif_p0) tanpifRow,
+    rungAt (.p 0) (pi32 .tan Pi.F32.P0.RowInst.tanpif_p0)
+      (pi32 .tan Pi.F32.P0.WideInst.tanpif_p0),
     tanpifRow]
   -- without FMA: the p13, p4 and p3 programs only in SPMD code, `p0` in scalar code (docs/pif.md)
   ladderNoFma := [
@@ -963,6 +963,7 @@ def tanpif : Fam where
     rungAt (.p 3) (pi32 .tan Pi.F32.P0.WideInst.tanpif_p0NoFma) (pi32 .tan Pi.F32.NoFma.tanpif_p3),
     pi32 .tan Pi.F32.P0.WideInst.tanpif_p0NoFma,
     pi32 .tan Pi.F32.CR.CellPoly.Inst.tanpif_cr]
+  -- the p3 program is faster at 8 lanes on x86 only
   ladderX86 := [
     rungAt (.p 13) (pi32 .tan Pi.F32.P10.Inst.tanpif_p10) (pi32 .tan Pi.F32.P13.Gen.tanpif_p13),
     rungAt (.p 10) (pi32 .tan Pi.F32.P10.Inst.tanpif_p10) (pi32 .tan Pi.F32.P4.Gen.tanpif_p4),
@@ -2082,8 +2083,14 @@ def tan : Fam where
 
 def sinpi : Fam where
   F := Pi.pi64 .sin
-  ladder := [pi64 .sin Pi.F64.P26.Inst.sinpi_p26, pi64 .sin Pi.F64.P3.Inst.sinpi_p3,
-    pi64 .sin Pi.F64.P2.Inst.sinpi_p2, pi64 .sin Pi.F64.RowInst.sinpi_p0, pi64 .sin Pi.F64.RowInst.sinpi_cr]
+  -- scalar code runs `cr`'s rows with short polynomials, SPMD code the table-free programs (docs/pi.md)
+  ladder := [
+    rungAt (.p 26) (pi64 .sin Pi.F64.RowLowInst.sinpi_p25) (pi64 .sin Pi.F64.P26.Inst.sinpi_p26),
+    rungAt (.p 25) (pi64 .sin Pi.F64.RowLowInst.sinpi_p25) (pi64 .sin Pi.F64.P3.Inst.sinpi_p3),
+    rungAt (.p 7) (pi64 .sin Pi.F64.RowLowInst.sinpi_p7) (pi64 .sin Pi.F64.P3.Inst.sinpi_p3),
+    rungAt (.p 3) (pi64 .sin Pi.F64.RowLowInst.sinpi_p2) (pi64 .sin Pi.F64.P3.Inst.sinpi_p3),
+    rungAt (.p 2) (pi64 .sin Pi.F64.RowLowInst.sinpi_p2) (pi64 .sin Pi.F64.P2.Inst.sinpi_p2),
+    pi64 .sin Pi.F64.RowInst.sinpi_p0, pi64 .sin Pi.F64.RowInst.sinpi_cr]
   ladderNoFma := [pi64 .sin Pi.F64.P26.Inst.sinpi_p26NoFma,
     pi64 .sin Pi.F64.P3.Inst.sinpi_p3NoFma,
     pi64 .sin Pi.F64.P2.Inst.sinpi_p2NoFma,
@@ -2092,8 +2099,14 @@ def sinpi : Fam where
 
 def cospi : Fam where
   F := Pi.pi64 .cos
-  ladder := [pi64 .cos Pi.F64.P26.Inst.cospi_p26, pi64 .cos Pi.F64.P3.Inst.cospi_p3,
-    pi64 .cos Pi.F64.P2.Inst.cospi_p2, pi64 .cos Pi.F64.RowInst.cospi_p0, pi64 .cos Pi.F64.RowInst.cospi_cr]
+  -- scalar code runs `cr`'s rows with short polynomials, SPMD code the table-free programs (docs/pi.md)
+  ladder := [
+    rungAt (.p 26) (pi64 .cos Pi.F64.RowLowInst.cospi_p25) (pi64 .cos Pi.F64.P26.Inst.cospi_p26),
+    rungAt (.p 25) (pi64 .cos Pi.F64.RowLowInst.cospi_p25) (pi64 .cos Pi.F64.P3.Inst.cospi_p3),
+    rungAt (.p 7) (pi64 .cos Pi.F64.RowLowInst.cospi_p7) (pi64 .cos Pi.F64.P3.Inst.cospi_p3),
+    rungAt (.p 3) (pi64 .cos Pi.F64.RowLowInst.cospi_p2) (pi64 .cos Pi.F64.P3.Inst.cospi_p3),
+    rungAt (.p 2) (pi64 .cos Pi.F64.RowLowInst.cospi_p2) (pi64 .cos Pi.F64.P2.Inst.cospi_p2),
+    pi64 .cos Pi.F64.RowInst.cospi_p0, pi64 .cos Pi.F64.RowInst.cospi_cr]
   ladderNoFma := [pi64 .cos Pi.F64.P26.Inst.cospi_p26NoFma,
     pi64 .cos Pi.F64.P3.Inst.cospi_p3NoFma,
     pi64 .cos Pi.F64.P2.Inst.cospi_p2NoFma,
