@@ -10,6 +10,7 @@ public import Mathri.Sinh.F64.CR.TanhQuickData
 public import Mathri.Sinh.F64.IN.Inst
 public import Mathri.Sinh.F64.IN.TanhQuick
 public import Mathri.Sinh.F64.Small
+public import Mathri.Sinh.F64.TanhTail
 
 @[expose] public section
 
@@ -20,13 +21,13 @@ open Mathri.Sinh Mathri.Sinh.F64.CR
 /-- The program from `1/16` up. -/
 def main : Mathri.IR.Fn1DI := tanhInQFn TanhQuickData.T264 Inst.tanh_in.fn "tanh_in_full" "mathri_tanh_in"
 
-/-- `x` and its neighbour below `2^-27`, then the earlier program. -/
-def tail : Mathri.IR.Fn1DI := tinyInFn true Inst.tanh_in.fn "tanh_in_full" "mathri_tanh_in"
+/-- `x` and its neighbour below `2^-27`, `±[1 - 2^-53, 1]` from 20, then the earlier program. -/
+def tail : Mathri.IR.Fn1DI := tanhTailInFn Inst.tanh_in.fn "tanh_in_full" "mathri_tanh_in"
 
 def certified : CertifiedTanhIn where
   fn := smallInFn true wQuickLoT wWideHiT main tail "tanh_in_tail" "mathri_tanh_in"
   theorem_ := "Mathri.Sinh.F64.IN.GenTanh.certified"
   sound := smallTanhIn_spec (tanhInQFn_spec TanhQuickData.tabOK TanhQuickData.tabBOK Inst.tanh_in.sound _ _)
-    (tinyTanhIn_spec Inst.tanh_in.sound _ _) _ _
+    (tanhTailIn_spec Inst.tanh_in.sound _ _) _ _
 
 end Mathri.Sinh.F64.IN.GenTanh

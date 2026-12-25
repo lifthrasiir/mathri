@@ -18,6 +18,7 @@ public import Mathri.Exp2.F32.CR.FastM
 public import Mathri.F32.NbrIR
 public import Mathri.IR.Cold
 public import Mathri.IR.IntervalN
+public import Mathri.IR.Rename
 import Mathri.F32.Class
 import Mathri.F32.Word
 
@@ -56,12 +57,22 @@ theorem nbrFast_enclX {y : Binary64} {Y : ℝ} (fy : F64.Fin64 y)
 
 /-! ## The program -/
 
-/-- One fast path, `els` outside its range; the context `[ux, x]`. -/
+/-- A kernel's `x` read from variable 0 of `[x', ux, x]`. -/
+def maskRen : Ren [.u32, .f32] [.f32, .u32, .f32]
+  | _, .zero => .succ .zero
+  | _, .succ .zero => .zero
+  | _, .succ (.succ v) => .succ (.succ (.succ v))
+
+/-- One fast path, `els` outside its range; the context `[ux, x]`. The kernel takes `lo` in the lanes of
+a vector outside the range, so that it does not convert their subnormal numbers, for which x86 needs
+microcode; in scalar code the choice disappears. -/
 def nbrBranchIR (R : Range) (ker : Exp [.u32, .f32] .f64) (slow : Fn1I) (slowName : String)
     (els : Exp [.u32, .f32] (.tup [.f32, .f32])) : Exp [.u32, .f32] (.tup [.f32, .f32]) :=
   .ite (.expect (.ult (.isub (.and (v# 0) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 R.lo)))
       (.word (BitVec.ofNat 32 (R.hi - R.lo)))) true)
-    (.let_ ker (nbrF32IR wNbr32 .zero (slow.cold slowName (v# 5)))) els
+    (.let_ (.let_ (.ite (.ult (.isub (.and (v# 0) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 R.lo)))
+        (.word (BitVec.ofNat 32 (R.hi - R.lo)))) (v# 1) (.f32 R.lo)) (ker.rename maskRen))
+      (nbrF32IR wNbr32 .zero (slow.cold slowName (v# 5)))) els
 
 /-- The program. -/
 def nbrFast2Fn (R : Range) (ker : Exp [.u32, .f32] .f64) (R' : Range) (ker' : Exp [.u32, .f32] .f64)
@@ -87,7 +98,15 @@ private theorem nbrBranchIR_eval (R : Range) {ker : Exp [.u32, .f32] .f64} {K : 
       (.cons (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (.cons x .nil)) =
         ((nbrBranchF R K slow.run elsF x).1, (nbrBranchF R K slow.run elsF x).2, ()) := by
   unfold nbrBranchIR nbrBranchF Range.mag
-  simp only [Exp.evalP, Env.get, decide_eq_true_eq, hK, hels]
+  have hr : ∀ (y : Binary32) (ux : BitVec 32), (ker.rename maskRen).evalP
+      (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons ux (.cons x .nil))) = K y := fun y ux => by
+    rw [Exp.rename_evalP _ ker maskRen (.cons ux (.cons y .nil)) _ (by
+      intro t v
+      rcases v with _ | (_ | v)
+      · rfl
+      · rfl
+      · exact nomatch v), hK]
+  simp only [Exp.evalP, Env.get, decide_eq_true_eq, hr, hels]
   split_ifs
   · rw [nbrF32IR_eval (z := slow.run x) wNbr32 _ _ (fun a b c => rfl)]
     rfl

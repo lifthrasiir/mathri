@@ -194,7 +194,7 @@ theorem hcp_ovf {a : ℝ} (h : 11719933 / 131072 ≤ a) :
   rw [Real.sinh_eq, Real.cosh_eq]
   constructor <;> linarith only [h1, h2, h3]
 
-private theorem one_isRound (m : Mode) :
+theorem one_isRound (m : Mode) :
     F32.IsRound m 1 (ExecFloat.Binary.ofNatBits (0x3f800000#32).toNat) := by
   obtain ⟨f, v⟩ := hcpW1
   have e : (ExecFloat.Binary.ofNatBits (0x3f800000#32).toNat : Binary32) = rndM m (f64w wH1) := by

@@ -78,7 +78,7 @@ private theorem coldIR_evalM (m : Mode) (slow : Fn1) (ux : BitVec 32) (x : Binar
     (coldIR slow).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) =
       slow.runM m x := rfl
 
-private theorem branchIR_evalM (m : Mode) (R : Range) {ker : Exp [.u32, .f32] .f64}
+theorem branchIR_evalM (m : Mode) (R : Range) {ker : Exp [.u32, .f32] .f64}
     {K : Binary32 → Binary64}
     (hK : ∀ ux x, ker.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) =
       K x) (els : Exp [.u32, .f32] .f32) {g : Binary32 → Binary32} (x : Binary32)

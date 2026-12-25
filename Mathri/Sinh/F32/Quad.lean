@@ -1,17 +1,18 @@
 /-
-A short binary64 kernel of `sinhf` and `coshf` on the table and the reduction of the `_cr` programs
+A short binary64 kernel of `coshf` on the table and the reduction of the `_cr` programs
 (`Mathri.Sinh.Tab.hypF`), in round-to-nearest: for `2^-7 ≤ |x| < 255/128`,
 
-    x = k/128 + r,  |r| ≤ 1/256;  A, B = sinh, cosh of k/128 (`coshf`: exchanged)
+    x = k/128 + r,  |r| ≤ 1/256;  A, B = cosh, sinh of k/128
     y = fma(r, fma(A, r/2, B), A)                                    A·(1 + r²/2) + B·r
 
-Without the term `B·r³/6` it is within `2^-26·|Y|` of `Y` for `coshf`, which makes it faithful
-(`coshQuadFn_spec`), and within `22·2^-24·|Y|` for `sinhf` (`sinhQuadFn_spec`). Above, up to 88, the
-programs run the second path of `_cr`, `±(E/2 ∓ 1/(2E))`; elsewhere `slow`. No axiom.
+Without the term `B·r³/6` it is within `2^-26·cosh x` of `cosh x`, which makes it faithful
+(`coshQuadFn_spec`). Above, up to 88, the program runs the second path of `_cr`, `E/2 + 1/(2E)`, below
+`2^-7` its polynomial (`Mathri.Sinh.Tab.smallF`), and `slow` from 88 up. No axiom.
 -/
 module
 
 public import Mathri.Promise.Far
+public import Mathri.Sinh.F32.CR.SmallKer
 public import Mathri.Sinh.F32.CR.TabSpec
 public import Mathri.Sinh.Spec
 import Mathri.F32.Class
@@ -37,27 +38,41 @@ noncomputable def quadY (m : Mode) (A B r : Binary64) : Binary64 :=
   fma64M m r (fma64M m A (mul64M m r (f64w wHalf)) B) A
 
 /-- The kernel. -/
-noncomputable def quadF (T : List (BitVec 64)) (cosh : Bool) (m : Mode) (x : Binary32) : Binary64 :=
+noncomputable def quadF (T : List (BitVec 64)) (m : Mode) (x : Binary32) : Binary64 :=
   let s := redS m 7 x
-  quadY m (scRd T (if cosh then 1 else 0) s) (scRd T (if cosh then 0 else 1) s) (extM m (redR m 7 x))
+  quadY m (scRd T 1 s) (scRd T 0 s) (extM m (redR m 7 x))
 
 /-- Its MathriIR, in the context `[ux, x]`. -/
-def quadIR (T : List (BitVec 64)) (cosh : Bool) : Exp [.u32, .f32] .f64 :=
+def quadIR (T : List (BitVec 64)) : Exp [.u32, .f32] .f64 :=
   .let_ (.add (v# 1) (.f32 (FastM.wBig 7)))
   (.let_ (.ext (.sub (v# 2) (.sub (v# 0) (.f32 (FastM.wBig 7)))))
-  (.let_ (scIR T (if cosh then 1 else 0) (v# 1))
-  (.let_ (scIR T (if cosh then 0 else 1) (v# 2))
+  (.let_ (scIR T 1 (v# 1))
+  (.let_ (scIR T 0 (v# 2))
     (.fma64 (v# 2) (.fma64 (v# 1) (.mul64 (v# 2) (.f64 wHalf)) (v# 0)) (v# 1)))))
 
-theorem quadIR_evalM (T : List (BitVec 64)) (cosh : Bool) (m : Mode) (ux : BitVec 32)
+theorem quadIR_evalM (T : List (BitVec 64)) (m : Mode) (ux : BitVec 32)
     (x : Binary32) :
-    (quadIR T cosh).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) =
-      quadF T cosh m x := (rfl)
+    (quadIR T).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) =
+      quadF T m x := (rfl)
+
+/-- `|x| < 2^-7`: the polynomial of `_cr`; `els` from there. -/
+noncomputable def lowF (els : Binary32 → Binary32) (x : Binary32) : Binary32 :=
+  if (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat < wSmallHi.toNat then
+    rndM .nearest (smallF true .nearest x)
+  else els x
+
+/-- Its MathriIR. -/
+def lowIR (els : Exp [.u32, .f32] .f32) : Exp [.u32, .f32] .f32 :=
+  .ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word wSmallHi))
+    -- r: [r, ux, x], z: [z, r, ux, x]
+    (.rnd (.let_ (.ext (v# 1)) (.let_ (.mul64 (v# 0) (v# 0))
+      (.fma64 (v# 0) (.fma64 (v# 0) (.f64 wH1) (.f64 wH0)) (.f64 wOneS)))))
+    els
 
 /-- The function. -/
-def quadFn (T : List (BitVec 64)) (cosh : Bool) (slow : Fn1) (name : String) : Fn1 :=
-  ⟨name, .let_ (.bits (v# 0)) (branchIR range (quadIR T cosh) (branchIR rangeB (bigIR cosh)
-    (slow.far (slow.name.drop 7).toString (v# 1))))⟩
+def quadFn (T : List (BitVec 64)) (slow : Fn1) (name : String) : Fn1 :=
+  ⟨name, .let_ (.bits (v# 0)) (branchIR range (quadIR T) (branchIR rangeB (bigIR true)
+    (lowIR (slow.far (slow.name.drop 7).toString (v# 1)))))⟩
 
 /-! ## The kernel's error -/
 
@@ -211,11 +226,10 @@ private theorem cube {r B : ℝ} (hr : |r| ≤ 1 / 256) (hB : 0 ≤ B) :
 /-- **`coshf`**: within `2^-26·cosh x`. -/
 theorem quadC_spec {T : List (BitVec 64)} (hT : scOK T = true) {x : Binary32} (hx : F32.Fin32 x)
     (hlo : 1 / 128 ≤ |F32.val x|) (hhi : |F32.val x| < 255 / 128) :
-    Fin64 (quadF T true .nearest x) ∧ |val (quadF T true .nearest x) - Real.cosh (F32.val x)| ≤
+    Fin64 (quadF T .nearest x) ∧ |val (quadF T .nearest x) - Real.cosh (F32.val x)| ≤
       1 / 2 ^ 26 * Real.cosh (F32.val x) := by
   obtain ⟨fr, hr, fS, fC, eS, eC, sg, cg, hsc, c2, -, -, t3⟩ := quad_red hT hx hlo hhi
   unfold quadF
-  simp only [ite_true]
   set r := val (extM .nearest (redR .nearest 7 x))
   set t := F32.val x - r
   have hc0 := Real.cosh_pos t
@@ -229,48 +243,34 @@ theorem quadC_spec {T : List (BitVec 64)} (hT : scOK T = true) {x : Binary32} (h
   have h2 := mul_le_mul hsc hr (abs_nonneg r) hc0.le
   norm_num at h1 h2 ⊢; linarith only [h1, h2, t3, hc0]
 
-/-- **`sinhf`**: within `22·2^-24·|sinh x|`. -/
-theorem quadS_spec {T : List (BitVec 64)} (hT : scOK T = true) {x : Binary32} (hx : F32.Fin32 x)
-    (hlo : 1 / 128 ≤ |F32.val x|) (hhi : |F32.val x| < 255 / 128) :
-    Fin64 (quadF T false .nearest x) ∧ |val (quadF T false .nearest x) - Real.sinh (F32.val x)| ≤
-      24 / 2 ^ 24 * |Real.sinh (F32.val x)| := by
-  obtain ⟨fr, hr, fS, fC, eS, eC, sg, cg, hsc, c2, t1, t2, -⟩ := quad_red hT hx hlo hhi
-  unfold quadF
-  simp only [Bool.false_eq_true, ite_false]
-  set r := val (extM .nearest (redR .nearest 7 x))
-  set t := F32.val x - r
-  have hc0 := Real.cosh_pos t
-  have hs0 : 1 / 128 ≤ Real.sinh |F32.val x| := hlo.trans ((Real.self_le_sinh_iff).2 (abs_nonneg _))
-  obtain ⟨fy, ey⟩ := quadY_spec (D := 21 / 10 * Real.sinh |F32.val x|) fS fC fr
-    (by linarith only [sg, hsc, c2]) (by linarith only [cg, c2]) hr eS eC (by linarith only [sg, t1, hs0])
-    (by linarith only [cg, t2, hs0]) (by linarith only [hs0]) (by linarith only [t1, hs0])
-  rw [← Real.sinh_add, show t + r = F32.val x by ring] at ey
-  refine ⟨fy, ey.trans ?_⟩
-  rw [abs_of_pos hc0, Real.abs_sinh]
-  have h1 := cube hr hc0.le
-  have h2 := mul_le_mul_of_nonneg_left hr hc0.le
-  norm_num at h1 h2 ⊢; linarith only [h1, h2, t2, hs0]
-
 /-! ## The functions -/
 
 private theorem range_ok : range.ok := by unfold Range.ok range; norm_num
 private theorem rangeB_ok : rangeB.ok := by unfold Range.ok rangeB; norm_num
 
-private theorem quadFn_run (T : List (BitVec 64)) (cosh : Bool) (slow : Fn1) (name : String)
-    (x : Binary32) : (quadFn T cosh slow name).run x =
-      fastF range (quadF T cosh .nearest) (fastF rangeB (bigF cosh .nearest) slow.run .nearest)
+private theorem lowIR_evalM (slow : Fn1) (nm : String) (x : Binary32) :
+    (lowIR (slow.far nm (v# 1))).evalM .nearest (fun w => ExecFloat.Binary.ofNatBits w)
+      (.cons (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (.cons x .nil)) =
+      lowF (slow.runM .nearest) x := by
+  unfold lowIR lowF smallF
+  simp only [Exp.evalM, Env.get, decide_eq_true_eq, ite_true]
+  split_ifs <;> rfl
+
+private theorem quadFn_run (T : List (BitVec 64)) (slow : Fn1) (name : String)
+    (x : Binary32) : (quadFn T slow name).run x =
+      fastF range (quadF T .nearest) (fastF rangeB (bigF true .nearest) (lowF slow.run) .nearest)
         .nearest x := by
   rw [← Fn1.runM_nearest, show slow.run = slow.runM .nearest from (funext slow.runM_nearest).symm]
-  exact fast2Fn_runM .nearest range rangeB (quadIR_evalM T cosh .nearest)
-    (bigIR_evalM cosh .nearest) slow name x
+  exact branchIR_evalM .nearest range (quadIR_evalM T .nearest) _ x
+    (branchIR_evalM .nearest rangeB (bigIR_evalM true .nearest) _ x (lowIR_evalM slow _ x))
 
-/-- The rounding of a kernel value within `b·|Y|` of `Y`, `b` at most `2^(p-1)·2^-24`. -/
-private theorem rnd_close {y : Binary64} {Y b : ℝ} {p : ℕ} (h : Fin64 y ∧ |val y - Y| ≤ b * |Y|)
-    (hYl : 1 / 1000 ≤ |Y|) (hY : |Y| ≤ 3 / 2 * 2 ^ (126 : ℤ)) (hb1 : b ≤ 1 / 1000)
-    (hb : b ≤ 1 / 2 ^ 25 ∨ b ≤ 24 / 2 ^ 24 ∧ 5 ≤ p) :
-    F32.Fin32 (rndM .nearest y) ∧ |F32.val (rndM .nearest y) - Y| ≤ 2 ^ (p : ℤ) * F32.ulp Y := by
+/-- The rounding of a kernel value within `b·|Y|` of `Y`, `b` at most `2^-25`, is faithful. -/
+private theorem rnd_close {y : Binary64} {Y b : ℝ} (h : Fin64 y ∧ |val y - Y| ≤ b * |Y|)
+    (hY : |Y| ≤ 3 / 2 * 2 ^ (126 : ℤ)) (hb : b ≤ 1 / 2 ^ 25) :
+    F32.Fin32 (rndM .nearest y) ∧ |F32.val (rndM .nearest y) - Y| ≤ 2 ^ (0 : ℤ) * F32.ulp Y := by
   obtain ⟨fy, ey⟩ := h
   have hY0 := abs_nonneg Y
+  have hb1 : b ≤ 1 / 1000 := hb.trans (by norm_num)
   have hy : |val y| ≤ 2 ^ (127 : ℤ) := by
     have h1 := abs_le_of_sub ey
     have h2 := mul_le_mul_of_nonneg_right hb1 hY0
@@ -281,29 +281,11 @@ private theorem rnd_close {y : Binary64} {Y b : ℝ} {p : ℕ} (h : Fin64 y ∧ 
   refine ⟨f, ?_⟩
   have hu := F32.ulp_ge Y
   rw [zpow_neg] at hu
-  have hu0 : 0 ≤ F32.ulp Y := (by positivity : (0 : ℝ) ≤ (2 ^ (24 : ℤ))⁻¹ * |Y|).trans hu
   norm_num at hu
-  rcases hb with hb | ⟨hb, hp⟩
-  · have h3 : |F32.val (rndF y) - Y| ≤ F32.ulp Y := by
-      rw [v]
-      refine F32.faithful (ey.trans ?_)
-      have := mul_le_mul_of_nonneg_right hb hY0
-      norm_num at this ⊢; linarith only [this, hu]
-    have h4 : (1 : ℝ) ≤ 2 ^ (p : ℤ) := one_le_zpow₀ (by norm_num) (by positivity)
-    have := mul_le_mul_of_nonneg_right h4 hu0
-    linarith only [this, h3]
-  · have h3 : (32 : ℝ) ≤ 2 ^ (p : ℤ) := by
-      have : (2 : ℝ) ^ (5 : ℤ) ≤ 2 ^ (p : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by exact_mod_cast hp)
-      norm_num at this ⊢; exact this
-    have h4 := mul_le_mul_of_nonneg_right h3 hu0
-    have e1 := F32.round_err (val y)
-    rw [← v] at e1
-    have h5 := mul_le_mul_of_nonneg_right hb hY0
-    have h6 := abs_le_of_sub ey
-    have h7 := abs_add_le (F32.val (rndF y) - val y) (val y - Y)
-    rw [sub_add_sub_cancel] at h7
-    unfold F32.u F32.η at e1
-    norm_num at e1 h4 h5 hYl ⊢; linarith only [e1, h4, h5, h6, h7, hYl, hu, ey, hY0]
+  rw [zpow_zero, one_mul, v]
+  refine F32.faithful (ey.trans ?_)
+  have := mul_le_mul_of_nonneg_right hb hY0
+  norm_num at this ⊢; linarith only [this, hu]
 
 private theorem cosh_88 {x : ℝ} (hx : |x| < 88) : Real.cosh x ≤ 3 / 2 * 2 ^ (126 : ℤ) := by
   have h2 : Real.exp |x| ≤ 2 ^ (127 : ℤ) := by
@@ -318,110 +300,79 @@ private theorem cosh_88 {x : ℝ} (hx : |x| < 88) : Real.cosh x ≤ 3 / 2 * 2 ^ 
   rw [← Real.cosh_abs x, Real.cosh_eq]
   linarith only [h2, h3, h4]
 
-private theorem hypR_size (cosh : Bool) {x : ℝ} (h1 : 1 / 128 ≤ |x|) (h2 : |x| < 88) :
-    1 / 1000 ≤ |hypR cosh x| ∧ |hypR cosh x| ≤ 3 / 2 * 2 ^ (126 : ℤ) := by
-  have hc := cosh_88 h2
-  cases cosh with
-  | false =>
-    simp only [hypR, Bool.false_eq_true, ite_false]
-    rw [Real.abs_sinh]
-    refine ⟨(le_trans (by norm_num) h1).trans (Real.self_le_sinh_iff.2 (abs_nonneg x)), ?_⟩
-    rw [← Real.cosh_abs x] at hc
-    exact (Real.sinh_lt_cosh _).le.trans hc
-  | true =>
-    simp only [hypR, ite_true]
-    rw [abs_of_pos (Real.cosh_pos x)]
-    exact ⟨le_trans (by norm_num) (Real.one_le_cosh x), hc⟩
-
-/-- **Every finite input** on which `slow` is within `2^p` ulp. -/
-private theorem quad_close {T : List (BitVec 64)} (hT : scOK T = true) {cosh : Bool} {p : ℕ}
-    (hp : cosh = true ∨ 5 ≤ p) {slow : Fn1} (name : String) {x : Binary32} (hx : F32.Fin32 x)
-    (hs : F32.Fin32 (slow.run x) ∧ |F32.val (slow.run x) - hypR cosh (F32.val x)| ≤
-      2 ^ (p : ℤ) * F32.ulp (hypR cosh (F32.val x))) :
-    F32.Fin32 ((quadFn T cosh slow name).run x) ∧
-      |F32.val ((quadFn T cosh slow name).run x) - hypR cosh (F32.val x)| ≤
-        2 ^ (p : ℤ) * F32.ulp (hypR cosh (F32.val x)) := by
+/-- **Every finite input** on which `slow` is faithful. -/
+private theorem quad_close {T : List (BitVec 64)} (hT : scOK T = true) {slow : Fn1} (name : String)
+    {x : Binary32} (hx : F32.Fin32 x)
+    (hs : F32.Fin32 (slow.run x) ∧ |F32.val (slow.run x) - Real.cosh (F32.val x)| ≤
+      2 ^ (0 : ℤ) * F32.ulp (Real.cosh (F32.val x))) :
+    F32.Fin32 ((quadFn T slow name).run x) ∧
+      |F32.val ((quadFn T slow name).run x) - Real.cosh (F32.val x)| ≤
+        2 ^ (0 : ℤ) * F32.ulp (Real.cosh (F32.val x)) := by
   rw [quadFn_run]
   let P : Binary32 → Binary32 → Prop := fun z y =>
-    z = x → F32.Fin32 y ∧ |F32.val y - hypR cosh (F32.val x)| ≤
-      2 ^ (p : ℤ) * F32.ulp (hypR cosh (F32.val x))
+    z = x → F32.Fin32 y ∧ |F32.val y - Real.cosh (F32.val x)| ≤
+      2 ^ (0 : ℤ) * F32.ulp (Real.cosh (F32.val x))
+  have size : ∀ {X : ℝ}, |X| < 88 → |Real.cosh X| ≤ 3 / 2 * 2 ^ (126 : ℤ) := fun h => by
+    rw [abs_of_pos (Real.cosh_pos _)]; exact cosh_88 h
   refine fastF_spec range_ok (P := P) (fun z => ?_) (fun z hz _ hlo hhi e => ?_) x rfl
-  · refine fastF_spec rangeB_ok (P := P) (fun z e => by rw [e]; exact hs)
-      (fun z hz _ hlo hhi e => ?_) z
-    subst e
-    rw [show F32.wordAbs32 rangeB.lo = 255 / 128 by unfold rangeB F32.wordAbs32; norm_num] at hlo
-    rw [show F32.wordAbs32 rangeB.hi = 88 by unfold rangeB F32.wordAbs32; norm_num] at hhi
-    obtain ⟨y1, y2⟩ := hypR_size cosh (le_trans (by norm_num) hlo) hhi
-    exact rnd_close (bigF_spec cosh .nearest hz hlo hhi) y1 y2 (by norm_num) (.inl (by norm_num))
+  · refine fastF_spec rangeB_ok (P := P) (fun z e => ?_) (fun z hz _ hlo hhi e => ?_) z
+    · subst e
+      unfold lowF
+      rw [F32.word_abs_toNat _ (F32.bits32_lt z), show wSmallHi.toNat = 0x3c000000 from rfl]
+      split_ifs with h
+      · have hv := (F32.word_cmp32 hx (c := 0x3c000000) (by norm_num)).1 h
+        rw [show F32.wordAbs32 0x3c000000 = 1 / 128 by unfold F32.wordAbs32; norm_num] at hv
+        exact rnd_close (smallC_spec .nearest hx hv) (size (hv.trans (by norm_num))) (by norm_num)
+      · exact hs
+    · subst e
+      rw [show F32.wordAbs32 rangeB.lo = 255 / 128 by unfold rangeB F32.wordAbs32; norm_num] at hlo
+      rw [show F32.wordAbs32 rangeB.hi = 88 by unfold rangeB F32.wordAbs32; norm_num] at hhi
+      have hb := bigF_spec true .nearest hz hlo hhi
+      unfold hypR at hb
+      simp only [ite_true] at hb
+      exact rnd_close hb (size hhi) (by norm_num)
   · subst e
     rw [show F32.wordAbs32 range.lo = 1 / 128 by unfold range F32.wordAbs32; norm_num] at hlo
     rw [show F32.wordAbs32 range.hi = 255 / 128 by unfold range F32.wordAbs32; norm_num] at hhi
-    obtain ⟨y1, y2⟩ := hypR_size cosh hlo (hhi.trans (by norm_num))
-    cases cosh with
-    | true =>
-      have h := quadC_spec hT hz hlo hhi
-      refine rnd_close (b := 1 / 2 ^ 26) ⟨h.1, h.2.trans (le_of_eq ?_)⟩ y1 y2 (by norm_num)
-        (.inl (by norm_num))
-      simp only [hypR, ite_true]
-      rw [abs_of_pos (Real.cosh_pos _)]
-    | false =>
-      exact rnd_close (quadS_spec hT hz hlo hhi) y1 y2 (by norm_num)
-        (.inr ⟨le_rfl, hp.resolve_left (by simp)⟩)
+    have h := quadC_spec hT hz hlo hhi
+    exact rnd_close (b := 1 / 2 ^ 26) ⟨h.1, h.2.trans (le_of_eq (by rw [abs_of_pos (Real.cosh_pos _)]))⟩
+      (size (hhi.trans (by norm_num))) (by norm_num)
 
-/-- Outside both fast paths the program is `slow`. -/
-private theorem quad_off (T : List (BitVec 64)) (cosh : Bool) (slow : Fn1) (name : String)
-    {x : Binary32} (hx : ¬ (0x3c000000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31 ∧
-      ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x42b00000)) :
-    (quadFn T cosh slow name).run x = slow.run x := by
+/-- From 88 up the program is `slow`. -/
+private theorem quad_off (T : List (BitVec 64)) (slow : Fn1) (name : String)
+    {x : Binary32} (hx : 0x42b00000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31) :
+    (quadFn T slow name).run x = slow.run x := by
   rw [quadFn_run, fastF_off range_ok _ _ (by unfold range; dsimp only; omega),
     fastF_off rangeB_ok _ _ (by unfold rangeB; dsimp only; omega)]
+  unfold lowF
+  rw [F32.word_abs_toNat _ (F32.bits32_lt x), show wSmallHi.toNat = 0x3c000000 from rfl]
+  exact ite_eq_right (by omega)
 
-private theorem quad_nan (T : List (BitVec 64)) (cosh : Bool) (slow : Fn1) (name : String)
+private theorem quad_nan (T : List (BitVec 64)) (slow : Fn1) (name : String)
     {x : Binary32} (hx : ExecFloat.Binary.isNaN x = true) :
-    (quadFn T cosh slow name).run x = slow.run x := by
-  rw [quadFn_run, fastF_nan range_ok _ _ hx, fastF_nan rangeB_ok _ _ hx]
+    (quadFn T slow name).run x = slow.run x := by
+  refine quad_off T slow name ?_
+  by_contra h
+  exact F32.nan_not_fin hx (F32.fin_of_magword (by omega))
 
-/-- `|x| < 88` below the overflow threshold's words. -/
+/-- `cosh x ≥ 2^128` lies past the word of 88. -/
 private theorem big_off {x : Binary32} (hx : F32.Fin32 x) (h : 2 ^ 128 ≤ Real.cosh (F32.val x)) :
-    ¬ (0x3c000000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31 ∧
-      ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x42b00000) := by
-  intro hc
-  have h1 := (F32.word_cmp32 hx (c := 0x42b00000) (by norm_num)).1 hc.2
+    0x42b00000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31 := by
+  by_contra hc
+  have h1 := (F32.word_cmp32 hx (c := 0x42b00000) (by norm_num)).1 (not_le.1 hc)
   rw [show F32.wordAbs32 0x42b00000 = 88 by unfold F32.wordAbs32; norm_num] at h1
   have h2 := cosh_88 h1
   norm_num at h h2; linarith only [h, h2]
 
 /-- **`coshf` is faithful**, given a faithful `slow`. -/
 theorem coshQuadFn_spec {T : List (BitVec 64)} (hT : scOK T = true) {slow : Fn1}
-    (hs : CoshSpec32 slow.run 0) (name : String) : CoshSpec32 (quadFn T true slow name).run 0 := by
+    (hs : CoshSpec32 slow.run 0) (name : String) : CoshSpec32 (quadFn T slow name).run 0 := by
   obtain ⟨h1, h2, h3, h4, h5⟩ := hs
   refine ⟨fun x hx h => ?_, fun x hx h => ?_, fun x hx => ?_, ?_, ?_⟩
-  · exact quad_close (cosh := true) (p := 0) hT (.inl rfl) name hx (h1 x hx h)
-  · rw [quad_off _ _ _ _ (big_off hx h)]; exact h2 x hx h
-  · rw [quad_nan _ _ _ _ hx]; exact h3 x hx
-  · rw [quad_off _ _ _ _ (by decide)]; exact h4
-  · rw [quad_off _ _ _ _ (by decide)]; exact h5
-
-/-- **`sinhf` is within 32 ulp**, given a faithful `slow`. -/
-theorem sinhQuadFn_spec {T : List (BitVec 64)} (hT : scOK T = true) {slow : Fn1}
-    (hs : SinhSpec32 slow.run 0) (name : String) : SinhSpec32 (quadFn T false slow name).run 5 := by
-  obtain ⟨h1, h2, h2', h3, h4, h5, h6⟩ := hs
-  refine ⟨fun x hx h => ?_, fun x hx h => ?_, fun x hx h => ?_, ?_, ?_, fun x hx => ?_,
-    fun x hx h => ?_⟩
-  · obtain ⟨f, e⟩ := h1 x hx h
-    exact quad_close (cosh := false) (p := 5) hT (.inr le_rfl) name hx
-      ⟨f, e.trans (by
-        change _ ≤ 2 ^ ((5 : ℕ) : ℤ) * F32.ulp (Real.sinh (F32.val x))
-        have := (by positivity : (0 : ℝ) ≤ 2 ^ (-24 : ℤ) * |Real.sinh (F32.val x)|).trans (F32.ulp_ge _)
-        norm_num; linarith only [this])⟩
-  · rw [quad_off _ _ _ _ (big_off hx (h.trans (Real.sinh_lt_cosh _).le))]; exact h2 x hx h
-  · rw [quad_off _ _ _ _ (big_off hx (by
-      have h' : (2 : ℝ) ^ 128 ≤ Real.sinh (-F32.val x) := by rw [Real.sinh_neg]; linarith only [h]
-      rw [← Real.cosh_neg]; exact h'.trans (Real.sinh_lt_cosh _).le))]
-    exact h2' x hx h
-  · rw [quad_off _ _ _ _ (by decide)]; exact h3
-  · rw [quad_off _ _ _ _ (by decide)]; exact h4
-  · rw [quad_nan _ _ _ _ hx]; exact h5 x hx
-  · rw [quad_off _ _ _ _ (by rw [F32.word_zero hx h]; decide)]; exact h6 x hx h
+  · exact quad_close hT name hx (h1 x hx h)
+  · rw [quad_off _ _ _ (big_off hx h)]; exact h2 x hx h
+  · rw [quad_nan _ _ _ hx]; exact h3 x hx
+  · rw [quad_off _ _ _ (by decide)]; exact h4
+  · rw [quad_off _ _ _ (by decide)]; exact h5
 
 end Mathri.Sinh.Tab
