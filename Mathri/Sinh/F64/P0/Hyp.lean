@@ -4,7 +4,7 @@ The faithful binary64 `sinh` and `cosh` (`p0`) on the kernel of the first stages
 
     sinh:  if 1/16 ≤ |x| < 620:  (h + l) with the sign of x       h + l ≈ sinh |x|
            else slow(x)
-    cosh:  if |x| < 620:  h + l                                   h + l ≈ cosh (max(|x|, 2^-27))
+    cosh:  if |x| < 620:  h + l                                   h + l ≈ cosh (max(|x|, 2^-40))
            else slow(x)
 
 `h + l` is within `4.83·2^-63·cosh x` of the result, so its rounding is faithful. `slow` is a whole
@@ -37,8 +37,8 @@ set_option exponentiation.threshold 2000
 
 /-! ## The programs -/
 
-/-- `2^-27`. -/
-def wTinyC : Nat := 0x3e40000000000000
+/-- `2^-40`. -/
+def wTinyC : Nat := 0x3d70000000000000
 
 /-- `|x|`. -/
 abbrev absIR64 {Γ : List Ty} (x : Exp Γ .f64) : Exp Γ .f64 :=
@@ -47,7 +47,7 @@ abbrev absIR64 {Γ : List Ty} (x : Exp Γ .f64) : Exp Γ .f64 :=
 /-- `|x|`, as a model. -/
 def absF64 (x : Binary64) : Binary64 := ExecFloat.Binary.ofNatBits (absW x).toNat
 
-/-- `max(|x|, 2^-27)`. -/
+/-- `max(|x|, 2^-40)`. -/
 def coshArg (x : Binary64) : Binary64 :=
   if absF64 x < d64 wTinyC then d64 wTinyC else absF64 x
 
@@ -133,23 +133,23 @@ theorem wideSinh_faithful {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42) T
     rwa [show -val (quickSh T (absF64 x) + wideSl T (absF64 x)) - Real.sinh (val x) =
       -(val (quickSh T (absF64 x) + wideSl T (absF64 x)) - -Real.sinh (val x)) by ring, abs_neg]
 
-/-- `max(|x|, 2^-27)` and what it costs `cosh`. -/
-theorem coshArg_spec {x : Binary64} (hx : Fin64 x) (h2 : |val x| ≤ 620) :
-    Fin64 (coshArg x) ∧ 0 ≤ val (coshArg x) ∧ val (coshArg x) ≤ 620 ∧
+/-- `max(|x|, 2^-40)` and what it costs `cosh`. -/
+theorem coshArg_spec {x : Binary64} {B : ℝ} (hx : Fin64 x) (h2 : |val x| ≤ B) (hB : 1 ≤ B) :
+    Fin64 (coshArg x) ∧ 0 ≤ val (coshArg x) ∧ val (coshArg x) ≤ B ∧
       Real.cosh (val x) ≤ Real.cosh (val (coshArg x)) ∧
-      Real.cosh (val (coshArg x)) ≤ Real.cosh (val x) + 101 / 100 / 2 ^ 55 := by
+      Real.cosh (val (coshArg x)) ≤ Real.cosh (val x) + 101 / 100 / 2 ^ 81 := by
   obtain ⟨fa, va⟩ := wideAbs_spec hx
   change Fin64 (absF64 x) at fa
   change val (absF64 x) = |val x| at va
-  obtain ⟨fc, vc⟩ := of_decodes (w := wTinyC) (q := 1 / 2 ^ 27) (by decide +kernel)
+  obtain ⟨fc, vc⟩ := of_decodes (w := wTinyC) (q := 1 / 2 ^ 40) (by decide +kernel)
   push_cast at vc
   unfold coshArg
   split_ifs with h
   · rw [lt_iff fa fc, va, vc] at h
-    refine ⟨fc, by rw [vc]; positivity, by rw [vc]; norm_num, ?_, ?_⟩
-    · rw [vc, Real.cosh_le_cosh, abs_of_nonneg (a := 1 / 2 ^ 27) (by positivity)]; exact h.le
-    · have h3 := Real.cosh_le_exp_half_sq (1 / 2 ^ 27)
-      have h4 := Real.abs_exp_sub_one_sub_id_le (x := (1 / 2 ^ 27) ^ 2 / 2)
+    refine ⟨fc, by rw [vc]; positivity, by rw [vc]; exact le_trans (by norm_num) hB, ?_, ?_⟩
+    · rw [vc, Real.cosh_le_cosh, abs_of_nonneg (a := 1 / 2 ^ 40) (by positivity)]; exact h.le
+    · have h3 := Real.cosh_le_exp_half_sq (1 / 2 ^ 40)
+      have h4 := Real.abs_exp_sub_one_sub_id_le (x := (1 / 2 ^ 40) ^ 2 / 2)
         (by rw [abs_of_nonneg (by positivity)]; norm_num)
       have h5 := (abs_le.1 h4).2
       have h6 := Real.one_le_cosh (val x)
@@ -161,7 +161,7 @@ theorem coshArg_spec {x : Binary64} (hx : Fin64 x) (h2 : |val x| ≤ 620) :
 theorem wideCosh_faithful {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42) T = true)
     (hs : quickShortOK T = true) {x : Binary64} (hx : Fin64 x) (h2 : |val x| ≤ 620) :
     Fin64 (wideCoshF T x) ∧ |val (wideCoshF T x) - Real.cosh (val x)| ≤ ulp (Real.cosh (val x)) := by
-  obtain ⟨fa, a0, a1, c1, c2⟩ := coshArg_spec hx h2
+  obtain ⟨fa, a0, a1, c1, c2⟩ := coshArg_spec hx h2 (by norm_num)
   obtain ⟨fh, fl, ah, al, hV⟩ := wideCoshV hT hs fa a0 a1
   have hb := cosh_wide h2
   have hb' : (2 : ℝ) ^ 984 ≤ 2 ^ (1023 : ℤ) := by

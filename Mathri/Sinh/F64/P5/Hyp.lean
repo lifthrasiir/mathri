@@ -16,6 +16,7 @@ import Mathri.Exp.F64.CR.Quick
 import Mathri.Exp.F64.CR.QuickH
 import Mathri.Exp2.F64.CR.Quick
 import Mathri.F64.Bits
+import Mathri.F64.Class
 import Mathri.F64.EFT
 import Mathri.F64.Err
 import Mathri.F64.Word
@@ -372,9 +373,9 @@ private theorem to_ulp {y Y : ℝ} (h : |y - Y| ≤ 32 * e₅₃ * |Y|) : |y - Y
   norm_num at this h ⊢; linarith only [this, h]
 
 /-- **`cosh`** on the fast path. -/
-theorem h5Cosh_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 53) T = true) {x : Binary64}
+theorem h5Cosh_rel {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 53) T = true) {x : Binary64}
     (hx : Fin64 x) (hxa : |val x| ≤ 40) :
-    Fin64 (h5Cosh T x) ∧ |val (h5Cosh T x) - Real.cosh (val x)| ≤ 2 ^ (5 : ℤ) * ulp (Real.cosh (val x)) := by
+    Fin64 (h5Cosh T x) ∧ |val (h5Cosh T x) - Real.cosh (val x)| ≤ 18 * e₅₃ * Real.cosh (val x) := by
   obtain ⟨z, P, M, hz, fr, hrz, hP, hM, fp, fm, dP, dM, eP, eM⟩ := h5_red hT hx hxa
   obtain ⟨c, -, hD, hD1, -⟩ := h5_parts hz hP hM eP eM
   have hD2 := hD.trans (h5_cosh_le hxa)
@@ -384,9 +385,25 @@ theorem h5Cosh_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 53) T = tru
   obtain ⟨fy, ey⟩ := h5Y_spec fr f1 f2 hz hrz hD1 hD2 (abs_of_pos hD0).le hd e1
     (by norm_num; linarith only [hD0]) (e2.trans (by norm_num; linarith only [hd, hD0]))
   rw [← c, abs_of_pos hD0] at ey
-  refine ⟨fy, to_ulp (ey.trans ?_)⟩
-  rw [abs_of_pos (Real.cosh_pos _)]
+  rw [abs_of_pos (Real.cosh_pos _)] at ey
+  refine ⟨fy, ey.trans ?_⟩
   norm_num; linarith only [hD, hD0]
+
+/-- **`cosh`** on the fast path, with the clamp of the tiny arguments. -/
+theorem h5Cosh_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 53) T = true) {x : Binary64}
+    (hx : Fin64 x) (hxa : |val x| ≤ 40) :
+    Fin64 (h5Cosh T (coshArg x)) ∧ |val (h5Cosh T (coshArg x)) - Real.cosh (val x)| ≤
+      2 ^ (5 : ℤ) * ulp (Real.cosh (val x)) := by
+  obtain ⟨fa, a0, a1, c1, c2⟩ := coshArg_spec hx hxa (by norm_num)
+  obtain ⟨f, e⟩ := h5Cosh_rel hT fa (by rw [abs_of_nonneg a0]; exact a1)
+  refine ⟨f, to_ulp ?_⟩
+  have t := abs_add_le (val (h5Cosh T (coshArg x)) - Real.cosh (val (coshArg x)))
+    (Real.cosh (val (coshArg x)) - Real.cosh (val x))
+  rw [sub_add_sub_cancel, abs_of_nonneg (a := Real.cosh (val (coshArg x)) - Real.cosh (val x))
+    (by linarith only [c1])] at t
+  have hc := Real.one_le_cosh (val x)
+  rw [abs_of_nonneg (a := Real.cosh (val x)) (by linarith only [hc])]
+  norm_num at e c2 ⊢; linarith only [t, e, c2, hc]
 
 /-- **`sinh`** on the fast path. -/
 theorem h5Sinh_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 53) T = true) {x : Binary64}
@@ -458,26 +475,36 @@ theorem sinhP5Fn_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 53) T = t
   · rw [hslow x (fun hf => absurd hf (not_fin_of_nan hx))]; exact hnan x hx
   · rw [hslow x (fun _ => .inl (by rw [h, abs_zero]; norm_num))]; exact h0 x hx h
 
+private theorem h5Shell_ge {α : Type} (fast slow : Binary64 → α) (x : Binary64) :
+    Fin64 x ∧ |val x| < 40 ∧ h5ShellF fast slow x = fast x ∨ h5ShellF fast slow x = slow x := by
+  unfold h5ShellF
+  split_ifs with hw
+  · rw [sp64_absW] at hw
+    have e : wH5Hi.toNat = 0x4044000000000000 := rfl
+    have hx : Fin64 x := fin_of_magword (by omega)
+    have := (word_cmp hx (c := wH5Hi.toNat) (by rw [e]; norm_num)).1 hw
+    rw [wordAbs_h5.2.2] at this
+    exact .inl ⟨hx, this, rfl⟩
+  · exact .inr rfl
+
 /-- **`cosh_p5` is within 32 ulp**, given a slow path that is. -/
 theorem coshP5Fn_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 53) T = true) {slow : Fn1D}
     (hS : CoshSpec64 slow.run 2) (slowName name : String) :
     CoshSpec64 (coshP5Fn T slow slowName name).run 5 := by
   rw [funext (coshP5Fn_run T slow slowName name)]
   obtain ⟨hcr, hhi, hnan, hinf, hninf⟩ := hS
-  obtain ⟨-, wL, wH⟩ := wordAbs_h5
-  have hslow : ∀ x : Binary64, (Fin64 x → |val x| < 1 / 2 ^ 26 ∨ 40 ≤ |val x|) →
-      quickShellF wQuickLoC wH5Hi (h5Cosh T) slow.run x = slow.run x :=
-    fun x hx => quickShell_out (by decide) (by decide) (by decide) wL wH _ _ hx
+  have hslow : ∀ x : Binary64, (Fin64 x → 40 ≤ |val x|) →
+      h5ShellF (fun x => h5Cosh T (coshArg x)) slow.run x = slow.run x := fun x hx =>
+    (h5Shell_ge _ _ x).resolve_left fun h => absurd (hx h.1) (not_le.2 h.2.1)
   refine ⟨fun x hx hb => ?_, fun x hx h => ?_, fun x hx => ?_, ?_, ?_⟩
-  · rcases quickShell_ge (lo := wQuickLoC) (by decide) (by decide) (by decide) wL wH
-      (h5Cosh T) slow.run x with ⟨-, -, hxa, he⟩ | he
+  · rcases h5Shell_ge (fun x => h5Cosh T (coshArg x)) slow.run x with ⟨-, hxa, he⟩ | he
     · rw [he]; exact h5Cosh_spec hT hx hxa.le
     · rw [he]
       obtain ⟨f, e⟩ := hcr x hx hb
       refine ⟨f, e.trans ?_⟩
       have := (by positivity : (0 : ℝ) ≤ 2 ^ (-53 : ℤ) * |Real.cosh (val x)|).trans (ulp_ge _)
       norm_num; linarith only [this]
-  · rw [hslow x (fun _ => .inr (h5_big h))]; exact hhi x hx h
+  · rw [hslow x (fun _ => h5_big h)]; exact hhi x hx h
   · rw [hslow x (fun hf => absurd hf (not_fin_of_nan hx))]; exact hnan x hx
   · rw [hslow inf64 (fun hf => absurd hf (by decide))]; exact hinf
   · rw [hslow ninf64 (fun hf => absurd hf (by decide))]; exact hninf

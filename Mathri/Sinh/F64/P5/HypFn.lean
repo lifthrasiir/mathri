@@ -16,6 +16,7 @@ evenly: it is below `1.51·10^-15`. `slow` is a whole faithful program, called c
 -/
 module
 
+public import Mathri.Sinh.F64.P0.Hyp
 public import Mathri.Promise.Far
 public import Mathri.Exp.F64.CR.QuickFn
 public import Mathri.Sinh.F64.CR.HypQuickFn
@@ -25,7 +26,7 @@ public import Mathri.Sinh.F64.CR.HypQuickFn
 namespace Mathri.Sinh
 
 open Mathri.IR Mathri.Exp2 Mathri.Exp FloatLib.Floats
-open Mathri.F64 (d64)
+open Mathri.F64 (d64 absW)
 
 /-- The words of `17/256` and `40`. -/
 def wH5LoS : BitVec 64 := 0x3fb1000000000000#64
@@ -72,7 +73,7 @@ def h5TabIR (T : List (BitVec 64)) {Γ : List Ty} (v : Exp Γ .u64) : Exp Γ .f6
   .ofBits64 (.iadd (.table T (.trunc (.shl (.and v (.word 511#64)) 1))) (.shl v 43))
 
 /-- The fast path on `x`. -/
-def h5IR (sinh : Bool) (T : List (BitVec 64)) : Exp [.f64] .f64 :=
+def h5IR (sinh : Bool) (T : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- s: [s, x]
   .let_ (.fma64 (v# 0) (.f64 wQInv) (.f64 wQSHb))
   -- k: [k, s, x]
@@ -98,9 +99,15 @@ def h5IR (sinh : Bool) (T : List (BitVec 64)) : Exp [.f64] .f64 :=
 def sinhP5Fn (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String) : Fn1D :=
   ⟨name, quickShellIR wH5LoS wH5Hi (h5IR true T) (slow.far slowName (v# 0))⟩
 
-/-- `cosh`. -/
+/-- `cosh`'s test: `fast` below 40, no lower end. -/
+def h5ShellF {α : Type} (fast slow : Binary64 → α) (x : Binary64) : α :=
+  if (absW x).toNat < wH5Hi.toNat then fast x else slow x
+
+/-- `cosh`, on `max(|x|, 2^-40)`. -/
 def coshP5Fn (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String) : Fn1D :=
-  ⟨name, quickShellIR wQuickLoC wH5Hi (h5IR false T) (slow.far slowName (v# 0))⟩
+  ⟨name, .ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word wH5Hi))
+    (.let_ (.ite (.lt64 (absIR64 (v# 0)) (.f64 wTinyC)) (.f64 wTinyC) (absIR64 (v# 0))) (h5IR false T))
+    (slow.far slowName (v# 0))⟩
 
 theorem sinhP5Fn_run (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String) (x : Binary64) :
     (sinhP5Fn T slow slowName name).run x =
@@ -111,8 +118,8 @@ theorem sinhP5Fn_run (T : List (BitVec 64)) (slow : Fn1D) (slowName name : Strin
 
 theorem coshP5Fn_run (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String) (x : Binary64) :
     (coshP5Fn T slow slowName name).run x =
-      quickShellF wQuickLoC wH5Hi (h5Cosh T) slow.run x := by
-  unfold coshP5Fn h5IR h5TabIR quickShellIR quickShellF Fn1D.far Fn1D.run Exp.eval
+      h5ShellF (fun x => h5Cosh T (coshArg x)) slow.run x := by
+  unfold h5ShellF coshArg coshP5Fn h5IR h5TabIR Fn1D.far Fn1D.run Exp.eval
   simp only [Exp.evalP, Env.get, Env.pushT, List.reverseAux, decide_eq_true_eq, Bool.false_eq_true,
     ite_false]
   rfl
