@@ -129,20 +129,18 @@ def tqHL (ws : List (BitVec 64)) (x : Binary64) : Binary64 × Binary64 × Binary
   tqKer ws ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (qkRed x).1)).setWidth 32)
     (qkRed x).2.1 (qkRed x).2.2.1 (qkRed x).2.2.2
 
-/-- **The first stage of `tan` is correct where its tests pass.** -/
-theorem tq_ok {T : D1Tab} (hok : T.ok = true)
+/-- **The first stage's error where the gates pass**: `q0 + rr·inv` within `292·2^-69` of `tan x`, relatively. -/
+theorem tq_near {T : D1Tab} (hok : T.ok = true)
     (hcr : d1TabCR T.qs Mathri.Sin.F64.CR.AccTableData.c64T = true) (hw : tabRot T.ws = true)
     {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 26 ≤ |val x|) (hhi : |val x| < 2 ^ 30)
-    (htest : BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (qkLo (ExecFloat.Binary.ofNatBits wtE)
-        (tqHL T.ws x).1 ((tqHL T.ws x).2.1 * (tqHL T.ws x).2.2))) =
-      BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (qkHi (ExecFloat.Binary.ofNatBits wtE)
-        (tqHL T.ws x).1 ((tqHL T.ws x).2.1 * (tqHL T.ws x).2.2))))
     (hg1 : ExecFloat.Binary.toNatBits x % 2 ^ 63 <
       ExecFloat.Binary.toNatBits (tqHL T.ws x).1 % 2 ^ 63 + 37 * 2 ^ 52)
     (hg2 : ExecFloat.Binary.toNatBits (tqHL T.ws x).1 % 2 ^ 63 < 1032 * 2 ^ 52) :
-    Fin64 (ExecFloat.Binary.fma (tqHL T.ws x).2.1 (tqHL T.ws x).2.2 (tqHL T.ws x).1) ∧
-      val (ExecFloat.Binary.fma (tqHL T.ws x).2.1 (tqHL T.ws x).2.2 (tqHL T.ws x).1) =
-        Model.roundAt fmt (Real.tan (val x)) := by
+    Fin64 (tqHL T.ws x).1 ∧ Fin64 (tqHL T.ws x).2.1 ∧ Fin64 (tqHL T.ws x).2.2 ∧
+      |val (tqHL T.ws x).1 + val (tqHL T.ws x).2.1 * val (tqHL T.ws x).2.2 - Real.tan (val x)| ≤
+        292 / 2 ^ 69 * |Real.tan (val x)| ∧
+      |val (tqHL T.ws x).2.1 * val (tqHL T.ws x).2.2| ≤ 1 / 2 ^ 32 * |Real.tan (val x)| ∧
+      1 / 2 ^ 70 ≤ |Real.tan (val x)| ∧ |Real.tan (val x)| ≤ 2 ^ 61 := by
   have hlo27 : 1 / 2 ^ 27 ≤ |val x| := le_trans (by norm_num) hlo
   obtain ⟨K, hidx, frh, frl, fr, hr, hh, hrh0, hρ1, hrr, hL, hred⟩ := qkRed_spec hx hlo27 hhi
   have hi : ((((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (qkRed x).1)).setWidth 32).toNat : ℕ) : ℤ)
@@ -190,10 +188,27 @@ theorem tq_ok {T : D1Tab} (hok : T.ok = true)
   have ht : |Real.tan (val x)| * |Real.cos (val x)| = |Real.sin (val x)| := by
     rw [Real.tan_eq_sin_div_cos, abs_div, div_mul_cancel₀ _ hcp.ne']
   have ht0 := abs_nonneg (Real.tan (val x))
-  refine tq_test fq frm fi r1 r2 ?_ ?_ htest
+  refine ⟨fq, frm, fi, r1, r2, ?_, ?_⟩
   · have := mul_le_mul_of_nonneg_left (Real.abs_cos_le_one (val x)) ht0
     linarith only [this, ht, hs0]
   · have := mul_le_mul_of_nonneg_left hc0 ht0
     linarith only [this, ht, Real.abs_sin_le_one (val x)]
+
+/-- **The first stage of `tan` is correct where its tests pass.** -/
+theorem tq_ok {T : D1Tab} (hok : T.ok = true)
+    (hcr : d1TabCR T.qs Mathri.Sin.F64.CR.AccTableData.c64T = true) (hw : tabRot T.ws = true)
+    {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 26 ≤ |val x|) (hhi : |val x| < 2 ^ 30)
+    (htest : BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (qkLo (ExecFloat.Binary.ofNatBits wtE)
+        (tqHL T.ws x).1 ((tqHL T.ws x).2.1 * (tqHL T.ws x).2.2))) =
+      BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (qkHi (ExecFloat.Binary.ofNatBits wtE)
+        (tqHL T.ws x).1 ((tqHL T.ws x).2.1 * (tqHL T.ws x).2.2))))
+    (hg1 : ExecFloat.Binary.toNatBits x % 2 ^ 63 <
+      ExecFloat.Binary.toNatBits (tqHL T.ws x).1 % 2 ^ 63 + 37 * 2 ^ 52)
+    (hg2 : ExecFloat.Binary.toNatBits (tqHL T.ws x).1 % 2 ^ 63 < 1032 * 2 ^ 52) :
+    Fin64 (ExecFloat.Binary.fma (tqHL T.ws x).2.1 (tqHL T.ws x).2.2 (tqHL T.ws x).1) ∧
+      val (ExecFloat.Binary.fma (tqHL T.ws x).2.1 (tqHL T.ws x).2.2 (tqHL T.ws x).1) =
+        Model.roundAt fmt (Real.tan (val x)) := by
+  obtain ⟨fq, frm, fi, r1, r2, h1, h2⟩ := tq_near hok hcr hw hx hlo hhi hg1 hg2
+  exact tq_test fq frm fi r1 r2 h1 h2 htest
 
 end Mathri.Tan

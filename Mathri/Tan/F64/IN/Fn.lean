@@ -55,7 +55,7 @@ def t64InFnG (name : String) (fast : Exp [.u64, .u64, .f64] .f64)
   ⟨name, t64InIRG fast acc⟩
 
 set_option maxRecDepth 10000 in
-private theorem t64InFnG_run {fast : Exp [.u64, .u64, .f64] .f64} {F : Binary64 → Binary64}
+theorem t64InFnG_run {fast : Exp [.u64, .u64, .f64] .f64} {F : Binary64 → Binary64}
     (hf : TanFastIR fast F) (name : String) (acc : Exp [.u64, .f64, .u64, .u64, .f64] .f64)
     (x : Binary64) :
     (t64InFnG name fast acc).run x =
@@ -179,13 +179,13 @@ theorem t64InFnG_spec {fast : Exp [.u64, .u64, .f64] .f64} {F : Binary64 → Bin
 set_option compiler.extract_closed false in
 /-- The function, on the faithful family's table. -/
 def t64InFn (name : String) : Fn1DI :=
-  t64InFnG name (tanFastIR (kerCall "tan_in_kernel" (tanKerZInIR Mathri.Sin.F64.TableData.T.ws)))
+  t64InFnG name (tanFastIR (kerCall "tan_in_tight_kernel" (tanKerZTIR Mathri.Sin.F64.TableData.T.ws)))
     (accTInCall _)
 
 /-- **The binary64 `tan_in`** (axiom `Mathri.TMD.tan_in_tmd`). -/
 theorem t64InFn_spec (name : String) : TanSpec64In (t64InFn name).run :=
-  t64InFnG_spec (tanFastIR_eval (kerCall_eval _ (tanKerZInIR_eval T_rot)))
-    (tanFastZ_ok c64CW_ok (tanKerZIn_ok (c64FKP_ok Mathri.Sin.F64.TableData.T_ok d1TabCR_ok)))
+  t64InFnG_spec (tanFastIR_eval (kerCall_eval _ (tanKerZTIR_eval T_rot)))
+    (tanFastZT_ok c64CWT_ok (tanKerZT_ok (c64FKPT_ok Mathri.Sin.F64.TableData.T_ok d1TabCR_ok)))
     (fun ρ _ hw hx hlo => accTInCall_eval _ ρ hw hx hlo) name
 
 end Mathri.Tan
