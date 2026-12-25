@@ -99,7 +99,7 @@ private theorem le_asin {z : ℝ} (h0 : 0 ≤ z) (h1 : z ≤ 1) : z ≤ Real.arc
   have := Real.sin_le h2
   rwa [Real.sin_arcsin (by linarith only [h0]) h1] at this
 
-private theorem asin_half : Real.arcsin (1 / 2) = Real.pi / 6 := by
+theorem arc_asin_half : Real.arcsin (1 / 2) = Real.pi / 6 := by
   rw [← Real.sin_pi_div_six]
   exact Real.arcsin_sin (by linarith only [Real.pi_pos]) (by linarith only [Real.pi_pos])
 
@@ -108,7 +108,7 @@ private theorem mul_arcS {z c : ℝ} (hz : 0 < z) : c * z * arcS z = c * (Real.a
   unfold arcS; field_simp
 
 /-- `z ≤ 3.142·arcsin(z)/π`. -/
-private theorem le_arc {z : ℝ} (h0 : 0 ≤ z) (h1 : z ≤ 1) : z ≤ 3142 / 1000 * (Real.arcsin z / Real.pi) := by
+theorem arc_le_arc {z : ℝ} (h0 : 0 ≤ z) (h1 : z ≤ 1) : z ≤ 3142 / 1000 * (Real.arcsin z / Real.pi) := by
   have hp := Real.pi_pos
   have k := le_asin h0 h1
   rw [mul_div_assoc', le_div_iff₀ hp]
@@ -116,7 +116,7 @@ private theorem le_arc {z : ℝ} (h0 : 0 ≤ z) (h1 : z ≤ 1) : z ≤ 3142 / 10
   linarith only [this, h0.trans k]
 
 /-- `z = √((1 - a)/2)`, from `1/2` up. -/
-private theorem hi_z {a : ℝ} (h0 : 1 / 2 ≤ a) (h1 : a < 1) :
+theorem arc_hi_z {a : ℝ} (h0 : 1 / 2 ≤ a) (h1 : a < 1) :
     0 < √((1 - a) / 2) ∧ √((1 - a) / 2) ≤ 1 / 2 ∧
       √((1 - a) / 2) * √((1 - a) / 2) = (1 - a) * (1 / 2) ∧
       √(2 * (1 - a)) = 2 * √((1 - a) / 2) := by
@@ -129,14 +129,14 @@ private theorem hi_z {a : ℝ} (h0 : 1 / 2 ≤ a) (h1 : a < 1) :
   · rw [show 2 * (1 - a) = 2 ^ 2 * ((1 - a) / 2) by ring, Real.sqrt_mul (by norm_num),
       Real.sqrt_sq (by norm_num)]
 
-private theorem lo_iff {a : Binary64} (fa : Fin64 a) : rkLo a = true ↔ val a < 1 / 2 := by
+theorem arc_lo_iff {a : Binary64} (fa : Fin64 a) : rkLo a = true ↔ val a < 1 / 2 := by
   unfold rkLo
   rw [decide_eq_true_iff, lt_iff fa sq_half.1, sq_half.2]
 
 /-- `w` below `1/2`. -/
 private theorem near_lo {a : Binary64} (fa : Fin64 a) (h0 : 0 < val a) (h1 : val a < 1 / 2) :
     ArcNear (arcW a) (val a) 1 := by
-  have hlo := (lo_iff fa).2 h1
+  have hlo := (arc_lo_iff fa).2 h1
   obtain ⟨fw, w0, w1, ew, -⟩ := sq_wA fa h0.le h1
   have e : arcW a = a * a := by unfold arcW; rw [hlo]; rfl
   rw [e]
@@ -148,10 +148,10 @@ private theorem near_lo {a : Binary64} (fa : Fin64 a) (h0 : 0 < val a) (h1 : val
 /-- `w` from `1/2` up: exact. -/
 private theorem near_hi {a : Binary64} (fa : Fin64 a) (h0 : 1 / 2 ≤ val a) (h1 : val a < 1) :
     ArcNear (arcW a) √((1 - val a) / 2) 0 := by
-  have hlo : rkLo a = false := Bool.eq_false_iff.2 fun h => absurd ((lo_iff fa).1 h) (not_lt.2 h0)
+  have hlo : rkLo a = false := Bool.eq_false_iff.2 fun h => absurd ((arc_lo_iff fa).1 h) (not_lt.2 h0)
   obtain ⟨fw, ew, -⟩ := sq_wB fa h0 h1
   replace ew : val ((d64 wOne64 - a) * d64 wHalf64) = (1 - val a) / 2 := ew
-  obtain ⟨z0, z1, zz, -⟩ := hi_z h0 h1
+  obtain ⟨z0, z1, zz, -⟩ := arc_hi_z h0 h1
   have e : arcW a = (d64 wOne64 - a) * d64 wHalf64 := by unfold arcW; rw [hlo]; rfl
   rw [e]
   refine ⟨fw, z0, z1, le_rfl, by norm_num, ?_, by rw [ew]; linarith only [h1], ?_⟩
@@ -205,7 +205,7 @@ private theorem sqrt_M {a : Binary64} (fa : Fin64 a) (h0 : 1 / 2 ≤ val a) (h1 
       |val m + val ml - σ * (2 * √((1 - val a) / 2))| ≤
         |σ * (2 * √((1 - val a) / 2))| / 2 ^ 100 + 1 / 2 ^ 190 ∧
       |val ml| ≤ |σ * (2 * √((1 - val a) / 2))| * (1001 / 1000 / 2 ^ 53) + 1 / 2 ^ 190 := by
-  obtain ⟨z0, z1, -, z2⟩ := hi_z h0 h1
+  obtain ⟨z0, z1, -, z2⟩ := arc_hi_z h0 h1
   obtain ⟨-, -, -, g4, g5⟩ := rr_sqrt fa h0 h1
   rw [z2] at g4 g5
   have e : |σ * (2 * √((1 - val a) / 2))| = 2 * √((1 - val a) / 2) := by
@@ -224,11 +224,11 @@ private theorem lo_M (m : Binary64) :
   rw [sp64_zero64.2, add_zero, sub_self, abs_zero]
   constructor <;> positivity
 
-private theorem third {z : ℝ} (h1 : z ≤ 1 / 2) : Real.arcsin z / Real.pi ≤ 1 / 6 := by
-  have : Real.arcsin z ≤ Real.pi / 6 := by rw [← asin_half]; exact Real.monotone_arcsin h1
+theorem arc_third {z : ℝ} (h1 : z ≤ 1 / 2) : Real.arcsin z / Real.pi ≤ 1 / 6 := by
+  have : Real.arcsin z ≤ Real.pi / 6 := by rw [← arc_asin_half]; exact Real.monotone_arcsin h1
   rw [div_le_iff₀ Real.pi_pos]; linarith only [this]
 
-private theorem arc_nonneg {z : ℝ} (h0 : 0 ≤ z) : 0 ≤ Real.arcsin z / Real.pi :=
+theorem arc_nonneg {z : ℝ} (h0 : 0 ≤ z) : 0 ≤ Real.arcsin z / Real.pi :=
   div_nonneg (Real.arcsin_nonneg.2 h0) Real.pi_pos.le
 
 /-- **`asinpi`** around a kernel, on `2^-26 ≤ a < 1`. -/
@@ -245,25 +245,25 @@ theorem asinpiArc_ok {ker : ArcKer} {δ0 δ1 ρ : ℝ} (hk : ArcKerOK ker δ0 δ
   obtain ⟨fh, vh⟩ := sq_half
   unfold asinpiArc
   by_cases hlo : val a < 1 / 2
-  · rw [(lo_iff fa).2 hlo]
+  · rw [(arc_lo_iff fa).2 hlo]
     simp only [↓reduceIte]
     have hm1 : |val a| ≤ 1 := by rw [abs_of_pos hap]; exact ha1.le
     obtain ⟨m1, m2⟩ := lo_M a
-    have hl := le_arc hap.le ha1.le
+    have hl := arc_le_arc hap.le ha1.le
     refine arm_rel hk hf hδ0 hδ1 (near_lo fa hap hlo) fa fz fz hm1 m1 m2 vz (f := asinpiR (val a)) ?_
       ?_ ?_ (by rw [abs_of_pos hap]; exact hl)
     · have := mul_arcS (c := 1) hap; rw [one_mul, one_mul] at this; exact this
     · change _ ≤ Real.arcsin (val a) / Real.pi; linarith only [hl, ha0]
-    · exact (third hlo.le).trans (by norm_num)
+    · exact (arc_third hlo.le).trans (by norm_num)
   · have h12 := not_lt.1 hlo
-    have hf' : rkLo a = false := Bool.eq_false_iff.2 fun h => hlo ((lo_iff fa).1 h)
+    have hf' : rkLo a = false := Bool.eq_false_iff.2 fun h => hlo ((arc_lo_iff fa).1 h)
     rw [hf']
     simp only [Bool.false_eq_true, ↓reduceIte]
     obtain ⟨g1, g2, -, -, -⟩ := rr_sqrt fa h12 ha1
-    obtain ⟨z0, z1, -, -⟩ := hi_z h12 ha1
+    obtain ⟨z0, z1, -, -⟩ := arc_hi_z h12 ha1
     obtain ⟨M1, M2, M3⟩ := sqrt_M fa h12 ha1 (σ := -1) (by norm_num)
       (m := -rkM a) (ml := -rkMl a) (by rw [val_neg g1]; ring) (by rw [val_neg g2]; ring)
-    have t := third z1
+    have t := arc_third z1
     have t0 := arc_nonneg z0.le
     have e : val (d64 wHalf64) + -1 * (2 * √((1 - val a) / 2)) * arcS √((1 - val a) / 2) =
         asinpiR (val a) := by
@@ -316,11 +316,11 @@ theorem quickAcospi_spec {ker : ArcKer} {δ0 δ1 ρ : ℝ} (hk : ArcKerOK ker δ
   have hh : val (d64 wHalf64) = 1 / 2 := vh
   unfold acospiArc
   by_cases hlo : val a < 1 / 2
-  · rw [(lo_iff fa).2 hlo]
+  · rw [(arc_lo_iff fa).2 hlo]
     simp only [↓reduceIte]
     have em : |val (-x)| = val a := by rw [val_neg hx, abs_neg, hxa]
     obtain ⟨m1, m2⟩ := lo_M (-x)
-    have t := third hlo.le
+    have t := arc_third hlo.le
     have t0 := arc_nonneg hap.le
     have hodd : val (-x) * arcS (val a) = -(Real.arcsin (val x) / Real.pi) := by
       rw [val_neg hx]
@@ -350,12 +350,12 @@ theorem quickAcospi_spec {ker : ArcKer} {δ0 δ1 ρ : ℝ} (hk : ArcKerOK ker δ
       (by linarith only [hδ0, hδ1]) (by norm_num)
     linarith only [this]
   have h12 := not_lt.1 hlo
-  have hf' : rkLo a = false := Bool.eq_false_iff.2 fun h => hlo ((lo_iff fa).1 h)
+  have hf' : rkLo a = false := Bool.eq_false_iff.2 fun h => hlo ((arc_lo_iff fa).1 h)
   rw [hf']
   simp only [Bool.false_eq_true, ↓reduceIte]
   obtain ⟨g1, g2, -, -, -⟩ := rr_sqrt fa h12 ha1
-  obtain ⟨z0, z1, zz, -⟩ := hi_z h12 ha1
-  have t := third z1
+  obtain ⟨z0, z1, zz, -⟩ := arc_hi_z h12 ha1
+  have t := arc_third z1
   have t0 := arc_nonneg z0.le
   have hneg : decide (x < d64 wZero64) = true ↔ val x < 0 := by
     rw [decide_eq_true_iff, lt_iff hx fz, vz]
@@ -387,7 +387,7 @@ theorem quickAcospi_spec {ker : ArcKer} {δ0 δ1 ρ : ℝ} (hk : ArcKerOK ker δ
     obtain ⟨-, -, h54⟩ := sq_wB fa h12 ha1
     have hzl : 1 / 2 ^ 27 ≤ √((1 - val a) / 2) :=
       Real.le_sqrt_of_sq_le (le_trans (by norm_num) h54)
-    have hl := le_arc z0.le (by linarith only [z1])
+    have hl := arc_le_arc z0.le (by linarith only [z1])
     refine arm_rel hk hf hδ0 hδ1 (near_hi fa h12 ha1) g1 g2 fz M1 M2 M3 vz (f := acospiR (val x)) ?_
       (by rw [ef]; linarith only [hl, hzl]) (by rw [ef]; linarith only [t]) ?_
     · rw [one_mul, mul_arcS z0, ef]

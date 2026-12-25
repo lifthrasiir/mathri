@@ -125,7 +125,7 @@ private theorem dh_ge : κ * Real.pi - 1 / 2 ^ 49 ≤ val (d64 W.wDh) ∧ val (d
   · linarith only [h1.2, h2.1, h3, Real.pi_lt_d2]
 
 /-- Below `1/2`, on `m = ±a`. -/
-private theorem lo_ker {a m C Cl : Binary64} {Cs ω : ℝ} (fa : Fin64 a) (h0 : 0 < val a)
+theorem lo_ker {a m C Cl : Binary64} {Cs ω : ℝ} (fa : Fin64 a) (h0 : 0 < val a)
     (h1 : val a < 1 / 2) (fm : Fin64 m) (hma : |val m| = val a) (fC : Fin64 C) (fCl : Fin64 Cl)
     (hC1 : val C ≤ 4) (hC : |val C + val Cl - Cs| ≤ ω / 2 ^ 90) (hCl : |val Cl| ≤ ω / 2 ^ 50)
     (hω : (ω = 0 ∧ val C = 0) ∨ (ω = 1 ∧ 5 / 4 * κ * |val m| + 1 / 2 ^ 50 ≤ val C ∧ 1 / 4 ≤ val C)) :
@@ -141,7 +141,7 @@ private theorem lo_ker {a m C Cl : Binary64} {Cs ω : ℝ} (fa : Fin64 a) (h0 : 
     (Or.inl vz) hC1 hC hCl hω
 
 /-- From `1/2` up, on `M = ±2z`. -/
-private theorem hi_ker {a m ml C Cl : Binary64} {σ Cs ω : ℝ} (fa : Fin64 a) (h0 : 1 / 2 ≤ val a)
+theorem hi_ker {a m ml C Cl : Binary64} {σ Cs ω : ℝ} (fa : Fin64 a) (h0 : 1 / 2 ≤ val a)
     (h1 : val a < 1) (hσ : σ = 1 ∨ σ = -1) (fm : Fin64 m) (fml : Fin64 ml)
     (hm : val m = σ * val (rkM a)) (hml : val ml = σ * val (rkMl a)) (fC : Fin64 C)
     (fCl : Fin64 Cl) (hC1 : val C ≤ 4) (hC : |val C + val Cl - Cs| ≤ ω / 2 ^ 90)
