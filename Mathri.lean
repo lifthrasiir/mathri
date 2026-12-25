@@ -3405,14 +3405,17 @@ public import Mathri.Pow.F64.CR.ExactSpec
 public import Mathri.Pow.F64.CR.Fast
 public import Mathri.Pow.F64.CR.FastEnds
 public import Mathri.Pow.F64.CR.FastExp
+public import Mathri.Pow.F64.CR.FastExpo
 public import Mathri.Pow.F64.CR.FastFn
 public import Mathri.Pow.F64.CR.FastFns
 public import Mathri.Pow.F64.CR.FastKer
 public import Mathri.Pow.F64.CR.FastLog
 public import Mathri.Pow.F64.CR.FastMul
+public import Mathri.Pow.F64.CR.FastOps
 public import Mathri.Pow.F64.CR.FastPoly
 public import Mathri.Pow.F64.CR.FastPow
 public import Mathri.Pow.F64.CR.FastRed
+public import Mathri.Pow.F64.CR.FastRow
 public import Mathri.Pow.F64.CR.FastStage
 public import Mathri.Pow.F64.CR.FastWrap
 public import Mathri.Pow.F64.CR.Fn
@@ -3699,6 +3702,7 @@ public import Mathri.F64.ModeDD
 public import Mathri.F64.ModeFix
 public import Mathri.F64.ModeZiv
 public import Mathri.F64.NbrW
+public import Mathri.F64.NbrWN
 public import Mathri.Sin.F64.CR.NoFma.Fast
 public import Mathri.Sin.F64.CR.NoFma.Fn
 public import Mathri.Sin.F64.CR.NoFma.FastKernelIR
