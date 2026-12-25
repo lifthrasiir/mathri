@@ -35,14 +35,16 @@ def atan2ZK (W : A64CRWords) (fm : Bool := true) : Z2Ker := fun t h l c cl as bs
 /-- `Mathri.Atan2.z2Rem`, on `[d, n, z, …]`. -/
 def z2RemIR {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: Γ) .f64 :=
   -- [zH, d, n, z], then [dH, zH, d, n, z]
-  .let_ "zH" (Mathri.NoFma.hiIR (v# 2) 27) (.let_ "" (Mathri.NoFma.hiIR (v# 1) 27)
+  .let_ "zH" (Mathri.NoFma.hiIR (v# 2) 27) (.let_ "dH" (Mathri.NoFma.hiIR (v# 1) 27)
   (.sub64 (.sub64 (.sub64 (v# 3) (.mul64 (v# 1) (v# 0))) (.mul64 (v# 1) (.sub64 (v# 2) (v# 0))))
     (.mul64 (.sub64 (v# 4) (v# 1)) (v# 2))))
 
 /-- `zh`, `res` and `dh` without FMA. -/
 def z2RedNIR {Γ : List Ty} : Exp (Z2Ctx Γ) (.tup [.f64, .f64, .f64]) :=
   -- [cl, c, l, h, t, bs, as, b, a, …]
-  .let_ "bh" (Mathri.NoFma.hiIR (v# 5) 27)
+  .let_ "bh"
+      (.note (.rem "zh = (A - t*B)/(B + t*A), as nh + nl over dh + dl; t has 24 bits, so its products by")
+      (.note (.rem "the parts of a split operand are exact.") (Mathri.NoFma.hiIR (v# 5) 27)))
   -- [bh, cl, c, l, h, t, bs, as, b, a]
   (.let_ "d1" (.sub64 (v# 7) (.mul64 (v# 5) (v# 0)))
   -- [d1, bh, cl, c, l, h, t, bs, as, b, a]
@@ -61,7 +63,8 @@ def z2RedNIR {Γ : List Ty} : Exp (Z2Ctx Γ) (.tup [.f64, .f64, .f64]) :=
   -- [dl, ah, dh, nl, nh, …]
   (.let_ "zh" (.div64 (v# 4) (v# 2))
   -- [zh, dl, ah, dh, nl, nh, …]
-  (.let_ "zH" (Mathri.NoFma.hiIR (v# 0) 27) (.let_ "eH" (Mathri.NoFma.hiIR (v# 4) 27)
+  (.let_ "zH" (.note (.rem "r: remainder of the division, (nh + nl) - zh*(dh + dl)")
+      (Mathri.NoFma.hiIR (v# 0) 27)) (.let_ "eH" (Mathri.NoFma.hiIR (v# 4) 27)
   -- [eH, zH, zh, dl, ah, dh, nl, nh, …]
   (.tcons (v# 2) (.tcons (.add64
       (.sub64 (.sub64 (.sub64 (v# 7) (.mul64 (v# 1) (v# 0))) (.mul64 (v# 1) (.sub64 (v# 5) (v# 0))))
@@ -70,15 +73,16 @@ def z2RedNIR {Γ : List Ty} : Exp (Z2Ctx Γ) (.tup [.f64, .f64, .f64]) :=
 
 /-- The kernel of `atan2` without FMA. -/
 def atan2ZKNIR (W : A64CRWords) {Γ : List Ty} : Exp (Z2Ctx Γ) (.tup [.f64, .f64]) :=
-  .unpack z2RedNIR
+  .unpack (names := ["zh", "r", "dh"]) z2RedNIR
   -- [dh, r, zh, cl, c, l, h, …]
   (.let_ "s2" (.mul64 (v# 2) (v# 2))
   -- [s2, dh, r, zh, cl, c, l, h, …]
-  (.let_ "fh" (.add64 (v# 5) (v# 7))
+  (.let_ "fh" (.note (.rem "fh + fl: the constant c + cl plus atan(t) = h + l") (.add64 (v# 5) (v# 7)))
   -- [fh, s2, dh, r, zh, cl, c, l, h, …]
   (.let_ "fl" (.add64 (.add64 (v# 5) (v# 7)) (.add64 (.sub64 (v# 6) (v# 0)) (v# 8)))
   -- [fl, fh, s2, dh, r, zh, …]
-  (.let_ "s" (.add64 (v# 1) (v# 5))
+  (.let_ "s" (.note (.rem "\nResult s + L = fh + fl + atan(zh) + r/dh; atan(z) ~ z + z^3*P(z^2).")
+      (.add64 (v# 1) (v# 5)))
   -- [s, fl, fh, s2, dh, r, zh, …]
   (.let_ "pp" (maIR false (.mul64 (v# 3) (v# 3)) (maIR false (v# 3) (.f64 W.wC9) (.f64 W.wC7))
       (maIR false (v# 3) (.f64 W.wC5) (.f64 W.wC3)))
@@ -90,7 +94,7 @@ def atan2ZKNIR (W : A64CRWords) {Γ : List Ty} : Exp (Z2Ctx Γ) (.tup [.f64, .f6
 /-- The kernel of `atan2` with FMA. -/
 def atan2ZKFIR (W : A64CRWords) {Γ : List Ty} : Exp (Z2Ctx Γ) (.tup [.f64, .f64]) :=
   -- [cl, c, l, h, t, bs, as, b, a, …]
-  .let_ "nh" (.note (.rem "zh = (A - t*B)/(B*t + A), as double-doubles nh + nl over dh + dl.")
+  .let_ "nh" (.note (.rem "zh = (A - t*B)/(B + t*A), as double-doubles nh + nl over dh + dl.")
       (.fma64 (.neg64 (v# 4)) (v# 5) (v# 6)))
   -- [nh, cl, c, l, h, t, bs, as, b, a]
   (.let_ "p" (.mul64 (v# 5) (v# 6))

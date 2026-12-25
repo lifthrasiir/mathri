@@ -38,8 +38,9 @@ def a2pTinyInBodyIR (w : Exp [.u64, .u64, .u64] .u64) : Exp [.f64, .f64] .u64 :=
 def a2pTinyInAccIR (w : Exp [.u64, .u64, .u64] .u64) {Γ : List Ty} (a b : Var Γ .f64) :
     Exp Γ (.tup [.f64, .f64]) :=
   -- [m, …]
-  .let_ "m" (.call (ps := [.f64, .f64]) "atan2pi_in_tiny" .cold (a2pTinyInBodyIR w)
-    (.tcons (.var a) (.tcons (.var b) .tnil)))
+  .let_ "m" (.note (.rem "m is the interval word of the accurate tiny path (cold).")
+    (.call (ps := [.f64, .f64]) (params := ["a", "b"]) "atan2pi_in_tiny" .cold (a2pTinyInBodyIR w)
+      (.tcons (.var a) (.tcons (.var b) .tnil))))
   -- [lo, m, …]
   (.let_ "lo"
       (.note (.rem "Ends: lo = |m| capped at the largest double, hi = lo + 1 - sign bit of m.") <|
@@ -53,7 +54,8 @@ def a2pTinyInIR (fm : Bool) (w : Exp [.u64, .u64, .u64] .u64) {Γ : List Ty} :
     Exp (Tiny64Ctx Γ) (.tup [.f64, .f64]) :=
   a2pFixIR fm 1087#64 (a2pFixOrIR (a2pTinyInAccIR w fixVa fixVb)
     -- [lo, t, s, n - 1, K, …]
-    (.let_ "lo" (.iadd (.shl (v# 3) 52) (v# 0))
+    (.let_ "lo" (.note (.rem "lo = the word cut to the grid, hi = the next one.")
+        (.iadd (.shl (v# 3) 52) (v# 0)))
       (a2PairIR (.ofBits64 (v# 0)) (.ofBits64 (.iadd (v# 0) (.word 1#64))))))
 
 /-- The accurate path of the tiny branch: the ends of the word. -/
@@ -73,7 +75,8 @@ theorem a2pTinyInIR_ok (fm : Bool) (w : Exp [.u64, .u64, .u64] .u64) :
       (a2pTinyIn fm (a2WordF (fun w => ExecFloat.Binary.ofNatBits w) w)) := by
   intro Γ' a b ρ
   obtain ⟨f, s, p, B, A, w1, a1, sub, h⟩ := a2pFixIR_eval fm 1087#64 (a2pFixOrIR
-    (a2pTinyInAccIR w fixVa fixVb) (.let_ "" (.iadd (.shl (v# 3) 52) (v# 0))
+    (a2pTinyInAccIR w fixVa fixVb) (.let_ "lo"
+        (.note (.rem "lo = the word cut to the grid, hi = the next one.") (.iadd (.shl (v# 3) 52) (v# 0)))
       (a2PairIR (.ofBits64 (v# 0)) (.ofBits64 (.iadd (v# 0) (.word 1#64)))))) a b ρ
   refine Eq.trans h ?_
   rw [a2pFixOrIR_eval]

@@ -100,12 +100,13 @@ abbrev Ctx64 : List Ty := .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Rest64
 
 /-- The rows and the operands, on `[j, i, hi, lo, …]`. -/
 def fetch64 (K : Tab) {τ : Ty} (tail : Exp Ctx64 τ) : Exp Rest64 τ :=
-  .let_ "" (.ofBits64 (v# 3))
-  (.let_ "" (.ofBits64 (v# 3))
-  (.let_ "" (.ofBits64 (.table "" K.T (.or (v# 3) (.word 0#32))))
-  (.let_ "" (.ofBits64 (.table "" K.T (.or (v# 4) (.word 1#32))))
-  (.let_ "" (.ofBits64 (.table "" K.O (.or (v# 4) (.word 0#32))))
-  (.let_ "" (.ofBits64 (.table "" K.O (.or (v# 5) (.word 1#32)))) tail)))))
+  .let_ "a" (.note (.rem "a <= b: the magnitudes; c, t: the row by the words of a/b, t = arctan c (times")
+      (.note (.rem "kappa); C, g: the row of the signs of y, x and of |y| > |x|.") (.ofBits64 (v# 3))))
+  (.let_ "b" (.ofBits64 (v# 3))
+  (.let_ "c" (.ofBits64 (.table "" K.T (.or (v# 3) (.word 0#32))))
+  (.let_ "t" (.ofBits64 (.table "" K.T (.or (v# 4) (.word 1#32))))
+  (.let_ "C" (.ofBits64 (.table "" K.O (.or (v# 4) (.word 0#32))))
+  (.let_ "g" (.ofBits64 (.table "" K.O (.or (v# 5) (.word 1#32)))) tail)))))
 
 /-- The scaled words and the rows, below `k`. -/
 def rowNearIR (K : Tab) {τ : Ty} (tail : Exp Ctx64 τ) : Exp FlatK τ :=
@@ -113,9 +114,10 @@ def rowNearIR (K : Tab) {τ : Ty} (tail : Exp Ctx64 τ) : Exp FlatK τ :=
   .let_ "lop" (.isub (v# 2) (v# 0))
   (.let_ "hip" (.isub (v# 2) (v# 1))
   -- [i, hi', lo', k, hi, lo, inv, ax, ay, ux, uy, x, y], [j, i, hi', lo', …]
-  (.let_ "i" (.shl (.trunc (.shr (.ite (.ult (.iadd (v# 1) (.word 0x0190000000000000#64)) (v# 0))
+  (.let_ "i" (.note (.rem "i, j: twice the row of the two tables (two words a row).") <|
+      .shl (.trunc (.shr (.ite (.ult (.iadd (v# 1) (.word 0x0190000000000000#64)) (v# 0))
       (.word 0#64) (.isub (.iadd (v# 1) (.word 0x0190000000000000#64)) (v# 0))) 48)) 1)
-  (.let_ "" (.shl (.or (.shl (.shr (.trunc (.shr (v# 10) 32)) 31) 2)
+  (.let_ "j" (.shl (.or (.shl (.shr (.trunc (.shr (v# 10) 32)) 31) 2)
       (.or (.shl (.shr (.trunc (.shr (v# 9) 32)) 31) 1) (.ite (v# 6) (.word 1#32) (.word 0#32)))) 1)
   (fetch64 K tail))))
 

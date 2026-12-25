@@ -39,23 +39,26 @@ def atan2piZK (W : A64CRWords) (fm : Bool := true) : Z2Ker := fun t h l c cl as 
 
 /-- The kernel of `atan2pi` without FMA. -/
 def atan2piZKNIR (W : A64CRWords) {Γ : List Ty} : Exp (Z2Ctx Γ) (.tup [.f64, .f64]) :=
-  .unpack z2RedNIR
+  .unpack (names := ["zh", "r", "dh"]) z2RedNIR
   -- [dh, r, zh, cl, c, l, h, …]
   (.let_ "s2" (.mul64 (v# 2) (v# 2))
   -- [s2, dh, r, zh, cl, c, l, h, …]
-  (.let_ "fh" (.add64 (v# 5) (v# 7))
+  (.let_ "fh" (.note (.rem "fh + fl = constant c plus table value h (low parts cl, l), already over pi.")
+      (.add64 (v# 5) (v# 7)))
   -- [fh, s2, dh, r, zh, cl, c, l, h, …]
   (.let_ "fl" (.add64 (.add64 (v# 5) (v# 7)) (.add64 (.sub64 (v# 6) (v# 0)) (v# 8)))
   -- [fl, fh, s2, dh, r, zh, …]
-  (.let_ "ph" (.mul64 (v# 5) (.f64 wIPh))
+  (.let_ "ph" (.note (.rem "ph - npl = zh*K, K ~= 1/pi, then s = fh + ph.") (.mul64 (v# 5) (.f64 wIPh)))
   -- [ph, fl, fh, s2, dh, r, zh, …]
-  (.let_ "" (.let_ "" (v# 6) (.let_ "" (v# 1) (.let_ "" (.f64 wIPh) z2RemIR)))
+  (.let_ "npl" (.let_ "zh" (v# 6) (.let_ "ph" (v# 1) (.let_ "K" (.f64 wIPh) z2RemIR)))
   -- [-pl, ph, fl, fh, s2, dh, r, zh, …]
   (.let_ "s" (.add64 (v# 3) (v# 1))
   -- [s, -pl, ph, fl, fh, s2, dh, r, zh, …]
   (.let_ "low" (.sub64 (maIR false (v# 8) (.f64 wIPl) (v# 3)) (v# 1))
   -- [low, s, -pl, ph, fl, fh, s2, dh, r, zh, …]
-  (.let_ "pp" (maIR false (.mul64 (v# 6) (v# 6)) (maIR false (v# 6) (.f64 W.wC9) (.f64 W.wC7))
+  (.let_ "pp"
+      (.note (.rem "\nResult s + L, L = zh^3*P(zh^2) plus r, the low parts and the rounding error of s.") <|
+      maIR false (.mul64 (v# 6) (v# 6)) (maIR false (v# 6) (.f64 W.wC9) (.f64 W.wC7))
       (maIR false (v# 6) (.f64 W.wC5) (.f64 W.wC3)))
   -- [pp, low, s, -pl, ph, fl, fh, s2, dh, r, zh, …]
   (.tcons (v# 2) (.tcons (.add64

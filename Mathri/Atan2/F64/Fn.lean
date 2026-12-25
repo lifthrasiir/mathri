@@ -182,7 +182,7 @@ def a2GenIR (tn : ∀ {Γ' : List Ty}, Exp (Tiny64Ctx Γ') .f64)
   (.ite (.ult (.isub (v# 0) (v# 1)) (.word (BitVec.ofNat 64 wTiny)))
     -- [x, bw, …], [|y|, x, bw, …], [inv, |y|, x, …], [xpos, inv, |y|, x, …],
     -- [B, xpos, inv, …], [A, B, xpos, inv, …]
-    (.let_ "x" (.ofBits64 (v# 9)) (.let_ "ay" (.ofBits64 (v# 12)) (.let_ "" (v# 10) (.let_ "" (v# 8)
+    (.let_ "x" (.ofBits64 (v# 9)) (.let_ "ay" (.ofBits64 (v# 12)) (.let_ "inv" (v# 10) (.let_ "xpos" (v# 8)
       (.let_ "B" (a2NormIR (v# 4) (v# 4)) (.let_ "A" (a2NormIR (v# 6) (v# 5)) tl))))))
     (.note (.rem "a/b tiny: the tiny branch for x > 0 and |y| <= |x|, else RN(pi/2) or RN(pi).") <|
     .ite (v# 5) (.ite (v# 8) (.f64 wPI2h) tn)
@@ -199,7 +199,7 @@ def a2MagIR {Γ : List Ty} (gen : ∀ {Γ' : List Ty}, Exp (.u64 :: .u64 :: .u64
         (.ite (.ult (v# 2) (.word 0x8000000000000000#64)) (.f64 wZero64) (.f64 wPIh))
         (.ite (.ult (v# 0) (.word 1#64)) (.f64 wPI2h)
           -- [ay, ax, ay, ux], [ax, ay, ax, ay, ux], [ux, ax, ay, …]
-          (.let_ "" (v# 1) (.let_ "" (v# 1) (.let_ "" (v# 4) gen)))))
+          (.let_ "ay" (v# 1) (.let_ "ax" (v# 1) (.let_ "ux" (v# 4) gen)))))
       (.ite (.ult (v# 2) (.word 0x8000000000000000#64)) (.f64 wZero64) (.f64 wPIh)))
     (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64)) (.f64 wPI2h)
       (.ite (.ult (v# 2) (.word 0x8000000000000000#64)) (.f64 wPI4h) (.f64 wPI34h)))

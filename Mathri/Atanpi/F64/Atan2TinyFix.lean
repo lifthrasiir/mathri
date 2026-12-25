@@ -108,11 +108,13 @@ def a2pFixEndIR (C : BitVec 64) {Γ : List Ty} {t : Ty}
     (body : Exp (.u64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: Γ) t) :
     Exp (.u64 :: .u64 :: Γ) t :=
   -- [g, f, U, …]
-  .let_ "g" (.iadd (.shr (v# 1) 62) (v# 0))
+  .let_ "g"
+      (.note (.rem "K: exponent field of the result; t = U cut to twice its grid, n1 + 1 bits below it.") <|
+      .iadd (.shr (v# 1) 62) (v# 0))
   -- [K, g, f, U, …]
   (.let_ "K" (.ite (.ult (v# 0) (.word 1080#64)) (.word 0#64) (.isub (v# 0) (.word 1079#64)))
   -- [n - 1, K, g, f, U, …]
-  (.let_ "" (.iadd (.isub (.word C) (v# 2)) (v# 0))
+  (.let_ "n1" (.iadd (.isub (.word C) (v# 2)) (v# 0))
   -- [s, n - 1, K, g, f, U, …]
   (.let_ "s" (.ite (.ult (v# 0) (.word 63#64)) (v# 0) (.word 63#64))
   -- [t, s, n - 1, K, g, f, U, …]
@@ -125,7 +127,8 @@ def a2pFixOrIR {Γ : List Ty} {t : Ty} (slow fast : Exp (FixCtx Γ) t) : Exp (Fi
 /-- `Mathri.Atanpi.A2pFix.rn`, with underflow (`Flag`) where it is subnormal or zero. -/
 def a2pTinyRnIR {Γ : List Ty} : Exp (FixCtx Γ) .f64 :=
   -- [r, t, s, n - 1, K, …]
-  .let_ "r" (.iadd (.shl (v# 3) 52) (.shr (.iadd (v# 0) (.word 1#64)) 1))
+  .let_ "r" (.note (.rem "Round t to nearest; the bits cut off are not all zero, so it is no tie.") <|
+      .iadd (.shl (v# 3) 52) (.shr (.iadd (v# 0) (.word 1#64)) 1))
     (.flag .underflow (.ofBits64 (.or (v# 0) (.word 1#64))) (.ofBits64 (v# 0)))
 
 /-- `U` from `word(p)` and `s`. -/
@@ -138,7 +141,8 @@ def a2pFixUIR {Γ : List Ty} : Exp (.u64 :: .f64 :: Γ) .u64 :=
 def a2pFixMidIR (C : BitVec 64) {Γ : List Ty} {t : Ty} (body : Exp (FixCtx Γ) t) :
     Exp (.f64 :: .f64 :: .f64 :: .f64 :: .u64 :: .f64 :: .bool :: Tiny64Ctx Γ) t :=
   -- [w, s, p, B, A, w1, a1, sub, wb, …]
-  .let_ "w" (.bits64 (v# 1))
+  .let_ "w" (.note (.rem "p + s = (A/B)/pi; U = (p + s)*2^65, f: the exponent of a/b, biased.")
+      (.bits64 (v# 1)))
   -- [U, w, s, p, …]
   (.let_ "U" a2pFixUIR
   -- [f, U, w, s, p, B, A, w1, a1, sub, wb, …]
@@ -150,13 +154,15 @@ def a2pFixMidIR (C : BitVec 64) {Γ : List Ty} {t : Ty} (body : Exp (FixCtx Γ) 
 def a2pFixIR (fm : Bool) (C : BitVec 64) {Γ : List Ty} {t : Ty} (body : Exp (FixCtx Γ) t) :
     Exp (Tiny64Ctx Γ) t :=
   -- [sub, wb, wa, b, a]
-  .let_ "sub" (.ult (v# 1) (.word 0x0010000000000000#64))
+  .let_ "sub" (.note (.rem "Tiny ratio: atan2(y, x)/pi ~ (a/b)/pi, its fraction as an integer U.") <|
+      .ult (v# 1) (.word 0x0010000000000000#64))
   -- [a1, sub, wb, wa, b, a]
   (.let_ "a1" (.ite (v# 0) (.mul64 (v# 4) (.f64 w2p64)) (v# 4))
   -- [w1, a1, sub, wb, …]
   (.let_ "w1" (.bits64 (v# 0))
   -- [A, w1, a1, sub, wb, …]
-  (.let_ "A" (a2NormIR (v# 0) (.iadd (v# 0) (.word 0x0010000000000000#64)))
+  (.let_ "A" (.note (.rem "a1: a, scaled by 2^64 if subnormal. A in [1/4, 1/2), B in [1/2, 1).") <|
+      a2NormIR (v# 0) (.iadd (v# 0) (.word 0x0010000000000000#64)))
   -- [B, A, w1, a1, sub, wb, …]
   (.let_ "B" (a2NormIR (v# 4) (v# 4))
   -- [s, p, B, A, w1, a1, sub, wb, …]
@@ -203,7 +209,7 @@ private theorem a2pFixEndIR_eval (C : BitVec 64) {Γ : List Ty} {t : Ty}
   have ht : (a2pFixW C U f).t = a2pFixT U (a2pFixS C f (a2pFixK U f)) := rfl
   unfold a2pFixEndIR
   rw [ht, hs, hK]
-  rw [a64let_eval, fixG_eval, a64let_eval, fixK_eval, a64let_eval, fixN_eval, a64let_eval, fixS_eval,
+  rw [a64let_eval, a64note_eval, fixG_eval, a64let_eval, fixK_eval, a64let_eval, fixN_eval, a64let_eval, fixS_eval,
     a64let_eval, fixT_eval]
 
 private theorem a2pFixUIR_eval {Γ : List Ty} (s p : Binary64) (ρ : Env Γ) :
@@ -239,7 +245,7 @@ private theorem a2pFixMidIR_eval (C : BitVec 64) {Γ : List Ty} {t : Ty} (body :
         (fixEnv C W (a2pField sub w1 (bits64 b)) s p B A w1 a1 sub a b ρ) := by
   subst hW
   unfold a2pFixMidIR
-  rw [a64let_eval, fixW_eval, a64let_eval, a2pFixUIR_eval, a64let_eval, fixF_eval]
+  rw [a64let_eval, a64note_eval, fixW_eval, a64let_eval, a2pFixUIR_eval, a64let_eval, fixF_eval]
   exact a2pFixEndIR_eval C body _ _ _
 
 private theorem fixP_eval (fm : Bool) {Γ : List Ty} {t : Ty}
@@ -285,9 +291,9 @@ theorem a2pTinyRnIR_eval {Γ : List Ty} (C : BitVec 64)
 
 /-! ## Failures -/
 
-private theorem let_nf {Γ : List Ty} {s t : Ty} (e : Exp Γ s) (b : Exp (s :: Γ) t)
+private theorem let_nf {nm : String} {Γ : List Ty} {s t : Ty} (e : Exp Γ s) (b : Exp (s :: Γ) t)
     (he : e.hasFail = false) (ρ : Env Γ) :
-    (Exp.let_ "" e b).failsP (fun w => ExecFloat.Binary.ofNatBits w) ρ =
+    (Exp.let_ nm e b).failsP (fun w => ExecFloat.Binary.ofNatBits w) ρ =
       b.failsP (fun w => ExecFloat.Binary.ofNatBits w)
         (.cons (e.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ) ρ) := by
   simp [Exp.failsP, Exp.failsP_of_hasFail _ e he]
@@ -304,7 +310,7 @@ private theorem a2pFixEndIR_fails (C : BitVec 64) {Γ : List Ty} {t : Ty}
   have ht : (a2pFixW C U f).t = a2pFixT U (a2pFixS C f (a2pFixK U f)) := rfl
   unfold a2pFixEndIR
   rw [ht, hs, hK]
-  rw [let_nf _ _ rfl, fixG_eval, let_nf _ _ rfl, fixK_eval, let_nf _ _ rfl, fixN_eval,
+  rw [let_nf _ _ rfl, a64note_eval, fixG_eval, let_nf _ _ rfl, fixK_eval, let_nf _ _ rfl, fixN_eval,
     let_nf _ _ rfl, fixS_eval, let_nf _ _ rfl, fixT_eval]
 
 private theorem a2pFixMidIR_fails (C : BitVec 64) {Γ : List Ty} {t : Ty} (body : Exp (FixCtx Γ) t)
@@ -317,7 +323,7 @@ private theorem a2pFixMidIR_fails (C : BitVec 64) {Γ : List Ty} {t : Ty} (body 
         (fixEnv C W (a2pField sub w1 (bits64 b)) s p B A w1 a1 sub a b ρ) := by
   subst hW
   unfold a2pFixMidIR
-  rw [let_nf _ _ rfl, fixW_eval, let_nf _ _ rfl, a2pFixUIR_eval, let_nf _ _ rfl, fixF_eval]
+  rw [let_nf _ _ rfl, a64note_eval, fixW_eval, let_nf _ _ rfl, a2pFixUIR_eval, let_nf _ _ rfl, fixF_eval]
   exact a2pFixEndIR_fails C body _ _ _
 
 private theorem fixP_fails (fm : Bool) {Γ : List Ty} {t : Ty}
