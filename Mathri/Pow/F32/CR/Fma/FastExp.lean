@@ -5,6 +5,7 @@ relatively, and between `2^-126` and `2^127` (`fkE_spec`).
 -/
 module
 
+public import Mathri.Pow.F64.Ma
 public import Mathri.Pow.F32.CR.Fma.FastFn
 public import Mathri.Exp2.F64.P0.Table
 import Mathri.Pow.F32.CR.Fma.FastPoly
@@ -21,6 +22,7 @@ import Mathri.Real.Exp2
 namespace Mathri.Pow.F32.Fast
 
 open Mathri.IR Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.Pow.F64 (ma)
 open Mathri.Exp2 (tabW p0TabOK p0Tab_spec)
 
 set_option exponentiation.threshold 2000
@@ -343,11 +345,6 @@ private theorem real {H G r s e ε β : ℝ} (H0 : 0 < H) (hH : 1 / 2 ^ 200 ≤ 
   have q := mul_le_mul_of_nonneg_left lo (by positivity : 0 ≤ 101 / 100 * ε + 3 / 2 ^ 53 + 2 * β)
   have q2 := mul_nonneg ε0 H0.le
   exact ⟨lo, T.trans (by linarith only [q, q2, H0, β0])⟩
-
-/-- `a·b + c`: one FMA, or without it (`nf`) a product and a sum. -/
-def ma (nf : Bool) (a b c : Binary64) : Binary64 := match nf with
-  | false => ExecFloat.Binary.fma a b c
-  | true => a * b + c
 
 /-- `fkE` with the polynomial `r·P(r)` for `2^r - 1`, without FMA for `nf`. -/
 def fkEP (P : Binary64 → Binary64) (E : List (BitVec 64)) (t : Binary64) (nf : Bool := false) : Binary64 :=

@@ -23,6 +23,7 @@ namespace Mathri.Pow.F32.Fast
 
 open Mathri.IR Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 open Mathri.Pow.F64.Lite (Poly)
+open Mathri.Pow.F64 (ma maIR maIR_eval)
 open Mathri.Exp2 (p0TabOK)
 
 set_option exponentiation.threshold 2000
@@ -31,15 +32,6 @@ set_option exponentiation.threshold 2000
 
 /-- The context of the ends: `[E, T, r, n, v, t, …]`. -/
 abbrev KE (Γ : List Ty) : List Ty := .f64 :: .f64 :: .f64 :: .u64 :: .f64 :: .f64 :: Γ
-
-/-- `ma`. -/
-def maIR (nf : Bool) {Γ : List Ty} (a b c : Exp Γ .f64) : Exp Γ .f64 := match nf with
-  | false => .fma64 a b c
-  | true => .add64 (.mul64 a b) c
-
-theorem maIR_eval (nf : Bool) {pool : Nat → Binary32} {Γ : List Ty} (a b c : Exp Γ .f64) (ρ : Env Γ) :
-    (maIR nf a b c).evalP pool ρ = ma nf (a.evalP pool ρ) (b.evalP pool ρ) (c.evalP pool ρ) := by
-  cases nf <;> rfl
 
 /-- `E` on `[n, v, t, …]`. -/
 def expIR (nf : Bool) (S : Poly) (E : List (BitVec 64)) {τ : Ty} {Γ : List Ty} (f : Exp (KE Γ) τ) :

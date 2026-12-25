@@ -5,6 +5,7 @@ more than its rounding does. Then `w` is what the FMA gives (`cnfInN_val`).
 -/
 module
 
+import Mathri.Pow.F64.Ma
 public import Mathri.Compoundn.F32.NoFma.Split
 import Mathri.F32.EFT
 import Mathri.F64.Bits
@@ -44,7 +45,7 @@ private theorem msk_spec {X : Binary64} (fX : Fin64 X) (h1 : (2 : ℝ) ^ (-1022 
   unfold msk
   rw [← hb] at hb1 hb2 hbf ex ⊢
   have hm : (BitVec.ofNat 64 b &&& 0xffffffffffffffe0#64).toNat = b - b % 32 := by
-    have e : BitVec.ofNat 64 b &&& 0xffffffffffffffe0#64 = (BitVec.ofNat 64 b >>> 5) <<< 5 := by bv_decide
+    have e : BitVec.ofNat 64 b &&& 0xffffffffffffffe0#64 = (BitVec.ofNat 64 b >>> 5) <<< 5 := Mathri.Pow.F64.and_mask (by decide) _
     rw [e, BitVec.toNat_shiftLeft, BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, Nat.shiftLeft_eq,
       Nat.shiftRight_eq_div_pow]
     omega

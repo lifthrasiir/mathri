@@ -33,6 +33,7 @@ open Mathri.F32 (wordOf)
 open Mathri.Log2 (l64TabOK wAdd)
 open Mathri.Exp2 (p0TabOK)
 open Mathri.Pow.F64.Lite (Poly)
+open Mathri.Pow.F64 (maIR maIR_eval)
 
 set_option exponentiation.threshold 2000
 

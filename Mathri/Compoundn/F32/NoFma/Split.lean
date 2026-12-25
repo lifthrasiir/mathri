@@ -8,6 +8,7 @@ has one rounding, the sum's, and is what the FMA gives (`cnfInN_val`).
 -/
 module
 
+import Mathri.Pow.F64.Ma
 public import Mathri.Compoundn.F32.FastRed
 import Mathri.F32.Bits
 import Mathri.F32.Word
@@ -105,7 +106,7 @@ theorem cnfInN_val {R Lh Ll : List (BitVec 64)} (hT : l64TabOK R Lh Ll = true) {
   rw [tab32_get hlen i1 (by omega), show wd (fkTab R Lh Ll) (2 * j) = wd R j by unfold wd; rw [tR]]
   have hzb : ExecFloat.Binary.toNatBits (ExecFloat.Binary.ofNatBits zw : Binary64) = zw := bits_lt64 _ (by omega)
   have hm : (BitVec.ofNat 64 zw &&& 0xffffffffe0000000#64).toNat = zw - zw % 2 ^ 29 := by
-    have e : BitVec.ofNat 64 zw &&& 0xffffffffe0000000#64 = (BitVec.ofNat 64 zw >>> 29) <<< 29 := by bv_decide
+    have e : BitVec.ofNat 64 zw &&& 0xffffffffe0000000#64 = (BitVec.ofNat 64 zw >>> 29) <<< 29 := Mathri.Pow.F64.and_mask (by decide) _
     rw [e, BitVec.toNat_shiftLeft, BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow]
     omega
   rw [hzb, hm]

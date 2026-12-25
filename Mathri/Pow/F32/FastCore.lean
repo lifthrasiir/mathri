@@ -30,6 +30,7 @@ namespace Mathri.Pow.F32.Fast
 
 open Mathri.IR Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 open Mathri.Pow.F64.Lite (Poly)
+open Mathri.Pow.F64 (ma)
 open Mathri.Exp2 (p0TabOK)
 
 set_option exponentiation.threshold 2000
@@ -69,30 +70,15 @@ private theorem weaken300 {a z : ℝ} (h : |a| ≤ u * |z| + η) :
   rw [one_div, ← zpow_natCast, ← zpow_neg]
   exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
 
-/-- `ma` with one rounding or two. -/
 private theorem ma_err (nf : Bool) {a b c : Binary64} {A B C : ℝ} (fa : Fin64 a) (fb : Fin64 b) (fc : Fin64 c)
     (hA : |val a| ≤ A) (hB : |val b| ≤ B) (hC : |val c| ≤ C) (h : A * B + C ≤ 2 ^ 60) :
     Fin64 (ma nf a b c) ∧ |val (ma nf a b c) - (val a * val b + val c)| ≤
       1 / 9007199254740992 * (|val a * val b + val c| + 1001 / 1000 * |val a * val b|) + 3 / 2 ^ 300 := by
+  obtain ⟨f, e⟩ := Mathri.Pow.F64.ma_err nf fa fb fc hA hB hC h
+  refine ⟨f, e.trans ?_⟩
   have m0 := abs_nonneg (val a * val b)
-  have c0 := (abs_nonneg _).trans hC
-  have mb := pm hA hB
-  cases nf
-  · obtain ⟨f, e, -⟩ := rn_fma fa fb fc hA hB hC (h.trans (by norm_num))
-    exact ⟨f, (weaken300 e).trans (by linarith only [m0])⟩
-  · obtain ⟨f1, e1, -⟩ := rn_mul fa fb hA hB (by linarith only [h, c0])
-    have e1 := weaken300 e1
-    have b1 := abs_le_of_sub e1
-    obtain ⟨f2, e2, -⟩ := rn_add f1 fc (le_refl |val (a * b)|) hC (by linarith only [b1, mb, h, c0])
-    have e2 := weaken300 e2
-    refine ⟨f2, ?_⟩
-    have t := abs_add_le (val (a * b + c) - (val (a * b) + val c)) (val (a * b) - val a * val b)
-    rw [show val (a * b + c) - (val (a * b) + val c) + (val (a * b) - val a * val b) =
-      val (a * b + c) - (val a * val b + val c) by ring] at t
-    have q := abs_add_le (val (a * b) - val a * val b) (val a * val b + val c)
-    rw [show val (a * b) - val a * val b + (val a * val b + val c) = val (a * b) + val c by ring] at q
-    change |val (a * b + c) - _| ≤ _
-    linarith only [t, q, e1, e2, m0]
+  unfold Mathri.Pow.F64.xtr
+  split_ifs <;> linarith only [m0]
 
 theorem fkL_spec (nf : Bool) {S : Poly} {κ ε L : ℝ} (hS : TierOK S κ ε) (hκ0 : 0 ≤ κ) (hκ : κ ≤ 1 / 2 ^ 16)
     {w kt : Binary64} (H : InK L w kt) :
