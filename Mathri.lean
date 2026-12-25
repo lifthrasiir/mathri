@@ -2588,6 +2588,7 @@ public import Mathri.F32.InM1
 public import Mathri.F32.InMin
 public import Mathri.F32.IntWord
 public import Mathri.F32.Nbr
+public import Mathri.F32.NbrFast
 public import Mathri.F32.NbrIR
 public import Mathri.F32.NearClose
 public import Mathri.F32.Ops
@@ -2622,6 +2623,7 @@ public import Mathri.F64.ModeRound
 public import Mathri.F64.Mul128
 public import Mathri.F64.Next
 public import Mathri.F64.Nbr
+public import Mathri.F64.NbrG
 public import Mathri.F64.NbrIR
 public import Mathri.F64.NbrS
 public import Mathri.F64.Normal
@@ -4026,6 +4028,7 @@ public import Mathri.Sinh.F32.NoFma.OddPoly
 public import Mathri.Sinh.F32.NoFma.OddPolyKer
 public import Mathri.Sinh.F32.NoFma.Rat
 public import Mathri.Sinh.F32.P0.Fn
+public import Mathri.Sinh.F32.P0.GenCoshTab
 public import Mathri.Sinh.F32.P0.Inst
 public import Mathri.Sinh.F32.P0.Kernel
 public import Mathri.Sinh.F32.P0.NoFma.Err
@@ -4080,6 +4083,7 @@ public import Mathri.Sinh.F32.P3.Fn
 public import Mathri.Sinh.F32.P3.GenTanh
 public import Mathri.Sinh.F32.P3.Kernel
 public import Mathri.Sinh.F32.P3.Spec
+public import Mathri.Sinh.F32.P5.GenSinh
 public import Mathri.Sinh.F32.P6.Coef
 public import Mathri.Sinh.F32.P6.GenTanh
 public import Mathri.Sinh.F32.P6.NoFma.GenTanh
@@ -4115,6 +4119,7 @@ public import Mathri.Sinh.F64.AnyMode.SinhErr
 public import Mathri.Sinh.F64.AnyMode.SinhFn
 public import Mathri.Sinh.F64.AnyMode.SinhPath
 public import Mathri.Sinh.F64.AnyMode.SinhSmall
+public import Mathri.Sinh.F64.AnyMode.TabInst
 public import Mathri.Sinh.F64.AnyMode.TanhDiv
 public import Mathri.Sinh.F64.AnyMode.TanhFn
 public import Mathri.Sinh.F64.AnyMode.TanhInst
@@ -4140,6 +4145,7 @@ public import Mathri.Sinh.F64.CR.GenTanh
 public import Mathri.Sinh.F64.CR.GenTanhDd
 public import Mathri.Sinh.F64.CR.HypQuick
 public import Mathri.Sinh.F64.CR.HypQuickFn
+public import Mathri.Sinh.F64.CR.HypQuickRel
 public import Mathri.Sinh.F64.CR.Inst
 public import Mathri.Sinh.F64.CR.LinAcc
 public import Mathri.Sinh.F64.CR.LinCall
@@ -4205,6 +4211,10 @@ public import Mathri.Sinh.F64.IN.FastShPoly
 public import Mathri.Sinh.F64.IN.FastThExp
 public import Mathri.Sinh.F64.IN.FastThPoly
 public import Mathri.Sinh.F64.IN.Fn
+public import Mathri.Sinh.F64.IN.GenCosh
+public import Mathri.Sinh.F64.IN.GenSinh
+public import Mathri.Sinh.F64.IN.GenTanh
+public import Mathri.Sinh.F64.IN.Hyp
 public import Mathri.Sinh.F64.IN.Inst
 public import Mathri.Sinh.F64.IN.Near
 public import Mathri.Sinh.F64.IN.NoFma.TanhDiv
@@ -4222,18 +4232,25 @@ public import Mathri.Sinh.F64.IN.TanhAcc
 public import Mathri.Sinh.F64.IN.TanhFn
 public import Mathri.Sinh.F64.IN.TanhLinAcc
 public import Mathri.Sinh.F64.IN.TanhPath
+public import Mathri.Sinh.F64.IN.TanhQuick
 public import Mathri.Sinh.F64.IN.TanhSpec
 public import Mathri.Sinh.F64.IN.Tiny
 public import Mathri.Sinh.F64.Inst
 public import Mathri.Sinh.F64.Kernel
+public import Mathri.Sinh.F64.P0.GenCosh
+public import Mathri.Sinh.F64.P0.GenSinh
 public import Mathri.Sinh.F64.P0.GenTanh
+public import Mathri.Sinh.F64.P0.GenTanhTab
+public import Mathri.Sinh.F64.P0.Hyp
 public import Mathri.Sinh.F64.P0.TanhDiv
 public import Mathri.Sinh.F64.P0.TanhFn
 public import Mathri.Sinh.F64.P0.TanhPoly
+public import Mathri.Sinh.F64.P0.TanhQuick
 public import Mathri.Sinh.F64.P0.TanhSpec
 public import Mathri.Sinh.F64.P2.Cosh
 public import Mathri.Sinh.F64.P2.Data
 public import Mathri.Sinh.F64.P2.Fn
+public import Mathri.Sinh.F64.P2.GenTanhTab
 public import Mathri.Sinh.F64.P2.Inst
 public import Mathri.Sinh.F64.P2.Kernel
 public import Mathri.Sinh.F64.P2.KerPoly
@@ -4259,6 +4276,12 @@ public import Mathri.Sinh.F64.P2.Tanh
 public import Mathri.Sinh.F64.P2.TanhExp
 public import Mathri.Sinh.F64.P2.TanhPade
 public import Mathri.Sinh.F64.P2.TanhQ
+public import Mathri.Sinh.F64.P2.TanhTab
+public import Mathri.Sinh.F64.P2.TanhTabFn
+public import Mathri.Sinh.F64.P5.GenCosh
+public import Mathri.Sinh.F64.P5.GenSinh
+public import Mathri.Sinh.F64.P5.Hyp
+public import Mathri.Sinh.F64.P5.HypFn
 public import Mathri.Sinh.F64.SinhFn
 public import Mathri.Sinh.F64.SinhKernel
 public import Mathri.Sinh.F64.SinhPoly
@@ -4409,5 +4432,10 @@ public import Mathri.Sinh.F32.CR.TanhRow
 public import Mathri.Sinh.F32.CR.TanhSmall
 public import Mathri.Sinh.F32.CR.TanhSpec
 public import Mathri.Sinh.F32.CR.TabSpec
+public import Mathri.Sinh.F32.IN.GenCosh
+public import Mathri.Sinh.F32.IN.GenSinh
+public import Mathri.Sinh.F32.IN.GenTanh
+public import Mathri.Sinh.F32.IN.Tab
+public import Mathri.Sinh.F32.Quad
 
 @[expose] public section
