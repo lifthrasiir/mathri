@@ -2108,12 +2108,12 @@ def expm1 : Fam where
 def exp10m1 : Fam where
   F := Exp10m1.exp10m1
   ladder := [prog Exp10m1.ofExp10m1 Exp10m1.F64.P9.Gen.certified,
+    prog Exp10m1.ofExp10m1 Exp10m1.F64.P8.Gen.certified,
     prog Exp10m1.ofExp10m1 Exp10m1.F64.P0.Gen.certified,
     prog Exp10m1.ofExp10m1CR Exp10m1.F64.CR.Gen.cr]
   ladderNoFma := [prog Exp10m1.ofExp10m1 Exp10m1.F64.P8.Gen.noFma,
     prog Exp10m1.ofExp10m1 Exp10m1.F64.P0.Gen.noFma,
     prog Exp10m1.ofExp10m1CR Exp10m1.F64.CR.Gen.crNoFma]
-  work := [prog Exp10m1.ofExp10m1 Exp10m1.F64.P8.Gen.certified]
 
 def log10 : Fam where
   F := Log10.log10
