@@ -127,10 +127,11 @@ theorem rowInFn32_moved {K : Tab} {κ : ℝ} (hK : TabOK K κ)
     unfold Fn2I.run
     rw [show (rowInFn32 K cl pe slow cold name).body.eval (.cons x (.cons y .nil)) = _ from h]
     rfl
-  · obtain ⟨fv, ev⟩ := A.close hp h00 h01 h10 h11 hB0 hB1
+  · obtain ⟨fv, ev⟩ := A.close hp h00 h01 h10 h11 true (B := 64 / 2 ^ 53) (by rw [nof_true, mul_zero, add_zero]; exact hB0)
+      (by rw [nof_true, mul_zero, add_zero]; exact hB1)
     let ρ : Env Rest32 := .cons (j <<< 1) (.cons (i <<< 1) (.cons h (.cons l (.cons inv (.cons ax
       (.cons ay (.cons ux (.cons uy (.cons x (.cons y .nil))))))))))
-    have ek := kerPIR_eval he (ofW l) (ofW h) (at2 K.T i 0) (at2 K.T i 1) (at2 K.O j 0) (at2 K.O j 1) ρ
+    have ek := kerPIR_eval he true (ofW l) (ofW h) (at2 K.T i 0) (at2 K.T i 1) (at2 K.O j 0) (at2 K.O j 1) ρ
     have hF4 := A.F4
     clear A
     set v := kerP (quotF (ofW l) (ofW h) (at2 K.T i 0)) (pf (quotF (ofW l) (ofW h) (at2 K.T i 0) *

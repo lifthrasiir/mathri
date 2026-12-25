@@ -176,7 +176,7 @@ theorem oct_spec {K : Tab} {κ : ℝ} (hK : TabOK K κ) (uy ux : BitVec 32) (inv
 /-! ## The fast path -/
 
 /-- The quotient of the words' values, and what the row gives for it. -/
-private theorem fast_val {K : Tab} {κ : ℝ} (hK : TabOK K κ) {y x : Binary32} {lo hi : BitVec 32}
+private theorem fast_val {fm : Bool} {K : Tab} {κ : ℝ} (hK : TabOK K κ) {y x : Binary32} {lo hi : BitVec 32}
     {inv : Bool} (fy : F32.Fin32 y) (hy0 : F32.val y ≠ 0) (fx : F32.Fin32 x) (hx0 : F32.val x ≠ 0)
     (fa : Fin64 (ofW lo)) (fb : Fin64 (ofW hi))
     (va : val (ofW lo) = if inv then |F32.val x| else |F32.val y|)
@@ -186,7 +186,7 @@ private theorem fast_val {K : Tab} {κ : ℝ} (hK : TabOK K κ) {y x : Binary32}
     (h4 : hi.toNat ≤ lo.toNat + 0x0c800000)
     {v : Binary64} (hv : v = kerF K (ofW lo) (ofW hi) (at2 K.T (((lo + 0x0c800000#32) - hi) >>> 19) 0)
       (at2 K.T (((lo + 0x0c800000#32) - hi) >>> 19) 1) (at2 K.O (octW (wordOf y) (wordOf x) inv) 0)
-      (at2 K.O (octW (wordOf y) (wordOf x) inv) 1)) (hg : gate v) :
+      (at2 K.O (octW (wordOf y) (wordOf x) inv) 1) fm) (hg : gate v) :
     F32.Fin32 (rndF v) ∧
       F32.val (rndF v) = Model.roundAt F32.fmt (κ * atan2R (F32.val y) (F32.val x)) := by
   have hκ : 1 / 4 ≤ κ := hK.poly.pos
@@ -266,8 +266,8 @@ private theorem fast_val {K : Tab} {κ : ℝ} (hK : TabOK K κ) {y x : Binary32}
     have : 1 / 4 * (1 / 2 ^ 25 / 2) ≤ κ * Real.arctan Q :=
       mul_le_mul hκ (by linarith only [hQl, hA2]) (by positivity) hκ0.le
     exact le_trans (by norm_num) this
-  obtain ⟨fv, ev⟩ := ker_spec hK.poly fa fb hR.fc hR.ft o0 o1 hap.le hab (ha0.trans hab) hb1 hc0 hR.c1 o2
-    eH n1 (A := Real.arctan Q) (F := F) (by rw [hF, eA]) g2 g1 hF0 n2 n3 hR.t0 hR.t1 hR.close o3 o4
+  obtain ⟨fv, ev⟩ := ker_spec fm hK.poly fa fb hR.fc hR.ft o0 o1 hap.le hab (ha0.trans hab) hb1 hc0 hR.c1 o2
+    eH n1 (A := Real.arctan Q) (F := F) (by rw [hF, eA]) g2 g1 hF0 n2 n3 hR.t0 hR.t1 hR.close o3 o4 rfl
   rw [← hv] at fv ev
   -- the test
   have hF3 := abs_nonneg F
@@ -316,10 +316,10 @@ theorem word_facts {x : Binary32} (h0 : 0x00800000 ≤ (wordOf x &&& 0x7fffffff#
 
 /-- **The model** runs the slow path, or gives `RN(κ·atan2(y, x))`. -/
 theorem model_cases {K : Tab} {κ : ℝ} (hK : TabOK K κ) (slow : Binary32 → Binary32 → Binary32)
-    (y x : Binary32) : model K slow y x = slow y x ∨
-      (F32.Fin32 y ∧ F32.Fin32 x ∧ F32.val y ≠ 0 ∧ F32.val x ≠ 0 ∧ F32.Fin32 (model K slow y x) ∧
-        F32.val (model K slow y x) = Model.roundAt F32.fmt (κ * atan2R (F32.val y) (F32.val x))) := by
-  rw [model_eq]
+    (y x : Binary32) (fm : Bool := true) : model K slow y x fm = slow y x ∨
+      (F32.Fin32 y ∧ F32.Fin32 x ∧ F32.val y ≠ 0 ∧ F32.val x ≠ 0 ∧ F32.Fin32 (model K slow y x fm) ∧
+        F32.val (model K slow y x fm) = Model.roundAt F32.fmt (κ * atan2R (F32.val y) (F32.val x))) := by
+  rw [model_eq (fm := fm)]
   dsimp only
   have hlt : ∀ a : BitVec 32, (a &&& 0x7fffffff#32).toNat < 2 ^ 31 := fun a => by
     rw [BitVec.toNat_and]; exact lt_of_le_of_lt Nat.and_le_right (by decide)
