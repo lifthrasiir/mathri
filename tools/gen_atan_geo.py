@@ -192,7 +192,7 @@ def table(name, rows, cols, conv, bits):
 class Tier64:
     """A binary64 table: the function, the module's directory, the degree; `rowOK` checks that
     all errors are within `x·c_0/D`, `|x| ≤ 2^k`, and `rowOKc` or `rowOKr` those of `acos` within
-    `arccos x/Dc`."""
+    `arccos x/Dc`. Degree 9 is the table of `asin_cr` and `acos_cr`, with checks of its own."""
 
     def __init__(self, path, asn, n, D, k, Dc=None):
         self.path, self.asn, self.n, self.D, self.k, self.Dc = path, asn, n, D, k, Dc
@@ -203,6 +203,7 @@ TIERS64 = {
     'AsinP0': Tier64('Mathri/Atan/F64/P0/GeoAsinData.lean', True, 8, '2 ^ 55', 0, '2 ^ 54'),
     'AtanP22': Tier64('Mathri/Atan/F64/P22/GeoAtanData.lean', False, 4, '9 * 2 ^ 28', 8),
     'AsinP18': Tier64('Mathri/Atan/F64/P18/GeoAsinData.lean', True, 4, '35 * 2 ^ 30', 0, '17 * 2 ^ 30'),
+    'AsinCR': Tier64('Mathri/Atan/F64/CR/GeoAsinData.lean', True, 9, None, 0),
 }
 
 
@@ -233,25 +234,34 @@ def cell_of_row(a, r, bias=1023):
 
 def gen_tier64(name, t):
     a = ANCHS['Asin4' if t.asn else 'Atan4']
-    jobs = [(t.asn, *a.cell(cell_of_row(a, r)), t.n, 53, 26, mp.mpf(2) ** (-63 if t.n > 4 else -50)) for r in range(a.N)]
+    jobs = [(t.asn, *a.cell(cell_of_row(a, r)), t.n, 53, 26, mp.mpf(2) ** (-64 if t.n == 9 else -63 if t.n > 4 else -50)) for r in range(a.N)]
     with Pool() as pool:
         out = pool.starmap(row, jobs)
     rows = [r for r, _ in out]
     print(f'{name}: error at most 2^{float(mp.log(max(e for _, e in out), 2)):.2f}')
-    f, n0 = ('arcsin' if t.asn else 'arctan'), (8 if t.n == 8 else 4)
+    f, n0 = ('arcsin' if t.asn else 'arctan'), (4 if t.n == 4 else 8)
     ns = t.path[:-5].replace('/', '.')
     txt = HEAD % (f'The rows of `x·S(x²) = {f} x` with coefficients to `t^{t.n}` '
                   '(`Mathri.Atan.Geo.fn`), checked by\nthe kernel: `ok`.')
-    txt += f'import Mathri.Atan.F64.Geo.{"Acos" if t.Dc else "Tier"}\nimport Mathri.Atan.Geo.{a.name}\n'
+    lib = 'CR.GeoSpec' if t.n == 9 else 'Geo.Acos' if t.Dc else 'Geo.Tier'
+    txt += f'import Mathri.Atan.F64.{lib}\nimport Mathri.Atan.Geo.{a.name}\n'
     txt += 'import Mathlib.Tactic.IntervalCases\n\n'
     txt += f'namespace {ns}\n\nopen Mathri.Atan.Geo\n\n'
     txt += table('T', rows, list(range(n0)), word64, 64) + '\n'
-    txt += table('U', rows, [n0, n0 + 1], word64, 64) + '\n'
+    if t.n == 9:
+        rows = [r + [mp.mpf(0)] for r in rows]
+    txt += table('U', rows, list(range(n0, len(rows[0]))), word64, 64) + '\n'
     f = str(t.asn).lower()
     txt += f'theorem cols : colsOK {f} (cols{t.n} T U) = true := by decide +kernel\n\n'
 
     def check(thm, ok):
         return pairs(thm, f'pair {t.n} (onCell {f} ({ok})) T U', a.N // 2) + '\n'
+    if t.n == 9:
+        for thm, ok, okn in (('rows', 'rowOK9', 'ok'), ('rowsc', 'rowOK9c', 'okc')):
+            txt += pairs(thm, f'pair9 (onCell {f} ({ok} {a.name}.A)) T U', a.N // 2) + '\n'
+            txt += f'theorem {okn} : TabOKc {a.name}.A ({ok} {a.name}.A) (cols9 T U) := tabOK9 cols {thm}\n\n'
+        write(t.path, txt + f'end {ns}\n', private_imports=r'Mathlib\.Tactic\.IntervalCases')
+        return
     ok = f'rowOK {a.name}.A {t.k} mid{t.n} ({t.D})'
     txt += check('rows', ok)
     txt += f'theorem ok : TabOK {a.name}.A {t.k} mid{t.n} ({t.D}) (cols{t.n} T U) := tabOK{t.n} cols rows\n\n'

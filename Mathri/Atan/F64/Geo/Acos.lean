@@ -176,7 +176,7 @@ private theorem ideal4c (w : ℕ) (ws : List ℕ) (x t : Binary64) (T : ℝ) (h 
     ring
 
 /-- The row an input of the fast path reads, and what holds there. -/
-private theorem row_facts {A : Anch} (hS : Std A) (ha : A.asn = true) (hA : ∀ p < A.N, A.ok p = true)
+theorem row_facts {A : Anch} (hS : Std A) (ha : A.asn = true) (hA : ∀ p < A.N, A.ok p = true)
     {ok : ℕ → List ℕ → Bool} {cs : List Col} (hT : TabOKc A ok cs)
     (hok : ∀ p w ws, ok p (w :: ws) = true → wsOK A w ws = true) (hl : 1 ≤ cs.length)
     {x : Binary64} (fx : Fin64 x) (hx : val x ^ 2 ≤ xMax true) :
@@ -209,7 +209,7 @@ private theorem row_facts {A : Anch} (hS : Std A) (ha : A.asn = true) (hA : ∀ 
     rw [ha] at a2
     exact a2
 
-private theorem c_spec : Fin64 (SL.word 0x3ff921fb54442d18) ∧
+theorem c_spec : Fin64 (SL.word 0x3ff921fb54442d18) ∧
     val (SL.word 0x3ff921fb54442d18) = 884279719003555 / 2 ^ 49 ∧
     |val (SL.word 0x3ff921fb54442d18) - Real.pi / 2| ≤ 1 / 2 ^ 53 ∧
     |val (SL.word 0x3ff921fb54442d18) + val (SL.word 0x3c91a62633145c07) - Real.pi / 2| ≤ 1 / 2 ^ 90 :=

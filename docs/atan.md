@@ -64,13 +64,13 @@ The present scalar `_cr` with FMA beside the program before it, in round-to-near
 
 The SPMD versions run the program before, at its speed.
 
-The M4 rows of `_p0` and of `atan_in` with FMA above are of the programs before those on [cells of x²](#cells-of-x) and with the [neighbour test](#interval-versions); the SPMD versions of `_p0` still run them. The scalar programs beside the ones they replace, on another shared virtual machine (time-stamp counter ticks, not core cycles; Clang 18, `-O3 -march=native`; all of them in one interleaved run, the minimum of 40 rounds), in round-to-nearest, latency / throughput:
+The M4 rows of `_p0`, of `asin_cr` and `acos_cr` in round-to-nearest and of `atan_in` with FMA above are of the programs before those on [cells of x²](#cells-of-x) and with the [neighbour test](#interval-versions); the SPMD versions of `_p0` still run them. The scalar programs beside the ones they replace, on another shared virtual machine (time-stamp counter ticks, not core cycles; Clang 18, `-O3 -march=native`; all of them in one interleaved run, the minimum of 40 rounds), in round-to-nearest, latency / throughput:
 
 | Function | `_cr` | `_p0`, before | `_p0` | lower tiers, before | lower tier | `_in`, before | `_in` |
 |---|---|---|---|---|---|---|---|
 | `atan` | 44.7 / 12.6 | 50.5 / 9.5 | 36.3 / 7.5 | 45.8 / 10.7 (`_p27`) | 32.5 / 5.7 (`_p22`) | 103 / 47.2 | 51.7 / 19.5 |
-| `asin` | 52.0 / 20.6 | 46.8 / 14.6 | 37.3 / 8.1 | 44.0 / 9.4 (`_p26`) | 32.5 / 6.1 (`_p18`) | 78.3 / 46.0 | — |
-| `acos` | 51.0 / 20.7 | 44.6 / 15.5 | 36.4 / 9.4 | 43.3 / 10.5 (`_p26`) | 32.6 / 5.9 (`_p19`) | 77.3 / 45.3 | — |
+| `asin` | 42.8 / 16.4 (before 51.3 / 19.9) | 46.8 / 14.6 | 37.3 / 8.1 | 44.0 / 9.4 (`_p26`) | 32.5 / 6.1 (`_p18`) | 78.3 / 46.0 | — |
+| `acos` | 41.4 / 15.5 (before 51.0 / 19.5) | 44.6 / 15.5 | 36.4 / 9.4 | 43.3 / 10.5 (`_p26`) | 32.6 / 5.9 (`_p19`) | 77.3 / 45.3 | — |
 
 ## Programs
 
@@ -245,7 +245,20 @@ Below the table `s = a` and `L = (a·S)·P(S)`, `S = a·a`.
 
 Whether `a < 1/2` only selects operands, so there is no branch, and `asin` and `acos` share the kernel. [`tools/gen_asin64_rows.py`](../tools/gen_asin64_rows.py) writes the rows; the kernel checks each of them in integer arithmetic against the polynomial that `SqCertA.lean` and `SqCertB.lean` certify (`RowChk.lean`), so no new enclosure of an arcsine is needed.
 
-The theorems are `Mathri.Atan.F64.CR.ZInst.atan_cr`, `RowGen.asin_cr` and `RowGen.acos_cr`, on the same axioms as before. [`tests/proto/atrig64.c`](../tests/proto/atrig64.c) is the C the programs were designed in, with its test against CORE-MATH and MPFR and its benchmark.
+The theorems are `Mathri.Atan.F64.CR.ZInst.atan_cr`, `RowGen.asin_cr` and `RowGen.acos_cr`, on the same axioms as before. The names `mathri_asin_cr` and `mathri_acos_cr` run the [next section's](#asin-and-acos-on-cells-of-x) programs instead; the rows serve the [interval versions](#interval-versions) `asin_in` and `acos_in` that are not registered. [`tests/proto/atrig64.c`](../tests/proto/atrig64.c) is the C the programs were designed in, with its test against CORE-MATH and MPFR and its benchmark.
+
+### asin and acos on cells of x²
+
+The scalar `mathri_asin_cr` and `mathri_acos_cr` with FMA (`Mathri/Atan/F64/CR/Geo*.lean`, `Mathri.Atan.F64.CR.GeoGen`) take their first stage from the [cells of x²](#cells-of-x), with no square root: the kernels of `asin_p0` and `acos_p0`, on rows with one coefficient more (degree 9, 12 KB for both functions), stopped before the last addition:
+
+    asin:  s + pl = x·c0 (exact),                    L = fma(x·t, q, pl)
+    acos:  p + pl = x·c0,  s + e = C - p (exact),    L = fma(-(x·t), q, (e - pl) + Cl)
+    tol = fma(|L|, 7.25·2^-53, 2^-60·|s|)            acos: fma(|L|, 7.25·2^-53, 2^-61)
+    s + L, if s + (L - tol) = s + (L + tol), else the program of `CR.Inst`, a cold call
+
+`t`, `x·t` and `q` each have a relative error of a few units of 2<sup>-53</sup>, so the error of `s + L` is at most 6.11·2<sup>-53</sup>·|L| and a constant part from the polynomial and from what `L` adds to (`geo_real`): it vanishes towards the middle of a cell, where `L` does. A test with a constant bound, as above, would have to allow for the ends of the cells everywhere and reject more inputs; this one rejects 2.6% of those of `asin` and 1.3% of those of `acos`, for `x` uniform in the range. An accepted result is the rounding of `f` because rounding is monotone (`geo_test`). The kernel checks for each row that the polynomial is within 2<sup>-61</sup> of `S`, that `q` is within 3.1·2<sup>-53</sup> of its value, relatively, and that the two splits are exact (`rowOK9`, `rowOK9c`).
+
+`atan` on its cells, written the same way, gains 4 ticks of latency (44 to 40) and loses 13% of the throughput, so `atan_cr` keeps its one division.
 
 ### The fast path
 
