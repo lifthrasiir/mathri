@@ -30,8 +30,7 @@ def full : CertifiedExpm1 where
 /-- The faithful function with FMA. -/
 def certified : CertifiedExpm1 where
   fn := m1WPFn true (kerE Mathri.Exp2.F64.CR.QuickHData.H512) quickMLoP0 quickMHiW quickMHpW
-    (m1NegFn quickMwn full.fn)
-    "mathri_expm1_p0"
+    full.fn "mathri_expm1_p0"
   p := 0
   theorem_ := "Mathri.Expm1.F64.P0.Gen.certified"
   sound := quickMP0_spec true (fun _ => kerE_okW Mathri.Exp2.F64.CR.QuickHData.tabOK Mathri.Exp2.F64.CR.QuickHData.shortOK)
@@ -47,8 +46,7 @@ def fullNoFma : CertifiedExpm1 where
 /-- The faithful function without FMA. -/
 def noFma : CertifiedExpm1 where
   fn := m1WPFn false (kerNE Mathri.Exp2.F64.CR.QuickHData.H512) quickMLoP0 quickMHiW quickMHpW
-    (m1NegFn quickMwn fullNoFma.fn)
-    "mathri_expm1_p0"
+    fullNoFma.fn "mathri_expm1_p0"
   p := 0
   theorem_ := "Mathri.Expm1.F64.P0.Gen.noFma"
   sound := quickMP0_spec false (fun _ => kerNE_ok Mathri.Exp2.F64.CR.QuickHData.tabOK Mathri.Exp2.F64.CR.QuickHData.shortOK)

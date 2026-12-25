@@ -31,9 +31,8 @@ def quickMLoIn : BitVec 64 := 0x3fa4000000000000#64
 def quickMHiW : BitVec 64 := 0x4083600000000000#64
 /-- `cr`'s limit for a negative `x`, `25`. -/
 def quickMHnW : BitVec 64 := 0x4039000000000000#64
-/-- The limit of `p0` and `in` for a negative `x`, `37`, and the word of its negative, below which `p0` is `-1`. -/
+/-- The limit of `p0` and `in` for a negative `x`, `37`: past it the slow programs return `-1` at once. -/
 def quickMHpW : BitVec 64 := 0x4042800000000000#64
-def quickMwn : Nat := 0xc042800000000000
 /-- The word of `8`, and `0x1.f8p-62`, the half width of the rounding test there. -/
 def quickMHi : BitVec 64 := 0x4020000000000000#64
 def quickMDCR : Nat := 0x3c1f800000000000
@@ -100,42 +99,6 @@ private theorem low {X : ℝ} (h : -25 < X) : 102 / 100 / 2 ^ 37 ≤ Real.exp X 
   refine le_trans ?_ (one_div_le_one_div_of_le (Real.exp_pos 25) h2)
   norm_num
 
-/-- `e^x` from `-37` down. -/
-private theorem high {X : ℝ} (h : X ≤ -37) : Real.exp X - 1 + 1 ≤ 9 / 10 / 2 ^ 53 := by
-  rw [sub_add_cancel]
-  refine (Real.exp_le_exp.2 h).trans ?_
-  have h2 : (2.7182818283 : ℝ) ^ 37 ≤ Real.exp 37 := by
-    rw [show (37 : ℝ) = ((37 : ℕ) : ℝ) * 1 by norm_num, Real.exp_nat_mul]
-    exact pow_le_pow_left₀ (by norm_num) Real.exp_one_gt_d9.le 37
-  rw [Real.exp_neg, ← one_div]
-  refine (one_div_le_one_div_of_le (by positivity) h2).trans ?_
-  norm_num
-
-/-- `-1` for the low inputs keeps `p0`'s promise. -/
-private theorem quickMNeg_spec {slow : Fn1D} (hS : Expm1Spec64 slow.run 0) :
-    Expm1Spec64 (m1NegFn quickMwn slow).run 0 := by
-  have h := m1Neg_spec (wn := quickMwn) (h := 37) (by decide +kernel) (by decide) slow
-  push_cast at h
-  have ho : ∀ x : Binary64, (Fin64 x → -37 ≤ val x) → x ≠ ninf64 → (m1NegFn quickMwn slow).run x = slow.run x :=
-    fun x h1 h2 => (h x).resolve_left fun h3 => h3.1.elim (fun a => absurd (h1 a.1) (not_le.2 a.2)) h2
-  obtain ⟨hm, hhi, hnan, hinf, hninf, h0⟩ := hS
-  refine ⟨fun x hx h1024 => ?_, fun x hx h1 => ?_, fun x hx => ?_, ?_, ?_, fun x hx h1 => ?_⟩
-  · rcases h x with ⟨h1, he⟩ | he
-    · rcases h1 with ⟨-, h1⟩ | h1
-      · rw [he, zpow_zero, one_mul]
-        exact m1Neg_faithful (by rw [sub_add_cancel]; exact Real.exp_pos _) (high h1.le)
-      · exact absurd hx (by rw [h1]; decide)
-    · rw [he]; exact hm x hx h1024
-  · rw [ho x (fun _ => by have := Real.log_two_gt_d9; linarith only [this, h1]) (fun he => absurd hx (by rw [he]; decide))]
-    exact hhi x hx h1
-  · rw [ho x (fun hf => absurd hf (not_fin_of_nan hx)) (fun he => by rw [he] at hx; exact absurd hx (by decide))]
-    exact hnan x hx
-  · rw [ho inf64 (fun hf => absurd hf (by decide)) (by decide)]; exact hinf
-  · rcases h ninf64 with ⟨-, he⟩ | he
-    · rw [he]; rfl
-    · rw [he]; exact hninf
-  · rw [ho x (fun _ => by rw [h1]; norm_num) (fun he => absurd hx (by rw [he]; decide))]; exact h0 x hx h1
-
 variable (fma : Bool) {K : M1Ker} {ε : ℚ}
   (hK : ∀ x : Binary64, Fin64 x → |val x| < 620 → M1W (K.T x) (K.Q x) (Real.exp (val x) - 1) ε)
 include hK
@@ -167,9 +130,7 @@ theorem quickMCR_spec {D : ℕ} {d : ℚ} (hD : decodes D d = true) (hd : ε + m
 /-- **`expm1` on the kernel alone is faithful**, given a faithful slow path. -/
 theorem quickMP0_spec (hε : ε + macβ fma / 2 ^ 53 ≤ 436 / 100 / 2 ^ 63) {slow : Fn1D} (hS : Expm1Spec64 slow.run 0)
     (name : String) :
-    Expm1Spec64 (m1WPFn fma K quickMLoP0 quickMHiW quickMHpW (m1NegFn quickMwn slow) name).run 0 := by
-  have hS := quickMNeg_spec hS
-  set slow := m1NegFn quickMwn slow
+    Expm1Spec64 (m1WPFn fma K quickMLoP0 quickMHiW quickMHpW slow name).run 0 := by
   rw [funext (m1WPFn_run K quickMLoP0 quickMHiW name · fma quickMHpW slow)]
   have hε' : (ε : ℝ) + macβ fma / 2 ^ 53 ≤ 436 / 100 / 2 ^ 63 := by
     have := (Rat.cast_le (K := ℝ)).2 hε; push_cast at this; exact this
