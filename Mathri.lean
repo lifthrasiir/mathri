@@ -637,6 +637,8 @@ public import Mathri.Atan2.F64.CR.ZSpec
 public import Mathri.Atan2.F64.CR.ZTab
 public import Mathri.Atan2.F64.CR.ZWord
 public import Mathri.Atan2.F64.Fn
+public import Mathri.Atan2.F64.Flat
+public import Mathri.Atan2.F64.Far
 public import Mathri.Atan2.F64.Gen
 public import Mathri.Atan2.F64.IN.AccOut
 public import Mathri.Atan2.F64.IN.AccSpec
@@ -650,6 +652,7 @@ public import Mathri.Atan2.F64.IN.TailSpec
 public import Mathri.Atan2.F64.IN.Tiny
 public import Mathri.Atan2.F64.IN.TinyGrid
 public import Mathri.Atan2.F64.IN.Z
+public import Mathri.Atan2.F64.IN.Far
 public import Mathri.Atan2.F64.P0.Inst
 public import Mathri.Atan2.F64.P0.Spec
 public import Mathri.Atan2.F64.P0.XFn
@@ -677,6 +680,7 @@ public import Mathri.Atan2.Row.Ker32
 public import Mathri.Atan2.Row.Poly
 public import Mathri.Atan2.Row.PolyFn
 public import Mathri.Atan2.Row.Shell32
+public import Mathri.Atan2.Row.Shell32W
 public import Mathri.Atan2.Row.Shell64
 public import Mathri.Atan2.Spec
 public import Mathri.Atanpi.Atan2Spec
@@ -774,6 +778,7 @@ public import Mathri.Atanpi.F32.IN.Gen
 public import Mathri.Atanpi.F32.IN.AsinGen
 public import Mathri.Atanpi.F32.IN.AcosGen
 public import Mathri.Atanpi.F32.IN.Atan2Row
+public import Mathri.Atanpi.F32.IN.Atan2Near
 public import Mathri.Atanpi.F32.IN.Atan2RowPoly
 public import Mathri.Atanpi.F32.P0.Atan2Gen
 public import Mathri.Atanpi.F32.P0.Atan2Row
@@ -786,6 +791,7 @@ public import Mathri.Atanpi.F64.Atan2AccOut
 public import Mathri.Atanpi.F64.Atan2AccSpec
 public import Mathri.Atanpi.F64.Atan2Fn
 public import Mathri.Atanpi.F64.Atan2Shell
+public import Mathri.Atanpi.F64.Atan2Far
 public import Mathri.Atanpi.F64.Atan2ShellSpec
 public import Mathri.Atanpi.F64.Atan2Tiny
 public import Mathri.Atanpi.F64.Atan2TinyAcc
