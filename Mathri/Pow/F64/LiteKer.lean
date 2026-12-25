@@ -6,16 +6,20 @@ The kernels in plain binary64 of the binary64 powers, for the tiers below `p0`: 
     v = t + 3·2^43,  rr = t - (v - 3·2^43),  T ≈ 2^(n/256)  as in `Mathri.Pow.F64.Fs`
     2^X ≈ fma(T, rr·P(rr), T)
 
-with one pass, and one test, `|t| < A`. `Poly` holds the polynomials: `p12` (degrees 6 and 3) and `p25`
-(degrees 4 and 2). `lt_spec`: where the test passes, the result is within `2^p` ulp, if the errors, in
-all `Budget`, allow it.
+with one pass, and one test, `|t| < A`, `A` a constant or, by `|y| < 2048`, one of two (`Lim`): what `s` rounds is
+within `2^-53·(|L| + 0.53)`, better for a small `y`. Off the range, `+∞` for `t > 1025` and `+0` for `t < -1077`.
+`Poly` holds the polynomials: `p12` (degrees 6 and 3) and `p25` (degrees 4 and 2). `lt_spec`: where the test
+passes, the result is within `2^p` ulp, if the errors, in all `Budget`, allow it (`lt_far`: off the range).
 -/
 module
 
-public import Mathri.Pow.F64.CR.FastKer
+public import Mathri.Pow.F64.CR.FastEnds
+import Mathri.Pow.F64.CR.FastKer
 public import Mathri.Pow.F64.CR.DdSL
 import Mathri.Pow.F64.CR.FastMul
 import Mathri.Pow.F64.LitePoly
+import Mathri.Pow.F64.Far
+import Mathri.F64.Abs
 import Mathri.F64.Err
 import Mathri.F64.EFT
 import Mathri.F64.Bits
@@ -59,45 +63,68 @@ structure Poly.OK (S : Poly) (κ ε : ℝ) : Prop where
 def ltL (S : Poly) (r s : Binary64) : Binary64 :=
   ExecFloat.Binary.fma (r * r) (S.Q r (r * r)) (ExecFloat.Binary.fma r (d64 wC1h) s)
 
-def ltRun (E : List (BitVec 64)) (A : BitVec 64) (S : Poly) (y r s : Binary64) : Binary64 × BitVec 64 :=
+/-- `1025` and `-1077`. -/
+def wH1 : Nat := 0x4090040000000000
+def wL1 : Nat := 0xc090d40000000000
+
+/-- The bound of `|t|`, by `y`. -/
+structure Lim where
+  A : Binary64 → BitVec 64
+  IR : ∀ {Γ : List Ty}, Exp Γ .f64 → Exp Γ .u64
+  ev : ∀ {Γ : List Ty} (y : Exp Γ .f64) (ρ : Env Γ), (IR y).evalP Fs.P0 ρ = A (y.evalP Fs.P0 ρ)
+
+/-- One bound. -/
+def Lim.one (a : BitVec 64) : Lim := ⟨fun _ => a, fun _ => .word a, fun _ _ => rfl⟩
+
+/-- `a` for `|y| < 2048`, else `b`. -/
+def Lim.two (a b : BitVec 64) : Lim where
+  A y := if decide ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits y) &&& 0x7fffffffffffffff#64).toNat <
+    (0x40a0000000000000#64).toNat) then a else b
+  IR y := .ite (.ult (.and (.bits64 y) (.word 0x7fffffffffffffff#64)) (.word 0x40a0000000000000#64)) (.word a) (.word b)
+  ev _ _ := rfl
+
+def ltRun (E : List (BitVec 64)) (A : Lim) (S : Poly) (y r s : Binary64) : Binary64 × BitVec 64 × Unit :=
   let t := y * ltL S r s
-  if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits t) &&& 0x7fffffffffffffff#64).toNat < A.toNat then
+  if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits t) &&& 0x7fffffffffffffff#64).toNat < (A.A y).toNat then
     let v := t + d64 wSH44
     let rr := t - (v - d64 wSH44)
-    (ExecFloat.Binary.fma (fsT E v) (rr * S.P rr) (fsT E v), 0#64)
-  else (d64 0, 1#64)
+    (ExecFloat.Binary.fma (fsT E v) (rr * S.P rr) (fsT E v), 0#64, ())
+  else Fs.farV wH1 wL1 t
 
 /-- On `[s, r, y, …]`. The test comes before the exponential: where it fails, the word of `T` may be that of an
 infinity or a NaN, and the operations on it would raise flags. -/
-def ltIR (E : List (BitVec 64)) (A : BitVec 64) (S : Poly) {Γ : List Ty} :
+def ltIR (E : List (BitVec 64)) (A : Lim) (S : Poly) {Γ : List Ty} :
     Exp (.f64 :: .f64 :: .f64 :: Γ) (.tup [.f64, .u64]) :=
   -- r2: [s, r, y]; l: [r2, s, r, y]; t: [l, r2, s, r, y]; v: [t, l, …]; rr: [v, t, …]
   .let_ (.mul64 (v# 1) (v# 1))
   (.let_ (.fma64 (v# 0) (S.QIR (v# 2) (v# 0)) (.fma64 (v# 2) (.f64 wC1h) (v# 1)))
   (.let_ (.mul64 (v# 4) (v# 0))
-  (.ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word A))
+  (.ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (A.IR (v# 5)))
     (.let_ (.add64 (v# 0) (.f64 wSH44))
     (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH44)))
     -- b: [rr, v, t, …]; T: [b, rr, v, t, …]; then [T, b, rr, v, t, …]
     (.let_ (.bits64 (v# 1))
     (.let_ (.ofBits64 (.iadd (.shl (v# 0) 44) (.table E (.trunc (.shl (.and (v# 0) (.word 255#64)) 1)))))
     (.tcons (.fma64 (v# 0) (.mul64 (v# 2) (S.PIR (v# 2))) (v# 0)) (.tcons (.word 0#64) .tnil))))))
-    (.tcons (.f64 0) (.tcons (.word 1#64) .tnil)))))
+    (Fs.farIR1 wH1 wL1 (v# 0)))))
 
-theorem ltIR_eval (E : List (BitVec 64)) (A : BitVec 64) (S : Poly) {pool : Nat → Binary32} {Γ : List Ty}
-    (y r s : Binary64) (ρ : Env Γ) : (ltIR E A S).evalP pool (.cons s (.cons r (.cons y ρ))) =
-      ((ltRun E A S y r s).1, (ltRun E A S y r s).2, ()) := by
-  simp only [ltIR, Exp.evalP, Env.get, S.evQ, S.evP, decide_eq_true_eq]
-  unfold ltRun
-  simp only []
+theorem ltIR_eval (E : List (BitVec 64)) (A : Lim) (S : Poly) {Γ : List Ty}
+    (y r s : Binary64) (ρ : Env Γ) : (ltIR E A S).evalP Fs.P0 (.cons s (.cons r (.cons y ρ))) =
+      ltRun E A S y r s := by
+  simp only [ltIR, Fs.farIR1, Fs.farIR, Exp.evalP, Env.get, S.evQ, S.evP, A.ev, decide_eq_true_eq]
+  unfold ltRun Fs.farV Fs.farE
+  simp only [decide_eq_true_eq]
   change (if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (y * ltL S r s)) &&& 0x7fffffffffffffff#64).toNat <
-    A.toNat then _ else _) = _
-  split_ifs <;> rfl
+    (A.A y).toNat then _ else _) = _
+  by_cases hc : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (y * ltL S r s)) &&& 0x7fffffffffffffff#64).toNat <
+    (A.A y).toNat
+  · rw [ite_eq_left hc, ite_eq_left hc]; rfl
+  · rw [ite_eq_right hc, ite_eq_right hc]; rfl
 
 /-! ## The errors -/
 
-/-- `s + log2(1 + r)` stands for `L`, within `e·|L|`. -/
-structure InS (e L : ℝ) (r s : Binary64) : Prop where
+/-- `s + log2(1 + r)` stands for `L`, within `e·|L|` and within `1.01·2^-53·|L| + c`. -/
+structure InS (e c L : ℝ) (r s : Binary64) : Prop where
   fr : Fin64 r
   fs : Fin64 s
   hr : |val r| ≤ 3 / 1024
@@ -105,16 +132,18 @@ structure InS (e L : ℝ) (r s : Binary64) : Prop where
   hL0 : 1 / 2 ^ 62 ≤ |L|
   hL : |L| ≤ 1102
   err : |val s + Real.logb 2 (1 + val r) - L| ≤ e * |L|
+  err2 : |val s + Real.logb 2 (1 + val r) - L| ≤ 101 / 100 / 2 ^ 53 * |L| + c
 
 private theorem c1_val : Fin64 (d64 wC1h) ∧ val (d64 wC1h) = 3248660424278399 / 2251799813685248 := by
   have := of_decodes (w := wC1h) (q := 3248660424278399 / 2251799813685248) (by decide +kernel)
   exact ⟨this.1, by rw [this.2]; norm_num⟩
 
 /-- The logarithm. -/
-theorem ltL_spec {S : Poly} {κ ε e L : ℝ} (hS : S.OK κ ε) (hκ0 : 0 ≤ κ) (hκ : κ ≤ 1 / 2 ^ 20)
-    (he : e ≤ 1 / 2 ^ 20) {r s : Binary64} (H : InS e L r s) :
-    Fin64 (ltL S r s) ∧ |val (ltL S r s) - L| ≤ (e + 11 / 10 * κ + 204 / 100 / 2 ^ 53) * |L| := by
-  obtain ⟨fr, fs, hr, hrL, hL0, hL, err⟩ := H
+theorem ltL_spec {S : Poly} {κ ε e c L : ℝ} (hS : S.OK κ ε) (hκ0 : 0 ≤ κ) (hκ : κ ≤ 1 / 2 ^ 20)
+    (he : e ≤ 1 / 2 ^ 20) {r s : Binary64} (H : InS e c L r s) :
+    Fin64 (ltL S r s) ∧ |val (ltL S r s) - L| ≤
+      |val s + Real.logb 2 (1 + val r) - L| + (11 / 10 * κ + 204 / 100 / 2 ^ 53) * |L| := by
+  obtain ⟨fr, fs, hr, hrL, hL0, hL, err, -⟩ := H
   obtain ⟨fQ, bQ, eQ⟩ := hS.q r fr hr
   have r0 := abs_nonneg (val r)
   have l0 := abs_nonneg L
@@ -188,9 +217,9 @@ theorem ltL_spec {S : Poly} {κ ε e L : ℝ} (hS : S.OK κ ε) (hκ0 : 0 ≤ κ
     (val p - (val r * (3248660424278399 / 2251799813685248) + val s))) +
       ((val r * (3248660424278399 / 2251799813685248) + val r ^ 2 * q - Real.logb 2 (1 + val r)) +
         (val s + Real.logb 2 (1 + val r) - L))) = ℓ - L by ring] at t1
-  rw [add_mul, add_mul]
+  rw [add_mul]
   rw [show κ * (11 / 10 * |L|) = 11 / 10 * κ * |L| by ring] at eK
-  linarith only [t1, t2, t3, t4, a1, a2, m, p2, e3, e1, b1, bp, err, eK, sq1, hL0, l0]
+  linarith only [t1, t2, t3, t4, a1, a2, m, p2, e3, e1, b1, bp, eK, sq1, hL0, l0]
 
 /-- What is left for the exponential: the error `d` of the exponent and the rest fit in `2^p` ulp. -/
 def Budget (p : ℤ) (ε d : ℝ) : Prop := 0 ≤ d ∧ d ≤ 1 / 2 ^ 20 ∧ ε ≤ 1 / 2 ^ 20 ∧
@@ -341,59 +370,112 @@ theorem ltE_spec {E : List (BitVec 64)} (hE : p0TabOK E = true) (hE' : ddExpOK E
     linarith only [a, b]
   exact combine d0 d1 ε0 ε1 hB w0 hw t0 t1 tt t3 bq eq bδ eδ eX (ulp_ge _) fT fq (by rw [hqd])
 
+/-- `t = y·l` against `X`: `e'` and `d'` bound the error of `y·(s + log2(1 + r))`. -/
+private theorem prod {κ e e' d' d L X Y l s t : ℝ} (hκ0 : 0 ≤ κ) (hκ : κ ≤ 1 / 2 ^ 34) (he : e ≤ 1 / 2 ^ 34)
+    (he' : 0 ≤ e') (hs : s ≤ e * |L|) (hy : |Y| * s ≤ e' * |Y * L| + d')
+    (el : |l - L| ≤ s + (11 / 10 * κ + 204 / 100 / 2 ^ 53) * |L|)
+    (et : |t - Y * l| ≤ 1 / 9007199254740992 * |Y * l| + 1 / 2 ^ 200) (hX : |X - Y * L| ≤ d) :
+    |X - t| ≤ d + d' + (e' + 11 / 10 * κ + 305 / 100 / 2 ^ 53) * (|t| * (1 + 1 / 2 ^ 30) + 1 / 2 ^ 190) + 1 / 2 ^ 190 ∧
+      |X - t| ≤ d + 1 / 2 ^ 30 * |t| + 1 / 2 ^ 190 := by
+  obtain ⟨g, hg⟩ : ∃ g, g = 11 / 10 * κ + 204 / 100 / 2 ^ 53 := ⟨_, rfl⟩
+  rw [← hg] at el
+  have g0 : 0 ≤ g := by rw [hg]; positivity
+  have g1 : g ≤ 1 / 2 ^ 33 := by rw [hg]; linarith only [hκ]
+  have y0 := abs_nonneg Y
+  have yL := abs_nonneg (Y * L)
+  have m := mul_le_mul_of_nonneg_left el y0
+  rw [← abs_mul, mul_add, mul_left_comm |Y| g, ← abs_mul Y L] at m
+  have m1 := mul_le_mul_of_nonneg_left hs y0
+  rw [mul_left_comm, ← abs_mul Y L] at m1
+  have m2 := mul_le_mul_of_nonneg_right he yL
+  have m3 := mul_le_mul_of_nonneg_right g1 yL
+  -- `|y·L|` against `|t|`
+  have a1 := abs_sub_abs_le_abs_sub (Y * l) t
+  rw [abs_sub_comm] at a1
+  have a2 := abs_sub_abs_le_abs_sub (Y * L) (Y * l)
+  rw [show Y * L - Y * l = -(Y * (l - L)) by ring, abs_neg] at a2
+  have a3 := abs_add_le (Y * (l - L)) (Y * L)
+  rw [show Y * (l - L) + Y * L = Y * l by ring] at a3
+  have b1 : |Y * L| ≤ |t| * (1 + 1 / 2 ^ 30) + 1 / 2 ^ 190 := by linarith only [a1, a2, et, m, m1, m2, m3, yL]
+  have t1 := abs_sub (X - Y * L) (t - Y * L)
+  rw [show X - Y * L - (t - Y * L) = X - t by ring] at t1
+  have t2 := abs_add_le (t - Y * l) (Y * (l - L))
+  rw [show t - Y * l + Y * (l - L) = t - Y * L by ring] at t2
+  have b2 := mul_le_mul_of_nonneg_left b1 (by positivity : 0 ≤ e' + 11 / 10 * κ + 305 / 100 / 2 ^ 53)
+  constructor
+  · have m0 := m
+    rw [hg] at m0
+    linarith only [t1, t2, hX, m0, m, m1, m2, m3, hy, et, a3, b2, yL]
+  · linarith only [t1, t2, hX, m, m1, m2, m3, et, a3, b1, yL, abs_nonneg t]
+
 /-- **The kernel**: where the test passes, within `2^p` ulp. -/
 theorem lt_spec {E : List (BitVec 64)} (hE : p0TabOK E = true) (hE' : ddExpOK E = true) {S : Poly}
-    {κ ε e d L X Ar : ℝ} {p : ℤ} {A : BitVec 64} (hS : S.OK κ ε) (hκ0 : 0 ≤ κ) (hκ : κ ≤ 1 / 2 ^ 34)
-    (he : e ≤ 1 / 2 ^ 34) (hA0 : 2 ^ 52 ≤ A.toNat) (hA : A.toNat < 0x7ff0000000000000)
-    (hAr : wordAbs A.toNat = Ar) (hA1 : Ar ≤ 1000) {y r s : Binary64} (H : InS e L r s)
-    (hX : |X - val y * L| ≤ d) (he0 : 0 ≤ e)
-    (hB : Budget p ε (d + (e + 11 / 10 * κ + 305 / 100 / 2 ^ 53) * Ar + 1 / 2 ^ 100))
-    (h : (ltRun (fsExp E) A S y r s).2 = 0#64) : Fin64 (ltRun (fsExp E) A S y r s).1 ∧
+    {κ ε e c e' d' d L X Ar : ℝ} {p : ℤ} {A : Lim} (hS : S.OK κ ε) (hκ0 : 0 ≤ κ) (hκ : κ ≤ 1 / 2 ^ 34)
+    (he : e ≤ 1 / 2 ^ 34) {y r s : Binary64} (hA0 : 2 ^ 52 ≤ (A.A y).toNat) (hA : (A.A y).toNat < 0x7ff0000000000000)
+    (hAr : wordAbs (A.A y).toNat = Ar) (hA1 : Ar ≤ 1000) (H : InS e c L r s)
+    (hX : |X - val y * L| ≤ d) (he0 : 0 ≤ e')
+    (hy : |val y| * |val s + Real.logb 2 (1 + val r) - L| ≤ e' * |val y * L| + d')
+    (hB : Budget p ε (d + d' + (e' + 11 / 10 * κ + 305 / 100 / 2 ^ 53) * (Ar * (1 + 1 / 2 ^ 30) + 1 / 2 ^ 190) +
+      1 / 2 ^ 190))
+    (hc : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (y * ltL S r s)) &&& 0x7fffffffffffffff#64).toNat <
+      (A.A y).toNat) : Fin64 (ltRun (fsExp E) A S y r s).1 ∧
       |val (ltRun (fsExp E) A S y r s).1 - (2 : ℝ) ^ X| ≤ 2 ^ p * ulp ((2 : ℝ) ^ X) := by
-  unfold ltRun at h ⊢
-  simp only at h ⊢
-  by_cases hc : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (y * ltL S r s)) &&& 0x7fffffffffffffff#64).toNat <
-    A.toNat
-  swap
-  · rw [ite_eq_right hc] at h; exact absurd h (by decide)
+  unfold ltRun
+  simp only
   rw [ite_eq_left hc]
   obtain ⟨ft, ht⟩ := Fs.fs_lt hA0 hA hc
   rw [hAr] at ht
   obtain ⟨fl, el⟩ := ltL_spec hS hκ0 (hκ.trans (by norm_num)) (he.trans (by norm_num)) H
-  clear h
+  have et := weaken_η (roundAt_err (val y * val (ltL S r s)))
+  rw [← mul_val ft] at et
+  refine ltE_spec hE hE' hS hB ft (ht.le.trans hA1) ((prod hκ0 hκ he he0 H.err hy el et hX).1.trans ?_)
+  have := mul_le_mul_of_nonneg_left (add_le_add_left (mul_le_mul_of_nonneg_right ht.le
+    (by positivity : (0 : ℝ) ≤ 1 + 1 / 2 ^ 30)) (1 / 2 ^ 190))
+    (by positivity : 0 ≤ e' + 11 / 10 * κ + 305 / 100 / 2 ^ 53)
+  linarith only [this]
+
+/-- **Off the range.** -/
+theorem lt_far {E : List (BitVec 64)} {S : Poly} {κ ε e c d L X : ℝ} {p : ℤ} (hp : 0 ≤ p) {A : Lim} (hS : S.OK κ ε)
+    (hκ0 : 0 ≤ κ) (hκ : κ ≤ 1 / 2 ^ 34) (he : e ≤ 1 / 2 ^ 34) (hd : d ≤ 1 / 2 ^ 20) {y r s : Binary64}
+    (H : InS e c L r s) (fy : Fin64 y) (by' : |val y| ≤ 2 ^ 64) (hX : |X - val y * L| ≤ d)
+    (hc : ¬ (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (y * ltL S r s)) &&& 0x7fffffffffffffff#64).toNat <
+      (A.A y).toNat) (h : (ltRun (fsExp E) A S y r s).2.1 = 0#64) :
+    Close64 (ltRun (fsExp E) A S y r s).1 ((2 : ℝ) ^ X) p := by
+  unfold ltRun at h ⊢
+  simp only at h ⊢
+  rw [ite_eq_right hc] at h ⊢
+  obtain ⟨fl, el⟩ := ltL_spec hS hκ0 (hκ.trans (by norm_num)) (he.trans (by norm_num)) H
+  have bl : |val (ltL S r s)| ≤ 1200 := by
+    have a := abs_le_of_sub el
+    have b := H.err.trans (mul_le_mul_of_nonneg_right he (abs_nonneg L))
+    have c := mul_le_mul_of_nonneg_right (by linarith only [hκ] : 11 / 10 * κ + 204 / 100 / 2 ^ 53 ≤ (1 / 2 ^ 30 : ℝ))
+      (abs_nonneg L)
+    linarith only [a, b, c, H.hL]
   generalize ltL S r s = l at *
-  have l0 := abs_nonneg L
-  have y0 := abs_nonneg (val y)
+  have ft : Fin64 (y * l) := mul_fin fy fl ((pm by' bl).trans (by norm_num))
   have et := weaken_η (roundAt_err (val y * val l))
   rw [← mul_val ft] at et
-  refine ltE_spec hE hE' hS hB ft (ht.le.trans hA1) ?_
-  -- the product, and its size
-  obtain ⟨g, hg⟩ : ∃ g, g = e + 11 / 10 * κ + 204 / 100 / 2 ^ 53 := ⟨_, rfl⟩
-  rw [← hg] at el
-  have g0 : 0 ≤ g := by rw [hg]; positivity
-  have g1 : g ≤ 1 / 2 ^ 31 := by rw [hg]; linarith only [hκ, he]
-  have m := mul_le_mul_of_nonneg_left el y0
-  rw [← abs_mul, mul_left_comm, ← abs_mul (val y) L] at m
-  have yL := abs_nonneg (val y * L)
-  have m' := m.trans (mul_le_mul_of_nonneg_right g1 yL)
-  -- `|y·L|` against `Ar`
-  have a1 := abs_sub_abs_le_abs_sub (val y * val l) (val (y * l))
-  rw [abs_sub_comm] at a1
-  have a2 := abs_sub_abs_le_abs_sub (val y * L) (val y * val l)
-  rw [show val y * L - val y * val l = -(val y * (val l - L)) by ring, abs_neg] at a2
-  have b1 : |val y * L| ≤ (1 + 1 / 2 ^ 30) * Ar + 1 / 2 ^ 190 := by linarith only [a1, a2, et, m', ht, yL]
-  have Ar0 : 0 ≤ Ar := (abs_nonneg _).trans ht.le
-  have b2 : |val y * L| ≤ Ar + (1 / 2 ^ 30 * Ar + 1 / 2 ^ 190) := by linarith only [b1]
-  have m2 := mul_le_mul_of_nonneg_left b2 g0
-  have m3 := mul_le_mul_of_nonneg_right g1 (by positivity : 0 ≤ 1 / 2 ^ 30 * Ar + 1 / 2 ^ 190)
-  have t1 := abs_sub (X - val y * L) (val (y * l) - val y * L)
-  rw [show X - val y * L - (val (y * l) - val y * L) = X - val (y * l) by ring] at t1
-  have t2 := abs_add_le (val (y * l) - val y * val l) (val y * (val l - L))
-  rw [show val (y * l) - val y * val l + val y * (val l - L) = val (y * l) - val y * L by ring] at t2
-  have a3 := abs_le_of_sub (show |val y * val l - val y * L| ≤ g * |val y * L| by
-    rw [← mul_sub]; exact m)
-  rw [show (e + 11 / 10 * κ + 305 / 100 / 2 ^ 53) * Ar = g * Ar + 101 / 100 / 2 ^ 53 * Ar by rw [hg]; ring]
-  linarith only [t1, t2, hX, m, m2, m3, et, a3, b1, m', Ar0, yL]
+  have hy : |val y| * |val s + Real.logb 2 (1 + val r) - L| ≤ 1 / 2 ^ 34 * |val y * L| + 0 := by
+    have := mul_le_mul_of_nonneg_left (H.err.trans (mul_le_mul_of_nonneg_right he (abs_nonneg L))) (abs_nonneg (val y))
+    rw [abs_mul]; linarith only [this]
+  have P := (prod hκ0 hκ he (by positivity) H.err hy el et hX).2
+  have P : |X - val (y * l)| ≤ 1 / 2000 * |val (y * l)| + 1 / 1000 := by
+    linarith only [P, hd, abs_nonneg (val (y * l))]
+  have w1 : Fin64 (d64 wH1) ∧ val (d64 wH1) = 1025 := by
+    have := of_decodes (w := wH1) (q := 1025) (by decide +kernel)
+    exact ⟨this.1, by rw [this.2]; norm_num⟩
+  have w2 : Fin64 (d64 wL1) ∧ val (d64 wL1) = -1077 := by
+    have := of_decodes (w := wL1) (q := -1077) (by decide +kernel)
+    exact ⟨this.1, by rw [this.2]; norm_num⟩
+  unfold Fs.farV Fs.farE at h ⊢
+  split_ifs at h ⊢ with h1 h2
+  · have := (lt_iff w1.1 ft).1 (of_decide_eq_true h1)
+    rw [w1.2] at this
+    exact high_close p (x_high' P this.le)
+  · have := (lt_iff ft w2.1).1 (of_decide_eq_true h2)
+    rw [w2.2] at this
+    exact low_close hp (x_low' P this.le)
+  · exact absurd h (by decide)
 
 /-! ## The two polynomials -/
 

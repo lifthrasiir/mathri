@@ -3,8 +3,9 @@ The kernels in plain binary64 (`Mathri.Pow.F64.LiteKer`) behind any reduction `L
 `(y, r, s)`, and the reductions of `pow`, `powr` (`powL`) and `pown` (`pownL`): that of `Mathri.Pow.F64.Dd.ddIn`,
 with `s = k + L`, `L` the last word of the row.
 
-`tier12` and `tier25` are the two kernels with their range tests: within `2^12` ulp for `|t| < 768`, or
-`|t| < 640` where the reduction is less accurate, and within `2^25` ulp for `|t| < 896`.
+`tier12` and `tier25` are the two kernels with their range tests: within `2^12` ulp for `|t| < 1000` if
+`|y| < 2048`, else for `|t| < 768`, or `|t| < 640` where the reduction is less accurate (`tier12c`), and within
+`2^25` ulp for `|t| < 1000`.
 -/
 module
 
@@ -35,16 +36,17 @@ structure LRed (α : Ty) where
   gF : g.hasFail = false
   redF : red.hasFail = false
 
-/-- What the reduction promises for the exponent `X`, with the errors `e` of the logarithm and `d` of `y`. -/
-def LRed.OK {α : Ty} (R : LRed α) (e d : ℝ) (X : Binary64 → α.denote → ℝ) : Prop :=
+/-- What the reduction promises for the exponent `X`, with the errors `e`, `c` of the logarithm (`InS`) and `d`
+of `y`. -/
+def LRed.OK {α : Ty} (R : LRed α) (e c d : ℝ) (X : Binary64 → α.denote → ℝ) : Prop :=
   ∀ (x : Binary64) (a : α.denote), R.g.evalP P0 (.cons a (.cons x .nil)) = true →
     let t := R.red.evalP P0 (.cons a (.cons x .nil))
-    ∃ L : ℝ, InS e L t.2.1 t.2.2.1 ∧ |X x a - val t.1 * L| ≤ d
+    ∃ L : ℝ, InS e c L t.2.1 t.2.2.1 ∧ Fin64 t.1 ∧ |val t.1| ≤ 2 ^ 64 ∧ |X x a - val t.1 * L| ≤ d
 
 /-- A kernel: its polynomials and its range test. -/
 structure Tier where
   S : Poly
-  A : BitVec 64
+  A : Lim
 
 /-- The program. -/
 def LRed.run {α : Ty} (R : LRed α) (E : List (BitVec 64)) (K : Tier) : Exp [α, .f64] (.tup [.f64, .u64]) :=
@@ -55,51 +57,110 @@ theorem LRed.run_nf {α : Ty} (R : LRed α) (E : List (BitVec 64)) (K : Tier)
   change (R.red.hasFail || _) = false
   rw [R.redF, Bool.false_or]; exact hK
 
-/-- What a tier promises, with the errors `e` and `d` of the reduction. -/
-def Tier.OK (K : Tier) (p : ℤ) (e d : ℝ) : Prop :=
+/-- What a tier promises, with the errors `e`, `c` and `d` of the reduction. -/
+def Tier.OK (K : Tier) (p : ℤ) (e c d : ℝ) : Prop :=
   (∀ {Γ : List Ty} (E : List (BitVec 64)), (ltIR (Γ := Γ) (fsExp E) K.A K.S).hasFail = false) ∧
   ∀ {E : List (BitVec 64)}, p0TabOK E = true → ddExpOK E = true → ∀ {L X : ℝ} {y r s : Binary64},
-    InS e L r s → |X - val y * L| ≤ d → (ltRun (fsExp E) K.A K.S y r s).2 = 0#64 →
+    InS e c L r s → Fin64 y → |val y| ≤ 2 ^ 64 → |X - val y * L| ≤ d →
+      (ltRun (fsExp E) K.A K.S y r s).2.1 = 0#64 →
       Close64 (ltRun (fsExp E) K.A K.S y r s).1 ((2 : ℝ) ^ X) p
 
-theorem LRed.run_spec {α : Ty} {R : LRed α} {e d : ℝ} {X : Binary64 → α.denote → ℝ} (hR : R.OK e d X)
+theorem LRed.run_spec {α : Ty} {R : LRed α} {e c d : ℝ} {X : Binary64 → α.denote → ℝ} (hR : R.OK e c d X)
     {E : List (BitVec 64)} (hE : p0TabOK E = true) (hE' : ddExpOK E = true) {K : Tier} {p : ℤ}
-    (hK : K.OK p e d) {x : Binary64} {a : α.denote} (hg : R.g.evalP P0 (.cons a (.cons x .nil)) = true)
+    (hK : K.OK p e c d) {x : Binary64} {a : α.denote} (hg : R.g.evalP P0 (.cons a (.cons x .nil)) = true)
     (h : ((R.run E K).evalP P0 (.cons a (.cons x .nil))).2.1 = 0#64) :
     Close64 ((R.run E K).evalP P0 (.cons a (.cons x .nil))).1 ((2 : ℝ) ^ X x a) p := by
-  obtain ⟨L, H, hX⟩ := hR x a hg
+  obtain ⟨L, H, fy, hy, hX⟩ := hR x a hg
   have e : (R.run E K).evalP P0 (.cons a (.cons x .nil)) = let t := R.red.evalP P0 (.cons a (.cons x .nil))
-      ((ltRun (fsExp E) K.A K.S t.1 t.2.1 t.2.2.1).1, (ltRun (fsExp E) K.A K.S t.1 t.2.1 t.2.2.1).2, ()) :=
+      ltRun (fsExp E) K.A K.S t.1 t.2.1 t.2.2.1 :=
     ltIR_eval (fsExp E) K.A K.S _ _ _ _
   rw [e] at h ⊢
-  exact hK.2 hE hE' H hX h
+  exact hK.2 hE hE' H fy hy hX h
 
-/-- `768`, `640` and `896`. -/
-def tier12 : Tier := ⟨p12, 0x4088000000000000#64⟩
-def tier12c : Tier := ⟨p12, 0x4084000000000000#64⟩
-def tier25 : Tier := ⟨p25, 0x408c000000000000#64⟩
+/-- A tier with one bound `a`. -/
+theorem Tier.one_ok {S : Poly} {κ ε e c d Ar : ℝ} {p : ℤ} {a : BitVec 64} (hp : 0 ≤ p)
+    (nf : ∀ {Γ : List Ty} (E : List (BitVec 64)), (ltIR (Γ := Γ) (fsExp E) (.one a) S).hasFail = false)
+    (hS : S.OK κ ε) (hκ0 : 0 ≤ κ) (hκ : κ ≤ 1 / 2 ^ 34) (he0 : 0 ≤ e) (he : e ≤ 1 / 2 ^ 34) (hd : d ≤ 1 / 2 ^ 20)
+    (hA0 : 2 ^ 52 ≤ a.toNat) (hA : a.toNat < 0x7ff0000000000000) (hAr : wordAbs a.toNat = Ar) (hA1 : Ar ≤ 1000)
+    (hB : Budget p ε (d + 0 + (e + 11 / 10 * κ + 305 / 100 / 2 ^ 53) * (Ar * (1 + 1 / 2 ^ 30) + 1 / 2 ^ 190) +
+      1 / 2 ^ 190)) : Tier.OK ⟨S, .one a⟩ p e c d :=
+  ⟨nf, fun {E} hE hE' {L X y r s} H fy hy hX h => by
+    by_cases hc : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (y * ltL S r s)) &&& 0x7fffffffffffffff#64).toNat <
+      ((Lim.one a).A y).toNat
+    · refine .inl (lt_spec hE hE' hS hκ0 hκ he hA0 hA hAr hA1 H hX he0 ?_ hB hc)
+      have := mul_le_mul_of_nonneg_left H.err (abs_nonneg (val y))
+      rw [abs_mul]; linarith only [this]
+    · exact lt_far hp hS hκ0 hκ he hd H fy hy hX hc h⟩
 
-theorem tier12_ok : tier12.OK 12 (26 / 10 / 2 ^ 53) (520 / 2 ^ 53) :=
-  ⟨fun _ => rfl, fun hE hE' _ _ _ _ _ H hX h => .inl (lt_spec (Ar := 768) hE hE' p12_ok (by positivity)
+/-- A tier with the bound `1000` for `|y| < 2048`, else `a`. -/
+theorem Tier.two_ok {S : Poly} {κ ε e c Ar : ℝ} {p : ℤ} {a : BitVec 64} (hp : 0 ≤ p)
+    (nf : ∀ {Γ : List Ty} (E : List (BitVec 64)),
+      (ltIR (Γ := Γ) (fsExp E) (.two 0x408f400000000000#64 a) S).hasFail = false)
+    (hS : S.OK κ ε) (hκ0 : 0 ≤ κ) (hκ : κ ≤ 1 / 2 ^ 34) (he0 : 0 ≤ e) (he : e ≤ 1 / 2 ^ 34) (hc0 : 0 ≤ c)
+    (hA0 : 2 ^ 52 ≤ a.toNat) (hA : a.toNat < 0x7ff0000000000000) (hAr : wordAbs a.toNat = Ar) (hA1 : Ar ≤ 1000)
+    (hB : Budget p ε (0 + 0 + (e + 11 / 10 * κ + 305 / 100 / 2 ^ 53) * (Ar * (1 + 1 / 2 ^ 30) + 1 / 2 ^ 190) +
+      1 / 2 ^ 190))
+    (hB2 : Budget p ε (0 + 2048 * c + (101 / 100 / 2 ^ 53 + 11 / 10 * κ + 305 / 100 / 2 ^ 53) *
+      (1000 * (1 + 1 / 2 ^ 30) + 1 / 2 ^ 190) + 1 / 2 ^ 190)) :
+    Tier.OK ⟨S, .two 0x408f400000000000#64 a⟩ p e c 0 :=
+  ⟨nf, fun {E} hE hE' {L X y r s} H fy hy hX h => by
+    by_cases hc : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (y * ltL S r s)) &&& 0x7fffffffffffffff#64).toNat <
+      ((Lim.two 0x408f400000000000#64 a).A y).toNat
+    swap
+    · exact lt_far hp hS hκ0 hκ he (by positivity) H fy hy hX hc h
+    by_cases h2 : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits y) &&& 0x7fffffffffffffff#64).toNat <
+      (0x40a0000000000000#64).toNat
+    · have eA : (Lim.two 0x408f400000000000#64 a).A y = 0x408f400000000000#64 :=
+        ite_eq_left (decide_eq_true h2)
+      have y2 := (Fs.fs_lt (by decide) (by decide) h2).2
+      rw [show wordAbs (0x40a0000000000000#64).toNat = 2048 by
+        change wordAbs 0x40a0000000000000 = 2048; unfold wordAbs; norm_num] at y2
+      refine .inl (lt_spec (Ar := 1000) hE hE' hS hκ0 hκ he (by rw [eA]; decide) (by rw [eA]; decide)
+        (by rw [eA]; change wordAbs 0x408f400000000000 = 1000; unfold wordAbs; norm_num) le_rfl H hX
+        (by positivity) ?_ hB2 hc)
+      have a1 := mul_le_mul_of_nonneg_left H.err2 (abs_nonneg (val y))
+      have a2 := mul_le_mul_of_nonneg_right y2.le hc0
+      rw [abs_mul]; linarith only [a1, a2]
+    · have eA : (Lim.two 0x408f400000000000#64 a).A y = a := ite_eq_right (by rw [decide_eq_true_iff]; exact h2)
+      refine .inl (lt_spec hE hE' hS hκ0 hκ he (by rw [eA]; exact hA0) (by rw [eA]; exact hA)
+        (by rw [eA]; exact hAr) hA1 H hX he0 ?_ hB hc)
+      have := mul_le_mul_of_nonneg_left H.err (abs_nonneg (val y))
+      rw [abs_mul]; linarith only [this]⟩
+
+/-- `1000` with `768`, `768`, `1000` with `640`, and `1000`. -/
+def tier12 : Tier := ⟨p12, .two 0x408f400000000000#64 0x4088000000000000#64⟩
+def tier12r : Tier := ⟨p12, .one 0x4088000000000000#64⟩
+def tier12c : Tier := ⟨p12, .two 0x408f400000000000#64 0x4084000000000000#64⟩
+def tier25 : Tier := ⟨p25, .one 0x408f400000000000#64⟩
+
+theorem tier12_ok : tier12.OK 12 (26 / 10 / 2 ^ 53) (53 / 100 / 2 ^ 53) 0 :=
+  Tier.two_ok (Ar := 768) (by norm_num) (fun _ => rfl) p12_ok (by positivity) (by norm_num) (by positivity)
+    (by norm_num) (by positivity) (by decide) (by decide)
+    (by change wordAbs 0x4088000000000000 = 768; unfold wordAbs; norm_num) (by norm_num)
+    (by unfold Budget; norm_num) (by unfold Budget; norm_num)
+
+/-- For `rootn`, whose `t` stays below. -/
+theorem tier12r_ok {c : ℝ} : tier12r.OK 12 (26 / 10 / 2 ^ 53) c (520 / 2 ^ 53) :=
+  Tier.one_ok (Ar := 768) (by norm_num) (fun _ => rfl) p12_ok (by positivity) (by norm_num) (by positivity)
     (by norm_num) (by norm_num) (by decide) (by decide)
-    (by change wordAbs 0x4088000000000000 = 768; unfold wordAbs; norm_num) (by norm_num) H hX (by positivity)
-    (by unfold Budget; norm_num) h)⟩
+    (by change wordAbs 0x4088000000000000 = 768; unfold wordAbs; norm_num) (by norm_num)
+    (by unfold Budget; norm_num)
 
-theorem tier12c_ok : tier12c.OK 12 (43 / 10 / 2 ^ 53) 0 :=
-  ⟨fun _ => rfl, fun hE hE' _ _ _ _ _ H hX h => .inl (lt_spec (Ar := 640) hE hE' p12_ok (by positivity)
-    (by norm_num) (by norm_num) (by decide) (by decide)
-    (by change wordAbs 0x4084000000000000 = 640; unfold wordAbs; norm_num) (by norm_num) H hX (by positivity)
-    (by unfold Budget; norm_num) h)⟩
+theorem tier12c_ok : tier12c.OK 12 (43 / 10 / 2 ^ 53) (54 / 100 / 2 ^ 53) 0 :=
+  Tier.two_ok (Ar := 640) (by norm_num) (fun _ => rfl) p12_ok (by positivity) (by norm_num) (by positivity)
+    (by norm_num) (by positivity) (by decide) (by decide)
+    (by change wordAbs 0x4084000000000000 = 640; unfold wordAbs; norm_num) (by norm_num)
+    (by unfold Budget; norm_num) (by unfold Budget; norm_num)
 
 /-- `e` is that of a reduction which leaves out a part of `2^-53`. -/
-theorem tier25_ok : tier25.OK 25 (1 / 2 ^ 43) (520 / 2 ^ 53) :=
-  ⟨fun _ => rfl, fun hE hE' _ _ _ _ _ H hX h => .inl (lt_spec (Ar := 896) hE hE' p25_ok (by positivity)
+theorem tier25_ok {c : ℝ} : tier25.OK 25 (1 / 2 ^ 43) c (520 / 2 ^ 53) :=
+  Tier.one_ok (Ar := 1000) (by norm_num) (fun _ => rfl) p25_ok (by positivity) (by norm_num) (by positivity)
     (by norm_num) (by norm_num) (by decide) (by decide)
-    (by change wordAbs 0x408c000000000000 = 896; unfold wordAbs; norm_num) (by norm_num) H hX (by positivity)
-    (by unfold Budget; norm_num) h)⟩
+    (by change wordAbs 0x408f400000000000 = 1000; unfold wordAbs; norm_num) (by norm_num)
+    (by unfold Budget; norm_num)
 
-theorem InS.mono {e e' L : ℝ} {r s : Binary64} (H : InS e L r s) (h : e ≤ e') : InS e' L r s :=
-  ⟨H.fr, H.fs, H.hr, H.hrL, H.hL0, H.hL, H.err.trans (mul_le_mul_of_nonneg_right h (abs_nonneg _))⟩
+theorem InS.mono {e e' c L : ℝ} {r s : Binary64} (H : InS e c L r s) (h : e ≤ e') : InS e' c L r s :=
+  ⟨H.fr, H.fs, H.hr, H.hrL, H.hL0, H.hL, H.err.trans (mul_le_mul_of_nonneg_right h (abs_nonneg _)), H.err2⟩
 
 /-! ## The logarithm's argument -/
 
@@ -137,7 +198,7 @@ theorem log_lower {r : ℝ} (hr : |r| ≤ 3 / 1024) : |r| ≤ |Real.logb 2 (1 + 
 theorem s_err {k : ℤ} {A F s ℓ L : ℝ} (hA : |A| ≤ 5201 / 10000) (hF : |F - A| ≤ 1 / 2 ^ 53 * |A|)
     (hs : |s - (k + F)| ≤ 1 / 9007199254740992 * |k + F| + 1 / 2 ^ 200) (hs0 : k = 0 → s = F)
     (hℓ : |ℓ| ≤ 425 / 100000) (hL : |k + A + ℓ - L| ≤ 1 / 2 ^ 94) (hL0 : 139 / 51200 ≤ |L|) :
-    |s + ℓ - L| ≤ 26 / 10 / 2 ^ 53 * |L| := by
+    |s + ℓ - L| ≤ 26 / 10 / 2 ^ 53 * |L| ∧ |s + ℓ - L| ≤ 101 / 100 / 2 ^ 53 * |L| + 53 / 100 / 2 ^ 53 := by
   have a1 := abs_add_le (k + A + ℓ - L) (L - ℓ)
   rw [show k + A + ℓ - L + (L - ℓ) = k + A by ring] at a1
   have a2 := abs_sub L ℓ
@@ -146,7 +207,7 @@ theorem s_err {k : ℤ} {A F s ℓ L : ℝ} (hA : |A| ≤ 5201 / 10000) (hF : |F
     rw [hk, Int.cast_zero, zero_add] at hL a1
     have t := abs_add_le (F - A) (A + ℓ - L)
     rw [show F - A + (A + ℓ - L) = F + ℓ - L by ring] at t
-    linarith only [t, hF, hL, a1, a2, hℓ, hL0]
+    constructor <;> linarith only [t, hF, hL, a1, a2, hℓ, hL0]
   · have k1 : (1 : ℝ) ≤ |(k : ℝ)| := by rw [← Int.cast_abs]; exact_mod_cast Int.one_le_abs hk
     have b1 := abs_sub (k + A : ℝ) A
     rw [add_sub_cancel_right] at b1
@@ -155,7 +216,7 @@ theorem s_err {k : ℤ} {A F s ℓ L : ℝ} (hA : |A| ≤ 5201 / 10000) (hF : |F
     have t := abs_add_le (s - (k + F)) ((F - A) + (k + A + ℓ - L))
     have t2 := abs_add_le (F - A) (k + A + ℓ - L)
     rw [show s - (k + F) + ((F - A) + (k + A + ℓ - L)) = s + ℓ - L by ring] at t
-    linarith only [t, t2, hs, hF, hL, a1, a2, b1, b2, k1, hA, hℓ, hL0]
+    constructor <;> linarith only [t, t2, hs, hF, hL, a1, a2, b1, b2, k1, hA, hℓ, hL0]
 
 /-- Around `1`, `s = 0`. -/
 theorem sOf_zero {T : List (BitVec 64)} (hT : ddTabOK T = true) (h4 : ddTab4OK T = true) {x : Binary64}
@@ -186,7 +247,7 @@ theorem sOf_zero {T : List (BitVec 64)} (hT : ddTabOK T = true) (h4 : ddTab4OK T
 /-- **The argument of the logarithm.** -/
 theorem inS_of {T : List (BitVec 64)} (hT : ddTabOK T = true) (h4 : ddTab4OK T = true) {x : Binary64}
     (fx : Fin64 x) (h : (2 : ℝ) ^ (-1022 : ℤ) ≤ val x) (hX : Real.logb 2 (val x) ≠ 0) :
-    InS (26 / 10 / 2 ^ 53) (Real.logb 2 (val x)) (ddIn T x).1 (sOf T x) ∧
+    InS (26 / 10 / 2 ^ 53) (53 / 100 / 2 ^ 53) (Real.logb 2 (val x)) (ddIn T x).1 (sOf T x) ∧
       |val (ddIn T x).1| ≤ 29 / 10000 := by
   have I := ddIn_spec hT fx h
   have J := Fs.inL_of_in hX I
@@ -220,21 +281,21 @@ theorem inS_of {T : List (BitVec 64)} (hT : ddTabOK T = true) (h4 : ddTab4OK T =
     have lo := log_lower br
     rw [← eL] at lo
     refine ⟨fr, f, br, by linarith only [lo, abs_nonneg (Real.logb 2 (val x))],
-      by linarith only [lo, rg], by rw [eL]; linarith only [hℓ, br], ?_⟩
-    have z := (sOf_zero hT h4 fx h s0 l0).2
-    unfold sOf at z
-    rw [e3] at z
-    rw [z, zero_add, ← eL, sub_self, abs_zero]; positivity
-  · refine ⟨fr, f, br, by linarith only [br, b5], by linarith only [b5], ?_, ?_⟩
+      by linarith only [lo, rg], by rw [eL]; linarith only [hℓ, br], ?_, ?_⟩ <;>
+    · have z := (sOf_zero hT h4 fx h s0 l0).2
+      unfold sOf at z
+      rw [e3] at z
+      rw [z, zero_add, ← eL, sub_self, abs_zero]; positivity
+  · have se := s_err (ℓ := Real.logb 2 (1 + val (ddIn T x).1)) (L := Real.logb 2 (val x)) hA hF e e0 (by linarith only [hℓ, r29]) (by
+      rw [vs, el, add_assoc (((q : ℤ) - 1024 : ℤ) : ℝ)] at b4
+      exact b4) b5
+    refine ⟨fr, f, br, by linarith only [br, b5], by linarith only [b5], ?_, se.1, se.2⟩
     · have t := abs_sub (val (ddIn T x).2.1 + val (ddIn T x).2.2 + Real.logb 2 (1 + val (ddIn T x).1))
         (val (ddIn T x).2.1 + val (ddIn T x).2.2 + Real.logb 2 (1 + val (ddIn T x).1) - Real.logb 2 (val x))
       rw [sub_sub_cancel] at t
       have t1 := abs_add_le (val (ddIn T x).2.1 + val (ddIn T x).2.2) (Real.logb 2 (1 + val (ddIn T x).1))
       have t2 := abs_add_le (val (ddIn T x).2.1) (val (ddIn T x).2.2)
       linarith only [t, t1, t2, b2, b3, b4, hℓ, br]
-    · refine s_err hA hF e e0 (by linarith only [hℓ, r29]) ?_ b5
-      rw [vs, el, add_assoc (((q : ℤ) - 1024 : ℤ) : ℝ)] at b4
-      exact b4
 
 /-! ## `pow` and `pown` -/
 
@@ -271,28 +332,31 @@ def pownL (T : List (BitVec 64)) : LRed .u64 where
   redF := rfl
 
 theorem powL_ok {T : List (BitVec 64)} (hT : ddTabOK T = true) (h4 : ddTab4OK T = true) :
-    (powL T).OK (26 / 10 / 2 ^ 53) (520 / 2 ^ 53) fun x y => val y * Real.logb 2 (val x) := by
+    (powL T).OK (26 / 10 / 2 ^ 53) (53 / 100 / 2 ^ 53) 0 fun x y => val y * Real.logb 2 (val x) := by
   intro x y h
   obtain ⟨fx, hlo, hX⟩ := Fs.powG'_norm h
   unfold powL
   simp only [Exp.evalP, Env.get]
   rw [ltInIR_eval T x _ (f := fun r s => (y, r, s, ())) (fun _ _ _ _ _ => rfl)]
-  refine ⟨_, (inS_of hT h4 fx hlo hX).1, ?_⟩
-  rw [sub_self, abs_zero]; positivity
+  have y2 : |val y| ≤ 2 ^ 64 := by
+    obtain ⟨-, -, -, -, y2, -⟩ := Fs.powRed_ok hT x y h
+    exact y2
+  refine ⟨_, (inS_of hT h4 fx hlo hX).1, (Fs.powG'_dom h).2.2.2.1, y2, ?_⟩
+  rw [sub_self, abs_zero]
 
 theorem pownL_ok {T : List (BitVec 64)} (hT : ddTabOK T = true) (h4 : ddTab4OK T = true) :
-    (pownL T).OK (26 / 10 / 2 ^ 53) (520 / 2 ^ 53) fun x n => n.toInt * Real.logb 2 (val x) := by
+    (pownL T).OK (26 / 10 / 2 ^ 53) (53 / 100 / 2 ^ 53) 0 fun x n => n.toInt * Real.logb 2 (val x) := by
   intro x n h
-  obtain ⟨-, hX, -, -, -, vy⟩ := Fs.pownG'_red hT h
+  obtain ⟨fy, hX, -, -, y2, vy⟩ := Fs.pownG'_red hT h
   obtain ⟨fx, hlo⟩ := Fs.pownG'_norm h
   unfold pownL
   simp only [Exp.evalP, Env.get]
   rw [ltInIR_eval T x _ (f := fun r s => (cvt64F n, r, s, ())) (fun _ _ _ _ _ => rfl)]
-  refine ⟨_, (inS_of hT h4 fx hlo hX).1, ?_⟩
-  rw [vy, sub_self, abs_zero]; positivity
+  refine ⟨_, (inS_of hT h4 fx hlo hX).1, fy, y2.trans (by norm_num), ?_⟩
+  rw [vy, sub_self, abs_zero]
 
-theorem LRed.OK.mono {α : Ty} {R : LRed α} {e e' d : ℝ} {X : Binary64 → α.denote → ℝ} (h : R.OK e d X)
-    (he : e ≤ e') : R.OK e' d X := fun x a hg => by
-  obtain ⟨L, H, hX⟩ := h x a hg; exact ⟨L, H.mono he, hX⟩
+theorem LRed.OK.mono {α : Ty} {R : LRed α} {e e' c d d' : ℝ} {X : Binary64 → α.denote → ℝ} (h : R.OK e c d X)
+    (he : e ≤ e') (hd : d ≤ d') : R.OK e' c d' X := fun x a hg => by
+  obtain ⟨L, H, fy, hy, hX⟩ := h x a hg; exact ⟨L, H.mono he, fy, hy, hX.trans hd⟩
 
 end Mathri.Pow.F64.Lite

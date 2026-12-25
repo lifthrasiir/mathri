@@ -267,6 +267,24 @@ theorem fk0_spec {E : List (BitVec 64)} (hE : p0TabOK E = true) (hE' : ddExpOK E
   refine ⟨fT, fq, t0, t1, q1, (hq _ _ q2).trans (mul_le_mul_of_nonneg_left ?_ t0.le)⟩
   linarith only [a2]
 
+/-- `T` below the top of the range. -/
+theorem Ker.top {X κ : ℝ} {T q : Binary64} (K : Ker X κ T q) (hκ : κ ≤ 1 / 8) (hX : |X| ≤ 1000 + 1 / 32) :
+    val T ≤ 2 ^ (1001 : ℤ) := by
+  have p2 := Mathri.Real.two_rpow_le ((abs_le.1 hX).2.trans (by norm_num : (1000 : ℝ) + 1 / 32 ≤ 1000 + 1 / 2))
+  rw [Mathri.Real.two_rpow_add, show (1000 : ℝ) = ((1000 : ℤ) : ℝ) by norm_num, Mathri.Real.two_rpow_int] at p2
+  have h2 : (2 : ℝ) ^ (1 / 2 : ℝ) ≤ 3 / 2 := by
+    rw [← Real.sqrt_eq_rpow, Real.sqrt_le_left (by norm_num)]; norm_num
+  have h3 := mul_le_mul_of_nonneg_left h2 (two_zpow_pos 1000).le
+  have h := K.hV.trans (mul_le_mul_of_nonneg_left hκ K.t0.le)
+  have t0 := K.t0
+  have hq := mul_le_mul_of_nonneg_left K.q1 t0.le
+  rw [← abs_of_pos t0, ← abs_mul, abs_of_pos t0] at hq
+  have h1 := (abs_le.1 h).1
+  have q1 := (abs_le.1 hq).1
+  rw [show (1001 : ℤ) = 1 + 1000 by norm_num, zpow_add₀ (by norm_num), zpow_one]
+  generalize (2 : ℝ) ^ (1000 : ℤ) = A at *
+  linarith only [h1, q1, p2, h3, t0]
+
 /-- `T` away from the ends of the range. -/
 theorem Ker.mid {X κ : ℝ} {T q : Binary64} (K : Ker X κ T q) (hκ : κ ≤ 1 / 8) (hX : |X| ≤ 897) :
     (2 : ℝ) ^ (-900 : ℤ) ≤ val T ∧ val T ≤ 2 ^ (1001 : ℤ) := by

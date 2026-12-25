@@ -1,6 +1,6 @@
 /-
 The reduction of the binary64 `compoundn` for the fast paths of `Mathri.Pow.F64.CR.FastRed`, for
-`-1 < x < 2^718`, `|x| ≥ 2^-50` and `0 < |n| ≤ 2^53`:
+`-1 < x < 2^898`, `|x| ≥ 2^-50` and `0 < |n| ≤ 2^53`:
 
     X + t = 1 + x                 exactly, by 2Sum
     X = 2^k·z                     z in the j-th cell of `pow`'s table, R its entry
@@ -55,11 +55,11 @@ def cnIn (T : List (BitVec 64)) (x X t : Binary64) : Binary64 × Binary64 × Bin
 
 /-! ## The program -/
 
-/-- `x > -1`, `2^-50 ≤ |x| < 2^718`, `0 < |n| ≤ 2^53`, on `[n, x]`. -/
+/-- `x > -1`, `2^-50 ≤ |x| < 2^898`, `0 < |n| ≤ 2^53`, on `[n, x]`. -/
 def cnG : Exp [.u64, .f64] .bool :=
   .eq (.or (.or (.or
     (.ite (.ult (.isub (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)) (.word 0x3cd0000000000000#64))
-      (.word 0x3000000000000000#64)) (.word 0#64) (.word 1#64))
+      (.word 0x3b40000000000000#64)) (.word 0#64) (.word 1#64))
     (.ite (.ult (.bits64 (v# 1)) (.word 0xbff0000000000000#64)) (.word 0#64) (.word 1#64)))
     (.ite (.ult (.iadd (v# 0) (.word 0x20000000000000#64)) (.word 0x40000000000001#64))
       (.word 0#64) (.word 1#64)))
@@ -222,13 +222,13 @@ private theorem or_zero' {a b : BitVec 64} (h : (a ||| b) = 0#64) : a = 0#64 ∧
 
 /-- What the guard gives. -/
 theorem cnG_dom {x : Binary64} {n : BitVec 64} (h : cnG.evalP P0 (.cons n (.cons x .nil)) = true) :
-    Fin64 x ∧ -1 + 1 / 2 ^ 53 ≤ val x ∧ 1 / 2 ^ 50 ≤ |val x| ∧ |val x| ≤ 2 ^ 718 ∧ n ≠ 0#64 ∧
+    Fin64 x ∧ -1 + 1 / 2 ^ 53 ≤ val x ∧ 1 / 2 ^ 50 ≤ |val x| ∧ |val x| ≤ 2 ^ 898 ∧ n ≠ 0#64 ∧
       |n.toInt| ≤ 2 ^ 53 := by
   obtain ⟨h123, h4⟩ := or_zero' (of_decide_eq_true h)
   obtain ⟨h12, h3⟩ := or_zero' h123
   obtain ⟨h1, h2⟩ := or_zero' h12
   have h1 : ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64) -
-    0x3cd0000000000000#64).toNat < (0x3000000000000000#64).toNat := ite_zero h1
+    0x3cd0000000000000#64).toNat < (0x3b40000000000000#64).toNat := ite_zero h1
   have h2 : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)).toNat < (0xbff0000000000000#64).toNat :=
     ite_zero h2
   have h3 : (n + 0x20000000000000#64).toNat < (0x40000000000001#64).toNat := ite_zero h3
@@ -236,17 +236,17 @@ theorem cnG_dom {x : Binary64} {n : BitVec 64} (h : cnG.evalP P0 (.cons n (.cons
     rw [e] at h4; exact absurd h4 (by change ¬ (1#64 = 0#64); decide)
   have hw := toNatBits_lt64 x
   rw [BitVec.toNat_sub, word64_abs_toNat, show (0x3cd0000000000000#64).toNat = 0x3cd0000000000000 from rfl,
-    show (0x3000000000000000#64).toNat = 0x3000000000000000 from rfl] at h1
+    show (0x3b40000000000000#64).toNat = 0x3b40000000000000 from rfl] at h1
   rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hw,
     show (0xbff0000000000000#64).toNat = 0xbff0000000000000 from rfl] at h2
   have w1 : 0x3cd0000000000000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 := by omega
-  have w2 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x6cd0000000000000 := by omega
+  have w2 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x7810000000000000 := by omega
   have fx : Fin64 x := (fin_iff_word64 x).2 (by omega)
   have v1 : wordAbs 0x3cd0000000000000 = 1 / 2 ^ 50 := by unfold wordAbs; norm_num
-  have v2 : wordAbs 0x6cd0000000000000 = 2 ^ 718 := by unfold wordAbs; norm_num
+  have v2 : wordAbs 0x7810000000000000 = 2 ^ 898 := by unfold wordAbs; norm_num
   have v3 : wordAbs 0x3fefffffffffffff = 1 - 1 / 2 ^ 53 := by unfold wordAbs; norm_num
   obtain ⟨-, c1, c2⟩ := word_cmp fx (c := 0x3cd0000000000000) (by norm_num)
-  obtain ⟨c3, -, -⟩ := word_cmp fx (c := 0x6cd0000000000000) (by norm_num)
+  obtain ⟨c3, -, -⟩ := word_cmp fx (c := 0x7810000000000000) (by norm_num)
   obtain ⟨c4, c5, -⟩ := word_cmp fx (c := 0x3fefffffffffffff) (by norm_num)
   obtain ⟨s1, -⟩ := sign_word fx (by omega)
   refine ⟨fx, ?_, ?_, ?_, hn0, ?_⟩
@@ -285,7 +285,7 @@ private theorem scale_eq {W u : BitVec 64} {q : ℕ} (hq : (u >>> 52).toNat = q)
 /-- The ranges of `R` and of `k = 1024 - q`. -/
 private theorem ranges {z R X : ℝ} {q : ℕ} (hR : 0 < R) (z7 : 7 / 10 ≤ z) (z14 : z ≤ 141 / 100)
     (hb : |z * R - 1| ≤ 3 / 1024) (hz : z * 2 ^ ((q : ℤ) - 1024) = X) (hX : 1 / 2 ^ 53 ≤ X)
-    (hX2 : X ≤ 2 ^ 720) : 1 / 2 ≤ R ∧ (2 : ℝ) ^ (-1022 : ℤ) ≤ R * 2 ^ (1024 - (q : ℤ)) ∧
+    (hX2 : X ≤ 2 ^ 899) : 1 / 2 ≤ R ∧ (2 : ℝ) ^ (-1022 : ℤ) ≤ R * 2 ^ (1024 - (q : ℤ)) ∧
       R * 2 ^ (1024 - (q : ℤ)) < 2 ^ (1024 : ℤ) := by
   obtain ⟨b1, b2⟩ := abs_le.1 hb
   have z0 : 0 < z := by linarith only [z7]
@@ -305,19 +305,19 @@ private theorem ranges {z R X : ℝ} {q : ℕ} (hR : 0 < R) (z7 : 7 / 10 ≤ z) 
     have h2 := mul_le_mul z14 this p0.le (by norm_num)
     rw [hz] at h2
     linarith only [h2, hX]
-  have q2 : (q : ℤ) ≤ 1745 := by
+  have q2 : (q : ℤ) ≤ 1924 := by
     by_contra hc
-    have : (2 : ℝ) ^ 722 ≤ 2 ^ ((q : ℤ) - 1024) := by
-      rw [← zpow_natCast (2 : ℝ) 722]
+    have : (2 : ℝ) ^ 901 ≤ 2 ^ ((q : ℤ) - 1024) := by
+      rw [← zpow_natCast (2 : ℝ) 901]
       exact zpow_le_zpow_right₀ (by norm_num) (by push_cast; omega)
     have h2 := mul_le_mul z7 this (by positivity) z0.le
     rw [hz] at h2
     linarith only [h2, hX2]
-  have g1 : (2 : ℝ) ^ (-721 : ℤ) ≤ 2 ^ (1024 - (q : ℤ)) := zpow_le_zpow_right₀ (by norm_num) (by omega)
+  have g1 : (2 : ℝ) ^ (-900 : ℤ) ≤ 2 ^ (1024 - (q : ℤ)) := zpow_le_zpow_right₀ (by norm_num) (by omega)
   have g2 : (2 : ℝ) ^ (1024 - (q : ℤ)) ≤ 2 ^ (54 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by omega)
-  have e1 : (2 : ℝ) ^ (-1022 : ℤ) ≤ 1 / 2 * 2 ^ (-721 : ℤ) := by
-    refine (zpow_le_zpow_right₀ (by norm_num) (by norm_num : (-1022 : ℤ) ≤ -722)).trans (le_of_eq ?_)
-    rw [show (-721 : ℤ) = 1 + -722 by norm_num, zpow_add₀ (by norm_num)]; norm_num
+  have e1 : (2 : ℝ) ^ (-1022 : ℤ) ≤ 1 / 2 * 2 ^ (-900 : ℤ) := by
+    refine (zpow_le_zpow_right₀ (by norm_num) (by norm_num : (-1022 : ℤ) ≤ -901)).trans (le_of_eq ?_)
+    rw [show (-900 : ℤ) = 1 + -901 by norm_num, zpow_add₀ (by norm_num)]; norm_num
   exact ⟨R1, e1.trans (mul_le_mul R1 g1 (two_zpow_pos _).le hR.le),
     lt_of_le_of_lt (mul_le_mul R2 g2 (two_zpow_pos _).le (by norm_num)) (by norm_num)⟩
 
@@ -487,7 +487,7 @@ private theorem s0_ne {q : ℕ} {Lh : ℝ} (hl : |Lh| < 1) (h : (((q : ℤ) - 10
 `r` that of `ddIn` on `X`. -/
 theorem cn_cells {T : List (BitVec 64)} (hT : ddTabOK T = true) {x X t : Binary64}
     (fX : Fin64 X) (ft : Fin64 t) (h1 : val X + val t = 1 + val x) (hX : 1 / 2 ^ 53 ≤ val X)
-    (hX2 : val X ≤ 2 ^ 720) (ht : |val t| ≤ (1 / 2 ^ 53 + 1 / 2 ^ 90) * val X) :
+    (hX2 : val X ≤ 2 ^ 899) (ht : |val t| ≤ (1 / 2 ^ 53 + 1 / 2 ^ 90) * val X) :
     Fin64 (cnSc T X) ∧
     ((cnO X = true ∧ Fin64 (cnT T X) ∧ val (cnT T X) = 1 ∧ val (ddIn T X).2.1 = 0 ∧ val (ddIn T X).2.2 = 0 ∧
         |val x| ≤ 28 / 10000) ∨
@@ -559,7 +559,7 @@ private theorem row_ok {X L : ℝ} {o : Bool} {x t r1 R Sc s0 l0 : Binary64} (I 
 /-- `(r, s0, ll)` stands for `log2(X + t)`. -/
 theorem cnIn_ok {T : List (BitVec 64)} (hT : ddTabOK T = true) {x X t : Binary64} (fx : Fin64 x)
     (fX : Fin64 X) (ft : Fin64 t) (h1 : val X + val t = 1 + val x) (hX : 1 / 2 ^ 53 ≤ val X)
-    (hX2 : val X ≤ 2 ^ 720) (ht : |val t| ≤ (1 / 2 ^ 53 + 1 / 2 ^ 90) * val X) (hx : 1 / 2 ^ 50 ≤ |val x|) :
+    (hX2 : val X ≤ 2 ^ 899) (ht : |val t| ≤ (1 / 2 ^ 53 + 1 / 2 ^ 90) * val X) (hx : 1 / 2 ^ 50 ≤ |val x|) :
     InL (Real.logb 2 (1 + val x)) (cnIn T x X t).1 (cnIn T x X t).2.1 (cnIn T x X t).2.2 := by
   have X0 : 0 < val X := lt_of_lt_of_le (by positivity) hX
   have hXn : (2 : ℝ) ^ (-1022 : ℤ) ≤ val X :=
@@ -570,10 +570,10 @@ theorem cnIn_ok {T : List (BitVec 64)} (hT : ddTabOK T = true) {x X t : Binary64
   exact H
 
 /-- The exact sum `X + t = 1 + x`, on the guard. -/
-theorem cn_sum {x : Binary64} (fx : Fin64 x) (x1 : -1 + 1 / 2 ^ 53 ≤ val x) (x3 : |val x| ≤ 2 ^ 718) :
+theorem cn_sum {x : Binary64} (fx : Fin64 x) (x1 : -1 + 1 / 2 ^ 53 ≤ val x) (x3 : |val x| ≤ 2 ^ 898) :
     let X := (t2s (d64 w1) x).1
     let t := (t2s (d64 w1) x).2
-    Fin64 X ∧ Fin64 t ∧ val X + val t = 1 + val x ∧ 1 / 2 ^ 53 ≤ val X ∧ val X ≤ 2 ^ 720 ∧
+    Fin64 X ∧ Fin64 t ∧ val X + val t = 1 + val x ∧ 1 / 2 ^ 53 ≤ val X ∧ val X ≤ 2 ^ 899 ∧
       |val t| ≤ (1 / 2 ^ 53 + 1 / 2 ^ 90) * val X := by
   intro X t
   have one : Fin64 (d64 w1) ∧ val (d64 w1) = 1 := by

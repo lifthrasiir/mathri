@@ -30,11 +30,6 @@ theorem nan_fin64 (x : Binary64) (h : ExecFloat.Binary.isNaN x = true) :
     ExecFloat.Binary.isFinite x = false :=
   Bool.eq_false_iff.2 (nan_not_fin h)
 
-/-- Within an ulp, so within `2^p`. -/
-theorem close_of_ulp {z : Binary64} {r : ℝ} {p : ℤ} (hp : 0 ≤ p) (h : Fin64 z ∧ |val z - r| ≤ ulp r) :
-    Close64 z r p :=
-  .inl ⟨h.1, h.2.trans (le_mul_of_one_le_left ((abs_nonneg _).trans h.2) (one_le_zpow₀ (by norm_num) hp))⟩
-
 /-! ## The specifications carry over -/
 
 theorem powEnds_patch {f f' : Binary64 → Binary64 → Binary64} (h : PowEnds64 f)
@@ -137,16 +132,14 @@ end PN
 include hT hE hE' in
 theorem powP0_ok {p : ℤ} (hp : 0 ≤ p) : PowKOK ((powRed T).p0 E) p :=
   ⟨(powRed T).p0_nf E, fun x y hg h => by
-    have := Red.p0_spec (powRed_ok hT) hE hE' hg h
-    rw [powRed_X (powG'_dom hg).2.1] at this
-    exact close_of_ulp hp this⟩
+    have := Red.p0_spec (powRed_ok hT) hE hE' hp hg h
+    rwa [powRed_X (powG'_dom hg).2.1] at this⟩
 
 include hT hE hE' in
 theorem pownP0_ok {p : ℤ} (hp : 0 ≤ p) : PownKOK ((pownRed T).p0 E) p :=
   ⟨(pownRed T).p0_nf E, fun x n hg h => by
-    have := Red.p0_spec (pownRed_ok hT) hE hE' hg h
-    rw [pownRed_X (pownG'_dom hg).2.1] at this
-    exact close_of_ulp hp this⟩
+    have := Red.p0_spec (pownRed_ok hT) hE hE' hp hg h
+    rwa [pownRed_X (pownG'_dom hg).2.1] at this⟩
 
 /-! ## The interval versions -/
 

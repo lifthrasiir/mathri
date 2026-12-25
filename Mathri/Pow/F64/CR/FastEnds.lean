@@ -32,23 +32,27 @@ open Mathri.Pow.F64.Dd (ddExpOK)
 
 set_option exponentiation.threshold 2000
 
+/-- The pool of a binary64 program. -/
+abbrev P0 : Nat → Binary32 := fun w => ExecFloat.Binary.ofNatBits w
+
 /-! ## The models -/
 
-/-- `896`, `15/1024` and `1/64`. -/
+/-- `896`, `1000`, `15/1024` and `1/64`. -/
 def wTh : BitVec 64 := 0x408c000000000000#64
+def wTh0 : BitVec 64 := 0x408f400000000000#64
 def wTlIn : BitVec 64 := 0x3f8e000000000000#64
 def wTl : BitVec 64 := 0x3f90000000000000#64
 /-- `1.25·2^-61`. -/
 def wW3 : Nat := 0x3c24000000000000
 
-/-- The program's end, `last T q tl`, on the range `|th| < a`, `|tl| < b`. -/
+/-- The program's end, `last T q tl`, on the range `|th| < a`, `|tl| < b`, and `far th` off it. -/
 def fkRun {β : Type} (E : List (BitVec 64)) (a b : BitVec 64)
     (Q : Binary64 → Binary64 → Binary64 → Binary64) (last : Binary64 → Binary64 → Binary64 → β)
-    (dead : β) (y r s0 ll : Binary64) : β :=
+    (far : Binary64 → β) (y r s0 ll : Binary64) : β :=
   let th := y * fsSh r s0
   let tl := fsTl y (fsSh r s0) (fsLo r s0 ll)
   let v := fsV y (fsM r s0)
-  if fsRangeW a b th tl then last (fsT E v) (Q (th - (v - d64 wSH44)) tl (fsTt E v)) tl else dead
+  if fsRangeW a b th tl then last (fsT E v) (Q (th - (v - d64 wSH44)) tl (fsTt E v)) tl else far th
 
 def crLast (T q tl : Binary64) : Binary64 × BitVec 64 := fsEnd T q (fse tl)
 def p0Last (T q _tl : Binary64) : Binary64 × BitVec 64 := (ExecFloat.Binary.fma T q T, 0#64)
@@ -149,6 +153,42 @@ def inLastIR {Γ : List Ty} : Exp (EndCtx Γ) (.tup [.f64, .f64, .u64]) :=
   (.tcons (v# 1) (.tcons (v# 0) (.tcons (.or (.isub (.isub (.bits64 (v# 0)) (.bits64 (v# 1)))
     (.word 1#64)) (.shr (.xor (.bits64 (v# 1)) (.bits64 (v# 0))) 52)) .tnil))))))
 
+/-! ### Off the range -/
+
+/-- `1033` and `-1085`: beyond them `2^X` overflows, or is below half of the least binary64. -/
+def wHi : Nat := 0x4090240000000000
+def wLo : Nat := 0xc090f40000000000
+
+/-- `hi` for `th > a`, `lo` for `th < b`, else `mid`. -/
+def farE {β : Type} (a b : Nat) (hi lo mid : β) (th : Binary64) : β :=
+  if decide (d64 a < th) then hi else if decide (th < d64 b) then lo else mid
+
+def farIR {Γ : List Ty} {t : Ty} (a b : Nat) (th : Exp Γ .f64) (hi lo mid : Exp Γ t) : Exp Γ t :=
+  .ite (.lt64 (.f64 a) th) hi (.ite (.lt64 th (.f64 b)) lo mid)
+
+/-- `+∞` or `+0`, raising their flags; else the flag of the cold path. -/
+def farIR1 {Γ : List Ty} (a b : Nat) (th : Exp Γ .f64) : Exp Γ (.tup [.f64, .u64]) :=
+  farIR a b th (.tcons (.flag .overflow (.f64 0x7fe0000000000000) (.ofBits64 (.word 0x7ff0000000000000#64)))
+      (.tcons (.word 0#64) .tnil))
+    (.tcons (.flag .underflow (.f64 1) (.f64 0)) (.tcons (.word 0#64) .tnil))
+    (.tcons (.f64 0) (.tcons (.word 1#64) .tnil))
+
+/-- Their enclosures. -/
+def farIR2 {Γ : List Ty} (a b : Nat) (th : Exp Γ .f64) : Exp Γ (.tup [.f64, .f64, .u64]) :=
+  farIR a b th (.tcons (.flag .overflow (.f64 0x7fe0000000000000) (.f64 0x7fefffffffffffff))
+      (.tcons (.ofBits64 (.word 0x7ff0000000000000#64)) (.tcons (.word 0#64) .tnil)))
+    (.tcons (.flag .underflow (.f64 1) (.f64 0)) (.tcons (.f64 1) (.tcons (.word 0#64) .tnil)))
+    (.tcons (.f64 0) (.tcons (.f64 0) (.tcons (.word 1#64) .tnil)))
+
+/-- What they compute. -/
+def farV (a b : Nat) : Binary64 → Binary64 × BitVec 64 × Unit :=
+  farE a b (d64 0x7ff0000000000000, 0#64, ()) (d64 0, 0#64, ()) (d64 0, 1#64, ())
+def farIn : Binary64 → Binary64 × Binary64 × BitVec 64 × Unit :=
+  farE wHi wLo (d64 0x7fefffffffffffff, d64 0x7ff0000000000000, 0#64, ()) (d64 0, d64 1, 0#64, ())
+    (d64 0, d64 0, 1#64, ())
+
+/-! ### The whole -/
+
 /-- The whole on `[ll, s0, r, y, …]`. -/
 def fkIR (E : List (BitVec 64)) (a b : BitVec 64) {Γ : List Ty} {t : Ty}
     (q : ∀ {Δ : List Ty}, Exp Δ .f64 → Exp Δ .f64 → Exp Δ .f64 → Exp Δ .f64 → Exp Δ .f64 → Exp Δ .f64)
@@ -168,7 +208,7 @@ theorem fkIR_eval (E : List (BitVec 64)) (a b : BitVec 64) {pool : Nat → Binar
     (last : Exp (EndCtx (.f64 :: .f64 :: .f64 :: .f64 :: Γ)) t)
     (dead : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ) t)
     (Q : Binary64 → Binary64 → Binary64 → Binary64) (last' : Binary64 → Binary64 → Binary64 → t.denote)
-    (dead' : t.denote)
+    (dead' : Binary64 → t.denote)
     (hq : ∀ {Δ : List Ty} (ρ : Env Δ) (rr re e2 tl Tt : Exp Δ .f64),
       re.evalP pool ρ = rr.evalP pool ρ + tl.evalP pool ρ →
       e2.evalP pool ρ = re.evalP pool ρ * re.evalP pool ρ →
@@ -176,7 +216,7 @@ theorem fkIR_eval (E : List (BitVec 64)) (a b : BitVec 64) {pool : Nat → Binar
     (hl : ∀ q T j b e2 re rr v tl (ρ : Env (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ)),
       last.evalP pool (.cons q (.cons T (.cons j (.cons b (.cons e2 (.cons re (.cons rr (.cons v
         (.cons tl ρ))))))))) = last' T q tl)
-    (hd : ∀ ρ, dead.evalP pool ρ = dead') (y r s0 ll : Binary64) (ρ : Env Γ) :
+    (hd : ∀ v tl th ρ, dead.evalP pool (.cons v (.cons tl (.cons th ρ))) = dead' th) (y r s0 ll : Binary64) (ρ : Env Γ) :
     (fkIR E a b q last dead).evalP pool (.cons ll (.cons s0 (.cons r (.cons y ρ)))) =
       fkRun E a b Q last' dead' y r s0 ll := by
   have he : ∀ v tl th : Binary64, (fkEIR E q last).evalP pool

@@ -1,10 +1,13 @@
 /-
 The fast paths of the binary64 powers behind any reduction (`Red`): `Red.cr`, `Red.p0` and `Red.enc`
-(`Mathri.Pow.F64.CR.FastEnds`), and what they prove where their flag is `0`.
+(`Mathri.Pow.F64.CR.FastEnds`), and what they prove where their flag is `0`. A result off the range of binary64
+is one of them.
 -/
 module
 
 public import Mathri.Pow.F64.CR.FastEnds
+import Mathri.Pow.F64.CR.DdStage
+import Mathri.Pow.F64.Far
 import Mathri.Pow.F64.CR.FastKer
 import Mathri.Pow.F64.CR.FastPoly
 import Mathri.F64.TQ
@@ -22,9 +25,6 @@ open Mathri.Exp2 (wSH44 p0TabOK wP1)
 open Mathri.Pow.F64.Dd (ddExpOK)
 
 set_option exponentiation.threshold 2000
-
-/-- The pool of a binary64 program. -/
-abbrev P0 : Nat → Binary32 := fun w => ExecFloat.Binary.ofNatBits w
 
 /-- A reduction: where the guard `g` holds, `red` gives `y, r, s0, ll` (`Red.OK`). -/
 structure Red (α : Ty) where
@@ -47,17 +47,15 @@ variable {α : Ty} (R : Red α) (E : List (BitVec 64))
 
 /-- The correctly rounded fast path. -/
 def cr : Exp [α, .f64] (.tup [.f64, .u64]) :=
-  .unpack R.red (fkIR (fsExp E) wP1 wTl fsqIR crLastIR
-    (.tcons (.f64 0) (.tcons (.word 1#64) .tnil)))
+  .unpack R.red (fkIR (fsExp E) wP1 wTl fsqIR crLastIR (farIR1 wHi wLo (v# 2)))
 
 /-- The faithful fast path. -/
 def p0 : Exp [α, .f64] (.tup [.f64, .u64]) :=
-  .unpack R.red (fkIR (fsExp E) wTh wTl fsq0IR p0LastIR (.tcons (.f64 0) (.tcons (.word 1#64) .tnil)))
+  .unpack R.red (fkIR (fsExp E) wTh0 wTl fsq0IR p0LastIR (farIR1 wHi wLo (v# 2)))
 
 /-- The strict enclosure. -/
 def enc : Exp [α, .f64] (.tup [.f64, .f64, .u64]) :=
-  .unpack R.red (fkIR (fsExp E) wTh wTlIn fsqIR inLastIR
-    (.tcons (.f64 0) (.tcons (.f64 0) (.tcons (.word 1#64) .tnil))))
+  .unpack R.red (fkIR (fsExp E) wTh wTlIn fsqIR inLastIR (farIR2 wHi wLo (v# 2)))
 
 theorem cr_nf : (R.cr E).hasFail = false := by
   change (R.red.hasFail || _) = false; rw [R.redF]; rfl
@@ -84,16 +82,18 @@ variable {E} {R} {X : Binary64 → α.denote → ℝ}
 private theorem use (hR : R.OK X) (hE : p0TabOK E = true) (hE' : ddExpOK E = true) {x : Binary64}
     {a : α.denote}
     (hg : R.g.evalP P0 (.cons a (.cons x .nil)) = true) {β : Type} {A B : BitVec 64}
-    {Q : Binary64 → Binary64 → Binary64 → Binary64} {last : Binary64 → Binary64 → Binary64 → β} {dead : β}
+    {Q : Binary64 → Binary64 → Binary64 → Binary64} {last : Binary64 → Binary64 → Binary64 → β}
+    {far : Binary64 → β}
     {z : β} (hA0 : 2 ^ 52 ≤ A.toNat) (hA : A.toNat < 0x7ff0000000000000)
     (hB0 : 2 ^ 52 ≤ B.toNat) (hB : B.toNat < 0x7ff0000000000000) {A' B' : ℝ}
     (hA' : wordAbs A.toNat = A') (hB' : wordAbs B.toNat = B') (hA1 : A' ≤ 1012) (hB1 : B' ≤ 1 / 64)
     (hz : z = let t := R.red.evalP P0 (.cons a (.cons x .nil))
-      fkRun (fsExp E) A B Q last dead t.1 t.2.1 t.2.2.1 t.2.2.2.1) {P : β → Prop} (hd : ¬ P dead)
-    (hP : P z) : ∃ rr tl Tt T : Binary64, z = last T (Q rr tl Tt) tl ∧ Fin64 tl ∧ |val tl| < B' ∧
+      fkRun (fsExp E) A B Q last far t.1 t.2.1 t.2.2.1 t.2.2.2.1) :
+    (∃ rr tl Tt T : Binary64, z = last T (Q rr tl Tt) tl ∧ Fin64 tl ∧ |val tl| < B' ∧
       |X x a| ≤ A' + 1 / 32 ∧
       Ker (X x a) (78 / 10 / 2 ^ 53 * |val tl| + 149 / 100 / 2 ^ 62 + 1 / 2 ^ 88) T (fsq rr tl Tt) ∧
-      Ker (X x a) (1 / 2 ^ 55) T (fsq0 rr tl Tt) := by
+      Ker (X x a) (1 / 2 ^ 55) T (fsq0 rr tl Tt)) ∨
+    ∃ th : Binary64, z = far th ∧ Fin64 th ∧ |X x a - val th| ≤ 1 / 127 * |val th| + 1 / 2 ^ 90 := by
   obtain ⟨L, H, fy, y1, y2, hX⟩ := hR x a hg
   simp only at hz H fy y1 y2 hX
   generalize R.red.evalP P0 (.cons a (.cons x .nil)) = t at *
@@ -102,7 +102,8 @@ private theorem use (hR : R.OK X) (hE : p0TabOK E = true) (hE' : ddExpOK E = tru
   by_cases hr : fsRangeW A B (t.1 * fsSh t.2.1 t.2.2.1)
       (fsTl t.1 (fsSh t.2.1 t.2.2.1) (fsLo t.2.1 t.2.2.1 t.2.2.2.1)) = true
   swap
-  · rw [ite_eq_right hr] at hz; exact absurd (hz ▸ hP) hd
+  · rw [ite_eq_right hr] at hz
+    exact .inr ⟨_, hz, th_far H fy y1 y2 hX⟩
   rw [ite_eq_left hr] at hz
   obtain ⟨⟨fP, a1⟩, ft, a2⟩ := fsRangeW_spec hA0 hA hB0 hB hr
   rw [hA'] at a1
@@ -110,17 +111,38 @@ private theorem use (hR : R.OK X) (hE : p0TabOK E = true) (hE' : ddExpOK E = tru
   have a1' := a1.trans_le hA1
   have a2' := a2.trans_le hB1
   have xb := fk_X H fy y1 y2 hX a1' a2'
-  exact ⟨_, _, _, _, hz, ft, a2, by linarith only [xb, a1], fk_spec hE hE' H fy y1 y2 hX fP a1' a2',
+  exact .inl ⟨_, _, _, _, hz, ft, a2, by linarith only [xb, a1], fk_spec hE hE' H fy y1 y2 hX fP a1' a2',
     fk0_spec hE hE' H fy y1 y2 hX fP a1' a2'⟩
+
+/-- Off the range: one of the three values. -/
+private theorem far_use {β : Type} {hi lo mid : β} {Y : ℝ} {th : Binary64} (ft : Fin64 th)
+    (h : |Y - val th| ≤ 1 / 127 * |val th| + 1 / 2 ^ 90) :
+    (farE wHi wLo hi lo mid th = hi ∧ 1024 ≤ Y) ∨ (farE wHi wLo hi lo mid th = lo ∧ Y ≤ -1076) ∨ farE wHi wLo hi lo mid th = mid := by
+  have w1 : Fin64 (d64 wHi) ∧ val (d64 wHi) = 1033 := by
+    have := of_decodes (w := wHi) (q := 1033) (by decide +kernel)
+    exact ⟨this.1, by rw [this.2]; norm_num⟩
+  have w2 : Fin64 (d64 wLo) ∧ val (d64 wLo) = -1085 := by
+    have := of_decodes (w := wLo) (q := -1085) (by decide +kernel)
+    exact ⟨this.1, by rw [this.2]; norm_num⟩
+  unfold farE
+  split_ifs with h1 h2
+  · have := (lt_iff w1.1 ft).1 (of_decide_eq_true h1)
+    rw [w1.2] at this
+    exact .inl ⟨rfl, x_high h this.le⟩
+  · have := (lt_iff ft w2.1).1 (of_decide_eq_true h2)
+    rw [w2.2] at this
+    exact .inr (.inl ⟨rfl, x_low h this.le⟩)
+  · exact .inr (.inr rfl)
+
+private theorem word1 : ((1#64 : BitVec 64) = 0#64) → False := by decide
 
 theorem cr_spec (hR : R.OK X) (hE : p0TabOK E = true) (hE' : ddExpOK E = true) {x : Binary64}
     {a : α.denote}
     (hg : R.g.evalP P0 (.cons a (.cons x .nil)) = true)
     (h : ((R.cr E).evalP P0 (.cons a (.cons x .nil))).2.1 = 0#64) :
-    let z := ((R.cr E).evalP P0 (.cons a (.cons x .nil))).1
-    Fin64 z ∧ val z = Model.roundAt fmt ((2 : ℝ) ^ X x a) ∧ |X x a| ≤ 1013 := by
-  obtain ⟨rr, tl, Tt, T, hz, ft, t1, xb, K, -⟩ := use hR hE hE' hg (A := wP1) (B := wTl)
-    (Q := fsq) (last := fun T q tl => ((crLast T q tl).1, (crLast T q tl).2, ())) (dead := (d64 0, 1#64, ()))
+    RN64 ((R.cr E).evalP P0 (.cons a (.cons x .nil))).1 ((2 : ℝ) ^ X x a) := by
+  rcases use hR hE hE' hg (A := wP1) (B := wTl)
+    (Q := fsq) (last := fun T q tl => ((crLast T q tl).1, (crLast T q tl).2, ())) (far := farV wHi wLo)
     (z := (R.cr E).evalP P0 (.cons a (.cons x .nil))) (by decide) (by decide)
     (by decide) (by decide) (A' := 1012) (B' := 1 / 64)
     (by change wordAbs 0x408fa00000000000 = 1012; unfold wordAbs; norm_num)
@@ -128,34 +150,47 @@ theorem cr_spec (hR : R.OK X) (hE : p0TabOK E = true) (hE' : ddExpOK E = true) {
     (fkIR_eval (fsExp E) _ _ fsqIR crLastIR _ fsq _ _ fsqIR_eval
       (fun q T j b e2 re rr v tl ρ => by
         simp only [crLastIR, widthIR, Exp.evalP, Env.get, Mathri.Pow.ofBits_abs]; rfl)
-      (fun _ => rfl) _ _ _ _ _) (P := fun z => z.2.1 = 0#64) (by decide) h
-  rw [hz] at h ⊢
-  obtain ⟨r1, r2⟩ := fsEnd_spec ft t1 K h
-  exact ⟨r1, r2, by linarith only [xb]⟩
+      (fun _ _ _ _ => rfl) _ _ _ _ _) with ⟨rr, tl, Tt, T, hz, ft, t1, xb, K, -⟩ | ⟨th, hz, ft, hX⟩
+  · rw [hz] at h ⊢
+    obtain ⟨r1, r2⟩ := fsEnd_spec ft t1 K h
+    exact ⟨fun _ => ⟨r1, r2⟩, fun g => absurd g (not_le.2 (Dd.rpow_lt_ovf (by linarith only [xb])))⟩
+  · rw [hz] at h ⊢
+    unfold farV at h ⊢
+    rcases far_use ft hX with ⟨e, k⟩ | ⟨e, k⟩ | e
+    · rw [e]; exact high_rn k
+    · rw [e]; exact low_rn k
+    · rw [e] at h; exact (word1 h).elim
 
 theorem p0_spec (hR : R.OK X) (hE : p0TabOK E = true) (hE' : ddExpOK E = true) {x : Binary64}
-    {a : α.denote}
+    {a : α.denote} {p : ℤ} (hp : 0 ≤ p)
     (hg : R.g.evalP P0 (.cons a (.cons x .nil)) = true)
     (h : ((R.p0 E).evalP P0 (.cons a (.cons x .nil))).2.1 = 0#64) :
-    let z := ((R.p0 E).evalP P0 (.cons a (.cons x .nil))).1
-    Fin64 z ∧ |val z - (2 : ℝ) ^ X x a| ≤ ulp ((2 : ℝ) ^ X x a) := by
-  obtain ⟨rr, tl, Tt, T, hz, -, -, xb, -, K⟩ := use hR hE hE' hg (A := wTh) (B := wTl)
-    (Q := fsq0) (last := fun T q tl => ((p0Last T q tl).1, (p0Last T q tl).2, ())) (dead := (d64 0, 1#64, ()))
+    Close64 ((R.p0 E).evalP P0 (.cons a (.cons x .nil))).1 ((2 : ℝ) ^ X x a) p := by
+  rcases use hR hE hE' hg (A := wTh0) (B := wTl)
+    (Q := fsq0) (last := fun T q tl => ((p0Last T q tl).1, (p0Last T q tl).2, ())) (far := farV wHi wLo)
     (z := (R.p0 E).evalP P0 (.cons a (.cons x .nil))) (by decide) (by decide)
-    (by decide) (by decide) (A' := 896) (B' := 1 / 64)
-    (by change wordAbs 0x408c000000000000 = 896; unfold wordAbs; norm_num)
+    (by decide) (by decide) (A' := 1000) (B' := 1 / 64)
+    (by change wordAbs 0x408f400000000000 = 1000; unfold wordAbs; norm_num)
     (by change wordAbs 0x3f90000000000000 = 1 / 64; unfold wordAbs; norm_num) (by norm_num) le_rfl
     (fkIR_eval (fsExp E) _ _ fsq0IR p0LastIR _ fsq0 _ _ fsq0IR_eval
-      (fun q T j b e2 re rr v tl ρ => rfl) (fun _ => rfl) _ _ _ _ _)
-    (P := fun z => z.2.1 = 0#64) (by decide) h
-  rw [hz]
-  have m := K.mid (by norm_num) (by linarith only [xb])
-  refine fma_tq_faithful K.fT K.fq K.t0 m.2 (K.q1.trans (by norm_num)) (ε := 1 / 2 ^ 55) ?_ le_rfl
-  have := K.hV
-  rw [abs_sub_comm] at this
-  rw [show val T * val (fsq0 rr tl Tt) + val T = val T * (1 + val (fsq0 rr tl Tt)) by ring,
-    mul_comm (1 / 2 ^ 55 : ℝ)]
-  exact this
+      (fun q T j b e2 re rr v tl ρ => rfl) (fun _ _ _ _ => rfl) _ _ _ _ _)
+    with ⟨rr, tl, Tt, T, hz, -, -, xb, -, K⟩ | ⟨th, hz, ft, hX⟩
+  · rw [hz]
+    have m := K.top (by norm_num) (by linarith only [xb])
+    have f := fma_tq_faithful K.fT K.fq K.t0 m (K.q1.trans (by norm_num)) (ε := 1 / 2 ^ 55) (Y := (2 : ℝ) ^ X x a) (by
+      have := K.hV
+      rw [abs_sub_comm] at this
+      rw [show val T * val (fsq0 rr tl Tt) + val T = val T * (1 + val (fsq0 rr tl Tt)) by ring,
+        mul_comm (1 / 2 ^ 55 : ℝ)]
+      exact this) le_rfl
+    exact .inl ⟨f.1, f.2.trans (le_mul_of_one_le_left ((abs_nonneg _).trans f.2)
+      (one_le_zpow₀ (by norm_num) hp))⟩
+  · rw [hz] at h ⊢
+    unfold farV at h ⊢
+    rcases far_use ft hX with ⟨e, k⟩ | ⟨e, k⟩ | e
+    · rw [e]; exact high_close p k
+    · rw [e]; exact low_close hp k
+    · rw [e] at h; exact (word1 h).elim
 
 theorem enc_spec (hR : R.OK X) (hE : p0TabOK E = true) (hE' : ddExpOK E = true) {x : Binary64}
     {a : α.denote}
@@ -163,9 +198,9 @@ theorem enc_spec (hR : R.OK X) (hE : p0TabOK E = true) (hE' : ddExpOK E = true) 
     (h : ((R.enc E).evalP P0 (.cons a (.cons x .nil))).2.2.1 = 0#64) :
     let z := (R.enc E).evalP P0 (.cons a (.cons x .nil))
     EnclX z.1 z.2.1 ((2 : ℝ) ^ X x a) := by
-  obtain ⟨rr, tl, Tt, T, hz, ft, t1, xb, K, -⟩ := use hR hE hE' hg (A := wTh) (B := wTlIn)
+  rcases use hR hE hE' hg (A := wTh) (B := wTlIn)
     (Q := fsq) (last := fun T q tl => ((inLast T q tl).1, (inLast T q tl).2.1, (inLast T q tl).2.2, ()))
-    (dead := (d64 0, d64 0, 1#64, ()))
+    (far := farIn)
     (z := (R.enc E).evalP P0 (.cons a (.cons x .nil))) (by decide) (by decide)
     (by decide) (by decide) (A' := 896)
     (B' := 15 / 1024) (by change wordAbs 0x408c000000000000 = 896; unfold wordAbs; norm_num)
@@ -173,7 +208,14 @@ theorem enc_spec (hR : R.OK X) (hE : p0TabOK E = true) (hE' : ddExpOK E = true) 
     (fkIR_eval (fsExp E) _ _ fsqIR inLastIR _ fsq _ _ fsqIR_eval
       (fun q T j b e2 re rr v tl ρ => by
         simp only [inLastIR, widthIR, Exp.evalP, Env.get, Mathri.Pow.ofBits_abs]; rfl)
-      (fun _ => rfl) _ _ _ _ _) (P := fun z => z.2.2.1 = 0#64) (by decide) h
+      (fun _ _ _ _ => rfl) _ _ _ _ _) with ⟨rr, tl, Tt, T, hz, ft, t1, xb, K, -⟩ | ⟨th, hz, ft, hX⟩
+  swap
+  · rw [hz] at h ⊢
+    unfold farIn at h ⊢
+    rcases far_use ft hX with ⟨e, k⟩ | ⟨e, k⟩ | e
+    · rw [e]; exact high_in k
+    · rw [e]; exact low_in k
+    · rw [e] at h; exact (word1 h).elim
   rw [hz] at h ⊢
   simp only [inLast] at h ⊢
   have tl0 := abs_nonneg (val tl)

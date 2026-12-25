@@ -43,9 +43,8 @@ def RootnKOK (k : Exp [.u64, .f64] (.tup [.f64, .u64])) (p : ℤ) : Prop :=
 theorem rootnP0_ok (hT : ddTabOK T = true) (hE : p0TabOK E = true) (hE' : ddExpOK E = true) {p : ℤ}
     (hp : 0 ≤ p) : RootnKOK ((rootnRed T).p0 E) p :=
   ⟨(rootnRed T).p0_nf E, fun x n hg h => by
-    have := Red.p0_spec (rootnRed_ok hT) hE hE' hg h
-    rw [rootnRed_X (pownG'_dom hg).2.1] at this
-    exact close_of_ulp hp this⟩
+    have := Red.p0_spec (rootnRed_ok hT) hE hE' hp hg h
+    rwa [rootnRed_X (pownG'_dom hg).2.1] at this⟩
 
 def rootnPN {k : Exp [.u64, .f64] (.tup [.f64, .u64])} {p : ℤ} (hk : RootnKOK k p)
     (name slowName thm : String) (C : CertifiedRootn) (hC : C.p ≤ p) : CertifiedRootn where
@@ -81,10 +80,8 @@ def rootnCR (name slowName thm : String) (C : CertifiedRootnCR) : CertifiedRootn
     refine ⟨fun x n hd hF => ?_, rootnEnds_patch C.sound.2.1 fun x n => ?_, fun x n h1 h2 => ?_⟩
     · rw [hf] at hF; rw [e]
       split_ifs at hF ⊢ with h
-      · obtain ⟨a, b, c⟩ := Red.cr_spec (rootnRed_ok hT) hE hE' h.1 h.2
-        have o := rpow_lt_ovf c
-        rw [rootnRed_X (pownG'_dom h.1).2.1] at b o
-        exact ⟨fun _ => ⟨a, b⟩, fun g => absurd g (not_le.2 o)⟩
+      · have := Red.cr_spec (rootnRed_ok hT) hE hE' h.1 h.2
+        rwa [rootnRed_X (pownG'_dom h.1).2.1] at this
       · exact C.sound.1 x n hd hF
     · rw [e]; split_ifs with h
       · exact .inr h.1

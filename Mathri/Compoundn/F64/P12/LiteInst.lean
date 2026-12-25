@@ -16,7 +16,7 @@ namespace Mathri.Compoundn.F64.P12.LiteInst
 open Mathri.Pow.F64 Mathri.Pow.F64.Lite
 
 def compoundn_p12 : CertifiedCompoundn :=
-  compoundnPN (cnL_KOK CR.DdData.ok CR.DdData.ok4 Exp2.F64.P0.Data.tab256OK CR.DdData.expOK (full := true) (d := 0) (by positivity) tier12c_ok)
+  compoundnPN (cnL_KOK CR.DdData.ok CR.DdData.ok4 Exp2.F64.P0.Data.tab256OK CR.DdData.expOK (full := true) (d := 0) (by positivity) tier12c_ok) (by norm_num)
     "mathri_compoundn_p12" "compoundn_p0_full" "Mathri.Compoundn.F64.P12.LiteInst.compoundn_p12" P0.Inst.compoundn_p0 (by decide)
 
 end Mathri.Compoundn.F64.P12.LiteInst
