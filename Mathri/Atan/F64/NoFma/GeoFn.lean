@@ -60,7 +60,7 @@ def fnN (lo hi : BitVec 64) (asn : Bool) (cs : List Col) (os : List SL.Op) (e : 
 
 /-! ## The program computes the model -/
 
-private theorem kerNIR_eval {asn : Bool} {cs : List Col} {os : List SL.Op} {t : Ty}
+theorem kerNIR_eval {asn : Bool} {cs : List Col} {os : List SL.Op} {t : Ty}
     (k : Exp (SL.Ctx [.u32, .f64, .f64] (SL.after os (SL.bump cs.length 2))) t) (x : Binary64) :
     ∃ τ : Env (SL.Ctx [.u32, .f64, .f64] (SL.bump cs.length 2)),
       (kerNIR asn cs os k).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) =

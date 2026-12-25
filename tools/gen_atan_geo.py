@@ -212,6 +212,8 @@ TIERS64 = {
 # The same tables without FMA (`Mathri.Atan.F64.NoFma.GeoSpec`): the module with the checks, the table's
 # module, the function, the degree, and (theorem, check).
 CERTS64 = {
+    'AsinCRNoFma': ('Mathri/Atan/F64/CR/NoFma/GeoAsinCert.lean', 'Mathri.Atan.F64.CR.GeoAsinData', True, 9,
+                    (('ok', 'rowOK9n Asin4.A'), ('okc', 'rowOK9nc Asin4.A'))),
     'AsinP0NoFma': ('Mathri/Atan/F64/P0/NoFma/GeoAsinCert.lean', 'Mathri.Atan.F64.P0.GeoAsinData', True, 8,
                     (('ok', 'rowOK8n Asin4.A (9 * 2 ^ 51)'), ('okc', 'rowOK8nc Asin4.A (2 ^ 54)'))),
     'AtanP22NoFma': ('Mathri/Atan/F64/P22/NoFma/GeoAtanCert.lean', 'Mathri.Atan.F64.P22.GeoAtanData', False, 4,
@@ -292,13 +294,13 @@ def gen_cert64(path, data, asn, n, checks):
     ns = path[:-5].replace('/', '.')
     f = str(asn).lower()
     txt = HEAD % f'The checks of the rows of `{data}` for the programs without FMA\n(`Mathri.Atan.Geo.fnN`).'
-    txt += f'import {data}\nimport Mathri.Atan.F64.NoFma.GeoSpec\nimport Mathri.Atan.Geo.{a.name}\n'
+    txt += f'import {data}\nimport Mathri.Atan.F64.{"CR." if n == 9 else ""}NoFma.GeoSpec\nimport Mathri.Atan.Geo.{a.name}\n'
     txt += 'import Mathlib.Tactic.IntervalCases\n\n'
     txt += f'namespace {ns}\n\nopen Mathri.Atan.Geo {data}\n\n'
     for thm, ok in checks:
-        txt += pairs('rows' + thm[2:], f'pair {n} (onCell {f} ({ok})) T U', a.N // 2) + '\n'
+        txt += pairs('rows' + thm[2:], f'pair{"9" if n == 9 else f" {n}"} (onCell {f} ({ok})) T U', a.N // 2) + '\n'
         txt += (f'theorem {thm} : TabOKc {a.name}.A ({ok}) (cols{n} T U) :=\n'
-                f'  tabOKc{n} {data}.cols rows{thm[2:]}\n\n')
+                f'  {"tabOK9" if n == 9 else f"tabOKc{n}"} {data}.cols rows{thm[2:]}\n\n')
     write(path, txt + f'end {ns}\n', private_imports=r'Mathlib\.Tactic\.IntervalCases')
 
 

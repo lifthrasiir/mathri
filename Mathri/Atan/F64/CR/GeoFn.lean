@@ -145,7 +145,7 @@ theorem tryIR_eval {Γ : List Ty} (co : Bool) (s L x : Var Γ .f64) (slow : Fn1D
   · simp only [Exp.evalP, Env.get, Bool.false_eq_true, ↓reduceIte, Fn1D.cold_eval, decide_eq_true_eq]
   · simp only [Exp.evalP, Env.get, ↓reduceIte, Fn1D.cold_eval, decide_eq_true_eq]
 
-private theorem nth_get {Γ : List Ty} (n : ℕ) : ∀ (i : ℕ) (ρ : Env (SL.Ctx Γ (n + 1 + i))),
+theorem nth_get {Γ : List Ty} (n : ℕ) : ∀ (i : ℕ) (ρ : Env (SL.Ctx Γ (n + 1 + i))),
     ρ.get (nth n i) = (SL.vals (n + 1 + i) ρ).getD i (SL.word 0)
   | 0, .cons _ _ => rfl
   | i + 1, .cons _ ρ => nth_get n i ρ

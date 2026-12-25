@@ -384,7 +384,7 @@ private theorem ideal4nc (w c0 : ℕ) (cs : List ℕ) (x t xh : Binary64) (T : �
 /-! ## The kernels -/
 
 /-- The row an input of the fast path reads, and what holds there. -/
-private theorem row_factsN {A : Anch} (hS : Std A) (hA : ∀ p < A.N, A.ok p = true)
+theorem row_factsN {A : Anch} (hS : Std A) (hA : ∀ p < A.N, A.ok p = true)
     {ok : ℕ → List ℕ → Bool} {cs : List Col} (hT : TabOKc A ok cs)
     (hok : ∀ p w ws, ok p (w :: ws) = true → wsOK A w ws = true) (hl : 1 ≤ cs.length)
     {x : Binary64} (fx : Fin64 x) (hx : val x ^ 2 ≤ xMax A.asn) :
@@ -635,8 +635,39 @@ theorem acos_spec4n {A : Anch} (hS : Std A) (ha : A.asn = true) (hA : ∀ p < A.
 
 /-! ## The faithful kernels -/
 
+/-- `t_split` for a word `c_0` of a table. -/
+theorem t_c0 {w c0 : ℕ} {x : Binary64} (fx : Fin64 x) (h1 : |val x| ≤ 1) (h0 : 1 / 2 ^ 60 ≤ |val x|)
+    (fw : Fin64 (SL.word w)) (hwb : |val (SL.word w)| ≤ 65536) (hn : numOK 256 c0 = true) (hc : c0OK c0 = true) :
+    let xh := hi x 27
+    let c := SL.word c0
+    let t := (xh * xh - SL.word w) + (x - xh) * (x + xh)
+    (Fin64 t ∧ |val t - (val x ^ 2 - val (SL.word w))| ≤
+      21 / 10 / 9007199254740992 * |val x ^ 2 - val (SL.word w)| + 1 / 2 ^ 74) ∧
+    (Fin64 (xh * c) ∧ |val (xh * c)| ≤ val c * |val x|) ∧
+    (Fin64 ((x - xh) * c) ∧ |val x * val c - val (xh * c)| ≤ 1 / 2 ^ 25 * (val c * |val x|) ∧
+      |val ((x - xh) * c) - (val x * val c - val (xh * c))| ≤ 1 / 2 ^ 77 * (val c * |val x|)) := by
+  obtain ⟨fc, vc⟩ := num_val hn
+  simp only [c0OK, Bool.and_eq_true, decide_eq_true_eq] at hc
+  obtain ⟨⟨c27, c1⟩, c2⟩ := hc
+  have hw64 : c0 < 2 ^ 64 := by simp only [numOK, Bool.and_eq_true, decide_eq_true_eq] at hn; exact hn.1.1.1
+  have hcb : ExecFloat.Binary.toNatBits (SL.word c0) = c0 := toNatBits_ofNatBits_lt _ hw64
+  have hhi : hi (SL.word c0) 27 = SL.word c0 := by
+    unfold NoFma.hi
+    rw [hiWord_eq _ _ (by norm_num), hcb, c27, Nat.sub_zero]
+  have hc0 : 1 / 2 ≤ val (SL.word c0) := by
+    rw [vc, le_div_iff₀ (by positivity)]
+    have : (2 : ℝ) ^ 255 ≤ (num 256 c0 : ℝ) := by exact_mod_cast c1
+    calc (1 : ℝ) / 2 * 2 ^ 256 = 2 ^ 255 := by ring
+      _ ≤ _ := this
+  have hc2 : val (SL.word c0) ≤ 2 := by
+    rw [vc, div_le_iff₀ (by positivity)]
+    have : (num 256 c0 : ℝ) ≤ 2 ^ 257 := by exact_mod_cast c2
+    calc (num 256 c0 : ℝ) ≤ 2 ^ 257 := this
+      _ = 2 * 2 ^ 256 := by ring
+  exact t_split fx h1 h0 fw hwb fc hhi hc0 hc2
+
 /-- What `t_split` gives, as starting bounds. -/
-private theorem t8 {w c0 : ℕ} {x : Binary64} (fx : Fin64 x) (h1 : |val x| ≤ 1) (h0 : 1 / 2 ^ 60 ≤ |val x|)
+theorem t8 {w c0 : ℕ} {x : Binary64} (fx : Fin64 x) (h1 : |val x| ≤ 1) (h0 : 1 / 2 ^ 60 ≤ |val x|)
     (fw : Fin64 (SL.word w)) (hwb : |val (SL.word w)| ≤ 65536) (hn : numOK 256 c0 = true) (hc : c0OK c0 = true)
     {T : ℕ} (hT : |val x ^ 2 - val (SL.word w)| * 2 ^ 256 ≤ T) :
     let xh := hi x 27
