@@ -226,11 +226,10 @@ public import Mathri.Atanpi.F32.P3.Inst
 public import Mathri.Atanpi.F32.P5.Inst
 public import Mathri.Atanpi.F32.ArcInst
 public import Mathri.Atanpi.F32.P0.CastInst
-public import Mathri.Atanpi.F32.TruncInst
+public import Mathri.Atanpi.F32.P13.Inst
 public import Mathri.Atanpi.F32.IN.RowInst
 public import Mathri.Atanpi.F32.P13.NoFma
 public import Mathri.Atanpi.F32.P13.Atan2NoFma
-public import Mathri.Atanpi.F32.P14.Inst
 public import Mathri.Atanpi.F32.P2.Atan2NoFma
 public import Mathri.Atanpi.F32.P3.Atan2Gen
 public import Mathri.Atanpi.F32.P6.Atan2Gen
@@ -257,6 +256,7 @@ public import Mathri.Atanpi.F64.P3.AsinGen
 public import Mathri.Atanpi.F64.P3.AcosGen
 public import Mathri.Atanpi.F64.P27.AsinGen
 public import Mathri.Atanpi.F64.P27.AcosGen
+public import Mathri.Atanpi.F64.P27.Gen
 public import Mathri.Atanpi.F64.CR.Gen
 public import Mathri.Atanpi.F64.CR.ZGen
 public import Mathri.Atanpi.F64.CR.RowGen
@@ -1182,27 +1182,17 @@ SPMD code (whose lanes would read a row of coefficients each). -/
 def atanpifRow : Rung Atanpi.atanpif := progV Atanpi.ofAtanpifCR Atanpi.F32.CR.Row.Gen.cr
   Atanpi.F32.CR.Gen.cr
 
-/-- `mathri_atanpif_p0` with FMA: the row of `cr` cut short in scalar code, the binary64 `atanpi_p0` in
-SPMD code. -/
-def atanpifP0 : Rung Atanpi.atanpif := progV Atanpi.ofAtanpif Atanpi.F32.TruncInst.p0
-  Atanpi.F32.P0.CastInst.atanpif_p0
-
-/-- Scalar code runs the rows of `cr` cut short (`p13`, `p2`, `p0`), SPMD code the programs without a
-table (`p14`, `p5`, `p3`) and `p0`. All of them and the FMA-free `p13` run outside round-to-nearest
-`cr` (`Mathri.Atanpi.altAtanpif`). -/
+/-- `p13`, `p5` and `p3` are one division and a polynomial, with a branch for the ends in scalar code and
+selects in SPMD code. In scalar code `cr` is as fast as `p3`, and `p0` is the binary64 `atanpi_p27` in
+SPMD code only. All of them and the FMA-free `p13` run outside round-to-nearest `cr`
+(`Mathri.Atanpi.altAtanpif`). -/
 def atanpif : Fam where
   F := Atanpi.atanpif
   ladder := [
-    rungAt (.p 14) (prog Atanpi.ofAtanpif Atanpi.F32.TruncInst.p13)
-      (prog Atanpi.ofAtanpif Atanpi.F32.P14.Inst.atanpif_p14),
-    rungAt (.p 13) (prog Atanpi.ofAtanpif Atanpi.F32.TruncInst.p13)
-      (prog Atanpi.ofAtanpif Atanpi.F32.P5.Inst.atanpif_p5),
-    rungAt (.p 5) (prog Atanpi.ofAtanpif Atanpi.F32.TruncInst.p2)
-      (prog Atanpi.ofAtanpif Atanpi.F32.P5.Inst.atanpif_p5),
-    rungAt (.p 3) (prog Atanpi.ofAtanpif Atanpi.F32.TruncInst.p2)
-      (prog Atanpi.ofAtanpif Atanpi.F32.P3.Inst.atanpif_p3),
-    rungAt (.p 2) (prog Atanpi.ofAtanpif Atanpi.F32.TruncInst.p2) atanpifP0,
-    atanpifP0,
+    progV Atanpi.ofAtanpif Atanpi.F32.P13.Inst.atanpif_p13 Atanpi.F32.P13.Inst.atanpif_p13V,
+    progV Atanpi.ofAtanpif Atanpi.F32.P5.Inst.atanpif_p5 Atanpi.F32.P5.Inst.atanpif_p5V,
+    rungAt (.p 3) atanpifRow (prog Atanpi.ofAtanpif Atanpi.F32.P3.Inst.atanpif_p3),
+    rungAt (.p 0) atanpifRow (prog Atanpi.ofAtanpif Atanpi.F32.P0.CastInst.atanpif_p0),
     atanpifRow]
   ladderNoFma := [prog Atanpi.ofAtanpif Atanpi.F32.P13.NoFma.atanpif_p13,
     prog Atanpi.ofAtanpifCR Atanpi.F32.CR.Gen.cr]
@@ -1217,12 +1207,12 @@ SPMD code (whose lanes would read a row of coefficients each). -/
 def asinpifRow : Rung Atanpi.asinpif := progV Atanpi.ofAsinpifCR Atanpi.F32.CR.ArcRow.AsinGen.cr
   Atanpi.F32.CR.AsinGen.cr
 
-/-- `p3` runs in scalar and SPMD code; `p0` is the binary64 `asinpi_p26` in SPMD code and `cr` in scalar code.
+/-- `p3` has a branch for a tiny `x` in scalar code and selects in SPMD code; `p0` is the binary64 `asinpi_p26` in SPMD code and `cr` in scalar code.
 They and the FMA-free `p3` run outside round-to-nearest `cr`, which has no FMA
 (`Mathri.Atanpi.altAsinpif`). -/
 def asinpif : Fam where
   F := Atanpi.asinpif
-  ladder := [prog Atanpi.ofAsinpif Atanpi.F32.ArcInst.asinpif_p3,
+  ladder := [progV Atanpi.ofAsinpif Atanpi.F32.ArcInst.asinpif_p3 Atanpi.F32.ArcInst.asinpif_p3V,
     rungAt (.p 0) asinpifRow (prog Atanpi.ofAsinpif Atanpi.F32.P0.CastInst.asinpif_p0),
     asinpifRow]
   ladderNoFma := [prog Atanpi.ofAsinpif Atanpi.F32.P3.NoFma.asinpif_p3,
@@ -1234,12 +1224,12 @@ SPMD code (whose lanes would read a row of coefficients each). -/
 def acospifRow : Rung Atanpi.acospif := progV Atanpi.ofAcospifCR Atanpi.F32.CR.ArcRow.AcosGen.cr
   Atanpi.F32.CR.AcosGen.cr
 
-/-- `p3` runs in scalar and SPMD code; `p0` is the binary64 `acospi_p26` in SPMD code and `cr` in scalar code.
+/-- `p3` has a branch for a tiny `x` in scalar code and selects in SPMD code; `p0` is the binary64 `acospi_p26` in SPMD code and `cr` in scalar code.
 They and the FMA-free `p3` run outside round-to-nearest `cr`, which has no FMA
 (`Mathri.Atanpi.altAcospif`). -/
 def acospif : Fam where
   F := Atanpi.acospif
-  ladder := [prog Atanpi.ofAcospif Atanpi.F32.ArcInst.acospif_p3,
+  ladder := [progV Atanpi.ofAcospif Atanpi.F32.ArcInst.acospif_p3 Atanpi.F32.ArcInst.acospif_p3V,
     rungAt (.p 0) acospifRow (prog Atanpi.ofAcospif Atanpi.F32.P0.CastInst.acospif_p0),
     acospifRow]
   ladderNoFma := [prog Atanpi.ofAcospif Atanpi.F32.P3.NoFma.acospif_p3,
@@ -1277,10 +1267,12 @@ def atan2pif : Fam where
     prog Atanpi.ofAtan2pif Atanpi.F32.P0.Atan2Gen.p0,
     prog Atanpi.ofAtan2pifCR Atanpi.F32.CR.Atan2Gen.cr]
 
-/-- `p0` is faster than the `p4`, `p13` and `p28` before it, which are work versions. -/
+/-- `p27` is one division and one polynomial; `p0` is a table, with selects for everything in SPMD code. The
+`p4`, `p13` and `p28` before them are work versions. -/
 def atanpi : Fam where
   F := Atanpi.atanpi
-  ladder := [prog Atanpi.ofAtanpi Atanpi.F64.P0.ZGen.p0,
+  ladder := [prog Atanpi.ofAtanpi Atanpi.F64.P27.Gen.p27,
+    progV Atanpi.ofAtanpi Atanpi.F64.P0.ZGen.p0 Atanpi.F64.P0.ZGen.p0V,
     progV Atanpi.ofAtanpiCR Atanpi.F64.CR.ZGen.cr Atanpi.F64.CR.Gen.cr_spmd]
   work := [prog Atanpi.ofAtanpi Atanpi.F64.P28.Gen.p28,
     prog Atanpi.ofAtanpi Atanpi.F64.P13.Gen.p13,
@@ -4336,30 +4328,33 @@ def altModes32 : List AltMode32 :=
    Atanpi.altAtanpif Atanpi.F32.P5.Inst.atanpif_p5 Atanpi.atanpifCrFma Atanpi.atanpifCrFma_any
      "Mathri.Atanpi.atanpifCrFma_any" Atanpi.F32.P5.Inst.atanpif_p5_any
      "Mathri.Atanpi.F32.P5.Inst.atanpif_p5_any",
-   Atanpi.altAtanpif Atanpi.F32.P14.Inst.atanpif_p14 Atanpi.atanpifCrFma Atanpi.atanpifCrFma_any
-     "Mathri.Atanpi.atanpifCrFma_any" Atanpi.F32.P14.Inst.atanpif_p14_any
-     "Mathri.Atanpi.F32.P14.Inst.atanpif_p14_any",
-   Atanpi.altAtanpif Atanpi.F32.TruncInst.p13 Atanpi.atanpifCrFma Atanpi.atanpifCrFma_any
-     "Mathri.Atanpi.atanpifCrFma_any" Atanpi.F32.TruncInst.p13_any
-     "Mathri.Atanpi.F32.TruncInst.p13_any",
-   Atanpi.altAtanpif Atanpi.F32.TruncInst.p2 Atanpi.atanpifCrFma Atanpi.atanpifCrFma_any
-     "Mathri.Atanpi.atanpifCrFma_any" Atanpi.F32.TruncInst.p2_any
-     "Mathri.Atanpi.F32.TruncInst.p2_any",
-   Atanpi.altAtanpif Atanpi.F32.TruncInst.p0 Atanpi.atanpifCrFma Atanpi.atanpifCrFma_any
-     "Mathri.Atanpi.atanpifCrFma_any" Atanpi.F32.TruncInst.p0_any
-     "Mathri.Atanpi.F32.TruncInst.p0_any",
+   Atanpi.altAtanpif Atanpi.F32.P5.Inst.atanpif_p5V Atanpi.atanpifCrFma Atanpi.atanpifCrFma_any
+     "Mathri.Atanpi.atanpifCrFma_any" Atanpi.F32.P5.Inst.atanpif_p5V_any
+     "Mathri.Atanpi.F32.P5.Inst.atanpif_p5V_any",
+   Atanpi.altAtanpif Atanpi.F32.P13.Inst.atanpif_p13 Atanpi.atanpifCrFma Atanpi.atanpifCrFma_any
+     "Mathri.Atanpi.atanpifCrFma_any" Atanpi.F32.P13.Inst.atanpif_p13_any
+     "Mathri.Atanpi.F32.P13.Inst.atanpif_p13_any",
+   Atanpi.altAtanpif Atanpi.F32.P13.Inst.atanpif_p13V Atanpi.atanpifCrFma Atanpi.atanpifCrFma_any
+     "Mathri.Atanpi.atanpifCrFma_any" Atanpi.F32.P13.Inst.atanpif_p13V_any
+     "Mathri.Atanpi.F32.P13.Inst.atanpif_p13V_any",
    Atanpi.altAtanpif Atanpi.F32.P0.CastInst.atanpif_p0 Atanpi.atanpifCrFma Atanpi.atanpifCrFma_any
      "Mathri.Atanpi.atanpifCrFma_any" Atanpi.F32.P0.CastInst.atanpif_p0_any
      "Mathri.Atanpi.F32.P0.CastInst.atanpif_p0_any",
    Atanpi.altAsinpif Atanpi.F32.ArcInst.asinpif_p3 Atanpi.asinpifCrFma Atanpi.asinpifCrFma_any
      "Mathri.Atanpi.asinpifCrFma_any" Atanpi.F32.ArcInst.asinpif_p3_any
      "Mathri.Atanpi.F32.ArcInst.asinpif_p3_any",
-   Atanpi.altAsinpif Atanpi.F32.P0.CastInst.asinpif_p0 Atanpi.asinpifCrFma Atanpi.asinpifCrFma_any
-     "Mathri.Atanpi.asinpifCrFma_any" Atanpi.F32.P0.CastInst.asinpif_p0_any
-     "Mathri.Atanpi.F32.P0.CastInst.asinpif_p0_any",
+   Atanpi.altAsinpif Atanpi.F32.ArcInst.asinpif_p3V Atanpi.asinpifCrFma Atanpi.asinpifCrFma_any
+     "Mathri.Atanpi.asinpifCrFma_any" Atanpi.F32.ArcInst.asinpif_p3V_any
+     "Mathri.Atanpi.F32.ArcInst.asinpif_p3V_any",
    Atanpi.altAcospif Atanpi.F32.ArcInst.acospif_p3 Atanpi.acospifCrFma Atanpi.acospifCrFma_any
      "Mathri.Atanpi.acospifCrFma_any" Atanpi.F32.ArcInst.acospif_p3_any
      "Mathri.Atanpi.F32.ArcInst.acospif_p3_any",
+   Atanpi.altAcospif Atanpi.F32.ArcInst.acospif_p3V Atanpi.acospifCrFma Atanpi.acospifCrFma_any
+     "Mathri.Atanpi.acospifCrFma_any" Atanpi.F32.ArcInst.acospif_p3V_any
+     "Mathri.Atanpi.F32.ArcInst.acospif_p3V_any",
+   Atanpi.altAsinpif Atanpi.F32.P0.CastInst.asinpif_p0 Atanpi.asinpifCrFma Atanpi.asinpifCrFma_any
+     "Mathri.Atanpi.asinpifCrFma_any" Atanpi.F32.P0.CastInst.asinpif_p0_any
+     "Mathri.Atanpi.F32.P0.CastInst.asinpif_p0_any",
    Atanpi.altAcospif Atanpi.F32.P0.CastInst.acospif_p0 Atanpi.acospifCrFma Atanpi.acospifCrFma_any
      "Mathri.Atanpi.acospifCrFma_any" Atanpi.F32.P0.CastInst.acospif_p0_any
      "Mathri.Atanpi.F32.P0.CastInst.acospif_p0_any",
