@@ -364,6 +364,7 @@ public import Mathri.Sinh.F32.CR.CellPoly.GenTanhFma
 public import Mathri.Sinh.F32.TanhCrAlt
 public import Mathri.Sinh.F32.P0.Inst
 public import Mathri.Sinh.F32.P0.GenCoshTab
+public import Mathri.Sinh.F32.P0.GenCoshSel
 public import Mathri.Sinh.F32.P0.GenSinhSel
 public import Mathri.Sinh.F32.P2.GenSinh
 public import Mathri.Sinh.F32.P2.GenCosh
@@ -1913,6 +1914,12 @@ def coshf : Fam where
     rungAt (.p 0) (prog Sinh.ofCoshf Sinh.F32.P0.GenCoshTab.certified)
       (prog (Sinh.ofCoshfCR · "Mathri.TMD.coshf_tmd, Mathri.TMD.coshf_cell") Sinh.F32.CR.GenCosh.cr),
     prog (Sinh.ofCoshfCR · "Mathri.TMD.coshf_tmd, Mathri.TMD.coshf_cell") Sinh.F32.CR.GenCosh.cr]
+  ladderX86 := [
+    rungAt (.p 2) (prog Sinh.ofCoshf Sinh.F32.P0.GenCoshTab.certified)
+      (prog Sinh.ofCoshf Sinh.F32.P2.GenCosh.coshf_p2),
+    rungAt (.p 0) (prog Sinh.ofCoshf Sinh.F32.P0.GenCoshTab.certified)
+      (prog Sinh.ofCoshf Sinh.F32.P0.GenCoshSel.certified),
+    prog (Sinh.ofCoshfCR · "Mathri.TMD.coshf_tmd, Mathri.TMD.coshf_cell") Sinh.F32.CR.GenCosh.cr]
   ladderNoFma := [
     rungAt (.p 2) (prog Sinh.ofCoshf Sinh.F32.P0.NoFma.Inst.coshf_p0)
       (prog Sinh.ofCoshf Sinh.F32.P2.NoFma.GenCosh.coshf_p2),
@@ -1928,7 +1935,7 @@ def coshf : Fam where
         "Mathri.TMD.coshf_tmd, Mathri.TMD.coshf_cell"
       spmd := some (Sinh.ofCoshfCR Sinh.F32.CR.CellPoly.GenCosh.cr
         "Mathri.TMD.coshf_cell") }]
-  -- what the scalar `p0` and `p2` run outside round-to-nearest (`altModes32`)
+  -- what `p0` and `p2` run outside round-to-nearest (`altModes32`)
   work := [prog Sinh.ofCoshf Sinh.F32.P0.Inst.coshf_p0]
   workNoFma := [prog Sinh.ofCoshf Sinh.F32.P0.Inst.coshf_p0NoFma]
 
@@ -4778,6 +4785,9 @@ def altModes32 : List AltMode32 :=
    Sinh.altCoshf Sinh.F32.P0.GenCoshTab.certified Sinh.F32.P0.Inst.coshf_p0
      Sinh.F32.P0.Inst.coshf_p0_any "Mathri.Sinh.F32.P0.Inst.coshf_p0_any"
      Sinh.F32.P0.GenCoshTab.any "Mathri.Sinh.F32.P0.GenCoshTab.any",
+   Sinh.altCoshf Sinh.F32.P0.GenCoshSel.certified Sinh.F32.P0.Inst.coshf_p0
+     Sinh.F32.P0.Inst.coshf_p0_any "Mathri.Sinh.F32.P0.Inst.coshf_p0_any"
+     Sinh.F32.P0.GenCoshSel.any "Mathri.Sinh.F32.P0.GenCoshSel.any",
    Sinh.altSinhf Sinh.F32.P2.GenSinh.sinhf_p2 Sinh.F32.P0.Inst.sinhf_p0
      Sinh.F32.P0.Inst.sinhf_p0_any "Mathri.Sinh.F32.P0.Inst.sinhf_p0_any"
      Sinh.F32.P2.GenSinh.sinhf_p2_any "Mathri.Sinh.F32.P2.GenSinh.sinhf_p2_any",
