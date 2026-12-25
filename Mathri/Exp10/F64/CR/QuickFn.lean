@@ -62,23 +62,30 @@ def quick10F (T : List (BitVec 64)) (slow : Binary64 → Binary64) : Binary64 �
 
 /-! ## The program -/
 
+/-- The kernel's context: `[q, P, r2, tr, t, i, v, r, k, s, x]`. -/
+abbrev Quick10Ctx : List Ty := [.f64, .f64, .f64, .f64, .f64, .u64, .u64, .f64, .f64, .f64, .f64]
+
+/-- The kernel on `x`, then `k` on `q` (variable 0) and `t` (variable 4); `x` is variable 10. -/
+def quick10KerIR (T : List (BitVec 64)) {τ : Ty} (k : Exp Quick10Ctx τ) : Exp [.f64] τ :=
+  -- s: [s, x]
+  .let_ (.fma64 (v# 0) (.f64 wQInv10) (.f64 wSH52))
+  -- k: [k, s, x]
+  (.let_ (.sub64 (v# 0) (.f64 wSH52))
+  -- r: [r, k, s, x]
+  (.let_ (.fma64 (.neg64 (v# 0)) (.f64 wQL2L10) (.fma64 (.neg64 (v# 0)) (.f64 wQL2H10) (v# 2)))
+  -- v: [v, r, k, s, x]
+  (.let_ (.bits64 (v# 2)) (quickTabIR T (quickQIR quickW10 k)))))
+
 /-- The program. -/
 def quick10Fn (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String) : Fn1D :=
   ⟨name, quickShellIR wQuickLo wQuickHi10
-    -- s: [s, x]
-    (.let_ (.fma64 (v# 0) (.f64 wQInv10) (.f64 wSH52))
-    -- k: [k, s, x]
-    (.let_ (.sub64 (v# 0) (.f64 wSH52))
-    -- r: [r, k, s, x]
-    (.let_ (.fma64 (.neg64 (v# 0)) (.f64 wQL2L10) (.fma64 (.neg64 (v# 0)) (.f64 wQL2H10) (v# 2)))
-    -- v: [v, r, k, s, x]
-    (.let_ (.bits64 (v# 2))
-      (quickTabIR T (quickPolyIR quickW10 wQuickC10 (slow.cold slowName (v# 12))))))))
+    (quick10KerIR T
+      (quickEndIR wQuickC10 (.succ (.succ (.succ (.succ .zero)))) (slow.cold slowName (v# 12))))
     (slow.cold slowName (v# 0))⟩
 
 theorem quick10Fn_run (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String) (x : Binary64) :
     (quick10Fn T slow slowName name).run x = quick10F T slow.run x := by
-  unfold quick10Fn quickShellIR quickTabIR quickPolyIR quickEndIR quick10F quickShellF Fn1D.cold
+  unfold quick10Fn quickShellIR quick10KerIR quickTabIR quickQIR quickEndIR quick10F quickShellF Fn1D.cold
     Fn1D.run Exp.eval
   simp only [Exp.evalP, Env.get, Env.pushT, List.reverseAux, decide_eq_true_eq]
   rfl

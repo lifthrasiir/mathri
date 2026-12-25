@@ -100,41 +100,6 @@ private theorem ker_w (nf : Bool) (m : Mode) {Z P N : Binary64} {lam r : ℝ} (l
   rw [sub_add_sub_cancel] at t
   linarith only [t, h1, hz]
 
-/-- The exact polynomial at `w`, `2^-49` away. -/
-private theorem poly_near' {w lam o Q0 Q1 C2 C3 : ℝ} (l0 : 0 < lam) (l1 : lam ≤ 3 / 2)
-    (ho : |o| ≤ 1 / 509) (hw : |w - lam * o| ≤ 1 / 2 ^ 49) (b0 : |Q0| ≤ 2) (b1 : |Q1| ≤ 3)
-    (h0 : |lam * Q0 - C2| ≤ 1 / 2 ^ 50) (h1 : |lam ^ 2 * Q1 - C3| ≤ 1 / 2 ^ 50) :
-    |w * w * (w * Q1 + Q0) + w - lam * (o + C2 * o ^ 2 + C3 * o ^ 3)| ≤ 6 / 2 ^ 50 := by
-  -- `poly_near` at `λ·o`, and `w` against `λ·o`
-  have k := poly_near (w := lam * o) l0 l1 ho (by rw [sub_self, abs_zero]; positivity) b0 b1 h0 h1
-  have al : |lam| ≤ 3 / 2 := abs_le.2 ⟨by linarith only [l0], l1⟩
-  have aW : |lam * o| ≤ 1 / 339 := (pm al ho).trans (by norm_num)
-  have aw : |w| ≤ 1 / 338 := (abs_le_of_sub hw).trans (by linarith only [aW])
-  set V := lam * o
-  have e : w * w * (w * Q1 + Q0) + w - (V * V * (V * Q1 + Q0) + V) =
-      (w - V) * (1 + Q0 * (w + V) + Q1 * (w * w + w * V + V * V)) := by ring
-  have s1 : |w + V| ≤ 1 / 338 + 1 / 339 := (abs_add_le _ _).trans (add_le_add aw aW)
-  have s2 : |w * w + w * V + V * V| ≤ 1 / 30000 := by
-    have t1 := pm aw aw
-    have t2 := pm aw aW
-    have t3 := pm aW aW
-    have t4 := abs_add_le (w * w + w * V) (V * V)
-    have t5 := abs_add_le (w * w) (w * V)
-    linarith only [t1, t2, t3, t4, t5]
-  have f1 : |1 + Q0 * (w + V) + Q1 * (w * w + w * V + V * V)| ≤ 11 / 10 := by
-    have t1 := pm b0 s1
-    have t2 := pm b1 s2
-    have t3 := abs_add_le (1 + Q0 * (w + V)) (Q1 * (w * w + w * V + V * V))
-    have t4 := abs_add_le 1 (Q0 * (w + V))
-    rw [abs_one] at t4
-    linarith only [t1, t2, t3, t4]
-  have g := pm hw f1
-  rw [← e] at g
-  have t := abs_add_le (w * w * (w * Q1 + Q0) + w - (V * V * (V * Q1 + Q0) + V))
-    (V * V * (V * Q1 + Q0) + V - lam * (o + C2 * o ^ 2 + C3 * o ^ 3))
-  rw [sub_add_sub_cancel] at t
-  linarith only [t, g, k]
-
 /-- The polynomial in any mode against `λ·log (1 + ω)`. -/
 private theorem ker_poly (nf : Bool) (m : Mode) {W : Words} {lam : ℝ} (h : OK lam W) {w : Binary64} {o : ℝ}
     (fw : Fin64 w) (ho : |o| ≤ 1 / 509) (hw : |val w - lam * o| ≤ 1 / 2 ^ 49) :
@@ -178,7 +143,8 @@ private theorem ker_poly (nf : Bool) (m : Mode) {W : Words} {lam : ℝ} (h : OK 
   have hsq : |s * q - val w * val w * (val w * val (f64w W.q1) + val (f64w W.q0))| ≤ 1 / 2 ^ 60 := by
     refine (err_mul es' eq' pw aq).trans ?_
     norm_num
-  have hn := poly_near' lp l1 ho hw b0 b1 h0 h1
+  have hn := (poly_near (by norm_num) lp l1 ho hw b0 b1 h0 h1).trans
+    (by norm_num : (1 : ℝ) / 2 ^ 49 * (11 / 10) + 1 / 2 ^ 50 ≤ 6 / 2 ^ 50)
   have hc := pm al (cubic_err ho)
   rw [mul_sub] at hc
   refine ⟨fp, ?_, (abs_le_of_sub ep').trans (by linarith only [zp])⟩

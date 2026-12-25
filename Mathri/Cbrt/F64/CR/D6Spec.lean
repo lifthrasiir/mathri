@@ -29,7 +29,7 @@ theorem cbD6F_eq (m : Mode) {x : Binary64} (h : ¬ dNormal (bits64 x)) : cbD6F m
   unfold cbD6F; rw [ite_eq_right h]
 
 /-- On a normal `x`, `RN(∛x)` is not `0`. -/
-private theorem rn_ne_zero {x : Binary64} (h : dNormal (bits64 x)) :
+theorem rn_ne_zero {x : Binary64} (h : dNormal (bits64 x)) :
     Model.roundAt fmt (cbrt (val x)) ≠ 0 := by
   obtain ⟨h1, h2⟩ := (dNormal_iff (toNatBits_lt64 _)).1 h
   have fx := (fin_iff_word64 x).2 (by omega)

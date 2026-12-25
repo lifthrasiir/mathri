@@ -115,7 +115,8 @@ def rsqrtIn : InFamily IR.Fn1DI where
    gives [+inf, +inf], -0 gives [-inf, -inf], +inf gives [+0, +0], x < 0 and -inf give [NaN, NaN],
    NaN gives [NaN, NaN]."
 
-/-- The interval version on the kernel of `rsqrt_cr`: no axiom. -/
-def ofRsqrtIn (c : CertifiedRsqrtIn) : InImpl rsqrtIn := ⟨c.fn, c.theorem_, none, c.sound, none⟩
+/-- The interval version on the kernel of `rsqrt_cr`: no axiom (`n` without FMA). -/
+def ofRsqrtIn (c n : CertifiedRsqrtIn) : InImpl rsqrtIn :=
+  ⟨c.fn, c.theorem_, none, c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
 
 end Mathri.Rsqrt

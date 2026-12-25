@@ -22,9 +22,9 @@ def fn : Mathri.IR.Fn1 := logFn Data.W CellPoly.GenFma.fn "logf_cr_slow" "mathri
 /-- **`mathri_logf_cr` with FMA is correctly rounded in every rounding mode**, under
 `Mathri.TMD.logf_cell`. -/
 theorem spec (m : Mathri.IR.Mode) : LogSpec32RM m (fn.runM m) := by
-  obtain ⟨h1, h2⟩ := CellPoly.GenFma.spec m
+  obtain ⟨h1, -⟩ := CellPoly.GenFma.spec m
   rw [show fn.runM m = _ from logFn_runM m _ _ _ _]
-  refine ⟨fun x hx hpos => ?_, logShell_ends m _ h2⟩
+  refine ⟨fun x hx hpos => ?_, logShell_ends m _ _⟩
   have e : ∀ X : ℝ, Real.log X = 1 * Real.log X := fun X => by
     rw [one_mul]
   have h := h1 x hx hpos

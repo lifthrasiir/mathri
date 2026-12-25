@@ -14,6 +14,7 @@ once more, `B·2^-53·v²` at most, and the test's constant pays for it (`hcN`):
 -/
 module
 
+public import Mathri.Log.F64.CR.NoFma.End
 public import Mathri.Log1p.F64.DDEnd
 import Mathri.F64.Exact
 import Mathri.Log2.F64.Kernel
@@ -30,14 +31,6 @@ set_option exponentiation.threshold 2000
 def wP69 : Nat := 0x3ba0000000000000
 
 /-! ## The Lean model -/
-
-/-- The quintic. -/
-def lfQN (P : LFWords) (v v2 : Binary64) : Binary64 :=
-  v2 * (v2 * (v * d64 P.p5 + d64 P.p4) + (v * d64 P.p3 + d64 P.p2)) + (v * d64 P.p1 + d64 P.p0)
-
-/-- The head and the tail. -/
-def lfHLN (P : LFWords) (v s t a : Binary64) : Binary64 × Binary64 :=
-  (s + t, v * v * lfQN P v (v * v) + (((s - (s + t)) + t) + a))
 
 /-- `h + l`, and the test: a word that is `0` when both ends round alike. -/
 def lfOutN (P : LFWords) (v s t a : Binary64) : Binary64 × BitVec 64 :=

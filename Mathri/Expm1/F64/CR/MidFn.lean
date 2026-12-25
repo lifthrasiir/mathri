@@ -15,7 +15,7 @@ its test fails; this one then fails on few of those inputs.
 module
 
 public import Mathri.Exp.F64.CR.MidFn
-public import Mathri.Expm1.F64.CR.QuickFn
+public import Mathri.Exp.F64.CR.QuickFn
 
 @[expose] public section
 
@@ -24,6 +24,9 @@ namespace Mathri.Expm1
 open Mathri.IR Mathri.Exp Mathri.Exp2 FloatLib.Floats
 open Mathri.F64 (d64 bits64 wOne64)
 
+/-- The words of `1/16` and `8`. -/
+def wMidLoM : BitVec 64 := 0x3fb0000000000000#64
+def wMidHiM : BitVec 64 := 0x4020000000000000#64
 /-- `-1`. -/
 def wMidM1 : Nat := 0xbff0000000000000
 
@@ -38,7 +41,7 @@ def midMEndF (A B H L z : Binary64) : Binary64 :=
 
 /-- The whole function. -/
 def midMF (E : List (BitVec 64)) (slow : Binary64 → Binary64) : Binary64 → Binary64 :=
-  quickShellF wQuickLoM wQuickHiM
+  quickShellF wMidLoM wMidHiM
     (fun x => midMEndF
       (if (bits64 x).toNat < (0x8000000000000000#64).toNat then (midExp E wMid1 x).1 else d64 wMidM1)
       (if (bits64 x).toNat < (0x8000000000000000#64).toNat then d64 wMidM1 else (midExp E wMid1 x).1)
@@ -48,7 +51,7 @@ def midMF (E : List (BitVec 64)) (slow : Binary64 → Binary64) : Binary64 → B
 
 /-- The program. -/
 def midMFn (E : List (BitVec 64)) (slow : Fn1D) (slowName name : String) : Fn1D :=
-  ⟨name, quickShellIR wQuickLoM wQuickHiM
+  ⟨name, quickShellIR wMidLoM wMidHiM
     -- [L, H, x]
     (.unpack (midExpIR E wMid1)
     -- m: [m, L, H, x]

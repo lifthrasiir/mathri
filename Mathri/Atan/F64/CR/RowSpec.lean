@@ -91,7 +91,7 @@ private theorem near {s L : Binary64} {κ M ω f r eps : ℝ} (fs : Fin64 s) (fL
   · exact le_trans (by norm_num) hf0
   · exact hf1
 
-private theorem range {lo n : ℕ} {x : Binary64} (hlo : lo < 2 ^ 63) (hn : lo + n = 0x3ff0000000000000)
+theorem rk_range {lo n : ℕ} {x : Binary64} (hlo : lo < 2 ^ 63) (hn : lo + n = 0x3ff0000000000000)
     (h : (absW x - BitVec.ofNat 64 lo).toNat < n) :
     lo ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 ∧
       ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3ff0000000000000 := by
@@ -369,6 +369,27 @@ private theorem acosK_neg {a x : Binary64} (fa : Fin64 a) (fx : Fin64 x) (hx : v
 
 /-! ## The programs -/
 
+/-- The kernel of `asin`, whatever the side of `1/2`. -/
+theorem asinRkK_near {a : Binary64} (fa : Fin64 a) (h0 : 1 / 2 ^ 26 ≤ val a) (h1 : val a < 1) :
+    ZNear (268 / 100 / 2 ^ 61) (asinRkK W a).1 (asinRkK W a).2 (κ * Real.arcsin (val a)) := by
+  rcases lt_or_ge (val a) (1 / 2) with h | h
+  · obtain ⟨k1, k2, k3, k4⟩ := asinK_lo hI fa h0 h
+    exact ⟨k1, k2, k3.trans (mul_le_mul_of_nonneg_right (by norm_num) (abs_nonneg _)), k4⟩
+  · exact asinK_hi hI fa h h1
+
+/-- The kernel of `acos`, whatever the side of `±1/2`. -/
+theorem acosRkK_near {a x : Binary64} (fa : Fin64 a) (fx : Fin64 x) (hax : |val x| = val a)
+    (h0 : 0 < val a) (h1 : val a < 1) :
+    ZNear (14 / 10 / 2 ^ 61) (acosRkK W a x).1 (acosRkK W a x).2 (κ * Real.arccos (val x)) := by
+  have w : ∀ {s L : Binary64} {f : ℝ}, ZNear (67 / 100 / 2 ^ 61) s L f → ZNear (14 / 10 / 2 ^ 61) s L f :=
+    fun ⟨k1, k2, k3, k4⟩ =>
+      ⟨k1, k2, k3.trans (mul_le_mul_of_nonneg_right (by norm_num) (abs_nonneg _)), k4⟩
+  rcases lt_or_ge (val a) (1 / 2) with h | h
+  · exact w (acosK_lo hI fa fx hax h0 h)
+  · rcases abs_cases (val x) with ⟨e, -⟩ | ⟨e, -⟩
+    · exact acosK_pos hI fa fx (by rw [← e]; exact hax) h h1
+    · exact w (acosK_neg hI fa fx (by rw [← hax, e]; ring) h h1)
+
 /-- **The two-stage `asin`** rounds right where `rest` does. -/
 theorem asinRkF_main {rest : Binary64 → Binary64} {x : Binary64} (hx : Fin64 x)
     (hr : Fin64 (rest x) ∧ val (rest x) = Model.roundAt fmt (κ * Real.arcsin (val x))) :
@@ -377,7 +398,7 @@ theorem asinRkF_main {rest : Binary64 → Binary64} {x : Binary64} (hx : Fin64 x
   unfold asinRkF
   by_cases h : (absW x - 0x3e50000000000000#64).toNat < 0x01a0000000000000
   · rw [ite_eq_left h]
-    obtain ⟨hlo, hhi⟩ := range (lo := 0x3e50000000000000) (n := 0x01a0000000000000)
+    obtain ⟨hlo, hhi⟩ := rk_range (lo := 0x3e50000000000000) (n := 0x01a0000000000000)
       (by norm_num) (by norm_num) h
     have hn : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 := by omega
     obtain ⟨fa, ta, va, hxa⟩ := sp64_abs hx hn
@@ -415,7 +436,7 @@ theorem acosRkF_main {rest : Binary64 → Binary64} {x : Binary64} (hx : Fin64 x
   unfold acosRkF
   by_cases h : (absW x - 0x3c80000000000000#64).toNat < 0x0370000000000000
   · rw [ite_eq_left h]
-    obtain ⟨hlo, hhi⟩ := range (lo := 0x3c80000000000000) (n := 0x0370000000000000)
+    obtain ⟨hlo, hhi⟩ := rk_range (lo := 0x3c80000000000000) (n := 0x0370000000000000)
       (by norm_num) (by norm_num) h
     have hn : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 := by omega
     obtain ⟨fa, ta, va, hxa⟩ := sp64_abs hx hn
@@ -457,12 +478,12 @@ theorem asinRkF_out {W : RkW} {rest : Binary64 → Binary64} {x : Binary64}
     (h : ¬ (0x3e50000000000000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 ∧
       ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3ff0000000000000)) : asinRkF W rest x = rest x :=
   ite_eq_right_of_eq_false _ _ (eq_false fun h' => h
-    (range (lo := 0x3e50000000000000) (n := 0x01a0000000000000) (by norm_num) (by norm_num) h'))
+    (rk_range (lo := 0x3e50000000000000) (n := 0x01a0000000000000) (by norm_num) (by norm_num) h'))
 
 theorem acosRkF_out {W : RkW} {rest : Binary64 → Binary64} {x : Binary64}
     (h : ¬ (0x3c80000000000000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 ∧
       ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3ff0000000000000)) : acosRkF W rest x = rest x :=
   ite_eq_right_of_eq_false _ _ (eq_false fun h' => h
-    (range (lo := 0x3c80000000000000) (n := 0x0370000000000000) (by norm_num) (by norm_num) h'))
+    (rk_range (lo := 0x3c80000000000000) (n := 0x0370000000000000) (by norm_num) (by norm_num) h'))
 
 end Mathri.Atan

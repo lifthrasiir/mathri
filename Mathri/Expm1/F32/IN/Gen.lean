@@ -2,7 +2,9 @@
 `mathri_expm1f_in`, the strict enclosure of `e^x - 1` in every rounding mode under the axiom of
 `mathri_expm1f_cr`, `Mathri.TMD.expm1f_cell` (`Mathri.Expm1.e1InFn_spec`): the kernel of
 `mathri_expm1f_cr` (`Mathri.Expm1.F32.CR.GenFma` with FMA, `Mathri.Expm1.F32.CR.Gen` without)
-inside the interval shell of the binary32 `b^x - 1` functions. The inputs of the axiom whose kernel
+inside the interval shell of the binary32 `b^x - 1` functions. With FMA the kernel in binary64
+arithmetic of `Mathri.Expm1.wideE` with the neighbour test comes first in round-to-nearest
+(`Mathri.Expm1.wideInFn`), and needs no axiom. The inputs of the axiom whose kernel
 binary64 `_cr` does not check in the cell itself (it checks only that the two round alike), and the
 one exception of `_cr`, are listed with the midpoint of their cell
 (`Mathri.Expm1.F32.IN.Data`, written by `tools/gen_in_cells.py … --signed --only …`); every other
@@ -17,6 +19,9 @@ public import Mathri.Expm1.F32.CR.Gen
 public import Mathri.Expm1.F32.CR.GenFma
 public import Mathri.Promise.AnyModeIn
 public import Mathri.Expm1.Promise
+public import Mathri.Expm1.F32.WideKer
+public import Mathri.Exp2.F64.CR.QuickData
+public import Mathri.Expm1.F64.P9.Tail
 
 @[expose] public section
 
@@ -40,12 +45,19 @@ theorem sameFma : hcpEvSame E (Mathri.Expm1.F32.CR.CertFma.ev0 ++ Mathri.Expm1.F
     Mathri.Expm1.F32.CR.CertFma.ev4 ++ Mathri.Expm1.F32.CR.CertFma.ev5 ++
     Mathri.Expm1.F32.CR.CertFma.ev6) = true := by decide +kernel
 
+/-- The program on the kernel of `mathri_expm1f_cr` with FMA: the slow path. -/
+def fnCell : Mathri.IR.Fn1I := e1InFn CR.GenFma.W E H "mathri_expm1f_in_cell"
+
+theorem specCell (m : Mathri.IR.Mode) : Expm1Spec32In (fnCell.runM m) :=
+  e1InFn_spec CR.GenFma.ok excOK sameFma exOK hashOK _ m
+
 /-- `mathri_expm1f_in` with FMA. -/
-def fn : Mathri.IR.Fn1I := e1InFn CR.GenFma.W E H "mathri_expm1f_in"
+def fn : Mathri.IR.Fn1I := Mathri.Expm1.wideInFn wideER (wideEIR Mathri.Exp2.F64.CR.QuickData.T512) fnCell
+  "expm1f_in_cell" "mathri_expm1f_in"
 
 /-- **`mathri_expm1f_in` with FMA keeps its promise in every rounding mode.** -/
 theorem spec (m : Mathri.IR.Mode) : Expm1Spec32In (fn.runM m) :=
-  e1InFn_spec CR.GenFma.ok excOK sameFma exOK hashOK _ m
+  wideEIn_spec Mathri.Exp2.F64.CR.QuickData.tabOK Mathri.Expm1.F64.P9.Tail.tail512 specCell _ _ m
 
 /-- `mathri_expm1f_in` without FMA. -/
 def fnNoFma : Mathri.IR.Fn1I := e1InFn CR.Gen.W E H "mathri_expm1f_in"

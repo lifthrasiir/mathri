@@ -47,12 +47,12 @@ private theorem exp13 {x : ℝ} (h : |x| ≤ 1) :
   nlinarith only [this]
 
 /-- **The convergent.** -/
-theorem tanh_conv {R : ℝ} (hR : |R| ≤ 1 / 32) :
+theorem tanh_conv {R : ℝ} (hR : |R| ≤ 1 / 4) :
     |Real.tanh R - R * (1 + 2 / 21 * R ^ 2) / (1 + R ^ 2 * (3 / 7 + 1 / 105 * R ^ 2))| ≤
       |R| * ((R ^ 2) ^ 4 / 90000) := by
   set w := R ^ 2 with hw
   have hw0 : 0 ≤ w := by positivity
-  have hw1 : w ≤ 1 / 1024 := by
+  have hw1 : w ≤ 1 / 16 := by
     rw [hw, ← sq_abs]; have := pow_le_pow_left₀ (abs_nonneg R) hR 2; norm_num at this ⊢; exact this
   have hR1 : |R| ≤ 1 := hR.trans (by norm_num)
   have e1 := exp13 hR1
@@ -60,24 +60,24 @@ theorem tanh_conv {R : ℝ} (hR : |R| ≤ 1 / 32) :
   rw [abs_neg, neg_sq, ← hw] at e2
   rw [← hw] at e1
   have h14 : |R| ^ 14 = |R| * (w ^ 4 * (w ^ 2 * |R|)) := by rw [hw, ← sq_abs R]; ring
-  have hsm : w ^ 2 * |R| ≤ 1 / 2 ^ 25 := by
+  have hsm : w ^ 2 * |R| ≤ 1 / 2 ^ 10 := by
     have := mul_le_mul (pow_le_pow_left₀ hw0 hw1 2) hR (abs_nonneg _) (by positivity)
     norm_num at this ⊢; exact this
   have hB0 : 0 ≤ |R| * w ^ 4 := by positivity
-  have h14' : |R| ^ 14 / 10 ^ 10 ≤ |R| * w ^ 4 / 10 ^ 17 := by
+  have h14' : |R| ^ 14 / 10 ^ 10 ≤ |R| * w ^ 4 / 10 ^ 13 := by
     have := mul_le_mul_of_nonneg_left hsm hB0
     rw [h14, show |R| * (w ^ 4 * (w ^ 2 * |R|)) = |R| * w ^ 4 * (w ^ 2 * |R|) by ring]
     linarith only [this, hB0]
   -- sinh and cosh
   set r1 := Real.sinh R - R * Sd w with hr1
   set r2 := Real.cosh R - Cd w with hr2
-  have hr1b : |r1| ≤ |R| * w ^ 4 / 10 ^ 17 := by
+  have hr1b : |r1| ≤ |R| * w ^ 4 / 10 ^ 13 := by
     rw [hr1, Real.sinh_eq, show (Real.exp R - Real.exp (-R)) / 2 - R * Sd w =
       ((Real.exp R - (Cd w + R * Sd w)) - (Real.exp (-R) - (Cd w + -R * Sd w))) / 2 by ring,
       abs_div, abs_two]
     have := abs_sub (Real.exp R - (Cd w + R * Sd w)) (Real.exp (-R) - (Cd w + -R * Sd w))
     linarith only [this, e1, e2, h14']
-  have hr2b : |r2| ≤ |R| * w ^ 4 / 10 ^ 17 := by
+  have hr2b : |r2| ≤ |R| * w ^ 4 / 10 ^ 13 := by
     rw [hr2, Real.cosh_eq, show (Real.exp R + Real.exp (-R)) / 2 - Cd w =
       ((Real.exp R - (Cd w + R * Sd w)) + (Real.exp (-R) - (Cd w + -R * Sd w))) / 2 by ring,
       abs_div, abs_two]
@@ -94,7 +94,7 @@ theorem tanh_conv {R : ℝ} (hR : |R| ≤ 1 / 32) :
   have hc0 : Real.cosh R ≠ 0 := by linarith only [hc1]
   have hQ0 : Q ≠ 0 := by linarith only [hQ1]
   -- the numerator
-  obtain ⟨K, hK, hKb⟩ : ∃ K : ℝ, Sd w * Q - P * Cd w = w ^ 4 * K ∧ |K| ≤ 1 / 99000 := by
+  obtain ⟨K, hK, hKb⟩ : ∃ K : ℝ, Sd w * Q - P * Cd w = w ^ 4 * K ∧ |K| ≤ 1 / 95000 := by
     refine ⟨1 / 99225 + 1 / 2182950 * w + 1 / 113513400 * w ^ 2 + 71 / 653837184000 * w ^ 3 +
       1 / 653837184000 * w ^ 4, by rw [hP, hQ]; unfold Sd Cd; ring, ?_⟩
     rw [abs_of_nonneg (by positivity)]
@@ -114,10 +114,10 @@ theorem tanh_conv {R : ℝ} (hR : |R| ≤ 1 / 32) :
   have hcQ0 : 0 < Real.cosh R * Q := by linarith only [hcQ]
   rw [hnum, abs_div, abs_of_pos hcQ0, div_le_iff₀ hcQ0]
   have hw4 : |w ^ 4| ≤ w ^ 4 := (abs_of_nonneg (by positivity)).le
-  have k1 : |R * (w ^ 4 * K)| ≤ |R| * (w ^ 4 * (1 / 99000)) := pm le_rfl (pm hw4 hKb)
-  have k2 : |r1 * Q| ≤ |R| * w ^ 4 / 10 ^ 17 * 2 :=
+  have k1 : |R * (w ^ 4 * K)| ≤ |R| * (w ^ 4 * (1 / 95000)) := pm le_rfl (pm hw4 hKb)
+  have k2 : |r1 * Q| ≤ |R| * w ^ 4 / 10 ^ 13 * 2 :=
     pm hr1b (by rw [abs_of_nonneg (by linarith only [hQ1])]; exact hQ2)
-  have k3 : |R * P * r2| ≤ 1 * 2 * (|R| * w ^ 4 / 10 ^ 17) :=
+  have k3 : |R * P * r2| ≤ 1 * 2 * (|R| * w ^ 4 / 10 ^ 13) :=
     pm (pm hR1 (by rw [abs_of_nonneg hP0]; exact hP2)) hr2b
   have t1 := abs_sub (R * (w ^ 4 * K) + r1 * Q) (R * P * r2)
   have t2 := abs_add_le (R * (w ^ 4 * K)) (r1 * Q)

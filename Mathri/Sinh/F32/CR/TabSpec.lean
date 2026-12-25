@@ -66,7 +66,7 @@ private theorem hypR_sgn (cosh : Bool) {x : Binary32} (hx : F32.Fin32 x) (h0 : F
     simp only [hypR, ite_true, Bool.not_true, Bool.false_and, Bool.false_eq_true, iff_false, not_lt]
     exact (Real.cosh_pos _).le
 
-private theorem hypR_le (cosh : Bool) {x : ℝ} (hx : |x| < 88) : |hypR cosh x| ≤ 2 ^ (127 : ℤ) := by
+theorem hypR_le (cosh : Bool) {x : ℝ} (hx : |x| < 88) : |hypR cosh x| ≤ 2 ^ (127 : ℤ) := by
   have h1 : |hypR cosh x| ≤ Real.cosh x := by
     cases cosh with
     | false =>

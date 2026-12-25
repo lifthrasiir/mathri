@@ -22,6 +22,21 @@ On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency
 
 On `|x| ≤ 0.003` (the polynomial path only), an earlier standalone harness gave `mathri_exp10m1_p0` 47.7 / 6.7 cycles, `_x8` 5.5 per element, with FMA or without.
 
+The round-to-nearest cells with FMA of every Mathri program were measured on the programs before the [fast paths](#the-fast-paths) below: to be measured again.
+
+## The fast paths
+
+With FMA each program begins with one short kernel in plain binary64 (`Mathri/Exp10m1/F64/Ker.lean`, `Quick.lean`), and ends as `expm1`'s: [expm1.md](expm1.md#the-fast-paths), with the ranges and the widths of the tests.
+
+    k, r                                   exp10's reduction by log10 2/512, |r| ≤ 2^-11.73
+    t, lam                                 2^(k/512) = t·(1 + lam), t with 42 bits
+    P = fma(r², fma(r, D4, D3), fma(r, D2, D1))
+    q = fma(r, P, fma(lam, r·D1, lam))     t + t·q within 4.82·2^-63·t of 10^x (ker10_ok)
+
+The sections below describe the slow paths, whole programs that run where a test fails and outside the range, and the FMA-free programs. The slow path of `cr` is the program of [Correct rounding](#correct-rounding).
+
+`mathri_exp10m1_p9` (`P9/`) takes one step of the reduction and drops `lam` (`q = r·P`): within 2<sup>9</sup> ulp on `2^-54 ≤ |x| < 270` (`ker910_ok`), 226 ulp at most in 48 million inputs, with `mathri_exp10m1_p0` as its slow path. It serves `p9` and every weaker accuracy; [`p8`](#the-pn-tier) is a program of its own.
+
 ## Programs
 
 `mathri_exp10m1_p0` (`Mathri/Exp10m1/F64/Fn.lean`) is faithful in round-to-nearest; the other modes run it in round-to-nearest behind the mode guard. Its paths:
@@ -50,7 +65,7 @@ The tiny path keeps `x·log 10` exact in its leading part:
 
 ## The pN tier
 
-`mathri_exp10m1_p8` (within 2<sup>8</sup> ulp, no axiom; `Mathri.Exp10m1.F64.P8.Gen`, `certified` and `noFma`) reuses two whole programs with `expm1`'s generic shape ([expm1.md](expm1.md#the-pn-tiers); `e10m1PnFn`, `Mathri/Exp10m1/F64/PnFn.lean`):
+The tier without FMA, and with FMA the public `p8`. `mathri_exp10m1_p8` (within 2<sup>8</sup> ulp, no axiom; `Mathri.Exp10m1.F64.P8.Gen`, `certified` and `noFma`) reuses two whole programs with `expm1`'s generic shape ([expm1.md](expm1.md#the-pn-tiers); `e10m1PnFn`, `Mathri/Exp10m1/F64/PnFn.lean`):
 
     |x| < 2^-7          mathri_exp10m1_p0(x)
     otherwise           mathri_exp10_p1(x) - 1
