@@ -95,6 +95,7 @@ public import Mathri.Pi.F32.IN.Inst
 public import Mathri.Pi.F32.IN.AnyInst
 public import Mathri.Atan.F32.IN.Inst
 public import Mathri.Sinh.F32.IN.Inst
+public import Mathri.Asinh.F32.IN.Gen
 public import Mathri.Asinh.F32.IN.Inst
 public import Mathri.Pi.F64.Inst
 public import Mathri.Pi.F64.IN.Inst
@@ -268,6 +269,7 @@ public import Mathri.Asinh.F32.CR.Tab.Gen
 public import Mathri.Atan.F32.CrAlt
 public import Mathri.Asinh.F32.P0.Inst
 public import Mathri.Asinh.F32.P2.Inst
+public import Mathri.Asinh.F32.P3.Inst
 public import Mathri.Asinh.F32.P6.Inst
 public import Mathri.Asinh.F32.P16.Inst
 public import Mathri.Asinh.F32.P2.NoFma
@@ -281,7 +283,12 @@ public import Mathri.Asinh.F64.P1.NoFma
 public import Mathri.Asinh.F64.P26.NoFma
 public import Mathri.Asinh.F64.CR.Inst
 public import Mathri.Asinh.F64.CR.Gen
+public import Mathri.Asinh.F64.IN.Gen
 public import Mathri.Asinh.F64.IN.Inst
+public import Mathri.Asinh.F64.P0.Gen
+public import Mathri.Asinh.F64.P2.Gen
+public import Mathri.Asinh.F64.P3.Gen
+public import Mathri.Asinh.F64.P26.Gen
 public import Mathri.Asinh.Promise
 public import Mathri.Sinh.F32.Inst
 public import Mathri.Sinh.F32.CR.CellPoly.Inst
@@ -1790,8 +1797,8 @@ def asinhf : Fam where
   ladder := [
     rungAt (.p 16) (prog Asinh.ofAsinhf Asinh.F32.P0.Inst.asinhf_p0)
       (prog Asinh.ofAsinhf Asinh.F32.P16.Inst.asinhf_p16),
-    rungAt (.p 6) (prog Asinh.ofAsinhf Asinh.F32.P0.Inst.asinhf_p0)
-      (prog Asinh.ofAsinhf Asinh.F32.P6.Inst.asinhf_p6),
+    rungAt (.p 3) (prog Asinh.ofAsinhf Asinh.F32.P0.Inst.asinhf_p0)
+      (prog Asinh.ofAsinhf Asinh.F32.P3.Inst.asinhf_p3),
     prog Asinh.ofAsinhf Asinh.F32.P0.Inst.asinhf_p0,
     progV Asinh.ofAsinhfCR Asinh.F32.CR.Tab.Gen.asinhf_cr
       Asinh.F32.CR.CellPoly.FmaInst.asinhf_cr]
@@ -1807,10 +1814,10 @@ def asinhf : Fam where
       (progV Asinh.ofAsinhfCR Asinh.F32.CR.Tab.Gen.asinhf_cr
         Asinh.F32.CR.CellPoly.FmaInst.asinhf_cr)
       (prog Asinh.ofAsinhf Asinh.F32.P16.Inst.asinhf_p16),
-    rungAt (.p 6)
+    rungAt (.p 3)
       (progV Asinh.ofAsinhfCR Asinh.F32.CR.Tab.Gen.asinhf_cr
         Asinh.F32.CR.CellPoly.FmaInst.asinhf_cr)
-      (prog Asinh.ofAsinhf Asinh.F32.P6.Inst.asinhf_p6),
+      (prog Asinh.ofAsinhf Asinh.F32.P3.Inst.asinhf_p3),
     rungAt (.p 0)
       (progV Asinh.ofAsinhfCR Asinh.F32.CR.Tab.Gen.asinhf_cr
         Asinh.F32.CR.CellPoly.FmaInst.asinhf_cr)
@@ -1823,7 +1830,8 @@ def asinhf : Fam where
       (prog Asinh.ofAsinhf Asinh.F32.P6.NoFma.asinhf_p6NoFma),
     prog Asinh.ofAsinhf Asinh.F32.P0.Inst.asinhf_p0NoFma,
     prog Asinh.ofAsinhfCR Asinh.F32.CR.CellPoly.Inst.asinhf_cr]
-  work := [prog Asinh.ofAsinhf Asinh.F32.P2.Inst.asinhf_p2]
+  work := [prog Asinh.ofAsinhf Asinh.F32.P2.Inst.asinhf_p2,
+    prog Asinh.ofAsinhf Asinh.F32.P6.Inst.asinhf_p6]
   workNoFma := [prog Asinh.ofAsinhf Asinh.F32.P2.NoFma.asinhf_p2NoFma]
 
 def acoshf : Fam where
@@ -1833,14 +1841,10 @@ def acoshf : Fam where
       (progV Asinh.ofAcoshfCR Asinh.F32.CR.Tab.Gen.acoshf_cr
         Asinh.F32.CR.CellPoly.FmaInst.acoshf_cr)
       (prog Asinh.ofAcoshf Asinh.F32.P16.Inst.acoshf_p16),
-    rungAt (.p 6)
+    rungAt (.p 3)
       (progV Asinh.ofAcoshfCR Asinh.F32.CR.Tab.Gen.acoshf_cr
         Asinh.F32.CR.CellPoly.FmaInst.acoshf_cr)
-      (prog Asinh.ofAcoshf Asinh.F32.P6.Inst.acoshf_p6),
-    rungAt (.p 2)
-      (progV Asinh.ofAcoshfCR Asinh.F32.CR.Tab.Gen.acoshf_cr
-        Asinh.F32.CR.CellPoly.FmaInst.acoshf_cr)
-      (prog Asinh.ofAcoshf Asinh.F32.P2.Inst.acoshf_p2),
+      (prog Asinh.ofAcoshf Asinh.F32.P3.Inst.acoshf_p3),
     rungAt (.p 0)
       (progV Asinh.ofAcoshfCR Asinh.F32.CR.Tab.Gen.acoshf_cr
         Asinh.F32.CR.CellPoly.FmaInst.acoshf_cr)
@@ -1860,20 +1864,15 @@ def acoshf : Fam where
       (prog Asinh.ofAcoshf Asinh.F32.P6.NoFma.acoshf_p6NoFma),
     prog Asinh.ofAcoshf Asinh.F32.P0.Inst.acoshf_p0NoFma,
     prog Asinh.ofAcoshfCR Asinh.F32.CR.CellPoly.Inst.acoshf_cr]
+  work := [prog Asinh.ofAcoshf Asinh.F32.P2.Inst.acoshf_p2,
+    prog Asinh.ofAcoshf Asinh.F32.P6.Inst.acoshf_p6]
   workNoFma := [prog Asinh.ofAcoshf Asinh.F32.P2.NoFma.acoshf_p2NoFma]
 
 def atanhf : Fam where
   F := Asinh.atanhf
   ladder := [
     prog Asinh.ofAtanhf Asinh.F32.P16.Inst.atanhf_p16,
-    rungAt (.p 6)
-      (progV Asinh.ofAtanhfCR Asinh.F32.CR.Tab.Gen.atanhf_cr
-        Asinh.F32.CR.CellPoly.FmaInst.atanhf_cr)
-      (prog Asinh.ofAtanhf Asinh.F32.P6.Inst.atanhf_p6),
-    rungAt (.p 2)
-      (progV Asinh.ofAtanhfCR Asinh.F32.CR.Tab.Gen.atanhf_cr
-        Asinh.F32.CR.CellPoly.FmaInst.atanhf_cr)
-      (prog Asinh.ofAtanhf Asinh.F32.P2.Inst.atanhf_p2),
+    prog Asinh.ofAtanhf Asinh.F32.P2.Inst.atanhf_p2,
     rungAt (.p 0)
       (progV Asinh.ofAtanhfCR Asinh.F32.CR.Tab.Gen.atanhf_cr
         Asinh.F32.CR.CellPoly.FmaInst.atanhf_cr)
@@ -1894,6 +1893,7 @@ def atanhf : Fam where
       (prog Asinh.ofAtanhf Asinh.F32.P6.NoFma.atanhf_p6NoFma),
     prog Asinh.ofAtanhf Asinh.F32.P0.Inst.atanhf_p0NoFma,
     prog Asinh.ofAtanhfCR Asinh.F32.CR.CellPoly.Inst.atanhf_cr]
+  work := [prog Asinh.ofAtanhf Asinh.F32.P6.Inst.atanhf_p6]
 
 def sin : Fam where
   F := Sin.sin
@@ -2379,53 +2379,46 @@ def asinh : Fam where
   F := Asinh.asinh
   ladder := [
     prog Asinh.ofAsinh Asinh.F64.P26.Inst.asinh_p26,
-    prog Asinh.ofAsinh Asinh.F64.P1.Inst.asinh_p1,
-    rungAt (.p 0) (prog Asinh.ofAsinhCR Asinh.F64.CR.Gen.asinh_cr)
-      (prog Asinh.ofAsinh Asinh.F64.Inst.asinh_p0),
+    rungAt (.p 3) (prog Asinh.ofAsinh Asinh.F64.P0.Gen.asinh_p0)
+      (prog Asinh.ofAsinh Asinh.F64.P3.Gen.asinh_p3),
+    prog Asinh.ofAsinh Asinh.F64.P0.Gen.asinh_p0,
     prog Asinh.ofAsinhCR Asinh.F64.CR.Gen.asinh_cr]
   ladderNoFma := List.reduceOption [some (prog Asinh.ofAsinh Asinh.F64.P26.NoFma.asinh_p26NoFma),
     some (prog Asinh.ofAsinh Asinh.F64.P1.NoFma.asinh_p1NoFma),
     some (prog Asinh.ofAsinh Asinh.F64.P0.NoFma.asinh_p0NoFma),
     auto Asinh.ofAsinhCR NoFma.forAsinhCR Asinh.F64.CR.Inst.asinh_cr]
-  work := [prog Asinh.ofAsinhCR Asinh.F64.CR.Gen.asinh_base2]
+  work := [prog Asinh.ofAsinh Asinh.F64.P1.Inst.asinh_p1,
+    prog Asinh.ofAsinhCR Asinh.F64.CR.Gen.asinh_base2]
 
 def acosh : Fam where
   F := Asinh.acosh
   ladder := [
     prog Asinh.ofAcosh Asinh.F64.P26.Inst.acosh_p26,
-    prog Asinh.ofAcosh Asinh.F64.P1.Inst.acosh_p1,
-    prog Asinh.ofAcoshCR Asinh.F64.CR.Gen.acosh_cr]
-  ladderX86 := [
-    prog Asinh.ofAcosh Asinh.F64.P26.Inst.acosh_p26,
-    rungAt (.p 1) (prog Asinh.ofAcoshCR Asinh.F64.CR.Gen.acosh_cr)
-      (prog Asinh.ofAcosh Asinh.F64.P1.Inst.acosh_p1),
-    rungAt (.p 0) (prog Asinh.ofAcoshCR Asinh.F64.CR.Gen.acosh_cr)
-      (prog Asinh.ofAcosh Asinh.F64.Inst.acosh_p0),
+    rungAt (.p 3) (prog Asinh.ofAcosh Asinh.F64.P0.Gen.acosh_p0)
+      (prog Asinh.ofAcosh Asinh.F64.P3.Gen.acosh_p3),
+    prog Asinh.ofAcosh Asinh.F64.P0.Gen.acosh_p0,
     prog Asinh.ofAcoshCR Asinh.F64.CR.Gen.acosh_cr]
   ladderNoFma := List.reduceOption [some (prog Asinh.ofAcosh Asinh.F64.P26.NoFma.acosh_p26NoFma),
     some (prog Asinh.ofAcosh Asinh.F64.P1.NoFma.acosh_p1NoFma),
     some (prog Asinh.ofAcosh Asinh.F64.P0.NoFma.acosh_p0NoFma),
     auto Asinh.ofAcoshCR NoFma.forAcoshCR Asinh.F64.CR.Inst.acosh_cr]
-  work := [prog Asinh.ofAcoshCR Asinh.F64.CR.Gen.acosh_base2]
+  work := [prog Asinh.ofAcosh Asinh.F64.P1.Inst.acosh_p1,
+    prog Asinh.ofAcoshCR Asinh.F64.CR.Gen.acosh_base2]
 
 def atanh : Fam where
   F := Asinh.atanh
   ladder := [
-    prog Asinh.ofAtanh Asinh.F64.P26.Inst.atanh_p26,
-    prog Asinh.ofAtanh Asinh.F64.P1.Inst.atanh_p1,
-    prog Asinh.ofAtanhCR Asinh.F64.CR.Gen.atanh_cr]
-  ladderX86 := [
-    prog Asinh.ofAtanh Asinh.F64.P26.Inst.atanh_p26,
-    prog Asinh.ofAtanh Asinh.F64.P1.Inst.atanh_p1,
-    rungAt (.p 0) (prog Asinh.ofAtanhCR Asinh.F64.CR.Gen.atanh_cr)
-      (prog Asinh.ofAtanh Asinh.F64.Inst.atanh_p0),
+    prog Asinh.ofAtanh Asinh.F64.P26.Gen.atanh_p26,
+    prog Asinh.ofAtanh Asinh.F64.P2.Gen.atanh_p2,
+    prog Asinh.ofAtanh Asinh.F64.P0.Gen.atanh_p0,
     prog Asinh.ofAtanhCR Asinh.F64.CR.Gen.atanh_cr]
   ladderNoFma := List.reduceOption [some (prog Asinh.ofAtanh Asinh.F64.P26.NoFma.atanh_p26NoFma),
     some (prog Asinh.ofAtanh Asinh.F64.P1.NoFma.atanh_p1NoFma),
     some (prog Asinh.ofAtanh Asinh.F64.P0.NoFma.atanh_p0NoFma),
     auto Asinh.ofAtanhCR NoFma.forAtanhCR Asinh.F64.CR.Inst.atanh_cr]
-  work := [prog Asinh.ofAtanhCR Asinh.F64.CR.Gen.atanh_ln, prog Asinh.ofAtanhCR
-    Asinh.F64.CR.Gen.atanh_base2]
+  work := [prog Asinh.ofAtanh Asinh.F64.P1.Inst.atanh_p1,
+    prog Asinh.ofAtanhCR Asinh.F64.CR.Gen.atanh_ln,
+    prog Asinh.ofAtanhCR Asinh.F64.CR.Gen.atanh_base2]
 
 /-- Every family, in the order of the C. -/
 def fams : List Fam :=
@@ -2491,9 +2484,9 @@ def inFams : List InFam :=
    ⟨Sinh.sinhfIn, Sinh.ofSinhfInCell Sinh.F32.IN.Inst.sinhf_in⟩,
    ⟨Sinh.coshfIn, Sinh.ofCoshfInCell Sinh.F32.IN.Inst.coshf_in⟩,
    ⟨Sinh.tanhfIn, Sinh.ofTanhfInCell Sinh.F32.IN.Inst.tanhf_in⟩,
-   ⟨Asinh.asinhfIn, Asinh.ofAsinhfInCell Asinh.F32.IN.Inst.asinhf_in⟩,
-   ⟨Asinh.acoshfIn, Asinh.ofAcoshfInCell Asinh.F32.IN.Inst.acoshf_in⟩,
-   ⟨Asinh.atanhfIn, Asinh.ofAtanhfInCell Asinh.F32.IN.Inst.atanhf_in⟩,
+   ⟨Asinh.asinhfIn, Asinh.ofAsinhfInCell Asinh.F32.IN.Gen.asinhf_in Asinh.F32.IN.Inst.asinhf_in⟩,
+   ⟨Asinh.acoshfIn, Asinh.ofAcoshfInCell Asinh.F32.IN.Gen.acoshf_in Asinh.F32.IN.Inst.acoshf_in⟩,
+   ⟨Asinh.atanhfIn, Asinh.ofAtanhfInCell Asinh.F32.IN.Gen.atanhf_in Asinh.F32.IN.Inst.atanhf_in⟩,
    ⟨Atanpi.atanpifIn, Atanpi.ofAtanpifInCell Atanpi.F32.IN.Gen.certified⟩,
    ⟨Atanpi.asinpifIn, Atanpi.ofAsinpifInCell Atanpi.F32.IN.AsinGen.certified⟩,
    ⟨Atanpi.acospifIn, Atanpi.ofAcospifInCell Atanpi.F32.IN.AcosGen.certified⟩,
@@ -2528,9 +2521,9 @@ def inFams : List InFam :=
    ⟨Pi.pi64In .cos, Pi.ofPi64In Pi.F64.IN.Inst.cospi_in Pi.F64.IN.Inst.cospi_inNoFma⟩,
    ⟨Pi.pi64In .tan, Pi.ofPi64In Pi.F64.IN.Inst.tanpi_in Pi.F64.IN.Inst.tanpi_inNoFma⟩,
    ⟨Hypot.hypotIn, Hypot.ofHypotIn Hypot.F64.IN.Gen.certified Hypot.F64.IN.Gen.inNoFma⟩,
-   ⟨Asinh.asinhIn, Asinh.ofAsinhIn Asinh.F64.IN.Inst.asinh_in Asinh.F64.IN.Inst.asinh_inNoFma⟩,
-   ⟨Asinh.acoshIn, Asinh.ofAcoshIn Asinh.F64.IN.Inst.acosh_in Asinh.F64.IN.Inst.acosh_inNoFma⟩,
-   ⟨Asinh.atanhIn, Asinh.ofAtanhIn Asinh.F64.IN.Inst.atanh_in Asinh.F64.IN.Inst.atanh_inNoFma⟩,
+   ⟨Asinh.asinhIn, Asinh.ofAsinhIn Asinh.F64.IN.Gen.asinh_in Asinh.F64.IN.Inst.asinh_inNoFma⟩,
+   ⟨Asinh.acoshIn, Asinh.ofAcoshIn Asinh.F64.IN.Gen.acosh_in Asinh.F64.IN.Inst.acosh_inNoFma⟩,
+   ⟨Asinh.atanhIn, Asinh.ofAtanhIn Asinh.F64.IN.Gen.atanh_in Asinh.F64.IN.Inst.atanh_inNoFma⟩,
    ⟨Atan2.atan2In, Atan2.ofAtan2In Atan2.F64.IN.Inst.atan2_in Atan2.F64.IN.Inst.atan2_inNoFma⟩,
    ⟨Exp10.exp10In, Exp10.ofExp10In Exp10.F64.IN.Gen.certified Exp10.F64.IN.Gen.inNoFma⟩,
    ⟨Exp2m1.exp2m1In, Exp2m1.ofExp2m1In Exp2m1.F64.IN.Gen.certified Exp2m1.F64.IN.Gen.inNoFma⟩,
@@ -2652,13 +2645,13 @@ def dirs64 : List Dir64 :=
      Sinh.ofTanhIn Sinh.F64.IN.Inst.tanh_in Sinh.F64.IN.Inst.tanh_inNoFma,
      fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩,
    ⟨"asinh", .mk Real.arsinh, fun _ => True, Asinh.asinhIn,
-     Asinh.ofAsinhIn Asinh.F64.IN.Inst.asinh_in Asinh.F64.IN.Inst.asinh_inNoFma,
+     Asinh.ofAsinhIn Asinh.F64.IN.Gen.asinh_in Asinh.F64.IN.Inst.asinh_inNoFma,
      fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩,
    ⟨"acosh", .mk Real.arcosh, (1 ≤ ·), Asinh.acoshIn,
-     Asinh.ofAcoshIn Asinh.F64.IN.Inst.acosh_in Asinh.F64.IN.Inst.acosh_inNoFma,
+     Asinh.ofAcoshIn Asinh.F64.IN.Gen.acosh_in Asinh.F64.IN.Inst.acosh_inNoFma,
      fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx hd⟩,
    ⟨"atanh", .mk Real.artanh, (|·| < 1), Asinh.atanhIn,
-     Asinh.ofAtanhIn Asinh.F64.IN.Inst.atanh_in Asinh.F64.IN.Inst.atanh_inNoFma,
+     Asinh.ofAtanhIn Asinh.F64.IN.Gen.atanh_in Asinh.F64.IN.Inst.atanh_inNoFma,
      fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx hd⟩,
    ⟨"exp10", .mk fun x => (10 : ℝ) ^ x, fun _ => True, Exp10.exp10In,
      Exp10.ofExp10In Exp10.F64.IN.Gen.certified Exp10.F64.IN.Gen.inNoFma,
@@ -3375,7 +3368,8 @@ def anyModesIn : List AnyModeIn :=
    Log10p1.F32.IN.Gen.any,
    Log1p.F32.IN.Gen.any,
    Log2p1.F32.IN.Gen.any, Log2p1.F32.IN.Gen.anyNoFma,
-   Atan.F32.IN.Gen.any, Asinh.F32.IN.Inst.asinhAny, Asinh.F32.IN.Inst.acoshAny,
+   Atan.F32.IN.Gen.any, Asinh.F32.IN.Gen.asinhAny, Asinh.F32.IN.Inst.asinhAny,
+   Asinh.F32.IN.Gen.acoshAny, Asinh.F32.IN.Inst.acoshAny, Asinh.F32.IN.Gen.atanhAny,
    Asinh.F32.IN.Inst.atanhAny, Sinh.F32.IN.Inst.tanhAny, Sin.F32.IN.Inst.any, Cos.F32.IN.Inst.any,
    Sinh.F32.IN.Inst.sinhAny, Sinh.F32.IN.Inst.coshAny, Hypot.F32.IN.AnyGen.any,
    Tan.F32.IN.Inst.any, Pi.F32.IN.AnyInst.sinAny, Pi.F32.IN.AnyInst.cosAny,
@@ -4278,6 +4272,9 @@ def altModes32 : List AltMode32 :=
    Asinh.altAsinhf Asinh.F32.P2.Inst.asinhf_p2 Asinh.F32.P0.Inst.asinhf_p0
      Asinh.F32.P0.Inst.asinhf_p0_any "Mathri.Asinh.F32.P0.Inst.asinhf_p0_any"
      Asinh.F32.P2.Inst.asinhf_p2_any "Mathri.Asinh.F32.P2.Inst.asinhf_p2_any",
+   Asinh.altAsinhf Asinh.F32.P3.Inst.asinhf_p3 Asinh.F32.P0.Inst.asinhf_p0
+     Asinh.F32.P0.Inst.asinhf_p0_any "Mathri.Asinh.F32.P0.Inst.asinhf_p0_any"
+     Asinh.F32.P3.Inst.asinhf_p3_any "Mathri.Asinh.F32.P3.Inst.asinhf_p3_any",
    Asinh.altAsinhf Asinh.F32.P6.Inst.asinhf_p6 Asinh.F32.P0.Inst.asinhf_p0
      Asinh.F32.P0.Inst.asinhf_p0_any "Mathri.Asinh.F32.P0.Inst.asinhf_p0_any"
      Asinh.F32.P6.Inst.asinhf_p6_any "Mathri.Asinh.F32.P6.Inst.asinhf_p6_any",
@@ -4287,6 +4284,9 @@ def altModes32 : List AltMode32 :=
    Asinh.altAcoshf Asinh.F32.P2.Inst.acoshf_p2 Asinh.F32.P0.Inst.acoshf_p0
      Asinh.F32.P0.Inst.acoshf_p0_any "Mathri.Asinh.F32.P0.Inst.acoshf_p0_any"
      Asinh.F32.P2.Inst.acoshf_p2_any "Mathri.Asinh.F32.P2.Inst.acoshf_p2_any",
+   Asinh.altAcoshf Asinh.F32.P3.Inst.acoshf_p3 Asinh.F32.P0.Inst.acoshf_p0
+     Asinh.F32.P0.Inst.acoshf_p0_any "Mathri.Asinh.F32.P0.Inst.acoshf_p0_any"
+     Asinh.F32.P3.Inst.acoshf_p3_any "Mathri.Asinh.F32.P3.Inst.acoshf_p3_any",
    Asinh.altAcoshf Asinh.F32.P6.Inst.acoshf_p6 Asinh.F32.P0.Inst.acoshf_p0
      Asinh.F32.P0.Inst.acoshf_p0_any "Mathri.Asinh.F32.P0.Inst.acoshf_p0_any"
      Asinh.F32.P6.Inst.acoshf_p6_any "Mathri.Asinh.F32.P6.Inst.acoshf_p6_any",
@@ -4679,10 +4679,12 @@ def altModes64 : List AltMode64 :=
     Sinh.F64.AnyMode.Inst.cosh_p0, Sinh.F64.AnyMode.Inst.sinh_p0,
     Sinh.F64.AnyMode.TanhInst.tanh_p0, Sinh.F64.AnyMode.TanhInst.tanh_p2,
     Asinh.F64.AnyMode.AtanhInst.atanh_p0, Asinh.F64.AnyMode.AtanhInst.atanh_p1,
+    Asinh.F64.AnyMode.AtanhInst.atanh_p2,
     Asinh.F64.AnyMode.AtanhInst.atanh_p26, Asinh.F64.AnyMode.AsinhInst.asinh_p0,
-    Asinh.F64.AnyMode.AsinhInst.asinh_p1, Asinh.F64.AnyMode.AsinhInst.asinh_p26,
+    Asinh.F64.AnyMode.AsinhInst.asinh_p1, Asinh.F64.AnyMode.AsinhInst.asinh_p3,
+    Asinh.F64.AnyMode.AsinhInst.asinh_p26,
     Asinh.F64.AnyMode.AcoshInst.acosh_p0, Asinh.F64.AnyMode.AcoshInst.acosh_p1,
-    Asinh.F64.AnyMode.AcoshInst.acosh_p26, Erf.F64.P0.GenFma.alt,
+    Asinh.F64.AnyMode.AcoshInst.acosh_p3, Asinh.F64.AnyMode.AcoshInst.acosh_p26, Erf.F64.P0.GenFma.alt,
     Erf.F64.P4.GenFma.alt, Erfc.F64.P0.Gen.alt, Erfc.F64.P5.Gen.alt, Rsqrt.F64.P2.Gen.alt,
     Rsqrt.F64.P43.Gen.alt,
     Cbrt.F64.P40.Gen.alt, Cbrt.F64.P31.Gen.alt, Cbrt.F64.P21.Gen.alt,
