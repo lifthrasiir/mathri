@@ -19,17 +19,20 @@ namespace Mathri.Log10p1.F32.CR.GenV
 
 open Mathri.Log.LK
 
-/-- `mathri_log10p1f_cr_v`. -/
-def fn : Mathri.IR.Fn1 :=
-  armFn Mathri.Log10.F32.CR.LK.Data.W smB10 Mathri.Log10p1.F32.Inst.crFn "log10p1f_cr_slow" "mathri_log10p1f_cr_v"
+/-- `mathri_log10p1f_cr_v` around the slow program `g`, with FMA or without (`nf`). -/
+def fnOf (nf : Bool) (g : Mathri.IR.Fn1) (slow : String) : Mathri.IR.Fn1 :=
+  armFn nf Mathri.Log10.F32.CR.LK.Data.W smB10 g slow "mathri_log10p1f_cr_v"
 
-/-- **`mathri_log10p1f_cr_v` is correctly rounded in every rounding mode**, under
-`Mathri.TMD.log10p1f_cell`. -/
-theorem spec (m : Mathri.IR.Mode) : Log10p1Spec32RM m (fn.runM m) := by
-  obtain ⟨h1, h2, h3, h4, h5⟩ := Mathri.Log10p1.F32.Inst.log10p1f_spec m
-  rw [show fn.runM m = _ from armFn_runM m _ _ _ _ _]
-  have e := fun x h => armShell_else m Mathri.Log10.F32.CR.LK.Data.W smB10
-    (f := Mathri.Log10p1.F32.Inst.crFn.runM m) (x := x) (h5 x) h
+/-- `mathri_log10p1f_cr_v` with FMA. -/
+def fn : Mathri.IR.Fn1 := fnOf false Mathri.Log10p1.F32.Inst.crFn "log10p1f_cr_slow"
+
+/-- **It is correctly rounded in every rounding mode** where `g` is. -/
+theorem specOf (nf : Bool) {g : Mathri.IR.Fn1} (hg : ∀ m, Log10p1Spec32RM m (g.runM m)) (slow : String)
+    (m : Mathri.IR.Mode) : Log10p1Spec32RM m ((fnOf nf g slow).runM m) := by
+  obtain ⟨h1, h2, h3, h4, h5⟩ := hg m
+  rw [show (fnOf nf g slow).runM m = _ from armFn_runM nf m _ _ _ _ _]
+  have e := fun x h => armShell_else nf m Mathri.Log10.F32.CR.LK.Data.W smB10
+    (f := g.runM m) (x := x) (h5 x) h
   have hi : ¬ (F32.Fin32 F32.inf32 ∧ -1 < F32.val F32.inf32 ∧ F32.val F32.inf32 ≠ 0) :=
     fun h => absurd h.1 (by decide)
   have hm : ¬ (F32.Fin32 (FloatLib.Floats.ExecFloat.Binary.ofNatBits 0xbf800000) ∧
@@ -43,9 +46,13 @@ theorem spec (m : Mathri.IR.Mode) : Log10p1Spec32RM m (fn.runM m) := by
       unfold l10p1 Real.logb; ring
     have h := h1 x hx hd h0
     rw [eg] at h ⊢
-    exact armShell_isRound m Mathri.Log10.F32.CR.LK.Data.ok smB10_ok h0 h
+    exact armShell_isRound nf m Mathri.Log10.F32.CR.LK.Data.ok smB10_ok h0 h
   · rw [e x fun h => hx ⟨h.1, h.2.1.le⟩]; exact h3 x hx hx'
   · rw [e x fun h => h.2.2 h0]; exact h5 x hx h0
+
+/-- **`mathri_log10p1f_cr_v` is correctly rounded in every rounding mode**, under
+`Mathri.TMD.log10p1f_cell`. -/
+theorem spec (m : Mathri.IR.Mode) : Log10p1Spec32RM m (fn.runM m) := specOf false Mathri.Log10p1.F32.Inst.log10p1f_spec _ m
 
 /-- `mathri_log10p1f_cr_v` in round-to-nearest, as the family promises. -/
 def cr : CertifiedLog10p1fCR where

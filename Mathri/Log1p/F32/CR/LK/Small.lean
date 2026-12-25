@@ -5,12 +5,13 @@ the other arm of `Mathri.Log1p.F32.CR.LK.Arms`, where the bracket of the kernel 
 
     y = X·λ + X²·q(X),   q(X) = λ·(-1/2 + X/3 - X²/4 + X³/5 - X⁴/6)
 
-is within `0.6·2^-41·λ|X|` of `λ·log(1 + X)` (`smKerM_spec`): the Taylor polynomial leaves
+with FMA or without (`Mathri.Log.LK.maM`), is within `0.6·2^-41·λ|X|` of `λ·log(1 + X)` (`smKerM_spec`): the Taylor polynomial leaves
 `|X|^7/(1 - |X|)` (`taylor6`).
 -/
 module
 
 public import Mathri.Log.F32.CR.LK.Fn
+public import Mathri.Log1p.F32.CR.LK.Ma
 import Mathri.Log.F32.CR.LK.Err
 import Mathri.F64.Err
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
@@ -31,23 +32,23 @@ structure SmWords where
   c6 : Nat
 
 /-- The polynomial `y`. -/
-def smKerM (m : Mode) (S : SmWords) (X : Binary64) : Binary64 :=
-  fma64M m (mul64M m X X)
-    (fma64M m (mul64M m X X)
-      (fma64M m (mul64M m X X) (f64w S.c6) (fma64M m X (f64w S.c5) (f64w S.c4)))
-      (fma64M m X (f64w S.c3) (f64w S.c2)))
+def smKerM (nf : Bool) (m : Mode) (S : SmWords) (X : Binary64) : Binary64 :=
+  maM nf m (mul64M m X X)
+    (maM nf m (mul64M m X X)
+      (maM nf m (mul64M m X X) (f64w S.c6) (maM nf m X (f64w S.c5) (f64w S.c4)))
+      (maM nf m X (f64w S.c3) (f64w S.c2)))
     (mul64M m X (f64w S.lam))
 
 /-- The polynomial at `X`, variable 0. -/
-def smKerIR (S : SmWords) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
+def smKerIR (nf : Bool) (S : SmWords) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   .let_ (.mul64 (v# 0) (v# 0))
-  (.fma64 (v# 0)
-    (.fma64 (v# 0) (.fma64 (v# 0) (.f64 S.c6) (.fma64 (v# 1) (.f64 S.c5) (.f64 S.c4)))
-      (.fma64 (v# 1) (.f64 S.c3) (.f64 S.c2))) (.mul64 (v# 1) (.f64 S.lam)))
+  (maIR nf (v# 0)
+    (maIR nf (v# 0) (maIR nf (v# 0) (.f64 S.c6) (maIR nf (v# 1) (.f64 S.c5) (.f64 S.c4)))
+      (maIR nf (v# 1) (.f64 S.c3) (.f64 S.c2))) (.mul64 (v# 1) (.f64 S.lam)))
 
-theorem smKerIR_evalM (m : Mode) (S : SmWords) {Γ : List Ty} (X : Binary64) (ρ : Env Γ) :
-    (smKerIR S).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons X ρ) = smKerM m S X := by
-  simp only [smKerIR, Exp.evalM, Env.get]
+theorem smKerIR_evalM (nf : Bool) (m : Mode) (S : SmWords) {Γ : List Ty} (X : Binary64) (ρ : Env Γ) :
+    (smKerIR nf S).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons X ρ) = smKerM nf m S X := by
+  simp only [smKerIR, Exp.evalM, maIR_evalM, Env.get]
   rfl
 
 /-- The words are those of `λ`. -/
@@ -87,44 +88,50 @@ private theorem rnd_a {r z B a : ℝ} (h : |r - z| ≤ 2 * u * |z| + 2 * η) (hz
   rw [u_val] at h
   linarith only [h, hz, hη, ha]
 
+/-- The same for `rm_ma`, `|p| ≤ A` the product. -/
+private theorem ma_a {r z p B A a : ℝ} (h : |r - z| ≤ (|z| + 101 / 100 * |p|) / 2 ^ 52 + 5 * η) (hz : |z| ≤ B)
+    (hp : |p| ≤ A) (ha : 1 / 2 ^ 120 ≤ a) : |r - z| ≤ (B + 101 / 100 * A) / 2 ^ 52 + a / 2 ^ 70 := by
+  have hη := η_le
+  linarith only [h, hz, hp, hη, ha]
+
 /-- `c·X + d` rounded, `c` and `d` near `C` and `D`. -/
-private theorem lin_ok (m : Mode) {X c d : Binary64} {C D : ℝ} (fX : Fin64 X) (fc : Fin64 c)
+private theorem lin_ok (nf : Bool) (m : Mode) {X c d : Binary64} {C D : ℝ} (fX : Fin64 X) (fc : Fin64 c)
     (fd : Fin64 d) (hX : |val X| ≤ 1 / 2 ^ 7) (ha : 1 / 2 ^ 120 ≤ |val X|) (hc : |val c - C| ≤ 1 / 2 ^ 52)
     (hd : |val d - D| ≤ 1 / 2 ^ 52) (hC : |C| ≤ 3 / 4) (hD : |D| ≤ 3 / 4) :
-    Fin64 (fma64M m X c d) ∧ |val (fma64M m X c d) - (val X * C + D)| ≤ 1 / 2 ^ 51 ∧
-      |val (fma64M m X c d)| ≤ 1 := by
+    Fin64 (maM nf m X c d) ∧ |val (maM nf m X c d) - (val X * C + D)| ≤ 1 / 2 ^ 51 ∧
+      |val (maM nf m X c d)| ≤ 1 := by
   have c0 := abs_le_of_sub hc
   have d0 := abs_le_of_sub hd
   have c1 : |val c| ≤ 1 := by linarith only [c0, hC]
   have d1 : |val d| ≤ 1 := by linarith only [d0, hD]
-  obtain ⟨f, e, -⟩ := rm_fma m fX fc fd hX c1 d1 (by norm_num)
+  obtain ⟨f, e⟩ := rm_ma nf m fX fc fd hX c1 d1 (by norm_num)
   have p1 := pm hX (show |val c| ≤ 76 / 100 by linarith only [c0, hC])
   have p2 := pm hX hc
   have t := abs_add_le (val X * val c) (val d)
-  have e' := rnd_a e (B := 78 / 100) (by linarith only [t, p1, d0, hD]) ha
+  have e' := ma_a e (B := 78 / 100) (by linarith only [t, p1, d0, hD]) p1 ha
   have k : val X * val c + val d - (val X * C + D) = val X * (val c - C) + (val d - D) := by ring
   have t2 := abs_add_le (val X * (val c - C)) (val d - D)
   rw [← k] at t2
-  have t3 := abs_add_le (val (fma64M m X c d) - (val X * val c + val d))
+  have t3 := abs_add_le (val (maM nf m X c d) - (val X * val c + val d))
     (val X * val c + val d - (val X * C + D))
   rw [sub_add_sub_cancel] at t3
   have b := abs_le_of_sub e'
   exact ⟨f, by linarith only [t3, t2, e', p2, hd, hX], by linarith only [b, t, p1, d0, hD, hX]⟩
 
 /-- `X²·c + d` rounded. -/
-private theorem sq_ok (m : Mode) {s X c d : Binary64} {C D : ℝ} (fs : Fin64 s) (fc : Fin64 c)
+private theorem sq_ok (nf : Bool) (m : Mode) {s X c d : Binary64} {C D : ℝ} (fs : Fin64 s) (fc : Fin64 c)
     (fd : Fin64 d) (hX : |val X| ≤ 1 / 2 ^ 7) (ha : 1 / 2 ^ 120 ≤ |val X|)
     (hs : |val s - val X * val X| ≤ 2 / 2 ^ 59 * |val X|) (hc : |val c - C| ≤ 4 / 2 ^ 51)
     (hd : |val d - D| ≤ 1 / 2 ^ 51) (hc1 : |val c| ≤ 1) (hd1 : |val d| ≤ 8 / 10) :
-    Fin64 (fma64M m s c d) ∧ |val (fma64M m s c d) - (val X * val X * C + D)| ≤ 2 / 2 ^ 51 ∧
-      |val (fma64M m s c d)| ≤ 1 := by
+    Fin64 (maM nf m s c d) ∧ |val (maM nf m s c d) - (val X * val X * C + D)| ≤ 2 / 2 ^ 51 ∧
+      |val (maM nf m s c d)| ≤ 1 := by
   have hq := pm hX hX
   have s1 : |val s| ≤ 1 / 2 ^ 13 := by
     have := abs_le_of_sub hs; linarith only [this, hq, hX]
-  obtain ⟨f, e, -⟩ := rm_fma m fs fc fd s1 hc1 (hd1.trans (by norm_num : (8 : ℝ) / 10 ≤ 1)) (by norm_num)
+  obtain ⟨f, e⟩ := rm_ma nf m fs fc fd s1 hc1 (hd1.trans (by norm_num : (8 : ℝ) / 10 ≤ 1)) (by norm_num)
   have p1 := pm s1 hc1
   have t := abs_add_le (val s * val c) (val d)
-  have e' := rnd_a e (B := 9 / 10) (by linarith only [t, p1, hd1]) ha
+  have e' := ma_a e (B := 9 / 10) (by linarith only [t, p1, hd1]) p1 ha
   have k : val s * val c + val d - (val X * val X * C + D) =
       (val s - val X * val X) * val c + val X * val X * (val c - C) + (val d - D) := by ring
   have t1 := abs_add_le ((val s - val X * val X) * val c + val X * val X * (val c - C)) (val d - D)
@@ -132,19 +139,19 @@ private theorem sq_ok (m : Mode) {s X c d : Binary64} {C D : ℝ} (fs : Fin64 s)
   rw [← k] at t1
   have m1 := pm hs hc1
   have m2 := pm hq hc
-  have t3 := abs_add_le (val (fma64M m s c d) - (val s * val c + val d))
+  have t3 := abs_add_le (val (maM nf m s c d) - (val s * val c + val d))
     (val s * val c + val d - (val X * val X * C + D))
   rw [sub_add_sub_cancel] at t3
   have b := abs_le_of_sub e'
   exact ⟨f, by linarith only [t3, t1, t2, e', m1, m2, hd, hX], by linarith only [b, t, p1, hd1, hX]⟩
 
 /-- **The small arm**: `y` against `λ·log(1 + X)`, relative to `λ|X|`. -/
-theorem smKerM_spec (m : Mode) {S : SmWords} {lam : ℝ} (h : SmOK lam S) {X : Binary64} (fX : Fin64 X)
+theorem smKerM_spec (nf : Bool) (m : Mode) {S : SmWords} {lam : ℝ} (h : SmOK lam S) {X : Binary64} (fX : Fin64 X)
     (ha : 1 / 2 ^ 120 ≤ |val X|) (hX : |val X| ≤ 1 / 2 ^ 7) :
-    Fin64 (smKerM m S X) ∧
-      |val (smKerM m S X) - lam * Real.log (1 + val X)| ≤ 6 / 10 / 2 ^ 41 * (lam * |val X|) ∧
-      99 / 100 * (lam * |val X|) ≤ |val (smKerM m S X)| ∧
-      |val (smKerM m S X)| ≤ 101 / 100 * (lam * |val X|) := by
+    Fin64 (smKerM nf m S X) ∧
+      |val (smKerM nf m S X) - lam * Real.log (1 + val X)| ≤ 6 / 10 / 2 ^ 41 * (lam * |val X|) ∧
+      99 / 100 * (lam * |val X|) ≤ |val (smKerM nf m S X)| ∧
+      |val (smKerM nf m S X)| ≤ 101 / 100 * (lam * |val X|) := by
   obtain ⟨l0, l1, ⟨f1, h1⟩, ⟨f2, h2⟩, ⟨f3, h3⟩, ⟨f4, h4⟩, ⟨f5, h5⟩, ⟨f6, h6⟩⟩ := h
   have hla : ∀ k : ℝ, 2 ≤ k → |lam / k| ≤ 3 / 4 := fun k hk => by
     rw [abs_of_nonneg (by positivity), div_le_iff₀ (by linarith only [hk])]; linarith only [hk, l1]
@@ -159,8 +166,8 @@ theorem smKerM_spec (m : Mode) {S : SmWords} {lam : ℝ} (h : SmOK lam S) {X : B
   have es' := rnd_a es hXX ha
   have hs : |val (mul64M m X X) - val X * val X| ≤ 2 / 2 ^ 59 * |val X| := by linarith only [es', a0]
   -- the Estrin tree
-  obtain ⟨g1, e1, b1⟩ := lin_ok m fX f3 f2 hX ha h3 h2 (hla 3 (by norm_num)) (hln 2 (by norm_num))
-  obtain ⟨g2, e2, b2⟩ := lin_ok m fX f5 f4 hX ha h5 h4 (hla 5 (by norm_num)) (hln 4 (by norm_num))
+  obtain ⟨g1, e1, b1⟩ := lin_ok nf m fX f3 f2 hX ha h3 h2 (hla 3 (by norm_num)) (hln 2 (by norm_num))
+  obtain ⟨g2, e2, b2⟩ := lin_ok nf m fX f5 f4 hX ha h5 h4 (hla 5 (by norm_num)) (hln 4 (by norm_num))
   have small : ∀ {r C D : ℝ}, |r - (val X * C + D)| ≤ 1 / 2 ^ 51 → |C| ≤ 3 / 4 → |D| ≤ 3 / 4 →
       |r| ≤ 8 / 10 := by
     intro r C D hr hC hD
@@ -168,10 +175,10 @@ theorem smKerM_spec (m : Mode) {S : SmWords} {lam : ℝ} (h : SmOK lam S) {X : B
     have p := pm hX hC
     have := abs_le_of_sub hr
     linarith only [t, p, this, hD]
-  obtain ⟨g3, e3, b3⟩ := sq_ok m fs f6 g2 hX ha hs (h6.trans (by norm_num)) e2
+  obtain ⟨g3, e3, b3⟩ := sq_ok nf m fs f6 g2 hX ha hs (h6.trans (by norm_num)) e2
     ((abs_le_of_sub h6).trans (by linarith only [hln 6 (by norm_num)]))
     (small e2 (hla 5 (by norm_num)) (hln 4 (by norm_num)))
-  obtain ⟨g4, e4, b4⟩ := sq_ok m fs g3 g1 hX ha hs (e3.trans (by norm_num)) e1 b3
+  obtain ⟨g4, e4, b4⟩ := sq_ok nf m fs g3 g1 hX ha hs (e3.trans (by norm_num)) e1 b3
     (small e1 (hla 3 (by norm_num)) (hln 2 (by norm_num)))
   -- `X·λ`
   have c1 : |val (f64w S.lam)| ≤ 2 := by
@@ -187,26 +194,26 @@ theorem smKerM_spec (m : Mode) {S : SmWords} {lam : ℝ} (h : SmOK lam S) {X : B
   -- the last operation
   have s1 : |val (mul64M m X X)| ≤ 1 / 2 ^ 13 := by
     have := abs_le_of_sub hs; linarith only [this, hq, hX]
-  obtain ⟨g6, e6, -⟩ := rm_fma m fs g4 g5 s1 b4
+  obtain ⟨g6, e6⟩ := rm_ma nf m fs g4 g5 s1 b4
     (show |val (mul64M m X (f64w S.lam))| ≤ 1 by linarith only [b5, p5, e5', hX]) (by norm_num)
   set s := val (mul64M m X X)
-  set P := val (fma64M m (mul64M m X X)
-      (fma64M m (mul64M m X X) (f64w S.c6) (fma64M m X (f64w S.c5) (f64w S.c4)))
-      (fma64M m X (f64w S.c3) (f64w S.c2)))
+  set P := val (maM nf m (mul64M m X X)
+      (maM nf m (mul64M m X X) (f64w S.c6) (maM nf m X (f64w S.c5) (f64w S.c4)))
+      (maM nf m X (f64w S.c3) (f64w S.c2)))
   set L := val (mul64M m X (f64w S.lam))
   have ps : |s * P| ≤ 1 / 2 ^ 6 * |val X| := by
     have h0 : |s| ≤ 1 / 2 ^ 6 * |val X| := by
       have := abs_le_of_sub hs; linarith only [this, hXX, a0]
     exact (pm h0 b4).trans (by linarith only)
   have t6 := abs_add_le (s * P) L
-  have e6' := rnd_a e6 (B := 3 * |val X|) (by linarith only [t6, ps, b5, p5, e5', a0]) ha
-  have ey : smKerM m S X = fma64M m (mul64M m X X) (fma64M m (mul64M m X X)
-      (fma64M m (mul64M m X X) (f64w S.c6) (fma64M m X (f64w S.c5) (f64w S.c4)))
-      (fma64M m X (f64w S.c3) (f64w S.c2))) (mul64M m X (f64w S.lam)) := rfl
+  have e6' := ma_a e6 (B := 3 * |val X|) (by linarith only [t6, ps, b5, p5, e5', a0]) ps ha
+  have ey : smKerM nf m S X = maM nf m (mul64M m X X) (maM nf m (mul64M m X X)
+      (maM nf m (mul64M m X X) (f64w S.c6) (maM nf m X (f64w S.c5) (f64w S.c4)))
+      (maM nf m X (f64w S.c3) (f64w S.c2))) (mul64M m X (f64w S.lam)) := rfl
   rw [ey]
-  set y := val (fma64M m (mul64M m X X) (fma64M m (mul64M m X X)
-      (fma64M m (mul64M m X X) (f64w S.c6) (fma64M m X (f64w S.c5) (f64w S.c4)))
-      (fma64M m X (f64w S.c3) (f64w S.c2))) (mul64M m X (f64w S.lam)))
+  set y := val (maM nf m (mul64M m X X) (maM nf m (mul64M m X X)
+      (maM nf m (mul64M m X X) (f64w S.c6) (maM nf m X (f64w S.c5) (f64w S.c4)))
+      (maM nf m X (f64w S.c3) (f64w S.c2))) (mul64M m X (f64w S.lam)))
   set Q := val X * val X * (val X * val X * -(lam / 6) + (val X * (lam / 5) + -(lam / 4))) +
     (val X * (lam / 3) + -(lam / 2))
   have m1 : |(s - val X * val X) * P| ≤ 2 / 2 ^ 59 * |val X| := (pm hs b4).trans (by linarith only)

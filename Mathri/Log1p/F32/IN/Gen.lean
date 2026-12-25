@@ -3,8 +3,8 @@
 `mathri_log1pf_cr` at `1 + x` for `|x| ≥ 2^-7`, and on a polynomial for `2^-25 ≤ |x| < 2^-7`
 (`Mathri.Log.LK.armInRnFn`), and below `2^-25`, where the test would always fail, `x` and the binary32
 below it (`Mathri.Log1p.tinyNbFn`); `Mathri.Log1p.F32.IN.Inst.certified`, which alone needs the axiom, for the other
-inputs, where the test fails and in the other rounding modes. The FMA-free variant is in
-`Mathri.Log1p.F32.IN.Inst`.
+inputs, where the test fails and in the other rounding modes. The FMA-free variant is
+`Mathri.Log1p.F32.IN.NoFma`.
 -/
 module
 
@@ -21,17 +21,22 @@ namespace Mathri.Log1p.F32.IN.Gen
 
 open Mathri.IR Mathri.Log.LK
 
-/-- `mathri_log1pf_in` with FMA. -/
-def fn : Fn1I :=
+/-- `mathri_log1pf_in` around the slow program `g`, with FMA or without (`nf`). -/
+def fnOf (nf : Bool) (g : Mathri.IR.Fn1I) (cold : String) : Mathri.IR.Fn1I :=
   Mathri.F32.dualInFn "mathri_log1pf_in"
-    (Mathri.Log1p.tinyNbFn (armInRnFn Mathri.Log.F32.CR.LK.Data.W smE Inst.fn "log1pf_in_full" "mathri_log1pf_in"))
-    ⟨"log1pf_in_full", Inst.fn.cold "log1pf_in_full" (v# 0)⟩
+    (Mathri.Log1p.tinyNbFn (armInRnFn nf Mathri.Log.F32.CR.LK.Data.W smE g cold "mathri_log1pf_in")) ⟨cold, g.cold cold (v# 0)⟩
 
-private theorem fast_spec {g : FloatLib.Floats.Binary32 → FloatLib.Floats.Binary32 × FloatLib.Floats.Binary32}
-    (hg : Log1pSpec32In g) : Log1pSpec32In (armInF Mathri.Log.F32.CR.LK.Data.W smE g) := by
+/-- `mathri_log1pf_in` with FMA. -/
+def fn : Mathri.IR.Fn1I := fnOf false Inst.fn "log1pf_in_full"
+
+private theorem hg0 {g : Mathri.IR.Fn1I} (hg : ∀ m, Log1pSpec32In (g.runM m)) : Log1pSpec32In g.run :=
+  g.runM_nearest ▸ hg .nearest
+
+private theorem fast_spec (nf : Bool) {g : FloatLib.Floats.Binary32 → FloatLib.Floats.Binary32 × FloatLib.Floats.Binary32}
+    (hg : Log1pSpec32In g) : Log1pSpec32In (armInF nf Mathri.Log.F32.CR.LK.Data.W smE g) := by
   have eg : ∀ X : ℝ, Real.log (1 + X) = 1 * Real.log (1 + X) := fun X => by rw [one_mul]
   obtain ⟨h1, h2, h3, h4, h5⟩ := hg
-  have e := fun x h => armInF_else Mathri.Log.F32.CR.LK.Data.W smE (slow := g) (x := x) (h5 x) h
+  have e := fun x h => armInF_else nf Mathri.Log.F32.CR.LK.Data.W smE (slow := g) (x := x) (h5 x) h
   have hm : ¬ (F32.Fin32 (FloatLib.Floats.ExecFloat.Binary.ofNatBits 0xbf800000) ∧
       -1 < F32.val (FloatLib.Floats.ExecFloat.Binary.ofNatBits 0xbf800000) ∧
       F32.val (FloatLib.Floats.ExecFloat.Binary.ofNatBits 0xbf800000) ≠ 0) := fun h => by
@@ -44,18 +49,22 @@ private theorem fast_spec {g : FloatLib.Floats.Binary32 → FloatLib.Floats.Bina
     by_cases h0 : F32.val x = 0
     · rwa [e x fun h => h.2.2 h0]
     rw [eg] at h ⊢
-    exact armInF_spec Mathri.Log.F32.CR.LK.Data.ok smE_ok h0 h
+    exact armInF_spec nf Mathri.Log.F32.CR.LK.Data.ok smE_ok h0 h
   · rw [e x fun h => hx ⟨h.1, h.2.1.le⟩]; exact h4 x hx hi
   · rw [e x fun h => h.2.2 h0]; exact h5 x hx h0
 
-/-- **`mathri_log1pf_in` with FMA keeps its promise in every rounding mode.** -/
-theorem spec (m : Mode) : Log1pSpec32In (fn.runM m) := by
-  unfold fn
+/-- **It keeps the promise of `g` in every rounding mode.** -/
+theorem specOf (nf : Bool) {g : Mathri.IR.Fn1I} (hg : ∀ m, Log1pSpec32In (g.runM m)) (cold : String)
+    (m : Mathri.IR.Mode) : Log1pSpec32In ((fnOf nf g cold).runM m) := by
+  unfold fnOf
   refine Mathri.F32.dualInFn_spec Log1pSpec32In _ (Mathri.Log1p.tinyNbFn_spec ?_) (fun m _ => ?_) m
-  · rw [show (armInRnFn Mathri.Log.F32.CR.LK.Data.W smE Inst.fn "log1pf_in_full" "mathri_log1pf_in").run =
-      armInF Mathri.Log.F32.CR.LK.Data.W smE Inst.fn.run from funext (armInRnFn_run _ _ _ _ _)]
-    exact fast_spec Inst.certified.sound
-  · exact Inst.spec m
+  · rw [show (armInRnFn nf Mathri.Log.F32.CR.LK.Data.W smE g cold "mathri_log1pf_in").run =
+      armInF nf Mathri.Log.F32.CR.LK.Data.W smE g.run from funext (armInRnFn_run nf _ _ _ _ _)]
+    exact fast_spec nf (hg0 hg)
+  · exact hg m
+
+/-- **`mathri_log1pf_in` with FMA keeps its promise in every rounding mode.** -/
+theorem spec (m : Mathri.IR.Mode) : Log1pSpec32In (fn.runM m) := specOf false Inst.spec _ m
 
 /-- The enclosure with FMA. -/
 def certified : CertifiedLog1pfIn where

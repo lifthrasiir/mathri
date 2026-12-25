@@ -1,19 +1,14 @@
 /-
-The interval versions of `log1pf`, `log2p1f` and `log10p1f` with FMA: the kernel `LK` at `1 + x` of
-their correctly rounded functions (`Mathri.Log.F32.CR.LK.OnePlus`) with the neighbour test of
-`Mathri.F32.Nbr`, in round-to-nearest:
+The ends of the interval versions of `log1pf`, `log2p1f` and `log10p1f` on the kernel `LK` at `1 + x`
+(`Mathri.Log1p.F32.CR.LK.Arms`), from `|x| = 2^-7` on, for the neighbour test of `Mathri.F32.Nbr`, in
+round-to-nearest:
 
-    if 2^-7 ≤ |x| and -1 < x < ∞
-      r = the kernel at 1 + x                       r ≤ Y ≤ r + 2^-38
-      w0 = 2^i·(1 - 2^-10)                          2^i half a binary32 unit of r's binade
-      lo = (float)(r - (w0 - 2^-38));  hi = (float)(r + w0)
-      [lo, hi] if they are adjacent in one binade, else slow(x)
-    else slow(x)
+    r = the kernel at 1 + x                       r ≤ Y ≤ r + 2^-38
+    w0 = 2^i·(1 - 2^-10)                          2^i half a binary32 unit of r's binade
+    lo = (float)(r - (w0 - 2^-38));  hi = (float)(r + w0)
 
 The ends are those of the middle `r + 2^-39` of the bracket and the half width `w0 - 2^-39`, so the
-test gives away the width of the bracket and `2^-10` of a unit, no more (`lkInEnds_spec`). `slow`, a
-whole interval version proved in every mode, is called cold, and runs in the other modes.
-The fast path needs no axiom.
+test gives away the width of the bracket and `2^-10` of a unit, no more (`lkInEnds_spec`).
 -/
 module
 
@@ -42,11 +37,6 @@ def wNbrLK : BitVec 64 := 0x0180080000000000#64
 /-- The ends from the lower end `r` of the bracket. -/
 def lkInEnds (r : Binary64) : Binary32 × Binary32 :=
   (rndF (r - (nbrHalf wNbrLK r - f64w wBr)), rndF (r + nbrHalf wNbrLK r))
-
-/-- The function in round-to-nearest, around `slow`. -/
-def lkInF (W : Words) (slow : Binary32 → Binary32 × Binary32) (x : Binary32) : Binary32 × Binary32 :=
-  if opTest x = true then F32.nbrSel32 (lkInEnds (lkKerM .nearest W (opArg .nearest x))) (slow x)
-  else slow x
 
 /-! ## The ends -/
 
@@ -159,58 +149,30 @@ theorem lkInEnds_spec {r : Binary64} {Y : ℝ} (fr : Fin64 r) (hb : |val r| ≤ 
   · rw [abs_le]; constructor <;> linarith only [h1, h2]
   · rw [sub_mul, one_mul, div_mul_cancel₀ _ hq.ne', vw']; linarith only [hq]
 
-/-- **The fast path on `x`**, from a slow one that encloses strictly. -/
-theorem lkInF_spec {W : Words} {lam : ℝ} (h : OK lam W) {slow : Binary32 → Binary32 × Binary32}
-    {x : Binary32} (h1 : -1 < F32.val x)
-    (hs : F32.EnclX (slow x).1 (slow x).2 (lam * Real.log (1 + F32.val x))) :
-    F32.EnclX (lkInF W slow x).1 (lkInF W slow x).2 (lam * Real.log (1 + F32.val x)) := by
-  unfold lkInF
-  split_ifs with ht
-  · refine F32.nbrSel32_enclX (fun hn => ?_) hs
-    obtain ⟨fa, ea, a1, a2, h7⟩ := opArg_dom .nearest ht
-    obtain ⟨fr, hb, k1, k2⟩ := lkKerM_spec .nearest h fa a1 a2
-    have hV : 0 < 1 + F32.val x := by linarith only [h1]
-    have hn' := log_near hV (by norm_num) ea
-    have hl : |lam| ≤ 3 / 2 := abs_le.2 ⟨by linarith only [h.lam0], h.lam1⟩
-    have hd : |lam * Real.log (val (opArg .nearest x)) - lam * Real.log (1 + F32.val x)| ≤ 1 / 2 ^ 48 := by
-      rw [← mul_sub, abs_mul]
-      have := mul_le_mul hl hn' (abs_nonneg _) (by norm_num)
-      exact this.trans (by norm_num)
-    obtain ⟨d1, d2⟩ := abs_le.1 hd
-    refine lkInEnds_spec fr hb (by linarith only [k1, d2]) (by linarith only [k2, d1]) ?_ hn
-    have h8 := Mathri.Log1p.log1p_abs_ge h1 (by norm_num) h7 (by norm_num)
-    rw [abs_mul, abs_of_pos (by linarith only [h.lam0] : 0 < lam)]
-    have := mul_le_mul h.lam0 h8 (by norm_num) (by linarith only [h.lam0])
-    exact le_trans (by norm_num) this
-  · exact hs
+/-- **The ends around `λ·log(1 + x)`**, from a bracket of the logarithm at `RN(1 + x)`. -/
+theorem lkInEnds_log {W : Words} {lam : ℝ} (h : OK lam W) {x : Binary32} {r : Binary64} (ht : opTest x = true)
+    (fr : Fin64 r) (hb : |val r| ≤ 180)
+    (k1 : val r + 3 / 2 ^ 44 ≤ lam * Real.log (val (opArg .nearest x)))
+    (k2 : lam * Real.log (val (opArg .nearest x)) ≤ val r + 1 / 2 ^ 38 - 3 / 2 ^ 44)
+    (hn : F32.nbrOK32 (lkInEnds r).1 (lkInEnds r).2) :
+    F32.EnclX (lkInEnds r).1 (lkInEnds r).2 (lam * Real.log (1 + F32.val x)) := by
+  obtain ⟨fa, ea, a1, a2, h7⟩ := opArg_dom .nearest ht
+  have h1 := (opTest_spec ht).2.1
+  have hV : 0 < 1 + F32.val x := by linarith only [h1]
+  have hn' := log_near hV (by norm_num) ea
+  have hl : |lam| ≤ 3 / 2 := abs_le.2 ⟨by linarith only [h.lam0], h.lam1⟩
+  have hd : |lam * Real.log (val (opArg .nearest x)) - lam * Real.log (1 + F32.val x)| ≤ 1 / 2 ^ 48 := by
+    rw [← mul_sub, abs_mul]
+    have := mul_le_mul hl hn' (abs_nonneg _) (by norm_num)
+    exact this.trans (by norm_num)
+  obtain ⟨d1, d2⟩ := abs_le.1 hd
+  refine lkInEnds_spec fr hb (by linarith only [k1, d2]) (by linarith only [k2, d1]) ?_ hn
+  have h8 := Mathri.Log1p.log1p_abs_ge h1 (by norm_num) h7 (by norm_num)
+  rw [abs_mul, abs_of_pos (by linarith only [h.lam0] : 0 < lam)]
+  have := mul_le_mul h.lam0 h8 (by norm_num) (by linarith only [h.lam0])
+  exact le_trans (by norm_num) this
 
-/-- Off the test the function is `slow`. -/
-theorem lkInF_else (W : Words) (slow : Binary32 → Binary32 × Binary32) {x : Binary32}
-    (h : ¬ (F32.Fin32 x ∧ -1 < F32.val x ∧ F32.val x ≠ 0)) : lkInF W slow x = slow x := by
-  unfold lkInF
-  rw [ite_eq_right (fun ht => h (opTest_spec ht))]
-
-/-! ## The program -/
-
-/-- The program in round-to-nearest: `g` its slow path, printed as the cold function `cold`. -/
-def lkInRnFn (W : Words) (g : Fn1I) (cold name : String) : Fn1I :=
-  ⟨name, .let_ (.bits (v# 0)) (.ite (.expect opTestIR true)
-    -- r: [ux, x]
-    (.let_ (lkKerIR W (.add64 (.f64 wOne64) (.ext (v# 1))))
-    -- w0: [r, ux, x]
-    (.let_ (nbrHalfIR wNbrLK (v# 0))
-    -- lo: [w0, r, ux, x], hi: [lo, w0, r, ux, x]
-    (.let_ (.rnd (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wBr))))
-    (.let_ (.rnd (.add64 (v# 2) (v# 1)))
-    (.ite (.expect (.eq (.or (.and (.iadd (.isub (.bits (v# 0)) (.bits (v# 1))) (.word 1#32))
-        (.word 0xfffffffd#32))
-        (.shr (.xor (.bits (v# 1)) (.bits (v# 0))) 23)) (.word 0#32)) true)
-      (.tcons (v# 1) (.tcons (v# 0) .tnil)) (g.cold cold (v# 5)))))))
-    (g.cold cold (v# 1)))⟩
-
-/-- The program: the other modes run `g`. -/
-def lkInFn (W : Words) (g : Fn1I) (cold name : String) : Fn1I :=
-  F32.dualInFn name (lkInRnFn W g cold name) ⟨cold, g.cold cold (v# 0)⟩
+/-! ## Running an interval program -/
 
 set_option linter.unusedTactic false in
 theorem evalM_rn (pool : Nat → Binary32) {Γ : List Ty} {t : Ty} (e : Exp Γ t) (ρ : Env Γ) :
@@ -224,43 +186,5 @@ theorem in_run_of {f : Fn1I} {x : Binary32} {r : Binary32 × Binary32}
   unfold Fn1I.run Exp.eval
   dsimp only
   rw [h]
-
-theorem lkInRnFn_run (W : Words) (g : Fn1I) (cold name : String) (x : Binary32) :
-    (lkInRnFn W g cold name).run x = lkInF W g.run x := by
-  have hc : ∀ {Γ : List Ty} (y : Exp Γ .f32) (ρ : Env Γ),
-      y.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ = x →
-      (g.cold cold y).evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ =
-        ((g.run x).1, (g.run x).2, ()) := fun y ρ h => by rw [Fn1I.cold_eval, h]
-  refine in_run_of ?_
-  unfold lkInRnFn
-  have ht : (opTestIR.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons (wordF x) (.cons x .nil) : Env [.u32, .f32])) =
-      opTest x := by
-    simp only [opTestIR, Exp.evalP, Env.get, decide_eq_true_eq]; rfl
-  have hk : (lkKerIR W (.add64 (.f64 wOne64) (.ext (v# 1)))).evalP
-      (fun w => ExecFloat.Binary.ofNatBits w) (.cons (wordF x) (.cons x .nil) : Env [.u32, .f32]) =
-        lkKerM .nearest W (opArg .nearest x) := by
-    rw [evalM_rn, lkKerIR_evalM]; rfl
-  have hu : BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) = wordF x := rfl
-  simp only [Exp.evalP, Env.get, hu, ht, hk]
-  unfold lkInF
-  by_cases h : opTest x = true
-  · rw [ite_eq_left h, ite_eq_left h]
-    generalize lkKerM .nearest W (opArg .nearest x) = r
-    rw [hc (v# 5) _ (by simp only [Exp.evalP, Env.get])]
-    simp only [nbrHalfIR, Exp.evalP, Env.get, decide_eq_true_eq]
-    unfold F32.nbrSel32 F32.nbrOK32 lkInEnds nbrHalf rndF f64w
-    dsimp only
-    split_ifs <;> rfl
-  · rw [ite_eq_right h, ite_eq_right h]
-    exact hc _ _ (by simp only [Exp.evalP, Env.get])
-
-/-- **The program keeps a promise in every mode** that `lkInF` keeps around `g` in round-to-nearest,
-and `g` in every mode. -/
-theorem lkInFn_spec (P : (Binary32 → Binary32 × Binary32) → Prop) {W : Words} {g : Fn1I}
-    (cold name : String) (hf : P (lkInF W g.run)) (hg : ∀ m, P (g.runM m)) (m : Mode) :
-    P ((lkInFn W g cold name).runM m) := by
-  refine F32.dualInFn_spec P name ?_ (fun m _ => ?_) m
-  · rwa [show (lkInRnFn W g cold name).run = lkInF W g.run from funext (lkInRnFn_run W g cold name)]
-  · exact hg m
 
 end Mathri.Log.LK

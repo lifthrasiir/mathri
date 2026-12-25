@@ -26,8 +26,8 @@ def armSmallIR {Γ : List Ty} (u : Exp Γ .u32) : Exp Γ .bool :=
   .ult (.and u (.word 0x7fffffff#32)) (.word 0x3c000000#32)
 
 /-- The kernel `k`, on `[X, ux, x]`. -/
-def armKerIR (W : Words) (S : SmWords) : Exp [.f64, .u32, .f32] .f64 :=
-  .ite (.expect (armSmallIR (v# 1)) false) (smKerIR S) (lkKerIR W (.add64 (.f64 wOne64) (v# 0)))
+def armKerIR (nf : Bool) (W : Words) (S : SmWords) : Exp [.f64, .u32, .f32] .f64 :=
+  .ite (.expect (armSmallIR (v# 1)) false) (smKerIR nf S) (kerIR nf W (.add64 (.f64 wOne64) (v# 0)))
 
 /-- `x = ±0`. -/
 def armZeroIR : Exp [.u32, .f32] .bool := .eq (.and (v# 0) (.word 0x7fffffff#32)) (.word 0#32)
@@ -41,30 +41,30 @@ theorem armSmallIR_evalM (m : Mode) {Γ : List Ty} (u : Exp Γ .u32) (ρ : Env �
     (armSmallIR u).evalM m (fun w => ExecFloat.Binary.ofNatBits w) ρ = armSmall x := by
   simp only [armSmallIR, Exp.evalM, h]; rfl
 
-theorem armKerIR_evalM (m : Mode) (W : Words) (S : SmWords) (x : Binary32) :
-    (armKerIR W S).evalM m (fun w => ExecFloat.Binary.ofNatBits w)
-      (.cons (extM m x) (.cons (wordF x) (.cons x .nil))) = armKer m W S x := by
+theorem armKerIR_evalM (nf : Bool) (m : Mode) (W : Words) (S : SmWords) (x : Binary32) :
+    (armKerIR nf W S).evalM m (fun w => ExecFloat.Binary.ofNatBits w)
+      (.cons (extM m x) (.cons (wordF x) (.cons x .nil))) = armKer nf m W S x := by
   have h1 := armSmallIR_evalM m (v# 1 : Exp [.f64, .u32, .f32] .u32)
     (.cons (extM m x) (.cons (wordF x) (.cons x .nil))) x rfl
-  have h2 : (lkKerIR W (.add64 (.f64 wOne64) (v# 0))).evalM m (fun w => ExecFloat.Binary.ofNatBits w)
+  have h2 : (kerIR nf W (.add64 (.f64 wOne64) (v# 0))).evalM m (fun w => ExecFloat.Binary.ofNatBits w)
       (.cons (extM m x) (.cons (wordF x) (.cons x .nil)) : Env [.f64, .u32, .f32]) =
-        lkKerM m W (opArg m x) := by
-    rw [lkKerIR_evalM]; rfl
+        kerM nf m W (opArg m x) := by
+    rw [kerIR_evalM]; rfl
   unfold armKerIR armKer
   simp only [Exp.evalM, h1, h2, smKerIR_evalM]
 
 /-! ## The correctly rounded program -/
 
 /-- The program around the slow `f`, printed as the cold function `slow`. -/
-def armFn (W : Words) (S : SmWords) (f : Fn1) (slow name : String) : Fn1 where
+def armFn (nf : Bool) (W : Words) (S : SmWords) (f : Fn1) (slow name : String) : Fn1 where
   name := name
   body := .let_ (.bits (v# 0)) (.ite (.expect armTestIR true)
     -- X: [ux, x];  k: [X, ux, x]
     (.let_ (.ext (v# 1))
-    (.let_ (armKerIR W S)
+    (.let_ (armKerIR nf W S)
     -- a, b, b' : [k, X, ux, x]
-    (.let_ (.fma64 (v# 0) (.f64 wSmN) (v# 0))
-    (.let_ (.fma64 (v# 1) (.f64 wSmE) (v# 1))
+    (.let_ (maIR nf (v# 0) (.f64 wSmN) (v# 0))
+    (.let_ (maIR nf (v# 1) (.f64 wSmE) (v# 1))
     (.let_ (.add64 (v# 2) (.f64 wBr))
     -- A, B: [b', b, a, k, X, ux, x]
     (.let_ (.rnd (.ite (armSmallIR (v# 5)) (v# 2) (v# 3)))
@@ -86,22 +86,22 @@ private theorem fn1_runM (name : String) (b : Exp [.f32] .f32) (m : Mode) (x : B
     (Fn1.mk name b).runM m x = b.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) := rfl
 
 /-- **The program in the mode `m` is the model.** -/
-theorem armFn_runM (m : Mode) (W : Words) (S : SmWords) (f : Fn1) (slow name : String) :
-    (armFn W S f slow name).runM m = armShell m W S (f.runM m) := by
+theorem armFn_runM (nf : Bool) (m : Mode) (W : Words) (S : SmWords) (f : Fn1) (slow name : String) :
+    (armFn nf W S f slow name).runM m = armShell nf m W S (f.runM m) := by
   funext x
   have hu : BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) = wordF x := rfl
   have ho : (ExecFloat.Binary.toNatBits x).cast = ExecFloat.Binary.toNatBits x := rfl
   unfold armFn
   rw [fn1_runM]
-  simp only [Exp.evalM, Env.get, hu, armTestIR_evalM]
+  simp only [Exp.evalM, Env.get, hu, armTestIR_evalM, maIR_evalM]
   unfold armShell
   by_cases ht : armTest x = true
   · rw [ite_eq_left ht, ite_eq_left ht]
-    have hk := armKerIR_evalM m W S x
+    have hk := armKerIR_evalM nf m W S x
     unfold extM at hk
     rw [hk]
     simp only [armSmallIR, slowIR_evalM, Exp.evalM, Env.get, decide_eq_true_eq, bits_eq]
-    unfold armLo armHi armSmall lkHiM rndM fma64M add64M f64w
+    unfold armLo armHi armSmall lkHiM rndM add64M f64w
     simp only [decide_eq_true_eq]
   · rw [ite_eq_right ht, ite_eq_right ht]
     simp only [armZeroIR, slowIR_evalM, Exp.evalM, Env.get, decide_eq_true_eq]
@@ -127,11 +127,11 @@ theorem nbr32IR_evalM (m : Mode) {Γ : List Ty} {slow : Exp (.f32 :: .f32 :: Γ)
   split_ifs <;> rfl
 
 /-- The program in round-to-nearest: `g` its slow path, printed as the cold function `cold`. -/
-def armInRnFn (W : Words) (S : SmWords) (g : Fn1I) (cold name : String) : Fn1I :=
+def armInRnFn (nf : Bool) (W : Words) (S : SmWords) (g : Fn1I) (cold name : String) : Fn1I :=
   ⟨name, .let_ (.bits (v# 0)) (.ite (.expect armTestIR true)
     -- X: [ux, x];  k: [X, ux, x]
     (.let_ (.ext (v# 1))
-    (.let_ (armKerIR W S)
+    (.let_ (armKerIR nf W S)
     -- w0: [k, X, ux, x];  w1: [w0, k, X, ux, x]
     (.let_ (nbrHalfIR wNbrLK (v# 0))
     (.let_ (.sub64 (v# 0) (.f64 wBr))
@@ -142,11 +142,11 @@ def armInRnFn (W : Words) (S : SmWords) (g : Fn1I) (cold name : String) : Fn1I :
     (.ite armZeroIR (.tcons (v# 1) (.tcons (v# 1) .tnil)) (g.cold cold (v# 1))))⟩
 
 /-- The program: the other modes run `g`. -/
-def armInFn (W : Words) (S : SmWords) (g : Fn1I) (cold name : String) : Fn1I :=
-  F32.dualInFn name (armInRnFn W S g cold name) ⟨cold, g.cold cold (v# 0)⟩
+def armInFn (nf : Bool) (W : Words) (S : SmWords) (g : Fn1I) (cold name : String) : Fn1I :=
+  F32.dualInFn name (armInRnFn nf W S g cold name) ⟨cold, g.cold cold (v# 0)⟩
 
-theorem armInRnFn_run (W : Words) (S : SmWords) (g : Fn1I) (cold name : String) (x : Binary32) :
-    (armInRnFn W S g cold name).run x = armInF W S g.run x := by
+theorem armInRnFn_run (nf : Bool) (W : Words) (S : SmWords) (g : Fn1I) (cold name : String) (x : Binary32) :
+    (armInRnFn nf W S g cold name).run x = armInF nf W S g.run x := by
   have hc : ∀ {Γ : List Ty} (y : Exp Γ .f32) (ρ : Env Γ),
       y.evalM .nearest (fun w => ExecFloat.Binary.ofNatBits w) ρ = x →
       (g.cold cold y).evalM .nearest (fun w => ExecFloat.Binary.ofNatBits w) ρ =
@@ -161,12 +161,12 @@ theorem armInRnFn_run (W : Words) (S : SmWords) (g : Fn1I) (cold name : String) 
   unfold armInF
   by_cases ht : armTest x = true
   · rw [ite_eq_left ht, ite_eq_left ht]
-    have hk := armKerIR_evalM .nearest W S x
+    have hk := armKerIR_evalM nf .nearest W S x
     unfold extM at hk
     rw [hk]
     rw [nbr32IR_evalM .nearest _ _ _ (z := g.run x) (hc _ _ (by simp only [Exp.evalM, Env.get]))]
     unfold armInEnds lkInEnds
-    generalize armKer .nearest W S x = r
+    generalize armKer nf .nearest W S x = r
     have e : ∀ {a b : Binary32 × Binary32} (z : Binary32 × Binary32), a = b →
         ((F32.nbrSel32 a z).1, (F32.nbrSel32 a z).2, ()) =
           ((F32.nbrSel32 b z).1, (F32.nbrSel32 b z).2, ()) := fun z h => by rw [h]
@@ -182,12 +182,12 @@ theorem armInRnFn_run (W : Words) (S : SmWords) (g : Fn1I) (cold name : String) 
 
 /-- **The program keeps a promise in every mode** that `armInF` keeps around `g` in round-to-nearest,
 and `g` in every mode. -/
-theorem armInFn_spec (P : (Binary32 → Binary32 × Binary32) → Prop) {W : Words} {S : SmWords} {g : Fn1I}
-    (cold name : String) (hf : P (armInF W S g.run)) (hg : ∀ m, P (g.runM m)) (m : Mode) :
-    P ((armInFn W S g cold name).runM m) := by
+theorem armInFn_spec (nf : Bool) (P : (Binary32 → Binary32 × Binary32) → Prop) {W : Words} {S : SmWords} {g : Fn1I}
+    (cold name : String) (hf : P (armInF nf W S g.run)) (hg : ∀ m, P (g.runM m)) (m : Mode) :
+    P ((armInFn nf W S g cold name).runM m) := by
   refine F32.dualInFn_spec P name ?_ (fun m _ => ?_) m
-  · rwa [show (armInRnFn W S g cold name).run = armInF W S g.run from
-      funext (armInRnFn_run W S g cold name)]
+  · rwa [show (armInRnFn nf W S g cold name).run = armInF nf W S g.run from
+      funext (armInRnFn_run nf W S g cold name)]
   · exact hg m
 
 end Mathri.Log.LK
