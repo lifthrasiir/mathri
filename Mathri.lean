@@ -3445,6 +3445,7 @@ public import Mathri.Pi.F64.NoFma.RowInst
 public import Mathri.Pi.F64.NoFma.RowKerReal
 public import Mathri.Pi.F64.NoFma.RowKernel
 public import Mathri.Pi.F64.NoFma.Short
+public import Mathri.Pi.F64.NoFma.TauRow
 public import Mathri.Pi.F64.P19.Inst
 public import Mathri.Pi.F64.P19.TanKernel
 public import Mathri.Pi.F64.P2.Inst

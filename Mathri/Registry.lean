@@ -2127,7 +2127,7 @@ def tanpi : Fam where
     pi64 .tan Pi.F64.RowInst.tanpi_p0, pi64 .tan Pi.F64.RowInst.tanpi_cr]
   ladderNoFma := [pi64 .tan Pi.F64.P19.Inst.tanpi_p19NoFma,
     pi64 .tan Pi.F64.P2.Inst.tanpi_p2NoFma,
-    pi64 .tan Pi.F64.Inst.tanpi_p0NoFma, pi64 .tan Pi.F64.Inst.tanpi_crNoFma]
+    pi64 .tan Pi.F64.Inst.tanpi_p0NoFma, pi64 .tan Pi.F64.NoFma.RowInst.tanpi_cr]
   work := [pi64 .tan Pi.F64.Inst.tanpi_crDd]
 
 /-- `p1` and `p4` are the kernel of `cr`'s first stage without the table's tails, `p4` with a cubic
@@ -2654,7 +2654,7 @@ def inFams : List InFam :=
    ⟨Tan.tanIn, Tan.ofTanIn Tan.F64.IN.Gen.certified Tan.F64.IN.Gen.inNoFma⟩,
    ⟨Pi.pi64In .sin, Pi.ofPi64In Pi.F64.RowInst.sinpi_in Pi.F64.NoFma.RowInst.sinpi_in⟩,
    ⟨Pi.pi64In .cos, Pi.ofPi64In Pi.F64.RowInst.cospi_in Pi.F64.NoFma.RowInst.cospi_in⟩,
-   ⟨Pi.pi64In .tan, Pi.ofPi64In Pi.F64.RowInst.tanpi_in Pi.F64.IN.Inst.tanpi_inNoFma⟩,
+   ⟨Pi.pi64In .tan, Pi.ofPi64In Pi.F64.RowInst.tanpi_in Pi.F64.NoFma.RowInst.tanpi_in⟩,
    ⟨Hypot.hypotIn, Hypot.ofHypotIn Hypot.F64.IN.Gen.certified Hypot.F64.IN.Gen.inNoFma⟩,
    ⟨Asinh.asinhIn, Asinh.ofAsinhIn Asinh.F64.IN.Inst.asinh_in Asinh.F64.IN.Inst.asinh_inNoFma⟩,
    ⟨Asinh.acoshIn, Asinh.ofAcoshIn Asinh.F64.IN.Inst.acosh_in Asinh.F64.IN.Inst.acosh_inNoFma⟩,
@@ -2738,7 +2738,7 @@ def dirs64 : List Dir64 :=
      Pi.ofPi64In Pi.F64.RowInst.cospi_in Pi.F64.NoFma.RowInst.cospi_in,
      fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx fun n e => hd ⟨n, e⟩⟩,
    ⟨"tanpi", .mk fun x => Real.tan (Real.pi * x), (¬ TMD.pifSpecial .tan ·), Pi.pi64In .tan,
-     Pi.ofPi64In Pi.F64.RowInst.tanpi_in Pi.F64.IN.Inst.tanpi_inNoFma,
+     Pi.ofPi64In Pi.F64.RowInst.tanpi_in Pi.F64.NoFma.RowInst.tanpi_in,
      fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx fun n e => hd ⟨n, e⟩⟩,
    ⟨"exp2", .mk fun x => (2 : ℝ) ^ x, fun _ => True, Exp2.exp2In,
      Exp2.ofExp2In Exp2.F64.IN.Gen.certified Exp2.F64.IN.NoFma.certified,
