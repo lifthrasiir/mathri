@@ -11,6 +11,7 @@ public import Mathri.F32.Special
 public import Mathri.F64.Special
 public import Mathri.IR
 public import Mathri.F32.EFT
+public import Mathri.F32.Directed
 public import Mathri.F64.EFT
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 
@@ -46,6 +47,32 @@ structure CertifiedSincpi32 where
   p : ℤ
   theorem_ : String
   sound : SincpiSpec32 fn.run p
+
+/-- Correct rounding: `RN(sincpi x)` on every finite input, and the ends. -/
+def SincpiSpec32CR (f : Binary32 → Binary32) : Prop :=
+  (∀ x : Binary32, F32.Fin32 x → F32.Fin32 (f x) ∧
+    F32.val (f x) = Formats.BinaryInterchange.Model.roundAt F32.fmt (sincpiR (F32.val x))) ∧
+  SincpiEnds32 f
+
+/-- A binary32 MathriIR function together with its `SincpiSpec32CR`. -/
+structure CertifiedSincpi32CR where
+  fn : Mathri.IR.Fn1
+  theorem_ : String
+  sound : SincpiSpec32CR fn.run
+
+/-- The interval version of `sincpif`: on every finite input a strict enclosure of `sincpi x`, `[+0, +0]` at
+`±∞`, NaN for NaN. -/
+def SincpiSpec32In (f : Binary32 → Binary32 × Binary32) : Prop :=
+  (∀ x : Binary32, F32.Fin32 x → F32.EnclX (f x).1 (f x).2 (sincpiR (F32.val x))) ∧
+  f F32.inf32 = (F32.zero32, F32.zero32) ∧ f F32.ninf32 = (F32.zero32, F32.zero32) ∧
+  (∀ x : Binary32, ExecFloat.Binary.isNaN x = true →
+    ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true)
+
+/-- A binary32 MathriIR interval function together with its `SincpiSpec32In`. -/
+structure CertifiedSincpi32In where
+  fn : Mathri.IR.Fn1I
+  theorem_ : String
+  sound : SincpiSpec32In fn.run
 
 /-- `1` in binary64. -/
 def one64 : Binary64 := ExecFloat.Binary.ofNatBits 0x3ff0000000000000

@@ -6,7 +6,7 @@ static void ref(mpfr_t y, const mpfr_t x) {
   if (mpfr_zero_p(x)) { mpfr_set_ui(y, 1, MPFR_RNDN); return; }
   if (mpfr_integer_p(x)) { mpfr_set_zero(y, 1); return; }
   mpfr_t pi, k, r;
-  mpfr_inits2(420, pi, k, r, (mpfr_ptr)0);
+  mpfr_inits2(mpfr_get_prec(y) + 100, pi, k, r, (mpfr_ptr)0);
   mpfr_const_pi(pi, MPFR_RNDN);
   mpfr_rint(k, x, MPFR_RNDN);
   mpfr_sub(r, x, k, MPFR_RNDN);
@@ -25,6 +25,21 @@ static void f32(void) {
   EXT1V(32, mathri_sincpif_p0, ref, 0, -0x1p-15, 0x1p-15, 100000);
   EXT1V(32, mathri_sincpif_p0, ref, 0, -0x1p25, 0x1p25, 100000);
   EXT1(32, mathri_sincpif_p1, ref, 1, -20, 20, 20000);
+  EXT1V(32, mathri_sincpif_cr, ref, EXT_CR, -0x1.fffffep127, 0x1.fffffep127, 400000);
+  EXT1V(32, mathri_sincpif_cr, ref, EXT_CR, -10, 10, 400000);
+  EXT1V(32, mathri_sincpif_cr, ref, EXT_CR, -0x1p-12, 0x1p-12, 100000);
+  EXT1V(32, mathri_sincpif_cr, ref, EXT_CR, -0x1p25, 0x1p25, 100000);
+  EXT1IN(32, mathri_sincpif_in, ref, -0x1.fffffep127, 0x1.fffffep127, 400000);
+  EXT1IN(32, mathri_sincpif_in, ref, -10, 10, 400000);
+  EXT1IN(32, mathri_sincpif_in, ref, -0x1p-12, 0x1p-12, 100000);
+  EXT1IN(32, mathri_sincpif_in, ref, -0x1p25, 0x1p25, 100000);
+  EXT_BITS(mathri_sincpif_cr(-0.0f), 1.0);
+  EXT_BITS(mathri_sincpif_cr(-INFINITY), 0.0);
+  EXT_BITS(mathri_sincpif_cr(NAN), NAN);
+  EXT_BITS(mathri_sincpif_in(-0.0f).lo, 1.0);
+  EXT_BITS(mathri_sincpif_in(-0.0f).hi, 1.0);
+  EXT_BITS(mathri_sincpif_in(-INFINITY).lo, 0.0);
+  EXT_BITS(mathri_sincpif_in(NAN).hi, NAN);
   EXT_BITS(mathri_sincpif_p0(0.0f), 1.0);
   EXT_BITS(mathri_sincpif_p0(-0.0f), 1.0);
   EXT_BITS(mathri_sincpif_p0(INFINITY), 0.0);

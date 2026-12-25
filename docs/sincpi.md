@@ -20,6 +20,20 @@ No timings have been taken yet.
 
 It has no FMA, so that both ladders run it.
 
+## `mathri_sincpif_cr` and `mathri_sincpif_in`
+
+As for `sinhcf` ([sinhc.md](sinhc.md)), both run the binary64 `mathri_sincpi_p0` below on the exact binary64 `x` and
+round once (`Mathri/Sincpi/F32/CR/Fn.lean`, `Mathri/Sincpi/F32/IN/Fn.lean`): its result is within `2^-52`
+relatively, and `tools/tmd_sinhcf.c` has decided with MPFR, for each of the 310,378,496 binary32 `x` from `2^-14` up to
+below `2^23`, whether that rounds as `sin(πx)/(πx)` does. The axioms `Mathri.TMD.sincpif_tmd` and `sincpif_in_tmd`
+(`Mathri/Sincpi/F32/CR/TMD.lean`) state the outcome, with the exceptions listed.
+
+* `_cr`: two inputs are listed, `|x| = 0x390d23e4` and `0x40419d08`, on which the program has been run in the kernel,
+  for both signs. On the second the binary64 value is exactly between two binary32 numbers, just above the function;
+  the program subtracts `2^-59` from it, on this word alone and without a branch. Below `2^-14` it returns `RN(1 - x²) = 1`; at a nonzero integer the binary64 value is a zero.
+* `_in`: three inputs are listed, which the program keeps as exceptions; `[1⁻, 1]` below `2^-14`, two zeros at the nonzero integers. The directed modes of `_cr` take their
+  results from its ends.
+
 ## The binary64 program
 
 `mathri_sincpi_p0` (`Mathri/Sincpi/F64/Fn.lean`) is within an ulp on every finite input, with no axiom and no FMA
@@ -40,7 +54,7 @@ It has no FMA, so that both ladders run it.
 * The quotient by `a` is that of `sinc` ([sinc.md](sinc.md), `Mathri.Sinc.dqPair`): within `2^-55` relatively
   before its last addition rounds, half of what a result within an ulp allows.
 
-There is no `_cr` and no `_in` in either format: they need a search of the hardest cases, which has not been made.
+There is no binary64 `_cr` or `_in`: they need a search of the hardest cases, which has not been made.
 
 ## Tests
 
