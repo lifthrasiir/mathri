@@ -1841,6 +1841,10 @@ def acoshf : Fam where
       (progV Asinh.ofAcoshfCR Asinh.F32.CR.Tab.Gen.acoshf_cr
         Asinh.F32.CR.CellPoly.FmaInst.acoshf_cr)
       (prog Asinh.ofAcoshf Asinh.F32.P16.Inst.acoshf_p16),
+    rungAt (.p 6)
+      (progV Asinh.ofAcoshfCR Asinh.F32.CR.Tab.Gen.acoshf_cr
+        Asinh.F32.CR.CellPoly.FmaInst.acoshf_cr)
+      (prog Asinh.ofAcoshf Asinh.F32.P6.Inst.acoshf_p6),
     rungAt (.p 3)
       (progV Asinh.ofAcoshfCR Asinh.F32.CR.Tab.Gen.acoshf_cr
         Asinh.F32.CR.CellPoly.FmaInst.acoshf_cr)
@@ -1868,7 +1872,6 @@ def acoshf : Fam where
       (prog Asinh.ofAcoshf Asinh.F32.P6.NoFma.acoshf_p6NoFma),
     prog Asinh.ofAcoshf Asinh.F32.P0.Inst.acoshf_p0NoFma,
     prog Asinh.ofAcoshfCR Asinh.F32.CR.CellPoly.Inst.acoshf_cr]
-  work := [prog Asinh.ofAcoshf Asinh.F32.P6.Inst.acoshf_p6]
   workNoFma := [prog Asinh.ofAcoshf Asinh.F32.P2.NoFma.acoshf_p2NoFma]
 
 def atanhf : Fam where
@@ -2399,14 +2402,15 @@ def acosh : Fam where
     prog Asinh.ofAcosh Asinh.F64.P26.Inst.acosh_p26,
     rungAt (.p 3) (prog Asinh.ofAcosh Asinh.F64.P0.Gen.acosh_p0)
       (prog Asinh.ofAcosh Asinh.F64.P3.Gen.acosh_p3),
+    rungAt (.p 1) (prog Asinh.ofAcosh Asinh.F64.P0.Gen.acosh_p0)
+      (prog Asinh.ofAcosh Asinh.F64.P1.Inst.acosh_p1),
     prog Asinh.ofAcosh Asinh.F64.P0.Gen.acosh_p0,
     prog Asinh.ofAcoshCR Asinh.F64.CR.Gen.acosh_cr]
   ladderNoFma := List.reduceOption [some (prog Asinh.ofAcosh Asinh.F64.P26.NoFma.acosh_p26NoFma),
     some (prog Asinh.ofAcosh Asinh.F64.P1.NoFma.acosh_p1NoFma),
     some (prog Asinh.ofAcosh Asinh.F64.P0.NoFma.acosh_p0NoFma),
     auto Asinh.ofAcoshCR NoFma.forAcoshCR Asinh.F64.CR.Inst.acosh_cr]
-  work := [prog Asinh.ofAcosh Asinh.F64.P1.Inst.acosh_p1,
-    prog Asinh.ofAcoshCR Asinh.F64.CR.Gen.acosh_base2]
+  work := [prog Asinh.ofAcoshCR Asinh.F64.CR.Gen.acosh_base2]
 
 def atanh : Fam where
   F := Asinh.atanh
