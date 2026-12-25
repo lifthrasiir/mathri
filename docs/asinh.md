@@ -215,7 +215,7 @@ The errors on the real numbers are in [`Mathri/Asinh/HalfReal.lean`](../Mathri/A
 
 In the lanes of tiny inputs next to others, the kernel runs on `0`: the square of a tiny number would underflow, which costs some 150 cycles on x86. A call is left for the special values and the last two binades of `asinh`.
 
-The root and the division of `asinh` and `acosh` follow each other, so `p3` has more latency than `p0`, and its public names in scalar code run `p0`. In the SPMD versions, where `p0` gathers from its table, `p3` has the higher throughput. The SPMD versions of `mathri_acosh_p1` keep [their program](#p1-and-p26-on-the-logarithms-tables), which is faster than `p0` on large inputs.
+The root and the division of `asinh` and `acosh` follow each other, so `p3` has more latency than `p0`, and its public names in scalar code run `p0`. So do the scalar names of `atanh_p2`, but on x86, where its throughput is the higher by a quarter. In the SPMD versions, where `p0` gathers from its table, `p3` has the higher throughput. The SPMD versions of `mathri_acosh_p1` keep [their program](#p1-and-p26-on-the-logarithms-tables), which is faster than `p0` on large inputs.
 
 On the cloud machine of [log.md](log.md#the-fast-path-of-cr) (Intel Xeon, 2.1 GHz, AVX-512, clang 18), TSC cycles, latency / throughput per element, the inputs of the timings above, with the programs these replaced (`p1` was the rung above `p0`):
 

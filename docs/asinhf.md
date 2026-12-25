@@ -121,7 +121,7 @@ Over other inputs, the program before → the one now: `|x| ≤ 1000` (uniform),
 | `acoshf_p3`, exponent | 53.9 / 11.0 → 36.6 / 8.2 | 47.4 / 2.8 → 44.7 / 3.8 | 46.8 / 1.4 → 50.9 / 2.1 | 59.0 / 1.2 → 64.8 / 1.3 |
 | `atanhf_p2`, exponent | 20.9 / 18.9 → 6.9 / 4.2 | 61.1 / 13.2 → 19.8 / 2.5 | 147.1 / 17.6 → 30.6 / 1.5 | 312.5 / 19.5 → 47.4 / 1.0 |
 
-`p6` of `asinhf` and `atanhf` and `asinhf_p2` are work versions with FMA since. The SPMD versions of `mathri_acoshf_p6` keep its program, which over the whole range is a little faster than `p3`, and those of `mathri_acoshf_p2` theirs, which has less latency than `p0`. In scalar code `mathri_asinhf_cr` and `mathri_acoshf_cr` are faster than `p3`, and the public names run them (on the M4, `asinhf_p0`).
+`p6` of `asinhf` and `atanhf` and `asinhf_p2` are work versions with FMA since. The SPMD versions of `mathri_acoshf_p6` keep its program, which over the whole range is a little faster than `p3`, and those of `mathri_acoshf_p2` theirs, which has less latency than `p0`. In scalar code `mathri_asinhf_cr` and `mathri_acoshf_cr` are faster than `p3`, and the public names run them (on the M4, `asinhf_p0`). The scalar names from `atanhf_p2` to `p15` run `p2` on x86 and `mathri_atanhf_cr` elsewhere.
 
 ### Within 4 ulp, on `logf`'s kernel
 
