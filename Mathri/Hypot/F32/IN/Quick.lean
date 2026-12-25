@@ -15,7 +15,7 @@ module
 public import Mathri.Hypot.F32.Err
 public import Mathri.Hypot.Spec
 public import Mathri.F32.NbrAt
-public import Mathri.IR.DualIn
+public import Mathri.Promise.DualIn
 import Mathri.F32.Bits
 import Mathri.F32.Bits
 import Mathri.F32.Special

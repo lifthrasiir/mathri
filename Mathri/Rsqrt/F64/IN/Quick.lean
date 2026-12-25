@@ -15,7 +15,7 @@ module
 public import Mathri.Rsqrt.F64.CR.Fast
 public import Mathri.Rsqrt.F64.Spec
 public import Mathri.F64.NbrIR
-public import Mathri.IR.DualIn
+public import Mathri.Promise.DualIn
 import Mathri.Rsqrt.F64.CR.FastErr
 import Mathri.Rsqrt.F64.CR.FastSpec
 import Mathri.Rsqrt.F64.Shell

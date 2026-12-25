@@ -2716,7 +2716,6 @@ public import Mathri.Hypot.Spec
 public import Mathri.Hypot.SumReal
 public import Mathri.IR
 public import Mathri.IR.Cold
-public import Mathri.IR.DualIn
 public import Mathri.IR.IntervalN
 public import Mathri.IR.IntervalFails
 public import Mathri.IR.Lin
@@ -4009,6 +4008,7 @@ public import Mathri.Log2.F32.CR.LK.Gen
 public import Mathri.Promise.Alt64
 public import Mathri.Promise.CR64
 public import Mathri.Promise.Dir64F
+public import Mathri.Promise.DualIn
 public import Mathri.Real.ArcCell
 public import Mathri.Real.Nbr
 public import Mathri.Promise.Alt2

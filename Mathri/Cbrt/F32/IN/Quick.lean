@@ -16,7 +16,7 @@ public import Mathri.Cbrt.F32.CR.FastD3
 public import Mathri.Cbrt.F32.Red
 public import Mathri.Cbrt.Spec
 public import Mathri.F32.NbrAt
-public import Mathri.IR.DualIn
+public import Mathri.Promise.DualIn
 import Mathri.Cbrt.F32.CR.D3Err
 import Mathri.F32.Special
 

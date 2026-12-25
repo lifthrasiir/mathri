@@ -15,7 +15,7 @@ module
 public import Mathri.Rsqrt.F32.CR.Fn
 public import Mathri.Rsqrt.Spec
 public import Mathri.F32.NbrAt
-public import Mathri.IR.DualIn
+public import Mathri.Promise.DualIn
 import Mathri.Rsqrt.F32.CR.Ker
 import Mathri.Rsqrt.F32.CR.Spec
 import Mathri.Rsqrt.F32.Shell

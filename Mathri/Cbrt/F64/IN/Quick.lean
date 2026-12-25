@@ -15,7 +15,7 @@ module
 public import Mathri.Cbrt.F64.CR.FastD6
 public import Mathri.Cbrt.F64.Spec
 public import Mathri.F64.NbrIR
-public import Mathri.IR.DualIn
+public import Mathri.Promise.DualIn
 import Mathri.Cbrt.F64.CR.D6Err
 import Mathri.Cbrt.F64.CR.D6Word
 import Mathri.F64.Bits

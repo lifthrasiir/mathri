@@ -16,7 +16,7 @@ module
 public import Mathri.Hypot.F64.CR.FastN
 public import Mathri.Hypot.Spec
 public import Mathri.F64.NbrIR
-public import Mathri.IR.DualIn
+public import Mathri.Promise.DualIn
 import Mathri.Hypot.F64.CR.FastNErr
 import Mathri.Hypot.F64.CR.Err
 import Mathri.Rsqrt.F64.CR.FastSpec
