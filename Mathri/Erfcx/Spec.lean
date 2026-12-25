@@ -5,12 +5,15 @@ The promises of `erfcx`, the scaled complementary error function `e^(x²)·erfc 
 `erfcx` is positive and decreasing. It tends to `0` like `1/(x√π)` at `+∞`, so that no binary32 has
 a result below `2^-130`, and grows like `2·e^(x²)` at `-∞`: from `erfcx x ≥ 2^128` (binary32,
 `x ≤ -9.3824…`) on, the functions return `+∞` in round-to-nearest. Below that, `RN(erfcx x)` is
-finite. NaN gives NaN, `+∞` gives `+0`, `-∞` gives `+∞`, and `±0` give `1`.
+finite. NaN gives NaN, `+∞` gives `+0`, `-∞` gives `+∞`, and `±0` give `1`. In binary64 the overflow
+is from `erfcx x ≥ 2^1024` (`x ≤ -26.6287…`) on, and a result above `x ≈ 2^1021` is subnormal.
 -/
 module
 
 public import Mathri.F32.Special
 public import Mathri.F32.Directed
+public import Mathri.F64.EFT
+public import Mathri.F64.Special
 public import Mathri.IR
 public import FloatLib.Numerics.SpecialFunctions.Erfcx
 
@@ -80,5 +83,28 @@ structure CertifiedErfcxfIn where
   fn : Mathri.IR.Fn1I
   theorem_ : String
   sound : ErfcxSpec32In fn.run
+
+/-! ## binary64 -/
+
+/-- On NaN, `±∞` and `±0`: NaN, `+0`, `+∞` and `1`. -/
+def ErfcxEnds64 (f : Binary64 → Binary64) : Prop :=
+  (∀ x : Binary64, ExecFloat.Binary.isNaN x = true → ExecFloat.Binary.isNaN (f x) = true) ∧
+  f F64.inf64 = F64.zero64 ∧ f F64.ninf64 = F64.inf64 ∧
+  (∀ x : Binary64, F64.Fin64 x → F64.val x = 0 → f x = ExecFloat.Binary.ofNatBits 0x3ff0000000000000)
+
+/-- Within `2^p` binary64 ulp of `erfcx x` where that is below `2^1024`, `+∞` from there on, and the
+ends. -/
+def ErfcxSpec64 (f : Binary64 → Binary64) (p : ℤ) : Prop :=
+  (∀ x : Binary64, F64.Fin64 x → erfcx (F64.val x) < 2 ^ 1024 →
+    F64.Fin64 (f x) ∧ |F64.val (f x) - erfcx (F64.val x)| ≤ 2 ^ p * F64.ulp (erfcx (F64.val x))) ∧
+  (∀ x : Binary64, F64.Fin64 x → 2 ^ 1024 ≤ erfcx (F64.val x) → f x = F64.inf64) ∧
+  ErfcxEnds64 f
+
+/-- A binary64 MathriIR function together with its `ErfcxSpec64`. -/
+structure CertifiedErfcx where
+  fn : Mathri.IR.Fn1D
+  p : ℤ
+  theorem_ : String
+  sound : ErfcxSpec64 fn.run p
 
 end Mathri.Erfcx

@@ -1,5 +1,5 @@
 /-
-The `erfcxf` family (`Mathri.Promise`).
+The `erfcxf` and `erfcx` families (`Mathri.Promise`).
 -/
 module
 
@@ -51,5 +51,31 @@ def erfcxfIn : InFamily IR.Fn1I where
 /-- An `erfcxf_in` on the kernel of `erfcxf_cr`, under its axiom. -/
 def ofErfcxfIn (c : CertifiedErfcxfIn) : InImpl erfcxfIn :=
   ⟨c.fn, c.theorem_, some "Mathri.TMD.erfcxf_cell", c.sound, none⟩
+
+/-! ## binary64 -/
+
+/-- The promise of `mathri_erfcx_<acc>`. No program is correctly rounded. -/
+def erfcxPromise (f : IR.Fn1D) : Acc → Prop
+  | .cr => False
+  | .p n => ErfcxSpec64 f.run n
+
+theorem erfcxPromise_weaken {f : IR.Fn1D} :
+    ∀ {a b : Acc}, erfcxPromise f a → a.le b → erfcxPromise f b
+  | .cr, _, h, _ => h.elim
+  | .p _, .p _, h, hmn => ⟨fun x hx hl => F64.close_mono (h.1 x hx hl) hmn, h.2⟩
+  | .p _, .cr, _, h => h.elim
+
+/-- The `erfcx` family (`erfcx64`: `erfcx` names the function). -/
+def erfcx64 : Family IR.Fn1D where
+  name := "erfcx"
+  progs := .f64
+  promise := erfcxPromise
+  weaken := erfcxPromise_weaken
+  noCR := some "no search of the hard cases of erfcx was made"
+  doc := "erfcx(x) = exp(x^2)*erfc(x). For every finite binary64 x with erfcx(x) < 2^1024 (x >
+   -26.6287...), mathri_erfcx_pN(x) is finite and within 2^N ulp of erfcx(x); below, the result is
+   +inf; +inf gives +0, -inf gives +inf, +-0 give 1, NaN gives NaN."
+
+def ofErfcx (c : CertifiedErfcx) : Impl erfcx64 := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
 end Mathri.Erfcx
