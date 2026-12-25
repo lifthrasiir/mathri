@@ -54,12 +54,12 @@ def atanFarK (W : A64CRWords) (a : Binary64) : Binary64 × Binary64 :=
   (s.1, ExecFloat.Binary.fma (z * S) P (ExecFloat.Binary.fma z e (d64 wPI2l)) + s.2)
 
 /-- `RN(π/2)` with the sign of `x`. -/
-def atanInfF (x : Binary64) : Binary64 := if (bits64 x).toNat < 2 ^ 63 then d64 wPI2h else d64 wNPI2h
+def atanInf64F (x : Binary64) : Binary64 := if (bits64 x).toNat < 2 ^ 63 then d64 wPI2h else d64 wNPI2h
 
 /-- The ends for `|x| < 2^-27` and `|x| ≥ 2^54`. -/
 def atanEdgeF (x : Binary64) : Binary64 × Binary64 :=
   if (absW x).toNat < 0x3e40000000000000 then endsSF x (bits64 (-x))
-  else endsSF (atanInfF x) (bits64 (atanInfF x))
+  else endsSF (atanInf64F x) (bits64 (atanInf64F x))
 
 /-- `atan_in` for `|x|` outside `[2^-27, 255)`. -/
 def atanFarF (W : A64CRWords) (slow : Binary64 → Binary64 × Binary64) (x : Binary64) :
@@ -110,7 +110,7 @@ private theorem atanEdgeIR_eval (x : Binary64) :
     atanEdgeIR.evalP a64XPool (.cons (absW x) (.cons (bits64 x) (.cons x .nil))) =
       ((atanEdgeF x).1, (atanEdgeF x).2, ()) := by
   have key : ∀ (c : Binary64) (e : BitVec 64), c = (if (absW x).toNat < 0x3e40000000000000 then x
-      else atanInfF x) → e = (if (absW x).toNat < 0x3e40000000000000 then bits64 (-x) else bits64 c) →
+      else atanInf64F x) → e = (if (absW x).toNat < 0x3e40000000000000 then bits64 (-x) else bits64 c) →
       endsSF c e = atanEdgeF x := by
     intro c e hc he
     unfold atanEdgeF
@@ -119,7 +119,7 @@ private theorem atanEdgeIR_eval (x : Binary64) :
   rw [a64let_eval, a64let_eval]
   refine (endsSIR_eval _ _ _).trans ?_
   rw [key _ _ ?_ ?_]
-  · simp only [Exp.evalP, Env.get, decide_eq_true_eq, atanInfF]; rfl
+  · simp only [Exp.evalP, Env.get, decide_eq_true_eq, atanInf64F]; rfl
   · simp only [Exp.evalP, Env.get, decide_eq_true_eq]; rfl
 
 theorem atanFarIR_eval (W : A64CRWords) (slow : Fn1DI) (cold : String) (x : Binary64) :
@@ -312,9 +312,9 @@ theorem atanFarK_spec {W : A64CRWords} (hI : A64CRInst W) {a : Binary64} (fa : F
 /-! ## The enclosures -/
 
 /-- At `|x| ≥ 2^54` and `±∞`: the ends are those of `±π/2`. -/
-private theorem edge_inf (x : Binary64) : endsSF (atanInfF x) (bits64 (atanInfF x)) =
+private theorem edge_inf (x : Binary64) : endsSF (atanInf64F x) (bits64 (atanInf64F x)) =
     if (bits64 x).toNat < 2 ^ 63 then (d64 wPI2h, d64 wPI2hU) else (d64 wNPI2hU, d64 wNPI2h) := by
-  unfold atanInfF
+  unfold atanInf64F
   split_ifs
   · unfold endsSF bits64
     rw [toNatBits_ofNatBits_lt _ (by unfold wPI2h; norm_num)]; rfl
@@ -342,7 +342,7 @@ private theorem wa_255 : wordAbs 0x406fe00000000000 = 255 := by unfold wordAbs; 
 /-- `|x| ≥ 2^54`. -/
 private theorem edge_big {x : Binary64} (hx : Fin64 x)
     (h : 0x4350000000000000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63) :
-    EnclX (endsSF (atanInfF x) (bits64 (atanInfF x))).1 (endsSF (atanInfF x) (bits64 (atanInfF x))).2
+    EnclX (endsSF (atanInf64F x) (bits64 (atanInf64F x))).1 (endsSF (atanInf64F x) (bits64 (atanInf64F x))).2
       (Real.arctan (val x)) := by
   have hn : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 := by omega
   have hw : 2 ^ 54 ≤ wordAbs (ExecFloat.Binary.toNatBits x % 2 ^ 63) := by
