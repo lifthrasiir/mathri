@@ -34,7 +34,7 @@ private theorem w53 : Fin64 (d64 0x4340000000000000) ∧ val (d64 0x434000000000
   exact ⟨this.1, by rw [this.2]; norm_num⟩
 
 /-- `a - 1` is a binary64 for a binary64 `1 < a < 2^53`. -/
-private theorem sub_one_grid {A : ℝ} (hg : OnGrid A) (h1 : 1 < A) (h2 : A < 2 ^ 53) :
+theorem sub_one_grid {A : ℝ} (hg : OnGrid A) (h1 : 1 < A) (h2 : A < 2 ^ 53) :
     OnGrid (A - 1) ∧ 1 / 2 ^ 52 ≤ A - 1 := by
   have h0 : 0 < A := by linarith only [h1]
   obtain ⟨k, k1, k2⟩ := exists_mem_Ico_zpow h0 (by norm_num : (1 : ℝ) < 2)
@@ -73,7 +73,7 @@ private theorem sub_one_grid {A : ℝ} (hg : OnGrid A) (h1 : 1 < A) (h2 : A < 2 
       _ ≤ _ := mul_le_mul h3 (zpow_le_zpow_right₀ (by norm_num) (by omega)) (by positivity)
         (by linarith only [h3])
 
-private theorem acoth_log {A : ℝ} (h : 1 < A) : Real.artanh A⁻¹ = Real.log (1 + 2 / (A - 1)) / 2 := by
+theorem acoth_log {A : ℝ} (h : 1 < A) : Real.artanh A⁻¹ = Real.log (1 + 2 / (A - 1)) / 2 := by
   have h0 : 0 < A := by linarith only [h]
   have h1 : A - 1 ≠ 0 := by linarith only [h]
   rw [Mathri.Asinh.artanh_half (inv_nonneg.2 h0.le) (inv_lt_one_of_one_lt₀ h)]

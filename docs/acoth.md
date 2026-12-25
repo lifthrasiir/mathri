@@ -6,11 +6,24 @@ give NaN (invalid, but for a NaN).
 | Program | Accuracy | Theorem |
 |---|---|---|
 | `mathri_acothf_p0` | within 1 ulp | `Mathri.Acoth.F32.P0.Gen.certified` |
+| `mathri_acoth_p0` | within 1 ulp | `Mathri.Acoth.F64.P0.Gen.certified` |
 | `mathri_acoth_p2` (work version) | within 4 ulp | `Mathri.Acoth.F64.P2.Gen.certified` |
 
 No axiom, no FMA: one program serves both ladders.
 
-## The programs
+## `mathri_acoth_p0`
+
+`Mathri/Acoth/F64/P0/Fn.lean`, with `a = |x|`, on the FMA-free double-double logarithm of `atanh_p0` (`log X + c`,
+rounded once):
+
+    1 < a < 3·2^25:   (log X + (T/X + e))/2     d = a - 1 (exact), q = 2/d rounded, X + T = 1 + q (exact)
+    3·2^25 ≤ a:       1/a
+
+The rounding of `q` alone would cost an ulp. Its residual `2 - q·d` is exact (Dekker's product), and
+`e = (2 - q·d)/(d + 2)` is the first-order term of `log(1 + 2/d) - log(1 + q)`, right to about `2^-101`
+(`Mathri.Real.log1p_recip`), so that only the last rounding counts.
+
+## `mathri_acoth_p2` and `mathri_acothf_p0`
 
 With `a = |x|`, the binary64 program (`Mathri/Acoth/F64/Fn.lean`) is
 
