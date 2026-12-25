@@ -43,12 +43,13 @@ def d6InF (slow : Binary64 → Binary64 × Binary64) (x : Binary64) : Binary64 �
 /-- The program. -/
 def d6InFn (slow : Fn1DI) (slowName name : String) : Fn1DI := ⟨name,
   -- w: [w, x]
-  .let_ "w" (.bits64 (v# 0))
+  .let_ "w" (.note (.rem "cbrt(x), normal x.") (.bits64 (v# 0)))
   -- a: [a, w, x]
   (.let_ "a" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.expect (.ult (.isub (v# 0) (.word 0x10000000000000#64)) (.word 0x7fe0000000000000#64)) true)
-    (d6LetsIR (nbrTQSIR wNbrC (.succ (.succ (.succ .zero))) .zero (slow.cold slowName (v# 13))))
-    (slow.cold slowName (v# 2))))⟩
+    (d6LetsIR (.note (.rem "\nlo, hi = g + (g*P -+ w): they enclose cbrt(x) if they are neighbours.")
+      (nbrTQSIR wNbrC (.succ (.succ (.succ .zero))) .zero (slow.cold slowName (v# 13)))))
+    (.note (.rem "\nSubnormals, zero, infinities and NaN.") (slow.cold slowName (v# 2)))))⟩
 
 theorem d6InFn_run (slow : Fn1DI) (slowName name : String) (x : Binary64) :
     (d6InFn slow slowName name).run x = d6InF slow.run x := by
