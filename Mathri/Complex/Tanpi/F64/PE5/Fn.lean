@@ -397,7 +397,7 @@ private theorem ends (hs : IsSin s) (hc : IsCos c) : TanhEnds64 (tanhFn s c sh c
     · refine (ite_f (fun h => h0 ((IR.isZero64E_iff (env x y) (v# 0)).1 h).2)).trans
         ((ite_t ((IR.isFin64E_iff (env x y) (v# 0)).2 hy)).trans ?_)
       obtain ⟨f, e⟩ := inf_sign hs hc hy
-      have hu : (IR.Exp.mul64 (IR.call1 s.fn upE) (IR.call1 c.fn (v# 0))).eval (env x y) =
+      have hu : (IR.Exp.mul64 (call1 s.fn upE) (call1 c.fn (v# 0))).eval (env x y) =
           s.fn.run (upF y) * c.fn.run y := by
         rw [← upE_eval (x := x)]; rfl
       exact zeroOf64E_eval _ _ (by rw [hu]; exact f) (by rw [hu]; exact e)

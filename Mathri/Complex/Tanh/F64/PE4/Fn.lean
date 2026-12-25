@@ -161,7 +161,7 @@ private theorem lt350_eval (N C : Binary64) :
       decide (aF x < d64 0x4075e00000000000) := rfl
 
 private theorem sc_eval : (IR.Exp.ite (absLt (v# 1) 0x3e10000000000000) (v# 1)
-    (.mul64 (IR.call1 s.fn (v# 1)) (v# 0))).eval (.cons (t := .f64) (c.fn.run y) (env x y)) =
+    (.mul64 (call1 s.fn (v# 1)) (v# 0))).eval (.cons (t := .f64) (c.fn.run y) (env x y)) =
       n2F s.fn.run c.fn.run y := rfl
 
 private theorem main_eval : (mainE s.fn c.fn sh.fn ch.fn).eval (env x y) =
@@ -190,7 +190,7 @@ private def env6 (D Sh N C : Binary64) (x y : Binary64) :
 
 private theorem re_eval (D N C : Binary64) :
     (IR.Exp.div64 (.ite (absLt (v# 5) 0x3e10000000000000) (v# 5)
-      (.mul64 (v# 1) (IR.call1 ch.fn (v# 5)))) (v# 0)).eval (env6 D (sh.fn.run x) N C x y) =
+      (.mul64 (v# 1) (call1 ch.fn (v# 5)))) (v# 0)).eval (env6 D (sh.fn.run x) N C x y) =
       n1F sh.fn.run ch.fn.run x / D := rfl
 
 private theorem small_eval (N : Binary64) (hx : Fin64 x) (hy : Fin64 y) :
@@ -200,7 +200,7 @@ private theorem small_eval (N : Binary64) (hx : Fin64 x) (hy : Fin64 y) :
   have e : (smallE sh.fn ch.fn).eval (env4 N (c.fn.run y) x y) =
       (IR.pairE (.ite (IR.isZero64E (v# 5)) (v# 5)
         (.div64 (.ite (absLt (v# 5) 0x3e10000000000000) (v# 5)
-          (.mul64 (v# 1) (IR.call1 ch.fn (v# 5)))) (v# 0)))
+          (.mul64 (v# 1) (call1 ch.fn (v# 5)))) (v# 0)))
         (.ite (IR.isZero64E (v# 4)) (v# 4) (.div64 (v# 2) (v# 0)))).eval
         (env6 (dF sh.fn.run c.fn.run x y) (sh.fn.run x) N (c.fn.run y) x y) := by
     rw [smallE, note_ev, note_ev, let_eval, let_eval]; rfl

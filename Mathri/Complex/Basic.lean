@@ -73,6 +73,21 @@ def Fn3NDI.run (f : Fn3NDI) (x y : Binary64) (n : BitVec 64) : Binary64 × Binar
   let r := f.body.eval (.cons n (.cons y (.cons x .nil)))
   (r.1, r.2.1)
 
+/-- The pair `(re, im)`. -/
+def pairE {Γ : List Ty} {t : Ty} (a b : Exp Γ t) : Exp Γ (.tup [t, t]) := .tcons a (.tcons b .tnil)
+
+end Mathri.IR
+
+namespace Mathri.Complex
+
+open FloatLib.Floats Formats.BinaryInterchange
+
+/-! ## Calls of real functions -/
+
+section
+
+open Mathri.IR
+
 /-- A call of a real binary64 function of one argument. -/
 def call1 {Γ : List Ty} (f : Fn1D) (a : Exp Γ .f64) : Exp Γ .f64 :=
   .call (ps := [.f64]) f.name .dontCare f.body (.tcons a .tnil)
@@ -87,14 +102,7 @@ theorem call1_eval {Γ : List Ty} (f : Fn1D) (a : Exp Γ .f64) (ρ : Env Γ) :
 theorem call2_eval {Γ : List Ty} (f : Fn2D) (a b : Exp Γ .f64) (ρ : Env Γ) :
     (call2 f a b).eval ρ = f.run (a.eval ρ) (b.eval ρ) := rfl
 
-/-- The pair `(re, im)`. -/
-def pairE {Γ : List Ty} {t : Ty} (a b : Exp Γ t) : Exp Γ (.tup [t, t]) := .tcons a (.tcons b .tnil)
-
-end Mathri.IR
-
-namespace Mathri.Complex
-
-open FloatLib.Floats Formats.BinaryInterchange
+end
 
 /-! ## Pairs of floats as complex numbers -/
 
