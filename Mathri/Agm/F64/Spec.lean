@@ -208,8 +208,9 @@ private theorem am_first {x y H : Binary64} {k : ℤ} (fx : Fin64 x) (fy : Fin64
 
 /-- The errors of the first step and of the others. -/
 private theorem sum_err {r G F : ℝ}
-    (h : |r - G| ≤ (((4 + 1 / 2 ^ 10) * ((12 : ℕ) : ℝ) + 2) / 2 ^ 53 + 1 / 2 ^ 60) * G)
+    (h : |r - G| ≤ (((stepErr true + 1 / 2 ^ 10) * ((12 : ℕ) : ℝ) + 2) / 2 ^ 53 + 1 / 2 ^ 60) * G)
     (p : |G - F| ≤ 5 / 2 ^ 53 * F) (hF : 0 ≤ F) : |r - F| ≤ 56 / 2 ^ 53 * F := by
+  simp only [stepErr, ite_true] at h
   push_cast at h
   have h1 := abs_sub_le r G F
   have h2 := (abs_le.1 p).2

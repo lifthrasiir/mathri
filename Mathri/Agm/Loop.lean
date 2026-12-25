@@ -4,7 +4,7 @@ The rounded arithmetic-geometric iteration in binary64 (`itV`, `itIR`):
     a, b ← (a/2 + b/2), g(a, b)          n times, then a/2 + b/2
 
 with `g(a, b) = √(ab)`, or `√a·√b` where the product could leave the format. A step is within
-`4·2^-53`, relative, of the exact one and the mean is monotone and homogeneous, so a step moves it by
+`stepErr·2^-53` (at most `4·2^-53`), relative, of the exact one and the mean is monotone and homogeneous, so a step moves it by
 no more (`Mathri.Real.agmR_perturb`); the ratio of the two falls along a list `Chain` of bounds, and
 the arithmetic mean at the end is within the last of them (`it_ok`).
 -/
@@ -150,9 +150,15 @@ private theorem gm_bounds {e e' : ℤ} {a b : ℝ} (ha : (2 : ℝ) ^ (-e) ≤ a 
 def Lim (s : Bool) (e e' : ℤ) : Prop :=
   0 ≤ e ∧ 0 ≤ e' ∧ if s then e ≤ 890 ∧ e' ≤ 1020 else e ≤ 440 ∧ e' ≤ 510
 
+/-- The error of a step in units of `2^-53`: that of its geometric mean. -/
+noncomputable def stepErr (s : Bool) : ℝ := if s then 4 else 2 + 1 / 2 ^ 10
+
+theorem stepErr_bounds (s : Bool) : 2 ≤ stepErr s ∧ stepErr s ≤ 4 := by
+  cases s <;> norm_num [stepErr]
+
 theorem gm_ok {s : Bool} {e e' : ℤ} {a b : Binary64} (hl : Lim s e e') (ha : Rng e e' a)
     (hb : Rng e e' b) :
-    Fin64 (gmV s a b) ∧ NearU 4 (val (gmV s a b)) (Real.sqrt (val a * val b)) := by
+    Fin64 (gmV s a b) ∧ NearU (stepErr s) (val (gmV s a b)) (Real.sqrt (val a * val b)) := by
   obtain ⟨he0, he0', hl⟩ := hl
   have pa := ha.pos
   have pb := hb.pos
@@ -177,7 +183,7 @@ theorem gm_ok {s : Bool} {e e' : ℤ} {a b : Binary64} (hl : Lim s e e') (ha : R
         rw [abs_of_pos hp]; exact le_trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num)) hm)
     have hv := (near_pos_bounds (by norm_num) hp n1).1
     have pv : 0 < val (a * b) := by linarith only [hv, hp]
-    show Fin64 (ExecFloat.Binary.sqrt (a * b)) ∧ NearU 4 (val (ExecFloat.Binary.sqrt (a * b))) _
+    show Fin64 (ExecFloat.Binary.sqrt (a * b)) ∧ NearU (stepErr false) (val (ExecFloat.Binary.sqrt (a * b))) _
     refine ⟨sqrt_fin f pv.le, ?_⟩
     have n2 := n1.sqrt (by norm_num) (by norm_num) hp.le
     have n3 : NearU (1 + 1 / 2 ^ 40) (val (ExecFloat.Binary.sqrt (a * b))) (Real.sqrt (val (a * b))) := by
@@ -190,7 +196,7 @@ theorem gm_ok {s : Bool} {e e' : ℤ} {a b : Binary64} (hl : Lim s e e') (ha : R
       rw [show (((-900 : ℤ)) * ((2 : ℕ) : ℤ)) = -1799 - 1 by norm_num, zpow_sub_one₀ (by norm_num)]
       have : (2 : ℝ) ^ (-1799 : ℤ) ≤ 2 ^ (-880 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
       linarith only [this, hm]
-    exact (n2.trans (by norm_num) (by norm_num) (by norm_num) (by norm_num) n3).mono (by norm_num)
+    exact (n2.trans (by norm_num) (by norm_num) (by norm_num) (by norm_num) n3).mono (by norm_num [stepErr])
   · simp only [ite_true] at hl
     obtain ⟨f1, n1⟩ := sqrt_rng ha hl.1 he0
     obtain ⟨f2, n2⟩ := sqrt_rng hb hl.1 he0
@@ -207,7 +213,7 @@ theorem gm_ok {s : Bool} {e e' : ℤ} {a b : Binary64} (hl : Lim s e e') (ha : R
       rw [show (1023 : ℤ) = 1022 + 1 by norm_num, zpow_add_one₀ (by norm_num)]
       linarith only [this, gu])
     show Fin64 (ExecFloat.Binary.sqrt a * ExecFloat.Binary.sqrt b) ∧
-      NearU 4 (val (ExecFloat.Binary.sqrt a * ExecFloat.Binary.sqrt b)) _
+      NearU (stepErr true) (val (ExecFloat.Binary.sqrt a * ExecFloat.Binary.sqrt b)) _
     refine ⟨f, ?_⟩
     have n3 : NearU (1 + 1 / 2 ^ 40) (val (ExecFloat.Binary.sqrt a * ExecFloat.Binary.sqrt b))
         (val (ExecFloat.Binary.sqrt a) * val (ExecFloat.Binary.sqrt b)) := by
@@ -218,7 +224,7 @@ theorem gm_ok {s : Bool} {e e' : ℤ} {a b : Binary64} (hl : Lim s e e') (ha : R
       rw [show (-900 : ℤ) = -899 - 1 by norm_num, zpow_sub_one₀ (by norm_num)]
       have : (2 : ℝ) ^ (-899 : ℤ) ≤ 2 ^ (-e) := zpow_le_zpow_right₀ (by norm_num) (by omega)
       linarith only [this, gl]
-    exact (n.trans (by norm_num) (by norm_num) (by norm_num) (by norm_num) n3).mono (by norm_num)
+    exact (n.trans (by norm_num) (by norm_num) (by norm_num) (by norm_num) n3).mono (by norm_num [stepErr])
 
 /-- A step stays in the range, one exponent wider. -/
 private theorem step_rng {e e' : ℤ} {r : Binary64} {z k : ℝ} (hk : k ≤ 4) (f : Fin64 r)
@@ -228,13 +234,13 @@ private theorem step_rng {e e' : ℤ} {r : Binary64} {z k : ℝ} (hk : k ≤ 4) 
   · rw [show -(e + 1) = -e - 1 by ring, zpow_sub_one₀ (by norm_num)]; linarith only [b1, h1]
   · rw [zpow_add_one₀ (by norm_num)]; linarith only [b2, h2]
 
-/-- **The iteration**: along `l`, within `(4 + 2^-10)n + 2` units and `τ` of the mean. -/
+/-- **The iteration**: along `l`, within `(stepErr + 2^-10)n + 2` units and `τ` of the mean. -/
 theorem it_ok {s : Bool} {τ : ℝ} (hτ : 0 ≤ τ) (hτ1 : τ ≤ 1 / 2 ^ 13) :
     ∀ (l : List ℝ) (R : ℝ) (e e' : ℤ) (a b : Binary64), l.length ≤ 100 → Chain τ l R →
       Lim s (e + l.length) (e' + l.length) → 0 ≤ e → 0 ≤ e' → Rng e e' a → Rng e e' b →
       val a ≤ R * val b → val b ≤ R * val a →
       Fin64 (itV s l.length a b) ∧ |val (itV s l.length a b) - agmR (val a) (val b)| ≤
-        (((4 + 1 / 2 ^ 10) * l.length + 2) / 2 ^ 53 + τ) * agmR (val a) (val b) := by
+        (((stepErr s + 1 / 2 ^ 10) * l.length + 2) / 2 ^ 53 + τ) * agmR (val a) (val b) := by
   intro l
   induction l with
   | nil =>
@@ -291,12 +297,18 @@ theorem it_ok {s : Bool} {τ : ℝ} (hτ : 0 ≤ τ) (hτ1 : τ ≤ 1 / 2 ^ 13) 
     obtain ⟨gl, gu⟩ := gm_bounds ha.2 hb.2
     have ra := step_rng (by norm_num) fa na (e := e) (e' := e') (by linarith only [ha.2.1, hb.2.1])
       (by linarith only [ha.2.2, hb.2.2])
-    have rg := step_rng le_rfl fg ng gl gu
-    replace na := na.mono (show (1 : ℝ) + 1 / 2 ^ 40 ≤ 4 by norm_num)
+    obtain ⟨k0, k4⟩ := stepErr_bounds s
+    have rg := step_rng k4 fg ng gl gu
+    replace na := na.mono (show (1 : ℝ) + 1 / 2 ^ 40 ≤ stepErr s from le_trans (by norm_num) k0)
+    have na4 := na.mono k4
+    have ng4 := ng.mono k4
+    unfold NearU at na4 ng4
+    rw [abs_of_pos hm] at na4
+    rw [abs_of_pos hg] at ng4
     unfold NearU at na ng
     rw [abs_of_pos hm] at na
     rw [abs_of_pos hg] at ng
-    obtain ⟨r1, r2⟩ := ratio_step pa pb c1 h1 h2 (by positivity) (by norm_num) na ng
+    obtain ⟨r1, r2⟩ := ratio_step pa pb c1 h1 h2 (by positivity) (by norm_num) na4 ng4
       (le_trans (by norm_num) c3) c2 c3
     have hn' : l.length ≤ 99 := by rw [List.length_cons] at hn; omega
     obtain ⟨f, h⟩ := ih R' (e + 1) (e' + 1) (amV a b) (gmV s a b) (by omega) c4 (by
@@ -305,7 +317,7 @@ theorem it_ok {s : Bool} {τ : ℝ} (hτ : 0 ≤ τ) (hτ1 : τ ≤ 1 / 2 ^ 13) 
         show e' + 1 + (l.length : ℤ) = e' + (l.length + 1) by ring]; exact hl)
       (by omega) (by omega) ra rg r1 r2
     refine ⟨f, ?_⟩
-    have p := agmR_perturb (by positivity) (by norm_num) na ng
+    have p := agmR_perturb (δ := stepErr s / 2 ^ 53) (by positivity) (by linarith only [k4]) na ng
     rw [agmR_step pa.le pb.le] at p
     show |val (itV s l.length (amV a b) (gmV s a b)) - _| ≤ _
     have hF : 0 ≤ agmR (val a) (val b) := NNReal.coe_nonneg _
@@ -315,9 +327,17 @@ theorem it_ok {s : Bool} {τ : ℝ} (hτ : 0 ≤ τ) (hτ1 : τ ≤ 1 / 2 ^ 13) 
     generalize agmR (val (amV a b)) (val (gmV s a b)) = G at h p
     generalize agmR (val a) (val b) = F at p hF ⊢
     generalize (l.length : ℝ) = n at h hL hn0 ⊢
-    have hC : ((4 + 1 / 2 ^ 10) * n + 2) / 2 ^ 53 + τ ≤ 1 / 2 ^ 12 := by linarith only [hL, hτ1]
-    have hC0 : 0 ≤ ((4 + 1 / 2 ^ 10) * n + 2) / 2 ^ 53 + τ := by positivity
-    have q1 := mul_le_mul_of_nonneg_left (show G ≤ F + 4 / 2 ^ 53 * F by linarith only [(abs_le.1 p).2]) hC0
+    generalize stepErr s = κ at h p k0 k4 ⊢
+    have hκ : (κ + 1 / 2 ^ 10) * n ≤ 5 * 99 :=
+      mul_le_mul (by linarith only [k4]) hL hn0 (by norm_num)
+    have hC : ((κ + 1 / 2 ^ 10) * n + 2) / 2 ^ 53 + τ ≤ 1 / 2 ^ 12 := by linarith only [hκ, hτ1]
+    have hC0 : 0 ≤ ((κ + 1 / 2 ^ 10) * n + 2) / 2 ^ 53 + τ := by positivity
+    have hG : G ≤ 2 * F := by
+      have := mul_le_mul_of_nonneg_right (show κ / 2 ^ 53 ≤ 1 by linarith only [k4]) hF
+      linarith only [(abs_le.1 p).2, this]
+    have q1 := mul_le_mul_of_nonneg_left (show G - F ≤ 4 / 2 ^ 53 * F by
+      have := mul_le_mul_of_nonneg_right (show κ / 2 ^ 53 ≤ 4 / 2 ^ 53 by linarith only [k4]) hF
+      linarith only [(abs_le.1 p).2, this]) hC0
     have q2 := mul_le_mul_of_nonneg_right hC (show 0 ≤ 4 / 2 ^ 53 * F by positivity)
     have q3 := abs_sub_le (val (itV s l.length (amV a b) (gmV s a b))) G F
     linarith only [h, p, q1, q2, q3]

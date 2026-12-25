@@ -49,7 +49,7 @@ private theorem ker_ok {x y : Binary64} (fx : F64.Fin64 x) (fy : F64.Fin64 y)
     (q hx.2 hy.1) (q hy.2 hx.1)
   obtain ⟨g, k, m⟩ := clamp_ok f fx fy (agmR_le_max px.le py.le)
   refine ⟨g, k.trans (h.trans (mul_le_mul_of_nonneg_right ?_ (NNReal.coe_nonneg _))), m⟩
-  simp only [ch32, List.length_cons, List.length_nil]
+  simp only [ch32, List.length_cons, List.length_nil, stepErr, Bool.false_eq_true, ite_false]
   norm_num
 
 /-- **`agmf`** is faithful. -/
