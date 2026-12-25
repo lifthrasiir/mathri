@@ -122,7 +122,7 @@ private theorem high {X : ℝ} (h : X ≤ -(65 / 4)) : (10 : ℝ) ^ X - 1 + 1 �
 /-- `-1` for the low inputs keeps `p0`'s promise. -/
 private theorem quick10mNeg_spec {slow : Fn1D} (hS : Exp10m1Spec64 slow.run 0) :
     Exp10m1Spec64 (m1NegFn quick10mwn slow).run 0 := by
-  have h := m1Neg_spec (wn := quick10mwn) (h := (65 / 4)) (by decide +kernel) (by decide) slow
+  have h := m1Neg_spec (wn := quick10mwn) (h := (65 / 4)) (by unfold quick10mwn; norm_num) (by unfold quick10mwn wordAbs; norm_num) slow
   push_cast at h
   have ho : ∀ x : Binary64, (Fin64 x → -(65 / 4) ≤ val x) → x ≠ ninf64 → (m1NegFn quick10mwn slow).run x = slow.run x :=
     fun x h1 h2 => (h x).resolve_left fun h3 => h3.1.elim (fun a => absurd (h1 a.1) (not_le.2 a.2)) h2

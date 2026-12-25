@@ -13,6 +13,7 @@ import Mathri.F64.Class
 import Mathri.F64.EFT
 import Mathri.F64.Err
 import Mathri.F64.NbrS
+import Mathri.F64.Scale
 import Mathri.F64.Sign
 import Mathri.F64.Word
 
@@ -119,35 +120,29 @@ theorem m1Shell2_out {α : Type} {lo hi hn : BitVec 64} {Lo Hi Hn : ℝ} (R : M1
 /-- `-1 + 2^-60` rounds to `-1`. -/
 theorem m1Neg_one : d64 wM1 + d64 wM60 = d64 wM1 := by decide +kernel
 
-/-- A binary64 that is not finite and not NaN is an infinity. -/
-private theorem nonfin_cases {x : Binary64} (hf : ¬ Fin64 x) (hn : ExecFloat.Binary.isNaN x = false) :
-    x = inf64 ∨ x = ninf64 := by
-  have hw := toNatBits_lt64 x
-  have h1 := mt (fin_iff_word64 x).2 hf
-  have h2 := word_not_nan hn
-  rcases (by omega : ExecFloat.Binary.toNatBits x = 0x7ff0000000000000 ∨
-      ExecFloat.Binary.toNatBits x = 0xfff0000000000000) with h | h
-  · left; rw [← ExecFloat.Binary.ofNatBits_toNatBits x, h]; rfl
-  · right; rw [← ExecFloat.Binary.ofNatBits_toNatBits x, h]; rfl
-
 /-- `m1NegFn`, for the word `wn` of `-Hn`: `-1` on `x < -Hn` and at `-∞`, or `slow`. -/
-theorem m1Neg_spec {wn : ℕ} {h : ℚ} (hD : decodes wn (-h) = true) (hI : ¬ inf64 < d64 wn) (slow : Fn1D) (x : Binary64) :
+theorem m1Neg_spec {wn : ℕ} {h : ℚ} (hw : 2 ^ 63 + 2 ^ 52 ≤ wn ∧ wn < 0xfff0000000000000)
+    (hD : wordAbs (wn - 2 ^ 63) = h) (slow : Fn1D) (x : Binary64) :
     (Fin64 x ∧ val x < -h ∨ x = ninf64) ∧ (m1NegFn wn slow).run x = d64 wM1 ∨
       (m1NegFn wn slow).run x = slow.run x := by
-  obtain ⟨fw, vw⟩ := of_decodes hD
-  have vw : val (d64 wn) = -h := by have : val (d64 wn) = ((-h : ℚ) : ℝ) := vw; rw [this]; push_cast; rfl
+  obtain ⟨w1, w2⟩ := hw
+  have hb := toNatBits_lt64 x
   rw [m1NegFn_run, m1Neg_one]
   split_ifs with hc
   · refine .inl ⟨?_, rfl⟩
-    by_cases hf : Fin64 x
-    · exact .inl ⟨hf, by rw [← vw]; exact (lt_iff hf fw).1 hc⟩
-    · right
-      have hn : ExecFloat.Binary.isNaN x = false := by
-        by_contra h
-        exact ExecFloat.Binary.not_lt_of_isNaN (.inl (by simpa using h)) hc
-      rcases nonfin_cases (hf) hn with h | h
-      · rw [h] at hc; exact absurd hc hI
-      · exact h
+    simp only [BitVec.toNat_sub, BitVec.toNat_ofNat] at hc
+    have h1 : wn < ExecFloat.Binary.toNatBits x ∧ ExecFloat.Binary.toNatBits x ≤ 0xfff0000000000000 := by
+      generalize ExecFloat.Binary.toNatBits x = w at hc hb ⊢
+      omega
+    rcases eq_or_lt_of_le h1.2 with h2 | h2
+    · right; rw [← ExecFloat.Binary.ofNatBits_toNatBits x, h2]; rfl
+    · left
+      have hf : Fin64 x := fin_of_magword (by omega)
+      refine ⟨hf, ?_⟩
+      have h3 := (word_cmp hf (c := wn - 2 ^ 63) (by omega)).2.2 (by omega)
+      have h4 := (val_word_sign x hf).2.1 (by omega)
+      rw [hD, abs_of_nonpos h4] at h3
+      linarith only [h3]
   · exact .inr rfl
 
 /-- `-1` is faithful for `Y = b^x - 1` with `0 < b^x ≤ 9/10·2^-53`. -/
