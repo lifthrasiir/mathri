@@ -4,8 +4,10 @@
  *     static void ref_f(mpfr_t y, const mpfr_t x);                  (one argument)
  *     static void ref_g(mpfr_t y, const mpfr_t a, const mpfr_t b);  (two)
  *
- * whose result is right to well beyond EXT_ERR (2^-100, relative; y has 320 bits, a reference that
- * cancels sets its own temporaries' precision), and calls, for every public name,
+ * whose result is right to well beyond EXT_ERR (2^-100, relative; a reference that cancels sets its
+ * own temporaries' precision). y has 400 bits for binary32 and 2400 for binary64, so that a directed
+ * mode sees on which side of 1 the value e^(x^2) of a subnormal x lies: temporaries that such a
+ * difference goes through take mpfr_get_prec(y). It calls, for every public name,
  *
  *     EXT1(32, mathri_gdf_cr, ref_gd, EXT_CR, lo, hi, n);   the scalar name
  *     EXT1V(32, mathri_gdf_cr, ref_gd, EXT_CR, lo, hi, n);  the same and its SPMD versions
@@ -113,35 +115,35 @@ static inline void ext_in(const char *name, int bits, int m, double a, double b,
 
 #define EXT_T32 float
 #define EXT_T64 double
-#define EXT_VARS mpfr_t ext_x, ext_z, ext_v; mpfr_inits2(64, ext_x, ext_z, (mpfr_ptr)0); mpfr_init2(ext_v, 320)
+#define EXT_VARS(bits) mpfr_t ext_x, ext_z, ext_v; mpfr_inits2(64, ext_x, ext_z, (mpfr_ptr)0); mpfr_init2(ext_v, (bits) == 32 ? 400 : 2400)
 #define EXT_FREE mpfr_clears(ext_x, ext_z, ext_v, (mpfr_ptr)0)
 #define EXT_MODES(call) for (int ext_m = 0; ext_m < 4; ext_m++) { fesetround(ext_modes[ext_m]); call; }
 
-#define EXT1(bits, fn, ref, acc, lo, hi, n) do { \
-    EXT_VARS; \
+#define EXT1(bits, fn, ref, acc, ext_lo, ext_hi, n) do { \
+    EXT_VARS(bits); \
     for (long ext_i = 0; ext_i < (n); ext_i++) { \
-      volatile EXT_T##bits ext_a = (EXT_T##bits)ext_input(bits, ext_i, lo, hi); \
+      volatile EXT_T##bits ext_a = (EXT_T##bits)ext_input(bits, ext_i, ext_lo, ext_hi); \
       mpfr_set_d(ext_x, ext_a, MPFR_RNDN); ref(ext_v, ext_x); \
       EXT_MODES(volatile EXT_T##bits ext_y = fn(ext_a); fesetround(FE_TONEAREST); \
                 ext_one(#fn, bits, acc, ext_m, ext_a, 0, ext_y, ext_v)) \
     } \
     EXT_FREE; \
   } while (0)
-#define EXT1IN(bits, fn, ref, lo, hi, n) do { \
-    EXT_VARS; \
+#define EXT1IN(bits, fn, ref, ext_lo, ext_hi, n) do { \
+    EXT_VARS(bits); \
     for (long ext_i = 0; ext_i < (n); ext_i++) { \
-      volatile EXT_T##bits ext_a = (EXT_T##bits)ext_input(bits, ext_i, lo, hi); \
+      volatile EXT_T##bits ext_a = (EXT_T##bits)ext_input(bits, ext_i, ext_lo, ext_hi); \
       mpfr_set_d(ext_x, ext_a, MPFR_RNDN); ref(ext_v, ext_x); \
       EXT_MODES(mathri_f##bits##_in ext_y = fn(ext_a); fesetround(FE_TONEAREST); \
                 ext_in(#fn, bits, ext_m, ext_a, 0, ext_y.lo, ext_y.hi, ext_v)) \
     } \
     EXT_FREE; \
   } while (0)
-#define EXT1L(bits, L, fn, ref, acc, lo, hi, n) do { \
-    EXT_VARS; \
+#define EXT1L(bits, L, fn, ref, acc, ext_lo, ext_hi, n) do { \
+    EXT_VARS(bits); \
     for (long ext_i = 0; ext_i < (n); ext_i += L) { \
       mathri_f##bits##x##L ext_a, ext_y; \
-      for (int k = 0; k < L; k++) ext_a[k] = (EXT_T##bits)ext_input(bits, ext_i + k, lo, hi); \
+      for (int k = 0; k < L; k++) ext_a[k] = (EXT_T##bits)ext_input(bits, ext_i + k, ext_lo, ext_hi); \
       EXT_MODES(ext_y = fn##_x##L(ext_a); fesetround(FE_TONEAREST); \
         for (int k = 0; k < L; k++) { \
           mpfr_set_d(ext_x, ext_a[k], MPFR_RNDN); ref(ext_v, ext_x); \
@@ -149,29 +151,29 @@ static inline void ext_in(const char *name, int bits, int m, double a, double b,
     } \
     EXT_FREE; \
   } while (0)
-#define EXT_LANES32(fn, ref, acc, lo, hi, n) \
-  EXT1L(32, 4, fn, ref, acc, lo, hi, n); EXT1L(32, 8, fn, ref, acc, lo, hi, n); EXT1L(32, 16, fn, ref, acc, lo, hi, n)
-#define EXT_LANES64(fn, ref, acc, lo, hi, n) \
-  EXT1L(64, 2, fn, ref, acc, lo, hi, n); EXT1L(64, 4, fn, ref, acc, lo, hi, n); EXT1L(64, 8, fn, ref, acc, lo, hi, n)
-#define EXT1V(bits, fn, ref, acc, lo, hi, n) do { \
-    EXT1(bits, fn, ref, acc, lo, hi, n); EXT_LANES##bits(fn, ref, acc, lo, hi, (n) / 8); \
+#define EXT_LANES32(fn, ref, acc, ext_lo, ext_hi, n) \
+  EXT1L(32, 4, fn, ref, acc, ext_lo, ext_hi, n); EXT1L(32, 8, fn, ref, acc, ext_lo, ext_hi, n); EXT1L(32, 16, fn, ref, acc, ext_lo, ext_hi, n)
+#define EXT_LANES64(fn, ref, acc, ext_lo, ext_hi, n) \
+  EXT1L(64, 2, fn, ref, acc, ext_lo, ext_hi, n); EXT1L(64, 4, fn, ref, acc, ext_lo, ext_hi, n); EXT1L(64, 8, fn, ref, acc, ext_lo, ext_hi, n)
+#define EXT1V(bits, fn, ref, acc, ext_lo, ext_hi, n) do { \
+    EXT1(bits, fn, ref, acc, ext_lo, ext_hi, n); EXT_LANES##bits(fn, ref, acc, ext_lo, ext_hi, (n) / 8); \
   } while (0)
-#define EXT2(bits, fn, ref, acc, lo, hi, lo2, hi2, n) do { \
-    EXT_VARS; \
+#define EXT2(bits, fn, ref, acc, ext_lo, ext_hi, ext_lo2, ext_hi2, n) do { \
+    EXT_VARS(bits); \
     for (long ext_i = 0; ext_i < (n); ext_i++) { \
-      volatile EXT_T##bits ext_a = (EXT_T##bits)ext_input(bits, ext_i, lo, hi); \
-      volatile EXT_T##bits ext_b = (EXT_T##bits)ext_input(bits, ext_i < 4 ? ext_i >> 1 : (long)(ext_next() >> 2) | 2, lo2, hi2); \
+      volatile EXT_T##bits ext_a = (EXT_T##bits)ext_input(bits, ext_i, ext_lo, ext_hi); \
+      volatile EXT_T##bits ext_b = (EXT_T##bits)ext_input(bits, ext_i < 4 ? ext_i >> 1 : (long)(ext_next() >> 2) | 2, ext_lo2, ext_hi2); \
       mpfr_set_d(ext_x, ext_a, MPFR_RNDN); mpfr_set_d(ext_z, ext_b, MPFR_RNDN); ref(ext_v, ext_x, ext_z); \
       EXT_MODES(volatile EXT_T##bits ext_y = fn(ext_a, ext_b); fesetround(FE_TONEAREST); \
                 ext_one(#fn, bits, acc, ext_m, ext_a, ext_b, ext_y, ext_v)) \
     } \
     EXT_FREE; \
   } while (0)
-#define EXT2IN(bits, fn, ref, lo, hi, lo2, hi2, n) do { \
-    EXT_VARS; \
+#define EXT2IN(bits, fn, ref, ext_lo, ext_hi, ext_lo2, ext_hi2, n) do { \
+    EXT_VARS(bits); \
     for (long ext_i = 0; ext_i < (n); ext_i++) { \
-      volatile EXT_T##bits ext_a = (EXT_T##bits)ext_input(bits, ext_i, lo, hi); \
-      volatile EXT_T##bits ext_b = (EXT_T##bits)ext_input(bits, ext_i < 4 ? ext_i >> 1 : (long)(ext_next() >> 2) | 2, lo2, hi2); \
+      volatile EXT_T##bits ext_a = (EXT_T##bits)ext_input(bits, ext_i, ext_lo, ext_hi); \
+      volatile EXT_T##bits ext_b = (EXT_T##bits)ext_input(bits, ext_i < 4 ? ext_i >> 1 : (long)(ext_next() >> 2) | 2, ext_lo2, ext_hi2); \
       mpfr_set_d(ext_x, ext_a, MPFR_RNDN); mpfr_set_d(ext_z, ext_b, MPFR_RNDN); ref(ext_v, ext_x, ext_z); \
       EXT_MODES(mathri_f##bits##_in ext_y = fn(ext_a, ext_b); fesetround(FE_TONEAREST); \
                 ext_in(#fn, bits, ext_m, ext_a, ext_b, ext_y.lo, ext_y.hi, ext_v)) \
