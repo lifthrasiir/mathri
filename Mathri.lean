@@ -4430,6 +4430,7 @@ public import Mathri.Sinh.F32.CR.HypData
 public import Mathri.Sinh.F32.CR.HypKer
 public import Mathri.Sinh.F32.CR.HypSpec
 public import Mathri.Sinh.F32.CR.HypTab
+public import Mathri.Sinh.F32.CR.SmallKer
 public import Mathri.Sinh.F32.CR.Sym
 public import Mathri.Sinh.F32.CR.TanhCell
 public import Mathri.Sinh.F32.CR.TanhData
