@@ -1900,6 +1900,7 @@ public import Mathri.Erfc.F32.P16.NoFma.Cert.Cells10
 public import Mathri.Erfc.F32.P16.NoFma.Cert.Cells11
 public import Mathri.Erfc.F32.P16.NoFma.Cert.Cells12
 public import Mathri.Erfc.F32.CR.Estrin.Gen
+public import Mathri.Erfc.F32.CR.Estrin.GenSpmd
 public import Mathri.Erfc.F32.CR.Gen
 public import Mathri.Erfc.F32.CR.GenFma
 public import Mathri.Erfc.F32.IN.Gen
@@ -1958,7 +1959,7 @@ public import Mathri.Erfc.F32.P16.Row.Cert.Cells5
 public import Mathri.Erfc.F32.P16.Row.Cert.Cells6
 public import Mathri.Erfc.F32.P16.Row.Cert.Cells7
 public import Mathri.Erfc.F32.P16.Row.Data
-public import Mathri.Erfc.F32.P16.GenRow
+public import Mathri.Erfc.F32.P16.Row.Gen
 public import Mathri.Erfc.F32.P5.Row.Cert.Cells0
 public import Mathri.Erfc.F32.P5.Row.Cert.Cells1
 public import Mathri.Erfc.F32.P5.Row.Cert.Cells2
@@ -1969,7 +1970,7 @@ public import Mathri.Erfc.F32.P5.Row.Cert.Cells6
 public import Mathri.Erfc.F32.P5.Row.Cert.Cells7
 public import Mathri.Erfc.F32.P5.Row.Cert.Cells8
 public import Mathri.Erfc.F32.P5.Row.Data
-public import Mathri.Erfc.F32.P5.GenRow
+public import Mathri.Erfc.F32.P5.Row.Gen
 public import Mathri.Erfc.F32.Poly
 public import Mathri.Erfc.F32.Range
 public import Mathri.Erfc.F32.Row.Spec
