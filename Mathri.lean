@@ -281,6 +281,7 @@ public import Mathri.Atan.F32.Geo.Check
 public import Mathri.Atan.F32.Geo.Fn
 public import Mathri.Atan.F32.Geo.Red
 public import Mathri.Atan.F32.Geo.Tier
+public import Mathri.Atan.F32.IN.Low
 public import Mathri.Atan.F32.IN.Row
 public import Mathri.Atan.F32.IN.RowInst
 public import Mathri.Atan.F32.Inst
