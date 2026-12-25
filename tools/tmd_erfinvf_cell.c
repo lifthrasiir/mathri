@@ -27,7 +27,7 @@
  *
  * (the library is what tools/check_ext.py --c build/mini compiles). `./tmd_erfinvf_cell erfinvf N`
  * decides N random words with MPFR alone and compares. NTHREADS sets the threads (default 4); about
- * a minute on 4 cores for each function.
+ * 10 s on 4 cores for each function.
  */
 #define _DEFAULT_SOURCE
 #include <math.h>
