@@ -238,9 +238,9 @@ theorem ker910_ok {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 53) T = true)
   have hU2 := mul_le_mul_of_nonneg_left l2 hx0
   unfold e10m1
   rw [Real.rpow_def_of_pos (by norm_num), mul_comm (Real.log 10)]
-  refine rough_fin (κ := 940 / 10 ^ 20)
+  refine (rough_fin (κ := 940 / 10 ^ 20)
     (z := (val x - n * (Real.log 2 / (512 * Real.log 10))) * Real.log 10) hT hl hj (by omega) ft fq vt
-    ?_ ?_ ?_ ?_ (by norm_num) (by norm_num) ?_ hq
+    ?_ ?_ ?_ ?_ (by norm_num) (by norm_num) ?_ hq).1
   · have hxe : val x * Real.log 10 = ((k : ℝ) + (j : ℝ) / 512) * Real.log 2 +
         (val x - n * (Real.log 2 / (512 * Real.log 10))) * Real.log 10 := by
       have : (n : ℝ) = 512 * k + j := by rw [hnk]; push_cast; ring

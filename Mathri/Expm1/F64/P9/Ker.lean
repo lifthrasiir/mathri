@@ -248,8 +248,8 @@ theorem ker9E_ok {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 53) T = true)
   obtain ⟨n1, n2⟩ := abs_le.1 hnZ
   obtain ⟨k, j, hj, hnk, ft, -, vt, -⟩ := quickT_entry hT _ n (by omega) (by omega) hmod
   obtain ⟨fq, hq⟩ := ker9Q_spec fr hr
-  refine rough_fin (κ := 336 / 10 ^ 19) hT hl hj (by omega) ft fq vt (quickExp rfl hnk) hz ?_
-    (le_trans (by norm_num) hxl) (by norm_num) (by norm_num) (by linarith only [hxa]) hq
+  refine (rough_fin (κ := 336 / 10 ^ 19) hT hl hj (by omega) ft fq vt (quickExp rfl hnk) hz ?_
+    (le_trans (by norm_num) hxl) (by norm_num) (by norm_num) (by linarith only [hxa]) hq).1
   by_cases hn0 : n = 0
   · exact .inl ⟨by rw [hn0]; simp, by rw [h0 hn0, hn0]; simp⟩
   · exact .inr (h1 hn0)

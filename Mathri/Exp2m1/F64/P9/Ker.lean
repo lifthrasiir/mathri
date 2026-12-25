@@ -133,8 +133,8 @@ theorem ker92_ok {W : QuickWords} {T : List (BitVec 64)}
   have hL2 := Real.log_two_lt_d9
   rw [Mathri.Real.two_rpow_eq]
   have hUa : |val x * Real.log 2| = |val x| * Real.log 2 := by rw [abs_mul, abs_of_pos hL0]
-  refine rough_fin (κ := 0) (z := (val x - n / 512) * Real.log 2) hI.tab hl hj (by omega) ft fq vt ?_ ?_
-    ?_ ?_ (le_refl _) (by norm_num) (by rw [zero_mul]; norm_num) hq
+  refine (rough_fin (κ := 0) (z := (val x - n / 512) * Real.log 2) hI.tab hl hj (by omega) ft fq vt ?_ ?_
+    ?_ ?_ (le_refl _) (by norm_num) (by rw [zero_mul]; norm_num) hq).1
   · have hxe : val x * Real.log 2 = ((k : ℝ) + (j : ℝ) / 512) * Real.log 2 +
         (val x - n / 512) * Real.log 2 := by
       have : (n : ℝ) = 512 * k + j := by rw [hnk]; push_cast; ring
