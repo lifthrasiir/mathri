@@ -1210,13 +1210,15 @@ def log10f : Fam where
 
 def log1pf : Fam where
   F := Log1p.log1pf
+  -- `cr` in SPMD code: both arms of the kernel (docs/log1pf.md)
   ladder := [
     prog Log1p.ofLog1pf Log1p.F32.P16.Gen.log1pf_p16,
     rungAt (.p 6) (progV Log1p.ofLog1pfCR Log1p.F32.CR.LK.Gen.cr Log1p.F32.CR.Gen.log1pf_cr)
       (prog Log1p.ofLog1pf Log1p.F32.P6.Gen.log1pf_p6),
     rungAt (.p 0) (progV Log1p.ofLog1pfCR Log1p.F32.CR.LK.Gen.cr Log1p.F32.CR.Gen.log1pf_cr)
       (prog Log1p.ofLog1pf Log1p.F32.P0.Inst.log1pf_p0),
-    progV Log1p.ofLog1pfCR Log1p.F32.CR.LK.Gen.cr Log1p.F32.CR.Gen.log1pf_cr]
+    rungAt .cr (progV Log1p.ofLog1pfCR Log1p.F32.CR.LK.Gen.cr Log1p.F32.CR.Gen.log1pf_cr)
+      (prog Log1p.ofLog1pfCR Log1p.F32.CR.GenV.cr)]
   -- without FMA: the p6 program only in SPMD code, `p0` in scalar code (docs/log1pf.md)
   ladderNoFma := [prog Log1p.ofLog1pf Log1p.F32.P16.Gen.log1pf_p16NoFma,
     rungAt (.p 6) (prog Log1p.ofLog1pf Log1p.F32.P0.Inst.log1pf_p0NoFma)
@@ -1230,8 +1232,7 @@ def log1pf : Fam where
     prog Log1p.ofLog1pf Log1p.F32.P0.Inst.log1pf_p0NoFma,
     rungAt .cr (prog Log1p.ofLog1pfCR Log1p.F32.CR.Gen.log1pf_cr)
       (prog Log1p.ofLog1pfCR Log1p.F32.CR.NoFma.cr)]
-  -- on x86 the scalar p6 by Horner's scheme in f², and `cr` in SPMD code: both arms of the kernel
-  -- (docs/log1pf.md)
+  -- on x86 the scalar p6 by Horner's scheme in f² (docs/log1pf.md)
   ladderX86 := [
     prog Log1p.ofLog1pf Log1p.F32.P16.Gen.log1pf_p16,
     rungAt (.p 6) (prog Log1p.ofLog1pf Log1p.F32.P6.GenH2.p6)
@@ -1243,14 +1244,14 @@ def log1pf : Fam where
 
 def log2p1f : Fam where
   F := Log2p1.log2p1f
+  -- `p0` and `cr` in SPMD code: both arms of the kernel (docs/log2p1f.md)
   ladder := [
     prog Log2p1.ofLog2p1f Log2p1.F32.P16.Gen.p16,
     rungAt (.p 6) (progV Log2p1.ofLog2p1fCR Log2p1.F32.CR.LK.Gen.cr Log2p1.F32.CR.GenFma.cr)
       (prog Log2p1.ofLog2p1f Log2p1.F32.P6.Gen.p6),
-    rungAt (.p 0) (progV Log2p1.ofLog2p1fCR Log2p1.F32.CR.LK.Gen.cr Log2p1.F32.CR.GenFma.cr)
-      (prog Log2p1.ofLog2p1f Log2p1.F32.P0.Gen.certified),
-    progV Log2p1.ofLog2p1fCR Log2p1.F32.CR.LK.Gen.cr Log2p1.F32.CR.GenFma.cr]
-  -- `p0` and `cr` in SPMD code on x86: both arms of the kernel (docs/log2p1f.md)
+    rungAt .cr (progV Log2p1.ofLog2p1fCR Log2p1.F32.CR.LK.Gen.cr Log2p1.F32.CR.GenFma.cr)
+      (prog Log2p1.ofLog2p1fCR Log2p1.F32.CR.GenV.cr)]
+  -- on x86 the scalar p6 by Horner's scheme in f² (docs/log2p1f.md)
   ladderX86 := [
     prog Log2p1.ofLog2p1f Log2p1.F32.P16.Gen.p16,
     rungAt (.p 6) (prog Log2p1.ofLog2p1f Log2p1.F32.P6.GenH2.p6) (prog Log2p1.ofLog2p1f Log2p1.F32.P6.Gen.p6),
@@ -1264,19 +1265,13 @@ def log2p1f : Fam where
     rungAt (.p 6) (prog Log2p1.ofLog2p1f Log2p1.F32.P6.GenH2.p6NoFma)
       (prog Log2p1.ofLog2p1f Log2p1.F32.P6.Gen.p6NoFma),
     prog Log2p1.ofLog2p1fCR Log2p1.F32.CR.NoFma.cr]
+  work := [prog Log2p1.ofLog2p1f Log2p1.F32.P0.Gen.certified]
 
 /-- `p0` and `cr` use no FMA: the same programs serve both kinds of target. -/
 def log10p1f : Fam where
   F := Log10p1.log10p1f
+  -- `p0` and `cr` in SPMD code: both arms of the kernel (docs/log10p1f.md)
   ladder := [
-    prog Log10p1.ofLog10p1f Log10p1.F32.P17.Gen.p17,
-    rungAt (.p 7) (progV Log10p1.ofLog10p1fCR Log10p1.F32.CR.LK.Gen.cr Log10p1.F32.Inst.log10p1f_cr)
-      (prog Log10p1.ofLog10p1f Log10p1.F32.P7.Gen.p7),
-    rungAt (.p 0) (progV Log10p1.ofLog10p1fCR Log10p1.F32.CR.LK.Gen.cr Log10p1.F32.Inst.log10p1f_cr)
-      (prog Log10p1.ofLog10p1f Log10p1.F32.Inst.log10p1f_p0),
-    progV Log10p1.ofLog10p1fCR Log10p1.F32.CR.LK.Gen.cr Log10p1.F32.Inst.log10p1f_cr]
-  -- `p0` and `cr` in SPMD code on x86: both arms of the kernel (docs/log10p1f.md)
-  ladderX86 := [
     prog Log10p1.ofLog10p1f Log10p1.F32.P17.Gen.p17,
     rungAt (.p 7) (progV Log10p1.ofLog10p1fCR Log10p1.F32.CR.LK.Gen.cr Log10p1.F32.Inst.log10p1f_cr)
       (prog Log10p1.ofLog10p1f Log10p1.F32.P7.Gen.p7),
@@ -1290,6 +1285,7 @@ def log10p1f : Fam where
     rungAt (.p 7) (prog Log10p1.ofLog10p1f Log10p1.F32.P7.GenH2.p7NoFma)
       (prog Log10p1.ofLog10p1f Log10p1.F32.P7.Gen.p7NoFma),
     prog Log10p1.ofLog10p1fCR Log10p1.F32.CR.NoFma.cr]
+  work := [prog Log10p1.ofLog10p1f Log10p1.F32.Inst.log10p1f_p0]
 
 def log2f : Fam where
   F := Log2.log2f
