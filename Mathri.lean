@@ -958,6 +958,7 @@ public import Mathri.Compoundn.F32.IN.Fn
 public import Mathri.Compoundn.F32.IN.Shell
 public import Mathri.Compoundn.F32.IN.Spec
 public import Mathri.Compoundn.F32.IN.Gen
+public import Mathri.Compoundn.F32.One
 public import Mathri.Compoundn.F32.P0.Inst
 public import Mathri.Compoundn.F32.P0.Spec
 public import Mathri.Compoundn.F32.P14.Inst
@@ -1003,6 +1004,7 @@ public import Mathri.Compoundn.F64.IN.Shell
 public import Mathri.Compoundn.F64.IN.Spec
 public import Mathri.Compoundn.F64.LiteRed
 public import Mathri.Compoundn.F64.Main
+public import Mathri.Compoundn.F64.One
 public import Mathri.Compoundn.F64.P0.Inst
 public import Mathri.Compoundn.F64.P0.Spec
 public import Mathri.Compoundn.F64.P12.LiteInst
