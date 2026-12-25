@@ -137,7 +137,7 @@ def l1CrIR (W : CPWords) (E : List (Nat × Nat)) (H : ExHash) : Exp [.f32] .f32 
         (.ite (.eq (v# 1) (.table "" exW (v# 0))) (.ofBits (.table "" exK (v# 0)))
           -- [sw, slot, ux, x], then [key, sw, slot, ux, x]
           (.note (.rem "sw: all ones for negative x, else zero.") <|
-            .let_ "sw" (.isub (.word 0#32) (.shr (v# 1) 31)) (.let_ "" (v# 2)
+            .let_ "sw" (.isub (.word 0#32) (.shr (v# 1) 31)) (.let_ "key" (v# 2)
             (cpExcSIR H E (cpSignIR (l1KerIR W)))))))
       (.note (.rem "+-0, +inf and NaNs of positive sign: x + x") <| .add (v# 1) (v# 1)))
     (.note (.rem "\nx = -1: -inf, divide-by-zero. x < -1 and NaNs of negative sign: quiet NaN,") <|
@@ -152,7 +152,7 @@ def l1P0IR (W : CPWords) : Exp [.f32] .f32 :=
   (.ite (.ult (v# 0) (.word 0xbf800000#32))
     (.ite (.ult (.isub (.and (v# 0) (.word 0x7fffffff#32)) (.word 1#32)) (.word 0x7f7fffff#32))
       (.note (.rem "-1 < x, finite, nonzero. sw: all ones for negative x, else zero.") <|
-        .let_ "sw" (.isub (.word 0#32) (.shr (v# 0) 31)) (.let_ "" (v# 1)
+        .let_ "sw" (.isub (.word 0#32) (.shr (v# 0) 31)) (.let_ "key" (v# 1)
         (.let_ "y" (l1KerIR W)
           (.note (.rem "\nGive K the sign of x (ux < sw exactly when x < 0), round to binary32.") <|
             F32.rndBIR (.ite (.expect (.ult (v# 1) (v# 2)) false) (.neg64 (v# 0)) (v# 0))))))

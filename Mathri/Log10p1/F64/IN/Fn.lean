@@ -74,8 +74,8 @@ noncomputable def log10p1InF (nf : Bool) (W : L64Words) (accP accN accS accSub a
 /-- The fast path's `(rh, tl)`, on `[ax, ux, x]`. -/
 def crTIR (nf : Bool) (W : L64Words) {Γ : List Ty} : Exp (.u64 :: .u64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
   .note (.rem "Fast path: rh + tl ~ log10(1 + x), by the series below 2^-30.") <|
-  .ite (.ult (v# 0) (.word 0x3e10000000000000#64)) (.let_ "" (v# 2) (smallTIR nf))
-    (.let_ "" (v# 2) (.let_ "" (v# 1) (mainTIR nf W)))
+  .ite (.ult (v# 0) (.word 0x3e10000000000000#64)) (.let_ "x" (v# 2) (smallTIR nf))
+    (.let_ "x" (v# 2) (.let_ "ax" (v# 1) (mainTIR nf W)))
 
 /-- `z`, on `[ax, ux, x]`. -/
 def lgpZIR (nf : Bool) (W : L64Words) (accP accN accS : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) :
@@ -90,9 +90,9 @@ def lgpZIR (nf : Bool) (W : L64Words) (accP accN accS : (Γ : List Ty) → Exp (
       (.tcons (v# 1) (.tcons (v# 0) .tnil)))
     (.note (.rem "Else the accurate path: |x| < 2^-26, x > 0 or x < 0.") <|
      .ite finIR (v# 0)
-      (.ite (.ult (v# 3) (.word 0x3e50000000000000#64)) (.let_ "" (v# 4) (accS _))
-        (.ite (.ult (v# 4) (.word 0x8000000000000000#64)) (.let_ "" (v# 4) (accP _))
-          (.let_ "" (v# 4) (accN _))))))
+      (.ite (.ult (v# 3) (.word 0x3e50000000000000#64)) (.let_ "ux" (v# 4) (accS _))
+        (.ite (.ult (v# 4) (.word 0x8000000000000000#64)) (.let_ "ux" (v# 4) (accP _))
+          (.let_ "ux" (v# 4) (accN _))))))
 
 /-- `log10p1_in`. -/
 def log10p1InIR (nf : Bool) (W : L64Words)
@@ -108,8 +108,8 @@ def log10p1InIR (nf : Bool) (W : L64Words)
     (.ite (.eq (v# 0) (.word 0#64)) (.tcons (v# 2) (.tcons (v# 2) .tnil))
       (.ite (.ult (v# 0) (.word 0x0030000000000000#64))
         -- [z, ax, ux, x], then [ux, z, ax, ux, x]
-        (.let_ "z" (.let_ "" (v# 1) (accSub _)) (.let_ "" (v# 2) endsSIR))
-        (.let_ "z" (.let_ "" (v# 1) (accT _)) (.let_ "uz" (.bits64 (v# 0)) endsSIR))))
+        (.let_ "z" (.let_ "ux" (v# 1) (accSub _)) (.let_ "ux" (v# 2) endsSIR))
+        (.let_ "z" (.let_ "ux" (v# 1) (accT _)) (.let_ "uz" (.bits64 (v# 0)) endsSIR))))
     (.note (.rem "\nux < 0xbff0...: x > -1, including +inf and NaNs of positive sign.") <|
      .ite (.ult (v# 1) (.word 0xbff0000000000000#64))
       (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
