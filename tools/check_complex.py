@@ -3,7 +3,8 @@
 
 Accuracy: at random and at hard arguments (near the cuts, the unit circle, multiples of pi, the ends
 of the range), each part must be within 2^p ulp of the part of the exact value, p the least accuracy
-the header declares. Special values: for the functions of complex.h, every pair of 0, 1, huge, inf
+the header declares. For the names _pnN and _pnNk the ulps are those of the modulus, and for _pnNk the
+bound has the condition `|w log z|`, as the header says. Special values: for the functions of complex.h, every pair of 0, 1, huge, inf
 and NaN (with signs) must give NaN, an infinity or a zero with the sign that the C library's
 function gives (glibc follows C's Annex G), except where Annex G leaves the sign open.
 
@@ -128,6 +129,19 @@ def rootn(x, y, n):
     if y == 0 and NEG[0] and x < 0: t = -t
     return r * mp.cos(t / n), r * mp.sin(t / n)
 
+def power(x, y, u, v, one):
+    """`(x + iy)^(u + iv)`, of `1 + x + iy` with `one`, and the condition `|w log z|`; None at a pole."""
+    if one: x = 1 + x
+    if x == 0 and y == 0: return None
+    if u == 0 and v == 0: return (mpf(1), mpf(0)), mpf(0)
+    a, b = clog(x, y)
+    if y == 0 and x < 0 and NEG[0]: b = -b
+    k = mp.hypot(u, v) * mp.hypot(a, b)
+    if k > mpf(2) ** 40: return None
+    return cexp(u * a - v * b, u * b + v * a), k
+POWER = {'cpow': 0, 'cpowr': 0, 'cpown': 0, 'ccompoundn': 1}
+
+
 class Fmt:
     def __init__(s, is64):
         s.is64 = is64
@@ -162,8 +176,8 @@ class Fmt:
 
 def header():
     out = []
-    for m in re.finditer(r'^MATHRI_CGRID(32|64)_p(\d+)\(MATHRI_CDECL\d\d(_2|_n)?, (\w+)\)', open(HDR).read(), re.M):
-        out.append((m[4], m[1] == '64', int(m[2]), m[3] or ''))
+    for m in re.finditer(r'^MATHRI_CGRID(32|64)_(p[en])(\d+)(k?)\(MATHRI_CDECL\d\d(_2|_n)?, (\w+)\)', open(HDR).read(), re.M):
+        out.append((m[6], m[1] == '64', m[2], int(m[3]), m[4], m[5] or ''))
     return out
 
 def driver(fs):
@@ -171,15 +185,16 @@ def driver(fs):
          '#include <fenv.h>', '#include "mathri_complex.h"',
          'typedef union { float _Complex z; float p[2]; uint32_t w[2]; } U32;',
          'typedef union { double _Complex z; double p[2]; uint64_t w[2]; } U64;',
-         'int main(int argc, char **argv) { int id, rm; unsigned long long a, b; long long n;',
+         'int main(int argc, char **argv) { int id, rm; unsigned long long a, b, c, d; long long n;',
          ' static const int rms[4] = {FE_TONEAREST, FE_UPWARD, FE_DOWNWARD, FE_TOWARDZERO};',
-         ' while (scanf("%d %d %llx %llx %lld", &id, &rm, &a, &b, &n) == 5) { U32 x, y; U64 u, v;',
+         ' while (scanf("%d %d %llx %llx %llx %llx %lld", &id, &rm, &a, &b, &c, &d, &n) == 7) { U32 x, x2, y; U64 u, u2, v;',
          ' memset(&y, 0, sizeof y); memset(&v, 0, sizeof v);',
-         ' x.w[0] = (uint32_t)a; x.w[1] = (uint32_t)b; u.w[0] = a; u.w[1] = b; fesetround(rms[rm]);',
+         ' x.w[0] = (uint32_t)a; x.w[1] = (uint32_t)b; u.w[0] = a; u.w[1] = b;',
+         ' x2.w[0] = (uint32_t)c; x2.w[1] = (uint32_t)d; u2.w[0] = c; u2.w[1] = d; fesetround(rms[rm]);',
          ' feclearexcept(FE_ALL_EXCEPT);', ' switch (id) {']
     for i, call, is64 in fs:
         a, r = ('u', 'v') if is64 else ('x', 'y')
-        L.append(f'  case {i}: {r}.z = {call.replace("@", a + ".z")}; break;')
+        L.append(f'  case {i}: {r}.z = {call.replace("@2", a + "2.z").replace("@", a + ".z")}; break;')
     L += [' }', ' int fl = (fetestexcept(FE_INVALID) ? 1 : 0) | (fetestexcept(FE_DIVBYZERO) ? 2 : 0);',
           ' if (fegetround() != rms[rm]) { puts("rounding mode changed"); return 1; }',
           ' fesetround(FE_TONEAREST);',
@@ -215,55 +230,69 @@ def main():
     hs = [h for h in header() if not a.names or h[0] in a.names]
     iso = {'cacos casin catan ccos csin ctan cacosh casinh catanh ccosh csinh ctanh cexp clog csqrt'.split()[i] for i in range(15)}
     calls = []
-    for i, (f, is64, p, sfx) in enumerate(hs):
-        calls.append((2 * i, f'mathri_{f}_p{p}(@{", n" if sfx == "_n" else ""})', is64))
+    for i, (f, is64, kind, p, k, sfx) in enumerate(hs):
+        rest = {'_n': ', n', '_2': ', @2'}.get(sfx, '')
+        calls.append((2 * i, f'mathri_{f}_{kind}{p}{k}(@{rest})', is64))
         if (f if is64 else f[:-1]) in iso: calls.append((2 * i + 1, f'{f}(@)', is64))
     tmp = tempfile.mkdtemp()
     src, exe = os.path.join(tmp, 'd.c'), os.path.join(tmp, 'd')
     open(src, 'w').write(driver(calls))
     subprocess.run([a.cc, '-O1', '-std=c99', '-I', os.path.join(ROOT, 'c'), src, a.lib, '-lm', '-o', exe], check=True)
     bad = 0
-    for i, (f, is64, p, sfx) in enumerate(hs):
+    for i, (f, is64, kind, p, k, sfx) in enumerate(hs):
         rng = random.Random(a.seed)
         F = Fmt(is64); base = f if is64 else f[:-1]
         pts = [F.pair(rng) for _ in range(a.n)]
         ns = [rng.choice((1, 2, 3, -1, -2, -3, 5, 7, -8, 100, 2 ** 62)) for _ in pts]
+        if base in ('cpown', 'ccompoundn'):    # most powers of these would overflow
+            ns = [rng.choice((n, 0, 4, 20, -30, rng.randrange(-300, 300), 2 ** 40 + 1)) for n in ns]
+        ws = [(rng.choice((rng.uniform(-3, 3), rng.uniform(-60, 60), rng.randrange(-3, 4), F.rand(rng))),
+               rng.choice((0.0, rng.uniform(-3, 3), rng.uniform(-60, 60), F.rand(rng)))) for _ in pts]
+        ws = [(F.rnd(u), F.rnd(v)) for u, v in ws] if sfx == '_2' else [(0.0, 0.0)] * len(pts)
         sp = [0.0, 1.0, 0.5, 2.0 ** 100, math.inf, math.nan]
         sp = [s * v for v in sp for s in (1, -1)]
         spec = [(x, y) for x in sp for y in sp]
         W = lambda v: '%x' % struct.unpack(F.word, struct.pack(F.pack, v))[0]
         rms = range(4) if a.rm else (0,)
-        inp = [(2 * i, r, x, y, n) for r in rms for (x, y), n in zip(pts, ns)]
-        if base in iso: inp += [(2 * i + k, 0, x, y, 0) for x, y in spec for k in (0, 1)]
-        res = subprocess.run([exe], input='\n'.join(f'{j} {r} {W(x)} {W(y)} {n}' for j, r, x, y, n in inp) + '\n',
+        inp = [(2 * i, r, x, y, n, uv) for r in rms for (x, y), n, uv in zip(pts, ns, ws)]
+        if base in iso: inp += [(2 * i + k, 0, x, y, 0, (0.0, 0.0)) for x, y in spec for k in (0, 1)]
+        res = subprocess.run([exe], input='\n'.join(f'{j} {r} {W(x)} {W(y)} {W(uv[0])} {W(uv[1])} {n}' for j, r, x, y, n, uv in inp) + '\n',
                              capture_output=True, text=True, check=True).stdout.split('\n')
         out = [(F.of_word(int(l.split()[0], 16)), F.of_word(int(l.split()[1], 16)), int(l.split()[2])) for l in res if l]
         assert len(out) == len(inp), res[-3:]
         worst = [mpf(0), mpf(0)]; at = [None, None]; nbad = 0; cnt = 0
-        k = len(rms) * len(pts)
-        for (j, r, x, y, n), o in zip(inp[:k], out[:k]):
-            if not (math.isfinite(x) and math.isfinite(y)): continue
+        m = len(rms) * len(pts)
+        for (j, r, x, y, n, uv), o in zip(inp[:m], out[:m]):
+            if not all(map(math.isfinite, (x, y) + uv)): continue
             NEG = (math.copysign(1, y) < 0, math.copysign(1, x) < 0)
             # arguments whose exact value is out of reach of mpmath: past every overflow
             lim = {'cexp': 0, 'csinh': 0, 'ccosh': 0, 'ctanh': 0, 'csin': 1, 'ccos': 1, 'ctan': 1, 'csinpi': 1,
                    'ccospi': 1, 'ctanpi': 1, 'cexp2': 0, 'cexp10': 0, 'cexpm1': 0, 'cexp2m1': 0, 'cexp10m1': 0}.get(base)
             v = [mpf(x), mpf(y)]
             if lim is not None and abs(v[lim]) > 5000: v[lim] = mp.sign(v[lim]) * 5000
-            try: w = rootn(v[0], v[1], n) if sfx == '_n' else REF[base](*v)
+            cond = None
+            try:
+                if base in POWER:
+                    w = power(v[0], v[1], *((mpf(n), mpf(0)) if sfx == '_n' else map(mpf, uv)), POWER[base])
+                    if w is not None: w, cond = w
+                else: w = rootn(v[0], v[1], n) if sfx == '_n' else REF[base](*v)
             except (ValueError, ZeroDivisionError): continue
             if w is None or any(mp.isinf(t) or mp.isnan(t) for t in w): continue
             cnt += 1
+            bound = mpf(2) ** p
+            if cond is not None: bound = bound * (1 + cond) if is64 else bound + cond / 2 ** 20
             for q in (0, 1):
                 t, g = w[q], o[q]
-                u = F.ulp(t); mx = (mpf(2) - mpf(2) ** (1 - F.prec)) * mpf(2) ** F.emax
+                u = F.ulp(t if kind == 'pe' else mp.hypot(*w)); mx = (mpf(2) - mpf(2) ** (1 - F.prec)) * mpf(2) ** F.emax
                 if g != g: e = mpf('inf')
-                elif math.isinf(g): e = mpf(0) if (g > 0) == (t > 0) and abs(t) + 2 ** p * u > mx else mpf('inf')
+                elif math.isinf(g): e = mpf(0) if (t if g > 0 else -t) + bound * u > mx else mpf('inf')
                 else: e = abs(mpf(g) - t) / u
-                if e > worst[q]: worst[q] = e; at[q] = (r, x.hex(), y.hex(), n if sfx else '', o[:2], [mp.nstr(z, 20) for z in w])
+                e = e / bound * 2 ** p    # with a condition, in units of what it scales to 2^p
+                if e > worst[q]: worst[q] = e; at[q] = (r, x.hex(), y.hex(), n if sfx == '_n' else uv, o[:2], [mp.nstr(z, 20) for z in w])
                 if e > 2 ** p:
                     nbad += 1
         sb = []
-        for (j1, _, x, y, _), o1, o2 in list(zip(inp[k:], out[k:], out[k + 1:]))[::2]:
+        for (j1, _, x, y, *_), o1, o2 in list(zip(inp[m:], out[m:], out[m + 1:]))[::2]:
             for q in (0, 1):
                 other = o1[1 - q]
                 if not close_cls(cls(F, o1[q]), cls(F, o2[q]), 
@@ -274,7 +303,7 @@ def main():
                         (o1[2] & 1) != (o2[2] & 1) and x == x and y == y: sb.append((x, y, 'flags', o1[2], o2[2]))
         ok = not nbad and not sb
         bad += not ok
-        print(f'{f:10} p{p}: {cnt:6} points, max ulp {mp.nstr(worst[0], 5)}, {mp.nstr(worst[1], 5)}'
+        print(f'{f:10} {kind}{p}{k}: {cnt:6} points, max ulp {mp.nstr(worst[0], 5)}, {mp.nstr(worst[1], 5)}'
               + (f'; {len(spec)} special' if base in iso else '') + ('' if ok else '  FAIL'), flush=True)
         if nbad: print('   ', nbad, 'beyond the bound, worst:', at)
         for s in sb[:12]: print('    special', s)
