@@ -4,7 +4,8 @@
     tools/check_ext.py [--c DIR] [FUNC...]      (default: c/, every tests/ext_*.c)
 
 Compiles DIR (a whole library: c/, or what tools/mini_emit.py wrote) with FMA and without, links each
-test to both and runs them, as many at once as there are CPUs. CC and CFLAGS (default
+test, and tests/exports.c (every public name of mathri_special.h against the program it runs), to both and
+runs them, as many at once as there are CPUs. CC and CFLAGS (default
 `-O2 -march=native`) as in c/Makefile.
 """
 import concurrent.futures
@@ -28,9 +29,12 @@ def main():
     base = [*cc, *flags, '-std=c99', '-D_GNU_SOURCE', '-ffp-contract=off', '-frounding-math', '-Wall', '-Wno-psabi', '-DMATHRI_IMPLS=1', f'-I{src}']
     out = ROOT / 'build' / 'ext' / src.name
     n = os.cpu_count() or 1
-    files = [f for f in [src / 'impls.c', *src.glob('impl/*.c'), *src.glob('shared/*.c'),
-                         *src.glob('table/*.c')] if f.exists()]
-    hdr = max(h.stat().st_mtime for h in [*src.glob('*.h'), *src.glob('inline/*.h')])
+    files, hdrs = [], [*src.glob('*.h')]
+    for d in (src, src / 'special'):
+        files += [f for f in [d / 'impls.c', *d.glob('impl/*.c'), *d.glob('shared/*.c'), *d.glob('table/*.c')]
+                  if f.exists()]
+        hdrs += [*d.glob('inline/*.h'), *d.glob('internal.h')]
+    hdr = max(h.stat().st_mtime for h in hdrs)
     bad = 0
     with concurrent.futures.ThreadPoolExecutor(n) as ex:
         def run(cmd):
@@ -41,7 +45,7 @@ def main():
             d.mkdir(parents=True, exist_ok=True)
             objs = []
             for f in files:
-                o = d / f'{f.parent.name}_{f.stem}.o'
+                o = d / ('_'.join(f.relative_to(src).with_suffix('.o').parts))
                 objs.append(o)
                 if not (o.exists() and o.stat().st_mtime > max(f.stat().st_mtime, hdr)):
                     jobs.append([*base, *extra, '-c', f, '-o', o])
@@ -58,7 +62,10 @@ def main():
             for t in tests:
                 e = d / t.stem
                 links.append([*base, *extra, t, lib, '-o', e, '-lmpfr', '-lgmp', '-lm'])
-                exes.append((f'{t.stem} ({v})', e))
+                exes.append((f'{t.stem} ({v})', [e]))
+            e = d / 'exports'
+            links.append([*base, *extra, '-DMATHRI_TEST_SPECIAL=1', ROOT / 'tests/exports.c', lib, '-o', e, '-lm'])
+            exes.append((f'exports ({v})', [e, '2000']))
         built = []
         for exe, p in zip(exes, ex.map(run, links)):
             if p.returncode:
@@ -67,7 +74,7 @@ def main():
             else:
                 built.append(exe)
         exes = built
-        for (name, _), p in zip(exes, ex.map(run, [[e] for _, e in exes])):
+        for (name, _), p in zip(exes, ex.map(run, [e for _, e in exes])):
             print(f'{name}: {"ok" if p.returncode == 0 else "FAILED"}\n{p.stdout}', end='', flush=True)
             bad += p.returncode != 0
     sys.exit(bad != 0)

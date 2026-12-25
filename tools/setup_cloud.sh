@@ -19,7 +19,7 @@ lake exe cache get >/dev/null &
 wait %1
 # FloatLib by one Lake first: the Lakes that tools/buildpar.py runs side by side would build it
 # together, each writing the others' files
-grep -rhoE '^(public |meta |private )*import FloatLib\.\S+' Mathri MathriEmit.lean tests/*.lean |
+grep -rhoE '^(public |meta |private )*import FloatLib\.\S+' Mathri MathriEmit*.lean tests/*.lean |
   awk '{print $NF}' | sort -u | xargs lake build --quiet
 python3 - <<'P'
 import sys
