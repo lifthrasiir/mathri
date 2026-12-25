@@ -10,6 +10,7 @@ public import Mathri.Exp.F64.AnyMode.Kernel
 public import Mathri.Exp.F64.AnyMode.Spec
 public import Mathri.Exp.F64.P49.Gen
 public import Mathri.Exp.F64.Inst
+public import Mathri.Exp.F64.P0.Gen
 public import Mathri.Exp.F64.P9.Gen
 public import Mathri.Exp2.F64.AnyMode.Data
 
@@ -41,7 +42,7 @@ theorem anyNoFma_spec (name : String) (m : Mode) (hm : m = .down ∨ m = .up ∨
 
 /-- `mathri_exp_p0`, `any` (as `mathri_exp_p0_any`) outside round-to-nearest. -/
 def p0 : AltMode64 :=
-  altExp F64.Inst.p0 le_rfl (any "mathri_exp_p0_any") (any_spec _)
+  altExp F64.P0.Gen.certified le_rfl (any "mathri_exp_p0_any") (any_spec _)
     "Mathri.Exp.F64.AnyMode.Inst.p0"
 
 /-- `mathri_exp_p1`, `any` (as `mathri_exp_p1_any`) outside round-to-nearest. -/
