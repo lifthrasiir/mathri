@@ -74,12 +74,13 @@ def hypotfP1 (x y : Binary32) : Binary32 :=
 
 /-- The cold call. -/
 def crSlowIR {Γ : List Ty} (x y : Exp Γ .f32) : Exp Γ .f32 :=
-  .call (ps := [.f32, .f32]) "hypotf_cr_slow" .cold (hShellIR crKerIR) (.tcons x (.tcons y .tnil))
+  .call (ps := [.f32, .f32]) (params := ["x", "y"]) "hypotf_cr_slow" .cold (hShellIR crKerIR) (.tcons x (.tcons y .tnil))
 
 /-- The program on the sorted words, in the context `[l, h, c, wy, wx, y, x]`. -/
 def p1BodyIR : Exp SCtx .f32 :=
   -- m: [m, l, h, …]
-  .let_ "m" (clampIR wClampP1 (v# 0) (v# 1))
+  .let_ "m" (.note (.rem "\nh scaled into [1, 2) through the exponent, l with it; a tiny l is raised.") <|
+      clampIR wClampP1 (v# 0) (v# 1))
   -- k: [k, m, l, h, …]
   (.let_ "k" (.isub (.word 0xbf000000#32) (.and (v# 2) (.word 0x7f800000#32)))
   -- Z: [Z, k, m, l, h, …]
@@ -87,7 +88,8 @@ def p1BodyIR : Exp SCtx .f32 :=
   -- X: [X, Z, k, m, l, h, …]
   (.let_ "X" (.ofBits (.iadd (v# 4) (v# 1)))
   -- o: [o, X, Z, k, m, l, h, c, wy, wx, y, x]
-  (.let_ "o" (.isub (.bits (.sqrt (.add (.mul (v# 0) (v# 0)) (.mul (v# 1) (v# 1)))))
+  (.let_ "o" (.note (.rem "The root, scaled back; subnormal and overflowing ones go to the slow path.") <|
+      .isub (.bits (.sqrt (.add (.mul (v# 0) (v# 0)) (.mul (v# 1) (v# 1)))))
       (.iadd (v# 2) (.word 0x80000000#32)))
   (.ite (.expect (.ult (.or (.isub (v# 4) (.word 0x00800000#32)) (.iadd (v# 0) (.word 0x00800000#32)))
       (.word 0x80000000#32)) true)

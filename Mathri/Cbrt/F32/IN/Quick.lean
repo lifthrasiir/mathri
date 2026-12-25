@@ -51,9 +51,11 @@ def d3InFn (slow : Fn1I) (slowName name : String) : Fn1I := ⟨name,
     (.let_ "P" (.fma64 (.mul64 (v# 0) (v# 0)) (.fma64 (.f64 D3Data.wD3) (v# 0) (.f64 D3Data.wD2))
         (.fma64 (.f64 D3Data.wD1) (v# 0) (.f64 D3Data.wD0)))
     -- y: [y, P, t, g, k, N, j, a, u, x]
-    (.let_ "y" (.fma64 (v# 2) (v# 0) (v# 2))
-      (nbrF32SIR wNbrCF (.succ (.succ (.succ .zero))) .zero (slow.cold slowName (v# 12)))))
-    (slow.cold slowName (v# 2))⟩
+    (.let_ "y" (.note (.rem "\ny = g*(1 + P), within 3*2^-40 of cbrt(x) (relative).")
+        (.fma64 (v# 2) (v# 0) (v# 2)))
+      (.note (.rem "lo, hi = y -+ w, rounded: they enclose cbrt(x) if they are neighbours.")
+        (nbrF32SIR wNbrCF (.succ (.succ (.succ .zero))) .zero (slow.cold slowName (v# 12))))))
+    (.note (.rem "\nSubnormals, zero, infinities and NaN.") (slow.cold slowName (v# 2)))⟩
 
 theorem d3InFn_run (slow : Fn1I) (slowName name : String) (x : Binary32) :
     (d3InFn slow slowName name).run x = d3InF slow.run x := by

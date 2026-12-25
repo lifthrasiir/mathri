@@ -44,10 +44,10 @@ noncomputable def q2F (m : Mode) (b : Bool) (x : Binary32) : Binary32 :=
 def q2Fn (b : Bool) (slowName name : String) : Fn1 := ⟨name,
   uGLetsIR
     -- t: [t, g, k, N, j, a, u, x]
-    (.let_ "t" (maIR b uSigIR uRIR (.f64 wNeg1))
-      (.rnd (maIR b (v# 1)
+    (.let_ "t" (.note (.rem "t = M*R[j] - 1, |t| <= 299/65536.") (maIR b uSigIR uRIR (.f64 wNeg1)))
+      (.note (.rem "g*cbrt(1 + t), by a quadratic.") <| .rnd (maIR b (v# 1)
         (.mul64 (v# 0) (maIR b (.f64 TabPoly.w2_2) (v# 0) (.f64 TabPoly.w2_1))) (v# 1))))
-    (fn.cold slowName (v# 2))⟩
+    (.note (.rem "\nSubnormals, zero, infinities and NaN.") (fn.cold slowName (v# 2)))⟩
 
 theorem q2Fn_runM (m : Mode) (b : Bool) (slowName name : String) (x : Binary32) :
     (q2Fn b slowName name).runM m x = q2F m b x := by

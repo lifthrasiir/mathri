@@ -38,19 +38,22 @@ def nKerIR {Γ : List Ty} {τ : Ty}
     (tail : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .u64 ::
       .f64 :: Γ) τ) : Exp (.u64 :: .f64 :: Γ) τ :=
   -- t: [t, k, y]
+  .note (.rem "\n1/sqrt(y) = sqrt(y)*(1/y): t = 1/y, s = sqrt(y), p = s*t") <|
   .let_ "t" (.div64 (.f64 wOne64) (v# 1))
   -- s: [s, t, k, y]
   (.let_ "s" (.sqrt64 (v# 2))
   -- p: [p, s, t, k, y]
   (.let_ "p" (.mul64 (v# 0) (v# 1))
   -- sh, sl: [sl, sh, p, s, t, k, y]
-  (.let_ "sh" (dkHIR (v# 1))
+  (.note (.rem "s = sh + sl, p = ph + pl: products of the halves are exact") <|
+   .let_ "sh" (dkHIR (v# 1))
   (.let_ "sl" (.sub64 (v# 2) (v# 0))
   -- ph, pl: [pl, ph, sl, sh, p, s, t, k, y]
   (.let_ "ph" (dkHIR (v# 2))
   (.let_ "pl" (.sub64 (v# 3) (v# 0))
   -- sg: [sg, pl, ph, sl, sh, p, s, t, k, y]
-  (.let_ "sg" (.add64 (.add64 (.sub64 (.mul64 (v# 3) (v# 3)) (v# 8))
+  (.note (.rem "Correction tl = p*(sg*t/2 - dl), with sg = s^2 - y, dl = s*p - 1") <|
+   .let_ "sg" (.add64 (.add64 (.sub64 (.mul64 (v# 3) (v# 3)) (v# 8))
       (.add64 (.mul64 (v# 3) (v# 2)) (.mul64 (v# 2) (v# 3)))) (.mul64 (v# 2) (v# 2)))
   -- dl: [dl, sg, pl, ph, sl, sh, p, s, t, k, y]
   (.let_ "dl" (.add64 (.add64 (.sub64 (.mul64 (v# 4) (v# 2)) (.f64 wOne64))
@@ -65,7 +68,8 @@ def nScaleIR {τ : Ty} (yes : Exp [.u64, .f64, .u64, .f64] τ) (no : Exp [.u64, 
   .let_ "w" (.bits64 (v# 0))
   (.ite (.expect (.ult (.isub (v# 0) (.word 0x0010000000000000#64)) (.word 0x7fe0000000000000#64)) true)
     -- y: [y, w, x]
-    (.let_ "y" (.ofBits64 (.or (.and (v# 0) (.word 0x001fffffffffffff#64)) (.word 0x3fe0000000000000#64)))
+    (.note (.rem "y = x*4^-i in [1/2, 2); k = -i in the exponent field, added to the result") <|
+     .let_ "y" (.ofBits64 (.or (.and (v# 0) (.word 0x001fffffffffffff#64)) (.word 0x3fe0000000000000#64)))
     -- k: [k, y, w, x]
     (.let_ "k" (.isub (.word 0x1ff0000000000000#64) (.shr (.and (v# 1) (.word 0x7fe0000000000000#64)) 1))
       yes))

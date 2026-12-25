@@ -71,6 +71,7 @@ theorem hypotCR_p (nf : Bool) {p : ℤ} (hp : 0 ≤ p) : HypotSpec64 (hypotCR nf
 
 /-- The shell as MathriIR, on the kernel past the test of the arguments. -/
 def gateBodyIR (nf : Bool) (body : Exp [.f64, .f64] .f64) : Exp [.f64, .f64] .f64 :=
+  .note (.rem "One test on both words for |x|, |y| < 2^499, so that no square overflows.") <|
   .ite (.expect (.ult (.or (gateIR (v# 1)) (gateIR (v# 0))) (.word 0x8000000000000000#64)) true)
     body (crSlowCall nf (v# 1) (v# 0))
 

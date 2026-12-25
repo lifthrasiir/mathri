@@ -83,7 +83,8 @@ def hfInF (slow : Binary32 → Binary32 → Binary32 × Binary32) (x y : Binary3
 /-- The program on the sorted words, in the context `[l, h, c, wy, wx, y, x]`. -/
 def inBodyIR (slow : Fn2I) (slowName : String) : Exp SCtx (.tup [.f32, .f32]) :=
   -- Y: [Y, l, h, …]
-  .let_ "Y" (.ext (.ofBits (clampIR wClampIn (v# 0) (v# 1))))
+  .let_ "Y" (.note (.rem "\nr = sqrt(X^2 + Y^2) in binary64; a tiny Y is raised, so that r is above X.") <|
+      .ext (.ofBits (clampIR wClampIn (v# 0) (v# 1))))
   -- X: [X, Y, l, h, …]
   (.let_ "X" (.ext (.ofBits (v# 2)))
   -- s: [s, X, Y, l, h, …]
@@ -91,18 +92,22 @@ def inBodyIR (slow : Fn2I) (slowName : String) : Exp SCtx (.tup [.f32, .f32]) :=
   -- r: [r, s, …]
   (.let_ "r" (.sqrt64 (v# 0))
   -- w: [w, r, s, …]
-  (.let_ "w" (nbrHalfIR wNbrHF (sqrtScaleIR (.bits64 (v# 1))))
+  (.let_ "w" (.note (.rem "lo, hi = r -+ w, rounded: they enclose h if they are neighbours.") <|
+      nbrHalfIR wNbrHF (sqrtScaleIR (.bits64 (v# 1))))
   -- lo: [lo, w, r, …]
   (.let_ "lo" (.rnd (.sub64 (v# 1) (v# 0)))
   -- hi: [hi, lo, w, r, s, X, Y, l, h, c, wy, wx, y, x]
   (.let_ "hi" (.rnd (.add64 (v# 2) (v# 1)))
-  (.ite (.expect (.eq (.or (.or (.and (.iadd (.isub (.bits (v# 0)) (.bits (v# 1))) (.word 1#32))
+  (.ite (.expect (.note (.rem "Neighbours, with l not 0 and h finite; else the slow path.") <|
+      .eq (.or (.or (.and (.iadd (.isub (.bits (v# 0)) (.bits (v# 1))) (.word 1#32))
         (.word 0xfffffffd#32))
       (.shr (.xor (.bits (v# 1)) (.bits (v# 0))) 23))
       (.shr (.or (.isub (v# 7) (.word 1#32))
         (.or (.isub (v# 8) (.word 0x01000000#32)) (.iadd (v# 8) (.word 0x00800000#32)))) 31))
       (.word 0#32)) true)
-    (.tcons (v# 1) (.tcons (v# 0) .tnil)) (slow.cold slowName (v# 13) (v# 12)))))))))
+    (.tcons (v# 1) (.tcons (v# 0) .tnil))
+    (.call (ps := [.f32, .f32]) (params := ["x", "y"]) slowName .cold slow.body
+      (.tcons (v# 13) (.tcons (v# 12) .tnil))))))))))
 
 /-- The program. -/
 def hfInFn (slow : Fn2I) (slowName name : String) : Fn2I := ⟨name, sortIR (inBodyIR slow slowName)⟩

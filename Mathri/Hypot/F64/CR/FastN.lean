@@ -88,7 +88,9 @@ def nLetsIR {Γ : List Ty} {τ : Ty}
   -- th: [th, r, y2, x2, y, x]
   .let_ "th" (.sqrt64 (v# 0))
   -- c: [c, th, r, y2, x2, y, x]
-  (.let_ "c" (.lt64 (v# 3) (v# 2))
+  (.note (.rem "e = x^2 + y^2 - r: Fast2Sum of the squares (larger first) plus their") <|
+   .note (.rem "rounding errors from FMAs.") <|
+   .let_ "c" (.lt64 (v# 3) (v# 2))
   -- big: [big, c, th, r, y2, x2, y, x]
   (.let_ "big" (.ite (v# 0) (v# 3) (v# 4))
   -- small: [small, big, c, th, r, y2, x2, y, x]
@@ -97,7 +99,9 @@ def nLetsIR {Γ : List Ty} {τ : Ty}
   (.let_ "e" (.add64 (.sub64 (v# 0) (.sub64 (v# 4) (v# 1)))
     (.add64 (.fma64 (v# 8) (v# 8) (.neg64 (v# 6))) (.fma64 (v# 7) (v# 7) (.neg64 (v# 5)))))
   -- w: [w, e, small, big, c, th, r, y2, x2, y, x]
-  (.let_ "w" (.ofBits64 (.isub (.word magicW) (.shr (.bits64 (v# 5)) 1)))
+  (.note (.rem "y0 just below 1/(2 sqrt r) (within 2^-9): bit-trick seed w, one Newton") <|
+   .note (.rem "step; d = e - (th^2 - r).") <|
+   .let_ "w" (.ofBits64 (.isub (.word magicW) (.shr (.bits64 (v# 5)) 1)))
   -- y0: [y0, w, e, small, big, c, th, r, y2, x2, y, x]
   (.let_ "y0" (.mul64 (.mul64 (v# 0) (.f64 wK2))
     (.fma64 (.neg64 (.mul64 (v# 6) (v# 0))) (v# 0) (.f64 wThree)))
@@ -119,7 +123,9 @@ def nBodyIR : Exp [.f64, .f64] .f64 :=
       (.word 0x76c0000000000000#64)) true)
     (nLetsIR
     -- lo: [lo, d, y0, w, e, small, big, c, th, r, y2, x2, y, x]
-    (.let_ "lo" (.fma64 (v# 0) (v# 1) (v# 7))
+    (.note (.rem "lo = th + d*y0, hi = th + d*y0*(1 + 119/65536): the true") <|
+     .note (.rem "root is between them, so if lo == hi it is the result; else the full program.") <|
+     .let_ "lo" (.fma64 (v# 0) (v# 1) (v# 7))
       (.ite (.expect (.eq (.bits64 (v# 0))
           (.bits64 (.fma64 (v# 1) (.mul64 (v# 2) (.f64 wC)) (v# 8)))) true)
         (v# 0)

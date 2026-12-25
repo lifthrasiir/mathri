@@ -56,7 +56,8 @@ def nInF (out slow : Binary64 → Binary64 → Binary64 × Binary64) (x y : Bina
 /-- The program past the test of the arguments. -/
 def nInBodyIR (out slow : Fn2DI) (outName slowName : String) : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
   -- [y, x]; x2: [x2, y, x]
-  .let_ "y" (.mul64 (v# 1) (v# 1))
+  .note (.rem "hypot with FMA, |x|, |y| < 2^499: the kernel of hypot_cr.") <|
+  .let_ "x2" (.mul64 (v# 1) (v# 1))
   -- y2: [y2, x2, y, x]
   (.let_ "y2" (.mul64 (v# 1) (v# 1))
   -- r: [r, y2, x2, y, x]
@@ -65,7 +66,8 @@ def nInBodyIR (out slow : Fn2DI) (outName slowName : String) : Exp [.f64, .f64] 
       (.word 0x76c0000000000000#64)) true)
     (nLetsIR
     -- w: [w, d, y0, w', e, small, big, c, th, r, y2, x2, y, x]
-    (.let_ "w" (nbrHalfIR wNbrH (v# 7))
+    (.let_ "w" (.note (.rem "\nlo, hi = th + (d*y0 -+ w): they enclose h if they are neighbours.") <|
+        nbrHalfIR wNbrH (v# 7))
     -- lo: [lo, w, d, …]
     (.let_ "lo" (.add64 (v# 8) (.fma64 (v# 1) (v# 2) (.neg64 (v# 0))))
     -- hi: [hi, lo, w, d, …]
@@ -75,6 +77,7 @@ def nInBodyIR (out slow : Fn2DI) (outName slowName : String) : Exp [.f64, .f64] 
 
 /-- The program. -/
 def nInFn (out slow : Fn2DI) (outName slowName name : String) : Fn2DI := ⟨name,
+  .note (.rem "One test on both words for |x|, |y| < 2^499, so that no square overflows.") <|
   .ite (.expect (.ult (.or (gateIR (v# 1)) (gateIR (v# 0))) (.word 0x8000000000000000#64)) true)
     (nInBodyIR out slow outName slowName) (out.plain outName (v# 1) (v# 0))⟩
 
@@ -93,12 +96,12 @@ private theorem nInBody_eval (out slow : Fn2DI) (outName slowName : String) (x y
 
 theorem nInFn_run (out slow : Fn2DI) (outName slowName name : String) (x y : Binary64) :
     (nInFn out slow outName slowName name).run x y = nInF out.run slow.run x y := by
-  have e : ∀ (b c : Exp [.f64, .f64] (.tup [.f64, .f64])),
-      (Exp.ite (.expect (.ult (.or (gateIR (v# 1)) (gateIR (v# 0))) (.word 0x8000000000000000#64))
-        true) b c).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil)) =
+  have e : ∀ (n : Note) (b c : Exp [.f64, .f64] (.tup [.f64, .f64])),
+      (Exp.note n (.ite (.expect (.ult (.or (gateIR (v# 1)) (gateIR (v# 0)))
+        (.word 0x8000000000000000#64)) true) b c)).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil)) =
       if nGate x y then b.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil))
       else c.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil)) :=
-    fun _ _ => rfl
+    fun _ _ _ => rfl
   unfold nInFn nInF Fn2DI.run Exp.eval
   simp only
   rw [e]

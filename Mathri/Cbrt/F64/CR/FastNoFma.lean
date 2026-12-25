@@ -60,7 +60,8 @@ def n6LetsIR {Γ : List Ty} {τ : Ty}
       .u64 :: Γ) τ) : Exp (.u64 :: .u64 :: Γ) τ :=
   dGLetsIR
   -- mh: [mh, g, 2n, j, k, E, a, w, x]
-  (.let_ "mh" (.ofBits64 (.or (.and (.shl (.shr (v# 6) 27) 27) (.word 0xfffffffffffff#64))
+  (.let_ "mh" (.note (.rem "t = M*R[j] - 1 = (mh*R[j] - 1) + (M - mh)*R[j], mh = M without its low 27 bits.") <|
+      .ofBits64 (.or (.and (.shl (.shr (v# 6) 27) 27) (.word 0xfffffffffffff#64))
       (.word 0x3ff0000000000000#64)))
   -- r: [r, mh, g, 2n, j, k, E, a, w, x]
   (.let_ "r" (.ofBits64 (.table "" Data.R (.trunc (v# 3))))
@@ -71,7 +72,7 @@ def n6LetsIR {Γ : List Ty} {τ : Ty}
   -- t2: [t2, t, r, mh, g, 2n, j, k, E, a, w, x]
   (.let_ "t2" (.mul64 (v# 0) (v# 0))
   -- P: [P, t2, t, r, mh, g, 2n, j, k, E, a, w, x]
-  (.let_ "P" (.add64
+  (.let_ "P" (.note (.rem "\nP ~= cbrt(x)/g - 1, within 13.8*2^-64.") <| .add64
       (.mul64 (v# 0)
         (.add64 (.mul64
           (.add64 (.mul64 (.f64 D6Data.wC6) (v# 0))
@@ -84,20 +85,23 @@ def n6LetsIR {Γ : List Ty} {τ : Ty}
 /-- The program. -/
 def cbN6IR : Exp [.f64] .f64 :=
   -- w: [w, x]
-  .let_ "w" (.bits64 (v# 0))
+  .let_ "w" (.note (.rem "cbrt(x): fast path for normal x in round-to-nearest.") (.bits64 (v# 0)))
   -- a: [a, w, x]
   (.let_ "a" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.expect (.ult (.isub (v# 0) (.word 0x10000000000000#64)) (.word 0x7fe0000000000000#64)) true)
     (.ite (.expect .isRn true)
       (n6LetsIR
       -- lo: [lo, P, t2, t, r, mh, g, 2n, j, k, E, a, w, x]
-      (.let_ "lo" (.add64 (v# 5) (.mul64 (v# 5) (.sub64 (v# 0) (.f64 wEpsN))))
+      (.let_ "lo"
+          (.note
+            (.rem "\nlo, hi = g + g*(P -+ eps), eps = 21*2^-64: if equal, that is cbrt(x) rounded.")
+          (.add64 (v# 5) (.mul64 (v# 5) (.sub64 (v# 0) (.f64 wEpsN)))))
         (.ite (.expect (.eq (.bits64 (v# 0))
             (.bits64 (.add64 (v# 6) (.mul64 (v# 6) (.add64 (v# 1) (.f64 wEpsN)))))) true)
           (v# 0)
           (cbSlowIR (v# 13)))))
-      (cbDirIR (v# 2)))
-    (cbSlowIR (v# 2))))
+      (.note (.rem "Directed rounding modes: the integer program.") (cbDirIR (v# 2))))
+    (.note (.rem "\nSubnormals, zero, infinities and NaN: the integer program.") (cbSlowIR (v# 2)))))
 
 /-- The program. -/
 def n6Fn : Fn1D := ⟨"mathri_cbrt_cr", cbN6IR⟩
