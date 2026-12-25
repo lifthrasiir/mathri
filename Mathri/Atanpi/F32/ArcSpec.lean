@@ -1,6 +1,6 @@
 /-
 The tiers of `asinpif` and `acospif` in binary32 arithmetic (`Mathri.Atanpi.Arc32`) are within `2^3` ulp
-(`asin3_ok`, `acos3_ok`). In units of `2^-24`, for `f = C ± M·S(z)`, `S(z) = arcsin(z)/(π·z)`, `z ≤ 1/2`:
+(`asinK_ok`, `asinK_tiny`, `acosK_ok`, `acosK_tiny`). In units of `2^-24`, for `f = C ± M·S(z)`, `S(z) = arcsin(z)/(π·z)`, `z ≤ 1/2`:
 
 * the polynomial: `0.61` from `S` (`Mathri.Atanpi.F32.ArcData`), `0.7` of rounding (`g4_err`);
 * `m = ±M` within `M`, so `1.7·M` altogether before the last rounding (`arc_core`);
@@ -25,6 +25,7 @@ import Mathri.F32.Decode
 import Mathri.F32.EFT
 import Mathri.F32.Grid
 import Mathri.F32.Ops
+import Mathri.Real.ArcsinTaylor
 import Mathri.Real.Tanh
 
 @[expose] public section
@@ -40,19 +41,19 @@ set_option exponentiation.threshold 2000
 
 /-! ## Operations -/
 
-private theorem uu : (u : ℝ) = 1 / 2 ^ 24 := by norm_num
-private theorem ηη : (η : ℝ) ≤ 1 / 2 ^ 100 := by norm_num
+theorem uu : (u : ℝ) = 1 / 2 ^ 24 := by norm_num
+theorem ηη : (η : ℝ) ≤ 1 / 2 ^ 100 := by norm_num
 
-private theorem big {x : ℝ} (h : |x| ≤ 100) : |x| ≤ 2 ^ (127 : ℤ) := h.trans (by norm_num)
+theorem big {x : ℝ} (h : |x| ≤ 100) : |x| ≤ 2 ^ (127 : ℤ) := h.trans (by norm_num)
 
-private theorem pm {x y A B : ℝ} (hx : |x| ≤ A) (hy : |y| ≤ B) : |x * y| ≤ A * B := by
+theorem pm {x y A B : ℝ} (hx : |x| ≤ A) (hy : |y| ≤ B) : |x * y| ≤ A * B := by
   rw [abs_mul]; exact mul_le_mul hx hy (abs_nonneg _) ((abs_nonneg _).trans hx)
 
-private theorem tri {x y e B : ℝ} (h : |x - y| ≤ e) (hy : |y| ≤ B) : |x| ≤ B + e := by
+theorem tri {x y e B : ℝ} (h : |x - y| ≤ e) (hy : |y| ≤ B) : |x| ≤ B + e := by
   have := abs_sub_abs_le_abs_sub x y; linarith only [this, h, hy]
 
 /-- A rounded `a·b + c` near `X`. -/
-private theorem st_fma {a b c : Binary32} (fa : Fin32 a) (fb : Fin32 b) (fc : Fin32 c) {X e B : ℝ}
+theorem st_fma {a b c : Binary32} (fa : Fin32 a) (fb : Fin32 b) (fc : Fin32 c) {X e B : ℝ}
     (h : |val a * val b + val c - X| ≤ e) (hB : |X| ≤ B) (hs : B + e ≤ 100) :
     Fin32 (ExecFloat.Binary.fma a b c) ∧
       |val (ExecFloat.Binary.fma a b c) - X| ≤ e + (B + e) / 2 ^ 24 + 1 / 2 ^ 100 := by
@@ -65,7 +66,7 @@ private theorem st_fma {a b c : Binary32} (fa : Fin32 a) (fb : Fin32 b) (fc : Fi
   linarith only [h1, h2, h3, h, ηη]
 
 /-- A rounded product. -/
-private theorem st_mul {a b : Binary32} (fa : Fin32 a) (fb : Fin32 b) {B : ℝ}
+theorem st_mul {a b : Binary32} (fa : Fin32 a) (fb : Fin32 b) {B : ℝ}
     (hB : |val a * val b| ≤ B) (hs : B ≤ 100) :
     Fin32 (a * b) ∧ |val (a * b) - val a * val b| ≤ |val a * val b| / 2 ^ 24 + 1 / 2 ^ 100 := by
   have f := mul_fin fa fb (big (hB.trans hs))
@@ -291,19 +292,19 @@ private theorem arc_fin {a b c : Binary32} (fa : Fin32 a) (fb : Fin32 b) (fc : F
 
 /-! ## The arguments -/
 
-private theorem k0 : Fin32 (c32 0) ∧ val (c32 0) = 0 := by
+theorem k0 : Fin32 (c32 0) ∧ val (c32 0) = 0 := by
   have := of_decodes (w := 0) (q := 0) (by decide +kernel); push_cast at this; exact this
-private theorem kh : Fin32 (c32 0x3f000000) ∧ val (c32 0x3f000000) = 1 / 2 := by
+theorem kh : Fin32 (c32 0x3f000000) ∧ val (c32 0x3f000000) = 1 / 2 := by
   have := of_decodes (w := 0x3f000000) (q := 1 / 2) (by decide +kernel); push_cast at this; exact this
-private theorem k1 : Fin32 (c32 0x3f800000) ∧ val (c32 0x3f800000) = 1 := by
+theorem k1 : Fin32 (c32 0x3f800000) ∧ val (c32 0x3f800000) = 1 := by
   have := of_decodes (w := 0x3f800000) (q := 1) (by decide +kernel); push_cast at this; exact this
 private theorem k2 : Fin32 (c32 0x40000000) ∧ val (c32 0x40000000) = 2 := by
   have := of_decodes (w := 0x40000000) (q := 2) (by decide +kernel); push_cast at this; exact this
 
 /-- Below `1/2`: `G` at `a²`. -/
 private theorem lo_g {a : Binary32} (fa : Fin32 a) (h0 : 1 / 2 ^ 27 ≤ val a) (h1 : val a < 1 / 2) :
-    Fin32 (g4 w0 w1 w2 w3 w4 (argW true a)) ∧
-      |val (g4 w0 w1 w2 w3 w4 (argW true a)) - G (val a * val a)| ≤ 72 / 100 / 2 ^ 24 := by
+    Fin32 (g4 w0 w1 w2 w3 w4 (argW true false a)) ∧
+      |val (g4 w0 w1 w2 w3 w4 (argW true false a)) - G (val a * val a)| ≤ 72 / 100 / 2 ^ 24 := by
   have a0 : 0 < val a := lt_of_lt_of_le (by positivity) h0
   have hq : val a * val a ≤ 1 / 4 := (mul_le_mul h1.le h1.le a0.le (by norm_num)).trans (by norm_num)
   have hq0 := mul_self_nonneg (val a)
@@ -312,7 +313,7 @@ private theorem lo_g {a : Binary32} (fa : Fin32 a) (h0 : 1 / 2 ^ 27 ≤ val a) (
   obtain ⟨fw, ew⟩ := st_mul fa fa (B := 1 / 4) (by rw [abs_of_nonneg hq0]; exact hq) (by norm_num)
   rw [abs_of_nonneg hq0] at ew
   have ew' := abs_le.1 ew
-  simp only [argW, ↓reduceIte]
+  simp only [argW, Bool.false_eq_true, ↓reduceIte]
   have w0 : 0 ≤ val (a * a) := by linarith only [ew'.1, hql]
   have w1 : val (a * a) ≤ 1 / 4 + 1 / 2 ^ 20 := by linarith only [ew'.2, hq]
   obtain ⟨fg, eg⟩ := g4_err fw w0 w1
@@ -322,9 +323,9 @@ private theorem lo_g {a : Binary32} (fa : Fin32 a) (h0 : 1 / 2 ^ 27 ≤ val a) (
   linarith only [eg, hl, t, ew, hq]
 
 /-- From `1/2` up: `w = z²` exactly, and `m ≈ 2z`, `z = √((1 - a)/2)`. -/
-private theorem hi_g {a : Binary32} (fa : Fin32 a) (h0 : 1 / 2 ≤ val a) (h1 : val a < 1) :
-    (Fin32 (g4 w0 w1 w2 w3 w4 (argW false a)) ∧
-      |val (g4 w0 w1 w2 w3 w4 (argW false a)) - G (√((1 - val a) / 2) * √((1 - val a) / 2))| ≤
+private theorem hi_g (tiny : Bool) {a : Binary32} (fa : Fin32 a) (h0 : 1 / 2 ≤ val a) (h1 : val a < 1) :
+    (Fin32 (g4 w0 w1 w2 w3 w4 (argW false tiny a)) ∧
+      |val (g4 w0 w1 w2 w3 w4 (argW false tiny a)) - G (√((1 - val a) / 2) * √((1 - val a) / 2))| ≤
         72 / 100 / 2 ^ 24) ∧
     Fin32 (root a) ∧ |val (root a) - 2 * √((1 - val a) / 2)| ≤ 2 * √((1 - val a) / 2) / 2 ^ 24 + 1 / 2 ^ 100 ∧
     1 / 2 ^ 30 ≤ √((1 - val a) / 2) := by
@@ -395,14 +396,15 @@ private theorem hi_g {a : Binary32} (fa : Fin32 a) (h0 : 1 / 2 ≤ val a) (h1 : 
 /-! ## The kernels -/
 
 /-- **`asinpi a`**, `2^-27 ≤ a < 1`. -/
-theorem asinK_ok {a : Binary32} (fa : Fin32 a) (h0 : 1 / 2 ^ 27 ≤ val a) (h1 : val a < 1) {lo : Bool}
-    (hlo : lo = true ↔ val a < 1 / 2) :
-    Fin32 (asinK (g4 w0 w1 w2 w3 w4) a lo) ∧
-      |val (asinK (g4 w0 w1 w2 w3 w4) a lo) - asinpiR (val a)| ≤ 2 ^ (3 : ℤ) * ulp (asinpiR (val a)) := by
+theorem asinK_ok {a : Binary32} (fa : Fin32 a) (h0 : 1 / 2 ^ 27 ≤ val a) (h1 : val a < 1) {lo tiny : Bool}
+    (hlo : lo = true ↔ val a < 1 / 2) (ht : lo = true → tiny = false) :
+    Fin32 (asinK (g4 w0 w1 w2 w3 w4) a lo tiny) ∧
+      |val (asinK (g4 w0 w1 w2 w3 w4) a lo tiny) - asinpiR (val a)| ≤ 2 ^ (3 : ℤ) * ulp (asinpiR (val a)) := by
   have a0 : 0 < val a := lt_of_lt_of_le (by positivity) h0
   have ha30 : 1 / 2 ^ 30 ≤ val a := le_trans (by norm_num) h0
   cases lo with
   | true =>
+    obtain rfl := ht rfl
     have h2 := hlo.1 rfl
     obtain ⟨fg, eg⟩ := lo_g fa h0 h2
     obtain ⟨fz, vz⟩ := k0
@@ -416,7 +418,7 @@ theorem asinK_ok {a : Binary32} (fa : Fin32 a) (h0 : 1 / 2 ^ 27 ≤ val a) (h1 :
     rwa [one_mul] at this
   | false =>
     have h2 : 1 / 2 ≤ val a := not_lt.1 fun h => Bool.false_ne_true (hlo.2 h)
-    obtain ⟨⟨fg, eg⟩, fr, er, z30⟩ := hi_g fa h2 h1
+    obtain ⟨⟨fg, eg⟩, fr, er, z30⟩ := hi_g tiny fa h2 h1
     obtain ⟨z0, z1, -, -⟩ := arc_hi_z h2 h1
     obtain ⟨fz, vz⟩ := kh
     have ef : asinpiR (val a) = 1 / 2 - 2 * (Real.arcsin √((1 - val a) / 2) / Real.pi) := by
@@ -433,15 +435,17 @@ theorem asinK_ok {a : Binary32} (fa : Fin32 a) (h0 : 1 / 2 ^ 27 ≤ val a) (h1 :
 
 /-- **`acospi x`**, `x = ±a`. -/
 theorem acosK_ok {a x : Binary32} (fa : Fin32 a) (fx : Fin32 x) (h0 : 1 / 2 ^ 27 ≤ val a) (h1 : val a < 1)
-    {lo neg : Bool} (hlo : lo = true ↔ val a < 1 / 2) (hx : val x = if neg then -val a else val a) :
-    Fin32 (acosK (g4 w0 w1 w2 w3 w4) a x lo neg) ∧
-      |val (acosK (g4 w0 w1 w2 w3 w4) a x lo neg) - acospiR (val x)| ≤ 2 ^ (3 : ℤ) * ulp (acospiR (val x)) := by
+    {lo tiny neg : Bool} (hlo : lo = true ↔ val a < 1 / 2) (ht : lo = true → tiny = false)
+    (hx : val x = if neg then -val a else val a) :
+    Fin32 (acosK (g4 w0 w1 w2 w3 w4) a x lo tiny neg) ∧
+      |val (acosK (g4 w0 w1 w2 w3 w4) a x lo tiny neg) - acospiR (val x)| ≤ 2 ^ (3 : ℤ) * ulp (acospiR (val x)) := by
   have a0 : 0 < val a := lt_of_lt_of_le (by positivity) h0
   have ha30 : 1 / 2 ^ 30 ≤ val a := le_trans (by norm_num) h0
   have ef : ∀ t : ℝ, acospiR t = 1 / 2 - Real.arcsin t / Real.pi := fun t => by
     unfold acospiR; rw [Real.arccos_eq_pi_div_two_sub_arcsin]; field_simp
   cases lo with
   | true =>
+    obtain rfl := ht rfl
     have h2 := hlo.1 rfl
     obtain ⟨fg, eg⟩ := lo_g fa h0 h2
     obtain ⟨fz, vz⟩ := kh
@@ -470,7 +474,7 @@ theorem acosK_ok {a x : Binary32} (fa : Fin32 a) (fx : Fin32 x) (h0 : 1 / 2 ^ 27
       rwa [one_mul] at this
   | false =>
     have h2 : 1 / 2 ≤ val a := not_lt.1 fun h => Bool.false_ne_true (hlo.2 h)
-    obtain ⟨⟨fg, eg⟩, fr, er, z30⟩ := hi_g fa h2 h1
+    obtain ⟨⟨fg, eg⟩, fr, er, z30⟩ := hi_g tiny fa h2 h1
     obtain ⟨z0, z1, -, -⟩ := arc_hi_z h2 h1
     have t := arc_third z1
     have t0 := arc_nonneg z0.le
@@ -498,5 +502,237 @@ theorem acosK_ok {a x : Binary32} (fa : Fin32 a) (fx : Fin32 x) (h0 : 1 / 2 ^ 27
         (by linarith only [z1]) (by rw [e]; linarith only [hl, z0]) (by rw [e]; linarith only [t]) ?_
         (.inl (by rw [e]; linarith only [hl]))
       exact arc_core (s := 2) (σ := 1) z30 z1 (by norm_num) abs_one (by rw [one_mul]; exact er) eg (by rw [e, vz]; ring)
+
+/-! ## Tiny arguments -/
+
+/-- `G(0)` against `1/π`. -/
+private theorem g0 {a : Binary32} : Fin32 (g4 w0 w1 w2 w3 w4 (argW true true a)) ∧
+    |val (g4 w0 w1 w2 w3 w4 (argW true true a)) - 1 / Real.pi| ≤ 14 / 10 / 2 ^ 24 := by
+  obtain ⟨fz, vz⟩ := k0
+  have fw : Fin32 (c32 0 * c32 0) := mul_fin fz fz (big (by rw [vz]; norm_num))
+  have vw : val (c32 0 * c32 0) = 0 := by
+    rw [mul_val fw, vz, mul_zero]
+    exact roundAt_of_onGrid (by rw [← vz]; exact onGrid_val fz)
+  simp only [argW, ↓reduceIte]
+  obtain ⟨fg, eg⟩ := g4_err fw (by rw [vw]) (by rw [vw]; norm_num)
+  refine ⟨fg, ?_⟩
+  have hq := piQ_near
+  have h1 : |G 0 - piQ| ≤ 61 / 100 / 2 ^ 24 := by
+    have := G_dist (le_refl 0) (by norm_num)
+    rw [zero_mul, add_zero, mul_one] at this
+    exact this.trans (by norm_num [E])
+  rw [vw] at eg
+  have t1 := abs_sub_le (val (g4 w0 w1 w2 w3 w4 (c32 0 * c32 0))) (G 0) (1 / Real.pi)
+  have t2 := abs_sub_le (G 0) (piQ : ℝ) (1 / Real.pi)
+  linarith only [t1, t2, eg, h1, hq]
+
+/-- `arcsin(a)/π` against `a/π`. -/
+private theorem arc_tiny {a : ℝ} (h0 : 0 ≤ a) (h1 : a ≤ 1 / 2 ^ 27) :
+    |a * (1 / Real.pi) - asinpiR a| ≤ a / 2 ^ 50 ∧ a * (3 / 10) ≤ asinpiR a ∧ asinpiR a ≤ a := by
+  obtain ⟨-, i0, i1⟩ := ip_close
+  rcases h0.eq_or_lt with rfl | h0
+  · unfold asinpiR; norm_num
+  obtain ⟨l, r⟩ := Mathri.Real.arcsin_taylor3 h0 (h1.trans (by norm_num))
+  have a2 : a ^ 2 ≤ 1 / 2 ^ 54 := (pow_le_pow_left₀ h0.le h1 2).trans (by norm_num)
+  have a3 : a ^ 3 ≤ a * (1 / 2 ^ 54) := by
+    rw [show a ^ 3 = a * a ^ 2 by ring]; exact mul_le_mul_of_nonneg_left a2 h0.le
+  have a5 : a ^ 5 ≤ a * (1 / 2 ^ 54) := by
+    rw [show a ^ 5 = a * (a ^ 2) ^ 2 by ring]
+    refine mul_le_mul_of_nonneg_left ((pow_le_pow_left₀ (sq_nonneg a) a2 2).trans (by norm_num)) h0.le
+  have p3 : 0 ≤ a ^ 3 := by positivity
+  have hs : |Real.arcsin a - a| ≤ a / 2 ^ 51 := by
+    rw [abs_of_nonneg (by linarith only [l, p3])]; linarith only [r, a3, a5, h0]
+  have e : asinpiR a = 1 / Real.pi * a + 1 / Real.pi * (Real.arcsin a - a) := by unfold asinpiR; ring
+  have t := pm (show |1 / Real.pi| ≤ 319 / 1000 by
+    rw [abs_of_nonneg (by linarith only [i0])]; exact i1) hs
+  have t' := abs_le.1 t
+  have k0 := mul_le_mul_of_nonneg_right i0 h0.le
+  have k1 := mul_le_mul_of_nonneg_right i1 h0.le
+  refine ⟨?_, by rw [e]; linarith only [t'.1, k0, h0], by rw [e]; linarith only [t'.2, k1, h0]⟩
+  rw [show a * (1 / Real.pi) - asinpiR a = -(1 / Real.pi * (Real.arcsin a - a)) by rw [e]; ring, abs_neg]
+  linarith only [t, h0]
+
+/-- The errors of `RN(a·g)`, `g ≈ 1/π`. -/
+private theorem tiny_fin {a p y k d1 d2 : ℝ} (h0 : 0 ≤ a) (e1 : d1 ≤ a * (1 / 10 / 2 ^ 24))
+    (e2 : a * (3 / 10) ≤ asinpiR a) (hr : |y - p| ≤ 1 / 2 ^ 24 * |p| + η)
+    (k2 : |p| ≤ a * (319 / 1000 + 14 / 10 / 2 ^ 24)) (k1 : k ≤ a * (14 / 10 / 2 ^ 24))
+    (t1 : |y - asinpiR a| ≤ |y - p| + d2) (t2 : d2 ≤ k + d1) :
+    |y - asinpiR a| ≤ 2 ^ (3 : ℤ) * ulp (asinpiR a) := by
+  have hf0 : 0 ≤ asinpiR a := by linarith only [e2, h0]
+  have hu := ulp_ge (asinpiR a)
+  rw [abs_of_nonneg hf0, show (2 : ℝ) ^ (-24 : ℤ) = 1 / 2 ^ 24 by norm_num] at hu
+  obtain ⟨n, hn1, hn, -, -⟩ := ulp_spec (asinpiR a)
+  have hη : (η : ℝ) ≤ ulp (asinpiR a) := by
+    rw [hn]; exact le_trans (by norm_num [η]) (zpow_le_zpow_right₀ (by norm_num) hn1)
+  rw [show (2 : ℝ) ^ (3 : ℤ) = 8 by norm_num]
+  replace hr : |y - p| ≤ 1 / 2 ^ 24 * (a * (319 / 1000 + 14 / 10 / 2 ^ 24)) + ulp (asinpiR a) :=
+    hr.trans (add_le_add (mul_le_mul_of_nonneg_left k2 (by norm_num)) hη)
+  linarith only [t1, t2, k1, hr, e1, e2, hu, h0]
+
+/-- **`asinpi a`**, `0 ≤ a < 2^-27`: `RN(a·G(0))`. -/
+theorem asinK_tiny {a : Binary32} (fa : Fin32 a) (h0 : 0 ≤ val a) (h1 : val a ≤ 1 / 2 ^ 27) :
+    Fin32 (asinK (g4 w0 w1 w2 w3 w4) a true true) ∧
+      |val (asinK (g4 w0 w1 w2 w3 w4) a true true) - asinpiR (val a)| ≤
+        2 ^ (3 : ℤ) * ulp (asinpiR (val a)) := by
+  obtain ⟨fg, eg⟩ := g0 (a := a)
+  obtain ⟨fz, vz⟩ := k0
+  obtain ⟨-, i0, i1⟩ := ip_close
+  obtain ⟨e1, e2, e3⟩ := arc_tiny h0 h1
+  simp only [asinK, ↓reduceIte]
+  generalize g4 w0 w1 w2 w3 w4 (argW true true a) = g at *
+  have hga := tri eg (show |1 / Real.pi| ≤ 319 / 1000 by
+    rw [abs_of_nonneg (by linarith only [i0])]; exact i1)
+  have haa : |val a| ≤ 1 := by rw [abs_of_nonneg h0]; exact h1.trans (by norm_num)
+  have fy : Fin32 (ExecFloat.Binary.fma a g (c32 0)) := fma_fin fa fg fz (big (by
+    rw [vz, add_zero]; exact (pm haa hga).trans (by norm_num)))
+  refine ⟨fy, ?_⟩
+  have hr := fma_err fy
+  rw [vz, add_zero, uu] at hr
+  have k1 : |val a * (val g - 1 / Real.pi)| ≤ val a * (14 / 10 / 2 ^ 24) :=
+    pm (abs_of_nonneg h0).le eg
+  have t1 := abs_sub_le (val (ExecFloat.Binary.fma a g (c32 0))) (val a * val g) (asinpiR (val a))
+  have t2 := abs_add_le (val a * (val g - 1 / Real.pi)) (val a * (1 / Real.pi) - asinpiR (val a))
+  rw [show val a * (val g - 1 / Real.pi) + (val a * (1 / Real.pi) - asinpiR (val a)) =
+    val a * val g - asinpiR (val a) by ring] at t2
+  exact tiny_fin h0 (e1.trans (by linarith only [h0])) e2 hr (pm (abs_of_nonneg h0).le hga) k1 t1 t2
+
+/-- `arc_tiny` up to `2^-12`. -/
+private theorem arc_small {a : ℝ} (h0 : 0 ≤ a) (h1 : a ≤ 1 / 2 ^ 12) :
+    |a * (1 / Real.pi) - asinpiR a| ≤ a * (1 / 10 / 2 ^ 24) ∧ a * (3 / 10) ≤ asinpiR a := by
+  obtain ⟨-, i0, i1⟩ := ip_close
+  rcases h0.eq_or_lt with rfl | h0
+  · unfold asinpiR; norm_num
+  obtain ⟨l, r⟩ := Mathri.Real.arcsin_taylor3 h0 (h1.trans (by norm_num))
+  have a2 : a ^ 2 ≤ 1 / 2 ^ 24 := (pow_le_pow_left₀ h0.le h1 2).trans (by norm_num)
+  have a3 : a ^ 3 ≤ a * (1 / 2 ^ 24) := by
+    rw [show a ^ 3 = a * a ^ 2 by ring]; exact mul_le_mul_of_nonneg_left a2 h0.le
+  have a5 : a ^ 5 ≤ a * (1 / 2 ^ 48) := by
+    rw [show a ^ 5 = a * (a ^ 2) ^ 2 by ring]
+    refine mul_le_mul_of_nonneg_left ((pow_le_pow_left₀ (sq_nonneg a) a2 2).trans (by norm_num)) h0.le
+  have p3 : 0 ≤ a ^ 3 := by positivity
+  have hs : |Real.arcsin a - a| ≤ a * (17 / 100 / 2 ^ 24) := by
+    rw [abs_of_nonneg (by linarith only [l, p3])]; linarith only [r, a3, a5, h0]
+  have e : asinpiR a = 1 / Real.pi * a + 1 / Real.pi * (Real.arcsin a - a) := by unfold asinpiR; ring
+  have t := pm (show |1 / Real.pi| ≤ 319 / 1000 by
+    rw [abs_of_nonneg (by linarith only [i0])]; exact i1) hs
+  have t' := abs_le.1 t
+  have k0 := mul_le_mul_of_nonneg_right i0 h0.le
+  refine ⟨?_, by rw [e]; linarith only [t'.1, k0, h0]⟩
+  rw [show a * (1 / Real.pi) - asinpiR a = -(1 / Real.pi * (Real.arcsin a - a)) by rw [e]; ring, abs_neg]
+  linarith only [t, h0]
+
+/-- The same without the polynomial: `RN(a·c0)`. -/
+theorem mul_tiny {a : Binary32} (fa : Fin32 a) (h0 : 0 ≤ val a) (h1 : val a ≤ 1 / 2 ^ 12) :
+    Fin32 (a * c32 w0) ∧ |val (a * c32 w0) - asinpiR (val a)| ≤ 2 ^ (3 : ℤ) * ulp (asinpiR (val a)) := by
+  obtain ⟨fg, vg⟩ : Fin32 (c32 w0) ∧ val (c32 w0) = q0 := val0
+  have eg : |val (c32 w0) - 1 / Real.pi| ≤ 14 / 10 / 2 ^ 24 := by
+    have hq := piQ_near
+    have h1 : |(q0 : ℝ) - piQ| ≤ 61 / 100 / 2 ^ 24 := by
+      have := G_dist (le_refl 0) (by norm_num)
+      unfold G at this
+      rw [zero_mul, zero_mul, add_zero, add_zero, mul_one] at this
+      exact this.trans (by norm_num [E])
+    rw [vg]
+    have t2 := abs_sub_le (q0 : ℝ) (piQ : ℝ) (1 / Real.pi)
+    linarith only [t2, h1, hq]
+  obtain ⟨-, i0, i1⟩ := ip_close
+  obtain ⟨e1, e2⟩ := arc_small h0 h1
+  generalize c32 w0 = g at *
+  have hga := tri eg (show |1 / Real.pi| ≤ 319 / 1000 by
+    rw [abs_of_nonneg (by linarith only [i0])]; exact i1)
+  have haa : |val a| ≤ 1 := by rw [abs_of_nonneg h0]; exact h1.trans (by norm_num)
+  have fy : Fin32 (a * g) := mul_fin fa fg (big ((pm haa hga).trans (by norm_num)))
+  refine ⟨fy, ?_⟩
+  have hr := mul_err fy
+  rw [uu] at hr
+  have k1 : |val a * (val g - 1 / Real.pi)| ≤ val a * (14 / 10 / 2 ^ 24) :=
+    pm (abs_of_nonneg h0).le eg
+  have t1 := abs_sub_le (val (a * g)) (val a * val g) (asinpiR (val a))
+  have t2 := abs_add_le (val a * (val g - 1 / Real.pi)) (val a * (1 / Real.pi) - asinpiR (val a))
+  rw [show val a * (val g - 1 / Real.pi) + (val a * (1 / Real.pi) - asinpiR (val a)) =
+    val a * val g - asinpiR (val a) by ring] at t2
+  exact tiny_fin h0 e1 e2 hr (pm (abs_of_nonneg h0).le hga) k1 t1 t2
+
+/-- `acospi` next to `1/2`. -/
+private theorem acos_near {x : ℝ} (h1 : |x| ≤ 1 / 2 ^ 24) :
+    acospiR x = 1 / 2 - Real.arcsin x / Real.pi ∧ |Real.arcsin x / Real.pi| ≤ |x| ∧
+      (2 : ℝ) ^ (-25 : ℤ) ≤ ulp (acospiR x) := by
+  have hb : |Real.arcsin x / Real.pi| ≤ |x| := by
+    have h2 : |Real.arcsin x| ≤ |x| * 2 := by
+      have hs : ∀ y : ℝ, 0 ≤ y → y ≤ 1 / 2 ^ 24 → Real.arcsin y ≤ y * 2 := fun y y0 y1 => by
+        rcases y0.eq_or_lt with rfl | y0
+        · norm_num
+        have := (Mathri.Real.arcsin_taylor3 y0 (y1.trans (by norm_num))).2
+        have y3 : y ^ 3 ≤ y * 1 := by
+          rw [show y ^ 3 = y * y ^ 2 by ring]
+          exact mul_le_mul_of_nonneg_left (pow_le_one₀ y0.le (y1.trans (by norm_num))) y0.le
+        have y5 : y ^ 5 ≤ y * 1 := by
+          rw [show y ^ 5 = y * y ^ 4 by ring]
+          exact mul_le_mul_of_nonneg_left (pow_le_one₀ y0.le (y1.trans (by norm_num))) y0.le
+        linarith only [this, y3, y5, y0]
+      rcases le_total 0 x with h | h
+      · rw [abs_of_nonneg h] at h1 ⊢
+        rw [abs_of_nonneg (Real.arcsin_nonneg.2 h)]; exact hs x h h1
+      · rw [abs_of_nonpos h] at h1 ⊢
+        rw [← abs_neg, ← Real.arcsin_neg, abs_of_nonneg (Real.arcsin_nonneg.2 (neg_nonneg.2 h))]
+        exact hs _ (neg_nonneg.2 h) h1
+    rw [abs_div, abs_of_pos Real.pi_pos, div_le_iff₀ Real.pi_pos]
+    refine h2.trans (mul_le_mul_of_nonneg_left ?_ (abs_nonneg _))
+    linarith only [Real.pi_gt_three]
+  have ef : acospiR x = 1 / 2 - Real.arcsin x / Real.pi := by
+    unfold acospiR; rw [Real.arccos_eq_pi_div_two_sub_arcsin]; field_simp
+  have hb' := abs_le.1 (hb.trans h1)
+  obtain ⟨n, -, hn, -, hE⟩ := ulp_spec (acospiR x)
+  refine ⟨ef, hb, ?_⟩
+  have := hE (-2) (by
+    rw [ef, abs_of_pos (by linarith only [hb'.2])]; norm_num at hb' ⊢; linarith only [hb'.2])
+  rw [hn]; exact zpow_le_zpow_right₀ (by norm_num) (by linarith only [this])
+
+/-- **`acospi x`**, `|x| < 2^-27`: `RN(1/2 - x·G(0))`. -/
+theorem acosK_tiny {a x : Binary32} (fx : Fin32 x) (h1 : |val x| ≤ 1 / 2 ^ 27) (neg : Bool) :
+    Fin32 (acosK (g4 w0 w1 w2 w3 w4) a x true true neg) ∧
+      |val (acosK (g4 w0 w1 w2 w3 w4) a x true true neg) - acospiR (val x)| ≤
+        2 ^ (3 : ℤ) * ulp (acospiR (val x)) := by
+  obtain ⟨fg, eg⟩ := g0 (a := a)
+  obtain ⟨fz, vz⟩ := kh
+  obtain ⟨-, i0, i1⟩ := ip_close
+  simp only [acosK, ↓reduceIte]
+  generalize g4 w0 w1 w2 w3 w4 (argW true true a) = g at *
+  have hga := tri eg (show |1 / Real.pi| ≤ 319 / 1000 by
+    rw [abs_of_nonneg (by linarith only [i0])]; exact i1)
+  have vn := val_neg fx
+  have hxn : |val (-x)| ≤ 1 / 2 ^ 27 := by rw [vn, abs_neg]; exact h1
+  have k2 := pm hxn hga
+  have hs : |val (-x) * val g + 1 / 2| ≤ 6 / 10 := by
+    have := abs_add_le (val (-x) * val g) (1 / 2)
+    rw [abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2)] at this
+    linarith only [this, k2]
+  have fy : Fin32 (ExecFloat.Binary.fma (-x) g (c32 0x3f000000)) :=
+    fma_fin (neg_fin fx) fg fz (big (by rw [vz]; exact hs.trans (by norm_num)))
+  refine ⟨fy, ?_⟩
+  have hr := fma_err fy
+  rw [vz, uu] at hr
+  obtain ⟨ef, hb, h6⟩ := acos_near (h1.trans (by norm_num))
+  replace hb := hb.trans h1
+  have t1 := abs_sub_le (val (ExecFloat.Binary.fma (-x) g (c32 0x3f000000))) (val (-x) * val g + 1 / 2)
+    (acospiR (val x))
+  have t2 := abs_add_le (val (-x) * val g) (Real.arcsin (val x) / Real.pi)
+  rw [show val (-x) * val g + Real.arcsin (val x) / Real.pi =
+    val (-x) * val g + 1 / 2 - acospiR (val x) by rw [ef]; ring] at t2
+  have := ηη
+  norm_num at h6 ⊢
+  norm_num at hr hs k2 hb t2 this t1
+  linarith only [t1, t2, k2, hb, hr, hs, h6, this]
+
+/-- The same without the polynomial: `1/2`. -/
+theorem half_tiny {x : ℝ} (h1 : |x| ≤ 1 / 2 ^ 24) :
+    Fin32 (c32 0x3f000000) ∧ |val (c32 0x3f000000) - acospiR x| ≤ 2 ^ (3 : ℤ) * ulp (acospiR x) := by
+  obtain ⟨fz, vz⟩ := kh
+  refine ⟨fz, ?_⟩
+  obtain ⟨ef, hb, h6⟩ := acos_near h1
+  replace hb := hb.trans h1
+  rw [vz, ef, show 1 / 2 - (1 / 2 - Real.arcsin x / Real.pi) = Real.arcsin x / Real.pi by ring, ← ef]
+  norm_num at h6 hb ⊢
+  linarith only [h6, hb]
 
 end Mathri.Atanpi.Arc32
