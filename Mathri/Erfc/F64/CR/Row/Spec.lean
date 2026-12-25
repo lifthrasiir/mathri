@@ -46,7 +46,7 @@ theorem erfcRow_acc (f : Bool) {T : List (BitVec 64)} (h : ErfcRowOK T) {x : Bin
 
 /-- The program: to nearest two stages, in the other modes `g`. -/
 def erfcRowFn (f : Bool) (T : List (BitVec 64)) (cold dir : String) (g : Fn1D) (name : String) : Fn1D :=
-  rowRn name dir (erfcRowIR f T g cold) g
+  rowRn name dir (erfcRowIR f T g cold dir) g
 
 theorem erfcRowFn_run (f : Bool) (T : List (BitVec 64)) (cold dir : String) (g : Fn1D) (name : String) :
     (erfcRowFn f T cold dir g name).run = erfcRowF f T g.run := by
@@ -108,7 +108,7 @@ theorem erfcRowFn_noFail (f : Bool) (T : List (BitVec 64)) (cold dir : String) {
   unfold Fn1D.fails erfcRowFn rowRn erfcRowIR
   refine noFail_ite rfl ?_ (noFail_dir hg _ rfl)
   refine noFail_let rfl fun _ => noFail_let rfl fun _ => noFail_let rfl fun _ =>
-    noFail_ite rfl ?_ (noFail_cold hg _ rfl)
+    noFail_ite rfl ?_ (noFail_dir hg _ rfl)
   refine noFail_let rfl fun _ => noFail_let rfl fun _ => noFail_let rfl fun _ =>
     noFail_let rfl fun _ => noFail_let rfl fun _ => noFail_let rfl fun _ => ?_
   refine noFail_unpack (by cases f <;> rfl) fun _ => noFail_let rfl fun _ => noFail_let rfl fun _ => ?_

@@ -1,7 +1,7 @@
 /-
-The first stage of `erfc_cr` with FMA (docs/erfc.md), to nearest, as a Lean model and a MathriIR
+The first stage of `erfc_cr`, with FMA or without (docs/erfc.md), to nearest, as a Lean model and a MathriIR
 program: the kernel of `Mathri.Erfc.F64.Row.Fn` and the rounding test of `erf_cr`. A rejected `x`
-(about 0.9%) and every other one take the program of every mode, a cold call.
+takes the program of every mode by a cold call, every other one by `dirCall`, which the SPMD versions run on all lanes.
 -/
 module
 
@@ -28,17 +28,17 @@ def erfcRowF (f : Bool) (T : List (BitVec 64)) (g : Binary64 → Binary64) (x : 
 /-! ## The program -/
 
 /-- `erfc` to nearest. -/
-def erfcRowIR (f : Bool) (T : List (BitVec 64)) (g : Fn1D) (cold : String) : Exp [.f64] .f64 :=
+def erfcRowIR (f : Bool) (T : List (BitVec 64)) (g : Fn1D) (cold dir : String) : Exp [.f64] .f64 :=
   erfcHeadIR f rcLo rcP T
     -- [l, s, …], then [c, y, l, s, zs, z, r', r, S, a, m, ax, ux, x]
     (.let_ (.add64 (v# 1) (v# 0)) <|
      .let_ (rwIR T (v# 5) 12) <|
      .ite (rowAccIR f) (v# 1) (g.cold cold (v# 13)))
-    (g.cold cold (v# 3))
+    (dirCall g dir (v# 3))
 
 /-- **The program is the model.** -/
-theorem erfcRowIR_eval (f : Bool) (T : List (BitVec 64)) (g : Fn1D) (cold : String) (x : Binary64) :
-    (erfcRowIR f T g cold).eval (.cons x .nil) = erfcRowF f T g.run x := by
+theorem erfcRowIR_eval (f : Bool) (T : List (BitVec 64)) (g : Fn1D) (cold dir : String) (x : Binary64) :
+    (erfcRowIR f T g cold dir).eval (.cons x .nil) = erfcRowF f T g.run x := by
   unfold erfcRowF
   refine erfcHeadIR_eval f rcLo rcP T ?_ rfl
   rw [let_eval, let_eval]

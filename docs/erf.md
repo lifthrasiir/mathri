@@ -121,7 +121,7 @@ With FMA, `mathri_erf_p0` and `mathri_erf_cr` run variants (`Mathri.Erf.F64.P0.G
     l = z²·q(z) + (e + (pe + (z·c1l + h1)))                   q of degree 7
     y = s + l,  returned with the sign of x if fma(l - (y - s), C[j], y) = y
 
-A row has 16 words, `C[j]` among them. An input that the test rejects, every input outside the range and every input in the other modes run the program above, the first two as a cold function (`erf_cr_slow`), the last as `erf_cr_dir` (with FMA, the work version `mathri_erf_cr_all`). The certified constants reject 0.19% of the inputs on average over the 96 cells.
+A row has 16 words, `C[j]` among them. An input that the test rejects, every input outside the range and every input in the other modes run the program above, the first as a cold function (`erf_cr_slow`), the others as `erf_cr_dir` (with FMA, the work version `mathri_erf_cr_all`). The certified constants reject 0.19% of the inputs on average over the 96 cells.
 
 Without FMA (`Mathri.Erf.F64.CR.Row.NoFma`) the same table serves: each `fma` is a product and a sum, but for `pe`, which is Dekker's product (`Mathri.F64.dkP`, `Mathri.Erf.rowOpsN`), and the rounding test accepts `y` when `(l - (y - s))·C[j] + y = y`. The certificates bound the rounding errors of both forms, and `C[j]` allows for the larger (`Mathri.Erf.rowKerOK2`).
 
@@ -139,7 +139,7 @@ Its effect, on a cloud virtual machine with an Intel Xeon at 2.1 GHz (AVX-512; c
 | --- | ---: | ---: | ---: |
 | `erf` | 69.8 / 25.8 | 68.2 / 23.2 | 40.1 / 15.1 |
 
-The SPMD versions run the same program. A lane that leaves the first stage runs the program for every input by itself (`erf_cr_slow`, scalar); outside round-to-nearest, where every lane would, they run that program on all lanes at once (`erf_cr_dir`, `Mathri.Erf.rowRn`). On the same cloud machine, latency of a call / throughput per element, the minimum of six runs, three in each of two link orders; most cells had runs more than 15% above the minimum. Round-to-nearest (RN) and round-up (RU):
+The SPMD versions run the same program. A lane that the test rejects runs the program for every input by itself (`erf_cr_slow`, scalar); for a lane outside the range of the rows, and outside round-to-nearest, they run that program on all lanes at once (`erf_cr_dir`, `Mathri.Erf.dirCall`). On the same cloud machine, latency of a call / throughput per element, the minimum of six runs, three in each of two link orders; most cells had runs more than 15% above the minimum. Round-to-nearest (RN) and round-up (RU):
 
 | Lanes | RN, `cr_all` | RN, `cr` | RU, `cr_all` | RU, `cr` |
 | ---: | ---: | ---: | ---: | ---: |
