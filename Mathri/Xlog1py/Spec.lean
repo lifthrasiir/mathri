@@ -1,10 +1,12 @@
 /-
-The promises of `xlog1pyf`: `x·log(1 + y)`, by the shared promise of these products (`Mathri.F32.XLog`):
+The promises of `xlog1pyf` and `xlog1py`: `x·log(1 + y)`, by the shared promise of these products
+(`Mathri.F32.XLog`, `Mathri.F64.XLog`):
 `x = ±0` gives `+0` whatever `y` is, but for a NaN.
 -/
 module
 
 public import Mathri.F32.XLog
+public import Mathri.F64.XLog
 
 @[expose] public section
 
@@ -28,5 +30,19 @@ structure CertifiedXlog1pyf where
   p : ℤ
   theorem_ : String
   sound : Xlog1pySpec32 fn.run p
+
+/-- Within `2^p` binary64 ulp of `x·log(1 + y)` for finite `x` and finite `y > -1`, or an infinity where
+that leaves the finite range; and the special inputs. -/
+def Xlog1pySpec64 (f : Binary64 → Binary64 → Binary64) (p : ℤ) : Prop := F64.XLog.Spec64 lg (-1) 0 f p
+
+/-- Correct rounding, and the special inputs. -/
+def Xlog1pySpec64CR (f : Binary64 → Binary64 → Binary64) : Prop := F64.XLog.Spec64CR lg (-1) 0 f
+
+/-- A binary64 MathriIR function together with its `Xlog1pySpec64`. -/
+structure CertifiedXlog1py where
+  fn : Mathri.IR.Fn2D
+  p : ℤ
+  theorem_ : String
+  sound : Xlog1pySpec64 fn.run p
 
 end Mathri.Xlog1py

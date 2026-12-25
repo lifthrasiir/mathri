@@ -1,11 +1,12 @@
 /-
-The certified programs of `xlogyf`.
+The certified programs of `xlogyf` and `xlogy`.
 -/
 module
 
 public import Mathri.Registry.Base
 public import Mathri.Xlogy.Promise
 public import Mathri.Xlogy.F32.P0.Gen
+public import Mathri.Xlogy.F64.P2.Gen
 
 @[expose] public section
 
@@ -16,7 +17,13 @@ def xlogyf : Fam where
   ladder := [prog Xlogy.ofXlogyf Xlogy.F32.P0.Gen.certified]
   ladderNoFma := [prog Xlogy.ofXlogyf Xlogy.F32.P0.Gen.noFma]
 
+def xlogy : Fam where
+  F := Xlogy.xlogy
+  ladder := [prog Xlogy.ofXlogy Xlogy.F64.P2.Gen.certified]
+  ladderNoFma := [prog Xlogy.ofXlogy Xlogy.F64.P2.Gen.noFma]
+  minP := 2
+
 def xlogyEntries : Entries where
-  fams := [xlogyf]
+  fams := [xlogyf, xlogy]
 
 end Mathri.Registry
