@@ -25,7 +25,7 @@ open Mathri.Atan2.Row (ma)
 set_option exponentiation.threshold 2000
 
 /-- The product of a wide `R` with `K`, times `r`: the error is relative, `R·r` being small. -/
-private theorem z2_mul_wide {R K r : Binary64} (fR : Fin64 R) (fK : Fin64 K) (hR : |val R| ≤ 2 ^ 602)
+theorem z2_mul_wide {R K r : Binary64} (fR : Fin64 R) (fK : Fin64 K) (hR : |val R| ≤ 2 ^ 602)
     (hK : |val K| ≤ 1 / 3) (hr : |val r| ≤ 2 ^ 610) : Fin64 (R * K) ∧
       |val (R * K) * val r - val R * val K * val r| ≤
         1 / 9007199254740992 * |val R * val K * val r| + 1 / 2 ^ 400 := by
@@ -51,7 +51,7 @@ private theorem z2_mul_wide {R K r : Binary64} (fR : Fin64 R) (fK : Fin64 K) (hR
   linarith only [k, k2]
 
 /-- What `ph = RN(zh·K)` misses, without FMA. -/
-private theorem a2pZ_rem {zh : Binary64} (fz : Fin64 zh) (hz1 : |val zh| ≤ 1 / 127)
+private theorem a2pZ_rem {zh : Binary64} (fz : Fin64 zh) (hz1 : |val zh| ≤ 1 / 20)
     (fph : Fin64 (zh * d64 wIPh)) (hzs : val zh = 0 ∨ 1 / 2 ^ 118 ≤ |val zh|) :
     Fin64 (z2Rem zh (zh * d64 wIPh) (d64 wIPh)) ∧
       |val (z2Rem zh (zh * d64 wIPh) (d64 wIPh)) - (val (zh * d64 wIPh) - val zh * val (d64 wIPh))| ≤
@@ -101,7 +101,7 @@ private theorem a2pZ_rem {zh : Binary64} (fz : Fin64 zh) (hz1 : |val zh| ≤ 1 /
   have t400 : (1 : ℝ) / 2 ^ 400 ≤ 1 / 2 ^ 130 :=
     one_div_le_one_div_of_le (by positivity) (pow_le_pow_right₀ (by norm_num) (by norm_num))
   obtain ⟨f, h⟩ := z2_rem_n (z := zh) (n := zh * d64 wIPh) (d := d64 wIPh) (N := p * i) (D := 1) S h600
-    fz fph fK (by rw [hp]) (by rw [mul_comm]; exact hib) le_rfl (by norm_num)
+    fz fph fK (by rw [hp]) (by rw [mul_comm]; exact hib) (by rw [abs_one]) (by rw [abs_one]; norm_num)
     (by linarith only [hN1, hz1, t400]) (fun h => by
       rcases hzs with h' | h'
       · exact h'
@@ -129,9 +129,9 @@ private theorem a2pZ_rem {zh : Binary64} (fz : Fin64 zh) (hz1 : |val zh| ≤ 1 /
   linarith only [k, hN1, hz0, t396, t400']
 
 /-- The small terms of the product by `K + Kl`. -/
-private theorem a2pZLow_spec (fm : Bool) {zh fl : Binary64} {F : ℝ} (fz : Fin64 zh)
-    (fph : Fin64 (zh * d64 wIPh)) (ffl : Fin64 fl) (hF0 : 1 / 2 ^ 63 ≤ F) (hF1 : F ≤ 4)
-    (hz1 : |val zh| ≤ 1 / 127) (hzF : |val zh| ≤ 35 / 10 * F) (hph1 : |val (zh * d64 wIPh)| ≤ 1 / 127)
+theorem a2pZLow_spec (fm : Bool) {zh fl : Binary64} {F : ℝ} (fz : Fin64 zh)
+    (fph : Fin64 (zh * d64 wIPh)) (ffl : Fin64 fl) (hF0 : 1 / 2 ^ 63 ≤ F) (hF1 : F ≤ 8)
+    (hz1 : |val zh| ≤ 1 / 20) (hzF : |val zh| ≤ 35 / 10 * F) (hph1 : |val (zh * d64 wIPh)| ≤ 1 / 20)
     (hzKl : |val zh * val (d64 wIPl)| ≤ F / 2 ^ 52)
     (hplb : |val zh * val (d64 wIPh) - val (zh * d64 wIPh)| ≤ F / 2 ^ 52) (bfl : |val fl| ≤ F / 2 ^ 44)
     (hzs : fm = false → val zh = 0 ∨ 1 / 2 ^ 118 ≤ |val zh|) :
@@ -226,7 +226,8 @@ theorem atan2piZK_spec {W : A64CRWords} (hI : Z2Coef W (1 / Real.pi)) (fm : Bool
     linarith only [this, hzz, hz, hHF', hQF, hF0]
   have hzKl : |val zh * val (d64 wIPl)| ≤ |f| / 2 ^ 52 := by
     have := pm hzF bKl; linarith only [this, hF0]
-  obtain ⟨fl2, hlow, hlowb⟩ := a2pZLow_spec fm gzh fph ffl hF0 hF1 hz1 hzF hph1 hzKl hplb bfl hzs
+  obtain ⟨fl2, hlow, hlowb⟩ := a2pZLow_spec fm gzh fph ffl hF0 (hF1.trans (by norm_num)) (hz1.trans (by norm_num)) hzF
+    (hph1.trans (by norm_num)) hzKl hplb bfl hzs
   generalize a2pZLow fm zh (zh * d64 wIPh) fl = low at fl2 hlow hlowb ⊢
   -- `R·K`
   obtain ⟨fk, ek⟩ := z2_mul_wide gR fK (r := r) aR bK ar

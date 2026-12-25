@@ -47,6 +47,10 @@ def z2Dl (t A B : Binary64) (fm : Bool := true) : Binary64 :=
 def z2Rem (z n d : Binary64) : Binary64 :=
   n - hi z 27 * hi d 27 - hi z 27 * (d - hi d 27) - (z - hi z 27) * d
 
+/-- `n - z·d`, with FMA and without. -/
+def z2Rem1 (fm : Bool) (z n d : Binary64) : Binary64 :=
+  if fm then ExecFloat.Binary.fma (-z) d n else z2Rem z n d
+
 /-- The remainder of `zh`. -/
 def z2Res (zh nh nl dh dl : Binary64) (fm : Bool := true) : Binary64 :=
   if fm then ExecFloat.Binary.fma (-zh) dh nh + ExecFloat.Binary.fma (-zh) dl nl

@@ -204,33 +204,32 @@ private theorem z2_den {t A B : Binary64} {i : ℝ} (ft : Fin64 t) (fA : Fin64 A
   rw [e1] at el'
   exact ⟨fd, fl, hd1, ed', el'⟩
 
-/-- The first part of the remainder, with FMA and without. -/
-private theorem z2_r1 {zh nh dh : Binary64} {b i N D : ℝ} (S : Sc b i) (hb0 : 1 / 2 ^ 600 ≤ b)
-    (fm : Bool) (fz : Fin64 zh) (fn : Fin64 nh) (fd : Fin64 dh) (en : val nh * i = N)
-    (ed : val dh * i = D) (hD1 : 1 ≤ D) (hD2 : D ≤ 3) (hN : |N| ≤ 2) (hz : N = 0 → val zh = 0)
-    (hN0 : fm = false → N = 0 ∨ 1 / 2 ^ 116 ≤ |N|)
-    (ez : |val zh - N / D| ≤ 1 / 9007199254740992 * |N / D| + 1 / 2 ^ 400) :
-    ∃ r1, Fin64 r1 ∧ (∀ nl dl, z2Res zh nh nl dh dl fm =
-        r1 + if fm then ExecFloat.Binary.fma (-zh) dl nl else nl - zh * dl) ∧
-      |val r1 * i - (N - val zh * D)| ≤ |N| / 2 ^ 74 + 1 / 2 ^ 396 := by
+/-- **The remainder** of a quotient, with FMA and without. -/
+theorem z2_rem1 {z n d : Binary64} {b i N D : ℝ} (S : Sc b i) (hb0 : 1 / 2 ^ 600 ≤ b)
+    (fm : Bool) (fz : Fin64 z) (fn : Fin64 n) (fd : Fin64 d) (en : val n * i = N)
+    (ed : val d * i = D) (hD1 : 1 ≤ |D|) (hD2 : |D| ≤ 3) (hN : |N| ≤ 2) (hz : N = 0 → val z = 0)
+    (hN0 : fm = false → N = 0 ∨ 1 / 2 ^ 120 ≤ |N|)
+    (ez : |val z - N / D| ≤ 3 / 9007199254740992 * |N / D| + 1 / 2 ^ 398) :
+    Fin64 (z2Rem1 fm z n d) ∧ |val (z2Rem1 fm z n d) * i - (N - val z * D)| ≤ |N| / 2 ^ 74 + 1 / 2 ^ 396 := by
   cases fm
-  · obtain ⟨f, h⟩ := z2_rem_n S hb0 fz fn fd en ed hD1 hD2 hN hz
-      ((hN0 rfl).imp id (le_trans (by norm_num))) (by linarith only [ez, abs_nonneg (N / D)])
-    exact ⟨_, f, fun _ _ => rfl, h⟩
-  · have hD0 : 0 < D := by linarith only [hD1]
-    have hzD : |N - val zh * D| ≤ |N| / 2 ^ 53 + 3 / 2 ^ 400 := by
-      have e : N - val zh * D = -((val zh - N / D) * D) := by field_simp; ring
-      have hq : |N / D| * D = |N| := by rw [abs_div, abs_of_pos hD0]; field_simp
-      rw [e, abs_neg, abs_mul, abs_of_pos hD0]
+  · exact z2_rem_n S hb0 fz fn fd en ed hD1 hD2 hN hz (hN0 rfl) ez
+  · have hD0 : 0 < |D| := by linarith only [hD1]
+    have hDn : D ≠ 0 := abs_pos.1 hD0
+    have hzD : |N - val z * D| ≤ 3 * |N| / 2 ^ 53 + 3 / 2 ^ 398 := by
+      have e : N - val z * D = -((val z - N / D) * D) := by field_simp; ring
+      have hq : |N / D| * |D| = |N| := by rw [abs_div]; field_simp
+      rw [e, abs_neg, abs_mul]
       have k := mul_le_mul_of_nonneg_right ez hD0.le
       linarith only [k, hq, hD2]
-    have k1 : (val (-zh) * val dh + val nh) * i = N - val zh * D := by
+    have k1 : (val (-z) * val d + val n) * i = N - val z * D := by
       rw [val_neg fz, ← en, ← ed]; ring
     obtain ⟨f, r⟩ := w_fma (neg_fin fz) fd fn (unsc S.b0 S.ib S.b1 (M := 3) (by norm_num) (by
       rw [k1]; linarith only [hzD, hN]))
     have r' := r.sc S.i0.le S.i1
     rw [k1] at r'
-    exact ⟨_, f, fun _ _ => rfl, by linarith only [r', hzD, abs_nonneg N]⟩
+    exact ⟨f, by
+      show |val (ExecFloat.Binary.fma (-z) d n) * i - _| ≤ _
+      linarith only [r', hzD, abs_nonneg N]⟩
 
 /-- The second part of the remainder. -/
 private theorem z2_r2 {zh nl dl : Binary64} {b i : ℝ} (S : Sc b i) (fm : Bool) (fz : Fin64 zh)
@@ -298,7 +297,7 @@ private theorem z2_num' {t As Bs : Binary64} {a b i σ : ℝ} (S : Sc b i) (hb0 
     exact ⟨f1, f2, h1, by linarith only [h2, hQ0], fun h => absurd h (by decide)⟩
 
 /-- The denominator, with FMA and without. -/
-private theorem z2_den' {t A B : Binary64} {i : ℝ} (S : Sc (val B) i) (hb0 : 1 / 2 ^ 600 ≤ val B)
+theorem z2_den' {t A B : Binary64} {i : ℝ} (S : Sc (val B) i) (hb0 : 1 / 2 ^ 600 ≤ val B)
     (fm : Bool) (ft : Fin64 t) (fA : Fin64 A) (fB : Fin64 B) (hab : val A ≤ val B)
     (hq : 1 / 2 ^ 60 ≤ val A * i) (t0 : 0 ≤ val t) (t1 : val t ≤ 1)
     (hk : Mathri.NoFma.IsMul (-24) (val t)) :
@@ -425,10 +424,14 @@ theorem z2_red {t As Bs A B : Binary64} {σ : ℝ} (ft : Fin64 t) (fAs : Fin64 A
     have fz' := fz
     rw [hz] at fz' ⊢
     rw [div_val fdh fz', h', zero_div, roundAt_of_onGrid onGrid_zero]
-  obtain ⟨r1, fr1, hr1, er1⟩ := z2_r1 S hb0 fm fz fnh fdh rfl rfl hdi1 ((le_abs_self _).trans hdi2)
-    hnh hzn hn0 ez'
+  obtain ⟨fr1, er1⟩ := z2_rem1 S hb0 fm fz fnh fdh rfl rfl (hdi1.trans (le_abs_self _)) hdi2
+    hnh hzn (fun h => (hn0 h).imp id (le_trans (by norm_num)))
+    (by linarith only [ez', abs_nonneg (val nh * i / (val dh * i))])
+  have hr1 : z2Res zh nh nl dh dl fm = z2Rem1 fm zh nh dh +
+      (if fm then ExecFloat.Binary.fma (-zh) dl nl else nl - zh * dl) := by cases fm <;> rfl
   obtain ⟨fr2, er2'⟩ := z2_r2 S fm fz fnl fdl hzh hnl hdl
   rw [hr1] at hr
+  generalize z2Rem1 fm zh nh dh = r1 at *
   generalize (if fm then ExecFloat.Binary.fma (-zh) dl nl else nl - zh * dl) = r2 at *
   have er1' : |val r1 * i - (val nh * i - val zh * (val dh * i))| ≤ |n| / 2 ^ 73 + 1 / 2 ^ 395 := by
     have := abs_le_of_sub en

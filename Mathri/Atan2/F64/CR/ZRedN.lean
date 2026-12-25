@@ -314,6 +314,111 @@ theorem z2_den_n {t A B : Binary64} {i : ℝ} (S : Sc (val B) i) (hb0 : 1 / 2 ^ 
     (1 + val t * (val A * i) - d)
   linarith only [this, v8, b7, b8, ed', htQ1]
 
+/-- `z2Dh` at `t = 0`. -/
+theorem z2_dh_zero (fm : Bool) {t A B : Binary64} (ft : Fin64 t) (fA : Fin64 A) (fB : Fin64 B)
+    (h : val t = 0) (hB : |val B| ≤ 2 ^ 1000) : val (z2Dh t A B fm) = val B := by
+  have e0 : val t * val A = 0 := by rw [h, zero_mul]
+  cases fm
+  · obtain ⟨f1, -⟩ := w_mul ft fA (by rw [e0, abs_zero]; positivity)
+    have v1 := mul_exact f1 (by rw [e0]; exact onGrid_zero)
+    have e1 : val B + val (t * A) = val B := by rw [v1, e0, add_zero]
+    obtain ⟨f2, -⟩ := w_add fB f1 (by rw [e1]; exact hB)
+    show val (B + t * A) = _
+    rw [add_val f2, e1]; exact roundAt_of_onGrid (onGrid_val fB)
+  · have e1 : val t * val A + val B = val B := by rw [e0, zero_add]
+    obtain ⟨f2, -⟩ := w_fma ft fA fB (by rw [e1]; exact hB)
+    show val (ExecFloat.Binary.fma t A B) = _
+    rw [fma_val f2, e1]; exact roundAt_of_onGrid (onGrid_val fB)
+
+/-- **The head of a numerator** `a - t·b` alone, with FMA and without: `RN(a - t·b)`, and zero or not
+small, for any table point within `0.28·a/b` of the quotient. -/
+theorem z2_nh_row (fm : Bool) {t A B : Binary64} {i : ℝ} (S : Sc (val B) i) (hb0 : 1 / 2 ^ 600 ≤ val B)
+    (ft : Fin64 t) (fA : Fin64 A) (fB : Fin64 B) (hab : val A ≤ val B) (hq : 1 / 2 ^ 60 ≤ val A * i)
+    (hk : IsMul (-24) (val t)) (t0 : 0 ≤ val t) (t1 : val t ≤ 1)
+    (ht : val t = 0 ∨ |val A - val t * val B| ≤ 0.28 * val A) :
+    Fin64 (z2Nh t A B fm) ∧ val (z2Nh t A B fm) =
+        Formats.BinaryInterchange.Model.roundAt fmt (val A - val t * val B) ∧
+      (val A - val t * val B = 0 ∨ 1 / 2 ^ 115 ≤ |(val A - val t * val B) * i|) := by
+  have hi0 := S.i0
+  have hib := S.ib
+  have hQ0 : 0 < val A * i := lt_of_lt_of_le (by positivity) hq
+  have ha : 0 < val A := pos_of_mul_pos_left hQ0 hi0.le
+  have hQ1 : val A * i ≤ 1 := by
+    have := mul_le_mul_of_nonneg_right hab hi0.le; linarith only [this, hib]
+  have hta : |val t| = val t := abs_of_nonneg t0
+  have eB : val B * i = 1 := by rw [mul_comm, hib]
+  have hb1000 : (2 : ℝ) ^ 600 ≤ 2 ^ 1000 := pow_le_pow_right₀ (by norm_num) (by norm_num)
+  have hn : |val A - val t * val B| ≤ val B := by
+    rcases ht with h | h
+    · rw [h, zero_mul, sub_zero, abs_of_pos ha]; exact hab
+    · linarith only [h, hab, ha]
+  obtain ⟨E, sB⟩ := sc_split S hb0 fB (by rw [eB]; norm_num) (by rw [eB]; norm_num)
+  obtain ⟨F, sA⟩ := sc_split S hb0 fA (by rw [abs_of_pos hQ0]; exact le_trans (by norm_num) hq)
+    (by rw [abs_of_pos hQ0]; exact hQ1.trans (by norm_num))
+  have hge : val A - val t * val B = 0 ∨ 1 / 2 ^ 115 ≤ |(val A - val t * val B) * i| := by
+    have mA : IsMul (F - 52) (val A) := exists_int_of_le (onGrid_val fA) F sA.lo
+    have mB : IsMul (E - 52) (val B) := exists_int_of_le (onGrid_val fB) E sB.lo
+    refine num_ge S mA (hk.mul mB) ?_ ?_
+    · have h1 := sA.hi
+      have h2 := of_sc S (hq.trans (le_abs_self _))
+      rw [show F - 52 + 115 = (F + 1) + 62 by ring, zpow_add₀ (by norm_num),
+        show (2 : ℝ) ^ (62 : ℤ) = 2 ^ 62 by norm_cast]
+      linarith only [h1, h2, S.b0]
+    · have h1 := sB.hi
+      rw [abs_of_pos S.b0] at h1
+      exact h1.le.trans (zpow_le_zpow_right₀ (by norm_num) (by omega))
+  suffices H : Fin64 (z2Nh t A B fm) ∧ val (z2Nh t A B fm) =
+      Formats.BinaryInterchange.Model.roundAt fmt (val A - val t * val B) from ⟨H.1, H.2, hge⟩
+  cases fm
+  swap
+  · have e : val (-t) * val B + val A = val A - val t * val B := by rw [val_neg ft]; ring
+    obtain ⟨f, -⟩ := w_fma (neg_fin ft) fB fA (by rw [e]; exact hn.trans (S.b1.trans hb1000))
+    exact ⟨f, by rw [← e]; exact fma_val f⟩
+  have tb : val t * val B ≤ val B := by
+    have := mul_le_mul_of_nonneg_right t1 S.b0.le; linarith only [this]
+  have bl := sB.bl
+  have bh := sB.bh
+  rw [abs_of_pos S.b0] at bl bh
+  -- `t·Bh`, `t·Bl`, exact
+  obtain ⟨f1, v1⟩ := w_mul_exact ft sB.fh (by
+    rw [abs_mul, hta]
+    have := mul_le_mul t1 bh (abs_nonneg _) (by norm_num)
+    exact this.trans (by rw [one_mul]; exact S.b1.trans hb1000)) (sB.mul_hi hk (by rw [hta]; exact t1))
+  obtain ⟨f2, v2⟩ := w_mul_exact ft sB.fl (by
+    rw [abs_mul, hta, sB.vl]
+    have := mul_le_mul t1 bl (abs_nonneg _) (by norm_num)
+    refine this.trans (le_trans ?_ (S.b1.trans hb1000)); linarith only [S.b0])
+    (sB.mul_lo hk (by rw [hta]; exact t1))
+  have ds : |val t * (val B - val (hi B 27))| ≤ val t * val B / 2 ^ 25 := by
+    rw [abs_mul, hta]
+    have := mul_le_mul_of_nonneg_left bl t0; linarith only [this]
+  -- `A - t·Bh`, exact
+  have k' : val t = 0 ∨ |val (t * hi B 27) - val A| ≤ |val A| / 2 := by
+    refine ht.imp id fun h => ?_
+    have h1 := abs_le.1 h
+    rw [v1, abs_of_pos ha, show val t * val (hi B 27) - val A =
+      -(val A - val t * val B) + -(val t * (val B - val (hi B 27))) by ring]
+    refine (abs_add_le _ _).trans ?_
+    rw [abs_neg, abs_neg]
+    linarith only [h, h1.1, ds, ha]
+  have hg : OnGrid (val A - val (t * hi B 27)) := by
+    rcases k' with h | h
+    · rw [v1, h, zero_mul, sub_zero]; exact onGrid_val fA
+    · rw [← neg_sub]; exact onGrid_neg (zt_sterb (onGrid_val fA) (onGrid_val f1) h)
+  have e3 : val A - val (t * hi B 27) - val (t * (B - hi B 27)) = val A - val t * val B := by
+    rw [v1, v2, sB.vl]; ring
+  obtain ⟨f3, v3⟩ := w_sub_exact fA f1 (by
+    have h1 := abs_add_le (val A - val t * val B) (val t * (val B - val (hi B 27)))
+    rw [v1, show val A - val t * val (hi B 27) =
+      (val A - val t * val B) + val t * (val B - val (hi B 27)) by ring]
+    have h2 : (2 : ℝ) * 2 ^ 600 ≤ 2 ^ 1000 := by
+      rw [← pow_succ']; exact pow_le_pow_right₀ (by norm_num) (by norm_num)
+    linarith only [h1, h2, hn, ds, tb, S.b0, S.b1]) hg
+  obtain ⟨f4, -⟩ := w_sub f3 f2 (by rw [v3, e3]; exact hn.trans (S.b1.trans hb1000))
+  refine ⟨f4, ?_⟩
+  show val (A - t * hi B 27 - t * (B - hi B 27)) = _
+  rw [sub_val f4, v3, e3]
+
 /-- Zero is split into zeros. -/
 private theorem hi_zero {z : Binary64} (fz : Fin64 z) (h : val z = 0) :
     Fin64 (hi z 27) ∧ val (hi z 27) = 0 ∧ Fin64 (z - hi z 27) ∧ val (z - hi z 27) = 0 := by
@@ -327,18 +432,18 @@ set_option maxHeartbeats 1000000 in
 /-- **The remainder** `n - z·d` of a quotient `z` near `n/d`, over `b`. -/
 theorem z2_rem_n {z n d : Binary64} {b i N D : ℝ} (S : Sc b i) (hb0 : 1 / 2 ^ 600 ≤ b)
     (fz : Fin64 z) (fn : Fin64 n) (fd : Fin64 d) (en : val n * i = N) (ed : val d * i = D)
-    (hD1 : 1 ≤ D) (hD2 : D ≤ 3) (hN : |N| ≤ 2) (hz : N = 0 → val z = 0)
+    (hD1 : 1 ≤ |D|) (hD2 : |D| ≤ 3) (hN : |N| ≤ 2) (hz : N = 0 → val z = 0)
     (hN0 : N = 0 ∨ 1 / 2 ^ 120 ≤ |N|)
-    (ez : |val z - N / D| ≤ 2 / 9007199254740992 * |N / D| + 1 / 2 ^ 400) :
+    (ez : |val z - N / D| ≤ 3 / 9007199254740992 * |N / D| + 1 / 2 ^ 398) :
     Fin64 (z2Rem z n d) ∧ |val (z2Rem z n d) * i - (N - val z * D)| ≤ |N| / 2 ^ 74 + 1 / 2 ^ 396 := by
-  have hD0 : 0 < D := by linarith only [hD1]
-  have hDa : |D| = D := abs_of_pos hD0
-  obtain ⟨E, sd⟩ := sc_split S hb0 fd (by rw [ed, hDa]; exact le_trans (by norm_num) hD1)
-    (by rw [ed, hDa]; exact hD2.trans (by norm_num))
+  have hD0 : 0 < |D| := by linarith only [hD1]
+  have hDn : D ≠ 0 := abs_pos.1 hD0
+  obtain ⟨E, sd⟩ := sc_split S hb0 fd (by rw [ed]; exact le_trans (by norm_num) hD1)
+    (by rw [ed]; exact hD2.trans (by norm_num))
   obtain ⟨e2, b2⟩ := sc_parts S sd
   obtain ⟨ep, eep⟩ : ∃ ep, val (d - hi d 27) * i = ep := ⟨_, rfl⟩
   rw [eep, ed] at e2
-  rw [ed, hDa, ← e2] at b2
+  rw [ed, ← e2] at b2
   have eh : val (hi d 27) * i = D - ep := by linarith only [e2]
   unfold z2Rem
   rcases hN0 with h0 | hN0
@@ -367,19 +472,19 @@ theorem z2_rem_n {z n d : Binary64} {b i N D : ℝ} (S : Sc b i) (hb0 : 1 / 2 ^ 
     rw [u3, h0, hz0, zero_mul, sub_zero, sub_zero, abs_zero, zero_div, zero_add]; positivity
   have hNp : 0 < |N| := lt_of_lt_of_le (by positivity) hN0
   -- `z·D` near `N`
-  have hzD : |N - val z * D| ≤ |N| * (201 / 100 / 2 ^ 53) := by
+  have hzD : |N - val z * D| ≤ |N| * (302 / 100 / 2 ^ 53) := by
     have e : N - val z * D = -((val z - N / D) * D) := by field_simp; ring
-    have hq : |N / D| * D = |N| := by rw [abs_div, hDa]; field_simp
-    rw [e, abs_neg, abs_mul, hDa]
+    have hq : |N / D| * |D| = |N| := by rw [abs_div]; field_simp
+    rw [e, abs_neg, abs_mul]
     have k := mul_le_mul_of_nonneg_right ez hD0.le
     linarith only [k, hq, hD2, hN0]
-  have hZ : |val z| * D ≤ |N| * (101 / 100) := by
+  have hZ : |val z| * |D| ≤ |N| * (101 / 100) := by
     have := abs_sub N (N - val z * D)
-    rw [sub_sub_cancel, abs_mul, hDa] at this
+    rw [sub_sub_cancel, abs_mul] at this
     linarith only [this, hzD, hNp]
-  have hZ' : |N| * (99 / 100) ≤ |val z| * D := by
+  have hZ' : |N| * (99 / 100) ≤ |val z| * |D| := by
     have := abs_add_le (val z * D) (N - val z * D)
-    rw [add_sub_cancel, abs_mul, hDa] at this
+    rw [add_sub_cancel, abs_mul] at this
     linarith only [this, hzD, hNp]
   have za := abs_nonneg (val z)
   have hz3 : |val z| ≤ 3 := by
@@ -396,7 +501,7 @@ theorem z2_rem_n {z n d : Binary64} {b i N D : ℝ} (S : Sc b i) (hb0 : 1 / 2 ^ 
   have hEF : -1000 ≤ F + E := by
     have k1 : (2 : ℝ) ^ (-123 : ℤ) < 2 ^ (F + 1) := lt_of_lt_of_le (by norm_num) (hzl.trans sz.hi.le)
     have k2 : (2 : ℝ) ^ (-601 : ℤ) < 2 ^ (E + 1) := by
-      refine lt_of_lt_of_le ?_ ((of_sc S (show (1 : ℝ) ≤ |val d * i| by rw [ed, hDa]; exact hD1)).trans sd.hi.le)
+      refine lt_of_lt_of_le ?_ ((of_sc S (show (1 : ℝ) ≤ |val d * i| by rw [ed]; exact hD1)).trans sd.hi.le)
       rw [one_mul]
       refine lt_of_lt_of_le ?_ hb0
       rw [← p600]; exact zpow_lt_zpow_right₀ (by norm_num) (by norm_num)
@@ -411,7 +516,7 @@ theorem z2_rem_n {z n d : Binary64} {b i N D : ℝ} (S : Sc b i) (hb0 : 1 / 2 ^ 
     have := mul_le_mul k0 b2 (abs_nonneg _) za
     linarith only [this, hZ, hNp]
   have b13 : |ze * D| ≤ |N| * (102 / 100 / 2 ^ 25) := by
-    rw [abs_mul, hDa]
+    rw [abs_mul]
     have := mul_le_mul_of_nonneg_right bze hD0.le
     linarith only [this, hZ, hNp]
   have e4 : N - (val z - ze) * (D - ep) = (N - val z * D) + (val z - ze) * ep + ze * D := by ring

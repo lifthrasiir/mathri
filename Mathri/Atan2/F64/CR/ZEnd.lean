@@ -1,13 +1,9 @@
 /-
 The first stage of the two-stage binary64 `atan2` and `atan2pi` (`Mathri.Atan2.F64.CR.ZFn`) without
-its rounding test, for the other accuracies: any end `sel` on the kernel's `s` and `L`, in the frame
-`Mathri.Atan2.flatIR` (`z2NearIR`, `z2Near_cases`), so on operands scaled to `[2^-56, 1)`.
-
-* `z2P0Fn`: `RN(s + L)`, faithful (`z2P0Fn_spec`);
-* `z2InFn`: the neighbour test on `s + L` (`Mathri.F64.nbr_ab`), whose rejected inputs, about 1%, take
-  the slow path: a strict enclosure (`z2InFn_cases`).
-
-Neither needs an axiom of its own.
+its rounding test, for the interval version: any end `sel` on the kernel's `s` and `L`, in the frame
+`Mathri.Atan2.flatIR` (`z2NearIR`, `z2Near_cases`), so on operands scaled to `[2^-56, 1)`; and `z2InFn`,
+the neighbour test on `s + L` (`Mathri.F64.nbr_ab`), whose rejected inputs, about 1%, take the slow path:
+a strict enclosure (`z2InFn_cases`), with no axiom of its own.
 -/
 module
 
@@ -162,48 +158,6 @@ theorem z2SL_near (hI : Z2Inst W κ) (hk : Z2KerOK κ k) {y x : Binary64}
   obtain ⟨σ, Cs, t, h, l, c, cl, as, bs, a, b, hA, hE⟩ := z2_arg hI fy fx y0 x0 h
   rw [hE k]
   exact hk _ _ _ _ _ _ _ _ _ _ _ _ hA
-
-/-! ## Faithful -/
-
-/-- `s + L`; `rest` for the far quotients, and `slow` where the first stage has no row. -/
-def z2P0Fn (W : Z2W) (K : {Γ : List Ty} → Exp (Z2Ctx Γ) (.tup [.f64, .f64])) (slow : Fn2D)
-    (rest : Exp Flat .f64) (cold name : String) : Fn2D :=
-  ⟨name, flatIR (z2NearIR z2Corr W K (.add64 (v# 1) (v# 0)) (slow.cold cold)) rest⟩
-
-/-- **The program is faithful** where it is not `slow`. -/
-theorem z2P0Fn_spec (hI : Z2Inst W κ) (hK : Z2KOK K k) (hk : Z2KerOK κ k) (slow : Fn2D)
-    {rest : Exp Flat .f64} (hr : ∀ y x, rest.eval (flatEnv y x) = slow.run y x)
-    (cold name : String) (y x : Binary64) :
-    (z2P0Fn W K slow rest cold name).run y x = slow.run y x ∨
-      (Fin64 y ∧ Fin64 x ∧ val y ≠ 0 ∧ val x ≠ 0 ∧ Fin64 ((z2P0Fn W K slow rest cold name).run y x) ∧
-        |val ((z2P0Fn W K slow rest cold name).run y x) - κ * atan2R (val y) (val x)| ≤
-          ulp (κ * atan2R (val y) (val x))) := by
-  rcases z2Near_cases z2Corr W hK (.add64 (v# 1) (v# 0)) (slow.cold cold) (f := slow.run)
-    (fun a b ρ => slow.cold_eval cold a b ρ) hr y x with
-    h | ⟨fy, fx, y0, x0, y', x', h, eA, g, j, d, wy, wx, uy, ux, k₀, e⟩
-  · exact .inl h
-  · refine .inr ⟨fy, fx, y0, x0, ?_⟩
-    have e2 : (z2P0Fn W K slow rest cold name).run y x =
-      (z2SL z2Corr W k y' x').1 + (z2SL z2Corr W k y' x').2 := e
-    rw [e2, ← eA]
-    obtain ⟨fs, fL, hn, hL, -, h12⟩ := z2SL_near hI hk h
-    generalize (z2SL z2Corr W k y' x').1 = s at *
-    generalize (z2SL z2Corr W k y' x').2 = L at *
-    generalize κ * atan2R (val y') (val x') = F at *
-    have hF := abs_nonneg F
-    have hb : |val s + val L| ≤ 2 ^ (1023 : ℤ) := by
-      have := abs_sub_abs_le_abs_sub (val s + val L) F
-      have h13 : (2 : ℝ) ^ 13 ≤ 2 ^ (1023 : ℤ) := by
-        rw [← zpow_natCast]; exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
-      have h12' : (2 : ℝ) ^ 13 = 2 * 2 ^ 12 := by norm_num
-      linarith only [this, hn, h12, h13, h12', hF]
-    have ff := add_fin fs fL hb
-    refine ⟨ff, ?_⟩
-    rw [add_val ff]
-    refine faithful (hn.trans ?_)
-    have := ulp_ge F
-    rw [show (2 : ℝ) ^ (-53 : ℤ) = 1 / 2 ^ 53 by rw [zpow_neg, one_div]; norm_num] at this
-    linarith only [this, hF]
 
 /-! ## The enclosure -/
 
