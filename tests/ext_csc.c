@@ -5,26 +5,38 @@
 
 static void ref_csc(mpfr_t y, const mpfr_t x) { mpfr_csc(y, x, MPFR_RNDN); }
 
-#define ALL(fn, acc, lo, hi, n) EXT1V(32, fn, ref_csc, acc, lo, hi, n)
-#define RANGES(M, ...) do { \
-    M(__VA_ARGS__ 0x1p-149, 0x1.fffffep127, 200000); M(__VA_ARGS__ -0x1.fffffep127, -0x1p-149, 200000); \
-    M(__VA_ARGS__ 0x1p-12, 0x1p20, 200000); M(__VA_ARGS__ -0x1p20, -0x1p-12, 200000); \
-    M(__VA_ARGS__ 0x1p-130, 0x1p-120, 50000); M(__VA_ARGS__ 0x1p-28, 0x1p-11, 50000); \
+/* T(lo, hi, n) on every range */
+#define RANGES(T) do { \
+    T(0x1p-149, 0x1.fffffep127, 200000); T(-0x1.fffffep127, -0x1p-149, 200000); \
+    T(0x1p-12, 0x1p20, 200000); T(-0x1p20, -0x1p-12, 200000); \
+    T(0x1p-130, 0x1p-120, 50000); T(0x1p-28, 0x1p-11, 50000); \
   } while (0)
+#define CR(lo, hi, n) EXT1V(32, mathri_cscf_cr, ref_csc, EXT_CR, lo, hi, n)
+#define P0(lo, hi, n) EXT1V(32, mathri_cscf_p0, ref_csc, 0, lo, hi, n)
 #define IN(lo, hi, n) EXT1IN(32, mathri_cscf_in, ref_csc, lo, hi, n)
+
+/* _p0 past the largest finite value, |x| <= 2^-128: its promise is an infinity or that value */
+static void past(float x) {
+  EXT_MODES(volatile float y = mathri_cscf_p0(x); fesetround(FE_TONEAREST); ext_n++;
+    if (!(fabsf(y) >= 0x1.fffffep127f && signbit(y) == signbit(x)) && ext_nbad++ < 40)
+      printf("BAD mathri_cscf_p0 %s: %a gives %a\n", ext_mname[ext_m], x, y))
+}
 
 /* one input, every scalar name */
 static void at(float x) {
   if (x == 0 || !isfinite(x)) return;
   EXT1(32, mathri_cscf_cr, ref_csc, EXT_CR, x, x, 1);
-  EXT1(32, mathri_cscf_p0, ref_csc, 0, x, x, 1);
+  if (fabsf(x) > 0x1p-128f) EXT1(32, mathri_cscf_p0, ref_csc, 0, x, x, 1); else past(x);
   EXT1IN(32, mathri_cscf_in, ref_csc, x, x, 1);
 }
 
 int main(void) {
-  RANGES(ALL, mathri_cscf_cr, EXT_CR,);
-  RANGES(ALL, mathri_cscf_p0, 0,);
-  RANGES(IN,);
+  RANGES(CR);
+  P0(0x1.000002p-128, 0x1.fffffep127, 200000); P0(-0x1.fffffep127, -0x1.000002p-128, 200000);
+  P0(0x1p-12, 0x1p20, 200000); P0(-0x1p20, -0x1p-12, 200000); P0(0x1p-28, 0x1p-11, 50000);
+  for (uint32_t w = 1; w <= 0x200000; w += 1 + w / 64) { past(ext_f32(w)); past(-ext_f32(w)); }
+  past(0x1p-128f); past(-0x1p-128f);
+  RANGES(IN);
   for (int e = -149; e < 128; e++)
     for (int k = -3; k <= 3; k++) {
       float x = ext_f32(ext_b32(ldexpf(1, e)) + (uint32_t)k);
