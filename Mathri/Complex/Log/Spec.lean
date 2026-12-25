@@ -94,4 +94,63 @@ theorem CLogSpec32.mono {one : Bool} {L : ℝ} {f : Binary32 → Binary32 → Bi
   · exact b.mono hmn
   · exact b
 
+/-! ## binary64 -/
+
+/-- The sign bit. -/
+def neg64 (x : Binary64) : Bool := decide (0x8000000000000000 ≤ ExecFloat.Binary.toNatBits x)
+
+/-- `-0`. -/
+def isNegZero64 (y : Binary64) : Bool := decide (ExecFloat.Binary.toNatBits y = 0x8000000000000000)
+
+/-- `±1`, by the sign bit. -/
+noncomputable def sgn64 (y : Binary64) : ℝ := if neg64 y then -1 else 1
+
+/-- `±0`, with the sign bit of `y`. -/
+def zeroLike64 (y : Binary64) : Binary64 := ExecFloat.Binary.ofNatBits (if neg64 y then 0x8000000000000000 else 0)
+
+/-- The magnitude of the direction of an infinite `x + iy`. -/
+noncomputable def infDir64 (x y : Binary64) : ℝ :=
+  if ExecFloat.Binary.isFinite x then Real.pi / 2
+  else if ExecFloat.Binary.isFinite y then (if neg64 x then Real.pi else 0)
+  else if neg64 x then 3 * Real.pi / 4 else Real.pi / 4
+
+/-- The special values (see the header), and the signed zeros of the imaginary part. -/
+def CLogEnds64 (one : Bool) (L : ℝ) (f : Binary64 → Binary64 → Binary64 × Binary64) (p : ℤ) :
+    Prop :=
+  -- a zero imaginary part right of the pole
+  (∀ x y, F64.Fin64 x → F64.Fin64 y → F64.val y = 0 → 0 < off one + F64.val x → (f x y).2 = y) ∧
+  -- the pole
+  (∀ x y, F64.Fin64 x → F64.Fin64 y → off one + F64.val x = 0 → F64.val y = 0 →
+    (f x y).1 = F64.ninf64 ∧
+      if one = false ∧ neg64 x = true then F64.Close64 (f x y).2 (sgn64 y * (Real.pi / L)) p
+      else (f x y).2 = y) ∧
+  -- an infinite part
+  (∀ x y, Inf64 x ∨ Inf64 y → (f x y).1 = F64.inf64) ∧
+  (∀ x y, Inf64 x ∨ Inf64 y → ¬ NaN64 x → ¬ NaN64 y →
+    F64.Close64 (f x y).2 (sgn64 y * (infDir64 x y / L)) p ∧
+      (infDir64 x y = 0 → (f x y).2 = zeroLike64 y)) ∧
+  -- a NaN
+  (∀ x y, NaN64 x ∨ NaN64 y → NaN64 (f x y).2 ∧ (¬ Inf64 x → ¬ Inf64 y → NaN64 (f x y).1)) ∧
+  -- `±0 ± i0`
+  (one = true → ∀ x y, F64.Fin64 x → F64.Fin64 y → F64.val x = 0 → F64.val y = 0 → f x y = (x, y))
+
+/-- Each part within `2^p` ulp of `log(z)/L` (`one = false`) or `log(1 + z)/L` (`one = true`), on
+finite arguments off the pole, and the special values. -/
+def CLogSpec64 (one : Bool) (L : ℝ) (f : Binary64 → Binary64 → Binary64 × Binary64) (p : ℤ) :
+    Prop :=
+  (∀ x y, F64.Fin64 x → F64.Fin64 y → (off one + F64.val x ≠ 0 ∨ F64.val y ≠ 0) →
+    CClose64 (f x y) (clogV L (off one + F64.val x) (F64.val y) (isNegZero64 y)) p) ∧
+  CLogEnds64 one L f p
+
+theorem CLogSpec64.mono {one : Bool} {L : ℝ} {f : Binary64 → Binary64 → Binary64 × Binary64}
+    {m n : ℤ} (h : CLogSpec64 one L f m) (hmn : m ≤ n) : CLogSpec64 one L f n := by
+  obtain ⟨h0, h1, h2, h3, h4, h5, h6⟩ := h
+  refine ⟨fun x y hx hy hw => (h0 x y hx hy hw).mono hmn, h1, fun x y hx hy hw h => ?_, h3,
+    fun x y hi hx hy => ⟨(h4 x y hi hx hy).1.mono hmn, (h4 x y hi hx hy).2⟩, h5, h6⟩
+  obtain ⟨a, b⟩ := h2 x y hx hy hw h
+  refine ⟨a, ?_⟩
+  split_ifs at b ⊢
+  · exact b.mono hmn
+  · exact b
+
 end Mathri.Complex.Log

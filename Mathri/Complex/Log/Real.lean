@@ -113,6 +113,27 @@ theorem le_abs_log1p {T : ℝ} (hT : -1 < T) : |T| / (1 + |T|) ≤ |Real.log (1 
     refine (div_le_self (by linarith only [h]) (by linarith only [h])).trans ?_
     linarith only [this, h2]
 
+/-- `|log(1 + T') - log(1 + T)|` is at most `|T' - T|/(1 - r)` for `T`, `T'` from `-r` up. -/
+theorem log1p_lip {T T' r : ℝ} (hr : r < 1) (h : -r ≤ T) (h' : -r ≤ T') :
+    |Real.log (1 + T') - Real.log (1 + T)| ≤ |T' - T| / (1 - r) := by
+  have key : ∀ {a b : ℝ}, -r ≤ a → -r ≤ b →
+      Real.log (1 + a) - Real.log (1 + b) ≤ |a - b| / (1 - r) := by
+    intro a b ha hb
+    have hp : 0 < 1 - r := by linarith only [hr]
+    have pa : 0 < 1 + a := by linarith only [hp, ha]
+    have pb : 0 < 1 + b := by linarith only [hp, hb]
+    rw [← Real.log_div pa.ne' pb.ne']
+    refine (Real.log_le_sub_one_of_pos (div_pos pa pb)).trans ?_
+    rw [div_sub_one pb.ne', show 1 + a - (1 + b) = a - b by ring]
+    refine (div_le_div_of_nonneg_right (le_abs_self _) pb.le).trans ?_
+    exact div_le_div_of_nonneg_left (abs_nonneg _) hp (by linarith only [hb])
+  rw [abs_le]
+  constructor
+  · have := key h h'
+    rw [abs_sub_comm] at this
+    linarith only [this]
+  · exact key h' h
+
 /-- For `T ≥ -17/32`, `log(1 + T)` moves by at most `8 e` of itself when `T` moves by `e` of
 itself. -/
 theorem log1p_pert {T T' e : ℝ} (hT : -17 / 32 ≤ T) (he0 : 0 ≤ e) (he : e ≤ 1 / 8)
@@ -157,10 +178,10 @@ private theorem arctan_pert {Q Q' e : ℝ} (hQ : 0 < Q) (he0 : 0 ≤ e) (he : e 
     _ = 2 * e * (Q / (1 + Q ^ 2)) := by field_simp
     _ ≤ _ := mul_le_mul_of_nonneg_left (Mathri.Real.div_one_add_sq_le_arctan hQ.le) (by linarith only [he0])
 
-/-- `atan2(y, u)` moves by at most `4 e` of itself when `u` moves by `e` of itself. -/
-theorem atan2R_pert {y u u' e : ℝ} (hy : y ≠ 0) (hu : u ≠ 0) (he0 : 0 ≤ e) (he : e ≤ 1 / 4)
+/-- `atan2(y, u)` moves by at most `3 e` of itself when `u` moves by `e` of itself. -/
+theorem atan2R_pert3 {y u u' e : ℝ} (hy : y ≠ 0) (hu : u ≠ 0) (he0 : 0 ≤ e) (he : e ≤ 1 / 4)
     (h : |u' - u| ≤ e * |u|) :
-    u' ≠ 0 ∧ |atan2R y u' - atan2R y u| ≤ 4 * e * |atan2R y u| := by
+    u' ≠ 0 ∧ |atan2R y u' - atan2R y u| ≤ 3 * e * |atan2R y u| := by
   have hua := abs_pos.2 hu
   have hya := abs_pos.2 hy
   -- the sign and the magnitude of `u'`
@@ -194,7 +215,7 @@ theorem atan2R_pert {y u u' e : ℝ} (hy : y ≠ 0) (hu : u ≠ 0) (he0 : 0 ≤ 
   have hat2 := Real.arctan_lt_pi_div_two (|y| / |u|)
   have hfin : |(if 0 < u then Real.arctan (|y| / |u'|) else Real.pi - Real.arctan (|y| / |u'|)) -
       (if 0 < u then Real.arctan (|y| / |u|) else Real.pi - Real.arctan (|y| / |u|))| ≤
-      4 * e * |if 0 < u then Real.arctan (|y| / |u|) else Real.pi - Real.arctan (|y| / |u|)| := by
+      3 * e * |if 0 < u then Real.arctan (|y| / |u|) else Real.pi - Real.arctan (|y| / |u|)| := by
     split_ifs
     · rw [abs_of_pos hat]
       have := mul_nonneg he0 hat.le; linarith only [ha, this]
@@ -209,6 +230,12 @@ theorem atan2R_pert {y u u' e : ℝ} (hy : y ≠ 0) (hu : u ≠ 0) (he0 : 0 ≤ 
   rw [← mul_sub, abs_mul, abs_mul]
   have hsg : |(if 0 < y then (1 : ℝ) else -1)| = 1 := by split_ifs <;> simp
   rw [hsg, one_mul, one_mul]; exact hfin
+
+theorem atan2R_pert {y u u' e : ℝ} (hy : y ≠ 0) (hu : u ≠ 0) (he0 : 0 ≤ e) (he : e ≤ 1 / 4)
+    (h : |u' - u| ≤ e * |u|) :
+    u' ≠ 0 ∧ |atan2R y u' - atan2R y u| ≤ 4 * e * |atan2R y u| := by
+  obtain ⟨h1, h2⟩ := atan2R_pert3 hy hu he0 he h
+  exact ⟨h1, h2.trans (mul_le_mul_of_nonneg_right (by linarith only [he0]) (abs_nonneg _))⟩
 
 /-- `|atan2(y, u)|` is at least `m/2` for `m ≤ 1`, `m ≤ |y|/|u|`. -/
 theorem atan2R_lower {y u m : ℝ} (hy : y ≠ 0) (hu : u ≠ 0) (hm0 : 0 < m) (hm : m ≤ 1)

@@ -1,5 +1,6 @@
 /-
-The sum of three binary64 values to within `2^-51` of itself, whatever cancels (`sum3F_rel`): two
+The sum of three binary64 values to within `2^-51` of itself, whatever cancels (`sum3F_rel`; with
+the sharp constant `sum3F_near`): two
 2Sums, whose error terms are added to the rounded sum at the end. When the second 2Sum has an
 error, its two operands do not cancel (Sterbenz), so both error terms are small against the sum;
 when it has none, the last addition is the only rounding.
@@ -8,6 +9,7 @@ module
 
 public import Mathri.F64.TwoSum
 public import Mathri.Complex.Basic
+import Mathri.Complex.Err
 import Mathri.F64.FastSum
 
 @[expose] public section
@@ -47,22 +49,14 @@ theorem sum3E_eval {Γ : List Ty} (p q r : Exp Γ .f64) (ρ : Env Γ) :
 
 set_option exponentiation.threshold 2000
 
-/-- An addition is off by at most `2^-52` of the sum: a sum below the normal range is exact. -/
+/-- An addition is off by at most `2^-53` of the sum: a sum below the normal range is exact. -/
 theorem add_rel {A B : ℝ} (hA : OnGrid A) (hB : OnGrid B) :
-    |Model.roundAt fmt (A + B) - (A + B)| ≤ 1 / 2 ^ 52 * |A + B| := by
+    |Model.roundAt fmt (A + B) - (A + B)| ≤ 1 / 2 ^ 53 * |A + B| := by
   by_cases h : |A + B| < 2 ^ (-1021 : ℤ)
   · rw [roundAt_of_onGrid (onGrid_add_small hA hB h), sub_self, abs_zero]; positivity
-  · have h' := not_lt.1 h
-    have he := roundAt_err (A + B)
-    unfold F64.u F64.η at he
-    have e1 : (2 : ℝ) ^ (-1075 : ℤ) = 1 / 2 ^ 54 * 2 ^ (-1021 : ℤ) := by
-      rw [show (1 : ℝ) / 2 ^ 54 = 2 ^ (-54 : ℤ) by norm_num, ← zpow_add₀ (by norm_num)]; norm_num
-    have e2 : (2 : ℝ) ^ (-53 : ℤ) = 1 / 2 ^ 53 := by norm_num
-    rw [e1, e2] at he
-    have h0 := abs_nonneg (A + B)
-    generalize (2 : ℝ) ^ (-1021 : ℤ) = t at he h'
-    generalize |A + B| = s at he h' h0 ⊢
-    linarith only [he, h', h0]
+  · have := Mathri.Complex.rn_rel (v := A + B)
+      (le_trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num)) (not_lt.1 h))
+    refine this.trans (le_of_eq ?_); norm_num
 
 /-- Two grid points whose sum is not one do not cancel. -/
 theorem le_of_not_onGrid {A B : ℝ} (hA : OnGrid A) (hB : OnGrid B) (h : ¬ OnGrid (A + B)) :
@@ -89,7 +83,7 @@ one of `s + r`. -/
 theorem sum3_real {s r e f : ℝ} (gs : OnGrid s) (gr : OnGrid r) (ge : OnGrid e) (gf : OnGrid f)
     (he : |e| ≤ 1 / 2 ^ 51 * |s|) (hf : Model.roundAt fmt (s + r) + f = s + r) :
     |Model.roundAt fmt (Model.roundAt fmt (s + r) + Model.roundAt fmt (e + f)) - (s + r + e)| ≤
-      1 / 2 ^ 51 * |s + r + e| := by
+      (1 / 2 ^ 53 + 1 / 2 ^ 90) * |s + r + e| := by
   have gt := onGrid_roundAt (s + r)
   have gg := onGrid_roundAt (e + f)
   have r1 := add_rel gt gg
@@ -106,7 +100,8 @@ theorem sum3_real {s r e f : ℝ} (gs : OnGrid s) (gr : OnGrid r) (ge : OnGrid e
     set t := Model.roundAt fmt (s + r)
     set g := Model.roundAt fmt (e + f)
     have hf' : f = -(t - (s + r)) := by linarith only [hf]
-    have hfa : |f| ≤ 1 / 2 ^ 52 * |s + r| := by rw [hf', abs_neg]; exact r2
+    have hfa : |f| ≤ 1 / 2 ^ 52 * |s + r| := by
+      rw [hf', abs_neg]; have := abs_nonneg (s + r); linarith only [r2, this]
     have hea : |e| ≤ 1 / 2 ^ 50 * |s + r| := by linarith only [he, hs]
     have hef : |e + f| ≤ 1 / 2 ^ 49 * |s + r| := by
       have := abs_add_le e f; have := abs_nonneg (s + r); linarith
@@ -116,17 +111,18 @@ theorem sum3_real {s r e f : ℝ} (gs : OnGrid s) (gr : OnGrid r) (ge : OnGrid e
       have := abs_nonneg (s + r); linarith only [h1, hea, this]
     have hx : t + g - (s + r + e) = g - (e + f) := by rw [hf']; ring
     have hx' : |t + g - (s + r + e)| ≤ 1 / 2 ^ 100 * |s + r + e| := by
-      rw [hx]; linarith only [r3, hef, hT]
+      rw [hx]; have := abs_nonneg (s + r + e); linarith only [r3, hef, hT, this]
     have h2 := abs_sub_abs_le_abs_sub (t + g) (s + r + e)
     have h3 := abs_sub_le (Model.roundAt fmt (t + g)) (t + g) (s + r + e)
     have := abs_nonneg (s + r + e)
     linarith only [r1, hx', h2, h3, this]
 
 /-- **The sum of three binary64 values, relatively accurate.** -/
-theorem sum3F_rel {p q r : Binary64} (fp : Fin64 p) (fq : Fin64 q) (fr : Fin64 r)
+theorem sum3F_near {p q r : Binary64} (fp : Fin64 p) (fq : Fin64 q) (fr : Fin64 r)
     (hp : |val p| ≤ 2 ^ 898) (hq : |val q| ≤ 2 ^ 898) (hr : |val r| ≤ 2 ^ 898) :
     Fin64 (sum3F p q r) ∧
-      |val (sum3F p q r) - (val p + val q + val r)| ≤ 1 / 2 ^ 51 * |val p + val q + val r| := by
+      |val (sum3F p q r) - (val p + val q + val r)| ≤
+        (1 / 2 ^ 53 + 1 / 2 ^ 90) * |val p + val q + val r| := by
   have c9 : (2 : ℝ) ^ 900 = 4 * 2 ^ 898 := by norm_num
   have c10 : (2 : ℝ) ^ 900 * 64 ≤ 2 ^ 1000 := by norm_num
   have cp : (0 : ℝ) < 2 ^ 898 := by positivity
@@ -167,7 +163,7 @@ theorem sum3F_rel {p q r : Binary64} (fp : Fin64 p) (fq : Fin64 q) (fr : Fin64 r
   rw [← v3] at r3'
   have a5 : |val ((t2s p q).2 + (t2s (t2s p q).1 r).2)| ≤ 3 * K := by
     have h1 := abs_sub_abs_le_abs_sub (val ((t2s p q).2 + (t2s (t2s p q).1 r).2)) (e + f)
-    change |_ - (e + f)| ≤ 1 / 2 ^ 52 * |e + f| at r3'
+    change |_ - (e + f)| ≤ 1 / 2 ^ 53 * |e + f| at r3'
     linarith only [h1, r3', hef, he', hf, cp]
   have ht5 := abs_add_le t (val ((t2s p q).2 + (t2s (t2s p q).1 r).2))
   obtain ⟨f6, v4, -⟩ := op_add f3 f5 (by
@@ -181,5 +177,13 @@ theorem sum3F_rel {p q r : Binary64} (fp : Fin64 p) (fq : Fin64 q) (fr : Fin64 r
   change |val (_ + _) - _| ≤ _
   rw [v4]
   exact this
+
+theorem sum3F_rel {p q r : Binary64} (fp : Fin64 p) (fq : Fin64 q) (fr : Fin64 r)
+    (hp : |val p| ≤ 2 ^ 898) (hq : |val q| ≤ 2 ^ 898) (hr : |val r| ≤ 2 ^ 898) :
+    Fin64 (sum3F p q r) ∧
+      |val (sum3F p q r) - (val p + val q + val r)| ≤ 1 / 2 ^ 51 * |val p + val q + val r| := by
+  obtain ⟨f, h⟩ := sum3F_near fp fq fr hp hq hr
+  have := abs_nonneg (val p + val q + val r)
+  exact ⟨f, by linarith only [h, this]⟩
 
 end Mathri.Complex.Log

@@ -52,9 +52,6 @@ private theorem uF_nan (one : Bool) {x : Binary32} (h : NaN32 x) : NaN64 (uF one
   · exact ext_nan h
   · exact add_nan (ext_nan h)
 
-/-- The sign bit of a binary64, as `Mathri.Atan2.A2Ends` reads it. -/
-def neg64 (x : Binary64) : Bool := decide (0x8000000000000000 ≤ ExecFloat.Binary.toNatBits x)
-
 private theorem ext_inf : extF F32.inf32 = F64.inf64 ∧ extF F32.ninf32 = F64.ninf64 := by decide
 
 private theorem uF_inf (one : Bool) : uF one F64.inf64 = F64.inf64 ∧ uF one F64.ninf64 = F64.ninf64 := by

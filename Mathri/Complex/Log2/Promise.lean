@@ -1,5 +1,6 @@
 /-
-The `clog2f` family: `log(z)/log(2)`, each part within `2^p` ulp (`Mathri.Complex.Log.CLogSpec32`).
+The `clog2f` and `clog2` families: `log(z)/log(2)`, each part within `2^p` ulp
+(`Mathri.Complex.Log.CLogSpec32`, `CLogSpec64`).
 -/
 module
 
@@ -15,6 +16,17 @@ def clog2f : CFamily IR.Fn2I where
   weaken := Log.CLogSpec32.mono
   doc := "for every finite z = x + iy off the pole, the real and the imaginary part of
    mathri_clog2f_pN(z) are each within 2^N ulp of the part of log(z)/log(2), with the imaginary part
+   in [-pi, pi]/log(2): for z on the negative real axis, +0 for y is on the upper side of the branch cut and -0 on
+   the lower. special values after clog's in ISO C Annex G: +0 +- i0 give -inf +- i0, -0 +- i0 give -inf +- i pi/log(2)
+   (divide-by-zero); an infinite part gives a real part +inf and the imaginary part of its
+   direction, a multiple of pi/4/log(2); any other NaN gives NaN + i NaN."
+
+def clog2 : CFamily IR.Fn2DI where
+  name := "clog2"
+  promise f p := Log.CLogSpec64 false (Real.log 2) f.run p
+  weaken := Log.CLogSpec64.mono
+  doc := "for every finite z = x + iy off the pole, the real and the imaginary part of
+   mathri_clog2_pN(z) are each within 2^N ulp of the part of log(z)/log(2), with the imaginary part
    in [-pi, pi]/log(2): for z on the negative real axis, +0 for y is on the upper side of the branch cut and -0 on
    the lower. special values after clog's in ISO C Annex G: +0 +- i0 give -inf +- i0, -0 +- i0 give -inf +- i pi/log(2)
    (divide-by-zero); an infinite part gives a real part +inf and the imaginary part of its
