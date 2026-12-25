@@ -154,7 +154,7 @@ private theorem wide_acc {y : Binary64} {v : ℝ} {p : ℤ} (hp : p ≤ 26) (h :
   linarith only [this, abs_nonneg v]
 
 /-- What the functions are at a binary32 off their zeros and poles. -/
-private theorem v_bounds {A : ℝ} (hg : F32.OnGrid A) :
+theorem wide_bounds {A : ℝ} (hg : F32.OnGrid A) :
     ((∀ n : ℤ, A ≠ n) → 1 / 2 ^ 149 ≤ |Real.sin (Real.pi * A)|) ∧
     ((∀ n : ℤ, A ≠ n + 1 / 2) → 1 / 2 ^ 149 ≤ |Real.cos (Real.pi * A)|) ∧
     ((∀ n : ℤ, 2 * A ≠ n) → 1 / 2 ^ 149 ≤ |Real.tan (Real.pi * A)| ∧ |Real.tan (Real.pi * A)| ≤ 2 ^ 25) := by
@@ -221,7 +221,7 @@ theorem wideFn_spec {w : PiFn} {g : Fn1D} {p : ℤ} (hp : p ≤ 26) (h : PiSpec6
       obtain ⟨fX, vX⟩ := ext_spec hx <;> rw [wideFn_run]
     · have := h1 _ fX (by rwa [vX])
       rw [vX] at this
-      exact wide_acc hp this ((v_bounds (F32.onGrid_val hx)).1 hn) (one (Real.abs_sin_le_one _))
+      exact wide_acc hp this ((wide_bounds (F32.onGrid_val hx)).1 hn) (one (Real.abs_sin_le_one _))
     · have := h2 _ fX n (by rw [vX, hn])
       unfold zeroOf64 at this
       have hw := F32.bits32_lt x
@@ -232,7 +232,7 @@ theorem wideFn_spec {w : PiFn} {g : Fn1D} {p : ℤ} (hp : p ≤ 26) (h : PiSpec6
       obtain ⟨fX, vX⟩ := ext_spec hx <;> rw [wideFn_run]
     · have := h1 _ fX (by rwa [vX])
       rw [vX] at this
-      exact wide_acc hp this ((v_bounds (F32.onGrid_val hx)).2.1 hn) (one (Real.abs_cos_le_one _))
+      exact wide_acc hp this ((wide_bounds (F32.onGrid_val hx)).2.1 hn) (one (Real.abs_cos_le_one _))
     · have := h2 _ fX n (by rw [vX, hn])
       have := rnd_word0 (s := 0) (by norm_num) (this.trans (by norm_num))
       rwa [zero_mul] at this
@@ -242,7 +242,7 @@ theorem wideFn_spec {w : PiFn} {g : Fn1D} {p : ℤ} (hp : p ≤ 26) (h : PiSpec6
       obtain ⟨fX, vX⟩ := ext_spec hx <;> rw [wideFn_run]
     · have := h1 _ fX (by rwa [vX])
       rw [vX] at this
-      obtain ⟨b1, b2⟩ := (v_bounds (F32.onGrid_val hx)).2.2 hn
+      obtain ⟨b1, b2⟩ := (wide_bounds (F32.onGrid_val hx)).2.2 hn
       exact wide_acc hp this b1 b2
     · have := h2 _ fX n (by rw [vX, hn])
       rw [ext_sign hx] at this
@@ -346,7 +346,7 @@ theorem wideInFn_spec {w : PiFn} {g : Fn1D} {p : ℤ} (hp : p ≤ 3) (h : PiSpec
     · obtain ⟨fX, vX⟩ := ext_spec hx
       have := h1 _ fX (by rwa [vX])
       rw [vX] at this
-      exact main this ((v_bounds (F32.onGrid_val hx)).1 hn) (one (Real.abs_sin_le_one _)) (s1 x hx hn)
+      exact main this ((wide_bounds (F32.onGrid_val hx)).1 hn) (one (Real.abs_sin_le_one _)) (s1 x hx hn)
     · obtain ⟨fX, vX⟩ := ext_spec hx
       have := h2 _ fX n (by rw [vX, hn])
       unfold zeroOf64 at this
@@ -358,7 +358,7 @@ theorem wideInFn_spec {w : PiFn} {g : Fn1D} {p : ℤ} (hp : p ≤ 3) (h : PiSpec
     · obtain ⟨fX, vX⟩ := ext_spec hx
       have := h1 _ fX (by rwa [vX])
       rw [vX] at this
-      exact main this ((v_bounds (F32.onGrid_val hx)).2.1 hn) (one (Real.abs_cos_le_one _)) (s1 x hx hn)
+      exact main this ((wide_bounds (F32.onGrid_val hx)).2.1 hn) (one (Real.abs_cos_le_one _)) (s1 x hx hn)
     · obtain ⟨fX, vX⟩ := ext_spec hx
       have := h2 _ fX n (by rw [vX, hn])
       rw [offz (s := 0) (by norm_num) (this.trans (by norm_num))]; exact s2 x hx n hn
@@ -369,7 +369,7 @@ theorem wideInFn_spec {w : PiFn} {g : Fn1D} {p : ℤ} (hp : p ≤ 3) (h : PiSpec
     · obtain ⟨fX, vX⟩ := ext_spec hx
       have := h1 _ fX (by rwa [vX])
       rw [vX] at this
-      obtain ⟨b1, b2⟩ := (v_bounds (F32.onGrid_val hx)).2.2 hn
+      obtain ⟨b1, b2⟩ := (wide_bounds (F32.onGrid_val hx)).2.2 hn
       exact main this b1 b2 (s1 x hx hn)
     · obtain ⟨fX, vX⟩ := ext_spec hx
       rw [offz (Nat.mod_lt _ (by norm_num)) (h2 _ fX n (by rw [vX, hn]))]; exact s2 x hx n hn
