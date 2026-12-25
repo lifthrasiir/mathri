@@ -15,7 +15,7 @@ namespace Mathri.Sinh.F64.CR.NoFma.GenTanh
 open Mathri.Sinh Mathri.Sinh.F64.CR
 
 def certified : CertifiedTanhCR where
-  fn := tqNFn TanhQuickData.T264 F64.NoFma.tanh_crNoFma.fn "tanh_cr_full" "mathri_tanh_cr"
+  fn := tqNFn TanhQuickData.T264 F64.NoFma.tanh_crNoFma.fn "tanh_cr_nf_full" "mathri_tanh_cr"
   theorem_ := "Mathri.Sinh.F64.CR.NoFma.GenTanh.certified"
   sound := tqNFn_spec TanhQuickData.tabOK TanhQuickData.tabBOK F64.NoFma.tanh_crNoFma.sound _ _
 

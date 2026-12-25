@@ -15,7 +15,7 @@ namespace Mathri.Sinh.F64.CR.NoFma.GenSinh
 open Mathri.Sinh Mathri.Exp2.F64.CR
 
 def certified : CertifiedSinhCR where
-  fn := nfSinhQFn QuickHData.H512 F64.NoFma.sinh_crNoFma.fn "sinh_cr_full" "mathri_sinh_cr"
+  fn := nfSinhQFn QuickHData.H512 F64.NoFma.sinh_crNoFma.fn "sinh_cr_nf_full" "mathri_sinh_cr"
   theorem_ := "Mathri.Sinh.F64.CR.NoFma.GenSinh.certified"
   sound := nfSinhQFn_spec QuickHData.tabOK QuickHData.shortOK F64.NoFma.sinh_crNoFma.sound _ _
 

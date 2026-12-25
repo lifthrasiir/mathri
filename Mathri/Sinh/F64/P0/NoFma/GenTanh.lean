@@ -18,10 +18,10 @@ open Mathri.Sinh Mathri.Sinh.F64.CR
 
 /-- The program from `1/16` up. -/
 def main : Mathri.IR.Fn1D :=
-  tanhP0QFn false TanhQuickData.T264 F64.NoFma.tanh_p0NoFma.fn "tanh_p0_full" "mathri_tanh_p0"
+  tanhP0QFn false TanhQuickData.T264 F64.NoFma.tanh_p0NoFma.fn "tanh_p0_nf_full" "mathri_tanh_p0"
 
 /-- `x` below `2^-27`, `±1` from 20, then the earlier program. -/
-def tail : Mathri.IR.Fn1D := tanhTailFn F64.NoFma.tanh_p0NoFma.fn "tanh_p0_full" "mathri_tanh_p0"
+def tail : Mathri.IR.Fn1D := tanhTailFn F64.NoFma.tanh_p0NoFma.fn "tanh_p0_nf_full" "mathri_tanh_p0"
 
 def certified : CertifiedTanh where
   fn := smallFn .tanhN wQuickLoT wWideHiT main tail "mathri_tanh_p0"
