@@ -69,25 +69,6 @@ The present programs beside those they replaced under the same names, in round-t
 | `mathri_hypot_in_x4` | the table and the exact cases | 24.5 / 5.19 → 14.2 / 3.22 | 22.5 / 3.70 → 13.5 / 1.56 |
 | `mathri_hypot_in_x8` | the table and the exact cases | 37.6 / 3.83 → 23.4 / 2.11 | 32.2 / 2.68 → 21.9 / 1.26 |
 
-Away from those inputs the programs before could cost far more, one slow call for each lane, so the table below has
-the same measurement (GCC, before → now, the minimum of eight runs) for words of `x` and `y` uniform over the finite binary64 (log-uniform), and for
-`|x| ≤ 1000` with `|y|` down to `2^-63` (small `y`).
-
-| Function | Log-uniform | Small `y` |
-|---|---|---|
-| `mathri_hypot_p0` | 13.1 / 11.6 → 14.1 / 9.83 | 11.7 / 2.07 → 10.8 / 2.00 |
-| `mathri_hypot_p0_x2` | 28.8 / 12.7 → 23.7 / 10.5 | 12.2 / 1.74 → 9.20 / 1.44 |
-| `mathri_hypot_p0_x4` | 59.1 / 14.1 → 46.9 / 11.2 | 12.4 / 0.96 → 9.41 / 0.88 |
-| `mathri_hypot_p0_x8` | 133 / 16.1 → 100 / 12.0 | 17.5 / 0.82 → 15.1 / 0.81 |
-| `mathri_hypot_p1` | 13.9 / 12.4 → 11.5 / 7.74 | 12.7 / 2.23 → 8.63 / 1.63 |
-| `mathri_hypot_p1_x2` | 31.1 / 13.7 → 15.4 / 6.75 | 13.1 / 1.84 → 7.35 / 1.29 |
-| `mathri_hypot_p1_x4` | 65.5 / 15.7 → 20.9 / 4.54 | 13.4 / 1.04 → 7.41 / 0.82 |
-| `mathri_hypot_p1_x8` | 138 / 16.8 → 35.8 / 3.90 | 18.2 / 0.86 → 12.9 / 0.86 |
-| `mathri_hypot_in` | 15.8 / 14.5 → 13.2 / 10.1 | 15.9 / 14.1 → 16.2 / 12.7 |
-| `mathri_hypot_in_x2` | 38.5 / 16.9 → 23.0 / 10.0 | 38.3 / 16.4 → 19.1 / 6.24 |
-| `mathri_hypot_in_x4` | 79.6 / 19.2 → 35.4 / 8.34 | 56.1 / 13.7 → 19.8 / 3.17 |
-| `mathri_hypot_in_x8` | 191 / 23.1 → 63.6 / 7.33 | 96.4 / 11.9 → 26.3 / 2.00 |
-
 ## Programs
 
 Five programs (`Mathri.Registry.hypot`), and the interval version `mathri_hypot_in` (`Mathri.Registry.inFams`, theorem `Mathri.Hypot.F64.inFastFn_spec`):
@@ -200,7 +181,7 @@ one is the norm rounded, known from the words alone; the rest go to the program 
 called cold.
 
 It serves every name up to `_p48`, but for two on x86: the names from `_p45` on run `mathri_hypot_p45`, faster than eight
-square roots of AVX-512, and up to 3 times faster than `mathri_hypot_p1` on log-uniform arguments (on arguments near 1 its
+square roots of AVX-512, and faster than `mathri_hypot_p1` on log-uniform arguments (on arguments near 1 its
 scalar and narrow versions are slower than `mathri_hypot_p1`); and without FMA `mathri_hypot_p0` serves the SPMD versions
 of `_p1` to `_p44`, since without AVX2 GCC compares the lanes of two range tests one by one.
 

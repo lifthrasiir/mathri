@@ -52,16 +52,6 @@ The present programs beside those they replaced under the same names, in round-t
 | `mathri_rsqrt_in_x4` | the integer program | 38.4 / 6.17 → 16.4 / 2.19 | 38.5 / 5.45 → 15.6 / 1.41 |
 | `mathri_rsqrt_in_x8` | the integer program | 47.4 / 3.59 → 25.3 / 1.48 | 47.4 / 3.49 → 24.7 / 1.47 |
 
-On words uniform over the positive finite binary64 (log-uniform) the same measurement (GCC, before → now) gives:
-
-| Function | Log-uniform |
-|---|---|
-| `mathri_rsqrt_p2` | 10.2 / 2.53 → 8.08 / 2.63 |
-| `mathri_rsqrt_in` | 21.1 / 7.60 → 16.6 / 5.05 |
-| `mathri_rsqrt_in_x2` | 38.8 / 11.2 → 14.6 / 4.67 |
-| `mathri_rsqrt_in_x4` | 41.1 / 6.57 → 17.5 / 2.35 |
-| `mathri_rsqrt_in_x8` | 53.8 / 4.08 → 29.4 / 1.72 |
-
 ## `mathri_rsqrt_cr` with FMA
 
 With FMA and in round-to-nearest, `mathri_rsqrt_cr` (`Mathri/Rsqrt/F64/CR/Fast.lean`) takes the
@@ -111,7 +101,7 @@ On `2^-900 ≤ x < 2^1000`, `mathri_rsqrt_p2` (`Mathri/Rsqrt/F64/P2/Quick.lean`)
 the division run side by side, where in `1/√x` the division waits for the root. Its three roundings leave it within
 `3.2·2^-53/√x` (`fast_err`), below 4 ulp. On the other `x` it calls `1.0/sqrt(x)` cold. The
 SPMD versions run `1.0/sqrt(x)` on every `x` instead, as `mathri_rsqrt_p2_div` (`P2/GenDiv.lean`): the divider of a
-vector takes the root and the division one after the other, and the cold calls cost up to 1.4 times on log-uniform `x`.
+vector takes the root and the division one after the other, and the cold calls cost much on log-uniform `x`.
 
 That program (`Mathri/Rsqrt/F64/P2/Fn.lean`, proof `Spec.lean`) is written for every finite
 positive `x`, inside the shell of `Mathri/Rsqrt/F64/Shell.lean` (the ends of `_cr`). The square

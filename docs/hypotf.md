@@ -62,23 +62,6 @@ The present programs beside those they replaced under the same names, in round-t
 | `mathri_hypotf_in_x8` | the exact test | 25.6 / 1.03 → 22.2 / 1.09 | 28.1 / 1.05 → 23.3 / 0.96 |
 | `mathri_hypotf_in_x16` | the exact test | 35.8 / 1.09 → 28.0 / 0.86 | 39.2 / 1.15 → 30.4 / 0.91 |
 
-The same measurement away from those inputs (GCC, before → now, the minimum of eight runs), for words of `x` and `y` uniform over the finite binary32 (log-uniform), and for
-`|x| ≤ 1000` with `|y|` down to `2^-63` (small `y`).
-
-| Function | Log-uniform | Small `y` |
-|---|---|---|
-| `mathri_hypotf_p1_x4` | 11.7 / 0.93 → 12.4 / 0.97 | 10.9 / 0.89 → 11.4 / 0.94 |
-| `mathri_hypotf_p1_x8` | 16.5 / 0.92 → 9.78 / 0.46 | 16.1 / 0.92 → 9.01 / 0.45 |
-| `mathri_hypotf_p1_x16` | 23.9 / 0.88 → 13.2 / 0.33 | 22.9 / 0.84 → 12.4 / 0.32 |
-| `mathri_hypotf_p20` | 10.5 / 2.58 → 7.49 / 2.24 | 9.34 / 2.30 → 6.64 / 1.91 |
-| `mathri_hypotf_p20_x4` | 10.0 / 0.77 → 8.93 / 0.80 | 9.01 / 0.68 → 7.71 / 0.63 |
-| `mathri_hypotf_p20_x8` | 10.5 / 0.51 → 6.49 / 0.43 | 9.9 / 0.44 → 5.29 / 0.29 |
-| `mathri_hypotf_p20_x16` | 13.3 / 0.41 → 8.83 / 0.32 | 11.4 / 0.35 → 6.33 / 0.21 |
-| `mathri_hypotf_in` | 19.2 / 7.08 → 14.9 / 6.10 | 19.3 / 7.11 → 15.0 / 6.10 |
-| `mathri_hypotf_in_x4` | 18.5 / 2.23 → 17.6 / 2.28 | 19.8 / 2.28 → 17.6 / 2.29 |
-| `mathri_hypotf_in_x8` | 26.0 / 1.25 → 22.4 / 1.31 | 26.5 / 1.26 → 22.8 / 1.31 |
-| `mathri_hypotf_in_x16` | 36.1 / 1.28 → 29.0 / 1.04 | 38.1 / 1.30 → 30.6 / 1.05 |
-
 ## Directed rounding modes
 
 In round-down, round-up and round-toward-zero, `mathri_hypotf_cr` and its SPMD versions return the end of `mathri_hypotf_in` that the mode selects (`Mathri.Dir32Of2.isRound`, `hypotf` in `Mathri.Registry.dirs32Of2`); their exception flags come from the ends and the arguments, with no run of the round-to-nearest program (`MATHRI_RM_DIR` in c/prelude.h). As `mathri_hypotf_in` keeps its promise in every mode, the wrapper runs it in the caller's mode, with no write of the mode (`MATHRI_RM_DIRA2`, `MATHRI_RM_DIRVA2` in c/prelude.h): only the exception flags are saved and set back around it.
@@ -146,8 +129,7 @@ rounds to within two (`Mathri.F32.rn_two`). Every pair takes this one path but t
 `|h| < 2^-101` and the special ones: no square underflows, which x86 takes a hundred cycles for, and no lane waits for the
 slow path of another. No conversion to binary64, so an SPMD version holds twice the lanes in a register. Scalar code gains
 nothing from that, and `mathri_hypotf_cr` is as short, so the scalar names run `cr`. The unscaled `√(x·x + y·y)` is
-faster on arguments near 1 (6.3 ns in scalar code on the machine above), but behind its test of the range up to nine
-times slower than `cr` on log-uniform ones.
+faster on arguments near 1, but behind its test of the range much slower than `cr` on log-uniform ones.
 
 ### Interval version
 
