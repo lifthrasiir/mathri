@@ -105,7 +105,8 @@ like `cr,p0-p3`.
 
 `site/speed/` is a page that sets the cycles of every public name against its accuracy, beside the libraries, and tells which
 programs are off the Pareto frontier: slower than a library's function, or another program of Mathri, that is at
-least as accurate. To open it from a checkout, write its data first:
+least as accurate. `.github/workflows/pages.yml` publishes `site/` whenever it or the timings change. To open it from a
+checkout, write its data first:
 
     tools/site_speed.py && open site/speed/index.html
 

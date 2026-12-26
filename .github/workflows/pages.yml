@@ -1,0 +1,32 @@
+# Publishes site/ on GitHub Pages (Settings > Pages > Source: GitHub Actions). The data of site/speed/ is
+# written here, from docs/timings/.
+name: Pages
+
+on:
+  push:
+    branches: [main]
+    paths: ['site/**', 'docs/timings/**', 'tools/site_speed.py', 'tools/doc_tables.py', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 tools/site_speed.py
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v5
