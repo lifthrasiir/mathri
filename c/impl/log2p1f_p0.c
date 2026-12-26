@@ -9,9 +9,10 @@
 #include "../inline/log2p1f_p0_ker_x16.h"
 #include "../inline/log2p1f_p0n_ker_x16.h"
 
-/* mathri_impl_log2p1f_p0: mathri_log2p1f_p0, within 2^0 ulp.
+/* mathri_impl_log2p1f_p0: mathri_log2p1f_p0, within 2^0 ulp (work version with hardware FMA).
    Lean: Mathri.Log2p1.F32.P0.Gen.certified
    Without hardware FMA: an FMA-free program, Lean: Mathri.Log2p1.F32.P0.Gen.noFma
+   Without hardware FMA, its public names run it only on processors other than x86 (!MATHRI_X86).
    In every rounding mode, without the rounding-mode guard, Lean: Mathri.Log2p1.F32.P0.Gen.any
    Without hardware FMA, in every rounding mode, without the rounding-mode guard, Lean: Mathri.Log2p1.F32.P0.Gen.noFma_any */
 #if MATHRI_FMA
@@ -800,19 +801,13 @@ MATHRI_IMPL_ALT mathri_f32x16 mathri_impl_log2p1f_p0_x16(mathri_f32x16 x) {
 #endif
 
 /* The public names that run it. */
-#if MATHRI_FMA
-MATHRI_THUNKV32(log2p1f, p0, log2p1f_p0)
-MATHRI_THUNKV32(log2p1f, p1, log2p1f_p0)
-MATHRI_THUNKV32(log2p1f, p2, log2p1f_p0)
-MATHRI_THUNKV32(log2p1f, p3, log2p1f_p0)
-MATHRI_THUNKV32(log2p1f, p4, log2p1f_p0)
-MATHRI_THUNKV32(log2p1f, p5, log2p1f_p0)
-#endif
 #if !MATHRI_FMA
+#if !MATHRI_X86
 MATHRI_THUNK32(log2p1f, p0, log2p1f_p0)
 MATHRI_THUNK32(log2p1f, p1, log2p1f_p0)
 MATHRI_THUNK32(log2p1f, p2, log2p1f_p0)
 MATHRI_THUNK32(log2p1f, p3, log2p1f_p0)
 MATHRI_THUNK32(log2p1f, p4, log2p1f_p0)
 MATHRI_THUNK32(log2p1f, p5, log2p1f_p0)
+#endif
 #endif

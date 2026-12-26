@@ -4,7 +4,7 @@
 #include "../internal.h"
 
 #if MATHRI_FMA
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_sq_poly(double x) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_sq_poly(double w) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[14] MATHRI_POOL_ALIGN(14 * sizeof(double)) = {0x1.5555555555555p-3, 0x1.344bdb300858p-5, -0x1.107631ede3a45p-5, 0x1.f388139d1c36bp-6, -0x1.030855ffc425ap-9, 0x1.62c4c44a04acp-7, 0x1.311e0c873d024p-7, 0x1.7c7a40ebde1d5p-7, 0x1.c96a93ad30afbp-7, 0x1.1c5053cada7e5p-6, 0x1.6e8b90ef777edp-6, 0x1.f1c71cf68fa01p-6, 0x1.6db6db6c9e9d5p-5, 0x1.333333333433p-4};
   const double *k_f64 = k_f64_tab;
@@ -25,22 +25,22 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_sq_poly(double x)
   const double kd13 = k_f64[13];
   // P(w), of degree 13, by Estrin's scheme with w2 = w^2, w4 = w^4, w8 = w^8: arcsin z = z
   // + z*w*P(w), where w = z^2.
-  const double w2 = x * x;
+  const double w2 = w * w;
   const double w4 = w2 * w2;
   const double w8 = w4 * w4;
-  const double p1 = mathri_fma(x, kd12, kd13);
-  const double p3 = mathri_fma(x, kd10, kd11);
-  const double p5 = mathri_fma(x, kd8, kd9);
-  const double p7 = mathri_fma(x, kd6, kd7);
-  const double p9 = mathri_fma(x, kd4, kd5);
-  const double p11 = mathri_fma(x, kd2, kd3);
+  const double p1 = mathri_fma(w, kd12, kd13);
+  const double p3 = mathri_fma(w, kd10, kd11);
+  const double p5 = mathri_fma(w, kd8, kd9);
+  const double p7 = mathri_fma(w, kd6, kd7);
+  const double p9 = mathri_fma(w, kd4, kd5);
+  const double p11 = mathri_fma(w, kd2, kd3);
   const double q0 = mathri_fma(w2, p3, p1);
   const double q1 = mathri_fma(w2, p7, p5);
   const double q2 = mathri_fma(w2, p11, p9);
   const double r0 = mathri_fma(w4, q1, q0);
   const double r1 = mathri_fma(w4, kd1, q2);
   const double p = mathri_fma(w8, r1, r0);
-  return mathri_fma(x, p, kd0);
+  return mathri_fma(w, p, kd0);
 }
 #endif
 

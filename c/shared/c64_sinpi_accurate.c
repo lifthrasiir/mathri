@@ -2,11 +2,11 @@
 #include "../internal.h"
 #include "../inline/c64_mul.h"
 
-MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_c64_sinpi_accurate(uint64_t x) {
+MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_c64_sinpi_accurate(uint64_t ux) {
   MATHRI_FP_EXCEPT
   // Accurate path: split x into |x| and its sign bit sx.
-  const uint64_t ax = mathri_low64(x, 63);
-  const uint64_t sx = x >> 63;
+  const uint64_t ax = mathri_low64(ux, 63);
+  const uint64_t sx = ux >> 63;
   // Exact reduction of |x|: table index, sign and magnitude of the rest. Mantissa as limbs
   // lo, hi of m = 2^52 + fraction.
 
@@ -412,20 +412,20 @@ MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_c64_sinpi_accurate(uint6
   // bw = 32*(index of a0): bit position of a0 in N.
   // M = top 64 bits of N, its lowest bit set if anything below is nonzero. log2 of the top
   // limb, by binary search.
-  const uint64_t x_1 = a2_1 >> 16;
-  const uint64_t c = mathri_bit64(0 < x_1);
-  const uint64_t curp = mathri_sel64_lt64(0, c, x_1, a2_1);
-  const uint64_t x_2 = curp >> 8;
-  const uint64_t c_1 = mathri_bit64(0 < x_2);
-  const uint64_t curp_1 = mathri_sel64_lt64(0, c_1, x_2, curp);
-  const uint64_t x_3 = curp_1 >> 4;
-  const uint64_t c_2 = mathri_bit64(0 < x_3);
-  const uint64_t curp_2 = mathri_sel64_lt64(0, c_2, x_3, curp_1);
-  const uint64_t x_4 = curp_2 >> 2;
-  const uint64_t c_3 = mathri_bit64(0 < x_4);
-  const uint64_t curp_3 = mathri_sel64_lt64(0, c_3, x_4, curp_2);
-  const uint64_t x_5 = curp_3 >> 1;
-  const uint64_t c_4 = mathri_bit64(0 < x_5);
+  const uint64_t x = a2_1 >> 16;
+  const uint64_t c = mathri_bit64(0 < x);
+  const uint64_t curp = mathri_sel64_lt64(0, c, x, a2_1);
+  const uint64_t x_1 = curp >> 8;
+  const uint64_t c_1 = mathri_bit64(0 < x_1);
+  const uint64_t curp_1 = mathri_sel64_lt64(0, c_1, x_1, curp);
+  const uint64_t x_2 = curp_1 >> 4;
+  const uint64_t c_2 = mathri_bit64(0 < x_2);
+  const uint64_t curp_2 = mathri_sel64_lt64(0, c_2, x_2, curp_1);
+  const uint64_t x_3 = curp_2 >> 2;
+  const uint64_t c_3 = mathri_bit64(0 < x_3);
+  const uint64_t curp_3 = mathri_sel64_lt64(0, c_3, x_3, curp_2);
+  const uint64_t x_4 = curp_3 >> 1;
+  const uint64_t c_4 = mathri_bit64(0 < x_4);
   const uint64_t lg = mathri_sel64_lt64(0, c, 16, 0) + mathri_sel64_lt64(0, c_1, 8, 0) + mathri_sel64_lt64(0, c_2, 4, 0) + mathri_sel64_lt64(0, c_3, 2, 0) + mathri_bit64(0 < c_4);
   const uint64_t k = lg + 1;
   const uint64_t M = (((((a1_1 << 32) | a0_1) >> (k & 63)) & 0xffffffff) + (((((a2_1 << 32) | a1_1) >> (k & 63)) & 0xffffffff) << 32)) | mathri_bit64(0 < (mathri_sel64_lt64(0, N7, s6 | N4, mathri_sel64_lt64(0, N6, s6, s5)) | ((a0_1 << ((31 - lg) & 63)) & 0xffffffff)));

@@ -49,137 +49,137 @@ MATHRI_HIDDEN double mathri_lgammaf_gamma(double z) {
   const double p = 0x1p1 + t * (kd8 + t * (kd9 + t * (kd10 + t * (kd11 + t * (kd12 + t * (kd13 + t * (kd14 + t * (kd15 + t * (kd16 + t * (kd17 + t * (kd18 + t * (kd19 + t * (kd20 + t * (kd21 + t * (kd22 + t * kd23)))))))))))))));
   // For -5 <= k <= 3 balanced products of masked factors: at most 3 in N, 5 in D. Else one
   // product of |k| factors, in N or in D by the sign of k.
-  const uint32_t v0 = ko;
-  const double v1 = z;
-  double zp;
-  if (v0 - 59 < 9) {
+  const uint32_t ko_1 = ko;
+  const double zp = z;
+  double y;
+  if (ko_1 - 59 < 9) {
+    double v0;
+    if (ko_1 < 65) {
+      v0 = 0x1p0;
+    } else {
+      v0 = zp - 0x1p0;
+    }
+    double v1;
+    if (ko_1 < 66) {
+      v1 = 0x1p0;
+    } else {
+      v1 = zp - 0x1p1;
+    }
     double v2;
-    if (v0 < 65) {
+    if (ko_1 < 67) {
       v2 = 0x1p0;
     } else {
-      v2 = v1 - 0x1p0;
+      v2 = zp - 0x1.8p1;
     }
     double v3;
-    if (v0 < 66) {
-      v3 = 0x1p0;
+    if (ko_1 < 63) {
+      v3 = zp + 0x1p0;
     } else {
-      v3 = v1 - 0x1p1;
+      v3 = 0x1p0;
     }
     double v4;
-    if (v0 < 67) {
-      v4 = 0x1p0;
+    if (ko_1 < 62) {
+      v4 = zp + 0x1p1;
     } else {
-      v4 = v1 - 0x1.8p1;
+      v4 = 0x1p0;
     }
     double v5;
-    if (v0 < 63) {
-      v5 = v1 + 0x1p0;
+    if (ko_1 < 61) {
+      v5 = zp + 0x1.8p1;
     } else {
       v5 = 0x1p0;
     }
     double v6;
-    if (v0 < 62) {
-      v6 = v1 + 0x1p1;
+    if (ko_1 < 60) {
+      v6 = zp + 0x1p2;
     } else {
       v6 = 0x1p0;
     }
-    double v7;
-    if (v0 < 61) {
-      v7 = v1 + 0x1.8p1;
-    } else {
-      v7 = 0x1p0;
-    }
-    double v8;
-    if (v0 < 60) {
-      v8 = v1 + 0x1p2;
-    } else {
-      v8 = 0x1p0;
-    }
-    zp = p * (v2 * v3 * v4) / (mathri_seld_lt32(v0, 64, v1, 0x1p0) * v5 * (v6 * v7) * v8);
+    y = p * (v0 * v1 * v2) / (mathri_seld_lt32(ko_1, 64, zp, 0x1p0) * v3 * (v4 * v5) * v6);
   } else {
     const double u = t + 0x1.8p1;
     // Product of the |k| factors b + j for large |k|, where b = u = x - k if k >= 0
     // (numerator) and b = x if k < 0 (denominator): c = |k| = 8q + r, q blocks of 8 and r
     // more factors.
-    const uint32_t c = mathri_sel32_lt32(63, v0, v0 - 64, 64 - v0);
+    const uint32_t c = mathri_sel32_lt32(63, ko_1, ko_1 - 64, 64 - ko_1);
     const uint32_t r = c & 7;
-    const double b = mathri_seld_lt32(63, v0, u, v1);
-    const double rho = mathri_seld_lt32(63, v0, v1, u);
+    const double b = mathri_seld_lt32(63, ko_1, u, zp);
+    const double rho = mathri_seld_lt32(63, ko_1, zp, u);
     // Balanced product: r factors rho - (i + 1), then the blocks of 8; unused ones are 1.
-    double v9;
+    double v7;
     if (0 < r) {
-      v9 = rho - 0x1p0;
+      v7 = rho - 0x1p0;
+    } else {
+      v7 = 0x1p0;
+    }
+    double v8;
+    if (1 < r) {
+      v8 = rho - 0x1p1;
+    } else {
+      v8 = 0x1p0;
+    }
+    double v9;
+    if (2 < r) {
+      v9 = rho - 0x1.8p1;
     } else {
       v9 = 0x1p0;
     }
     double v10;
-    if (1 < r) {
-      v10 = rho - 0x1p1;
+    if (3 < r) {
+      v10 = rho - 0x1p2;
     } else {
       v10 = 0x1p0;
     }
     double v11;
-    if (2 < r) {
-      v11 = rho - 0x1.8p1;
+    if (4 < r) {
+      v11 = rho - 0x1.4p2;
     } else {
       v11 = 0x1p0;
     }
     double v12;
-    if (3 < r) {
-      v12 = rho - 0x1p2;
+    if (5 < r) {
+      v12 = rho - 0x1.8p2;
     } else {
       v12 = 0x1p0;
     }
     double v13;
-    if (4 < r) {
-      v13 = rho - 0x1.4p2;
+    if (6 < r) {
+      v13 = rho - 0x1.cp2;
     } else {
       v13 = 0x1p0;
     }
     double v14;
-    if (5 < r) {
-      v14 = rho - 0x1.8p2;
+    if (7 < c) {
+      v14 = (b + 0.0) * (b + 0x1p0) * ((b + 0x1p1) * (b + 0x1.8p1)) * ((b + 0x1p2) * (b + 0x1.4p2) * ((b + 0x1.8p2) * (b + 0x1.cp2)));
     } else {
       v14 = 0x1p0;
     }
     double v15;
-    if (6 < r) {
-      v15 = rho - 0x1.cp2;
+    if (15 < c) {
+      v15 = (b + 0x1p3) * (b + 0x1.2p3) * ((b + 0x1.4p3) * (b + 0x1.6p3)) * ((b + 0x1.8p3) * (b + 0x1.ap3) * ((b + 0x1.cp3) * (b + 0x1.ep3)));
     } else {
       v15 = 0x1p0;
     }
     double v16;
-    if (7 < c) {
-      v16 = (b + 0.0) * (b + 0x1p0) * ((b + 0x1p1) * (b + 0x1.8p1)) * ((b + 0x1p2) * (b + 0x1.4p2) * ((b + 0x1.8p2) * (b + 0x1.cp2)));
+    if (23 < c) {
+      v16 = (b + 0x1p4) * (b + 0x1.1p4) * ((b + 0x1.2p4) * (b + 0x1.3p4)) * ((b + 0x1.4p4) * (b + 0x1.5p4) * ((b + 0x1.6p4) * (b + 0x1.7p4)));
     } else {
       v16 = 0x1p0;
     }
     double v17;
-    if (15 < c) {
-      v17 = (b + 0x1p3) * (b + 0x1.2p3) * ((b + 0x1.4p3) * (b + 0x1.6p3)) * ((b + 0x1.8p3) * (b + 0x1.ap3) * ((b + 0x1.cp3) * (b + 0x1.ep3)));
+    if (31 < c) {
+      v17 = (b + 0x1.8p4) * (b + 0x1.9p4) * ((b + 0x1.ap4) * (b + 0x1.bp4)) * ((b + 0x1.cp4) * (b + 0x1.dp4) * ((b + 0x1.ep4) * (b + 0x1.fp4)));
     } else {
       v17 = 0x1p0;
     }
     double v18;
-    if (23 < c) {
-      v18 = (b + 0x1p4) * (b + 0x1.1p4) * ((b + 0x1.2p4) * (b + 0x1.3p4)) * ((b + 0x1.4p4) * (b + 0x1.5p4) * ((b + 0x1.6p4) * (b + 0x1.7p4)));
+    if (39 < c) {
+      v18 = (b + kd0) * (b + kd1) * ((b + kd2) * (b + kd3)) * ((b + kd4) * (b + kd5) * ((b + kd6) * (b + kd7)));
     } else {
       v18 = 0x1p0;
     }
-    double v19;
-    if (31 < c) {
-      v19 = (b + 0x1.8p4) * (b + 0x1.9p4) * ((b + 0x1.ap4) * (b + 0x1.bp4)) * ((b + 0x1.cp4) * (b + 0x1.dp4) * ((b + 0x1.ep4) * (b + 0x1.fp4)));
-    } else {
-      v19 = 0x1p0;
-    }
-    double v20;
-    if (39 < c) {
-      v20 = (b + kd0) * (b + kd1) * ((b + kd2) * (b + kd3)) * ((b + kd4) * (b + kd5) * ((b + kd6) * (b + kd7)));
-    } else {
-      v20 = 0x1p0;
-    }
-    const double prod = v9 * v10 * (v11 * v12) * (v13 * v14 * (v15 * v16)) * (v17 * v18 * (v19 * v20));
-    zp = p * mathri_seld_lt32(63, v0, prod, 0x1p0) / mathri_seld_lt32(63, v0, 0x1p0, prod);
+    const double prod = v7 * v8 * (v9 * v10) * (v11 * v12 * (v13 * v14)) * (v15 * v16 * (v17 * v18));
+    y = p * mathri_seld_lt32(63, ko_1, prod, 0x1p0) / mathri_seld_lt32(63, ko_1, 0x1p0, prod);
   }
-  return zp;
+  return y;
 }

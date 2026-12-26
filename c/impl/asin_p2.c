@@ -522,11 +522,11 @@ MATHRI_IMPL mathri_f64x8 mathri_impl_asin_p2_x8(mathri_f64x8 x) {
 #endif
 
 /* The public names that run it. */
-MATHRI_THUNK64(asin, p2, asin_p2)
-MATHRI_THUNK64(asin, p3, asin_p2)
-MATHRI_THUNK64(asin, p4, asin_p2)
-MATHRI_THUNK64(asin, p5, asin_p2)
-MATHRI_THUNK64(asin, p6, asin_p2)
-MATHRI_THUNK64(asin, p7, asin_p2)
-MATHRI_THUNK64(asin, p8, asin_p2)
-MATHRI_THUNK64(asin, p9, asin_p2)
+MATHRI_THUNKV64(asin, p2, asin_p2)
+MATHRI_THUNKV64(asin, p3, asin_p2)
+MATHRI_THUNKV64(asin, p4, asin_p2)
+MATHRI_THUNKV64(asin, p5, asin_p2)
+MATHRI_THUNKV64(asin, p6, asin_p2)
+MATHRI_THUNKV64(asin, p7, asin_p2)
+MATHRI_THUNKV64(asin, p8, asin_p2)
+MATHRI_THUNKV64(asin, p9, asin_p2)

@@ -622,21 +622,8 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_powrf_p9_x16(mathri_f32x16 x, mathri_f32x1
 #endif
 
 /* The public names that run it. */
-MATHRI_THUNK32_2(powrf, p9, powrf_p9)
-MATHRI_THUNK32_2(powrf, p10, powrf_p9)
-MATHRI_THUNK32_2(powrf, p11, powrf_p9)
-MATHRI_THUNK32_2(powrf, p12, powrf_p9)
-MATHRI_THUNK32_2(powrf, p13, powrf_p9)
-#if MATHRI_FMA
-#if MATHRI_X86
-MATHRI_THUNKS32_2(powrf, p14, powrf_p9)
-MATHRI_THUNKS32_2(powrf, p15, powrf_p9)
-MATHRI_THUNKS32_2(powrf, p16, powrf_p9)
-MATHRI_THUNKS32_2(powrf, p17, powrf_p9)
-MATHRI_THUNKS32_2(powrf, p18, powrf_p9)
-MATHRI_THUNKS32_2(powrf, p19, powrf_p9)
-MATHRI_THUNKS32_2(powrf, p20, powrf_p9)
-MATHRI_THUNKS32_2(powrf, p21, powrf_p9)
-MATHRI_THUNKS32_2(powrf, p22, powrf_p9)
-#endif
-#endif
+MATHRI_THUNKV32_2(powrf, p9, powrf_p9)
+MATHRI_THUNKV32_2(powrf, p10, powrf_p9)
+MATHRI_THUNKV32_2(powrf, p11, powrf_p9)
+MATHRI_THUNKV32_2(powrf, p12, powrf_p9)
+MATHRI_THUNKV32_2(powrf, p13, powrf_p9)

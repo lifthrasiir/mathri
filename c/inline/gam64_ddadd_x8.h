@@ -2,8 +2,8 @@
 #ifndef MATHRI_INLINE_GAM64_DDADD_X8_H
 #define MATHRI_INLINE_GAM64_DDADD_X8_H
 #include "../internal.h"
-#include "../inline/gam64_t2s_x8.h"
 #include "../inline/gam64_f2s_x8.h"
+#include "../inline/gam64_t2s_x8.h"
 
 struct mathri_gam64_ddadd_x8_r { mv_f64x8 r0; mv_f64x8 r1; };
 static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_gam64_ddadd_x8_r mathri_gam64_ddadd_x8(mv_f64x8 ah, mv_f64x8 al, mv_f64x8 bh, mv_f64x8 bl, mv_mx8 act) {

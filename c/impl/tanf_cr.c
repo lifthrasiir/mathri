@@ -60,7 +60,7 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED float mathri_tanf_cr_slow(float
           const uint32_t v1 = mathri_tab_tanf_cr_exc32_val[v0];
           return mathri_float((ux & 0x80000000) ^ v1);
         } else {
-          double v4;
+          double v2;
           if (mathri_fabsf(x) < kf1) {
             // Fast path (|x| < 2^20): x*128/pi = K + t, K the integer nearest to it. kf = xd*128/pi +
             // 1.5*2^52 holds K in the low bits of its word.
@@ -80,18 +80,18 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED float mathri_tanf_cr_slow(float
             // cos(step*t) = 1 + t^2*pc, sin(step*t) = step*t*(1 + t^2*ps), step = 2*pi/256.
             const double pc = kd2 + kd3 * t2;
             const double ps = kd0 + kd1 * t2;
-            const double v2 = t;
+            const double idx_1 = t;
             const uint32_t ic = idx + 64;
 
             // Kernel: sin(2*pi*(i + t)/256) from tables, s = sin, c = cos * 2*pi/256 at i.
             const double s_1 = mathri_double(mathri_tab_sinf_cr_sin[ic & 0xff]);
             const double c_1 = mathri_double(mathri_tab_sinf_cr_cos[ic & 0xff]);
-            const double t2_1 = v2 * v2;
-            const double ct_1 = c_1 * v2;
+            const double t2_1 = idx_1 * idx_1;
+            const double ct_1 = c_1 * idx_1;
             // cos(step*t) = 1 + t^2*pc, sin(step*t) = step*t*(1 + t^2*ps), step = 2*pi/256.
             const double pc_1 = kd2 + kd3 * t2_1;
             const double ps_1 = kd0 + kd1 * t2_1;
-            v4 = (s + s * t2 * pc + (ct + ct * t2 * ps)) / (s_1 + s_1 * t2_1 * pc_1 + (ct_1 + ct_1 * t2_1 * ps_1));
+            v2 = (s + s * t2 * pc + (ct + ct * t2 * ps)) / (s_1 + s_1 * t2_1 * pc_1 + (ct_1 + ct_1 * t2_1 * ps_1));
           } else {
             // Payne-Hanek reduction of |x| = m*2^(b-150): m is the 24-bit significand, b the biased
             // exponent. The table row b holds 128 bits of 2^(b-23)/pi in four 32-bit limbs.
@@ -113,34 +113,34 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED float mathri_tanf_cr_slow(float
             // t = |x|*128/pi - K. The low byte lb of rem is moved to the second term, so both
             // conversions are exact and the sum rounds only once.
             const double t_1 = mathri_i2d(rem - lb) * kd8 + mathri_i2d((lb << 45) + (flo >> 19)) * kd9;
-            const uint32_t idx_1 = (uint32_t)(r >> 56);
+            const uint32_t idx_2 = (uint32_t)(r >> 56);
             // Quotient at |x|; tan is odd, so negate for negative x.
             // tan = sin/cos: the sine kernel at index idx, and at idx + 64 (a quarter period further)
             // for the cosine.
 
             // Kernel: sin(2*pi*(i + t)/256) from tables, s = sin, c = cos * 2*pi/256 at i.
-            const double s_2 = mathri_double(mathri_tab_sinf_cr_sin[idx_1]);
-            const double c_2 = mathri_double(mathri_tab_sinf_cr_cos[idx_1]);
+            const double s_2 = mathri_double(mathri_tab_sinf_cr_sin[idx_2]);
+            const double c_2 = mathri_double(mathri_tab_sinf_cr_cos[idx_2]);
             const double t2_2 = t_1 * t_1;
             const double ct_2 = c_2 * t_1;
             // cos(step*t) = 1 + t^2*pc, sin(step*t) = step*t*(1 + t^2*ps), step = 2*pi/256.
             const double pc_2 = kd2 + kd3 * t2_2;
             const double ps_2 = kd0 + kd1 * t2_2;
-            const double v3 = t_1;
-            const uint32_t ic_1 = idx_1 + 64;
+            const double idx_3 = t_1;
+            const uint32_t ic_1 = idx_2 + 64;
 
             // Kernel: sin(2*pi*(i + t)/256) from tables, s = sin, c = cos * 2*pi/256 at i.
             const double s_3 = mathri_double(mathri_tab_sinf_cr_sin[ic_1 & 0xff]);
             const double c_3 = mathri_double(mathri_tab_sinf_cr_cos[ic_1 & 0xff]);
-            const double t2_3 = v3 * v3;
-            const double ct_3 = c_3 * v3;
+            const double t2_3 = idx_3 * idx_3;
+            const double ct_3 = c_3 * idx_3;
             // cos(step*t) = 1 + t^2*pc, sin(step*t) = step*t*(1 + t^2*ps), step = 2*pi/256.
             const double pc_3 = kd2 + kd3 * t2_3;
             const double ps_3 = kd0 + kd1 * t2_3;
             const double q = (s_2 + s_2 * t2_2 * pc_2 + (ct_2 + ct_2 * t2_2 * ps_2)) / (s_3 + s_3 * t2_3 * pc_3 + (ct_3 + ct_3 * t2_3 * ps_3));
-            v4 = mathri_negd_ltf(x, 0.0f, q);
+            v2 = mathri_negd_ltf(x, 0.0f, q);
           }
-          return mathri_d2f(v4);
+          return mathri_d2f(v2);
         }
       }
     } else {
@@ -168,7 +168,7 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED float mathri_tanf_cr_slow(float
           const double z = mathri_double(mathri_tab_tanf_cr_exc_val[(ax_1 * 0xcdb7) >> 21]);
           return mathri_d2f(mathri_negd_eq32(ux_1 >> 31, 1, z));
         } else {
-          double v5;
+          double v3;
           if (ax_1 < 0x49800000) {
             // Fast reduction (|x| < 2^20): 2|x|/pi = N + u, N an integer, |u| <= 65/128. It reduces
             // a2 = 2|x| by 1/pi.
@@ -194,7 +194,7 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED float mathri_tanf_cr_slow(float
             // Bit 0 of nb is the parity of N: it selects the quotient.
             const double y = mathri_seld_eq32(nb & 1, 1, c_4, sn) / mathri_seld_eq32(nb & 1, 1, sn, c_4);
             // Negate when exactly one of N odd and x < 0 holds.
-            v5 = mathri_negd_eq32((nb ^ sgn) & 1, 1, y);
+            v3 = mathri_negd_eq32((nb ^ sgn) & 1, 1, y);
           } else {
             // Payne-Hanek reduction of |x| = m*2^(b-150) (|x| >= 2^20): m is the 24-bit significand,
             // b the biased exponent; row b of the tables holds 128 bits of 2^(b-23)/pi.
@@ -213,11 +213,11 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED float mathri_tanf_cr_slow(float
             const uint64_t rem_1 = mathri_low64(r_1, 56) - UINT64_C(0x80000000000000);
             const uint64_t lb_1 = fhi_1 & 0xff;
             const double t_2 = mathri_i2d(rem_1 - lb_1) * kd8 + mathri_i2d((lb_1 << 45) + (flo_1 >> 19)) * kd9;
-            const uint32_t idx_2 = (uint32_t)(r_1 >> 56);
+            const uint32_t idx_4 = (uint32_t)(r_1 >> 56);
 
             // Rescale to the kernel's argument: w = (K + 32) mod 256, u = (w mod 64 - 32 + t)/64, and
             // N has the parity of w >> 6.
-            const uint32_t w = (idx_2 + 32) & 0xff;
+            const uint32_t w = (idx_4 + 32) & 0xff;
             const double u_1 = (mathri_i2d((uint64_t)(w & 63) - 32) + t_2) * kd31;
             const uint32_t nb_1 = w >> 6;
             const uint32_t sgn_1 = ux_1 >> 31;
@@ -232,9 +232,9 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED float mathri_tanf_cr_slow(float
             // Bit 0 of nb is the parity of N: it selects the quotient.
             const double y_1 = mathri_seld_eq32(nb_1 & 1, 1, c_5, sn_1) / mathri_seld_eq32(nb_1 & 1, 1, sn_1, c_5);
             // Negate when exactly one of N odd and x < 0 holds.
-            v5 = mathri_negd_eq32((nb_1 ^ sgn_1) & 1, 1, y_1);
+            v3 = mathri_negd_eq32((nb_1 ^ sgn_1) & 1, 1, y_1);
           }
-          return mathri_d2f(v5);
+          return mathri_d2f(v3);
         }
       }
     } else {
@@ -328,7 +328,7 @@ MATHRI_IMPL float mathri_impl_tanf_cr(float x) {
           const uint32_t v1 = mathri_tab_tanf_cr_exc32_val[v0];
           return mathri_float((ux & 0x80000000) ^ v1);
         } else {
-          double v4;
+          double v2;
           if (mathri_fabsf(x) < kf1) {
             // Fast path (|x| < 2^20): x*128/pi = K + t, K the integer nearest to it. kf = xd*128/pi +
             // 1.5*2^52 holds K in the low bits of its word.
@@ -348,18 +348,18 @@ MATHRI_IMPL float mathri_impl_tanf_cr(float x) {
             // cos(step*t) = 1 + t^2*pc, sin(step*t) = step*t*(1 + t^2*ps), step = 2*pi/256.
             const double pc = kd2 + kd3 * t2;
             const double ps = kd0 + kd1 * t2;
-            const double v2 = t;
+            const double idx_1 = t;
             const uint32_t ic = idx + 64;
 
             // Kernel: sin(2*pi*(i + t)/256) from tables, s = sin, c = cos * 2*pi/256 at i.
             const double s_1 = mathri_double(mathri_tab_sinf_cr_sin[ic & 0xff]);
             const double c_1 = mathri_double(mathri_tab_sinf_cr_cos[ic & 0xff]);
-            const double t2_1 = v2 * v2;
-            const double ct_1 = c_1 * v2;
+            const double t2_1 = idx_1 * idx_1;
+            const double ct_1 = c_1 * idx_1;
             // cos(step*t) = 1 + t^2*pc, sin(step*t) = step*t*(1 + t^2*ps), step = 2*pi/256.
             const double pc_1 = kd2 + kd3 * t2_1;
             const double ps_1 = kd0 + kd1 * t2_1;
-            v4 = (s + s * t2 * pc + (ct + ct * t2 * ps)) / (s_1 + s_1 * t2_1 * pc_1 + (ct_1 + ct_1 * t2_1 * ps_1));
+            v2 = (s + s * t2 * pc + (ct + ct * t2 * ps)) / (s_1 + s_1 * t2_1 * pc_1 + (ct_1 + ct_1 * t2_1 * ps_1));
           } else {
             // Payne-Hanek reduction of |x| = m*2^(b-150): m is the 24-bit significand, b the biased
             // exponent. The table row b holds 128 bits of 2^(b-23)/pi in four 32-bit limbs.
@@ -381,34 +381,34 @@ MATHRI_IMPL float mathri_impl_tanf_cr(float x) {
             // t = |x|*128/pi - K. The low byte lb of rem is moved to the second term, so both
             // conversions are exact and the sum rounds only once.
             const double t_1 = mathri_i2d(rem - lb) * kd8 + mathri_i2d((lb << 45) + (flo >> 19)) * kd9;
-            const uint32_t idx_1 = (uint32_t)(r >> 56);
+            const uint32_t idx_2 = (uint32_t)(r >> 56);
             // Quotient at |x|; tan is odd, so negate for negative x.
             // tan = sin/cos: the sine kernel at index idx, and at idx + 64 (a quarter period further)
             // for the cosine.
 
             // Kernel: sin(2*pi*(i + t)/256) from tables, s = sin, c = cos * 2*pi/256 at i.
-            const double s_2 = mathri_double(mathri_tab_sinf_cr_sin[idx_1]);
-            const double c_2 = mathri_double(mathri_tab_sinf_cr_cos[idx_1]);
+            const double s_2 = mathri_double(mathri_tab_sinf_cr_sin[idx_2]);
+            const double c_2 = mathri_double(mathri_tab_sinf_cr_cos[idx_2]);
             const double t2_2 = t_1 * t_1;
             const double ct_2 = c_2 * t_1;
             // cos(step*t) = 1 + t^2*pc, sin(step*t) = step*t*(1 + t^2*ps), step = 2*pi/256.
             const double pc_2 = kd2 + kd3 * t2_2;
             const double ps_2 = kd0 + kd1 * t2_2;
-            const double v3 = t_1;
-            const uint32_t ic_1 = idx_1 + 64;
+            const double idx_3 = t_1;
+            const uint32_t ic_1 = idx_2 + 64;
 
             // Kernel: sin(2*pi*(i + t)/256) from tables, s = sin, c = cos * 2*pi/256 at i.
             const double s_3 = mathri_double(mathri_tab_sinf_cr_sin[ic_1 & 0xff]);
             const double c_3 = mathri_double(mathri_tab_sinf_cr_cos[ic_1 & 0xff]);
-            const double t2_3 = v3 * v3;
-            const double ct_3 = c_3 * v3;
+            const double t2_3 = idx_3 * idx_3;
+            const double ct_3 = c_3 * idx_3;
             // cos(step*t) = 1 + t^2*pc, sin(step*t) = step*t*(1 + t^2*ps), step = 2*pi/256.
             const double pc_3 = kd2 + kd3 * t2_3;
             const double ps_3 = kd0 + kd1 * t2_3;
             const double q = (s_2 + s_2 * t2_2 * pc_2 + (ct_2 + ct_2 * t2_2 * ps_2)) / (s_3 + s_3 * t2_3 * pc_3 + (ct_3 + ct_3 * t2_3 * ps_3));
-            v4 = mathri_negd_ltf(x, 0.0f, q);
+            v2 = mathri_negd_ltf(x, 0.0f, q);
           }
-          return mathri_d2f(v4);
+          return mathri_d2f(v2);
         }
       }
     } else {
@@ -463,7 +463,7 @@ MATHRI_IMPL float mathri_impl_tanf_cr(float x) {
           const double z = mathri_double(mathri_tab_tanf_cr_exc_val[(ax_1 * 0xcdb7) >> 21]);
           return mathri_d2f(mathri_negd_eq32(ux_1 >> 31, 1, z));
         } else {
-          double v5;
+          double v3;
           if (ax_1 < 0x49800000) {
             // Fast reduction (|x| < 2^20): 2|x|/pi = N + u, N an integer, |u| <= 65/128. It reduces
             // a2 = 2|x| by 1/pi.
@@ -489,7 +489,7 @@ MATHRI_IMPL float mathri_impl_tanf_cr(float x) {
             // Bit 0 of nb is the parity of N: it selects the quotient.
             const double y = mathri_seld_eq32(nb & 1, 1, c_4, sn) / mathri_seld_eq32(nb & 1, 1, sn, c_4);
             // Negate when exactly one of N odd and x < 0 holds.
-            v5 = mathri_negd_eq32((nb ^ sgn) & 1, 1, y);
+            v3 = mathri_negd_eq32((nb ^ sgn) & 1, 1, y);
           } else {
             // Payne-Hanek reduction of |x| = m*2^(b-150) (|x| >= 2^20): m is the 24-bit significand,
             // b the biased exponent; row b of the tables holds 128 bits of 2^(b-23)/pi.
@@ -508,11 +508,11 @@ MATHRI_IMPL float mathri_impl_tanf_cr(float x) {
             const uint64_t rem_1 = mathri_low64(r_1, 56) - UINT64_C(0x80000000000000);
             const uint64_t lb_1 = fhi_1 & 0xff;
             const double t_2 = mathri_i2d(rem_1 - lb_1) * kd22 + mathri_i2d((lb_1 << 45) + (flo_1 >> 19)) * kd23;
-            const uint32_t idx_2 = (uint32_t)(r_1 >> 56);
+            const uint32_t idx_4 = (uint32_t)(r_1 >> 56);
 
             // Rescale to the kernel's argument: w = (K + 32) mod 256, u = (w mod 64 - 32 + t)/64, and
             // N has the parity of w >> 6.
-            const uint32_t w = (idx_2 + 32) & 0xff;
+            const uint32_t w = (idx_4 + 32) & 0xff;
             const double u_1 = (mathri_i2d((uint64_t)(w & 63) - 32) + t_2) * kd21;
             const uint32_t nb_1 = w >> 6;
             const uint32_t sgn_1 = ux_1 >> 31;
@@ -527,9 +527,9 @@ MATHRI_IMPL float mathri_impl_tanf_cr(float x) {
             // Bit 0 of nb is the parity of N: it selects the quotient.
             const double y_1 = mathri_seld_eq32(nb_1 & 1, 1, c_5, sn_1) / mathri_seld_eq32(nb_1 & 1, 1, sn_1, c_5);
             // Negate when exactly one of N odd and x < 0 holds.
-            v5 = mathri_negd_eq32((nb_1 ^ sgn_1) & 1, 1, y_1);
+            v3 = mathri_negd_eq32((nb_1 ^ sgn_1) & 1, 1, y_1);
           }
-          return mathri_d2f(v5);
+          return mathri_d2f(v3);
         }
       }
     } else {

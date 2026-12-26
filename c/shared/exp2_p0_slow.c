@@ -38,11 +38,11 @@ MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_exp2_p0_slow(double x) {
       if (ax < UINT64_C(0x3c70000000000000)) {
         return 0x1p0;
       } else {
-        const double v2 = x;
+        const double x_1 = x;
         // Kernel: 2^x = 2^floor(k/4096) * (th + fl), with k = about
         // 4096*x in the low bits of s = x + big constant; z = x - k/4096.
-        const double s = v2 + kd5;
-        const double z = v2 - (s - kd5);
+        const double s = x_1 + kd5;
+        const double z = x_1 - (s - kd5);
         const uint64_t sb = mathri_bits64(s);
         // th + tl = 2^(j/4096), j = k mod 4096, as the product of
         // two double-double table entries (high and low 6 bits).
@@ -64,13 +64,13 @@ MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_exp2_p0_slow(double x) {
         } else {
           y = mathri_double(mathri_bits64(y_1) + ((sb >> 12) << 52) + UINT64_C(0x400000000000000)) * kd6;
         }
-        int v3;
+        int v2;
         if (mathri_expect(mathri_abits64(y) < UINT64_C(0x10000000000000), 0)) {
-          v3 = 0 < (ux & ((UINT64_C(1) << ((1075 - ((ux >> 52) & 0x7ff)) & 63)) - 1));
+          v2 = 0 < (ux & ((UINT64_C(1) << ((1075 - ((ux >> 52) & 0x7ff)) & 63)) - 1));
         } else {
-          v3 = mathri_abits64(y) < UINT64_C(0x10000000000000);
+          v2 = mathri_abits64(y) < UINT64_C(0x10000000000000);
         }
-        if (v3) {
+        if (v2) {
           mathri_flag_underflow_d(kd0);
           return y;
         } else {

@@ -30,12 +30,13 @@ MATHRI_IMPL double mathri_impl_hypot_cr(double x, double y) {
       const double big = mathri_maxd(x2, y2);
       const double small = mathri_mind(x2, y2);
       const double e = small - (r - big) + (mathri_fma(x, x, -x2) + mathri_fma(y, y, -y2));
-      // y0 just below 1/(2 sqrt r) (within 2^-9): bit-trick seed w, one Newton step.
+      // y0 just below 1/(2 sqrt r) (within 2^-9): bit-trick seed w, one Newton step; d = e -
+      // (th^2 - r).
       const double w = mathri_double(UINT64_C(0x5fe6ec85e0000000) - (mathri_bits64(r) >> 1));
       const double y0 = w * kd1 * mathri_fma(-(r * w), w, 0x1.8p1);
-      // lo = th + d*y0, hi = th + d*y0*(1 + 119/65536), d = e - (th^2 - r): the true root is
-      // between them, so if lo == hi it is the result; else the full program.
       const double d = e - mathri_fma(th, th, -r);
+      // lo = th + d*y0, hi = th + d*y0*(1 + 119/65536): the true
+      // root is between them, so if lo == hi it is the result; else the full program.
       const double lo = mathri_fma(d, y0, th);
       if (mathri_expect(mathri_bits64(lo) == mathri_bits64(mathri_fma(d, y0 * kd0, th)), 1)) {
         return lo;
@@ -158,12 +159,13 @@ MATHRI_IMPL mathri_f64x2 mathri_impl_hypot_cr_x2(mathri_f64x2 x, mathri_f64x2 y)
       const mv_f64x2 big = mv_seld_f64x2(c, y2, x2);
       const mv_f64x2 small = mv_seld_f64x2(c, x2, y2);
       const mv_f64x2 e = mv_add_f64x2(mv_sub_f64x2(small, mv_sub_f64x2(r, big)), mv_add_f64x2(mv_fma_f64x2(xv, xv, mv_neg_f64x2(x2)), mv_fma_f64x2(yv, yv, mv_neg_f64x2(y2))));
-      // y0 just below 1/(2 sqrt r) (within 2^-9): bit-trick seed w, one Newton step.
+      // y0 just below 1/(2 sqrt r) (within 2^-9): bit-trick seed w, one Newton step; d = e -
+      // (th^2 - r).
       const mv_f64x2 w = mv_ofbits_u64x2(mv_sub_u64x2(k_u64x2[5], mv_shr_u64x2(mv_bits_f64x2(r), 1)));
       const mv_f64x2 y0 = mv_mul_f64x2(mv_mul_f64x2(w, k_f64x2[1]), mv_fma_f64x2(mv_neg_f64x2(mv_mul_f64x2(r, w)), w, k_f64x2[2]));
-      // lo = th + d*y0, hi = th + d*y0*(1 + 119/65536), d = e - (th^2 - r): the true root is
-      // between them, so if lo == hi it is the result; else the full program.
       const mv_f64x2 d = mv_sub_f64x2(e, mv_fma_f64x2(th, th, mv_neg_f64x2(r)));
+      // lo = th + d*y0, hi = th + d*y0*(1 + 119/65536): the true
+      // root is between them, so if lo == hi it is the result; else the full program.
       const mv_f64x2 lo = mv_fma_f64x2(d, y0, th);
       const mv_mdx2 v6 = mv_eq_u64x2(mv_bits_f64x2(lo), mv_bits_f64x2(mv_fma_f64x2(d, mv_mul_f64x2(y0, k_f64x2[0]), th)));
       const mv_mdx2 v8 = mv_andn_mdx2(v4, v6);
@@ -443,12 +445,13 @@ MATHRI_IMPL mathri_f64x4 mathri_impl_hypot_cr_x4(mathri_f64x4 x, mathri_f64x4 y)
       const mv_f64x4 big = mv_seld_f64x4(c, y2, x2);
       const mv_f64x4 small = mv_seld_f64x4(c, x2, y2);
       const mv_f64x4 e = mv_add_f64x4(mv_sub_f64x4(small, mv_sub_f64x4(r, big)), mv_add_f64x4(mv_fma_f64x4(xv, xv, mv_neg_f64x4(x2)), mv_fma_f64x4(yv, yv, mv_neg_f64x4(y2))));
-      // y0 just below 1/(2 sqrt r) (within 2^-9): bit-trick seed w, one Newton step.
+      // y0 just below 1/(2 sqrt r) (within 2^-9): bit-trick seed w, one Newton step; d = e -
+      // (th^2 - r).
       const mv_f64x4 w = mv_ofbits_u64x4(mv_sub_u64x4(k_u64x4[5], mv_shr_u64x4(mv_bits_f64x4(r), 1)));
       const mv_f64x4 y0 = mv_mul_f64x4(mv_mul_f64x4(w, k_f64x4[1]), mv_fma_f64x4(mv_neg_f64x4(mv_mul_f64x4(r, w)), w, k_f64x4[2]));
-      // lo = th + d*y0, hi = th + d*y0*(1 + 119/65536), d = e - (th^2 - r): the true root is
-      // between them, so if lo == hi it is the result; else the full program.
       const mv_f64x4 d = mv_sub_f64x4(e, mv_fma_f64x4(th, th, mv_neg_f64x4(r)));
+      // lo = th + d*y0, hi = th + d*y0*(1 + 119/65536): the true
+      // root is between them, so if lo == hi it is the result; else the full program.
       const mv_f64x4 lo = mv_fma_f64x4(d, y0, th);
       const mv_mdx4 v6 = mv_eq_u64x4(mv_bits_f64x4(lo), mv_bits_f64x4(mv_fma_f64x4(d, mv_mul_f64x4(y0, k_f64x4[0]), th)));
       const mv_mdx4 v8 = mv_andn_mdx4(v4, v6);
@@ -729,12 +732,13 @@ MATHRI_IMPL mathri_f64x8 mathri_impl_hypot_cr_x8(mathri_f64x8 x, mathri_f64x8 y)
       const mv_f64x8 big = mv_seld_f64x8(c, y2, x2);
       const mv_f64x8 small = mv_seld_f64x8(c, x2, y2);
       const mv_f64x8 e = mv_add_f64x8(mv_sub_f64x8(small, mv_sub_f64x8(r, big)), mv_add_f64x8(mv_fma_f64x8(xv, xv, mv_neg_f64x8(x2)), mv_fma_f64x8(yv, yv, mv_neg_f64x8(y2))));
-      // y0 just below 1/(2 sqrt r) (within 2^-9): bit-trick seed w, one Newton step.
+      // y0 just below 1/(2 sqrt r) (within 2^-9): bit-trick seed w, one Newton step; d = e -
+      // (th^2 - r).
       const mv_f64x8 w = mv_ofbits_u64x8(mv_sub_u64x8(k_u64x8[5], mv_shr_u64x8(mv_bits_f64x8(r), 1)));
       const mv_f64x8 y0 = mv_mul_f64x8(mv_mul_f64x8(w, k_f64x8[1]), mv_fma_f64x8(mv_neg_f64x8(mv_mul_f64x8(r, w)), w, k_f64x8[2]));
-      // lo = th + d*y0, hi = th + d*y0*(1 + 119/65536), d = e - (th^2 - r): the true root is
-      // between them, so if lo == hi it is the result; else the full program.
       const mv_f64x8 d = mv_sub_f64x8(e, mv_fma_f64x8(th, th, mv_neg_f64x8(r)));
+      // lo = th + d*y0, hi = th + d*y0*(1 + 119/65536): the true
+      // root is between them, so if lo == hi it is the result; else the full program.
       const mv_f64x8 lo = mv_fma_f64x8(d, y0, th);
       const mv_mdx8 v6 = mv_eq_u64x8(mv_bits_f64x8(lo), mv_bits_f64x8(mv_fma_f64x8(d, mv_mul_f64x8(y0, k_f64x8[0]), th)));
       const mv_mdx8 v8 = mv_andn_mdx8(v4, v6);

@@ -18,8 +18,8 @@ MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_tanpi_cr_dd_slow(double 
     if (ax < UINT64_C(0x4330000000000000)) {
       if (ax < UINT64_C(0x3c30000000000000)) {
         // |x| < 2^-60: pi*x, correctly rounded in integers.
-        const uint64_t v0 = ux;
-        const double r = mathri_c64_pix_tiny(v0);
+        const uint64_t ux_1 = ux;
+        const double r = mathri_c64_pix_tiny(ux_1);
         mathri_flag_underflow_d(r);
         return r;
       } else {
@@ -50,8 +50,8 @@ MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_tanpi_cr_dd_slow(double 
           if (mathri_abits64(k) < UINT64_C(0x7ff0000000000000)) {
             return mathri_flipsignd(k, ux);
           } else {
-            const uint64_t v2 = ux;
-            return mathri_c64_tanpi_accurate(v2);
+            const uint64_t ux_2 = ux;
+            return mathri_c64_tanpi_accurate(ux_2);
           }
         }
       }

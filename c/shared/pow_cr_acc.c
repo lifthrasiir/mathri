@@ -29,28 +29,28 @@ MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_pow_cr_acc(const char *m
           if (ay < UINT64_C(0x7ff0000000000000)) {
             // y is an odd integer: the s = 1075 - be fraction
             // bits are 0 and the bit above them is 1
-            const uint64_t v7 = ay;
-            const uint64_t be_1 = v7 >> 52;
+            const uint64_t ay_2 = ay;
+            const uint64_t be_1 = ay_2 >> 52;
             const uint64_t s_1 = (1075 - be_1) & 63;
-            int v10;
+            int v8;
             if (be_1 < 1076) {
-              int v9;
+              int v7;
               if (1022 < be_1) {
-                int v8;
-                if ((v7 & ((UINT64_C(1) << s_1) - 1)) == 0) {
-                  v8 = ((v7 >> s_1) & 1) == 1;
+                int v6;
+                if ((ay_2 & ((UINT64_C(1) << s_1) - 1)) == 0) {
+                  v6 = ((ay_2 >> s_1) & 1) == 1;
                 } else {
-                  v8 = (v7 & ((UINT64_C(1) << s_1) - 1)) == 0;
+                  v6 = (ay_2 & ((UINT64_C(1) << s_1) - 1)) == 0;
                 }
-                v9 = v8;
+                v7 = v6;
               } else {
-                v9 = 1022 < be_1;
+                v7 = 1022 < be_1;
               }
-              v10 = v9;
+              v8 = v7;
             } else {
-              v10 = be_1 < 1076;
+              v8 = be_1 < 1076;
             }
-            yo = v10;
+            yo = v8;
           } else {
             yo = ay < UINT64_C(0x7ff0000000000000);
           }
@@ -84,41 +84,41 @@ MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_pow_cr_acc(const char *m
             } else {
               // Finite y: a negative x needs an integer y; the core computes |x|^y
               if (ay < UINT64_C(0x7ff0000000000000)) {
-                int v4;
+                int v3;
                 if (UINT64_C(0x7fffffffffffffff) < ux) {
                   // y is not an integer: be its exponent field,
                   // s = 1075 - be its number of fraction bits
-                  const uint64_t v1 = ay;
-                  const uint64_t be = v1 >> 52;
+                  const uint64_t ay_1 = ay;
+                  const uint64_t be = ay_1 >> 52;
                   const uint64_t s = (1075 - be) & 63;
-                  int v3;
+                  int v2;
                   if (be < 1075) {
-                    int v2;
+                    int v1;
                     if (1022 < be) {
-                      v2 = 0 < (v1 & ((UINT64_C(1) << s) - 1));
+                      v1 = 0 < (ay_1 & ((UINT64_C(1) << s) - 1));
                     } else {
-                      v2 = be < 1075;
+                      v1 = be < 1075;
                     }
-                    v3 = v2;
+                    v2 = v1;
                   } else {
-                    v3 = be < 1075;
+                    v2 = be < 1075;
                   }
-                  v4 = v3;
+                  v3 = v2;
                 } else {
-                  v4 = UINT64_C(0x7fffffffffffffff) < ux;
+                  v3 = UINT64_C(0x7fffffffffffffff) < ux;
                 }
-                if (v4) {
+                if (v3) {
                   mathri_flag_invalid_d(x);
                   return mathri_double(UINT64_C(0x7ff8000000000000));
                 } else {
-                  const uint64_t v5 = mathri_pow_core_cr(mathri_fn, ax, y);
-                  int v6;
+                  const uint64_t v4 = mathri_pow_core_cr(mathri_fn, ax, y);
+                  int v5;
                   if (UINT64_C(0x7fffffffffffffff) < ux) {
-                    v6 = yo;
+                    v5 = yo;
                   } else {
-                    v6 = UINT64_C(0x7fffffffffffffff) < ux;
+                    v5 = UINT64_C(0x7fffffffffffffff) < ux;
                   }
-                  return mathri_double(v5 | mathri_sel64(v6, UINT64_C(0x8000000000000000), 0));
+                  return mathri_double(v4 | mathri_sel64(v5, UINT64_C(0x8000000000000000), 0));
                 }
               } else {
                 // y = +-inf: 1 for |x| = 1, else +inf where (|x| < 1) agrees with (y < 0), else +0

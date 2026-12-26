@@ -336,6 +336,20 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_sinpif_p12_x16(mathri_f32x16 x) {
 #endif
 
 /* The public names that run it. */
+#if MATHRI_FMA
+MATHRI_THUNKV32(sinpif, p12, sinpif_p12)
+MATHRI_THUNKV32(sinpif, p13, sinpif_p12)
+MATHRI_THUNKV32(sinpif, p14, sinpif_p12)
+MATHRI_THUNKV32(sinpif, p15, sinpif_p12)
+MATHRI_THUNKV32(sinpif, p16, sinpif_p12)
+MATHRI_THUNKV32(sinpif, p17, sinpif_p12)
+MATHRI_THUNKV32(sinpif, p18, sinpif_p12)
+MATHRI_THUNKV32(sinpif, p19, sinpif_p12)
+MATHRI_THUNKV32(sinpif, p20, sinpif_p12)
+MATHRI_THUNKV32(sinpif, p21, sinpif_p12)
+MATHRI_THUNKV32(sinpif, p22, sinpif_p12)
+#endif
+#if !MATHRI_FMA
 MATHRI_THUNK32(sinpif, p12, sinpif_p12)
 MATHRI_THUNK32(sinpif, p13, sinpif_p12)
 MATHRI_THUNK32(sinpif, p14, sinpif_p12)
@@ -347,3 +361,4 @@ MATHRI_THUNK32(sinpif, p19, sinpif_p12)
 MATHRI_THUNK32(sinpif, p20, sinpif_p12)
 MATHRI_THUNK32(sinpif, p21, sinpif_p12)
 MATHRI_THUNK32(sinpif, p22, sinpif_p12)
+#endif

@@ -539,14 +539,3 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_cbrtf_cr_x16(mathri_f32x16 x) {
 MATHRI_THUNK32(cbrtf, cr, cbrtf_cr)
 MATHRI_THUNK32(cbrtf, p0, cbrtf_cr)
 MATHRI_THUNK32(cbrtf, p1, cbrtf_cr)
-MATHRI_THUNK32(cbrtf, p2, cbrtf_cr)
-MATHRI_THUNKS32(cbrtf, p3, cbrtf_cr)
-MATHRI_THUNKS32(cbrtf, p4, cbrtf_cr)
-MATHRI_THUNKS32(cbrtf, p5, cbrtf_cr)
-#if !MATHRI_FMA
-MATHRI_THUNKS32(cbrtf, p6, cbrtf_cr)
-MATHRI_THUNKS32(cbrtf, p7, cbrtf_cr)
-MATHRI_THUNKS32(cbrtf, p8, cbrtf_cr)
-MATHRI_THUNKS32(cbrtf, p9, cbrtf_cr)
-MATHRI_THUNKS32(cbrtf, p10, cbrtf_cr)
-#endif

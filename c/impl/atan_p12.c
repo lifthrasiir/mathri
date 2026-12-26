@@ -2,7 +2,7 @@
 #include "../internal.h"
 
 #if MATHRI_FMA
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_atan_p12_poly(double x) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_atan_p12_poly(double w) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[16] MATHRI_POOL_ALIGN(16 * sizeof(double)) = {0x1.c779d0ea04c99p-15, -0x1.1cab7da1d534cp-11, 0x1.4ff77240f55a1p-9, -0x1.f6256198ecc02p-8, 0x1.0e41f4ca37d91p-6, -0x1.c706624e93942p-6, 0x1.405deeba655e2p-5, -0x1.912d238830926p-5, 0x1.d7da68fae5747p-5, -0x1.0fc9f3d86faffp-4, 0x1.3ad5d3e523307p-4, -0x1.7454b4788eb88p-4, 0x1.c71bab5305fe9p-4, -0x1.249243585cac4p-3, 0x1.99999969713b7p-3, -0x1.55555555017d6p-2};
   const double *k_f64 = k_f64_tab;
@@ -24,15 +24,15 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_atan_p12_poly(dou
   const double kd14 = k_f64[14];
   const double kd15 = k_f64[15];
   // arctan(z) = z + z^3*P(z^2): P(w) by Estrin's scheme.
-  const double p0_0 = mathri_fma(x, kd14, kd15);
-  const double p0_1 = mathri_fma(x, kd12, kd13);
-  const double p0_2 = mathri_fma(x, kd10, kd11);
-  const double p0_3 = mathri_fma(x, kd8, kd9);
-  const double p0_4 = mathri_fma(x, kd6, kd7);
-  const double p0_5 = mathri_fma(x, kd4, kd5);
-  const double p0_6 = mathri_fma(x, kd2, kd3);
-  const double p0_7 = mathri_fma(x, kd0, kd1);
-  const double y2 = x * x;
+  const double p0_0 = mathri_fma(w, kd14, kd15);
+  const double p0_1 = mathri_fma(w, kd12, kd13);
+  const double p0_2 = mathri_fma(w, kd10, kd11);
+  const double p0_3 = mathri_fma(w, kd8, kd9);
+  const double p0_4 = mathri_fma(w, kd6, kd7);
+  const double p0_5 = mathri_fma(w, kd4, kd5);
+  const double p0_6 = mathri_fma(w, kd2, kd3);
+  const double p0_7 = mathri_fma(w, kd0, kd1);
+  const double y2 = w * w;
   const double p1_0 = mathri_fma(y2, p0_1, p0_0);
   const double p1_1 = mathri_fma(y2, p0_3, p0_2);
   const double p1_2 = mathri_fma(y2, p0_5, p0_4);
@@ -62,21 +62,21 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_atan_p12_tail(dou
 #endif
 
 #if MATHRI_FMA
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x2 mathri_atan_p12_poly_x2(mv_f64x2 x, mv_mx2 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x2 mathri_atan_p12_poly_x2(mv_f64x2 w, mv_mx2 act) {
   static const mv_f64x2 mv_f64x2_k[16] MATHRI_POOL_ALIGN(16 * sizeof(mv_f64x2)) = {MV_K_f64x2(0x1.c779d0ea04c99p-15), MV_K_f64x2(-0x1.1cab7da1d534cp-11), MV_K_f64x2(0x1.4ff77240f55a1p-9), MV_K_f64x2(-0x1.f6256198ecc02p-8), MV_K_f64x2(0x1.0e41f4ca37d91p-6), MV_K_f64x2(-0x1.c706624e93942p-6), MV_K_f64x2(0x1.405deeba655e2p-5), MV_K_f64x2(-0x1.912d238830926p-5), MV_K_f64x2(0x1.d7da68fae5747p-5), MV_K_f64x2(-0x1.0fc9f3d86faffp-4), MV_K_f64x2(0x1.3ad5d3e523307p-4), MV_K_f64x2(-0x1.7454b4788eb88p-4), MV_K_f64x2(0x1.c71bab5305fe9p-4), MV_K_f64x2(-0x1.249243585cac4p-3), MV_K_f64x2(0x1.99999969713b7p-3), MV_K_f64x2(-0x1.55555555017d6p-2)};
   const mv_f64x2 *k_f64x2 = mv_f64x2_k;
   MATHRI_OPAQUE(k_f64x2);
   (void)act;
   // arctan(z) = z + z^3*P(z^2): P(w) by Estrin's scheme.
-  const mv_f64x2 p0_0 = mv_fma_f64x2(x, k_f64x2[14], k_f64x2[15]);
-  const mv_f64x2 p0_1 = mv_fma_f64x2(x, k_f64x2[12], k_f64x2[13]);
-  const mv_f64x2 p0_2 = mv_fma_f64x2(x, k_f64x2[10], k_f64x2[11]);
-  const mv_f64x2 p0_3 = mv_fma_f64x2(x, k_f64x2[8], k_f64x2[9]);
-  const mv_f64x2 p0_4 = mv_fma_f64x2(x, k_f64x2[6], k_f64x2[7]);
-  const mv_f64x2 p0_5 = mv_fma_f64x2(x, k_f64x2[4], k_f64x2[5]);
-  const mv_f64x2 p0_6 = mv_fma_f64x2(x, k_f64x2[2], k_f64x2[3]);
-  const mv_f64x2 p0_7 = mv_fma_f64x2(x, k_f64x2[0], k_f64x2[1]);
-  const mv_f64x2 y2 = mv_mul_f64x2(x, x);
+  const mv_f64x2 p0_0 = mv_fma_f64x2(w, k_f64x2[14], k_f64x2[15]);
+  const mv_f64x2 p0_1 = mv_fma_f64x2(w, k_f64x2[12], k_f64x2[13]);
+  const mv_f64x2 p0_2 = mv_fma_f64x2(w, k_f64x2[10], k_f64x2[11]);
+  const mv_f64x2 p0_3 = mv_fma_f64x2(w, k_f64x2[8], k_f64x2[9]);
+  const mv_f64x2 p0_4 = mv_fma_f64x2(w, k_f64x2[6], k_f64x2[7]);
+  const mv_f64x2 p0_5 = mv_fma_f64x2(w, k_f64x2[4], k_f64x2[5]);
+  const mv_f64x2 p0_6 = mv_fma_f64x2(w, k_f64x2[2], k_f64x2[3]);
+  const mv_f64x2 p0_7 = mv_fma_f64x2(w, k_f64x2[0], k_f64x2[1]);
+  const mv_f64x2 y2 = mv_mul_f64x2(w, w);
   const mv_f64x2 p1_0 = mv_fma_f64x2(y2, p0_1, p0_0);
   const mv_f64x2 p1_1 = mv_fma_f64x2(y2, p0_3, p0_2);
   const mv_f64x2 p1_2 = mv_fma_f64x2(y2, p0_5, p0_4);
@@ -106,21 +106,21 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x2 mathri_atan_p12_tail_x
 #endif
 
 #if MATHRI_FMA
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x4 mathri_atan_p12_poly_x4(mv_f64x4 x, mv_mx4 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x4 mathri_atan_p12_poly_x4(mv_f64x4 w, mv_mx4 act) {
   static const mv_f64x4 mv_f64x4_k[16] MATHRI_POOL_ALIGN(16 * sizeof(mv_f64x4)) = {MV_K_f64x4(0x1.c779d0ea04c99p-15), MV_K_f64x4(-0x1.1cab7da1d534cp-11), MV_K_f64x4(0x1.4ff77240f55a1p-9), MV_K_f64x4(-0x1.f6256198ecc02p-8), MV_K_f64x4(0x1.0e41f4ca37d91p-6), MV_K_f64x4(-0x1.c706624e93942p-6), MV_K_f64x4(0x1.405deeba655e2p-5), MV_K_f64x4(-0x1.912d238830926p-5), MV_K_f64x4(0x1.d7da68fae5747p-5), MV_K_f64x4(-0x1.0fc9f3d86faffp-4), MV_K_f64x4(0x1.3ad5d3e523307p-4), MV_K_f64x4(-0x1.7454b4788eb88p-4), MV_K_f64x4(0x1.c71bab5305fe9p-4), MV_K_f64x4(-0x1.249243585cac4p-3), MV_K_f64x4(0x1.99999969713b7p-3), MV_K_f64x4(-0x1.55555555017d6p-2)};
   const mv_f64x4 *k_f64x4 = mv_f64x4_k;
   MATHRI_OPAQUE(k_f64x4);
   (void)act;
   // arctan(z) = z + z^3*P(z^2): P(w) by Estrin's scheme.
-  const mv_f64x4 p0_0 = mv_fma_f64x4(x, k_f64x4[14], k_f64x4[15]);
-  const mv_f64x4 p0_1 = mv_fma_f64x4(x, k_f64x4[12], k_f64x4[13]);
-  const mv_f64x4 p0_2 = mv_fma_f64x4(x, k_f64x4[10], k_f64x4[11]);
-  const mv_f64x4 p0_3 = mv_fma_f64x4(x, k_f64x4[8], k_f64x4[9]);
-  const mv_f64x4 p0_4 = mv_fma_f64x4(x, k_f64x4[6], k_f64x4[7]);
-  const mv_f64x4 p0_5 = mv_fma_f64x4(x, k_f64x4[4], k_f64x4[5]);
-  const mv_f64x4 p0_6 = mv_fma_f64x4(x, k_f64x4[2], k_f64x4[3]);
-  const mv_f64x4 p0_7 = mv_fma_f64x4(x, k_f64x4[0], k_f64x4[1]);
-  const mv_f64x4 y2 = mv_mul_f64x4(x, x);
+  const mv_f64x4 p0_0 = mv_fma_f64x4(w, k_f64x4[14], k_f64x4[15]);
+  const mv_f64x4 p0_1 = mv_fma_f64x4(w, k_f64x4[12], k_f64x4[13]);
+  const mv_f64x4 p0_2 = mv_fma_f64x4(w, k_f64x4[10], k_f64x4[11]);
+  const mv_f64x4 p0_3 = mv_fma_f64x4(w, k_f64x4[8], k_f64x4[9]);
+  const mv_f64x4 p0_4 = mv_fma_f64x4(w, k_f64x4[6], k_f64x4[7]);
+  const mv_f64x4 p0_5 = mv_fma_f64x4(w, k_f64x4[4], k_f64x4[5]);
+  const mv_f64x4 p0_6 = mv_fma_f64x4(w, k_f64x4[2], k_f64x4[3]);
+  const mv_f64x4 p0_7 = mv_fma_f64x4(w, k_f64x4[0], k_f64x4[1]);
+  const mv_f64x4 y2 = mv_mul_f64x4(w, w);
   const mv_f64x4 p1_0 = mv_fma_f64x4(y2, p0_1, p0_0);
   const mv_f64x4 p1_1 = mv_fma_f64x4(y2, p0_3, p0_2);
   const mv_f64x4 p1_2 = mv_fma_f64x4(y2, p0_5, p0_4);
@@ -150,21 +150,21 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x4 mathri_atan_p12_tail_x
 #endif
 
 #if MATHRI_FMA
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x8 mathri_atan_p12_poly_x8(mv_f64x8 x, mv_mx8 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x8 mathri_atan_p12_poly_x8(mv_f64x8 w, mv_mx8 act) {
   static const mv_f64x8 mv_f64x8_k[16] MATHRI_POOL_ALIGN(16 * sizeof(mv_f64x8)) = {MV_K_f64x8(0x1.c779d0ea04c99p-15), MV_K_f64x8(-0x1.1cab7da1d534cp-11), MV_K_f64x8(0x1.4ff77240f55a1p-9), MV_K_f64x8(-0x1.f6256198ecc02p-8), MV_K_f64x8(0x1.0e41f4ca37d91p-6), MV_K_f64x8(-0x1.c706624e93942p-6), MV_K_f64x8(0x1.405deeba655e2p-5), MV_K_f64x8(-0x1.912d238830926p-5), MV_K_f64x8(0x1.d7da68fae5747p-5), MV_K_f64x8(-0x1.0fc9f3d86faffp-4), MV_K_f64x8(0x1.3ad5d3e523307p-4), MV_K_f64x8(-0x1.7454b4788eb88p-4), MV_K_f64x8(0x1.c71bab5305fe9p-4), MV_K_f64x8(-0x1.249243585cac4p-3), MV_K_f64x8(0x1.99999969713b7p-3), MV_K_f64x8(-0x1.55555555017d6p-2)};
   const mv_f64x8 *k_f64x8 = mv_f64x8_k;
   MATHRI_OPAQUE(k_f64x8);
   (void)act;
   // arctan(z) = z + z^3*P(z^2): P(w) by Estrin's scheme.
-  const mv_f64x8 p0_0 = mv_fma_f64x8(x, k_f64x8[14], k_f64x8[15]);
-  const mv_f64x8 p0_1 = mv_fma_f64x8(x, k_f64x8[12], k_f64x8[13]);
-  const mv_f64x8 p0_2 = mv_fma_f64x8(x, k_f64x8[10], k_f64x8[11]);
-  const mv_f64x8 p0_3 = mv_fma_f64x8(x, k_f64x8[8], k_f64x8[9]);
-  const mv_f64x8 p0_4 = mv_fma_f64x8(x, k_f64x8[6], k_f64x8[7]);
-  const mv_f64x8 p0_5 = mv_fma_f64x8(x, k_f64x8[4], k_f64x8[5]);
-  const mv_f64x8 p0_6 = mv_fma_f64x8(x, k_f64x8[2], k_f64x8[3]);
-  const mv_f64x8 p0_7 = mv_fma_f64x8(x, k_f64x8[0], k_f64x8[1]);
-  const mv_f64x8 y2 = mv_mul_f64x8(x, x);
+  const mv_f64x8 p0_0 = mv_fma_f64x8(w, k_f64x8[14], k_f64x8[15]);
+  const mv_f64x8 p0_1 = mv_fma_f64x8(w, k_f64x8[12], k_f64x8[13]);
+  const mv_f64x8 p0_2 = mv_fma_f64x8(w, k_f64x8[10], k_f64x8[11]);
+  const mv_f64x8 p0_3 = mv_fma_f64x8(w, k_f64x8[8], k_f64x8[9]);
+  const mv_f64x8 p0_4 = mv_fma_f64x8(w, k_f64x8[6], k_f64x8[7]);
+  const mv_f64x8 p0_5 = mv_fma_f64x8(w, k_f64x8[4], k_f64x8[5]);
+  const mv_f64x8 p0_6 = mv_fma_f64x8(w, k_f64x8[2], k_f64x8[3]);
+  const mv_f64x8 p0_7 = mv_fma_f64x8(w, k_f64x8[0], k_f64x8[1]);
+  const mv_f64x8 y2 = mv_mul_f64x8(w, w);
   const mv_f64x8 p1_0 = mv_fma_f64x8(y2, p0_1, p0_0);
   const mv_f64x8 p1_1 = mv_fma_f64x8(y2, p0_3, p0_2);
   const mv_f64x8 p1_2 = mv_fma_f64x8(y2, p0_5, p0_4);
@@ -395,7 +395,6 @@ MATHRI_IMPL mathri_f64x8 mathri_impl_atan_p12_x8(mathri_f64x8 x) {
 
 /* The public names that run it. */
 #if MATHRI_FMA
-#if MATHRI_X86
 MATHRI_THUNKV64(atan, p12, atan_p12)
 MATHRI_THUNKV64(atan, p13, atan_p12)
 MATHRI_THUNKV64(atan, p14, atan_p12)
@@ -411,22 +410,4 @@ MATHRI_THUNKV64(atan, p23, atan_p12)
 MATHRI_THUNKV64(atan, p24, atan_p12)
 MATHRI_THUNKV64(atan, p25, atan_p12)
 MATHRI_THUNKV64(atan, p26, atan_p12)
-#endif
-#if !MATHRI_X86
-MATHRI_THUNK64(atan, p12, atan_p12)
-MATHRI_THUNK64(atan, p13, atan_p12)
-MATHRI_THUNK64(atan, p14, atan_p12)
-MATHRI_THUNK64(atan, p15, atan_p12)
-MATHRI_THUNK64(atan, p16, atan_p12)
-MATHRI_THUNK64(atan, p17, atan_p12)
-MATHRI_THUNK64(atan, p18, atan_p12)
-MATHRI_THUNK64(atan, p19, atan_p12)
-MATHRI_THUNK64(atan, p20, atan_p12)
-MATHRI_THUNK64(atan, p21, atan_p12)
-MATHRI_THUNK64(atan, p22, atan_p12)
-MATHRI_THUNK64(atan, p23, atan_p12)
-MATHRI_THUNK64(atan, p24, atan_p12)
-MATHRI_THUNK64(atan, p25, atan_p12)
-MATHRI_THUNK64(atan, p26, atan_p12)
-#endif
 #endif

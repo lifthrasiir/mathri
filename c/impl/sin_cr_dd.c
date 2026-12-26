@@ -50,8 +50,8 @@ MATHRI_IMPL double mathri_impl_sin_cr_dd(double x) {
         const double rh = r1 - w;
         // rl: the rounding error of rh = r1 - w, minus the lower parts of k*pi/128.
         const double rl = r1 - rh - w - mathri_fma(kf_, kd0, we);
-        const double v1 = mathri_sin_cr_kernel(i, rh, rl);
-        y = v1;
+        const double v0 = mathri_sin_cr_kernel(i, rh, rl);
+        y = v0;
       } else {
         // Payne-Hanek reduction. |x| = m*2^(e - 1075), and only a 192-bit window W of B =
         // 2^1162/pi matters for x*128/pi mod 256: B shifted right by sft = 2046 - e.
@@ -110,10 +110,10 @@ MATHRI_IMPL double mathri_impl_sin_cr_dd(double x) {
 
         // In floating point: f = n2/2^53 - 1/2 + n1/2^105 + n0/2^157, in [-1/2, 1/2), as sv + lo.
         const double v2 = mathri_fma(mathri_i2d(n2), kd8, -0x1p-1);
-        const double v1_1 = mathri_i2d(n1) * kd7;
+        const double v1 = mathri_i2d(n1) * kd7;
         const double v0_1 = mathri_i2d(n0) * kd6;
-        const double sv = v2 + v1_1;
-        const double lo = v2 - sv + v1_1 + v0_1;
+        const double sv = v2 + v1;
+        const double lo = v2 - sv + v1 + v0_1;
         const uint32_t i_1 = (uint32_t)(G2 >> 56);
         // The reduced argument rh + rl = f*pi/128.
         const double rh_1 = sv * kd5;
@@ -125,8 +125,8 @@ MATHRI_IMPL double mathri_impl_sin_cr_dd(double x) {
       if (mathri_abits64(y) < UINT64_C(0x7ff0000000000000)) {
         return y;
       } else {
-        const uint64_t v0 = ux;
-        return mathri_c64_accurate(v0);
+        const uint64_t x1 = ux;
+        return mathri_c64_accurate(x1);
       }
     }
   } else {
@@ -156,20 +156,20 @@ MATHRI_IMPL mathri_f64x2 mathri_impl_sin_cr_dd_x2(mathri_f64x2 x) {
   const mv_u64x2 ax = mv_and_u64x2(ux, k_u64x2[2]);
   const mv_mdx2 v0 = mv_ult_u64x2(ax, k_u64x2[0]);
   const mv_mdx2 v1 = v0;
-  mv_f64x2 v27 = mv_zero_f64x2();
+  mv_f64x2 v26 = mv_zero_f64x2();
   if (mv_any_mdx2(v1)) {
     // |x| < 2^-26: sin x rounds to x.
     const mv_mdx2 v3 = mv_ult_u64x2(ax, k_u64x2[1]);
     const mv_mdx2 v5 = mv_andn_mdx2(v1, v3);
-    mv_f64x2 v26 = mv_zero_f64x2();
-    v26 = xv;
+    mv_f64x2 v25 = mv_zero_f64x2();
+    v25 = xv;
     if (mv_any_mdx2(v5)) {
       // Fast path: Cody-Waite below 2^30, else Payne-Hanek; infinite if unsure.
-      const mv_mdx2 v17 = mv_ult_u64x2(ax, k_u64x2[3]);
-      const mv_mdx2 v18 = mv_and_mdx2(v5, v17);
-      const mv_mdx2 v19 = mv_andn_mdx2(v5, v17);
+      const mv_mdx2 v16 = mv_ult_u64x2(ax, k_u64x2[3]);
+      const mv_mdx2 v17 = mv_and_mdx2(v5, v16);
+      const mv_mdx2 v18 = mv_andn_mdx2(v5, v16);
       mv_f64x2 y = mv_zero_f64x2();
-      if (mv_any_mdx2(v18)) {
+      if (mv_any_mdx2(v17)) {
         // Cody-Waite reduction: r = x - k*pi/128 = rh + rl, k the integer nearest to x*128/pi.
         // Adding the shift 1.5*2^52 leaves k in the low bits of kf0.
         const mv_f64x2 kf0_ = mv_fma_f64x2(xv, k_f64x2[4], k_f64x2[3]);
@@ -182,10 +182,10 @@ MATHRI_IMPL mathri_f64x2 mathri_impl_sin_cr_dd_x2(mathri_f64x2 x) {
         const mv_f64x2 rh = mv_sub_f64x2(r1, w);
         // rl: the rounding error of rh = r1 - w, minus the lower parts of k*pi/128.
         const mv_f64x2 rl = mv_sub_f64x2(mv_sub_f64x2(mv_sub_f64x2(r1, rh), w), mv_fma_f64x2(kf_, k_f64x2[0], we));
-        const mv_f64x2 v20 = mathri_sin_cr_kernel_x2(i, rh, rl, mv_narrow_mdx2(v18));
-        y = v20;
+        const mv_f64x2 v19 = mathri_sin_cr_kernel_x2(i, rh, rl, mv_narrow_mdx2(v17));
+        y = v19;
       }
-      if (mv_any_mdx2(v19)) {
+      if (mv_any_mdx2(v18)) {
         // Payne-Hanek reduction. |x| = m*2^(e - 1075), and only a 192-bit window W of B =
         // 2^1162/pi matters for x*128/pi mod 256: B shifted right by sft = 2046 - e.
         const mv_u64x2 sft = mv_sub_u64x2(k_u64x2[12], mv_shr_u64x2(ax, 52));
@@ -251,38 +251,38 @@ MATHRI_IMPL mathri_f64x2 mathri_impl_sin_cr_dd_x2(mathri_f64x2 x) {
         // The reduced argument rh + rl = f*pi/128.
         const mv_f64x2 rh_1 = mv_mul_f64x2(sv, k_f64x2[5]);
         const mv_f64x2 rl_1 = mv_add_f64x2(mv_fma_f64x2(sv, k_f64x2[5], mv_neg_f64x2(rh_1)), mv_fma_f64x2(sv, k_f64x2[1], mv_mul_f64x2(lo, k_f64x2[5])));
-        const mv_f64x2 y_1 = mathri_sin_cr_kernel_x2(i_1, rh_1, rl_1, mv_narrow_mdx2(v19));
+        const mv_f64x2 y_1 = mathri_sin_cr_kernel_x2(i_1, rh_1, rl_1, mv_narrow_mdx2(v18));
         // The kernel ran on the reduction of |x|: negate for x < 0.
-        const mv_mdx2 v21 = mv_ult_u64x2(ux, k_u64x2[4]);
-        y = mv_seld_f64x2(v17, y, mv_seld_f64x2(v21, y_1, mv_neg_f64x2(y_1)));
+        const mv_mdx2 v20 = mv_ult_u64x2(ux, k_u64x2[4]);
+        y = mv_seld_f64x2(v16, y, mv_seld_f64x2(v20, y_1, mv_neg_f64x2(y_1)));
       }
       const mv_mdx2 v6 = mv_ult_u64x2(mv_and_u64x2(mv_bits_f64x2(y), k_u64x2[2]), k_u64x2[0]);
       const mv_mdx2 v8 = mv_andn_mdx2(v5, v6);
-      mv_f64x2 v16 = mv_zero_f64x2();
-      v16 = y;
+      mv_f64x2 v15 = mv_zero_f64x2();
+      v15 = y;
       if (mv_any_mdx2(v8)) {
-        const mv_u64x2 v9 = ux;
-        uint64_t v10[2];
-        mv_store_u64x2(v10, v9);
-        double v12[2] = {0};
-        int32_t v14[2];
-        mv_store_mdx2(v14, v8);
+        const mv_u64x2 x1 = ux;
+        uint64_t v9[2];
+        mv_store_u64x2(v9, x1);
+        double v11[2] = {0};
+        int32_t v13[2];
+        mv_store_mdx2(v13, v8);
         MV_UNROLL
-        for (int v11 = 0; v11 < 2; v11++) {
-          if (v14[v11]) {
-            const double v13 = mathri_c64_accurate(v10[v11]);
-            v12[v11] = v13;
+        for (int v10 = 0; v10 < 2; v10++) {
+          if (v13[v10]) {
+            const double v12 = mathri_c64_accurate(v9[v10]);
+            v11[v10] = v12;
           }
         }
-        const mv_f64x2 v15 = mv_load_f64x2(v12);
-        v16 = mv_seld_f64x2(v6, v16, v15);
+        const mv_f64x2 v14 = mv_load_f64x2(v11);
+        v15 = mv_seld_f64x2(v6, v15, v14);
       }
-      v26 = mv_seld_f64x2(v3, v26, v16);
+      v25 = mv_seld_f64x2(v3, v25, v15);
     }
-    v27 = v26;
+    v26 = v25;
   }
-  v27 = mv_seld_f64x2(v0, v27, mv_ofbits_u64x2(k_u64x2[13]));
-  return mv_out_f64x2(v27);
+  v26 = mv_seld_f64x2(v0, v26, mv_ofbits_u64x2(k_u64x2[13]));
+  return mv_out_f64x2(v26);
 }
 #endif
 
@@ -307,20 +307,20 @@ MATHRI_IMPL mathri_f64x4 mathri_impl_sin_cr_dd_x4(mathri_f64x4 x) {
   const mv_u64x4 ax = mv_and_u64x4(ux, k_u64x4[2]);
   const mv_mdx4 v0 = mv_ult_u64x4(ax, k_u64x4[0]);
   const mv_mdx4 v1 = v0;
-  mv_f64x4 v27 = mv_zero_f64x4();
+  mv_f64x4 v26 = mv_zero_f64x4();
   if (mv_any_mdx4(v1)) {
     // |x| < 2^-26: sin x rounds to x.
     const mv_mdx4 v3 = mv_ult_u64x4(ax, k_u64x4[1]);
     const mv_mdx4 v5 = mv_andn_mdx4(v1, v3);
-    mv_f64x4 v26 = mv_zero_f64x4();
-    v26 = xv;
+    mv_f64x4 v25 = mv_zero_f64x4();
+    v25 = xv;
     if (mv_any_mdx4(v5)) {
       // Fast path: Cody-Waite below 2^30, else Payne-Hanek; infinite if unsure.
-      const mv_mdx4 v17 = mv_ult_u64x4(ax, k_u64x4[3]);
-      const mv_mdx4 v18 = mv_and_mdx4(v5, v17);
-      const mv_mdx4 v19 = mv_andn_mdx4(v5, v17);
+      const mv_mdx4 v16 = mv_ult_u64x4(ax, k_u64x4[3]);
+      const mv_mdx4 v17 = mv_and_mdx4(v5, v16);
+      const mv_mdx4 v18 = mv_andn_mdx4(v5, v16);
       mv_f64x4 y = mv_zero_f64x4();
-      if (mv_any_mdx4(v18)) {
+      if (mv_any_mdx4(v17)) {
         // Cody-Waite reduction: r = x - k*pi/128 = rh + rl, k the integer nearest to x*128/pi.
         // Adding the shift 1.5*2^52 leaves k in the low bits of kf0.
         const mv_f64x4 kf0_ = mv_fma_f64x4(xv, k_f64x4[4], k_f64x4[3]);
@@ -333,10 +333,10 @@ MATHRI_IMPL mathri_f64x4 mathri_impl_sin_cr_dd_x4(mathri_f64x4 x) {
         const mv_f64x4 rh = mv_sub_f64x4(r1, w);
         // rl: the rounding error of rh = r1 - w, minus the lower parts of k*pi/128.
         const mv_f64x4 rl = mv_sub_f64x4(mv_sub_f64x4(mv_sub_f64x4(r1, rh), w), mv_fma_f64x4(kf_, k_f64x4[0], we));
-        const mv_f64x4 v20 = mathri_sin_cr_kernel_x4(i, rh, rl, mv_narrow_mdx4(v18));
-        y = v20;
+        const mv_f64x4 v19 = mathri_sin_cr_kernel_x4(i, rh, rl, mv_narrow_mdx4(v17));
+        y = v19;
       }
-      if (mv_any_mdx4(v19)) {
+      if (mv_any_mdx4(v18)) {
         // Payne-Hanek reduction. |x| = m*2^(e - 1075), and only a 192-bit window W of B =
         // 2^1162/pi matters for x*128/pi mod 256: B shifted right by sft = 2046 - e.
         const mv_u64x4 sft = mv_sub_u64x4(k_u64x4[12], mv_shr_u64x4(ax, 52));
@@ -402,38 +402,38 @@ MATHRI_IMPL mathri_f64x4 mathri_impl_sin_cr_dd_x4(mathri_f64x4 x) {
         // The reduced argument rh + rl = f*pi/128.
         const mv_f64x4 rh_1 = mv_mul_f64x4(sv, k_f64x4[5]);
         const mv_f64x4 rl_1 = mv_add_f64x4(mv_fma_f64x4(sv, k_f64x4[5], mv_neg_f64x4(rh_1)), mv_fma_f64x4(sv, k_f64x4[1], mv_mul_f64x4(lo, k_f64x4[5])));
-        const mv_f64x4 y_1 = mathri_sin_cr_kernel_x4(i_1, rh_1, rl_1, mv_narrow_mdx4(v19));
+        const mv_f64x4 y_1 = mathri_sin_cr_kernel_x4(i_1, rh_1, rl_1, mv_narrow_mdx4(v18));
         // The kernel ran on the reduction of |x|: negate for x < 0.
-        const mv_mdx4 v21 = mv_ult_u64x4(ux, k_u64x4[4]);
-        y = mv_seld_f64x4(v17, y, mv_seld_f64x4(v21, y_1, mv_neg_f64x4(y_1)));
+        const mv_mdx4 v20 = mv_ult_u64x4(ux, k_u64x4[4]);
+        y = mv_seld_f64x4(v16, y, mv_seld_f64x4(v20, y_1, mv_neg_f64x4(y_1)));
       }
       const mv_mdx4 v6 = mv_ult_u64x4(mv_and_u64x4(mv_bits_f64x4(y), k_u64x4[2]), k_u64x4[0]);
       const mv_mdx4 v8 = mv_andn_mdx4(v5, v6);
-      mv_f64x4 v16 = mv_zero_f64x4();
-      v16 = y;
+      mv_f64x4 v15 = mv_zero_f64x4();
+      v15 = y;
       if (mv_any_mdx4(v8)) {
-        const mv_u64x4 v9 = ux;
-        uint64_t v10[4];
-        mv_store_u64x4(v10, v9);
-        double v12[4] = {0};
-        int32_t v14[4];
-        mv_store_mdx4(v14, v8);
+        const mv_u64x4 x1 = ux;
+        uint64_t v9[4];
+        mv_store_u64x4(v9, x1);
+        double v11[4] = {0};
+        int32_t v13[4];
+        mv_store_mdx4(v13, v8);
         MV_UNROLL
-        for (int v11 = 0; v11 < 4; v11++) {
-          if (v14[v11]) {
-            const double v13 = mathri_c64_accurate(v10[v11]);
-            v12[v11] = v13;
+        for (int v10 = 0; v10 < 4; v10++) {
+          if (v13[v10]) {
+            const double v12 = mathri_c64_accurate(v9[v10]);
+            v11[v10] = v12;
           }
         }
-        const mv_f64x4 v15 = mv_load_f64x4(v12);
-        v16 = mv_seld_f64x4(v6, v16, v15);
+        const mv_f64x4 v14 = mv_load_f64x4(v11);
+        v15 = mv_seld_f64x4(v6, v15, v14);
       }
-      v26 = mv_seld_f64x4(v3, v26, v16);
+      v25 = mv_seld_f64x4(v3, v25, v15);
     }
-    v27 = v26;
+    v26 = v25;
   }
-  v27 = mv_seld_f64x4(v0, v27, mv_ofbits_u64x4(k_u64x4[13]));
-  return mv_out_f64x4(v27);
+  v26 = mv_seld_f64x4(v0, v26, mv_ofbits_u64x4(k_u64x4[13]));
+  return mv_out_f64x4(v26);
 }
 #endif
 #endif
@@ -459,20 +459,20 @@ MATHRI_IMPL mathri_f64x8 mathri_impl_sin_cr_dd_x8(mathri_f64x8 x) {
   const mv_u64x8 ax = mv_and_u64x8(ux, k_u64x8[2]);
   const mv_mdx8 v0 = mv_ult_u64x8(ax, k_u64x8[0]);
   const mv_mdx8 v1 = v0;
-  mv_f64x8 v27 = mv_zero_f64x8();
+  mv_f64x8 v26 = mv_zero_f64x8();
   if (mv_any_mdx8(v1)) {
     // |x| < 2^-26: sin x rounds to x.
     const mv_mdx8 v3 = mv_ult_u64x8(ax, k_u64x8[1]);
     const mv_mdx8 v5 = mv_andn_mdx8(v1, v3);
-    mv_f64x8 v26 = mv_zero_f64x8();
-    v26 = xv;
+    mv_f64x8 v25 = mv_zero_f64x8();
+    v25 = xv;
     if (mv_any_mdx8(v5)) {
       // Fast path: Cody-Waite below 2^30, else Payne-Hanek; infinite if unsure.
-      const mv_mdx8 v17 = mv_ult_u64x8(ax, k_u64x8[3]);
-      const mv_mdx8 v18 = mv_and_mdx8(v5, v17);
-      const mv_mdx8 v19 = mv_andn_mdx8(v5, v17);
+      const mv_mdx8 v16 = mv_ult_u64x8(ax, k_u64x8[3]);
+      const mv_mdx8 v17 = mv_and_mdx8(v5, v16);
+      const mv_mdx8 v18 = mv_andn_mdx8(v5, v16);
       mv_f64x8 y = mv_zero_f64x8();
-      if (mv_any_mdx8(v18)) {
+      if (mv_any_mdx8(v17)) {
         // Cody-Waite reduction: r = x - k*pi/128 = rh + rl, k the integer nearest to x*128/pi.
         // Adding the shift 1.5*2^52 leaves k in the low bits of kf0.
         const mv_f64x8 kf0_ = mv_fma_f64x8(xv, k_f64x8[4], k_f64x8[3]);
@@ -485,10 +485,10 @@ MATHRI_IMPL mathri_f64x8 mathri_impl_sin_cr_dd_x8(mathri_f64x8 x) {
         const mv_f64x8 rh = mv_sub_f64x8(r1, w);
         // rl: the rounding error of rh = r1 - w, minus the lower parts of k*pi/128.
         const mv_f64x8 rl = mv_sub_f64x8(mv_sub_f64x8(mv_sub_f64x8(r1, rh), w), mv_fma_f64x8(kf_, k_f64x8[0], we));
-        const mv_f64x8 v20 = mathri_sin_cr_kernel_x8(i, rh, rl, mv_narrow_mdx8(v18));
-        y = v20;
+        const mv_f64x8 v19 = mathri_sin_cr_kernel_x8(i, rh, rl, mv_narrow_mdx8(v17));
+        y = v19;
       }
-      if (mv_any_mdx8(v19)) {
+      if (mv_any_mdx8(v18)) {
         // Payne-Hanek reduction. |x| = m*2^(e - 1075), and only a 192-bit window W of B =
         // 2^1162/pi matters for x*128/pi mod 256: B shifted right by sft = 2046 - e.
         const mv_u64x8 sft = mv_sub_u64x8(k_u64x8[12], mv_shr_u64x8(ax, 52));
@@ -554,38 +554,38 @@ MATHRI_IMPL mathri_f64x8 mathri_impl_sin_cr_dd_x8(mathri_f64x8 x) {
         // The reduced argument rh + rl = f*pi/128.
         const mv_f64x8 rh_1 = mv_mul_f64x8(sv, k_f64x8[5]);
         const mv_f64x8 rl_1 = mv_add_f64x8(mv_fma_f64x8(sv, k_f64x8[5], mv_neg_f64x8(rh_1)), mv_fma_f64x8(sv, k_f64x8[1], mv_mul_f64x8(lo, k_f64x8[5])));
-        const mv_f64x8 y_1 = mathri_sin_cr_kernel_x8(i_1, rh_1, rl_1, mv_narrow_mdx8(v19));
+        const mv_f64x8 y_1 = mathri_sin_cr_kernel_x8(i_1, rh_1, rl_1, mv_narrow_mdx8(v18));
         // The kernel ran on the reduction of |x|: negate for x < 0.
-        const mv_mdx8 v21 = mv_ult_u64x8(ux, k_u64x8[4]);
-        y = mv_seld_f64x8(v17, y, mv_seld_f64x8(v21, y_1, mv_neg_f64x8(y_1)));
+        const mv_mdx8 v20 = mv_ult_u64x8(ux, k_u64x8[4]);
+        y = mv_seld_f64x8(v16, y, mv_seld_f64x8(v20, y_1, mv_neg_f64x8(y_1)));
       }
       const mv_mdx8 v6 = mv_ult_u64x8(mv_and_u64x8(mv_bits_f64x8(y), k_u64x8[2]), k_u64x8[0]);
       const mv_mdx8 v8 = mv_andn_mdx8(v5, v6);
-      mv_f64x8 v16 = mv_zero_f64x8();
-      v16 = y;
+      mv_f64x8 v15 = mv_zero_f64x8();
+      v15 = y;
       if (mv_any_mdx8(v8)) {
-        const mv_u64x8 v9 = ux;
-        uint64_t v10[8];
-        mv_store_u64x8(v10, v9);
-        double v12[8] = {0};
-        int32_t v14[8];
-        mv_store_mdx8(v14, v8);
+        const mv_u64x8 x1 = ux;
+        uint64_t v9[8];
+        mv_store_u64x8(v9, x1);
+        double v11[8] = {0};
+        int32_t v13[8];
+        mv_store_mdx8(v13, v8);
         MV_UNROLL
-        for (int v11 = 0; v11 < 8; v11++) {
-          if (v14[v11]) {
-            const double v13 = mathri_c64_accurate(v10[v11]);
-            v12[v11] = v13;
+        for (int v10 = 0; v10 < 8; v10++) {
+          if (v13[v10]) {
+            const double v12 = mathri_c64_accurate(v9[v10]);
+            v11[v10] = v12;
           }
         }
-        const mv_f64x8 v15 = mv_load_f64x8(v12);
-        v16 = mv_seld_f64x8(v6, v16, v15);
+        const mv_f64x8 v14 = mv_load_f64x8(v11);
+        v15 = mv_seld_f64x8(v6, v15, v14);
       }
-      v26 = mv_seld_f64x8(v3, v26, v16);
+      v25 = mv_seld_f64x8(v3, v25, v15);
     }
-    v27 = v26;
+    v26 = v25;
   }
-  v27 = mv_seld_f64x8(v0, v27, mv_ofbits_u64x8(k_u64x8[13]));
-  return mv_out_f64x8(v27);
+  v26 = mv_seld_f64x8(v0, v26, mv_ofbits_u64x8(k_u64x8[13]));
+  return mv_out_f64x8(v26);
 }
 #endif
 #endif

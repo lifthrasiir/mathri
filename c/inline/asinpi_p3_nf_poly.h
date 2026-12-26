@@ -3,7 +3,7 @@
 #define MATHRI_INLINE_ASINPI_P3_NF_POLY_H
 #include "../internal.h"
 
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_asinpi_p3_nf_poly(double x) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_asinpi_p3_nf_poly(double w) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[13] MATHRI_POOL_ALIGN(13 * sizeof(double)) = {0x1.323c87172e232p-5, 0x1.c5e5c78237aaep-6, -0x1.db4a55e4741eep-6, 0x1.79b9b4b6b65aep-7, 0x1.1af15e09350c2p-10, 0x1.cac21a14a2cap-7, 0x1.70c8fa2b78729p-7, 0x1.6e8c5930339dcp-6, 0x1.1c42638eb36f5p-6, 0x1.6db6db82af296p-5, 0x1.f1c7157fe987bp-6, 0x1.55555555556d3p-3, 0x1.333333331084fp-4};
   const double *k_f64 = k_f64_tab;
@@ -23,19 +23,19 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_asinpi_p3_nf_poly
   const double kd12 = k_f64[12];
   // arcsin(z) = z + z^3*P(z^2): P(w) by Estrin's scheme, without FMA (q: the product of the
   // multiply-add).
-  const double p0_0q = x * kd12;
+  const double p0_0q = w * kd12;
   const double p0_0 = p0_0q + kd11;
-  const double p0_1q = x * kd10;
+  const double p0_1q = w * kd10;
   const double p0_1 = p0_1q + kd9;
-  const double p0_2q = x * kd8;
+  const double p0_2q = w * kd8;
   const double p0_2 = p0_2q + kd7;
-  const double p0_3q = x * kd6;
+  const double p0_3q = w * kd6;
   const double p0_3 = p0_3q + kd5;
-  const double p0_4q = x * kd4;
+  const double p0_4q = w * kd4;
   const double p0_4 = p0_4q + kd3;
-  const double p0_5q = x * kd2;
+  const double p0_5q = w * kd2;
   const double p0_5 = p0_5q + kd1;
-  const double y2 = x * x;
+  const double y2 = w * w;
   const double p1_0q = y2 * p0_1;
   const double p1_0 = p1_0q + p0_0;
   const double p1_1q = y2 * p0_3;

@@ -44,73 +44,73 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x8 mathri_tan_cr_kernel_x
 
   // sin(a + r): the table row of i.
   const mv_u32x8 idx = mv_shl_u32x8(i, 2);
-  const mv_f64x8 v0 = rh;
-  const mv_f64x8 v1 = rl;
-  const mv_f64x8 v2 = z;
-  const mv_f64x8 v3 = ze;
-  const mv_f64x8 v4 = n;
-  const mv_f64x8 v5 = pcs;
-  const mv_f64x8 v6 = st;
-  const mv_f64x8 v7 = rr;
+  const mv_f64x8 rh_1 = rh;
+  const mv_f64x8 rl_1 = rl;
+  const mv_f64x8 z_1 = z;
+  const mv_f64x8 ze_1 = ze;
+  const mv_f64x8 n_1 = n;
+  const mv_f64x8 pcs_1 = pcs;
+  const mv_f64x8 st_1 = st;
+  const mv_f64x8 rr_1 = rr;
   const mv_f64x8 sh = mv_ofbits_u64x8(mv_gather_u64x8(mathri_tab_sin_sincos, idx, 1023u));
   const mv_f64x8 sl = mv_ofbits_u64x8(mv_gather_u64x8(mathri_tab_sin_sincos, mv_add_u32x8(idx, k_u32x8[2]), 1023u));
   const mv_f64x8 ch = mv_ofbits_u64x8(mv_gather_u64x8(mathri_tab_sin_sincos, mv_add_u32x8(idx, k_u32x8[1]), 1023u));
   const mv_f64x8 cl = mv_ofbits_u64x8(mv_gather_u64x8(mathri_tab_sin_sincos, mv_add_u32x8(idx, k_u32x8[0]), 1023u));
 
   // sin(a + r) as double-double: table row (sh, sl, ch, cl) and terms in r.
-  const mv_f64x8 p = mv_mul_f64x8(ch, v0);
-  const mv_f64x8 pe = mv_fma_f64x8(ch, v0, mv_neg_f64x8(p));
+  const mv_f64x8 p = mv_mul_f64x8(ch, rh_1);
+  const mv_f64x8 pe = mv_fma_f64x8(ch, rh_1, mv_neg_f64x8(p));
   const mv_f64x8 s0 = mv_add_f64x8(sh, p);
   const mv_f64x8 se = mv_add_f64x8(mv_sub_f64x8(sh, s0), p);
   const mv_f64x8 hs = mv_mul_f64x8(k_f64x8[0], sh);
-  const mv_f64x8 w = mv_mul_f64x8(hs, v2);
-  const mv_f64x8 we = mv_fma_f64x8(hs, v2, mv_neg_f64x8(w));
-  const mv_f64x8 v = mv_mul_f64x8(ch, v4);
-  const mv_f64x8 ve = mv_fma_f64x8(ch, v4, mv_neg_f64x8(v));
+  const mv_f64x8 w = mv_mul_f64x8(hs, z_1);
+  const mv_f64x8 we = mv_fma_f64x8(hs, z_1, mv_neg_f64x8(w));
+  const mv_f64x8 v = mv_mul_f64x8(ch, n_1);
+  const mv_f64x8 ve = mv_fma_f64x8(ch, n_1, mv_neg_f64x8(v));
   // Leading terms sh + ch*rh - sh*z/2 + ch*n summed with their errors (Fast2Sum).
   const mv_f64x8 h1 = mv_add_f64x8(s0, w);
   const mv_f64x8 l1 = mv_add_f64x8(mv_sub_f64x8(s0, h1), w);
   const mv_f64x8 h2 = mv_add_f64x8(h1, v);
   const mv_f64x8 l2 = mv_add_f64x8(mv_sub_f64x8(h1, h2), v);
   // Tail: the higher cos and sin terms and the product errors.
-  const mv_f64x8 tc = mv_fma_f64x8(sh, v5, mv_fma_f64x8(hs, v3, mv_fma_f64x8(mv_neg_f64x8(sh), v7, mv_fma_f64x8(mv_mul_f64x8(k_f64x8[0], sl), v2, we))));
-  const mv_f64x8 ts = mv_fma_f64x8(ch, v6, mv_fma_f64x8(cl, v4, ve));
-  const mv_f64x8 t0 = mv_add_f64x8(mv_add_f64x8(mv_add_f64x8(sl, se), mv_fma_f64x8(cl, v0, pe)), mv_mul_f64x8(ch, v1));
+  const mv_f64x8 tc = mv_fma_f64x8(sh, pcs_1, mv_fma_f64x8(hs, ze_1, mv_fma_f64x8(mv_neg_f64x8(sh), rr_1, mv_fma_f64x8(mv_mul_f64x8(k_f64x8[0], sl), z_1, we))));
+  const mv_f64x8 ts = mv_fma_f64x8(ch, st_1, mv_fma_f64x8(cl, n_1, ve));
+  const mv_f64x8 t0 = mv_add_f64x8(mv_add_f64x8(mv_add_f64x8(sl, se), mv_fma_f64x8(cl, rh_1, pe)), mv_mul_f64x8(ch, rl_1));
   const mv_f64x8 sl_1 = mv_add_f64x8(mv_add_f64x8(l1, l2), mv_add_f64x8(t0, mv_add_f64x8(tc, ts)));
 
   // cos(a + r): entry i + 64, read from row i as (ch, cl, -sh, -sl).
-  const mv_f64x8 v8 = rh;
-  const mv_f64x8 v9 = rl;
-  const mv_f64x8 v10 = z;
-  const mv_f64x8 v11 = ze;
-  const mv_f64x8 v12 = n;
-  const mv_f64x8 v13 = pcs;
-  const mv_f64x8 v14 = st;
-  const mv_f64x8 v15 = rr;
+  const mv_f64x8 rh_2 = rh;
+  const mv_f64x8 rl_2 = rl;
+  const mv_f64x8 z_2 = z;
+  const mv_f64x8 ze_2 = ze;
+  const mv_f64x8 n_2 = n;
+  const mv_f64x8 pcs_2 = pcs;
+  const mv_f64x8 st_2 = st;
+  const mv_f64x8 rr_2 = rr;
   const mv_f64x8 sh_1 = mv_ofbits_u64x8(mv_gather_u64x8(mathri_tab_sin_sincos, mv_add_u32x8(idx, k_u32x8[1]), 1023u));
   const mv_f64x8 sl_2 = mv_ofbits_u64x8(mv_gather_u64x8(mathri_tab_sin_sincos, mv_add_u32x8(idx, k_u32x8[0]), 1023u));
   const mv_f64x8 ch_1 = mv_ofbits_u64x8(mv_xor_u64x8(mv_gather_u64x8(mathri_tab_sin_sincos, idx, 1023u), k_u64x8[0]));
   const mv_f64x8 cl_1 = mv_ofbits_u64x8(mv_xor_u64x8(mv_gather_u64x8(mathri_tab_sin_sincos, mv_add_u32x8(idx, k_u32x8[2]), 1023u), k_u64x8[0]));
 
   // sin(a + r) as double-double: table row (sh, sl, ch, cl) and terms in r.
-  const mv_f64x8 p_1 = mv_mul_f64x8(ch_1, v8);
-  const mv_f64x8 pe_1 = mv_fma_f64x8(ch_1, v8, mv_neg_f64x8(p_1));
+  const mv_f64x8 p_1 = mv_mul_f64x8(ch_1, rh_2);
+  const mv_f64x8 pe_1 = mv_fma_f64x8(ch_1, rh_2, mv_neg_f64x8(p_1));
   const mv_f64x8 s0_1 = mv_add_f64x8(sh_1, p_1);
   const mv_f64x8 se_1 = mv_add_f64x8(mv_sub_f64x8(sh_1, s0_1), p_1);
   const mv_f64x8 hs_1 = mv_mul_f64x8(k_f64x8[0], sh_1);
-  const mv_f64x8 w_1 = mv_mul_f64x8(hs_1, v10);
-  const mv_f64x8 we_1 = mv_fma_f64x8(hs_1, v10, mv_neg_f64x8(w_1));
-  const mv_f64x8 v_1 = mv_mul_f64x8(ch_1, v12);
-  const mv_f64x8 ve_1 = mv_fma_f64x8(ch_1, v12, mv_neg_f64x8(v_1));
+  const mv_f64x8 w_1 = mv_mul_f64x8(hs_1, z_2);
+  const mv_f64x8 we_1 = mv_fma_f64x8(hs_1, z_2, mv_neg_f64x8(w_1));
+  const mv_f64x8 v_1 = mv_mul_f64x8(ch_1, n_2);
+  const mv_f64x8 ve_1 = mv_fma_f64x8(ch_1, n_2, mv_neg_f64x8(v_1));
   // Leading terms sh + ch*rh - sh*z/2 + ch*n summed with their errors (Fast2Sum).
   const mv_f64x8 h1_1 = mv_add_f64x8(s0_1, w_1);
   const mv_f64x8 l1_1 = mv_add_f64x8(mv_sub_f64x8(s0_1, h1_1), w_1);
   const mv_f64x8 h2_1 = mv_add_f64x8(h1_1, v_1);
   const mv_f64x8 l2_1 = mv_add_f64x8(mv_sub_f64x8(h1_1, h2_1), v_1);
   // Tail: the higher cos and sin terms and the product errors.
-  const mv_f64x8 tc_1 = mv_fma_f64x8(sh_1, v13, mv_fma_f64x8(hs_1, v11, mv_fma_f64x8(mv_neg_f64x8(sh_1), v15, mv_fma_f64x8(mv_mul_f64x8(k_f64x8[0], sl_2), v10, we_1))));
-  const mv_f64x8 ts_1 = mv_fma_f64x8(ch_1, v14, mv_fma_f64x8(cl_1, v12, ve_1));
-  const mv_f64x8 t0_1 = mv_add_f64x8(mv_add_f64x8(mv_add_f64x8(sl_2, se_1), mv_fma_f64x8(cl_1, v8, pe_1)), mv_mul_f64x8(ch_1, v9));
+  const mv_f64x8 tc_1 = mv_fma_f64x8(sh_1, pcs_2, mv_fma_f64x8(hs_1, ze_2, mv_fma_f64x8(mv_neg_f64x8(sh_1), rr_2, mv_fma_f64x8(mv_mul_f64x8(k_f64x8[0], sl_2), z_2, we_1))));
+  const mv_f64x8 ts_1 = mv_fma_f64x8(ch_1, st_2, mv_fma_f64x8(cl_1, n_2, ve_1));
+  const mv_f64x8 t0_1 = mv_add_f64x8(mv_add_f64x8(mv_add_f64x8(sl_2, se_1), mv_fma_f64x8(cl_1, rh_2, pe_1)), mv_mul_f64x8(ch_1, rl_2));
   const mv_f64x8 cl_2 = mv_add_f64x8(mv_add_f64x8(l1_1, l2_1), mv_add_f64x8(t0_1, mv_add_f64x8(tc_1, ts_1)));
 
   // Fast2Sum both, divide once: q = shp*inv, then correct by the remainder.
@@ -123,8 +123,8 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x8 mathri_tan_cr_kernel_x
   const mv_f64x8 t = mv_fma_f64x8(mv_neg_f64x8(q), chp, shp);
   const mv_f64x8 t2 = mv_fma_f64x8(mv_neg_f64x8(q), clp, mv_add_f64x8(t, slp));
   const mv_f64x8 ql = mv_mul_f64x8(t2, inv);
-  const mv_f64x8 v16 = mathri_tan_cr_ziv_x8(q, ql, act);
-  return v16;
+  const mv_f64x8 v0 = mathri_tan_cr_ziv_x8(q, ql, act);
+  return v0;
 }
 #endif
 

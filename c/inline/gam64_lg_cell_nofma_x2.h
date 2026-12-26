@@ -2,8 +2,8 @@
 #ifndef MATHRI_INLINE_GAM64_LG_CELL_NOFMA_X2_H
 #define MATHRI_INLINE_GAM64_LG_CELL_NOFMA_X2_H
 #include "../internal.h"
-#include "../inline/gam64_t2s_x2.h"
 #include "../inline/gam64_f2s_x2.h"
+#include "../inline/gam64_t2s_x2.h"
 
 struct mathri_gam64_lgcell_nofma_x2_r { mv_f64x2 r0; mv_f64x2 r1; };
 static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_gam64_lgcell_nofma_x2_r mathri_gam64_lgcell_nofma_x2(mv_f64x2 z, mv_u32x2 i, mv_mx2 act) {

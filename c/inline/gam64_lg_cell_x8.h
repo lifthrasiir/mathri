@@ -2,8 +2,8 @@
 #ifndef MATHRI_INLINE_GAM64_LG_CELL_X8_H
 #define MATHRI_INLINE_GAM64_LG_CELL_X8_H
 #include "../internal.h"
-#include "../inline/gam64_t2s_x8.h"
 #include "../inline/gam64_f2s_x8.h"
+#include "../inline/gam64_t2s_x8.h"
 
 #if MATHRI_FMA
 struct mathri_gam64_lgcell_x8_r { mv_f64x8 r0; mv_f64x8 r1; };

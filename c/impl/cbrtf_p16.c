@@ -310,6 +310,8 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_cbrtf_p16_x16(mathri_f32x16 x) {
 #endif
 
 /* The public names that run it. */
+#if MATHRI_FMA
+#if MATHRI_X86
 MATHRI_THUNK32(cbrtf, p16, cbrtf_p16)
 MATHRI_THUNK32(cbrtf, p17, cbrtf_p16)
 MATHRI_THUNK32(cbrtf, p18, cbrtf_p16)
@@ -317,3 +319,23 @@ MATHRI_THUNK32(cbrtf, p19, cbrtf_p16)
 MATHRI_THUNK32(cbrtf, p20, cbrtf_p16)
 MATHRI_THUNK32(cbrtf, p21, cbrtf_p16)
 MATHRI_THUNK32(cbrtf, p22, cbrtf_p16)
+#endif
+#if !MATHRI_X86
+MATHRI_THUNKV32(cbrtf, p16, cbrtf_p16)
+MATHRI_THUNKV32(cbrtf, p17, cbrtf_p16)
+MATHRI_THUNKV32(cbrtf, p18, cbrtf_p16)
+MATHRI_THUNKV32(cbrtf, p19, cbrtf_p16)
+MATHRI_THUNKV32(cbrtf, p20, cbrtf_p16)
+MATHRI_THUNKV32(cbrtf, p21, cbrtf_p16)
+MATHRI_THUNKV32(cbrtf, p22, cbrtf_p16)
+#endif
+#endif
+#if !MATHRI_FMA
+MATHRI_THUNKS32(cbrtf, p16, cbrtf_p16)
+MATHRI_THUNKS32(cbrtf, p17, cbrtf_p16)
+MATHRI_THUNKS32(cbrtf, p18, cbrtf_p16)
+MATHRI_THUNKS32(cbrtf, p19, cbrtf_p16)
+MATHRI_THUNKS32(cbrtf, p20, cbrtf_p16)
+MATHRI_THUNKS32(cbrtf, p21, cbrtf_p16)
+MATHRI_THUNKS32(cbrtf, p22, cbrtf_p16)
+#endif

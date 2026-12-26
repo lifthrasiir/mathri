@@ -37,12 +37,12 @@ MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_exp2_p0_nofma_slow(doubl
       if (ax < UINT64_C(0x3c70000000000000)) {
         return 0x1p0;
       } else {
-        const double v2 = x;
+        const double x_1 = x;
         // exp2 kernel without FMA: 2^x = 2^ie * (th + fl). SH = 1.5 * 2^40, so s - SH is x
         // rounded to a multiple of 2^-12
-        const double s = v2 + kd5;
+        const double s = x_1 + kd5;
         // z = x - (s - SH), the rest, |z| <= 2^-13, exact
-        const double z = v2 - (s - kd5);
+        const double z = x_1 - (s - kd5);
         const uint64_t sb = mathri_bits64(s);
 
         // Double-double table entries of 2^(j/64) and of 2^(j/4096), j from the low bits of s
@@ -73,13 +73,13 @@ MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_exp2_p0_nofma_slow(doubl
         } else {
           y = mathri_double(mathri_bits64(y_1) + ((sb >> 12) << 52) + UINT64_C(0x400000000000000)) * kd6;
         }
-        int v3;
+        int v2;
         if (mathri_expect(mathri_abits64(y) < UINT64_C(0x10000000000000), 0)) {
-          v3 = 0 < (ux & ((UINT64_C(1) << ((1075 - ((ux >> 52) & 0x7ff)) & 63)) - 1));
+          v2 = 0 < (ux & ((UINT64_C(1) << ((1075 - ((ux >> 52) & 0x7ff)) & 63)) - 1));
         } else {
-          v3 = mathri_abits64(y) < UINT64_C(0x10000000000000);
+          v2 = mathri_abits64(y) < UINT64_C(0x10000000000000);
         }
-        if (v3) {
+        if (v2) {
           mathri_flag_underflow_d(kd0);
           return y;
         } else {

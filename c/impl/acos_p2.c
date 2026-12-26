@@ -144,14 +144,14 @@ MATHRI_IMPL double mathri_impl_acos_p2(double x) {
       return kd0;
     } else {
       const double a = mathri_double(ax);
-      const uint64_t v0 = ux;
-      const double v1 = a;
+      const uint64_t ux_1 = ux;
+      const double a_1 = a;
       // arccos x with a = |x|, pos: x >= 0. Below 1/2: pi/2 -+ arcsin a. From 1/2 up:
       // 2*arcsin(sqrt(w)) for x > 0 and pi - 2*arcsin(sqrt(w)) for x < 0, where w = (1 - a)/2
       // (exact). All arms are selected, not branched.
-      const uint64_t lo_arg = mathri_bits64(v1);
-      const double wA = v1 * v1;
-      const double wB = (0x1p0 - v1) * 0x1p-1;
+      const uint64_t lo_arg = mathri_bits64(a_1);
+      const double wA = a_1 * a_1;
+      const double wB = (0x1p0 - a_1) * 0x1p-1;
       const double w = mathri_seld_lt64(lo_arg, UINT64_C(0x3fe0000000000000), wA, wB);
       // zh: the square root of (1 - a)/2, used only from 1/2 up.
       const double zh = mathri_sqrt(wB);
@@ -159,12 +159,12 @@ MATHRI_IMPL double mathri_impl_acos_p2(double x) {
 
       // Select ku = +-a or +-2*zh and the constant ch + cl (pi/2, 0 or pi) by the two
       // conditions; the shared tail then gives the result.
-      const double kuA = mathri_xsgnd_64(-v1, v0);
-      const double kuB = mathri_xsgnd_64(z2, v0);
+      const double kuA = mathri_xsgnd_64(-a_1, ux_1);
+      const double kuB = mathri_xsgnd_64(z2, ux_1);
       const double ku = mathri_seld_lt64(lo_arg, UINT64_C(0x3fe0000000000000), kuA, kuB);
-      const double chB = mathri_seld_pos64(v0, 0.0, kd3);
+      const double chB = mathri_seld_pos64(ux_1, 0.0, kd3);
       const double ch = mathri_seld_lt64(lo_arg, UINT64_C(0x3fe0000000000000), kd0, chB);
-      const double clB = mathri_seld_pos64(v0, 0.0, kd2);
+      const double clB = mathri_seld_pos64(ux_1, 0.0, kd2);
       const double cl = mathri_seld_lt64(lo_arg, UINT64_C(0x3fe0000000000000), kd1, clB);
       return mathri_acos_p2_tail(w, ku, ch, cl);
     }
@@ -197,14 +197,14 @@ MATHRI_IMPL double mathri_impl_acos_p2(double x) {
       return kd0;
     } else {
       const double a = mathri_double(ax);
-      const uint64_t v0 = ux;
-      const double v1 = a;
+      const uint64_t ux_1 = ux;
+      const double a_1 = a;
       // arccos x with a = |x|, pos: x >= 0. Below 1/2: pi/2 -+ arcsin a. From 1/2 up:
       // 2*arcsin(sqrt(w)) for x > 0 and pi - 2*arcsin(sqrt(w)) for x < 0, where w = (1 - a)/2
       // (exact). All arms are selected, not branched.
-      const uint64_t lo_arg = mathri_bits64(v1);
-      const double wA = v1 * v1;
-      const double wB = (0x1p0 - v1) * 0x1p-1;
+      const uint64_t lo_arg = mathri_bits64(a_1);
+      const double wA = a_1 * a_1;
+      const double wB = (0x1p0 - a_1) * 0x1p-1;
       const double w = mathri_seld_lt64(lo_arg, UINT64_C(0x3fe0000000000000), wA, wB);
       // zh: the square root of (1 - a)/2, used only from 1/2 up.
       const double zh = mathri_sqrt(wB);
@@ -212,12 +212,12 @@ MATHRI_IMPL double mathri_impl_acos_p2(double x) {
 
       // Select ku = +-a or +-2*zh and the constant ch + cl (pi/2, 0 or pi) by the two
       // conditions; the shared tail then gives the result.
-      const double kuA = mathri_xsgnd_64(-v1, v0);
-      const double kuB = mathri_xsgnd_64(z2, v0);
+      const double kuA = mathri_xsgnd_64(-a_1, ux_1);
+      const double kuB = mathri_xsgnd_64(z2, ux_1);
       const double ku = mathri_seld_lt64(lo_arg, UINT64_C(0x3fe0000000000000), kuA, kuB);
-      const double chB = mathri_seld_pos64(v0, 0.0, kd3);
+      const double chB = mathri_seld_pos64(ux_1, 0.0, kd3);
       const double ch = mathri_seld_lt64(lo_arg, UINT64_C(0x3fe0000000000000), kd0, chB);
-      const double clB = mathri_seld_pos64(v0, 0.0, kd2);
+      const double clB = mathri_seld_pos64(ux_1, 0.0, kd2);
       const double cl = mathri_seld_lt64(lo_arg, UINT64_C(0x3fe0000000000000), kd1, clB);
       return mathri_acos_p2_nf_tail(w, ku, ch, cl);
     }
@@ -250,56 +250,56 @@ MATHRI_IMPL mathri_f64x2 mathri_impl_acos_p2_x2(mathri_f64x2 x) {
   const mv_mdx2 v0 = mv_ult_u64x2(ax, k_u64x2[0]);
   const mv_mdx2 v1 = v0;
   const mv_mdx2 v2 = mv_not_mdx2(v0);
-  mv_f64x2 v33 = mv_zero_f64x2();
+  mv_f64x2 v31 = mv_zero_f64x2();
   if (mv_any_mdx2(v1)) {
     const mv_mdx2 v3 = mv_ult_u64x2(ax, k_u64x2[1]);
     const mv_mdx2 v5 = mv_andn_mdx2(v1, v3);
-    mv_f64x2 v25 = mv_zero_f64x2();
-    v25 = k_f64x2[0];
+    mv_f64x2 v23 = mv_zero_f64x2();
+    v23 = k_f64x2[0];
     if (mv_any_mdx2(v5)) {
       const mv_f64x2 a = mv_ofbits_u64x2(ax);
-      const mv_u64x2 v6 = ux;
-      const mv_f64x2 v7 = a;
+      const mv_u64x2 ux_1 = ux;
+      const mv_f64x2 a_1 = a;
       // arccos x with a = |x|, pos: x >= 0. Below 1/2: pi/2 -+ arcsin a. From 1/2 up:
       // 2*arcsin(sqrt(w)) for x > 0 and pi - 2*arcsin(sqrt(w)) for x < 0, where w = (1 - a)/2
       // (exact). All arms are selected, not branched.
-      const mv_mdx2 pos = mv_ult_u64x2(v6, k_u64x2[3]);
-      const mv_mdx2 lo = mv_ult_u64x2(mv_bits_f64x2(v7), k_u64x2[2]);
-      const mv_f64x2 wA = mv_mul_f64x2(v7, v7);
-      const mv_f64x2 wB = mv_mul_f64x2(mv_sub_f64x2(k_f64x2[6], v7), k_f64x2[7]);
+      const mv_mdx2 pos = mv_ult_u64x2(ux_1, k_u64x2[3]);
+      const mv_mdx2 lo = mv_ult_u64x2(mv_bits_f64x2(a_1), k_u64x2[2]);
+      const mv_f64x2 wA = mv_mul_f64x2(a_1, a_1);
+      const mv_f64x2 wB = mv_mul_f64x2(mv_sub_f64x2(k_f64x2[6], a_1), k_f64x2[7]);
       const mv_f64x2 w = mv_seld_f64x2(lo, wA, wB);
       // zh: the square root of (1 - a)/2, used only from 1/2 up.
       const mv_f64x2 zh = mv_sqrt_f64x2(wB);
       const mv_f64x2 z2 = mv_mul_f64x2(zh, k_f64x2[5]);
       const mv_f64x2 nz2 = mv_neg_f64x2(z2);
-      const mv_f64x2 na = mv_neg_f64x2(v7);
+      const mv_f64x2 na = mv_neg_f64x2(a_1);
 
       // Select ku = +-a or +-2*zh and the constant ch + cl (pi/2, 0 or pi) by the two
       // conditions; the shared tail then gives the result.
-      const mv_f64x2 kuA = mv_seld_f64x2(pos, na, v7);
+      const mv_f64x2 kuA = mv_seld_f64x2(pos, na, a_1);
       const mv_f64x2 kuB = mv_seld_f64x2(pos, z2, nz2);
       const mv_f64x2 ku = mv_seld_f64x2(lo, kuA, kuB);
       const mv_f64x2 chB = mv_seld_f64x2(pos, k_f64x2[2], k_f64x2[4]);
       const mv_f64x2 ch = mv_seld_f64x2(lo, k_f64x2[0], chB);
       const mv_f64x2 clB = mv_seld_f64x2(pos, k_f64x2[2], k_f64x2[3]);
       const mv_f64x2 cl = mv_seld_f64x2(lo, k_f64x2[1], clB);
-      const mv_f64x2 v8 = mathri_acos_p2_tail_x2(w, ku, ch, cl, mv_narrow_mdx2(v5));
-      v25 = mv_seld_f64x2(v3, v25, v8);
+      const mv_f64x2 v6 = mathri_acos_p2_tail_x2(w, ku, ch, cl, mv_narrow_mdx2(v5));
+      v23 = mv_seld_f64x2(v3, v23, v6);
     }
-    v33 = v25;
+    v31 = v23;
   }
   if (mv_any_mdx2(v2)) {
-    const mv_mdx2 v26 = mv_ult_u64x2(ax, k_u64x2[4]);
-    const mv_mdx2 v27 = mv_and_mdx2(v2, v26);
-    mv_f64x2 v32 = mv_zero_f64x2();
-    if (mv_any_mdx2(v27)) {
-      const mv_mdx2 v29 = mv_ult_u64x2(ux, k_u64x2[3]);
-      v32 = mv_seld_f64x2(v29, k_f64x2[2], k_f64x2[4]);
+    const mv_mdx2 v24 = mv_ult_u64x2(ax, k_u64x2[4]);
+    const mv_mdx2 v25 = mv_and_mdx2(v2, v24);
+    mv_f64x2 v30 = mv_zero_f64x2();
+    if (mv_any_mdx2(v25)) {
+      const mv_mdx2 v27 = mv_ult_u64x2(ux, k_u64x2[3]);
+      v30 = mv_seld_f64x2(v27, k_f64x2[2], k_f64x2[4]);
     }
-    v32 = mv_seld_f64x2(v26, v32, mv_ofbits_u64x2(k_u64x2[5]));
-    v33 = mv_seld_f64x2(v0, v33, v32);
+    v30 = mv_seld_f64x2(v24, v30, mv_ofbits_u64x2(k_u64x2[5]));
+    v31 = mv_seld_f64x2(v0, v31, v30);
   }
-  return mv_out_f64x2(v33);
+  return mv_out_f64x2(v31);
 }
 #else
 MATHRI_RM_RETRY(MATHRI_IMPL, mathri_f64x2, mathri_impl_acos_p2_x2)
@@ -318,56 +318,56 @@ MATHRI_IMPL mathri_f64x2 mathri_impl_acos_p2_x2(mathri_f64x2 x) {
   const mv_mdx2 v0 = mv_ult_u64x2(ax, k_u64x2[0]);
   const mv_mdx2 v1 = v0;
   const mv_mdx2 v2 = mv_not_mdx2(v0);
-  mv_f64x2 v33 = mv_zero_f64x2();
+  mv_f64x2 v31 = mv_zero_f64x2();
   if (mv_any_mdx2(v1)) {
     const mv_mdx2 v3 = mv_ult_u64x2(ax, k_u64x2[1]);
     const mv_mdx2 v5 = mv_andn_mdx2(v1, v3);
-    mv_f64x2 v25 = mv_zero_f64x2();
-    v25 = k_f64x2[0];
+    mv_f64x2 v23 = mv_zero_f64x2();
+    v23 = k_f64x2[0];
     if (mv_any_mdx2(v5)) {
       const mv_f64x2 a = mv_ofbits_u64x2(ax);
-      const mv_u64x2 v6 = ux;
-      const mv_f64x2 v7 = a;
+      const mv_u64x2 ux_1 = ux;
+      const mv_f64x2 a_1 = a;
       // arccos x with a = |x|, pos: x >= 0. Below 1/2: pi/2 -+ arcsin a. From 1/2 up:
       // 2*arcsin(sqrt(w)) for x > 0 and pi - 2*arcsin(sqrt(w)) for x < 0, where w = (1 - a)/2
       // (exact). All arms are selected, not branched.
-      const mv_mdx2 pos = mv_ult_u64x2(v6, k_u64x2[3]);
-      const mv_mdx2 lo = mv_ult_u64x2(mv_bits_f64x2(v7), k_u64x2[2]);
-      const mv_f64x2 wA = mv_mul_f64x2(v7, v7);
-      const mv_f64x2 wB = mv_mul_f64x2(mv_sub_f64x2(k_f64x2[6], v7), k_f64x2[7]);
+      const mv_mdx2 pos = mv_ult_u64x2(ux_1, k_u64x2[3]);
+      const mv_mdx2 lo = mv_ult_u64x2(mv_bits_f64x2(a_1), k_u64x2[2]);
+      const mv_f64x2 wA = mv_mul_f64x2(a_1, a_1);
+      const mv_f64x2 wB = mv_mul_f64x2(mv_sub_f64x2(k_f64x2[6], a_1), k_f64x2[7]);
       const mv_f64x2 w = mv_seld_f64x2(lo, wA, wB);
       // zh: the square root of (1 - a)/2, used only from 1/2 up.
       const mv_f64x2 zh = mv_sqrt_f64x2(wB);
       const mv_f64x2 z2 = mv_mul_f64x2(zh, k_f64x2[5]);
       const mv_f64x2 nz2 = mv_neg_f64x2(z2);
-      const mv_f64x2 na = mv_neg_f64x2(v7);
+      const mv_f64x2 na = mv_neg_f64x2(a_1);
 
       // Select ku = +-a or +-2*zh and the constant ch + cl (pi/2, 0 or pi) by the two
       // conditions; the shared tail then gives the result.
-      const mv_f64x2 kuA = mv_seld_f64x2(pos, na, v7);
+      const mv_f64x2 kuA = mv_seld_f64x2(pos, na, a_1);
       const mv_f64x2 kuB = mv_seld_f64x2(pos, z2, nz2);
       const mv_f64x2 ku = mv_seld_f64x2(lo, kuA, kuB);
       const mv_f64x2 chB = mv_seld_f64x2(pos, k_f64x2[2], k_f64x2[4]);
       const mv_f64x2 ch = mv_seld_f64x2(lo, k_f64x2[0], chB);
       const mv_f64x2 clB = mv_seld_f64x2(pos, k_f64x2[2], k_f64x2[3]);
       const mv_f64x2 cl = mv_seld_f64x2(lo, k_f64x2[1], clB);
-      const mv_f64x2 v8 = mathri_acos_p2_nf_tail_x2(w, ku, ch, cl, mv_narrow_mdx2(v5));
-      v25 = mv_seld_f64x2(v3, v25, v8);
+      const mv_f64x2 v6 = mathri_acos_p2_nf_tail_x2(w, ku, ch, cl, mv_narrow_mdx2(v5));
+      v23 = mv_seld_f64x2(v3, v23, v6);
     }
-    v33 = v25;
+    v31 = v23;
   }
   if (mv_any_mdx2(v2)) {
-    const mv_mdx2 v26 = mv_ult_u64x2(ax, k_u64x2[4]);
-    const mv_mdx2 v27 = mv_and_mdx2(v2, v26);
-    mv_f64x2 v32 = mv_zero_f64x2();
-    if (mv_any_mdx2(v27)) {
-      const mv_mdx2 v29 = mv_ult_u64x2(ux, k_u64x2[3]);
-      v32 = mv_seld_f64x2(v29, k_f64x2[2], k_f64x2[4]);
+    const mv_mdx2 v24 = mv_ult_u64x2(ax, k_u64x2[4]);
+    const mv_mdx2 v25 = mv_and_mdx2(v2, v24);
+    mv_f64x2 v30 = mv_zero_f64x2();
+    if (mv_any_mdx2(v25)) {
+      const mv_mdx2 v27 = mv_ult_u64x2(ux, k_u64x2[3]);
+      v30 = mv_seld_f64x2(v27, k_f64x2[2], k_f64x2[4]);
     }
-    v32 = mv_seld_f64x2(v26, v32, mv_ofbits_u64x2(k_u64x2[5]));
-    v33 = mv_seld_f64x2(v0, v33, v32);
+    v30 = mv_seld_f64x2(v24, v30, mv_ofbits_u64x2(k_u64x2[5]));
+    v31 = mv_seld_f64x2(v0, v31, v30);
   }
-  return mv_out_f64x2(v33);
+  return mv_out_f64x2(v31);
 }
 #endif
 
@@ -390,56 +390,56 @@ MATHRI_IMPL mathri_f64x4 mathri_impl_acos_p2_x4(mathri_f64x4 x) {
   const mv_mdx4 v0 = mv_ult_u64x4(ax, k_u64x4[0]);
   const mv_mdx4 v1 = v0;
   const mv_mdx4 v2 = mv_not_mdx4(v0);
-  mv_f64x4 v33 = mv_zero_f64x4();
+  mv_f64x4 v31 = mv_zero_f64x4();
   if (mv_any_mdx4(v1)) {
     const mv_mdx4 v3 = mv_ult_u64x4(ax, k_u64x4[1]);
     const mv_mdx4 v5 = mv_andn_mdx4(v1, v3);
-    mv_f64x4 v25 = mv_zero_f64x4();
-    v25 = k_f64x4[0];
+    mv_f64x4 v23 = mv_zero_f64x4();
+    v23 = k_f64x4[0];
     if (mv_any_mdx4(v5)) {
       const mv_f64x4 a = mv_ofbits_u64x4(ax);
-      const mv_u64x4 v6 = ux;
-      const mv_f64x4 v7 = a;
+      const mv_u64x4 ux_1 = ux;
+      const mv_f64x4 a_1 = a;
       // arccos x with a = |x|, pos: x >= 0. Below 1/2: pi/2 -+ arcsin a. From 1/2 up:
       // 2*arcsin(sqrt(w)) for x > 0 and pi - 2*arcsin(sqrt(w)) for x < 0, where w = (1 - a)/2
       // (exact). All arms are selected, not branched.
-      const mv_mdx4 pos = mv_ult_u64x4(v6, k_u64x4[3]);
-      const mv_mdx4 lo = mv_ult_u64x4(mv_bits_f64x4(v7), k_u64x4[2]);
-      const mv_f64x4 wA = mv_mul_f64x4(v7, v7);
-      const mv_f64x4 wB = mv_mul_f64x4(mv_sub_f64x4(k_f64x4[6], v7), k_f64x4[7]);
+      const mv_mdx4 pos = mv_ult_u64x4(ux_1, k_u64x4[3]);
+      const mv_mdx4 lo = mv_ult_u64x4(mv_bits_f64x4(a_1), k_u64x4[2]);
+      const mv_f64x4 wA = mv_mul_f64x4(a_1, a_1);
+      const mv_f64x4 wB = mv_mul_f64x4(mv_sub_f64x4(k_f64x4[6], a_1), k_f64x4[7]);
       const mv_f64x4 w = mv_seld_f64x4(lo, wA, wB);
       // zh: the square root of (1 - a)/2, used only from 1/2 up.
       const mv_f64x4 zh = mv_sqrt_f64x4(wB);
       const mv_f64x4 z2 = mv_mul_f64x4(zh, k_f64x4[5]);
       const mv_f64x4 nz2 = mv_neg_f64x4(z2);
-      const mv_f64x4 na = mv_neg_f64x4(v7);
+      const mv_f64x4 na = mv_neg_f64x4(a_1);
 
       // Select ku = +-a or +-2*zh and the constant ch + cl (pi/2, 0 or pi) by the two
       // conditions; the shared tail then gives the result.
-      const mv_f64x4 kuA = mv_seld_f64x4(pos, na, v7);
+      const mv_f64x4 kuA = mv_seld_f64x4(pos, na, a_1);
       const mv_f64x4 kuB = mv_seld_f64x4(pos, z2, nz2);
       const mv_f64x4 ku = mv_seld_f64x4(lo, kuA, kuB);
       const mv_f64x4 chB = mv_seld_f64x4(pos, k_f64x4[2], k_f64x4[4]);
       const mv_f64x4 ch = mv_seld_f64x4(lo, k_f64x4[0], chB);
       const mv_f64x4 clB = mv_seld_f64x4(pos, k_f64x4[2], k_f64x4[3]);
       const mv_f64x4 cl = mv_seld_f64x4(lo, k_f64x4[1], clB);
-      const mv_f64x4 v8 = mathri_acos_p2_tail_x4(w, ku, ch, cl, mv_narrow_mdx4(v5));
-      v25 = mv_seld_f64x4(v3, v25, v8);
+      const mv_f64x4 v6 = mathri_acos_p2_tail_x4(w, ku, ch, cl, mv_narrow_mdx4(v5));
+      v23 = mv_seld_f64x4(v3, v23, v6);
     }
-    v33 = v25;
+    v31 = v23;
   }
   if (mv_any_mdx4(v2)) {
-    const mv_mdx4 v26 = mv_ult_u64x4(ax, k_u64x4[4]);
-    const mv_mdx4 v27 = mv_and_mdx4(v2, v26);
-    mv_f64x4 v32 = mv_zero_f64x4();
-    if (mv_any_mdx4(v27)) {
-      const mv_mdx4 v29 = mv_ult_u64x4(ux, k_u64x4[3]);
-      v32 = mv_seld_f64x4(v29, k_f64x4[2], k_f64x4[4]);
+    const mv_mdx4 v24 = mv_ult_u64x4(ax, k_u64x4[4]);
+    const mv_mdx4 v25 = mv_and_mdx4(v2, v24);
+    mv_f64x4 v30 = mv_zero_f64x4();
+    if (mv_any_mdx4(v25)) {
+      const mv_mdx4 v27 = mv_ult_u64x4(ux, k_u64x4[3]);
+      v30 = mv_seld_f64x4(v27, k_f64x4[2], k_f64x4[4]);
     }
-    v32 = mv_seld_f64x4(v26, v32, mv_ofbits_u64x4(k_u64x4[5]));
-    v33 = mv_seld_f64x4(v0, v33, v32);
+    v30 = mv_seld_f64x4(v24, v30, mv_ofbits_u64x4(k_u64x4[5]));
+    v31 = mv_seld_f64x4(v0, v31, v30);
   }
-  return mv_out_f64x4(v33);
+  return mv_out_f64x4(v31);
 }
 #else
 MATHRI_RM_RETRY(MATHRI_IMPL, mathri_f64x4, mathri_impl_acos_p2_x4)
@@ -458,56 +458,56 @@ MATHRI_IMPL mathri_f64x4 mathri_impl_acos_p2_x4(mathri_f64x4 x) {
   const mv_mdx4 v0 = mv_ult_u64x4(ax, k_u64x4[0]);
   const mv_mdx4 v1 = v0;
   const mv_mdx4 v2 = mv_not_mdx4(v0);
-  mv_f64x4 v33 = mv_zero_f64x4();
+  mv_f64x4 v31 = mv_zero_f64x4();
   if (mv_any_mdx4(v1)) {
     const mv_mdx4 v3 = mv_ult_u64x4(ax, k_u64x4[1]);
     const mv_mdx4 v5 = mv_andn_mdx4(v1, v3);
-    mv_f64x4 v25 = mv_zero_f64x4();
-    v25 = k_f64x4[0];
+    mv_f64x4 v23 = mv_zero_f64x4();
+    v23 = k_f64x4[0];
     if (mv_any_mdx4(v5)) {
       const mv_f64x4 a = mv_ofbits_u64x4(ax);
-      const mv_u64x4 v6 = ux;
-      const mv_f64x4 v7 = a;
+      const mv_u64x4 ux_1 = ux;
+      const mv_f64x4 a_1 = a;
       // arccos x with a = |x|, pos: x >= 0. Below 1/2: pi/2 -+ arcsin a. From 1/2 up:
       // 2*arcsin(sqrt(w)) for x > 0 and pi - 2*arcsin(sqrt(w)) for x < 0, where w = (1 - a)/2
       // (exact). All arms are selected, not branched.
-      const mv_mdx4 pos = mv_ult_u64x4(v6, k_u64x4[3]);
-      const mv_mdx4 lo = mv_ult_u64x4(mv_bits_f64x4(v7), k_u64x4[2]);
-      const mv_f64x4 wA = mv_mul_f64x4(v7, v7);
-      const mv_f64x4 wB = mv_mul_f64x4(mv_sub_f64x4(k_f64x4[6], v7), k_f64x4[7]);
+      const mv_mdx4 pos = mv_ult_u64x4(ux_1, k_u64x4[3]);
+      const mv_mdx4 lo = mv_ult_u64x4(mv_bits_f64x4(a_1), k_u64x4[2]);
+      const mv_f64x4 wA = mv_mul_f64x4(a_1, a_1);
+      const mv_f64x4 wB = mv_mul_f64x4(mv_sub_f64x4(k_f64x4[6], a_1), k_f64x4[7]);
       const mv_f64x4 w = mv_seld_f64x4(lo, wA, wB);
       // zh: the square root of (1 - a)/2, used only from 1/2 up.
       const mv_f64x4 zh = mv_sqrt_f64x4(wB);
       const mv_f64x4 z2 = mv_mul_f64x4(zh, k_f64x4[5]);
       const mv_f64x4 nz2 = mv_neg_f64x4(z2);
-      const mv_f64x4 na = mv_neg_f64x4(v7);
+      const mv_f64x4 na = mv_neg_f64x4(a_1);
 
       // Select ku = +-a or +-2*zh and the constant ch + cl (pi/2, 0 or pi) by the two
       // conditions; the shared tail then gives the result.
-      const mv_f64x4 kuA = mv_seld_f64x4(pos, na, v7);
+      const mv_f64x4 kuA = mv_seld_f64x4(pos, na, a_1);
       const mv_f64x4 kuB = mv_seld_f64x4(pos, z2, nz2);
       const mv_f64x4 ku = mv_seld_f64x4(lo, kuA, kuB);
       const mv_f64x4 chB = mv_seld_f64x4(pos, k_f64x4[2], k_f64x4[4]);
       const mv_f64x4 ch = mv_seld_f64x4(lo, k_f64x4[0], chB);
       const mv_f64x4 clB = mv_seld_f64x4(pos, k_f64x4[2], k_f64x4[3]);
       const mv_f64x4 cl = mv_seld_f64x4(lo, k_f64x4[1], clB);
-      const mv_f64x4 v8 = mathri_acos_p2_nf_tail_x4(w, ku, ch, cl, mv_narrow_mdx4(v5));
-      v25 = mv_seld_f64x4(v3, v25, v8);
+      const mv_f64x4 v6 = mathri_acos_p2_nf_tail_x4(w, ku, ch, cl, mv_narrow_mdx4(v5));
+      v23 = mv_seld_f64x4(v3, v23, v6);
     }
-    v33 = v25;
+    v31 = v23;
   }
   if (mv_any_mdx4(v2)) {
-    const mv_mdx4 v26 = mv_ult_u64x4(ax, k_u64x4[4]);
-    const mv_mdx4 v27 = mv_and_mdx4(v2, v26);
-    mv_f64x4 v32 = mv_zero_f64x4();
-    if (mv_any_mdx4(v27)) {
-      const mv_mdx4 v29 = mv_ult_u64x4(ux, k_u64x4[3]);
-      v32 = mv_seld_f64x4(v29, k_f64x4[2], k_f64x4[4]);
+    const mv_mdx4 v24 = mv_ult_u64x4(ax, k_u64x4[4]);
+    const mv_mdx4 v25 = mv_and_mdx4(v2, v24);
+    mv_f64x4 v30 = mv_zero_f64x4();
+    if (mv_any_mdx4(v25)) {
+      const mv_mdx4 v27 = mv_ult_u64x4(ux, k_u64x4[3]);
+      v30 = mv_seld_f64x4(v27, k_f64x4[2], k_f64x4[4]);
     }
-    v32 = mv_seld_f64x4(v26, v32, mv_ofbits_u64x4(k_u64x4[5]));
-    v33 = mv_seld_f64x4(v0, v33, v32);
+    v30 = mv_seld_f64x4(v24, v30, mv_ofbits_u64x4(k_u64x4[5]));
+    v31 = mv_seld_f64x4(v0, v31, v30);
   }
-  return mv_out_f64x4(v33);
+  return mv_out_f64x4(v31);
 }
 #endif
 #endif
@@ -531,56 +531,56 @@ MATHRI_IMPL mathri_f64x8 mathri_impl_acos_p2_x8(mathri_f64x8 x) {
   const mv_mdx8 v0 = mv_ult_u64x8(ax, k_u64x8[0]);
   const mv_mdx8 v1 = v0;
   const mv_mdx8 v2 = mv_not_mdx8(v0);
-  mv_f64x8 v33 = mv_zero_f64x8();
+  mv_f64x8 v31 = mv_zero_f64x8();
   if (mv_any_mdx8(v1)) {
     const mv_mdx8 v3 = mv_ult_u64x8(ax, k_u64x8[1]);
     const mv_mdx8 v5 = mv_andn_mdx8(v1, v3);
-    mv_f64x8 v25 = mv_zero_f64x8();
-    v25 = k_f64x8[0];
+    mv_f64x8 v23 = mv_zero_f64x8();
+    v23 = k_f64x8[0];
     if (mv_any_mdx8(v5)) {
       const mv_f64x8 a = mv_ofbits_u64x8(ax);
-      const mv_u64x8 v6 = ux;
-      const mv_f64x8 v7 = a;
+      const mv_u64x8 ux_1 = ux;
+      const mv_f64x8 a_1 = a;
       // arccos x with a = |x|, pos: x >= 0. Below 1/2: pi/2 -+ arcsin a. From 1/2 up:
       // 2*arcsin(sqrt(w)) for x > 0 and pi - 2*arcsin(sqrt(w)) for x < 0, where w = (1 - a)/2
       // (exact). All arms are selected, not branched.
-      const mv_mdx8 pos = mv_ult_u64x8(v6, k_u64x8[3]);
-      const mv_mdx8 lo = mv_ult_u64x8(mv_bits_f64x8(v7), k_u64x8[2]);
-      const mv_f64x8 wA = mv_mul_f64x8(v7, v7);
-      const mv_f64x8 wB = mv_mul_f64x8(mv_sub_f64x8(k_f64x8[6], v7), k_f64x8[7]);
+      const mv_mdx8 pos = mv_ult_u64x8(ux_1, k_u64x8[3]);
+      const mv_mdx8 lo = mv_ult_u64x8(mv_bits_f64x8(a_1), k_u64x8[2]);
+      const mv_f64x8 wA = mv_mul_f64x8(a_1, a_1);
+      const mv_f64x8 wB = mv_mul_f64x8(mv_sub_f64x8(k_f64x8[6], a_1), k_f64x8[7]);
       const mv_f64x8 w = mv_seld_f64x8(lo, wA, wB);
       // zh: the square root of (1 - a)/2, used only from 1/2 up.
       const mv_f64x8 zh = mv_sqrt_f64x8(wB);
       const mv_f64x8 z2 = mv_mul_f64x8(zh, k_f64x8[5]);
       const mv_f64x8 nz2 = mv_neg_f64x8(z2);
-      const mv_f64x8 na = mv_neg_f64x8(v7);
+      const mv_f64x8 na = mv_neg_f64x8(a_1);
 
       // Select ku = +-a or +-2*zh and the constant ch + cl (pi/2, 0 or pi) by the two
       // conditions; the shared tail then gives the result.
-      const mv_f64x8 kuA = mv_seld_f64x8(pos, na, v7);
+      const mv_f64x8 kuA = mv_seld_f64x8(pos, na, a_1);
       const mv_f64x8 kuB = mv_seld_f64x8(pos, z2, nz2);
       const mv_f64x8 ku = mv_seld_f64x8(lo, kuA, kuB);
       const mv_f64x8 chB = mv_seld_f64x8(pos, k_f64x8[2], k_f64x8[4]);
       const mv_f64x8 ch = mv_seld_f64x8(lo, k_f64x8[0], chB);
       const mv_f64x8 clB = mv_seld_f64x8(pos, k_f64x8[2], k_f64x8[3]);
       const mv_f64x8 cl = mv_seld_f64x8(lo, k_f64x8[1], clB);
-      const mv_f64x8 v8 = mathri_acos_p2_tail_x8(w, ku, ch, cl, mv_narrow_mdx8(v5));
-      v25 = mv_seld_f64x8(v3, v25, v8);
+      const mv_f64x8 v6 = mathri_acos_p2_tail_x8(w, ku, ch, cl, mv_narrow_mdx8(v5));
+      v23 = mv_seld_f64x8(v3, v23, v6);
     }
-    v33 = v25;
+    v31 = v23;
   }
   if (mv_any_mdx8(v2)) {
-    const mv_mdx8 v26 = mv_ult_u64x8(ax, k_u64x8[4]);
-    const mv_mdx8 v27 = mv_and_mdx8(v2, v26);
-    mv_f64x8 v32 = mv_zero_f64x8();
-    if (mv_any_mdx8(v27)) {
-      const mv_mdx8 v29 = mv_ult_u64x8(ux, k_u64x8[3]);
-      v32 = mv_seld_f64x8(v29, k_f64x8[2], k_f64x8[4]);
+    const mv_mdx8 v24 = mv_ult_u64x8(ax, k_u64x8[4]);
+    const mv_mdx8 v25 = mv_and_mdx8(v2, v24);
+    mv_f64x8 v30 = mv_zero_f64x8();
+    if (mv_any_mdx8(v25)) {
+      const mv_mdx8 v27 = mv_ult_u64x8(ux, k_u64x8[3]);
+      v30 = mv_seld_f64x8(v27, k_f64x8[2], k_f64x8[4]);
     }
-    v32 = mv_seld_f64x8(v26, v32, mv_ofbits_u64x8(k_u64x8[5]));
-    v33 = mv_seld_f64x8(v0, v33, v32);
+    v30 = mv_seld_f64x8(v24, v30, mv_ofbits_u64x8(k_u64x8[5]));
+    v31 = mv_seld_f64x8(v0, v31, v30);
   }
-  return mv_out_f64x8(v33);
+  return mv_out_f64x8(v31);
 }
 #else
 MATHRI_RM_RETRY(MATHRI_IMPL, mathri_f64x8, mathri_impl_acos_p2_x8)
@@ -599,61 +599,72 @@ MATHRI_IMPL mathri_f64x8 mathri_impl_acos_p2_x8(mathri_f64x8 x) {
   const mv_mdx8 v0 = mv_ult_u64x8(ax, k_u64x8[0]);
   const mv_mdx8 v1 = v0;
   const mv_mdx8 v2 = mv_not_mdx8(v0);
-  mv_f64x8 v33 = mv_zero_f64x8();
+  mv_f64x8 v31 = mv_zero_f64x8();
   if (mv_any_mdx8(v1)) {
     const mv_mdx8 v3 = mv_ult_u64x8(ax, k_u64x8[1]);
     const mv_mdx8 v5 = mv_andn_mdx8(v1, v3);
-    mv_f64x8 v25 = mv_zero_f64x8();
-    v25 = k_f64x8[0];
+    mv_f64x8 v23 = mv_zero_f64x8();
+    v23 = k_f64x8[0];
     if (mv_any_mdx8(v5)) {
       const mv_f64x8 a = mv_ofbits_u64x8(ax);
-      const mv_u64x8 v6 = ux;
-      const mv_f64x8 v7 = a;
+      const mv_u64x8 ux_1 = ux;
+      const mv_f64x8 a_1 = a;
       // arccos x with a = |x|, pos: x >= 0. Below 1/2: pi/2 -+ arcsin a. From 1/2 up:
       // 2*arcsin(sqrt(w)) for x > 0 and pi - 2*arcsin(sqrt(w)) for x < 0, where w = (1 - a)/2
       // (exact). All arms are selected, not branched.
-      const mv_mdx8 pos = mv_ult_u64x8(v6, k_u64x8[3]);
-      const mv_mdx8 lo = mv_ult_u64x8(mv_bits_f64x8(v7), k_u64x8[2]);
-      const mv_f64x8 wA = mv_mul_f64x8(v7, v7);
-      const mv_f64x8 wB = mv_mul_f64x8(mv_sub_f64x8(k_f64x8[6], v7), k_f64x8[7]);
+      const mv_mdx8 pos = mv_ult_u64x8(ux_1, k_u64x8[3]);
+      const mv_mdx8 lo = mv_ult_u64x8(mv_bits_f64x8(a_1), k_u64x8[2]);
+      const mv_f64x8 wA = mv_mul_f64x8(a_1, a_1);
+      const mv_f64x8 wB = mv_mul_f64x8(mv_sub_f64x8(k_f64x8[6], a_1), k_f64x8[7]);
       const mv_f64x8 w = mv_seld_f64x8(lo, wA, wB);
       // zh: the square root of (1 - a)/2, used only from 1/2 up.
       const mv_f64x8 zh = mv_sqrt_f64x8(wB);
       const mv_f64x8 z2 = mv_mul_f64x8(zh, k_f64x8[5]);
       const mv_f64x8 nz2 = mv_neg_f64x8(z2);
-      const mv_f64x8 na = mv_neg_f64x8(v7);
+      const mv_f64x8 na = mv_neg_f64x8(a_1);
 
       // Select ku = +-a or +-2*zh and the constant ch + cl (pi/2, 0 or pi) by the two
       // conditions; the shared tail then gives the result.
-      const mv_f64x8 kuA = mv_seld_f64x8(pos, na, v7);
+      const mv_f64x8 kuA = mv_seld_f64x8(pos, na, a_1);
       const mv_f64x8 kuB = mv_seld_f64x8(pos, z2, nz2);
       const mv_f64x8 ku = mv_seld_f64x8(lo, kuA, kuB);
       const mv_f64x8 chB = mv_seld_f64x8(pos, k_f64x8[2], k_f64x8[4]);
       const mv_f64x8 ch = mv_seld_f64x8(lo, k_f64x8[0], chB);
       const mv_f64x8 clB = mv_seld_f64x8(pos, k_f64x8[2], k_f64x8[3]);
       const mv_f64x8 cl = mv_seld_f64x8(lo, k_f64x8[1], clB);
-      const mv_f64x8 v8 = mathri_acos_p2_nf_tail_x8(w, ku, ch, cl, mv_narrow_mdx8(v5));
-      v25 = mv_seld_f64x8(v3, v25, v8);
+      const mv_f64x8 v6 = mathri_acos_p2_nf_tail_x8(w, ku, ch, cl, mv_narrow_mdx8(v5));
+      v23 = mv_seld_f64x8(v3, v23, v6);
     }
-    v33 = v25;
+    v31 = v23;
   }
   if (mv_any_mdx8(v2)) {
-    const mv_mdx8 v26 = mv_ult_u64x8(ax, k_u64x8[4]);
-    const mv_mdx8 v27 = mv_and_mdx8(v2, v26);
-    mv_f64x8 v32 = mv_zero_f64x8();
-    if (mv_any_mdx8(v27)) {
-      const mv_mdx8 v29 = mv_ult_u64x8(ux, k_u64x8[3]);
-      v32 = mv_seld_f64x8(v29, k_f64x8[2], k_f64x8[4]);
+    const mv_mdx8 v24 = mv_ult_u64x8(ax, k_u64x8[4]);
+    const mv_mdx8 v25 = mv_and_mdx8(v2, v24);
+    mv_f64x8 v30 = mv_zero_f64x8();
+    if (mv_any_mdx8(v25)) {
+      const mv_mdx8 v27 = mv_ult_u64x8(ux, k_u64x8[3]);
+      v30 = mv_seld_f64x8(v27, k_f64x8[2], k_f64x8[4]);
     }
-    v32 = mv_seld_f64x8(v26, v32, mv_ofbits_u64x8(k_u64x8[5]));
-    v33 = mv_seld_f64x8(v0, v33, v32);
+    v30 = mv_seld_f64x8(v24, v30, mv_ofbits_u64x8(k_u64x8[5]));
+    v31 = mv_seld_f64x8(v0, v31, v30);
   }
-  return mv_out_f64x8(v33);
+  return mv_out_f64x8(v31);
 }
 #endif
 #endif
 
 /* The public names that run it. */
+#if MATHRI_FMA
+MATHRI_THUNKV64(acos, p2, acos_p2)
+MATHRI_THUNKV64(acos, p3, acos_p2)
+MATHRI_THUNKV64(acos, p4, acos_p2)
+MATHRI_THUNKV64(acos, p5, acos_p2)
+MATHRI_THUNKV64(acos, p6, acos_p2)
+MATHRI_THUNKV64(acos, p7, acos_p2)
+MATHRI_THUNKV64(acos, p8, acos_p2)
+MATHRI_THUNKV64(acos, p9, acos_p2)
+#endif
+#if !MATHRI_FMA
 MATHRI_THUNK64(acos, p2, acos_p2)
 MATHRI_THUNK64(acos, p3, acos_p2)
 MATHRI_THUNK64(acos, p4, acos_p2)
@@ -662,7 +673,6 @@ MATHRI_THUNK64(acos, p6, acos_p2)
 MATHRI_THUNK64(acos, p7, acos_p2)
 MATHRI_THUNK64(acos, p8, acos_p2)
 MATHRI_THUNK64(acos, p9, acos_p2)
-#if !MATHRI_FMA
 MATHRI_THUNK64(acos, p10, acos_p2)
 MATHRI_THUNK64(acos, p11, acos_p2)
 MATHRI_THUNK64(acos, p12, acos_p2)
@@ -672,11 +682,11 @@ MATHRI_THUNK64(acos, p15, acos_p2)
 MATHRI_THUNK64(acos, p16, acos_p2)
 MATHRI_THUNK64(acos, p17, acos_p2)
 MATHRI_THUNK64(acos, p18, acos_p2)
-MATHRI_THUNK64(acos, p19, acos_p2)
-MATHRI_THUNK64(acos, p20, acos_p2)
-MATHRI_THUNK64(acos, p21, acos_p2)
-MATHRI_THUNK64(acos, p22, acos_p2)
-MATHRI_THUNK64(acos, p23, acos_p2)
-MATHRI_THUNK64(acos, p24, acos_p2)
-MATHRI_THUNK64(acos, p25, acos_p2)
+MATHRI_THUNKV64(acos, p19, acos_p2)
+MATHRI_THUNKV64(acos, p20, acos_p2)
+MATHRI_THUNKV64(acos, p21, acos_p2)
+MATHRI_THUNKV64(acos, p22, acos_p2)
+MATHRI_THUNKV64(acos, p23, acos_p2)
+MATHRI_THUNKV64(acos, p24, acos_p2)
+MATHRI_THUNKV64(acos, p25, acos_p2)
 #endif

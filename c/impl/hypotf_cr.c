@@ -5,30 +5,6 @@
 #include "../inline/hypotf_ker_x8.h"
 #include "../inline/hypotf_ker_x16.h"
 
-static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED float mathri_hypotf_cr_slow(float x, float y) {
-  MATHRI_FP_EXCEPT
-  // Special inputs of hypot around the kernel. wx, wy: bits of |x|, |y|.
-  const uint32_t wx = mathri_bits(x) & 0x7fffffff;
-  const uint32_t wy = mathri_bits(y) & 0x7fffffff;
-  // Both finite (one test): kernel. Else +inf if one is infinite, else NaN.
-  if (((wx + 0x800000) | (wy + 0x800000)) < 0x80000000) {
-    const double v0 = mathri_hypotf_ker(mathri_f2d(mathri_fabsf(x)), mathri_f2d(mathri_fabsf(y)));
-    const float h = mathri_d2f(v0);
-    mathri_flag_underflow_f(h);
-    return h;
-  } else {
-    if (wx == 0x7f800000) {
-      return mathri_float(0x7f800000);
-    } else {
-      if (wy == 0x7f800000) {
-        return mathri_float(0x7f800000);
-      } else {
-        return mathri_float(0x7fc00000);
-      }
-    }
-  }
-}
-
 /* mathri_impl_hypotf_cr: mathri_hypotf_cr, correctly rounded.
    Lean: Mathri.Hypot.F32.hfFastFn_spec
    Without hardware FMA: an FMA-free program, Lean: Mathri.Hypot.F32.hypotfCR_spec
@@ -426,22 +402,22 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_hypotf_cr_x16(mathri_f32x16 x, mathri_f32x
 /* The public names that run it. */
 MATHRI_THUNK32_2(hypotf, cr, hypotf_cr)
 MATHRI_THUNK32_2(hypotf, p0, hypotf_cr)
-MATHRI_THUNK32_2(hypotf, p1, hypotf_cr)
-MATHRI_THUNK32_2(hypotf, p2, hypotf_cr)
-MATHRI_THUNK32_2(hypotf, p3, hypotf_cr)
-MATHRI_THUNK32_2(hypotf, p4, hypotf_cr)
-MATHRI_THUNK32_2(hypotf, p5, hypotf_cr)
-MATHRI_THUNK32_2(hypotf, p6, hypotf_cr)
-MATHRI_THUNK32_2(hypotf, p7, hypotf_cr)
-MATHRI_THUNK32_2(hypotf, p8, hypotf_cr)
-MATHRI_THUNK32_2(hypotf, p9, hypotf_cr)
-MATHRI_THUNK32_2(hypotf, p10, hypotf_cr)
-MATHRI_THUNK32_2(hypotf, p11, hypotf_cr)
-MATHRI_THUNK32_2(hypotf, p12, hypotf_cr)
-MATHRI_THUNK32_2(hypotf, p13, hypotf_cr)
-MATHRI_THUNK32_2(hypotf, p14, hypotf_cr)
-MATHRI_THUNK32_2(hypotf, p15, hypotf_cr)
-MATHRI_THUNK32_2(hypotf, p16, hypotf_cr)
-MATHRI_THUNK32_2(hypotf, p17, hypotf_cr)
-MATHRI_THUNK32_2(hypotf, p18, hypotf_cr)
-MATHRI_THUNK32_2(hypotf, p19, hypotf_cr)
+MATHRI_THUNKS32_2(hypotf, p1, hypotf_cr)
+MATHRI_THUNKS32_2(hypotf, p2, hypotf_cr)
+MATHRI_THUNKS32_2(hypotf, p3, hypotf_cr)
+MATHRI_THUNKS32_2(hypotf, p4, hypotf_cr)
+MATHRI_THUNKS32_2(hypotf, p5, hypotf_cr)
+MATHRI_THUNKS32_2(hypotf, p6, hypotf_cr)
+MATHRI_THUNKS32_2(hypotf, p7, hypotf_cr)
+MATHRI_THUNKS32_2(hypotf, p8, hypotf_cr)
+MATHRI_THUNKS32_2(hypotf, p9, hypotf_cr)
+MATHRI_THUNKS32_2(hypotf, p10, hypotf_cr)
+MATHRI_THUNKS32_2(hypotf, p11, hypotf_cr)
+MATHRI_THUNKS32_2(hypotf, p12, hypotf_cr)
+MATHRI_THUNKS32_2(hypotf, p13, hypotf_cr)
+MATHRI_THUNKS32_2(hypotf, p14, hypotf_cr)
+MATHRI_THUNKS32_2(hypotf, p15, hypotf_cr)
+MATHRI_THUNKS32_2(hypotf, p16, hypotf_cr)
+MATHRI_THUNKS32_2(hypotf, p17, hypotf_cr)
+MATHRI_THUNKS32_2(hypotf, p18, hypotf_cr)
+MATHRI_THUNKS32_2(hypotf, p19, hypotf_cr)

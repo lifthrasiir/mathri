@@ -2,8 +2,8 @@
 #ifndef MATHRI_INLINE_GAM64_DDADD_H
 #define MATHRI_INLINE_GAM64_DDADD_H
 #include "../internal.h"
-#include "../inline/gam64_t2s.h"
 #include "../inline/gam64_f2s.h"
+#include "../inline/gam64_t2s.h"
 
 struct mathri_gam64_ddadd_r { double r0; double r1; };
 static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_gam64_ddadd_r mathri_gam64_ddadd(double ah, double al, double bh, double bl) {

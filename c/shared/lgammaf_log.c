@@ -50,11 +50,11 @@ MATHRI_HIDDEN double mathri_lgammaf_log(double v) {
   // y = (k*L2H + LH[j]) + ((k*L2L + LL[j]) + (r + q)), where log 2 = L2H + L2L and log t_j
   // = LH[j] + LL[j]
   const double kd_ = mathri_i2d(vb >> 52) - kd11;
-  const double v2 = r_1;
+  const double r_2 = r_1;
   // q = r^2*((c2 + r*c3 + r^2*(c4 + r*c5)) + r^4*(c6 + r*c7)), Estrin's scheme
-  const double r2 = v2 * v2;
+  const double r2 = r_2 * r_2;
   const double r4 = r2 * r2;
-  const double r = kd_ * kd3 + mathri_double(mathri_tab_atanhf_log_hi[(uint32_t)(vb >> 45) & 127]) + (kd_ * kd4 + mathri_double(mathri_tab_atanhf_log_lo[(uint32_t)(vb >> 45) & 127]) + (r_1 + r2 * (kd5 + v2 * kd6 + r2 * (kd7 + v2 * kd8) + r4 * (kd9 + v2 * kd10))));
+  const double r = kd_ * kd3 + mathri_double(mathri_tab_atanhf_log_hi[(uint32_t)(vb >> 45) & 127]) + (kd_ * kd4 + mathri_double(mathri_tab_atanhf_log_lo[(uint32_t)(vb >> 45) & 127]) + (r_1 + r2 * (kd5 + r_2 * kd6 + r2 * (kd7 + r_2 * kd8) + r4 * (kd9 + r_2 * kd10))));
   double t;
   if (kd0 < w) {
     t = r + kd1;

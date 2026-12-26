@@ -2,34 +2,24 @@
 #include "../internal.h"
 
 /* mathri_impl_hypot_p0: mathri_hypot_p0, within 2^0 ulp.
-   Lean: Mathri.Hypot.F64.hypotP0_spec
+   Lean: Mathri.Hypot.F64.p0QFn_spec
    Without hardware FMA: an FMA-free program, Lean: Mathri.Hypot.F64.hypotP0_spec */
 #if MATHRI_FMA
 MATHRI_RM_RETRY2(MATHRI_IMPL, double, mathri_impl_hypot_p0)
 MATHRI_IMPL double mathri_impl_hypot_p0(double x, double y) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_hypot_p0, x, y);
-  static const double k_f64_tab[2] MATHRI_POOL_ALIGN(2 * sizeof(double)) = {0x1p400, 0x1p-400};
-  const double *k_f64 = k_f64_tab;
-  MATHRI_OPAQUE(k_f64);
-  const double kd0 = k_f64[0];
-  const double kd1 = k_f64[1];
-  // X = max(|x|, |y|), Y = min(|x|, |y|).
-  const double ax = mathri_fabs(x);
-  const double ay = mathri_fabs(y);
-  const double X = mathri_maxd(ax, ay);
-  const double Y = mathri_mind(ax, ay);
-
-  // Fast path for 2^-400 < Y <= X < 2^400; else the correctly rounded hypot.
-  if (X < kd0) {
-    if (kd1 < Y) {
-      // Sum of squares X^2 + Y^2 = r + e: r = P + Q rounded, e its error. sqrt(r + e) is then
-      // within 1 ulp of the exact root.
-      const double P = X * X;
-      const double Q = Y * Y;
-      const double r = P + Q;
-      const double e = Q - (r - P) + (mathri_fma(X, X, -P) + mathri_fma(Y, Y, -Q));
-      return mathri_sqrt(r + e);
+  // One test on both words for |x|, |y| < 2^499, so that no square overflows.
+  if (mathri_expect(((mathri_abits64(x) + UINT64_C(0x20e0000000000000)) | (mathri_abits64(y) + UINT64_C(0x20e0000000000000))) < UINT64_C(0x8000000000000000), 1)) {
+    // hypot within 1 ulp: r ~ x^2 + y^2, th = sqrt(r) and a correction.
+    const double y2 = y * y;
+    const double r = mathri_fma(x, x, y2);
+    // Fast path for 2^-900 <= r < 2^1000 (one comparison of words).
+    if (mathri_expect(mathri_bits64(r) - UINT64_C(0x7b0000000000000) < UINT64_C(0x76c0000000000000), 1)) {
+      const double th = mathri_sqrt(r);
+      // d ~ x^2 + y^2 - th^2; the result is th + d*w, w ~ 1/(2 sqrt r) by a bit trick.
+      const double d = mathri_fma(y, y, -y2) - mathri_fma(th, th, -r);
+      return mathri_fma(d, mathri_double(UINT64_C(0x5fd6ec85e0000000) - (mathri_bits64(r) >> 1)), th);
     } else {
       return mathri_hypot_cr_slow(x, y);
     }
@@ -87,37 +77,28 @@ MATHRI_IMPL mathri_f64x2 mathri_impl_hypot_p0_x2(mathri_f64x2 x, mathri_f64x2 y)
   MATHRI_RM_ENTRY(mathri_impl_hypot_p0_x2, x, y);
   const mv_f64x2 xv = mv_in_f64x2(x);
   const mv_f64x2 yv = mv_in_f64x2(y);
-  static const mv_f64x2 mv_f64x2_k[2] MATHRI_POOL_ALIGN(2 * sizeof(mv_f64x2)) = {MV_K_f64x2(0x1p400), MV_K_f64x2(0x1p-400)};
-  const mv_f64x2 *k_f64x2 = mv_f64x2_k;
-  MATHRI_OPAQUE(k_f64x2);
-  static const mv_u64x2 mv_u64x2_k[1] MATHRI_POOL_ALIGN(1 * sizeof(mv_u64x2)) = {MV_K_u64x2(UINT64_C(0x7fffffffffffffff))};
+  static const mv_u64x2 mv_u64x2_k[6] MATHRI_POOL_ALIGN(6 * sizeof(mv_u64x2)) = {MV_K_u64x2(UINT64_C(0x7fffffffffffffff)), MV_K_u64x2(UINT64_C(0x20e0000000000000)), MV_K_u64x2(UINT64_C(0x8000000000000000)), MV_K_u64x2(UINT64_C(0x7b0000000000000)), MV_K_u64x2(UINT64_C(0x76c0000000000000)), MV_K_u64x2(UINT64_C(0x5fd6ec85e0000000))};
   const mv_u64x2 *k_u64x2 = mv_u64x2_k;
   MATHRI_OPAQUE(k_u64x2);
-  // X = max(|x|, |y|), Y = min(|x|, |y|).
-  const mv_f64x2 ax = mv_ofbits_u64x2(mv_and_u64x2(mv_bits_f64x2(xv), k_u64x2[0]));
-  const mv_f64x2 ay = mv_ofbits_u64x2(mv_and_u64x2(mv_bits_f64x2(yv), k_u64x2[0]));
-  const mv_mdx2 swap = mv_lt_f64x2(ax, ay);
-  const mv_f64x2 X = mv_seld_f64x2(swap, ay, ax);
-  const mv_f64x2 Y = mv_seld_f64x2(swap, ax, ay);
-
-  // Fast path for 2^-400 < Y <= X < 2^400; else the correctly rounded hypot.
-  const mv_mdx2 v0 = mv_lt_f64x2(X, k_f64x2[0]);
+  // One test on both words for |x|, |y| < 2^499, so that no square overflows.
+  const mv_mdx2 v0 = mv_ult_u64x2(mv_or_u64x2(mv_add_u64x2(mv_and_u64x2(mv_bits_f64x2(xv), k_u64x2[0]), k_u64x2[1]), mv_add_u64x2(mv_and_u64x2(mv_bits_f64x2(yv), k_u64x2[0]), k_u64x2[1])), k_u64x2[2]);
   const mv_mdx2 v1 = v0;
   const mv_mdx2 v2 = mv_not_mdx2(v0);
   mv_f64x2 v21 = mv_zero_f64x2();
   if (mv_any_mdx2(v1)) {
-    const mv_mdx2 v3 = mv_lt_f64x2(k_f64x2[1], Y);
+    // hypot within 1 ulp: r ~ x^2 + y^2, th = sqrt(r) and a correction.
+    const mv_f64x2 y2 = mv_mul_f64x2(yv, yv);
+    const mv_f64x2 r = mv_fma_f64x2(xv, xv, y2);
+    // Fast path for 2^-900 <= r < 2^1000 (one comparison of words).
+    const mv_mdx2 v3 = mv_ult_u64x2(mv_sub_u64x2(mv_bits_f64x2(r), k_u64x2[3]), k_u64x2[4]);
     const mv_mdx2 v4 = mv_and_mdx2(v1, v3);
     const mv_mdx2 v5 = mv_andn_mdx2(v1, v3);
     mv_f64x2 v13 = mv_zero_f64x2();
     if (mv_any_mdx2(v4)) {
-      // Sum of squares X^2 + Y^2 = r + e: r = P + Q rounded, e its error. sqrt(r + e) is then
-      // within 1 ulp of the exact root.
-      const mv_f64x2 P = mv_mul_f64x2(X, X);
-      const mv_f64x2 Q = mv_mul_f64x2(Y, Y);
-      const mv_f64x2 r = mv_add_f64x2(P, Q);
-      const mv_f64x2 e = mv_add_f64x2(mv_sub_f64x2(Q, mv_sub_f64x2(r, P)), mv_add_f64x2(mv_fma_f64x2(X, X, mv_neg_f64x2(P)), mv_fma_f64x2(Y, Y, mv_neg_f64x2(Q))));
-      v13 = mv_sqrt_f64x2(mv_add_f64x2(r, e));
+      const mv_f64x2 th = mv_sqrt_f64x2(r);
+      // d ~ x^2 + y^2 - th^2; the result is th + d*w, w ~ 1/(2 sqrt r) by a bit trick.
+      const mv_f64x2 d = mv_sub_f64x2(mv_fma_f64x2(yv, yv, mv_neg_f64x2(y2)), mv_fma_f64x2(th, th, mv_neg_f64x2(r)));
+      v13 = mv_fma_f64x2(d, mv_ofbits_u64x2(mv_sub_u64x2(k_u64x2[5], mv_shr_u64x2(mv_bits_f64x2(r), 1))), th);
     }
     if (mv_any_mdx2(v5)) {
       double v6[2];
@@ -255,37 +236,28 @@ MATHRI_IMPL mathri_f64x4 mathri_impl_hypot_p0_x4(mathri_f64x4 x, mathri_f64x4 y)
   MATHRI_RM_ENTRY(mathri_impl_hypot_p0_x4, x, y);
   const mv_f64x4 xv = mv_in_f64x4(x);
   const mv_f64x4 yv = mv_in_f64x4(y);
-  static const mv_f64x4 mv_f64x4_k[2] MATHRI_POOL_ALIGN(2 * sizeof(mv_f64x4)) = {MV_K_f64x4(0x1p400), MV_K_f64x4(0x1p-400)};
-  const mv_f64x4 *k_f64x4 = mv_f64x4_k;
-  MATHRI_OPAQUE(k_f64x4);
-  static const mv_u64x4 mv_u64x4_k[1] MATHRI_POOL_ALIGN(1 * sizeof(mv_u64x4)) = {MV_K_u64x4(UINT64_C(0x7fffffffffffffff))};
+  static const mv_u64x4 mv_u64x4_k[6] MATHRI_POOL_ALIGN(6 * sizeof(mv_u64x4)) = {MV_K_u64x4(UINT64_C(0x7fffffffffffffff)), MV_K_u64x4(UINT64_C(0x20e0000000000000)), MV_K_u64x4(UINT64_C(0x8000000000000000)), MV_K_u64x4(UINT64_C(0x7b0000000000000)), MV_K_u64x4(UINT64_C(0x76c0000000000000)), MV_K_u64x4(UINT64_C(0x5fd6ec85e0000000))};
   const mv_u64x4 *k_u64x4 = mv_u64x4_k;
   MATHRI_OPAQUE(k_u64x4);
-  // X = max(|x|, |y|), Y = min(|x|, |y|).
-  const mv_f64x4 ax = mv_ofbits_u64x4(mv_and_u64x4(mv_bits_f64x4(xv), k_u64x4[0]));
-  const mv_f64x4 ay = mv_ofbits_u64x4(mv_and_u64x4(mv_bits_f64x4(yv), k_u64x4[0]));
-  const mv_mdx4 swap = mv_lt_f64x4(ax, ay);
-  const mv_f64x4 X = mv_seld_f64x4(swap, ay, ax);
-  const mv_f64x4 Y = mv_seld_f64x4(swap, ax, ay);
-
-  // Fast path for 2^-400 < Y <= X < 2^400; else the correctly rounded hypot.
-  const mv_mdx4 v0 = mv_lt_f64x4(X, k_f64x4[0]);
+  // One test on both words for |x|, |y| < 2^499, so that no square overflows.
+  const mv_mdx4 v0 = mv_ult_u64x4(mv_or_u64x4(mv_add_u64x4(mv_and_u64x4(mv_bits_f64x4(xv), k_u64x4[0]), k_u64x4[1]), mv_add_u64x4(mv_and_u64x4(mv_bits_f64x4(yv), k_u64x4[0]), k_u64x4[1])), k_u64x4[2]);
   const mv_mdx4 v1 = v0;
   const mv_mdx4 v2 = mv_not_mdx4(v0);
   mv_f64x4 v21 = mv_zero_f64x4();
   if (mv_any_mdx4(v1)) {
-    const mv_mdx4 v3 = mv_lt_f64x4(k_f64x4[1], Y);
+    // hypot within 1 ulp: r ~ x^2 + y^2, th = sqrt(r) and a correction.
+    const mv_f64x4 y2 = mv_mul_f64x4(yv, yv);
+    const mv_f64x4 r = mv_fma_f64x4(xv, xv, y2);
+    // Fast path for 2^-900 <= r < 2^1000 (one comparison of words).
+    const mv_mdx4 v3 = mv_ult_u64x4(mv_sub_u64x4(mv_bits_f64x4(r), k_u64x4[3]), k_u64x4[4]);
     const mv_mdx4 v4 = mv_and_mdx4(v1, v3);
     const mv_mdx4 v5 = mv_andn_mdx4(v1, v3);
     mv_f64x4 v13 = mv_zero_f64x4();
     if (mv_any_mdx4(v4)) {
-      // Sum of squares X^2 + Y^2 = r + e: r = P + Q rounded, e its error. sqrt(r + e) is then
-      // within 1 ulp of the exact root.
-      const mv_f64x4 P = mv_mul_f64x4(X, X);
-      const mv_f64x4 Q = mv_mul_f64x4(Y, Y);
-      const mv_f64x4 r = mv_add_f64x4(P, Q);
-      const mv_f64x4 e = mv_add_f64x4(mv_sub_f64x4(Q, mv_sub_f64x4(r, P)), mv_add_f64x4(mv_fma_f64x4(X, X, mv_neg_f64x4(P)), mv_fma_f64x4(Y, Y, mv_neg_f64x4(Q))));
-      v13 = mv_sqrt_f64x4(mv_add_f64x4(r, e));
+      const mv_f64x4 th = mv_sqrt_f64x4(r);
+      // d ~ x^2 + y^2 - th^2; the result is th + d*w, w ~ 1/(2 sqrt r) by a bit trick.
+      const mv_f64x4 d = mv_sub_f64x4(mv_fma_f64x4(yv, yv, mv_neg_f64x4(y2)), mv_fma_f64x4(th, th, mv_neg_f64x4(r)));
+      v13 = mv_fma_f64x4(d, mv_ofbits_u64x4(mv_sub_u64x4(k_u64x4[5], mv_shr_u64x4(mv_bits_f64x4(r), 1))), th);
     }
     if (mv_any_mdx4(v5)) {
       double v6[4];
@@ -424,37 +396,28 @@ MATHRI_IMPL mathri_f64x8 mathri_impl_hypot_p0_x8(mathri_f64x8 x, mathri_f64x8 y)
   MATHRI_RM_ENTRY(mathri_impl_hypot_p0_x8, x, y);
   const mv_f64x8 xv = mv_in_f64x8(x);
   const mv_f64x8 yv = mv_in_f64x8(y);
-  static const mv_f64x8 mv_f64x8_k[2] MATHRI_POOL_ALIGN(2 * sizeof(mv_f64x8)) = {MV_K_f64x8(0x1p400), MV_K_f64x8(0x1p-400)};
-  const mv_f64x8 *k_f64x8 = mv_f64x8_k;
-  MATHRI_OPAQUE(k_f64x8);
-  static const mv_u64x8 mv_u64x8_k[1] MATHRI_POOL_ALIGN(1 * sizeof(mv_u64x8)) = {MV_K_u64x8(UINT64_C(0x7fffffffffffffff))};
+  static const mv_u64x8 mv_u64x8_k[6] MATHRI_POOL_ALIGN(6 * sizeof(mv_u64x8)) = {MV_K_u64x8(UINT64_C(0x7fffffffffffffff)), MV_K_u64x8(UINT64_C(0x20e0000000000000)), MV_K_u64x8(UINT64_C(0x8000000000000000)), MV_K_u64x8(UINT64_C(0x7b0000000000000)), MV_K_u64x8(UINT64_C(0x76c0000000000000)), MV_K_u64x8(UINT64_C(0x5fd6ec85e0000000))};
   const mv_u64x8 *k_u64x8 = mv_u64x8_k;
   MATHRI_OPAQUE(k_u64x8);
-  // X = max(|x|, |y|), Y = min(|x|, |y|).
-  const mv_f64x8 ax = mv_ofbits_u64x8(mv_and_u64x8(mv_bits_f64x8(xv), k_u64x8[0]));
-  const mv_f64x8 ay = mv_ofbits_u64x8(mv_and_u64x8(mv_bits_f64x8(yv), k_u64x8[0]));
-  const mv_mdx8 swap = mv_lt_f64x8(ax, ay);
-  const mv_f64x8 X = mv_seld_f64x8(swap, ay, ax);
-  const mv_f64x8 Y = mv_seld_f64x8(swap, ax, ay);
-
-  // Fast path for 2^-400 < Y <= X < 2^400; else the correctly rounded hypot.
-  const mv_mdx8 v0 = mv_lt_f64x8(X, k_f64x8[0]);
+  // One test on both words for |x|, |y| < 2^499, so that no square overflows.
+  const mv_mdx8 v0 = mv_ult_u64x8(mv_or_u64x8(mv_add_u64x8(mv_and_u64x8(mv_bits_f64x8(xv), k_u64x8[0]), k_u64x8[1]), mv_add_u64x8(mv_and_u64x8(mv_bits_f64x8(yv), k_u64x8[0]), k_u64x8[1])), k_u64x8[2]);
   const mv_mdx8 v1 = v0;
   const mv_mdx8 v2 = mv_not_mdx8(v0);
   mv_f64x8 v21 = mv_zero_f64x8();
   if (mv_any_mdx8(v1)) {
-    const mv_mdx8 v3 = mv_lt_f64x8(k_f64x8[1], Y);
+    // hypot within 1 ulp: r ~ x^2 + y^2, th = sqrt(r) and a correction.
+    const mv_f64x8 y2 = mv_mul_f64x8(yv, yv);
+    const mv_f64x8 r = mv_fma_f64x8(xv, xv, y2);
+    // Fast path for 2^-900 <= r < 2^1000 (one comparison of words).
+    const mv_mdx8 v3 = mv_ult_u64x8(mv_sub_u64x8(mv_bits_f64x8(r), k_u64x8[3]), k_u64x8[4]);
     const mv_mdx8 v4 = mv_and_mdx8(v1, v3);
     const mv_mdx8 v5 = mv_andn_mdx8(v1, v3);
     mv_f64x8 v13 = mv_zero_f64x8();
     if (mv_any_mdx8(v4)) {
-      // Sum of squares X^2 + Y^2 = r + e: r = P + Q rounded, e its error. sqrt(r + e) is then
-      // within 1 ulp of the exact root.
-      const mv_f64x8 P = mv_mul_f64x8(X, X);
-      const mv_f64x8 Q = mv_mul_f64x8(Y, Y);
-      const mv_f64x8 r = mv_add_f64x8(P, Q);
-      const mv_f64x8 e = mv_add_f64x8(mv_sub_f64x8(Q, mv_sub_f64x8(r, P)), mv_add_f64x8(mv_fma_f64x8(X, X, mv_neg_f64x8(P)), mv_fma_f64x8(Y, Y, mv_neg_f64x8(Q))));
-      v13 = mv_sqrt_f64x8(mv_add_f64x8(r, e));
+      const mv_f64x8 th = mv_sqrt_f64x8(r);
+      // d ~ x^2 + y^2 - th^2; the result is th + d*w, w ~ 1/(2 sqrt r) by a bit trick.
+      const mv_f64x8 d = mv_sub_f64x8(mv_fma_f64x8(yv, yv, mv_neg_f64x8(y2)), mv_fma_f64x8(th, th, mv_neg_f64x8(r)));
+      v13 = mv_fma_f64x8(d, mv_ofbits_u64x8(mv_sub_u64x8(k_u64x8[5], mv_shr_u64x8(mv_bits_f64x8(r), 1))), th);
     }
     if (mv_any_mdx8(v5)) {
       double v6[8];
@@ -587,55 +550,51 @@ MATHRI_IMPL mathri_f64x8 mathri_impl_hypot_p0_x8(mathri_f64x8 x, mathri_f64x8 y)
 
 /* The public names that run it. */
 MATHRI_THUNK64_2(hypot, p0, hypot_p0)
-MATHRI_THUNK64_2(hypot, p1, hypot_p0)
-MATHRI_THUNK64_2(hypot, p2, hypot_p0)
-MATHRI_THUNK64_2(hypot, p3, hypot_p0)
-MATHRI_THUNK64_2(hypot, p4, hypot_p0)
-MATHRI_THUNK64_2(hypot, p5, hypot_p0)
-MATHRI_THUNK64_2(hypot, p6, hypot_p0)
-MATHRI_THUNK64_2(hypot, p7, hypot_p0)
-MATHRI_THUNK64_2(hypot, p8, hypot_p0)
-MATHRI_THUNK64_2(hypot, p9, hypot_p0)
-MATHRI_THUNK64_2(hypot, p10, hypot_p0)
-MATHRI_THUNK64_2(hypot, p11, hypot_p0)
-MATHRI_THUNK64_2(hypot, p12, hypot_p0)
-MATHRI_THUNK64_2(hypot, p13, hypot_p0)
-MATHRI_THUNK64_2(hypot, p14, hypot_p0)
-MATHRI_THUNK64_2(hypot, p15, hypot_p0)
-MATHRI_THUNK64_2(hypot, p16, hypot_p0)
-MATHRI_THUNK64_2(hypot, p17, hypot_p0)
-MATHRI_THUNK64_2(hypot, p18, hypot_p0)
-MATHRI_THUNK64_2(hypot, p19, hypot_p0)
-MATHRI_THUNK64_2(hypot, p20, hypot_p0)
-MATHRI_THUNK64_2(hypot, p21, hypot_p0)
-MATHRI_THUNK64_2(hypot, p22, hypot_p0)
-MATHRI_THUNK64_2(hypot, p23, hypot_p0)
-MATHRI_THUNK64_2(hypot, p24, hypot_p0)
-MATHRI_THUNK64_2(hypot, p25, hypot_p0)
-MATHRI_THUNK64_2(hypot, p26, hypot_p0)
-MATHRI_THUNK64_2(hypot, p27, hypot_p0)
-MATHRI_THUNK64_2(hypot, p28, hypot_p0)
-MATHRI_THUNK64_2(hypot, p29, hypot_p0)
-MATHRI_THUNK64_2(hypot, p30, hypot_p0)
-MATHRI_THUNK64_2(hypot, p31, hypot_p0)
-MATHRI_THUNK64_2(hypot, p32, hypot_p0)
-MATHRI_THUNK64_2(hypot, p33, hypot_p0)
-MATHRI_THUNK64_2(hypot, p34, hypot_p0)
-MATHRI_THUNK64_2(hypot, p35, hypot_p0)
-MATHRI_THUNK64_2(hypot, p36, hypot_p0)
-MATHRI_THUNK64_2(hypot, p37, hypot_p0)
-MATHRI_THUNK64_2(hypot, p38, hypot_p0)
-MATHRI_THUNK64_2(hypot, p39, hypot_p0)
-MATHRI_THUNK64_2(hypot, p40, hypot_p0)
-MATHRI_THUNK64_2(hypot, p41, hypot_p0)
-MATHRI_THUNK64_2(hypot, p42, hypot_p0)
-MATHRI_THUNK64_2(hypot, p43, hypot_p0)
-MATHRI_THUNK64_2(hypot, p44, hypot_p0)
-#if MATHRI_FMA
+#if !MATHRI_FMA
 #if MATHRI_X86
-MATHRI_THUNKS64_2(hypot, p45, hypot_p0)
-MATHRI_THUNKS64_2(hypot, p46, hypot_p0)
-MATHRI_THUNKS64_2(hypot, p47, hypot_p0)
-MATHRI_THUNKS64_2(hypot, p48, hypot_p0)
+MATHRI_THUNKV64_2(hypot, p1, hypot_p0)
+MATHRI_THUNKV64_2(hypot, p2, hypot_p0)
+MATHRI_THUNKV64_2(hypot, p3, hypot_p0)
+MATHRI_THUNKV64_2(hypot, p4, hypot_p0)
+MATHRI_THUNKV64_2(hypot, p5, hypot_p0)
+MATHRI_THUNKV64_2(hypot, p6, hypot_p0)
+MATHRI_THUNKV64_2(hypot, p7, hypot_p0)
+MATHRI_THUNKV64_2(hypot, p8, hypot_p0)
+MATHRI_THUNKV64_2(hypot, p9, hypot_p0)
+MATHRI_THUNKV64_2(hypot, p10, hypot_p0)
+MATHRI_THUNKV64_2(hypot, p11, hypot_p0)
+MATHRI_THUNKV64_2(hypot, p12, hypot_p0)
+MATHRI_THUNKV64_2(hypot, p13, hypot_p0)
+MATHRI_THUNKV64_2(hypot, p14, hypot_p0)
+MATHRI_THUNKV64_2(hypot, p15, hypot_p0)
+MATHRI_THUNKV64_2(hypot, p16, hypot_p0)
+MATHRI_THUNKV64_2(hypot, p17, hypot_p0)
+MATHRI_THUNKV64_2(hypot, p18, hypot_p0)
+MATHRI_THUNKV64_2(hypot, p19, hypot_p0)
+MATHRI_THUNKV64_2(hypot, p20, hypot_p0)
+MATHRI_THUNKV64_2(hypot, p21, hypot_p0)
+MATHRI_THUNKV64_2(hypot, p22, hypot_p0)
+MATHRI_THUNKV64_2(hypot, p23, hypot_p0)
+MATHRI_THUNKV64_2(hypot, p24, hypot_p0)
+MATHRI_THUNKV64_2(hypot, p25, hypot_p0)
+MATHRI_THUNKV64_2(hypot, p26, hypot_p0)
+MATHRI_THUNKV64_2(hypot, p27, hypot_p0)
+MATHRI_THUNKV64_2(hypot, p28, hypot_p0)
+MATHRI_THUNKV64_2(hypot, p29, hypot_p0)
+MATHRI_THUNKV64_2(hypot, p30, hypot_p0)
+MATHRI_THUNKV64_2(hypot, p31, hypot_p0)
+MATHRI_THUNKV64_2(hypot, p32, hypot_p0)
+MATHRI_THUNKV64_2(hypot, p33, hypot_p0)
+MATHRI_THUNKV64_2(hypot, p34, hypot_p0)
+MATHRI_THUNKV64_2(hypot, p35, hypot_p0)
+MATHRI_THUNKV64_2(hypot, p36, hypot_p0)
+MATHRI_THUNKV64_2(hypot, p37, hypot_p0)
+MATHRI_THUNKV64_2(hypot, p38, hypot_p0)
+MATHRI_THUNKV64_2(hypot, p39, hypot_p0)
+MATHRI_THUNKV64_2(hypot, p40, hypot_p0)
+MATHRI_THUNKV64_2(hypot, p41, hypot_p0)
+MATHRI_THUNKV64_2(hypot, p42, hypot_p0)
+MATHRI_THUNKV64_2(hypot, p43, hypot_p0)
+MATHRI_THUNKV64_2(hypot, p44, hypot_p0)
 #endif
 #endif

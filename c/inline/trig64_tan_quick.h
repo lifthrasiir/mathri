@@ -25,13 +25,14 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_trig64_tan_quick_
   const double z = r * r;
   const double r3 = r * z;
 
-  // Cheap sin and cos of a + r (to about 2^-34) give q0 = sA/cA and inv = 1/cA.
+  // Cheap sin and cos of a + r (to about 2^-34) give q0 = sA/cA, and inv = q0*sA + cA ~
+  // 1/cA without a second division, as sA^2 + cA^2 ~ 1.
   const double q1 = mathri_fma(z, kd5, -0x1p-1);
   const double v1 = mathri_fma(r3, kd4, r);
   const double sA = mathri_fma(ch, v1, mathri_fma(sh * z, q1, sh));
   const double cA = mathri_fma(-sh, v1, mathri_fma(ch * z, q1, ch));
   const double q0 = sA / cA;
-  const double inv = 0x1p0 / cA;
+  const double inv = mathri_fma(q0, sA, cA);
 
   // Polynomials shared by both sides: v ~ sin(r) - r + rl, c ~ cos(r) - 1.
   const double z4 = z * z;

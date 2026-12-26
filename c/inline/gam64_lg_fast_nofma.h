@@ -26,7 +26,7 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_gam64_lg_fast_nof
         // -17.5 < x < 8.5: j is the zero of log |Gamma| whose neighborhood may hold x.
         const double s = x + kd3;
         const uint32_t j = mathri_tab_lgamma_zero_index[((uint32_t)mathri_bits64(s) + (uint32_t)mathri_bits64(s) + mathri_sel32_ltd(x, s - kd3, 35, 34)) & 63];
-        if (mathri_double(mathri_tab_ed190e46[j]) < mathri_fabs(x - mathri_double(mathri_tab_lgamma_cr_zero_x[j]))) {
+        if (mathri_double(mathri_tab_lgamma_cr_zero_radius[j]) < mathri_fabs(x - mathri_double(mathri_tab_lgamma_cr_zero_x[j]))) {
           const struct mathri_gam64_lg_mid_nofma_r res_1 = mathri_gam64_lg_mid_nofma(x);
           const double h_1 = res_1.r0;
           const double l_1 = res_1.r1;

@@ -47,8 +47,8 @@ MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_cospi_cr_dd_slow(double 
           if (mathri_abits64(k) < UINT64_C(0x7ff0000000000000)) {
             return mathri_double(mathri_bits64(k) ^ 0);
           } else {
-            const uint64_t v0 = ux;
-            return mathri_c64_cospi_accurate(v0);
+            const uint64_t ux_1 = ux;
+            return mathri_c64_cospi_accurate(ux_1);
           }
         }
       }

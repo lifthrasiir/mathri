@@ -1284,12 +1284,12 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_compoundnf_p14_x16(mathri_f32x16 x, mathri
 #endif
 
 /* The public names that run it. */
-MATHRI_THUNK32_n(compoundnf, p14, compoundnf_p14)
-MATHRI_THUNK32_n(compoundnf, p15, compoundnf_p14)
-MATHRI_THUNK32_n(compoundnf, p16, compoundnf_p14)
-MATHRI_THUNK32_n(compoundnf, p17, compoundnf_p14)
-MATHRI_THUNK32_n(compoundnf, p18, compoundnf_p14)
-MATHRI_THUNK32_n(compoundnf, p19, compoundnf_p14)
-MATHRI_THUNK32_n(compoundnf, p20, compoundnf_p14)
-MATHRI_THUNK32_n(compoundnf, p21, compoundnf_p14)
-MATHRI_THUNK32_n(compoundnf, p22, compoundnf_p14)
+MATHRI_THUNKV32_n(compoundnf, p14, compoundnf_p14)
+MATHRI_THUNKV32_n(compoundnf, p15, compoundnf_p14)
+MATHRI_THUNKV32_n(compoundnf, p16, compoundnf_p14)
+MATHRI_THUNKV32_n(compoundnf, p17, compoundnf_p14)
+MATHRI_THUNKV32_n(compoundnf, p18, compoundnf_p14)
+MATHRI_THUNKV32_n(compoundnf, p19, compoundnf_p14)
+MATHRI_THUNKV32_n(compoundnf, p20, compoundnf_p14)
+MATHRI_THUNKV32_n(compoundnf, p21, compoundnf_p14)
+MATHRI_THUNKV32_n(compoundnf, p22, compoundnf_p14)

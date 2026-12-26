@@ -79,9 +79,9 @@ MATHRI_IMPL float mathri_impl_cospif_p2(float x) {
         // sin(pi*r) = pi*r + r^3*Q(r^2) on |r| <= 1/4, without FMA.
         const float r2_1 = r * r;
         const float s = r * kf5 + r * r2_1 * (r2_1 * (r2_1 * kf6 + kf7) + kf8);
-        const float v0 = r;
+        const float r_1 = r;
         // cos(pi*r) = 1 + r^2*P(r^2), by Horner's rule.
-        const float r2 = v0 * v0;
+        const float r2 = r_1 * r_1;
         const float c = r2 * (r2 * (r2 * (r2 * kf1 + kf2) + kf3) + kf4) + 0x1p0f;
         // The quadrant N mod 4 picks s or c and its sign. Adding +0 makes every zero +0, which
         // gives the IEEE zeros and poles.
@@ -94,14 +94,14 @@ MATHRI_IMPL float mathri_impl_cospif_p2(float x) {
           // Reduction: a = N/2 + r, |r| <= 1/4, with N the integer nearest to 2*a. N is in the low
           // bits of t = 2*a + 1.5*2^23.
           const float t_1 = a1 * 0x1p1f + kf9;
-          const float r_1 = (t_1 - kf9) * (-0x1p-1f) + a1;
+          const float r_2 = (t_1 - kf9) * (-0x1p-1f) + a1;
           // s = sin(pi*r) and c = cos(pi*r).
           // sin(pi*r) = pi*r + r^3*Q(r^2) on |r| <= 1/4, without FMA.
-          const float r2_3 = r_1 * r_1;
-          const float s_1 = r_1 * kf5 + r_1 * r2_3 * (r2_3 * (r2_3 * kf6 + kf7) + kf8);
-          const float v1 = r_1;
+          const float r2_3 = r_2 * r_2;
+          const float s_1 = r_2 * kf5 + r_2 * r2_3 * (r2_3 * (r2_3 * kf6 + kf7) + kf8);
+          const float r_3 = r_2;
           // cos(pi*r) = 1 + r^2*P(r^2), by Horner's rule.
-          const float r2_2 = v1 * v1;
+          const float r2_2 = r_3 * r_3;
           const float c_1 = r2_2 * (r2_2 * (r2_2 * (r2_2 * kf1 + kf2) + kf3) + kf4) + 0x1p0f;
           // The quadrant N mod 4 picks s or c and its sign. Adding +0 makes every zero +0, which
           // gives the IEEE zeros and poles.
@@ -178,17 +178,17 @@ MATHRI_IMPL mathri_f32x4 mathri_impl_cospif_p2_x4(mathri_f32x4 x) {
   const mv_u32x4 ax = mv_and_u32x4(ux, k_u32x4[5]);
   const mv_mx4 v0 = mv_ult_u32x4(ax, k_u32x4[0]);
   const mv_mx4 v1 = v0;
-  mv_f32x4 v23 = mv_zero_f32x4();
+  mv_f32x4 v21 = mv_zero_f32x4();
   if (mv_any_mx4(v1)) {
     const mv_mx4 v3 = mv_lt_f32x4(mv_abs_f32x4(xv), k_f32x4[0]);
     const mv_mx4 v4 = mv_and_mx4(v1, v3);
-    mv_f32x4 v22 = mv_zero_f32x4();
+    mv_f32x4 v20 = mv_zero_f32x4();
     if (mv_any_mx4(v4)) {
       const mv_f32x4 a = mv_abs_f32x4(xv);
       const mv_mx4 v6 = mv_lt_f32x4(a, k_f32x4[1]);
       const mv_mx4 v7 = mv_and_mx4(v4, v6);
       const mv_mx4 v8 = mv_andn_mx4(v4, v6);
-      mv_f32x4 v21 = mv_zero_f32x4();
+      mv_f32x4 v19 = mv_zero_f32x4();
       if (mv_any_mx4(v7)) {
         // Reduction: a = N/2 + r, |r| <= 1/4, with N the integer nearest to 2*a. N is in the low
         // bits of t = 2*a + 1.5*2^23.
@@ -198,51 +198,51 @@ MATHRI_IMPL mathri_f32x4 mathri_impl_cospif_p2_x4(mathri_f32x4 x) {
         // sin(pi*r) = pi*r + r^3*Q(r^2) on |r| <= 1/4, without FMA.
         const mv_f32x4 r2_1 = mv_mul_f32x4(r, r);
         const mv_f32x4 s = mv_add_f32x4(mv_mul_f32x4(r, k_f32x4[8]), mv_mul_f32x4(mv_mul_f32x4(r, r2_1), mv_add_f32x4(mv_mul_f32x4(r2_1, mv_add_f32x4(mv_mul_f32x4(r2_1, k_f32x4[9]), k_f32x4[10])), k_f32x4[11])));
-        const mv_f32x4 v12 = r;
+        const mv_f32x4 r_1 = r;
         // cos(pi*r) = 1 + r^2*P(r^2), by Horner's rule.
-        const mv_f32x4 r2 = mv_mul_f32x4(v12, v12);
+        const mv_f32x4 r2 = mv_mul_f32x4(r_1, r_1);
         const mv_f32x4 c = mv_add_f32x4(mv_mul_f32x4(r2, mv_add_f32x4(mv_mul_f32x4(r2, mv_add_f32x4(mv_mul_f32x4(r2, mv_add_f32x4(mv_mul_f32x4(r2, k_f32x4[3]), k_f32x4[4])), k_f32x4[5])), k_f32x4[6])), k_f32x4[7]);
         // The quadrant N mod 4 picks s or c and its sign. Adding +0 makes every zero +0, which
         // gives the IEEE zeros and poles.
         const mv_u32x4 q = mv_bits_f32x4(t);
         const mv_mx4 v9 = mv_ult_u32x4(mv_and_u32x4(q, k_u32x4[1]), k_u32x4[1]);
-        v21 = mv_add_f32x4(mv_ofbits_u32x4(mv_xor_u32x4(mv_bits_f32x4(mv_sel_f32x4(v9, c, s)), mv_and_u32x4(mv_shl_u32x4(mv_add_u32x4(q, k_u32x4[1]), 30), k_u32x4[2]))), k_f32x4[2]);
+        v19 = mv_add_f32x4(mv_ofbits_u32x4(mv_xor_u32x4(mv_bits_f32x4(mv_sel_f32x4(v9, c, s)), mv_and_u32x4(mv_shl_u32x4(mv_add_u32x4(q, k_u32x4[1]), 30), k_u32x4[2]))), k_f32x4[2]);
       }
       if (mv_any_mx4(v8)) {
-        const mv_mx4 v13 = mv_lt_f32x4(a, k_f32x4[15]);
-        const mv_mx4 v14 = mv_and_mx4(v8, v13);
-        mv_f32x4 v20 = mv_zero_f32x4();
-        if (mv_any_mx4(v14)) {
+        const mv_mx4 v12 = mv_lt_f32x4(a, k_f32x4[15]);
+        const mv_mx4 v13 = mv_and_mx4(v8, v12);
+        mv_f32x4 v18 = mv_zero_f32x4();
+        if (mv_any_mx4(v13)) {
           // 2^21 <= |x| < 2^23: first take off a multiple of 4, which changes nothing.
           const mv_f32x4 a1 = mv_sub_f32x4(a, mv_sub_f32x4(mv_add_f32x4(a, k_f32x4[16]), k_f32x4[16]));
           // Reduction: a = N/2 + r, |r| <= 1/4, with N the integer nearest to 2*a. N is in the low
           // bits of t = 2*a + 1.5*2^23.
           const mv_f32x4 t_1 = mv_add_f32x4(mv_mul_f32x4(a1, k_f32x4[14]), k_f32x4[12]);
-          const mv_f32x4 r_1 = mv_add_f32x4(mv_mul_f32x4(mv_sub_f32x4(t_1, k_f32x4[12]), k_f32x4[13]), a1);
+          const mv_f32x4 r_2 = mv_add_f32x4(mv_mul_f32x4(mv_sub_f32x4(t_1, k_f32x4[12]), k_f32x4[13]), a1);
           // s = sin(pi*r) and c = cos(pi*r).
           // sin(pi*r) = pi*r + r^3*Q(r^2) on |r| <= 1/4, without FMA.
-          const mv_f32x4 r2_3 = mv_mul_f32x4(r_1, r_1);
-          const mv_f32x4 s_1 = mv_add_f32x4(mv_mul_f32x4(r_1, k_f32x4[8]), mv_mul_f32x4(mv_mul_f32x4(r_1, r2_3), mv_add_f32x4(mv_mul_f32x4(r2_3, mv_add_f32x4(mv_mul_f32x4(r2_3, k_f32x4[9]), k_f32x4[10])), k_f32x4[11])));
-          const mv_f32x4 v19 = r_1;
+          const mv_f32x4 r2_3 = mv_mul_f32x4(r_2, r_2);
+          const mv_f32x4 s_1 = mv_add_f32x4(mv_mul_f32x4(r_2, k_f32x4[8]), mv_mul_f32x4(mv_mul_f32x4(r_2, r2_3), mv_add_f32x4(mv_mul_f32x4(r2_3, mv_add_f32x4(mv_mul_f32x4(r2_3, k_f32x4[9]), k_f32x4[10])), k_f32x4[11])));
+          const mv_f32x4 r_3 = r_2;
           // cos(pi*r) = 1 + r^2*P(r^2), by Horner's rule.
-          const mv_f32x4 r2_2 = mv_mul_f32x4(v19, v19);
+          const mv_f32x4 r2_2 = mv_mul_f32x4(r_3, r_3);
           const mv_f32x4 c_1 = mv_add_f32x4(mv_mul_f32x4(r2_2, mv_add_f32x4(mv_mul_f32x4(r2_2, mv_add_f32x4(mv_mul_f32x4(r2_2, mv_add_f32x4(mv_mul_f32x4(r2_2, k_f32x4[3]), k_f32x4[4])), k_f32x4[5])), k_f32x4[6])), k_f32x4[7]);
           // The quadrant N mod 4 picks s or c and its sign. Adding +0 makes every zero +0, which
           // gives the IEEE zeros and poles.
           const mv_u32x4 q_1 = mv_bits_f32x4(t_1);
-          const mv_mx4 v16 = mv_ult_u32x4(mv_and_u32x4(q_1, k_u32x4[1]), k_u32x4[1]);
-          v20 = mv_add_f32x4(mv_ofbits_u32x4(mv_xor_u32x4(mv_bits_f32x4(mv_sel_f32x4(v16, c_1, s_1)), mv_and_u32x4(mv_shl_u32x4(mv_add_u32x4(q_1, k_u32x4[1]), 30), k_u32x4[2]))), k_f32x4[2]);
+          const mv_mx4 v15 = mv_ult_u32x4(mv_and_u32x4(q_1, k_u32x4[1]), k_u32x4[1]);
+          v18 = mv_add_f32x4(mv_ofbits_u32x4(mv_xor_u32x4(mv_bits_f32x4(mv_sel_f32x4(v15, c_1, s_1)), mv_and_u32x4(mv_shl_u32x4(mv_add_u32x4(q_1, k_u32x4[1]), 30), k_u32x4[2]))), k_f32x4[2]);
         }
-        v20 = mv_sel_f32x4(v13, v20, mv_ofbits_u32x4(mv_xor_u32x4(k_u32x4[3], mv_shl_u32x4(mv_and_u32x4(ax, k_u32x4[1]), 31))));
-        v21 = mv_sel_f32x4(v6, v21, v20);
+        v18 = mv_sel_f32x4(v12, v18, mv_ofbits_u32x4(mv_xor_u32x4(k_u32x4[3], mv_shl_u32x4(mv_and_u32x4(ax, k_u32x4[1]), 31))));
+        v19 = mv_sel_f32x4(v6, v19, v18);
       }
-      v22 = v21;
+      v20 = v19;
     }
-    v22 = mv_sel_f32x4(v3, v22, k_f32x4[7]);
-    v23 = v22;
+    v20 = mv_sel_f32x4(v3, v20, k_f32x4[7]);
+    v21 = v20;
   }
-  v23 = mv_sel_f32x4(v0, v23, mv_ofbits_u32x4(k_u32x4[4]));
-  return mv_out_f32x4(v23);
+  v21 = mv_sel_f32x4(v0, v21, mv_ofbits_u32x4(k_u32x4[4]));
+  return mv_out_f32x4(v21);
 }
 #endif
 
@@ -301,17 +301,17 @@ MATHRI_IMPL mathri_f32x8 mathri_impl_cospif_p2_x8(mathri_f32x8 x) {
   const mv_u32x8 ax = mv_and_u32x8(ux, k_u32x8[5]);
   const mv_mx8 v0 = mv_ult_u32x8(ax, k_u32x8[0]);
   const mv_mx8 v1 = v0;
-  mv_f32x8 v23 = mv_zero_f32x8();
+  mv_f32x8 v21 = mv_zero_f32x8();
   if (mv_any_mx8(v1)) {
     const mv_mx8 v3 = mv_lt_f32x8(mv_abs_f32x8(xv), k_f32x8[0]);
     const mv_mx8 v4 = mv_and_mx8(v1, v3);
-    mv_f32x8 v22 = mv_zero_f32x8();
+    mv_f32x8 v20 = mv_zero_f32x8();
     if (mv_any_mx8(v4)) {
       const mv_f32x8 a = mv_abs_f32x8(xv);
       const mv_mx8 v6 = mv_lt_f32x8(a, k_f32x8[1]);
       const mv_mx8 v7 = mv_and_mx8(v4, v6);
       const mv_mx8 v8 = mv_andn_mx8(v4, v6);
-      mv_f32x8 v21 = mv_zero_f32x8();
+      mv_f32x8 v19 = mv_zero_f32x8();
       if (mv_any_mx8(v7)) {
         // Reduction: a = N/2 + r, |r| <= 1/4, with N the integer nearest to 2*a. N is in the low
         // bits of t = 2*a + 1.5*2^23.
@@ -321,51 +321,51 @@ MATHRI_IMPL mathri_f32x8 mathri_impl_cospif_p2_x8(mathri_f32x8 x) {
         // sin(pi*r) = pi*r + r^3*Q(r^2) on |r| <= 1/4, without FMA.
         const mv_f32x8 r2_1 = mv_mul_f32x8(r, r);
         const mv_f32x8 s = mv_add_f32x8(mv_mul_f32x8(r, k_f32x8[8]), mv_mul_f32x8(mv_mul_f32x8(r, r2_1), mv_add_f32x8(mv_mul_f32x8(r2_1, mv_add_f32x8(mv_mul_f32x8(r2_1, k_f32x8[9]), k_f32x8[10])), k_f32x8[11])));
-        const mv_f32x8 v12 = r;
+        const mv_f32x8 r_1 = r;
         // cos(pi*r) = 1 + r^2*P(r^2), by Horner's rule.
-        const mv_f32x8 r2 = mv_mul_f32x8(v12, v12);
+        const mv_f32x8 r2 = mv_mul_f32x8(r_1, r_1);
         const mv_f32x8 c = mv_add_f32x8(mv_mul_f32x8(r2, mv_add_f32x8(mv_mul_f32x8(r2, mv_add_f32x8(mv_mul_f32x8(r2, mv_add_f32x8(mv_mul_f32x8(r2, k_f32x8[3]), k_f32x8[4])), k_f32x8[5])), k_f32x8[6])), k_f32x8[7]);
         // The quadrant N mod 4 picks s or c and its sign. Adding +0 makes every zero +0, which
         // gives the IEEE zeros and poles.
         const mv_u32x8 q = mv_bits_f32x8(t);
         const mv_mx8 v9 = mv_ult_u32x8(mv_and_u32x8(q, k_u32x8[1]), k_u32x8[1]);
-        v21 = mv_add_f32x8(mv_ofbits_u32x8(mv_xor_u32x8(mv_bits_f32x8(mv_sel_f32x8(v9, c, s)), mv_and_u32x8(mv_shl_u32x8(mv_add_u32x8(q, k_u32x8[1]), 30), k_u32x8[2]))), k_f32x8[2]);
+        v19 = mv_add_f32x8(mv_ofbits_u32x8(mv_xor_u32x8(mv_bits_f32x8(mv_sel_f32x8(v9, c, s)), mv_and_u32x8(mv_shl_u32x8(mv_add_u32x8(q, k_u32x8[1]), 30), k_u32x8[2]))), k_f32x8[2]);
       }
       if (mv_any_mx8(v8)) {
-        const mv_mx8 v13 = mv_lt_f32x8(a, k_f32x8[15]);
-        const mv_mx8 v14 = mv_and_mx8(v8, v13);
-        mv_f32x8 v20 = mv_zero_f32x8();
-        if (mv_any_mx8(v14)) {
+        const mv_mx8 v12 = mv_lt_f32x8(a, k_f32x8[15]);
+        const mv_mx8 v13 = mv_and_mx8(v8, v12);
+        mv_f32x8 v18 = mv_zero_f32x8();
+        if (mv_any_mx8(v13)) {
           // 2^21 <= |x| < 2^23: first take off a multiple of 4, which changes nothing.
           const mv_f32x8 a1 = mv_sub_f32x8(a, mv_sub_f32x8(mv_add_f32x8(a, k_f32x8[16]), k_f32x8[16]));
           // Reduction: a = N/2 + r, |r| <= 1/4, with N the integer nearest to 2*a. N is in the low
           // bits of t = 2*a + 1.5*2^23.
           const mv_f32x8 t_1 = mv_add_f32x8(mv_mul_f32x8(a1, k_f32x8[14]), k_f32x8[12]);
-          const mv_f32x8 r_1 = mv_add_f32x8(mv_mul_f32x8(mv_sub_f32x8(t_1, k_f32x8[12]), k_f32x8[13]), a1);
+          const mv_f32x8 r_2 = mv_add_f32x8(mv_mul_f32x8(mv_sub_f32x8(t_1, k_f32x8[12]), k_f32x8[13]), a1);
           // s = sin(pi*r) and c = cos(pi*r).
           // sin(pi*r) = pi*r + r^3*Q(r^2) on |r| <= 1/4, without FMA.
-          const mv_f32x8 r2_3 = mv_mul_f32x8(r_1, r_1);
-          const mv_f32x8 s_1 = mv_add_f32x8(mv_mul_f32x8(r_1, k_f32x8[8]), mv_mul_f32x8(mv_mul_f32x8(r_1, r2_3), mv_add_f32x8(mv_mul_f32x8(r2_3, mv_add_f32x8(mv_mul_f32x8(r2_3, k_f32x8[9]), k_f32x8[10])), k_f32x8[11])));
-          const mv_f32x8 v19 = r_1;
+          const mv_f32x8 r2_3 = mv_mul_f32x8(r_2, r_2);
+          const mv_f32x8 s_1 = mv_add_f32x8(mv_mul_f32x8(r_2, k_f32x8[8]), mv_mul_f32x8(mv_mul_f32x8(r_2, r2_3), mv_add_f32x8(mv_mul_f32x8(r2_3, mv_add_f32x8(mv_mul_f32x8(r2_3, k_f32x8[9]), k_f32x8[10])), k_f32x8[11])));
+          const mv_f32x8 r_3 = r_2;
           // cos(pi*r) = 1 + r^2*P(r^2), by Horner's rule.
-          const mv_f32x8 r2_2 = mv_mul_f32x8(v19, v19);
+          const mv_f32x8 r2_2 = mv_mul_f32x8(r_3, r_3);
           const mv_f32x8 c_1 = mv_add_f32x8(mv_mul_f32x8(r2_2, mv_add_f32x8(mv_mul_f32x8(r2_2, mv_add_f32x8(mv_mul_f32x8(r2_2, mv_add_f32x8(mv_mul_f32x8(r2_2, k_f32x8[3]), k_f32x8[4])), k_f32x8[5])), k_f32x8[6])), k_f32x8[7]);
           // The quadrant N mod 4 picks s or c and its sign. Adding +0 makes every zero +0, which
           // gives the IEEE zeros and poles.
           const mv_u32x8 q_1 = mv_bits_f32x8(t_1);
-          const mv_mx8 v16 = mv_ult_u32x8(mv_and_u32x8(q_1, k_u32x8[1]), k_u32x8[1]);
-          v20 = mv_add_f32x8(mv_ofbits_u32x8(mv_xor_u32x8(mv_bits_f32x8(mv_sel_f32x8(v16, c_1, s_1)), mv_and_u32x8(mv_shl_u32x8(mv_add_u32x8(q_1, k_u32x8[1]), 30), k_u32x8[2]))), k_f32x8[2]);
+          const mv_mx8 v15 = mv_ult_u32x8(mv_and_u32x8(q_1, k_u32x8[1]), k_u32x8[1]);
+          v18 = mv_add_f32x8(mv_ofbits_u32x8(mv_xor_u32x8(mv_bits_f32x8(mv_sel_f32x8(v15, c_1, s_1)), mv_and_u32x8(mv_shl_u32x8(mv_add_u32x8(q_1, k_u32x8[1]), 30), k_u32x8[2]))), k_f32x8[2]);
         }
-        v20 = mv_sel_f32x8(v13, v20, mv_ofbits_u32x8(mv_xor_u32x8(k_u32x8[3], mv_shl_u32x8(mv_and_u32x8(ax, k_u32x8[1]), 31))));
-        v21 = mv_sel_f32x8(v6, v21, v20);
+        v18 = mv_sel_f32x8(v12, v18, mv_ofbits_u32x8(mv_xor_u32x8(k_u32x8[3], mv_shl_u32x8(mv_and_u32x8(ax, k_u32x8[1]), 31))));
+        v19 = mv_sel_f32x8(v6, v19, v18);
       }
-      v22 = v21;
+      v20 = v19;
     }
-    v22 = mv_sel_f32x8(v3, v22, k_f32x8[7]);
-    v23 = v22;
+    v20 = mv_sel_f32x8(v3, v20, k_f32x8[7]);
+    v21 = v20;
   }
-  v23 = mv_sel_f32x8(v0, v23, mv_ofbits_u32x8(k_u32x8[4]));
-  return mv_out_f32x8(v23);
+  v21 = mv_sel_f32x8(v0, v21, mv_ofbits_u32x8(k_u32x8[4]));
+  return mv_out_f32x8(v21);
 }
 #endif
 #endif
@@ -425,17 +425,17 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_cospif_p2_x16(mathri_f32x16 x) {
   const mv_u32x16 ax = mv_and_u32x16(ux, k_u32x16[5]);
   const mv_mx16 v0 = mv_ult_u32x16(ax, k_u32x16[0]);
   const mv_mx16 v1 = v0;
-  mv_f32x16 v23 = mv_zero_f32x16();
+  mv_f32x16 v21 = mv_zero_f32x16();
   if (mv_any_mx16(v1)) {
     const mv_mx16 v3 = mv_lt_f32x16(mv_abs_f32x16(xv), k_f32x16[0]);
     const mv_mx16 v4 = mv_and_mx16(v1, v3);
-    mv_f32x16 v22 = mv_zero_f32x16();
+    mv_f32x16 v20 = mv_zero_f32x16();
     if (mv_any_mx16(v4)) {
       const mv_f32x16 a = mv_abs_f32x16(xv);
       const mv_mx16 v6 = mv_lt_f32x16(a, k_f32x16[1]);
       const mv_mx16 v7 = mv_and_mx16(v4, v6);
       const mv_mx16 v8 = mv_andn_mx16(v4, v6);
-      mv_f32x16 v21 = mv_zero_f32x16();
+      mv_f32x16 v19 = mv_zero_f32x16();
       if (mv_any_mx16(v7)) {
         // Reduction: a = N/2 + r, |r| <= 1/4, with N the integer nearest to 2*a. N is in the low
         // bits of t = 2*a + 1.5*2^23.
@@ -445,67 +445,67 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_cospif_p2_x16(mathri_f32x16 x) {
         // sin(pi*r) = pi*r + r^3*Q(r^2) on |r| <= 1/4, without FMA.
         const mv_f32x16 r2_1 = mv_mul_f32x16(r, r);
         const mv_f32x16 s = mv_add_f32x16(mv_mul_f32x16(r, k_f32x16[8]), mv_mul_f32x16(mv_mul_f32x16(r, r2_1), mv_add_f32x16(mv_mul_f32x16(r2_1, mv_add_f32x16(mv_mul_f32x16(r2_1, k_f32x16[9]), k_f32x16[10])), k_f32x16[11])));
-        const mv_f32x16 v12 = r;
+        const mv_f32x16 r_1 = r;
         // cos(pi*r) = 1 + r^2*P(r^2), by Horner's rule.
-        const mv_f32x16 r2 = mv_mul_f32x16(v12, v12);
+        const mv_f32x16 r2 = mv_mul_f32x16(r_1, r_1);
         const mv_f32x16 c = mv_add_f32x16(mv_mul_f32x16(r2, mv_add_f32x16(mv_mul_f32x16(r2, mv_add_f32x16(mv_mul_f32x16(r2, mv_add_f32x16(mv_mul_f32x16(r2, k_f32x16[3]), k_f32x16[4])), k_f32x16[5])), k_f32x16[6])), k_f32x16[7]);
         // The quadrant N mod 4 picks s or c and its sign. Adding +0 makes every zero +0, which
         // gives the IEEE zeros and poles.
         const mv_u32x16 q = mv_bits_f32x16(t);
         const mv_mx16 v9 = mv_ult_u32x16(mv_and_u32x16(q, k_u32x16[1]), k_u32x16[1]);
-        v21 = mv_add_f32x16(mv_ofbits_u32x16(mv_xor_u32x16(mv_bits_f32x16(mv_sel_f32x16(v9, c, s)), mv_and_u32x16(mv_shl_u32x16(mv_add_u32x16(q, k_u32x16[1]), 30), k_u32x16[2]))), k_f32x16[2]);
+        v19 = mv_add_f32x16(mv_ofbits_u32x16(mv_xor_u32x16(mv_bits_f32x16(mv_sel_f32x16(v9, c, s)), mv_and_u32x16(mv_shl_u32x16(mv_add_u32x16(q, k_u32x16[1]), 30), k_u32x16[2]))), k_f32x16[2]);
       }
       if (mv_any_mx16(v8)) {
-        const mv_mx16 v13 = mv_lt_f32x16(a, k_f32x16[15]);
-        const mv_mx16 v14 = mv_and_mx16(v8, v13);
-        mv_f32x16 v20 = mv_zero_f32x16();
-        if (mv_any_mx16(v14)) {
+        const mv_mx16 v12 = mv_lt_f32x16(a, k_f32x16[15]);
+        const mv_mx16 v13 = mv_and_mx16(v8, v12);
+        mv_f32x16 v18 = mv_zero_f32x16();
+        if (mv_any_mx16(v13)) {
           // 2^21 <= |x| < 2^23: first take off a multiple of 4, which changes nothing.
           const mv_f32x16 a1 = mv_sub_f32x16(a, mv_sub_f32x16(mv_add_f32x16(a, k_f32x16[16]), k_f32x16[16]));
           // Reduction: a = N/2 + r, |r| <= 1/4, with N the integer nearest to 2*a. N is in the low
           // bits of t = 2*a + 1.5*2^23.
           const mv_f32x16 t_1 = mv_add_f32x16(mv_mul_f32x16(a1, k_f32x16[14]), k_f32x16[12]);
-          const mv_f32x16 r_1 = mv_add_f32x16(mv_mul_f32x16(mv_sub_f32x16(t_1, k_f32x16[12]), k_f32x16[13]), a1);
+          const mv_f32x16 r_2 = mv_add_f32x16(mv_mul_f32x16(mv_sub_f32x16(t_1, k_f32x16[12]), k_f32x16[13]), a1);
           // s = sin(pi*r) and c = cos(pi*r).
           // sin(pi*r) = pi*r + r^3*Q(r^2) on |r| <= 1/4, without FMA.
-          const mv_f32x16 r2_3 = mv_mul_f32x16(r_1, r_1);
-          const mv_f32x16 s_1 = mv_add_f32x16(mv_mul_f32x16(r_1, k_f32x16[8]), mv_mul_f32x16(mv_mul_f32x16(r_1, r2_3), mv_add_f32x16(mv_mul_f32x16(r2_3, mv_add_f32x16(mv_mul_f32x16(r2_3, k_f32x16[9]), k_f32x16[10])), k_f32x16[11])));
-          const mv_f32x16 v19 = r_1;
+          const mv_f32x16 r2_3 = mv_mul_f32x16(r_2, r_2);
+          const mv_f32x16 s_1 = mv_add_f32x16(mv_mul_f32x16(r_2, k_f32x16[8]), mv_mul_f32x16(mv_mul_f32x16(r_2, r2_3), mv_add_f32x16(mv_mul_f32x16(r2_3, mv_add_f32x16(mv_mul_f32x16(r2_3, k_f32x16[9]), k_f32x16[10])), k_f32x16[11])));
+          const mv_f32x16 r_3 = r_2;
           // cos(pi*r) = 1 + r^2*P(r^2), by Horner's rule.
-          const mv_f32x16 r2_2 = mv_mul_f32x16(v19, v19);
+          const mv_f32x16 r2_2 = mv_mul_f32x16(r_3, r_3);
           const mv_f32x16 c_1 = mv_add_f32x16(mv_mul_f32x16(r2_2, mv_add_f32x16(mv_mul_f32x16(r2_2, mv_add_f32x16(mv_mul_f32x16(r2_2, mv_add_f32x16(mv_mul_f32x16(r2_2, k_f32x16[3]), k_f32x16[4])), k_f32x16[5])), k_f32x16[6])), k_f32x16[7]);
           // The quadrant N mod 4 picks s or c and its sign. Adding +0 makes every zero +0, which
           // gives the IEEE zeros and poles.
           const mv_u32x16 q_1 = mv_bits_f32x16(t_1);
-          const mv_mx16 v16 = mv_ult_u32x16(mv_and_u32x16(q_1, k_u32x16[1]), k_u32x16[1]);
-          v20 = mv_add_f32x16(mv_ofbits_u32x16(mv_xor_u32x16(mv_bits_f32x16(mv_sel_f32x16(v16, c_1, s_1)), mv_and_u32x16(mv_shl_u32x16(mv_add_u32x16(q_1, k_u32x16[1]), 30), k_u32x16[2]))), k_f32x16[2]);
+          const mv_mx16 v15 = mv_ult_u32x16(mv_and_u32x16(q_1, k_u32x16[1]), k_u32x16[1]);
+          v18 = mv_add_f32x16(mv_ofbits_u32x16(mv_xor_u32x16(mv_bits_f32x16(mv_sel_f32x16(v15, c_1, s_1)), mv_and_u32x16(mv_shl_u32x16(mv_add_u32x16(q_1, k_u32x16[1]), 30), k_u32x16[2]))), k_f32x16[2]);
         }
-        v20 = mv_sel_f32x16(v13, v20, mv_ofbits_u32x16(mv_xor_u32x16(k_u32x16[3], mv_shl_u32x16(mv_and_u32x16(ax, k_u32x16[1]), 31))));
-        v21 = mv_sel_f32x16(v6, v21, v20);
+        v18 = mv_sel_f32x16(v12, v18, mv_ofbits_u32x16(mv_xor_u32x16(k_u32x16[3], mv_shl_u32x16(mv_and_u32x16(ax, k_u32x16[1]), 31))));
+        v19 = mv_sel_f32x16(v6, v19, v18);
       }
-      v22 = v21;
+      v20 = v19;
     }
-    v22 = mv_sel_f32x16(v3, v22, k_f32x16[7]);
-    v23 = v22;
+    v20 = mv_sel_f32x16(v3, v20, k_f32x16[7]);
+    v21 = v20;
   }
-  v23 = mv_sel_f32x16(v0, v23, mv_ofbits_u32x16(k_u32x16[4]));
-  return mv_out_f32x16(v23);
+  v21 = mv_sel_f32x16(v0, v21, mv_ofbits_u32x16(k_u32x16[4]));
+  return mv_out_f32x16(v21);
 }
 #endif
 #endif
 
 /* The public names that run it. */
 #if MATHRI_FMA
-MATHRI_THUNK32(cospif, p2, cospif_p2)
-MATHRI_THUNK32(cospif, p3, cospif_p2)
-MATHRI_THUNK32(cospif, p4, cospif_p2)
-MATHRI_THUNK32(cospif, p5, cospif_p2)
-MATHRI_THUNK32(cospif, p6, cospif_p2)
-MATHRI_THUNK32(cospif, p7, cospif_p2)
-MATHRI_THUNK32(cospif, p8, cospif_p2)
-MATHRI_THUNK32(cospif, p9, cospif_p2)
-MATHRI_THUNK32(cospif, p10, cospif_p2)
-MATHRI_THUNK32(cospif, p11, cospif_p2)
+MATHRI_THUNKV32(cospif, p2, cospif_p2)
+MATHRI_THUNKV32(cospif, p3, cospif_p2)
+MATHRI_THUNKV32(cospif, p4, cospif_p2)
+MATHRI_THUNKV32(cospif, p5, cospif_p2)
+MATHRI_THUNKV32(cospif, p6, cospif_p2)
+MATHRI_THUNKV32(cospif, p7, cospif_p2)
+MATHRI_THUNKV32(cospif, p8, cospif_p2)
+MATHRI_THUNKV32(cospif, p9, cospif_p2)
+MATHRI_THUNKV32(cospif, p10, cospif_p2)
+MATHRI_THUNKV32(cospif, p11, cospif_p2)
 #endif
 #if !MATHRI_FMA
 MATHRI_THUNKV32(cospif, p2, cospif_p2)

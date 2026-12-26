@@ -6,7 +6,7 @@
 #if MATHRI_FMA
 struct mathri_trig64_tan_quick_x8_r { mv_f64x8 r0; mv_f64x8 r1; mv_f64x8 r2; };
 static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_trig64_tan_quick_x8_r mathri_trig64_tan_quick_x8(mv_u32x8 i, mv_f64x8 rh, mv_f64x8 rl, mv_f64x8 r, mv_mx8 act) {
-  static const mv_f64x8 mv_f64x8_k[8] MATHRI_POOL_ALIGN(8 * sizeof(mv_f64x8)) = {MV_K_f64x8(-0x1.6c165cada5f64p-10), MV_K_f64x8(-0x1.a01a01a01a01ap-13), MV_K_f64x8(0x1.1111111111111p-7), MV_K_f64x8(-0x1.5555555555555p-3), MV_K_f64x8(0x1p0), MV_K_f64x8(-0x1.5554c9dd2dc4bp-3), MV_K_f64x8(0x1.5555555549ad3p-5), MV_K_f64x8(-0x1p-1)};
+  static const mv_f64x8 mv_f64x8_k[7] MATHRI_POOL_ALIGN(7 * sizeof(mv_f64x8)) = {MV_K_f64x8(-0x1.6c165cada5f64p-10), MV_K_f64x8(-0x1.a01a01a01a01ap-13), MV_K_f64x8(0x1.1111111111111p-7), MV_K_f64x8(-0x1.5555555555555p-3), MV_K_f64x8(-0x1.5554c9dd2dc4bp-3), MV_K_f64x8(0x1.5555555549ad3p-5), MV_K_f64x8(-0x1p-1)};
   const mv_f64x8 *k_f64x8 = mv_f64x8_k;
   MATHRI_OPAQUE(k_f64x8);
   static const mv_u32x8 mv_u32x8_k[3] MATHRI_POOL_ALIGN(3 * sizeof(mv_u32x8)) = {MV_K_u32x8(3), MV_K_u32x8(2), MV_K_u32x8(1)};
@@ -22,13 +22,14 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_trig64_tan_quick_
   const mv_f64x8 z = mv_mul_f64x8(r, r);
   const mv_f64x8 r3 = mv_mul_f64x8(r, z);
 
-  // Cheap sin and cos of a + r (to about 2^-34) give q0 = sA/cA and inv = 1/cA.
-  const mv_f64x8 q1 = mv_fma_f64x8(z, k_f64x8[6], k_f64x8[7]);
-  const mv_f64x8 v1 = mv_fma_f64x8(r3, k_f64x8[5], r);
+  // Cheap sin and cos of a + r (to about 2^-34) give q0 = sA/cA, and inv = q0*sA + cA ~
+  // 1/cA without a second division, as sA^2 + cA^2 ~ 1.
+  const mv_f64x8 q1 = mv_fma_f64x8(z, k_f64x8[5], k_f64x8[6]);
+  const mv_f64x8 v1 = mv_fma_f64x8(r3, k_f64x8[4], r);
   const mv_f64x8 sA = mv_fma_f64x8(ch, v1, mv_fma_f64x8(mv_mul_f64x8(sh, z), q1, sh));
   const mv_f64x8 cA = mv_fma_f64x8(mv_neg_f64x8(sh), v1, mv_fma_f64x8(mv_mul_f64x8(ch, z), q1, ch));
   const mv_f64x8 q0 = mv_div_f64x8(sA, cA);
-  const mv_f64x8 inv = mv_div_f64x8(k_f64x8[4], cA);
+  const mv_f64x8 inv = mv_fma_f64x8(q0, sA, cA);
 
   // Polynomials shared by both sides: v ~ sin(r) - r + rl, c ~ cos(r) - 1.
   const mv_f64x8 z4 = mv_mul_f64x8(z, z);

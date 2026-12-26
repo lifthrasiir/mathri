@@ -2,8 +2,8 @@
 #ifndef MATHRI_INLINE_GAM64_LNDD_X4_H
 #define MATHRI_INLINE_GAM64_LNDD_X4_H
 #include "../internal.h"
-#include "../inline/gam64_t2s_x4.h"
 #include "../inline/gam64_f2s_x4.h"
+#include "../inline/gam64_t2s_x4.h"
 
 #if MATHRI_FMA
 struct mathri_gam64_lndd_x4_r { mv_f64x4 r0; mv_f64x4 r1; };

@@ -68,46 +68,46 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_tan_in_nf_kernel(
 
   // sin(a + r): the table row of i.
   const uint32_t idx = i << 2;
-  const double v0 = rh;
-  const double v1 = rl;
-  const double v2 = z;
-  const double v3 = ze;
-  const double v4 = n;
-  const double v5 = pcs;
-  const double v6 = st;
-  const double v7 = rr;
+  const double rh_1 = rh;
+  const double rl_1 = rl;
+  const double z_1 = z;
+  const double ze_1 = ze;
+  const double n_1 = n;
+  const double pcs_1 = pcs;
+  const double st_1 = st;
+  const double rr_1 = rr;
   const double sh = mathri_double(mathri_tab_sin_sincos[idx & 0x3ff]);
   const double sl = mathri_double(mathri_tab_sin_sincos[(idx + 1) & 0x3ff]);
   const double ch = mathri_double(mathri_tab_sin_sincos[(idx + 2) & 0x3ff]);
   const double cl = mathri_double(mathri_tab_sin_sincos[(idx + 3) & 0x3ff]);
 
   // sin(a + r) as double-double: table row (sh, sl, ch, cl) and terms in r.
-  const double p = ch * v0;
+  const double p = ch * rh_1;
   // Dekker's product without FMA: the error a*b - p of p = RN(a*b). a and b are split into
   // 26-bit heads (ah, bh) and tails (al, bl).
   const double ah_2 = mathri_double(((mathri_bits64(ch) + 0x4000000) >> 27) << 27);
-  const double bh_2 = mathri_double(((mathri_bits64(v0) + 0x4000000) >> 27) << 27);
+  const double bh_2 = mathri_double(((mathri_bits64(rh_1) + 0x4000000) >> 27) << 27);
   const double al_2 = ch - ah_2;
-  const double bl_2 = v0 - bh_2;
+  const double bl_2 = rh_1 - bh_2;
   const double pe = ah_2 * bh_2 - p + (ah_2 * bl_2 + al_2 * bh_2) + al_2 * bl_2;
   const double s0 = sh + p;
   const double se = sh - s0 + p;
   const double hs = -0x1p-1 * sh;
-  const double w = hs * v2;
+  const double w = hs * z_1;
   // Dekker's product without FMA: the error a*b - p of p = RN(a*b). a and b are split into
   // 26-bit heads (ah, bh) and tails (al, bl).
   const double ah_1 = mathri_double(((mathri_bits64(hs) + 0x4000000) >> 27) << 27);
-  const double bh_1 = mathri_double(((mathri_bits64(v2) + 0x4000000) >> 27) << 27);
+  const double bh_1 = mathri_double(((mathri_bits64(z_1) + 0x4000000) >> 27) << 27);
   const double al_1 = hs - ah_1;
-  const double bl_1 = v2 - bh_1;
+  const double bl_1 = z_1 - bh_1;
   const double we = ah_1 * bh_1 - w + (ah_1 * bl_1 + al_1 * bh_1) + al_1 * bl_1;
-  const double v = ch * v4;
+  const double v = ch * n_1;
   // Dekker's product without FMA: the error a*b - p of p = RN(a*b). a and b are split into
   // 26-bit heads (ah, bh) and tails (al, bl).
   const double ah = mathri_double(((mathri_bits64(ch) + 0x4000000) >> 27) << 27);
-  const double bh = mathri_double(((mathri_bits64(v4) + 0x4000000) >> 27) << 27);
+  const double bh = mathri_double(((mathri_bits64(n_1) + 0x4000000) >> 27) << 27);
   const double al = ch - ah;
-  const double bl = v4 - bh;
+  const double bl = n_1 - bh;
   const double ve = ah * bh - v + (ah * bl + al * bh) + al * bl;
   // Leading terms sh + ch*rh - sh*z/2 + ch*n summed with their errors (Fast2Sum).
   const double h1 = s0 + w;
@@ -115,52 +115,52 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_tan_in_nf_kernel(
   const double h2 = h1 + v;
   const double l2 = h1 - h2 + v;
   // Tail: the higher cos and sin terms and the product errors.
-  const double tc = sh * v5 + (hs * v3 + (-sh * v7 + (-0x1p-1 * sl * v2 + we)));
-  const double ts = ch * v6 + (cl * v4 + ve);
-  const double t0 = sl + se + (cl * v0 + pe) + ch * v1;
+  const double tc = sh * pcs_1 + (hs * ze_1 + (-sh * rr_1 + (-0x1p-1 * sl * z_1 + we)));
+  const double ts = ch * st_1 + (cl * n_1 + ve);
+  const double t0 = sl + se + (cl * rh_1 + pe) + ch * rl_1;
   const double sl_1 = l1 + l2 + (t0 + (tc + ts));
 
   // cos(a + r): entry i + 64, read from row i as (ch, cl, -sh, -sl).
-  const double v8 = rh;
-  const double v9 = rl;
-  const double v10 = z;
-  const double v11 = ze;
-  const double v12 = n;
-  const double v13 = pcs;
-  const double v14 = st;
-  const double v15 = rr;
+  const double rh_2 = rh;
+  const double rl_2 = rl;
+  const double z_2 = z;
+  const double ze_2 = ze;
+  const double n_2 = n;
+  const double pcs_2 = pcs;
+  const double st_2 = st;
+  const double rr_2 = rr;
   const double sh_1 = mathri_double(mathri_tab_sin_sincos[(idx + 2) & 0x3ff]);
   const double sl_2 = mathri_double(mathri_tab_sin_sincos[(idx + 3) & 0x3ff]);
   const double ch_1 = mathri_ndouble(mathri_tab_sin_sincos[idx & 0x3ff]);
   const double cl_1 = mathri_ndouble(mathri_tab_sin_sincos[(idx + 1) & 0x3ff]);
 
   // sin(a + r) as double-double: table row (sh, sl, ch, cl) and terms in r.
-  const double p_1 = ch_1 * v8;
+  const double p_1 = ch_1 * rh_2;
   // Dekker's product without FMA: the error a*b - p of p = RN(a*b). a and b are split into
   // 26-bit heads (ah, bh) and tails (al, bl).
   const double ah_5 = mathri_double(((mathri_bits64(ch_1) + 0x4000000) >> 27) << 27);
-  const double bh_5 = mathri_double(((mathri_bits64(v8) + 0x4000000) >> 27) << 27);
+  const double bh_5 = mathri_double(((mathri_bits64(rh_2) + 0x4000000) >> 27) << 27);
   const double al_5 = ch_1 - ah_5;
-  const double bl_5 = v8 - bh_5;
+  const double bl_5 = rh_2 - bh_5;
   const double pe_1 = ah_5 * bh_5 - p_1 + (ah_5 * bl_5 + al_5 * bh_5) + al_5 * bl_5;
   const double s0_1 = sh_1 + p_1;
   const double se_1 = sh_1 - s0_1 + p_1;
   const double hs_1 = -0x1p-1 * sh_1;
-  const double w_1 = hs_1 * v10;
+  const double w_1 = hs_1 * z_2;
   // Dekker's product without FMA: the error a*b - p of p = RN(a*b). a and b are split into
   // 26-bit heads (ah, bh) and tails (al, bl).
   const double ah_4 = mathri_double(((mathri_bits64(hs_1) + 0x4000000) >> 27) << 27);
-  const double bh_4 = mathri_double(((mathri_bits64(v10) + 0x4000000) >> 27) << 27);
+  const double bh_4 = mathri_double(((mathri_bits64(z_2) + 0x4000000) >> 27) << 27);
   const double al_4 = hs_1 - ah_4;
-  const double bl_4 = v10 - bh_4;
+  const double bl_4 = z_2 - bh_4;
   const double we_1 = ah_4 * bh_4 - w_1 + (ah_4 * bl_4 + al_4 * bh_4) + al_4 * bl_4;
-  const double v_1 = ch_1 * v12;
+  const double v_1 = ch_1 * n_2;
   // Dekker's product without FMA: the error a*b - p of p = RN(a*b). a and b are split into
   // 26-bit heads (ah, bh) and tails (al, bl).
   const double ah_3 = mathri_double(((mathri_bits64(ch_1) + 0x4000000) >> 27) << 27);
-  const double bh_3 = mathri_double(((mathri_bits64(v12) + 0x4000000) >> 27) << 27);
+  const double bh_3 = mathri_double(((mathri_bits64(n_2) + 0x4000000) >> 27) << 27);
   const double al_3 = ch_1 - ah_3;
-  const double bl_3 = v12 - bh_3;
+  const double bl_3 = n_2 - bh_3;
   const double ve_1 = ah_3 * bh_3 - v_1 + (ah_3 * bl_3 + al_3 * bh_3) + al_3 * bl_3;
   // Leading terms sh + ch*rh - sh*z/2 + ch*n summed with their errors (Fast2Sum).
   const double h1_1 = s0_1 + w_1;
@@ -168,9 +168,9 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_tan_in_nf_kernel(
   const double h2_1 = h1_1 + v_1;
   const double l2_1 = h1_1 - h2_1 + v_1;
   // Tail: the higher cos and sin terms and the product errors.
-  const double tc_1 = sh_1 * v13 + (hs_1 * v11 + (-sh_1 * v15 + (-0x1p-1 * sl_2 * v10 + we_1)));
-  const double ts_1 = ch_1 * v14 + (cl_1 * v12 + ve_1);
-  const double t0_1 = sl_2 + se_1 + (cl_1 * v8 + pe_1) + ch_1 * v9;
+  const double tc_1 = sh_1 * pcs_2 + (hs_1 * ze_2 + (-sh_1 * rr_2 + (-0x1p-1 * sl_2 * z_2 + we_1)));
+  const double ts_1 = ch_1 * st_2 + (cl_1 * n_2 + ve_1);
+  const double t0_1 = sl_2 + se_1 + (cl_1 * rh_2 + pe_1) + ch_1 * rl_2;
   const double cl_2 = l1_1 + l2_1 + (t0_1 + (tc_1 + ts_1));
 
   // Fast2Sum both, divide once: q = shp*inv, then correct by the remainder.

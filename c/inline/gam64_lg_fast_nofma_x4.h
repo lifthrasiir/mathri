@@ -64,7 +64,7 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_gam64_lg_fast_nof
         const mv_mdx4 v23 = mv_lt_f64x4(x, mv_sub_f64x4(s, k_f64x4[4]));
         const mv_mx4 v26 = mv_narrow_mdx4(v23);
         const mv_u32x4 j = mv_gather_u32x4(mathri_tab_lgamma_zero_index_w32, mv_add_u32x4(mv_add_u32x4(mv_trunc_u64x4(mv_bits_f64x4(s)), mv_trunc_u64x4(mv_bits_f64x4(s))), mv_sel_u32x4(v26, k_u32x4[0], k_u32x4[1])), 63u);
-        const mv_mdx4 v17 = mv_lt_f64x4(mv_ofbits_u64x4(mv_gather_u64x4(mathri_tab_ed190e46, j, 31u)), mv_ofbits_u64x4(mv_and_u64x4(mv_bits_f64x4(mv_sub_f64x4(x, mv_ofbits_u64x4(mv_gather_u64x4(mathri_tab_lgamma_cr_zero_x, j, 31u)))), k_u64x4[0])));
+        const mv_mdx4 v17 = mv_lt_f64x4(mv_ofbits_u64x4(mv_gather_u64x4(mathri_tab_lgamma_cr_zero_radius, j, 31u)), mv_ofbits_u64x4(mv_and_u64x4(mv_bits_f64x4(mv_sub_f64x4(x, mv_ofbits_u64x4(mv_gather_u64x4(mathri_tab_lgamma_cr_zero_x, j, 31u)))), k_u64x4[0])));
         const mv_mdx4 v18 = mv_and_mdx4(v15, v17);
         const mv_mdx4 v19 = mv_andn_mdx4(v15, v17);
         mv_f64x4 v20 = mv_zero_f64x4();

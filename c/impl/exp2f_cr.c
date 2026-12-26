@@ -726,12 +726,6 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_exp2f_cr_x16(mathri_f32x16 x) {
 /* The public names that run it. */
 #if MATHRI_FMA
 MATHRI_THUNKS32(exp2f, cr, exp2f_cr)
-#if MATHRI_X86
-MATHRI_THUNKS32(exp2f, p0, exp2f_cr)
-#endif
-#if !MATHRI_X86
-MATHRI_THUNKS32(exp2f, p0, exp2f_cr)
-#endif
 #endif
 #if !MATHRI_FMA
 MATHRI_THUNK32(exp2f, cr, exp2f_cr)

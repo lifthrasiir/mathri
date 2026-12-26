@@ -34,8 +34,8 @@ MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_atanh_slow(double x) {
       return x;
     } else {
       if (ax < UINT64_C(0x3e50000000000000)) {
-        const uint64_t v0 = ux;
-        return mathri_atanh_accurate(v0);
+        const uint64_t ux_1 = ux;
+        return mathri_atanh_accurate(ux_1);
       } else {
         const double a = mathri_double(ax);
         // Arguments (c, X) with 2*atanh(a) ~= log(X) + c: X = q and c = ql/q, where
@@ -96,8 +96,8 @@ MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_atanh_slow(double x) {
         const double lb = rh + mathri_fma(l, kd11, m - e_1);
         const double ub = rh + mathri_fma(l, kd11, m + e_1);
         if (0 < (mathri_bits64(lb) ^ mathri_bits64(ub))) {
-          const uint64_t v1 = ux;
-          return mathri_atanh_accurate(v1);
+          const uint64_t ux_2 = ux;
+          return mathri_atanh_accurate(ux_2);
         } else {
           return mathri_flipsignd(lb * 0x1p-1, ux);
         }

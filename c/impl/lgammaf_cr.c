@@ -173,10 +173,10 @@ MATHRI_IMPL float mathri_impl_lgammaf_cr(float x) {
         // v = |t| next to a pole (cells i < 24, t = x - n), else 1: its log is subtracted below.
         const uint32_t w = mathri_bits(mathri_self_ltf(s, kf2, mathri_fabsf(t), mathri_float(0x3f800000)));
         // h = x - (s - M) is the offset in the cell.
-        const uint32_t v0 = i;
+        const uint32_t i_1 = i;
         const double h = mathri_f2d(x - (s - kf1));
         // Estrin's scheme: 12 coefficients of row i in h, for log |Gamma(x) * (x - n)|.
-        const uint32_t row = v0 << 4;
+        const uint32_t row = i_1 << 4;
         const double h2 = h * h;
         const double h4 = h2 * h2;
         const double L = mathri_fma(h4, mathri_fma(h4, mathri_fma(h2, mathri_fma(h, mathri_double(mathri_tab_lgammaf_cell_coef[(row + 11) & 0x3ff]), mathri_double(mathri_tab_lgammaf_cell_coef[(row + 10) & 0x3ff])), mathri_fma(h, mathri_double(mathri_tab_lgammaf_cell_coef[(row + 9) & 0x3ff]), mathri_double(mathri_tab_lgammaf_cell_coef[(row + 8) & 0x3ff]))), mathri_fma(h2, mathri_fma(h, mathri_double(mathri_tab_lgammaf_cell_coef[(row + 7) & 0x3ff]), mathri_double(mathri_tab_lgammaf_cell_coef[(row + 6) & 0x3ff])), mathri_fma(h, mathri_double(mathri_tab_lgammaf_cell_coef[(row + 5) & 0x3ff]), mathri_double(mathri_tab_lgammaf_cell_coef[(row + 4) & 0x3ff])))), mathri_fma(h2, mathri_fma(h, mathri_double(mathri_tab_lgammaf_cell_coef[(row + 3) & 0x3ff]), mathri_double(mathri_tab_lgammaf_cell_coef[(row + 2) & 0x3ff])), mathri_fma(h, mathri_double(mathri_tab_lgammaf_cell_coef[(row + 1) & 0x3ff]), mathri_double(mathri_tab_lgammaf_cell_coef[(row + 0) & 0x3ff]))));
