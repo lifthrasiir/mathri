@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mathri: speed against accuracy</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1><a href="#">Mathri: speed against accuracy</a></h1>
+  <p>Which functions are on the Pareto frontier of cycles and precision, and which could be faster. Core cycles of an
+    Apple M4; <a href="https://github.com/lifthrasiir/mathri/blob/main/docs/timings.md">how they were measured</a>.</p>
+</header>
+<form id="controls">
+  <fieldset id="width"><legend>Vector width</legend></fieldset>
+  <label>Compare with
+    <select id="rivals">
+      <option value="all">libraries and Mathri itself</option>
+      <option value="libs">libraries only</option>
+      <option value="own">Mathri itself only</option>
+    </select></label>
+  <label class="check"><input type="checkbox" id="libsNoFma"> Hold FMA-free programs to the libraries (built with FMA)</label>
+  <span class="overview-only">
+    <label>Find <input type="search" id="find" placeholder="sin" size="10"></label>
+    <label>Functions
+      <select id="group">
+        <option value="">all</option><option value="real">elementary</option>
+        <option value="special">special</option><option value="complex">complex</option>
+      </select></label>
+    <label>Format
+      <select id="bits"><option value="">both</option><option value="32">binary32</option><option value="64">binary64</option></select></label>
+    <label class="check"><input type="checkbox" id="onlyGaps"> Only those with a gap</label>
+  </span>
+  <span class="detail-only">
+    <label class="check"><input type="checkbox" id="split"> Separate RD, RU and RZ</label>
+  </span>
+</form>
+<main>
+  <section id="overview">
+    <div id="legend" class="legend"></div>
+    <div id="table"></div>
+  </section>
+  <section id="detail" hidden></section>
+</main>
+<div id="tip" role="tooltip" hidden></div>
+<noscript>This page needs JavaScript. The timings are in docs/timings/ of the repository.</noscript>
+<script src="data.js"></script>
+<script src="pareto.js"></script>
+<script src="speed.js"></script>
+</body>
+</html>

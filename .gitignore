@@ -6,3 +6,5 @@ __pycache__/
 /c/exports.txt
 /tools/cellpoly/target/
 /c/build/
+# written by tools/site_speed.py
+/site/speed/data.js

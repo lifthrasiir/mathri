@@ -101,6 +101,21 @@ everything that the tables of the pages show, and only the files are edited by t
 `log-uniform`; `mode` is `RN`, `RD`, `RU` or `RZ`; the timings are in core cycles; `accuracies` is a list
 like `cr,p0-p3`.
 
+## The speed page
+
+`site/speed/` is a page that sets the cycles of every public name against its accuracy, beside the libraries, and tells which
+programs are off the Pareto frontier: slower than a library's function, or another program of Mathri, that is at
+least as accurate. To open it from a checkout, write its data first:
+
+    tools/site_speed.py && open site/speed/index.html
+
+* A library stands at the error it claims, or at the largest one measured on these inputs when that is larger or
+  it claims nothing; at correct rounding only when it claims that. One with results of the wrong kind is no rival.
+* `_in` is compared with two calls of a correctly rounded function, in RD and in RU. Its latency is the sum of theirs,
+  less the 5 cycles that the bench adds to each and the pair would have once; changing the mode is not counted.
+* A gap of 10% or less is taken for noise.
+* The latency of an SPMD version is compared with those of the same width only, its throughput with the scalar ones too.
+
 ## The accuracy of the libraries
 
 What a library promises and what a measurement finds are kept apart: a function with no misrounded result in
