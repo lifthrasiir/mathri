@@ -5,8 +5,8 @@ rounding mode (`certified0`, `certified0Fma`, `any`, `anyFma`): the program the 
 -/
 module
 
-public import Mathri.Erfc.F32.CR.Gen
 public import Mathri.Erfc.F32.CR.Estrin.Gen
+public import Mathri.Erfc.F32.CR.Estrin.NoFma
 public import Mathri.Erfc.Promise
 import Mathri.F32.RoundUlp
 import Mathri.F32.Decode
@@ -41,14 +41,14 @@ private theorem close_of_rm {m : Mathri.IR.Mode} {f : Binary32 → Binary32}
 /-- `mathri_erfcf_cr` without FMA, with the promise `p0` that it keeps in every mode (`theorem_`:
 the one of the `cr` program, so that the printer finds it among the correctly rounded ones). -/
 def certified0 : CertifiedErfcf where
-  fn := Gen.fn
+  fn := Estrin.NoFma.fn
   p := 0
-  theorem_ := "Mathri.Erfc.F32.CR.Gen.cr"
-  sound := erfcfPromise_weaken (a := .cr) (b := .p 0) Gen.cr.sound (by decide)
+  theorem_ := "Mathri.Erfc.F32.CR.Estrin.NoFma.cr"
+  sound := erfcfPromise_weaken (a := .cr) (b := .p 0) Estrin.NoFma.cr.sound (by decide)
 
 /-- **`mathri_erfcf_cr` is within one ulp of `erfc x` in every mode.** -/
 theorem any (m : Mathri.IR.Mode) : ErfcSpec32 (certified0.fn.runM m) 0 :=
-  close_of_rm (Gen.spec m)
+  close_of_rm (Estrin.NoFma.spec m)
 
 /-- `mathri_erfcf_cr` with FMA, with the promise `p0` that it keeps in every mode. -/
 def certified0Fma : CertifiedErfcf where
