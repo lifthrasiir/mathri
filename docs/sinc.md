@@ -5,7 +5,28 @@ The unnormalized `sinc` (Mathlib's `Real.sinc`), which is also the spherical Bes
 value of either format, so that no finite input gives an exact zero; for a large `|x|` the result may be subnormal or
 round to `±0`.
 
-No timings have been taken yet.
+## Timings
+
+On an Apple M4, measured as in [timings.md](timings.md), latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ).
+
+| Function | Domain | RN | RD | RU | RZ |
+|---|---|---|---|---|---|
+| `mathri_sinc_p0` | [-π/2, π/2] | 90.7 / 19.0<br>(90.7 / 18.9) | 171 / 177<br>(171 / 177) | 171 / 177<br>(171 / 177) | 171 / 177<br>(171 / 176) |
+| | All (log-uniform) | 83.9 / 37.4<br>(84.1 / 37.5) | 184 / 183<br>(185 / 185) | 184 / 183<br>(185 / 185) | 184 / 183<br>(185 / 185) |
+| `mathri_sinc_p0_x2` | [-π/2, π/2] | 89.9 / 15.7<br>(89.9 / 15.7) | 176 / 89.6<br>(179 / 92.2) | 176 / 89.7<br>(176 / 89.8) | 176 / 89.9<br>(176 / 91.6) |
+| | All (log-uniform) | 161 / 45.4<br>(161 / 45.3) | 244 / 124<br>(245 / 124) | 245 / 124<br>(245 / 124) | 245 / 124<br>(245 / 124) |
+| `mathri_sinc_p0_x4` | [-π/2, π/2] | 118 / 15.2<br>(118 / 15.5) | 206 / 49.7<br>(206 / 50.0) | 206 / 49.8<br>(206 / 49.9) | 206 / 49.7<br>(206 / 49.7) |
+| | All (log-uniform) | 291 / 56.1<br>(290 / 55.9) | 383 / 94.6<br>(380 / 93.5) | 384 / 94.6<br>(380 / 93.8) | 383 / 94.4<br>(380 / 93.8) |
+| `mathri_sinc_p0_x8` | [-π/2, π/2] | 159 / 15.5<br>(159 / 15.3) | 263 / 31.9<br>(264 / 31.9) | 263 / 31.9<br>(264 / 32.0) | 263 / 31.8<br>(264 / 32.0) |
+| | All (log-uniform) | 544 / 62.2<br>(544 / 62.2) | 659 / 81.4<br>(658 / 81.6) | 659 / 81.5<br>(659 / 81.6) | 657 / 81.5<br>(659 / 81.6) |
+| `mathri_sincf_p0` | [-π/2, π/2] | 50.4 / 9.3<br>(57.3 / 9.1) | 133 / 131<br>(137 / 138) | 131 / 131<br>(137 / 139) | 132 / 132<br>(137 / 138) |
+| | All (log-uniform) | 62.7 / 27.9<br>(72.3 / 28.4) | 151 / 150<br>(161 / 161) | 151 / 150<br>(161 / 161) | 151 / 150<br>(161 / 161) |
+| `mathri_sincf_p0_x4` | [-π/2, π/2] | 62.1 / 5.8<br>(67.2 / 7.1) | 146 / 37.1<br>(154 / 39.2) | 146 / 36.8<br>(154 / 39.6) | 146 / 36.8<br>(154 / 39.1) |
+| | All (log-uniform) | 195 / 34.8<br>(200 / 35.2) | 277 / 70.4<br>(285 / 72.5) | 278 / 70.5<br>(284 / 72.5) | 277 / 70.5<br>(285 / 72.4) |
+| `mathri_sincf_p0_x8` | [-π/2, π/2] | 94.7 / 5.9<br>(99.3 / 6.9) | 185 / 22.1<br>(190 / 22.8) | 185 / 22.1<br>(191 / 22.6) | 186 / 22.1<br>(191 / 22.6) |
+| | All (log-uniform) | 327 / 33.6<br>(339 / 37.0) | 417 / 51.6<br>(441 / 54.5) | 418 / 51.6<br>(444 / 54.7) | 419 / 51.5<br>(441 / 54.7) |
+| `mathri_sincf_p0_x16` | [-π/2, π/2] | 147 / 7.3<br>(150 / 7.4) | 255 / 15.3<br>(254 / 15.2) | 255 / 15.2<br>(254 / 15.2) | 255 / 15.3<br>(254 / 15.3) |
+| | All (log-uniform) | 601 / 36.1<br>(592 / 35.2) | 717 / 44.3<br>(708 / 43.8) | 717 / 44.3<br>(707 / 43.7) | 716 / 44.3<br>(708 / 43.8) |
 
 ## The binary32 program
 

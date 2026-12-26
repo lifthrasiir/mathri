@@ -7,6 +7,21 @@ the result is that of an overflow: `±∞` or `±FLT_MAX`, by the rounding mode.
 Public names: `mathri_erfif_cr`, `mathri_erfif_pN` (which run it), `mathri_erfif_in`, and their SPMD
 versions.
 
+## Timings
+
+On an Apple M4, measured as in [timings.md](timings.md), latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ).
+
+| Function | Domain | RN | RD | RU | RZ |
+|---|---|---|---|---|---|
+| `mathri_erfif_cr` | [-π/2, π/2] | 88.1 / 19.6<br>(87.9 / 19.6) | 88.1 / 19.6<br>(88.1 / 19.6) | 88.2 / 19.6<br>(88.2 / 19.6) | 88.1 / 19.7<br>(88.1 / 19.6) |
+| | All (log-uniform) | 67.2 / 19.5<br>(67.3 / 19.1) | 67.5 / 19.0<br>(67.3 / 19.5) | 67.5 / 19.0<br>(67.3 / 19.5) | 67.5 / 19.0<br>(67.2 / 19.5) |
+| `mathri_erfif_cr_x4` | [-π/2, π/2] | 120 / 19.5<br>(120 / 19.6) | 120 / 19.6<br>(120 / 19.5) | 120 / 19.5<br>(120 / 19.6) | 120 / 19.5<br>(120 / 19.5) |
+| | All (log-uniform) | 104 / 11.4<br>(104 / 11.4) | 104 / 11.3<br>(104 / 11.3) | 104 / 11.3<br>(104 / 11.3) | 104 / 11.3<br>(104 / 11.3) |
+| `mathri_erfif_cr_x8` | [-π/2, π/2] | 186 / 18.4<br>(185 / 18.2) | 186 / 18.3<br>(185 / 18.2) | 187 / 18.4<br>(185 / 18.2) | 186 / 18.3<br>(185 / 18.2) |
+| | All (log-uniform) | 143 / 10.2<br>(143 / 10.2) | 143 / 10.2<br>(143 / 10.2) | 143 / 10.2<br>(143 / 10.2) | 143 / 10.2<br>(143 / 10.2) |
+| `mathri_erfif_cr_x16` | [-π/2, π/2] | 294 / 16.5<br>(293 / 16.6) | 293 / 16.6<br>(294 / 16.6) | 293 / 16.6<br>(296 / 16.7) | 293 / 16.6<br>(294 / 16.6) |
+| | All (log-uniform) | 199 / 10.8<br>(199 / 10.8) | 198 / 10.7<br>(198 / 10.8) | 199 / 10.8<br>(199 / 10.8) | 198 / 10.7<br>(198 / 10.8) |
+
 ## The program
 
 `mathri_erfif_cr` (`Mathri/Special/Erfi/F32/Fn.lean`), on `a = |x|`, in binary64, every operation in the

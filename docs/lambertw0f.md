@@ -8,6 +8,23 @@
 
 There is no `_cr` and no `_in`, as no search has decided the hard cases, and no binary64 version. Not timed yet.
 
+## Timings
+
+On an Apple M4, measured as in [timings.md](timings.md), latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ).
+
+| Function | Domain | RN | RD | RU | RZ |
+|---|---|---|---|---|---|
+| GSL `gsl_sf_lambert_W0` | [-1/e, π/2] | 586 / 407 | 586 / 406 | 586 / 406 | 586 / 406 |
+| | All (log-uniform) | 251 / 116 | 251 / 116 | 251 / 116 | 251 / 116 |
+| `mathri_lambertw0f_p0` | [-1/e, π/2] | 164 / 39.8<br>(164 / 39.7) | 248 / 244<br>(247 / 248) | 247 / 244<br>(244 / 244) | 247 / 244<br>(244 / 244) |
+| | All (log-uniform) | 178 / 34.9<br>(179 / 35.0) | 265 / 262<br>(264 / 263) | 265 / 262<br>(263 / 262) | 265 / 262<br>(263 / 261) |
+| `mathri_lambertw0f_p0_x4` | [-1/e, π/2] | 278 / 51.0<br>(277 / 50.9) | 364 / 91.9<br>(364 / 91.9) | 364 / 92.0<br>(364 / 91.9) | 364 / 91.9<br>(364 / 91.9) |
+| | All (log-uniform) | 274 / 46.3<br>(274 / 46.2) | 361 / 91.4<br>(362 / 91.2) | 362 / 91.2<br>(362 / 91.2) | 362 / 91.4<br>(362 / 91.2) |
+| `mathri_lambertw0f_p0_x8` | [-1/e, π/2] | 492 / 55.3<br>(489 / 54.1) | 589 / 72.6<br>(584 / 72.1) | 590 / 72.6<br>(585 / 72.1) | 590 / 72.7<br>(584 / 71.9) |
+| | All (log-uniform) | 430 / 46.2<br>(425 / 44.6) | 528 / 64.7<br>(522 / 63.8) | 528 / 64.6<br>(522 / 63.9) | 528 / 64.6<br>(522 / 63.9) |
+| `mathri_lambertw0f_p0_x16` | [-1/e, π/2] | 891 / 54.0<br>(891 / 54.1) | 1002 / 62.1<br>(1007 / 62.5) | 1001 / 62.1<br>(1008 / 62.3) | 1002 / 62.0<br>(1006 / 62.4) |
+| | All (log-uniform) | 643 / 37.7<br>(642 / 38.1) | 756 / 46.6<br>(757 / 46.8) | 756 / 46.6<br>(757 / 46.7) | 756 / 46.7<br>(757 / 46.7) |
+
 ## The program
 
 In binary64 on `d = x`, rounded once at the end (`Mathri/Special/Lambertw0/F32/Fn.lean`):

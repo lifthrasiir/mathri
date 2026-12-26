@@ -9,6 +9,21 @@ approximation by `tanh`), `Φ` the distribution function of the standard normal 
 Public names: `mathri_geluf_cr`, `mathri_geluf_pN` (which run it), `mathri_geluf_in`, and their SPMD
 versions.
 
+## Timings
+
+On an Apple M4, measured as in [timings.md](timings.md), latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ).
+
+| Function | Domain | RN | RD | RU | RZ |
+|---|---|---|---|---|---|
+| `mathri_geluf_cr` | [-π/2, π/2] | 90.2 / 17.1<br>(90.2 / 17.2) | 90.3 / 17.0<br>(90.3 / 17.1) | 90.3 / 17.0<br>(90.2 / 17.1) | 90.4 / 17.0<br>(90.4 / 17.1) |
+| | All (log-uniform) | 37.1 / 9.7<br>(37.1 / 9.7) | 37.1 / 9.7<br>(37.0 / 9.8) | 37.2 / 9.8<br>(37.0 / 9.7) | 37.1 / 9.7<br>(37.0 / 9.7) |
+| `mathri_geluf_cr_x4` | [-π/2, π/2] | 115 / 15.5<br>(115 / 15.6) | 116 / 15.5<br>(116 / 15.5) | 116 / 15.5<br>(116 / 15.4) | 115 / 15.4<br>(116 / 15.5) |
+| | All (log-uniform) | 94.4 / 14.4<br>(93.9 / 14.4) | 94.3 / 14.5<br>(94.3 / 14.5) | 93.7 / 14.5<br>(93.7 / 14.4) | 93.6 / 14.4<br>(94.2 / 14.5) |
+| `mathri_geluf_cr_x8` | [-π/2, π/2] | 165 / 15.8<br>(167 / 16.3) | 165 / 15.7<br>(172 / 16.5) | 166 / 15.8<br>(170 / 16.6) | 165 / 15.5<br>(167 / 16.4) |
+| | All (log-uniform) | 159 / 14.7<br>(160 / 14.7) | 159 / 14.8<br>(159 / 14.7) | 158 / 14.7<br>(160 / 14.9) | 159 / 14.6<br>(159 / 14.8) |
+| `mathri_geluf_cr_x16` | [-π/2, π/2] | 249 / 14.1<br>(249 / 13.7) | 248 / 13.9<br>(248 / 13.8) | 248 / 13.7<br>(254 / 14.1) | 248 / 14.0<br>(248 / 13.9) |
+| | All (log-uniform) | 261 / 14.5<br>(262 / 14.2) | 262 / 14.4<br>(262 / 14.3) | 261 / 14.3<br>(261 / 14.2) | 262 / 14.2<br>(260 / 14.2) |
+
 ## The program
 
 `mathri_geluf_cr` (`Mathri/Special/Gelu/F32/Fn.lean`) is `siluf`'s shell (`Mathri/Special/Silu/F32/Gate.lean`,

@@ -14,6 +14,29 @@ The binary64 family has no `_cr` and no `_in`: no search has decided its hard ca
 
 `erfcinv` ([erfcinv.md](erfcinv.md)) and `ndtri` ([ndtri.md](ndtri.md)) run the same two kernels.
 
+## Timings
+
+On an Apple M4, measured as in [timings.md](timings.md), latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ).
+
+| Function | Domain | RN | RD | RU | RZ |
+|---|---|---|---|---|---|
+| `mathri_erfinv_p2` | (-1, 1) | 159 / 33.7<br>(159 / 33.7) | 237 / 238<br>(237 / 238) | 237 / 239<br>(237 / 238) | 237 / 239<br>(237 / 238) |
+| | All (log-uniform) | 116 / 15.7<br>(116 / 15.7) | 200 / 203<br>(200 / 202) | 200 / 203<br>(200 / 203) | 200 / 202<br>(200 / 203) |
+| `mathri_erfinv_p2_x2` | (-1, 1) | 187 / 40.0<br>(187 / 39.9) | 270 / 137<br>(271 / 137) | 270 / 137<br>(271 / 137) | 270 / 137<br>(271 / 137) |
+| | All (log-uniform) | 118 / 10.9<br>(118 / 10.8) | 203 / 104<br>(203 / 104) | 203 / 104<br>(203 / 104) | 203 / 104<br>(202 / 104) |
+| `mathri_erfinv_p2_x4` | (-1, 1) | 252 / 44.0<br>(252 / 44.1) | 345 / 84.0<br>(344 / 84.3) | 345 / 84.0<br>(344 / 83.8) | 346 / 84.0<br>(345 / 84.2) |
+| | All (log-uniform) | 143 / 12.5<br>(143 / 12.5) | 238 / 58.5<br>(238 / 58.5) | 238 / 58.6<br>(237 / 58.1) | 238 / 58.5<br>(238 / 58.7) |
+| `mathri_erfinv_p2_x8` | (-1, 1) | 371 / 39.7<br>(371 / 39.6) | 463 / 57.2<br>(464 / 57.3) | 464 / 57.3<br>(465 / 57.4) | 464 / 57.4<br>(464 / 57.3) |
+| | All (log-uniform) | 157 / 10.3<br>(157 / 10.2) | 254 / 30.9<br>(254 / 30.8) | 254 / 30.9<br>(254 / 30.9) | 254 / 30.9<br>(254 / 30.8) |
+| `mathri_erfinvf_cr` | (-1, 1) | 166 / 37.1<br>(166 / 37.4) | 274 / 275<br>(274 / 274) | 275 / 276<br>(275 / 276) | 284 / 284<br>(284 / 284) |
+| | All (log-uniform) | 124 / 17.4<br>(124 / 17.4) | 239 / 239<br>(239 / 239) | 240 / 240<br>(240 / 240) | 248 / 248<br>(248 / 248) |
+| `mathri_erfinvf_cr_x4` | (-1, 1) | 253 / 45.0<br>(254 / 45.1) | 363 / 92.1<br>(363 / 92.1) | 363 / 92.3<br>(364 / 91.8) | 365 / 92.1<br>(364 / 92.3) |
+| | All (log-uniform) | 142 / 14.6<br>(142 / 14.6) | 246 / 63.6<br>(247 / 64.0) | 246 / 63.6<br>(247 / 64.0) | 247 / 63.9<br>(248 / 64.3) |
+| `mathri_erfinvf_cr_x8` | (-1, 1) | 389 / 41.1<br>(390 / 41.3) | 510 / 63.5<br>(513 / 63.2) | 512 / 63.7<br>(517 / 63.3) | 524 / 64.9<br>(524 / 64.7) |
+| | All (log-uniform) | 186 / 14.2<br>(186 / 14.1) | 309 / 37.4<br>(312 / 37.6) | 311 / 37.5<br>(313 / 37.7) | 322 / 38.9<br>(323 / 39.1) |
+| `mathri_erfinvf_cr_x16` | (-1, 1) | 632 / 38.0<br>(633 / 38.0) | 776 / 47.8<br>(777 / 47.9) | 779 / 47.9<br>(779 / 48.0) | 785 / 48.4<br>(786 / 48.5) |
+| | All (log-uniform) | 277 / 14.3<br>(278 / 14.3) | 418 / 25.4<br>(419 / 25.4) | 420 / 25.6<br>(421 / 25.6) | 428 / 26.1<br>(429 / 26.2) |
+
 ## The program
 
 The binary64 program (`Mathri/Special/Erfinv/F64/Fn.lean`) has no FMA and serves both ladders:

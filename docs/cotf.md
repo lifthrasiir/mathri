@@ -4,7 +4,18 @@
 
 ## Timings
 
-Not measured yet.
+On an Apple M4, measured as in [timings.md](timings.md), latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ).
+
+| Function | Domain | RN | RD | RU | RZ |
+|---|---|---|---|---|---|
+| `mathri_cotf_cr` | [-π/2, π/2] | 58.2 / 9.8<br>(58.0 / 9.8) | 184 / 183<br>(184 / 184) | 185 / 185<br>(185 / 185) | 193 / 195<br>(193 / 196) |
+| | All (log-uniform) | 71.7 / 23.8<br>(71.6 / 23.8) | 193 / 190<br>(194 / 191) | 189 / 191<br>(193 / 189) | 204 / 202<br>(203 / 201) |
+| `mathri_cotf_cr_x4` | [-π/2, π/2] | 82.1 / 9.9<br>(82.0 / 9.9) | 182 / 47.3<br>(181 / 47.0) | 182 / 47.1<br>(181 / 47.1) | 182 / 46.9<br>(183 / 47.0) |
+| | All (log-uniform) | 155 / 24.4<br>(155 / 24.5) | 256 / 64.9<br>(255 / 64.9) | 256 / 65.0<br>(256 / 64.9) | 257 / 64.7<br>(256 / 64.8) |
+| `mathri_cotf_cr_x8` | [-π/2, π/2] | 123 / 9.6<br>(123 / 9.6) | 233 / 28.0<br>(234 / 28.1) | 235 / 27.9<br>(235 / 28.1) | 245 / 29.1<br>(245 / 29.1) |
+| | All (log-uniform) | 230 / 22.9<br>(231 / 22.8) | 350 / 42.5<br>(352 / 42.1) | 354 / 42.5<br>(351 / 42.3) | 361 / 43.5<br>(361 / 43.7) |
+| `mathri_cotf_cr_x16` | [-π/2, π/2] | 187 / 10.0<br>(187 / 10.0) | 318 / 19.5<br>(318 / 19.5) | 318 / 19.5<br>(317 / 19.4) | 327 / 19.9<br>(330 / 20.0) |
+| | All (log-uniform) | 381 / 21.7<br>(381 / 21.8) | 520 / 31.9<br>(521 / 32.0) | 521 / 32.1<br>(520 / 32.0) | 529 / 32.3<br>(529 / 32.6) |
 
 ## The program
 

@@ -4,7 +4,20 @@
 
 ## Timings
 
-Not measured yet.
+On an Apple M4, measured as in [timings.md](timings.md), latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ).
+
+| Function | Domain | RN | RD | RU | RZ |
+|---|---|---|---|---|---|
+| GSL `gsl_sf_dawson` | [-π/2, π/2] | 192 / 82.7 | 192 / 82.6 | 191 / 82.6 | 191 / 82.6 |
+| | All (log-uniform) | 82.2 / 38.5 | 83.0 / 38.9 | 82.9 / 38.8 | 83.3 / 38.3 |
+| `mathri_dawsonf_cr` | [-π/2, π/2] | 85.7 / 16.7<br>(85.8 / 16.7) | 85.6 / 17.0<br>(85.7 / 16.7) | 85.6 / 16.9<br>(85.7 / 16.7) | 85.6 / 17.0<br>(85.6 / 16.7) |
+| | All (log-uniform) | 77.9 / 21.7<br>(78.0 / 21.3) | 78.0 / 21.3<br>(78.0 / 21.4) | 78.0 / 21.3<br>(78.0 / 21.4) | 78.0 / 21.4<br>(77.9 / 21.4) |
+| `mathri_dawsonf_cr_x4` | [-π/2, π/2] | 131 / 19.0<br>(131 / 19.1) | 132 / 19.1<br>(131 / 19.1) | 132 / 19.1<br>(132 / 19.1) | 131 / 19.1<br>(132 / 19.0) |
+| | All (log-uniform) | 145 / 16.7<br>(145 / 16.7) | 145 / 16.6<br>(145 / 16.6) | 145 / 16.7<br>(145 / 16.6) | 145 / 16.6<br>(145 / 16.6) |
+| `mathri_dawsonf_cr_x8` | [-π/2, π/2] | 168 / 15.3<br>(168 / 15.3) | 168 / 15.3<br>(168 / 15.3) | 168 / 15.3<br>(168 / 15.3) | 168 / 15.3<br>(168 / 15.3) |
+| | All (log-uniform) | 195 / 15.6<br>(195 / 15.7) | 195 / 15.6<br>(195 / 15.7) | 195 / 15.7<br>(195 / 15.7) | 195 / 15.7<br>(195 / 15.7) |
+| `mathri_dawsonf_cr_x16` | [-π/2, π/2] | 275 / 15.6<br>(274 / 15.7) | 275 / 15.6<br>(273 / 15.7) | 274 / 15.7<br>(275 / 15.7) | 274 / 15.6<br>(275 / 15.6) |
+| | All (log-uniform) | 312 / 16.7<br>(311 / 16.8) | 311 / 16.9<br>(311 / 16.9) | 311 / 16.8<br>(311 / 16.8) | 311 / 16.8<br>(311 / 16.8) |
 
 ## What it promises
 

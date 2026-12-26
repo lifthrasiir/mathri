@@ -3,6 +3,21 @@
 `softmax2(x, y) = e^x/(e^x + e^y)`, for every pair of finite inputs; the special inputs are those of
 [`softmax2f`](softmax2f.md). There is no `_cr` and no `_in`, for want of a search of the hard cases.
 
+## Timings
+
+On an Apple M4, measured as in [timings.md](timings.md), latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ).
+
+| Function | Domain | RN | RD | RU | RZ |
+|---|---|---|---|---|---|
+| `mathri_softmax2_p0` | [-π/2, π/2]² | 159 / 68.9<br>(159 / 68.4) | 237 / 241<br>(240 / 245) | 237 / 241<br>(239 / 244) | 238 / 241<br>(240 / 243) |
+| | All (log-uniform) | 54.9 / 28.5<br>(55.6 / 27.6) | 139 / 138<br>(140 / 139) | 140 / 139<br>(139 / 138) | 140 / 138<br>(139 / 138) |
+| `mathri_softmax2_p0_x2` | [-π/2, π/2]² | 162 / 42.7<br>(162 / 42.5) | 245 / 125<br>(250 / 127) | 251 / 126<br>(251 / 126) | 251 / 126<br>(249 / 126) |
+| | All (log-uniform) | 96.6 / 27.4<br>(96.7 / 27.2) | 180 / 90.3<br>(182 / 90.7) | 183 / 90.5<br>(181 / 90.5) | 183 / 90.8<br>(183 / 90.5) |
+| `mathri_softmax2_p0_x4` | [-π/2, π/2]² | 211 / 37.9<br>(211 / 37.8) | 308 / 75.2<br>(308 / 75.7) | 307 / 75.2<br>(308 / 75.5) | 307 / 75.3<br>(308 / 75.3) |
+| | All (log-uniform) | 165 / 30.1<br>(165 / 30.0) | 261 / 62.9<br>(261 / 63.5) | 260 / 63.2<br>(262 / 63.2) | 260 / 63.3<br>(261 / 63.2) |
+| `mathri_softmax2_p0_x8` | [-π/2, π/2]² | 314 / 34.1<br>(314 / 34.1) | 423 / 51.7<br>(423 / 51.9) | 423 / 51.8<br>(423 / 51.7) | 423 / 51.8<br>(423 / 51.6) |
+| | All (log-uniform) | 287 / 30.6<br>(287 / 30.5) | 395 / 48.3<br>(396 / 48.5) | 395 / 48.5<br>(395 / 48.4) | 395 / 48.6<br>(396 / 48.3) |
+
 ## `mathri_softmax2_p0`
 
 Within one ulp, with no axiom (`Mathri/Special/Softmax2/F64/P0/Fn.lean`, proof `Spec.lean`). It uses no FMA, so both

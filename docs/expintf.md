@@ -4,7 +4,20 @@
 
 ## Timings
 
-Not measured yet.
+On an Apple M4, measured as in [timings.md](timings.md), latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ).
+
+| Function | Domain | RN | RD | RU | RZ |
+|---|---|---|---|---|---|
+| GSL `gsl_sf_expint_Ei` | [-π/2, π/2] | 225 / 91.0 | 225 / 90.7 | 225 / 90.7 | 226 / 90.7 |
+| | All (log-uniform) | 137 / 61.9 | 136 / 61.4 | 137 / 61.5 | 137 / 61.5 |
+| `mathri_expintf_p0` | [-π/2, π/2] | 217 / 78.9<br>(218 / 79.0) | 303 / 302<br>(304 / 303) | 303 / 302<br>(304 / 302) | 303 / 302<br>(304 / 302) |
+| | All (log-uniform) | 134 / 50.5<br>(135 / 50.7) | 224 / 226<br>(225 / 226) | 224 / 226<br>(224 / 226) | 224 / 226<br>(224 / 226) |
+| `mathri_expintf_p0_x4` | [-π/2, π/2] | 401 / 90.2<br>(401 / 90.1) | 489 / 123<br>(489 / 123) | 488 / 123<br>(489 / 123) | 489 / 123<br>(488 / 123) |
+| | All (log-uniform) | 305 / 63.3<br>(306 / 63.5) | 398 / 101<br>(398 / 101) | 398 / 101<br>(398 / 101) | 398 / 101<br>(398 / 100) |
+| `mathri_expintf_p0_x8` | [-π/2, π/2] | 816 / 92.0<br>(821 / 92.2) | 916 / 113<br>(918 / 114) | 916 / 113<br>(917 / 113) | 915 / 113<br>(917 / 113) |
+| | All (log-uniform) | 601 / 69.8<br>(605 / 70.1) | 707 / 87.0<br>(708 / 87.5) | 706 / 87.1<br>(708 / 87.5) | 707 / 87.1<br>(707 / 87.2) |
+| `mathri_expintf_p0_x16` | [-π/2, π/2] | 1488 / 90.9<br>(1471 / 89.6) | 1609 / 100<br>(1594 / 99.0) | 1609 / 100<br>(1594 / 99.0) | 1611 / 100<br>(1593 / 98.9) |
+| | All (log-uniform) | 1030 / 62.5<br>(1024 / 62.2) | 1139 / 71.0<br>(1135 / 70.6) | 1141 / 70.9<br>(1135 / 70.6) | 1141 / 70.8<br>(1135 / 70.6) |
 
 ## What it promises
 

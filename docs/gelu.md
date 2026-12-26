@@ -8,6 +8,21 @@ overflows; the left tail underflows from `x ≈ -37.6` down, and `-0` is returne
 (`Mathri.Special.Gelu.F64.geluD_spec`). There is no more accurate program: that needs `x/√2` and the product
 beyond binary64, and `_cr` and `_in` a search of the inputs hardest to round.
 
+## Timings
+
+On an Apple M4, measured as in [timings.md](timings.md), latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ).
+
+| Function | Domain | RN | RD | RU | RZ |
+|---|---|---|---|---|---|
+| `mathri_gelu_p5` | [-π/2, π/2] | 110 / 37.5<br>(111 / 37.7) | 193 / 193<br>(192 / 191) | 192 / 192<br>(192 / 191) | 192 / 192<br>(192 / 191) |
+| | All (log-uniform) | 27.6 / 18.9<br>(27.5 / 19.2) | 111 / 112<br>(111 / 112) | 111 / 112<br>(111 / 112) | 111 / 112<br>(111 / 112) |
+| `mathri_gelu_p5_x2` | [-π/2, π/2] | 147 / 39.0<br>(147 / 39.0) | 238 / 120<br>(238 / 120) | 237 / 120<br>(237 / 120) | 238 / 120<br>(237 / 120) |
+| | All (log-uniform) | 31.5 / 9.1<br>(31.4 / 9.1) | 114 / 57.9<br>(114 / 57.5) | 114 / 57.8<br>(114 / 57.5) | 114 / 57.6<br>(114 / 57.6) |
+| `mathri_gelu_p5_x4` | [-π/2, π/2] | 259 / 49.1<br>(259 / 49.0) | 359 / 87.1<br>(359 / 87.0) | 359 / 87.3<br>(359 / 87.0) | 358 / 87.4<br>(358 / 87.2) |
+| | All (log-uniform) | 68.0 / 7.9<br>(68.1 / 7.8) | 160 / 37.0<br>(160 / 37.0) | 160 / 37.0<br>(160 / 37.0) | 160 / 37.0<br>(160 / 37.0) |
+| `mathri_gelu_p5_x8` | [-π/2, π/2] | 462 / 53.1<br>(462 / 52.9) | 566 / 70.0<br>(566 / 70.0) | 565 / 69.9<br>(569 / 70.3) | 567 / 70.2<br>(568 / 70.1) |
+| | All (log-uniform) | 102 / 9.9<br>(102 / 9.9) | 207 / 25.0<br>(207 / 25.0) | 207 / 25.0<br>(207 / 25.1) | 207 / 24.9<br>(207 / 24.9) |
+
 ## The program
 
 `Mathri/Special/Gelu/F64/P5/Fn.lean`, with `a = |x|`, `E(t) ≈ e^t` by `exp`'s table and polynomial of every

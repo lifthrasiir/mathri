@@ -5,7 +5,22 @@ positive argument, `+∞` gives `+0` with `+∞` or a finite positive argument. 
 give NaN. The result is `+∞` only where a value within the stated ulps of `B(a, b)` is beyond the largest finite
 binary32 (`Close32`).
 
-No timings have been taken yet.
+## Timings
+
+On an Apple M4, measured as in [timings.md](timings.md), latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ).
+
+| Function | Domain | RN | RD | RU | RZ |
+|---|---|---|---|---|---|
+| GSL `gsl_sf_beta` | (0, π/2]² | 264 / 155 | 262 / 154 | 263 / 154 | 263 / 154 |
+| | All (log-uniform) | 247 / 153 | 245 / 147 | 250 / 164 | 246 / 150 |
+| `mathri_betaf_p0` | (0, π/2]² | 335 / 247<br>(335 / 247) | 430 / 432<br>(430 / 432) | 431 / 433<br>(427 / 432) | 431 / 432<br>(427 / 433) |
+| | All (log-uniform) | 162 / 106<br>(162 / 106) | 257 / 259<br>(257 / 259) | 257 / 259<br>(258 / 259) | 258 / 259<br>(257 / 259) |
+| `mathri_betaf_p0_x4` | (0, π/2]² | 661 / 154<br>(659 / 153) | 757 / 189<br>(756 / 189) | 757 / 189<br>(756 / 190) | 757 / 189<br>(756 / 190) |
+| | All (log-uniform) | 730 / 168<br>(725 / 167) | 824 / 207<br>(819 / 206) | 825 / 207<br>(819 / 205) | 824 / 206<br>(819 / 205) |
+| `mathri_betaf_p0_x8` | (0, π/2]² | 1116 / 134<br>(1118 / 134) | 1222 / 152<br>(1224 / 152) | 1224 / 152<br>(1224 / 152) | 1223 / 152<br>(1224 / 152) |
+| | All (log-uniform) | 1587 / 192<br>(1609 / 194) | 1696 / 211<br>(1713 / 213) | 1690 / 210<br>(1709 / 212) | 1691 / 210<br>(1713 / 213) |
+| `mathri_betaf_p0_x16` | (0, π/2]² | 2316 / 144<br>(2315 / 143) | 2453 / 153<br>(2447 / 153) | 2450 / 153<br>(2445 / 152) | 2443 / 153<br>(2443 / 153) |
+| | All (log-uniform) | 3978 / 248<br>(3987 / 248) | 4100 / 256<br>(4114 / 257) | 4098 / 256<br>(4114 / 256) | 4103 / 256<br>(4114 / 257) |
 
 ## The binary32 program
 

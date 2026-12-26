@@ -2,6 +2,33 @@
 
 `Φ(x) = 1/√(2π)·∫_{-∞}^x e^(-t²/2) dt` (`Mathri.Special.Ndtr.ndtr`), which is `erfc(-x/√2)/2` (`Mathri.Special.Ndtr.ndtr_eq_erfc`, `Mathri/Special/Ndtr/Real.lean`).
 
+## Timings
+
+On an Apple M4, measured as in [timings.md](timings.md), latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ).
+
+| Function | Domain | RN | RD | RU | RZ |
+|---|---|---|---|---|---|
+| GSL `gsl_cdf_ugaussian_P` | [-π/2, π/2] | 99.6 / 39.8 | 99.7 / 39.8 | 99.7 / 39.8 | 99.9 / 39.7 |
+| | All (log-uniform) | 30.5 / 26.7 | 30.9 / 26.8 | 30.8 / 26.8 | 30.2 / 26.8 |
+| `mathri_ndtr_p5` | [-π/2, π/2] | 93.1 / 33.8<br>(93.4 / 33.8) | 172 / 174<br>(172 / 174) | 172 / 174<br>(172 / 174) | 172 / 174<br>(172 / 174) |
+| | All (log-uniform) | 22.9 / 17.9<br>(22.8 / 17.8) | 108 / 108<br>(109 / 109) | 108 / 108<br>(108 / 109) | 108 / 108<br>(108 / 108) |
+| `mathri_ndtr_p5_x2` | [-π/2, π/2] | 122 / 27.4<br>(122 / 27.4) | 204 / 104<br>(206 / 104) | 204 / 104<br>(204 / 104) | 204 / 104<br>(205 / 104) |
+| | All (log-uniform) | 33.9 / 12.1<br>(33.6 / 12.0) | 117 / 58.9<br>(117 / 58.8) | 117 / 59.0<br>(117 / 58.8) | 117 / 59.1<br>(117 / 58.8) |
+| `mathri_ndtr_p5_x4` | [-π/2, π/2] | 164 / 24.9<br>(162 / 25.0) | 254 / 61.2<br>(255 / 61.0) | 255 / 61.3<br>(254 / 60.8) | 256 / 61.1<br>(254 / 61.0) |
+| | All (log-uniform) | 55.4 / 6.4<br>(55.4 / 6.4) | 147 / 33.7<br>(148 / 33.5) | 147 / 33.6<br>(148 / 33.3) | 147 / 33.6<br>(148 / 33.4) |
+| `mathri_ndtr_p5_x8` | [-π/2, π/2] | 205 / 21.2<br>(205 / 21.2) | 317 / 39.0<br>(317 / 39.1) | 317 / 39.0<br>(318 / 38.9) | 317 / 39.1<br>(318 / 38.9) |
+| | All (log-uniform) | 71.0 / 5.4<br>(71.0 / 5.5) | 171 / 20.2<br>(170 / 20.2) | 170 / 20.1<br>(171 / 20.1) | 171 / 20.2<br>(171 / 20.3) |
+| GSL `gsl_cdf_ugaussian_P` | [-π/2, π/2] | 106 / 41.9 | 106 / 42.0 | 106 / 41.8 | 106 / 41.7 |
+| | All (log-uniform) | 42.0 / 30.1 | 42.0 / 30.2 | 42.0 / 30.2 | 42.0 / 30.3 |
+| `mathri_ndtrf_cr` | [-π/2, π/2] | 93.6 / 29.7<br>(93.5 / 29.8) | 93.6 / 29.9<br>(93.7 / 29.7) | 93.6 / 29.9<br>(93.8 / 29.7) | 93.7 / 29.8<br>(93.6 / 29.7) |
+| | All (log-uniform) | 36.4 / 20.9<br>(36.4 / 20.8) | 36.4 / 20.9<br>(36.4 / 20.9) | 36.4 / 20.9<br>(36.4 / 20.9) | 36.4 / 20.8<br>(36.5 / 20.9) |
+| `mathri_ndtrf_cr_x4` | [-π/2, π/2] | 140 / 23.5<br>(140 / 23.5) | 140 / 23.5<br>(140 / 23.4) | 140 / 23.5<br>(140 / 23.5) | 140 / 23.5<br>(140 / 23.5) |
+| | All (log-uniform) | 88.3 / 14.4<br>(87.8 / 14.3) | 88.0 / 14.3<br>(88.0 / 14.4) | 88.0 / 14.2<br>(88.2 / 14.4) | 87.9 / 14.2<br>(88.2 / 14.3) |
+| `mathri_ndtrf_cr_x8` | [-π/2, π/2] | 223 / 22.0<br>(222 / 22.0) | 222 / 21.9<br>(221 / 22.0) | 221 / 21.9<br>(221 / 21.9) | 222 / 21.9<br>(221 / 21.9) |
+| | All (log-uniform) | 152 / 12.6<br>(152 / 12.5) | 153 / 12.8<br>(152 / 12.7) | 152 / 12.7<br>(152 / 12.6) | 153 / 12.7<br>(152 / 12.7) |
+| `mathri_ndtrf_cr_x16` | [-π/2, π/2] | 343 / 20.0<br>(345 / 19.9) | 342 / 19.8<br>(345 / 20.1) | 345 / 19.9<br>(344 / 20.1) | 345 / 19.7<br>(346 / 19.9) |
+| | All (log-uniform) | 234 / 12.8<br>(234 / 12.8) | 234 / 12.8<br>(234 / 12.8) | 234 / 12.8<br>(234 / 12.8) | 233 / 12.8<br>(234 / 12.8) |
+
 ## Accuracy
 
 | Function | Accuracy | Rests on |
@@ -11,7 +38,7 @@
 | `mathri_ndtrf_in` | the strict enclosure in every rounding mode | the same |
 | `mathri_ndtr_pN`, `N ≥ 5` | within `2^5` ulp (`mathri_ndtr_p5`) | no axiom |
 
-Every finite input has a finite result, `1/2` at `±0`; `+∞` gives `1`, `-∞` gives `+0`, NaN gives NaN. The programs have no FMA: the same code serves both ladders. No timings have been measured.
+Every finite input has a finite result, `1/2` at `±0`; `+∞` gives `1`, `-∞` gives `+0`, NaN gives NaN. The programs have no FMA: the same code serves both ladders.
 
 ## The binary32 program
 

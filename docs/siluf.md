@@ -8,6 +8,21 @@ The left tail underflows: `silu(x)` is subnormal from `x ≈ -92` down, and `|si
 Public names: `mathri_siluf_cr`, `mathri_siluf_pN` (which run it), `mathri_siluf_in`, and their SPMD
 versions.
 
+## Timings
+
+On an Apple M4, measured as in [timings.md](timings.md), latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ).
+
+| Function | Domain | RN | RD | RU | RZ |
+|---|---|---|---|---|---|
+| `mathri_siluf_cr` | [-π/2, π/2] | 68.4 / 9.2<br>(68.8 / 9.2) | 68.8 / 9.2<br>(68.4 / 9.2) | 68.8 / 9.2<br>(68.4 / 9.2) | 68.8 / 9.2<br>(68.4 / 9.2) |
+| | All (log-uniform) | 35.0 / 9.3<br>(34.9 / 9.2) | 35.0 / 9.3<br>(35.1 / 9.4) | 35.0 / 9.3<br>(35.0 / 9.3) | 34.9 / 9.2<br>(35.0 / 9.3) |
+| `mathri_siluf_cr_x4` | [-π/2, π/2] | 79.7 / 8.4<br>(79.6 / 8.5) | 79.7 / 8.4<br>(79.9 / 8.4) | 79.7 / 8.4<br>(79.8 / 8.4) | 79.7 / 8.4<br>(79.9 / 8.4) |
+| | All (log-uniform) | 80.7 / 12.3<br>(80.9 / 12.2) | 80.9 / 12.5<br>(80.9 / 12.5) | 81.1 / 12.4<br>(80.5 / 12.2) | 80.7 / 12.4<br>(81.1 / 12.4) |
+| `mathri_siluf_cr_x8` | [-π/2, π/2] | 117 / 8.1<br>(117 / 8.2) | 116 / 8.1<br>(116 / 8.1) | 116 / 8.1<br>(116 / 8.1) | 116 / 8.1<br>(116 / 8.1) |
+| | All (log-uniform) | 124 / 10.5<br>(124 / 10.5) | 124 / 10.4<br>(125 / 10.5) | 124 / 10.5<br>(125 / 10.5) | 124 / 10.4<br>(124 / 10.4) |
+| `mathri_siluf_cr_x16` | [-π/2, π/2] | 163 / 8.2<br>(163 / 8.2) | 163 / 8.3<br>(162 / 8.1) | 162 / 8.2<br>(163 / 8.3) | 162 / 8.2<br>(162 / 7.9) |
+| | All (log-uniform) | 180 / 9.4<br>(180 / 9.3) | 181 / 9.4<br>(181 / 9.4) | 181 / 9.5<br>(181 / 9.4) | 181 / 9.4<br>(182 / 9.4) |
+
 ## The program
 
 `mathri_siluf_cr` (`Mathri/Special/Silu/F32/Fn.lean`, the shell `Mathri/Special/Silu/F32/Gate.lean`, which `geluf`
