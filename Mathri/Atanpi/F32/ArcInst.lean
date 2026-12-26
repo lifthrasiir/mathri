@@ -258,11 +258,11 @@ def asinpif_p3 : CertifiedAsinpif where
 
 /-- `mathri_asinpif_p3`, for SPMD code. -/
 def asinpif_p3V : CertifiedAsinpif where
-  fn := asinFnV "mathri_asinpif_p3" (g4IR w0 w1 w2 w3 w4)
+  fn := asinFnV "mathri_asinpif_p3_v" (g4IR w0 w1 w2 w3 w4)
   p := 3
   theorem_ := "Mathri.Atanpi.F32.ArcInst.asinpif_p3V"
   sound := by
-    rw [show (asinFnV "mathri_asinpif_p3" (g4IR w0 w1 w2 w3 w4)).run = _ from
+    rw [show (asinFnV "mathri_asinpif_p3_v" (g4IR w0 w1 w2 w3 w4)).run = _ from
       funext (asinFnV_run (g4IR_is w0 w1 w2 w3 w4) _)]
     exact asinV_spec
 
@@ -278,11 +278,11 @@ def acospif_p3 : CertifiedAcospif where
 
 /-- `mathri_acospif_p3`, for SPMD code. -/
 def acospif_p3V : CertifiedAcospif where
-  fn := acosFnV "mathri_acospif_p3" (g4IR w0 w1 w2 w3 w4)
+  fn := acosFnV "mathri_acospif_p3_v" (g4IR w0 w1 w2 w3 w4)
   p := 3
   theorem_ := "Mathri.Atanpi.F32.ArcInst.acospif_p3V"
   sound := by
-    rw [show (acosFnV "mathri_acospif_p3" (g4IR w0 w1 w2 w3 w4)).run = _ from
+    rw [show (acosFnV "mathri_acospif_p3_v" (g4IR w0 w1 w2 w3 w4)).run = _ from
       funext (acosFnV_run (g4IR_is w0 w1 w2 w3 w4) _)]
     exact acosF_spec true
 

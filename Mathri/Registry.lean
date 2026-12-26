@@ -1328,8 +1328,10 @@ SPMD code only. All of them and the FMA-free `p13` run outside round-to-nearest 
 def atanpif : Fam where
   F := Atanpi.atanpif
   ladder := [
-    progV Atanpi.ofAtanpif Atanpi.F32.P13.Inst.atanpif_p13 Atanpi.F32.P13.Inst.atanpif_p13V,
-    progV Atanpi.ofAtanpif Atanpi.F32.P5.Inst.atanpif_p5 Atanpi.F32.P5.Inst.atanpif_p5V,
+    rungAt (.p 13) (prog Atanpi.ofAtanpif Atanpi.F32.P13.Inst.atanpif_p13)
+      (prog Atanpi.ofAtanpif Atanpi.F32.P13.Inst.atanpif_p13V),
+    rungAt (.p 5) (prog Atanpi.ofAtanpif Atanpi.F32.P5.Inst.atanpif_p5)
+      (prog Atanpi.ofAtanpif Atanpi.F32.P5.Inst.atanpif_p5V),
     rungAt (.p 3) atanpifRow (prog Atanpi.ofAtanpif Atanpi.F32.P3.Inst.atanpif_p3),
     rungAt (.p 0) atanpifRow (prog Atanpi.ofAtanpif Atanpi.F32.P0.CastInst.atanpif_p0),
     atanpifRow]
@@ -1351,11 +1353,13 @@ The FMA-free `p0` is the FMA-free binary64 `asinpi_p27`, with a branch for a tin
 them but `cr` run outside round-to-nearest `cr`, which has no FMA (`Mathri.Atanpi.altAsinpif`). -/
 def asinpif : Fam where
   F := Atanpi.asinpif
-  ladder := [progV Atanpi.ofAsinpif Atanpi.F32.ArcInst.asinpif_p3 Atanpi.F32.ArcInst.asinpif_p3V,
+  ladder := [rungAt (.p 3) (prog Atanpi.ofAsinpif Atanpi.F32.ArcInst.asinpif_p3)
+      (prog Atanpi.ofAsinpif Atanpi.F32.ArcInst.asinpif_p3V),
     rungAt (.p 0) asinpifRow (prog Atanpi.ofAsinpif Atanpi.F32.P0.CastInst.asinpif_p0),
     asinpifRow]
   ladderNoFma := [prog Atanpi.ofAsinpif Atanpi.F32.P3.NoFma.asinpif_p3,
-    progV Atanpi.ofAsinpif Atanpi.F32.P0.NoFma.asinpif_p0 Atanpi.F32.P0.NoFma.asinpif_p0V,
+    rungAt (.p 0) (prog Atanpi.ofAsinpif Atanpi.F32.P0.NoFma.asinpif_p0)
+      (prog Atanpi.ofAsinpif Atanpi.F32.P0.NoFma.asinpif_p0V),
     prog Atanpi.ofAsinpifCR Atanpi.F32.CR.AsinGen.cr]
 
 /-- `mathri_acospif_cr` with FMA: one polynomial for each cell in scalar code, the program it
@@ -1369,11 +1373,13 @@ The FMA-free `p0` is the FMA-free binary64 `acospi_p27`, with a branch for a tin
 them but `cr` run outside round-to-nearest `cr`, which has no FMA (`Mathri.Atanpi.altAcospif`). -/
 def acospif : Fam where
   F := Atanpi.acospif
-  ladder := [progV Atanpi.ofAcospif Atanpi.F32.ArcInst.acospif_p3 Atanpi.F32.ArcInst.acospif_p3V,
+  ladder := [rungAt (.p 3) (prog Atanpi.ofAcospif Atanpi.F32.ArcInst.acospif_p3)
+      (prog Atanpi.ofAcospif Atanpi.F32.ArcInst.acospif_p3V),
     rungAt (.p 0) acospifRow (prog Atanpi.ofAcospif Atanpi.F32.P0.CastInst.acospif_p0),
     acospifRow]
   ladderNoFma := [prog Atanpi.ofAcospif Atanpi.F32.P3.NoFma.acospif_p3,
-    progV Atanpi.ofAcospif Atanpi.F32.P0.NoFma.acospif_p0 Atanpi.F32.P0.NoFma.acospif_p0V,
+    rungAt (.p 0) (prog Atanpi.ofAcospif Atanpi.F32.P0.NoFma.acospif_p0)
+      (prog Atanpi.ofAcospif Atanpi.F32.P0.NoFma.acospif_p0V),
     prog Atanpi.ofAcospifCR Atanpi.F32.CR.AcosGen.cr]
 
 /-- `mathri_atan2pif_cr` with FMA: a table of centres and one division in scalar code, the program
@@ -2458,7 +2464,7 @@ def asin : Fam where
     rungAt (.p 2) asinCellsNoFma (prog Atan.ofAsin Atan.F64.P2.Inst.asin_p2NoFma),
     rungAt (.p 0)
       asinCellsNoFma
-      (progV Atan.ofAsinCR Atan.F64.CR.Inst.asin_crNoFma Atan.F64.CR.Inst.asin_crNoFma_spmd),
+      (progV Atan.ofAsinCR Atan.F64.CR.NoFma.GeoGen.asin_cr Atan.F64.CR.Inst.asin_crNoFma_spmd),
     progV Atan.ofAsinCR Atan.F64.CR.NoFma.GeoGen.asin_cr Atan.F64.CR.Inst.asin_crNoFma_spmd]
 
 /-- `mathri_acos_p0` with FMA: one polynomial for each cell of `x²` in scalar code, the program it
@@ -2499,7 +2505,7 @@ def acos : Fam where
     prog Atan.ofAcos Atan.F64.P2.Inst.acos_p2NoFma,
     rungAt (.p 0)
       acosCellsNoFma
-      (progV Atan.ofAcosCR Atan.F64.CR.Inst.acos_crNoFma Atan.F64.CR.Inst.acos_crNoFma_spmd),
+      (progV Atan.ofAcosCR Atan.F64.CR.NoFma.GeoGen.acos_cr Atan.F64.CR.Inst.acos_crNoFma_spmd),
     progV Atan.ofAcosCR Atan.F64.CR.NoFma.GeoGen.acos_cr Atan.F64.CR.Inst.acos_crNoFma_spmd]
 
 /-- `p6`, `p3` and `p0` run on the rows of `atan2f_cr`, `cr` in two stages (docs/atan2.md). -/
@@ -3703,10 +3709,6 @@ def anyModes32 : List AnyMode32 :=
      "Mathri.Exp2m1.F32.P0.GenTab.dir_any" (some "Mathri.TMD.exp2m1f_cell"),
    Exp10m1.anyExp10m1f Exp10m1.F32.P0.GenTab.dir Exp10m1.F32.P0.GenTab.dir_any
      "Mathri.Exp10m1.F32.P0.GenTab.dir_any" (some "Mathri.TMD.exp10m1f_cell"),
-   Exp2m1.anyExp2m1f Exp2m1.F32.P0.GenDir.certified Exp2m1.F32.P0.GenDir.any
-     "Mathri.Exp2m1.F32.P0.GenDir.any" (some "Mathri.TMD.exp2m1f_cell"),
-   Exp10m1.anyExp10m1f Exp10m1.F32.P0.GenDir.certified Exp10m1.F32.P0.GenDir.any
-     "Mathri.Exp10m1.F32.P0.GenDir.any" (some "Mathri.TMD.exp10m1f_cell"),
    Log10.anyLog10f Log10.F32.P0.Gen.certified Log10.F32.P0.Gen.any "Mathri.Log10.F32.P0.Gen.any",
    Log1p.anyLog1pf Log1p.F32.P0.Inst.log1pf_p0 Log1p.F32.P0.Inst.log1pf_p0_any
      "Mathri.Log1p.F32.P0.Inst.log1pf_p0_any",
@@ -3772,6 +3774,10 @@ def anyModes32NoFma : List AnyMode32 :=
      "Mathri.Asinh.F32.P0.Inst.atanhf_p0NoFma_any",
    Expm1.anyExpm1f Expm1.F32.P0.Gen.noFma Expm1.F32.P0.Gen.noFma_any
      "Mathri.Expm1.F32.P0.Gen.noFma_any",
+   Exp2m1.anyExp2m1f Exp2m1.F32.P0.GenDir.certified Exp2m1.F32.P0.GenDir.any
+     "Mathri.Exp2m1.F32.P0.GenDir.any" (some "Mathri.TMD.exp2m1f_cell"),
+   Exp10m1.anyExp10m1f Exp10m1.F32.P0.GenDir.certified Exp10m1.F32.P0.GenDir.any
+     "Mathri.Exp10m1.F32.P0.GenDir.any" (some "Mathri.TMD.exp10m1f_cell"),
    Log1p.anyLog1pf Log1p.F32.P0.Inst.log1pf_p0NoFma Log1p.F32.P0.Inst.log1pf_p0NoFma_any
      "Mathri.Log1p.F32.P0.Inst.log1pf_p0NoFma_any",
    Log2p1.anyLog2p1f Log2p1.F32.P0.Gen.noFma Log2p1.F32.P0.Gen.noFma_any

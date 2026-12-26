@@ -55,13 +55,14 @@ def atanpif_p13 : CertifiedAtanpif where
       funext (foldFnS_run (g3IR_is w0 w1 w2 w3) (hi := 0x4b800000#32) (by decide) (by decide) _ _ _)]
     exact foldS_spec gok (by norm_num) (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-/-- `mathri_atanpif_p13`, for SPMD code. -/
+/-- `mathri_atanpif_p13` in SPMD code: a program of its own name, since each runs `cr` outside
+round-to-nearest (`altModes32`). -/
 def atanpif_p13V : CertifiedAtanpif where
-  fn := foldFnV "mathri_atanpif_p13" (g3IR w0 w1 w2 w3)
+  fn := foldFnV "mathri_atanpif_p13_v" (g3IR w0 w1 w2 w3)
   p := 13
   theorem_ := "Mathri.Atanpi.F32.P13.Inst.atanpif_p13V"
   sound := by
-    rw [show (foldFnV "mathri_atanpif_p13" (g3IR w0 w1 w2 w3)).run = _ from
+    rw [show (foldFnV "mathri_atanpif_p13_v" (g3IR w0 w1 w2 w3)).run = _ from
       funext (foldFnV_run (g3IR_is w0 w1 w2 w3) _)]
     exact foldV_spec gok (by norm_num) (by decide +kernel) (by decide +kernel)
 

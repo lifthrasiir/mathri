@@ -41,7 +41,7 @@ def asinpif_p0 : CertifiedAsinpif where
   sound := castFn_asinpi _ _ _ (p := 27) (by decide) asinCore_spec
 
 def asinpif_p0V : CertifiedAsinpif where
-  fn := castFn "mathri_asinpif_p0" "asinpif_p0_nf_coreV" F64.P27.AsinGen.p27NoFma.fn
+  fn := castFn "mathri_asinpif_p0_v" "asinpif_p0_nf_coreV" F64.P27.AsinGen.p27NoFma.fn
   p := 0
   theorem_ := "Mathri.Atanpi.F32.P0.NoFma.asinpif_p0V"
   sound := castFn_asinpi _ _ _ (p := 27) (by decide) F64.P27.AsinGen.p27NoFma.sound
@@ -53,7 +53,7 @@ def acospif_p0 : CertifiedAcospif where
   sound := castFn_acospi _ _ _ (p := 27) (by decide) acosCore_spec
 
 def acospif_p0V : CertifiedAcospif where
-  fn := castFn "mathri_acospif_p0" "acospif_p0_nf_coreV" F64.P27.AcosGen.p27NoFma.fn
+  fn := castFn "mathri_acospif_p0_v" "acospif_p0_nf_coreV" F64.P27.AcosGen.p27NoFma.fn
   p := 0
   theorem_ := "Mathri.Atanpi.F32.P0.NoFma.acospif_p0V"
   sound := castFn_acospi _ _ _ (p := 27) (by decide) F64.P27.AcosGen.p27NoFma.sound
