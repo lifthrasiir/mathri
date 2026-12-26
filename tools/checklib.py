@@ -251,7 +251,8 @@ class Check:
             d = self.o(f'obj/{name}')
             d.mkdir(parents=True, exist_ok=True)
             # -fstack-usage: each object's frame sizes beside it (.su), for check_object
-            cmd = flat([self.cc, self.cflags, flag, '-fstack-usage'])
+            extra = self.fallback_flags() if flag == '-DMATHRI_VEC_FALLBACK' else []
+            cmd = flat([self.cc, self.cflags, flag, extra, '-fstack-usage'])
             stamp, sig = d / 'command.txt', shlex.join(cmd) + '\n' + version
             same = stamp.exists() and stamp.read_text(encoding='utf-8') == sig
             objs = []
@@ -422,6 +423,15 @@ class Check:
             if n == name and (nofma == self.nofma or not nofma and int(lanes) not in thms):
                 thms[int(lanes)] = thm
         return len(set(thms.values())) > 1
+
+    def fallback_flags(self):
+        """GCC 12 and 13, tuned for an Intel CPU with AVX-512, vectorize the per-lane loops of
+        MATHRI_VEC_FALLBACK to wrong code (log2p1_p5_x8, exp2m1_p10_x8, …: lanes with the value of
+        an arm they did not take). Right with GCC 14, clang, -O1 and without the loop vectorizer."""
+        m = dict(re.findall(r'^#define (__GNUC__|__clang__|__AVX512F__) (\d+)$', run(
+            self.cc, self.cflags, '-dM', '-E', '-x', 'c', '-', capture=True), re.M))
+        old = '__clang__' not in m and '__AVX512F__' in m and int(m.get('__GNUC__', 99)) < 14
+        return ['-fno-tree-loop-vectorize'] if old else []
 
     def macros(self):
         return run(self.cc, self.cflags, '-E', '-dM', '-x', 'c', self.src / 'internal.h',
