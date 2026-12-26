@@ -82,6 +82,7 @@ jobs:
     timeout-minutes: 350
     strategy:
       fail-fast: false
+      max-parallel: 18  # of the 20 jobs that may run at once: the rest is for the other workflows
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.jobs) }}
     env:
