@@ -40,7 +40,7 @@ def shcPolyIR {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
 /-- `shcMid` on `a` on top of the context. -/
 def shcMidIR (En : E64enWords) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- [sbp, flp, thp, a, …]
-  .unpack (efnKer64IR En)
+  .unpack (names := ["thp", "flp", "sbp"]) (efnKer64IR En)
   -- [na, sbp, flp, thp, a, …]
   (.let_ "na" (.neg64 (v# 3))
   -- [sbn, fln, thn, na, sbp, flp, thp, a, …]
@@ -55,8 +55,8 @@ def shcMidIR (En : E64enWords) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   (.let_ "N" (.mul64 (v# 5) (v# 1))
   -- [s, N, P, qn, qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
   (.let_ "s" (.sub64 (v# 1) (v# 0))
-  -- [a, s, N, P, qn, qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
-  (.unpack (names := ["a"]) (ts := [.f64, .f64, .f64]) (.tcons (v# 12) (.tcons (v# 0) (.tcons
+  -- [l, h, d, s, N, P, qn, qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
+  (.unpack (names := ["d", "h", "l"]) (ts := [.f64, .f64, .f64]) (.tcons (v# 12) (.tcons (v# 0) (.tcons
       (.add64 (.sub64 (.sub64 (v# 2) (v# 0)) (v# 1))
         (.sub64 (.mul64 (v# 10) (v# 4)) (.mul64 (v# 6) (v# 3)))) .tnil)))
     dqPairIR))))))))
@@ -76,7 +76,7 @@ def shcBigIR (En : E64enWords) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- [K, m, lo, hi, sb, fl, th, h, a, …]
   (.let_ "K" (.shl (.shr (v# 3) 12) 52)
   (.ofBits64 (.iadd (.iadd (.iadd (.bits64
-      (.unpack (ts := [.f64, .f64, .f64]) (.tcons (v# 8) (.tcons (v# 3) (.tcons
+      (.unpack (names := ["d", "h", "l"]) (ts := [.f64, .f64, .f64]) (.tcons (v# 8) (.tcons (v# 3) (.tcons
         (.add64 (v# 2) (v# 1)) .tnil))) dqPairIR)) (v# 0)) (v# 0))
     (.word 0xfff0000000000000#64))))))))
 

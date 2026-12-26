@@ -41,17 +41,17 @@ noncomputable def acothF (W : L64Words) (x : Binary64) : Binary64 :=
 /-- `lnD`, on `[d, …]`. -/
 def lnDIR (W : L64Words) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- [q, d, …]
-  .let_ "e" (.div64 (.f64 0x4000000000000000) (v# 0))
+  .let_ "q" (.div64 (.f64 0x4000000000000000) (v# 0))
   -- [e, q, d, …]
-  (.let_ "q" (.div64 (resNIR true (v# 0) (v# 1) (.f64 0x4000000000000000))
+  (.let_ "e" (.div64 (resNIR true (v# 0) (v# 1) (.f64 0x4000000000000000))
     (.add64 (v# 1) (.f64 0x4000000000000000)))
   -- [q, e, q, d, …], [aq, q, e, q, d, …]
-  (.let_ "X" (v# 1)
-  (.let_ "T" (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))
+  (.let_ "" (v# 1)
+  (.let_ "aq" (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))
   -- [T, X, aq, q, e, q, d, …]
-  (.unpack (names := ["c"]) log1pTIR
+  (.unpack (names := ["X", "T"]) log1pTIR
   -- [c, T, X, …], [X, c, T, X, …]
-  (.let_ "" (.add64 (.div64 (v# 0) (v# 1)) (v# 4))
+  (.let_ "c" (.add64 (.div64 (v# 0) (v# 1)) (v# 4))
   (.let_ "" (v# 2) (lnPNIR W)))))))
 
 theorem lnDIR_eval (W : L64Words) (pool : Nat → Binary32) {Γ : List Ty} (d : Binary64) (ρ : Env Γ) :
