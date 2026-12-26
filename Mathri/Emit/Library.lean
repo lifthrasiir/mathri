@@ -942,7 +942,8 @@ def progOfIn {Fn : Type} (F : InFamily Fn) (i : InImpl F) : Except String Prog :
     if k.name v.fn != name then throw s!"{name}: its FMA-free variant is named {k.name v.fn}"
     if k.hasFma v.fn then throw s!"{name}: its FMA-free variant uses FMA"
     if k.hasFail v.fn != fails then throw s!"{name}: its variants differ in whether they can fail"
-    if !k.hasFma i.fn then throw s!"{name}: an FMA-free variant of a program without FMA"
+    -- a program without FMA may still have a variant: another program, faster on targets without it
+    if v.theorem_ == i.theorem_ then throw s!"{name}: its own FMA-free variant"
   return { name, func := F.name, is64 := k.is64, acc := .cr, work := false,
            sig := Sig.of k.arity k.intArg,
            theorem_ := i.theorem_, axiom_ := i.axiom_, fma := k.hasFma i.fn,
