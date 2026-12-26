@@ -55,7 +55,7 @@ def fullNoFma : CertifiedExp10m1In where
 /-- The interval function without FMA; `D = 0x1.62p-61`. -/
 def inNoFma : CertifiedExp10m1In where
   fn := m1WInFn false (kerN10 Mathri.Exp2.F64.CR.QuickHData.H512) quick10mLoIn quick10mHiW quick10mHpW
-    0x3c26200000000000 fullNoFma.fn "exp10m1_in_full" "mathri_exp10m1_in"
+    0x3c26200000000000 fullNoFma.fn "exp10m1_in_nf_full" "mathri_exp10m1_in"
   theorem_ := "Mathri.Exp10m1.F64.IN.Gen.inNoFma"
   sound := quick10mIn_spec false (fun _ => kerN10_ok Mathri.Exp2.F64.CR.QuickHData.tabOK Mathri.Exp2.F64.CR.QuickHData.shortOK)
     (d := 354 / 2 ^ 69) (by decide +kernel) (by unfold macβ; norm_num) (by norm_num) fullNoFma.sound _ _

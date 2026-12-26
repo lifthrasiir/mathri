@@ -69,7 +69,7 @@ theorem specCellNoFma (m : Mathri.IR.Mode) : Expm1Spec32In (fnCellNoFma.runM m) 
 
 /-- `mathri_expm1f_in` without FMA. -/
 def fnNoFma : Mathri.IR.Fn1I := Mathri.Expm1.wideInFn wideERIn wideEHn (wideENIR Mathri.Exp2.F64.CR.QuickData.T512) fnCellNoFma
-  "expm1f_in_cell" "mathri_expm1f_in"
+  "expm1f_in_nf_cell" "mathri_expm1f_in"
 
 /-- **`mathri_expm1f_in` without FMA keeps its promise in every rounding mode.** -/
 theorem specNoFma (m : Mathri.IR.Mode) : Expm1Spec32In (fnNoFma.runM m) :=
