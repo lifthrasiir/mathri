@@ -15,8 +15,11 @@
 #include <string.h>
 #include "mathri.h"
 
-/* NV: the scalar function and the SPMD versions the target has (mathri.h) */
-#if defined(MATHRI_VEC512)
+/* NV: the scalar function and the SPMD versions the target has (mathri.h); with
+   -DMATHRI_TEST_SCALAR, the scalar function alone (its SPMD versions run another program) */
+#if defined(MATHRI_TEST_SCALAR)
+#define NV 1
+#elif defined(MATHRI_VEC512)
 #define NV 4
 #elif defined(MATHRI_VEC256)
 #define NV 3

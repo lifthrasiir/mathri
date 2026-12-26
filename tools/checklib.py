@@ -412,10 +412,10 @@ class Check:
             (f' ({left} wide vector versions not declared for this target)' if left else ''))
 
     def own_scalar(self, name):
-        """Whether the scalar function of the binary32 program `name` runs another program than its
-        SPMD versions (Mathri.Registry.Rung.spmd): impls.c gives them other theorems."""
+        """Whether the scalar function of the program `name` runs another program than its SPMD
+        versions (Mathri.Registry.Rung.spmd): impls.c gives them other theorems."""
         thms = {}
-        rows = re.findall(r'\{"(\w+)", "\w+", 32, [^,]*, [^,]*, (\d+), \d+, (\w+), "([^"]*)"',
+        rows = re.findall(r'\{"(\w+)", "\w+", \d+, [^,]*, [^,]*, (\d+), \d+, (\w+), "([^"]*)"',
                           (Path(self.src) / 'impls.c').read_text(encoding='utf-8'))
         for n, lanes, flags, thm in rows:
             nofma = 'NOFMA' in flags
@@ -423,6 +423,21 @@ class Check:
             if n == name and (nofma == self.nofma or not nofma and int(lanes) not in thms):
                 thms[int(lanes)] = thm
         return len(set(thms.values())) > 1
+
+    def spmd_fn(self, name, p, bits, args=1):
+        """-DFN for the tests of the SPMD versions of `name` against a scalar function: the scalar
+        function itself, or, where it runs another program and is not correctly rounded (their
+        results differ), the narrowest SPMD version (tests/spmd_ref.h)."""
+        if p in ('cr', 'in') or not self.own_scalar(name):
+            return [f'-DFN={self.impl(name)}']
+        return ['-DFN=mathri_spmd_ref', f'-DSPMD_OF={self.impl(name)}', '-DSPMD_F64' * (bits == 64),
+                '-DSPMD_ARGS2' * (args == 2), '-include', 'tests/spmd_ref.h']
+
+    def rmode_fns(self, name, p, bits, args=1):
+        """The -DFN flags of each run of tests/rmode.c: the scalar function with its SPMD versions,
+        or each alone where they run different programs (spmd_fn)."""
+        fn = self.spmd_fn(name, p, bits, args)
+        return [fn] if len(fn) == 1 else [[f'-DFN={self.impl(name)}', '-DMATHRI_TEST_SCALAR'], fn]
 
     def fallback_flags(self):
         """GCC 12 and 13, tuned for an Intel CPU with AVX-512, vectorize the per-lane loops of
@@ -608,7 +623,7 @@ def check2(c, bits, lanes, scripts):
     the same around (1 + x)^n = 2^128 for |x| < 2^-29."""
     npairs = os.environ.get('NPAIRS') or '1000000'
     f64 = ['-DMATHRI_TEST_F64'] if bits == 64 else []
-    common_c = c.common(*scripts, 'tests/vec2.c', 'tests/rmode.c', 'tests/flags_sample.c',
+    common_c = c.common(*scripts, 'tests/spmd_ref.h', 'tests/vec2.c', 'tests/rmode.c', 'tests/flags_sample.c',
                         'tests/pown_window.c')
     common_d = c.common(*scripts, 'tests/diff2.c', 'tests/DiffEval2.lean')
     rows = rows2(c, bits)
@@ -618,6 +633,8 @@ def check2(c, bits, lanes, scripts):
     diffs = []
     for name, b, p, req in rows:
         line = f'{name} {b} {p} {req}'
+        vfn = c.spmd_fn(name, p, bits, 2)
+        own = len(vfn) > 1
         if not c.cached(name, 'diff', c.key(common_d, name, line)):
             diffs.append(name)
         harness = next(h for pre, h in RANDOM2 if name.startswith(pre))
@@ -645,22 +662,27 @@ def check2(c, bits, lanes, scripts):
                ['-DPOWR'] * (family(name) == 'powr'), ival, dflags, c.mpfr_inc,
                f'tests/{harness}', c.lib(), c.mpfr_lib, '-lm')
         c.run_exe(f'random_{name}', npairs)
+        if own:  # the SPMD versions' program, within the same bound
+            say(f'{name} (SPMD): ', end='')
+            c.link(f'random_{name}', vfn, f'-DP={p}', dflags, c.inc, c.mpfr_inc, f'tests/{harness}', c.lib(),
+                   c.mpfr_lib, '-lm')
+            c.run_exe(f'random_{name}', npairs)
 
         # SPMD: every version against the scalar function, with every layer.
         for o, _ in LAYERS:
             for L in lanes:
-                c.link(f'vec2_{name}', '-D_POSIX_C_SOURCE=200809L', f'-DFN={c.impl(name)}',
+                c.link(f'vec2_{name}', '-D_POSIX_C_SOURCE=200809L', vfn,
                        f'-DLANES={L}', f64, ival, c.inc, 'tests/vec2.c', c.lib(o))
                 say(f'{o}: ', end='')
                 c.run_exe(f'vec2_{name}', npairs)
 
         # Rounding modes, as for one argument.
-        c.link(f'rmode_{name}', '-frounding-math', '-DMATHRI_TEST_ARGS2', f64, ival,
-               ['-DMATHRI_TEST_DIR'] if dirm else [],
-               ['-DMATHRI_TEST_DIR', '-DMATHRI_TEST_ANY'] if anym else [],
-               f'-DFN={c.impl(name)}', c.inc, 'tests/rmode.c',
-               c.lib(), '-lm')
-        c.run_exe(f'rmode_{name}', 65536)
+        for fn in c.rmode_fns(name, p, bits, 2):
+            c.link(f'rmode_{name}', '-frounding-math', '-DMATHRI_TEST_ARGS2', f64, ival,
+                   ['-DMATHRI_TEST_DIR'] if dirm else [],
+                   ['-DMATHRI_TEST_DIR', '-DMATHRI_TEST_ANY'] if anym else [],
+                   fn, c.inc, 'tests/rmode.c', c.lib(), '-lm')
+            c.run_exe(f'rmode_{name}', 65536)
         # pown and pownf in the directed modes around the overflow threshold, where overflow
         # depends on whether |x^n| reaches 2^1024 (2^128): Mathri.Emit.Library.dirOverflow's test.
         if dirm and family(name) == 'pown':

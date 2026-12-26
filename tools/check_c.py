@@ -107,7 +107,7 @@ def main():
     lanes = [4] + [8] * ('define MATHRI_VEC256 ' in macros) + [16] * ('define MATHRI_VEC512 ' in macros)
     wide = lanes[-1]
     scripts = ['tools/check_c.py', 'tools/checklib.py']
-    common_c = c.common(*scripts, 'tests/lanes32.h', 'tests/vec_sinf.c', 'tests/rmode.c',
+    common_c = c.common(*scripts, 'tests/lanes32.h', 'tests/spmd_ref.h', 'tests/vec_sinf.c', 'tests/rmode.c',
                         'tests/reftab.h', 'tests/sample32.h', 'tests/xzdec.h', 'tests/flags32.c', 'tests/pool.h', 'tests/mpfr_ref.h',
                         'tests/exhaustive_dir.c', 'tests/pif_ieee.h')
     common_d = c.common(*scripts, 'tests/diff_sinf.c', 'tests/DiffEval.lean')
@@ -215,7 +215,7 @@ def main():
         # SPMD: the scalar function and every version against each other on the sample.
         for o, _ in LAYERS:
             for L in lanes:
-                c.link(f'vec_{name}', POSIX, f'-DFN={c.impl(name)}', f'-DLANES={L}', ival, c.inc,
+                c.link(f'vec_{name}', POSIX, c.spmd_fn(name, p, 32), f'-DLANES={L}', ival, c.inc,
                        'tests/vec_sinf.c', c.lib(o), '-lpthread')
                 say(f'{o}: ', end='')
                 c.run_exe(f'vec_{name}', c.ncpu, words, nrandom)
@@ -233,10 +233,11 @@ def main():
         # Rounding modes: in RU, RD and RZ the function and its SPMD versions give the RN bits; a
         # function without the guard, the scalar function's bits in that mode.
         # A function without its guard differs on most inexact results, so a few thousand words would show it.
-        c.link(f'rmode_{name}', '-frounding-math', f'-DFN={c.impl(name)}', ival,
-               ['-DMATHRI_TEST_DIR'] if dirm else [],
-               ['-DMATHRI_TEST_DIR', '-DMATHRI_TEST_ANY'] if anym else [], c.inc, 'tests/rmode.c', c.lib(), '-lm')
-        c.run_exe(f'rmode_{name}', 65536)
+        for fn in c.rmode_fns(name, p, 32):
+            c.link(f'rmode_{name}', '-frounding-math', fn, ival,
+                   ['-DMATHRI_TEST_DIR'] if dirm else [],
+                   ['-DMATHRI_TEST_DIR', '-DMATHRI_TEST_ANY'] if anym else [], c.inc, 'tests/rmode.c', c.lib(), '-lm')
+            c.run_exe(f'rmode_{name}', 65536)
         c.passed(name, *(('sample', ks) if sample else ('c', k)))
 
     # The guard compiles away with -DMATHRI_RM_GUARD=0.

@@ -154,7 +154,7 @@ def main():
     macros = c.macros()
     lanes = [2] + [4] * ('define MATHRI_VEC256 ' in macros) + [8] * ('define MATHRI_VEC512 ' in macros)
     scripts = ['tools/check_c64.py', 'tools/checklib.py']
-    common_c = c.common(*scripts, 'tests/hard_sin64.c', 'tests/vec_sin64.c', 'tests/rmode.c',
+    common_c = c.common(*scripts, 'tests/spmd_ref.h', 'tests/hard_sin64.c', 'tests/vec_sin64.c', 'tests/rmode.c',
                         'tests/flags_sample.c')
     common_d = c.common(*scripts, 'tests/diff_sin64.c', 'tests/DiffEval64.lean')
 
@@ -224,6 +224,12 @@ def main():
                    f'-DMATHRI_TEST_RMODE={mode}', '-frounding-math', c.inc, c.mpfr_inc,
                    f'tests/{random_test(name)}', cm, mathri_o, c.mpfr_lib, '-lm', '-lpthread')
             c.run_exe(f'random_{name}_{mode}', p, n, c.ncpu)
+        vfn = c.spmd_fn(name, p, 64)
+        if len(vfn) > 1:  # the SPMD versions' program, within the same bound
+            say(f'{name} (p = {p}, SPMD):')
+            c.link(f'random_{name}', POSIX, vfn, rdef, c.inc, c.mpfr_inc, f'tests/{random_test(name)}', cm,
+                   mathri_o, c.mpfr_lib, '-lm', '-lpthread')
+            c.run_exe(f'random_{name}', p, n, c.ncpu)
         wc = wc_of(name)
         if p in ('cr', 'in') and wc:
             c.link(f'hard_{name}', f'-DFN={c.impl(name)}', hdef, ival, c.inc, c.mpfr_inc,
@@ -240,7 +246,7 @@ def main():
         ival = ['-DMATHRI_TEST_IN'] if p == 'in' else []
         for o, _ in LAYERS:
             for L in lanes:
-                c.link(f'vec64_{name}', POSIX, f'-DFN={c.impl(name)}', f'-DLANES={L}', ival, c.inc,
+                c.link(f'vec64_{name}', POSIX, c.spmd_fn(name, p, 64), f'-DLANES={L}', ival, c.inc,
                        'tests/vec_sin64.c', c.lib(o), '-lpthread')
                 c.run_exe(f'vec64_{name}', n, c.ncpu, stdin=wc if o == 'mathri' else None)
 
@@ -252,9 +258,10 @@ def main():
         ival = ['-DMATHRI_TEST_IN'] if p == 'in' else []
         ival += ['-DMATHRI_TEST_DIR'] if dirm(name, p) else []
         ival += ['-DMATHRI_TEST_DIR', '-DMATHRI_TEST_ANY'] if altm(name) else []
-        c.link(f'rmode_{name}', '-frounding-math', '-DMATHRI_TEST_F64', ival, f'-DFN={c.impl(name)}', c.inc,
-               'tests/rmode.c', mathri_o, '-lm')
-        c.run_exe(f'rmode_{name}', 16384 if name.endswith('cr_acc') else 65536)
+        for fn in c.rmode_fns(name, p, 64):
+            c.link(f'rmode_{name}', '-frounding-math', '-DMATHRI_TEST_F64', ival, fn, c.inc,
+                   'tests/rmode.c', mathri_o, '-lm')
+            c.run_exe(f'rmode_{name}', 16384 if name.endswith('cr_acc') else 65536)
         # Exception flags (C's Annex F, all but inexact), on sampled inputs; an interval version
         # has none (it is not a C function).
         if p != 'in':
