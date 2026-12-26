@@ -125,7 +125,8 @@ theorem sinAPPH_eval {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ
 
 /-- The pair kernel as a program. -/
 def sinPairKer {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32 :: Γ) (.tup [.f64, .f64]) :=
-  .call (ps := [.u32, .f64, .f64]) "sin_nf_pair" .hot (nfCRKPIR Mathri.Sin.F64.TableData.T.ws (Γ := []))
+  .call (ps := [.u32, .f64, .f64]) (params := ["i", "rh", "rl"]) "sin_nf_pair" .hot
+    (nfCRKPIR Mathri.Sin.F64.TableData.T.ws (Γ := []))
     (.tcons (v# 2) (.tcons (v# 1) (.tcons (v# 0) .tnil)))
 
 theorem sinPairKer_eval : PairIR sinPairKer (nfCRKP Mathri.Sin.F64.TableData.T.ws) := by

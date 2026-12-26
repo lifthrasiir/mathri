@@ -8,7 +8,15 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+#if MATHRI_TEST_SPECIAL /* the special functions (tools/check_ext.py) */
+#include "mathri_special.h"
+#define mathri_impls mathri_special_impls
+#define mathri_nimpls mathri_special_nimpls
+#define mathri_exports mathri_special_exports
+#define mathri_nexports mathri_special_nexports
+#else
 #include "mathri.h"
+#endif
 
 static uint64_t s = 0x9e3779b97f4a7c15u;
 static uint64_t rnd(void) { s ^= s << 13; s ^= s >> 7; s ^= s << 17; return s; }

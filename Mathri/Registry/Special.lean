@@ -1,6 +1,6 @@
 /-
-The families registered in modules of their own (`Mathri.Registry.Special.<Func>`), which `Mathri.Registry`
-puts after those it lists itself.
+The families registered in modules of their own (`Mathri.Registry.Special.<Func>`): the special
+functions, a library beside the one `Mathri.Registry` lists, printed by `MathriEmitSpecial.lean`.
 -/
 module
 
@@ -64,8 +64,9 @@ public import Mathri.Registry.Special.Xlogy
 
 namespace Mathri.Registry
 
-/-- The registrations of the modules `Mathri.Registry.Special.<Func>`. -/
-def special : List Entries :=
+/-- The registrations of the modules `Mathri.Registry.Special.<Func>`, which `MathriEmitSpecial.lean`
+prints. -/
+def special : Entries := .join
   [acotEntries, acothEntries, acscEntries, acschEntries, agmEntries, arcDegEntries, asecEntries,
    asechEntries, besselIEntries, betaEntries, compEllint1Entries, compEllint2Entries,
    cosm1Entries, cotEntries, cscEntries, dawsonEntries, degEntries, deg64Entries, dilogEntries,

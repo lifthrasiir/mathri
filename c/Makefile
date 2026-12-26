@@ -17,7 +17,8 @@ CFLAGS ?= -O3 $(if $(X86),-march=native)
 # library's sqrt (internal.h, mathri_sqrt)
 MATHRI_CFLAGS := -std=c99 -ffp-contract=off -fno-math-errno -Wno-psabi
 
-SRCS := impls.c $(wildcard impl/*.c shared/*.c table/*.c complex/*.c)
+SRCS := impls.c $(wildcard impl/*.c shared/*.c table/*.c complex/*.c) \
+  $(wildcard special/*.c special/impl/*.c special/shared/*.c special/table/*.c)
 OBJS := $(SRCS:%.c=$(BUILD)/%.o)
 LIB := $(BUILD)/libmathri.a
 

@@ -480,11 +480,10 @@ class Check:
         return ''.join(w + '\n' for w in sorted(ws))
 
     def manifest(self, name, fields):
-        """The manifest's lines, split into `fields` fields (the last one takes the rest, if any), but
-        for the functions of EXT."""
+        """The manifest's lines, split into `fields` fields (the last one takes the rest, if any)."""
         rows = []
         for line in (self.src / name).read_text(encoding='utf-8').splitlines():
-            if line.strip() and not EXT.match(line):
+            if line.strip():
                 parts = line.split(None, fields - 1)
                 rows.append(parts + [''] * (fields - len(parts)))
         return rows
@@ -537,16 +536,6 @@ RANDOM2 = [('mathri_hypotf_in', 'random_hypotf_in.c'), ('mathri_hypotf_', 'rando
            ('mathri_compoundnf_', 'random_compoundn.c'), ('mathri_compoundn_', 'random_compoundn64.c')]
 LAYERS = [('mathri', None), ('mathri_ref', '-DMATHRI_VEC_REFERENCE'),
           ('mathri_nb', '-DMATHRI_VEC_NO_BUILTINS'), ('mathri_fb', '-DMATHRI_VEC_FALLBACK')]
-
-# The functions, either format, that tools/check_ext.py tests (tests/ext_*.c), not the checks here:
-# they have no reference table, harness or poles below.
-EXT = re.compile(r'mathri_(' + '|'.join("""
-    acosd acot acoth acsc acsch agm asec asech asind atand beta comp_ellint_1 comp_ellint_2 cosd
-    cosm1 cot coth csc csch dawson dilog entr erfcinv erfcx erfi erfinv expint expint_e1 expmx2
-    exprel expx2 fresnel_c fresnel_s gd gelu i0 i1 invgd lambertw0 lambertwm1 log1mexp log1pexp
-    log1pmx log_ndtr logaddexp logcosh logistic logit ndtr ndtri npdf rgamma sec sech shi silu
-    sinc sincpi sind sinhc softmax2 sqrt1pm1 tand trigamma xlog1py xlogy
-    """.split()) + r')f?_(cr|in|p[0-9]+)(_|\b)')
 
 # The poles of the functions (tests/flags32.c, tests/flags_sample.c: POLE), and those whose zero
 # result from a nonzero first argument is an underflow (ZERO_UF).
@@ -663,7 +652,7 @@ def check2(c, bits, lanes, scripts):
                c.lib(), '-lm')
         c.run_exe(f'rmode_{name}', 65536)
         # pown and pownf in the directed modes around the overflow threshold, where overflow
-        # depends on whether |x^n| reaches 2^1024 (2^128): MathriEmit.dirOverflow's test.
+        # depends on whether |x^n| reaches 2^1024 (2^128): Mathri.Emit.Library.dirOverflow's test.
         if dirm and family(name) == 'pown':
             c.link(f'window_{name}', '-frounding-math', f64, f'-DFN={c.impl(name)}', c.inc,
                    c.mpfr_inc, 'tests/pown_window.c', c.lib(), c.mpfr_lib, '-lm')

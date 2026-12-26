@@ -1327,6 +1327,7 @@ public import Mathri.Cos.Promise
 public import Mathri.Cos.Spec
 public import Mathri.Emit.C
 public import Mathri.Emit.CVec
+public import Mathri.Emit.Library
 public import Mathri.Emit.Lower
 public import Mathri.Erf.ChebBnd
 public import Mathri.Erf.Estrin
@@ -4237,6 +4238,7 @@ public import Mathri.Real.SinTaylor
 public import Mathri.Real.Tanh
 public import Mathri.Registry
 public import Mathri.Registry.NoFma
+public import Mathri.Registry.Special
 public import Mathri.Registry.Tables
 public import Mathri.Rootn.F32.CR.Cmp
 public import Mathri.Rootn.F32.CR.CmpSpec

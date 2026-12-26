@@ -1,6 +1,6 @@
 # `mathri_log1pf_*`: binary32 `log(1 + x)`
 
-C23 also names it `logp1f`: every `mathri_log1pf_<a>` is also exported as `mathri_logp1f_<a>`, the same program (`MathriEmit.aliases`).
+C23 also names it `logp1f`: every `mathri_log1pf_<a>` is also exported as `mathri_logp1f_<a>`, the same program (`Mathri.Emit.Library.aliases`).
 
 ## Timings
 

@@ -29,7 +29,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "mathri.h"
+#include "mathri_special.h"
 
 #define EXT_CR (-1)
 #define EXT_ERR 100

@@ -10,6 +10,7 @@ public import Mathri.Promise.AnyModeIn
 public import Mathri.Promise.Alt2
 public import Mathri.Promise.CR64
 public import Mathri.Promise.Dir64F
+public import Mathri.Promise.AltDir64
 
 @[expose] public section
 
@@ -118,21 +119,66 @@ structure InFam where
   F : InFamily Fn
   impl : InImpl F
 
-/-- What one module registers: its families, their interval versions, and the entries of the lists
-of `Mathri.Registry` of the same names. -/
+/-- What one module registers, or a whole library: its families, their interval versions, and the
+lists of the directed modes and of the programs proved in every rounding mode. `Mathri.Registry`
+says what each is, at its list of the same name. -/
 structure Entries where
   fams : List Fam := []
   inFams : List InFam := []
   dirs32 : List Dir32 := []
   dirs32Of2 : List Dir32Of2 := []
+  dirs32N : List Dir32N := []
   dirs64 : List Dir64 := []
+  altDirs64 : List AltDir64 := []
   dirs64Of2 : List Dir64Of2 := []
+  dirs64Of2F : List Dir64Of2F := []
+  dirs64N : List Dir64N := []
   crModes32 : List CRMode32 := []
   crModes32NoFma : List CRMode32 := []
+  crModes32Spmd : List CRMode32 := []
+  crModes32SpmdNoFma : List CRMode32 := []
   anyModesIn : List AnyModeIn := []
   anyModes32 : List AnyMode32 := []
-  anyModes32NoFma : List AnyMode32 := []
   anyModes32Of2 : List AnyMode32Of2 := []
+  anyModes32NoFma : List AnyMode32 := []
   anyModes32Of2NoFma : List AnyMode32Of2 := []
+  altModes32 : List AltMode32 := []
+  altModes32NoFma : List AltMode32 := []
+  altModes32Of2 : List AltMode32Of2 := []
+  altModes32Of2NoFma : List AltMode32Of2 := []
+  crModes64 : List CRMode64 := []
+  crModes64NoFma : List CRMode64 := []
+  altModes64 : List AltMode64 := []
+  altModes64NoFma : List AltMode64 := []
+
+/-- The registrations of several modules, in order. -/
+def Entries.join (l : List Entries) : Entries where
+  fams := l.flatMap (·.fams)
+  inFams := l.flatMap (·.inFams)
+  dirs32 := l.flatMap (·.dirs32)
+  dirs32Of2 := l.flatMap (·.dirs32Of2)
+  dirs32N := l.flatMap (·.dirs32N)
+  dirs64 := l.flatMap (·.dirs64)
+  altDirs64 := l.flatMap (·.altDirs64)
+  dirs64Of2 := l.flatMap (·.dirs64Of2)
+  dirs64Of2F := l.flatMap (·.dirs64Of2F)
+  dirs64N := l.flatMap (·.dirs64N)
+  crModes32 := l.flatMap (·.crModes32)
+  crModes32NoFma := l.flatMap (·.crModes32NoFma)
+  crModes32Spmd := l.flatMap (·.crModes32Spmd)
+  crModes32SpmdNoFma := l.flatMap (·.crModes32SpmdNoFma)
+  anyModesIn := l.flatMap (·.anyModesIn)
+  anyModes32 := l.flatMap (·.anyModes32)
+  anyModes32Of2 := l.flatMap (·.anyModes32Of2)
+  anyModes32NoFma := l.flatMap (·.anyModes32NoFma)
+  anyModes32Of2NoFma := l.flatMap (·.anyModes32Of2NoFma)
+  altModes32 := l.flatMap (·.altModes32)
+  altModes32NoFma := l.flatMap (·.altModes32NoFma)
+  altModes32Of2 := l.flatMap (·.altModes32Of2)
+  altModes32Of2NoFma := l.flatMap (·.altModes32Of2NoFma)
+  crModes64 := l.flatMap (·.crModes64)
+  crModes64NoFma := l.flatMap (·.crModes64NoFma)
+  altModes64 := l.flatMap (·.altModes64)
+  altModes64NoFma := l.flatMap (·.altModes64NoFma)
 
 end Mathri.Registry

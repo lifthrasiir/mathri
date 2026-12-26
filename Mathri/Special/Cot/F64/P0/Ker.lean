@@ -112,13 +112,13 @@ theorem ndKer_ok (k : Kind) {kp : BitVec 32 → Binary64 → Binary64 → Binary
 
 /-- `RN(q + ql)` of `Mathri.Tan.nfTanQ`, in the context `[dl, dh, nl, nh, …]`. -/
 def quotIR {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64 :=
-  .let_ "" (.div64 (v# 3) (v# 1))
-  (.let_ "" (.ofBits64 (.shl (.shr (.bits64 (v# 2)) 27) 27))
-  (.let_ "" (.ofBits64 (.shl (.shr (.bits64 (v# 1)) 26) 26))
-  (.let_ "" (.mul64 (v# 1) (v# 0))
-  (.let_ "" (.add64 (.mul64 (v# 2) (.sub64 (v# 3) (v# 1))) (.mul64 (.sub64 (v# 5) (v# 2)) (v# 3)))
-  (.let_ "" (.sub64 (.sub64 (v# 8) (v# 1)) (v# 0))
-  (.let_ "" (.sub64 (.add64 (v# 0) (v# 8)) (.mul64 (v# 5) (v# 6)))
+  .let_ "q" (.div64 (v# 3) (v# 1))
+  (.let_ "dh_hi" (.ofBits64 (.shl (.shr (.bits64 (v# 2)) 27) 27))
+  (.let_ "q_hi" (.ofBits64 (.shl (.shr (.bits64 (v# 1)) 26) 26))
+  (.let_ "p" (.mul64 (v# 1) (v# 0))
+  (.let_ "pe" (.add64 (.mul64 (v# 2) (.sub64 (v# 3) (v# 1))) (.mul64 (.sub64 (v# 5) (v# 2)) (v# 3)))
+  (.let_ "t" (.sub64 (.sub64 (v# 8) (v# 1)) (v# 0))
+  (.let_ "t2" (.sub64 (.add64 (v# 0) (v# 8)) (.mul64 (v# 5) (v# 6)))
     (.add64 (v# 6) (.div64 (v# 0) (.add64 (v# 8) (v# 7))))))))))
 
 /-- The kernel as a program, in the context `[rl, rh, i, …]`. The pair kernel is the C function
@@ -127,20 +127,24 @@ def ndKerIR (k : Kind) (ws : List (BitVec 64)) {Γ : List Ty} :
     Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
   match k with
   | .cot =>
-    .unpack (.call (ps := [.u32, .f64, .f64]) "sin_nf_pair" .hot (nfCRKPIR ws (Γ := []))
+    .unpack (names := ["ch", "cl"]) (.call (ps := [.u32, .f64, .f64]) (params := ["i", "rh", "rl"]) "sin_nf_pair" .hot
+        (nfCRKPIR ws (Γ := []))
       (.tcons (.iadd (v# 2) (.word 64#32)) (.tcons (v# 1) (.tcons (v# 0) .tnil))))
-    (.unpack (Γ := .f64 :: .f64 :: .f64 :: .f64 :: .u32 :: Γ)
-      (.call (ps := [.u32, .f64, .f64]) "sin_nf_pair" .hot (nfCRKPIR ws (Γ := []))
+    (.unpack (names := ["sh", "sl"]) (Γ := .f64 :: .f64 :: .f64 :: .f64 :: .u32 :: Γ)
+      (.call (ps := [.u32, .f64, .f64]) (params := ["i", "rh", "rl"]) "sin_nf_pair" .hot
+        (nfCRKPIR ws (Γ := []))
         (.tcons (v# 4) (.tcons (v# 3) (.tcons (v# 2) .tnil)))) quotIR)
   | .csc =>
     .let_ "" (.f64 w1) (.let_ "" (.f64 0)
-    (.unpack (Γ := .f64 :: .f64 :: .f64 :: .f64 :: .u32 :: Γ)
-      (.call (ps := [.u32, .f64, .f64]) "sin_nf_pair" .hot (nfCRKPIR ws (Γ := []))
+    (.unpack (names := ["sh", "sl"]) (Γ := .f64 :: .f64 :: .f64 :: .f64 :: .u32 :: Γ)
+      (.call (ps := [.u32, .f64, .f64]) (params := ["i", "rh", "rl"]) "sin_nf_pair" .hot
+        (nfCRKPIR ws (Γ := []))
         (.tcons (v# 4) (.tcons (v# 3) (.tcons (v# 2) .tnil)))) quotIR))
   | .sec =>
     .let_ "" (.f64 w1) (.let_ "" (.f64 0)
-    (.unpack (Γ := .f64 :: .f64 :: .f64 :: .f64 :: .u32 :: Γ)
-      (.call (ps := [.u32, .f64, .f64]) "sin_nf_pair" .hot (nfCRKPIR ws (Γ := []))
+    (.unpack (names := ["ch", "cl"]) (Γ := .f64 :: .f64 :: .f64 :: .f64 :: .u32 :: Γ)
+      (.call (ps := [.u32, .f64, .f64]) (params := ["i", "rh", "rl"]) "sin_nf_pair" .hot
+        (nfCRKPIR ws (Γ := []))
         (.tcons (.iadd (v# 4) (.word 64#32)) (.tcons (v# 3) (.tcons (v# 2) .tnil)))) quotIR))
 
 set_option maxRecDepth 100000 in
