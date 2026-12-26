@@ -36,7 +36,7 @@ def certified : CertifiedExpm1f where
 /-- `mathri_expm1f_p0_tab` without FMA: faithful. -/
 def noFma : CertifiedExpm1f where
   fn := wideEP0Fn (wideENIR Mathri.Exp2.F64.CR.QuickData.T512) P0.Gen.noFma.fn
-    "expm1f_p0_slow" "mathri_expm1f_p0_tab"
+    "expm1f_p0_nf_slow" "mathri_expm1f_p0_tab"
   p := 0
   theorem_ := "Mathri.Expm1.F32.P0.GenTab.noFma"
   sound := wideENP0_spec Mathri.Exp2.F64.CR.QuickData.tabOK Mathri.Expm1.F64.P9.Tail.tail512 P0.Gen.noFma.sound _ _

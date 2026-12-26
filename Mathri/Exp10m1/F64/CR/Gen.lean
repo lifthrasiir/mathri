@@ -55,7 +55,7 @@ def fullNoFma : CertifiedExp10m1CR where
 /-- The correctly rounded function without FMA; `D = 0x1.6ap-61`. -/
 def crNoFma : CertifiedExp10m1CR where
   fn := m1WCRFn false (kerN10 Mathri.Exp2.F64.CR.QuickHData.H512) quick10mLoCR quick10mHiW quick10mHnW
-    0x3c26a00000000000 fullNoFma.fn "exp10m1_cr_full" "mathri_exp10m1_cr"
+    0x3c26a00000000000 fullNoFma.fn "exp10m1_cr_nf_full" "mathri_exp10m1_cr"
   theorem_ := "Mathri.Exp10m1.F64.CR.Gen.crNoFma"
   sound := quick10mCR_spec false (fun _ => kerN10_ok Mathri.Exp2.F64.CR.QuickHData.tabOK Mathri.Exp2.F64.CR.QuickHData.shortOK)
     (d := 362 / 2 ^ 69) (by decide +kernel) (by unfold macβ; norm_num) (by norm_num) fullNoFma.sound _ _
