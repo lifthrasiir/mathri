@@ -3,7 +3,7 @@
 
     tools/bench_compare.py BASE/merged.tsv NEW/merged.tsv [--filter SUBSTR] [--all]
 
-For every cell (program and config) in both, the latency and the throughput in core cycles, and
+For every cell (program, config and domain) in both, the latency and the throughput in core cycles, and
 their ratios new/base. Lists the cells that got faster by more than 10% in either, and those that
 got slower by more than 10% in either (with --all, every cell); then counts them.
 """
@@ -13,10 +13,11 @@ import argparse
 def load(path, filt):
     d = {}
     for line in open(path):
-        n, c, lat, thr = line.rstrip('\n').split('\t')
+        lib, _, n, c, dom, lat, thr = line.rstrip('\n').split('\t')
+        n = n if lib == 'mathri' else f'{lib} {n}'
         if filt and filt not in n:
             continue
-        d[(n, c)] = (float(lat), float(thr))
+        d[(n, c, dom)] = (float(lat), float(thr))
     return d
 
 
@@ -33,7 +34,7 @@ def main():
     for k in keys:
         (bl, bt), (nl, nt) = b[k], n[k]
         rl, rt = nl / bl, nt / bt
-        row = f"{k[0]:34s} {k[1]:9s} {bl:7.1f}/{bt:6.1f} -> {nl:7.1f}/{nt:6.1f}  ({rl:5.2f} / {rt:5.2f})"
+        row = f"{k[0]:34s} {k[1]:9s} {k[2]:11s} {bl:7.1f}/{bt:6.1f} -> {nl:7.1f}/{nt:6.1f}  ({rl:5.2f} / {rt:5.2f})"
         if rl > 1.1 or rt > 1.1:
             worse.append(row)
         elif rl < 0.9 or rt < 0.9:
