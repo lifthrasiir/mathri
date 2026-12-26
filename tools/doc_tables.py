@@ -1,36 +1,35 @@
 #!/usr/bin/env python3
-"""Write the Apple M4 timings of README.md and docs/*.md (docs/timings.md tells how they were measured).
+"""Keep the timings of docs/timings/*.tsv, and write the tables of README.md and docs/*.md from them
+(docs/timings.md tells how they were measured, and the format of the files).
 
-    tools/doc_tables.py [MERGED.tsv] [--check] [--root DIR]
-    tools/doc_tables.py --import LIBRARY MERGED.tsv     # LIBRARY: apple, glibc or core-math
+    tools/doc_tables.py --import OUTDIR [--arch ARCH]   # OUTDIR: of tools/bench_table.sh
+    tools/doc_tables.py [--check] [--root DIR]
 
-MERGED.tsv is the `merged.tsv` of tools/bench_table.sh (`name config latency throughput`, core
-cycles). The libraries' timings are kept apart, in docs/timings/libm.tsv (`library function mode
-latency throughput`), and change only with --import, which replaces one library's rows with those
-of a bench (with FMA: the system libm's bare names for apple and glibc, `cr_<f>` for core-math, as
-`CORE_MATH=DIR tools/bench_table.sh` writes them), and writes nothing else. Otherwise the script
-rewrites, in place, the Mathri cells from MERGED.tsv (when given; else they stay as they are) and
-the libraries' cells from libm.tsv:
+The first form puts the timings of a bench into docs/timings/, in core cycles: those of the libraries
+into libm.tsv, those of Mathri into mathri.tsv, mathri-special.tsv and mathri-complex.tsv, by the header
+that declares the function. A timing replaces the one of the same machine (ARCH, default apple-m4),
+function, program, domain and mode; the others stay, but for programs that c/ no longer has. It also
+writes domains.tsv, and names.tsv, the program behind each public name, from c/.
 
-* in README.md, the table of "## Functions": the column "Best libm", for each of latency and
-  throughput the least of the three libraries' in round-to-nearest, marked ᵃ (Apple), ᶜ (CORE-MATH)
-  or ᵍ (glibc), several marks when they print the same; the columns `_cr`, `_p0` and `_in`
-  (round-to-nearest, with FMA: `mathri_<f>_cr`, `_p0`, `_in`, where `<f>` is the first name of the
-  row);
-* in docs/*.md, every table `| Function | RN | RD | RU | RZ |` right after a paragraph on the
-  Apple M4 in core cycles: before the first row of each function `<f>` (a library's row, or a
-  program `mathri_<f>_…`), the rows `Apple `<f>``, `glibc `<f>`` and `CORE-MATH `<f>`` of the
-  libraries that have it, in that order (other rows of the libraries are dropped); each row
-  `mathri_…` gets the cells `FMA<br>(FMA-free)`, `—` for a program that a build does not have.
+The second rewrites, in place and from these files alone, the cells of the Apple M4 tables:
+
+* in README.md, the table of "## Functions", on the typical domain in round-to-nearest: the column "Best
+  libm", for each of latency and throughput the least of the libraries', with the library's mark
+  (LIB_MARKS), several marks when they print the same; the columns `_cr`, `_p0` and `_in`, the scalar
+  program that the name `mathri_<f>_cr`, … runs with FMA, where `<f>` is the first name of the row;
+* in docs/special.md, the same, with `_pN` for the most accurate one;
+* in docs/complex.md, the table of tools/complex_table.py;
+* in docs/*.md, every table `| Function | Domain | RN | RD | RU | RZ |`: each row of a program
+  `mathri_…` gets the cells `FMA<br>(FMA-free)`, `—` for a program that a build does not have, on the
+  typical domain and, in a second row with no name, on all of the function's domain. Before the first
+  program of each function come the rows of the libraries that have it (other rows of libraries are
+  dropped).
 
 Rows of programs are never added: to add a program, write its row with the first cell only
-(`` | `mathri_<f>_in` | | | | | ``) and run the script. A docs row whose program the bench does
-not have, in neither build, is removed; a README cell
-whose program it does not have is kept as it is ("—" or empty). A README cell is of a public name,
-and gives the scalar program that the name runs on the M4 with FMA, which may be a stronger one's
-(`mathri_atanf_p0` runs `mathri_atanf_cr`): c/impls.c lists them (`programs`). Tables elsewhere (the
-Zen 5 ones in ns, scratch benches with other flags) are left alone. Values print with three
-significant digits (one decimal below 100, none from 100 up).
+(`` | `mathri_<f>_in` | | | | | | ``) and run the script. A docs row whose program has no timing, in
+neither build, is removed; a README cell whose program has none is kept as it is ("—" or empty). Tables
+with other headers (the Zen 5 ones in ns, scratch benches with other flags) are left alone. Values print
+with three significant digits (one decimal below 100, none from 100 up).
 With --check, nothing is written and the exit status is 1 when a file would change.
 """
 import argparse
@@ -39,178 +38,92 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ARCH = 'apple-m4'  # the machine of the tables
 MODES = ('RN', 'RD', 'RU', 'RZ')
-LIBM_TSV = os.path.join('docs', 'timings', 'libm.tsv')
-LIBS = ('apple', 'glibc', 'core-math')
-LIB_NAMES = {'apple': 'Apple', 'glibc': 'glibc', 'core-math': 'CORE-MATH'}
-LIB_MARKS = {'apple': 'ᵃ', 'core-math': 'ᶜ', 'glibc': 'ᵍ'}
-# Apple's names of the functions it has only under a reserved name
-APPLE_RESERVED = {'sinpi', 'cospi', 'tanpi', 'sinpif', 'cospif', 'tanpif', 'exp10', 'exp10f'}
-DOC_HEADER = re.compile(r'^\| *(Function|Program) *\| *RN *\| *RD *\| *RU *\| *RZ *\|\s*$')
-M4_PARA = re.compile(r'Apple M4.*core cycles')
-LIB_ROW = re.compile(r'(?:(?:libm|Apple|glibc|CORE-MATH) )?`(?!mathri_)(?:__)?([a-z0-9_]+)`')
-PROGRAM = re.compile(r'mathri_([a-z0-9]+?)_(?:cr|in|p[0-9]+)(?:_|$)')
+DOMAINS = ('typical', 'log-uniform')
+TIMINGS = os.path.join('docs', 'timings')
+# in the order of the rows of docs/
+LIBS = ('apple', 'glibc', 'musl', 'llvm-libc', 'core-math', 'gsl')
+LIB_NAMES = {'apple': 'Apple', 'glibc': 'glibc', 'musl': 'musl', 'llvm-libc': 'LLVM-libc', 'core-math': 'CORE-MATH',
+             'gsl': 'GSL'}
+# in the order of the marks of a tie
+LIB_MARKS = {'apple': 'ᵃ', 'core-math': 'ᶜ', 'glibc': 'ᵍ', 'llvm-libc': 'ᴸ', 'musl': 'ᵐ', 'gsl': 'ˢ'}
+LIB_PREFIX = {'musl': 'musl_', 'llvm-libc': 'llvm_', 'core-math': 'cr_'}  # of the bench, not the library's
+HEADERS = {
+    'libm': ('arch', 'library', 'function', 'name', 'domain', 'mode', 'latency', 'throughput'),
+    'mathri': ('arch', 'function', 'program', 'lanes', 'fma', 'domain', 'mode', 'latency', 'throughput'),
+    'names': ('arch', 'fma', 'function', 'accuracies', 'lanes', 'program'),
+    'domains': ('function', 'domain', 'set'),
+}
+HEADERS['mathri-special'] = HEADERS['mathri-complex'] = HEADERS['mathri']
+DOC_HEADER = '| Function | Domain | RN | RD | RU | RZ |'
+LIB_ROW = re.compile(r'(?:%s) `\w+`' % '|'.join(LIB_NAMES.values()))
 
 
-def load(path):
-    d = {}
-    for line in open(path):
-        n, c, lat, thr = line.rstrip('\n').split('\t')
-        d[(n, c)] = (float(lat), float(thr))
-    return d
+def natural(s):
+    """A sort key: numbers by value, `sin` before `sinf` before `sin_…`."""
+    return [(1, int(t), '') if t.isdigit() else (0, 0, t) for t in re.split(r'(\d+)', s) if t]
 
 
-def load_libs(path):
-    d = {}
-    for line in open(path):
-        if line.startswith('#') or not line.strip():
-            continue
-        lib, f, m, lat, thr = line.rstrip('\n').split('\t')
-        d[(lib, f, m)] = (float(lat), float(thr))
-    return d
+# ---- the files -----------------------------------------------------------------------------------
+
+def path_of(root, table):
+    return os.path.join(root, TIMINGS, table + '.tsv')
 
 
-def import_lib(path, lib, merged):
-    keep = [l for l in open(path) if l.startswith('#') or l.split('\t')[0] != lib]
-    rows = []
-    for (n, c), (lat, thr) in load(merged).items():
-        if not c.startswith('fma-') or n.startswith('mathri_'):
-            continue
-        if lib == 'core-math':
-            if not n.startswith('cr_'):
-                continue
-            f = n[3:]
-        elif n.startswith('cr_'):
-            continue
-        else:
-            f = n[2:] if n.startswith('__') else n
-        rows.append(f'{lib}\t{f}\t{c[4:]}\t{lat:.2f}\t{thr:.2f}\n')
-    head = [l for l in keep if l.startswith('#')]
-    body = [l for l in keep if not l.startswith('#')] + rows
-
-    def key(line):
-        lb, f, m = line.split('\t')[:3]
-        return LIBS.index(lb), f, MODES.index(m)
-    with open(path, 'w') as o:
-        o.writelines(head + sorted(body, key=key))
-    print(f'{path}: {len(rows)} rows of {lib}')
+def read(root, table):
+    """The rows of a table, as tuples."""
+    path = path_of(root, table)
+    if not os.path.exists(path):
+        return []
+    with open(path, encoding='utf-8') as f:
+        rows = [tuple(line.rstrip('\n').split('\t')) for line in f]
+    if rows[0] != HEADERS[table]:
+        sys.exit(f'{path}: not the columns {" ".join(HEADERS[table])}')
+    return rows[1:]
 
 
-def num(v):
-    s = f'{v:.1f}'
-    return f'{v:.0f}' if float(s) >= 100 else s
+def write(root, table, rows):
+    with open(path_of(root, table), 'w', encoding='utf-8') as f:
+        f.writelines('\t'.join(r) + '\n' for r in [HEADERS[table], *rows])
 
 
-def pair(d, name, cfg):
-    v = d.get((name, cfg))
-    return None if v is None else f'{num(v[0])} / {num(v[1])}'
+# ---- c/ ------------------------------------------------------------------------------------------
 
+class Library:
+    """What c/ has: the programs of each header, and the program behind each public name."""
 
-def split_row(line):
-    cells = line.strip().split('|')
-    return cells[1:-1]
+    def __init__(self, root):
+        self.table = {}     # program -> 'mathri', 'mathri-special' or 'mathri-complex'
+        self.function = {}  # program -> its function
+        self.exports = {}   # (fma, x86) -> {(function, accuracy, lanes): program}
+        for table, d in ('mathri', 'c'), ('mathri-special', 'c/special'):
+            with open(os.path.join(root, d, 'impls.c')) as f:
+                lines = f.read().split('\n')
+            for line in lines:
+                if m := re.match(r'  \{"(mathri_\w+)", "(\w+)", \d', line):
+                    self.table[m[1]] = table
+                    self.function[m[1]] = m[2]
+            for fma in True, False:
+                for x86 in True, False:
+                    self.exports.setdefault((fma, x86), {}).update(self._exports(d, lines, fma, x86))
+        with open(os.path.join(root, 'c', 'mathri_complex.h')) as f:
+            for b, a, f_ in re.findall(r'^MATHRI_CGRID(32|64)_(p[en]\d+k?)\(MATHRI_CDECL\w+, (\w+)\)', f.read(), re.M):
+                p = f'mathri_{f_}_{a}'
+                self.table[p] = 'mathri-complex'
+                self.function[p] = f_
+                for e in self.exports.values():  # and every larger N
+                    for n in range(int(re.search(r'\d+', a)[0]), 23 if b == '32' else 52):
+                        e[f_, re.sub(r'\d+', str(n), a), 1] = p
 
-
-def join_row(cells):
-    return '|' + '|'.join(cells) + '|'
-
-
-class Log:
-    def __init__(self):
-        self.msgs = []
-
-    def __call__(self, msg):
-        self.msgs.append(msg)
-        print(msg, file=sys.stderr)
-
-
-def lib_rows(libs, f):
-    out = []
-    for lib in LIBS:
-        vals = [libs.get((lib, f, m)) for m in MODES]
-        if all(v is None for v in vals):
-            continue
-        name = '__' + f if lib == 'apple' and f in APPLE_RESERVED else f
-        cells = [f' {num(v[0])} / {num(v[1])} ' if v else ' — ' for v in vals]
-        out.append(join_row([f' {LIB_NAMES[lib]} `{name}` '] + cells))
-    return out
-
-
-def doc_tables(lines, d, libs, path, log):
-    out, i = [], 0
-    while i < len(lines):
-        line = lines[i]
-        out.append(line)
-        i += 1
-        if not DOC_HEADER.match(line):
-            continue
-        j = len(out) - 2
-        while j >= 0 and not out[j].strip():
-            j -= 1
-        if j < 0 or not M4_PARA.search(out[j]):
-            continue
-        # the separator, then the rows
-        if i < len(lines) and lines[i].startswith('|-'):
-            out.append(lines[i])
-            i += 1
-        seen = set()
-        while i < len(lines) and lines[i].startswith('|'):
-            row = lines[i]
-            i += 1
-            cells = split_row(row)
-            first = cells[0].strip()
-            m = LIB_ROW.fullmatch(first)
-            if m:
-                if m.group(1) not in seen:
-                    seen.add(m.group(1))
-                    out.extend(lib_rows(libs, m.group(1)))
-                continue
-            m = re.fullmatch(r'`(mathri_[a-z0-9_]+)`', first)
-            if not m:
-                log(f'{path}: row {first!r} is not a program; kept')
-                out.append(row)
-                continue
-            name = m.group(1)
-            fam = PROGRAM.match(name)
-            if fam and fam.group(1) not in seen:
-                seen.add(fam.group(1))
-                out.extend(lib_rows(libs, fam.group(1)))
-            if d is None:
-                out.append(row)
-                continue
-            fma = [pair(d, name, f'fma-{r}') for r in MODES]
-            nf = [pair(d, name, f'nofma-{r}') for r in MODES]
-            if all(c is None for c in fma + nf):
-                log(f'{path}: no {name} in the bench; row removed')
-                continue
-            new = [f' {a or "—"}<br>({b or "—"}) ' for a, b in zip(fma, nf)]
-            out.append(join_row([cells[0]] + new))
-    return out
-
-
-def best(libs, f):
-    """The README cell of the libraries: the least latency and throughput in round-to-nearest, marked."""
-    vals = {lib: libs[(lib, f, 'RN')] for lib in LIBS if (lib, f, 'RN') in libs}
-    if not vals:
-        return None
-    parts = []
-    for k in (0, 1):
-        low = num(min(v[k] for v in vals.values()))
-        marks = ''.join(LIB_MARKS[lib] for lib in sorted(vals, key=lambda l: LIB_MARKS[l]) if num(vals[lib][k]) == low)
-        parts.append(low + marks)
-    return ' / '.join(parts)
-
-
-def programs(root):
-    """The scalar program that each public name runs with FMA on a target that is not x86, from the
-    table of public names in c/impls.c."""
-    runs, on, table = {}, [], False
-    known = {'#if MATHRI_FMA': True, '#if !MATHRI_FMA': False, '#if MATHRI_X86': False,
-             '#if !MATHRI_X86': True, '#ifdef MATHRI_VEC256': True, '#ifdef MATHRI_VEC512': True}
-    with open(os.path.join(root, 'c', 'impls.c')) as f:
-        for line in f:
+    @staticmethod
+    def _exports(d, lines, fma, x86):
+        runs, on, table = {}, [], False
+        known = {'#if MATHRI_FMA': fma, '#if !MATHRI_FMA': not fma, '#if MATHRI_X86': x86, '#if !MATHRI_X86': not x86,
+                 '#ifdef MATHRI_VEC256': True, '#ifdef MATHRI_VEC512': True}
+        for line in lines:
             line = line.strip()
-            if line.startswith('const mathri_export mathri_exports'):
+            if re.match(r'const mathri_export mathri\w*_exports', line):
                 table, on = True, []
             elif not table:
                 continue
@@ -223,80 +136,265 @@ def programs(root):
             elif line == '#endif':
                 on.pop()
             elif line.startswith('#'):
-                sys.exit(f'c/impls.c: a condition this script does not know: {line}')
-            elif all(on) and (m := re.match(r'MATHRI_EXPORTS?(?:32|64)\((\w+), (\w+), (\w+)\)', line)):
-                runs[f'mathri_{m[1]}_{m[2]}'] = f'mathri_{m[3]}'
-    return runs
+                sys.exit(f'{d}/impls.c: a condition this script does not know: {line}')
+            elif not all(on):
+                continue
+            elif m := re.match(r'MATHRI_EXPORT([SV]?)(32|64)\((\w+), (\w+), (\w+)\)', line):
+                lanes = {'S': (1,), 'V': (4, 8, 16), '': (1, 4, 8, 16)}[m[1]]
+                for n in lanes:
+                    runs[m[3], m[4], n if m[2] == '32' or n == 1 else n // 2] = f'mathri_{m[5]}'
+            elif m := re.match(r'\{"mathri_(\w+)_([a-z0-9]+)", "(\w+)", (\d+),', line):
+                runs[m[1], m[2], int(m[4])] = m[3]
+            elif line:
+                sys.exit(f'{d}/impls.c: an export this script does not know: {line}')
+        return runs
 
 
-def readme_table(lines, d, libs, runs, log):
+def ranges(accs):
+    """`cr p0 p1 p2 p5` as `cr,p0-p2,p5`."""
+    out = []
+    for a in sorted(accs, key=natural):
+        m = re.fullmatch(r'(\D+)(\d+)(\D*)', a)
+        if m and out and out[-1][0] == (m[1], m[3]) and out[-1][2] == int(m[2]) - 1:
+            out[-1][2] += 1
+        else:
+            out.append([(m[1], m[3]), int(m[2]), int(m[2])] if m else [a, None, None])
+    return ','.join(k if i is None else f'{k[0]}{i}{k[1]}' + (f'-{k[0]}{j}{k[1]}' if j > i else '') for k, i, j in out)
+
+
+def names(c, archs):
+    """The rows of names.tsv."""
+    out = []
+    for arch in sorted(archs):
+        for fma in True, False:
+            by = {}
+            for (f, a, lanes), p in c.exports[fma, arch.startswith('x86') or '-x86' in arch].items():
+                by.setdefault((f, lanes, p), []).append(a)
+            rows = [(arch, 'yes' if fma else 'no', f, ranges(a), str(lanes), p) for (f, lanes, p), a in by.items()]
+            out += sorted(rows, key=lambda r: (natural(r[2]), int(r[4]), natural(r[3])))
+    return out
+
+
+# ---- import --------------------------------------------------------------------------------------
+
+def import_bench(root, d, arch):
+    c = Library(root)
+    new = {t: {} for t in ('libm', 'mathri', 'mathri-special', 'mathri-complex')}
+    with open(os.path.join(d, 'merged.tsv'), encoding='utf-8') as f:
+        for line in f:
+            lib, func, name, config, dom, lat, thr = line.rstrip('\n').split('\t')
+            build, mode = config.split('-')
+            if lib != 'mathri':
+                name = name.removeprefix(LIB_PREFIX.get(lib, ''))
+                new['libm'][arch, lib, func, name, dom, mode] = (lat, thr)
+                continue
+            m = re.fullmatch(r'(\w+?)(?:_x(\d+))?', name)
+            if m[1] not in c.table:
+                sys.exit(f'{name}: not in c/')
+            new[c.table[m[1]]][arch, func, m[1], m[2] or '1', 'yes' if build == 'fma' else 'no', dom, mode] = (lat, thr)
+
+    def key(r):
+        if r[1] in LIBS:
+            return r[0], LIBS.index(r[1]), natural(r[2]), natural(r[3]), DOMAINS.index(r[4]), MODES.index(r[5])
+        return r[0], natural(r[1]), natural(r[2]), int(r[3]), r[4] != 'yes', DOMAINS.index(r[5]), MODES.index(r[6])
+    archs = set()
+    for table, cells in new.items():
+        rows = {r[:-2]: r[-2:] for r in read(root, table)}
+        gone = [k for k in rows if table != 'libm' and c.table.get(k[2]) != table]
+        for k in gone:
+            del rows[k]
+        rows |= cells
+        archs |= {k[0] for k in rows}
+        write(root, table, [k + rows[k] for k in sorted(rows, key=key)])
+        print(f'{TIMINGS}/{table}.tsv: {len(cells)} timings, {len(gone)} of programs that are gone')
+    write(root, 'names', names(c, archs))
+    sets = {r[:2]: r for r in read(root, 'domains')}
+    with open(os.path.join(d, 'domains.tsv'), encoding='utf-8') as f:
+        sets |= {tuple(line.split('\t')[:2]): tuple(line.rstrip('\n').split('\t')) for line in f}
+    write(root, 'domains', sorted(sets.values(), key=lambda r: (natural(r[0]), DOMAINS.index(r[1]))))
+
+
+# ---- the tables ----------------------------------------------------------------------------------
+
+def num(v):
+    s = f'{v:.1f}'
+    return f'{v:.0f}' if float(s) >= 100 else s
+
+
+def pair(v):
+    return None if v is None else f'{num(v[0])} / {num(v[1])}'
+
+
+def split_row(line):
+    return line.strip().split('|')[1:-1]
+
+
+def join_row(cells):
+    return '|' + '|'.join(cells) + '|'
+
+
+class Data:
+    """The timings of one machine."""
+
+    def __init__(self, root, arch=ARCH):
+        self.libs = {}      # (library, function, domain, mode) -> (latency, throughput)
+        self.lib_name = {}  # (library, function) -> the name the library has it by
+        for a, lib, f, name, dom, mode, lat, thr in read(root, 'libm'):
+            if a == arch:
+                self.libs[lib, f, dom, mode] = (float(lat), float(thr))
+                self.lib_name[lib, f] = name
+        self.mathri, self.function = {}, {}  # (program with _xL, fma, domain, mode); program with _xL -> function
+        for table in 'mathri', 'mathri-special', 'mathri-complex':
+            for a, f, p, lanes, fma, dom, mode, lat, thr in read(root, table):
+                if a == arch:
+                    p += '' if lanes == '1' else f'_x{lanes}'
+                    self.mathri[p, fma == 'yes', dom, mode] = (float(lat), float(thr))
+                    self.function[p] = f
+        self.sets = {(f, dom): s for f, dom, s in read(root, 'domains')}
+        self.runs = Library(root).exports[True, False]  # with FMA, not x86
+
+    def domain(self, f, dom):
+        return self.sets.get((f, dom), '') if dom == 'typical' else 'All (log-uniform)'
+
+    def rows(self, first, f, cell):
+        """The rows of one program, one for each domain it has timings on: cell(domain, mode) or None."""
+        out = []
+        for dom in DOMAINS:
+            cells = [cell(dom, m) for m in MODES]
+            if any(cells):
+                out.append(join_row([f' {first} ' if not out else ' ', f' {self.domain(f, dom)} '] +
+                                    [f' {c or "—"} ' for c in cells]))
+        return out
+
+    def lib_rows(self, f):
+        return [r for lib in LIBS if (lib, f) in self.lib_name
+                for r in self.rows(f'{LIB_NAMES[lib]} `{self.lib_name[lib, f]}`', f,
+                                   lambda dom, m: pair(self.libs.get((lib, f, dom, m))))]
+
+    def program_rows(self, p):
+        def cell(dom, m):
+            fma, nf = (pair(self.mathri.get((p, b, dom, m))) for b in (True, False))
+            return f'{fma or "—"}<br>({nf or "—"})' if fma or nf else None
+        return self.rows(f'`{p}`', self.function.get(p), cell)
+
+    def best(self, f):
+        """The least latency and throughput of the libraries on the typical domain in RN, marked, or None."""
+        vals = {lib: self.libs[lib, f, 'typical', 'RN'] for lib in LIB_MARKS if (lib, f, 'typical', 'RN') in self.libs}
+        if not vals:
+            return None
+        parts = []
+        for k in (0, 1):
+            low = num(min(v[k] for v in vals.values()))
+            parts.append(low + ''.join(LIB_MARKS[lib] for lib in vals if num(vals[lib][k]) == low))
+        return ' / '.join(parts)
+
+    def public(self, f, acc):
+        """The cell of a public name, scalar and with FMA, on the typical domain in RN."""
+        return pair(self.mathri.get((self.runs.get((f, acc, 1)), True, 'typical', 'RN')))
+
+
+class Log:
+    def __init__(self):
+        self.msgs = []
+
+    def __call__(self, msg):
+        self.msgs.append(msg)
+        print(msg, file=sys.stderr)
+
+
+def doc_tables(lines, d, path, log):
     out, i = [], 0
     while i < len(lines):
-        line = lines[i]
-        out.append(line)
-        i += 1
-        if not line.startswith('| Function | Best libm |'):
-            continue
-        head = [c.strip() for c in split_row(line)]
-        cols = {'`_cr`': '_cr', '`_p0`': '_p0', '`_in`': '_in'}
-        idx = {k: head.index(k) for k in cols}
-        ilib = head.index('Best libm')
         out.append(lines[i])
         i += 1
+        if out[-1].strip() != DOC_HEADER:
+            continue
+        # the separator, then the rows
+        out.append(lines[i])
+        i += 1
+        seen = set()
         while i < len(lines) and lines[i].startswith('|'):
             row = lines[i]
             i += 1
-            cells = split_row(row)
-            m = re.search(r'`([a-z0-9_]+)`', cells[0])
-            f = m.group(1)
-            b = best(libs, f)
-            cells[ilib] = f' {b or "—"} '
-            for k, suf in cols.items():
-                if d is None:
+            first = split_row(row)[0].strip()
+            if not first or LIB_ROW.fullmatch(first):
+                continue  # written again with the program's
+            m = re.fullmatch(r'`(mathri_[a-z0-9_]+)`', first)
+            if not m:
+                log(f'{path}: row {first!r} is not a program; kept')
+                out.append(row)
+                continue
+            new = d.program_rows(m[1])
+            if not new:
+                log(f'{path}: no timing of {m[1]}; row removed')
+                continue
+            f = d.function[m[1]]
+            if f not in seen:
+                seen.add(f)
+                out.extend(d.lib_rows(f))
+            out.extend(new)
+    return out
+
+
+def function_table(lines, d, path, log):
+    """The table of functions of README.md or docs/special.md."""
+    out, i = [], 0
+    while i < len(lines):
+        out.append(lines[i])
+        i += 1
+        if not re.match(r'\| Function (\| )+Best libm \|', out[-1]):
+            continue
+        head = [c.strip() for c in split_row(out[-1])]
+        out.append(lines[i])
+        i += 1
+        while i < len(lines) and lines[i].startswith('|'):
+            cells = split_row(lines[i])
+            i += 1
+            f = re.search(r'`([a-z0-9_]+)`', cells[0])[1]
+            cells[head.index('Best libm')] = f' {d.best(f) or "—"} '
+            for h in head:
+                m = re.fullmatch(r'`_(cr|in|p0|pN)`(?: from)?', h)
+                if not m:
                     continue
-                name = f'mathri_{f}{suf}'
-                v = pair(d, runs.get(name, name), 'fma-RN')
+                k, acc, tag = head.index(h), m[1], ''
+                if acc == 'pN':
+                    acc = min((a for g, a, n in d.runs if g == f and n == 1 and re.fullmatch(r'p\d+', a)), key=natural)
+                    tag = f'`_{acc}`: '
+                v = d.public(f, acc)
                 if v is not None:
-                    cells[idx[k]] = f' {v} '
-                elif cells[idx[k]].strip() not in ('', '—'):
-                    log(f'README.md: no {name} in the bench; cell {cells[idx[k]].strip()!r} kept')
+                    cells[k] = f' {tag}{v} '
+                elif cells[k].strip() not in ('', '—'):
+                    log(f'{path}: no timing of mathri_{f}_{acc}; cell {cells[k].strip()!r} kept')
             out.append(join_row(cells))
     return out
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('merged', nargs='?')
+    ap.add_argument('--import', dest='bench', metavar='OUTDIR', help='take the timings of this bench')
+    ap.add_argument('--arch', default=ARCH, help=f'the machine of the bench (default: {ARCH})')
     ap.add_argument('--check', action='store_true')
-    ap.add_argument('--import', dest='lib', choices=LIBS, help='replace this library\'s rows of libm.tsv')
     ap.add_argument('--root', default=ROOT, help='the tree to rewrite (default: this checkout)')
     a = ap.parse_args()
-    libm = os.path.join(a.root, LIBM_TSV)
-    if a.lib:
-        if not a.merged:
-            ap.error('--import needs MERGED.tsv')
-        import_lib(libm, a.lib, a.merged)
+    if a.bench:
+        import_bench(a.root, a.bench, a.arch)
         return
-    d = load(a.merged) if a.merged else None
-    libs = load_libs(libm)
-    runs = programs(a.root)
-    log = Log()
-    files = ['README.md'] + sorted('docs/' + f for f in os.listdir(os.path.join(a.root, 'docs'))
-                                   if f.endswith('.md'))
-    changed = []
-    for rel in files:
+    import complex_table
+    d, log, changed = Data(a.root), Log(), []
+    for rel in ['README.md'] + sorted('docs/' + f for f in os.listdir(os.path.join(a.root, 'docs')) if f.endswith('.md')):
         path = os.path.join(a.root, rel)
-        text = open(path, encoding='utf-8').read()
+        with open(path, encoding='utf-8') as f:
+            text = f.read()
         lines = text.split('\n')
-        if rel == 'README.md':
-            new = readme_table(lines, d, libs, runs, log)
-        else:
-            new = doc_tables(lines, d, libs, rel, log)
-        new_text = '\n'.join(new)
-        if new_text != text:
+        if rel == 'docs/complex.md':
+            lines = complex_table.rewrite(lines, d)
+        lines = function_table(lines, d, rel, log)
+        new = '\n'.join(doc_tables(lines, d, rel, log))
+        if new != text:
             changed.append(rel)
             if not a.check:
-                open(path, 'w', encoding='utf-8').write(new_text)
+                with open(path, 'w', encoding='utf-8') as f:
+                    f.write(new)
     print(f'{"would change" if a.check else "changed"}: {" ".join(changed) or "nothing"}')
     sys.exit(1 if a.check and changed else 0)
 
