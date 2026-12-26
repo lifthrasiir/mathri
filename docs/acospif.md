@@ -4,27 +4,58 @@
 
 ## Timings
 
-On an Apple M4, `|x| ≤ 1`, measured as in [timings.md](timings.md), latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ).
+On an Apple M4, measured as in [timings.md](timings.md), latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ).
 
-| Function | RN | RD | RU | RZ |
-|---|---|---|---|---|
-| CORE-MATH `acospif` | 41.5 / 7.9 | 41.5 / 7.9 | 41.5 / 7.9 | 41.5 / 7.9 |
-| `mathri_acospif_cr` | 45.5 / 8.5<br>(105 / 11.3) | 105 / 11.3<br>(105 / 11.3) | 105 / 11.4<br>(105 / 11.3) | 105 / 11.3<br>(105 / 11.3) |
-| `mathri_acospif_cr_x4` | 128 / 9.6<br>(127 / 9.5) | 127 / 9.5<br>(127 / 9.5) | 127 / 9.5<br>(127 / 9.5) | 127 / 9.5<br>(127 / 9.5) |
-| `mathri_acospif_cr_x8` | 154 / 9.1<br>(154 / 9.1) | 154 / 9.1<br>(154 / 9.1) | 154 / 9.1<br>(154 / 9.1) | 154 / 9.1<br>(154 / 9.1) |
-| `mathri_acospif_cr_x16` | 186 / 8.8<br>(185 / 8.8) | 186 / 8.8<br>(186 / 8.8) | 186 / 8.9<br>(186 / 8.9) | 185 / 8.9<br>(186 / 8.9) |
-| `mathri_acospif_p3` | 45.9 / 9.5<br>(57.7 / 11.3) | 106 / 13.1<br>(106 / 12.1) | 106 / 13.1<br>(106 / 12.1) | 106 / 13.1<br>(106 / 12.1) |
-| `mathri_acospif_p3_x4` | 47.8 / 2.8<br>(68.7 / 6.1) | 127 / 9.5<br>(127 / 9.6) | 127 / 9.5<br>(127 / 9.6) | 127 / 9.6<br>(127 / 9.6) |
-| `mathri_acospif_p3_x8` | 76.2 / 3.0<br>(103 / 6.4) | 168 / 9.8<br>(168 / 9.9) | 168 / 9.9<br>(168 / 9.9) | 168 / 9.9<br>(168 / 9.9) |
-| `mathri_acospif_p3_x16` | 79.8 / 3.0<br>(133 / 6.0) | 200 / 9.2<br>(199 / 9.2) | 200 / 9.2<br>(200 / 9.2) | 199 / 9.2<br>(200 / 9.2) |
-| `mathri_acospif_p7` | 47.0 / 8.2<br>(—) | 106 / 13.1<br>(—) | 106 / 13.1<br>(—) | 106 / 13.1<br>(—) |
-| `mathri_acospif_p7_x4` | 47.2 / 2.5<br>(—) | 127 / 9.5<br>(—) | 127 / 9.5<br>(—) | 127 / 9.5<br>(—) |
-| `mathri_acospif_p7_x8` | 72.0 / 2.7<br>(—) | 168 / 9.8<br>(—) | 168 / 9.8<br>(—) | 170 / 9.9<br>(—) |
-| `mathri_acospif_p7_x16` | 74.4 / 2.7<br>(—) | 200 / 9.2<br>(—) | 199 / 9.3<br>(—) | 200 / 9.2<br>(—) |
-| `mathri_acospif_in` | 121 / 13.4<br>(121 / 13.5) | 121 / 13.5<br>(121 / 13.5) | 121 / 13.5<br>(121 / 13.5) | 121 / 13.5<br>(121 / 13.5) |
-| `mathri_acospif_in_x4` | 136 / 11.2<br>(137 / 11.2) | 137 / 11.2<br>(137 / 11.3) | 137 / 11.2<br>(137 / 11.3) | 137 / 11.2<br>(137 / 11.2) |
-| `mathri_acospif_in_x8` | 165 / 10.2<br>(165 / 10.2) | 165 / 10.3<br>(165 / 10.3) | 165 / 10.3<br>(165 / 10.3) | 165 / 10.3<br>(165 / 10.3) |
-| `mathri_acospif_in_x16` | 189 / 9.5<br>(188 / 9.5) | 189 / 9.5<br>(189 / 9.5) | 189 / 9.4<br>(189 / 9.5) | 189 / 9.4<br>(190 / 9.5) |
+| Function | Domain | RN | RD | RU | RZ |
+|---|---|---|---|---|---|
+| LLVM-libc `acospif` | [-1, 1] | 63.3 / 25.7 | 62.7 / 26.1 | 62.7 / 26.1 | 62.7 / 26.1 |
+| | All (log-uniform) | 39.3 / 10.8 | 39.3 / 11.3 | 39.3 / 11.3 | 39.3 / 11.3 |
+| CORE-MATH `acospif` | [-1, 1] | 40.6 / 7.8 | 40.6 / 7.9 | 40.6 / 7.9 | 40.6 / 7.9 |
+| | All (log-uniform) | 37.8 / 6.0 | 38.2 / 6.8 | 38.2 / 6.8 | 38.3 / 6.8 |
+| `mathri_acospif_cr` | [-1, 1] | 45.7 / 8.5<br>(104 / 11.3) | 104 / 12.3<br>(104 / 11.3) | 104 / 12.3<br>(104 / 11.3) | 104 / 12.3<br>(104 / 11.3) |
+| | All (log-uniform) | 38.5 / 13.3<br>(41.5 / 12.6) | 41.2 / 15.1<br>(41.6 / 12.6) | 41.2 / 15.1<br>(41.5 / 12.6) | 41.2 / 15.1<br>(41.5 / 12.7) |
+| `mathri_acospif_cr_x4` | [-1, 1] | 126 / 9.5<br>(126 / 9.5) | 126 / 9.5<br>(126 / 9.5) | 126 / 9.5<br>(126 / 9.5) | 126 / 9.5<br>(126 / 9.5) |
+| | All (log-uniform) | 100 / 10.0<br>(100 / 10.0) | 100 / 10.0<br>(101 / 10.0) | 100 / 10.0<br>(100 / 10.1) | 100 / 10.0<br>(100 / 10.1) |
+| `mathri_acospif_cr_x8` | [-1, 1] | 153 / 9.1<br>(153 / 9.2) | 153 / 9.1<br>(153 / 9.1) | 152 / 9.1<br>(153 / 9.1) | 153 / 9.1<br>(153 / 9.1) |
+| | All (log-uniform) | 144 / 9.8<br>(143 / 9.9) | 143 / 9.9<br>(143 / 9.8) | 143 / 9.9<br>(143 / 9.9) | 143 / 9.9<br>(143 / 9.9) |
+| `mathri_acospif_cr_x16` | [-1, 1] | 185 / 8.9<br>(184 / 8.9) | 184 / 8.8<br>(184 / 8.8) | 184 / 8.8<br>(184 / 8.8) | 184 / 8.8<br>(184 / 8.8) |
+| | All (log-uniform) | 192 / 9.9<br>(192 / 10.0) | 192 / 9.9<br>(192 / 9.9) | 192 / 9.9<br>(192 / 10.0) | 192 / 9.9<br>(192 / 9.9) |
+| `mathri_acospif_p0` | [-1, 1] | 53.7 / 10.2<br>(59.1 / 12.6) | 105 / 13.1<br>(105 / 12.1) | 104 / 13.1<br>(105 / 12.1) | 105 / 13.1<br>(105 / 12.1) |
+| | All (log-uniform) | 27.9 / 17.9<br>(23.8 / 6.9) | 40.5 / 17.0<br>(40.5 / 14.2) | 40.3 / 17.0<br>(40.5 / 14.2) | 40.3 / 17.0<br>(40.6 / 14.2) |
+| `mathri_acospif_p0_x4` | [-1, 1] | 50.6 / 4.6<br>(69.4 / 8.0) | 126 / 9.6<br>(126 / 9.6) | 126 / 9.6<br>(126 / 9.6) | 126 / 9.6<br>(126 / 9.6) |
+| | All (log-uniform) | 53.1 / 6.2<br>(51.1 / 5.9) | 100 / 10.1<br>(101 / 10.2) | 100 / 10.1<br>(101 / 10.2) | 100 / 10.2<br>(101 / 10.2) |
+| `mathri_acospif_p0_x8` | [-1, 1] | 85.5 / 5.2<br>(132 / 9.2) | 166 / 9.7<br>(166 / 9.7) | 167 / 9.8<br>(166 / 9.7) | 166 / 9.7<br>(166 / 9.7) |
+| | All (log-uniform) | 87.7 / 5.6<br>(109 / 7.8) | 159 / 10.5<br>(160 / 10.4) | 159 / 10.4<br>(160 / 10.4) | 159 / 10.4<br>(160 / 10.5) |
+| `mathri_acospif_p0_x16` | [-1, 1] | 109 / 5.8<br>(163 / 8.8) | 198 / 9.1<br>(198 / 9.2) | 198 / 9.1<br>(197 / 9.2) | 198 / 9.2<br>(197 / 9.2) |
+| | All (log-uniform) | 124 / 7.0<br>(148 / 7.9) | 206 / 10.2<br>(206 / 10.2) | 206 / 10.2<br>(206 / 10.2) | 206 / 10.2<br>(206 / 10.2) |
+| `mathri_acospif_p0_v_x4` | [-1, 1] | —<br>(65.8 / 7.0) | —<br>(126 / 9.6) | —<br>(126 / 9.6) | —<br>(126 / 9.6) |
+| | All (log-uniform) | —<br>(64.5 / 7.4) | —<br>(101 / 10.2) | —<br>(100 / 10.2) | —<br>(101 / 10.2) |
+| `mathri_acospif_p0_v_x8` | [-1, 1] | —<br>(100 / 7.4) | —<br>(166 / 9.7) | —<br>(166 / 9.7) | —<br>(166 / 9.7) |
+| | All (log-uniform) | —<br>(100 / 7.4) | —<br>(160 / 10.4) | —<br>(160 / 10.4) | —<br>(159 / 10.4) |
+| `mathri_acospif_p0_v_x16` | [-1, 1] | —<br>(136 / 7.1) | —<br>(198 / 9.2) | —<br>(198 / 9.2) | —<br>(198 / 9.2) |
+| | All (log-uniform) | —<br>(136 / 7.0) | —<br>(206 / 10.2) | —<br>(206 / 10.2) | —<br>(206 / 10.2) |
+| `mathri_acospif_p3` | [-1, 1] | 33.1 / 6.6<br>(56.7 / 11.3) | 105 / 13.1<br>(105 / 12.1) | 105 / 13.1<br>(105 / 12.1) | 105 / 13.1<br>(105 / 12.1) |
+| | All (log-uniform) | 10.7 / 9.2<br>(12.8 / 10.1) | 40.4 / 17.0<br>(40.5 / 14.2) | 40.5 / 17.0<br>(40.5 / 14.2) | 40.4 / 17.0<br>(40.6 / 14.2) |
+| `mathri_acospif_p3_x4` | [-1, 1] | 33.2 / 2.0<br>(67.7 / 6.1) | 126 / 9.6<br>(126 / 9.5) | 126 / 9.6<br>(126 / 9.5) | 126 / 9.6<br>(126 / 9.5) |
+| | All (log-uniform) | 41.5 / 5.3<br>(52.2 / 6.5) | 101 / 10.2<br>(101 / 10.2) | 101 / 10.1<br>(101 / 10.3) | 100 / 10.2<br>(101 / 10.3) |
+| `mathri_acospif_p3_x8` | [-1, 1] | 53.6 / 2.0<br>(102 / 6.5) | 169 / 9.7<br>(167 / 9.8) | 167 / 9.7<br>(166 / 9.7) | 170 / 9.8<br>(167 / 9.8) |
+| | All (log-uniform) | 60.4 / 2.9<br>(96.9 / 6.4) | 160 / 10.3<br>(160 / 10.4) | 160 / 10.4<br>(160 / 10.4) | 160 / 10.4<br>(160 / 10.4) |
+| `mathri_acospif_p3_x16` | [-1, 1] | 59.2 / 2.0<br>(130 / 6.2) | 198 / 9.2<br>(198 / 9.2) | 198 / 9.2<br>(198 / 9.2) | 198 / 9.2<br>(197 / 9.2) |
+| | All (log-uniform) | 62.4 / 2.4<br>(130 / 6.1) | 206 / 10.2<br>(206 / 10.2) | 206 / 10.1<br>(206 / 10.2) | 206 / 10.2<br>(206 / 10.2) |
+| `mathri_acospif_p3_v_x4` | [-1, 1] | 35.2 / 1.9<br>(—) | 126 / 9.6<br>(—) | 126 / 9.6<br>(—) | 126 / 9.6<br>(—) |
+| | All (log-uniform) | 35.2 / 1.8<br>(—) | 100 / 10.1<br>(—) | 101 / 10.1<br>(—) | 100 / 10.2<br>(—) |
+| `mathri_acospif_p3_v_x8` | [-1, 1] | 58.2 / 2.1<br>(—) | 167 / 9.7<br>(—) | 167 / 9.7<br>(—) | 169 / 9.7<br>(—) |
+| | All (log-uniform) | 58.1 / 2.1<br>(—) | 159 / 10.3<br>(—) | 159 / 10.3<br>(—) | 159 / 10.3<br>(—) |
+| `mathri_acospif_p3_v_x16` | [-1, 1] | 66.0 / 2.1<br>(—) | 198 / 9.2<br>(—) | 198 / 9.2<br>(—) | 198 / 9.2<br>(—) |
+| | All (log-uniform) | 66.5 / 2.1<br>(—) | 207 / 10.2<br>(—) | 207 / 10.2<br>(—) | 207 / 10.2<br>(—) |
+| `mathri_acospif_in` | [-1, 1] | 59.0 / 10.9<br>(73.8 / 19.0) | 122 / 16.7<br>(122 / 16.6) | 122 / 16.6<br>(122 / 16.6) | 122 / 16.6<br>(122 / 16.6) |
+| | All (log-uniform) | 30.1 / 11.8<br>(34.8 / 12.7) | 57.6 / 18.2<br>(57.7 / 18.2) | 57.6 / 18.2<br>(57.5 / 18.2) | 57.6 / 18.2<br>(57.6 / 18.2) |
+| `mathri_acospif_in_x4` | [-1, 1] | 80.7 / 11.0<br>(80.1 / 13.0) | 152 / 15.5<br>(146 / 15.5) | 152 / 15.5<br>(145 / 15.5) | 153 / 15.5<br>(145 / 15.5) |
+| | All (log-uniform) | 60.7 / 9.9<br>(68.3 / 11.3) | 127 / 16.4<br>(121 / 16.3) | 127 / 16.4<br>(122 / 16.2) | 127 / 16.4<br>(122 / 16.3) |
+| `mathri_acospif_in_x8` | [-1, 1] | 124 / 11.2<br>(124 / 12.4) | 188 / 15.9<br>(186 / 15.8) | 188 / 15.9<br>(186 / 15.8) | 188 / 16.0<br>(186 / 15.8) |
+| | All (log-uniform) | 98.9 / 8.7<br>(120 / 11.5) | 176 / 16.7<br>(175 / 16.8) | 175 / 16.7<br>(175 / 16.7) | 176 / 16.7<br>(176 / 16.6) |
+| `mathri_acospif_in_x16` | [-1, 1] | 182 / 10.7<br>(195 / 12.0) | 251 / 15.5<br>(251 / 15.5) | 252 / 15.5<br>(252 / 15.5) | 251 / 15.5<br>(251 / 15.4) |
+| | All (log-uniform) | 176 / 10.0<br>(206 / 12.3) | 273 / 16.5<br>(272 / 16.6) | 273 / 16.5<br>(272 / 16.5) | 273 / 16.6<br>(272 / 16.6) |
 
 The M4 rows of `_cr` with FMA in round-to-nearest are of the present program ([Rows](#rows)); the SPMD versions, the other rounding modes and the build without FMA still run the former one. Both were also measured on a cloud x86 machine (an Intel Xeon virtual machine at 2.1 GHz, clang 18, `-O3 -march=x86-64-v3`, by [`tests/proto/atrig32_bench.c`](../tests/proto/atrig32_bench.c) on the C printed from Lean; time-stamp counter ticks, as the machine gives no cycle counter; the minimum of 10 runs, whose medians are 10–30% higher on this shared machine), latency / throughput:
 
@@ -53,8 +84,6 @@ The programs without FMA beside those before them, on the same machine, `-march=
 | `_p0` | 16.4 / 5.19 | 20.3 / 2.92 |
 | `_in`, before | 35.0 / 10.21 | 42.5 / 5.75 |
 | `_in` | 20.0 / 9.23 | 26.9 / 5.04 |
-
-The M4 cells above with FMA of `_p3`, `_p7` and `_in`, and those without FMA of `_in`, are of the programs before the present ones and wait to be measured again.
 
 ## The program
 

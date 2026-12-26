@@ -4,21 +4,42 @@ ISO C's `lgamma`: `log |Γ(x)|`, with no `signgam` (mathri keeps no global state
 
 ## Timings
 
-On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ). A cell with one timing is of a program that uses no FMA, or that was timed with FMA only. The `_cr` cells with FMA are of the program that `mathri_lgammaf_cr_all` runs now, before the present `mathri_lgammaf_cr` ([below](#the-cells-of-_cr-with-fma)), which has not been measured on the M4.
+On an Apple M4, measured as in [timings.md](timings.md), latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ).
 
-| Function | RN | RD | RU | RZ |
-|---|---|---|---|---|
-| Apple `lgammaf` | 139 / 71.3 | 140 / 68.4 | 139 / 69.1 | 140 / 68.7 |
-| glibc `lgammaf` | 110 / 62.0 | 111 / 61.9 | 111 / 61.8 | 110 / 61.8 |
-| CORE-MATH `lgammaf` | 88.6 / 53.0 | 88.7 / 52.3 | 88.6 / 52.2 | 88.6 / 52.4 |
-| `mathri_lgammaf_cr` | 56.6 / 14.4<br>(217 / 68.4) | 212 / 83.8<br>(211 / 82.8) | 212 / 83.7<br>(211 / 82.6) | 212 / 83.8<br>(211 / 82.7) |
-| `mathri_lgammaf_cr_x4` | 383 / 78.3<br>(382 / 78.4) | 383 / 78.4<br>(383 / 78.4) | 383 / 78.4<br>(383 / 78.5) | 383 / 78.3<br>(383 / 78.5) |
-| `mathri_lgammaf_cr_x8` | 562 / 62.3<br>(561 / 62.3) | 561 / 62.4<br>(561 / 62.4) | 561 / 62.4<br>(562 / 62.3) | 562 / 62.5<br>(561 / 62.5) |
-| `mathri_lgammaf_cr_x16` | 943 / 56.8<br>(950 / 56.6) | 944 / 56.8<br>(948 / 56.7) | 943 / 56.9<br>(948 / 56.7) | 944 / 56.9<br>(949 / 56.7) |
-| `mathri_lgammaf_in` | 234 / 70.0<br>(234 / 70.3) | 228 / 85.2<br>(228 / 84.8) | 228 / 84.9<br>(228 / 85.0) | 228 / 85.2<br>(228 / 85.3) |
-| `mathri_lgammaf_in_x4` | 382 / 79.9<br>(382 / 79.9) | 382 / 80.0<br>(383 / 80.1) | 383 / 80.0<br>(383 / 80.1) | 383 / 79.9<br>(383 / 80.1) |
-| `mathri_lgammaf_in_x8` | 566 / 64.1<br>(566 / 64.1) | 567 / 64.1<br>(567 / 64.0) | 567 / 64.0<br>(566 / 64.0) | 567 / 64.1<br>(567 / 64.0) |
-| `mathri_lgammaf_in_x16` | 961 / 58.2<br>(960 / 58.1) | 960 / 58.3<br>(959 / 58.2) | 960 / 58.2<br>(959 / 58.1) | 960 / 58.3<br>(960 / 58.1) |
+| Function | Domain | RN | RD | RU | RZ |
+|---|---|---|---|---|---|
+| Apple `lgammaf` | [-π/2, π/2] | 139 / 71.3 | 139 / 68.9 | 138 / 68.8 | 138 / 69.0 |
+| | All (log-uniform) | 113 / 54.7 | 113 / 52.0 | 113 / 51.9 | 113 / 51.8 |
+| glibc `lgammaf` | [-π/2, π/2] | 110 / 61.4 | 110 / 61.5 | 110 / 61.4 | 109 / 61.1 |
+| | All (log-uniform) | 70.3 / 44.8 | 70.0 / 44.8 | 70.2 / 45.5 | 69.8 / 44.8 |
+| musl `lgammaf` | [-π/2, π/2] | 124 / 70.8 | 124 / 69.0 | 124 / 68.9 | 124 / 68.8 |
+| | All (log-uniform) | 77.8 / 47.7 | 77.8 / 46.0 | 77.8 / 45.9 | 77.8 / 45.8 |
+| CORE-MATH `lgammaf` | [-π/2, π/2] | 87.4 / 52.9 | 87.6 / 53.0 | 87.8 / 53.0 | 87.7 / 52.9 |
+| | All (log-uniform) | 74.9 / 52.7 | 74.9 / 52.3 | 74.8 / 52.3 | 74.8 / 52.1 |
+| `mathri_lgammaf_cr` | [-π/2, π/2] | 55.2 / 14.4<br>(216 / 67.4) | 211 / 84.2<br>(210 / 82.9) | 211 / 83.7<br>(210 / 82.5) | 211 / 84.5<br>(210 / 82.5) |
+| | All (log-uniform) | 97.5 / 49.6<br>(104 / 43.6) | 106 / 44.7<br>(105 / 43.9) | 106 / 44.8<br>(105 / 43.9) | 105 / 44.8<br>(105 / 44.0) |
+| `mathri_lgammaf_cr_x4` | [-π/2, π/2] | 382 / 78.5<br>(381 / 78.5) | 382 / 78.3<br>(381 / 78.3) | 382 / 78.3<br>(382 / 78.3) | 381 / 78.3<br>(382 / 78.2) |
+| | All (log-uniform) | 337 / 64.9<br>(337 / 65.1) | 337 / 64.6<br>(337 / 64.7) | 337 / 64.8<br>(336 / 64.8) | 337 / 64.6<br>(337 / 64.7) |
+| `mathri_lgammaf_cr_x8` | [-π/2, π/2] | 560 / 62.4<br>(560 / 62.3) | 561 / 62.3<br>(560 / 62.4) | 561 / 62.4<br>(561 / 62.3) | 560 / 62.4<br>(560 / 62.4) |
+| | All (log-uniform) | 624 / 70.1<br>(624 / 70.3) | 624 / 70.1<br>(624 / 70.0) | 623 / 70.0<br>(622 / 70.1) | 623 / 70.2<br>(624 / 70.1) |
+| `mathri_lgammaf_cr_x16` | [-π/2, π/2] | 942 / 57.0<br>(948 / 57.1) | 942 / 56.8<br>(948 / 57.1) | 941 / 56.6<br>(950 / 57.1) | 942 / 56.7<br>(949 / 56.9) |
+| | All (log-uniform) | 1336 / 81.7<br>(1337 / 81.8) | 1338 / 81.6<br>(1337 / 81.6) | 1336 / 81.7<br>(1337 / 81.5) | 1337 / 81.7<br>(1338 / 81.7) |
+| `mathri_lgammaf_p0` | [-π/2, π/2] | 188 / 60.5<br>(192 / 60.8) | 225 / 86.4<br>(225 / 86.4) | 225 / 86.3<br>(225 / 86.6) | 225 / 86.5<br>(225 / 86.5) |
+| | All (log-uniform) | 91.8 / 44.4<br>(94.9 / 44.6) | 115 / 47.8<br>(116 / 46.9) | 115 / 48.0<br>(116 / 47.0) | 115 / 47.8<br>(116 / 47.0) |
+| `mathri_lgammaf_p0_x4` | [-π/2, π/2] | 198 / 34.4<br>(205 / 35.5) | 385 / 82.1<br>(385 / 82.1) | 386 / 82.1<br>(386 / 82.1) | 385 / 82.1<br>(385 / 82.1) |
+| | All (log-uniform) | 276 / 57.4<br>(280 / 58.5) | 338 / 66.5<br>(339 / 66.5) | 338 / 66.5<br>(339 / 66.5) | 338 / 66.6<br>(338 / 66.7) |
+| `mathri_lgammaf_p0_x8` | [-π/2, π/2] | 258 / 27.7<br>(263 / 28.2) | 589 / 67.2<br>(589 / 67.4) | 589 / 67.3<br>(589 / 67.4) | 589 / 67.2<br>(589 / 67.4) |
+| | All (log-uniform) | 501 / 56.9<br>(506 / 57.7) | 646 / 73.9<br>(647 / 73.8) | 645 / 73.9<br>(646 / 73.8) | 645 / 73.8<br>(647 / 74.0) |
+| `mathri_lgammaf_p0_x16` | [-π/2, π/2] | 423 / 25.0<br>(426 / 25.3) | 994 / 60.6<br>(999 / 60.8) | 994 / 60.5<br>(999 / 60.8) | 995 / 60.5<br>(999 / 60.7) |
+| | All (log-uniform) | 1124 / 69.1<br>(1132 / 69.2) | 1388 / 85.2<br>(1394 / 85.5) | 1391 / 85.4<br>(1392 / 85.5) | 1389 / 85.3<br>(1392 / 85.4) |
+| `mathri_lgammaf_in` | [-π/2, π/2] | 70.4 / 18.1<br>(233 / 70.2) | 233 / 87.6<br>(227 / 85.1) | 233 / 88.1<br>(227 / 84.9) | 232 / 87.7<br>(227 / 84.8) |
+| | All (log-uniform) | 112 / 53.6<br>(118 / 45.0) | 122 / 47.6<br>(118 / 45.4) | 122 / 47.8<br>(118 / 45.5) | 121 / 47.6<br>(118 / 45.5) |
+| `mathri_lgammaf_in_x4` | [-π/2, π/2] | 98.8 / 16.8<br>(381 / 79.9) | 488 / 88.0<br>(381 / 79.8) | 488 / 88.3<br>(381 / 79.8) | 488 / 88.1<br>(381 / 79.9) |
+| | All (log-uniform) | 295 / 55.8<br>(332 / 65.3) | 278 / 47.7<br>(331 / 65.2) | 277 / 47.8<br>(331 / 65.2) | 277 / 47.6<br>(331 / 65.3) |
+| `mathri_lgammaf_in_x8` | [-π/2, π/2] | 164 / 17.1<br>(564 / 64.1) | 719 / 89.0<br>(565 / 64.0) | 721 / 89.2<br>(565 / 64.0) | 721 / 89.2<br>(566 / 64.0) |
+| | All (log-uniform) | 570 / 66.1<br>(627 / 72.0) | 404 / 49.3<br>(627 / 72.0) | 406 / 49.4<br>(626 / 71.9) | 405 / 49.4<br>(628 / 72.1) |
+| `mathri_lgammaf_in_x16` | [-π/2, π/2] | 263 / 16.4<br>(962 / 58.4) | 1436 / 90.1<br>(960 / 58.3) | 1437 / 90.5<br>(958 / 58.5) | 1437 / 90.0<br>(961 / 58.5) |
+| | All (log-uniform) | 1180 / 73.7<br>(1360 / 83.4) | 805 / 50.3<br>(1361 / 83.7) | 807 / 50.4<br>(1361 / 83.5) | 805 / 50.4<br>(1362 / 83.7) |
 
 `mathri_lgammaf_p0` runs [the fast program](#the-fast-p0) in round-to-nearest, and `mathri_lgammaf_p0_any` (the program above, with the CellPoly logarithm and the same promise) in the other modes.
 
@@ -92,7 +113,7 @@ The scan's output is the list between the markers, byte for byte (the audit comm
 
 `mathri_lgammaf_in` returns a strict enclosure `[lo, hi]` of `log |Γ(x)|` in every rounding mode (`LgammaSpec32In` in `Mathri/Lgamma/Spec.lean`; theorem `Mathri.Lgamma.lgInFn_spec` in [`Mathri/Lgamma/F32/IN/Spec.lean`](../Mathri/Lgamma/F32/IN/Spec.lean), instance in [`Mathri/Lgamma/F32/IN/Gen.lean`](../Mathri/Lgamma/F32/IN/Gen.lean)), with no axiom beyond that of `mathri_lgammaf_cr` (`Mathri.TMD.lgammaf_cell`) and no rounding-mode guard (`Mathri.Registry.anyModesIn`). It runs the paths of `mathri_lgammaf_cr`, whose error bound is proved in every mode, or the binary64 that `lgammaf_cr` lists for one of its 991 exceptions, and takes the binary32 ends of its binary64 in the caller's mode by `Mathri.F32.tail2IR` (one comparison and two selects): by the axiom, that binary64 lies strictly inside the cell of the 25-bit grid that holds the exact value, so its directed roundings are the exact value's. Every listed cell lies above 2<sup>-149</sup> (`lgNearBig`, decided by the kernel), and so does every unlisted result, by the absolute part of the bound or `lgam_rel_ge`. `1` and `2` give `[+0, +0]`; from `x = 0x1.895f1cp121` the ends are `[max finite, +∞]`; `±0`, the negative integers and `±∞` give `[+∞, +∞]`, NaN NaN.
 
-With FMA and to nearest `mathri_lgammaf_in` runs the kernel of [the cells of `_cr`](#the-cells-of-_cr-with-fma) and the neighbour test `Mathri.F32.nbrF32` (`K = 24·2^52 + 2^44`) where the kernel's value is above `2^-13` in magnitude (`Mathri/Lgamma/F32/IN/Quick.lean`, `lgQuickIn_spec`, in every mode); the program above, a cold function, takes the other inputs and the other modes, and is the FMA-free variant. The cells of `mathri_lgammaf_in` in the table are of the program before.
+With FMA and to nearest `mathri_lgammaf_in` runs the kernel of [the cells of `_cr`](#the-cells-of-_cr-with-fma) and the neighbour test `Mathri.F32.nbrF32` (`K = 24·2^52 + 2^44`) where the kernel's value is above `2^-13` in magnitude (`Mathri/Lgamma/F32/IN/Quick.lean`, `lgQuickIn_spec`, in every mode); the program above, a cold function, takes the other inputs and the other modes, and is the FMA-free variant.
 
 ## The `p0` program
 
@@ -102,27 +123,44 @@ A work version, which no public name runs: the same binary64 with the last round
 
 ## Timings
 
-On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing. Outside round-to-nearest the `p0` programs run behind the rounding-mode guard, and `_cr` takes the ends of `_in`.
+On an Apple M4, measured as in [timings.md](timings.md), latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing. Outside round-to-nearest the `p0` programs run behind the rounding-mode guard, and `_cr` takes the ends of `_in`.
 
-| Function | RN | RD | RU | RZ |
-|---|---|---|---|---|
-| Apple `lgamma` | 132 / 68.9 | 132 / 67.0 | 132 / 66.8 | 132 / 66.8 |
-| glibc `lgamma` | 126 / 67.7 | 160 / 125 | 160 / 125 | 160 / 125 |
-| CORE-MATH `lgamma` | 139 / 52.4 | 138 / 53.1 | 138 / 52.9 | 138 / 53.0 |
-| `mathri_lgamma_cr` | 142 / 66.2<br>(174 / 90.8) | 273 / 273<br>(308 / 307) | 271 / 273<br>(309 / 307) | 279 / 277<br>(315 / 312) |
-| `mathri_lgamma_cr_x2` | 240 / 91.5<br>(272 / 110) | 357 / 180<br>(392 / 198) | 356 / 180<br>(392 / 198) | 360 / 180<br>(394 / 198) |
-| `mathri_lgamma_cr_x4` | 434 / 97.8<br>(527 / 122) | 576 / 142<br>(668 / 165) | 577 / 142<br>(668 / 165) | 587 / 144<br>(678 / 167) |
-| `mathri_lgamma_cr_x8` | 822 / 99.0<br>(1022 / 124) | 1047 / 130<br>(1254 / 156) | 1048 / 131<br>(1256 / 156) | 1061 / 131<br>(1265 / 157) |
-| `mathri_lgamma_in` | 160 / 69.0<br>(191 / 92.7) | 246 / 247<br>(282 / 282) | 246 / 247<br>(282 / 282) | 246 / 247<br>(282 / 282) |
-| `mathri_lgamma_in_x2` | 255 / 99.1<br>(288 / 117) | 354 / 179<br>(387 / 196) | 353 / 179<br>(387 / 196) | 353 / 179<br>(387 / 196) |
-| `mathri_lgamma_in_x4` | 464 / 106<br>(555 / 129) | 557 / 139<br>(648 / 162) | 557 / 139<br>(648 / 161) | 558 / 139<br>(647 / 162) |
-| `mathri_lgamma_in_x8` | 916 / 113<br>(1121 / 139) | 1026 / 128<br>(1231 / 154) | 1024 / 128<br>(1229 / 154) | 1026 / 128<br>(1230 / 154) |
-| `mathri_lgamma_p0` | 170 / 77.2<br>(205 / 128) | 260 / 261<br>(292 / 296) | 260 / 261<br>(294 / 295) | 260 / 261<br>(295 / 295) |
-| `mathri_lgamma_p0_x2` | 224 / 74.6<br>(275 / 108) | 321 / 161<br>(369 / 186) | 321 / 161<br>(368 / 186) | 321 / 161<br>(368 / 186) |
-| `mathri_lgamma_p0_x4` | 317 / 64.5<br>(474 / 107) | 414 / 101<br>(569 / 139) | 414 / 101<br>(569 / 139) | 414 / 101<br>(570 / 139) |
-| `mathri_lgamma_p0_x8` | 492 / 59.4<br>(853 / 103) | 595 / 72.9<br>(957 / 118) | 595 / 72.9<br>(958 / 118) | 595 / 72.8<br>(959 / 118) |
-
-The cells of `mathri_lgamma_*` are of the programs before [the quick kernel](#the-quick-kernel); they have not been measured again on the M4.
+| Function | Domain | RN | RD | RU | RZ |
+|---|---|---|---|---|---|
+| Apple `lgamma` | [-π/2, π/2] | 132 / 69.0 | 132 / 66.8 | 131 / 66.5 | 131 / 65.7 |
+| | All (log-uniform) | 77.3 / 43.1 | 77.3 / 40.9 | 77.3 / 40.6 | 77.3 / 40.7 |
+| glibc `lgamma` | [-π/2, π/2] | 126 / 67.0 | 159 / 123 | 159 / 123 | 159 / 122 |
+| | All (log-uniform) | 67.5 / 40.5 | 69.7 / 43.1 | 69.8 / 43.4 | 69.6 / 43.1 |
+| musl `lgamma` | [-π/2, π/2] | 131 / 75.5 | 130 / 73.7 | 130 / 73.6 | 129 / 73.4 |
+| | All (log-uniform) | 69.3 / 40.9 | 69.0 / 39.4 | 69.1 / 39.3 | 69.0 / 39.3 |
+| CORE-MATH `lgamma` | [-π/2, π/2] | 138 / 52.5 | 137 / 51.1 | 137 / 51.2 | 137 / 51.0 |
+| | All (log-uniform) | 84.7 / 40.0 | 84.6 / 38.9 | 84.6 / 38.9 | 84.7 / 38.9 |
+| GSL `gsl_sf_lngamma` | [-π/2, π/2] | 140 / 64.7 | 141 / 63.7 | 141 / 63.4 | 141 / 63.5 |
+| | All (log-uniform) | 108 / 51.2 | 108 / 50.0 | 108 / 50.0 | 108 / 50.0 |
+| `mathri_lgamma_cr` | [-π/2, π/2] | 84.3 / 32.4<br>(98.5 / 46.5) | 201 / 199<br>(213 / 214) | 200 / 201<br>(214 / 215) | 204 / 207<br>(218 / 219) |
+| | All (log-uniform) | 111 / 51.1<br>(131 / 58.2) | 243 / 240<br>(263 / 261) | 244 / 240<br>(266 / 261) | 244 / 241<br>(270 / 263) |
+| `mathri_lgamma_cr_x2` | [-π/2, π/2] | 104 / 33.0<br>(121 / 41.6) | 214 / 111<br>(234 / 121) | 214 / 111<br>(234 / 121) | 216 / 111<br>(235 / 121) |
+| | All (log-uniform) | 234 / 76.7<br>(259 / 85.1) | 332 / 168<br>(358 / 181) | 332 / 168<br>(358 / 181) | 334 / 168<br>(360 / 181) |
+| `mathri_lgamma_cr_x4` | [-π/2, π/2] | 175 / 32.5<br>(200 / 40.3) | 303 / 74.0<br>(336 / 82.6) | 304 / 74.5<br>(337 / 83.0) | 316 / 76.6<br>(348 / 85.1) |
+| | All (log-uniform) | 415 / 80.1<br>(447 / 89.7) | 535 / 133<br>(563 / 139) | 537 / 133<br>(564 / 139) | 546 / 135<br>(573 / 142) |
+| `mathri_lgamma_cr_x8` | [-π/2, π/2] | 279 / 31.8<br>(336 / 39.1) | 446 / 54.4<br>(518 / 63.5) | 447 / 54.9<br>(517 / 63.2) | 460 / 56.9<br>(534 / 65.3) |
+| | All (log-uniform) | 735 / 88.7<br>(851 / 102) | 929 / 115<br>(1043 / 129) | 929 / 115<br>(1045 / 130) | 941 / 118<br>(1061 / 132) |
+| `mathri_lgamma_p0` | [-π/2, π/2] | 79.6 / 28.3<br>(92.9 / 41.4) | 161 / 163<br>(175 / 179) | 161 / 163<br>(175 / 179) | 161 / 163<br>(175 / 179) |
+| | All (log-uniform) | 79.1 / 36.6<br>(93.2 / 46.7) | 170 / 170<br>(183 / 183) | 170 / 170<br>(183 / 183) | 170 / 170<br>(182 / 183) |
+| `mathri_lgamma_p0_x2` | [-π/2, π/2] | 96.6 / 29.4<br>(112 / 37.2) | 183 / 93.8<br>(192 / 101) | 183 / 92.9<br>(192 / 100) | 183 / 93.6<br>(192 / 100) |
+| | All (log-uniform) | 130 / 40.1<br>(146 / 49.8) | 219 / 113<br>(238 / 122) | 219 / 113<br>(239 / 122) | 218 / 113<br>(239 / 122) |
+| `mathri_lgamma_p0_x4` | [-π/2, π/2] | 161 / 29.6<br>(184 / 36.6) | 263 / 63.8<br>(289 / 69.7) | 263 / 63.8<br>(289 / 69.6) | 263 / 63.7<br>(288 / 69.8) |
+| | All (log-uniform) | 209 / 40.0<br>(258 / 53.4) | 309 / 75.1<br>(359 / 87.1) | 310 / 75.2<br>(358 / 87.1) | 310 / 75.2<br>(359 / 87.1) |
+| `mathri_lgamma_p0_x8` | [-π/2, π/2] | 252 / 28.6<br>(305 / 35.2) | 377 / 46.3<br>(432 / 52.6) | 376 / 46.2<br>(431 / 52.6) | 376 / 46.3<br>(432 / 52.6) |
+| | All (log-uniform) | 382 / 43.9<br>(513 / 59.7) | 490 / 60.8<br>(627 / 76.8) | 491 / 60.9<br>(627 / 76.8) | 490 / 60.9<br>(627 / 76.9) |
+| `mathri_lgamma_in` | [-π/2, π/2] | 87.9 / 35.7<br>(99.5 / 49.2) | 179 / 180<br>(192 / 194) | 179 / 181<br>(191 / 194) | 179 / 181<br>(192 / 194) |
+| | All (log-uniform) | 125 / 53.6<br>(145 / 60.5) | 217 / 217<br>(239 / 237) | 217 / 217<br>(239 / 238) | 217 / 215<br>(239 / 238) |
+| `mathri_lgamma_in_x2` | [-π/2, π/2] | 111 / 36.6<br>(128 / 45.2) | 211 / 109<br>(230 / 119) | 211 / 109<br>(231 / 119) | 212 / 109<br>(230 / 120) |
+| | All (log-uniform) | 247 / 82.0<br>(272 / 90.8) | 329 / 166<br>(354 / 179) | 329 / 166<br>(355 / 179) | 329 / 166<br>(355 / 179) |
+| `mathri_lgamma_in_x4` | [-π/2, π/2] | 186 / 37.4<br>(213 / 43.8) | 284 / 72.3<br>(320 / 80.8) | 283 / 72.1<br>(320 / 80.8) | 283 / 72.3<br>(320 / 80.8) |
+| | All (log-uniform) | 438 / 86.5<br>(464 / 95.3) | 512 / 129<br>(543 / 136) | 513 / 129<br>(542 / 136) | 513 / 129<br>(543 / 136) |
+| `mathri_lgamma_in_x8` | [-π/2, π/2] | 320 / 40.0<br>(388 / 48.0) | 429 / 53.6<br>(499 / 62.2) | 429 / 53.6<br>(499 / 62.1) | 430 / 53.6<br>(498 / 62.2) |
+| | All (log-uniform) | 801 / 98.8<br>(915 / 113) | 911 / 115<br>(1025 / 128) | 912 / 115<br>(1024 / 128) | 916 / 115<br>(1025 / 128) |
 
 `mathri_lgamma_cr` is [correctly rounded](#correct-rounding-binary64) and `mathri_lgamma_in` a [strict enclosure](#interval-version-binary64), both on the axiom `Mathri.TMD.lgamma_tmd`.
 
