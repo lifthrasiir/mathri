@@ -1,0 +1,557 @@
+function	domain	set
+acos	typical	[-1, 1]
+acos	log-uniform	[-1, 1]
+acosdf	typical	[-1, 1]
+acosdf	log-uniform	[-1, 1]
+acosf	typical	[-1, 1]
+acosf	log-uniform	[-1, 1]
+acosh	typical	[1, 1+π/2]
+acosh	log-uniform	[1, ∞)
+acoshf	typical	[1, 1+π/2]
+acoshf	log-uniform	[1, ∞)
+acospi	typical	[-1, 1]
+acospi	log-uniform	[-1, 1]
+acospif	typical	[-1, 1]
+acospif	log-uniform	[-1, 1]
+acot	typical	[-π/2, π/2]
+acot	log-uniform	(-∞, ∞)
+acotf	typical	[-π/2, π/2]
+acotf	log-uniform	(-∞, ∞)
+acoth	typical	±(1, 1+π/2]
+acoth	log-uniform	±(1, ∞)
+acothf	typical	±(1, 1+π/2]
+acothf	log-uniform	±(1, ∞)
+acsc	typical	±[1, 1+π/2]
+acsc	log-uniform	±[1, ∞)
+acscf	typical	±[1, 1+π/2]
+acscf	log-uniform	±[1, ∞)
+acsch	typical	[-π/2, π/2]
+acsch	log-uniform	(-∞, ∞)
+acschf	typical	[-π/2, π/2]
+acschf	log-uniform	(-∞, ∞)
+agm	typical	(0, π/2]²
+agm	log-uniform	(0, ∞)²
+agmf	typical	(0, π/2]²
+agmf	log-uniform	(0, ∞)²
+asec	typical	±[1, 1+π/2]
+asec	log-uniform	±[1, ∞)
+asecf	typical	±[1, 1+π/2]
+asecf	log-uniform	±[1, ∞)
+asech	typical	(0, 1]
+asech	log-uniform	(0, 1]
+asechf	typical	(0, 1]
+asechf	log-uniform	(0, 1]
+asin	typical	[-1, 1]
+asin	log-uniform	[-1, 1]
+asindf	typical	[-1, 1]
+asindf	log-uniform	[-1, 1]
+asinf	typical	[-1, 1]
+asinf	log-uniform	[-1, 1]
+asinh	typical	[-π/2, π/2]
+asinh	log-uniform	(-∞, ∞)
+asinhf	typical	[-π/2, π/2]
+asinhf	log-uniform	(-∞, ∞)
+asinpi	typical	[-1, 1]
+asinpi	log-uniform	[-1, 1]
+asinpif	typical	[-1, 1]
+asinpif	log-uniform	[-1, 1]
+atan	typical	[-π/2, π/2]
+atan	log-uniform	(-∞, ∞)
+atan2	typical	[-1, 1]²
+atan2	log-uniform	(-∞, ∞)²
+atan2f	typical	[-1, 1]²
+atan2f	log-uniform	(-∞, ∞)²
+atan2pi	typical	[-1, 1]²
+atan2pi	log-uniform	(-∞, ∞)²
+atan2pif	typical	[-1, 1]²
+atan2pif	log-uniform	(-∞, ∞)²
+atandf	typical	[-π/2, π/2]
+atandf	log-uniform	(-∞, ∞)
+atanf	typical	[-π/2, π/2]
+atanf	log-uniform	(-∞, ∞)
+atanh	typical	(-1, 1)
+atanh	log-uniform	(-1, 1)
+atanhf	typical	(-1, 1)
+atanhf	log-uniform	(-1, 1)
+atanpi	typical	[-π/2, π/2]
+atanpi	log-uniform	(-∞, ∞)
+atanpif	typical	[-π/2, π/2]
+atanpif	log-uniform	(-∞, ∞)
+betaf	typical	(0, π/2]²
+betaf	log-uniform	(0, ∞)²
+cacos	typical	Re z, Im z ∈ [-1, 1]
+cacos	log-uniform	Re z, Im z ∈ (-∞, ∞)
+cacosf	typical	Re z, Im z ∈ [-1, 1]
+cacosf	log-uniform	Re z, Im z ∈ (-∞, ∞)
+cacosh	typical	Re z, Im z ∈ [-π/2, π/2]
+cacosh	log-uniform	Re z, Im z ∈ (-∞, ∞)
+cacoshf	typical	Re z, Im z ∈ [-π/2, π/2]
+cacoshf	log-uniform	Re z, Im z ∈ (-∞, ∞)
+cacospi	typical	Re z, Im z ∈ [-1, 1]
+cacospi	log-uniform	Re z, Im z ∈ (-∞, ∞)
+cacospif	typical	Re z, Im z ∈ [-1, 1]
+cacospif	log-uniform	Re z, Im z ∈ (-∞, ∞)
+casin	typical	Re z, Im z ∈ [-1, 1]
+casin	log-uniform	Re z, Im z ∈ (-∞, ∞)
+casinf	typical	Re z, Im z ∈ [-1, 1]
+casinf	log-uniform	Re z, Im z ∈ (-∞, ∞)
+casinh	typical	Re z, Im z ∈ [-π/2, π/2]
+casinh	log-uniform	Re z, Im z ∈ (-∞, ∞)
+casinhf	typical	Re z, Im z ∈ [-π/2, π/2]
+casinhf	log-uniform	Re z, Im z ∈ (-∞, ∞)
+casinpi	typical	Re z, Im z ∈ [-1, 1]
+casinpi	log-uniform	Re z, Im z ∈ (-∞, ∞)
+casinpif	typical	Re z, Im z ∈ [-1, 1]
+casinpif	log-uniform	Re z, Im z ∈ (-∞, ∞)
+catan	typical	Re z, Im z ∈ [-π/2, π/2]
+catan	log-uniform	Re z, Im z ∈ (-∞, ∞)
+catanf	typical	Re z, Im z ∈ [-π/2, π/2]
+catanf	log-uniform	Re z, Im z ∈ (-∞, ∞)
+catanh	typical	Re z, Im z ∈ [-1, 1]
+catanh	log-uniform	Re z, Im z ∈ (-∞, ∞)
+catanhf	typical	Re z, Im z ∈ [-1, 1]
+catanhf	log-uniform	Re z, Im z ∈ (-∞, ∞)
+catanpi	typical	Re z, Im z ∈ [-π/2, π/2]
+catanpi	log-uniform	Re z, Im z ∈ (-∞, ∞)
+catanpif	typical	Re z, Im z ∈ [-π/2, π/2]
+catanpif	log-uniform	Re z, Im z ∈ (-∞, ∞)
+cbrt	typical	[-π/2, π/2]
+cbrt	log-uniform	(-∞, ∞)
+cbrtf	typical	[-π/2, π/2]
+cbrtf	log-uniform	(-∞, ∞)
+ccompoundn	typical	Re z, Im z ∈ [-π/2, π/2]; n ∈ {-4, …, 4}
+ccompoundn	log-uniform	Re z, Im z ∈ (-∞, ∞); n ∈ ±[1, 2⁶³)
+ccompoundnf	typical	Re z, Im z ∈ [-π/2, π/2]; n ∈ {-4, …, 4}
+ccompoundnf	log-uniform	Re z, Im z ∈ (-∞, ∞); n ∈ ±[1, 2⁶³)
+ccos	typical	Re z, Im z ∈ [-π/2, π/2]
+ccos	log-uniform	Re z, Im z ∈ (-∞, ∞)
+ccosf	typical	Re z, Im z ∈ [-π/2, π/2]
+ccosf	log-uniform	Re z, Im z ∈ (-∞, ∞)
+ccosh	typical	Re z, Im z ∈ [-π/2, π/2]
+ccosh	log-uniform	Re z, Im z ∈ (-∞, ∞)
+ccoshf	typical	Re z, Im z ∈ [-π/2, π/2]
+ccoshf	log-uniform	Re z, Im z ∈ (-∞, ∞)
+ccospi	typical	Re z, Im z ∈ [-π/2, π/2]
+ccospi	log-uniform	Re z, Im z ∈ (-∞, ∞)
+ccospif	typical	Re z, Im z ∈ [-π/2, π/2]
+ccospif	log-uniform	Re z, Im z ∈ (-∞, ∞)
+cexp	typical	Re z, Im z ∈ [-π/2, π/2]
+cexp	log-uniform	Re z, Im z ∈ (-∞, ∞)
+cexp2	typical	Re z, Im z ∈ [-π/2, π/2]
+cexp2	log-uniform	Re z, Im z ∈ (-∞, ∞)
+cexp2f	typical	Re z, Im z ∈ [-π/2, π/2]
+cexp2f	log-uniform	Re z, Im z ∈ (-∞, ∞)
+cexp2m1	typical	Re z, Im z ∈ [-π/2, π/2]
+cexp2m1	log-uniform	Re z, Im z ∈ (-∞, ∞)
+cexp2m1f	typical	Re z, Im z ∈ [-π/2, π/2]
+cexp2m1f	log-uniform	Re z, Im z ∈ (-∞, ∞)
+cexp10	typical	Re z, Im z ∈ [-π/2, π/2]
+cexp10	log-uniform	Re z, Im z ∈ (-∞, ∞)
+cexp10f	typical	Re z, Im z ∈ [-π/2, π/2]
+cexp10f	log-uniform	Re z, Im z ∈ (-∞, ∞)
+cexp10m1	typical	Re z, Im z ∈ [-π/2, π/2]
+cexp10m1	log-uniform	Re z, Im z ∈ (-∞, ∞)
+cexp10m1f	typical	Re z, Im z ∈ [-π/2, π/2]
+cexp10m1f	log-uniform	Re z, Im z ∈ (-∞, ∞)
+cexpf	typical	Re z, Im z ∈ [-π/2, π/2]
+cexpf	log-uniform	Re z, Im z ∈ (-∞, ∞)
+cexpm1	typical	Re z, Im z ∈ [-π/2, π/2]
+cexpm1	log-uniform	Re z, Im z ∈ (-∞, ∞)
+cexpm1f	typical	Re z, Im z ∈ [-π/2, π/2]
+cexpm1f	log-uniform	Re z, Im z ∈ (-∞, ∞)
+clog	typical	Re z, Im z ∈ [-π/2, π/2]
+clog	log-uniform	Re z, Im z ∈ (-∞, ∞)
+clog1p	typical	Re z, Im z ∈ [-π/2, π/2]
+clog1p	log-uniform	Re z, Im z ∈ (-∞, ∞)
+clog1pf	typical	Re z, Im z ∈ [-π/2, π/2]
+clog1pf	log-uniform	Re z, Im z ∈ (-∞, ∞)
+clog2	typical	Re z, Im z ∈ [-π/2, π/2]
+clog2	log-uniform	Re z, Im z ∈ (-∞, ∞)
+clog2f	typical	Re z, Im z ∈ [-π/2, π/2]
+clog2f	log-uniform	Re z, Im z ∈ (-∞, ∞)
+clog2p1	typical	Re z, Im z ∈ [-π/2, π/2]
+clog2p1	log-uniform	Re z, Im z ∈ (-∞, ∞)
+clog2p1f	typical	Re z, Im z ∈ [-π/2, π/2]
+clog2p1f	log-uniform	Re z, Im z ∈ (-∞, ∞)
+clog10	typical	Re z, Im z ∈ [-π/2, π/2]
+clog10	log-uniform	Re z, Im z ∈ (-∞, ∞)
+clog10f	typical	Re z, Im z ∈ [-π/2, π/2]
+clog10f	log-uniform	Re z, Im z ∈ (-∞, ∞)
+clog10p1	typical	Re z, Im z ∈ [-π/2, π/2]
+clog10p1	log-uniform	Re z, Im z ∈ (-∞, ∞)
+clog10p1f	typical	Re z, Im z ∈ [-π/2, π/2]
+clog10p1f	log-uniform	Re z, Im z ∈ (-∞, ∞)
+clogf	typical	Re z, Im z ∈ [-π/2, π/2]
+clogf	log-uniform	Re z, Im z ∈ (-∞, ∞)
+clogp1	typical	Re z, Im z ∈ [-π/2, π/2]
+clogp1	log-uniform	Re z, Im z ∈ (-∞, ∞)
+clogp1f	typical	Re z, Im z ∈ [-π/2, π/2]
+clogp1f	log-uniform	Re z, Im z ∈ (-∞, ∞)
+comp_ellint_1	typical	(-1, 1)
+comp_ellint_1	log-uniform	(-1, 1)
+comp_ellint_1f	typical	(-1, 1)
+comp_ellint_1f	log-uniform	(-1, 1)
+comp_ellint_2	typical	(-1, 1)
+comp_ellint_2	log-uniform	(-1, 1)
+comp_ellint_2f	typical	(-1, 1)
+comp_ellint_2f	log-uniform	(-1, 1)
+compoundn	typical	(0, π/2] × {-4, …, 4}
+compoundn	log-uniform	(-1, ∞) × ±[1, 2⁶³)
+compoundnf	typical	(0, π/2] × {-4, …, 4}
+compoundnf	log-uniform	(-1, ∞) × ±[1, 2⁶³)
+cos	typical	[-π/2, π/2]
+cos	log-uniform	(-∞, ∞)
+cosd	typical	[-90, 90]
+cosd	log-uniform	(-∞, ∞)
+cosdf	typical	[-90, 90]
+cosdf	log-uniform	(-∞, ∞)
+cosf	typical	[-π/2, π/2]
+cosf	log-uniform	(-∞, ∞)
+cosh	typical	[-π/2, π/2]
+cosh	log-uniform	(-∞, ∞)
+coshf	typical	[-π/2, π/2]
+coshf	log-uniform	(-∞, ∞)
+cosm1	typical	[-π/2, π/2]
+cosm1	log-uniform	(-∞, ∞)
+cosm1f	typical	[-π/2, π/2]
+cosm1f	log-uniform	(-∞, ∞)
+cospi	typical	[-π/2, π/2]
+cospi	log-uniform	(-∞, ∞)
+cospif	typical	[-π/2, π/2]
+cospif	log-uniform	(-∞, ∞)
+cot	typical	[-π/2, π/2]
+cot	log-uniform	(-∞, ∞)
+cotf	typical	[-π/2, π/2]
+cotf	log-uniform	(-∞, ∞)
+coth	typical	[-π/2, π/2]
+coth	log-uniform	(-∞, ∞)
+cothf	typical	[-π/2, π/2]
+cothf	log-uniform	(-∞, ∞)
+cpow	typical	Re z, Im z ∈ [-π/2, π/2]; Re w, Im w ∈ [-4, 4]
+cpow	log-uniform	Re z, Im z, Re w, Im w ∈ (-∞, ∞)
+cpowf	typical	Re z, Im z ∈ [-π/2, π/2]; Re w, Im w ∈ [-4, 4]
+cpowf	log-uniform	Re z, Im z, Re w, Im w ∈ (-∞, ∞)
+cpown	typical	Re z, Im z ∈ [-π/2, π/2]; n ∈ {-4, …, 4}
+cpown	log-uniform	Re z, Im z ∈ (-∞, ∞); n ∈ ±[1, 2⁶³)
+cpownf	typical	Re z, Im z ∈ [-π/2, π/2]; n ∈ {-4, …, 4}
+cpownf	log-uniform	Re z, Im z ∈ (-∞, ∞); n ∈ ±[1, 2⁶³)
+cpowr	typical	Re z, Im z ∈ [-π/2, π/2]; Re w, Im w ∈ [-4, 4]
+cpowr	log-uniform	Re z, Im z, Re w, Im w ∈ (-∞, ∞)
+cpowrf	typical	Re z, Im z ∈ [-π/2, π/2]; Re w, Im w ∈ [-4, 4]
+cpowrf	log-uniform	Re z, Im z, Re w, Im w ∈ (-∞, ∞)
+crootn	typical	Re z, Im z ∈ [-π/2, π/2]; n ∈ ±{1, 2, 3, 4}
+crootn	log-uniform	Re z, Im z ∈ (-∞, ∞); n ∈ ±[1, 2⁶³)
+crootnf	typical	Re z, Im z ∈ [-π/2, π/2]; n ∈ ±{1, 2, 3, 4}
+crootnf	log-uniform	Re z, Im z ∈ (-∞, ∞); n ∈ ±[1, 2⁶³)
+crsqrt	typical	Re z, Im z ∈ [-π/2, π/2]
+crsqrt	log-uniform	Re z, Im z ∈ (-∞, ∞)
+crsqrtf	typical	Re z, Im z ∈ [-π/2, π/2]
+crsqrtf	log-uniform	Re z, Im z ∈ (-∞, ∞)
+csc	typical	[-π/2, π/2]
+csc	log-uniform	(-∞, ∞)
+cscf	typical	[-π/2, π/2]
+cscf	log-uniform	(-∞, ∞)
+csch	typical	[-π/2, π/2]
+csch	log-uniform	(-∞, ∞)
+cschf	typical	[-π/2, π/2]
+cschf	log-uniform	(-∞, ∞)
+csin	typical	Re z, Im z ∈ [-π/2, π/2]
+csin	log-uniform	Re z, Im z ∈ (-∞, ∞)
+csinf	typical	Re z, Im z ∈ [-π/2, π/2]
+csinf	log-uniform	Re z, Im z ∈ (-∞, ∞)
+csinh	typical	Re z, Im z ∈ [-π/2, π/2]
+csinh	log-uniform	Re z, Im z ∈ (-∞, ∞)
+csinhf	typical	Re z, Im z ∈ [-π/2, π/2]
+csinhf	log-uniform	Re z, Im z ∈ (-∞, ∞)
+csinpi	typical	Re z, Im z ∈ [-π/2, π/2]
+csinpi	log-uniform	Re z, Im z ∈ (-∞, ∞)
+csinpif	typical	Re z, Im z ∈ [-π/2, π/2]
+csinpif	log-uniform	Re z, Im z ∈ (-∞, ∞)
+csqrt	typical	Re z, Im z ∈ [-π/2, π/2]
+csqrt	log-uniform	Re z, Im z ∈ (-∞, ∞)
+csqrtf	typical	Re z, Im z ∈ [-π/2, π/2]
+csqrtf	log-uniform	Re z, Im z ∈ (-∞, ∞)
+ctan	typical	Re z, Im z ∈ [-π/2, π/2]
+ctan	log-uniform	Re z, Im z ∈ (-∞, ∞)
+ctanf	typical	Re z, Im z ∈ [-π/2, π/2]
+ctanf	log-uniform	Re z, Im z ∈ (-∞, ∞)
+ctanh	typical	Re z, Im z ∈ [-π/2, π/2]
+ctanh	log-uniform	Re z, Im z ∈ (-∞, ∞)
+ctanhf	typical	Re z, Im z ∈ [-π/2, π/2]
+ctanhf	log-uniform	Re z, Im z ∈ (-∞, ∞)
+ctanpi	typical	Re z, Im z ∈ [-π/2, π/2]
+ctanpi	log-uniform	Re z, Im z ∈ (-∞, ∞)
+ctanpif	typical	Re z, Im z ∈ [-π/2, π/2]
+ctanpif	log-uniform	Re z, Im z ∈ (-∞, ∞)
+ctgamma	typical	Re z, Im z ∈ [-π/2, π/2]
+ctgamma	log-uniform	Re z, Im z ∈ (-∞, ∞)
+ctgammaf	typical	Re z, Im z ∈ [-π/2, π/2]
+ctgammaf	log-uniform	Re z, Im z ∈ (-∞, ∞)
+dawson	typical	[-π/2, π/2]
+dawson	log-uniform	(-∞, ∞)
+dawsonf	typical	[-π/2, π/2]
+dawsonf	log-uniform	(-∞, ∞)
+dilogf	typical	[-π/2, π/2]
+dilogf	log-uniform	(-∞, ∞)
+entr	typical	(0, π/2]
+entr	log-uniform	(0, ∞)
+entrf	typical	(0, π/2]
+entrf	log-uniform	(0, ∞)
+erf	typical	[-π/2, π/2]
+erf	log-uniform	(-∞, ∞)
+erfc	typical	[-π/2, π/2]
+erfc	log-uniform	(-∞, ∞)
+erfcf	typical	[-π/2, π/2]
+erfcf	log-uniform	(-∞, ∞)
+erfcinv	typical	(0, 2)
+erfcinv	log-uniform	(0, 2)
+erfcinvf	typical	(0, 2)
+erfcinvf	log-uniform	(0, 2)
+erfcx	typical	[-π/2, π/2]
+erfcx	log-uniform	(-∞, ∞)
+erfcxf	typical	[-π/2, π/2]
+erfcxf	log-uniform	(-∞, ∞)
+erff	typical	[-π/2, π/2]
+erff	log-uniform	(-∞, ∞)
+erfi	typical	[-π/2, π/2]
+erfi	log-uniform	(-∞, ∞)
+erfif	typical	[-π/2, π/2]
+erfif	log-uniform	(-∞, ∞)
+erfinv	typical	(-1, 1)
+erfinv	log-uniform	(-1, 1)
+erfinvf	typical	(-1, 1)
+erfinvf	log-uniform	(-1, 1)
+exp	typical	[-π/2, π/2]
+exp	log-uniform	(-∞, ∞)
+exp2	typical	[-π/2, π/2]
+exp2	log-uniform	(-∞, ∞)
+exp2f	typical	[-π/2, π/2]
+exp2f	log-uniform	(-∞, ∞)
+exp2m1	typical	[-π/2, π/2]
+exp2m1	log-uniform	(-∞, ∞)
+exp2m1f	typical	[-π/2, π/2]
+exp2m1f	log-uniform	(-∞, ∞)
+exp10	typical	[-π/2, π/2]
+exp10	log-uniform	(-∞, ∞)
+exp10f	typical	[-π/2, π/2]
+exp10f	log-uniform	(-∞, ∞)
+exp10m1	typical	[-π/2, π/2]
+exp10m1	log-uniform	(-∞, ∞)
+exp10m1f	typical	[-π/2, π/2]
+exp10m1f	log-uniform	(-∞, ∞)
+expf	typical	[-π/2, π/2]
+expf	log-uniform	(-∞, ∞)
+expint_e1f	typical	(0, π/2]
+expint_e1f	log-uniform	(0, ∞)
+expintf	typical	[-π/2, π/2]
+expintf	log-uniform	(-∞, ∞)
+expm1	typical	[-π/2, π/2]
+expm1	log-uniform	(-∞, ∞)
+expm1f	typical	[-π/2, π/2]
+expm1f	log-uniform	(-∞, ∞)
+expmx2	typical	[-π/2, π/2]
+expmx2	log-uniform	(-∞, ∞)
+expmx2f	typical	[-π/2, π/2]
+expmx2f	log-uniform	(-∞, ∞)
+exprel	typical	[-π/2, π/2]
+exprel	log-uniform	(-∞, ∞)
+exprelf	typical	[-π/2, π/2]
+exprelf	log-uniform	(-∞, ∞)
+expx2	typical	[-π/2, π/2]
+expx2	log-uniform	(-∞, ∞)
+expx2f	typical	[-π/2, π/2]
+expx2f	log-uniform	(-∞, ∞)
+fresnel_cf	typical	[-π/2, π/2]
+fresnel_cf	log-uniform	(-∞, ∞)
+fresnel_sf	typical	[-π/2, π/2]
+fresnel_sf	log-uniform	(-∞, ∞)
+gdf	typical	[-π/2, π/2]
+gdf	log-uniform	(-∞, ∞)
+gelu	typical	[-π/2, π/2]
+gelu	log-uniform	(-∞, ∞)
+geluf	typical	[-π/2, π/2]
+geluf	log-uniform	(-∞, ∞)
+hypot	typical	[-1, 1]²
+hypot	log-uniform	(-∞, ∞)²
+hypotf	typical	[-1, 1]²
+hypotf	log-uniform	(-∞, ∞)²
+i0f	typical	[-π/2, π/2]
+i0f	log-uniform	(-∞, ∞)
+i1f	typical	[-π/2, π/2]
+i1f	log-uniform	(-∞, ∞)
+invgdf	typical	(-π/2, π/2)
+invgdf	log-uniform	(-π/2, π/2)
+lambertw0f	typical	[-1/e, π/2]
+lambertw0f	log-uniform	[-1/e, ∞)
+lambertwm1f	typical	[-1/e, 0)
+lambertwm1f	log-uniform	[-1/e, 0)
+lgamma	typical	[-π/2, π/2]
+lgamma	log-uniform	(-∞, ∞)
+lgammaf	typical	[-π/2, π/2]
+lgammaf	log-uniform	(-∞, ∞)
+log	typical	(0, π/2]
+log	log-uniform	(0, ∞)
+log1mexp	typical	[-π/2, 0)
+log1mexp	log-uniform	(-∞, 0)
+log1mexpf	typical	[-π/2, 0)
+log1mexpf	log-uniform	(-∞, 0)
+log1p	typical	(0, π/2]
+log1p	log-uniform	(-1, ∞)
+log1pexp	typical	[-π/2, π/2]
+log1pexp	log-uniform	(-∞, ∞)
+log1pexpf	typical	[-π/2, π/2]
+log1pexpf	log-uniform	(-∞, ∞)
+log1pf	typical	(0, π/2]
+log1pf	log-uniform	(-1, ∞)
+log1pmxf	typical	(-1, π/2]
+log1pmxf	log-uniform	(-1, ∞)
+log2	typical	(0, π/2]
+log2	log-uniform	(0, ∞)
+log2f	typical	(0, π/2]
+log2f	log-uniform	(0, ∞)
+log2p1	typical	(0, π/2]
+log2p1	log-uniform	(-1, ∞)
+log2p1f	typical	(0, π/2]
+log2p1f	log-uniform	(-1, ∞)
+log10	typical	(0, π/2]
+log10	log-uniform	(0, ∞)
+log10f	typical	(0, π/2]
+log10f	log-uniform	(0, ∞)
+log10p1	typical	(0, π/2]
+log10p1	log-uniform	(-1, ∞)
+log10p1f	typical	(0, π/2]
+log10p1f	log-uniform	(-1, ∞)
+log_ndtr	typical	[-π/2, π/2]
+log_ndtr	log-uniform	(-∞, ∞)
+log_ndtrf	typical	[-π/2, π/2]
+log_ndtrf	log-uniform	(-∞, ∞)
+logaddexpf	typical	[-π/2, π/2]²
+logaddexpf	log-uniform	(-∞, ∞)²
+logcoshf	typical	[-π/2, π/2]
+logcoshf	log-uniform	(-∞, ∞)
+logf	typical	(0, π/2]
+logf	log-uniform	(0, ∞)
+logistic	typical	[-π/2, π/2]
+logistic	log-uniform	(-∞, ∞)
+logisticf	typical	[-π/2, π/2]
+logisticf	log-uniform	(-∞, ∞)
+logit	typical	(0, 1)
+logit	log-uniform	(0, 1)
+logitf	typical	(0, 1)
+logitf	log-uniform	(0, 1)
+ndtr	typical	[-π/2, π/2]
+ndtr	log-uniform	(-∞, ∞)
+ndtrf	typical	[-π/2, π/2]
+ndtrf	log-uniform	(-∞, ∞)
+ndtri	typical	(0, 1)
+ndtri	log-uniform	(0, 1)
+ndtrif	typical	(0, 1)
+ndtrif	log-uniform	(0, 1)
+npdf	typical	[-π/2, π/2]
+npdf	log-uniform	(-∞, ∞)
+npdff	typical	[-π/2, π/2]
+npdff	log-uniform	(-∞, ∞)
+pow	typical	(0, π/2] × [-4, 4]
+pow	log-uniform	(-∞, ∞)², x > 0 or y ∈ ℤ
+powf	typical	(0, π/2] × [-4, 4]
+powf	log-uniform	(-∞, ∞)², x > 0 or y ∈ ℤ
+pown	typical	(0, π/2] × {-4, …, 4}
+pown	log-uniform	(-∞, ∞) × ±[1, 2⁶³)
+pownf	typical	(0, π/2] × {-4, …, 4}
+pownf	log-uniform	(-∞, ∞) × ±[1, 2⁶³)
+powr	typical	(0, π/2] × [-4, 4]
+powr	log-uniform	(0, ∞) × (-∞, ∞)
+powrf	typical	(0, π/2] × [-4, 4]
+powrf	log-uniform	(0, ∞) × (-∞, ∞)
+rgamma	typical	[-π/2, π/2]
+rgamma	log-uniform	(-∞, ∞)
+rgammaf	typical	[-π/2, π/2]
+rgammaf	log-uniform	(-∞, ∞)
+rootn	typical	(0, π/2] × ±{1, 2, 3, 4}
+rootn	log-uniform	(-∞, ∞) × ±[1, 2⁶³), x > 0 or n odd
+rootnf	typical	(0, π/2] × ±{1, 2, 3, 4}
+rootnf	log-uniform	(-∞, ∞) × ±[1, 2⁶³), x > 0 or n odd
+rsqrt	typical	(0, π/2]
+rsqrt	log-uniform	(0, ∞)
+rsqrtf	typical	(0, π/2]
+rsqrtf	log-uniform	(0, ∞)
+sec	typical	[-π/2, π/2]
+sec	log-uniform	(-∞, ∞)
+secf	typical	[-π/2, π/2]
+secf	log-uniform	(-∞, ∞)
+sech	typical	[-π/2, π/2]
+sech	log-uniform	(-∞, ∞)
+sechf	typical	[-π/2, π/2]
+sechf	log-uniform	(-∞, ∞)
+shif	typical	[-π/2, π/2]
+shif	log-uniform	(-∞, ∞)
+silu	typical	[-π/2, π/2]
+silu	log-uniform	(-∞, ∞)
+siluf	typical	[-π/2, π/2]
+siluf	log-uniform	(-∞, ∞)
+sin	typical	[-π/2, π/2]
+sin	log-uniform	(-∞, ∞)
+sinc	typical	[-π/2, π/2]
+sinc	log-uniform	(-∞, ∞)
+sincf	typical	[-π/2, π/2]
+sincf	log-uniform	(-∞, ∞)
+sincpi	typical	[-π/2, π/2]
+sincpi	log-uniform	(-∞, ∞)
+sincpif	typical	[-π/2, π/2]
+sincpif	log-uniform	(-∞, ∞)
+sind	typical	[-90, 90]
+sind	log-uniform	(-∞, ∞)
+sindf	typical	[-90, 90]
+sindf	log-uniform	(-∞, ∞)
+sinf	typical	[-π/2, π/2]
+sinf	log-uniform	(-∞, ∞)
+sinh	typical	[-π/2, π/2]
+sinh	log-uniform	(-∞, ∞)
+sinhc	typical	[-π/2, π/2]
+sinhc	log-uniform	(-∞, ∞)
+sinhcf	typical	[-π/2, π/2]
+sinhcf	log-uniform	(-∞, ∞)
+sinhf	typical	[-π/2, π/2]
+sinhf	log-uniform	(-∞, ∞)
+sinpi	typical	[-π/2, π/2]
+sinpi	log-uniform	(-∞, ∞)
+sinpif	typical	[-π/2, π/2]
+sinpif	log-uniform	(-∞, ∞)
+softmax2	typical	[-π/2, π/2]²
+softmax2	log-uniform	(-∞, ∞)²
+softmax2f	typical	[-π/2, π/2]²
+softmax2f	log-uniform	(-∞, ∞)²
+sqrt1pm1	typical	(-1, π/2]
+sqrt1pm1	log-uniform	(-1, ∞)
+sqrt1pm1f	typical	(-1, π/2]
+sqrt1pm1f	log-uniform	(-1, ∞)
+tan	typical	[-π/2, π/2]
+tan	log-uniform	(-∞, ∞)
+tand	typical	[-90, 90]
+tand	log-uniform	(-∞, ∞)
+tandf	typical	[-90, 90]
+tandf	log-uniform	(-∞, ∞)
+tanf	typical	[-π/2, π/2]
+tanf	log-uniform	(-∞, ∞)
+tanh	typical	[-π/2, π/2]
+tanh	log-uniform	(-∞, ∞)
+tanhf	typical	[-π/2, π/2]
+tanhf	log-uniform	(-∞, ∞)
+tanpi	typical	[-π/2, π/2]
+tanpi	log-uniform	(-∞, ∞)
+tanpif	typical	[-π/2, π/2]
+tanpif	log-uniform	(-∞, ∞)
+tgamma	typical	[-π/2, π/2]
+tgamma	log-uniform	(-∞, ∞)
+tgammaf	typical	[-π/2, π/2]
+tgammaf	log-uniform	(-∞, ∞)
+trigammaf	typical	(0, π/2]
+trigammaf	log-uniform	(0, ∞)
+xlog1py	typical	[-π/2, π/2] × (-1, π/2]
+xlog1py	log-uniform	(-∞, ∞) × (-1, ∞)
+xlog1pyf	typical	[-π/2, π/2] × (-1, π/2]
+xlog1pyf	log-uniform	(-∞, ∞) × (-1, ∞)
+xlogy	typical	[-π/2, π/2] × (0, π/2]
+xlogy	log-uniform	(-∞, ∞) × (0, ∞)
+xlogyf	typical	[-π/2, π/2] × (0, π/2]
+xlogyf	log-uniform	(-∞, ∞) × (0, ∞)
