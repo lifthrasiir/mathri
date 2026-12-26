@@ -158,13 +158,19 @@ def main():
                         'tests/flags_sample.c')
     common_d = c.common(*scripts, 'tests/diff_sin64.c', 'tests/DiffEval64.lean')
 
+    def altm(name):
+        """Whether a function runs, outside round-to-nearest, a program proved in the caller's mode
+        (MATHRI_RM_ALT64): its random test runs in each directed mode too. An FMA-free program may keep
+        the guard where the FMA one does not (MATHRI_RM_ENTRY, in the #else of the same file)."""
+        ctext = (Path(c.src) / 'impl' / f'{name[len("mathri_"):]}.c').read_text(encoding='utf-8')
+        return 'MATHRI_RM_ALT64(' in ctext and not (c.nofma and f'MATHRI_RM_ENTRY({c.impl(name)},' in ctext)
+
     def key64(name, p, req):
         """The key of a function's checks: it covers its random test and its file of hard cases."""
         wc = wc_of(name)
         hard = file_hash(wc) if p in ('cr', 'in') and wc else ''
         cm = file_hash(cm_src(f)) if (f := cm_of(name)) else ''
-        alt = ' alt' if 'MATHRI_RM_ALT64(' in (Path(c.src) / 'impl' / f'{name[len("mathri_"):]}.c').read_text(
-            encoding='utf-8') else ''
+        alt = ' alt' if altm(name) else ''
         return c.key(common_c, name,
                      f'{name} {p} {req} {n} {file_hash("tests/" + random_test(name))} {hard} {cm}{alt}')
 
@@ -200,12 +206,6 @@ def main():
         ctext = (Path(c.src) / 'impl' / f'{name[len("mathri_"):]}.c').read_text(encoding='utf-8')
         return p == 'cr' and ('MATHRI_RM_DIR(' in ctext or
                               'by the same program without the rounding-mode guard' in ctext)
-
-    def altm(name):
-        """Whether a function runs, outside round-to-nearest, a program proved in the caller's mode
-        (MATHRI_RM_ALT64): its random test runs in each directed mode too."""
-        return 'MATHRI_RM_ALT64(' in (Path(c.src) / 'impl' / f'{name[len("mathri_"):]}.c').read_text(
-            encoding='utf-8')
 
     # Random words, and with the file of hard cases (p = cr) those, against MPFR.
     mathri_o = c.lib()
