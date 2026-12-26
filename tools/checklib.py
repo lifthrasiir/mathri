@@ -165,7 +165,7 @@ class Check:
         run(self.exe(exe), *args, stdin=stdin, stdout=stdout)
 
     def run_flags(self, exe, n, p):
-        """Run a test of the exception flags (tests/flags32.c, tests/flags_sample.c), which prints
+        """Run a test of the exception flags (tests/flags_sample.c), which prints
         a count per kind of deviation and exits 1 on any. Only `_cr` promises Annex F's flags (see
         the README), so the deviations of another accuracy (p) are a warning; a crash still fails."""
         cmd = flat([self.exe(exe), n])
@@ -562,7 +562,7 @@ RANDOM2 = [('mathri_hypotf_in', 'random_hypotf_in.c'), ('mathri_hypotf_', 'rando
 LAYERS = [('mathri', None), ('mathri_ref', '-DMATHRI_VEC_REFERENCE'),
           ('mathri_nb', '-DMATHRI_VEC_NO_BUILTINS'), ('mathri_fb', '-DMATHRI_VEC_FALLBACK')]
 
-# The poles of the functions (tests/flags32.c, tests/flags_sample.c: POLE), and those whose zero
+# The poles of the functions (tests/exhaustive32.c, tests/flags_sample.c: POLE), and those whose zero
 # result from a nonzero first argument is an underflow (ZERO_UF).
 POLES = {'log': 1, 'log2': 1, 'log10': 1, 'atanh': 2, 'tanpi': 3, 'pow': 4, 'pown': 4, 'powr': 4, 'rootn': 4,
          'log1p': 5, 'log2p1': 5, 'log10p1': 5, 'compoundn': 6, 'tgamma': 1, 'lgamma': 7, 'rsqrt': 1}

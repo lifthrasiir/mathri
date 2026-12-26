@@ -1,5 +1,5 @@
 /* The floating-point exception flags of a function FN of binary64 (with -DF64) or of two arguments
- * (with -DARGS2), against C's Annex F (F.10), as tests/flags32.c checks a binary32 function on
+ * (with -DARGS2), against C's Annex F (F.10), as tests/exhaustive32.c checks a binary32 function on
  * every word, here on sampled inputs: the special values and the thresholds of every function,
  * all their pairs for two arguments, then N random ones (random words, random magnitudes around 1,
  * random subnormals, and those again among the special values).

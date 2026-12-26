@@ -185,7 +185,7 @@ The ends of the range:
 
 `0x42b2d4fd` is `0x1.65a9fap6`, the least binary32 whose `sinh` and `cosh` reach `2^128`, which lies above the largest finite value and half its ulp. No binary32 has `sinh` or `cosh` between `2^128 - 2^103` and `2^128` (`Mathri/Sinh/Spec.lean`). NaN gives NaN, and `sinhf` and `tanhf` return `±0` on `±0`. `ZeroOK` checks by evaluation that `±0` come back, with and without the exceptions of `_cr`.
 
-With the kernels within `28`, `5` and `36·2^-53` of the functions, far below half an ulp, `mathri_sinhf_p0`, `mathri_coshf_p0` and `mathri_tanhf_p0` are faithful with no axiom, in every rounding mode (`sinhfFnB_faithful` and `coshfFnB_faithful` in [`Mathri/Sinh/F32/P0/Spec.lean`](../Mathri/Sinh/F32/P0/Spec.lean), `tanhfFnB_faithful` in `TanhSpec.lean`; the programs are `Mathri.Sinh.F32.Inst`). The exhaustive test `tests/exhaustive_sinf.c` checks them on all 2<sup>32</sup> words against MPFR (through the reference table of the function, `tests/reftab.h`), with the special inputs above.
+With the kernels within `28`, `5` and `36·2^-53` of the functions, far below half an ulp, `mathri_sinhf_p0`, `mathri_coshf_p0` and `mathri_tanhf_p0` are faithful with no axiom, in every rounding mode (`sinhfFnB_faithful` and `coshfFnB_faithful` in [`Mathri/Sinh/F32/P0/Spec.lean`](../Mathri/Sinh/F32/P0/Spec.lean), `tanhfFnB_faithful` in `TanhSpec.lean`; the programs are `Mathri.Sinh.F32.Inst`). The exhaustive test `tests/exhaustive32.c` checks them on all 2<sup>32</sup> words against MPFR (through the reference table of the function, `tests/reftab.h`), with the special inputs above.
 
 These programs use no FMA. `mathri_<f>_cr` is such a program (below), so it is its own FMA-free program and gives the same bits on every target. `mathri_<f>_p0` runs them with an FMA core and another last rounding, and their FMA-free variants run them as they are ([below](#directed-rounding-modes)).
 
@@ -266,7 +266,7 @@ The axioms of `sinhf` and `coshf` are also proved, in the optional target `Mathr
 
 The axiom of `tanhf` is proved there as well (`Mathri.TMD.tanhf_tmd_proved`, restated as `MathriTMD.tanhf_cr`). `tanh` is no sum of geometric sequences, but in a block of lanes `z = c + jh`, with `E = e^(2c)`, `p = 1/(1 + E)`, `q = 1 - p` and `X = e^(2jh) - 1 ≥ 0`, `tanh z = 1 - 2p/(1 + qX)`: a series in the powers of `X`, whose remainder after `D` terms is at most `2p·(qX)^(D+1)`. The rows of `X^n` are built once per region by doubling, as sums of nonnegative terms, and each block needs only its scalars `1 - 2p` and `2p·q^n`, from its `E`, which the check carries from block to block (`Mathri.LaneGeo.checkT` in [`Mathri/F32/LaneTanh.lean`](../Mathri/F32/LaneTanh.lean), proved sound in [`Mathri/F32/TanhReal.lean`](../Mathri/F32/TanhReal.lean)). [`tools/gen_tanhf_cert.py`](../tools/gen_tanhf_cert.py) writes one region per binade from `2^-13` to `10` (`Mathri.Sinh.F32.CR.TanhCert`), with blocks of 2<sup>13</sup> to 2<sup>16</sup> lanes and 3 to 7 powers of `X`. Below `2^-13`, `tanh x` rounds to `x`, with both ends of the margin.
 
-The exhaustive test `tests/exhaustive_sinf_cr.c` checks each function against MPFR on all 2<sup>32</sup> words, bit for bit (`tools/check_c.py`, with `ONLY` to select the function).
+The exhaustive test `tests/exhaustive32.c` checks each function against MPFR on all 2<sup>32</sup> words, bit for bit (`tools/check_c.py`, with `ONLY` to select the function).
 
 ## CellPoly
 

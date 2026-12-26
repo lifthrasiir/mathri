@@ -187,4 +187,4 @@ those of the shell at both ends.
 Against `_cr`, that program costs about 21 cycles of latency (88 against 67; 106 against 84 without FMA) and 3.5
 of throughput; the x16 version 200 / 10.9 against 165 / 8.7. It is tested by
 `tools/check_c.py` on every input in the four modes, with FMA and without: the ends against the
-directed roundings of MPFR (`tests/exhaustive_in.c`).
+directed roundings of MPFR (`tests/exhaustive32.c`).

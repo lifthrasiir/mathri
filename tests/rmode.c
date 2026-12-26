@@ -4,7 +4,7 @@
  * arguments, which gets a second such word; -DMATHRI_TEST_INT with it for a float or double and a
  * long long, which gets an integer; -DMATHRI_TEST_IN for an interval version, both ends compared)
  * and -frounding-math. With -DMATHRI_TEST_DIR (a function correctly rounded in every mode,
- * tests/exhaustive_dir.c) every FN_xL gives in each mode the bits of FN in that mode, and FN differs
+ * tests/exhaustive32.c) every FN_xL gives in each mode the bits of FN in that mode, and FN differs
  * from RN on some words of each directed mode. With -DMATHRI_TEST_ANY as well (a function proved
  * in every mode, without the guard, whose results may or may not differ from RN) only the first.
  * Usage: rmode N */

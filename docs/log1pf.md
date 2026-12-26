@@ -239,7 +239,7 @@ binary32 `x`: no exact case to set apart.
 Against `_cr`, that program costs about 15 cycles of latency (73 against 58) and 1.3 of throughput; the x16
 version 163 / 8.5 against 147 / 7.7. It is tested by `tools/check_c.py` on every input in the four
 modes, with FMA and without: the ends against the directed roundings of MPFR
-(`tests/exhaustive_in.c`).
+(`tests/exhaustive32.c`).
 
 ## Theorems
 

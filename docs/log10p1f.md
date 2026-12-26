@@ -179,7 +179,7 @@ program returns those two ends from the word (`Mathri.F32.enclX_min_pos`, `enclX
 Against `_cr`, that program costs about 16 cycles of latency (85 against 69) and 1.6 of throughput (12.7
 against 11.1); the x16 version 225 / 12.7 against 205 / 10.9. It is tested by `tools/check_c.py` on
 every input in the four modes, with FMA and without: the ends against the directed roundings of
-MPFR (`tests/exhaustive_in.c`).
+MPFR (`tests/exhaustive32.c`).
 
 ## Tests and timings
 

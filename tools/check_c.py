@@ -2,8 +2,9 @@
 """Emit the certified C into c/, check the build contract, and check every binary32 function
 (manifest.txt):
 
-- exhaustive: its widest SPMD version (x16, or the widest the target has) on every word of its
-  domain against the function's reference table: the correctly rounded values and the sides of the
+- exhaustive (tests/exhaustive32.c): all the programs of one function in one pass, which computes
+  the reference of each word once. The widest SPMD version (x16, or the widest the target has) on every
+  word of its domain against the function's reference table: the correctly rounded values and the sides of the
   exact ones, made once with MPFR (tests/reftab.h; tools/reftab.py makes them in $MATHRI_REFTAB,
   default build/reftab, and the run fails without them);
 - SPMD: the scalar function and every NAME_xL (L = 4, 8, 16), with the target's layer, the reference
@@ -11,15 +12,15 @@
   (MATHRI_VEC_NO_BUILTINS) and per-lane code only (MATHRI_VEC_FALLBACK), against each other on a
   sample: every 32-bit constant of the function's C plus and minus 1 (its exception words and
   thresholds), the special words and random words, each among neighbouring and among random words;
-- the exception flags of the scalar function on every word of its domain, against C's Annex F (all
-  but inexact; tests/flags32.c);
+- in the same pass, the exception flags of the scalar function on every word of its domain, against
+  C's Annex F (all but inexact);
 - the rounding-mode guard, and the differential test of the printer;
-- an interval version (p = in): both ends on every word against RD and RU (tests/exhaustive_in.c),
+- an interval version (p = in): both ends on every word against RD and RU in the same pass,
   and both ends in the SPMD, rounding-mode and differential tests (-DMATHRI_TEST_IN);
 - a correctly rounded function in every mode, which takes the directed modes from an interval
   version (its C has MATHRI_RM_DIR) or rounds in every mode itself (Mathri.Registry.crModes32):
   the scalar function and its widest SPMD version on every word in RD, RU and RZ
-  (tests/exhaustive_dir.c), its flags in every mode, and its SPMD versions against it in each mode
+  in the same pass, its flags in every mode, and its SPMD versions against it in each mode
   (-DMATHRI_TEST_DIR);
 - every public name against the program it runs (tests/exports.c, both formats);
 - the functions of two binary32 arguments (manifest2.txt): against MPFR on random and hard pairs
@@ -54,11 +55,14 @@ exhaustive test to pass, and one that passed that is not sampled. Run under tool
 """
 import os
 import re
+import struct
+import subprocess
 import sys
+from collections import namedtuple
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from checklib import POLES, Check, any_mode, check2, fail, family, file_hash, rows2, say  # noqa: E402
+from checklib import POLES, Check, any_mode, check2, fail, family, rows2, say  # noqa: E402
 from reftab import find, header, table_dir  # noqa: E402
 
 LAYERS = [('mathri', None), ('mathri_ref', '-DMATHRI_VEC_REFERENCE'),
@@ -75,13 +79,69 @@ TEST_DEF = [('mathri_cosf', '-DMATHRI_TEST_COS'), ('mathri_tanf', '-DMATHRI_TEST
             *((f'mathri_{f}f', f'-DMATHRI_TEST_{f.upper()}') for f in
               ('exp10', 'expm1', 'exp2m1', 'exp10m1', 'log10', 'log1p', 'log2p1', 'log10p1',
                'atanpi', 'asinpi', 'acospi', 'erf', 'erfc', 'cbrt', 'rsqrt', 'tgamma', 'lgamma'))]
-PIF = re.compile(r'mathri_(sin|cos|tan)pif_')
 
 
 def table_of(name):
     """The reference table of a binary32 function: mathri_sinf_p3_m256 -> sinf."""
     return name[len('mathri_'):].split('_')[0]
 POSIX = '-D_POSIX_C_SOURCE=200809L'
+
+
+# A program to test: its row of the manifest, its keys (every word, a sample), whether it is correctly
+# rounded in every mode, and whether it is within its bound in every mode.
+Todo = namedtuple('Todo', 'name M p key sample_key dirm anym')
+
+
+def every_word(c, tab, todo, wide, sample, stage):
+    """The programs `todo` of the table `tab` on every word (or the sample), in one pass that computes the
+    reference once (tests/exhaustive32.c); each that passes is remembered by itself."""
+    def key(t):
+        return t.sample_key if sample else t.key
+    left = [t for t in todo if not c.cached(t.name, stage, key(t))]
+    for t in todo:
+        if t not in left:
+            say(f'{t.name}: every word passed before')
+    if not left:
+        return
+    rows = []
+    for name, M, p, _, _, dirm, anym in left:
+        own = c.own_scalar(name)
+        kind = {'cr': 'CR', 'in': 'IN'}.get(p, 'PN')
+        # the modes: 1 RN, 2 RD, 4 RU, 8 RZ. Where a guard makes the others round-to-nearest, tests/rmode.c tests it.
+        modes = 15 if dirm or anym else 1
+        # The scalar function: for its flags (an interval version has none: it is not a C function), in
+        # the modes in which a correctly rounded function promises them; and as the widest SPMD
+        # version where it runs a program of its own.
+        flags = 0 if p == 'in' else modes if dirm else 1
+        scalar = flags | (modes if own else 0)
+        m = '0x7fffffffu' if M == 'full' else hex(struct.unpack('<I', struct.pack('<f', float(M)))[0]) + 'u'
+        rows.append(f'  {kind}({c.impl(name)}, {0 if kind != "PN" else p}, {m}, {modes}, {scalar}, {flags})')
+    h = c.o(f'programs_{tab}.h')
+    h.write_text('#define PROGRAMS(PN, CR, IN) \\\n' + ' \\\n'.join(rows) + '\n', encoding='utf-8')
+    if sample:
+        words = c.o(f'words_{tab}.txt')
+        words.write_text(''.join(sorted({w for t in left for w in c.words(t.name).splitlines(True)})),
+                         encoding='utf-8')
+        os.environ['MATHRI_TEST_WORDS'] = str(words)
+    fdef = next((d for pre, d in TEST_DEF if f'mathri_{tab}_'.startswith(pre + '_')), None)
+    exe = f'exhaustive_{tab}'
+    c.link(exe, POSIX, '-include', h.resolve(), f'-DLANES={wide}', f'-DREFTAB="{tab}"', fdef,
+           f'-DPOLE={POLES.get(family(f"mathri_{tab}_"), 0)}', c.inc, '-Itests', c.mpfr_inc,
+           'tests/exhaustive32.c', c.lib(), c.mpfr_lib, '-lm', '-lpthread')
+    say(f'{tab}: {len(left)} program(s) on every word')
+    passed = set()
+    with open(os.devnull, 'rb') as fin:
+        with subprocess.Popen([str(c.exe(exe)), str(c.ncpu)], stdin=fin, stdout=subprocess.PIPE,
+                              encoding='utf-8') as run:
+            for line in run.stdout:
+                say(line, end='')
+                if m := re.match(r'passed (\w+)', line):
+                    passed.add(m[1])
+    for t in left:
+        if c.impl(t.name) in passed:
+            c.passed(t.name, stage, key(t))
+    if run.returncode != 0 or len(passed) != len(left):
+        fail(f'{c.exe(exe)} {c.ncpu}: exit {run.returncode}')
 
 
 def main():
@@ -107,9 +167,9 @@ def main():
     lanes = [4] + [8] * ('define MATHRI_VEC256 ' in macros) + [16] * ('define MATHRI_VEC512 ' in macros)
     wide = lanes[-1]
     scripts = ['tools/check_c.py', 'tools/checklib.py']
-    common_c = c.common(*scripts, 'tests/lanes32.h', 'tests/spmd_ref.h', 'tests/vec_sinf.c', 'tests/rmode.c',
-                        'tests/reftab.h', 'tests/sample32.h', 'tests/xzdec.h', 'tests/flags32.c', 'tests/pool.h', 'tests/mpfr_ref.h',
-                        'tests/exhaustive_dir.c', 'tests/pif_ieee.h')
+    common_c = c.common(*scripts, 'tests/spmd_ref.h', 'tests/vec_sinf.c', 'tests/rmode.c',
+                        'tests/reftab.h', 'tests/sample32.h', 'tests/xzdec.h', 'tests/pool.h', 'tests/mpfr_ref.h',
+                        'tests/exhaustive32.c', 'tests/pif_ieee.h')
     common_d = c.common(*scripts, 'tests/diff_sinf.c', 'tests/DiffEval.lean')
     rows = [r for r in c.manifest('manifest.txt', 4) if r[3] != ('fma' if c.nofma else 'nofma')]
     only = os.environ.get('ONLY')
@@ -124,93 +184,40 @@ def main():
     if missing:
         fail(f'no reference table of {" ".join(missing)} in {tabs}: make them with '
              f'tools/reftab.py {" ".join(missing)}')
-    diffs = []
+    diffs, todo = [], []
     for name, M, p, req in rows:
         line = f'{name} {M} {p} {req}'
         if not c.cached(name, 'diff', c.key(common_d, name, line)):
             diffs.append(name)
-        # the key covers the one exhaustive test the function runs
-        ival = ['-DMATHRI_TEST_IN'] if p == 'in' else []
-        harness = ('exhaustive_in.c' if ival else 'exhaustive_pif.c' if PIF.match(name) else
-                   'exhaustive_sinf_cr.c' if p == 'cr' else 'exhaustive_sinf.c')
-        tab = table_of(name)
+        ctext = (Path(c.src) / 'impl' / f'{name[len("mathri_"):]}.c').read_text(encoding='utf-8')
         # a correctly rounded function in every mode: its C takes the directed modes from an
         # interval version (MATHRI_RM_DIR), or its program rounds in every mode itself
         # (Mathri.Registry.crModes32, mathri-emit's comment)
-        ctext = (Path(c.src) / 'impl' / f'{name[len("mathri_"):]}.c').read_text(encoding='utf-8')
         dirm = p == 'cr' and (re.search(r'MATHRI_RM_DIRA?\(', ctext) is not None or
                               'by the same program without the rounding-mode guard' in ctext)
         # a program proved in every rounding mode, printed without the guard (in the FMA-free build
         # the guard stays where the FMA-free program has its own, unless the variant is proved in
         # every mode too)
         anym = any_mode(ctext, c.impl(name), c.nofma)
-        k = c.key(common_c, name, f'{line} {file_hash("tests/" + harness)}{" dir" if anym else ""} '
-                  f'{header(find(tabs, tab))[3]:016x}')
+        if p == 'cr' and anym:
+            fail(f'{name}: correctly rounded, but in the other modes only within a bound')
+        tab = table_of(name)
+        k = c.key(common_c, name, f'{line}{" dir" if anym else ""} {header(find(tabs, tab))[3]:016x}')
         ks = f'{k} {sample}'
         if c.cached(name, 'c', k) or sample and c.cached(name, 'sample', ks):
             say(f'{name}: passed before')
             continue
+        todo.append(Todo(name, M, p, k, ks, dirm, anym))
+
+    stage = 'words-sample' if sample else 'words'
+    for tab in dict.fromkeys(table_of(t.name) for t in todo):
+        every_word(c, tab, [t for t in todo if table_of(t.name) == tab], wide, sample, stage)
+
+    for name, M, p, k, ks, dirm, anym in todo:
+        say(f'{name}:')
+        ival = ['-DMATHRI_TEST_IN'] if p == 'in' else []
         words = c.o(f'words_{name}.txt')
         words.write_text(c.words(name), encoding='utf-8')
-        if sample:
-            os.environ['MATHRI_TEST_WORDS'] = str(words)
-
-        # Exhaustive (or on a sample): NAME_x<wide> on every finite float with |x| <= M, against the table of its
-        # function (sinf for mathri_sinf*, cosf for mathri_cosf*, …); for a correctly rounded
-        # function (p = cr), every word, bit for bit; sinpif, cospif and tanpif on every word
-        # (tests/exhaustive_pif.c), the zeros and poles against IEEE 754.
-        # The widest version, and the scalar function when that runs a program of its own.
-        for L in [wide] + [1] * c.own_scalar(name):
-            say(f'{name} (x{L}): ', end='')
-            exe = f'exhaustive_{name}'
-            common = [POSIX, f'-DFN={c.impl(name)}', f'-DREFTAB="{tab}"', '-Itests']
-            fdef = next((d for pre, d in TEST_DEF if name.startswith(pre)), None)
-            if (mt := PIF.match(name)) and not ival:
-                kind = ['sin', 'cos', 'tan'].index(mt.group(1))
-                c.link(exe, common, f'-DKIND={kind}', f'-DLANES={L}', c.inc,
-                       'tests/exhaustive_pif.c', c.lib(), '-lm', '-lpthread')
-                c.run_exe(exe, p, c.ncpu)
-                # without the guard: the same bound and IEEE zeros and poles in each directed mode
-                for mode in ('FE_UPWARD', 'FE_DOWNWARD', 'FE_TOWARDZERO') if anym else ():
-                    c.link(f'{exe}_{mode}', common, f'-DKIND={kind}', f'-DLANES={L}',
-                           f'-DMATHRI_TEST_RMODE={mode}', '-frounding-math', c.inc,
-                           'tests/exhaustive_pif.c', c.lib(), '-lm', '-lpthread')
-                    say(f'{name} (x{L}, {mode}): ', end='')
-                    c.run_exe(f'{exe}_{mode}', p, c.ncpu)
-            else:
-                if ival:
-                    c.link(exe, common, fdef, f'-DLANES={L}', c.inc, c.mpfr_inc,
-                           'tests/exhaustive_in.c', c.lib(), c.mpfr_lib, '-lm', '-lpthread')
-                    c.run_exe(exe, c.ncpu)
-                    # without the guard: the same ends in each directed mode
-                    for mode in ('FE_UPWARD', 'FE_DOWNWARD', 'FE_TOWARDZERO') if anym else ():
-                        c.link(f'{exe}_{mode}', common, fdef, f'-DLANES={L}',
-                               f'-DMATHRI_TEST_RMODE={mode}', '-frounding-math', c.inc, c.mpfr_inc,
-                               'tests/exhaustive_in.c', c.lib(), c.mpfr_lib, '-lm', '-lpthread')
-                        say(f'{name} (x{L}, {mode}): ', end='')
-                        c.run_exe(f'{exe}_{mode}', c.ncpu)
-                elif p == 'cr':
-                    c.link(exe, common, fdef, f'-DLANES={L}', c.inc,
-                           'tests/exhaustive_sinf_cr.c', c.lib(), '-lm', '-lpthread')
-                    c.run_exe(exe, c.ncpu)
-                else:
-                    c.link(exe, common, fdef, f'-DLANES={L}', c.inc,
-                           'tests/exhaustive_sinf.c', c.lib(), '-lm', '-lpthread')
-                    c.run_exe(exe, M, p, c.ncpu)
-                    # without the guard: the same bound in each directed mode
-                    for mode in ('FE_UPWARD', 'FE_DOWNWARD', 'FE_TOWARDZERO') if anym else ():
-                        c.link(f'{exe}_{mode}', common, fdef, f'-DLANES={L}',
-                               f'-DMATHRI_TEST_RMODE={mode}', '-frounding-math', c.inc,
-                               'tests/exhaustive_sinf.c', c.lib(), '-lm', '-lpthread')
-                        say(f'{name} (x{L}, {mode}): ', end='')
-                        c.run_exe(f'{exe}_{mode}', M, p, c.ncpu)
-        if dirm:
-            # the directed modes, the scalar function and the widest SPMD version
-            for L in (1, wide):
-                c.link(f'dir_{name}', common, fdef, f'-DLANES={L}', '-frounding-math', c.inc,
-                       c.mpfr_inc, 'tests/exhaustive_dir.c', c.lib(), c.mpfr_lib, '-lm', '-lpthread')
-                say(f'{name} (x{L}): ', end='')
-                c.run_exe(f'dir_{name}', c.ncpu)
 
         # SPMD: the scalar function and every version against each other on the sample.
         for o, _ in LAYERS:
@@ -219,16 +226,6 @@ def main():
                        'tests/vec_sinf.c', c.lib(o), '-lpthread')
                 say(f'{o}: ', end='')
                 c.run_exe(f'vec_{name}', c.ncpu, words, nrandom)
-
-        # Exception flags (C's Annex F, all but inexact): the scalar function on every word of its
-        # domain (an interval version has none: it is not a C function).
-        if not ival:
-            dflags = (['-DMATHRI_TEST_DIR', fdef, '-frounding-math', c.mpfr_inc] if dirm else [])
-            c.link(f'flags_{name}', POSIX, f'-DFN={c.impl(name)}', f'-DREFTAB="{tab}"',
-                   f'-DPOLE={POLES.get(family(name), 0)}', f'-DM={0 if M == "full" else M}', '-Itests', c.inc,
-                   dflags, 'tests/flags32.c', c.lib(), *([c.mpfr_lib] if dirm else []), '-lm', '-lpthread')
-            say('flags: ', end='')
-            c.run_flags(f'flags_{name}', c.ncpu, p)
 
         # Rounding modes: in RU, RD and RZ the function and its SPMD versions give the RN bits; a
         # function without the guard, the scalar function's bits in that mode.

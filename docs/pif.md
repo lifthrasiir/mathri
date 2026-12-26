@@ -532,4 +532,4 @@ The three axioms are also proved, in the optional target `MathriTMD`: `Mathri.TM
 
 ## Tests
 
-[`tests/exhaustive_pif.c`](../tests/exhaustive_pif.c) checks all 2^32 words against MPFR's `sinpi`, `cospi` and `tanpi`, through the reference table of each function (`tests/reftab.h`). It checks the zeros and poles against the rules above, computed apart from MPFR ([`tests/pif_ieee.h`](../tests/pif_ieee.h)). `tools/check_c.py` checks `mathri_{sin,cos,tan}pif_in` with [`tests/exhaustive_in.c`](../tests/exhaustive_in.c) and the `cr` functions in the directed modes with [`tests/exhaustive_dir.c`](../tests/exhaustive_dir.c), both against the same tables and those IEEE words.
+[`tests/exhaustive32.c`](../tests/exhaustive32.c) checks all 2^32 words against MPFR's `sinpi`, `cospi` and `tanpi`, through the reference table of each function (`tests/reftab.h`). It checks the zeros and poles against the rules above, computed apart from MPFR ([`tests/pif_ieee.h`](../tests/pif_ieee.h)). `mathri_{sin,cos,tan}pif_in` and the `cr` functions in the directed modes are checked in the same pass, against the same tables and those IEEE words.

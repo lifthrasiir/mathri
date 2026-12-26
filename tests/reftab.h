@@ -751,28 +751,38 @@ static inline void reftab_load(reftab *t, const char *func) {
   reftab_check_hash(t, path, np);
 }
 
-/* The entry c of word a, at index i. */
-static inline int reftab_c(const reftab *t, uint32_t a, uint64_t i) {
+/* The first exception at or after word a.  *cur is a position to try first (that of the previous word, when
+   the words ascend), 0 if there is none. */
+static inline uint32_t reftab_seek(const reftab *t, uint32_t a, uint32_t cur) {
+  if (cur && cur <= t->h.nexc && t->exc[cur - 1].w < a)
+    for (int k = 0; k < 8; k++, cur++)
+      if (cur == t->h.nexc || t->exc[cur].w >= a) return cur;
   uint32_t lo = 0, hi = t->h.nexc;
   while (lo < hi) {
     uint32_t mid = (lo + hi) / 2;
     if (t->exc[mid].w < a) lo = mid + 1; else hi = mid;
   }
+  return lo;
+}
+
+/* The entry c of word a, at index i; *cur as for reftab_seek, which it moves. */
+static inline int reftab_c(const reftab *t, uint32_t a, uint64_t i, uint32_t *cur) {
+  uint32_t lo = *cur = reftab_seek(t, a, *cur);
   if (lo < t->h.nexc && t->exc[lo].w == a) return t->exc[lo].c;
   if (reftab_exact(t->spec, a)) return 0;
   return (t->pk[i / 8] >> (i % 8)) & 1 ? 1 : -1;
 }
 
 /* RN(f(x)) and the side s of f(x) against it (+1: f(x) above RN). Returns 0 if x is not in the
-   table. */
-static inline int reftab_get(const reftab *t, float x, float *rn, int *side) {
+   table.  *cur: 0, or what the call for the previous word left there. */
+static inline int reftab_next(const reftab *t, float x, float *rn, int *side, uint32_t *cur) {
   uint32_t u = reftab_u(x), a = t->h.sym ? (u & 0x7fffffffu) : u;
   int64_t i = reftab_index(&t->h, a);
   if (i < 0) return 0;
   if (t->spec->exact_k == RT_POLES_NAN && (u >> 31) && u != 0x80000000u &&
       reftab_int_scaled(reftab_f(a & 0x7fffffffu), 0))
     return 0;
-  int c = reftab_c(t, a, (uint64_t)i);
+  int c = reftab_c(t, a, (uint64_t)i, cur);
   int s = ((c % 3) + 3) % 3; /* 0, 1, 2 */
   if (s == 2) s = -1;
   int d = (c - s) / 3;
@@ -782,6 +792,10 @@ static inline int reftab_get(const reftab *t, float x, float *rn, int *side) {
   *rn = r;
   *side = s;
   return 1;
+}
+static inline int reftab_get(const reftab *t, float x, float *rn, int *side) {
+  uint32_t cur = 0;
+  return reftab_next(t, x, rn, side, &cur);
 }
 
 /* RD and RU of f(x): with s = 0 both RN; a zero below a positive value is +0, above a negative one
