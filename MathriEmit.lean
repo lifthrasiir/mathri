@@ -97,7 +97,7 @@ def progCosM (c : Mathri.Cos.CertifiedCos) : Prog :=
 instance : Lib where
   reg := Registry.library
   extra := Registry.sinfDomain.map progSinM ++ Registry.cosfDomain.map progCosM
-  over := fun f => if f == "compoundn" then
+  «over» := fun f => if f == "compoundn" then
       some fun fs => fn2nd Compoundn.F64.CR.Inst.compoundn_over.fn fs tabNames
     else none
   by_ := "mathri-emit"
