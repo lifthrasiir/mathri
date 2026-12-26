@@ -81,7 +81,7 @@ no run fails.
 `flag` is the one node with an effect the meaning leaves out: FloatLib has no exception flags. A
 program raises with it the flags C's Annex F asks of the function where its value is not computed
 by the operation that would raise them (a constant NaN, infinity or zero, an input returned as it
-is); the printed C raises the flag in the arm that reaches the node, and `tests/flags32.c` checks
+is); the printed C raises the flag in the arm that reaches the node, and `tests/exhaustive32.c` checks
 the flags of every input word. The SPMD versions leave their flags unspecified and print `e` only.
 
 Tuples and functions organize the printed C: `call` means its body inlined, so a proof sees through

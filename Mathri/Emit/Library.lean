@@ -314,7 +314,7 @@ C runs it in round-to-nearest (in the caller's mode with `MATHRI_RM_DIRA…`: ev
 in any mode, its only rounded operations being the halvings, whose rounding the reasons below
 cover), only when one end of the interval version is infinite and the other finite (the exact
 result is past the largest finite value). The exception flags are not stated in
-Lean: the tests check them (tests/flags32.c, tests/flags_sample.c).
+Lean: the tests check them (tests/exhaustive32.c, tests/flags_sample.c).
 - `0`: the results of finite arguments stay below the largest finite value.
 - `exp`, `exp2`, `sinh`, `cosh`: a threshold on `x`: the greatest binary64 below `ln 2^1024`, `1024`,
   and the greatest binary64 below `arsinh 2^1024` and `arcosh 2^1024` (the same one).

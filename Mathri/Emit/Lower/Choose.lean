@@ -69,7 +69,7 @@ def bothCheap {t : Ty} (a b : Exp Γ t) : Bool :=
 /-- Whether an expression is one operation on a value at hand that raises no flag but inexact: a sign, a
 bit cast, a conversion from an integer, a widening, a table entry. Not a rounding to binary32 or a square root: computed where it is not chosen,
 it would raise an overflow or an underflow that the function must not. The proofs are about values only;
-`tests/flags32.c` checks the flags. -/
+`tests/exhaustive32.c` checks the flags. -/
 def simple {Γ : List Ty} {t : Ty} : Exp Γ t → List Nat → Bool
   | .var _, _ | .f32 _, _ | .f64 _, _ | .word _, _ => true
   | .neg a, ns | .abs a, ns | .neg64 a, ns | .bits a, ns | .ofBits a, ns | .bits64 a, ns
