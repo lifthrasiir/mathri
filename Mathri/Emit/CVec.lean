@@ -471,14 +471,16 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
     let (s1, es) ← expr L act e ns
     let mut s1 := s1
     let mut decls := #[]
+    let mut ren := #[]
     for (ty, v, x) in s.leaves.zip (vs.zip es) do
       if used.contains v then
         -- as in the scalar printer, the name takes the place of the printer's own (but a mask's)
         if !(ty matches .bool) && (← get).autos.contains x && !old.contains x && (es.filter (· == x)).length = 1 then
           s1 := s1.map (replaceIdent x v)
+          ren := ren.push (x, v)
           modify fun st => { st with autos := st.autos.erase x }
         else decls := decls.push (← decl L ty v x)
-    return (s1 ++ decls ++ s2, r)
+    return (s1 ++ decls.map (replaceIdents ren) ++ s2, r)
   | @Exp.unpack _ ts _ e body nms, ns => do
     if !(List.range ts.length).any (uses body) then
       return ← expr L act body ((split ts ((Ty.leavesL ts).map fun _ => "?")).reverse ++ ns)
@@ -488,11 +490,13 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
     let bs ← tupBounds e.bare ns
     let mut xs := #[]
     let mut fresh_ := #[]
+    let mut ren := #[]
     for (ty, x, nm) in (Ty.leavesL ts).zip (es.zip (leafNames ts nms)) do
       if !nm.isEmpty && !(ty matches .bool) && (← get).autos.contains x && !old.contains x &&
           (es.filter (· == x)).length = 1 then
         let v ← nameVar nm
         s1 := s1.map (replaceIdent x v)
+        ren := ren.push (x, v)
         modify fun st => { st with autos := st.autos.erase x }
         xs := xs.push v
       else if isAtom x && (nm.isEmpty || !x.contains '.') then xs := xs.push x
@@ -507,7 +511,8 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
     let mut decls := #[]
     for (ty, v, x) in fresh_ do
       if used.contains v then decls := decls.push (← decl L ty v x)
-    return (s1 ++ decls ++ s2, r)
+    -- the other components may read a variable that got a name
+    return (s1 ++ decls.map (replaceIdents ren) ++ s2, r)
   | .tnil, _ => return (#[], [])
   | .tcons a b, ns => do
     let (s1, a) ← expr L act a ns

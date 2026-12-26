@@ -372,6 +372,10 @@ def replaceIdent (v w s : String) : String := Id.run do
       cur := ""
   return out ++ if cur == v then w else cur
 
+/-- `s` with the identifiers replaced as `ren` says, in order. -/
+def replaceIdents (ren : Array (String × String)) (s : String) : String :=
+  ren.foldl (fun s (v, w) => replaceIdent v w s) s
+
 /-- Whether a line is a comment or empty: no code. -/
 def isRem (l : String) : Bool :=
   let l := l.trimAscii.toString
@@ -1212,14 +1216,17 @@ def exprE (mode : Mode) {Γ : List Ty} {t : Ty} : Exp Γ t → List (List CE) �
     let (s1, es) ← exprE none e ns
     let mut s1 := s1
     let mut decls := #[]
+    let mut ren := #[]
     for (ty, v, x) in s.leaves.zip (vs.zip es) do
       if used.contains v then
         -- a variable of the printer's own that `e` ends in gets the name instead of a copy
         if (← get).autos.contains x.s && !old.contains x.s && (es.filter (·.s == x.s)).length = 1 then
           s1 := s1.map (replaceIdent x.s v)
+          ren := ren.push (x.s, v)
           modify fun st => { st with autos := st.autos.erase x.s }
         else decls := decls.push s!"const {← tyM ty} {v} = {x.s};"
-    return (s1 ++ decls ++ s2, r)
+    -- the other components may read it too
+    return (s1 ++ decls.map (replaceIdents ren) ++ s2, r)
   | @Exp.unpack _ ts _ e body nms, ns => do
     if !nms.isEmpty && nms.length != ts.length then
       throw s!"{nms.length} names for a tuple of {ts.length} components: {nms}"
@@ -1233,10 +1240,12 @@ def exprE (mode : Mode) {Γ : List Ty} {t : Ty} : Exp Γ t → List (List CE) �
     -- component of a call's result, if the program has a name for it
     let mut xs : Array CE := #[]
     let mut fresh_ := #[]
+    let mut ren := #[]
     for (ty, x, nm) in (Ty.leavesL ts).zip (es.zip (leafNames ts nms)) do
       if !nm.isEmpty && (← get).autos.contains x.s && !old.contains x.s && (es.filter (·.s == x.s)).length = 1 then
         let v ← nameVar nm
         s1 := s1.map (replaceIdent x.s v)
+        ren := ren.push (x.s, v)
         modify fun st => { st with autos := st.autos.erase x.s }
         xs := xs.push { x with s := v }
       else if isAtom x.s && x.typed && x.lit.isNone && (nm.isEmpty || !x.s.contains '.') then xs := xs.push x
@@ -1249,6 +1258,8 @@ def exprE (mode : Mode) {Γ : List Ty} {t : Ty} : Exp Γ t → List (List CE) �
     let mut decls := #[]
     for (ty, v, x) in fresh_ do
       if used.contains v then decls := decls.push s!"const {← tyM ty} {v} = {x.s};"
+    -- the other components may read a variable that got a name
+    decls := decls.map (replaceIdents ren)
     -- a component the arms of a conditional assign and nothing reads: not an unused variable to C
     for (ty, x) in (Ty.leavesL ts).zip xs.toList do
       if !used.contains x.s && s1.contains s!"{← tyM ty} {x.s};" then
