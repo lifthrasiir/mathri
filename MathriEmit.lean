@@ -24,6 +24,8 @@ for a program that exists only with hardware FMA, `nofma` for one only without, 
 if it was there; new names are written to `DIR/exports.txt`, to be recorded there.
 
 Usage: lake build mathri-emit && .lake/build/bin/mathri-emit DIR
+`mathri-emit --check` reports every error of the registry and the names, and prints nothing; printing
+checks the same first.
 
 Programs and names (`Mathri.Registry`, `Mathri.Promise`):
 
@@ -83,7 +85,10 @@ def progSinM (c : Mathri.Sin.CertifiedSin) : Prog :=
     theorem_ := c.theorem_, axiom_ := none, fma := c.fn.body.hasFma, code := printFn .f32 c.fn,
     vcode := printVec .f32 c.fn,
     nf := (NoFma.forSin c).map fun v => (printFn .f32 v.fn, printVec .f32 v.fn, v.theorem_),
-    when := if c.fn.body.hasFma && (NoFma.forSin c).isNone then .fma else .any }
+    when := if c.fn.body.hasFma && (NoFma.forSin c).isNone then .fma else .any,
+    bodies :=
+      let bs := (c.fn :: (NoFma.forSin c).toList.map (·.fn)).map (⟨·.body⟩)
+      ⟨bs, bs⟩ }
 
 /-- A work version of `cosf` on a domain. -/
 def progCosM (c : Mathri.Cos.CertifiedCos) : Prog :=
@@ -91,20 +96,22 @@ def progCosM (c : Mathri.Cos.CertifiedCos) : Prog :=
     theorem_ := c.theorem_, axiom_ := none, fma := c.fn.body.hasFma, code := printFn .f32 c.fn,
     vcode := printVec .f32 c.fn,
     nf := (NoFma.forCos c).map fun v => (printFn .f32 v.fn, printVec .f32 v.fn, v.theorem_),
-    when := if c.fn.body.hasFma && (NoFma.forCos c).isNone then .fma else .any }
+    when := if c.fn.body.hasFma && (NoFma.forCos c).isNone then .fma else .any,
+    bodies :=
+      let bs := (c.fn :: (NoFma.forCos c).toList.map (·.fn)).map (⟨·.body⟩)
+      ⟨bs, bs⟩ }
 
 /-- The library of `Mathri.Registry`. -/
 instance : Lib where
   reg := Registry.library
   extra := Registry.sinfDomain.map progSinM ++ Registry.cosfDomain.map progCosM
   «over» := fun f => if f == "compoundn" then
-      some fun fs => fn2nd Compoundn.F64.CR.Inst.compoundn_over.fn fs tabNames
+      some Compoundn.F64.CR.Inst.compoundn_over.fn
     else none
   by_ := "mathri-emit"
 
 def main (args : List String) : IO UInt32 := do
-  let some dir := args.head? | IO.eprintln "usage: mathri-emit DIR"; return 2
-  emit dir
+  run "mathri-emit" args
 
 /-! ## The axioms
 

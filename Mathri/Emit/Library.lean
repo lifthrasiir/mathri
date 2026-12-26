@@ -10,6 +10,7 @@ public import Std.Data.HashMap
 public import Std.Data.HashSet
 public import Mathri.Emit.C
 public import Mathri.Emit.CVec
+public import Mathri.Emit.Check
 public import Mathri.Registry.Base
 
 @[expose] public section
@@ -109,6 +110,8 @@ structure Prog where
   /-- The same for the SPMD versions' program of `nf` when it is not the scalar one
   (`Mathri.Registry.crModes32SpmdNoFma`). -/
   nvcrMode : Option String := none
+  /-- What `code`, `vcode` and `nf` print, for `Check.clashes`. -/
+  bodies : Check.Bodies
 
 def lanesOf (is64 : Bool) : List Nat := if is64 then Vec.lanes64 else Vec.lanes32
 
@@ -146,6 +149,15 @@ def printFn : {Fn : Type} → Kind Fn → Fn → Code
   | _, .f64x2, f => fun fs => fn2d { f with name := implName f.name } fs tabNames
   | _, .f32n, f => fun fs => fn2n { f with name := implName f.name } fs tabNames
   | _, .f64n, f => fun fs => fn2nd { f with name := implName f.name } fs tabNames
+
+/-- What `printFn` and `printVec` print. -/
+def bodyOf : {Fn : Type} → Kind Fn → Fn → Check.Body
+  | _, .f32, f => ⟨f.body⟩
+  | _, .f64, f => ⟨f.body⟩
+  | _, .f32x2, f => ⟨f.body⟩
+  | _, .f64x2, f => ⟨f.body⟩
+  | _, .f32n, f => ⟨f.body⟩
+  | _, .f64n, f => ⟨f.body⟩
 
 def printVec : {Fn : Type} → Kind Fn → Fn → Nat → Code
   | _, .f32, f, L => fun fs => Vec.fn1 L { f with name := implName f.name } fs tabNames
@@ -210,7 +222,10 @@ def progOf {Fn : Type} (F : Family Fn) (work nwork : Bool) (m? n? : Option (Regi
     { name, func := F.name, is64 := k.is64, acc := e.impl.acc, work, nwork,
       sig := Sig.of k.arity k.intArg, theorem_ := e.impl.theorem_, axiom_ := e.impl.axiom_,
       fma := k.hasFma e.impl.fn, fails, code := printFn k e.impl.fn, vcode, vtheorem, vaxiom,
-      nf := none }
+      nf := none,
+      bodies :=
+        let rs := m?.toList ++ n?.toList
+        ⟨rs.map (bodyOf k ·.impl.fn), rs.map fun r => bodyOf k (r.spmd.getD r.impl).fn⟩ }
   match m?, n? with
   | some _, none => return { base with when := .fma }
   | none, _ => return { base with when := .nofma }
@@ -236,6 +251,15 @@ def printInFn : {Fn : Type} → InKind Fn → Fn → Code
   | _, .f64, f => fun fs => fn1di { f with name := implName f.name } fs tabNames
   | _, .f32n, f => fun fs => fn2ni { f with name := implName f.name } fs tabNames
   | _, .f64n, f => fun fs => fn2ndi { f with name := implName f.name } fs tabNames
+
+/-- What `printInFn` and `printInVec` print. -/
+def bodyOfIn : {Fn : Type} → InKind Fn → Fn → Check.Body
+  | _, .f32, f => ⟨f.body⟩
+  | _, .f64, f => ⟨f.body⟩
+  | _, .f32x2, f => ⟨f.body⟩
+  | _, .f64x2, f => ⟨f.body⟩
+  | _, .f32n, f => ⟨f.body⟩
+  | _, .f64n, f => ⟨f.body⟩
 
 def printInVec : {Fn : Type} → InKind Fn → Fn → Nat → Code
   | _, .f32, f, L => fun fs => Vec.fn1i L { f with name := implName f.name } fs tabNames
@@ -433,7 +457,7 @@ class Lib where
   /-- Other programs, after those of the families: the work versions on a domain. -/
   extra : List Prog := []
   /-- The program that `dirOverflow` calls for a family, if it is no public name. -/
-  over : String → Option Code := fun _ => none
+  over : String → Option IR.Fn2ND := fun _ => none
   /-- What prints it, for the first line of each file. -/
   by_ : String
   /-- `none` for the library itself. `some s` for one beside it: it declares its names in
@@ -537,14 +561,16 @@ def withDir (p : Prog) (d : Option DirRef) : Except String Prog := do
   let withOver (c : Code) : Code := match Lib.over d.func with
     | none => c
     | some o => fun fs => do
-      let (h, fs1) ← o fs
+      let (h, fs1) ← fn2nd o fs tabNames
       let (q, fs2) ← c fs1
       return ({ q with helpers := h.helpers ++ q.helpers, refs := q.refs ++ h.refs }, fs2)
   return { p with code := withOver (wrap aP p.code none),
                   vcode := fun L => wrap aP (p.vcode L) (some L),
                   nf := p.nf.map fun (c, v, t) =>
                     (withOver (wrap aN c none), fun L => wrap aN (v L) (some L), t),
-                  dir := some (g, d.theorem_) }
+                  dir := some (g, d.theorem_),
+                  bodies := { p.bodies with
+                    scalar := (Lib.over d.func).toList.map (⟨·.body⟩) ++ p.bodies.scalar } }
 
 /-- `c` without the rounding-mode guard (`MATHRI_RM_RETRY…`, `MATHRI_RM_ENTRY`): for a program proved
 in every rounding mode. -/
@@ -951,7 +977,10 @@ def progOfIn {Fn : Type} (F : InFamily Fn) (i : InImpl F) : Except String Prog :
            code := printInFn k i.fn, vcode := printInVec k i.fn,
            nf := i.nf.map fun v => (printInFn k v.fn, printInVec k v.fn, v.theorem_),
            naxiom := i.axiom_, ival := true,
-           fails }
+           fails,
+           bodies :=
+             let bs := (i.fn :: i.nf.toList.map (·.fn)).map (bodyOfIn k)
+             ⟨bs, bs⟩ }
 
 def ratStr (q : ℚ) : String :=
   if q.den = 1 then toString q.num else s!"{q.num}/{q.den}"
@@ -1558,15 +1587,36 @@ def clearDir (sub : System.FilePath) : IO Unit := do
       let head := (← IO.FS.readBinFile e.path).extract 0 genLine.utf8ByteSize
       if head == genLine.toUTF8 then IO.FS.removeFile e.path
 
-/-- Print the library into `base` (the directory `Lib.name` of `base` for one beside the library). -/
-def emit (base : System.FilePath) : IO UInt32 := do
-  let dir := match Lib.name with | none => base | some s => base / s
-  let hdrFile := match Lib.name with | none => "mathri.h" | some s => s!"mathri_{s}.h"
-  -- from a file of `dir` to `base`
-  let toBase := if Lib.name.isNone then "" else "../"
-  let sfx := match Lib.name with | none => "" | some s => s!"_{s}"
-  let guard := s!"MATHRI{sfx.toUpper}"
-  if let .error e := tabNamesE then IO.eprintln s!"Registry.tables: {e}"; return 1
+/-- What `check` finds, which `emit` prints. -/
+structure Checked where
+  progs : Array Prog
+  disps : Array Disp
+  /-- The public names: the C that runs each, their declarations in the header, and their lines of
+  `abi/exports.txt` and of `mathri_exports`. -/
+  thunks : Array (String × When × Arch × String)
+  decls : String
+  exports : String
+  exportRow : String
+  /-- Whether `abi/exports.txt` has to be recorded again. -/
+  newNames : Bool
+
+/-- The theorem behind the program `n`, with hardware FMA or without. -/
+def thmOf (progs : Array Prog) (fma : Bool) (n : String) : String := match progs.find? (·.name == n) with
+  | some p => match fma, p.nf with
+    | false, some (_, _, t) => lean t p.naxiom
+    | _, _ => lean p.theorem_ p.axiom_
+  | none => "?"
+
+/-- Where the public names are recorded. -/
+def abiFile : System.FilePath := s!"abi/exports{match Lib.name with | none => "" | some s => s!"_{s}"}.txt"
+
+/-- Everything that can be wrong with the registry but in the C itself, found before any C is printed:
+that takes many times as long. Every error is reported (one can follow from another above it);
+`none` if there is any. -/
+def check : IO (Option Checked) := do
+  let bad ← IO.mkRef 0
+  let fail (e : String) : IO Unit := do IO.eprintln e; bad.modify (· + 1)
+  if let .error e := tabNamesE then fail s!"Registry.tables: {e}"
   -- the programs, the families' first
   let mut progs : Array Prog := #[]
   let mut disps : Array Disp := #[]
@@ -1575,11 +1625,11 @@ def emit (base : System.FilePath) : IO UInt32 := do
     if !φ.ladder.isEmpty then
       match disp φ with
       | .ok d => disps := disps.push d
-      | .error e => IO.eprintln e; return 1
+      | .error e => fail e
     let d := dirRefs.find? (·.func == φ.F.name)
     let entries ← match pairs φ with
       | .ok es => pure es
-      | .error e => IO.eprintln e; return 1
+      | .error e => fail e; pure []
     for (work, nwork, m?, n?) in entries do
       match progOf φ.F work nwork m? n? >>= (withDir · d) >>= withAltDir64 >>= withCR >>= withAny >>= withAlt >>= withAlt64 with
       | .ok p =>
@@ -1596,61 +1646,61 @@ def emit (base : System.FilePath) : IO UInt32 := do
           | .any => { p with arch := a, narch := na }
           | .fma => { p with arch := a, narch := a }
           | .nofma => { p with arch := na, narch := na }
-      | .error e => IO.eprintln e; return 1
+      | .error e => fail e
   -- every directed-mode entry pairs a family with its own interval version, and reaches a program
   for d in dirRefs do
     if d.inName != d.func then
-      IO.eprintln s!"Registry.{d.reg}: {d.func} with the interval version of {d.inName}"; return 1
+      fail s!"Registry.{d.reg}: {d.func} with the interval version of {d.inName}"
     if (dirRefs.filter (·.func == d.func)).length > 1 then
-      IO.eprintln s!"Registry.{d.reg}: {d.func} twice"; return 1
+      fail s!"Registry.{d.reg}: {d.func} twice"
     if !progs.any (·.dir.map (·.1) == some s!"mathri_{d.func}_in") then
-      IO.eprintln s!"Registry.{d.reg}: {d.func} reaches no correctly rounded program"; return 1
+      fail s!"Registry.{d.reg}: {d.func} reaches no correctly rounded program"
   -- every entry of `altDirs64` reaches a program
   for a in reg.altDirs64 do
     if !progs.any (fun q => q.altDir64.isSome && q.dir.map (·.1) == some s!"mathri_{a.func}_in") then
-      IO.eprintln s!"Registry.altDirs64: {a.func} reaches no program"; return 1
+      fail s!"Registry.altDirs64: {a.func} reaches no program"
   -- every entry of `crModes32Spmd` reaches the SPMD versions of a program
   for (n, _, _) in crSpmdRefs do
     if !progs.any (fun q => q.vcrMode.isSome && q.name == n) then
-      IO.eprintln s!"Registry.crModes32Spmd: {n} reaches no program"; return 1
+      fail s!"Registry.crModes32Spmd: {n} reaches no program"
   -- every entry of `crModes32SpmdNoFma` reaches the FMA-free SPMD versions of a program
   for (n, _, _) in crNfSpmdRefs do
     if !progs.any (fun q => q.nvcrMode.isSome && q.name == n) then
-      IO.eprintln s!"Registry.crModes32SpmdNoFma: {n} reaches no program"; return 1
+      fail s!"Registry.crModes32SpmdNoFma: {n} reaches no program"
   -- every entry of `crModes32NoFma` reaches the FMA-free variant of a program
   for (n, _, _) in crNfRefs do
     if !progs.any (fun q => q.nfCrMode.isSome && q.name == n) then
-      IO.eprintln s!"Registry.crModes32NoFma: {n} reaches no program"; return 1
+      fail s!"Registry.crModes32NoFma: {n} reaches no program"
   -- every entry of `crModes32` reaches a program
   for (n, _, _) in crRefs do
     if !progs.any (fun q => q.crMode.isSome && q.name == n) then
-      IO.eprintln s!"Registry.crModes32: {n} reaches no program"; return 1
+      fail s!"Registry.crModes32: {n} reaches no program"
   -- every entry of `anyModes32` and `anyModes32Of2` reaches a program
   for a in anyRefs do
     if !progs.any (fun q => q.anyMode.isSome && q.name == a.name) then
-      IO.eprintln s!"Registry.anyModes32: {a.name} reaches no program"; return 1
+      fail s!"Registry.anyModes32: {a.name} reaches no program"
   for a in anyNfRefs do
     if !progs.any (fun q => q.name == a.name &&
         (q.nfAnyMode.isSome || (q.when == .nofma && q.anyMode.isSome))) then
-      IO.eprintln s!"Registry.anyModes32NoFma: {a.name} reaches no program"; return 1
+      fail s!"Registry.anyModes32NoFma: {a.name} reaches no program"
   -- every entry of `altModes32` reaches a program; its fallback is printed hidden, guard-free on
   -- every width the caller calls it: SPMD versions that run a program of their own need its proof
   -- in every mode (`crModes32Spmd`, `crModes32SpmdNoFma`), which also takes their guard away
   for a in altRefs do
     if !progs.any (fun q => q.alt.isSome && q.when != .nofma && q.name == a.name) then
-      IO.eprintln s!"Registry.altModes32: {a.name} reaches no program"; return 1
+      fail s!"Registry.altModes32: {a.name} reaches no program"
   for a in altNfRefs do
     if !progs.any (fun q => q.name == a.name &&
         (q.nfAlt.isSome || (q.when == .nofma && q.alt.isSome))) then
-      IO.eprintln s!"Registry.altModes32NoFma: {a.name} reaches no program"; return 1
+      fail s!"Registry.altModes32NoFma: {a.name} reaches no program"
   -- every entry of `altModes64` and `altModes64NoFma` reaches a program
   for a in alt64Refs do
     if !progs.any (fun q => q.alt64.isSome && q.when != .nofma && q.name == a.name) then
-      IO.eprintln s!"Registry.altModes64: {a.name} reaches no program"; return 1
+      fail s!"Registry.altModes64: {a.name} reaches no program"
   for a in alt64NfRefs do
     if !progs.any (fun q => q.name == a.name &&
         (q.nfAlt64.isSome || (q.when == .nofma && q.alt64.isSome))) then
-      IO.eprintln s!"Registry.altModes64NoFma: {a.name} reaches no program"; return 1
+      fail s!"Registry.altModes64NoFma: {a.name} reaches no program"
   let mut progs' : Array Prog := #[]
   for q in progs do
     let is (o : Option (String × String)) := o.map (·.1) == some q.name
@@ -1661,7 +1711,7 @@ def emit (base : System.FilePath) : IO UInt32 := do
     if fmaCallers.isEmpty && nfCallers.isEmpty then progs' := progs'.push q; continue
     if !fmaCallers.isEmpty && (q.when == .nofma || (q.anyMode.isNone && q.crMode.isNone) ||
         (q.vtheorem.isSome && q.vcrMode.isNone)) then
-      IO.eprintln s!"{q.name}: a fallback, but not guard-free on every width"; return 1
+      fail s!"{q.name}: a fallback, but not guard-free on every width"
     -- without FMA the fallback is the FMA-free program under its name, which must exist there and
     -- be guard-free on every width (and so has no FMA)
     if !nfCallers.isEmpty then
@@ -1671,9 +1721,8 @@ def emit (base : System.FilePath) : IO UInt32 := do
         | none => (q.anyMode.isSome || q.crMode.isSome) &&
           (q.vtheorem.isNone || q.vcrMode.isSome)
       if !ok then
-        IO.eprintln s!"{q.name}: a fallback without FMA, but not an FMA-free program guard-free on \
+        fail s!"{q.name}: a fallback without FMA, but not an FMA-free program guard-free on \
           every width"
-        return 1
     let hideCode := !fmaCallers.isEmpty || (!nfCallers.isEmpty && q.nf.isNone)
     let hideNf := !nfCallers.isEmpty || q.nfAnyMode.isSome
     let nf := if !hideNf then q.nf else q.nf.map fun (c, v, t) =>
@@ -1689,20 +1738,61 @@ def emit (base : System.FilePath) : IO UInt32 := do
   for φ in reg.inFams do
     match progOfIn φ.F φ.impl >>= withAnyIn with
     | .ok p => progs := progs.push p; ins := ins.push (p, φ.F.doc)
-    | .error e => IO.eprintln e; return 1
+    | .error e => fail e
   -- every entry of `anyModesIn` reaches an interval version
   for a in inAnyRefs do
     if !progs.any (fun q => q.ival && q.anyMode.isSome && q.name == a.name) then
-      IO.eprintln s!"Registry.anyModesIn: {a.name} reaches no program"; return 1
+      fail s!"Registry.anyModesIn: {a.name} reaches no program"
   let names := progs.map (·.name)
   for n in names do
-    if (names.filter (· == n)).size > 1 then IO.eprintln s!"{n}: two programs of that name"; return 1
+    if (names.filter (· == n)).size > 1 then fail s!"{n}: two programs of that name"
+  -- the functions and the tables that they call
+  for e in Check.clashes tabNames (progs.toList.map fun p => (p.name, p.bodies)) do fail e
+  -- the public names
+  let mut decls_ := ""
+  let mut exports := ""
+  let mut exportRow := ""
+  let mut thunks : Array (String × When × Arch × String) := #[]
+  for d0 in disps do
+    let named f := { d0 with func := f, doc := s!"the C23 name of {d0.func}, the same programs. {d0.doc}" }
+    for d in d0 :: (aliases d0.func).map named do
+      let (defs, decls, lines, rows) := emitDisp d (thmOf progs) fun n => (progs.find? (·.name == n)).any (·.fails)
+      thunks := thunks ++ defs
+      decls_ := decls_ ++ decls ++ "\n"
+      exports := exports ++ lines
+      exportRow := exportRow ++ rows
+  for (p0, doc) in ins do
+    for p in p0 :: (aliases p0.func).map fun f => { p0 with func := f } do
+      let (defs, decls, lines, rows) := emitIn p doc
+      thunks := thunks ++ defs
+      decls_ := decls_ ++ decls ++ "\n"
+      exports := exports ++ lines
+      exportRow := exportRow ++ rows
+  -- the public names kept
+  let abi := abiFile
+  let mut newNames := false
+  if !Lib.abi then pure ()
+  else if ← abi.pathExists then
+    -- a checkout may have CRLF line ends
+    let old := (← IO.FS.readFile abi).replace "\r\n" "\n"
+    let breaks := abiBreaks old exports
+    if !breaks.isEmpty then
+      fail s!"{abi}: public names broken:\n{"\n".intercalate breaks}"
+    newNames := old != exports
+  else newNames := true
+  if (← bad.get) > 0 then IO.eprintln s!"{← bad.get} errors"; return none
+  return some { progs, disps, thunks, decls := decls_, exports, exportRow, newNames }
+
+/-- Print the library into `base` (the directory `Lib.name` of `base` for one beside the library). -/
+def emit (base : System.FilePath) : IO UInt32 := do
+  let dir := match Lib.name with | none => base | some s => base / s
+  let hdrFile := match Lib.name with | none => "mathri.h" | some s => s!"mathri_{s}.h"
+  -- from a file of `dir` to `base`
+  let toBase := if Lib.name.isNone then "" else "../"
+  let sfx := match Lib.name with | none => "" | some s => s!"_{s}"
+  let guard := s!"MATHRI{sfx.toUpper}"
+  let some { progs, disps, thunks, decls, exports, exportRow, newNames } ← check | return 1
   -- the C of every program: its text and what it names
-  let thm (fma : Bool) (n : String) : String := match progs.find? (·.name == n) with
-    | some p => match fma, p.nf with
-      | false, some (_, _, t) => lean t p.naxiom
-      | _, _ => lean p.theorem_ p.axiom_
-    | none => "?"
   let mut funs : Funs := #[]
   let mut texts : Array (String × Array String) := #[]
   let mut manifest := ""
@@ -1798,54 +1888,22 @@ def emit (base : System.FilePath) : IO UInt32 := do
       let M := match p.M with | some M => ratStr M | none => "full"
       manifest := manifest ++ s!"{p.name} {M} {pstr} {req}\n"
   if bad > 0 then IO.eprintln s!"{bad} errors"; return 1
-  -- the public names
   let noCR := disps.any (·.noCR.isSome)
-  let mut hdr := genLine ++ Lib.doc ++ s!"#ifndef {guard}_H\n#define {guard}_H\n\n" ++
+  let hdr := genLine ++ Lib.doc ++ s!"#ifndef {guard}_H\n#define {guard}_H\n\n" ++
     (if Lib.name.isNone then fmaMacro ++ x86Macro ++ implsMacro ++ Vec.headerTypes ++ Vec.inTypes
      else "#include \"mathri.h\"\n") ++
-    "\n#ifdef __cplusplus\nextern \"C\" {\n#endif\n\n" ++ declMacros noCR ++ "\n"
-  let mut exports := ""
-  let mut exportRow := ""
-  let mut thunks : Array (String × When × Arch × String) := #[]
-  for d0 in disps do
-    let named f := { d0 with func := f, doc := s!"the C23 name of {d0.func}, the same programs. {d0.doc}" }
-    for d in d0 :: (aliases d0.func).map named do
-      let (defs, decls, lines, rows) := emitDisp d thm fun n => (progs.find? (·.name == n)).any (·.fails)
-      thunks := thunks ++ defs
-      hdr := hdr ++ decls ++ "\n"
-      exports := exports ++ lines
-      exportRow := exportRow ++ rows
-  for (p0, doc) in ins do
-    for p in p0 :: (aliases p0.func).map fun f => { p0 with func := f } do
-      let (defs, decls, lines, rows) := emitIn p doc
-      thunks := thunks ++ defs
-      hdr := hdr ++ decls ++ "\n"
-      exports := exports ++ lines
-      exportRow := exportRow ++ rows
-  hdr := hdr ++ "#if MATHRI_IMPLS\n/* The programs, under their own names. */\n" ++ implDecl ++ "\n" ++
+    "\n#ifdef __cplusplus\nextern \"C\" {\n#endif\n\n" ++ declMacros noCR ++ "\n" ++ decls ++
+    "#if MATHRI_IMPLS\n/* The programs, under their own names. */\n" ++ implDecl ++ "\n" ++
     (if Lib.name.isNone then implsTypes else "") ++
     s!"extern const mathri_impl mathri{sfx}_impls[];\nextern const unsigned mathri{sfx}_nimpls;\n" ++
     s!"extern const mathri_export mathri{sfx}_exports[];\nextern const unsigned mathri{sfx}_nexports;\n#endif\n\n" ++
     -- the macros that wrote the declarations are not the header's interface
     String.join ((declMacroNames noCR).map (s!"#undef {·}\n")) ++
     "\n#ifdef __cplusplus\n}\n#endif\n\n#endif\n"
-  -- the public names kept
-  let abi : System.FilePath := s!"abi/exports{sfx}.txt"
-  let mut newNames := false
-  if !Lib.abi then pure ()
-  else if ← abi.pathExists then
-    -- a checkout may have CRLF line ends
-    let old := (← IO.FS.readFile abi).replace "\r\n" "\n"
-    let breaks := abiBreaks old exports
-    if !breaks.isEmpty then
-      IO.eprintln s!"{abi}: public names broken:\n{"\n".intercalate breaks}"
-      return 1
-    newNames := old != exports
-  else newNames := true
   if Lib.name.isSome then IO.FS.createDirAll dir
   if newNames then
     IO.FS.writeFile (dir / "exports.txt") exports
-    IO.println s!"{abi}: new public names; record them with: cp {dir / "exports.txt"} {abi}"
+    IO.println s!"{abiFile}: new public names; record them with: cp {dir / "exports.txt"} {abiFile}"
   -- a table is one array under one name: the same contents (`Registry.tables`) under two are an error
   let mut twice := false
   for f in funs do
@@ -1932,5 +1990,12 @@ def emit (base : System.FilePath) : IO UInt32 := do
   IO.FS.writeFile (dir / "manifestn.txt") manifestN
   IO.println s!"wrote {progs.size} program(s) and {exports.splitOn "\n" |>.length |> (· - 1)} public name(s) to {dir}"
   return 0
+
+/-- The command line of a printer called `prog`: print into `DIR`, or `--check` alone. -/
+def run (prog : String) : List String → IO UInt32
+  | ["--check"] => do return if (← check).isSome then 0 else 1
+  | [dir] => if dir.startsWith "-" then usage else emit dir
+  | _ => usage
+where usage : IO UInt32 := do IO.eprintln s!"usage: {prog} DIR\n       {prog} --check"; return 2
 
 end Mathri.Emit.Library

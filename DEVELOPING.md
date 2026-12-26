@@ -17,6 +17,8 @@ The C in [`c/`](c/) is split by what links together:
 
 An edit to them needs no new run of `mathri-emit`.
 
+Before it prints anything, `mathri-emit` checks the registry and reports every error at once: entries that reach no program, two programs or two functions of one name ([`Mathri/Emit/Check.lean`](Mathri/Emit/Check.lean)), public names lost from `abi/exports.txt`. That takes seconds, the printing minutes. `mathri-emit --check` does only that; run it after any change to the registry or to a program. `MathriEmitSpecial.lean` takes `--check` too.
+
 The special functions (`Mathri.Registry.Special`) have a printer of their own, `MathriEmitSpecial.lean`, run after `mathri-emit`: it writes `c/mathri_special.h` and, laid out as above, `c/special/`, with `mathri_special_impls`, manifests and `abi/exports_special.txt` of their own. A function or table that the special functions share with the library and that has a file there is not printed again: `c/special/` names the one in `c/shared/`, `c/inline/` or `c/table/`, and the printer stops when that file no longer holds what its programs call. So print the special functions again after any change to those files. Both printers are [`Mathri/Emit/Library.lean`](Mathri/Emit/Library.lean) on two registries (`Lib`).
 
 The complex functions have their own printer, `MathriEmitComplex.lean`, which writes `c/mathri_complex.h` and `c/complex/`; `c/complex_internal.h` is written by hand ([docs/complex.md](docs/complex.md)).

@@ -31,8 +31,7 @@ instance : Lib where
    the same suffixes, promises and SPMD versions. */\n"
 
 def main (args : List String) : IO UInt32 := do
-  let some dir := args.head? | IO.eprintln "usage: MathriEmitSpecial.lean DIR"; return 2
-  emit dir
+  run "MathriEmitSpecial.lean" args
 
 /-! What it prints rests on Lean's three axioms and `Mathri.TMD.*` alone, as `MathriEmit` checks. -/
 

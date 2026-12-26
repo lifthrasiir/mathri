@@ -152,71 +152,96 @@ def f64Lit (w : Nat) : Except String String :=
 /-- Mix a list of hashes. -/
 def mixs (hs : List UInt64) : UInt64 := hs.foldl mixHash 7
 
+mutual
+/-- A hash of a type. -/
+def tyFp : Ty → UInt64
+  | .f32 => 1
+  | .f64 => 2
+  | .bv n => mixs [3, hash n]
+  | .bool => 4
+  | .tup ts => mixs [5, tysFp ts]
+
+/-- A hash of a list of types. -/
+def tysFp : List Ty → UInt64
+  | [] => 6
+  | t :: ts => mixs [7, tyFp t, tysFp ts]
+end
+
+/-- A hash of a hint. -/
+def hintFp : Inline → UInt64
+  | .hot => 1
+  | .cold => 2
+  | .dontCare => 3
+
 /-- A structural hash of an expression, called functions' bodies included. `funDef` compares it in
 place of the printed text when the file has a function of that name already, so that each body is
 printed once. It covers everything the C depends on: nodes, constants, word widths, shift
-amounts, variables, names, hints and flags. -/
-def _root_.Mathri.IR.Exp.fp {Γ : List Ty} {t : Ty} : Exp Γ t → UInt64
+amounts, variables, names, hints and flags. Without `deep`, the bodies of the called functions and the
+contents of the tables are left out. -/
+def _root_.Mathri.IR.Exp.fpG (deep : Bool) {Γ : List Ty} {t : Ty} : Exp Γ t → UInt64
   | .var i => mixs [1, hash (Var.idx i)]
   | .f32 w => mixs [2, hash w]
   | @Exp.word _ n w => mixs [3, hash n, hash w.toNat]
-  | .add a b => mixs [4, a.fp, b.fp]
-  | .sub a b => mixs [5, a.fp, b.fp]
-  | .mul a b => mixs [6, a.fp, b.fp]
-  | .div a b => mixs [7, a.fp, b.fp]
-  | .fma a b c => mixs [8, a.fp, b.fp, c.fp]
-  | .neg a => mixs [9, a.fp]
-  | .abs a => mixs [10, a.fp]
-  | .bits a => mixs [11, a.fp]
-  | .ofBits a => mixs [12, a.fp]
-  | .xor a b => mixs [13, a.fp, b.fp]
-  | .and a b => mixs [14, a.fp, b.fp]
-  | .or a b => mixs [15, a.fp, b.fp]
-  | .iadd a b => mixs [16, a.fp, b.fp]
-  | .isub a b => mixs [17, a.fp, b.fp]
-  | .imul a b => mixs [18, a.fp, b.fp]
-  | .umulhi a b => mixs [19, a.fp, b.fp]
-  | .shl a s => mixs [20, a.fp, hash s]
-  | .shr a s => mixs [21, a.fp, hash s]
-  | .shlv a b => mixs [22, a.fp, b.fp]
-  | .shrv a b => mixs [23, a.fp, b.fp]
-  | .ult a b => mixs [24, a.fp, b.fp]
-  | .eq a b => mixs [25, a.fp, b.fp]
+  | .add a b => mixs [4, a.fpG deep, b.fpG deep]
+  | .sub a b => mixs [5, a.fpG deep, b.fpG deep]
+  | .mul a b => mixs [6, a.fpG deep, b.fpG deep]
+  | .div a b => mixs [7, a.fpG deep, b.fpG deep]
+  | .fma a b c => mixs [8, a.fpG deep, b.fpG deep, c.fpG deep]
+  | .neg a => mixs [9, a.fpG deep]
+  | .abs a => mixs [10, a.fpG deep]
+  | .bits a => mixs [11, a.fpG deep]
+  | .ofBits a => mixs [12, a.fpG deep]
+  | .xor a b => mixs [13, a.fpG deep, b.fpG deep]
+  | .and a b => mixs [14, a.fpG deep, b.fpG deep]
+  | .or a b => mixs [15, a.fpG deep, b.fpG deep]
+  | .iadd a b => mixs [16, a.fpG deep, b.fpG deep]
+  | .isub a b => mixs [17, a.fpG deep, b.fpG deep]
+  | .imul a b => mixs [18, a.fpG deep, b.fpG deep]
+  | .umulhi a b => mixs [19, a.fpG deep, b.fpG deep]
+  | .shl a s => mixs [20, a.fpG deep, hash s]
+  | .shr a s => mixs [21, a.fpG deep, hash s]
+  | .shlv a b => mixs [22, a.fpG deep, b.fpG deep]
+  | .shrv a b => mixs [23, a.fpG deep, b.fpG deep]
+  | .ult a b => mixs [24, a.fpG deep, b.fpG deep]
+  | .eq a b => mixs [25, a.fpG deep, b.fpG deep]
   | .bconst b => mixs [26, hash b]
   | .isRn => mixs [27]
-  | .expect a v => mixs [28, a.fp, hash v]
-  | .zext a => mixs [29, a.fp]
-  | .trunc a => mixs [30, a.fp]
-  | @Exp.table _ n name ws i => mixs [31, i.fp, hash n, hash (ws.map (·.toNat)), hash name]
-  | .cvt a => mixs [32, a.fp]
-  | .lt a b => mixs [33, a.fp, b.fp]
-  | .lt64 a b => mixs [34, a.fp, b.fp]
-  | .ite c a b => mixs [35, c.fp, a.fp, b.fp]
-  | .let_ nm a b => mixs [36, a.fp, b.fp, hash nm]
+  | .expect a v => mixs [28, a.fpG deep, hash v]
+  | .zext a => mixs [29, a.fpG deep]
+  | .trunc a => mixs [30, a.fpG deep]
+  | @Exp.table _ n name ws i => mixs [31, i.fpG deep, hash n, if deep then hash (ws.map (·.toNat)) else hash ws.length, hash name]
+  | .cvt a => mixs [32, a.fpG deep]
+  | .lt a b => mixs [33, a.fpG deep, b.fpG deep]
+  | .lt64 a b => mixs [34, a.fpG deep, b.fpG deep]
+  | .ite c a b => mixs [35, c.fpG deep, a.fpG deep, b.fpG deep]
+  | .let_ nm a b => mixs [36, a.fpG deep, b.fpG deep, hash nm]
   | .f64 w => mixs [37, hash w]
-  | .add64 a b => mixs [38, a.fp, b.fp]
-  | .sub64 a b => mixs [39, a.fp, b.fp]
-  | .mul64 a b => mixs [40, a.fp, b.fp]
-  | .div64 a b => mixs [41, a.fp, b.fp]
-  | .ext a => mixs [42, a.fp]
-  | .rnd a => mixs [43, a.fp]
-  | .bits64 a => mixs [44, a.fp]
-  | .ofBits64 a => mixs [45, a.fp]
-  | .cvt64 a => mixs [46, a.fp]
-  | .fma64 a b c => mixs [47, a.fp, b.fp, c.fp]
-  | .neg64 a => mixs [48, a.fp]
-  | .sqrt a => mixs [49, a.fp]
-  | .sqrt64 a => mixs [50, a.fp]
-  | .opq64 a => mixs [51, a.fp]
-  | .flag k a e => mixs [52, a.fp, e.fp, hash (reprStr k)]
+  | .add64 a b => mixs [38, a.fpG deep, b.fpG deep]
+  | .sub64 a b => mixs [39, a.fpG deep, b.fpG deep]
+  | .mul64 a b => mixs [40, a.fpG deep, b.fpG deep]
+  | .div64 a b => mixs [41, a.fpG deep, b.fpG deep]
+  | .ext a => mixs [42, a.fpG deep]
+  | .rnd a => mixs [43, a.fpG deep]
+  | .bits64 a => mixs [44, a.fpG deep]
+  | .ofBits64 a => mixs [45, a.fpG deep]
+  | .cvt64 a => mixs [46, a.fpG deep]
+  | .fma64 a b c => mixs [47, a.fpG deep, b.fpG deep, c.fpG deep]
+  | .neg64 a => mixs [48, a.fpG deep]
+  | .sqrt a => mixs [49, a.fpG deep]
+  | .sqrt64 a => mixs [50, a.fpG deep]
+  | .opq64 a => mixs [51, a.fpG deep]
+  | .flag k a e => mixs [52, a.fpG deep, e.fpG deep, hash (reprStr k)]
   | .tnil => mixs [53]
-  | .tcons a b => mixs [54, a.fp, b.fp]
-  | .unpack a b nms => mixs [55, a.fp, b.fp, hash nms]
+  | .tcons a b => mixs [54, a.fpG deep, b.fpG deep]
+  | .unpack a b nms => mixs [55, a.fpG deep, b.fpG deep, hash nms]
   | @Exp.call _ ps t name hint body args params =>
-    mixs [56, body.fp, args.fp, hash name, hash (reprStr hint ++ reprStr ps ++ reprStr t), hash params]
-  | @Exp.prim _ ps t p args => mixs [59, args.fp, hash p.name, hash p.imms, hash (reprStr ps ++ reprStr t)]
-  | .note n e => mixs [60, e.fp, hash n.key, hash n.vals, hash n.text]
-  | .fail a => mixs [57, a.fp]
+    mixs [56, if deep then body.fpG deep else 0, args.fpG deep, hash name, hintFp hint, tysFp ps, tyFp t, hash params]
+  | @Exp.prim _ ps t p args => mixs [59, args.fpG deep, hash p.name, hash p.imms, tysFp ps, tyFp t]
+  | .note n e => mixs [60, e.fpG deep, hash n.key, hash n.vals, hash n.text]
+  | .fail a => mixs [57, a.fpG deep]
+
+/-- `Exp.fpG` with everything the C depends on. -/
+def _root_.Mathri.IR.Exp.fp {Γ : List Ty} {t : Ty} (e : Exp Γ t) : UInt64 := e.fpG true
 
 /-- A function or table of the file, printed once. -/
 structure Fun where
@@ -847,7 +872,7 @@ def finE (m : Mode) : Array String × List CE → M (Array String × List CE)
 /-- The key of a called function (`Fun.key`): its body, parameters, result and hint. -/
 def callKey (ps : List Ty) (t : Ty) (hint : Inline) (params : List String) {Γ : List Ty} (body : Exp Γ t) :
     UInt64 :=
-  mixs [body.fp, hash (reprStr hint ++ reprStr ps ++ reprStr t), hash params]
+  mixs [body.fp, hintFp hint, tysFp ps, tyFp t, hash params]
 
 /-- Print the function `name`, whose body `print` prints, once for the file (a `static` C function, a `struct`
 for a tuple result), and give its C name and whether it returns a tuple. `fma`: whether the body
