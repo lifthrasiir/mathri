@@ -94,10 +94,41 @@ everything that the tables of the pages show, and only the files are edited by t
 | [`libm.tsv`](timings/libm.tsv) | `arch library function name domain mode latency throughput` | the libraries; `function` is Mathri's name for it, `name` the library's |
 | [`names.tsv`](timings/names.tsv) | `arch fma function accuracies lanes program` | the program that the public names `mathri_<function>_<accuracy>` run |
 | [`domains.tsv`](timings/domains.tsv) | `function domain set` | the inputs |
+| [`claims.tsv`](timings/claims.tsv) | `library arch function name mode part ulp kind source` | what each library says of its accuracy |
+| [`accuracy.tsv`](timings/accuracy.tsv) | `arch library function name domain mode part inputs max_ulp misrounded wrong at` | the errors measured |
 
 `arch` is the machine, `apple-m4` so far; `fma` is `yes` or `no`, the build; `domain` is `typical` or
 `log-uniform`; `mode` is `RN`, `RD`, `RU` or `RZ`; the timings are in core cycles; `accuracies` is a list
 like `cr,p0-p3`.
+
+## The accuracy of the libraries
+
+What a library promises and what a measurement finds are kept apart: a function with no misrounded result in
+`accuracy.tsv` need not be correctly rounded (one whose error reaches 0.501 ulp seldom shows it), and only `cr`
+in `claims.tsv` says that its authors hold it to be.
+
+**`claims.tsv`** (`tools/libm_claims.py`) has the errors, in ulps, that the documentation or the source of the
+library gives, for each mode. `kind` is `cr` (correctly rounded, in this mode), `stated` (a bound or a worst
+case), `tested` (the largest error the authors recorded in their tests, which is no bound: glibc's
+`libm-test-ulps`, in whole ulps, where 0 stands for a function without an entry; and LLVM-libc's "1 ULP") or
+`none`. Apple says nothing, GSL only that its elliptic integrals have a relative error of about
+2·10<sup>-16</sup>, and musl gives numbers for 14 functions. CORE-MATH is left out: all of its functions
+are correctly rounded. So is Mathri: the names of its functions say it, and the theorems prove it.
+
+**`accuracy.tsv`** (`tests/bench_accuracy.c`, `tools/libm_accuracy.py`) has the errors measured on the
+2<sup>18</sup> inputs of each domain above, in the four modes. The error is the distance from the exact value
+(enclosed with [Arb](https://flintlib.org/), at the precision each input takes), not from its rounding, in
+ulps of the exact value: a correctly rounded result is off by up to 0.5 ulp in round-to-nearest and
+up to 1 in the other modes. `max_ulp` is the largest, at the input `at`; `misrounded` counts the results that are
+not the correctly rounded one; `wrong`, those that are a NaN, an infinity or a finite number where the
+exact value calls for another kind, which `max_ulp` leaves out. `part` is `re` or `im` for the parts of a complex
+result. Inputs at a pole are left out of `inputs`. All of this is a lower bound of the largest error, on random
+inputs, not on those that are hardest for the function. CORE-MATH is there as a check of the measurement: none
+of its results is misrounded.
+
+The two can disagree. LLVM-libc's `cr` claims all hold on these inputs, but its binary64 `pow` ("1 ULP") is wrong for
+very large `|y|`, with a nonzero number, even a negative one, for 0, or `-∞` for `+∞`: 12% of its log-uniform results in
+round-to-nearest are of the wrong kind. glibc's recorded errors are exceeded for several functions, most of them complex.
 
 ## The libraries
 
