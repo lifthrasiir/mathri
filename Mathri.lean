@@ -3383,6 +3383,7 @@ public import Mathri.Exp2.F64.QuickInst
 public import Mathri.F32.Bits
 public import Mathri.F32.Cell
 public import Mathri.F32.CellInX
+public import Mathri.F32.EndsNormal
 public import Mathri.F32.EndsSelEx
 public import Mathri.F32.CellNeg
 public import Mathri.F32.CellPoly

@@ -2786,6 +2786,7 @@ def inSpmd : List InSpmd :=
    ⟨Cos.cosfIn, Cos.F32.IN.Inst.fn, "Mathri.Cos.F32.IN.Inst.cosf_in", Cos.F32.IN.Inst.cosf_in.sound⟩,
    ⟨Tan.tanfIn, Tan.F32.IN.Inst.fn, "Mathri.Tan.F32.IN.Inst.tanf_in", Tan.F32.IN.Inst.tanf_in.sound⟩,
    ⟨Sinh.tanhfIn, Sinh.F32.IN.Inst.tanhf_in.fn, "Mathri.Sinh.F32.IN.Inst.tanhf_in", Sinh.F32.IN.Inst.tanhf_in.sound⟩,
+   ⟨Log1p.log1pfIn, Log1p.F32.IN.Inst.fn, "Mathri.Log1p.F32.IN.Inst.certified", Log1p.F32.IN.Inst.certified.sound⟩,
    ⟨Atan.asinIn, Atan.F64.IN.Inst.asin_in.fn, "Mathri.Atan.F64.IN.Inst.asin_in", Atan.F64.IN.Inst.asin_in.sound⟩,
    ⟨Atan.acosIn, Atan.F64.IN.Inst.acos_in.fn, "Mathri.Atan.F64.IN.Inst.acos_in", Atan.F64.IN.Inst.acos_in.sound⟩]
 
@@ -2802,7 +2803,7 @@ def inFams : List InFam :=
    ⟨Log.logfIn, Log.ofLogfInCell Log.F32.IN.Gen.certified Log.F32.IN.Gen.noFma⟩,
    ⟨Log10.log10fIn, Log10.ofLog10fInCell Log10.F32.IN.Gen.certified Log10.F32.IN.Gen.noFma⟩,
    ⟨Log10p1.log10p1fIn, Log10p1.ofLog10p1fInCell Log10p1.F32.IN.Gen.certified Log10p1.F32.IN.NoFma.certified⟩,
-   ⟨Log1p.log1pfIn, Log1p.ofLog1pfInCell Log1p.F32.IN.Gen.certified Log1p.F32.IN.NoFma.certified⟩,
+   ⟨Log1p.log1pfIn, Log1p.ofLog1pfInCell Log1p.F32.IN.Gen.certified Log1p.F32.IN.Inst.certified⟩,
    ⟨Log2p1.log2p1fIn, Log2p1.ofLog2p1fInCell Log2p1.F32.IN.Gen.certified Log2p1.F32.IN.NoFma.certified⟩,
    ⟨Sin.sinfIn, { Sin.ofSinfInCell Sin.F32.IN.RowInst.sinf_in with
      nf := some ⟨Sin.F32.IN.Inst.fn, "Mathri.Sin.F32.IN.Inst.sinf_in", Sin.F32.IN.Inst.sinf_in.sound⟩ }⟩,
@@ -3756,7 +3757,7 @@ def anyModesIn : List AnyModeIn :=
    Exp10.F32.IN.Gen.any, Exp10.F32.IN.Gen.anyNoFma,
    Log10.F32.IN.Gen.any, Log10.F32.IN.Gen.anyNoFma,
    Log10p1.F32.IN.Gen.any, Log10p1.F32.IN.NoFma.any,
-   Log1p.F32.IN.Gen.any, Log1p.F32.IN.NoFma.any,
+   Log1p.F32.IN.Gen.any, Log1p.F32.IN.Inst.any,
    Log2p1.F32.IN.Gen.any, Log2p1.F32.IN.NoFma.any,
    Atan.F32.IN.Gen.any, Asinh.F32.IN.Gen.asinhAny, Asinh.F32.IN.Inst.asinhAny,
    Asinh.F32.IN.Gen.acoshAny, Asinh.F32.IN.Inst.acoshAny, Asinh.F32.IN.Gen.atanhAny,

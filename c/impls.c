@@ -12342,25 +12342,25 @@ const mathri_impl mathri_impls[] = {
 #if MATHRI_FMA
   {"mathri_log1pf_in", "log1pf", 32, -2, 0.0, 1, 1, 0u, "Mathri.Log1p.F32.IN.Gen.certified", "Mathri.TMD.log1pf_cell", (mathri_fnptr)mathri_impl_log1pf_in},
 #else
-  {"mathri_log1pf_in", "log1pf", 32, -2, 0.0, 1, 1, MATHRI_IMPL_NOFMA, "Mathri.Log1p.F32.IN.NoFma.certified", "Mathri.TMD.log1pf_cell", (mathri_fnptr)mathri_impl_log1pf_in},
+  {"mathri_log1pf_in", "log1pf", 32, -2, 0.0, 1, 1, MATHRI_IMPL_NOFMA, "Mathri.Log1p.F32.IN.Inst.certified", "Mathri.TMD.log1pf_cell", (mathri_fnptr)mathri_impl_log1pf_in},
 #endif
 #if MATHRI_FMA
-  {"mathri_log1pf_in", "log1pf", 32, -2, 0.0, 4, 1, 0u, "Mathri.Log1p.F32.IN.Gen.certified", "Mathri.TMD.log1pf_cell", (mathri_fnptr)mathri_impl_log1pf_in_x4},
+  {"mathri_log1pf_in", "log1pf", 32, -2, 0.0, 4, 1, 0u, "Mathri.Log1p.F32.IN.Inst.certified", "Mathri.TMD.log1pf_cell", (mathri_fnptr)mathri_impl_log1pf_in_x4},
 #else
-  {"mathri_log1pf_in", "log1pf", 32, -2, 0.0, 4, 1, MATHRI_IMPL_NOFMA, "Mathri.Log1p.F32.IN.NoFma.certified", "Mathri.TMD.log1pf_cell", (mathri_fnptr)mathri_impl_log1pf_in_x4},
+  {"mathri_log1pf_in", "log1pf", 32, -2, 0.0, 4, 1, MATHRI_IMPL_NOFMA, "Mathri.Log1p.F32.IN.Inst.certified", "Mathri.TMD.log1pf_cell", (mathri_fnptr)mathri_impl_log1pf_in_x4},
 #endif
 #ifdef MATHRI_VEC256
 #if MATHRI_FMA
-  {"mathri_log1pf_in", "log1pf", 32, -2, 0.0, 8, 1, 0u, "Mathri.Log1p.F32.IN.Gen.certified", "Mathri.TMD.log1pf_cell", (mathri_fnptr)mathri_impl_log1pf_in_x8},
+  {"mathri_log1pf_in", "log1pf", 32, -2, 0.0, 8, 1, 0u, "Mathri.Log1p.F32.IN.Inst.certified", "Mathri.TMD.log1pf_cell", (mathri_fnptr)mathri_impl_log1pf_in_x8},
 #else
-  {"mathri_log1pf_in", "log1pf", 32, -2, 0.0, 8, 1, MATHRI_IMPL_NOFMA, "Mathri.Log1p.F32.IN.NoFma.certified", "Mathri.TMD.log1pf_cell", (mathri_fnptr)mathri_impl_log1pf_in_x8},
+  {"mathri_log1pf_in", "log1pf", 32, -2, 0.0, 8, 1, MATHRI_IMPL_NOFMA, "Mathri.Log1p.F32.IN.Inst.certified", "Mathri.TMD.log1pf_cell", (mathri_fnptr)mathri_impl_log1pf_in_x8},
 #endif
 #endif
 #ifdef MATHRI_VEC512
 #if MATHRI_FMA
-  {"mathri_log1pf_in", "log1pf", 32, -2, 0.0, 16, 1, 0u, "Mathri.Log1p.F32.IN.Gen.certified", "Mathri.TMD.log1pf_cell", (mathri_fnptr)mathri_impl_log1pf_in_x16},
+  {"mathri_log1pf_in", "log1pf", 32, -2, 0.0, 16, 1, 0u, "Mathri.Log1p.F32.IN.Inst.certified", "Mathri.TMD.log1pf_cell", (mathri_fnptr)mathri_impl_log1pf_in_x16},
 #else
-  {"mathri_log1pf_in", "log1pf", 32, -2, 0.0, 16, 1, MATHRI_IMPL_NOFMA, "Mathri.Log1p.F32.IN.NoFma.certified", "Mathri.TMD.log1pf_cell", (mathri_fnptr)mathri_impl_log1pf_in_x16},
+  {"mathri_log1pf_in", "log1pf", 32, -2, 0.0, 16, 1, MATHRI_IMPL_NOFMA, "Mathri.Log1p.F32.IN.Inst.certified", "Mathri.TMD.log1pf_cell", (mathri_fnptr)mathri_impl_log1pf_in_x16},
 #endif
 #endif
 #if MATHRI_FMA

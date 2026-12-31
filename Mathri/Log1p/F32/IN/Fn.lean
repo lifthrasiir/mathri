@@ -3,21 +3,20 @@
 mode, as a MathriIR program and its Lean model (`lpInF`). On the word `ux` of `x` and `ax`, that of
 `|x|`:
 
-    2^-25 ≤ |x|, -1 < x, finite      the ends of the signed kernel, or of `±z` for the binary64 `z`
-                                     listed for `ux`, with the sign of `x` (`lpSV`, `tail2FM`)
-    x = 2^-149                       [+0, 2^-149]
-    0 < |x| < 2^-25 otherwise        the ends of the exact `x·(1 ∓ 2^-26)` (`tail2FM`)
+    2^-25 ≤ |x|, -1 < x, finite      the ends of the kernel, or of the listed value for ux,
+                                     with the sign of x (normalEnds)
+    0 < |x| < 2^-25                 [predecessor of x, x], including x = 2^-149
     +∞                               [+∞, +∞]
     -1                               [-∞, -∞]
     ±0                               [x, x]
     otherwise                        [NaN, NaN]
 
-At `x = 2^-149`, `0 < log(1 + x) < 2^-149`: the ends of `tail2FM` need `|log(1 + x)| ≥ 2^-149`.
 -/
 module
 
 public import Mathri.Log1p.F32.CR.Fn
-public import Mathri.F32.EndsSel
+public import Mathri.Log1p.F32.IN.Tiny
+public import Mathri.F32.EndsNormal
 public import Mathri.F32.EndsEx
 public import Mathri.IR.ModeIn
 
@@ -26,13 +25,12 @@ public import Mathri.IR.ModeIn
 namespace Mathri.Log1p
 
 open Mathri.IR Mathri.F64 Mathri.CellPoly Mathri.Asinh FloatLib.Floats
-open Mathri.F32 (Ends32 endsW endsWIR tail2FM tail2IR tail2IR_evalM)
+open Mathri.F32 (Ends32 endsW endsWIR normalEnds normalEndsIR normalEndsIR_evalM)
 
-/-- The binary64 that `mathri_log1pf_in` takes the ends of: the signed kernel `y`, or `±z` for the
-`z` listed for `ux`, with the sign given by `sw` (`ux < sw` exactly when `x < 0`). -/
-noncomputable def lpSV (E : List (Nat × Nat)) (sw ux : BitVec 32) (y : Binary64) : Binary64 :=
+/-- Only the magnitude matters here. The sign comes from the input word. -/
+noncomputable def lpSV (E : List (Nat × Nat)) (ux : BitVec 32) (y : Binary64) : Binary64 :=
   match cpLook E ux with
-  | some z => if ux.toNat < sw.toNat then -(f64w z) else f64w z
+  | some z => f64w z
   | none => y
 
 /-- The model of `mathri_log1pf_in` in the mode `m`. -/
@@ -43,28 +41,25 @@ noncomputable def lpInF (m : Mode) (W : CPWords) (E : List (Nat × Nat)) (x : Bi
     (if (ax - 0x33000000#32).toNat < (0x4c800000#32).toNat then 1#32 else 0#32) &&&
     (if ux.toNat < (0xbf800000#32).toNat then 1#32 else 0#32)
   if fast = 1#32 then
-    tail2FM m (lpSV E (0#32 - (ux >>> 31)) ux (lpKerM m W ux))
+    normalEnds ux (lpSV E ux (lpKerM m W ux))
   else if (ax - 1#32).toNat < (0x32ffffff#32).toNat then
-    if ux = 1#32 then endsW 0#32 1#32
-    else tail2FM m (mul64M m (extM m x)
-      (if ux.toNat < (0x80000000#32).toNat then f64w wTp else f64w wTinyAt))
+    ((tinyNbF x).1, x, ())
   else if ux = 0x7f800000#32 then (x, x, ())
   else if ux = 0xbf800000#32 then endsW 0xff800000#32 0xff800000#32
   else if ax = 0#32 then (x, x, ())
   else endsW 0x7fc00000#32 0x7fc00000#32
 
-/-- `tail2FM ∘ lpSV`, with `ux` in `v# 0` and `sw` in `v# 1`, the kernel `k`. -/
-def lpSTailIR {Γ : List Ty} (H : ExHash) (E : List (Nat × Nat)) (k : Exp (.u32 :: .u32 :: Γ) .f64) :
-    Exp (.u32 :: .u32 :: Γ) (.tup [.f32, .f32]) :=
+/-- Drop the low 29 fraction bits before the exception select. -/
+def lpSTailIR {Γ : List Ty} (H : ExHash) (E : List (Nat × Nat)) (k : Exp (.u32 :: Γ) .f64) :
+    Exp (.u32 :: Γ) (.tup [.f32, .f32]) :=
+  let a : Exp (.u32 :: Γ) .u32 := .trunc (.shr (.bits64 k) 29)
   match E with
-  | [] => .let_ "y" k tail2IR
+  | [] => .let_ "q" a normalEndsIR
   | _ :: _ =>
-    .note (.rem "If x is listed, take the ends from the stored value z, with the sign of x.") <|
-    .let_ "y" (.ite (.eq (.table "" (cpKeys H E) (cpSlotIR H)) (v# 0))
-        (.let_ "z" (.ofBits64 (.table "" (cpVals H E) (cpSlotIR H)))
-          (.ite (.expect (.ult (v# 1) (v# 2)) false) (.neg64 (v# 0)) (v# 0)))
-        k)
-      tail2IR
+    .let_ "a" a
+      (.let_ "ux" (v# 1)
+        (.let_ "q" (.ite (.eq (.table "" (cpKeys H E) (cpSlotIR H)) (v# 0))
+          (.trunc (.shr (.table "" (cpVals H E) (cpSlotIR H)) 29)) (v# 1)) normalEndsIR))
 
 /-- The MathriIR of `mathri_log1pf_in`. -/
 def lpInIR (W : CPWords) (E : List (Nat × Nat)) (H : ExHash) : Exp [.f32] (.tup [.f32, .f32]) :=
@@ -78,18 +73,12 @@ def lpInIR (W : CPWords) (E : List (Nat × Nat)) (H : ExHash) : Exp [.f32] (.tup
    .let_ "fast" (.and
       (.ite (.ult (.isub (v# 0) (.word 0x33000000#32)) (.word 0x4c800000#32)) (.word 1#32) (.word 0#32))
       (.ite (.ult (v# 1) (.word 0xbf800000#32)) (.word 1#32) (.word 0#32)))
-  (.ite (.eq (v# 0) (.word 1#32))
-    -- [sw, fast, ax, ux, x], then [ux, sw, fast, ax, ux, x]
-    (.note (.rem "sw: all ones for negative x, else zero.") <|
-     .let_ "sw" (.isub (.word 0#32) (.shr (v# 2) 31))
-      (.let_ "ux" (v# 3) (lpSTailIR H E (lpKerIR W))))
-    (.note (.rem "\n0 < |x| < 2^-25. For x = 2^-149 the result is [0, 2^-149]; else the ends of") <|
-     .note (.rem "x*(1 -+ 2^-26), on the same side of the binary32 grid as log(1 + x).") <|
+  (.ite (.expect (.eq (v# 0) (.word 1#32)) true)
+    (.let_ "ux" (v# 2) (lpSTailIR H E (lpKerIR W)))
+    (.note (.rem "Below 2^-25 and nonzero, the ends are the predecessor of x and x.") <|
      .ite (.ult (.isub (v# 1) (.word 1#32)) (.word 0x32ffffff#32))
-      (.ite (.eq (v# 2) (.word 1#32)) (endsWIR 0#32 1#32)
-        (.let_ "y" (.mul64 (.ext (v# 3))
-            (.ite (.ult (v# 2) (.word 0x80000000#32)) (.f64 wTp) (.f64 wTinyAt)))
-          tail2IR))
+      (.tcons (.ofBits (.iadd (.isub (v# 2) (.word 1#32)) (.shl (.shr (v# 2) 31) 1)))
+        (.tcons (.flag .underflow (v# 3) (v# 3)) .tnil))
       (.note (.rem "\n+inf, then x = -1: [-inf, -inf], then +-0: [x, x], else [NaN, NaN].") <|
        .ite (.eq (v# 2) (.word 0x7f800000#32)) (.tcons (v# 3) (.tcons (v# 3) .tnil))
         (.ite (.eq (v# 2) (.word 0xbf800000#32)) (endsWIR 0xff800000#32 0xff800000#32)
@@ -115,15 +104,16 @@ private theorem cpLook_some_mem3 {E : List (Nat × Nat)} {a : BitVec 32} {z : Na
       exact ⟨q', List.mem_cons_of_mem _ hq', e⟩
 
 theorem lpSTailIR_evalM (m : Mode) {Γ : List Ty} {H : ExHash} {E : List (Nat × Nat)}
-    (hok : E ≠ [] → cpHashOK H E = true) (k : Exp (.u32 :: .u32 :: Γ) .f64) (ux sw : BitVec 32)
+    (hok : E ≠ [] → cpHashOK H E = true) (k : Exp (.u32 :: Γ) .f64) (ux : BitVec 32)
     (ρ : Env Γ) :
-    (lpSTailIR H E k).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons sw ρ)) =
-      tail2FM m (lpSV E sw ux
-        (k.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons sw ρ)))) := by
+    (lpSTailIR H E k).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux ρ) =
+      normalEnds ux (lpSV E ux
+        (k.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux ρ))) := by
   unfold lpSV
   cases E with
   | nil =>
-    simp only [lpSTailIR, Exp.evalM, tail2IR_evalM, cpLook]
+    simp only [lpSTailIR, Exp.evalM, normalEndsIR_evalM, cpLook]
+    rfl
   | cons p l =>
     have hok := hok (List.cons_ne_nil _ _)
     have hfit : ∀ p0 ∈ p :: l, p0.2 < 2 ^ 64 := by
@@ -136,7 +126,7 @@ theorem lpSTailIR_evalM (m : Mode) {Γ : List Ty} {H : ExHash} {E : List (Nat ×
     have hlt := H.slot_lt hb ux
     have hs : (ux * H.mul) >>> (32 - H.bits) = H.slot ux := rfl
     simp only [lpSTailIR, cpSlotIR, Exp.evalM, Env.get, hs, cpKeys_length, cpVals_length,
-      Nat.mod_eq_of_lt hlt, decide_eq_true_eq, tail2IR_evalM]
+      Nat.mod_eq_of_lt hlt, decide_eq_true_eq, normalEndsIR_evalM]
     by_cases hk : (cpKeys H (p :: l)).getD (H.slot ux).toNat 0 = ux
     · rw [ite_eq_left hk] at hL
       rw [ite_eq_left hk]
@@ -146,7 +136,7 @@ theorem lpSTailIR_evalM (m : Mode) {Γ : List Ty} {H : ExHash} {E : List (Nat ×
         rw [hz, Option.map_some, Option.some_inj] at hL
         obtain ⟨q, hq, e⟩ := cpLook_some_mem3 hz
         have hzq : z < 2 ^ 64 := e ▸ hfit q hq
-        rw [hL, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hzq]
+        simp only [hL, normalEnds, f64w, toNatBits_ofNatBits64 _ hzq]
     · rw [ite_eq_right hk] at hL
       rw [ite_eq_right hk]
       cases hz : cpLook (p :: l) ux with
@@ -158,7 +148,7 @@ theorem lpInFn_runM (m : Mode) (W : CPWords) {E : List (Nat × Nat)} {H : ExHash
     (lpInFn W E H name).runM m x = ((lpInF m W E x).1, (lpInF m W E x).2.1) := by
   unfold lpInFn Fn1I.runM lpInIR lpInF
   simp only [Exp.evalM, Env.get, decide_eq_true_eq, lpSTailIR_evalM m hok, lpKerIR_evalM,
-    tail2IR_evalM, endsWIR, endsW]
+    endsWIR, endsW]
   split_ifs <;> rfl
 
 end Mathri.Log1p

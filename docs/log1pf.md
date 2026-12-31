@@ -166,7 +166,11 @@ The scalar `log1pf_cr` stays, no slower than the arms. Tested on all 2<sup>32</s
 
 ## Interval version
 
-With FMA, `mathri_log1pf_in` runs the two arms of `mathri_log1pf_cr_v` (above) in round-to-nearest, with the neighbour test for their ends: with `w0` just below half a binary32 unit of `k`, `RN32(k - (w0 - 2^-38))` and `RN32(k + w0)` from `|x| = 2^-7` on, `RN32(k ∓ w0)` below, accepted when they are neighbours (`Mathri.Log1p.F32.IN.Gen.certified`, `armInF_spec` in `Mathri/Log1p/F32/CR/LK/Arms.lean`, with the axiom of `_cr`). Below `2^-25` the test would always fail, `log(1 + x)` being nearer to `x` than to any point between two binary32 numbers: there the ends are the binary32 below `x`, from its word, and `x` (`Mathri.Log1p.tinyNb_spec`, with no axiom). Where the test fails and in the other rounding modes, it calls the program below as a cold function (`Mathri.Log1p.F32.IN.Inst`). Without FMA (`IN.NoFma`) it is the same on the arms without FMA. On x86-64 it was tested on all 2<sup>32</sup> inputs: the scalar and x16 versions, and x4 and x8 on a sample, with no difference from the program below, and the other modes on a sample; the exception flags of the scalar function, on every 31st block of 16 words, are the same but for an underflow at `x = 2^-149`, whose lower end is 0.
+With FMA, scalar `mathri_log1pf_in` runs the two arms of `mathri_log1pf_cr_v` (above) in round-to-nearest, with the neighbour test for their ends: with `w0` just below half a binary32 unit of `k`, `RN32(k - (w0 - 2^-38))` and `RN32(k + w0)` from `|x| = 2^-7` on, `RN32(k ∓ w0)` below, accepted when they are neighbours (`Mathri.Log1p.F32.IN.Gen.certified`, `armInF_spec` in `Mathri/Log1p/F32/CR/LK/Arms.lean`, with the axiom of `_cr`). Below `2^-25` the test would always fail, `log(1 + x)` being nearer to `x` than to any point between two binary32 numbers: there the ends are the binary32 below `x`, from its word, and `x` (`Mathri.Log1p.tinyNb_spec`, with no axiom). Where the test fails and in the other rounding modes, it calls the program below as a cold function (`Mathri.Log1p.F32.IN.Inst`).
+
+Without FMA, and in all SPMD versions, the program below runs directly in every mode.
+This keeps the computation in vectors in directed modes. Each lane uses the same coefficient
+tables as the scalar FMA-free version.
 
 `mathri_log1pf_in` returns a strict enclosure `[lo, hi]` of `log(1 + x)` in every rounding mode
 (`Log1pSpec32In`; theorem `Mathri.Log1p.lpInFn_spec` in
@@ -176,24 +180,22 @@ With FMA, `mathri_log1pf_in` runs the two arms of `mathri_log1pf_cr_v` (above) i
 the program of `_cr` with the ends of its binary64 in place of the last rounding
 (`Mathri/Log1p/F32/IN/Fn.lean`):
 
-    2^-25 ≤ |x|, -1 < x < +∞     ends(±K, or ±z listed for ux)          the kernel of _cr
-    x = 2^-149                   [+0, 2^-149]
-    0 < |x| < 2^-25 otherwise    ends(x·(1 - 2^-26)) for x > 0, ends(x·(1 + 2^-26)) for x < 0
+    2^-25 ≤ |x|, -1 < x < +∞     adjacent words from the kernel or the value listed for ux
+    0 < |x| < 2^-25              [predecessor of x, x]
     ±0, +∞ / -1 / otherwise      [x, x] / [-∞, -∞] / [NaN, NaN]
 
-`ends` is `Mathri.F32.tail2IR`, one comparison and two selects on the binary32 rounding of the
-binary64. The kernel and the listed binary64 lie strictly inside the cell of the 25-bit grid that
-holds `|log(1 + x)| ≥ 2^-26`, with its sign, by the axiom and the checks of `_cr` (`lp_main_in`, the
-interval form of `lp_main`), so they are no binary32 and their ends are those of `log(1 + x)`. Below
-2<sup>-25</sup>, `x - x²/2 < log(1 + x) < x`, and the exact product `x·(1 ∓ 2^-26)` lies in the same
-cell next to `x` (`lpTinyIn_pos`, `lpTinyIn_neg`); at `x = 2^-149` the cell is `(0, 2^-149)`, which
-the program returns from the word (`Mathri.F32.enclX_min_pos` in
-[`Mathri/F32/InMin.lean`](../Mathri/F32/InMin.lean)). `log(1 + x)` is never exact on a nonzero
-binary32 `x`: no exact case to set apart.
+The kernel magnitude and the listed values lie strictly inside the cell of the 25-bit grid
+that holds `|log(1 + x)| ≥ 2^-26`, by the axiom and the checks of `_cr` (`lp_main_in`).
+Both ends therefore have normal magnitude. Dropping the low 29 bits of the binary64 word and
+adjusting the exponent bias gives the lower magnitude. The next word gives the upper one.
+Attach the sign of the input and reverse the order for negative inputs
+([`Mathri/F32/EndsNormal.lean`](../Mathri/F32/EndsNormal.lean)). The true value and the
+approximation have every finite binary32 on the same side, so the same two words enclose
+both magnitudes.
 
-Against `_cr`, that program costs about 15 cycles of latency (73 against 58) and 1.3 of throughput; the x16
-version 163 / 8.5 against 147 / 7.7. It is tested by `tools/check_c.py` on every input in the four
-modes, with FMA and without: the ends against the directed roundings of MPFR
+For a nonzero input below `2^-25` in magnitude, `log(1 + x)` lies strictly between `x` and
+its predecessor (`Mathri.Log1p.tinyNb_spec`). This also gives `[+0, 2^-149]` at `2^-149`.
+The exhaustive test compares the ends to the two directed MPFR roundings
 (`tests/exhaustive32.c`).
 
 ## Theorems

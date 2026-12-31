@@ -1,6 +1,6 @@
 /-
-`mathri_log1pf_in` without FMA (docs/log1pf.md): the program of `Mathri.Log1p.F32.IN.Gen` with every FMA a product
-and a sum, around the whole program without FMA of `Mathri.Log1p.F32.IN.Inst`.
+The FMA-free variant of the neighbour test in `Mathri.Log1p.F32.IN.Gen`, with a product and a
+sum per FMA. Kept for comparisons. The registry uses `Mathri.Log1p.F32.IN.Inst` directly.
 -/
 module
 

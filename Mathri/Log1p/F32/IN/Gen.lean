@@ -1,10 +1,10 @@
 /-
-`mathri_log1pf_in` with FMA (docs/log1pf.md): in round-to-nearest the neighbour test on the kernel `LK` of
+Scalar `mathri_log1pf_in` with FMA (docs/log1pf.md): in round-to-nearest the neighbour test on the kernel `LK` of
 `mathri_log1pf_cr` at `1 + x` for `|x| ≥ 2^-7`, and on a polynomial for `2^-25 ≤ |x| < 2^-7`
 (`Mathri.Log.LK.armInRnFn`), and below `2^-25`, where the test would always fail, `x` and the binary32
 below it (`Mathri.Log1p.tinyNbFn`); `Mathri.Log1p.F32.IN.Inst.certified`, which alone needs the axiom, for the other
-inputs, where the test fails and in the other rounding modes. The FMA-free variant is
-`Mathri.Log1p.F32.IN.NoFma`.
+inputs, where the test fails and in the other rounding modes. Without FMA and in all SPMD versions the
+registry selects `Mathri.Log1p.F32.IN.Inst` directly.
 -/
 module
 
@@ -26,7 +26,7 @@ def fnOf (nf : Bool) (g : Mathri.IR.Fn1I) (cold : String) : Mathri.IR.Fn1I :=
   Mathri.F32.dualInFn "mathri_log1pf_in"
     (Mathri.Log1p.tinyNbFn (armInRnFn nf Mathri.Log.F32.CR.LK.Data.W smE g cold "mathri_log1pf_in")) ⟨cold, g.cold cold (v# 0)⟩
 
-/-- `mathri_log1pf_in` with FMA. -/
+/-- Scalar `mathri_log1pf_in` with FMA. -/
 def fn : Mathri.IR.Fn1I := fnOf false Inst.fn "log1pf_in_full"
 
 private theorem hg0 {g : Mathri.IR.Fn1I} (hg : ∀ m, Log1pSpec32In (g.runM m)) : Log1pSpec32In g.run :=
@@ -63,7 +63,7 @@ theorem specOf (nf : Bool) {g : Mathri.IR.Fn1I} (hg : ∀ m, Log1pSpec32In (g.ru
     exact fast_spec nf (hg0 hg)
   · exact hg m
 
-/-- **`mathri_log1pf_in` with FMA keeps its promise in every rounding mode.** -/
+/-- **Scalar `mathri_log1pf_in` with FMA keeps its promise in every rounding mode.** -/
 theorem spec (m : Mathri.IR.Mode) : Log1pSpec32In (fn.runM m) := specOf false Inst.spec _ m
 
 /-- The enclosure with FMA. -/
@@ -72,7 +72,7 @@ def certified : CertifiedLog1pfIn where
   theorem_ := "Mathri.Log1p.F32.IN.Gen.certified"
   sound := fn.runM_nearest ▸ spec .nearest
 
-/-- `mathri_log1pf_in` with FMA in every rounding mode. -/
+/-- Scalar `mathri_log1pf_in` with FMA in every rounding mode. -/
 def any : AnyModeIn where
   F := log1pfIn
   onRun f := Log1pSpec32In f
