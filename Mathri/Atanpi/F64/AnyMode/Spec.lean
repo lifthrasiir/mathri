@@ -48,7 +48,7 @@ private theorem atp_mask (x : Binary64) :
   sp64_absW x
 
 /-- The sign of `x`, as a real. -/
-private noncomputable def atpS (x : Binary64) : ℝ :=
+noncomputable def atpS (x : Binary64) : ℝ :=
   if ExecFloat.Binary.toNatBits x < 2 ^ 63 then 1 else -1
 
 private theorem atpS_cases (x : Binary64) : atpS x = 1 ∨ atpS x = -1 := by
@@ -457,16 +457,13 @@ theorem atp_tinyF {G : ℝ → ℝ} (odd : ∀ X, G (-X) = -G X)
     · rw [c, abs_zero] at as1; norm_num at as1
     · exact v00.ne' c
 
-/-- **The tiny arm of the rounded programs**, from `2^-1019` on. -/
-theorem atp_tinyCR {m : Mode} (hm : IvDir m) {G : ℝ → ℝ} (odd : ∀ X, G (-X) = -G X)
-    (near : ∀ X, 0 < X → X ≤ 1 / 2 ^ 500 → |G X - X| ≤ X / 2 ^ 120) (le : ∀ X, G X ≤ π)
-    {x : Binary64} (hx : Fin64 x) (a : ExecFloat.Binary.toNatBits x % 2 ^ 63 < wIvTiny)
-    (lo : 0x0040000000000000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63) :
-    IsRound m (G (val x) / π) (ExecFloat.Binary.add (atpTiny x) (atpEta x) m) := by
-  obtain ⟨f, t⟩ := atp_tiny odd near le hx a
-  rcases t with ⟨w0, -⟩ | ⟨-, C, v, vy, vR, gC, C0, Cv, v1, up, big⟩
-  · omega
-  obtain ⟨C1, gap⟩ := big lo
+/-- Adding one signed minimum subnormal to a strict truncation gives the directed
+rounding in the same cell when the spacing is at least two minimum subnormals. -/
+theorem atp_round_cell {m : Mode} (hm : IvDir m) {x c : Binary64} {C v z : ℝ}
+    (f : Fin64 c) (vy : val c = atpS x * C) (vR : z = atpS x * v)
+    (C0 : 0 ≤ C) (Cv : C < v) (v1 : v ≤ 1) (up : ∀ g, OnGrid g → C < g → v < g)
+    (C1 : 1 / 2 ^ 1021 ≤ C) (gap : ∀ g, OnGrid g → C < g → C + 1 / 2 ^ 1073 ≤ g) :
+    IsRound m z (ExecFloat.Binary.add c (atpEta x) m) := by
   have eta : Fin64 (atpEta x) ∧ val (atpEta x) = atpS x * (1 / 2 ^ 1074) := by
     unfold atpEta atpS bits64
     rw [sp64_sign_mask _ (toNatBits_lt64 x)]
@@ -480,12 +477,12 @@ theorem atp_tinyCR {m : Mode} (hm : IvDir m) {G : ℝ → ℝ} (odd : ∀ X, G (
   have ss := atpS_cases x
   have as1 : |atpS x| = 1 := by rcases ss with h | h <;> rw [h] <;> norm_num
   have e0 : (0 : ℝ) < 1 / 2 ^ 1074 := by positivity
-  have sum : val (atpTiny x) + val (atpEta x) = atpS x * (C + 1 / 2 ^ 1074) := by
+  have sum : val c + val (atpEta x) = atpS x * (C + 1 / 2 ^ 1074) := by
     rw [vy, eta.2, mul_add]
   have Cle : C ≤ 1 := Cv.le.trans v1
   have big1 : (2 : ℝ) ≤ 2 ^ (1023 : ℤ) :=
     le_trans (le_of_eq (zpow_one (2 : ℝ)).symm) (zpow_le_zpow_right₀ (by norm_num) (by norm_num))
-  have r : |val (atpTiny x) + val (atpEta x)| ≤ 2 ^ (1023 : ℤ) := by
+  have r : |val c + val (atpEta x)| ≤ 2 ^ (1023 : ℤ) := by
     rw [sum, abs_mul, as1, one_mul, abs_of_nonneg (by linarith only [C0, e0])]
     have : (1 : ℝ) / 2 ^ 1074 ≤ 1 := by norm_num
     linarith only [Cle, this, big1]
@@ -498,8 +495,8 @@ theorem atp_tinyCR {m : Mode} (hm : IvDir m) {G : ℝ → ℝ} (odd : ∀ X, G (
     have a2 := gap g gg Cg
     have q : (1 : ℝ) / 2 ^ 1074 < 1 / 2 ^ 1073 := by norm_num
     exact absurd h (not_le.2 (max_lt (by linarith only [a2, q]) a1))
-  have same : Model.roundAt fmt (val (atpTiny x) + val (atpEta x)) m =
-      Model.roundAt fmt ((G (val x) / π)) m := by
+  have same : Model.roundAt fmt (val c + val (atpEta x)) m =
+      Model.roundAt fmt z m := by
     rw [sum, vR]
     refine iv_round_eq hm fun g gg l h => ?_
     rcases ss with c | c
@@ -509,9 +506,9 @@ theorem atp_tinyCR {m : Mode} (hm : IvDir m) {G : ℝ → ℝ} (odd : ∀ X, G (
       rw [c, neg_one_mul, neg_one_mul, max_neg_neg] at h
       exact near (-g) (onGrid_neg gg) (le_neg_of_le_neg h) (neg_le.1 l)
   rw [same] at vyy
-  refine iv_isRound fy vyy fun z => ?_
-  have e := roundAtM_err m ((G (val x) / π))
-  rw [z, zero_sub, abs_neg, vR, abs_mul, as1, one_mul,
+  refine iv_isRound fy vyy fun hz => ?_
+  have e := roundAtM_err m z
+  rw [hz, zero_sub, abs_neg, vR, abs_mul, as1, one_mul,
     abs_of_pos (lt_of_le_of_lt C0 Cv)] at e
   have u1 : 2 * u ≤ 1 / 2 := by unfold u; norm_num
   have e2 : 2 * η < 1 / 2 ^ 1022 := by unfold η; norm_num
@@ -522,6 +519,18 @@ theorem atp_tinyCR {m : Mode} (hm : IvDir m) {G : ℝ → ℝ} (odd : ∀ X, G (
   have small : v ≤ 2 * (1 / 2 ^ 1022) := by linarith only [e, m1, e2]
   rw [q, mul_div_cancel₀ _ (two_ne_zero' ℝ)] at small
   exact absurd small (not_le.2 (lt_of_le_of_lt C1 Cv))
+
+/-- **The tiny arm of the rounded programs**, from `2^-1019` on. -/
+theorem atp_tinyCR {m : Mode} (hm : IvDir m) {G : ℝ → ℝ} (odd : ∀ X, G (-X) = -G X)
+    (near : ∀ X, 0 < X → X ≤ 1 / 2 ^ 500 → |G X - X| ≤ X / 2 ^ 120) (le : ∀ X, G X ≤ π)
+    {x : Binary64} (hx : Fin64 x) (a : ExecFloat.Binary.toNatBits x % 2 ^ 63 < wIvTiny)
+    (lo : 0x0040000000000000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63) :
+    IsRound m (G (val x) / π) (ExecFloat.Binary.add (atpTiny x) (atpEta x) m) := by
+  obtain ⟨f, t⟩ := atp_tiny odd near le hx a
+  rcases t with ⟨w0, -⟩ | ⟨-, C, v, vy, vR, gC, C0, Cv, v1, up, big⟩
+  · omega
+  obtain ⟨C1, gap⟩ := big lo
+  exact atp_round_cell hm f vy vR C0 Cv v1 up C1 gap
 
 /-- `arctan` next to the identity. -/
 private theorem atp_near (X : ℝ) (X0 : 0 < X) (Xs : X ≤ 1 / 2 ^ 500) :
