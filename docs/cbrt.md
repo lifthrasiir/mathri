@@ -223,7 +223,21 @@ that much below half a unit (`Mathri.F64.nbr_tqs`, `d6InFn_spec`). About 1.5% of
 Without FMA (`IN/QuickNoFma.lean`) the kernel is that of `cr` without FMA, `lo = g + (g·P - w)` rounds the product
 too, and the test sends 2.2% of the inputs on.
 
-The other program, for these and for the other modes (`Mathri/Cbrt/F64/IN/Fn.lean`), runs the
+In a directed mode, use the wider two-sided test of `cr` above. The rounded values must agree.
+The unrounded arguments to the last rounding lie strictly on either side of the root
+(`Directed.agree_bounds`). Agreement therefore excludes every representable root, and the
+common rounded value `r` gives one end of the strict interval.
+
+Let `u` give the word of a binary64 and let `η = 2^-1022`. Both `g` and the root have the
+same sign and are far from underflow. Set `d = u(g + η) - u(g)`. Rounding down leaves `g`
+unchanged. Rounding up advances its word by `s`, where `s = 1` for positive `g` and `s = -1`
+for negative `g`. Toward zero takes the lower direction for positive roots and the upper
+direction for negative roots. Thus the two end words are `u(r) - d` and `u(r) - d + s`.
+Testing opposite low bits of `u(g + η)` and `u(g - η)` also rules out the second nearest mode
+in MathriIR. See [`IN/Directed.lean`](../Mathri/Cbrt/F64/IN/Directed.lean) and
+[`IN/FastMode.lean`](../Mathri/Cbrt/F64/IN/FastMode.lean).
+
+The fallback (`Mathri/Cbrt/F64/IN/Fn.lean`) runs the
 integer program of `mathri_cbrt_cr` up to the point `b`, the side
 and `Eb`, and replaces the last rounded addition by the end words of the cell of the 54-bit grid
 that holds `∛|x|` (`Mathri.F64.cellPtIn`, `Mathri/F64/CellPtIn.lean`, on `Mathri.F64.cellInW` of

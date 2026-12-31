@@ -178,7 +178,7 @@ private theorem offsets (m : Mode) (fma : Bool) {P : Binary64} {W : ℝ} (fp : F
     (hw : |W| ≤ 16 / 10000) (ep : |val P - W| ≤ 25 / 2 ^ 64) :
     let a := ExecFloat.Binary.sub P (d64 (eps fma)) m
     let b := ExecFloat.Binary.add P (d64 (eps fma)) m
-    Fin64 a ∧ Fin64 b ∧ val a + guard fma ≤ W ∧ W ≤ val b - guard fma ∧
+    Fin64 a ∧ Fin64 b ∧ val a + guard fma < W ∧ W < val b - guard fma ∧
       |val a| ≤ 1 / 2 ^ 9 ∧ |val b| ≤ 1 / 2 ^ 9 := by
   have h : Fin64 (d64 (eps fma)) ∧ 31 / 2 ^ 64 ≤ val (d64 (eps fma)) - guard fma ∧
       val (d64 (eps fma)) ≤ 40 / 2 ^ 64 := by
@@ -236,11 +236,13 @@ private theorem finish_spec (m : Mode) (fma : Bool) {g q : Binary64}
     rw [add_comm (val g * val q)] at v
     exact ⟨f, val g * val q, by simp [guard], v⟩
 
-/-- Equal rounded endpoints certify the rounding of the cube root in m. -/
-theorem agree (m : Mode) (fma : Bool) {x : Binary64} (h : dNormal (bits64 x))
+/-- The common rounding holds on an open interval about the root. In particular,
+agreement in a directed mode excludes exact roots. -/
+theorem agree_bounds (m : Mode) (fma : Bool) {x : Binary64} (h : dNormal (bits64 x))
     (he : bits64 (lo m fma (bits64 x)) = bits64 (hi m fma (bits64 x))) :
-    Fin64 (lo m fma (bits64 x)) ∧
-      val (lo m fma (bits64 x)) = Model.roundAt fmt (cbrt (val x)) m := by
+    Fin64 (lo m fma (bits64 x)) ∧ ∃ a b : ℝ, a < cbrt (val x) ∧ cbrt (val x) < b ∧
+      val (lo m fma (bits64 x)) = Model.roundAt fmt a m ∧
+      val (lo m fma (bits64 x)) = Model.roundAt fmt b m := by
   obtain ⟨-, -, W, V, R⟩ := w_red h
   obtain ⟨fp, ep⟩ := corr_err m fma R
   obtain ⟨fa, fb, sa, sb, ba, bb⟩ := offsets m fma fp R.w ep
@@ -253,18 +255,27 @@ theorem agree (m : Mode) (fma : Bool) {x : Binary64} (h : dNormal (bits64 x))
       ExecFloat.Binary.ofNatBits_toNatBits]
   have er := vl.symm.trans ((congrArg val eq).trans vu)
   have hv := R.v
-  refine ⟨fl, vl.trans ?_⟩
+  have hG := abs_pos.mp (lt_of_lt_of_le (two_zpow_pos _) R.g1)
+  refine ⟨fl, ?_⟩
   rw [hv]
-  generalize val (dG (bits64 x)) = G at er et eu ⊢
-  rcases le_total 0 G with hg | hg
-  · rw [abs_of_nonneg hg, abs_le] at et eu
-    have a := mul_le_mul_of_nonneg_left sa hg
-    have b := mul_le_mul_of_nonneg_left sb hg
-    exact le_antisymm (Model.roundAt_mono fmt (by linarith only [a, et.2]) m)
-      ((Model.roundAt_mono fmt (by linarith only [b, eu.1]) m).trans er.ge)
-  · rw [abs_of_nonpos hg, abs_le] at et eu
-    have a := mul_le_mul_of_nonpos_left sa hg
-    have b := mul_le_mul_of_nonpos_left sb hg
-    exact le_antisymm (er.le.trans (Model.roundAt_mono fmt (by linarith only [b, eu.2]) m))
-      (Model.roundAt_mono fmt (by linarith only [a, et.1]) m)
+  generalize val (dG (bits64 x)) = G at vl er et eu hG ⊢
+  rcases lt_or_gt_of_ne hG with hg | hg
+  · rw [abs_of_neg hg, abs_le] at et eu
+    have a := mul_lt_mul_of_neg_left sa hg
+    have b := mul_lt_mul_of_neg_left sb hg
+    exact ⟨G + u, G + t, by linarith only [b, eu.2], by linarith only [a, et.1], vl.trans er, vl⟩
+  · rw [abs_of_pos hg, abs_le] at et eu
+    have a := mul_lt_mul_of_pos_left sa hg
+    have b := mul_lt_mul_of_pos_left sb hg
+    exact ⟨G + t, G + u, by linarith only [a, et.2], by linarith only [b, eu.1], vl, vl.trans er⟩
+
+/-- Equal rounded endpoints certify the rounding of the cube root in m. -/
+theorem agree (m : Mode) (fma : Bool) {x : Binary64} (h : dNormal (bits64 x))
+    (he : bits64 (lo m fma (bits64 x)) = bits64 (hi m fma (bits64 x))) :
+    Fin64 (lo m fma (bits64 x)) ∧
+      val (lo m fma (bits64 x)) = Model.roundAt fmt (cbrt (val x)) m := by
+  obtain ⟨fl, _, _, ha, hb, va, vb⟩ := agree_bounds m fma h he
+  exact ⟨fl, le_antisymm (va.le.trans (Model.roundAt_mono fmt ha.le m))
+    ((Model.roundAt_mono fmt hb.le m).trans vb.ge)⟩
+
 end Mathri.Cbrt.F64.Directed
