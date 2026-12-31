@@ -1,7 +1,7 @@
 /-
 **The binary64 `atanpi`, `asinpi` and `acospi` in every rounding mode without FMA**: the double-doubles of
 `Mathri.Atan.anfHL`, `anfAsinHL` and `anfAcosHL` times `1/π` (`ivMulN`). The arcs below `2^-27` of
-`atan` and `asin` are `x - x³/3` and `x + x³/6`, and below `2^-500` the integer toward-zero value of
+`atan` and `asin` are `x - x³/3` and `x + x³/6`, and below `2^-890` the integer toward-zero value of
 `|x|/π` (`atpTiny`).
 * `anpF`, `ansF`, `ancF` are faithful on every finite input: the directed modes of every `_pN`
   (`Mathri.AltMode64`);
@@ -12,6 +12,7 @@ module
 public import Mathri.Atanpi.F64.AnyMode.ArcFn
 public import Mathri.Atanpi.F64.AnyMode.NoFma.Mul
 public import Mathri.F64.ModeEnds
+public import Mathri.F64.TruncMul
 public import Mathri.Atan.F64.AnyMode.NoFma.ArcFn
 public import Mathri.Atan.F64.AnyMode.NoFma.Fn
 
@@ -62,7 +63,8 @@ noncomputable def ancNear (m : Mode) (x : Binary64) : Binary64 :=
 
 /-- The faithful `atanpi`. -/
 noncomputable def anpF (m : Mode) (x : Binary64) : Binary64 :=
-  if (bits64 x &&& 0x7fffffffffffffff#64).toNat < wAnTiny then atpTiny x
+  if (bits64 x &&& 0x7fffffffffffffff#64).toNat < (0x3e40000000000000#64).toNat then
+    truncMul m (ExecFloat.Binary.ofNatBits wIvH) x
   else if (bits64 x &&& 0x7fffffffffffffff#64).toNat < wIvBig then
     if (bits64 x &&& 0x7fffffffffffffff#64).toNat = wOne64 then anpQuarter x
     else fixDD m (anpHL m x).1 (anpHL m x).2
@@ -127,27 +129,6 @@ noncomputable def ancCR (m : Mode) (x : Binary64) : Binary64 :=
 
 /-! ## The programs -/
 
-/-- `anpArc`, on `[x]`. -/
-def anpArcIR : Exp [.f64] (.tup [.f64, .f64]) :=
-  anfHLCall (v# 0)
-    -- [l, h, x]
-    (.let_ "small" (.ult (.and (.bits64 (v# 2)) (.word 0x7fffffffffffffff#64))
-        (.word 0x3e40000000000000#64))
-    (.note (.rem "|x| < 2^-27: the arc is x - x^3/3 up to x^5.") <|
-      .let_ "y" (.ite (.ult (.isub (.and (.bits64 (v# 3)) (.word 0x7fffffffffffffff#64))
-          (.word 0x2d30000000000000#64)) (.word 0x1110000000000000#64)) (v# 3) (.f64 wZero64))
-    (.let_ "c" (.mul64 (.mul64 (.mul64 (v# 0) (v# 0)) (v# 0)) (.f64 0xbfd5555555555555))
-    (.tcons (.ite (v# 2) (v# 5) (v# 4)) (.tcons (.ite (v# 2) (v# 0) (v# 3)) .tnil)))))
-
-theorem anpArcIR_evalM (m : Mode) (pool : Nat → Binary32) (x : Binary64) :
-    anpArcIR.evalM m pool (.cons x .nil) = ((anpArc m x).1, (anpArc m x).2, ()) := by
-  unfold anpArcIR anpArc anpCube
-  rw [anfHLCall_evalM]
-  by_cases h : (bits64 x &&& 0x7fffffffffffffff#64).toNat < (0x3e40000000000000#64).toNat
-  · simp only [Exp.evalM, Env.get, h, decide_true, ↓reduceIte, decide_eq_true_eq]
-    rfl
-  · simp only [Exp.evalM, Env.get, h, decide_false, ↓reduceIte, Bool.false_eq_true]
-
 /-- `ivMulN` of the arc on `[l, h]`, then `body` on `[s, p, l, h, …]`. -/
 def anpMid {Γ : List Ty} (body : Exp (.f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64) :
     Exp (.f64 :: .f64 :: Γ) .f64 :=
@@ -164,51 +145,77 @@ theorem anpSmallIR_evalM (m : Mode) (pool : Nat → Binary32) (w : Nat) (x : Bin
     (anpSmallIR w).evalM m pool (.cons x .nil) = (x, anpCube m w x, ()) := by
   simp only [anpSmallIR, Exp.evalM, Env.get, anpCube, d64, decide_eq_true_eq]
 
+/-- `anpArc`, on `[x]`. Only the middle range needs the double-double of `atan`. -/
+def anpArcIR : Exp [.f64] (.tup [.f64, .f64]) :=
+  .ite (.expect (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))
+      (.word 0x3e40000000000000#64)) false)
+    (anpSmallIR wIvNThird)
+    (anfHLCall (v# 0) (.tcons (v# 1) (.tcons (v# 0) .tnil)))
+
+theorem anpArcIR_evalM (m : Mode) (pool : Nat → Binary32) (x : Binary64) :
+    anpArcIR.evalM m pool (.cons x .nil) = ((anpArc m x).1, (anpArc m x).2, ()) := by
+  unfold anpArcIR anpArc
+  by_cases h : (bits64 x &&& 0x7fffffffffffffff#64).toNat < (0x3e40000000000000#64).toNat <;>
+    simp only [Exp.evalM, Env.get, decide_eq_true_eq, h, ↓reduceIte, anfHLCall_evalM, anpSmallIR_evalM]
+
 /-- `±1/4` with the sign of `x`. -/
 def anpQuarterIR {Γ : List Ty} (x : Exp Γ .f64) : Exp Γ .f64 :=
   .ofBits64 (.xor (.word 0x3fd0000000000000#64) (.and (.bits64 x) (.word 0x8000000000000000#64)))
 
-/-- The faithful or rounded `atanpi` with the endings `tiny` and `mid`. -/
-def anpIR (tiny : Exp [.f64] .f64) (mid : Exp [.f64, .f64, .f64, .f64, .f64] .f64) :
+/-- The faithful or rounded `atanpi` with the endings `tiny` and `mid`. A single unsigned comparison
+selects the middle range. Neither end needs the double-double of `atan`. -/
+def anpIR (lo : BitVec 64) (arc : Exp [.f64] (.tup [.f64, .f64]))
+    (tiny : Exp [.f64] .f64) (mid : Exp [.f64, .f64, .f64, .f64, .f64] .f64) :
     Exp [.f64] .f64 :=
-  .ite (.expect (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))
-      (.word 0x0850000000000000#64)) false)
-    tiny
-    (.unpack (ts := [.f64, .f64]) (names := ["h", "l"]) anpArcIR (anpMid
+  .ite (.expect (.ult (.isub (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))
+      (.word lo)) (.word (BitVec.ofNat 64 wIvBig - lo))) true)
+    (.unpack (ts := [.f64, .f64]) (names := ["h", "l"]) arc (anpMid
       -- [s, p, l, h, x]
-      (.let_ "r" (.ite (.eq (.and (.bits64 (v# 4)) (.word 0x7fffffffffffffff#64))
-          (.word 0x3ff0000000000000#64)) (anpQuarterIR (v# 4)) mid)
-      -- [r, s, p, l, h, x]
-      (.let_ "far" (atpFarIR (v# 5))
-      (.note (.rem "atanpi x is +-1/2 toward zero from |x| = 2^61 on.")
-        (.ite (.ult (.and (.bits64 (v# 6)) (.word 0x7fffffffffffffff#64))
-            (.word 0x43c0000000000000#64)) (v# 1) (v# 0)))))))
+      (.ite (.eq (.and (.bits64 (v# 4)) (.word 0x7fffffffffffffff#64))
+          (.word 0x3ff0000000000000#64)) (anpQuarterIR (v# 4)) mid)))
+    (.ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))
+        (.word lo))
+      tiny (atpFarIR (v# 0)))
 
 /-- The faithful program. -/
-def anpFn (name : String) : Fn1D := ⟨name, anpIR atpTinyIR fixDDIR⟩
+def anpFn (name : String) : Fn1D := ⟨name,
+  anpIR 0x3e40000000000000#64
+    (anfHLCall (v# 0) (.tcons (v# 1) (.tcons (v# 0) .tnil))) (truncMulIR wIvH) fixDDIR⟩
 
 /-- The rounded program. -/
 def anpCRFn (name : String) : Fn1D :=
-  ⟨name, anpIR (.add64 atpTinyIR (atpEtaIR (v# 0))) (zivDDNIR wIvE)⟩
+  ⟨name, anpIR 0x0850000000000000#64 anpArcIR
+    (.add64 atpTinyIR (atpEtaIR (v# 0))) (zivDDNIR wIvE)⟩
 
-private theorem anp_runM (tiny : Exp [.f64] .f64) (mid : Exp [.f64, .f64, .f64, .f64, .f64] .f64)
+private theorem anp_middle (lo w : BitVec 64) (h : lo.toNat ≤ wIvBig) :
+    (w - lo).toNat < (BitVec.ofNat 64 wIvBig - lo).toNat ↔
+      lo.toNat ≤ w.toNat ∧ w.toNat < wIvBig := by
+  rw [BitVec.toNat_sub, BitVec.toNat_sub, show (BitVec.ofNat 64 wIvBig).toNat = wIvBig from rfl]
+  have := w.isLt
+  have := lo.isLt
+  unfold wIvBig at *
+  omega
+
+private theorem anp_runM (lo : BitVec 64) (hlo : lo.toNat ≤ wIvBig)
+    (arc : Exp [.f64] (.tup [.f64, .f64])) (tiny : Exp [.f64] .f64)
+    (mid : Exp [.f64, .f64, .f64, .f64, .f64] .f64)
     (m : Mode) (x : Binary64) (t : Binary64) (g : Binary64 → Binary64 → Binary64)
-    (ht : (bits64 x &&& 0x7fffffffffffffff#64).toNat < wAnTiny →
+    (ha : ¬ (bits64 x &&& 0x7fffffffffffffff#64).toNat < lo.toNat →
+      arc.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) =
+        ((anpArc m x).1, (anpArc m x).2, ()))
+    (ht : (bits64 x &&& 0x7fffffffffffffff#64).toNat < lo.toNat →
       tiny.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) = t)
     (hm : mid.evalM m (fun w => ExecFloat.Binary.ofNatBits w)
       (.cons (anpHL m x).2 (.cons (anpHL m x).1 (.cons (anpArc m x).2 (.cons (anpArc m x).1
         (.cons x .nil))))) = g (anpHL m x).1 (anpHL m x).2) :
-    (anpIR tiny mid).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) =
-      if (bits64 x &&& 0x7fffffffffffffff#64).toNat < wAnTiny then t
+    (anpIR lo arc tiny mid).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) =
+      if (bits64 x &&& 0x7fffffffffffffff#64).toNat < lo.toNat then t
       else if (bits64 x &&& 0x7fffffffffffffff#64).toNat < wIvBig then
         if (bits64 x &&& 0x7fffffffffffffff#64).toNat = wOne64 then anpQuarter x
         else g (anpHL m x).1 (anpHL m x).2
       else atpFar m x := by
-  have far_eq : ∀ (a b c d e : Binary64),
-      (atpFarIR (Γ := [.f64, .f64, .f64, .f64, .f64, .f64]) (v# 5)).evalM m
-        (fun w => ExecFloat.Binary.ofNatBits w)
-        (.cons a (.cons b (.cons c (.cons d (.cons e (.cons x .nil)))))) = atpFar m x := by
-    intros
+  have far_eq : (atpFarIR (Γ := [.f64]) (v# 0)).evalM m
+      (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) = atpFar m x := by
     simp only [atpFarIR, Exp.evalM, Env.get, atpFar]
   have q_eq : ∀ (a b c d : Binary64),
       (anpQuarterIR (Γ := [.f64, .f64, .f64, .f64, .f64]) (v# 4)).evalM m
@@ -219,27 +226,28 @@ private theorem anp_runM (tiny : Exp [.f64] .f64) (mid : Exp [.f64, .f64, .f64, 
   have one : (bits64 x &&& 0x7fffffffffffffff#64) = 0x3ff0000000000000#64 ↔
       (bits64 x &&& 0x7fffffffffffffff#64).toNat = wOne64 := BitVec.toNat_inj.symm
   unfold anpIR
-  simp only [Exp.evalM, anpMid, anpArcIR_evalM, ivMulNIR_evalM, Env.pushT, List.reverseAux]
-  change (if _ then _ else _) = _
-  simp only [Env.get, decide_eq_true_eq]
-  rw [show (0x0850000000000000#64).toNat = wAnTiny from rfl,
-    show (0x43c0000000000000#64).toNat = wIvBig from rfl]
-  by_cases h : (bits64 x &&& 0x7fffffffffffffff#64).toNat < wAnTiny
-  · rw [ite_eq_left h, ite_eq_left h]
+  simp only [Exp.evalM, Env.get, decide_eq_true_eq, anp_middle lo _ hlo]
+  by_cases h : (bits64 x &&& 0x7fffffffffffffff#64).toNat < lo.toNat
+  · simp only [not_le.mpr h, false_and, h, ↓reduceIte]
     exact ht h
-  · rw [ite_eq_right h, ite_eq_right h]
-    simp only [q_eq, far_eq, one]
+  · simp only [le_of_not_gt h, true_and, h, ↓reduceIte, ha h, Env.pushT, List.reverseAux,
+      anpMid, Exp.evalM, Env.get, ivMulNIR_evalM, decide_eq_true_eq, one]
     unfold anpHL at hm ⊢
     rw [hm]
+    simp only [q_eq, far_eq]
 
 theorem anpFn_runM (name : String) (m : Mode) (x : Binary64) : (anpFn name).runM m x = anpF m x :=
-  anp_runM _ _ m x _ (fixDD m) (fun h => atpTinyIR_evalM m _ x (h.trans (by decide))) (by simp only [fixDDIR_evalM])
+  anp_runM 0x3e40000000000000#64 (by decide) _ _ _ m x _ (fixDD m)
+    (fun h => by
+      simp only [anfHLCall_evalM, Exp.evalM, Env.get, anpArc, ite_eq_right h])
+    (fun _ => truncMulIR_evalM ..) (by simp only [fixDDIR_evalM])
 
 theorem anpCRFn_runM (name : String) (m : Mode) (x : Binary64) :
     (anpCRFn name).runM m x = anpCR m x :=
-  anp_runM _ _ m x _ (zivDDN m (ExecFloat.Binary.ofNatBits wIvE)) (fun h => by
-    simp only [Exp.evalM, atpTinyIR_evalM m _ x (h.trans (by decide)), atpEtaIR, Env.get, atpEta]) (by
-    simp only [zivDDNIR_evalM])
+  anp_runM 0x0850000000000000#64 (by decide) _ _ _ m x _ (zivDDN m (ExecFloat.Binary.ofNatBits wIvE))
+    (fun _ => anpArcIR_evalM ..) (fun h => by
+      simp only [Exp.evalM, atpTinyIR_evalM m _ x (h.trans (by decide)), atpEtaIR, Env.get, atpEta])
+    (by simp only [zivDDNIR_evalM])
 
 /-- `ansArc`, on `[x]`. -/
 def ansArcIR : Exp [.f64] (.tup [.f64, .f64]) :=

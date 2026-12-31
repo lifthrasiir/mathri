@@ -16,6 +16,7 @@ import Mathri.Atan.F64.SpecReal
 import Mathri.F64.Mode
 import Mathri.F64.Word
 import Mathri.F64.Err
+import Mathri.Atanpi.F64.AnyMode.NoFma.Small
 import Mathri.Real.PiBounds
 
 @[expose] public section
@@ -42,31 +43,6 @@ theorem ivFixIR_evalM {Γ : List Ty} (m : Mode) (h l : Binary64) (ρ : Env Γ) :
 private theorem zero64 : Fin64 (d64 wZero64) ∧ val (d64 wZero64) = 0 := by
   have := of_decodes (w := wZero64) (q := 0) (by decide +kernel)
   exact ⟨this.1, by rw [this.2]; norm_num⟩
-
-private theorem tiny_word (m : Mode) {x : Binary64}
-    (h : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat <
-      (0x0850000000000000#64).toNat) : atpTinyIR.evalM m pool (.cons x .nil) = atpTiny x :=
-  atpTinyIR_evalM m pool x (lt_of_lt_of_le h (by decide))
-
-theorem tinyIR_evalM (m : Mode) (x : Binary64) :
-    tinyIR.evalM m pool (.cons x .nil) =
-      if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat <
-          (0x0850000000000000#64).toNat then atpTiny x
-      else fixDD m (ivMulN m x (d64 wZero64)).1 (ivMulN m x (d64 wZero64)).2 := by
-  simp only [tinyIR, Exp.evalM, Env.get, decide_eq_true_eq]
-  split_ifs with h
-  · exact tiny_word m h
-  · exact ivFixIR_evalM m x (d64 wZero64) _
-
-theorem tinyLoIR_evalM (m : Mode) (x : Binary64) :
-    tinyLoIR.evalM m pool (.cons x .nil) =
-      if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat <
-          (0x0850000000000000#64).toNat then atpTiny x
-      else ExecFloat.Binary.mul x (ExecFloat.Binary.ofNatBits wIvH) m := by
-  simp only [tinyLoIR, Exp.evalM, Env.get, decide_eq_true_eq]
-  split_ifs with h
-  · exact tiny_word m h
-  · rfl
 
 theorem kerNIR_mulIv {cs : List Col} {os : List SL.Op} (m : Mode) (x : Binary64) :
     (kerNIR true cs os (mulIvIR _)).evalM m pool (.cons x .nil) =
@@ -137,21 +113,6 @@ private theorem tiny_bound {x : Binary64} (fx : Fin64 x)
   have ew : wordAbs 0x3e40000000000000 = 1 / 2 ^ 27 := by unfold wordAbs; norm_num
   rw [← ew]; exact (k.1 h).le
 
-private theorem tiny_low {x : Binary64} (fx : Fin64 x)
-    (h : ¬ (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat <
-      (0x0850000000000000#64).toNat) : 1 / 2 ^ 890 ≤ |val x| := by
-  rw [word64_abs_toNat, show (0x0850000000000000#64).toNat = 133 * 2 ^ 52 from rfl, not_lt] at h
-  have k := word_cmp fx (c := 133 * 2 ^ 52) (by norm_num)
-  have ew : wordAbs (133 * 2 ^ 52) = 1 / 2 ^ 890 := by
-    unfold wordAbs
-    rw [show (133 * 2 ^ 52) % 2 ^ 52 = 0 by norm_num, show (133 * 2 ^ 52) / 2 ^ 52 = 133 by norm_num,
-      Nat.add_zero, show (((133 : ℕ) : ℤ) - 1075) = -((942 : ℕ) : ℤ) by norm_num, zpow_neg,
-      zpow_natCast, Nat.cast_pow, Nat.cast_ofNat, show 942 = 52 + 890 by norm_num, pow_add, mul_inv,
-      ← mul_assoc, mul_inv_cancel₀ (by positivity), one_mul, one_div]
-  rcases h.lt_or_eq with c | c
-  · rw [← ew]; exact (k.2.2 c).le
-  · rw [← ew]; exact (k.2.1 c.symm).ge
-
 /-- Below `2^-27`, `x` is within `2^-55` of `arcsin x`, relatively. -/
 private theorem asin_close {x : ℝ} (h : |x| ≤ 1 / 2 ^ 27) :
     |x - arcsin x| ≤ |arcsin x| / 2 ^ 55 ∧ |x| ≤ |arcsin x| := by
@@ -183,33 +144,18 @@ private theorem asin_close {x : ℝ} (h : |x| ≤ 1 / 2 ^ 27) :
       rwa [arcsin_neg, sub_neg_eq_add, neg_add_eq_sub, abs_sub_comm] at this
   exact k.trans (div_le_div_of_nonneg_right big (by positivity))
 
+private theorem asinpi_linear {y : ℝ} (hy : 0 ≤ y) (hs : y ≤ 1 / 2 ^ 27) :
+    |y - arcsin y| ≤ arcsin y / 2 ^ 55 := by
+  have h := (asin_close (x := y) (by rwa [abs_of_nonneg hy])).1
+  rwa [abs_of_nonneg (arcsin_nonneg.2 hy)] at h
+
 /-- The tiny arm of the tight `asinpi`. -/
 private theorem asinpi_tiny {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {x : Binary64}
     (fx : Fin64 x) (hx : |val x| ≤ 1 / 2 ^ 27) :
     AsinpiGood m 0 (tinyIR.evalM m pool (.cons x .nil)) x := by
-  rw [tinyIR_evalM]
-  split_ifs with t
-  · left
-    unfold ansF
-    rw [ite_eq_left (show (bits64 x &&& 0x7fffffffffffffff#64).toNat < wAnTiny from t)]
-  · have lo := tiny_low fx t
-    obtain ⟨c, big⟩ := asin_close hx
-    have v4 : |arcsin (val x)| ≤ 4 := abs_le.2
-      ⟨by linarith only [neg_pi_div_two_le_arcsin (val x), pi_le_four],
-        by linarith only [arcsin_le_pi_div_two (val x), pi_le_four]⟩
-    obtain ⟨fz, vz⟩ := zero64
-    have H : HL (arcsin (val x)) x (d64 wZero64) := by
-      refine ⟨fx, fz, ?_, ?_, ?_, v4⟩
-      · rw [vz, add_zero]
-        refine c.trans ?_
-        have := abs_nonneg (arcsin (val x))
-        linarith only [this]
-      · rw [vz, abs_zero]; positivity
-      · exact le_trans (le_trans (one_div_le_one_div_of_le (by positivity)
-          (pow_le_pow_right₀ (by norm_num) (by norm_num))) lo) big
-    refine .inr ⟨hx.trans_lt (by norm_num), near_weaken (ivFix_spec hm H) le_rfl, fun z => ?_⟩
-    rw [z, abs_zero] at lo
-    exact absurd lo (not_le.2 (by positivity))
+  rw [tinyIR, truncMulIR_evalM]
+  have h := iv_small arcsin_neg hm fx hx (asinpi_linear (abs_nonneg _) hx)
+  exact .inr ⟨hx.trans_lt (by norm_num), near_weaken h le_rfl, fun z => (iv_small_zero m fx z).1⟩
 
 /-- `mul y wIvH` for a `y` within `1/D` of `v`. -/
 private theorem mulIv_near (m : Mode) {y : Binary64} {v : ℝ} (fy : Fin64 y) (hy : |val y - v| ≤ |v| / 2 ^ 34)
@@ -273,23 +219,11 @@ private theorem mulIv_near (m : Mode) {y : Binary64} {v : ℝ} (fy : Fin64 y) (h
 private theorem asinpi_tinyLo {m : Mode} {p : ℤ} (hp : 20 ≤ p) {x : Binary64}
     (fx : Fin64 x) (hx : |val x| ≤ 1 / 2 ^ 27) :
     AsinpiGood m p (tinyLoIR.evalM m pool (.cons x .nil)) x := by
-  rw [tinyLoIR_evalM]
-  split_ifs with t
-  · left
-    unfold ansF
-    rw [ite_eq_left (show (bits64 x &&& 0x7fffffffffffffff#64).toNat < wAnTiny from t)]
-  · have lo := tiny_low fx t
-    obtain ⟨c, big⟩ := asin_close hx
-    have v4 : |arcsin (val x)| ≤ 4 := abs_le.2
-      ⟨by linarith only [neg_pi_div_two_le_arcsin (val x), pi_le_four],
-        by linarith only [arcsin_le_pi_div_two (val x), pi_le_four]⟩
-    have lo' : 1 / 2 ^ 900 ≤ |arcsin (val x)| :=
-      le_trans (le_trans (one_div_le_one_div_of_le (by positivity)
-        (pow_le_pow_right₀ (by norm_num) (by norm_num))) lo) big
-    refine .inr ⟨hx.trans_lt (by norm_num), mulIv_near m fx (c.trans ?_) lo' v4 hp, fun z => ?_⟩
-    · exact div_le_div_of_nonneg_left (abs_nonneg _) (by positivity) (by norm_num)
-    · rw [z, abs_zero] at lo
-      exact absurd lo (not_le.2 (by positivity))
+  simp only [tinyLoIR, Exp.evalM, Env.get]
+  obtain ⟨f, h⟩ := iv_small_lo arcsin_neg m fx hx (asinpi_linear (abs_nonneg _) hx)
+  refine .inr ⟨hx.trans_lt (by norm_num), ⟨f, h.trans ?_⟩, fun z => (iv_small_zero m fx z).2⟩
+  refine mul_le_mul_of_nonneg_right ?_ ((two_zpow_pos _).trans_le (ulp64_ge_min _)).le
+  exact le_trans (by norm_num : (8 : ℝ) ≤ 2 ^ (20 : ℤ)) (zpow_le_zpow_right₀ (by norm_num) hp)
 
 theorem asinpi_good {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {cs : List Col}
     (hl : cs.length = 10) (hT : TabOKc Asin4.A (rowOK8M Asin4.A (2 ^ 55)) cs)

@@ -19,18 +19,11 @@ open Mathri.IR Mathri.F64 Mathri.Atan Mathri.Atan.Geo Mathri.Atanpi Mathri.Atanp
 def ivFixIR {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) .f64 :=
   .unpack (ts := [.f64, .f64]) (names := ["p", "s"]) ivMulNIR fixDDIR
 
-/-- `x/π` for `|x| < 2^-27`: the arc is `x` there. -/
-def tinyIR : Exp [.f64] .f64 :=
-  .note (.rem "Below 2^-27 the arc is x.")
-    (.ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word 0x0850000000000000#64))
-      atpTinyIR
-      (.let_ "h" (v# 0) (.let_ "l" (.f64 wZero64) ivFixIR)))
+/-- Below `2^-27`, round the product by the upper approximation to `1/π` toward zero. -/
+def tinyIR : Exp [.f64] .f64 := truncMulIR wIvH
 
-/-- The same by one product. -/
-def tinyLoIR : Exp [.f64] .f64 :=
-  .note (.rem "Below 2^-27 the arc is x.")
-    (.ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word 0x0850000000000000#64))
-      atpTinyIR (.mul64 (v# 0) (.f64 wIvH)))
+/-- The loose tier can round the product directly in the caller's mode. -/
+def tinyLoIR : Exp [.f64] .f64 := .mul64 (v# 0) (.f64 wIvH)
 
 /-- `2^-27`. -/
 def wLoP : BitVec 64 := 0x3e40000000000000#64

@@ -8,6 +8,7 @@ module
 public import Mathri.Atan.F64.AnyMode.NoFma.Gap
 import Mathri.F64.ModeDD
 public import Mathri.Atanpi.F64.AnyMode.NoFma.Fn
+import Mathri.Atanpi.F64.AnyMode.NoFma.Small
 public import Mathri.Atanpi.Spec
 public import Mathri.Atanpi.Spec64
 public import Mathri.Atanpi.F64.AnyMode.Cell
@@ -815,34 +816,42 @@ theorem ansCR_spec {m : Mode} (hm : IvDir m) {x : Binary64} (hx : Fin64 x) (h1 :
 
 /-! ## The two programs -/
 
+private theorem anp_linear {y : ℝ} (hy : 0 ≤ y) (hs : y < 1 / 2 ^ 27) :
+    |y - arctan y| ≤ arctan y / 2 ^ 55 := by
+  have h := anp_atan_near (t := y) (by rwa [abs_of_nonneg hy])
+  rw [abs_of_nonneg hy] at h
+  have h2 : y ^ 2 ≤ 1 / 2 ^ 54 :=
+    (pow_le_pow_left₀ hy hs.le 2).trans (by norm_num)
+  have h3 := mul_le_mul_of_nonneg_left h2 hy
+  rw [abs_le] at h ⊢
+  constructor <;> linarith only [h.1, h.2, h3, pow_nonneg hy 3, hy]
+
 /-- **`anpF` is faithful** on the finite inputs, and keeps a zero. -/
 theorem anpF_spec {m : Mode} (hm : IvDir m) {x : Binary64} (hx : Fin64 x) :
     Fin64 (anpF m x) ∧ |val (anpF m x) - atanpiR (val x)| ≤ F64.ulp (atanpiR (val x)) ∧
       (val x = 0 → anpF m x = x) := by
-  obtain ⟨h1, v0, vx⟩ := atp_split hx
-  have nz : wAnTiny ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 → val x ≠ 0 := by
-    intro h c
-    have p := wordVal_le (le_trans (show 1 ≤ wAnTiny by decide) h)
-    rw [← (atp_word h1).2] at p
-    have q : 0 < wordVal 1 := by unfold wordVal wordAbs; norm_num
-    have as1 : |atpS x| = 1 := by rcases atpS_cases x with h | h <;> rw [h] <;> norm_num
-    have e := congrArg abs vx
-    rw [c, abs_zero, abs_mul, as1, one_mul, abs_of_nonneg v0] at e
-    exact absurd (lt_of_lt_of_le q p) (e ▸ lt_irrefl _)
   unfold anpF
   rw [atp_mask]
-  split_ifs with a b c
-  · exact atp_tinyF (G := arctan) arctan_neg atp_near atp_le hx (a.trans (by decide))
+  by_cases a : ExecFloat.Binary.toNatBits x % 2 ^ 63 < (0x3e40000000000000#64).toNat
+  · rw [ite_eq_left a]
+    have hs := (am_lo_cond hx).1 (by unfold alt64Cond; rw [word64_abs_toNat]; exact a)
+    obtain ⟨f, e⟩ := iv_small arctan_neg hm hx hs.le (anp_linear (abs_nonneg _) hs)
+    exact ⟨f, e, fun h => (iv_small_zero m hx h).1⟩
+  rw [ite_eq_right a]
+  have lo : wAnTiny ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 :=
+    le_trans (by decide) (not_lt.1 a)
+  have nz : val x ≠ 0 := fun h => a (by rw [sp64_zero hx h]; decide)
+  split_ifs with b c
   · obtain ⟨g, v, -⟩ := anp_quarter hx (by rw [atp_mask]; exact c)
-    refine ⟨g, ?_, fun z => absurd z (nz (not_lt.1 a))⟩
+    refine ⟨g, ?_, fun z => absurd z nz⟩
     rw [v, sub_self, abs_zero]
     exact (mul_nonneg (by positivity) (abs_nonneg _)).trans (ulp_ge _)
-  · obtain ⟨p1, p2, e, el, lo, hi⟩ := anp_mid m hx (not_lt.1 a) b
+  · obtain ⟨p1, p2, e, el, lo, hi⟩ := anp_mid m hx lo b
     obtain ⟨f, er⟩ := iv_fix hm p1 p2 e el lo hi
-    exact ⟨f, er, fun z => absurd z (nz (not_lt.1 a))⟩
+    exact ⟨f, er, fun z => absurd z nz⟩
   · obtain ⟨r, r1⟩ := atp_far hm hx (not_lt.1 b)
     obtain ⟨f, er⟩ := atp_faith r (r1.trans (by norm_num))
-    exact ⟨f, er, fun z => absurd z (nz (not_lt.1 a))⟩
+    exact ⟨f, er, fun z => absurd z nz⟩
 
 /-- **`anpCR` is NaN or `atanpi x` rounded in the mode**, from `2^-1019` on. -/
 theorem anpCR_spec {m : Mode} (hm : IvDir m) {x : Binary64} (hx : Fin64 x)

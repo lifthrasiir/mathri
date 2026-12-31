@@ -104,6 +104,8 @@ With FMA, `asinpi` runs another program in the caller's mode for `|x| < 1` ([`Ma
 
 Without FMA, outside round-to-nearest, `asinpi` runs in the caller's mode ([`Mathri/Atanpi/F64/AnyMode/NoFma/`](../Mathri/Atanpi/F64/AnyMode/NoFma/)): the FMA-free double-double of [`asin`](atan.md#directed-rounding-modes) times `1/π`, within 122·2<sup>-69</sup> of the result. The `pN` of `asinpi` are those of `asin` times `1/π`, faithful (`p0`, `p3`) or within 2<sup>20</sup> ulp (`p27`), `cr` first tries its rounding test, and `_in` takes its ends from it, with a double-double of its own for `2^-1018 ≤ |x| < 2^-32`, where `asinpi x` is `x/π` to 2<sup>-65</sup>, and its integer accurate path where that does not decide.
 
+For `|x| < 2^-27`, the FMA-free `p0` and `p3` take the product of `|x|` and `RN(1/π)` toward zero, restoring the input sign. The exact product overestimates `asin(|x|)/π` by at most one ulp ([`Small.lean`](../Mathri/Atanpi/F64/AnyMode/NoFma/Small.lean)). The `p27` program uses one product in the caller's mode, within eight ulps on this range.
+
 ## `mathri_asinpi_in`
 
 With FMA the fast path (`Mathri/Atanpi/F64/IN/RowKer.lean`, `RowNear.lean`, `AsinRowGen.lean`) is the first stage of `mathri_asinpi_cr`, `s + L`, on `2^-26 ≤ |x| < 1`, and one test: with `w = h·(1 - 2^-12) - c·|m|`, `h` half an ulp of `s` and `m` the argument of the row (`|x|` below `1/2`, `√(2(1 - |x|))` from there), `lo = s + (L - w)` and `hi = s + (L + w)` enclose strictly when they are neighbours in one binade. The margin is a multiple of `|m|`, as the kernel's error is: a constant one sent 2 to 3% of the inputs to the slow path. That is the program below, called cold, which alone needs the axiom; for a tiny `x` [`x/π`](atanpi.md#mathri_atanpi_cr) comes before it.

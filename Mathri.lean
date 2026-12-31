@@ -1048,6 +1048,7 @@ public import Mathri.Atanpi.F64.AnyMode.NoFma.Pn.Fn
 public import Mathri.Atanpi.F64.AnyMode.NoFma.Pn.Inst
 public import Mathri.Atanpi.F64.AnyMode.NoFma.Pn.Mul
 public import Mathri.Atanpi.F64.AnyMode.NoFma.Pn.Spec
+public import Mathri.Atanpi.F64.AnyMode.NoFma.Small
 public import Mathri.Atanpi.F64.AnyMode.NoFma.Spec
 public import Mathri.Atanpi.F64.AnyMode.Spec
 public import Mathri.Atanpi.F64.AsinFn
