@@ -1291,6 +1291,7 @@ public import Mathri.Cbrt.F64.IN.Gen
 public import Mathri.Cbrt.F64.IN.Quick
 public import Mathri.Cbrt.F64.IN.QuickNoFma
 public import Mathri.Cbrt.F64.P0.Gen
+public import Mathri.Cbrt.F64.P0.Point
 public import Mathri.Cbrt.F64.P15.Gen
 public import Mathri.Cbrt.F64.P24.Gen
 public import Mathri.Cbrt.F64.Red
