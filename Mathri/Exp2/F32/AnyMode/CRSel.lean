@@ -146,6 +146,63 @@ private theorem abs_of_word {c : ℕ} (hc : 2 ^ 23 ≤ c) (hc2 : c < 0x7f800000)
   refine ⟨hf, ?_⟩
   rw [F32.abs_val_word hf (by rw [hb, hm]; exact hc), hb, hm]
 
+/-- The two comparisons at the finite ends, expressed on the input word. The positive end
+is excluded and the negative end is included. -/
+theorem e2Limits_iff {hi lo : ℕ} (h0 : 2 ^ 23 ≤ hi) (h1 : hi < 0x7f800000)
+    (l0 : 2 ^ 31 + 2 ^ 23 ≤ lo) (l1 : lo < 0xff800000) {x : Binary32} (hxf : F32.Fin32 x) :
+    (x < (ExecFloat.Binary.ofNatBits hi : Binary32) ↔
+      ExecFloat.Binary.toNatBits x < hi ∨ 2 ^ 31 ≤ ExecFloat.Binary.toNatBits x) ∧
+    (x < (ExecFloat.Binary.ofNatBits lo : Binary32) ↔ lo < ExecFloat.Binary.toNatBits x) := by
+  have hu := F32.bits32_lt x
+  obtain ⟨hHf, hHa⟩ := abs_of_word h0 h1 0 (by omega)
+  obtain ⟨hLf, hLa⟩ := abs_of_word (c := lo - 2 ^ 31) (by omega) (by omega) 1 (by omega)
+  rw [zero_mul, zero_add] at hHf hHa
+  rw [show 1 * 2 ^ 31 + (lo - 2 ^ 31) = lo by omega] at hLf hLa
+  have hHs := F32.val_word_sign _ hHf
+  have hLs := F32.val_word_sign _ hLf
+  rw [F32.toNatBits_ofNatBits32 _ (by omega : hi < 2 ^ 32)] at hHs
+  rw [F32.toNatBits_ofNatBits32 _ (by omega : lo < 2 ^ 32)] at hLs
+  have hH : F32.val (ExecFloat.Binary.ofNatBits hi : Binary32) = F32.wordAbs32 hi := by
+    rw [← hHa, abs_of_nonneg (hHs.1 (by omega))]
+  have hL : F32.val (ExecFloat.Binary.ofNatBits lo : Binary32) = -F32.wordAbs32 (lo - 2 ^ 31) := by
+    rw [← hLa, abs_of_nonpos (hLs.2.1 (by omega)), neg_neg]
+  have hHp : 0 < F32.wordAbs32 hi := by
+    rw [← hH]; exact lt_of_le_of_ne (hHs.1 (by omega)) (Ne.symm (hHs.2.2.1 (by omega)))
+  have hLp : 0 < F32.wordAbs32 (lo - 2 ^ 31) := by
+    have h : F32.val (ExecFloat.Binary.ofNatBits lo : Binary32) < 0 :=
+      lt_of_le_of_ne (hLs.2.1 (by omega)) (hLs.2.2.1 (by omega))
+    rw [hL] at h; linarith only [h]
+  have hxs := F32.val_word_sign x hxf
+  simp only [F32.lt_iff hxf hHf, F32.lt_iff hxf hLf, hH, hL]
+  by_cases hs : ExecFloat.Binary.toNatBits x < 2 ^ 31
+  · have hv := hxs.1 hs
+    have c := F32.word_cmp32 hxf h0
+    rw [abs_of_nonneg hv, Nat.mod_eq_of_lt hs] at c
+    constructor
+    · constructor
+      · intro h
+        refine Or.inl (lt_of_not_ge fun hh => ?_)
+        rcases hh.eq_or_lt with e | lt
+        · exact (c.2.1 e.symm).not_lt h
+        · exact (c.2.2 lt).asymm h
+      · intro h
+        exact c.1 (by omega)
+    · exact iff_of_false (by linarith only [hv, hLp]) (by omega)
+  · have hv := hxs.2.1 (by omega)
+    have c := F32.word_cmp32 hxf (c := lo - 2 ^ 31) (by omega)
+    rw [abs_of_nonpos hv] at c
+    constructor
+    · exact iff_of_true (by linarith only [hv, hHp]) (by omega)
+    · rw [lt_neg]
+      constructor
+      · intro h
+        refine lt_of_not_ge fun hh => ?_
+        rcases hh.eq_or_lt with e | lt
+        · exact (c.2.1 (by omega)).symm.not_lt h
+        · exact (c.1 (by omega)).asymm h
+      · intro h
+        exact c.2.2 (by omega)
+
 /-- **The selects are the shell** on every input but NaN. -/
 theorem e2SelFn_eq (m : Mode) {hi lo : ℕ} (h0 : 2 ^ 23 ≤ hi) (h1 : hi < 0x7f800000)
     (l0 : 2 ^ 31 + 2 ^ 23 ≤ lo) (l1 : lo < 0xff800000) {B : ℕ} (hB : B ≤ hi) (hB2 : 2 ^ 31 + B ≤ lo)
@@ -163,58 +220,10 @@ theorem e2SelFn_eq (m : Mode) {hi lo : ℕ} (h0 : 2 ^ 23 ≤ hi) (h1 : hi < 0x7f
   generalize hy : f.runM m x = y
   by_cases hfin : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x7f800000
   · have hxf : F32.Fin32 x := (F32.fin_iff_word x).2 (by omega)
-    obtain ⟨hHf, hHa⟩ := abs_of_word h0 h1 0 (by omega)
-    obtain ⟨hLf, hLa⟩ := abs_of_word (c := lo - 2 ^ 31) (by omega) (by omega) 1 (by omega)
-    rw [zero_mul, zero_add] at hHf hHa
-    rw [show 1 * 2 ^ 31 + (lo - 2 ^ 31) = lo by omega] at hLf hLa
-    have hHs := F32.val_word_sign _ hHf
-    have hLs := F32.val_word_sign _ hLf
-    rw [F32.toNatBits_ofNatBits32 _ (by omega : hi < 2 ^ 32)] at hHs
-    rw [F32.toNatBits_ofNatBits32 _ (by omega : lo < 2 ^ 32)] at hLs
-    have hH : F32.val (ExecFloat.Binary.ofNatBits hi : Binary32) = F32.wordAbs32 hi := by
-      rw [← hHa, abs_of_nonneg (hHs.1 (by omega))]
-    have hL : F32.val (ExecFloat.Binary.ofNatBits lo : Binary32) = -F32.wordAbs32 (lo - 2 ^ 31) := by
-      rw [← hLa, abs_of_nonpos (hLs.2.1 (by omega)), neg_neg]
-    have hHp : 0 < F32.wordAbs32 hi := by
-      rw [← hH]; exact lt_of_le_of_ne (hHs.1 (by omega)) (Ne.symm (hHs.2.2.1 (by omega)))
-    have hLp : 0 < F32.wordAbs32 (lo - 2 ^ 31) := by
-      have h : F32.val (ExecFloat.Binary.ofNatBits lo : Binary32) < 0 :=
-        lt_of_le_of_ne (hLs.2.1 (by omega)) (hLs.2.2.1 (by omega))
-      rw [hL] at h; linarith only [h]
-    have hxs := F32.val_word_sign x hxf
+    obtain ⟨hh, hl⟩ := e2Limits_iff h0 h1 l0 l1 hxf
     rw [ite_eq_left hfin]
-    simp only [F32.lt_iff hxf hHf, F32.lt_iff hxf hLf, hH, hL]
-    by_cases hs : ExecFloat.Binary.toNatBits x < 2 ^ 31
-    · have hv := hxs.1 hs
-      have c := F32.word_cmp32 hxf h0
-      rw [abs_of_nonneg hv, show ExecFloat.Binary.toNatBits x % 2 ^ 31 =
-        ExecFloat.Binary.toNatBits x by omega] at c
-      rw [ite_eq_right (by omega : ¬ (lo < ExecFloat.Binary.toNatBits x ∧ _)),
-        ite_eq_right (by linarith only [hv, hLp] : ¬ F32.val x < -F32.wordAbs32 (lo - 2 ^ 31))]
-      by_cases hh : hi ≤ ExecFloat.Binary.toNatBits x
-      · have : ¬ F32.val x < F32.wordAbs32 hi := by
-          rcases hh.eq_or_lt with e | lt
-          · exact (c.2.1 e.symm).not_lt
-          · exact (c.2.2 lt).asymm
-        rw [ite_eq_left ⟨hh, by omega⟩, ite_eq_right this]
-      · rw [ite_eq_right (by omega : ¬ (hi ≤ ExecFloat.Binary.toNatBits x ∧ _)),
-          ite_eq_left (c.1 (by omega))]
-    · have hv := hxs.2.1 (by omega)
-      have c := F32.word_cmp32 hxf (c := lo - 2 ^ 31) (by omega)
-      rw [abs_of_nonpos hv] at c
-      rw [ite_eq_right (by omega : ¬ (hi ≤ ExecFloat.Binary.toNatBits x ∧ _)),
-        ite_eq_left (by linarith only [hv, hHp] : F32.val x < F32.wordAbs32 hi)]
-      by_cases hl : lo < ExecFloat.Binary.toNatBits x
-      · rw [ite_eq_left ⟨hl, by omega⟩,
-          ite_eq_left (by have := c.2.2 (by omega); linarith only [this] :
-            F32.val x < -F32.wordAbs32 (lo - 2 ^ 31))]
-      · have : ¬ F32.val x < -F32.wordAbs32 (lo - 2 ^ 31) := by
-          have hle : -F32.val x ≤ F32.wordAbs32 (lo - 2 ^ 31) := by
-            rcases (Nat.not_lt.1 hl).eq_or_lt with e | lt
-            · exact (c.2.1 (by omega)).le
-            · exact (c.1 (by omega)).le
-          linarith only [hle]
-        rw [ite_eq_right (by omega : ¬ (lo < ExecFloat.Binary.toNatBits x ∧ _)), ite_eq_right this]
+    simp only [hh, hl]
+    split_ifs <;> first | rfl | omega
   · rw [ite_eq_right hfin]
     have he : ExecFloat.Binary.toNatBits x = 0x7f800000 ∨
         ExecFloat.Binary.toNatBits x = 0xff800000 := by omega

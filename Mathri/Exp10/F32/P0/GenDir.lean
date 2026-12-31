@@ -1,17 +1,18 @@
 /-
-`mathri_exp10f_p0_dir`: `mathri_exp10f_cr` on `|x| < 37.5`, and inside the shell of the
-family's ends elsewhere (`Mathri.Exp2.e2FnGC`), faithful in every rounding mode on the axiom `Mathri.TMD.exp10f_cell`
-(`Mathri.Exp10.e10FnGC_spec`), with FMA (`certified`, `any`) and without (`noFma`, `noFma_any`). It
-serves no name of its own: `mathri_exp10f_p7`, `_p16` and the FMA-free `_p6`, `_p16` run it outside
-round-to-nearest (`Mathri.Registry.altModes32`, `altModes32NoFma`), where `cr`'s own ends (`MAX`
-for an overflow in round-down, the least subnormal for an underflow in round-up) are not the
-family's.
+`mathri_exp10f_p0_dir` is the directed-mode fallback of the binary32 exp10 family.
+The FMA version wraps the correctly rounded program in the family's ends. Without FMA the
+same ends are folded into the kernel test. Both use the same axiom as the correctly rounded
+program and are faithful in every rounding mode.
 -/
 module
 
 public import Mathri.Exp10.F32.P0.DirSpec
 public import Mathri.Exp10.F32.CR.GenFma
 public import Mathri.Exp10.F32.CR.NoFma
+public import Mathri.Exp2.F32.AnyMode.Direct
+import Mathri.F32.Bits
+import Mathri.F32.Cmp
+import Mathri.F32.Word
 
 @[expose] public section
 
@@ -31,16 +32,53 @@ def certified : CertifiedExp10f where
 theorem any (m : Mathri.IR.Mode) : Exp10Spec32 (certified.fn.runM m) 0 :=
   e10FnGC_spec CR.GenFma.spec _ _ m
 
-/-- `cr` without FMA inside the ends. -/
+open Mathri.IR Mathri.CellPoly FloatLib.Floats
+open Mathri.Exp
+
+/-- One range test for all arguments needing the kernel. The scalar version raises
+range flags by narrowing a selected binary64 number. -/
+def work (scalar : Bool) (name : String) : Fn1 :=
+  directFn scalar wCPNear10 wHiT32 wLoT32
+    (cpExcIR CR.Gen.H CR.Gen.X (.rnd (efKerIR CR.Gen.E))) name
+
+/-- The fallback has the original results on the whole domain, including the ends. -/
+theorem work_eq (m : Mode) (scalar : Bool) (name : String) (x : Binary32) :
+    (work scalar name).runM m x = e2FGW wHiT32 wLoT32 (CR.Gen.fn.runM m) x := by
+  have hu := F32.bits32_lt x
+  have h := directBody_evalM m scalar true (tiny := wCPNear10) (hi := wHiT32) (lo := wLoT32)
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    (cpExcIR CR.Gen.H CR.Gen.X (.rnd (efKerIR CR.Gen.E))) x
+  refine h.trans ?_
+  unfold e2FGW
+  split
+  · rename_i hf
+    split
+    · rename_i hh
+      split
+      · rfl
+      rename_i hl
+      simp only [CR.Gen.fn, Fn1.runM, e10CPFn, e10CPIR, e10CPBodyIR, Exp.evalM,
+        Env.get, decide_eq_true_eq, hf, hh, hl, ↓reduceIte]
+      rw [F32.word_abs_toNat _ hu,
+        show (BitVec.ofNat 32 wCPNear10).toNat = wCPNear10 from rfl]
+      rfl
+    · rfl
+  · rfl
+
+theorem work_spec (m : Mode) (scalar : Bool) (name : String) :
+    Exp10Spec32 ((work scalar name).runM m) 0 := by
+  rw [funext (work_eq m scalar name)]
+  exact e10Dir_spec (CR.Gen.spec m)
+
+/-- The FMA-free fallback for vector programs. -/
 def noFma : CertifiedExp10f where
-  fn := e2FnGC 0x42160000 wHiT32 wLoT32 CR.NoFma.fn "exp10f_cr_core_nf"
-    "mathri_exp10f_p0_dir"
+  fn := work false "mathri_exp10f_p0_dir"
   p := 0
   theorem_ := "Mathri.Exp10.F32.P0.GenDir.noFma"
-  sound := exp10Spec32_rn (e10FnGC_spec CR.NoFma.spec _ _ .nearest)
+  sound := exp10Spec32_rn (work_spec .nearest _ _)
 
 /-- `noFma` is faithful in every rounding mode. -/
-theorem noFma_any (m : Mathri.IR.Mode) : Exp10Spec32 (noFma.fn.runM m) 0 :=
-  e10FnGC_spec CR.NoFma.spec _ _ m
+theorem noFma_any (m : Mode) : Exp10Spec32 (noFma.fn.runM m) 0 :=
+  work_spec m _ _
 
 end Mathri.Exp10.F32.P0.GenDir

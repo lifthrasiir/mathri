@@ -1,51 +1,70 @@
 /-
-`mathri_exp10f_p0_dir_scalar`: the FMA-free program that `mathri_exp10f_pN_scalar` runs outside
-round-to-nearest. It is the correctly rounded `QuickInst.crNoFma` with the family's ends after its slow path
-by selects (`Mathri.Exp2.e2SelFn`); its hot path stays as it is. Faithful in every mode.
+`mathri_exp10f_p0_dir_scalar` uses the same kernel and cutoffs as the vector fallback.
+The scalar edge path shares the narrowing operation between tiny inputs and both finite ends.
 -/
 module
 
-public import Mathri.Exp10.F32.P0.DirSpec
-public import Mathri.Exp10.F32.P0.Spec
-public import Mathri.Exp10.F32.QuickInst
-public import Mathri.Exp2.F32.AnyMode.CRSel
-import Mathri.F32.Class
+public import Mathri.Exp10.F32.P0.GenDir
+import Mathri.F32.Cmp
+import Mathri.F32.Word
 
 @[expose] public section
 
 namespace Mathri.Exp10.F32.P0.GenDirScalar
 
-open Mathri.IR Mathri.Exp10 Mathri.Exp2 FloatLib.Floats
-open Mathri.F32 (inf32 ninf32)
+open Mathri.IR Mathri.Exp10 Mathri.Exp Mathri.Exp2 Mathri.CellPoly FloatLib.Floats
 
-/-- `cr` with the ends after its slow path. -/
+/-- The positive overflow limit suffices for most inputs. On the extra interval at the
+negative end there is no listed exception, so enter the kernel without a hash lookup. -/
 def dirFn : Fn1 :=
-  e2SelFn wHiT32 wLoT32 QuickInst.crNoFma.fn "mathri_exp10f_p0_dir_scalar"
+  let k := Exp.rnd (efKerIR CR.Gen.E)
+  ⟨"mathri_exp10f_p0_dir_scalar", .let_ "ux" (.bits (v# 0)) <|
+    .note (.rem "The same hot path for either sign. The extra negative interval has no exceptions.") <|
+    .ite (.expect (.ult (.isub (.and (v# 0) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 wCPNear10)))
+      (.word (BitVec.ofNat 32 (wHiT32 - wCPNear10)))) true)
+      (cpExcIR CR.Gen.H CR.Gen.X k)
+      (.ite (.expect (.ult (.isub (v# 0) (.word (BitVec.ofNat 32 (2 ^ 31 + wHiT32))))
+        (.word (BitVec.ofNat 32 (wLoT32 + 1 - (2 ^ 31 + wHiT32))))) false)
+        k (directScalarEdge wCPNear10))⟩
 
-/-- The hot path of `cr` keeps `|x|` below the overflow bound. -/
-theorem below : Below wHiT32 QuickInst.crNoFma.fn := by
-  intro m pool x h
-  have e : QuickInst.crNoFma.fn.body.testM m pool (.cons x .nil) =
-      some ((F32.rangeE 0x32000000 wHiT32).evalM m pool (.cons x .nil)) := rfl
-  rw [e, Option.some.injEq] at h
-  exact ((F32.rangeE_iff m pool x (by decide) (by decide)).1 h).2
+private theorem no_negative (m : Mode) {u : ℕ} (hs : 2 ^ 31 ≤ u) (hu : u < 2 ^ 32)
+    (k : Binary32) : cpExc m CR.Gen.X (BitVec.ofNat 32 u) k = k := by
+  have ht : CR.Gen.X.all (fun p => decide (p.1 < 2 ^ 31)) = true := by decide
+  rcases cpExc_cases m CR.Gen.X (BitVec.ofNat 32 u) k with h | ⟨p, hp, he, _⟩
+  · exact h.1
+  · have h := of_decide_eq_true ((List.all_eq_true.mp ht) p hp)
+    have e := congrArg BitVec.toNat he
+    rw [BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hu,
+      Nat.mod_eq_of_lt (by omega : p.1 < 2 ^ 32)] at e
+    omega
+
+theorem dirFn_eq (m : Mode) (x : Binary32) :
+    dirFn.runM m x = (GenDir.work true "mathri_exp10f_p0_dir_scalar").runM m x := by
+  have hu := F32.bits32_lt x
+  have he := direct_inside (tiny := wCPNear10) (hi := wHiT32) (lo := wLoT32)
+    hu (by decide) (by decide) (by decide) (by decide)
+  have hot : (((BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32) -
+        BitVec.ofNat 32 wCPNear10).toNat < (BitVec.ofNat 32 (wHiT32 - wCPNear10)).toNat ↔
+      wCPNear10 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31 ∧
+      ExecFloat.Binary.toNatBits x % 2 ^ 31 < wHiT32) := by
+    have e : BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32 =
+        BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x % 2 ^ 31) := by
+      apply BitVec.eq_of_toNat_eq
+      rw [F32.word_abs_toNat _ hu, BitVec.toNat_ofNat, Nat.mod_eq_of_lt
+        (by omega : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 2 ^ 32)]
+    rw [e]
+    exact direct_test (by omega) (by decide) (by decide)
+  have hn := direct_test (a := 2 ^ 31 + wHiT32) (b := wLoT32 + 1) hu (by decide) (by decide)
+  have h1 : 2 ^ 31 + wHiT32 ≤ wLoT32 := by decide
+  have h2 : wLoT32 < 2 ^ 32 := by decide
+  have h3 : wCPNear10 ≤ wHiT32 := by decide
+  simp only [dirFn, GenDir.work, directFn, directBody, ↓reduceIte,
+    Fn1.runM, Exp.evalM, Env.get, decide_eq_true_eq, hot, hn, he, cpExcIR_evalM m CR.Gen.hashOK]
+  split_ifs <;> first | rfl | omega | exact (no_negative m (by omega) hu _).symm
 
 theorem spec (m : Mode) : Exp10Spec32 (dirFn.runM m) 0 := by
-  have h := e10Dir_spec (QuickInst.crNoFma_spec m)
-  have eq : ∀ x : Binary32, ExecFloat.Binary.isNaN x = false →
-      dirFn.runM m x = e2FGW wHiT32 wLoT32 (QuickInst.crNoFma.fn.runM m) x := fun x hx =>
-    e2SelFn_eq m (by decide) (by decide) (by decide) (by decide) (le_refl _) (by decide) below _ hx
-  have fin : ∀ x : Binary32, F32.Fin32 x →
-      dirFn.runM m x = e2FGW wHiT32 wLoT32 (QuickInst.crNoFma.fn.runM m) x := fun x hx =>
-    eq x (F32.not_nan_of_fin hx)
-  refine ⟨fun x hx hv => ?_, fun x hx hv => ?_, fun x hx hv => ?_, fun x hx => ?_, ?_, ?_⟩
-  · rw [fin x hx]; exact h.1 x hx hv
-  · rw [fin x hx]; exact h.2.1 x hx hv
-  · rw [fin x hx]; exact h.2.2.1 x hx hv
-  · rw [dirFn, e2SelFn_nan m (by decide) (by decide) (le_refl _) (by decide) below _ hx]
-    exact (QuickInst.crNoFma_spec m).2.1 x hx
-  · rw [eq inf32 (by decide)]; exact h.2.2.2.2.1
-  · rw [eq ninf32 (by decide)]; exact h.2.2.2.2.2
+  rw [funext (dirFn_eq m)]
+  exact GenDir.work_spec m _ _
 
 def noFma : CertifiedExp10f where
   fn := dirFn

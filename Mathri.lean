@@ -2894,6 +2894,7 @@ public import Mathri.Exp10.Real
 public import Mathri.Exp10.Spec
 public import Mathri.Exp2.F32.AnyMode.CREnds
 public import Mathri.Exp2.F32.AnyMode.CRSel
+public import Mathri.Exp2.F32.AnyMode.Direct
 public import Mathri.Exp2.F32.CR.Err
 public import Mathri.Exp2.F32.CR.Fn
 public import Mathri.Exp2.F32.CR.Gen

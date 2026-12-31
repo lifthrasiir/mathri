@@ -64,15 +64,17 @@ Without FMA (`Mathri/Exp10/F32/NoFma/`; `Mathri.Exp10.F32.P6.NoFma.certified`, `
 
 `LG2H` has 11 significant bits, so `n·LG2H` is exact for `|n| ≤ 125` and `x - n·LG2H` too; `r` is within 2<sup>-26</sup> of `x - n·log10 2` (`e10pRedN_spec`), which costs 2<sup>-24</sup> relatively. The rounded kernel is bounded by `e10pKNL_rel`: degree 4 within 59.32·2<sup>-24</sup> of 10<sup>r</sup>, so the FMA-free degree-4 program is `p6` (`Mathri/Exp10/F32/P6/NoFma/Cert.lean`), degree 2 within 39534·2<sup>-24</sup> (`p16`). The exhaustive test finds at most 43.0 and 27527 ulp in round-to-nearest. The FMA-free ladder runs `cr` for `p0` … `p5`, `p6` for `p6` … `p15`.
 
-Outside round-to-nearest all four run `mathri_exp10f_p0_dir` (`Mathri.Exp10.F32.P0.GenDir`, with FMA or without), with no rounding-mode guard (`MATHRI_RM_ALT`; `Mathri.Registry.exp10f_p7_any`, `exp10f_p16_any` in `altModes32`, `exp10f_p6nf_any`, `exp10f_p16nf_any` in `altModes32NoFma`). That program is `mathri_exp10f_cr` inside the family's ends, the shell of the `p0` programs (`Mathri.Exp2.e2FnGC` in `Mathri/Exp2/F32/AnyMode/CREnds.lean`), with one test in front for the inputs far from the ends:
-
-Without FMA the scalar `p16` and `p20` run `mathri_exp10f_p0_dir_scalar` there instead, the same function with the ends chosen by selects after `cr`'s slow path ([`GenDirScalar.lean`](../Mathri/Exp10/F32/P0/GenDirScalar.lean)), on `exp10f_cell`.
+Outside round-to-nearest all four run `mathri_exp10f_p0_dir` (`Mathri.Exp10.F32.P0.GenDir`, with FMA or without), with no rounding-mode guard (`MATHRI_RM_ALT`; `Mathri.Registry.exp10f_p7_any`, `exp10f_p16_any` in `altModes32`, `exp10f_p6nf_any`, `exp10f_p16nf_any` in `altModes32NoFma`). That program agrees with `mathri_exp10f_cr` between the family's cutoffs. The FMA version uses the `p0` shell (`Mathri.Exp2.e2FnGC` in `Mathri/Exp2/F32/AnyMode/CREnds.lean`). Both builds give
 
     |x| < 37.5:    cr(x) in the caller's mode
     x finite:      x ≥ 0x1.344136p5 → +∞,  x < -0x1.693c6ap5 → +0,  otherwise cr(x)
     x non-finite:  +∞ → +∞, -∞ → +0, NaN → NaN
 
-`cr`'s program is printed once, as a function of its own that both branches call.
+With FMA, the program of `cr` is printed once, as a function of its own that both branches call.
+
+The FMA-free programs use one unsigned range test for the exception table and kernel. They handle `|x| < 2^-27` by rounding `1+x`. The scalar version tests the magnitude against the overflow threshold first. Between the negative of that threshold and the underflow limit, all inputs are negative and none can be a listed exception, so the scalar version goes straight to the kernel.
+
+Without FMA the scalar `p6`, `p16` and `p20` run `mathri_exp10f_p0_dir_scalar` outside round-to-nearest ([`GenDirScalar.lean`](../Mathri/Exp10/F32/P0/GenDirScalar.lean)). Tiny inputs and both finite ends share the conversion to binary32. A large or small power of two raises the corresponding range flag, and a select gives the family’s result. See [`Direct.lean`](../Mathri/Exp2/F32/AnyMode/Direct.lean) for both versions.
 
 `cr` alone cannot be the fallback: correctly rounded in a directed mode, it gives `MAX` for an overflow in round-down and toward zero and the least subnormal for an underflow in round-up, where the family promises `+∞` and `+0`. Between the thresholds `10^x` is at most `MAX`, so its rounding in any direction is finite and within one ulp (`Mathri.Exp2.isRound_err_ulp`), and the shell keeps `p0`'s promise in every mode (`Mathri.Exp10.e10Dir_spec`, theorems `Mathri.Exp10.F32.P0.GenDir.any` and `.noFma_any`), on `cr`'s axiom `Mathri.TMD.exp10f_cell`. It is faster than `mathri_exp10f_p0` in every directed mode.
 
