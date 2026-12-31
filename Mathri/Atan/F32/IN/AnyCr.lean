@@ -1,7 +1,7 @@
 /-
-`mathri_asinf_in` and `mathri_acosf_in` without FMA in every rounding mode, from the kernels of
-`mathri_<f>_cr` (`Mathri.Atan.F32.CR.CellPoly`): the kernel's binary64 `v`, `c = v` rounded to
-binary32 in the caller's mode, and the neighbour of `c` on the side of `v`. `v` and the exact result
+`mathri_asinf_in` and `mathri_acosf_in` in every rounding mode, from the square-root kernels of
+`mathri_<f>_cr` (`Mathri.Atan.F32.CR.CellPoly`). Truncation of the binary64 magnitude and
+an increment give the two ends. The kernel value `v` and the exact result
 lie strictly between the same two consecutive binary32 values (`Mathri.TMD.asinf_cell`,
 `Mathri.TMD.acosf_cell`), so the neighbours of `v` are those of the result. The tiny inputs of
 `asin` take the path of `mathri_asinf_in`, and the few inputs whose ends are constants those of
@@ -11,6 +11,9 @@ module
 
 public import Mathri.Atan.F32.IN.Inst
 public import Mathri.Atan.F32.IN.AnyTail
+import Mathri.Atan.F32.CR.CellPoly.SqAcc
+public import Mathri.Atan.F32.CR.CellPoly.SqRun
+import Mathri.F32.Ops
 import Mathri.Atan.F32.IN.AnyCrCert
 public import Mathri.Atan.F32.CR.CellPoly.AsinGen
 public import Mathri.Atan.F32.CR.CellPoly.AcosGen
@@ -41,28 +44,24 @@ def exsIR (u0 l0 h0 u1 l1 h1 : BitVec 32) (rest : Exp [.u32, .u32, .f32] (.tup [
   .ite (.eq (v# 1) (.word u0)) (endsWIR l0 h0) (.ite (.eq (v# 1) (.word u1)) (endsWIR l1 h1) rest)
 
 /-- `asin x` for `2^-12 ≤ |x| < 1`, the exceptions apart. -/
-def asinKerIR : Exp [.u32, .u32, .f32] (.tup [.f32, .f32]) :=
-  .let_ "v" (.let_ "y" (.call (ps := [.f32, .u32]) "asinf_in_ker" .hot
-      (asinKerCPIR CR.CellPoly.AsinGen.W) (.tcons (v# 2) (.tcons (v# 1) .tnil)))
-    (.ite (.ult (v# 2) (.word 0x80000000#32)) (v# 0) (.neg64 (v# 0)))) tailIR
+def asinKerIR (nf : Bool) : Exp [.u32, .u32, .f32] (.tup [.f32, .f32]) :=
+  .let_ "v" (.let_ "a" (v# 0) (asqAsinKerIR nf)) (finishIR true)
 
-def asinBody : Exp [.f32] (.tup [.f32, .f32]) :=
+def asinBody (nf : Bool) : Exp [.f32] (.tup [.f32, .f32]) :=
   .note (.rem "asinf_in: bounds of asin(x) rounded down and up, in every rounding mode.") <|
   .let_ "ux" (.bits (v# 0))
   (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
     (.ite (.ult (v# 0) (.word 0x39800000#32)) tinyAboveIR
       (.ite (.ult (v# 0) (.word 0x3f800000#32))
         (exsIR 0x3f083a1a#32 0x3f0fa5b2#32 0x3f0fa5b3#32 0xbf083a1a#32 0xbf0fa5b3#32 0xbf0fa5b2#32
-          asinKerIR)
+          (asinKerIR nf))
         (exsIR 0x3f800000#32 0x3fc90fda#32 0x3fc90fdb#32 0xbf800000#32 0xbfc90fdb#32 0xbfc90fda#32
           nanIR))))
 
 /-- `acos x` for `0 < |x| < 1`, the exceptions apart: besides those of `mathri_acosf_cr`, `0xbc406ccd`,
 whose kernel value rounded up crosses a binary32 value. -/
 def acosKerIR : Exp [.u32, .u32, .f32] (.tup [.f32, .f32]) :=
-  .let_ "v" (.call (ps := [.f32, .u32]) "acosf_in_ker" .hot
-      (acosKerCPIR CR.CellPoly.AcosGen.W CR.CellPoly.AcosGen.Tn)
-      (.tcons (v# 2) (.tcons (v# 1) .tnil))) tailIR
+  .let_ "v" (asqAcosKerIR true) (finishIR false)
 
 def acosBody : Exp [.f32] (.tup [.f32, .f32]) :=
   .note (.rem "acosf_in: bounds of acos(x) rounded down and up, in every rounding mode.") <|
@@ -75,7 +74,7 @@ def acosBody : Exp [.f32] (.tup [.f32, .f32]) :=
             acosKerIR))
         (exsIR 0x3f800000#32 0#32 0#32 0xbf800000#32 0x40490fda#32 0x40490fdb#32 nanIR))))
 
-def asinFn : Fn1I := ⟨"mathri_asinf_in", asinBody⟩
+def asinFn (nf : Bool) : Fn1I := ⟨"mathri_asinf_in", asinBody nf⟩
 
 def acosFn : Fn1I := ⟨"mathri_acosf_in", acosBody⟩
 
@@ -90,15 +89,21 @@ private theorem near_of_cells {n : ℕ} {y : Binary64} {A : ℝ}
   exact ⟨hd.trans (F32.roundAt_cell .down n a1 a2).symm,
     hu.trans (F32.roundAt_cell .up n a1 a2).symm, notGrid_of_cell a1 a2, lo, hi, pos, le⟩
 
-private theorem asin_near (m : Mode) {x : Binary32} (hx : F32.Fin32 x)
+private theorem asin_near (nf : Bool) (m : Mode) {x : Binary32} (hx : F32.Fin32 x)
     (hw0 : 0x39800000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31)
     (hw1 : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x3f800000)
     (h0 : ExecFloat.Binary.toNatBits x ≠ 0x3f083a1a)
     (h1 : ExecFloat.Binary.toNatBits x ≠ 0xbf083a1a) :
-    let y := asinKerCP m CR.CellPoly.AsinGen.W (F32.wordOf x &&& 0x7fffffff#32)
+    let y := asqAsinKerM nf m (F32.wordOf x &&& 0x7fffffff#32)
     F64.Fin64 y ∧ 0 < F64.val y ∧ Near (F64.val y) (Real.arcsin |F32.val x|) := by
   intro y
-  obtain ⟨fy, hy⟩ := asinKer_acc m CR.CellPoly.AsinGen.inst CR.CellPoly.AsinGen.poly hx hw0 hw1
+  have ea : ExecFloat.Binary.toNatBits (ExecFloat.Binary.abs x) % 2 ^ 31 =
+      ExecFloat.Binary.toNatBits x % 2 ^ 31 := by rw [F32.toNatBits_abs32, Nat.mod_mod]
+  have wa : F32.wordOf (ExecFloat.Binary.abs x) = F32.wordOf x &&& 0x7fffffff#32 := by
+    rw [F32.wordOf, F32.toNatBits_abs, BitVec.ofNat_toNat, BitVec.setWidth_eq]
+  have ka := asqAsinKer_acc nf m (F32.abs_fin hx) (by rwa [ea]) (by rwa [ea])
+  rw [wa, F32.val_abs hx, abs_of_nonneg (Real.arcsin_nonneg.mpr (abs_nonneg _))] at ka
+  obtain ⟨fy, hy⟩ := ka
   obtain ⟨b1, b2, -, -⟩ := arc_abs_bounds hx
   have hA0 := b1 hw0
   have hA1 := b2 hw1
@@ -130,7 +135,7 @@ private theorem asin_near (m : Mode) {x : Binary32} (hx : F32.Fin32 x)
       (by linarith only [c1, hb]) (by linarith only [c2, hb]) hlo (by linarith only [hA2]) y0 hy4
   | some n =>
     obtain ⟨c1, c2⟩ := asin_ax_some Mathri.TMD.asinf_cell hx hw0 hw1 hl
-    have hc := List.all_eq_true.1 (asin_nearUD m) _ (Mathri.F32.lookup_mem hl)
+    have hc := List.all_eq_true.1 (asin_nearUD nf m) _ (Mathri.F32.lookup_mem hl)
     simp only [Bool.or_eq_true, Bool.and_eq_true] at hc
     rcases hc with hskip | ⟨d, u⟩
     · exfalso
@@ -149,10 +154,10 @@ private theorem acos_near (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hx0 : F3
     (h0 : ExecFloat.Binary.toNatBits x ≠ 0x328885a3)
     (h1 : ExecFloat.Binary.toNatBits x ≠ 0x39826222)
     (h2 : ExecFloat.Binary.toNatBits x ≠ 0xbc406ccd) :
-    let y := acosKerCPM m CR.CellPoly.AcosGen.W CR.CellPoly.AcosGen.Tn (F32.wordOf x)
+    let y := asqAcosKerM true m (F32.wordOf x)
     F64.Fin64 y ∧ 0 < F64.val y ∧ Near (F64.val y) (Real.arccos (F32.val x)) := by
   intro y
-  obtain ⟨fy, hy⟩ := acosKer_acc m CR.CellPoly.AcosGen.ok hx hx0 hw1
+  obtain ⟨fy, hy⟩ := asqAcosKer_acc true m hx hx0 hw1
   obtain ⟨-, b2, -, -⟩ := arc_abs_bounds hx
   have hA1 := b2 hw1
   have hax := Mathri.TMD.acosf_cell x hx hx0 hA1
@@ -319,8 +324,8 @@ private theorem of_abs_le {x : Binary32} (h : ExecFloat.Binary.toNatBits x % 2 ^
   · exact ((arc_abs_bounds f).2.1 h).le
   · exact ((arc_abs_bounds f).2.2.1 h).le
 
-private theorem asinBody_spec (m : Mode) (x : Binary32) :
-    let r := asinBody.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil)
+private theorem asinBody_spec (nf : Bool) (m : Mode) (x : Binary32) :
+    let r := (asinBody nf).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil)
     (F32.Fin32 x → |F32.val x| ≤ 1 → F32.EnclX r.1 r.2.1 (Real.arcsin (F32.val x))) ∧
       (¬ (F32.Fin32 x ∧ |F32.val x| ≤ 1) →
         ExecFloat.Binary.isNaN r.1 = true ∧ ExecFloat.Binary.isNaN r.2.1 = true) ∧
@@ -344,7 +349,7 @@ private theorem asinBody_spec (m : Mode) (x : Binary32) :
           ExecFloat.Binary.ofNatBits 0x3f0fa5b3, ())
         else if u = 0xbf083a1a then (ExecFloat.Binary.ofNatBits 0xbf0fa5b3,
           ExecFloat.Binary.ofNatBits 0xbf0fa5b2, ())
-        else asinKerIR.evalM m (fun w => ExecFloat.Binary.ofNatBits w)
+        else (asinKerIR nf).evalM m (fun w => ExecFloat.Binary.ofNatBits w)
           (.cons (BitVec.ofNat 32 u &&& 0x7fffffff#32) (.cons (BitVec.ofNat 32 u) (.cons x .nil)))
       else if u = 0x3f800000 then (ExecFloat.Binary.ofNatBits 0x3fc90fda,
           ExecFloat.Binary.ofNatBits 0x3fc90fdb, ())
@@ -381,36 +386,27 @@ private theorem asinBody_spec (m : Mode) (x : Binary32) :
       · rw [ite_eq_left e1]
         exact asin_k u _ _ (by rw [e1]; simp) hx h1 hu
       rw [ite_eq_right e1]
-      obtain ⟨fy, y0, near⟩ := asin_near m hx (by rw [hu]; omega) (by rw [hu]; exact k)
+      obtain ⟨fy, y0, near⟩ := asin_near nf m hx (by rw [hu]; omega) (by rw [hu]; exact k)
         (by rw [hu]; exact e0) (by rw [hu]; exact e1)
       have hax : (F32.wordOf x &&& 0x7fffffff#32) = BitVec.ofNat 32 u &&& 0x7fffffff#32 := by
         rw [← hu, F32.wordOf]
       rw [hax] at fy y0 near
-      obtain ⟨y, hy⟩ : ∃ y, y = asinKerCP m CR.CellPoly.AsinGen.W (BitVec.ofNat 32 u &&& 0x7fffffff#32) := ⟨_, rfl⟩
+      obtain ⟨y, hy⟩ : ∃ y, y = asqAsinKerM nf m (BitVec.ofNat 32 u &&& 0x7fffffff#32) := ⟨_, rfl⟩
       rw [← hy] at fy y0 near
-      have ev : asinKerIR.evalM m (fun w => ExecFloat.Binary.ofNatBits w)
+      have ev : (asinKerIR nf).evalM m (fun w => ExecFloat.Binary.ofNatBits w)
           (.cons (BitVec.ofNat 32 u &&& 0x7fffffff#32) (.cons (BitVec.ofNat 32 u) (.cons x .nil))) =
-          tailIR.evalM m (fun w => ExecFloat.Binary.ofNatBits w)
-            (.cons (if u < 2 ^ 31 then y else -y) (.cons (BitVec.ofNat 32 u &&& 0x7fffffff#32)
-              (.cons (BitVec.ofNat 32 u) (.cons x .nil)))) := by
-        rw [hy, show asinKerCP m CR.CellPoly.AsinGen.W (BitVec.ofNat 32 u &&& 0x7fffffff#32) =
-          (asinKerCPIR CR.CellPoly.AsinGen.W).evalM m (fun w => ExecFloat.Binary.ofNatBits w)
-            (.cons (BitVec.ofNat 32 u) (.cons x .nil)) from
-          (asinKerCPIR_evalM m _ _ _).symm]
-        have c31 : (0x80000000#32).toNat = 2 ^ 31 := rfl
-        simp only [asinKerIR, Exp.evalM, Env.get, decide_eq_true_eq, Env.pushT, uxn, c31]
-        rfl
+          F32.normalEnds (BitVec.ofNat 32 u) y := by
+        rw [hy]
+        let ax := BitVec.ofNat 32 u &&& 0x7fffffff#32
+        have ee := asqAsinKerIR_evalM nf m ax (Γ := [.u32, .f32]) (.cons (BitVec.ofNat 32 u) (.cons x .nil))
+        rw [show ax &&& 0x7fffffff#32 = ax by unfold ax; rw [BitVec.and_assoc, BitVec.and_self]] at ee
+        unfold asinKerIR
+        rw [Exp.evalM, finish_eval]
+        simp only [Exp.evalM, Env.get, ite_true]
+        exact congrArg (F32.normalEnds _) ee
       rw [ev]
       have sg := F32.val_word_sign x hx
       rw [hu] at sg
-      have hv : F64.Fin64 (if u < 2 ^ 31 then y else -y) ∧
-          F64.val (if u < 2 ^ 31 then y else -y) =
-            if decide (2 ^ 31 ≤ u) = true then -F64.val y else F64.val y := by
-        by_cases p : u < 2 ^ 31
-        · rw [ite_eq_left p]
-          exact ⟨fy, by rw [decide_eq_false (by omega), ite_eq_right Bool.false_ne_true]⟩
-        · rw [ite_eq_right p]
-          exact ⟨F64.neg_fin fy, by rw [decide_eq_true (by omega), ite_eq_left rfl, F64.val_neg fy]⟩
       have hA : Real.arcsin (F32.val x) =
           if decide (2 ^ 31 ≤ u) = true then -Real.arcsin |F32.val x|
           else Real.arcsin |F32.val x| := by
@@ -419,7 +415,8 @@ private theorem asinBody_spec (m : Mode) (x : Binary32) :
         · rw [decide_eq_true (by omega), ite_eq_left rfl, abs_of_nonpos (sg.2.1 (by omega)),
             Real.arcsin_neg, neg_neg]
       rw [hA]
-      exact tail_spec m hv.1 near _ hv.2 _ _ _
+      have h := finish_spec fy near (BitVec.ofNat 32 u)
+      simpa only [uxn, decide_eq_true_eq] using h
     · rw [ite_eq_right k]
       by_cases p1 : u = 0x3f800000
       · rw [ite_eq_left p1]
@@ -519,21 +516,18 @@ private theorem acosBody_spec (m : Mode) (x : Binary32) :
         (by rw [hu]; exact e0) (by rw [hu]; exact e1) (by rw [hu]; exact e2)
       have hax : F32.wordOf x = BitVec.ofNat 32 u := by rw [← hu, F32.wordOf]
       rw [hax] at fy y0 near
-      obtain ⟨y, hy⟩ : ∃ y, y = acosKerCPM m CR.CellPoly.AcosGen.W CR.CellPoly.AcosGen.Tn (BitVec.ofNat 32 u) := ⟨_, rfl⟩
+      obtain ⟨y, hy⟩ : ∃ y, y = asqAcosKerM true m (BitVec.ofNat 32 u) := ⟨_, rfl⟩
       rw [← hy] at fy y0 near
       have ev : acosKerIR.evalM m (fun w => ExecFloat.Binary.ofNatBits w)
           (.cons (BitVec.ofNat 32 u &&& 0x7fffffff#32) (.cons (BitVec.ofNat 32 u) (.cons x .nil))) =
-          tailIR.evalM m (fun w => ExecFloat.Binary.ofNatBits w)
-            (.cons y (.cons (BitVec.ofNat 32 u &&& 0x7fffffff#32)
-              (.cons (BitVec.ofNat 32 u) (.cons x .nil)))) := by
-        rw [hy, show acosKerCPM m CR.CellPoly.AcosGen.W CR.CellPoly.AcosGen.Tn (BitVec.ofNat 32 u) =
-          (acosKerCPIR CR.CellPoly.AcosGen.W CR.CellPoly.AcosGen.Tn).evalM m
-            (fun w => ExecFloat.Binary.ofNatBits w) (.cons (BitVec.ofNat 32 u) (.cons x .nil)) from
-          (acosKerCPIR_evalM m _ _ _ _).symm]
-        simp only [acosKerIR, Exp.evalM, Env.get, Env.pushT]
+          F32.normalEnds 0#32 y := by
+        rw [hy]
+        unfold acosKerIR
+        rw [Exp.evalM, finish_eval, asqAcosKerIR_evalM]
         rfl
       rw [ev]
-      exact tail_spec m fy near false rfl _ _ _
+      have h := finish_spec fy near 0#32
+      rwa [ite_eq_right (by decide : ¬ 2 ^ 31 ≤ (0#32).toNat)] at h
     · rw [ite_eq_right k]
       by_cases p1 : u = 0x3f800000
       · rw [ite_eq_left p1]
@@ -551,26 +545,37 @@ private theorem acosBody_spec (m : Mode) (x : Binary32) :
       ExecFloat.Binary.isNaN (ExecFloat.Binary.ofNatBits 0x7fc00000 : Binary32) = true
     decide +kernel
 
-theorem asinFn_spec (m : Mode) : AsinSpec32In (asinFn.runM m) :=
-  ⟨fun x hx h1 => (asinBody_spec m x).1 hx h1, fun x hn => (asinBody_spec m x).2.1 hn,
-    fun x hx h0 => (asinBody_spec m x).2.2 hx h0⟩
+theorem asinFn_spec (nf : Bool) (m : Mode) : AsinSpec32In ((asinFn nf).runM m) :=
+  ⟨fun x hx h1 => (asinBody_spec nf m x).1 hx h1, fun x hn => (asinBody_spec nf m x).2.1 hn,
+    fun x hx h0 => (asinBody_spec nf m x).2.2 hx h0⟩
 
 theorem acosFn_spec (m : Mode) : AcosSpec32In (acosFn.runM m) :=
   ⟨fun x hx h1 => (acosBody_spec m x).1 hx h1, fun x hn => (acosBody_spec m x).2 hn⟩
 
-/-- `mathri_asinf_in` without FMA outside round-to-nearest. -/
-def asinf_in : AnyModeIn where
+/-- `mathri_asinf_in` with the square-root reduction. -/
+def asinProg (nf : Bool) : CertifiedAsinfIn where
+  fn := asinFn nf
+  theorem_ := if nf then "Mathri.Atan.F32.IN.AnyCr.asinNf" else "Mathri.Atan.F32.IN.AnyCr.asinFma"
+  sound := by
+    have h := asinFn_spec nf .nearest
+    rwa [Fn1I.runM_nearest] at h
+
+def asinFma : CertifiedAsinfIn := asinProg false
+
+def asinNf : CertifiedAsinfIn := asinProg true
+
+def asinf_in (nf : Bool) : AnyModeIn where
   F := Mathri.Atan.asinfIn
   onRun := AsinSpec32In
   promise_iff f := by
     change AsinSpec32In f.run ↔ AsinSpec32In (f.runM .nearest)
     rw [Fn1I.runM_nearest]
-  fn := asinFn
-  implThm := "Mathri.Atan.F32.IN.Inst.asinf_in"
-  anyMode := asinFn_spec
-  theorem_ := "Mathri.Atan.F32.IN.AnyCr.asinf_in"
+  fn := asinFn nf
+  implThm := (asinProg nf).theorem_
+  anyMode := asinFn_spec nf
+  theorem_ := "Mathri.Atan.F32.IN.AnyCr.asinFn_spec"
 
-/-- `mathri_acosf_in` without FMA outside round-to-nearest. -/
+/-- The FMA-free program for the directed modes in both builds. -/
 def acosf_in : AnyModeIn where
   F := Mathri.Atan.acosfIn
   onRun := AcosSpec32In

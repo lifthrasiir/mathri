@@ -5,6 +5,7 @@ every mode, and the inputs whose ends are constants.
 module
 
 public import Mathri.Atan.F32.IN.Inst
+public import Mathri.Atan.F32.CR.CellPoly.SqRun
 public import Mathri.Atan.F32.CR.CellPoly.AsinGen
 public import Mathri.Atan.F32.CR.CellPoly.AcosGen
 
@@ -18,35 +19,28 @@ open Mathri.F64 Mathri.CellPoly Mathri.Atan
 
 /-- The listed `|x|` of `asinf`'s axiom, the exceptions apart: the kernel in the mode `m` rounds
 down and up as the cell does. -/
-def asinNearUD (m : Mode) : Bool :=
+def asinNearUD (nf : Bool) (m : Mode) : Bool :=
   Mathri.TMD.asinfCellNear.all fun p => asinSkip CR.CellPoly.AsinGen.E p.1 ||
-    (acpInCellM .down p.2 (asinKerCP m CR.CellPoly.AsinGen.W (BitVec.ofNat 32 p.1)) &&
-      acpInCellM .up p.2 (asinKerCP m CR.CellPoly.AsinGen.W (BitVec.ofNat 32 p.1)))
+    (acpInCellM .down p.2 (asqAsinKerM nf m (BitVec.ofNat 32 p.1)) &&
+      acpInCellM .up p.2 (asqAsinKerM nf m (BitVec.ofNat 32 p.1)))
 
 def acosNearUD (m : Mode) : Bool :=
   Mathri.TMD.acosfCellNear.all fun p => (CR.CellPoly.AcosGen.E.map Prod.fst).contains p.1 ||
     p.1 == 0xbc406ccd ||
     (acpInCellM .down p.2
-        (acosKerCPM m CR.CellPoly.AcosGen.W CR.CellPoly.AcosGen.Tn (BitVec.ofNat 32 p.1)) &&
+        (asqAcosKerM true m (BitVec.ofNat 32 p.1)) &&
       acpInCellM .up p.2
-        (acosKerCPM m CR.CellPoly.AcosGen.W CR.CellPoly.AcosGen.Tn (BitVec.ofNat 32 p.1)))
+        (asqAcosKerM true m (BitVec.ofNat 32 p.1)))
 
 set_option maxRecDepth 100000 in
 /-- Down and up rounding of the kernel at every listed `|x|`, in every mode. -/
-theorem asin_nearUD (m : Mode) : asinNearUD m = true := by
-  cases m <;> float_decide [asinNearUD, asinSkip, asinKerCP, asinTM, acpInCellM, arcKerM, arcVM,
-    arcRedM, arcIdx, arcK, acpPolyM, acpTab, arcSM, extM, f64w, wACPOne, wACPM1,
-    CR.CellPoly.AsinGen.W, Mathri.Atan.F32.CR.CellPoly.Gen.W, g25Q, CR.CellPoly.AsinGen.E,
-    FloatLib.Floats.Formats.BinaryInterchange.Model.IEEERoundingMode.negate,
-    Mathri.TMD.asinfCellNear]
+theorem asin_nearUD (nf : Bool) (m : Mode) : asinNearUD nf m = true := by
+  cases nf <;> cases m <;> decide +kernel
 
 set_option maxRecDepth 100000 in
+set_option maxHeartbeats 900000 in
 theorem acos_nearUD (m : Mode) : acosNearUD m = true := by
-  cases m <;> float_decide [acosNearUD, acosKerCPM, acosTM, acpInCellM, arcKerM, arcVM,
-    arcRedM, arcIdx, arcK, acpPolyM, acpTab, arcSM, extM, f64w, wACPOne, wACPM1,
-    CR.CellPoly.AcosGen.W, CR.CellPoly.AcosGen.Tn, Mathri.Atan.F32.CR.CellPoly.Gen.W, g25Q,
-    CR.CellPoly.AcosGen.E, FloatLib.Floats.Formats.BinaryInterchange.Model.IEEERoundingMode.negate,
-    Mathri.TMD.acosfCellNear]
+  cases m <;> decide +kernel
 
 set_option maxRecDepth 100000 in
 /-- The words whose ends `AnyCr` gives as constants, with those of round-to-nearest. -/

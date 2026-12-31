@@ -2218,7 +2218,7 @@ mathri_f32x16_in mathri_atanf_in_x16(mathri_f32x16 x);
 /* asinf_in: for every finite binary32 x in [-1, 1], mathri_asinf_in(x) is [lo, hi] with
    lo <= asin(x) <= hi and no finite binary32 strictly between lo and hi (lo == hi only at x = ±0,
    which gives [x, x]); every other input gives [NaN, NaN].
-   mathri_asinf_in runs mathri_asinf_in (Lean: Mathri.Atan.F32.IN.RowInst.asinf_in (axiom: Mathri.TMD.asinf_in_tmd)).
+   mathri_asinf_in runs mathri_asinf_in (Lean: Mathri.Atan.F32.IN.AnyCr.asinFma (axiom: Mathri.TMD.asinf_in_tmd)).
    The versions _x4/_x8/_x16 run the same program lane by lane. */
 mathri_f32_in mathri_asinf_in(float x);
 #ifdef MATHRI_VEC128

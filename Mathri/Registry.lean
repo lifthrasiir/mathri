@@ -2831,7 +2831,7 @@ def inFams : List InFam :=
    ⟨Pow.pownIn, Pow.ofPownIn Pow.F64.IN.FsInst.pown_in Pow.F64.NoFma.pown_in⟩,
    ⟨Pow.powrIn, Pow.ofPowrIn Pow.F64.IN.FsInst.powr_in Pow.F64.NoFma.powr_in⟩,
    ⟨Atan.atanfIn, Atan.ofAtanfInCell Atan.F32.IN.Gen.certified⟩,
-   ⟨Atan.asinfIn, Atan.ofAsinfIn Atan.F32.IN.RowInst.asinf_in (some Atan.F32.IN.Inst.asinf_in)⟩,
+   ⟨Atan.asinfIn, Atan.ofAsinfIn Atan.F32.IN.AnyCr.asinFma (some Atan.F32.IN.AnyCr.asinNf)⟩,
    ⟨Atan.acosfIn, Atan.ofAcosfIn Atan.F32.IN.RowInst.acosf_in (some Atan.F32.IN.Inst.acosf_in)⟩,
    ⟨Sinh.sinhfIn, Sinh.ofSinhfInCell Sinh.F32.IN.GenSinh.certified Sinh.F32.IN.Inst.sinhf_in⟩,
    ⟨Sinh.coshfIn, Sinh.ofCoshfInCell Sinh.F32.IN.GenCosh.certified Sinh.F32.IN.Inst.coshf_in⟩,
@@ -3759,7 +3759,8 @@ def anyModesIn : List AnyModeIn :=
    Log10p1.F32.IN.Gen.any, Log10p1.F32.IN.NoFma.any,
    Log1p.F32.IN.Gen.any, Log1p.F32.IN.Inst.any,
    Log2p1.F32.IN.Gen.any, Log2p1.F32.IN.NoFma.any,
-   Atan.F32.IN.Gen.any, Asinh.F32.IN.Gen.asinhAny, Asinh.F32.IN.Inst.asinhAny,
+   Atan.F32.IN.Gen.any, Atan.F32.IN.AnyCr.asinf_in false, Atan.F32.IN.AnyCr.asinf_in true,
+   Asinh.F32.IN.Gen.asinhAny, Asinh.F32.IN.Inst.asinhAny,
    Asinh.F32.IN.Gen.acoshAny, Asinh.F32.IN.Inst.acoshAny, Asinh.F32.IN.Gen.atanhAny,
    Asinh.F32.IN.Inst.atanhAny, Sinh.F32.IN.Inst.tanhAny, Sinh.F32.IN.GenTanh.any, Sin.F32.IN.Inst.any,
    Sin.F32.IN.RowInst.any, Cos.F32.IN.Inst.any, Cos.F32.IN.RowInst.any,
@@ -5583,7 +5584,7 @@ def library : Entries where
   altModes64 := altModes64
   altModes64NoFma := altModes64NoFma ++ Registry.AnyNoFma.modes
   altDirs64NoFma := Registry.AnyNoFma.dirs
-  altInsNoFma := Registry.AnyNoFma.ins ++ [Atan.F32.IN.AnyCr.asinf_in, Atan.F32.IN.AnyCr.acosf_in]
+  altInsNoFma := Registry.AnyNoFma.ins ++ [Atan.F32.IN.AnyCr.acosf_in]
   tryInsNoFma := Registry.AnyNoFma.tryIns
   tryInsNoFmaF := Registry.AnyNoFma.tryInsF
   tryDirsNoFma := Registry.AnyNoFma.tryDirs ++ [Atan2.Any.atan2fDirNoFma,

@@ -4232,7 +4232,6 @@ MATHRI_HIDDEN extern const uint32_t mathri_tab_atanf_in_exc_key[8];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_atanf_in_exc_val[8];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_acosf_in_exc32_key[32];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_acosf_in_exc32_val[32];
-MATHRI_HIDDEN extern const uint64_t mathri_tab_acosf_cr_atan_neg[256];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_sinhf_in_exc32_key[16];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_sinhf_in_exc32_val[16];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_coshf_in_exc_key[8];
