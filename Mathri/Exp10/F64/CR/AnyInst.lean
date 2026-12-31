@@ -1,5 +1,5 @@
 /-
-The directed roundings of `mathri_exp10_cr` on `2^-54 ≤ |x| < 307` by the fast path in the
+The directed roundings of `mathri_exp10_cr` on `2^-58 ≤ |x| < 307` by the fast path in the
 caller's mode (`Mathri.AltDir64`): NaN, or `10^x` rounded in the mode (`a10F_isRound`, from the
 kernel's error by the test of `exp_cr`'s fast path, `Mathri.Exp.acTest_spec`).
 -/
@@ -62,8 +62,8 @@ def exp10AltDir : AltDir64 where
   func := "exp10"
   F := .mk fun x => (10 : ℝ) ^ x
   alt := a10Fn Mathri.Exp10.F64.Inst.E "mathri_exp10_cr_any"
-  -- `2^-54`: below it `th·z` can be subnormal (spurious underflow)
-  lo := 0x3c90000000000000#64
+  -- Smaller nonzero arguments take a signed step from one.
+  lo := 0x3c50000000000000#64
   bound := wAny10CR
   anyMode := fun m _ x _ _ hc => by
     obtain ⟨hf, hxa⟩ := any10CR_cond hc

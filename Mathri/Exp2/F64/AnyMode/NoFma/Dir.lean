@@ -6,7 +6,7 @@ between (`Mathri.Exp2.NoFmaEnds.widen`).
 -/
 module
 
-public import Mathri.Exp2.F64.AnyMode.NoFma.Alt
+public import Mathri.Exp2.F64.AnyMode.NoFma.QuickDir
 public import Mathri.Exp2.F64.AnyMode.NoFma.Ends
 public import Mathri.Exp2.F64.AnyMode.NoFma.KerFn
 public import Mathri.Exp2.F64.CR.AnyInst
@@ -86,5 +86,21 @@ def altDir : AltDir64 :=
     refine isRound_under hm bx (Real.rpow_pos_of_pos (by norm_num) _) ?_
     rw [show (2 : ℝ) ^ (-1074 : ℤ) = (2 : ℝ) ^ ((-1074 : ℤ) : ℝ) from (Real.rpow_intCast _ _).symm]
     exact Real.rpow_lt_rpow_of_exponent_lt (by norm_num) (by push_cast; linarith only [h]))
+
+/-- One range test before the FMA-free kernel, with the small and large ends out of line. -/
+def fastDir : AltDir64 :=
+  Mathri.Exp2.QuickDir.quick altDir 0x3c70000000000000#64 wAny2CR ends a2KerNfIR
+    "mathri_exp2_cr_any" "Mathri.Exp2.F64.AnyMode.NoFma.Dir.fastDir"
+    (by decide) (by decide) (by decide) rfl rfl rfl none (by simp)
+
+/-- The same outer arms around the FMA kernel. -/
+def fastDirFma : AltDir64 :=
+  Mathri.Exp2.QuickDir.quick altDir 0x3c70000000000000#64 wAny2CR ends a2KerNfIR
+    "mathri_exp2_cr_any" "Mathri.Exp2.F64.AnyMode.NoFma.Dir.fastDirFma"
+    (by decide) (by decide) (by decide) rfl rfl rfl
+    (some Mathri.Exp2.F64.CR.AnyInst.exp2AltDir) (by
+      intro a h
+      cases h
+      exact ⟨rfl, rfl, rfl, rfl⟩)
 
 end Mathri.Exp2.F64.AnyMode.NoFma.Dir

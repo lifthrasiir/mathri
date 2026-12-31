@@ -3069,8 +3069,8 @@ def dirs64 : List Dir64 :=
 /-- Fast paths of the directed roundings of `dirs64` entries, run in the caller's mode before the
 interval version (`Mathri.AltDir64`), in the order of the C. -/
 def altDirs64 : List AltDir64 :=
-  [Exp.F64.CR.AnyInst.expAltDir, Exp2.F64.CR.AnyInst.exp2AltDir,
-    Exp10.F64.CR.AnyInst.exp10AltDir, Sin.F64.AnyMode.Inst.altDir, Cos.F64.AnyMode.Inst.altDir,
+  [Exp.F64.AnyMode.NoFma.Dir.fastDirFma, Exp2.F64.AnyMode.NoFma.Dir.fastDirFma,
+    Exp10.F64.AnyMode.NoFma.Dir.fastDirFma, Sin.F64.AnyMode.Inst.altDir, Cos.F64.AnyMode.Inst.altDir,
     Tan.F64.AnyMode.Inst.altDir, Pi.F64.AnyMode.Inst.sinpiDir, Pi.F64.AnyMode.Inst.cospiDir,
     Pi.F64.AnyMode.Inst.tanpiDir, Log.F64.AnyMode.CrInst.logAltDir, Log2.F64.AnyMode.CrInst.log2AltDir,
     Log10.F64.AnyMode.CrInst.log10AltDir, Log1p.F64.AnyMode.Inst.log1pAltDir,

@@ -2,7 +2,7 @@
 The fast path of the directed roundings of `exp_cr`, `exp2_cr` and `exp10_cr` without FMA (`altIR`),
 over the FMA-free any-mode kernel of the base: below the word `T` one step off `1`
 (`Mathri.F64.oneStepM`), else the rounding test of `Mathri.Exp.acTest` on the kernel's `(th, fl, sb)`.
-The kernel runs on `1` in the tiny lanes, where its products do not underflow.
+For a tiny argument the sign bit on the least normal number selects the side of the step.
 -/
 module
 
@@ -13,6 +13,7 @@ public import Mathri.Promise.AltDir64
 import Mathri.Exp.F64.CR.AnySpec
 import Mathri.F64.Bits
 import Mathri.F64.Sign
+import Mathri.F64.SignBit
 import Mathri.F64.Word
 
 @[expose] public section
@@ -33,32 +34,27 @@ def Computes (ker : Ker) (kerIR : KerIR) : Prop :=
   ∀ (m : Mode) (pool : Nat → Binary32) {Γ : List Ty} (x : Binary64) (ρ : Env Γ),
     (kerIR (Γ := Γ)).evalM m pool (.cons x ρ) = ((ker m x).1, (ker m x).2.1, (ker m x).2.2, ())
 
+/-- The rounding test and scale on the kernel's result. -/
+def mainIR (kerIR : KerIR) : Exp [.f64] .f64 :=
+  .unpack (names := ["th", "fl", "sb"]) kerIR <|
+  .note (.rem "Rounding test: lb and ub are th + fl moved down and up by e = th*2^-61.") <|
+  .let_ "e" (.mul64 (v# 2) (.f64 wE61)) <|
+  .let_ "lb" (.add64 (v# 3) (.sub64 (v# 2) (v# 0))) <|
+  .let_ "ub" (.add64 (v# 4) (.add64 (v# 3) (v# 1))) <|
+  .note (.rem "If they round differently, return NaN (undecided), else scale lb by 2^ie.") <|
+  .ite (.ult (.word 0#64) (.xor (.bits64 (v# 1)) (.bits64 (v# 0))))
+    (.ofBits64 (.word 0x7ff8000000000000#64)) (scaleIR (v# 1) (v# 3))
+
+/-- A single addition in the caller's mode. The sign of the argument picks the side. -/
+def tinyIR : Exp [.f64] .f64 :=
+  .note (.rem "Tiny nonzero x: 1 + copysign(2^-1022, x) rounds to the result.") <|
+  .add64 (.f64 0x3ff0000000000000)
+    (.ofBits64 (.or (.and (.bits64 (v# 0)) (.word 0x8000000000000000#64)) (.word 0x0010000000000000#64)))
+
 /-- The program on `x` (variable 0), with tiny arguments below the word `T`. -/
 def altIR (kerIR : KerIR) (T : BitVec 64) : Exp [.f64] .f64 :=
-  .let_ "ax" (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))
-  -- y: [y, ax, x]
-  (.note (.rem "Tiny arguments take one step off 1 below; the kernel runs on 1 in their place.") <|
-    .let_ "y" (.ite (.ult (v# 0) (.word T)) (.f64 0x3ff0000000000000) (v# 1))
-  -- [sb, fl, th, y, ax, x]
-  (.unpack (names := ["th", "fl", "sb"]) kerIR
-  (.note (.rem "Rounding test: lb and ub are th + fl moved down and up by e = th*2^-61.") <|
-    .let_ "e" (.mul64 (v# 2) (.f64 wE61))
-  -- lb: [e, sb, fl, th, y, ax, x]
-  (.let_ "lb" (.add64 (v# 3) (.sub64 (v# 2) (v# 0)))
-  -- ub: [lb, e, sb, fl, th, y, ax, x]
-  (.let_ "ub" (.add64 (v# 4) (.add64 (v# 3) (v# 1)))
-  -- [ub, lb, e, sb, fl, th, y, ax, x]
-  (.note (.rem "If they round differently, return NaN (undecided), else scale lb by 2^ie.") <|
-    .let_ "r" (.ite (.ult (.word 0#64) (.xor (.bits64 (v# 1)) (.bits64 (v# 0))))
-      (.ofBits64 (.word 0x7ff8000000000000#64))
-      (scaleIR (v# 1) (v# 3)))
-  -- [r, ub, lb, e, sb, fl, th, y, ax, x]
-  (.ite (.ult (v# 8) (.word T))
-    (.note (.rem "Tiny x: the value is 1 moved toward x's side by less than half a step.") <|
-      .ite (.ult (.bits64 (v# 9)) (.word 0x8000000000000000#64))
-        (oneStepIR true (.and (v# 8) (.word 0x3fffffffffffffff#64)))
-        (oneStepIR false (.and (v# 8) (.word 0x3fffffffffffffff#64))))
-    (v# 0))))))))
+  .ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word T))
+    tinyIR (mainIR kerIR)
 
 /-- The program, named `name`. -/
 def altFn (kerIR : KerIR) (T : BitVec 64) (name : String) : Fn1D := ⟨name, altIR kerIR T⟩
@@ -71,33 +67,18 @@ theorem altFn_runM {ker : Ker} {kerIR : KerIR} (hk : Computes ker kerIR) (T : Bi
         if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)).toNat < 2 ^ 63 then oneStepM m true
         else oneStepM m false
       else acTest m (ker m x) := by
-  have hm : ∀ a : BitVec 64, (a &&& 0x3fffffffffffffff#64).toNat < 2 ^ 62 := fun a => by
-    rw [BitVec.toNat_and]
-    exact lt_of_le_of_lt Nat.and_le_right (by decide)
-  have h63 : (0x8000000000000000#64 : BitVec 64).toNat = 2 ^ 63 := by decide
-  unfold altFn altIR Fn1D.runM
-  by_cases h : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat < T.toNat
-  · rw [ite_eq_left h]
-    simp only [Exp.evalM, Env.get, Env.pushT, decide_eq_true h, ite_true]
-    refine (ite_eq_left (show decide ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&&
-      0x7fffffffffffffff#64).toNat < T.toNat) = true from decide_eq_true h)).trans ?_
-    by_cases hs : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)).toNat < 2 ^ 63
-    · rw [ite_eq_left hs]
-      refine (ite_eq_left (show decide ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)).toNat <
-        (0x8000000000000000#64 : BitVec 64).toNat) = true from decide_eq_true (h63 ▸ hs))).trans ?_
-      refine oneStepIR_evalM m _ true _ _ ?_
-      exact hm _
-    · rw [ite_eq_right hs]
-      refine (ite_eq_right (show ¬ decide ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)).toNat <
-        (0x8000000000000000#64 : BitVec 64).toNat) = true by
-          rw [decide_eq_true_eq, h63]; exact hs)).trans ?_
-      refine oneStepIR_evalM m _ false _ _ ?_
-      exact hm _
-  · rw [ite_eq_right h]
-    simp only [Exp.evalM, Env.get, Env.pushT, decide_eq_false h, ite_false, Bool.false_eq_true]
+  unfold altFn Fn1D.runM altIR
+  simp only [Exp.evalM, Env.get, decide_eq_true_eq]
+  refine ite_congr rfl (fun _ => ?_) (fun _ => ?_)
+  · simp only [tinyIR, Exp.evalM, Env.get]
+    generalize BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) = b
+    split
+    · next h => rw [and_sign_lt b h]; rfl
+    · next h =>
+        rw [and_sign_ge b h]
+        cases m <;> rfl
+  · simp only [mainIR, Exp.evalM, Env.get, Env.pushT]
     erw [hk m]
-    refine (ite_eq_right (show ¬ decide ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&&
-      0x7fffffffffffffff#64).toNat < T.toNat) = true by rwa [decide_eq_true_eq])).trans ?_
     refine (ite_congr decide_eq_true_eq (fun _ => rfl) (fun _ => rfl)).trans ?_
     rfl
 
