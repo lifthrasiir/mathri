@@ -949,6 +949,8 @@ def withAlt (p : Prog) : Except String Prog := do
 inductive AltOn where
   /-- `|x|`'s word below the bound (`Mathri.AltMode64`). -/
   | below (b : BitVec 64)
+  /-- One kernel inside the interval, another tried outside it (`Mathri.Window64`). -/
+  | window (lo b : BitVec 64) (ends : IR.Fn1D)
   /-- `|x|`'s word in `[lo, b)`, and its result is not NaN (`Mathri.AltDir64`). -/
   | range (lo b : BitVec 64)
   /-- Its result is not NaN (`Mathri.TryMode`, `Mathri.TryDir`). -/
@@ -1009,6 +1011,10 @@ def Alt64Ref.of (any : String → String) (a : AltMode64) : Alt64Ref :=
     vcode := printVec .f64 g,
     dom := if a.bound == wEvery64 then .all else .below a.bound, theorem_ := a.theorem_ }
 
+def Alt64Ref.ofWindow (a : Window64) : Alt64Ref :=
+  let r := Alt64Ref.of anyName a.entry
+  { r with dom := .window a.lo a.entry.bound a.ends, theorem_ := a.theorem_ }
+
 def Alt64Ref.ofTry (any : String → String) (a : TryMode) : Alt64Ref :=
   let k := a.F.progs
   let n := k.name a.impl.fn
@@ -1025,8 +1031,8 @@ def Alt64Ref.ofSplit (any : String → String) (a : TrySplit) : Alt64Ref :=
   { r with vcode := printVec k v, fma := r.fma || k.hasFma v }
 
 def alt64Refs : List Alt64Ref :=
-  reg.altModes64.map (.of anyName) ++ reg.tryModes.map (.ofTry anyName) ++
-    reg.trySplit.map (.ofSplit anyName)
+  reg.altModes64.map (.of anyName) ++ reg.windows64.map .ofWindow ++
+    reg.tryModes.map (.ofTry anyName) ++ reg.trySplit.map (.ofSplit anyName)
 
 /-- The entries of `Mathri.Registry.altModes64On` and `tryModesOn`. -/
 def alt64OnRefs : List (Alt64Ref × Registry.Reach) :=
@@ -1068,6 +1074,14 @@ target. -/
 def alt64Code (n : String) (a : Alt64Ref) (L : Option Nat) (c : Code) (use : Use := .all) : Code := fun fs => do
   let (p, fs1) ← c fs
   let (g, fs2) ← anyCode a.altName (match L with | none => a.code | some L => a.vcode L) fs1
+  let (g, fs2) ← match a.dom, L with
+    | .window _ _ e, none => do
+      let h := n ++ "_end"
+      let (v, fs3) ← anyCode h (printFn .f64 (rename .f64 e h)) fs2
+      pure ({ g with helpers := g.helpers ++ v.helpers,
+                       defn := g.defn ++ v.defn.replace "MATHRI_IMPL " "MATHRI_IMPL_TRY ",
+                       refs := g.refs ++ v.refs }, fs3)
+    | _, _ => pure (g, fs2)
   let gname := implName a.altName ++ (L.map (s!"_x{·}")).getD ""
   let hex (w : BitVec 64) := s!"UINT64_C(0x{String.ofList (Nat.toDigits 16 w.toNat)})"
   let ty := (match L with | none => if a.dom matches .notNaNIn then (if a.is64 then "mathri_f64" else "mathri_f32")
@@ -1117,6 +1131,8 @@ def alt64Code (n : String) (a : Alt64Ref) (L : Option Nat) (c : Code) (use : Use
         throw s!"{n}: a guard of a program of one argument expected"
       let try? := match a.dom, L with
         | .below _, none | .all, _ | .first .., _ => none
+        | .window .., none => some s!"MATHRI_RM_WINDOW64_END({f})"
+        | .window lo b _, some L => some s!"MATHRI_RM_WINDOW64V({f}, {gname}, {hex lo}, {hex b}, {L})"
         | .below b, some L => some s!"MATHRI_RM_ALT64V({f}, {gname}, {hex b}, {L})"
         | .range lo b, none => some s!"MATHRI_RM_ALTDIR64{if apart then "E" else ""}({f}, {gname}, {hex lo}, {hex b})"
         | .range lo b, some L => some s!"MATHRI_RM_ALTDIR64V{if apart then "E" else ""}({f}, {gname}, {hex lo}, {hex b}, {L})"
@@ -1134,6 +1150,13 @@ def alt64Code (n : String) (a : Alt64Ref) (L : Option Nat) (c : Code) (use : Use
         out := out.push <| match L with
           | none => s!"  MATHRI_RM_FIRST64({gname}, {hex lo}, {hex (min b w)}, x);"
           | some L => s!"  MATHRI_RM_FIRST64V({gname}, {hex lo}, {hex b}, {hex (min b w)}, {L}, x);"
+      | .window lo b _, some t, some i =>
+        if let some L := L then
+          -- Lanes outside the window call the scalar entry. No vector retry is needed.
+          out := (out.set! i t).push s!"  MATHRI_RM_ENTRY_TRY({f}_x{L}, x);"
+          tried := true
+        else
+          out := (out.insertIdx! (i + 1) t).push s!"  MATHRI_RM_WINDOW64({f}, {gname}, {hex lo}, {hex b}, x);"
       | .below b, none, _ => out := out.push s!"  MATHRI_RM_ALT64({f}, {gname}, {hex b}, x);"
       | _, some t, some i =>
         out := (out.insertIdx! (i + 1) t).push <|

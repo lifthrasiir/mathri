@@ -286,14 +286,15 @@ static MATHRI_NOINLINE MATHRI_UNUSED mv_f64x8 mathri_exp10_p30_any_frame_far_x8(
 /* mathri_impl_exp10_p30: mathri_exp10_p30, within 2^30 ulp.
    Lean: Mathri.Exp10.F64.QuickInst.p30
    Without hardware FMA: an FMA-free program, Lean: Mathri.Exp10.F64.QuickInst.p30NoFma
-   In the directed rounding modes (with hardware FMA): mathri_impl_exp10_p30_any, without a change of mode, on the inputs it covers, Lean: Mathri.Exp10.F64.QuickInst.p30Alt
+   In the directed rounding modes (with hardware FMA): mathri_impl_exp10_p30_any, without a change of mode, on the inputs it covers, Lean: Mathri.Exp2.Window.exp10Window
    Without hardware FMA, in the directed rounding modes: mathri_impl_exp10_p30_any, without a change of mode, on the inputs it covers, Lean: Mathri.Exp10.F64.AnyMode.NoFma.Inst.p30 */
 #if MATHRI_FMA
 MATHRI_IMPL double mathri_impl_exp10_p30_any(double x);
 MATHRI_RM_RETRY(MATHRI_IMPL, double, mathri_impl_exp10_p30)
+MATHRI_RM_WINDOW64_END(mathri_impl_exp10_p30)
 MATHRI_IMPL double mathri_impl_exp10_p30(double x) {
   MATHRI_FP_EXCEPT
-  MATHRI_RM_ALT64(mathri_impl_exp10_p30, mathri_impl_exp10_p30_any, UINT64_C(0x4072c00000000000), x);
+  MATHRI_RM_WINDOW64(mathri_impl_exp10_p30, mathri_impl_exp10_p30_any, UINT64_C(0x3c70000000000000), UINT64_C(0x4072c00000000000), x);
   static const double k_f64_tab[20] MATHRI_POOL_ALIGN(20 * sizeof(double)) = {0x1.12bcfbfa4bf59p-1, 0x1.2d817adb1f14fp0, 0x1.04743a4cdd2dp1, 0x1.5350d2164a31cp1, 0x1.26bb1612cb2eap1, 0x1.8p52, 0x1.34413509f79ffp-2, 0x1.a934f0979a371p1, 0x1p600, 0x1p-600, 0x0.0000000000001p-1022, 0x1.26bb1bbb55516p1, 0x1.53524c73cea69p1, 0x1.0470591de2ca4p1, 0x1.2bd7609fd98c4p0, -0x1.9dc1da994fd21p-71, 0x1.34413509f79ffp-14, 0x1.a934f0979a371p13, 0x1p-64, 0x1p1023};
   const double *k_f64 = k_f64_tab;
   MATHRI_OPAQUE(k_f64);
@@ -442,6 +443,16 @@ MATHRI_IMPL double mathri_impl_exp10_p30_any(double x) {
   // Result y = t + t*q, its rounding error recovered so that it rounds in the mode.
   const double y = mathri_fma(t, q, t);
   return mathri_fma(0x1p1, mathri_fma(t, q, t - y), y);
+}
+MATHRI_IMPL_TRY double mathri_impl_exp10_p30_end(double x) {
+  MATHRI_FP_EXCEPT
+  if ((mathri_bit32(((mathri_bits64(x) >> 52) & 0x7ff) - 967 < 67) | mathri_nbit32(((mathri_bits64(x) >> 52) & 0x7ff) < 0x7ff)) == 0) {
+    mathri_flag_overflow_d(mathri_double(mathri_sel64_lt64((mathri_bits64(x) >> 52) - 1034, 1013, UINT64_C(0x7fe0000000000000), 0)));
+    mathri_flag_underflow_d(mathri_double(mathri_bit64(3081 < (mathri_bits64(x) >> 52))));
+    return mathri_double(mathri_sel64_lt64((mathri_bits64(x) >> 52) & 0x7ff, 967, UINT64_C(0x3ff0000000000000), mathri_sel64_pos64(mathri_bits64(x), UINT64_C(0x7ff0000000000000), 0)));
+  } else {
+    return mathri_double(UINT64_C(0x7ff8000000000000));
+  }
 }
 #else
 MATHRI_IMPL double mathri_impl_exp10_p30_any(double x);
@@ -617,8 +628,7 @@ MATHRI_IMPL double mathri_impl_exp10_p30_any(double x) {
 /* mathri_impl_exp10_p30, lane by lane on 2 lanes. */
 #if MATHRI_FMA
 MATHRI_IMPL_TRY mathri_f64x2 mathri_impl_exp10_p30_any_x2(mathri_f64x2 x);
-MATHRI_RM_RETRY(MATHRI_IMPL, mathri_f64x2, mathri_impl_exp10_p30_x2)
-MATHRI_RM_ALT64V(mathri_impl_exp10_p30, mathri_impl_exp10_p30_any_x2, UINT64_C(0x4072c00000000000), 2)
+MATHRI_RM_WINDOW64V(mathri_impl_exp10_p30, mathri_impl_exp10_p30_any_x2, UINT64_C(0x3c70000000000000), UINT64_C(0x4072c00000000000), 2)
 MATHRI_IMPL mathri_f64x2 mathri_impl_exp10_p30_x2(mathri_f64x2 x) {
   MATHRI_RM_ENTRY_TRY(mathri_impl_exp10_p30_x2, x);
   const mv_f64x2 xv = mv_in_f64x2(x);
@@ -961,8 +971,7 @@ MATHRI_IMPL mathri_f64x2 mathri_impl_exp10_p30_any_x2(mathri_f64x2 x) {
 #ifdef MATHRI_VEC256
 #if MATHRI_FMA
 MATHRI_IMPL_TRY mathri_f64x4 mathri_impl_exp10_p30_any_x4(mathri_f64x4 x);
-MATHRI_RM_RETRY(MATHRI_IMPL, mathri_f64x4, mathri_impl_exp10_p30_x4)
-MATHRI_RM_ALT64V(mathri_impl_exp10_p30, mathri_impl_exp10_p30_any_x4, UINT64_C(0x4072c00000000000), 4)
+MATHRI_RM_WINDOW64V(mathri_impl_exp10_p30, mathri_impl_exp10_p30_any_x4, UINT64_C(0x3c70000000000000), UINT64_C(0x4072c00000000000), 4)
 MATHRI_IMPL mathri_f64x4 mathri_impl_exp10_p30_x4(mathri_f64x4 x) {
   MATHRI_RM_ENTRY_TRY(mathri_impl_exp10_p30_x4, x);
   const mv_f64x4 xv = mv_in_f64x4(x);
@@ -1306,8 +1315,7 @@ MATHRI_IMPL mathri_f64x4 mathri_impl_exp10_p30_any_x4(mathri_f64x4 x) {
 #ifdef MATHRI_VEC512
 #if MATHRI_FMA
 MATHRI_IMPL_TRY mathri_f64x8 mathri_impl_exp10_p30_any_x8(mathri_f64x8 x);
-MATHRI_RM_RETRY(MATHRI_IMPL, mathri_f64x8, mathri_impl_exp10_p30_x8)
-MATHRI_RM_ALT64V(mathri_impl_exp10_p30, mathri_impl_exp10_p30_any_x8, UINT64_C(0x4072c00000000000), 8)
+MATHRI_RM_WINDOW64V(mathri_impl_exp10_p30, mathri_impl_exp10_p30_any_x8, UINT64_C(0x3c70000000000000), UINT64_C(0x4072c00000000000), 8)
 MATHRI_IMPL mathri_f64x8 mathri_impl_exp10_p30_x8(mathri_f64x8 x) {
   MATHRI_RM_ENTRY_TRY(mathri_impl_exp10_p30_x8, x);
   const mv_f64x8 xv = mv_in_f64x8(x);

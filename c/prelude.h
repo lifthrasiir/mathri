@@ -697,6 +697,29 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
       if (MATHRI_RM_ALT64_IN(x[i], b)) y[i] = z[i]; \
     return y; \
   }
+/* A binary64 kernel on [lo,b) in magnitude words. Doubling the bits is
+   modulo 2^64 and drops the sign. Outside, a separate scalar program handles
+   the two ends or returns NaN to request the round-to-nearest program. */
+#define MATHRI_IN_WINDOW64(x, lo, b) \
+  (mathri_bits64(x) * 2 - (lo) * 2 < ((b) - (lo)) * 2)
+#define MATHRI_RM_WINDOW64_END(f) \
+  MATHRI_IMPL_TRY double f##_end(double x); \
+  static MATHRI_NOINLINE double f##__cold(double x) { \
+    const double t = f##_end(x); \
+    return mathri_expect(t == t, 1) ? t : f##__rn(x); \
+  }
+#define MATHRI_RM_WINDOW64(f, g, lo, b, x) \
+  if (mathri_expect(MATHRI_RM_NOT_RN(), 0)) \
+    return mathri_expect(MATHRI_IN_WINDOW64(x, lo, b), 1) ? g(x) : f##__cold(x)
+#define MATHRI_RM_WINDOW64V(f, g, lo, b, L) \
+  static MATHRI_NOINLINE mathri_f64x##L f##_x##L##__try(mathri_f64x##L x) { \
+    int in = 1; \
+    for (int i = 0; i < (L); i++) in &= MATHRI_IN_WINDOW64(x[i], lo, b); \
+    if (mathri_expect(in, 1)) return g(x); \
+    mathri_f64x##L y; \
+    for (int i = 0; i < (L); i++) y[i] = f(x[i]); \
+    return y; \
+  }
 #define MATHRI_RM_FEW(n, L) ((n) <= ((L) < 8 ? 1 : 2))
 #define MATHRI_RM_ALTDIR64V(f, g, lo, b, L) MATHRI_RM_ALTDIR64V_(f, g, lo, b, L, f##__rn)
 #define MATHRI_RM_ALTDIR64VE(f, g, lo, b, L) MATHRI_RM_ALTDIR64V_(f, g, lo, b, L, f##__any)
@@ -816,6 +839,9 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
 #define MATHRI_RM_ENTRY(f, ...) (void)0
 #define MATHRI_RM_ALT(g, ...) (void)0
 #define MATHRI_RM_ALT64(f, g, b, x) (void)0
+#define MATHRI_RM_WINDOW64_END(f)
+#define MATHRI_RM_WINDOW64(f, g, lo, b, x) (void)0
+#define MATHRI_RM_WINDOW64V(f, g, lo, b, L)
 #define MATHRI_RM_ENTRY_TRY(f, ...) (void)0
 #define MATHRI_RM_ENTRY_SWITCH(f, g, ...) (void)0
 #define MATHRI_RM_ENTRY_M4(f, g, ...) (void)0

@@ -70,7 +70,7 @@ One table of 256 entries in place of `p0`'s two, and no double-word tail. `z` is
 
 Without FMA (`Mathri/Exp10/F64/P1/NoFma/`, theorem `Mathri.Exp10.F64.P1.NoFma.certified`), the reduction splits `log10 2/256` with a 33-bit `L2H = N/2^42`, so `n·L2H` and `x - n·L2H` are exact, and `z = (x - n·L2H) - RN(n·L2L)` is within 2<sup>-64</sup> + 2<sup>-72</sup> of `zt` (`e10P1n_red`); the polynomial is Estrin's scheme without FMA, `p = z·C1 + z²·((C2 + z·C3) + z²·C4)` (`e10nEstrin_round`, within 2<sup>-60</sup>), and the last step `y = t + t·p` (`Mathri.Exp2.p1nFin`): 2 ulp again, 1.32 ulp measured.
 
-Outside round-to-nearest both run, on `|x| < 300`, `p0`'s program of every mode ([Directed rounding modes](#directed-rounding-modes); `Mathri.Exp10.F64.AnyMode.Inst.p1`, `.p1NoFma` in `Mathri.Registry.altModes64` and `altModes64NoFma`). A degree-3 program in the manner of `mathri_exp_p9` (one reduction term) would be about 12% faster in latency and no faster in throughput; it was not added. A degree-2 program was no faster still.
+Outside round-to-nearest both use the same paths as `p0` ([Directed rounding modes](#directed-rounding-modes)). A degree-3 program in the manner of `mathri_exp_p9` (one reduction term) would be about 12% faster in latency and no faster in throughput; it was not added. A degree-2 program was no faster still.
 
 ## `p49` (Schraudolph's trick)
 
@@ -111,7 +111,11 @@ With FMA and for `|x| < 304`, `mathri_exp10_in` runs the kernel of [`cr`'s first
 
 ## Directed rounding modes
 
-With FMA, `mathri_exp10_p0` runs, in round-down, round-up and round-toward-zero and on `|x| < 300` (read off the word), a program of its own in the caller's mode, with no change of mode (`Mathri.AltMode64`, `Mathri.Registry.altModes64`, `MATHRI_RM_ALT64`); every other input goes to the round-to-nearest program behind the mode switch. That program ([`Mathri/Exp10/F64/AnyMode/`](../Mathri/Exp10/F64/AnyMode/)) is [`exp`'s](exp.md#directed-rounding-modes) with `log10 2` for `log 2`:
+With FMA, in round-down, round-up and round-toward-zero, the public point programs share the fast path for `2^-56 ≤ |x| < 300`. It runs in the caller's mode. The window test doubles the input word modulo 2^64 to remove the sign and compares the offset from the lower bound to the width of the window (`Mathri.Registry.windows64`, `MATHRI_RM_WINDOW64` in c/prelude.h).
+
+For `|x| < 2^-56` return 1. For finite `|x| ≥ 2048` return +∞ with overflow for positive inputs and +0 with underflow for negative inputs. The remaining inputs use the round-to-nearest program behind the mode switch. SPMD runs the fast path if all lanes are inside the window, otherwise each lane takes its own scalar path. [The selection proof](../Mathri/Exp2/F64/AnyMode/Window.lean) reuses the fast kernel's bound and the proofs for the two ends.
+
+The fast kernel ([`Mathri/Exp10/F64/AnyMode/`](../Mathri/Exp10/F64/AnyMode/)) is [`exp`'s](exp.md#directed-rounding-modes) with `log10 2` for `log 2`:
 
     s  = fma(x, LG, SH);  k = s - SH                   LG ≈ log2 10: k = n/512, |x/log10 2 - n/512| ≤ 1/511
     z  = fma(k, -L10L, fma(k, -L10H, x))               L10H: log10 2 to 32 bits

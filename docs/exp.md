@@ -183,7 +183,11 @@ Without FMA, `mathri_exp_in` is this program alone, on the FMA-free kernel below
 
 ## Directed rounding modes
 
-With FMA, `mathri_exp_p0`, `mathri_exp_p1` and `mathri_exp_p9` run, in round-down, round-up and round-toward-zero and on `|x| < 690` (read off the word), a program of their own in the caller's mode, with no change of mode (`Mathri.AltMode64`, `Mathri.Registry.altModes64`, `MATHRI_RM_ALT64`); every other input goes to the round-to-nearest program behind the mode switch. That program ([`Mathri/Exp/F64/AnyMode/`](../Mathri/Exp/F64/AnyMode/)) shares the 512-entry table and the last three operations of [`exp2`'s](exp2.md#directed-rounding-modes):
+With FMA, in round-down, round-up and round-toward-zero, the public point programs share the fast path for `2^-56 ≤ |x| < 690`. It runs in the caller's mode. The window test doubles the input word modulo 2^64 to remove the sign and compares the offset from the lower bound to the width of the window (`Mathri.Registry.windows64`, `MATHRI_RM_WINDOW64` in c/prelude.h).
+
+For `|x| < 2^-56` return 1. For finite `|x| ≥ 2048` return +∞ with overflow for positive inputs and +0 with underflow for negative inputs. The remaining inputs use the round-to-nearest program behind the mode switch. SPMD runs the fast path if all lanes are inside the window, otherwise each lane takes its own scalar path. [The selection proof](../Mathri/Exp2/F64/AnyMode/Window.lean) reuses the fast kernel's bound and the proofs for the two ends.
+
+The fast kernel ([`Mathri/Exp/F64/AnyMode/`](../Mathri/Exp/F64/AnyMode/)) shares the 512-entry table and the last three operations of [`exp2`'s](exp2.md#directed-rounding-modes):
 
     s  = fma(x, INV, SH);  k = s - SH                  SH = 1.5·2^43: k = n/512, |x/log 2 - n/512| ≤ 1/511
     z  = fma(k, -L2L, fma(k, -L2H, x))                 L2H: log 2 to 34 bits

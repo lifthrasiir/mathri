@@ -14,6 +14,7 @@ up, `_acc` the accurate path alone, `_f32` with a binary32 kernel), or on a doma
 module
 
 public import Mathri.Registry.AnyNoFma
+public import Mathri.Exp2.F64.AnyMode.Window
 public import Mathri.Registry.Base
 public import Mathri.Promise.AnyModeIn
 public import Mathri.Promise.Alt2
@@ -5434,12 +5435,7 @@ def crModes64NoFma : List CRMode64 :=
 mode on part of the domain (`Mathri.AltMode64`): printed with `MATHRI_RM_ALT64` in place of the
 guard, the program of the caller's mode hidden beside them. -/
 def altModes64 : List AltMode64 :=
-  [Exp2.F64.QuickInst.p0Alt, Exp2.F64.QuickInst.p1Alt, Exp2.F64.QuickInst.p4Alt,
-    Exp2.F64.QuickInst.p30Alt, Exp.F64.QuickInst.p30Alt, Exp10.F64.QuickInst.p30Alt,
-    Exp.F64.QuickInst.p4Alt, Exp10.F64.QuickInst.p4Alt, Exp2.F64.QuickInst.p49Alt,
-    Exp.F64.QuickInst.p49Alt, Exp10.F64.QuickInst.p49Alt, Exp.F64.QuickInst.p0Alt,
-    Exp.F64.QuickInst.p1Alt, Exp.F64.AnyMode.Inst.p9, Exp10.F64.QuickInst.p0Alt,
-    Exp10.F64.QuickInst.p1Alt,
+  [Exp.F64.AnyMode.Inst.p9,
     Log2.F64.AnyMode.Inst.p0, Log2.F64.AnyMode.Inst.p1, Log2.F64.AnyMode.Inst.p2,
     Log2.F64.AnyMode.Inst.p3, Log2.F64.AnyMode.Inst.p20, Log2.F64.AnyMode.Inst.p26,
     Log.F64.AnyMode.Inst.p0, Log.F64.AnyMode.Inst.p1, Log.F64.AnyMode.Inst.p2,
@@ -5626,6 +5622,7 @@ def library : Entries where
   crModes64 := crModes64
   crModes64NoFma := crModes64NoFma
   altModes64 := altModes64
+  windows64 := Exp2.Window.entries
   altModes64NoFma := altModes64NoFma ++ Registry.AnyNoFma.modes
   altDirs64NoFma := Registry.AnyNoFma.dirs
   altInsNoFma := Registry.AnyNoFma.ins ++ [Atan.F32.IN.AnyCr.acosf_in]
