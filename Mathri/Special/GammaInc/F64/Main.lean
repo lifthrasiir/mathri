@@ -226,9 +226,9 @@ theorem ker_big (b : Bool) {K : Ker64} {R : Rows} (HR : R.Big b K) (c : Bool) {a
     Close64 (kerF b K R c a x xN (BitVec.ofNat 64 off)) (pqR c (val a) (val x)) 3 := by
   have na : ¬ a < one := by rw [lt_iff fa one_val.1, one_val.2]; exact not_lt.2 a1
   obtain ⟨fi, hi⟩ := inv_ok fa a1
-  have red := red_near fa fi fx fN a1 a2 hi x0 x2 hN n1 n2 ho hl
+  have red := red_near fa fi fx fN a1 a2 hi x0 x2 hN n1 n2 ho (le_trans (by norm_num) hl)
   have hi' := inv_near fa a1 (a2.trans (by norm_num)) hi
-  obtain ⟨W1, HE⟩ := eAll_near b red hl
+  obtain ⟨W1, HE⟩ := eAll_near b red (le_trans (by norm_num) hl)
   have eE : eF b a a (one / a) x xN (BitVec.ofNat 64 off) = eAll b a (one / a) x (redX (xN * (one / a)) xN) (cvt64F (redK (xN * (one / a)) - BitVec.ofNat 64 off)) (redI (xN * (one / a))).toNat := by
     unfold eF eAll; simp only [na, ite_false]
   change ENear _ _ (val a * phi (val x / val a)) at HE

@@ -42,12 +42,12 @@ private theorem l2_vals : Fin64 (SL.word l2H) ∧ Fin64 (SL.word l2L) ∧ val (S
   exact ⟨a.1, c.1, a.2, c.2⟩
 
 /-- `k·log 2`. -/
-theorem kl_near {kd : Binary64} {k : ℤ} (fk : Fin64 kd) (vk : val kd = k) (hk : |k| ≤ 1100) :
+theorem kl_near {kd : Binary64} {k : ℤ} (fk : Fin64 kd) (vk : val kd = k) (hk : |k| ≤ 1200) :
     Fin64 (kd * SL.word l2H) ∧ Fin64 (kd * SL.word l2L) ∧ |val (kd * SL.word l2H)| ≤ 2 ^ 10 ∧ |k * Real.log 2 - val (kd * SL.word l2H)| ≤ 1 / 2 ^ 33 ∧
       |val (kd * SL.word l2L) - (k * Real.log 2 - val (kd * SL.word l2H))| ≤ 1 / 2 ^ 85 ∧
       (k = 0 → val (kd * SL.word l2H) = 0 ∧ val (kd * SL.word l2L) = 0) := by
   obtain ⟨fH, fL, vH, vL⟩ := l2_vals
-  have hk' : |(k : ℝ)| ≤ 1100 := by rw [← Int.cast_abs]; exact_mod_cast hk
+  have hk' : |(k : ℝ)| ≤ 1200 := by rw [← Int.cast_abs]; exact_mod_cast hk
   have eH : OnGrid (val kd * val (SL.word l2H)) := by
     refine ⟨k * 3048493539143, -42, ?_, ?_, by norm_num⟩
     · rw [vk, vH]; push_cast; norm_num; ring
@@ -56,7 +56,7 @@ theorem kl_near {kd : Binary64} {k : ℤ} (fk : Fin64 kd) (vk : val kd = k) (hk 
     rw [vk, vH, abs_mul]; exact (mul_le_mul_of_nonneg_right hk' (abs_nonneg _)).trans (by norm_num)
   obtain ⟨f1, v1⟩ := mul_ok fk fH (bH.trans (by norm_num))
   rw [roundAt_of_onGrid eH] at v1
-  have bL : |val kd * val (SL.word l2L)| ≤ 1100 * (544487923021427 / 9903520314283042199192993792) := by
+  have bL : |val kd * val (SL.word l2L)| ≤ 1200 * (544487923021427 / 9903520314283042199192993792) := by
     rw [vk, vL, abs_mul]; exact (mul_le_mul_of_nonneg_right hk' (abs_nonneg _)).trans (by norm_num)
   obtain ⟨f2, v2, e2⟩ := op_mul fk fL (bL.trans (by norm_num))
   have l2 : |Real.log 2 - ((3048493539143 / 4398046511104) + (544487923021427 / 9903520314283042199192993792))| ≤ 1 / 2 ^ 97 := by
@@ -64,17 +64,17 @@ theorem kl_near {kd : Binary64} {k : ℤ} (fk : Fin64 kd) (vk : val kd = k) (hk 
     unfold Mathri.Real.ln2Lo at p1; unfold Mathri.Real.ln2Hi at p2
     push_cast at p1 p2
     exact abs_le.2 ⟨by linarith only [p1], by linarith only [p2]⟩
-  have d : |k * Real.log 2 - val (kd * SL.word l2H) - val kd * val (SL.word l2L)| ≤ 1100 * (1 / 2 ^ 97) := by
+  have d : |k * Real.log 2 - val (kd * SL.word l2H) - val kd * val (SL.word l2L)| ≤ 1200 * (1 / 2 ^ 97) := by
     rw [v1, vk, vH, vL, show (k : ℝ) * Real.log 2 - k * (3048493539143 / 4398046511104) - k * (544487923021427 / 9903520314283042199192993792) = k * (Real.log 2 - ((3048493539143 / 4398046511104) + (544487923021427 / 9903520314283042199192993792))) by ring, abs_mul]
     exact mul_le_mul hk' l2 (abs_nonneg _) (by norm_num)
   refine ⟨f1, f2, by rw [v1]; exact bH, ?_, ?_, fun h => ?_⟩
   · have := abs_add_le (k * Real.log 2 - val (kd * SL.word l2H) - val kd * val (SL.word l2L)) (val kd * val (SL.word l2L))
     rw [sub_add_cancel] at this
-    have n : (1100 : ℝ) * (1 / 2 ^ 97) + 1100 * (544487923021427 / 9903520314283042199192993792) ≤ 1 / 2 ^ 33 := by norm_num
+    have n : (1200 : ℝ) * (1 / 2 ^ 97) + 1200 * (544487923021427 / 9903520314283042199192993792) ≤ 1 / 2 ^ 33 := by norm_num
     linarith only [this, d, bL, n]
   · have := abs_sub (val (kd * SL.word l2L) - val kd * val (SL.word l2L)) (k * Real.log 2 - val (kd * SL.word l2H) - val kd * val (SL.word l2L))
     rw [sub_sub_sub_cancel_right] at this
-    have n : (1 : ℝ) / 2 ^ 53 * (1100 * (544487923021427 / 9903520314283042199192993792)) + 1 / 2 ^ 1000 + 1100 * (1 / 2 ^ 97) ≤ 1 / 2 ^ 85 := by norm_num
+    have n : (1 : ℝ) / 2 ^ 53 * (1200 * (544487923021427 / 9903520314283042199192993792)) + 1 / 2 ^ 1000 + 1200 * (1 / 2 ^ 97) ≤ 1 / 2 ^ 85 := by norm_num
     have m := mul_le_mul_of_nonneg_left bL (by positivity : (0 : ℝ) ≤ 1 / 2 ^ 53)
     linarith only [this, d, e2, m, n]
   · rw [h, Int.cast_zero] at vk
@@ -105,7 +105,7 @@ structure ERed (a ia x xs kd : Binary64) (i : ℕ) (k : ℤ) : Prop where
   x2 : val x ≤ 2 ^ 498
   hx : val x = val xs * 2 ^ k
   vk : val kd = k
-  hk : |k| ≤ 1100
+  hk : |k| ≤ 1200
   i64 : i < 64
   c1 : (dq (tlC + i * 2 ^ 46) : ℝ) - 1 / 2 ^ 40 ≤ val xs / val a
   c2 : val xs / val a ≤ (dq (tlC + (i + 1) * 2 ^ 46) : ℝ) + 1 / 2 ^ 40

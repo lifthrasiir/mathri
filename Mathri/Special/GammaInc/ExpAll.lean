@@ -50,7 +50,7 @@ theorem T_low {a x : ℝ} (ha : OnGrid a) (hx : OnGrid x) (a1 : 1 ≤ a) (x0 : 0
   have d3 := mul_le_mul d2 (show (1 : ℝ) / 3 ≤ 1 / 2 - (x / a - 1) / 3 by linarith only [h2]) (by norm_num) (sq_nonneg _)
   exact le_trans (by norm_num) (d3.trans k)
 
-private theorem T_high {l : ℝ} (h1 : 1 / 2 ^ 1090 ≤ l) (h2 : l ≤ 2 ^ 498) : expT l ≤ 2 ^ 498 := by
+private theorem T_high {l : ℝ} (h1 : 1 / 2 ^ 1190 ≤ l) (h2 : l ≤ 2 ^ 498) : expT l ≤ 2 ^ 498 := by
   have l0 : 0 < l := lt_of_lt_of_le (by positivity) h1
   unfold expT
   rcases le_or_gt 1 l with h | h
@@ -59,7 +59,7 @@ private theorem T_high {l : ℝ} (h1 : 1 / 2 ^ 1090 ≤ l) (h2 : l ≤ 2 ^ 498) 
     rw [one_div, Real.log_inv, Real.log_pow] at k
     have := Real.log_two_lt_d9
     push_cast at k
-    have n : (1090 : ℝ) ≤ 2 ^ 498 := by norm_num
+    have n : (1190 : ℝ) ≤ 2 ^ 498 := by norm_num
     linarith only [k, this, h, n]
 
 private theorem mz {x y : Binary64} (fx : Fin64 x) (fy : Fin64 y) (h : val x * val y = 0) : Fin64 (x * y) ∧ val (x * y) = 0 := by
@@ -119,7 +119,7 @@ private theorem eMul_zero (b : Bool) {a s o : Binary64} (fa : Fin64 a) (a1 : 1 �
   obtain ⟨d1, d2⟩ := sz p1 e1 p2 e2
   exact ⟨⟨e1, e2⟩, az d1 r1 d2 r2⟩
 
-theorem eAll_near (b : Bool) {a ia x xs kd : Binary64} {i : ℕ} {k : ℤ} (H : ERed a ia x xs kd i k) (h1 : 1 / 2 ^ 1090 ≤ val x / val a) :
+theorem eAll_near (b : Bool) {a ia x xs kd : Binary64} {i : ℕ} {k : ℤ} (H : ERed a ia x xs kd i k) (h1 : 1 / 2 ^ 1190 ≤ val x / val a) :
     let W := val a * expT (val x / val a)
     (W = 0 ∨ 1 / 2 ^ 112 ≤ W) ∧ ENear (eAll b a ia x xs kd i).1 (eAll b a ia x xs kd i).2 W := by
   intro W

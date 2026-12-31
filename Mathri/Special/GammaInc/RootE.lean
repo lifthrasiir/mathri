@@ -21,13 +21,13 @@ set_option exponentiation.threshold 2000
 
 /-- `n - h·a` is rounded once where it is small against `n`. -/
 theorem resid_round (b : Bool) {h a n : Binary64} (fh : Fin64 h) (fa : Fin64 a) (fn : Fin64 n) (h0 : 1 / 2 ^ 400 ≤ val h) (h1 : val h ≤ 2 ^ 500)
-    (a0 : 1 / 2 ^ 400 ≤ val a) (a1 : val a ≤ 2 ^ 500) (n0 : 0 < val n) (H : |val n - val h * val a| ≤ 1 / 2 ^ 50 * val n) :
+    (a0 : 1 / 2 ^ 400 ≤ val a) (a1 : val a ≤ 2 ^ 500) (H : |val n - val h * val a| ≤ 1 / 2 ^ 50 * val n) :
     Fin64 (resid b h a n) ∧ val (resid b h a n) = Model.roundAt fmt (val n - val h * val a) := by
   have hp : 0 < val h := lt_of_lt_of_le (by positivity) h0
   have ap : 0 < val a := lt_of_lt_of_le (by positivity) a0
   have B : val h * val a ≤ 2 ^ 1000 := (mul_le_mul h1 a1 ap.le (by positivity)).trans (le_of_eq (by rw [← pow_add]))
-  have N : val n ≤ 2 ^ 1001 := by have := (abs_le.1 H).2; linarith only [this, B, n0]
-  have S : |val n - val h * val a| ≤ 2 ^ 960 := H.trans (by linarith only [N, n0])
+  have N : val n ≤ 2 ^ 1001 := by have := (abs_le.1 H).2; linarith only [this, B]
+  have S : |val n - val h * val a| ≤ 2 ^ 960 := H.trans (by linarith only [N])
   cases b
   · have z484 : (2 : ℝ) ^ (-484 : ℤ) ≤ 1 / 2 ^ 400 := by norm_num
     have z500 : (2 : ℝ) ^ 500 ≤ 2 ^ (500 : ℤ) := by norm_num
@@ -40,8 +40,8 @@ theorem resid_round (b : Bool) {h a n : Binary64} (fh : Fin64 h) (fa : Fin64 a) 
       have := mul_le_mul h0 a0 (by positivity) hp.le; exact le_trans (by norm_num) this
     have t : (1 : ℝ) / 2 ^ 1000 ≤ 1 / 2 ^ 100 * (val h * val a) := le_trans (by norm_num) (mul_le_mul_of_nonneg_left L (by positivity : (0 : ℝ) ≤ 1 / 2 ^ 100))
     have c := abs_le.1 H; have d := abs_le.1 e1
-    have st := sterbenz (onGrid_val fn) (onGrid_val g1) (by linarith only [c.1, c.2, d.1, d.2, t, n0]) (by linarith only [c.1, c.2, d.1, d.2, t, n0])
-    have g3 := sub_fin fn g1 (le_trans (abs_le.2 ⟨by linarith only [c.1, c.2, d.1, d.2, t, n0], by linarith only [c.1, c.2, d.1, d.2, t, n0]⟩ : |val n - val (h * a)| ≤ val n)
+    have st := sterbenz (onGrid_val fn) (onGrid_val g1) (by linarith only [c.1, c.2, d.1, d.2, t]) (by linarith only [c.1, c.2, d.1, d.2, t])
+    have g3 := sub_fin fn g1 (le_trans (abs_le.2 ⟨by linarith only [c.1, c.2, d.1, d.2, t], by linarith only [c.1, c.2, d.1, d.2, t]⟩ : |val n - val (h * a)| ≤ val n)
       (N.trans (by norm_num)))
     have v3 := (sub_val g3).trans st
     have e : val (n - h * a) - val (dkP h a (h * a)) = val n - val h * val a := by rw [v2, v3]; ring
@@ -126,7 +126,7 @@ theorem zRoot_near (b : Bool) {E El : Binary64} {W : ℝ} (fE : Fin64 E) (fl : F
   obtain ⟨f1, v1⟩ := resid_round b fz fz fE (by have : (1 : ℝ) / 2 ^ 400 ≤ 1 / 2 * (1 / 2 ^ 56) := by norm_num
                                                 linarith only [this, s1, z1.1, s0]) (by linarith only [s2, z1.2, s0])
     (by have : (1 : ℝ) / 2 ^ 400 ≤ 1 / 2 * (1 / 2 ^ 56) := by norm_num
-        linarith only [this, s1, z1.1, s0]) (by linarith only [s2, z1.2, s0]) E0 (by linarith only [R1, E1.1, W0])
+        linarith only [this, s1, z1.1, s0]) (by linarith only [s2, z1.2, s0]) (by linarith only [R1, E1.1, W0])
   have e1 := rerr (val E - val z * val z)
   rw [← v1] at e1
   obtain ⟨fh, vh⟩ := half_val

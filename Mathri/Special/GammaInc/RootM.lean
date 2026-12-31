@@ -93,7 +93,7 @@ theorem rootM_near (b : Bool) {a ia : Binary64} (fa : Fin64 a) (fi : Fin64 ia) (
     exact mul_le_mul_of_nonneg_right (by norm_num) rr.le
   have s500 : val s ≤ 2 ^ 500 := s2.trans (le_trans (mul_le_mul_of_nonneg_left r2 (by norm_num)) (by norm_num))
   have s400 : 1 / 2 ^ 400 ≤ val s := le_trans (le_trans (by norm_num) (mul_le_mul_of_nonneg_left r1 (by norm_num : (0 : ℝ) ≤ 1 - 1 / 2 ^ 50))) s3
-  obtain ⟨g3, v3⟩ := resid_round b fs fs fa s400 s500 s400 s500 a0 (A2.trans (by rw [← sq]; exact mul_le_mul_of_nonneg_right (by norm_num) rr.le))
+  obtain ⟨g3, v3⟩ := resid_round b fs fs fa s400 s500 s400 s500 (A2.trans (by rw [← sq]; exact mul_le_mul_of_nonneg_right (by norm_num) rr.le))
   have w3 := rerr (val a - val s * val s)
   rw [← v3] at w3
   generalize resid b s s a = x2 at *

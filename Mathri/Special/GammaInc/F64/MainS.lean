@@ -171,7 +171,7 @@ theorem ker_small (b : Bool) {K : Ker64} (hK : ChKerGood K) {D : SC} {R : Rows} 
       · simpa [pqR] using k.2.1
     · rintro rfl a5 V V0 V1 hV
       simp only [ite_true]
-      have qt := Q_tiny ap a1.le x0
+      have qt := Q_tiny ap a1.le (le_trans (by norm_num) x0)
       have q := k.2.2 V V0 V1 (hV.trans ((mul_le_mul_of_nonneg_left qt (by positivity)).trans (by
         have := mul_le_mul_of_nonneg_right (by norm_num : (1 : ℝ) / 2 ^ 129 * 746 ≤ 1 / 2 ^ 60) ap.le
         linarith only [this]))) (by

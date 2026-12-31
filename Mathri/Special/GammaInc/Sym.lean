@@ -69,9 +69,16 @@ def Sy.add (v w : Sy) : Sy :=
   let m := max v.k w.k
   ⟨m, padd (v.al m).P (w.al m).P, radd (v.al m).L (w.al m).L⟩
 
+/-- A product of polynomials, or with a constant. -/
 def Sy.mul (v w : Sy) : Option Sy :=
   match v.L, w.L with
   | [], [] => some ⟨v.k + w.k, pprod v.P w.P, []⟩
+  | _ :: _, [] => match w.P with
+    | [[c]] => some ⟨v.k + w.k, pmap (rsc c) v.P, rsc c v.L⟩
+    | _ => none
+  | [], _ :: _ => match v.P with
+    | [[c]] => some ⟨v.k + w.k, pmap (rsc c) w.P, rsc c w.L⟩
+    | _ => none
   | _, _ => none
 
 section
@@ -101,6 +108,20 @@ theorem Sy.val_mul {v w u : Sy} (h : v.mul w = some u) : u.val s y π = v.val s 
     obtain rfl := Option.some.inj h
     simp only [Sy.val, e1, e2, dot, ev_pprod]
     rw [pow_add]; field_simp; ring
+  · rename_i e2
+    split at h
+    · rename_i c e3
+      obtain rfl := Option.some.inj h
+      simp only [Sy.val, e2, e3, dot, ev, rv, ev_sc, dot_rsc]
+      rw [pow_add]; field_simp; ring
+    · exact absurd h (by simp)
+  · rename_i e1 e2
+    split at h
+    · rename_i c e3
+      obtain rfl := Option.some.inj h
+      simp only [Sy.val, e1, e3, dot, ev, rv, ev_sc, dot_rsc]
+      rw [pow_add]; field_simp; ring
+    · exact absurd h (by simp)
   · exact absurd h (by simp)
 end
 

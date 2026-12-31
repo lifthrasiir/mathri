@@ -182,7 +182,7 @@ theorem gPair_near (b : Bool) {a ia : Binary64} (fa : Fin64 a) (fi : Fin64 ia) (
     rw [abs_neg, show -((val h - val s * val ia) * r ^ 2) - val s * (val ia * r ^ 2 - 1) = val s - val h * r ^ 2 by ring] at this
     linarith only [this, z1, z2, r0]
   obtain ⟨g2, v2⟩ := resid_round b g1 fa fs (le_trans (le_trans (by norm_num) (mul_le_mul_of_nonneg_left ρ1 (by norm_num : (0 : ℝ) ≤ 1 - 1 / 2 ^ 47))) h3)
-    (h2.trans (le_trans (mul_le_mul_of_nonneg_left ρ2 (by norm_num)) (by norm_num))) (le_trans (by norm_num) a1) (a2.trans (pow_le_pow_right₀ one_le_two (by norm_num))) s0
+    (h2.trans (le_trans (mul_le_mul_of_nonneg_left ρ2 (by norm_num)) (by norm_num))) (le_trans (by norm_num) a1) (a2.trans (pow_le_pow_right₀ one_le_two (by norm_num)))
     (A1.trans (by linarith only [s3, r0]))
   have w2 := rerr (val s - val h * val a)
   rw [← v2] at w2
@@ -193,7 +193,7 @@ theorem gPair_near (b : Bool) {a ia : Binary64} (fa : Fin64 a) (fi : Fin64 ia) (
     exact mul_le_mul_of_nonneg_right (by norm_num) rr.le
   have s500 : val s ≤ 2 ^ 500 := s2.trans (le_trans (mul_le_mul_of_nonneg_left r2 (by norm_num)) (by norm_num))
   have s400 : 1 / 2 ^ 400 ≤ val s := le_trans (le_trans (by norm_num) (mul_le_mul_of_nonneg_left r1 (by norm_num : (0 : ℝ) ≤ 1 - 1 / 2 ^ 50))) s3
-  obtain ⟨g3, v3⟩ := resid_round b fs fs fa s400 s500 s400 s500 a0 (A2.trans (by rw [← sq]; exact mul_le_mul_of_nonneg_right (by norm_num) rr.le))
+  obtain ⟨g3, v3⟩ := resid_round b fs fs fa s400 s500 s400 s500 (A2.trans (by rw [← sq]; exact mul_le_mul_of_nonneg_right (by norm_num) rr.le))
   have w3 := rerr (val a - val s * val s)
   rw [← v3] at w3
   generalize resid b h a s = x1 at *

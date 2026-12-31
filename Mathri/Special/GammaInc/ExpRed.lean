@@ -127,7 +127,7 @@ private theorem q_near {a ia x : Binary64} (fa : Fin64 a) (fi : Fin64 ia) (fx : 
 /-- **The reduction.** -/
 theorem red_near {a ia x xN : Binary64} {off : ℕ} (fa : Fin64 a) (fi : Fin64 ia) (fx : Fin64 x) (fN : Fin64 xN) (a1 : 1 ≤ val a) (a2 : val a ≤ 2 ^ 498)
     (hi : val ia = Model.roundAt fmt (1 / val a)) (x0 : 0 < val x) (x2 : val x ≤ 2 ^ 498) (hN : val xN = val x * 2 ^ off) (n1 : 1 / 2 ^ 500 ≤ val xN)
-    (n2 : val xN ≤ 2 ^ 498) (ho : off ≤ 600) (hl : 1 / 2 ^ 1090 ≤ val x / val a) :
+    (n2 : val xN ≤ 2 ^ 498) (ho : off ≤ 600) (hl : 1 / 2 ^ 1190 ≤ val x / val a) :
     ERed a ia x (redX (xN * ia) xN) (cvt64F (redK (xN * ia) - BitVec.ofNat 64 off)) (redI (xN * ia)).toNat ((redK (xN * ia)).toInt - off) := by
   have a0 : 0 < val a := by linarith only [a1]
   have N0 : 0 < val xN := lt_of_lt_of_le (by positivity) n1
@@ -200,7 +200,7 @@ theorem red_near {a ia x xN : Binary64} {off : ℕ} (fa : Fin64 a) (fi : Fin64 i
   have hx : val x = val (redX q xN) * 2 ^ (k - off) := by
     rw [h2, hN, mul_assoc, mul_assoc, ← zpow_add₀ (by norm_num), ← zpow_natCast, ← zpow_add₀ (by norm_num), show (off : ℤ) + (-k + (k - off)) = 0 by ring,
       zpow_zero, mul_one]
-  have hK : |k - (off : ℤ)| ≤ 1100 := by
+  have hK : |k - (off : ℤ)| ≤ 1200 := by
     obtain ⟨-, -, -, -, -, -, -, -, -, -, cell⟩ := tl_row i64
     obtain ⟨-, r1, r2, -⟩ := cell _ c1 c2
     have ex : val x / val a = val (redX q xN) / val a * 2 ^ (k - off) := by rw [hx]; ring
@@ -209,9 +209,9 @@ theorem red_near {a ia x xN : Binary64} {off : ℕ} (fa : Fin64 a) (fi : Fin64 i
     have u1 : val (redX q xN) / val a * 2 ^ (k - off) ≤ 2 ^ 498 := by rw [← ex]; exact (div_le_self x0.le a1).trans x2
     rw [abs_le]; constructor
     · by_contra c
-      have m : (2 : ℝ) ^ (k - off) ≤ 2 ^ (-1101 : ℤ) := zpow_le_zpow_right₀ one_le_two (by omega)
+      have m : (2 : ℝ) ^ (k - off) ≤ 2 ^ (-1201 : ℤ) := zpow_le_zpow_right₀ one_le_two (by omega)
       have m2 := mul_le_mul r2 m p.le (by norm_num)
-      have m3 : (143 / 100 : ℝ) * 2 ^ (-1101 : ℤ) < 1 / 2 ^ 1090 := by norm_num
+      have m3 : (143 / 100 : ℝ) * 2 ^ (-1201 : ℤ) < 1 / 2 ^ 1190 := by norm_num
       linarith only [hl, m2, m3]
     · by_contra c
       have m : (2 : ℝ) ^ (500 : ℤ) ≤ 2 ^ (k - off) := zpow_le_zpow_right₀ one_le_two (by omega)

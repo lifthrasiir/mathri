@@ -43,12 +43,13 @@ private theorem dens_a {a t : ℝ} (a0 : 0 < a) (t0 : 0 < t) : dens a t = a * (t
   unfold dens
   rw [add_comm, Real.Gamma_add_one a0.ne', Real.rpow_sub_one t0.ne']; field_simp
 
-private theorem log_low {x : ℝ} (hx : 1 / 2 ^ 1074 ≤ x) : -745 ≤ Real.log x := by
+private theorem log_low {x : ℝ} (hx : 3 / 4 / 2 ^ 1074 ≤ x) : -745 ≤ Real.log x := by
   have h := Real.log_le_log (by positivity) hx
-  rw [one_div, Real.log_inv, Real.log_pow] at h
-  push_cast at h; linarith only [h, Real.log_two_lt_d9]
+  have k := Real.one_sub_inv_le_log_of_pos (by norm_num : (0 : ℝ) < 3 / 4)
+  rw [Real.log_div (by norm_num) (by positivity), Real.log_pow] at h
+  norm_num at h k; linarith only [h, k, Real.log_two_lt_d9]
 
-private theorem pow_low {b t : ℝ} (b0 : 0 < b) (t0 : 1 / 2 ^ 1074 ≤ t) : 1 - 745 * b ≤ t ^ b := by
+private theorem pow_low {b t : ℝ} (b0 : 0 < b) (t0 : 3 / 4 / 2 ^ 1074 ≤ t) : 1 - 745 * b ≤ t ^ b := by
   have tp : 0 < t := lt_of_lt_of_le (by positivity) t0
   rw [Real.rpow_def_of_pos tp]
   have := Real.add_one_le_exp (Real.log t * b)
@@ -56,7 +57,7 @@ private theorem pow_low {b t : ℝ} (b0 : 0 < b) (t0 : 1 / 2 ^ 1074 ≤ t) : 1 -
   linarith only [this, ‹_ ≤ Real.exp _›]
 
 /-- `x·p(x) ≤ (x + 1)·Q`. -/
-private theorem xdens_le_Q {b x : ℝ} (b0 : 0 < b) (_b1 : b ≤ 1) (x0 : 0 < x) : x * dens b x ≤ (x + 1) * igammac b x := by
+theorem xdens_le_Q {b x : ℝ} (b0 : 0 < b) (_b1 : b ≤ 1) (x0 : 0 < x) : x * dens b x ≤ (x + 1) * igammac b x := by
   have h := le_top b0 x0 (F := fun t => 1 - x / (x + 1) * dens b t) (F' := fun t => -(x / (x + 1) * (((b - 1) / t - 1) * dens b t)))
     (fun t ht => ((hasDerivAt_dens (x0.trans_le ht)).const_mul (x / (x + 1))).const_sub 1) (fun t ht => by
       have t0 := x0.trans_le ht
@@ -73,7 +74,7 @@ private theorem xdens_le_Q {b x : ℝ} (b0 : 0 < b) (_b1 : b ≤ 1) (x0 : 0 < x)
   linarith only [k]
 
 /-- **`Q(a, x)/a` for tiny `a`.** -/
-theorem Q_ratio {a b x : ℝ} (a0 : 0 < a) (a1 : a ≤ 1 / 2 ^ 150) (b0 : 0 < b) (b1 : b ≤ 1 / 2 ^ 150) (hx : 1 / 2 ^ 1074 ≤ x) (x2 : x ≤ 1500) :
+theorem Q_ratio {a b x : ℝ} (a0 : 0 < a) (a1 : a ≤ 1 / 2 ^ 150) (b0 : 0 < b) (b1 : b ≤ 1 / 2 ^ 150) (hx : 3 / 4 / 2 ^ 1074 ≤ x) (x2 : x ≤ 1500) :
     igammac a x * b ≤ (1 + 1 / 2 ^ 130) * (a * igammac b x) := by
   have x0 : 0 < x := lt_of_lt_of_le (by positivity) hx
   have n1 : (1 : ℝ) / 2 ^ 150 ≤ 1 / 100000 := by norm_num
@@ -152,7 +153,7 @@ theorem Q_ratio {a b x : ℝ} (a0 : 0 < a) (a1 : a ≤ 1 / 2 ^ 150) (b0 : 0 < b)
   rw [hR]; field_simp
 
 /-- `P ≈ 1` for tiny `a`. -/
-theorem Q_tiny {a x : ℝ} (a0 : 0 < a) (a1 : a ≤ 1) (hx : 1 / 2 ^ 1074 ≤ x) : igammac a x ≤ 746 * a := by
+theorem Q_tiny {a x : ℝ} (a0 : 0 < a) (a1 : a ≤ 1) (hx : 3 / 4 / 2 ^ 1074 ≤ x) : igammac a x ≤ 746 * a := by
   have x0 : 0 < x := lt_of_lt_of_le (by positivity) hx
   rcases le_total x 1 with h | h
   · have p := igamma_low a0 a1 x0

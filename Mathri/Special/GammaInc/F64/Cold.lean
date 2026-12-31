@@ -180,7 +180,7 @@ private theorem half_ok (c : Bool) {a : ℝ} (h : 2 ^ 498 < a) : Close64 (d64 46
 /-! ## A tiny `a` -/
 
 private theorem one_ok {a x : ℝ} (a0 : 0 < a) (a1 : a ≤ 1 / 2 ^ 460) (hx : 1 / 2 ^ 1074 ≤ x) : Close64 one (igamma a x) 3 := by
-  have q := Q_tiny a0 (a1.trans (by norm_num)) hx
+  have q := Q_tiny a0 (a1.trans (by norm_num)) (le_trans (by norm_num) hx)
   have q0 := igammac_pos a0 (le_trans (by positivity) hx)
   have q1 : igammac a x ≤ 1 / 2 ^ 440 := by
     have : (746 : ℝ) * (1 / 2 ^ 460) ≤ 1 / 2 ^ 440 := by norm_num
@@ -218,8 +218,8 @@ private theorem tiny_ok (b : Bool) {K : Ker64} (hK : ChKerGood K) {D : SC} {R : 
   have Q0 := igammac_pos a0 hx.2.le
   have Q0' := igammac_pos ap hx.2.le
   rcases le_total (val x) 1500 with x5 | x5
-  · have r1 := Q_ratio a0 hi' ap hi x0 x5
-    have r2 := Q_ratio ap hi a0 hi' x0 x5
+  · have r1 := Q_ratio a0 hi' ap hi (le_trans (by norm_num) x0) x5
+    have r2 := Q_ratio ap hi a0 hi' (le_trans (by norm_num) x0) x5
     rw [va] at r1 r2
     rw [← va] at r1 r2
     have V0 : 0 < igammac (val a) (val x) * 2 ^ k := mul_pos Q0 P
@@ -233,7 +233,7 @@ private theorem tiny_ok (b : Bool) {K : Ker64} (hK : ChKerGood K) {D : SC} {R : 
       rw [show val a * ((1 + 1 / 2 ^ 130) * (igammac (val a) (val x) * 2 ^ k)) = (1 + 1 / 2 ^ 130) * (val a' * igammac (val a) (val x)) by rw [va]; ring]
       linarith only [r2]
     have V1 : igammac (val a) (val x) * 2 ^ k ≤ 1 := by
-      have t := Q_tiny a0 (hi'.trans (by norm_num)) x0
+      have t := Q_tiny a0 (hi'.trans (by norm_num)) (le_trans (by norm_num) x0)
       have := mul_le_mul_of_nonneg_right t P.le
       have n : (746 : ℝ) * (1 / 2 ^ 150) ≤ 1 := by norm_num
       linarith only [this, va, hi, n]

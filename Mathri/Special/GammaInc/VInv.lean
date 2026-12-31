@@ -134,7 +134,7 @@ theorem vInv_near (b : Bool) {d dl : Binary64} {D : ℝ} (fd : Fin64 d) (fl : Fi
     have := mul_le_mul_of_nonneg_right ev' dp.le
     rwa [mul_assoc, one_div_mul_cancel dp.ne', mul_one] at this
   obtain ⟨g1, u1⟩ := resid_round b fv fd f1 (le_trans (by norm_num) v0) (v2.trans (by norm_num)) (by linarith only [d1.1, D3]) (by linarith only [d1.2, D4])
-    (by rw [v1]; norm_num) (by rw [v1]; exact R.trans (by norm_num))
+    (by rw [v1]; exact R.trans (by norm_num))
   rw [v1] at u1
   have r1 := rerr (1 - val v * val d)
   rw [← u1] at r1

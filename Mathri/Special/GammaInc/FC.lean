@@ -22,6 +22,15 @@ set_option exponentiation.threshold 2000
 /-- `avS` with a last place. -/
 def avSg : SL.AV := ⟨2 ^ 256 + 1, 0, 10 * 2 ^ 203, 0, 200⟩
 
+/-- `avS` within `e/8·2^-53`, with a last place. -/
+def avE (e : ℕ) : SL.AV := ⟨2 ^ 256 + 1, 0, e * 2 ^ 200, 0, 200⟩
+
+/-- `FCertW` with `s` within `g/8·2^-53`, and a low word up to `κ/4·2^-49` of the value. -/
+structure FCertE (g κ w : ℕ) (q : Poly) (os : List SL.Stp) (co : List ℕ) (i j : ℕ) (B : Sb) (Y f h l u : ℕ) : Prop where
+  c : ∃ m k m' e E : ℕ, rndTOK ⟨2 ^ 256, 0⟩ os [avE g, avY Y f] co i j m k m' e = true ∧ polyTOK os [syS, syY] co i j B 150 (pmap (rsc rt2pi) q) E = true ∧
+    4 * m' * 2 ^ 49 * 10000 ≤ κ * w * 2 ^ 256 ∧ (e + E * 2 ^ 166 + 2 ^ 194) * 10000 ≤ h * 2 ^ 203 ∧ (l + 1) * 2 ^ 256 ≤ k * 10000 ∧ (m + m') * 10000 ≤ (u - 1) * 2 ^ 256
+  u1 : 1 ≤ u ∧ u ≤ 10000 ∧ h ≤ 100000 ∧ κ ≤ 5
+
 /-- A certificate for `q/√(2π)`: rounding errors for `|y| ≤ Y·2^-256` within `f/8·2^-53`, the polynomial, the bounds `[l, u]/10^4` of the value and
 the sum of the errors, `h/10^4·2^-53`; the low word is at most `2^-49` of the value where that is at least `w/10^4`. -/
 structure FCertW (w : ℕ) (q : Poly) (os : List SL.Stp) (co : List ℕ) (i j : ℕ) (B : Sb) (Y f h l u : ℕ) : Prop where
@@ -32,20 +41,22 @@ structure FCertW (w : ℕ) (q : Poly) (os : List SL.Stp) (co : List ℕ) (i j : 
 @[inherit_doc FCertW]
 abbrev FCert (q : Poly) (os : List SL.Stp) (co : List ℕ) (i j : ℕ) (B : Sb) (Y f h l u : ℕ) : Prop := FCertW l q os co i j B Y f h l u
 
-theorem FCertW.near {w : ℕ} {q : Poly} {os : List SL.Stp} {co : List ℕ} {i j : ℕ} {B : Sb} {Y f h l u : ℕ} (H : FCertW w q os co i j B Y f h l u) (w1 : w ≤ 10000 ∨ w = l) {s y : Binary64} {t z : ℝ}
+theorem FCertE.near {g κ w : ℕ} {q : Poly} {os : List SL.Stp} {co : List ℕ} {i j : ℕ} {B : Sb} {Y f h l u : ℕ} (H : FCertE g κ w q os co i j B Y f h l u) (w1 : w ≤ 10000 ∨ w = l) {s y : Binary64} {t z : ℝ}
     (ht : |t| ≤ 2) (hz : |z| ≤ 2) (fs : Fin64 s) (fy : Fin64 y) (s1 : |(B.A + B.B * t) / B.E| ≤ 1)
-    (es : |val s - (B.A + B.B * t) / B.E| ≤ 10 / 2 ^ 53) (y1 : |(B.a + B.b * z) / B.D| * 2 ^ 256 ≤ Y)
+    (es : |val s - (B.A + B.B * t) / B.E| ≤ (g : ℝ) / 8 / 2 ^ 53) (y1 : |(B.a + B.b * z) / B.D| * 2 ^ 256 ≤ Y)
     (ey : |val y - (B.a + B.b * z) / B.D| ≤ (f : ℝ) / 8 / 2 ^ 53) (gs : ∃ k : ℤ, val s * 2 ^ 200 = k) (gy : ∃ k : ℤ, val y * 2 ^ 200 = k) (sgn : 0 < ev q t z)
     (hw : ∀ X : ℝ, X = ev q t z / 2 ^ 86 / √(2 * Real.pi) → (l : ℝ) / 10000 ≤ X → (w : ℝ) / 10000 ≤ X) :
     let r := SL.run (SL.flat os) ([s, y] ++ co.map SL.word)
-    ∃ X : ℝ, X = ev q t z / 2 ^ 86 / √(2 * Real.pi) ∧ (l : ℝ) / 10000 ≤ X ∧ X ≤ u / 10000 ∧ PNear (r.getD i (SL.word 0)) (r.getD j (SL.word 0)) X ((h : ℝ) / 10000 / 2 ^ 53) := by
+    ∃ X : ℝ, X = ev q t z / 2 ^ 86 / √(2 * Real.pi) ∧ (l : ℝ) / 10000 ≤ X ∧ X ≤ u / 10000 ∧ Fin64 (r.getD i (SL.word 0)) ∧ Fin64 (r.getD j (SL.word 0)) ∧ |val (r.getD j (SL.word 0))| ≤ (κ : ℝ) / 4 / 2 ^ 49 * |X| ∧
+      |val (r.getD i (SL.word 0)) + val (r.getD j (SL.word 0)) - X| ≤ (h : ℝ) / 10000 / 2 ^ 53 := by
   intro r
-  obtain ⟨⟨m, k, m', e, E, h1, h2, h3, h4, h5, h6⟩, u1, u2, hh⟩ := H
-  have g : SL.Goods 0 [avSg, avY Y f] [s, y] [(B.A + B.B * t) / B.E, (B.a + B.b * z) / B.D] := by
+  obtain ⟨⟨m, k, m', e, E, h1, h2, h3, h4, h5, h6⟩, u1, u2, hh, κ5⟩ := H
+  have g : SL.Goods 0 [avE g, avY Y f] [s, y] [(B.A + B.B * t) / B.E, (B.a + B.b * z) / B.D] := by
     refine ⟨⟨fs, ⟨?_, ?_, ?_, fun _ => gs⟩⟩, ⟨fy, ⟨?_, ?_, ?_, fun _ => gy⟩⟩, trivial⟩
-    · refine (mul_le_mul_of_nonneg_right s1 (by norm_num [SL.S])).trans ?_; norm_num [avSg, SL.S]
-    · simp only [avSg]; have := mul_nonneg (abs_nonneg ((B.A + B.B * t) / B.E : ℝ)) (by norm_num [SL.S] : (0 : ℝ) ≤ SL.S); simpa using this
-    · refine (mul_le_mul_of_nonneg_right es (by norm_num [SL.S])).trans ?_; norm_num [avSg, SL.S]
+    · refine (mul_le_mul_of_nonneg_right s1 (by norm_num [SL.S])).trans ?_; norm_num [avE, SL.S]
+    · simp only [avE]; have := mul_nonneg (abs_nonneg ((B.A + B.B * t) / B.E : ℝ)) (by norm_num [SL.S] : (0 : ℝ) ≤ SL.S); simpa using this
+    · refine (mul_le_mul_of_nonneg_right es (by norm_num [SL.S])).trans (le_of_eq ?_)
+      simp only [avE, SL.S, pow_zero, mul_one]; push_cast; ring
     · simp only [avY, pow_zero, mul_one]; refine le_trans (le_of_eq ?_) y1; norm_num [SL.S]
     · simp only [avY]; have := mul_nonneg (abs_nonneg ((B.a + B.b * z) / B.D : ℝ)) (by norm_num [SL.S] : (0 : ℝ) ≤ SL.S); simpa using this
     · refine (mul_le_mul_of_nonneg_right ey (by norm_num [SL.S])).trans (le_of_eq ?_)
@@ -69,7 +80,7 @@ theorem FCertW.near {w : ℕ} {q : Poly} {os : List SL.Stp} {co : List ℕ} {i j
   have pi0 : 0 < √(2 * Real.pi) := Real.sqrt_pos.2 (by have := Real.pi_pos; positivity)
   have T0 : 0 < T / 2 ^ 86 := by positivity
   generalize T / 2 ^ 86 = V at *
-  have h3' : (m' : ℝ) * 2 ^ 49 * 10000 ≤ w * 2 ^ 256 := by exact_mod_cast h3
+  have h3' : 4 * (m' : ℝ) * 2 ^ 49 * 10000 ≤ κ * w * 2 ^ 256 := by exact_mod_cast h3
   have h4' : ((e : ℝ) + E * 2 ^ 166 + 2 ^ 194) * 10000 ≤ h * 2 ^ 203 := by exact_mod_cast h4
   have h5' : ((l : ℝ) + 1) * 2 ^ 256 ≤ k * 10000 := by exact_mod_cast h5
   have h6' : ((m : ℝ) + m') * 10000 ≤ (u - 1) * 2 ^ 256 := by
@@ -88,7 +99,7 @@ theorem FCertW.near {w : ℕ} {q : Poly} {os : List SL.Stp} {co : List ℕ} {i j
     rw [le_sub_iff_add_le, ← add_div, div_le_div_iff₀ (by positivity) (by positivity)]; exact h6'
   have m0 : (0 : ℝ) ≤ m' / 2 ^ 256 := by positivity
   have lo : ((l : ℝ) + 1) / 10000 ≤ |val p1| := le_trans ((div_le_div_iff₀ (by positivity) (by positivity)).2 h5') b2
-  have M1 : (m' : ℝ) / 2 ^ 256 ≤ 1 / 2 ^ 49 * (w / 10000) := by
+  have M1 : (m' : ℝ) / 2 ^ 256 ≤ (κ : ℝ) / 4 / 2 ^ 49 * (w / 10000) := by
     rw [div_le_iff₀ (by positivity)]; linarith only [h3']
   have l1 : (l : ℝ) ≤ 10000 := by
     have : ((l : ℝ) + 1) / 10000 ≤ (u - 1) / 10000 := by linarith only [lo, B1, m0]
@@ -96,7 +107,8 @@ theorem FCertW.near {w : ℕ} {q : Poly} {os : List SL.Stp} {co : List ℕ} {i j
   have wr : (w : ℝ) ≤ 10000 := w1.elim (fun h => by exact_mod_cast h) (fun h => by rw [h]; exact l1)
   have l0 : (0 : ℝ) ≤ l := Nat.cast_nonneg l
   have M2 : (m' : ℝ) / 2 ^ 256 ≤ 1 / 100000 := by
-    have n : (1 : ℝ) / 2 ^ 49 ≤ 1 / 100000 := by norm_num
+    have κ5' : (κ : ℝ) ≤ 5 := by exact_mod_cast κ5
+    have n : (κ : ℝ) / 4 / 2 ^ 49 ≤ 1 / 100000 := by rw [div_div, div_le_div_iff₀ (by positivity) (by norm_num)]; norm_num; linarith only [κ5']
     have := mul_le_mul n (show (w : ℝ) / 10000 ≤ 1 by rw [div_le_one (by norm_num)]; exact wr) (by positivity) (by norm_num)
     linarith only [M1, this]
   have n49 : (1 : ℝ) / 2 ^ 49 ≤ 1 / 100000 := by norm_num
@@ -131,6 +143,20 @@ theorem FCertW.near {w : ℕ} {q : Poly} {os : List SL.Stp} {co : List ℕ} {i j
   refine ⟨X, rfl, L, by linarith only [B1, b8.1, p2'.2, n49], f1, f2, ?_, b7⟩
   rw [abs_of_pos X0]
   exact b3.trans (M1.trans (mul_le_mul_of_nonneg_left (hw L) (by positivity)))
+
+@[inherit_doc FCertE.near]
+theorem FCertW.near {w : ℕ} {q : Poly} {os : List SL.Stp} {co : List ℕ} {i j : ℕ} {B : Sb} {Y f h l u : ℕ} (H : FCertW w q os co i j B Y f h l u) (w1 : w ≤ 10000 ∨ w = l) {s y : Binary64} {t z : ℝ}
+    (ht : |t| ≤ 2) (hz : |z| ≤ 2) (fs : Fin64 s) (fy : Fin64 y) (s1 : |(B.A + B.B * t) / B.E| ≤ 1)
+    (es : |val s - (B.A + B.B * t) / B.E| ≤ 10 / 2 ^ 53) (y1 : |(B.a + B.b * z) / B.D| * 2 ^ 256 ≤ Y)
+    (ey : |val y - (B.a + B.b * z) / B.D| ≤ (f : ℝ) / 8 / 2 ^ 53) (gs : ∃ k : ℤ, val s * 2 ^ 200 = k) (gy : ∃ k : ℤ, val y * 2 ^ 200 = k) (sgn : 0 < ev q t z)
+    (hw : ∀ X : ℝ, X = ev q t z / 2 ^ 86 / √(2 * Real.pi) → (l : ℝ) / 10000 ≤ X → (w : ℝ) / 10000 ≤ X) :
+    let r := SL.run (SL.flat os) ([s, y] ++ co.map SL.word)
+    ∃ X : ℝ, X = ev q t z / 2 ^ 86 / √(2 * Real.pi) ∧ (l : ℝ) / 10000 ≤ X ∧ X ≤ u / 10000 ∧ PNear (r.getD i (SL.word 0)) (r.getD j (SL.word 0)) X ((h : ℝ) / 10000 / 2 ^ 53) := by
+  intro r
+  obtain ⟨X, h1, h2, h3, h4, h5, h6, h7⟩ := FCertE.near (g := 80) (κ := 4) ⟨by
+      obtain ⟨m, k, m', e, E, c1, c2, c3, c⟩ := H.c
+      exact ⟨m, k, m', e, E, c1, c2, by linarith only [c3], c⟩, H.u1.1, H.u1.2.1, H.u1.2.2, by norm_num⟩ w1 ht hz fs fy s1 (es.trans (by norm_num)) y1 ey gs gy sgn hw
+  exact ⟨X, h1, h2, h3, h4, h5, h6.trans (le_of_eq (by norm_num)), h7⟩
 
 /-- The last step. -/
 def fcPQ (b : Bool) (K : Ker64) (E El Sh Sl gh gl : Binary64) : Binary64 :=
