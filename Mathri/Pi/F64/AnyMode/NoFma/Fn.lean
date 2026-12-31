@@ -5,7 +5,8 @@ Lean models, for every `x` but NaN and the infinities: `|x| >= 2^27` is first re
 end with `Mathri.F64.fixDD`, faithful: the directed modes of every `_pN` (`Mathri.AltMode64`); the `…NfCRFn`
 end with `Mathri.F64.zivDDN`, rounded in the mode or NaN: a fast path of `_cr` (`Mathri.AltDir64`). Below
 `2^-60`, the `_cr` of `sinpi` and `tanpi` rounds `π·(x·2^560)` as a double-double, and scales back.
-The exact points are chosen by selects, so no lane of a vector leaves the main path for them.
+The faithful programs skip the kernel for tiny arguments and for even integers from `2^53` on.
+Inside the main range they choose the exact points by selects.
 -/
 module
 
@@ -14,7 +15,8 @@ public import Mathri.Pi.F64.AnyMode.Spec
 public import Mathri.F64.QuotNoFmaM
 public import Mathri.F64.ModeEnds
 public import Mathri.F64.TinyStep
-import Mathri.F64.Word
+public import Mathri.F64.TruncMul
+import Mathri.F64.Abs
 
 @[expose] public section
 
@@ -117,25 +119,38 @@ noncomputable def piNfQT (ws : List (BitVec 64)) (m : Mode) (y : Binary64) : Bin
   qtNf m (piHL ws m false y 0#32).1 (piHL ws m false y 0#32).2 (piHL ws m false y 64#32).1
     (piHL ws m false y 64#32).2
 
+/-- The binary64 number immediately above `π`. -/
+def wPiNfAbove : ℕ := 0x400921fb54442d19
+
+/-- For the faithful programs on tiny inputs, round the product toward zero. -/
+def piNfSmall (m : Mode) (x : Binary64) : Binary64 :=
+  truncMul m (ExecFloat.Binary.ofNatBits wPiNfAbove) x
+
 /-- The faithful `sin(πx)`. -/
 noncomputable def sinpiNfF (ws : List (BitVec 64)) (m : Mode) (x : Binary64) : Binary64 :=
-  if alt64Cond wAnPiTiny x then
-    ExecFloat.Binary.ofNatBits (tinyWordZ (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)).toNat)
+  if ¬alt64Cond wPiNfAll x then
+    ExecFloat.Binary.ofNatBits (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x8000000000000000#64).toNat
+  else if alt64Cond wAnPiTiny x then
+    piNfSmall m x
   else if piNfEx m 63#32 0#32 (piArg m x) then
     ExecFloat.Binary.ofNatBits (piNfSinW x (piAnyRed m false (piArg m x)).1).toNat
   else fixDD m (piHL ws m false (piArg m x) 0#32).1 (piHL ws m false (piArg m x) 0#32).2
 
 /-- The faithful `cos(πx)`. -/
 noncomputable def cospiNfF (ws : List (BitVec 64)) (m : Mode) (x : Binary64) : Binary64 :=
-  if alt64Cond wAnCosTiny x then ExecFloat.Binary.ofNatBits wAnOne
+  if ¬alt64Cond wPiNfAll x then
+    ExecFloat.Binary.ofNatBits wAnOne
+  else if alt64Cond wAnCosTiny x then ExecFloat.Binary.ofNatBits wAnOne
   else if piNfEx m 63#32 0#32 (piArg m x) then
     ExecFloat.Binary.ofNatBits (piNfCosW (piAnyRed m false (piArg m x)).1).toNat
   else fixDD m (piHL ws m false (piArg m x) 64#32).1 (piHL ws m false (piArg m x) 64#32).2
 
 /-- The faithful `tan(πx)`. -/
 noncomputable def tanpiNfF (ws : List (BitVec 64)) (m : Mode) (x : Binary64) : Binary64 :=
-  if alt64Cond wAnPiTiny x then
-    ExecFloat.Binary.ofNatBits (tinyWordZ (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)).toNat)
+  if ¬alt64Cond wPiNfAll x then
+    ExecFloat.Binary.ofNatBits (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x8000000000000000#64).toNat
+  else if alt64Cond wAnPiTiny x then
+    piNfSmall m x
   else if piNfEx m 31#32 0#32 (piArg m x) then
     ExecFloat.Binary.ofNatBits (piNfTanW x (piAnyRed m false (piArg m x)).1).toNat
   else fixDD m (piNfQT ws m (piArg m x)).1 (piNfQT ws m (piArg m x)).2
@@ -260,18 +275,32 @@ def piNfOne (ws : List (BitVec 64)) (off mask want : BitVec 32)
     (.let_ "z" z
     (.let_ "r" (.ite (piExIR (v# 6) (v# 7) mask want) e (v# 0)) last))
 
+/-- One unsigned comparison keeps both extremes out of the reduction and the table. -/
+def piNfRange (b : BitVec 64) (mid ends : Exp [.f64] .f64) : Exp [.f64] .f64 :=
+  .note (.rem "Tiny inputs and even integers from 2^53 on need no reduction.") <|
+  .ite (.expect (.ult (.isub (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word b))
+    (.word (wPiNfAll - b))) true) mid ends
+
+/-- One path for small arguments and even integers, passing zero for the latter. -/
+def piNfOddEnds : Exp [.f64] .f64 :=
+  .note (.rem "Below 2^-60 use pi rounded up and truncate the product. From 2^53 on use signed zero.") <|
+  .let_ "ux" (.bits64 (v# 0)) <|
+  .let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
+  .let_ "a" (.ofBits64 (.ite (.ult (v# 0) (.word wAnPiTiny)) (v# 0) (.word 0#64))) <|
+  .let_ "r" (mulLowerIR wPiNfAbove) <|
+  .ofBits64 (.xor (.bits64 (v# 0)) (.and (v# 3) (.word wSgn64)))
+
 /-- The faithful `sinpi`. -/
 def sinpiNfFn (ws : List (BitVec 64)) (name : String) : Fn1D := ⟨name,
-  piNfHead wAnPiTiny
-    (piNfOne ws 0#32 63#32 0#32 fixDDIR (piNfSinIR (v# 12) (v# 7))
-      (.ite (piNfLt (v# 11) wAnPiTiny) (.let_ "ux" (v# 12) (tinyZCallP _)) (v# 0)))⟩
+  piNfRange wAnPiTiny
+    (piNfHead wAnPiTiny (piNfOne ws 0#32 63#32 0#32 fixDDIR (piNfSinIR (v# 12) (v# 7)) (v# 0)))
+    piNfOddEnds⟩
 
 /-- The faithful `cospi`. -/
 def cospiNfFn (ws : List (BitVec 64)) (name : String) : Fn1D := ⟨name,
-  piNfHead wAnCosTiny
-    (piNfOne ws 64#32 63#32 0#32 fixDDIR (piNfCosIR (v# 7))
-      (.ite (piNfLt (v# 11) wAnCosTiny)
-        (.note (.rem "cos(pi*x) rounds to 1 or its neighbour below 2^-30.") (.f64 wAnOne)) (v# 0)))⟩
+  piNfRange wAnCosTiny
+    (piNfHead wAnCosTiny (piNfOne ws 64#32 63#32 0#32 fixDDIR (piNfCosIR (v# 7)) (v# 0)))
+    (.f64 wAnOne)⟩
 
 /-- The context of the quotient: `[t, q, cl, ch, sl, sh, c, v, rh, r0, k, y, t, ax, ux, x]`. -/
 abbrev PiNfQ : List Ty := [.f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .u32, .f64, .f64,
@@ -289,11 +318,12 @@ def piNfTwo (ws : List (BitVec 64)) (body : Exp (.f64 :: .f64 :: PiNfQ) .f64) :
 
 /-- The faithful `tanpi`. -/
 def tanpiNfFn (ws : List (BitVec 64)) (name : String) : Fn1D := ⟨name,
-  piNfHead wAnPiTiny
-    (piNfTwo ws
-      (.let_ "z" fixDDIR
-      (.let_ "r" (.ite (piExIR (v# 12) (v# 13) 31#32 0#32) (piNfTanIR (v# 18) (v# 13)) (v# 0))
-        (.ite (piNfLt (v# 17) wAnPiTiny) (.let_ "ux" (v# 18) (tinyZCallP _)) (v# 0)))))⟩
+  piNfRange wAnPiTiny
+    (piNfHead wAnPiTiny
+      (piNfTwo ws
+        (.let_ "z" fixDDIR
+          (.ite (piExIR (v# 12) (v# 13) 31#32 0#32) (piNfTanIR (v# 18) (v# 13)) (v# 0)))))
+    piNfOddEnds⟩
 
 /-- `πx` as a scaled double-double: `body` on `[tl, th, X, …]`, `X = x·2^560` in the tiny lanes and
 `0` elsewhere. -/
@@ -444,45 +474,77 @@ private theorem piNfLt_evalM {Γ : List Ty} (ax : Exp Γ .u64) (b : BitVec 64)
   simp only [piNfLt, Exp.evalM, h]
   rfl
 
-private theorem piNfTiny_cz (_b : Binary64) (m : Mode) (w : Nat) (_h : Binary64) :
-    (Exp.f64 (Γ := []) w).evalM m (fun w => ExecFloat.Binary.ofNatBits w) .nil =
-      ExecFloat.Binary.ofNatBits w := rfl
+private theorem piNfRange_evalM (b : BitVec 64) (hb : b.toNat ≤ wPiNfAll.toNat)
+    (mid ends : Exp [.f64] .f64) (m : Mode) (pool : Nat → Binary32) (x : Binary64) :
+    (piNfRange b mid ends).evalM m pool (.cons x .nil) =
+      if ¬alt64Cond b x ∧ alt64Cond wPiNfAll x then mid.evalM m pool (.cons x .nil)
+      else ends.evalM m pool (.cons x .nil) := by
+  have window (u : BitVec 64) : (u - b).toNat < (wPiNfAll - b).toNat ↔
+      ¬u.toNat < b.toNat ∧ u.toNat < wPiNfAll.toNat := by
+    rw [BitVec.toNat_sub, BitVec.toNat_sub]
+    have := u.isLt
+    have := b.isLt
+    have := wPiNfAll.isLt
+    omega
+  simp only [piNfRange, Exp.evalM, Env.get, decide_eq_true_eq, window, alt64Cond]
+  rfl
 
-private theorem piNfTiny_word {x : Binary64} (h : alt64Cond wAnPiTiny x) :
-    (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)).toNat % 2 ^ 63 < 963 * 2 ^ 52 := by
-  unfold alt64Cond at h
-  rw [word64_abs_toNat] at h
-  rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (toNatBits_lt64 x)]
-  exact h
+theorem piNfProduct_zero (m : Mode) :
+    bits64 (mulLower m (ExecFloat.Binary.ofNatBits wPiNfAbove) (ExecFloat.Binary.ofNatBits 0)) = 0#64 := by
+  cases m <;> decide +kernel
+
+private theorem piNfOddEnds_evalM (m : Mode) (pool : Nat → Binary32) (x : Binary64) :
+    piNfOddEnds.evalM m pool (.cons x .nil) =
+      if alt64Cond wAnPiTiny x then piNfSmall m x
+      else ExecFloat.Binary.ofNatBits
+        (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x8000000000000000#64).toNat := by
+  let a := if alt64Cond wAnPiTiny x then absW x else 0#64
+  have he : piNfOddEnds.evalM m pool (.cons x .nil) =
+      a64Sgn (mulLower m (ExecFloat.Binary.ofNatBits wPiNfAbove) (ExecFloat.Binary.ofNatBits a.toNat)) x := by
+    simp only [piNfOddEnds, Exp.evalM, Env.get, decide_eq_true_eq, mulLowerIR_evalM,
+      a64Sgn, bits64, a, absW, alt64Cond]
+  rw [he]
+  unfold piNfSmall truncMul
+  dsimp only [a]
+  split
+  · rw [abs_eq_word, sp64_absW]
+  · unfold a64Sgn
+    rw [show (0#64).toNat = 0 from rfl, piNfProduct_zero, BitVec.zero_xor]
+    rfl
 
 theorem sinpiNfFn_runM (ws : List (BitVec 64)) (name : String) (m : Mode) (x : Binary64) :
     (sinpiNfFn ws name).runM m x = sinpiNfF ws m x := by
   unfold sinpiNfFn Fn1D.runM sinpiNfF
+  rw [piNfRange_evalM _ (by decide +kernel), piNfOddEnds_evalM]
+  by_cases big : ¬alt64Cond wPiNfAll x
+  · have h : ¬alt64Cond wAnPiTiny x := fun h =>
+      big (lt_trans h (show wAnPiTiny.toNat < wPiNfAll.toNat by decide +kernel))
+    simp only [big, h, not_false_eq_true, ite_true, and_false, ite_false]
+  have small := not_not.mp big
+  by_cases h : alt64Cond wAnPiTiny x
+  · simp only [small, h, not_true_eq_false, false_and, ite_false, ite_true]
+  rw [ite_eq_left ⟨h, small⟩, ite_eq_right big, ite_eq_right h]
   rw [piNfHead_evalM, piNfOne_evalM ws 0#32 63#32 0#32 _ _ _ m _ wAnPiTiny x
     (piArg m (if alt64Cond wAnPiTiny x then ExecFloat.Binary.ofNatBits wAnOne else x)) rfl
     (fixDD m) (fun ρ => by cases ρ with | cons a ρ => cases ρ with | cons b ρ => exact fixDDIR_evalM ..)
     (ExecFloat.Binary.ofNatBits (piNfSinW x (piAnyRed m false (piArg m (if alt64Cond wAnPiTiny x then ExecFloat.Binary.ofNatBits wAnOne else x))).1).toNat) (fun zv l h => by rw [piNfSinIR_evalM]; rfl)]
-  simp only [Exp.evalM]
-  rw [piNfLt_evalM _ _ _ _ _ x rfl]
-  by_cases h : alt64Cond wAnPiTiny x
-  · simp only [h, decide_true, ite_true]
-    exact anTinyZCall_evalM m _ _ (piNfTiny_word h)
-  simp only [h, decide_false, ite_false, Bool.false_eq_true]
-  rfl
+  simp only [Exp.evalM, Env.get, h, ↓reduceIte]
 
 theorem cospiNfFn_runM (ws : List (BitVec 64)) (name : String) (m : Mode) (x : Binary64) :
     (cospiNfFn ws name).runM m x = cospiNfF ws m x := by
   unfold cospiNfFn Fn1D.runM cospiNfF
+  rw [piNfRange_evalM _ (by decide +kernel)]
+  by_cases big : ¬alt64Cond wPiNfAll x
+  · simp only [big, not_false_eq_true, ite_true, and_false, ite_false, Exp.evalM]
+  have small := not_not.mp big
+  by_cases h : alt64Cond wAnCosTiny x
+  · simp only [small, h, not_true_eq_false, false_and, ite_false, ite_true, Exp.evalM]
+  rw [ite_eq_left ⟨h, small⟩, ite_eq_right big, ite_eq_right h]
   rw [piNfHead_evalM, piNfOne_evalM ws 64#32 63#32 0#32 _ _ _ m _ wAnCosTiny x
     (piArg m (if alt64Cond wAnCosTiny x then ExecFloat.Binary.ofNatBits wAnOne else x)) rfl
     (fixDD m) (fun ρ => by cases ρ with | cons a ρ => cases ρ with | cons b ρ => exact fixDDIR_evalM ..)
     (ExecFloat.Binary.ofNatBits (piNfCosW (piAnyRed m false (piArg m (if alt64Cond wAnCosTiny x then ExecFloat.Binary.ofNatBits wAnOne else x))).1).toNat) (fun zv l h => by rw [piNfCosIR_evalM]; rfl)]
-  simp only [Exp.evalM]
-  rw [piNfLt_evalM _ _ _ _ _ x rfl]
-  by_cases h : alt64Cond wAnCosTiny x
-  · simp only [h, decide_true, ite_true]
-  simp only [h, decide_false, ite_false, Bool.false_eq_true]
-  rfl
+  simp only [Exp.evalM, Env.get, h, ↓reduceIte]
 
 theorem cospiNfCRFn_runM (ws : List (BitVec 64)) (name : String) (m : Mode) (x : Binary64) :
     (cospiNfCRFn ws name).runM m x = cospiNfCR ws m x := by
@@ -620,17 +682,20 @@ private theorem piNfEx_half {m : Mode} {y : Binary64}
 theorem tanpiNfFn_runM (ws : List (BitVec 64)) (name : String) (m : Mode) (x : Binary64) :
     (tanpiNfFn ws name).runM m x = tanpiNfF ws m x := by
   unfold tanpiNfFn Fn1D.runM tanpiNfF
+  rw [piNfRange_evalM _ (by decide +kernel), piNfOddEnds_evalM]
+  by_cases big : ¬alt64Cond wPiNfAll x
+  · have h : ¬alt64Cond wAnPiTiny x := fun h =>
+      big (lt_trans h (show wAnPiTiny.toNat < wPiNfAll.toNat by decide +kernel))
+    simp only [big, h, not_false_eq_true, ite_true, and_false, ite_false]
+  have small := not_not.mp big
+  by_cases h : alt64Cond wAnPiTiny x
+  · simp only [small, h, not_true_eq_false, false_and, ite_false, ite_true]
+  rw [ite_eq_left ⟨h, small⟩, ite_eq_right big, ite_eq_right h]
   rw [piNfHead_evalM, piNfTwo_evalM ws _ m _ wAnPiTiny x
     (piArg m (if alt64Cond wAnPiTiny x then ExecFloat.Binary.ofNatBits wAnOne else x)) _ _ rfl
     rfl rfl]
-  simp only [Exp.evalM, Env.get, piNfEnv, piNfLt, piNfExIR_evalM, piNfTanIR_evalM, fixDDIR_evalM,
-    pnf_dite]
-  by_cases h : alt64Cond wAnPiTiny x
-  · have h2 : (piAx x).toNat < wAnPiTiny.toNat := h
-    simp only [ite_eq_left h, ite_eq_left h2]
-    exact anTinyZCall_evalM m _ _ (piNfTiny_word h)
-  have h2 : ¬ (piAx x).toNat < wAnPiTiny.toNat := h
-  simp only [ite_eq_right h, ite_eq_right h2, piNfEx, piNfQT]
+  simp only [Exp.evalM, Env.get, piNfEnv, piNfExIR_evalM, piNfTanIR_evalM, fixDDIR_evalM,
+    pnf_dite, h, ↓reduceIte, piNfEx, piNfQT]
   by_cases h31 : piExW (piAnyRed m false (piArg m x)).2.1 (piAnyRed m false (piArg m x)).1
       31#32 0#32 = 0#64
   · simp only [ite_eq_left h31]

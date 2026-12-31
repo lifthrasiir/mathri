@@ -1,12 +1,14 @@
 /-
 The tiny arguments of the FMA-free rounded `sinpi` and `tanpi` (`Mathri.Pi.piTinyR`): below `2^-60`
 the double-double `π·x·2^560` is rounded in the mode, or the result is NaN, without a TMD axiom.
+The faithful programs need only the truncated product by π rounded up.
 -/
 module
 
 public import Mathri.Pi.F64.AnyMode.NoFma.Fn
 public import Mathri.Pi.F64.AnyMode.Prom
 import Mathri.F64.Word
+import Mathri.F64.Abs
 import Mathri.F64.Scale
 import Mathri.F64.ModeZiv
 import Mathri.F64.EFT
@@ -360,5 +362,38 @@ theorem pnf_tinyR {m : Mode} {w : ℕ} {e : ℝ}
   intro h0
   rw [h0, abs_zero] at low
   exact absurd low (not_le.2 (two_zpow_pos _))
+
+/-! ## A truncated product for the faithful programs -/
+
+/-- Below `2^-60`, the upward approximation to π more than covers the cubic
+correction of either function, and the exact product is within one ulp. -/
+theorem piNfSmall_spec {F : ℝ → ℝ} (hneg : ∀ y, F (-y) = -F y)
+    (hF : ∀ {y : ℝ}, 0 < y → y < Real.pi / 2 ^ 60 → |F y - y| ≤ y / 2 ^ 118)
+    {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero)
+    {x : Binary64} (hx : Fin64 x) (h0 : val x ≠ 0) (hs : |val x| < 1 / 2 ^ 60) :
+    Fin64 (piNfSmall m x) ∧ |val (piNfSmall m x) - F (Real.pi * val x)| ≤
+      ulp (F (Real.pi * val x)) := by
+  have ha := abs_pos.2 h0
+  have hv := hF (mul_pos Real.pi_pos ha)
+    (by rw [← mul_one_div]; exact mul_lt_mul_of_pos_left hs Real.pi_pos)
+  have c := of_decodes (w := wPiNfAbove) (q := 7074237752028441 / 2 ^ 51) (by decide +kernel)
+  push_cast at c
+  refine truncMul_spec (F := fun y => F (Real.pi * y))
+    (fun y => by rw [mul_neg, hneg]) hm c.1 hx ?_ ?_ ?_ ?_ <;> rw [c.2]
+  · positivity
+  · exact le_trans (b := 1) (by linarith only [hs]) (by norm_num)
+  · linarith only [mul_lt_mul_of_pos_right Real.pi_lt_d20 ha, (abs_le.1 hv).2, ha]
+  · have pl := mul_lt_mul_of_pos_right Real.pi_gt_d20 ha
+    have g := ulp_ge (F (Real.pi * |val x|))
+    rw [abs_of_pos (by linarith only [(abs_le.1 hv).1, pl, ha] : 0 < F (Real.pi * |val x|)),
+      show (2 : ℝ) ^ (-53 : ℤ) = 1 / 2 ^ 53 by norm_num] at g
+    linarith only [pl, (abs_le.1 hv).1, g, ha]
+
+theorem piNfSmall_zero {x : Binary64} (hx : Fin64 x) (h0 : val x = 0) (m : Mode) :
+    ExecFloat.Binary.toNatBits (piNfSmall m x) = zeroOf64 x := by
+  rw [piNfSmall, truncMul, abs_eq_word, sp64_zero hx h0]
+  unfold a64Sgn
+  rw [piNfProduct_zero, BitVec.zero_xor]
+  exact piZero_word x
 
 end Mathri.Pi

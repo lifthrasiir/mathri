@@ -395,6 +395,29 @@ private theorem pnf_zeroW (x : Binary64) :
       zeroOf64 x :=
   (toNatBits_ofNatBits64 _ (BitVec.isLt _)).symm.trans (piZero_word x)
 
+/-- Above the last odd integer the binary64 grid consists of even integers. -/
+private theorem pnf_even {x : Binary64} (hx : Fin64 x) (h : ¬alt64Cond wPiNfAll x) :
+    ∃ j : ℤ, val x = 2 * j := by
+  unfold alt64Cond at h
+  rw [word64_abs_toNat, show wPiNfAll.toNat = 0x4340000000000000 from rfl] at h
+  have c := word_cmp hx (c := 0x4340000000000000) (by norm_num)
+  rw [show wordAbs 0x4340000000000000 = 2 ^ 53 by unfold wordAbs; norm_num] at c
+  have hge : (2 : ℝ) ^ (53 : ℤ) ≤ |val x| := by
+    rw [show (2 : ℝ) ^ (53 : ℤ) = 2 ^ 53 by norm_num]
+    rcases Nat.lt_or_ge 0x4340000000000000 (ExecFloat.Binary.toNatBits x % 2 ^ 63) with e | e
+    · exact (c.2.2 e).le
+    · exact (c.2.1 (by omega)).ge
+  obtain ⟨n, hn⟩ := exists_int_of_le (onGrid_val hx) _ hge
+  exact ⟨n, by rw [hn]; norm_num; ring⟩
+
+private theorem pnf_not_half {x : Binary64} {j : ℤ} (hj : val x = 2 * j) (n : ℤ) :
+    val x ≠ n + 1 / 2 := by
+  intro hn
+  have e : ((4 * j : ℤ) : ℝ) = ((2 * n + 1 : ℤ) : ℝ) := by
+    push_cast; linarith only [hn, hj]
+  have : 4 * j = 2 * n + 1 := by exact_mod_cast e
+  omega
+
 /-- **`sinpi` in the directed modes without FMA**: faithful off the integers, the signed zero at
 them. -/
 theorem sinpiNfF_spec {T : D1Tab} (hok : T.ok = true)
@@ -405,14 +428,20 @@ theorem sinpiNfF_spec {T : D1Tab} (hok : T.ok = true)
         ulp (Real.sin (Real.pi * val x))) ∧
     (∀ n : ℤ, val x = n → ExecFloat.Binary.toNatBits (sinpiNfF T.ws m x) = zeroOf64 x) := by
   unfold sinpiNfF
+  by_cases huge : ¬alt64Cond wPiNfAll x
+  · rw [ite_eq_left huge]
+    obtain ⟨j, hj⟩ := pnf_even hx huge
+    refine ⟨fun h => absurd (show val x = ((2 * j : ℤ) : ℝ) by push_cast; exact hj) (h _),
+      fun _ _ => ?_⟩
+    rw [toNatBits_ofNatBits64 _ (BitVec.isLt _), pnf_zeroW]
+  rw [ite_eq_right huge]
   by_cases h : alt64Cond wAnPiTiny x
   · rw [ite_eq_left h]
     have hs := (piTiny_cond hx).1 h
-    refine ⟨fun _ => ?_, fun n hn => ?_⟩
-    · have w := pi_word_tiny h
-      rw [w.2]
-      exact anTinyZ_sin hx w.1 hs
-    · exact pi_tiny_zero hx h (pi_int_zero hs hn).2
+    refine ⟨fun hni => ?_, fun n hn => ?_⟩
+    · exact piNfSmall_spec Real.sin_neg tiny_sin118 hm hx
+        (fun h0 => hni 0 (by simp [h0])) hs
+    · exact piNfSmall_zero hx (pi_int_zero hs hn).2 m
   rw [ite_eq_right h]
   obtain ⟨fy, ⟨j, hj⟩, hy27, hylo⟩ := piArg_spec m hx (pnf_not_tiny hx h)
   set y := piArg m x with hyd
@@ -457,6 +486,13 @@ theorem cospiNfF_spec {T : D1Tab} (hok : T.ok = true)
         ulp (Real.cos (Real.pi * val x))) ∧
     (∀ n : ℤ, val x = n + 1 / 2 → ExecFloat.Binary.toNatBits (cospiNfF T.ws m x) = 0) := by
   unfold cospiNfF
+  by_cases huge : ¬alt64Cond wPiNfAll x
+  · rw [ite_eq_left huge]
+    obtain ⟨j, hj⟩ := pnf_even hx huge
+    refine ⟨fun _ => pnf_exact pi_one.1 ?_, fun n hn => absurd hn (pnf_not_half hj n)⟩
+    rw [pi_one.2, hj, show Real.pi * (2 * (j : ℝ)) = 0 + j * (2 * Real.pi) by ring,
+      Real.cos_add_int_mul_two_pi, Real.cos_zero]
+  rw [ite_eq_right huge]
   by_cases h : alt64Cond wAnCosTiny x
   · rw [ite_eq_left h]
     have hs := (piCos_cond hx).1 h
@@ -527,15 +563,28 @@ theorem tanpiNfF_spec {T : D1Tab} (hok : T.ok = true)
     (∀ n : ℤ, val x = n + 1 / 2 → ExecFloat.Binary.toNatBits (tanpiNfF T.ws m x) =
       0x7ff0000000000000 + n.natAbs % 2 * 2 ^ 63) := by
   unfold tanpiNfF
+  by_cases huge : ¬alt64Cond wPiNfAll x
+  · rw [ite_eq_left huge]
+    obtain ⟨j, hj⟩ := pnf_even hx huge
+    refine ⟨fun h => absurd (show 2 * val x = ((4 * j : ℤ) : ℝ) by rw [hj]; push_cast; ring) (h _),
+      fun n hn => ?_, fun n hn => absurd hn (pnf_not_half hj n)⟩
+    have en : n = 2 * j := by
+      have : (n : ℝ) = ((2 * j : ℤ) : ℝ) := by push_cast; exact hn.symm.trans hj
+      exact_mod_cast this
+    rw [toNatBits_ofNatBits64 _ (BitVec.isLt _), pnf_zeroW, en, Int.natAbs_mul]
+    unfold zeroOf64
+    have := toNatBits_lt64 x
+    rw [show Int.natAbs 2 = 2 from rfl]
+    omega
+  rw [ite_eq_right huge]
   by_cases h : alt64Cond wAnPiTiny x
   · rw [ite_eq_left h]
     have hs := (piTiny_cond hx).1 h
-    refine ⟨fun _ => ?_, fun n hn => ?_, fun n hn => ?_⟩
-    · have w := pi_word_tiny h
-      rw [w.2]
-      exact anTinyZ_tan hx w.1 hs
+    refine ⟨fun hni => ?_, fun n hn => ?_, fun n hn => ?_⟩
+    · exact piNfSmall_spec Real.tan_neg tiny_tan118 hm hx
+        (fun h0 => hni 0 (by simp [h0])) hs
     · obtain ⟨n0, x0⟩ := pi_int_zero hs hn
-      rw [pi_tiny_zero hx h x0, n0]
+      rw [piNfSmall_zero hx x0 m, n0]
       unfold zeroOf64
       have := toNatBits_lt64 x
       rw [Int.natAbs_zero, add_zero, Nat.mod_eq_of_lt (show _ < 2 by omega)]
@@ -726,7 +775,7 @@ theorem sinpiNfCR_spec {T : D1Tab} (hok : T.ok = true)
 `2^-1022`. -/
 theorem tanpiNfCR_spec {T : D1Tab} (hok : T.ok = true)
     (hcr : d1TabCR T.qs Mathri.Sin.F64.CR.AccTableData.c64T = true) {m : Mode}
-    (hm : m = .down ∨ m = .up ∨ m = .towardZero)
+    (_hm : m = .down ∨ m = .up ∨ m = .towardZero)
     {x : Binary64} (hx : Fin64 x) (hl : ¬ alt64Cond wPiNfLo x) :
     tanpiNfCR T.ws m x = ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat ∨
       IsRound m (Real.tan (Real.pi * val x)) (tanpiNfCR T.ws m x) ∨
@@ -774,13 +823,10 @@ theorem tanpiNfCR_spec {T : D1Tab} (hok : T.ok = true)
           Nat.and_two_pow_sub_one_eq_mod, t] at z
         simp at z
       have vk : val x = ((a + 2 * j : ℤ) : ℝ) := by rw [hj, hxn, ha]; push_cast; ring
-      -- the arm is the faithful program's
-      have eF : tanpiNfF T.ws m x = ExecFloat.Binary.ofNatBits
-          (piTanW x (piAnyRed m false y).1).toNat := by
-        unfold tanpiNfF
-        rw [ite_eq_right h, ← hyd, ite_eq_left hex, e1]
-      rw [← eF, tanpiSpecial_int hx vk, ← (tanpiNfF_spec hok hcr hm hx).2.1 _ vk,
-        ExecFloat.Binary.ofNatBits_toNatBits]
+      -- The removed multiple of two leaves the sign of this zero unchanged.
+      rw [tanpiSpecial_int hx vk, (pi_tanW (x := x) e3).1 a ha]
+      have parity (w : ℕ) : (w + (a + 2 * j).natAbs) % 2 = (w + a.natAbs) % 2 := by omega
+      rw [parity]
     · obtain ⟨a, b⟩ := w1 (by omega)
       have e : piNfTanCW x (piAnyRed m false y).1 = piNfTanW x (piAnyRed m false y).1 := by
         have h5 : (piAnyRed m false y).1 &&& 32#32 ≠ 0#32 := fun h0 => by
