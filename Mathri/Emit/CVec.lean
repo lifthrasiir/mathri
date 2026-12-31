@@ -205,10 +205,11 @@ def chain {Γ : List Ty} {t : Ty} : Exp Γ t → List (Exp Γ .bool × Exp Γ t)
 /-- The `cold` functions that are vector functions in the SPMD versions, out of line, and not called on the
 lanes one by one: the program for the rest of the domain, or for the inputs that a short first stage leaves,
 of a function whose inputs may well be there. One lane is seldom there alone, and the vector function costs
-about what two or three calls do. -/
+about what two or three calls do. Keep the full p9 cosine out of line too.
+This shortens the fast path on arm64 with the vector Payne–Hanek reduction. -/
 def vecRest : List String :=
   ["erff_cr_slow", "erfcf_cr_slow", "lgammaf_cr_slow", "log2f_cr_slow", "atan_rest", "atanpi_rest",
-    "asinpi_rest", "acospi_rest"]
+    "asinpi_rest", "acospi_rest", "cos_p9_full"]
 
 /-- The least number of levels of a chain that is flattened. -/
 def chainMin : Nat := 8
@@ -728,7 +729,7 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
     | some g => if g.key != key then throw s!"two functions named '{vname}'" else pure g
     | none => do
       let st ← get
-      let body' := Lower.rows true body
+      let body' := Lower.vector body
       set ({ funs := st.funs, tabs := st.tabs, taken := Std.HashSet.ofList ["act"], rowW := rowPlan body' } : St)
       let pnames ← paramNames name params pts.length
       let (lines, r) ← expr L (some "act") body' (split ps pnames).reverse
@@ -1274,7 +1275,7 @@ def defn {Γ : List Ty} {t : Ty} (L : Nat) (rty name : String) (ps : List String
   -- A choice at the top on a condition that reads no variable (the test of round-to-nearest-even
   -- of `Mathri.F32.Dual`): the same on every lane, so one scalar test chooses which whole program
   -- runs, each arm with its own pools (as `Mathri.Emit.bodyLines`), with no mask.
-  let body := Lower.rows true (dropFlags body)
+  let body := Lower.vector (dropFlags body)
   let vec : M (Array String) := match body with
     | .ite c a b => do
       if !closedIn c Γ.length then return ← whole body

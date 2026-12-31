@@ -43,6 +43,7 @@ MATHRI_HIDDEN extern const uint64_t mathri_tab_j1f_rows[512];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_y0f_rows[512];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_y1f_rows[512];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_j0_rows[2048];
+MATHRI_HIDDEN extern const uint32_t mathri_tab_sin_inv_pi_limbs[64];
 MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_bessel0_far_zero(double x, uint32_t off);
 MATHRI_HIDDEN double mathri_bessel0_far(double x, uint32_t off);
 MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_j0_p0_cold(double x);

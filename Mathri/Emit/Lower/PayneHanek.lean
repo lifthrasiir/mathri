@@ -1,5 +1,6 @@
 /-
-The Payne–Hanek reduction of the binary64 trigonometric functions on 64-bit words (`phRule`).
+The Payne–Hanek reduction of the binary64 trigonometric functions on 64-bit words (`phRule`)
+and pairs of 32-bit limbs in vector code (`phVecRule`).
 
 The programs (`Mathri.Sin.d1PHRIR`, `Mathri.Sin.nfPHRIR`) compute `P = m*W mod 2^192` in products of
 32-bit halves, as the vectors must: a window `W` of six 32-bit limbs out of seven, two carry chains and
@@ -7,6 +8,10 @@ their columns. In scalar code three words of `W` out of four, and the high halve
 take a third of the instructions. The rule finds the bindings that compute `P` (`phOld`), and puts after
 them the bindings that compute it on words (`phNew`), which the rest of the program reads in their place;
 the printer drops the old ones, since nothing reads them.
+
+For vector code, the same table of overlapping pairs supplies each 32-bit limb
+of the window by one shift and a narrowing conversion. The widening multiplies
+stay, but only one carry chain is needed (`VecPH.prod_eq`).
 
 `Tele` is a list of bindings, each in the context of those before it.
 -/
@@ -380,6 +385,249 @@ theorem phRule_good : Good phRule := by
         exact r.rename_evalM m pool _ _ _ (ph_agree m pool ρ)
       · rw [Tele.wrap_failsP _ _ phOld_ok, Tele.wrap_failsP _ _ phNew_ok, Tele.wrap_failsP _ _ phOld_ok]
         exact r.rename_failsP pool _ _ _ (ph_agree .nearest pool ρ)
+    · exact .refl _
+  · exact .refl _
+
+/-! ## Vector products
+
+With 32-bit widening multiplies, the low half of the significand times a limb
+is a 64-bit product. The high half gives a product below 2^53. Add the two
+halves of adjacent low products to this shorter product before propagating
+carries. Each column fits in a word and only one carry chain remains. -/
+
+namespace VecPH
+
+/-- The low half, as a narrowing and a widening conversion. -/
+def low (a : BitVec 64) : BitVec 64 := (a.setWidth 32).setWidth 64
+
+private theorem low_val (a : BitVec 64) : (low a).toNat = a.toNat % 2 ^ 32 := by
+  rw [low, BitVec.toNat_setWidth, BitVec.toNat_setWidth, Nat.mod_eq_of_lt
+    (show a.toNat % 2 ^ 32 < 2 ^ 64 from lt_trans (Nat.mod_lt _ (by norm_num)) (by norm_num))]
+
+private theorem hi_val (a : BitVec 64) : (a >>> 32).toNat = a.toNat / 2 ^ 32 := by
+  rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]
+
+private theorem pair_val (a b : BitVec 64) :
+    (low a + b <<< 32).toNat = a.toNat % 2 ^ 32 + b.toNat % 2 ^ 32 * 2 ^ 32 := by
+  rw [BitVec.toNat_add, low_val, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq]
+  omega
+
+private theorem col_val (a b c : BitVec 64) (hb : b.toNat < 2 ^ 53) :
+    (a >>> 32 + b + low c).toNat = a.toNat / 2 ^ 32 + b.toNat + c.toNat % 2 ^ 32 := by
+  rw [BitVec.toNat_add, BitVec.toNat_add, hi_val, low_val]
+  have := a.isLt
+  omega
+
+private theorem step_val (a b c d : BitVec 64) (hb : b.toNat < 2 ^ 53) :
+    (a >>> 32 + b + low c + d >>> 32).toNat =
+      a.toNat / 2 ^ 32 + b.toNat + c.toNat % 2 ^ 32 + d.toNat / 2 ^ 32 := by
+  rw [BitVec.toNat_add, col_val a b c hb, hi_val]
+  have ha := a.isLt
+  have hd := d.isLt
+  omega
+
+/-- The product from the two rows of partial products. -/
+def columns (t0 t1 t2 t3 t4 t5 u0 u1 u2 u3 u4 : BitVec 64) :
+    BitVec 64 × BitVec 64 × BitVec 64 :=
+  let c1 := t0 >>> 32 + u0 + low t1
+  let c2 := t1 >>> 32 + u1 + low t2 + c1 >>> 32
+  let c3 := t2 >>> 32 + u2 + low t3 + c2 >>> 32
+  let c4 := t3 >>> 32 + u3 + low t4 + c3 >>> 32
+  let c5 := t4 >>> 32 + u4 + low t5 + c4 >>> 32
+  (low t0 + c1 <<< 32, low c2 + c3 <<< 32, low c4 + c5 <<< 32)
+
+private theorem columns_val (t0 t1 t2 t3 t4 t5 u0 u1 u2 u3 u4 : BitVec 64)
+    (h0 : u0.toNat < 2 ^ 53) (h1 : u1.toNat < 2 ^ 53) (h2 : u2.toNat < 2 ^ 53)
+    (h3 : u3.toNat < 2 ^ 53) (h4 : u4.toNat < 2 ^ 53) :
+    let p := columns t0 t1 t2 t3 t4 t5 u0 u1 u2 u3 u4
+    (p.1.toNat + p.2.1.toNat * 2 ^ 64 + p.2.2.toNat * 2 ^ 128) % 2 ^ 192 =
+      (t0.toNat + (u0.toNat + t1.toNat) * 2 ^ 32 + (u1.toNat + t2.toNat) * 2 ^ 64 +
+       (u2.toNat + t3.toNat) * 2 ^ 96 + (u3.toNat + t4.toNat) * 2 ^ 128 +
+       (u4.toNat + t5.toNat) * 2 ^ 160) % 2 ^ 192 := by
+  simp only [columns, pair_val, step_val _ _ _ _ h4, step_val _ _ _ _ h3, step_val _ _ _ _ h2,
+    step_val _ _ _ _ h1, col_val _ _ _ h0]
+  omega
+
+private theorem prod_eq (m w0 w1 w2 w3 w4 w5 : BitVec 64) (hm : m.toNat < 2 ^ 53)
+    (h0 : w0.toNat < 2 ^ 32) (h1 : w1.toNat < 2 ^ 32) (h2 : w2.toNat < 2 ^ 32)
+    (h3 : w3.toNat < 2 ^ 32) (h4 : w4.toNat < 2 ^ 32) (h5 : w5.toNat < 2 ^ 32) :
+    let a := low m
+    let b := m >>> 32
+    Sin.d1Prod m w0 w1 w2 w3 w4 w5 =
+      columns (a * w0) (a * w1) (a * w2) (a * w3) (a * w4) (a * w5)
+        (b * w0) (b * w1) (b * w2) (b * w3) (b * w4) := by
+  intro a b
+  have ha : a.toNat < 2 ^ 32 := by rw [show a = low m from rfl, low_val]; exact Nat.mod_lt _ (by norm_num)
+  have hb : b.toNat < 2 ^ 21 := by rw [show b = m >>> 32 from rfl, hi_val]; omega
+  have small {w : BitVec 64} (hw : w.toNat < 2 ^ 32) : (b * w).toNat < 2 ^ 53 := by
+    rw [BitVec.toNat_mul]
+    refine lt_of_le_of_lt (Nat.mod_le _ _) ?_
+    rw [show (2 : ℕ) ^ 53 = 2 ^ 21 * 2 ^ 32 by norm_num]
+    exact Nat.mul_lt_mul_of_lt_of_lt hb hw
+  have mul {c w : BitVec 64} (hc : c.toNat < 2 ^ 32) (hw : w.toNat < 2 ^ 32) :
+      (c * w).toNat = c.toNat * w.toNat := by
+    rw [BitVec.toNat_mul, show (2 : ℕ) ^ 64 = 2 ^ 32 * 2 ^ 32 by norm_num,
+      Nat.mod_eq_of_lt (Nat.mul_lt_mul_of_lt_of_lt hc hw)]
+  have hb' : b.toNat < 2 ^ 32 := by omega
+  have hab : m.toNat = a.toNat + b.toNat * 2 ^ 32 := by
+    rw [show a = low m from rfl, show b = m >>> 32 from rfl, low_val, hi_val]
+    omega
+  have h := columns_val (a * w0) (a * w1) (a * w2) (a * w3) (a * w4) (a * w5)
+    (b * w0) (b * w1) (b * w2) (b * w3) (b * w4) (small h0) (small h1) (small h2) (small h3) (small h4)
+  simp only at h
+  rw [mul ha h0, mul ha h1, mul ha h2, mul ha h3, mul ha h4, mul ha h5,
+    mul hb' h0, mul hb' h1, mul hb' h2, mul hb' h3, mul hb' h4] at h
+  have e := Sin.d1Prod_spec m w0 w1 w2 w3 w4 w5 hm h0 h1 h2 h3 h4 h5
+  rw [hab] at e
+  obtain ⟨e0, e1, e2⟩ := words_unique (e.trans (Eq.trans (show _ = _ from by
+    rw [show (a.toNat + b.toNat * 2 ^ 32) *
+      (w0.toNat + w1.toNat * 2 ^ 32 + w2.toNat * 2 ^ 64 + w3.toNat * 2 ^ 96 +
+        w4.toNat * 2 ^ 128 + w5.toNat * 2 ^ 160) =
+      (a.toNat * w0.toNat + (b.toNat * w0.toNat + a.toNat * w1.toNat) * 2 ^ 32 +
+        (b.toNat * w1.toNat + a.toNat * w2.toNat) * 2 ^ 64 +
+        (b.toNat * w2.toNat + a.toNat * w3.toNat) * 2 ^ 96 +
+        (b.toNat * w3.toNat + a.toNat * w4.toNat) * 2 ^ 128 +
+        (b.toNat * w4.toNat + a.toNat * w5.toNat) * 2 ^ 160) + b.toNat * w5.toNat * 2 ^ 192 by ring,
+      Nat.add_mul_mod_self_right]) h.symm))
+  exact Prod.ext e0 (Prod.ext e1 e2)
+
+end VecPH
+
+namespace VecPH
+
+/-- Narrow the shifted pair to a limb. The vector printer can then use a
+widening multiply on the low halves without materializing a mask. -/
+def lowIR {Γ : List Ty} (x : Exp Γ .u64) : Exp Γ .u64 := .zext (.trunc x)
+
+/-- Six overlapping pairs from the table already used for scalar reduction. -/
+def limbIR {Γ : List Ty} (q : Exp Γ .u32) (r : Exp Γ .u64) (k : Nat) : Exp Γ .u64 :=
+  lowIR (.shrv (.table "" phB (if k == 0 then q else .iadd q (.word (BitVec.ofNat 32 k)))) r)
+
+/-- The six limbs of the window, and the product with one carry chain. -/
+def product {Γ : List Ty} : Tele (PhCtx Γ) (.u64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 ::
+    .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 ::
+    .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: PhCtx Γ) :=
+  .note (.rem "Each 64-bit entry holds two adjacent 32-bit limbs of B, starting at q through q + 5.") <|
+  .cons "w0" (limbIR (v# 36) (v# 35) 0) <|
+  .cons "w1" (limbIR (v# 37) (v# 36) 1) <|
+  .cons "w2" (limbIR (v# 38) (v# 37) 2) <|
+  .cons "w3" (limbIR (v# 39) (v# 38) 3) <|
+  .cons "w4" (limbIR (v# 40) (v# 39) 4) <|
+  .cons "w5" (limbIR (v# 41) (v# 40) 5) <|
+  .cons "ml" (lowIR (v# 27)) <|
+  .cons "mh" (.shr (v# 28) 32) <|
+  .note (.rem "Split the 53-bit significand at bit 32. Each product by its high half is below 2^53.") <|
+  .cons "t0" (.imul (v# 1) (v# 7)) <|
+  .cons "t1" (.imul (v# 2) (v# 7)) <|
+  .cons "t2" (.imul (v# 3) (v# 7)) <|
+  .cons "t3" (.imul (v# 4) (v# 7)) <|
+  .cons "t4" (.imul (v# 5) (v# 7)) <|
+  .cons "t5" (.imul (v# 6) (v# 7)) <|
+  .cons "u0" (.imul (v# 6) (v# 13)) <|
+  .cons "u1" (.imul (v# 7) (v# 13)) <|
+  .cons "u2" (.imul (v# 8) (v# 13)) <|
+  .cons "u3" (.imul (v# 9) (v# 13)) <|
+  .cons "u4" (.imul (v# 10) (v# 13)) <|
+  .note (.rem "One carry chain. Add the high and low halves of adjacent products to each short product.") <|
+  .cons "c1" (.iadd (.iadd (.shr (v# 10) 32) (v# 4)) (lowIR (v# 9))) <|
+  .cons "c2" (.iadd (.iadd (.iadd (.shr (v# 10) 32) (v# 4)) (lowIR (v# 9))) (.shr (v# 0) 32)) <|
+  .cons "c3" (.iadd (.iadd (.iadd (.shr (v# 10) 32) (v# 4)) (lowIR (v# 9))) (.shr (v# 0) 32)) <|
+  .cons "c4" (.iadd (.iadd (.iadd (.shr (v# 10) 32) (v# 4)) (lowIR (v# 9))) (.shr (v# 0) 32)) <|
+  .cons "c5" (.iadd (.iadd (.iadd (.shr (v# 10) 32) (v# 4)) (lowIR (v# 9))) (.shr (v# 0) 32)) <|
+  .cons "P0" (.iadd (lowIR (v# 15)) (.shl (v# 4) 32)) <|
+  .cons "P1" (.iadd (lowIR (v# 4)) (.shl (v# 3) 32)) <|
+  .cons "P2" (.iadd (lowIR (v# 3)) (.shl (v# 2) 32)) .nil
+
+/-- Leave the three product words on top. -/
+def ren {Γ : List Ty} : Ren (.u64 :: .u64 :: .u64 :: Γ)
+    (.u64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 ::
+     .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 ::
+     .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 ::
+     .u64 :: .u64 :: .u64 :: Γ) :=
+  Ren.ext (Ren.ext (Ren.ext fun v => v.succ.succ.succ.succ.succ.succ.succ.succ.succ.succ.succ.succ.succ.succ.succ.succ.succ.succ.succ.succ.succ.succ.succ.succ.succ.succ.succ))
+
+private theorem low_eq (a : BitVec 64) : low a = a &&& 0xffffffff#64 := by
+  exact BitVec.eq_of_toNat_eq ((low_val _).trans (lo32 _).symm)
+
+private theorem packed : ∀ i < 64, phB.getD i 0 =
+    Sin.d1PB.getD ((i + 1) % 64) 0 <<< 32 ||| Sin.d1PB.getD i 0 := by decide +kernel
+
+private theorem words (ax : BitVec 64) :
+    let sft := 0x7fe#64 - ax >>> 52
+    let q : BitVec 32 := (sft >>> 5).setWidth 32
+    let r := (sft &&& 0x1f#64).toNat % 64
+    let m := (ax &&& 0xfffffffffffff#64) + 0x10000000000000#64
+    let w := Sin.d1Win sft
+    let V (k : ℕ) := low (phB.getD ((q + BitVec.ofNat 32 k).toNat % 64) 0 >>> r)
+    let a := low m
+    let b := m >>> 32
+    Sin.d1Prod m w.1 w.2.1 w.2.2.1 w.2.2.2.1 w.2.2.2.2.1 w.2.2.2.2.2 =
+      columns (a * V 0) (a * V 1) (a * V 2) (a * V 3) (a * V 4) (a * V 5)
+        (b * V 0) (b * V 1) (b * V 2) (b * V 3) (b * V 4) := by
+  intro sft q r m w V a b
+  have hw : w = (V 0, V 1, V 2, V 3, V 4, V 5) := by
+    have eq (k : ℕ) : V k =
+        ((Sin.d1PB.getD ((q + BitVec.ofNat 32 (k + 1)).toNat % 64) 0 <<< 32 |||
+          Sin.d1PB.getD ((q + BitVec.ofNat 32 k).toNat % 64) 0) >>> r) &&& 0xffffffff#64 := by
+      unfold V
+      rw [low_eq, packed _ (Nat.mod_lt _ (by norm_num)), idx]
+    rw [eq 0, eq 1, eq 2, eq 3, eq 4, eq 5]
+    simp only [Nat.reduceAdd, BitVec.ofNat_eq_ofNat, BitVec.add_zero]
+    rfl
+  have hm : m.toNat < 2 ^ 53 := by
+    have hb : (ax &&& 0xfffffffffffff#64).toNat ≤ 0xfffffffffffff := by
+      rw [BitVec.toNat_and]; exact Nat.and_le_right
+    unfold m
+    rw [BitVec.toNat_add]
+    exact lt_of_le_of_lt (Nat.mod_le _ _) (by show _ + 0x10000000000000 < _; omega)
+  have lt (k : ℕ) : (V k).toNat < 2 ^ 32 := by
+    unfold V
+    rw [low_val]
+    exact Nat.mod_lt _ (by norm_num)
+  rw [hw]
+  exact prod_eq m _ _ _ _ _ _ hm (lt 0) (lt 1) (lt 2) (lt 3) (lt 4) (lt 5)
+
+set_option maxRecDepth 4096 in
+private theorem agree {Γ : List Ty} (m : Mode) (pool : Nat → Binary32) (ρ : Env (.u64 :: Γ)) :
+    Ren.Agree ren (phOld.env m pool ρ) (product.env m pool (phOld.env m pool ρ)) := by
+  cases ρ with | cons ax ρ =>
+  have h := words ax
+  simp only [Sin.d1Win, Sin.d1Prod, columns, low, Prod.mk.injEq,
+    BitVec.ofNat_eq_ofNat, BitVec.add_zero] at h
+  obtain ⟨h0, h1, h2⟩ := h
+  intro t v
+  simp only [phOld, product, limbIR, lowIR, Tele.env, Exp.evalM, Env.get, d1PB_length,
+    phB_length, Nat.reduceBEq, Bool.false_eq_true, ↓reduceIte]
+  match v with
+  | .zero => simp only [ren, Ren.ext, Env.get]; exact h2.symm
+  | .succ .zero => simp only [ren, Ren.ext, Env.get]; exact h1.symm
+  | .succ (.succ .zero) => simp only [ren, Ren.ext, Env.get]; exact h0.symm
+  | .succ (.succ (.succ v)) => simp only [ren, Ren.ext, Env.get]
+
+private theorem product_ok {Γ : List Ty} : (product (Γ := Γ)).ok = true := rfl
+
+end VecPH
+
+/-- Payne–Hanek for vector code, using the scalar table and widening products. -/
+def phVecRule : Rule := fun _ Γ _ e =>
+  match Γ, e with
+  | .bv 64 :: Γ, .let_ nm a b =>
+    match (phOld (Γ := Γ)).take (.let_ nm a b) with
+    | some r => phOld.wrap (VecPH.product.wrap (r.rename VecPH.ren))
+    | none => .let_ nm a b
+  | _, e => e
+
+theorem phVecRule_good : Good phVecRule := by
+  intro cold Γ t e
+  unfold phVecRule
+  split
+  · split
+    · rename_i r hr
+      refine Exp.Same.trans ⟨fun m pool ρ => ?_, fun pool ρ => ?_⟩ (Tele.take_same _ _ hr)
+      · rw [Tele.wrap_evalM, Tele.wrap_evalM, Tele.wrap_evalM]
+        exact r.rename_evalM m pool _ _ _ (VecPH.agree m pool ρ)
+      · rw [Tele.wrap_failsP _ _ phOld_ok, Tele.wrap_failsP _ _ VecPH.product_ok, Tele.wrap_failsP _ _ phOld_ok]
+        exact r.rename_failsP pool _ _ _ (VecPH.agree .nearest pool ρ)
     · exact .refl _
   · exact .refl _
 

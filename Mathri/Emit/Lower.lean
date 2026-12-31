@@ -18,7 +18,7 @@ The passes, in order:
 * `signRule`, `lowRule`: signs moved in a float register, masks without wide constants;
 * `rows`: the entries of a table's row, each read from the start of the row.
 
-The vector printer (`Mathri.Emit.CVec`) prints the program itself, with `rows` alone.
+The vector printer (`Mathri.Emit.CVec`) applies `phVecRule` for Payne–Hanek before `rows`.
 -/
 module
 
@@ -54,5 +54,13 @@ theorem lower_same {Γ : List Ty} {t : Ty} (e : Exp Γ t) (cold : Bool) : (lower
   (Exp.bottomUp_same nameRule_good _ _).trans <|
   (Exp.bottomUp_same eqRule_good _ _).trans <|
   Exp.bottomUp_same phRule_good _ _
+
+/-- The vector printer uses widening multiplies for the Payne–Hanek product. -/
+def vector {Γ : List Ty} {t : Ty} (e : Exp Γ t) : Exp Γ t :=
+  rows true (e.bottomUp phVecRule false)
+
+/-- Vector lowering also keeps the value and the failures in every mode. -/
+theorem vector_same {Γ : List Ty} {t : Ty} (e : Exp Γ t) : (vector e).Same e :=
+  (rows_same _ _).trans (Exp.bottomUp_same phVecRule_good _ _)
 
 end Mathri.Emit.Lower

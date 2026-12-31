@@ -3358,7 +3358,6 @@ MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD mv_f32x16 mathri_powrf_p0_nofma_full_l
 MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD float mathri_powrf_cr_slow_fma(float x, float y);
 MATHRI_HIDDEN extern const uint64_t mathri_tab_sin_sincos[1024];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_sin_inv_pi_words[64];
-MATHRI_HIDDEN extern const uint32_t mathri_tab_sin_inv_pi_limbs[64];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_sin_inv_pi_digits[64];
 struct mathri_mul_256x256_r { uint64_t r0; uint64_t r1; uint64_t r2; uint64_t r3; uint64_t r4; uint64_t r5; uint64_t r6; uint64_t r7; };
 MATHRI_HIDDEN struct mathri_mul_256x256_r mathri_mul_256x256(uint64_t a0, uint64_t a1, uint64_t a2, uint64_t a3, uint64_t b0, uint64_t b1, uint64_t b2, uint64_t b3);
