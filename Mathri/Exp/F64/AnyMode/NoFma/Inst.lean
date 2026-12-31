@@ -1,6 +1,6 @@
 /-
 The binary64 `exp` of the directed modes without FMA on every `x` (`wide`): the program of every mode
-(`Mathri.Exp.expnAnyIR`) below `690`, the accurate path of `exp_cr` next to the ends of the range
+(`Mathri.Exp.expnAnyIR`) for `2^-56 ≤ |x| < 512`, the accurate path of `exp_cr` next to the ends of the range
 (`Mathri.Exp2.wideFn`). `mathri_exp_p0` … `_p49` run it outside round-to-nearest (`Mathri.AltMode64`,
 `Mathri.Registry.altModes64NoFma`).
 -/
@@ -157,7 +157,8 @@ theorem wide_spec (name : String) (m : Mode) (hm : m = .down ∨ m = .up ∨ m =
       (e64ShellG wHiE64 wLoE64 (fun x => accFE F64.Inst.I Mathri.Exp2.F64.Data.D
         (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)))) := by
     funext x
-    refine wideFn_runM m name (fun y => expnAnyIR_evalM _ _ _ _ _) (fun y ax => ?_) x
+    refine wideFn_runM m name (fun y => expnAnyIR_evalM _ _ _ _ _) (fun y ax => ?_)
+      (by decide) (by decide) (by decide) x
     rw [Exp.evalM_of_noRnd _ _ _ (accCallG_noRnd _ _ _ _)]
     exact accCallE_ir _ _ _ _ _
   rw [run]
@@ -177,9 +178,9 @@ theorem wide_spec (name : String) (m : Mode) (hm : m = .down ∨ m = .up ∨ m =
   · rw [hfar.2 inf64 (by decide)]; exact e4
   · rw [hfar.2 ninf64 (by decide)]; exact e5
   rw [zpow_zero, one_mul]
-  by_cases hc : alt64Cond wExpAny x
+  by_cases hc : alt64Cond wExpAny x ∧ ¬alt64Cond wTiny64 x
   · rw [show wideF wExpAny _ _ x = expnAny Exp2.F64.AnyMode.Data.T512 m x from ite_eq_left hc]
-    exact expnAny_spec Exp2.F64.AnyMode.Data.tab512OK hm hx (expAny_cond hc).2
+    exact expnAny_spec Exp2.F64.AnyMode.Data.tab512OK hm hx (expAny_cond hc.1).2
   rw [show wideF wExpAny (expnAny Exp2.F64.AnyMode.Data.T512 m) _ x = e64ShellG wHiE64 wLoE64 _ x from ite_eq_right hc]
   have h0 := Real.exp_pos (val x)
   rcases efShell_fin (fun x => accFE F64.Inst.I Mathri.Exp2.F64.Data.D

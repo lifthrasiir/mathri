@@ -1,6 +1,6 @@
 /-
 The binary64 `exp10` of the directed modes without FMA on every `x` (`wide`): the program of every mode
-(`Mathri.Exp10.e10nAnyIR`) below `300`, the accurate path of `exp10_cr` next to the ends of the range
+(`Mathri.Exp10.e10nAnyIR`) for `2^-56 ≤ |x| < 256`, the accurate path of `exp10_cr` next to the ends of the range
 (`Mathri.Exp2.wideFn`). `mathri_exp10_p0` … `_p49` run it outside round-to-nearest (`Mathri.AltMode64`,
 `Mathri.Registry.altModes64NoFma`).
 -/
@@ -115,9 +115,15 @@ namespace Mathri.Exp10.F64.AnyMode.NoFma.Inst
 
 open Mathri.IR Mathri.Exp10 Mathri.Exp2 Mathri.F64 FloatLib.Floats
 
+/-- Stop at 256 for a power-of-two bound on the shifted word range. -/
+def wWide : BitVec 64 := 0x4070000000000000#64
+
+private theorem wWide_cond {x : Binary64} (h : alt64Cond wWide x) : Fin64 x ∧ |val x| < 300 :=
+  e10Any_cond (lt_of_lt_of_le h (by decide : wWide.toNat ≤ wExp10Any.toNat))
+
 /-- The program, printed as `name`. -/
 def wide (name : String) : Fn1D :=
-  wideFn wHiT64 wLoT64 wExp10Any (e10nAnyIR Exp2.F64.AnyMode.Data.T512)
+  wideFn wHiT64 wLoT64 wWide (e10nAnyIR Exp2.F64.AnyMode.Data.T512)
     (accCallE10 F64.Inst.I Mathri.Exp2.F64.Data.D _) false name
 
 private theorem tiny {x : ℝ} (h : |x| < 1 / 2 ^ 56) : |(10 : ℝ) ^ x - 1| ≤ 6 / 2 ^ 56 := by
@@ -136,15 +142,16 @@ private theorem tiny {x : ℝ} (h : |x| < 1 / 2 ^ 56) : |(10 : ℝ) ^ x - 1| ≤
 /-- **Faithful in the directed modes on every input**, with the ends of `Exp10SpecEnds64`. -/
 theorem wide_spec (name : String) (m : Mode) (hm : m = .down ∨ m = .up ∨ m = .towardZero) :
     Exp10Spec64 ((wide name).runM m) 0 := by
-  have run : (wide name).runM m = wideF wExp10Any (e10nAny Exp2.F64.AnyMode.Data.T512 m)
+  have run : (wide name).runM m = wideF wWide (e10nAny Exp2.F64.AnyMode.Data.T512 m)
       (e64ShellG wHiT64 wLoT64 (fun x => accFE10 F64.Inst.I Mathri.Exp2.F64.Data.D
         (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)))) := by
     funext x
-    refine wideFn_runM m name (fun y => e10nAnyIR_evalM _ _ _ _ _) (fun y ax => ?_) x
+    refine wideFn_runM m name (fun y => e10nAnyIR_evalM _ _ _ _ _) (fun y ax => ?_)
+      (by decide) (by decide) (by decide) x
     rw [Exp.evalM_of_noRnd _ _ _ (accCallG_noRnd _ _ _ _)]
     exact accCallE10_ir _ _ _ _ _
   rw [run]
-  have hfar := wideF_far e10Any_cond (e10nAny Exp2.F64.AnyMode.Data.T512 m)
+  have hfar := wideF_far wWide_cond (e10nAny Exp2.F64.AnyMode.Data.T512 m)
     (e64ShellG wHiT64 wLoT64 (fun x => accFE10 F64.Inst.I Mathri.Exp2.F64.Data.D
         (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x))))
   obtain ⟨e1, e2, e3, e4, e5⟩ := e10Shell_ends (fun x => accFE10 F64.Inst.I Mathri.Exp2.F64.Data.D
@@ -164,10 +171,10 @@ theorem wide_spec (name : String) (m : Mode) (hm : m = .down ∨ m = .up ∨ m =
   · rw [hfar.2 inf64 (by decide)]; exact e4
   · rw [hfar.2 ninf64 (by decide)]; exact e5
   rw [zpow_zero, one_mul]
-  by_cases hc : alt64Cond wExp10Any x
-  · rw [show wideF wExp10Any _ _ x = e10nAny Exp2.F64.AnyMode.Data.T512 m x from ite_eq_left hc]
-    exact e10nAny_spec Exp2.F64.AnyMode.Data.tab512OK hm hx (e10Any_cond hc).2
-  rw [show wideF wExp10Any (e10nAny Exp2.F64.AnyMode.Data.T512 m) _ x = e64ShellG wHiT64 wLoT64 _ x from ite_eq_right hc]
+  by_cases hc : alt64Cond wWide x ∧ ¬alt64Cond wTiny64 x
+  · rw [show wideF wWide _ _ x = e10nAny Exp2.F64.AnyMode.Data.T512 m x from ite_eq_left hc]
+    exact e10nAny_spec Exp2.F64.AnyMode.Data.tab512OK hm hx (wWide_cond hc.1).2
+  rw [show wideF wWide (e10nAny Exp2.F64.AnyMode.Data.T512 m) _ x = e64ShellG wHiT64 wLoT64 _ x from ite_eq_right hc]
   have hhi' := mul_log10_lt_iff.1 hhi
   have h0 := exp10_pos (val x)
   rcases e10Shell_fin (fun x => accFE10 F64.Inst.I Mathri.Exp2.F64.Data.D
