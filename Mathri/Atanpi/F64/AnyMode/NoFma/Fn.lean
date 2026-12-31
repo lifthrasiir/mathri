@@ -11,6 +11,7 @@ module
 
 public import Mathri.Atanpi.F64.AnyMode.ArcFn
 public import Mathri.Atanpi.F64.AnyMode.NoFma.Mul
+public import Mathri.Atanpi.F64.AnyMode.NoFma.WordRound
 public import Mathri.F64.ModeEnds
 public import Mathri.F64.TruncMul
 public import Mathri.Atan.F64.AnyMode.NoFma.ArcFn
@@ -72,8 +73,8 @@ noncomputable def anpF (m : Mode) (x : Binary64) : Binary64 :=
 
 /-- The rounded `atanpi`, or NaN. -/
 noncomputable def anpCR (m : Mode) (x : Binary64) : Binary64 :=
-  if (bits64 x &&& 0x7fffffffffffffff#64).toNat < wAnTiny then
-    ExecFloat.Binary.add (atpTiny x) (atpEta x) m
+  if (bits64 x &&& 0x7fffffffffffffff#64).toNat < 0x3df0000000000000 then
+    WordTiny.directed m x
   else if (bits64 x &&& 0x7fffffffffffffff#64).toNat < wIvBig then
     if (bits64 x &&& 0x7fffffffffffffff#64).toNat = wOne64 then anpQuarter x
     else zivDDN m (ExecFloat.Binary.ofNatBits wIvE) (anpHL m x).1 (anpHL m x).2
@@ -184,8 +185,8 @@ def anpFn (name : String) : Fn1D := ⟨name,
 
 /-- The rounded program. -/
 def anpCRFn (name : String) : Fn1D :=
-  ⟨name, anpIR 0x0850000000000000#64 anpArcIR
-    (.add64 atpTinyIR (atpEtaIR (v# 0))) (zivDDNIR wIvE)⟩
+  ⟨name, anpIR 0x3df0000000000000#64 anpArcIR
+    WordTiny.directedIR (zivDDNIR wIvE)⟩
 
 private theorem anp_middle (lo w : BitVec 64) (h : lo.toNat ≤ wIvBig) :
     (w - lo).toNat < (BitVec.ofNat 64 wIvBig - lo).toNat ↔
@@ -244,9 +245,8 @@ theorem anpFn_runM (name : String) (m : Mode) (x : Binary64) : (anpFn name).runM
 
 theorem anpCRFn_runM (name : String) (m : Mode) (x : Binary64) :
     (anpCRFn name).runM m x = anpCR m x :=
-  anp_runM 0x0850000000000000#64 (by decide) _ _ _ m x _ (zivDDN m (ExecFloat.Binary.ofNatBits wIvE))
-    (fun _ => anpArcIR_evalM ..) (fun h => by
-      simp only [Exp.evalM, atpTinyIR_evalM m _ x (h.trans (by decide)), atpEtaIR, Env.get, atpEta])
+  anp_runM 0x3df0000000000000#64 (by decide) _ _ _ m x _ (zivDDN m (ExecFloat.Binary.ofNatBits wIvE))
+    (fun _ => anpArcIR_evalM ..) (fun _ => WordTiny.directedIR_evalM ..)
     (by simp only [zivDDNIR_evalM])
 
 /-- `ansArc`, on `[x]`. -/

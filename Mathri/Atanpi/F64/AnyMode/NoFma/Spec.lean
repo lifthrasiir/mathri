@@ -232,30 +232,6 @@ private theorem atp_far {m : Mode} (hm : IvDir m) {x : Binary64} (hx : Fin64 x)
     rw [one_mul, abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2)]
     linarith only [d2, this]
 
-/-- `arctan` next to the identity. -/
-private theorem atp_near (X : ℝ) (X0 : 0 < X) (Xs : X ≤ 1 / 2 ^ 500) :
-    |arctan X - X| ≤ X / 2 ^ 120 := by
-  have a1 := Mathri.Real.abs_arctan_le X
-  rw [abs_of_pos X0] at a1
-  have a2 := (le_abs_self _).trans a1
-  have low := Mathri.Real.div_one_add_sq_le_arctan X0.le
-  have p : (0 : ℝ) < 1 + X ^ 2 := by positivity
-  have cube : X - X / (1 + X ^ 2) ≤ X ^ 3 := by
-    have e : X - X / (1 + X ^ 2) = X ^ 3 / (1 + X ^ 2) := by
-      rw [eq_div_iff p.ne', sub_mul, div_mul_cancel₀ _ p.ne']; ring
-    rw [e]
-    exact div_le_self (pow_nonneg X0.le 3) (le_add_of_nonneg_right (sq_nonneg X))
-  have sq : X ^ 2 ≤ 1 / 2 ^ 120 := (pow_le_pow_left₀ X0.le Xs 2).trans (by norm_num)
-  have c2 : X ^ 3 ≤ X / 2 ^ 120 := by
-    have := mul_le_mul_of_nonneg_left sq X0.le
-    linarith only [this]
-  rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.2 a2)]
-  linarith only [low, cube, c2]
-
-private theorem atp_le (X : ℝ) : arctan X ≤ π := by
-  have a := arctan_lt_pi_div_two X
-  linarith only [a, pi_pos]
-
 /-- **Next to a large grid point**: `add(h0, τ·2^-1074)` is `h0 + τ·δ` rounded in the mode, for
 `h0 = k·2^-54` with `1/2 ≤ |h0| ≤ 1`, `τ = ±1` and `0 < δ ≤ 3·2^-56`. -/
 private theorem anc_far {m : Mode} (hm : IvDir m) {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b)
@@ -855,16 +831,18 @@ theorem anpF_spec {m : Mode} (hm : IvDir m) {x : Binary64} (hx : Fin64 x) :
 
 /-- **`anpCR` is NaN or `atanpi x` rounded in the mode**, from `2^-1019` on. -/
 theorem anpCR_spec {m : Mode} (hm : IvDir m) {x : Binary64} (hx : Fin64 x)
-    (lo : 0x0040000000000000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63) :
+    (_lo : 0x0040000000000000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63) :
     anpCR m x = ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat ∨
       IsRound m (atanpiR (val x)) (anpCR m x) := by
   unfold anpCR
   rw [atp_mask]
   split_ifs with a b c
-  · exact .inr (atp_tinyCR hm (G := arctan) arctan_neg atp_near atp_le hx (a.trans (by decide)) lo)
+  · exact WordTiny.directed_spec tnReal_atanpi (fun t => by
+      unfold atanpiR
+      rw [arctan_neg, neg_div]) hm (by rw [sp64_absW]; exact a)
   · obtain ⟨g, v, og, v0⟩ := anp_quarter hx (by rw [atp_mask]; exact c)
     refine .inr (isRound_exact hm g v og v0)
-  · obtain ⟨p1, p2, e, el, l, h⟩ := anp_mid m hx (not_lt.1 a) b
+  · obtain ⟨p1, p2, e, el, l, h⟩ := anp_mid m hx (le_trans (by decide) (not_lt.1 a)) b
     exact zivDDN_spec m (anp_dd p1 p2 e el l h)
   · exact .inr (atp_far hm hx (not_lt.1 b)).1
 
