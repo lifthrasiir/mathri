@@ -29,7 +29,8 @@ namespace Mathri.F64
 open Mathri.IR FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 /-- The words of a block: `c ≈ ch`, `lo` and `hi` around `c - ch`; the operands of the results from `B` up,
-for a positive `x` (`hP`, `uP`) and a negative one (`hN`, `uN`); the tiny range `[L, S)` of `|x|`. -/
+for a positive `x` (`hP`, `uP`) and a negative one (`hN`, `uN`); the tiny range `[L, S)` of `|x|`. With `B` the word of `∞`
+there is no large `x`, and the block is a branch on the tiny range (`linTinyIR`). -/
 structure LinQ where
   ch : ℕ
   lo : ℕ
@@ -85,6 +86,18 @@ def linIR {Γ : List Ty} (p : LinQ) (x : Var Γ .f64) (b : Exp Γ .f64) : Exp Γ
     (v# 1)
     (b.rename fun v => .succ (.succ (.succ (.succ v))))))))
 
+/-- The block without large inputs: `c·x` on a branch, which is predictable where nearly all of the inputs
+that `b` is for are tiny. -/
+def linTinyIR {Γ : List Ty} (p : LinQ) (x : Var Γ .f64) (b : Exp Γ .f64) : Exp Γ .f64 :=
+  .note (.rem "A tiny x: c*x lies between y and z, h*x plus two bounds of (c - h)*x, and is right if these") <|
+  .note (.rem "round alike.") <|
+  .ite (.expect (linTinyE p x) true)
+    -- y: [y, …], z: [z, y, …]
+    (.let_ "y" (.fma64 (.f64 p.ch) (.var x) (.mul64 (.var x) (.f64 p.lo)))
+    (.let_ "z" (.fma64 (.f64 p.ch) (.var x.succ) (.mul64 (.var x.succ) (.f64 p.hi)))
+    (.ite (.expect (.eq (.bits64 (v# 1)) (.bits64 (v# 0))) true) (v# 1) (b.rename fun v => .succ (.succ v)))))
+    b
+
 end Mathri.F64
 
 namespace Mathri.IR
@@ -93,7 +106,7 @@ open FloatLib.Floats Mathri.F64
 
 /-- The block in front of `b`, if `b` is a binary64. -/
 def Exp.linArm (p : LinQ) {Γ : List Ty} (x : Var Γ .f64) : {t : Ty} → Exp Γ t → Exp Γ t
-  | .f64, b => linIR p x b
+  | .f64, b => if p.B = 0x7ff0000000000000 then linTinyIR p x b else linIR p x b
   | _, b => b
 
 /-- `e` with the block in front of its slow path, which is the second arm of the first choice of `e`; `x` is
@@ -144,7 +157,7 @@ instance (p : LinQ) (x : Binary64) : Decidable (LinTakes p x) := by unfold LinTa
 structure LinQ.Ok (p : LinQ) : Prop where
   L : p.L < p.S
   S : p.S ≤ p.B
-  B : p.B < 0x7ff0000000000000
+  B : p.B ≤ 0x7ff0000000000000
 
 private theorem word_inj (a b : Binary64) :
     BitVec.ofNat 64 (ExecFloat.Binary.toNatBits a) = BitVec.ofNat 64 (ExecFloat.Binary.toNatBits b) ↔
@@ -190,6 +203,10 @@ theorem linPosE_eval :
   change BitVec.toNat (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (ρ.get x))) < 2 ^ 63 ↔ _
   rw [word64_toNat]
 
+omit hp in
+theorem not_linFar (h : p.B = 0x7ff0000000000000) (X : Binary64) : ¬ LinFar p X := by
+  unfold LinFar; omega
+
 theorem linUE_eval : (linUE p x).evalP pool ρ = linU p (ρ.get x) := by
   simp only [linUE, linU, Exp.evalP, linTinyE_eval hp, linFarE_eval hp, linPosE_eval, decide_eq_true_eq]
 
@@ -219,6 +236,32 @@ theorem linIR_eval (b : Exp Γ .f64) :
   exact if_congr (test_iff (linY p (ρ.get x)) (linZ p (ρ.get x)) (LinTiny p (ρ.get x)) (LinFar p (ρ.get x)))
     rfl rfl
 
+theorem linTinyIR_eval (h : p.B = 0x7ff0000000000000) (b : Exp Γ .f64) :
+    (linTinyIR p x b).evalP pool ρ = if LinTakes p (ρ.get x) then linY p (ρ.get x) else b.evalP pool ρ := by
+  have hf := not_linFar h (ρ.get x)
+  have hr : ∀ y z : Binary64, (b.rename (Δ := .f64 :: .f64 :: Γ) fun v => .succ (.succ v)).evalP pool
+      (.cons z (.cons y ρ)) = b.evalP pool ρ := fun _ _ => b.rename_evalP pool _ ρ _ fun _ => rfl
+  simp only [linTinyIR, Exp.evalP, Env.get, linTinyE_eval hp, hr, decide_eq_true_eq, word_inj]
+  by_cases ht : LinTiny p (ρ.get x)
+  · have eu : linU p (ρ.get x) = ρ.get x := ite_eq_left ht
+    have eh : linH p (ρ.get x) = d64 p.ch := ite_eq_right hf
+    have ey : linY p (ρ.get x) = ExecFloat.Binary.fma (d64 p.ch) (ρ.get x) (ρ.get x * d64 p.lo) := by
+      rw [linY, eu, eh]
+    have ez : linZ p (ρ.get x) = ExecFloat.Binary.fma (d64 p.ch) (ρ.get x) (ρ.get x * d64 p.hi) := by
+      rw [linZ, eu, eh]
+    rw [ite_eq_left ht, ey]
+    refine if_congr ⟨fun e => ⟨.inl ht, by rw [ey, ez]; exact e⟩, fun e => ?_⟩ rfl rfl
+    have := e.2
+    rwa [ey, ez] at this
+  · rw [ite_eq_right ht, ite_eq_right fun c : LinTakes p (ρ.get x) => c.1.elim ht hf]
+
+theorem linArm_eval (b : Exp Γ .f64) :
+    (b.linArm p x).evalP pool ρ = if LinTakes p (ρ.get x) then linY p (ρ.get x) else b.evalP pool ρ := by
+  unfold Exp.linArm
+  split
+  · exact linTinyIR_eval hp pool ρ x ‹_› b
+  · exact linIR_eval hp pool ρ x b
+
 end eval
 
 /-- **The program with the block** returns what it did, or `linY` where the block takes `x`. -/
@@ -239,7 +282,7 @@ theorem quickLin_evalP {p : LinQ} (hp : p.Ok) (pool : ℕ → Binary32) (X : Bin
     intro x ρ h
     cases t
     case f64 =>
-      simp only [Exp.quickLin, Exp.linArm, Exp.evalP, linIR_eval hp]
+      simp only [Exp.quickLin, Exp.evalP, linArm_eval hp]
       rw [h]
       split
       · exact .inl rfl
@@ -281,8 +324,13 @@ theorem quickLin_failsP (p : LinQ) (pool : ℕ → Binary32) {Γ : List Ty} {t :
               pool (.cons z (.cons y (.cons h (.cons u ρ)))) = false :=
           fun _ _ _ _ => (Exp.rename_failsP pool b (Δ := .f64 :: .f64 :: .f64 :: .f64 :: Γ)
             (fun v => .succ (.succ (.succ (.succ v)))) ρ _ fun _ => rfl).trans h2
-        simp only [linIR, linUE, linHE, linTinyE, linFarE, linPosE, Exp.failsP, hr, Bool.or_false,
-          ite_self]
+        have hr2 : ∀ y z : Binary64, (b.rename (Δ := .f64 :: .f64 :: Γ) fun v => .succ (.succ v)).failsP pool
+            (.cons z (.cons y ρ)) = false :=
+          fun _ _ => (Exp.rename_failsP pool b (Δ := .f64 :: .f64 :: Γ) (fun v => .succ (.succ v)) ρ _
+            fun _ => rfl).trans h2
+        split
+        · simp only [linTinyIR, linTinyE, Exp.failsP, hr2, h2, Bool.or_false, ite_self]
+        · simp only [linIR, linUE, linHE, linTinyE, linFarE, linPosE, Exp.failsP, hr, Bool.or_false, ite_self]
     all_goals exact h
   | _ => intro x ρ h; exact h
 

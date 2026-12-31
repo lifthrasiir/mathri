@@ -348,6 +348,7 @@ public import Mathri.Atanpi.F64.P27.AcosGen
 public import Mathri.Atanpi.F64.P27.Gen
 public import Mathri.Atanpi.F64.CR.Gen
 public import Mathri.Atanpi.F64.CR.ZGen
+public import Mathri.Atanpi.F64.CR.QuickInst
 public import Mathri.Atanpi.F64.CR.RowGen
 public import Mathri.Atanpi.F64.IN.Gen
 public import Mathri.Atanpi.F64.IN.ZGen
@@ -1522,7 +1523,7 @@ def atanpi : Fam where
   F := Atanpi.atanpi
   ladder := [prog Atanpi.ofAtanpi Atanpi.F64.P27.Gen.p27,
     progV Atanpi.ofAtanpi Atanpi.F64.P0.ZGen.p0 Atanpi.F64.P0.ZGen.p0V,
-    prog Atanpi.ofAtanpiCR Atanpi.F64.CR.ZGen.cr]
+    progV Atanpi.ofAtanpiCR Atanpi.F64.CR.QuickInst.atanpi_cr Atanpi.F64.CR.ZGen.cr]
   work := [prog Atanpi.ofAtanpi Atanpi.F64.P28.Gen.p28,
     prog Atanpi.ofAtanpi Atanpi.F64.P13.Gen.p13,
     prog Atanpi.ofAtanpi Atanpi.F64.P4.Gen.p4]
@@ -1536,7 +1537,7 @@ def asinpi : Fam where
   ladder := [prog Atanpi.ofAsinpi Atanpi.F64.P26.AsinGen.p26,
     prog Atanpi.ofAsinpi Atanpi.F64.P2.AsinGen.p2,
     prog Atanpi.ofAsinpi Atanpi.F64.P0.AsinArcGen.p0,
-    prog Atanpi.ofAsinpiCR Atanpi.F64.CR.RowGen.asinpi_cr]
+    progV Atanpi.ofAsinpiCR Atanpi.F64.CR.QuickInst.asinpi_cr Atanpi.F64.CR.RowGen.asinpi_cr]
   work := [prog Atanpi.ofAsinpi Atanpi.F64.P27.AsinGen.p27,
     prog Atanpi.ofAsinpi Atanpi.F64.P3.AsinGen.p3]
   ladderNoFma := [prog Atanpi.ofAsinpi Atanpi.F64.P27.AsinGen.p27NoFma,

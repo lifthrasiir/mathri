@@ -85,7 +85,11 @@ Within 2<sup>3</sup> and 2<sup>27</sup> ulp, with FMA: the core of `asin_p2` and
 
 The fast path is `atanpi_cr`'s ([atanpi.md](atanpi.md)) on `asin`'s pair: `Mathri.Atanpi.mulZ_ziv` takes `(H, L)` within `37·2^-69` of `arcsin a` (`Mathri.Atan.sqAsinCRF_ziv`) to a pair within `38·2^-69` of `asinpi a`, and Ziv's test at `40·2^-69` ([atanpi.md](atanpi.md#mathri_atanpi_cr)) gives `RN(asinpi a)`. The fast path has no branch, so the SPMD versions run the same program.
 
-The scalar program with FMA runs the first stage of `asin_cr` ([atan.md](atan.md#the-two-stage-programs-with-fma)) before these, on `2^-26 ≤ |x| < 1`. Its rows hold the coefficients of `arcsin(√w)/√w` over `π`, and the constants `π/2` and `π` become `1/2` and `1`, so no product by `1/π` is left: it runs the operations of `asin`, with the same constants of the test, which 1.6% of the inputs fail. The theorem is `Mathri.Atanpi.F64.CR.RowGen.asinpi_cr`. The SPMD versions run the same program; the lanes outside its range run the program above together, as a vector function out of line (`Mathri.Emit.Vec.vecRest`), not one by one.
+The scalar program with FMA runs the first stage of `asin_cr` ([atan.md](atan.md#the-two-stage-programs-with-fma)) before these, on `2^-26 ≤ |x| < 1`. Its rows hold the coefficients of `arcsin(√w)/√w` over `π`, and the constants `π/2` and `π` become `1/2` and `1`, so no product by `1/π` is left: it runs the operations of `asin`, with the same constants of the test, which 1.6% of the inputs fail. The theorem is `Mathri.Atanpi.F64.CR.RowGen.asinpi_cr`. The SPMD versions run this program; the lanes outside its range run the program above together, as a vector function out of line (`Mathri.Emit.Vec.vecRest`), not one by one.
+
+The public scalar program is that one with `x/π` in front of the cold call, for `2^-950 ≤ |x| < 2^-32` (`Mathri/F64/QuickLin.lean`, `Mathri/Atanpi/F64/CR/Trivial.lean`, `Mathri.Atanpi.F64.CR.QuickInst.asinpi_cr`; [optimizing.md](optimizing.md#inputs-of-every-magnitude)): two `fma`s give the roundings of a lower and an upper bound of `x/π`, and the result if they are equal. On the SPMD versions the lanes that it leaves would be one more rare case for every vector, so they do without.
+
+The square root's correction `(q - m0²)·m0·(1/2)/q` keeps its division: with a reciprocal square root by the word of `q` and one Newton step in its place the program was no faster, on the M4 or by the estimate for Zen 5.
 
 The accurate path (`Mathri/Atanpi/F64/LinAsin.lean`, a straight-line word program) has two parts:
 

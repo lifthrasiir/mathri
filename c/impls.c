@@ -10012,7 +10012,7 @@ const mathri_impl mathri_impls[] = {
 #endif
 #endif
 #if MATHRI_FMA
-  {"mathri_atanpi_cr", "atanpi", 64, -1, 0.0, 1, 1, 0u, "Mathri.Atanpi.F64.CR.ZGen.cr", "Mathri.TMD.atanpi_tmd", (mathri_fnptr)mathri_impl_atanpi_cr},
+  {"mathri_atanpi_cr", "atanpi", 64, -1, 0.0, 1, 1, 0u, "Mathri.Atanpi.F64.CR.QuickInst.atanpi_cr", "Mathri.TMD.atanpi_tmd", (mathri_fnptr)mathri_impl_atanpi_cr},
 #else
   {"mathri_atanpi_cr", "atanpi", 64, -1, 0.0, 1, 1, MATHRI_IMPL_NOFMA, "Mathri.Atanpi.F64.CR.Gen.crNoFma", "Mathri.TMD.atanpi_tmd", (mathri_fnptr)mathri_impl_atanpi_cr},
 #endif
@@ -10140,7 +10140,7 @@ const mathri_impl mathri_impls[] = {
 #endif
 #endif
 #if MATHRI_FMA
-  {"mathri_asinpi_cr", "asinpi", 64, -1, 0.0, 1, 1, 0u, "Mathri.Atanpi.F64.CR.RowGen.asinpi_cr", "Mathri.TMD.asinpi_tmd", (mathri_fnptr)mathri_impl_asinpi_cr},
+  {"mathri_asinpi_cr", "asinpi", 64, -1, 0.0, 1, 1, 0u, "Mathri.Atanpi.F64.CR.QuickInst.asinpi_cr", "Mathri.TMD.asinpi_tmd", (mathri_fnptr)mathri_impl_asinpi_cr},
 #else
   {"mathri_asinpi_cr", "asinpi", 64, -1, 0.0, 1, 1, MATHRI_IMPL_NOFMA, "Mathri.Atanpi.F64.CR.AsinGen.crNoFma", "Mathri.TMD.asinpi_tmd", (mathri_fnptr)mathri_impl_asinpi_cr},
 #endif

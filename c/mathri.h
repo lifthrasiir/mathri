@@ -1377,7 +1377,7 @@ MATHRI_GRID32(MATHRI_DECL32_2, atan2pif)
 /* atanpi: for every finite binary64 x, mathri_atanpi_pN(x) is finite and within 2^N ulp of
    atan(x)/pi, and mathri_atanpi_cr(x) is atan(x)/pi correctly rounded to nearest-even;
    +-inf give +-1/2, +-0 give +-0, NaN gives NaN.
-   mathri_atanpi_cr runs mathri_atanpi_cr (Lean: Mathri.Atanpi.F64.CR.ZGen.cr (axiom: Mathri.TMD.atanpi_tmd)),
+   mathri_atanpi_cr runs mathri_atanpi_cr (Lean: Mathri.Atanpi.F64.CR.QuickInst.atanpi_cr (axiom: Mathri.TMD.atanpi_tmd)),
    mathri_atanpi_p0..p26 run mathri_atanpi_p0 (Lean: Mathri.Atanpi.F64.P0.ZGen.p0),
    mathri_atanpi_p27..p51 run mathri_atanpi_p27 (Lean: Mathri.Atanpi.F64.P27.Gen.p27).
    Without hardware FMA: mathri_atanpi_cr runs mathri_atanpi_cr (Lean: Mathri.Atanpi.F64.CR.Gen.crNoFma (axiom: Mathri.TMD.atanpi_tmd)),
@@ -1388,7 +1388,7 @@ MATHRI_GRID64(MATHRI_DECL64, atanpi)
 /* asinpi: for every finite binary64 x in [-1, 1], mathri_asinpi_pN(x) is finite and within 2^N ulp
    of asin(x)/pi, and mathri_asinpi_cr(x) is asin(x)/pi correctly rounded to nearest-even; +-1
    give +-1/2, +-0 give +-0, every other input gives NaN.
-   mathri_asinpi_cr runs mathri_asinpi_cr (Lean: Mathri.Atanpi.F64.CR.RowGen.asinpi_cr (axiom: Mathri.TMD.asinpi_tmd)),
+   mathri_asinpi_cr runs mathri_asinpi_cr (Lean: Mathri.Atanpi.F64.CR.QuickInst.asinpi_cr (axiom: Mathri.TMD.asinpi_tmd)),
    mathri_asinpi_p0..p1 run mathri_asinpi_p0 (Lean: Mathri.Atanpi.F64.P0.AsinArcGen.p0),
    mathri_asinpi_p2..p25 run mathri_asinpi_p2 (Lean: Mathri.Atanpi.F64.P2.AsinGen.p2),
    mathri_asinpi_p26..p51 run mathri_asinpi_p26 (Lean: Mathri.Atanpi.F64.P26.AsinGen.p26).

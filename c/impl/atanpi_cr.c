@@ -626,7 +626,7 @@ static MATHRI_NOINLINE MATHRI_UNUSED mv_f64x8 mathri_atanpi_rest_x8(mv_f64x8 x, 
 #endif
 
 /* mathri_impl_atanpi_cr: mathri_atanpi_cr, correctly rounded.
-   Lean: Mathri.Atanpi.F64.CR.ZGen.cr (axiom: Mathri.TMD.atanpi_tmd)
+   Lean: Mathri.Atanpi.F64.CR.QuickInst.atanpi_cr (axiom: Mathri.TMD.atanpi_tmd)
    Without hardware FMA: an FMA-free program, Lean: Mathri.Atanpi.F64.CR.Gen.crNoFma (axiom: Mathri.TMD.atanpi_tmd)
    In the directed rounding modes: the end of mathri_atanpi_in the mode selects, Lean: Mathri.Dir64.isRound (atanpi in Mathri.Registry.dirs64)
    Before it, with hardware FMA: mathri_impl_atanpi_cr_any in the caller's mode, on the inputs it covers, unless it returns NaN, Lean: Mathri.Atanpi.F64.AnyMode.Inst.atanpiDir
@@ -638,7 +638,7 @@ MATHRI_RM_ALTDIR64E(mathri_impl_atanpi_cr, mathri_impl_atanpi_cr_any, UINT64_C(0
 MATHRI_IMPL double mathri_impl_atanpi_cr(double x) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY_TRY(mathri_impl_atanpi_cr, x);
-  static const double k_f64_tab[8] MATHRI_POOL_ALIGN(8 * sizeof(double)) = {-0x1.6b01ec5417056p-56, 0x1.45f306dc9c883p-2, 0x1.21bb945252402p-5, -0x1.7483758e69c03p-5, 0x1.04c26be3b06cfp-4, -0x1.b2995e7b7b604p-4, 0x1.008p0, 0x1.0008p0};
+  static const double k_f64_tab[10] MATHRI_POOL_ALIGN(10 * sizeof(double)) = {-0x1.6b01ec5417056p-56, 0x1.45f306dc9c883p-2, 0x1.21bb945252402p-5, -0x1.7483758e69c03p-5, 0x1.04c26be3b06cfp-4, -0x1.b2995e7b7b604p-4, 0x1.008p0, 0x1.0008p0, -0x1.6a81ec541704cp-56, -0x1.6b81ec541706p-56};
   const double *k_f64 = k_f64_tab;
   MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
@@ -649,6 +649,8 @@ MATHRI_IMPL double mathri_impl_atanpi_cr(double x) {
   const double kd5 = k_f64[5];
   const double kd6 = k_f64[6];
   const double kd7 = k_f64[7];
+  const double kd8 = k_f64[8];
+  const double kd9 = k_f64[9];
   // atanpi(x) with FMA: first stage for 2^-27 <= |x| < 255.
   const uint64_t ux = mathri_bits64(x);
   const uint64_t ax = mathri_low64(ux, 63);
@@ -708,8 +710,18 @@ MATHRI_IMPL double mathri_impl_atanpi_cr(double x) {
       }
     }
   } else {
-    // Other inputs: |x| < 2^-27 or |x| >= 255, infinities and NaN.
-    return mathri_atanpi_rest(x);
+    // Trivial results by one rounding test: c*x for a tiny x, and the constants for a large
+    // one, on operands that selects choose.
+    const double u = mathri_seld_lt64(mathri_abits64(x) - UINT64_C(0x490000000000000), UINT64_C(0x3960000000000000), x, mathri_seld_lt64(mathri_abits64(x) - UINT64_C(0x4350000000000000), UINT64_C(0x3ca0000000000000), mathri_seld_pos64(mathri_bits64(x), 0x1p0, -0x1p0), 0.0));
+    const double h = mathri_seld_lt64(mathri_abits64(x) - UINT64_C(0x4350000000000000), UINT64_C(0x3ca0000000000000), 0x1p-1, kd1);
+    const double y_2 = mathri_fma(h, u, u * kd9);
+    const double z = mathri_fma(h, u, u * kd8);
+    if (((mathri_bits64(y_2) ^ mathri_bits64(z)) | (mathri_nbit64(mathri_abits64(x) - UINT64_C(0x490000000000000) < UINT64_C(0x3960000000000000)) & mathri_nbit64(mathri_abits64(x) - UINT64_C(0x4350000000000000) < UINT64_C(0x3ca0000000000000)))) == 0) {
+      return y_2;
+    } else {
+      // Other inputs: |x| < 2^-27 or |x| >= 255, infinities and NaN.
+      return mathri_atanpi_rest(x);
+    }
   }
 }
 MATHRI_IMPL_TRY double mathri_impl_atanpi_cr_any(double x) {

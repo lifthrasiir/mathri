@@ -1083,6 +1083,8 @@ public import Mathri.Atanpi.F64.CR.Atan2TinySpec
 public import Mathri.Atanpi.F64.CR.Fn
 public import Mathri.Atanpi.F64.CR.Gen
 public import Mathri.Atanpi.F64.CR.RowGen
+public import Mathri.Atanpi.F64.CR.QuickInst
+public import Mathri.Atanpi.F64.CR.Trivial
 public import Mathri.Atanpi.F64.CR.ZGen
 public import Mathri.Atanpi.F64.CR.Spec
 public import Mathri.Atanpi.F64.CR.TMD

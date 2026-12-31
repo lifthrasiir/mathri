@@ -636,7 +636,7 @@ static MATHRI_NOINLINE MATHRI_UNUSED mv_f64x8 mathri_asinpi_rest_x8(mv_f64x8 x, 
 #endif
 
 /* mathri_impl_asinpi_cr: mathri_asinpi_cr, correctly rounded.
-   Lean: Mathri.Atanpi.F64.CR.RowGen.asinpi_cr (axiom: Mathri.TMD.asinpi_tmd)
+   Lean: Mathri.Atanpi.F64.CR.QuickInst.asinpi_cr (axiom: Mathri.TMD.asinpi_tmd)
    Without hardware FMA: an FMA-free program, Lean: Mathri.Atanpi.F64.CR.AsinGen.crNoFma (axiom: Mathri.TMD.asinpi_tmd)
    In the directed rounding modes: the end of mathri_asinpi_in the mode selects, Lean: Mathri.Dir64.isRound (asinpi in Mathri.Registry.dirs64)
    Before it, with hardware FMA: mathri_impl_asinpi_cr_any in the caller's mode, on the inputs it covers, unless it returns NaN, Lean: Mathri.Atanpi.F64.AnyMode.ArcInst.asinpiDir
@@ -648,12 +648,15 @@ MATHRI_RM_ALTDIR64E(mathri_impl_asinpi_cr, mathri_impl_asinpi_cr_any, UINT64_C(0
 MATHRI_IMPL double mathri_impl_asinpi_cr(double x) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY_TRY(mathri_impl_asinpi_cr, x);
-  static const double k_f64_tab[3] MATHRI_POOL_ALIGN(3 * sizeof(double)) = {0x1.8p45, 0x1.02d8p0, 0x1.058p0};
+  static const double k_f64_tab[6] MATHRI_POOL_ALIGN(6 * sizeof(double)) = {0x1.8p45, 0x1.02d8p0, 0x1.058p0, 0x1.45f306dc9c883p-2, -0x1.6a81ec541704cp-56, -0x1.6b81ec541706p-56};
   const double *k_f64 = k_f64_tab;
   MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
   const double kd1 = k_f64[1];
   const double kd2 = k_f64[2];
+  const double kd3 = k_f64[3];
+  const double kd4 = k_f64[4];
+  const double kd5 = k_f64[5];
   // a = |x|; fast path for 2^-26 <= a < 1, else the other program.
   const uint64_t ux = mathri_bits64(x);
   const uint64_t ax = mathri_low64(ux, 63);
@@ -695,7 +698,19 @@ MATHRI_IMPL double mathri_impl_asinpi_cr(double x) {
       return mathri_asinpi_rest(x);
     }
   } else {
-    return mathri_asinpi_rest(x);
+    // A tiny x: c*x lies between y and z, h*x plus two bounds of (c - h)*x, and is right if
+    // these round alike.
+    if (mathri_expect(mathri_abits64(x) - UINT64_C(0x490000000000000) < UINT64_C(0x3960000000000000), 1)) {
+      const double y_1 = mathri_fma(kd3, x, x * kd5);
+      const double z = mathri_fma(kd3, x, x * kd4);
+      if (mathri_expect(mathri_bits64(y_1) == mathri_bits64(z), 1)) {
+        return y_1;
+      } else {
+        return mathri_asinpi_rest(x);
+      }
+    } else {
+      return mathri_asinpi_rest(x);
+    }
   }
 }
 MATHRI_IMPL_TRY double mathri_impl_asinpi_cr_any(double x) {
