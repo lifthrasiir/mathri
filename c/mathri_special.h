@@ -2514,6 +2514,124 @@ MATHRI_GRID32P(MATHRI_DECL32_2, gamma_p_invf)
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32P(MATHRI_DECL32_2, gamma_q_invf)
 
+/* gamma_p_inv: for finite positive binary64 a and 0 < p < 1, mathri_gamma_p_inv_pN(a, p) is within 2^N ulp of the x > 0 with
+   P(a, x) = p, P the regularized lower incomplete gamma function (mathri_gamma_p). It is +0 for p = 0 and +inf for
+   p = 1; an a that is not finite and positive, a p outside [0, 1] and NaN give NaN.
+   mathri_gamma_p_inv_p2..p51 run mathri_gamma_p_inv_p2 (Lean: Mathri.Special.GammaIncInv.F64.P2.Gen.p).
+   Without hardware FMA: mathri_gamma_p_inv_p2..p51 run mathri_gamma_p_inv_p2 (Lean: Mathri.Special.GammaIncInv.F64.P2.Gen.pNoFma).
+   No mathri_gamma_p_inv_cr: no search of its hardest cases exists
+   The names start at mathri_gamma_p_inv_p2: no program is proved more accurate.
+   The versions _x2/_x4/_x8 run the same programs lane by lane. */
+MATHRI_DECL64_2(gamma_p_inv, p2)
+MATHRI_DECL64_2(gamma_p_inv, p3)
+MATHRI_DECL64_2(gamma_p_inv, p4)
+MATHRI_DECL64_2(gamma_p_inv, p5)
+MATHRI_DECL64_2(gamma_p_inv, p6)
+MATHRI_DECL64_2(gamma_p_inv, p7)
+MATHRI_DECL64_2(gamma_p_inv, p8)
+MATHRI_DECL64_2(gamma_p_inv, p9)
+MATHRI_DECL64_2(gamma_p_inv, p10)
+MATHRI_DECL64_2(gamma_p_inv, p11)
+MATHRI_DECL64_2(gamma_p_inv, p12)
+MATHRI_DECL64_2(gamma_p_inv, p13)
+MATHRI_DECL64_2(gamma_p_inv, p14)
+MATHRI_DECL64_2(gamma_p_inv, p15)
+MATHRI_DECL64_2(gamma_p_inv, p16)
+MATHRI_DECL64_2(gamma_p_inv, p17)
+MATHRI_DECL64_2(gamma_p_inv, p18)
+MATHRI_DECL64_2(gamma_p_inv, p19)
+MATHRI_DECL64_2(gamma_p_inv, p20)
+MATHRI_DECL64_2(gamma_p_inv, p21)
+MATHRI_DECL64_2(gamma_p_inv, p22)
+MATHRI_DECL64_2(gamma_p_inv, p23)
+MATHRI_DECL64_2(gamma_p_inv, p24)
+MATHRI_DECL64_2(gamma_p_inv, p25)
+MATHRI_DECL64_2(gamma_p_inv, p26)
+MATHRI_DECL64_2(gamma_p_inv, p27)
+MATHRI_DECL64_2(gamma_p_inv, p28)
+MATHRI_DECL64_2(gamma_p_inv, p29)
+MATHRI_DECL64_2(gamma_p_inv, p30)
+MATHRI_DECL64_2(gamma_p_inv, p31)
+MATHRI_DECL64_2(gamma_p_inv, p32)
+MATHRI_DECL64_2(gamma_p_inv, p33)
+MATHRI_DECL64_2(gamma_p_inv, p34)
+MATHRI_DECL64_2(gamma_p_inv, p35)
+MATHRI_DECL64_2(gamma_p_inv, p36)
+MATHRI_DECL64_2(gamma_p_inv, p37)
+MATHRI_DECL64_2(gamma_p_inv, p38)
+MATHRI_DECL64_2(gamma_p_inv, p39)
+MATHRI_DECL64_2(gamma_p_inv, p40)
+MATHRI_DECL64_2(gamma_p_inv, p41)
+MATHRI_DECL64_2(gamma_p_inv, p42)
+MATHRI_DECL64_2(gamma_p_inv, p43)
+MATHRI_DECL64_2(gamma_p_inv, p44)
+MATHRI_DECL64_2(gamma_p_inv, p45)
+MATHRI_DECL64_2(gamma_p_inv, p46)
+MATHRI_DECL64_2(gamma_p_inv, p47)
+MATHRI_DECL64_2(gamma_p_inv, p48)
+MATHRI_DECL64_2(gamma_p_inv, p49)
+MATHRI_DECL64_2(gamma_p_inv, p50)
+MATHRI_DECL64_2(gamma_p_inv, p51)
+
+/* gamma_q_inv: for finite positive binary64 a and 0 < q < 1, mathri_gamma_q_inv_pN(a, q) is within 2^N ulp of the x > 0 with
+   Q(a, x) = q, Q the regularized upper incomplete gamma function (mathri_gamma_q). It is +inf for q = 0 and +0 for
+   q = 1; an a that is not finite and positive, a q outside [0, 1] and NaN give NaN.
+   mathri_gamma_q_inv_p2..p51 run mathri_gamma_q_inv_p2 (Lean: Mathri.Special.GammaIncInv.F64.P2.Gen.q).
+   Without hardware FMA: mathri_gamma_q_inv_p2..p51 run mathri_gamma_q_inv_p2 (Lean: Mathri.Special.GammaIncInv.F64.P2.Gen.qNoFma).
+   No mathri_gamma_q_inv_cr: no search of its hardest cases exists
+   The names start at mathri_gamma_q_inv_p2: no program is proved more accurate.
+   The versions _x2/_x4/_x8 run the same programs lane by lane. */
+MATHRI_DECL64_2(gamma_q_inv, p2)
+MATHRI_DECL64_2(gamma_q_inv, p3)
+MATHRI_DECL64_2(gamma_q_inv, p4)
+MATHRI_DECL64_2(gamma_q_inv, p5)
+MATHRI_DECL64_2(gamma_q_inv, p6)
+MATHRI_DECL64_2(gamma_q_inv, p7)
+MATHRI_DECL64_2(gamma_q_inv, p8)
+MATHRI_DECL64_2(gamma_q_inv, p9)
+MATHRI_DECL64_2(gamma_q_inv, p10)
+MATHRI_DECL64_2(gamma_q_inv, p11)
+MATHRI_DECL64_2(gamma_q_inv, p12)
+MATHRI_DECL64_2(gamma_q_inv, p13)
+MATHRI_DECL64_2(gamma_q_inv, p14)
+MATHRI_DECL64_2(gamma_q_inv, p15)
+MATHRI_DECL64_2(gamma_q_inv, p16)
+MATHRI_DECL64_2(gamma_q_inv, p17)
+MATHRI_DECL64_2(gamma_q_inv, p18)
+MATHRI_DECL64_2(gamma_q_inv, p19)
+MATHRI_DECL64_2(gamma_q_inv, p20)
+MATHRI_DECL64_2(gamma_q_inv, p21)
+MATHRI_DECL64_2(gamma_q_inv, p22)
+MATHRI_DECL64_2(gamma_q_inv, p23)
+MATHRI_DECL64_2(gamma_q_inv, p24)
+MATHRI_DECL64_2(gamma_q_inv, p25)
+MATHRI_DECL64_2(gamma_q_inv, p26)
+MATHRI_DECL64_2(gamma_q_inv, p27)
+MATHRI_DECL64_2(gamma_q_inv, p28)
+MATHRI_DECL64_2(gamma_q_inv, p29)
+MATHRI_DECL64_2(gamma_q_inv, p30)
+MATHRI_DECL64_2(gamma_q_inv, p31)
+MATHRI_DECL64_2(gamma_q_inv, p32)
+MATHRI_DECL64_2(gamma_q_inv, p33)
+MATHRI_DECL64_2(gamma_q_inv, p34)
+MATHRI_DECL64_2(gamma_q_inv, p35)
+MATHRI_DECL64_2(gamma_q_inv, p36)
+MATHRI_DECL64_2(gamma_q_inv, p37)
+MATHRI_DECL64_2(gamma_q_inv, p38)
+MATHRI_DECL64_2(gamma_q_inv, p39)
+MATHRI_DECL64_2(gamma_q_inv, p40)
+MATHRI_DECL64_2(gamma_q_inv, p41)
+MATHRI_DECL64_2(gamma_q_inv, p42)
+MATHRI_DECL64_2(gamma_q_inv, p43)
+MATHRI_DECL64_2(gamma_q_inv, p44)
+MATHRI_DECL64_2(gamma_q_inv, p45)
+MATHRI_DECL64_2(gamma_q_inv, p46)
+MATHRI_DECL64_2(gamma_q_inv, p47)
+MATHRI_DECL64_2(gamma_q_inv, p48)
+MATHRI_DECL64_2(gamma_q_inv, p49)
+MATHRI_DECL64_2(gamma_q_inv, p50)
+MATHRI_DECL64_2(gamma_q_inv, p51)
+
 /* gdf: for every finite binary32 x, mathri_gdf_pN(x) is within 2^N ulp of the Gudermannian function
    gd(x) = atan(sinh x); +-0 give +-0, +-inf give +-pi/2 rounded to nearest, NaN gives NaN.
    mathri_gdf_p0..p22 run mathri_gdf_p0 (Lean: Mathri.Special.Gd.F32.P0.Gen.certified).
@@ -8035,6 +8153,26 @@ mathri_f32x8 mathri_impl_gamma_q_invf_p0_x8(mathri_f32x8 x, mathri_f32x8 y);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f32x16 mathri_impl_gamma_q_invf_p0_x16(mathri_f32x16 x, mathri_f32x16 y);
+#endif
+double mathri_impl_gamma_p_inv_p2(double x, double y);
+#ifdef MATHRI_VEC128
+mathri_f64x2 mathri_impl_gamma_p_inv_p2_x2(mathri_f64x2 x, mathri_f64x2 y);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f64x4 mathri_impl_gamma_p_inv_p2_x4(mathri_f64x4 x, mathri_f64x4 y);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8 mathri_impl_gamma_p_inv_p2_x8(mathri_f64x8 x, mathri_f64x8 y);
+#endif
+double mathri_impl_gamma_q_inv_p2(double x, double y);
+#ifdef MATHRI_VEC128
+mathri_f64x2 mathri_impl_gamma_q_inv_p2_x2(mathri_f64x2 x, mathri_f64x2 y);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f64x4 mathri_impl_gamma_q_inv_p2_x4(mathri_f64x4 x, mathri_f64x4 y);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8 mathri_impl_gamma_q_inv_p2_x8(mathri_f64x8 x, mathri_f64x8 y);
 #endif
 float mathri_impl_gdf_p0(float x);
 #ifdef MATHRI_VEC128

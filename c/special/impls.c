@@ -3004,6 +3004,54 @@ const mathri_impl mathri_special_impls[] = {
   {"mathri_gamma_q_invf_p0", "gamma_q_invf", 32, 0, 0.0, 16, 2, 0u, "Mathri.Special.GammaIncInv.F32.P0.Gen.q", 0, (mathri_fnptr)mathri_impl_gamma_q_invf_p0_x16},
 #endif
 #if MATHRI_FMA
+  {"mathri_gamma_p_inv_p2", "gamma_p_inv", 64, 2, 0.0, 1, 2, 0u, "Mathri.Special.GammaIncInv.F64.P2.Gen.p", 0, (mathri_fnptr)mathri_impl_gamma_p_inv_p2},
+#else
+  {"mathri_gamma_p_inv_p2", "gamma_p_inv", 64, 2, 0.0, 1, 2, MATHRI_IMPL_NOFMA, "Mathri.Special.GammaIncInv.F64.P2.Gen.pNoFma", 0, (mathri_fnptr)mathri_impl_gamma_p_inv_p2},
+#endif
+#if MATHRI_FMA
+  {"mathri_gamma_p_inv_p2", "gamma_p_inv", 64, 2, 0.0, 2, 2, 0u, "Mathri.Special.GammaIncInv.F64.P2.Gen.p", 0, (mathri_fnptr)mathri_impl_gamma_p_inv_p2_x2},
+#else
+  {"mathri_gamma_p_inv_p2", "gamma_p_inv", 64, 2, 0.0, 2, 2, MATHRI_IMPL_NOFMA, "Mathri.Special.GammaIncInv.F64.P2.Gen.pNoFma", 0, (mathri_fnptr)mathri_impl_gamma_p_inv_p2_x2},
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+  {"mathri_gamma_p_inv_p2", "gamma_p_inv", 64, 2, 0.0, 4, 2, 0u, "Mathri.Special.GammaIncInv.F64.P2.Gen.p", 0, (mathri_fnptr)mathri_impl_gamma_p_inv_p2_x4},
+#else
+  {"mathri_gamma_p_inv_p2", "gamma_p_inv", 64, 2, 0.0, 4, 2, MATHRI_IMPL_NOFMA, "Mathri.Special.GammaIncInv.F64.P2.Gen.pNoFma", 0, (mathri_fnptr)mathri_impl_gamma_p_inv_p2_x4},
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+  {"mathri_gamma_p_inv_p2", "gamma_p_inv", 64, 2, 0.0, 8, 2, 0u, "Mathri.Special.GammaIncInv.F64.P2.Gen.p", 0, (mathri_fnptr)mathri_impl_gamma_p_inv_p2_x8},
+#else
+  {"mathri_gamma_p_inv_p2", "gamma_p_inv", 64, 2, 0.0, 8, 2, MATHRI_IMPL_NOFMA, "Mathri.Special.GammaIncInv.F64.P2.Gen.pNoFma", 0, (mathri_fnptr)mathri_impl_gamma_p_inv_p2_x8},
+#endif
+#endif
+#if MATHRI_FMA
+  {"mathri_gamma_q_inv_p2", "gamma_q_inv", 64, 2, 0.0, 1, 2, 0u, "Mathri.Special.GammaIncInv.F64.P2.Gen.q", 0, (mathri_fnptr)mathri_impl_gamma_q_inv_p2},
+#else
+  {"mathri_gamma_q_inv_p2", "gamma_q_inv", 64, 2, 0.0, 1, 2, MATHRI_IMPL_NOFMA, "Mathri.Special.GammaIncInv.F64.P2.Gen.qNoFma", 0, (mathri_fnptr)mathri_impl_gamma_q_inv_p2},
+#endif
+#if MATHRI_FMA
+  {"mathri_gamma_q_inv_p2", "gamma_q_inv", 64, 2, 0.0, 2, 2, 0u, "Mathri.Special.GammaIncInv.F64.P2.Gen.q", 0, (mathri_fnptr)mathri_impl_gamma_q_inv_p2_x2},
+#else
+  {"mathri_gamma_q_inv_p2", "gamma_q_inv", 64, 2, 0.0, 2, 2, MATHRI_IMPL_NOFMA, "Mathri.Special.GammaIncInv.F64.P2.Gen.qNoFma", 0, (mathri_fnptr)mathri_impl_gamma_q_inv_p2_x2},
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+  {"mathri_gamma_q_inv_p2", "gamma_q_inv", 64, 2, 0.0, 4, 2, 0u, "Mathri.Special.GammaIncInv.F64.P2.Gen.q", 0, (mathri_fnptr)mathri_impl_gamma_q_inv_p2_x4},
+#else
+  {"mathri_gamma_q_inv_p2", "gamma_q_inv", 64, 2, 0.0, 4, 2, MATHRI_IMPL_NOFMA, "Mathri.Special.GammaIncInv.F64.P2.Gen.qNoFma", 0, (mathri_fnptr)mathri_impl_gamma_q_inv_p2_x4},
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+  {"mathri_gamma_q_inv_p2", "gamma_q_inv", 64, 2, 0.0, 8, 2, 0u, "Mathri.Special.GammaIncInv.F64.P2.Gen.q", 0, (mathri_fnptr)mathri_impl_gamma_q_inv_p2_x8},
+#else
+  {"mathri_gamma_q_inv_p2", "gamma_q_inv", 64, 2, 0.0, 8, 2, MATHRI_IMPL_NOFMA, "Mathri.Special.GammaIncInv.F64.P2.Gen.qNoFma", 0, (mathri_fnptr)mathri_impl_gamma_q_inv_p2_x8},
+#endif
+#endif
+#if MATHRI_FMA
   {"mathri_gdf_p0", "gdf", 32, 0, 0.0, 1, 1, 0u, "Mathri.Special.Gd.F32.P0.Gen.certified", 0, (mathri_fnptr)mathri_impl_gdf_p0},
 #else
   {"mathri_gdf_p0", "gdf", 32, 0, 0.0, 1, 1, MATHRI_IMPL_NOFMA, "Mathri.Special.Gd.F32.P0.Gen.noFma", 0, (mathri_fnptr)mathri_impl_gdf_p0},
@@ -10376,6 +10424,106 @@ MATHRI_EXPORT32(gamma_q_invf, p19, gamma_q_invf_p0)
 MATHRI_EXPORT32(gamma_q_invf, p20, gamma_q_invf_p0)
 MATHRI_EXPORT32(gamma_q_invf, p21, gamma_q_invf_p0)
 MATHRI_EXPORT32(gamma_q_invf, p22, gamma_q_invf_p0)
+MATHRI_EXPORT64(gamma_p_inv, p2, gamma_p_inv_p2)
+MATHRI_EXPORT64(gamma_p_inv, p3, gamma_p_inv_p2)
+MATHRI_EXPORT64(gamma_p_inv, p4, gamma_p_inv_p2)
+MATHRI_EXPORT64(gamma_p_inv, p5, gamma_p_inv_p2)
+MATHRI_EXPORT64(gamma_p_inv, p6, gamma_p_inv_p2)
+MATHRI_EXPORT64(gamma_p_inv, p7, gamma_p_inv_p2)
+MATHRI_EXPORT64(gamma_p_inv, p8, gamma_p_inv_p2)
+MATHRI_EXPORT64(gamma_p_inv, p9, gamma_p_inv_p2)
+MATHRI_EXPORT64(gamma_p_inv, p10, gamma_p_inv_p2)
+MATHRI_EXPORT64(gamma_p_inv, p11, gamma_p_inv_p2)
+MATHRI_EXPORT64(gamma_p_inv, p12, gamma_p_inv_p2)
+MATHRI_EXPORT64(gamma_p_inv, p13, gamma_p_inv_p2)
+MATHRI_EXPORT64(gamma_p_inv, p14, gamma_p_inv_p2)
+MATHRI_EXPORT64(gamma_p_inv, p15, gamma_p_inv_p2)
+MATHRI_EXPORT64(gamma_p_inv, p16, gamma_p_inv_p2)
+MATHRI_EXPORT64(gamma_p_inv, p17, gamma_p_inv_p2)
+MATHRI_EXPORT64(gamma_p_inv, p18, gamma_p_inv_p2)
+MATHRI_EXPORT64(gamma_p_inv, p19, gamma_p_inv_p2)
+MATHRI_EXPORT64(gamma_p_inv, p20, gamma_p_inv_p2)
+MATHRI_EXPORT64(gamma_p_inv, p21, gamma_p_inv_p2)
+MATHRI_EXPORT64(gamma_p_inv, p22, gamma_p_inv_p2)
+MATHRI_EXPORT64(gamma_p_inv, p23, gamma_p_inv_p2)
+MATHRI_EXPORT64(gamma_p_inv, p24, gamma_p_inv_p2)
+MATHRI_EXPORT64(gamma_p_inv, p25, gamma_p_inv_p2)
+MATHRI_EXPORT64(gamma_p_inv, p26, gamma_p_inv_p2)
+MATHRI_EXPORT64(gamma_p_inv, p27, gamma_p_inv_p2)
+MATHRI_EXPORT64(gamma_p_inv, p28, gamma_p_inv_p2)
+MATHRI_EXPORT64(gamma_p_inv, p29, gamma_p_inv_p2)
+MATHRI_EXPORT64(gamma_p_inv, p30, gamma_p_inv_p2)
+MATHRI_EXPORT64(gamma_p_inv, p31, gamma_p_inv_p2)
+MATHRI_EXPORT64(gamma_p_inv, p32, gamma_p_inv_p2)
+MATHRI_EXPORT64(gamma_p_inv, p33, gamma_p_inv_p2)
+MATHRI_EXPORT64(gamma_p_inv, p34, gamma_p_inv_p2)
+MATHRI_EXPORT64(gamma_p_inv, p35, gamma_p_inv_p2)
+MATHRI_EXPORT64(gamma_p_inv, p36, gamma_p_inv_p2)
+MATHRI_EXPORT64(gamma_p_inv, p37, gamma_p_inv_p2)
+MATHRI_EXPORT64(gamma_p_inv, p38, gamma_p_inv_p2)
+MATHRI_EXPORT64(gamma_p_inv, p39, gamma_p_inv_p2)
+MATHRI_EXPORT64(gamma_p_inv, p40, gamma_p_inv_p2)
+MATHRI_EXPORT64(gamma_p_inv, p41, gamma_p_inv_p2)
+MATHRI_EXPORT64(gamma_p_inv, p42, gamma_p_inv_p2)
+MATHRI_EXPORT64(gamma_p_inv, p43, gamma_p_inv_p2)
+MATHRI_EXPORT64(gamma_p_inv, p44, gamma_p_inv_p2)
+MATHRI_EXPORT64(gamma_p_inv, p45, gamma_p_inv_p2)
+MATHRI_EXPORT64(gamma_p_inv, p46, gamma_p_inv_p2)
+MATHRI_EXPORT64(gamma_p_inv, p47, gamma_p_inv_p2)
+MATHRI_EXPORT64(gamma_p_inv, p48, gamma_p_inv_p2)
+MATHRI_EXPORT64(gamma_p_inv, p49, gamma_p_inv_p2)
+MATHRI_EXPORT64(gamma_p_inv, p50, gamma_p_inv_p2)
+MATHRI_EXPORT64(gamma_p_inv, p51, gamma_p_inv_p2)
+MATHRI_EXPORT64(gamma_q_inv, p2, gamma_q_inv_p2)
+MATHRI_EXPORT64(gamma_q_inv, p3, gamma_q_inv_p2)
+MATHRI_EXPORT64(gamma_q_inv, p4, gamma_q_inv_p2)
+MATHRI_EXPORT64(gamma_q_inv, p5, gamma_q_inv_p2)
+MATHRI_EXPORT64(gamma_q_inv, p6, gamma_q_inv_p2)
+MATHRI_EXPORT64(gamma_q_inv, p7, gamma_q_inv_p2)
+MATHRI_EXPORT64(gamma_q_inv, p8, gamma_q_inv_p2)
+MATHRI_EXPORT64(gamma_q_inv, p9, gamma_q_inv_p2)
+MATHRI_EXPORT64(gamma_q_inv, p10, gamma_q_inv_p2)
+MATHRI_EXPORT64(gamma_q_inv, p11, gamma_q_inv_p2)
+MATHRI_EXPORT64(gamma_q_inv, p12, gamma_q_inv_p2)
+MATHRI_EXPORT64(gamma_q_inv, p13, gamma_q_inv_p2)
+MATHRI_EXPORT64(gamma_q_inv, p14, gamma_q_inv_p2)
+MATHRI_EXPORT64(gamma_q_inv, p15, gamma_q_inv_p2)
+MATHRI_EXPORT64(gamma_q_inv, p16, gamma_q_inv_p2)
+MATHRI_EXPORT64(gamma_q_inv, p17, gamma_q_inv_p2)
+MATHRI_EXPORT64(gamma_q_inv, p18, gamma_q_inv_p2)
+MATHRI_EXPORT64(gamma_q_inv, p19, gamma_q_inv_p2)
+MATHRI_EXPORT64(gamma_q_inv, p20, gamma_q_inv_p2)
+MATHRI_EXPORT64(gamma_q_inv, p21, gamma_q_inv_p2)
+MATHRI_EXPORT64(gamma_q_inv, p22, gamma_q_inv_p2)
+MATHRI_EXPORT64(gamma_q_inv, p23, gamma_q_inv_p2)
+MATHRI_EXPORT64(gamma_q_inv, p24, gamma_q_inv_p2)
+MATHRI_EXPORT64(gamma_q_inv, p25, gamma_q_inv_p2)
+MATHRI_EXPORT64(gamma_q_inv, p26, gamma_q_inv_p2)
+MATHRI_EXPORT64(gamma_q_inv, p27, gamma_q_inv_p2)
+MATHRI_EXPORT64(gamma_q_inv, p28, gamma_q_inv_p2)
+MATHRI_EXPORT64(gamma_q_inv, p29, gamma_q_inv_p2)
+MATHRI_EXPORT64(gamma_q_inv, p30, gamma_q_inv_p2)
+MATHRI_EXPORT64(gamma_q_inv, p31, gamma_q_inv_p2)
+MATHRI_EXPORT64(gamma_q_inv, p32, gamma_q_inv_p2)
+MATHRI_EXPORT64(gamma_q_inv, p33, gamma_q_inv_p2)
+MATHRI_EXPORT64(gamma_q_inv, p34, gamma_q_inv_p2)
+MATHRI_EXPORT64(gamma_q_inv, p35, gamma_q_inv_p2)
+MATHRI_EXPORT64(gamma_q_inv, p36, gamma_q_inv_p2)
+MATHRI_EXPORT64(gamma_q_inv, p37, gamma_q_inv_p2)
+MATHRI_EXPORT64(gamma_q_inv, p38, gamma_q_inv_p2)
+MATHRI_EXPORT64(gamma_q_inv, p39, gamma_q_inv_p2)
+MATHRI_EXPORT64(gamma_q_inv, p40, gamma_q_inv_p2)
+MATHRI_EXPORT64(gamma_q_inv, p41, gamma_q_inv_p2)
+MATHRI_EXPORT64(gamma_q_inv, p42, gamma_q_inv_p2)
+MATHRI_EXPORT64(gamma_q_inv, p43, gamma_q_inv_p2)
+MATHRI_EXPORT64(gamma_q_inv, p44, gamma_q_inv_p2)
+MATHRI_EXPORT64(gamma_q_inv, p45, gamma_q_inv_p2)
+MATHRI_EXPORT64(gamma_q_inv, p46, gamma_q_inv_p2)
+MATHRI_EXPORT64(gamma_q_inv, p47, gamma_q_inv_p2)
+MATHRI_EXPORT64(gamma_q_inv, p48, gamma_q_inv_p2)
+MATHRI_EXPORT64(gamma_q_inv, p49, gamma_q_inv_p2)
+MATHRI_EXPORT64(gamma_q_inv, p50, gamma_q_inv_p2)
+MATHRI_EXPORT64(gamma_q_inv, p51, gamma_q_inv_p2)
 MATHRI_EXPORT32(gdf, p0, gdf_p0)
 MATHRI_EXPORT32(gdf, p1, gdf_p0)
 MATHRI_EXPORT32(gdf, p2, gdf_p0)

@@ -21,6 +21,8 @@ mathri_gamma_p_p3 64 3 any
 mathri_gamma_q_p3 64 3 any
 mathri_gamma_p_invf_p0 32 0 any
 mathri_gamma_q_invf_p0 32 0 any
+mathri_gamma_p_inv_p2 64 2 any
+mathri_gamma_q_inv_p2 64 2 any
 mathri_kl_divf_p0 32 0 any
 mathri_kl_divf_p0_any 32 0 any
 mathri_kl_div_p0 64 0 any

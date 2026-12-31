@@ -13,7 +13,7 @@ A function has its ISO C or C++ name where there is one, otherwise the usual nam
 | `digamma` | Γ′(x)/Γ(x) | Cephes and SciPy `psi` |
 | `lbeta(a, b)` | log\|B(a, b)\| | GSL and pxfm `lnbeta`, SciPy `betaln`, Cephes `lbeta` |
 | `gamma_p(a, x)`, `gamma_q(a, x)` | the regularized incomplete gamma functions, P + Q = 1 | Boost `gamma_p`, `gamma_q`; SciPy `gammainc`, `gammaincc`; Cephes `igam`, `igamc`. Not divided by Γ(a): Boost `tgamma_lower`, `tgamma` |
-| `gamma_p_invf(a, p)`, `gamma_q_invf(a, q)` | the x with P(a, x) = p, with Q(a, x) = q | Boost `gamma_p_inv`, `gamma_q_inv`; SciPy `gammaincinv`, `gammainccinv`; Cephes `igami(a, q)` is `gamma_q_inv`. GSL `cdf_gamma_Pinv`, `Qinv` take p first and a scale |
+| `gamma_p_inv(a, p)`, `gamma_q_inv(a, q)` | the x with P(a, x) = p, with Q(a, x) = q | Boost, the same; SciPy `gammaincinv`, `gammainccinv`; Cephes `igami(a, q)` is `gamma_q_inv`. GSL `cdf_gamma_Pinv`, `Qinv` take p first and a scale |
 | `betainc_reg(a, b, x)` | the regularized I<sub>x</sub>(a, b) | SciPy `betainc`, Cephes `incbet`, Boost `ibeta(a, b, x)` |
 | `betainc_reg_invf(a, b, p)`, `betaincc_reg_invf(a, b, q)` | the x with I<sub>x</sub>(a, b) = p, with 1 − I<sub>x</sub>(a, b) = q | SciPy `betaincinv`, `betainccinv`; Boost `ibeta_inv`, `ibetac_inv`; Cephes `incbi` is `betainc_reg_inv`. GSL `cdf_beta_Pinv`, `Qinv` take p first |
 | `comp_ellint_1(k)`, `ellint_1(k, φ)`, … | K, E, Π and the incomplete F, E, Π in the **modulus** k, arguments in the order of C++17 | GSL and Boost take k too; SciPy `ellipk(m)`, `ellipkinc(φ, m)`, … the **parameter** m = k²; Cephes `ellpk` takes 1 − m |
@@ -145,9 +145,11 @@ Most of these functions are not in ISO C. Their timings are on each function's p
 | **[`fresnel_s`](fresnel.md)** | ∫₀ˣ sin(πt²/2) dt | — | `_p0` | — |  |
 | **[`fresnel_sf`](fresnelf.md)** | ∫₀ˣ sin(πt²/2) dt | — | `_p0` | — |  |
 | **[`gamma_p`](gammainc.md)** | P(a, x) = γ(a, x)/Γ(a) | — | `_p3` | — |  |
+| **[`gamma_p_inv`](gamma_p_inv.md)** | the x with P(a, x) = p | — | `_p2` | — |  |
 | **[`gamma_p_invf`](gamma_p_inv.md)** | the x with P(a, x) = p | — | `_p0` | — |  |
 | **[`gamma_pf`](gammainc.md)** | P(a, x) = γ(a, x)/Γ(a) | — | `_p0` | — |  |
 | **[`gamma_q`](gammainc.md)** | Q(a, x) = 1 − P(a, x) | — | `_p3` | — |  |
+| **[`gamma_q_inv`](gamma_p_inv.md)** | the x with Q(a, x) = q | — | `_p2` | — |  |
 | **[`gamma_q_invf`](gamma_p_inv.md)** | the x with Q(a, x) = q | — | `_p0` | — |  |
 | **[`gamma_qf`](gammainc.md)** | Q(a, x) = 1 − P(a, x) | — | `_p0` | — |  |
 | **[`gd`](gd64.md)** | atan(sinh(x)), the Gudermannian | — | `_p0` | — |  |

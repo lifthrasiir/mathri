@@ -107,39 +107,6 @@ static void f32(void) {
   }
 }
 
-/* As `both`, for the results of binary64: down to 2^-1074, relative to them. The smaller of the two at an exponent E is e^-E over
-   a few powers of a, or about a for a tiny a, so that 1 - P needs as many bits more. */
-static void both64(mpfr_t y, const mpfr_t a, const mpfr_t x, int q) {
-  mpfr_t e, t;
-  mpfr_inits2(200 + (mpfr_get_exp(a) > 0 ? 2 * mpfr_get_exp(a) : 0), e, t, (mpfr_ptr)0);
-  int low = mpfr_cmp(x, a) < 0;
-  double E, la = (double)mpfr_get_exp(a);
-  if (la > 0) {
-    mpfr_div(t, x, a, MPFR_RNDN); mpfr_log(t, t, MPFR_RNDN); mpfr_mul(t, t, a, MPFR_RNDN);
-    mpfr_sub(e, x, a, MPFR_RNDN); mpfr_sub(e, e, t, MPFR_RNDN);
-    E = mpfr_get_d(e, MPFR_RNDN);
-  } else E = mpfr_get_d(x, MPFR_RNDN);
-  if (E > 800 && (low ? la >= 4 : 1)) {   /* the smaller below 2^-1110 */
-    mpfr_set_ui_2exp(y, 1, -1110, MPFR_RNDN);
-    if (low == q) mpfr_ui_sub(y, 1, y, MPFR_RNDN);
-  } else {
-    PREC = 260 + (long)(1.45 * (E > 0 && E < 800 ? E : E > 0 ? 800 : 0)) + (la < 0 ? (long)-la : 0);
-    if (mpfr_cmp_d(a, big) < 0) {
-      mpfr_t p;
-      mpfr_init2(p, PREC);
-      series(p, a, x);
-      if (q) mpfr_ui_sub(p, 1, p, MPFR_RNDN);
-      mpfr_set(y, p, MPFR_RNDN);
-      mpfr_clear(p);
-    } else {
-      integral(y, a, x);
-      if (low == q) mpfr_ui_sub(y, 1, y, MPFR_RNDN);
-    }
-    PREC = 560;
-  }
-  mpfr_clears(e, t, (mpfr_ptr)0);
-}
-
 /* The errors in RN, for the report: for P and Q, with a below 1, below 16, and above. */
 static double worst[2][3], worst_a[2][3], worst_x[2][3];
 static void one64(double a, double x) {
