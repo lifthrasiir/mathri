@@ -91,19 +91,15 @@ def atanpiDir : AltDir64 where
 def asinpiDir : AltDir64 where
   func := "asinpi"
   F := .mk asinpiR
-  alt := ansCRFn "mathri_asinpi_cr_any_nf"
+  alt := Scaled.scalar "mathri_asinpi_cr_any_nf"
   spmd := some ⟨Scaled.fn "mathri_asinpi_cr_any_nf", fun m hm x hx hl hc => by
     rw [Scaled.fn_runM, Erased.out_mk]
     exact Scaled.run_spec hm hx (ar_hi_cond hc).2 (not_lt.mp hl)⟩
   lo := 0x0040000000000000#64
   bound := wArHi
   anyMode := fun m hm x hx hl hc => by
-    rw [ansCRFn_runM, Erased.out_mk]
-    refine ansCR_spec hm hx (ar_hi_cond hc).2 ?_
-    unfold alt64Cond at hl
-    change ¬ (absW x).toNat < 0x0040000000000000 at hl
-    rw [sp64_absW] at hl
-    omega
+    rw [Erased.out_mk]
+    exact Scaled.scalar_spec _ hm hx (ar_hi_cond hc).2 (not_lt.mp hl)
   theorem_ := "Mathri.Atanpi.F64.AnyMode.NoFma.Inst.asinpiDir"
 
 /-- `mathri_acospi_cr` without FMA in the directed modes on `|x| < 1`. -/

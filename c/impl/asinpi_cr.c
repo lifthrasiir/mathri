@@ -886,78 +886,67 @@ MATHRI_IMPL_TRY double mathri_impl_asinpi_cr_any(double x) {
   const double kd2 = k_f64[2];
   const double kd3 = k_f64[3];
   const double kd4 = k_f64[4];
-  if (mathri_abits64(x) < UINT64_C(0x3e40000000000000)) {
-    if (mathri_abits64(x) < UINT64_C(0x850000000000000)) {
-      // |x| < 2^-500: |x|/pi toward zero on integers, with the sign of x.
-      const uint64_t ux = mathri_bits64(x);
-
-      // x/pi for |x| < 2^-60, in integers: |x| = K * 2^e0, P = K * floor(2^192/pi). Fields of
-      // x: ix = |x|, sg = sign, E = exponent, M = 53-bit significand (2 limbs).
-      const uint64_t E = mathri_low64(ux, 63) >> 52;
-      const uint64_t M = mathri_low64(ux, 52) + UINT64_C(0x10000000000000);
-      // K: the significand (the fraction alone for a subnormal, 2*M for exponent field 2).
-      const uint64_t K = mathri_sel64_lt64(0, E ^ 2, mathri_sel64_lt64(0, E, M, M - UINT64_C(0x10000000000000)), M + M);
-
-      // T0 = floor(K * IP / 2^189), IP = floor(2^192/pi).
-      const struct mathri_mul_64x192_r res = mathri_mul_64x192(K, UINT64_C(0x6db14acc9e21c820), UINT64_C(0xfe13abe8fa9a6ee0), UINT64_C(0x517cc1b727220a94));
-      const uint64_t P6 = res.r3 & 0xffffffff;
-      const uint64_t T0 = ((((P6 << 32) | (res.r2 >> 32)) >> 29) & 0xffffffff) + ((((((res.r3 >> 32) << 32) | P6) >> 29) & 0xffffffff) << 32);
-
-      // n = cell of x/pi among doubles and midpoints; b = T0 >> 54 normalizes.
-      const uint64_t b = T0 >> 54;
-
-      // Round: (n + 1)/2 to nearest, n/2 toward zero; then the sign bit of x.
-      uint64_t v0;
-      if (E < 3) {
-        v0 = T0 >> 2;
-      } else {
-        v0 = ((E + b - 3) << 53) + (T0 >> (b & 63));
-      }
-      return mathri_double((v0 >> 1) + ((ux >> 63) << 63)) + mathri_double(1 ^ (mathri_bits64(x) & UINT64_C(0x8000000000000000)));
+  if (mathri_abits64(x) < UINT64_C(0x3df0000000000000)) {
+    const uint64_t w = mathri_bits64(x);
+    const uint64_t m = (w << 11) | UINT64_C(0x8000000000000000);
+    const uint64_t p = mathri_umulhi64(m, UINT64_C(0xa2f9836e4e44152a));
+    int v0;
+    if (mathri_low64(w, 63) < UINT64_C(0x50000000000000)) {
+      v0 = 0;
     } else {
+      v0 = ((p - 1) & 0x3ff) < 1022;
+    }
+    if (mathri_expect(v0, 1)) {
+      const uint64_t b = (w & UINT64_C(0xfff0000000000000)) - UINT64_C(0x30000000000000);
+      return mathri_double(b + mathri_sel64_pos64(p, p >> 10, (p >> 11) + UINT64_C(0x10000000000000))) + mathri_double(1 ^ (mathri_bits64(x) & UINT64_C(0x8000000000000000)));
+    } else {
+      return mathri_double(UINT64_C(0x7ff8000000000000));
+    }
+  } else {
+    if (mathri_abits64(x) < UINT64_C(0x3e40000000000000)) {
       // |x| < 2^-27: the arc is x + w x^3 up to x^5.
       const double y = mathri_seld_lt64(mathri_abits64(x) - UINT64_C(0x2d30000000000000), UINT64_C(0x1110000000000000), x, 0.0);
       const double l = y * y * y * kd0;
       // (h + l)/pi as p + s, without FMA: the upper half of h times 1/pi cut to 26 bits is
       // exact.
       const double h1 = mathri_double(mathri_bits64(x) & UINT64_C(0xfffffffff8000000));
-      const double p = h1 * kd1;
+      const double p_1 = h1 * kd1;
       const double s = (x - h1) * kd2 + (h1 * kd3 + l * kd2);
       // Rounding test: lb and ub are h + l moved down and up by more than its error. If they
       // differ, return NaN (undecided).
-      const double w = p * kd4;
-      const double lb = p + (s - w);
-      const double ub = p + (s + w);
+      const double w_1 = p_1 * kd4;
+      const double lb = p_1 + (s - w_1);
+      const double ub = p_1 + (s + w_1);
       if (mathri_expect(mathri_bits64(lb) == mathri_bits64(ub), 1)) {
         return lb;
       } else {
         return mathri_double(UINT64_C(0x7ff8000000000000));
       }
-    }
-  } else {
-    const struct mathri_asin_hl_any_nf_r res_1 = mathri_asin_hl_any_nf(x);
-    const double h = res_1.r0;
-    const double l_1 = res_1.r1;
-    const uint64_t small_arg = mathri_abits64(x);
-    // |x| < 2^-27: the arc is x + x^3/6 up to x^5.
-    const double y_1 = mathri_seld_lt64(mathri_abits64(x) - UINT64_C(0x2d30000000000000), UINT64_C(0x1110000000000000), x, 0.0);
-    const double c = y_1 * y_1 * y_1 * kd0;
-    const double h_1 = mathri_seld_lt64(small_arg, UINT64_C(0x3e40000000000000), x, h);
-    const double l_2 = mathri_seld_lt64(small_arg, UINT64_C(0x3e40000000000000), c, l_1);
-    // (h + l)/pi as p + s, without FMA: the upper half of h times 1/pi cut to 26 bits is
-    // exact.
-    const double h1_1 = mathri_double(mathri_bits64(h_1) & UINT64_C(0xfffffffff8000000));
-    const double p_1 = h1_1 * kd1;
-    const double s_1 = (h_1 - h1_1) * kd2 + (h1_1 * kd3 + l_2 * kd2);
-    // Rounding test: lb and ub are h + l moved down and up by more than its error. If they
-    // differ, return NaN (undecided).
-    const double w_1 = p_1 * kd4;
-    const double lb_1 = p_1 + (s_1 - w_1);
-    const double ub_1 = p_1 + (s_1 + w_1);
-    if (mathri_expect(mathri_bits64(lb_1) == mathri_bits64(ub_1), 1)) {
-      return lb_1;
     } else {
-      return mathri_double(UINT64_C(0x7ff8000000000000));
+      const struct mathri_asin_hl_any_nf_r res = mathri_asin_hl_any_nf(x);
+      const double h = res.r0;
+      const double l_1 = res.r1;
+      const uint64_t small_arg = mathri_abits64(x);
+      // |x| < 2^-27: the arc is x + x^3/6 up to x^5.
+      const double y_1 = mathri_seld_lt64(mathri_abits64(x) - UINT64_C(0x2d30000000000000), UINT64_C(0x1110000000000000), x, 0.0);
+      const double c = y_1 * y_1 * y_1 * kd0;
+      const double h_1 = mathri_seld_lt64(small_arg, UINT64_C(0x3e40000000000000), x, h);
+      const double l_2 = mathri_seld_lt64(small_arg, UINT64_C(0x3e40000000000000), c, l_1);
+      // (h + l)/pi as p + s, without FMA: the upper half of h times 1/pi cut to 26 bits is
+      // exact.
+      const double h1_1 = mathri_double(mathri_bits64(h_1) & UINT64_C(0xfffffffff8000000));
+      const double p_2 = h1_1 * kd1;
+      const double s_1 = (h_1 - h1_1) * kd2 + (h1_1 * kd3 + l_2 * kd2);
+      // Rounding test: lb and ub are h + l moved down and up by more than its error. If they
+      // differ, return NaN (undecided).
+      const double w_2 = p_2 * kd4;
+      const double lb_1 = p_2 + (s_1 - w_2);
+      const double ub_1 = p_2 + (s_1 + w_2);
+      if (mathri_expect(mathri_bits64(lb_1) == mathri_bits64(ub_1), 1)) {
+        return lb_1;
+      } else {
+        return mathri_double(UINT64_C(0x7ff8000000000000));
+      }
     }
   }
 }

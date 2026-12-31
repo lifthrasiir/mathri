@@ -6,6 +6,7 @@ rounding test, scaled by 2^256. The original and scaled results are normal.
 module
 
 public import Mathri.Atanpi.F64.AnyMode.NoFma.Spec
+public import Mathri.Atanpi.F64.AnyMode.NoFma.WordRound
 import Mathri.F64.ModeZiv
 import Mathri.F64.ModeOut
 import Mathri.F64.ModeEnds
@@ -234,5 +235,49 @@ theorem fn_runM (name : String) (m : Mode) (x : Binary64) :
   · have ht : ¬ (absW x).toNat < wAnTiny := fun l => s (l.trans (by decide))
     rw [ite_eq_right s, ite_eq_right s, ansCR, ite_eq_right ht]
     rfl
+
+/-- The scalar path uses a single high product. The vector path shares the
+scaled double-double test across its small and tiny lanes. -/
+def scalar (name : String) : Fn1D := ⟨name,
+  .ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word 0x3df0000000000000#64))
+    WordTiny.directedIR
+    (.ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word 0x3e40000000000000#64))
+      (.unpack (ts := [.f64, .f64]) (names := ["h", "l"]) (anpSmallIR wIvSixth) (anpMid (zivDDNIR wIvE)))
+      (.unpack (ts := [.f64, .f64]) (names := ["h", "l"]) ansArcIR (anpMid (zivDDNIR wIvE))))⟩
+
+theorem scalar_runM (name : String) (m : Mode) (x : Binary64) :
+    (scalar name).runM m x = if (absW x).toNat < 0x3df0000000000000
+      then WordTiny.directed m x else ansCR m x := by
+  unfold scalar Fn1D.runM
+  simp only [Exp.evalM, anpMid, ansArcIR_evalM, anpSmallIR_evalM, ivMulNIR_evalM, Env.pushT,
+    List.reverseAux, WordTiny.directedIR_evalM, Env.get, decide_eq_true_eq]
+  rw [show absW x = (bits64 x &&& 0x7fffffffffffffff#64) from rfl, show (0x3df0000000000000#64).toNat = 0x3df0000000000000 from rfl]
+  by_cases t : (bits64 x &&& 0x7fffffffffffffff#64).toNat < 0x3df0000000000000
+  · rw [ite_eq_left t, ite_eq_left t]
+  rw [ite_eq_right t, ite_eq_right t]
+  have h : ¬ (bits64 x &&& 0x7fffffffffffffff#64).toNat < wAnTiny :=
+    fun u => t (u.trans (by decide))
+  unfold ansCR
+  rw [ite_eq_right h]
+  by_cases s : (bits64 x &&& 0x7fffffffffffffff#64).toNat < (0x3e40000000000000#64).toNat
+  · rw [ite_eq_left s]
+    have a : ansArc m x = (x, anpCube m wIvSixth x) := by unfold ansArc; exact ite_eq_left s
+    unfold ansHL
+    rw [a]
+    simp only [zivDDNIR_evalM]
+  · rw [ite_eq_right s]
+    simp only [zivDDNIR_evalM, ansHL]
+
+theorem scalar_spec (name : String) {m : Mode} (hm : IvDir m) {x : Binary64} (hx : Fin64 x)
+    (h1 : |val x| < 1) (hw : 0x0040000000000000 ≤ (absW x).toNat) :
+    (scalar name).runM m x = d64 0x7ff8000000000000 ∨
+      IsRound m (asinpiR (val x)) ((scalar name).runM m x) := by
+  rw [scalar_runM]
+  split_ifs with h
+  · exact WordTiny.directed_spec tnReal_asinpi (fun t => by
+      unfold asinpiR
+      rw [arcsin_neg, neg_div]) hm h
+  rw [sp64_absW] at hw
+  exact ansCR_spec hm hx h1 hw
 
 end Mathri.Atanpi.F64.AnyMode.Scaled
