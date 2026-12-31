@@ -145,19 +145,19 @@ def fastAtanhfFn (fma : Bool) (T : List (BitVec 64)) (name : String) : Fn1 := �
 
 /-! ## IR ↔ Model equivalence -/
 
-private theorem fastAsinhKerIR_evalM (fma : Bool) (m : Mode) (pool : Nat → Binary32)
+theorem fastAsinhKerIR_evalM (fma : Bool) (m : Mode) (pool : Nat → Binary32)
     (T : List (BitVec 64)) {Γ : List Ty} (ax : BitVec 32) (ρ : Env Γ) :
     (fastAsinhKerIR fma T).evalM m pool (.cons ax ρ) = fastAsinhKerM fma m T ax := by
   cases fma <;> simp only [fastAsinhKerIR, fastAsinhKerM, fastLogIR_evalM, fd64, add64M, mul64M,
     fma64M, extM, Exp.evalM, Env.get, Bool.false_eq_true, ↓reduceIte]
 
-private theorem fastAcoshKerIR_evalM (fma : Bool) (m : Mode) (pool : Nat → Binary32)
+theorem fastAcoshKerIR_evalM (fma : Bool) (m : Mode) (pool : Nat → Binary32)
     (T : List (BitVec 64)) {Γ : List Ty} (ux : BitVec 32) (ρ : Env Γ) :
     (fastAcoshKerIR fma T).evalM m pool (.cons ux ρ) = fastAcoshKerM fma m T ux := by
   cases fma <;> simp only [fastAcoshKerIR, fastAcoshKerM, fastLogIR_evalM, fd64, add64M, sub64M,
     mul64M, fma64M, extM, Exp.evalM, Env.get, Bool.false_eq_true, ↓reduceIte]
 
-private theorem fastAtanhKerIR_evalM (fma : Bool) (m : Mode) (pool : Nat → Binary32)
+theorem fastAtanhKerIR_evalM (fma : Bool) (m : Mode) (pool : Nat → Binary32)
     (T : List (BitVec 64)) {Γ : List Ty} (ax : BitVec 32) (ρ : Env Γ) :
     (fastAtanhKerIR fma T).evalM m pool (.cons ax ρ) = fastAtanhKerM fma m T ax := by
   simp only [fastAtanhKerIR, fastAtanhKerM, fastLogIR_evalM, fd64, add64M, sub64M, mul64M, extM,
@@ -673,7 +673,7 @@ theorem fastAtanhKerM_ok (fma : Bool) (m : Mode) {T : List (BitVec 64)} (hT : fa
 
 /-! ## `acoshfAbsGB` faithfulness & main program theorems -/
 
-private theorem acoshfAbsGB_faithful (m : Mode) {ker : BitVec 32 → Binary64}
+theorem acoshfAbsGB_faithful (m : Mode) {ker : BitVec 32 → Binary64}
     (hk : KerMOK ker wordOf (fun x => Real.arcosh (F32.val x)) (fun x => 1 ≤ F32.val x)) :
     AcoshSpec32 (acoshfAbsGB m ker) 0 := by
   refine ⟨fun x hx h1 => ?_, ?_⟩

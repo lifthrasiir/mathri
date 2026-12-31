@@ -371,6 +371,7 @@ public import Mathri.Asinh.F32.CR.Tab.Gen
 public import Mathri.Atan.F32.CrAlt
 public import Mathri.Atan.F32.Geo.Alt
 public import Mathri.Asinh.F32.P0.Inst
+public import Mathri.Asinh.F32.P0.FastRound
 public import Mathri.Asinh.F32.P2.Inst
 public import Mathri.Asinh.F32.P3.Inst
 public import Mathri.Asinh.F32.P6.Inst
@@ -2067,29 +2068,38 @@ def asinhf : Fam where
     rungAt (.p 0)
       (progV Asinh.ofAsinhfCR Asinh.F32.CR.Tab.Gen.asinhf_cr
         Asinh.F32.CR.CellPoly.FmaInst.asinhf_cr)
-      (prog Asinh.ofAsinhf Asinh.F32.P0.Inst.asinhf_p0),
+      (progV Asinh.ofAsinhf Asinh.F32.P0.Inst.asinhf_p0
+      Asinh.F32.P0.Vector.asinhf_p0),
     progV Asinh.ofAsinhfCR Asinh.F32.CR.Tab.Gen.asinhf_cr
       Asinh.F32.CR.CellPoly.FmaInst.asinhf_cr]
   ladderNoFma := [
     prog Asinh.ofAsinhf Asinh.F32.P16.NoFma.asinhf_p16NoFma,
-    rungAt (.p 6) (prog Asinh.ofAsinhf Asinh.F32.P0.Inst.asinhf_p0NoFma)
+    rungAt (.p 6) (progV Asinh.ofAsinhf Asinh.F32.P0.Inst.asinhf_p0NoFma
+      Asinh.F32.P0.Vector.asinhf_p0NoFma)
       (prog Asinh.ofAsinhf Asinh.F32.P6.NoFma.asinhf_p6NoFma),
-    prog Asinh.ofAsinhf Asinh.F32.P0.Inst.asinhf_p0NoFma,
+    progV Asinh.ofAsinhf Asinh.F32.P0.Inst.asinhf_p0NoFma
+      Asinh.F32.P0.Vector.asinhf_p0NoFma,
     prog Asinh.ofAsinhfCR Asinh.F32.CR.CellPoly.Inst.asinhf_cr]
   ladderM4 := [
-    rungAt (.p 16) (prog Asinh.ofAsinhf Asinh.F32.P0.Inst.asinhf_p0)
+    rungAt (.p 16) (progV Asinh.ofAsinhf Asinh.F32.P0.Inst.asinhf_p0
+      Asinh.F32.P0.Vector.asinhf_p0)
       (prog Asinh.ofAsinhf Asinh.F32.P16.Inst.asinhf_p16),
-    rungAt (.p 3) (prog Asinh.ofAsinhf Asinh.F32.P0.Inst.asinhf_p0)
+    rungAt (.p 3) (progV Asinh.ofAsinhf Asinh.F32.P0.Inst.asinhf_p0
+      Asinh.F32.P0.Vector.asinhf_p0)
       (prog Asinh.ofAsinhf Asinh.F32.P3.Inst.asinhf_p3),
-    prog Asinh.ofAsinhf Asinh.F32.P0.Inst.asinhf_p0,
+    progV Asinh.ofAsinhf Asinh.F32.P0.Inst.asinhf_p0
+      Asinh.F32.P0.Vector.asinhf_p0,
     progV Asinh.ofAsinhfCR Asinh.F32.CR.Tab.Gen.asinhf_cr
       Asinh.F32.CR.CellPoly.FmaInst.asinhf_cr]
   ladderNoFmaM4 := [
-    rungAt (.p 16) (prog Asinh.ofAsinhf Asinh.F32.P0.Inst.asinhf_p0NoFma)
+    rungAt (.p 16) (progV Asinh.ofAsinhf Asinh.F32.P0.Inst.asinhf_p0NoFma
+      Asinh.F32.P0.Vector.asinhf_p0NoFma)
       (prog Asinh.ofAsinhf Asinh.F32.P16.NoFma.asinhf_p16NoFma),
-    rungAt (.p 6) (prog Asinh.ofAsinhf Asinh.F32.P0.Inst.asinhf_p0NoFma)
+    rungAt (.p 6) (progV Asinh.ofAsinhf Asinh.F32.P0.Inst.asinhf_p0NoFma
+      Asinh.F32.P0.Vector.asinhf_p0NoFma)
       (prog Asinh.ofAsinhf Asinh.F32.P6.NoFma.asinhf_p6NoFma),
-    prog Asinh.ofAsinhf Asinh.F32.P0.Inst.asinhf_p0NoFma,
+    progV Asinh.ofAsinhf Asinh.F32.P0.Inst.asinhf_p0NoFma
+      Asinh.F32.P0.Vector.asinhf_p0NoFma,
     prog Asinh.ofAsinhfCR Asinh.F32.CR.CellPoly.Inst.asinhf_cr]
   work := [prog Asinh.ofAsinhf Asinh.F32.P2.Inst.asinhf_p2,
     prog Asinh.ofAsinhf Asinh.F32.P6.Inst.asinhf_p6]
@@ -2117,21 +2127,27 @@ def acoshf : Fam where
     rungAt (.p 0)
       (progV Asinh.ofAcoshfCR Asinh.F32.CR.Tab.Gen.acoshf_cr
         Asinh.F32.CR.CellPoly.FmaInst.acoshf_cr)
-      (prog Asinh.ofAcoshf Asinh.F32.P0.Inst.acoshf_p0),
+      (progV Asinh.ofAcoshf Asinh.F32.P0.Inst.acoshf_p0
+      Asinh.F32.P0.Vector.acoshf_p0),
     progV Asinh.ofAcoshfCR Asinh.F32.CR.Tab.Gen.acoshf_cr
       Asinh.F32.CR.CellPoly.FmaInst.acoshf_cr]
   ladderNoFma := [
     prog Asinh.ofAcoshf Asinh.F32.P16.NoFma.acoshf_p16NoFma,
-    rungAt (.p 6) (prog Asinh.ofAcoshf Asinh.F32.P0.Inst.acoshf_p0NoFma)
+    rungAt (.p 6) (progV Asinh.ofAcoshf Asinh.F32.P0.Inst.acoshf_p0NoFma
+      Asinh.F32.P0.Vector.acoshf_p0NoFma)
       (prog Asinh.ofAcoshf Asinh.F32.P6.NoFma.acoshf_p6NoFma),
-    prog Asinh.ofAcoshf Asinh.F32.P0.Inst.acoshf_p0NoFma,
+    progV Asinh.ofAcoshf Asinh.F32.P0.Inst.acoshf_p0NoFma
+      Asinh.F32.P0.Vector.acoshf_p0NoFma,
     prog Asinh.ofAcoshfCR Asinh.F32.CR.CellPoly.Inst.acoshf_cr]
   ladderNoFmaM4 := [
-    rungAt (.p 16) (prog Asinh.ofAcoshf Asinh.F32.P0.Inst.acoshf_p0NoFma)
+    rungAt (.p 16) (progV Asinh.ofAcoshf Asinh.F32.P0.Inst.acoshf_p0NoFma
+      Asinh.F32.P0.Vector.acoshf_p0NoFma)
       (prog Asinh.ofAcoshf Asinh.F32.P16.NoFma.acoshf_p16NoFma),
-    rungAt (.p 6) (prog Asinh.ofAcoshf Asinh.F32.P0.Inst.acoshf_p0NoFma)
+    rungAt (.p 6) (progV Asinh.ofAcoshf Asinh.F32.P0.Inst.acoshf_p0NoFma
+      Asinh.F32.P0.Vector.acoshf_p0NoFma)
       (prog Asinh.ofAcoshf Asinh.F32.P6.NoFma.acoshf_p6NoFma),
-    prog Asinh.ofAcoshf Asinh.F32.P0.Inst.acoshf_p0NoFma,
+    progV Asinh.ofAcoshf Asinh.F32.P0.Inst.acoshf_p0NoFma
+      Asinh.F32.P0.Vector.acoshf_p0NoFma,
     prog Asinh.ofAcoshfCR Asinh.F32.CR.CellPoly.Inst.acoshf_cr]
   workNoFma := [prog Asinh.ofAcoshf Asinh.F32.P2.NoFma.acoshf_p2NoFma]
 
@@ -2143,14 +2159,17 @@ def atanhf : Fam where
     rungAt (.p 0)
       (progV Asinh.ofAtanhfCR Asinh.F32.CR.Tab.Gen.atanhf_cr
         Asinh.F32.CR.CellPoly.FmaInst.atanhf_cr)
-      (prog Asinh.ofAtanhf Asinh.F32.P0.Inst.atanhf_p0),
+      (progV Asinh.ofAtanhf Asinh.F32.P0.Inst.atanhf_p0
+      Asinh.F32.P0.Vector.atanhf_p0),
     progV Asinh.ofAtanhfCR Asinh.F32.CR.Tab.Gen.atanhf_cr
       Asinh.F32.CR.CellPoly.FmaInst.atanhf_cr]
   ladderNoFma := [
     prog Asinh.ofAtanhf Asinh.F32.P16.NoFma.atanhf_p16NoFma,
-    rungAt (.p 6) (prog Asinh.ofAtanhf Asinh.F32.P0.Inst.atanhf_p0NoFma)
+    rungAt (.p 6) (progV Asinh.ofAtanhf Asinh.F32.P0.Inst.atanhf_p0NoFma
+      Asinh.F32.P0.Vector.atanhf_p0NoFma)
       (prog Asinh.ofAtanhf Asinh.F32.P6.NoFma.atanhf_p6NoFma),
-    prog Asinh.ofAtanhf Asinh.F32.P0.Inst.atanhf_p0NoFma,
+    progV Asinh.ofAtanhf Asinh.F32.P0.Inst.atanhf_p0NoFma
+      Asinh.F32.P0.Vector.atanhf_p0NoFma,
     prog Asinh.ofAtanhfCR Asinh.F32.CR.CellPoly.Inst.atanhf_cr]
   ladderM4 := [
     prog Asinh.ofAtanhf Asinh.F32.P16.Inst.atanhf_p16,
@@ -2161,16 +2180,20 @@ def atanhf : Fam where
     rungAt (.p 0)
       (progV Asinh.ofAtanhfCR Asinh.F32.CR.Tab.Gen.atanhf_cr
         Asinh.F32.CR.CellPoly.FmaInst.atanhf_cr)
-      (prog Asinh.ofAtanhf Asinh.F32.P0.Inst.atanhf_p0),
+      (progV Asinh.ofAtanhf Asinh.F32.P0.Inst.atanhf_p0
+      Asinh.F32.P0.Vector.atanhf_p0),
     progV Asinh.ofAtanhfCR Asinh.F32.CR.Tab.Gen.atanhf_cr
       Asinh.F32.CR.CellPoly.FmaInst.atanhf_cr]
   ladderNoFmaM4 := [
     prog Asinh.ofAtanhf Asinh.F32.P16.NoFma.atanhf_p16NoFma,
-    rungAt (.p 6) (prog Asinh.ofAtanhf Asinh.F32.P0.Inst.atanhf_p0NoFma)
+    rungAt (.p 6) (progV Asinh.ofAtanhf Asinh.F32.P0.Inst.atanhf_p0NoFma
+      Asinh.F32.P0.Vector.atanhf_p0NoFma)
       (prog Asinh.ofAtanhf Asinh.F32.P6.NoFma.atanhf_p6NoFma),
-    rungAt (.p 2) (prog Asinh.ofAtanhf Asinh.F32.P0.Inst.atanhf_p0NoFma)
+    rungAt (.p 2) (progV Asinh.ofAtanhf Asinh.F32.P0.Inst.atanhf_p0NoFma
+      Asinh.F32.P0.Vector.atanhf_p0NoFma)
       (prog Asinh.ofAtanhf Asinh.F32.P2.NoFma.atanhf_p2NoFma),
-    prog Asinh.ofAtanhf Asinh.F32.P0.Inst.atanhf_p0NoFma,
+    progV Asinh.ofAtanhf Asinh.F32.P0.Inst.atanhf_p0NoFma
+      Asinh.F32.P0.Vector.atanhf_p0NoFma,
     prog Asinh.ofAtanhfCR Asinh.F32.CR.CellPoly.Inst.atanhf_cr]
   work := [prog Asinh.ofAtanhf Asinh.F32.P6.Inst.atanhf_p6]
 
@@ -3795,6 +3818,15 @@ theorem lgammaf_p0_any (m : IR.Mode) :
       (Lgamma.F32.P0.GenFast.fast.fn.runAlt Lgamma.F32.P0.Gen.certified.fn m) 0 :=
   lgammafAny.alt_any (Lgamma.ofLgammaf Lgamma.F32.P0.GenFast.fast) rfl m
 
+/-- Separate all-mode proofs of the SPMD programs of point rungs. -/
+def anyModes32Spmd : List AnyMode32 :=
+  [Asinh.anyAsinhf Asinh.F32.P0.Vector.asinhf_p0 Asinh.F32.P0.Vector.asinhf_p0_any
+     "Mathri.Asinh.F32.P0.Vector.asinhf_p0_any",
+   Asinh.anyAcoshf Asinh.F32.P0.Vector.acoshf_p0 Asinh.F32.P0.Vector.acoshf_p0_any
+     "Mathri.Asinh.F32.P0.Vector.acoshf_p0_any",
+   Asinh.anyAtanhf Asinh.F32.P0.Vector.atanhf_p0 Asinh.F32.P0.Vector.atanhf_p0_any
+     "Mathri.Asinh.F32.P0.Vector.atanhf_p0_any"]
+
 /-- The binary32 programs proved in every rounding mode (`Mathri.AnyMode32`): printed without the
 rounding-mode guard. -/
 def anyModes32 : List AnyMode32 :=
@@ -3866,6 +3898,15 @@ def anyModes32 : List AnyMode32 :=
 printed without the rounding-mode guard. -/
 def anyModes32Of2 : List AnyMode32Of2 :=
   [Atan2.anyAtan2f Atan2.F32.P0.Gen.certified Atan2.F32.P0.Gen.any "Mathri.Atan2.F32.P0.Gen.any"]
+
+/-- Separate all-mode proofs of the FMA-free SPMD programs of point rungs. -/
+def anyModes32SpmdNoFma : List AnyMode32 :=
+  [Asinh.anyAsinhf Asinh.F32.P0.Vector.asinhf_p0NoFma Asinh.F32.P0.Vector.asinhf_p0NoFma_any
+     "Mathri.Asinh.F32.P0.Vector.asinhf_p0NoFma_any",
+   Asinh.anyAcoshf Asinh.F32.P0.Vector.acoshf_p0NoFma Asinh.F32.P0.Vector.acoshf_p0NoFma_any
+     "Mathri.Asinh.F32.P0.Vector.acoshf_p0NoFma_any",
+   Asinh.anyAtanhf Asinh.F32.P0.Vector.atanhf_p0NoFma Asinh.F32.P0.Vector.atanhf_p0NoFma_any
+     "Mathri.Asinh.F32.P0.Vector.atanhf_p0NoFma_any"]
 
 /-- The programs of FMA-free ladders (`Fam.ladderNoFma`, `Fam.workNoFma`) proved in every rounding
 mode, each as the program it is (`Mathri.AnyMode32`): printed without the rounding-mode guard too,
@@ -5573,8 +5614,10 @@ def library : Entries where
   crModes32SpmdNoFma := crModes32SpmdNoFma
   anyModesIn := anyModesIn
   anyModes32 := anyModes32
+  anyModes32Spmd := anyModes32Spmd
   anyModes32Of2 := anyModes32Of2
   anyModes32NoFma := anyModes32NoFma
+  anyModes32SpmdNoFma := anyModes32SpmdNoFma
   anyModes32Of2NoFma := anyModes32Of2NoFma
   altModes32 := altModes32
   altModes32NoFma := altModes32NoFma

@@ -186,8 +186,10 @@ structure Entries where
   tryInsNoFma : List TryIn := []
   tryInsNoFmaF : List TryInF := []
   anyModes32 : List AnyMode32 := []
+  anyModes32Spmd : List AnyMode32 := []
   anyModes32Of2 : List AnyMode32Of2 := []
   anyModes32NoFma : List AnyMode32 := []
+  anyModes32SpmdNoFma : List AnyMode32 := []
   anyModes32Of2NoFma : List AnyMode32Of2 := []
   altModes32 : List AltMode32 := []
   altModes32NoFma : List AltMode32 := []
@@ -243,8 +245,10 @@ def Entries.join (l : List Entries) : Entries where
   tryInsNoFma := l.flatMap (·.tryInsNoFma)
   tryInsNoFmaF := l.flatMap (·.tryInsNoFmaF)
   anyModes32 := l.flatMap (·.anyModes32)
+  anyModes32Spmd := l.flatMap (·.anyModes32Spmd)
   anyModes32Of2 := l.flatMap (·.anyModes32Of2)
   anyModes32NoFma := l.flatMap (·.anyModes32NoFma)
+  anyModes32SpmdNoFma := l.flatMap (·.anyModes32SpmdNoFma)
   anyModes32Of2NoFma := l.flatMap (·.anyModes32Of2NoFma)
   altModes32 := l.flatMap (·.altModes32)
   altModes32NoFma := l.flatMap (·.altModes32NoFma)

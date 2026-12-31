@@ -81,7 +81,7 @@ private theorem log_ge_frac {w : ℝ} (hw : 0 < w) : (w - 1) / w ≤ Real.log w 
 
 /-! ## `asinh` -/
 
-private theorem arsinh_ge {A : ℝ} (hA : 0 ≤ A) : A / (1 + A) ≤ Real.arsinh A := by
+theorem LogArm.arsinh_ge {A : ℝ} (hA : 0 ≤ A) : A / (1 + A) ≤ Real.arsinh A := by
   have h1 : 1 ≤ √(1 + A ^ 2) := Real.one_le_sqrt.2 (by nlinarith only [hA])
   have h2 := log_ge_frac (w := 1 + A) (by linarith only [hA])
   have h3 : Real.log (1 + A) ≤ Real.arsinh A := by
@@ -100,7 +100,7 @@ theorem as_log {P : LP32Words} {ch : ℚ} {cs : List ℚ} {φ : ℚ} {N : ℕ}
   obtain ⟨fv, hv1, -, hl⟩ := as_arg fa ha1 ha2
   obtain ⟨fk, hk⟩ := ker0 hI fv hv1
   refine ⟨fk, ah_comb (kerRel_nonneg hI.phi0) (div_pos hT0 (by linarith only [hT0])) ?_ hk hl⟩
-  exact (frac_mono hT0.le hT).trans (arsinh_ge (by linarith only [hT0, hT]))
+  exact (frac_mono hT0.le hT).trans (LogArm.arsinh_ge (by linarith only [hT0, hT]))
 
 /-- **The large arm of `asinh`**. -/
 theorem as_big {P : LP32Words} {ch : ℚ} {cs : List ℚ} {φ : ℚ} {N : ℕ}
@@ -116,7 +116,7 @@ theorem as_big {P : LP32Words} {ch : ℚ} {cs : List ℚ} {φ : ℚ} {N : ℕ}
 
 /-! ## `acosh` -/
 
-private theorem arcosh_ge {X T s0 : ℝ} (hT : 0 ≤ T) (hs0 : 0 ≤ s0) (hs : s0 ^ 2 ≤ 2 * T) (hX : 1 + T ≤ X) :
+theorem LogArm.arcosh_ge {X T s0 : ℝ} (hT : 0 ≤ T) (hs0 : 0 ≤ s0) (hs : s0 ^ 2 ≤ 2 * T) (hX : 1 + T ≤ X) :
     (T + s0) / (1 + T + s0) ≤ Real.arcosh X := by
   have h1 : s0 ≤ √(X ^ 2 - 1) := Real.le_sqrt_of_sq_le (by nlinarith only [hT, hX, hs])
   have h2 := log_ge_frac (w := X + √(X ^ 2 - 1)) (by linarith only [h1, hs0, hT, hX])
@@ -138,7 +138,7 @@ theorem ac_log {P : LP32Words} {ch : ℚ} {cs : List ℚ} {φ : ℚ} {N : ℕ}
   obtain ⟨fv, hv1, -, hl⟩ := ac_arg fx hx1 hx2
   obtain ⟨fk, hk⟩ := ker0 hI fv hv1
   refine ⟨fk, ah_comb (kerRel_nonneg hI.phi0) (div_pos (by linarith only [hT0, hs0])
-    (by linarith only [hT0, hs0])) (arcosh_ge hT0.le hs0 hs hT) hk hl⟩
+    (by linarith only [hT0, hs0])) (LogArm.arcosh_ge hT0.le hs0 hs hT) hk hl⟩
 
 /-- **The large arm of `acosh`**. -/
 theorem ac_big {P : LP32Words} {ch : ℚ} {cs : List ℚ} {φ : ℚ} {N : ℕ}
@@ -152,7 +152,7 @@ theorem ac_big {P : LP32Words} {ch : ℚ} {cs : List ℚ} {φ : ℚ} {N : ℕ}
 
 /-! ## `atanh` -/
 
-private theorem artanh_ge {A : ℝ} (hA0 : 0 ≤ A) (hA : A < 1) : A / (1 + A) ≤ Real.artanh A := by
+theorem LogArm.artanh_ge {A : ℝ} (hA0 : 0 ≤ A) (hA : A < 1) : A / (1 + A) ≤ Real.artanh A := by
   have hd : 0 < 1 - A := by linarith only [hA]
   rw [Real.artanh_eq_half_log ⟨by linarith only [hA0], hA.le⟩]
   have hw : 0 < (1 + A) / (1 - A) := div_pos (by linarith only [hA0]) hd
@@ -174,7 +174,7 @@ theorem at_log {P : LP32Words} {ch : ℚ} {cs : List ℚ} {φ : ℚ} {N : ℕ}
   obtain ⟨fk, hk⟩ := ker0 hI fv (by linarith only [hv1])
   have hm : 0 < 2 * (T / (1 + T)) := by positivity
   have hF : 2 * (T / (1 + T)) ≤ 2 * Real.artanh (val a) := by
-    have := (frac_mono hTp.le hT).trans (artanh_ge (by linarith only [hTp, hT])
+    have := (frac_mono hTp.le hT).trans (LogArm.artanh_ge (by linarith only [hTp, hT])
       (by linarith only [ha2]))
     linarith only [this]
   have hc := ah_comb (kerRel_nonneg hI.phi0) hm hF hk hl

@@ -90,6 +90,9 @@ structure Prog where
   /-- The same for the FMA-free variant (`Mathri.Registry.anyModes32NoFma`): printed without the
   guard as well. -/
   nfAnyMode : Option String := none
+  /-- Separate all-mode proofs for SPMD point programs, with and without FMA. -/
+  vAnyMode : Option String := none
+  nvAnyMode : Option String := none
   /-- The program run outside round-to-nearest in place of the guard and the theorem
   (`Mathri.Registry.altModes32`). -/
   alt : Option (String × String) := none
@@ -729,9 +732,21 @@ variants. -/
 def anyNfRefs : List AnyRef :=
   reg.anyModes32NoFma.map .of ++ reg.anyModes32Of2NoFma.map .of2
 
+def anySpmdRefs : List AnyRef := reg.anyModes32Spmd.map .of
+
+def anyNfSpmdRefs : List AnyRef := reg.anyModes32SpmdNoFma.map .of
+
+/-- The all-mode theorem for a distinct point program on the SPMD lanes. -/
+def anySpmd (p : Prog) (v : Option String) (nf : Bool) : Except String (Option String) := do
+  let refs := if nf then anyNfSpmdRefs else anySpmdRefs
+  let some a := refs.find? (·.name == p.name) | return none
+  if a.two || p.sig != .one || some a.implThm != v || a.acc != p.acc then
+    throw s!"{p.name}: SPMD all-mode proof does not match the program"
+  return some a.theorem_
+
 /-- `p` without the rounding-mode guard when an entry of `Mathri.Registry.anyModes32` (or
 `anyModes32Of2`) proves it in every mode: the scalar program, and the SPMD versions when they run
-the same program. Its FMA-free variant keeps the guard, unless an entry of
+the same program or have their own all-mode proof. Its FMA-free variant keeps the guard, unless an entry of
 `Mathri.Registry.anyModes32NoFma` proves the variant in every mode too. A program of an FMA-free
 ladder alone (`When.nofma`) is the program an entry of `anyModes32NoFma` proves. -/
 def withAny (p : Prog) : Except String Prog := do
@@ -746,15 +761,17 @@ def withAny (p : Prog) : Except String Prog := do
   if let some a := a? then
     if a.implThm != p.theorem_ || a.acc != p.acc then
       throw s!"{p.name}: the program proved in every mode is not the one printed"
-    let vcode := if p.vtheorem.isNone then fun L => anyCode p.name (p.vcode L) else p.vcode
-    q := { q with code := anyCode p.name p.code, vcode, anyMode := some a.theorem_ }
+    let vAnyMode ← anySpmd p p.vtheorem (p.when == .nofma)
+    let vcode := if p.vtheorem.isNone || vAnyMode.isSome then fun L => anyCode p.name (p.vcode L) else p.vcode
+    q := { q with code := anyCode p.name p.code, vcode, vAnyMode, anyMode := some a.theorem_ }
   if let some n := n? then
     let some (c, v, t) := p.nf
       | throw s!"{p.name}: an FMA-free variant proved in every mode, but none printed"
     if n.implThm != t || n.acc != p.acc then
       throw s!"{p.name}: the FMA-free variant proved in every mode is not the one printed"
-    let v' := if p.nvtheorem.isNone then fun L => anyCode p.name (v L) else v
-    q := { q with nf := some (anyCode p.name c, v', t), nfAnyMode := some n.theorem_ }
+    let nvAnyMode ← anySpmd p p.nvtheorem true
+    let v' := if p.nvtheorem.isNone || nvAnyMode.isSome then fun L => anyCode p.name (v L) else v
+    q := { q with nf := some (anyCode p.name c, v', t), nvAnyMode, nfAnyMode := some n.theorem_ }
   return q
 
 /-- The entries of `Mathri.Registry.anyModesIn`: interval versions proved in every mode. -/
@@ -2099,9 +2116,16 @@ def check : IO (Option Checked) := do
     if !progs.any (fun q => q.name == a.name &&
         (q.nfAnyMode.isSome || (q.when == .nofma && q.anyMode.isSome))) then
       fail s!"Registry.anyModes32NoFma: {a.name} reaches no program"
+  for a in anySpmdRefs do
+    if !progs.any (fun q => q.when != .nofma && q.vAnyMode.isSome && q.name == a.name) then
+      fail s!"Registry.anyModes32Spmd: {a.name} reaches no program"
+  for a in anyNfSpmdRefs do
+    if !progs.any (fun q => q.name == a.name &&
+        (q.nvAnyMode.isSome || (q.when == .nofma && q.vAnyMode.isSome))) then
+      fail s!"Registry.anyModes32SpmdNoFma: {a.name} reaches no program"
   -- every entry of `altModes32` reaches a program; its fallback is printed hidden, guard-free on
   -- every width the caller calls it: SPMD versions that run a program of their own need its proof
-  -- in every mode (`crModes32Spmd`, `crModes32SpmdNoFma`), which also takes their guard away
+  -- in every mode (`crModes32Spmd`, `anyModes32Spmd` or their no-FMA forms), which also takes their guard away
   for a in altRefs do
     if !progs.any (fun q => q.alt.isSome && q.when != .nofma && q.name == a.name &&
         (q.theorem_ == a.implThm || q.vtheorem == some a.implThm)) then
@@ -2127,16 +2151,16 @@ def check : IO (Option Checked) := do
       (r.when == .any && r.nf.isNone && is r.alt)
     if fmaCallers.isEmpty && nfCallers.isEmpty then progs' := progs'.push q; continue
     if !fmaCallers.isEmpty && (q.when == .nofma || (q.anyMode.isNone && q.crMode.isNone) ||
-        (q.vtheorem.isSome && q.vcrMode.isNone)) then
+        (q.vtheorem.isSome && q.vcrMode.isNone && q.vAnyMode.isNone)) then
       fail s!"{q.name}: a fallback, but not guard-free on every width"
     -- without FMA the fallback is the FMA-free program under its name, which must exist there and
     -- be guard-free on every width (and so has no FMA)
     if !nfCallers.isEmpty then
       let ok := q.when != .fma && match q.nf with
         | some _ => (q.nfAnyMode.isSome || q.nfCrMode.isSome) &&
-          (q.nvtheorem.isNone || q.nvcrMode.isSome)
+          (q.nvtheorem.isNone || q.nvcrMode.isSome || q.nvAnyMode.isSome)
         | none => (q.anyMode.isSome || q.crMode.isSome) &&
-          (q.vtheorem.isNone || q.vcrMode.isSome)
+          (q.vtheorem.isNone || q.vcrMode.isSome || q.vAnyMode.isSome)
       if !ok then
         fail s!"{q.name}: a fallback without FMA, but not an FMA-free program guard-free on \
           every width"
@@ -2321,6 +2345,11 @@ def emit (base : System.FilePath) : IO UInt32 := do
           -- the FMA-free SPMD program alone is another: name both
           | none, some n => s!"\n   {lean p.theorem_ p.axiom_}\n   Without hardware FMA, {lean n p.nvaxiom}"
           | none, none => ""
+        let vt := vt ++ (match p.vAnyMode with
+          | some t => s!"\n   In every rounding mode without the rounding-mode guard, Lean: {t}"
+          | none => "") ++ (match p.nvAnyMode with
+          | some t => s!"\n   Without hardware FMA, in every rounding mode without the rounding-mode guard, Lean: {t}"
+          | none => "")
         let vt := vt ++ (match p.vcrMode with
           | some t => s!"\n   In the directed rounding modes: correctly rounded in that mode, without the rounding-mode guard, Lean: {t}"
           | none => "") ++ (match p.nvcrMode with
