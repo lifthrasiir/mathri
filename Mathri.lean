@@ -1654,6 +1654,7 @@ public import Mathri.Log1p.F64.AnyMode.NoFma.InBody
 public import Mathri.Log1p.F64.AnyMode.NoFma.Inst
 public import Mathri.Log1p.F64.AnyMode.NoFma.Main
 public import Mathri.Log1p.F64.AnyMode.NoFma.Run
+public import Mathri.Log1p.F64.AnyMode.NoFma.Slope
 public import Mathri.Log1p.F64.AnyMode.NoFma.Spec
 public import Mathri.Log1p.F64.AnyMode.NoFma.Tiny
 public import Mathri.Log1p.F64.AnyMode.Spec
