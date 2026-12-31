@@ -15,6 +15,7 @@ import Mathri.Log.F64.AnyMode.NoFma.Fns
 import Mathri.Log.F64.CR.FastData
 import Mathri.Log.F64.AnyMode.NoFma.Front
 import Mathri.F64.Scale
+import Mathri.F64.Interval
 import Mathri.F64.Class
 import Mathri.F64.Word
 import Mathri.F64.Bits
@@ -32,43 +33,48 @@ set_option exponentiation.threshold 2000
 
 theorem ltMainIR_evalM {Γ : List Ty} (m : Mode) (pool : Nat → Binary32) (e : Bool) (P : LFWords)
     (N : LFWordsN) (x : Binary64) (ρ : Env Γ) :
-    (ltMainIR e P N).evalM m pool (.cons x ρ) = ltMain m e P N x := by
-  simp only [ltMainIR, Exp.evalM, Env.get, hiIR, lnaCore_evalM]
-  unfold ltMain ltC ltQn hi hiWord
-  rfl
+    (ltMainIR e P N).evalM m pool (.cons x ρ) =
+      if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)).toNat < wLgTiny.toNat
+      then ltScaled m e P N x else ltMain m e P N x := by
+  by_cases h : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)).toNat < wLgTiny.toNat
+  · simp only [ltMainIR, Exp.evalM, Env.get, Env.pushT, List.reverseAux, lnaCore_evalM, h, decide_true, ite_true]
+    rfl
+  · simp only [ltMainIR, ltRatioIR, Exp.evalM, Env.get, hiIR, Env.pushT, List.reverseAux, lnaCore_evalM, h, decide_false,
+      Bool.false_eq_true, ite_false]
+    unfold ltMain ltC ltQn hi hiWord
+    rfl
 
 theorem ltFn_runM (m : Mode) (e : Bool) (P : LFWords) (N : LFWordsN) (name : String)
     (x : Binary64) : (ltFn e P N name).runM m x = ltF m e P N x := by
-  have c : ∀ {Γ : List Ty} (ρ : Env Γ) (a : Exp Γ .f64),
-      (callF "logit_log" (lnaPNFn e P N "logit_log") a .cold).evalM m
-        (fun w => ExecFloat.Binary.ofNatBits w) ρ =
-      lnaPNF m e P N (a.evalM m (fun w => ExecFloat.Binary.ofNatBits w) ρ) := by
-    intro Γ ρ a
-    rw [← lnaPNFn_runM m e P N "logit_log"]
-    rfl
-  unfold ltF
-  simp only [ltFn, Fn1D.runM, Exp.evalM, Env.get, ltMainIR_evalM, c, decide_eq_true_eq,
-    Bool.and_eq_true]
-  by_cases h0 : (ExecFloat.Binary.ofNatBits 0 : Binary64) < x
-  · simp only [h0, ite_true, true_and, decide_eq_true_eq]
-    rfl
-  · simp only [h0, Bool.false_eq_true, ite_false, false_and]
-    rfl
+  simp only [ltFn, Fn1D.runM, Exp.evalM, Env.get, ltMainIR_evalM, decide_eq_true_eq,
+    ltF, ltOk]
+  rfl
+
+private theorem ltOk_iff (x : Binary64) : ltOk x ↔ Fin64 x ∧ 0 < val x ∧ val x < 1 := by
+  have hw := toNatBits_lt64 x
+  unfold ltOk
+  rw [BitVec.toNat_sub, show (1#64).toNat = 1 from rfl, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hw,
+    show (0x3fefffffffffffff#64).toNat = 0x3fefffffffffffff from rfl]
+  constructor
+  · intro h
+    obtain ⟨fx, h0⟩ := lna_pos (x := x) (by omega)
+    refine ⟨fx, h0, ?_⟩
+    have t := abs_lt_of_word (x := x) (T := 1023) fx (by norm_num) (by omega)
+    simpa [abs_of_pos h0] using t
+  · rintro ⟨fx, h0, h1⟩
+    obtain ⟨w0, w1⟩ := word_pos fx h0
+    by_contra h
+    have t := (le_abs_of_word (x := x) (T := 1023) fx (by norm_num) (by omega)).1
+    exact (not_le.2 h1) (by simpa [abs_of_pos h0] using t)
 
 /-- **The model**, within 4 ulp on `0 < x < 1`. -/
-theorem ltF_spec {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {x : Binary64}
+theorem ltF_spec {m : Mode} {x : Binary64}
     (fx : Fin64 x) (h0 : 0 < val x) (h1 : val x < 1) :
     Fin64 (ltF m true Mathri.Log.F64.CR.FastData.P Mathri.Log.F64.CR.NoFma.Data.N x) ∧
       |val (ltF m true Mathri.Log.F64.CR.FastData.P Mathri.Log.F64.CR.NoFma.Data.N x) - logit (val x)| ≤ 4 * ulp (logit (val x)) := by
-  obtain ⟨fz, vz⟩ := of_decodes (w := 0) (q := 0) (by decide +kernel)
-  obtain ⟨f1, v1⟩ := of_decodes (w := wOne) (q := 1) (by decide +kernel)
-  obtain ⟨ft, vt⟩ := of_decodes (w := wLgTiny) (q := 1 / 2 ^ 400) (by decide +kernel)
-  push_cast at vz v1 vt
-  have c0 : (ExecFloat.Binary.ofNatBits 0 : Binary64) < x := by rw [lt_iff fz fx, vz]; exact h0
-  have c1 : x < ExecFloat.Binary.ofNatBits wOne := by rw [lt_iff fx f1, v1]; exact h1
   unfold ltF
+  rw [ite_eq_left ((ltOk_iff x).2 ⟨fx, h0, h1⟩)]
   dsimp only
-  rw [ite_eq_left (by rw [decide_eq_true c0, decide_eq_true c1]; rfl)]
   obtain ⟨u, hu⟩ : ∃ v, v = ExecFloat.Binary.sub (ExecFloat.Binary.add x x m)
       (ExecFloat.Binary.ofNatBits wOne) m := ⟨_, rfl⟩
   rw [← hu]
@@ -85,6 +91,8 @@ theorem ltF_spec {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {x 
         exact (zero_of_magword (x := u) (by omega)).2
       have z : logit (val x) = 0 := by
         unfold logit; rw [show val x = 1 / 2 by linarith only [vu, u0]]; norm_num
+      obtain ⟨fz, vz⟩ := of_decodes (w := 0) (q := 0) (by decide +kernel)
+      push_cast at vz
       rw [z, vz]
       refine ⟨fz, ?_⟩
       rw [sub_zero, abs_zero]
@@ -99,19 +107,16 @@ theorem ltF_spec {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {x 
       exact near_half fx fu vu hu14 ne
   · rw [ite_eq_right (by simpa using hn)]
     have far := U.2.1 hn
-    by_cases ht : x < ExecFloat.Binary.ofNatBits wLgTiny
-    · rw [ite_eq_left (decide_eq_true ht)]
-      rw [lt_iff fx ft, vt] at ht
-      have L := lnaPNF_spec m hm (e := true) (P := Mathri.Log.F64.CR.FastData.P) (N := Mathri.Log.F64.CR.NoFma.Data.N) (L := 1)
-        Mathri.Log.F64.CR.NoFma.Data.all (fun _ => rfl) Mathri.Log.F64.CR.FastData.poly
-        (by decide +kernel : decodes (lnaW Mathri.Log.F64.CR.FastData.P) (4 * (33 / 8 : ℚ) / 2 ^ 53) = true)
-        (by push_cast; norm_num)
-      have r := L.1 x fx h0
-      rw [div_one] at r
-      exact ⟨r.1, tiny_end h0 ht r.2⟩
-    · rw [ite_eq_right (by simpa using ht)]
-      rw [lt_iff fx ft, vt] at ht
-      exact main_end fx (not_lt.1 ht) h1 far
+    obtain ⟨w0, w1⟩ := word_pos fx h0
+    rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (toNatBits_lt64 x),
+      show wLgTiny.toNat = 953 * 2 ^ 52 from rfl]
+    split
+    · have t := abs_lt_of_word (x := x) (T := 953) fx (by norm_num) (by omega)
+      apply ltScaled_spec fx h0
+      simpa [abs_of_pos h0, zpow_neg, one_div] using t
+    · have t := (le_abs_of_word (x := x) (T := 953) fx (by norm_num) (by omega)).1
+      refine main_end fx (le_trans (tn (b := 400) (a := 70) (by norm_num)) ?_) h1 far
+      simpa [abs_of_pos h0, zpow_neg, one_div] using t
 
 private theorem every (x : Binary64) : alt64Cond wEvery64 x := by
   unfold alt64Cond
@@ -164,8 +169,9 @@ def lt2 : AltMode64 where
       dsimp only
       rw [ite_eq_right]
       · simp only [decide_eq_true_eq]
-      · rw [Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq]
-        exact h
+      · intro hh
+        obtain ⟨fx, h0, h1⟩ := (ltOk_iff x).1 hh
+        exact h (by rw [lt_iff fz fx, lt_iff fx f1, vz, v1]; exact ⟨h0, h1⟩)
     have out : ∀ x : Binary64, Fin64 x → ¬ (0 < val x ∧ val x < 1) →
         ¬ ((ExecFloat.Binary.ofNatBits 0 : Binary64) < x ∧ x < ExecFloat.Binary.ofNatBits wOne) := by
       intro x hx h
@@ -214,7 +220,7 @@ def lt2 : AltMode64 where
       · rw [other x hn]; exact hf.1 x hx hd
       · rw [run x hn, show P2.Inst.logit_p2.p = 2 from rfl,
           show (2 : ℝ) ^ (2 : ℤ) = 4 by norm_num]
-        exact ltF_spec (hm.resolve_left hn) hx hd.1 hd.2
+        exact ltF_spec hx hd.1 hd.2
     · intro x hx
       show ExecFloat.Binary.isNaN (Fn1D.runAlt64 _ (ltFn _ _ _ _) _ m x) = true
       by_cases hn : m = .nearest
@@ -257,16 +263,10 @@ def lt2 : AltMode64 where
       have w : ExecFloat.Binary.toNatBits (ExecFloat.Binary.ofNatBits 0x3fe0000000000000 : Binary64) =
           0x3fe0000000000000 := toNatBits_ofNatBits64 _ (by norm_num)
       rw [run _ hn]
-      have c0 : (ExecFloat.Binary.ofNatBits 0 : Binary64) <
-          ExecFloat.Binary.ofNatBits 0x3fe0000000000000 := by
-        rw [lt_iff fz fh, vz, vh]; norm_num
-      have c1 : (ExecFloat.Binary.ofNatBits 0x3fe0000000000000 : Binary64) <
-          ExecFloat.Binary.ofNatBits wOne := by
-        rw [lt_iff fh f1, vh, v1]; norm_num
       have U := lg_u m fh (by rw [vh]; norm_num) (by rw [vh]; norm_num)
       unfold ltF
       dsimp only
-      rw [ite_eq_left (by rw [decide_eq_true c0, decide_eq_true c1]; rfl)]
+      rw [ite_eq_left ((ltOk_iff _).2 ⟨fh, by rw [vh]; norm_num, by rw [vh]; norm_num⟩)]
       obtain ⟨hn', hz'⟩ := U.2.2 vh
       rw [ite_eq_left (decide_eq_true hn'), ite_eq_left (decide_eq_true hz')]
       rfl

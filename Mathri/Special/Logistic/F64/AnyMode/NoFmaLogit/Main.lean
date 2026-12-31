@@ -9,6 +9,7 @@ import Mathri.Log.F64.AnyMode.NoFma.Sizes
 import Mathri.Log.F64.AnyMode.NoFma.Spec
 import Mathri.Log.F64.AnyMode.NoFma.Front
 import Mathri.Log.F64.CR.FastData
+import Mathri.Log2.F64.Red
 import Mathri.Special.Exprel.F64.AnyMode.NoFma.Main
 import Mathri.Special.Exprel.F64.AnyMode.NoFma.Ends
 import Mathri.Special.F64.QuotMaskM.Num
@@ -251,58 +252,125 @@ theorem near_half {m : Mode} {x u : Binary64}
   have g := div_le_div_of_nonneg_right lu (by positivity : (0 : ℝ) ≤ 2 ^ 52)
   linarith only [e4, S, a5, a3, f, g]
 
-/-- **Below `2^-400`** `logit x` is `log x` to within its ulp. -/
-theorem tiny_end {x : ℝ} (h0 : 0 < x) (ht : x < 1 / 2 ^ 400) {z : ℝ}
-    (h : |z - Real.log x| ≤ ulp (Real.log x)) : |z - logit x| ≤ 4 * ulp (logit x) := by
-  have c : (1 : ℝ) / 2 ^ 400 ≤ 1 / 2 := by
-    have := tn (a := 1) (b := 400) (by norm_num)
-    rwa [pow_one] at this
-  have x2 : x < 1 / 2 := lt_of_lt_of_le ht c
+/-- Scaling by 2^53 is exact, even when x is subnormal. -/
+private theorem lt_scaled_arg (m : Mode) {x : Binary64} (hx : Fin64 x) (hpos : 0 < val x)
+    (ht : val x < 1 / 2 ^ 70) :
+    Fin64 (ExecFloat.Binary.mul x (ExecFloat.Binary.ofNatBits wLgScale) m) ∧
+      val (ExecFloat.Binary.mul x (ExecFloat.Binary.ofNatBits wLgScale) m) = val x * 2 ^ 53 ∧
+      (2 : ℝ) ^ (-1022 : ℤ) ≤ val x * 2 ^ 53 ∧ val x * 2 ^ 53 < 1 := by
+  obtain ⟨fc, vc⟩ := of_decodes (w := wLgScale) (q := 2 ^ 53) (by decide +kernel)
+  push_cast at vc
+  have lo := Mathri.Log2.f64_pos_ge hx hpos
+  have l53 : (2 : ℝ) ^ (-1022 : ℤ) ≤ val x * 2 ^ 53 := by
+    have a := mul_le_mul_of_nonneg_right lo (by positivity : (0 : ℝ) ≤ 2 ^ 53)
+    refine le_trans ?_ a
+    rw [← zpow_natCast (2 : ℝ) 53, ← zpow_add₀ (by norm_num)]
+    exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
+  have g : OnGrid (val x * 2 ^ 53) := by
+    obtain ⟨k, e, hk, hk1, he⟩ := onGrid_val hx
+    refine ⟨k, e + 53, ?_, hk1, by omega⟩
+    rw [hk, zpow_add₀ (by norm_num), show (2 : ℝ) ^ (53 : ℤ) = 2 ^ 53 by norm_cast]; ring
+  have e53 : val x * 2 ^ 53 < 1 := by linarith only [ht]
+  have small : |val x * 2 ^ 53| ≤ 2 ^ 200 := by
+    rw [abs_of_nonneg (mul_nonneg hpos.le (by positivity))]
+    exact e53.le.trans (one_le_pow₀ (by norm_num))
+  obtain ⟨f, v⟩ := mulM_exact m hx fc (big1 (by rw [vc]; exact small)) (by rw [vc]; exact g)
+  rw [vc] at v
+  exact ⟨f, v, l53, e53⟩
+
+/-- The scale correction costs less than 4 units of 2^-52. -/
+private theorem lt_shift :
+    Fin64 (ExecFloat.Binary.ofNatBits wLgShift) ∧
+    |val (ExecFloat.Binary.ofNatBits wLgShift) + 53 * Real.log 2| ≤ 4 / 2 ^ 52 ∧
+    |val (ExecFloat.Binary.ofNatBits wLgShift)| ≤ 37 := by
+  obtain ⟨f, v⟩ := of_decodes (w := wLgShift) (q := -2585122521193469 / 70368744177664)
+      (by decide +kernel)
+  refine ⟨f, ?_⟩
+  rw [v]
+  obtain ⟨a, b⟩ := Mathri.Real.ln2_mem
+  norm_num [Mathri.Real.ln2Lo, Mathri.Real.ln2Hi, abs_le] at a b ⊢
+  constructor <;> linarith only [a, b]
+
+/-- Both logarithms are negative. The scaled one has at least 36 less magnitude,
+paying for rounding the sum of the low part and the correction. -/
+private theorem lt_small_log {x : ℝ} (h0 : 0 < x) (ht : x < 1 / 2 ^ 70) :
+    48 ≤ |logit x| ∧ |Real.log (x * 2 ^ 53)| + 36 ≤ |logit x| ∧
+    |logit x - Real.log (x * 2 ^ 53) + 53 * Real.log 2| ≤ 1 / 2 ^ 69 := by
+  have x2 : x < 1 / 2 := by linarith only [ht]
   have x1 : 0 < 1 - x := by linarith only [x2]
   have e : logit x = Real.log x - Real.log (1 - x) := by
     unfold logit; rw [Real.log_div h0.ne' x1.ne']
   have l1 : -Real.log (1 - x) ≤ 2 * x := by
-    have := Real.one_sub_inv_le_log_of_pos x1
+    have a := Real.one_sub_inv_le_log_of_pos x1
     have b : (1 - x)⁻¹ ≤ 1 + 2 * x := by
       rw [inv_le_iff_one_le_mul₀ x1]
-      have := mul_nonneg h0.le (show 0 ≤ 1 - 2 * x by linarith only [x2])
-      nlinarith only [this]
-    linarith only [this, b]
-  have l0 : Real.log (1 - x) ≤ 0 := Real.log_nonpos x1.le (by linarith only [h0])
-  have lx : Real.log x ≤ -100 := by
-    have a := Real.log_le_log h0 ht.le
-    rw [one_div, Real.log_inv, Real.log_pow] at a
-    have := Real.log_two_gt_d9
-    push_cast at a
-    linarith only [a, this]
-  have va : 50 ≤ |logit x| := by
-    rw [e, abs_of_neg (by linarith only [lx, l1, x2])]
-    linarith only [lx, l1, x2]
-  have lv : |Real.log x| ≤ |logit x * 2 ^ (1 : ℤ)| := by
-    rw [zpow_one, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2),
-      abs_of_neg (by linarith only [lx]), e, abs_of_neg (by linarith only [lx, l1, x2])]
-    linarith only [lx, l1, x2]
-  have low : (2 : ℝ) ^ (-1022 : ℤ) ≤ 1 := zpow_le_one_of_nonpos₀ (by norm_num) (by norm_num)
-  have b1 : (2 : ℝ) ^ (-1022 : ℤ) ≤ |logit x| := low.trans (le_trans (by norm_num) va)
-  have b2 : (2 : ℝ) ^ (-1022 : ℤ) ≤ |logit x * 2 ^ (1 : ℤ)| := by
-    rw [zpow_one, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
-    linarith only [low, va]
-  have u1 : ulp (Real.log x) ≤ 2 * ulp (logit x) := by
-    have a : ulp (Real.log x) ≤ ulp (logit x * 2 ^ (1 : ℤ)) := Model.ulpAt_mono fmt lv
-    rw [ulp_mul_two_zpow 1 b1 b2, zpow_one] at a
-    linarith only [a]
-  have u2 : 2 * x ≤ ulp (logit x) := by
-    have a := ulp_low' (logit x)
-    have b : (1 : ℝ) / 2 ^ 400 ≤ 1 / 2 ^ 53 := tn (by norm_num)
-    have d : (1 : ℝ) / 2 ^ 53 * 50 ≤ 1 / 2 ^ 53 * |logit x| :=
-      mul_le_mul_of_nonneg_left va (by positivity)
-    linarith only [a, b, d, ht]
-  have t := abs_sub_le z (Real.log x) (logit x)
-  have t2 : |Real.log x - logit x| ≤ 2 * x := by
-    rw [e, show Real.log x - (Real.log x - Real.log (1 - x)) = Real.log (1 - x) by ring,
-      abs_of_nonpos l0]
-    exact l1
-  have up : 0 ≤ ulp (logit x) := (two_zpow_pos (-1074)).le.trans (ulp64_ge_min _)
-  linarith only [t, t2, h, u1, u2, up]
+      have h := mul_nonneg h0.le (show 0 ≤ 1 - 2 * x by linarith only [x2])
+      linarith only [h]
+    linarith only [a, b]
+  have l2 := Real.log_nonpos x1.le (by linarith only [h0])
+  have lx := Real.log_le_log h0 ht.le
+  rw [one_div, Real.log_inv, Real.log_pow] at lx
+  push_cast at lx
+  have a := Mathri.Real.log2_gt
+  rw [e, Real.log_mul h0.ne' (by positivity), Real.log_pow]
+  push_cast
+  rw [abs_of_neg (show Real.log x - Real.log (1 - x) < 0 by linarith only [lx, a, l1, ht]),
+    abs_of_neg (show Real.log x + 53 * Real.log 2 < 0 by linarith only [lx, a]), abs_le]
+  exact ⟨by linarith only [lx, a, l1, ht], by linarith only [a, l1, ht],
+    by linarith only [l2], by linarith only [l1, ht]⟩
+
+/-- The shared reduction for x below 2^-70, within four ulps. -/
+theorem ltScaled_spec {m : Mode} {x : Binary64} (fx : Fin64 x) (h0 : 0 < val x)
+    (ht : val x < 1 / 2 ^ 70) :
+    Fin64 (ltScaled m true Mathri.Log.F64.CR.FastData.P Mathri.Log.F64.CR.NoFma.Data.N x) ∧
+      |val (ltScaled m true Mathri.Log.F64.CR.FastData.P Mathri.Log.F64.CR.NoFma.Data.N x) -
+        logit (val x)| ≤ 4 * ulp (logit (val x)) := by
+  obtain ⟨fq, vq, qn, q1⟩ := lt_scaled_arg m fx h0 ht
+  obtain ⟨vlo, vl, ve⟩ := lt_small_log h0 ht
+  obtain ⟨fc, ce, cb⟩ := lt_shift
+  unfold ltScaled
+  dsimp only
+  obtain ⟨q, hq⟩ : ∃ v, v = ExecFloat.Binary.mul x (ExecFloat.Binary.ofNatBits wLgScale) m := ⟨_, rfl⟩
+  rw [← hq] at fq vq ⊢
+  rw [← vq] at qn q1 vl ve
+  have q1 := q1.ne
+  obtain ⟨c, hc⟩ : ∃ v, v = (ExecFloat.Binary.ofNatBits wLgShift : Binary64) := ⟨_, rfl⟩
+  rw [← hc] at fc ce cb ⊢
+  obtain ⟨v, hv⟩ : ∃ v, v = logit (val x) := ⟨_, rfl⟩
+  rw [← hv] at vlo vl ve ⊢
+  have F := (lna_front m (e := true) (P := Mathri.Log.F64.CR.FastData.P)
+    (N := Mathri.Log.F64.CR.NoFma.Data.N) (L := 1) Mathri.Log.F64.CR.NoFma.Data.all
+    (fun _ => rfl) fq qn q1).1
+  rw [div_one] at F
+  obtain ⟨E, hV⟩ := lna_end m Mathri.Log.F64.CR.FastData.poly
+    (by decide +kernel : decodes (lnaW Mathri.Log.F64.CR.FastData.P) (4 * (33 / 8 : ℚ) / 2 ^ 53) = true) F
+  have hV := hV (by push_cast; norm_num)
+  change LNAEnd (lnaH m true _ _ q) (lnaL m true _ _ q) _ _ _ at E
+  change |val (lnaH m true _ _ q) + val (lnaL m true _ _ q) - _| ≤ _ at hV
+  obtain ⟨h, hh⟩ : ∃ v, v = lnaH m true Mathri.Log.F64.CR.FastData.P
+    Mathri.Log.F64.CR.NoFma.Data.N q := ⟨_, rfl⟩
+  obtain ⟨l, hl⟩ : ∃ v, v = lnaL m true Mathri.Log.F64.CR.FastData.P
+    Mathri.Log.F64.CR.NoFma.Data.N q := ⟨_, rfl⟩
+  rw [← hh, ← hl] at E hV ⊢
+  have hl1 := E.hl
+  have lcb := (abs_add_le (val l) (val c)).trans (add_le_add hl1 cb)
+  obtain ⟨f1, v1⟩ := addM_spec m E.fl fc (big1 (lcb.trans (by norm_num)))
+  obtain ⟨lc, hlc⟩ : ∃ v, v = ExecFloat.Binary.add l c m := ⟨_, rfl⟩
+  rw [← hlc] at f1 v1 ⊢
+  have e2 : |val lc - (val l + val c)| ≤ 38 / 2 ^ 52 + 1 / 2 ^ 70 := by
+    rw [v1]
+    refine (qm_err m _).trans (add_le_add ?_ (tn (by norm_num)))
+    linarith only [lcb]
+  have lcv : |val lc| ≤ 39 := by
+    rw [abs_le] at e2 lcb ⊢
+    constructor <;> linarith only [e2, lcb]
+  obtain ⟨fr, vr⟩ := addM_spec m E.fh f1 (big1
+    (((abs_add_le _ _).trans (add_le_add E.hH lcv)).trans (by norm_num)))
+  refine ⟨fr, ?_⟩
+  rw [vr]
+  refine round4 m (tiny_le (le_trans (by norm_num) vlo)) ?_
+  have p := abs_nonneg (Real.log (val q))
+  rw [abs_le] at hV ve ce e2 ⊢
+  constructor <;> linarith only [hV, ve, ce, e2, vl, vlo, p]
 
 end Mathri.Special.Logistic.F64.AnyMode

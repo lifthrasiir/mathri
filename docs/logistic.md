@@ -99,6 +99,8 @@ There is no search of the hardest cases, so no `_cr` and no `_in`. A `_p0` needs
 
 Outside round-to-nearest, the binary64 `logistic` `_p2`, `log1pexp` `_p2` and `logit` `_p2` run programs of the caller's mode, within 4 ulp with no axiom ([`Mathri/Special/Logistic/F64/AnyMode/`](../Mathri/Special/Logistic/F64/AnyMode/)): `logistic` from the FMA-free kernel of `exp`, `log1pexp` by the steps of its program of round-to-nearest with `exp` and `log1p` of the caller's mode, and `logit` as `log` of the quotient `x/(1 - x)` corrected for its rounding, with its series next to 1/2.
 
+In directed modes, `logit_p2` uses the same logarithm for small and ordinary arguments. For `0 < x < 2^-70` the argument is `x · 2^53`, which is exact and normal even for the least subnormal. The correction is the nearest binary64 value to `-53 log 2`. Its error is below `2^-50`, and the omitted term `-log(1 - x)` is below `2^-69`. With the logarithm returned as a pair `(h, l)`, both paths finish with `h + (l + correction)`. [The small-input proof](../Mathri/Special/Logistic/F64/AnyMode/NoFmaLogit/Main.lean) accounts for both additions.
+
 ## Tests
 
 `tests/ext_logistic.c` (`tools/check_ext.py`): the public names against MPFR in the four modes, scalar and SPMD, with and without FMA: 11781060 results in each build for the binary32 functions, 18936736 with the binary64 ones.
