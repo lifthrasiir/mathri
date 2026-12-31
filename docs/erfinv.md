@@ -8,7 +8,7 @@
 | `mathri_erfinvf_in` | strict enclosure | `Mathri.Special.Erfinv.F32.CR.Gen.certifiedIn` | `Mathri.TMD.erfinvf_cell` |
 | `mathri_erfinvf_pN`, `N ≥ 0` | within 2<sup>N</sup> ulp | as `_cr`, whose program they run | as `_cr` |
 | the work version `mathri_erfinvf_p0` | within one ulp | `Mathri.Special.Erfinv.F32.P0.Gen.p0` | none |
-| `mathri_erfinv_pN`, `N ≥ 2` | within 2<sup>N</sup> ulp | `Mathri.Special.Erfinv.F64.P2.Gen.p2` | none |
+| `mathri_erfinv_pN`, `N ≥ 2` | within 2<sup>N</sup> ulp | `Mathri.Special.Erfinv.F64.P2.Inst.erfinv` | none |
 
 The binary64 family has no `_cr` and no `_in`: no search has decided its hard cases. Its names start at `_p2` because no more accurate program is proved. Not timed yet.
 
@@ -30,7 +30,19 @@ Measured as in [timings.md](timings.md). Black dots are the programs of Mathri, 
 
 ## The program
 
-The binary64 program (`Mathri/Special/Erfinv/F64/Fn.lean`) has no FMA and serves both ladders:
+`erfinv`, `erfcinv` and `ndtri` share a kernel, with FMA or without (`Mathri/Special/Erfinv/F64/Row/`), on one table of 256 rows of 10 coefficients. With `z = erf(y)` for the result `y`:
+
+    |z| ≤ 1/2:                 y = z·P(z² - j/128)         33 rows, j = 0 … 32
+    q = 1 - |z| ≥ 2^-22:       y = ±P(q - c)               168 rows, 8 to a binade of q
+    q = -log(1 - |z|) below:   y = ±P(q - c)               45 rows, 8 to a binade of q
+
+The row of `q` is the first 15 bits of its word, `c` that word with the next bit set, so that neither needs a table; the rows of `z²`, whose index an addition of `1.5·2^45` leaves in the low bits, are in the gap between those of the two `q`. The cases thus differ only in a row, an argument and a factor, three selects, and `P`, of degree 9 by Estrin's scheme, is the same code for all inputs. The logarithm, the FMA-free one of `log_p0` as a pair, is out of line. The error is at most 3.25 · 2<sup>-53</sup> relatively, hence 4 ulp.
+
+`|x| < 2^-27` is `x·√π/2` in `erfinv`. The inputs that are left (the ends of the domain, and the subnormal ones of `erfcinv` and `ndtri`) take, out of line, the program below.
+
+## The older program
+
+This one (`Mathri/Special/Erfinv/F64/Fn.lean`) has no FMA, is proved in every rounding mode, and is what `_p2` runs in the directed ones, in the caller's mode ([`Mathri/Special/Erfinv/F64/AnyMode/Prog.lean`](../Mathri/Special/Erfinv/F64/AnyMode/Prog.lean)). The binary32 functions run it on the inputs that their kernel leaves:
 
     |x| < 1/2:         z = x·x - 1/8,  y = x·(c₀ + z·(c₁ + … + z·c₂₀))
     1/2 ≤ |x| < 1:     u = 1 - |x|                         exact
@@ -40,23 +52,13 @@ The binary64 program (`Mathri/Special/Erfinv/F64/Fn.lean`) has no FMA and serves
 
 In the tail `y = erfc⁻¹(e^(-s))` grows like `√s`, so that a few cells cover every `u` down to `2^-1074`, which `erfcinv` needs: 8 a binade of `s`, 88 from `1/2` to `1024`, a row of 16 words each. The top bits of the word of `s` are the index. `C` is close to the middle of its cell, moved until `erfc⁻¹(e^(-κC))` is all but a binary64: `c₀` then has almost no error of its own.
 
-The work version of the binary32 function is the binary64 one between two conversions, so that one rounding matters; `_cr` and `_in` have a [kernel of their own](#the-binary32-kernel) in front.
-
-`_p2` is proved in every rounding mode: outside round-to-nearest a copy of it runs in the caller's mode, with no mode set ([`Mathri/Special/Erfinv/F64/AnyMode/Prog.lean`](../Mathri/Special/Erfinv/F64/AnyMode/Prog.lean)).
+The work version of the binary32 function is this program between two conversions, so that one rounding matters; `_cr` and `_in` have a [kernel of their own](#the-binary32-kernel) in front.
 
 ## The binary32 kernel
 
-`erfinvf`, `erfcinvf` and `ndtrif` share a kernel in binary64 arithmetic, within 2<sup>-39</sup> relatively (`Mathri/Special/Erfinv/F32/Row/`), on one table of 256 rows of 8 coefficients. With `z = erf(y)` for the result `y`:
+`erfinvf`, `erfcinvf` and `ndtrif` share a kernel in binary64 arithmetic, within 2<sup>-39</sup> relatively (`Mathri/Special/Erfinv/F32/Row/`). It is the binary64 one with less precision: rows of 8 coefficients (degree 7), `q = 1 - |z|` from `2^-24` on in 184 rows, `-log(1 - |z|)` below in 22, with the logarithm of `powf`. `erfinvf` never needs that one.
 
-    |z| ≤ 1/2:                 y = z·P(z² - j/128)         33 rows, j = 0 … 32
-    q = 1 - |z| ≥ 2^-24:       y = ±P(q - c)               184 rows, 8 to a binade of q
-    q = -log(1 - |z|) below:   y = ±P(q - c)               22 rows, 8 to a binade of q
-
-`erfinvf` needs only the first two. The row of `q` is the first 15 bits of its word, `c` that word with the next bit set, so that neither needs a table; the rows of `z²`, whose index an addition of `1.5·2^45` leaves in the low bits, are in the gap between those of the two `q`. The cases thus differ only in a row, an argument and a factor, three selects, and `P`, of degree 7 by Estrin's scheme, is the same code for all inputs. The logarithm is that of `powf`.
-
-A binary64 this close to `y` decides the rounding unless it is near a binary32 value or a midpoint: a test of 28 bits of its word, which 1 input in 4096 fails. Those take the binary64 program, with the exceptions of the axiom. So does `|x| < 2^-124` in `erfinvf`, where the result may be subnormal. With FMA `_cr` has a program with it, `_in` runs the FMA-free one everywhere.
-
-The proof compares each row with a polynomial of higher degree. For `z²` and for `-log` those are the certificates of the binary64 kernel (below), shifted; for `q = c - v` it is a Taylor polynomial of `erfc⁻¹(c - v)`, checked by the same equation with `κ = 0` (`UCell` in `Mathri/Special/Erfinv/F32/Row/Check.lean`). The coefficients of the difference in Chebyshev's basis bound it (`Mathri.Erf.chebB`): in powers the bound would be a hundred times larger. `Mathri/Special/Erfinv/F32/Row/Ker.lean` adds the roundings. `tools/gen_erfinvf.py` writes the table and the certificates.
+A binary64 this close to `y` decides the rounding unless it is near a binary32 value or a midpoint: a test of 28 bits of its word, which 1 input in 4096 fails. Those take the older binary64 program, with the exceptions of the axiom. So does `|x| < 2^-124` in `erfinvf`, where the result may be subnormal. With FMA `_cr` has a program with it, `_in` runs the FMA-free one everywhere.
 
 ## Correct rounding (binary32)
 
@@ -83,6 +85,8 @@ Nothing here needs a bound of `erf⁻¹` itself: `erf⁻¹` is the solution of a
 These polynomials (degree 20, coefficients of 110 bits; the center has 44 odd terms) are within 2<sup>-59</sup>; they are only in the certificates. `Mathri/Special/Erfinv/F64/Kernel.lean` compares the program's words with them coefficient by coefficient and adds the roundings and the logarithm's ulp: 3.4 · 2<sup>-53</sup> relatively in the center, 3.95 · 2<sup>-53</sup> in the tail, hence 4 ulp.
 
 `tools/gen_erfinv.py` writes `Mathri/Special/Erfinv/F64/Data.lean` and the certificates `Mathri/Special/Erfinv/F64/Cert/*.lean`, about 20 s each for the kernel.
+
+The proofs of the kernels on small rows, binary64 and binary32, compare each row with a polynomial of higher degree. For `z²` and for `-log` those are the certificates above, shifted (`Mathri/Special/Erfinv/Shift.lean`); for `q = c - v` it is a Taylor polynomial of `erfc⁻¹(c - v)`, checked by the same equation with `κ = 0` (`UCell` in `Mathri/Special/Erfinv/UCell.lean`, the polynomials in `Mathri/Special/Erfinv/Cert/`). The coefficients of the difference in Chebyshev's basis bound it (`Mathri.Erf.chebB`): in powers the bound would be a hundred times larger. `F64/Row/Ker.lean` and `F32/Row/Ker.lean` add the roundings. `tools/gen_erfinv_rows.py` writes the tables and the certificates.
 
 ## Tests
 

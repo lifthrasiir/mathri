@@ -1,8 +1,8 @@
 /-
-`mathri_ndtri_p3`: the binary64 `Φ⁻¹` within 8 ulp, with no axiom and no FMA (the same program in
-both ladders), on the kernels of `erfinv` (`Mathri.Special.Erfinv.F64.Tail`): `Φ⁻¹ x = -√2·erfc⁻¹ (2x)`.
-Below `1/4` it is the tail of `2x`, up to `3/4` the center of `2x - 1`, above the tail of `2 - 2x`,
-all of them exact, times `±√2`.
+A binary64 `Φ⁻¹` within 8 ulp in round-to-nearest, with no axiom and no FMA, on the kernels of `erfinv`
+(`Mathri.Special.Erfinv.F64.Tail`): the program that `mathri_ndtrif_p0` runs in binary64. (`mathri_ndtri_p3` is
+`Mathri.Special.Ndtri.F64.P3.Inst`.) `Φ⁻¹ x = -√2·erfc⁻¹ (2x)`: below `1/4` it is the tail of `2x`, up to `3/4`
+the center of `2x - 1`, above the tail of `2 - 2x`, all of them exact, times `±√2`.
 -/
 module
 
@@ -191,20 +191,23 @@ theorem F_err {x : Binary64} (fx : Fin64 x) (h0 : 0 < val x) (h1 : val x < 1) :
     exact mul_r2 (by norm_num) (by decide +kernel) r2_err f4 (by rw [ha]; exact hy1)
       (by rw [ha]; exact e4.trans (le_add_of_nonneg_right (by positivity)))
 
-theorem F_close {x : Binary64} (fx : Fin64 x) (h0 : 0 < val x) (h1 : val x < 1) :
-    Fin64 (F x) ∧ |val (F x) - ndtri (val x)| ≤ 2 ^ (3 : ℤ) * ulp (ndtri (val x)) := by
-  obtain ⟨f, e⟩ := F_err fx h0 h1
-  refine ⟨f, ?_⟩
-  have b1 := ulp_ge_u (ndtri (val x))
-  have b2 : 2 * η ≤ ulp (ndtri (val x)) := by
-    have := ulp64_ge_min (ndtri (val x))
+/-- `6.2·u` relatively and `3.1·2^-1075` are within 8 ulp. -/
+theorem close_r2 {z y : ℝ} (e : |z - y| ≤ 62 / 10 * u * |y| + 31 / 10 * η) : |z - y| ≤ 2 ^ (3 : ℤ) * ulp y := by
+  have b1 := ulp_ge_u y
+  have b2 : 2 * η ≤ ulp y := by
+    have := ulp64_ge_min y
     rwa [show (2 : ℝ) ^ (-1074 : ℤ) = 2 * 2 ^ (-1075 : ℤ) by
       rw [← zpow_one_add₀ (by norm_num)]; norm_num] at this
-  have b3 : 0 ≤ u * |ndtri (val x)| := by positivity
+  have b3 : 0 ≤ u * |y| := by positivity
   rw [show (2 : ℝ) ^ (3 : ℤ) = 8 by norm_num]
   generalize u = U at *
   generalize η = H at *
   linarith only [e, b1, b2, b3]
+
+theorem F_close {x : Binary64} (fx : Fin64 x) (h0 : 0 < val x) (h1 : val x < 1) :
+    Fin64 (F x) ∧ |val (F x) - ndtri (val x)| ≤ 2 ^ (3 : ℤ) * ulp (ndtri (val x)) :=
+  let ⟨f, e⟩ := F_err fx h0 h1
+  ⟨f, close_r2 e⟩
 
 theorem ndtri_abs_le {x : Binary64} (fx : Fin64 x) (h0 : 0 < val x) (h1 : val x < 1) :
     |ndtri (val x)| ≤ 100 := by
@@ -245,14 +248,5 @@ theorem run_eq (x : Binary64) : (⟨"mathri_ndtri_p3", body⟩ : Fn1D).run x = F
   intro _ x
   exact congrArg (fun y : Binary64 => f64w wR2 * y)
     (cenBody_eval Erfinv.F64.Data.Z _ (f64w wTwo * x - f64w wOne64))
-
-/-- `mathri_ndtri_p3`. -/
-def p3 : CertifiedNdtri where
-  fn := ⟨"mathri_ndtri_p3", body⟩
-  p := 3
-  theorem_ := "Mathri.Special.Ndtri.F64.P3.Gen.p3"
-  sound := by
-    rw [show (⟨"mathri_ndtri_p3", body⟩ : Fn1D).run = F from funext run_eq]
-    exact ⟨fun _ fx h0 h1 => F_close fx h0 h1, F_ends⟩
 
 end Mathri.Special.Ndtri.F64.P3.Gen

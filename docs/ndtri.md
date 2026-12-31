@@ -8,7 +8,7 @@
 | `mathri_ndtrif_in` | strict enclosure | `Mathri.Special.Ndtri.F32.CR.Gen.certifiedIn` | `Mathri.TMD.ndtrif_cell` |
 | `mathri_ndtrif_pN`, `N ≥ 0` | within 2<sup>N</sup> ulp | as `_cr`, whose program they run | as `_cr` |
 | the work version `mathri_ndtrif_p0` | within one ulp | `Mathri.Special.Ndtri.F32.P0.Gen.p0` | none |
-| `mathri_ndtri_pN`, `N ≥ 3` | within 2<sup>N</sup> ulp | `Mathri.Special.Ndtri.F64.P3.Gen.p3` | none |
+| `mathri_ndtri_pN`, `N ≥ 3` | within 2<sup>N</sup> ulp | `Mathri.Special.Ndtri.F64.P3.Inst.p3` | none |
 
 The binary64 family has no `_cr` and no `_in`: no search has decided its hard cases. Not timed yet.
 
@@ -28,17 +28,17 @@ Measured as in [timings.md](timings.md). Black dots are the programs of Mathri, 
 
 ## The program
 
-`Φ⁻¹(x) = -√2·erfc⁻¹(2x)` on the kernels of `erfinv` ([erfinv.md](erfinv.md)):
+`Φ⁻¹(x) = -√2·erfc⁻¹(2x)`: `√2` times the kernel of `erfinv` on rows of a table ([erfinv.md](erfinv.md#the-program)), with FMA or without, for `z = 2x - 1` and the tail `min(2x, 2 - 2x)`, from the least normal `x` on. The smaller `x` and the ends take, out of line, the older program:
 
     0 < x < 1/4:         -√2·tail(2x)
     1/4 ≤ x ≤ 3/4:       √2·center(2x - 1)
     3/4 < x < 1:         √2·tail(2 - 2x)
 
-The arguments are exact. The kernels are within 3.95 · 2<sup>-53</sup> relatively, `√2` and the product add one rounding each: more than the 4 ulp of `erfinv` at worst, so the promise is 8 ulp. No FMA: one program for both ladders.
+The arguments are exact. The kernels are within 3.95 · 2<sup>-53</sup> relatively (3.25 on the table), `√2` and the product add one rounding each: more than the 4 ulp of `erfinv` at worst, so the promise is 8 ulp.
 
-`mathri_ndtrif_cr` and `_in` are `-√2·erfc⁻¹(2x)` on the [binary32 kernel](erfinv.md#the-binary32-kernel), `2x` exact, with the binary64 program and the exceptions of the axiom behind it; the work version is the binary64 program between two conversions.
+`mathri_ndtrif_cr` and `_in` are `-√2·erfc⁻¹(2x)` on the [binary32 kernel](erfinv.md#the-binary32-kernel), `2x` exact, with the older program and the exceptions of the axiom behind it; the work version is that program between two conversions.
 
-Outside round-to-nearest, `_p3` runs `±√2` times the kernels of `erfc⁻¹` of every mode ([erfcinv.md](erfcinv.md)), within 8 ulp with no axiom ([`AnyMode/NoFma.lean`](../Mathri/Special/Ndtri/F64/AnyMode/NoFma.lean)).
+Outside round-to-nearest, `_p3` runs the older program on the kernels of `erfc⁻¹` of every mode, on every input ([erfcinv.md](erfcinv.md)), within 8 ulp with no axiom ([`AnyMode/NoFma.lean`](../Mathri/Special/Ndtri/F64/AnyMode/NoFma.lean)).
 
 ## Tests
 

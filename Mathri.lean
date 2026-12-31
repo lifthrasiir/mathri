@@ -5954,6 +5954,7 @@ public import Mathri.Special.Erfinv.F64.Row.Data
 public import Mathri.Special.Erfinv.F64.Row.Eval
 public import Mathri.Special.Erfinv.F64.Row.Fn
 public import Mathri.Special.Erfinv.F64.Row.Ker
+public import Mathri.Special.Erfinv.F64.Row.Prog
 public import Mathri.Special.Erfinv.F64.Row.Spec
 public import Mathri.Special.Erfinv.F64.Row.Table
 public import Mathri.Special.Erfinv.Rel
@@ -5997,6 +5998,7 @@ public import Mathri.Special.Logistic.F64.AnyMode.NoFmaLogitFn
 public import Mathri.Special.Ndtr.F64.AnyMode.NoFma
 public import Mathri.Special.Ndtri.F64.AnyMode.NoFma
 public import Mathri.Special.Ndtri.F64.AnyMode.NoFmaFn
+public import Mathri.Special.Ndtri.F64.P3.Inst
 public import Mathri.Special.Rgamma.F64.P2.Any
 public import Mathri.Special.Rgamma.F64.P2.AnyFn
 public import Mathri.Special.Rgamma.F64.P2.AnyTiny

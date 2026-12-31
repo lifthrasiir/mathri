@@ -1,8 +1,8 @@
 /-
-The programs of `mathri_erfinv_p2` and `mathri_erfcinv_p2` (`Mathri.Special.Erfinv.F64.P2.Inst`), in the
-caller's mode: the kernels of `Mathri.Special.Erfinv.F64.Fn` with a second word where the error is
-largest, the logarithm of the tail (the pair of the FMA-free `log` of every mode) and the last product
-of the center. No FMA.
+The programs of `mathri_erfinv_p2` and `mathri_erfcinv_p2` (`Mathri.Special.Erfinv.F64.P2.Inst`) outside
+round-to-nearest, and in it on the inputs that their table (`Mathri.Special.Erfinv.F64.Row.Prog`) leaves, in the
+caller's mode: the kernels of `Mathri.Special.Erfinv.F64.Fn` with a second word where the error is largest, the
+logarithm of the tail (the pair of the FMA-free `log` of every mode) and the last product of the center. No FMA.
 -/
 module
 

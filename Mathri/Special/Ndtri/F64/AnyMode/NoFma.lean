@@ -7,7 +7,6 @@ module
 
 public import Mathri.Special.Ndtri.F64.AnyMode.NoFmaFn
 public import Mathri.Special.Ndtri.Promise
-public import Mathri.Promise.Alt64
 public import Mathri.Special.Erfinv.F64.AnyMode.Spec
 import Mathri.F64.Bits
 import Mathri.F64.Sign
@@ -366,22 +365,5 @@ theorem ends (m : Mode) : NdtriEnds64 (ndFn.runM m) := by
 /-- **`ndtri` in every mode.** -/
 theorem nd_spec (m : Mode) : NdtriSpec64 (ndFn.runM m) 3 :=
   ⟨fun _ fx h0 h1 => close m fx h0 h1, ends m⟩
-
-theorem nd_alt (m : Mode) :
-    NdtriSpec64 (Ndtri.F64.P3.Gen.p3.fn.runAlt64 ndFn wEvery64 m) 3 := by
-  by_cases hm : m = .nearest
-  · rw [hm, runAlt64_wEvery64_nearest]; exact Ndtri.F64.P3.Gen.p3.sound
-  · rw [runAlt64_wEvery64 _ _ _ hm]; exact nd_spec m
-
-/-- The entry for `Mathri.Registry.altModes64`. -/
-def p3 : AltMode64 where
-  F := ndtri64
-  onRun g := fun | .cr => NdtriSpec64CR g | .p n => NdtriSpec64 g n
-  promise_iff _ a := by cases a <;> exact Iff.rfl
-  impl := ofNdtri Ndtri.F64.P3.Gen.p3
-  alt := ndFn
-  bound := wEvery64
-  anyMode m _ := nd_alt m
-  theorem_ := "Mathri.Special.Ndtri.F64.AnyMode.p3"
 
 end Mathri.Special.Ndtri.F64.AnyMode

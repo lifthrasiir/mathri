@@ -53,7 +53,7 @@ private theorem wa_half : wordAbs 0x3fe0000000000000 = 1 / 2 := by unfold wordAb
 private theorem wa_tiny : wordAbs 0x3e40000000000000 = 1 / 2 ^ 27 := by unfold wordAbs; norm_num
 
 /-- The program of `erfinv` in the mode `m`, by the word of `|x|`. -/
-private theorem inv_run (m : Mode) (x : Binary64) :
+theorem inv_run (m : Mode) (x : Binary64) :
     anyInv.runM m x =
       if ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3fe0000000000000 then
         if ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3e40000000000000 then

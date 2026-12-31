@@ -1814,7 +1814,8 @@ MATHRI_GRID32(MATHRI_DECL32, erfcinvf)
 
 /* erfcinv: for every binary64 x with 0 < x < 2, mathri_erfcinv_pN(x) is finite and within 2^N ulp of
    erfc^-1(x); +-0 give +inf, 2 gives -inf, 1 gives +0, x < 0, x > 2, +-inf and NaN give NaN.
-   mathri_erfcinv_p2..p51 run mathri_erfcinv_p2 (Lean: Mathri.Special.Erfinv.F64.P2.Inst.erfcinv).
+   mathri_erfcinv_p2..p51 run mathri_erfcinv_p2 (Lean: Mathri.Special.Erfinv.F64.P2.Inst.erfcinv false).
+   Without hardware FMA: mathri_erfcinv_p2..p51 run mathri_erfcinv_p2 (Lean: Mathri.Special.Erfinv.F64.P2.Inst.erfcinv true).
    No mathri_erfcinv_cr: no search of the hard cases exists
    The names start at mathri_erfcinv_p2: no program is proved more accurate.
    The versions _x2/_x4/_x8 run the same programs lane by lane. */
@@ -2008,7 +2009,8 @@ MATHRI_GRID32(MATHRI_DECL32, erfinvf)
 
 /* erfinv: for every binary64 x with |x| < 1, mathri_erfinv_pN(x) is finite and within 2^N ulp of
    erf^-1(x); +-1 give +-inf, +-0 give +-0, |x| > 1, +-inf and NaN give NaN.
-   mathri_erfinv_p2..p51 run mathri_erfinv_p2 (Lean: Mathri.Special.Erfinv.F64.P2.Inst.erfinv).
+   mathri_erfinv_p2..p51 run mathri_erfinv_p2 (Lean: Mathri.Special.Erfinv.F64.P2.Inst.erfinv false).
+   Without hardware FMA: mathri_erfinv_p2..p51 run mathri_erfinv_p2 (Lean: Mathri.Special.Erfinv.F64.P2.Inst.erfinv true).
    No mathri_erfinv_cr: no search of the hard cases exists
    The names start at mathri_erfinv_p2: no program is proved more accurate.
    The versions _x2/_x4/_x8 run the same programs lane by lane. */
@@ -3341,7 +3343,8 @@ MATHRI_GRID32(MATHRI_DECL32, ndtrif)
 
 /* ndtri: for every binary64 x with 0 < x < 1, mathri_ndtri_pN(x) is finite and within 2^N ulp of
    the x-quantile of the standard normal law; +-0 give -inf, 1 gives +inf, 1/2 gives +0, x < 0, x > 1, +-inf and NaN give NaN.
-   mathri_ndtri_p3..p51 run mathri_ndtri_p3 (Lean: Mathri.Special.Ndtri.F64.P3.Gen.p3).
+   mathri_ndtri_p3..p51 run mathri_ndtri_p3 (Lean: Mathri.Special.Ndtri.F64.P3.Inst.p3 false).
+   Without hardware FMA: mathri_ndtri_p3..p51 run mathri_ndtri_p3 (Lean: Mathri.Special.Ndtri.F64.P3.Inst.p3 true).
    No mathri_ndtri_cr: no search of the hard cases exists
    The names start at mathri_ndtri_p3: no program is proved more accurate.
    The versions _x2/_x4/_x8 run the same programs lane by lane. */
