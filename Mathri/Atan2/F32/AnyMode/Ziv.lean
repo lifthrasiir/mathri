@@ -2,8 +2,9 @@
 `atan2f` and `atan2pif` in any rounding mode `m`, from a binary64 approximation with an error
 bound. For finite `x ≠ 0`, `y ≠ 0`, `a <= b` the magnitudes in binary64 and `q0 = a/b`:
 
-    t = q0 - q0^3/3                    (x > 0, |y| <= |x|, q0 < 2^-12),  e = 0
-    t = k, pi/2 - k, pi - k, pi/2 + k  (k = atK(q0), by the quadrant),    e = 2^-46
+    k = q0 - q0^3/3 if q0 < 2^-12, atK(q0) otherwise
+    t = k, pi/2 - k, pi - k or pi/2 + k by the quadrant
+    e = 0 if q0 < 2^-12, 2^-46 otherwise
 
 (`tM`), so `|t - θ| <= 2^-48 t + e/2` for the angle `θ` (`tM_spec`). `pi` scales both by
 `1/pi`. The correctly rounded ending rounds `s (t ∓ d)`, `d = 2^-45 t + e`, `s` the sign of `y`, and
@@ -36,7 +37,7 @@ namespace Mathri.Atan2.Any
 open Mathri.IR Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 open Mathri.F32 (wordOf)
 open Mathri.Atan (AtWords AtCoreOK atKM atKFmaM atKIR atKIR_evalM atKFmaIR atKFmaIR_evalM
-  atKM_ok atKFmaM_ok ofWM ofWM_spec wOne wPI2 wPI wOne_spec wPI2_spec wPI_spec)
+  atKM_ok atKFmaM_ok ofWM ofWM_spec wPI2 wPI wPI2_spec wPI_spec)
 open Mathri.Atan.F32.Data (W inst)
 
 set_option exponentiation.threshold 2000
@@ -86,16 +87,11 @@ def quadM (m : Mode) (xpos inv : Bool) (k : Binary64) : Binary64 :=
 def tinyM (m : Mode) (q : Binary64) : Binary64 :=
   sub64M m q (mul64M m (mul64M m (mul64M m q q) q) (f64w wThird))
 
-/-- The tiny branch is taken. -/
-def isTiny (xpos inv : Bool) (q0 : Binary64) : Bool :=
-  decide ((if xpos then (if inv then f64w wOne else q0) else f64w wOne) < f64w wT12)
-
 def tM (nf : Bool) (m : Mode) (xpos inv : Bool) (q0 : Binary64) : Binary64 :=
-  if isTiny xpos inv q0 then tinyM m q0
-  else quadM m xpos inv (kM nf m (if decide (q0 < f64w wT60) then f64w 0 else q0))
+  quadM m xpos inv (if decide (q0 < f64w wT12) then tinyM m q0 else kM nf m q0)
 
-def eM (xpos inv : Bool) (q0 : Binary64) : Binary64 :=
-  if isTiny xpos inv q0 then f64w 0 else f64w wE
+def eM (q0 : Binary64) : Binary64 :=
+  if decide (q0 < f64w wT12) then f64w 0 else f64w wE
 
 /-! ## Constants -/
 
@@ -110,10 +106,6 @@ private theorem third_spec : Fin64 (f64w wThird) ∧ |val (f64w wThird) - 1 / 3|
 
 private theorem t12_spec : Fin64 (f64w wT12) ∧ val (f64w wT12) = 1 / 2 ^ 12 := by
   obtain ⟨f, v⟩ := dec (w := wT12) (q := 1 / 4096) (by decide +kernel)
-  exact ⟨f, by rw [v]; norm_num⟩
-
-private theorem t60_spec : Fin64 (f64w wT60) ∧ val (f64w wT60) = 1 / 2 ^ 60 := by
-  obtain ⟨f, v⟩ := dec (w := wT60) (q := 1 / 2 ^ 60) (by decide +kernel)
   exact ⟨f, by rw [v]; norm_num⟩
 
 private theorem e46_spec : Fin64 (f64w wE) ∧ val (f64w wE) = 1 / 2 ^ 46 := by
@@ -364,11 +356,11 @@ private theorem tiny_spec (m : Mode) {q : Binary64} {Q : ℝ} (fq : Fin64 q)
 theorem tM_spec (nf : Bool) (m : Mode) {a b : Binary64} (haf : Fin64 a) (hbf : Fin64 b)
     (hag : F32.OnGrid (val a)) (ha0 : 0 < val a) (hb1 : val b < 2 ^ (128 : ℤ))
     (hab : val a ≤ val b) (xpos inv : Bool) :
-    Fin64 (tM nf m xpos inv (div64M m a b)) ∧ Fin64 (eM xpos inv (div64M m a b)) ∧
+    Fin64 (tM nf m xpos inv (div64M m a b)) ∧ Fin64 (eM (div64M m a b)) ∧
       |val (tM nf m xpos inv (div64M m a b)) - a2fG xpos inv (val a / val b)| ≤
-        val (tM nf m xpos inv (div64M m a b)) / 2 ^ 48 + val (eM xpos inv (div64M m a b)) / 2 ∧
-      0 ≤ val (eM xpos inv (div64M m a b)) ∧ val (eM xpos inv (div64M m a b)) ≤ 1 / 2 ^ 46 ∧
-      2 ^ 28 * val (eM xpos inv (div64M m a b)) ≤ val (tM nf m xpos inv (div64M m a b)) ∧
+        val (tM nf m xpos inv (div64M m a b)) / 2 ^ 48 + val (eM (div64M m a b)) / 2 ∧
+      0 ≤ val (eM (div64M m a b)) ∧ val (eM (div64M m a b)) ≤ 1 / 2 ^ 46 ∧
+      2 ^ 28 * val (eM (div64M m a b)) ≤ val (tM nf m xpos inv (div64M m a b)) ∧
       val (tM nf m xpos inv (div64M m a b)) ≤ 4 ∧
       1 / 2 ^ 300 ≤ val (tM nf m xpos inv (div64M m a b)) := by
   have hb0 : 0 < val b := lt_of_lt_of_le ha0 hab
@@ -396,14 +388,6 @@ theorem tM_spec (nf : Bool) (m : Mode) {a b : Binary64} (haf : Fin64 a) (hbf : F
   generalize div64M m a b = q at *
   have qa := abs_le.1 qe
   obtain ⟨f12, v12⟩ := t12_spec
-  obtain ⟨f60, v60⟩ := t60_spec
-  obtain ⟨fOne, vOne⟩ := wOne_spec
-  have tiny : isTiny xpos inv q = true ↔ xpos = true ∧ inv = false ∧ val q < 1 / 2 ^ 12 := by
-    unfold isTiny
-    rw [decide_eq_true_iff]
-    have one : ¬ f64w wOne < f64w wT12 := by
-      rw [lt_iff fOne f12, vOne, v12]; norm_num
-    cases xpos <;> cases inv <;> simp [one, lt_iff fq f12, v12]
   have p3 := Real.pi_gt_three
   have p4 := Real.pi_lt_four
   have A0 : 0 ≤ Real.arctan Q := Real.arctan_nonneg.2 hQ0.le
@@ -414,44 +398,43 @@ theorem tM_spec (nf : Bool) (m : Mode) {a b : Binary64} (haf : Fin64 a) (hbf : F
     exact div_le_div_of_nonneg_left hQ0.le (by positivity) (by linarith only [this])
   have A4 : Real.arctan Q ≤ Real.pi / 4 := by
     rw [← Real.arctan_one]; exact Real.arctan_strictMono.monotone hQ1
-  by_cases ht : isTiny xpos inv q = true
-  · obtain ⟨hx, hi, hlt⟩ := tiny.1 ht
+  have small : decide (q < f64w wT12) = true ↔ val q < 1 / 2 ^ 12 := by
+    rw [decide_eq_true_iff, lt_iff fq f12, v12]
+  have close := tiny_spec m fq (Q := Q)
+    (le_trans (by norm_num) ((show (1 : ℝ) / 2 ^ 277 = 2 ^ (-277 : ℤ) by norm_num) ▸ hQlo)) qe
+  by_cases ht : xpos = true ∧ inv = false ∧ val q < 1 / 2 ^ 12
+  · obtain ⟨hx, hi, hlt⟩ := ht
     subst hx hi
     unfold tM eM
-    rw [ite_eq_left ht, ite_eq_left ht, zero64.2]
-    obtain ⟨f, e, lo, hi⟩ := tiny_spec m fq (Q := Q)
-      (le_trans (by norm_num) ((show (1 : ℝ) / 2 ^ 277 = 2 ^ (-277 : ℤ) by norm_num) ▸ hQlo))
-      qe hlt
+    rw [ite_eq_left (small.2 hlt), ite_eq_left (small.2 hlt), zero64.2]
+    change Fin64 (tinyM m q) ∧ _
+    obtain ⟨f, e, lo, hi⟩ := close hlt
     have G : a2fG true false Q = Real.arctan Q := by simp [a2fG]
     rw [G, zero_div, add_zero, mul_zero]
     refine ⟨f, zero64.1, e, le_rfl, by positivity,
       le_trans (by positivity) lo, hi, ?_⟩
     have h277 : (1 : ℝ) / 2 ^ 277 / 2 ≤ Q / 2 := div_le_div_of_nonneg_right hQlo (by norm_num)
     exact le_trans (by norm_num) (h277.trans lo)
-  unfold tM eM
-  rw [ite_eq_right ht, ite_eq_right ht, e46_spec.2]
+  unfold tM
+  obtain ⟨fe, e0, e1⟩ : Fin64 (eM q) ∧ 0 ≤ val (eM q) ∧ val (eM q) ≤ 1 / 2 ^ 46 := by
+    unfold eM
+    split
+    · exact ⟨zero64.1, by rw [zero64.2], by rw [zero64.2]; positivity⟩
+    · exact ⟨e46_spec.1, by rw [e46_spec.2]; positivity, e46_spec.2.le⟩
   have hK := kM_ok nf m
-  -- the core on `q` or on `0`
-  obtain ⟨k, hk⟩ : ∃ k, k = kM nf m (if decide (q < f64w wT60) then f64w 0 else q) := ⟨_, rfl⟩
-  rw [← hk]
+  -- A small ratio can also mean an angle near pi/2 or pi. Use the same cubic there.
+  set k := if decide (q < f64w wT12) then tinyM m q else kM nf m q with hk
   have K : Fin64 k ∧ |val k - Real.arctan Q| ≤ 1 / 2 ^ 48 + Real.arctan Q / 2 ^ 50 +
       Real.arctan Q / 2 ^ 50 := by
-    by_cases hc : val q < 1 / 2 ^ 60
-    · have d : decide (q < f64w wT60) = true := by
-        rw [decide_eq_true_iff, lt_iff fq f60, v60]; exact hc
-      rw [ite_eq_left d] at hk
-      obtain ⟨kf, kv⟩ := hK.zero zero64.1 zero64.2
-      rw [← hk] at kf kv
-      refine ⟨kf, ?_⟩
-      rw [kv, zero_sub, abs_neg, abs_of_nonneg A0]
-      have : Q < 1 / 2 ^ 59 := by
-        norm_num at hc qa ⊢
-        linarith only [hc, qa.1, hQ0]
-      have : Real.arctan Q ≤ 1 / 2 ^ 48 := A1.trans (this.le.trans (by norm_num))
-      linarith only [this, A0]
-    · have d : decide (q < f64w wT60) ≠ true := by
-        rw [Ne, decide_eq_true_iff, lt_iff fq f60, v60]; exact hc
-      rw [ite_eq_right d] at hk
+    by_cases hc : val q < 1 / 2 ^ 12
+    · rw [ite_eq_left (small.2 hc)] at hk
+      obtain ⟨kf, ke, -, -⟩ := close hc
+      rw [← hk] at kf ke
+      have hk1 : val k ≤ 1 := by
+        have := (abs_le.1 ke).2
+        linarith only [this, qa.1, hc, A1]
+      exact ⟨kf, by linarith only [ke, hk1, A0]⟩
+    · rw [ite_eq_right (mt small.1 hc)] at hk
       obtain ⟨kf, ke⟩ := hK.spec fq qu0 qu1
       rw [← hk] at kf ke
       refine ⟨kf, ?_⟩
@@ -465,6 +448,15 @@ theorem tM_spec (nf : Bool) (m : Mode) {a b : Binary64} (haf : Fin64 a) (hbf : F
       have t := abs_sub_le (val k) (Real.arctan (val q)) (Real.arctan Q)
       norm_num at ke lip l t Ahalf ⊢
       linarith only [ke, lip, l.2, t, Ahalf, hQ0]
+  -- With the cubic the absolute error is small enough to keep only the relative
+  -- term even after adding or subtracting a multiple of pi/2.
+  have Ksmall (hc : val q < 1 / 2 ^ 12) : |val k - Real.arctan Q| ≤ 1 / 2 ^ 52 := by
+    obtain ⟨-, ke, -, -⟩ := close hc
+    rw [ite_eq_left (small.2 hc)] at hk
+    rw [← hk] at ke
+    have kv : val k ≤ 1 / 16 := by
+      linarith only [(abs_le.1 ke).2, qa.1, hc, A1]
+    linarith only [ke, kv]
   obtain ⟨kf, ke⟩ := K
   have ka := abs_le.1 ke
   -- the constants
@@ -472,7 +464,7 @@ theorem tM_spec (nf : Bool) (m : Mode) {a b : Binary64} (haf : Fin64 a) (hbf : F
       Real.pi / 2 ≤ c → c ≤ Real.pi → ∀ (sg : Bool),
       let r := if sg then add64M m (f64w w) k else sub64M m (f64w w) k
       let G := if sg then c + Real.arctan Q else c - Real.arctan Q
-      Fin64 r ∧ |val r - G| ≤ 1 / 2 ^ 46 / 2 ∧ 1 / 2 ≤ val r ∧ val r ≤ 4 := by
+      Fin64 r ∧ |val r - G| ≤ 1 / 2 ^ 49 + val (eM q) / 2 ∧ 1 / 2 ≤ val r ∧ val r ≤ 4 := by
     intro w c fw ew c0 c1 sg
     have ea := abs_le.1 ew
     have cb : val (f64w w) ≤ 32 / 10 ∧ 14 / 10 ≤ val (f64w w) := by
@@ -523,11 +515,14 @@ theorem tM_spec (nf : Bool) (m : Mode) {a b : Binary64} (haf : Fin64 a) (hbf : F
     have A79 : Real.arctan Q ≤ 79 / 100 := by
       have := Real.pi_lt_d2.le.trans (show (3.15 : ℝ) ≤ 315 / 100 by norm_num)
       linarith only [A4, this]
-    have total : |val r - G| ≤ 1 / 2 ^ 46 / 2 := by
+    have total : |val r - G| ≤ 1 / 2 ^ 49 + val (eM q) / 2 := by
       have er' := er.trans zb
       change |val r - _| ≤ _ at er'
-      norm_num at t d er' ec ke ⊢
-      linarith only [t, d, er', ec, ke, A79, A0]
+      by_cases hc : val q < 1 / 2 ^ 12
+      · linarith only [t, d, er', ec, Ksmall hc, e0]
+      · rw [eM, ite_eq_right (mt small.1 hc), e46_spec.2]
+        norm_num at t d er' ec ke ⊢
+        linarith only [t, d, er', ec, ke, A79, A0]
     refine ⟨fr, total, ?_⟩
     have T := abs_le.1 total
     have Gb : 7 / 10 ≤ G ∧ G ≤ 395 / 100 := by
@@ -538,23 +533,22 @@ theorem tM_spec (nf : Bool) (m : Mode) {a b : Binary64} (haf : Fin64 a) (hbf : F
         constructor <;> linarith only [c0, c1, p3, p32, A0, A79]
       · simp only [G, ite_true]
         constructor <;> linarith only [c0, c1, p3, p32, A0, A79]
-    have small : (1 : ℝ) / 2 ^ 47 / 2 ≤ 1 / 100 := by norm_num
+    have small : 1 / 2 ^ 49 + val (eM q) / 2 ≤ 1 / 100 := by linarith only [e1]
     constructor <;> linarith only [T.1, T.2, Gb.1, Gb.2, small]
   obtain ⟨fP2, vP2⟩ := wPI2_spec
   obtain ⟨fP, vP⟩ := wPI_spec
   -- the four quadrants
   suffices h : Fin64 (quadM m xpos inv k) ∧
       |val (quadM m xpos inv k) - a2fG xpos inv Q| ≤
-        val (quadM m xpos inv k) / 2 ^ 48 + 1 / 2 ^ 46 / 2 ∧
+        val (quadM m xpos inv k) / 2 ^ 48 + val (eM q) / 2 ∧
       1 / 2 ^ 18 ≤ val (quadM m xpos inv k) ∧ val (quadM m xpos inv k) ≤ 4 by
     obtain ⟨a1, a2, a3, a4⟩ := h
-    exact ⟨a1, e46_spec.1, a2, by positivity, le_rfl, le_trans (le_of_eq (by norm_num)) a3, a4,
+    exact ⟨a1, fe, a2, e0, e1, le_trans (by linarith only [e1]) a3, a4,
       le_trans (by norm_num) a3⟩
-  have fin : ∀ {r : Binary64} {G : ℝ}, |val r - G| ≤ 1 / 2 ^ 46 / 2 → 1 / 2 ≤ val r →
-      |val r - G| ≤ val r / 2 ^ 48 + 1 / 2 ^ 46 / 2 ∧ 1 / 2 ^ 18 ≤ val r := by
+  have fin : ∀ {r : Binary64} {G : ℝ}, |val r - G| ≤ 1 / 2 ^ 49 + val (eM q) / 2 → 1 / 2 ≤ val r →
+      |val r - G| ≤ val r / 2 ^ 48 + val (eM q) / 2 ∧ 1 / 2 ^ 18 ≤ val r := by
     intro r G h1 h2
-    have : 0 ≤ val r / 2 ^ 48 := div_nonneg (by linarith only [h2]) (by positivity)
-    exact ⟨by linarith only [h1, this], le_trans (by norm_num) h2⟩
+    exact ⟨by linarith only [h1, h2], le_trans (by norm_num) h2⟩
   unfold quadM a2fG
   cases xpos <;> cases inv
   · simp only [Bool.false_eq_true, ite_false]
@@ -571,7 +565,8 @@ theorem tM_spec (nf : Bool) (m : Mode) {a b : Binary64} (haf : Fin64 a) (hbf : F
     -- `atan Q` itself, `Q >= 2^-12` or so
     have hq12 : 1 / 2 ^ 12 ≤ val q := by
       by_contra c
-      exact ht (tiny.2 ⟨rfl, rfl, lt_of_not_ge c⟩)
+      exact ht ⟨rfl, rfl, lt_of_not_ge c⟩
+    rw [eM, ite_eq_right (mt small.1 (not_lt.2 hq12)), e46_spec.2]
     have Q13 : 1 / 2 ^ 13 ≤ Q := by
       norm_num at hq12 qa ⊢
       linarith only [hq12, qa.1, qa.2, hQ1]

@@ -113,6 +113,8 @@ The axiom `Mathri.TMD.atan2pif_tmd` (`Mathri/Atanpi/F32/CR/Atan2TMD.lean`) says 
 
 Outside round-to-nearest, `atan2pif` first runs another program in the caller's mode ([`Mathri/Atanpi/F32/AnyMode/`](../Mathri/Atanpi/F32/AnyMode/), [why](../DEVELOPING.md#no-change-of-mode-in-the-directed-modes)): the angle in binary64 within 2<sup>-48</sup> of it, relatively, plus 2<sup>-47</sup> (`Mathri.Atan2.Any.tM_spec`), times `1/π`. The `pN` round it, with FMA or without. `cr` returns it if both ends of the error round to one value; otherwise, and for zeros, infinities and results below 2<sup>-125</sup>, it takes the end of the interval version that the mode selects.
 
+The [binary64 angle](atan2f.md#directed-rounding-modes) uses the cubic for ratios below `2^-12` in all four quadrants, before scaling by `1/π`. The separate test for equal magnitudes still gives the exact quarters.
+
 Without FMA, `_in` first takes the binary32 cell of that angle and its error bound, in the caller's mode.
 
 

@@ -56,7 +56,7 @@ def angM (nf : Bool) (m : Mode) (pi : Bool) (ux ax ay : BitVec 32) : Binary64 :=
 
 /-- Its error `e`. -/
 def errM (m : Mode) (ux ax ay : BitVec 32) : Binary64 :=
-  eM (decide (ux.toNat < (0x80000000#32).toNat)) (decide (ax.toNat < ay.toNat)) (qM m ux ax ay)
+  eM (qM m ux ax ay)
 
 /-- `±1` by the sign of the word `uy`. -/
 def sgnM (uy : BitVec 32) : Binary64 :=
@@ -135,26 +135,25 @@ def endIR (pi : Bool) {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: .f64 :: Γ) 
 def angIR (nf pi : Bool) {τ : Ty}
     (k : ∀ {Γ' : List Ty}, Exp (.f64 :: .f64 :: .f64 :: .f64 :: Γ') τ) {Γ : List Ty} :
     Exp (.f64 :: .bool :: .f64 :: .bool :: Γ) τ :=
-  .note (.rem "\nTiny case (x > 0, |y| <= |x|, q0 < 2^-12): t = q0 - q0^3/3, with no more
-      error.") <|
-  .note (.rem "Otherwise the core's arctan k of q0 (0 below 2^-60), and t = k, pi/2 - k,") <|
-  .note (.rem "pi - k or pi/2 + k by x > 0 and inv, with the error e/2 = 2^-47.") <|
-  .let_ "tiny" (.lt64 (.ite (v# 1) (.ite (v# 3) (.f64 wOne) (v# 2)) (.f64 wOne)) (.f64 wT12))
+  .note (.rem "\nUse q0 - q0^3/3 for every q0 < 2^-12, in all four quadrants.") <|
+  .note (.rem "Only the table path needs the extra 2^-47 in the error bound.") <|
+  .let_ "tiny" (.lt64 (v# 2) (.f64 wT12))
   (.let_ "rep" (.ite (v# 4) (.ite (v# 2) (.f64 wHm) (.f64 wHp)) (.f64 wOm))
   (.let_ "s" (v# 2)
   (.let_ "e" (.ite (v# 2) (.f64 0) (.f64 wE))
   -- [t, e, s, rep, tiny, sy, xpos, q0, inv]
-  (.let_ "t" (overPiIR pi (.ite (v# 3)
-      (.sub64 (v# 6) (.mul64 (.mul64 (.mul64 (v# 6) (v# 6)) (v# 6)) (.f64 wThird)))
-      (.let_ "q" (.ite (.lt64 (v# 6) (.f64 wT60)) (.f64 0) (v# 6))
-      (.let_ "k" (kIR nf)
+  (.let_ "t" (overPiIR pi
+      (.let_ "q" (v# 6)
+      (.let_ "k" (.ite (v# 4)
+        (.sub64 (v# 0) (.mul64 (.mul64 (.mul64 (v# 0) (v# 0)) (v# 0)) (.f64 wThird)))
+        (kIR nf))
       (.let_ "u" (.sub64 (.f64 wPI2) (v# 0))
       (.let_ "v" (.add64 (.f64 wPI2) (v# 1))
       (.let_ "w" (.sub64 (.f64 wPI) (v# 2))
         -- [w, v, u, k, q, e, s, rep, tiny, sy, xpos, q0, inv]
         (.ite (v# 10)
           (.ite (v# 12) (v# 2) (v# 3))
-          (.ite (v# 12) (v# 1) (v# 0))))))))))
+          (.ite (v# 12) (v# 1) (v# 0)))))))))
     k))))
 
 /-- The shell on `[x, y]`: finite nonzero `x`, `y`, and `diag` at `|y| = |x|` when `pi`; then `k` on
@@ -194,7 +193,7 @@ theorem angIR_evalM (nf pi : Bool) (m : Mode) (pool : Nat → Binary32) {τ : Ty
     (angIR nf pi k).evalM m pool (.cons sy (.cons xpos (.cons q0 (.cons inv ρ)))) =
       F (match pi with
           | false => tM nf m xpos inv q0
-          | true => mul64M m (tM nf m xpos inv q0) (f64w wInvPi)) (eM xpos inv q0) sy
+          | true => mul64M m (tM nf m xpos inv q0) (f64w wInvPi)) (eM q0) sy
         (repM xpos inv) := by
   cases pi <;>
   · simp only [angIR, overPiIR, Exp.evalM, Env.get, kIR_evalM, hk, decide_eq_true_eq]
