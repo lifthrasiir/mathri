@@ -47,6 +47,12 @@ def main():
         for v, extra in (('fma', []), ('nofma', ['-DMATHRI_NO_FMA'])):
             d = out / v
             d.mkdir(parents=True, exist_ok=True)
+            # objects of another compiler or other flags are not reused
+            stamp, line = d / 'command', shlex.join([*base, *extra])
+            if not stamp.exists() or stamp.read_text() != line:
+                for o in d.glob('*.o'):
+                    o.unlink()
+                stamp.write_text(line)
             objs = []
             for f in files:
                 o = d / ('_'.join(f.relative_to(src).with_suffix('.o').parts))
