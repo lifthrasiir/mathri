@@ -1244,6 +1244,7 @@ public import Mathri.Cbrt.F64.CR.D6Spec
 public import Mathri.Cbrt.F64.CR.D6Tab
 public import Mathri.Cbrt.F64.CR.D6Word
 public import Mathri.Cbrt.F64.CR.Dec
+public import Mathri.Cbrt.F64.CR.Directed
 public import Mathri.Cbrt.F64.CR.FastD6
 public import Mathri.Cbrt.F64.CR.FastNoFma
 public import Mathri.Cbrt.F64.CR.FastNoFmaErr
