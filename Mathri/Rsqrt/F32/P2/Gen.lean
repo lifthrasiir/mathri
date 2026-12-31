@@ -1,12 +1,11 @@
 /-
 `mathri_rsqrtf_p2` (docs/rsqrtf.md): the binary32 `rsqrt` within `2^2` ulp, `1/√x` in binary32
-arithmetic (a square root and a division), with no axiom (`Mathri.Rsqrt.F32.P2.fn_spec`). Outside
-round-to-nearest it runs `mathri_rsqrtf_cr` (`certified_any`).
+arithmetic (a square root and a division) in every mode, with no axiom (`Mathri.Rsqrt.F32.P2.fn_specM`).
 -/
 module
 
 public import Mathri.Rsqrt.F32.P2.Spec
-public import Mathri.Rsqrt.F32.CR.Any
+public import Mathri.Rsqrt.Promise
 
 @[expose] public section
 
@@ -19,10 +18,8 @@ def certified : CertifiedRsqrtf where
   theorem_ := "Mathri.Rsqrt.F32.P2.Gen.certified"
   sound := fn_spec
 
-/-- `mathri_rsqrtf_p2`, with `mathri_rsqrtf_cr` outside round-to-nearest, keeps its promise in every
-mode. -/
-theorem certified_any (m : Mathri.IR.Mode) :
-    RsqrtSpec32 (certified.fn.runAlt Mathri.Rsqrt.F32.CR.Any.certified0.fn m) 2 :=
-  rsqrtf_alt certified Mathri.Rsqrt.F32.CR.Any.certified0 Mathri.Rsqrt.F32.CR.Any.any (by decide) m
+/-- `mathri_rsqrtf_p2` keeps its promise in every rounding mode. -/
+theorem certified_any (m : Mathri.IR.Mode) : RsqrtSpec32 (certified.fn.runM m) 2 :=
+  fn_specM m
 
 end Mathri.Rsqrt.F32.P2.Gen

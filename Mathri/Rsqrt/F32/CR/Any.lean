@@ -1,6 +1,6 @@
 /-
 `mathri_rsqrtf_cr` as a program within `2^0` ulp of `1/√x` in every rounding mode
-(`certified0`, `any`): the program the `_pN` tiers of `rsqrtf` run outside round-to-nearest
+(`certified0`, `any`): the fallback of the unregistered `_p14` program outside round-to-nearest
 (`Mathri.Rsqrt.altRsqrtf`).
 -/
 module

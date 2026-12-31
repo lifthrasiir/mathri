@@ -62,12 +62,14 @@ midpoint, and a grid point only when `x` is an even power of two.
 ## `mathri_rsqrtf_p2`: a square root and a division
 
 `mathri_rsqrtf_p2` (`Mathri/Rsqrt/F32/P2/Fn.lean`, proof `Spec.lean`) is `1.0f/sqrtf(x)` on the
-finite positive `x`, inside the shell of `Mathri/Rsqrt/F32/Shell.lean` (the ends of `_cr`). The
-square root and the quotient each are within `u = 2^-24` relatively, so the result is within
-`4u/√x` of `1/√x` (`Mathri.Rsqrt.chain_err`; the true worst case is about `2.00001` ulp, the
-exhaustive C test measures 1.49), that is within `2^2` ulp. It uses no FMA, so one program serves
-both ladders. Outside round-to-nearest the name runs `mathri_rsqrtf_cr` (`altModes32`,
-`Mathri/Rsqrt/F32/CR/Any.lean`).
+finite positive `x`, inside the shell of `Mathri/Rsqrt/F32/Shell.lean` (the ends of `_cr`). One
+program serves both ladders and every rounding mode, with no FMA and no rounding-mode test.
+
+Write `a = √x`, `s = round(a)`, `d = round(1/s)` and `u = 2^-24`. Both `a` and `1/s` are in the
+normal range. Since the two operations round in the same mode, `s/a` and `d·s` lie in the same
+interval of width `2u`: `[1-u, 1+u]` for nearest, `[1-2u, 1]` for down or toward zero, and
+`[1, 1+2u]` for up or away from zero. Thus `|d - 1/a|·s ≤ 2u`. As `s ≥ a/2`, the absolute
+error is at most `4u/a`, hence at most `2^2` ulp (`Mathri.Rsqrt.F32.P2.fn_specM`).
 
 `√x·(1/x)`, as in `mathri_rsqrt_p2` ([rsqrt.md](rsqrt.md)), gains nothing here: its SPMD versions raise undeserved
 flags out of the range, and an argument kept in the range for them costs more latency than the parallel division saves.

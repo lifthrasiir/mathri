@@ -546,7 +546,6 @@ public import Mathri.Cbrt.F64.P5.Gen
 public import Mathri.Cbrt.F64.P0.Gen
 public import Mathri.Rsqrt.Promise
 public import Mathri.Rsqrt.F32.CR.Gen
-public import Mathri.Rsqrt.F32.CR.Any
 public import Mathri.Rsqrt.F32.P2.Gen
 public import Mathri.Rsqrt.F64.CR.Gen
 public import Mathri.Rsqrt.F64.CR.GenInt
@@ -3856,6 +3855,8 @@ def anyModes32 : List AnyMode32 :=
    Erf.anyErff Erf.F32.P0.Gen.certified Erf.F32.P0.Gen.any "Mathri.Erf.F32.P0.Gen.any",
    Tgamma.anyTgammaf Tgamma.F32.P0.GenFma.certified Tgamma.F32.P0.GenFma.any
      "Mathri.Tgamma.F32.P0.GenFma.any",
+   Rsqrt.anyRsqrtf Rsqrt.F32.P2.Gen.certified Rsqrt.F32.P2.Gen.certified_any
+     "Mathri.Rsqrt.F32.P2.Gen.certified_any",
    lgammafAny]
 
 /-- The binary32 programs of two arguments proved in every rounding mode (`Mathri.AnyMode32Of2`):
@@ -4971,10 +4972,7 @@ def altModes32 : List AltMode32 :=
    Sinh.altTanhf Sinh.F32.P0.NoFma.Inst.tanhf_p0 Sinh.F32.TanhCrAlt.tanhfFma
      Sinh.F32.TanhCrAlt.tanhfFma_any
      "Mathri.Sinh.F32.TanhCrAlt.tanhfFma_any" (fun m => (Sinh.F32.TanhCrAlt.tanhf_p0_cr_both m).1)
-       "Mathri.Sinh.F32.TanhCrAlt.tanhf_p0_cr_both",
-   Rsqrt.altRsqrtf Rsqrt.F32.P2.Gen.certified Rsqrt.F32.CR.Any.certified0 Rsqrt.F32.CR.Any.any
-     "Mathri.Rsqrt.F32.CR.Any.any" Rsqrt.F32.P2.Gen.certified_any
-     "Mathri.Rsqrt.F32.P2.Gen.certified_any"]
+       "Mathri.Sinh.F32.TanhCrAlt.tanhf_p0_cr_both"]
 
 /-- The FMA-free `mathri_coshf_p0` (`Mathri.Sinh.F32.P0.NoFma.Inst`, proved in round-to-nearest)
 is faithful in every mode: `mathri_coshf_p0_dir` outside round-to-nearest. -/

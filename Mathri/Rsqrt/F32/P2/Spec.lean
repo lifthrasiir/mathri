@@ -1,27 +1,71 @@
 /-
-`mathri_rsqrtf_p2` within `2^2` ulp of `1/√x` in round-to-nearest (`p2K_spec`, `fn_spec`): the
-square root and the division are each within `u = 2^-24` relatively, so the quotient is within
-`3.1·u·(1/√x)`, and `ulp(v) ≥ u·|v|`.
+`mathri_rsqrtf_p2` within `2^2` ulp of `1/√x` in every mode. The relative roundings of the
+square root and of its reciprocal lie in the same interval of width `2u`, even in a directed
+mode. They enter the error of the quotient with opposite signs.
 -/
 module
 
 public import Mathri.Rsqrt.F32.P2.Fn
 public import Mathri.Rsqrt.F32.Ops
-import Mathri.Rsqrt.Chain
-import Mathri.F32.EFT
+import Mathri.F64.ModeSqrt
+import Mathri.F64.ModeDiv
+import FloatLib.Floats.Formats.BinaryInterchange.Analysis.MixedError.Attribute
 
 @[expose] public section
 
 namespace Mathri.Rsqrt.F32.P2
 
 open Mathri.IR Mathri.F32 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open FloatLib.Floats.Formats.Flocq FloatLib.Numerics
 
 set_option exponentiation.threshold 2000
 
-/-- **The kernel is within `4u` of `1/√x`** (relatively) on a finite `x > 0`. -/
-theorem p2K_err {x : Binary32} (hx : Fin32 x) (hpos : 0 < val x) :
-    Fin32 (p2K .nearest x) ∧
-      |val (p2K .nearest x) - rsqrtR (val x)| ≤ 4 / 2 ^ 24 * rsqrtR (val x) := by
+/-- Left end of the interval for `round(t)/t`, with positive normal `t`. -/
+private noncomputable def left (m : IR.Mode) : ℝ :=
+  match m with
+  | .nearest | .nearestAway => 1 - 1 / 2 ^ 24
+  | .down | .towardZero => 1 - 1 / 2 ^ 23
+  | .up | .away => 1
+
+private theorem half_le_left (m : IR.Mode) : 1 / 2 ≤ left m := by cases m <;> norm_num [left]
+
+private theorem bounds (m : IR.Mode) {t : ℝ} (ht : 1 / 2 ^ 75 ≤ t) :
+    left m ≤ Model.roundAt fmt t m / t ∧ Model.roundAt fmt t m / t ≤ left m + 1 / 2 ^ 23 := by
+  have ht0 : 0 < t := lt_of_lt_of_le (by positivity) ht
+  have hn : Model.minNormalAt fmt ≤ |t| := by
+    rw [abs_of_pos ht0]
+    refine le_trans ?_ ht
+    rw [Model.minNormalAt, show fmt.minNormalExponent = -126 by decide]
+    norm_num [bpow, binaryRadix, Radix.toReal]
+  have h := Model.abs_roundAt_sub_le_mode_of_normal fmt hn m
+  rw [abs_of_pos ht0, Model.unitRoundoffIn, Model.unitRoundoffAt_eq, fmt_frac, abs_le] at h
+  rw [le_div_iff₀ ht0, div_le_iff₀ ht0]
+  have rd : Model.roundAt fmt t .down ≤ t :=
+    (round_floor_point (β := binaryRadix) (fexp := Model.fexpOf fmt) t).2.1
+  have rz : Model.roundAt fmt t .towardZero ≤ t :=
+    ((round_trunc_point (β := binaryRadix) (fexp := Model.fexpOf fmt) t).1 ht0.le).2.1
+  have ru : t ≤ Model.roundAt fmt t .up :=
+    (round_ceil_point (β := binaryRadix) (fexp := Model.fexpOf fmt) t).2.1
+  have ra : t ≤ Model.roundAt fmt t .away :=
+    ((round_away_point (β := binaryRadix) (fexp := Model.fexpOf fmt) t).1 ht0.le).2.1
+  cases m <;> norm_num [left, Model.IEEERoundingMode.halfUlps] at h rz ra ⊢ <;>
+    constructor <;> linarith only [h, rd, rz, ru, ra]
+
+/-- `s/a` and `d·s` lie in the same interval, so `|(d - 1/a)·s| ≤ 2^-23`. -/
+private theorem quotient (m : IR.Mode) {a s d : ℝ} (hs : 0 < s)
+    (hs1 : left m ≤ s / a ∧ s / a ≤ left m + 1 / 2 ^ 23)
+    (hd : left m ≤ d / (1 / s) ∧ d / (1 / s) ≤ left m + 1 / 2 ^ 23) :
+    |d - 1 / a| ≤ 4 / 2 ^ 24 * (1 / a) := by
+  have hl := half_le_left m
+  rw [one_div, div_inv_eq_mul] at hd
+  apply le_of_mul_le_mul_right _ hs
+  rw [← abs_of_pos hs, ← abs_mul, abs_of_pos hs, sub_mul, mul_assoc, one_div, inv_mul_eq_div]
+  rw [abs_le]
+  constructor <;> linarith only [hl, hs1, hd]
+
+/-- The kernel in the mode `m` is within `4u` of `1/√x` relatively. -/
+private theorem p2K_err (m : IR.Mode) {x : Binary32} (hx : Fin32 x) (hpos : 0 < val x) :
+    Fin32 (p2K m x) ∧ |val (p2K m x) - rsqrtR (val x)| ≤ 4 / 2 ^ 24 * rsqrtR (val x) := by
   obtain ⟨hl, hh⟩ := val_range hx hpos
   set a := Real.sqrt (val x) with ha
   have ha0 : 0 < a := Real.sqrt_pos.2 hpos
@@ -29,78 +73,57 @@ theorem p2K_err {x : Binary32} (hx : Fin32 x) (hpos : 0 < val x) :
     rw [ha, Real.le_sqrt (by positivity) hpos.le]; norm_num at hl ⊢; linarith only [hl]
   have ha2 : a ≤ 2 ^ 64 := by
     rw [ha, Real.sqrt_le_left (by positivity)]; norm_num at hh ⊢; linarith only [hh]
-  have hsf := sqrt_fin hx hpos.le
-  have hsv := sqrt_val hx hpos.le
-  set s := ExecFloat.Binary.sqrt x
-  have hs : |val s - a| ≤ 1 / 2 ^ 24 * a + 1 / 2 ^ 150 := by
-    rw [hsv]
-    have := round_err a
-    rw [abs_of_pos ha0] at this
-    have e1 : (u : ℝ) = 1 / 2 ^ 24 := by norm_num [u]
-    have e2 : (η : ℝ) = 1 / 2 ^ 150 := by norm_num [η]
-    rwa [e1, e2] at this
+  set s := ExecFloat.Binary.sqrt x m
+  obtain ⟨fs, vs⟩ : Fin32 s ∧ val s = Model.roundAt fmt a m := by
+    unfold s Fin32 val ExecFloat.Binary.isFinite ExecFloat.Binary.toReal
+    rw [ExecFloat.Binary.toModel_sqrt]
+    exact Mathri.F64.sqrt_finite_roundAtM fmt fmt_ieee (by decide) m hx hpos.le
+      (ha2.trans ((by norm_num : (2 : ℝ) ^ 64 ≤ 2 ^ (127 : ℤ)).trans big_le_posMax))
+  have hs := bounds m ha1
+  rw [← vs] at hs
+  have sl : 1 / 2 ^ 76 ≤ val s := by
+    have h := (le_div_iff₀ ha0).1 ((half_le_left m).trans hs.1)
+    linarith only [h, ha1]
+  have sh : val s ≤ 2 ^ 65 := by
+    have h := (div_le_iff₀ ha0).1
+      (hs.2.trans (show left m + 1 / 2 ^ 23 ≤ 2 by cases m <;> norm_num [left]))
+    linarith only [h, ha2]
+  have hs0 : 0 < val s := lt_of_lt_of_le (by positivity) sl
+  have hq : 1 / 2 ^ 75 ≤ 1 / val s := by
+    rw [le_div_iff₀ hs0]; linarith only [sh]
   obtain ⟨hone_f, hone⟩ : Fin32 (ExecFloat.Binary.ofNatBits oneW : Binary32) ∧
       val (ExecFloat.Binary.ofNatBits oneW : Binary32) = 1 := by
     obtain ⟨f, v⟩ := val32_ofNatBits_normal false 127 0 (by norm_num) (by norm_num) (by norm_num)
     refine ⟨by simpa [oneW] using f, ?_⟩
     simp only [oneW]
-    have := v
-    norm_num at this ⊢
-    exact this
-  have hη : (1 : ℝ) / 2 ^ 150 ≤ 1 / 2 ^ 24 * a / 2 := by
-    have : (1 : ℝ) / 2 ^ 150 ≤ 1 / 2 ^ 24 * (1 / 2 ^ 75) / 2 := by norm_num
-    have h2 : 1 / 2 ^ 24 * (1 / 2 ^ 75 : ℝ) ≤ 1 / 2 ^ 24 * a :=
-      mul_le_mul_of_nonneg_left ha1 (by positivity)
-    linarith only [this, h2]
-  have hsl : a * (1 - 2 / 2 ^ 24) ≤ val s := by
-    have := (abs_le.1 hs).1
-    nlinarith only [this, hη, ha0]
-  have hs0 : 0 < val s := lt_of_lt_of_le (by nlinarith only [ha0]) hsl
-  have hq : |val (ExecFloat.Binary.ofNatBits oneW : Binary32) / val s| ≤ 2 ^ (127 : ℤ) := by
-    rw [hone, abs_of_pos (by positivity)]
-    rw [div_le_iff₀ hs0]
-    have : (1 : ℝ) / 2 ^ 75 * (1 - 2 / 2 ^ 24) ≤ a * (1 - 2 / 2 ^ 24) :=
-      mul_le_mul_of_nonneg_right ha1 (by norm_num)
-    norm_num at this ⊢
-    linarith only [this, hsl]
-  have hsfin : Fin32 s := hsf
-  obtain ⟨hdf, hdv⟩ := div_val hone_f hsfin hs0.ne' hq
-  have hd : |val (ExecFloat.Binary.ofNatBits oneW / s : Binary32) - 1 / val s| ≤
-      1 / 2 ^ 24 * |1 / val s| + 1 / 2 ^ 150 := by
-    rw [hdv, hone]
-    have := round_err (1 / val s)
-    have e1 : (u : ℝ) = 1 / 2 ^ 24 := by norm_num [u]
-    have e2 : (η : ℝ) = 1 / 2 ^ 150 := by norm_num [η]
-    rwa [e1, e2] at this
-  have hηa' : (1 : ℝ) / 2 ^ 150 ≤ 1 / 2 ^ 24 * a / 2 := hη
-  have hηr : (1 : ℝ) / 2 ^ 150 ≤ 1 / 2 ^ 24 * (1 / a) / 2 := by
-    have : (1 : ℝ) / a ≥ 1 / 2 ^ 64 := one_div_le_one_div_of_le ha0 ha2
-    have h3 : (1 : ℝ) / 2 ^ 150 ≤ 1 / 2 ^ 24 * (1 / 2 ^ 64) / 2 := by norm_num
-    have h4 : 1 / 2 ^ 24 * (1 / 2 ^ 64 : ℝ) ≤ 1 / 2 ^ 24 * (1 / a) :=
-      mul_le_mul_of_nonneg_left this (by positivity)
-    linarith only [h3, h4]
-  obtain ⟨-, hfin⟩ := chain_err (by norm_num) (by norm_num) ha0 hηa' hηr hs hd
-  rw [show 4 * (1 / 2 ^ 24 : ℝ) = 4 / 2 ^ 24 by ring] at hfin
-  have hr : rsqrtR (val x) = 1 / a := by rw [rsqrtR, ha, one_div]
-  refine ⟨hdf, ?_⟩
-  rw [hr]
-  exact hfin
+    norm_num at v ⊢
+    exact v
+  obtain ⟨fd, vd⟩ : Fin32 (p2K m x) ∧ val (p2K m x) = Model.roundAt fmt (1 / val s) m := by
+    rw [← hone]
+    unfold p2K Fin32 val ExecFloat.Binary.isFinite ExecFloat.Binary.toReal
+    rw [ExecFloat.Binary.toModel_div]
+    refine Mathri.F64.div_finite_roundAtM fmt fmt_ieee m hone_f fs hs0.ne' (le_trans ?_ big_le_posMax)
+    change |val (ExecFloat.Binary.ofNatBits oneW : Binary32) / val s| ≤ _
+    rw [hone, abs_of_pos (one_div_pos.2 hs0), div_le_iff₀ hs0]
+    norm_num; linarith only [sl]
+  refine ⟨fd, ?_⟩
+  rw [vd, show rsqrtR (val x) = 1 / a by rw [rsqrtR, ha, one_div]]
+  exact quotient m hs0 hs (bounds m hq)
 
-/-- **`mathri_rsqrtf_p2` in round-to-nearest.** -/
-theorem fn_spec : RsqrtSpec32 fn.run 2 := by
-  have e : fn.run = rsShellF (p2K .nearest) := by
-    funext x; rw [← Fn1.runM_nearest]; exact fn_runM _ x
-  rw [e]
+/-- `mathri_rsqrtf_p2` keeps its promise in every mode. -/
+theorem fn_specM (m : IR.Mode) : RsqrtSpec32 (fn.runM m) 2 := by
+  rw [funext (fn_runM m)]
   refine rsShellF_spec _ 2 fun x hx hpos => ?_
-  obtain ⟨hf, he⟩ := p2K_err hx hpos
+  obtain ⟨hf, he⟩ := p2K_err m hx hpos
   refine ⟨hf, he.trans ?_⟩
   have hr : 0 ≤ rsqrtR (val x) := (inv_pos.2 (Real.sqrt_pos.2 hpos)).le
-  have := ulp_ge (rsqrtR (val x))
-  rw [abs_of_nonneg hr] at this
-  have e4 : (2 : ℝ) ^ (2 : ℤ) = 4 := by norm_num
-  have e24 : (2 : ℝ) ^ (-24 : ℤ) = 1 / 2 ^ 24 := by norm_num
-  rw [e4]
-  rw [e24] at this
-  nlinarith only [this, hr]
+  have h := ulp_ge (rsqrtR (val x))
+  rw [abs_of_nonneg hr] at h
+  norm_num at h ⊢
+  linarith only [h]
+
+theorem fn_spec : RsqrtSpec32 fn.run 2 := by
+  rw [← funext (Fn1.runM_nearest fn)]
+  exact fn_specM _
 
 end Mathri.Rsqrt.F32.P2

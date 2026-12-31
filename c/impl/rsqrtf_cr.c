@@ -73,7 +73,7 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED mv_f32x16 mathri_rsqrtf_hard_la
 /* mathri_impl_rsqrtf_cr: mathri_rsqrtf_cr, correctly rounded.
    Lean: Mathri.Rsqrt.F32.CR.Gen.cr
    In the directed rounding modes: correctly rounded in that mode, by the same program without the rounding-mode guard, Lean: Mathri.Rsqrt.F32.CR.Gen.spec */
-MATHRI_IMPL_ALT float mathri_impl_rsqrtf_cr(float x) {
+MATHRI_IMPL float mathri_impl_rsqrtf_cr(float x) {
   MATHRI_FP_EXCEPT
   // rsqrt(x) = sqrt(d)*(1/d) in binary64 with d = x, then rounded
   const uint32_t w = mathri_bits(x);
@@ -104,7 +104,7 @@ MATHRI_IMPL_ALT float mathri_impl_rsqrtf_cr(float x) {
 }
 
 /* mathri_impl_rsqrtf_cr, lane by lane on 4 lanes. */
-MATHRI_IMPL_ALT mathri_f32x4 mathri_impl_rsqrtf_cr_x4(mathri_f32x4 x) {
+MATHRI_IMPL mathri_f32x4 mathri_impl_rsqrtf_cr_x4(mathri_f32x4 x) {
   const mv_f32x4 xv = mv_in_f32x4(x);
   static const mk_u32x4 mv_u32x4_k[7] MATHRI_POOL_ALIGN(7 * sizeof(mk_u32x4)) = {MK_K_u32x4(1), MK_K_u32x4(0x7f7fffff), MK_K_u32x4(0x7fffffff), MK_K_u32x4(0x80000000), MK_K_u32x4(0x7f800000), MK_K_u32x4(0), MK_K_u32x4(0x7fc00000)};
   const mk_u32x4 *k_u32x4 = mv_u32x4_k;
@@ -154,7 +154,7 @@ MATHRI_IMPL_ALT mathri_f32x4 mathri_impl_rsqrtf_cr_x4(mathri_f32x4 x) {
 
 /* mathri_impl_rsqrtf_cr, lane by lane on 8 lanes. */
 #ifdef MATHRI_VEC256
-MATHRI_IMPL_ALT mathri_f32x8 mathri_impl_rsqrtf_cr_x8(mathri_f32x8 x) {
+MATHRI_IMPL mathri_f32x8 mathri_impl_rsqrtf_cr_x8(mathri_f32x8 x) {
   const mv_f32x8 xv = mv_in_f32x8(x);
   static const mk_u32x8 mv_u32x8_k[7] MATHRI_POOL_ALIGN(7 * sizeof(mk_u32x8)) = {MK_K_u32x8(1), MK_K_u32x8(0x7f7fffff), MK_K_u32x8(0x7fffffff), MK_K_u32x8(0x80000000), MK_K_u32x8(0x7f800000), MK_K_u32x8(0), MK_K_u32x8(0x7fc00000)};
   const mk_u32x8 *k_u32x8 = mv_u32x8_k;
@@ -205,7 +205,7 @@ MATHRI_IMPL_ALT mathri_f32x8 mathri_impl_rsqrtf_cr_x8(mathri_f32x8 x) {
 
 /* mathri_impl_rsqrtf_cr, lane by lane on 16 lanes. */
 #ifdef MATHRI_VEC512
-MATHRI_IMPL_ALT mathri_f32x16 mathri_impl_rsqrtf_cr_x16(mathri_f32x16 x) {
+MATHRI_IMPL mathri_f32x16 mathri_impl_rsqrtf_cr_x16(mathri_f32x16 x) {
   const mv_f32x16 xv = mv_in_f32x16(x);
   static const mk_u32x16 mv_u32x16_k[7] MATHRI_POOL_ALIGN(7 * sizeof(mk_u32x16)) = {MK_K_u32x16(1), MK_K_u32x16(0x7f7fffff), MK_K_u32x16(0x7fffffff), MK_K_u32x16(0x80000000), MK_K_u32x16(0x7f800000), MK_K_u32x16(0), MK_K_u32x16(0x7fc00000)};
   const mk_u32x16 *k_u32x16 = mv_u32x16_k;
