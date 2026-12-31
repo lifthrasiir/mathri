@@ -6,6 +6,7 @@ What a registration of certified programs is made of: the rungs of a family's la
 -/
 module
 
+public import Mathri.Promise.AnyMode64
 public import Mathri.Promise.AnyModeIn
 public import Mathri.Promise.Alt2
 public import Mathri.Promise.CR64
@@ -185,6 +186,8 @@ structure Entries where
   altInsNoFma : List AnyModeIn := []
   tryInsNoFma : List TryIn := []
   tryInsNoFmaF : List TryInF := []
+  anyModes64 : List AnyMode64 := []
+  anyModes64NoFma : List AnyMode64 := []
   anyModes32 : List AnyMode32 := []
   anyModes32Of2 : List AnyMode32Of2 := []
   anyModes32NoFma : List AnyMode32 := []
@@ -239,6 +242,8 @@ def Entries.join (l : List Entries) : Entries where
   altInsNoFma := l.flatMap (·.altInsNoFma)
   tryInsNoFma := l.flatMap (·.tryInsNoFma)
   tryInsNoFmaF := l.flatMap (·.tryInsNoFmaF)
+  anyModes64 := l.flatMap (·.anyModes64)
+  anyModes64NoFma := l.flatMap (·.anyModes64NoFma)
   anyModes32 := l.flatMap (·.anyModes32)
   anyModes32Of2 := l.flatMap (·.anyModes32Of2)
   anyModes32NoFma := l.flatMap (·.anyModes32NoFma)

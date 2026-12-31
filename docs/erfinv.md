@@ -42,7 +42,7 @@ In the tail `y = erfc⁻¹(e^(-s))` grows like `√s`, so that a few cells cover
 
 The binary32 function is the binary64 one between two conversions, so that one rounding matters.
 
-`_p2` is proved in every rounding mode: outside round-to-nearest a copy of it runs in the caller's mode, with no mode set ([`Mathri/Special/Erfinv/F64/AnyMode/Prog.lean`](../Mathri/Special/Erfinv/F64/AnyMode/Prog.lean)).
+The same `_p2` body runs in all four rounding modes. It neither reads nor sets the mode ([`Mathri/Special/Erfinv/F64/AnyMode/Prog.lean`](../Mathri/Special/Erfinv/F64/AnyMode/Prog.lean)).
 
 ## Correct rounding (binary32)
 

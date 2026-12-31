@@ -30,7 +30,7 @@ def erfinvEntries : Entries where
   dirs32 := [⟨"erfinvf", .mk FloatLib.Numerics.erfInv, fun v => |v| < 1, Erfinv.erfinvfIn,
     Erfinv.ofErfinvfIn Erfinv.F32.CR.Gen.certifiedIn,
     fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx hd⟩]
-  -- `mathri_erfinv_p2` is proved in every mode: the other modes run a copy of it, with no mode set
-  altModes64 := [Erfinv.F64.P2.Inst.erfinvAlt]
+  -- `mathri_erfinv_p2` uses one program, proved in every rounding mode.
+  anyModes64 := [Erfinv.F64.P2.Inst.erfinvAny]
 
 end Mathri.Registry

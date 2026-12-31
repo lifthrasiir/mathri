@@ -36,7 +36,7 @@ The kernels are those of `erfinv` ([erfinv.md](erfinv.md)), `center(t) = erf‚Åª¬
 
 Both differences are exact, so that the error is the kernels': within 4 ulp. The result near `x = 1`, where it vanishes, is as accurate as elsewhere. The binary32 function is the binary64 one between two conversions, with the exceptions of its axiom for `_cr` and `_in` ([erfinv.md](erfinv.md#correct-rounding-binary32)). No FMA: one program for both ladders.
 
-`_p2` is proved in every rounding mode: outside round-to-nearest a copy of it runs in the caller's mode, with no mode set ([`Mathri/Special/Erfinv/F64/AnyMode/Prog.lean`](../Mathri/Special/Erfinv/F64/AnyMode/Prog.lean)).
+The same `_p2` body runs in all four rounding modes. It neither reads nor sets the mode ([`Mathri/Special/Erfinv/F64/AnyMode/Prog.lean`](../Mathri/Special/Erfinv/F64/AnyMode/Prog.lean)). The two tails share a logarithm and an inverse polynomial with the directed modes of `ndtri`. In a vector containing both normal and subnormal arguments, only the subnormal arguments are scaled by 2<sup>52</sup> and have 52 log 2 subtracted in two parts.
 
 ## Tests
 

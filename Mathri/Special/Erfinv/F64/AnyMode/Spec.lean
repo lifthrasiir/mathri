@@ -72,8 +72,12 @@ private theorem inv_run (m : Mode) (x : Binary64) :
   change (erfinvWBody F64.Data.T F64.Data.Z).evalM m poolW (.cons x .nil) = _
   unfold erfinvWBody nanIR wTiny
   simp only [Exp.evalM, Env.get, cenWIR_evalM, decide_eq_true_eq]
-  simp only [he, hw]
-  rfl
+  simp only [he, hw, show (0x3e40000000000000#64).toNat = 0x3e40000000000000 from rfl]
+  by_cases h : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3e40000000000000
+  · have hh : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3fe0000000000000 := by omega
+    simp only [h, hh, ↓reduceIte]
+  · simp only [h, ↓reduceIte]
+    rfl
 
 private theorem inv_close (m : Mode) {x : Binary64} (fx : Fin64 x) (h : |val x| < 1) :
     Fin64 (anyInv.runM m x) ∧
@@ -196,8 +200,8 @@ theorem invIR_evalM (m : Mode) {a b c z o : ℕ} (ha : a < 2 ^ 64) (hb : b + 1 <
   split_ifs <;> first | rfl | simp only [Nat.mod_eq_of_lt hz, Nat.mod_eq_of_lt ho]
 
 noncomputable def erfcinvTailM (m : Mode) (x : Binary64) : Binary64 :=
-  (Exp.ite (.ult (v# 0) (.word 0x0010000000000000#64)) (tailSubIR F64.Data.T (v# 1))
-    (tailWIR F64.Data.T (v# 1)) : Exp [.u64, .f64] .f64).evalM m poolW (.cons (bits64 x) (.cons x .nil))
+  (tailAllIR F64.Data.T (v# 1) : Exp [.u64, .f64] .f64).evalM m poolW
+    (.cons (bits64 x) (.cons x .nil))
 
 private noncomputable def midM (m : Mode) (x : Binary64) : Binary64 :=
   (Exp.ite (.eq (v# 0) (.word 0x3ff0000000000000#64)) (.f64 0)
@@ -205,7 +209,7 @@ private noncomputable def midM (m : Mode) (x : Binary64) : Binary64 :=
     (.cons (bits64 x) (.cons x .nil))
 
 private noncomputable def upM (m : Mode) (x : Binary64) : Binary64 :=
-  (Exp.neg64 (tailWIR F64.Data.T (.sub64 (.f64 0x4000000000000000) (v# 1))) :
+  (Exp.neg64 (tailAllIR F64.Data.T (.sub64 (.f64 0x4000000000000000) (v# 1))) :
     Exp [.u64, .f64] .f64).evalM m poolW (.cons (bits64 x) (.cons x .nil))
 
 private theorem cinv_run (m : Mode) (x : Binary64) :
@@ -229,24 +233,15 @@ theorem erfcinvTailM_ok (m : Mode) {x : Binary64} (fx : Fin64 x) (h0 : 0 < val x
   · have hsub' : 1 ≤ ExecFloat.Binary.toNatBits x ∧ ExecFloat.Binary.toNatBits x < 2 ^ 52 :=
       ⟨by omega, hsub⟩
     obtain ⟨f, y, e, r⟩ := tailSubM_spec m hsub'
-    have ev : (Exp.ite (.ult (v# 0) (.word 0x0010000000000000#64)) (tailSubIR F64.Data.T (v# 1))
-        (tailWIR F64.Data.T (v# 1)) : Exp [.u64, .f64] .f64).evalM m poolW
-        (.cons (bits64 x) (.cons x .nil)) = tailSubM m F64.Data.T x := by
-      simp only [Exp.evalM, Env.get, decide_eq_true_eq]
-      rw [ite_eq_left (by rw [hn]; exact hsub)]
-      exact sub_eval m poolW _ _ r
-    rw [ev]; exact ⟨f, y, e⟩
+    rw [sub_eval m poolW (v# 1 : Exp [.u64, .f64] .f64) (.cons (bits64 x) (.cons x .nil))
+      (by change (bits64 x).toNat < _; rw [hn]; exact hsub) r]
+    exact ⟨f, y, e⟩
   · have lo := word_ge fx (c := 2 ^ 52) (by norm_num) (by rw [hm]; exact hsub)
     rw [show wordAbs (2 ^ 52) = 2 ^ (-1022 : ℤ) by unfold wordAbs; norm_num, abs_of_pos h0] at lo
-    have ev : (Exp.ite (.ult (v# 0) (.word 0x0010000000000000#64)) (tailSubIR F64.Data.T (v# 1))
-        (tailWIR F64.Data.T (v# 1)) : Exp [.u64, .f64] .f64).evalM m poolW
-        (.cons (bits64 x) (.cons x .nil)) =
-        (tailWIR F64.Data.T (v# 1) : Exp [.u64, .f64] .f64).evalM m poolW
-          (.cons (bits64 x) (.cons x .nil)) := by
-      simp only [Exp.evalM, Env.get, decide_eq_true_eq]
-      rw [ite_eq_right (by rw [hn]; exact hsub)]
-    rw [ev]
-    exact tail_ok m poolW _ _ rfl fx lo h1.le
+    obtain ⟨f, y, e, r⟩ := tailDM_spec m fx lo h1.le
+    rw [normal_eval m poolW (v# 1 : Exp [.u64, .f64] .f64) (.cons (bits64 x) (.cons x .nil))
+      (by change ¬ (bits64 x).toNat < _; rw [hn]; exact hsub) r]
+    exact ⟨f, y, e⟩
 
 private theorem cinv_close (m : Mode) {x : Binary64} (fx : Fin64 x) (h0 : 0 < val x)
     (h2 : val x < 2) : Fin64 (anyCinv.runM m x) ∧
@@ -350,35 +345,16 @@ private theorem cinv_close (m : Mode) {x : Binary64} (fx : Fin64 x) (h0 : 0 < va
     change Fin64 (sub64M m (f64w 0x4000000000000000) x) at f
     change val (sub64M m (f64w 0x4000000000000000) x) = _ at v
     rw [v1] at v
-    have lo : 2 ^ (-1022 : ℤ) ≤ 2 - val x := by
-      refine m1022.trans ?_
-      obtain ⟨n, hn'⟩ := exists_int_of_le (onGrid_val fx) (-1) (by
-        rw [abs_of_pos h0]; norm_num; exact le_trans (by norm_num) h.le)
-      have en : (2 : ℝ) - val x = ((2 ^ 54 - n : ℤ) : ℝ) * 2 ^ (-53 : ℤ) := by
-        rw [hn']; push_cast; norm_num; ring
-      have k : (0 : ℤ) < 2 ^ 54 - n := by
-        by_contra c
-        have : ((2 ^ 54 - n : ℤ) : ℝ) ≤ 0 := by exact_mod_cast not_lt.1 c
-        have := mul_nonpos_of_nonpos_of_nonneg this
-          (zpow_pos (by norm_num : (0 : ℝ) < 2) (-53)).le
-        linarith only [this, en, h2]
-      have : (1 : ℝ) ≤ ((2 ^ 54 - n : ℤ) : ℝ) := by exact_mod_cast k
-      rw [en]
-      refine le_trans ?_ (mul_le_mul_of_nonneg_right this (zpow_pos (by norm_num : (0 : ℝ) < 2) _).le)
-      norm_num
-    have e0 : (Exp.sub64 (Γ := [.u64, .f64]) (.f64 0x4000000000000000) (v# 1)).evalM m poolW
-        (.cons (bits64 x) (.cons x .nil)) = sub64M m (f64w 0x4000000000000000) x := rfl
-    obtain ⟨f2, y25, e2⟩ := tail_ok m poolW _ _ e0 f (by rw [v]; exact lo)
+    obtain ⟨f2, y25, e2⟩ := erfcinvTailM_ok m f (by rw [v]; linarith only [h2])
       (by rw [v]; linarith only [h])
     have e : erfcInv (val (sub64M m (f64w 0x4000000000000000) x)) = -erfcInv (val x) := by
       rw [v, erfcInv_two_sub h0 h2]
     rw [e] at y25 e2
     refine ⟨neg_fin f2, close_tail ?_⟩
-    change |val (-_) - _| ≤ _
+    change |val (-erfcinvTailM m (sub64M m (f64w 0x4000000000000000) x)) - _| ≤ _
     rw [val_neg f2, abs_of_neg (by linarith only [y25] : erfcInv (val x) < 0),
       show u = 1 / 2 ^ 53 by norm_num [u]]
-    set z := val ((tailWIR F64.Data.T (.sub64 (.f64 0x4000000000000000) (v# 1)) :
-      Exp [.u64, .f64] .f64).evalM m poolW (.cons (bits64 x) (.cons x .nil)))
+    set z := val (erfcinvTailM m (sub64M m (f64w 0x4000000000000000) x))
     rw [show -z - erfcInv (val x) = -(z - -erfcInv (val x)) by ring, abs_neg]
     exact e2.trans (mul_le_mul_of_nonneg_right (by norm_num) (le_trans (by norm_num) y25))
 

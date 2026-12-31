@@ -61,21 +61,25 @@ def tailWBody (T : List (BitVec 64)) : Exp [.f64] .f64 :=
 def tailWIR (T : List (BitVec 64)) {Γ : List Ty} (u : Exp Γ .f64) : Exp Γ .f64 :=
   .call (ps := [.f64]) "erfinv_tail_dd" .dontCare (tailWBody T) (.tcons u .tnil)
 
-/-- On a subnormal `u`: the kernel on `u·2^52`, less `52·log 2` in two parts. -/
-def tailSubEndIR (T : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: Γ) .f64 :=
+/-- Correct the pair for a subnormal input before the common inverse. -/
+def unshiftIR {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: Γ) (.tup [.f64,.f64]) :=
   .let_ "C" (.mul64 (.f64 Mathri.Log.lnaW52) (.f64 P.wCH)) <|
   .let_ "H" (.sub64 (v# 3) (v# 0)) <|
-  .let_ "h'" (v# 0) <|
-  .let_ "l'" (.add64 (.sub64 (.sub64 (v# 5) (v# 1)) (v# 2))
-    (.sub64 (v# 3) (.mul64 (.f64 Mathri.Log.lnaW52) (.f64 P.wCL))))
-  (tailEndIR T)
+  .tcons (v# 0) (.tcons (.add64 (.sub64 (.sub64 (v# 4) (v# 0)) (v# 1))
+    (.sub64 (v# 2) (.mul64 (.f64 Mathri.Log.lnaW52) (.f64 P.wCL)))) .tnil)
 
-def tailSubBody (T : List (BitVec 64)) : Exp [.f64] .f64 :=
-  .let_ "xp" (.mul64 (v# 0) (.f64 Mathri.Log2.w2p52)) <|
-  Mathri.Log.LFN.lfCoreNIR true P N (tailSubEndIR T)
+/-- One logarithm and one table evaluation for a mix of normal and subnormal arguments. -/
+def tailAllBody (T : List (BitVec 64)) : Exp [.f64] .f64 :=
+  .let_ "sub" (.ult (.bits64 (v# 0)) (.word 0x0010000000000000#64)) <|
+  .let_ "xp" (.ite (v# 0) (.mul64 (v# 1) (.f64 Mathri.Log2.w2p52)) (v# 1)) <|
+  Mathri.Log.LFN.lfCoreNIR true P N <|
+    .unpack (names := ["lh","ll"])
+      (.ite (v# 17) unshiftIR (.tcons (v# 2) (.tcons (v# 0) .tnil)))
+      (tailEndIR T)
 
-def tailSubIR (T : List (BitVec 64)) {Γ : List Ty} (u : Exp Γ .f64) : Exp Γ .f64 :=
-  .call (ps := [.f64]) "erfinv_tail_sub" .dontCare (tailSubBody T) (.tcons u .tnil)
+def tailAllIR (T : List (BitVec 64)) {Γ : List Ty} (u : Exp Γ .f64) : Exp Γ .f64 :=
+  .call (ps := [.f64]) "erfinv_tail_any" .dontCare (tailAllBody T) (.tcons u .tnil)
+
 
 /-- The word next to `√π/2`, and of `2^-27`. -/
 def wHalfPi : Nat := 0x3fec5bf891b4ef6b
@@ -84,8 +88,8 @@ def wTiny : BitVec 64 := 0x3e40000000000000#64
 /-- `erfinv`, in `[a, x]`. -/
 def erfinvWBody (T : List (BitVec 64)) (Z : List ℕ) : Exp [.f64] .f64 :=
   .let_ "a" (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) <|
-  .ite (.ult (v# 0) (.word 0x3fe0000000000000#64))
-    (.ite (.ult (v# 0) (.word wTiny)) (.mul64 (v# 1) (.f64 wHalfPi)) (cenWIR Z (v# 1))) <|
+  .ite (.ult (v# 0) (.word wTiny)) (.mul64 (v# 1) (.f64 wHalfPi)) <|
+  .ite (.ult (v# 0) (.word 0x3fe0000000000000#64)) (cenWIR Z (v# 1)) <|
   .ite (.ult (v# 0) (.word 0x3ff0000000000000#64))
     (.ofBits64 (.xor (.bits64 (tailWIR T (.sub64 (.f64 wOne64) (.ofBits64 (v# 0)))))
       (.and (.bits64 (v# 1)) (.word wSgn64)))) <|
@@ -100,10 +104,10 @@ def anyInv : Fn1D := ⟨"mathri_erfinv_p2_any", erfinvWBody F64.Data.T F64.Data.
 def erfcinvWBody (T : List (BitVec 64)) (Z : List ℕ) : Exp [.f64] .f64 :=
   invIR 0x3fe0000000000000 0x3ff8000000000000 0x4000000000000000 0x7ff0000000000000
     0xfff0000000000000
-    (.ite (.ult (v# 0) (.word 0x0010000000000000#64)) (tailSubIR T (v# 1)) (tailWIR T (v# 1)))
+    (tailAllIR T (v# 1))
     (.ite (.eq (v# 0) (.word 0x3ff0000000000000#64)) (.f64 0)
       (cenWIR Z (.sub64 (.f64 wOne64) (v# 1))))
-    (.neg64 (tailWIR T (.sub64 (.f64 0x4000000000000000) (v# 1))))
+    (.neg64 (tailAllIR T (.sub64 (.f64 0x4000000000000000) (v# 1))))
 
 def anyCinv : Fn1D := ⟨"mathri_erfcinv_p2_any", erfcinvWBody F64.Data.T F64.Data.Z⟩
 

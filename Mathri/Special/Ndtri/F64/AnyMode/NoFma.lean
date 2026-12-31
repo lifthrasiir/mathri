@@ -57,7 +57,7 @@ private theorem tails_eq (m : Mode) (x : Binary64) :
     (tailsIR Erfinv.F64.Data.T).evalM m pl (.cons (bits64 x) (.cons x .nil)) =
       if (bits64 x).toNat < 0x3fd0000000000000 then lowM m x else upM' m x := by
   have tl : ∀ (u : Exp [.u64, .f64] .f64) (ρ : Env [.u64, .f64]),
-      (tlCall Erfinv.F64.Data.T u).evalM m pl ρ = erfcinvTailM m (u.evalM m pl ρ) := fun _ _ => rfl
+      (tailAllIR Erfinv.F64.Data.T u).evalM m pl ρ = erfcinvTailM m (u.evalM m pl ρ) := fun _ _ => rfl
   unfold tailsIR lowM upM'
   simp only [Exp.evalM, Env.get, tl, decide_eq_true_eq]
   by_cases h : (bits64 x).toNat < 0x3fd0000000000000

@@ -30,7 +30,7 @@ def erfcinvEntries : Entries where
   dirs32 := [⟨"erfcinvf", .mk Erfinv.erfcInv, fun v => 0 < v ∧ v < 2, Erfcinv.erfcinvfIn,
     Erfcinv.ofErfcinvfIn Erfcinv.F32.CR.Gen.certifiedIn,
     fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx hd.1 hd.2⟩]
-  -- `mathri_erfcinv_p2` is proved in every mode: the other modes run a copy of it, with no mode set
-  altModes64 := [Erfinv.F64.P2.Inst.erfcinvAlt]
+  -- `mathri_erfcinv_p2` uses one program, proved in every rounding mode.
+  anyModes64 := [Erfinv.F64.P2.Inst.erfcinvAny]
 
 end Mathri.Registry

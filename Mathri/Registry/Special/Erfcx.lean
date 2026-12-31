@@ -46,6 +46,6 @@ def erfcxEntries : Entries where
   anyModesIn := [Erfcx.F32.IN.Gen.any]
   -- what `mathri_erfcx_p3` runs outside round-to-nearest, with and without FMA
   altModes64 := [Erfcx.F64.P3.NoFma.altFma]
-  altModes64NoFma := [Erfcx.F64.P3.NoFma.alt]
+  anyModes64NoFma := [Erfcx.F64.P3.NoFma.any]
 
 end Mathri.Registry

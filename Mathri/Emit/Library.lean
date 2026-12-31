@@ -84,7 +84,7 @@ structure Prog where
   `Mathri.Dir32Of2`, `Mathri.Dir64`, `Mathri.Dir64Of2`): its public name and the theorem. -/
   dir : Option (String × String) := none
   /-- The theorem that the program keeps its promise in every rounding mode
-  (`Mathri.Registry.anyModes32`, `anyModes32Of2`): it is printed without the rounding-mode
+  (`Mathri.Registry.anyModes32`, `anyModes32Of2`, `anyModes64`): it is printed without the rounding-mode
   guard. -/
   anyMode : Option String := none
   /-- The same for the FMA-free variant (`Mathri.Registry.anyModes32NoFma`): printed without the
@@ -707,7 +707,7 @@ def withCR (p : Prog) : Except String Prog := do
   return { p with
     code := anyCode p.name p.code, vcode, crMode := some t, vcrMode, nf, nfCrMode, nvcrMode }
 
-/-- An entry of `Mathri.Registry.anyModes32` or `anyModes32Of2` (`two`): the program's name, its
+/-- An entry of `Mathri.Registry.anyModes32`, `anyModes64` or `anyModes32Of2` (`two`): the program's name, its
 own theorem and the theorem for every mode. -/
 structure AnyRef where
   name : String
@@ -715,33 +715,35 @@ structure AnyRef where
   acc : Acc
   theorem_ : String
   two : Bool := false
+  is64 : Bool := false
 
 def AnyRef.of (a : AnyMode32) : AnyRef :=
-  ⟨a.F.progs.name a.impl.fn, a.impl.theorem_, a.impl.acc, a.theorem_, false⟩
+  ⟨a.F.progs.name a.impl.fn, a.impl.theorem_, a.impl.acc, a.theorem_, false, false⟩
 
 def AnyRef.of2 (a : AnyMode32Of2) : AnyRef :=
-  ⟨a.F.progs.name a.impl.fn, a.impl.theorem_, a.impl.acc, a.theorem_, true⟩
+  ⟨a.F.progs.name a.impl.fn, a.impl.theorem_, a.impl.acc, a.theorem_, true, false⟩
 
-def anyRefs : List AnyRef := reg.anyModes32.map .of ++ reg.anyModes32Of2.map .of2
+def AnyRef.of64 (a : AnyMode64) : AnyRef :=
+  ⟨a.F.progs.name a.impl.fn, a.impl.theorem_, a.impl.acc, a.theorem_, false, true⟩
 
-/-- The entries of `Mathri.Registry.anyModes32NoFma` and `anyModes32Of2NoFma`: FMA-free
+def anyRefs : List AnyRef :=
+  reg.anyModes32.map .of ++ reg.anyModes32Of2.map .of2 ++ reg.anyModes64.map .of64
+
+/-- The entries of `Mathri.Registry.anyModes32NoFma`, `anyModes32Of2NoFma` and `anyModes64NoFma`: FMA-free
 variants. -/
 def anyNfRefs : List AnyRef :=
-  reg.anyModes32NoFma.map .of ++ reg.anyModes32Of2NoFma.map .of2
+  reg.anyModes32NoFma.map .of ++ reg.anyModes32Of2NoFma.map .of2 ++ reg.anyModes64NoFma.map .of64
 
-/-- `p` without the rounding-mode guard when an entry of `Mathri.Registry.anyModes32` (or
-`anyModes32Of2`) proves it in every mode: the scalar program, and the SPMD versions when they run
-the same program. Its FMA-free variant keeps the guard, unless an entry of
-`Mathri.Registry.anyModes32NoFma` proves the variant in every mode too. A program of an FMA-free
-ladder alone (`When.nofma`) is the program an entry of `anyModes32NoFma` proves. -/
+/-- Drop the guard on the scalar program proved in every mode and any SPMD widths
+using the same program. An FMA-free variant requires its own proof. For a program
+only on the FMA-free ladder (`When.nofma`), that proof applies to the main body. -/
 def withAny (p : Prog) : Except String Prog := do
   let (a?, n?) := if p.when == .nofma then (anyNfRefs.find? (·.name == p.name), none)
     else (anyRefs.find? (·.name == p.name), anyNfRefs.find? (·.name == p.name))
   if a?.isNone && n?.isNone then return p
-  let two := (a?.orElse fun _ => n?).any (·.two)
-  if p.is64 || p.sig != (if two then .two else .one) || p.ival || p.dir.isSome || p.crMode.isSome then
-    throw s!"{p.name}: every mode for a program that is not binary32 of \
-      {if two then "two arguments" else "one argument"}"
+  let mismatch (r : AnyRef) := r.is64 != p.is64 || p.sig != (if r.two then .two else .one)
+  if a?.any mismatch || n?.any mismatch || p.ival || p.dir.isSome || p.crMode.isSome then
+    throw s!"{p.name}: incompatible signature or guard for an every-mode program"
   let mut q := p
   if let some a := a? then
     if a.implThm != p.theorem_ || a.acc != p.acc then
@@ -759,7 +761,7 @@ def withAny (p : Prog) : Except String Prog := do
 
 /-- The entries of `Mathri.Registry.anyModesIn`: interval versions proved in every mode. -/
 def inAnyRefs : List AnyRef :=
-  reg.anyModesIn.map fun a => ⟨a.F.progs.name a.fn, a.implThm, .cr, a.theorem_, false⟩
+  reg.anyModesIn.map fun a => ⟨a.F.progs.name a.fn, a.implThm, .cr, a.theorem_, false, false⟩
 
 /-- The interval version `p` without the rounding-mode guard when an entry of
 `Mathri.Registry.anyModesIn` proves it in every mode: the scalar program and its SPMD versions (which run
@@ -2076,14 +2078,14 @@ def check : IO (Option Checked) := do
   for (n, _, _) in crRefs do
     if !progs.any (fun q => q.crMode.isSome && q.name == n) then
       fail s!"Registry.crModes32: {n} reaches no program"
-  -- every entry of `anyModes32` and `anyModes32Of2` reaches a program
+  -- every unguarded point entry reaches a program
   for a in anyRefs do
     if !progs.any (fun q => q.anyMode.isSome && q.name == a.name) then
-      fail s!"Registry.anyModes32: {a.name} reaches no program"
+      fail s!"{a.name}: every-mode entry reaches no program"
   for a in anyNfRefs do
     if !progs.any (fun q => q.name == a.name &&
         (q.nfAnyMode.isSome || (q.when == .nofma && q.anyMode.isSome))) then
-      fail s!"Registry.anyModes32NoFma: {a.name} reaches no program"
+      fail s!"{a.name}: every-mode FMA-free entry reaches no program"
   -- every entry of `altModes32` reaches a program; its fallback is printed hidden, guard-free on
   -- every width the caller calls it: SPMD versions that run a program of their own need its proof
   -- in every mode (`crModes32Spmd`, `crModes32SpmdNoFma`), which also takes their guard away

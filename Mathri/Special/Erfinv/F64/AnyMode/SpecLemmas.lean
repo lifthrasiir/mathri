@@ -102,20 +102,32 @@ private theorem tail_eval (m : Mode) (pool : Nat → Binary32) {Γ : List Ty} (u
   exact end_eval m pool _ hr
 
 theorem sub_eval (m : Mode) (pool : Nat → Binary32) {Γ : List Ty} (u : Exp Γ .f64)
-    (ρ : Env Γ)
+    (ρ : Env Γ) (h : (bits64 (u.evalM m pool ρ)).toNat < (0x0010000000000000#64).toNat)
     (hr : let xp := mul64M m (u.evalM m pool ρ) (d64 Mathri.Log2.w2p52)
       Row m (sub64M m (lnaH m true P N xp) (c52M m))
         (add64M m (sub64M m (sub64M m (lnaH m true P N xp) (sub64M m (lnaH m true P N xp) (c52M m)))
           (c52M m)) (sub64M m (lnaL m true P N xp) (mul64M m (d64 lnaW52) (d64 P.wCL))))) :
-    (tailSubIR F64.Data.T u).evalM m pool ρ = tailSubM m F64.Data.T (u.evalM m pool ρ) := by
-  change (tailSubBody F64.Data.T).evalM m pool (.cons (u.evalM m pool ρ) .nil) = _
-  unfold tailSubBody tailSubM
+    (tailAllIR F64.Data.T u).evalM m pool ρ = tailSubM m F64.Data.T (u.evalM m pool ρ) := by
+  change (tailAllBody F64.Data.T).evalM m pool (.cons (u.evalM m pool ρ) .nil) = _
+  unfold tailAllBody tailSubM
   rw [show Mathri.Special.Erfinv.F64.AnyMode.P = P from rfl,
     show Mathri.Special.Erfinv.F64.AnyMode.N = N from rfl]
-  simp only [Exp.evalM, Env.get]
+  simp only [Exp.evalM, Env.get, decide_eq_true_eq, h]
   rw [lnaCore_evalM]
-  unfold tailSubEndIR
-  simp only [Exp.evalM, Env.get]
+  simp only [Exp.evalM, Env.get, decide_eq_true_eq, unshiftIR, Env.pushT]
+  exact end_eval m pool _ hr
+
+theorem normal_eval (m : Mode) (pool : Nat → Binary32) {Γ : List Ty} (u : Exp Γ .f64)
+    (ρ : Env Γ) (h : ¬ (bits64 (u.evalM m pool ρ)).toNat < (0x0010000000000000#64).toNat)
+    (hr : Row m (lnaH m true P N (u.evalM m pool ρ)) (lnaL m true P N (u.evalM m pool ρ))) :
+    (tailAllIR F64.Data.T u).evalM m pool ρ = tailDM m F64.Data.T (u.evalM m pool ρ) := by
+  change (tailAllBody F64.Data.T).evalM m pool (.cons (u.evalM m pool ρ) .nil) = _
+  unfold tailAllBody tailDM
+  rw [show Mathri.Special.Erfinv.F64.AnyMode.P = P from rfl,
+    show Mathri.Special.Erfinv.F64.AnyMode.N = N from rfl]
+  simp only [Exp.evalM, Env.get, decide_eq_true_eq, h]
+  rw [lnaCore_evalM]
+  simp only [Exp.evalM, Env.get, decide_eq_true_eq, Env.pushT]
   exact end_eval m pool _ hr
 
 /-! ## The parts -/

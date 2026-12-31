@@ -10,6 +10,7 @@ public import Mathri.Special.Erfcx.F64.P3.Gen
 public import Mathri.Special.Erfcx.F64.P3.NoFma.Spec
 public import Mathri.Special.Erfcx.Promise
 public import Mathri.Promise.Alt64
+public import Mathri.Promise.AnyMode64
 import Mathri.F64.Word
 
 @[expose] public section
@@ -45,15 +46,13 @@ theorem alt_spec {f : Fn1D} (hf : ErfcxSpec64 f.run 3) (m : Mode) :
       unfold Fn1D.runAlt64; exact ite_eq_left ⟨hm, every x⟩
     rw [e]; exact spec _ m
 
-/-- The entry for `Mathri.Registry.altModes64NoFma`. -/
-def alt : AltMode64 where
+/-- The entry for `anyModes64NoFma`. -/
+def any : AnyMode64 where
   F := Erfcx.erfcx64
   onRun g := fun | .cr => False | .p n => ErfcxSpec64 g n
   promise_iff _ a := by cases a <;> exact Iff.rfl
   impl := Erfcx.ofErfcx p3
-  alt := anyFn
-  bound := wEvery64
-  anyMode m _ := alt_spec p3.sound m
+  anyMode m := spec "mathri_erfcx_p3" m
   theorem_ := "Mathri.Special.Erfcx.F64.P3.NoFma.spec"
 
 /-- The entry for `Mathri.Registry.altModes64`: the program with FMA outside round-to-nearest. -/

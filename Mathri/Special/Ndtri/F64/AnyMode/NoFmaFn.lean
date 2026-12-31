@@ -15,18 +15,10 @@ open Mathri.IR Mathri.F64 Mathri.Special.Erfinv Mathri.Special.Erfinv.F64.AnyMod
 open Mathri.Special.Ndtri.F64.P3.Gen (wR2 wMR2)
 open Mathri.Special.Erfcinv.F64.P2.Gen (wTwo)
 
-/-- `erfc⁻¹ u`, `0 < u < 1/2`, in `[u]`. -/
-def tlBody (T : List (BitVec 64)) : Exp [.f64] .f64 :=
-  .let_ "w" (.bits64 (v# 0))
-    (.ite (.ult (v# 0) (.word 0x0010000000000000#64)) (tailSubIR T (v# 1)) (tailWIR T (v# 1)))
-
 /-- `√2·erf⁻¹ t`, `|t| ≤ 1/2`, in `[t]`. -/
 def midBody (Z : List ℕ) : Exp [.f64] .f64 :=
   .let_ "a" (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))
     (.ite (.eq (v# 0) (.word 0#64)) (.f64 0) (.mul64 (.f64 wR2) (cenWIR Z (v# 1))))
-
-def tlCall (T : List (BitVec 64)) {Γ : List Ty} (u : Exp Γ .f64) : Exp Γ .f64 :=
-  .call (ps := [.f64]) "ndtri_tail" .dontCare (tlBody T) (.tcons u .tnil)
 
 def midIR (Z : List ℕ) : Exp [.u64, .f64] .f64 :=
   .call (ps := [.f64]) "ndtri_center" .dontCare (midBody Z)
@@ -37,7 +29,7 @@ def tailsIR (T : List (BitVec 64)) : Exp [.u64, .f64] .f64 :=
   .note (.rem "Phi^-1 x is -sqrt2 erfc^-1 (2x) below 1/4 and sqrt2 erfc^-1 (2 - 2x) above 3/4.")
     (.mul64
       (.ite (.ult (v# 0) (.word 0x3fd0000000000000#64)) (.f64 wMR2) (.f64 wR2))
-      (tlCall T (.ite (.ult (v# 0) (.word 0x3fd0000000000000#64)) (.mul64 (.f64 wTwo) (v# 1))
+      (tailAllIR T (.ite (.ult (v# 0) (.word 0x3fd0000000000000#64)) (.mul64 (.f64 wTwo) (v# 1))
         (.sub64 (.f64 wTwo) (.mul64 (.f64 wTwo) (v# 1))))))
 
 /-- `0`, `1`, `-0` and the arguments off the domain, on `[w, x]`. -/

@@ -3,13 +3,12 @@
 rounding mode, with no axiom and no FMA (the same programs in both ladders), by the programs of
 `Mathri.Special.Erfinv.F64.AnyMode.Prog` in the caller's mode.
 
-`Mathri.Registry.altModes64` runs a copy of each outside round-to-nearest on every input, so that no
-rounding mode is set.
+`anyModes64` runs one copy in every mode.
 -/
 module
 
 public import Mathri.Special.Erfinv.F64.AnyMode.Spec
-public import Mathri.Promise.Alt64
+public import Mathri.Promise.AnyMode64
 
 @[expose] public section
 
@@ -42,34 +41,22 @@ def erfcinv : CertifiedErfcinv where
       funext fun x => (Fn1D.runM_nearest _ x).symm
     rwa [e]
 
-/-- The entry for `Mathri.Registry.altModes64`. -/
-def erfinvAlt : AltMode64 where
+/-- The entry for `anyModes64`. -/
+def erfinvAny : AnyMode64 where
   F := Erfinv.erfinv64
   onRun g := fun | .cr => ErfinvSpec64CR g | .p n => ErfinvSpec64 g n
   promise_iff _ a := by cases a <;> exact Iff.rfl
   impl := Erfinv.ofErfinv erfinv
-  alt := anyInv
-  bound := wEvery64
-  anyMode m _ := by
-    change ErfinvSpec64 (erfinv.fn.runAlt64 anyInv wEvery64 m) 2
-    by_cases hm : m = .nearest
-    · rw [hm, runAlt64_wEvery64_nearest]; exact erfinv.sound
-    · rw [runAlt64_wEvery64 _ _ _ hm]; exact inv_spec m
+  anyMode := inv_spec
   theorem_ := "Mathri.Special.Erfinv.F64.AnyMode.inv_spec"
 
-/-- The entry for `Mathri.Registry.altModes64`. -/
-def erfcinvAlt : AltMode64 where
+/-- The entry for `anyModes64`. -/
+def erfcinvAny : AnyMode64 where
   F := Erfcinv.erfcinv64
   onRun g := fun | .cr => ErfcinvSpec64CR g | .p n => ErfcinvSpec64 g n
   promise_iff _ a := by cases a <;> exact Iff.rfl
   impl := Erfcinv.ofErfcinv erfcinv
-  alt := anyCinv
-  bound := wEvery64
-  anyMode m _ := by
-    change ErfcinvSpec64 (erfcinv.fn.runAlt64 anyCinv wEvery64 m) 2
-    by_cases hm : m = .nearest
-    · rw [hm, runAlt64_wEvery64_nearest]; exact erfcinv.sound
-    · rw [runAlt64_wEvery64 _ _ _ hm]; exact cinv_spec m
+  anyMode := cinv_spec
   theorem_ := "Mathri.Special.Erfinv.F64.AnyMode.cinv_spec"
 
 end Mathri.Special.Erfinv.F64.P2.Inst
