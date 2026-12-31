@@ -229,13 +229,29 @@ private theorem huge_alt {any : Bool} {x y : Binary64} {p : ℤ} (hp : 0 ≤ p)
   refine ⟨⟨fx, x0, fy, fun _ => ⟨k + k, hk⟩, yne, fun e => x3 ?_, far_close⟩, pos⟩
   simp only [mag]; rw [e]; norm_num
 
+private theorem farUpIR_evalM (m : Mode) (pool : Nat → Binary32) (x y : Binary64) :
+    farUpIR.evalM m pool (.cons y (.cons x .nil)) = true ↔
+      (0x3ff0000000000000 < ExecFloat.Binary.toNatBits x % 2 ^ 63 ↔
+        ExecFloat.Binary.toNatBits y < 2 ^ 63) := by
+  have top (w : BitVec 64) : (0x7fffffffffffffff#64).toNat < w.toNat ↔ w.msb = true := by
+    rw [BitVec.msb_eq_decide, decide_eq_true_eq, show (0x7fffffffffffffff#64).toNat = 2 ^ 63 - 1 from rfl]
+    omega
+  have xor (a b : Bool) : (a ^^ b) = true ↔ (a = true ↔ b = false) := by
+    cases a <;> cases b <;> decide
+  simp only [farUpIR, Exp.evalM, Env.get, decide_eq_true_eq]
+  rw [top, BitVec.msb_xor, xor, BitVec.msb_eq_decide, BitVec.msb_eq_decide,
+    BitVec.toNat_sub, word64_abs_toNat, w64n, show (0x3ff0000000000000#64).toNat = 0x3ff0000000000000 from rfl]
+  have h := Nat.mod_lt (ExecFloat.Binary.toNatBits x) (by norm_num : 0 < 2 ^ 63)
+  simp only [decide_eq_true_eq, decide_eq_false_iff_not]
+  omega
+
 /-- `farIR` on its words. -/
 private theorem farIR_evalM (m : Mode) (pool : Nat → Binary32) (x y : Binary64) :
     farIR.evalM m pool (.cons y (.cons x .nil)) = far x y := by
   unfold far farIR
-  simp only [Exp.evalM, Env.get]
-  simp only [decide_eq_true_eq, word64_abs_toNat, w64n]
-  rfl
+  have h := farUpIR_evalM m pool x y
+  simp only [Exp.evalM]
+  split_ifs <;> first | rfl | tauto
 
 /-- What `outIR` returns when it is not NaN. -/
 private theorem out_alt {any : Bool} {x y : Binary64} {p : ℤ} (hp : 0 ≤ p) (m : Mode)

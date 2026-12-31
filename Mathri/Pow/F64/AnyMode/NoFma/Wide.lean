@@ -42,13 +42,16 @@ def hugeG (any : Bool) : Exp [.f64, .f64] .bool :=
     (.ite (.ult (.isub (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word 0x43f0000000000000#64))
       (.word 0x3c00000000000000#64)) (.word 0#64) (.word 1#64))) (.word 0#64)
 
-/-- `∞` or `0`: `∞` where `|x| > 1` and `y > 0`, or `|x| < 1` and `y < 0`. -/
+/-- The high bit of `bits(1) - bits(|x|)` is set exactly when `|x| > 1`.
+Toggling that bit for negative y selects the overflow side without a branch. -/
+def farUpIR : Exp [.f64, .f64] .bool :=
+  .ult (.word 0x7fffffffffffffff#64)
+    (.xor (.isub (.word 0x3ff0000000000000#64) (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)))
+      (.bits64 (v# 0)))
+
+/-- `∞` or `0`, according to the sign of `y·log |x|` under the huge guard. -/
 def farIR : Exp [.f64, .f64] .f64 :=
-  .ite (.ult (.word 0x3ff0000000000000#64) (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)))
-    (.ite (.ult (.bits64 (v# 0)) (.word 0x8000000000000000#64))
-      (.ofBits64 (.word 0x7ff0000000000000#64)) (.ofBits64 (.word 0#64)))
-    (.ite (.ult (.bits64 (v# 0)) (.word 0x8000000000000000#64))
-      (.ofBits64 (.word 0#64)) (.ofBits64 (.word 0x7ff0000000000000#64)))
+  .ofBits64 (.ite farUpIR (.word 0x7ff0000000000000#64) (.word 0#64))
 
 /-! ## The kernel, and the sure overflow and underflow -/
 
