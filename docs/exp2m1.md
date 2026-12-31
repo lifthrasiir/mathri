@@ -128,7 +128,9 @@ Against CORE-MATH's `cr_exp2m1`, MPFR deciding any disagreement (none): the 4816
 
 With FMA and `|x| < 1021`, `exp2m1` first runs the program of [`expm1`](expm1.md#directed-rounding-modes) in the caller's mode, on `x·ln 2` as a double-double and with the kernel of `exp2_cr` ([`Mathri/Exp2m1/F64/AnyMode/`](../Mathri/Exp2m1/F64/AnyMode/), [why](../DEVELOPING.md#no-change-of-mode-in-the-directed-modes)); `cr` from 2<sup>-56</sup> on.
 
-Without FMA, outside round-to-nearest, the `pN` run that program on every finite `x` with `exp2`'s FMA-free kernel of the mode, faithful with no axiom; `cr` first tries its rounding test on it from 2<sup>-1021</sup> on, and `_in` a two-ended test, going behind the mode switch where it does not decide ([`Mathri/Exp2m1/F64/AnyMode/NoFma/`](../Mathri/Exp2m1/F64/AnyMode/NoFma/)).
+Without FMA, in the directed modes, the `pN` use the kernel of `exp2` in the middle of the range. At `x ≥ 2048` they return positive infinity with overflow and at `x ≤ -2048` they return −1, for finite inputs. The CR and interval programs keep their own tests. From 2<sup>-1021</sup> in magnitude, `cr` tries a rounding test and `_in` a two-ended test. On disagreement they use the mode switch ([`Mathri/Exp2m1/F64/AnyMode/NoFma/`](../Mathri/Exp2m1/F64/AnyMode/NoFma/)).
+
+For magnitudes below 2^-56, multiply by the lower binary64 approximation `0x1.62e42fefa39efp-1` to ln 2. At `p0` take the product rounded toward zero, advance the magnitude by one word for nonzero inputs and restore the sign. The magnitude of the exact product is below the target magnitude by at most one ulp, so the result is faithful. The other point programs use one multiplication in the caller's mode. Both rules preserve signed zero and apply down to the least subnormal. See [the error bounds](../Mathri/Expm1/F64/AnyMode/NoFma/Slope.lean) and [the program](../Mathri/Expm1/F64/AnyMode/NoFma/Ends.lean).
 
 
 ### `_in`: directed rounding modes

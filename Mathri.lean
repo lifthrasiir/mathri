@@ -3200,9 +3200,12 @@ public import Mathri.Expm1.F64.AnyMode.NoFma.BaseSq
 public import Mathri.Expm1.F64.AnyMode.NoFma.BaseTinyCR
 public import Mathri.Expm1.F64.AnyMode.NoFma.Big
 public import Mathri.Expm1.F64.AnyMode.NoFma.Core
+public import Mathri.Expm1.F64.AnyMode.NoFma.Ends
+public import Mathri.Expm1.F64.AnyMode.NoFma.EndsSpec
 public import Mathri.Expm1.F64.AnyMode.NoFma.Fn
 public import Mathri.Expm1.F64.AnyMode.NoFma.Inst
 public import Mathri.Expm1.F64.AnyMode.NoFma.Poly
+public import Mathri.Expm1.F64.AnyMode.NoFma.Slope
 public import Mathri.Expm1.F64.AnyMode.NoFma.Spec
 public import Mathri.Expm1.F64.AnyMode.NoFma.Square
 public import Mathri.Expm1.F64.AnyMode.NoFma.TryBase

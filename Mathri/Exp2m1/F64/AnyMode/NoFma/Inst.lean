@@ -1,6 +1,6 @@
 /-
 The binary64 `exp2m1` outside round-to-nearest without FMA, on every finite `x`: every FMA-free
-`mathri_exp2m1_pN` runs `anyNf` (`Mathri.AltMode64`), and `mathri_exp2m1_cr` first tries `crNf` for
+`mathri_exp2m1_pN` runs `point` (`Mathri.AltMode64`), and `mathri_exp2m1_cr` first tries `crNf` for
 `2^-1021 ≤ |x|` (`Mathri.AltDir64`). No TMD axiom is used.
 -/
 module
@@ -8,7 +8,7 @@ module
 public import Mathri.Exp2.F64.AnyMode.NoFma.Ends
 public import Mathri.Exp2m1.F64.AnyMode.NoFma.Fn
 public import Mathri.Exp2m1.F64.AnyMode.Inst
-public import Mathri.Expm1.F64.AnyMode.NoFma.BaseSpec
+public import Mathri.Expm1.F64.AnyMode.NoFma.EndsSpec
 public import Mathri.Exp2m1.F64.P0.Gen
 public import Mathri.Exp2m1.F64.P9.Gen
 public import Mathri.Exp2m1.F64.P10.Gen
@@ -96,11 +96,11 @@ theorem sqOK : SqOK baseNf (Real.log 2) 60 1021 1000 (9007199254740991 / 8796093
   top_next := by norm_num
 
 /-- **Within `2^p` ulp in every mode of C**, for `p ≥ 0`: `f` keeps it in round-to-nearest and `g`
-is faithful in the directed modes on every finite `x` below `1024`, `+∞` above, and keeps `±0`. -/
-theorem alt64_nf {f g : Fn1D} {p : ℤ} (hp : 0 ≤ p) (hf : Exp2m1Spec64 f.run p)
+meets the same bound in the directed modes on every finite `x` below `1024`, `+∞` above, and keeps `±0`. -/
+theorem alt64_nf {f g : Fn1D} {p : ℤ} (hf : Exp2m1Spec64 f.run p)
     (hg : ∀ m : Mode, m = .down ∨ m = .up ∨ m = .towardZero → ∀ x : Binary64, Fin64 x →
       (val x < 1024 → Fin64 (g.runM m x) ∧
-        |val (g.runM m x) - ((2 : ℝ) ^ val x - 1)| ≤ ulp ((2 : ℝ) ^ val x - 1)) ∧
+        |val (g.runM m x) - ((2 : ℝ) ^ val x - 1)| ≤ 2 ^ p * ulp ((2 : ℝ) ^ val x - 1)) ∧
       (1024 ≤ val x → g.runM m x = inf64))
     (hz : ∀ m : Mode, m = .down ∨ m = .up ∨ m = .towardZero → ∀ x : Binary64, Fin64 x →
       val x = 0 → g.runM m x = x)
@@ -124,12 +124,7 @@ theorem alt64_nf {f g : Fn1D} {p : ℤ} (hp : 0 ≤ p) (hf : Exp2m1Spec64 f.run 
   · by_cases hc' : m ≠ .nearest ∧ alt64Cond wAll x
     · obtain ⟨hd, he⟩ := hdir x hc'
       rw [he]
-      obtain ⟨f1, e1⟩ := (hg m hd x hx).1 hlt
-      refine ⟨f1, e1.trans ?_⟩
-      have h1 : (1 : ℝ) ≤ 2 ^ p := one_le_zpow₀ (by norm_num) hp
-      have h0 : 0 ≤ ulp ((2 : ℝ) ^ val x - 1) :=
-        le_trans (mul_nonneg (by positivity) (abs_nonneg _)) (ulp_ge _)
-      exact le_mul_of_one_le_left h0 h1
+      exact (hg m hd x hx).1 hlt
     · rw [hrn x hc']; exact hp0 x hx hlt
   · by_cases hc' : m ≠ .nearest ∧ alt64Cond wAll x
     · obtain ⟨hd, he⟩ := hdir x hc'
@@ -144,22 +139,54 @@ theorem alt64_nf {f g : Fn1D} {p : ℤ} (hp : 0 ≤ p) (hf : Exp2m1Spec64 f.run 
   · exact z zero64 (by decide) ((val_word_sign zero64 (by decide)).2.2.2 (by decide)) hzero
   · exact z nzero64 (by decide) ((val_word_sign nzero64 (by decide)).2.2.2 (by decide)) hnzero
 
-theorem anyNf_spec {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) (name : String)
-    {x : Binary64} (hx : Fin64 x) :
-    (val x < 1024 → Fin64 ((anyNf name).runM m x) ∧
-        |val ((anyNf name).runM m x) - ((2 : ℝ) ^ val x - 1)| ≤ ulp ((2 : ℝ) ^ val x - 1)) ∧
-      (1024 ≤ val x → (anyNf name).runM m x = inf64) := by
-  unfold anyNf
-  rw [bxNfFn_runM kerNfIR_eval, ← value_eq]
-  exact bxNf_spec baseOKNf sqOK hm hx
+/-- Binary64 log 2, rounded toward zero. -/
+def wSlope : ℕ := 0x3fe62e42fefa39ef
 
-/-- `c` with `anyNf`, printed as `name`, outside round-to-nearest. -/
-def alt (c : CertifiedExp2m1) (hp : 0 ≤ c.p) (name thm : String) : AltMode64 :=
-  ⟨exp2m1, on64, fun _ a => by cases a <;> exact Iff.rfl, ofExp2m1 c, anyNf name, wAll,
-    fun m hm => alt64_nf hp c.sound (fun m hm x hx => anyNf_spec hm name hx)
-      (fun m _ x hx h0 => by
-        unfold anyNf; rw [bxNfFn_runM kerNfIR_eval]; exact bxNf_zero baseOKNf m hx h0)
-      m hm, thm⟩
+noncomputable def radius (_ : ℤ) : ℝ := 1 / 2^56
+
+def wRadius (_ : ℤ) : ℕ := 0x3c70000000000000
+
+theorem slope (p : ℤ) : BxSlope (d64 wSlope) (Real.log 2) (radius p) p := by
+  obtain ⟨fc, vc⟩ := of_decodes (w := wSlope) (q := 6243314768165359 / 9007199254740992) (by decide +kernel)
+  obtain ⟨lo, hi⟩ := Mathri.Real.ln2_mem
+  unfold Mathri.Real.ln2Lo at lo
+  unfold Mathri.Real.ln2Hi at hi
+  push_cast at lo hi vc
+  have pl : 0 < Real.log 2 := by linarith only [lo]
+  refine ⟨?_, fc, ?_, pl, ?_, ?_, ?_, ?_⟩
+  · intro m hm
+    rcases hm with rfl | rfl | rfl <;> decide +kernel
+  · linarith only [vc]
+  · have sq := pow_le_pow_left₀ pl.le hi 2
+    linarith only [sq, lo, vc]
+  · linarith only [hi, vc]
+  · unfold radius
+    norm_num
+  · unfold radius
+    split_ifs <;> linarith only [hi]
+
+/-- Point program for the directed modes. -/
+def point (p : ℤ) (name : String) : Fn1D :=
+  bxWideFn baseNf Mathri.Exp2.a2KerNfIR wSlope (wRadius p) p name
+
+theorem point_spec {p : ℤ} (hp : p = 0 ∨ 2 ≤ p) {m : Mode}
+    (hm : m = .down ∨ m = .up ∨ m = .towardZero) (name : String) {x : Binary64} (hx : Fin64 x) :
+    ((val x < 1024 → Fin64 ((point p name).runM m x) ∧
+        |val ((point p name).runM m x) - ((2 : ℝ) ^ val x - 1)| ≤ 2 ^ p * ulp ((2 : ℝ) ^ val x - 1)) ∧
+      (1024 ≤ val x → (point p name).runM m x = inf64)) ∧
+    (val x = 0 → (point p name).runM m x = x) := by
+  have h := bxWideFn_spec (s := wRadius p) baseOKNf sqOK kerNfIR_eval (slope p) hp
+    (by unfold wRadius; decide) (by decide) (by decide)
+    (by unfold wRadius; decide) (by unfold wRadius radius wordAbs; norm_num)
+    (by norm_num) (by norm_num) name hm hx
+  simp only [value_eq] at h
+  exact h
+
+/-- `c` with `point`, printed as `name`, outside round-to-nearest. -/
+def alt (c : CertifiedExp2m1) (hp : c.p = 0 ∨ 2 ≤ c.p) (name thm : String) : AltMode64 :=
+  ⟨exp2m1, on64, fun _ a => by cases a <;> exact Iff.rfl, ofExp2m1 c, point c.p name, wAll,
+    fun m hm => alt64_nf c.sound (fun _ hm _ hx => (point_spec hp hm name hx).1)
+      (fun _ hm _ hx => (point_spec hp hm name hx).2) m hm, thm⟩
 
 def p0 : AltMode64 := alt Exp2m1.F64.P0.Gen.noFma (by decide) "mathri_exp2m1_p0_any"
   "Mathri.Exp2m1.F64.AnyMode.NoFma.Inst.p0"
