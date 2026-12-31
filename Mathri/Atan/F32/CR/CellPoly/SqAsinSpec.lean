@@ -36,6 +36,8 @@ import Mathri.Real.Atan
 
 namespace Mathri.Atan
 
+variable (nf : Bool)
+
 open Mathri.F64 Mathri.CellPoly FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
   _root_.Real
 open Mathri.IR (Mode)
@@ -47,14 +49,14 @@ mode `m` rounds as the cell does (for `x < 0`, its negation in `m.negate`). -/
 def asqAsinNearEval (m : Mode) (E near : List (ℕ × ℕ)) : Bool :=
   near.all fun p =>
     ((E.map Prod.fst).contains p.1 ||
-      acpInCellM m p.2 (asqAsinKerM m (BitVec.ofNat 32 p.1))) &&
+      acpInCellM m p.2 (asqAsinKerM nf m (BitVec.ofNat 32 p.1))) &&
     ((E.map Prod.fst).contains (p.1 + 2 ^ 31) ||
-      acpInCellM m.negate p.2 (-asqAsinKerM m (BitVec.ofNat 32 (p.1 + 2 ^ 31))))
+      acpInCellM m.negate p.2 (-asqAsinKerM nf m (BitVec.ofNat 32 (p.1 + 2 ^ 31))))
 
 /-- The checks of an `asinf` instance on the square-root reduction. -/
-structure ASQOK (E near : List (ℕ × ℕ)) : Prop where
+structure ASQOK (nf : Bool) (E near : List (ℕ × ℕ)) : Prop where
   excOK : acpExcOK E near = true
-  nearEval : ∀ m : Mode, asqAsinNearEval m E near = true
+  nearEval : ∀ m : Mode, asqAsinNearEval nf m E near = true
 
 /-- The axiom at a listed `|x|`. -/
 private theorem asq_asin_ax_some {near : List (ℕ × ℕ)} (hax : Mathri.TMD.AsinfCell near)
@@ -87,13 +89,13 @@ private theorem asq_asin_ax_none {near : List (ℕ × ℕ)} (hax : Mathri.TMD.As
 
 /-- **`2^-12 ≤ |x| < 1`**: the exceptions around the rounded signed kernel give the rounding of
 `arcsin x` in `m`. -/
-theorem asq_asin_main {E near : List (ℕ × ℕ)} (h : ASQOK E near)
+theorem asq_asin_main {E near : List (ℕ × ℕ)} (h : ASQOK nf E near)
     (hax : Mathri.TMD.AsinfCell near) (m : Mode) {x : Binary32}
     (hx : F32.Fin32 x) (hw0 : 0x39800000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31)
     (hw1 : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x3f800000) :
     F32.IsRound m (arcsin (F32.val x))
-      (cpExc m E (F32.wordOf x) (rndM m (asqAsinKerM m (F32.wordOf x)))) := by
-  obtain ⟨fy, hyA⟩ := asqAsinKer_acc m hx hw0 hw1
+      (cpExc m E (F32.wordOf x) (rndM m (asqAsinKerM nf m (F32.wordOf x)))) := by
+  obtain ⟨fy, hyA⟩ := asqAsinKer_acc nf m hx hw0 hw1
   obtain ⟨b1, b2, -, -⟩ := arc_abs_bounds hx
   have hA0 := b1 hw0
   have hA1 := b2 hw1
@@ -120,7 +122,7 @@ theorem asq_asin_main {E near : List (ℕ × ℕ)} (h : ASQOK E near)
       by_contra hc'
       exact absurd (arcsin_nonneg.1 (not_lt.1 hc')) (not_le.2 hlt)
   -- the kernel: of the sign of `arcsin x`, its magnitude within `2^-49·A` of `A`
-  set y := asqAsinKerM m (BitVec.ofNat 32 u)
+  set y := asqAsinKerM nf m (BitVec.ofNat 32 u)
   set F := arcsin (F32.val x)
   have hFA : |F| = A := hvabs
   have hb0 : 0 < 1 / 2 ^ 49 * A := by positivity
@@ -217,9 +219,9 @@ private theorem asq_as_c2 : (0x3f800000#32).toNat = 0x3f800000 := rfl
 
 /-- **Every finite nonzero input of `[-1, 1]`**: the rounding of `arcsin x` in `m`. -/
 theorem asinSqCF_isRound {E near : List (ℕ × ℕ)}
-    (h : ASQOK E near) (hax : Mathri.TMD.AsinfCell near) (m : Mode) {x : Binary32}
+    (h : ASQOK nf E near) (hax : Mathri.TMD.AsinfCell near) (m : Mode) {x : Binary32}
     (hx : F32.Fin32 x) (h1 : |F32.val x| ≤ 1) (h0 : F32.val x ≠ 0) :
-    F32.IsRound m (arcsin (F32.val x)) (asinSqCF m E x) := by
+    F32.IsRound m (arcsin (F32.val x)) (asinSqCF nf m E x) := by
   obtain ⟨-, -, b3, b4⟩ := arc_abs_bounds hx
   unfold asinSqCF
   dsimp only
@@ -229,7 +231,7 @@ theorem asinSqCF_isRound {E near : List (ℕ × ℕ)}
   rw [ite_eq_right ht]
   by_cases hk : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x3f800000
   · rw [ite_eq_left hk]
-    exact asq_asin_main h hax m hx (by omega) hk
+    exact asq_asin_main nf h hax m hx (by omega) hk
   rw [ite_eq_right hk]
   have he : ExecFloat.Binary.toNatBits x % 2 ^ 31 = 0x3f800000 := by
     by_contra hc
@@ -265,10 +267,10 @@ theorem asinSqCF_isRound {E near : List (ℕ × ℕ)}
 
 /-- `±0` give themselves. -/
 theorem asinSqCF_zero (m : Mode) (E : List (ℕ × ℕ)) {x : Binary32}
-    (hx : F32.Fin32 x) (h0 : F32.val x = 0) : asinSqCF m E x = x := by
+    (hx : F32.Fin32 x) (h0 : F32.val x = 0) : asinSqCF nf m E x = x := by
   have hw := F32.word_zero hx h0
   have hb := F32.bits32_lt x
-  have ht : asinSqCF m E x = rndM m (mul64M m (extM m x) (f64w wArcTiny)) := by
+  have ht : asinSqCF nf m E x = rndM m (mul64M m (extM m x) (f64w wArcTiny)) := by
     unfold asinSqCF
     dsimp only
     rw [F32.ax_toNat, asq_as_c1, ite_eq_left (by omega)]
@@ -280,7 +282,7 @@ theorem asinSqCF_zero (m : Mode) (E : List (ℕ × ℕ)) {x : Binary32}
 
 /-- NaN off `[-1, 1]`. -/
 theorem asinSqCF_nan (m : Mode) (E : List (ℕ × ℕ)) :
-    ArcNaN32 (asinSqCF m E) := by
+    ArcNaN32 (asinSqCF nf m E) := by
   intro x hx
   have hbig : 0x3f800000 < ExecFloat.Binary.toNatBits x % 2 ^ 31 := by
     by_cases hf : F32.Fin32 x
@@ -304,21 +306,21 @@ theorem asinSqCF_nan (m : Mode) (E : List (ℕ × ℕ)) :
 
 /-- **`mathri_asinf_cr` in every mode**, from the checks and the axiom's statement. -/
 theorem asinSqCFn_spec {E near : List (ℕ × ℕ)}
-    (h : ASQOK E near) (hax : Mathri.TMD.AsinfCell near) {H : Mathri.IR.ExHash}
+    (h : ASQOK nf E near) (hax : Mathri.TMD.AsinfCell near) {H : Mathri.IR.ExHash}
     (hH : E = [] ∨ cpHashOK H E = true) (name : String) (m : Mode) :
-    AsinSpec32RM m ((asinSqCFn E H name).runM m) := by
-  rw [show (asinSqCFn E H name).runM m = asinSqCF m E from funext (asinSqCFn_runM m hH name)]
-  exact ⟨fun x hx h1 h0 => asinSqCF_isRound h hax m hx h1 h0, asinSqCF_nan m E,
-    fun x hx h0 => asinSqCF_zero m E hx h0⟩
+    AsinSpec32RM m ((asinSqCFn nf E H name).runM m) := by
+  rw [show (asinSqCFn nf E H name).runM m = asinSqCF nf m E from funext (asinSqCFn_runM nf m hH name)]
+  exact ⟨fun x hx h1 h0 => asinSqCF_isRound nf h hax m hx h1 h0, asinSqCF_nan nf m E,
+    fun x hx h0 => asinSqCF_zero nf m E hx h0⟩
 
 /-- **Round-to-nearest**: the family's promise `.cr`. -/
 theorem asinSqCFn_cr {E near : List (ℕ × ℕ)}
-    (h : ASQOK E near) (hax : Mathri.TMD.AsinfCell near) {H : Mathri.IR.ExHash}
+    (h : ASQOK nf E near) (hax : Mathri.TMD.AsinfCell near) {H : Mathri.IR.ExHash}
     (hH : E = [] ∨ cpHashOK H E = true) (name : String) :
-    AsinSpec32CR (asinSqCFn E H name).run := by
-  have e : (asinSqCFn E H name).run = (asinSqCFn E H name).runM .nearest :=
+    AsinSpec32CR (asinSqCFn nf E H name).run := by
+  have e : (asinSqCFn nf E H name).run = (asinSqCFn nf E H name).runM .nearest :=
     funext fun x => (Mathri.IR.Fn1.runM_nearest _ x).symm
   rw [e]
-  exact asinSpec32CR_of_RM (asinSqCFn_spec h hax hH name .nearest)
+  exact asinSpec32CR_of_RM (asinSqCFn_spec nf h hax hH name .nearest)
 
 end Mathri.Atan

@@ -1,6 +1,6 @@
 /-
 `asinf` and `acosf` correctly rounded in every mode are faithful in every mode: the `cr` programs
-(the square-root kernel with FMA, `SqAsinGen`/`SqAcosGen`, and the FMA-free `AsinGen`/`AcosGen`) as
+(the arc rows with FMA and the FMA-free `SqAsinGen.NoFma`/`SqAcosGen.NoFma`) as
 `p0` programs proved in every mode (`AsinSpec32` at `0`). They are what `mathri_asinf_p0`,
 `mathri_asinf_p1`, `mathri_asinf_p6`, `mathri_acosf_p0`, `mathri_acosf_p1` and `mathri_acosf_p6`
 (the last registered only without FMA) run outside round-to-nearest (`Mathri.Registry.altModes32`,
@@ -14,6 +14,8 @@ module
 
 public import Mathri.Atan.F32.CR.ArcRow.AsinGen
 public import Mathri.Atan.F32.CR.ArcRow.AcosGen
+public import Mathri.Atan.F32.CR.CellPoly.SqAsinGen
+public import Mathri.Atan.F32.CR.CellPoly.SqAcosGen
 public import Mathri.Atan.F32.P1.Alt
 public import Mathri.Atan.F32.P1.Inst
 public import Mathri.Atan.F32.P6.Inst
@@ -80,10 +82,10 @@ theorem asinfSq_any (m : Mathri.IR.Mode) : AsinSpec32 (asinfSq.fn.runM m) asinfS
   asinSpec32_of_RM (CR.ArcRow.AsinGen.spec m)
 
 /-- The FMA-free `mathri_asinf_cr` as a `p0` program. -/
-def asinfNf : CertifiedAsinf := asinfCR0 AsinGen.fn AsinGen.spec AsinGen.cr.theorem_
+def asinfNf : CertifiedAsinf := asinfCR0 SqAsinGen.NoFma.fn SqAsinGen.NoFma.spec SqAsinGen.NoFma.cr.theorem_
 
 theorem asinfNf_any (m : Mathri.IR.Mode) : AsinSpec32 (asinfNf.fn.runM m) asinfNf.p :=
-  asinSpec32_of_RM (AsinGen.spec m)
+  asinSpec32_of_RM (SqAsinGen.NoFma.spec m)
 
 /-- `mathri_acosf_cr` with FMA (`Mathri.Atan.F32.CR.ArcRow`) as a `p0` program. -/
 def acosfSq : CertifiedAcosf := acosfCR0 CR.ArcRow.AcosGen.fn CR.ArcRow.AcosGen.spec CR.ArcRow.AcosGen.cr.theorem_
@@ -92,10 +94,10 @@ theorem acosfSq_any (m : Mathri.IR.Mode) : AcosSpec32 (acosfSq.fn.runM m) acosfS
   acosSpec32_of_RM (CR.ArcRow.AcosGen.spec m)
 
 /-- The FMA-free `mathri_acosf_cr` as a `p0` program. -/
-def acosfNf : CertifiedAcosf := acosfCR0 AcosGen.fn AcosGen.spec AcosGen.cr.theorem_
+def acosfNf : CertifiedAcosf := acosfCR0 SqAcosGen.NoFma.fn SqAcosGen.NoFma.spec SqAcosGen.NoFma.cr.theorem_
 
 theorem acosfNf_any (m : Mathri.IR.Mode) : AcosSpec32 (acosfNf.fn.runM m) acosfNf.p :=
-  acosSpec32_of_RM (AcosGen.spec m)
+  acosSpec32_of_RM (SqAcosGen.NoFma.spec m)
 
 /-! The programs that run `cr` outside round-to-nearest keep their promise in every mode. -/
 

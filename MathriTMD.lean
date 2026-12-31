@@ -374,30 +374,30 @@ theorem atanf_cr (m : Mathri.IR.Mode) :
   Mathri.Atan.acpFn_spec Mathri.Atan.F32.CR.CellPoly.Gen.ok atanf_cell
     Mathri.Atan.F32.CR.CellPoly.Gen.hashOK _ m
 
-/-- `mathri_asinf_cr` is correctly rounded in every rounding mode, with no axiom beyond Lean's. -/
+/-- The FMA-free `mathri_asinf_cr` is correctly rounded in every mode, with no axiom beyond Lean's. -/
 theorem asinf_cr (m : Mathri.IR.Mode) :
-    Mathri.Atan.AsinSpec32RM m (Mathri.Atan.F32.CR.CellPoly.AsinGen.fn.runM m) :=
-  Mathri.Atan.asinCPFn_spec Mathri.Atan.F32.CR.CellPoly.AsinGen.ok asinf_cell
-    Mathri.Atan.F32.CR.CellPoly.AsinGen.hashOK _ m
+    Mathri.Atan.AsinSpec32RM m (Mathri.Atan.F32.CR.CellPoly.SqAsinGen.NoFma.fn.runM m) :=
+  Mathri.Atan.asinSqCFn_spec true Mathri.Atan.F32.CR.CellPoly.SqAsinGen.NoFma.ok asinf_cell
+    (Or.inr Mathri.Atan.F32.CR.CellPoly.AsinGen.hashOK) _ m
 
-/-- `mathri_acosf_cr` is correctly rounded in every rounding mode, with no axiom beyond Lean's. -/
+/-- The FMA-free `mathri_acosf_cr` is correctly rounded in every mode, with no axiom beyond Lean's. -/
 theorem acosf_cr (m : Mathri.IR.Mode) :
-    Mathri.Atan.AcosSpec32RM m (Mathri.Atan.F32.CR.CellPoly.AcosGen.fn.runM m) :=
-  Mathri.Atan.acosCPFn_spec Mathri.Atan.F32.CR.CellPoly.AcosGen.ok acosf_cell
-    Mathri.Atan.F32.CR.CellPoly.AcosGen.hashOK _ m
+    Mathri.Atan.AcosSpec32RM m (Mathri.Atan.F32.CR.CellPoly.SqAcosGen.NoFma.fn.runM m) :=
+  Mathri.Atan.acosSqCFn_spec true Mathri.Atan.F32.CR.CellPoly.SqAcosGen.NoFma.ok acosf_cell
+    (Or.inr Mathri.Atan.F32.CR.CellPoly.AcosGen.hashOK) _ m
 
 /-- `mathri_asinf_cr` with FMA (the square-root kernel) is correctly rounded in every rounding mode,
 with no axiom beyond Lean's. -/
 theorem asinf_cr_fma (m : Mathri.IR.Mode) :
     Mathri.Atan.AsinSpec32RM m (Mathri.Atan.F32.CR.CellPoly.SqAsinGen.fn.runM m) :=
-  Mathri.Atan.asinSqCFn_spec Mathri.Atan.F32.CR.CellPoly.SqAsinGen.ok asinf_cell
+  Mathri.Atan.asinSqCFn_spec false Mathri.Atan.F32.CR.CellPoly.SqAsinGen.ok asinf_cell
     (Or.inr Mathri.Atan.F32.CR.CellPoly.AsinGen.hashOK) _ m
 
 /-- `mathri_acosf_cr` with FMA (the square-root kernel) is correctly rounded in every rounding mode,
 with no axiom beyond Lean's. -/
 theorem acosf_cr_fma (m : Mathri.IR.Mode) :
     Mathri.Atan.AcosSpec32RM m (Mathri.Atan.F32.CR.CellPoly.SqAcosGen.fn.runM m) :=
-  Mathri.Atan.acosSqCFn_spec Mathri.Atan.F32.CR.CellPoly.SqAcosGen.ok acosf_cell
+  Mathri.Atan.acosSqCFn_spec false Mathri.Atan.F32.CR.CellPoly.SqAcosGen.ok acosf_cell
     (Or.inr Mathri.Atan.F32.CR.CellPoly.AcosGen.hashOK) _ m
 
 /-- `Mathri.TMD.sinpif_tmd`, proved (`Mathri.Pi.F32.CR.TMDPi`). -/

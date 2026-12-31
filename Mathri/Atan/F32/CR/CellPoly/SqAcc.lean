@@ -22,6 +22,8 @@ import Mathri.F32.Word
 
 namespace Mathri.Atan
 
+variable (nf : Bool)
+
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
   Mathri.Atan.F64.P0.SqData Mathri.Sinh _root_.Real
 open Mathri.IR (Mode)
@@ -68,8 +70,8 @@ private theorem asq_c_bounds :
 theorem asqAsinKer_acc (m : Mode) {x : Binary32} (hx : F32.Fin32 x)
     (hw0 : 0x39800000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31)
     (hw1 : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x3f800000) :
-    Fin64 (asqAsinKerM m (F32.wordOf x)) ∧
-      |val (asqAsinKerM m (F32.wordOf x)) - arcsin (F32.val x)| ≤
+    Fin64 (asqAsinKerM nf m (F32.wordOf x)) ∧
+      |val (asqAsinKerM nf m (F32.wordOf x)) - arcsin (F32.val x)| ≤
         1 / 2 ^ 49 * |arcsin (F32.val x)| := by
   obtain ⟨fX, vX⟩ := arcAbs hx
   obtain ⟨b1, b2, -, -⟩ := arc_abs_bounds hx
@@ -93,7 +95,7 @@ theorem asqAsinKer_acc (m : Mode) {x : Binary32} (hx : F32.Fin32 x)
     by_cases hp : ExecFloat.Binary.toNatBits x < 2 ^ 31
     · rw [ite_eq_left (hpos.2 hp)]
       have hv : F32.val x = a := (abs_of_nonneg (hsg.1 hp)).symm
-      obtain ⟨fy, ey⟩ := asqKer_err m asq_one.1 (Or.inl asq_one.2) asq_zero.1
+      obtain ⟨fy, ey⟩ := asqKer_err nf m asq_one.1 (Or.inl asq_one.2) asq_zero.1
         (by rw [asq_zero.2]; norm_num) fX vX ha0 hA1 hlo (Or.inl ⟨hl, rfl⟩)
       refine ⟨fy, ?_⟩
       rw [asq_one.2, asq_zero.2, show (1 : ℝ) * arcsin a + 0 = arcsin a by ring,
@@ -103,7 +105,7 @@ theorem asqAsinKer_acc (m : Mode) {x : Binary32} (hx : F32.Fin32 x)
     · rw [ite_eq_right (fun h => hp (hpos.1 h))]
       have hv : F32.val x = -a := by
         have := hsg.2.1 (by omega); rw [ha, abs_of_nonpos this, neg_neg]
-      obtain ⟨fy, ey⟩ := asqKer_err m asq_mone.1 (Or.inr (Or.inl asq_mone.2)) asq_zero.1
+      obtain ⟨fy, ey⟩ := asqKer_err nf m asq_mone.1 (Or.inr (Or.inl asq_mone.2)) asq_zero.1
         (by rw [asq_zero.2]; norm_num) fX vX ha0 hA1 hlo (Or.inl ⟨hl, rfl⟩)
       refine ⟨fy, ?_⟩
       rw [asq_mone.2, asq_zero.2, show (-1 : ℝ) * arcsin a + 0 = -arcsin a by ring,
@@ -123,7 +125,7 @@ theorem asqAsinKer_acc (m : Mode) {x : Binary32} (hx : F32.Fin32 x)
     by_cases hp : ExecFloat.Binary.toNatBits x < 2 ^ 31
     · rw [ite_eq_left (hpos.2 hp), ite_eq_left (hpos.2 hp)]
       have hv : F32.val x = a := (abs_of_nonneg (hsg.1 hp)).symm
-      obtain ⟨fy, ey⟩ := asqKer_err m asq_mtwo.1 (Or.inr (Or.inr (Or.inr asq_mtwo.2))) fp2
+      obtain ⟨fy, ey⟩ := asqKer_err nf m asq_mtwo.1 (Or.inr (Or.inr (Or.inr asq_mtwo.2))) fp2
         (by rw [vp2, abs_of_pos (by norm_num)]; norm_num) fX vX ha0 hA1 hlo
         (Or.inr ⟨hh, rfl⟩)
       refine ⟨fy, ?_⟩
@@ -145,7 +147,7 @@ theorem asqAsinKer_acc (m : Mode) {x : Binary32} (hx : F32.Fin32 x)
     · rw [ite_eq_right (fun h => hp (hpos.1 h)), ite_eq_right (fun h => hp (hpos.1 h))]
       have hv : F32.val x = -a := by
         have := hsg.2.1 (by omega); rw [ha, abs_of_nonpos this, neg_neg]
-      obtain ⟨fy, ey⟩ := asqKer_err m asq_two.1 (Or.inr (Or.inr (Or.inl asq_two.2))) fmp2
+      obtain ⟨fy, ey⟩ := asqKer_err nf m asq_two.1 (Or.inr (Or.inr (Or.inl asq_two.2))) fmp2
         (by rw [vmp2, abs_neg, abs_of_pos (by norm_num)]; norm_num) fX vX ha0 hA1 hlo
         (Or.inr ⟨hh, rfl⟩)
       refine ⟨fy, ?_⟩
@@ -168,8 +170,8 @@ theorem asqAsinKer_acc (m : Mode) {x : Binary32} (hx : F32.Fin32 x)
 /-- **The kernel of `acosf`** on `0 < |x| < 1`: within `2^-49·arccos x` of `arccos x`. -/
 theorem asqAcosKer_acc (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hx0 : F32.val x ≠ 0)
     (hw1 : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x3f800000) :
-    Fin64 (asqAcosKerM m (F32.wordOf x)) ∧
-      |val (asqAcosKerM m (F32.wordOf x)) - arccos (F32.val x)| ≤
+    Fin64 (asqAcosKerM nf m (F32.wordOf x)) ∧
+      |val (asqAcosKerM nf m (F32.wordOf x)) - arccos (F32.val x)| ≤
         1 / 2 ^ 49 * arccos (F32.val x) := by
   obtain ⟨fX, vX⟩ := arcAbs hx
   obtain ⟨-, b2, -, -⟩ := arc_abs_bounds hx
@@ -195,7 +197,7 @@ theorem asqAcosKer_acc (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hx0 : F32.v
     by_cases hp : ExecFloat.Binary.toNatBits x < 2 ^ 31
     · rw [ite_eq_left (hpos.2 hp)]
       have hv : F32.val x = a := (abs_of_nonneg (hsg.1 hp)).symm
-      obtain ⟨fy, ey⟩ := asqKer_err m asq_mone.1 (Or.inr (Or.inl asq_mone.2)) fp2
+      obtain ⟨fy, ey⟩ := asqKer_err nf m asq_mone.1 (Or.inr (Or.inl asq_mone.2)) fp2
         (by rw [vp2, abs_of_pos (by norm_num)]; norm_num) fX vX ha0 hA1 hlo (Or.inl ⟨hl, rfl⟩)
       refine ⟨fy, ?_⟩
       rw [asq_mone.2, vp2, abs_neg, abs_one] at ey
@@ -209,7 +211,7 @@ theorem asqAcosKer_acc (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hx0 : F32.v
     · rw [ite_eq_right (fun h => hp (hpos.1 h))]
       have hv : F32.val x = -a := by
         have := hsg.2.1 (by omega); rw [ha, abs_of_nonpos this, neg_neg]
-      obtain ⟨fy, ey⟩ := asqKer_err m asq_one.1 (Or.inl asq_one.2) fp2
+      obtain ⟨fy, ey⟩ := asqKer_err nf m asq_one.1 (Or.inl asq_one.2) fp2
         (by rw [vp2, abs_of_pos (by norm_num)]; norm_num) fX vX ha0 hA1 hlo (Or.inl ⟨hl, rfl⟩)
       refine ⟨fy, ?_⟩
       rw [asq_one.2, vp2, abs_one] at ey
@@ -233,7 +235,7 @@ theorem asqAcosKer_acc (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hx0 : F32.v
     by_cases hp : ExecFloat.Binary.toNatBits x < 2 ^ 31
     · rw [ite_eq_left (hpos.2 hp), ite_eq_left (hpos.2 hp)]
       have hv : F32.val x = a := (abs_of_nonneg (hsg.1 hp)).symm
-      obtain ⟨fy, ey⟩ := asqKer_err m asq_two.1 (Or.inr (Or.inr (Or.inl asq_two.2))) asq_zero.1
+      obtain ⟨fy, ey⟩ := asqKer_err nf m asq_two.1 (Or.inr (Or.inr (Or.inl asq_two.2))) asq_zero.1
         (by rw [asq_zero.2]; norm_num) fX vX ha0 hA1 hlo (Or.inr ⟨hh, rfl⟩)
       refine ⟨fy, ?_⟩
       rw [asq_two.2, asq_zero.2, show (2 : ℝ) * arcsin Z + 0 = 2 * arcsin Z by ring,
@@ -245,7 +247,7 @@ theorem asqAcosKer_acc (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hx0 : F32.v
     · rw [ite_eq_right (fun h => hp (hpos.1 h)), ite_eq_right (fun h => hp (hpos.1 h))]
       have hv : F32.val x = -a := by
         have := hsg.2.1 (by omega); rw [ha, abs_of_nonpos this, neg_neg]
-      obtain ⟨fy, ey⟩ := asqKer_err m asq_mtwo.1 (Or.inr (Or.inr (Or.inr asq_mtwo.2))) fpi
+      obtain ⟨fy, ey⟩ := asqKer_err nf m asq_mtwo.1 (Or.inr (Or.inr (Or.inr asq_mtwo.2))) fpi
         (by rw [vpi, abs_of_pos (by norm_num)]; norm_num) fX vX ha0 hA1 hlo
         (Or.inr ⟨hh, rfl⟩)
       refine ⟨fy, ?_⟩

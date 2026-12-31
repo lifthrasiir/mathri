@@ -35,6 +35,8 @@ import Mathri.Real.Atan
 
 namespace Mathri.Atan
 
+variable (nf : Bool)
+
 open Mathri.F64 Mathri.CellPoly FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
   _root_.Real
 open Mathri.IR (Mode)
@@ -45,21 +47,21 @@ set_option exponentiation.threshold 2000
 the cell does. -/
 def asqAcosNearEval (m : Mode) (E near : List (ℕ × ℕ)) : Bool :=
   near.all fun p => (E.map Prod.fst).contains p.1 ||
-    acpInCellM m p.2 (asqAcosKerM m (BitVec.ofNat 32 p.1))
+    acpInCellM m p.2 (asqAcosKerM nf m (BitVec.ofNat 32 p.1))
 
 /-- The checks of an `acosf` instance on the square-root reduction. -/
-structure ACQOK (E near : List (ℕ × ℕ)) : Prop where
+structure ACQOK (nf : Bool) (E near : List (ℕ × ℕ)) : Prop where
   excOK : acosExcOK E near = true
-  nearEval : ∀ m : Mode, asqAcosNearEval m E near = true
+  nearEval : ∀ m : Mode, asqAcosNearEval nf m E near = true
 
 /-- **`0 < |x| < 1`**: the exceptions around the rounded kernel give the rounding of `arccos x`
 in `m`. -/
-theorem asq_acos_main {E near : List (ℕ × ℕ)} (h : ACQOK E near) (hax : Mathri.TMD.AcosfCell near)
+theorem asq_acos_main {E near : List (ℕ × ℕ)} (h : ACQOK nf E near) (hax : Mathri.TMD.AcosfCell near)
     (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hx0 : F32.val x ≠ 0)
     (hw1 : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x3f800000) :
     F32.IsRound m (arccos (F32.val x))
-      (cpExc m E (F32.wordOf x) (rndM m (asqAcosKerM m (F32.wordOf x)))) := by
-  obtain ⟨fy, hyA⟩ := asqAcosKer_acc m hx hx0 hw1
+      (cpExc m E (F32.wordOf x) (rndM m (asqAcosKerM nf m (F32.wordOf x)))) := by
+  obtain ⟨fy, hyA⟩ := asqAcosKer_acc nf m hx hx0 hw1
   obtain ⟨-, b2, -, -⟩ := arc_abs_bounds hx
   have hA1 := b2 hw1
   have hax1 := hax x hx hx0 hA1
@@ -71,7 +73,7 @@ theorem asq_acos_main {E near : List (ℕ × ℕ)} (h : ACQOK E near) (hax : Mat
   have hu32 : u < 2 ^ 32 := hu ▸ F32.bits32_lt x
   rw [hux, hu] at fy hyA ⊢
   rw [hu] at hax1
-  set y := asqAcosKerM m (BitVec.ofNat 32 u)
+  set y := asqAcosKerM nf m (BitVec.ofNat 32 u)
   have hy := abs_le.1 hyA
   have hy0 : 0 < val y := by
     have : 1 / 2 ^ 49 * A ≤ 1 / 2 * A := mul_le_mul_of_nonneg_right (by norm_num) hA.le
@@ -152,9 +154,9 @@ private theorem asq_isRound_zero (m : Mode) :
   decide
 
 /-- **Every finite input of `[-1, 1]`**: the rounding of `arccos x` in `m`. -/
-theorem acosSqCF_isRound {E near : List (ℕ × ℕ)} (h : ACQOK E near) (hax : Mathri.TMD.AcosfCell near)
+theorem acosSqCF_isRound {E near : List (ℕ × ℕ)} (h : ACQOK nf E near) (hax : Mathri.TMD.AcosfCell near)
     (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (h1 : |F32.val x| ≤ 1) :
-    F32.IsRound m (arccos (F32.val x)) (acosSqCF m E x) := by
+    F32.IsRound m (arccos (F32.val x)) (acosSqCF nf m E x) := by
   obtain ⟨-, -, b3, b4⟩ := arc_abs_bounds hx
   have hsg := F32.val_word_sign x hx
   have hu32 := F32.bits32_lt x
@@ -175,7 +177,7 @@ theorem acosSqCF_isRound {E near : List (ℕ × ℕ)} (h : ACQOK E near) (hax : 
   rw [ite_eq_right hw, F32.ax_toNat, asq_ac_c2]
   by_cases hk : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x3f800000
   · rw [ite_eq_left hk]
-    exact asq_acos_main h hax m hx (hsg.2.2.1 hz) hk
+    exact asq_acos_main nf h hax m hx (hsg.2.2.1 hz) hk
   rw [ite_eq_right hk]
   have he : ExecFloat.Binary.toNatBits x % 2 ^ 31 = 0x3f800000 := by
     by_contra hc
@@ -202,7 +204,7 @@ theorem acosSqCF_isRound {E near : List (ℕ × ℕ)} (h : ACQOK E near) (hax : 
 
 /-- NaN off `[-1, 1]`. -/
 theorem acosSqCF_nan (m : Mode) (E : List (ℕ × ℕ)) :
-    ArcNaN32 (acosSqCF m E) := by
+    ArcNaN32 (acosSqCF nf m E) := by
   intro x hx
   have hu32 := F32.bits32_lt x
   have hbig : 0x3f800000 < ExecFloat.Binary.toNatBits x % 2 ^ 31 := by
@@ -235,20 +237,20 @@ theorem acosSqCF_nan (m : Mode) (E : List (ℕ × ℕ)) :
   decide
 
 /-- **`mathri_acosf_cr` in every mode**, from the checks and the axiom's statement. -/
-theorem acosSqCFn_spec {E near : List (ℕ × ℕ)} (h : ACQOK E near) (hax : Mathri.TMD.AcosfCell near)
+theorem acosSqCFn_spec {E near : List (ℕ × ℕ)} (h : ACQOK nf E near) (hax : Mathri.TMD.AcosfCell near)
     {H : Mathri.IR.ExHash} (hH : E = [] ∨ cpHashOK H E = true) (name : String) (m : Mode) :
-    AcosSpec32RM m ((acosSqCFn E H name).runM m) := by
-  rw [show (acosSqCFn E H name).runM m = acosSqCF m E from
-    funext (acosSqCFn_runM m hH name)]
-  exact ⟨fun x hx h1 => acosSqCF_isRound h hax m hx h1, acosSqCF_nan m E⟩
+    AcosSpec32RM m ((acosSqCFn nf E H name).runM m) := by
+  rw [show (acosSqCFn nf E H name).runM m = acosSqCF nf m E from
+    funext (acosSqCFn_runM nf m hH name)]
+  exact ⟨fun x hx h1 => acosSqCF_isRound nf h hax m hx h1, acosSqCF_nan nf m E⟩
 
 /-- **Round-to-nearest**: the family's promise `.cr`. -/
-theorem acosSqCFn_cr {E near : List (ℕ × ℕ)} (h : ACQOK E near) (hax : Mathri.TMD.AcosfCell near)
+theorem acosSqCFn_cr {E near : List (ℕ × ℕ)} (h : ACQOK nf E near) (hax : Mathri.TMD.AcosfCell near)
     {H : Mathri.IR.ExHash} (hH : E = [] ∨ cpHashOK H E = true) (name : String) :
-    AcosSpec32CR (acosSqCFn E H name).run := by
-  have e : (acosSqCFn E H name).run = (acosSqCFn E H name).runM .nearest :=
+    AcosSpec32CR (acosSqCFn nf E H name).run := by
+  have e : (acosSqCFn nf E H name).run = (acosSqCFn nf E H name).runM .nearest :=
     funext fun x => (Mathri.IR.Fn1.runM_nearest _ x).symm
   rw [e]
-  exact acosSpec32CR_of_RM (acosSqCFn_spec h hax hH name .nearest)
+  exact acosSpec32CR_of_RM (acosSqCFn_spec nf h hax hH name .nearest)
 
 end Mathri.Atan

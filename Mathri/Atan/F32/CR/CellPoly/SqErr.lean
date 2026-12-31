@@ -131,13 +131,24 @@ private theorem asq_fin_arith {V P Q V' η : ℝ} (hη : 2 * η ≤ 1 / 2 ^ 1000
     (hV' : (2 + 1 / 2 ^ 50) / 2 ^ 52 * V' ≤
       (2 + 1 / 2 ^ 50) / 2 ^ 52 * (V + (1 / 2 ^ 52 * P + 2 * Q))) :
     (2 + 1 / 2 ^ 50) / 2 ^ 52 * V' +
-        ((17 / 100 / 2 ^ 52 * (1 + 1 / 2 ^ 52) + 21 / 20 / 2 ^ 52 + 1 / 2 ^ 56) * P +
-          (17 / 100 / 2 ^ 52 * 2 + 21 / 20 * 2) * Q) +
-      1 / 2 ^ 190 ≤ 21 / 10 / 2 ^ 52 * V + 13 / 10 / 2 ^ 52 * P + 1 / 2 ^ 180 := by
+        ((108 / 100 / 2 ^ 52 * (1 + 1 / 2 ^ 52) + 21 / 20 / 2 ^ 52 + 1 / 2 ^ 56) * P +
+          (108 / 100 / 2 ^ 52 * 2 + 21 / 20 * 2) * Q) +
+      1 / 2 ^ 190 ≤ 21 / 10 / 2 ^ 52 * V + 22 / 10 / 2 ^ 52 * P + 1 / 2 ^ 180 := by
   linarith only [hV', hV0, hP, hQ, hη]
 
+variable (nf : Bool)
+
+/-- A binary32 input times −1/2 is on the binary64 grid. -/
+private theorem asq_half_input {a : ℝ} (hg : F32.OnGrid a) : OnGrid (a * (-1 / 2)) := by
+  obtain ⟨n, e, hn, hm, he⟩ := hg
+  refine ⟨-n, e - 1, ?_, ?_, by omega⟩
+  · rw [hn, zpow_sub₀ (by norm_num)]
+    push_cast
+    ring
+  · rw [abs_neg]; exact hm.trans_le (by norm_num)
+
 /-- **The kernel** on the magnitude word `ax` of `a`, with `K = ±1, ±2` and `|C| ≤ 4`:
-within `(2.1·|K·Z + C| + 1.3·|K|·Z)·2^-52` of `K·arcsin Z + C`, `Z = a` below `1/2` and
+within `(2.1·|K·Z + C| + 2.2·|K|·Z)·2^-52` of `K·arcsin Z + C`, `Z = a` below `1/2` and
 `√((1 - a)/2)` above (then `Z ≥ 2^-13`). -/
 theorem asqKer_err (m : Mode) {K C : Binary64} {ax : BitVec 32}
     (fK : Fin64 K) (hK : val K = 1 ∨ val K = -1 ∨ val K = 2 ∨ val K = -2) (fC : Fin64 C)
@@ -145,9 +156,9 @@ theorem asqKer_err (m : Mode) {K C : Binary64} {ax : BitVec 32}
     {a : ℝ} (hX : F32.val (ExecFloat.Binary.ofNatBits ax.toNat : Binary32) = a)
     (ha0 : 0 < a) (ha1 : a < 1) (hlo : asqLo ax = true ↔ a < 1 / 2) {Z : ℝ}
     (hZ : (a < 1 / 2 ∧ Z = a) ∨ (1 / 2 ≤ a ∧ Z = √((1 - a) / 2))) :
-    Fin64 (asqKerM m K C ax) ∧
-      |val (asqKerM m K C ax) - (val K * arcsin Z + val C)| ≤
-        (21 / 10 * |val K * Z + val C| + 13 / 10 * |val K| * Z) / 2 ^ 52 + 1 / 2 ^ 180 := by
+    Fin64 (asqKerM nf m K C ax) ∧
+      |val (asqKerM nf m K C ax) - (val K * arcsin Z + val C)| ≤
+        (21 / 10 * |val K * Z + val C| + 22 / 10 * |val K| * Z) / 2 ^ 52 + 1 / 2 ^ 180 := by
   obtain ⟨fa, va⟩ := extM_spec m fX
   rw [hX] at va
   have hg : F32.OnGrid a := hX ▸ F32.onGrid_val fX
@@ -167,7 +178,7 @@ theorem asqKer_err (m : Mode) {K C : Binary64} {ax : BitVec 32}
     obtain ⟨fw, vw⟩ := mulM_exact m fa fa hr (by rw [va]; exact asq_sq_grid hg)
     rw [va] at vw
     have hZ0 := ha0.le
-    obtain ⟨fy, ey⟩ := asq_core m fK fC fa fw hK (by rw [vw]; positivity)
+    obtain ⟨fy, ey⟩ := asq_core nf m fK fC fa fw hK (by rw [vw]; positivity)
       (by rw [vw]; nlinarith only [ha0, hl])
       (by rw [vw, Real.sqrt_mul_self hZ0]) (by rw [va, sub_self, abs_zero])
       (by rw [va, abs_of_pos ha0]) (le_of_lt (lt_trans hl (by norm_num))) hC
@@ -175,11 +186,11 @@ theorem asqKer_err (m : Mode) {K C : Binary64} {ax : BitVec 32}
     rw [va]
     have hV := abs_nonneg (k * Z + c)
     have hkZ : 0 ≤ |k| * Z := mul_nonneg hk0 hZ0
-    have e : |k| * (17 / 100 / 2 ^ 52 * Z + 21 / 20 * 0 + Z / 2 ^ 56) =
-        (17 / 100 / 2 ^ 52 + 1 / 2 ^ 56) * (|k| * Z) := by ring
+    have e : |k| * (108 / 100 / 2 ^ 52 * Z + 21 / 20 * 0 + Z / 2 ^ 56) =
+        (108 / 100 / 2 ^ 52 + 1 / 2 ^ 56) * (|k| * Z) := by ring
     rw [e]
-    have e2 : (21 / 10 * |k * Z + c| + 13 / 10 * |k| * Z) / 2 ^ 52 =
-        21 / 10 / 2 ^ 52 * |k * Z + c| + 13 / 10 / 2 ^ 52 * (|k| * Z) := by ring
+    have e2 : (21 / 10 * |k * Z + c| + 22 / 10 * |k| * Z) / 2 ^ 52 =
+        21 / 10 / 2 ^ 52 * |k * Z + c| + 22 / 10 / 2 ^ 52 * (|k| * Z) := by ring
     rw [e2]
     linarith only [hV, hkZ]
   · have hnl : ¬ asqLo ax = true := fun h => absurd (hlo.1 h) (not_lt.2 hh)
@@ -190,9 +201,21 @@ theorem asqKer_err (m : Mode) {K C : Binary64} {ax : BitVec 32}
     have hr : |val A * val (f64w wAsqMHalf) + val (f64w wAsqHalf)| ≤ 2 ^ (1023 : ℤ) := by
       rw [va, vmh, vh, abs_of_nonneg (by linarith only [ha1])]
       exact (by linarith only [ha0] : a * (-1 / 2) + 1 / 2 ≤ 1).trans (by norm_num)
-    obtain ⟨fw, vw⟩ := asq_fmaSpec m fa fmh fh hr
-    rw [va, vmh, vh, roundAtM_of_onGrid m hgw] at vw
-    set W := fma64M m A (f64w wAsqMHalf) (f64w wAsqHalf)
+    set W := asqMA nf m A (f64w wAsqMHalf) (f64w wAsqHalf)
+    have hw : Fin64 W ∧ val W = a * (-1 / 2) + 1 / 2 := by
+      unfold W
+      cases nf
+      · obtain ⟨fw, vw⟩ := asq_fmaSpec m fa fmh fh hr
+        rw [va, vmh, vh, roundAtM_of_onGrid m hgw] at vw
+        exact ⟨fw, vw⟩
+      obtain ⟨fp, vp⟩ := mulM_exact m fa fmh (by
+        rw [va, vmh, abs_mul, abs_of_pos ha0, abs_of_neg (by norm_num : (-1 : ℝ) / 2 < 0)]
+        exact (by linarith only [ha1] : a * -(-1 / 2) ≤ 1).trans (by norm_num))
+        (by rw [va, vmh]; exact asq_half_input hg)
+      obtain ⟨fw, vw⟩ := addM_spec m fp fh (by rw [vp]; exact hr)
+      rw [vp, va, vmh, vh, roundAtM_of_onGrid m hgw] at vw
+      exact ⟨fw, vw⟩
+    obtain ⟨fw, vw⟩ := hw
     have vw' : val W = (1 - a) / 2 := by rw [vw]; ring
     have hw0 : 0 ≤ val W := by rw [vw']; linarith only [ha1]
     have hw1 : val W ≤ 1 / 4 := by rw [vw']; linarith only [hh]
@@ -208,7 +231,7 @@ theorem asqKer_err (m : Mode) {K C : Binary64} {ax : BitVec 32}
     rw [abs_of_nonneg hZ0, hu2] at es
     have hU : |val (ExecFloat.Binary.sqrt W m)| ≤ Z + (1 / 2 ^ 52 * Z + 2 * η) := by
       have := abs_le_of_sub es; rw [abs_of_nonneg hZ0] at this; linarith only [this]
-    obtain ⟨fy, ey⟩ := asq_core m fK fC fs fw hK hw0 hw1 (by rw [vw', ← hZ]) es hU
+    obtain ⟨fy, ey⟩ := asq_core nf m fK fC fs fw hK hw0 hw1 (by rw [vw', ← hZ]) es hU
       (by linarith only [hZ1, hη]) hC
     refine ⟨fy, ey.trans ?_⟩
     generalize val (ExecFloat.Binary.sqrt W m) = sv at es ⊢
@@ -224,12 +247,12 @@ theorem asqKer_err (m : Mode) {K C : Binary64} {ax : BitVec 32}
     have hkZ : 0 ≤ |k| * Z := mul_nonneg hk0 hZ0
     have hkη : |k| * η ≤ 2 * η := mul_le_mul_of_nonneg_right hk hη0
     have hkη0 : 0 ≤ |k| * η := mul_nonneg hk0 hη0
-    have e2 : (21 / 10 * |k * Z + c| + 13 / 10 * |k| * Z) / 2 ^ 52 =
-        21 / 10 / 2 ^ 52 * |k * Z + c| + 13 / 10 / 2 ^ 52 * (|k| * Z) := by ring
-    have e3 : |k| * (17 / 100 / 2 ^ 52 * (Z + (1 / 2 ^ 52 * Z + 2 * η)) +
+    have e2 : (21 / 10 * |k * Z + c| + 22 / 10 * |k| * Z) / 2 ^ 52 =
+        21 / 10 / 2 ^ 52 * |k * Z + c| + 22 / 10 / 2 ^ 52 * (|k| * Z) := by ring
+    have e3 : |k| * (108 / 100 / 2 ^ 52 * (Z + (1 / 2 ^ 52 * Z + 2 * η)) +
         21 / 20 * (1 / 2 ^ 52 * Z + 2 * η) + Z / 2 ^ 56) =
-        (17 / 100 / 2 ^ 52 * (1 + 1 / 2 ^ 52) + 21 / 20 / 2 ^ 52 + 1 / 2 ^ 56) * (|k| * Z) +
-          (17 / 100 / 2 ^ 52 * 2 + 21 / 20 * 2) * (|k| * η) := by ring
+        (108 / 100 / 2 ^ 52 * (1 + 1 / 2 ^ 52) + 21 / 20 / 2 ^ 52 + 1 / 2 ^ 56) * (|k| * Z) +
+          (108 / 100 / 2 ^ 52 * 2 + 21 / 20 * 2) * (|k| * η) := by ring
     have e4 : |k| * (1 / 2 ^ 52 * Z + 2 * η) = 1 / 2 ^ 52 * (|k| * Z) + 2 * (|k| * η) := by ring
     rw [e4] at hV
     rw [e2, e3]

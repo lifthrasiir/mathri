@@ -414,7 +414,7 @@ MATHRI_GRID32(MATHRI_DECL32, atanf)
    mathri_asinf_p1..p2 run mathri_asinf_p0_cells (Lean: Mathri.Atan.F32.P0.GeoInst.asinf_p0), in the SPMD versions mathri_asinf_p1 (Lean: Mathri.Atan.F32.P1.Inst.asinf_p1),
    mathri_asinf_p3..p5 run mathri_asinf_p3 (Lean: Mathri.Atan.F32.P3.AsinGen.certified), in the SPMD versions mathri_asinf_p1 (Lean: Mathri.Atan.F32.P1.Inst.asinf_p1),
    mathri_asinf_p6..p22 run mathri_asinf_p3 (Lean: Mathri.Atan.F32.P3.AsinGen.certified), in the SPMD versions mathri_asinf_p6 (Lean: Mathri.Atan.F32.P6.Inst.asinf_p6).
-   Without hardware FMA: mathri_asinf_cr runs mathri_asinf_cr (Lean: Mathri.Atan.F32.CR.CellPoly.AsinGen.cr (axiom: Mathri.TMD.asinf_cell)),
+   Without hardware FMA: mathri_asinf_cr runs mathri_asinf_cr (Lean: Mathri.Atan.F32.CR.CellPoly.SqAsinGen.NoFma.cr (axiom: Mathri.TMD.asinf_cell)),
    mathri_asinf_p0 runs mathri_asinf_p0 (Lean: Mathri.Atan.F32.P0.NoFma.asinf_p0),
    mathri_asinf_p1..p5 run mathri_asinf_p1 (Lean: Mathri.Atan.F32.P1.NoFma.Inst.asinf_p1),
    mathri_asinf_p6..p22 run mathri_asinf_p6 (Lean: Mathri.Atan.F32.P6.NoFma.Inst.asinf_p6).
@@ -428,7 +428,7 @@ MATHRI_GRID32(MATHRI_DECL32, asinf)
    mathri_acosf_p0 runs mathri_acosf_p0_cells (Lean: Mathri.Atan.F32.P0.GeoInst.acosf_p0), in the SPMD versions mathri_acosf_p0 (Lean: Mathri.Atan.F32.Inst.acosf_p0),
    mathri_acosf_p1..p5 run mathri_acosf_p0_cells (Lean: Mathri.Atan.F32.P0.GeoInst.acosf_p0), in the SPMD versions mathri_acosf_p1 (Lean: Mathri.Atan.F32.P1.Inst.acosf_p1),
    mathri_acosf_p6..p22 run mathri_acosf_p6 (Lean: Mathri.Atan.F32.P6.AcosGen.certified), in the SPMD versions mathri_acosf_p1 (Lean: Mathri.Atan.F32.P1.Inst.acosf_p1).
-   Without hardware FMA: mathri_acosf_cr runs mathri_acosf_cr (Lean: Mathri.Atan.F32.CR.CellPoly.AcosGen.cr (axiom: Mathri.TMD.acosf_cell)),
+   Without hardware FMA: mathri_acosf_cr runs mathri_acosf_cr (Lean: Mathri.Atan.F32.CR.CellPoly.SqAcosGen.NoFma.cr (axiom: Mathri.TMD.acosf_cell)),
    mathri_acosf_p0 runs mathri_acosf_p0 (Lean: Mathri.Atan.F32.P0.NoFma.acosf_p0),
    mathri_acosf_p1..p5 run mathri_acosf_p1 (Lean: Mathri.Atan.F32.P1.NoFma.Inst.acosf_p1),
    mathri_acosf_p6..p22 run mathri_acosf_p6 (Lean: Mathri.Atan.F32.P6.NoFma.Inst.acosf_p6).

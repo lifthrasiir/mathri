@@ -1595,7 +1595,7 @@ def asinf : Fam where
   ladderNoFma := [prog Atan.ofAsinf Atan.F32.P6.NoFma.Inst.asinf_p6,
     prog Atan.ofAsinf Atan.F32.P1.NoFma.Inst.asinf_p1,
     prog Atan.ofAsinf Atan.F32.P0.NoFma.asinf_p0,
-    prog Atan.ofAsinfCR Atan.F32.CR.CellPoly.AsinGen.cr]
+    prog Atan.ofAsinfCR Atan.F32.CR.CellPoly.SqAsinGen.NoFma.cr]
   work := [prog Atan.ofAsinf Atan.F32.Inst.asinf_p0w]
   workNoFma := [prog Atan.ofAsinf Atan.F32.Inst.asinf_p0w]
 
@@ -1618,7 +1618,7 @@ def acosf : Fam where
   ladderNoFma := [prog Atan.ofAcosf Atan.F32.P6.NoFma.Inst.acosf_p6,
     prog Atan.ofAcosf Atan.F32.P1.NoFma.Inst.acosf_p1,
     prog Atan.ofAcosf Atan.F32.P0.NoFma.acosf_p0,
-    prog Atan.ofAcosfCR Atan.F32.CR.CellPoly.AcosGen.cr]
+    prog Atan.ofAcosfCR Atan.F32.CR.CellPoly.SqAcosGen.NoFma.cr]
   work := [prog Atan.ofAcosf Atan.F32.Inst.acosf_p0w]
   workNoFma := [prog Atan.ofAcosf Atan.F32.Inst.acosf_p0w]
 
@@ -3549,17 +3549,17 @@ def crModes32NoFma : List CRMode32 :=
      fun {m} _ x hx hd _ => by rw [Erased.out_mk]; exact (Log10.F32.CR.LK.GenNoFma.spec m).1 x hx hd,
      "Mathri.Log10.F32.CR.LK.GenNoFma.spec"⟩,
    ⟨Atan.asinf, .mk Real.arcsin, fun v => |v| ≤ 1, Atan.ofAsinfCR
-     Atan.F32.CR.CellPoly.AsinGen.cr, rfl,
+     Atan.F32.CR.CellPoly.SqAsinGen.NoFma.cr, rfl,
      fun {m} _ x hx hd h0 => by
        rw [Erased.out_mk] at h0 ⊢
-       exact (Atan.F32.CR.CellPoly.AsinGen.spec m).1 x hx hd fun e => h0
+       exact (Atan.F32.CR.CellPoly.SqAsinGen.NoFma.spec m).1 x hx hd fun e => h0
          (by rw [e, Real.arcsin_zero]),
-     "Mathri.Atan.F32.CR.CellPoly.AsinGen.spec"⟩,
+     "Mathri.Atan.F32.CR.CellPoly.SqAsinGen.NoFma.spec"⟩,
    ⟨Atan.acosf, .mk Real.arccos, fun v => |v| ≤ 1, Atan.ofAcosfCR
-     Atan.F32.CR.CellPoly.AcosGen.cr, rfl,
+     Atan.F32.CR.CellPoly.SqAcosGen.NoFma.cr, rfl,
      fun {m} _ x hx hd _ => by
-       rw [Erased.out_mk]; exact (Atan.F32.CR.CellPoly.AcosGen.spec m).1 x hx hd,
-     "Mathri.Atan.F32.CR.CellPoly.AcosGen.spec"⟩,
+       rw [Erased.out_mk]; exact (Atan.F32.CR.CellPoly.SqAcosGen.NoFma.spec m).1 x hx hd,
+     "Mathri.Atan.F32.CR.CellPoly.SqAcosGen.NoFma.spec"⟩,
    ⟨Log1p.log1pf, .mk fun v => Real.log (1 + v), (-1 < ·),
      Log1p.ofLog1pfCR Log1p.F32.CR.Gen.log1pf_cr, rfl, fun {m} _ x hx hd h0 => by
        rw [Erased.out_mk] at h0 ⊢

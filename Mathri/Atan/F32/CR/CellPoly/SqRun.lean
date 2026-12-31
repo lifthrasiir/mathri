@@ -16,6 +16,8 @@ open Mathri.F32 (wordOf)
 
 /-! ## The programs compute the models -/
 
+variable (nf : Bool)
+
 section
 variable (m : Mode) {Γ : List Ty}
 
@@ -25,19 +27,26 @@ private theorem asqPolyIR_evalM (w : Binary64) (ρ : Env Γ) :
       asqPolyM m w := by
   simp only [asqPolyIR, asqPolyM, Exp.evalM, Env.get, fma64M, mul64M, f64w]
 
+private theorem asqApproxIR_evalM (w : Binary64) (ρ : Env Γ) :
+    (asqApproxIR nf (Γ := Γ)).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons w ρ) =
+      asqApprox nf m w := by
+  cases nf
+  · exact asqPolyIR_evalM m w ρ
+  · rfl
+
 set_option maxRecDepth 20000 in
 private theorem asqKerIR_evalM (K C : Binary64) (ax : BitVec 32) (ρ : Env Γ) :
-    (asqKerIR (Γ := Γ)).evalM m (fun w => ExecFloat.Binary.ofNatBits w)
-      (.cons C (.cons K (.cons ax ρ))) = asqKerM m K C ax := by
-  simp only [asqKerIR, Exp.evalM, Env.get, asqPolyIR_evalM]
-  unfold asqKerM
-  rw [show decide (ax.toNat < (0x3f000000#32).toNat) = asqLo ax from rfl]
-  cases asqLo ax <;> rfl
+    (asqKerIR nf (Γ := Γ)).evalM m (fun w => ExecFloat.Binary.ofNatBits w)
+      (.cons C (.cons K (.cons ax ρ))) = asqKerM nf m K C ax := by
+  cases nf <;> simp only [asqKerIR, asqMAIR, Exp.evalM, Env.get, asqApproxIR_evalM]
+  all_goals unfold asqKerM
+  all_goals rw [show decide (ax.toNat < (0x3f000000#32).toNat) = asqLo ax from rfl]
+  all_goals cases asqLo ax <;> rfl
 
 set_option maxRecDepth 20000 in
 private theorem asqAsinKerIR_evalM (ux : BitVec 32) (ρ : Env Γ) :
-    (asqAsinKerIR (Γ := Γ)).evalM m (fun w => ExecFloat.Binary.ofNatBits w)
-      (.cons (ux &&& 0x7fffffff#32) (.cons ux ρ)) = asqAsinKerM m ux := by
+    (asqAsinKerIR nf (Γ := Γ)).evalM m (fun w => ExecFloat.Binary.ofNatBits w)
+      (.cons (ux &&& 0x7fffffff#32) (.cons ux ρ)) = asqAsinKerM nf m ux := by
   simp only [asqAsinKerIR, asqTabKerIR, Exp.evalM, Env.get, asqKerIR_evalM]
   unfold asqAsinKerM asqAsinK asqAsinC
   rw [show decide ((ux &&& 0x7fffffff#32).toNat < (0x3f000000#32).toNat) =
@@ -47,8 +56,8 @@ private theorem asqAsinKerIR_evalM (ux : BitVec 32) (ρ : Env Γ) :
 
 set_option maxRecDepth 20000 in
 private theorem asqAcosKerIR_evalM (ux : BitVec 32) (ρ : Env Γ) :
-    (asqAcosKerIR (Γ := Γ)).evalM m (fun w => ExecFloat.Binary.ofNatBits w)
-      (.cons (ux &&& 0x7fffffff#32) (.cons ux ρ)) = asqAcosKerM m ux := by
+    (asqAcosKerIR nf (Γ := Γ)).evalM m (fun w => ExecFloat.Binary.ofNatBits w)
+      (.cons (ux &&& 0x7fffffff#32) (.cons ux ρ)) = asqAcosKerM nf m ux := by
   simp only [asqAcosKerIR, asqTabKerIR, Exp.evalM, Env.get, asqKerIR_evalM]
   unfold asqAcosKerM asqAcosK asqAcosC
   rw [show decide ((ux &&& 0x7fffffff#32).toNat < (0x3f000000#32).toNat) =
@@ -79,7 +88,7 @@ private theorem asqExcIR_evalM (m : Mode) {H : ExHash} {E : List (Nat × Nat)}
 /-- **`asinf` in the mode `m` is its model.** -/
 theorem asinSqCFn_runM (m : Mode) {E : List (Nat × Nat)} {H : ExHash}
     (hok : E = [] ∨ cpHashOK H E = true) (name : String) (x : Binary32) :
-    (asinSqCFn E H name).runM m x = asinSqCF m E x := by
+    (asinSqCFn nf E H name).runM m x = asinSqCF nf m E x := by
   unfold asinSqCFn Fn1.runM asinSqCIR asinSqCF
   simp only [Exp.evalM, Env.get, decide_eq_true_eq, asqExcIR_evalM m hok, asqSgnIR_evalM,
     asqAsinKerIR_evalM]
@@ -88,7 +97,7 @@ theorem asinSqCFn_runM (m : Mode) {E : List (Nat × Nat)} {H : ExHash}
 /-- **`acosf` in the mode `m` is its model.** -/
 theorem acosSqCFn_runM (m : Mode) {E : List (Nat × Nat)} {H : ExHash}
     (hok : E = [] ∨ cpHashOK H E = true) (name : String) (x : Binary32) :
-    (acosSqCFn E H name).runM m x = acosSqCF m E x := by
+    (acosSqCFn nf E H name).runM m x = acosSqCF nf m E x := by
   unfold acosSqCFn Fn1.runM acosSqCIR acosSqCF
   simp only [Exp.evalM, Env.get, decide_eq_true_eq, asqExcIR_evalM m hok, asqAcosKerIR_evalM]
   rfl
