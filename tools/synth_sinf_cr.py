@@ -143,12 +143,12 @@ PH_BMIN, PH_BMAX = 147, 254
 
 def ph_rows():
     """The limbs of `phQ lo (b + 32) mod 2^128` for `PH_BMIN ≤ b ≤ PH_BMAX` (`crRowOK`)."""
-    T = [[0] * 256 for _ in range(4)]
+    T = [[0] * 128 for _ in range(4)]
     for b in range(PH_BMIN, PH_BMAX + 1):
         q = F(2)**(b + 32 - 55) / PI_LO270
         W = (q.numerator // q.denominator) % 2**128
         for k in range(4):
-            T[k][b] = (W >> (96 - 32 * k)) & 0xffffffff
+            T[k][b % 128] = (W >> (96 - 32 * k)) & 0xffffffff
     return T
 
 

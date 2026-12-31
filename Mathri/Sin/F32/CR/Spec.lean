@@ -31,8 +31,8 @@ def CRWords.ok (W : CRWords) (P : CRTab) (hard : List (ℕ × ℕ)) : Bool :=
   F64.decodes W.wD0 W.qD0 && F64.decodes W.wD1 W.qD1 && F64.decodes W.wS0 W.qS0 &&
   F64.decodes W.wS1 W.qS1 && decide (|W.qD0| ≤ 1 / 2048) && decide (|W.qD1| ≤ 1 / 2 ^ 25) &&
   decide (|W.qS0| ≤ 1 / 8192) && decide (|W.qS1| ≤ 1 / 2 ^ 28) &&
-  decide (W.SN.length = 256) && decide (W.CS.length = 256) && decide (W.T0.length = 256) &&
-  decide (W.T1.length = 256) && decide (W.T2.length = 256) && decide (W.T3.length = 256) &&
+  decide (W.SN.length = 256) && decide (W.CS.length = 256) && decide (W.T0.length = 128) &&
+  decide (W.T1.length = 128) && decide (W.T2.length = 128) && decide (W.T3.length = 128) &&
   (List.range 256).all (fun i => F64.decodes (W.SN.getD i 0).toNat (P.snQ.getD i 0) &&
     F64.decodes (W.CS.getD i 0).toNat (P.csQ.getD i 0)) &&
   (List.range 256).all (fun b => decide (b < 147) || decide (254 < b) ||
@@ -71,8 +71,8 @@ theorem crWords_spec {W : CRWords} {P : CRTab} {hard : List (ℕ × ℕ)} (hW : 
     Fin64 (ExecFloat.Binary.ofNatBits W.wS1) ∧ val (ExecFloat.Binary.ofNatBits W.wS1) = W.qS1 ∧
     |(W.qD0 : ℝ)| ≤ 1 / 2048 ∧ |(W.qD1 : ℝ)| ≤ 1 / 2 ^ 25 ∧ |(W.qS0 : ℝ)| ≤ 1 / 8192 ∧
     |(W.qS1 : ℝ)| ≤ 1 / 2 ^ 28 ∧
-    W.SN.length = 256 ∧ W.CS.length = 256 ∧ W.T0.length = 256 ∧ W.T1.length = 256 ∧
-    W.T2.length = 256 ∧ W.T3.length = 256 ∧
+    W.SN.length = 256 ∧ W.CS.length = 256 ∧ W.T0.length = 128 ∧ W.T1.length = 128 ∧
+    W.T2.length = 128 ∧ W.T3.length = 128 ∧
     (∀ i < 256, Fin64 (ExecFloat.Binary.ofNatBits (W.SN.getD i 0).toNat) ∧
       val (ExecFloat.Binary.ofNatBits (W.SN.getD i 0).toNat) = P.snQ.getD i 0 ∧
       Fin64 (ExecFloat.Binary.ofNatBits (W.CS.getD i 0).toNat) ∧

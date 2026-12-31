@@ -3148,10 +3148,10 @@ MV_INLINE mv_u64x16 mv_in_i64x16(mathri_i64x16 a) { return (mv_u64x16)a; }
 MATHRI_HIDDEN extern const uint64_t mathri_tab_sin_row_coef[1024];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_sinf_cr_cos[256];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_sinf_cr_sin[256];
-MATHRI_HIDDEN extern const uint32_t mathri_tab_sinf_inv_pi_w0[256];
-MATHRI_HIDDEN extern const uint32_t mathri_tab_sinf_inv_pi_w1[256];
-MATHRI_HIDDEN extern const uint32_t mathri_tab_sinf_inv_pi_w2[256];
-MATHRI_HIDDEN extern const uint32_t mathri_tab_sinf_inv_pi_w3[256];
+MATHRI_HIDDEN extern const uint32_t mathri_tab_sinf_inv_pi_w0[128];
+MATHRI_HIDDEN extern const uint32_t mathri_tab_sinf_inv_pi_w1[128];
+MATHRI_HIDDEN extern const uint32_t mathri_tab_sinf_inv_pi_w2[128];
+MATHRI_HIDDEN extern const uint32_t mathri_tab_sinf_inv_pi_w3[128];
 MATHRI_HIDDEN float mathri_sinf_p0_far(float x);
 MATHRI_HIDDEN mv_f32x4 mathri_sinf_p0_far_x4(mv_f32x4 x, mv_mx4 act);
 MATHRI_HIDDEN mv_f32x8 mathri_sinf_p0_far_x8(mv_f32x8 x, mv_mx8 act);

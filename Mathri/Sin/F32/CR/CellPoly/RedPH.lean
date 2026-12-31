@@ -133,8 +133,8 @@ private theorem scpPH_err {J T t s v E e : ℝ} (he : e = 1 / 2 ^ 52) (hJ : |J| 
 set_option maxHeartbeats 1000000 in
 /-- **The Payne–Hanek path in any mode.** -/
 theorem scpPHM_spec (m : Mode) (cos : Bool) {lo hi : ℚ} (hlo : (lo : ℝ) < Real.pi)
-    (hhi : Real.pi < hi) {T0 T1 T2 T3 : List (BitVec 64)} (hl0 : T0.length = 256)
-    (hl1 : T1.length = 256) (hl2 : T2.length = 256) (hl3 : T3.length = 256)
+    (hhi : Real.pi < hi) {T0 T1 T2 T3 : List (BitVec 64)} (hl0 : T0.length = 128)
+    (hl1 : T1.length = 128) (hl2 : T2.length = 128) (hl3 : T3.length = 128)
     (hrows : ∀ b, 147 ≤ b → b ≤ 254 → crRowOK lo hi T0 T1 T2 T3 b = true)
     {x : Binary32} (hx : F32.Fin32 x) (hbig : 2 ^ 20 ≤ |F32.val x|) :
     ∃ N : ℤ,

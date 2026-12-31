@@ -57,9 +57,10 @@ private def crLimbs (W : ℕ) : List ℕ := [W / 2 ^ 96 % 2 ^ 32, W / 2 ^ 64 % 2
 of `2^(b-23)/π` (`phRowOK`). -/
 def crRowOK (lo hi : ℚ) (T0 T1 T2 T3 : List (BitVec 64)) (b : ℕ) : Bool :=
   let W := (phQ lo (b + 32) % 2 ^ 128).toNat
-  phRowOK lo hi (b + 32) && (T0.getD b 0).toNat == W / 2 ^ 96 % 2 ^ 32 &&
-    (T1.getD b 0).toNat == W / 2 ^ 64 % 2 ^ 32 && (T2.getD b 0).toNat == W / 2 ^ 32 % 2 ^ 32 &&
-    (T3.getD b 0).toNat == W % 2 ^ 32
+  -- Only exponents 147 through 254 reach this reduction. The high bit is implicit.
+  phRowOK lo hi (b + 32) && (T0.getD (b % 128) 0).toNat == W / 2 ^ 96 % 2 ^ 32 &&
+    (T1.getD (b % 128) 0).toNat == W / 2 ^ 64 % 2 ^ 32 && (T2.getD (b % 128) 0).toNat == W / 2 ^ 32 % 2 ^ 32 &&
+    (T3.getD (b % 128) 0).toNat == W % 2 ^ 32
 
 /-- The limb arithmetic. -/
 theorem crLimbs_mul (q0 q1 q2 q3 : ℕ) :
@@ -252,8 +253,8 @@ set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 10000 in
 /-- The slow reduction: `t` is within `u·|T| + 2^-95` of `T = |x|·128/π - K`, `K ≡ idx (mod 256)`. -/
 theorem crPH_spec {lo hi : ℚ} (hlo : (lo : ℝ) < Real.pi) (hhi : Real.pi < hi)
-    {T0 T1 T2 T3 : List (BitVec 64)} (hl0 : T0.length = 256) (hl1 : T1.length = 256)
-    (hl2 : T2.length = 256) (hl3 : T3.length = 256)
+    {T0 T1 T2 T3 : List (BitVec 64)} (hl0 : T0.length = 128) (hl1 : T1.length = 128)
+    (hl2 : T2.length = 128) (hl3 : T3.length = 128)
     (hrows : ∀ b, 147 ≤ b → b ≤ 254 → crRowOK lo hi T0 T1 T2 T3 b = true)
     (x : Binary32) (hx : F32.Fin32 x) (hbig : 2 ^ 20 ≤ |F32.val x|) :
     ∃ K : ℤ, ((crPHF T0 T1 T2 T3 (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).2.toNat : ℤ) =
@@ -282,8 +283,8 @@ theorem crPH_spec {lo hi : ℚ} (hlo : (lo : ℝ) < Real.pi) (hhi : Real.pi < hi
     omega
   have hWQ : (W : ℤ) = Q % 2 ^ 128 := by
     rw [hW, Int.toNat_of_nonneg (Int.emod_nonneg _ (by norm_num))]
-  have hidx : ∀ (T : List (BitVec 64)), T.length = 256 → w / 2 ^ 23 % 256 % T.length = b := by
-    intro T hT; rw [hT, hb]; omega
+  have hidx : ∀ (T : List (BitVec 64)), T.length = 128 → w / 2 ^ 23 % 256 % T.length = b % 128 := by
+    intro T hT; rw [hT, hb]
   -- the product
   have hP := crPHW_toNat T0 T1 T2 T3 w hw
     (by rw [hidx T0 hl0, hr0]; omega) (by rw [hidx T1 hl1, hr1]; omega)

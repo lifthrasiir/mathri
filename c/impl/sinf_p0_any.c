@@ -87,10 +87,10 @@ MATHRI_IMPL_ALT float mathri_impl_sinf_p0_any(float x) {
         const uint64_t m = (ux & 0x7fffff) + 0x800000;
         const uint32_t b = (ux >> 23) & 0xff;
         // Multiply m by 128 bits of the table of 2^(b-23)/pi, from 32-bit limbs.
-        const uint64_t P3 = m * mathri_tab_sinf_inv_pi_w3[b];
-        const uint64_t P2 = m * mathri_tab_sinf_inv_pi_w2[b] + (P3 >> 32);
-        const uint64_t P1 = m * mathri_tab_sinf_inv_pi_w1[b] + (P2 >> 32);
-        const uint64_t P0 = m * mathri_tab_sinf_inv_pi_w0[b] + (P1 >> 32);
+        const uint64_t P3 = m * mathri_tab_sinf_inv_pi_w3[b & 127];
+        const uint64_t P2 = m * mathri_tab_sinf_inv_pi_w2[b & 127] + (P3 >> 32);
+        const uint64_t P1 = m * mathri_tab_sinf_inv_pi_w1[b & 127] + (P2 >> 32);
+        const uint64_t P0 = m * mathri_tab_sinf_inv_pi_w0[b & 127] + (P1 >> 32);
         // fhi, flo: the high and low 64 bits of the product.
         const uint64_t fhi = (P0 << 32) + (P1 & 0xffffffff);
         const uint64_t flo = ((P2 & 0xffffffff) << 32) + (P3 & 0xffffffff);
@@ -188,10 +188,10 @@ MATHRI_IMPL_ALT float mathri_impl_sinf_p0_any(float x) {
         const uint64_t m = (ux & 0x7fffff) + 0x800000;
         const uint32_t b = (ux >> 23) & 0xff;
         // Multiply m by 128 bits of the table of 2^(b-23)/pi, from 32-bit limbs.
-        const uint64_t P3 = m * mathri_tab_sinf_inv_pi_w3[b];
-        const uint64_t P2 = m * mathri_tab_sinf_inv_pi_w2[b] + (P3 >> 32);
-        const uint64_t P1 = m * mathri_tab_sinf_inv_pi_w1[b] + (P2 >> 32);
-        const uint64_t P0 = m * mathri_tab_sinf_inv_pi_w0[b] + (P1 >> 32);
+        const uint64_t P3 = m * mathri_tab_sinf_inv_pi_w3[b & 127];
+        const uint64_t P2 = m * mathri_tab_sinf_inv_pi_w2[b & 127] + (P3 >> 32);
+        const uint64_t P1 = m * mathri_tab_sinf_inv_pi_w1[b & 127] + (P2 >> 32);
+        const uint64_t P0 = m * mathri_tab_sinf_inv_pi_w0[b & 127] + (P1 >> 32);
         // fhi, flo: the high and low 64 bits of the product.
         const uint64_t fhi = (P0 << 32) + (P1 & 0xffffffff);
         const uint64_t flo = ((P2 & 0xffffffff) << 32) + (P3 & 0xffffffff);
@@ -309,10 +309,10 @@ MATHRI_IMPL_ALT mathri_f32x4 mathri_impl_sinf_p0_any_x4(mathri_f32x4 x) {
         const mv_u64x4 m = mv_zext_u32x4(mv_add_u32x4(mv_and_u32x4(ux, mv_k_u32x4(k_u32x4[2])), mv_k_u32x4(k_u32x4[3])));
         const mv_u32x4 b = mv_and_u32x4(mv_shr_u32x4(ux, 23), mv_k_u32x4(k_u32x4[1]));
         // Multiply m by 128 bits of the table of 2^(b-23)/pi, from 32-bit limbs.
-        const mv_u64x4 P3 = mv_mulw_u64x4(m, mv_zext_u32x4(mv_gather_u32x4(mathri_tab_sinf_inv_pi_w3, b, 255u)));
-        const mv_u64x4 P2 = mv_add_u64x4(mv_mulw_u64x4(m, mv_zext_u32x4(mv_gather_u32x4(mathri_tab_sinf_inv_pi_w2, b, 255u))), mv_shr_u64x4(P3, 32));
-        const mv_u64x4 P1 = mv_add_u64x4(mv_mulw_u64x4(m, mv_zext_u32x4(mv_gather_u32x4(mathri_tab_sinf_inv_pi_w1, b, 255u))), mv_shr_u64x4(P2, 32));
-        const mv_u64x4 P0 = mv_add_u64x4(mv_mulw_u64x4(m, mv_zext_u32x4(mv_gather_u32x4(mathri_tab_sinf_inv_pi_w0, b, 255u))), mv_shr_u64x4(P1, 32));
+        const mv_u64x4 P3 = mv_mulw_u64x4(m, mv_zext_u32x4(mv_gather_u32x4(mathri_tab_sinf_inv_pi_w3, b, 127u)));
+        const mv_u64x4 P2 = mv_add_u64x4(mv_mulw_u64x4(m, mv_zext_u32x4(mv_gather_u32x4(mathri_tab_sinf_inv_pi_w2, b, 127u))), mv_shr_u64x4(P3, 32));
+        const mv_u64x4 P1 = mv_add_u64x4(mv_mulw_u64x4(m, mv_zext_u32x4(mv_gather_u32x4(mathri_tab_sinf_inv_pi_w1, b, 127u))), mv_shr_u64x4(P2, 32));
+        const mv_u64x4 P0 = mv_add_u64x4(mv_mulw_u64x4(m, mv_zext_u32x4(mv_gather_u32x4(mathri_tab_sinf_inv_pi_w0, b, 127u))), mv_shr_u64x4(P1, 32));
         // fhi, flo: the high and low 64 bits of the product.
         const mv_u64x4 fhi = mv_add_u64x4(mv_shl_u64x4(P0, 32), mv_and_u64x4(P1, mv_k_u64x4(k_u64x4[6])));
         const mv_u64x4 flo = mv_add_u64x4(mv_shl_u64x4(mv_and_u64x4(P2, mv_k_u64x4(k_u64x4[6])), 32), mv_and_u64x4(P3, mv_k_u64x4(k_u64x4[6])));
@@ -426,10 +426,10 @@ MATHRI_IMPL_ALT mathri_f32x4 mathri_impl_sinf_p0_any_x4(mathri_f32x4 x) {
         const mv_u64x4 m = mv_zext_u32x4(mv_add_u32x4(mv_and_u32x4(ux, mv_k_u32x4(k_u32x4[2])), mv_k_u32x4(k_u32x4[3])));
         const mv_u32x4 b = mv_and_u32x4(mv_shr_u32x4(ux, 23), mv_k_u32x4(k_u32x4[1]));
         // Multiply m by 128 bits of the table of 2^(b-23)/pi, from 32-bit limbs.
-        const mv_u64x4 P3 = mv_mulw_u64x4(m, mv_zext_u32x4(mv_gather_u32x4(mathri_tab_sinf_inv_pi_w3, b, 255u)));
-        const mv_u64x4 P2 = mv_add_u64x4(mv_mulw_u64x4(m, mv_zext_u32x4(mv_gather_u32x4(mathri_tab_sinf_inv_pi_w2, b, 255u))), mv_shr_u64x4(P3, 32));
-        const mv_u64x4 P1 = mv_add_u64x4(mv_mulw_u64x4(m, mv_zext_u32x4(mv_gather_u32x4(mathri_tab_sinf_inv_pi_w1, b, 255u))), mv_shr_u64x4(P2, 32));
-        const mv_u64x4 P0 = mv_add_u64x4(mv_mulw_u64x4(m, mv_zext_u32x4(mv_gather_u32x4(mathri_tab_sinf_inv_pi_w0, b, 255u))), mv_shr_u64x4(P1, 32));
+        const mv_u64x4 P3 = mv_mulw_u64x4(m, mv_zext_u32x4(mv_gather_u32x4(mathri_tab_sinf_inv_pi_w3, b, 127u)));
+        const mv_u64x4 P2 = mv_add_u64x4(mv_mulw_u64x4(m, mv_zext_u32x4(mv_gather_u32x4(mathri_tab_sinf_inv_pi_w2, b, 127u))), mv_shr_u64x4(P3, 32));
+        const mv_u64x4 P1 = mv_add_u64x4(mv_mulw_u64x4(m, mv_zext_u32x4(mv_gather_u32x4(mathri_tab_sinf_inv_pi_w1, b, 127u))), mv_shr_u64x4(P2, 32));
+        const mv_u64x4 P0 = mv_add_u64x4(mv_mulw_u64x4(m, mv_zext_u32x4(mv_gather_u32x4(mathri_tab_sinf_inv_pi_w0, b, 127u))), mv_shr_u64x4(P1, 32));
         // fhi, flo: the high and low 64 bits of the product.
         const mv_u64x4 fhi = mv_add_u64x4(mv_shl_u64x4(P0, 32), mv_and_u64x4(P1, mv_k_u64x4(k_u64x4[6])));
         const mv_u64x4 flo = mv_add_u64x4(mv_shl_u64x4(mv_and_u64x4(P2, mv_k_u64x4(k_u64x4[6])), 32), mv_and_u64x4(P3, mv_k_u64x4(k_u64x4[6])));
@@ -552,10 +552,10 @@ MATHRI_IMPL_ALT mathri_f32x8 mathri_impl_sinf_p0_any_x8(mathri_f32x8 x) {
         const mv_u64x8 m = mv_zext_u32x8(mv_add_u32x8(mv_and_u32x8(ux, mv_k_u32x8(k_u32x8[2])), mv_k_u32x8(k_u32x8[3])));
         const mv_u32x8 b = mv_and_u32x8(mv_shr_u32x8(ux, 23), mv_k_u32x8(k_u32x8[1]));
         // Multiply m by 128 bits of the table of 2^(b-23)/pi, from 32-bit limbs.
-        const mv_u64x8 P3 = mv_mulw_u64x8(m, mv_zext_u32x8(mv_gather_u32x8(mathri_tab_sinf_inv_pi_w3, b, 255u)));
-        const mv_u64x8 P2 = mv_add_u64x8(mv_mulw_u64x8(m, mv_zext_u32x8(mv_gather_u32x8(mathri_tab_sinf_inv_pi_w2, b, 255u))), mv_shr_u64x8(P3, 32));
-        const mv_u64x8 P1 = mv_add_u64x8(mv_mulw_u64x8(m, mv_zext_u32x8(mv_gather_u32x8(mathri_tab_sinf_inv_pi_w1, b, 255u))), mv_shr_u64x8(P2, 32));
-        const mv_u64x8 P0 = mv_add_u64x8(mv_mulw_u64x8(m, mv_zext_u32x8(mv_gather_u32x8(mathri_tab_sinf_inv_pi_w0, b, 255u))), mv_shr_u64x8(P1, 32));
+        const mv_u64x8 P3 = mv_mulw_u64x8(m, mv_zext_u32x8(mv_gather_u32x8(mathri_tab_sinf_inv_pi_w3, b, 127u)));
+        const mv_u64x8 P2 = mv_add_u64x8(mv_mulw_u64x8(m, mv_zext_u32x8(mv_gather_u32x8(mathri_tab_sinf_inv_pi_w2, b, 127u))), mv_shr_u64x8(P3, 32));
+        const mv_u64x8 P1 = mv_add_u64x8(mv_mulw_u64x8(m, mv_zext_u32x8(mv_gather_u32x8(mathri_tab_sinf_inv_pi_w1, b, 127u))), mv_shr_u64x8(P2, 32));
+        const mv_u64x8 P0 = mv_add_u64x8(mv_mulw_u64x8(m, mv_zext_u32x8(mv_gather_u32x8(mathri_tab_sinf_inv_pi_w0, b, 127u))), mv_shr_u64x8(P1, 32));
         // fhi, flo: the high and low 64 bits of the product.
         const mv_u64x8 fhi = mv_add_u64x8(mv_shl_u64x8(P0, 32), mv_and_u64x8(P1, mv_k_u64x8(k_u64x8[6])));
         const mv_u64x8 flo = mv_add_u64x8(mv_shl_u64x8(mv_and_u64x8(P2, mv_k_u64x8(k_u64x8[6])), 32), mv_and_u64x8(P3, mv_k_u64x8(k_u64x8[6])));
@@ -669,10 +669,10 @@ MATHRI_IMPL_ALT mathri_f32x8 mathri_impl_sinf_p0_any_x8(mathri_f32x8 x) {
         const mv_u64x8 m = mv_zext_u32x8(mv_add_u32x8(mv_and_u32x8(ux, mv_k_u32x8(k_u32x8[2])), mv_k_u32x8(k_u32x8[3])));
         const mv_u32x8 b = mv_and_u32x8(mv_shr_u32x8(ux, 23), mv_k_u32x8(k_u32x8[1]));
         // Multiply m by 128 bits of the table of 2^(b-23)/pi, from 32-bit limbs.
-        const mv_u64x8 P3 = mv_mulw_u64x8(m, mv_zext_u32x8(mv_gather_u32x8(mathri_tab_sinf_inv_pi_w3, b, 255u)));
-        const mv_u64x8 P2 = mv_add_u64x8(mv_mulw_u64x8(m, mv_zext_u32x8(mv_gather_u32x8(mathri_tab_sinf_inv_pi_w2, b, 255u))), mv_shr_u64x8(P3, 32));
-        const mv_u64x8 P1 = mv_add_u64x8(mv_mulw_u64x8(m, mv_zext_u32x8(mv_gather_u32x8(mathri_tab_sinf_inv_pi_w1, b, 255u))), mv_shr_u64x8(P2, 32));
-        const mv_u64x8 P0 = mv_add_u64x8(mv_mulw_u64x8(m, mv_zext_u32x8(mv_gather_u32x8(mathri_tab_sinf_inv_pi_w0, b, 255u))), mv_shr_u64x8(P1, 32));
+        const mv_u64x8 P3 = mv_mulw_u64x8(m, mv_zext_u32x8(mv_gather_u32x8(mathri_tab_sinf_inv_pi_w3, b, 127u)));
+        const mv_u64x8 P2 = mv_add_u64x8(mv_mulw_u64x8(m, mv_zext_u32x8(mv_gather_u32x8(mathri_tab_sinf_inv_pi_w2, b, 127u))), mv_shr_u64x8(P3, 32));
+        const mv_u64x8 P1 = mv_add_u64x8(mv_mulw_u64x8(m, mv_zext_u32x8(mv_gather_u32x8(mathri_tab_sinf_inv_pi_w1, b, 127u))), mv_shr_u64x8(P2, 32));
+        const mv_u64x8 P0 = mv_add_u64x8(mv_mulw_u64x8(m, mv_zext_u32x8(mv_gather_u32x8(mathri_tab_sinf_inv_pi_w0, b, 127u))), mv_shr_u64x8(P1, 32));
         // fhi, flo: the high and low 64 bits of the product.
         const mv_u64x8 fhi = mv_add_u64x8(mv_shl_u64x8(P0, 32), mv_and_u64x8(P1, mv_k_u64x8(k_u64x8[6])));
         const mv_u64x8 flo = mv_add_u64x8(mv_shl_u64x8(mv_and_u64x8(P2, mv_k_u64x8(k_u64x8[6])), 32), mv_and_u64x8(P3, mv_k_u64x8(k_u64x8[6])));
@@ -796,10 +796,10 @@ MATHRI_IMPL_ALT mathri_f32x16 mathri_impl_sinf_p0_any_x16(mathri_f32x16 x) {
         const mv_u64x16 m = mv_zext_u32x16(mv_add_u32x16(mv_and_u32x16(ux, mv_k_u32x16(k_u32x16[2])), mv_k_u32x16(k_u32x16[3])));
         const mv_u32x16 b = mv_and_u32x16(mv_shr_u32x16(ux, 23), mv_k_u32x16(k_u32x16[1]));
         // Multiply m by 128 bits of the table of 2^(b-23)/pi, from 32-bit limbs.
-        const mv_u64x16 P3 = mv_mulw_u64x16(m, mv_zext_u32x16(mv_gather_u32x16(mathri_tab_sinf_inv_pi_w3, b, 255u)));
-        const mv_u64x16 P2 = mv_add_u64x16(mv_mulw_u64x16(m, mv_zext_u32x16(mv_gather_u32x16(mathri_tab_sinf_inv_pi_w2, b, 255u))), mv_shr_u64x16(P3, 32));
-        const mv_u64x16 P1 = mv_add_u64x16(mv_mulw_u64x16(m, mv_zext_u32x16(mv_gather_u32x16(mathri_tab_sinf_inv_pi_w1, b, 255u))), mv_shr_u64x16(P2, 32));
-        const mv_u64x16 P0 = mv_add_u64x16(mv_mulw_u64x16(m, mv_zext_u32x16(mv_gather_u32x16(mathri_tab_sinf_inv_pi_w0, b, 255u))), mv_shr_u64x16(P1, 32));
+        const mv_u64x16 P3 = mv_mulw_u64x16(m, mv_zext_u32x16(mv_gather_u32x16(mathri_tab_sinf_inv_pi_w3, b, 127u)));
+        const mv_u64x16 P2 = mv_add_u64x16(mv_mulw_u64x16(m, mv_zext_u32x16(mv_gather_u32x16(mathri_tab_sinf_inv_pi_w2, b, 127u))), mv_shr_u64x16(P3, 32));
+        const mv_u64x16 P1 = mv_add_u64x16(mv_mulw_u64x16(m, mv_zext_u32x16(mv_gather_u32x16(mathri_tab_sinf_inv_pi_w1, b, 127u))), mv_shr_u64x16(P2, 32));
+        const mv_u64x16 P0 = mv_add_u64x16(mv_mulw_u64x16(m, mv_zext_u32x16(mv_gather_u32x16(mathri_tab_sinf_inv_pi_w0, b, 127u))), mv_shr_u64x16(P1, 32));
         // fhi, flo: the high and low 64 bits of the product.
         const mv_u64x16 fhi = mv_add_u64x16(mv_shl_u64x16(P0, 32), mv_and_u64x16(P1, mv_k_u64x16(k_u64x16[6])));
         const mv_u64x16 flo = mv_add_u64x16(mv_shl_u64x16(mv_and_u64x16(P2, mv_k_u64x16(k_u64x16[6])), 32), mv_and_u64x16(P3, mv_k_u64x16(k_u64x16[6])));
@@ -913,10 +913,10 @@ MATHRI_IMPL_ALT mathri_f32x16 mathri_impl_sinf_p0_any_x16(mathri_f32x16 x) {
         const mv_u64x16 m = mv_zext_u32x16(mv_add_u32x16(mv_and_u32x16(ux, mv_k_u32x16(k_u32x16[2])), mv_k_u32x16(k_u32x16[3])));
         const mv_u32x16 b = mv_and_u32x16(mv_shr_u32x16(ux, 23), mv_k_u32x16(k_u32x16[1]));
         // Multiply m by 128 bits of the table of 2^(b-23)/pi, from 32-bit limbs.
-        const mv_u64x16 P3 = mv_mulw_u64x16(m, mv_zext_u32x16(mv_gather_u32x16(mathri_tab_sinf_inv_pi_w3, b, 255u)));
-        const mv_u64x16 P2 = mv_add_u64x16(mv_mulw_u64x16(m, mv_zext_u32x16(mv_gather_u32x16(mathri_tab_sinf_inv_pi_w2, b, 255u))), mv_shr_u64x16(P3, 32));
-        const mv_u64x16 P1 = mv_add_u64x16(mv_mulw_u64x16(m, mv_zext_u32x16(mv_gather_u32x16(mathri_tab_sinf_inv_pi_w1, b, 255u))), mv_shr_u64x16(P2, 32));
-        const mv_u64x16 P0 = mv_add_u64x16(mv_mulw_u64x16(m, mv_zext_u32x16(mv_gather_u32x16(mathri_tab_sinf_inv_pi_w0, b, 255u))), mv_shr_u64x16(P1, 32));
+        const mv_u64x16 P3 = mv_mulw_u64x16(m, mv_zext_u32x16(mv_gather_u32x16(mathri_tab_sinf_inv_pi_w3, b, 127u)));
+        const mv_u64x16 P2 = mv_add_u64x16(mv_mulw_u64x16(m, mv_zext_u32x16(mv_gather_u32x16(mathri_tab_sinf_inv_pi_w2, b, 127u))), mv_shr_u64x16(P3, 32));
+        const mv_u64x16 P1 = mv_add_u64x16(mv_mulw_u64x16(m, mv_zext_u32x16(mv_gather_u32x16(mathri_tab_sinf_inv_pi_w1, b, 127u))), mv_shr_u64x16(P2, 32));
+        const mv_u64x16 P0 = mv_add_u64x16(mv_mulw_u64x16(m, mv_zext_u32x16(mv_gather_u32x16(mathri_tab_sinf_inv_pi_w0, b, 127u))), mv_shr_u64x16(P1, 32));
         // fhi, flo: the high and low 64 bits of the product.
         const mv_u64x16 fhi = mv_add_u64x16(mv_shl_u64x16(P0, 32), mv_and_u64x16(P1, mv_k_u64x16(k_u64x16[6])));
         const mv_u64x16 flo = mv_add_u64x16(mv_shl_u64x16(mv_and_u64x16(P2, mv_k_u64x16(k_u64x16[6])), 32), mv_and_u64x16(P3, mv_k_u64x16(k_u64x16[6])));

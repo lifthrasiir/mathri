@@ -43,10 +43,10 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED float mathri_sinf_nofma(float x
         const uint64_t m = (ux & 0x7fffff) + 0x800000;
         const uint32_t b = (ux >> 23) & 0xff;
         // Multiply m by 128 bits of the table of 2^(b-23)/pi, from 32-bit limbs.
-        const uint64_t P3 = m * mathri_tab_sinf_inv_pi_w3[b];
-        const uint64_t P2 = m * mathri_tab_sinf_inv_pi_w2[b] + (P3 >> 32);
-        const uint64_t P1 = m * mathri_tab_sinf_inv_pi_w1[b] + (P2 >> 32);
-        const uint64_t P0 = m * mathri_tab_sinf_inv_pi_w0[b] + (P1 >> 32);
+        const uint64_t P3 = m * mathri_tab_sinf_inv_pi_w3[b & 127];
+        const uint64_t P2 = m * mathri_tab_sinf_inv_pi_w2[b & 127] + (P3 >> 32);
+        const uint64_t P1 = m * mathri_tab_sinf_inv_pi_w1[b & 127] + (P2 >> 32);
+        const uint64_t P0 = m * mathri_tab_sinf_inv_pi_w0[b & 127] + (P1 >> 32);
         // fhi, flo: the high and low 64 bits of the product.
         const uint64_t fhi = (P0 << 32) + (P1 & 0xffffffff);
         const uint64_t flo = ((P2 & 0xffffffff) << 32) + (P3 & 0xffffffff);

@@ -96,8 +96,8 @@ theorem tcp_tan_eq (x : ℝ) (K : ℤ) :
 
 /-- **The reduction**: the kernel is the tail on some `u` and `n` (and the sign word of `x`), with
 `u` near `W = 2|x|/π - K`, and the bit 0 of `n` the parity of `K`. -/
-theorem tcpRed_out (m : Mode) (W : TcpWords) (hl0 : W.T0.length = 256)
-    (hl1 : W.T1.length = 256) (hl2 : W.T2.length = 256) (hl3 : W.T3.length = 256)
+theorem tcpRed_out (m : Mode) (W : TcpWords) (hl0 : W.T0.length = 128)
+    (hl1 : W.T1.length = 128) (hl2 : W.T2.length = 128) (hl3 : W.T3.length = 128)
     (hrows : ∀ b, 147 ≤ b → b ≤ 254 →
       crRowOK Mathri.Real.piLo270 Mathri.Real.piHi270 W.T0 W.T1 W.T2 W.T3 b = true)
     {x : Binary32} (hx : F32.Fin32 x) (hlo : 1 / 4096 ≤ |F32.val x|) :
@@ -156,10 +156,10 @@ theorem tcpRed_out (m : Mode) (W : TcpWords) (hl0 : W.T0.length = 256)
 reduction, the coefficients `cq` of `Ps`, those `pc` of `Pc` and the pieces `b :: rest`
 (`tcpTail_err`). -/
 structure TcpKerOK (W : TcpWords) (cq pc : List ℚ) (a : TcpAcc) (b : ℚ) (rest : List ℚ) : Prop where
-  l0 : W.T0.length = 256
-  l1 : W.T1.length = 256
-  l2 : W.T2.length = 256
-  l3 : W.T3.length = 256
+  l0 : W.T0.length = 128
+  l1 : W.T1.length = 128
+  l2 : W.T2.length = 128
+  l3 : W.T3.length = 128
   rows : ∀ b, 147 ≤ b → b ≤ 254 →
     crRowOK Mathri.Real.piLo270 Mathri.Real.piHi270 W.T0 W.T1 W.T2 W.T3 b = true
   dec : List.Forall₂ (fun (w : Binary64) (c : ℚ) => Fin64 w ∧ val w = (c : ℝ))

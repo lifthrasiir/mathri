@@ -286,7 +286,7 @@ def main() -> None:
     words = ', '.join(f'0x{word(c):016x}' for c in C)
     tabs = '\n'.join(
         f'  T{i} := [\n    ' + ',\n    '.join(', '.join(f'0x{v:08x}#64' for v in T[i][k:k + 6])
-                                           for k in range(0, 256, 6)) + ']' for i in range(4))
+                                           for k in range(128, 256, 6)) + ']' for i in range(4))
     ex = ',\n  '.join(f'(0x{w:08x}, 0x{word(z):016x})' for w, z in exc)
     hm, hb = exhash([w for w, _ in exc]) if exc else (1, 1)
     mono = ' + '.join(f'{rat(di, "ℝ")} * S ^ {i}' for i, di in enumerate(rd))
@@ -450,7 +450,7 @@ set_option maxRecDepth 10000000 in
 theorem pieces : scpPiecesOK cq acc (0 :: rest) = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem lens : W.T0.length = 256 ∧ W.T1.length = 256 ∧ W.T2.length = 256 ∧ W.T3.length = 256 := by
+theorem lens : W.T0.length = 128 ∧ W.T1.length = 128 ∧ W.T2.length = 128 ∧ W.T3.length = 128 := by
   decide +kernel
 
 theorem ker : ScpKerOK W cq acc 0 rest where

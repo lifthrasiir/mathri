@@ -174,10 +174,10 @@ MATHRI_IMPL float mathri_impl_sinf_p0(float x) {
         const uint32_t b = (ux >> 23) & 0xff;
         // F = m * row mod 2^128, exact in 64-bit integer arithmetic, limb by limb from the
         // lowest. F*2^-120 is |x|*128/pi modulo 256, up to 2^-96.
-        const uint64_t p3 = m * mathri_tab_sinf_inv_pi_w3[b];
-        const uint64_t p2 = m * mathri_tab_sinf_inv_pi_w2[b] + (p3 >> 32);
-        const uint64_t p1 = m * mathri_tab_sinf_inv_pi_w1[b] + (p2 >> 32);
-        const uint64_t p0 = m * mathri_tab_sinf_inv_pi_w0[b] + (p1 >> 32);
+        const uint64_t p3 = m * mathri_tab_sinf_inv_pi_w3[b & 127];
+        const uint64_t p2 = m * mathri_tab_sinf_inv_pi_w2[b & 127] + (p3 >> 32);
+        const uint64_t p1 = m * mathri_tab_sinf_inv_pi_w1[b & 127] + (p2 >> 32);
+        const uint64_t p0 = m * mathri_tab_sinf_inv_pi_w0[b & 127] + (p1 >> 32);
         const uint64_t fhi = (p0 << 32) + (p1 & 0xffffffff);
         const uint64_t flo = ((p2 & 0xffffffff) << 32) + (p3 & 0xffffffff);
         // The table index is the top byte of fhi rounded (r >> 56); rem is what the rounding
@@ -383,10 +383,10 @@ MATHRI_IMPL mathri_f32x4 mathri_impl_sinf_p0_x4(mathri_f32x4 x) {
         const mv_u32x4 b = mv_and_u32x4(mv_shr_u32x4(ux, 23), mv_k_u32x4(k_u32x4[4]));
         // F = m * row mod 2^128, exact in 64-bit integer arithmetic, limb by limb from the
         // lowest. F*2^-120 is |x|*128/pi modulo 256, up to 2^-96.
-        const mv_u64x4 p3 = mv_mulw_u64x4(m, mv_zext_u32x4(mv_gather_u32x4(mathri_tab_sinf_inv_pi_w3, b, 255u)));
-        const mv_u64x4 p2 = mv_add_u64x4(mv_mulw_u64x4(m, mv_zext_u32x4(mv_gather_u32x4(mathri_tab_sinf_inv_pi_w2, b, 255u))), mv_shr_u64x4(p3, 32));
-        const mv_u64x4 p1 = mv_add_u64x4(mv_mulw_u64x4(m, mv_zext_u32x4(mv_gather_u32x4(mathri_tab_sinf_inv_pi_w1, b, 255u))), mv_shr_u64x4(p2, 32));
-        const mv_u64x4 p0 = mv_add_u64x4(mv_mulw_u64x4(m, mv_zext_u32x4(mv_gather_u32x4(mathri_tab_sinf_inv_pi_w0, b, 255u))), mv_shr_u64x4(p1, 32));
+        const mv_u64x4 p3 = mv_mulw_u64x4(m, mv_zext_u32x4(mv_gather_u32x4(mathri_tab_sinf_inv_pi_w3, b, 127u)));
+        const mv_u64x4 p2 = mv_add_u64x4(mv_mulw_u64x4(m, mv_zext_u32x4(mv_gather_u32x4(mathri_tab_sinf_inv_pi_w2, b, 127u))), mv_shr_u64x4(p3, 32));
+        const mv_u64x4 p1 = mv_add_u64x4(mv_mulw_u64x4(m, mv_zext_u32x4(mv_gather_u32x4(mathri_tab_sinf_inv_pi_w1, b, 127u))), mv_shr_u64x4(p2, 32));
+        const mv_u64x4 p0 = mv_add_u64x4(mv_mulw_u64x4(m, mv_zext_u32x4(mv_gather_u32x4(mathri_tab_sinf_inv_pi_w0, b, 127u))), mv_shr_u64x4(p1, 32));
         const mv_u64x4 fhi = mv_add_u64x4(mv_shl_u64x4(p0, 32), mv_and_u64x4(p1, mv_k_u64x4(k_u64x4[8])));
         const mv_u64x4 flo = mv_add_u64x4(mv_shl_u64x4(mv_and_u64x4(p2, mv_k_u64x4(k_u64x4[8])), 32), mv_and_u64x4(p3, mv_k_u64x4(k_u64x4[8])));
         // The table index is the top byte of fhi rounded (r >> 56); rem is what the rounding
@@ -599,10 +599,10 @@ MATHRI_IMPL mathri_f32x8 mathri_impl_sinf_p0_x8(mathri_f32x8 x) {
         const mv_u32x8 b = mv_and_u32x8(mv_shr_u32x8(ux, 23), mv_k_u32x8(k_u32x8[4]));
         // F = m * row mod 2^128, exact in 64-bit integer arithmetic, limb by limb from the
         // lowest. F*2^-120 is |x|*128/pi modulo 256, up to 2^-96.
-        const mv_u64x8 p3 = mv_mulw_u64x8(m, mv_zext_u32x8(mv_gather_u32x8(mathri_tab_sinf_inv_pi_w3, b, 255u)));
-        const mv_u64x8 p2 = mv_add_u64x8(mv_mulw_u64x8(m, mv_zext_u32x8(mv_gather_u32x8(mathri_tab_sinf_inv_pi_w2, b, 255u))), mv_shr_u64x8(p3, 32));
-        const mv_u64x8 p1 = mv_add_u64x8(mv_mulw_u64x8(m, mv_zext_u32x8(mv_gather_u32x8(mathri_tab_sinf_inv_pi_w1, b, 255u))), mv_shr_u64x8(p2, 32));
-        const mv_u64x8 p0 = mv_add_u64x8(mv_mulw_u64x8(m, mv_zext_u32x8(mv_gather_u32x8(mathri_tab_sinf_inv_pi_w0, b, 255u))), mv_shr_u64x8(p1, 32));
+        const mv_u64x8 p3 = mv_mulw_u64x8(m, mv_zext_u32x8(mv_gather_u32x8(mathri_tab_sinf_inv_pi_w3, b, 127u)));
+        const mv_u64x8 p2 = mv_add_u64x8(mv_mulw_u64x8(m, mv_zext_u32x8(mv_gather_u32x8(mathri_tab_sinf_inv_pi_w2, b, 127u))), mv_shr_u64x8(p3, 32));
+        const mv_u64x8 p1 = mv_add_u64x8(mv_mulw_u64x8(m, mv_zext_u32x8(mv_gather_u32x8(mathri_tab_sinf_inv_pi_w1, b, 127u))), mv_shr_u64x8(p2, 32));
+        const mv_u64x8 p0 = mv_add_u64x8(mv_mulw_u64x8(m, mv_zext_u32x8(mv_gather_u32x8(mathri_tab_sinf_inv_pi_w0, b, 127u))), mv_shr_u64x8(p1, 32));
         const mv_u64x8 fhi = mv_add_u64x8(mv_shl_u64x8(p0, 32), mv_and_u64x8(p1, mv_k_u64x8(k_u64x8[8])));
         const mv_u64x8 flo = mv_add_u64x8(mv_shl_u64x8(mv_and_u64x8(p2, mv_k_u64x8(k_u64x8[8])), 32), mv_and_u64x8(p3, mv_k_u64x8(k_u64x8[8])));
         // The table index is the top byte of fhi rounded (r >> 56); rem is what the rounding
@@ -816,10 +816,10 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_sinf_p0_x16(mathri_f32x16 x) {
         const mv_u32x16 b = mv_and_u32x16(mv_shr_u32x16(ux, 23), mv_k_u32x16(k_u32x16[4]));
         // F = m * row mod 2^128, exact in 64-bit integer arithmetic, limb by limb from the
         // lowest. F*2^-120 is |x|*128/pi modulo 256, up to 2^-96.
-        const mv_u64x16 p3 = mv_mulw_u64x16(m, mv_zext_u32x16(mv_gather_u32x16(mathri_tab_sinf_inv_pi_w3, b, 255u)));
-        const mv_u64x16 p2 = mv_add_u64x16(mv_mulw_u64x16(m, mv_zext_u32x16(mv_gather_u32x16(mathri_tab_sinf_inv_pi_w2, b, 255u))), mv_shr_u64x16(p3, 32));
-        const mv_u64x16 p1 = mv_add_u64x16(mv_mulw_u64x16(m, mv_zext_u32x16(mv_gather_u32x16(mathri_tab_sinf_inv_pi_w1, b, 255u))), mv_shr_u64x16(p2, 32));
-        const mv_u64x16 p0 = mv_add_u64x16(mv_mulw_u64x16(m, mv_zext_u32x16(mv_gather_u32x16(mathri_tab_sinf_inv_pi_w0, b, 255u))), mv_shr_u64x16(p1, 32));
+        const mv_u64x16 p3 = mv_mulw_u64x16(m, mv_zext_u32x16(mv_gather_u32x16(mathri_tab_sinf_inv_pi_w3, b, 127u)));
+        const mv_u64x16 p2 = mv_add_u64x16(mv_mulw_u64x16(m, mv_zext_u32x16(mv_gather_u32x16(mathri_tab_sinf_inv_pi_w2, b, 127u))), mv_shr_u64x16(p3, 32));
+        const mv_u64x16 p1 = mv_add_u64x16(mv_mulw_u64x16(m, mv_zext_u32x16(mv_gather_u32x16(mathri_tab_sinf_inv_pi_w1, b, 127u))), mv_shr_u64x16(p2, 32));
+        const mv_u64x16 p0 = mv_add_u64x16(mv_mulw_u64x16(m, mv_zext_u32x16(mv_gather_u32x16(mathri_tab_sinf_inv_pi_w0, b, 127u))), mv_shr_u64x16(p1, 32));
         const mv_u64x16 fhi = mv_add_u64x16(mv_shl_u64x16(p0, 32), mv_and_u64x16(p1, mv_k_u64x16(k_u64x16[8])));
         const mv_u64x16 flo = mv_add_u64x16(mv_shl_u64x16(mv_and_u64x16(p2, mv_k_u64x16(k_u64x16[8])), 32), mv_and_u64x16(p3, mv_k_u64x16(k_u64x16[8])));
         // The table index is the top byte of fhi rounded (r >> 56); rem is what the rounding

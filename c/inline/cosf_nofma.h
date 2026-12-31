@@ -45,10 +45,10 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED float mathri_cosf_nofma(float x
         const uint64_t m = (ux & 0x7fffff) + 0x800000;
         const uint32_t b = (ux >> 23) & 0xff;
         // The product in 32-bit limbs, lowest first, propagating the carries.
-        const uint64_t p3 = m * mathri_tab_sinf_inv_pi_w3[b];
-        const uint64_t p2 = m * mathri_tab_sinf_inv_pi_w2[b] + (p3 >> 32);
-        const uint64_t p1 = m * mathri_tab_sinf_inv_pi_w1[b] + (p2 >> 32);
-        const uint64_t p0 = m * mathri_tab_sinf_inv_pi_w0[b] + (p1 >> 32);
+        const uint64_t p3 = m * mathri_tab_sinf_inv_pi_w3[b & 127];
+        const uint64_t p2 = m * mathri_tab_sinf_inv_pi_w2[b & 127] + (p3 >> 32);
+        const uint64_t p1 = m * mathri_tab_sinf_inv_pi_w1[b & 127] + (p2 >> 32);
+        const uint64_t p0 = m * mathri_tab_sinf_inv_pi_w0[b & 127] + (p1 >> 32);
         const uint64_t fhi = (p0 << 32) + (p1 & 0xffffffff);
         const uint64_t flo = ((p2 & 0xffffffff) << 32) + (p3 & 0xffffffff);
 

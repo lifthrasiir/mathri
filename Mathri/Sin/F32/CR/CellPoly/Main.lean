@@ -144,8 +144,8 @@ noncomputable def scpSign (cos : Bool) (x : ℝ) (K : ℤ) : ℝ :=
 
 /-- **The reduction**: the kernel is the tail on some `u` and `nb`, with `u` near
 `U = |x|/π + s0 - K`, and the bit 0 of `nb` set exactly when `f(x) = -sin(πU)`. -/
-theorem scpRed_out (m : Mode) (cos : Bool) (W : ScpWords) (hl0 : W.T0.length = 256)
-    (hl1 : W.T1.length = 256) (hl2 : W.T2.length = 256) (hl3 : W.T3.length = 256)
+theorem scpRed_out (m : Mode) (cos : Bool) (W : ScpWords) (hl0 : W.T0.length = 128)
+    (hl1 : W.T1.length = 128) (hl2 : W.T2.length = 128) (hl3 : W.T3.length = 128)
     (hrows : ∀ b, 147 ≤ b → b ≤ 254 →
       crRowOK Mathri.Real.piLo270 Mathri.Real.piHi270 W.T0 W.T1 W.T2 W.T3 b = true)
     {x : Binary32} (hx : F32.Fin32 x) (hlo : 1 / 4096 ≤ |F32.val x|) :
@@ -245,10 +245,10 @@ theorem scpSign_cases (cos : Bool) (x : ℝ) (K : ℤ) :
 /-- The checks of the kernel's words, beside the instance's: the tables of the Payne–Hanek
 reduction, the coefficients `cq` and the pieces `b :: rest` (`scpTail_err`). -/
 structure ScpKerOK (W : ScpWords) (cq : List ℚ) (a : ScpAcc) (b : ℚ) (rest : List ℚ) : Prop where
-  l0 : W.T0.length = 256
-  l1 : W.T1.length = 256
-  l2 : W.T2.length = 256
-  l3 : W.T3.length = 256
+  l0 : W.T0.length = 128
+  l1 : W.T1.length = 128
+  l2 : W.T2.length = 128
+  l3 : W.T3.length = 128
   rows : ∀ b, 147 ≤ b → b ≤ 254 →
     crRowOK Mathri.Real.piLo270 Mathri.Real.piHi270 W.T0 W.T1 W.T2 W.T3 b = true
   dec : List.Forall₂ (fun (w : Binary64) (c : ℚ) => Fin64 w ∧ val w = (c : ℝ))
