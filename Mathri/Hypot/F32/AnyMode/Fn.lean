@@ -49,26 +49,33 @@ noncomputable def anF (m : IR.Mode) (x y : Binary32) : Binary32 :=
 
 /-- The program. -/
 def anFn : Fn2 := ⟨"mathri_hypotf_p1_any",
-  .note (.rem "In the caller's rounding mode: faithful. NaN, undecided, for |x| or |y| from 2^127 \
-      up \
-      and for two zeros.") <|
+  .note (.rem "Decide when the larger absolute word is in [1, 0x7f000000).") <|
     .let_ "wx" (.and (.bits (v# 1)) (.word 0x7fffffff#32))
   (.let_ "wy" (.and (.bits (v# 1)) (.word 0x7fffffff#32))
-    (.ite (.expect (.ult (v# 1) (.word 0x7f000000#32)) true)
-      (.ite (.expect (.ult (v# 0) (.word 0x7f000000#32)) true)
-        (.ite (.expect (.ult (.word 0#32) (.or (v# 1) (v# 0))) true)
-          (bodyIR (v# 3) (v# 2))
-          (.ofBits (.word 0x7fc00000#32)))
-        (.ofBits (.word 0x7fc00000#32)))
+    (.ite (.expect (.ult (.isub (.ite (.ult (v# 1) (v# 0)) (v# 0) (v# 1)) (.word 1#32))
+        (.word 0x7effffff#32)) true)
+      (bodyIR (v# 3) (v# 2))
       (.ofBits (.word 0x7fc00000#32))))⟩
 
 /-- The same program as the fast path of `mathri_hypotf_cr`'s directed modes. -/
 def anCRFn : Fn2 := ⟨"mathri_hypotf_cr_any", anFn.body⟩
 
+/-- One unsigned test of the larger magnitude excludes the pair of zeros by wraparound.
+It also rules out either word reaching 2^127. -/
+private theorem inRange (a b : BitVec 32) :
+    ((if a.toNat < b.toNat then b else a) - 1#32).toNat < (0x7effffff#32).toNat ↔
+      a.toNat < (0x7f000000#32).toNat ∧ b.toNat < (0x7f000000#32).toNat ∧
+      (0#32).toNat < (a ||| b).toNat := by
+  rw [BitVec.toNat_sub, show (1#32).toNat = 1 from rfl,
+    show (0x7effffff#32).toNat = 0x7effffff from rfl,
+    show (0x7f000000#32).toNat = 0x7f000000 from rfl,
+    show (0#32).toNat = 0 from rfl, BitVec.toNat_or, Nat.pos_iff_ne_zero, ne_eq, Nat.or_eq_zero_iff]
+  split_ifs <;> omega
+
 theorem anFn_runM (m : IR.Mode) (x y : Binary32) : anFn.runM m x y = anF m x y := by
   unfold anFn Fn2.runM anF bodyIR
-  simp only [Exp.evalM, Env.get, decide_eq_true_eq]
-  rfl
+  simp only [Exp.evalM, Env.get, decide_eq_true_eq, inRange]
+  split_ifs <;> first | rfl | tauto
 
 /-! ## Correctness -/
 
