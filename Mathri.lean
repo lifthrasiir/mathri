@@ -5252,6 +5252,7 @@ public import Mathri.Promise.Alt2
 public import Mathri.Promise.AltDir64
 public import Mathri.Promise.AltHot
 public import Mathri.Promise.Far
+public import Mathri.Promise.Tiny64
 public import Mathri.Promise.Try
 public import Mathri.Promise.TryIn
 public import Mathri.Promise.TrySplit

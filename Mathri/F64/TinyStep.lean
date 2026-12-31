@@ -1,7 +1,7 @@
 /-
 One step off a binary64 value, in a directed mode: the value `v` of a function at a tiny argument is strictly
 between a binary64 `x` (the argument of an odd function, or the constant `1`) and `x`'s neighbour, on a known
-side, at most `|x|/2^54` away. Then `x + t` or `x - t`, `t = ±2^-1022` or `±2^-1074`, computed in the mode, is `v` rounded in
+side, at most `|x|/2^54` away (or strictly below `|x|/2^53` in `subStepM_isRound_lt`). Then `x + t` or `x - t`, `t = ±2^-1022` or `±2^-1074`, computed in the mode, is `v` rounded in
 the mode (`stepM_isRound`, `subStepM_isRound`, `oneStepM_isRound`): no grid point separates the two (`roundAtM_gap`). No flag but
 inexact, and no table or polynomial.
 -/
@@ -93,39 +93,54 @@ theorem roundAtM_gap {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero)
   · rw [min_eq_right huv, max_eq_left huv] at h
     exact (key v u huv h).symm
 
-/-- Another grid point is more than `|x|/2^54` away from the binary64 `x`. -/
-theorem grid_dist {x g : ℝ} (hx : OnGrid x) (hg : OnGrid g) (h0 : x ≠ 0) (hne : g ≠ x) :
-    |x| / 2 ^ 54 < |g - x| := by
-  have hax : (0 : ℝ) < |x| := abs_pos.2 h0
-  obtain ⟨E, hE1, hE2⟩ := exists_mem_Ico_zpow hax (one_lt_two : (1 : ℝ) < 2)
-  have e1 : (2 : ℝ) ^ (E + 1) = 2 ^ (E - 53) * 2 ^ 54 := by
-    rw [← zpow_natCast (2 : ℝ) 54, ← zpow_add₀ (by norm_num)]; congr 1; omega
-  have e2 : (2 : ℝ) ^ E = 2 ^ (E - 53) * 2 ^ 53 := by
-    rw [← zpow_natCast (2 : ℝ) 53, ← zpow_add₀ (by norm_num)]; congr 1; omega
-  have e3 : (2 : ℝ) ^ (E - 1) = 2 ^ (E - 53) * 2 ^ 52 := by
-    rw [← zpow_natCast (2 : ℝ) 52, ← zpow_add₀ (by norm_num)]; congr 1; omega
-  have hq : (0 : ℝ) < 2 ^ (E - 53) := two_zpow_pos _
-  have hlt : |x| / 2 ^ 54 < 2 ^ (E - 53) := by
-    rw [div_lt_iff₀ (by norm_num), ← e1]; exact hE2
-  refine lt_of_le_of_lt le_rfl (lt_of_not_ge fun hc => ?_)
-  have hgx : |g - x| < 2 ^ (E - 53) := lt_of_le_of_lt hc hlt
-  have hglo : (2 : ℝ) ^ (E - 1) ≤ |g| := by
-    have h1 := abs_sub_abs_le_abs_sub x g
-    rw [abs_sub_comm] at h1
-    rw [e3]
-    rw [e2] at hE1
-    linarith only [h1, hE1, hgx, hq]
-  obtain ⟨M, hM⟩ := exists_int_of_le hg (E - 1) hglo
-  obtain ⟨N, hN⟩ := exists_int_of_le hx E hE1
-  have hN' : x = ((2 * N : ℤ) : ℝ) * 2 ^ (E - 53) := by
-    rw [hN, show E - 52 = (E - 53) + 1 by omega, zpow_add_one₀ (by norm_num)]; push_cast; ring
-  rw [show E - 1 - 52 = E - 53 by omega] at hM
-  have hMN : M ≠ 2 * N := fun h => hne (by rw [hM, hN', h])
-  have h1 : (1 : ℝ) ≤ |((M - 2 * N : ℤ) : ℝ)| := by
+/-- Above the bottom of a binade, two distinct grid points are separated by at least its spacing. -/
+private theorem grid_sep {x g : ℝ} (hx : OnGrid x) (hg : OnGrid g) (hne : g ≠ x)
+    (E : ℤ) (lx : (2 : ℝ) ^ E ≤ |x|) (lg : (2 : ℝ) ^ E ≤ |g|) :
+    (2 : ℝ) ^ (E - 52) ≤ |g - x| := by
+  obtain ⟨M, hM⟩ := exists_int_of_le hg E lg
+  obtain ⟨N, hN⟩ := exists_int_of_le hx E lx
+  have hMN : M ≠ N := fun h => hne (by rw [hM, hN, h])
+  have h1 : (1 : ℝ) ≤ |((M - N : ℤ) : ℝ)| := by
     exact_mod_cast Int.one_le_abs (sub_ne_zero.2 hMN)
-  have h2 : g - x = ((M - 2 * N : ℤ) : ℝ) * 2 ^ (E - 53) := by rw [hM, hN']; push_cast; ring
-  rw [h2, abs_mul, abs_of_pos hq] at hgx
-  exact absurd hgx (not_lt.2 (le_mul_of_one_le_left hq.le h1))
+  rw [hM, hN, ← sub_mul, abs_mul, abs_of_pos (two_zpow_pos _)]
+  push_cast at h1
+  exact le_mul_of_one_le_left (two_zpow_pos _).le h1
+
+/-- The relative spacing is at least `2^-53`, including the step toward zero at a power of two. -/
+theorem grid_dist {x g : ℝ} (hx : OnGrid x) (hg : OnGrid g) (h0 : x ≠ 0) (hne : g ≠ x) :
+    |x| / 2 ^ 53 ≤ |g - x| := by
+  obtain ⟨E, hE1, hE2⟩ := exists_mem_Ico_zpow (abs_pos.2 h0) (one_lt_two : (1 : ℝ) < 2)
+  have e1 : (2 : ℝ) ^ (E + 1) = 2 ^ (E - 52) * 2 ^ 53 := by
+    rw [← zpow_natCast (2 : ℝ) 53, ← zpow_add₀ (by norm_num)]; congr 1; omega
+  have e2 : (2 : ℝ) ^ E = 2 ^ (E - 52) * 2 ^ 52 := by
+    rw [← zpow_natCast (2 : ℝ) 52, ← zpow_add₀ (by norm_num)]; congr 1; omega
+  have hq := two_zpow_pos (E - 52)
+  have hlt : |x| / 2 ^ 53 < 2 ^ (E - 52) := by
+    rw [div_lt_iff₀ (by norm_num), ← e1]; exact hE2
+  by_cases hglo : (2 : ℝ) ^ E ≤ |g|
+  · exact hlt.le.trans (grid_sep hx hg hne E hE1 hglo)
+  have close := abs_sub_abs_le_abs_sub x g
+  rw [abs_sub_comm] at close
+  rcases hE1.eq_or_lt with he | he
+  · have prev : (2 : ℝ) ^ (E - 1) = |x| / 2 := by
+      rw [← he, zpow_sub₀ (by norm_num), zpow_one]
+    by_cases h : (2 : ℝ) ^ (E - 1) ≤ |g|
+    · have p := grid_sep hx hg hne (E - 1) (by rw [prev]; linarith only [abs_nonneg x]) h
+      rw [← he, ← zpow_natCast (2 : ℝ) 53, ← zpow_sub₀ (by norm_num)]
+      exact le_trans (le_of_eq (by congr 1; omega)) p
+    · rw [prev] at h
+      linarith only [h, close, abs_nonneg x]
+  · -- Unless x is the boundary itself, it is at least one spacing above the boundary.
+    obtain ⟨N, hN⟩ := exists_int_of_le hx E hE1
+    have hw : |x| = 2 ^ (E - 52) * (|N| : ℤ) := by
+      rw [hN, abs_mul, abs_of_pos hq, Int.cast_abs, mul_comm]
+    have hn : (2 : ℤ) ^ 52 < |N| := by
+      rw [e2, hw] at he
+      exact_mod_cast (lt_of_mul_lt_mul_left he hq.le)
+    have hn1 : (2 : ℝ) ^ 52 + 1 ≤ (|N| : ℤ) := by exact_mod_cast (show (2 : ℤ) ^ 52 + 1 ≤ |N| by omega)
+    have t := mul_le_mul_of_nonneg_left hn1 hq.le
+    rw [← hw, mul_add, ← e2, mul_one] at t
+    linarith only [t, close, hglo, hlt]
 
 /-- The word of `2^-1022`. -/
 def minNormalW : BitVec 64 := 0x0010000000000000#64
@@ -221,36 +236,36 @@ private theorem oneVal : Fin64 (ExecFloat.Binary.ofNatBits 0x3ff0000000000000 : 
   have := of_decodes (w := 0x3ff0000000000000) (q := 1) (by decide +kernel)
   push_cast at this; exact this
 
-/-- The core: `v` on the side of `x` where `x + t` lies, within `|x|/2^54`, rounds as `x + t`. -/
+/-- The core: `v` on the side of `x` where `x + t` lies, less than `|x|/2^53` away, rounds as `x + t`. -/
 private theorem step_core {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {x v t : ℝ}
     (hx : OnGrid x) (hlo : 2 ^ (-1020 : ℤ) ≤ |x|) (hhi : |x| ≤ 2 ^ (900 : ℤ))
-    (htx : |t| ≤ |x| / 2 ^ 54) (hside : 0 < (v - x) * t) (hclose : |v - x| ≤ |x| / 2 ^ 54)
+    (htx : |t| < |x| / 2 ^ 53) (hside : 0 < (v - x) * t) (hclose : |v - x| < |x| / 2 ^ 53)
     {y : Binary64} (fy : Fin64 y) (vy : val y = Model.roundAt fmt (x + t) m) : IsRound m v y := by
   have hloPos := two_zpow_pos (-1020)
   have hx0 : x ≠ 0 := abs_pos.1 (hloPos.trans_le hlo)
   -- no grid point between `x + t` and `v`
   have gap : Model.roundAt fmt (x + t) m = Model.roundAt fmt v m := by
     refine roundAtM_gap hm fun g hg h1 h2 => ?_
-    have hgx : 0 < (g - x) * t ∧ |g - x| ≤ |x| / 2 ^ 54 := by
-      have a := abs_le.1 htx
-      have b := abs_le.1 hclose
+    have hgx : 0 < (g - x) * t ∧ |g - x| < |x| / 2 ^ 53 := by
+      have a := abs_lt.1 htx
+      have b := abs_lt.1 hclose
       rcases mul_pos_iff.1 hside with ⟨hv, ht0⟩ | ⟨hv, ht0⟩
       · have l : x < min (x + t) v := lt_min (by linarith only [ht0]) (by linarith only [hv])
-        have r : max (x + t) v ≤ x + |x| / 2 ^ 54 := max_le (by linarith only [a.2]) (by linarith only [b.2])
+        have r : max (x + t) v < x + |x| / 2 ^ 53 := max_lt (by linarith only [a.2]) (by linarith only [b.2])
         have hgp : 0 < g - x := by linarith only [l, h1]
         exact ⟨mul_pos hgp ht0, by rw [abs_of_pos hgp]; linarith only [r, h2]⟩
       · have l : max (x + t) v < x := max_lt (by linarith only [ht0]) (by linarith only [hv])
-        have r : x - |x| / 2 ^ 54 ≤ min (x + t) v := le_min (by linarith only [a.1]) (by linarith only [b.1])
+        have r : x - |x| / 2 ^ 53 < min (x + t) v := lt_min (by linarith only [a.1]) (by linarith only [b.1])
         have hgn : g - x < 0 := by linarith only [l, h2]
         exact ⟨mul_pos_of_neg_of_neg hgn ht0, by rw [abs_of_neg hgn]; linarith only [r, h1]⟩
     have hne : g ≠ x := fun h => by rw [h, sub_self, zero_mul] at hgx; exact lt_irrefl _ hgx.1
-    exact absurd hgx.2 (not_le.2 (grid_dist hx hg hx0 hne))
+    exact absurd hgx.2 (not_lt.2 (grid_dist hx hg hx0 hne))
   rw [gap] at vy
-  have hv1 : |x| - |x| / 2 ^ 54 ≤ |v| := by
+  have hv1 : |x| - |x| / 2 ^ 53 ≤ |v| := by
     have := abs_sub_abs_le_abs_sub x v
     rw [abs_sub_comm x v] at this
     linarith only [this, hclose]
-  have hv2 : |v| ≤ |x| + |x| / 2 ^ 54 := by
+  have hv2 : |v| ≤ |x| + |x| / 2 ^ 53 := by
     have := abs_sub_abs_le_abs_sub v x
     linarith only [this, hclose]
   have g1 : OnGrid ((2 : ℝ) ^ (-1021 : ℤ)) := by
@@ -295,7 +310,7 @@ private theorem step_mag (mag : BitVec 64) (e : ℤ)
     {x : Binary64} (hx : Fin64 x) (hlo : 2 ^ (-1020 : ℤ) ≤ |val x|) (hhi : |val x| ≤ 2 ^ (900 : ℤ))
     (hsmall : (2 : ℝ) ^ e ≤ |val x| / 2 ^ 54)
     {v : ℝ} (hside : 0 < (v - val x) * (if out then val x else -val x))
-    (hclose : |v - val x| ≤ |val x| / 2 ^ 54) : IsRound m v (stepM m out x mag) := by
+    (hclose : |v - val x| < |val x| / 2 ^ 53) : IsRound m v (stepM m out x mag) := by
   have hx0 : val x ≠ 0 := abs_pos.1 ((two_zpow_pos (-1020)).trans_le hlo)
   set ux := BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) with hux
   have hw : ux.toNat = ExecFloat.Binary.toNatBits x := by
@@ -363,7 +378,9 @@ private theorem step_mag (mag : BitVec 64) (e : ℤ)
     rw [show (901 : ℤ) = 900 + 1 by norm_num, zpow_add_one₀ (by norm_num)] at b
     linarith only [hhi, a, b]
   obtain ⟨fy, vy⟩ := addM_spec m hx ft big
-  exact step_core hm (onGrid_val hx) hlo hhi (ht.le.trans hsmall) hside' hclose fy vy
+  exact step_core hm (onGrid_val hx) hlo hhi (by
+    rw [ht]
+    linarith only [hsmall, abs_pos.2 hx0]) hside' hclose fy vy
 
 /-- **One step off the argument**, in a directed mode: `v` strictly on the side `out` of `x` (away from zero or
 toward it) and within `|x|/2^54` of it rounds to `stepM m out x`. -/
@@ -373,7 +390,7 @@ theorem stepM_isRound {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero
     (hclose : |v - val x| ≤ |val x| / 2 ^ 54) : IsRound m v (stepM m out x) := by
   refine step_mag minNormalW (-1022) tPos tNeg hm hx
     (le_trans (zpow_le_zpow_right₀ (by norm_num : (1 : ℝ) ≤ 2) (by norm_num : (-1020 : ℤ) ≤ -960)) hlo)
-    hhi ?_ hside hclose
+    hhi ?_ hside (by linarith only [hclose, hlo, two_zpow_pos (-960)])
   rw [le_div_iff₀ (by norm_num)]
   exact le_trans (by norm_num) hlo
 
@@ -383,6 +400,15 @@ theorem subStepM_isRound {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZ
     {x : Binary64} (hx : Fin64 x) (hlo : 2 ^ (-1020 : ℤ) ≤ |val x|) (hhi : |val x| ≤ 2 ^ (900 : ℤ))
     {v : ℝ} (hside : 0 < (v - val x) * (if out then val x else -val x))
     (hclose : |v - val x| ≤ |val x| / 2 ^ 54) : IsRound m v (subStepM m out x) := by
+  refine step_mag 1 (-1074) subPos subNeg hm hx hlo hhi ?_ hside (by linarith only [hclose, hlo, two_zpow_pos (-1020)])
+  rw [le_div_iff₀ (by norm_num)]
+  exact le_trans (by norm_num) hlo
+
+/-- The sharp relative cutoff is useful up to the top of a binade. -/
+theorem subStepM_isRound_lt {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {out : Bool}
+    {x : Binary64} (hx : Fin64 x) (hlo : 2 ^ (-1020 : ℤ) ≤ |val x|) (hhi : |val x| ≤ 2 ^ (900 : ℤ))
+    {v : ℝ} (hside : 0 < (v - val x) * (if out then val x else -val x))
+    (hclose : |v - val x| < |val x| / 2 ^ 53) : IsRound m v (subStepM m out x) := by
   refine step_mag 1 (-1074) subPos subNeg hm hx hlo hhi ?_ hside hclose
   rw [le_div_iff₀ (by norm_num)]
   exact le_trans (by norm_num) hlo
@@ -402,7 +428,7 @@ theorem oneStepM_isRound {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZ
   have two : (2 : ℝ) ≤ 2 ^ (1023 : ℤ) := by
     have := zpow_le_zpow_right₀ (by norm_num : (1 : ℝ) ≤ 2) (by norm_num : (1 : ℤ) ≤ 1023)
     rwa [zpow_one] at this
-  have hc : |v - 1| ≤ |(1 : ℝ)| / 2 ^ 54 := by rwa [abs_one]
+  have hc : |v - 1| < |(1 : ℝ)| / 2 ^ 53 := by rw [abs_one]; linarith only [hclose]
   cases out
   · have big : |val (ExecFloat.Binary.ofNatBits 0x3ff0000000000000 : Binary64) -
         val (ExecFloat.Binary.ofNatBits 0x0010000000000000 : Binary64)| ≤ 2 ^ (1023 : ℤ) := by

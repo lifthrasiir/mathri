@@ -1,13 +1,15 @@
 /-
 The entry of `Mathri.Registry.dirs64` of `tanh` (`Mathri.AltDir64`): in the directed modes its `cr`
-program runs `Mathri.Sinh.thCRFn` first, on `2^-26 ≤ |x| < ∞`, and the cold path when it returns
-NaN.
+program adds a step toward zero on `2^-1020 ≤ |x| < 2^-26` and first tries `Mathri.Sinh.thCRFn`
+on `2^-26 ≤ |x| < ∞`. Inputs outside these ranges and undecided results take the cold path.
 -/
 module
 
 public import Mathri.Sinh.F64.AnyMode.TanhCrSpec
 public import Mathri.Exp.F64.Inst
 public import Mathri.Promise.AltDir64
+public import Mathri.Promise.Tiny64
+import Mathri.Sinh.F64.AnyMode.NoFma.TanhSpec
 import Mathri.Expm1.F64.AnyMode.Spec
 import Mathri.F64.Bits
 import Mathri.F64.Word
@@ -15,10 +17,11 @@ import Mathri.F64.Word
 @[expose] public section
 
 namespace Mathri.Sinh.F64.AnyMode.TanhCrInst
+set_option exponentiation.threshold 2000
 
 open Mathri.IR Mathri.F64 Mathri.Sinh FloatLib.Floats
 
-/-- `2^-26`: below it the small path is not proved. -/
+/-- `2^-26`: the step toward zero suffices below this point. -/
 def wLo : BitVec 64 := 0x3e50000000000000#64
 /-- Infinity: every finite input above `wLo`. -/
 def wBnd : BitVec 64 := 0x7ff0000000000000#64
@@ -37,13 +40,22 @@ private theorem cond {x : Binary64} (hl : ¬ alt64Cond wLo x) (hc : alt64Cond wB
 def tanh_cr : AltDir64 where
   func := "tanh"
   F := .mk Real.tanh
-  alt := thCRFn Mathri.Exp.F64.Inst.E "mathri_tanh_cr_any"
-  lo := wLo
+  alt := withTiny wLo false (thCRFn Mathri.Exp.F64.Inst.E "mathri_tanh_cr_any")
+  lo := 0x0030000000000000#64
   bound := wBnd
-  anyMode := fun m _ x _ hl hc => by
-    obtain ⟨hf, h0⟩ := cond hl hc
-    rw [thCRFn_runM, Erased.out_mk]
-    exact thCR_spec Mathri.Exp.F64.Inst.inst m hf h0
+  anyMode := fun m hm x hx hl hc => by
+    rw [withTiny_runM, Erased.out_mk]
+    split_ifs with h
+    · unfold alt64Cond at hl h
+      rw [word64_abs_toNat] at hl h
+      refine .inr (th_tiny hm hx ?_ ?_)
+      · exact (Mathri.Expm1.abs_cmp hx (c := 0x0030000000000000) (by norm_num)
+          (show wordAbs 0x0030000000000000 = 2 ^ (-1020 : ℤ) by unfold wordAbs; norm_num)).2 hl
+      · exact (Mathri.Expm1.abs_cmp hx (c := 0x3e50000000000000) (by norm_num)
+          (show wordAbs 0x3e50000000000000 = 1 / 2 ^ 26 by unfold wordAbs; norm_num)).1 h
+    · obtain ⟨hf, h0⟩ := cond h hc
+      rw [thCRFn_runM]
+      exact thCR_spec Mathri.Exp.F64.Inst.inst m hf h0
   theorem_ := "Mathri.Sinh.F64.AnyMode.TanhCrInst.tanh_cr"
 
 end Mathri.Sinh.F64.AnyMode.TanhCrInst

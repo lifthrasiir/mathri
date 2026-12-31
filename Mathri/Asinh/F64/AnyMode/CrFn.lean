@@ -181,10 +181,11 @@ def craInvIR {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   .ite (.ult (.bits64 (v# 0)) (.word wCraCut)) (.div64 (.f64 wOne64) (v# 0)) (.f64 0)
 
 /-- `asinh`. -/
-def asmCrIR (P : LFWords) (cE : Nat) : Exp [.f64] .f64 :=
-  .note (.rem "For 2^-40 <= |x| < 2^1021, in the current rounding mode.") <|
+def asmCrIR (P : LFWords) (cE : Nat)
+    (odd : Exp [.f64] .f64 := craOddIR craAsinhP) : Exp [.f64] .f64 :=
+  .note (.rem "For 2^-1020 <= |x| < 2^1021, in the current rounding mode.") <|
   .ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word wCraSmall))
-    (craOddIR craAsinhP)
+    odd
     (.let_ "ux" (.bits64 (v# 0))
     -- [a, ux, x]
     (.let_ "a" (.ofBits64 (.and (v# 0) (.word 0x7fffffffffffffff#64)))
@@ -213,10 +214,11 @@ def acmCrIR (P : LFWords) (cE : Nat) : Exp [.f64] .f64 :=
       (.ofBits64 (.word 0x7ff8000000000000#64)))
 
 /-- `atanh`. -/
-def atmCrIR (P : LFWords) (cE : Nat) : Exp [.f64] .f64 :=
-  .note (.rem "For 2^-40 <= |x| < 1, in the current rounding mode.") <|
+def atmCrIR (P : LFWords) (cE : Nat)
+    (odd : Exp [.f64] .f64 := craOddIR craAtanhP) : Exp [.f64] .f64 :=
+  .note (.rem "For 2^-1020 <= |x| < 1, in the current rounding mode.") <|
   .ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word wCraSmall))
-    (craOddIR craAtanhP)
+    odd
     (.let_ "ux" (.bits64 (v# 0))
     -- [a, ux, x]
     (.let_ "a" (.ofBits64 (.and (v# 0) (.word 0x7fffffffffffffff#64)))

@@ -224,12 +224,12 @@ private theorem faithful_near_one {m : Mode} {v : ℝ} {y : Binary64} (h : IsRou
       linarith only [h1, show (1 : ℝ) / 2 ^ 55 ≤ 1 / 2 ^ 53 by norm_num]) (by ring) le_rfl
       (by norm_num)
 
-/-- Below `2^-27`, `tanh x` rounds as `x` stepped toward zero. -/
-private theorem th_tiny {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {x : Binary64}
-    (hx : Fin64 x) (h0 : (2 : ℝ) ^ (-1020 : ℤ) ≤ |val x|) (h1 : |val x| < 1 / 2 ^ 27) :
+/-- Below `2^-26`, `tanh x` rounds as `x` stepped toward zero. -/
+theorem th_tiny {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {x : Binary64}
+    (hx : Fin64 x) (h0 : (2 : ℝ) ^ (-1020 : ℤ) ≤ |val x|) (h1 : |val x| < 1 / 2 ^ 26) :
     IsRound m (Real.tanh (val x)) (subStepM m false x) := by
   have X0 : 0 < |val x| := lt_of_lt_of_le (two_zpow_pos _) h0
-  refine subStepM_isRound hm hx h0 (h1.le.trans (le_trans (by norm_num)
+  refine subStepM_isRound_lt hm hx h0 (h1.le.trans (le_trans (by norm_num)
     (one_le_zpow₀ (by norm_num : (1 : ℝ) ≤ 2) (by norm_num : (0 : ℤ) ≤ 900)))) ?_ ?_
   · rw [ite_eq_right (by decide)]
     have key : ∀ t : ℝ, 0 < t → t < 1 / 4096 → Real.tanh t < t := fun t ht hu =>
@@ -241,14 +241,14 @@ private theorem th_tiny {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZe
       exact mul_pos (by linarith only [this]) (neg_pos.2 h)
     · have := key (val x) h (lt_of_le_of_lt (le_abs_self _) sm)
       exact mul_pos_of_neg_of_neg (by linarith only [this]) (neg_neg_of_pos h)
-  · have ht := tanh_tiny (h1.le.trans (by norm_num : (1 : ℝ) / 2 ^ 27 ≤ 1 / 8))
-    have h2 : |val x| ^ 2 ≤ 1 / 2 ^ 54 := by
-      calc |val x| ^ 2 ≤ (1 / 2 ^ 27) ^ 2 := pow_le_pow_left₀ (abs_nonneg _) h1.le 2
-        _ = 1 / 2 ^ 54 := by norm_num
-    have h3 : |val x| ^ 3 ≤ |val x| / 2 ^ 54 := by
+  · have ht := tanh_tiny (h1.le.trans (by norm_num : (1 : ℝ) / 2 ^ 26 ≤ 1 / 8))
+    have h2 : |val x| ^ 2 < 1 / 2 ^ 52 := by
+      calc |val x| ^ 2 < (1 / 2 ^ 26) ^ 2 := pow_lt_pow_left₀ h1 (abs_nonneg _) (by norm_num)
+        _ = 1 / 2 ^ 52 := by norm_num
+    have h3 : |val x| ^ 3 < |val x| / 2 ^ 52 := by
       rw [pow_succ']
-      refine (mul_le_mul_of_nonneg_left h2 (abs_nonneg (val x))).trans (le_of_eq (by ring))
-    linarith only [ht, h3, X0]
+      exact (mul_lt_mul_of_pos_left h2 X0).trans_eq (by ring)
+    linarith only [ht, h3]
 
 /-- The program on every finite `x` but the tiny ones of the correctly rounding one. -/
 private theorem thNf_ok {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) (cr : Bool)
@@ -294,7 +294,7 @@ private theorem thNf_ok {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZe
     unfold EndOK
     cases cr
     · exact ⟨hx, thaTiny l.le⟩
-    · exact Or.inr (th_tiny hm hx (h0 rfl) l)
+    · exact Or.inr (th_tiny hm hx (h0 rfl) (l.trans (by norm_num)))
   generalize ExecFloat.Binary.abs x = a at *
   by_cases h20 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < wTh20.toNat
   swap

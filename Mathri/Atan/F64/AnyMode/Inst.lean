@@ -2,7 +2,7 @@
 The binary64 `atan`, `asin` and `acos` outside round-to-nearest, in the caller's mode: `atan` for
 `|x| < 2^400`, `asin` and `acos` for `|x| < 1`. The scalar `_pN` programs with FMA run `amFn`,
 `asinFn` and `acosFn` (`Mathri.AltMode64`), and `_cr` first tries `amCRFn`, `asinCRFn` or
-`acosCRFn` (`Mathri.AltDir64`).
+`acosCRFn` (`Mathri.AltDir64`). For `2^-1020 ≤ |x| < 2^-27`, the `asin` fast path uses one step away from zero.
 -/
 module
 
@@ -14,6 +14,8 @@ public import Mathri.Atan.F64.P22.Gen
 public import Mathri.Atan.F64.P18.Gen
 public import Mathri.Atan.F64.P19.Gen
 public import Mathri.Promise.AltDir64
+public import Mathri.Promise.Tiny64
+import Mathri.Atan.F64.AnyMode.NoFma.ArcSpec
 
 @[expose] public section
 
@@ -74,16 +76,21 @@ def acos_p19 : AltMode64 :=
   acosAlt F64.P19.Gen.certified (by decide) "mathri_acos_p19_any"
     "Mathri.Atan.F64.AnyMode.Inst.acos_p19"
 
-/-- `mathri_asin_cr` in the directed modes on `2^-27 ≤ |x| < 1`. -/
+/-- `mathri_asin_cr` in the directed modes on `2^-1020 ≤ |x| < 1`. -/
 def asinDir : AltDir64 where
   func := "asin"
   F := .mk Real.arcsin
-  alt := asinCRFn "mathri_asin_cr_any"
-  lo := wAmLo
+  alt := Mathri.F64.withTiny wAmLo true (asinCRFn "mathri_asin_cr_any")
+  lo := 0x0030000000000000#64
   bound := wArHi
-  anyMode := fun m _ x _ hl hc => by
-    rw [asinCRFn_runM, Erased.out_mk]
-    exact asinCR_spec m hl hc
+  anyMode := fun m hm x _ hl hc => by
+    rw [Mathri.F64.withTiny_runM, Erased.out_mk]
+    split_ifs with h
+    · have t := anfAsinCR_spec hm hl hc
+      have e : anfAsinCR m x = Mathri.F64.subStepM m true x := ite_eq_left h
+      rwa [e] at t
+    · rw [asinCRFn_runM]
+      exact asinCR_spec m h hc
   theorem_ := "Mathri.Atan.F64.AnyMode.Inst.asinDir"
 
 /-- `mathri_acos_cr` in the directed modes on `|x| < 1`. -/
