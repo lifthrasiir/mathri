@@ -20,6 +20,9 @@ import Mathri.Sinh.F64.AnyMode.NoFma.Huge
 import Mathri.Sinh.F64.AnyMode.NoFma.SinhSpec
 import Mathri.Sinh.F64.AnyMode.NoFma.CrSpec
 import Mathri.Expm1.F64.AnyMode.Spec
+import Mathri.Sinh.F64.IN.Tiny
+import Mathri.F64.Abs
+import Mathri.F64.EFT
 import Mathri.F64.Bits
 import Mathri.F64.Word
 public import Mathri.Exp2.F64.AnyMode.Data
@@ -74,12 +77,24 @@ theorem chNfAll_spec {T : List (BitVec 64)} (htab : anyTabOK T = true) {m : Mode
     rw [word64_abs_toNat, ← toNatBits_abs64, ExecFloat.Binary.ofNatBits_toNatBits]
   have fa : Fin64 (chNfAbs x) := habs ▸ abs_fin hx
   have va : val (chNfAbs x) = |val x| := habs ▸ val_abs hx
-  unfold chNfAll
-  split_ifs with h
+  have hw : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (chNfAbs x))).toNat =
+      ExecFloat.Binary.toNatBits x % 2 ^ 63 := by
+    rw [habs, word64_toNat, toNatBits_abs64]
+  dsimp only [chNfAll]
+  split_ifs with hsmall h
+  · rw [hw, show wChTiny.toNat = 0x3e50000000000000 from rfl] at hsmall
+    have hxa : |val x| < 1 / 2 ^ 26 :=
+      (abs_cmp hx (c := 0x3e50000000000000) (by norm_num) (by unfold wordAbs; norm_num)).1 hsmall
+    have hlt := cosh_lt690 (hxa.trans (by norm_num))
+    obtain ⟨f, v⟩ := of_decodes (w := wNfOne) (q := 1) (by decide +kernel)
+    refine ⟨fun _ => ⟨f, ?_⟩, fun c => absurd c (not_le.2 hlt)⟩
+    have h1 := Real.one_le_cosh (val x)
+    have hu := ulp_ge_pow (v := Real.cosh (val x)) (E := 0)
+      (by rw [zpow_zero]; exact h1.trans (le_abs_self _))
+    rw [v, Rat.cast_one, abs_of_nonpos (sub_nonpos.2 h1)]
+    norm_num at hu
+    linarith only [hu, cosh_lt_succ hxa]
   · have hxa : |val x| < 690 := by
-      have hw : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (chNfAbs x))).toNat =
-          ExecFloat.Binary.toNatBits x % 2 ^ 63 := by
-        rw [habs, word64_toNat, toNatBits_abs64]
       rw [hw, ← word64_abs_toNat] at h
       exact (expAny_cond h).2
     have hlt := cosh_lt690 hxa
@@ -88,13 +103,12 @@ theorem chNfAll_spec {T : List (BitVec 64)} (htab : anyTabOK T = true) {m : Mode
       rw [va]
       by_contra c
       apply h
-      have hw := toNatBits_lt64 x
       have : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x4085900000000000 := by
         by_contra d
         have e : wordAbs 0x4085900000000000 = 690 := by unfold wordAbs; norm_num
         have := (abs_cmp hx (c := 0x4085900000000000) (by norm_num) e).2 d
         exact c this
-      rw [habs, word64_toNat, toNatBits_abs64]
+      rw [hw]
       exact this
     have hcosh : Real.cosh (val x) =
         (Real.exp (val (chNfAbs x)) + Real.exp (-val (chNfAbs x))) / 2 := by

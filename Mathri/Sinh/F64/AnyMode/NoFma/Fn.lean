@@ -1,13 +1,14 @@
 /-
 The binary64 `cosh` of the directed modes without FMA on every finite `x`, as a MathriIR program and its
-Lean model, every operation rounding in the mode `m`, without a branch. With `a = |x|`:
+Lean model, every operation rounding in the mode `m`. With `a = |x|`:
 
     (t1, q1), (t2, q2)   `exp`'s kernel of every mode (`Mathri.Exp.expTQ`) on a and -a, e^±a ≈ t + t·q
     hi, lo               t1, t2 ordered
     s = hi + lo,  l = lo - (s - hi) + (t1·q1 + t2·q2)
     fixDD(s, l)·(1/2)
 
-for `a < 690`; above, `shNfHuge`: half the square of `e^(a/2)`, `+∞` on overflow.
+for `2^-26 ≤ a < 690`. Below this range return 1. From 690 on use `shNfHuge`, half the square of
+`e^(a/2)` up to overflow.
 
 `mathri_cosh_pN` runs it outside round-to-nearest (`Mathri.AltMode64`).
 -/
@@ -25,7 +26,7 @@ namespace Mathri.Sinh
 open Mathri.IR Mathri.Exp2 FloatLib.Floats
 open Mathri.F64 (d64 fixDD fixDDIR fixDDIR_evalM)
 open Mathri.Exp (wExpAny acKerNf acKerNfIR acKerNfIR_evalM expTQ wInvLn2 wNL2H wNL2L wE2 wE3 wE4 wE5)
-open Mathri.Expm1 (emNfOvf emNfOvfIR emNfOvfIR_evalM emNfSqH emNfSqHIR emNfSqHIR_evalM)
+open Mathri.Expm1 (wNfHuge wNfMax wNfInf emNfOvf emNfOvfIR emNfOvfIR_evalM emNfSqH emNfSqHIR emNfSqHIR_evalM)
 open Mathri.Exp2 (wSH43 anyTF anyTrF tab512IR)
 
 /-- The words of `1/2` and of `1`. -/
@@ -109,9 +110,48 @@ theorem shNfHugeIR_evalM (m : Mode) (pool : Nat → Binary32) {Γ : List Ty} (a 
   simp only [Exp.evalM, Env.get, Env.pushT, List.reverseAux, acKerNfIR_evalM, emNfOvfIR_evalM,
     emNfSqHIR_evalM, decide_eq_true_eq]
 
+/-- The word of `2^-26`. Below it, 1 is faithful. -/
+def wChTiny : BitVec 64 := 0x3e50000000000000#64
+
+private theorem chNf_middle (w : BitVec 64) :
+    (w - wChTiny).toNat < (wExpAny - wChTiny).toNat ↔
+      wChTiny.toNat ≤ w.toNat ∧ w.toNat < wExpAny.toNat := by
+  rw [BitVec.toNat_sub, BitVec.toNat_sub, show wChTiny.toNat = 0x3e50000000000000 from rfl,
+    show wExpAny.toNat = 0x4085900000000000 from rfl]
+  have := w.isLt
+  omega
+
+/-- At either end a single product suffices. It raises overflow only at the upper end. -/
+def chNfLimitIR {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
+  .note (.rem "Below 2^-26, 1 <= cosh x < 1 + 2^-52. On overflow raise the flag and give +inf.") <|
+  .let_ "b" (.ite (.ult (.bits64 (v# 0)) (.word wChTiny)) (.f64 wNfOne) (.f64 wNfHuge))
+  (.let_ "z" (.mul64 (v# 0) (v# 0))
+    (.ite (.ult (.word wNfMax) (.bits64 (v# 0))) (.ofBits64 (.word wNfInf)) (v# 0)))
+
+private theorem chNfLimitIR_evalM (m : Mode) (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64)
+    (ρ : Env Γ) : chNfLimitIR.evalM m pool (.cons a ρ) =
+      if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits a)).toNat < wChTiny.toNat then
+        d64 wNfOne else emNfOvf m := by
+  unfold chNfLimitIR emNfOvf d64
+  simp only [Exp.evalM, Env.get, decide_eq_true_eq]
+  by_cases h : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits a)).toNat < wChTiny.toNat
+  · simp only [h, ↓reduceIte]
+    cases m <;> decide +kernel
+  · simp only [h, ↓reduceIte]
+
+private theorem chNf_upper (w : BitVec 64) :
+    (w - wExpAny).toNat < (wNfTopH + 1 - wExpAny).toNat ↔
+      wExpAny.toNat ≤ w.toNat ∧ ¬wNfTopH.toNat < w.toNat := by
+  rw [BitVec.toNat_sub, show (wNfTopH + 1 - wExpAny).toNat = 0xa3ce8fb9f87e from rfl,
+    show wExpAny.toNat = 0x4085900000000000 from rfl, show wNfTopH.toNat = 0x408633ce8fb9f87d from rfl]
+  have := w.isLt
+  omega
+
 /-- `cosh` on every finite `x`. -/
 noncomputable def chNfAll (T : List (BitVec 64)) (m : Mode) (x : Binary64) : Binary64 :=
-  if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (chNfAbs x))).toNat < wExpAny.toNat then
+  let u := BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (chNfAbs x))
+  if u.toNat < wChTiny.toNat then d64 wNfOne
+  else if u.toNat < wExpAny.toNat then
     chNfMain T m (chNfAbs x)
   else shNfHuge m (chNfAbs x)
 
@@ -119,7 +159,8 @@ noncomputable def chNfAll (T : List (BitVec 64)) (m : Mode) (x : Binary64) : Bin
 def chNfIR (T : List (BitVec 64)) : Exp [.f64] .f64 :=
   .note (.rem "cosh x = (e^a + e^-a)/2, a = |x|.") <|
   .let_ "a" (.ofBits64 (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)))
-  (.ite (.expect (.ult (.bits64 (v# 0)) (.word wExpAny)) true)
+  (.note (.rem "One unsigned test for 2^-26 <= a < 690.") <|
+    .ite (.expect (.ult (.isub (.bits64 (v# 0)) (.word wChTiny)) (.word (wExpAny - wChTiny))) true)
   (.unpack (ts := [.f64, .f64]) (names := ["t1", "q1"])
     (.call (ps := [.f64]) (params := ["x"]) "cosh_any_nf_exp" .hot (chNfTQIR T) (.tcons (v# 0) .tnil))
   (.unpack (ts := [.f64, .f64]) (names := ["t2", "q2"])
@@ -135,17 +176,25 @@ def chNfIR (T : List (BitVec 64)) : Exp [.f64] .f64 :=
   (.let_ "y" (.mul64 fixDDIR (.f64 wNfHalf))
   (.note (.rem "cosh x >= 1: without this, rounding down could give the number below 1.") <|
     .ite (.ult (.bits64 (v# 0)) (.word (BitVec.ofNat 64 wNfOne))) (.f64 wNfOne) (v# 0)))))))))))
-    shNfHugeIR)
+    (.note (.rem "Use the scaled square from 690 up to the overflow threshold.") <|
+      .ite (.ult (.isub (.bits64 (v# 0)) (.word wExpAny)) (.word (wNfTopH + 1 - wExpAny)))
+        (.let_ "h" (.mul64 (v# 0) (.f64 wNfHalf))
+          (.unpack (names := ["th", "fl", "sb"]) acKerNfIR emNfSqHIR))
+        chNfLimitIR))
 
 /-- The program, named `name`. -/
 def chNfFn (T : List (BitVec 64)) (name : String) : Fn1D := ⟨name, chNfIR T⟩
 
+set_option maxHeartbeats 600000 in
 theorem chNfFn_runM (T : List (BitVec 64)) (name : String) (m : Mode) (x : Binary64) :
     (chNfFn T name).runM m x = chNfAll T m x := by
   unfold chNfFn Fn1D.runM chNfIR chNfAll chNfMain chNfEnd chNfClamp chNfLt chNfAbs
   have h1 : ExecFloat.Binary.toNatBits (d64 wNfOne) = wNfOne := by decide +kernel
   rw [h1]
   simp only [Exp.evalM, Env.get, Env.pushT, List.reverseAux, chNfTQIR_evalM, fixDDIR_evalM,
-    shNfHugeIR_evalM, d64, Bool.cond_eq_ite, decide_eq_true_eq]
+    chNfLimitIR_evalM, acKerNfIR_evalM, emNfSqHIR_evalM, shNfHuge, d64, Bool.cond_eq_ite,
+    decide_eq_true_eq, chNf_middle, chNf_upper]
+  have h : wChTiny.toNat ≤ wExpAny.toNat := by decide +kernel
+  split_ifs <;> first | omega | rfl
 
 end Mathri.Sinh
