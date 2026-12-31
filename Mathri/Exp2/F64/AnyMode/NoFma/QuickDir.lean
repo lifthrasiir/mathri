@@ -89,7 +89,10 @@ def quick (d : AltDir64) (T B : BitVec 64) (e : Ends) (k : KerIR)
   let f : Fn1D := ⟨name, match (generalizing := false) fma with
     | some a => a.alt.body
     | none => mainIR k⟩
-  { d with
+  { func := d.func
+    F := d.F
+    special := d.special
+    worth := d.worth
     alt := quickFn T B e f
     lo := 0#64
     bound := 0x8000000000000000#64
