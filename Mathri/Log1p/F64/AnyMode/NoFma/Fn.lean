@@ -203,11 +203,12 @@ def tinyPnIR (A : LPN) : Exp [.f64] .f64 :=
       (tinyIR A (.let_ "h'" (v# 1) (.let_ "l'" (v# 1) (.let_ "r" fixDDIR
         (.mul64 (v# 0) (.f64 wLpDown))))))
 
-/-- The faithful program. -/
-def pnFn (A : LPN) (name : String) : Fn1D :=
-  ⟨name, .note (.rem "Faithful in the current rounding mode.") <|
+/-- The common program, faithful by default. The tiny arm can depend on the error budget. -/
+def pnFn (A : LPN) (name : String) (tiny : Exp [.f64] .f64 := tinyPnIR A)
+    (descr : String := "Faithful in the current rounding mode.") : Fn1D :=
+  ⟨name, .note (.rem descr) <|
     .ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word wLpTiny))
-      (tinyPnIR A)
+      tiny
       (.ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word wLpSmall))
         (smallIR A pnEndIR)
         (.ite (.ult (.bits64 (v# 0)) (.word 0xbff0000000000000#64))

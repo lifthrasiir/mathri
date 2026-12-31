@@ -1,12 +1,14 @@
 /-
 The binary64 `log10p1` without FMA outside round-to-nearest, in the caller's mode: `mathri_log10p1_pN`
-runs `Mathri.Log1p.AnyMode.NoFma.pnFn` (`Mathri.AltMode64`), `mathri_log10p1_in` the interval version
+runs `Mathri.Log1p.AnyMode.NoFma.slopeFn` (`Mathri.AltMode64`), `mathri_log10p1_in` the interval version
 `inAny` (`Mathri.Registry.altInsNoFma`), and `mathri_log10p1_cr` first tries `crFn` (`altDir`,
 `Mathri.AltDir64`).
 -/
 module
 
 public import Mathri.Log1p.F64.AnyMode.NoFma.InBody
+public import Mathri.Log1p.F64.AnyMode.NoFma.Slope
+import Mathri.Exp10.Real
 public import Mathri.Log10p1.F64.IN.Inst
 import Mathri.F64.EndsSIR
 import Mathri.F64.EndsZ
@@ -284,24 +286,39 @@ def altDir : AltDir64 where
     exact h
   theorem_ := "Mathri.Log10p1.F64.AnyMode.NoFma.Inst.altDir"
 
-/-- The faithful program of every mode, printed as `name`. -/
-def any (name : String) : Fn1D := Mathri.Log1p.AnyMode.NoFma.pnFn A name
+/-- Nearest binary64 to the reciprocal of log 10. -/
+def wSlope : Nat := 0x3fdbcb7b1526e50e
 
-theorem any_spec (name : String) {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) :
-    Log10p1Spec64 ((any name).runM m) 0 := by
-  obtain ⟨hf, hinf, hm1, hnan, hz⟩ := pnFn_spec hA hB m hm name
+theorem slope : Slope (d64 wSlope) (Real.log 10) := by
+  obtain ⟨fc, vc⟩ := of_decodes (w := wSlope) (q := 3911776933737095 / 9007199254740992) (by decide +kernel)
+  obtain ⟨lo, hi⟩ := Mathri.Exp10.ln10_mem
+  unfold Mathri.Exp10.ln10Lo at lo
+  unfold Mathri.Exp10.ln10Hi at hi
+  push_cast at lo hi vc
+  refine ⟨?_, fc, ?_, ?_, ?_, ?_⟩
+  · intro m hm
+    rcases hm with rfl | rfl | rfl <;> decide +kernel
+  · rw [vc]; norm_num
+  · linarith only [lo]
+  · rw [vc]; linarith only [lo]
+  · rw [vc]; linarith only [hi]
+
+/-- The directed program for the budget p. -/
+def any (name : String) (p : ℤ := 0) : Fn1D := slopeFn A wSlope p name
+
+theorem any_spec (name : String) {p : ℤ} (hp : 0 ≤ p) {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) :
+    Log10p1Spec64 ((any name p).runM m) p := by
+  obtain ⟨hf, hinf, hm1, hnan, hz⟩ := slopeFn_spec hA hB slope hp m hm name
   refine ⟨fun x hx hl => ?_, hm1, hnan, hinf, hz⟩
-  rw [zpow_zero, one_mul]
   unfold l10p1 Real.logb
   exact hf x hx hl
 
-/-- The program of `pN` without FMA within `2^p` ulp, `p ≥ 0`, run as the faithful `any` outside
+/-- The program of `pN` without FMA within `2^p` ulp, `p ≥ 0`, run as `any` outside
 round-to-nearest (`Mathri.AltMode64`). -/
 def alt (c : CertifiedLog10p1) (hp : 0 ≤ c.p) (name thm : String) : AltMode64 :=
-  ⟨log10p1, on64, fun _ a => by cases a <;> exact Iff.rfl, ofLog10p1 c, any name, wAll,
+  ⟨log10p1, on64, fun _ a => by cases a <;> exact Iff.rfl, ofLog10p1 c, any name c.p, wAll,
     fun m hm => alt64_all (P := (Log10p1Spec64 · c.p)) c.sound
-      (fun m hm => ⟨fun x hx hl => F64.close_mono ((any_spec name hm).1 x hx hl) hp,
-        (any_spec name hm).2⟩) m hm,
+      (fun _ hm => any_spec name hp hm) m hm,
     thm⟩
 
 def p0 : AltMode64 :=

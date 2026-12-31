@@ -80,13 +80,13 @@ private theorem lower_err (m : Mode) (v : ℝ) :
   rw [Model.roundAt_eq_round]
   exact round_abs_error_le_ulp (β := binaryRadix) (fexp := Model.fexpOf fmt) _ v
 
-/-- If the exact product overestimates `v` by at most one ulp, rounding it down
-puts the answer between the downward rounding of `v` and the product itself. -/
-theorem mulLower_spec {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero)
+/-- The smaller product rounds toward the lower endpoint. -/
+theorem mulLower_model {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero)
     {c a : Binary64} (fc : Fin64 c) (fa : Fin64 a)
-    (h0 : 0 ≤ val a * val c) (hb : val a * val c ≤ 2 ^ (1023 : ℤ))
-    {v : ℝ} (h1 : v ≤ val a * val c) (h2 : val a * val c ≤ v + ulp v) :
-    Fin64 (mulLower m c a) ∧ |val (mulLower m c a) - v| ≤ ulp v := by
+    (h0 : 0 ≤ val a * val c) (hb : val a * val c ≤ 2 ^ (1023 : ℤ)) :
+    Fin64 (mulLower m c a) ∧ ∃ d : Mode,
+      val (mulLower m c a) = Model.roundAt fmt (val a * val c) d ∧
+      Model.roundAt fmt (val a * val c) d ≤ val a * val c := by
   obtain ⟨fp, vp⟩ := mulM_spec m fa fc (by rwa [abs_of_nonneg h0])
   obtain ⟨fq, vq⟩ := mulM_spec m fa (neg_fin fc) (by
     rwa [val_neg fc, mul_neg, abs_neg, abs_of_nonneg h0])
@@ -101,8 +101,18 @@ theorem mulLower_spec {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero
     next h => exact ⟨fp, (min_eq_left h.le).symm⟩
     next h => exact ⟨neg_fin fq, (min_eq_right (not_lt.1 h)).symm⟩
   obtain ⟨d, he, hd⟩ := lower_round m hm h0
-  refine ⟨e.1, ?_⟩
-  rw [e.2, he, abs_le]
+  exact ⟨e.1, d, e.2.trans he, hd⟩
+
+/-- If the exact product overestimates `v` by at most one ulp, rounding it down
+puts the answer between the downward rounding of `v` and the product itself. -/
+theorem mulLower_spec {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero)
+    {c a : Binary64} (fc : Fin64 c) (fa : Fin64 a)
+    (h0 : 0 ≤ val a * val c) (hb : val a * val c ≤ 2 ^ (1023 : ℤ))
+    {v : ℝ} (h1 : v ≤ val a * val c) (h2 : val a * val c ≤ v + ulp v) :
+    Fin64 (mulLower m c a) ∧ |val (mulLower m c a) - v| ≤ ulp v := by
+  obtain ⟨f, d, he, hd⟩ := mulLower_model hm fc fa h0 hb
+  refine ⟨f, ?_⟩
+  rw [he, abs_le]
   constructor
   · linarith only [(abs_le.1 (lower_err d v)).1, Model.roundAt_mono fmt h1 d]
   · linarith only [hd, h2]
