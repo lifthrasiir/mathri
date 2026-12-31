@@ -105,13 +105,13 @@ private theorem order (u : BitVec 32) (v : Binary64)
       Nat.mod_eq_of_lt (by unfold b; omega), Nat.mod_eq_of_lt (by unfold b; omega),
       ← Nat.add_assoc, neg_word (by unfold b; omega), neg_word (by unfold b; omega)]
 
-/-- Both numbers occupy the same open cell. Any finite binary32 is on the same side of both.
-Use the smallest normal and largest finite magnitude to justify the bit conversion. -/
-theorem enclose {u : BitVec 32} {v : Binary64} {f : ℝ} {n : ℕ}
+/-- No binary32 equals or separates the two magnitudes. Truncate the significand and
+adjust the exponent, then choose the order of the two ends from the sign bit. -/
+theorem enclose_of_gap {u : BitVec 32} {v : Binary64} {f : ℝ}
     (hs : 2 ^ 31 ≤ u.toNat ↔ f < 0) (hv : F64.Fin64 v)
     (hmax : |F64.val v| ≤ maxR) (hf : 2 ^ (-126 : ℤ) ≤ |f|)
-    (hv1 : g25 n < |F64.val v|) (hv2 : |F64.val v| < g25 (n + 1)) (hf1 : g25 n < |f|)
-    (hf2 : |f| < g25 (n + 1)) :
+    (gap : ∀ z : Binary32, Fin32 z →
+      (val z < |F64.val v| ∧ val z < |f|) ∨ (|F64.val v| < val z ∧ |f| < val z)) :
     EnclX (normalEnds u v).1 (normalEnds u v).2.1 f := by
   have gapW : ∀ a : ℕ, a < 0x7f800000 →
       (wordVal a < |F64.val v| ∧ wordVal a < |f|) ∨
@@ -119,7 +119,7 @@ theorem enclose {u : BitVec 32} {v : Binary64} {f : ℝ} {n : ℕ}
     intro a ha
     obtain ⟨fa, va⟩ := value ha
     rw [← va]
-    exact gap_of_cell hv1 hv2 hf1 hf2 _ fa
+    exact gap _ fa
   set b := ExecFloat.Binary.toNatBits v
   have vb : |F64.val v| = F64.wordVal (b % 2 ^ 63) := F64.abs_val_word hv
   have hl : widen (2 ^ 23) ≤ b % 2 ^ 63 := by
@@ -166,12 +166,23 @@ theorem enclose {u : BitVec 32} {v : Binary64} {f : ℝ} {n : ℕ}
       have t := encl_neg e
       rwa [abs_of_neg hn, neg_neg] at t
   · intro _ z fz hz
-    rw [← hz] at hf1 hf2
+    have ne : ∀ w : Binary32, Fin32 w → val w ≠ |f| :=
+      fun w fw => (gap w fw).elim (fun h => ne_of_lt h.2) (fun h => ne_of_gt h.2)
+    rw [← hz] at ne
     rcases le_or_gt 0 (val z) with hp | hp
-    · rw [abs_of_nonneg hp] at hf1 hf2
-      exact no_float_in_cell fz hf1 hf2
-    · rw [abs_of_neg hp, ← val_neg fz] at hf1 hf2
-      exact no_float_in_cell (neg_fin fz) hf1 hf2
+    · exact ne z fz (abs_of_nonneg hp).symm
+    · apply ne (-z) (neg_fin fz)
+      rw [val_neg fz, abs_of_neg hp]
+
+/-- Both numbers occupy the same open cell. Any finite binary32 is on the same side of both.
+Use the smallest normal and largest finite magnitude to justify the bit conversion. -/
+theorem enclose {u : BitVec 32} {v : Binary64} {f : ℝ} {n : ℕ}
+    (hs : 2 ^ 31 ≤ u.toNat ↔ f < 0) (hv : F64.Fin64 v)
+    (hmax : |F64.val v| ≤ maxR) (hf : 2 ^ (-126 : ℤ) ≤ |f|)
+    (hv1 : g25 n < |F64.val v|) (hv2 : |F64.val v| < g25 (n + 1)) (hf1 : g25 n < |f|)
+    (hf2 : |f| < g25 (n + 1)) :
+    EnclX (normalEnds u v).1 (normalEnds u v).2.1 f := by
+  exact enclose_of_gap hs hv hmax hf (gap_of_cell hv1 hv2 hf1 hf2)
 
 end NormalEnds
 end Mathri.F32
