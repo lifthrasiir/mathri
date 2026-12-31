@@ -1496,8 +1496,8 @@ def atan2pifP0NoFma : Rung Atanpi.atan2pif := progV Atanpi.ofAtan2pif
 /-- With FMA, `p0` and the scalar `p12` run on the rows of `cr` (docs/atan2pif.md): `p0` in place of
 the scalar `p3` and `p6`, which are programs of the SPMD versions alone. `p6`, `p3` and the FMA-free
 `p13`, `p2` are the shell of the FMA-free `p0` around a binary32 general case
-(`Mathri.Atanpi.Pn.atan2pfScaled`). In the directed modes every `pN` runs itself in round-to-nearest;
-`cr` takes them from `mathri_atan2pif_in` (`dirs32Of2`). -/
+(`Mathri.Atanpi.Pn.atan2pfScaled`). In directed modes each `pN` tries a faithful result first. The scalar
+and vector programs of the FMA-free `p0` have their own fast paths. -/
 def atan2pif : Fam where
   F := Atanpi.atan2pif
   ladder := [
@@ -5509,7 +5509,7 @@ def tryModes : List TryMode :=
     Compoundn.F64.AnyMode.Inst.compoundn_p0, Compoundn.F64.AnyMode.Inst.compoundn_p12,
     Compoundn.F64.AnyMode.Inst.compoundn_p25,
     Compoundn.F32.Any.compoundnf_p0, Compoundn.F32.Any.compoundnf_p7, Compoundn.F32.Any.compoundnf_p14,
-    Compoundn.F32.Any.compoundnf_p14_f64, Atanpi.F32.Any.atan2pif_p0, Atanpi.F32.Any.atan2pif_p0_scalar,
+    Compoundn.F32.Any.compoundnf_p14_f64, Atanpi.F32.Any.atan2pif_p0,
     Atanpi.F32.Any.atan2pif_p3, Atanpi.F32.Any.atan2pif_p6, Atanpi.F32.Any.atan2pif_p12,
     Atan2.F64.AnyMode.Inst.p0, Atan2.F64.AnyMode.Inst.p3, Atan2.F64.AnyMode.Inst.p6,
     Atan2.F64.AnyMode.Inst.p12, Atan2.F64.AnyMode.Inst.p27, Atanpi.F64.AnyMode.Atan2Inst.p0,
@@ -5524,7 +5524,7 @@ def tryModesNoFma : List TryMode := [Hypot.F32.AnyMode.Inst.p20D,
     Rootn.F32.Any.NoFma.rootnf_p7, Rootn.F32.Any.NoFma.rootnf_p14, Rootn.F32.Any.NoFma.rootnf_p14_f64,
     Compoundn.F32.Any.NoFma.compoundnf_p0, Compoundn.F32.Any.NoFma.compoundnf_p7,
     Compoundn.F32.Any.NoFma.compoundnf_p14, Compoundn.F32.Any.NoFma.compoundnf_p14_f64,
-    Atanpi.F32.Any.NoFma.atan2pif_p0, Atanpi.F32.Any.NoFma.atan2pif_p2,
+    Atanpi.F32.Any.NoFma.atan2pif_p2,
     Atanpi.F32.Any.NoFma.atan2pif_p12, Atanpi.F32.Any.NoFma.atan2pif_p13]
 
 /-- The same as `altDirs64` for a function of two arguments or of binary32 (`Mathri.TryDir`). -/
@@ -5592,7 +5592,7 @@ def progs64n (fma : Bool) : List (IR.Fn2ND × Acc) :=
     (φ.F.progs.asFn2ND m.impl.fn).map (·, m.impl.acc)
 
 /-- What `mathri-emit` prints: the lists above. -/
-def library : Entries where
+def mainEntries : Entries where
   fams := fams
   inFams := inFams
   inSpmd := inSpmd
@@ -5651,5 +5651,10 @@ def library : Entries where
     (Asinh.F64.AnyMode.WideInst.acosh_p26, .both [2, 4, 8]),
     (Asinh.F64.AnyMode.WideInst.asinh_p0, .both [1, 2, 4])]
   tryModesOn := Registry.AnyNoFma.tryModesOn
+
+/-- Attach the independently certified scalar and SPMD fast paths. -/
+def library : Entries :=
+  Entries.join [mainEntries, {
+    trySplitNoFma := [Atanpi.F32.Any.NoFma.atan2pif_p0] }]
 
 end Mathri.Registry

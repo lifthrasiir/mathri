@@ -18,6 +18,7 @@ public import Mathri.F32.RndW
 import Mathri.Atan.F32.AnyMode.Kernel
 import Mathri.Atan2.F32.Spec
 import Mathri.F32.Class
+import Mathri.F32.RoundUlp
 import Mathri.F32.Bits
 import Mathri.F32.Sign
 import Mathri.F32.EFT
@@ -595,6 +596,27 @@ theorem cr_spec (nf pi : Bool) (m : Mode) (y x : Binary32) :
   · rcases zivPiM_spec m s (side rfl).1 ft fe (side rfl).2 h e0 e1 e2 t4 tl with n | r
     · exact .inl n
     · exact .inr ⟨fy, fx, y0, x0, by dsimp only at hA ⊢; rw [hA]; exact r⟩
+
+/-- A successful rounding test gives the one-ulp bound needed by every pN tier.
+The pN fallback is its ordinary nearest program, so no accurate-path assumption is needed. -/
+theorem cr_faithful (nf pi : Bool) (m : Mode) (y x : Binary32) :
+    ExecFloat.Binary.isNaN (crM nf m pi y x) = true ∨
+      F32.Fin32 y ∧ F32.Fin32 x ∧ F32.val y ≠ 0 ∧ F32.val x ≠ 0 ∧
+        F32.Fin32 (crM nf m pi y x) ∧
+        (let v := if pi then atan2R (F32.val y) (F32.val x) / Real.pi
+                  else atan2R (F32.val y) (F32.val x)
+         |F32.val (crM nf m pi y x) - v| ≤ F32.ulp v) := by
+  refine (cr_spec nf pi m y x).imp_right fun ⟨fy, fx, y0, x0, h⟩ => ?_
+  have h4 : |atan2R (F32.val y) (F32.val x)| ≤ 4 := by
+    obtain ⟨lo, hi⟩ := a2fF_bnd (F32.val y) (F32.val x)
+    rw [atan2R_sgn fy y0 x0, abs_mul, abs_of_nonneg lo]
+    split <;> simpa using hi
+  refine ⟨fy, fx, y0, x0, ?_⟩
+  cases pi
+  · exact h.err_ulp h4
+  · refine h.err_ulp ?_
+    rw [abs_div, abs_of_pos Real.pi_pos, div_le_iff₀ Real.pi_pos]
+    linarith only [h4, Real.pi_gt_three]
 
 /-- At `|y| = |x|` the value of `atan2pi` is exact. -/
 theorem diag_spec (m : Mode) {y x : Binary32} (hy : F32.Fin32 y) (hx : F32.Fin32 x)

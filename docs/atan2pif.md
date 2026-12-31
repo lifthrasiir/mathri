@@ -111,12 +111,13 @@ The axiom `Mathri.TMD.atan2pif_tmd` (`Mathri/Atanpi/F32/CR/Atan2TMD.lean`) says 
 
 ## Directed rounding modes
 
-Outside round-to-nearest, `atan2pif` first runs another program in the caller's mode ([`Mathri/Atanpi/F32/AnyMode/`](../Mathri/Atanpi/F32/AnyMode/), [why](../DEVELOPING.md#no-change-of-mode-in-the-directed-modes)): the angle in binary64 within 2<sup>-48</sup> of it, relatively, plus 2<sup>-47</sup> (`Mathri.Atan2.Any.tM_spec`), times `1/π`. The `pN` round it, with FMA or without. `cr` returns it if both ends of the error round to one value; otherwise, and for zeros, infinities and results below 2<sup>-125</sup>, it takes the end of the interval version that the mode selects.
+Outside round-to-nearest, `atan2pif` first runs another program in the caller's mode ([`Mathri/Atanpi/F32/AnyMode/`](../Mathri/Atanpi/F32/AnyMode/), [why](../DEVELOPING.md#no-change-of-mode-in-the-directed-modes)): the angle in binary64 within 2<sup>-48</sup> of it, relatively, plus 2<sup>-47</sup> (`Mathri.Atan2.Any.tM_spec`), times `1/π`. The `_cr` path tests whether the two ends round to the same binary32 value. Near one half and one the side of the exact result is known, and a representative on that side suffices. On failure `_cr` takes the directed end of the interval program.
+
+The `_pN` programs use the same test, with that representative selected for both ends before the conversions ([`pairEndIR`](../Mathri/Atanpi/F32/AnyMode/Atan2.lean)). Agreement implies the one-ulp bound. On disagreement they run their usual nearest program. For the scalar-only `_p12` and the separate FMA-free scalar `_p0`, the table path rounds the binary64 value on its words instead. A program shared between scalar and SPMD always takes the same test in both.
 
 The [binary64 angle](atan2f.md#directed-rounding-modes) uses the cubic for ratios below `2^-12` in all four quadrants, before scaling by `1/π`. The separate test for equal magnitudes still gives the exact quarters.
 
 Without FMA, `_in` first takes the binary32 cell of that angle and its error bound, in the caller's mode.
-
 
 ## The interval version with FMA
 

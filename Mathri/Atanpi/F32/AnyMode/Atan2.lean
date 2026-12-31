@@ -1,12 +1,12 @@
 /-
-The programs of the caller's rounding mode for `mathri_atan2pif_*`: the `TryMode` of each `_pN`
+The programs of the caller's rounding mode for `mathri_atan2pif_*`: the fast path of each `_pN`
 program (with FMA, or without in `NoFma`), whose program outside round-to-nearest is faithful (the
-angle of `Mathri.Atan2.F32.AnyMode.Ziv` over `pi`, rounded on the words), and the `TryDir`
+angle over `pi`, using a rounding test or rounding on the words), and the `TryDir`
 `atan2pifDir` of the correctly rounded one (`Mathri.Atan2.F32.AnyMode.CrFn`).
 -/
 module
 
-public import Mathri.Promise.Try
+public import Mathri.Promise.TrySplit
 public import Mathri.Atanpi.Promise
 public import Mathri.Atan2.F32.AnyMode.CrFn
 public import Mathri.Atanpi.F32.P0.Atan2Gen
@@ -32,18 +32,8 @@ open Mathri.Real (atan2R)
 
 set_option exponentiation.threshold 2000
 
-/-- The faithful ending on `[t, e, s, rep, …]`. -/
-def pnEndIR {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: .f64 :: Γ) .f32 :=
-  .note (.rem "\nt is within 2^-27 relative of the angle over pi: rounded on the words, the
-      same") <|
-  .note (.rem "in every mode, it is faithful.") <|
-  F32.rndWIR (.mul64 (v# 0) (v# 2))
-
-/-- The faithful program. -/
-def pnFn (nf : Bool) (name : String) : Fn2 := ⟨name, shellIR nf true pnEndIR⟩
-
-/-- Its value. -/
-def pnM (nf : Bool) (m : Mode) (y x : Binary32) : Binary32 :=
+/-- Rounding on the words for the table path. -/
+def onWords (nf : Bool) (m : Mode) (y x : Binary32) : Binary32 :=
   let ux := wordOf x
   let uy := wordOf y
   let ax := ux &&& 0x7fffffff#32
@@ -53,27 +43,14 @@ def pnM (nf : Bool) (m : Mode) (y x : Binary32) : Binary32 :=
     else Mathri.F32.rndWF (mul64M m (angM nf m true ux ax ay) (sgnM uy))
   else nan32
 
-private theorem pnEndIR_evalM (m : Mode) (pool : Nat → Binary32) {Γ : List Ty} (t e s r : Binary64)
-    (ρ : Env Γ) : pnEndIR.evalM m pool (.cons t (.cons e (.cons s (.cons r ρ)))) =
-      Mathri.F32.rndWF (mul64M m t s) := by
-  simp only [pnEndIR, Exp.evalM, Env.get, Mathri.F32.rndWIR_evalM]
-
-theorem pnFn_runM (nf : Bool) (m : Mode) (name : String) (y x : Binary32) :
-    (pnFn nf name).runM m y x = pnM nf m y x := by
-  refine (shellIR_evalM nf true m pnEndIR (fun t _ s _ => Mathri.F32.rndWF (mul64M m t s))
-    (fun t e s r ρ => pnEndIR_evalM m _ t e s r ρ) y x).trans ?_
-  unfold pnM
-  dsimp only
-  simp only [true_and]
-
 /-- **The faithful program** is NaN, or on finite nonzero `y`, `x` a finite result within an ulp of
 `atan2(y, x)/pi`. -/
-theorem pn_spec (nf : Bool) (m : Mode) (y x : Binary32) :
-    ExecFloat.Binary.isNaN (pnM nf m y x) = true ∨
-      F32.Fin32 y ∧ F32.Fin32 x ∧ F32.val y ≠ 0 ∧ F32.val x ≠ 0 ∧ F32.Fin32 (pnM nf m y x) ∧
-        |F32.val (pnM nf m y x) - atan2piR (F32.val y) (F32.val x)| ≤
+theorem onWords_spec (nf : Bool) (m : Mode) (y x : Binary32) :
+    ExecFloat.Binary.isNaN (onWords nf m y x) = true ∨
+      F32.Fin32 y ∧ F32.Fin32 x ∧ F32.val y ≠ 0 ∧ F32.val x ≠ 0 ∧ F32.Fin32 (onWords nf m y x) ∧
+        |F32.val (onWords nf m y x) - atan2piR (F32.val y) (F32.val x)| ≤
           F32.ulp (atan2piR (F32.val y) (F32.val x)) := by
-  unfold pnM
+  unfold onWords
   dsimp only
   by_cases d : domW (wordOf x &&& 0x7fffffff#32) (wordOf y &&& 0x7fffffff#32)
   swap
@@ -127,6 +104,72 @@ theorem pn_spec (nf : Bool) (m : Mode) (y x : Binary32) :
       exact tA')
   rwa [hA]
 
+/-- Choose both ends before rounding them. Near 1/2 or 1 the
+representative lies on the correct side and is used for both ends. -/
+def pairEndIR {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: .f64 :: Γ) .f32 :=
+    .note (.rem "Next to 1/2 or 1, atan2pi is strictly on the side of rep, and rounds like it.") <|
+    .let_ "d" (.add64 (.mul64 (v# 0) (.f64 wE45)) (v# 1)) <|
+    .let_ "z" (.mul64 (.sub64 (v# 1) (v# 4)) (.sub64 (v# 1) (v# 4))) <|
+    .let_ "l" (.sub64 (v# 2) (v# 1)) <|
+    .let_ "h" (.add64 (v# 3) (v# 2)) <|
+    .let_ "lo" (.rnd (.mul64 (.ite (.lt64 (v# 2) (.f64 wT60)) (v# 7) (v# 1)) (v# 6)))
+      (.ite (.eq (.bits (v# 0)) (.bits (.rnd (.mul64
+        (.ite (.lt64 (v# 3) (.f64 wT60)) (v# 8) (v# 1)) (v# 7)))))
+        (v# 0) (.ofBits (.word 0x7fc00000#32)))
+
+private theorem pairEndIR_evalM (m : Mode) (pool : Nat → Binary32) {Γ : List Ty} (t e s r : Binary64)
+    (ρ : Env Γ) : pairEndIR.evalM m pool (.cons t (.cons e (.cons s (.cons r ρ)))) =
+      endM m true t e s r := by
+  simp only [pairEndIR, endM, zivPiM, Exp.evalM, Env.get, decide_eq_true_eq]
+  by_cases h : mul64M m (sub64M m t r) (sub64M m t r) < f64w wT60
+  · simp only [h, ite_true]
+    rfl
+  · simp only [h, ite_false]
+    rfl
+
+/-- For scalar-only programs and the scalar FMA-free p0, round on the words for the
+table path (positive absolute error term). Use the Ziv test for small ratios. Programs
+shared with SPMD always use the same test as their vector versions. -/
+def pnEndIR (scalar : Bool) {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: .f64 :: Γ) .f32 :=
+  if scalar then
+    .ite (.lt64 (.f64 0) (v# 1)) (F32.rndWIR (.mul64 (v# 0) (v# 2))) pairEndIR
+  else pairEndIR
+
+def pnFn (scalar nf : Bool) (name : String) : Fn2 := ⟨name, shellIR nf true (pnEndIR scalar)⟩
+
+def pnM (scalar nf : Bool) (m : Mode) (y x : Binary32) : Binary32 :=
+  if scalar = true ∧ f64w 0 < errM m (wordOf x) (wordOf x &&& 0x7fffffff#32) (wordOf y &&& 0x7fffffff#32) then
+    onWords nf m y x
+  else crM nf m true y x
+
+private theorem pnEndIR_evalM (scalar : Bool) (m : Mode) (pool : Nat → Binary32) {Γ : List Ty} (t e s r : Binary64)
+    (ρ : Env Γ) : (pnEndIR scalar).evalM m pool (.cons t (.cons e (.cons s (.cons r ρ)))) =
+      if scalar = true ∧ f64w 0 < e then Mathri.F32.rndWF (mul64M m t s) else endM m true t e s r := by
+  cases scalar <;> simp only [pnEndIR, Bool.false_eq_true, false_and, true_and, ↓reduceIte,
+    Exp.evalM, Env.get, Mathri.F32.rndWIR_evalM, pairEndIR_evalM,
+    decide_eq_true_eq]
+
+theorem pnFn_runM (scalar nf : Bool) (m : Mode) (name : String) (y x : Binary32) :
+    (pnFn scalar nf name).runM m y x = pnM scalar nf m y x := by
+  refine (shellIR_evalM nf true m (pnEndIR scalar) (fun t e s r =>
+    if scalar = true ∧ f64w 0 < e then Mathri.F32.rndWF (mul64M m t s) else endM m true t e s r)
+    (fun t e s r ρ => pnEndIR_evalM scalar m _ t e s r ρ) y x).trans ?_
+  unfold pnM onWords crM
+  simp only [true_and]
+  split_ifs <;> rfl
+
+/-- **The faithful program** is NaN, or on finite nonzero `y`, `x` a finite result within an ulp of
+`atan2(y, x)/pi`. -/
+theorem pn_spec (scalar nf : Bool) (m : Mode) (y x : Binary32) :
+    ExecFloat.Binary.isNaN (pnM scalar nf m y x) = true ∨
+      F32.Fin32 y ∧ F32.Fin32 x ∧ F32.val y ≠ 0 ∧ F32.val x ≠ 0 ∧ F32.Fin32 (pnM scalar nf m y x) ∧
+        |F32.val (pnM scalar nf m y x) - atan2piR (F32.val y) (F32.val x)| ≤
+          F32.ulp (atan2piR (F32.val y) (F32.val x)) := by
+  unfold pnM
+  split
+  · exact onWords_spec nf m y x
+  · exact cr_faithful nf true m y x
+
 /-- On NaN, zeros and infinities a patched program is the program under it. -/
 private theorem ends_patch {f g : Binary32 → Binary32 → Binary32} (hf : Atan2piEnds32 f)
     (h : ∀ y x, ¬(F32.Fin32 y ∧ F32.Fin32 x ∧ F32.val y ≠ 0 ∧ F32.val x ≠ 0) → g y x = f y x) :
@@ -144,7 +187,7 @@ private theorem ends_patch {f g : Binary32 → Binary32 → Binary32} (hf : Atan
   · rw [h y x fun d => Bool.false_ne_true (a.1.symm.trans d.1)]; exact h5 y x a b
 
 /-- A `_pN` program of `atan2pif` with the faithful program outside round-to-nearest. -/
-def tryAtan2pif (c : CertifiedAtan2pif) (hp : 0 ≤ c.p) (nf : Bool) (name thm : String) :
+def tryAtan2pif (scalar : Bool) (c : CertifiedAtan2pif) (hp : 0 ≤ c.p) (nf : Bool) (name thm : String) :
     TryMode where
   F := Atanpi.atan2pif
   onRun f _ a := match a with
@@ -152,27 +195,33 @@ def tryAtan2pif (c : CertifiedAtan2pif) (hp : 0 ≤ c.p) (nf : Bool) (name thm :
     | .p n => Atan2piSpec32 (fun y x => f (y, x)) n
   promise_iff _ a := by cases a <;> exact Iff.rfl
   impl := ofAtan2pif c
-  alt := pnFn nf name
+  alt := pnFn scalar nf name
   anyMode m _ := by
     change Atan2piSpec32 (fun y x => if m ≠ .nearest ∧
-      ExecFloat.Binary.isNaN ((pnFn nf name).runM m y x) = false
-      then (pnFn nf name).runM m y x else c.fn.run y x) c.p
+      ExecFloat.Binary.isNaN ((pnFn scalar nf name).runM m y x) = false
+      then (pnFn scalar nf name).runM m y x else c.fn.run y x) c.p
     refine ⟨fun y x hy hx y0 x0 => ?_, ends_patch c.sound.2 fun y x d => ?_⟩
     · dsimp only
       split_ifs with h
       · rw [pnFn_runM] at h ⊢
-        rcases pn_spec nf m y x with n | ⟨-, -, -, -, f, e⟩
+        rcases pn_spec scalar nf m y x with n | ⟨-, -, -, -, f, e⟩
         · exact (Bool.false_ne_true (h.2.symm.trans n)).elim
         · exact ⟨f, e.trans (le_mul_of_one_le_left (le_trans (by positivity) (F32.ulp_ge _))
             (one_le_zpow₀ (by norm_num) hp))⟩
       · exact c.sound.1 y x hy hx y0 x0
     · split_ifs with h
       · rw [pnFn_runM] at h
-        rcases pn_spec nf m y x with n | ⟨a, b, a0, b0, -⟩
+        rcases pn_spec scalar nf m y x with n | ⟨a, b, a0, b0, -⟩
         · exact (Bool.false_ne_true (h.2.symm.trans n)).elim
         · exact (d ⟨a, b, a0, b0⟩).elim
       · rfl
   theorem_ := thm
+
+/-- Keep the same rounding promise under the two evaluation strategies. -/
+def tryAtan2pifSplit (c : CertifiedAtan2pif) (hp : 0 ≤ c.p) (nf : Bool) (name thm : String) :
+    TrySplit :=
+  ⟨tryAtan2pif true c hp nf name thm, pnFn false nf name,
+    (tryAtan2pif false c hp nf name thm).anyMode⟩
 
 /-- `mathri_atan2pif_cr` outside round-to-nearest: with FMA, or without (`nf`). -/
 def atan2pifTryDir (nf : Bool) (name thm : String) : TryDir where
@@ -200,28 +249,26 @@ def atan2pifDirNoFma : TryDir :=
 
 /-! ## With FMA -/
 
-def atan2pif_p0 : TryMode := tryAtan2pif F32.P0.Atan2Row.atan2pif_p0 (by decide) false
+def atan2pif_p0 : TryMode := tryAtan2pif false F32.P0.Atan2Row.atan2pif_p0 (by decide) false
   "mathri_atan2pif_p0_any" "Mathri.Atanpi.F32.Any.atan2pif_p0"
-def atan2pif_p0_scalar : TryMode := tryAtan2pif F32.P0.Atan2Gen.p0 (by decide) false
-  "mathri_atan2pif_p0_scalar_any" "Mathri.Atanpi.F32.Any.atan2pif_p0_scalar"
-def atan2pif_p3 : TryMode := tryAtan2pif F32.P3.Atan2Gen.atan2pif_p3 (by decide) false
+def atan2pif_p3 : TryMode := tryAtan2pif false F32.P3.Atan2Gen.atan2pif_p3 (by decide) false
   "mathri_atan2pif_p3_any" "Mathri.Atanpi.F32.Any.atan2pif_p3"
-def atan2pif_p6 : TryMode := tryAtan2pif F32.P6.Atan2Gen.atan2pif_p6 (by decide) false
+def atan2pif_p6 : TryMode := tryAtan2pif false F32.P6.Atan2Gen.atan2pif_p6 (by decide) false
   "mathri_atan2pif_p6_any" "Mathri.Atanpi.F32.Any.atan2pif_p6"
-def atan2pif_p12 : TryMode := tryAtan2pif F32.P12.Atan2Row.atan2pif_p12 (by decide) false
+def atan2pif_p12 : TryMode := tryAtan2pif true F32.P12.Atan2Row.atan2pif_p12 (by decide) false
   "mathri_atan2pif_p12_any" "Mathri.Atanpi.F32.Any.atan2pif_p12"
 
 /-! ## Without FMA -/
 
 namespace NoFma
 
-def atan2pif_p0 : TryMode := tryAtan2pif F32.P0.NoFma.Atan2Row.atan2pif_p0 (by decide) true
+def atan2pif_p0 : TrySplit := tryAtan2pifSplit F32.P0.NoFma.Atan2Row.atan2pif_p0 (by decide) true
   "mathri_atan2pif_p0_nofma_any" "Mathri.Atanpi.F32.Any.NoFma.atan2pif_p0"
-def atan2pif_p2 : TryMode := tryAtan2pif F32.P2.Atan2NoFma.atan2pif_p2 (by decide) true
+def atan2pif_p2 : TryMode := tryAtan2pif false F32.P2.Atan2NoFma.atan2pif_p2 (by decide) true
   "mathri_atan2pif_p2_nofma_any" "Mathri.Atanpi.F32.Any.NoFma.atan2pif_p2"
-def atan2pif_p12 : TryMode := tryAtan2pif F32.P12.NoFma.Atan2Row.atan2pif_p12 (by decide) true
+def atan2pif_p12 : TryMode := tryAtan2pif true F32.P12.NoFma.Atan2Row.atan2pif_p12 (by decide) true
   "mathri_atan2pif_p12_nofma_any" "Mathri.Atanpi.F32.Any.NoFma.atan2pif_p12"
-def atan2pif_p13 : TryMode := tryAtan2pif F32.P13.Atan2NoFma.atan2pif_p13 (by decide) true
+def atan2pif_p13 : TryMode := tryAtan2pif false F32.P13.Atan2NoFma.atan2pif_p13 (by decide) true
   "mathri_atan2pif_p13_nofma_any" "Mathri.Atanpi.F32.Any.NoFma.atan2pif_p13"
 
 end NoFma
