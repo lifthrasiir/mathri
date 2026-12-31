@@ -177,7 +177,7 @@ private theorem roundAt_idem (z : ℝ) (m : IEEERoundingMode) :
 /-- Square root of a finite nonnegative value, with a root at most the largest finite value, is
 finite and is the grid rounding of the root, in every mode (formats whose subnormal range reaches
 below the root of the least subnormal, as binary64). -/
-private theorem sqrt_finite_roundAtM (hF : F.isIEEE = true)
+theorem sqrt_finite_roundAtM (hF : F.isIEEE = true)
     (hsub : F.minSubnormalExponent ≤ (F.minSubnormalExponent - 1) / 2 - F.fracWidth)
     {x : Model F} (m : IEEERoundingMode) (hx : isFinite x = true) (h0 : 0 ≤ toReal x)
     (hb : Real.sqrt (toReal x) ≤ toReal (posMaxFinite F)) :

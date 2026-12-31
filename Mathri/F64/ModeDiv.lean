@@ -401,7 +401,7 @@ private theorem ratSigned (hF : F.isIEEE = true) (m : IEEERoundingMode) (sign : 
 
 /-- Division of finite values by a nonzero value, with a quotient of magnitude at most the
 largest finite value, is finite and is the grid rounding of the quotient, in every mode. -/
-private theorem div_finite_roundAtM (hF : F.isIEEE = true) {x y : Model F} (m : IEEERoundingMode)
+theorem div_finite_roundAtM (hF : F.isIEEE = true) {x y : Model F} (m : IEEERoundingMode)
     (hx : isFinite x = true) (hy : isFinite y = true) (hy0 : toReal y ≠ 0)
     (hbound : |toReal x / toReal y| ≤ toReal (posMaxFinite F)) :
     isFinite (div x y (mode := m)) = true ∧
