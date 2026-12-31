@@ -4241,7 +4241,7 @@ mathri_f32x16_in mathri_geluf_in_x16(mathri_f32x16 x);
    when the root is a binary32); past the largest finite value lo is that value and hi = +inf; an
    infinity gives [+inf, +inf] even with a NaN, otherwise a NaN gives [NaN, NaN]; three zeros give
    [+0, +0].
-   mathri_hypot3f_in runs mathri_hypot3f_in (Lean: Mathri.Special.Hypot3.F32.inF_spec).
+   mathri_hypot3f_in runs mathri_hypot3f_in (Lean: Mathri.Special.Hypot3.F32.quickF_spec).
    The versions _x4/_x8/_x16 run the same program lane by lane. */
 mathri_f32_in mathri_hypot3f_in(float x, float y, float z);
 #ifdef MATHRI_VEC128

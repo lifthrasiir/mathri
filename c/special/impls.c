@@ -5283,13 +5283,13 @@ const mathri_impl mathri_special_impls[] = {
   {"mathri_geluf_in", "geluf", 32, -2, 0.0, 16, 1, MATHRI_IMPL_NOFMA, "Mathri.Special.Gelu.F32.IN.Gen.certified", "Mathri.TMD.geluf_cell", (mathri_fnptr)mathri_impl_geluf_in_x16},
 #endif
 #endif
-  {"mathri_hypot3f_in", "hypot3f", 32, -2, 0.0, 1, 4, 0u, "Mathri.Special.Hypot3.F32.inF_spec", 0, (mathri_fnptr)mathri_impl_hypot3f_in},
-  {"mathri_hypot3f_in", "hypot3f", 32, -2, 0.0, 4, 4, 0u, "Mathri.Special.Hypot3.F32.inF_spec", 0, (mathri_fnptr)mathri_impl_hypot3f_in_x4},
+  {"mathri_hypot3f_in", "hypot3f", 32, -2, 0.0, 1, 4, 0u, "Mathri.Special.Hypot3.F32.quickF_spec", 0, (mathri_fnptr)mathri_impl_hypot3f_in},
+  {"mathri_hypot3f_in", "hypot3f", 32, -2, 0.0, 4, 4, 0u, "Mathri.Special.Hypot3.F32.quickF_spec", 0, (mathri_fnptr)mathri_impl_hypot3f_in_x4},
 #ifdef MATHRI_VEC256
-  {"mathri_hypot3f_in", "hypot3f", 32, -2, 0.0, 8, 4, 0u, "Mathri.Special.Hypot3.F32.inF_spec", 0, (mathri_fnptr)mathri_impl_hypot3f_in_x8},
+  {"mathri_hypot3f_in", "hypot3f", 32, -2, 0.0, 8, 4, 0u, "Mathri.Special.Hypot3.F32.quickF_spec", 0, (mathri_fnptr)mathri_impl_hypot3f_in_x8},
 #endif
 #ifdef MATHRI_VEC512
-  {"mathri_hypot3f_in", "hypot3f", 32, -2, 0.0, 16, 4, 0u, "Mathri.Special.Hypot3.F32.inF_spec", 0, (mathri_fnptr)mathri_impl_hypot3f_in_x16},
+  {"mathri_hypot3f_in", "hypot3f", 32, -2, 0.0, 16, 4, 0u, "Mathri.Special.Hypot3.F32.quickF_spec", 0, (mathri_fnptr)mathri_impl_hypot3f_in_x16},
 #endif
 #if MATHRI_FMA
   {"mathri_logisticf_in", "logisticf", 32, -2, 0.0, 1, 1, 0u, "Mathri.Special.Logistic.F32.IN.Inst.logisticf_in", "Mathri.TMD.logisticf_cell", (mathri_fnptr)mathri_impl_logisticf_in},

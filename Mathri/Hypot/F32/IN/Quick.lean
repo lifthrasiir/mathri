@@ -146,7 +146,7 @@ private theorem inOK_spec {l h : BitVec 32} {lo hi : Binary32} (hl : l.toNat < 2
   clear h1 h2 h3 hk k k2
   omega
 
-private theorem abs_ofW {w : BitVec 32} (h : w.toNat < 2 ^ 31) : ExecFloat.Binary.abs (ofW w) = ofW w := by
+theorem abs_ofW {w : BitVec 32} (h : w.toNat < 2 ^ 31) : ExecFloat.Binary.abs (ofW w) = ofW w := by
   have e := ExecFloat.Binary.ofNatBits_toNatBits (ExecFloat.Binary.abs (ofW w))
   refine e.symm.trans (congrArg _ ?_)
   rw [F32.toNatBits_abs32, ofW, F32.bits_lt32 _ w.isLt, Nat.mod_eq_of_lt h]

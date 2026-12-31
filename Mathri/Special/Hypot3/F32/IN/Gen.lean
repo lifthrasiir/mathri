@@ -1,15 +1,15 @@
 /-
-`mathri_hypot3f_in` (`Mathri.Special.Hypot3.F32.IN.Fn`), with its proof.
+`mathri_hypot3f_in` (`Mathri.Special.Hypot3.F32.IN.Quick`), with its proof.
 -/
 module
 
-public import Mathri.Special.Hypot3.F32.IN.Proof
+public import Mathri.Special.Hypot3.F32.IN.Quick
 
 @[expose] public section
 
 namespace Mathri.Special.Hypot3.F32.IN.Gen
 
 def hypot3f_in : CertifiedIn32 :=
-  ⟨inFn, "Mathri.Special.Hypot3.F32.inF_spec", by rw [inFn_run]; exact inF_spec⟩
+  ⟨quickFn, "Mathri.Special.Hypot3.F32.quickF_spec", by rw [quickFn_run]; exact quickF_spec⟩
 
 end Mathri.Special.Hypot3.F32.IN.Gen
