@@ -1,5 +1,6 @@
 /-
-`mathri_atan2pi_in` without FMA in every rounding mode (`Mathri.AnyModeIn`). The double-double of the
+`mathri_atan2pi_in` without FMA in every rounding mode (`Mathri.AnyModeIn`). When the magnitudes are far
+apart, angles next to a half-turn, a quarter-turn or zero have known ends. Otherwise the double-double of the
 FMA-free `atan2` (`Mathri.Atan2.F64.AnyMode.nfHL`) is multiplied by `1/π` (`ivMulN`) and by the factor
 of the scaling, and the rounding test of `Mathri.F64.endsDDIR` takes the ends from it. Where the test
 does not decide, and where the double-double is not taken, the slow path
@@ -10,10 +11,12 @@ module
 public import Mathri.Atan2.F64.AnyMode.NoFma.Fn
 public import Mathri.Atanpi.F64.AnyMode.NoFma.Mul
 public import Mathri.Atanpi.F64.AnyMode.NoFma.Atan2InSlow
+public import Mathri.Atanpi.F64.AnyMode.NoFma.Atan2InFar
 public import Mathri.Atanpi.Promise
 public import Mathri.Promise.AnyModeIn
 public import Mathri.IR.LinMode
 import Mathri.Atan2.F64.AnyMode.NoFma.Spec
+import Mathri.Atan2.F64.AnyMode.Spec
 public import Mathri.Atan2.F64.AnyMode.NoFma.Deep
 import Mathri.Atanpi.F64.AnyMode.NoFma.Atan2Spec
 import Mathri.Atanpi.F64.AnyMode.Mul
@@ -42,6 +45,7 @@ noncomputable def inDD (m : Mode) (y x : Binary64) : Binary64 × Binary64 :=
 /-- The slow path, or the ends by the rounding test. -/
 noncomputable def inF (m : Mode) (y x : Binary64) : Binary64 × Binary64 :=
   if nfTny y x = true then (d64 (nfTnyLoW y).toNat, d64 (nfTnyHiW y).toNat)
+  else if aoOk x = true ∧ aoOk y = true ∧ a2FarC y x = true then farEnds y x
   else if (nfBad y x).toNat < (1#64).toNat then
     if (0x0850000000000000#64).toNat < (bits64 (nfSc y x)).toNat then
       endsDD m (ExecFloat.Binary.ofNatBits wIvE) (inDD m y x).1 (inDD m y x).2 (inSlowF m y x)
@@ -59,71 +63,87 @@ private theorem inSlowCall_evalM (m : Mode) {Γ : List Ty} (y x : Exp Γ .f64) (
         (inSlowF m (y.evalM m a64Pool ρ) (x.evalM m a64Pool ρ)).2, ()) :=
   inSlow_evalM m _ _
 
-/-- `nfTny` on `[s, p, l, h, sc, bad, x, y]`. -/
-def inTnyIR : Exp [.f64, .f64, .f64, .f64, .f64, .u64, .f64, .f64] .bool :=
-  .ite (.ult (.bits64 (v# 6)) (.word 0x7ff0000000000000#64))
-    (.ite (.ult (.word 0#64) (.and (.bits64 (v# 7)) (.word 0x7fffffffffffffff#64)))
-      (.ult (.iadd (.and (.bits64 (v# 7)) (.word 0x7fffffffffffffff#64))
-        (.word 0x4350000000000000#64)) (.bits64 (v# 6))) (.bconst false))
-    (.bconst false)
+/-- Test for all three cheap cases before computing the kernel. -/
+def inShortcutIR : Exp [.f64, .f64] .bool :=
+  .let_ "wx" (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))
+  (.let_ "wy" (.and (.bits64 (v# 2)) (.word 0x7fffffffffffffff#64))
+  (.let_ "gap" (.ult (.word 0x07a0000000000000#64)
+       (.iadd (.isub (v# 1) (v# 0)) (.word 0x03d0000000000000#64)))
+  (.let_ "side" (.ult (.word 0x7fffffffffffffff#64)
+       (.or (.bits64 (v# 3)) (.isub (v# 2) (v# 1))))
+  (.let_ "okX" (.ult (.isub (v# 3) (.word 1#64)) (.word 0x7fefffffffffffff#64))
+  (.let_ "okY" (.ult (.isub (v# 3) (.word 1#64)) (.word 0x7fefffffffffffff#64))
+    (.ite (v# 3) (.ite (.ite (v# 1) (v# 0) (.bconst false))
+      (.ite (v# 2) (.bconst true)
+        (.ult (.iadd (v# 4) (.word 0x4350000000000000#64)) (v# 5)))
+      (.bconst false)) (.bconst false)))))))
 
-/-- The ends next to zero, on `[s, p, l, h, sc, bad, x, y]`. -/
-def inEndsIR : Exp [.f64, .f64, .f64, .f64, .f64, .u64, .f64, .f64] (.tup [.f64, .f64]) :=
-  .note (.rem "x > 0 and |y/x| below 2^-1075: the ends are zero and the least subnormal.") <|
-  .tcons (.ofBits64 (.ite (.ult (.bits64 (v# 7)) (.word 0x8000000000000000#64)) (.word 0#64)
-      (.word 0x8000000000000001#64)))
-    (.tcons (.ofBits64 (.ite (.ult (.bits64 (v# 7)) (.word 0x8000000000000000#64)) (.word 1#64)
-      (.word 0x8000000000000000#64))) .tnil)
+/-- The ends next to zero, a half or one in magnitude. The sign of `y` selects their order. -/
+def inFarIR : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
+  .let_ "wx" (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))
+  (.let_ "wy" (.and (.bits64 (v# 2)) (.word 0x7fffffffffffffff#64))
+  (.let_ "sw" (.ult (v# 1) (v# 0))
+  (.let_ "neg" (.ult (.word 0x7fffffffffffffff#64) (.bits64 (v# 3)))
+  (.let_ "bot" (.ite (v# 1) (.ite (v# 0) (.word 0x3fe0000000000000#64)
+      (.word 0x3fdfffffffffffff#64)) (.ite (v# 0) (.word 0x3fefffffffffffff#64) (.word 0#64)))
+  (.let_ "sy" (.and (.bits64 (v# 6)) (.word 0x8000000000000000#64))
+  (.let_ "low" (.xor (v# 1) (v# 0))
+  (.let_ "high" (.iadd (v# 0) (.word 1#64))
+  (.let_ "pos" (.ult (v# 2) (.word 1#64))
+    (.tcons (.ofBits64 (.ite (v# 0) (v# 2) (v# 1)))
+      (.tcons (.ofBits64 (.ite (v# 0) (v# 1) (v# 2))) .tnil))))))))))
 
-private theorem inTnyIR_evalM (m : Mode) (pool : Nat → Binary32) (s p l h sc : Binary64)
-    (bad : BitVec 64) (x y : Binary64) :
-    inTnyIR.evalM m pool (.cons s (.cons p (.cons l (.cons h (.cons sc (.cons bad (.cons x
-      (.cons y .nil)))))))) = nfTny y x := by
-  unfold inTnyIR nfTny bits64
-  simp only [Exp.evalM, Env.get]
-  by_cases a : decide ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)).toNat <
-      (0x7ff0000000000000#64).toNat) = true
-  · by_cases b : decide ((0#64).toNat < (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits y) &&&
-        0x7fffffffffffffff#64).toNat) = true
-    · simp only [a, b, ↓reduceIte, Bool.true_and]
-    · simp only [a, b, ↓reduceIte, Bool.false_eq_true, Bool.true_and, Bool.false_and]
-  · simp only [a, Bool.false_eq_true, ↓reduceIte, Bool.false_and]
+private theorem inShortcutIR_evalM (m : Mode) (y x : Binary64) :
+    inShortcutIR.evalM m a64Pool (.cons x (.cons y .nil)) = inShortcut y x := by
+  have ha (p q : Bool) : (p && q) = (if p then q else false) := by cases p <;> rfl
+  have ho (p q : Bool) : (p || q) = (if p then true else q) := by cases p <;> rfl
+  simp only [inShortcutIR, inShortcut, Exp.evalM, Env.get, absW, bits64, ha, ho]
 
-private theorem inEndsIR_evalM (m : Mode) (pool : Nat → Binary32) (s p l h sc : Binary64)
-    (bad : BitVec 64) (x y : Binary64) :
-    inEndsIR.evalM m pool (.cons s (.cons p (.cons l (.cons h (.cons sc (.cons bad (.cons x
-      (.cons y .nil)))))))) = (d64 (nfTnyLoW y).toNat, d64 (nfTnyHiW y).toNat, ()) := by
-  simp only [inEndsIR, Exp.evalM, Env.get, nfTnyLoW, nfTnyHiW, bits64, decide_eq_true_eq]
+private theorem inFarIR_evalM (m : Mode) (y x : Binary64) :
+    inFarIR.evalM m a64Pool (.cons x (.cons y .nil)) =
+      ((farEnds y x).1, (farEnds y x).2, ()) := by
+  simp only [inFarIR, Exp.evalM, Env.get, farEnds, farPair, farLow, aoSw, aoNeg, absW, bits64,
+    decide_eq_true_eq, show (1#64).toNat = 1 from rfl]
+  rfl
 
-/-- The program, on `[x, y]`. -/
-def inIR : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
+/-- The rounding test on the double-double, on `[x, y]`. -/
+def inMainIR : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
   .note (.rem "In the caller's rounding mode, without FMA: the ends by the rounding test on h + l,") <|
   .note (.rem "or by the slow path (integer accurate path) where that does not decide.") <|
   nfCall (v# 1) (v# 0)
     -- [l, h, sc, bad, x, y]
     (.unpack (ts := [.f64, .f64]) (names := ["p", "s"]) ivMulNIR
     -- [s, p, l, h, sc, bad, x, y]
-      (.ite (.expect inTnyIR false) inEndsIR
       (.ite (.expect (.ite (.ult (v# 5) (.word 1#64))
           (.ult (.word 0x0850000000000000#64) (.bits64 (v# 4))) (.bconst false)) true)
         (.let_ "ph" (.mul64 (v# 1) (v# 4))
         (.let_ "pl" (.mul64 (v# 1) (v# 5))
           (endsDDIR wIvE (inSlowCall (v# 13) (v# 12)))))
-        (inSlowCall (v# 7) (v# 6)))))
+        (inSlowCall (v# 7) (v# 6))))
+
+/-- The program, on `[x, y]`. -/
+def inIR : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
+  .ite (.expect inShortcutIR false) inFarIR inMainIR
 
 /-- The interval program. -/
 def inFn : Fn2DI := ⟨"mathri_atan2pi_in", inIR⟩
 
 theorem inFn_runM (m : Mode) (y x : Binary64) : inFn.runM m y x = inF m y x := by
   have key : inIR.evalM m a64Pool (.cons x (.cons y .nil)) = ((inF m y x).1, (inF m y x).2, ()) := by
-    simp only [inIR, Exp.evalM, Env.get, nfCall_evalM, ivMulNIR_evalM, Env.pushT, List.reverseAux,
-      inTnyIR_evalM]
+    change (if inShortcutIR.evalM m a64Pool (.cons x (.cons y .nil)) then
+      inFarIR.evalM m a64Pool (.cons x (.cons y .nil))
+      else inMainIR.evalM m a64Pool (.cons x (.cons y .nil))) = _
+    rw [inShortcutIR_evalM, inFarIR_evalM]
     unfold inF
     by_cases ht : nfTny y x = true
-    · rw [ite_eq_left ht, ite_eq_left ht]
-      exact inEndsIR_evalM m _ _ _ _ _ _ _ _ _
-    rw [ite_eq_right ht, ite_eq_right ht]
-    simp only [decide_eq_true_eq]
+    · rw [ite_eq_left ((inShortcut_iff x y).mpr (.inl ht)), inTiny_ends ht, ite_eq_left ht]
+    rw [ite_eq_right ht]
+    by_cases hf : aoOk x = true ∧ aoOk y = true ∧ a2FarC y x = true
+    · rw [ite_eq_left ((inShortcut_iff x y).mpr (.inr hf)), ite_eq_left hf]
+    have no : ¬ inShortcut y x = true := fun h => hf (((inShortcut_iff x y).mp h).resolve_left ht)
+    rw [ite_eq_right no, ite_eq_right hf]
+    simp only [inMainIR, Exp.evalM, Env.get, nfCall_evalM, ivMulNIR_evalM, Env.pushT, List.reverseAux,
+      decide_eq_true_eq]
     by_cases hb : (nfBad y x).toNat < (1#64).toNat
     swap
     · simp only [hb, Bool.false_eq_true, ↓reduceIte]
@@ -298,7 +318,7 @@ theorem inFn_spec (m : Mode) : Atan2piSpec64In (inFn.runM m) := by
     intro y x
     rw [inFn_runM]
     unfold inF
-    split_ifs with ht hb hs
+    split_ifs with ht hf hb hs
     · obtain ⟨fy, fx, y0, x0, -⟩ := nfTny_spec ht
       obtain ⟨a, b, c⟩ := nfTny_angle ht
       refine .inr ⟨fy, fx, y0, x0.ne', nfTny_enclX fy y0 (v := atan2piR (val y) (val x)) ?_ ?_ ?_⟩
@@ -310,6 +330,10 @@ theorem inFn_spec (m : Mode) : Atan2piSpec64In (inFn.runM m) := by
         refine (div_le_self (abs_nonneg _) ?_).trans_lt c
         have := Real.pi_gt_three
         linarith only [this]
+    · obtain ⟨ox, oy, far⟩ := hf
+      obtain ⟨fx, x0, -⟩ := ao_ok ox
+      obtain ⟨fy, y0, -⟩ := ao_ok oy
+      exact .inl (farEnds_eq ox oy far (g.1 y x fy fx y0 x0))
     · obtain ⟨fy, fx, y0, x0, H⟩ := in_near m hb hs
       exact .inr ⟨fy, fx, y0, x0, endsDD_enclX m H (g.1 y x fy fx y0 x0)⟩
     · exact .inl rfl

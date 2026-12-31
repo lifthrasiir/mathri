@@ -131,6 +131,14 @@ With FMA, `atan2pi` first runs [the program of `atan2`](atan2.md#directed-roundi
 
 Without FMA, the FMA-free double-double of `atan2` is multiplied by `1/π`, within 122·2<sup>-69</sup> of the result, for the faithful `pN` and `cr`'s first test, and `_in` takes its ends from it ([`Mathri/Atanpi/F64/AnyMode/NoFma/`](../Mathri/Atanpi/F64/AnyMode/NoFma/)). On the Apple M4 the FMA-free `mathri_atan2pi_in_x8` changes the mode instead.
 
+The FMA-free interval program first compares the unsigned words of the magnitudes (`Atan2InFar.lean`). For finite nonzero inputs let `d` be the word of `|x|` minus that of `|y|`, taken as an integer. The test `d + 61·2^52 > 122·2^52` in unsigned arithmetic implements `|d| > 61·2^52`. Beyond this cutoff the following cases have known ends.
+
+* When `|y| > |x|`, the magnitude lies next to `1/2`, above it for negative `x` and below it otherwise.
+* When `|y| < |x|` and `x < 0`, the magnitude lies just below `1`.
+* For positive `x` with `d > 1077·2^52`, the magnitude lies between zero and the least positive subnormal.
+
+The sign of `y` orders the two signed words. All other inputs go through the usual program. In particular the axis and diagonal cases keep their exact ends.
+
 In round-down, round-up and round-toward-zero, `mathri_atan2pi_cr` and its SPMD versions return the end of `mathri_atan2pi_in` that the mode selects (entry `atan2pi` of `Mathri.Registry.dirs64Of2`), the FMA-free interval version without FMA, in the caller's mode. No result of `atan2pi` overflows, so its directed modes need no overflow test (`Mathri.Emit.Library.dirOverflow`).
 
 ## Tests
