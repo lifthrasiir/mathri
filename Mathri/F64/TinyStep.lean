@@ -1,8 +1,8 @@
 /-
 One step off a binary64 value, in a directed mode: the value `v` of a function at a tiny argument is strictly
 between a binary64 `x` (the argument of an odd function, or the constant `1`) and `x`'s neighbour, on a known
-side, at most `|x|/2^54` away. Then `x + t` or `x - t`, `t = ±2^-1022`, computed in the mode, is `v` rounded in
-the mode (`stepM_isRound`, `oneStepM_isRound`): no grid point separates the two (`roundAtM_gap`). No flag but
+side, at most `|x|/2^54` away. Then `x + t` or `x - t`, `t = ±2^-1022` or `±2^-1074`, computed in the mode, is `v` rounded in
+the mode (`stepM_isRound`, `subStepM_isRound`, `oneStepM_isRound`): no grid point separates the two (`roundAtM_gap`). No flag but
 inexact, and no table or polynomial.
 -/
 module
@@ -130,15 +130,14 @@ theorem grid_dist {x g : ℝ} (hx : OnGrid x) (hg : OnGrid g) (h0 : x ≠ 0) (hn
 /-- The word of `2^-1022`. -/
 def minNormalW : BitVec 64 := 0x0010000000000000#64
 
-/-- The word of `t = ±2^-1022` for the argument's word `ux`: the sign of `x` if `out` (away from zero), the
-opposite one if not. -/
-def stepW (out : Bool) (ux : BitVec 64) : BitVec 64 :=
-  ((if out then ux else ux ^^^ 0x8000000000000000#64) &&& 0x8000000000000000#64) ||| minNormalW
+/-- The sign of `x` if `out` (away from zero), the opposite sign otherwise, with magnitude `mag`. -/
+def stepW (out : Bool) (ux : BitVec 64) (mag : BitVec 64 := minNormalW) : BitVec 64 :=
+  ((if out then ux else ux ^^^ 0x8000000000000000#64) &&& 0x8000000000000000#64) ||| mag
 
-/-- `x + t` in the mode `m`, `t = ±2^-1022` away from zero (`out`) or toward it. -/
-def stepM (m : Mode) (out : Bool) (x : Binary64) : Binary64 :=
+/-- Add a signed step of magnitude `mag` in mode `m`. -/
+def stepM (m : Mode) (out : Bool) (x : Binary64) (mag : BitVec 64 := minNormalW) : Binary64 :=
   ExecFloat.Binary.add x (ExecFloat.Binary.ofNatBits
-    (stepW out (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x))).toNat) m
+    (stepW out (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) mag).toNat) m
 
 /-- `stepM`, from the argument `x` and its word `ux`. -/
 def stepIR {Γ : List Ty} (out : Bool) (ux : Exp Γ .u64) (x : Exp Γ .f64) : Exp Γ .f64 :=
@@ -151,6 +150,21 @@ theorem stepIR_evalM {Γ : List Ty} (m : Mode) (pool : Nat → Binary32) (out : 
     (h : ux.evalM m pool ρ = BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (x.evalM m pool ρ))) :
     (stepIR out ux x).evalM m pool ρ = stepM m out (x.evalM m pool ρ) := by
   cases out <;> simp only [stepIR, stepM, stepW, Exp.evalM, Bool.false_eq_true, ite_true, ite_false, h]
+
+/-- Using the smallest subnormal brings the lower cutoff down to `2^-1020`. -/
+abbrev subStepM (m : Mode) (out : Bool) (x : Binary64) := stepM m out x 1
+
+/-- `subStepM`, from the argument `x` and its word `ux`. -/
+def subStepIR {Γ : List Ty} (out : Bool) (ux : Exp Γ .u64) (x : Exp Γ .f64) : Exp Γ .f64 :=
+  .note (.rem "x plus or minus 2^-1074: x or its neighbour, as the mode rounds.")
+    (.add64 x (.ofBits64 (.or (.and (if out then ux else .xor ux (.word 0x8000000000000000#64))
+      (.word 0x8000000000000000#64)) (.word 1))))
+
+theorem subStepIR_evalM {Γ : List Ty} (m : Mode) (pool : Nat → Binary32) (out : Bool) (ux : Exp Γ .u64)
+    (x : Exp Γ .f64) (ρ : Env Γ)
+    (h : ux.evalM m pool ρ = BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (x.evalM m pool ρ))) :
+    (subStepIR out ux x).evalM m pool ρ = subStepM m out (x.evalM m pool ρ) := by
+  cases out <;> simp only [subStepIR, subStepM, stepM, stepW, Exp.evalM, Bool.false_eq_true, ite_true, ite_false, h]
 
 /-- `1 + t` or `1 - t` in the mode `m`, `t = 2^-1022`. -/
 def oneStepM (m : Mode) (out : Bool) : Binary64 :=
@@ -190,6 +204,18 @@ private theorem tNeg : Fin64 (ExecFloat.Binary.ofNatBits 0x8010000000000000 : Bi
   refine ⟨this.1, this.2.trans ?_⟩
   push_cast; rw [zpow_neg, one_div]; rfl
 
+private theorem subPos : Fin64 (ExecFloat.Binary.ofNatBits 1 : Binary64) ∧
+    val (ExecFloat.Binary.ofNatBits 1 : Binary64) = 2 ^ (-1074 : ℤ) := by
+  have := of_decodes (w := 1) (q := 1 / 2 ^ 1074) (by decide +kernel)
+  refine ⟨this.1, this.2.trans ?_⟩
+  push_cast; rw [zpow_neg, one_div]; rfl
+
+private theorem subNeg : Fin64 (ExecFloat.Binary.ofNatBits 0x8000000000000001 : Binary64) ∧
+    val (ExecFloat.Binary.ofNatBits 0x8000000000000001 : Binary64) = -2 ^ (-1074 : ℤ) := by
+  have := of_decodes (w := 0x8000000000000001) (q := -(1 / 2 ^ 1074)) (by decide +kernel)
+  refine ⟨this.1, this.2.trans ?_⟩
+  push_cast; rw [zpow_neg, one_div]; rfl
+
 private theorem oneVal : Fin64 (ExecFloat.Binary.ofNatBits 0x3ff0000000000000 : Binary64) ∧
     val (ExecFloat.Binary.ofNatBits 0x3ff0000000000000 : Binary64) = 1 := by
   have := of_decodes (w := 0x3ff0000000000000) (q := 1) (by decide +kernel)
@@ -197,15 +223,11 @@ private theorem oneVal : Fin64 (ExecFloat.Binary.ofNatBits 0x3ff0000000000000 : 
 
 /-- The core: `v` on the side of `x` where `x + t` lies, within `|x|/2^54`, rounds as `x + t`. -/
 private theorem step_core {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {x v t : ℝ}
-    (hx : OnGrid x) (hlo : 2 ^ (-960 : ℤ) ≤ |x|) (hhi : |x| ≤ 2 ^ (900 : ℤ))
-    (ht : |t| = 2 ^ (-1022 : ℤ)) (hside : 0 < (v - x) * t) (hclose : |v - x| ≤ |x| / 2 ^ 54)
+    (hx : OnGrid x) (hlo : 2 ^ (-1020 : ℤ) ≤ |x|) (hhi : |x| ≤ 2 ^ (900 : ℤ))
+    (htx : |t| ≤ |x| / 2 ^ 54) (hside : 0 < (v - x) * t) (hclose : |v - x| ≤ |x| / 2 ^ 54)
     {y : Binary64} (fy : Fin64 y) (vy : val y = Model.roundAt fmt (x + t) m) : IsRound m v y := by
-  have h960 := two_zpow_pos (-960)
-  have hx0 : x ≠ 0 := abs_pos.1 (h960.trans_le hlo)
-  have htx : |t| ≤ |x| / 2 ^ 54 := by
-    rw [ht, le_div_iff₀ (by norm_num)]
-    refine le_trans ?_ hlo
-    norm_num
+  have hloPos := two_zpow_pos (-1020)
+  have hx0 : x ≠ 0 := abs_pos.1 (hloPos.trans_le hlo)
   -- no grid point between `x + t` and `v`
   have gap : Model.roundAt fmt (x + t) m = Model.roundAt fmt v m := by
     refine roundAtM_gap hm fun g hg h1 h2 => ?_
@@ -231,21 +253,21 @@ private theorem step_core {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .toward
   have hv2 : |v| ≤ |x| + |x| / 2 ^ 54 := by
     have := abs_sub_abs_le_abs_sub v x
     linarith only [this, hclose]
-  have g1 : OnGrid ((2 : ℝ) ^ (-961 : ℤ)) := by
-    simpa using onGrid_of_int 1 (-961) (by norm_num) (by norm_num)
+  have g1 : OnGrid ((2 : ℝ) ^ (-1021 : ℤ)) := by
+    simpa using onGrid_of_int 1 (-1021) (by norm_num) (by norm_num)
   have g2 : OnGrid ((2 : ℝ) ^ (901 : ℤ)) := by
     simpa using onGrid_of_int 1 901 (by norm_num) (by norm_num)
-  have e1 : (2 : ℝ) ^ (-960 : ℤ) = 2 * 2 ^ (-961 : ℤ) := by
-    rw [show (-960 : ℤ) = -961 + 1 by norm_num, zpow_add_one₀ (by norm_num)]; ring
+  have e1 : (2 : ℝ) ^ (-1020 : ℤ) = 2 * 2 ^ (-1021 : ℤ) := by
+    rw [show (-1020 : ℤ) = -1021 + 1 by norm_num, zpow_add_one₀ (by norm_num)]; ring
   have e2 : (2 : ℝ) ^ (901 : ℤ) = 2 * 2 ^ (900 : ℤ) := by
     rw [show (901 : ℤ) = 900 + 1 by norm_num, zpow_add_one₀ (by norm_num)]; ring
-  have low : (2 : ℝ) ^ (-961 : ℤ) ≤ |v| := by
-    have p := two_zpow_pos (-961)
+  have low : (2 : ℝ) ^ (-1021 : ℤ) ≤ |v| := by
+    have p := two_zpow_pos (-1021)
     linarith only [hv1, hlo, e1, p]
   have high : |v| ≤ (2 : ℝ) ^ (901 : ℤ) := by
     have p := abs_nonneg x
     linarith only [hv2, hhi, e2, p]
-  have p1 := two_zpow_pos (-961)
+  have p1 := two_zpow_pos (-1021)
   have p2 : (2 : ℝ) ^ (901 : ℤ) ≤ maxR := by
     rw [maxR, posMax_eq]
     calc (2 : ℝ) ^ (901 : ℤ) ≤ 2 ^ (971 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
@@ -264,23 +286,27 @@ private theorem step_core {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .toward
   rw [ite_eq_left key.1]
   exact ⟨fy, vy, fun h => absurd h key.2⟩
 
-/-- **One step off the argument**, in a directed mode: `v` strictly on the side `out` of `x` (away from zero or
-toward it) and within `|x|/2^54` of it rounds to `stepM m out x`. -/
-theorem stepM_isRound {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {out : Bool}
-    {x : Binary64} (hx : Fin64 x) (hlo : 2 ^ (-960 : ℤ) ≤ |val x|) (hhi : |val x| ≤ 2 ^ (900 : ℤ))
+private theorem step_mag (mag : BitVec 64) (e : ℤ)
+    (tPos : Fin64 (ExecFloat.Binary.ofNatBits mag.toNat : Binary64) ∧
+      val (ExecFloat.Binary.ofNatBits mag.toNat : Binary64) = 2 ^ e)
+    (tNeg : Fin64 (ExecFloat.Binary.ofNatBits (0x8000000000000000#64 ||| mag).toNat : Binary64) ∧
+      val (ExecFloat.Binary.ofNatBits (0x8000000000000000#64 ||| mag).toNat : Binary64) = -2 ^ e)
+    {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {out : Bool}
+    {x : Binary64} (hx : Fin64 x) (hlo : 2 ^ (-1020 : ℤ) ≤ |val x|) (hhi : |val x| ≤ 2 ^ (900 : ℤ))
+    (hsmall : (2 : ℝ) ^ e ≤ |val x| / 2 ^ 54)
     {v : ℝ} (hside : 0 < (v - val x) * (if out then val x else -val x))
-    (hclose : |v - val x| ≤ |val x| / 2 ^ 54) : IsRound m v (stepM m out x) := by
-  have hx0 : val x ≠ 0 := abs_pos.1 ((two_zpow_pos (-960)).trans_le hlo)
+    (hclose : |v - val x| ≤ |val x| / 2 ^ 54) : IsRound m v (stepM m out x mag) := by
+  have hx0 : val x ≠ 0 := abs_pos.1 ((two_zpow_pos (-1020)).trans_le hlo)
   set ux := BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) with hux
   have hw : ux.toNat = ExecFloat.Binary.toNatBits x := by
     rw [hux, BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (toNatBits_lt64 x)
   -- `t` and its sign
   obtain ⟨ft, ht, hts⟩ :
-      Fin64 (ExecFloat.Binary.ofNatBits (stepW out ux).toNat : Binary64) ∧
-        |val (ExecFloat.Binary.ofNatBits (stepW out ux).toNat : Binary64)| = 2 ^ (-1022 : ℤ) ∧
-        0 < val (ExecFloat.Binary.ofNatBits (stepW out ux).toNat : Binary64) *
+      Fin64 (ExecFloat.Binary.ofNatBits (stepW out ux mag).toNat : Binary64) ∧
+        |val (ExecFloat.Binary.ofNatBits (stepW out ux mag).toNat : Binary64)| = 2 ^ e ∧
+        0 < val (ExecFloat.Binary.ofNatBits (stepW out ux mag).toNat : Binary64) *
           (if out then val x else -val x) := by
-    have p := two_zpow_pos (-1022)
+    have p := two_zpow_pos e
     obtain ⟨s1, s2, -, -⟩ := val_word_sign x hx
     have pos : ux < 0x8000000000000000#64 → 0 < val x := fun h => by
       rw [BitVec.lt_def, hw] at h
@@ -288,27 +314,26 @@ theorem stepM_isRound {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero
     have neg : ¬ ux < 0x8000000000000000#64 → val x < 0 := fun h => by
       rw [BitVec.lt_def, hw, Nat.not_lt] at h
       exact lt_of_le_of_ne (s2 h) hx0
-    have wp : (0 ||| minNormalW).toNat = 0x0010000000000000 := by decide
-    have wn : (0x8000000000000000#64 ||| minNormalW).toNat = 0x8010000000000000 := by decide
+    have wp : (0 ||| mag).toNat = mag.toNat := by simp
     by_cases h : ux < 0x8000000000000000#64
     · have s := pos h
       cases out
-      · have e : stepW false ux = 0x8000000000000000#64 ||| minNormalW := by
+      · have e : stepW false ux mag = 0x8000000000000000#64 ||| mag := by
           have : ¬ (ux ^^^ 0x8000000000000000#64) < 0x8000000000000000#64 := by
             rw [xor_sign_lt_iff64]; exact not_not_intro h
           unfold stepW
           rw [ite_eq_right Bool.false_ne_true, and_sign_ge _ this]
-        rw [e, wn]
+        rw [e]
         refine ⟨tNeg.1, by rw [tNeg.2, abs_neg, abs_of_pos p], ?_⟩
         rw [tNeg.2, ite_eq_right Bool.false_ne_true]; exact mul_pos_of_neg_of_neg (neg_neg_of_pos p) (neg_neg_of_pos s)
-      · have e : stepW true ux = 0 ||| minNormalW := by
+      · have e : stepW true ux mag = 0 ||| mag := by
           unfold stepW; rw [ite_eq_left rfl, and_sign_lt _ h]
         rw [e, wp]
         refine ⟨tPos.1, by rw [tPos.2, abs_of_pos p], ?_⟩
         rw [tPos.2, ite_eq_left rfl]; exact mul_pos p s
     · have s := neg h
       cases out
-      · have e : stepW false ux = 0 ||| minNormalW := by
+      · have e : stepW false ux mag = 0 ||| mag := by
           have : (ux ^^^ 0x8000000000000000#64) < 0x8000000000000000#64 :=
             (xor_sign_lt_iff64 ux).2 h
           unfold stepW
@@ -316,14 +341,14 @@ theorem stepM_isRound {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero
         rw [e, wp]
         refine ⟨tPos.1, by rw [tPos.2, abs_of_pos p], ?_⟩
         rw [tPos.2, ite_eq_right Bool.false_ne_true]; exact mul_pos p (neg_pos.2 s)
-      · have e : stepW true ux = 0x8000000000000000#64 ||| minNormalW := by
+      · have e : stepW true ux mag = 0x8000000000000000#64 ||| mag := by
           unfold stepW; rw [ite_eq_left rfl, and_sign_ge _ h]
-        rw [e, wn]
+        rw [e]
         refine ⟨tNeg.1, by rw [tNeg.2, abs_neg, abs_of_pos p], ?_⟩
         rw [tNeg.2, ite_eq_left rfl]; exact mul_pos_of_neg_of_neg (neg_neg_of_pos p) s
   unfold stepM
   rw [← hux]
-  set t : Binary64 := ExecFloat.Binary.ofNatBits (stepW out ux).toNat with htdef
+  set t : Binary64 := ExecFloat.Binary.ofNatBits (stepW out ux mag).toNat with htdef
   have hside' : 0 < (v - val x) * val t := by
     have := mul_pos hside hts
     have e : (v - val x) * (if out then val x else -val x) * (val t * (if out then val x else -val x)) =
@@ -333,12 +358,34 @@ theorem stepM_isRound {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero
   have big : |val x + val t| ≤ 2 ^ (1023 : ℤ) := by
     refine (abs_add_le _ _).trans ?_
     rw [ht]
-    have a : (2 : ℝ) ^ (-1022 : ℤ) ≤ 2 ^ (900 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
+    have a : (2 : ℝ) ^ e ≤ 2 ^ (900 : ℤ) := by linarith only [hsmall, hhi, two_zpow_pos 900]
     have b : (2 : ℝ) ^ (901 : ℤ) ≤ 2 ^ (1023 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
     rw [show (901 : ℤ) = 900 + 1 by norm_num, zpow_add_one₀ (by norm_num)] at b
     linarith only [hhi, a, b]
   obtain ⟨fy, vy⟩ := addM_spec m hx ft big
-  exact step_core hm (onGrid_val hx) hlo hhi ht hside' hclose fy vy
+  exact step_core hm (onGrid_val hx) hlo hhi (ht.le.trans hsmall) hside' hclose fy vy
+
+/-- **One step off the argument**, in a directed mode: `v` strictly on the side `out` of `x` (away from zero or
+toward it) and within `|x|/2^54` of it rounds to `stepM m out x`. -/
+theorem stepM_isRound {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {out : Bool}
+    {x : Binary64} (hx : Fin64 x) (hlo : 2 ^ (-960 : ℤ) ≤ |val x|) (hhi : |val x| ≤ 2 ^ (900 : ℤ))
+    {v : ℝ} (hside : 0 < (v - val x) * (if out then val x else -val x))
+    (hclose : |v - val x| ≤ |val x| / 2 ^ 54) : IsRound m v (stepM m out x) := by
+  refine step_mag minNormalW (-1022) tPos tNeg hm hx
+    (le_trans (zpow_le_zpow_right₀ (by norm_num : (1 : ℝ) ≤ 2) (by norm_num : (-1020 : ℤ) ≤ -960)) hlo)
+    hhi ?_ hside hclose
+  rw [le_div_iff₀ (by norm_num)]
+  exact le_trans (by norm_num) hlo
+
+/-- **One step using the smallest subnormal**, in a directed mode: `v` strictly on the side `out` of `x` (away from zero or
+toward it) and within `|x|/2^54` of it rounds to `subStepM m out x`. -/
+theorem subStepM_isRound {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {out : Bool}
+    {x : Binary64} (hx : Fin64 x) (hlo : 2 ^ (-1020 : ℤ) ≤ |val x|) (hhi : |val x| ≤ 2 ^ (900 : ℤ))
+    {v : ℝ} (hside : 0 < (v - val x) * (if out then val x else -val x))
+    (hclose : |v - val x| ≤ |val x| / 2 ^ 54) : IsRound m v (subStepM m out x) := by
+  refine step_mag 1 (-1074) subPos subNeg hm hx hlo hhi ?_ hside hclose
+  rw [le_div_iff₀ (by norm_num)]
+  exact le_trans (by norm_num) hlo
 
 /-- **One step off `1`**, in a directed mode: `v` strictly above (`out`) or below `1` and within `2^-54` of it
 rounds to `oneStepM m out`. -/
@@ -348,7 +395,7 @@ theorem oneStepM_isRound {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZ
   have g1 : OnGrid (1 : ℝ) := by simpa using onGrid_int 1 (by norm_num)
   have p := two_zpow_pos (-1022)
   have small : (2 : ℝ) ^ (-1022 : ℤ) ≤ 1 := zpow_le_one_of_nonpos₀ (by norm_num) (by norm_num)
-  have lo : (2 : ℝ) ^ (-960 : ℤ) ≤ |(1 : ℝ)| := by
+  have lo : (2 : ℝ) ^ (-1020 : ℤ) ≤ |(1 : ℝ)| := by
     rw [abs_one]; exact zpow_le_one_of_nonpos₀ (by norm_num) (by norm_num)
   have hi : |(1 : ℝ)| ≤ (2 : ℝ) ^ (900 : ℤ) := by
     rw [abs_one]; exact one_le_zpow₀ (by norm_num) (by norm_num)
@@ -363,7 +410,7 @@ theorem oneStepM_isRound {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZ
       linarith only [two, p]
     obtain ⟨fy, vy⟩ := subM_spec m oneVal.1 tPos.1 big
     rw [oneVal.2, tPos.2, sub_eq_add_neg] at vy
-    refine step_core hm g1 lo hi (by rw [abs_neg, abs_of_pos p]) ?_ hc fy vy
+    refine step_core hm g1 lo hi (by rw [abs_neg, abs_of_pos p]; norm_num) ?_ hc fy vy
     rw [ite_eq_right Bool.false_ne_true, mul_neg_one] at hside
     exact mul_pos_of_neg_of_neg (by linarith only [hside]) (neg_neg_of_pos p)
   · have big : |val (ExecFloat.Binary.ofNatBits 0x3ff0000000000000 : Binary64) +
@@ -372,7 +419,7 @@ theorem oneStepM_isRound {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZ
       linarith only [two, small]
     obtain ⟨fy, vy⟩ := addM_spec m oneVal.1 tPos.1 big
     rw [oneVal.2, tPos.2] at vy
-    refine step_core hm g1 lo hi (abs_of_pos p) ?_ hc fy vy
+    refine step_core hm g1 lo hi (by rw [abs_of_pos p]; norm_num) ?_ hc fy vy
     rw [ite_eq_left rfl, mul_one] at hside
     exact mul_pos hside p
 

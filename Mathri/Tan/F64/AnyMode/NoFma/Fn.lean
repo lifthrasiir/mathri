@@ -48,7 +48,7 @@ def tanNfArg (x : Binary64) : Binary64 :=
 
 /-- The rounded function, or NaN. -/
 noncomputable def tanNfCR (ws : List (BitVec 64)) (m : Mode) (x : Binary64) : Binary64 :=
-  if alt64Cond wAnLo x then stepM m true x
+  if alt64Cond wAnLo x then subStepM m true x
   else
     let qt := tanNfQT ws m (tanNfArg x)
     zivDDN m (ExecFloat.Binary.ofNatBits wTanE) qt.1 qt.2
@@ -121,7 +121,7 @@ def tanNfCRFn (ws : List (BitVec 64)) (name : String) : Fn1D := ⟨name,
   .let_ "ux" (.bits64 (v# 0))
   (.let_ "ax" (.and (v# 0) (.word (0x7fffffffffffffff#64)))
     (.ite (.expect (.ult (v# 0) (.word (0x3e40000000000000#64))) false)
-      (.note (.rem "tan x is just beyond x away from zero below 2^-27.") (stepIR true (v# 1) (v# 2)))
+      (.note (.rem "tan x is just beyond x away from zero below 2^-27.") (subStepIR true (v# 1) (v# 2)))
       (.note (.rem "The kernel runs on 1 where the step is taken: no underflow in a vector's other lanes.")
         (.let_ "y" (.ite (.ult (v# 0) (.word (0x3e40000000000000#64))) (.f64 0x3ff0000000000000) (v# 2))
         (.unpack (ts := [.f64, .f64]) (names := ["q", "t"])
@@ -137,7 +137,7 @@ theorem tanNfCRFn_runM (ws : List (BitVec 64)) (name : String) (m : Mode) (x : B
   unfold tanNfCRFn Fn1D.runM tanNfCR tanNfArg alt64Cond wAnLo
   simp only [Exp.evalM, Env.get, decide_eq_true_eq]
   split_ifs at h ⊢ with h1
-  · exact stepIR_evalM _ _ _ _ _ _ rfl
+  · exact subStepIR_evalM _ _ _ _ _ _ rfl
   · erw [h]; exact zivDDNIR_evalM ..
 
 /-! ## The interval version -/

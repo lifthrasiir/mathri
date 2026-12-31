@@ -110,17 +110,17 @@ theorem anNfSin_spec {T : D1Tab} (hok : T.ok = true)
     refine ⟨h1, h2, fun h0 => ?_⟩
     rw [h0, abs_zero] at hlo; norm_num at hlo
 
-/-- **`sin` in the directed modes without FMA**, rounded or NaN, from `2^-960` up: one step toward zero from
+/-- **`sin` in the directed modes without FMA**, rounded or NaN, from `2^-1020` up: one step toward zero from
 `x` below `2^-27`. -/
 theorem anNfSinCR_spec {T : D1Tab} (hok : T.ok = true)
     (hcr : d1TabCR T.qs Mathri.Sin.F64.CR.AccTableData.c64T = true) {m : Mode}
     (hm : m = .down ∨ m = .up ∨ m = .towardZero) {x : Binary64} (hx : Fin64 x)
-    (hl : ¬ alt64Cond 0x03f0000000000000#64 x) :
-    (if alt64Cond wAnLo x then stepM m false x
+    (hl : ¬ alt64Cond 0x0030000000000000#64 x) :
+    (if alt64Cond wAnLo x then subStepM m false x
       else zivDDN m (ExecFloat.Binary.ofNatBits wAnE) (anNfHL T.ws m 0#32 x).1 (anNfHL T.ws m 0#32 x).2) =
         ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat ∨
       IsRound m (Real.sin (val x))
-        (if alt64Cond wAnLo x then stepM m false x
+        (if alt64Cond wAnLo x then subStepM m false x
           else zivDDN m (ExecFloat.Binary.ofNatBits wAnE) (anNfHL T.ws m 0#32 x).1
             (anNfHL T.ws m 0#32 x).2) := by
   split_ifs with h
@@ -128,12 +128,12 @@ theorem anNfSinCR_spec {T : D1Tab} (hok : T.ok = true)
   · exact zivDDN_spec m (anNfSin_near hok hcr m hx ((anLo_cond hx).2 h))
   refine .inr ?_
   have hlt := (anLo_cond hx).1 h
-  have hge : (2 : ℝ) ^ (-960 : ℤ) ≤ |val x| := by
+  have hge : (2 : ℝ) ^ (-1020 : ℤ) ≤ |val x| := by
     unfold alt64Cond at hl
-    rw [word64_abs_toNat, show (0x03f0000000000000#64).toNat = 63 * 2 ^ 52 from rfl] at hl
+    rw [word64_abs_toNat, show (0x0030000000000000#64).toNat = 3 * 2 ^ 52 from rfl] at hl
     have hw := toNatBits_lt64 x
-    have := (le_abs_of_word hx (T := 63) (by norm_num) (by omega)).1
-    rwa [show (((63 : ℕ) : ℤ) - 1023) = -960 by norm_num] at this
+    have := (le_abs_of_word hx (T := 3) (by norm_num) (by omega)).1
+    rwa [show (((3 : ℕ) : ℤ) - 1023) = -1020 by norm_num] at this
   have small : |val x| ≤ (2 : ℝ) ^ (900 : ℤ) :=
     hlt.le.trans ((by norm_num : (1 : ℝ) / 2 ^ 27 ≤ 1).trans (one_le_zpow₀ (by norm_num) (by norm_num)))
   have key : ∀ y : ℝ, 0 < y → y < 1 / 2 ^ 27 → Real.sin y < y ∧ y - y / 2 ^ 54 ≤ Real.sin y := by
@@ -157,7 +157,7 @@ theorem anNfSinCR_spec {T : D1Tab} (hok : T.ok = true)
       obtain ⟨a, b⟩ := key (val x) hp hlt
       have d : Real.sin (val x) - val x < 0 := by linarith only [a]
       exact ⟨mul_pos_of_neg_of_neg d (neg_neg_of_pos hp), by rw [abs_of_neg d]; linarith only [b]⟩
-  exact stepM_isRound hm hx hge small both.1 both.2
+  exact subStepM_isRound hm hx hge small both.1 both.2
 
 /-- **`sin_in` in every mode without FMA** (axiom `Mathri.TMD.sin_in_tmd`). -/
 theorem anNfSinIn_spec {T : D1Tab} (hok : T.ok = true)

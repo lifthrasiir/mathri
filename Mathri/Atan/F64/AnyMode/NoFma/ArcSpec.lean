@@ -480,26 +480,26 @@ private theorem anf_arcsin_near {t : ℝ} (h : |t| < 1 / 2 ^ 27) : |arcsin t - t
   · rw [abs_of_pos p] at h ⊢
     exact key t p h
 
-/-- **`asin` rounded in a directed mode**, or NaN, for `2^-960 ≤ |x| < 1`. -/
+/-- **`asin` rounded in a directed mode**, or NaN, for `2^-1020 ≤ |x| < 1`. -/
 theorem anfAsinCR_spec {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {x : Binary64}
     (hl : ¬ alt64Cond wAnfLo x) (hc : alt64Cond wArHi x) :
     anfAsinCR m x = ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat ∨
       IsRound m (arcsin (val x)) (anfAsinCR m x) := by
   obtain ⟨hx, hhi⟩ := ar_hi_cond hc
-  have h960 : 2 ^ (-960 : ℤ) ≤ |val x| := by
+  have h1020 : 2 ^ (-1020 : ℤ) ≤ |val x| := by
     unfold alt64Cond at hl
-    rw [word64_abs_toNat, show wAnfLo.toNat = 63 * 2 ^ 52 from rfl] at hl
-    have w := word_cmp hx (c := 63 * 2 ^ 52) (by norm_num)
-    have ew : wordAbs (63 * 2 ^ 52) = 2 ^ (-960 : ℤ) := by unfold wordAbs; norm_num
+    rw [word64_abs_toNat, show wAnfLo.toNat = 3 * 2 ^ 52 from rfl] at hl
+    have w := word_cmp hx (c := 3 * 2 ^ 52) (by norm_num)
+    have ew : wordAbs (3 * 2 ^ 52) = 2 ^ (-1020 : ℤ) := by unfold wordAbs; norm_num
     rcases (not_lt.1 hl).lt_or_eq with h' | h'
     · rw [← ew]; exact (w.2.2 h').le
     · rw [← ew]; exact (w.2.1 h'.symm).ge
   by_cases h : alt64Cond wAmLo x
   · have small := (am_lo_cond hx).1 h
-    have e : anfAsinCR m x = stepM m true x := by unfold alt64Cond at h; exact ite_eq_left h
+    have e : anfAsinCR m x = subStepM m true x := by unfold alt64Cond at h; exact ite_eq_left h
     rw [e]
-    have x0 : val x ≠ 0 := abs_pos.1 ((two_zpow_pos (-960)).trans_le h960)
-    refine .inr (stepM_isRound hm hx h960 ?_ ?_ ?_)
+    have x0 : val x ≠ 0 := abs_pos.1 ((two_zpow_pos (-1020)).trans_le h1020)
+    refine .inr (subStepM_isRound hm hx h1020 ?_ ?_ ?_)
     · exact small.le.trans (le_trans (by norm_num) (one_le_zpow₀ (by norm_num) (by norm_num)))
     · simp only [ite_true]
       rcases lt_or_gt_of_ne x0 with n | p

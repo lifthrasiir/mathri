@@ -5,7 +5,7 @@ for all `2^-27 ≤ |x| < 2^1024`: the reduction (`Mathri.Sin.F64.AnyMode.NoFma.R
 `cos`, give `h + l`. `anNfFn` ends with `Mathri.F64.fixDD`, faithful: the directed modes of every `_pN`
 (`Mathri.AltMode64`); `anNfCRFn` with `Mathri.F64.zivDDN`, rounded in the mode or NaN: a fast path of `_cr`
 (`Mathri.AltDir64`), and below `2^-27` with one step off `x` or `1`
-(`Mathri.F64.stepM`, `Mathri.F64.oneStepM`); `sinInFnM` and `cosInFnM` make the interval versions of it.
+(`Mathri.F64.subStepM`, `Mathri.F64.oneStepM`); `sinInFnM` and `cosInFnM` make the interval versions of it.
 -/
 module
 
@@ -79,7 +79,7 @@ def anNfCRBody (cos : Bool) (hl : Exp [.u64, .u64, .f64] (.tup [.f64, .f64])) : 
   (.let_ "tiny" (.ult (v# 0) (.word (0x3e40000000000000#64)))
     (.ite (.expect (v# 0) false)
       (.note (.rem (if cos then "cos x is just below 1." else "sin x is just below x in magnitude."))
-        (if cos then oneStepIR false (v# 1) else stepIR false (v# 2) (v# 3)))
+        (if cos then oneStepIR false (v# 1) else subStepIR false (v# 2) (v# 3)))
       (.let_ "y" (.ite (v# 0) (.f64 0x3ff0000000000000) (v# 3))
       (.let_ "uy" (.bits64 (v# 0))
       (.let_ "ay" (.and (v# 0) (.word (0x7fffffffffffffff#64)))
@@ -94,7 +94,7 @@ theorem anNfCRBody_evalM (cos : Bool) (hl : Exp [.u64, .u64, .f64] (.tup [.f64, 
     (anNfCRBody cos hl).evalM m pool (.cons x .nil) =
       if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat <
           (0x3e40000000000000#64).toNat then
-        if cos then oneStepM m false else stepM m false x
+        if cos then oneStepM m false else subStepM m false x
       else zivDDN m (ExecFloat.Binary.ofNatBits wAnE) h l := by
   unfold env3 at e
   unfold anNfCRBody
@@ -102,7 +102,7 @@ theorem anNfCRBody_evalM (cos : Bool) (hl : Exp [.u64, .u64, .f64] (.tup [.f64, 
       (0x3e40000000000000#64).toNat
   · rw [ite_eq_left ht]
     cases cos <;> simp only [Exp.evalM, Env.get, decide_eq_true ht, ite_true, ite_false, Bool.false_eq_true]
-    · exact stepIR_evalM m _ false _ _ _ (by simp only [Exp.evalM, Env.get])
+    · exact subStepIR_evalM m _ false _ _ _ (by simp only [Exp.evalM, Env.get])
     · refine oneStepIR_evalM m _ false _ _ ?_
       simp only [Exp.evalM, Env.get]
       exact lt_trans ht (by decide)
@@ -112,7 +112,7 @@ theorem anNfCRBody_evalM (cos : Bool) (hl : Exp [.u64, .u64, .f64] (.tup [.f64, 
     exact zivDDNIR_evalM ..
 
 /-- The rounded program: `sin` or `cos` rounded in the mode, or NaN. Below `2^-27` one step off `x` or `1`
-(`Mathri.F64.stepM`, `Mathri.F64.oneStepM`); the kernel runs on `1` there, where its products do not underflow. -/
+(`Mathri.F64.subStepM`, `Mathri.F64.oneStepM`); the kernel runs on `1` there, where its products do not underflow. -/
 def anNfCRFn (ws : List (BitVec 64)) (cos : Bool) (name : String) : Fn1D :=
   ⟨name, anNfCRBody cos (anNfHLIR ws (if cos then 64#32 else 0#32))⟩
 
@@ -120,7 +120,7 @@ theorem anNfCRFn_runM (ws : List (BitVec 64)) (cos : Bool) (name : String) (m : 
     (anNfCRFn ws cos name).runM m x =
       if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat <
           (0x3e40000000000000#64).toNat then
-        if cos then oneStepM m false else stepM m false x
+        if cos then oneStepM m false else subStepM m false x
       else zivDDN m (ExecFloat.Binary.ofNatBits wAnE)
         (anNfHL ws m (if cos then 64#32 else 0#32) x).1 (anNfHL ws m (if cos then 64#32 else 0#32) x).2 :=
   anNfCRBody_evalM cos _ m _ x _ _ (anNfHLIR_evalM ws _ m x)

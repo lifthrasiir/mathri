@@ -108,17 +108,17 @@ def tanh_p2 : AltMode64 :=
       (anyTanh_zero _) m hm,
     "Mathri.Sinh.F64.AnyMode.NoFma.TanhInst.tanh_p2"⟩
 
-/-- `2^-960`: below it the step off `x` is not proved. -/
-def wThCrLo : BitVec 64 := 0x03f0000000000000#64
+/-- `2^-1020`: below it the step off `x` is not proved. -/
+def wThCrLo : BitVec 64 := 0x0030000000000000#64
 
 private theorem crCond {x : Binary64} (hl : ¬ alt64Cond wThCrLo x) (hc : alt64Cond wAll x) :
-    Fin64 x ∧ (2 : ℝ) ^ (-960 : ℤ) ≤ |val x| := by
+    Fin64 x ∧ (2 : ℝ) ^ (-1020 : ℤ) ≤ |val x| := by
   have hx := all_fin hc
   refine ⟨hx, ?_⟩
   unfold alt64Cond at hl
-  rw [word64_abs_toNat, show wThCrLo.toNat = 0x03f0000000000000 from rfl] at hl
-  exact (abs_cmp hx (c := 0x03f0000000000000) (by norm_num)
-    (show wordAbs 0x03f0000000000000 = 2 ^ (-960 : ℤ) by unfold wordAbs; norm_num)).2 hl
+  rw [word64_abs_toNat, show wThCrLo.toNat = 0x0030000000000000 from rfl] at hl
+  exact (abs_cmp hx (c := 0x0030000000000000) (by norm_num)
+    (show wordAbs 0x0030000000000000 = 2 ^ (-1020 : ℤ) by unfold wordAbs; norm_num)).2 hl
 
 /-- `mathri_tanh_cr` in the directed modes, without FMA. -/
 def tanh_cr : AltDir64 where

@@ -50,8 +50,8 @@ def wOneUp : BitVec 64 := 0x3ff0000000000001#64
 def wOneW : BitVec 64 := 0x3ff0000000000000#64
 def wTop : BitVec 64 := 0x7fe0000000000000#64
 def wInf : BitVec 64 := 0x7ff0000000000000#64
-/-- `2^-960`, the least `|x|` of the fast paths. -/
-def wMin : BitVec 64 := 0x03f0000000000000#64
+/-- `2^-1020`, the least `|x|` of the fast paths. -/
+def wMin : BitVec 64 := 0x0030000000000000#64
 
 /-! ## The kernel on `log(th + tl)` -/
 
@@ -298,7 +298,7 @@ def nfCRBody (tiny : Option (BitVec 64 × Bool)) (hl : Exp [.u64, .u64, .f64] (.
     (match tiny with
     | none => .unpack (ts := [.f64, .f64, .f64]) (names := ["h", "l", "w"]) hl zivWIR
     | some (t, out) =>
-      .ite (.expect (.ult (v# 0) (.word t)) false) (stepIR out (v# 1) (v# 2))
+      .ite (.expect (.ult (v# 0) (.word t)) false) (subStepIR out (v# 1) (v# 2))
         (.unpack (ts := [.f64, .f64, .f64]) (names := ["h", "l", "w"]) hl zivWIR)))
 
 /-- The faithful program around `hl`: below `tiny`, `x` itself. -/

@@ -1,7 +1,7 @@
 /-
 The FMA-free programs of `Mathri.Tan.F64.AnyMode.NoFma.Fn` in every rounding mode: `q + t` is within
 `673·2^-69` of `tan x` (`tanNf_near`), so `tanNfF` is faithful in the directed modes (`tanNfF_spec`),
-`tanNfCR` is NaN or `tan x` rounded in the mode from `2^-960` (`tanNfCR_spec`), and the interval version
+`tanNfCR` is NaN or `tan x` rounded in the mode from `2^-1020` (`tanNfCR_spec`), and the interval version
 encloses strictly in all (`tanNfIn_spec`).
 -/
 module
@@ -188,10 +188,10 @@ private theorem tn_tiny_side {v : ℝ} (h0 : v ≠ 0) (h : |v| < 1 / 2 ^ 27) :
     refine ⟨mul_pos (by linarith only [t1]) hp, ?_⟩
     rw [abs_of_pos (by linarith only [t1])]; exact t2
 
-/-- The word of `2^-960`. -/
-def wTanNfLo : BitVec 64 := 0x03f0000000000000#64
+/-- The word of `2^-1020`. -/
+def wTanNfLo : BitVec 64 := 0x0030000000000000#64
 
-/-- **`tan` in the directed modes without FMA**, rounded in the mode or NaN, from `2^-960`. -/
+/-- **`tan` in the directed modes without FMA**, rounded in the mode or NaN, from `2^-1020`. -/
 theorem tanNfCR_spec {T : D1Tab} (hok : T.ok = true)
     (hcr : d1TabCR T.qs Mathri.Sin.F64.CR.AccTableData.c64T = true) {m : Mode}
     (hm : m = .down ∨ m = .up ∨ m = .towardZero) {x : Binary64} (hx : Fin64 x)
@@ -199,18 +199,18 @@ theorem tanNfCR_spec {T : D1Tab} (hok : T.ok = true)
     tanNfCR T.ws m x = ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat ∨
       IsRound m (Real.tan (val x)) (tanNfCR T.ws m x) := by
   have hw := toNatBits_lt64 x
-  have low : 2 ^ (-960 : ℤ) ≤ |val x| := by
+  have low : 2 ^ (-1020 : ℤ) ≤ |val x| := by
     unfold alt64Cond at hl
-    rw [word64_abs_toNat, show wTanNfLo.toNat = 63 * 2 ^ 52 from rfl] at hl
-    have := (le_abs_of_word hx (T := 63) (by norm_num) (by omega)).1
-    rwa [show ((63 : ℕ) : ℤ) - 1023 = -960 by norm_num] at this
+    rw [word64_abs_toNat, show wTanNfLo.toNat = 3 * 2 ^ 52 from rfl] at hl
+    have := (le_abs_of_word hx (T := 3) (by norm_num) (by omega)).1
+    rwa [show ((3 : ℕ) : ℤ) - 1023 = -1020 by norm_num] at this
   unfold tanNfCR
   split_ifs with h
   · right
     have hb := (anLo_cond hx).1 h
     have h0 : val x ≠ 0 := abs_pos.1 ((two_zpow_pos _).trans_le low)
     obtain ⟨s1, s2⟩ := tn_tiny_side h0 hb
-    refine stepM_isRound hm hx low (hb.le.trans (le_trans (by norm_num)
+    refine subStepM_isRound hm hx low (hb.le.trans (le_trans (by norm_num)
       (one_le_zpow₀ (by norm_num : (1 : ℝ) ≤ 2) (by norm_num : (0 : ℤ) ≤ 900)))) ?_ s2
     simpa using s1
   · have hlo := (anLo_cond hx).2 h

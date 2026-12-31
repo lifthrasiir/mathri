@@ -101,10 +101,10 @@ def p0 : AltMode64 := alt Expm1.F64.QuickInst.p0NoFma (by decide) "mathri_expm1_
 def p9 : AltMode64 := alt Expm1.F64.QuickInst.p9NoFma (by decide) "mathri_expm1_p9_any"
   "Mathri.Expm1.F64.AnyMode.NoFma.Inst.p9"
 
-/-- The word of `2^-960`. -/
-def wLo : BitVec 64 := 0x03f0000000000000#64
+/-- The word of `2^-1020`. -/
+def wLo : BitVec 64 := 0x0030000000000000#64
 
-/-- `mathri_expm1_cr` without FMA in the directed modes on finite `x` with `2^-960 ≤ |x|`. -/
+/-- `mathri_expm1_cr` without FMA in the directed modes on finite `x` with `2^-1020 ≤ |x|`. -/
 def nearDir : AltDir64 where
   func := "expm1"
   F := .mk fun x => Real.exp x - 1
@@ -114,11 +114,11 @@ def nearDir : AltDir64 where
   bound := wAll
   anyMode := fun m hm x _ hl hc => by
     have hf := all_fin hc
-    have h0 : (2 : ℝ) ^ (-960 : ℤ) ≤ |val x| := by
+    have h0 : (2 : ℝ) ^ (-1020 : ℤ) ≤ |val x| := by
       unfold alt64Cond at hl
-      rw [word64_abs_toNat, show wLo.toNat = 0x03f0000000000000 from rfl] at hl
-      refine (abs_cmp hf (c := 0x03f0000000000000) (by norm_num) ?_).2 hl
-      rw [show (2 : ℝ) ^ (-960 : ℤ) = 1 / 2 ^ 960 by norm_num]
+      rw [word64_abs_toNat, show wLo.toNat = 0x0030000000000000 from rfl] at hl
+      refine (abs_cmp hf (c := 0x0030000000000000) (by norm_num) ?_).2 hl
+      rw [show (2 : ℝ) ^ (-1020 : ℤ) = 1 / 2 ^ 1020 by norm_num]
       unfold wordAbs; norm_num
     rw [emNfCRFn_runM, Erased.out_mk]
     exact emNfCR_spec hm hf h0

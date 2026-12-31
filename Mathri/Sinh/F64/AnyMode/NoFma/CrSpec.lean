@@ -1,6 +1,6 @@
 /-
 `Mathri.Sinh.chNfCRF` and `shaNfCRF` are NaN or correctly rounded in round-down, round-up and
-round-toward-zero on `2^-960 ≤ |x| < 690` (`chNfCR_spec`, `shaNfCR_spec`). Each path's double-double is
+round-toward-zero on `2^-1020 ≤ |x| < 690` (`chNfCR_spec`, `shaNfCR_spec`). Each path's double-double is
 within `B` of `f(x)·2^(1-ie)`, with `B` below the width of its test: `exp`'s kernel gives `13·2^-65` for
 each of `e^a`, `e^-a`, the roundings add under `9·2^-65`, and `sinh`'s subtraction divides by
 `1 - e^-2a`. No TMD axiom is used.
@@ -719,9 +719,9 @@ private theorem chTiny_cr {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .toward
   · rw [v1, ite_eq_left rfl, mul_one]; linarith only [c1]
   · rw [v1, abs_one, abs_of_pos (by linarith only [c1])]; exact hc
 
-/-- **`cosh`** on `2^-960 ≤ |x| < 690` in the directed modes: NaN, or correctly rounded. -/
+/-- **`cosh`** on `2^-1020 ≤ |x| < 690` in the directed modes: NaN, or correctly rounded. -/
 theorem chNfCR_spec {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {x : Binary64}
-    (hx : Fin64 x) (h0 : (2 : ℝ) ^ (-960 : ℤ) ≤ |val x|) (h1 : |val x| < 690) :
+    (hx : Fin64 x) (h0 : (2 : ℝ) ^ (-1020 : ℤ) ≤ |val x|) (h1 : |val x| < 690) :
     chNfCRF m x = altNaN64 ∨ IsRound m (Real.cosh (val x)) (chNfCRF m x) := by
   have hw : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& wAbsMask).toNat =
       ExecFloat.Binary.toNatBits x % 2 ^ 63 := by
@@ -1061,8 +1061,8 @@ theorem shPoly_cr {α : Type} {Z : Binary64 → Binary64 → Binary64 → Binary
 
 /-- `sinh x` for `x` tiny: `x` moved away from zero. -/
 private theorem shTiny_cr {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {x : Binary64}
-    (hx : Fin64 x) (h0 : (2 : ℝ) ^ (-960 : ℤ) ≤ |val x|) (h1 : |val x| ≤ 1 / 2 ^ 26) :
-    IsRound m (Real.sinh (val x)) (stepM m true x) := by
+    (hx : Fin64 x) (h0 : (2 : ℝ) ^ (-1020 : ℤ) ≤ |val x|) (h1 : |val x| ≤ 1 / 2 ^ 26) :
+    IsRound m (Real.sinh (val x)) (subStepM m true x) := by
   have hx0 : val x ≠ 0 := abs_pos.1 (lt_of_lt_of_le (two_zpow_pos _) h0)
   have ha : 0 < |val x| := abs_pos.2 hx0
   have hd : |val x| < Real.sinh |val x| := Real.self_lt_sinh_iff.2 ha
@@ -1089,7 +1089,7 @@ private theorem shTiny_cr {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .toward
     · rw [ite_eq_left c, abs_of_pos c, mul_one]
     · have c' : val x < 0 := lt_of_le_of_ne (not_lt.1 c) hx0
       rw [ite_eq_right c, abs_of_neg c', Real.sinh_neg]; ring
-  refine stepM_isRound hm hx h0 ?_ ?_ ?_
+  refine subStepM_isRound hm hx h0 ?_ ?_ ?_
   · exact h1.trans (le_trans (by norm_num : (1 : ℝ) / 2 ^ 26 ≤ 2 ^ (0 : ℤ))
       (zpow_le_zpow_right₀ (by norm_num) (by norm_num)))
   · rw [ite_eq_left rfl, hsg, mul_assoc]
@@ -1102,9 +1102,9 @@ private theorem shTiny_cr {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .toward
     have : |if 0 < val x then (1 : ℝ) else -1| = 1 := by split_ifs <;> norm_num
     rw [this, mul_one]; exact hu
 
-/-- **`sinh`** on `2^-960 ≤ |x| < 690` in the directed modes: NaN, or correctly rounded. -/
+/-- **`sinh`** on `2^-1020 ≤ |x| < 690` in the directed modes: NaN, or correctly rounded. -/
 theorem shaNfCR_spec {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {x : Binary64}
-    (hx : Fin64 x) (h0 : (2 : ℝ) ^ (-960 : ℤ) ≤ |val x|) (h1 : |val x| < 690) :
+    (hx : Fin64 x) (h0 : (2 : ℝ) ^ (-1020 : ℤ) ≤ |val x|) (h1 : |val x| < 690) :
     shaNfCRF m x = altNaN64 ∨ IsRound m (Real.sinh (val x)) (shaNfCRF m x) := by
   have hw : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& wAbsMask).toNat =
       ExecFloat.Binary.toNatBits x % 2 ^ 63 := by

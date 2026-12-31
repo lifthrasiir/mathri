@@ -207,24 +207,24 @@ def atanh_p26 : AltMode64 :=
 
 /-! ## The fast paths of `_cr` -/
 
-/-- From `¬ alt64Cond lo` with `lo = 2^-960`. -/
-private theorem lo960 {x : Binary64} (hx : Fin64 x)
-    (h : ¬ alt64Cond 0x03f0000000000000#64 x) : 2 ^ (-960 : ℤ) ≤ |val x| := by
-  change ¬ (axw x).toNat < 0x03f0000000000000 at h
-  have := (le_abs_of_word hx (T := 63) (by norm_num) (by rw [axw_toNat] at h; omega)).1
-  have e : (2 : ℝ) ^ ((63 : ℕ) - 1023 : ℤ) = 2 ^ (-960 : ℤ) := by norm_num
+/-- From `¬ alt64Cond lo` with `lo = 2^-1020`. -/
+private theorem lo1020 {x : Binary64} (hx : Fin64 x)
+    (h : ¬ alt64Cond 0x0030000000000000#64 x) : 2 ^ (-1020 : ℤ) ≤ |val x| := by
+  change ¬ (axw x).toNat < 0x0030000000000000 at h
+  have := (le_abs_of_word hx (T := 3) (by norm_num) (by rw [axw_toNat] at h; omega)).1
+  have e : (2 : ℝ) ^ ((3 : ℕ) - 1023 : ℤ) = 2 ^ (-1020 : ℤ) := by norm_num
   rwa [e] at this
 
-/-- The fast path of `mathri_asinh_cr` without FMA in the directed modes, on `2^-960 ≤ |x| < 2^1023`. -/
+/-- The fast path of `mathri_asinh_cr` without FMA in the directed modes, on `2^-1020 ≤ |x| < 2^1023`. -/
 def asinhDir : AltDir64 where
   func := "asinh"
   F := .mk Real.arsinh
   alt := asnNfCRFn KP "mathri_asinh_cr_any"
-  lo := 0x03f0000000000000#64
+  lo := 0x0030000000000000#64
   bound := 0x7fe0000000000000#64
   anyMode := fun m hm x hx hl hb => by
     rw [Erased.out_mk]
-    exact asinh_nfCR _ hm hx (lo960 hx hl) hb
+    exact asinh_nfCR _ hm hx (lo1020 hx hl) hb
   theorem_ := "Mathri.Asinh.F64.AnyMode.NoFma.Inst.asinhDir"
 
 /-- The fast path of `mathri_acosh_cr`, on `1 < x < 2^1023`. -/
@@ -240,16 +240,16 @@ def acoshDir : AltDir64 where
     exact (acosh_nfCR _ m (not_lt.1 hl) hb).imp_right And.right
   theorem_ := "Mathri.Asinh.F64.AnyMode.NoFma.Inst.acoshDir"
 
-/-- The fast path of `mathri_atanh_cr`, on `2^-960 ≤ |x| < 1`. -/
+/-- The fast path of `mathri_atanh_cr`, on `2^-1020 ≤ |x| < 1`. -/
 def atanhDir : AltDir64 where
   func := "atanh"
   F := .mk Real.artanh
   alt := atnNfCRFn KP "mathri_atanh_cr_any"
-  lo := 0x03f0000000000000#64
+  lo := 0x0030000000000000#64
   bound := 0x3ff0000000000000#64
   anyMode := fun m hm x hx hl hb => by
     rw [Erased.out_mk]
-    exact atanh_nfCR _ hm hx (lo960 hx hl) hb
+    exact atanh_nfCR _ hm hx (lo1020 hx hl) hb
   theorem_ := "Mathri.Asinh.F64.AnyMode.NoFma.Inst.atanhDir"
 
 /-! ## `_in` -/

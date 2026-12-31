@@ -243,9 +243,9 @@ theorem emNf_spec {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero)
     exact ⟨fun _ => sqNf_spec hm hx a htop rfl, fun h => absurd hlt (not_lt.2 h)⟩
 
 /-- **The correctly rounding program**: NaN, or `e^x - 1` rounded in the mode, on
-`2^-960 ≤ |x|`, finite. -/
+`2^-1020 ≤ |x|`, finite. -/
 theorem emNfCR_spec {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {x : Binary64}
-    (hx : Fin64 x) (hx0 : (2 : ℝ) ^ (-960 : ℤ) ≤ |val x|) :
+    (hx : Fin64 x) (hx0 : (2 : ℝ) ^ (-1020 : ℤ) ≤ |val x|) :
     emNfCRF m x = altNaN64 ∨ IsRound m (Real.exp (val x) - 1) (emNfCRF m x) := by
   have h16 := abs_cmp hx (c := wPolyA.toNat) (T := 1 / 16) (by decide)
     (by unfold wordAbs; norm_num [show wPolyA.toNat = 0x3fb0000000000000 from rfl])
@@ -257,23 +257,23 @@ theorem emNfCR_spec {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) 
   rw [abs_word]
   split_ifs with hp ht hf hb
   · have h := h54.1 ht
-    have hx0' : val x ≠ 0 := abs_pos.1 ((two_zpow_pos (-960)).trans_le hx0)
+    have hx0' : val x ≠ 0 := abs_pos.1 ((two_zpow_pos (-1020)).trans_le hx0)
     have ha : 0 < |val x| := abs_pos.2 hx0'
     set X := val x with hX
-    have hstep : ExecFloat.Binary.add x (d64 wNfStep) m =
-        stepM m (decide (0 < X)) x := by
-      unfold stepM
+    have hstep : ExecFloat.Binary.add x (d64 wTinyStep) m =
+        subStepM m (decide (0 < X)) x := by
+      unfold subStepM stepM
       congr 1
       have hw := toNatBits_lt64 x
       obtain ⟨s1, s2, -, -⟩ := val_word_sign x hx
       have e : ∀ b : Bool, (b = true ↔ ExecFloat.Binary.toNatBits x < 2 ^ 63) →
           (ExecFloat.Binary.ofNatBits (stepW b (BitVec.ofNat 64
-            (ExecFloat.Binary.toNatBits x))).toNat : Binary64) = d64 wNfStep := by
+            (ExecFloat.Binary.toNatBits x)) 1).toNat : Binary64) = d64 wTinyStep := by
         intro b hb
         have hlt : BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) < 0x8000000000000000#64 ↔
             ExecFloat.Binary.toNatBits x < 2 ^ 63 := by
           rw [BitVec.lt_def, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hw]; rfl
-        unfold d64 wNfStep
+        unfold d64 wTinyStep
         congr 1
         cases b
         · have h' : ¬ BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) < 0x8000000000000000#64 :=
@@ -305,7 +305,7 @@ theorem emNfCR_spec {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) 
     have hpos : 0 < Real.exp X - 1 - X := by
       have := Real.add_one_lt_exp hx0'
       linarith only [this]
-    refine stepM_isRound hm hx hx0 ?_ ?_ ?_
+    refine subStepM_isRound hm hx hx0 ?_ ?_ ?_
     · rw [← hX]
       exact h.le.trans (le_trans (by norm_num : (1 : ℝ) / 2 ^ 54 ≤ 2 ^ (0 : ℤ))
         (zpow_le_zpow_right₀ (by norm_num) (by norm_num)))

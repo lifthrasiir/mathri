@@ -297,8 +297,8 @@ theorem anfF_spec {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {x
     refine ⟨r.1, r.2, fun h0 => ?_⟩
     rw [h0, abs_zero] at hlo; norm_num at hlo
 
-/-- `2^-960`, from where `anfCR` is certified. -/
-def wAnfLo : BitVec 64 := 0x03f0000000000000#64
+/-- `2^-1020`, from where `anfCR` is certified. -/
+def wAnfLo : BitVec 64 := 0x0030000000000000#64
 
 /-- The end of the finite doubles. -/
 def wAnfInf : BitVec 64 := 0x7ff0000000000000#64
@@ -364,26 +364,26 @@ private theorem anf_step {z : ℝ} (hz : |z| < 1 / 2 ^ 27) (h0 : z ≠ 0) :
       linarith only [s', s, p, q, abs_nonneg z]
     exact h54.trans (div_le_div_of_nonneg_left (abs_nonneg _) (by norm_num) (by norm_num))
 
-/-- **`atan` rounded in a directed mode**, or NaN, from `2^-960` on. -/
+/-- **`atan` rounded in a directed mode**, or NaN, from `2^-1020` on. -/
 theorem anfCR_spec {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {x : Binary64}
     (hx : Fin64 x) (hl : ¬ alt64Cond wAnfLo x) :
     anfCR m x = ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat ∨
       IsRound m (arctan (val x)) (anfCR m x) := by
-  have h960 : 2 ^ (-960 : ℤ) ≤ |val x| := by
+  have h1020 : 2 ^ (-1020 : ℤ) ≤ |val x| := by
     unfold alt64Cond at hl
-    rw [word64_abs_toNat, show wAnfLo.toNat = 63 * 2 ^ 52 from rfl] at hl
-    have w := word_cmp hx (c := 63 * 2 ^ 52) (by norm_num)
-    have ew : wordAbs (63 * 2 ^ 52) = 2 ^ (-960 : ℤ) := by unfold wordAbs; norm_num
+    rw [word64_abs_toNat, show wAnfLo.toNat = 3 * 2 ^ 52 from rfl] at hl
+    have w := word_cmp hx (c := 3 * 2 ^ 52) (by norm_num)
+    have ew : wordAbs (3 * 2 ^ 52) = 2 ^ (-1020 : ℤ) := by unfold wordAbs; norm_num
     rcases (not_lt.1 hl).lt_or_eq with h' | h'
     · rw [← ew]; exact (w.2.2 h').le
     · rw [← ew]; exact (w.2.1 h'.symm).ge
   by_cases h : alt64Cond wAmLo x
   · have small := (am_lo_cond hx).1 h
-    have e : anfCR m x = stepM m false x := by unfold alt64Cond at h; exact ite_eq_left h
+    have e : anfCR m x = subStepM m false x := by unfold alt64Cond at h; exact ite_eq_left h
     rw [e]
-    have x0 : val x ≠ 0 := abs_pos.1 ((two_zpow_pos (-960)).trans_le h960)
+    have x0 : val x ≠ 0 := abs_pos.1 ((two_zpow_pos (-1020)).trans_le h1020)
     obtain ⟨side, close⟩ := anf_step small x0
-    refine .inr (stepM_isRound hm hx h960 ?_ ?_ close)
+    refine .inr (subStepM_isRound hm hx h1020 ?_ ?_ close)
     · exact small.le.trans (le_trans (by norm_num) (one_le_zpow₀ (by norm_num) (by norm_num)))
     · exact side
   · have hlo := (am_lo_cond hx).2 h

@@ -163,11 +163,11 @@ theorem crBody_tiny (m : Mode) {t : BitVec 64} {out : Bool}
     {hl : Exp [.u64, .u64, .f64] (.tup [.f64, .f64, .f64])} {x h l w : Binary64}
     (hhl : hl.evalM m pool0 (E3 x) = (h, l, w, ())) :
     (nfCRBody (some (t, out)) hl).evalM m pool0 (.cons x .nil) =
-      if (axw x).toNat < t.toNat then stepM m out x else lcrTest m h l w := by
+      if (axw x).toNat < t.toNat then subStepM m out x else lcrTest m h l w := by
   unfold nfCRBody
   simp only [Exp.evalM, Env.get, decide_eq_true_eq]
   split_ifs
-  · exact stepIR_evalM m pool0 out _ _ _ rfl
+  · exact subStepIR_evalM m pool0 out _ _ _ rfl
   · rw [hhl]
     exact zivWIR_evalM m h l w _
 
@@ -247,37 +247,37 @@ theorem abs_le_axw {x : Binary64} (hx : Fin64 x) {n : ℕ} (hn : n < 0x7ff000000
   rw [habs, va]; exact wordVal_le h
 
 theorem asinh_nfCR (name : String) {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero)
-    {x : Binary64} (hx : Fin64 x) (hlo : 2 ^ (-960 : ℤ) ≤ |val x|)
+    {x : Binary64} (hx : Fin64 x) (hlo : 2 ^ (-1020 : ℤ) ≤ |val x|)
     (hhi : (axw x).toNat < 0x7fe0000000000000) :
     (asnNfCRFn KP name).runM m x = altNaN64 ∨
       IsRound m (Real.arsinh (val x)) ((asnNfCRFn KP name).runM m x) := by
   have e : (asnNfCRFn KP name).runM m x = _ := crBody_tiny m (asnHL m x)
   rw [e]
-  have x0 : val x ≠ 0 := abs_pos.1 ((two_zpow_pos (-960)).trans_le hlo)
+  have x0 : val x ≠ 0 := abs_pos.1 ((two_zpow_pos (-1020)).trans_le hlo)
   split_ifs with ht
   · right
     have b : |val x| ≤ 19 / 16 / 2 ^ 26 := by
       rw [← wv_w26i]; exact abs_le_axw hx (by norm_num) (Nat.le_of_lt ht)
     obtain ⟨s, c⟩ := asinh_near_x x0 b
-    refine stepM_isRound hm hx hlo (b.trans ?_) (by simpa using s) c
+    refine subStepM_isRound hm hx hlo (b.trans ?_) (by simpa using s) c
     have : (1 : ℝ) ≤ 2 ^ (900 : ℤ) := one_le_zpow₀ (by norm_num) (by norm_num)
     exact le_trans (by norm_num) this
   · exact (asn_nk m hx rfl rfl (Nat.le_of_not_lt ht) hhi).cr m
 
 theorem atanh_nfCR (name : String) {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero)
-    {x : Binary64} (hx : Fin64 x) (hlo : 2 ^ (-960 : ℤ) ≤ |val x|)
+    {x : Binary64} (hx : Fin64 x) (hlo : 2 ^ (-1020 : ℤ) ≤ |val x|)
     (hhi : (axw x).toNat < 0x3ff0000000000000) :
     (atnNfCRFn KP name).runM m x = altNaN64 ∨
       IsRound m (Real.artanh (val x)) ((atnNfCRFn KP name).runM m x) := by
   have e : (atnNfCRFn KP name).runM m x = _ := crBody_tiny m (atnHL m x)
   rw [e]
-  have x0 : val x ≠ 0 := abs_pos.1 ((two_zpow_pos (-960)).trans_le hlo)
+  have x0 : val x ≠ 0 := abs_pos.1 ((two_zpow_pos (-1020)).trans_le hlo)
   split_ifs with ht
   · right
     have b : |val x| ≤ 3 / 2 / 2 ^ 27 := by
       rw [← wv_w27i]; exact abs_le_axw hx (by norm_num) (Nat.le_of_lt ht)
     obtain ⟨s, c⟩ := atanh_near_x x0 b
-    refine stepM_isRound hm hx hlo (b.trans ?_) (by simpa using s) c
+    refine subStepM_isRound hm hx hlo (b.trans ?_) (by simpa using s) c
     have : (1 : ℝ) ≤ 2 ^ (900 : ℤ) := one_le_zpow₀ (by norm_num) (by norm_num)
     exact le_trans (by norm_num) this
   · exact (atn_nk m hx rfl rfl (Nat.le_of_not_lt ht) hhi).2.cr m

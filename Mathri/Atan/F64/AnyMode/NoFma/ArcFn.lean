@@ -87,9 +87,9 @@ noncomputable def anfAcosHL (m : Mode) (x : Binary64) : Binary64 × Binary64 :=
 
 /-! ## The endings -/
 
-/-- `asin` rounded, or NaN, for `2^-960 ≤ |x| < 1`. -/
+/-- `asin` rounded, or NaN, for `2^-1020 ≤ |x| < 1`. -/
 noncomputable def anfAsinCR (m : Mode) (x : Binary64) : Binary64 :=
-  if (bits64 x &&& 0x7fffffffffffffff#64).toNat < (0x3e40000000000000#64).toNat then stepM m true x
+  if (bits64 x &&& 0x7fffffffffffffff#64).toNat < (0x3e40000000000000#64).toNat then subStepM m true x
   else
     let hl := anfAsinHL m x
     zivDDN m (ExecFloat.Binary.ofNatBits wAmE) hl.1 hl.2
@@ -297,10 +297,10 @@ theorem anfAcosCall_evalM {Γ : List Ty} {t : Ty} (x : Exp Γ .f64) (body : Exp 
         (.cons (anfAcosHL m (x.evalM m pool ρ)).1 ρ)) :=
   arPair_evalM "acos_hl_any_nf" "x" anfAcosHLIR x body m pool ρ _ _ (anfAcosHLIR_evalM m pool _)
 
-/-- The rounded `asin`, `2^-960 ≤ |x| < 1`. -/
+/-- The rounded `asin`, `2^-1020 ≤ |x| < 1`. -/
 def anfAsinCRFn (name : String) : Fn1D := ⟨name,
   .ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word 0x3e40000000000000#64))
-    (.note (.rem "|x| < 2^-27: arcsin x is just outside x.") (stepIR true (.bits64 (v# 0)) (v# 0)))
+    (.note (.rem "|x| < 2^-27: arcsin x is just outside x.") (subStepIR true (.bits64 (v# 0)) (v# 0)))
     (anfAsinCall (v# 0) (zivDDNIR wAmE))⟩
 
 theorem anfAsinCRFn_runM (name : String) (m : Mode) (x : Binary64) :
@@ -308,7 +308,7 @@ theorem anfAsinCRFn_runM (name : String) (m : Mode) (x : Binary64) :
   unfold anfAsinCRFn Fn1D.runM anfAsinCR
   simp only [Exp.evalM, Env.get, decide_eq_true_eq]
   split_ifs
-  · exact stepIR_evalM m _ true _ _ _ rfl
+  · exact subStepIR_evalM m _ true _ _ _ rfl
   · simp only [anfAsinCall_evalM, zivDDNIR_evalM, Exp.evalM, Env.get]
 
 /-- `anfAcosTiny`, on `[x]`. -/

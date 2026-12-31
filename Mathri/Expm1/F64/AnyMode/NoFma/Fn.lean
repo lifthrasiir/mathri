@@ -163,16 +163,18 @@ theorem emNfFn_runM (name : String) (m : Mode) (x : Binary64) :
 
 /-! ## The correctly rounding program -/
 
-/-- The word below which the correctly rounding program returns `x + 2^-1022`. -/
+/-- The word below which the correctly rounding program returns `x + 2^-1074`. -/
 def wNfCRTiny : BitVec 64 := 0x3c90000000000000#64
 /-- `2^-1022`. -/
 def wNfStep : Nat := 0x0010000000000000
+/-- The least subnormal. -/
+def wTinyStep : Nat := 1
 
 /-- The correctly rounding program's model: NaN, or `e^x - 1` rounded in the mode. -/
 noncomputable def emNfCRF (m : Mode) (x : Binary64) : Binary64 :=
   if (ux64 x &&& 0x7fffffffffffffff#64).toNat < wPolyA.toNat then
     if (ux64 x &&& 0x7fffffffffffffff#64).toNat < wNfCRTiny.toNat then
-      ExecFloat.Binary.add x (d64 wNfStep) m
+      ExecFloat.Binary.add x (d64 wTinyStep) m
     else zwF m (polyArmNf m x).1 (polyArmNf m x).2.1 (polyArmNf m x).2.2 id
   else if wFarE.toNat < (ux64 x).toNat then emNfFar m
   else if (ux64 x &&& 0x7fffffffffffffff#64).toNat < wNf708.toNat then
@@ -186,8 +188,8 @@ def emNfCRIR : Exp [.f64] .f64 :=
   .let_ "ax" (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (v# 0) (.word wPolyA))
     (.ite (.ult (v# 0) (.word wNfCRTiny))
-      (.note (.rem "e^x - 1 is between x and the next double up: x + 2^-1022 rounds it.") <|
-        .add64 (v# 1) (.f64 wNfStep))
+      (.note (.rem "e^x - 1 is between x and the next double up: x + 2^-1074 rounds it.") <|
+        .add64 (v# 1) (.f64 wTinyStep))
       (.let_ "x" (v# 1) (polyNfIR polyZwIR)))
     (.let_ "x" (v# 1)
       (.ite (.ult (.word wFarE) (.bits64 (v# 0)))

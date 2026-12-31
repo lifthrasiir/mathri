@@ -9,7 +9,7 @@ Ziv's test in the mode, and scales back. With `a = |x|`:
     a <= 22     (e^a ∓ e^-a)/2 from `exp`'s kernel of every mode without FMA on a and -a
     above       e^a/2 from the kernel
 
-`mathri_sinh_cr` and `mathri_cosh_cr` run them on `2^-960 ≤ |x| < 690` outside round-to-nearest
+`mathri_sinh_cr` and `mathri_cosh_cr` run them on `2^-1020 ≤ |x| < 690` outside round-to-nearest
 (`Mathri.AltDir64`).
 -/
 module
@@ -59,7 +59,7 @@ noncomputable def shaNfCRF (m : Mode) (x : Binary64) : Binary64 :=
   let ax := ux &&& wAbsMask
   if ax.toNat < wNfT26.toNat then
     ExecFloat.Binary.add x
-      (ExecFloat.Binary.ofNatBits (ux &&& 0x8000000000000000#64 ||| 0x0010000000000000#64).toNat) m
+      (ExecFloat.Binary.ofNatBits (ux &&& 0x8000000000000000#64 ||| 1#64).toNat) m
   else
     let a : Binary64 := ExecFloat.Binary.ofNatBits ax.toNat
     if ax.toNat < wNfZHalf.toNat then
@@ -91,9 +91,9 @@ def shaNfCRIR : Exp [.f64] .f64 :=
   .let_ "ux" (.bits64 (v# 0))
   (.let_ "ax" (.and (v# 0) (.word wAbsMask))
   (.ite (.ult (v# 0) (.word wNfT26))
-    (.note (.rem "sinh x is just beyond x: add 2^-1022 with the sign of x.") <|
+    (.note (.rem "sinh x is just beyond x: add 2^-1074 with the sign of x.") <|
       .add64 (v# 2) (.ofBits64 (.or (.and (v# 1) (.word 0x8000000000000000#64))
-        (.word 0x0010000000000000#64))))
+        (.word 1#64))))
   (.let_ "a" (.ofBits64 (v# 0))
   (.unpack (names := ["h", "l", "E", "two"])
     (.ite (.ult (v# 1) (.word wNfZHalf))

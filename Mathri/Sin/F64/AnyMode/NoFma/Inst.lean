@@ -37,12 +37,12 @@ def p9 : AltMode64 :=
 def p26 : AltMode64 :=
   alt P26.NoFma.certified (by decide) "mathri_sin_p26_any" "Mathri.Sin.F64.AnyMode.NoFma.Inst.p26"
 
-/-- The fast path of `mathri_sin_cr` without FMA in the directed modes, on `2^-960 ≤ |x| < 2^1024`. -/
+/-- The fast path of `mathri_sin_cr` without FMA in the directed modes, on `2^-1020 ≤ |x| < 2^1024`. -/
 def altDir : AltDir64 where
   func := "sin"
   F := .mk Real.sin
   alt := anNfCRFn T.ws false "mathri_sin_cr_any"
-  lo := 0x03f0000000000000#64
+  lo := 0x0030000000000000#64
   bound := wAnInf
   anyMode := fun m hm x hx hl _ => by
     rw [anNfCRFn_runM, Erased.out_mk]

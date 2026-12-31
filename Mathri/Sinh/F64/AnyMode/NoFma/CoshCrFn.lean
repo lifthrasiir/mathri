@@ -9,7 +9,7 @@ Ziv's test in the mode, and scales back. With `a = |x|`:
     a <= 22     (e^a ∓ e^-a)/2 from `exp`'s kernel of every mode without FMA on a and -a
     above       e^a/2 from the kernel
 
-`mathri_sinh_cr` and `mathri_cosh_cr` run them on `2^-960 ≤ |x| < 690` outside round-to-nearest
+`mathri_sinh_cr` and `mathri_cosh_cr` run them on `2^-1020 ≤ |x| < 690` outside round-to-nearest
 (`Mathri.AltDir64`).
 -/
 module

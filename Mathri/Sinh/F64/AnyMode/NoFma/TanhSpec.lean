@@ -1,5 +1,5 @@
 /-
-`Mathri.Sinh.thNf` in a directed mode: `tanh x` rounded or NaN (`thNf_cr_spec`), on `2^-960 ≤ |x|`,
+`Mathri.Sinh.thNf` in a directed mode: `tanh x` rounded or NaN (`thNf_cr_spec`), on `2^-1020 ≤ |x|`,
 and faithful (`thNf_spec`), on every finite `x`. The paths are those of `Mathri.Sinh.thCR_spec`, with
 the FMA-free parts and the quotient `Mathri.F64.qtNf` (`Mathri.Sinh.qtNf_wide`).
 -/
@@ -226,10 +226,10 @@ private theorem faithful_near_one {m : Mode} {v : ℝ} {y : Binary64} (h : IsRou
 
 /-- Below `2^-27`, `tanh x` rounds as `x` stepped toward zero. -/
 private theorem th_tiny {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {x : Binary64}
-    (hx : Fin64 x) (h0 : (2 : ℝ) ^ (-960 : ℤ) ≤ |val x|) (h1 : |val x| < 1 / 2 ^ 27) :
-    IsRound m (Real.tanh (val x)) (stepM m false x) := by
+    (hx : Fin64 x) (h0 : (2 : ℝ) ^ (-1020 : ℤ) ≤ |val x|) (h1 : |val x| < 1 / 2 ^ 27) :
+    IsRound m (Real.tanh (val x)) (subStepM m false x) := by
   have X0 : 0 < |val x| := lt_of_lt_of_le (two_zpow_pos _) h0
-  refine stepM_isRound hm hx h0 (h1.le.trans (le_trans (by norm_num)
+  refine subStepM_isRound hm hx h0 (h1.le.trans (le_trans (by norm_num)
     (one_le_zpow₀ (by norm_num : (1 : ℝ) ≤ 2) (by norm_num : (0 : ℤ) ≤ 900)))) ?_ ?_
   · rw [ite_eq_right (by decide)]
     have key : ∀ t : ℝ, 0 < t → t < 1 / 4096 → Real.tanh t < t := fun t ht hu =>
@@ -252,7 +252,7 @@ private theorem th_tiny {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZe
 
 /-- The program on every finite `x` but the tiny ones of the correctly rounding one. -/
 private theorem thNf_ok {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) (cr : Bool)
-    {x : Binary64} (hx : Fin64 x) (h0 : cr = true → (2 : ℝ) ^ (-960 : ℤ) ≤ |val x|) :
+    {x : Binary64} (hx : Fin64 x) (h0 : cr = true → (2 : ℝ) ^ (-1020 : ℤ) ≤ |val x|) :
     EndOK m cr (Real.tanh (val x)) (thNf m cr x) := by
   have hw := word64_abs_toNat x
   have haeq : (ExecFloat.Binary.ofNatBits (ExecFloat.Binary.toNatBits x % 2 ^ 63) : Binary64) =
@@ -288,7 +288,7 @@ private theorem thNf_ok {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZe
   rw [w32, ← va] at g32
   rw [w27, ← va] at g27
   have tiny : ∀ _ : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3e40000000000000,
-      EndOK m cr (Real.tanh (val x)) (if cr then stepM m false x else x) := fun h => by
+      EndOK m cr (Real.tanh (val x)) (if cr then subStepM m false x else x) := fun h => by
     have l := cmp27.1 h
     rw [va] at l
     unfold EndOK
@@ -324,9 +324,9 @@ private theorem thNf_ok {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZe
   · rw [ite_eq_right h27]
     exact thNf_small m hm cr fy vy (g27 h27) (cmp32.1 h32).le hσ1 sg htanh
 
-/-- **`tanh` rounded, or NaN**, on `2^-960 ≤ |x|`, `x` finite, in a directed mode. -/
+/-- **`tanh` rounded, or NaN**, on `2^-1020 ≤ |x|`, `x` finite, in a directed mode. -/
 theorem thNf_cr_spec {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {x : Binary64}
-    (hx : Fin64 x) (h0 : (2 : ℝ) ^ (-960 : ℤ) ≤ |val x|) :
+    (hx : Fin64 x) (h0 : (2 : ℝ) ^ (-1020 : ℤ) ≤ |val x|) :
     thNf m true x = altNaN64 ∨ IsRound m (Real.tanh (val x)) (thNf m true x) :=
   thNf_ok hm true hx fun _ => h0
 

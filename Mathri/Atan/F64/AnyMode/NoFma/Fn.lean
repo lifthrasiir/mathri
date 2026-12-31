@@ -2,7 +2,7 @@
 **The binary64 `atan` in every rounding mode without FMA**, on the kernel `Mathri.Atan.anfK`: as
 `Mathri.Atan.F64.AnyMode.Fn`, with `|x|` held in `[2^-27, 2^80]` for the kernel, so that every finite `x`
 is covered and no lane raises a flag for another. `anfFn` ends with `Mathri.F64.guardDD`, faithful; `anfCRFn`
-with `Mathri.F64.zivDDN`, or `Mathri.F64.stepM` below `2^-27`.
+with `Mathri.F64.zivDDN`, or `Mathri.F64.subStepM` below `2^-27`.
 -/
 module
 
@@ -55,7 +55,7 @@ noncomputable def anfF (m : Mode) (x : Binary64) : Binary64 :=
 /-- The rounded function, or NaN: below `2^-27` one step from `x` toward zero. -/
 noncomputable def anfCR (m : Mode) (x : Binary64) : Binary64 :=
   let hl := anfHL m x
-  if (bits64 x &&& 0x7fffffffffffffff#64).toNat < (0x3e40000000000000#64).toNat then stepM m false x
+  if (bits64 x &&& 0x7fffffffffffffff#64).toNat < (0x3e40000000000000#64).toNat then subStepM m false x
   else zivDDN m (ExecFloat.Binary.ofNatBits wAmE) hl.1 hl.2
 
 /-! ## The programs -/
@@ -142,7 +142,7 @@ def anfCRFn (name : String) : Fn1D := ⟨name,
   .let_ "ux" (.bits64 (v# 0))
   (anfHLCall (v# 1)
     (.ite (.ult (.and (.bits64 (v# 3)) (.word (0x7fffffffffffffff#64))) (.word (0x3e40000000000000#64)))
-      (stepIR false (v# 2) (v# 3))
+      (subStepIR false (v# 2) (v# 3))
       (zivDDNIR wAmE)))⟩
 
 theorem anfCRFn_runM (name : String) (m : Mode) (x : Binary64) :
@@ -150,7 +150,7 @@ theorem anfCRFn_runM (name : String) (m : Mode) (x : Binary64) :
   unfold anfCRFn Fn1D.runM anfCR
   simp only [Exp.evalM, Env.get, anfHLCall_evalM, decide_eq_true_eq]
   split_ifs
-  · exact stepIR_evalM m _ false _ _ _ rfl
+  · exact subStepIR_evalM m _ false _ _ _ rfl
   · exact zivDDNIR_evalM ..
 
 end Mathri.Atan

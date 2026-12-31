@@ -1,6 +1,6 @@
 /-
 The binary64 `cosh` and `sinh` without FMA outside round-to-nearest, in the caller's mode:
-`mathri_cosh_cr` and `mathri_sinh_cr` try `chNfCRFn` and `shaNfCRFn` on `2^-960 ≤ |x| < 690`, and
+`mathri_cosh_cr` and `mathri_sinh_cr` try `chNfCRFn` and `shaNfCRFn` on `2^-1020 ≤ |x| < 690`, and
 overflow from `711` up in magnitude (`Mathri.AltDir64`, `Mathri.Exp2.NoFmaEnds.widen`); `mathri_cosh_pN` and `mathri_sinh_pN` run
 `Mathri.Sinh.chNfFn` and `shaNfFn` on every finite `x` (`Mathri.AltMode64`). No TMD axiom is used.
 -/
@@ -246,18 +246,18 @@ def sinh_p2 : AltMode64 :=
       unfold anySinh; rw [shaNfFn_runM]; exact shaNf_spec hm hx) m hm,
     "Mathri.Sinh.F64.AnyMode.NoFma.Inst.sinh_p2"⟩
 
-/-- `2^-960`: below it the test is not proved. -/
-def wCrLo : BitVec 64 := 0x03f0000000000000#64
+/-- `2^-1020`: below it the test is not proved. -/
+def wCrLo : BitVec 64 := 0x0030000000000000#64
 /-- `690`: above it the program is not proved. -/
 def wCrBnd : BitVec 64 := 0x4085900000000000#64
 
 private theorem crCond {x : Binary64} (hl : ¬ alt64Cond wCrLo x) (hc : alt64Cond wCrBnd x)
-    (hx : Fin64 x) : (2 : ℝ) ^ (-960 : ℤ) ≤ |val x| ∧ |val x| < 690 := by
+    (hx : Fin64 x) : (2 : ℝ) ^ (-1020 : ℤ) ≤ |val x| ∧ |val x| < 690 := by
   unfold alt64Cond at hl hc
-  rw [word64_abs_toNat, show wCrLo.toNat = 0x03f0000000000000 from rfl] at hl
+  rw [word64_abs_toNat, show wCrLo.toNat = 0x0030000000000000 from rfl] at hl
   rw [word64_abs_toNat, show wCrBnd.toNat = 0x4085900000000000 from rfl] at hc
-  exact ⟨(Mathri.Expm1.abs_cmp hx (c := 0x03f0000000000000) (by norm_num)
-      (show wordAbs 0x03f0000000000000 = 2 ^ (-960 : ℤ) by unfold wordAbs; norm_num)).2 hl,
+  exact ⟨(Mathri.Expm1.abs_cmp hx (c := 0x0030000000000000) (by norm_num)
+      (show wordAbs 0x0030000000000000 = 2 ^ (-1020 : ℤ) by unfold wordAbs; norm_num)).2 hl,
     (Mathri.Expm1.abs_cmp hx (c := 0x4085900000000000) (by norm_num)
       (show wordAbs 0x4085900000000000 = 690 by unfold wordAbs; norm_num)).1 hc⟩
 

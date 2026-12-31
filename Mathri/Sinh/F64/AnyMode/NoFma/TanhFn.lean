@@ -4,7 +4,7 @@ and their Lean models (`Mathri.Sinh.thNf`): the faithful one (`cr = false`) and 
 (`cr = true`), which returns NaN when it cannot decide. `tanh a = E/(E + 2)` with `E = e^(2a) - 1`, for
 `a = |x|`:
 
-    a < 2^-27  `x` itself, faithful; correctly rounded, `x` stepped toward zero (`Mathri.F64.stepM`)
+    a < 2^-27  `x` itself, faithful; correctly rounded, `x` stepped toward zero (`Mathri.F64.subStepM`)
     a < 1/32   (s, l, W) = `Mathri.Expm1.polyArmNf` on 2a;  ch + cl = 2 + s + l
     a < 20     (s, l, W, 2^ie) = `Mathri.Expm1.expArmNf` on 2a;  ch + cl = (th + fl) + 2^-ie
     otherwise  c - c·2^-100 for c = ±1 with the sign of x, which rounds as tanh x does
@@ -76,7 +76,7 @@ noncomputable def thNf (m : Mode) (cr : Bool) (x : Binary64) : Binary64 :=
   if ax.toNat < wTh20.toNat then
     let y := ExecFloat.Binary.add a a m
     if ax.toNat < wTh32.toNat then
-      if ax.toNat < wThNfT27.toNat then (if cr then stepM m false x else x)
+      if ax.toNat < wThNfT27.toNat then (if cr then subStepM m false x else x)
       else thNfSmall m cr sg y
     else thNfMid m cr sg y
   else
@@ -129,7 +129,7 @@ def thNfIR (cr : Bool) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   (.ite (.ult (v# 3) (.word wTh32))
     (.ite (.ult (v# 3) (.word wThNfT27))
       (.note (.rem "a < 2^-27: tanh x is next to x, toward zero.") <|
-        if cr then stepIR false (v# 4) (v# 5) else .flag .underflow (v# 5) (v# 5))
+        if cr then subStepIR false (v# 4) (v# 5) else .flag .underflow (v# 5) (v# 5))
     (.note (.rem "a < 1/32: E by the polynomial of expm1.") <| polyNfIR (
       -- [ch, w, l, …]
       .let_ "ch" (.add64 (.f64 wTh2) (v# 8))
@@ -152,7 +152,7 @@ theorem thNfFn_runM (cr : Bool) (name : String) (m : Mode) (x : Binary64) :
     (thNfFn cr name).runM m x = thNf m cr x := by
   cases cr <;>
     simp only [thNfFn, Fn1D.runM, thNfIR, thNf, thNfSmall, thNfMid, thNfEnd, thSign, thWidNf, thNfEndIR,
-      Exp.evalM, Env.get, polyNfIR_evalM, kerArmNfIR_evalM, qtNfCall_evalM, stepIR_evalM, fixDDIR_evalM,
+      Exp.evalM, Env.get, polyNfIR_evalM, kerArmNfIR_evalM, qtNfCall_evalM, subStepIR_evalM, fixDDIR_evalM,
       zwIR, zwF, polyNfEnv, armNfEnv, decide_eq_true_eq, Bool.false_eq_true, ite_true, ite_false] <;>
     rfl
 

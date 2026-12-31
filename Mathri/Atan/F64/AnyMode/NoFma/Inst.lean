@@ -38,7 +38,7 @@ def atan_p27 : AltMode64 :=
   alt F64.P27.Inst.atan_p27NoFma (by decide) "mathri_atan_p27_any_nf"
     "Mathri.Atan.F64.AnyMode.NoFma.Inst.atan_p27"
 
-/-- `mathri_atan_cr` without FMA in the directed modes on finite `|x| >= 2^-960`. -/
+/-- `mathri_atan_cr` without FMA in the directed modes on finite `|x| >= 2^-1020`. -/
 def altDir : AltDir64 where
   func := "atan"
   F := .mk Real.arctan

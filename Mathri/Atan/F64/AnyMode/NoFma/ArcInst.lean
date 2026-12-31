@@ -73,7 +73,7 @@ def acos_p26 : AltMode64 :=
   acosAlt F64.P26.Inst.acos_p26NoFma (by decide) "mathri_acos_p26_any_nf"
     "Mathri.Atan.F64.AnyMode.NoFma.ArcInst.acos_p26"
 
-/-- `mathri_asin_cr` without FMA in the directed modes on `2^-960 ≤ |x| < 1`. -/
+/-- `mathri_asin_cr` without FMA in the directed modes on `2^-1020 ≤ |x| < 1`. -/
 def asinDir : AltDir64 where
   func := "asin"
   F := .mk Real.arcsin

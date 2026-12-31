@@ -43,7 +43,7 @@ def p10 : AltMode64 :=
 def p27 : AltMode64 :=
   altQuick P27.NoFma.certified (by decide) "mathri_tan_p27_any" "Mathri.Tan.F64.AnyMode.NoFma.Inst.p27"
 
-/-- The fast path of `mathri_tan_cr` without FMA in the directed modes, on `2^-960 ≤ |x| < 2^1024`. -/
+/-- The fast path of `mathri_tan_cr` without FMA in the directed modes, on `2^-1020 ≤ |x| < 2^1024`. -/
 def altDir : AltDir64 where
   func := "tan"
   F := .mk Real.tan
