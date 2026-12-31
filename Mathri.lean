@@ -250,6 +250,10 @@ public import Mathri.Asinh.F64.AnyMode.NoFma.Inst
 public import Mathri.Asinh.F64.AnyMode.NoFma.Kernel
 public import Mathri.Asinh.F64.AnyMode.NoFma.Prom
 public import Mathri.Asinh.F64.AnyMode.NoFma.Spec
+public import Mathri.Asinh.F64.AnyMode.WideFn
+public import Mathri.Asinh.F64.AnyMode.WideInst
+public import Mathri.Asinh.F64.AnyMode.WideLog
+public import Mathri.Asinh.F64.AnyMode.WideSpec
 public import Mathri.Asinh.F32.Half
 public import Mathri.Asinh.F32.HalfAtanhKer
 public import Mathri.Asinh.F32.HalfAtanhLast

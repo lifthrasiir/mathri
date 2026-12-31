@@ -94,13 +94,14 @@ theorem asmT_spec (m : Mode) {a : Binary64} (fa : Fin64 a) (ha0 : 1 / 2 ^ 26 ≤
 
 set_option maxHeartbeats 1000000 in
 /-- **`asinh a`** in a directed mode, on a finite `2^-26 ≤ a ≤ 2^25`. -/
-theorem asmK_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+theorem asmSum_spec (quick : Bool) {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
     (hP : l64PolyOK7 [c1h + c1l, c2h, c3, c4, c5, c6, c7] = true)
     (htab2 : l2mLhOK W.R W.Lh W.Ll = true) {m : Mode}
     (hm : m = .down ∨ m = .up ∨ m = .towardZero) {a : Binary64} (fa : Fin64 a)
     (ha0 : 1 / 2 ^ 26 ≤ val a) (ha1 : val a ≤ 2 ^ 25) :
-    Fin64 (asmK m W a) ∧ |val (asmK m W a) - Real.arsinh (val a)| ≤ ulp (Real.arsinh (val a)) := by
+    Fin64 (asmSum quick m W a) ∧
+      |val (asmSum quick m W a) - Real.arsinh (val a)| ≤ 2 ^ lnGrade quick * ulp (Real.arsinh (val a)) := by
   obtain ⟨fth, ftl, htl, ht⟩ := asmT_spec m fa ha0 ha1
   set A := val a
   set th := val (asmT m a).1
@@ -126,8 +127,19 @@ theorem asmK_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     linarith only [k, this, e]
   have hT90 : |th + tl - T| ≤ T / 2 ^ 90 := ht.trans
     (div_le_div_of_nonneg_left (by linarith only [hT1]) (by norm_num) (by norm_num))
-  obtain ⟨fy, ey⟩ := lnDDM_spec hI hP htab2 hm fth ftl (by linarith only [hth]) htl hLq hT90
+  obtain ⟨fy, ey⟩ := lnDDM_sum quick hI hP htab2 hm fth ftl (by linarith only [hth]) htl hLq hT90
   exact ⟨fy, ey⟩
+
+/-- **`asinh a`** in a directed mode, on a finite `2^-26 ≤ a ≤ 2^25`. -/
+theorem asmK_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+    (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
+    (hP : l64PolyOK7 [c1h + c1l, c2h, c3, c4, c5, c6, c7] = true)
+    (htab2 : l2mLhOK W.R W.Lh W.Ll = true) {m : Mode}
+    (hm : m = .down ∨ m = .up ∨ m = .towardZero) {a : Binary64} (fa : Fin64 a)
+    (ha0 : 1 / 2 ^ 26 ≤ val a) (ha1 : val a ≤ 2 ^ 25) :
+    Fin64 (asmK m W a) ∧ |val (asmK m W a) - Real.arsinh (val a)| ≤ ulp (Real.arsinh (val a)) := by
+  simpa only [asmSum, asmK, lnAddM, lnGrade, Bool.false_eq_true, ↓reduceIte, zpow_zero, one_mul] using
+    asmSum_spec false hI hP htab2 hm fa ha0 ha1
 
 set_option maxRecDepth 8000 in
 /-- **Faithful in round-down, round-up and round-toward-zero** on `|x| < 2^25`. -/

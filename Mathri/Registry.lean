@@ -691,6 +691,7 @@ public import Mathri.Exp10m1.F64.AnyMode.Inst
 public import Mathri.Sinh.F64.AnyMode.P2Inst
 public import Mathri.Sinh.F64.AnyMode.CrInst
 public import Mathri.Asinh.F64.AnyMode.CrInst
+public import Mathri.Asinh.F64.AnyMode.WideInst
 public import Mathri.Atan.F64.AnyMode.Inst
 public import Mathri.Pow.F32.AnyMode.Inst
 public import Mathri.Pow.F32.AnyMode.Pown
@@ -5411,8 +5412,8 @@ def altModes64 : List AltMode64 :=
     Asinh.F64.AnyMode.AtanhInst.atanh_p0, Asinh.F64.AnyMode.AtanhInst.atanh_p1,
     Asinh.F64.AnyMode.AtanhInst.atanh_p2,
     Asinh.F64.AnyMode.AtanhInst.atanh_p26, Asinh.F64.AnyMode.AsinhInst.asinh_p0,
-    Asinh.F64.AnyMode.AsinhInst.asinh_p1, Asinh.F64.AnyMode.AsinhInst.asinh_p3,
-    Asinh.F64.AnyMode.AsinhInst.asinh_p26,
+    Asinh.F64.AnyMode.AsinhInst.asinh_p1, Asinh.F64.AnyMode.WideInst.asinh_p3,
+    Asinh.F64.AnyMode.WideInst.asinh_p26,
     Asinh.F64.AnyMode.AcoshInst.acosh_p0, Asinh.F64.AnyMode.AcoshInst.acosh_p1,
     Asinh.F64.AnyMode.AcoshInst.acosh_p3, Asinh.F64.AnyMode.AcoshInst.acosh_p26, Erf.F64.P0.Row.Gen.alt,
     Erf.F64.P4.Row.Gen.alt, Erfc.F64.P0.Row.Gen.alt, Erfc.F64.P5.Row.Gen.alt, Rsqrt.F64.AnyMode.NoFma.p2,
@@ -5602,7 +5603,13 @@ def library : Entries where
   switchLanesNoFma := Registry.AnyNoFma.switchLanes
   altInsFma := Registry.AnyNoFma.insFma
   altDirsFma := Registry.AnyNoFma.dirsFma
-  altModes64On := Registry.AnyNoFma.modesOn
+  -- The doubled argument shares the log kernel on these widths.
+  altModes64On := Registry.AnyNoFma.modesOn ++ [
+    (Asinh.F64.AnyMode.WideInst.acosh_p0, .both [2, 4, 8]),
+    (Asinh.F64.AnyMode.WideInst.acosh_p1, .both [2, 4, 8]),
+    (Asinh.F64.AnyMode.WideInst.acosh_p3, .both [2, 4, 8]),
+    (Asinh.F64.AnyMode.WideInst.acosh_p26, .both [2, 4, 8]),
+    (Asinh.F64.AnyMode.WideInst.asinh_p0, .both [1, 2, 4])]
   tryModesOn := Registry.AnyNoFma.tryModesOn
 
 end Mathri.Registry

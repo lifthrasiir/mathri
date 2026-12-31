@@ -85,15 +85,17 @@ theorem lnDDM_real {th tl c T : ℝ} (h1 : 1 ≤ th) (htl : |tl| ≤ th / 2 ^ 47
     linarith only [this, hε, ec]
 
 set_option maxHeartbeats 1000000 in
-/-- **`log(th + tl)` in a directed mode**, faithful against `log T`. -/
-theorem lnDDM_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+/-- **`log(th + tl)` in a directed mode**, within the selected grade against `log T`. -/
+theorem lnDDM_sum (quick : Bool) {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
     (hP : l64PolyOK7 [c1h + c1l, c2h, c3, c4, c5, c6, c7] = true)
     (htab2 : l2mLhOK W.R W.Lh W.Ll = true) {m : Mode}
     (hm : m = .down ∨ m = .up ∨ m = .towardZero) {th tl : Binary64} (fth : Fin64 th)
     (ftl : Fin64 tl) (h1 : 1 ≤ val th) (htl : |val tl| ≤ val th / 2 ^ 47)
     (hL : 1 / 2 ^ 27 ≤ Real.log (val th)) {T : ℝ} (hT : |val th + val tl - T| ≤ T / 2 ^ 90) :
-    Fin64 (lnDDM m W th tl) ∧ |val (lnDDM m W th tl) - Real.log T| ≤ ulp (Real.log T) := by
+    Fin64 (lnSumM quick m W th (ExecFloat.Binary.div tl th m)) ∧
+      |val (lnSumM quick m W th (ExecFloat.Binary.div tl th m)) - Real.log T| ≤
+        2 ^ lnGrade quick * ulp (Real.log T) := by
   have hth : 0 < val th := by linarith only [h1]
   have hε : |val tl / val th| ≤ 1 / 2 ^ 47 := by
     rw [abs_div, abs_of_pos hth, div_le_iff₀ hth]; linarith only [htl]
@@ -103,10 +105,21 @@ theorem lnDDM_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
   obtain ⟨k1, k2⟩ := lnDDM_real h1 htl ec' hT
   have hLT : 1 / 2 ^ 28 ≤ Real.log T := by
     have := abs_le.1 k1; linarith only [this.1, this.2, hL, k2, abs_le.1 k2]
-  unfold lnDDM
-  refine lnAddM_spec hI hP htab2 hm fth h1 fc (le_trans (by norm_num) hL)
+  refine lnSumM_spec quick hI hP htab2 hm fth h1 fc (le_trans (by norm_num) hL)
     (le_trans k2 (by linarith only [hL])) ?_
   rw [abs_of_pos (lt_of_lt_of_le (by norm_num) hLT)]
   linarith only [k1, hLT]
+
+/-- **`log(th + tl)` in a directed mode**, faithful against `log T`. -/
+theorem lnDDM_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+    (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
+    (hP : l64PolyOK7 [c1h + c1l, c2h, c3, c4, c5, c6, c7] = true)
+    (htab2 : l2mLhOK W.R W.Lh W.Ll = true) {m : Mode}
+    (hm : m = .down ∨ m = .up ∨ m = .towardZero) {th tl : Binary64} (fth : Fin64 th)
+    (ftl : Fin64 tl) (h1 : 1 ≤ val th) (htl : |val tl| ≤ val th / 2 ^ 47)
+    (hL : 1 / 2 ^ 27 ≤ Real.log (val th)) {T : ℝ} (hT : |val th + val tl - T| ≤ T / 2 ^ 90) :
+    Fin64 (lnDDM m W th tl) ∧ |val (lnDDM m W th tl) - Real.log T| ≤ ulp (Real.log T) := by
+  simpa only [lnDDM, lnAddM, lnGrade, Bool.false_eq_true, ↓reduceIte, zpow_zero, one_mul] using
+    lnDDM_sum false hI hP htab2 hm fth ftl h1 htl hL hT
 
 end Mathri.Asinh

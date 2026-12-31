@@ -841,15 +841,16 @@ def switch_lanes(ctext, impl, nofma):
 def apart(ctext, impl, nofma):
     """The least lanes of the versions that run in the caller's mode, outside round-to-nearest, another program
     than the scalar function `impl` (Mathri.Registry.altModes64On beside altModes64), with results of their
-    own; 0 if none does. mathri-emit's comment lists the versions that run the scalar function's."""
+    own; 0 if none does. mathri-emit's comment lists the versions that run the override.
+    The scalar may be in either group. The other group starts a new set of MPFR and splat checks."""
     m = re.search(r'without a change of mode where it is faster \(([^)]*)\)', ctext)
     if nofma or m is None:
         return 0
     on = m[1]
     if 'on the Apple M4: ' in on:
-        on = on.removeprefix('on the Apple M4: ').split('; ')[0] if M4 else on.split('on other processors: ')[1]
+        on = on.removeprefix('on the Apple M4: ').split('; ')[0] if M4 else on.partition('on other processors: ')[2]
     body = of_build(ctext, nofma)
-    return next((n for n in (2, 4, 8, 16) if 'scalar' in on and f'_x{n}' not in on.split(', ')
+    return next((n for n in (2, 4, 8, 16) if ('scalar' in on) != (f'_x{n}' in on.split(', '))
                  and f' {impl}_x{n}(' in body and not own_guard(ctext, f'{impl}_x{n}', nofma)), 0)
 
 

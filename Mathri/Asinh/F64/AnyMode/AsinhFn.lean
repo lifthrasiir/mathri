@@ -50,6 +50,10 @@ noncomputable def asmT (m : Mode) (a : Binary64) : Binary64 × Binary64 :=
 noncomputable def asmK (m : Mode) (W : L64Words) (a : Binary64) : Binary64 :=
   lnAddM m W (asmT m a).1 (ExecFloat.Binary.div (asmT m a).2 (asmT m a).1 m)
 
+/-- With either choice of final rounding in the logarithm. -/
+noncomputable def asmSum (quick : Bool) (m : Mode) (W : L64Words) (a : Binary64) : Binary64 :=
+  lnSumM quick m W (asmT m a).1 (ExecFloat.Binary.div (asmT m a).2 (asmT m a).1 m)
+
 /-- `asinh` in the mode `m`, on `|x| < 2^25`. -/
 noncomputable def asmF (m : Mode) (W : L64Words) (x : Binary64) : Binary64 :=
   if (Mathri.F64.absW x).toNat < 0x3e50000000000000 then x

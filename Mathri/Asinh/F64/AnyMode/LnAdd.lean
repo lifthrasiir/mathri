@@ -8,10 +8,13 @@ correction `Mathri.F64.fixDD`:
     rh = h·LH,  t = fma(h, LL, fma(h, LH, -rh)),  lo = fma(l, LH, t + c)
     y = rh + lo,  e = (rh - y) + lo,  result y + (e + e)
 
-`lnAddM_spec`: in a directed mode, for `1 ≤ x ≤ 2^1000` with `log x ≥ 2^-40` and a small `c`
+`lnAddM_spec`: in a directed mode, for finite `x ≥ 1` with `log x ≥ 2^-40` and a small `c`
 (`|c| ≤ log x/2^10`), faithful against any `T` within `|T|/2^60` of `log x + c`: `h + l` is within
 `1.24·2^-55·|log2 x|` of `log2 x` in a directed mode (`Mathri.Log2.l2mKerB_spec`), and the sum
 within `(2^-54 - 2^-60)·|T|` of `T` (`lnAddM_real`).
+
+`lnSumM_spec` allows a target within `|T|/2^56`. For p3 and above the quick version returns
+`y` directly with an eight-ulp bound.
 -/
 module
 
@@ -32,14 +35,46 @@ set_option exponentiation.threshold 2000
 
 /-! ## The model and the program -/
 
+/-- Logarithms for p3 and weaker grades can round the sum directly. -/
+def lnGrade (quick : Bool) : ℤ := if quick then 3 else 0
+
+noncomputable def lnEnd (quick : Bool) (m : Mode) (h l : Binary64) : Binary64 :=
+  if quick then ExecFloat.Binary.add h l m else fixDD m h l
+
+theorem lnEnd_spec (quick : Bool) {m : Mode}
+    (hm : m = .down ∨ m = .up ∨ m = .towardZero) {h l : Binary64}
+    (fh : Fin64 h) (fl : Fin64 l) (hh1 : (2 : ℝ) ^ (-1000 : ℤ) ≤ |val h|)
+    (hh2 : |val h| ≤ 2 ^ (1000 : ℤ)) (hl : |val l| ≤ |val h| / 4) {v : ℝ}
+    (hv : (2 : ℝ) ^ (-1000 : ℤ) ≤ |v|) (hV : |val h + val l - v| ≤ (1 / 2 ^ 54 - 1 / 2 ^ 60) * |v|) :
+    Fin64 (lnEnd quick m h l) ∧ |val (lnEnd quick m h l) - v| ≤ 2 ^ lnGrade quick * ulp v := by
+  cases quick
+  · simpa only [lnEnd, lnGrade, Bool.false_eq_true, ↓reduceIte, zpow_zero, one_mul] using
+      fixDD_faithful hm fh fl hh1 hh2 hl hv hV
+  have big : |val h + val l| ≤ 2 ^ (1023 : ℤ) := by
+    refine (abs_add_le _ _).trans ?_
+    norm_num at hh2 ⊢
+    linarith only [hh2, hl]
+  obtain ⟨f, e⟩ := addM_err m fh fl big
+  refine ⟨f, (abs_sub_le _ (val h + val l) v).trans ?_⟩
+  have hsum : |val h + val l| ≤ |val h + val l - v| + |v| := by
+    simpa only [sub_add_cancel] using abs_add_le (val h + val l - v) v
+  have ul := ulp_ge v
+  change |val (ExecFloat.Binary.add h l m) - _| + _ ≤ (2 : ℝ) ^ (3 : ℤ) * ulp v
+  rw [u_eq] at e
+  norm_num at hv ul e ⊢
+  linarith only [hV, hsum, e, ul, hv]
+
 /-- `log x + c` in the mode `m`, for a normal `x > 0`. -/
-noncomputable def lnAddM (m : Mode) (W : L64Words) (x c : Binary64) : Binary64 :=
+noncomputable def lnSumM (quick : Bool) (m : Mode) (W : L64Words) (x c : Binary64) : Binary64 :=
   let r := l2mKerB m (l2mBody m W) W x (d64 w1024)
   let q := lnHeadM m r.1
-  fixDD m q.1 (ExecFloat.Binary.fma r.2 (d64 wLnH) (ExecFloat.Binary.add q.2 c m) m)
+  lnEnd quick m q.1 (ExecFloat.Binary.fma r.2 (d64 wLnH) (ExecFloat.Binary.add q.2 c m) m)
 
-/-- `lnAddM` on `[x, c, …]`. -/
-def lnAddMIR (W : L64Words) {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) .f64 :=
+noncomputable def lnAddM (m : Mode) (W : L64Words) (x c : Binary64) : Binary64 :=
+  lnSumM false m W x c
+
+/-- `lnSumM` on `[x, c, …]`. -/
+def lnSumMIR (quick : Bool) (W : L64Words) {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) .f64 :=
   -- [a, x, c, …]
   .note (.rem "log(x) + c for a normal x > 0 and a small c, in the current rounding mode.\nlog2's \
       kernel gives h + l ~= log2(x); a = 1024 is its exponent offset.") <|
@@ -55,19 +90,28 @@ def lnAddMIR (W : L64Words) {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) .f64 :=
   (.let_ "t" (.fma64 (v# 2) (.f64 wLnL) (.fma64 (v# 2) (.f64 wLnH) (.neg64 (v# 0))))
   -- lo: [lo, t, rh, l, h, x, a, x, c, …]
   (.let_ "lo" (.fma64 (v# 2) (.f64 wLnH) (.add64 (v# 0) (v# 7)))
-  -- y: [y, lo, t, rh, …]
-  (.note (.rem "e = (rh - y) + lo is what rounding y = rh + lo lost; y + (e + e) is \
-      the\ncorrection that keeps a directed rounding faithful") <|
-  .let_ "y" (.add64 (v# 2) (v# 0))
-  -- e: [e, y, lo, t, rh, …]
-  (.let_ "e" (.add64 (.sub64 (v# 3) (v# 0)) (v# 1))
-    (.add64 (v# 1) (.add64 (v# 0) (v# 0))))))))))
+    (if quick then .add64 (v# 2) (v# 0) else
+      -- y: [y, lo, t, rh, …]
+      (.note (.rem "e = (rh - y) + lo is what rounding y = rh + lo lost; y + (e + e) is \
+          the\ncorrection that keeps a directed rounding faithful") <|
+      .let_ "y" (.add64 (v# 2) (v# 0))
+      -- e: [e, y, lo, t, rh, …]
+      (.let_ "e" (.add64 (.sub64 (v# 3) (v# 0)) (v# 1))
+        (.add64 (v# 1) (.add64 (v# 0) (v# 0)))))))))))
+
+def lnAddMIR (W : L64Words) {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) .f64 :=
+  lnSumMIR false W
+
+theorem lnSumMIR_evalM (quick : Bool) (W : L64Words) (m : Mode) (pool : Nat → Binary32) {Γ : List Ty}
+    (x c : Binary64) (ρ : Env Γ) :
+    (lnSumMIR quick W).evalM m pool (.cons x (.cons c ρ)) = lnSumM quick m W x c := by
+  cases quick <;> simp only [lnSumMIR, lnSumM, lnEnd, Bool.false_eq_true, ↓reduceIte, lnHeadM, fixDD, Exp.evalM, l64pKerIR_evalM, Env.pushT,
+    List.reverseAux, Env.get]
 
 theorem lnAddMIR_evalM (W : L64Words) (m : Mode) (pool : Nat → Binary32) {Γ : List Ty}
     (x c : Binary64) (ρ : Env Γ) :
-    (lnAddMIR W).evalM m pool (.cons x (.cons c ρ)) = lnAddM m W x c := by
-  simp only [lnAddMIR, lnAddM, lnHeadM, fixDD, Exp.evalM, l64pKerIR_evalM, Env.pushT,
-    List.reverseAux, Env.get]
+    (lnAddMIR W).evalM m pool (.cons x (.cons c ρ)) = lnAddM m W x c :=
+  lnSumMIR_evalM false W m pool x c ρ
 
 /-! ## The error on real numbers -/
 
@@ -80,7 +124,7 @@ theorem lnAddM_real {ℓ c T rh A t m d : ℝ}
     (hc : |c| ≤ |ℓ| / 2 ^ 10) (hℓ : 1 / 2 ^ 40 ≤ |ℓ|)
     (hm : |m - (t + c)| ≤ 1 / 2 ^ 52 * |t + c| + 1 / 2 ^ 1000)
     (hd : |d - (A + m)| ≤ 1 / 2 ^ 52 * |A + m| + 1 / 2 ^ 1000)
-    (hT : |ℓ + c - T| ≤ |T| / 2 ^ 60) :
+    (hT : |ℓ + c - T| ≤ |T| / 2 ^ 56) :
     |rh + d - T| ≤ (1 / 2 ^ 54 - 1 / 2 ^ 60) * |T| ∧ |d| ≤ |rh| / 4 ∧ |ℓ| / 2 ≤ |rh| ∧
       |rh| ≤ 2 * |ℓ| ∧ |ℓ| / 2 ≤ |T| := by
   have htc := abs_add_le t c
@@ -149,17 +193,17 @@ private theorem two_eta' : 2 * η ≤ 1 / 2 ^ 1000 := by norm_num
 
 set_option maxHeartbeats 1000000 in
 set_option maxRecDepth 8000 in
-/-- **`log x + c` in a directed mode**, faithful against `T`, for `1 ≤ x ≤ 2^1000` with
-`log x ≥ 2^-40`, `|c| ≤ log x/2^10` and `T` within `|T|/2^60` of `log x + c`. -/
-theorem lnAddM_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+/-- **`log x + c` in a directed mode**, within the selected grade against `T`, for finite `x ≥ 1` with
+`log x ≥ 2^-40`, `|c| ≤ log x/2^10` and `T` within `|T|/2^56` of `log x + c`. -/
+theorem lnSumM_spec (quick : Bool) {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
     (hP : l64PolyOK7 [c1h + c1l, c2h, c3, c4, c5, c6, c7] = true)
     (htab2 : l2mLhOK W.R W.Lh W.Ll = true) {m : Mode}
     (hm : m = .down ∨ m = .up ∨ m = .towardZero) {x c : Binary64} (fx : Fin64 x)
     (hx1 : 1 ≤ val x) (fc : Fin64 c) (hL : 1 / 2 ^ 40 ≤ Real.log (val x))
     (hc : |val c| ≤ Real.log (val x) / 2 ^ 10) {T : ℝ}
-    (hT : |Real.log (val x) + val c - T| ≤ |T| / 2 ^ 60) :
-    Fin64 (lnAddM m W x c) ∧ |val (lnAddM m W x c) - T| ≤ ulp T := by
+    (hT : |Real.log (val x) + val c - T| ≤ |T| / 2 ^ 56) :
+    Fin64 (lnSumM quick m W x c) ∧ |val (lnSumM quick m W x c) - T| ≤ 2 ^ lnGrade quick * ulp T := by
   obtain ⟨fH, -, hLn, hLL, hLH1, hLH2⟩ := lnw64_spec
   obtain ⟨fa, va⟩ := of_decodes (w := w1024) (q := 1024) (by decide +kernel)
   have hpos : 0 < val x := lt_of_lt_of_le one_pos hx1
@@ -238,12 +282,26 @@ theorem lnAddM_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (by rw [hℓ0]; exact hL) (eM.trans (by linarith only [two_eta']))
     (ed.trans (by linarith only [two_eta'])) hT'
   rw [hℓ0] at r3 r4 r5
-  have hdef : lnAddM m W x c = fixDD m (lnHeadM m h).1
+  have hdef : lnSumM quick m W x c = lnEnd quick m (lnHeadM m h).1
       (ExecFloat.Binary.fma l (d64 wLnH) (ExecFloat.Binary.add (lnHeadM m h).2 c m) m) := rfl
   rw [hdef]
   have q1 : (2 : ℝ) ^ (-1000 : ℤ) ≤ 1 / 2 ^ 41 := by norm_num
   have q2 : (1500 : ℝ) ≤ 2 ^ (1000 : ℤ) := by norm_num
-  exact fixDD_faithful hm f1 fd (le_trans q1 (by linarith only [hL, r3]))
+  exact lnEnd_spec quick hm f1 fd (le_trans q1 (by linarith only [hL, r3]))
     (le_trans r4 (by linarith only [hℓ1, q2])) r2 (le_trans q1 (by linarith only [hL, r5])) r1
+
+/-- The tighter input condition for the double-double reductions. -/
+theorem lnAddM_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+    (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
+    (hP : l64PolyOK7 [c1h + c1l, c2h, c3, c4, c5, c6, c7] = true)
+    (htab2 : l2mLhOK W.R W.Lh W.Ll = true) {m : Mode}
+    (hm : m = .down ∨ m = .up ∨ m = .towardZero) {x c : Binary64} (fx : Fin64 x)
+    (hx1 : 1 ≤ val x) (fc : Fin64 c) (hL : 1 / 2 ^ 40 ≤ Real.log (val x))
+    (hc : |val c| ≤ Real.log (val x) / 2 ^ 10) {T : ℝ}
+    (hT : |Real.log (val x) + val c - T| ≤ |T| / 2 ^ 60) :
+    Fin64 (lnAddM m W x c) ∧ |val (lnAddM m W x c) - T| ≤ ulp T := by
+  simpa only [lnAddM, lnGrade, Bool.false_eq_true, ↓reduceIte, zpow_zero, one_mul] using
+    lnSumM_spec false hI hP htab2 hm fx hx1 fc hL hc
+      (hT.trans (div_le_div_of_nonneg_left (abs_nonneg _) (by norm_num) (by norm_num)))
 
 end Mathri.Asinh

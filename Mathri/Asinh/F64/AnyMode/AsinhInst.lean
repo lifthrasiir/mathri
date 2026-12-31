@@ -35,43 +35,44 @@ def asinhOn64 (g : Binary64 → Binary64) : Acc → Prop
   | .cr => AsinhSpec64CR g
   | .p n => AsinhSpec64 g n
 
-theorem asm_cond {x : Binary64} (h : alt64Cond wAsinhAny x) :
-    Fin64 x ∧ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x4180000000000000 := by
+theorem asm_cond {b : BitVec 64} (hb : b.toNat ≤ 0x7ff0000000000000) {x : Binary64} (h : alt64Cond b x) :
+    Fin64 x ∧ ExecFloat.Binary.toNatBits x % 2 ^ 63 < b.toNat := by
   unfold alt64Cond at h
-  rw [word64_abs_toNat, show wAsinhAny.toNat = 0x4180000000000000 from rfl] at h
+  rw [word64_abs_toNat] at h
   have hw := toNatBits_lt64 x
   exact ⟨(fin_iff_word64 x).2 (by omega), h⟩
 
-/-- **Within `2^p` ulp in every mode of C**, for `p ≥ 0`: `f` keeps it in round-to-nearest and `g`
-is faithful in the directed modes below `2^25`, and keeps `±0`. -/
-theorem asinh_alt64_spec {f g : Fn1D} {p : ℤ} (hp : 0 ≤ p) (hf : AsinhSpec64 f.run p)
+/-- **Within `2^p` ulp in every mode of C**, for `p ≥ q`: `f` keeps it in round-to-nearest and `g`
+has error at most `2^q` ulp in the directed modes below `b`, and keeps `±0`. -/
+theorem asinh_alt64_grade {q : ℤ} {f g : Fn1D} {b : BitVec 64} (hb : b.toNat ≤ 0x7ff0000000000000)
+    {p : ℤ} (hp : q ≤ p) (hf : AsinhSpec64 f.run p)
     (hg : ∀ m : Mode, m = .down ∨ m = .up ∨ m = .towardZero → ∀ x : Binary64, Fin64 x →
-      ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x4180000000000000 →
-      Fin64 (g.runM m x) ∧ |val (g.runM m x) - Real.arsinh (val x)| ≤ ulp (Real.arsinh (val x)))
+      ExecFloat.Binary.toNatBits x % 2 ^ 63 < b.toNat →
+      Fin64 (g.runM m x) ∧ |val (g.runM m x) - Real.arsinh (val x)| ≤ 2 ^ q * ulp (Real.arsinh (val x)))
     (hz : ∀ m : Mode, m = .down ∨ m = .up ∨ m = .towardZero → ∀ x : Binary64, Fin64 x →
       val x = 0 → g.runM m x = x)
-    (m : Mode) (hm : m.InC) : AsinhSpec64 (f.runAlt64 g wAsinhAny m) p := by
+    (m : Mode) (hm : m.InC) : AsinhSpec64 (f.runAlt64 g b m) p := by
   obtain ⟨hp0, hinf, hninf, hnan, hzero⟩ := hf
-  have hslow : ∀ x : Binary64, ¬ Fin64 x → f.runAlt64 g wAsinhAny m x = f.run x := by
+  have hslow : ∀ x : Binary64, ¬ Fin64 x → f.runAlt64 g b m x = f.run x := by
     intro x hx
     unfold Fn1D.runAlt64
-    rw [ite_eq_right_iff.2 (fun h => absurd (asm_cond h.2).1 hx)]
-  have hdir : ∀ x, m ≠ .nearest ∧ alt64Cond wAsinhAny x →
-      (m = .down ∨ m = .up ∨ m = .towardZero) ∧ f.runAlt64 g wAsinhAny m x = g.runM m x :=
+    rw [ite_eq_right_iff.2 (fun h => absurd (asm_cond hb h.2).1 hx)]
+  have hdir : ∀ x, m ≠ .nearest ∧ alt64Cond b x →
+      (m = .down ∨ m = .up ∨ m = .towardZero) ∧ f.runAlt64 g b m x = g.runM m x :=
     fun x hc => ⟨by rcases hm with h | h; exact absurd h hc.1; exact h,
       by unfold Fn1D.runAlt64; rw [ite_eq_left_iff.2 (fun h => absurd hc h)]⟩
-  have hrn : ∀ x, ¬ (m ≠ .nearest ∧ alt64Cond wAsinhAny x) → f.runAlt64 g wAsinhAny m x = f.run x :=
+  have hrn : ∀ x, ¬ (m ≠ .nearest ∧ alt64Cond b x) → f.runAlt64 g b m x = f.run x :=
     fun x hc => by unfold Fn1D.runAlt64; rw [ite_eq_right_iff.2 (fun h => absurd h hc)]
   refine ⟨fun x hx => ?_, ?_, ?_, fun x hx => ?_, fun x hx h0 => ?_⟩
-  · by_cases hc' : m ≠ .nearest ∧ alt64Cond wAsinhAny x
+  · by_cases hc' : m ≠ .nearest ∧ alt64Cond b x
     · obtain ⟨hd, he⟩ := hdir x hc'
       rw [he]
-      obtain ⟨f1, e1⟩ := hg m hd x hx (asm_cond hc'.2).2
+      obtain ⟨f1, e1⟩ := hg m hd x hx (asm_cond hb hc'.2).2
       refine ⟨f1, e1.trans ?_⟩
-      have h1 : (1 : ℝ) ≤ 2 ^ p := one_le_zpow₀ (by norm_num) hp
+      have h1 : (2 : ℝ) ^ q ≤ 2 ^ p := zpow_le_zpow_right₀ (by norm_num) hp
       have h0 : 0 ≤ ulp (Real.arsinh (val x)) :=
         le_trans (mul_nonneg (by positivity) (abs_nonneg _)) (ulp_ge _)
-      nlinarith only [h1, h0]
+      exact mul_le_mul_of_nonneg_right h1 h0
     · rw [hrn x hc']; exact hp0 x hx
   · rw [hslow inf64 (by decide)]; exact hinf
   · rw [hslow ninf64 (by decide)]; exact hninf
@@ -79,10 +80,21 @@ theorem asinh_alt64_spec {f g : Fn1D} {p : ℤ} (hp : 0 ≤ p) (hf : AsinhSpec64
       have := Model.isFinite_eq_false_of_isNaN (x := ExecFloat.Binary.toModel x) hx
       exact Bool.false_ne_true (this.symm.trans hc))]
     exact hnan x hx
-  · by_cases hc' : m ≠ .nearest ∧ alt64Cond wAsinhAny x
+  · by_cases hc' : m ≠ .nearest ∧ alt64Cond b x
     · obtain ⟨hd, he⟩ := hdir x hc'
       rw [he]; exact hz m hd x hx h0
     · rw [hrn x hc']; exact hzero x hx h0
+
+theorem asinh_alt64_spec {f g : Fn1D} {b : BitVec 64} (hb : b.toNat ≤ 0x7ff0000000000000)
+    {p : ℤ} (hp : 0 ≤ p) (hf : AsinhSpec64 f.run p)
+    (hg : ∀ m : Mode, m = .down ∨ m = .up ∨ m = .towardZero → ∀ x : Binary64, Fin64 x →
+      ExecFloat.Binary.toNatBits x % 2 ^ 63 < b.toNat →
+      Fin64 (g.runM m x) ∧ |val (g.runM m x) - Real.arsinh (val x)| ≤ ulp (Real.arsinh (val x)))
+    (hz : ∀ m : Mode, m = .down ∨ m = .up ∨ m = .towardZero → ∀ x : Binary64, Fin64 x →
+      val x = 0 → g.runM m x = x)
+    (m : Mode) (hm : m.InC) : AsinhSpec64 (f.runAlt64 g b m) p := by
+  refine asinh_alt64_grade hb hp hf ?_ hz m hm
+  simpa only [zpow_zero, one_mul] using hg
 
 /-- The program of every mode, printed as `name`. -/
 def anyAsinh (name : String) : Fn1D := asmFn Log2.F64.Data.W name
@@ -106,7 +118,7 @@ theorem anyAsinh_zero (name : String) (m : Mode) (_ : m = .down ∨ m = .up ∨ 
 def asinh_p0 : AltMode64 :=
   ⟨asinh, asinhOn64, fun _ a => by cases a <;> exact Iff.rfl, ofAsinh Asinh.F64.P0.Gen.asinh_p0,
     anyAsinh "mathri_asinh_p0_any", wAsinhAny,
-    fun m hm => asinh_alt64_spec le_rfl Asinh.F64.P0.Gen.asinh_p0.sound (anyAsinh_spec _)
+    fun m hm => asinh_alt64_spec (b := wAsinhAny) (by decide) le_rfl Asinh.F64.P0.Gen.asinh_p0.sound (anyAsinh_spec _)
       (anyAsinh_zero _) m hm,
     "Mathri.Asinh.F64.AnyMode.AsinhInst.asinh_p0"⟩
 
@@ -114,7 +126,7 @@ def asinh_p0 : AltMode64 :=
 def asinh_p1 : AltMode64 :=
   ⟨asinh, asinhOn64, fun _ a => by cases a <;> exact Iff.rfl, ofAsinh Asinh.F64.P1.Inst.asinh_p1,
     anyAsinh "mathri_asinh_p1_any", wAsinhAny,
-    fun m hm => asinh_alt64_spec (by decide) Asinh.F64.P1.Inst.asinh_p1.sound (anyAsinh_spec _)
+    fun m hm => asinh_alt64_spec (b := wAsinhAny) (by decide) (by decide) Asinh.F64.P1.Inst.asinh_p1.sound (anyAsinh_spec _)
       (anyAsinh_zero _) m hm,
     "Mathri.Asinh.F64.AnyMode.AsinhInst.asinh_p1"⟩
 
@@ -122,7 +134,7 @@ def asinh_p1 : AltMode64 :=
 def asinh_p3 : AltMode64 :=
   ⟨asinh, asinhOn64, fun _ a => by cases a <;> exact Iff.rfl, ofAsinh Asinh.F64.P3.Gen.asinh_p3,
     anyAsinh "mathri_asinh_p3_any", wAsinhAny,
-    fun m hm => asinh_alt64_spec (by decide) Asinh.F64.P3.Gen.asinh_p3.sound (anyAsinh_spec _)
+    fun m hm => asinh_alt64_spec (b := wAsinhAny) (by decide) (by decide) Asinh.F64.P3.Gen.asinh_p3.sound (anyAsinh_spec _)
       (anyAsinh_zero _) m hm,
     "Mathri.Asinh.F64.AnyMode.AsinhInst.asinh_p3"⟩
 
@@ -130,7 +142,7 @@ def asinh_p3 : AltMode64 :=
 def asinh_p26 : AltMode64 :=
   ⟨asinh, asinhOn64, fun _ a => by cases a <;> exact Iff.rfl, ofAsinh Asinh.F64.P26.Inst.asinh_p26,
     anyAsinh "mathri_asinh_p26_any", wAsinhAny,
-    fun m hm => asinh_alt64_spec (by decide) Asinh.F64.P26.Inst.asinh_p26.sound (anyAsinh_spec _)
+    fun m hm => asinh_alt64_spec (b := wAsinhAny) (by decide) (by decide) Asinh.F64.P26.Inst.asinh_p26.sound (anyAsinh_spec _)
       (anyAsinh_zero _) m hm,
     "Mathri.Asinh.F64.AnyMode.AsinhInst.asinh_p26"⟩
 

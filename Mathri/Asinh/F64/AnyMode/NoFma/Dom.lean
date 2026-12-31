@@ -123,7 +123,7 @@ private theorem nf_log_dd {t tl S : ℝ} (ht : 0 < t) (hS : 0 < S) (hl : |tl| �
   · linarith only [elog, lr2, le1, c, c2]
 
 /-- `log ((1 + √(1 + σ y))/2)` is `σ y/4` to `y²/2`. -/
-private theorem nf_log_far {σ y : ℝ} (hσ : σ = 1 ∨ σ = -1) (y0 : 0 < y) (y1 : y ≤ 1 / 2 ^ 50) :
+theorem nf_log_far {σ y : ℝ} (hσ : σ = 1 ∨ σ = -1) (y0 : 0 < y) (y1 : y ≤ 1 / 2 ^ 50) :
     |Real.log ((1 + √(1 + σ * y)) / 2) - σ * y / 4| ≤ y ^ 2 / 2 ∧
       |Real.log ((1 + √(1 + σ * y)) / 2)| ≤ y / 2 := by
   have hs : |σ * y| = y := by
@@ -185,14 +185,12 @@ private theorem nf_log_far {σ y : ℝ} (hσ : σ = 1 ∨ σ = -1) (y0 : 0 < y) 
 
 /-! ## The kernel past `2^25` -/
 
-/-- **Past `2^25`**: `th = 2a` and `n/q = σ/th²`, for `T = log (a (1 + √(1 + σ/a²)))`. -/
-private theorem nf_far (m : Mode) {a n : Binary64} {σ : ℝ} (hσ : σ = 1 ∨ σ = -1) (fa : Fin64 a)
-    (ha0 : 2 ^ 25 ≤ val a) (ha1 : val a ≤ 2 ^ 1023 - 2 ^ 970) (fn : Fin64 n) (vn : val n = σ) :
+/-- Exact doubling on the common large-argument domain of the hyperbolic logarithms. -/
+theorem nf_double (m : Mode) {a : Binary64} (fa : Fin64 a)
+    (ha0 : 2 ^ 25 ≤ val a) (ha1 : val a ≤ 2 ^ 1023 - 2 ^ 970) :
     let t := ExecFloat.Binary.add a a m
-    let T := Real.log (2 * val a) + Real.log ((1 + √(1 + σ * (val a ^ 2)⁻¹)) / 2)
-    NK (kH m t) (kL m t n (nfSq m t)) (kW m t) T ∧
-      NKS (kH m t) (kL m t n (nfSq m t)) (kW m t) T ∧ (2 : ℝ) ^ (-70 : ℤ) ≤ |T| := by
-  intro t T
+    Fin64 t ∧ val t = 2 * val a := by
+  intro t
   set A := val a with hA
   have A0 : 0 < A := lt_of_lt_of_le (by norm_num) ha0
   have g2 : OnGrid (2 * A) := by
@@ -211,6 +209,19 @@ private theorem nf_far (m : Mode) {a n : Binary64} {σ : ℝ} (hσ : σ = 1 ∨ 
       exact Model.add_finite_roundAt fmt_ieee fa fa hmax
     refine ⟨h.1, ?_⟩
     rw [h.2, ← hA, ← two_mul, roundAtM_of_onGrid m g2]
+  exact ft_vt
+
+/-- **Past `2^25`**: `th = 2a` and `n/q = σ/th²`, for `T = log (a (1 + √(1 + σ/a²)))`. -/
+private theorem nf_far (m : Mode) {a n : Binary64} {σ : ℝ} (hσ : σ = 1 ∨ σ = -1) (fa : Fin64 a)
+    (ha0 : 2 ^ 25 ≤ val a) (ha1 : val a ≤ 2 ^ 1023 - 2 ^ 970) (fn : Fin64 n) (vn : val n = σ) :
+    let t := ExecFloat.Binary.add a a m
+    let T := Real.log (2 * val a) + Real.log ((1 + √(1 + σ * (val a ^ 2)⁻¹)) / 2)
+    NK (kH m t) (kL m t n (nfSq m t)) (kW m t) T ∧
+      NKS (kH m t) (kL m t n (nfSq m t)) (kW m t) T ∧ (2 : ℝ) ^ (-70 : ℤ) ≤ |T| := by
+  intro t T
+  set A := val a with hA
+  have A0 : 0 < A := lt_of_lt_of_le (by norm_num) ha0
+  have ft_vt : Fin64 t ∧ val t = 2 * A := nf_double m fa ha0 ha1
   obtain ⟨ft, vt⟩ := ft_vt
   have v40 : Fin64 (d64 w40) ∧ val (d64 w40) = 2 ^ 40 := by
     obtain ⟨f, v⟩ := nf_word (n := 0x4270000000000000) (by norm_num)
@@ -430,7 +441,7 @@ theorem nf_abs {x : Binary64} (fx : Fin64 x) {ux ax : BitVec 64}
     rwa [hx] at this
 
 /-- `asinh a` and `acosh a` as `log 2a` and the rest. -/
-private theorem nf_split {A σ : ℝ} (A0 : 0 < A) (_ : 0 ≤ 1 + σ * (A ^ 2)⁻¹) :
+theorem nf_split {A σ : ℝ} (A0 : 0 < A) (_ : 0 ≤ 1 + σ * (A ^ 2)⁻¹) :
     Real.log (A + √(A ^ 2 + σ)) = Real.log (2 * A) + Real.log ((1 + √(1 + σ * (A ^ 2)⁻¹)) / 2) := by
   have e : √(A ^ 2 + σ) = A * √(1 + σ * (A ^ 2)⁻¹) := by
     have h1 : A ^ 2 + σ = A ^ 2 * (1 + σ * (A ^ 2)⁻¹) := by field_simp

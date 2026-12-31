@@ -1132,14 +1132,16 @@ def alt64Code (n : String) (a : Alt64Ref) (L : Option Nat) (c : Code) (use : Use
                    defn := sto (gdecl.dropEnd 2).toString ++ ";\n" ++ "\n".intercalate out.toList ++ gdefn,
                    refs := p.refs ++ g.refs }, fs2)
 
-/-- `c` (by lanes) with `a`'s program outside round-to-nearest where `r` says, elsewhere `old`. -/
-def onCode (n : String) (a : Alt64Ref) (r : Registry.Reach) (c old : Option Nat → Code) (hasOld : Bool)
+/-- `c` (by lanes) with `a`'s program outside round-to-nearest where `r` says, elsewhere `old`.
+An FMA override needs an existing FMA entry so that `Prog.split` has already isolated the no-FMA build. -/
+def onCode (n : String) (a : Alt64Ref) (r : Registry.Reach) (c old : Option Nat → Code) (oldFma : Option Bool)
     (L : Option Nat) : Code := fun fs => do
-  if a.fma then throw s!"{n}: an FMA-free program for the directed modes that uses FMA"
+  if a.fma && oldFma != some true then
+    throw s!"{n}: an FMA override without an FMA program for the directed modes"
   match useOf r L with
   | none => old L fs
   | some u =>
-    if hasOld && u != .all then throw s!"{n}: two programs for the directed modes, one on some targets only"
+    if oldFma.isSome && u != .all then throw s!"{n}: two programs for the directed modes, one on some targets only"
     alt64Code n a L (c L) u fs
 
 /-- `p`, the same program in both ladders, as two: for `a`, a program with an FMA that only targets with
@@ -1180,7 +1182,7 @@ def withAlt64 (p : Prog) : Except String Prog := do
     if o.implThm != p.theorem_ || o.acc != p.acc then
       throw s!"{p.name}: the program run outside round-to-nearest is not the one printed"
     let by_ (p : Prog) (L : Option Nat) : Code := match L with | none => p.code | some L => p.vcode L
-    let c := onCode p.name o r (by_ p) (by_ q) a?.isSome
+    let c := onCode p.name o r (by_ p) (by_ q) (a?.map (·.fma))
     q := { q with code := c none, vcode := fun L => c (some L), onAlt := some (implName o.altName, o.theorem_, r) }
   if let some n := n? then
     if n.acc != p.acc then
@@ -1247,7 +1249,7 @@ def withAltDir64 (p : Prog) : Except String Prog := do
     if a?.isSome || p.nf.isNone then
       throw s!"{p.name}: in Registry.altDirsFma, with a fast path of its own or without an FMA-free program"
     let old (L : Option Nat) : Code := match L with | none => p.code | some L => p.vcode L
-    let c := onCode p.name a r old old false
+    let c := onCode p.name a r old old none
     q := { q with code := c none, vcode := fun L => c (some L), onAlt := some (implName a.altName, a.theorem_, r) }
   if let some a := n? then
     if a.fma then throw s!"{p.name}: an FMA-free fast path for the directed modes that uses FMA"
@@ -1319,7 +1321,7 @@ def withAltIn (p : Prog) : Except String Prog := do
   let mut q := p
   if let some (_, where_) := reg.altInsFma.find? fun (n, _) => s!"mathri_{n}" == p.name then
     let old (L : Option Nat) : Code := match L with | none => p.code | some L => p.vcode L
-    let c := onCode p.name r where_ old old false
+    let c := onCode p.name r where_ old old none
     q := { q with code := c none, vcode := fun L => c (some L), onAlt := some (implName r.altName, thm, where_) }
   return { q with nf := some (alt64Code p.name r none c, fun L => alt64Code p.name r (some L) (v L) (nfUse p.name L), t),
                   naxiom := if p.nf.isSome then p.naxiom else p.axiom_, nfAltIn := alt }
