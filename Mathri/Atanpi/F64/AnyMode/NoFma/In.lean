@@ -1,14 +1,15 @@
 /-
 `atanpi_in`, `asinpi_in` and `acospi_in` of every rounding mode without FMA, on the double-doubles
 `anpHL`, `ansHL` and `ancHL`: the shell of `Mathri.F64.endsDD` with the truncating accurate paths of
-`atanpi_in`, `asinpi_in` and `acospi_in`, which are in integer arithmetic. The other inputs take the
-ends of the round-to-nearest programs, which are constants or in integer arithmetic; `asinpi_in` has
-a double-double of its own for `2^-1018 ≤ |x| < 2^-32` (`Mathri.Atanpi.F64.AnyMode.tnAnyIR`).
+`atanpi_in`, `asinpi_in` and `acospi_in`, which are in integer arithmetic. For
+`2^-1018 ≤ |x| < 2^-32` the odd functions try a single high product before calling the accurate
+path. The remaining ends are constants or come from the integer programs.
 -/
 module
 
 public import Mathri.Atanpi.F64.AnyMode.NoFma.Spec
 public import Mathri.Atanpi.F64.AnyMode.NoFma.AsinTiny
+public import Mathri.Atanpi.F64.AnyMode.NoFma.WordTiny
 public import Mathri.Atanpi.F64.IN.Gen
 public import Mathri.Atanpi.F64.IN.AsinGen
 public import Mathri.Atanpi.F64.IN.AcosGen
@@ -54,17 +55,20 @@ def anpNaNIR : Exp [.u64, .u64, .f64] (.tup [.f64, .f64]) :=
     (.tcons (v# 0) (.tcons (v# 0) .tnil))
 
 /-- The inputs next to `0` of the odd functions: `0x3e40..` or `0x3e50..` and below. -/
-def anpTinyIR (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) :
+def anpTinyIR (more : Exp [.u64, .u64, .f64] (.tup [.f64, .f64])) :
     Exp [.u64, .u64, .f64] (.tup [.f64, .f64]) :=
   .ite (.note (.rem "|x| < 4*2^-1074: ends c (+-0 or +-2^-1074, sign of x) and -c.")
       (.ult (v# 0) (.word 4#64)))
     (.let_ "c" (.ofBits64 (.iadd (.isub (v# 1) (v# 0)) (.shr (.iadd (v# 0) (.word 3#64)) 2)))
       (arcEndsIR (.tcons (v# 0) (.tcons (.bits64 (.neg64 (v# 0))) .tnil))))
-    (.let_ "ux" (v# 1) (arcEndsIR (Mathri.Log2.withBitsIR (acc _))))
+    more
 
-private theorem anp_tiny_eval {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
-    {accF : BitVec 64 → Binary64} (hacc : ArcAccIR acc accF) (x : Binary64) :
-    (anpTinyIR acc).evalP (fun w => ExecFloat.Binary.ofNatBits w) (env3 x) =
+private theorem anp_tiny_eval {more : Exp [.u64, .u64, .f64] (.tup [.f64, .f64])}
+    {accF : BitVec 64 → Binary64} (x : Binary64)
+    (hr : more.evalP (fun w => ExecFloat.Binary.ofNatBits w) (env3 x) =
+      let y := truncEnds (accF (bits64 x))
+      (y.1, y.2, ())) :
+    (anpTinyIR more).evalP (fun w => ExecFloat.Binary.ofNatBits w) (env3 x) =
       if (absW x).toNat < 4 then
         ((endsSF (ExecFloat.Binary.ofNatBits (apTinyW (bits64 x) (absW x)).toNat)
           (bits64 (-(ExecFloat.Binary.ofNatBits (apTinyW (bits64 x) (absW x)).toNat : Binary64)))).1,
@@ -89,16 +93,12 @@ private theorem anp_tiny_eval {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
     exact arcEndsIR_eval _ _ rfl
   · rw [ite_eq_right h4]
     refine (a64ite_F _ (c.trans (decide_eq_false h4))).trans ?_
-    rw [a64let_eval]
-    refine arcEndsIR_eval _ _ ?_
-    rw [Mathri.Log2.withBitsIR_eval]
-    exact congrArg (fun c => ((Mathri.Log2.withBits c).1, (Mathri.Log2.withBits c).2, ()))
-      (hacc _ _ _)
+    exact hr
 
 /-- `atanpi_in` outside `2^-27 ≤ |x| < 2^54`, `|x| ≠ 1`. -/
 def anpRestIR : Exp [.u64, .u64, .f64] (.tup [.f64, .f64]) :=
   .ite (.ult (v# 0) (.word 0x3e40000000000000#64))
-    (anpTinyIR (apCall "atanpi_accurate_in" IN.Gen.body))
+    (anpTinyIR (WordTiny.fastIR false (apCall "atanpi_accurate_in" IN.Gen.body)))
     (.ite (.ult (v# 0) (.word 0x7ff0000000000001#64))
       (.ite (.note (.rem "|x| = 1 gives exactly +-1/4.") (.eq (v# 0) (.word 0x3ff0000000000000#64)))
         (.let_ "q" (a64SgnIR (.f64 wQuarter64) (v# 1)) (arcPairIR (v# 0) (v# 0)))
@@ -113,7 +113,7 @@ def anpRestIR : Exp [.u64, .u64, .f64] (.tup [.f64, .f64]) :=
 /-- `asinpi_in` outside `2^-26 ≤ |x| < 1`. -/
 def ansRestIR : Exp [.u64, .u64, .f64] (.tup [.f64, .f64]) :=
   .ite (.ult (v# 0) (.word 0x3e50000000000000#64))
-    (anpTinyIR (apCall "asinpi_accurate_in" IN.AsinGen.body))
+    (anpTinyIR (truncEndsIR (.let_ "ux" (v# 1) (apCall "asinpi_accurate_in" IN.AsinGen.body _))))
     (.ite (.ult (v# 0) (.word 0x3ff0000000000001#64))
       (.let_ "h" (.note (.rem "|x| = 1: asinpi x = +-1/2.") (a64SgnIR (.f64 wHalf64) (v# 1)))
         (arcPairIR (v# 0) (v# 0)))
@@ -160,8 +160,8 @@ def anpInFn (name : String) : Fn1DI :=
 /-- `asinpi_in` without FMA. -/
 def ansInFn (name : String) : Fn1DI :=
   ⟨name, tnShellIR "asinpi_in: the two neighboring doubles around asin(x)/pi, the lower one first. The \
-      float operations may round in any mode." (tnAnyIR
-      (truncEndsIR (.let_ "ux" (v# 10) (apCall "asinpi_accurate_in" IN.AsinGen.body _)))) anfAsinMidIR
+      float operations may round in any mode."
+      (WordTiny.fastIR true (apCall "asinpi_accurate_in" IN.AsinGen.body)) anfAsinMidIR
     (.call (ps := [.f64]) (params := ["x"]) "asinpi_hl_any_nf" .hot ansHLIR (.tcons (v# 2) .tnil)) wIvE
     (truncEndsIR (.let_ "ux" (v# 7) (apCall "asinpi_accurate_in" IN.AsinGen.body _))) ansRestIR⟩
 
@@ -310,6 +310,16 @@ private theorem acospi_acc : AcospiInAccSpec (acospiColdF Mathri.Atan.F64.CR.Acc
   rw [toNatBits_ofNatBits64 _ hlt]
   exact ⟨f, e⟩
 
+
+private theorem atanpi_pick : AtanpiInAccSpec
+    (fun w => WordTiny.pick w (atanpiColdF Mathri.Atan.F64.CR.AccData.D w true)) := by
+  intro x hx h4 h1 hne
+  beta_reduce
+  rcases WordTiny.pick_ok tnReal_atanpi atanpiR_neg x
+      (atanpiColdF Mathri.Atan.F64.CR.AccData.D (bits64 x) true) with e | tr
+  · rw [e]; exact atanpi_acc x hx h4 h1 hne
+  exact ⟨tr.1, (enclX_trunc tr).1⟩
+
 /-! ## `atanpi` -/
 
 private theorem anp_mid_eval (x : Binary64) :
@@ -337,7 +347,7 @@ private theorem anp_rest_eval (x : Binary64)
     ((anpRestIR.evalP (fun w => ExecFloat.Binary.ofNatBits w) (env3 x)).1,
       (anpRestIR.evalP (fun w => ExecFloat.Binary.ofNatBits w) (env3 x)).2.1) =
       atanpi64InF false Mathri.Atan.F64.XData.W
-        (atanpiColdF Mathri.Atan.F64.CR.AccData.D · true) x := by
+        (fun w => WordTiny.pick w (atanpiColdF Mathri.Atan.F64.CR.AccData.D w true)) x := by
   have hw : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)).toNat = ExecFloat.Binary.toNatBits x := by
     rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (toNatBits_lt64 x)
   have av : (absW x).toNat = ExecFloat.Binary.toNatBits x % 2 ^ 63 := by rw [sp64_absW]
@@ -349,7 +359,9 @@ private theorem anp_rest_eval (x : Binary64)
     rw [← BitVec.toNat_inj, F64.word64_abs_toNat]; rfl
   unfold atanpi64InF
   simp only [av, one, sp64_bits]
-  have t := anp_tiny_eval (apCall_ir' "atanpi_accurate_in" IN.Gen.body) x
+  have t := anp_tiny_eval
+    (accF := fun w => WordTiny.pick w (atanpiColdF Mathri.Atan.F64.CR.AccData.D w true)) x
+    (WordTiny.fastIR_eval (apCall_ir' "atanpi_accurate_in" IN.Gen.body) x false (by simp))
   simp only [av] at t
   simp only [anpRestIR, anpNaNIR, arcPairIR, a64SgnIR, env3, Exp.evalP, Env.get, decide_eq_true_eq,
     F64.word64_abs_toNat, hw, one', BitVec.toNat_ofNat] at t ⊢
@@ -387,7 +399,9 @@ private theorem ans_rest_eval (x : Binary64)
   have av : (absW x).toNat = ExecFloat.Binary.toNatBits x % 2 ^ 63 := by rw [sp64_absW]
   unfold asinpi64InF
   simp only [av, wOne64]
-  have t := anp_tiny_eval (apCall_ir' "asinpi_accurate_in" IN.AsinGen.body) x
+  have t := anp_tiny_eval
+    (more := truncEndsIR (.let_ "ux" (v# 1) (apCall "asinpi_accurate_in" IN.AsinGen.body _)))
+    (accF := (asinpiColdF Mathri.Atan.F64.CR.AccData.D · true)) x (truncEndsIR_eval _ _ rfl)
   simp only [av] at t
   simp only [ansRestIR, anpNaNIR, arcPairIR, a64SgnIR, env3, Exp.evalP, Env.get, decide_eq_true_eq,
     F64.word64_abs_toNat, BitVec.toNat_ofNat] at t ⊢
@@ -414,12 +428,12 @@ private theorem anc_rest_eval (acc : BitVec 64 → Binary64) (x : Binary64)
   split_ifs <;> first | rfl | omega
 
 private theorem anpRest_noRnd : anpRestIR.noRnd = true := by
-  simp only [anpRestIR, anpTinyIR, anpNaNIR, arcEndsIR, a64SgnIR, arcPairIR,
-    Mathri.Log2.withBitsIR, endsSIR, Exp.noRnd, anpCall_noRnd _ _ anpBody_noRnd, Bool.and_self]
+  simp only [anpRestIR, anpTinyIR, WordTiny.fastIR, Bool.false_eq_true, ite_false, truncEndsIR, anpNaNIR, arcEndsIR, a64SgnIR, arcPairIR,
+    endsSIR, Exp.noRnd, anpCall_noRnd _ _ anpBody_noRnd, Bool.and_self]
 
 private theorem ansRest_noRnd : ansRestIR.noRnd = true := by
-  simp only [ansRestIR, anpTinyIR, anpNaNIR, arcEndsIR, a64SgnIR, arcPairIR,
-    Mathri.Log2.withBitsIR, endsSIR, Exp.noRnd, anpCall_noRnd _ _ ansBody_noRnd, Bool.and_self]
+  simp only [ansRestIR, anpTinyIR, truncEndsIR, anpNaNIR, arcEndsIR, a64SgnIR, arcPairIR,
+    endsSIR, Exp.noRnd, anpCall_noRnd _ _ ansBody_noRnd, Bool.and_self]
 
 /-- **`atanpi_in` without FMA in the mode `m`** (axiom `Mathri.TMD.atanpi_in_tmd`). -/
 theorem anpIn_spec (name : String) (m : Mode) : AtanpiSpec64In ((anpInFn name).runM m) := by
@@ -432,13 +446,13 @@ theorem anpIn_spec (name : String) (m : Mode) : AtanpiSpec64In ((anpInFn name).r
       (S := truncEnds (atanpiColdF Mathri.Atan.F64.CR.AccData.D (bits64 x) true))
       fun d ub lb w => truncEndsIR_eval _ _ rfl
   have old : AtanpiSpec64In (atanpi64InF false Mathri.Atan.F64.XData.W
-      (atanpiColdF Mathri.Atan.F64.CR.AccData.D · true)) :=
-    atanpi64InF_spec Mathri.Atan.F64.XData.inst atanpi_acc
+      (fun w => WordTiny.pick w (atanpiColdF Mathri.Atan.F64.CR.AccData.D w true))) :=
+    atanpi64InF_spec Mathri.Atan.F64.XData.inst atanpi_pick
   have out : ∀ x, ¬ (996 * 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 ∧
         ExecFloat.Binary.toNatBits x % 2 ^ 63 < 1077 * 2 ^ 52 ∧
         ExecFloat.Binary.toNatBits x % 2 ^ 63 ≠ 1023 * 2 ^ 52) →
       (anpInFn name).runM m x = atanpi64InF false Mathri.Atan.F64.XData.W
-        (atanpiColdF Mathri.Atan.F64.CR.AccData.D · true) x := by
+        (fun w => WordTiny.pick w (atanpiColdF Mathri.Atan.F64.CR.AccData.D w true)) x := by
     intro x h
     rw [run, ite_eq_right (mt (anp_mid_eval x).1 h)]
     exact anp_rest_eval x h
@@ -545,20 +559,19 @@ theorem ansIn_spec (name : String) (m : Mode) : AsinpiSpec64In ((ansInFn name).r
         exact hx ⟨fx, this.le⟩
     · rw [out x (by have := sp64_zero hx h0; omega)]
       exact old.2.2 x hx h0
-  -- the tiny arm in front
+  -- The condition for the high word is already known here.
   have front : ∀ x, (ansInFn name).runM m x = if tnDom x then
-      ((tnAny m x (truncEnds (asinpiColdF Mathri.Atan.F64.CR.AccData.D (bits64 x) true))).1,
-        (tnAny m x (truncEnds (asinpiColdF Mathri.Atan.F64.CR.AccData.D (bits64 x) true))).2)
+      truncEnds (WordTiny.pick (bits64 x) (asinpiColdF Mathri.Atan.F64.CR.AccData.D (bits64 x) true))
       else F.runM m x := by
     intro x
     unfold ansInFn
     rw [tnShellIR_runM]
-    split_ifs
-    · rw [tnAnyIR_evalM m _ x (truncEnds (asinpiColdF Mathri.Atan.F64.CR.AccData.D (bits64 x) true))
-        fun d ub lb w l h z X K => by
-          rw [Exp.evalM_of_noRnd m _ _ (by
-            simp only [truncEndsIR, Exp.noRnd, anpCall_noRnd _ _ ansBody_noRnd, Bool.true_and]; rfl)]
-          exact truncEndsIR_eval _ _ rfl]
+    split_ifs with hd
+    · rw [Exp.evalM_of_noRnd m _ _ (by
+        simp only [WordTiny.fastIR, truncEndsIR, endsSIR, Exp.noRnd, anpCall_noRnd _ _ ansBody_noRnd,
+          Bool.true_and]; rfl)]
+      rw [WordTiny.fastIR_eval (apCall_ir' "asinpi_accurate_in" IN.AsinGen.body) x true (fun _ => hd)]
+      rfl
     · rfl
   have off : ∀ x, ¬ (2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 ∧
       ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3df0000000000000) → (ansInFn name).runM m x = F.runM m x :=
@@ -574,7 +587,11 @@ theorem ansIn_spec (name : String) (m : Mode) : AsinpiSpec64In ((ansInFn name).r
       obtain ⟨-, hE⟩ := asinpi_acc x hx lo.1 lo.2
       have hi := abs_lt_of_word hx (T := 1023) (by norm_num) (by omega)
       rw [show (2 : ℝ) ^ ((1023 : ℕ) - 1023 : ℤ) = 1 by norm_num] at hi
-      exact tnAny_encl m hd (asinpi_strict hx hE hi (abs_ge4 hx lo.1))
+      rcases WordTiny.pick_ok tnReal_asinpi (fun t => by unfold asinpiR; rw [arcsin_neg, neg_div]) x
+          (asinpiColdF Mathri.Atan.F64.CR.AccData.D (bits64 x) true) with e | tr
+      · rw [e]
+        exact asinpi_strict hx hE hi (abs_ge4 hx lo.1)
+      exact enclX_trunc tr
     · exact main.1 x hx hx1
   · rw [off x]
     · exact main.2.1 x hx

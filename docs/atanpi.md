@@ -124,6 +124,10 @@ On `2^-1018 ≤ |x| < 2^-32`, write `|x| = M·U` with a 53-bit integer `M`. Take
 
 ## `mathri_atanpi_in`
 
+Without FMA, `atanpi_in` and `asinpi_in` share a [high-product test](../Mathri/Atanpi/F64/AnyMode/NoFma/WordTiny.lean) on `2^-1018 ≤ |x| < 2^-32`. Write `|x| = M·U` with `2^52 ≤ M < 2^53`. Let `p` be the high word of `(M << 11)·ceil(2^65/π)`. In units of `U/4096`, both positive results lie strictly between `p − 1` and `p + 2`. The truncated high product loses less than one unit, rounding up the constant contributes less than half a unit and the nonlinear part costs less than half a unit.
+
+The spacing is 1024 or 2048 of those units. When `1 ≤ p mod 1024 ≤ 1022`, dropping the low ten or eleven bits gives a strict truncation. The sign and the next word away from zero give both ends. The other two remainders use the existing integer accurate path.
+
 With FMA the fast path (`Mathri/Atanpi/F64/IN/Quick.lean`, `ZGen.lean`) is the first stage of `mathri_atanpi_cr`, `s + L`, and one test, on `2^-122 ≤ |x| < 2^54/π`. From `|x| = 255` on, beyond the table, it takes the same steps on `-1/|x|` over `1/2` (`ap64KY`, `ZWideFn.lean`, `ZWideSpec.lean`), chosen by selects. With `w` a little less than half an ulp of `s`, `lo = s + (L - w)` and `hi = s + (L + w)`: when they are neighbours in one binade, `atanpi x` is strictly between them (`Mathri/F64/NbrS.lean`). From `2^54/π` on the ends are `[1/2 - 2^-54, 1/2]` (`Const.lean`, `ConstSpec.lean`). About 0.1% of the inputs fail the test and take the program below, called cold, which alone needs the axiom and is the one without FMA. An `x` below `2^-122` tries [`x/π`](#mathri_atanpi_cr) before it.
 
 
