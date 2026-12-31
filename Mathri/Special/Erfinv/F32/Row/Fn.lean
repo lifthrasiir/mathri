@@ -18,6 +18,7 @@ public import Mathri.Special.Erfinv.F32.Row.Near
 public import Mathri.Special.Erfinv.F32.Row.Eval
 public import Mathri.Pow.F32.Fn
 public import Mathri.F64.Word
+public import Mathri.Special.Erfinv.Cell
 import Mathri.F32.Word
 import Mathri.F32.Cmp
 public import Mathri.Log2.F32.Inst
@@ -30,23 +31,10 @@ open Mathri.IR Mathri.F64 Mathri.CellPoly FloatLib.Floats
 
 /-! ## The models -/
 
-/-- `1.5·2^45`: added to `z²`, it leaves `128·z²`, rounded, in the low bits. -/
-abbrev wB : ℕ := 0x42c8000000000000
-
 /-- The row of `z`, near zero. -/
 def cenI (z : Binary64) : BitVec 64 := (bits64 (z * z + f64w wB) &&& 63#64) + 184#64
-/-- The argument of its polynomial. -/
-def cenT (z : Binary64) : Binary64 := z * z - (z * z + f64w wB - f64w wB)
 /-- The row of `q`. -/
 def tailI (q : Binary64) : BitVec 64 := bits64 q >>> 49 - 7992#64
-/-- The argument of its polynomial. -/
-def tailT (q : Binary64) : Binary64 :=
-  q - d64 ((bits64 q &&& 0xfffe000000000000#64) ||| 0x1000000000000#64).toNat
-
-/-- The coefficient `k` of the row that starts at the word `r`. -/
-def coefW (T : List (BitVec 64)) (r : BitVec 32) (k : ℕ) : Binary64 :=
-  d64 (T.getD ((r + BitVec.ofNat 32 k).toNat % T.length) 0).toNat
-
 /-- The polynomial of the row `i`. -/
 def rowF (nf : Bool) (T : List (BitVec 64)) (i : BitVec 64) (t : Binary64) : Binary64 :=
   let r := i.setWidth 32 <<< 3

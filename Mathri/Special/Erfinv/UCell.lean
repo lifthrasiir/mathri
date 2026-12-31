@@ -1,8 +1,9 @@
 /-
-The certified polynomials for the rows of the binary32 kernel of `erf⁻¹` (`Mathri.Special.Erfinv.F32.Row.Fn`)
-in `u`, as checks on rationals that a generated certificate decides: `UCell`, a polynomial `Q` for
-`erfc⁻¹ (c - v)` on `|v| ≤ r`, by `lin_ode`, anchored at `v = r` like `Mathri.Special.Erfinv.TCell`. The rows
-themselves are compared with it in `Mathri.Special.Erfinv.F32.Row.Table`.
+The certified polynomials for the rows in `u` of the kernels of `erf⁻¹` (`Mathri.Special.Erfinv.F32.Row.Fn`,
+`Mathri.Special.Erfinv.F64.Row.Fn`), as checks on rationals that a generated certificate decides
+(`Mathri.Special.Erfinv.Cert`): `UCell`, a polynomial `Q` for `erfc⁻¹ (c - v)` on `|v| ≤ r`, by `lin_ode`,
+anchored at `v = r` like `Mathri.Special.Erfinv.TCell`. The rows themselves are compared with it in the
+kernels' `Table`.
 -/
 module
 

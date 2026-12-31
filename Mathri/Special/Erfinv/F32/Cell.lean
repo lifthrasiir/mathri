@@ -268,16 +268,6 @@ theorem sub_int_ge {x : Binary32} (fx : F32.Fin32 x) (h : 1 / 2 ≤ |F32.val x|)
   calc (1 : ℝ) / 2 ^ 24 = 1 * (1 / 2 ^ 24) := by ring
     _ ≤ _ := mul_le_mul_of_nonneg_right h1 (by positivity)
 
-/-- `7/8·|t| ≤ |erf⁻¹ t|`. -/
-theorem erfInv_ge {t : ℝ} (h : |t| < 1) : 7 / 8 * |t| ≤ |FloatLib.Numerics.erfInv t| := by
-  rcases le_total 0 t with h0 | h0
-  · rw [abs_of_nonneg h0] at h ⊢
-    exact (FloatLib.Numerics.mul_le_erfInv h0 h).trans (le_abs_self _)
-  · rw [abs_of_nonpos h0] at h ⊢
-    have := FloatLib.Numerics.mul_le_erfInv (y := -t) (by linarith only [h0]) h
-    rw [FloatLib.Numerics.erfInv_neg (abs_lt.2 ⟨by linarith only [h], by linarith only [h0]⟩)] at this
-    exact this.trans (neg_le_abs _)
-
 /-! ## The programs -/
 
 set_option linter.unusedTactic false in

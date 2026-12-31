@@ -6,11 +6,10 @@ polynomial of higher degree, of `Mathri.Special.Erfinv.UCell` for the rows of `u
 -/
 module
 
-public import Mathri.Special.Erfinv.F32.Row.Check
+public import Mathri.Special.Erfinv.Shift
 public import Mathri.Special.Erfinv.F32.Row.Fn
 public import Mathri.Erf.F32.Poly
 public import Mathri.Erf.ChebBnd
-public import Mathri.Special.Erfinv.F64.Kernel
 
 @[expose] public section
 
@@ -103,91 +102,32 @@ theorem rowChk_spec {T : List (BitVec 64)} (hT : T.length = 2048) {i : ℕ} (hi 
   rw [show V - pv (rowP T i) X + (pv (rowP T i) X + -1 * pv Q X) + (pv Q X - Y) = V - Y by ring] at a1
   linarith only [a1, a2, e, hD, hB', hY, hY0]
 
-/-- The coefficients of `p (a·x)`. -/
-def pscal (a : ℚ) : List ℚ → List ℚ
-  | [] => []
-  | c :: cs => c :: psmul a (pscal a cs)
-
-theorem pv_pscal (a : ℚ) (x : ℝ) : ∀ p : List ℚ, pv (pscal a p) x = pv p (a * x)
-  | [] => rfl
-  | c :: cs => by simp only [pscal, pv_cons, pv_psmul, pv_pscal a x cs]; ring
-
-/-- The middle of the cell `i`. -/
-def cq (i : ℕ) : ℚ := 2 ^ (i / 8) / 2 ^ 24 * (1 + (2 * (i % 8 : ℕ) + 1) / 16)
-/-- Its half-width. -/
-def rq (i : ℕ) : ℚ := 2 ^ (i / 8) / 2 ^ 28
-/-- The radius of the checks, a little more. -/
-def rr (i : ℕ) : ℚ := rq i * (1 + 1 / 2 ^ 20)
-/-- That of the rows of `z²`. -/
-def rc : ℚ := 1 / 2 ^ 8 * (1 + 1 / 2 ^ 20)
-
 /-- The check of a row of `u`. -/
-def uOK (T : List (BitVec 64)) (i : ℕ) (e : UCell) : Bool :=
-  e.ok && decide (e.c = cq i) && decide (rr i ≤ e.r) &&
-    rowChk T i (rr i) (pscal (-1) e.Q) (4 * (e.a + (e.b + 5 * e.L)))
+def uOK (T : List (BitVec 64)) (i : ℕ) (e : UCell) : Bool := e.at i && rowChk T i (rr i) e.P e.err
 
 theorem uOK_spec {T : List (BitVec 64)} (hT : T.length = 2048) {i : ℕ} (hi : i < 256) {e : UCell}
-    (h : uOK T i e = true) {X : ℝ} (hX : |X| ≤ rr i) : RowAt T i (rr i) X (erfcInv (cq i + X)) := by
-  simp only [uOK, Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := h
-  refine rowChk_spec hT hi h4 hX ?_
-  have := UCell.spec h1 (v := -X) (by rw [abs_neg]; exact hX.trans (by exact_mod_cast h3))
-  rw [pv_pscal, ← h2]
-  rw [sub_neg_eq_add] at this
-  push_cast at this ⊢
-  rw [neg_one_mul]; exact this
+    (he : e.ok = true) (h : uOK T i e = true) {X : ℝ} (hX : |X| ≤ rr i) :
+    RowAt T i (rr i) X (erfcInv (cq i + X)) := by
+  simp only [uOK, Bool.and_eq_true] at h
+  exact rowChk_spec hT hi h.2 hX (UCell.near he h.1 hX)
 
 /-- The check of a row of `s = -ln u`. -/
-def sOK (T : List (BitVec 64)) (i : ℕ) (e : TCell) : Bool :=
-  let δ := cq i / e.κ - e.C
-  decide (0 < e.κ) && decide (rr i / e.κ + |δ| ≤ e.r) &&
-    rowChk T i (rr i) (pscal (1 / e.κ) (pshift e.P δ)) (4 * (e.a + (e.b + 5 * e.L)))
+def sOK (T : List (BitVec 64)) (i : ℕ) (e : TCell) : Bool := e.at i && rowChk T i (rr i) (e.PX i) e.err
 
 theorem sOK_spec {T : List (BitVec 64)} (hT : T.length = 2048) {i : ℕ} (hi : i < 256) {e : TCell}
     (hD : e.okD = true) (hA : e.okA = true) (h : sOK T i e = true) {X : ℝ} (hX : |X| ≤ rr i) :
     RowAt T i (rr i) X (erfcInv (Real.exp (-(cq i + X)))) := by
-  simp only [sOK, Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨⟨h1, h2⟩, h3⟩ := h
-  have hκ : (0 : ℝ) < e.κ := by exact_mod_cast h1
-  refine rowChk_spec hT hi h3 hX ?_
-  have h2' := (Rat.cast_le (K := ℝ)).2 h2
-  push_cast at h2'
-  have hv : |(cq i : ℝ) / e.κ - e.C + 1 / e.κ * X| ≤ e.r := by
-    refine (abs_add_le _ _).trans ?_
-    have : |1 / (e.κ : ℝ) * X| ≤ rr i / e.κ := by
-      rw [abs_mul, abs_of_pos (by positivity), one_div_mul_eq_div]
-      exact div_le_div_of_nonneg_right hX hκ.le
-    linarith only [this, h2']
-  have h := TCell.spec hD hA hv
-  rw [show (e.κ : ℝ) * (e.C + (cq i / e.κ - e.C + 1 / e.κ * X)) = cq i + X by field_simp; ring] at h
-  rw [pv_pscal, pv_pshift]
-  push_cast at h ⊢
-  exact h
+  simp only [sOK, Bool.and_eq_true] at h
+  exact rowChk_spec hT hi h.2 hX (TCell.near hD hA h.1 hX)
 
 /-- The check of a row of `z²`, near `j/128`. -/
-def cOK (T : List (BitVec 64)) (j : ℕ) (e : CCell) : Bool :=
-  rowChk T (184 + j) rc (pshift e.R (j / 128)) (7 * (e.b + 5 * e.L))
+def cOK (T : List (BitVec 64)) (j : ℕ) (e : CCell) : Bool := rowChk T (184 + j) rc (e.PX j) e.err
 
 theorem cOK_spec {T : List (BitVec 64)} (hT : T.length = 2048) {j : ℕ} (hj : j ≤ 32) {e : CCell}
     (he : e.ok = true) (hr : e.r = 1 / 2) (h : cOK T j e = true) {z : ℝ} (hz0 : z ≠ 0) (hz : |z| ≤ 1 / 2)
     (hX : |z ^ 2 - (j : ℝ) / 128| ≤ (rc : ℝ)) :
-    RowAt T (184 + j) rc (z ^ 2 - (j : ℝ) / 128) (erfInv z / z) := by
-  refine rowChk_spec hT (by omega) h hX ?_
-  have h1 := CCell.spec he (t := z) (by rw [hr]; push_cast; exact hz)
-  rw [pv_pshift]
-  push_cast at h1 ⊢
-  rw [show (j : ℝ) / 128 + (z ^ 2 - j / 128) = z ^ 2 by ring]
-  have hp := abs_pos.2 hz0
-  have e1 : z * (pv e.R (z ^ 2) - erfInv z / z) = z * pv e.R (z ^ 2) - erfInv z := by
-    rw [mul_sub, mul_div_cancel₀ _ hz0]
-  rw [← e1, abs_mul, mul_comm] at h1
-  exact le_of_mul_le_mul_right h1 hp
-
-theorem okD_of_row {T : List (BitVec 64)} {i : ℕ} {e : TCell} (h : rowOK T i e = true) : e.okD = true := by
-  simp only [rowOK, Bool.and_eq_true] at h; tauto
-
-theorem okC_of_cen {Z : List ℕ} {e : CCell} (h : cenOK Z e = true) : e.ok = true := by
-  simp only [cenOK, Bool.and_eq_true] at h; tauto
+    RowAt T (184 + j) rc (z ^ 2 - (j : ℝ) / 128) (erfInv z / z) :=
+  rowChk_spec hT (by omega) h hX (CCell.near he hr j hz0 hz)
 
 /-- The rows of a checked table. -/
 structure Rows (T : List (BitVec 64)) : Prop where
