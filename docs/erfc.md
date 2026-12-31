@@ -43,9 +43,9 @@ The path from `7/16` works as follows:
 
 `Ph + Pl` is a double-double, from the shared head `Mathri.F64.hddM`, as in `erf`. Its cell is `(word(a) >> 48) - 0x3fdc`, centered at `c`, with `z = a - c` exact. Every operation rounds in the caller's mode; the program uses no FMA, and serves both ladders.
 
-In the directed modes `MATHRI_RM_ALT64` runs `mathri_erfc_p0_any` (`fixDD` last): with FMA below `|x| = 26`, and `mathri_erfc_p0` in round-to-nearest from there on; without FMA on every finite input, faithful within an ulp with no axiom ([`Tail.lean`](../Mathri/Erfc/F64/AnyMode/NoFma/Tail.lean)). Beyond `26` the result can be subnormal (from about `26.55`). In round-to-nearest, the final `·2^-600` then rounds a second time, but the result stays faithful. In a directed mode it would not.
+In the directed modes `MATHRI_RM_ALT64` runs `mathri_erfc_p0_any` on every finite input in both builds (`fixDD` last in the middle range), faithful within an ulp with no axiom ([`Tail.lean`](../Mathri/Erfc/F64/AnyMode/NoFma/Tail.lean)). Beyond `26` the result can be subnormal (from about `26.55`). In round-to-nearest, the final `·2^-600` then rounds a second time, but the result stays faithful. In a directed mode it would not.
 
-For the FMA-free `pN` in the directed modes, one unsigned comparison selects `2^-54 ≤ |x| < 26`. For smaller magnitudes `|erf x| ≤ 2^-53`, so 1 is faithful on both sides of zero. For `x ≤ -26`, 2 is faithful. At the positive end only `26 ≤ x < 27.25` needs the shared subnormal path. From `27.25` on, the square of the smallest normal raises underflow and gives 0 or the smallest subnormal. The bounds are in [`TailSpec.lean`](../Mathri/Erfc/F64/AnyMode/NoFma/TailSpec.lean).
+For the `pN` in the directed modes in both builds, one unsigned comparison selects `2^-54 ≤ |x| < 26`. For smaller magnitudes `|erf x| ≤ 2^-53`, so 1 is faithful on both sides of zero. For `x ≤ -26`, 2 is faithful. At the positive end only `26 ≤ x < 27.25` needs the shared subnormal path. From `27.25` on, the square of the smallest normal raises underflow and gives 0 or the smallest subnormal. The bounds are in [`TailSpec.lean`](../Mathri/Erfc/F64/AnyMode/NoFma/TailSpec.lean).
 
 ## Proof
 
@@ -83,7 +83,7 @@ The data (cells, the `2^(-j/256)` table and the piece parameters) come from [`to
 
 ## `mathri_erfc_p5`
 
-Within `2^5` ulp of `erfc x` (`Mathri.Erfc.F64.P5.Gen`, `Mathri.Erfc.F64.P5.GenFma`, `Mathri/Erfc/F64/P5/Fn.lean`, `Mathri.Erfc.c64QFn`): `erfc_p0` with its small path (`2^-30 ≤ a`, `x < 7/16`, `x > -95/16`) replaced: the pair `(s, l)` of `erf_p4` (`2^-49` relative, `Mathri.Erf.PairQ`), and `(1 - s) - l` in two roundings of the mode, instead of `erf_p0`'s double-double and the compensated `1 - s`. The tiny path and the path from `7/16` are `erfc_p0`'s (the program of the directed modes, `mathri_erfc_p5_any`, again below `|x| = 26`). The two roundings add less than `4·2^-52` relatively to the pair's `2^-49`: below `2^-48`, hence `2^5` ulp (`Mathri/Erfc/F64/P5/Spec.lean`, `c64QSmall_spec`).
+Within `2^5` ulp of `erfc x` (`Mathri.Erfc.F64.P5.Gen`, `Mathri.Erfc.F64.P5.GenFma`, `Mathri/Erfc/F64/P5/Fn.lean`, `Mathri.Erfc.c64QFn`): `erfc_p0` with its small path (`2^-30 ≤ a`, `x < 7/16`, `x > -95/16`) replaced: the pair `(s, l)` of `erf_p4` (`2^-49` relative, `Mathri.Erf.PairQ`), and `(1 - s) - l` in two roundings of the mode, instead of `erf_p0`'s double-double and the compensated `1 - s`. The tiny path and the path from `7/16` are `erfc_p0`'s (including the two ends in `mathri_erfc_p5_any`). The two roundings add less than `4·2^-52` relatively to the pair's `2^-49`: below `2^-48`, hence `2^5` ulp (`Mathri/Erfc/F64/P5/Spec.lean`, `c64QSmall_spec`).
 
 ## `mathri_erfc_cr`
 
@@ -168,7 +168,7 @@ The SPMD versions choose among the first three without a branch and run the big 
 * **`mathri_erfc_in`** (`Mathri.Erfc.F64.IN.Row.Gen`): the same kernel value and range with the neighbour test, its `w` from the constant of the row's rounding test for the sign of `x`, from `|x| = 2^-60` on. Where the ends are those next to `0`, `1` or `2` they are constants (`Mathri.Erfc.erfcInTail`); the other inputs, and those that fail the test, take the program below, `mathri_erfc_in_full`.
 * **`mathri_erfc_p5`** (`Mathri.Erfc.F64.P5.Row.Gen`): the table of `mathri_erfcf_cr` ([erfcf.md](erfcf.md#the-cells-of-_cr)) on the binary64 argument, within `2^-49·erfc x` for `|x| ≥ 2^-30` and `-125/32 < x < 191/64`: the certificates of its cells hold for every real argument. For `-95/16 < x ≤ -125/32` the result is `2 - erfc |x|`, by the big path.
 
-Outside round-to-nearest `_p0` and `_p5` run `mathri_erfc_p0_any` and `mathri_erfc_p5_any`, below `|x| = 26` with FMA and on every finite input without.
+Outside round-to-nearest `_p0` and `_p5` run `mathri_erfc_p0_any` and `mathri_erfc_p5_any` on every finite input in both builds.
 
 ## `mathri_erfc_in`
 
