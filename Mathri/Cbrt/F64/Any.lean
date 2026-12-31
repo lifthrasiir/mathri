@@ -39,10 +39,9 @@ def cbrtOn (g : Binary64 → Binary64) : Acc → Prop
 private theorem nfin_inf : ¬ Fin64 inf64 := by unfold inf64 Fin64; decide
 private theorem nfin_ninf : ¬ Fin64 ninf64 := by unfold ninf64 Fin64; decide
 
-/-- **A tier within `2^p` ulp in every mode of C**: `f` in round-to-nearest, and outside it `g` on the
-finite inputs (`Mathri.AltMode64` with the bound `finBound`), `g` keeping the promise in every mode. -/
-theorem alt_spec {f g : Mathri.IR.Fn1D} {p : ℤ} (hf : Mathri.Cbrt.CbrtSpec64 f.run p)
-    (hg : ∀ m : Mode, Mathri.Cbrt.CbrtSpec64 (g.runM m) p) (m : Mode) :
+/-- It suffices to establish the alternate program in the caller's directed mode. -/
+theorem alt_of_directed {f g : Mathri.IR.Fn1D} {p : ℤ} (hf : Mathri.Cbrt.CbrtSpec64 f.run p)
+    (m : Mode) (hg : m ≠ .nearest → Mathri.Cbrt.CbrtSpec64 (g.runM m) p) :
     Mathri.Cbrt.CbrtSpec64 (f.runAlt64 g finBound m) p := by
   by_cases hn : m = .nearest
   · have e : f.runAlt64 g finBound m = f.run := by
@@ -55,7 +54,7 @@ theorem alt_spec {f g : Mathri.IR.Fn1D} {p : ℤ} (hf : Mathri.Cbrt.CbrtSpec64 f
     unfold Mathri.IR.Fn1D.runAlt64
     rw [ite_eq_right_iff.2 (fun h => absurd ((cond_iff x).1 h.2) hx)]
   obtain ⟨hf1, e1, e2, e3, e4⟩ := hf
-  obtain ⟨hg1, g1, g2, g3, g4⟩ := hg m
+  obtain ⟨hg1, g1, g2, g3, g4⟩ := hg hn
   refine ⟨fun x hx => ?_, ?_, ?_, fun x hx => ?_, fun x hx h0 => ?_⟩
   · rw [hfin x hx]; exact hg1 x hx
   · rw [hnf _ nfin_inf]; exact e1
@@ -65,5 +64,12 @@ theorem alt_spec {f g : Mathri.IR.Fn1D} {p : ℤ} (hf : Mathri.Cbrt.CbrtSpec64 f
       exact Bool.false_ne_true (this.symm.trans h))]
     exact e3 x hx
   · rw [hfin x hx]; exact g4 x hx h0
+
+/-- **A tier within `2^p` ulp in every mode of C**: `f` in round-to-nearest, and outside it `g` on the
+finite inputs (`Mathri.AltMode64` with the bound `finBound`), `g` keeping the promise in every mode. -/
+theorem alt_spec {f g : Mathri.IR.Fn1D} {p : ℤ} (hf : Mathri.Cbrt.CbrtSpec64 f.run p)
+    (hg : ∀ m : Mode, Mathri.Cbrt.CbrtSpec64 (g.runM m) p) (m : Mode) :
+    Mathri.Cbrt.CbrtSpec64 (f.runAlt64 g finBound m) p :=
+  alt_of_directed hf m (fun _ => hg m)
 
 end Mathri.Cbrt.F64.Any

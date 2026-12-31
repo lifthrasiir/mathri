@@ -167,13 +167,15 @@ proofs use no table-maker's-dilemma axiom. That of the integer program:
 
 They need neither the test of `cr` nor its last two degrees. Each has a variant without FMA, the same text with a
 product and a sum for every FMA (`Mathri.F64.ma`), proved with it (`maE`): the rounding of `t` is then
-`2^-53`, which leaves `p0` within one ulp still (0.93 measured, 0.60 with FMA). Non-normal inputs
-in round-to-nearest run the integer program above.
+`2^-53`, which leaves `p0` within one ulp still (0.93 measured, 0.60 with FMA). Non-normal inputs take
+the integer program above in every mode.
 
-In directed modes (`Mathri.AltMode64`), `_p0` stops the integer program at `b` and returns
-`±2·⌊b/2⌋·u`. Since `|b - B| < 1`, clearing the low bit gives an error strictly below `2u`,
-one ulp. This saves the side test, the rare exact cube and the last rounded addition
-([`pointFn_spec`](../Mathri/Cbrt/F64/P0/Point.lean)). In both builds, `_p15` and `_p24`
+In directed modes (`Mathri.AltMode64`), `_p0` reuses the sextic of `_cr` on normal inputs. Use
+`b = g·P`, `y = g + b`, `e = (g − y) + b` and return `y + (e + e)`. The exact sum of `g` and
+`b` is within `34·2^-64·|g|` of ∛x. The correction makes the result faithful even near a
+rounding boundary, so every normal input takes this path
+([`fast_spec`](../Mathri/Cbrt/F64/P0/Fast.lean)).
+In both builds, `_p15` and `_p24`
 run the FMA-free `_p15` table program in the caller's mode on normal `x`, within `2^15` ulp
 ([`Mathri/Cbrt/F64/AnyMode/NoFma/Fn.lean`](../Mathri/Cbrt/F64/AnyMode/NoFma/Fn.lean)).
 
