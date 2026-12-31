@@ -42,7 +42,7 @@ theorem hardOK : oddHardOKS Mathri.TMD.asinpifCellNear E hard = true := by decid
 
 /-- `mathri_asinpif_in`. -/
 def fn : Mathri.IR.Fn1I :=
-  aspInFn Mathri.Atan.F32.CR.CellPoly.AsinGen.W E H "mathri_asinpif_in"
+  aspInFn E H "mathri_asinpif_in"
 
 /-- **`mathri_asinpif_in` keeps its promise in every rounding mode.** -/
 theorem spec (m : Mathri.IR.Mode) : AsinpiSpec32In (fn.runM m) :=

@@ -16,11 +16,11 @@ an input whose result, for one sign, does not round as its cell in some mode (`c
 becomes an exception for that sign, with `z` the centre of its cell. `±1`, where
 `atanpi(±1) = ±1/4`, are exceptions with `z = ±1/4`.
 
-For `asinpif` the kernel is that of `mathri_asinf_cr` without FMA (`Mathri.Atan.asinKerCP` with the
-words of `Mathri.Atan.F32.CR.CellPoly.AsinGen.W`) times `RN(1/π)` from `2^-12` on, and
+For `asinpif` the kernel is that of `mathri_asinf_cr` without FMA (`Mathri.Atan.asqAsinKerM true`)
+times `RN(1/π)` from `2^-12` on, and
 `a·(RN(1/π) + a²·RN(1/(6π)))` below (`Mathri.Atanpi.aspAbsM`); `±1` give `±1/2` outside the
 exceptions, which hold only listed inputs. For `acospif` the kernel is that of `mathri_acosf_cr`
-without FMA (`Mathri.Atan.acosKerCPM` with `Mathri.Atan.F32.CR.CellPoly.AcosGen.W` and `Tn`) times
+without FMA (`Mathri.Atan.asqAcosKerM true`) times
 `RN(1/π)` on the signed `x` (`Mathri.Atanpi.aqpKerM`); `acospi` is not odd, so the listed inputs,
 the hard inputs and the exceptions are signed words, and an exception's binary64 is positive.
 
@@ -43,8 +43,7 @@ from leanmod import as_module  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ATANF = os.path.join(ROOT, 'Mathri', 'Atan', 'F32', 'CR', 'CellPoly', 'Gen.lean')
-ASINF = os.path.join(ROOT, 'Mathri', 'Atan', 'F32', 'CR', 'CellPoly', 'AsinGen.lean')
-ACOSF = os.path.join(ROOT, 'Mathri', 'Atan', 'F32', 'CR', 'CellPoly', 'AcosGen.lean')
+RAT = os.path.join(os.path.dirname(ATANF), 'SqRatData.lean')
 DIR = os.path.join(ROOT, 'Mathri', 'Atanpi', 'F32', 'CR')
 
 # `Mathri.Atanpi.wAtpInvPi`: RN(1/π); `Mathri.Atanpi.wAspC3`: RN(1/(6π)).
@@ -140,18 +139,10 @@ def isqrt_floor(t: F) -> int:
     return n
 
 
-def atanf_words(poly=ATANF):
-    with open(poly, encoding='utf-8') as f:
-        p = f.read()
-    cs = [int(re.search(name + r' := 0x([0-9a-f]+)', p).group(1), 16) for name in ('wC2', 'wC4', 'wC6')]
-    Tn = None
-    if 'def Tn' in p:
-        body = p[p.index('def Tn'):]
-        body = body[body.index('['):body.index(']')]
-        Tn = [F(dbl(int(t, 16))) for t in re.findall(r'(0x[0-9a-f]+)#64', body)]
-        assert len(Tn) >= 194
+def atanf_words():
     with open(ATANF, encoding='utf-8') as f:
         s = f.read()
+    cs = [int(re.search(name + r' := 0x([0-9a-f]+)', s).group(1), 16) for name in ('wC2', 'wC4', 'wC6')]
 
     def table(name):
         body = s[s.index(f'  {name} := ['):]
@@ -160,7 +151,7 @@ def atanf_words(poly=ATANF):
                 for t in re.findall(r'(0x[0-9a-f]+|\d+)#64', body)]
     C, T = table('C'), table('T')
     assert len(C) == 256 and len(T) == 256
-    return [F(dbl(c)) for c in cs], [F(dbl(c)) for c in C], [F(dbl(t)) for t in T], Tn
+    return [F(dbl(c)) for c in cs], [F(dbl(c)) for c in C], [F(dbl(t)) for t in T]
 
 
 def idx(ax: int) -> int:
@@ -172,18 +163,18 @@ def idx(ax: int) -> int:
     return 193
 
 
-def poly_tail(W, i: int, h: F, mode: str, Tn=None) -> F:
-    """`T[i] + (h + h·P(h))` (`Mathri.Atan.acpPolyM`); with `Tn`, `Tn[i] - (h + h·P(h))`."""
-    (c2, c4, c6), C, T = W[:3]
+def poly_tail(W, i: int, h: F, mode: str) -> F:
+    """`T[i] + (h + h·P(h))` (`Mathri.Atan.acpPolyM`)."""
+    (c2, c4, c6), C, T = W
     r2 = rnd(h * h, mode)
     q = rnd(r2 * rnd(c2 + rnd(r2 * rnd(c4 + rnd(r2 * c6, mode), mode), mode), mode), mode)
     v = rnd(h + rnd(h * q, mode), mode)
-    return rnd(T[i] + v, mode) if Tn is None else rnd(Tn[i] - v, mode)
+    return rnd(T[i] + v, mode)
 
 
 def kernel(W, ax: int, mode: str) -> F:
     """`Mathri.Atanpi.atpAbsM`: `Mathri.Atan.acpKerM` times `RN(1/π)` in `mode` on the word `ax`."""
-    (c2, c4, c6), C, T = W[:3]
+    (c2, c4, c6), C, T = W
     a = F(f32(ax))
     i = idx(ax)
     c = C[i]
@@ -194,54 +185,52 @@ def kernel(W, ax: int, mode: str) -> F:
     return rnd(poly_tail(W, i, h, mode) * F(dbl(W_IP)), mode)
 
 
-def arc_idx(k: int) -> int:
-    """`Mathri.Atan.arcIdx`."""
-    if k < 16272:
-        return 0
-    if k < 16464:
-        return k - 16271
-    return 193
+def arc_words(path):
+    """The two quartics of the FMA-free square-root kernel."""
+    with open(path, encoding='utf-8') as f:
+        text = f.read()
+    words = dict(re.findall(r'def ([nd][0-4]) : Nat := (0x[0-9a-f]+)', text))
+    return tuple([F(dbl(int(words[f'{p}{i}'], 16))) for i in range(5)] for p in 'nd')
 
 
-def arc_tail(W, t: F, mode: str, Tn=None) -> F:
-    """`Mathri.Atan.arcKerM` on `t`."""
-    (c2, c4, c6), C, T = W[:3]
-    k = to_word(t) >> 48
-    i = arc_idx(k)
-    c = C[i]
-    if k < 16464:
-        h = rnd(rnd(t - c, mode) / rnd(1 + rnd(t * c, mode), mode), mode)
+def arc_kernel(W, a: F, k: int, c: F, mode: str) -> F:
+    """Mathri.Atan.asqKerM true, with the multiplication by RN(1/π)."""
+    if a < F(1, 2):
+        w, u = a * a, a
     else:
-        h = rnd(F(-1) / t, mode)
-    return poly_tail(W, i, h, mode, Tn)
+        w = (1 - a) / 2
+        u = rnd_sqrt(w, mode)
+
+    def horner(coeff):
+        z = coeff[-1]
+        for b in reversed(coeff[:-1]):
+            z = rnd(b + rnd(w * z, mode), mode)
+        return z
+
+    p = rnd(horner(W[0]) / horner(W[1]), mode)
+    y = rnd(rnd(u * (k * w), mode) * p, mode)
+    return rnd(rnd(y + rnd(k * u + c, mode), mode) * F(dbl(W_IP)), mode)
 
 
 def acos_kernel(W, ux: int, mode: str) -> F:
-    """`Mathri.Atanpi.aqpKerM` in `mode` on the word `ux` of `x`, `0 < |x| < 1`."""
+    """Mathri.Atanpi.aqpKerM on the word ux of x."""
     a = F(f32(ux & 0x7fffffff))
-    s = rnd_sqrt(rnd(1 - rnd(a * a, mode), mode), mode)
-    t = rnd(s / a, mode)
-    y = arc_tail(W, t, mode, W[3] if ux >> 31 else None)
-    return rnd(y * F(dbl(W_IP)), mode)
+    pi = F(dbl(0x400921fb54442d18))
+    if a < F(1, 2):
+        k, c = (1 if ux >> 31 else -1), pi / 2
+    else:
+        k, c = (-2, pi) if ux >> 31 else (2, F(0))
+    return arc_kernel(W, a, k, c, mode)
 
 
 def asin_kernel(W, ax: int, mode: str) -> F:
-    """`Mathri.Atanpi.aspAbsM` in `mode` on the word `ax`, `0 < ax < 0x3f800000`."""
-    (c2, c4, c6), C, T = W[:3]
+    """Mathri.Atanpi.aspAbsM on the word ax of |x|."""
     a = F(f32(ax))
-    ip = F(dbl(W_IP))
     if ax < 0x39800000:
+        ip = F(dbl(W_IP))
         return rnd(a * rnd(ip + rnd(rnd(a * a, mode) * F(dbl(W_C3)), mode), mode), mode)
-    s = rnd_sqrt(rnd(1 - rnd(a * a, mode), mode), mode)
-    t = rnd(a / s, mode)
-    k = to_word(t) >> 48
-    i = arc_idx(k)
-    c = C[i]
-    if k < 16464:
-        h = rnd(rnd(t - c, mode) / rnd(1 + rnd(t * c, mode), mode), mode)
-    else:
-        h = rnd(F(-1) / t, mode)
-    return rnd(poly_tail(W, i, h, mode) * ip, mode)
+    k, c = (1, F(0)) if a < F(1, 2) else (-2, F(dbl(0x3ff921fb54442d18)))
+    return arc_kernel(W, a, k, c, mode)
 
 
 def g25(n: int) -> F:
@@ -299,9 +288,9 @@ def analyse(W, near, cfg):
 CFG = {
     'atanpif': dict(func='atanpif', kernel=kernel, poly=ATANF, tmd='TMD', odd=True,
                     exact=[(0x3f800000, 0.25), (0xbf800000, -0.25)]),
-    'asinpif': dict(func='asinpif', kernel=asin_kernel, poly=ASINF, tmd='AsinTMD', odd=True,
+    'asinpif': dict(func='asinpif', kernel=asin_kernel, poly=RAT, tmd='AsinTMD', odd=True,
                     exact=[]),
-    'acospif': dict(func='acospif', kernel=acos_kernel, poly=ACOSF, tmd='AcosTMD', odd=False,
+    'acospif': dict(func='acospif', kernel=acos_kernel, poly=RAT, tmd='AcosTMD', odd=False,
                     exact=[]),
 }
 
@@ -309,7 +298,7 @@ CFG = {
 def main() -> None:
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
     cfg = CFG[args[0] if args else 'atanpif']
-    W = atanf_words(cfg['poly'])
+    W = arc_words(RAT) if cfg['poly'] == RAT else atanf_words()
     near = near_list(cfg)
     hard, exc = analyse(W, near, cfg)
     print(f'{len(near)} listed, {len(exc)} exceptions, {len(hard)} hard inputs')
@@ -445,14 +434,11 @@ def hard : List (ℕ × List ℕ) := [
   {hard}]
 """
 
-ASIN_RUN = """open Mathri.Atanpi Mathri.Atan Mathri.F64 Mathri.CellPoly
+ASIN_RUN = """open Mathri.Atanpi Mathri.CellPoly
 
 set_option maxRecDepth 100000 in
-theorem run : oddHardEval .{mode} (aspAbsM .{mode} Mathri.Atan.F32.CR.CellPoly.AsinGen.W)
-    {pkg}.AsinData.hard = true := by
-  float_decide [oddHardEval, modeIx, aspAbsM, aspTinyM, asinKerCP, asinTM, arcKerM, arcVM, arcRedM,
-    arcIdx, arcK, acpPolyM, acpTab, arcSM, extM, f64w, wACPOne, wACPM1, wAtpInvPi, wAspC3,
-    Mathri.Atan.F32.CR.CellPoly.AsinGen.W, Mathri.Atan.F32.CR.CellPoly.Gen.W, {pkg}.AsinData.hard]
+theorem run : oddHardEval .{mode} (aspAbsM .{mode}) {pkg}.AsinData.hard = true := by
+  decide +kernel
 """
 
 ASIN_GEN = """open Mathri.Atanpi Mathri.CellPoly {pkg}.AsinData
@@ -460,9 +446,7 @@ ASIN_GEN = """open Mathri.Atanpi Mathri.CellPoly {pkg}.AsinData
 theorem hashOK : cpHashOK H X = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem ok : ASPOK Mathri.Atan.F32.CR.CellPoly.AsinGen.W {consts} X Mathri.TMD.asinpifCellNear hard where
-  inst := Mathri.Atan.F32.CR.CellPoly.AsinGen.inst
-  poly := Mathri.Atan.F32.CR.CellPoly.AsinGen.poly
+theorem ok : ASPOK X Mathri.TMD.asinpifCellNear hard where
   excOK := by decide +kernel
   cover := by decide +kernel
   hardOK := by decide +kernel
@@ -471,7 +455,7 @@ theorem ok : ASPOK Mathri.Atan.F32.CR.CellPoly.AsinGen.W {consts} X Mathri.TMD.a
 {runs}
 
 /-- `mathri_asinpif_cr`. -/
-def fn : Mathri.IR.Fn1 := aspFn Mathri.Atan.F32.CR.CellPoly.AsinGen.W X H "mathri_asinpif_cr"
+def fn : Mathri.IR.Fn1 := aspFn X H "mathri_asinpif_cr"
 
 /-- **`mathri_asinpif_cr` is correctly rounded in every rounding mode**, under
 `Mathri.TMD.asinpif_cell`. -/
@@ -487,8 +471,6 @@ def cr : CertifiedAsinpifCR where
 
 
 def write_asin(W, near, hard, exc) -> None:
-    with open(ASINF, encoding='utf-8') as f:
-        consts = re.search(r'theorem inst : ACPInst W (.*) where', f.read()).group(1)
     hm, hb = exhash([w for w, _ in exc])
     zw = lambda z: word(z) if z != 0 else 0
     cap = lambda m: m[0].upper() + m[1:]
@@ -502,8 +484,7 @@ def write_asin(W, near, hard, exc) -> None:
             f'AsinRun.{cap(m)}',
             f'At every hard input of `mathri_asinpif_cr`, the kernel in the mode `{m}` gives the listed '
             'binary64, by\nevaluation.',
-            [f'public import {PKG}.AsinSpec', f'public import {PKG}.AsinData',
-             'public import Mathri.Atan.F32.CR.CellPoly.AsinGen'],
+            [f'public import {PKG}.AsinSpec', f'public import {PKG}.AsinData'],
             ASIN_RUN.format(mode=m, pkg=PKG)) for m in MODES},
         'AsinGen': module('AsinGen', '`mathri_asinpif_cr` (docs/asinpif.md): the binary32 `asinpi`, correctly rounded in '
                           'every rounding mode\nunder `Mathri.TMD.asinpif_cell` (`Mathri.Atanpi.aspFn_spec`): the kernel of '
@@ -511,9 +492,8 @@ def write_asin(W, near, hard, exc) -> None:
                           f'Of the {len(near)} listed inputs, {len(exc)} signed words are\nexceptions; the rest are '
                           'evaluated.',
                           [f'public import {PKG}.AsinSpec', f'public import {PKG}.AsinData',
-                           *[f'import {PKG}.AsinRun.{cap(m)}' for m in MODES],
-                           'public import Mathri.Atan.F32.CR.CellPoly.AsinGen'],
-                          ASIN_GEN.format(pkg=PKG, consts=consts,
+                           *[f'import {PKG}.AsinRun.{cap(m)}' for m in MODES]],
+                          ASIN_GEN.format(pkg=PKG,
                                           runs='\n'.join(f'    | {m} => exact {PKG}.AsinRun.{cap(m)}.run' for m in MODES))),
     }
     for nm, txt in files.items():
@@ -528,15 +508,11 @@ ACOS_DATA = ASIN_DATA.replace('asinpif', 'acospif').replace(
     'the signed words of `Mathri.TMD.acospifCellNear` whose kernel result misses the\ncell in some mode, with the centre of the cell, signed.',
     'the words of `Mathri.TMD.acospifCellNear` whose kernel result misses the cell in\nsome mode, with the centre of the cell.')
 
-ACOS_RUN = """open Mathri.Atanpi Mathri.Atan Mathri.F64 Mathri.CellPoly
+ACOS_RUN = """open Mathri.Atanpi Mathri.CellPoly
 
 set_option maxRecDepth 100000 in
-theorem run : oddHardEval .{mode} (aqpKerM .{mode} Mathri.Atan.F32.CR.CellPoly.AcosGen.W
-    Mathri.Atan.F32.CR.CellPoly.AcosGen.Tn) {pkg}.AcosData.hard = true := by
-  float_decide [oddHardEval, modeIx, aqpKerM, acosKerCPM, acosTM, arcKerM, arcVM, arcRedM,
-    arcIdx, arcK, acpPolyM, acpTab, arcSM, extM, f64w, wACPOne, wACPM1, wAtpInvPi,
-    Mathri.Atan.F32.CR.CellPoly.AcosGen.W, Mathri.Atan.F32.CR.CellPoly.AcosGen.Tn,
-    Mathri.Atan.F32.CR.CellPoly.Gen.W, {pkg}.AcosData.hard]
+theorem run : oddHardEval .{mode} (aqpKerM .{mode}) {pkg}.AcosData.hard = true := by
+  decide +kernel
 """
 
 ACOS_GEN = """open Mathri.Atanpi Mathri.CellPoly {pkg}.AcosData
@@ -544,10 +520,7 @@ ACOS_GEN = """open Mathri.Atanpi Mathri.CellPoly {pkg}.AcosData
 theorem hashOK : cpHashOK H X = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem ok : AQPOK Mathri.Atan.F32.CR.CellPoly.AcosGen.W {consts}
-    Mathri.Atan.F32.CR.CellPoly.AcosGen.Tn Mathri.Atan.F32.CR.CellPoly.AcosGen.E
-    Mathri.TMD.acosfCellNear X Mathri.TMD.acospifCellNear hard where
-  acos := Mathri.Atan.F32.CR.CellPoly.AcosGen.ok
+theorem ok : AQPOK X Mathri.TMD.acospifCellNear hard where
   excOK := by decide +kernel
   cover := by decide +kernel
   hardOK := by decide +kernel
@@ -556,9 +529,7 @@ theorem ok : AQPOK Mathri.Atan.F32.CR.CellPoly.AcosGen.W {consts}
 {runs}
 
 /-- `mathri_acospif_cr`. -/
-def fn : Mathri.IR.Fn1 :=
-  aqpFn Mathri.Atan.F32.CR.CellPoly.AcosGen.W Mathri.Atan.F32.CR.CellPoly.AcosGen.Tn X H
-    "mathri_acospif_cr"
+def fn : Mathri.IR.Fn1 := aqpFn X H "mathri_acospif_cr"
 
 /-- **`mathri_acospif_cr` is correctly rounded in every rounding mode**, under
 `Mathri.TMD.acospif_cell`. -/
@@ -574,8 +545,6 @@ def cr : CertifiedAcospifCR where
 
 
 def write_acos(W, near, hard, exc) -> None:
-    with open(ACOSF, encoding='utf-8') as f:
-        consts = re.search(r'theorem ok : ACOK W (.*) Tn E', f.read()).group(1)
     hm, hb = exhash([w for w, _ in exc])
     zw = lambda z: word(z) if z != 0 else 0
     cap = lambda m: m[0].upper() + m[1:]
@@ -589,17 +558,15 @@ def write_acos(W, near, hard, exc) -> None:
             f'AcosRun.{cap(m)}',
             f'At every hard input of `mathri_acospif_cr`, the kernel in the mode `{m}` gives the listed '
             'binary64, by\nevaluation.',
-            [f'public import {PKG}.AcosSpec', f'public import {PKG}.AcosData',
-             'public import Mathri.Atan.F32.CR.CellPoly.AcosGen'],
+            [f'public import {PKG}.AcosSpec', f'public import {PKG}.AcosData'],
             ACOS_RUN.format(mode=m, pkg=PKG)) for m in MODES},
         'AcosGen': module('AcosGen', '`mathri_acospif_cr` (docs/acospif.md): the binary32 `acospi`, correctly rounded in '
                           'every rounding mode\nunder `Mathri.TMD.acospif_cell` (`Mathri.Atanpi.aqpFn_spec`): the kernel of '
                           '`mathri_acosf_cr` without FMA times\n`RN(1/π)`. '
                           f'Of the {len(near)} listed inputs, {len(exc)} are exceptions; the rest are evaluated.',
                           [f'public import {PKG}.AcosSpec', f'public import {PKG}.AcosData',
-                           *[f'import {PKG}.AcosRun.{cap(m)}' for m in MODES],
-                           'public import Mathri.Atan.F32.CR.CellPoly.AcosGen'],
-                          ACOS_GEN.format(pkg=PKG, consts=consts,
+                           *[f'import {PKG}.AcosRun.{cap(m)}' for m in MODES]],
+                          ACOS_GEN.format(pkg=PKG,
                                           runs='\n'.join(f'    | {m} => exact {PKG}.AcosRun.{cap(m)}.run' for m in MODES))),
     }
     for nm, txt in files.items():

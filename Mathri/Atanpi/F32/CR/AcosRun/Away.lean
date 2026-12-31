@@ -8,20 +8,15 @@ module
 
 public import Mathri.Atanpi.F32.CR.AcosSpec
 public import Mathri.Atanpi.F32.CR.AcosData
-public import Mathri.Atan.F32.CR.CellPoly.AcosGen
 
 @[expose] public section
 
 namespace Mathri.Atanpi.F32.CR.AcosRun.Away
 
-open Mathri.Atanpi Mathri.Atan Mathri.F64 Mathri.CellPoly
+open Mathri.Atanpi Mathri.CellPoly
 
 set_option maxRecDepth 100000 in
-theorem run : oddHardEval .away (aqpKerM .away Mathri.Atan.F32.CR.CellPoly.AcosGen.W
-    Mathri.Atan.F32.CR.CellPoly.AcosGen.Tn) Mathri.Atanpi.F32.CR.AcosData.hard = true := by
-  float_decide [oddHardEval, modeIx, aqpKerM, acosKerCPM, acosTM, arcKerM, arcVM, arcRedM,
-    arcIdx, arcK, acpPolyM, acpTab, arcSM, extM, f64w, wACPOne, wACPM1, wAtpInvPi,
-    Mathri.Atan.F32.CR.CellPoly.AcosGen.W, Mathri.Atan.F32.CR.CellPoly.AcosGen.Tn,
-    Mathri.Atan.F32.CR.CellPoly.Gen.W, Mathri.Atanpi.F32.CR.AcosData.hard]
+theorem run : oddHardEval .away (aqpKerM .away) Mathri.Atanpi.F32.CR.AcosData.hard = true := by
+  decide +kernel
 
 end Mathri.Atanpi.F32.CR.AcosRun.Away

@@ -43,15 +43,12 @@ set_option exponentiation.threshold 2000
 
 /-! ## The checks -/
 
-/-- The checks of an instance: those of `mathri_acosf_cr` without FMA (its kernel's words and
-tables), and the listed inputs (`Mathri.Atanpi.F32.CR.Pos`). -/
-structure AQPOK (W : ACPWords) (c2 c4 c6 : ℚ) (d : ℕ) (Tn : List (BitVec 64))
-    (E' near' : List (ℕ × ℕ)) (X near : List (ℕ × ℕ)) (hard : List (ℕ × List ℕ)) : Prop where
-  acos : ACOK W c2 c4 c6 d Tn E' near'
+/-- The exceptions and the checks on every input listed in the cell axiom. -/
+structure AQPOK (X near : List (ℕ × ℕ)) (hard : List (ℕ × List ℕ)) : Prop where
   excOK : posExcOK X near = true
   cover : oddCover near hard = true
   hardOK : posHardOK near X hard = true
-  hardEval : ∀ m : Mode, oddHardEval m (aqpKerM m W Tn) hard = true
+  hardEval : ∀ m : Mode, oddHardEval m (aqpKerM m) hard = true
 
 /-- What `mathri_acospif_cr` promises in the mode `m`: the rounding of `acospi x` in `m` on every
 finite input of `[-1, 1]`, NaN elsewhere. -/
@@ -83,17 +80,16 @@ theorem aqp_ax {near : List (ℕ × ℕ)} (hax : Mathri.TMD.AcospifCell near) {x
 
 /-- **`2^-25 ≤ |x| < 1`**: the exceptions around the rounded kernel give the rounding of
 `acospi x` in `m`. -/
-theorem aqp_main {W : ACPWords} {c2 c4 c6 : ℚ} {d : ℕ} {Tn : List (BitVec 64)}
-    {E' near' X near : List (ℕ × ℕ)} {hard : List (ℕ × List ℕ)}
-    (h : AQPOK W c2 c4 c6 d Tn E' near' X near hard)
+theorem aqp_main {X near : List (ℕ × ℕ)} {hard : List (ℕ × List ℕ)}
+    (h : AQPOK X near hard)
     (hax : Mathri.TMD.AcospifCell near) (m : Mode) {x : Binary32} (hx : F32.Fin32 x)
     (hw0 : 0x33000000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31)
     (hw1 : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x3f800000) :
     F32.IsRound m (acospiR (F32.val x))
-      (cpExc m X (F32.wordOf x) (rndM m (aqpKerM m W Tn (F32.wordOf x)))) := by
+      (cpExc m X (F32.wordOf x) (rndM m (aqpKerM m (F32.wordOf x)))) := by
   have hx0 : F32.val x ≠ 0 := (F32.val_word_sign x hx).2.2.1 (by omega)
   have hu32 := F32.bits32_lt x
-  obtain ⟨fr, hV0, er⟩ := aqpKer_acc m h.acos hx hx0 hw1
+  obtain ⟨fr, hV0, er⟩ := aqpKer_acc m hx hx0 hw1
   have hV1 : acospiR (F32.val x) ≤ 1 := by
     unfold acospiR; rw [div_le_one pi_pos]; exact arccos_le_pi _
   exact pos_main m hu32 hV0 hV1 (by norm_num : (10 : ℝ) / 2 ^ 52 ≤ 1 / 2 ^ 48) (by norm_num) fr er
@@ -252,12 +248,11 @@ theorem aqp_conds (x : Binary32) :
   omega
 
 /-- **Every finite input of `[-1, 1]`**: the rounding of `acospi x` in `m`. -/
-theorem aqpF_isRound {W : ACPWords} {c2 c4 c6 : ℚ} {d : ℕ} {Tn : List (BitVec 64)}
-    {E' near' X near : List (ℕ × ℕ)} {hard : List (ℕ × List ℕ)}
-    (h : AQPOK W c2 c4 c6 d Tn E' near' X near hard)
+theorem aqpF_isRound {X near : List (ℕ × ℕ)} {hard : List (ℕ × List ℕ)}
+    (h : AQPOK X near hard)
     (hax : Mathri.TMD.AcospifCell near) (m : Mode) {x : Binary32} (hx : F32.Fin32 x)
     (h1 : |F32.val x| ≤ 1) :
-    F32.IsRound m (acospiR (F32.val x)) (aqpF m W Tn X x) := by
+    F32.IsRound m (acospiR (F32.val x)) (aqpF m X x) := by
   have hsg := F32.val_word_sign x hx
   have hle : ExecFloat.Binary.toNatBits x % 2 ^ 31 ≤ 0x3f800000 := by
     by_contra hc
@@ -297,8 +292,8 @@ theorem aqpF_isRound {W : ACPWords} {c2 c4 c6 : ℚ} {d : ℕ} {Tn : List (BitVe
       (by unfold acospiR; rw [arccos_neg_one]; field_simp; norm_num)
 
 /-- NaN off `[-1, 1]`. -/
-theorem aqpF_nan (m : Mode) (W : ACPWords) (Tn : List (BitVec 64)) (X : List (ℕ × ℕ)) :
-    ArcNaN32 (aqpF m W Tn X) := by
+theorem aqpF_nan (m : Mode) (X : List (ℕ × ℕ)) :
+    ArcNaN32 (aqpF m X) := by
   intro x hx
   have hbig : 0x3f800000 < ExecFloat.Binary.toNatBits x % 2 ^ 31 := by
     by_cases hf : F32.Fin32 x
@@ -319,13 +314,12 @@ theorem aqpF_nan (m : Mode) (W : ACPWords) (Tn : List (BitVec 64)) (X : List (�
   decide
 
 /-- **`mathri_acospif_cr` in every mode**, from the checks and the axiom's statement. -/
-theorem aqpFn_spec {W : ACPWords} {c2 c4 c6 : ℚ} {d : ℕ} {Tn : List (BitVec 64)}
-    {E' near' X near : List (ℕ × ℕ)} {hard : List (ℕ × List ℕ)}
-    (h : AQPOK W c2 c4 c6 d Tn E' near' X near hard)
+theorem aqpFn_spec {X near : List (ℕ × ℕ)} {hard : List (ℕ × List ℕ)}
+    (h : AQPOK X near hard)
     (hax : Mathri.TMD.AcospifCell near) {H : Mathri.IR.ExHash} (hH : cpHashOK H X = true)
-    (name : String) (m : Mode) : AcospiSpec32RM m ((aqpFn W Tn X H name).runM m) := by
-  rw [show (aqpFn W Tn X H name).runM m = aqpF m W Tn X from funext (aqpFn_runM m W Tn hH name)]
-  exact ⟨fun x hx h1 => aqpF_isRound h hax m hx h1, aqpF_nan m W Tn X⟩
+    (name : String) (m : Mode) : AcospiSpec32RM m ((aqpFn X H name).runM m) := by
+  rw [show (aqpFn X H name).runM m = aqpF m X from funext (aqpFn_runM m hH name)]
+  exact ⟨fun x hx h1 => aqpF_isRound h hax m hx h1, aqpF_nan m X⟩
 
 /-- **Round-to-nearest**: the family's promise `.cr`. -/
 theorem acospiSpec32CR_of_RM {f : Binary32 → Binary32} (h : AcospiSpec32RM .nearest f) :
@@ -350,12 +344,11 @@ theorem acospiSpec32CR_of_RM {f : Binary32 → Binary32} (h : AcospiSpec32RM .ne
   rw [ite_eq_left (abs_le.2 ⟨by linarith only [r2, hM], by linarith only [r1, hM]⟩)] at hr
   exact ⟨hr.1, hr.2.1⟩
 
-theorem aqpFn_cr {W : ACPWords} {c2 c4 c6 : ℚ} {d : ℕ} {Tn : List (BitVec 64)}
-    {E' near' X near : List (ℕ × ℕ)} {hard : List (ℕ × List ℕ)}
-    (h : AQPOK W c2 c4 c6 d Tn E' near' X near hard)
+theorem aqpFn_cr {X near : List (ℕ × ℕ)} {hard : List (ℕ × List ℕ)}
+    (h : AQPOK X near hard)
     (hax : Mathri.TMD.AcospifCell near) {H : Mathri.IR.ExHash} (hH : cpHashOK H X = true)
-    (name : String) : AcospiSpec32CR (aqpFn W Tn X H name).run := by
-  have e : (aqpFn W Tn X H name).run = (aqpFn W Tn X H name).runM .nearest :=
+    (name : String) : AcospiSpec32CR (aqpFn X H name).run := by
+  have e : (aqpFn X H name).run = (aqpFn X H name).runM .nearest :=
     funext fun x => (Mathri.IR.Fn1.runM_nearest _ x).symm
   rw [e]
   exact acospiSpec32CR_of_RM (aqpFn_spec h hax hH name .nearest)

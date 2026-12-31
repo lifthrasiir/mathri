@@ -8,19 +8,15 @@ module
 
 public import Mathri.Atanpi.F32.CR.AsinSpec
 public import Mathri.Atanpi.F32.CR.AsinData
-public import Mathri.Atan.F32.CR.CellPoly.AsinGen
 
 @[expose] public section
 
 namespace Mathri.Atanpi.F32.CR.AsinRun.Down
 
-open Mathri.Atanpi Mathri.Atan Mathri.F64 Mathri.CellPoly
+open Mathri.Atanpi Mathri.CellPoly
 
 set_option maxRecDepth 100000 in
-theorem run : oddHardEval .down (aspAbsM .down Mathri.Atan.F32.CR.CellPoly.AsinGen.W)
-    Mathri.Atanpi.F32.CR.AsinData.hard = true := by
-  float_decide [oddHardEval, modeIx, aspAbsM, aspTinyM, asinKerCP, asinTM, arcKerM, arcVM, arcRedM,
-    arcIdx, arcK, acpPolyM, acpTab, arcSM, extM, f64w, wACPOne, wACPM1, wAtpInvPi, wAspC3,
-    Mathri.Atan.F32.CR.CellPoly.AsinGen.W, Mathri.Atan.F32.CR.CellPoly.Gen.W, Mathri.Atanpi.F32.CR.AsinData.hard]
+theorem run : oddHardEval .down (aspAbsM .down) Mathri.Atanpi.F32.CR.AsinData.hard = true := by
+  decide +kernel
 
 end Mathri.Atanpi.F32.CR.AsinRun.Down

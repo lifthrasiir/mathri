@@ -1,7 +1,7 @@
 /-
 The kernel of `mathri_acospif_cr` (`Mathri.Atanpi.aqpKerM`) on the word of `x`, `0 < |x| < 1`:
 within `10·2^-52·acospi x` of `acospi x` (`aqpKer_acc`): the kernel of `mathri_acosf_cr` without
-FMA is within `2^-49` relative (`Mathri.Atan.acosKer_acc`), the product by `RN(1/π)` adds `2^-51`
+FMA is within `2^-49` relative (`Mathri.Atan.asqAcosKer_acc`), the product by `RN(1/π)` adds `2^-51`
 (`mul_invPi_err`).
 -/
 module
@@ -9,6 +9,7 @@ module
 public import Mathri.Atanpi.F32.CR.AcosFn
 public import Mathri.Atanpi.F32.CR.Ker
 public import Mathri.Atan.F32.CR.CellPoly.AcosSpec
+import Mathri.Atan.F32.CR.CellPoly.SqAcc
 import Mathri.Atan.F32.CR.CellPoly.ArcTiny
 import Mathri.F32.Bits
 import Mathri.F32.Cmp
@@ -37,14 +38,13 @@ private theorem arccos_ge {v : ℝ} (hv : v ≤ 1 - 1 / 2 ^ 24) : 1 / 2 ^ 150 �
 
 /-- **The kernel of `mathri_acospif_cr`**: on the word of `x`, `0 < |x| < 1`, within
 `10·2^-52·acospi x` of `acospi x`. -/
-theorem aqpKer_acc (m : Mode) {W : ACPWords} {c2 c4 c6 : ℚ} {d : ℕ} {Tn : List (BitVec 64)}
-    {E near : List (ℕ × ℕ)} (h : ACOK W c2 c4 c6 d Tn E near) {x : Binary32} (hx : F32.Fin32 x)
+theorem aqpKer_acc (m : Mode) {x : Binary32} (hx : F32.Fin32 x)
     (hx0 : F32.val x ≠ 0)
     (hw1 : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x3f800000) :
-    Fin64 (aqpKerM m W Tn (F32.wordOf x)) ∧ 0 < acospiR (F32.val x) ∧
-      |val (aqpKerM m W Tn (F32.wordOf x)) - acospiR (F32.val x)| ≤
+    Fin64 (aqpKerM m (F32.wordOf x)) ∧ 0 < acospiR (F32.val x) ∧
+      |val (aqpKerM m (F32.wordOf x)) - acospiR (F32.val x)| ≤
         10 / 2 ^ 52 * acospiR (F32.val x) := by
-  obtain ⟨fy, ey⟩ := acosKer_acc m h hx hx0 hw1
+  obtain ⟨fy, ey⟩ := asqAcosKer_acc true m hx hx0 hw1
   obtain ⟨fp, ep⟩ := invPi_word
   have hv1 : F32.val x ≤ 1 - 1 / 2 ^ 24 := by
     have c := F32.word_cmp32 hx (c := 0x3f7fffff) (by norm_num)

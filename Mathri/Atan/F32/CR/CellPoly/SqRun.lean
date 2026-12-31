@@ -44,7 +44,7 @@ private theorem asqKerIR_evalM (K C : Binary64) (ax : BitVec 32) (ρ : Env Γ) :
   all_goals cases asqLo ax <;> rfl
 
 set_option maxRecDepth 20000 in
-private theorem asqAsinKerIR_evalM (ux : BitVec 32) (ρ : Env Γ) :
+theorem asqAsinKerIR_evalM (ux : BitVec 32) (ρ : Env Γ) :
     (asqAsinKerIR nf (Γ := Γ)).evalM m (fun w => ExecFloat.Binary.ofNatBits w)
       (.cons (ux &&& 0x7fffffff#32) (.cons ux ρ)) = asqAsinKerM nf m ux := by
   simp only [asqAsinKerIR, asqTabKerIR, Exp.evalM, Env.get, asqKerIR_evalM]
@@ -55,7 +55,7 @@ private theorem asqAsinKerIR_evalM (ux : BitVec 32) (ρ : Env Γ) :
   cases asqLo (ux &&& 0x7fffffff#32) <;> cases asqPos ux <;> rfl
 
 set_option maxRecDepth 20000 in
-private theorem asqAcosKerIR_evalM (ux : BitVec 32) (ρ : Env Γ) :
+theorem asqAcosKerIR_evalM (ux : BitVec 32) (ρ : Env Γ) :
     (asqAcosKerIR nf (Γ := Γ)).evalM m (fun w => ExecFloat.Binary.ofNatBits w)
       (.cons (ux &&& 0x7fffffff#32) (.cons ux ρ)) = asqAcosKerM nf m ux := by
   simp only [asqAcosKerIR, asqTabKerIR, Exp.evalM, Env.get, asqKerIR_evalM]

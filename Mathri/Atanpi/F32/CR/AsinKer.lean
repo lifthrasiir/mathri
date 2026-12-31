@@ -3,7 +3,7 @@ The kernel of `mathri_asinpif_cr` (`Mathri.Atanpi.aspAbsM`) on the word of `|x|`
 within `10·2^-52·asinpi|x|` of `asinpi|x|` (`aspAbs_acc`).
 
 * `2^-12 ≤ |x| < 1`: the kernel of `mathri_asinf_cr` without FMA is within `2^-49` relative
-  (`Mathri.Atan.asinKer_acc`), the product by `RN(1/π)` adds `2^-51` (`mul_invPi_err`);
+  (`Mathri.Atan.asqAsinKer_acc`), the product by `RN(1/π)` adds `2^-51` (`mul_invPi_err`);
 * `|x| < 2^-12`: the tiny arm, within `5·2^-52` (`Mathri.Atanpi.aspTiny_acc`,
   `Mathri.Atanpi.F32.CR.AsinTiny`).
 -/
@@ -14,6 +14,7 @@ import Mathri.Atanpi.F32.CR.AsinTiny
 public import Mathri.Atanpi.F32.CR.Ker
 public import Mathri.Atanpi.Spec
 import Mathri.Real.ArcsinTaylor
+import Mathri.Atan.F32.CR.CellPoly.SqAcc
 import Mathri.Atan.F32.CR.CellPoly.ArcTiny
 import Mathri.F32.Bits
 import Mathri.F32.InMin
@@ -31,19 +32,21 @@ open Mathri.IR (Mode)
 set_option exponentiation.threshold 2000
 
 /-- **The main arm**, `2^-12 ≤ |x| < 1`: within `(2^-49 + 2^-51)` relative. -/
-theorem aspMain_acc (m : Mode) {W : ACPWords} {c2 c4 c6 : ℚ} {d : ℕ} (hI : ACPInst W c2 c4 c6 d)
-    (hP : ACPPolyOK c2 c4 c6) {x : Binary32} (hx : F32.Fin32 x)
+theorem aspMain_acc (m : Mode) {x : Binary32} (hx : F32.Fin32 x)
     (hw0 : 0x39800000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31)
     (hw1 : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x3f800000) :
-    Fin64 (ExecFloat.Binary.mul (asinKerCP m W (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x % 2 ^ 31)))
+    Fin64 (ExecFloat.Binary.mul (asqAsinKerM true m (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x % 2 ^ 31)))
         (f64w wAtpInvPi) m) ∧
-      |val (ExecFloat.Binary.mul (asinKerCP m W (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x % 2 ^ 31)))
+      |val (ExecFloat.Binary.mul (asqAsinKerM true m (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x % 2 ^ 31)))
         (f64w wAtpInvPi) m) - asinpiR (|F32.val x|)| ≤ 10 / 2 ^ 52 * asinpiR |F32.val x| := by
-  have hwe : F32.wordOf x &&& 0x7fffffff#32 = BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x % 2 ^ 31) := by
-    apply BitVec.eq_of_toNat_eq
-    rw [F32.ax_toNat, BitVec.toNat_ofNat]; have := F32.bits32_lt x; omega
-  obtain ⟨fy, ey⟩ := asinKer_acc m hI hP hx hw0 hw1
-  rw [hwe] at fy ey
+  obtain ⟨fa, va⟩ := abs_word hx
+  have ha : ExecFloat.Binary.toNatBits (ExecFloat.Binary.ofNatBits
+      (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x % 2 ^ 31)).toNat : Binary32) =
+      ExecFloat.Binary.toNatBits x % 2 ^ 31 := by
+    rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega), F32.bits_lt32 _ (by omega)]
+  obtain ⟨fy, ey⟩ := asqAsinKer_acc true m fa (by rw [ha]; omega) (by rw [ha]; omega)
+  have hv := arcsin_nonneg.2 (abs_nonneg (F32.val x))
+  simp only [F32.wordOf, ha, va, abs_of_nonneg hv] at fy ey
   obtain ⟨fp, ep⟩ := invPi_word
   have hu32 := F32.bits32_lt x
   have hA0 : 0 < |F32.val x| := abs_pos.2 ((F32.val_word_sign x hx).2.2.1 (by omega))
@@ -76,13 +79,12 @@ theorem aspMain_acc (m : Mode) {W : ACPWords} {c2 c4 c6 : ℚ} {d : ℕ} (hI : A
 
 /-- **The kernel of `mathri_asinpif_cr`**: on the word of `|x|`, `0 < |x| < 1`, within
 `10·2^-52·asinpi|x|` of `asinpi|x|`. -/
-theorem aspAbs_acc (m : Mode) {W : ACPWords} {c2 c4 c6 : ℚ} {d : ℕ} (hI : ACPInst W c2 c4 c6 d)
-    (hP : ACPPolyOK c2 c4 c6) {x : Binary32} (hx : F32.Fin32 x)
+theorem aspAbs_acc (m : Mode) {x : Binary32} (hx : F32.Fin32 x)
     (hw0 : 1 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31)
     (hw1 : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x3f800000) :
-    Fin64 (aspAbsM m W (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x % 2 ^ 31))) ∧
+    Fin64 (aspAbsM m (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x % 2 ^ 31))) ∧
       0 < asinpiR |F32.val x| ∧
-      |val (aspAbsM m W (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x % 2 ^ 31))) -
+      |val (aspAbsM m (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x % 2 ^ 31))) -
         asinpiR (|F32.val x|)| ≤ 10 / 2 ^ 52 * asinpiR |F32.val x| := by
   have hu32 := F32.bits32_lt x
   have hwn : (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x % 2 ^ 31)).toNat =
@@ -92,12 +94,12 @@ theorem aspAbs_acc (m : Mode) {W : ACPWords} {c2 c4 c6 : ℚ} {d : ℕ} (hI : AC
   refine ⟨?_, hV0, ?_⟩ <;> unfold aspAbsM <;> rw [hwn, show (0x39800000#32).toNat = 0x39800000 from rfl]
   all_goals by_cases ht : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x39800000
   · rw [ite_eq_left ht]; exact (aspTiny_acc m hx hw0 ht).1
-  · rw [ite_eq_right ht]; exact (aspMain_acc m hI hP hx (by omega) hw1).1
+  · rw [ite_eq_right ht]; exact (aspMain_acc m hx (by omega) hw1).1
   · rw [ite_eq_left ht]
     have := (aspTiny_acc m hx hw0 ht).2
     have h5 : 5 / 2 ^ 52 * asinpiR |F32.val x| ≤ 10 / 2 ^ 52 * asinpiR |F32.val x| :=
       mul_le_mul_of_nonneg_right (by norm_num) hV0.le
     exact this.trans h5
-  · rw [ite_eq_right ht]; exact (aspMain_acc m hI hP hx (by omega) hw1).2
+  · rw [ite_eq_right ht]; exact (aspMain_acc m hx (by omega) hw1).2
 
 end Mathri.Atanpi

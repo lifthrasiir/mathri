@@ -16,7 +16,6 @@ import Mathri.Atanpi.F32.CR.AsinRun.Down
 import Mathri.Atanpi.F32.CR.AsinRun.Up
 import Mathri.Atanpi.F32.CR.AsinRun.TowardZero
 import Mathri.Atanpi.F32.CR.AsinRun.Away
-public import Mathri.Atan.F32.CR.CellPoly.AsinGen
 
 @[expose] public section
 
@@ -27,9 +26,7 @@ open Mathri.Atanpi Mathri.CellPoly Mathri.Atanpi.F32.CR.AsinData
 theorem hashOK : cpHashOK H X = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem ok : ASPOK Mathri.Atan.F32.CR.CellPoly.AsinGen.W (-6004799503153959 / 18014398509481984 : ℚ) (14073748257265 / 70368744177664 : ℚ) (-1286253323090427 / 9007199254740992 : ℚ) 48 X Mathri.TMD.asinpifCellNear hard where
-  inst := Mathri.Atan.F32.CR.CellPoly.AsinGen.inst
-  poly := Mathri.Atan.F32.CR.CellPoly.AsinGen.poly
+theorem ok : ASPOK X Mathri.TMD.asinpifCellNear hard where
   excOK := by decide +kernel
   cover := by decide +kernel
   hardOK := by decide +kernel
@@ -43,7 +40,7 @@ theorem ok : ASPOK Mathri.Atan.F32.CR.CellPoly.AsinGen.W (-6004799503153959 / 18
     | away => exact Mathri.Atanpi.F32.CR.AsinRun.Away.run
 
 /-- `mathri_asinpif_cr`. -/
-def fn : Mathri.IR.Fn1 := aspFn Mathri.Atan.F32.CR.CellPoly.AsinGen.W X H "mathri_asinpif_cr"
+def fn : Mathri.IR.Fn1 := aspFn X H "mathri_asinpif_cr"
 
 /-- **`mathri_asinpif_cr` is correctly rounded in every rounding mode**, under
 `Mathri.TMD.asinpif_cell`. -/

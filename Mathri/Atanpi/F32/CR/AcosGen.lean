@@ -15,7 +15,6 @@ import Mathri.Atanpi.F32.CR.AcosRun.Down
 import Mathri.Atanpi.F32.CR.AcosRun.Up
 import Mathri.Atanpi.F32.CR.AcosRun.TowardZero
 import Mathri.Atanpi.F32.CR.AcosRun.Away
-public import Mathri.Atan.F32.CR.CellPoly.AcosGen
 
 @[expose] public section
 
@@ -26,10 +25,7 @@ open Mathri.Atanpi Mathri.CellPoly Mathri.Atanpi.F32.CR.AcosData
 theorem hashOK : cpHashOK H X = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem ok : AQPOK Mathri.Atan.F32.CR.CellPoly.AcosGen.W (-3002399751577075 / 9007199254740992 : ℚ) (1801439778355363 / 9007199254740992 : ℚ) (-5145031492201367 / 36028797018963968 : ℚ) 48
-    Mathri.Atan.F32.CR.CellPoly.AcosGen.Tn Mathri.Atan.F32.CR.CellPoly.AcosGen.E
-    Mathri.TMD.acosfCellNear X Mathri.TMD.acospifCellNear hard where
-  acos := Mathri.Atan.F32.CR.CellPoly.AcosGen.ok
+theorem ok : AQPOK X Mathri.TMD.acospifCellNear hard where
   excOK := by decide +kernel
   cover := by decide +kernel
   hardOK := by decide +kernel
@@ -43,9 +39,7 @@ theorem ok : AQPOK Mathri.Atan.F32.CR.CellPoly.AcosGen.W (-3002399751577075 / 90
     | away => exact Mathri.Atanpi.F32.CR.AcosRun.Away.run
 
 /-- `mathri_acospif_cr`. -/
-def fn : Mathri.IR.Fn1 :=
-  aqpFn Mathri.Atan.F32.CR.CellPoly.AcosGen.W Mathri.Atan.F32.CR.CellPoly.AcosGen.Tn X H
-    "mathri_acospif_cr"
+def fn : Mathri.IR.Fn1 := aqpFn X H "mathri_acospif_cr"
 
 /-- **`mathri_acospif_cr` is correctly rounded in every rounding mode**, under
 `Mathri.TMD.acospif_cell`. -/

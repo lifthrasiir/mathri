@@ -100,18 +100,17 @@ private theorem aqp_ends_cell (m : Mode) {w : ℕ} {q : ℚ} (hd : decodes w q =
 
 /-- **`2^-25 ≤ |x| < 1`**: the ends of the kernel, or of the listed binary64, enclose `acospi x`
 strictly. -/
-theorem aqpIn_main {W : ACPWords} {c2 c4 c6 : ℚ} {d : ℕ} {Tn : List (BitVec 64)}
-    {E' near' X E near : List (ℕ × ℕ)} {hard : List (ℕ × List ℕ)}
-    (h : AQPOK W c2 c4 c6 d Tn E' near' X near hard) (hax : Mathri.TMD.AcospifCell near)
+theorem aqpIn_main {X E near : List (ℕ × ℕ)} {hard : List (ℕ × List ℕ)}
+    (h : AQPOK X near hard) (hax : Mathri.TMD.AcospifCell near)
     (hexc : posExcOKS E near = true) (hok : posHardOKS near E hard = true)
     (m : Mode) {x : Binary32} (hx : F32.Fin32 x)
     (hw0 : 0x33000000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31)
     (hw1 : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x3f800000) :
-    F32.EnclX (F32.cpTail2FM m E (wordOf x) (aqpKerM m W Tn (wordOf x))).1
-      (F32.cpTail2FM m E (wordOf x) (aqpKerM m W Tn (wordOf x))).2.1 (acospiR (F32.val x)) := by
+    F32.EnclX (F32.cpTail2FM m E (wordOf x) (aqpKerM m (wordOf x))).1
+      (F32.cpTail2FM m E (wordOf x) (aqpKerM m (wordOf x))).2.1 (acospiR (F32.val x)) := by
   have hx0 : F32.val x ≠ 0 := (F32.val_word_sign x hx).2.2.1 (by omega)
   have hu32 := F32.bits32_lt x
-  obtain ⟨fr, hV0, er⟩ := aqpKer_acc m h.acos hx hx0 hw1
+  obtain ⟨fr, hV0, er⟩ := aqpKer_acc m hx hx0 hw1
   have hV1 : acospiR (F32.val x) ≤ 1 := by
     unfold acospiR; rw [div_le_one pi_pos]; exact arccos_le_pi _
   have hF : (2 : ℝ) ^ (-149 : ℤ) ≤ acospiR (F32.val x) :=
@@ -151,13 +150,12 @@ theorem aqpIn_tiny (m : Mode) {x : Binary32} (hx : F32.Fin32 x)
 
 /-- **`mathri_acospif_in` in every mode**: the strict enclosure of `acospi x`, from the checks of
 `mathri_acospif_cr`, its axiom, and the open-cell versions of its checks. -/
-theorem aqpInFn_spec {W : ACPWords} {c2 c4 c6 : ℚ} {d : ℕ} {Tn : List (BitVec 64)}
-    {E' near' X E near : List (ℕ × ℕ)} {hard : List (ℕ × List ℕ)}
-    (h : AQPOK W c2 c4 c6 d Tn E' near' X near hard) (hax : Mathri.TMD.AcospifCell near)
+theorem aqpInFn_spec {X E near : List (ℕ × ℕ)} {hard : List (ℕ × List ℕ)}
+    (h : AQPOK X near hard) (hax : Mathri.TMD.AcospifCell near)
     (hexc : posExcOKS E near = true) (hok : posHardOKS near E hard = true)
     {H : ExHash} (hH : cpHashOK H E = true) (name : String) (m : Mode) :
-    AcospiSpec32In ((aqpInFn W Tn E H name).runM m) := by
-  have hrun := aqpInFn_runM m W Tn hH name
+    AcospiSpec32In ((aqpInFn E H name).runM m) := by
+  have hrun := aqpInFn_runM m hH name
   refine ⟨fun x hx h1 => ?_, fun x hx => ?_⟩
   · rw [hrun]
     obtain ⟨c1, c2, c3, c4, c5⟩ := aqp_conds x

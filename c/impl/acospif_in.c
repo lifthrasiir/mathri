@@ -8,7 +8,7 @@
 struct mathri_acospif_in_full_r { float r0; float r1; };
 static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_acospif_in_full_r mathri_acospif_in_full(float x) {
   MATHRI_FP_EXCEPT
-  static const double k_f64_tab[6] MATHRI_POOL_ALIGN(6 * sizeof(double)) = {-0x1.5555555553be6p-2, 0x1.99999884ae28cp-3, -0x1.24760fe736b97p-3, 0x1.45f306dc9c883p-2, 0x1.ffffffcp-2, 0x1.0000004p-1};
+  static const double k_f64_tab[12] MATHRI_POOL_ALIGN(12 * sizeof(double)) = {-0x1.1ce9159ee0e08p1, 0x1.b0ad62875f141p0, -0x1.fe963efa29c19p-2, 0x1.6e67939386a4cp-5, 0x1.5555555555557p-3, -0x1.2f14a55c5f281p-2, 0x1.4670648d19f65p-3, -0x1.9eff09a713555p-6, 0x1.0d8bf1d0016f2p-12, 0x1.45f306dc9c883p-2, 0x1.ffffffcp-2, 0x1.0000004p-1};
   const double *k_f64 = k_f64_tab;
   MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
@@ -17,6 +17,12 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_acospif_in_full_r
   const double kd3 = k_f64[3];
   const double kd4 = k_f64[4];
   const double kd5 = k_f64[5];
+  const double kd6 = k_f64[6];
+  const double kd7 = k_f64[7];
+  const double kd8 = k_f64[8];
+  const double kd9 = k_f64[9];
+  const double kd10 = k_f64[10];
+  const double kd11 = k_f64[11];
   // Ends of acos(x)/pi.
   const uint32_t ux = mathri_bits(x);
   // 2^-25 <= |x| < 1: the ends of the kernel value.
@@ -27,35 +33,37 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_acospif_in_full_r
       const struct mathri_ends32_off_r res = mathri_ends32_off(z);
       return (struct mathri_acospif_in_full_r){ res.r0, res.r1 };
     } else {
-      // a = |x| and s = sqrt(1 - a^2).
       const uint32_t ax = ux & 0x7fffffff;
-      const double a = mathri_f2d(mathri_float(ax));
-      const double s = mathri_sqrt(0x1p0 - a * a);
-      // acos(a) = atan(s/a): T[i] + v for x > 0; for x < 0, pi - that = Tn[i] -
-      // v.
-      const double t = s / a;
-      // arctan(t), one polynomial for all cells.
-      // k = exponent and top four bits of t; i = the cell (0 below 2^-6, 193 from 64 up).
-      const uint32_t k = (uint32_t)(mathri_bits64(t) >> 48);
-      const uint32_t k_1 = k;
-      const uint32_t i = mathri_sel32_lt32(k_1, 0x3f90, 0, mathri_sel32_lt32(k_1, 0x4050, k_1 - 0x3f8f, 193));
-      const double c = mathri_double(mathri_tab_atanf_cr_centre[i & 0xff]);
-
-      // With c = C[i]: atan(t) = atan(c) + atan(h), h = (t - c)/(1 + t*c) (t - c
-      // exact); h = -1/t from t = 64 up, where atan(c) is pi/2.
-      double h;
-      if (k < 0x4050) {
-        h = (t - c) / (0x1p0 + t * c);
-      } else {
-        h = -0x1p0 / t;
-      }
-      const double r2 = h * h;
-      // atan(h) = h + h*q, q = r2*(c2 + r2*(c4 + r2*c6)), r2 = h^2.
-      const double q = r2 * (kd0 + r2 * (kd1 + r2 * kd2));
-      const double v_1 = h + h * q;
-      const double yp = mathri_double(mathri_tab_atanf_cr_atan[i & 0xff]) + v_1;
-      const double yn = mathri_double(mathri_tab_acosf_cr_atan_neg[i & 0xff]) + (-v_1);
-      const double v = mathri_seld_pos32(ux, yp, yn) * kd3;
+      // K and C by the range and the sign of x: loaded from tables at the index 2*(a >=
+      // 1/2) + (x < 0), which is cheaper than selects of constants.
+      const uint32_t i = mathri_sel32_lt32(ax, 0x3f000000, mathri_nbit32(ux < 0x80000000), mathri_sel32_pos32(ux, 2, 3));
+      const double K = mathri_double(mathri_tab_acosf_sq_k[i & 3]);
+      const double C = mathri_double(mathri_tab_acosf_sq_c[i & 3]);
+      const uint32_t ax_1 = ax;
+      const double K_1 = K;
+      const double C_1 = C;
+      // y = K*arcsin(u) + C. a < 1/2: w = a^2, u = a; else w = (1 - a)/2 (exact), u =
+      // sqrt(w).
+      // Both arms are computed and selected, so there is no branch.
+      const double a = mathri_f2d(mathri_float(ax_1));
+      const double wA = a * a;
+      const double wB = a * (-0x1p-1) + 0x1p-1;
+      const double w = mathri_seld_lt32(ax_1, 0x3f000000, wA, wB);
+      const double s = mathri_sqrt(wB);
+      const double u = mathri_seld_lt32(ax_1, 0x3f000000, a, s);
+      // y = u*K*w*P(w) + (K*u + C), with K*w exact.
+      const double w_1 = w;
+      // P(w) is approximated by N(w)/D(w), two quartics.
+      const double n3 = kd7 + w_1 * kd8;
+      const double n2 = kd6 + w_1 * n3;
+      const double n1 = kd5 + w_1 * n2;
+      const double n = kd4 + w_1 * n1;
+      const double d3 = kd2 + w_1 * kd3;
+      const double d2 = kd1 + w_1 * d3;
+      const double d1 = kd0 + w_1 * d2;
+      const double d = 0x1p0 + w_1 * d1;
+      const double p = n / d;
+      const double v = (u * (K_1 * w) * p + (K_1 * u + C_1)) * kd9;
       const struct mathri_ends32_off_r res_1 = mathri_ends32_off(v);
       return (struct mathri_acospif_in_full_r){ res_1.r0, res_1.r1 };
     }
@@ -65,7 +73,7 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_acospif_in_full_r
       if ((ux & 0x7fffffff) == 0) {
         return (struct mathri_acospif_in_full_r){ mathri_float(0x3f000000), mathri_float(0x3f000000) };
       } else {
-        const double y = mathri_seld_pos32(ux, kd4, kd5);
+        const double y = mathri_seld_pos32(ux, kd10, kd11);
         const struct mathri_ends32_off_r res_2 = mathri_ends32_off(y);
         return (struct mathri_acospif_in_full_r){ res_2.r0, res_2.r1 };
       }

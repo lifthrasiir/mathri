@@ -56,7 +56,7 @@ What `_cr` assumes beyond the standard axioms of Lean (see the [README](../READM
     x = ±1:       round(0) = +0 for 1, round(1) = 1 for -1
     else:         NaN, raising invalid
 
-`acosK` is the FMA-free `CellPoly` kernel of `mathri_acosf_cr` ([atanf.md](atanf.md)): `t = √(1 - x²)/|x|`, `arctan t` from a table and a polynomial, and for `x < 0` the table `Tn[i] = RN(π - atan C[i])` with the sign of the reduced part flipped, within `2^-49` relative of `arccos x` on `0 < |x| < 1` (`Mathri.Atan.acosKer_acc`). With `RN(1/π)` (within `2^-55` of `1/π`) and one rounding of the product, normal since `arccos x ≥ 2^-150` below `1 - 2^-24`, the result is within `10·2^-52·acospi x` (`Mathri.Atanpi.aqpKer_acc`, `Mathri/Atanpi/F32/CR/AcosKer.lean`).
+`acosK` uses the [FMA-free square-root kernel](atanf.md#the-square-root-kernel-without-fma) of `mathri_acosf_cr`. It evaluates a quotient of two quartics on `[0,1/4]` and stays within `2^-49` relative of `arccos x` on `0 < |x| < 1` (`Mathri.Atan.asqAcosKer_acc`). With `RN(1/π)` (within `2^-55` of `1/π`) and one rounding of the product, normal since `arccos x ≥ 2^-150` below `1 - 2^-24`, the result is within `10·2^-52·acospi x` (`Mathri.Atanpi.aqpKer_acc`, `Mathri/Atanpi/F32/CR/AcosKer.lean`).
 
 Below `2^-25`, `acospi x = 1/2 - arcsin(x)/π` lies within `2^-26` of `1/2` (`|arcsin x| < 1.5·2^-25`, `Mathri.Real.arcsin_taylor3`): for `x > 0` in the cell `(1/2 - 2^-26, 1/2)` of the 25-bit grid, for `x < 0` in `(1/2, 1/2 + 2^-25)`, and `1/2 - 2^-28`, `1/2 + 2^-27` lie in the same cells (`aqp_tiny`).
 

@@ -42,7 +42,7 @@ theorem hardOK : posHardOKS Mathri.TMD.acospifCellNear E hard = true := by decid
 
 /-- `mathri_acospif_in`. -/
 def fn : Mathri.IR.Fn1I :=
-  aqpInFn Mathri.Atan.F32.CR.CellPoly.AcosGen.W Mathri.Atan.F32.CR.CellPoly.AcosGen.Tn E H
+  aqpInFn E H
     "mathri_acospif_in"
 
 /-- **`mathri_acospif_in` keeps its promise in every rounding mode.** -/

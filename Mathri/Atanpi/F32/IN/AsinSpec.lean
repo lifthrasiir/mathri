@@ -102,21 +102,21 @@ private theorem aspIn_conds (x : Binary32) :
 
 /-- **`4·2^-149 ≤ |x| < 1`**: the ends of the signed kernel, or of the listed binary64, enclose
 `asinpi x` strictly. -/
-theorem aspIn_main {W : ACPWords} {c2 c4 c6 : ℚ} {d : ℕ} {X E near : List (ℕ × ℕ)}
-    {hard : List (ℕ × List ℕ)} (h : ASPOK W c2 c4 c6 d X near hard)
+theorem aspIn_main {X E near : List (ℕ × ℕ)}
+    {hard : List (ℕ × List ℕ)} (h : ASPOK X near hard)
     (hax : Mathri.TMD.AsinpifCell near)
     (hexc : oddExcOKS [] E near 0x3f800000 = true) (hok : oddHardOKS near E hard = true)
     (m : Mode) {x : Binary32} (hx : F32.Fin32 x)
     (hw0 : 4 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31)
     (hw1 : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x3f800000) :
     F32.EnclX (F32.cpTail2FM m E (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))
-        (aspKerM m W (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)))).1
+        (aspKerM m (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)))).1
       (F32.cpTail2FM m E (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))
-        (aspKerM m W (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)))).2.1
+        (aspKerM m (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)))).2.1
       (asinpiR (F32.val x)) := by
   have hx0 : F32.val x ≠ 0 := (F32.val_word_sign x hx).2.2.1 (by omega)
   have hu32 := F32.bits32_lt x
-  obtain ⟨fr, hV0, er⟩ := aspAbs_acc m h.inst h.poly hx (by omega) hw1
+  obtain ⟨fr, hV0, er⟩ := aspAbs_acc m hx (by omega) hw1
   have hV1 : asinpiR |F32.val x| ≤ 1 / 2 := by
     have := asinpiR_le_half |F32.val x|; rwa [abs_of_pos hV0] at this
   have hA1 : |F32.val x| ≤ 1 := ((arc_abs_bounds hx).2.1 hw1).le
@@ -138,13 +138,13 @@ theorem aspIn_main {W : ACPWords} {c2 c4 c6 : ℚ} {d : ℕ} {X E near : List (�
 
 /-- **`mathri_asinpif_in` in every mode**: the strict enclosure of `asinpi x`, from the checks of
 `mathri_asinpif_cr`, its axiom, and the open-cell versions of its checks. -/
-theorem aspInFn_spec {W : ACPWords} {c2 c4 c6 : ℚ} {d : ℕ} {X E near : List (ℕ × ℕ)}
-    {hard : List (ℕ × List ℕ)} (h : ASPOK W c2 c4 c6 d X near hard)
+theorem aspInFn_spec {X E near : List (ℕ × ℕ)}
+    {hard : List (ℕ × List ℕ)} (h : ASPOK X near hard)
     (hax : Mathri.TMD.AsinpifCell near)
     (hexc : oddExcOKS [] E near 0x3f800000 = true) (hok : oddHardOKS near E hard = true)
     {H : ExHash} (hH : cpHashOK H E = true) (name : String) (m : Mode) :
-    AsinpiSpec32In ((aspInFn W E H name).runM m) := by
-  have hrun := aspInFn_runM m W hH name
+    AsinpiSpec32In ((aspInFn E H name).runM m) := by
+  have hrun := aspInFn_runM m hH name
   refine ⟨fun x hx h1 => ?_, fun x hx => ?_, fun x hx h0 => ?_⟩
   · rw [hrun]
     obtain ⟨c1, c2, c3, c4⟩ := aspIn_conds x
