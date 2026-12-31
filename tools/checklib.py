@@ -825,9 +825,10 @@ def own_guard(ctext, impl, nofma):
 
 def alt_mode(ctext, nofma, impl):
     """Whether the scalar function `impl` runs here, outside round-to-nearest, a program proved in the caller's
-    mode on all or some of the inputs (MATHRI_RM_ALT, MATHRI_RM_ALT64, MATHRI_RM_ENTRY_M4): it then keeps its
-    promise there with other results."""
-    return (re.search(rf'MATHRI_RM_(ALT(64)?\(|ENTRY_(SWITCH|M4)\({impl},)', of_build(ctext, nofma)) is not None
+    mode on all or some of the inputs (MATHRI_RM_ALT, MATHRI_RM_ALT64, MATHRI_RM_WINDOW64_END,
+    MATHRI_RM_ENTRY_M4): it then keeps its promise there with other results."""
+    alt = rf'MATHRI_RM_(ALT(64)?\(|WINDOW64_END\({impl}\)|ENTRY_(SWITCH|M4)\({impl},)'
+    return (re.search(alt, of_build(ctext, nofma)) is not None
             and not own_guard(ctext, impl, nofma))
 
 
