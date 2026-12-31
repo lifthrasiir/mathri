@@ -6,7 +6,7 @@ module
 
 public import Mathri.Promise.TryIn
 public import Mathri.Pow.Promise
-public import Mathri.Pow.F32.AnyMode.In
+public import Mathri.Pow.F32.AnyMode.InScalar
 import Mathri.Pow.Patch
 import Mathri.F32.Class
 import Mathri.F32.Decode
@@ -87,6 +87,7 @@ def powfTryIn : TryIn where
     change PowSpec32In f.run ↔ PowSpec32In (f.runM .nearest)
     rw [Fn2I.runM_nearest]
   fn := inFn false "mathri_powf_in"
+  scalar := some ⟨InScalar.scalarFn false "mathri_powf_in", InScalar.same false "mathri_powf_in"⟩
   anyMode m f hf := by
     have s := spec false "mathri_powf_in" m
     generalize inFn false "mathri_powf_in" = g at s ⊢
@@ -113,6 +114,7 @@ def powrfTryIn : TryIn where
     change PowrSpec32In f.run ↔ PowrSpec32In (f.runM .nearest)
     rw [Fn2I.runM_nearest]
   fn := inFn true "mathri_powrf_in"
+  scalar := some ⟨InScalar.scalarFn true "mathri_powrf_in", InScalar.same true "mathri_powrf_in"⟩
   anyMode m f hf := by
     have s := spec true "mathri_powrf_in" m
     generalize inFn true "mathri_powrf_in" = g at s ⊢

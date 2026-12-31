@@ -39,5 +39,8 @@ structure TryIn where
   anyMode : ∀ (m : IR.Mode) (f : F.progs.RunTy), onRun f → onRun (F.progs.orElse (F.progs.runM m fn) f)
   /-- The theorem of `anyMode`, for the C file. -/
   theorem_ : String
+  /-- A scalar specialization that agrees with `fn` for all inputs and modes,
+  including the NaN requests to the fallback. -/
+  scalar : Option {g : Fn // ∀ m, F.progs.runM m g = F.progs.runM m fn} := none
 
 end Mathri

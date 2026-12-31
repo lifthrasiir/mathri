@@ -76,8 +76,17 @@ def endsTIR {Γ : List Ty} (neg : Exp (.f64 :: Γ) .bool) : Exp (.f64 :: Γ) (.t
         nanInIR))
     (wordEndsIR (.word 0x7f7fffff#32) neg)
 
-/-- The program on `[y, x]`: `powf`, or `powr` (`pr`). -/
-def powInIR (nf pr : Bool) (T : List (BitVec 64)) : Exp [.f32, .f32] (.tup [.f32, .f32]) :=
+/-- The sign of the result, the magnitude words and the original arguments. -/
+abbrev InCtx : List Ty := [.bool, .u32, .u32, .u32, .u32, .f32, .f32]
+
+abbrev InBody := Exp InCtx (.tup [.f32, .f32])
+
+def inCore (nf : Bool) (T : List (BitVec 64)) : InBody :=
+  .let_ "yd" (.ext (v# 5))
+  (.let_ "x'" (.ofBits (v# 3))
+  (fkInIR nf T (gIR nf (.let_ "t" (.mul64 (v# 10) (v# 0)) (endsTIR (v# 12))))))
+
+def inGate (pr : Bool) (body : InBody) : Exp [.f32, .f32] (.tup [.f32, .f32]) :=
   .note (.rem "Only for normal |x| != 1, finite y != 0, and x > 0 or y an integer; NaN leaves") <|
   .note (.rem "the rest to the round-to-nearest program.") <|
   .let_ "ux" (.bits (v# 1))
@@ -94,13 +103,14 @@ def powInIR (nf pr : Bool) (T : List (BitVec 64)) : Exp [.f32, .f32] (.tup [.f32
         (.let_ "neg" (match pr with
           | true => .bconst false
           | false => .ite (.ult (v# 3) (.word 0x80000000#32)) (.bconst false) (Mathri.Pow.yOddIR (v# 0)))
-        -- [neg, ay, ax, uy, ux, y, x]
-        (.let_ "yd" (.ext (v# 5))
-        (.let_ "x'" (.ofBits (v# 3))
-        (fkInIR nf T (gIR nf (.let_ "t" (.mul64 (v# 10) (v# 0)) (endsTIR (v# 12)))))))) 
+        body)
         nanInIR)
       nanInIR))
     nanInIR))))
+
+/-- The program on `[y, x]`: `powf`, or `powr` (`pr`). -/
+def powInIR (nf pr : Bool) (T : List (BitVec 64)) : Exp [.f32, .f32] (.tup [.f32, .f32]) :=
+  inGate pr (inCore nf T)
 
 def powInFn (nf pr : Bool) (name : String) : Fn2I := ⟨name, powInIR nf pr tab⟩
 
@@ -143,7 +153,7 @@ def powInM (nf pr : Bool) (m : Mode) (T : List (BitVec 64)) (x y : Binary32) : E
     endsTM m (negIn pr (wordOf x) (wordOf y)) (powT nf m T (absF x) y)
   else nanE
 
-private theorem wordEndsIR_evalM (m : Mode) (pool : Nat → Binary32) {Γ : List Ty}
+theorem wordEndsIR_evalM (m : Mode) (pool : Nat → Binary32) {Γ : List Ty}
     (w : Exp Γ .u32) (s : Exp Γ .bool) (ρ : Env Γ) :
     (wordEndsIR w s).evalM m pool ρ = wordE (w.evalM m pool ρ) (s.evalM m pool ρ) := by
   simp only [wordEndsIR, Exp.evalM]
@@ -178,7 +188,7 @@ private theorem yOddIR_evalM {Γ : List Ty} (m : Mode) (pool : Nat → Binary32)
 local notation "consts" => (fun w => (ExecFloat.Binary.ofNatBits w : Binary32))
 
 /-- `absF` is finite and positive, and the domain of the logarithm. -/
-private theorem abs_dom {pr : Bool} {x y : Binary32} (h : domIn pr (wordOf x) (wordOf y) = true) :
+theorem in_abs_dom {pr : Bool} {x y : Binary32} (h : domIn pr (wordOf x) (wordOf y) = true) :
     powfG'.evalP P0 (.cons y (.cons (absF x) .nil)) = true ∧ F32.Fin32 x ∧ F32.Fin32 y ∧
       F32.val (absF x) = |F32.val x| ∧ F32.val x ≠ 0 ∧ F32.val y ≠ 0 ∧ |F32.val x| ≠ 1 := by
   unfold domIn at h
@@ -222,9 +232,15 @@ private theorem abs_dom {pr : Bool} {x y : Binary32} (h : domIn pr (wordOf x) (w
     have := (powfG'_dom g).2.2.2.1
     exact this (va.trans c)
 
-theorem powInIR_evalM (nf pr : Bool) (m : Mode) (T : List (BitVec 64)) (x y : Binary32) :
-    (powInIR nf pr T).evalM m consts (.cons y (.cons x .nil)) = powInM nf pr m T x y := by
-  unfold powInM
+def inArgs (pr : Bool) (x y : Binary32) : Env InCtx :=
+  .cons (negIn pr (wordOf x) (wordOf y)) (.cons (wordOf y &&& 0x7fffffff#32)
+    (.cons (wordOf x &&& 0x7fffffff#32) (.cons (wordOf y) (.cons (wordOf x)
+      (.cons y (.cons x .nil))))))
+
+theorem inGate_evalM (pr : Bool) (m : Mode) (body : InBody) (x y : Binary32) :
+    (inGate pr body).evalM m consts (.cons y (.cons x .nil)) =
+      if domIn pr (wordOf x) (wordOf y) = true then body.evalM m consts (inArgs pr x y)
+      else nanE := by
   have nanI : ∀ {Γ : List Ty} (ρ : Env Γ), (nanInIR).evalM m consts ρ = nanE := fun _ => rfl
   by_cases h : domIn pr (wordOf x) (wordOf y) = true
   swap
@@ -232,7 +248,7 @@ theorem powInIR_evalM (nf pr : Bool) (m : Mode) (T : List (BitVec 64)) (x y : Bi
     unfold domIn at h
     simp only [Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true', decide_eq_false_iff_not,
       not_and] at h
-    unfold powInIR
+    unfold inGate
     simp only [Exp.evalM, Env.get, nanI, decide_eq_true_eq]
     change (if ((wordOf x &&& 0x7fffffff#32) - 0x00800000#32).toNat < (0x7f000000#32).toNat then
       (if wordOf x &&& 0x7fffffff#32 = 0x3f800000#32 then nanE else
@@ -253,13 +269,10 @@ theorem powInIR_evalM (nf pr : Bool) (m : Mode) (T : List (BitVec 64)) (x y : Bi
       simp only [Bool.not_true, Bool.false_and, Bool.or_false, decide_eq_true_eq]
       exact c4
   rw [ite_eq_left h]
-  obtain ⟨g, fx, fy, -, -, -, -⟩ := abs_dom h
-  have fa : F32.Fin32 (absF x) := (powfG'_ends g).1
   unfold domIn at h
   simp only [Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true', decide_eq_false_iff_not] at h
   obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := h
-  have ey : extM m y = extF y := extM_eq m fy
-  unfold powInIR
+  unfold inGate
   simp only [Exp.evalM, Env.get, decide_eq_true_eq]
   change (if ((wordOf x &&& 0x7fffffff#32) - 0x00800000#32).toNat < (0x7f000000#32).toNat then
       (if wordOf x &&& 0x7fffffff#32 = 0x3f800000#32 then nanE else
@@ -278,17 +291,6 @@ theorem powInIR_evalM (nf pr : Bool) (m : Mode) (T : List (BitVec 64)) (x y : Bi
     · simp only [Exp.evalM, Env.get, decide_eq_true_eq]
       simp only [Bool.not_true, Bool.false_and, Bool.or_false, decide_eq_true_eq] at h4
       exact h4
-  obtain ⟨j, u, ix, e1⟩ := fkInIR_evalM (Γ := [.f64, .bool, .u32, .u32, .u32, .u32, .f32, .f32])
-    nf m consts T (gIR nf (.let_ "t" (.mul64 (v# 10) (v# 0)) (endsTIR (v# 12)))) fa
-    (.cons (extF y) (.cons (negIn pr (wordOf x) (wordOf y)) (.cons (wordOf y &&& 0x7fffffff#32)
-      (.cons (wordOf x &&& 0x7fffffff#32) (.cons (wordOf y) (.cons (wordOf x) (.cons y (.cons x
-      .nil))))))))
-  obtain ⟨p, q, w2, e2⟩ := gIR_evalM (Γ := [.u32, .u32, .u64, .f32, .f64, .bool, .u32, .u32, .u32,
-      .u32, .f32, .f32]) nf m consts
-    (.let_ "t" (.mul64 (v# 10) (v# 0)) (endsTIR (v# 12))) (ktM m T (absF x)) (wM nf m T (absF x))
-    (.cons j (.cons u (.cons ix (.cons (absF x) (.cons (extF y) (.cons (negIn pr (wordOf x)
-      (wordOf y)) (.cons (wordOf y &&& 0x7fffffff#32) (.cons (wordOf x &&& 0x7fffffff#32) (.cons
-      (wordOf y) (.cons (wordOf x) (.cons y (.cons x .nil))))))))))))
   have neg : ∀ (ρ : Env [.u32, .u32, .u32, .u32, .f32, .f32]),
       ρ = .cons (wordOf y &&& 0x7fffffff#32) (.cons (wordOf x &&& 0x7fffffff#32)
         (.cons (wordOf y) (.cons (wordOf x) (.cons y (.cons x .nil))))) →
@@ -306,7 +308,32 @@ theorem powInIR_evalM (nf pr : Bool) (m : Mode) (T : List (BitVec 64)) (x y : Bi
       · rw [ite_eq_left d, decide_eq_true d]; rfl
       · rw [ite_eq_right d, decide_eq_false d]; rfl
     · rfl
-  have n := neg _ rfl
+  unfold inArgs
+  rw [← neg _ rfl]
+
+theorem powInIR_evalM (nf pr : Bool) (m : Mode) (T : List (BitVec 64)) (x y : Binary32) :
+    (powInIR nf pr T).evalM m consts (.cons y (.cons x .nil)) = powInM nf pr m T x y := by
+  unfold powInM
+  rw [powInIR, inGate_evalM]
+  by_cases h : domIn pr (wordOf x) (wordOf y) = true
+  swap
+  · rw [ite_eq_right h, ite_eq_right h]
+  rw [ite_eq_left h, ite_eq_left h]
+  obtain ⟨g, _, fy, -, -, -, -⟩ := in_abs_dom h
+  have fa : F32.Fin32 (absF x) := (powfG'_ends g).1
+  have ey : extM m y = extF y := extM_eq m fy
+  unfold inArgs inCore
+  obtain ⟨j, u, ix, e1⟩ := fkInIR_evalM (Γ := [.f64, .bool, .u32, .u32, .u32, .u32, .f32, .f32])
+    nf m consts T (gIR nf (.let_ "t" (.mul64 (v# 10) (v# 0)) (endsTIR (v# 12)))) fa
+    (.cons (extF y) (.cons (negIn pr (wordOf x) (wordOf y)) (.cons (wordOf y &&& 0x7fffffff#32)
+      (.cons (wordOf x &&& 0x7fffffff#32) (.cons (wordOf y) (.cons (wordOf x) (.cons y (.cons x
+      .nil))))))))
+  obtain ⟨p, q, w2, e2⟩ := gIR_evalM (Γ := [.u32, .u32, .u64, .f32, .f64, .bool, .u32, .u32, .u32,
+      .u32, .f32, .f32]) nf m consts
+    (.let_ "t" (.mul64 (v# 10) (v# 0)) (endsTIR (v# 12))) (ktM m T (absF x)) (wM nf m T (absF x))
+    (.cons j (.cons u (.cons ix (.cons (absF x) (.cons (extF y) (.cons (negIn pr (wordOf x)
+      (wordOf y)) (.cons (wordOf y &&& 0x7fffffff#32) (.cons (wordOf x &&& 0x7fffffff#32) (.cons
+      (wordOf y) (.cons (wordOf x) (.cons y (.cons x .nil))))))))))))
   have e3 : (endsTIR (Γ := [.f64, .f64, .f64, .f64, .f64, .f64, .u32, .u32, .u64, .f32, .f64, .bool,
       .u32, .u32, .u32, .u32, .f32, .f32]) (v# 12)).evalM m consts
       (.cons (powT nf m T (absF x) y) (.cons (gM nf m (wM nf m T (absF x)) (ktM m T (absF x)))
@@ -322,11 +349,8 @@ theorem powInIR_evalM (nf pr : Bool) (m : Mode) (T : List (BitVec 64)) (x y : Bi
       (.cons (wordOf x &&& 0x7fffffff#32) (.cons (wordOf y) (.cons (wordOf x)
       (.cons y (.cons x .nil))))))))) :
       Env [.f32, .f64, .bool, .u32, .u32, .u32, .u32, .f32, .f32])) ?_ ?_
-  · rw [← n, ← ey]
-    cases pr
-    all_goals
-      simp only [Exp.evalM, Env.get]
-      rfl
+  · rw [← ey]
+    rfl
   · rw [e1, e2, Exp.evalM]
     exact e3
 
@@ -507,7 +531,7 @@ theorem powIn_spec {R Lh Ll : List (BitVec 64)} (hT : l64TabOK R Lh Ll = true) (
   swap
   · rw [ite_eq_right h]; exact .inl (by decide +kernel)
   rw [ite_eq_left h]
-  obtain ⟨g, fx, fy, va, x0, y0, x1⟩ := abs_dom h
+  obtain ⟨g, fx, fy, va, x0, y0, x1⟩ := in_abs_dom h
   obtain ⟨ft, et, X0, XB⟩ := powT_spec nf m hT g
   have pa : 0 < F32.val (absF x) := by rw [va]; exact abs_pos.2 x0
   rcases endsTM_spec m ft X0 XB et (negIn pr (wordOf x) (wordOf y)) with c | c

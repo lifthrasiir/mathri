@@ -1285,30 +1285,33 @@ structure AltInRef where
   {Fn : Type}
   k : InKind Fn
   fn : Fn
+  scalar : Option Fn
   dom : AltOn
   theorem_ : String
 
 def altInRefs : List AltInRef :=
-  reg.altInsNoFma.map (fun a => ⟨a.F.progs, a.fn, .all, a.theorem_⟩) ++
-    reg.tryInsNoFma.map (fun a => ⟨a.F.progs, a.fn, .notNaNIn, a.theorem_⟩) ++
-    reg.tryInsNoFmaF.map fun a => ⟨a.F.progs, a.fn, .notNaNIn, a.theorem_⟩
+  reg.altInsNoFma.map (fun a => ⟨a.F.progs, a.fn, none, .all, a.theorem_⟩) ++
+    reg.tryInsNoFma.map (fun a => ⟨a.F.progs, a.fn, a.scalar.map Subtype.val, .notNaNIn, a.theorem_⟩) ++
+    reg.tryInsNoFmaF.map fun a => ⟨a.F.progs, a.fn, none, .notNaNIn, a.theorem_⟩
 
 /-- The FMA-free interval version `p` with the program of an entry of `Mathri.Registry.altInsNoFma` outside
 round-to-nearest, in place of the rounding-mode guard: another program of the family that encloses in every
 mode, where the one of round-to-nearest is the faster there. An entry of `Mathri.Registry.tryInsNoFma` does
 it but for the arguments it leaves to the change of mode. -/
 def withAltIn (p : Prog) : Except String Prog := do
-  let some ⟨k, fn, dom, thm⟩ := altInRefs.find? (fun a => a.k.name a.fn == p.name) | return p
-  if k.hasFma fn then throw s!"{p.name}: in Registry.altInsNoFma or tryInsNoFma with a program that uses FMA"
+  let some ⟨k, fn, scalar, dom, thm⟩ := altInRefs.find? (fun a => a.k.name a.fn == p.name) | return p
+  let sf := scalar.getD fn
+  if k.hasFma fn || k.hasFma sf then throw s!"{p.name}: in Registry.altInsNoFma or tryInsNoFma with a program that uses FMA"
   -- a program that leaves arguments to `p`'s own may be one that cannot fail (`Mathri.TryInF`)
-  if k.hasFail fn != p.fails && !(dom matches .notNaNIn && p.fails) then
+  if k.hasFail fn != k.hasFail sf || k.hasFail fn != p.fails && !(dom matches .notNaNIn && p.fails) then
     throw s!"{p.name}: in Registry.altInsNoFma, one program can fail, one not"
   if !p.ival then
     throw s!"{p.name}: in Registry.altInsNoFma or tryInsNoFma, but no interval version"
   let g := InKind.rename k fn (anyName p.name)
+  let sg := InKind.rename k sf (anyName p.name)
   let r : Alt64Ref := { name := p.name, implThm := "", acc := .cr, is64 := k.is64, sig := Sig.of k.arity k.intArg,
                         altName := anyName p.name, fma := false,
-                        code := printInFn "in" k g, vcode := printInVec "in" k g,
+                        code := printInFn "in" k sg, vcode := printInVec "in" k g,
                         dom, theorem_ := thm }
   let alt := some (implName r.altName, thm)
   -- the same program with and without FMA: two, as the one with FMA may have a guard of its own

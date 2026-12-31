@@ -222,6 +222,8 @@ Outside round-to-nearest, `powf`, `powrf` and `pownf` first run another program 
 
 The scalar `pN` programs of `powf` and `powrf` test the magnitude of `y` before running the kernel ([`Scalar.lean`](../Mathri/Pow/F32/AnyMode/Scalar.lean)). On the same domain, `2^-24 ≤ |log2 |x|| ≤ 128`, which gives two shortcuts.
 
+The scalar interval programs use a tighter cutoff on the small side ([`InScalar.lean`](../Mathri/Pow/F32/AnyMode/InScalar.lean)). Below `2^-38` in magnitude, `y` puts `|y·log2 |x||` below `2^-31`, so the sign of the product determines the cell adjacent to 1. At or above `2^32`, the magnitude of the product is at least 256. The cell is then either [0, 2^-149] or [max finite, +∞] before applying the sign. `InScalar.same` proves equality to the SPMD kernel's two ends in every mode, including the requests for the fallback.
+
 - for `|y| < 2^-34`, `|t| < 2^-27` and 1 is within one ulp,
 - for `|y| ≥ 2^32`, `|t| ≥ 256`. Return zero for a negative product and infinity for a positive one. Its sign is the sign of `y` reversed when `|x| < 1`.
 

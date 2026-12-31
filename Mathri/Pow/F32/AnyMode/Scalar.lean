@@ -73,7 +73,7 @@ private theorem small {X : ℝ} {p : ℤ} (hp : 0 ≤ p) (h : X ≤ -256) :
 /-- The magnitude word. -/
 def mag (u : BitVec 32) : BitVec 32 := u &&& 0x7fffffff#32
 
-private theorem mag_word (x : Binary32) :
+theorem mag_word (x : Binary32) :
     (mag (wordOf x)).toNat = ExecFloat.Binary.toNatBits x % 2 ^ 31 := by
   rw [mag, BitVec.toNat_and, F32.wordOf_toNat, show (0x7fffffff#32).toNat = 2 ^ 31 - 1 from rfl,
     Nat.and_two_pow_sub_one_eq_mod]

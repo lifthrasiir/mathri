@@ -389,64 +389,80 @@ MATHRI_IMPL_TRY mathri_f32_in mathri_impl_powrf_in_any(float x, float y) {
       if (ay - 1 < 0x7f7fffff) {
         if (ux < 0x80000000) {
           const int neg = 0;
-          const double yd = mathri_f2d(y);
-          const float xp = mathri_float(ax);
-          // log2 x = kt + log2(1 + w): z = 2^-k*x, w = z*R[j] - 1 (exact), kt = k - log2 R[j]
-          const uint64_t ix = mathri_bits64(mathri_f2d(xp));
-          const uint32_t u = mathri_bits(xp) + 0xccaaaa;
-          const uint32_t j = ((u >> 16) & 127) << 1;
-          const double w = mathri_double(ix - ((ix + UINT64_C(0x19955555555555)) & UINT64_C(0xfff0000000000000)) + UINT64_C(0x4000000000000000)) * mathri_double(mathri_tab_powf_inv_log2[j]) + (-0x1p0);
-          const double kt = mathri_double(UINT64_C(0x4338000000000000) + (u >> 23)) - kd17 + mathri_double((mathri_tab_powf_inv_log2 + j)[1]);
-          // g = kt + log2(1 + w) = log2 x
-          const double w2 = w * w;
-          const double q = w2 * (w * kd13 + kd14) + (w * kd15 + kd16);
-          const double p = w * kd12 + kt;
-          const double g = w2 * q + p;
-          const double t = yd * g;
-          // |t| < 2^-30: 2^t is in the cell below or above 1
-          if (t * t < kd0) {
-            const uint32_t w_1 = mathri_sel32_ltd(t, 0.0, 0x3f7fffff, 0x3f800000);
-            return (struct mathri_f32_in){ mathri_float(mathri_sel32(neg, (w_1 + 1) | 0x80000000, w_1)), mathri_float(mathri_sel32(neg, w_1 | 0x80000000, w_1 + 1)) };
-          } else {
-            // Far out the cell is that of the largest float, or of 0
-            if (t < kd1) {
-              if (t < kd2) {
-                return (struct mathri_f32_in){ mathri_float(mathri_sel32(neg, (0u + 1) | 0x80000000, 0)), mathri_float(mathri_sel32(neg, 0 | 0x80000000, 0u + 1)) };
-              } else {
-                if (t < kd3) {
-                  // 2^t is between E*(1 -+ 2^-37)
-                  // E = 2^t: s = t + 1.5*2^46 rounds t to a multiple of 1/64, r = t - (s - SH)
-                  const double s_1 = t + kd11;
-                  const double r = t - (s_1 - kd11);
-                  const uint64_t sb = mathri_bits64(s_1);
-                  // te = 2^(k/64) = T[k mod 64] * 2^floor(k/64), k being the low bits of sb.
-                  const double te = mathri_exp2_pow64(sb);
-                  // q = c1*r + ... + c5*r^5, approximately 2^r - 1; y = te + te*q.
-                  const double q_2 = r * (kd6 + r * (kd7 + r * (kd8 + r * (kd9 + r * kd10))));
-                  const double E = te + te * q_2;
-                  const double lo = E * kd5;
-                  const double hi = E * kd4;
-                  const int s = neg;
-                  const uint64_t hb = mathri_bits64(hi);
-                  const uint64_t lb = mathri_bits64(lo);
-
-                  // The binary32 cell of the magnitude, by integers: the word is the significand of lb
-                  // shifted right by sh (29 for a normal result). Undecided (NaN) if hb is in another cell
-                  // or lb is its lower end.
-                  const uint64_t e = lb >> 52;
-                  const uint64_t sh = mathri_sel64_lt64(e, 897, mathri_sel64_lt64(926 - e, 63, 926 - e, 63), 29);
-                  const uint64_t sig = mathri_low64(lb, 52) | UINT64_C(0x10000000000000);
-                  const uint64_t q_1 = sig >> (sh & 63);
-                  const uint32_t w_2 = (uint32_t)(q_1 + (mathri_sel64_lt64(e, 897, 0, e - 897) << 23));
-                  const uint64_t bad = ((lb ^ hb) >> (mathri_sel64_lt64(sh, 52, sh, 52) & 63)) | mathri_bit64((q_1 << (sh & 63)) == sig);
-                  return (struct mathri_f32_in){ mathri_float(mathri_sel32_eq64(bad, 0, mathri_sel32(s, (w_2 + 1) | 0x80000000, w_2), 0x7fc00000)), mathri_float(mathri_sel32_eq64(bad, 0, mathri_sel32(s, w_2 | 0x80000000, w_2 + 1), 0x7fc00000)) };
-                } else {
-                  return (struct mathri_f32_in){ mathri_float(0x7fc00000), mathri_float(0x7fc00000) };
-                }
-              }
+          if (ay - 0x2c800000 < 0x23000000) {
+            const double yd = mathri_f2d(y);
+            const float xp = mathri_float(ax);
+            // log2 x = kt + log2(1 + w): z = 2^-k*x, w = z*R[j] - 1 (exact), kt = k - log2 R[j]
+            const uint64_t ix = mathri_bits64(mathri_f2d(xp));
+            const uint32_t u = mathri_bits(xp) + 0xccaaaa;
+            const uint32_t j = ((u >> 16) & 127) << 1;
+            const double w = mathri_double(ix - ((ix + UINT64_C(0x19955555555555)) & UINT64_C(0xfff0000000000000)) + UINT64_C(0x4000000000000000)) * mathri_double(mathri_tab_powf_inv_log2[j]) + (-0x1p0);
+            const double kt = mathri_double(UINT64_C(0x4338000000000000) + (u >> 23)) - kd17 + mathri_double((mathri_tab_powf_inv_log2 + j)[1]);
+            // g = kt + log2(1 + w) = log2 x
+            const double w2 = w * w;
+            const double q = w2 * (w * kd13 + kd14) + (w * kd15 + kd16);
+            const double p = w * kd12 + kt;
+            const double g = w2 * q + p;
+            const double t = yd * g;
+            // |t| < 2^-30: 2^t is in the cell below or above 1
+            if (t * t < kd0) {
+              const uint32_t w_1 = mathri_sel32_ltd(t, 0.0, 0x3f7fffff, 0x3f800000);
+              return (struct mathri_f32_in){ mathri_float(mathri_sel32(neg, (w_1 + 1) | 0x80000000, w_1)), mathri_float(mathri_sel32(neg, w_1 | 0x80000000, w_1 + 1)) };
             } else {
-              return (struct mathri_f32_in){ mathri_float(mathri_sel32(neg, (0x7f7fffffu + 1) | 0x80000000, 0x7f7fffff)), mathri_float(mathri_sel32(neg, 0x7f7fffff | 0x80000000, 0x7f7fffffu + 1)) };
+              // Far out the cell is that of the largest float, or of 0
+              if (t < kd1) {
+                if (t < kd2) {
+                  return (struct mathri_f32_in){ mathri_float(mathri_sel32(neg, (0u + 1) | 0x80000000, 0)), mathri_float(mathri_sel32(neg, 0 | 0x80000000, 0u + 1)) };
+                } else {
+                  if (t < kd3) {
+                    // 2^t is between E*(1 -+ 2^-37)
+                    // E = 2^t: s = t + 1.5*2^46 rounds t to a multiple of 1/64, r = t - (s - SH)
+                    const double s_1 = t + kd11;
+                    const double r = t - (s_1 - kd11);
+                    const uint64_t sb = mathri_bits64(s_1);
+                    // te = 2^(k/64) = T[k mod 64] * 2^floor(k/64), k being the low bits of sb.
+                    const double te = mathri_exp2_pow64(sb);
+                    // q = c1*r + ... + c5*r^5, approximately 2^r - 1; y = te + te*q.
+                    const double q_2 = r * (kd6 + r * (kd7 + r * (kd8 + r * (kd9 + r * kd10))));
+                    const double E = te + te * q_2;
+                    const double lo = E * kd5;
+                    const double hi = E * kd4;
+                    const int s = neg;
+                    const uint64_t hb = mathri_bits64(hi);
+                    const uint64_t lb = mathri_bits64(lo);
+
+                    // The binary32 cell of the magnitude, by integers: the word is the significand of lb
+                    // shifted right by sh (29 for a normal result). Undecided (NaN) if hb is in another cell
+                    // or lb is its lower end.
+                    const uint64_t e = lb >> 52;
+                    const uint64_t sh = mathri_sel64_lt64(e, 897, mathri_sel64_lt64(926 - e, 63, 926 - e, 63), 29);
+                    const uint64_t sig = mathri_low64(lb, 52) | UINT64_C(0x10000000000000);
+                    const uint64_t q_1 = sig >> (sh & 63);
+                    const uint32_t w_2 = (uint32_t)(q_1 + (mathri_sel64_lt64(e, 897, 0, e - 897) << 23));
+                    const uint64_t bad = ((lb ^ hb) >> (mathri_sel64_lt64(sh, 52, sh, 52) & 63)) | mathri_bit64((q_1 << (sh & 63)) == sig);
+                    return (struct mathri_f32_in){ mathri_float(mathri_sel32_eq64(bad, 0, mathri_sel32(s, (w_2 + 1) | 0x80000000, w_2), 0x7fc00000)), mathri_float(mathri_sel32_eq64(bad, 0, mathri_sel32(s, w_2 | 0x80000000, w_2 + 1), 0x7fc00000)) };
+                  } else {
+                    return (struct mathri_f32_in){ mathri_float(0x7fc00000), mathri_float(0x7fc00000) };
+                  }
+                }
+              } else {
+                return (struct mathri_f32_in){ mathri_float(mathri_sel32(neg, (0x7f7fffffu + 1) | 0x80000000, 0x7f7fffff)), mathri_float(mathri_sel32(neg, 0x7f7fffff | 0x80000000, 0x7f7fffffu + 1)) };
+              }
             }
+          } else {
+            uint32_t v1;
+            if (neg) {
+              v1 = (mathri_sel32_lt32(ay, 0x2c800000, mathri_sel32_pos32((ax - 0x3f800000) ^ uy, 0x3f800000, 0x3f7fffff), mathri_sel32_pos32((ax - 0x3f800000) ^ uy, 0x7f7fffff, 0)) + 1) | 0x80000000;
+            } else {
+              v1 = mathri_sel32_lt32(ay, 0x2c800000, mathri_sel32_pos32((ax - 0x3f800000) ^ uy, 0x3f800000, 0x3f7fffff), mathri_sel32_pos32((ax - 0x3f800000) ^ uy, 0x7f7fffff, 0));
+            }
+            uint32_t v2;
+            if (neg) {
+              v2 = mathri_sel32_lt32(ay, 0x2c800000, mathri_sel32_pos32((ax - 0x3f800000) ^ uy, 0x3f800000, 0x3f7fffff), mathri_sel32_pos32((ax - 0x3f800000) ^ uy, 0x7f7fffff, 0)) | 0x80000000;
+            } else {
+              v2 = mathri_sel32_lt32(ay, 0x2c800000, mathri_sel32_pos32((ax - 0x3f800000) ^ uy, 0x3f800000, 0x3f7fffff), mathri_sel32_pos32((ax - 0x3f800000) ^ uy, 0x7f7fffff, 0)) + 1;
+            }
+            return (struct mathri_f32_in){ mathri_float(v1), mathri_float(v2) };
           }
         } else {
           return (struct mathri_f32_in){ mathri_float(0x7fc00000), mathri_float(0x7fc00000) };
@@ -573,64 +589,80 @@ MATHRI_IMPL_TRY mathri_f32_in mathri_impl_powrf_in_any(float x, float y) {
       if (ay - 1 < 0x7f7fffff) {
         if (ux < 0x80000000) {
           const int neg = 0;
-          const double yd = mathri_f2d(y);
-          const float xp = mathri_float(ax);
-          // log2 x = kt + log2(1 + w): z = 2^-k*x, w = z*R[j] - 1 (exact), kt = k - log2 R[j]
-          const uint64_t ix = mathri_bits64(mathri_f2d(xp));
-          const uint32_t u = mathri_bits(xp) + 0xccaaaa;
-          const uint32_t j = ((u >> 16) & 127) << 1;
-          const double w = mathri_double(ix - ((ix + UINT64_C(0x19955555555555)) & UINT64_C(0xfff0000000000000)) + UINT64_C(0x4000000000000000)) * mathri_double(mathri_tab_powf_inv_log2[j]) + (-0x1p0);
-          const double kt = mathri_double(UINT64_C(0x4338000000000000) + (u >> 23)) - kd17 + mathri_double((mathri_tab_powf_inv_log2 + j)[1]);
-          // g = kt + log2(1 + w) = log2 x
-          const double w2 = w * w;
-          const double q = w2 * (w * kd13 + kd14) + (w * kd15 + kd16);
-          const double p = w * kd12 + kt;
-          const double g = w2 * q + p;
-          const double t = yd * g;
-          // |t| < 2^-30: 2^t is in the cell below or above 1
-          if (t * t < kd0) {
-            const uint32_t w_1 = mathri_sel32_ltd(t, 0.0, 0x3f7fffff, 0x3f800000);
-            return (struct mathri_f32_in){ mathri_float(mathri_sel32(neg, (w_1 + 1) | 0x80000000, w_1)), mathri_float(mathri_sel32(neg, w_1 | 0x80000000, w_1 + 1)) };
-          } else {
-            // Far out the cell is that of the largest float, or of 0
-            if (t < kd1) {
-              if (t < kd2) {
-                return (struct mathri_f32_in){ mathri_float(mathri_sel32(neg, (0u + 1) | 0x80000000, 0)), mathri_float(mathri_sel32(neg, 0 | 0x80000000, 0u + 1)) };
-              } else {
-                if (t < kd3) {
-                  // 2^t is between E*(1 -+ 2^-37)
-                  // E = 2^t: s = t + 1.5*2^46 rounds t to a multiple of 1/64, r = t - (s - SH)
-                  const double s_1 = t + kd11;
-                  const double r = t - (s_1 - kd11);
-                  const uint64_t sb = mathri_bits64(s_1);
-                  // te = 2^(k/64) = T[k mod 64] * 2^floor(k/64), k being the low bits of sb.
-                  const double te = mathri_exp2_pow64(sb);
-                  // q = c1*r + ... + c5*r^5, approximately 2^r - 1; y = te + te*q.
-                  const double q_2 = r * (kd6 + r * (kd7 + r * (kd8 + r * (kd9 + r * kd10))));
-                  const double E = te + te * q_2;
-                  const double lo = E * kd5;
-                  const double hi = E * kd4;
-                  const int s = neg;
-                  const uint64_t hb = mathri_bits64(hi);
-                  const uint64_t lb = mathri_bits64(lo);
-
-                  // The binary32 cell of the magnitude, by integers: the word is the significand of lb
-                  // shifted right by sh (29 for a normal result). Undecided (NaN) if hb is in another cell
-                  // or lb is its lower end.
-                  const uint64_t e = lb >> 52;
-                  const uint64_t sh = mathri_sel64_lt64(e, 897, mathri_sel64_lt64(926 - e, 63, 926 - e, 63), 29);
-                  const uint64_t sig = mathri_low64(lb, 52) | UINT64_C(0x10000000000000);
-                  const uint64_t q_1 = sig >> (sh & 63);
-                  const uint32_t w_2 = (uint32_t)(q_1 + (mathri_sel64_lt64(e, 897, 0, e - 897) << 23));
-                  const uint64_t bad = ((lb ^ hb) >> (mathri_sel64_lt64(sh, 52, sh, 52) & 63)) | mathri_bit64((q_1 << (sh & 63)) == sig);
-                  return (struct mathri_f32_in){ mathri_float(mathri_sel32_eq64(bad, 0, mathri_sel32(s, (w_2 + 1) | 0x80000000, w_2), 0x7fc00000)), mathri_float(mathri_sel32_eq64(bad, 0, mathri_sel32(s, w_2 | 0x80000000, w_2 + 1), 0x7fc00000)) };
-                } else {
-                  return (struct mathri_f32_in){ mathri_float(0x7fc00000), mathri_float(0x7fc00000) };
-                }
-              }
+          if (ay - 0x2c800000 < 0x23000000) {
+            const double yd = mathri_f2d(y);
+            const float xp = mathri_float(ax);
+            // log2 x = kt + log2(1 + w): z = 2^-k*x, w = z*R[j] - 1 (exact), kt = k - log2 R[j]
+            const uint64_t ix = mathri_bits64(mathri_f2d(xp));
+            const uint32_t u = mathri_bits(xp) + 0xccaaaa;
+            const uint32_t j = ((u >> 16) & 127) << 1;
+            const double w = mathri_double(ix - ((ix + UINT64_C(0x19955555555555)) & UINT64_C(0xfff0000000000000)) + UINT64_C(0x4000000000000000)) * mathri_double(mathri_tab_powf_inv_log2[j]) + (-0x1p0);
+            const double kt = mathri_double(UINT64_C(0x4338000000000000) + (u >> 23)) - kd17 + mathri_double((mathri_tab_powf_inv_log2 + j)[1]);
+            // g = kt + log2(1 + w) = log2 x
+            const double w2 = w * w;
+            const double q = w2 * (w * kd13 + kd14) + (w * kd15 + kd16);
+            const double p = w * kd12 + kt;
+            const double g = w2 * q + p;
+            const double t = yd * g;
+            // |t| < 2^-30: 2^t is in the cell below or above 1
+            if (t * t < kd0) {
+              const uint32_t w_1 = mathri_sel32_ltd(t, 0.0, 0x3f7fffff, 0x3f800000);
+              return (struct mathri_f32_in){ mathri_float(mathri_sel32(neg, (w_1 + 1) | 0x80000000, w_1)), mathri_float(mathri_sel32(neg, w_1 | 0x80000000, w_1 + 1)) };
             } else {
-              return (struct mathri_f32_in){ mathri_float(mathri_sel32(neg, (0x7f7fffffu + 1) | 0x80000000, 0x7f7fffff)), mathri_float(mathri_sel32(neg, 0x7f7fffff | 0x80000000, 0x7f7fffffu + 1)) };
+              // Far out the cell is that of the largest float, or of 0
+              if (t < kd1) {
+                if (t < kd2) {
+                  return (struct mathri_f32_in){ mathri_float(mathri_sel32(neg, (0u + 1) | 0x80000000, 0)), mathri_float(mathri_sel32(neg, 0 | 0x80000000, 0u + 1)) };
+                } else {
+                  if (t < kd3) {
+                    // 2^t is between E*(1 -+ 2^-37)
+                    // E = 2^t: s = t + 1.5*2^46 rounds t to a multiple of 1/64, r = t - (s - SH)
+                    const double s_1 = t + kd11;
+                    const double r = t - (s_1 - kd11);
+                    const uint64_t sb = mathri_bits64(s_1);
+                    // te = 2^(k/64) = T[k mod 64] * 2^floor(k/64), k being the low bits of sb.
+                    const double te = mathri_exp2_pow64(sb);
+                    // q = c1*r + ... + c5*r^5, approximately 2^r - 1; y = te + te*q.
+                    const double q_2 = r * (kd6 + r * (kd7 + r * (kd8 + r * (kd9 + r * kd10))));
+                    const double E = te + te * q_2;
+                    const double lo = E * kd5;
+                    const double hi = E * kd4;
+                    const int s = neg;
+                    const uint64_t hb = mathri_bits64(hi);
+                    const uint64_t lb = mathri_bits64(lo);
+
+                    // The binary32 cell of the magnitude, by integers: the word is the significand of lb
+                    // shifted right by sh (29 for a normal result). Undecided (NaN) if hb is in another cell
+                    // or lb is its lower end.
+                    const uint64_t e = lb >> 52;
+                    const uint64_t sh = mathri_sel64_lt64(e, 897, mathri_sel64_lt64(926 - e, 63, 926 - e, 63), 29);
+                    const uint64_t sig = mathri_low64(lb, 52) | UINT64_C(0x10000000000000);
+                    const uint64_t q_1 = sig >> (sh & 63);
+                    const uint32_t w_2 = (uint32_t)(q_1 + (mathri_sel64_lt64(e, 897, 0, e - 897) << 23));
+                    const uint64_t bad = ((lb ^ hb) >> (mathri_sel64_lt64(sh, 52, sh, 52) & 63)) | mathri_bit64((q_1 << (sh & 63)) == sig);
+                    return (struct mathri_f32_in){ mathri_float(mathri_sel32_eq64(bad, 0, mathri_sel32(s, (w_2 + 1) | 0x80000000, w_2), 0x7fc00000)), mathri_float(mathri_sel32_eq64(bad, 0, mathri_sel32(s, w_2 | 0x80000000, w_2 + 1), 0x7fc00000)) };
+                  } else {
+                    return (struct mathri_f32_in){ mathri_float(0x7fc00000), mathri_float(0x7fc00000) };
+                  }
+                }
+              } else {
+                return (struct mathri_f32_in){ mathri_float(mathri_sel32(neg, (0x7f7fffffu + 1) | 0x80000000, 0x7f7fffff)), mathri_float(mathri_sel32(neg, 0x7f7fffff | 0x80000000, 0x7f7fffffu + 1)) };
+              }
             }
+          } else {
+            uint32_t v1;
+            if (neg) {
+              v1 = (mathri_sel32_lt32(ay, 0x2c800000, mathri_sel32_pos32((ax - 0x3f800000) ^ uy, 0x3f800000, 0x3f7fffff), mathri_sel32_pos32((ax - 0x3f800000) ^ uy, 0x7f7fffff, 0)) + 1) | 0x80000000;
+            } else {
+              v1 = mathri_sel32_lt32(ay, 0x2c800000, mathri_sel32_pos32((ax - 0x3f800000) ^ uy, 0x3f800000, 0x3f7fffff), mathri_sel32_pos32((ax - 0x3f800000) ^ uy, 0x7f7fffff, 0));
+            }
+            uint32_t v2;
+            if (neg) {
+              v2 = mathri_sel32_lt32(ay, 0x2c800000, mathri_sel32_pos32((ax - 0x3f800000) ^ uy, 0x3f800000, 0x3f7fffff), mathri_sel32_pos32((ax - 0x3f800000) ^ uy, 0x7f7fffff, 0)) | 0x80000000;
+            } else {
+              v2 = mathri_sel32_lt32(ay, 0x2c800000, mathri_sel32_pos32((ax - 0x3f800000) ^ uy, 0x3f800000, 0x3f7fffff), mathri_sel32_pos32((ax - 0x3f800000) ^ uy, 0x7f7fffff, 0)) + 1;
+            }
+            return (struct mathri_f32_in){ mathri_float(v1), mathri_float(v2) };
           }
         } else {
           return (struct mathri_f32_in){ mathri_float(0x7fc00000), mathri_float(0x7fc00000) };
