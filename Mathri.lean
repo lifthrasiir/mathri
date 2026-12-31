@@ -4633,6 +4633,7 @@ public import Mathri.Real.SinTaylor
 public import Mathri.Real.Tanh
 public import Mathri.Registry
 public import Mathri.Registry.AnyNoFma
+public import Mathri.Registry.SmallArc
 public import Mathri.Registry.NoFma
 public import Mathri.Registry.Special
 public import Mathri.Registry.Tables
@@ -5230,6 +5231,7 @@ public import Mathri.Real.ArcCell
 public import Mathri.Real.Nbr
 public import Mathri.Promise.Alt2
 public import Mathri.Promise.AltDir64
+public import Mathri.Promise.Sparse64
 public import Mathri.Promise.AltHot
 public import Mathri.Promise.Far
 public import Mathri.Promise.Try

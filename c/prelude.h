@@ -832,6 +832,37 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
 #define MATHRI_RM_TRYIV(T, L, f, params, args, g, gargs, T1, f1, args1)
 #endif
 
+/* A vector of copies needs no switch to round-to-nearest. */
+#if MATHRI_RM_GUARD && MATHRI_M4
+#define MATHRI_RM_SMALL64(f, x, test, value) \
+  if (mathri_expect(MATHRI_RM_NOT_RN(), 0)) { \
+    if (test) return (value); \
+    return f##__rn(x); \
+  }
+#else
+#define MATHRI_RM_SMALL64(f, x, test, value) MATHRI_RM_ENTRY(f, x)
+#endif
+
+/* Directed vector entries with a certified expression for small arguments.
+   On sparse vectors compute that expression and repair the other lanes with
+   the usual scalar entry. The expressions small and other see mathri_i. */
+#if MATHRI_RM_GUARD && MATHRI_M4
+#define MATHRI_RM_SPARSE64(f, L, b, x, small, other) \
+  if (mathri_expect(MATHRI_RM_NOT_RN(), 0)) { \
+    unsigned mathri_n = 0; \
+    for (int mathri_i = 0; mathri_i < (L); mathri_i++) \
+      mathri_n += !MATHRI_RM_ALT64_IN((x)[mathri_i], b); \
+    if (!MATHRI_RM_FEW(mathri_n, L)) return f##__try(x); \
+    mathri_f64x##L mathri_y; \
+    for (int mathri_i = 0; mathri_i < (L); mathri_i++) mathri_y[mathri_i] = (small); \
+    for (int mathri_i = 0; mathri_i < (L); mathri_i++) \
+      if (!MATHRI_RM_ALT64_IN((x)[mathri_i], b)) mathri_y[mathri_i] = (other); \
+    return mathri_y; \
+  }
+#else
+#define MATHRI_RM_SPARSE64(f, L, b, x, small, other) MATHRI_RM_ENTRY_TRY(f, x)
+#endif
+
 /* Failure (IR `fail`): a program that cannot decide its result reports the public function that
    was called (fn) and its n arguments on stderr, and aborts. Only programs that can fail call it;
    it is defined once, in shared/fail.c. */

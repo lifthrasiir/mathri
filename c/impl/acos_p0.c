@@ -712,7 +712,7 @@ MATHRI_IMPL_TRY mathri_f64x4 mathri_impl_acos_p0_any_x4(mathri_f64x4 x);
 MATHRI_RM_RETRY(MATHRI_IMPL, mathri_f64x4, mathri_impl_acos_p0_x4)
 MATHRI_RM_ALT64V(mathri_impl_acos_p0, mathri_impl_acos_p0_any_x4, UINT64_C(0x7ff0000000000000), 4)
 MATHRI_IMPL mathri_f64x4 mathri_impl_acos_p0_x4(mathri_f64x4 x) {
-  MATHRI_RM_ENTRY_TRY(mathri_impl_acos_p0_x4, x);
+  MATHRI_RM_SPARSE64(mathri_impl_acos_p0_x4, 4, UINT64_C(0x3c80000000000000), x, mathri_double(UINT64_C(0x3ff921fb54442d18)) + (mathri_double(UINT64_C(0x3c91a62633145c07)) - mathri_double(mathri_bits64(x[mathri_i]) & UINT64_C(0xbfffffffffffffff))), MATHRI_RM_ALT64_IN(x[mathri_i], UINT64_C(0x7ff0000000000000)) ? mathri_impl_acos_p0_any(x[mathri_i]) : mathri_impl_acos_p0__rn(x[mathri_i]));
   const mv_f64x4 xv = mv_in_f64x4(x);
   static const mk_u64x4 mv_u64x4_k[7] MATHRI_POOL_ALIGN(7 * sizeof(mk_u64x4)) = {MK_K_u64x4(UINT64_C(0x3ff0000000000000)), MK_K_u64x4(UINT64_C(0x3c80000000000000)), MK_K_u64x4(UINT64_C(0x3fe6a09e667f3bcd)), MK_K_u64x4(UINT64_C(0x8000000000000000)), MK_K_u64x4(UINT64_C(0x3ff0000000000001)), MK_K_u64x4(UINT64_C(0x7ff8000000000000)), MK_K_u64x4(UINT64_C(0x7fffffffffffffff))};
   const mk_u64x4 *k_u64x4 = mv_u64x4_k;
@@ -991,7 +991,7 @@ MATHRI_IMPL_TRY mathri_f64x8 mathri_impl_acos_p0_any_x8(mathri_f64x8 x);
 MATHRI_RM_RETRY(MATHRI_IMPL, mathri_f64x8, mathri_impl_acos_p0_x8)
 MATHRI_RM_ALT64V(mathri_impl_acos_p0, mathri_impl_acos_p0_any_x8, UINT64_C(0x7ff0000000000000), 8)
 MATHRI_IMPL mathri_f64x8 mathri_impl_acos_p0_x8(mathri_f64x8 x) {
-  MATHRI_RM_ENTRY_TRY(mathri_impl_acos_p0_x8, x);
+  MATHRI_RM_SPARSE64(mathri_impl_acos_p0_x8, 8, UINT64_C(0x3c80000000000000), x, mathri_double(UINT64_C(0x3ff921fb54442d18)) + (mathri_double(UINT64_C(0x3c91a62633145c07)) - mathri_double(mathri_bits64(x[mathri_i]) & UINT64_C(0xbfffffffffffffff))), MATHRI_RM_ALT64_IN(x[mathri_i], UINT64_C(0x7ff0000000000000)) ? mathri_impl_acos_p0_any(x[mathri_i]) : mathri_impl_acos_p0__rn(x[mathri_i]));
   const mv_f64x8 xv = mv_in_f64x8(x);
   static const mk_u64x8 mv_u64x8_k[7] MATHRI_POOL_ALIGN(7 * sizeof(mk_u64x8)) = {MK_K_u64x8(UINT64_C(0x3ff0000000000000)), MK_K_u64x8(UINT64_C(0x3c80000000000000)), MK_K_u64x8(UINT64_C(0x3fe6a09e667f3bcd)), MK_K_u64x8(UINT64_C(0x8000000000000000)), MK_K_u64x8(UINT64_C(0x3ff0000000000001)), MK_K_u64x8(UINT64_C(0x7ff8000000000000)), MK_K_u64x8(UINT64_C(0x7fffffffffffffff))};
   const mk_u64x8 *k_u64x8 = mv_u64x8_k;

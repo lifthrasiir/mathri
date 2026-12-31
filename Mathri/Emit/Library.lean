@@ -983,6 +983,7 @@ structure Alt64Ref where
   vcode : Nat → Code
   dom : AltOn
   theorem_ : String
+  sparse : Option Sparse64 := none
 
 def Alt64Ref.of (any : String → String) (a : AltMode64) : Alt64Ref :=
   let n := a.F.progs.name a.impl.fn
@@ -1010,7 +1011,12 @@ def alt64OnRefs : List (Alt64Ref × Registry.Reach) :=
 def alt64NfRefsNamed (any : String → String) : List Alt64Ref :=
   reg.altModes64NoFma.map (.of any) ++ reg.tryModesNoFma.map (.ofTry any)
 
-def alt64NfRefs : List Alt64Ref := alt64NfRefsNamed anyName
+/-- The ordinary entries followed by those with a certified sparse path. -/
+def allAlt64NfRefsNamed (any : String → String) : List Alt64Ref :=
+  alt64NfRefsNamed any ++
+    reg.sparseModes64NoFma.map fun a => { Alt64Ref.of any a.entry with sparse := some a.small }
+
+def alt64NfRefs : List Alt64Ref := allAlt64NfRefsNamed anyName
 
 /-- Where a program of the caller's mode runs, of the lanes at hand: on every target, on all but the Apple M4,
 or on it alone. -/
@@ -1110,7 +1116,25 @@ def alt64Code (n : String) (a : Alt64Ref) (L : Option Nat) (c : Code) (use : Use
       | .below b, none, _ => out := out.push s!"  MATHRI_RM_ALT64({f}, {gname}, {hex b}, x);"
       | _, some t, some i =>
         out := (out.insertIdx! (i + 1) t).push <|
-          if switch then s!"  {entry}({f'}, {f'}__try, {args});" else s!"  MATHRI_RM_ENTRY_TRY({f'}, {args});"
+          if switch then s!"  {entry}({f'}, {f'}__try, {args});"
+          else Id.run do
+            let plain := s!"  MATHRI_RM_ENTRY_TRY({f'}, {args});"
+            let some w := L | return plain
+            let some s := a.sparse | return plain
+            unless s.lanes.contains w do return plain
+            let x := "x[mathri_i]"
+            -- Even lanes about to be replaced execute the subtraction. Keep them below
+            -- 2 in magnitude so a negative DBL_MAX cannot overflow in round-up.
+            let arg := if s.cut.toNat ≤ 0x4000000000000000 then
+                s!"mathri_double(mathri_bits64({x}) & UINT64_C(0xbfffffffffffffff))"
+              else x
+            let val := match s.expr with
+              | .sub c => s!"mathri_double({hex c}) - {arg}"
+              | .addSub h l => s!"mathri_double({hex h}) + (mathri_double({hex l}) - {arg})"
+            let other := match a.dom with
+              | .below b => s!"MATHRI_RM_ALT64_IN({x}, {hex b}) ? {implName a.altName}({x}) : {f}__rn({x})"
+              | _ => s!"{f}__try({x})"
+            return s!"  MATHRI_RM_SPARSE64({f'}, {w}, {hex s.cut}, x, {val}, {other});"
         tried := true
       | _, _, _ => throw s!"{n}: no macro of the rounding-mode guard"
       k := k + 1
@@ -1147,7 +1171,7 @@ that program's SPMD versions. The FMA-free program does the same with an entry o
 def withAlt64 (p : Prog) : Except String Prog := do
   let a? := if p.when == .nofma then none else alt64Refs.find? (·.name == p.name)
   -- a fallback of `altModes32` may have the name `anyName` and is no `static` function
-  let n? := (alt64NfRefsNamed (if p.alt.isSome then (anyName · ++ "_nf") else anyName)).find? (·.name == p.name)
+  let n? := (allAlt64NfRefsNamed (if p.alt.isSome then (anyName · ++ "_nf") else anyName)).find? (·.name == p.name)
   let o? := if p.when == .nofma then none else alt64OnRefs.find? (·.1.name == p.name)
   if a?.isNone && n?.isNone && o?.isNone then return p
   -- the FMA-free program may take one where the program with FMA has a fallback of `altModes32` (`withAlt`)
@@ -1192,6 +1216,28 @@ def withAlt64 (p : Prog) : Except String Prog := do
       throw s!"{p.name}: in Registry.altModes64NoFma, but the same program in both ladders"
   return q
 
+/-- A vector of small words can finish before switching the rounding mode.
+Only the ordinary FMA vector program with the certified scalar body is eligible. -/
+def withSmallRn64 (p : Prog) : Except String Prog := do
+  let some a := reg.smallRn64.find? (fun a => a.F.progs.name a.impl.fn == p.name) | return p
+  if a.impl.theorem_ != p.theorem_ || a.impl.acc != p.acc || p.vtheorem.isSome || !p.fma then
+    throw s!"{p.name}: expected the certified FMA round-to-nearest program"
+  let vcode (L : Nat) : Code := fun fs => do
+    let (v, fs') ← p.vcode L fs
+    let f := s!"{implName p.name}_x{L}"
+    let guard := s!"  MATHRI_RM_ENTRY({f}, x);"
+    unless (v.defn.splitOn guard).length == 2 do
+      throw s!"{p.name}: expected one round-to-nearest guard at width {L}"
+    let hex (w : BitVec 64) := s!"UINT64_C(0x{String.ofList (Nat.toDigits 16 w.toNat)})"
+    let val := match a.word with
+      | none => "x"
+      | some w => s!"mv_out_f64x{L}((mv_f64x{L})MV_K_f64x{L}(mathri_double({hex w})))"
+    let test := " & ".intercalate ((List.range L).map fun i =>
+      s!"(mathri_abits64(x[{i}]) < {hex a.cut})")
+    let line := s!"  MATHRI_RM_SMALL64({f}, x, {test}, {val});"
+    return ({ v with defn := v.defn.replace guard line }, fs')
+  return { p with vcode }
+
 /-- Entries of `Mathri.AltDir64` and `Mathri.TryDir`, `name` the family. -/
 def altDirRefsOf (ds : List AltDir64) (ts : List TryDir) (name : String) : List Alt64Ref :=
   let n := anyName name
@@ -1210,7 +1256,10 @@ def altDirRefsOf (ds : List AltDir64) (ts : List TryDir) (name : String) : List 
 def altDirRefs (name : String) : List Alt64Ref := altDirRefsOf reg.altDirs64 reg.tryDirs name
 
 /-- The entries of `Mathri.Registry.altDirs64NoFma` and `tryDirsNoFma`. -/
-def altDirNfRefs (name : String) : List Alt64Ref := altDirRefsOf reg.altDirs64NoFma reg.tryDirsNoFma name
+def altDirNfRefs (name : String) : List Alt64Ref :=
+  altDirRefsOf reg.altDirs64NoFma reg.tryDirsNoFma name ++
+    reg.sparseDirs64NoFma.flatMap fun a =>
+      (altDirRefsOf [a.entry] [] name).map fun r => { r with sparse := some a.small }
 
 /-- `p` with the fast paths of `Mathri.Registry.altDirs64` or `tryDirs` for its directed modes (`withDir`): the
 program with hardware FMA and its SPMD versions run it first outside round-to-nearest, and take the interval
@@ -1255,7 +1304,7 @@ program of `Mathri.Registry.crModes64NoFma`: right in every mode by itself, it h
 take the inputs that the entry leaves (`withAltDir64`). -/
 def first64Of (p : Prog) : Option Alt64Ref :=
   if p.nf.isSome && p.dir.isNone && cr64Names.contains p.name && crNfRefs.any (·.1 == p.name) then
-    reg.altDirs64NoFma.findSome? fun d =>
+    (reg.altDirs64NoFma ++ reg.sparseDirs64NoFma.map (·.entry)).findSome? fun d =>
       if s!"mathri_{d.func}_cr" == p.name then
         (altDirRefsOf [d] [] p.name).head?.map ({ · with dom := .first d.lo d.bound d.worth })
       else none
@@ -2028,7 +2077,7 @@ def check : IO (Option Checked) := do
       | .ok es => pure es
       | .error e => fail e; pure []
     for (work, nwork, m?, n?) in entries do
-      match (progOf φ.F work nwork m? n?).map ({ · with unit := φ.unit }) >>= (withDir · d) >>= withAltDir64 >>= withFirst64 >>= withCR >>= withAny >>= withAlt >>= withAlt64 with
+      match (progOf φ.F work nwork m? n?).map ({ · with unit := φ.unit }) >>= (withDir · d) >>= withAltDir64 >>= withFirst64 >>= withCR >>= withAny >>= withAlt >>= withAlt64 >>= withSmallRn64 with
       | .ok p =>
         -- the processors with a public name that runs it
         let runs (l : List (Registry.Rung φ.F)) := (φ.progsOf l).any fun r =>

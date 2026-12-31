@@ -14,6 +14,7 @@ up, `_acc` the accurate path alone, `_f32` with a binary32 kernel), or on a doma
 module
 
 public import Mathri.Registry.AnyNoFma
+public import Mathri.Registry.SmallArc
 public import Mathri.Registry.Base
 public import Mathri.Promise.AnyModeIn
 public import Mathri.Promise.Alt2
@@ -5586,6 +5587,9 @@ def library : Entries where
   altModes64 := altModes64
   altModes64NoFma := altModes64NoFma ++ Registry.AnyNoFma.modes
   altDirs64NoFma := Registry.AnyNoFma.dirs
+  sparseModes64NoFma := Registry.SmallArc.modes
+  sparseDirs64NoFma := Registry.SmallArc.dirs
+  smallRn64 := Registry.SmallArc.smallRn
   altInsNoFma := Registry.AnyNoFma.ins ++ [Atan.F32.IN.AnyCr.asinf_in, Atan.F32.IN.AnyCr.acosf_in]
   tryInsNoFma := Registry.AnyNoFma.tryIns
   tryInsNoFmaF := Registry.AnyNoFma.tryInsF

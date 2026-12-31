@@ -9,6 +9,7 @@ module
 public import Mathri.Promise.AnyModeIn
 public import Mathri.Promise.Alt2
 public import Mathri.Promise.CR64
+public import Mathri.Promise.Sparse64
 public import Mathri.Promise.Dir64F
 public import Mathri.Promise.AltDir64
 public import Mathri.Promise.Try
@@ -197,6 +198,11 @@ structure Entries where
   crModes64NoFma : List CRMode64 := []
   altModes64 : List AltMode64 := []
   altModes64NoFma : List AltMode64 := []
+  /-- As above, with a certified short expression for the lanes near zero. -/
+  sparseModes64NoFma : List SparseMode64 := []
+  /-- The corresponding entries for the correctly rounded programs. -/
+  sparseDirs64NoFma : List SparseDir64 := []
+  smallRn64 : List SmallRn64 := []
   tryModes : List TryMode := []
   tryModesNoFma : List TryMode := []
   tryDirs : List TryDir := []
@@ -251,6 +257,9 @@ def Entries.join (l : List Entries) : Entries where
   crModes64NoFma := l.flatMap (·.crModes64NoFma)
   altModes64 := l.flatMap (·.altModes64)
   altModes64NoFma := l.flatMap (·.altModes64NoFma)
+  sparseModes64NoFma := l.flatMap (·.sparseModes64NoFma)
+  sparseDirs64NoFma := l.flatMap (·.sparseDirs64NoFma)
+  smallRn64 := l.flatMap (·.smallRn64)
   tryModes := l.flatMap (·.tryModes)
   tryModesNoFma := l.flatMap (·.tryModesNoFma)
   tryDirs := l.flatMap (·.tryDirs)
