@@ -26,7 +26,7 @@ set_option maxRecDepth 2000
 
 /-- Magnitudes on the domain where the high product is used. -/
 private theorem mag {G : ℝ → ℝ} (hg : TnReal G) {x : Binary64} (hd : tnDom x) :
-    1 / 2 ^ 1021 < G |val x| ∧ G |val x| ≤ 1 ∧ val x = atpS x * |val x| := by
+    1 / 2 ^ 1021 < G |val x| ∧ G |val x| ≤ 1 ∧ val x = atpSignValue x * |val x| := by
   have fx := (tnDom_in hd).1
   have sub : ((absW x) - 0x0050000000000000#64).toNat < 0x3da0000000000000 := hd
   rw [BitVec.toNat_sub, sp64_absW, show (0x0050000000000000#64).toNat = 22517998136852480 by rfl] at sub
@@ -54,13 +54,13 @@ theorem add_spec {G : ℝ → ℝ} (hg : TnReal G) (odd : ∀ t, G (-t) = -G t)
     IsRound m (G (val x)) (ExecFloat.Binary.add c (atpEta x) m) := by
   obtain ⟨lo, hi, vx⟩ := mag hg hd
   have pos : 0 < G |val x| := lt_trans (by positivity) lo
-  have s : atpS x = 1 ∨ atpS x = -1 := by unfold atpS; split <;> simp
-  have sg : G (val x) = atpS x * G |val x| := by
+  have s : atpSignValue x = 1 ∨ atpSignValue x = -1 := by unfold atpSignValue; split <;> simp
+  have sg : G (val x) = atpSignValue x * G |val x| := by
     conv => lhs; rw [vx]
     rcases s with e | e <;> rw [e] <;> simp only [one_mul, neg_one_mul, odd]
   have sign := h.2.1
   rw [sg] at sign
-  have vc : val c = atpS x * |val c| := by
+  have vc : val c = atpSignValue x * |val c| := by
     rcases s with e | e
     · rw [e, one_mul] at sign ⊢
       rw [abs_of_pos (pos_of_mul_pos_left sign pos.le)]

@@ -48,17 +48,17 @@ private theorem atp_mask (x : Binary64) :
   sp64_absW x
 
 /-- The sign of `x`, as a real. -/
-noncomputable def atpS (x : Binary64) : ℝ :=
+noncomputable def atpSignValue (x : Binary64) : ℝ :=
   if ExecFloat.Binary.toNatBits x < 2 ^ 63 then 1 else -1
 
-private theorem atpS_cases (x : Binary64) : atpS x = 1 ∨ atpS x = -1 := by
-  unfold atpS; split_ifs <;> simp
+private theorem atpS_cases (x : Binary64) : atpSignValue x = 1 ∨ atpSignValue x = -1 := by
+  unfold atpSignValue; split_ifs <;> simp
 
 /-- A finite `x` is its sign times the value of the word of `|x|`. -/
 private theorem atp_split {x : Binary64} (hx : Fin64 x) :
     ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x7ff0000000000000 ∧
       0 ≤ val (d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63)) ∧
-      val x = atpS x * val (d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63)) := by
+      val x = atpSignValue x * val (d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63)) := by
   have hw := toNatBits_lt64 x
   have hf := (fin_iff_word64 x).1 hx
   have h1 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x7ff0000000000000 := by omega
@@ -68,7 +68,7 @@ private theorem atp_split {x : Binary64} (hx : Fin64 x) :
     rw [v]
     exact e0 ▸ wordVal_le (Nat.zero_le _)
   refine ⟨h1, v0, ?_⟩
-  unfold atpS
+  unfold atpSignValue
   by_cases h : ExecFloat.Binary.toNatBits x < 2 ^ 63
   · rw [ite_eq_left h, one_mul, Nat.mod_eq_of_lt h]
     exact congrArg val (ExecFloat.Binary.ofNatBits_toNatBits x).symm
@@ -121,9 +121,9 @@ private theorem atp_far {m : Mode} (hm : IvDir m) {x : Binary64} (hx : Fin64 x)
   have hw := toNatBits_lt64 x
   have sm := sp64_sign_mask _ hw
   have words : ∃ a b : Binary64, atpFar m x = ExecFloat.Binary.add a b m ∧ Fin64 a ∧ Fin64 b ∧
-      val a = atpS x * (1 / 2) ∧ val b = -atpS x * (1 / 2 ^ 1074) := by
+      val a = atpSignValue x * (1 / 2) ∧ val b = -atpSignValue x * (1 / 2 ^ 1074) := by
     refine ⟨_, _, rfl, ?_⟩
-    unfold bits64 atpS wIvHalf
+    unfold bits64 atpSignValue wIvHalf
     rw [sm]
     split_ifs
     · rw [BitVec.xor_zero, BitVec.xor_zero]
@@ -140,7 +140,7 @@ private theorem atp_far {m : Mode} (hm : IvDir m) {x : Binary64} (hx : Fin64 x)
       · refine a.2.trans ?_; push_cast; ring
       · refine b.2.trans ?_; push_cast; ring
   obtain ⟨a, b, e, fa, fb, va, vb⟩ := words
-  set s := atpS x with hs
+  set s := atpSignValue x with hs
   have ss := atpS_cases x
   rw [← hs] at ss
   have as1 : |s| = 1 := by rcases ss with h | h <;> rw [h] <;> norm_num
@@ -168,7 +168,7 @@ private theorem atp_far {m : Mode} (hm : IvDir m) {x : Binary64} (hx : Fin64 x)
   have d2 : δ ≤ 1 / 2 ^ 60 := d1.trans (by norm_num)
   have ha : val a = ((if ExecFloat.Binary.toNatBits x < 2 ^ 63 then (2 ^ 53 : ℤ)
       else -2 ^ 53 : ℤ) : ℝ) * 2 ^ (-54 : ℤ) := by
-    rw [va, hs]; unfold atpS; split_ifs <;> norm_num
+    rw [va, hs]; unfold atpSignValue; split_ifs <;> norm_num
   have h0 : 1 / 2 ≤ |val a| := by rw [va, abs_mul, as1]; norm_num
   have h2 : |val a| ≤ 1 := by rw [va, abs_mul, as1]; norm_num
   have τ : -s = 1 ∨ -s = -1 := by rcases ss with h | h <;> rw [h] <;> norm_num
@@ -207,7 +207,7 @@ private theorem atp_arc (m : Mode) {x : Binary64} (hx : Fin64 x)
     unfold wIvBig wordVal wordAbs; norm_num
   have X0 : 0 < X := lt_of_lt_of_le (by positivity) Xlo
   have ss := atpS_cases x
-  have as1 : |atpS x| = 1 := by rcases ss with h | h <;> rw [h] <;> norm_num
+  have as1 : |atpSignValue x| = 1 := by rcases ss with h | h <;> rw [h] <;> norm_num
   have av : |val x| = X := by rw [vx, abs_mul, as1, one_mul, abs_of_pos X0]
   have aR : |arctan (val x)| = |arctan X| := by
     rw [vx]
@@ -252,16 +252,16 @@ private theorem atp_arc (m : Mode) {x : Binary64} (hx : Fin64 x)
     unfold amPos
     dsimp only
     rw [ite_eq_left lt255, word]
-  have sgn : ∀ r : Binary64, Fin64 r → Fin64 (a64Sgn r x) ∧ val (a64Sgn r x) = atpS x * val r := by
+  have sgn : ∀ r : Binary64, Fin64 r → Fin64 (a64Sgn r x) ∧ val (a64Sgn r x) = atpSignValue x * val r := by
     intro r hr
     rw [sp64_sgn]
-    unfold atpS
+    unfold atpSignValue
     split_ifs
     · exact ⟨hr, (one_mul _).symm⟩
     · exact ⟨neg_fin hr, by rw [val_neg hr, neg_one_mul]⟩
   have s1 := sgn _ f1
   have s2 := sgn _ f2
-  have R : arctan (val x) = atpS x * arctan X := by
+  have R : arctan (val x) = atpSignValue x * arctan X := by
     rw [vx]
     rcases ss with h | h <;> rw [h]
     · rw [one_mul, one_mul]
@@ -312,7 +312,7 @@ private theorem atp_tiny {G : ℝ → ℝ} (odd : ∀ X, G (-X) = -G X)
     Fin64 (atpTiny x) ∧
       ((ExecFloat.Binary.toNatBits x % 2 ^ 63 = 0 ∧ atpTiny x = x) ∨
         (ExecFloat.Binary.toNatBits x % 2 ^ 63 ≠ 0 ∧ ∃ C v : ℝ,
-          val (atpTiny x) = atpS x * C ∧ G (val x) / π = atpS x * v ∧
+          val (atpTiny x) = atpSignValue x * C ∧ G (val x) / π = atpSignValue x * v ∧
           OnGrid C ∧ 0 ≤ C ∧ C < v ∧ v ≤ 1 ∧ (∀ g, OnGrid g → C < g → v < g) ∧
           (0x0040000000000000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 →
             1 / 2 ^ 1021 ≤ C ∧ ∀ g, OnGrid g → C < g → C + 1 / 2 ^ 1073 ≤ g))) := by
@@ -399,8 +399,8 @@ private theorem atp_tiny {G : ℝ → ℝ} (odd : ∀ X, G (-X) = -G X)
   have v1 : v ≤ 1 := by
     rw [hv, div_le_one pi_pos]
     exact le X
-  have res : Fin64 (atpTiny x) ∧ val (atpTiny x) = atpS x * C := by
-    unfold atpS
+  have res : Fin64 (atpTiny x) ∧ val (atpTiny x) = atpSignValue x * C := by
+    unfold atpSignValue
     rw [← htb]
     by_cases h : tb < 2 ^ 63
     · rw [ite_eq_left h, one_mul, out, ite_eq_left h, add_zero]
@@ -441,8 +441,8 @@ theorem atp_tinyF {G : ℝ → ℝ} (odd : ∀ X, G (-X) = -G X)
     · exact absurd r (not_le.2 (up _ g1 c))
     · exact c.symm
   have er : |C - v| ≤ F64.ulp v := down ▸ atp_err .down v
-  have as1 : |atpS x| = 1 := by rcases atpS_cases x with h | h <;> rw [h] <;> norm_num
-  have ue : F64.ulp (atpS x * v) = F64.ulp v := by
+  have as1 : |atpSignValue x| = 1 := by rcases atpS_cases x with h | h <;> rw [h] <;> norm_num
+  have ue : F64.ulp (atpSignValue x * v) = F64.ulp v := by
     rcases atpS_cases x with h | h <;> rw [h]
     · rw [one_mul]
     · rw [neg_one_mul, ulp_neg]
@@ -460,12 +460,12 @@ theorem atp_tinyF {G : ℝ → ℝ} (odd : ∀ X, G (-X) = -G X)
 /-- Adding one signed minimum subnormal to a strict truncation gives the directed
 rounding in the same cell when the spacing is at least two minimum subnormals. -/
 theorem atp_round_cell {m : Mode} (hm : IvDir m) {x c : Binary64} {C v z : ℝ}
-    (f : Fin64 c) (vy : val c = atpS x * C) (vR : z = atpS x * v)
+    (f : Fin64 c) (vy : val c = atpSignValue x * C) (vR : z = atpSignValue x * v)
     (C0 : 0 ≤ C) (Cv : C < v) (v1 : v ≤ 1) (up : ∀ g, OnGrid g → C < g → v < g)
     (C1 : 1 / 2 ^ 1021 ≤ C) (gap : ∀ g, OnGrid g → C < g → C + 1 / 2 ^ 1073 ≤ g) :
     IsRound m z (ExecFloat.Binary.add c (atpEta x) m) := by
-  have eta : Fin64 (atpEta x) ∧ val (atpEta x) = atpS x * (1 / 2 ^ 1074) := by
-    unfold atpEta atpS bits64
+  have eta : Fin64 (atpEta x) ∧ val (atpEta x) = atpSignValue x * (1 / 2 ^ 1074) := by
+    unfold atpEta atpSignValue bits64
     rw [sp64_sign_mask _ (toNatBits_lt64 x)]
     split_ifs
     · rw [BitVec.xor_zero]
@@ -475,9 +475,9 @@ theorem atp_round_cell {m : Mode} (hm : IvDir m) {x c : Binary64} {C v z : ℝ}
       have c := of_decodes (w := 0x8000000000000001) (q := -1 / 2 ^ 1074) (by decide +kernel)
       refine ⟨c.1, c.2.trans ?_⟩; push_cast; ring
   have ss := atpS_cases x
-  have as1 : |atpS x| = 1 := by rcases ss with h | h <;> rw [h] <;> norm_num
+  have as1 : |atpSignValue x| = 1 := by rcases ss with h | h <;> rw [h] <;> norm_num
   have e0 : (0 : ℝ) < 1 / 2 ^ 1074 := by positivity
-  have sum : val c + val (atpEta x) = atpS x * (C + 1 / 2 ^ 1074) := by
+  have sum : val c + val (atpEta x) = atpSignValue x * (C + 1 / 2 ^ 1074) := by
     rw [vy, eta.2, mul_add]
   have Cle : C ≤ 1 := Cv.le.trans v1
   have big1 : (2 : ℝ) ≤ 2 ^ (1023 : ℤ) :=
@@ -568,7 +568,7 @@ theorem atpF_spec {m : Mode} (hm : IvDir m) {x : Binary64} (hx : Fin64 x) :
     have p := wordVal_le (le_trans (show 1 ≤ wIvTiny by decide) h)
     rw [← (atp_word h1).2] at p
     have q : 0 < wordVal 1 := by unfold wordVal wordAbs; norm_num
-    have as1 : |atpS x| = 1 := by rcases atpS_cases x with h | h <;> rw [h] <;> norm_num
+    have as1 : |atpSignValue x| = 1 := by rcases atpS_cases x with h | h <;> rw [h] <;> norm_num
     have e := congrArg abs vx
     rw [c, abs_zero, abs_mul, as1, one_mul, abs_of_nonneg v0] at e
     exact absurd (lt_of_lt_of_le q p) (e ▸ lt_irrefl _)
