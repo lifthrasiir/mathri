@@ -117,9 +117,9 @@ theorem nf_hl (m : Mode) {y x : Binary64} (hb : (nfBad y x).toNat < (1#64).toNat
     unfold nfEw
     rw [BitVec.toNat_sub, en, ed]
     omega
-  have far : nfFar y x = true ↔ 210 < e := by
+  have far : nfFar y x = true ↔ 64 < e := by
     unfold nfFar
-    rw [decide_eq_true_eq, ew, show (0x0d20000000000000#64).toNat = 210 * 2 ^ 52 by decide]
+    rw [decide_eq_true_eq, ew, show (0x0400000000000000#64).toNat = 64 * 2 ^ 52 by decide]
     omega
   have deepi : nfDeep y x = true ↔ 1019 < e := by
     unfold nfDeep
@@ -241,7 +241,7 @@ theorem nf_hl (m : Mode) {y x : Binary64} (hb : (nfBad y x).toNat < (1#64).toNat
   by_cases hf : nfFar y x = true
   swap
   · -- near: the kernel
-    have e210 : e ≤ 210 := not_lt.1 fun h => hf (far.2 h)
+    have e210 : e ≤ 210 := (not_lt.1 (fun h => hf (far.2 h)) : e ≤ 64).trans (by decide)
     have sh : (nfShift y x).toNat = e * 2 ^ 52 := by
       unfold nfShift; rw [ite_eq_right hf, ew]
     obtain ⟨fnm, vnm, n0, n1⟩ := nf_sig wn0 (k := e) (by omega) sh
@@ -319,7 +319,7 @@ theorem nf_hl (m : Mode) {y x : Binary64} (hb : (nfBad y x).toNat < (1#64).toNat
     obtain ⟨fs, vs⟩ := one hsc
     exact finish 0 (by norm_num) le_rfl fs vs _ (by rw [zpow_zero, mul_one]) (fun h => absurd rfl h)
       lo up (by rw [eK]; exact ⟨f1, f2, es2, el2⟩)
-  · have e210 : 210 < e := far.1 hf
+  · have e64 : 64 < e := far.1 hf
     have sh : (nfShift y x).toNat = 0 * 2 ^ 52 := by unfold nfShift; rw [ite_eq_left hf]; simp
     obtain ⟨fnm, vnm, n0, n1⟩ := nf_sig wn0 (k := 0) (by norm_num) sh
     rw [hEn, Nat.cast_zero, sub_zero] at vnm
@@ -337,8 +337,8 @@ theorem nf_hl (m : Mode) {y x : Binary64} (hb : (nfBad y x).toNat < (1#64).toNat
       have h1 := (two_zpow_pos (1023 - (Ed : ℤ))).ne'
       have h2 := (two_zpow_pos (e : ℤ)).ne'
       field_simp
-    have Ts : T ≤ 1 / 2 ^ 210 := by
-      have h1 : (2 : ℝ) ^ (-(e : ℤ)) ≤ 2 ^ (-211 : ℤ) :=
+    have Ts : T ≤ 1 / 2 ^ 64 := by
+      have h1 : (2 : ℝ) ^ (-(e : ℤ)) ≤ 2 ^ (-65 : ℤ) :=
         zpow_le_zpow_right₀ (by norm_num) (by omega)
       rw [TQ]
       exact (mul_le_mul Qup h1 (two_zpow_pos _).le (by norm_num)).trans (by norm_num)
@@ -361,7 +361,7 @@ theorem nf_hl (m : Mode) {y x : Binary64} (hb : (nfBad y x).toNat < (1#64).toNat
           · obtain ⟨a, b, -, -, c, d⟩ := ar_pi; exact ⟨a, b, c, d⟩
         · obtain ⟨a, b, -, -, c, d⟩ := ar_pi2; exact ⟨a, b, c, d⟩
       obtain ⟨f1, f2, cl, ec⟩ := key
-      have aS : |aoS (aoSw y x) (aoNeg x) * arctan T| ≤ 1 / 2 ^ 210 := by
+      have aS : |aoS (aoSw y x) (aoNeg x) * arctan T| ≤ 1 / 2 ^ 64 := by
         have : |aoS (aoSw y x) (aoNeg x)| = 1 := by
           unfold aoS; cases aoSw y x <;> cases aoNeg x <;> simp
         rw [abs_mul, this, one_mul, abs_of_nonneg A0]; exact A2.trans Ts
@@ -376,7 +376,7 @@ theorem nf_hl (m : Mode) {y x : Binary64} (hb : (nfBad y x).toNat < (1#64).toNat
       dsimp only
       have a := abs_le.1 ec
       have b := abs_le.1 aS
-      have t : (1 : ℝ) / 2 ^ 90 + 1 / 2 ^ 210 ≤ 11 / 2 ^ 66 * (78 / 100) := by norm_num
+      have t : (1 : ℝ) / 2 ^ 90 + 1 / 2 ^ 64 ≤ 11 / 2 ^ 66 * (78 / 100) := by norm_num
       rw [abs_le]
       constructor <;> linarith only [a.1, a.2, b.1, b.2, hR, t, lo]
     · -- `2^-e (q + ql)`
@@ -414,12 +414,12 @@ theorem nf_hl (m : Mode) {y x : Binary64} (hb : (nfBad y x).toNat < (1#64).toNat
       have pe : (0 : ℝ) < 2 ^ (e : ℤ) := two_zpow_pos _
       have vT : arctan T = arctan T * 2 ^ (e : ℤ) * 2 ^ (-(e : ℤ)) := by
         rw [mul_assoc, ← zpow_add₀ (by norm_num), add_neg_cancel, zpow_zero, mul_one]
-      have diff : |arctan T * 2 ^ (e : ℤ) - Q| ≤ Q / 2 ^ 400 := by
+      have diff : |arctan T * 2 ^ (e : ℤ) - Q| ≤ Q / 2 ^ 128 := by
         have eQ : Q = T * 2 ^ (e : ℤ) := by
           rw [TQ, mul_assoc, ← zpow_add₀ (by norm_num), neg_add_cancel, zpow_zero, mul_one]
         have h1 : |arctan T - T| ≤ T ^ 3 := by
           rw [abs_sub_comm, abs_of_nonneg (by linarith only [A2])]; exact A4
-        have h2 : T ^ 2 ≤ 1 / 2 ^ 400 :=
+        have h2 : T ^ 2 ≤ 1 / 2 ^ 128 :=
           (pow_le_pow_left₀ Tp.le Ts 2).trans (by norm_num)
         have h3 := mul_le_mul_of_nonneg_left h2 (show 0 ≤ Q by linarith only [Qlo])
         have h4 : T ^ 3 * 2 ^ (e : ℤ) = Q * T ^ 2 := by rw [eQ]; ring

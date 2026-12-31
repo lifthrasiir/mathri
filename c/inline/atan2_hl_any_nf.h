@@ -23,11 +23,11 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_atan2_hl_any_nf_r
   const uint64_t wn = mathri_sel64_lt64(wx, wy, wx, wy);
   const uint64_t wd = mathri_sel64_lt64(wx, wy, wy, wx);
 
-  // n <= d, e = ew/2^52 the difference of their exponents. Far (e > 210): C dominates, or
+  // n <= d, e = ew/2^52 the difference of their exponents. Far (e > 64): C dominates, or
   // T = n/d.
   const uint64_t ew = (wd & UINT64_C(0x7ff0000000000000)) - (wn & UINT64_C(0x7ff0000000000000));
   // nm, dm: the significands of n and d in [1, 2), nm over 2^e for the near operands.
-  const uint64_t nw = (mathri_low64(wn, 52) | UINT64_C(0x3ff0000000000000)) - mathri_sel64_lt64(UINT64_C(0xd20000000000000), ew, 0, ew);
+  const uint64_t nw = (mathri_low64(wn, 52) | UINT64_C(0x3ff0000000000000)) - mathri_sel64_lt64(UINT64_C(0x400000000000000), ew, 0, ew);
   const uint64_t dw = mathri_low64(wd, 52) | UINT64_C(0x3ff0000000000000);
   const double nm = mathri_double(nw);
   const double dm = mathri_double(dw);
@@ -39,7 +39,7 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_atan2_hl_any_nf_r
   const double ql = (nm - qh * dh - qh * (dm - dh) - (q - qh) * dm) * ri;
   double th;
   double tl;
-  if (UINT64_C(0xd20000000000000) < ew) {
+  if (UINT64_C(0x400000000000000) < ew) {
     th = 0.0;
     tl = 0.0;
   } else {
@@ -67,11 +67,11 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_atan2_hl_any_nf_r
   }
   const double Ch_1 = mathri_seld_lt64(wx, wy, kd2, mathri_seld_lt64(UINT64_C(0x7fffffffffffffff), neg_arg, kd3, 0.0));
   const double Cl_1 = mathri_seld_lt64(wx, wy, kd0, mathri_seld_lt64(UINT64_C(0x7fffffffffffffff), neg_arg, kd1, 0.0));
-  const double h0 = mathri_seld_lt64(UINT64_C(0xd20000000000000), ew, mathri_seld(c, Ch_1, q), s);
-  const double l0 = mathri_seld_lt64(UINT64_C(0xd20000000000000), ew, mathri_seld(c, Cl_1, ql), lo);
+  const double h0 = mathri_seld_lt64(UINT64_C(0x400000000000000), ew, mathri_seld(c, Ch_1, q), s);
+  const double l0 = mathri_seld_lt64(UINT64_C(0x400000000000000), ew, mathri_seld(c, Cl_1, ql), lo);
 
   // Far with x > 0 and |y| < |x|: the result is 2^-e times the ending on q + ql.
-  const int farx = UINT64_C(0xd20000000000000) < ew ? mathri_not(c) : 0;
+  const int farx = UINT64_C(0x400000000000000) < ew ? mathri_not(c) : 0;
   const double sc = mathri_double(mathri_sel64(farx, mathri_sel64_lt64(UINT64_C(0x3fb0000000000000), ew, UINT64_C(0x3ff0000000000000), UINT64_C(0x3ff0000000000000) - ew), UINT64_C(0x3ff0000000000000)));
   uint64_t bad;
   if (mathri_expect(wn < UINT64_C(0x10000000000000), 0)) {

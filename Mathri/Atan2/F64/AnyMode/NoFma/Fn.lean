@@ -1,7 +1,7 @@
 /-
 The binary64 `atan2` of every rounding mode without FMA, as MathriIR programs and their Lean models. With
 `n <= d` the smaller and larger of `|y|`, `|x|`, the significands `nm`, `dm` in `[1, 2)` of the two give
-`n/d = 2^-e (nm/dm)`, `nm/dm = q + ql` with Dekker's product. Where the exponents differ by `e <= 210`, the
+`n/d = 2^-e (nm/dm)`, `nm/dm = q + ql` with Dekker's product. Where the exponents differ by `e <= 64`, the
 kernel `Mathri.Atan.anfK` gives `arctan (n/d)` and `atan2` is `sgn y · (C ± T)`. Where they are farther
 apart, `atan2` is next to `C`, or, for `x > 0` and `|y| < |x|`, it is `2^-e (q + ql)`: the ending runs on
 `q + ql` and the result is scaled by `2^-e`. Normal operands only, and no rounded operation raises a flag
@@ -47,8 +47,8 @@ noncomputable def nfQ (m : Mode) (n d : Binary64) : Binary64 × Binary64 :=
 /-- How far apart the exponents of the two words are, as a word `e·2^52`. -/
 noncomputable def nfEw (y x : Binary64) : BitVec 64 := nfExp (aoWd y x) - nfExp (aoWn y x)
 
-/-- Whether the exponents differ by more than `210`. -/
-noncomputable def nfFar (y x : Binary64) : Bool := decide ((0x0d20000000000000#64).toNat < (nfEw y x).toNat)
+/-- Whether the exponents differ by more than `64`. -/
+noncomputable def nfFar (y x : Binary64) : Bool := decide ((0x0400000000000000#64).toNat < (nfEw y x).toNat)
 
 /-- The exponents taken off the significand of the smaller operand. -/
 noncomputable def nfShift (y x : Binary64) : BitVec 64 := if nfFar y x = true then 0#64 else nfEw y x
@@ -156,11 +156,11 @@ def nfHLIR : Exp [.f64, .f64] (.tup [.u64, .f64, .f64, .f64]) :=
   (.let_ "neg" (.ult (.word 0x7fffffffffffffff#64) (.bits64 (v# 3)))
   (.let_ "wn" (.ite (v# 1) (v# 3) (v# 2))
   (.let_ "wd" (.ite (v# 2) (v# 3) (v# 4))
-    (.note (.rem "\nn <= d, e = ew/2^52 the difference of their exponents. Far (e > 210): C dominates, or\n\
+    (.note (.rem "\nn <= d, e = ew/2^52 the difference of their exponents. Far (e > 64): C dominates, or\n\
         T = n/d.") <|
      .let_ "ew" (.isub (.and (v# 0) (.word 0x7ff0000000000000#64))
        (.and (v# 1) (.word 0x7ff0000000000000#64)))
-  (.let_ "far" (.ult (.word 0x0d20000000000000#64) (v# 0))
+  (.let_ "far" (.ult (.word 0x0400000000000000#64) (v# 0))
   (.note (.rem "nm, dm: the significands of n and d in [1, 2), nm over 2^e for the near operands.") <|
     .let_ "nw" (.isub (.or (.and (v# 3) (.word 0x000fffffffffffff#64)) (.word 0x3ff0000000000000#64))
       (.ite (v# 0) (.word 0#64) (v# 1)))
@@ -215,7 +215,7 @@ theorem nfHLIR_evalM (m : Mode) (pool : Nat → Binary32) (y x : Binary64) :
       else bits64 y &&& 0x7fffffffffffffff#64) = aoWn y x := rfl
   have wd : (if aoSw y x = true then bits64 y &&& 0x7fffffffffffffff#64
       else bits64 x &&& 0x7fffffffffffffff#64) = aoWd y x := rfl
-  have far : decide ((0x0d20000000000000#64).toNat < (nfEw y x).toNat) = nfFar y x := rfl
+  have far : decide ((0x0400000000000000#64).toNat < (nfEw y x).toNat) = nfFar y x := rfl
   have deep : decide ((0x3fb0000000000000#64).toNat < (nfEw y x).toNat) = nfDeep y x := rfl
   have ew : (aoWd y x &&& 0x7ff0000000000000#64) - (aoWn y x &&& 0x7ff0000000000000#64) = nfEw y x :=
     rfl

@@ -110,9 +110,9 @@ private theorem sc_one {y x : Binary64} (hb : (nfBad y x).toNat < (1#64).toNat)
   have far : nfFar y x = true := by
     unfold nfFarX at hx
     exact (Bool.and_eq_true _ _ ▸ hx).1
-  have e1 : (0x0d20000000000000#64).toNat < (nfEw y x).toNat := of_decide_eq_true far
+  have e1 : (0x0400000000000000#64).toNat < (nfEw y x).toNat := of_decide_eq_true far
   have e2 : ¬ (0x3fb0000000000000#64).toNat < (nfEw y x).toNat := of_decide_eq_false deep
-  rw [show (0x0d20000000000000#64).toNat = 0x0d20000000000000 by decide] at e1
+  rw [show (0x0400000000000000#64).toNat = 0x0400000000000000 by decide] at e1
   rw [show (0x3fb0000000000000#64).toNat = 0x3fb0000000000000 by decide] at e2
   apply hs
   have w : (0x3ff0000000000000#64 - nfEw y x).toNat = 0x3ff0000000000000 - (nfEw y x).toNat := by
