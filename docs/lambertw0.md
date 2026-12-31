@@ -34,6 +34,8 @@ A row holds the centre `c` of a cell, `h0 ≈ |W(c)|` and the coefficients of a 
 
 [`lambertwm1`](lambertwm1.md) shares everything but the table.
 
+The SPMD versions run the scalar program on each lane (`Mathri.Emit.Vec.lanePrograms`): the lanes seldom agree on the range and the row, and a vector program took up to twice as long.
+
 ## The proof
 
 `w = |W(x)|` is the zero of `log w + w - log x` for `x > 0`, and of `log w - w - log(-x)` for `x < 0`; in `p` the known side is `log(1 - p²/2) - 1`. For the polynomial `P` of a row, `S = log P ± P + A` has the derivative `D/(P·M)` with a polynomial `D`, which is bounded over the cell in Chebyshev's basis; with the value of `S` at the centre that bounds `S`, and a small `S` puts `P` near the branch (`Mathri/Special/Lambertw0/F64/Near.lean`). The rounding errors of the kernel are bounded by a computation on the row's words (`Ker.lean`, `Row.lean`). All of it is rational arithmetic checked by the kernel, one theorem for a few rows (`Cert/`), written with the tables by `tools/gen_lambertw64.py`.

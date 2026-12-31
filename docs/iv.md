@@ -55,7 +55,8 @@ There is no `_pN` and no `_cr`: how near two floats come to those zeros is not k
 
 ## The programs
 
-`Mathri/Special/BesselV/F32/Prog.lean`, in binary64, for `a = |v|` and `x > 0`. No path has a loop: the time does not grow with the order. With `b = a + 1/2`,
+`Mathri/Special/BesselV/F32/Prog.lean`, in binary64, for `a = |v|` and `x > 0`. No path has a loop: the time does not grow with the order. The SPMD versions run the scalar
+program on each lane (`Mathri.Emit.Vec.lanePrograms`), as the lanes seldom agree on the form and the row; only those of `ivf` on 4 lanes are a vector program outside the M4. With `b = a + 1/2`,
 `R = √(x² + b²)`, `E = R - a·log((b + R)/x)` and `s = 1/(1 + R)`:
 
 | | where | form |

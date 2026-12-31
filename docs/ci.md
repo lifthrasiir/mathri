@@ -60,6 +60,9 @@ Lean's three. There is no `_cr` or `_in` version.
 
 The tables are written by [`tools/gen_sici64.py`](../tools/gen_sici64.py).
 
+The SPMD versions run the scalar program on each lane (`Mathri.Emit.Vec.lanePrograms`), as the lanes seldom agree on the range; those on 8 lanes
+are a vector program outside the M4. The binary32 ones do the same on every number of lanes.
+
 ## The binary32 program
 
 `mathri_cif_p0a` calls the binary64 program and rounds its result once (`Mathri/Special/Ci/F32/P0A/Spec.lean`).

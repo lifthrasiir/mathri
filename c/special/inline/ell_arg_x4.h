@@ -3,8 +3,8 @@
 #define MATHRI_INLINE_ELL_ARG_X4_H
 #include "../internal.h"
 #include "../inline/ell_fast2sum_x4.h"
-#include "../inline/ci_red_x4.h"
 #include "../../inline/sin_nf_pair_x4.h"
+#include "../inline/ci_red_x4.h"
 
 #if MATHRI_FMA
 struct mathri_ell_arg_x4_r { mv_f64x4 r0; mv_f64x4 r1; mv_f64x4 r2; mv_f64x4 r3; mv_f64x4 r4; };

@@ -5,12 +5,12 @@
 #include "../../inline/two_prod_err_x4.h"
 #include "../../inline/two_prod_err_x8.h"
 #include "../../inline/sin_nf_pair.h"
-#include "../../inline/sin_nf_pair_x4.h"
 #include "../../inline/sin_nf_pair_x8.h"
-#include "../../inline/sin_nf_pair_x2.h"
 #include "../../inline/trig64_quick.h"
 #include "../../inline/trig64_quick_x2.h"
+#include "../../inline/sin_nf_pair_x2.h"
 #include "../../inline/trig64_quick_x4.h"
+#include "../../inline/sin_nf_pair_x4.h"
 #include "../../inline/trig64_quick_x8.h"
 
 /* mathri_impl_sincpi_p0: mathri_sincpi_p0, within 2^0 ulp.

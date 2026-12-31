@@ -1236,6 +1236,18 @@ partial def dropFlags {Γ : List Ty} {t : Ty} : Exp Γ t → Exp Γ t
   | .note n e => .note n (dropFlags e)
   | .fail args => .fail (dropFlags args)
 
+/-- The programs whose SPMD versions run the scalar program on the lanes one by one, as `laneCalls` for a whole
+program: long ones, whose arms and rows of coefficients differ between lanes. With each, the numbers of lanes on
+which only the M4 does so (`MATHRI_M4`), as a vector is faster on x86-64. -/
+def lanePrograms : List (String × List Nat) :=
+  [("kvf_p0k", []), ("ivf_p0k", [4]), ("lambertw0_p0", []), ("cif_p0a", []), ("ci_p0a", [8])]
+
+/-- The scalar program of the vector function `name` on `L` lanes, if that runs it lane by lane, and whether
+only on the M4. -/
+def laneProgram? (name : String) (L : Nat) : Option (String × Bool) :=
+  lanePrograms.findSome? fun (p, m4) => ["mathri_", "mathri_impl_"].findSome? fun pre =>
+    if name == s!"{pre}{p}_x{L}" then some (pre ++ p, m4.contains L) else none
+
 /-- The definition of a public vector function `rty name(rty x, …)` on `L` lanes of the
 parameters `ps`, behind the rounding-mode guard (`guarded`), whose arguments and result are of type
 `t` (`f32` or `f64`), preceded by the functions it calls that `funs` does not hold yet. The body's
@@ -1263,7 +1275,7 @@ def defn {Γ : List Ty} {t : Ty} (L : Nat) (rty name : String) (ps : List String
   -- of `Mathri.F32.Dual`): the same on every lane, so one scalar test chooses which whole program
   -- runs, each arm with its own pools (as `Mathri.Emit.bodyLines`), with no mask.
   let body := Lower.rows true (dropFlags body)
-  let prog : M (Array String) := match body with
+  let vec : M (Array String) := match body with
     | .ite c a b => do
       if !closedIn c Γ.length then return ← whole body
       let ((s1, cs), sk, dk) ← ownPools (Mathri.Emit.exprE none c (ns.map (·.map ({ s := · }))))
@@ -1273,6 +1285,13 @@ def defn {Γ : List Ty} {t : Ty} (L : Nat) (rty name : String) (ps : List String
       return skPool sk dk (s1.push c.s) ++ s1 ++ #[s!"if ({c.s}) \{"] ++ indent ta ++ #["} else {"] ++
         indent tb ++ #["}"]
     | b => whole b
+  let prog : M (Array String) := do
+    let some (f, m4) := laneProgram? name L | vec
+    let (ls, r) ← laneLoop L f false false (← liftM (m := Except String) (laneC t))
+      (ps.map fun p => (et, p ++ "v")) [t] none
+    let ls := ls.push (← ret r)
+    if !m4 then return ls
+    return #["#if MATHRI_M4"] ++ ls ++ #["#else"] ++ (← vec) ++ #["#endif"]
   let (lines, st) ← prog.run
     { funs, tabs, taken := Std.HashSet.ofList (ps ++ ps.map (· ++ "v")) }
   -- an integer parameter (the last, with `intArg`) comes as `mathri_i64xL`, read as words
