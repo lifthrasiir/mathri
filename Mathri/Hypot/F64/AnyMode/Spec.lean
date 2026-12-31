@@ -1,10 +1,10 @@
 /-
-The programs of `Mathri.Hypot.F64.AnyMode.Fn` in the directed modes: `anF` is NaN or faithful
+The programs of `Mathri.Hypot.F64.AnyMode.Fn` in the directed modes: `anF` requests the fallback or is faithful
 (`anF_spec`), and `anCR` is NaN or the norm rounded in the mode (`anCR_spec`), of finite inputs.
 
 The kernel's `h + l` is within `2^-88` of the norm relatively
-(`Mathri.Hypot.F64.AnyMode.Kernel`). Where `b < 2^-27·a`,
-the norm and `a + min(b, 2^-60·a)` lie between `a` and the next binary64, or are both `a`, so they
+(`Mathri.Hypot.F64.AnyMode.Kernel`). On the separated path, `b < 2^-27·a` and
+the norm and `a + min(b, 2^-1074)` lie between `a` and the next binary64, or are both `a`, so they
 round alike (`round_above`).
 -/
 module
@@ -15,8 +15,10 @@ public import Mathri.Hypot.Spec
 import Mathri.F64.ModeZiv
 import Mathri.F64.Abs
 import Mathri.F64.Bits
+import Mathri.F64.Class
 import Mathri.F64.Err
 import Mathri.F64.Interval
+import Mathri.F64.Ovf
 import Mathri.F64.Scale
 import Mathri.F64.Word
 import FloatLib.Floats.Formats.BinaryInterchange.Arithmetic.SignedSemantics.Commutation
@@ -65,6 +67,26 @@ theorem anW_val {x : Binary64} (h : (anW x).toNat < 2047 * 2 ^ 52) :
   rw [← val_abs hx, val_eq_wordVal (abs_fin hx) (by rw [toNatBits_abs64]; omega), toNatBits_abs64,
     anW_toNat]
 
+/-- The magnitude words of a finite pair. -/
+private theorem finite_words {x y : Binary64} (h : (anHi x y).toNat < 2047 * 2 ^ 52) :
+    (anLo x y).toNat ≤ (anHi x y).toNat ∧ Fin64 x ∧ Fin64 y ∧
+      Hypot.norm (val x) (val y) =
+        Real.sqrt (wordVal (anHi x y).toNat ^ 2 + wordVal (anLo x y).toNat ^ 2) := by
+  have key : (anLo x y).toNat ≤ (anHi x y).toNat ∧ (anW x).toNat ≤ (anHi x y).toNat ∧
+      (anW y).toNat ≤ (anHi x y).toNat ∧
+      ((anHi x y = anW x ∧ anLo x y = anW y) ∨ (anHi x y = anW y ∧ anLo x y = anW x)) := by
+    unfold anHi anLo
+    split_ifs with c
+    · exact ⟨c.le, c.le, le_rfl, .inr ⟨rfl, rfl⟩⟩
+    · exact ⟨not_lt.1 c, le_rfl, not_lt.1 c, .inl ⟨rfl, rfl⟩⟩
+  obtain ⟨k1, k2, k3, k4⟩ := key
+  obtain ⟨fx, vx⟩ := anW_val (x := x) (by omega)
+  obtain ⟨fy, vy⟩ := anW_val (x := y) (by omega)
+  refine ⟨k1, fx, fy, ?_⟩
+  unfold Hypot.norm
+  rcases k4 with ⟨e1, e2⟩ | ⟨e1, e2⟩ <;> rw [e1, e2, vx, vy, sq_abs, sq_abs]
+  rw [add_comm]
+
 /-- The words of a pair in the range of the programs. -/
 theorem words {x y : Binary64}
     (h : (anHi x y - 0x03d0000000000000#64).toNat < (0x7c00000000000000#64).toNat) :
@@ -76,20 +98,7 @@ theorem words {x y : Binary64}
     show (0x7c00000000000000#64).toNat = 1984 * 2 ^ 52 from rfl] at h
   have hlt := (anHi x y).isLt
   have hr : 61 * 2 ^ 52 ≤ (anHi x y).toNat ∧ (anHi x y).toNat < 2045 * 2 ^ 52 := by omega
-  have key : (anLo x y).toNat ≤ (anHi x y).toNat ∧ (anW x).toNat ≤ (anHi x y).toNat ∧
-      (anW y).toNat ≤ (anHi x y).toNat ∧
-      ((anHi x y = anW x ∧ anLo x y = anW y) ∨ (anHi x y = anW y ∧ anLo x y = anW x)) := by
-    unfold anHi anLo
-    split_ifs with c
-    · exact ⟨c.le, c.le, le_rfl, .inr ⟨rfl, rfl⟩⟩
-    · exact ⟨not_lt.1 c, le_rfl, not_lt.1 c, .inl ⟨rfl, rfl⟩⟩
-  obtain ⟨k1, k2, k3, k4⟩ := key
-  obtain ⟨fx, vx⟩ := anW_val (x := x) (by omega)
-  obtain ⟨fy, vy⟩ := anW_val (x := y) (by omega)
-  refine ⟨hr.1, hr.2, k1, fx, fy, ?_⟩
-  unfold Hypot.norm
-  rcases k4 with ⟨e1, e2⟩ | ⟨e1, e2⟩ <;> rw [e1, e2, vx, vy, sq_abs, sq_abs]
-  rw [add_comm]
+  exact ⟨hr.1, hr.2, finite_words (by omega)⟩
 
 /-! ## A small `b` -/
 
@@ -146,15 +155,12 @@ private theorem round_above {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towa
     change Model.roundAt fmt z .down = Model.roundAt fmt w .down
     rw [down z hz hz', down w hw hw']
 
-/-- **The small `b`**: `a + min(b, 2^-60·a)` rounds as the norm. -/
-private theorem far_spec {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {wa wb : BitVec 64}
-    (h1 : 61 * 2 ^ 52 ≤ wa.toNat) (h2 : wa.toNat < 2045 * 2 ^ 52) (h3 : wb.toNat ≤ wa.toNat)
-    (hf : (0x01bfffffffffffff#64).toNat < (wa - wb).toNat) :
-    Fin64 (ExecFloat.Binary.add (ExecFloat.Binary.ofNatBits wa.toNat)
-        (ExecFloat.Binary.ofNatBits (anC wa wb).toNat) m) ∧
-      val (ExecFloat.Binary.add (ExecFloat.Binary.ofNatBits wa.toNat)
-        (ExecFloat.Binary.ofNatBits (anC wa wb).toNat) m) =
-        Model.roundAt fmt (Real.sqrt (wordVal wa.toNat ^ 2 + wordVal wb.toNat ^ 2)) m := by
+/-- The common bound for separated magnitudes, including a subnormal lower operand. -/
+private theorem far_bounds {wa wb : BitVec 64} (h2 : wa.toNat < 2047 * 2 ^ 52)
+    (h3 : wb.toNat ≤ wa.toNat) (hf : (0x01bfffffffffffff#64).toNat < (wa - wb).toNat) :
+    let A := wordVal wa.toNat
+    let B := wordVal wb.toNat
+    (2 : ℝ) ^ (-995 : ℤ) ≤ A ∧ Real.sqrt (A ^ 2 + B ^ 2) < A + 1 / 2 ^ 53 * A := by
   rw [show (0x01bfffffffffffff#64).toNat = 28 * 2 ^ 52 - 1 from rfl,
     BitVec.toNat_sub_of_le (BitVec.le_def.2 h3)] at hf
   obtain ⟨fa, va, ta⟩ := word_val (w := wa) (by omega)
@@ -164,13 +170,9 @@ private theorem far_spec {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZ
   have hAlo : 2 ^ (((wa.toNat / 2 ^ 52 : ℕ) : ℤ) - 1023) ≤ A := by
     have := (le_abs_of_word fa (T := wa.toNat / 2 ^ 52) (by omega) (by rw [ta]; omega)).1
     rwa [va, abs_of_nonneg (wordVal_nn _)] at this
-  have hAhi : A < 2 ^ (1022 : ℤ) := by
-    have := abs_lt_of_word fa (T := 2045) (by norm_num) (by rw [ta]; omega)
-    rw [va, abs_of_nonneg (wordVal_nn _)] at this
-    simpa using this
-  have A962 : (2 : ℝ) ^ (-962 : ℤ) ≤ A :=
+  have A995 : (2 : ℝ) ^ (-995 : ℤ) ≤ A :=
     le_trans (zpow_le_zpow_right₀ (by norm_num) (by omega)) hAlo
-  have A0 : 0 < A := (two_zpow_pos _).trans_le A962
+  have A0 : 0 < A := (two_zpow_pos _).trans_le A995
   have B0 : 0 ≤ B := wordVal_nn _
   have hBA : B ≤ A / 2 ^ 27 := by
     have := abs_lt_of_word fb (T := wb.toNat / 2 ^ 52 + 1) (by omega) (by rw [tb]; omega)
@@ -180,59 +182,77 @@ private theorem far_spec {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZ
         omega)) ?_)
     rw [zpow_sub₀ (by norm_num)]
     exact div_le_div_of_nonneg_right hAlo (by positivity)
-  -- the word added
-  have h60 : Fin64 (ExecFloat.Binary.ofNatBits (wa - 0x03c0000000000000#64).toNat : Binary64) ∧
-      val (ExecFloat.Binary.ofNatBits (wa - 0x03c0000000000000#64).toNat : Binary64) =
-        A * 2 ^ (-60 : ℤ) := by
-    have e : BitVec.ofNat 64 (ExecFloat.Binary.toNatBits
-          (ExecFloat.Binary.ofNatBits wa.toNat : Binary64)) + BitVec.ofInt 64 (-60 * 2 ^ 52) =
-        wa - 0x03c0000000000000#64 := by
-      rw [ta, BitVec.ofNat_toNat, BitVec.setWidth_eq,
-        show BitVec.ofInt 64 (-60 * 2 ^ 52) = -(0x03c0000000000000#64) by decide, ←
-            BitVec.sub_eq_add_neg]
-    have big : (2 : ℝ) ^ (-1022 : ℤ) ≤ A := le_trans (zpow_le_zpow_right₀ (by norm_num) (by
-        norm_num)) A962
-    have := scale_word fa (-60) (by rwa [va]) (by
-      rw [va]
-      refine le_trans ?_ (mul_le_mul_of_nonneg_right A962 (two_zpow_pos _).le)
-      rw [← zpow_add₀ (by norm_num)]
-      exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)) (by
-      rw [va]
-      refine lt_of_le_of_lt (mul_le_mul_of_nonneg_right hAhi.le (two_zpow_pos _).le) ?_
-      rw [← zpow_add₀ (by norm_num)]
-      exact zpow_lt_zpow_right₀ (by norm_num) (by norm_num))
-    rw [e, va] at this
-    exact this
-  have hC : Fin64 (ExecFloat.Binary.ofNatBits (anC wa wb).toNat : Binary64) ∧
-      0 ≤ val (ExecFloat.Binary.ofNatBits (anC wa wb).toNat : Binary64) ∧
-      val (ExecFloat.Binary.ofNatBits (anC wa wb).toNat : Binary64) ≤ A * 2 ^ (-60 : ℤ) ∧
-      (B = 0 → val (ExecFloat.Binary.ofNatBits (anC wa wb).toNat : Binary64) = 0) ∧
-      (0 < B → 0 < val (ExecFloat.Binary.ofNatBits (anC wa wb).toNat : Binary64)) := by
-    have A60 : 0 < A * 2 ^ (-60 : ℤ) := mul_pos A0 (two_zpow_pos _)
-    have hw : (wa - 0x03c0000000000000#64).toNat = wa.toNat - 60 * 2 ^ 52 := by
-      rw [BitVec.toNat_sub_of_le (BitVec.le_def.2 (by
-        rw [show (0x03c0000000000000#64).toNat = 60 * 2 ^ 52 from rfl]; omega))]
-      rfl
-    have v60 : wordVal (wa - 0x03c0000000000000#64).toNat = A * 2 ^ (-60 : ℤ) := by
-      rw [← (word_val (w := wa - 0x03c0000000000000#64) (by omega)).2.1, h60.2]
+  set N := Real.sqrt (A ^ 2 + B ^ 2)
+  have N2 : N ^ 2 = A ^ 2 + B ^ 2 := Real.sq_sqrt (add_nonneg (sq_nonneg _) (sq_nonneg _))
+  have NA : N < A + 1 / 2 ^ 53 * A := by
+    refine lt_of_pow_lt_pow_left₀ 2 (by positivity) ?_
+    rw [N2]
+    have hb2 : B ^ 2 ≤ A ^ 2 / 2 ^ 54 := by
+      have := pow_le_pow_left₀ B0 hBA 2
+      rwa [div_pow, ← pow_mul] at this
+    have e : (A + 1 / 2 ^ 53 * A) ^ 2 = A ^ 2 + A ^ 2 / 2 ^ 52 + (A / 2 ^ 53) ^ 2 := by ring
+    rw [e]
+    have A2 : 0 < A ^ 2 := pow_pos A0 2
+    linarith only [hb2, A2, sq_nonneg (A / 2 ^ 53)]
+  exact ⟨A995, NA⟩
+
+/-- **The small `b`**: `a + min(b, 2^-1074)` rounds as the norm. -/
+private theorem far_spec {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {wa wb : BitVec 64}
+    (h2 : wa.toNat < 0x7fefffffffffffff) (h3 : wb.toNat ≤ wa.toNat)
+    (hf : (0x01bfffffffffffff#64).toNat < (wa - wb).toNat) :
+    Fin64 (ExecFloat.Binary.add (ExecFloat.Binary.ofNatBits wa.toNat)
+        (ExecFloat.Binary.ofNatBits (anC wb).toNat) m) ∧
+      val (ExecFloat.Binary.add (ExecFloat.Binary.ofNatBits wa.toNat)
+        (ExecFloat.Binary.ofNatBits (anC wb).toNat) m) =
+        Model.roundAt fmt (Real.sqrt (wordVal wa.toNat ^ 2 + wordVal wb.toNat ^ 2)) m := by
+  obtain ⟨A995, NA⟩ := far_bounds (by omega) h3 hf
+  obtain ⟨fa, va, -⟩ := word_val (w := wa) (by omega)
+  set A := wordVal wa.toNat
+  set B := wordVal wb.toNat with hB
+  have A0 : 0 < A := (two_zpow_pos _).trans_le A995
+  have B0 : 0 ≤ B := wordVal_nn _
+  have hC : Fin64 (ExecFloat.Binary.ofNatBits (anC wb).toNat : Binary64) ∧
+      0 ≤ val (ExecFloat.Binary.ofNatBits (anC wb).toNat : Binary64) ∧
+      val (ExecFloat.Binary.ofNatBits (anC wb).toNat : Binary64) ≤ A * 2 ^ (-60 : ℤ) ∧
+      (B = 0 → val (ExecFloat.Binary.ofNatBits (anC wb).toNat : Binary64) = 0) ∧
+      (0 < B → 0 < val (ExecFloat.Binary.ofNatBits (anC wb).toNat : Binary64)) := by
+    have z : wordVal 0 = 0 := by norm_num [wordVal]
     unfold anC
-    split_ifs with c
-    · have le : B ≤ A * 2 ^ (-60 : ℤ) := by rw [← v60]; exact wordVal_le c.le
-      exact ⟨fb, by rw [vb]; exact B0, by rw [vb]; exact le, fun h => by rw [vb, h], fun h => by
-          rwa [vb]⟩
-    · have le : A * 2 ^ (-60 : ℤ) ≤ B := by rw [← v60]; exact wordVal_le (not_lt.1 c)
-      exact ⟨h60.1, by rw [h60.2]; exact A60.le, by rw [h60.2], fun h => absurd (le.trans h.le)
-        (not_le.2 A60), fun _ => by rw [h60.2]; exact A60⟩
+    split_ifs with h
+    · obtain ⟨f, v, -⟩ := word_val (w := 1#64) (by decide)
+      have vv : wordVal (1#64).toNat = 2 ^ (-1074 : ℤ) := by norm_num [wordVal]
+      have bp : 0 < B := by rw [← z]; exact wordVal_lt h
+      have b : (2 : ℝ) ^ (-1074 : ℤ) ≤ A * 2 ^ (-60 : ℤ) :=
+        le_trans (by norm_num) (mul_le_mul_of_nonneg_right A995 (two_zpow_pos (-60)).le)
+      rw [v, vv]
+      exact ⟨f, (two_zpow_pos _).le, b, fun h => absurd h bp.ne', fun _ => two_zpow_pos _⟩
+    · obtain ⟨f, v, -⟩ := word_val (w := 0#64) (by decide)
+      have w0 : wb.toNat = 0 := by rw [show (0#64).toNat = 0 from rfl] at h; omega
+      have b0 : B = 0 := by rw [hB, w0, z]
+      rw [v, show (0#64).toNat = 0 from rfl, z]
+      exact ⟨f, le_rfl, (mul_pos A0 (two_zpow_pos _)).le, fun _ => rfl, fun h => absurd b0 h.ne'⟩
   obtain ⟨fc, c0, c1, c2, c3⟩ := hC
-  set C := val (ExecFloat.Binary.ofNatBits (anC wa wb).toNat : Binary64) with hCd
-  have hCA : C ≤ A := c1.trans (mul_le_of_le_one_right A0.le (by norm_num))
-  have big : A + C ≤ 2 ^ (1023 : ℤ) := by
-    rw [show (1023 : ℤ) = 1022 + 1 by norm_num, zpow_add_one₀ (by norm_num)]
-    generalize (2 : ℝ) ^ (1022 : ℤ) = T at hAhi ⊢
-    linarith only [hCA, hAhi]
-  obtain ⟨fr, vr⟩ := addM_spec m fa fc (by
-    rw [va, ← hCd, abs_of_nonneg (add_nonneg A0.le c0)]; exact big)
-  rw [va, ← hCd] at vr
+  set C := val (ExecFloat.Binary.ofNatBits (anC wb).toNat : Binary64) with hCd
+  -- Even round-up has a finite successor. The word of maxFinite is excluded.
+  have hmax : A ≤ 9007199254740990 * 2 ^ (971 : ℤ) :=
+    le_trans (wordVal_le (by omega : wa.toNat ≤ 0x7feffffffffffffe))
+      (by norm_num [wordVal, wordAbs])
+  have big : |val (ExecFloat.Binary.ofNatBits wa.toNat : Binary64) +
+      val (ExecFloat.Binary.ofNatBits (anC wb).toNat : Binary64)| ≤ (Model.posMaxFinite fmt).toReal := by
+    rw [va, ← hCd, abs_of_nonneg (add_nonneg A0.le c0), posMax_eq]
+    norm_num at c1 hmax ⊢
+    linarith only [c1, hmax]
+  obtain ⟨fr, vr⟩ : Fin64 (ExecFloat.Binary.add (ExecFloat.Binary.ofNatBits wa.toNat)
+      (ExecFloat.Binary.ofNatBits (anC wb).toNat) m) ∧
+      val (ExecFloat.Binary.add (ExecFloat.Binary.ofNatBits wa.toNat)
+        (ExecFloat.Binary.ofNatBits (anC wb).toNat) m) =
+        Model.roundAt fmt (val (ExecFloat.Binary.ofNatBits wa.toNat : Binary64) + C) m := by
+    unfold Fin64 val ExecFloat.Binary.isFinite ExecFloat.Binary.toReal
+    change (ExecFloat.Binary.toModel (ExecFloat.Binary.add (ExecFloat.Binary.ofNatBits wa.toNat)
+      (ExecFloat.Binary.ofNatBits (anC wb).toNat) m)).isFinite = true ∧ _
+    rw [ExecFloat.Binary.toModel_add]
+    exact Model.add_finite_roundAt fmt_ieee fa fc big
+  rw [va] at vr
   refine ⟨fr, vr.trans ?_⟩
   rcases B0.lt_or_eq with hb | hb
   swap
@@ -245,16 +265,6 @@ private theorem far_spec {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZ
   have AN : A < N := by
     refine lt_of_pow_lt_pow_left₀ 2 N0 ?_
     rw [N2]; exact lt_add_of_pos_right _ (pow_pos hb 2)
-  have NA : N < A + 1 / 2 ^ 53 * A := by
-    refine lt_of_pow_lt_pow_left₀ 2 (by positivity) ?_
-    rw [N2]
-    have hb2 : B ^ 2 ≤ A ^ 2 / 2 ^ 54 := by
-      have := pow_le_pow_left₀ B0 hBA 2
-      rwa [div_pow, ← pow_mul] at this
-    have e : (A + 1 / 2 ^ 53 * A) ^ 2 = A ^ 2 + A ^ 2 / 2 ^ 52 + (A / 2 ^ 53) ^ 2 := by ring
-    rw [e]
-    have A2 : 0 < A ^ 2 := pow_pos A0 2
-    linarith only [hb2, A2, sq_nonneg (A / 2 ^ 53)]
   refine round_above hm gA A0 (lt_add_of_pos_right _ (c3 hb)) ?_ AN NA
   have : A * 2 ^ (-60 : ℤ) < 1 / 2 ^ 53 * A := by
     rw [mul_comm (1 / 2 ^ 53 : ℝ)]
@@ -336,30 +346,16 @@ private theorem anKer_near70 (m : Mode) {A B : Binary64} (fA : Fin64 A) (fB : Fi
   obtain ⟨h1, h2, h3, h4⟩ := anKer_near m fA fB ha0 ha1 hb0 hb1
   exact ⟨h1, h2, h3.trans (mul_le_mul_of_nonneg_right (by norm_num) (Real.sqrt_nonneg _)), h4⟩
 
-/-- **Two operands of like size in the range**, in any mode: the kernel on the scaled words. -/
-theorem near_spec (k : Mode → Binary64 → Binary64 → Binary64 × Binary64) {δ ε : ℝ}
-    (hk : ∀ (m : Mode) {A B : Binary64}, Fin64 A → Fin64 B → 1 / 2 ^ 400 ≤ val A → val A ≤ 2 ^ 500 →
-      val A / 2 ^ 29 ≤ val B → val B ≤ val A →
-      Fin64 (k m A B).1 ∧ Fin64 (k m A B).2 ∧
-        |val (k m A B).1 + val (k m A B).2 - Real.sqrt (val A ^ 2 + val B ^ 2)| ≤
-          δ * Real.sqrt (val A ^ 2 + val B ^ 2) ∧
-        |val (k m A B).2| ≤ ε * Real.sqrt (val A ^ 2 + val B ^ 2))
-    (m : Mode) (x y : Binary64)
+/-- Bounds shared by the fixed-scale and binade-scale kernels. -/
+theorem near_bounds {x y : Binary64}
     (hd : (anHi x y - 0x03d0000000000000#64).toNat < (0x7c00000000000000#64).toNat)
     (hf : ¬ (0x01bfffffffffffff#64).toNat < (anHi x y - anLo x y).toNat) :
-    Fin64 x ∧ Fin64 y ∧ 2 ^ (-962 : ℤ) ≤ Hypot.norm (val x) (val y) ∧
-      Hypot.norm (val x) (val y) ≤ 3 / 2 * 2 ^ (1022 : ℤ) ∧
-      ∃ n : ℤ,
-        let hl := k m (ExecFloat.Binary.mul (ExecFloat.Binary.ofNatBits (anHi x y).toNat)
-            (anK (anHi x y)) m)
-          (ExecFloat.Binary.mul (ExecFloat.Binary.ofNatBits (anLo x y).toNat) (anK (anHi x y)) m)
-        Fin64 hl.1 ∧ Fin64 hl.2 ∧ Fin64 (anKi (anHi x y)) ∧ val (anKi (anHi x y)) = 2 ^ (-n) ∧
-          |val hl.1 + val hl.2 - Hypot.norm (val x) (val y) * 2 ^ n| ≤
-            δ * (Hypot.norm (val x) (val y) * 2 ^ n) ∧
-          |val hl.2| ≤ ε * (Hypot.norm (val x) (val y) * 2 ^ n) ∧
-          1 / 2 ^ 400 ≤ Hypot.norm (val x) (val y) * 2 ^ n ∧
-          Hypot.norm (val x) (val y) * 2 ^ n ≤ 2 ^ 501 := by
-  obtain ⟨h1, h2, h3, fx, fy, hN⟩ := words hd
+    let A := wordVal (anHi x y).toNat
+    let B := wordVal (anLo x y).toNat
+    let N := Hypot.norm (val x) (val y)
+    2 ^ (-962 : ℤ) ≤ A ∧ A < 2 ^ (1022 : ℤ) ∧ N ^ 2 = A ^ 2 + B ^ 2 ∧
+      0 ≤ N ∧ A ≤ N ∧ N ≤ 3 / 2 * A ∧ A / 2 ^ 29 ≤ B := by
+  obtain ⟨h1, h2, h3, -, -, hN⟩ := words hd
   obtain ⟨fa, va, ta⟩ := word_val (w := anHi x y) (by omega)
   obtain ⟨fb, vb, tb⟩ := word_val (w := anLo x y) (by omega)
   set wa := anHi x y
@@ -388,9 +384,6 @@ theorem near_spec (k : Mode → Binary64 → Binary64 → Binary64 × Binary64) 
     rw [N2, mul_pow]
     have := pow_le_pow_left₀ B0 BA 2
     linarith only [this, sq_nonneg A]
-  refine ⟨fx, fy, A962.trans AN, NA.trans (mul_le_mul_of_nonneg_left Ahi.le (by norm_num)), ?_⟩
-  obtain ⟨n, n1, n2, fk, vk, fki, vki, s1, s2⟩ := scale_spec h1 h2
-  rw [← hA] at s1 s2
   rw [show (0x01bfffffffffffff#64).toNat = 28 * 2 ^ 52 - 1 from rfl,
     BitVec.toNat_sub_of_le (BitVec.le_def.2 h3)] at hf
   have hAB : A / 2 ^ 29 ≤ B := by
@@ -402,6 +395,45 @@ theorem near_spec (k : Mode → Binary64 → Binary64 → Binary64 × Binary64) 
     rw [div_le_iff₀ (by positivity), show (2 : ℝ) ^ 29 = 2 ^ (29 : ℤ) by norm_num,
       ← zpow_add₀ (by norm_num)]
     exact c2.le.trans (zpow_le_zpow_right₀ (by norm_num) (by omega))
+  exact ⟨A962, Ahi, N2, N0, AN, NA, hAB⟩
+
+/-- **Two operands of like size in the range**, in any mode: the kernel on the scaled words. -/
+theorem near_spec (k : Mode → Binary64 → Binary64 → Binary64 × Binary64) {δ ε : ℝ}
+    (hk : ∀ (m : Mode) {A B : Binary64}, Fin64 A → Fin64 B → 1 / 2 ^ 400 ≤ val A → val A ≤ 2 ^ 500 →
+      val A / 2 ^ 29 ≤ val B → val B ≤ val A →
+      Fin64 (k m A B).1 ∧ Fin64 (k m A B).2 ∧
+        |val (k m A B).1 + val (k m A B).2 - Real.sqrt (val A ^ 2 + val B ^ 2)| ≤
+          δ * Real.sqrt (val A ^ 2 + val B ^ 2) ∧
+        |val (k m A B).2| ≤ ε * Real.sqrt (val A ^ 2 + val B ^ 2))
+    (m : Mode) (x y : Binary64)
+    (hd : (anHi x y - 0x03d0000000000000#64).toNat < (0x7c00000000000000#64).toNat)
+    (hf : ¬ (0x01bfffffffffffff#64).toNat < (anHi x y - anLo x y).toNat) :
+    Fin64 x ∧ Fin64 y ∧ 2 ^ (-962 : ℤ) ≤ Hypot.norm (val x) (val y) ∧
+      Hypot.norm (val x) (val y) ≤ 3 / 2 * 2 ^ (1022 : ℤ) ∧
+      ∃ n : ℤ,
+        let hl := k m (ExecFloat.Binary.mul (ExecFloat.Binary.ofNatBits (anHi x y).toNat)
+            (anK (anHi x y)) m)
+          (ExecFloat.Binary.mul (ExecFloat.Binary.ofNatBits (anLo x y).toNat) (anK (anHi x y)) m)
+        Fin64 hl.1 ∧ Fin64 hl.2 ∧ Fin64 (anKi (anHi x y)) ∧ val (anKi (anHi x y)) = 2 ^ (-n) ∧
+          |val hl.1 + val hl.2 - Hypot.norm (val x) (val y) * 2 ^ n| ≤
+            δ * (Hypot.norm (val x) (val y) * 2 ^ n) ∧
+          |val hl.2| ≤ ε * (Hypot.norm (val x) (val y) * 2 ^ n) ∧
+          1 / 2 ^ 400 ≤ Hypot.norm (val x) (val y) * 2 ^ n ∧
+          Hypot.norm (val x) (val y) * 2 ^ n ≤ 2 ^ 501 := by
+  obtain ⟨h1, h2, h3, fx, fy, -⟩ := words hd
+  obtain ⟨fa, va, -⟩ := word_val (w := anHi x y) (by omega)
+  obtain ⟨fb, vb, -⟩ := word_val (w := anLo x y) (by omega)
+  set wa := anHi x y
+  set wb := anLo x y
+  set A := wordVal wa.toNat with hA
+  set B := wordVal wb.toNat with hB
+  set N := Hypot.norm (val x) (val y)
+  obtain ⟨A962, Ahi, N2, N0, AN, NA, hAB⟩ := near_bounds hd hf
+  have A0 : 0 < A := (two_zpow_pos _).trans_le A962
+  have BA : B ≤ A := wordVal_le h3
+  refine ⟨fx, fy, A962.trans AN, NA.trans (mul_le_mul_of_nonneg_left Ahi.le (by norm_num)), ?_⟩
+  obtain ⟨n, n1, n2, fk, vk, fki, vki, s1, s2⟩ := scale_spec h1 h2
+  rw [← hA] at s1 s2
   have pn := two_zpow_pos n
   have B429 : (2 : ℝ) ^ (-1022 : ℤ) ≤ B * 2 ^ n := by
     have h := mul_le_mul_of_nonneg_right hAB pn.le
@@ -470,10 +502,11 @@ theorem anG_cases (k : Mode → Binary64 → Binary64 → Binary64 × Binary64) 
     (e : Mode → Binary64 → Binary64 → Binary64) {m : Mode}
     (hm : m = .down ∨ m = .up ∨ m = .towardZero) (x y : Binary64) :
     anG k e m x y = ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat ∨
-      Fin64 x ∧ Fin64 y ∧ 2 ^ (-962 : ℤ) ≤ Hypot.norm (val x) (val y) ∧
-        Hypot.norm (val x) (val y) ≤ 3 / 2 * 2 ^ (1022 : ℤ) ∧
+      Fin64 x ∧ Fin64 y ∧ 2 ^ (-995 : ℤ) ≤ Hypot.norm (val x) (val y) ∧
         ((Fin64 (anG k e m x y) ∧
             val (anG k e m x y) = Model.roundAt fmt (Hypot.norm (val x) (val y)) m) ∨
+          2 ^ (-962 : ℤ) ≤ Hypot.norm (val x) (val y) ∧
+          Hypot.norm (val x) (val y) ≤ 3 / 2 * 2 ^ (1022 : ℤ) ∧
           ∃ (h l ki : Binary64) (n : ℤ), anG k e m x y = ExecFloat.Binary.mul (e m h l) ki m ∧
             Fin64 h ∧ Fin64 l ∧ Fin64 ki ∧ val ki = 2 ^ (-n) ∧
             |val h + val l - Hypot.norm (val x) (val y) * 2 ^ n| ≤
@@ -483,12 +516,37 @@ theorem anG_cases (k : Mode → Binary64 → Binary64 → Binary64 × Binary64) 
             Hypot.norm (val x) (val y) * 2 ^ n ≤ 2 ^ 501) := by
   unfold anG
   dsimp only
-  split_ifs with hd hf
-  rotate_left 2
-  · exact .inl rfl
-  all_goals
-    right
+  split_ifs with far hd
+  · have hh : (0x01bfffffffffffff#64).toNat < (anHi x y - anLo x y).toNat ∧
+        (anHi x y).toNat < 0x7fefffffffffffff := by
+      unfold anFar at far
+      split at far
+      · exact ⟨by assumption, of_decide_eq_true far⟩
+      · contradiction
+    obtain ⟨gap, h2⟩ := hh
+    obtain ⟨h3, fx, fy, hN⟩ := finite_words (x := x) (y := y) (by omega)
+    have f := far_spec hm h2 h3 gap
+    rw [← hN] at f
+    refine .inr ⟨fx, fy, ?_, .inl f⟩
+    rw [hN]
+    obtain ⟨fa, va, ta⟩ := word_val (w := anHi x y) (by omega)
+    have lower : 28 * 2 ^ 52 ≤ (anHi x y).toNat := by
+      rw [BitVec.toNat_sub_of_le (show anLo x y ≤ anHi x y from BitVec.le_def.mpr h3)] at gap
+      norm_num at gap
+      omega
+    have := (le_abs_of_word fa (T := 28) (by norm_num) (by rw [ta]; omega)).1
+    rw [va, abs_of_nonneg (wordVal_nn _)] at this
+    exact this.trans (Real.le_sqrt_of_sq_le (le_add_of_nonneg_right (sq_nonneg _)))
+  · right
     obtain ⟨h1, h2, h3, fx, fy, hN⟩ := words hd
+    have hf : ¬ (0x01bfffffffffffff#64).toNat < (anHi x y - anLo x y).toNat := by
+      intro h
+      apply far
+      unfold anFar
+      rw [ite_eq_left h]
+      apply decide_eq_true
+      norm_num
+      omega
     obtain ⟨fa, va, ta⟩ := word_val (w := anHi x y) (by omega)
     obtain ⟨fb, vb, tb⟩ := word_val (w := anLo x y) (by omega)
     set wa := anHi x y
@@ -517,14 +575,12 @@ theorem anG_cases (k : Mode → Binary64 → Binary64 → Binary64 × Binary64) 
       rw [N2, mul_pow]
       have := pow_le_pow_left₀ B0 BA 2
       linarith only [this, sq_nonneg A]
-    refine ⟨fx, fy, A962.trans AN, NA.trans (mul_le_mul_of_nonneg_left Ahi.le (by norm_num)), ?_⟩
-  · left
-    have := far_spec hm h1 h2 h3 hf
-    rw [← hN] at this
-    exact this
-  · right
+    have N962 := A962.trans AN
+    refine ⟨fx, fy, le_trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num)) N962,
+      .inr ⟨N962, NA.trans (mul_le_mul_of_nonneg_left Ahi.le (by norm_num)), ?_⟩⟩
     obtain ⟨-, -, -, -, n, fh, fl, fki, vki, k1, k2, s1, s2⟩ := near_spec k hk m x y hd hf
     exact ⟨_, _, anKi (anHi x y), n, rfl, fh, fl, fki, vki, k1, k2, s1, s2⟩
+  · exact .inl rfl
 
 /-- A result near `N·2^n`, scaled back by `2^-n`: exact. -/
 theorem unscale {m : Mode} {r ki : Binary64} {N : ℝ} {n : ℤ} (fr : Fin64 r) (fk : Fin64 ki)
@@ -598,11 +654,11 @@ theorem anG_fix_spec (k : Mode → Binary64 → Binary64 → Binary64 × Binary6
     ExecFloat.Binary.isNaN (anG k fixDD m x y) = true ∨
       Fin64 x ∧ Fin64 y ∧ 0 < Hypot.norm (val x) (val y) ∧ Fin64 (anG k fixDD m x y) ∧
         |val (anG k fixDD m x y) - Hypot.norm (val x) (val y)| ≤ ulp (Hypot.norm (val x) (val y)) := by
-  rcases anG_cases k hk fixDD hm x y with h | ⟨fx, fy, N0, N1, h⟩
+  rcases anG_cases k hk fixDD hm x y with h | ⟨fx, fy, w0, h⟩
   · rw [h]; exact .inl isNaN_const
   right
-  refine ⟨fx, fy, (two_zpow_pos _).trans_le N0, ?_⟩
-  rcases h with ⟨fr, vr⟩ | ⟨h, l, ki, n, er, fh, fl, fk, vk, k1, k2, s1, s2⟩
+  refine ⟨fx, fy, (two_zpow_pos _).trans_le w0, ?_⟩
+  rcases h with ⟨fr, vr⟩ | ⟨N0, N1, h, l, ki, n, er, fh, fl, fk, vk, k1, k2, s1, s2⟩
   · refine ⟨fr, ?_⟩
     rw [vr, Model.roundAt_eq_round]
     exact round_abs_error_le_ulp (β := binaryRadix) (fexp := Model.fexpOf fmt) _ _
@@ -673,32 +729,93 @@ theorem anG_fix_spec (k : Mode → Binary64 → Binary64 → Binary64 × Binary6
   rw [e, abs_mul, abs_of_pos pn', eu]
   exact mul_le_mul_of_nonneg_right er' pn'.le
 
-/-- **`anF` in a directed mode**: NaN, or faithful, on finite inputs. -/
-theorem anF_spec {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) (x y : Binary64) :
-    ExecFloat.Binary.isNaN (anF m x y) = true ∨
-      Fin64 x ∧ Fin64 y ∧ 0 < Hypot.norm (val x) (val y) ∧ Fin64 (anF m x y) ∧
-        |val (anF m x y) - Hypot.norm (val x) (val y)| ≤ ulp (Hypot.norm (val x) (val y)) :=
-  anG_fix_spec anKer anKer_near70 hm x y
+/-- Point programs may also return the larger magnitude, including positive infinity. -/
+def PointOK (p : ℤ) (x y r : Binary64) : Prop :=
+  ExecFloat.Binary.isNaN r = true ∨
+  ((IsInf64 x ∨ IsInf64 y) ∧ r = inf64) ∨
+  Fin64 x ∧ Fin64 y ∧ 0 < Hypot.norm (val x) (val y) ∧ Fin64 r ∧
+    |val r - Hypot.norm (val x) (val y)| ≤ 2 ^ p * ulp (Hypot.norm (val x) (val y))
 
-/-- A finite result with the value of `v` rounded, in the middle of the range. -/
+theorem pointFar_spec {p : ℤ} (hp : 0 ≤ p) {x y : Binary64}
+    (gap : (0x01bfffffffffffff#64).toNat < (anHi x y - anLo x y).toNat) :
+    PointOK p x y (ExecFloat.Binary.ofNatBits (anHi x y).toNat) := by
+  unfold PointOK
+  by_cases hf : (anHi x y).toNat < 2047 * 2 ^ 52
+  · obtain ⟨h3, fx, fy, hn⟩ := finite_words hf
+    obtain ⟨fa, va, -⟩ := word_val hf
+    obtain ⟨alo, nhi⟩ := far_bounds hf h3 gap
+    set A := wordVal (anHi x y).toNat
+    set N := Hypot.norm (val x) (val y)
+    have pa : 0 < A := (two_zpow_pos _).trans_le alo
+    have an : A ≤ N := by
+      rw [hn]
+      exact Real.le_sqrt_of_sq_le (le_add_of_nonneg_right (sq_nonneg _))
+    have pn := pa.trans_le an
+    rw [← hn] at nhi
+    refine .inr (.inr ⟨fx, fy, pn, fa, ?_⟩)
+    rw [va, abs_sub_comm, abs_of_nonneg (sub_nonneg.2 an)]
+    have u := ulp_ge N
+    rw [abs_of_pos pn, show (2 : ℝ) ^ (-53 : ℤ) = 1 / 2 ^ 53 by norm_num] at u
+    refine le_trans ?_ (le_mul_of_one_le_left (le_trans (by positivity) u)
+      (one_le_zpow₀ (by norm_num) hp))
+    linarith only [an, nhi, u]
+  by_cases hn : ExecFloat.Binary.isNaN
+      (ExecFloat.Binary.ofNatBits (anHi x y).toNat : Binary64) = true
+  · exact .inl hn
+  have hi := word_not_nan (Bool.eq_false_iff.2 hn)
+  have mag : (anHi x y).toNat < 2 ^ 63 := by
+    unfold anHi
+    split_ifs <;> rw [anW_toNat] <;> omega
+  rw [toNatBits_ofNatBits64 _ (anHi x y).isLt, Nat.mod_eq_of_lt mag] at hi
+  have eq : (anHi x y).toNat = 0x7ff0000000000000 := by omega
+  refine .inr (.inl ⟨?_, by rw [eq]; rfl⟩)
+  have infOf : ∀ z : Binary64, (anW z).toNat = 0x7ff0000000000000 → IsInf64 z := by
+    intro z hz
+    rw [anW_toNat] at hz
+    have lt := toNatBits_lt64 z
+    have : ExecFloat.Binary.toNatBits z = 0x7ff0000000000000 ∨
+        ExecFloat.Binary.toNatBits z = 0xfff0000000000000 := by omega
+    rcases this with e | e
+    · exact .inl (by rw [← ExecFloat.Binary.ofNatBits_toNatBits z, e]; rfl)
+    · exact .inr (by rw [← ExecFloat.Binary.ofNatBits_toNatBits z, e]; rfl)
+  unfold anHi at eq
+  split at eq
+  · exact .inr (infOf _ eq)
+  · exact .inl (infOf _ eq)
+
+theorem pointG_spec {p : ℤ} (hp : 0 ≤ p)
+    {k : Mode → Binary64 → Binary64 → Binary64 × Binary64} {e : Mode → Binary64 → Binary64 → Binary64}
+    {m : Mode} {x y : Binary64}
+    (h : ExecFloat.Binary.isNaN (anG k e m x y) = true ∨
+      Fin64 x ∧ Fin64 y ∧ 0 < Hypot.norm (val x) (val y) ∧ Fin64 (anG k e m x y) ∧
+        |val (anG k e m x y) - Hypot.norm (val x) (val y)| ≤
+          2 ^ p * ulp (Hypot.norm (val x) (val y))) :
+    PointOK p x y (pointG k e m x y) := by
+  unfold PointOK pointG
+  split_ifs with gap
+  · exact pointFar_spec hp gap
+  · exact h.imp_right Or.inr
+
+/-- Numeric results of the point program are faithful in every directed mode. -/
+theorem anF_spec {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) (x y : Binary64) :
+    PointOK 0 x y (anF m x y) := by
+  apply pointG_spec le_rfl
+  rw [zpow_zero, one_mul]
+  exact anG_fix_spec anKer anKer_near70 hm x y
+
+/-- A finite result with the value of a positive normal `v` rounded. -/
 private theorem isRound_of {m : Mode} {v : ℝ} {z : Binary64} (fz : Fin64 z)
-    (vz : val z = Model.roundAt fmt v m) (h1 : (2 : ℝ) ^ (-962 : ℤ) ≤ v)
-    (h2 : v ≤ 3 / 2 * 2 ^ (1022 : ℤ)) : IsRound m v z := by
-  have g1 : OnGrid ((2 : ℝ) ^ (-962 : ℤ)) := by
-    simpa using onGrid_of_int 1 (-962) (by norm_num) (by norm_num)
-  have g2 : OnGrid ((2 : ℝ) ^ (1023 : ℤ)) := by
-    simpa using onGrid_of_int 1 1023 (by norm_num) (by norm_num)
-  have hv : v ≤ 2 ^ (1023 : ℤ) := by
-    rw [show (2 : ℝ) ^ (1023 : ℤ) = 2 * 2 ^ (1022 : ℤ) by
-      rw [show (1023 : ℤ) = 1 + 1022 by norm_num, zpow_add₀ (by norm_num), zpow_one]]
-    have p := two_zpow_pos 1022
-    generalize (2 : ℝ) ^ (1022 : ℤ) = T at h2 p ⊢
-    linarith only [h2, p]
-  obtain ⟨a, b⟩ := roundAtM_between m g1 g2 h1 hv
-  have p1 := (two_zpow_pos (-962)).trans_le a
+    (vz : val z = Model.roundAt fmt v m) (h1 : (2 : ℝ) ^ (-995 : ℤ) ≤ v) :
+    IsRound m v z := by
+  have p : 0 < v := (two_zpow_pos _).trans_le h1
+  have e := roundAtM_relErr m (z := v) (by
+    rw [abs_of_pos p]
+    exact le_trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num)) h1)
+  rw [u_eq, abs_of_pos p] at e
+  have p1 : 0 < Model.roundAt fmt v m := by linarith only [(abs_le.1 e).1, p]
   have key : |Model.roundAt fmt v m| ≤ maxR := by
-    rw [abs_of_pos p1]
-    exact b.trans (by rw [maxR]; exact big_le_posMax)
+    rw [← vz]
+    exact abs_val_le_max fz
   unfold IsRound
   rw [ite_eq_left key]
   exact ⟨fz, vz, fun h => absurd h p1.ne'⟩
@@ -720,10 +837,10 @@ theorem anG_test_spec (e : Mode → Binary64 → Binary64 → Binary64)
       Fin64 x ∧ Fin64 y ∧ IsRound m (Hypot.norm (val x) (val y))
       (anG k e m x y) := by
   rcases anG_cases k hk e hm x y with
-    h | ⟨fx, fy, N0, N1, h⟩
+    h | ⟨fx, fy, w0, h⟩
   · rw [h]; exact .inl isNaN_const
-  rcases h with ⟨fr, vr⟩ | ⟨h, l, ki, n, er, fh, fl, fk, vk, k1, k2, s1, s2⟩
-  · exact .inr ⟨fx, fy, isRound_of fr vr N0 N1⟩
+  rcases h with ⟨fr, vr⟩ | ⟨N0, N1, h, l, ki, n, er, fh, fl, fk, vk, k1, k2, s1, s2⟩
+  · exact .inr ⟨fx, fy, isRound_of fr vr w0⟩
   set N := Hypot.norm (val x) (val y)
   have pn := two_zpow_pos n
   have Np : 0 < N := (two_zpow_pos _).trans_le N0
@@ -770,7 +887,7 @@ theorem anG_test_spec (e : Mode → Binary64 → Binary64 → Binary64)
   have un := unscale (m := m) fz fk vk N0 N1 s1 near
   have eN : N * 2 ^ n * 2 ^ (-n) = N := by
     rw [mul_assoc, ← zpow_add₀ (by norm_num), add_neg_cancel, zpow_zero, mul_one]
-  refine isRound_of un.1 ?_ N0 N1
+  refine isRound_of un.1 ?_ w0
   have h := roundAtM_mul_two_zpow m (v := N * 2 ^ n) (-n) (by
     rw [abs_of_pos P0]
     exact le_trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num : (-1022 : ℤ) ≤ -900))

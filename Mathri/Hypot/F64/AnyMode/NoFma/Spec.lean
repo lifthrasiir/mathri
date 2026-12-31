@@ -8,11 +8,12 @@ module
 public import Mathri.Hypot.F64.AnyMode.NoFma.Fn
 public import Mathri.Hypot.Spec
 import Mathri.Hypot.F64.AnyMode.NoFma.Kernel
-import Mathri.Hypot.F64.AnyMode.Spec
+public import Mathri.Hypot.F64.AnyMode.Spec
 import Mathri.F64.Mode
 import Mathri.F64.ModeSqrt
 import Mathri.F64.Err
 import Mathri.F64.ModeEnds
+import Mathri.F64.Word
 
 @[expose] public section
 
@@ -24,12 +25,12 @@ open FloatLib.Floats.Formats.Flocq FloatLib.Numerics
 set_option maxRecDepth 20000
 set_option exponentiation.threshold 2000
 
-/-- **`anFNf` in a directed mode**: NaN, or faithful, on finite inputs. -/
+/-- A faithful point result or a request to use the fallback. -/
 theorem anFNf_spec {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) (x y : Binary64) :
-    ExecFloat.Binary.isNaN (anFNf m x y) = true ∨
-      Fin64 x ∧ Fin64 y ∧ 0 < Hypot.norm (val x) (val y) ∧ Fin64 (anFNf m x y) ∧
-        |val (anFNf m x y) - Hypot.norm (val x) (val y)| ≤ ulp (Hypot.norm (val x) (val y)) :=
-  anG_fix_spec anKerNf anKerNf_near hm x y
+    PointOK 0 x y (anFNf m x y) := by
+  apply pointG_spec le_rfl
+  rw [zpow_zero, one_mul]
+  exact anG_fix_spec anKerNf anKerNf_near hm x y
 
 /-- What the test without an FMA needs, from the bounds of a kernel. -/
 theorem nearDD_of {h l : Binary64} {v : ℝ} (fh : Fin64 h) (fl : Fin64 l) (s1 : 1 / 2 ^ 400 ≤ v)
@@ -188,40 +189,130 @@ theorem quickKer_near (m : Mode) {A B : Binary64} (fA : Fin64 A) (fB : Fin64 B)
   · rw [z0.2, add_zero]; exact hhy
   · rw [z0.2, abs_zero, zero_mul]
 
-/-- **`quickF` in a directed mode**: NaN, or within `2^13` ulp, on finite inputs. -/
-theorem quickF_spec {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) (x y : Binary64) :
-    ExecFloat.Binary.isNaN (quickF m x y) = true ∨
-      Fin64 x ∧ Fin64 y ∧ 0 < Hypot.norm (val x) (val y) ∧ Fin64 (quickF m x y) ∧
-        |val (quickF m x y) - Hypot.norm (val x) (val y)| ≤
-          2 ^ (13 : ℤ) * ulp (Hypot.norm (val x) (val y)) := by
+/-- Dropping the trailing 52 bits of a magnitude gives the scale word. -/
+private theorem quickScale_bits {w : BitVec 64} (hw : w.toNat < 2045 * 2 ^ 52) :
+    (quickScale w).toNat = w.toNat / 2 ^ 52 * 2 ^ 52 := by
+  rw [quickScale, BitVec.toNat_and, show (0x7ff0000000000000#64).toNat = 2047 * 2 ^ 52 from rfl]
+  have hi : (w.toNat &&& 2047 * 2 ^ 52) >>> 52 = w.toNat / 2 ^ 52 := by
+    rw [Nat.shiftRight_and_distrib, show (2047 * 2 ^ 52 : ℕ) >>> 52 = 2 ^ 11 - 1 from rfl,
+      Nat.and_two_pow_sub_one_eq_mod, Nat.shiftRight_eq_div_pow, Nat.mod_eq_of_lt (by omega)]
+  have lo : (w.toNat &&& 2047 * 2 ^ 52) % 2 ^ 52 = 0 := by
+    rw [← Nat.and_two_pow_sub_one_eq_mod, Nat.and_assoc,
+      show (2047 * 2 ^ 52 : ℕ) &&& (2 ^ 52 - 1) = 0 from rfl, Nat.and_zero]
+  rw [Nat.shiftRight_eq_div_pow] at hi
+  omega
+
+/-- Both words are normal before and after removing the larger exponent. -/
+private theorem quickNorm_spec {w s : BitVec 64} {k : ℕ}
+    (hk : 61 ≤ k) (hk' : k < 2045) (hs : s.toNat = k * 2 ^ 52)
+    (h0 : k * 2 ^ 52 ≤ w.toNat + 28 * 2 ^ 52) (h1 : w.toNat < (k + 1) * 2 ^ 52) :
+    Fin64 (quickNorm w s) ∧ val (quickNorm w s) = wordVal w.toNat * 2 ^ (1023 - (k : ℤ)) := by
+  let u := w + (0x3ff0000000000000#64 - s)
+  have hu : u.toNat = w.toNat + 1023 * 2 ^ 52 - k * 2 ^ 52 := by
+    unfold u
+    rw [BitVec.toNat_add, BitVec.toNat_sub, hs,
+      show (0x3ff0000000000000#64).toNat = 1023 * 2 ^ 52 from rfl]
+    omega
+  obtain ⟨f, v, -⟩ := word_val (w := u) (by omega)
+  refine ⟨f, v.trans ?_⟩
+  have mod : u.toNat % 2 ^ 52 = w.toNat % 2 ^ 52 := by omega
+  have exp : ((u.toNat / 2 ^ 52 : ℕ) : ℤ) - 1075 =
+      ((w.toNat / 2 ^ 52 : ℕ) : ℤ) - 1075 + (1023 - (k : ℤ)) := by omega
+  rw [wordVal, ite_eq_right (by omega), wordVal, ite_eq_right (by omega),
+    wordAbs, wordAbs, mod, exp, zpow_add₀ (by norm_num), mul_assoc]
+
+private theorem quickScale_val {s : BitVec 64} {k : ℕ} (hk : 61 ≤ k) (hk' : k < 2045)
+    (hs : s.toNat = k * 2 ^ 52) :
+    Fin64 (ExecFloat.Binary.ofNatBits s.toNat : Binary64) ∧
+      val (ExecFloat.Binary.ofNatBits s.toNat) = 2 ^ (-(1023 - (k : ℤ))) := by
+  obtain ⟨f, v, -⟩ := word_val (w := s) (by omega)
+  refine ⟨f, v.trans ?_⟩
+  rw [wordVal, ite_eq_right (by omega), wordAbs, hs, Nat.mul_mod_left, Nat.add_zero,
+    Nat.mul_div_cancel _ (by positivity), Nat.cast_pow, Nat.cast_ofNat,
+    ← zpow_natCast (2 : ℝ) 52, ← zpow_add₀ (by norm_num)]
+  congr 1
+  omega
+
+/-- The point shortcut for p45 and p49 works in every rounding mode. -/
+theorem quickF_spec (m : Mode) (x y : Binary64) : PointOK 13 x y (quickF m x y) := by
   unfold quickF
-  rcases anG_cases quickKer quickKer_near (fun _ h _ => h) hm x y with e | ⟨fx, fy, N0, N1, h⟩
-  · rw [e]; exact .inl (by decide +kernel)
-  right
+  dsimp only
+  split_ifs with gap good
+  · exact pointFar_spec (by decide) gap
+  swap
+  · exact .inl (by decide +kernel)
+  obtain ⟨h1, h2, h3, fx, fy, -⟩ := words good
+  obtain ⟨lo, hi, N2, hN, AN, NA, hAB⟩ := near_bounds good gap
+  set a := anHi x y
+  set b := anLo x y
+  set A := wordVal a.toNat
+  set B := wordVal b.toNat
   set N := Hypot.norm (val x) (val y)
+  set s := quickScale a
+  let k := a.toNat / 2 ^ 52
+  let n : ℤ := 1023 - (k : ℤ)
+  have k0 : 61 ≤ k := by unfold k; omega
+  have k1 : k < 2045 := by unfold k; omega
+  have hs : s.toNat = k * 2 ^ 52 := quickScale_bits h2
+  rw [show (0x01bfffffffffffff#64).toNat = 28 * 2 ^ 52 - 1 from rfl,
+    BitVec.toNat_sub_of_le (BitVec.le_def.2 h3)] at gap
+  have ak : k * 2 ^ 52 ≤ a.toNat ∧ a.toNat < (k + 1) * 2 ^ 52 := by
+    clear * - a k
+    unfold k
+    omega
+  have bk : k * 2 ^ 52 ≤ b.toNat + 28 * 2 ^ 52 := by
+    clear * - gap ak
+    omega
+  obtain ⟨fk, vk⟩ := quickScale_val k0 k1 hs
+  obtain ⟨fa, va⟩ := quickNorm_spec (w := a) k0 k1 hs (ak.1.trans (Nat.le_add_right _ _)) ak.2
+  obtain ⟨fb, vb⟩ := quickNorm_spec (w := b) k0 k1 hs bk (h3.trans_lt ak.2)
+  have pn := two_zpow_pos n
+  have a0 : 1 ≤ A * 2 ^ n := by
+    have h := wordVal_le (a := s.toNat) (c := a.toNat) (hs.le.trans ak.1)
+    obtain ⟨-, v, -⟩ := word_val (w := s) (by omega)
+    rw [← v, vk] at h
+    rw [show (2 : ℝ) ^ (-n) = (2 ^ n)⁻¹ by rw [zpow_neg]] at h
+    exact (inv_le_iff_one_le_mul₀ pn).1 h
+  have a1 : A * 2 ^ n ≤ 2 ^ 500 := by
+    obtain ⟨f, v, t⟩ := word_val (w := a) (by omega)
+    have c := abs_lt_of_word f (T := k + 1) (by omega) (by rw [t]; clear * - ak; omega)
+    rw [v, abs_of_nonneg (wordVal_nn _)] at c
+    refine (mul_le_mul_of_nonneg_right c.le pn.le).trans ?_
+    rw [← zpow_add₀ (by norm_num), show ((↑(k + 1) : ℤ) - 1023 + n) = 1 by unfold n; omega]
+    norm_num
+  have s0 : (1 : ℝ) / 2 ^ 400 ≤ A * 2 ^ n := le_trans (by norm_num) a0
+  have BA : B ≤ A := wordVal_le h3
+  have Bn := mul_le_mul_of_nonneg_right BA pn.le
+  obtain ⟨fh, -, e1, e2⟩ := quickKer_near m fa fb (by rw [va]; exact s0) (by rw [va]; exact a1)
+    (by rw [va, vb]; exact le_trans (le_of_eq (div_mul_eq_mul_div _ _ _).symm)
+          (mul_le_mul_of_nonneg_right hAB pn.le))
+    (by rw [va, vb]; exact Bn)
+  have eN : Real.sqrt (val (quickNorm a s) ^ 2 + val (quickNorm b s) ^ 2) = N * 2 ^ n := by
+    rw [va, vb]
+    change Real.sqrt ((A * 2 ^ n) ^ 2 + (B * 2 ^ n) ^ 2) = _
+    rw [show (A * 2 ^ n) ^ 2 + (B * 2 ^ n) ^ 2 = (N * 2 ^ n) ^ 2 by
+      rw [mul_pow N, N2]; ring, Real.sqrt_sq (mul_nonneg hN pn.le)]
+  rw [eN] at e1 e2
+  set h := (quickKer m (quickNorm a s) (quickNorm b s)).1
+  set l := (quickKer m (quickNorm a s) (quickNorm b s)).2
+  set ki : Binary64 := ExecFloat.Binary.ofNatBits s.toNat
+  have N0 := lo.trans AN
+  have N1 := NA.trans (mul_le_mul_of_nonneg_left hi.le (by norm_num))
+  have s1 := s0.trans (mul_le_mul_of_nonneg_right AN pn.le)
   have Np : 0 < N := (two_zpow_pos _).trans_le N0
   have hu : N ≤ 2 ^ 53 * ulp N := by
     have := ulp_ge N
     rw [abs_of_pos Np, show (2 : ℝ) ^ (-53 : ℤ) = 1 / 2 ^ 53 by norm_num] at this
     linarith only [this]
-  refine ⟨fx, fy, Np, ?_⟩
-  rcases h with ⟨fr, vr⟩ | ⟨h, l, ki, n, er, fh, -, fk, vk, k1, k2, s1, -⟩
-  · refine ⟨fr, ?_⟩
-    rw [vr, Model.roundAt_eq_round]
-    refine (round_abs_error_le_ulp (β := binaryRadix) (fexp := Model.fexpOf fmt) _ _).trans ?_
-    have h0 : 0 ≤ ulp N := le_trans (mul_nonneg (by positivity) (abs_nonneg _)) (ulp_ge _)
-    change ulp N ≤ 2 ^ (13 : ℤ) * ulp N
-    exact le_mul_of_one_le_left h0 (by norm_num)
-  have pn := two_zpow_pos n
+  refine .inr (.inr ⟨fx, fy, Np, ?_⟩)
   have P0 : 0 < N * 2 ^ n := mul_pos Np pn
   -- `h` alone is near: `h + l` is, and the ending takes `h`
   have hh : |val h - N * 2 ^ n| ≤ 1 / 2 ^ 41 * (N * 2 ^ n) + |val l| := by
     have := abs_sub_le (val h) (val h + val l) (N * 2 ^ n)
     rw [show val h - (val h + val l) = -val l by ring, abs_neg] at this
-    linarith only [this, k1]
-  have hh' : |val h - N * 2 ^ n| ≤ 1 / 2 ^ 40 * (N * 2 ^ n) := by linarith only [hh, k2, P0]
+    linarith only [this, e1]
+  have hh' : |val h - N * 2 ^ n| ≤ 1 / 2 ^ 40 * (N * 2 ^ n) := by linarith only [hh, e2, P0]
   have un := unscale (m := m) fh fk vk N0 N1 s1 hh'
-  rw [er]
   refine ⟨un.1, ?_⟩
   have pn' := two_zpow_pos (-n)
   have eN : N * 2 ^ n * 2 ^ (-n) = N := by
