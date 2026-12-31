@@ -12,7 +12,7 @@
 
 The binary64 family has no `_cr` and no `_in`: no search has decided its hard cases. Its names start at `_p2` because no more accurate program is proved. Not timed yet.
 
-`erfcinv` ([erfcinv.md](erfcinv.md)) and `ndtri` ([ndtri.md](ndtri.md)) run the same two kernels.
+`erfcinv` ([erfcinv.md](erfcinv.md)) and `ndtri` ([ndtri.md](ndtri.md)) run the same kernels.
 
 ## Timings
 
@@ -40,13 +40,27 @@ The binary64 program (`Mathri/Special/Erfinv/F64/Fn.lean`) has no FMA and serves
 
 In the tail `y = erfc⁻¹(e^(-s))` grows like `√s`, so that a few cells cover every `u` down to `2^-1074`, which `erfcinv` needs: 8 a binade of `s`, 88 from `1/2` to `1024`, a row of 16 words each. The top bits of the word of `s` are the index. `C` is close to the middle of its cell, moved until `erfc⁻¹(e^(-κC))` is all but a binary64: `c₀` then has almost no error of its own.
 
-The binary32 function is the binary64 one between two conversions, so that one rounding matters.
+The work version of the binary32 function is the binary64 one between two conversions, so that one rounding matters; `_cr` and `_in` have a [kernel of their own](#the-binary32-kernel) in front.
 
 `_p2` is proved in every rounding mode: outside round-to-nearest a copy of it runs in the caller's mode, with no mode set ([`Mathri/Special/Erfinv/F64/AnyMode/Prog.lean`](../Mathri/Special/Erfinv/F64/AnyMode/Prog.lean)).
 
+## The binary32 kernel
+
+`erfinvf`, `erfcinvf` and `ndtrif` share a kernel in binary64 arithmetic, within 2<sup>-39</sup> relatively (`Mathri/Special/Erfinv/F32/Row/`), on one table of 256 rows of 8 coefficients. With `z = erf(y)` for the result `y`:
+
+    |z| ≤ 1/2:                 y = z·P(z² - j/128)         33 rows, j = 0 … 32
+    q = 1 - |z| ≥ 2^-24:       y = ±P(q - c)               184 rows, 8 to a binade of q
+    q = -log(1 - |z|) below:   y = ±P(q - c)               22 rows, 8 to a binade of q
+
+`erfinvf` needs only the first two. The row of `q` is the first 15 bits of its word, `c` that word with the next bit set, so that neither needs a table; the rows of `z²`, whose index an addition of `1.5·2^45` leaves in the low bits, are in the gap between those of the two `q`. The cases thus differ only in a row, an argument and a factor, three selects, and `P`, of degree 7 by Estrin's scheme, is the same code for all inputs. The logarithm is that of `powf`.
+
+A binary64 this close to `y` decides the rounding unless it is near a binary32 value or a midpoint: a test of 28 bits of its word, which 1 input in 4096 fails. Those take the binary64 program, with the exceptions of the axiom. So does `|x| < 2^-124` in `erfinvf`, where the result may be subnormal. With FMA `_cr` has a program with it, `_in` runs the FMA-free one everywhere.
+
+The proof compares each row with a polynomial of higher degree. For `z²` and for `-log` those are the certificates of the binary64 kernel (below), shifted; for `q = c - v` it is a Taylor polynomial of `erfc⁻¹(c - v)`, checked by the same equation with `κ = 0` (`UCell` in `Mathri/Special/Erfinv/F32/Row/Check.lean`). The coefficients of the difference in Chebyshev's basis bound it (`Mathri.Erf.chebB`): in powers the bound would be a hundred times larger. `Mathri/Special/Erfinv/F32/Row/Ker.lean` adds the roundings. `tools/gen_erfinvf.py` writes the table and the certificates.
+
 ## Correct rounding (binary32)
 
-`mathri_erfinvf_cr` looks the word of `x` up among the exceptions (a perfect hash) and rounds the binary64 listed there, else that of the binary64 program. `mathri_erfinvf_in` gives the two binary32 around it, and the directed modes of `_cr` take its ends. `Mathri/Special/Erfinv/F32/Cell.lean` proves this for the three functions at once: the binary64 program is within 2<sup>-50</sup> relatively, and the axioms say that, but for the exceptions, no point of the grid of binary32 values and midpoints is that close to the result.
+`mathri_erfinvf_cr` runs the kernel above. For the inputs it leaves, it looks the word of `x` up among the exceptions (a perfect hash) and rounds the binary64 listed there, else that of the binary64 program. `mathri_erfinvf_in` gives the two binary32 around it, and the directed modes of `_cr` take its ends. `Mathri/Special/Erfinv/F32/Cell.lean` proves this for the three functions at once: the binary64 program is within 2<sup>-50</sup> relatively, and the axioms say that, but for the exceptions, no point of the grid of binary32 values and midpoints is that close to the result.
 
 `tools/tmd_erfinvf_cell.c` decides the axioms for every input. MPFR alone would take hours; the tool therefore first runs the binary64 program, whose error is a theorem without an axiom, and lets MPFR decide each input that this puts within 2<sup>-47</sup> of the grid, from the signs of `erf(y) - x` or `erfc(y) - x` at two points 2<sup>-99</sup> apart. So the inputs left out rest on that theorem and on the compiled C of the program, not on MPFR. 5 to 10 s a function on a 4-core cloud x86 machine:
 

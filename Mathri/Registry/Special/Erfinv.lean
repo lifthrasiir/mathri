@@ -1,7 +1,7 @@
 /-
-The registration of `erfinv` and `erfinvf` (docs/erfinv.md): programs without FMA, for both kinds of
-targets. `erfinvf_cr` takes the directed modes from the interval version; `erfinvf_p0`, without an
-axiom, is a work version.
+The registration of `erfinv` and `erfinvf` (docs/erfinv.md): the binary64 program has no FMA, for
+both kinds of targets, `erfinvf_cr` a version with it. `erfinvf_cr` takes the directed modes from the interval
+version, without FMA too; `erfinvf_p0`, without an axiom, is a work version.
 -/
 module
 
@@ -18,8 +18,8 @@ open Mathri.Special
 def erfinvEntries : Entries where
   fams := [
     { F := Erfinv.erfinvf
-      ladder := [prog Erfinv.ofErfinvfCR Erfinv.F32.CR.Gen.cr]
-      ladderNoFma := [prog Erfinv.ofErfinvfCR Erfinv.F32.CR.Gen.cr]
+      ladder := [prog Erfinv.ofErfinvfCR (Erfinv.F32.CR.Gen.cr false)]
+      ladderNoFma := [prog Erfinv.ofErfinvfCR (Erfinv.F32.CR.Gen.cr true)]
       work := [prog Erfinv.ofErfinvf Erfinv.F32.P0.Gen.p0]
       workNoFma := [prog Erfinv.ofErfinvf Erfinv.F32.P0.Gen.p0] },
     { F := Erfinv.erfinv64

@@ -1,7 +1,7 @@
 /-
-The registration of `ndtri` and `ndtrif` (docs/ndtri.md): programs without FMA, for both kinds of
-targets. `ndtrif_cr` takes the directed modes from the interval version; `ndtrif_p0`, without an
-axiom, is a work version.
+The registration of `ndtri` and `ndtrif` (docs/ndtri.md): the binary64 program has no FMA, for
+both kinds of targets, `ndtrif_cr` a version with it. `ndtrif_cr` takes the directed modes from the interval
+version, without FMA too; `ndtrif_p0`, without an axiom, is a work version.
 -/
 module
 
@@ -21,8 +21,8 @@ def ndtriEntries : Entries where
   altModes64 := [Ndtri.F64.AnyMode.p3]
   fams := [
     { F := Ndtri.ndtrif
-      ladder := [prog Ndtri.ofNdtrifCR Ndtri.F32.CR.Gen.cr]
-      ladderNoFma := [prog Ndtri.ofNdtrifCR Ndtri.F32.CR.Gen.cr]
+      ladder := [prog Ndtri.ofNdtrifCR (Ndtri.F32.CR.Gen.cr false)]
+      ladderNoFma := [prog Ndtri.ofNdtrifCR (Ndtri.F32.CR.Gen.cr true)]
       work := [prog Ndtri.ofNdtrif Ndtri.F32.P0.Gen.p0]
       workNoFma := [prog Ndtri.ofNdtrif Ndtri.F32.P0.Gen.p0] },
     { F := Ndtri.ndtri64

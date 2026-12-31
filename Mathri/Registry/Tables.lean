@@ -198,6 +198,7 @@ public import Mathri.Sinh.F64.CR.TanhQuickData
 public import Mathri.Special.BesselJ.F64.Data
 public import Mathri.Special.Beta.F64.Data
 public import Mathri.Special.Digamma.F64.Data
+public import Mathri.Special.Erfinv.F32.Row.Data
 public import Mathri.Special.BesselIn.F32.Data
 public import Mathri.Special.BetaincInv.F32.Data
 public import Mathri.Special.BetaincInv.F32.IrS
@@ -477,6 +478,8 @@ def cbrtTables : List (String × List Nat) :=
   tab "riemann_zeta" Mathri.Special.RiemannZeta.F64.tab ++
   -- the rows of digamma, trigamma, and of beta and lbeta
   tab "digamma_rows" Mathri.Special.Digamma.F64.Data.T ++
+  -- 8 coefficients to a row: the inverse of erfc on cells of u and of -ln u, erfinv(z)/z on cells of z^2
+  tab "erfinvf_rows" Mathri.Special.Erfinv.F32.Row.Data.T ++
   tab "trigamma_rows" Mathri.Special.Trigamma.F64.Data.T ++
   tab "beta_rows" Mathri.Special.Beta.F64.Data.T ++
   -- the rows of lambertw0 and lambertwm1

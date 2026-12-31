@@ -34,7 +34,9 @@ Measured as in [timings.md](timings.md). Black dots are the programs of Mathri, 
     1/4 ≤ x ≤ 3/4:       √2·center(2x - 1)
     3/4 < x < 1:         √2·tail(2 - 2x)
 
-The arguments are exact. The kernels are within 3.95 · 2<sup>-53</sup> relatively, `√2` and the product add one rounding each: more than the 4 ulp of `erfinv` at worst, so the promise is 8 ulp. The binary32 function is the binary64 one between two conversions, with the exceptions of its axiom for `_cr` and `_in` ([erfinv.md](erfinv.md#correct-rounding-binary32)). No FMA: one program for both ladders.
+The arguments are exact. The kernels are within 3.95 · 2<sup>-53</sup> relatively, `√2` and the product add one rounding each: more than the 4 ulp of `erfinv` at worst, so the promise is 8 ulp. No FMA: one program for both ladders.
+
+`mathri_ndtrif_cr` and `_in` are `-√2·erfc⁻¹(2x)` on the [binary32 kernel](erfinv.md#the-binary32-kernel), `2x` exact, with the binary64 program and the exceptions of the axiom behind it; the work version is the binary64 program between two conversions.
 
 Outside round-to-nearest, `_p3` runs `±√2` times the kernels of `erfc⁻¹` of every mode ([erfcinv.md](erfcinv.md)), within 8 ulp with no axiom ([`AnyMode/NoFma.lean`](../Mathri/Special/Ndtri/F64/AnyMode/NoFma.lean)).
 

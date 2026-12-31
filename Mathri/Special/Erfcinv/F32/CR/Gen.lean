@@ -1,7 +1,8 @@
 /-
 `mathri_erfcinvf_cr` and `mathri_erfcinvf_in` (docs/erfinv.md): the binary32 `erfc⁻¹`, correctly rounded, and
-its interval version, under `Mathri.TMD.erfcinvf_cell`, on the binary64 `mathri_erfcinv_p2`
-(`Mathri.Special.Erfinv.F32.Cell`). No FMA: the same programs in both ladders.
+its interval version, under `Mathri.TMD.erfcinvf_cell`: the binary32 kernel of `Mathri.Special.Erfinv.F32.Row`, with
+FMA or without, and for the ties and the arguments that it leaves out the exceptions and the binary64
+`mathri_erfcinv_p2` (`Mathri.Special.Erfinv.F32.Cell`).
 -/
 module
 
@@ -9,6 +10,10 @@ public import Mathri.Special.Erfinv.F32.Cell
 public import Mathri.Special.Erfcinv.F32.CR.TMD
 public import Mathri.Special.Erfcinv.F32.CR.Data
 public import Mathri.Special.Erfcinv.F32.P0.Gen
+public import Mathri.Special.Erfinv.F32.Row.Fn
+public import Mathri.Special.Erfinv.F32.Row.Data
+import Mathri.Special.Erfinv.F32.Row.Spec
+import Mathri.Special.Erfinv.F32.Row.Cert
 import Mathri.F32.Word
 import Mathri.F32.Sign
 import Mathri.F32.Cmp
@@ -22,7 +27,8 @@ import Mathri.F32.Dual
 
 namespace Mathri.Special.Erfcinv.F32.CR.Gen
 
-open Mathri.IR Mathri.Special.Erfinv Mathri.F64 Mathri.CellPoly FloatLib.Floats FloatLib.Numerics
+open Mathri.IR Mathri.Special.Erfinv Mathri.Special.Erfinv.F32 Mathri.Special.Erfinv.F32.Row
+open Mathri.F64 Mathri.CellPoly FloatLib.Floats FloatLib.Numerics
 open Mathri.Special.Erfcinv.F32.CR.Data (X H)
 
 set_option exponentiation.threshold 2000
@@ -175,44 +181,109 @@ theorem ends_congr {f : Binary32 → Binary32}
   · rw [h _ (dom_nonfin (by decide))]; exact g
   · rw [h x (dom_nan hx)]; exact n x hx
 
+/-! ## The kernel in front -/
+
+/-- The words that the kernel takes: the whole domain, the zero too. -/
+def domK (w : ℕ) : Bool := decide (0 < w) && decide (w < 0x40000000)
+
+/-- The binary64 that the programs round: the kernel's off the ties, else `Z`. -/
+def Zn (nf : Bool) : Binary32 → Binary64 := fnZ domK (erfcF nf Erfinv.F32.Row.Data.T) Z
+
+theorem Zn_cell (nf : Bool) {x : Binary32} (fx : F32.Fin32 x) (h0 : 0 < F32.val x) (h1 : F32.val x < 2)
+    (hz : F32.val x ≠ 1) : InCell (Zn nf x) (erfcInv (F32.val x)) := by
+  obtain ⟨f1, v1⟩ := ext_spec fx
+  have hb := erfcInv_abs_le f1 (by rw [v1]; exact h0) (by rw [v1]; exact h1)
+  rw [v1] at hb
+  refine fnZ_cell (fun _ => ?_) (Or.inl (le_trans ?_ (ge_min fx h0 h1 hz))) (hb.trans (by norm_num)) (cell fx h0 h1 hz)
+  · obtain ⟨a, b⟩ := erfcF_spec Erfinv.F32.Row.Cert.rows nf fx h0 h1 hz
+    exact ⟨a, b.trans (mul_le_mul_of_nonneg_right (by norm_num) (abs_nonneg _))⟩
+  · norm_num
+
+set_option maxRecDepth 100000 in
+/-- At the zero the kernel gives `±0`, a tie. -/
+private theorem tie_mid : ∀ nf : Bool, tie (erfcF nf Erfinv.F32.Row.Data.T (ExecFloat.Binary.ofNatBits 0x3f800000)) = true := by
+  decide +kernel
+
+/-- Off `dom` it is the binary64 program's. -/
+theorem Zn_Z (nf : Bool) {x : Binary32} (h : dom (ExecFloat.Binary.toNatBits x) = false) : Zn nf x = Z x := by
+  unfold Zn fnZ
+  split_ifs with hd ht
+  · rfl
+  · refine absurd ?_ ht
+    have hw : ExecFloat.Binary.toNatBits x = 0x3f800000 := by
+      by_contra k
+      rw [← Bool.not_eq_true] at h
+      refine h ?_
+      simp only [domK, dom, Bool.and_eq_true, decide_eq_true_eq] at hd ⊢
+      exact ⟨hd, k⟩
+    rw [← ExecFloat.Binary.ofNatBits_toNatBits x, hw]
+    exact tie_mid nf
+  · rfl
+
+theorem Zn_off (nf : Bool) {x : Binary32} (h : dom (ExecFloat.Binary.toNatBits x) = false) :
+    rndF (Zn nf x) = P0.Gen.F x := by
+  rw [Zn_Z nf h]; exact Z_off h
+
+/-- The test of `domK`. -/
+def domKIR : Exp [.u32, .f32] .bool :=
+  .ult (.isub (v# 0) (.word 1#32)) (.word 0x3fffffff#32)
+
+theorem domKIR_eval (x : Binary32) : domKIR.evalP pool
+    (.cons (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (.cons x .nil)) =
+      domK (ExecFloat.Binary.toNatBits x) := by
+  have hw := F32.bits32_lt x
+  simp only [domKIR, domK, Exp.evalP, Env.get]
+  rw [BitVec.toNat_sub, F32.word32_toNat, show (1#32 : BitVec 32).toNat = 1 from rfl,
+    show (0x3fffffff#32 : BitVec 32).toNat = 0x3fffffff from rfl, ← Bool.decide_and]
+  exact decide_eq_decide.2 (by omega)
+
+/-- The term of `Zn`. -/
+def ZnIR (nf : Bool) : Exp [.u32, .f32] .f64 :=
+  fnZIR "erfcinvf_slow" (slowBody "erfcinvf_core" Erfcinv.F64.P2.Gen.body H X) domKIR (erfcIR nf Erfinv.F32.Row.Data.T (v# 1))
+
+theorem ZnIR_eval (nf : Bool) (x : Binary32) : (ZnIR nf).evalP pool
+    (.cons (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (.cons x .nil)) = Zn nf x :=
+  fnZIR_eval (slowBody_eval (fun u => Erfcinv.F64.P2.Gen.run_eq u) hashOK) domKIR_eval
+    (fun _ => erfcIR_eval nf Erfinv.F32.Row.Data.T _ _) x
+
 /-! ## `_cr` -/
 
 /-- The program. -/
-def fn : Fn1 := ⟨"mathri_erfcinvf_cr", crIR "erfcinvf_core" Erfcinv.F64.P2.Gen.body H X⟩
+def fn (nf : Bool) : Fn1 := ⟨"mathri_erfcinvf_cr", crZIR (ZnIR nf)⟩
 
-theorem fn_run (x : Binary32) : fn.run x = rndF (Z x) :=
-  crIR_run (fun u => Erfcinv.F64.P2.Gen.run_eq u) hashOK _ x
+theorem fn_run (nf : Bool) (x : Binary32) : (fn nf).run x = rndF (Zn nf x) :=
+  crZIR_run (ZnIR_eval nf) _ x
 
 /-- **`mathri_erfcinvf_cr` is correctly rounded**, under `Mathri.TMD.erfcinvf_cell`. -/
-theorem spec : ErfcinvSpec32CR fn.run := by
-  refine ⟨fun x fx h0 h1 => ?_, ends_congr fun x h => (fn_run x).trans (Z_off h)⟩
+theorem spec (nf : Bool) : ErfcinvSpec32CR (fn nf).run := by
+  refine ⟨fun x fx h0 h1 => ?_, ends_congr fun x h => (fn_run nf x).trans (Zn_off nf h)⟩
   rw [fn_run]
   by_cases hz : F32.val x = 1
   · have hd := dom_mid fx hz
     have h := P0.Gen.F_ends.1 x fx hz
-    rw [Z_off hd, h, hz, show erfcInv 1 = 0 by unfold erfcInv; rw [sub_self, erfInv_zero]]
+    rw [Zn_off nf hd, h, hz, show erfcInv 1 = 0 by unfold erfcInv; rw [sub_self, erfInv_zero]]
     have hg : F32.OnGrid (0 : ℝ) := ⟨0, 0, by simp, by norm_num, by norm_num⟩
     exact by
       obtain ⟨f0, v0⟩ := F32.of_decodes (w := 0) (q := 0) (by decide +kernel)
       rw [Rat.cast_zero] at v0
       exact ⟨f0, by rw [F32.roundAt_of_onGrid hg]; exact v0⟩
-  · exact (cell fx h0 h1 hz).rn
+  · exact (Zn_cell nf fx h0 h1 hz).rn
 
-/-- `mathri_erfcinvf_cr`. -/
-def cr : CertifiedErfcinvfCR where
-  fn := fn
+/-- `mathri_erfcinvf_cr`, with FMA or without (`nf`). -/
+def cr (nf : Bool) : CertifiedErfcinvfCR where
+  fn := fn nf
   theorem_ := "Mathri.Special.Erfcinv.F32.CR.Gen.cr"
-  sound := spec
+  sound := spec nf
 
 /-! ## `_in` -/
 
 /-- The test of `dom`. -/
-def domIR : Exp [.u32, .f32] .bool :=
-  .ite (.eq (v# 0) (.word 0x3f800000#32)) (.bconst false)
-    (.ult (.isub (v# 0) (.word 1#32)) (.word 0x3fffffff#32))
+def domIR : Exp [.f64, .u32, .f32] .bool :=
+  .ite (.eq (v# 1) (.word 0x3f800000#32)) (.bconst false)
+    (.ult (.isub (v# 1) (.word 1#32)) (.word 0x3fffffff#32))
 
-theorem domIR_eval (x : Binary32) : domIR.evalP (fun w => ExecFloat.Binary.ofNatBits w)
-    (.cons (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (.cons x .nil)) =
+theorem domIR_eval (v : Binary64) (x : Binary32) : domIR.evalP pool
+    (.cons v (.cons (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (.cons x .nil))) =
       dom (ExecFloat.Binary.toNatBits x) := by
   have hw := F32.bits32_lt x
   simp only [domIR, dom, Exp.evalP, Env.get]
@@ -226,15 +297,18 @@ theorem domIR_eval (x : Binary32) : domIR.evalP (fun w => ExecFloat.Binary.ofNat
     simp only [hz, ne_eq, not_false_eq_true, decide_true, Bool.and_true, ← Bool.decide_and]
     exact decide_eq_decide.2 (by simp only [BitVec.toNat_ofNat]; omega)
 
-/-- The program. -/
-def fnIn : Fn1I := ⟨"mathri_erfcinvf_in", inIR "erfcinvf_core" Erfcinv.F64.P2.Gen.body H X domIR⟩
+/-- The program, without FMA for every target. -/
+def fnIn : Fn1I := ⟨"mathri_erfcinvf_in", inZIR domIR (ZnIR true)⟩
 
 theorem fnIn_run (x : Binary32) : fnIn.run x =
     if dom (ExecFloat.Binary.toNatBits x) = true then
-      ((F32.tail2FM .nearest (Z x)).1, (F32.tail2FM .nearest (Z x)).2.1)
+      ((F32.tail2FM .nearest (Zn true x)).1, (F32.tail2FM .nearest (Zn true x)).2.1)
     else (P0.Gen.F x, P0.Gen.F x) := by
-  have h := inIR_run (nm := "erfcinvf_core") (fun u => Erfcinv.F64.P2.Gen.run_eq u) hashOK domIR_eval "mathri_erfcinvf_in" x
-  exact h
+  unfold fnIn
+  rw [inZIR_run (ZnIR_eval true) domIR_eval]
+  cases h : dom (ExecFloat.Binary.toNatBits x) with
+  | true => rfl
+  | false => rw [ite_eq_right (by simp), ite_eq_right (by simp), Zn_off true h]
 
 /-- **`mathri_erfcinvf_in` encloses the result strictly**, under `Mathri.TMD.erfcinvf_cell`. -/
 theorem specIn : ErfcinvSpec32In fnIn.run := by
@@ -249,7 +323,7 @@ theorem specIn : ErfcinvSpec32In fnIn.run := by
       have := F32.enclX_self f0
       rwa [v0] at this
     · rw [dom_true fx h0 h1 hz, ite_eq_left rfl]
-      refine (cell fx h0 h1 hz).ends (le_trans ?_ (ge_min fx h0 h1 hz))
+      refine (Zn_cell true fx h0 h1 hz).ends (le_trans ?_ (ge_min fx h0 h1 hz))
       norm_num
   · rw [fnIn_run, h, ite_eq_right (by simp)]
   · rw [fnIn_run, h, ite_eq_right (by simp)]

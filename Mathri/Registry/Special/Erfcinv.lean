@@ -1,7 +1,7 @@
 /-
-The registration of `erfcinv` and `erfcinvf` (docs/erfcinv.md): programs without FMA, for both kinds of
-targets. `erfcinvf_cr` takes the directed modes from the interval version; `erfcinvf_p0`, without an
-axiom, is a work version.
+The registration of `erfcinv` and `erfcinvf` (docs/erfcinv.md): the binary64 program has no FMA, for
+both kinds of targets, `erfcinvf_cr` a version with it. `erfcinvf_cr` takes the directed modes from the interval
+version, without FMA too; `erfcinvf_p0`, without an axiom, is a work version.
 -/
 module
 
@@ -18,8 +18,8 @@ open Mathri.Special
 def erfcinvEntries : Entries where
   fams := [
     { F := Erfcinv.erfcinvf
-      ladder := [prog Erfcinv.ofErfcinvfCR Erfcinv.F32.CR.Gen.cr]
-      ladderNoFma := [prog Erfcinv.ofErfcinvfCR Erfcinv.F32.CR.Gen.cr]
+      ladder := [prog Erfcinv.ofErfcinvfCR (Erfcinv.F32.CR.Gen.cr false)]
+      ladderNoFma := [prog Erfcinv.ofErfcinvfCR (Erfcinv.F32.CR.Gen.cr true)]
       work := [prog Erfcinv.ofErfcinvf Erfcinv.F32.P0.Gen.p0]
       workNoFma := [prog Erfcinv.ofErfcinvf Erfcinv.F32.P0.Gen.p0] },
     { F := Erfcinv.erfcinv64

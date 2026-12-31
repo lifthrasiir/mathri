@@ -34,7 +34,9 @@ The kernels are those of `erfinv` ([erfinv.md](erfinv.md)), `center(t) = erf⁻�
     1/2 ≤ x ≤ 3/2:       center(1 - x)
     3/2 < x < 2:         -tail(2 - x)
 
-Both differences are exact, so that the error is the kernels': within 4 ulp. The result near `x = 1`, where it vanishes, is as accurate as elsewhere. The binary32 function is the binary64 one between two conversions, with the exceptions of its axiom for `_cr` and `_in` ([erfinv.md](erfinv.md#correct-rounding-binary32)). No FMA: one program for both ladders.
+Both differences are exact, so that the error is the kernels': within 4 ulp. The result near `x = 1`, where it vanishes, is as accurate as elsewhere. No FMA: one program for both ladders.
+
+`mathri_erfcinvf_cr` and `_in` run the [binary32 kernel](erfinv.md#the-binary32-kernel) with the binary64 program and the exceptions of the axiom behind it; the work version is the binary64 program between two conversions.
 
 `_p2` is proved in every rounding mode: outside round-to-nearest a copy of it runs in the caller's mode, with no mode set ([`Mathri/Special/Erfinv/F64/AnyMode/Prog.lean`](../Mathri/Special/Erfinv/F64/AnyMode/Prog.lean)).
 
