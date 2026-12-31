@@ -58,5 +58,10 @@ structure AltDir64 where
   worth : BitVec 64 := bound
   /-- The theorem of `anyMode`, for the C file. -/
   theorem_ : String
+  /-- An optional SPMD program. The input window, fallback and promise are the scalar ones. -/
+  spmd : Option { f : IR.Fn1D // ∀ m : IR.Mode,
+    (m = .down ∨ m = .up ∨ m = .towardZero) → ∀ x : Binary64,
+    F64.Fin64 x → ¬ alt64Cond lo x → alt64Cond bound x →
+    f.runM m x = altNaN64 ∨ AltDirOK (special x) m (F.out (F64.val x)) (f.runM m x) } := none
 
 end Mathri

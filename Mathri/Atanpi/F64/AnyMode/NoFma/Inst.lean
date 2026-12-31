@@ -7,7 +7,7 @@ mode: the `_pN` programs run `anpFn`, `ansFn` and `ancFn` on every finite input 
 -/
 module
 
-public import Mathri.Atanpi.F64.AnyMode.NoFma.Spec
+public import Mathri.Atanpi.F64.AnyMode.NoFma.Scaled
 public import Mathri.Atanpi.F64.AnyMode.NoFma.In
 public import Mathri.Atanpi.Promise
 public import Mathri.Atanpi.F64.P0.NoFma
@@ -92,6 +92,9 @@ def asinpiDir : AltDir64 where
   func := "asinpi"
   F := .mk asinpiR
   alt := ansCRFn "mathri_asinpi_cr_any_nf"
+  spmd := some ⟨Scaled.fn "mathri_asinpi_cr_any_nf", fun m hm x hx hl hc => by
+    rw [Scaled.fn_runM, Erased.out_mk]
+    exact Scaled.run_spec hm hx (ar_hi_cond hc).2 (not_lt.mp hl)⟩
   lo := 0x0040000000000000#64
   bound := wArHi
   anyMode := fun m hm x hx hl hc => by

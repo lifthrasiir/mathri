@@ -1226,8 +1226,10 @@ def altDirRefsOf (ds : List AltDir64) (ts : List TryDir) (name : String) : List 
   let n := anyName name
   ds.map (fun a =>
     let g := rename .f64 a.alt n
+    let v := a.spmd.elim g fun q => rename .f64 q.val n
     { name := a.func, implThm := "", acc := .cr, is64 := true, sig := .one, altName := n,
-      fma := Kind.hasFma .f64 g, code := printFn .f64 g, vcode := printVec .f64 g, dom := .range a.lo a.bound,
+      fma := Kind.hasFma .f64 g || Kind.hasFma .f64 v, code := printFn .f64 g,
+      vcode := printVec .f64 v, dom := .range a.lo a.bound,
       theorem_ := a.theorem_ }) ++
   ts.map fun a =>
     let g := rename a.k a.alt n
