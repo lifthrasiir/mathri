@@ -88,40 +88,51 @@ MATHRI_IMPL_TRY float mathri_impl_powf_p0_f64_any(float x, float y) {
   // or |y| >= 2^24, where y is an even integer and x^y = |x|^y
   const uint32_t lo = mathri_sel32_pos32(mathri_bits(x), 1, 0x4b800000);
   if ((mathri_nbit32((mathri_bits(x) & 0x7fffffff) - 0x800000 < 0x7f000000) | mathri_nbit32((mathri_bits(y) & 0x7fffffff) - lo < 0x7f800000 - lo) | mathri_bit32((mathri_bits(x) & 0x7fffffff) == 0x3f800000)) == 0) {
-    const double yd = mathri_f2d(y);
-    const float ax = mathri_float(mathri_bits(x) & 0x7fffffff);
-    // log2 x = kt + log2(1 + w): z = 2^-k*x, w = z*R[j] - 1 (exact), kt = k - log2 R[j]
-    const uint64_t ix = mathri_bits64(mathri_f2d(ax));
-    const uint32_t u = mathri_bits(ax) + 0xccaaaa;
-    const uint32_t j = ((u >> 16) & 127) << 1;
-    const double w = mathri_fma(mathri_double(ix - ((ix + UINT64_C(0x19955555555555)) & UINT64_C(0xfff0000000000000)) + UINT64_C(0x4000000000000000)), mathri_double(mathri_tab_powf_inv_log2[j]), -0x1p0);
-    const double kt = mathri_double(UINT64_C(0x4338000000000000) + (u >> 23)) - kd15 + mathri_double((mathri_tab_powf_inv_log2 + j)[1]);
-    // g = kt + log2(1 + w) = log2 x
-    const double w2 = w * w;
-    const double q = mathri_fma(w2, mathri_fma(w, kd11, kd12), mathri_fma(w, kd13, kd14));
-    const double p = mathri_fma(w, kd10, kt);
-    const double g = mathri_fma(w2, q, p);
-    const double t = yd * g;
-    // tc: t clamped to [-152, 128], beyond which the result is 0 or +inf all the same; so the
-    // exponential runs on every argument
-    const double th = mathri_mind(t, kd9);
-    const double tc = mathri_maxd(th, kd8);
-    // E = 2^t: s = t + 1.5*2^46 rounds t to a multiple of 1/64, r = t - (s - SH)
-    const double s = tc + kd7;
-    const double r = tc - (s - kd7);
-    const uint64_t sb = mathri_bits64(s);
-    // te = 2^(k/64) = T[k mod 64] * 2^floor(k/64), k being the low bits of sb.
-    const double te = mathri_exp2_pow64(sb);
-    // q = c1*r + ... + c5*r^5, approximately 2^r - 1; y = te + te*q.
-    const double q_1 = r * (kd2 + r * (kd3 + r * (kd4 + r * (kd5 + r * kd6))));
-    const double E = te + te * q_1;
-    // Round E to float on its bits (nearest, ties to even), in any rounding mode: below
-    // 2^-126, E + 2^-126 has the spacing 2^-149 of the subnormal floats, and the bias K is
-    // larger by one exponent
-    const double c = mathri_seld_ltd(tc, kd0, kd1, 0.0);
-    const uint64_t K = mathri_sel64_ltd(tc, kd0, UINT64_C(0x3810000000000000), UINT64_C(0x3800000000000000));
-    const uint64_t A = mathri_bits64(E + c);
-    return mathri_float((uint32_t)((A + 0xfffffff + ((A >> 29) & 1) - K) >> 29));
+    // Only 2^-34 <= |y| < 2^32 needs the log and exponential.
+    if ((mathri_bits(y) & 0x7fffffff) - 0x2e800000 < 0x21000000) {
+      const double yd = mathri_f2d(y);
+      const float ax = mathri_float(mathri_bits(x) & 0x7fffffff);
+      // log2 x = kt + log2(1 + w): z = 2^-k*x, w = z*R[j] - 1 (exact), kt = k - log2 R[j]
+      const uint64_t ix = mathri_bits64(mathri_f2d(ax));
+      const uint32_t u = mathri_bits(ax) + 0xccaaaa;
+      const uint32_t j = ((u >> 16) & 127) << 1;
+      const double w = mathri_fma(mathri_double(ix - ((ix + UINT64_C(0x19955555555555)) & UINT64_C(0xfff0000000000000)) + UINT64_C(0x4000000000000000)), mathri_double(mathri_tab_powf_inv_log2[j]), -0x1p0);
+      const double kt = mathri_double(UINT64_C(0x4338000000000000) + (u >> 23)) - kd15 + mathri_double((mathri_tab_powf_inv_log2 + j)[1]);
+      // g = kt + log2(1 + w) = log2 x
+      const double w2 = w * w;
+      const double q = mathri_fma(w2, mathri_fma(w, kd11, kd12), mathri_fma(w, kd13, kd14));
+      const double p = mathri_fma(w, kd10, kt);
+      const double g = mathri_fma(w2, q, p);
+      const double t = yd * g;
+      // tc: t clamped to [-152, 128], beyond which the result is 0 or +inf all the same; so the
+      // exponential runs on every argument
+      const double th = mathri_mind(t, kd9);
+      const double tc = mathri_maxd(th, kd8);
+      // E = 2^t: s = t + 1.5*2^46 rounds t to a multiple of 1/64, r = t - (s - SH)
+      const double s = tc + kd7;
+      const double r = tc - (s - kd7);
+      const uint64_t sb = mathri_bits64(s);
+      // te = 2^(k/64) = T[k mod 64] * 2^floor(k/64), k being the low bits of sb.
+      const double te = mathri_exp2_pow64(sb);
+      // q = c1*r + ... + c5*r^5, approximately 2^r - 1; y = te + te*q.
+      const double q_1 = r * (kd2 + r * (kd3 + r * (kd4 + r * (kd5 + r * kd6))));
+      const double E = te + te * q_1;
+      // Round E to float on its bits (nearest, ties to even), in any rounding mode: below
+      // 2^-126, E + 2^-126 has the spacing 2^-149 of the subnormal floats, and the bias K is
+      // larger by one exponent
+      const double c = mathri_seld_ltd(tc, kd0, kd1, 0.0);
+      const uint64_t K = mathri_sel64_ltd(tc, kd0, UINT64_C(0x3810000000000000), UINT64_C(0x3800000000000000));
+      const uint64_t A = mathri_bits64(E + c);
+      return mathri_float((uint32_t)((A + 0xfffffff + ((A >> 29) & 1) - K) >> 29));
+    } else {
+      uint32_t v1;
+      if ((mathri_bits(y) & 0x7fffffff) < 0x2e800000) {
+        v1 = 0x3f800000;
+      } else {
+        v1 = 0x7f800000 + ((mathri_bits(y) >> 31) ^ mathri_bit32((mathri_bits(x) & 0x7fffffff) < 0x3f800000)) * 0x80800000;
+      }
+      return mathri_float(v1);
+    }
   } else {
     return mathri_float(0x7fc00000);
   }
@@ -204,40 +215,51 @@ MATHRI_IMPL_TRY float mathri_impl_powf_p0_f64_any(float x, float y) {
   // or |y| >= 2^24, where y is an even integer and x^y = |x|^y
   const uint32_t lo = mathri_sel32_pos32(mathri_bits(x), 1, 0x4b800000);
   if ((mathri_nbit32((mathri_bits(x) & 0x7fffffff) - 0x800000 < 0x7f000000) | mathri_nbit32((mathri_bits(y) & 0x7fffffff) - lo < 0x7f800000 - lo) | mathri_bit32((mathri_bits(x) & 0x7fffffff) == 0x3f800000)) == 0) {
-    const double yd = mathri_f2d(y);
-    const float ax = mathri_float(mathri_bits(x) & 0x7fffffff);
-    // log2 x = kt + log2(1 + w): z = 2^-k*x, w = z*R[j] - 1 (exact), kt = k - log2 R[j]
-    const uint64_t ix = mathri_bits64(mathri_f2d(ax));
-    const uint32_t u = mathri_bits(ax) + 0xccaaaa;
-    const uint32_t j = ((u >> 16) & 127) << 1;
-    const double w = mathri_double(ix - ((ix + UINT64_C(0x19955555555555)) & UINT64_C(0xfff0000000000000)) + UINT64_C(0x4000000000000000)) * mathri_double(mathri_tab_powf_inv_log2[j]) + (-0x1p0);
-    const double kt = mathri_double(UINT64_C(0x4338000000000000) + (u >> 23)) - kd15 + mathri_double((mathri_tab_powf_inv_log2 + j)[1]);
-    // g = kt + log2(1 + w) = log2 x
-    const double w2 = w * w;
-    const double q = w2 * (w * kd11 + kd12) + (w * kd13 + kd14);
-    const double p = w * kd10 + kt;
-    const double g = w2 * q + p;
-    const double t = yd * g;
-    // tc: t clamped to [-152, 128], beyond which the result is 0 or +inf all the same; so the
-    // exponential runs on every argument
-    const double th = mathri_mind(t, kd9);
-    const double tc = mathri_maxd(th, kd8);
-    // E = 2^t: s = t + 1.5*2^46 rounds t to a multiple of 1/64, r = t - (s - SH)
-    const double s = tc + kd7;
-    const double r = tc - (s - kd7);
-    const uint64_t sb = mathri_bits64(s);
-    // te = 2^(k/64) = T[k mod 64] * 2^floor(k/64), k being the low bits of sb.
-    const double te = mathri_exp2_pow64(sb);
-    // q = c1*r + ... + c5*r^5, approximately 2^r - 1; y = te + te*q.
-    const double q_1 = r * (kd2 + r * (kd3 + r * (kd4 + r * (kd5 + r * kd6))));
-    const double E = te + te * q_1;
-    // Round E to float on its bits (nearest, ties to even), in any rounding mode: below
-    // 2^-126, E + 2^-126 has the spacing 2^-149 of the subnormal floats, and the bias K is
-    // larger by one exponent
-    const double c = mathri_seld_ltd(tc, kd0, kd1, 0.0);
-    const uint64_t K = mathri_sel64_ltd(tc, kd0, UINT64_C(0x3810000000000000), UINT64_C(0x3800000000000000));
-    const uint64_t A = mathri_bits64(E + c);
-    return mathri_float((uint32_t)((A + 0xfffffff + ((A >> 29) & 1) - K) >> 29));
+    // Only 2^-34 <= |y| < 2^32 needs the log and exponential.
+    if ((mathri_bits(y) & 0x7fffffff) - 0x2e800000 < 0x21000000) {
+      const double yd = mathri_f2d(y);
+      const float ax = mathri_float(mathri_bits(x) & 0x7fffffff);
+      // log2 x = kt + log2(1 + w): z = 2^-k*x, w = z*R[j] - 1 (exact), kt = k - log2 R[j]
+      const uint64_t ix = mathri_bits64(mathri_f2d(ax));
+      const uint32_t u = mathri_bits(ax) + 0xccaaaa;
+      const uint32_t j = ((u >> 16) & 127) << 1;
+      const double w = mathri_double(ix - ((ix + UINT64_C(0x19955555555555)) & UINT64_C(0xfff0000000000000)) + UINT64_C(0x4000000000000000)) * mathri_double(mathri_tab_powf_inv_log2[j]) + (-0x1p0);
+      const double kt = mathri_double(UINT64_C(0x4338000000000000) + (u >> 23)) - kd15 + mathri_double((mathri_tab_powf_inv_log2 + j)[1]);
+      // g = kt + log2(1 + w) = log2 x
+      const double w2 = w * w;
+      const double q = w2 * (w * kd11 + kd12) + (w * kd13 + kd14);
+      const double p = w * kd10 + kt;
+      const double g = w2 * q + p;
+      const double t = yd * g;
+      // tc: t clamped to [-152, 128], beyond which the result is 0 or +inf all the same; so the
+      // exponential runs on every argument
+      const double th = mathri_mind(t, kd9);
+      const double tc = mathri_maxd(th, kd8);
+      // E = 2^t: s = t + 1.5*2^46 rounds t to a multiple of 1/64, r = t - (s - SH)
+      const double s = tc + kd7;
+      const double r = tc - (s - kd7);
+      const uint64_t sb = mathri_bits64(s);
+      // te = 2^(k/64) = T[k mod 64] * 2^floor(k/64), k being the low bits of sb.
+      const double te = mathri_exp2_pow64(sb);
+      // q = c1*r + ... + c5*r^5, approximately 2^r - 1; y = te + te*q.
+      const double q_1 = r * (kd2 + r * (kd3 + r * (kd4 + r * (kd5 + r * kd6))));
+      const double E = te + te * q_1;
+      // Round E to float on its bits (nearest, ties to even), in any rounding mode: below
+      // 2^-126, E + 2^-126 has the spacing 2^-149 of the subnormal floats, and the bias K is
+      // larger by one exponent
+      const double c = mathri_seld_ltd(tc, kd0, kd1, 0.0);
+      const uint64_t K = mathri_sel64_ltd(tc, kd0, UINT64_C(0x3810000000000000), UINT64_C(0x3800000000000000));
+      const uint64_t A = mathri_bits64(E + c);
+      return mathri_float((uint32_t)((A + 0xfffffff + ((A >> 29) & 1) - K) >> 29));
+    } else {
+      uint32_t v1;
+      if ((mathri_bits(y) & 0x7fffffff) < 0x2e800000) {
+        v1 = 0x3f800000;
+      } else {
+        v1 = 0x7f800000 + ((mathri_bits(y) >> 31) ^ mathri_bit32((mathri_bits(x) & 0x7fffffff) < 0x3f800000)) * 0x80800000;
+      }
+      return mathri_float(v1);
+    }
   } else {
     return mathri_float(0x7fc00000);
   }

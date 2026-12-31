@@ -1000,7 +1000,16 @@ def Alt64Ref.ofTry (any : String → String) (a : TryMode) : Alt64Ref :=
     sig := Sig.of k.arity k.intArg, altName := any n, fma := k.hasFma g, code := printFn k g, vcode := printVec k g,
     dom := .notNaN, theorem_ := a.theorem_ }
 
-def alt64Refs : List Alt64Ref := reg.altModes64.map (.of anyName) ++ reg.tryModes.map (.ofTry anyName)
+/-- Keep the same main program and promise, but emit the second fast path for SPMD. -/
+def Alt64Ref.ofSplit (any : String → String) (a : TrySplit) : Alt64Ref :=
+  let r := ofTry any a.scalar
+  let k := a.scalar.F.progs
+  let v := rename k a.spmd r.altName
+  { r with vcode := printVec k v, fma := r.fma || k.hasFma v }
+
+def alt64Refs : List Alt64Ref :=
+  reg.altModes64.map (.of anyName) ++ reg.tryModes.map (.ofTry anyName) ++
+    reg.trySplit.map (.ofSplit anyName)
 
 /-- The entries of `Mathri.Registry.altModes64On` and `tryModesOn`. -/
 def alt64OnRefs : List (Alt64Ref × Registry.Reach) :=
@@ -1008,7 +1017,8 @@ def alt64OnRefs : List (Alt64Ref × Registry.Reach) :=
 
 /-- `any` names the program that runs outside round-to-nearest. -/
 def alt64NfRefsNamed (any : String → String) : List Alt64Ref :=
-  reg.altModes64NoFma.map (.of any) ++ reg.tryModesNoFma.map (.ofTry any)
+  reg.altModes64NoFma.map (.of any) ++ reg.tryModesNoFma.map (.ofTry any) ++
+    reg.trySplitNoFma.map (.ofSplit any)
 
 def alt64NfRefs : List Alt64Ref := alt64NfRefsNamed anyName
 

@@ -5,7 +5,8 @@ the correctly rounded ones.
 -/
 module
 
-public import Mathri.Promise.Try
+public import Mathri.Promise.TrySplit
+public import Mathri.Pow.F32.AnyMode.Scalar
 public import Mathri.Pow.Promise
 public import Mathri.Pow.F32.AnyMode.Clamp
 import Mathri.Pow.F32.AnyMode.ClampErr
@@ -121,54 +122,95 @@ private theorem pn_spec {g} (G : GateOK g) (nf : Bool) (name : String) (m : Mode
   have cl := pnC_spec m hp ft et
   rwa [two_X (powfG'_ends hg).2.1, P] at cl
 
+/-- Use the short path only for the scalar function. -/
+def choose (scalar : Bool) (g : Exp [.f32, .f32] .bool) (nf : Bool) (name : String) : Fn2 :=
+  if scalar then ⟨name, Scalar.shortcut (powClampPnIR g nf tab)⟩ else pnFn g nf name
+
+private theorem choose_spec {g} (G : GateOK g) (scalar nf : Bool) (name : String)
+    (m : Mode) {p : ℤ} (hp : 0 ≤ p) {x y : Binary32}
+    (h : ExecFloat.Binary.isNaN ((choose scalar g nf name).runM m x y) = false) :
+    g.evalP P0 (.cons y (.cons x .nil)) = true ∧
+      Close32 ((choose scalar g nf name).runM m x y) (powR (F32.val x) (F32.val y)) p := by
+  cases scalar with
+  | false => exact pn_spec G nf name m hp h
+  | true =>
+    have e : (choose true g nf name).runM m x y =
+        if g.evalP P0 (.cons y (.cons x .nil)) = true ∧ ¬ Scalar.mid (F32.wordOf y)
+        then Scalar.edge (F32.wordOf x) (F32.wordOf y)
+        else (pnFn g nf name).runM m x y := by
+      change (Scalar.shortcut (powClampPnIR g nf tab)).evalM m consts (.cons y (.cons x .nil)) = _
+      unfold powClampPnIR powClampIR
+      rw [Scalar.shortcut_evalM, G.1]
+      rfl
+    rw [e] at h ⊢
+    split_ifs at h ⊢ with a
+    swap
+    · exact pn_spec G nf name m hp h
+    refine ⟨a.1, ?_⟩
+    obtain ⟨hg, fx, -, fy, -, -, -, P⟩ := gate_facts G a.1
+    obtain ⟨x1, x2, -, x4, -⟩ := powfG'_dom hg
+    obtain ⟨-, -, lo, hi⟩ := logM_spec nf m tabOK x1 x2 x4
+    have x0 := (powfG'_ends hg).2.1
+    rw [← P, ← two_X x0]
+    rw [F32.val_abs fx] at lo hi x0 x4 ⊢
+    exact Scalar.edge_spec hp fx fy x0 x4 lo hi a.2
+
 /-- A `_pN` program of `powf` with the faithful program outside round-to-nearest. -/
-def tryPowf (c : CertifiedPowf) (hp : 0 ≤ c.p) (nf : Bool) (name thm : String) : TryMode where
+def tryPowf (scalar : Bool) (c : CertifiedPowf) (hp : 0 ≤ c.p) (nf : Bool) (name thm : String) : TryMode where
   F := Pow.powf
   onRun f _ a := match a with
     | .cr => PowSpec32CR fun x y => f (x, y)
     | .p n => PowSpec32 (fun x y => f (x, y)) n
   promise_iff _ a := by cases a <;> exact Iff.rfl
   impl := ofPowf c
-  alt := pnFn powfCG nf name
+  alt := choose scalar powfCG nf name
   anyMode m _ := by
     change PowSpec32 (fun x y => if m ≠ .nearest ∧
-      ExecFloat.Binary.isNaN ((pnFn powfCG nf name).runM m x y) = false
-      then (pnFn powfCG nf name).runM m x y else c.fn.run x y) c.p
+      ExecFloat.Binary.isNaN ((choose scalar powfCG nf name).runM m x y) = false
+      then (choose scalar powfCG nf name).runM m x y else c.fn.run x y) c.p
     refine ⟨fun x y hd => ?_, PowEnds.patchExact c.sound.2 nan_fin32 one_bits
       fun x y => ?_⟩
     · dsimp only
       split_ifs with h
-      · exact (pn_spec powfCG_ok nf name m hp h.2).2
+      · exact (choose_spec powfCG_ok scalar nf name m hp h.2).2
       · exact c.sound.1 x y hd
     · split_ifs with h
       · obtain ⟨-, fx, x0, fy, y0, one, ev, -⟩ :=
-          gate_facts powfCG_ok (pn_spec powfCG_ok nf name m le_rfl h.2).1
+          gate_facts powfCG_ok (choose_spec powfCG_ok scalar nf name m le_rfl h.2).1
         exact .inr ⟨fx, x0, fy, ev, fun c => (c.elim y0 one).elim⟩
       · exact .inl rfl
   theorem_ := thm
 
 /-- A `_pN` program of `powrf` with the faithful program outside round-to-nearest. -/
-def tryPowrf (c : CertifiedPowrf) (hp : 0 ≤ c.p) (nf : Bool) (name thm : String) : TryMode where
+def tryPowrf (scalar : Bool) (c : CertifiedPowrf) (hp : 0 ≤ c.p) (nf : Bool) (name thm : String) : TryMode where
   F := Pow.powrf
   onRun f _ a := match a with
     | .cr => PowrSpec32CR fun x y => f (x, y)
     | .p n => PowrSpec32 (fun x y => f (x, y)) n
   promise_iff _ a := by cases a <;> exact Iff.rfl
   impl := ofPowrf c
-  alt := pnFn powfG' nf name
+  alt := choose scalar powfG' nf name
   anyMode m _ := by
     change PowrSpec32 (fun x y => if m ≠ .nearest ∧
-      ExecFloat.Binary.isNaN ((pnFn powfG' nf name).runM m x y) = false
-      then (pnFn powfG' nf name).runM m x y else c.fn.run x y) c.p
+      ExecFloat.Binary.isNaN ((choose scalar powfG' nf name).runM m x y) = false
+      then (choose scalar powfG' nf name).runM m x y else c.fn.run x y) c.p
     refine ⟨fun x y hd => ?_, powrEnds_patch c.sound.2 fun x y => ?_⟩
     · dsimp only
       split_ifs with h
-      · exact (pn_spec powrfCG_ok nf name m hp h.2).2
+      · exact (choose_spec powrfCG_ok scalar nf name m hp h.2).2
       · exact c.sound.1 x y hd
     · split_ifs with h
-      · exact .inr (pn_spec powrfCG_ok nf name m le_rfl h.2).1
+      · exact .inr (choose_spec powrfCG_ok scalar nf name m le_rfl h.2).1
       · exact .inl rfl
   theorem_ := thm
+
+/-- Use the exponent shortcut only in scalar `powf`. -/
+def tryPowfSplit (c : CertifiedPowf) (hp : 0 ≤ c.p) (nf : Bool) (name thm : String) : TrySplit :=
+  ⟨tryPowf true c hp nf name thm, pnFn powfCG nf name, (tryPowf false c hp nf name thm).anyMode⟩
+
+/-- Use the exponent shortcut only in scalar `powrf`. -/
+def tryPowrfSplit (c : CertifiedPowrf) (hp : 0 ≤ c.p) (nf : Bool) (name thm : String) : TrySplit :=
+  ⟨tryPowrf true c hp nf name thm, pnFn powfG' nf name, (tryPowrf false c hp nf name thm).anyMode⟩
 
 /-! ## Correctly rounded -/
 
@@ -319,50 +361,50 @@ def powrfDir : TryDir := powrfTryDir false "mathri_powrf_cr_any" "Mathri.Pow.F32
 
 /-! ## The instances -/
 
-def powf_p0 : TryMode := tryPowf ClampInst.powf_p0_f64 (by decide) false "mathri_powf_p0_any"
+def powf_p0 : TrySplit := tryPowfSplit ClampInst.powf_p0_f64 (by decide) false "mathri_powf_p0_any"
   "Mathri.Pow.F32.Any.powf_p0"
-def powf_p7 : TryMode := tryPowf ClampInst.powf_p7 (by decide) false "mathri_powf_p7_any"
+def powf_p7 : TrySplit := tryPowfSplit ClampInst.powf_p7 (by decide) false "mathri_powf_p7_any"
   "Mathri.Pow.F32.Any.powf_p7"
-def powf_p9 : TryMode := tryPowf P9.Inst.powf_p9 (by decide) false "mathri_powf_p9_any"
+def powf_p9 : TryMode := tryPowf false P9.Inst.powf_p9 (by decide) false "mathri_powf_p9_any"
   "Mathri.Pow.F32.Any.powf_p9"
-def powf_p14 : TryMode := tryPowf P14.Inst.powf_p14 (by decide) false "mathri_powf_p14_any"
+def powf_p14 : TryMode := tryPowf false P14.Inst.powf_p14 (by decide) false "mathri_powf_p14_any"
   "Mathri.Pow.F32.Any.powf_p14"
-def powf_p14_f64 : TryMode := tryPowf ClampInst.powf_p14_f64 (by decide) false
+def powf_p14_f64 : TrySplit := tryPowfSplit ClampInst.powf_p14_f64 (by decide) false
   "mathri_powf_p14_f64_any" "Mathri.Pow.F32.Any.powf_p14_f64"
 
-def powrf_p0 : TryMode := tryPowrf ClampInst.powrf_p0_f64 (by decide) false "mathri_powrf_p0_any"
+def powrf_p0 : TrySplit := tryPowrfSplit ClampInst.powrf_p0_f64 (by decide) false "mathri_powrf_p0_any"
   "Mathri.Pow.F32.Any.powrf_p0"
-def powrf_p7 : TryMode := tryPowrf ClampInst.powrf_p7 (by decide) false "mathri_powrf_p7_any"
+def powrf_p7 : TrySplit := tryPowrfSplit ClampInst.powrf_p7 (by decide) false "mathri_powrf_p7_any"
   "Mathri.Pow.F32.Any.powrf_p7"
-def powrf_p9 : TryMode := tryPowrf P9.Inst.powrf_p9 (by decide) false "mathri_powrf_p9_any"
+def powrf_p9 : TryMode := tryPowrf false P9.Inst.powrf_p9 (by decide) false "mathri_powrf_p9_any"
   "Mathri.Pow.F32.Any.powrf_p9"
-def powrf_p14 : TryMode := tryPowrf P14.Inst.powrf_p14 (by decide) false "mathri_powrf_p14_any"
+def powrf_p14 : TryMode := tryPowrf false P14.Inst.powrf_p14 (by decide) false "mathri_powrf_p14_any"
   "Mathri.Pow.F32.Any.powrf_p14"
-def powrf_p14_f64 : TryMode := tryPowrf ClampInst.powrf_p14_f64 (by decide) false
+def powrf_p14_f64 : TrySplit := tryPowrfSplit ClampInst.powrf_p14_f64 (by decide) false
   "mathri_powrf_p14_f64_any" "Mathri.Pow.F32.Any.powrf_p14_f64"
 
 namespace NoFma
 
-def powf_p0 : TryMode := tryPowf ClampInst.NoFma.powf_p0_f64 (by decide) true
+def powf_p0 : TrySplit := tryPowfSplit ClampInst.NoFma.powf_p0_f64 (by decide) true
   "mathri_powf_p0_nofma_any" "Mathri.Pow.F32.Any.NoFma.powf_p0"
-def powf_p7 : TryMode := tryPowf ClampInst.NoFma.powf_p7 (by decide) true
+def powf_p7 : TrySplit := tryPowfSplit ClampInst.NoFma.powf_p7 (by decide) true
   "mathri_powf_p7_nofma_any" "Mathri.Pow.F32.Any.NoFma.powf_p7"
-def powf_p9 : TryMode := tryPowf P9.NoFma.powf_p9 (by decide) true
+def powf_p9 : TryMode := tryPowf false P9.NoFma.powf_p9 (by decide) true
   "mathri_powf_p9_nofma_any" "Mathri.Pow.F32.Any.NoFma.powf_p9"
-def powf_p14 : TryMode := tryPowf P14.NoFma.powf_p14 (by decide) true
+def powf_p14 : TryMode := tryPowf false P14.NoFma.powf_p14 (by decide) true
   "mathri_powf_p14_nofma_any" "Mathri.Pow.F32.Any.NoFma.powf_p14"
-def powf_p14_f64 : TryMode := tryPowf ClampInst.NoFma.powf_p14_f64 (by decide) true
+def powf_p14_f64 : TrySplit := tryPowfSplit ClampInst.NoFma.powf_p14_f64 (by decide) true
   "mathri_powf_p14_f64_nofma_any" "Mathri.Pow.F32.Any.NoFma.powf_p14_f64"
 
-def powrf_p0 : TryMode := tryPowrf ClampInst.NoFma.powrf_p0_f64 (by decide) true
+def powrf_p0 : TrySplit := tryPowrfSplit ClampInst.NoFma.powrf_p0_f64 (by decide) true
   "mathri_powrf_p0_nofma_any" "Mathri.Pow.F32.Any.NoFma.powrf_p0"
-def powrf_p7 : TryMode := tryPowrf ClampInst.NoFma.powrf_p7 (by decide) true
+def powrf_p7 : TrySplit := tryPowrfSplit ClampInst.NoFma.powrf_p7 (by decide) true
   "mathri_powrf_p7_nofma_any" "Mathri.Pow.F32.Any.NoFma.powrf_p7"
-def powrf_p9 : TryMode := tryPowrf P9.NoFma.powrf_p9 (by decide) true
+def powrf_p9 : TryMode := tryPowrf false P9.NoFma.powrf_p9 (by decide) true
   "mathri_powrf_p9_nofma_any" "Mathri.Pow.F32.Any.NoFma.powrf_p9"
-def powrf_p14 : TryMode := tryPowrf P14.NoFma.powrf_p14 (by decide) true
+def powrf_p14 : TryMode := tryPowrf false P14.NoFma.powrf_p14 (by decide) true
   "mathri_powrf_p14_nofma_any" "Mathri.Pow.F32.Any.NoFma.powrf_p14"
-def powrf_p14_f64 : TryMode := tryPowrf ClampInst.NoFma.powrf_p14_f64 (by decide) true
+def powrf_p14_f64 : TrySplit := tryPowrfSplit ClampInst.NoFma.powrf_p14_f64 (by decide) true
   "mathri_powrf_p14_f64_nofma_any" "Mathri.Pow.F32.Any.NoFma.powrf_p14_f64"
 
 def powfDir : TryDir :=

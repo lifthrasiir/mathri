@@ -11,7 +11,7 @@ public import Mathri.Promise.Alt2
 public import Mathri.Promise.CR64
 public import Mathri.Promise.Dir64F
 public import Mathri.Promise.AltDir64
-public import Mathri.Promise.Try
+public import Mathri.Promise.TrySplit
 public import Mathri.Promise.TryIn
 public import Mathri.Promise.TryInF
 
@@ -199,6 +199,9 @@ structure Entries where
   altModes64NoFma : List AltMode64 := []
   tryModes : List TryMode := []
   tryModesNoFma : List TryMode := []
+  /-- Like `tryModes`, with an independently verified SPMD fast path. -/
+  trySplit : List TrySplit := []
+  trySplitNoFma : List TrySplit := []
   tryDirs : List TryDir := []
   tryDirsNoFma : List TryDir := []
   /-- The FMA-free programs whose SPMD versions, on this many lanes or more, change the rounding mode on
@@ -253,6 +256,8 @@ def Entries.join (l : List Entries) : Entries where
   altModes64NoFma := l.flatMap (·.altModes64NoFma)
   tryModes := l.flatMap (·.tryModes)
   tryModesNoFma := l.flatMap (·.tryModesNoFma)
+  trySplit := l.flatMap (·.trySplit)
+  trySplitNoFma := l.flatMap (·.trySplitNoFma)
   tryDirs := l.flatMap (·.tryDirs)
   tryDirsNoFma := l.flatMap (·.tryDirsNoFma)
   switchLanesNoFma := l.flatMap (·.switchLanesNoFma)

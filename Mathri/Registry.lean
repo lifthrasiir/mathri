@@ -5459,9 +5459,8 @@ def tryModes : List TryMode :=
   [Hypot.F64.AnyMode.Inst.p0, Hypot.F64.AnyMode.Inst.p0Scalar, Hypot.F64.AnyMode.Inst.p1,
     Hypot.F64.AnyMode.Inst.p1Scalar, Hypot.F64.AnyMode.NoFma.Inst.p45, Hypot.F64.AnyMode.NoFma.Inst.p49,
     Hypot.F32.AnyMode.Inst.p1, Hypot.F32.AnyMode.Inst.p20,
-    Pow.F32.Any.powf_p0, Pow.F32.Any.powf_p7, Pow.F32.Any.powf_p9, Pow.F32.Any.powf_p14,
-    Pow.F32.Any.powf_p14_f64, Pow.F32.Any.powrf_p0, Pow.F32.Any.powrf_p7, Pow.F32.Any.powrf_p9,
-    Pow.F32.Any.powrf_p14, Pow.F32.Any.powrf_p14_f64, Pow.F32.Any.pownf_p0, Pow.F32.Any.pownf_p7,
+    Pow.F32.Any.powf_p9, Pow.F32.Any.powf_p14, Pow.F32.Any.powrf_p9,
+    Pow.F32.Any.powrf_p14, Pow.F32.Any.pownf_p0, Pow.F32.Any.pownf_p7,
     Pow.F32.Any.pownf_p9, Pow.F32.Any.pownf_p14, Pow.F32.Any.pownf_p14_f64, Rootn.F32.Any.rootnf_p0,
     Rootn.F32.Any.rootnf_p7, Rootn.F32.Any.rootnf_p14, Rootn.F32.Any.rootnf_p14_f64,
     Pow.F64.AnyMode.Inst.pow_p0, Pow.F64.AnyMode.Inst.pow_p12, Pow.F64.AnyMode.Inst.pow_p25,
@@ -5480,10 +5479,8 @@ def tryModes : List TryMode :=
 /-- The same for the programs of FMA-free ladders. -/
 def tryModesNoFma : List TryMode := [Hypot.F32.AnyMode.Inst.p20D,
     Atan2.Any.NoFma.atan2f_p0, Atan2.Any.NoFma.atan2f_p12, Atan2.Any.NoFma.atan2f_p13,
-    Pow.F32.Any.NoFma.powf_p0, Pow.F32.Any.NoFma.powf_p7, Pow.F32.Any.NoFma.powf_p9,
-    Pow.F32.Any.NoFma.powf_p14, Pow.F32.Any.NoFma.powf_p14_f64, Pow.F32.Any.NoFma.powrf_p0,
-    Pow.F32.Any.NoFma.powrf_p7, Pow.F32.Any.NoFma.powrf_p9, Pow.F32.Any.NoFma.powrf_p14,
-    Pow.F32.Any.NoFma.powrf_p14_f64, Pow.F32.Any.NoFma.pownf_p0, Pow.F32.Any.NoFma.pownf_p7,
+    Pow.F32.Any.NoFma.powf_p9, Pow.F32.Any.NoFma.powf_p14, Pow.F32.Any.NoFma.powrf_p9,
+    Pow.F32.Any.NoFma.powrf_p14, Pow.F32.Any.NoFma.pownf_p0, Pow.F32.Any.NoFma.pownf_p7,
     Pow.F32.Any.NoFma.pownf_p14, Pow.F32.Any.NoFma.pownf_p14_f64, Rootn.F32.Any.NoFma.rootnf_p0,
     Rootn.F32.Any.NoFma.rootnf_p7, Rootn.F32.Any.NoFma.rootnf_p14, Rootn.F32.Any.NoFma.rootnf_p14_f64,
     Compoundn.F32.Any.NoFma.compoundnf_p0, Compoundn.F32.Any.NoFma.compoundnf_p7,
@@ -5594,6 +5591,12 @@ def library : Entries where
     Hypot.F32.AnyMode.Inst.altDir]
   tryModes := tryModes
   tryModesNoFma := tryModesNoFma ++ Registry.AnyNoFma.tryModes
+  trySplit :=
+    [Pow.F32.Any.powf_p0, Pow.F32.Any.powf_p7, Pow.F32.Any.powf_p14_f64,
+     Pow.F32.Any.powrf_p0, Pow.F32.Any.powrf_p7, Pow.F32.Any.powrf_p14_f64]
+  trySplitNoFma :=
+    [Pow.F32.Any.NoFma.powf_p0, Pow.F32.Any.NoFma.powf_p7, Pow.F32.Any.NoFma.powf_p14_f64,
+     Pow.F32.Any.NoFma.powrf_p0, Pow.F32.Any.NoFma.powrf_p7, Pow.F32.Any.NoFma.powrf_p14_f64]
   tryDirs := tryDirs
   switchLanesNoFma := Registry.AnyNoFma.switchLanes
   altInsFma := Registry.AnyNoFma.insFma
