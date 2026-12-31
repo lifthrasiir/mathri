@@ -99,7 +99,6 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED float mathri_expf_cr_core(float
 }
 #endif
 
-
 #if MATHRI_FMA
 static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f32x4 mathri_expf_cr_core_x4(mv_f32x4 x, mv_mx4 act) {
   static const mk_u32x4 mv_u32x4_k[8] MATHRI_POOL_ALIGN(8 * sizeof(mk_u32x4)) = {MK_K_u32x4(0x7fffffff), MK_K_u32x4(0x37000000), MK_K_u32x4(0xbb17218), MK_K_u32x4(0x32800000), MK_K_u32x4(0x7f800000), MK_K_u32x4(0x4900ea13), MK_K_u32x4(0xff800000), MK_K_u32x4(0x7fc00000)};
@@ -209,7 +208,6 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f32x4 mathri_expf_cr_core_x4
   return v32;
 }
 #endif
-
 
 #if MATHRI_FMA
 static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f32x8 mathri_expf_cr_core_x8(mv_f32x8 x, mv_mx8 act) {
@@ -321,7 +319,6 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f32x8 mathri_expf_cr_core_x8
 }
 #endif
 
-
 #if MATHRI_FMA
 static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f32x16 mathri_expf_cr_core_x16(mv_f32x16 x, mv_mx16 act) {
   static const mk_u32x16 mv_u32x16_k[8] MATHRI_POOL_ALIGN(8 * sizeof(mk_u32x16)) = {MK_K_u32x16(0x7fffffff), MK_K_u32x16(0x37000000), MK_K_u32x16(0xbb17218), MK_K_u32x16(0x32800000), MK_K_u32x16(0x7f800000), MK_K_u32x16(0x4900ea13), MK_K_u32x16(0xff800000), MK_K_u32x16(0x7fc00000)};
@@ -431,7 +428,6 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f32x16 mathri_expf_cr_core_x
   return v32;
 }
 #endif
-
 
 /* mathri_impl_expf_p0_dir: mathri_expf_p0_dir, within 2^0 ulp (work version).
    Lean: Mathri.Exp.F32.P0.GenDir.certified
