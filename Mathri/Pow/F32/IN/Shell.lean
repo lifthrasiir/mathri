@@ -14,6 +14,7 @@ public import Mathri.Pow.F32.IN.Fn
 public import Mathri.Pow.F32.IN.Ends
 public import Mathri.Pow.F32.ShellR
 public import Mathri.Pow.F32.ShellN
+import Mathri.F32.Neg
 import Mathri.Pow.F32.P0.Spec
 import Mathri.Pow.F32.CR.Spec
 import Mathri.F32.EndsX
@@ -185,29 +186,6 @@ theorem powrfGI_ends (mag : BitVec 32 → Binary64 → BitVec 32) :
 
 /-! ## The domain -/
 
-private theorem signBit_neg {z : Binary32} (h : F32.signBit z = false) : F32.signBit (-z) = true := by
-  have hw := F32.bits32_lt z
-  have h31 : ExecFloat.Binary.toNatBits z < 2 ^ 31 := by
-    unfold F32.signBit at h; simpa using h
-  rw [← F32.ofNatBits_xor_sign z]
-  unfold F32.signBit
-  rw [F32.toNatBits_ofNatBits32 _ (by rw [Mathri.F32.toNat_xor_sign h31]; omega),
-    Mathri.F32.toNat_xor_sign h31]
-  simp
-
-/-- The ends of `-v` for `v > 0`: negated and swapped. -/
-private theorem enclX_neg {lo hi : Binary32} {v : ℝ} (h : EnclX lo hi v) (hv : 0 < v) :
-    EnclX (-hi) (-lo) (-v) := by
-  obtain ⟨he, hs, hz, -⟩ := h
-  refine ⟨F32.encl_neg he, fun hne z fz e => ?_, fun h => absurd h (by linarith),
-    fun _ hf h0 => ?_⟩
-  · refine hs (fun e' => hne (by rw [e'])) (-z) (F32.neg_fin fz) ?_
-    rw [F32.val_neg fz, e, neg_neg]
-  · have fl : F32.Fin32 lo := by
-      have := hf; unfold F32.Fin32 at this ⊢; rwa [ExecFloat.Binary.isFinite_neg] at this
-    have hl0 : F32.val lo = 0 := by rw [F32.val_neg fl] at h0; linarith
-    exact signBit_neg (hz hv fl hl0)
-
 /-- The decoded ends of a word that encloses `v > 0`. -/
 theorem dec_enclX {m : BitVec 32} {v : ℝ} (h : InN m.toNat v) :
     EnclX (ofW32 (decLo m)) (ofW32 (decHi m)) v := by
@@ -255,7 +233,7 @@ private theorem qi_neg (m₁ m₂ : BitVec 32) (r : ℝ) (h1 : m₁.toNat < 2 ^ 
   simp only [ite_true]
   refine ⟨by linarith [h.1], ?_⟩
   rw [ofW32_or_sign h1, ofW32_or_sign h2]
-  exact enclX_neg h.2 h.1
+  exact F32.enclX_neg h.2
 
 private theorem qi_mag {m : BitVec 32} {v : ℝ} (hv : 0 < v) (h : InN m.toNat v) :
     QI (ofW32 (decLo m)) (ofW32 (decHi m)) v := by

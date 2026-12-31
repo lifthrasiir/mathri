@@ -7,6 +7,7 @@ module
 public import Mathri.Pow.F32.FastEnds
 import Mathri.Pow.F32.IN.Ends
 import Mathri.Pow.F32.Shell
+import Mathri.F32.Cut
 import Mathri.F32.EFT
 import Mathri.F32.RoundNear
 import Mathri.F32.Interval
@@ -451,7 +452,7 @@ theorem endIN_spec (h0 : val t ≠ 0) (H : EOK (1 / 2 ^ 38) X e) (h : (nbr (wNea
     rw [va, w30.2] at g
     rw [nbr_gt]
     exact (near_in hX h0 g).2 fun g2 => h2 (decide_eq_true ((lt_iff ft w0_spec.1).2 (by rw [w0_spec.2]; exact g2)))
-  · exact ends_spec H.fin H.lo H.hi H.err (of_decide_eq_true (flag_zero h))
+  · exact F32.cut_pos H.fin H.lo H.hi H.err (of_decide_eq_true (flag_zero h))
 
 end
 

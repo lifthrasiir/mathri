@@ -8,6 +8,7 @@ the program (`inFn`), its Lean model (`inF`), and the proof that it encloses `F(
 module
 
 public import Mathri.Special.Dawson.F32.CR.Spec
+import Mathri.F32.Neg
 import Mathri.Erfc.F32.IN.CellSpec
 import Mathri.F32.EndsX
 import Mathri.F32.Word
@@ -60,28 +61,6 @@ theorem inFn_runM (m : Mode) {X : List (Nat × Nat)} {H : ExHash} (hok : cpHashO
   simp only [Exp.evalM, Env.get, Env.pushT, List.reverseAux, decide_eq_true_eq,
     erfcTailIR_evalM m hok, valIR_evalM, endsWIR, endsW]
 
-private theorem signBit_neg {z : Binary32} (h : F32.signBit z = false) : F32.signBit (-z) = true := by
-  have h31 : ExecFloat.Binary.toNatBits z < 2 ^ 31 := by
-    unfold F32.signBit at h; simpa using h
-  rw [← F32.ofNatBits_xor_sign z]
-  unfold F32.signBit
-  rw [F32.toNatBits_ofNatBits32 _ (by rw [Mathri.F32.toNat_xor_sign h31]; omega),
-    Mathri.F32.toNat_xor_sign h31]
-  simp
-
-/-- The enclosure of `-v`: the ends negated and swapped. -/
-private theorem enclX_neg {lo hi : Binary32} {v : ℝ} (h : EnclX lo hi v) (hv : 0 < v) :
-    EnclX (-hi) (-lo) (-v) := by
-  obtain ⟨he, hs, hz, -⟩ := h
-  refine ⟨F32.encl_neg he, fun hne z fz e => ?_, fun h => absurd h (by linarith only [hv]),
-    fun _ hf h0 => ?_⟩
-  · refine hs (fun e' => hne (by rw [e'])) (-z) (F32.neg_fin fz) ?_
-    rw [F32.val_neg fz, e, neg_neg]
-  · have fl : F32.Fin32 lo := by
-      have := hf; unfold F32.Fin32 at this ⊢; rwa [ExecFloat.Binary.isFinite_neg] at this
-    have hl0 : F32.val lo = 0 := by rw [F32.val_neg fl] at h0; linarith only [h0]
-    exact signBit_neg (hz hv fl hl0)
-
 /-- **Every finite nonzero input.** -/
 theorem inF_enclX {X near : List (ℕ × ℕ)} (h : CROK X near) (hax : Mathri.TMD.DawsonfCell near)
     (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (h0 : F32.val x ≠ 0) :
@@ -107,7 +86,7 @@ theorem inF_enclX {X near : List (ℕ × ℕ)} (h : CROK X near) (hax : Mathri.T
     rw [abs_of_nonneg (s1 hs)] at hE; exact hE
   · rw [ite_eq_right hs]
     have hs' : ¬ ExecFloat.Binary.toNatBits x < 0x80000000 := hs
-    have := enclX_neg hE hFp
+    have := F32.enclX_neg hE
     rwa [abs_of_nonpos (s2 (by omega)), dawsonR_neg, neg_neg] at this
 
 /-- The non-finite inputs. -/

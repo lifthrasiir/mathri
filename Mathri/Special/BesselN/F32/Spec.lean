@@ -7,6 +7,7 @@ module
 public import Mathri.Special.BesselN.Spec
 public import Mathri.Special.BesselN.F32.Fn
 public import Mathri.Special.BesselJ.F32.Spec
+import Mathri.F32.Neg
 import Mathri.Special.BesselJ.F32.Good
 import Mathri.Special.BesselN.F32.OscSpec
 import Mathri.Special.BesselN.F32.RowsSpec
@@ -82,9 +83,9 @@ theorem Nrc.close {v u : Binary64} {F D : ℝ} (h : Nrc v F D) (D0 : 0 ≤ D) (f
     · rw [one_mul] at hu ⊢
       have fn : Fin64 (-u) := neg_fin fu
       have o := ovf_close (v := -u) (F := -F) fn D0 (by rw [val_neg fu, hu]; linarith only [h1]) (by linarith only [h2])
-      rw [Mathri.Pow.F32.Clamp.rndF_neg fu] at o
+      rw [Mathri.F32.rndF_neg fu] at o
       have hr : rndF u = F32.ninf32 := by
-        rw [← nn (rndF u), ← Mathri.Pow.F32.Clamp.rndF_neg fu, rnd_inf fn (le_trans (by norm_num) (by
+        rw [← nn (rndF u), ← Mathri.F32.rndF_neg fu, rnd_inf fn (le_trans (by norm_num) (by
           rw [val_neg fu, hu]; linarith only [h1] : (2 : ℝ) ^ 180 ≤ val (-u)))]
         exact ninf_neg
       refine .inr (.inr ⟨hr, ?_⟩)

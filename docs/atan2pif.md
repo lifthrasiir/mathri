@@ -118,9 +118,9 @@ Without FMA, `_in` first takes the binary32 cell of that angle and its error bou
 
 ## The interval version with FMA
 
-With FMA, `mathri_atan2pif_in` and its SPMD versions are [`atan2f_in`'s](atan2f.md#interval-version) on the rows of `mathri_atan2pif_cr` with the neighbour test (`Mathri/Atanpi/F32/IN/Atan2Row.lean`), and call the program above on the rejected inputs, about one in a million, on results below `2^-124` and outside the shell. The exact values `±1/4` and `±3/4`, at `|y| = |x|`, are among the rejected: a value that is a binary32 is never strictly between two neighbours.
+With FMA, `mathri_atan2pif_in` and its SPMD versions are [`atan2f_in`'s](atan2f.md#interval-version) on the rows of `mathri_atan2pif_cr` with the neighbours of the value taken from its word (`Mathri/Atanpi/F32/IN/Atan2Row.lean`), and call the program above on the rejected inputs, about one in ten thousand, on results below `2^-124` and outside the shell. The exact values `±1/4` and `±3/4`, at `|y| = |x|`, are among the rejected: a value that is a binary32 is never strictly between two neighbours.
 
-Next to `±1/2` (`x` small against `y`) and `±1` (`y` small against `x < 0`) the result comes too near a binary32 for the test. No binary32 lies within `2^-25` of them, so the shell takes quotients below about `2^-25` there as `2^-25`, whose ends are the same (`Mathri.Atan2.Row.Moved`, `near_enclX` in `IN/Atan2Near.lean`). The test leaves pairs on both sides of a power of two, and results just above one, to its slow path; the program gives those next to `1/2` and next below `1` itself (`Mathri.Atan2.Row.nearIR`, `NearOne.lean`).
+Next to `±1/2` (`x` small against `y`) and `±1` (`y` small against `x < 0`) the result comes too near a binary32 for the test. No binary32 lies within `2^-25` of them, so the shell takes quotients below about `2^-25` there as `2^-25`, whose ends are the same (`Mathri.Atan2.Row.Moved`, `near_enclX` in `IN/Atan2Near.lean`). Those pairs lie on both sides of a power of two or just above one, which the cut of the word takes as any other. This matters: with arguments of every magnitude more than half of the results are next to one of these values. The smaller word is chosen by selects, since which of `|x|`, `|y|` it is no predictor can tell.
 
 ## Tests
 

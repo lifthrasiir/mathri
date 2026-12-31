@@ -8,6 +8,7 @@ public import Mathri.Special.BesselV.F32.PreSpec
 public import Mathri.Special.BesselV.Gap
 public import Mathri.Promise.Cond
 public import Mathri.F64.Cvt
+import Mathri.F32.Neg
 import Mathri.Special.F32.RndCond
 import Mathri.F32.Special
 import Mathri.Pow.F32.ClampFns
@@ -159,7 +160,7 @@ theorem cond_big {y : Binary64} {v D : ℝ} (fy : Fin64 y) (D0 : 0 ≤ D)
   · exact .inr (.inl ⟨rnd_inf fy (b.trans h1), by linarith only [u, b', h2]⟩)
   · refine .inr (.inr ⟨?_, by linarith only [u, b', h2]⟩)
     have t := rnd_inf (a := -y) (neg_fin fy) (by rw [val_neg fy]; linarith only [b, h1])
-    rw [Mathri.Pow.F32.Clamp.rndF_neg fy] at t
+    rw [Mathri.F32.rndF_neg fy] at t
     rw [← nn (rndF y), t]; decide +kernel
 
 theorem cond_tiny {y : Binary64} {v D : ℝ} (fy : Fin64 y) (D0 : 0 ≤ D) (h1 : |val y| ≤ 1 / 2 ^ 200) (h2 : |v| ≤ 1 / 2 ^ 200) :

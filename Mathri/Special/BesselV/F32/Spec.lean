@@ -6,6 +6,7 @@ module
 
 public import Mathri.Special.BesselV.F32.Prog
 public import Mathri.Special.BesselV.Spec
+import Mathri.F32.Neg
 import Mathri.Special.BesselV.F32.Arg
 import Mathri.Special.BesselV.F32.Sn
 import Mathri.Special.BesselV.F32.Bd
@@ -170,7 +171,7 @@ theorem iv_strong (fma : Bool) : IvStrong32 (ivF fma) 0 := by
         unfold ivV; dsimp only
         rw [ite_eq_left (int_rest hv ⟨n, hn⟩)]
         exact (icV_ok fma (ar_of hv hx h0)).1
-      rw [Mathri.Pow.F32.Clamp.rndF_neg fI]; exact cond_neg q
+      rw [Mathri.F32.rndF_neg fI]; exact cond_neg q
 
 /-! ## `K_v` -/
 

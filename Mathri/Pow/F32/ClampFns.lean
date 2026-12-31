@@ -12,6 +12,7 @@ public import Mathri.Pow.F32.ClampRed
 public import Mathri.Pow.F32.FastFns
 public import Mathri.Pow.F32.Fn
 public import Mathri.Pow.F64.SelSign
+import Mathri.F32.Neg
 import FloatLib.Floats.Formats.BinaryInterchange.Arithmetic.SignedSemantics.Negation
 import Mathri.Pow.F32.FastEndsSpec
 import Mathri.Pow.F32.Shell
@@ -291,16 +292,6 @@ theorem cKSIR_eval (nf : Bool) (S : Poly) (E : List (BitVec 64)) (y w kt : Binar
   simp only [Exp.evalP, Env.get, S.evQ, S.evP, maIR_eval]
   rfl
 
-theorem rndF_neg {a : Binary64} (fa : Fin64 a) : rndF (-a) = -(rndF a) := by
-  unfold rndF
-  apply ExecFloat.Binary.toModel_inj.1
-  rw [ExecFloat.Binary.toModel_neg]
-  exact (ExecFloat.Binary.toModel_ofModel _).trans
-    (((congrArg (fun m => Model.cast FloatFormat.binary64 FloatFormat.binary32 m)
-      (ExecFloat.Binary.toModel_neg a)).trans
-      (Model.cast_neg .nearest fa (.inl (by decide)))).trans
-        (congrArg Model.neg (ExecFloat.Binary.toModel_ofModel _)).symm)
-
 /-- The sign bit does not reach the bits that the rounding test reads. -/
 theorem fkFlagC_neg (e : Binary64) : fkFlagC (-e) = fkFlagC e := by
   have key : ∀ w : BitVec 64, ((w ^^^ 0x8000000000000000#64) + 0x10008000#64) &&& 0x1fffffff#64 =
@@ -350,7 +341,7 @@ theorem fkES_spec {T : List (BitVec 64)} (hT : p0TabOK T = true) (nf : Bool) {S 
   rw [sign_word fx x0]
   split_ifs
   · rw [show (0x80000000#32).setWidth 64 <<< 32 = 0x8000000000000000#64 by decide, xorV_neg]
-    exact ⟨rndF_neg fe, fkFlagC_neg _⟩
+    exact ⟨F32.rndF_neg fe, fkFlagC_neg _⟩
   · rw [show (0#32).setWidth 64 <<< 32 = 0#64 by decide, xorV_zero]
     exact ⟨rfl, rfl⟩
 

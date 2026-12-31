@@ -9,6 +9,7 @@ module
 
 public import Mathri.Pow.F32.CR.Fma.FastGate
 public import Mathri.Pow.Spec
+public import Mathri.F32.Cut
 import Mathri.Pow.F32.IN.Ends
 import Mathri.F32.Interval
 import Mathri.F32.EFT
@@ -138,8 +139,8 @@ theorem subEnds {V : ℝ} (V1 : V < 2 ^ (-126 : ℤ)) {e : Binary64} (fe : Fin64
     (h1 : (2 : ℝ) ^ (-126 : ℤ) ≤ val e) (h2 : val e ≤ 2 ^ (127 : ℤ))
     (hR : |val e - (V + 2 ^ (-126 : ℤ))| ≤ 1 / 2 ^ 38 * val e)
     (hg : (65536#64).toNat < ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits e) + 0x8000#64) &&&
-      0x1fffffff#64).toNat) : F32.EnclX (sub32 (fkEnds e).1) (sub32 (fkEnds e).2) V := by
-  obtain ⟨fl, fh, M, J, hM, hJ, hl, hh, k1, k2⟩ := ends_adj fe h1 h2 hR hg
+      0x1fffffff#64).toNat) : F32.EnclX (sub32 (F32.cutEnds e).1) (sub32 (F32.cutEnds e).2) V := by
+  obtain ⟨fl, fh, M, J, hM, hJ, hl, hh, k1, k2⟩ := F32.cut_adj fe h1 h2 hR hg
   have hM' : (2 : ℝ) ^ 23 ≤ M := by exact_mod_cast hM
   have hJ0 := two_zpow_pos J
   have p149 : (2 : ℝ) ^ (-126 : ℤ) = 2 ^ 23 * 2 ^ (-149 : ℤ) := by norm_num
@@ -163,12 +164,12 @@ theorem subEnds {V : ℝ} (V1 : V < 2 ^ (-126 : ℤ)) {e : Binary64} (fe : Fin64
   have l2 := mul_le_mul_of_nonneg_right M2' q.le
   rw [← hl, ← p149] at l1
   rw [← hh] at l2
-  have t : F32.val (fkEnds e).2 ≤ 2 ^ (-125 : ℤ) := by linarith only [l2, p149, p125]
+  have t : F32.val (F32.cutEnds e).2 ≤ 2 ^ (-125 : ℤ) := by linarith only [l2, p149, p125]
   obtain ⟨s1, f1, v1⟩ := sub32_spec fl l1 (by linarith only [k1, k2, t])
   obtain ⟨s2, f2, v2⟩ := sub32_spec fh (by linarith only [k1, k2, l1]) t
   obtain ⟨a1, a2, w1⟩ := first_binade fl l1 (by linarith only [k1, k2, t])
   obtain ⟨b1, b2, w2⟩ := first_binade fh (by linarith only [k1, k2, l1]) t
-  have eW : ExecFloat.Binary.toNatBits (fkEnds e).2 = ExecFloat.Binary.toNatBits (fkEnds e).1 + 1 := by
+  have eW : ExecFloat.Binary.toNatBits (F32.cutEnds e).2 = ExecFloat.Binary.toNatBits (F32.cutEnds e).1 + 1 := by
     rw [hl] at w1
     rw [hh] at w2
     have c1 := mul_right_cancel₀ q.ne' w1

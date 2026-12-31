@@ -881,7 +881,6 @@ public import Mathri.Atan2.Row.End32
 public import Mathri.Atan2.Row.End64
 public import Mathri.Atan2.Row.EndF32
 public import Mathri.Atan2.Row.In32
-public import Mathri.Atan2.Row.NearOne
 public import Mathri.Atan2.Row.Ker
 public import Mathri.Atan2.Row.Ker32
 public import Mathri.Atan2.Row.Poly
@@ -3382,6 +3381,7 @@ public import Mathri.F32.CellPoly
 public import Mathri.F32.CellSign
 public import Mathri.F32.CellWords
 public import Mathri.F32.Cmp
+public import Mathri.F32.Cut
 public import Mathri.F32.Cvt
 public import Mathri.F32.EFT
 public import Mathri.F32.Grid
@@ -3396,6 +3396,7 @@ public import Mathri.F32.NbrFast
 public import Mathri.F32.NbrIR
 public import Mathri.F32.NbrP
 public import Mathri.F32.NearClose
+public import Mathri.F32.Neg
 public import Mathri.F32.Ops
 public import Mathri.F32.Ovf
 public import Mathri.F32.PiDist

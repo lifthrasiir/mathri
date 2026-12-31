@@ -58,11 +58,13 @@ def loWw (cl inv : Bool) (ax ay ux : BitVec 32) : BitVec 32 :=
 /-- `loWw` on `[inv, ax, ay, ux, …]`. -/
 def loIRw (cl : Bool) {Γ : List Ty} : Exp (.bool :: .u32 :: .u32 :: .u32 :: Γ) .u32 :=
   if cl then
-    .ite (v# 0) (.ite (.ult (.isub (v# 1) (.word 1#32)) (.isub (v# 2) (.word 0x0c800001#32)))
+    -- [lo0, inv, …], [lo1, lo0, inv, …]: the word for each order, then a select
+    .let_ "lo_y" (.ite (.ult (.isub (v# 1) (.word 1#32)) (.isub (v# 2) (.word 0x0c800001#32)))
         (.isub (v# 2) (.word 0x0c800000#32)) (v# 1))
-      (.ite (.ult (v# 3) (.word 0x80000000#32)) (v# 2)
-        (.ite (.ult (.isub (v# 2) (.word 1#32)) (.isub (v# 1) (.word 0x0c800001#32)))
-          (.isub (v# 1) (.word 0x0c800000#32)) (v# 2)))
+      (.let_ "lo_n" (.ite (.ult (.isub (v# 3) (.word 1#32)) (.isub (v# 2) (.word 0x0c800001#32)))
+          (.isub (v# 2) (.word 0x0c800000#32)) (v# 3))
+        (.let_ "lo_x" (.ite (.ult (v# 5) (.word 0x80000000#32)) (v# 4) (v# 0))
+          (.ite (v# 3) (v# 2) (v# 0))))
   else .ite (v# 0) (v# 1) (v# 2)
 
 private theorem loIRw_eval (cl inv : Bool) {Γ : List Ty} (ax ay ux : BitVec 32) (ρ : Env Γ) :

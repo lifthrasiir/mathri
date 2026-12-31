@@ -1,7 +1,7 @@
 /-
 The binary32 interval programs on the rows of `Mathri.Atan2.Row`: the kernel `kerPIR` with a
-polynomial of degree 3 and the neighbour test of `Mathri.F32.nbrF32` on its value (`rowInFn32`). The
-test rejects about one input in a million; those and the ones outside the rows take the slow path. The
+polynomial of degree 3 and the neighbours of its value by its word (`Mathri.F32.cutIR`, `rowInFn32`). The
+test rejects about one input in ten thousand; those and the ones outside the rows take the slow path. The
 fast path needs no axiom (`rowInFn32_cases`).
 -/
 module
@@ -9,8 +9,7 @@ module
 public import Mathri.Atan2.Row.Shell32W
 public import Mathri.Atan2.Row.PolyFn
 public import Mathri.Atan2.ColdIn
-public import Mathri.Atan2.Row.NearOne
-public import Mathri.F32.NbrIR
+public import Mathri.F32.Cut
 import Mathri.F32.Directed
 import Mathri.F64.Scale
 import Mathri.F64.Word
@@ -20,13 +19,10 @@ import Mathri.F64.Word
 namespace Mathri.Atan2.Row
 
 open Mathri.IR Mathri.F64 FloatLib.Floats
-open Mathri.F32 (ofW nbrF32IR nbrF32IR_eval nbrSel32 nbrF32 nbrOK32 nbr_enclX32)
+open Mathri.F32 (ofW cutIR cutIR_eval cutPair CutOK cut_enclX)
 open Mathri.Real (atan2R)
 
 set_option exponentiation.threshold 2000
-
-/-- `24·2^52 + 2^32`. -/
-def wN32 : BitVec 64 := 0x0180000100000000#64
 
 /-- The word below `2^-124`: from there down the slow path takes the kernel's value, whose ends may be
 subnormal. -/
@@ -41,39 +37,6 @@ private theorem lo32_spec {v : Binary64} (fv : Fin64 v) (h : wLo32.toNat < (absW
   exact le_trans (le_trans (zpow_le_zpow_right₀ (by norm_num) (by omega))
     (wordAbs_bounds _).1) (le_abs_self _)
 
-/-- Where the neighbour test fails, on `[hi, lo, w, v, …]`: `slow`, after the ends next to `1/2` and next
-below `1` with `cl`. -/
-def altIR (cl : Bool) (slow : Exp (.f32 :: .f32 :: .f64 :: .f64 :: Ctx32) (.tup [.f32, .f32])) :
-    Exp (.f32 :: .f32 :: .f64 :: .f64 :: Ctx32) (.tup [.f32, .f32]) :=
-  if cl then nearIR wNear1 0x3f800000#32 (.succ (.succ (.succ .zero)))
-    (nearIR wNear2 0x3f000000#32 (.succ (.succ (.succ .zero)))
-      (nearIR wNear3 0x3f000001#32 (.succ (.succ (.succ .zero))) slow))
-  else slow
-
-/-- What it gives. -/
-def altF (cl : Bool) (v : Binary64) (z : Binary32 × Binary32) : Binary32 × Binary32 :=
-  if cl then (if NearW wNear1 v then nearEnds 0x3f800000#32 v
-    else if NearW wNear2 v then nearEnds 0x3f000000#32 v
-    else if NearW wNear3 v then nearEnds 0x3f000001#32 v else z)
-  else z
-
-private theorem altIR_eval (cl : Bool)
-    {slow : Exp (.f32 :: .f32 :: .f64 :: .f64 :: Ctx32) (.tup [.f32, .f32])} (a b : Binary32)
-    (c v : Binary64) (ρ : Env Ctx32) {z : Binary32 × Binary32}
-    (hz : slow.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons a (.cons b (.cons c (.cons v ρ)))) =
-      (z.1, z.2, ())) :
-    (altIR cl slow).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons a (.cons b (.cons c (.cons v ρ)))) =
-      ((altF cl v z).1, (altF cl v z).2, ()) := by
-  cases cl
-  · exact hz
-  · let ρ' : Env (.f32 :: .f32 :: .f64 :: .f64 :: Ctx32) := .cons a (.cons b (.cons c (.cons v ρ)))
-    have h2 := nearIR_eval wNear2 0x3f000000#32 (.succ (.succ (.succ .zero))) ρ'
-      (nearIR_eval wNear3 0x3f000001#32 (.succ (.succ (.succ .zero))) ρ' hz)
-    have h1 := nearIR_eval wNear1 0x3f800000#32 (.succ (.succ (.succ .zero))) ρ' h2
-    unfold altIR altF
-    simp only [↓reduceIte]
-    exact h1
-
 /-- The program: `pe` the polynomial, `slow` the other program, a cold function `cold`; `cl` clamps the
 quotients next to a constant (`Moved`). -/
 def rowInFn32 (K : Tab) (cl : Bool) (pe : ∀ {Γ : List Ty}, Exp (.f64 :: Γ) .f64) (slow : Fn2I)
@@ -81,7 +44,7 @@ def rowInFn32 (K : Tab) (cl : Bool) (pe : ∀ {Γ : List Ty}, Exp (.f64 :: Γ) .
   ⟨name, rowIR32W K cl
     (.let_ "v" (kerPIR pe) (.ite (.expect (.ult (.word wLo32) (.and (.bits64 (v# 0))
         (.word 0x7fffffffffffffff#64))) true)
-      (nbrF32IR wN32 .zero (altIR cl (cold2I slow cold (v# 20) (v# 19)))) (cold2I slow cold (v# 17) (v# 16))))
+      (cutIR .zero (cold2I slow cold (v# 21) (v# 20))) (cold2I slow cold (v# 17) (v# 16))))
     (cold2I slow cold)⟩
 
 private theorem tail_eval {nm : String} (pe : ∀ {Γ : List Ty}, Exp (.f64 :: Γ) .f64)
@@ -119,7 +82,7 @@ theorem rowInFn32_moved {K : Tab} {κ : ℝ} (hK : TabOK K κ)
   rcases rowIR32W_moved hK hz hT hO cl
     (.let_ "v" (kerPIR pe) (.ite (.expect (.ult (.word wLo32) (.and (.bits64 (v# 0))
         (.word 0x7fffffffffffffff#64))) true)
-      (nbrF32IR wN32 .zero (altIR cl (cold2I slow cold (v# 20) (v# 19)))) (cold2I slow cold (v# 17) (v# 16))))
+      (cutIR .zero (cold2I slow cold (v# 21) (v# 20))) (cold2I slow cold (v# 17) (v# 16))))
     (cold2I slow cold)
     (f := fun y x => ((slow.run y x).1, (slow.run y x).2, ())) (fun a b ρ => cold2I_eval slow cold a b ρ)
     y x with h | ⟨fy, fx, y0, x0, y', x', hm, H, A₀, C₀, i, j, h, l, ax, ay, ux, uy, inv, A, e⟩
@@ -149,20 +112,18 @@ theorem rowInFn32_moved {K : Tab} {κ : ℝ} (hK : TabOK K κ)
         ((slow.run y x).1, (slow.run y x).2, ()) from e3]
       rfl
     have hlo' := lo32_spec fv hlo
-    have e2 : (rowInFn32 K cl pe slow cold name).run y x = nbrSel32 (nbrF32 wN32 v)
-        (altF cl v (slow.run y x)) := by
-      have e3 := nbrF32IR_eval (slow := altIR cl (cold2I slow cold (v# 20) (v# 19))) wN32 .zero ρ₂
-        (z := altF cl v (slow.run y x)) (fun a b c => by
-          rw [← ev2]; exact altIR_eval cl a b c _ ρ₁ rfl)
+    have e2 : (rowInFn32 K cl pe slow cold name).run y x =
+        if CutOK v then cutPair v else slow.run y x := by
+      have e3 := cutIR_eval (slow := cold2I slow cold (v# 21) (v# 20)) .zero ρ₂ (z := slow.run y x)
+        (fun a b c d => rfl)
       have e4 := e.trans (tail_eval pe _ _ ρ₁ (by rw [show (kerPIR pe).eval ρ₁ = v from ek]; exact hlo))
       rw [ev2] at e3
       unfold Fn2I.run
       rw [show (rowInFn32 K cl pe slow cold name).body.eval (.cons x (.cons y .nil)) = _ from e4.trans e3]
       rfl
     rw [e2]
-    by_cases hn : nbrOK32 (nbrF32 wN32 v).1 (nbrF32 wN32 v).2
+    by_cases hn : CutOK v
     · refine .inr ⟨fy, fx, y0, x0, y', x', hm, ?_⟩
-      unfold nbrSel32
       rw [ite_eq_left hn]
       generalize κ * atan2R (F32.val y') (F32.val x') = F at *
       have k1 := abs_sub_abs_le_abs_sub F (val v)
@@ -171,24 +132,11 @@ theorem rowInFn32_moved {K : Tab} {κ : ℝ} (hK : TabOK K κ)
       have c1 : (64 : ℝ) / 2 ^ 53 ≤ 1 / 100 := by norm_num
       have k3 : 64 / 2 ^ 53 * |F| ≤ 1 / 100 * |F| := mul_le_mul_of_nonneg_right c1 (abs_nonneg _)
       have k4 : |F| ≤ 1.02 * |val v| := by linarith only [k1, k3, ev, abs_nonneg F]
-      refine nbr_enclX32 (D := 2 ^ 32) (by decide) (by norm_num) (by norm_num) fv hlo' ?_
-        (ε := 66 / 2 ^ 53) (ev.trans (by linarith only [k4, abs_nonneg F])) (by norm_num) hn
-      · have : (8 : ℝ) ≤ 3 * 2 ^ (126 : ℤ) := by norm_num
+      refine cut_enclX fv ((zpow_le_zpow_right₀ (by norm_num) (by norm_num)).trans hlo') ?_
+        (ev.trans (by linarith only [k4, abs_nonneg F])) hn
+      · have : (8 : ℝ) ≤ 2 ^ (127 : ℤ) := by norm_num
         linarith only [this, hF4, k2, k3, ev]
-    · unfold nbrSel32
-      rw [ite_eq_right hn]
-      unfold altF
-      cases cl
-      · exact .inl rfl
-      rw [ite_eq_left rfl]
-      have near : |val v - κ * atan2R (F32.val y') (F32.val x')| ≤ 1 / 2 ^ 42 := by
-        have : (64 : ℝ) / 2 ^ 53 * 7 ≤ 1 / 2 ^ 42 := by norm_num
-        refine (ev.trans (mul_le_mul_of_nonneg_left hF4 (by positivity))).trans this
-      split_ifs with n1 n2 n3
-      · exact .inr ⟨fy, fx, y0, x0, y', x', hm, near1_enclX fv n1 near⟩
-      · exact .inr ⟨fy, fx, y0, x0, y', x', hm, near2_enclX fv n2 near⟩
-      · exact .inr ⟨fy, fx, y0, x0, y', x', hm, near3_enclX fv n3 near⟩
-      · exact .inl rfl
+    · exact .inl (by rw [ite_eq_right hn])
 
 /-- **The program** without the clamp runs the slow path or gives a strict enclosure of
 `κ·atan2(y, x)`. -/

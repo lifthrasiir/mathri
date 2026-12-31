@@ -19,6 +19,7 @@ public import Mathri.Atanpi.F32.CR.Atan2Fn
 public import Mathri.Atanpi.F32.CR.Atan2FbSpec
 public import Mathri.Atanpi.F32.Atan2ShellSpec
 public import Mathri.Atanpi.Atan2Spec
+import Mathri.F32.Neg
 import Mathri.Atanpi.F32.CR.Atan2TMD
 import Mathri.Atanpi.F32.Atan2Fast
 import Mathri.Atanpi.F32.Atan2Ends
@@ -213,29 +214,6 @@ theorem atan2pfG_cr {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1 c
 
 /-! ## The interval version -/
 
-private theorem signBit_neg {z : Binary32} (h : F32.signBit z = false) : F32.signBit (-z) = true := by
-  have hw := F32.bits32_lt z
-  have h31 : ExecFloat.Binary.toNatBits z < 2 ^ 31 := by
-    unfold F32.signBit at h; simpa using h
-  rw [← F32.ofNatBits_xor_sign z]
-  unfold F32.signBit
-  rw [F32.toNatBits_ofNatBits32 _ (by rw [Mathri.F32.toNat_xor_sign h31]; omega),
-    Mathri.F32.toNat_xor_sign h31]
-  simp
-
-/-- The ends of `-v` for `v > 0`: negated and swapped. -/
-private theorem enclX_neg {lo hi : Binary32} {v : ℝ} (h : F32.EnclX lo hi v) (hv : 0 < v) :
-    F32.EnclX (-hi) (-lo) (-v) := by
-  obtain ⟨he, hs, hz, -⟩ := h
-  refine ⟨F32.encl_neg he, fun hne z fz e => ?_, fun h => absurd h (by linarith),
-    fun _ hf h0 => ?_⟩
-  · refine hs (fun e' => hne (by rw [e'])) (-z) (F32.neg_fin fz) ?_
-    rw [F32.val_neg fz, e, neg_neg]
-  · have fl : F32.Fin32 lo := by
-      have := hf; unfold F32.Fin32 at this ⊢; rwa [ExecFloat.Binary.isFinite_neg] at this
-    have hl0 : F32.val lo = 0 := by rw [F32.val_neg fl] at h0; linarith
-    exact signBit_neg (hz hv fl hl0)
-
 private theorem negEnds_eq (e : Ends32) : negEnds e = (-e.2.1, -e.1, ()) := by
   unfold negEnds F32.endsW
   rw [F32.ofNatBits_xor_sign, F32.ofNatBits_xor_sign]
@@ -265,6 +243,6 @@ theorem atan2pfGI_in {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1 
   dsimp only
   split_ifs
   · rw [one_mul]; exact hE
-  · rw [negEnds_eq, neg_one_mul]; exact enclX_neg hE hF0
+  · rw [negEnds_eq, neg_one_mul]; exact F32.enclX_neg hE
 
 end Mathri.Atanpi

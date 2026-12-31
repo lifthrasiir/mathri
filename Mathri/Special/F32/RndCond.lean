@@ -6,6 +6,7 @@ module
 
 public import Mathri.Promise.Cond
 public import Mathri.F64.Cvt
+import Mathri.F32.Neg
 import Mathri.Pow.F32.ClampFns
 import Mathri.F32.EFT
 import Mathri.F32.Sign
@@ -67,7 +68,7 @@ theorem rnd_cond {y : Binary64} {v D : ℝ} (fy : Fin64 y) (D0 : 0 ≤ D)
   · exact cond_pos fy s D0 h
   · have t := cond_pos (y := -y) (v := -v) (neg_fin fy) (by rw [val_neg fy]; linarith only [s]) D0 (by
       rw [val_neg fy, abs_neg, show -val y - -v = -(val y - v) by ring, abs_neg]; exact h)
-    rw [Mathri.Pow.F32.Clamp.rndF_neg fy] at t
+    rw [Mathri.F32.rndF_neg fy] at t
     unfold F32.CondClose at t ⊢
     rw [ulpn] at t
     rcases t with ⟨f, e⟩ | ⟨f, e⟩ | ⟨f, e⟩

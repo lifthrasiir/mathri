@@ -8,11 +8,12 @@
   axiom puts strictly around `G` (`arcOut32T_enclX`). The clamp (`a/b < 2^-61`, `r = π/2` or
   `π`) always passes the gate, which the instance decides.
 
-The sign of `y` negates and swaps the ends (`enclX_neg`).
+The sign of `y` negates and swaps the ends (`F32.enclX_neg`).
 -/
 module
 
 public import Mathri.Atan2.F32.IN.Fn
+import Mathri.F32.Neg
 import Mathri.Atan2.F32.IN.Tiny
 import Mathri.Atan2.F32.IN.TMD
 public import Mathri.Atan2.F32.CR.Spec
@@ -35,29 +36,6 @@ set_option maxRecDepth 20000
 local notation "pool₀" => (fun w => ExecFloat.Binary.ofNatBits w : Nat → Binary32)
 
 /-! ## Negation -/
-
-private theorem signBit_neg {z : Binary32} (h : F32.signBit z = false) : F32.signBit (-z) = true := by
-  have hw := F32.bits32_lt z
-  have h31 : ExecFloat.Binary.toNatBits z < 2 ^ 31 := by
-    unfold F32.signBit at h; simpa using h
-  rw [← F32.ofNatBits_xor_sign z]
-  unfold F32.signBit
-  rw [F32.toNatBits_ofNatBits32 _ (by rw [Mathri.F32.toNat_xor_sign h31]; omega),
-    Mathri.F32.toNat_xor_sign h31]
-  simp
-
-/-- **The ends of `-v`** for `v > 0`: negated and swapped. -/
-private theorem enclX_neg {lo hi : Binary32} {v : ℝ} (h : F32.EnclX lo hi v) (hv : 0 < v) :
-    F32.EnclX (-hi) (-lo) (-v) := by
-  obtain ⟨he, hs, hz, -⟩ := h
-  refine ⟨F32.encl_neg he, fun hne z fz e => ?_, fun h => absurd h (by linarith),
-    fun _ hf h0 => ?_⟩
-  · refine hs (fun e' => hne (by rw [e'])) (-z) (F32.neg_fin fz) ?_
-    rw [F32.val_neg fz, e, neg_neg]
-  · have fl : F32.Fin32 lo := by
-      have := hf; unfold F32.Fin32 at this ⊢; rwa [ExecFloat.Binary.isFinite_neg] at this
-    have hl0 : F32.val lo = 0 := by rw [F32.val_neg fl] at h0; linarith
-    exact signBit_neg (hz hv fl hl0)
 
 /-- `negEnds` is the negation of both ends, swapped. -/
 private theorem negEnds_eq (e : Ends32) : negEnds e = (-e.2.1, -e.1, ()) := by
@@ -291,7 +269,7 @@ theorem atan2fGI_spec {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1
     rw [atan2R_sgn hy hy0 hx0]
     split_ifs with hs
     · rw [one_mul]; exact hE
-    · rw [negEnds_eq, neg_one_mul]; exact enclX_neg hE hF0
+    · rw [negEnds_eq, neg_one_mul]; exact F32.enclX_neg hE
   · -- `y = ±0`
     intro y x hyf hy0 hxn
     have hw := F32.word_zero hyf hy0

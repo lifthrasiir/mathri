@@ -6,6 +6,7 @@ module
 
 public import Mathri.Special.BesselJV.F32.Ends
 public import Mathri.Sin.F32.PH
+import Mathri.F32.Neg
 import Mathri.Special.BesselJV.F32.Core
 import Mathri.Special.BesselV.F32.Sn
 import Mathri.Special.BesselV.F32.Bd
@@ -96,7 +97,7 @@ theorem jv_strong (fma : Bool) : JvStrong32 (jvF fma hiW midW) 0 := by
     rw [dv, ev (F32.val x), fl_eq, p]
     rcases Int.emod_two_eq_zero_or_one n with c | c
     · rw [c, Int.toNat_zero, ite_eq_left rfl, (Int.even_iff.2 c).neg_one_zpow, one_mul]; exact q
-    · rw [c, ite_eq_right (by decide), (Int.odd_iff.2 c).neg_one_zpow, neg_one_mul, Mathri.Pow.F32.Clamp.rndF_neg fw]
+    · rw [c, ite_eq_right (by decide), (Int.odd_iff.2 c).neg_one_zpow, neg_one_mul, Mathri.F32.rndF_neg fw]
       exact cond_neg q
 
 /-- **`Y_v`**, `x > 0`. -/

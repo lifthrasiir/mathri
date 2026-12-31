@@ -9,6 +9,7 @@ module
 public import Mathri.Promise.Cond
 public import Mathri.F64.Cvt
 public import Mathri.Special.BesselJV.Refl
+import Mathri.F32.Neg
 import Mathri.Special.BesselV.F32.Bd
 import Mathri.Pow.F32.ClampFns
 import Mathri.F32.EFT
@@ -142,7 +143,7 @@ theorem rnd_al {y : Binary64} {v D : ℝ} (fy : Fin64 y) (D0 : 0 ≤ D) (h : |va
   · exact al_pos fy s D0 h
   · have t := al_pos (y := -y) (v := -v) (neg_fin fy) (by rw [val_neg fy]; linarith only [s]) D0 (by
       rw [val_neg fy, show -val y - -v = -(val y - v) by ring, abs_neg, aL, abs_neg]; exact h)
-    rw [Mathri.Pow.F32.Clamp.rndF_neg fy] at t
+    rw [Mathri.F32.rndF_neg fy] at t
     have t := BesselV.F32.cond_neg t
     rwa [neg_neg, show ∀ x : Binary32, - -x = x from fun x => by
       apply ExecFloat.Binary.toModel_inj.1
