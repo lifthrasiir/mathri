@@ -39,11 +39,17 @@ set_option exponentiation.threshold 2200
 def w53 : BitVec 64 := 0x20000000000000#64
 def w54 : BitVec 64 := 0x40000000000000#64
 
-/-- The guard of the fast path, but for the bound on `n`: `2^-50 ≤ |x| ≤ 2^898`, `x > -1`, `n ≠ 0`. -/
+/-- If `|n| ≥ 34`, `x ≥ 2^32` already puts `(1+x)^n` beyond the binary64 range,
+since `32·34 = 1088`. For smaller `|n|` keep the original cutoff `2^898`. -/
+def cutIR : Exp [.u64, .f64] .u64 :=
+  .ite (.ult (.word 66#64) (.iadd (v# 0) (.word 33#64)))
+    (.word 0x41f0000000000000#64) (.word 0x7810000000000000#64)
+
+/-- The kernel needs `2^-50 ≤ |x| < cutoff`, `x > -1`, `n ≠ 0`. -/
 def cnGd : Exp [.u64, .f64] .bool :=
   .eq (.or (.or
     (.ite (.ult (.isub (.and (.bits64 (v# 1)) (.word wMag)) (.word 0x3cd0000000000000#64))
-      (.word 0x3b40000000000000#64)) (.word 0#64) (.word 1#64))
+      (.isub cutIR (.word 0x3cd0000000000000#64))) (.word 0#64) (.word 1#64))
     (.ite (.ult (.bits64 (v# 1)) (.word 0xbff0000000000000#64)) (.word 0#64) (.word 1#64)))
     (.ite (.eq (v# 0) (.word 0#64)) (.word 1#64) (.word 0#64))) (.word 0#64)
 
@@ -75,10 +81,10 @@ def tinyC : Exp [.u64, .f64] .bool :=
     (.ite (.eq (.and (.bits64 (v# 1)) (.word wMag)) (.word 0#64)) (.word 1#64) (.word 0#64)))
     (.ite (.eq (v# 0) (.word 0#64)) (.word 1#64) (.word 0#64))) (.word 0#64)
 
-/-- `2^898 ≤ x < ∞` and `|n| ≥ 2`. -/
+/-- `cutoff ≤ x < ∞` and `|n| ≥ 2`. -/
 def hugeC : Exp [.u64, .f64] .bool :=
   .eq (.or
-    (.ite (.ult (.isub (.bits64 (v# 1)) (.word 0x7810000000000000#64)) (.word 0x07e0000000000000#64))
+    (.ite (.ult (.isub (.bits64 (v# 1)) cutIR) (.isub (.word 0x7ff0000000000000#64) cutIR))
       (.word 0#64) (.word 1#64))
     (.ite (.ult (.word 2#64) (.iadd (v# 0) (.word 1#64))) (.word 0#64) (.word 1#64))) (.word 0#64)
 
@@ -115,11 +121,19 @@ structure XOK (x : Binary64) : Prop where
 
 theorem gd_spec {m : Mode} {pool : Nat → Binary32} {x : Binary64} {n : BitVec 64}
     (h : cnGd.evalM m pool (.cons n (.cons x .nil)) = true) : XOK x ∧ n ≠ 0#64 := by
+  let c := cutIR.evalM m pool (.cons n (.cons x .nil))
+  have hc : (c - 0x3cd0000000000000#64).toNat ≤ (0x3b40000000000000#64).toNat := by
+    simp only [c, cutIR, Exp.evalM, Env.get, decide_eq_true_eq]
+    split <;> decide
+  let a := ((word64 x &&& wMag) - 0x3cd0000000000000#64).toNat
   simp only [cnGd, Exp.evalM, Env.get, decide_eq_true_eq] at h
-  by_cases a : ((word64 x &&& wMag) - 0x3cd0000000000000#64).toNat < (0x3b40000000000000#64).toNat <;>
-    by_cases b : (word64 x).toNat < (0xbff0000000000000#64).toNat <;> by_cases c : n = 0#64 <;>
-    simp only [a, b, c, ite_true, ite_false, BitVec.or_zero, BitVec.zero_or, BitVec.or_self] at h
-  all_goals first | exact ⟨⟨a, b⟩, c⟩ | exact absurd h (by decide)
+  change ((if a < (c - 0x3cd0000000000000#64).toNat then 0#64 else 1#64) |||
+      (if (word64 x).toNat < (0xbff0000000000000#64).toNat then 0#64 else 1#64) |||
+      (if n = 0#64 then 1#64 else 0#64)) = 0#64 at h
+  by_cases ha : a < (c - 0x3cd0000000000000#64).toNat <;>
+    by_cases b : (word64 x).toNat < (0xbff0000000000000#64).toNat <;> by_cases hn : n = 0#64 <;>
+    simp only [ha, b, hn, ite_true, ite_false, BitVec.or_zero, BitVec.zero_or, BitVec.or_self] at h
+  all_goals first | exact ⟨⟨lt_of_lt_of_le ha hc, b⟩, hn⟩ | exact absurd h (by decide)
 
 /-- The guard of the fast path, on `x` and an exponent up to `2^53`. -/
 theorem dom_of {x : Binary64} {k : BitVec 64} (G : XOK x)
@@ -547,60 +561,67 @@ theorem huge_spec (m : Mode) (pool : Nat → Binary32) {x : Binary64} {n : BitVe
     Fin64 x ∧ val x ≠ 0 ∧ n ≠ 0#64 ∧ -1 < val x ∧
       ∃ X : ℝ, (1 + val x) ^ n.toInt = (2 : ℝ) ^ X ∧ (n.toNat < 2 ^ 63 → 1076 ≤ X) ∧
         (¬ n.toNat < 2 ^ 63 → X ≤ -1076) := by
-  simp only [hugeC, Exp.evalM, Env.get, decide_eq_true_eq] at h
-  have h' : (word64 x - 0x7810000000000000#64).toNat < (0x07e0000000000000#64).toNat ∧
+  let c := cutIR.evalM m pool (.cons n (.cons x .nil))
+  have h' : (word64 x - c).toNat < (0x7ff0000000000000#64 - c).toNat ∧
       (2#64).toNat < (n + 1#64).toNat := by
-    change ((if (word64 x - 0x7810000000000000#64).toNat < (0x07e0000000000000#64).toNat then 0#64 else 1#64) |||
+    simp only [hugeC, Exp.evalM, Env.get, decide_eq_true_eq] at h
+    change ((if (word64 x - c).toNat < (0x7ff0000000000000#64 - c).toNat then 0#64 else 1#64) |||
         (if (2#64).toNat < (n + 1#64).toNat then 0#64 else 1#64)) = 0#64 at h
-    by_cases a : (word64 x - 0x7810000000000000#64).toNat < (0x07e0000000000000#64).toNat <;>
+    by_cases a : (word64 x - c).toNat < (0x7ff0000000000000#64 - c).toNat <;>
       by_cases b : (2#64).toNat < (n + 1#64).toNat <;>
       simp only [a, b, ite_true, ite_false, BitVec.or_zero, BitVec.zero_or, BitVec.or_self] at h
     all_goals first | exact ⟨a, b⟩ | exact absurd h (by decide)
   obtain ⟨a, b⟩ := h'
+  have cuts : (c.toNat = 0x41f0000000000000 ∧ (66#64).toNat < (n + 33#64).toNat) ∨
+      c.toNat = 0x7810000000000000 := by
+    simp only [c, cutIR, Exp.evalM, Env.get, decide_eq_true_eq]
+    split
+    · exact .inl ⟨rfl, by assumption⟩
+    · exact .inr rfl
   have wx : (word64 x).toNat = ExecFloat.Binary.toNatBits x := by
     rw [word64, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (toNatBits_lt64 x)]
   have lt := toNatBits_lt64 x
-  rw [BitVec.toNat_sub, wx, show (0x7810000000000000#64).toNat = 0x7810000000000000 from rfl,
-    show (0x07e0000000000000#64).toNat = 0x07e0000000000000 from rfl] at a
-  have r : 0x7810000000000000 ≤ ExecFloat.Binary.toNatBits x ∧
+  rw [BitVec.toNat_sub, wx, BitVec.toNat_sub, show (0x7ff0000000000000#64).toNat =
+    0x7ff0000000000000 from rfl] at a
+  have r : c.toNat ≤ ExecFloat.Binary.toNatBits x ∧
       ExecFloat.Binary.toNatBits x < 0x7ff0000000000000 := by omega
   have mag : ExecFloat.Binary.toNatBits x % 2 ^ 63 = ExecFloat.Binary.toNatBits x := Nat.mod_eq_of_lt (by omega)
   have fx : Fin64 x := fin_of_magword (by omega)
-  have big : (2 : ℝ) ^ 898 ≤ val x := by
-    have w := word_cmp fx (c := 0x7810000000000000) (by norm_num)
-    have e : wordAbs 0x7810000000000000 = 2 ^ 898 := by unfold wordAbs; norm_num
-    rw [e, mag] at w
-    have s := (val_word_sign x fx).1 (by omega)
-    rw [← abs_of_nonneg s]
+  have big : wordAbs c.toNat ≤ val x := by
+    have w := word_cmp fx (c := c.toNat) (by omega)
+    rw [mag] at w
+    rw [← abs_of_nonneg ((val_word_sign x fx).1 (by omega))]
     rcases Nat.lt_or_eq_of_le r.1 with h | h
     · exact (w.2.2 h).le
     · exact (w.2.1 h.symm).ge
-  have x0 : 0 < val x := lt_of_lt_of_le (by positivity) big
+  have hlt := n.isLt
+  rw [BitVec.toNat_add, show (2#64).toNat = 2 from rfl, show (1#64).toNat = 1 from rfl] at b
+  have hn : n ≠ 0#64 := by rintro rfl; norm_num at b
+  have bounds : ∃ k j : ℕ, (2 : ℝ) ^ k ≤ val x ∧ 1076 ≤ (j : ℝ) * k ∧
+      (n.toNat < 2 ^ 63 → (j : ℤ) ≤ n.toInt) ∧ (¬ n.toNat < 2 ^ 63 → n.toInt ≤ -(j : ℤ)) := by
+    rw [BitVec.toInt_eq_toNat_cond]
+    rcases cuts with ⟨h, ht⟩ | h
+    · rw [h, show wordAbs 0x41f0000000000000 = 2 ^ 32 by unfold wordAbs; norm_num] at big
+      rw [BitVec.toNat_add, show (66#64).toNat = 66 from rfl, show (33#64).toNat = 33 from rfl] at ht
+      exact ⟨32, 34, big, by norm_num, by omega, by omega⟩
+    · rw [h, show wordAbs 0x7810000000000000 = 2 ^ 898 by unfold wordAbs; norm_num] at big
+      exact ⟨898, 2, big, by norm_num, by omega, by omega⟩
+  obtain ⟨k, j, lower, prod, pos, neg⟩ := bounds
+  have x0 : 0 < val x := lt_of_lt_of_le (by positivity) lower
   have p1 : 0 < 1 + val x := by linarith only [x0]
-  have L : 898 ≤ Real.logb 2 (1 + val x) := by
-    rw [Real.le_logb_iff_rpow_le one_lt_two p1]
-    rw [show (898 : ℝ) = ((898 : ℕ) : ℝ) by norm_num, Real.rpow_natCast]
-    linarith only [big]
-  have n2 : (n.toNat < 2 ^ 63 → (2 : ℝ) ≤ n.toInt) ∧ (¬ n.toNat < 2 ^ 63 → (n.toInt : ℝ) ≤ -2) ∧ n ≠ 0#64 := by
-    have hlt := n.isLt
-    rw [BitVec.toNat_add, show (2#64).toNat = 2 from rfl, show (1#64).toNat = 1 from rfl] at b
-    refine ⟨fun h => ?_, fun h => ?_, fun e => ?_⟩
-    · rw [BitVec.toInt_eq_toNat_cond, ite_eq_left (by omega)]
-      have : (2 : ℤ) ≤ n.toNat := by omega
-      exact_mod_cast this
-    · rw [BitVec.toInt_eq_toNat_cond, ite_eq_right (by omega)]
-      have : (n.toNat : ℤ) - ((2 ^ 64 : ℕ) : ℤ) ≤ -2 := by omega
-      exact_mod_cast this
-    · rw [e] at b; simp at b
-  refine ⟨fx, x0.ne', n2.2.2, by linarith only [x0], n.toInt * Real.logb 2 (1 + val x), ?_, fun h => ?_,
+  have L : (k : ℝ) ≤ Real.logb 2 (1 + val x) := by
+    rw [Real.le_logb_iff_rpow_le one_lt_two p1, Real.rpow_natCast]
+    linarith only [lower]
+  refine ⟨fx, x0.ne', hn, by linarith only [x0], n.toInt * Real.logb 2 (1 + val x), ?_, fun h => ?_,
     fun h => ?_⟩
   · rw [← Real.rpow_intCast, mul_comm, Real.rpow_mul (by norm_num),
       Real.rpow_logb (by norm_num) (by norm_num) p1]
-  · have := mul_le_mul (n2.1 h) L (by norm_num) (le_trans (by norm_num) (n2.1 h))
-    exact le_trans (by norm_num) this
-  · have k := n2.2.1 h
-    have := mul_le_mul (show (2 : ℝ) ≤ -n.toInt by linarith only [k]) L (by norm_num)
-      (show (0 : ℝ) ≤ -n.toInt by linarith only [k])
+  · have hj : (j : ℝ) ≤ n.toInt := by exact_mod_cast pos h
+    exact prod.trans (mul_le_mul hj L (by positivity) (le_trans (by positivity) hj))
+  · have hj : (j : ℝ) ≤ -(n.toInt : ℝ) := by
+      have : (j : ℤ) ≤ -n.toInt := by have := neg h; omega
+      exact_mod_cast this
+    have := prod.trans (mul_le_mul hj L (by positivity) (le_trans (by positivity) hj))
     rw [neg_mul] at this
     linarith only [this]
 
