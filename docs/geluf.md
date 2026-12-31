@@ -46,6 +46,14 @@ both are correctly rounded in every mode without a guard, on the same exceptions
 **The core** is within `5·2^-51` of `Φ(x)`, relatively (`Mathri.Special.Gelu.geluC_err`), and `x·S` within
 `2^-48·|gelu(x)|`.
 
+The exception lookup is inside the middle branch, both for `_cr` and for `_in`.
+At IR construction, `gateLocal` checks that all 96 keys satisfy
+`2^-26 ≤ |x|` and `-14.375 < x < 6`. An unsigned subtraction from the magnitude
+word followed by a comparison against the sign-dependent span tests the same
+range in one step. The small and large cases need no exception-table access.
+If a new table has an exception outside that range, the emitter keeps the
+unconditional lookup.
+
 ## The axiom
 
 `Mathri.TMD.geluf_cell` (`Mathri/Special/Gelu/F32/CR/TMD.lean`) states, for every binary32 `x` with

@@ -43,6 +43,14 @@ above `x/2`, a point of the grid of binary32 values and midpoints (a midpoint fo
 `x`), so the product with `1/2 ± 2^-28` lies in the same cell; from `18` on, `silu(x)` lies in the
 cell below `x`.
 
+The exception lookup is inside the middle branch, both for `_cr` and for `_in`.
+At IR construction, `gateLocal` checks that all 175 keys satisfy
+`2^-26 ≤ |x|` and `-109 < x < 18`. An unsigned subtraction from the magnitude
+word followed by a comparison against the sign-dependent span tests the same
+range in one step. The small and large cases need no exception-table access.
+If a new table has an exception outside that range, the emitter keeps the
+unconditional lookup.
+
 ## The axiom
 
 `Mathri.TMD.siluf_cell` (`Mathri/Special/Silu/F32/CR/TMD.lean`) states, for every binary32 `x` with

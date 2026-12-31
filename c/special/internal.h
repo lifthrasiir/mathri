@@ -937,7 +937,6 @@ MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD mv_f32x8 mathri_zetaf_cold_lanes_x8(mv
 MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD mv_f32x16 mathri_zetaf_cold_lanes_x16(mv_f32x16 s, mv_f32x16 q, mv_u32x16 us, mv_u32x16 uq, mv_mx16 act);
 MATHRI_HIDDEN extern const uint32_t mathri_tab_4c299284[32];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_f821481b[32];
-MATHRI_HIDDEN extern const uint64_t mathri_tab_8cfc2add[1024];
 
 /* The public names of three arguments, and those with an integer first. */
 #ifdef MATHRI_VEC256
