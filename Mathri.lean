@@ -3437,6 +3437,7 @@ public import Mathri.F64.EFT
 public import Mathri.F64.EnclNeg
 public import Mathri.F64.Ends
 public import Mathri.F64.TruncMul
+public import Mathri.F64.RaisedMul
 public import Mathri.F64.TwoSum
 public import Mathri.F64.TQ
 public import Mathri.F64.Result
