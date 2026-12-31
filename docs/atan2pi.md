@@ -129,7 +129,9 @@ The axiom `Mathri.TMD.atan2pi_in_tmd` ([`Mathri/Atanpi/F64/IN/TMD.lean`](../Math
 
 With FMA, `atan2pi` first runs [the program of `atan2`](atan2.md#directed-rounding-modes) for these modes, times `1/π` as a double-double ([`Mathri/Atanpi/F64/AnyMode/`](../Mathri/Atanpi/F64/AnyMode/)), on the same arguments. `cr` leaves the diagonals, whose results are exact, undecided. What follows is about the other arguments of `cr`.
 
-Without FMA, the FMA-free double-double of `atan2` is multiplied by `1/π`, within 122·2<sup>-69</sup> of the result, for the faithful `pN` and `cr`'s first test, and `_in` takes its ends from it ([`Mathri/Atanpi/F64/AnyMode/NoFma/`](../Mathri/Atanpi/F64/AnyMode/NoFma/)). On the Apple M4 the FMA-free `mathri_atan2pi_in_x8` changes the mode instead.
+The no-FMA `_p4` and `_p6` programs take a shortcut on widely separated finite nonzero inputs ([`Atan2Point.lean`](../Mathri/Atanpi/F64/AnyMode/NoFma/Atan2Point.lean)). If the unsigned magnitude word of `x` exceeds that of `y` by more than `61·2^52` and `x > 0`, they compute `(y / x) · 0x1.45f306dc9c883p-2` in the caller's mode. Here `|y/x| ≤ 2^-60`. The error including subnormal rounding is at most 16 ulp ([`Atan2Ratio.lean`](../Mathri/Atanpi/F64/AnyMode/NoFma/Atan2Ratio.lean)). For the same absolute word gap with `|y| > |x|` or `x < 0`, they use the existing shortcut for a magnitude near 1/2 or 1.
+
+Without FMA, the FMA-free double-double of `atan2` is multiplied by `1/π`, within 122·2<sup>-69</sup> of the result, for the other `pN` cases and `cr`'s first test, and `_in` takes its ends from it ([`Mathri/Atanpi/F64/AnyMode/NoFma/`](../Mathri/Atanpi/F64/AnyMode/NoFma/)). On the Apple M4 the FMA-free `mathri_atan2pi_in_x8` changes the mode instead.
 
 The FMA-free interval program first compares the unsigned words of the magnitudes (`Atan2InFar.lean`). For finite nonzero inputs let `d` be the word of `|x|` minus that of `|y|`, taken as an integer. The test `d + 61·2^52 > 122·2^52` in unsigned arithmetic implements `|d| > 61·2^52`. Beyond this cutoff the following cases have known ends.
 

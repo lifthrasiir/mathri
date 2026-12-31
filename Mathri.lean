@@ -1040,6 +1040,8 @@ public import Mathri.Atanpi.F64.AnyMode.NoFma.Atan2In
 public import Mathri.Atanpi.F64.AnyMode.NoFma.Atan2InFar
 public import Mathri.Atanpi.F64.AnyMode.NoFma.Atan2InSlow
 public import Mathri.Atanpi.F64.AnyMode.NoFma.Atan2Inst
+public import Mathri.Atanpi.F64.AnyMode.NoFma.Atan2Point
+public import Mathri.Atanpi.F64.AnyMode.NoFma.Atan2Ratio
 public import Mathri.Atanpi.F64.AnyMode.NoFma.Atan2Spec
 public import Mathri.Atanpi.F64.AnyMode.NoFma.Fn
 public import Mathri.Atanpi.F64.AnyMode.NoFma.In
