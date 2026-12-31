@@ -1,6 +1,6 @@
 /-
 The selection of the binary64 `_in` programs (`Mathri.Atan.arc64InSel`) on a pair meeting
-`ZivIn62` around a target down to `2^-61` (`ap_in_sel61`), for the tail of `atan2pi_in`, whose
+`ZivInPi` around a target down to `2^-61` (`ap_in_sel61`), for the tail of `atan2pi_in`, whose
 target `a2G xpos inv (arctan Q)/π` reaches down to `2^-57.7`. The fast enclosure
 (`fast_encl61`) is `Mathri.Log2.l64InFast_encl` with the floor `2^-61` in place of `2^-55`: the
 proof is unchanged (the floor only keeps the subnormal step `η` far below the target).
@@ -158,9 +158,9 @@ private theorem fast_encl61 {h l : Binary64} {Y K : ℝ} (fh : Fin64 h) (fl : Fi
     linarith only [hy1, hY, this]
   exact ends_encl_gapS fy hy0 se gap
 
-/-- **The selection encloses `Y`** from `ZivIn62 k Y`, `2^-61 ≤ |Y| ≤ 1100`, and an accurate
+/-- **The selection encloses `Y`** from `ZivInPi k Y`, `2^-61 ≤ |Y| ≤ 1100`, and an accurate
 path's result `ca` whose ends enclose `Y`. -/
-theorem ap_in_sel61 {k : Binary64 × Binary64} {Y : ℝ} (hz : ZivIn62 k Y) (hY : 1 / 2 ^ 61 ≤ |Y|)
+theorem ap_in_sel61 {k : Binary64 × Binary64} {Y : ℝ} (hz : ZivInPi k Y) (hY : 1 / 2 ^ 61 ≤ |Y|)
     (hY1 : |Y| ≤ 1100) {ca : Binary64}
     (hca : Encl (endsSF ca (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits ca))).1
       (endsSF ca (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits ca))).2 Y) :
@@ -171,7 +171,7 @@ theorem ap_in_sel61 {k : Binary64 × Binary64} {Y : ℝ} (hz : ZivIn62 k Y) (hY 
       Mathri.Exp2.absF (k.1 - (k.1 + k.2) + k.2)
   · rw [show arc64InSel k ca = (k.1 + k.2,
       BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (k.1 - (k.1 + k.2) + k.2))) from ite_eq_left ht]
-    exact fast_encl61 fh fl (K := 37 / 2 ^ 68) (by norm_num) hk
+    exact fast_encl61 fh fl (K := 38 / 2 ^ 69) (by norm_num) hk
       (le_trans hl (mul_le_mul_of_nonneg_right (by norm_num) (abs_nonneg _))) hY hY1 ht
   · rw [show arc64InSel k ca = Mathri.Log2.withBits ca from ite_eq_right ht]
     exact hca

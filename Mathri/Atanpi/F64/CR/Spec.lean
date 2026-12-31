@@ -5,7 +5,7 @@
 
 * the cold path rounds right below `2^54` (`atanpiColdF_spec`): the tiny path below `2^-60`
   (`Mathri.Atanpi.tiny_rn`), `atanpiAcc` above (`atanpiAcc_spec`), and keeps the signed zeros;
-* the fast path's pair, `atan`'s times `1/π`, meets Ziv's test at `2^-62` (`mulZ_ziv`, `ziv62`);
+* the fast path's pair, `atan`'s times `1/π`, meets Ziv's test at `40·2^-69` (`mulZ_ziv`, `zivPi`);
 * `|x| ≥ 2^54` gives `±1/2`: `arctan x/π` is within `2^-54/π < 2^-55` of `±1/2`.
 -/
 module
@@ -32,16 +32,16 @@ open Mathri.IR Mathri.F64 Mathri.Atan FloatLib.Floats FloatLib.Floats.Formats.Bi
 
 variable {fm : Bool}
 
-theorem fk_E62 : Fin64 (d64 wE62) ∧ val (d64 wE62) = 1 / 2 ^ 62 := by
-  have := of_decodes (w := wE62) (q := 1 / 2 ^ 62) (by decide +kernel)
+theorem fk_EZ : Fin64 (d64 wEZ) ∧ val (d64 wEZ) = 5 / 2 ^ 66 := by
+  have := of_decodes (w := wEZ) (q := 5 / 2 ^ 66) (by decide +kernel)
   exact ⟨this.1, by rw [this.2]; push_cast; ring⟩
 
 theorem fk_half : Fin64 (d64 wHalf64) ∧ val (d64 wHalf64) = 1 / 2 := by
   have := of_decodes (w := wHalf64) (q := 1 / 2) (by decide +kernel)
   exact ⟨this.1, by rw [this.2]; push_cast; ring⟩
 
-/-- **Ziv's test at `2^-62`.** -/
-theorem ap_sel {k : Binary64 × Binary64} {y : ℝ} (hz : ZivIn62 k y) {acc : BitVec 64 → Binary64}
+/-- **Ziv's test at `40·2^-69`.** -/
+theorem ap_sel {k : Binary64 × Binary64} {y : ℝ} (hz : ZivInPi k y) {acc : BitVec 64 → Binary64}
     {x : Binary64} {P : Binary64 → Prop} (hacc : P (acc (bits64 x)))
     (hf : ∀ z : Binary64, Fin64 z → val z = Model.roundAt fmt y → P (a64Sgn z x)) :
     P (ap64Sel k acc x) := by
@@ -49,10 +49,10 @@ theorem ap_sel {k : Binary64 × Binary64} {y : ℝ} (hz : ZivIn62 k y) {acc : Bi
   by_cases hb : 0 < (bits64 (ap64Ziv k).1 ^^^ bits64 (ap64Ziv k).2).toNat
   · rw [ite_eq_left_of_eq_true _ _ (eq_true hb)]; exact hacc
   · rw [ite_eq_right_of_eq_false _ _ (eq_false hb)]
-    have heq : k.1 + (k.2 - k.1 * d64 wE62) = k.1 + (k.2 + k.1 * d64 wE62) := fk_xor_eq hb
+    have heq : k.1 + (k.2 - k.1 * d64 wEZ) = k.1 + (k.2 + k.1 * d64 wEZ) := fk_xor_eq hb
     obtain ⟨fh, fl, hy, hl, hlow, hy1⟩ := hz
-    obtain ⟨fE, vE⟩ := fk_E62
-    obtain ⟨f, v⟩ := ziv62 fh fl fE vE hy hl hlow hy1 (by rw [heq])
+    obtain ⟨fE, vE⟩ := fk_EZ
+    obtain ⟨f, v⟩ := zivPi fh fl fE vE hy hl hlow hy1 (by rw [heq])
     exact hf _ f v
 
 theorem atanpiR_neg (t : ℝ) : atanpiR (-t) = -atanpiR t := by

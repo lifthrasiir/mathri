@@ -4,7 +4,7 @@
 (`acospi64CRF_spec`).
 
 * `|x| < 2^-55`: `acospi x` lies within `2^-55·2/(3·2)` of `1/2`, so it rounds to `1/2`;
-* the fast path's pair, `acos`'s times `1/π`, meets Ziv's test at `2^-62` (`mulZ_ziv`); the cold
+* the fast path's pair, `acos`'s times `1/π`, meets Ziv's test at `40·2^-69` (`mulZ_ziv`); the cold
   path rounds right on `2^-55 ≤ |x| < 1` (`acospiAcc_spec`);
 * `1` gives `+0`, `-1` gives `1`.
 -/
@@ -35,8 +35,8 @@ open Mathri.IR Mathri.F64 Mathri.Atan FloatLib.Floats FloatLib.Floats.Formats.Bi
 
 variable {fm : Bool}
 
-/-- **Ziv's test at `2^-62`, no sign.** -/
-theorem ap_selU {k : Binary64 × Binary64} {y : ℝ} (hz : ZivIn62 k y) {acc : BitVec 64 → Binary64}
+/-- **Ziv's test at `40·2^-69`, no sign.** -/
+theorem ap_selU {k : Binary64 × Binary64} {y : ℝ} (hz : ZivInPi k y) {acc : BitVec 64 → Binary64}
     {x : Binary64} {P : Binary64 → Prop} (hacc : P (acc (bits64 x)))
     (hf : ∀ z : Binary64, Fin64 z → val z = Model.roundAt fmt y → P z) :
     P (ap64SelU k acc x) := by
@@ -44,10 +44,10 @@ theorem ap_selU {k : Binary64 × Binary64} {y : ℝ} (hz : ZivIn62 k y) {acc : B
   by_cases hb : 0 < (bits64 (ap64Ziv k).1 ^^^ bits64 (ap64Ziv k).2).toNat
   · rw [ite_eq_left_of_eq_true _ _ (eq_true hb)]; exact hacc
   · rw [ite_eq_right_of_eq_false _ _ (eq_false hb)]
-    have heq : k.1 + (k.2 - k.1 * d64 wE62) = k.1 + (k.2 + k.1 * d64 wE62) := fk_xor_eq hb
+    have heq : k.1 + (k.2 - k.1 * d64 wEZ) = k.1 + (k.2 + k.1 * d64 wEZ) := fk_xor_eq hb
     obtain ⟨fh, fl, hy, hl, hlow, hy1⟩ := hz
-    obtain ⟨fE, vE⟩ := fk_E62
-    obtain ⟨f, v⟩ := ziv62 fh fl fE vE hy hl hlow hy1 (by rw [heq])
+    obtain ⟨fE, vE⟩ := fk_EZ
+    obtain ⟨f, v⟩ := zivPi fh fl fE vE hy hl hlow hy1 (by rw [heq])
     exact hf _ f v
 
 /-- `arccos v ≥ 2^-27` below `1 - 2^-53`. -/

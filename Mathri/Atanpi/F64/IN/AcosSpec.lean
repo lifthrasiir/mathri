@@ -5,7 +5,7 @@ the cold path under the axiom `Mathri.TMD.acospi_in_tmd`):
 
 * `|x| < 2^-55`: `acospi x` lies within `2^-55` of `1/2`, below it for `x > 0` and above it for
   `x < 0`: `[1/2 - 2^-54, 1/2]`, `[1/2, 1/2 + 2^-53]`, and `[1/2, 1/2]` at `±0`;
-* the main path: `acos`'s fast pair times `1/π` meets `ZivIn62` (`mulZ_ziv`, `ap_in_sel`), strict by
+* the main path: `acos`'s fast pair times `1/π` meets `ZivInPi` (`mulZ_ziv`, `ap_in_sel`), strict by
   `acospi_strict`;
 * `1` and `-1`: `[+0, +0]` and `[1, 1]`.
 -/

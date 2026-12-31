@@ -1,7 +1,7 @@
 /-
 The tail of the binary64 `atan2pi_in` (`a2pTail64In`) encloses its target `a2G xpos inv (arctan Q)/π`
 strictly, on `A ≤ B`, `1/2 ≤ B < 1`, `Q = A/B ≥ 2^-55`, where no binary64 lies within `2^-224` of
-the target, relatively (`a2pTail64In_enclX`): the fast pair times `1/π` meets `ZivIn62`
+the target, relatively (`a2pTail64In_enclX`): the fast pair times `1/π` meets `ZivInPi`
 (`mulZ_ziv`), so the selection encloses (`ap_in_sel61`), and so does the accurate path's
 truncation (`a2pAccIn_encl` through `a2pAccInWIR_eval`).
 -/

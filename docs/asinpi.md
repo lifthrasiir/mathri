@@ -79,11 +79,11 @@ Within 2<sup>3</sup> and 2<sup>27</sup> ulp, with FMA: the core of `asin_p2` and
     |x| < 2^-26:          x/π as in atanpi_cr on 2^-1018 ≤ |x| < 2^-32,
                           else the accurate path (cold function asinpi_accurate)
     2^-26 ≤ |x| < 1:      (p, s) = ap64MulZ(sqAsinCRF(a));
-                          ±RN(p + s) when p + (s ∓ p·2^-62) agree, else the accurate path
+                          ±RN(p + s) when p + (s ∓ p·40·2^-69) agree, else the accurate path
     |x| = 1:              ±1/2
     |x| > 1, NaN:         NaN (invalid raised for a finite |x| > 1)
 
-The fast path is `atanpi_cr`'s ([atanpi.md](atanpi.md)) on `asin`'s pair: `Mathri.Atanpi.mulZ_ziv` takes `(H, L)` within `37·2^-69` of `arcsin a` (`Mathri.Atan.sqAsinCRF_ziv`) to a pair within `37·2^-68` of `asinpi a`, and Ziv's test at `2^-62` gives `RN(asinpi a)`. The fast path has no branch, so the SPMD versions run the same program.
+The fast path is `atanpi_cr`'s ([atanpi.md](atanpi.md)) on `asin`'s pair: `Mathri.Atanpi.mulZ_ziv` takes `(H, L)` within `37·2^-69` of `arcsin a` (`Mathri.Atan.sqAsinCRF_ziv`) to a pair within `38·2^-69` of `asinpi a`, and Ziv's test at `40·2^-69` ([atanpi.md](atanpi.md#mathri_atanpi_cr)) gives `RN(asinpi a)`. The fast path has no branch, so the SPMD versions run the same program.
 
 The scalar program with FMA runs the first stage of `asin_cr` ([atan.md](atan.md#the-two-stage-programs-with-fma)) before these, on `2^-26 ≤ |x| < 1`. Its rows hold the coefficients of `arcsin(√w)/√w` over `π`, and the constants `π/2` and `π` become `1/2` and `1`, so no product by `1/π` is left: it runs the operations of `asin`, with the same constants of the test, which 1.6% of the inputs fail. The theorem is `Mathri.Atanpi.F64.CR.RowGen.asinpi_cr`. The SPMD versions run the same program; the lanes outside its range run the program above together, as a vector function out of line (`Mathri.Emit.Vec.vecRest`), not one by one.
 

@@ -1,8 +1,8 @@
 /-
-Ziv's rounding test with twice the margin of the binary64 `atan`/`sin` fast paths: `ziv62`, with
-`e = RN(h·2^-62)`, accepts a pair `(h, l)` within `37·2^-68·|y|` of `y`. The fast paths of
-`atanpi`, `asinpi`, `acospi` and `atan2pi` multiply the pair of `atan`, `asin`, `acos` or `atan2`
-(within `37·2^-69`) by `1/π`, which adds about `2^-100`.
+Ziv's rounding test with a margin close to the error: `zivPi`, with `e = RN(h·40·2^-69)`, accepts a pair
+`(h, l)` within `38·2^-69·|y|` of `y`, for `|l| ≤ 2^-18·|y|`, which makes the rounding
+of `l ± e` harmless. The fast paths of `atanpi`, `asinpi`, `acospi` and `atan2pi` multiply the pair of `atan`,
+`asin`, `acos` or `atan2` (within `37·2^-69`) by `1/π`, which adds at most `2^-72`.
 -/
 module
 
@@ -18,19 +18,19 @@ open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange Mathri
 
 set_option maxHeartbeats 1000000 in
 set_option maxRecDepth 20000 in
-/-- **Ziv's rounding test.** If `h + l` is within `37·2^-68·|y|` of `y`, `|l| ≤ 2^-12·|y|` and
-`2^-61 ≤ |y| ≤ 2048`, then `RN(h + RN(l - e))` and `RN(h + RN(l + e))`, `e = RN(h·2^-62)`, bracket
+/-- **Ziv's rounding test.** If `h + l` is within `38·2^-69·|y|` of `y`, `|l| ≤ 2^-18·|y|` and
+`2^-61 ≤ |y| ≤ 2048`, then `RN(h + RN(l - e))` and `RN(h + RN(l + e))`, `e = RN(h·40·2^-69)`, bracket
 `RN(y)`: when they agree, they are `RN(y)`. -/
-theorem ziv62 {h l E : Binary64} {y : ℝ} (fh : Fin64 h) (fl : Fin64 l) (fE : Fin64 E)
-    (hE : val E = 1 / 2 ^ 62) (hy : |val h + val l - y| ≤ 37 / 2 ^ 68 * |y|)
-    (hl : |val l| ≤ 1 / 2 ^ 12 * |y|) (hlow : 1 / 2 ^ 61 ≤ |y|) (hy1 : |y| ≤ 2048)
+theorem zivPi {h l E : Binary64} {y : ℝ} (fh : Fin64 h) (fl : Fin64 l) (fE : Fin64 E)
+    (hE : val E = 5 / 2 ^ 66) (hy : |val h + val l - y| ≤ 38 / 2 ^ 69 * |y|)
+    (hl : |val l| ≤ 1 / 2 ^ 18 * |y|) (hlow : 1 / 2 ^ 61 ≤ |y|) (hy1 : |y| ≤ 2048)
     (heq : val (h + (l - h * E)) = val (h + (l + h * E))) :
     Fin64 (h + (l - h * E)) ∧ val (h + (l - h * E)) = Model.roundAt fmt y := by
   have hu := u_eq
   have hη := η_le
   have hη0 : (0 : ℝ) ≤ η := by positivity
   -- `|h|` against `|y|`
-  have hHy : |y| ≤ (1 + 1 / 2 ^ 11) * |val h| := by
+  have hHy : |y| ≤ (1 + 1 / 2 ^ 17) * |val h| := by
     have := abs_sub_abs_le_abs_sub y (val h + val l)
     rw [abs_sub_comm] at this
     have := abs_add_le (val h) (val l)
@@ -50,11 +50,11 @@ theorem ziv62 {h l E : Binary64} {y : ℝ} (fh : Fin64 h) (fl : Fin64 l) (fE : F
   set H := val h with hHd
   set L := val l with hLd
   set ev := val (h * E) with hev
-  have hhE : |H * (1 / 2 ^ 62)| = 1 / 2 ^ 62 * |H| := by
-    rw [abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2 ^ 62), mul_comm]
+  have hhE : |H * (5 / 2 ^ 66)| = 5 / 2 ^ 66 * |H| := by
+    rw [abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 5 / 2 ^ 66), mul_comm]
   rw [hhE] at ee
-  have be : |ev| ≤ (1 / 2 ^ 62 + 1 / 2 ^ 115) * |H| + η := by
-    have := abs_le_of_sub ee; rw [hhE] at this; linarith only [this]
+  have be : |ev| ≤ (5 / 2 ^ 66 + 1 / 2 ^ 115) * |H| + η := by
+    have := abs_le_of_sub ee; rw [hhE] at this; linarith only [this, abs_nonneg H]
   have f1 : Fin64 (l - h * E) := sub_fin fl fe (fin_le (by
     have := abs_sub L ev; linarith only [hη, hH, hL1, be, this]))
   have f2 : Fin64 (l + h * E) := add_fin fl fe (fin_le (by

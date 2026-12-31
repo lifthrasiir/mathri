@@ -4,8 +4,8 @@ whose ends enclose `asinpi x` from `4·2^-1074` up to `1` (`AsinpiInAccSpec`; `I
 it of the cold path under the axiom `Mathri.TMD.asinpi_in_tmd`):
 
 * `|x| < 4·2^-1074`: `[x, x]` at `±0`, `[+0, 2^-1074]` and `[-2^-1074, -0]` above (`tiny_ends`);
-* the main path: `asin`'s fast pair on `|x|` times `1/π` meets `ZivIn62` (`mulZ_ziv`), and so does the
-  pair with the sign of `x` (`zivIn62_sgn`, `ap_in_sel`);
+* the main path: `asin`'s fast pair on `|x|` times `1/π` meets `ZivInPi` (`mulZ_ziv`), and so does the
+  pair with the sign of `x` (`zivInPi_sgn`, `ap_in_sel`);
 * `|x| = 1`: `[±1/2, ±1/2]`.
 
 The enclosures are strict by `asinpi_strict` from `4·2^-1074` up, off `±1`.
@@ -209,7 +209,7 @@ private theorem asinpi_in_main {acc : BitVec 64 → Binary64}
     rw [va]; exact le_trans (by norm_num : (1 : ℝ) / 2 ^ 59 ≤ 1 / 2 ^ 26) (hlo.trans hsa)
   have hT1 : arcsin (val (d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))) ≤ 7 / 2 := by
     linarith only [arcsin_le_pi_div_two (val (d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))), pi_le_four]
-  have hz2 := zivIn62_sgn (mulZ_ziv fm hz hT0 hT1) x
+  have hz2 := zivInPi_sgn (mulZ_ziv fm hz hT0 hT1) x
   rw [va, mul_one_div, show arcsin (wordAbs (ExecFloat.Binary.toNatBits x % 2 ^ 63)) / π =
     asinpiR (wordAbs (ExecFloat.Binary.toNatBits x % 2 ^ 63)) from rfl,
     arc_sgn_odd asinpiR_odd hx hn] at hz2

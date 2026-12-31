@@ -3,8 +3,8 @@ The product by `1/π` of the correctly rounded binary64 `atanpi`, `asinpi`, `aco
 (`ap64MulZ`): the fast path's pair `(H, L)` made canonical by Fast2Sum (`a64F2S`), then
 `ap64MulS`. With `|L| ≤ 2^-50·T` after Fast2Sum, the product adds at most `2^-72` relative
 (`ap64_mul_rest2` and `ip_close2` in `Mathri.Atanpi.F64.MulZReal`), so a pair of
-`Mathri.Atan.ZivIn` around `T` (within `37·2^-69`) gives one within `37·2^-68` around `T/π`, which
-Ziv's test `ziv62` takes (`mulZ_ziv`).
+`Mathri.Atan.ZivIn` around `T` (within `37·2^-69`) gives one within `38·2^-69` around `T/π`, which
+Ziv's test `zivPi` takes (`mulZ_ziv`).
 -/
 module
 
@@ -28,10 +28,10 @@ set_option exponentiation.threshold 2000
 def ap64MulZ (fm : Bool) (k : Binary64 × Binary64) : Binary64 × Binary64 :=
   ap64MulS fm (a64F2S k.1 k.2)
 
-/-- What Ziv's test `ziv62` asks of `(h, l)` around `y`. -/
-def ZivIn62 (k : Binary64 × Binary64) (y : ℝ) : Prop :=
-  Fin64 k.1 ∧ Fin64 k.2 ∧ |val k.1 + val k.2 - y| ≤ 37 / 2 ^ 68 * |y| ∧
-    |val k.2| ≤ 1 / 2 ^ 12 * |y| ∧ 1 / 2 ^ 61 ≤ |y| ∧ |y| ≤ 2048
+/-- What Ziv's test `zivPi` asks of `(h, l)` around `y`. -/
+def ZivInPi (k : Binary64 × Binary64) (y : ℝ) : Prop :=
+  Fin64 k.1 ∧ Fin64 k.2 ∧ |val k.1 + val k.2 - y| ≤ 38 / 2 ^ 69 * |y| ∧
+    |val k.2| ≤ 1 / 2 ^ 18 * |y| ∧ 1 / 2 ^ 61 ≤ |y| ∧ |y| ≤ 2048
 
 /-- **The product by `1/π`, canonical input**: a pair within `ε·T` of `T ≤ 4` with
 `|L| ≤ T/2^50` gives `(p, s)` within `(ε + 2^-72)·T/π` of `T/π`, `|s| ≤ T/2^20`. -/
@@ -144,9 +144,9 @@ theorem ap64MulS_spec2 (fm : Bool) {k : Binary64 × Binary64} {T ε : ℝ} (fH :
     linarith only [a4, r4, gec, bE, bc3, hT0]
 
 /-- **The fast path's pair times `1/π`, for Ziv's test**: a pair of `ZivIn` around `T`,
-`2^-59 ≤ T ≤ 7/2`, gives through `ap64MulZ` a pair of `ZivIn62` around `T/π`. -/
+`2^-59 ≤ T ≤ 7/2`, gives through `ap64MulZ` a pair of `ZivInPi` around `T/π`. -/
 theorem mulZ_ziv (fm : Bool) {k : Binary64 × Binary64} {T : ℝ} (hz : ZivIn k T)
-    (hT0 : 1 / 2 ^ 59 ≤ T) (hT1 : T ≤ 7 / 2) : ZivIn62 (ap64MulZ fm k) (T * (1 / π)) := by
+    (hT0 : 1 / 2 ^ 59 ≤ T) (hT1 : T ≤ 7 / 2) : ZivInPi (ap64MulZ fm k) (T * (1 / π)) := by
   obtain ⟨fH, fL, hE, hL, -, -⟩ := hz
   have hT : 0 < T := lt_of_lt_of_le (by norm_num) hT0
   rw [abs_of_pos hT] at hE hL
@@ -180,7 +180,7 @@ theorem mulZ_ziv (fm : Bool) {k : Binary64 × Binary64} {T : ℝ} (hz : ZivIn k 
     have := mul_le_mul_of_nonneg_left hip1 hT.le; linarith only [this]
   unfold ap64MulZ
   refine ⟨f1, f2, ?_, ?_, ?_, ?_⟩ <;> rw [abs_of_pos hY]
-  · have : (37 / 2 ^ 69 + 1 / 2 ^ 72 : ℝ) * (T * (1 / π)) ≤ 37 / 2 ^ 68 * (T * (1 / π)) := by
+  · have : (37 / 2 ^ 69 + 1 / 2 ^ 72 : ℝ) * (T * (1 / π)) ≤ 38 / 2 ^ 69 * (T * (1 / π)) := by
       nlinarith only [hY]
     linarith only [hM, this]
   · linarith only [hs, hY0, hT]

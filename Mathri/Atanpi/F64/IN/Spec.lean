@@ -5,8 +5,8 @@ proves it of the cold path under the axiom `Mathri.TMD.atanpi_in_tmd`):
 
 * `|x| < 4·2^-1074`: `[x, x]` at `±0`, `[+0, 2^-1074]` and `[-2^-1074, -0]` above (`tiny_ends`);
 * `|x| = 1`: `[±1/4, ±1/4]`;
-* the main path: the fast pair on `|x|` times `1/π` meets `ZivIn62` (`Mathri.Atanpi.mulZ_ziv`), and so
-  does the pair with the sign of `x` around `atanpi x` (`zivIn62_sgn`, `ap_in_sel`);
+* the main path: the fast pair on `|x|` times `1/π` meets `ZivInPi` (`Mathri.Atanpi.mulZ_ziv`), and so
+  does the pair with the sign of `x` around `atanpi x` (`zivInPi_sgn`, `ap_in_sel`);
 * `2^54 ≤ |x| < ∞`: `[1/2 - 2^-54, 1/2]`, negated for `x < 0` (`half_encl`).
 
 The enclosures are strict by `atanpi_strict` from `4·2^-1074` up.
@@ -194,7 +194,7 @@ private theorem in_main {W : A64CRWords} (hI : A64CRInst W) {acc : BitVec 64 →
   have hT1 : Real.arctan (val (d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))) ≤ 7 / 2 := by
     have := arctan_lt_pi_div_two (val (d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63)))
     linarith only [this, pi_lt_d2]
-  have hz2 := zivIn62_sgn (mulZ_ziv fm hz hT0 hT1) x
+  have hz2 := zivInPi_sgn (mulZ_ziv fm hz hT0 hT1) x
   rw [va, mul_one_div, show Real.arctan (wordAbs (ExecFloat.Binary.toNatBits x % 2 ^ 63)) / π =
     atanpiR (wordAbs (ExecFloat.Binary.toNatBits x % 2 ^ 63)) from rfl,
     arc_sgn_odd atanpiR_neg hx hn] at hz2

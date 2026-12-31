@@ -3,8 +3,8 @@ The tail of the correctly rounded binary64 `atan2pi` (`a2pTail64CR` around the a
 program `a2pAccWIR`), on `A ≤ B`, `1/2 ≤ B < 1`, `A/B ≥ 2^-55`:
 
 * `a2pTail64CR_rn`, with no axiom: where it does not fail, it is `RN(a2G xpos inv (arctan (A/B))/π)`:
-  the fast pair times `1/π` is within `2^-62` of the target (`mulZ_ziv` on `a2Fast_zin`), so
-  Ziv's test passing decides the rounding (`ziv62`); otherwise the accurate path's word is not `0`
+  the fast pair times `1/π` is within `40·2^-69` of the target (`mulZ_ziv` on `a2Fast_zin`), so
+  Ziv's test passing decides the rounding (`zivPi`); otherwise the accurate path's word is not `0`
   and is that rounding (`a2pAcc_exact`).
 * `a2pTail64CR_nf`: it does not fail where everything within `2^-224` of the target, relatively,
   rounds alike (`a2pAcc_ne`).
@@ -110,8 +110,8 @@ theorem a2pTail64CR_rn {A B : Binary64} (fA : Fin64 A) (fB : Fin64 B) (hB1 : 1 /
   · rw [ite_eq_right h]
     have heq := Mathri.Atan.fk_xor_eq h
     obtain ⟨fh, fl, hy, hl, hlow, hy1⟩ := hz62
-    obtain ⟨fE, vE⟩ := fk_E62
-    exact ziv62 fh fl fE vE hy hl hlow hy1 (congrArg val heq)
+    obtain ⟨fE, vE⟩ := fk_EZ
+    exact zivPi fh fl fE vE hy hl hlow hy1 (congrArg val heq)
 
 /-- **The tail does not fail** where everything within `2^-224` of its target rounds alike. -/
 theorem a2pTail64CR_nf {A B : Binary64} (fA : Fin64 A) (fB : Fin64 B) (hB1 : 1 / 2 ≤ val B)

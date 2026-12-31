@@ -1,7 +1,7 @@
 /-
 The correctly rounded binary64 `asinpi`: `mathri_asinpi_cr`, the fast path of
 `Mathri.Atanpi.asinpi64CRIR` (`asin`'s pair on the square-root reduction times `1/π`, Ziv's test at
-`2^-62`) around the cold accurate path `asinpi_accurate` (the tiny path below `2^-60`, `asin`'s
+`40·2^-69`) around the cold accurate path `asinpi_accurate` (the tiny path below `2^-60`, `asin`'s
 accurate path on the data of `Mathri.Atan.F64.CR.AccData` times `1/π` above), with the axiom
 `Mathri.TMD.asinpi_tmd`: with FMA and without (`crNoFma`). The fast path has no branch, so the SPMD
 versions run the same program.

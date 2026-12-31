@@ -4,7 +4,7 @@ and MathriIR programs (`asinpi64CRIR`, `acospi64CRIR`), and the programs compute
 
 `asinpi`:
 * `2^-26 ≤ |x| < 1`: `asin`'s fast pair on the square-root reduction (`Mathri.Atan.sqAsinCRF`)
-  times `1/π` (`ap64MulZ`), with Ziv's test at `2^-62` (`ap64Sel`), else the accurate path;
+  times `1/π` (`ap64MulZ`), with Ziv's test at `40·2^-69` (`ap64Sel`), else the accurate path;
 * `|x| < 2^-26`: a path of its own (`accT`, `Mathri.Atanpi.tnAccF` in front of the accurate one);
 * the accurate path is the cold function `asinpi_accurate` (`asinpiColdIR`): the tiny
   path of `atanpi` below `2^-60` (`asinpi x = x/π` within `2^-121`), above it `asin`'s accurate path
@@ -13,7 +13,7 @@ and MathriIR programs (`asinpi64CRIR`, `acospi64CRIR`), and the programs compute
 
 `acospi`:
 * `2^-55 ≤ |x| < 1`: `acos`'s fast pair (`Mathri.Atan.sqAcosCRF`) times `1/π`, Ziv's test at
-  `2^-62` (`ap64SelU`), else the cold `acospi_accurate` (`acos`'s accurate path times `1/π`);
+  `40·2^-69` (`ap64SelU`), else the cold `acospi_accurate` (`acos`'s accurate path times `1/π`);
 * `|x| < 2^-55`: `1/2`; `1`: `+0`; `-1`: `1`; off `[-1, 1]` and NaN: NaN.
 -/
 module
@@ -60,14 +60,14 @@ def acospi64CRF (fm : Bool) (acc : BitVec 64 → Binary64) (x : Binary64) : Bina
 section
 variable {Γ : List Ty}
 
-/-- Ziv's test at `2^-62` on the pair `k`: the result, or `acc`; no sign. -/
+/-- Ziv's test at `40·2^-69` on the pair `k`: the result, or `acc`; no sign. -/
 def ap64SelUIR (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64)
     (k : Exp (.u64 :: Γ) (.tup [.f64, .f64])) : Exp (.u64 :: Γ) .f64 :=
   -- [l, h, ux, …]
   .unpack (names := ["h", "l"]) k
   -- [e, l, h, ux, …]
-  (.let_ "e" (.note (.rem "Ziv test: h + (l - e) and h + (l + e), e = h*2^-62, must round alike.")
-      (.mul64 (v# 1) (.f64 wE62)))
+  (.let_ "e" (.note (.rem "Ziv test: h + (l - e) and h + (l + e), e = h*40*2^-69, must round alike.")
+      (.mul64 (v# 1) (.f64 wEZ)))
   -- [lb, e, l, h, ux, …]
   (.let_ "lb" (.add64 (v# 2) (.sub64 (v# 1) (v# 0)))
   -- [ub, lb, e, l, h, ux, …]

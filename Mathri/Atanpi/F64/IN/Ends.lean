@@ -7,7 +7,7 @@ The pieces of `atanpi_in`'s enclosures (`Mathri/Atanpi/F64/IN/Spec.lean`):
   from `c = ±2^-1074` and the sign word of `-c` enclose it;
 * `half_encl`, `half_encl_neg`: from `2^54` up, `atanpi x` lies strictly between `1/2 - 2^-54` and
   `1/2`;
-* `ap_in_sel`: `atan_in`'s selection (`Mathri.Atan.arc64InSel`) on a pair of `ZivIn62`.
+* `ap_in_sel`: `atan_in`'s selection (`Mathri.Atan.arc64InSel`) on a pair of `ZivInPi`.
 -/
 module
 
@@ -203,9 +203,9 @@ theorem half_encl_neg {v : ℝ} (h1 : 1 / 2 - 1 / 2 ^ 54 ≤ -v) (h2 : -v ≤ 1 
 
 /-! ## The selection -/
 
-/-- `ZivIn62` holds of the pair with the sign of `x` on both words, around `±Y`. -/
-theorem zivIn62_sgn {k : Binary64 × Binary64} {Y : ℝ} (hz : ZivIn62 k Y) (x : Binary64) :
-    ZivIn62 (arcSgnPair k x) (if ExecFloat.Binary.toNatBits x < 2 ^ 63 then Y else -Y) := by
+/-- `ZivInPi` holds of the pair with the sign of `x` on both words, around `±Y`. -/
+theorem zivInPi_sgn {k : Binary64 × Binary64} {Y : ℝ} (hz : ZivInPi k Y) (x : Binary64) :
+    ZivInPi (arcSgnPair k x) (if ExecFloat.Binary.toNatBits x < 2 ^ 63 then Y else -Y) := by
   obtain ⟨f1, f2, h3, h4, h5, h6⟩ := hz
   unfold arcSgnPair
   rw [sp64_sgn, sp64_sgn]
@@ -219,9 +219,9 @@ theorem zivIn62_sgn {k : Binary64 × Binary64} {Y : ℝ} (hz : ZivIn62 k Y) (x :
     · rw [abs_neg]; exact h5
     · rw [abs_neg]; exact h6
 
-/-- **The selection encloses `Y`**: from `ZivIn62 k Y` and an accurate path's result `ca` whose
+/-- **The selection encloses `Y`**: from `ZivInPi k Y` and an accurate path's result `ca` whose
 ends enclose `Y`. -/
-theorem ap_in_sel {k : Binary64 × Binary64} {Y : ℝ} (hz : ZivIn62 k Y) (hY : 1 / 2 ^ 55 ≤ |Y|)
+theorem ap_in_sel {k : Binary64 × Binary64} {Y : ℝ} (hz : ZivInPi k Y) (hY : 1 / 2 ^ 55 ≤ |Y|)
     (hY1 : |Y| ≤ 1100) {ca : Binary64}
     (hca : Encl (endsSF ca (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits ca))).1
       (endsSF ca (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits ca))).2 Y) :
@@ -232,7 +232,7 @@ theorem ap_in_sel {k : Binary64 × Binary64} {Y : ℝ} (hz : ZivIn62 k Y) (hY : 
       Mathri.Exp2.absF (k.1 - (k.1 + k.2) + k.2)
   · rw [show arc64InSel k ca = (k.1 + k.2,
       BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (k.1 - (k.1 + k.2) + k.2))) from ite_eq_left ht]
-    exact Mathri.Log2.l64InFast_encl fh fl (K := 37 / 2 ^ 68) (by norm_num) hk
+    exact Mathri.Log2.l64InFast_encl fh fl (K := 38 / 2 ^ 69) (by norm_num) hk
       (le_trans hl (mul_le_mul_of_nonneg_right (by norm_num) (abs_nonneg _))) hY hY1 ht
   · rw [show arc64InSel k ca = Mathri.Log2.withBits ca from ite_eq_right ht]
     exact hca

@@ -6,7 +6,7 @@
 * the cold path rounds right on `|x| < 1` (`asinpiColdF_spec`): the tiny path below `2^-60`
   (`Mathri.Atanpi.tiny_rn` with `asinpi_tiny`), `asinpiAcc` above (`asinpiAcc_spec`), and keeps the
   signed zeros;
-* the fast path's pair, `asin`'s times `1/π`, meets Ziv's test at `2^-62` (`mulZ_ziv`, `ap_sel`);
+* the fast path's pair, `asin`'s times `1/π`, meets Ziv's test at `40·2^-69` (`mulZ_ziv`, `ap_sel`);
 * `±1` give `±1/2`.
 -/
 module

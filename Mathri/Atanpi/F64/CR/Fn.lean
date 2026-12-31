@@ -4,7 +4,7 @@ The correctly rounded binary64 `atanpi` as a Lean model (`atanpi64CRF`) and as a
 
 * `|x| ≥ 2^54` and `±∞`: `±1/2`; NaN: NaN.
 * `2^-27 ≤ |x| < 2^54`: `atan`'s fast pair (`Mathri.Atan.a64AtanF`) times `1/π` (`ap64MulZ`), with
-  Ziv's test at `2^-62` (`ap64Sel`); the accurate path when the test fails.
+  Ziv's test at `40·2^-69` (`ap64Sel`); the accurate path when the test fails.
 * `|x| < 2^-27`: a path of its own (`accT`, `Mathri.Atanpi.tnAccF` in front of the accurate one);
 * the accurate path is the cold function `atanpi_accurate` (`atanpiColdIR`): below
   `2^-60` the tiny path (`Mathri.Atanpi.tinyIR`, with the underflow flag), above it `atan`'s
@@ -27,17 +27,17 @@ namespace Mathri.Atanpi
 
 open Mathri.IR Mathri.IR.Lin Mathri.F64 Mathri.Atan FloatLib.Floats
 
-/-- `2^-62`, the margin of Ziv's test. -/
-def wE62 : Nat := 0x3c10000000000000
+/-- `40·2^-69`, the margin of Ziv's test. -/
+def wEZ : Nat := 0x3bf4000000000000
 
 /-- `|x|` below which the accurate path is the tiny one: `2^-60`. -/
 def wTiny60 : Nat := 0x3c30000000000000
 
 /-! ## The model -/
 
-/-- The bounds of Ziv's test at `2^-62`. -/
+/-- The bounds of Ziv's test at `40·2^-69`. -/
 def ap64Ziv (k : Binary64 × Binary64) : Binary64 × Binary64 :=
-  (k.1 + (k.2 - k.1 * d64 wE62), k.1 + (k.2 + k.1 * d64 wE62))
+  (k.1 + (k.2 - k.1 * d64 wEZ), k.1 + (k.2 + k.1 * d64 wEZ))
 
 /-- The fast path's answer with the sign of `x` when Ziv's test passes, else `acc` on `x`'s word. -/
 def ap64Sel (k : Binary64 × Binary64) (acc : BitVec 64 → Binary64) (x : Binary64) : Binary64 :=
@@ -63,15 +63,15 @@ def ap64MulZIR (fm : Bool) (k : Exp Γ (.tup [.f64, .f64])) : Exp Γ (.tup [.f64
   -- [L, H, …]
   .unpack (names := ["h", "l"]) k (ap64MulSIR fm (a64F2SIR (v# 1) (v# 0)))
 
-/-- Ziv's test at `2^-62` on the pair `k`: the result with the sign of `ux`, or `acc`. -/
+/-- Ziv's test at `40·2^-69` on the pair `k`: the result with the sign of `ux`, or `acc`. -/
 def ap64SelIR (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64)
     (k : Exp (.u64 :: Γ) (.tup [.f64, .f64])) : Exp (.u64 :: Γ) .f64 :=
   -- [l, h, ux, …]
   .unpack (names := ["h", "l"]) k
   -- [e, l, h, ux, …]
   (.let_ "e"
-      (.note (.rem "Ziv's test, margin 2^-62: do h + (l - h*2^-62) and h + (l + h*2^-62) agree?")
-      (.mul64 (v# 1) (.f64 wE62)))
+      (.note (.rem "Ziv's test, margin 40*2^-69: do h + (l - h*40*2^-69) and h + (l + h*40*2^-69) agree?")
+      (.mul64 (v# 1) (.f64 wEZ)))
   -- [lb, e, l, h, ux, …]
   (.let_ "lb" (.add64 (v# 2) (.sub64 (v# 1) (v# 0)))
   -- [ub, lb, e, l, h, ux, …]

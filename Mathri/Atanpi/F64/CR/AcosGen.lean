@@ -1,7 +1,7 @@
 /-
 The correctly rounded binary64 `acospi`: `mathri_acospi_cr`, the fast path of
 `Mathri.Atanpi.acospi64CRIR` (`acos`'s pair on the square-root reduction times `1/π`, Ziv's test at
-`2^-62`) around the cold accurate path `acospi_accurate` (`acos`'s accurate path on the data of
+`40·2^-69`) around the cold accurate path `acospi_accurate` (`acos`'s accurate path on the data of
 `Mathri.Atan.F64.CR.AccData` times `1/π`), with the axiom `Mathri.TMD.acospi_tmd`: with FMA and
 without (`crNoFma`). The fast path has no branch, so the SPMD versions run the same program.
 -/

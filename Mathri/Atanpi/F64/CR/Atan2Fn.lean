@@ -1,7 +1,7 @@
 /-
 The tail of the correctly rounded binary64 `atan2pi` as a MathriIR program (`a2pTail64CRIR`), in the
 context of a tail (`Mathri.Atan2.Tail64Ctx`): `atan2`'s fast pair (`Mathri.Atan2.a2Fast`) times
-`1/π` after a Fast2Sum (`ap64MulZ`), Ziv's test at `2^-62` (`ap64Ziv`), and, when the test fails,
+`1/π` after a Fast2Sum (`ap64MulZ`), Ziv's test at `40·2^-69` (`ap64Ziv`), and, when the test fails,
 the cold call `atan2pi_accurate(|y|, x, code, wb, wa)`. That function runs the accurate path's word
 program `w` on the words of `A`, `B` and the code of `xpos`, `inv` (`Mathri.Atan2.a2Code`) in a call
 of its own, and returns the binary64 of the word, or fails (`fail`, reporting `|y|` and `x`) when
@@ -72,8 +72,8 @@ def a2pTail64CRIR (fm : Bool) (W : A64CRWords) (w : Exp [.u64, .u64, .u64] .u64)
   -- [l, h, A, B, xpos, inv, |y|, x, …]
   .unpack (names := ["h", "l"]) (ap64MulZIR fm (a2FastIR fm W))
   -- [e, l, h, …]
-  (.let_ "e" (.note (.rem "Ziv test on the fast (h, l) ~ atan2/pi: e = l*2^-62.")
-      (.mul64 (v# 1) (.f64 wE62)))
+  (.let_ "e" (.note (.rem "Ziv test on the fast (h, l) ~ atan2/pi: e = h*40*2^-69.")
+      (.mul64 (v# 1) (.f64 wEZ)))
   -- [lb, e, l, h, …]
   (.let_ "lb" (.add64 (v# 2) (.sub64 (v# 1) (v# 0)))
   -- [ub, lb, e, l, h, A, B, xpos, inv, |y|, x, …]

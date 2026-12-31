@@ -80,7 +80,7 @@ Within 2<sup>3</sup> and 2<sup>27</sup> ulp, with FMA: the core of `acos_p2` and
 
     |x| < 2^-55:          1/2
     2^-55 ≤ |x| < 1:      (p, s) = ap64MulZ(sqAcosCRF(a, x < 0));
-                          RN(p + s) when p + (s ∓ p·2^-62) agree, else the accurate path (acospi_accurate)
+                          RN(p + s) when p + (s ∓ p·40·2^-69) agree, else the accurate path (acospi_accurate)
     x = 1, x = -1:        +0, 1
     |x| > 1, NaN:         NaN (invalid raised for a finite |x| > 1)
 

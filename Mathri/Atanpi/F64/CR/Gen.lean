@@ -1,7 +1,7 @@
 /-
 The correctly rounded binary64 `atanpi`: `mathri_atanpi_cr`, the fast path of
 `Mathri.Atanpi.atanpi64CRIR` (`atan`'s pair on the words of `Mathri.Atan.F64.XData` times
-`1/π`, Ziv's test at `2^-62`) around the cold accurate path `atanpi_accurate` (`atan`'s accurate
+`1/π`, Ziv's test at `40·2^-69`) around the cold accurate path `atanpi_accurate` (`atan`'s accurate
 path on the data of `Mathri.Atan.F64.CR.AccData` times `1/π`, and the tiny path below `2^-60`),
 with the axiom `Mathri.TMD.atanpi_tmd`: with FMA and without (`crNoFma`), each with the program
 its SPMD versions run (`…_spmd`).

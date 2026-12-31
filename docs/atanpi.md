@@ -87,11 +87,11 @@ Within 2<sup>27</sup> ulp, with FMA: one division, one polynomial and no table (
     |x| < 2^-27:          x/π by a double-double and Ziv's test on 2^-1018 ≤ |x| < 2^-32,
                           else the accurate path (cold function atanpi_accurate)
     2^-27 ≤ |x| < 2^54:   (p, s) = ap64MulZ(K'(a)), K' the fast pair of atan_cr;
-                          ±RN(p + s) when p + (s ∓ p·2^-62) agree, else the accurate path
+                          ±RN(p + s) when p + (s ∓ p·40·2^-69) agree, else the accurate path
     |x| ≥ 2^54, ±∞:       ±1/2
     NaN:                  NaN
 
-The fast pair `(H, L)` of `atan_cr` (`Mathri.Atan.a64AtanF`, within `37·2^-69` of `arctan a`) is first made canonical (`a64F2S`), then multiplied by `1/π` (`ap64MulS`); `Mathri.Atanpi.mulZ_ziv` (`Mathri/Atanpi/F64/MulZ.lean`) bounds the pair within `37·2^-68` of `atanpi a`, and Ziv's test at `2^-62` (`Mathri.Atanpi.ziv62`) then gives `RN(atanpi a)`.
+The fast pair `(H, L)` of `atan_cr` (`Mathri.Atan.a64AtanF`, within `37·2^-69` of `arctan a`) is first made canonical (`a64F2S`), then multiplied by `1/π` (`ap64MulS`); `Mathri.Atanpi.mulZ_ziv` (`Mathri/Atanpi/F64/MulZ.lean`) bounds the pair within `38·2^-69` of `atanpi a`, and Ziv's test at `40·2^-69` (`Mathri.Atanpi.zivPi`) then gives `RN(atanpi a)`. The margin can be this close to the error because the low part of the product is below `2^-18` of the result, so the rounding of `s ∓ e` costs next to nothing. In `asinpi_cr` and `acospi_cr`, where this test comes second, a margin of `2^-62` sent 0.28% of the inputs to the accurate path, where they took a fifth of the time of all of them; now 0.09% go there.
 
 The scalar program with FMA runs the first stage of `atan_cr` ([atan.md](atan.md#the-two-stage-programs-with-fma)) before these, on `2^-27 ≤ |x| < 255`, with `1/π` folded into the table and the coefficients. Only the quotient still needs a product by `1/π ≈ K + Kl`:
 
