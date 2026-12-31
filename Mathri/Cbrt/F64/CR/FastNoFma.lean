@@ -8,7 +8,7 @@ the reduction and the polynomial of the one with FMA (`Mathri.Cbrt.F64.CR.FastD6
     lo = g + g·(P - ε),  hi = g + g·(P + ε)        ε = 21·2^-64, a product and a sum each
 
 If `lo = hi`, both are `∛x` rounded (`n6_rn` in `CR/FastNoFmaErr.lean`); otherwise and on the other inputs, the integer program,
-called cold; in the directed modes, that program. `cbN6F` is the model.
+called cold. The directed modes use the same path with a wider margin. `cbN6F` is the model.
 -/
 module
 
@@ -25,9 +25,6 @@ set_option exponentiation.threshold 2000
 
 /-- The word of `ε = 21·2^-64`. -/
 def wEpsN : Nat := 0x3c35000000000000
-
-/-- `mh`. -/
-def nMh (w : BitVec 64) : Binary64 := cbSig ((w >>> 27) <<< 27)
 
 /-- `t`. -/
 def nT (w : BitVec 64) : Binary64 :=
@@ -51,13 +48,14 @@ noncomputable def cbN6F (m : Mode) (x : Binary64) : Binary64 :=
   if dNormal (bits64 x) then
     if m = .nearest then
       if bits64 (nLo (bits64 x)) = bits64 (nHi (bits64 x)) then nLo (bits64 x) else cbF m x
-    else cbF m x
+    else Directed.trial m false x
   else cbF m x
 
 /-- The lets of the kernel on the word `w` of a normal `x` and `a` of `|x|`, down to `P` and `g`. -/
 def n6LetsIR {Γ : List Ty} {τ : Ty}
     (tail : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 ::
-      .u64 :: Γ) τ) : Exp (.u64 :: .u64 :: Γ) τ :=
+      .u64 :: Γ) τ)
+    (desc : String := "\nP ~= cbrt(x)/g - 1, within 13.8*2^-64.") : Exp (.u64 :: .u64 :: Γ) τ :=
   dGLetsIR
   -- mh: [mh, g, 2n, j, k, E, a, w, x]
   (.let_ "mh" (.note (.rem "t = M*R[j] - 1 = (mh*R[j] - 1) + (M - mh)*R[j], mh = M without its low 27 bits.") <|
@@ -72,7 +70,7 @@ def n6LetsIR {Γ : List Ty} {τ : Ty}
   -- t2: [t2, t, r, mh, g, 2n, j, k, E, a, w, x]
   (.let_ "t2" (.mul64 (v# 0) (v# 0))
   -- P: [P, t2, t, r, mh, g, 2n, j, k, E, a, w, x]
-  (.let_ "P" (.note (.rem "\nP ~= cbrt(x)/g - 1, within 13.8*2^-64.") <| .add64
+  (.let_ "P" (.note (.rem desc) <| .add64
       (.mul64 (v# 0)
         (.add64 (.mul64
           (.add64 (.mul64 (.f64 D6Data.wC6) (v# 0))
@@ -85,22 +83,23 @@ def n6LetsIR {Γ : List Ty} {τ : Ty}
 /-- The program. -/
 def cbN6IR : Exp [.f64] .f64 :=
   -- w: [w, x]
-  .let_ "w" (.note (.rem "cbrt(x): fast path for normal x in round-to-nearest.") (.bits64 (v# 0)))
+  .let_ "w" (.note (.rem "cbrt(x): fast path for normal x in every mode.") (.bits64 (v# 0)))
   -- a: [a, w, x]
   (.let_ "a" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.expect (.ult (.isub (v# 0) (.word 0x10000000000000#64)) (.word 0x7fe0000000000000#64)) true)
-    (.ite (.expect .isRn true)
-      (n6LetsIR
-      -- lo: [lo, P, t2, t, r, mh, g, 2n, j, k, E, a, w, x]
-      (.let_ "lo"
-          (.note
-            (.rem "\nlo, hi = g + g*(P -+ eps), eps = 21*2^-64: if equal, that is cbrt(x) rounded.")
-          (.add64 (v# 5) (.mul64 (v# 5) (.sub64 (v# 0) (.f64 wEpsN)))))
-        (.ite (.expect (.eq (.bits64 (v# 0))
-            (.bits64 (.add64 (v# 6) (.mul64 (v# 6) (.add64 (v# 1) (.f64 wEpsN)))))) true)
-          (v# 0)
-          (cbSlowIR (v# 13)))))
-      (.note (.rem "Directed rounding modes: the integer program.") (cbDirIR (v# 2))))
+    (n6LetsIR (desc := "\nP ~= cbrt(x)/g - 1, within 13.8*2^-64 in RN or 25*2^-64 in directed modes.")
+      (.let_ "eps" (.ite .isRn (.f64 wEpsN) (.f64 (Directed.eps false)))
+        -- lo: [lo, eps, P, t2, t, r, mh, g, 2n, j, k, E, a, w, x]
+        (.let_ "lo"
+            (.note
+              (.rem "\nlo, hi = g + g*(P -+ eps), eps = (RN ? 21 : 40)*2^-64. Return on agreement.")
+            (.add64 (v# 6) (.mul64 (v# 6) (.sub64 (v# 1)
+              (v# 0)))))
+          (.ite (.expect (.eq (.bits64 (v# 0))
+              (.bits64 (.add64 (v# 7) (.mul64 (v# 7) (.add64 (v# 2)
+                (v# 1)))))) true)
+            (v# 0)
+            (cbSlowIR (v# 14))))))
     (.note (.rem "\nSubnormals, zero, infinities and NaN: the integer program.") (cbSlowIR (v# 2)))))
 
 /-- The program. -/
@@ -111,13 +110,13 @@ private theorem slow_evalM (m : Mode) (x : Binary64) :
 
 /-- **The program in the mode `m` is its model.** -/
 theorem n6Fn_runM (m : Mode) (x : Binary64) : n6Fn.runM m x = cbN6F m x := by
-  unfold n6Fn Fn1D.runM cbN6IR n6LetsIR dGLetsIR cbSlowIR cbDirIR cbN6F
+  unfold n6Fn Fn1D.runM cbN6IR n6LetsIR dGLetsIR cbSlowIR cbN6F
   simp only [Exp.evalM, Env.get, Env.pushT, decide_eq_true_eq]
   by_cases hm : m = .nearest
   · subst hm
-    exact if_congr Iff.rfl (if_congr Iff.rfl (if_congr Iff.rfl rfl (slow_evalM _ x))
-      (slow_evalM _ x)) (slow_evalM _ x)
+    simp only [ite_true]
+    exact if_congr Iff.rfl (if_congr Iff.rfl rfl (slow_evalM _ x)) (slow_evalM _ x)
   · simp only [hm, ite_false]
-    exact if_congr Iff.rfl (slow_evalM m x) (slow_evalM m x)
+    exact if_congr Iff.rfl (if_congr Iff.rfl rfl (slow_evalM m x)) (slow_evalM m x)
 
 end Mathri.Cbrt.F64

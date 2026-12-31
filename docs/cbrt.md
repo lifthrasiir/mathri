@@ -90,8 +90,7 @@ for the polynomial and the rounding of `t` (`d6_cube` in `CR/D6Real.lean`), `3.2
 `lam·p(t)` that the sum leaves out, and `2` for each of the last two roundings of `P`. The rounding of `P ± ε` takes `2` more, so
 `P - ε` and `P + ε` are on the two sides of `∛x/g - 1`, and where `lo = hi`, `∛x` rounds to it too
 (`d6_rn`). About one input in 95 takes the cold call, and so do subnormals, `±0`, `±∞` and NaN. The
-directed modes run the integer program too, but not by a cold call, so that an SPMD version runs it on
-all its lanes at once.
+directed modes use wider bounds, described below.
 
 ## `mathri_cbrt_cr` without FMA
 
@@ -104,6 +103,17 @@ rounded once, since `R[j]` has 9 bits:
 A product and a sum take the place of the other FMAs, which leaves `P` within `13.8·2^-64` (`nP_err` in
 `CR/FastNoFmaErr.lean`). `lo = g + g·(P - ε)` rounds its product too, so `ε = 21·2^-64` (`n6_rn`). About one input in
 70 takes the cold call.
+
+## Directed rounding of `mathri_cbrt_cr`
+
+In the directed modes both kernels use the same reduction and sextic as in round-to-nearest.
+The program reads the rounding mode once to choose ε. In units of `2^-64`, the error of `P`
+is at most 25, rounding `P ± ε` costs at most 4 and the separate multiplication without FMA
+costs at most 9 more relative to `|g|`. Thus ε of 32 with FMA or 40 without FMA puts the two
+arguments of the final rounding on opposite sides of ∛x, in reverse order for negative `g`.
+When the two results agree, monotonicity gives the correctly rounded cube root
+([`Directed.agree`](../Mathri/Cbrt/F64/CR/Directed.lean)). A disagreement or a non-normal
+input takes the integer program.
 
 ## The integer program
 

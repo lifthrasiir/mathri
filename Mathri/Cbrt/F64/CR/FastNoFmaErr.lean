@@ -12,6 +12,7 @@ import Mathri.Cbrt.Dec
 import Mathri.F64.EFT
 import Mathri.F64.Exact
 import Mathri.F64.Tight
+import Mathri.F64.Mode
 import Mathri.F64.Bits
 
 @[expose] public section
@@ -141,19 +142,19 @@ private theorem nMh_spec {w : ℕ} (hw : w < 2 ^ 64) :
   rw [v, show 2 ^ 52 + w / 2 ^ 27 * 2 ^ 27 % 2 ^ 52 = (2 ^ 25 + w % 2 ^ 52 / 2 ^ 27) * 2 ^ 27 by omega]
   push_cast; ring
 
-/-- **`t = M·R[j] - 1`**, rounded once. -/
-private theorem nT_err {w : ℕ} (hw : w < 2 ^ 64) (fr : Fin64 (cbR (BitVec.ofNat 64 w)))
+/-- Both partial products are exact in every mode. Only the final sum rounds. -/
+theorem nTM_spec (m : Mathri.IR.Mode) {w : ℕ} (hw : w < 2 ^ 64) (fr : Fin64 (cbR (BitVec.ofNat 64 w)))
     (r1 : 1 / 2 < val (cbR (BitVec.ofNat 64 w))) (r2 : val (cbR (BitVec.ofNat 64 w)) ≤ 1)
     (rM : ∃ n : ℤ, val (cbR (BitVec.ofNat 64 w)) = n / 2 ^ 9)
     (h : |val (cbSig (BitVec.ofNat 64 w)) * val (cbR (BitVec.ofNat 64 w)) - 1| ≤ 299 / 65536) :
-    Fin64 (nT (BitVec.ofNat 64 w)) ∧ |val (nT (BitVec.ofNat 64 w)) -
-      (val (cbSig (BitVec.ofNat 64 w)) * val (cbR (BitVec.ofNat 64 w)) - 1)| ≤ 8 / 2 ^ 64 := by
+    Fin64 (nTM m (BitVec.ofNat 64 w)) ∧ val (nTM m (BitVec.ofNat 64 w)) =
+      Model.roundAt fmt (val (cbSig (BitVec.ofNat 64 w)) * val (cbR (BitVec.ofNat 64 w)) - 1) m := by
   obtain ⟨fs, vs⟩ := cbSig_spec hw
   obtain ⟨fh, vh⟩ := nMh_spec hw
   obtain ⟨n, hn⟩ := rM
   obtain ⟨fo, vo⟩ := of_decodes (show decodes wNeg1 (-1) = true by decide +kernel)
   have vo' : val (d64 wNeg1) = -1 := (show _ = _ from vo).trans (by norm_num)
-  unfold nT
+  unfold nTM
   generalize cbR (BitVec.ofNat 64 w) = r at *
   generalize cbSig (BitVec.ofNat 64 w) = M at *
   generalize nMh (BitVec.ofNat 64 w) = H at *
@@ -190,22 +191,20 @@ private theorem nT_err {w : ℕ} (hw : w < 2 ^ 64) (fr : Fin64 (cbR (BitVec.ofNa
     rw [e1, abs_mul, abs_of_pos (two_zpow_pos _)]
     have := mul_le_mul_of_nonneg_right (cast q1) (two_zpow_pos (-34)).le
     exact this.trans (by norm_num)
-  have f1 : Fin64 (H * r) := mul_fin fh fr (big _ (by norm_num) h1)
-  have v1 := mul_exact f1 g1
+  obtain ⟨f1, v1⟩ := mulM_exact m fh fr (big _ (by norm_num) h1) g1
   -- `mh·R[j] - 1`
   have q2 : |A * n - 2 ^ 34| ≤ 2 ^ 36 := by
     have := abs_le.1 q1
     rw [abs_le]; constructor <;> linarith only [this.1, this.2]
-  have e2 : val (H * r) + val (d64 wNeg1) = (A * n - 2 ^ 34 : ℤ) * 2 ^ (-34 : ℤ) := by
+  have e2 : val (ExecFloat.Binary.mul H r m) + val (d64 wNeg1) = (A * n - 2 ^ 34 : ℤ) * 2 ^ (-34 : ℤ) := by
     rw [v1, vo', e1]; push_cast; norm_num; ring
-  have g2 : OnGrid (val (H * r) + val (d64 wNeg1)) := by
+  have g2 : OnGrid (val (ExecFloat.Binary.mul H r m) + val (d64 wNeg1)) := by
     rw [e2]; exact onGrid_of_int_le _ _ (q2.trans (by norm_num)) (by norm_num)
-  have h2 : |val (H * r) + val (d64 wNeg1)| ≤ 2 ^ (2 : ℤ) := by
+  have h2 : |val (ExecFloat.Binary.mul H r m) + val (d64 wNeg1)| ≤ 2 ^ (2 : ℤ) := by
     rw [e2, abs_mul, abs_of_pos (two_zpow_pos _)]
     have := mul_le_mul_of_nonneg_right (cast q2) (two_zpow_pos (-34)).le
     exact this.trans (by norm_num)
-  have f2 : Fin64 (H * r + d64 wNeg1) := add_fin f1 fo (big _ (by norm_num) h2)
-  have v2 := add_exact f2 g2
+  obtain ⟨f2, v2⟩ := addM_exact m f1 fo (big _ (by norm_num) h2) g2
   -- `M - mh`
   have q3 : |B| ≤ 2 ^ 27 := by rw [abs_of_nonneg b1.1]; exact b1.2.le
   have e3 : val M - val H = B * 2 ^ (-52 : ℤ) := by rw [vM]; norm_num; ring
@@ -215,32 +214,41 @@ private theorem nT_err {w : ℕ} (hw : w < 2 ^ 64) (fr : Fin64 (cbR (BitVec.ofNa
     rw [e3, abs_mul, abs_of_pos (two_zpow_pos _)]
     have := mul_le_mul_of_nonneg_right (cast q3) (two_zpow_pos (-52)).le
     exact this.trans (by norm_num)
-  have f3 : Fin64 (M - H) := sub_fin fs fh (big _ (by norm_num) h3)
-  have v3 := sub_exact f3 g3
+  obtain ⟨f3, v3⟩ := subM_exact m fs fh (big _ (by norm_num) h3) g3
   -- its product with `R[j]`
   have q4 : |B * n| ≤ 2 ^ 36 := by
     rw [abs_of_nonneg (mul_nonneg b1.1 (by omega))]
     nlinarith only [b1.1, b1.2, n1, n2]
-  have e4 : val (M - H) * val r = (B * n : ℤ) * 2 ^ (-61 : ℤ) := by
+  have e4 : val (ExecFloat.Binary.sub M H m) * val r = (B * n : ℤ) * 2 ^ (-61 : ℤ) := by
     rw [v3, e3, hn]; push_cast; norm_num; ring
-  have g4 : OnGrid (val (M - H) * val r) := by
+  have g4 : OnGrid (val (ExecFloat.Binary.sub M H m) * val r) := by
     rw [e4]; exact onGrid_of_int_le _ _ (q4.trans (by norm_num)) (by norm_num)
-  have h4 : |val (M - H) * val r| ≤ 2 ^ (0 : ℤ) := by
+  have h4 : |val (ExecFloat.Binary.sub M H m) * val r| ≤ 2 ^ (0 : ℤ) := by
     rw [e4, abs_mul, abs_of_pos (two_zpow_pos _)]
     have := mul_le_mul_of_nonneg_right (cast q4) (two_zpow_pos (-61)).le
     exact this.trans (by norm_num)
-  have f4 : Fin64 ((M - H) * r) := mul_fin f3 fr (big _ (by norm_num) h4)
-  have v4 := mul_exact f4 g4
+  obtain ⟨f4, v4⟩ := mulM_exact m f3 fr (big _ (by norm_num) h4) g4
   -- the sum
-  have es : val (H * r + d64 wNeg1) + val ((M - H) * r) = val M * val r - 1 := by
+  have es : val (ExecFloat.Binary.add (ExecFloat.Binary.mul H r m) (d64 wNeg1) m) +
+      val (ExecFloat.Binary.mul (ExecFloat.Binary.sub M H m) r m) = val M * val r - 1 := by
     rw [v2, v1, v4, v3, vo']; ring
-  have h7 : |val (H * r + d64 wNeg1) + val ((M - H) * r)| ≤ 2 ^ (-7 : ℤ) := by
+  have h7 : |val (ExecFloat.Binary.add (ExecFloat.Binary.mul H r m) (d64 wNeg1) m) +
+      val (ExecFloat.Binary.mul (ExecFloat.Binary.sub M H m) r m)| ≤ 2 ^ (-7 : ℤ) := by
     rw [es]; exact h.trans (by norm_num)
-  have f5 : Fin64 (H * r + d64 wNeg1 + (M - H) * r) := add_fin f2 f4 (big _ (by norm_num) h7)
-  refine ⟨f5, ?_⟩
-  have := rn_half (-7) (by norm_num) h7
-  rw [← add_val f5, es] at this
-  exact this.trans (by norm_num)
+  obtain ⟨f5, v5⟩ := addM_spec m f2 f4 (big _ (by norm_num) h7)
+  rw [es] at v5
+  exact ⟨f5, v5⟩
+
+private theorem nT_err {w : ℕ} (hw : w < 2 ^ 64) (fr : Fin64 (cbR (BitVec.ofNat 64 w)))
+    (r1 : 1 / 2 < val (cbR (BitVec.ofNat 64 w))) (r2 : val (cbR (BitVec.ofNat 64 w)) ≤ 1)
+    (rM : ∃ n : ℤ, val (cbR (BitVec.ofNat 64 w)) = n / 2 ^ 9)
+    (h : |val (cbSig (BitVec.ofNat 64 w)) * val (cbR (BitVec.ofNat 64 w)) - 1| ≤ 299 / 65536) :
+    Fin64 (nT (BitVec.ofNat 64 w)) ∧ |val (nT (BitVec.ofNat 64 w)) -
+      (val (cbSig (BitVec.ofNat 64 w)) * val (cbR (BitVec.ofNat 64 w)) - 1)| ≤ 8 / 2 ^ 64 := by
+  obtain ⟨f, v⟩ := nTM_spec .nearest hw fr r1 r2 rM h
+  have e := rn_half (-7) (by norm_num) (h.trans (by norm_num))
+  rw [← v] at e
+  exact ⟨f, e.trans (by norm_num)⟩
 
 /-- **The kernel** on a normal `x`. -/
 theorem nP_err {x : Binary64} (h : dNormal (bits64 x)) :

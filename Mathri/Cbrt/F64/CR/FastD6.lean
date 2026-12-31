@@ -9,13 +9,14 @@ of `|x|`, `E = a >> 52`, `x = ±2^(E - 1023)·M`:
     lo = fma(g, P - ε, g), hi = fma(g, P + ε, g), ε = 15·2^-64
 
 `G[n]` is `∛(2^i/R[j])` rounded, `lam` its rest, relative (`T`, in pairs). If `lo = hi`, both are
-`∛x` rounded; otherwise and on the other inputs, the integer program `Mathri.Cbrt.F64.fn`, called cold;
-in the directed modes, that program. `cbD6F` is the model.
+`∛x` rounded; otherwise and on the other inputs, the integer program `Mathri.Cbrt.F64.fn`, called cold.
+The directed modes use the same path with a wider margin. `cbD6F` is the model.
 -/
 module
 
 public import Mathri.Cbrt.F64.CR.Fn
 public import Mathri.Cbrt.F64.CR.D6Data
+public import Mathri.F64.MulAddM
 
 @[expose] public section
 
@@ -69,22 +70,61 @@ def dNormal (w : BitVec 64) : Prop :=
 
 instance (w : BitVec 64) : Decidable (dNormal w) := inferInstanceAs (Decidable (_ < _))
 
+/-- `mh`. -/
+def nMh (w : BitVec 64) : Binary64 := cbSig ((w >>> 27) <<< 27)
+
+/-- **`t = M·R[j] - 1`**, rounded once. -/
+def nTM (m : Mathri.IR.Mode) (w : BitVec 64) : Binary64 :=
+  ExecFloat.Binary.add
+    (ExecFloat.Binary.add (ExecFloat.Binary.mul (nMh w) (cbR w) m) (d64 wNeg1) m)
+    (ExecFloat.Binary.mul (ExecFloat.Binary.sub (cbSig w) (nMh w) m) (cbR w) m) m
+
+namespace Directed
+
+def arg (m : Mode) (fma : Bool) (w : BitVec 64) : Binary64 :=
+  if fma then ExecFloat.Binary.fma (cbSig w) (cbR w) (d64 wNeg1) m else nTM m w
+
+def poly (m : Mode) (fma : Bool) (t lam : Binary64) : Binary64 :=
+  let t2 := ExecFloat.Binary.mul t t m
+  let ma := maM m fma
+  ma t2
+    (ma (ma (d64 D6Data.wC6) t2 (ma (d64 D6Data.wC5) t (d64 D6Data.wC4)))
+      t2 (ma (d64 D6Data.wC3) t (d64 D6Data.wC2)))
+    (ma (d64 D6Data.wC1) t lam)
+
+def corr (m : Mode) (fma : Bool) (w : BitVec 64) : Binary64 :=
+  poly m fma (arg m fma w) (dL w)
+
+/-- The margin in directed modes, in units of 2^-64. -/
+def eps (fma : Bool) : Nat := if fma then 0x3c40000000000000 else 0x3c44000000000000
+
+def finish (m : Mode) (fma : Bool) (g q : Binary64) : Binary64 :=
+  if fma then ExecFloat.Binary.fma g q g m
+  else ExecFloat.Binary.add g (ExecFloat.Binary.mul g q m) m
+
+def lo (m : Mode) (fma : Bool) (w : BitVec 64) : Binary64 :=
+  finish m fma (dG w) (ExecFloat.Binary.sub (corr m fma w) (d64 (eps fma)) m)
+def hi (m : Mode) (fma : Bool) (w : BitVec 64) : Binary64 :=
+  finish m fma (dG w) (ExecFloat.Binary.add (corr m fma w) (d64 (eps fma)) m)
+
+/-- In a directed mode, try the wider enclosure before the integer program. -/
+noncomputable def trial (m : Mode) (fma : Bool) (x : Binary64) : Binary64 :=
+  if bits64 (lo m fma (bits64 x)) = bits64 (hi m fma (bits64 x)) then lo m fma (bits64 x)
+  else cbF m x
+
+end Directed
+
 /-- The model in the mode `m`. -/
 noncomputable def cbD6F (m : Mode) (x : Binary64) : Binary64 :=
   if dNormal (bits64 x) then
     if m = .nearest then
       if bits64 (dLo (bits64 x)) = bits64 (dHi (bits64 x)) then dLo (bits64 x) else cbF m x
-    else cbF m x
+    else Directed.trial m true x
   else cbF m x
 
 /-- The call of the integer program on the variable `x`. -/
 def cbSlowIR {Γ : List Ty} (x : Exp Γ .f64) : Exp Γ .f64 :=
   .call (ps := [.f64]) (params := ["x"]) "cbrt_cr_slow" .cold cbIR (.tcons x .tnil)
-
-/-- The same in the directed modes, where every lane of an SPMD version takes it: not a cold call,
-which would run the lanes one by one. -/
-def cbDirIR {Γ : List Ty} (x : Exp Γ .f64) : Exp Γ .f64 :=
-  .call (ps := [.f64]) (params := ["x"]) "cbrt_cr_dir" .dontCare cbIR (.tcons x .tnil)
 
 /-- The lets of the table reduction on the word `w` of a normal `x` and `a` of `|x|`, down to `g`. -/
 def dGLetsIR {Γ : List Ty} {τ : Ty}
@@ -117,7 +157,8 @@ def dRIR {Γ : List Ty} : Exp (.f64 :: .u64 :: .u64 :: Γ) .f64 :=
 
 /-- The lets of the kernel on the word `w` of a normal `x` and `a` of `|x|`, down to `P` and `g`. -/
 def d6LetsIR {Γ : List Ty} {τ : Ty}
-    (tail : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: Γ) τ) :
+    (tail : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: Γ) τ)
+    (desc : String := "\nP ~= cbrt(x)/g - 1, within 2^-60.5.") :
     Exp (.u64 :: .u64 :: Γ) τ :=
   dGLetsIR
   -- t: [t, g, 2n, j, k, E, a, w, x]
@@ -125,7 +166,7 @@ def d6LetsIR {Γ : List Ty} {τ : Ty}
   -- t2: [t2, t, g, 2n, j, k, E, a, w, x]
   (.let_ "t2" (.mul64 (v# 0) (v# 0))
   -- P: [P, t2, t, g, 2n, j, k, E, a, w, x]
-  (.let_ "P" (.note (.rem "\nP ~= cbrt(x)/g - 1, within 2^-60.5.") <| .fma64 (v# 0)
+  (.let_ "P" (.note (.rem desc) <| .fma64 (v# 0)
       (.fma64
         (.fma64 (.f64 D6Data.wC6) (v# 0) (.fma64 (.f64 D6Data.wC5) (v# 1) (.f64 D6Data.wC4)))
         (v# 0) (.fma64 (.f64 D6Data.wC3) (v# 1) (.f64 D6Data.wC2)))
@@ -136,22 +177,23 @@ def d6LetsIR {Γ : List Ty} {τ : Ty}
 /-- The program. -/
 def cbD6IR : Exp [.f64] .f64 :=
   -- w: [w, x]
-  .let_ "w" (.note (.rem "cbrt(x): fast path for normal x in round-to-nearest.") (.bits64 (v# 0)))
+  .let_ "w" (.note (.rem "cbrt(x): fast path for normal x in every mode.") (.bits64 (v# 0)))
   -- a: [a, w, x]
   (.let_ "a" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.expect (.ult (.isub (v# 0) (.word 0x10000000000000#64)) (.word 0x7fe0000000000000#64)) true)
-    (.ite (.expect .isRn true)
-      (d6LetsIR
-      -- lo: [lo, P, t2, t, g, 2n, j, k, E, a, w, x]
-      (.let_ "lo"
-          (.note
-            (.rem "\nlo, hi = g*(1 + P -+ eps), eps = 15*2^-64: if equal, that is cbrt(x) rounded.")
-          (.fma64 (v# 3) (.sub64 (v# 0) (.f64 wEps)) (v# 3)))
-        (.ite (.expect (.eq (.bits64 (v# 0))
-            (.bits64 (.fma64 (v# 4) (.add64 (v# 1) (.f64 wEps)) (v# 4)))) true)
-          (v# 0)
-          (cbSlowIR (v# 11)))))
-      (.note (.rem "Directed rounding modes: the integer program.") (cbDirIR (v# 2))))
+    (d6LetsIR (desc := "\nP ~= cbrt(x)/g - 1, within 2^-60.5 in RN or 25*2^-64 in directed modes.")
+      (.let_ "eps" (.ite .isRn (.f64 wEps) (.f64 (Directed.eps true)))
+        -- lo: [lo, eps, P, t2, t, g, 2n, j, k, E, a, w, x]
+        (.let_ "lo"
+            (.note
+              (.rem "\nlo, hi = g*(1 + P -+ eps), eps = (RN ? 15 : 32)*2^-64: return on agreement.")
+            (.fma64 (v# 4) (.sub64 (v# 1)
+              (v# 0)) (v# 4)))
+          (.ite (.expect (.eq (.bits64 (v# 0))
+              (.bits64 (.fma64 (v# 5) (.add64 (v# 2)
+                (v# 1)) (v# 5)))) true)
+            (v# 0)
+            (cbSlowIR (v# 12))))))
     (.note (.rem "\nSubnormals, zero, infinities and NaN: the integer program.") (cbSlowIR (v# 2)))))
 
 /-- The program. -/
@@ -162,13 +204,13 @@ private theorem slow_evalM (m : Mode) (x : Binary64) :
 
 /-- **The program in the mode `m` is its model.** -/
 theorem d6Fn_runM (m : Mode) (x : Binary64) : d6Fn.runM m x = cbD6F m x := by
-  unfold d6Fn Fn1D.runM cbD6IR d6LetsIR dGLetsIR dSigIR dRIR cbSlowIR cbDirIR cbD6F
+  unfold d6Fn Fn1D.runM cbD6IR d6LetsIR dGLetsIR dSigIR dRIR cbSlowIR cbD6F
   simp only [Exp.evalM, Env.get, Env.pushT, decide_eq_true_eq]
   by_cases hm : m = .nearest
   · subst hm
-    exact if_congr Iff.rfl (if_congr Iff.rfl (if_congr Iff.rfl rfl (slow_evalM _ x))
-      (slow_evalM _ x)) (slow_evalM _ x)
+    simp only [ite_true]
+    exact if_congr Iff.rfl (if_congr Iff.rfl rfl (slow_evalM _ x)) (slow_evalM _ x)
   · simp only [hm, ite_false]
-    exact if_congr Iff.rfl (slow_evalM m x) (slow_evalM m x)
+    exact if_congr Iff.rfl (if_congr Iff.rfl rfl (slow_evalM m x)) (slow_evalM m x)
 
 end Mathri.Cbrt.F64

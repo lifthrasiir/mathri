@@ -1,19 +1,20 @@
 /-
-**`mathri_cbrt_cr` with FMA rounds `∛x` correctly in every mode** (`d6Fn_spec`), with no axiom: in
-round-to-nearest the fast path where `lo = hi` (`d6_rn`), and the integer program, itself proved in
-every mode (`cbF_isRound`), everywhere else.
+**`mathri_cbrt_cr` with FMA rounds `∛x` correctly in every mode** (`d6Fn_spec`), with no axiom: the fast
+path uses `d6_rn` or `Directed.agree` on agreement, and the integer program (`cbF_isRound`) otherwise.
 -/
 module
 
 public import Mathri.Cbrt.F64.CR.FastD6
 public import Mathri.Cbrt.F64.CR.Spec
 import Mathri.Cbrt.F64.CR.D6Err
+import Mathri.Cbrt.F64.CR.Directed
 import Mathri.F64.Bits
 import Mathri.F64.Word
 import Mathri.F64.Sign
 import Mathri.F64.Ovf
 import Mathri.F64.EFT
 import Mathri.F64.Exact
+import Mathri.F64.Mode
 
 @[expose] public section
 
@@ -28,9 +29,9 @@ set_option exponentiation.threshold 2000
 theorem cbD6F_eq (m : Mode) {x : Binary64} (h : ¬ dNormal (bits64 x)) : cbD6F m x = cbF m x := by
   unfold cbD6F; rw [ite_eq_right h]
 
-/-- On a normal `x`, `RN(∛x)` is not `0`. -/
-theorem rn_ne_zero {x : Binary64} (h : dNormal (bits64 x)) :
-    Model.roundAt fmt (cbrt (val x)) ≠ 0 := by
+/-- On normal inputs the cube root rounds to a nonzero value in every mode. -/
+theorem rn_ne_zero {x : Binary64} (h : dNormal (bits64 x)) (m : Mode := .nearest) :
+    Model.roundAt fmt (cbrt (val x)) m ≠ 0 := by
   obtain ⟨h1, h2⟩ := (dNormal_iff (toNatBits_lt64 _)).1 h
   have fx := (fin_iff_word64 x).2 (by omega)
   have hv := val_word fx h1
@@ -45,9 +46,27 @@ theorem rn_ne_zero {x : Binary64} (h : dNormal (bits64 x)) :
   have hp := two_zpow_pos (-341)
   rw [hv]
   split_ifs
-  · rw [one_mul]; exact (hp.trans_le (rn_ge hg hc)).ne'
+  · rw [one_mul]
+    have h' := Model.roundAt_mono fmt hc m
+    rw [roundAtM_of_onGrid m hg] at h'
+    exact (hp.trans_le h').ne'
   · rw [neg_one_mul, cbrt_neg]
-    exact ((rn_le (onGrid_neg hg) (neg_le_neg hc)).trans_lt (neg_neg_of_pos hp)).ne
+    have h' := Model.roundAt_mono fmt (neg_le_neg hc) m
+    rw [roundAtM_of_onGrid m (onGrid_neg hg)] at h'
+    exact (h'.trans_lt (neg_neg_of_pos hp)).ne
+
+theorem Directed.trial_spec (m : Mode) (fma : Bool) {x : Binary64} (hx : Fin64 x) (h0 : val x ≠ 0)
+    (hr : dNormal (bits64 x)) :
+    Fin64 (Directed.trial m fma x) ∧ IsRound m (cbrt (val x)) (Directed.trial m fma x) := by
+  unfold Directed.trial
+  split
+  next hc =>
+    obtain ⟨f, v⟩ := Directed.agree m fma hr hc
+    have hle : |Model.roundAt fmt (cbrt (val x)) m| ≤ maxR := v ▸ abs_val_le_max f
+    unfold IsRound
+    rw [ite_eq_left hle]
+    exact ⟨f, f, v, fun h => absurd h (rn_ne_zero hr m)⟩
+  exact cbF_isRound m hx h0
 
 /-- **The program on finite nonzero inputs.** -/
 theorem cbD6F_isRound (m : Mode) {x : Binary64} (hx : Fin64 x) (h0 : val x ≠ 0) :
@@ -61,7 +80,7 @@ theorem cbD6F_isRound (m : Mode) {x : Binary64} (hx : Fin64 x) (h0 : val x ≠ 0
     rw [ite_eq_left hle]
     exact ⟨f, f, v, fun h => absurd h (rn_ne_zero hr)⟩
   · exact cbF_isRound m hx h0
-  · exact cbF_isRound m hx h0
+  · exact Directed.trial_spec m true hx h0 hr
   · exact cbF_isRound m hx h0
 
 /-- The ends are those of the integer program. -/
@@ -92,9 +111,9 @@ theorem d6Fn_cr : CbrtSpec64CR d6Fn.run := by
     have := fn_cr.1 x hx
     rwa [show fn.run x = cbF .nearest x from (Fn1D.runM_nearest _ x).symm.trans (fn_runM _ x)] at this
   unfold cbD6F
-  split_ifs with hr hm hc
+  simp only [ite_true]
+  split_ifs with hr hc
   · exact (d6_rn hr hc).2.2
-  · exact cbF_cr
   · exact cbF_cr
   · exact cbF_cr
 

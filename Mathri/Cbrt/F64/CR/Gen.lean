@@ -1,6 +1,6 @@
 /-
 `mathri_cbrt_cr` (docs/cbrt.md): the binary64 `cbrt`, correctly rounded in every rounding mode, with
-no axiom: a fast path in round-to-nearest before the integer program, with FMA
+no axiom: a fast path in every rounding mode before the integer program, with FMA
 (`Mathri.Cbrt.F64.d6Fn_spec`) and without (`crNoFma`, `Mathri.Cbrt.F64.n6Fn_spec`).
 -/
 module

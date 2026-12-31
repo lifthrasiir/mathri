@@ -1,6 +1,6 @@
 /-
 `mathri_cbrt_cr` without FMA (`Mathri.Cbrt.F64.n6Fn`) is correctly rounded in every rounding mode: the fast
-path by `n6_rn`, the rest by the integer program (`Mathri.Cbrt.F64.fn_spec`). No axiom.
+path by `n6_rn` or `Directed.agree`, the rest by the integer program (`Mathri.Cbrt.F64.fn_spec`). No axiom.
 -/
 module
 
@@ -34,7 +34,7 @@ theorem n6Fn_spec (m : Mode) : CbrtSpec64RM m (n6Fn.runM m) := by
       rw [ite_eq_left hle]
       exact ⟨f, v, fun h => absurd h (rn_ne_zero hr)⟩
     · exact (cbF_isRound m hx h0).2
-    · exact (cbF_isRound m hx h0).2
+    · exact (Directed.trial_spec m false hx h0 hr).2
     · exact (cbF_isRound m hx h0).2
   · rw [off (fun h => absurd h.1 (by decide))]; exact i1
   · rw [off (fun h => absurd h.1 (by decide))]; exact i2
@@ -51,9 +51,9 @@ theorem n6Fn_cr : CbrtSpec64CR n6Fn.run := by
       rwa [show fn.run x = cbF .nearest x from (Fn1D.runM_nearest _ x).symm.trans (fn_runM _ x)] at this
     rw [e]
     unfold cbN6F
-    split_ifs with hr hm hc
+    simp only [ite_true]
+    split_ifs with hr hc
     · exact n6_rn hr hc
-    · exact hF
     · exact hF
     · exact hF
   · rw [show n6Fn.run = n6Fn.runM .nearest from funext fun x => (Fn1D.runM_nearest _ x).symm]
