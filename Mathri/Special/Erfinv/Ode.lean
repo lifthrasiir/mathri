@@ -10,7 +10,9 @@ inverse itself is needed.
   `erf⁻¹ t`, relatively.
 * `tail_ode`: with `s = κ·(C + v)` and `u = e^(-s)`, `erfc (p v) - u` has the derivative
   `κ·u·(1 - W)`. From the right end of the cell the error decreases with `u`, so that `p v` is
-  close to `erfc⁻¹ u` however wide the cell is in `s`.
+  close to `erfc⁻¹ u` however wide the cell is in `s`;
+* `lin_ode`: the same for a polynomial of `u` itself, `u = c - v`: `κ = 0`, and `erfc (q v) - (c - v)`
+  has the derivative `1 - W`.
 -/
 module
 
@@ -217,6 +219,67 @@ theorem center_ode {p : List ℚ} {r w : ℝ} (hp0 : pv p 0 = 0) (hr : r ≤ 1 /
 
 /-! ## The tail -/
 
+/-- Back through `erf⁻¹`: a `y` whose `erfc` is relatively close to `U`. -/
+theorem erfcInv_near {y U η : ℝ} (hUv : 0 < U) (hU1 : U ≤ 7 / 10) (hη0 : 0 ≤ η) (haw : η ≤ 1 / 4)
+    (hF : |erfc y - U| ≤ η * U) : |y - erfcInv U| ≤ 4 * η := by
+  obtain ⟨f1, f2⟩ := abs_le.1 hF
+  have hηU : η * U ≤ 1 / 4 * U := mul_le_mul_of_nonneg_right haw hUv.le
+  have hec : erfc y = 1 - erf y := rfl
+  have g1 : |erf y| ≤ 1 - (1 - η) * U := by
+    rw [abs_le]; constructor <;> nlinarith only [f1, f2, hec, hηU, hU1, hUv]
+  have g2 : |1 - U| ≤ 1 - (1 - η) * U := by
+    rw [abs_le]; constructor <;> nlinarith only [hU1, hUv, mul_nonneg hη0 hUv.le]
+  have hpos : 0 < (1 - η) * U := mul_pos (by linarith only [haw]) hUv
+  have h := abs_erfInv_sub_erfInv_le (u := erf y) (v := 1 - U) (by linarith only [g1, hpos])
+    (by linarith only [g2, hpos])
+  rw [erfInv_erf] at h
+  have hM := max_le g1 g2
+  refine h.trans ?_
+  have e3 : |erf y - (1 - U)| = |erfc y - U| := by
+    rw [hec, ← abs_neg]; congr 1; ring
+  rw [e3]
+  have h3 : 3 / (1 - max |erf y| |1 - U|) ≤ 3 / ((1 - η) * U) :=
+    div_le_div_of_nonneg_left (by norm_num) hpos (by linarith only [hM])
+  calc _ ≤ 3 / ((1 - η) * U) * (η * U) :=
+        mul_le_mul h3 hF (abs_nonneg _) (by positivity)
+    _ = 3 * η / (1 - η) := by field_simp
+    _ ≤ 4 * η := by
+      rw [div_le_iff₀ (by linarith only [haw])]; nlinarith only [hη0, haw]
+
+/-- **`q` against `erfc⁻¹ (c - v)`** on `|v| ≤ r`, `r` at most a third of `c`. -/
+theorem lin_ode {q : List ℚ} {r c a w : ℝ} (hc : 0 < c - r) (hrc : 2 * r ≤ c - r)
+    (h7 : c + r ≤ 7 / 10) (hW : ∀ v, |v| ≤ r → |weight q 0 (2 / √Real.pi) 0 v - 1| ≤ w)
+    (ha : |erfc (pv q r) - (c - r)| ≤ a * (c - r)) (haw : a + w ≤ 1 / 4)
+    {v : ℝ} (hv : |v| ≤ r) : |pv q v - erfcInv (c - v)| ≤ 4 * (a + w) := by
+  have hr0 : 0 ≤ r := (abs_nonneg v).trans hv
+  have hw0 : 0 ≤ w := (abs_nonneg _).trans (hW v hv)
+  have ha0 : 0 ≤ a := by
+    have := (abs_nonneg _).trans ha; by_contra h
+    linarith only [this, mul_neg_of_neg_of_pos (not_le.1 h) hc]
+  obtain ⟨hv1, hv2⟩ := abs_le.1 hv
+  have dF : ∀ x, HasDerivAt (fun x => erfc (pv q x) - (c - x)) (1 - weight q 0 (2 / √Real.pi) 0 x) x := by
+    intro x
+    have h := (((hasDerivAt_erf (pv q x)).comp x (hasDerivAt_pv x q)).const_sub 1).sub
+      ((hasDerivAt_id x).const_sub c)
+    refine h.congr_deriv ?_
+    unfold weight
+    rw [show ((0 : ℚ) : ℝ) * x + 0 - pv q x ^ 2 = -pv q x ^ 2 by push_cast; ring]
+    ring
+  have hb := (convex_Icc (-r) r).norm_image_sub_le_of_norm_hasDerivWithin_le (C := w)
+    (fun x _ => (dF x).hasDerivWithinAt)
+    (fun x hx => by rw [Real.norm_eq_abs, abs_sub_comm]; exact hW x (abs_le.2 hx))
+    (x := r) (y := v) ⟨by linarith only [hr0], le_rfl⟩ (abs_le.1 hv)
+  simp only [Real.norm_eq_abs] at hb
+  have hU : c - r ≤ c - v := by linarith only [hv2]
+  refine erfcInv_near (hc.trans_le hU) (by linarith only [hv1, h7]) (add_nonneg ha0 hw0) haw ?_
+  have h1 : w * |v - r| ≤ w * (c - v) := by
+    refine mul_le_mul_of_nonneg_left ?_ hw0
+    rw [abs_of_nonpos (by linarith only [hv2])]; linarith only [hv1, hrc, hU]
+  have h2 := mul_le_mul_of_nonneg_left hU ha0
+  have h3 := abs_add_le (erfc (pv q v) - (c - v) - (erfc (pv q r) - (c - r))) (erfc (pv q r) - (c - r))
+  rw [sub_add_cancel] at h3
+  linarith only [hb, ha, h1, h2, h3]
+
 /-- **`p` against `erfc⁻¹ (e^(-κ·(C + v)))`** on `|v| ≤ r`. -/
 theorem tail_ode {p : List ℚ} {κ : ℚ} {C r a w : ℝ} (hκ : 0 < κ) (hC : 1 / 2 ≤ κ * (C - r))
     (hW : ∀ v, |v| ≤ r → |weight p κ (2 / √Real.pi / κ) (κ * C) v - 1| ≤ w)
@@ -278,43 +341,14 @@ theorem tail_ode {p : List ℚ} {κ : ℚ} {C r a w : ℝ} (hκ : 0 < κ) (hC : 
     have h1 := mul_le_mul_of_nonneg_left hUr ha0
     have h2 := mul_nonneg hw0 (hUp r).le
     rw [abs_le]; constructor <;> nlinarith only [m1, m2, e1, e2, h1, h2]
-  -- back through `erf⁻¹`
-  set η := a + w with hη
-  have hη0 : 0 ≤ η := add_nonneg ha0 hw0
   have hU1 : U v ≤ 7 / 10 := by
     have h1 : U v ≤ Real.exp (-(1 / 2)) := Real.exp_le_exp.2 (by
       have := mul_le_mul_of_nonneg_left hv1 hκ'.le; linarith only [this, hC])
     have h2 : Real.exp (-(1 / 2)) ≤ 7 / 10 := by
-      have h3 := Real.add_one_le_exp (1 / 2 : ℝ)
-      have h4 := Real.quadratic_le_exp_of_nonneg (by norm_num : (0 : ℝ) ≤ 1 / 2)
       rw [Real.exp_neg, inv_le_comm₀ (Real.exp_pos _) (by norm_num)]
-      have h5 := Real.exp_bound' (x := 1 / 2) (by norm_num) (by norm_num) (n := 1) (by norm_num)
       refine le_trans ?_ (Real.sum_le_exp_of_nonneg (by norm_num : (0 : ℝ) ≤ 1 / 2) 4)
       norm_num [Finset.sum_range_succ, Nat.factorial]
     exact h1.trans h2
-  have hUv := hUp v
-  obtain ⟨f1, f2⟩ := abs_le.1 hF
-  have hηU : η * U v ≤ 1 / 4 * U v := mul_le_mul_of_nonneg_right haw hUv.le
-  have hec : erfc (pv p v) = 1 - erf (pv p v) := rfl
-  have g1 : |erf (pv p v)| ≤ 1 - (1 - η) * U v := by
-    rw [abs_le]; constructor <;> nlinarith only [f1, f2, hec, hηU, hU1, hUv]
-  have g2 : |1 - U v| ≤ 1 - (1 - η) * U v := by
-    rw [abs_le]; constructor <;> nlinarith only [hU1, hUv, mul_nonneg hη0 hUv.le]
-  have hpos : 0 < (1 - η) * U v := mul_pos (by linarith only [haw]) hUv
-  have h := abs_erfInv_sub_erfInv_le (u := erf (pv p v)) (v := 1 - U v) (by linarith only [g1, hpos])
-    (by linarith only [g2, hpos])
-  rw [erfInv_erf] at h
-  have hM := max_le g1 g2
-  refine h.trans ?_
-  have e3 : |erf (pv p v) - (1 - U v)| = |erfc (pv p v) - U v| := by
-    rw [hec, ← abs_neg]; congr 1; ring
-  rw [e3]
-  have h3 : 3 / (1 - max |erf (pv p v)| |1 - U v|) ≤ 3 / ((1 - η) * U v) :=
-    div_le_div_of_nonneg_left (by norm_num) hpos (by linarith only [hM])
-  calc _ ≤ 3 / ((1 - η) * U v) * (η * U v) :=
-        mul_le_mul h3 hF (abs_nonneg _) (by positivity)
-    _ = 3 * η / (1 - η) := by field_simp
-    _ ≤ 4 * η := by
-      rw [div_le_iff₀ (by linarith only [haw])]; nlinarith only [hη0, haw]
+  exact erfcInv_near (hUp v) hU1 (add_nonneg ha0 hw0) haw hF
 
 end Mathri.Special.Erfinv
