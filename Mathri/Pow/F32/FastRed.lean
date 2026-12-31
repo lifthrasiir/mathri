@@ -4,7 +4,6 @@ on `[a, x]`, `x` binary32 (`FRed.OK`), with its three ends:
 
 * `FRed.cr`: `RN(2^X)` (`cr_spec`), polynomials `tCR`;
 * `FRed.pn`: `2^X` within `2^p` ulp (`pn_spec`), polynomials of a tier (`TierPN`: `t0`, `t7`, `t14`);
-* `FRed.enc`: the binary32 neighbours of `2^X` (`enc_spec`), polynomials `tCR`.
 
 With `nf` they run without FMA, `cr` and `enc` on the polynomials `tCRn`.
 
@@ -90,8 +89,6 @@ def cr (nf : Bool := false) : Exp [α, .f32] (.tup [.f32, .u64]) :=
   .unpack (names := ["y", "w", "kt"]) R.red (fkKIR nf (tC nf) E loN szN endCR (farCR nf (tC nf) E))
 def pn (S : Poly) (nf : Bool := false) : Exp [α, .f32] (.tup [.f32, .u64]) :=
   .unpack (names := ["y", "w", "kt"]) R.red (fkKIR nf S E loA szA endPN farPN)
-def enc (nf : Bool := false) : Exp [α, .f32] (.tup [.f32, .f32, .u64]) :=
-  .unpack (names := ["y", "w", "kt"]) R.red (fkKIR nf (tC nf) E loN szN endIN (farIN nf (tC nf) E))
 
 variable {R E} {X : Binary32 → α.denote → ℝ} {T : List (BitVec 64)}
 
@@ -143,23 +140,6 @@ theorem cr_spec {nf : Bool} (hR : R.OK X) (hT : p0TabOK T = true) {x : Binary32}
   · exact endCR_spec (eok_le (fkN_spec hT nf (tC_ok nf) (by positivity) (by norm_num) (by positivity) (by norm_num) cr38 ft hX
       ht hr) (by norm_num)) h
   · exact farCR_spec ft ht.hX le_rfl (fk_spec hT nf (tC_ok nf) (by positivity) (by norm_num) (by positivity)
-      (by norm_num) cr38 ft hX ht) h
-
-theorem enc_spec {nf : Bool} (hR : R.OK X) (hT : p0TabOK T = true) {x : Binary32}
-    {a : α.denote} (hg : R.g.evalP P0 (.cons a (.cons x .nil)) = true)
-    (h : ((R.enc (fkExp T) nf).evalP P0 (.cons a (.cons x .nil))).2.2.1 = 0#64) :
-    F32.EnclX ((R.enc (fkExp T) nf).evalP P0 (.cons a (.cons x .nil))).1
-      ((R.enc (fkExp T) nf).evalP P0 (.cons a (.cons x .nil))).2.1 ((2 : ℝ) ^ X x a) := by
-  obtain ⟨t, L, Y, g, ft, hX, ht, he⟩ := kern nf (E := fkExp T) (lo := loN) (sz := szN) hR (tC_ok nf) (by positivity)
-    (by norm_num) (f := endIN) (d := farIN nf (tC nf) (fkExp T)) (F := fun e t => nbr (wNear e t))
-    (D := fun t => farINv (tC nf).P (fkExp T) t nf) (fun _ _ _ _ _ _ _ => endIN_eval _ _ _ _ _ _ _)
-    (fun _ _ => farIN_eval _ _ _ _ _) hg
-  unfold enc at h ⊢
-  rw [he] at h ⊢
-  split_ifs at h ⊢ with hr
-  · exact endIN_spec ft ht.hX ht.t0 (eok_le (fkN_spec hT nf (tC_ok nf) (by positivity) (by norm_num) (by positivity)
-      (by norm_num) cr38 ft hX ht hr) (by norm_num)) h
-  · exact farIN_spec ft ht.hX le_rfl (fk_spec hT nf (tC_ok nf) (by positivity) (by norm_num) (by positivity)
       (by norm_num) cr38 ft hX ht) h
 
 end FRed

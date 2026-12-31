@@ -78,7 +78,7 @@ private theorem word_val {W A q : ℕ} (h1 : 1 ≤ q) (h2 : q < 2000) (hA : 8388
     push_cast; norm_num; ring
 
 /-- Two neighbours around a real. -/
-private theorem adj {lo hi : Binary32} {M J : ℤ} {Y : ℝ} (fl : F32.Fin32 lo) (fh : F32.Fin32 hi)
+theorem adj {lo hi : Binary32} {M J : ℤ} {Y : ℝ} (fl : F32.Fin32 lo) (fh : F32.Fin32 hi)
     (hM : 2 ^ 23 ≤ M) (hl : F32.val lo = M * 2 ^ J) (hh : F32.val hi = (M + 1) * 2 ^ J)
     (h1 : F32.val lo < Y) (h2 : Y < F32.val hi) : F32.EnclX lo hi Y := by
   have hU := two_zpow_pos J
@@ -116,7 +116,7 @@ def Adj (lo hi : Binary32) (R : ℝ) : Prop :=
     F32.val hi = (M + 1) * 2 ^ J ∧ F32.val lo < R ∧ R < F32.val hi
 
 /-- The real-number part: `A + m/2^29` in units `U`, against `R`. -/
-private theorem between {A m U E R : ℝ} (hU : 0 < U) (hE : E = (A + m / 2 ^ 29) * U) (hA : A + 1 ≤ 2 ^ 24)
+theorem between {A m U E R : ℝ} (hU : 0 < U) (hE : E = (A + m / 2 ^ 29) * U) (hA : A + 1 ≤ 2 ^ 24)
     (m1 : 2 ^ 15 + 1 ≤ m) (m2 : m + 1 ≤ 2 ^ 29 - 2 ^ 15) (hR : |E - R| ≤ 1 / 2 ^ 38 * E) :
     A * U < R ∧ R < (A + 1) * U := by
   have p2 := mul_le_mul_of_nonneg_right hA hU.le
@@ -128,10 +128,41 @@ private theorem between {A m U E R : ℝ} (hU : 0 < U) (hE : E = (A + m / 2 ^ 29
   · linarith only [h.2, p3, hU]
   · linarith only [h.1, p4, hU]
 
+/-- The exponent of the ends, from a bound of `E`. -/
+theorem exp_ge {A : ℕ} {m E : ℝ} {c : ℤ} (hA2 : A < 2 ^ 24) (hE : E = (A + m / 2 ^ 29) * 2 ^ c)
+    (m2 : m + 1 ≤ 2 ^ 29 - 2 ^ 15) (h1 : (2 : ℝ) ^ (-126 : ℤ) ≤ E) : -149 ≤ c := by
+  by_contra hc
+  have hU := two_zpow_pos c
+  have A2 : (A : ℝ) + 1 ≤ 2 ^ 24 := by exact_mod_cast hA2
+  have h : (2 : ℝ) ^ c ≤ 2 ^ (-150 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by omega)
+  have p : ((A : ℝ) + m / 2 ^ 29) * 2 ^ c < 2 ^ 24 * 2 ^ c := mul_lt_mul_of_pos_right (by linarith only [A2, m2]) hU
+  have e : (2 : ℝ) ^ (-126 : ℤ) = 2 ^ 24 * 2 ^ (-150 : ℤ) := by norm_num
+  rw [hE, e] at h1
+  exact absurd h (not_le.2 (lt_of_mul_lt_mul_left (h1.trans_lt p) (by positivity)))
+
+/-- The upper end is finite for `E ≤ 2^127`. -/
+theorem top_le {A : ℕ} {m E : ℝ} {c : ℤ} (hA1 : 2 ^ 23 ≤ A) (hE : E = (A + m / 2 ^ 29) * 2 ^ c)
+    (m1 : 2 ^ 15 + 1 ≤ m) (hE2 : E ≤ 2 ^ (127 : ℤ)) :
+    ((A : ℝ) + 1) * 2 ^ c ≤ (Model.posMaxFinite F32.fmt).toReal := by
+  have hU := two_zpow_pos c
+  have A1 : (2 : ℝ) ^ 23 ≤ A := by exact_mod_cast hA1
+  clear hA1
+  have p1 := mul_le_mul_of_nonneg_right A1 hU.le
+  have p3 := mul_le_mul_of_nonneg_right m1 hU.le
+  have h4 : (2 : ℝ) ^ (127 : ℤ) = 4 * 2 ^ (125 : ℤ) := by norm_num
+  have h5 : 4 * (2 : ℝ) ^ (125 : ℤ) * 7 / 4 ≤ 16777215 * 2 ^ (104 : ℤ) := by norm_num
+  rw [hE, h4] at hE2
+  rw [F32.posMax_eq]
+  refine le_trans ?_ h5
+  generalize (2 : ℝ) ^ (125 : ℤ) = B at *
+  generalize (2 : ℝ) ^ c = U at *
+  linarith only [hE2, p1, p3, hU]
+
 /-- The two ends, from their values. -/
-private theorem pair {l h : Binary64} {A : ℕ} {m : ℝ} {c : ℤ} {E R : ℝ} (g1 : Fin64 l) (g2 : Fin64 h)
+theorem pair {l h : Binary64} {A : ℕ} {m : ℝ} {c : ℤ} {E R : ℝ} (g1 : Fin64 l) (g2 : Fin64 h)
     (v1 : F64.val l = A * 2 ^ c) (v2 : F64.val h = (A + 1) * 2 ^ c) (hA1 : 2 ^ 23 ≤ A) (hA2 : A < 2 ^ 24)
-    (hc : -149 ≤ c) (hE : E = (A + m / 2 ^ 29) * 2 ^ c) (hE2 : E ≤ 2 ^ (127 : ℤ)) (m1 : 2 ^ 15 + 1 ≤ m)
+    (hc : -149 ≤ c) (hE : E = (A + m / 2 ^ 29) * 2 ^ c)
+    (top : ((A : ℝ) + 1) * 2 ^ c ≤ (Model.posMaxFinite F32.fmt).toReal) (m1 : 2 ^ 15 + 1 ≤ m)
     (m2 : m + 1 ≤ 2 ^ 29 - 2 ^ 15) (hR : |E - R| ≤ 1 / 2 ^ 38 * E) : Adj (rndF l) (rndF h) R := by
   have hU := two_zpow_pos c
   have A1 : (2 : ℝ) ^ 23 ≤ A := by exact_mod_cast hA1
@@ -140,17 +171,6 @@ private theorem pair {l h : Binary64} {A : ℕ} {m : ℝ} {c : ℤ} {E R : ℝ} 
   have hZ2 : (A : ℤ) + 1 ≤ 2 ^ 24 := by exact_mod_cast hA2
   clear hA1 hA2
   obtain ⟨b1, b2⟩ := between hU hE A2 m1 m2 hR
-  have top : ((A : ℝ) + 1) * 2 ^ c ≤ (Model.posMaxFinite F32.fmt).toReal := by
-    have p1 := mul_le_mul_of_nonneg_right A1 hU.le
-    have p3 := mul_le_mul_of_nonneg_right m1 hU.le
-    have h4 : (2 : ℝ) ^ (127 : ℤ) = 4 * 2 ^ (125 : ℤ) := by norm_num
-    have h5 : 4 * (2 : ℝ) ^ (125 : ℤ) * 7 / 4 ≤ 16777215 * 2 ^ (104 : ℤ) := by norm_num
-    rw [hE, h4] at hE2
-    rw [F32.posMax_eq]
-    refine le_trans ?_ h5
-    generalize (2 : ℝ) ^ (125 : ℤ) = B at *
-    generalize (2 : ℝ) ^ c = U at *
-    linarith only [hE2, p1, p3, hU]
   have o1 := F32.onGrid_of_int_le (A : ℤ) c (by rw [abs_of_nonneg (by omega)]; omega) hc
   have o2 := F32.onGrid_of_int_le ((A : ℤ) + 1) c (by rw [abs_of_nonneg (by omega)]; exact hZ2) hc
   rw [Int.cast_natCast] at o1
@@ -169,30 +189,34 @@ def cutEnds (E : Binary64) : Binary32 × Binary32 :=
   (rndF (ExecFloat.Binary.ofNatBits l.toNat), rndF (ExecFloat.Binary.ofNatBits (l + 0x20000000#64).toNat))
 
 set_option maxRecDepth 8000 in
-/-- **The test of the interval versions**: `E` farther than `2^15` units from every binary32. -/
-theorem cut_adj {E : Binary64} (fE : Fin64 E) (h1 : (2 : ℝ) ^ (-126 : ℤ) ≤ F64.val E)
-    (h2 : F64.val E ≤ 2 ^ (127 : ℤ)) {R : ℝ} (hR : |F64.val E - R| ≤ 1 / 2 ^ 38 * F64.val E)
+/-- What the test gives: the ends are the roundings of `A·2^c` and `(A + 1)·2^c`, and `E` is between them, farther
+than `2^15` units of `2^(c - 29)` from both. -/
+theorem cut_vals {E : Binary64} (fE : Fin64 E) (h1 : (2 : ℝ) ^ (-200 : ℤ) ≤ F64.val E)
+    (h2 : F64.val E ≤ 2 ^ (200 : ℤ))
     (hg : (65536#64).toNat < ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits E) + 0x8000#64) &&&
-      0x1fffffff#64).toNat) : Adj (cutEnds E).1 (cutEnds E).2 R := by
+      0x1fffffff#64).toNat) :
+    ∃ (l h : Binary64) (A : ℕ) (c : ℤ) (m : ℝ), cutEnds E = (rndF l, rndF h) ∧ Fin64 l ∧ Fin64 h ∧
+      F64.val l = A * 2 ^ c ∧ F64.val h = (A + 1) * 2 ^ c ∧ 2 ^ 23 ≤ A ∧ A < 2 ^ 24 ∧
+      F64.val E = (A + m / 2 ^ 29) * 2 ^ c ∧ 2 ^ 15 + 1 ≤ m ∧ m + 1 ≤ 2 ^ 29 - 2 ^ 15 := by
   obtain ⟨w1, w2, hv⟩ := pos_word fE (le_trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num)) h1)
   have hm := low_bits' _ hg
   unfold cutEnds
   simp only [mask29]
   set b := ExecFloat.Binary.toNatBits E
-  have hE0 : 897 ≤ b / 2 ^ 52 := by
-    clear hg hR hm
+  have hE0 : 800 ≤ b / 2 ^ 52 := by
+    clear hg hm
     by_contra hc
     have := (wordAbs_bounds b).2
     rw [← hv] at this
-    have h2 : (2 : ℝ) ^ (((b / 2 ^ 52 : ℕ) : ℤ) - 1022) ≤ 2 ^ (-126 : ℤ) :=
+    have h2 : (2 : ℝ) ^ (((b / 2 ^ 52 : ℕ) : ℤ) - 1022) ≤ 2 ^ (-200 : ℤ) :=
       zpow_le_zpow_right₀ (by norm_num) (by omega)
     exact lt_irrefl _ (h1.trans_lt (this.trans_le h2))
-  have hE1 : b / 2 ^ 52 ≤ 1150 := by
-    clear hg hR hm
+  have hE1 : b / 2 ^ 52 ≤ 1300 := by
+    clear hg hm
     by_contra hc
     have := (wordAbs_bounds b).1
     rw [← hv] at this
-    have h3 : (2 : ℝ) ^ (128 : ℤ) ≤ 2 ^ (((b / 2 ^ 52 : ℕ) : ℤ) - 1023) :=
+    have h3 : (2 : ℝ) ^ (201 : ℤ) ≤ 2 ^ (((b / 2 ^ 52 : ℕ) : ℤ) - 1023) :=
       zpow_le_zpow_right₀ (by norm_num) (by omega)
     have h4 := (h3.trans this).trans h2
     norm_num at h4
@@ -215,7 +239,6 @@ theorem cut_adj {E : Binary64} (fE : Fin64 E) (h1 : (2 : ℝ) ^ (-126 : ℤ) ≤
     (by omega) hA2 (by omega)
   obtain ⟨c, hc⟩ : ∃ c : ℤ, c = (q : ℤ) - 1046 := ⟨_, rfl⟩
   rw [← hc] at v1 v2
-  have hc149 : -149 ≤ c := by omega
   have eE : F64.val E = (A + (m : ℝ) / 2 ^ 29) * 2 ^ c := by
     rw [hv]; unfold wordAbs
     rw [show 2 ^ 52 + b % 2 ^ 52 = A * 536870912 + m by norm_num; exact hAm,
@@ -227,7 +250,18 @@ theorem cut_adj {E : Binary64} (fE : Fin64 E) (h1 : (2 : ℝ) ^ (-126 : ℤ) ≤
   have m2 : (m : ℝ) + 1 ≤ 2 ^ 29 - 2 ^ 15 := by
     have := (Nat.cast_le (α := ℝ)).2 hm.2
     push_cast at this; linarith only [this]
-  exact pair g1 g2 v1 (by rw [v2]; push_cast; rfl) hA1 hA2 hc149 eE h2 m1 m2 hR
+  exact ⟨_, _, A, c, m, rfl, g1, g2, v1, by rw [v2]; push_cast; rfl, hA1, hA2, eE, m1, m2⟩
+
+/-- **The test of the interval versions**: `E` farther than `2^15` units from every binary32. -/
+theorem cut_adj {E : Binary64} (fE : Fin64 E) (h1 : (2 : ℝ) ^ (-126 : ℤ) ≤ F64.val E)
+    (h2 : F64.val E ≤ 2 ^ (127 : ℤ)) {R : ℝ} (hR : |F64.val E - R| ≤ 1 / 2 ^ 38 * F64.val E)
+    (hg : (65536#64).toNat < ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits E) + 0x8000#64) &&&
+      0x1fffffff#64).toNat) : Adj (cutEnds E).1 (cutEnds E).2 R := by
+  obtain ⟨l, h, A, c, m, e, g1, g2, v1, v2, hA1, hA2, hE, m1, m2⟩ := cut_vals fE
+    (le_trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num)) h1)
+    (h2.trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num))) hg
+  rw [e]
+  exact pair g1 g2 v1 v2 hA1 hA2 (exp_ge hA2 hE m2 h1) hE (top_le hA1 hE m1 h2) m1 m2 hR
 
 theorem cut_pos {E : Binary64} (fE : Fin64 E) (h1 : (2 : ℝ) ^ (-126 : ℤ) ≤ F64.val E)
     (h2 : F64.val E ≤ 2 ^ (127 : ℤ)) {R : ℝ} (hR : |F64.val E - R| ≤ 1 / 2 ^ 38 * F64.val E)

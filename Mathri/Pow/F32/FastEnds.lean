@@ -7,8 +7,8 @@ an end works on `E`, outside, another part on `t`.
 * `endCR`, `farCR`: `E` rounded, behind the rounding test, for normal results. Elsewhere the subnormal ones, by the
   test on `E + 2^-126` (`Mathri.Pow.F32.FastSub`): the conversion raises their underflow at no cost, where an operation
   for it would take several times the program; `0` below `-151.5` and `+∞` above `128.5`.
-* `endIN`, `farIN`: the binary32 neighbours of `E`, behind their test, with the same cases. For `|t| < 2^-30` they
-  are those of `1` on the side of `t`.
+* `nbrIR`: the binary32 neighbours of `E`, behind their test (`Mathri.Pow.F32.ClampIn`). For `|t| < 2^-30` they are
+  those of `1` on the side of `t` (`wNear`).
 
 Each gives a flag as well, `0` where its result is proved (`Mathri.Pow.F32.FastEndsSpec`).
 -/
@@ -108,19 +108,11 @@ def wNear (e t : Binary64) : BitVec 64 :=
     then if decide (t < d64 0) then 0x3feffffff0000000#64 else 0x3ff0000010000000#64
     else BitVec.ofNat 64 (ExecFloat.Binary.toNatBits e)
 
-def endIN {Γ : List Ty} : Exp (KE Γ) (.tup [.f32, .f32, .u64]) :=
-  .note (.rem "A tiny t: the result lies between 1 and its neighbour on the side of t") <|
-  .let_ "e" (.ite (.lt64 (.ofBits64 (.and (.bits64 (v# 5)) (.word 0x7fffffffffffffff#64))) (.f64 0x3e10000000000000))
-    (.ite (.lt64 (v# 5) (.f64 0)) (.word 0x3feffffff0000000#64) (.word 0x3ff0000010000000#64)) (.bits64 (v# 0)))
-  nbrIR
-
 /-! ## Off the range -/
 
-/-- `-151.5` and `128.5`, and the words of `151.5` and `128.5`. -/
+/-- `-151.5` and `128.5`. -/
 def wU : Nat := 0xc062f00000000000
 def wO : Nat := 0x4060100000000000
-def bU : BitVec 64 := 0x4062f00000000000#64
-def bO : BitVec 64 := 0x4060100000000000#64
 
 /-- Subnormal results: from `-151.5` up to `-126`. -/
 def loS : BitVec 64 := 0x42c7ffffffffb440#64
@@ -131,9 +123,6 @@ def farPN {Γ : List Ty} : Exp (.u64 :: .f64 :: .f64 :: Γ) (.tup [.f32, .u64]) 
   .ite (.lt64 (v# 2) (.f64 0)) (.tcons (.f32 0) (.tcons (.word 0#64) .tnil))
     (.tcons (.ofBits (.word 0x7f800000#32)) (.tcons (.word 0#64) .tnil))
 
-/-- `z - 2^-126` by its word. -/
-def sub32IR {Γ : List Ty} (z : Exp Γ .f32) : Exp Γ .f32 := .ofBits (.isub (.bits z) (.word 0x00800000#32))
-
 def farCR (nf : Bool) (S : Poly) (E : List (BitVec 64)) {Γ : List Ty} : Exp (.u64 :: .f64 :: .f64 :: Γ) (.tup [.f32, .u64]) :=
   .ite (.ult (.isub (v# 0) (.word loS)) (.word szS))
     (expIR nf S E (.let_ "Es" (.add64 (v# 0) (.f64 0x3810000000000000))
@@ -143,18 +132,6 @@ def farCR (nf : Bool) (S : Poly) (E : List (BitVec 64)) {Γ : List Ty} : Exp (.u
       (.ite (.lt64 (.f64 wO) (v# 2))
         (.tcons (.flag .overflow (.f32 0x7f000000) (.ofBits (.word 0x7f800000#32))) (.tcons (.word 0#64) .tnil))
         (.tcons (.f32 0) (.tcons (.word 1#64) .tnil))))
-
-/-- Off the subnormal results only selects, by the word of `t`: its sign and its magnitude. -/
-def farIN (nf : Bool) (S : Poly) (E : List (BitVec 64)) {Γ : List Ty} :
-    Exp (.u64 :: .f64 :: .f64 :: Γ) (.tup [.f32, .f32, .u64]) :=
-  .ite (.ult (.isub (v# 0) (.word loS)) (.word szS))
-    (expIR nf S E (.let_ "b" (.bits64 (.add64 (v# 0) (.f64 0x3810000000000000)))
-      (.unpack (names := ["lo", "hi", "flag"]) nbrIR (.tcons (sub32IR (v# 2)) (.tcons (sub32IR (v# 1)) (.tcons (v# 0) .tnil))))))
-    (.let_ "b" (.bits64 (v# 2))
-    (.let_ "neg" (.ult (.word 0x8000000000000000#64) (v# 0))
-    (.tcons (.ite (v# 0) (.f32 0) (.f32 0x7f7fffff)) (.tcons (.ite (v# 0) (.f32 1) (.ofBits (.word 0x7f800000#32)))
-      (.tcons (.ite (.ult (.ite (v# 0) (.word bU) (.word bO)) (.and (v# 1) (.word 0x7fffffffffffffff#64)))
-        (.word 0#64) (.word 1#64)) .tnil)))))
 
 /-! ## What they compute -/
 
@@ -183,20 +160,6 @@ def farCRv (P : Binary64 → Binary64) (E : List (BitVec 64)) (t : Binary64) (nf
   else if decide (t < d64 wU) then (w32 0, 0#64, ())
   else if decide (d64 wO < t) then (w32 0x7f800000, 0#64, ()) else (w32 0, 1#64, ())
 
-/-- The enclosure of a result off the range, by the word of `t`. -/
-def satIN (b : BitVec 64) : Binary32 × Binary32 × BitVec 64 × Unit :=
-  (if decide ((0x8000000000000000#64).toNat < b.toNat) then w32 0 else w32 0x7f7fffff,
-    if decide ((0x8000000000000000#64).toNat < b.toNat) then w32 1 else w32 0x7f800000,
-    if decide ((if decide ((0x8000000000000000#64).toNat < b.toNat) then bU else bO).toNat <
-      (b &&& 0x7fffffffffffffff#64).toNat) then 0#64 else 1#64, ())
-
-def farINv (P : Binary64 → Binary64) (E : List (BitVec 64)) (t : Binary64) (nf : Bool) :
-    Binary32 × Binary32 × BitVec 64 × Unit :=
-  if rng loS szS t then
-    let p := nbr (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (fkEP P E t nf + d64 0x3810000000000000)))
-    (sub32 p.1, sub32 p.2.1, p.2.2.1, ())
-  else satIN (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits t))
-
 variable {Γ : List Ty}
 
 theorem endCR_eval (e T r n v t) (ρ : Env Γ) :
@@ -209,11 +172,6 @@ theorem nbrIR_eval (b : BitVec 64) (ρ : Env Γ) : nbrIR.evalP P0 (.cons b ρ) =
   simp only [nbrIR, Exp.evalP, Env.get]
   rfl
 
-theorem endIN_eval (e T r n v t) (ρ : Env Γ) :
-    endIN.evalP P0 (.cons e (.cons T (.cons r (.cons n (.cons v (.cons t ρ)))))) = nbr (wNear e t) := by
-  simp only [endIN, Exp.evalP, Env.get, nbrIR_eval]
-  rfl
-
 theorem farPN_eval (n v t) (ρ : Env Γ) :
     farPN.evalP P0 (.cons n (.cons v (.cons t ρ))) = farPNv t := rfl
 
@@ -224,16 +182,6 @@ theorem farCR_eval (nf : Bool) (S : Poly) (E : List (BitVec 64)) (t : Binary64) 
   simp only [Exp.evalP]
   rw [expIR_eval nf S E (F := fun e _ => (rndF e,
     fkFlagC (e + d64 0x3810000000000000), ())) (fun _ _ _ _ _ _ _ => rfl)]
-  rfl
-
-theorem farIN_eval (nf : Bool) (S : Poly) (E : List (BitVec 64)) (t : Binary64) (ρ : Env Γ) :
-    (farIN nf S E).evalP P0 (.cons (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (t + d64 wS)))
-      (.cons (t + d64 wS) (.cons t ρ))) = farINv S.P E t nf := by
-  unfold farIN
-  simp only [Exp.evalP]
-  rw [expIR_eval nf S E (F := fun e _ =>
-    let p := nbr (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (e + d64 0x3810000000000000)))
-    (sub32 p.1, sub32 p.2.1, p.2.2.1, ())) (fun _ _ _ _ _ _ _ => by simp only [Exp.evalP, Env.get, nbrIR_eval]; rfl)]
   rfl
 
 end Mathri.Pow.F32.Fast

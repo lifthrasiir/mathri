@@ -7,6 +7,7 @@ but those of the former.
 module
 
 public import Mathri.Pow.F32.FastFns
+public import Mathri.Pow.F32.ClampIn
 public import Mathri.Pow.F32.P0.Inst
 public import Mathri.Pow.F32.IN.Inst
 public import Mathri.Log2.F64.Inst
@@ -19,7 +20,7 @@ namespace Mathri.Pow.F32.FastInst
 open Mathri.Pow Mathri.Pow.F32.Fast
 
 def powf_in : CertifiedPowfIn :=
-  Fast.powfIn Log2.F64.Inst.inst.tab Exp2.F64.P0.Data.tab256OK "mathri_powf_in" "powf_in_full"
+  Clamp.powfIn Log2.F64.Inst.inst.tab Exp2.F64.P0.Data.tab256OK "mathri_powf_in" "powf_in_full"
     "Mathri.Pow.F32.FastInst.powf_in" IN.Inst.powf_in
 
 def powf_p0_f64 : CertifiedPowf :=
@@ -35,7 +36,7 @@ def powf_p14_f64 : CertifiedPowf :=
     "Mathri.Pow.F32.FastInst.powf_p14_f64" P0.Inst.powf_p0 (by decide)
 
 def powrf_in : CertifiedPowrfIn :=
-  Fast.powrfIn Log2.F64.Inst.inst.tab Exp2.F64.P0.Data.tab256OK "mathri_powrf_in" "powrf_in_full"
+  Clamp.powrfIn Log2.F64.Inst.inst.tab Exp2.F64.P0.Data.tab256OK "mathri_powrf_in" "powrf_in_full"
     "Mathri.Pow.F32.FastInst.powrf_in" IN.Inst.powrf_in
 
 def powrf_p0_f64 : CertifiedPowrf :=
@@ -51,7 +52,7 @@ def powrf_p14_f64 : CertifiedPowrf :=
     "Mathri.Pow.F32.FastInst.powrf_p14_f64" P0.Inst.powrf_p0 (by decide)
 
 def pownf_in : CertifiedPownfIn :=
-  Fast.pownfIn Log2.F64.Inst.inst.tab Exp2.F64.P0.Data.tab256OK "mathri_pownf_in" "pownf_in_full"
+  Clamp.pownfIn Log2.F64.Inst.inst.tab Exp2.F64.P0.Data.tab256OK "mathri_pownf_in" "pownf_in_full"
     "Mathri.Pow.F32.FastInst.pownf_in" IN.Inst.pownf_in
 
 def pownf_p0_f64 : CertifiedPownf :=

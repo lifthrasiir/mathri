@@ -4419,6 +4419,7 @@ public import Mathri.Pow.F32.PnBoundT
 public import Mathri.Pow.F32.PnSpecR
 public import Mathri.Pow.F32.PownBig
 public import Mathri.Pow.F32.Red
+public import Mathri.Pow.F32.Sat
 public import Mathri.Pow.F32.Shell
 public import Mathri.Pow.F32.ShellN
 public import Mathri.Pow.F32.ShellR
@@ -4426,6 +4427,7 @@ public import Mathri.Pow.F32.Word
 public import Mathri.Pow.F32.ClampCR
 public import Mathri.Pow.F32.ClampCRInst
 public import Mathri.Pow.F32.ClampFns
+public import Mathri.Pow.F32.ClampIn
 public import Mathri.Pow.F32.ClampInst
 public import Mathri.Pow.F32.ClampRed
 public import Mathri.Pow.F32.PnLanes

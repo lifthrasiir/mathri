@@ -6,6 +6,7 @@ call the programs of `Mathri.Pow.F32.Inst` and `IN.Inst` cold.
 module
 
 public import Mathri.Pow.F32.FastFns
+public import Mathri.Pow.F32.ClampIn
 public import Mathri.Pow.F32.Inst
 public import Mathri.Pow.F32.IN.Inst
 public import Mathri.Log2.F64.Inst
@@ -23,7 +24,7 @@ def powf_cr : CertifiedPowfCR :=
     "Mathri.Pow.F32.NoFma.powf_cr" Inst.powf_cr true
 
 def powf_in : CertifiedPowfIn :=
-  Fast.powfIn Log2.F64.Inst.inst.tab Exp2.F64.P0.Data.tab256OK "mathri_powf_in" "powf_in_nofma_full"
+  Clamp.powfIn Log2.F64.Inst.inst.tab Exp2.F64.P0.Data.tab256OK "mathri_powf_in" "powf_in_nofma_full"
     "Mathri.Pow.F32.NoFma.powf_in" IN.Inst.powf_in true
 
 def powf_p0_f64 : CertifiedPowf :=
@@ -43,7 +44,7 @@ def powrf_cr : CertifiedPowrfCR :=
     "Mathri.Pow.F32.NoFma.powrf_cr" Inst.powrf_cr true
 
 def powrf_in : CertifiedPowrfIn :=
-  Fast.powrfIn Log2.F64.Inst.inst.tab Exp2.F64.P0.Data.tab256OK "mathri_powrf_in" "powrf_in_nofma_full"
+  Clamp.powrfIn Log2.F64.Inst.inst.tab Exp2.F64.P0.Data.tab256OK "mathri_powrf_in" "powrf_in_nofma_full"
     "Mathri.Pow.F32.NoFma.powrf_in" IN.Inst.powrf_in true
 
 def powrf_p0_f64 : CertifiedPowrf :=
@@ -63,7 +64,7 @@ def pownf_cr : CertifiedPownfCR :=
     "Mathri.Pow.F32.NoFma.pownf_cr" Inst.pownf_cr true
 
 def pownf_in : CertifiedPownfIn :=
-  Fast.pownfIn Log2.F64.Inst.inst.tab Exp2.F64.P0.Data.tab256OK "mathri_pownf_in" "pownf_in_nofma_full"
+  Clamp.pownfIn Log2.F64.Inst.inst.tab Exp2.F64.P0.Data.tab256OK "mathri_pownf_in" "pownf_in_nofma_full"
     "Mathri.Pow.F32.NoFma.pownf_in" IN.Inst.pownf_in true
 
 def pownf_p0_f64 : CertifiedPownf :=

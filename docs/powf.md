@@ -111,11 +111,17 @@ Every accuracy runs the binary64 kernel of `_cr`'s fast path ([below](#the-kerne
 
 `E` is within `120κ + 1.02ε + 2^-42` of `x^y` relatively, for a logarithm within `κ·|w|` and an exponential within `ε` (`fk_spec`); `endPN_spec` turns that into ulps. `_in` takes the ends from the word of `E`: its low 29 bits cleared, and that plus `2^29`, when they lie farther than `2^15` from both, more than the kernel's error (`ends_spec` in `CR/Fma/FastGate.lean`). An exact `x^y` never passes that test; `pownf_in` answers `n = 0` and `n = 1` first. The program behind `_in` is that of [The interval versions](#the-interval-versions-and-the-directed-modes); behind `_pN` it is the `_p0` below. None needs an axiom of its own.
 
-The kernel of `_in`, and that of the `_pN` and `_cr` programs called cold, answers every exponent `t` (`FastEnds.lean`, `FastEndsSpec.lean`), since the cold path costs an SPMD program a call per lane:
+The kernel of the `_pN` and `_cr` programs called cold answers every exponent `t` (`FastEnds.lean`, `FastEndsSpec.lean`), since the cold path costs an SPMD program a call per lane:
 
 - `_pN` computes `E` for `-153 ≤ t < 129` and rounds it once: the conversion to binary32 is right for a subnormal result and for an overflow too. Beyond, `+0` or `+∞`. Only an `x` or `y` outside the guard is left to the program behind.
-- `_cr` and `_in` test `E` against the grid of the normal numbers, for `-126 ≤ t < 127`. A subnormal result `V` is tested as `V + 2^-126`: it lies in the first binade of the normal numbers, whose spacing is that of the subnormal ones, so `RN(V + 2^-126) = RN(V) + 2^-126`, and the two words differ by `2^23` (`FastSub.lean`). `_cr` returns the conversion of `E` itself, which raises the underflow of the result at no cost; an operation added for the flag took several times the program. `t < -151.5` and `t > 128.5` give `+0` and `+∞`, or their enclosures.
-- For `|t| < 2^-30`, `x^y` is next to `1`, which the test of `_in` rejects: the ends are `1` and its neighbour on the side of `t`.
+- `_cr` tests `E` against the grid of the normal numbers, for `-126 ≤ t < 127`. A subnormal result `V` is tested as `V + 2^-126`: it lies in the first binade of the normal numbers, whose spacing is that of the subnormal ones, so `RN(V + 2^-126) = RN(V) + 2^-126`, and the two words differ by `2^23` (`FastSub.lean`). `_cr` returns the conversion of `E` itself, which raises the underflow of the result at no cost; an operation added for the flag took several times the program. `t < -151.5` and `t > 128.5` give `+0` and `+∞`.
+
+`_in` has no branch on `t` either (`ClampIn.lean`, `Sat.lean`). It clamps `t` to `[-154.6875, 154.6875]`, where the powers of two pass the test of the neighbours (`2^155` itself does not), and cuts the ends to `[2^-149, FLT_MAX]`:
+
+    lo = min(lo, FLT_MAX)     an overflow: [FLT_MAX, +∞], since lo was +∞
+    hi = max(hi, 2^-149)      an underflow: [0, 2^-149], since hi was 0
+
+For `|t| < 2^-30`, `x^y` is next to `1`, which the test rejects: a select takes a word between `1` and its neighbour on the side of `t` for that of `E`. Results that may be subnormal (`-151.5 ≤ t < -125`) go cold, by the compare of `_cr`. The gate and the reduction are those on `|x|` above, without `|x| = 1` and `y = 0`, whose exact results fail the test; `pownf_in` and `rootnf_in` (`x > 0` or an odd `n`) negate and swap the ends of `|x|^n` for a negative result, by selects (`signK`). On inputs of every magnitude this takes 12 to 17 cycles a value on the M4 where the branches took 32 to 59 (`powrf_in` in SPMD code 10 to 13 for 13 to 18); on typical inputs it costs up to 30% more.
 
 `rootnf` and `compoundnf` run the same kernel ([rootn.md](rootn.md), [compoundn.md](compoundn.md)).
 

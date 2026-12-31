@@ -334,62 +334,10 @@ theorem farCR_spec {nf : Bool} {T : List (BitVec 64)} {P : Binary64 → Binary64
     exact high_rn (x_ge hX g.le (by norm_num) (by norm_num))
   · exact (word1 h).elim
 
-/-- A result off the range, by the word of `t`. -/
-private theorem sat_spec (h : (satIN (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits t))).2.2.1 = 0#64) :
-    F32.EnclX (satIN (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits t))).1
-      (satIN (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits t))).2.1 ((2 : ℝ) ^ X) := by
-  have hw := toNatBits_lt64 t
-  obtain ⟨s1, s2, -, -⟩ := val_word_sign t ft
-  have big : ∀ {c : BitVec 64} {C : ℝ}, 2 ^ 52 ≤ c.toNat → wordAbs c.toNat = C →
-      c.toNat < (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits t) &&& 0x7fffffffffffffff#64).toNat → C ≤ |val t| := by
-    intro c C h0 hC g
-    rw [word64_abs_toNat] at g
-    rw [← hC]
-    exact ((word_cmp ft (c := c.toNat) (by omega)).2.2 g).le
-  unfold satIN at h ⊢
-  simp only at h ⊢
-  have g := of_decide_eq_true (flag_zero h)
-  clear h
-  by_cases hs : (0x8000000000000000#64).toNat < (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits t)).toNat
-  · have hd := decide_eq_true hs
-    rw [ite_eq_left hd] at g ⊢
-    rw [ite_eq_left hd]
-    have a := big (C := 303 / 2) (by decide) (by
-      change wordAbs 0x4062f00000000000 = 303 / 2; unfold wordAbs; norm_num) g
-    rw [show (0x8000000000000000#64).toNat = 2 ^ 63 from rfl, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hw] at hs
-    rw [abs_of_nonpos (s2 hs.le)] at a
-    exact low_in (x_le hX (by linarith only [a] : val t ≤ -303 / 2) (by norm_num) (by norm_num))
-  · have hd : ¬ decide ((0x8000000000000000#64).toNat < (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits t)).toNat) = true :=
-      fun g => hs (of_decide_eq_true g)
-    rw [ite_eq_right hd] at g ⊢
-    rw [ite_eq_right hd]
-    have a := big (C := 257 / 2) (by decide) (by
-      change wordAbs 0x4060100000000000 = 257 / 2; unfold wordAbs; norm_num) g
-    rw [show (0x8000000000000000#64).toNat = 2 ^ 63 from rfl, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hw] at hs
-    have t0 : 0 ≤ val t := by
-      rcases Nat.lt_or_eq_of_le (not_lt.1 hs) with e | e
-      · exact s1 e
-      · -- `-0`, which `a` excludes
-        exfalso
-        have := (val_word_sign t ft).2.2.2 (by omega)
-        rw [this, abs_zero] at a; norm_num at a
-    rw [abs_of_nonneg t0] at a
-    exact high_in (x_ge hX a (by norm_num) (by norm_num))
-
-theorem farIN_spec {nf : Bool} {T : List (BitVec 64)} {P : Binary64 → Binary64} (hρ : ρ ≤ 9 / 10 / 2 ^ 38)
-    (hE : rng loA szA t = true → EPN ρ X (fkEP P T t nf)) (h : (farINv P T t nf).2.2.1 = 0#64) :
-    F32.EnclX (farINv P T t nf).1 (farINv P T t nf).2.1 ((2 : ℝ) ^ X) := by
-  unfold farINv at h ⊢
-  split_ifs at h ⊢ with h1
-  · obtain ⟨x1, x2⟩ := sub_t ft hX h1
-    obtain ⟨v, f, b1, b2, b3⟩ := sub_add (hE x2) hρ x1
-    exact subEnds v f b1 b2 b3 (of_decide_eq_true (flag_zero h))
-  · exact sat_spec ft hX h
-
 /-! ### The neighbours -/
 
 omit hX in
-private theorem abs_t : val (ExecFloat.Binary.ofNatBits (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits t) &&&
+theorem abs_t : val (ExecFloat.Binary.ofNatBits (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits t) &&&
     0x7fffffffffffffff#64).toNat : Binary64) = |val t| ∧ Fin64 (ExecFloat.Binary.ofNatBits
       (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits t) &&& 0x7fffffffffffffff#64).toNat : Binary64) := by
   have e : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits t) &&& 0x7fffffffffffffff#64).toNat =

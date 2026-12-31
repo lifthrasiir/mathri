@@ -1,17 +1,22 @@
 /-
 The binary32 `rootn` on the binary64 kernel of `powf_cr` (`Mathri.Pow.F32.FastRed`): `x^(1/n)` as `pownf`, with
 `y = RN(1/n)`, in front of a whole certified program, called cold: `rootnfCR`, `rootnfPN`, `rootnfIn`. The last
-answers `n = 1`, whose root is a binary32, with `x` at both ends before that.
+answers `n = 1`, whose root is a binary32, with `x` at both ends before that, and runs on `|x|` with the kernel of
+`Mathri.Pow.F32.ClampIn`, for `x > 0` or an odd `n`.
 -/
 module
 
 public import Mathri.Rootn.Spec
 public import Mathri.Pow.F32.FastFns
+public import Mathri.Pow.F32.ClampIn
 import Mathri.Rootn.Patch
 import Mathri.F32.EndsX
 import Mathri.F64.Err
 import Mathri.Pow.F64.CR.SpecN
 import Mathri.F64.Word
+import Mathri.F32.Neg
+import Mathri.F32.Bits
+import Mathri.Pow.F32.Shell
 
 @[expose] public section
 
@@ -22,6 +27,7 @@ open Mathri.Log2 (l64TabOK)
 open Mathri.Exp2 (p0TabOK)
 open Mathri.F32 (wordOf)
 open Mathri.Pow Mathri.Pow.F32.Fast
+open Mathri.Pow.F32.Clamp (encC encC_spec signK signK_eval signK_flag pownfGa pownfGa_dom pownfRedA sign_word)
 open Mathri.Pow.F64 (front1 front2 front1_eval front2_eval)
 open Mathri.Pow.F64.Lite (Poly)
 
@@ -95,6 +101,88 @@ theorem root_X {x : Binary32} {n : BitVec 64} (hx : 0 < Mathri.F32.val x) :
   unfold rootR powR
   rw [ite_eq_right (not_lt.2 hx.le)]
 
+/-! ### The interval version: `|x|`, and the sign of `x` for an odd `n` -/
+
+/-- The guard of `rootnfIn`: that of `pownfIn`, and `x > 0` or `n` odd. -/
+def rootnfGa : Exp [.u64, .f32] .bool :=
+  .note (.rem "|x| normal and not 1, n != 0, and x > 0 or n odd") <|
+  .eq (.or (.or (.or (.ite (.ult (.isub (.and (.bits (v# 1)) (.word 0x7fffffff#32)) (.word 0x00800000#32))
+      (.word 0x7f000000#32)) (.word 0#32) (.word 1#32))
+    (.ite (.eq (.and (.bits (v# 1)) (.word 0x7fffffff#32)) (.word 0x3f800000#32)) (.word 1#32) (.word 0#32)))
+    (.ite (.eq (v# 0) (.word 0#64)) (.word 1#32) (.word 0#32)))
+    (.and (.shr (.bits (v# 1)) 31) (.xor (.trunc (v# 0)) (.word 1#32)))) (.word 0#32)
+
+theorem rootnfGa_dom {x : Binary32} {n : BitVec 64} (h : rootnfGa.evalP P0 (.cons n (.cons x .nil)) = true) :
+    pownfGa.evalP P0 (.cons n (.cons x .nil)) = true ∧ (Mathri.F32.val x < 0 → OddN n) := by
+  obtain ⟨h1, h2⟩ := BitVec.or_eq_zero_iff.1 (of_decide_eq_true h)
+  have g : pownfGa.evalP P0 (.cons n (.cons x .nil)) = true := decide_eq_true h1
+  refine ⟨g, fun neg => ?_⟩
+  obtain ⟨fx, x0, -⟩ := pownfGa_dom g
+  have hw := Mathri.F32.bits32_lt x
+  have e : wordOf x >>> 31 = 1#32 := by
+    apply BitVec.eq_of_toNat_eq
+    have ge : 2 ^ 31 ≤ ExecFloat.Binary.toNatBits x := by
+      by_contra c; exact absurd ((Mathri.F32.val_word_sign x fx).1 (not_le.1 c)) (not_le.2 neg)
+    rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, show (wordOf x).toNat = ExecFloat.Binary.toNatBits x from
+      Nat.mod_eq_of_lt hw, show (1#32).toNat = 1 from rfl]
+    omega
+  change (wordOf x >>> 31) &&& (n.setWidth 32 ^^^ 1#32) = 0#32 at h2
+  rw [e] at h2
+  have b := congrArg (fun v => v.getLsbD 0) h2
+  simp only [BitVec.getLsbD_and, BitVec.getLsbD_xor, BitVec.getLsbD_setWidth] at b
+  have b : n.getLsbD 0 = true := by revert b; cases n.getLsbD 0 <;> decide
+  have b : n.toNat % 2 = 1 := by
+    rw [BitVec.getLsbD, Nat.testBit_zero] at b; exact of_decide_eq_true b
+  unfold OddN
+  rw [BitVec.toInt_eq_toNat_cond]
+  have := n.isLt
+  split_ifs <;> omega
+
+/-- `1/n` and the logarithm of `|x|`. -/
+def rootnfRedI (T : List (BitVec 64)) (nf : Bool) : FRed .u64 where
+  g := rootnfGa
+  red := .let_ "y" (.div64 (.f64 0x3ff0000000000000) (.cvt64 (v# 0)))
+    (.let_ "ax" (.ofBits (.and (.bits (v# 2)) (.word 0x7fffffff#32)))
+      (fkInIR nf T (.tcons (v# 6) (.tcons (v# 1) (.tcons (v# 0) .tnil)))))
+
+theorem rootnfRedI_ok {nf : Bool} (hL : l64TabOK R Lh Ll = true) :
+    (rootnfRedI (fkTab R Lh Ll) nf).OK fun x n =>
+      1 / (n.toInt : ℝ) * Real.logb 2 (Mathri.F32.val (ExecFloat.Binary.abs x)) := by
+  intro x n h
+  obtain ⟨-, -, x1, x2, x4, h0⟩ := pownfGa_dom (rootnfGa_dom h).1
+  obtain ⟨fn, en, n1, n2⟩ := cvt64_near h0
+  obtain ⟨fy, y0, by', e⟩ := div_err (L := Real.logb 2 (Mathri.F32.val (ExecFloat.Binary.abs x))) fn en
+    (le_trans (by norm_num) n1) (n2.trans (le_of_eq (by norm_cast)))
+  unfold rootnfRedI
+  simp only [Exp.evalP, Env.get]
+  rw [fkInIR_eval nf (fkTab R Lh Ll) _ _ (f := fun w kt => (d64 0x3ff0000000000000 / cvt64F n, w, kt, ()))
+    (fun _ _ _ _ _ => rfl), show (ExecFloat.Binary.ofNatBits (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&&
+      0x7fffffff#32).toNat : Binary32) = ExecFloat.Binary.abs x from ofW32_ax x]
+  exact ⟨_, fkW_ok nf hL x1 x2 x4, fy, le_trans (by norm_num) y0, by'.trans (by norm_num), e⟩
+
+/-- The ends of the root from those of the root of `|x|`. -/
+theorem signR_spec {k : Exp [.u64, .f32] (.tup [.f32, .f32, .u64])} {x : Binary32} {n : BitVec 64}
+    (h : rootnfGa.evalP P0 (.cons n (.cons x .nil)) = true)
+    (H : Mathri.F32.EnclX (k.evalP P0 (.cons n (.cons x .nil))).1 (k.evalP P0 (.cons n (.cons x .nil))).2.1
+      ((2 : ℝ) ^ (1 / (n.toInt : ℝ) * Real.logb 2 (Mathri.F32.val (ExecFloat.Binary.abs x))))) :
+    Mathri.F32.EnclX ((signK k).evalP P0 (.cons n (.cons x .nil))).1
+      ((signK k).evalP P0 (.cons n (.cons x .nil))).2.1 (rootR (Mathri.F32.val x) n.toInt) := by
+  obtain ⟨g, o⟩ := rootnfGa_dom h
+  obtain ⟨fx, x0, x1, x2, -, -⟩ := pownfGa_dom g
+  rw [root_X (word_pos x1 x2).2.1, Mathri.F32.val_abs fx] at H
+  rw [signK_eval k fx x0]
+  dsimp only
+  rcases lt_or_gt_of_ne x0 with s | s
+  · rw [ite_eq_left ⟨s, o s⟩]
+    have e : rootR (Mathri.F32.val x) n.toInt = -rootR |Mathri.F32.val x| n.toInt := by
+      unfold rootR
+      rw [ite_eq_left s, ite_eq_right (not_lt.2 (abs_nonneg _)), abs_of_neg s]
+    rw [e]; exact Mathri.F32.enclX_neg H
+  · rw [ite_eq_right fun c => lt_asymm s c.1, ← abs_of_pos s]
+    simpa only [abs_of_pos s] using H
+
+/-! ### The certified functions -/
+
 variable (hL : l64TabOK R Lh Ll = true) (hE : p0TabOK E = true) (name slowName thm : String)
 
 def rootnfPN {S : Poly} {p : ℤ} (hS : TierPN S p) (C : CertifiedRootnf) (hC : C.p ≤ p) (nf : Bool := false) : CertifiedRootnf where
@@ -149,24 +237,27 @@ theorem rootR_one {x : ℝ} (hx : 0 < x) : rootR x 1 = x := by
   unfold rootR; rw [ite_eq_right (not_lt.2 hx.le)]; norm_num
 
 def rootnfIn (C : CertifiedRootnfIn) (nf : Bool := false) : CertifiedRootnfIn where
-  fn := ⟨name, exact1 (front2 pownfG' ((rootnfRed (fkTab R Lh Ll) nf).enc (fkExp E) nf) slowName C.fn.body)⟩
+  fn := ⟨name, exact1 (front2 rootnfGa (signK (encC (rootnfRedI (fkTab R Lh Ll) nf) (fkExp E) nf))
+    slowName C.fn.body)⟩
   theorem_ := thm
   sound := by
-    have e := fun x n => exact1_eval _ x n (front2_eval pownfG' slowName ((rootnfRed (fkTab R Lh Ll) nf).enc
-      (fkExp E) nf) C.fn.body (pool := P0) (.cons n (.cons x .nil)))
+    have e := fun x n => exact1_eval _ x n (front2_eval rootnfGa slowName (signK (encC (rootnfRedI (fkTab R Lh Ll) nf)
+      (fkExp E) nf)) C.fn.body (pool := P0) (.cons n (.cons x .nil)))
     obtain ⟨c1, c2, c3⟩ := C.sound
     have ends : ∀ {g : Binary32 × Binary32 → Binary32}, RootnEnds32 (fun x n => g (C.fn.run x n)) →
-        RootnEnds32 (fun x n => g (Fn2NI.run ⟨name, exact1 (front2 pownfG'
-          ((rootnfRed (fkTab R Lh Ll) nf).enc (fkExp E) nf) slowName C.fn.body)⟩ x n)) := by
+        RootnEnds32 (fun x n => g (Fn2NI.run ⟨name, exact1 (front2 rootnfGa
+          (signK (encC (rootnfRedI (fkTab R Lh Ll) nf) (fkExp E) nf)) slowName C.fn.body)⟩ x n)) := by
       intro g hc
-      refine RootnEnds.patch hc nan_fin32 fun x n => ?_
+      refine RootnEnds.patchOdd hc nan_fin32 fun x n => ?_
       unfold Fn2NI.run Exp.eval
       simp only [e]
       split_ifs with h1 h2
       · obtain ⟨a, b⟩ := or2 h1
         obtain ⟨fx, px⟩ := normal_x (of_decide_eq_true b)
-        exact .inr ⟨fx, px, by rw [of_decide_eq_true a]; decide⟩
-      · exact .inr (pownfG'_ends h2.1)
+        exact .inr ⟨fx, px.ne', by rw [of_decide_eq_true a]; decide, fun s => absurd s (not_lt.2 px.le)⟩
+      · obtain ⟨g, o⟩ := rootnfGa_dom h2.1
+        obtain ⟨fx, x0, -, -, -, h0⟩ := pownfGa_dom g
+        exact .inr ⟨fx, x0, h0, o⟩
       · exact .inl rfl
     refine ⟨fun x n hd => ?_, ends (g := Prod.fst) c2, ends (g := Prod.snd) c3⟩
     unfold Fn2NI.run Exp.eval
@@ -176,8 +267,9 @@ def rootnfIn (C : CertifiedRootnfIn) (nf : Bool := false) : CertifiedRootnfIn wh
       obtain ⟨fx, px⟩ := normal_x (of_decide_eq_true b)
       rw [of_decide_eq_true a, show (1#64).toInt = 1 from rfl, rootR_one px]
       exact Mathri.F32.enclX_self fx
-    · have := FRed.enc_spec (nf := nf) (rootnfRed_ok (nf := nf) hL) hE h2.1 h2.2
-      rwa [root_X (pownfG'_ends h2.1).2.1] at this
+    · obtain ⟨fx, x0, -⟩ := pownfGa_dom (rootnfGa_dom h2.1).1
+      exact signR_spec h2.1 (encC_spec (nf := nf) (rootnfRedI_ok (nf := nf) hL) hE h2.1
+        ((signK_flag (encC (rootnfRedI (fkTab R Lh Ll) nf) (fkExp E) nf) fx x0 n).symm.trans h2.2))
     · exact c1 x n hd
 
 end Mathri.Rootn.F32

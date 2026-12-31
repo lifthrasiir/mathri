@@ -10,6 +10,7 @@ public import Mathri.Compoundn.F32.FastRed
 public import Mathri.Compoundn.F32.One
 public import Mathri.Compoundn.F32.NoFma.Red
 public import Mathri.Pow.F32.FastFns
+public import Mathri.Pow.F32.ClampIn
 import Mathri.Compoundn.Patch
 
 @[expose] public section
@@ -20,6 +21,7 @@ open Mathri.IR Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryIntercha
 open Mathri.Log2 (l64TabOK)
 open Mathri.Exp2 (p0TabOK)
 open Mathri.Pow Mathri.Pow.F32.Fast
+open Mathri.Pow.F32.Clamp (encC encC_spec)
 open Mathri.Pow.F64 (front1x front2x front1x_eval front2x_eval is0)
 open Mathri.Pow.F64.Lite (Poly)
 
@@ -106,10 +108,10 @@ def compoundnfCR (C : CertifiedCompoundnfCR) (nf : Bool := false) : CertifiedCom
       · exact .inl rfl
 
 def compoundnfIn (C : CertifiedCompoundnfIn) (nf : Bool := false) : CertifiedCompoundnfIn where
-  fn := ⟨name, front2x cnfGz cnfQ cnfOne2 ((cnfRd nf (fkTab R Lh Ll)).enc (fkExp E) nf) slowName C.fn.body⟩
+  fn := ⟨name, front2x cnfGz cnfQ cnfOne2 (encC (cnfRd nf (fkTab R Lh Ll)) (fkExp E) nf) slowName C.fn.body⟩
   theorem_ := thm
   sound := by
-    have e : ∀ x n, Exp.evalP P0 (front2x cnfGz cnfQ cnfOne2 ((cnfRd nf (fkTab R Lh Ll)).enc (fkExp E) nf) slowName
+    have e : ∀ x n, Exp.evalP P0 (front2x cnfGz cnfQ cnfOne2 (encC (cnfRd nf (fkTab R Lh Ll)) (fkExp E) nf) slowName
         C.fn.body) (.cons n (.cons x .nil)) = _ := fun x n => front2x_eval cnfGz slowName _ _ _ C.fn.body _
     obtain ⟨c1, c2, c3⟩ := C.sound
     refine ⟨fun x n hd => ?_, cnfEnds_patchZ c2 fun x n => ?_, cnfEnds_patchZ c3 fun x n => ?_⟩
@@ -117,7 +119,7 @@ def compoundnfIn (C : CertifiedCompoundnfIn) (nf : Bool := false) : CertifiedCom
       simp only [e]
       split_ifs with h1 h
       · exact cnfOne2_spec h1.1 h1.2
-      · have := FRed.enc_spec (nf := nf) (cnfRd_ok (nf := nf) hL) hE ((cnfRd_g nf _).symm ▸ cnfGz_of h.1 hd.2.2.2) h.2
+      · have := encC_spec (nf := nf) (cnfRd_ok (nf := nf) hL) hE ((cnfRd_g nf _).symm ▸ cnfGz_of h.1 hd.2.2.2) h.2
         rwa [cnf_X (cnfGz_of h.1 hd.2.2.2)] at this
       · exact c1 x n hd
     all_goals
