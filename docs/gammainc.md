@@ -98,6 +98,9 @@ function out of line, which computes the smaller of `P` and `Q`, or the one near
 * The rows are chosen by the exponent of `a`, the parts by two comparisons. What is cheap in both arms is a select.
 * Arguments outside `[2^-460, 2^498]` go through a function out of line, which scales them or gives the limit.
 
+The SPMD versions call that function on the lanes one by one (`Mathri.Emit.laneCalls`), at the scalar throughput: the lanes seldom agree on the
+part and the row, and a vector function would gather each of some 200 coefficients.
+
 The programs have 28 KB of tables of their own and share those of the exponential with `exp`.
 
 ## The proof of the binary32 programs

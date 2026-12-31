@@ -274,6 +274,14 @@ inlined, its calls make the program save registers on the main path too (`exp_cr
 M4: 8.6 cycles, against 7.0). The interval versions (`…_in_rest`) lose by it. -/
 def isRest (name : String) : Bool := name.endsWith "_rest" && (name.splitOn "_cr").length > 1
 
+/-- The functions, not `cold`, that the SPMD versions call on the lanes one by one all the same: long ones, with
+arms or rows of coefficients that differ between lanes. As a vector function such a one computes every arm that
+some lane takes and gathers each coefficient, which costs more than it gains on every target. -/
+def laneCalls : List String := ["gammainc_core", "gammainc_core_nf"]
+
+/-- Whether the SPMD versions call a function on the lanes one by one. -/
+def byLane (name : String) (hint : Inline) : Bool := hint == .cold || laneCalls.contains name
+
 /-- The attributes of a function, after `static` (the empty string for a table). -/
 def Fun.attr (f : Fun) : String := match f.hint with
   | some .hot => "inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED "

@@ -667,7 +667,7 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
   | @Exp.call _ ps t name hint body args params, ns => do
     let (s1, xs0) ← expr L act args ns
     let pts := Ty.leavesL ps
-    if hint == .cold then
+    if byLane name hint then
       -- the scalar function, on the running lanes one by one
       let (cname, isTup, fails) ← funDef ps t name hint body
         (fun m body ns' => Mathri.Emit.expr m body ns') params
@@ -676,7 +676,7 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
       let some act := (if L < outLanes then none else act) |
         let (ls, vs) ← laneLoop L cname isTup fails rty0 (pts.zip xs0) rs act
         return (s1 ++ ls, vs)
-      -- on more lanes the loop is a cold function of its own, given the mask of the running lanes
+      -- on more lanes the loop is a function of its own (cold as the scalar one), given the mask of the running lanes
       let vname := s!"{name}_lanes_x{L}"
       let vcname := s!"mathri_{vname}"
       let isTup' := rs.length != 1
@@ -700,7 +700,7 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
         let st' ← get
         set { st with funs := st'.funs, tabs := st'.tabs }
         let f : Fun := {
-          name := vname, hint := some .cold,
+          name := vname, hint := some hint, noinline := true,
           struct_ := if isTup' then s!"{rty} \{ {" ".intercalate fields.toList} };\n" else "",
           proto := s!"{rty} {vcname}({", ".intercalate (ps'.push s!"mv_mx{L} act").toList})",
           body := " {\n" ++ "\n".intercalate (indent (ls.push ret)).toList ++ "\n}\n",
@@ -1231,7 +1231,7 @@ partial def dropFlags {Γ : List Ty} {t : Ty} : Exp Γ t → Exp Γ t
   | .call name hint body args params =>
     -- a cold function is the scalar one, called on each lane
     let hint := if vecRest.contains name then .dontCare else hint
-    .call name hint (if hint == .cold then body else dropFlags body) (dropFlags args) params
+    .call name hint (if byLane name hint then body else dropFlags body) (dropFlags args) params
   | .prim p args => .prim p (dropFlags args)
   | .note n e => .note n (dropFlags e)
   | .fail args => .fail (dropFlags args)
