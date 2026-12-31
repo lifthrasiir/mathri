@@ -91,7 +91,15 @@ No division either. Each binade from `2^-5` to `8` has 16 cells, and each cell i
     r  = ofBits(ax) - ofBits((ax & 0xfff80000) + 0x40000)   exact in binary32
     y  = Estrin's scheme on TH[a … a+7], with the sign of x
 
-Below `2^-5`, `y = x + x·x²·(t0 + … + t4·x^8)`.
+For `2^-12 ≤ |x| < 2^-5`, `y = x + x·x²·(t0 + … + t4·x^8)`.
+
+For `|x| < 2^-12` and for finite `|x| ≥ 10`, the program evaluates the corresponding
+expression of the general kernel inline. The first one multiplies by a binary64 number
+just below one, the second rounds a signed binary64 number close to one. This lets an
+SPMD call on a mixture of the two finish without calling a scalar helper per lane.
+Only `8 ≤ |x| < 10` and nonfinite inputs still go through the cold call.
+[`tanhEndFn_spec`](../Mathri/Sinh/F32/CR/TanhSpec.lean) identifies both paths with
+the original program in every rounding mode.
 
 The rows are checked by the kernel of Lean ([`TanhRow.lean`](../Mathri/Sinh/F32/CR/TanhRow.lean)). As
 

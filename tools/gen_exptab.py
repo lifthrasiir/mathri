@@ -626,12 +626,12 @@ theorem ok : TanhOK TH {nm} hard hardS :=
   ⟨by decide +kernel, TH_ok, by decide +kernel, cells, small⟩
 
 /-- `mathri_tanhf_cr` with FMA. -/
-def fn : Fn1 := tanhFn TH {slow}fn "mathri_tanhf_cr"
+def fn : Fn1 := tanhEndFn TH {slow}fn "mathri_tanhf_cr"
 
 /-- **`mathri_tanhf_cr` with FMA is correctly rounded in every rounding mode**, under
 `Mathri.TMD.tanhf_cell`. -/
 theorem spec (m : Mode) : TanhSpec32RM m (fn.runM m) :=
-  tanhFn_spec ok Mathri.TMD.tanhf_cell m ({slow}spec m) _
+  tanhEndFn_spec ok Mathri.TMD.tanhf_cell m ({slow}spec m) _
 
 /-- `mathri_tanhf_cr` with FMA in round-to-nearest, as the family promises. -/
 def cr : CertifiedTanhfCR where

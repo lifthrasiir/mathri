@@ -132,4 +132,60 @@ theorem tanhFn_spec {T : List (BitVec 64)} {near : List (ℕ × ℕ)} {hard hard
   · rw [tanhFn_runM, fastF_nan range_ok _ _ hx, fastF_nan rangeS_ok _ _ hx]; exact hs.2.2.2.1 x hx
   · rw [tanh_off _ _ _ _ (by rw [F32.word_zero hx h0]; decide)]; exact hs.2.2.2.2 x hx h0
 
+open Mathri.CellPoly
+
+/-- Inline the two endpoint cases of the fallback so a mixed vector of very small and
+saturated values can finish without a call for each lane. -/
+def tanhEndIR (slow : Fn1) : Exp [.u32, .f32] .f32 :=
+  let ax : Exp [.u32, .f32] .u32 := .and (v# 0) (.word 0x7fffffff#32)
+  .ite (.ult ax (.word 0x39800000#32)) (hcpTinyIR .tanh)
+    (.ite (.ult (.isub ax (.word 0x41200000#32)) (.word 0x3e600000#32))
+      (hcpBigIR .tanh) (coldIR slow))
+
+/-- The FMA table kernel, with only the middle gap and the nonfinite inputs left cold. -/
+def tanhEndFn (T : List (BitVec 64)) (slow : Fn1) (name : String) : Fn1 :=
+  ⟨name, .let_ "ux" (.bits (v# 0))
+    (branchIR range (cellIR T) (branchIR rangeS smallIR (tanhEndIR slow)))⟩
+
+private theorem tanhEndIR_evalM (m : Mode) (W : HCPWords) (E : List (Nat × Nat)) (H : ExHash)
+    (s : String) (x : Binary32) :
+    (tanhEndIR (hcpFn W .tanh E H s)).evalM m (fun w => ExecFloat.Binary.ofNatBits w)
+      (.cons (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (.cons x .nil)) =
+      (hcpFn W .tanh E H s).runM m x := by
+  have hc : ∀ ux : BitVec 32, (coldIR (hcpFn W .tanh E H s)).evalM m
+      (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) =
+      (hcpFn W .tanh E H s).runM m x := by intro; rfl
+  unfold tanhEndIR
+  simp only [Exp.evalM, Env.get, decide_eq_true_eq, hc]
+  split
+  · next ht =>
+    unfold hcpFn Fn1.runM hcpIR
+    simp only [Exp.evalM, Env.get, decide_eq_true_eq, wHTiny, ht, ite_true]
+  · next ht =>
+    split
+    · next hb =>
+      unfold hcpFn Fn1.runM hcpIR
+      simp only [Exp.evalM, Env.get, decide_eq_true_eq, wHTiny, ht, ite_false, hcpLim]
+      rw [BitVec.toNat_sub] at hb
+      have : (0x41200000#32).toNat = 0x41200000 := rfl
+      have : (0x7f800000#32).toNat = 0x7f800000 := rfl
+      have : (0x3e600000#32).toNat = 0x3e600000 := rfl
+      split_ifs <;> first | rfl | omega
+    · rfl
+
+theorem tanhEndFn_spec {T : List (BitVec 64)} {near : List (ℕ × ℕ)} {hard hardS : List (ℕ × List ℕ)}
+    (h : TanhOK T near hard hardS)
+    (hax : Mathri.TMD.HypCell Real.tanh 0x39800000 0x41200000 near) (m : Mode)
+    {W : HCPWords} {E : List (Nat × Nat)} {H : ExHash} {s : String}
+    (hs : TanhSpec32RM m ((hcpFn W .tanh E H s).runM m)) (name : String) :
+    TanhSpec32RM m ((tanhEndFn T (hcpFn W .tanh E H s) name).runM m) := by
+  have he : (tanhEndFn T (hcpFn W .tanh E H s) name).runM m =
+      (tanhFn T (hcpFn W .tanh E H s) name).runM m := by
+    funext x
+    rw [tanhFn_runM]
+    exact branchIR_evalM m range (cellIR_evalM T m) _ x
+      (branchIR_evalM m rangeS (smallIR_evalM m) _ x (tanhEndIR_evalM m W E H s x))
+  rw [he]
+  exact tanhFn_spec h hax m hs name
+
 end Mathri.Sinh.Tanh
