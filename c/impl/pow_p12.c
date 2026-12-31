@@ -317,9 +317,8 @@ MATHRI_IMPL double mathri_impl_pow_p12(double x, double y) {
   const double kd10 = k_f64[10];
   const uint64_t lo = (0 - (mathri_bits64(x) >> 63)) & UINT64_C(0x4340000000000000);
   if ((mathri_nbit64(mathri_abits64(x) - UINT64_C(0x10000000000000) < UINT64_C(0x7fe0000000000000)) | mathri_nbit64(mathri_abits64(y) - lo < UINT64_C(0x7ff0000000000000) - lo)) == 0) {
-    const double ax = mathri_fabs(x);
     // log2 x = s + log2(1 + r): z = 2^-k*x, r = z*R[i] - 1 (exact), s = k - log2 R[i]
-    const uint64_t ix = mathri_bits64(ax);
+    const uint64_t ix = mathri_abits64(x);
     const uint64_t u = ix + UINT64_C(0x19955555555555);
     const uint64_t i = ((u >> 44) & 0xff) << 2;
     const double r = mathri_fma(mathri_double(ix - ((u >> 52) << 52) + UINT64_C(0x4000000000000000)), mathri_double(mathri_tab_pow_log_tab[(uint32_t)i]), -0x1p0);
@@ -446,9 +445,8 @@ MATHRI_IMPL double mathri_impl_pow_p12(double x, double y) {
   const double kd10 = k_f64[10];
   const uint64_t lo = (0 - (mathri_bits64(x) >> 63)) & UINT64_C(0x4340000000000000);
   if ((mathri_nbit64(mathri_abits64(x) - UINT64_C(0x10000000000000) < UINT64_C(0x7fe0000000000000)) | mathri_nbit64(mathri_abits64(y) - lo < UINT64_C(0x7ff0000000000000) - lo)) == 0) {
-    const double ax = mathri_fabs(x);
     // log2 x = s + log2(1 + r): z = 2^-k*x, r = z*R[i] - 1 (exact), s = k - log2 R[i]
-    const uint64_t ix = mathri_bits64(ax);
+    const uint64_t ix = mathri_abits64(x);
     const uint64_t u = ix + UINT64_C(0x19955555555555);
     const uint64_t i = ((u >> 44) & 0xff) << 2;
     const double z = mathri_double(ix - ((u >> 52) << 52) + UINT64_C(0x4000000000000000));

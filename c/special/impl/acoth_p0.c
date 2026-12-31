@@ -59,7 +59,7 @@ MATHRI_IMPL double mathri_impl_acoth_p0(double x) {
     }
     return mathri_flipsignd(v4, mathri_bits64(x));
   } else {
-    if (mathri_bits64(a) == UINT64_C(0x3ff0000000000000)) {
+    if (mathri_abits64(x) == UINT64_C(0x3ff0000000000000)) {
       mathri_flag_divbyzero_d(0.0);
       return mathri_flipsignd(mathri_double(UINT64_C(0x7ff0000000000000)), mathri_bits64(x));
     } else {

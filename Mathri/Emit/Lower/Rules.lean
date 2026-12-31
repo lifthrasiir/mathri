@@ -1,10 +1,11 @@
 /-
 The rules of `Mathri.Emit.Lower` that look at one node and its parts: tests for equality and zero, signs
-moved in a float register, the low bits of a word, and names for the operands of a comparison.
+moved in a float register, the word of `|x|`, the low bits of a word, and names for the operands of a comparison.
 -/
 module
 
 public import Mathri.Emit.Lower.Select
+import Mathri.F64.Bits
 
 @[expose] public section
 
@@ -150,6 +151,74 @@ theorem signRule_good : Good signRule := by
   · exact signF_same _
   · exact signD_same _
   · exact .refl _
+
+/-! ## The word of `|x|`, from that of `x` -/
+
+/-- `x` if the expression is the double `|x|` of a variable `x`: its word with the sign cleared. -/
+def isAbsVar {t : Ty} : Exp Γ t → Bool
+  | .ofBits64 a => match a with
+    | .and b w => match b with
+      | .bits64 (.var _) => isW 0x7fffffffffffffff w
+      | _ => false
+    | _ => false
+  | _ => false
+
+theorem isAbsVar_hasFail {t : Ty} {e : Exp Γ t} (h : isAbsVar e = true) : e.hasFail = false := by
+  unfold isAbsVar at h
+  repeat' split at h
+  all_goals first
+    | cases h
+    | (rename_i w _ _; cases w <;> first | rfl | simp [isW] at h)
+
+/-- The word of a double, without the way through a float register. -/
+def wordOf {t : Ty} : Exp Γ t → Option (Exp Γ .u64)
+  | .ofBits64 a => some a
+  | _ => none
+
+theorem wordOf_spec {e : Exp Γ .f64} {a : Exp Γ .u64} (h : wordOf e = some a) : e = .ofBits64 a := by
+  cases e <;> simp [wordOf] at h
+  rw [h]
+
+/-- The word of a variable that is `|x|` is computed from the word of `x`. Left to the compiler, that is a
+mask of 63 bits, for which x86 compilers take `bzhi` with a false dependency (`mathri_abits64`). -/
+def absHook : Hook where
+  node := fun D e => match e with
+    | .bits64 (.var i) => ((D.look i).bind wordOf).getD (.bits64 (.var i))
+    | e => e
+  keep := fun _ e => if isAbsVar e then some e.lift else none
+
+theorem absHook_sound : absHook.Sound where
+  eval := fun D e m pool ρ h => by
+    unfold absHook; dsimp only; split
+    · rename_i i
+      cases hd : (D.look i).bind wordOf with
+      | none => rfl
+      | some a =>
+        obtain ⟨d, h1, h2⟩ := Option.bind_eq_some_iff.1 hd
+        have hv := (h.look i d h1).1
+        rw [wordOf_spec h2] at hv
+        simp only [Option.getD_some, Exp.evalM] at hv ⊢
+        rw [← hv, Mathri.F64.toNatBits_ofNatBits64 _ (BitVec.isLt _)]
+        simp
+    · rfl
+  fails := fun D e pool ρ h => by
+    unfold absHook; dsimp only; split
+    · rename_i i
+      cases hd : (D.look i).bind wordOf with
+      | none => rfl
+      | some a =>
+        obtain ⟨d, h1, h2⟩ := Option.bind_eq_some_iff.1 hd
+        have hf := (h.look i d h1).2
+        rw [wordOf_spec h2] at hf
+        exact Exp.failsP_of_hasFail _ _ (by simpa [Exp.hasFail] using hf) _
+    · rfl
+  keep := fun D e d m pool ρ h hd => by
+    unfold absHook at hd; dsimp only at hd
+    split at hd
+    · rename_i hi
+      cases hd
+      exact ⟨Exp.lift_evalM .., by rw [Exp.lift_hasFail]; exact isAbsVar_hasFail hi⟩
+    · cases hd
 
 /-! ## The low bits of a word: without a wide constant -/
 

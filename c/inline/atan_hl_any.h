@@ -17,7 +17,7 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_atan_hl_any_r mat
   const double a = mathri_fabs(x);
   double ph;
   double pl;
-  if (mathri_expect(mathri_bits64(a) < UINT64_C(0x406fe00000000000), 1)) {
+  if (mathri_expect(mathri_abits64(x) < UINT64_C(0x406fe00000000000), 1)) {
     const struct mathri_atan64_any_r res = mathri_atan64_any(a, 0.0);
     const double h = res.r0;
     const double l = res.r1;

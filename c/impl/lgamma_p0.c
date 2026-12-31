@@ -5001,9 +5001,8 @@ MATHRI_IMPL_TRY double mathri_impl_lgamma_p0_any(double x) {
     v0 = mathri_bits64(x) - UINT64_C(0x4450000000000000) < UINT64_C(0x32a0000000000000);
   }
   if (v0) {
-    const double a = mathri_fabs(x);
     // x = 2^kk * z, z near 1; iw = table index; zh = the high 26 bits of z
-    const uint64_t ix = mathri_bits64(a);
+    const uint64_t ix = mathri_abits64(x);
     const uint64_t u = ix + UINT64_C(0x19955555555555);
     const uint64_t kk = u >> 52;
     const uint64_t iw = u >> 45;
@@ -5094,9 +5093,8 @@ MATHRI_IMPL_TRY double mathri_impl_lgamma_p0_any(double x) {
           const double q_1 = res_4.r0;
           const double o = res_4.r1;
           const double E = mathri_double((mathri_tab_tgamma_quick_cell + (r_2 & 1008))[13]) * 0x1.4p2;
-          const double a_2 = mathri_fabs(q_1);
           // x = 2^kk * z, z near 1; iw = table index; zh = the high 26 bits of z
-          const uint64_t ix_1 = mathri_bits64(a_2);
+          const uint64_t ix_1 = mathri_abits64(q_1);
           const uint64_t u_1 = ix_1 + UINT64_C(0x19955555555555);
           const uint64_t kk_1 = u_1 >> 52;
           const uint64_t iw_1 = u_1 >> 45;
@@ -5124,7 +5122,7 @@ MATHRI_IMPL_TRY double mathri_impl_lgamma_p0_any(double x) {
           const double W = v2_1 * kd12 + mathri_fabs(h_2) * kd13 + E * kd14;
           int v8;
           if (W < mathri_fabs(h_3) * kd11) {
-            v8 = mathri_not(mathri_bits64(a_2) == UINT64_C(0x3ff0000000000000));
+            v8 = mathri_not(mathri_abits64(q_1) == UINT64_C(0x3ff0000000000000));
           } else {
             v8 = 0;
           }
@@ -5242,9 +5240,8 @@ MATHRI_IMPL_TRY double mathri_impl_lgamma_p0_any(double x) {
     v0 = mathri_bits64(x) - UINT64_C(0x4450000000000000) < UINT64_C(0x32a0000000000000);
   }
   if (v0) {
-    const double a = mathri_fabs(x);
     // x = 2^kk * z, z near 1; iw = table index; zh = the high 26 bits of z
-    const uint64_t ix = mathri_bits64(a);
+    const uint64_t ix = mathri_abits64(x);
     const uint64_t u = ix + UINT64_C(0x19955555555555);
     const uint64_t kk = u >> 52;
     const uint64_t iw = u >> 45;
@@ -5335,9 +5332,8 @@ MATHRI_IMPL_TRY double mathri_impl_lgamma_p0_any(double x) {
           const double q_1 = res_4.r0;
           const double o = res_4.r1;
           const double E = mathri_double((mathri_tab_tgamma_quick_cell + (r_2 & 1008))[13]) * 0x1.4p2;
-          const double a_2 = mathri_fabs(q_1);
           // x = 2^kk * z, z near 1; iw = table index; zh = the high 26 bits of z
-          const uint64_t ix_1 = mathri_bits64(a_2);
+          const uint64_t ix_1 = mathri_abits64(q_1);
           const uint64_t u_1 = ix_1 + UINT64_C(0x19955555555555);
           const uint64_t kk_1 = u_1 >> 52;
           const uint64_t iw_1 = u_1 >> 45;
@@ -5365,7 +5361,7 @@ MATHRI_IMPL_TRY double mathri_impl_lgamma_p0_any(double x) {
           const double W = v2_1 * kd12 + mathri_fabs(h_2) * kd13 + E * kd14;
           int v8;
           if (W < mathri_fabs(h_3) * kd11) {
-            v8 = mathri_not(mathri_bits64(a_2) == UINT64_C(0x3ff0000000000000));
+            v8 = mathri_not(mathri_abits64(q_1) == UINT64_C(0x3ff0000000000000));
           } else {
             v8 = 0;
           }

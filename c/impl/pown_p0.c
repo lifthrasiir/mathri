@@ -360,10 +360,9 @@ MATHRI_IMPL double mathri_impl_pown_p0(double x, int64_t n) {
     // sg: the sign of x^n, the sign word of x times the low bit of n
     const uint64_t sg = mathri_bits64(x) & (n_u << 63);
     const double y = mathri_i2d(n_u);
-    const double ax = mathri_fabs(x);
     // log2 x = (s0 + ll) + log2(1 + r): z = 2^-k*x, r = z*R[i] - 1 (exact), s0 + ll = k -
     // log2 R[i]
-    const uint64_t ix = mathri_bits64(ax);
+    const uint64_t ix = mathri_abits64(x);
     const uint64_t u = ix + UINT64_C(0x19955555555555);
     const uint64_t i = ((u >> 44) & 0xff) << 2;
     const double r = mathri_fma(mathri_double(ix - ((u >> 52) << 52) + UINT64_C(0x4000000000000000)), mathri_double(mathri_tab_pow_log_tab[(uint32_t)i]), -0x1p0);
@@ -518,10 +517,9 @@ MATHRI_IMPL double mathri_impl_pown_p0(double x, int64_t n) {
     // sg: the sign of x^n, the sign word of x times the low bit of n
     const uint64_t sg = mathri_bits64(x) & (n_u << 63);
     const double y = mathri_i2d(n_u);
-    const double ax = mathri_fabs(x);
     // log2 x = (s0 + ll) + log2(1 + r): z = 2^-k*x, r = z*R[i] - 1 (exact), s0 + ll = k -
     // log2 R[i]
-    const uint64_t ix = mathri_bits64(ax);
+    const uint64_t ix = mathri_abits64(x);
     const uint64_t u = ix + UINT64_C(0x19955555555555);
     const uint64_t i = ((u >> 44) & 0xff) << 2;
     const double z = mathri_double(ix - ((u >> 52) << 52) + UINT64_C(0x4000000000000000));

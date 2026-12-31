@@ -14,6 +14,7 @@ The passes, in order:
 * `mergeRule`: in the body of a cold function, one branch for neighbouring choices on a condition;
 * `selectHook`: selects for choices between cheap arms, branches for the others, neither for a choice
   that the branches around it decide; the low bits of a word;
+* `absHook`: the word of a variable that is `|x|`, from the word of `x`;
 * `signRule`, `lowRule`: signs moved in a float register, masks without wide constants;
 * `rows`: the entries of a table's row, each read from the start of the row.
 
@@ -37,7 +38,7 @@ lowered when they are printed. -/
 def lower {Γ : List Ty} {t : Ty} (e : Exp Γ t) (cold : Bool := false) : Exp Γ t :=
   let e := ((e.bottomUp phRule cold).bottomUp eqRule cold).bottomUp nameRule cold
   let e := walk pickHook .empty (walk inlineHook .empty e)
-  let e := walk selectHook .empty (e.bottomUp mergeRule cold)
+  let e := walk absHook .empty (walk selectHook .empty (e.bottomUp mergeRule cold))
   rows false ((e.bottomUp signRule cold).bottomUp lowRule cold)
 
 /-- **Lowering keeps the meaning**: the same value in every rounding mode, and the same failures. -/
@@ -45,6 +46,7 @@ theorem lower_same {Γ : List Ty} {t : Ty} (e : Exp Γ t) (cold : Bool) : (lower
   (rows_same _ _).trans <|
   (Exp.bottomUp_same lowRule_good _ _).trans <|
   (Exp.bottomUp_same signRule_good _ _).trans <|
+  (walk_same absHook_sound _).trans <|
   (walk_same selectHook_sound _).trans <|
   (Exp.bottomUp_same mergeRule_good _ _).trans <|
   (walk_same pickHook_sound _).trans <|

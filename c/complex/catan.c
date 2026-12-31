@@ -345,12 +345,12 @@ static MATHRI_NOINLINE MATHRI_UNUSED struct mathri_c64 mathri_impl_catan_pe4_any
   const double ax = mathri_fabs(y);
   const double ay = mathri_fabs(x);
   int v1;
-  if (mathri_bits64(ax) - 1 < UINT64_C(0x7fefffffffffffff)) {
+  if (mathri_abits64(y) - 1 < UINT64_C(0x7fefffffffffffff)) {
     int v0;
-    if (mathri_bits64(ax) == UINT64_C(0x3ff0000000000000)) {
+    if (mathri_abits64(y) == UINT64_C(0x3ff0000000000000)) {
       v0 = 0;
     } else {
-      v0 = mathri_bits64(ay) - UINT64_C(0x210000000000000) < UINT64_C(0x7de0000000000000);
+      v0 = mathri_abits64(x) - UINT64_C(0x210000000000000) < UINT64_C(0x7de0000000000000);
     }
     v1 = v0;
   } else {

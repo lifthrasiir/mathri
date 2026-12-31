@@ -985,7 +985,7 @@ MATHRI_IMPL double mathri_impl_tanh_cr(double x) {
     const double d = Ts - y + l;
     const double E = mathri_fma(mathri_fabs(l), kd0, kd1);
     const double ay = mathri_fabs(y);
-    if (mathri_bits64(ay - (mathri_fabs(d) + E)) == mathri_bits64(ay)) {
+    if (mathri_bits64(ay - (mathri_fabs(d) + E)) == mathri_abits64(y)) {
       return y;
     } else {
       return mathri_tanh_cr_mid(x);
@@ -1171,7 +1171,7 @@ MATHRI_IMPL double mathri_impl_tanh_cr(double x) {
     const double d = Ts - y + l;
     const double E = mathri_fabs(l) * kd0 + mathri_seld_lt64(mathri_abits64(x), UINT64_C(0x4010000000000000), kd1, kd2);
     const double ay = mathri_fabs(y);
-    if (mathri_bits64(ay - (mathri_fabs(d) + E)) == mathri_bits64(ay)) {
+    if (mathri_bits64(ay - (mathri_fabs(d) + E)) == mathri_abits64(y)) {
       return y;
     } else {
       return mathri_tanh_cr_nf_full(x);

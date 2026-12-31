@@ -105,7 +105,7 @@ MATHRI_IMPL double mathri_impl_acsch_p0(double x) {
     }
     return mathri_flipsignd(v13, mathri_bits64(x));
   } else {
-    if (mathri_bits64(a) == 0) {
+    if (mathri_abits64(x) == 0) {
       mathri_flag_divbyzero_d(0.0);
       return mathri_flipsignd(mathri_double(UINT64_C(0x7ff0000000000000)), mathri_bits64(x));
     } else {

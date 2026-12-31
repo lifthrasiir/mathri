@@ -1105,7 +1105,7 @@ MATHRI_IMPL double mathri_impl_cosh_p0_any(double x) {
   const double kd0 = k_f64[0];
   // cosh x = (e^a + e^-a)/2, a = |x|.
   const double a = mathri_fabs(x);
-  if (mathri_expect(mathri_bits64(a) < UINT64_C(0x4085900000000000), 1)) {
+  if (mathri_expect(mathri_abits64(x) < UINT64_C(0x4085900000000000), 1)) {
     const struct mathri_cosh_any_nf_exp_r res = mathri_cosh_any_nf_exp(a);
     const double t1 = res.r0;
     const double q1 = res.r1;
@@ -1129,7 +1129,7 @@ MATHRI_IMPL double mathri_impl_cosh_p0_any(double x) {
     return mathri_seld_lt64(mathri_bits64(y), UINT64_C(0x3ff0000000000000), 0x1p0, y);
   } else {
     // a >= 690: e^-a does not count; (e^(a/2))^2/2.
-    if (UINT64_C(0x408633ce8fb9f87d) < mathri_bits64(a)) {
+    if (UINT64_C(0x408633ce8fb9f87d) < mathri_abits64(x)) {
       // Overflow: +inf in every mode; the product raises the flag.
       const double y_2 = kd0 * kd0;
       return mathri_seld_lt64(UINT64_C(0x7feffffffffffffe), mathri_bits64(y_2), mathri_double(UINT64_C(0x7ff0000000000000)), y_2);

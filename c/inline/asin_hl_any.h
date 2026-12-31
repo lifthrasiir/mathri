@@ -19,10 +19,10 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_asin_hl_any_r mat
   const double h = res.r0;
   const double l = res.r1;
   // arcsin a = atan below 0.7, pi/2 - atan above: C + H.
-  const double H = mathri_negd_lt64(mathri_bits64(a), UINT64_C(0x3fe6666666666666), -h);
-  const double L = mathri_negd_lt64(mathri_bits64(a), UINT64_C(0x3fe6666666666666), -l);
-  const double Ch = mathri_seld_lt64(mathri_bits64(a), UINT64_C(0x3fe6666666666666), 0.0, kd1);
-  const double Cl = mathri_seld_lt64(mathri_bits64(a), UINT64_C(0x3fe6666666666666), 0.0, kd0);
+  const double H = mathri_negd_lt64(mathri_abits64(x), UINT64_C(0x3fe6666666666666), -h);
+  const double L = mathri_negd_lt64(mathri_abits64(x), UINT64_C(0x3fe6666666666666), -l);
+  const double Ch = mathri_seld_lt64(mathri_abits64(x), UINT64_C(0x3fe6666666666666), 0.0, kd1);
+  const double Cl = mathri_seld_lt64(mathri_abits64(x), UINT64_C(0x3fe6666666666666), 0.0, kd0);
   const double s = Ch + H;
   // arcsin is odd: the sign of x on both parts.
   return (struct mathri_asin_hl_any_r){ mathri_flipsignd(s, mathri_bits64(x)), mathri_flipsignd(Ch - s + H + (Cl + L), mathri_bits64(x)) };

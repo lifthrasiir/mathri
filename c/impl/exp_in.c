@@ -2221,7 +2221,7 @@ MATHRI_IMPL mathri_f64_in mathri_impl_exp_in_any(double x) {
   if (mathri_abits64(x) - UINT64_C(0x3c70000000000000) < UINT64_C(0x120000000000000)) {
     // Tiny |x|: e^x = 1 + x + x^2/2 + ..., with |x| = a + b split at 27 bits
     const double ax = mathri_fabs(x);
-    const double a = mathri_double(mathri_bits64(ax) & UINT64_C(0xfffffffff8000000));
+    const double a = mathri_double(mathri_abits64(x) & UINT64_C(0xfffffffff8000000));
     const double b = ax - a;
     const double h2 = a * a * 0x1p-1;
     const double ab = a * b;
@@ -2230,7 +2230,7 @@ MATHRI_IMPL mathri_f64_in mathri_impl_exp_in_any(double x) {
       const double c = 0x1p0 + ax;
       const double r = c - 0x1p0;
       // g = 1 + the multiple of 2^-52 at most |x|: c, moved down where it was rounded up
-      const uint64_t g = mathri_bits64(c) - mathri_bit64(mathri_bits64(ax) < mathri_abits64(r));
+      const uint64_t g = mathri_bits64(c) - mathri_bit64(mathri_abits64(x) < mathri_abits64(r));
       const double D = ax - (mathri_double(g) - 0x1p0);
       // s has the sign of e^x - (g + 2^-52)
       const double s = D - kd0 + h2 + ab + rest;
@@ -2242,7 +2242,7 @@ MATHRI_IMPL mathri_f64_in mathri_impl_exp_in_any(double x) {
       const double c_1 = 0x1p0 - ax;
       const double r_1 = 0x1p0 - c_1;
       // g = 1 - the multiple of 2^-53 at most |x|: c, moved up where it was rounded down
-      const uint64_t g_1 = mathri_bits64(c_1) + mathri_bit64(mathri_bits64(ax) < mathri_abits64(r_1));
+      const uint64_t g_1 = mathri_bits64(c_1) + mathri_bit64(mathri_abits64(x) < mathri_abits64(r_1));
       const double D_1 = ax - (0x1p0 - mathri_double(g_1));
       // s has the sign of e^x - g
       const double s_1 = h2 - D_1 + ab + rest;
@@ -2371,7 +2371,7 @@ MATHRI_IMPL mathri_f64_in mathri_impl_exp_in_any(double x) {
   if (mathri_abits64(x) - UINT64_C(0x3c70000000000000) < UINT64_C(0x120000000000000)) {
     // Tiny |x|: e^x = 1 + x + x^2/2 + ..., with |x| = a + b split at 27 bits
     const double ax = mathri_fabs(x);
-    const double a = mathri_double(mathri_bits64(ax) & UINT64_C(0xfffffffff8000000));
+    const double a = mathri_double(mathri_abits64(x) & UINT64_C(0xfffffffff8000000));
     const double b = ax - a;
     const double h2 = a * a * 0x1p-1;
     const double ab = a * b;
@@ -2380,7 +2380,7 @@ MATHRI_IMPL mathri_f64_in mathri_impl_exp_in_any(double x) {
       const double c = 0x1p0 + ax;
       const double r = c - 0x1p0;
       // g = 1 + the multiple of 2^-52 at most |x|: c, moved down where it was rounded up
-      const uint64_t g = mathri_bits64(c) - mathri_bit64(mathri_bits64(ax) < mathri_abits64(r));
+      const uint64_t g = mathri_bits64(c) - mathri_bit64(mathri_abits64(x) < mathri_abits64(r));
       const double D = ax - (mathri_double(g) - 0x1p0);
       // s has the sign of e^x - (g + 2^-52)
       const double s = D - kd0 + h2 + ab + rest;
@@ -2392,7 +2392,7 @@ MATHRI_IMPL mathri_f64_in mathri_impl_exp_in_any(double x) {
       const double c_1 = 0x1p0 - ax;
       const double r_1 = 0x1p0 - c_1;
       // g = 1 - the multiple of 2^-53 at most |x|: c, moved up where it was rounded down
-      const uint64_t g_1 = mathri_bits64(c_1) + mathri_bit64(mathri_bits64(ax) < mathri_abits64(r_1));
+      const uint64_t g_1 = mathri_bits64(c_1) + mathri_bit64(mathri_abits64(x) < mathri_abits64(r_1));
       const double D_1 = ax - (0x1p0 - mathri_double(g_1));
       // s has the sign of e^x - g
       const double s_1 = h2 - D_1 + ab + rest;

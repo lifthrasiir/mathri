@@ -1167,7 +1167,7 @@ MATHRI_IMPL mathri_f32_in mathri_impl_tanpif_in(float x) {
           const uint32_t sgC = ((uint32_t)mathri_bits64(s) & 1) ^ mathri_bit32(v < 0.0);
           if (0.0 < rs) {
             if (0.0 < rc) {
-              if (mathri_bits64(rs) == mathri_bits64(rc)) {
+              if (mathri_bits64(rs) == mathri_abits64(v)) {
                 // rs = rc (|x| an odd multiple of 1/4): tanpi is exactly +-1.
                 const float e = mathri_self_eq32(sgS ^ sgC, 1, -0x1p0f, 0x1p0f);
                 return (struct mathri_f32_in){ e, e };
@@ -1283,7 +1283,7 @@ MATHRI_IMPL mathri_f32_in mathri_impl_tanpif_in(float x) {
           const uint32_t sgC = ((uint32_t)mathri_bits64(s) & 1) ^ mathri_bit32(v < 0.0);
           if (0.0 < rs) {
             if (0.0 < rc) {
-              if (mathri_bits64(rs) == mathri_bits64(rc)) {
+              if (mathri_bits64(rs) == mathri_abits64(v)) {
                 // rs = rc (|x| an odd multiple of 1/4): tanpi is exactly +-1.
                 const float e = mathri_self_eq32(sgS ^ sgC, 1, -0x1p0f, 0x1p0f);
                 return (struct mathri_f32_in){ e, e };

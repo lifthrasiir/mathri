@@ -14,7 +14,7 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_gam64_lg_lnabs_r 
   const double kd0 = k_f64[0];
   // log |x| for tiny x.
   const double a = mathri_fabs(x);
-  if (mathri_expect(mathri_bits64(a) < UINT64_C(0x10000000000000), 0)) {
+  if (mathri_expect(mathri_abits64(x) < UINT64_C(0x10000000000000), 0)) {
     // Subnormal |x|: log(|x| * 2^54) - log(2^54).
     const struct mathri_gam64_lndd_r res = mathri_gam64_lndd(a * kd0, 0.0);
     const double lh = res.r0;

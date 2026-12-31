@@ -17,7 +17,7 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_acos_hl_any_r mat
   const double kd3 = k_f64[3];
   // In any rounding mode: h + l ~ arccos x, for |x| < 1.
   const double a = mathri_fabs(x);
-  if (mathri_expect(mathri_bits64(a) < UINT64_C(0x3e40000000000000), 0)) {
+  if (mathri_expect(mathri_abits64(x) < UINT64_C(0x3e40000000000000), 0)) {
     // arccos x = pi/2 - x up to x^3.
     return (struct mathri_acos_hl_any_r){ kd0, kd1 - x };
   } else {
@@ -29,12 +29,12 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_acos_hl_any_r mat
     const double L1 = mathri_xsgnd_64(-l, mathri_bits64(x));
     const double H2 = mathri_xsgnd_64(h, mathri_bits64(x));
     const double L2 = mathri_xsgnd_64(l, mathri_bits64(x));
-    const double H = mathri_seld_lt64(mathri_bits64(a), UINT64_C(0x3fe6666666666666), H1, H2);
-    const double L = mathri_seld_lt64(mathri_bits64(a), UINT64_C(0x3fe6666666666666), L1, L2);
+    const double H = mathri_seld_lt64(mathri_abits64(x), UINT64_C(0x3fe6666666666666), H1, H2);
+    const double L = mathri_seld_lt64(mathri_abits64(x), UINT64_C(0x3fe6666666666666), L1, L2);
     const double Cn = mathri_seld_pos64(mathri_bits64(x), 0.0, kd3);
-    const double Ch = mathri_seld_lt64(mathri_bits64(a), UINT64_C(0x3fe6666666666666), kd0, Cn);
+    const double Ch = mathri_seld_lt64(mathri_abits64(x), UINT64_C(0x3fe6666666666666), kd0, Cn);
     const double Dn = mathri_seld_pos64(mathri_bits64(x), 0.0, kd2);
-    const double Cl = mathri_seld_lt64(mathri_bits64(a), UINT64_C(0x3fe6666666666666), kd1, Dn);
+    const double Cl = mathri_seld_lt64(mathri_abits64(x), UINT64_C(0x3fe6666666666666), kd1, Dn);
     const double s = Ch + H;
     return (struct mathri_acos_hl_any_r){ s, Ch - s + H + (Cl + L) };
   }
