@@ -2,12 +2,12 @@
 The faithful binary64 `erfc` without FMA in the caller's mode on every finite input (docs/erfc.md), the
 program of `mathri_erfc_pN` outside round-to-nearest. On `ax` the word of `|x|`:
 
-    |x| < 2^-54:        1 - t,   t = 0 at 0, else 2^-1022 with the sign of x
+    |x| < 2^-54:        1
     2^-54 ≤ |x| < 26:   `Mathri.Erfc.c64IR` of the directed modes
     26 ≤ x < 27.25:     the big path on x; where r·2^-K is subnormal, its nearest multiple of 2^-1074, in
                         integers
     27.25 ≤ x:          2^-1022·2^-1022
-    x ≤ -26:            2 - 2^-1022
+    x ≤ -26:            2
 -/
 module
 
@@ -51,19 +51,14 @@ noncomputable def ntSubM (m : Mode) (x : Binary64) : Binary64 :=
   let B := c64BigM m Mathri.Erfc.F64.Data.words x (absW x)
   ntFin m (mul64M m (e64Fin true m B.2.1 B.2.2) (f64w ((1623#64 - (B.1 >>> 8)) <<< 52).toNat))
 
-/-- `0` at `0`, else `2^-1022` with the sign of `x`. -/
-def ntT (x : Binary64) : Binary64 :=
-  ExecFloat.Binary.ofNatBits (if absW x = 0#64 then 0#64
-    else (bits64 x &&& 0x8000000000000000#64) ||| 0x0010000000000000#64).toNat
-
 /-- The program. -/
 noncomputable def ntM (m : Mode) (x : Binary64) : Binary64 :=
-  if (absW x).toNat < ntLo then sub64M m (f64w wOne64) (ntT x)
+  if (absW x).toNat < ntLo then f64w wOne64
   else if (absW x).toNat < wAlt then c64F true m Erf.F64.Data.words Mathri.Erfc.F64.Data.words x
   else if (bits64 x).toNat < 0x8000000000000000 then
     if (absW x).toNat < wZero then ntSubM m x
     else mul64M m (f64w 0x0010000000000000) (f64w 0x0010000000000000)
-  else sub64M m (f64w wTwo) (f64w 0x0010000000000000)
+  else f64w wTwo
 
 /-! ## The programs -/
 
@@ -114,23 +109,26 @@ def ntSubIR (W : C64Words) : Exp [.u64, .u64, .f64] .f64 :=
 
 end
 
-/-- The program from `|x| = 26` up. -/
+/-- Only the narrow interval `26 ≤ x < 27.25` needs a call. The common ends
+use 1 and 2, and the square of a minimum normal raises underflow at the right. -/
 def ntIR (W : C64Words) : Exp [.f64] .f64 :=
-  .note (.rem "erfc(x) faithfully in the caller's mode, x finite, |x| >= 26. ux = bits of x, ax = bits of |x|.") <|
   .let_ "ux" (.bits64 (v# 0)) <|
-  .let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
-  .ite (.ult (v# 1) (.word 0x8000000000000000#64))
-    (.ite (.ult (v# 0) (.word (BitVec.ofNat 64 wZero)))
-      (.call (ps := [.f64]) (params := ["x"]) "erfc_nf_sub" .dontCare
-        (.let_ "ux" (.bits64 (v# 0)) <| .let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
-          ntSubIR W)
-        (.tcons (v# 2) .tnil))
-      (.note (.rem "x >= 27.25: 0, or the least number, with underflow.") <|
-        .let_ "t" (.opq64 (.f64 0x0010000000000000)) (.mul64 (v# 0) (v# 0))))
-    (.note (.rem "x <= -26: 2, or the number below it.") <|
-      .let_ "t" (.opq64 (.f64 0x0010000000000000)) (.sub64 (.f64 wTwo) (v# 0)))
+  .ite (.ult (.isub (v# 0) (.word (BitVec.ofNat 64 wAlt))) (.word (BitVec.ofNat 64 (wZero - wAlt))))
+    (.call (ps := [.f64]) (params := ["x"]) "erfc_nf_sub" .dontCare
+      (.let_ "ux" (.bits64 (v# 0)) <| .let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
+        ntSubIR W)
+      (.tcons (v# 1) .tnil))
+    (.note (.rem "At x >= 27.25 square a minimum normal for underflow. Return 2 at x <= -26, 1 for tiny x.") <|
+      .let_ "b" (.ite (.ult (.isub (v# 0) (.word (BitVec.ofNat 64 wZero)))
+          (.word (BitVec.ofNat 64 (2 ^ 63 - wZero)))) (.f64 0x0010000000000000) (.f64 wOne64)) <|
+      .let_ "y" (.mul64 (v# 0) (v# 0)) <|
+      .ite (.ult (v# 2) (.word (BitVec.ofNat 64 (2 ^ 63 + wAlt)))) (v# 0) (.f64 wTwo))
 
-/-- The program of `mathri_erfc_p0` and `mathri_erfc_p5` outside round-to-nearest, from `|x| = 26` up. -/
-def ntFn (name : String) : Fn1D := ⟨name, ntIR Mathri.Erfc.F64.Data.words⟩
+/-- Share the two tails between `p0` and `p5`, keeping `g` on the middle range. -/
+def ntFn (g : Fn1D) (name : String) : Fn1D :=
+  let lo := BitVec.ofNat 64 ntLo
+  ⟨name, .note (.rem "Use the main kernel only for 2^-54 <= |x| < 26.") <|
+    .ite (.expect (.ult (.isub (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word lo))
+      (.word (BitVec.ofNat 64 wAlt - lo))) true) g.body (ntIR Mathri.Erfc.F64.Data.words)⟩
 
 end Mathri.Erfc

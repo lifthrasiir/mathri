@@ -80,94 +80,27 @@ private theorem erf_tiny {a : ℝ} (h0 : 0 ≤ a) (ha : a < 1 / 2 ^ 54) : erf a 
 
 /-! ## `|x| < 2^-54` -/
 
-private theorem tiny_fin (m : Mode) {x : Binary64} (hx : Fin64 x)
+private theorem tiny_fin {x : Binary64} (hx : Fin64 x)
     (h : ExecFloat.Binary.toNatBits x % 2 ^ 63 < ntLo) :
-    Fin64 (sub64M m (f64w wOne64) (ntT x)) ∧
-      |val (sub64M m (f64w wOne64) (ntT x)) - erfc (val x)| ≤ ulp (erfc (val x)) := by
+    Fin64 (f64w wOne64) ∧ |val (f64w wOne64) - erfc (val x)| ≤ ulp (erfc (val x)) := by
   obtain ⟨f1, v1⟩ := w_one
-  have hax : (absW x).toNat = ExecFloat.Binary.toNatBits x % 2 ^ 63 := sp64_absW x
   have hlt : |val x| < 1 / 2 ^ 54 := by
     have := (word_cmp hx (c := ntLo) (by unfold ntLo; norm_num)).1 h
     rwa [show wordAbs ntLo = 1 / 2 ^ 54 by unfold wordAbs ntLo; norm_num] at this
-  have hs := val_word_sign x hx
-  have big := big4
-  have p := two_zpow_pos (-1022)
-  have p1 : (2 : ℝ) ^ (-1022 : ℤ) ≤ 1 / 2 ^ 53 := by norm_num
-  have p2 : (1 : ℝ) / 2 ^ 53 ≤ 1 := by norm_num
-  by_cases h0 : absW x = 0#64
-  · have hv : val x = 0 := hs.2.2.2 (by rw [← hax, h0]; rfl)
-    have et : ntT x = f64w 0 := by unfold ntT; rw [ite_eq_left h0]; rfl
-    obtain ⟨fz, vz⟩ := w_z
-    obtain ⟨fs, vs⟩ := subM_exact m f1 fz (by rw [v1, vz, sub_zero, abs_one]; linarith only [big])
-      (by rw [v1, vz, sub_zero]; simpa using grid_pow 0 (by norm_num))
-    rw [et]
-    refine ⟨fs, ?_⟩
-    change |val (ExecFloat.Binary.sub (f64w wOne64) (f64w 0) m) - _| ≤ _
-    rw [vs, v1, vz, hv, show erfc 0 = 1 by unfold erfc; rw [erf_zero, sub_zero], sub_zero, sub_self, abs_zero]
-    exact (lt_of_lt_of_le (two_zpow_pos _) (ulp64_ge_min _)).le
-  have hne : val x ≠ 0 := hs.2.2.1 (fun e => h0 (BitVec.eq_of_toNat_eq (by rw [hax, e]; rfl)))
-  have key : ∀ (t : Binary64), Fin64 t → ∀ (s g0 g1 : ℝ), val t = s → |s| ≤ 1 → OnGrid g0 → OnGrid g1 →
-      g0 ≤ 1 - s → 1 - s ≤ g1 →
-      Fin64 (sub64M m (f64w wOne64) t) ∧ g0 ≤ val (sub64M m (f64w wOne64) t) ∧
-        val (sub64M m (f64w wOne64) t) ≤ g1 := by
-    intro t ft s g0 g1 vt hsb G0 G1 a b
-    obtain ⟨fs, vs⟩ := subM_spec m f1 ft (by
-      rw [v1, vt]; refine (abs_sub _ _).trans ?_; rw [abs_one]; linarith only [hsb, big])
-    rw [v1, vt] at vs
-    have := roundAtM_between m G0 G1 a b
-    exact ⟨fs, by change g0 ≤ val (ExecFloat.Binary.sub _ _ m) ∧ _; rw [vs]; exact this⟩
-  have g1 : OnGrid (1 : ℝ) := by simpa using grid_pow 0 (by norm_num)
-  by_cases hp : ExecFloat.Binary.toNatBits x < 2 ^ 63
-  · have hpos : 0 < val x := lt_of_le_of_ne (hs.1 hp) hne.symm
-    have et : ntT x = f64w 0x0010000000000000 := by
-      unfold ntT
-      rw [ite_eq_right h0, sp64_sign_mask _ (toNatBits_lt64 x), ite_eq_left hp]
-      rfl
-    have gm : OnGrid (1 - 1 / 2 ^ 53 : ℝ) := by
-      have := onGrid_of_int (2 ^ 53 - 1) (-53) (by norm_num) (by norm_num)
-      rwa [show (((2 ^ 53 - 1 : ℤ)) : ℝ) * 2 ^ (-53 : ℤ) = 1 - 1 / 2 ^ 53 by norm_num] at this
-    obtain ⟨fm, vm⟩ := w_min
-    rw [et]
-    obtain ⟨fs, a, b⟩ := key _ fm _ (1 - 1 / 2 ^ 53) 1 vm (by rw [abs_of_pos p]; exact p1.trans p2) gm g1
-      (by linarith only [p1]) (by linarith only [p])
-    refine ⟨fs, ?_⟩
-    have e1 := erf_tiny hpos.le (by rwa [abs_of_pos hpos] at hlt)
-    have e0 := FloatLib.Numerics.erf_pos hpos
-    have ev : erfc (val x) = 1 - erf (val x) := rfl
-    have hu := ulp_half (v := erfc (val x)) (by
-      rw [ev]; linarith only [e1, show (1 : ℝ) / 2 ^ 53 ≤ 1 / 2 by norm_num])
-    refine le_trans ?_ hu
-    rw [abs_le, ev]; constructor <;> linarith only [a, b, e0, e1]
-  · have hneg : val x < 0 := lt_of_le_of_ne (hs.2.1 (not_lt.1 hp)) hne
-    have et : ntT x = f64w 0x8010000000000000 := by
-      unfold ntT
-      rw [ite_eq_right h0, sp64_sign_mask _ (toNatBits_lt64 x), ite_eq_right hp]
-      rfl
-    have vm : Fin64 (f64w 0x8010000000000000) ∧ val (f64w 0x8010000000000000) = -2 ^ (-1022 : ℤ) := by
-      have h := val_ofNatBits_normal true 1 0 (by norm_num) (by norm_num) (by norm_num)
-      refine ⟨h.1, h.2.trans ?_⟩
+  have bound : |erf (val x)| ≤ 1 / 2 ^ 53 := by
+    have e := erf_tiny (abs_nonneg _) hlt
+    rcases lt_trichotomy (val x) 0 with hn | hz | hp
+    · rw [abs_of_neg hn, erf_neg] at e
+      have he := FloatLib.Numerics.erf_pos (neg_pos.2 hn)
+      rw [erf_neg] at he
+      rwa [abs_of_neg (neg_pos.1 he)]
+    · rw [hz, erf_zero, abs_zero]
       norm_num
-    have gp : OnGrid (1 + 1 / 2 ^ 52 : ℝ) := by
-      have := onGrid_of_int (2 ^ 52 + 1) (-52) (by norm_num) (by norm_num)
-      rwa [show (((2 ^ 52 + 1 : ℤ)) : ℝ) * 2 ^ (-52 : ℤ) = 1 + 1 / 2 ^ 52 by norm_num] at this
-    rw [et]
-    obtain ⟨fs, a, b⟩ := key _ vm.1 _ 1 (1 + 1 / 2 ^ 52) vm.2
-      (by rw [abs_neg, abs_of_pos p]; exact p1.trans p2) g1 gp (by linarith only [p])
-      (by
-        have : (1 : ℝ) / 2 ^ 53 ≤ 1 / 2 ^ 52 := by norm_num
-        linarith only [p1, this])
-    refine ⟨fs, ?_⟩
-    have e1 := erf_tiny (a := -val x) (by linarith only [hneg]) (by rwa [abs_of_neg hneg] at hlt)
-    have e0 := FloatLib.Numerics.erf_pos (x := -val x) (by linarith only [hneg])
-    rw [erf_neg] at e0 e1
-    have ev : erfc (val x) = 1 - erf (val x) := rfl
-    have hu := ulp_one (v := erfc (val x)) (by rw [ev]; linarith only [e0])
-    refine le_trans ?_ hu
-    rw [abs_le, ev]
-    have e3 : (1 : ℝ) / 2 ^ 53 ≤ 1 / 2 ^ 52 := by norm_num
-    constructor <;> linarith only [a, b, e0, e1, e3]
-
-/-! ## The big path where the result can be subnormal -/
+    · rw [abs_of_pos hp] at e
+      rwa [abs_of_pos (FloatLib.Numerics.erf_pos hp)]
+  have ev : erfc (val x) = 1 - erf (val x) := rfl
+  refine ⟨f1, le_trans ?_ (ulp_half (by rw [ev]; linarith only [(abs_le.1 bound).2]))⟩
+  rwa [v1, ev, sub_sub_cancel]
 
 /-- `2^-K·ulp V ≤ ulp (2^-K·V)`, for a normal `V`. -/
 private theorem ulp_scale {V : ℝ} (hV : 1 / 2 ^ 11 ≤ V) (k : ℤ) (hk : 0 ≤ k) :
@@ -558,7 +491,7 @@ theorem nt_fin {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {x : 
   unfold ntM
   rw [hax, hw]
   split_ifs with h1 h2 h3 h4
-  · exact tiny_fin m hx h1
+  · exact tiny_fin hx h1
   · exact c64F_fin true (Or.inr ⟨rfl, hm⟩) hx (fun _ => h2)
   · exact sub_fin' hm hx (by omega) (not_lt.1 h2) h4
   · have hv : 109 / 4 ≤ val x := by
@@ -590,41 +523,21 @@ theorem nt_fin {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {x : 
       rw [show wordAbs wAlt = 26 by unfold wordAbs wAlt; norm_num,
         abs_of_nonpos (hs.2.1 (by omega))] at this
       linarith only [this]
-    obtain ⟨ft, vt⟩ := w_min
     obtain ⟨f2, v2⟩ := w_two
-    have p := two_zpow_pos (-1022)
-    have p1 : (2 : ℝ) ^ (-1022 : ℤ) ≤ 1 / 2 ^ 100 := by norm_num
-    obtain ⟨f, w⟩ := subM_spec m f2 ft (by
-      have h1 : (2 : ℝ) ^ (-1022 : ℤ) ≤ 1 := p1.trans (by norm_num)
-      rw [v2, vt, abs_of_pos (by linarith only [h1])]; linarith only [p, big4])
-    rw [v2, vt] at w
-    have gm : OnGrid (2 - 1 / 2 ^ 52 : ℝ) := by
-      have := onGrid_of_int (2 ^ 53 - 1) (-52) (by norm_num) (by norm_num)
-      rwa [show (((2 ^ 53 - 1 : ℤ)) : ℝ) * 2 ^ (-52 : ℤ) = 2 - 1 / 2 ^ 52 by norm_num] at this
-    have g2 : OnGrid (2 : ℝ) := by simpa using grid_pow 1 (by norm_num)
-    have b := roundAtM_between m gm g2 (z := 2 - 2 ^ (-1022 : ℤ)) (by
-      have : (1 : ℝ) / 2 ^ 100 ≤ 1 / 2 ^ 52 := by norm_num
-      linarith only [p1, this]) (by linarith only [p])
-    rw [← w] at b
-    refine ⟨f, ?_⟩
-    change |val (ExecFloat.Binary.sub (f64w wTwo) (f64w 0x0010000000000000) m) - _| ≤ _
+    refine ⟨f2, ?_⟩
     obtain ⟨c1, c2⟩ : 2 - 1 / 2 ^ 53 < erfc (val x) ∧ erfc (val x) < 2 := by
       have := erfc_cell_two hv
       rwa [show nBelow2 = 0x7fffffffffffffff from rfl, g54_below2.1, g54_below2.2] at this
     refine le_trans ?_ (ulp_one (v := erfc (val x)) (by
       linarith only [c1, show (1 : ℝ) / 2 ^ 53 ≤ 1 by norm_num]))
     have e : (1 : ℝ) / 2 ^ 53 ≤ 1 / 2 ^ 52 := by norm_num
-    rw [abs_le]
-    constructor <;> linarith only [b.1, b.2, c1, c2, e]
+    rw [v2, abs_le]
+    constructor <;> linarith only [c1, c2, e]
 
-theorem nt_zero {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {x : Binary64} (hx : Fin64 x)
-    (h0 : val x = 0) : ntM m x = ExecFloat.Binary.ofNatBits 0x3ff0000000000000 := by
-  have hz := sp64_zero hx h0
-  have hx' : x = ExecFloat.Binary.ofNatBits (ExecFloat.Binary.toNatBits x) :=
-    (ExecFloat.Binary.ofNatBits_toNatBits x).symm
-  have hw := toNatBits_lt64 x
-  rcases (show ExecFloat.Binary.toNatBits x = 0 ∨ ExecFloat.Binary.toNatBits x = 2 ^ 63 by omega)
-    with h | h <;> rw [hx', h] <;> rcases hm with rfl | rfl | rfl <;> decide +kernel
+theorem nt_zero {m : Mode} {x : Binary64} (hx : Fin64 x) (h0 : val x = 0) :
+    ntM m x = ExecFloat.Binary.ofNatBits 0x3ff0000000000000 := by
+  rw [ntM, ite_eq_left (show (absW x).toNat < ntLo by rw [sp64_absW, sp64_zero hx h0]; decide)]
+  rfl
 
 /-- What a program of round-to-nearest and `ntM` in the directed modes do together. -/
 private theorem nt_mix_spec {f : Fn1D} {p : ℤ} (hf : ErfcSpec64 f.run p) (hp : 0 ≤ p) {m : Mode}
@@ -649,33 +562,25 @@ private theorem nt_mix_spec {f : Fn1D} {p : ℤ} (hf : ErfcSpec64 f.run p) (hp :
     rw [hout x (by omega)]; exact hnan x hx
   · rw [hout _ (by rw [sp64_inf_val]; norm_num)]; exact hinf
   · rw [hout _ (by rw [sp64_ninf_val]; norm_num)]; exact hninf
-  · rw [hin x (by rw [sp64_zero hx h0]; norm_num)]; exact nt_zero hd hx h0
+  · rw [hin x (by rw [sp64_zero hx h0]; norm_num)]; exact nt_zero hx h0
 
-/-- **The promise behind `MATHRI_RM_ALT64`**: a program of round-to-nearest within `2^p` ulp, and in the
-directed modes `g`, which keeps the promise below `|x| = 26`, with `ntFn` beyond, on every finite input. -/
-theorem nt_alt64_spec {f g : Fn1D} {p : ℤ} (hf : ErfcSpec64 f.run p) (hp : 0 ≤ p) (far name : String)
+/-- The middle range uses the promise of `g`, both ends that of `ntM`. -/
+theorem nt_alt64_spec {f g : Fn1D} {p : ℤ} (hf : ErfcSpec64 f.run p) (hp : 0 ≤ p) (name : String)
     {m : Mode} (hm : m.InC) (hg : ErfcSpec64 (f.runAlt64 g (BitVec.ofNat 64 wAlt) m) p) :
-    ErfcSpec64 (f.runAlt64 (g.hot (BitVec.ofNat 64 wAlt) (ntFn far) far name) 0x7ff0000000000000#64 m) p := by
+    ErfcSpec64 (f.runAlt64 (ntFn g name) 0x7ff0000000000000#64 m) p := by
   by_cases hn : m = .nearest
-  · have : f.runAlt64 (g.hot (BitVec.ofNat 64 wAlt) (ntFn far) far name) 0x7ff0000000000000#64 m = f.run := by
+  · have : f.runAlt64 (ntFn g name) 0x7ff0000000000000#64 m = f.run := by
       funext x; unfold Fn1D.runAlt64; rw [ite_eq_right (fun h => absurd hn h.1)]
     rw [this]; exact hf
-  have hd : m = .down ∨ m = .up ∨ m = .towardZero := by
-    rcases hm with h | h
-    · exact absurd h hn
-    · exact h
+  have hd : m = .down ∨ m = .up ∨ m = .towardZero := hm.resolve_left hn
   refine spec_or hg (nt_mix_spec hf hp hd) fun x => ?_
-  rcases f.runAlt64_hot g (ntFn far) far name m (b := BitVec.ofNat 64 wAlt) (c := 0x7ff0000000000000#64)
-    (by decide) x with h | h
-  · exact .inl h
-  by_cases hb : alt64Cond (BitVec.ofNat 64 wAlt) x
-  · left
-    unfold Fn1D.runAlt64
-    rw [ite_eq_left ⟨hn, lt_of_lt_of_le hb (by decide)⟩, ite_eq_left ⟨hn, hb⟩, Fn1D.hot_runM, ite_eq_left hb]
-  · right
-    rw [h]
-    unfold Fn1D.runAlt64
-    rw [ntFn_runM m far (x := x) (not_lt.1 hb)]
-    simp only [ne_eq, hn, not_false_eq_true, true_and]
+  unfold Fn1D.runAlt64
+  simp only [ne_eq, hn, not_false_eq_true, true_and, ntFn_runM]
+  by_cases hb : ntLo ≤ (absW x).toNat ∧ (absW x).toNat < wAlt
+  · have h : alt64Cond (BitVec.ofNat 64 wAlt) x := hb.2
+    have hf : alt64Cond 0x7ff0000000000000#64 x := lt_of_lt_of_le h (by decide)
+    left
+    rw [ite_eq_left hb, ite_eq_left hf, ite_eq_left h]
+  · right; rw [ite_eq_right hb]
 
 end Mathri.Erfc

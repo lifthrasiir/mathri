@@ -45,6 +45,8 @@ The path from `7/16` works as follows:
 
 In the directed modes `MATHRI_RM_ALT64` runs `mathri_erfc_p0_any` (`fixDD` last): with FMA below `|x| = 26`, and `mathri_erfc_p0` in round-to-nearest from there on; without FMA on every finite input, faithful within an ulp with no axiom ([`Tail.lean`](../Mathri/Erfc/F64/AnyMode/NoFma/Tail.lean)). Beyond `26` the result can be subnormal (from about `26.55`). In round-to-nearest, the final `·2^-600` then rounds a second time, but the result stays faithful. In a directed mode it would not.
 
+For the FMA-free `pN` in the directed modes, one unsigned comparison selects `2^-54 ≤ |x| < 26`. For smaller magnitudes `|erf x| ≤ 2^-53`, so 1 is faithful on both sides of zero. For `x ≤ -26`, 2 is faithful. At the positive end only `26 ≤ x < 27.25` needs the shared subnormal path. From `27.25` on, the square of the smallest normal raises underflow and gives 0 or the smallest subnormal. The bounds are in [`TailSpec.lean`](../Mathri/Erfc/F64/AnyMode/NoFma/TailSpec.lean).
+
 ## Proof
 
 **Small paths** (`Mathri/Erfc/F64/Small.lean`):

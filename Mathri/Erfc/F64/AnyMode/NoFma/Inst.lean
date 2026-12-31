@@ -23,17 +23,15 @@ open Mathri.IR Mathri.Erfc Mathri.F64 FloatLib.Floats
 /-- `mathri_erfc_p0` without FMA in the directed modes, on every finite `x`. -/
 def altP0 : AltMode64 :=
   ⟨erfc64, erfcOn64, fun _ a => by cases a <;> exact Iff.rfl, ofErfc P0.Row.NoFma.p0,
-    (c64Fn true Erf.F64.Data.words Data.words "").hot (BitVec.ofNat 64 wAlt) (ntFn "erfc_nf_far") "erfc_nf_far"
-      "mathri_erfc_p0_any",
-    0x7ff0000000000000#64, fun m hm => nt_alt64_spec P0.Row.NoFma.p0.sound (by decide) _ _ hm
+    ntFn (c64Fn true Erf.F64.Data.words Data.words "") "mathri_erfc_p0_any",
+    0x7ff0000000000000#64, fun m hm => nt_alt64_spec P0.Row.NoFma.p0.sound (by decide) _ hm
       (alt64_of P0.Row.NoFma.p0.sound (erfc_alt64_spec "" _ m hm)), "Mathri.Erfc.F64.AnyMode.NoFma.Inst.altP0"⟩
 
 /-- `mathri_erfc_p5` without FMA in the directed modes, on every finite `x`. -/
 def altP5 : AltMode64 :=
   ⟨erfc64, erfcOn64, fun _ a => by cases a <;> exact Iff.rfl, ofErfc P5.Row.NoFma.p5,
-    (c64QFn true true Erf.F64.P4.Data.words Data.words "").hot (BitVec.ofNat 64 wAlt) (ntFn "erfc_nf_far")
-      "erfc_nf_far" "mathri_erfc_p5_any",
-    0x7ff0000000000000#64, fun m hm => nt_alt64_spec P5.Row.NoFma.p5.sound (by decide) _ _ hm
+    ntFn (c64QFn true true Erf.F64.P4.Data.words Data.words "") "mathri_erfc_p5_any",
+    0x7ff0000000000000#64, fun m hm => nt_alt64_spec P5.Row.NoFma.p5.sound (by decide) _ hm
       (alt64_of P5.Row.NoFma.p5.sound (erfcQ_alt64_spec true "" _ m hm)), "Mathri.Erfc.F64.AnyMode.NoFma.Inst.altP5"⟩
 
 set_option compiler.extract_closed false in
