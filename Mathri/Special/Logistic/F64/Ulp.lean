@@ -7,8 +7,6 @@ relative errors alone (`ulp w ≤ 2·ulp v` for `w ≤ 2v`):
 * `b - b·(b/(1 + b))`, `b = E(y)`, for `-40 ≤ y < -2` (`lgB_ulp`): the correction is below `b/7`;
 * `L(E(y))` for `-40 ≤ y ≤ 40` (`spQ_ulp`): the error of `E(y)` counts for 2 ulps at most, and that
   of `L` too.
-
-`logit` is in `Mathri.Special.Logistic.F64.UlpLogit`.
 -/
 module
 

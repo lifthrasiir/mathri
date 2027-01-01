@@ -49,7 +49,7 @@ Measured as in [timings.md](timings.md). Black dots are the programs of Mathri, 
 
 ## Programs
 
-All of them are compositions of a binary64 `e^x` (`E`), `log(1 + x)` (`L`) and `log x`. The binary64 programs run `mathri_exp_p0`, `mathri_log1p_p0` and `mathri_log_p0` without FMA, each within one ulp; they have no FMA, so each serves both ladders. The binary32 programs run the main paths alone, each with FMA and without (below). The formulas are chosen so that no step cancels:
+All of them are compositions of a binary64 `e^x` (`E`), `log(1 + x)` (`L`) and `log x`. `log1pexp` runs `mathri_exp_p0` and `mathri_log1p_p0` without FMA, each within one ulp, and `logistic` without FMA the same `exp`; `logit` and, with FMA, `logistic` have kernels of their own ([below](#binary64)). `log1pexp` and `logit` have no FMA, so each serves both ladders. The binary32 programs run the main paths alone, each with FMA and without (below). The formulas are chosen so that no step cancels:
 
     logistic x = 1/(1 + E(-x))
     log1pexp x = L(E(x))
@@ -79,7 +79,16 @@ All of them are compositions of a binary64 `e^x` (`E`), `log(1 + x)` (`L`) and `
 
 ### binary64
 
-`Mathri/Special/Logistic/F64/Fn.lean`, the error bounds in `Mathri/Special/Logistic/F64/Ulp.lean` and `UlpLogit.lean`.
+With FMA, `logistic` runs one program in every rounding mode ([`P2/TabFn.lean`](../Mathri/Special/Logistic/F64/P2/TabFn.lean)), on the table of 2<sup>k/512</sup> that [`sinh` and `cosh`](sinh.md#directed-rounding-modes) use. For `a = |x| < 40` their kernel gives `e^-a/2 = tm·(1 + qm)` within `7.65·2^-62` of itself, and
+
+    M + ml = tm + tm·qm;  D + dl = 1/2 + M + ml
+    q = N/D                                  N + Nl = 1/2 for x ≥ 0, M + ml for x < 0
+    w = 2q for x ≥ 0, 2 - 2q for x < 0       close to 1/D
+    q + w·((N - q·D) + (Nl - q·dl))
+
+The correction makes good every rounding but the last, so the result is within `1.1·2^-52`, relatively, in every mode (`lgTab_spec` in [`P2/Tab.lean`](../Mathri/Special/Logistic/F64/P2/Tab.lean)); the sign of `x` only selects operands. Below `2^-52` a select gives `1/2`, from 746 on `1`, or a product that underflows. Between 40 and 746, on `±∞` and NaN it calls the program without FMA of the mode (`lgFull_spec`).
+
+The programs of round-to-nearest without FMA are in `Mathri/Special/Logistic/F64/Fn.lean`, their error bounds in `Mathri/Special/Logistic/F64/Ulp.lean`:
 
     logistic   x < -40            E(x)
                -40 ≤ x < -2       b - b·(b/(1 + b)), b = E(x)
@@ -88,18 +97,15 @@ All of them are compositions of a binary64 `e^x` (`E`), `log(1 + x)` (`L`) and `
     log1pexp   x < -40            E(x)
                -40 ≤ x < 40       L(E(x))
                x ≥ 40             x
-    logit      0 < x < 2^-1000    log x
-               2^-1000 ≤ x < 1    as above
 
 - `1/(1 + E(-x))` adds the error of `e^-x`, times `e^-x/(1 + e^-x)`, and two roundings: below 4 ulps only while `e^-x` is not large, hence the second formula, whose correction is below `b/7`.
 - `L(E(x))`: the error of `E` counts for 2 ulps at most, and that of `L` for 2, since the ulps of `e^x` and of `log(1 + E(x))` are at most twice that of the result.
-- `logit` from `1/4` on: the operands of the quotient are exact. Below, the quotient `t` is at least 2, where `log(1 + t)` passes on at most 5/8 of a relative error.
 
 There is no search of the hardest cases, so no `_cr` and no `_in`. A `_p0` needs the quotients and `1 + e^x` as double-doubles, on the kernels `Mathri.Exp.efnKer64` and `Mathri.Log1p.lnAddD`.
 
-Outside round-to-nearest, the binary64 `logistic` `_p2`, `log1pexp` `_p2` and `logit` `_p2` run programs of the caller's mode, within 4 ulp with no axiom ([`Mathri/Special/Logistic/F64/AnyMode/`](../Mathri/Special/Logistic/F64/AnyMode/)): `logistic` from the FMA-free kernel of `exp`, `log1pexp` by the steps of its program of round-to-nearest with `exp` and `log1p` of the caller's mode, and `logit` as `log` of the quotient `x/(1 - x)` corrected for its rounding, with its series next to 1/2.
+Outside round-to-nearest, the binary64 `_p2` run programs of the caller's mode, within 4 ulp with no axiom ([`Mathri/Special/Logistic/F64/AnyMode/`](../Mathri/Special/Logistic/F64/AnyMode/)): `logistic` without FMA from the FMA-free kernel of `exp`, `log1pexp` by the steps of its program of round-to-nearest with `exp` and `log1p` of the caller's mode, and `logit` as `log` of the quotient `x/(1 - x)` corrected for its rounding, with its series next to 1/2. That program is right in round-to-nearest too (`ltFn_spec`), where `logit` runs it as well.
 
-In directed modes, `logit_p2` uses the same logarithm for small and ordinary arguments. For `0 < x < 2^-70` the argument is `x · 2^53`, which is exact and normal even for the least subnormal. The correction is the nearest binary64 value to `-53 log 2`. Its error is below `2^-50`, and the omitted term `-log(1 - x)` is below `2^-69`. With the logarithm returned as a pair `(h, l)`, both paths finish with `h + (l + correction)`. [The small-input proof](../Mathri/Special/Logistic/F64/AnyMode/NoFmaLogit/Main.lean) accounts for both additions.
+`logit_p2` uses the same logarithm for small and ordinary arguments. For `0 < x < 2^-70` the argument is `x · 2^53`, which is exact and normal even for the least subnormal. The correction is the nearest binary64 value to `-53 log 2`. Its error is below `2^-50`, and the omitted term `-log(1 - x)` is below `2^-69`. With the logarithm returned as a pair `(h, l)`, both paths finish with `h + (l + correction)`. [The small-input proof](../Mathri/Special/Logistic/F64/AnyMode/NoFmaLogit/Main.lean) accounts for both additions.
 
 ## Tests
 
