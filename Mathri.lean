@@ -1647,6 +1647,7 @@ public import Mathri.Log10.F64.CR.Gen
 public import Mathri.Log1p.F64.AnyMode.CrAll
 public import Mathri.Log1p.F64.AnyMode.Fn
 public import Mathri.Log1p.F64.AnyMode.CrInst
+public import Mathri.Log1p.F64.AnyMode.CrSpmd
 public import Mathri.Log1p.F64.AnyMode.Inst
 public import Mathri.Log1p.F64.AnyMode.Main
 public import Mathri.Log1p.F64.AnyMode.NoFma.Eval

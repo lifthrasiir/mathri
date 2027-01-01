@@ -9,6 +9,7 @@
 * `Mathri/Log1p/F64/AnyMode/CrAll.lean` (new): the first try of `_cr` on every normal result, tiny and huge `x` included (`crAllFn`).
 * `Mathri/{Log1p,Log2p1,Log10p1}/F64/AnyMode/CrInst.lean` (new): its instances `altDir`; `Inst.lean` loses `log1pAltDir` and the like.
 * `Mathri/Log1p/F64/Spmd/{Fn,Inst}.lean` (new): the programs of the SPMD versions of `log1p_cr` and `log1p_p0`, `_p4`, `_p12`, `_p28` with FMA in round-to-nearest: a tiny `x` runs the fast path for nothing and is selected at the end.
+* `Mathri/Log1p/F64/AnyMode/CrSpmd.lean` (new): the same for `log1p_cr` in the directed modes (`crAllSFn`, the function of `crAllFn`), the `spmd` of `log1p`'s `altDir`.
 * `Mathri/Registry.lean`: four imports, the three entries of `altDirs64`, and the ladder of `log1p` (`progV` with these programs).
 * `Mathri/Special/F32/NegRnd.lean` (new): the last rounding of a negative binary32 result in any mode, by the conversion.
 * `Mathri/Special/Exprel/F32/P0/FmaKer.lean`, `FmaLp.lean` (new): `log1pmxf_p0` with FMA, in every mode, without branches.
@@ -46,7 +47,7 @@ measured on the 9700X before the code they now run.
 | `log1p_p12:1` | thr | log | RD | 18.8 | 18.6 | 23.9 | 23.8 | 12.9 apple / 18.4 musl |
 | `log1p_p28:1` | thr | log | RD | 18.7 | 18.6 | 23.8 | 23.8 | 12.9 apple / 18.4 musl |
 | `log1p_cr:2` | thr | log | RN | 21.4 | 13.5 | 29.5 | 21.0 | 14.3 core-math / 19.0 core-math |
-| `log1p_cr:2` | thr | log | RD | 44.0 | 19.1 | 45.2 | 23.7 | 14.2 core-math / 20.7 core-math |
+| `log1p_cr:2` | thr | log | RD | 44.0 | 12.9 | 45.2 | 18.0 | 14.2 core-math / 20.7 core-math |
 | `log1p_p0:2` | thr | log | RN | 18.0 | 8.4 | 22.9 | 12.3 | 12.9 apple / — |
 | `log1p_p0:2` | thr | log | RD | 17.2 | 17.2 | 20.5 | 20.0 | 13.7 pxfm / — |
 | `log1p_p28:2` | thr | log | RN | 18.3 | 6.5 | 34.1 | 8.3 | 12.9 apple / 17.9 musl |
@@ -55,8 +56,8 @@ measured on the 9700X before the code they now run.
 | `log1p_p4:2` | thr | log | RD | 17.2 | 17.2 | 20.5 | 20.5 | 12.9 apple / — |
 | `log1p_p12:2` | thr | log | RN | 17.5 | 7.3 | 22.6 | 10.7 | 12.9 apple / — |
 | `log1p_p12:2` | thr | log | RD | 17.2 | 17.2 | 20.5 | 20.5 | 12.9 apple / — |
-| `log1p_cr:4` | thr | log | RD | 31.3 | 13.6 | 30.6 | 14.2 | 14.2 core-math / 20.7 core-math |
-| `log1p_cr:8` | thr | log | RD | 55.9 | 14.5 | 25.2 | 10.9 | 14.2 core-math / 20.7 core-math |
+| `log1p_cr:4` | thr | log | RD | 31.3 | 12.4 | 30.6 | 12.7 | 14.2 core-math / 20.7 core-math |
+| `log1p_cr:8` | thr | log | RD | 55.9 | 13.7 | 25.2 | 10.5 | 14.2 core-math / 20.7 core-math |
 | `log1p_in:1` | lat | log | RD | 53.0 | 53.0 | 58.7 | 58.7 | — / 70.2 core-math |
 | `log1p_in:1` | thr | typical | RD | 18.0 | 18.0 | 31.0 | 31.0 | — / 39.6 core-math |
 | `log1p_p28:1` | thr | log | RN | 17.1 | 17.1 | 22.4 | 22.4 | — / 17.9 musl |
@@ -124,5 +125,5 @@ typical domain is 8 to 10% more for `_cr` (x2 9.0 to 9.7, x4 and x8 8.5 to 9.4; 
 ## Left
 
 * `log1p_cr:1` and `log1p_pN:1` in throughput on log-uniform inputs, in all modes: half of these inputs are tiny, and the branch between them and the others is mispredicted in half of the calls. A select in its place would cost the scalar code its short latency on the tiny ones, which is a gap of its own.
-* `log1p_cr:2` and `log1p_pN:2` there in the directed modes: the same branch in the programs of the caller's mode, whose tiny arm is not `x` itself. On the ratio of the estimates to the measured cells before, `_cr` comes to about 1.0 to 1.3 of CORE-MATH, the `_pN` to 1.1 to 1.2.
+* `log1p_pN:2` there in the directed modes: the same branch in the program of the caller's mode, 1.1 to 1.2 on the M4. `AltMode64` has no place for an SPMD program.
 * `log2p1_cr:1` in latency on log-uniform inputs, round-to-nearest, M4 (1.11): not touched.
