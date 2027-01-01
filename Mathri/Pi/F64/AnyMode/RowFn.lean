@@ -30,17 +30,17 @@ set_option maxRecDepth 100000
 /-! ## The Lean models -/
 
 /-- `128·y` rounded to an integer. -/
-def rowK (m : Mode) (y : Binary64) : Binary64 :=
+def rowKM (m : Mode) (y : Binary64) : Binary64 :=
   rneD (ExecFloat.Binary.mul y (ExecFloat.Binary.ofNatBits wAn128) m)
 
 /-- `y - K/128`. -/
-def rowT (m : Mode) (y : Binary64) : Binary64 :=
-  ExecFloat.Binary.fma (rowK m y) (ExecFloat.Binary.ofNatBits wAnN128th) y m
+def rowTM (m : Mode) (y : Binary64) : Binary64 :=
+  ExecFloat.Binary.fma (rowKM m y) (ExecFloat.Binary.ofNatBits wAnN128th) y m
 
 /-- `K mod 2^32`. -/
-def rowI (m : Mode) (y : Binary64) : BitVec 32 :=
+def rowIM (m : Mode) (y : Binary64) : BitVec 32 :=
   (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits
-    (ExecFloat.Binary.add (rowK m y) (ExecFloat.Binary.ofNatBits wCd) m))).setWidth 32
+    (ExecFloat.Binary.add (rowKM m y) (ExecFloat.Binary.ofNatBits wCd) m))).setWidth 32
 
 /-- The kernel's row. -/
 def rowOff (cos : Bool) (i : BitVec 32) : BitVec 32 := if cos then i + 64#32 else i
@@ -48,8 +48,8 @@ def rowOff (cos : Bool) (i : BitVec 32) : BitVec 32 := if cos then i + 64#32 els
 /-- The main path: `E` of the index at the multiples of 1/2, else `Z` of the kernel's pair. -/
 def rowMidF (W : List (BitVec 64)) (m : Mode) (cos : Bool) (E : BitVec 32 → Binary64)
     (Z : Binary64 → Binary64 → Binary64) (y : Binary64) : Binary64 :=
-  if piExW (rowT m y) (rowI m y) 63#32 0#32 = 0#64 then E (rowI m y)
-  else Z (rowKerM W m (rowOff cos (rowI m y)) (rowT m y)).1 (rowKerM W m (rowOff cos (rowI m y)) (rowT m y)).2
+  if piExW (rowTM m y) (rowIM m y) 63#32 0#32 = 0#64 then E (rowIM m y)
+  else Z (rowKerM W m (rowOff cos (rowIM m y)) (rowTM m y)).1 (rowKerM W m (rowOff cos (rowIM m y)) (rowTM m y)).2
 
 /-- `π·a` rounded once for `a = x` below `2^-60`, and for the zero of `x`'s sign from `2^53` on. -/
 def rowTinyF (m : Mode) (x : Binary64) : Binary64 :=
@@ -114,31 +114,31 @@ theorem rowMidIR_evalM (W : List (BitVec 64)) (cos : Bool) {ex : Exp [.u32, .f64
   have hk : ∀ i t : _, (Exp.call (ps := [.u32, .f64]) (params := ["i", "t"]) "pi64_row" .hot (rowKerIR W)
       (.tcons (if cos then .iadd (v# 0) (.word 64#32) else v# 0) (.tcons (v# 1) .tnil)) :
         Exp [.u32, .f64, .f64, .f64, .f64] (.tup [.f64, .f64])).evalM m pool
-        (.cons i (.cons t (.cons (rowK m (piArg m x)) (.cons (piArg m x) (.cons x .nil))))) =
+        (.cons i (.cons t (.cons (rowKM m (piArg m x)) (.cons (piArg m x) (.cons x .nil))))) =
       ((rowKerM W m (rowOff cos i) t).1, (rowKerM W m (rowOff cos i) t).2, ()) := fun i t => by
     cases cos <;> exact rowKerIR_evalM W m pool _ _
   unfold rowMidIR
   simp only [Exp.evalM, hy, rneIR_evalM, Env.get, piNfExIR_evalM, unpack2_evalM]
   have h : ∀ (i : BitVec 32) (t : Binary64), last.evalM m pool
       (.cons (rowKerM W m (rowOff cos i) t).2 (.cons (rowKerM W m (rowOff cos i) t).1 (.cons i (.cons t
-        (.cons (rowK m (piArg m x)) (.cons (piArg m x) (.cons x .nil))))))) =
+        (.cons (rowKM m (piArg m x)) (.cons (piArg m x) (.cons x .nil))))))) =
       Z (rowKerM W m (rowOff cos i) t).1 (rowKerM W m (rowOff cos i) t).2 := fun i t => hZ pool _ _ _
   have key : ∀ (i : BitVec 32) (t : Binary64),
       (if decide (piExW t i 63#32 0#32 = 0#64) = true then ex.evalM m pool (.cons i (.cons t
-          (.cons (rowK m (piArg m x)) (.cons (piArg m x) (.cons x .nil)))))
+          (.cons (rowKM m (piArg m x)) (.cons (piArg m x) (.cons x .nil)))))
         else last.evalM m pool (.cons (rowKerM W m (rowOff cos i) t).2 (.cons (rowKerM W m (rowOff cos i) t).1
-          (.cons i (.cons t (.cons (rowK m (piArg m x)) (.cons (piArg m x) (.cons x .nil)))))))) =
+          (.cons i (.cons t (.cons (rowKM m (piArg m x)) (.cons (piArg m x) (.cons x .nil)))))))) =
       if piExW t i 63#32 0#32 = 0#64 then E i
         else Z (rowKerM W m (rowOff cos i) t).1 (rowKerM W m (rowOff cos i) t).2 := fun i t => by
     rw [hE, h]; simp only [decide_eq_true_eq]
   unfold rowMidF
   rw [← key]
   exact congrArg (fun p : Binary64 × Binary64 × Unit =>
-    if decide (piExW (rowT m (piArg m x)) (rowI m (piArg m x)) 63#32 0#32 = 0#64) = true then
-      ex.evalM m pool (.cons (rowI m (piArg m x)) (.cons (rowT m (piArg m x))
-        (.cons (rowK m (piArg m x)) (.cons (piArg m x) (.cons x .nil)))))
-    else last.evalM m pool (.cons p.2.1 (.cons p.1 (.cons (rowI m (piArg m x)) (.cons (rowT m (piArg m x))
-      (.cons (rowK m (piArg m x)) (.cons (piArg m x) (.cons x .nil)))))))) (hk _ _)
+    if decide (piExW (rowTM m (piArg m x)) (rowIM m (piArg m x)) 63#32 0#32 = 0#64) = true then
+      ex.evalM m pool (.cons (rowIM m (piArg m x)) (.cons (rowTM m (piArg m x))
+        (.cons (rowKM m (piArg m x)) (.cons (piArg m x) (.cons x .nil)))))
+    else last.evalM m pool (.cons p.2.1 (.cons p.1 (.cons (rowIM m (piArg m x)) (.cons (rowTM m (piArg m x))
+      (.cons (rowKM m (piArg m x)) (.cons (piArg m x) (.cons x .nil)))))))) (hk _ _)
 
 theorem rowTinyIR_evalM (m : Mode) (pool : Nat → Binary32) (x : Binary64) :
     rowTinyIR.evalM m pool (.cons x .nil) = rowTinyF m x := by
