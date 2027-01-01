@@ -345,27 +345,6 @@ def pownDir : TryDir := pownDirOf true "mathri_pown_cr_any" "Mathri.Pow.F64.AnyM
 
 /-! ## The `_pN` -/
 
-/-- `c` after `powFix` outside round-to-nearest. -/
-def tryPow (c : CertifiedPow) (hp : 0 ≤ c.p) (thm : String) : TryMode where
-  F := pow
-  onRun f g a := match a with
-    | .cr => PowSpec64CR (fun x y => f (x, y)) (fun x y => g (x, y))
-    | .p n => PowSpec64F (fun x y => f (x, y)) (fun x y => g (x, y)) n
-  promise_iff _ a := by cases a <;> exact Iff.rfl
-  impl := ofPow c
-  alt := powFix
-  anyMode m hm := fix_spec c hp m hm
-  theorem_ := thm
-
-def pow_p0 : TryMode := tryPow Mathri.Pow.F64.SelP0Inst.pow_p0 (by decide)
-  "Mathri.Pow.F64.AnyMode.Inst.pow_p0"
-
-def pow_p12 : TryMode := tryPow Mathri.Pow.F64.SelInst.pow_p12 (by decide)
-  "Mathri.Pow.F64.AnyMode.Inst.pow_p12"
-
-def pow_p25 : TryMode := tryPow Mathri.Pow.F64.SelInst.pow_p25 (by decide)
-  "Mathri.Pow.F64.AnyMode.Inst.pow_p25"
-
 /-- `c` after `powrFix` outside round-to-nearest. -/
 def tryPowr (c : CertifiedPowr) (hp : 0 ≤ c.p) (thm : String) : TryMode where
   F := powr
@@ -381,12 +360,6 @@ def tryPowr (c : CertifiedPowr) (hp : 0 ≤ c.p) (thm : String) : TryMode where
 def powr_p0 : TryMode := tryPowr Mathri.Pow.F64.SelP0Inst.powr_p0 (by decide)
   "Mathri.Pow.F64.AnyMode.Inst.powr_p0"
 
-def powr_p12 : TryMode := tryPowr Mathri.Pow.F64.SelInst.powr_p12 (by decide)
-  "Mathri.Pow.F64.AnyMode.Inst.powr_p12"
-
-def powr_p25 : TryMode := tryPowr Mathri.Pow.F64.SelInst.powr_p25 (by decide)
-  "Mathri.Pow.F64.AnyMode.Inst.powr_p25"
-
 /-- `c` after `pownFix` outside round-to-nearest. -/
 def tryPown (c : CertifiedPown) (hp : 0 ≤ c.p) (thm : String) : TryMode where
   F := pown
@@ -401,11 +374,5 @@ def tryPown (c : CertifiedPown) (hp : 0 ≤ c.p) (thm : String) : TryMode where
 
 def pown_p0 : TryMode := tryPown Mathri.Pow.F64.SelP0Inst.pown_p0 (by decide)
   "Mathri.Pow.F64.AnyMode.Inst.pown_p0"
-
-def pown_p12 : TryMode := tryPown Mathri.Pow.F64.SelInst.pown_p12 (by decide)
-  "Mathri.Pow.F64.AnyMode.Inst.pown_p12"
-
-def pown_p25 : TryMode := tryPown Mathri.Pow.F64.SelInst.pown_p25 (by decide)
-  "Mathri.Pow.F64.AnyMode.Inst.pown_p25"
 
 end Mathri.Pow.F64.AnyMode.Inst
