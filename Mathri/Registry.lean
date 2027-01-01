@@ -2041,7 +2041,8 @@ def tanhf : Fam where
   F := Sinh.tanhf
   ladder := [
     prog Sinh.ofTanhf Sinh.F32.P17.GenTanh.tanhf_p17,
-    prog Sinh.ofTanhf Sinh.F32.P6.GenTanh.tanhf_p6,
+    rungAt (.p 6) (prog (Sinh.ofTanhfCR · "Mathri.TMD.tanhf_cell") Sinh.F32.CR.GenTanh.cr)
+      (prog Sinh.ofTanhf Sinh.F32.P6.GenTanh.tanhf_p6),
     rungAt (.p 3) (prog (Sinh.ofTanhfCR · "Mathri.TMD.tanhf_cell") Sinh.F32.CR.GenTanh.cr)
       (prog Sinh.ofTanhf Sinh.F32.P3.GenTanh.tanhf_p3),
     rungAt (.p 0) (prog (Sinh.ofTanhfCR · "Mathri.TMD.tanhf_cell") Sinh.F32.CR.GenTanh.cr)

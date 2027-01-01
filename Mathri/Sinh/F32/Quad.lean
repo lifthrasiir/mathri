@@ -6,15 +6,17 @@ A short binary64 kernel of `coshf` on the table and the reduction of the `_cr` p
     y = fma(r, fma(A, r/2, B), A)                                    A·(1 + r²/2) + B·r
 
 Without the term `B·r³/6` it is within `2^-26·cosh x` of `cosh x`, which makes it faithful
-(`coshQuadFn_spec`). Above, up to 88, the program runs the second path of `_cr`, `E/2 + 1/(2E)`, below
-`2^-7` its polynomial (`Mathri.Sinh.Tab.smallF`), and `slow` from 88 up. No axiom.
+(`coshQuadFn_spec`). Elsewhere the program runs the other paths of `_cr`: `E/2 + 1/(2E)` up to 88, the
+polynomial `Mathri.Sinh.Tab.smallF` from `2^-12` to `2^-7`, and one FMA below and for the overflow
+(`Mathri.Sinh.Ends.endF`, which needs no axiom). `slow` is for 0, `±∞`, NaN and `88 ≤ |x| < 89.4`.
 -/
 module
 
-public import Mathri.Promise.Far
 public import Mathri.Sinh.F32.CR.SmallKer
 public import Mathri.Sinh.F32.CR.TabSpec
 public import Mathri.Sinh.Spec
+import Mathri.Exp2.F32.AnyMode.CREnds
+import Mathri.F32.Directed
 import Mathri.F32.Class
 import Mathri.F32.EFT
 import Mathri.F32.Grid
@@ -57,25 +59,10 @@ theorem quadIR_evalM (T : List (BitVec 64)) (m : Mode) (ux : BitVec 32)
     (quadIR T).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) =
       quadF T m x := (rfl)
 
-/-- `|x| < 2^-7`: the polynomial of `_cr`; `els` from there. -/
-noncomputable def lowF (els : Binary32 → Binary32) (x : Binary32) : Binary32 :=
-  if (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat < wSmallHi.toNat then
-    rndM .nearest (smallF true .nearest x)
-  else els x
-
-/-- Its MathriIR. -/
-def lowIR (els : Exp [.u32, .f32] .f32) : Exp [.u32, .f32] .f32 :=
-  .ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word wSmallHi))
-    -- r: [r, ux, x], z: [z, r, ux, x]
-    (.rnd (.note (.rem "Small |x|: the Taylor polynomial in z = x^2.") <|
-      .let_ "r" (.ext (v# 1)) (.let_ "z" (.mul64 (v# 0) (v# 0))
-      (.fma64 (v# 0) (.fma64 (v# 0) (.f64 wH1) (.f64 wH0)) (.f64 wOneS)))))
-    els
-
 /-- The function. -/
 def quadFn (T : List (BitVec 64)) (slow : Fn1) (name : String) : Fn1 :=
   ⟨name, .let_ "ux" (.bits (v# 0)) (branchIR range (quadIR T) (branchIR rangeB (bigIR true)
-    (lowIR (slow.far (slow.name.drop 7).toString (v# 1)))))⟩
+    (maskBranchIR rangeS (smallMIR true) (Ends.endIR Ends.coshW true slow))))⟩
 
 /-! ## The kernel's error -/
 
@@ -251,21 +238,18 @@ theorem quadC_spec {T : List (BitVec 64)} (hT : scOK T = true) {x : Binary32} (h
 private theorem range_ok : range.ok := by unfold Range.ok range; norm_num
 private theorem rangeB_ok : rangeB.ok := by unfold Range.ok rangeB; norm_num
 
-private theorem lowIR_evalM (slow : Fn1) (nm : String) (x : Binary32) :
-    (lowIR (slow.far nm (v# 1))).evalM .nearest (fun w => ExecFloat.Binary.ofNatBits w)
-      (.cons (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (.cons x .nil)) =
-      lowF (slow.runM .nearest) x := by
-  unfold lowIR lowF smallF
-  simp only [Exp.evalM, Env.get, decide_eq_true_eq, ite_true]
-  split_ifs <;> rfl
+private theorem rangeS_ok : rangeS.ok := by unfold Range.ok rangeS; norm_num
 
 private theorem quadFn_run (T : List (BitVec 64)) (slow : Fn1) (name : String)
     (x : Binary32) : (quadFn T slow name).run x =
-      fastF range (quadF T .nearest) (fastF rangeB (bigF true .nearest) (lowF slow.run) .nearest)
+      fastF range (quadF T .nearest) (fastF rangeB (bigF true .nearest) (fastF rangeS
+        (smallF true .nearest) (Ends.endF Ends.coshW true .nearest slow.run) .nearest) .nearest)
         .nearest x := by
   rw [← Fn1.runM_nearest, show slow.run = slow.runM .nearest from (funext slow.runM_nearest).symm]
   exact branchIR_evalM .nearest range (quadIR_evalM T .nearest) _ x
-    (branchIR_evalM .nearest rangeB (bigIR_evalM true .nearest) _ x (lowIR_evalM slow _ x))
+    (branchIR_evalM .nearest rangeB (bigIR_evalM true .nearest) _ x
+      (maskBranchIR_evalM .nearest rfl (smallMIR_evalM true .nearest) x
+        (Ends.endIR_evalM _ true slow .nearest x)))
 
 /-- The rounding of a kernel value within `b·|Y|` of `Y`, `b` at most `2^-25`, is faithful. -/
 private theorem rnd_close {y : Binary64} {Y b : ℝ} (h : Fin64 y ∧ |val y - Y| ≤ b * |Y|)
@@ -303,53 +287,71 @@ private theorem cosh_88 {x : ℝ} (hx : |x| < 88) : Real.cosh x ≤ 3 / 2 * 2 ^ 
   rw [← Real.cosh_abs x, Real.cosh_eq]
   linarith only [h2, h3, h4]
 
+/-- From 88 up, and at `±0`, the program is its end. -/
+private theorem quad_end (T : List (BitVec 64)) (slow : Fn1) (name : String)
+    {x : Binary32} (hx : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x39800000 ∨
+      0x42b00000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31) :
+    (quadFn T slow name).run x = Ends.endF Ends.coshW true .nearest slow.run x := by
+  rw [quadFn_run, fastF_off range_ok _ _ (by unfold range; dsimp only; omega),
+    fastF_off rangeB_ok _ _ (by unfold rangeB; dsimp only; omega),
+    fastF_off rangeS_ok _ _ (by unfold rangeS; dsimp only; omega)]
+
 /-- **Every finite input** on which `slow` is faithful. -/
 private theorem quad_close {T : List (BitVec 64)} (hT : scOK T = true) {slow : Fn1} (name : String)
-    {x : Binary32} (hx : F32.Fin32 x)
+    {x : Binary32} (hx : F32.Fin32 x) (hlt : Real.cosh (F32.val x) < 2 ^ 128)
     (hs : F32.Fin32 (slow.run x) ∧ |F32.val (slow.run x) - Real.cosh (F32.val x)| ≤
       2 ^ (0 : ℤ) * F32.ulp (Real.cosh (F32.val x))) :
     F32.Fin32 ((quadFn T slow name).run x) ∧
       |F32.val ((quadFn T slow name).run x) - Real.cosh (F32.val x)| ≤
         2 ^ (0 : ℤ) * F32.ulp (Real.cosh (F32.val x)) := by
-  rw [quadFn_run]
-  let P : Binary32 → Binary32 → Prop := fun z y =>
-    z = x → F32.Fin32 y ∧ |F32.val y - Real.cosh (F32.val x)| ≤
-      2 ^ (0 : ℤ) * F32.ulp (Real.cosh (F32.val x))
+  have hi := (F32.fin_iff_word x).1 hx
   have size : ∀ {X : ℝ}, |X| < 88 → |Real.cosh X| ≤ 3 / 2 * 2 ^ (126 : ℤ) := fun h => by
     rw [abs_of_pos (Real.cosh_pos _)]; exact cosh_88 h
-  refine fastF_spec range_ok (P := P) (fun z => ?_) (fun z hz _ hlo hhi e => ?_) x rfl
-  · refine fastF_spec rangeB_ok (P := P) (fun z e => ?_) (fun z hz _ hlo hhi e => ?_) z
-    · subst e
-      unfold lowF
-      rw [F32.word_abs_toNat _ (F32.bits32_lt z), show wSmallHi.toNat = 0x3c000000 from rfl]
-      split_ifs with h
-      · have hv := (F32.word_cmp32 hx (c := 0x3c000000) (by norm_num)).1 h
-        rw [show F32.wordAbs32 0x3c000000 = 1 / 128 by unfold F32.wordAbs32; norm_num] at hv
-        exact rnd_close (smallC_spec .nearest hx hv) (size (hv.trans (by norm_num))) (by norm_num)
-      · exact hs
-    · subst e
-      rw [show F32.wordAbs32 rangeB.lo = 255 / 128 by unfold rangeB F32.wordAbs32; norm_num] at hlo
-      rw [show F32.wordAbs32 rangeB.hi = 88 by unfold rangeB F32.wordAbs32; norm_num] at hhi
-      have hb := bigF_spec true .nearest hz hlo hhi
-      unfold hypR at hb
-      simp only [ite_true] at hb
-      exact rnd_close hb (size hhi) (by norm_num)
-  · subst e
-    rw [show F32.wordAbs32 range.lo = 1 / 128 by unfold range F32.wordAbs32; norm_num] at hlo
-    rw [show F32.wordAbs32 range.hi = 255 / 128 by unfold range F32.wordAbs32; norm_num] at hhi
-    have h := quadC_spec hT hz hlo hhi
+  rcases Nat.lt_or_ge (ExecFloat.Binary.toNatBits x % 2 ^ 31) 0x39800000 with h1 | h1
+  · rw [quad_end _ _ _ (.inl h1)]
+    by_cases h0 : F32.val x = 0
+    · rw [Ends.endF_slow _ (by decide) _ _ _ (.inl (F32.word_zero hx h0))]; exact hs
+    · have hv := (F32.word_cmp32 hx (c := 0x39800000) (by norm_num)).1 h1
+      rw [show F32.wordAbs32 0x39800000 = 1 / 4096 by unfold F32.wordAbs32; norm_num] at hv
+      rw [zpow_zero, one_mul]
+      refine Mathri.Exp2.isRound_err_ulp_abs (Ends.cosh_tiny true .nearest _ hx h0 h1)
+        ((size (hv.trans (by norm_num))).trans ?_)
+      rw [F32.maxR, F32.posMax_eq]; norm_num
+  rcases Nat.lt_or_ge (ExecFloat.Binary.toNatBits x % 2 ^ 31) 0x3c000000 with h2 | h2
+  · rw [quadFn_run, fastF_off range_ok _ _ (by unfold range; dsimp only; omega),
+      fastF_off rangeB_ok _ _ (by unfold rangeB; dsimp only; omega), fastF_on rfl rangeS_ok _ _ h1 h2]
+    have hv := (range_val hx (by norm_num) (by norm_num) h1 h2).2
+    rw [show F32.wordAbs32 0x3c000000 = 1 / 128 by unfold F32.wordAbs32; norm_num] at hv
+    exact rnd_close (smallC_spec .nearest hx hv) (size (hv.trans (by norm_num))) (by norm_num)
+  rcases Nat.lt_or_ge (ExecFloat.Binary.toNatBits x % 2 ^ 31) 0x3fff0000 with h3 | h3
+  · rw [quadFn_run, fastF_on rfl range_ok _ _ h2 h3]
+    obtain ⟨hlo, hhi⟩ := range_val hx (by norm_num) (by norm_num) h2 h3
+    rw [show F32.wordAbs32 0x3c000000 = 1 / 128 by unfold F32.wordAbs32; norm_num] at hlo
+    rw [show F32.wordAbs32 0x3fff0000 = 255 / 128 by unfold F32.wordAbs32; norm_num] at hhi
+    have h := quadC_spec hT hx hlo hhi
     exact rnd_close (b := 1 / 2 ^ 26) ⟨h.1, h.2.trans (le_of_eq (by rw [abs_of_pos (Real.cosh_pos _)]))⟩
       (size (hhi.trans (by norm_num))) (by norm_num)
+  rcases Nat.lt_or_ge (ExecFloat.Binary.toNatBits x % 2 ^ 31) 0x42b00000 with h4 | h4
+  · rw [quadFn_run, fastF_off range_ok _ _ (by unfold range; dsimp only; omega),
+      fastF_on rfl rangeB_ok _ _ h3 h4]
+    obtain ⟨hlo, hhi⟩ := range_val hx (by norm_num) (by norm_num) h3 h4
+    rw [show F32.wordAbs32 0x3fff0000 = 255 / 128 by unfold F32.wordAbs32; norm_num] at hlo
+    rw [show F32.wordAbs32 0x42b00000 = 88 by unfold F32.wordAbs32; norm_num] at hhi
+    have hb := bigF_spec true .nearest hx hlo hhi
+    unfold hypR at hb
+    simp only [ite_true] at hb
+    exact rnd_close hb (size hhi) (by norm_num)
+  rw [quad_end _ _ _ (.inr h4)]
+  rcases Nat.lt_or_ge (ExecFloat.Binary.toNatBits x % 2 ^ 31) 0x42b2d4fd with h5 | h5
+  · rw [Ends.endF_gap _ (by decide) _ _ _ (show 0x42b00000 ≤ _ from h4) h5]; exact hs
+  · exact absurd hlt (not_lt.2 (Ends.cosh_bigI .nearest slow.run h5 (by omega)).1)
 
-/-- From 88 up the program is `slow`. -/
+/-- On `±∞` and NaN the program is `slow`. -/
 private theorem quad_off (T : List (BitVec 64)) (slow : Fn1) (name : String)
-    {x : Binary32} (hx : 0x42b00000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31) :
+    {x : Binary32} (hx : 0x7f800000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31) :
     (quadFn T slow name).run x = slow.run x := by
-  rw [quadFn_run, fastF_off range_ok _ _ (by unfold range; dsimp only; omega),
-    fastF_off rangeB_ok _ _ (by unfold rangeB; dsimp only; omega)]
-  unfold lowF
-  rw [F32.word_abs_toNat _ (F32.bits32_lt x), show wSmallHi.toNat = 0x3c000000 from rfl]
-  exact ite_eq_right (by omega)
+  rw [quad_end _ _ _ (.inr (by omega))]
+  exact Ends.endF_slow _ (by decide) _ _ _ (.inr hx)
 
 private theorem quad_nan (T : List (BitVec 64)) (slow : Fn1) (name : String)
     {x : Binary32} (hx : ExecFloat.Binary.isNaN x = true) :
@@ -372,8 +374,13 @@ theorem coshQuadFn_spec {T : List (BitVec 64)} (hT : scOK T = true) {slow : Fn1}
     (hs : CoshSpec32 slow.run 0) (name : String) : CoshSpec32 (quadFn T slow name).run 0 := by
   obtain ⟨h1, h2, h3, h4, h5⟩ := hs
   refine ⟨fun x hx h => ?_, fun x hx h => ?_, fun x hx => ?_, ?_, ?_⟩
-  · exact quad_close hT name hx (h1 x hx h)
-  · rw [quad_off _ _ _ (big_off hx h)]; exact h2 x hx h
+  · exact quad_close hT name hx h (h1 x hx h)
+  · have hn := big_off hx h
+    have hi := (F32.fin_iff_word x).1 hx
+    rw [quad_end _ _ _ (.inr hn)]
+    rcases Nat.lt_or_ge (ExecFloat.Binary.toNatBits x % 2 ^ 31) 0x42b2d4fd with h5 | h5
+    · rw [Ends.endF_gap _ (by decide) _ _ _ (show 0x42b00000 ≤ _ from hn) h5]; exact h2 x hx h
+    · exact (Ends.cosh_bigI .nearest slow.run h5 (by omega)).2
   · rw [quad_nan _ _ _ hx]; exact h3 x hx
   · rw [quad_off _ _ _ (by decide)]; exact h4
   · rw [quad_off _ _ _ (by decide)]; exact h5
