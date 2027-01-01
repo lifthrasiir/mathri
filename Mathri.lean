@@ -267,9 +267,13 @@ public import Mathri.Asinh.F32.HalfPoly
 public import Mathri.Asinh.F32.HalfRoot
 public import Mathri.Asinh.F32.HalfRootRed
 public import Mathri.Asinh.F32.HalfSpec
-public import Mathri.Asinh.F32.IN.Big
+public import Mathri.Asinh.F32.IN.AcoshTab
+public import Mathri.Asinh.F32.IN.Arm
+public import Mathri.Asinh.F32.IN.AsinhFar
+public import Mathri.Asinh.F32.IN.AsinhKer
+public import Mathri.Asinh.F32.IN.AsinhTab
+public import Mathri.Asinh.F32.IN.AtanhTab
 public import Mathri.Asinh.F32.IN.Gen
-public import Mathri.Asinh.F32.IN.Tab
 public import Mathri.Asinh.F32.IN.TinyEnds
 public import Mathri.Asinh.F32.P3.Inst
 public import Mathri.Asinh.F32.Tiny

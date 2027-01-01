@@ -2871,6 +2871,9 @@ def inSpmd : List InSpmd :=
    ⟨Sin.sinfIn, Sin.F32.IN.Inst.fn, "Mathri.Sin.F32.IN.Inst.sinf_in", Sin.F32.IN.Inst.sinf_in.sound⟩,
    ⟨Cos.cosfIn, Cos.F32.IN.Inst.fn, "Mathri.Cos.F32.IN.Inst.cosf_in", Cos.F32.IN.Inst.cosf_in.sound⟩,
    ⟨Tan.tanfIn, Tan.F32.IN.Inst.fn, "Mathri.Tan.F32.IN.Inst.tanf_in", Tan.F32.IN.Inst.tanf_in.sound⟩,
+   -- a vector evaluates every arm: one logarithm in place of two, a quotient in place of two table rows
+   ⟨Asinh.asinhfIn, Asinh.F32.IN.Gen.asinhVFn, "Mathri.Asinh.F32.IN.Gen.asinhf_inV", Asinh.F32.IN.Gen.asinhf_inV.sound⟩,
+   ⟨Asinh.atanhfIn, Asinh.F32.IN.Gen.atanhVFn, "Mathri.Asinh.F32.IN.Gen.atanhf_inV", Asinh.F32.IN.Gen.atanhf_inV.sound⟩,
    ⟨Log1p.log1pfIn, Log1p.F32.IN.Inst.fn, "Mathri.Log1p.F32.IN.Inst.certified", Log1p.F32.IN.Inst.certified.sound⟩,
    ⟨Atan.asinIn, Atan.F64.IN.Inst.asin_in.fn, "Mathri.Atan.F64.IN.Inst.asin_in", Atan.F64.IN.Inst.asin_in.sound⟩,
    ⟨Atan.acosIn, Atan.F64.IN.Inst.acos_in.fn, "Mathri.Atan.F64.IN.Inst.acos_in", Atan.F64.IN.Inst.acos_in.sound⟩]
@@ -3864,6 +3867,7 @@ def anyModesIn : List AnyModeIn :=
    Atan.F32.IN.RowInst.acosfAny,
    Asinh.F32.IN.Gen.asinhAny, Asinh.F32.IN.Inst.asinhAny,
    Asinh.F32.IN.Gen.acoshAny, Asinh.F32.IN.Inst.acoshAny, Asinh.F32.IN.Gen.atanhAny,
+   Asinh.F32.IN.Gen.asinhVAny, Asinh.F32.IN.Gen.atanhVAny,
    Asinh.F32.IN.Inst.atanhAny, Sinh.F32.IN.Inst.tanhAny, Sinh.F32.IN.GenTanh.any, Sin.F32.IN.Inst.any,
    Sin.F32.IN.RowInst.any, Cos.F32.IN.Inst.any, Cos.F32.IN.RowInst.any,
    Sinh.F32.IN.Inst.sinhAny, Sinh.F32.IN.Inst.coshAny,
