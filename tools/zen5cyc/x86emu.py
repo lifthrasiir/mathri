@@ -665,8 +665,8 @@ class _Decoder:
         t = re.fullmatch(r'(?:round|rndscale)([ps])([ds])', m)
         if t:
             c, w = ('d', 8) if t[2] == 'd' else ('f', 4); q = imm(); self.cls = 'fround'
-            if q >> 4: return None
-            h = lambda x: _round(x, e.mxcsr >> 13 & 3 if q & 4 else q & 3)
+            k = 2.0 ** (q >> 4)     # rndscale: to a multiple of 1/k
+            h = lambda x: _round(x * k, e.mxcsr >> 13 & 3 if q & 4 else q & 3) / k
             if t[1] == 'p': return lanes(c, h, src(ops[1], n, w * bool(self.nb)))
             d, x, y = ops[:3] if vex else (ops[0], ops[0], ops[1])
             return self.scalar(d, x, y, c, w, lambda a, b: h(unpack(c, b)[0]), out, src)
