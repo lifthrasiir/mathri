@@ -3470,6 +3470,8 @@ public import Mathri.F64.FmaN
 public import Mathri.F64.Horner
 public import Mathri.F64.HornerDD
 public import Mathri.F64.ModeRound
+public import Mathri.F64.ModeRoot
+public import Mathri.F64.RootSeed
 public import Mathri.F64.Mul128
 public import Mathri.F64.Next
 public import Mathri.F64.Nbr
@@ -3494,6 +3496,8 @@ public import Mathri.Hypot.F32.AnyMode.Inst
 public import Mathri.Hypot.F64.AnyMode.Fn
 public import Mathri.Hypot.F64.AnyMode.Kernel
 public import Mathri.Hypot.F64.AnyMode.Spec
+public import Mathri.Hypot.F64.AnyMode.Root
+public import Mathri.Hypot.F64.AnyMode.RootCR
 public import Mathri.Hypot.F64.AnyMode.Inst
 public import Mathri.Hypot.F64.AnyMode.NoFma.Fn
 public import Mathri.Hypot.F64.AnyMode.NoFma.In
@@ -3567,6 +3571,7 @@ public import Mathri.Hypot.F64.P0.Gen
 public import Mathri.Hypot.F64.P0.Quick
 public import Mathri.Hypot.F64.P1.Fn
 public import Mathri.Hypot.F64.P1.Gen
+public import Mathri.Hypot.F64.Direct
 public import Mathri.Hypot.F64.P45.Fn
 public import Mathri.Hypot.F64.P45.Gen
 public import Mathri.Hypot.F64.P45.Spec
