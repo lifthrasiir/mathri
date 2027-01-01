@@ -76,3 +76,23 @@ in throughput (the best library: 21.77), against 28.7 → 10.2 on log-uniform in
 
 Left: `erff_p2` and `erff_p16`, scalar throughput on typical inputs in the directed modes (1.4 times `pxfm` on the M4, 1.17 on the
 9700X), as they run `erff_cr` there.
+
+## `tgammaf`
+
+* `Mathri/Tgamma/F32/CR/Estrin/DirFn.lean`: the cells in the caller's mode, with the reduction of `lgammaf_cr`.
+* `Mathri/Tgamma/F32/CR/Estrin/{DirCheck,DirSpec}.lean`: the check of a cell and of a listed input, the theorem.
+* `Mathri/Tgamma/F32/CR/Estrin/{DirX,DirGen,DirCert/*}.lean`: the three listed inputs left out; the checks, a module per mode.
+* `Mathri/Tgamma/F32/CR/Estrin/Rim.lean`: the ends before the cells, for scalar code, in every mode.
+* `Mathri/Tgamma/F32/CR/Estrin/Gen.lean` and `tools/gen_tgammaf_estrin.py`: the program uses these. `Mathri.lean`: the modules.
+* `docs/tgamma.md`.
+
+| program:lanes | metric | domain | mode | M4 before | M4 after | 9700X before | 9700X after | best libm M4 / 9700X |
+| --- | --- | --- | --- | ---: | ---: | ---: | ---: | --- |
+| `tgammaf_cr:1` | lat | typical | RD RU RZ | 112.7 | 54.0 | 127.2 | 60.6 | 62.72 core-math / 78.86 core-math |
+| `tgammaf_cr:1` | lat | log | RN | 58.7 | 32.9 | 75.2 | 35.3 | 41.92 core-math / 58.47 core-math |
+| `tgammaf_cr:1` | lat | log | RD RU RZ | 53.4 | 33.5 | 65.5 | 35.7 | 41.84 core-math / 57.98 core-math |
+| `tgammaf_cr:1` | thr | typical | RD RU RZ | 49.3 | 12.0 | 73.67 | 21.79 | 36.07 core-math / 48.62 core-math |
+| `tgammaf_cr:1` | thr | log | RN | 49.6 | 13.1 | 64.59 | 15.95 | 31 core-math / 44.97 core-math |
+| `tgammaf_cr:1` | thr | log | RD RU RZ | 38.6 | 13.3 | 49.84 | 16.05 | 30.88 core-math / 46.01 core-math |
+
+Typical inputs in round-to-nearest stay (M4 44.0 / 8.5 → 44.0 / 8.8, 9700X 54.1 / 16.04 → 54.1 / 16.20). The SPMD versions are unchanged.

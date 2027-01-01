@@ -1755,6 +1755,17 @@ public import Mathri.Tgamma.F32.CR.Estrin.Gen
 public import Mathri.Tgamma.F32.CR.Estrin.Red
 public import Mathri.Tgamma.F32.CR.Estrin.Spec
 public import Mathri.Tgamma.F32.CR.Estrin.Wide
+public import Mathri.Tgamma.F32.CR.Estrin.DirCheck
+public import Mathri.Tgamma.F32.CR.Estrin.DirFn
+public import Mathri.Tgamma.F32.CR.Estrin.DirSpec
+public import Mathri.Tgamma.F32.CR.Estrin.DirX
+public import Mathri.Tgamma.F32.CR.Estrin.DirGen
+public import Mathri.Tgamma.F32.CR.Estrin.Rim
+public import Mathri.Tgamma.F32.CR.Estrin.DirCert.NearestAway
+public import Mathri.Tgamma.F32.CR.Estrin.DirCert.TowardZero
+public import Mathri.Tgamma.F32.CR.Estrin.DirCert.Up
+public import Mathri.Tgamma.F32.CR.Estrin.DirCert.Down
+public import Mathri.Tgamma.F32.CR.Estrin.DirCert.Away
 public import Mathri.Tgamma.F32.CR.Exc
 public import Mathri.Tgamma.F32.CR.ExcCert.Keys
 public import Mathri.Tgamma.F32.CR.ExcCert.Slots
