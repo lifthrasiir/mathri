@@ -8,11 +8,10 @@ argument up to a whole step long (`|λz| ≤ 1.4·10^-3`, twice that of round-to
 -/
 module
 
+public import Mathri.Exp2.F64.AnyMode.Deg4Red
 public import Mathri.Exp2.F64.PnFn
 public import Mathri.Exp.F64.CR.AnyFn
 public import Mathri.IR.Mode64
-import Mathri.Exp.F64.CR.AnyRed
-import Mathri.Exp.F64.Inst
 import Mathri.F64.Bits
 import Mathri.F64.Err
 import Mathri.F64.Mode
@@ -68,6 +67,49 @@ private theorem exp4 {s : ℝ} (hs : |s| ≤ 14 / 10000) :
   refine h.trans ?_
   norm_num at h5 ⊢
   linarith only [h5]
+
+/-- The polynomial with the rounded coefficients against the Taylor one. -/
+private theorem taylor4 {lam z c2 c3 c4 : ℝ} (hl0 : 0 < lam) (hsa : |z * lam| ≤ 14 / 10000)
+    (e2 : |c2 - lam ^ 2 / 2| ≤ lam ^ 2 / 10 ^ 12) (e3 : |c3 - lam ^ 3 / 6| ≤ lam ^ 3 / 10 ^ 8)
+    (e4 : |c4 - lam ^ 4 / 24| ≤ lam ^ 4 / 10 ^ 8) :
+    |z * z * (z * (z * c4 + c3) + c2) - ((z * lam) ^ 2 / 2 + (z * lam) ^ 3 / 6 + (z * lam) ^ 4 / 24)| ≤ 4 / 10 ^ 17 := by
+  have e : z * z * (z * (z * c4 + c3) + c2) - ((z * lam) ^ 2 / 2 + (z * lam) ^ 3 / 6 + (z * lam) ^ 4 / 24) =
+      z ^ 2 * (c2 - lam ^ 2 / 2) + z ^ 3 * (c3 - lam ^ 3 / 6) + z ^ 4 * (c4 - lam ^ 4 / 24) := by
+    ring
+  have bd : ∀ (n : ℕ) (d K : ℝ), 0 ≤ K → |d| ≤ lam ^ n * K → |z ^ n * d| ≤ (14 / 10000) ^ n * K := by
+    intro n d K hK hd
+    rw [abs_mul, abs_pow]
+    refine (mul_le_mul_of_nonneg_left hd (by positivity)).trans ?_
+    have : |z| ^ n * (lam ^ n * K) = |z * lam| ^ n * K := by
+      rw [abs_mul, abs_of_pos hl0, mul_pow]; ring
+    rw [this]
+    exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (abs_nonneg _) hsa n) hK
+  have i2 := bd 2 _ (1 / 10 ^ 12) (by norm_num) (e2.trans (le_of_eq (by ring)))
+  have i3 := bd 3 _ (1 / 10 ^ 8) (by norm_num) (e3.trans (le_of_eq (by ring)))
+  have i4 := bd 4 _ (1 / 10 ^ 8) (by norm_num) (e4.trans (le_of_eq (by ring)))
+  rw [e]
+  refine (abs_add_three _ _ _).trans ?_
+  norm_num at i2 i3 i4 ⊢; linarith only [i2, i3, i4]
+
+/-- `e^s - s` against `e^v - v`. -/
+private theorem expSub4 {s v : ℝ} (hr : |v| ≤ 137 / 100000) (hs : |s - v| ≤ 8 / 10 ^ 14) :
+    |(Real.exp s - s) - (Real.exp v - v)| ≤ 23 / 10 ^ 17 := by
+  have e : (Real.exp s - s) - (Real.exp v - v) = (Real.exp v - 1) * (s - v) +
+      Real.exp v * (Real.exp (s - v) - 1 - (s - v)) := by
+    have : Real.exp s = Real.exp v * Real.exp (s - v) := by rw [← Real.exp_add]; ring_nf
+    rw [this]; ring
+  have g1 := Real.abs_exp_sub_one_le (x := v) (hr.trans (by norm_num))
+  have g2 := Real.abs_exp_sub_one_sub_id_le (x := s - v) (hs.trans (by norm_num))
+  have g3 : |Real.exp v| ≤ 2 := by
+    have := abs_le_of_sub g1; rw [abs_one] at this; linarith only [this, hr]
+  rw [e]
+  refine (abs_add_le _ _).trans ?_
+  rw [abs_mul, abs_mul]
+  have i := mul_le_mul (g1.trans (mul_le_mul_of_nonneg_left hr (by norm_num))) hs (abs_nonneg _) (by norm_num)
+  have g4 : (s - v) ^ 2 ≤ (8 / 10 ^ 14) ^ 2 := by
+    rw [← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _) hs 2
+  have j := mul_le_mul g3 (g2.trans g4) (abs_nonneg _) (by norm_num)
+  norm_num at i j ⊢; linarith only [i, j]
 
 set_option maxHeartbeats 1000000 in
 /-- **`q`**: for `z` and `l` near the reduced argument `r` and `λr`. -/
@@ -170,44 +212,10 @@ theorem deg4_q (m : Mode) {W : QuickWords} {lam r : ℝ} (hW : Coef W lam) {z l 
     have j := mul_le_mul hwd hBa (abs_nonneg _) (by norm_num)
     norm_num at i j ⊢; linarith only [i, j]
   set s := val z * lam with hsd
-  have t2 : |val z * val z * B - (s ^ 2 / 2 + s ^ 3 / 6 + s ^ 4 / 24)| ≤ 4 / 10 ^ 17 := by
-    have e : val z * val z * B - (s ^ 2 / 2 + s ^ 3 / 6 + s ^ 4 / 24) =
-        val z ^ 2 * (c2 - lam ^ 2 / 2) + val z ^ 3 * (c3 - lam ^ 3 / 6) + val z ^ 4 * (c4 - lam ^ 4 / 24) := by
-      rw [hB, hsd]; ring
-    have bd : ∀ (n : ℕ) (d K : ℝ), 0 ≤ K → |d| ≤ lam ^ n * K → |val z ^ n * d| ≤ (14 / 10000) ^ n * K := by
-      intro n d K hK hd
-      rw [abs_mul, abs_pow]
-      refine (mul_le_mul_of_nonneg_left hd (by positivity)).trans ?_
-      have : |val z| ^ n * (lam ^ n * K) = (|s|) ^ n * K := by
-        rw [hsd, abs_mul, abs_of_pos hl0, mul_pow]; ring
-      rw [this]
-      exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (abs_nonneg _) hsa n) hK
-    have i2 := bd 2 _ (1 / 10 ^ 12) (by norm_num) (e2.trans (le_of_eq (by ring)))
-    have i3 := bd 3 _ (1 / 10 ^ 8) (by norm_num) (e3.trans (le_of_eq (by ring)))
-    have i4 := bd 4 _ (1 / 10 ^ 8) (by norm_num) (e4.trans (le_of_eq (by ring)))
-    rw [e]
-    refine (abs_add_three _ _ _).trans ?_
-    norm_num at i2 i3 i4 ⊢; linarith only [i2, i3, i4]
+  have t2 := taylor4 hl0 hsa e2 e3 e4
+  rw [← hB, ← hsd] at t2
   have t3 := exp4 hsa
-  -- `e^s - s` against `e^(rλ) - rλ`
-  have t4 : |(Real.exp s - s) - (Real.exp (r * lam) - r * lam)| ≤ 23 / 10 ^ 17 := by
-    set v := r * lam with hv
-    have e : (Real.exp s - s) - (Real.exp v - v) = (Real.exp v - 1) * (s - v) +
-        Real.exp v * (Real.exp (s - v) - 1 - (s - v)) := by
-      have : Real.exp s = Real.exp v * Real.exp (s - v) := by rw [← Real.exp_add]; ring_nf
-      rw [this]; ring
-    have g1 := Real.abs_exp_sub_one_le (x := v) (hr.trans (by norm_num))
-    have g2 := Real.abs_exp_sub_one_sub_id_le (x := s - v) (hs.trans (by norm_num))
-    have g3 : |Real.exp v| ≤ 2 := by
-      have := abs_le_of_sub g1; rw [abs_one] at this; linarith only [this, hr]
-    rw [e]
-    refine (abs_add_le _ _).trans ?_
-    rw [abs_mul, abs_mul]
-    have i := mul_le_mul (g1.trans (mul_le_mul_of_nonneg_left hr (by norm_num))) hs (abs_nonneg _) (by norm_num)
-    have g4 : (s - v) ^ 2 ≤ (8 / 10 ^ 14) ^ 2 := by
-      rw [← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _) hs 2
-    have j := mul_le_mul g3 (g2.trans g4) (abs_nonneg _) (by norm_num)
-    norm_num at i j ⊢; linarith only [i, j]
+  have t4 := expSub4 hr hs
   have e : val (ExecFloat.Binary.fma w b l m) - (Real.exp (r * lam) - 1) =
       (val (ExecFloat.Binary.fma w b l m) - (val w * val b + val l)) + (val w * val b - val z * val z * B) +
       (val z * val z * B - (s ^ 2 / 2 + s ^ 3 / 6 + s ^ 4 / 24)) -
@@ -221,7 +229,9 @@ theorem deg4_q (m : Mode) {W : QuickWords} {lam r : ℝ} (hW : Coef W lam) {z l 
   obtain ⟨y1, y2⟩ := abs_le.1 t4
   obtain ⟨z1, z2⟩ := abs_le.1 el
   rw [abs_le]
-  constructor <;> norm_num at * <;> linarith only [u1, u2, v1, v2, w1, w2, x1, x2, y1, y2, z1, z2, hwb]
+  clear eq eq' t1 t2 t3 t4 el e2 e3 e4
+  norm_num at hwb u1 u2 v1 v2 w1 w2 x1 x2 y1 y2 z1 z2 ⊢
+  constructor <;> linarith only [u1, u2, v1, v2, w1, w2, x1, x2, y1, y2, z1, z2, hwb]
 
 set_option maxHeartbeats 1000000 in
 /-- **The result**: `t·(1 + r) ≈ 2^k·T` from the table and `q` within `2^-51` of `E - 1` give `T·2^k·E` within 16 ulp. -/
@@ -303,74 +313,6 @@ theorem deg4_y (m : Mode) {t q : Binary64} (ft : Fin64 t) (fq : Fin64 q) {h r T 
   rw [hu] at ey
   norm_num at ey hη d hVa hF hul ⊢
   linarith only [ey, hη, d, tr, hVa, hF, hul]
-
-/-- `s = fma(x, INV, SH)` in the mode `m`. -/
-noncomputable def sM (m : Mode) (inv : Nat) (x : Binary64) : Binary64 :=
-  ExecFloat.Binary.fma x (d64 inv) (d64 Mathri.Exp.wSH52) m
-
-/-- `k = s - SH`. -/
-noncomputable def kM (m : Mode) (inv : Nat) (x : Binary64) : Binary64 :=
-  ExecFloat.Binary.sub (sM m inv x) (d64 Mathri.Exp.wSH52) m
-
-/-- `z = fma(-k, H, x)`. -/
-noncomputable def zM (m : Mode) (inv wH : Nat) (x : Binary64) : Binary64 :=
-  ExecFloat.Binary.fma (-(kM m inv x)) (d64 wH) x m
-
-set_option maxHeartbeats 1000000 in
-/-- **The reduction** by multiples of a step `Λ ≈ H`, for a multiplier `C ≈ 1/Λ`. -/
-theorem deg4_red (m : Mode) {inv wH : Nat} {x : Binary64} {C H Lam : ℝ} (hx : Fin64 x) (fc : Fin64 (d64 inv))
-    (vc : val (d64 inv) = C) (fh : Fin64 (d64 wH)) (vh : val (d64 wH) = H) (hXC : |val x * C| ≤ 518000)
-    (hL0 : 0 < Lam) (hL1 : Lam ≤ 136 / 100000) (hCL : |val x * C * Lam - val x| ≤ 1 / 10 ^ 8)
-    (hHL : |H - Lam| ≤ 5 / 10 ^ 20) :
-    ∃ n : ℤ, -518400 ≤ n ∧ n ≤ 518400 ∧ |(n : ℝ)| ≤ 518400 ∧ Fin64 (kM m inv x) ∧ val (kM m inv x) = n ∧
-      (ExecFloat.Binary.toNatBits (sM m inv x) : ℤ) % 4503599627370496 = 2251799813685248 + n ∧
-      Fin64 (zM m inv wH x) ∧ |val (zM m inv wH x) - (val x - n * H)| ≤ 1 / 10 ^ 18 ∧
-      |val (zM m inv wH x) - (val x - n * Lam)| ≤ 3 / 10 ^ 14 ∧ |val x - n * Lam| ≤ Lam + 1 / 10 ^ 8 := by
-  obtain ⟨n, -, hnp, fk, vk, hmod⟩ := Mathri.Exp.ac_s m
-    (E := { Mathri.Exp.F64.Inst.E with wInv := inv }) hx fc vc (hXC.trans (by norm_num))
-  change Fin64 (kM m inv x) at fk
-  change val (kM m inv x) = n at vk
-  change (ExecFloat.Binary.toNatBits (sM m inv x) : ℤ) % 4503599627370496 = _ at hmod
-  have hna : |(n : ℝ)| ≤ 518001 := by
-    have := abs_le_of_sub hnp; linarith only [this, hXC]
-  obtain ⟨n1, n2⟩ := abs_le.1 hna
-  have hz0 : |val x - n * Lam| ≤ Lam + 1 / 10 ^ 8 := by
-    have e : val x - n * Lam = -((n - val x * C) * Lam) - (val x * C * Lam - val x) := by ring
-    rw [e]
-    refine (abs_sub _ _).trans ?_
-    rw [abs_neg, abs_mul, abs_of_pos hL0]
-    have := mul_le_mul_of_nonneg_right hnp hL0.le
-    linarith only [this, hCL]
-  have hd : |(val x - n * H) - (val x - n * Lam)| ≤ 26 / 10 ^ 15 := by
-    rw [show (val x - n * H) - (val x - n * Lam) = -(n * (H - Lam)) by ring, abs_neg, abs_mul]
-    refine (mul_le_mul hna hHL (abs_nonneg _) (by norm_num)).trans (by norm_num)
-  have hzH : |val x - n * H| ≤ 2 / 1000 := by
-    have := abs_le_of_sub hd; norm_num at this hz0 ⊢; linarith only [this, hz0, hL1]
-  have vnk : val (-(kM m inv x)) = -n := by rw [val_neg fk, vk]
-  have fnk : Fin64 (-(kM m inv x)) := neg_fin fk
-  have hHa : |val (d64 wH)| ≤ 1 := by
-    rw [vh]; have := abs_le_of_sub hHL; rw [abs_of_pos hL0] at this; norm_num at this ⊢
-    linarith only [this, hL1]
-  have hxa : |val x| ≤ 2000 := by
-    have e : val x = (val x - n * Lam) + n * Lam := by ring
-    rw [e]
-    refine (abs_add_le _ _).trans ?_
-    rw [abs_mul, abs_of_pos hL0]
-    have := mul_le_mul hna hL1 hL0.le (by norm_num)
-    norm_num at hz0 this ⊢; linarith only [hz0, this, hL1]
-  obtain ⟨fz, ez, -⟩ := rm_fma m fnk fh hx (A := 518001) (by rw [vnk, abs_neg]; exact hna) hHa hxa (by norm_num)
-  rw [vnk, vh, show -(n : ℝ) * H + val x = val x - n * H by ring] at ez
-  have ez' := weakM ez
-  have e1 : |val (zM m inv wH x) - (val x - n * H)| ≤ 1 / 10 ^ 18 := by
-    change |val (ExecFloat.Binary.fma (-(kM m inv x)) (d64 wH) x m) - _| ≤ _
-    norm_num at ez' ⊢; linarith only [ez', hzH]
-  refine ⟨n, ?_, ?_, hna.trans (by norm_num), fk, vk, hmod, fz, e1, ?_, hz0⟩
-  · have : (-518400 : ℝ) ≤ n := by linarith only [n1]
-    exact_mod_cast this
-  · have : (n : ℝ) ≤ 518400 := by linarith only [n2]
-    exact_mod_cast this
-  · refine (abs_sub_le _ (val x - n * H) _).trans ?_
-    norm_num at e1 hd ⊢; linarith only [e1, hd]
 
 /-- **The kernel** on the base `e^λ`, with its table: 16 ulp. -/
 theorem deg4_all (m : Mode) {W : QuickWords} {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 53) T = true)

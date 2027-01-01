@@ -3565,6 +3565,7 @@ public import Mathri.Exp2.F64.AnyMode.DirEnds
 public import Mathri.Exp2.F64.AnyMode.Bias
 public import Mathri.Exp2.F64.AnyMode.Deg4
 public import Mathri.Exp2.F64.AnyMode.Deg4Inst
+public import Mathri.Exp2.F64.AnyMode.Deg4Red
 public import Mathri.Exp2.F64.AnyMode.QuickErr
 public import Mathri.Exp2.F64.AnyMode.QuickFn
 public import Mathri.Exp2.F64.AnyMode.QuickInst
