@@ -613,6 +613,7 @@ public import Mathri.Atan.F64.IN.SpecAsin
 public import Mathri.Atan.F64.IN.SpecAtan
 public import Mathri.Atan.F64.IN.Strict
 public import Mathri.Atan.F64.IN.TMD
+public import Mathri.Atan.F64.IN.TinyIn
 public import Mathri.Atan.F64.Kernel
 public import Mathri.Atan.F64.P0.Core
 public import Mathri.Atan.F64.P0.CoreB
