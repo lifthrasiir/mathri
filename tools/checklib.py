@@ -861,8 +861,9 @@ def apart(ctext, impl, nofma):
 
 def try_mode(ctext, nofma, impl):
     """Whether the scalar function `impl` first tries here, outside round-to-nearest, a program proved in the
-    caller's mode (MATHRI_RM_TRY, Mathri.TryMode): it then keeps its promise there with other results."""
-    return 'MATHRI_RM_TRY(' in of_build(ctext, nofma) and not own_guard(ctext, impl, nofma)
+    caller's mode (MATHRI_RM_TRY, MATHRI_RM_TRYN, Mathri.TryMode): it then keeps its promise there with other results."""
+    body = of_build(ctext, nofma)
+    return ('MATHRI_RM_TRY(' in body or 'MATHRI_RM_TRYN(' in body) and not own_guard(ctext, impl, nofma)
 
 
 def family(name):
