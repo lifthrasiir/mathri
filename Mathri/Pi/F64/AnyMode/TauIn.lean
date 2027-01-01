@@ -55,7 +55,7 @@ theorem tauHL_near (m : Mode) {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 60 �
 
 set_option compiler.extract_closed false in
 /-- The program. -/
-def tanpiInFn : Fn1DI := piInFnOf (tauHLIR T.ws) .tan wTauE
+def tanpiInFn : Fn1DI := piInShFn (tauHLIR T.ws) .tan wTauE
   "tanpi_in: the two neighboring doubles around tan(pi x), the lower one first. The float \
       operations may round in any mode." "mathri_tanpi_in"
 
@@ -67,7 +67,7 @@ theorem tanpiInFn_spec (m : Mode) : PiSpec64In .tan (tanpiInFn.runM m) := by
       (Fin64 x ∧ ¬ pifSpecial .tan (val x) ∧
         EnclX (tanpiInFn.runM m x).1 (tanpiInFn.runM m x).2 (pifR .tan (val x))) := fun x => by
     rw [e]
-    exact piInFnOf_cases .tan wTauE _ "mathri_tanpi_in" m (tauHLIR_evalM T.ws m _) (inTanRest T.ws)
+    exact piInShM_cases .tan wTauE _ "mathri_tanpi_in" m (inTanRest T.ws) (tauHLIR_evalM T.ws m _)
       (fun hx hlo hne => tauHL_near m hx hlo hne) x
   obtain ⟨h1, h2, h3, h4⟩ := S
   refine ⟨fun x hx hn => ?_, fun x hx n hn => ?_, fun x hx n hn => ?_, fun x hx => ?_⟩

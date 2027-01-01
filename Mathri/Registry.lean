@@ -5631,7 +5631,8 @@ def library : Entries where
   windows64 := Exp2.Window.entries
   altModes64NoFma := altModes64NoFma ++ Registry.AnyNoFma.modes
   altDirs64NoFma := Registry.AnyNoFma.dirs
-  altInsNoFma := Registry.AnyNoFma.ins ++ [Atan.F32.IN.AnyCr.acosf_in]
+  altInsNoFma := Registry.AnyNoFma.ins ++ [Atan.F32.IN.AnyCr.acosf_in, Pi.F64.AnyMode.TauIn.tanpiIn,
+    Atanpi.F64.AnyMode.atanpiInFma]
   tryInsNoFma := Registry.AnyNoFma.tryIns
   tryInsNoFmaF := Registry.AnyNoFma.tryInsF
   tryDirsNoFma := Registry.AnyNoFma.tryDirs ++ [Atan2.Any.atan2fDirNoFma,
@@ -5648,7 +5649,6 @@ def library : Entries where
   tryDirs := tryDirs
   switchLanesNoFma := Registry.AnyNoFma.switchLanes
   altInsFma := Registry.AnyNoFma.insFma
-  altInsOwn := [Pi.F64.AnyMode.TauIn.tanpiIn, Atanpi.F64.AnyMode.atanpiInFma]
   altDirsFma := Registry.AnyNoFma.dirsFma
   altModes64On := Registry.AnyNoFma.modesOn
   tryModesOn := Registry.AnyNoFma.tryModesOn

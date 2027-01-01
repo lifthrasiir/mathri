@@ -214,11 +214,12 @@ def switchLanes : List (String × Nat) :=
 
 /-- Which interval versions with FMA run these programs too (`Mathri.Registry.Entries.altInsFma`), by the
 timings of docs/timings.md in the directed modes: where the latency grows by no more than a tenth, or by up
-to a quarter for half the time in throughput. `tanpi_in` and `atanpi_in` run programs with FMA (`Mathri.Registry.Entries.altInsOwn`). -/
+to a quarter for half the time in throughput. `tanpi_in` and `atanpi_in` run
+programs with FMA (`Mathri.Pi.F64.AnyMode.TauIn`, `Mathri.Atanpi.F64.AnyMode.In`). -/
 def insFma : List (String × Reach) :=
   let at_ (r : Reach) (l : List String) := l.map (·, r)
   at_ (.both [1, 2, 4, 8])
-    ["atan_in", "log_in", "log2_in", "log10_in", "tanpi_in"] ++
+    ["atan_in", "log_in", "log2_in", "log10_in"] ++
   at_ ⟨[1, 2, 4, 8], [1, 2, 4]⟩
     ["log1p_in"] ++
   at_ ⟨[1, 2, 4, 8], [1, 2]⟩
@@ -226,7 +227,7 @@ def insFma : List (String × Reach) :=
   at_ ⟨[1, 2, 4], [1, 2]⟩
     ["exp_in", "exp2_in", "exp10_in"] ++
   at_ ⟨[1, 2, 4, 8], [1]⟩
-    ["atanpi_in", "cos_in", "sin_in", "cosh_in", "erf_in", "erfc_in", "expm1_in"] ++
+    ["atanpi_in", "tanpi_in", "cos_in", "sin_in", "cosh_in", "erf_in", "erfc_in", "expm1_in"] ++
   at_ ⟨[1, 2, 4], [1]⟩
     ["log10p1_in"] ++
   at_ ⟨[1, 2, 4, 8], []⟩
