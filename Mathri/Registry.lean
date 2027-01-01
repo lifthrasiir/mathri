@@ -659,6 +659,7 @@ public import Mathri.Hypot.F64.P0.Gen
 public import Mathri.Hypot.F64.P1.Gen
 public import Mathri.Hypot.F64.QuickInst
 public import Mathri.Hypot.F64.Direct
+public import Mathri.Hypot.F64.WideInst
 public import Mathri.Exp2.F64.IN.Gen
 public import Mathri.Exp.F64.IN.Gen
 public import Mathri.Log2.F64.IN.Gen
@@ -2508,9 +2509,15 @@ def hypot : Fam where
   F := Hypot.hypot
   ladder := [rungAt (.p 49) (prog Hypot.ofHypot Hypot.F64.Direct.p49) (prog Hypot.ofHypot Hypot.F64.P49.Gen.certified),
     rungAt (.p 45) (prog Hypot.ofHypot Hypot.F64.Direct.p45) (prog Hypot.ofHypot Hypot.F64.P45.Gen.certified),
-    rungAt (.p 1) (prog Hypot.ofHypot Hypot.F64.QuickInst.p1) (prog Hypot.ofHypot Hypot.F64.P1.Gen.certified),
-    rungAt (.p 0) (prog Hypot.ofHypot Hypot.F64.QuickInst.p0) (prog Hypot.ofHypot Hypot.F64.QuickInst.p0V),
-    rungAt .cr (prog Hypot.ofHypotCR Hypot.F64.QuickInst.cr) (prog Hypot.ofHypotCR Hypot.F64.QuickInst.crV)]
+    rungAt (.p 1) (prog Hypot.ofHypot Hypot.F64.WideInst.p1) (prog Hypot.ofHypot Hypot.F64.WideInst.p1V),
+    rungAt (.p 0) (prog Hypot.ofHypot Hypot.F64.WideInst.p0) (prog Hypot.ofHypot Hypot.F64.WideInst.p0V),
+    rungAt .cr (prog Hypot.ofHypotCR Hypot.F64.WideInst.cr) (prog Hypot.ofHypotCR Hypot.F64.WideInst.crV)]
+  -- the scalar programs of the M4 return a sum for the far pairs, which takes less time there than a maximum
+  ladderM4 := [rungAt (.p 49) (prog Hypot.ofHypot Hypot.F64.Direct.p49) (prog Hypot.ofHypot Hypot.F64.P49.Gen.certified),
+    rungAt (.p 45) (prog Hypot.ofHypot Hypot.F64.Direct.p45) (prog Hypot.ofHypot Hypot.F64.P45.Gen.certified),
+    rungAt (.p 1) (prog Hypot.ofHypot Hypot.F64.QuickInst.p1) (prog Hypot.ofHypot Hypot.F64.WideInst.p1V),
+    rungAt (.p 0) (prog Hypot.ofHypot Hypot.F64.QuickInst.p0) (prog Hypot.ofHypot Hypot.F64.WideInst.p0V),
+    rungAt .cr (prog Hypot.ofHypotCR Hypot.F64.QuickInst.cr) (prog Hypot.ofHypotCR Hypot.F64.WideInst.crV)]
   -- without AVX2, GCC compares the lanes of the two range tests of `p1` one by one
   ladderNoFma := List.reduceOption [some (prog Hypot.ofHypot Hypot.F64.P49.Gen.certified),
     some (prog Hypot.ofHypot Hypot.F64.P45.Gen.certified),
@@ -5497,8 +5504,8 @@ def altModes64NoFma : List AltMode64 :=
 in the caller's mode (`Mathri.TryMode`, `MATHRI_RM_TRY`). -/
 def tryModes : List TryMode :=
   [Hypot.F64.AnyMode.Inst.p0, Hypot.F64.AnyMode.Inst.p0Scalar, Hypot.F64.AnyMode.Inst.p1,
-    Hypot.F64.AnyMode.Inst.p1Scalar, Hypot.F64.Direct.altP45, Hypot.F64.Direct.altP45Scalar,
-    Hypot.F64.Direct.altP49, Hypot.F64.Direct.altP49Scalar,
+    Hypot.F64.AnyMode.Inst.p1Scalar, Hypot.F64.AnyMode.Inst.p0Wide, Hypot.F64.AnyMode.Inst.p1Wide,
+    Hypot.F64.Direct.altP45, Hypot.F64.Direct.altP45Scalar, Hypot.F64.Direct.altP49, Hypot.F64.Direct.altP49Scalar,
     Hypot.F32.AnyMode.Inst.p1, Hypot.F32.AnyMode.Inst.p20,
     Pow.F32.Any.powf_p9, Pow.F32.Any.powf_p14, Pow.F32.Any.powrf_p9,
     Pow.F32.Any.powrf_p14, Pow.F32.Any.pownf_p0, Pow.F32.Any.pownf_p7,

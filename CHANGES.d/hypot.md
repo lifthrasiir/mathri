@@ -12,7 +12,11 @@
 * `Mathri/Hypot/F64/AnyMode/Inst.lean`: the entries run `rtFn` and `crFn`.
 * `Mathri/Hypot/F64/Direct.lean` (new): `hypot_p45`, `_p49`: `|x| + |y|`, then `√(x² + y²)`, in front of the old programs,
   in scalar code to nearest and in every lane count in the directed modes.
-* `Mathri/Registry.lean`: the ladder of `hypot` with FMA and its entries of `tryModes`.
+* `Mathri/Hypot/F64/Wide.lean`, `WideFn.lean`, `WideInst.lean` (new): `hypot_cr`, `_p0`, `_p1` with FMA to nearest, whose
+  far pairs, and near pairs of any magnitude, need no slow program: every SPMD version, and the scalar code of all but the M4
+  (`hypot_cr_wide`, `_p0_wide`, `_p1_wide`).
+* `Mathri/Hypot/F64/Far.lean`: `far_spec`, `far_off` public.
+* `Mathri/Registry.lean`: the ladder of `hypot` with FMA, its `ladderM4` and its entries of `tryModes`.
 * `Mathri/Hypot/F32/AnyMode/Fn.lean`, `Inst.lean`: the directed modes of `hypotf_p1`, `_p20`, `_cr` up to the largest
   binary32 and with two zeros, by a test of the root: before, lanes from `2^127` on took a change of the mode.
 * `Mathri/Special/Cathetus/F64/AnyMode.lean` (new), `Mathri/Registry/Special/Cathetus.lean`: `cathetus_p0` with FMA in the
@@ -93,6 +97,18 @@ Estimates of `tools/m4est.py` and `tools/zen5est.py` before and after, in cycles
 | hypotf_p20:4 | thr | log | RD | 3.1 | 1.7 | 4.02 | 1.78 | 3.01 apple / — |
 | hypotf_p20:8 | thr | log | RD | 3.3 | 1.9 | 3.59 | 1.26 | 3.01 apple / — |
 | hypotf_p20:16 | thr | log | RD | 3.2 | 1.8 | 3.84 | 1.40 | 3.01 apple / — |
+| hypot_p0_scalar:1 | thr | log | RN | 9.4 | 9.4 | 12.72 | 8.63 | 6.46 metallic / 8.12 core-math |
+| hypot_p0:2 | thr | log | RN | 22.9 | 6.4 | 35.43 | 7.70 | 6.46 metallic / 8.12 core-math |
+| hypot_p0:4 | thr | log | RN | 15.7 | 6.1 | 25.74 | 6.22 | 6.46 metallic / 8.12 core-math |
+| hypot_p0:8 | thr | log | RN | 13.2 | 7.0 | 18.09 | 4.55 | 6.46 metallic / 8.12 core-math |
+| hypot_p1_scalar:1 | thr | log | RN | 9.8 | 9.8 | 13.08 | 8.58 | 6.46 metallic / 8.12 core-math |
+| hypot_p1:2 | thr | log | RN | 19.1 | 6.5 | 36.07 | 8.24 | 6.46 metallic / 8.12 core-math |
+| hypot_p1:4 | thr | log | RN | 10.5 | 6.1 | 20.59 | 6.78 | 6.46 metallic / 8.12 core-math |
+| hypot_p1:8 | thr | log | RN | 9.8 | 7.0 | 12.87 | 4.39 | 6.46 metallic / 8.12 core-math |
+| hypot_cr_scalar:1 | thr | log | RN | 9.4 | 9.4 | 13.09 | 8.95 | 6.46 metallic / 8.12 core-math |
+| hypot_cr:2 | thr | log | RN | 23.8 | 6.7 | 41.52 | 9.79 | 6.46 metallic / 8.12 core-math |
+| hypot_cr:4 | thr | log | RN | 17.7 | 6.5 | 28.61 | 7.38 | 6.46 metallic / 8.12 core-math |
+| hypot_cr:8 | thr | log | RN | 15.5 | 7.7 | 18.81 | 4.86 | 6.46 metallic / 8.12 core-math |
 
 ## Gaps left
 
@@ -108,4 +124,8 @@ Estimates of `tools/m4est.py` and `tools/zen5est.py` before and after, in cycles
   throughput than these programs take.
 * `hypotf_p20`, `_cr`, M4, throughput: Apple's function and ours take a binary64 root each; the estimator gives 5 cycles
   to every program with one, so a shorter test around it could not be told from the present one.
-* `hypot_in`, the SPMD `hypot` to nearest on log-uniform inputs: not done yet.
+* `hypot_cr:8`, log-uniform, to nearest, M4, throughput: 7.7 against 7.1; eight lanes hold a near pair in one vector of five.
+* `hypot_cr:2`, log-uniform, to nearest, 9700X, throughput: 9.8 against 8.9.
+* scalar `hypot_p0`, `_p1`, `_cr`, log-uniform, to nearest, M4, throughput: the program of the other targets would close it (7.0
+  for 9.4) at 1.6 cycles more of latency, which is green now.
+* `hypot_in`: not done yet.

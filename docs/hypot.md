@@ -54,19 +54,19 @@ What `_cr` assumes beyond the standard axioms of Lean (see the [README](../READM
 
 ## Programs
 
-Finite pairs whose exponents are 56 or more apart, the greater part of the pairs of all magnitudes, give `RN(|x| + |y|)`: one comparison and one addition, before everything else in scalar code and in front of the slow path in SPMD code ([optimizing.md](optimizing.md#inputs-of-every-magnitude), `Mathri/Hypot/F64/Quick.lean`, `QuickInst.lean`). `_p45` and up have another such test ([below](#in-front-of-the-lines-in-scalar-code)).
+Finite pairs whose exponents are 56 or more apart, the greater part of the pairs of all magnitudes, give `RN(|x| + |y|)`: one comparison and one addition, before everything else in scalar code on the M4 and without FMA, and in front of the slow path in SPMD code without FMA ([optimizing.md](optimizing.md#inputs-of-every-magnitude), `Mathri/Hypot/F64/Quick.lean`, `QuickInst.lean`). The other programs of `_cr`, `_p0` and `_p1` with FMA take far and near pairs of any magnitude without the slow path ([below](#pairs-of-every-magnitude-with-fma)). `_p45` and up have another such test ([below](#in-front-of-the-lines-in-scalar-code)).
 
 Five programs (`Mathri.Registry.hypot`), and the interval version `mathri_hypot_in` (`Mathri.Registry.inFams`, theorem `Mathri.Hypot.F64.inFastFn_spec`):
 
 | Names | Program | Theorem |
 |---|---|---|
-| `_cr` | `mathri_hypot_cr` | `Mathri.Hypot.F64.nFastFn_spec`; without FMA `Mathri.Hypot.F64.crFastFn_spec` |
-| `_p0` | `mathri_hypot_p0` | `Mathri.Hypot.F64.p0QFn_spec`; without FMA `Mathri.Hypot.F64.hypotP0_spec` |
-| `_p1` … `_p44` | `mathri_hypot_p1` | `Mathri.Hypot.F64.p1Fn_spec` |
+| `_cr` | `mathri_hypot_cr` | `Mathri.Hypot.F64.WideInst.crV`, scalar `WideInst.cr` (on the M4 `Mathri.Hypot.F64.nFastFn_spec`); without FMA `Mathri.Hypot.F64.crFastFn_spec` |
+| `_p0` | `mathri_hypot_p0` | `Mathri.Hypot.F64.WideInst.p0V`, scalar `WideInst.p0` (on the M4 `Mathri.Hypot.F64.p0QFn_spec`); without FMA `Mathri.Hypot.F64.hypotP0_spec` |
+| `_p1` … `_p44` | `mathri_hypot_p1` | `Mathri.Hypot.F64.WideInst.p1V`, scalar `WideInst.p1` (on the M4 and without FMA `Mathri.Hypot.F64.p1Fn_spec`) |
 | `_p45` … `_p48` | `mathri_hypot_p45` | `Mathri.Hypot.F64.hypotP45_spec`; scalar with FMA `Mathri.Hypot.F64.Direct.p45` |
 | `_p49` … `_p51` | `mathri_hypot_p49` | `Mathri.Hypot.F64.hypotP49_spec`; scalar with FMA `Mathri.Hypot.F64.Direct.p49` |
 
-`mathri_hypot_cr` and `mathri_hypot_p0` use FMA; their FMA-free variants (`crNoFma` in `Mathri/Hypot/F64/CR/Gen.lean`, `p0NoFma` in `Mathri/Hypot/F64/P0/Gen.lean`) have the same names and promises. The other three use no FMA.
+`mathri_hypot_cr` and `mathri_hypot_p0` use FMA; their FMA-free variants (`crNoFma` in `Mathri/Hypot/F64/CR/Gen.lean`, `p0NoFma` in `Mathri/Hypot/F64/P0/Gen.lean`) have the same names and promises. The kernels of the other three use no FMA; `mathri_hypot_p1` with FMA uses it for its near pairs away from 1.
 
 `mathri_hypot_cr` with FMA has a fast path of its own ([below](#with-fma-in-round-to-nearest)). So have `mathri_hypot_p0` and `mathri_hypot_in` with FMA and `mathri_hypot_p1` (in their sections). Without FMA, `mathri_hypot_cr` (with FMA the work version `mathri_hypot_cr_tab`), `mathri_hypot_p0` and `mathri_hypot_in` first try a fast path, in floating point only, on `2^-400 < Y ≤ X < 2^400` (`X`, `Y` the larger and smaller of `|x|`, `|y|`): `r = X² + Y²` and its error `e` exactly enough, then
 
@@ -99,6 +99,16 @@ All three share one shell (`hShell` in `Mathri/Hypot/F64/Fn.lean`), which sends 
     otherwise → the program below, called cold
 
 The seed is that of `mathri_rsqrt_p43` ([rsqrt.md](rsqrt.md)). `h - th = (S - th²)/(h + th)` with `S = x² + y² = h²`, and `d` is within `2^-100·S` of `S - th²` (`nD_spec` in `CR/FastNErr.lean`). `y0` is below `1/(2√r)` by `7·10^-6` relatively at least, and `y0·(1 + 119/65536)` above it by as much (`nY_spec`). So `h` lies between the exact values of `lo` and `hi`, unless `|d| < 2^-82·S`, where `h`, `lo` and `hi` all round to `th` (`rn_real` in `CR/FastNSpec.lean`): where `lo = hi`, it is `RN(h)`. The width of the bracket is a constant part of the correction, not of `h`, so about one pair in 1100 with `|x|, |y| ≤ 1` takes the cold call.
+
+### Pairs of every magnitude, with FMA
+
+`mathri_hypot_cr`, `_p0` and `_p1` share what surrounds their kernels (`Mathri/Hypot/F64/Wide.lean`, `WideFn.lean`, `WideInst.lean`). Two exponents drawn from the whole range are 28 or more apart in 19 pairs of 20, and half of the rest leave the kernel's range, where a call of the slow program for one lane costs more than the whole vector. So, with `h ≥ l` the words of `|x|` and `|y|`:
+
+* `h` is the result when it is more than `27·2^52` above `l` (`far_spec`);
+* else, for `h` in `[2^-962, 2^1022)`, both are scaled by `2^-600`, `1` or `2^600`, chosen by `h`, exactly; the kernel of `mathri_hypot_cr` gives the rounded norm of the scaled pair, and the product with the inverse scale is exact too (`nearF_ok`);
+* the slow program is left with the results near the ends of the range, the infinities, the NaNs and the pairs whose rounding the kernel does not decide.
+
+This function, `wideF`, is correctly rounded (`wideF_ok`), so it serves every accuracy. In front of it the SPMD programs (`vFn`) have one test on the words, for exponents at most 27 apart and away from the ends of the range, and behind that the kernel of the accuracy, where the test of the sum is not needed any more (`n_range`, `q_range`). A vector of typical pairs takes the first branch alone and one of pairs of all magnitudes nearly always the second alone. The scalar programs, `mathri_hypot_cr_wide`, `_p0_wide` and `_p1_wide`, test for the far pairs first, and call `wideF` as a function after the kernel's range. The M4 keeps the scalar programs of `QuickInst.lean`: there the maximum of two magnitudes takes longer than their sum.
 
 ### Correctly rounded
 
