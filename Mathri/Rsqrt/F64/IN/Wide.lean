@@ -1,5 +1,5 @@
 /-
-`mathri_rsqrt_in` with FMA: one fast path in every rounding mode, the kernel of `mathri_rsqrt_cr_wide`
+`mathri_rsqrt_in` with FMA in the directed modes: a fast path, proved in every rounding mode, the kernel of `mathri_rsqrt_cr_wide`
 (`CR/FastWide.lean`) and the side of its rounding error:
 
     r = p + tl/2                         rounded once, in the caller's mode

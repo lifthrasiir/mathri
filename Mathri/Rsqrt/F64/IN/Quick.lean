@@ -1,5 +1,5 @@
 /-
-The fast path of `mathri_rsqrt_in` without FMA, in round-to-nearest, on every positive normal `x`, for any kernel `T`
+The fast path of `mathri_rsqrt_in` in round-to-nearest, on every positive normal `x`, for any kernel `T`
 with the bounds of `fast_err`, on `y = x·4^-i` in `[1/2, 2)`, made from the word of `x`, and the neighbour test
 (`Mathri.F64.NbrS`):
 
@@ -8,7 +8,7 @@ with the bounds of `fast_err`, on `y = x·4^-i` in `[1/2, 2)`, made from the wor
     lo = (p + (tl - w))·2^-i;  hi = (p + (tl + w))·2^-i      (the exponent added to the word)
     [lo, hi] if they are neighbours in one binade, else slow(x)
 
-The program is in `IN/NoFma/Quick.lean`; with FMA another serves every rounding mode (`IN/Wide.lean`).
+The programs are in `IN/Near.lean` and `IN/NoFma/Quick.lean`; the directed modes run `IN/Wide.lean` with FMA.
 
 `slow` is a whole `rsqrt_in`, called cold: on the exact results (`x = 4^k`, where `lo = hi`), on about
 one other input in `2^42`, next to a power of two, and on the other `x`.
@@ -43,7 +43,7 @@ def wNbrR : BitVec 64 := 0x0350000000000400#64
 def yEnds (T : Binary64 → Binary64) (y : Binary64) : Binary64 × Binary64 :=
   nbrAB wNbrR (fP y) (fP y) (T y)
 
-/-- The Lean model, for any correction `T`: `nTl`. -/
+/-- The Lean model, for any correction `T`: `fTl`, or `nTl` without FMA. -/
 def fastInF (T : Binary64 → Binary64) (slow : Binary64 → Binary64 × Binary64) (x : Binary64) :
     Binary64 × Binary64 :=
   if nRange (bits64 x) then
