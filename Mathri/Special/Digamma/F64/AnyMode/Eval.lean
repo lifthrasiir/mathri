@@ -40,8 +40,8 @@ theorem resMIR_evalM (b : Bool) (q a : Exp Γ .f64) (ρ : Env Γ) :
 
 private theorem rowCallM_evalM (T : List (BitVec 64)) (z : Exp Γ .f64) (r : Exp Γ .u32) (ρ : Env Γ) :
     (rowCallM T z r).evalM m pool ρ =
-      ((rowKerM m (rowW T (r.evalM m pool ρ) (r.evalM m pool ρ)) (z.evalM m pool ρ) (z.evalM m pool ρ)).1,
-        (rowKerM m (rowW T (r.evalM m pool ρ) (r.evalM m pool ρ)) (z.evalM m pool ρ) (z.evalM m pool ρ)).2, ()) := by
+      ((rowKerM false m (rowW T (r.evalM m pool ρ) (r.evalM m pool ρ)) (z.evalM m pool ρ) (z.evalM m pool ρ)).1,
+        (rowKerM false m (rowW T (r.evalM m pool ρ) (r.evalM m pool ρ)) (z.evalM m pool ρ) (z.evalM m pool ρ)).2, ()) := by
   unfold rowCallM rowBodyM
   simp only [Exp.evalM, Env.get, Env.pushT, List.reverseAux, rowKerMIR_evalM]
 
