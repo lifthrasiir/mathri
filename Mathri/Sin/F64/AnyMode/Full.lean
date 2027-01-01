@@ -43,23 +43,12 @@ noncomputable def ahRed (m : Mode) (x : Binary64) : BitVec 32 × Binary64 × Bin
 noncomputable def ahHL (ws : List (BitVec 64)) (m : Mode) (off : BitVec 32) (x : Binary64) : Binary64 × Binary64 :=
   ahKer ws m ((ahRed m x).1 + off) (ahRed m x).2.1 (ahRed m x).2.2
 
-/-- The width of the rounding test below `2^29`, `343·2^-69`. -/
-def wAhE1 : Nat := 0x3c25700000000000
-/-- The width of the rounding test from `2^29` up, `408·2^-69`. -/
-def wAhE2 : Nat := 0x3c29800000000000
+/-- The width of the rounding test, `408·2^-69`. -/
+def wAhE : Nat := 0x3c29800000000000
 
-/-- The width of the rounding test. -/
-def ahE (x : Binary64) : Binary64 :=
-  if alt64Cond wAnHi x then ExecFloat.Binary.ofNatBits wAhE1 else ExecFloat.Binary.ofNatBits wAhE2
-
-private theorem wAhE1_val : Fin64 (ExecFloat.Binary.ofNatBits wAhE1 : Binary64) ∧
-    val (ExecFloat.Binary.ofNatBits wAhE1 : Binary64) = 343 / 2 ^ 69 := by
-  have := of_decodes (w := wAhE1) (q := 343 / 2 ^ 69) (by decide +kernel)
-  push_cast at this; exact this
-
-private theorem wAhE2_val : Fin64 (ExecFloat.Binary.ofNatBits wAhE2 : Binary64) ∧
-    val (ExecFloat.Binary.ofNatBits wAhE2 : Binary64) = 408 / 2 ^ 69 := by
-  have := of_decodes (w := wAhE2) (q := 408 / 2 ^ 69) (by decide +kernel)
+private theorem wAhE_val : Fin64 (ExecFloat.Binary.ofNatBits wAhE : Binary64) ∧
+    val (ExecFloat.Binary.ofNatBits wAhE : Binary64) = 408 / 2 ^ 69 := by
+  have := of_decodes (w := wAhE) (q := 408 / 2 ^ 69) (by decide +kernel)
   push_cast at this; exact this
 
 /-! ## The error -/
@@ -223,37 +212,29 @@ theorem ahHL_high {T : D1Tab} (hok : T.ok = true)
     (by linarith only [hl, hge, hs1, hs0]) (by linarith only [hl]) (le_trans (by norm_num) hs1)
   exact ⟨g1, g2, g3.trans (mul_le_mul_of_nonneg_right (by norm_num) hs0), g4⟩
 
-/-- **`h + l` in any mode**, `E` the width `e` of a rounding test that covers its error `B`. -/
+/-- **`h + l` in any mode**, with the width of the rounding test. -/
 theorem ahHL_near {T : D1Tab} (hok : T.ok = true)
     (hcr : d1TabCR T.qs Mathri.Sin.F64.CR.AccTableData.c64T = true) (m : Mode) (off : BitVec 32)
     {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x|)
     (hs1 : 1 / 2 ^ 61 ≤ |Real.sin (val x + off.toNat * Real.pi / 128)|)
     (hs2 : |val x| < 2 ^ 29 → |val x| ≤ 2 ^ 84 * |Real.sin (val x + off.toNat * Real.pi / 128)|) :
-    NearDD (ExecFloat.Binary.ofNatBits wAhE2) (ahHL T.ws m off x).1 (ahHL T.ws m off x).2
-        (Real.sin (val x + off.toNat * Real.pi / 128)) (408 / 2 ^ 69) (371 / 2 ^ 69) ∧
-      ∃ e B, NearDD (ahE x) (ahHL T.ws m off x).1 (ahHL T.ws m off x).2
-        (Real.sin (val x + off.toNat * Real.pi / 128)) e B := by
+    NearDD (ExecFloat.Binary.ofNatBits wAhE) (ahHL T.ws m off x).1 (ahHL T.ws m off x).2
+        (Real.sin (val x + off.toNat * Real.pi / 128)) (408 / 2 ^ 69) (371 / 2 ^ 69) := by
   have h900 : (2 : ℝ) ^ (-900 : ℤ) ≤ |Real.sin (val x + off.toNat * Real.pi / 128)| := by
     refine le_trans ?_ hs1
     rw [show (1 : ℝ) / 2 ^ 61 = 2 ^ (-61 : ℤ) by norm_num]
     exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
   have h900' : |Real.sin (val x + off.toNat * Real.pi / 128)| ≤ 2 ^ (900 : ℤ) :=
     (Real.abs_sin_le_one _).trans (one_le_zpow₀ (by norm_num) (by norm_num))
-  obtain ⟨f1, v1⟩ := wAhE1_val
-  obtain ⟨f2, v2⟩ := wAhE2_val
+  obtain ⟨f2, v2⟩ := wAhE_val
   have hs0 := abs_nonneg (Real.sin (val x + off.toNat * Real.pi / 128))
   by_cases hc : alt64Cond wAnHi x
   · obtain ⟨g1, g2, g3, g4⟩ := ahHL_low hok hcr m off hc hlo (le_trans (by norm_num) hs1)
       (hs2 (anHi_cond hc).2)
-    refine ⟨⟨g1, g2, f2, v2, by norm_num, by norm_num, by norm_num,
-      g3.trans (mul_le_mul_of_nonneg_right (by norm_num) hs0), g4, h900, h900'⟩, 343 / 2 ^ 69, 305 / 2 ^ 69, ?_⟩
-    rw [ahE, ite_eq_left hc]
-    exact ⟨g1, g2, f1, v1, by norm_num, by norm_num, by norm_num, g3, g4, h900, h900'⟩
+    exact ⟨g1, g2, f2, v2, by norm_num, by norm_num, by norm_num,
+      g3.trans (mul_le_mul_of_nonneg_right (by norm_num) hs0), g4, h900, h900'⟩
   · obtain ⟨g1, g2, g3, g4⟩ := ahHL_high hok hcr m off hc hx hs1
-    have H : NearDD (ExecFloat.Binary.ofNatBits wAhE2) (ahHL T.ws m off x).1 (ahHL T.ws m off x).2
-        (Real.sin (val x + off.toNat * Real.pi / 128)) (408 / 2 ^ 69) (371 / 2 ^ 69) :=
-      ⟨g1, g2, f2, v2, by norm_num, by norm_num, by norm_num, g3, g4, h900, h900'⟩
-    exact ⟨H, 408 / 2 ^ 69, 371 / 2 ^ 69, by rw [ahE, ite_eq_right hc]; exact H⟩
+    exact ⟨g1, g2, f2, v2, by norm_num, by norm_num, by norm_num, g3, g4, h900, h900'⟩
 
 /-- The test `zivDD` on a double-double near `v`. -/
 theorem zivDD_near {m : Mode} {E h l : Binary64} {v e B : ℝ} (H : NearDD E h l v e B) :
@@ -419,10 +400,14 @@ theorem ahFn_runM (ws : List (BitVec 64)) (cos fix : Bool) (name : String) (m : 
 
 /-! ## `_cr` -/
 
+/-- `x - x·2^-60`, rounded once: `sin x` below `2^-27`. -/
+def ahTinyStep (m : Mode) (x : Binary64) : Binary64 :=
+  ExecFloat.Binary.fma x (ExecFloat.Binary.ofNatBits 0xbc30000000000000) x m
+
 /-- The function of `_cr`, or NaN: one step off `x` or `1` below `2^-27`. -/
 noncomputable def ahCR (ws : List (BitVec 64)) (cos : Bool) (m : Mode) (x : Binary64) : Binary64 :=
-  if alt64Cond wAnLo x then if cos then oneStepM m false else subStepM m false x
-  else zivDD m (ahE x) (ahHL ws m (if cos then 64#32 else 0#32) x).1 (ahHL ws m (if cos then 64#32 else 0#32) x).2
+  if alt64Cond wAnLo x then if cos then oneStepM m false else ahTinyStep m x
+  else zivDD m (ExecFloat.Binary.ofNatBits wAhE) (ahHL ws m (if cos then 64#32 else 0#32) x).1 (ahHL ws m (if cos then 64#32 else 0#32) x).2
 
 /-- `zivDD`, on `[l, h, E, …]`. -/
 def zivDDVIR {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: Γ) .f64 :=
@@ -439,9 +424,9 @@ def ahCRBody (cos : Bool) (hl : Exp [.u64, .u64, .f64] (.tup [.f64, .f64])) : Ex
   (.let_ "ax" (.and (v# 0) (.word (0x7fffffffffffffff#64)))
     (.ite (.expect (.ult (v# 0) (.word wAnLo)) false)
       (.note (.rem (if cos then "cos x is just below 1." else "sin x is just below x in magnitude."))
-        (if cos then oneStepIR false (v# 0) else subStepIR false (v# 1) (v# 2)))
+        (if cos then oneStepIR false (v# 0) else .fma64 (v# 2) (.f64 0xbc30000000000000) (v# 2)))
       (.note (.rem "E: the relative error of h + l, with that of the rounding test.") <|
-       .let_ "E" (.ite ahLowIR (.f64 wAhE1) (.f64 wAhE2))
+       .let_ "E" (.f64 wAhE)
         (.unpack (ts := [.f64, .f64]) (names := ["h", "l"])
           (.call (ps := [.f64, .u64, .u64]) (params := ["x", "ux", "ax"])
             (if cos then "cos_any_hl" else "sin_any_hl") .hot hl
@@ -451,8 +436,8 @@ def ahCRBody (cos : Bool) (hl : Exp [.u64, .u64, .f64] (.tup [.f64, .f64])) : Ex
 private theorem ahCRBody_evalM (cos : Bool) (hl : Exp [.u64, .u64, .f64] (.tup [.f64, .f64])) (m : Mode)
     (pool : Nat → Binary32) (x h l : Binary64) (e : hl.evalM m pool (env3 x) = (h, l, ())) :
     (ahCRBody cos hl).evalM m pool (.cons x .nil) =
-      if alt64Cond wAnLo x then if cos then oneStepM m false else subStepM m false x
-      else zivDD m (ahE x) h l := by
+      if alt64Cond wAnLo x then if cos then oneStepM m false else ahTinyStep m x
+      else zivDD m (ExecFloat.Binary.ofNatBits wAhE) h l := by
   unfold env3 at e
   unfold ahCRBody
   by_cases ht : alt64Cond wAnLo x
@@ -460,7 +445,7 @@ private theorem ahCRBody_evalM (cos : Bool) (hl : Exp [.u64, .u64, .f64] (.tup [
       wAnLo.toNat := ht
     rw [ite_eq_left ht]
     cases cos <;> simp only [Exp.evalM, Env.get, decide_eq_true hd, ite_true, ite_false, Bool.false_eq_true]
-    · exact subStepIR_evalM m _ false _ _ _ (by simp only [Exp.evalM, Env.get])
+    · rfl
     · refine oneStepIR_evalM m _ false _ _ ?_
       simp only [Exp.evalM, Env.get]
       exact lt_trans hd (by decide)
@@ -469,9 +454,8 @@ private theorem ahCRBody_evalM (cos : Bool) (hl : Exp [.u64, .u64, .f64] (.tup [
     rw [ite_eq_right ht]
     simp only [Exp.evalM, Env.get, Env.pushT, decide_eq_false hd, ite_false, Bool.false_eq_true]
     erw [e]
-    simp only [zivDDVIR, ahLowIR, Exp.evalM, Env.get, List.reverseAux, zivDD, ahE, alt64Cond,
+    simp only [zivDDVIR, Exp.evalM, Env.get, List.reverseAux, zivDD,
       decide_eq_true_eq]
-    rfl
 
 /-- The program of `_cr`. -/
 def ahCRFn (ws : List (BitVec 64)) (cos : Bool) (name : String) : Fn1D :=

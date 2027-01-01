@@ -39,7 +39,7 @@ theorem scMFIR_evalM (ws : List (BitVec 64)) (m : Mode) (x : Binary64) :
 theorem scMF_spec {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) (x : Binary64) (hx : Fin64 x)
     (hlo : 1 / 2 ^ 27 ≤ |val x|) :
     Fin64 (scMF T.ws m x) ∧ |val (scMF T.ws m x) - Sec.secR (val x)| ≤ ulp (Sec.secR (val x)) :=
-  iv_faithful hm (Mathri.Cos.ahCos_near T_ok d1TabCR_ok m hx hlo).1 (by norm_num)
+  iv_faithful hm (Mathri.Cos.ahCos_near T_ok d1TabCR_ok m hx hlo) (by norm_num)
     (Mathri.Cos.d1_cos_lower (onGrid_val hx) (abs_val_lt_1024 hx)) (Real.abs_cos_le_one _)
 
 set_option compiler.extract_closed false in

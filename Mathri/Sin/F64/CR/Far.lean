@@ -27,8 +27,8 @@ def wFar : BitVec 64 := 0x41d0000000000000#64
 
 /-- The result `h + l` where the test passes, else `s`. -/
 def farSel (h l s : Binary64) : Binary64 :=
-  if BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (qkLo (ExecFloat.Binary.ofNatBits wAhE2) h l)) =
-      BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (qkHi (ExecFloat.Binary.ofNatBits wAhE2) h l)) then h + l
+  if BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (qkLo (ExecFloat.Binary.ofNatBits wAhE) h l)) =
+      BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (qkHi (ExecFloat.Binary.ofNatBits wAhE) h l)) then h + l
   else s
 
 /-- The function, over `slow`. -/
@@ -73,8 +73,8 @@ def farBody (cos : Bool) (lo : BitVec 64) (hl : Exp [.u64, .u64, .f64] (.tup [.f
           (.note (.rem "Rounding test: y = h + l is the result if h + l moved down and up by more than its \
               error rounds to the same double.") <|
             .let_ "y" (.add64 (v# 1) (v# 0))
-          (.let_ "lb" (.add64 (v# 2) (.fma64 (v# 2) (.neg64 (.f64 wAhE2)) (v# 1)))
-          (.let_ "ub" (.add64 (v# 3) (.fma64 (v# 3) (.f64 wAhE2) (v# 2)))
+          (.let_ "lb" (.add64 (v# 2) (.fma64 (v# 2) (.neg64 (.f64 wAhE)) (v# 1)))
+          (.let_ "ub" (.add64 (v# 3) (.fma64 (v# 3) (.f64 wAhE) (v# 2)))
             (.ite (.expect (.eq (.bits64 (v# 1)) (.bits64 (v# 0))) true) (v# 2)
               (qkSlow sname slow (v# 7)))))))
         (qkSlow sname slow (v# 2)))))
@@ -125,7 +125,7 @@ theorem farFn_run (ws : List (BitVec 64)) (cos : Bool) (lo : BitVec 64) (name sn
 
 /-- Where the far stage answers by itself: the tiny inputs, and a value rounded to nearest. -/
 theorem farF_cases {T : D1Tab} {cos : Bool} {lo : BitVec 64} {slow : Binary64 → Binary64} {x : Binary64} {v : ℝ}
-    (near : 1 / 2 ^ 27 ≤ |val x| → Fin64 x → NearDD (ExecFloat.Binary.ofNatBits wAhE2)
+    (near : 1 / 2 ^ 27 ≤ |val x| → Fin64 x → NearDD (ExecFloat.Binary.ofNatBits wAhE)
       (ahHL T.ws .nearest (if cos then 64#32 else 0#32) x).1 (ahHL T.ws .nearest (if cos then 64#32 else 0#32) x).2
       v (408 / 2 ^ 69) (371 / 2 ^ 69)) (low : 1 / 2 ^ 27 ≤ |val x| → Fin64 x → 1 / 2 ^ 61 ≤ |v|) (high : |v| ≤ 1) :
     farF T.ws cos lo slow x = slow x ∨
@@ -144,8 +144,8 @@ theorem farF_cases {T : D1Tab} {cos : Bool} {lo : BitVec 64} {slow : Binary64 �
   · rw [ite_eq_right h3]; exact .inl rfl
   rw [ite_eq_left h3]
   unfold farSel
-  by_cases h4 : BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (qkLo (ExecFloat.Binary.ofNatBits wAhE2) P.1 P.2)) =
-      BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (qkHi (ExecFloat.Binary.ofNatBits wAhE2) P.1 P.2))
+  by_cases h4 : BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (qkLo (ExecFloat.Binary.ofNatBits wAhE) P.1 P.2)) =
+      BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (qkHi (ExecFloat.Binary.ofNatBits wAhE) P.1 P.2))
   swap
   · rw [ite_eq_right h4]; exact .inl rfl
   rw [ite_eq_left h4]
@@ -162,7 +162,7 @@ theorem farSin_spec (name sname : String) {slow : Fn1D} (hs : SinSpec64CR slow.r
     (hok : T.ok = true) (hcr : d1TabCR T.qs Mathri.Sin.F64.CR.AccTableData.c64T = true) :
     SinSpec64CR (farFn T.ws false 0x3e50000000000000#64 name sname slow).run := by
   have key := fun x => farF_cases (T := T) (cos := false) (lo := 0x3e50000000000000#64) (slow := slow.run) (x := x)
-    (v := Real.sin (val x)) (fun hlo hx => (ahSin_near hok hcr .nearest hx hlo).1) (fun hlo hx => sin_low_all hx hlo)
+    (v := Real.sin (val x)) (fun hlo hx => ahSin_near hok hcr .nearest hx hlo) (fun hlo hx => sin_low_all hx hlo)
     (Real.abs_sin_le_one _)
   have lo : ∀ {x : Binary64}, Fin64 x → alt64Cond 0x3e50000000000000#64 x → |val x| < 1 / 2 ^ 26 := by
     intro x hx h

@@ -58,7 +58,7 @@ def altDir : AltDir64 where
 
 set_option compiler.extract_closed false in
 /-- `mathri_sin_in` in the caller's mode. -/
-def inFn : Fn1DI := sinInFnM (ahHLIR T.ws 0#32) wAhE2 "mathri_sin_in"
+def inFn : Fn1DI := sinInFnM (ahHLIR T.ws 0#32) wAhE "mathri_sin_in"
 
 theorem inFn_spec (m : Mode) : SinSpec64In (inFn.runM m) :=
   ahSinIn_spec T_ok d1TabCR_ok "mathri_sin_in" m
