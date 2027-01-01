@@ -1,10 +1,7 @@
 /-
-The correctly rounded binary64 `asinpi` and `acospi` with FMA in two stages: `mathri_asinpi_cr` and
-`mathri_acospi_cr`, the programs of `Mathri.Atan.F64.CR.RowGen` on rows and constants over `π`
-(`Mathri.Atanpi.F64.CR.RowData`; `π/2` becomes `1/2`, so no product by `1/π` is left), and on a rejected
-input and outside their range the programs of `Mathri.Atanpi.F64.CR.AsinGen` and `AcosGen` (axioms
-`Mathri.TMD.asinpi_tmd`, `acospi_tmd`), cold calls. The program of `acospi` is in
-`Mathri.Atanpi.F64.CR.AcosQuick`.
+The first stage of the correctly rounded binary64 `asinpi` and `acospi` with FMA: that of
+`Mathri.Atan.F64.CR.RowGen` on rows and constants over `π` (`Mathri.Atanpi.F64.CR.RowData`; `π/2` becomes `1/2`,
+so no product by `1/π` is left). The programs are in `Mathri.Atanpi.F64.CR.AsinQuick` and `AcosQuick`.
 -/
 module
 
@@ -63,19 +60,6 @@ theorem inst : RkInst W (1 / Real.pi) := by
     positivity
   · change |val (d64 wZero64)| ≤ _; rw [vz, abs_zero]; positivity
 
-private theorem asin_spec {rest : Binary64 → Binary64} (h : AsinpiSpec64CR rest) :
-    AsinpiSpec64CR (asinRkF W rest) := by
-  obtain ⟨h1, h2, h3, h4, h5⟩ := h
-  have e : ∀ t, asinpiR t = 1 / Real.pi * Real.arcsin t := fun t => by unfold asinpiR; ring
-  refine ⟨fun x hx hx1 => ?_, fun x hx => ?_, fun x hx h0 => ?_, ?_, ?_⟩
-  · have h := h1 x hx hx1
-    rw [e] at h ⊢
-    exact asinRkF_main inst hx h
-  · rw [asinRkF_out fun h => hx (sp64_dom (by unfold wOne64; omega))]; exact h2 x hx
-  · rw [asinRkF_out (by rw [sp64_zero hx h0]; omega)]; exact h3 x hx h0
-  · rw [asinRkF_out (by rw [toNatBits_ofNatBits_lt _ (by norm_num)]; norm_num)]; exact h4
-  · rw [asinRkF_out (by rw [toNatBits_ofNatBits_lt _ (by norm_num)]; norm_num)]; exact h5
-
 theorem acos_spec {rest : Binary64 → Binary64} (h : AcospiSpec64CR rest) :
     AcospiSpec64CR (acosRkF W rest) := by
   obtain ⟨h1, h2⟩ := h
@@ -85,13 +69,5 @@ theorem acos_spec {rest : Binary64 → Binary64} (h : AcospiSpec64CR rest) :
     rw [e] at h ⊢
     exact acosRkF_main inst hx h
   · rw [acosRkF_out fun h => hx (sp64_dom (by unfold wOne64; omega))]; exact h2 x hx
-
-/-- `mathri_asinpi_cr` with FMA, in two stages. -/
-def asinpi_cr : CertifiedAsinpiCR where
-  fn := ⟨"mathri_asinpi_cr", asinRkIR W "asinpi_rest" AsinGen.cr.fn.body⟩
-  theorem_ := "Mathri.Atanpi.F64.CR.RowGen.asinpi_cr"
-  sound := by
-    rw [asinRkIR_run W "asinpi_rest" AsinGen.cr.fn.body _]
-    exact asin_spec AsinGen.cr.sound
 
 end Mathri.Atanpi.F64.CR.RowGen

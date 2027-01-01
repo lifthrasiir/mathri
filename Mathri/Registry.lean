@@ -360,7 +360,7 @@ public import Mathri.Atanpi.F64.CR.Gen
 public import Mathri.Atanpi.F64.CR.ZGen
 public import Mathri.Atanpi.F64.CR.AcosQuick
 public import Mathri.Atanpi.F64.CR.QuickInst
-public import Mathri.Atanpi.F64.CR.RowGen
+public import Mathri.Atanpi.F64.CR.AsinQuick
 public import Mathri.Atanpi.F64.IN.Gen
 public import Mathri.Atanpi.F64.IN.ZGen
 public import Mathri.Atanpi.F64.IN.AsinRowGen
@@ -1611,7 +1611,7 @@ def asinpi : Fam where
   ladder := [prog Atanpi.ofAsinpi Atanpi.F64.P26.AsinGen.p26,
     prog Atanpi.ofAsinpi Atanpi.F64.P2.AsinGen.p2,
     prog Atanpi.ofAsinpi Atanpi.F64.P0.AsinArcGen.p0,
-    progV Atanpi.ofAsinpiCR Atanpi.F64.CR.QuickInst.asinpi_cr Atanpi.F64.CR.RowGen.asinpi_cr]
+    prog Atanpi.ofAsinpiCR Atanpi.F64.CR.AsinQuick.asinpi_cr]
   work := [prog Atanpi.ofAsinpi Atanpi.F64.P27.AsinGen.p27,
     prog Atanpi.ofAsinpi Atanpi.F64.P3.AsinGen.p3]
   ladderNoFma := [prog Atanpi.ofAsinpi Atanpi.F64.P27.AsinGen.p27NoFma,
