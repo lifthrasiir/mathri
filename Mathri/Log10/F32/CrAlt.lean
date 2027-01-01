@@ -1,7 +1,7 @@
 /-
 `log10f` correctly rounded in every mode is faithful in every mode: `mathri_log10f_cr` with FMA as
-a `p0` program proved in every mode (`Log10Spec32` at `0`). `mathri_log10f_p7`, `_p17` and `_p20`
-with FMA run it outside round-to-nearest (`Mathri.Registry.altModes32`), in place of the slower
+a `p0` program proved in every mode (`Log10Spec32` at `0`). `mathri_log10f_p7`, and the
+SPMD versions of `_p5`, `_p17` and `_p20`, with FMA run it outside round-to-nearest (`Mathri.Registry.altModes32`), in place of the slower
 `mathri_log10f_p0`.
 -/
 module
@@ -44,21 +44,21 @@ theorem log10fFma_any (m : Mathri.IR.Mode) : Log10Spec32 (log10fFma.fn.runM m) l
 
 /-! The programs that run `cr` outside round-to-nearest keep their promise in every mode. -/
 
-theorem log10f_p5_any (m : Mathri.IR.Mode) :
-    Log10Spec32 (P5.Gen.p5.fn.runAlt log10fFma.fn m) 5 :=
-  log10f_alt P5.Gen.p5 log10fFma log10fFma_any (show (0 : ℤ) ≤ 5 by decide) m
-
 theorem log10f_p7_any (m : Mathri.IR.Mode) :
     Log10Spec32 (P7.Gen.p7.fn.runAlt log10fFma.fn m) 7 :=
   log10f_alt P7.Gen.p7 log10fFma log10fFma_any (show (0 : ℤ) ≤ 7 by decide) m
 
-theorem log10f_p17_any (m : Mathri.IR.Mode) :
-    Log10Spec32 (P17.Gen.p17.fn.runAlt log10fFma.fn m) 17 :=
-  log10f_alt P17.Gen.p17 log10fFma log10fFma_any (show (0 : ℤ) ≤ 17 by decide) m
+theorem log10f_p5V_any (m : Mathri.IR.Mode) :
+    Log10Spec32 (P5.Gen.p5V.fn.runAlt log10fFma.fn m) 5 :=
+  log10f_alt P5.Gen.p5V log10fFma log10fFma_any (show (0 : ℤ) ≤ 5 by decide) m
 
-theorem log10f_p20_any (m : Mathri.IR.Mode) :
-    Log10Spec32 (P20.Gen.p20.fn.runAlt log10fFma.fn m) 20 :=
-  log10f_alt P20.Gen.p20 log10fFma log10fFma_any (show (0 : ℤ) ≤ 20 by decide) m
+theorem log10f_p17V_any (m : Mathri.IR.Mode) :
+    Log10Spec32 (P17.Gen.p17V.fn.runAlt log10fFma.fn m) 17 :=
+  log10f_alt P17.Gen.p17V log10fFma log10fFma_any (show (0 : ℤ) ≤ 17 by decide) m
+
+theorem log10f_p20V_any (m : Mathri.IR.Mode) :
+    Log10Spec32 (P20.Gen.p20V.fn.runAlt log10fFma.fn m) 20 :=
+  log10f_alt P20.Gen.p20V log10fFma log10fFma_any (show (0 : ℤ) ≤ 20 by decide) m
 
 /-! Without FMA. -/
 

@@ -3435,6 +3435,7 @@ public import Mathri.F32.CellSign
 public import Mathri.F32.CellWords
 public import Mathri.F32.Cmp
 public import Mathri.F32.Brk
+public import Mathri.F32.ModeErr
 public import Mathri.F32.Cut
 public import Mathri.F32.Cvt
 public import Mathri.F32.EFT
@@ -4149,6 +4150,8 @@ public import Mathri.Log2.F32.P6.Gen
 public import Mathri.Log2.F32.P6.NoFma.Data
 public import Mathri.Log2.F32.PnCore
 public import Mathri.Log2.F32.PnErr
+public import Mathri.Log2.F32.AnyMode.Magic
+public import Mathri.Log2.F32.AnyMode.Pn
 public import Mathri.Log2.F32.PnFn
 public import Mathri.Log2.F32.PnKernel
 public import Mathri.Log2.F32.PnSpec

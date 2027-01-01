@@ -13,12 +13,15 @@ FMA and without (`nf`):
 `|w| ≤ 1/510`, so the term left out of the series is at most `21.5u·|w|/L`, `u = 2^-24`. The interval
 around `1` has `R = 1`, `T = 0`, and on the others `|w| ≤ 1.01·|log z|`: the bound is relative
 everywhere (`Mathri.Log.F32.PnKer`, 32 ulp). `slow` is a whole faithful function, in line. No axiom.
+
+With FMA the bound holds in every rounding mode `m`, and the scalar C has no guard; there `x = 1` is apart (`o`),
+since round-down would give `-0`. Without FMA, or `o`, it holds in round-to-nearest.
 -/
 module
 
 public import Mathri.Log.F32.PnRed
 public import Mathri.Log.F64.CR.FastTable
-public import Mathri.Log2.F32.PnMagic
+public import Mathri.Log2.F32.AnyMode.Magic
 public import Mathri.Log2.Spec
 public import Mathri.Log.Spec
 import Mathri.Real.Log2
@@ -190,19 +193,23 @@ structure LTWords where
   R : List (BitVec 32)
   T : List (BitVec 32)
 
+section
+variable (m : IR.Mode)
+
 /-- `w`, on the word `zw` of `z`. -/
 def ltW (nf : Bool) (zw : BitVec 32) (r : Binary32) : Binary32 :=
   let z := (ExecFloat.Binary.ofNatBits zw.toNat : Binary32)
-  if nf then (z - ExecFloat.Binary.ofNatBits ((zw + 0x4000#32) &&& 0xffff8000#32).toNat) * r
-  else ExecFloat.Binary.fma z r (d32 wMOne32)
+  if nf then ExecFloat.Binary.mul
+    (ExecFloat.Binary.sub z (ExecFloat.Binary.ofNatBits ((zw + 0x4000#32) &&& 0xffff8000#32).toNat) m) r m
+  else ExecFloat.Binary.fma z r (d32 wMOne32) m
 
 /-- `a·b + c`, fused or not. -/
 def ltMA (nf : Bool) (a b c : Binary32) : Binary32 :=
-  if nf then a * b + c else ExecFloat.Binary.fma a b c
+  if nf then ExecFloat.Binary.add (ExecFloat.Binary.mul a b m) c m else ExecFloat.Binary.fma a b c m
 
 /-- `w·C0 + s`. -/
 def ltA (nf : Bool) (P : LTWords) (w s : Binary32) : Binary32 :=
-  if P.addA then s + w else ltMA nf w (d32 P.c0) s
+  if P.addA then ExecFloat.Binary.add s w m else ltMA m nf w (d32 P.c0) s
 
 /-- The fast path, on a positive normal `x`. -/
 def ltFast (nf : Bool) (P : LTWords) (x : Binary32) : Binary32 :=
@@ -210,15 +217,18 @@ def ltFast (nf : Bool) (P : LTWords) (x : Binary32) : Binary32 :=
   let u := ix + wAddT
   let kk := u >>> 23
   let iw := u >>> 15
-  let w := ltW nf ((ix - (kk <<< 23)) + 0x40000000#32) (lq32Tab P.R iw)
-  let w2 := w * w
-  let s := ltMA nf (lm32Kf kk) (d32 P.wC) (lq32Tab P.T iw)
-  ltMA nf w2 (d32 P.c1) (ltA nf P w s)
+  let w := ltW m nf ((ix - (kk <<< 23)) + 0x40000000#32) (lq32Tab P.R iw)
+  let w2 := ExecFloat.Binary.mul w w m
+  let s := ltMA m nf (lm32KfM m kk) (d32 P.wC) (lq32Tab P.T iw)
+  ltMA m nf w2 (d32 P.c1) (ltA m nf P w s)
 
-/-- The whole function: the fast path on positive normal `x`, `slow` otherwise. -/
-def ltF (nf : Bool) (P : LTWords) (slow : Binary32 → Binary32) (x : Binary32) : Binary32 :=
-  if (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) - wMinN32).toNat < wNormW32.toNat then ltFast nf P x
+/-- The whole function: the fast path on positive normal `x`, but for `+0` at `1` where `o`, `slow` otherwise. -/
+def ltF (o nf : Bool) (P : LTWords) (slow : Binary32 → Binary32) (x : Binary32) : Binary32 :=
+  if (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) - wMinN32).toNat < wNormW32.toNat then
+    if o = true ∧ BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) = 0x3f800000#32 then d32 0 else ltFast m nf P x
   else slow x
+
+end
 
 /-! ## The program -/
 
@@ -255,23 +265,29 @@ def ltFastIR (nf : Bool) (P : LTWords) {Γ : List Ty} : Exp (.f32 :: Γ) .f32 :=
   (ltMAIR nf (v# 1) (.f32 P.c1)
     (if P.addA then .add (v# 0) (v# 2) else ltMAIR nf (v# 2) (.f32 P.c0) (v# 0))))))))))
 
-private theorem ltFastIR_eval (nf : Bool) (P : LTWords) {Γ : List Ty} (x : Binary32) (ρ : Env Γ) :
-    (ltFastIR nf P).eval (.cons x ρ) = ltFast nf P x := by
+private theorem ltFastIR_evalM (m : IR.Mode) (nf : Bool) (P : LTWords) {Γ : List Ty} (x : Binary32) (ρ : Env Γ) :
+    (ltFastIR nf P).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons x ρ) = ltFast m nf P x := by
   cases nf <;> cases h : P.addA <;>
-  · simp only [ltFastIR, ltMAIR, h, Bool.false_eq_true, ↓reduceIte, Exp.eval, Exp.evalP, Env.get]
+  · simp only [ltFastIR, ltMAIR, h, Bool.false_eq_true, ↓reduceIte, Exp.evalM, Env.get]
     simp only [ltFast, ltW, ltMA, ltA, h, Bool.false_eq_true, ↓reduceIte]
     rfl
 
 /-- The program, `g` its slow path. -/
-def ltFn (nf : Bool) (P : LTWords) (g : Fn1) (name : String) : Fn1 :=
+def ltFn (o nf : Bool) (P : LTWords) (g : Fn1) (name : String) : Fn1 :=
   ⟨name, .note (.rem "Fast path on positive normal x; the general program on all other inputs") <|
-    .ite (.ult (.isub (.bits (v# 0)) (.word wMinN32)) (.word wNormW32)) (ltFastIR nf P) g.body⟩
+    .ite (.ult (.isub (.bits (v# 0)) (.word wMinN32)) (.word wNormW32))
+      (if o then
+        .note (.rem "+0 at x = 1, where round-down would give -0") <|
+        .ite (.expect (.eq (.bits (v# 0)) (.word 0x3f800000#32)) false) (.f32 0) (ltFastIR nf P)
+      else ltFastIR nf P) g.body⟩
 
-theorem ltFn_run (nf : Bool) (P : LTWords) (g : Fn1) (name : String) (x : Binary32) :
-    (ltFn nf P g name).run x = ltF nf P g.run x := by
-  have h1 := ltFastIR_eval nf P x .nil
-  unfold Exp.eval at h1
-  unfold ltFn Fn1.run Exp.eval ltF
-  simp only [Exp.evalP, Env.get, decide_eq_true_eq, h1]
+/-- **The program in the mode `m` is the model.** -/
+theorem ltFn_runM (m : IR.Mode) (o nf : Bool) (P : LTWords) (g : Fn1) (name : String) (x : Binary32) :
+    (ltFn o nf P g name).runM m x = ltF m o nf P (g.runM m) x := by
+  have h1 := ltFastIR_evalM m nf P x .nil
+  unfold ltFn Fn1.runM ltF
+  cases o
+  · simp only [Exp.evalM, Env.get, decide_eq_true_eq, Bool.false_eq_true, ↓reduceIte, false_and, h1]
+  · simp only [Exp.evalM, Env.get, decide_eq_true_eq, ↓reduceIte, true_and, h1]
 
 end Mathri.Log.LT
