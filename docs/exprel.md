@@ -70,6 +70,8 @@ Measured as in [timings.md](timings.md). Black dots are the programs of Mathri, 
 
 The subtractions `E(x) - 1`, `1 - E(x)` and `L(x) - x` cancel up to 19 bits of 53 before the series take over at 2<sup>-16</sup>, which leaves more than binary32 needs.
 
+Scalar `sqrt1pm1f` takes a shorter way, in every mode: `√(1 + x) - 1` itself for `|x| ≥ 2^-12`, where the cancellation leaves 38 bits or more, and `x(1/2 - x/8)` below, both computed and one selected (`kerM_spec` in `Sq.lean`, within 2<sup>-26</sup>). The SPMD versions keep the quotient, which is fewer operations.
+
 ### binary64
 
 `Mathri/Special/Exprel/F64/Fn.lean`, on the binary64 `e^x` (`E`), `e^x - 1` (`M`), `log(1 + x)` (`L`) and `log x` (`G`), each within one ulp and without FMA. These programs have no FMA either.
@@ -86,6 +88,8 @@ The subtractions `E(x) - 1`, `1 - E(x)` and `L(x) - x` cancel up to 19 bits of 5
                -45/64 ≤ x ≤ -2^-60  G(-M(x))
                -2^-60 < x < 0       G(-x)
 
+In scalar code `sqrt1pm1` tests the word of `|x|` once for the quotient and once for `x/2`, and its directed modes run the quotient too, for `-1 ≤ x < 8` (`Mathri/Special/Exprel/F64/SqFast.lean`). For `x > 0` a directed mode rounds `1 + x`, its root and the divisor to one side, by at most 1.9·2<sup>-52</sup> of the divisor in all, and the quotient back from the other side, so the errors do not add up: within 3.8 ulp (`dirK_spec` in `SqDir.lean`). Above 8 the older program of the directed modes goes on, which corrects the root.
+
 `-45/64` is near `-log 2`, where `e^x = 1/2`: below it `L` takes a small argument, above it `M` loses nothing near `0`.
 
 ## Proof
@@ -95,6 +99,7 @@ The subtractions `E(x) - 1`, `1 - E(x)` and `L(x) - x` cancel up to 19 bits of 5
 - `0x1.750868p+6` is the last binary32 whose `exprel` is below 2<sup>128</sup>: `exprel_top` and `exprel_ovf`, from two verified bounds of `e^x` (`interval`) and monotonicity.
 - `log1mexpf_cr`, `_in`: the binary64 value lies in the cell of the exact one on the 25-bit grid, by the axiom and the kernel's `2^3` ulp, at most 2<sup>-49</sup> relatively (`lmV_cell`, `Mathri/Special/Exprel/F32/Cell.lean`), which gives its rounding (`lm_cr`) and its ends (`lm_in`).
 - binary64: the kernels in `Mathri/Special/Exprel/F64/Err.lean` (`exprel`, `log1mexp`) and `ErrSqrt.lean` (`sqrt1pm1`), the ranges put together in `Spec.lean` (`sqD_spec`, `exD_spec`, `lmD_spec`).
+- `sqrt1pm1` in scalar code: `SqFast.lean` (`SqDir.lean` for the directed modes) in binary64 and `SqInst.lean` (`Sq.lean`) in binary32.
 
 ## The axiom
 
