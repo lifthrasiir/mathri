@@ -1671,13 +1671,16 @@ public import Mathri.Sin.F64.AnyMode.Head
 public import Mathri.Sin.F64.AnyMode.HeadReal
 public import Mathri.Sin.F64.AnyMode.PHF
 public import Mathri.Sin.F64.AnyMode.PHRed
+public import Mathri.Sin.F64.AnyMode.SinCos
 public import Mathri.Sin.F64.CR.Far
+public import Mathri.Sin.F64.P0.SinCosPair
 public import Mathri.Sinh.F32.P2.NoFma.Bound
 public import Mathri.Sinh.F32.P2.NoFma.Fn
 public import Mathri.Sinh.F32.P2.NoFma.GenCosh
 public import Mathri.Sinh.F32.P2.NoFma.Kernel
 public import Mathri.Sinh.F32.P2.NoFma.Red
 public import Mathri.Sinh.F32.P2.NoFma.Spec
+public import Mathri.Special.Sincos.F64.AnyMode.Inst
 public import Mathri.Tan.F32.P3.NoFma.Fn
 public import Mathri.Tan.F32.P3.NoFma.Gen
 public import Mathri.Tgamma.F32.Block

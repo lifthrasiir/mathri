@@ -30,8 +30,15 @@ Measured as in [timings.md](timings.md). Black dots are the programs of Mathri, 
     cos x = c + (-s·r + small terms)
 
 The second is the first a quarter turn on, where `(s, c)` becomes `(c, -s)`, and so is its proof
-(`Mathri.Special.Sincos.row_turn`): the theorem on a row says nothing of which row it is. Any other input goes to the whole
-programs behind `mathri_sin_p0` and `mathri_cos_p0`, one after the other.
+(`Mathri.Special.Sincos.row_turn`): the theorem on a row says nothing of which row it is. With FMA any other input goes to one
+program of both results (`Mathri.Sin.ahSinCosFn` in `Mathri/Sin/F64/AnyMode/SinCos`), with one reduction, Cody–Waite below
+`2^29` and Payne–Hanek above, and one pair of polynomials. Without FMA it goes to the whole programs behind
+`mathri_sin_p0` and `mathri_cos_p0`, one after the other.
+
+In the directed modes, with FMA, it runs another program in the caller's mode, without a change of it
+(`Mathri/Sin/F64/AnyMode/SinCos`, registered as `Entries.altIns`): on every finite `x` the reduction and the polynomials that
+[`sin`](sin.md#directed-rounding-modes) has there, and its last sums twice, on the row `(s, c)` and on `(c, -s)`, each made
+faithful by `fixDD`. Without FMA the directed modes change the mode.
 
 ## The binary32 program
 
