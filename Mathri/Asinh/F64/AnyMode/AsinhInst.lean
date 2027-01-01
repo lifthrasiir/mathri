@@ -1,21 +1,15 @@
 /-
-`mathri_asinh_p0` outside round-to-nearest (`Mathri.AltMode64`): in round-down, round-up and
-round-toward-zero, on `|x| < 2^25` (read off the word, which also excludes NaN and `±∞`), the
-program of every mode (`Mathri.Asinh.asmFn`, printed as `mathri_asinh_p0_any`), faithful
-(`asm_spec`) and keeping `±0`; elsewhere `p0`'s program in round-to-nearest, whose `log(2a)` branch
-is not faithful in the directed modes. With FMA only: the program of every mode needs it.
+The promise of `asinh` of binary64 for a program that runs another one, right in round-down, round-up and
+round-toward-zero, below a bound on `|x|` (`asinh_alt64_spec`).
 -/
 module
 
-public import Mathri.Asinh.F64.AnyMode.AsinhFn
 public import Mathri.Asinh.F64.P0.Gen
 public import Mathri.Asinh.F64.P3.Gen
 public import Mathri.Asinh.Promise
 public import Mathri.Promise.Alt64
 public import Mathri.Asinh.F64.P26.Inst
 public import Mathri.Asinh.F64.P1.Inst
-public import Mathri.Log2.F64.AnyMode.Inst
-import Mathri.Asinh.F64.AnyMode.AsinhPath
 import Mathri.F64.Sign
 import Mathri.F64.Bits
 import Mathri.F64.Word
@@ -26,9 +20,6 @@ namespace Mathri.Asinh.F64.AnyMode.AsinhInst
 
 open Mathri.Asinh Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 open Mathri.IR (Mode Fn1D)
-
-/-- The word of `2^25`: the C entry runs the program of every mode on `|x|` below it. -/
-def wAsinhAny : BitVec 64 := 0x4180000000000000#64
 
 /-- The promise of `mathri_asinh_<acc>`, of the function a program computes. -/
 def asinhOn64 (g : Binary64 → Binary64) : Acc → Prop
@@ -95,55 +86,5 @@ theorem asinh_alt64_spec {f g : Fn1D} {b : BitVec 64} (hb : b.toNat ≤ 0x7ff000
     (m : Mode) (hm : m.InC) : AsinhSpec64 (f.runAlt64 g b m) p := by
   refine asinh_alt64_grade hb hp hf ?_ hz m hm
   simpa only [zpow_zero, one_mul] using hg
-
-/-- The program of every mode, printed as `name`. -/
-def anyAsinh (name : String) : Fn1D := asmFn Log2.F64.Data.W name
-
-theorem anyAsinh_spec (name : String) (m : Mode) (hm : m = .down ∨ m = .up ∨ m = .towardZero)
-    (x : Binary64) (hx : Fin64 x)
-    (hxa : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x4180000000000000) :
-    Fin64 ((anyAsinh name).runM m x) ∧
-      |val ((anyAsinh name).runM m x) - Real.arsinh (val x)| ≤ ulp (Real.arsinh (val x)) := by
-  unfold anyAsinh; rw [asmFn_runM]
-  exact asm_spec Log2.F64.Inst.inst Log2.F64.Inst.pinst Log2.F64.AnyMode.Inst.lhOK hm hx hxa
-
-theorem anyAsinh_zero (name : String) (m : Mode) (_ : m = .down ∨ m = .up ∨ m = .towardZero)
-    (x : Binary64) (hx : Fin64 x) (h0 : val x = 0) : (anyAsinh name).runM m x = x := by
-  unfold anyAsinh; rw [asmFn_runM]
-  unfold asmF
-  rw [sp64_absW, sp64_zero hx h0]
-  norm_num
-
-/-- `mathri_asinh_p0`, `anyAsinh` (as `mathri_asinh_p0_any`) outside round-to-nearest. -/
-def asinh_p0 : AltMode64 :=
-  ⟨asinh, asinhOn64, fun _ a => by cases a <;> exact Iff.rfl, ofAsinh Asinh.F64.P0.Gen.asinh_p0,
-    anyAsinh "mathri_asinh_p0_any", wAsinhAny,
-    fun m hm => asinh_alt64_spec (b := wAsinhAny) (by decide) le_rfl Asinh.F64.P0.Gen.asinh_p0.sound (anyAsinh_spec _)
-      (anyAsinh_zero _) m hm,
-    "Mathri.Asinh.F64.AnyMode.AsinhInst.asinh_p0"⟩
-
-/-- `mathri_asinh_p1`, `anyAsinh` (as `mathri_asinh_p1_any`) outside round-to-nearest. -/
-def asinh_p1 : AltMode64 :=
-  ⟨asinh, asinhOn64, fun _ a => by cases a <;> exact Iff.rfl, ofAsinh Asinh.F64.P1.Inst.asinh_p1,
-    anyAsinh "mathri_asinh_p1_any", wAsinhAny,
-    fun m hm => asinh_alt64_spec (b := wAsinhAny) (by decide) (by decide) Asinh.F64.P1.Inst.asinh_p1.sound (anyAsinh_spec _)
-      (anyAsinh_zero _) m hm,
-    "Mathri.Asinh.F64.AnyMode.AsinhInst.asinh_p1"⟩
-
-/-- `mathri_asinh_p3`, `anyAsinh` (as `mathri_asinh_p3_any`) outside round-to-nearest. -/
-def asinh_p3 : AltMode64 :=
-  ⟨asinh, asinhOn64, fun _ a => by cases a <;> exact Iff.rfl, ofAsinh Asinh.F64.P3.Gen.asinh_p3,
-    anyAsinh "mathri_asinh_p3_any", wAsinhAny,
-    fun m hm => asinh_alt64_spec (b := wAsinhAny) (by decide) (by decide) Asinh.F64.P3.Gen.asinh_p3.sound (anyAsinh_spec _)
-      (anyAsinh_zero _) m hm,
-    "Mathri.Asinh.F64.AnyMode.AsinhInst.asinh_p3"⟩
-
-/-- `mathri_asinh_p26`, `anyAsinh` (as `mathri_asinh_p26_any`) outside round-to-nearest. -/
-def asinh_p26 : AltMode64 :=
-  ⟨asinh, asinhOn64, fun _ a => by cases a <;> exact Iff.rfl, ofAsinh Asinh.F64.P26.Inst.asinh_p26,
-    anyAsinh "mathri_asinh_p26_any", wAsinhAny,
-    fun m hm => asinh_alt64_spec (b := wAsinhAny) (by decide) (by decide) Asinh.F64.P26.Inst.asinh_p26.sound (anyAsinh_spec _)
-      (anyAsinh_zero _) m hm,
-    "Mathri.Asinh.F64.AnyMode.AsinhInst.asinh_p26"⟩
 
 end Mathri.Asinh.F64.AnyMode.AsinhInst

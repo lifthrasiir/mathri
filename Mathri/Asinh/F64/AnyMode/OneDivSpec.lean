@@ -8,8 +8,7 @@ module
 
 public import Mathri.Asinh.F64.AnyMode.OneDivFn
 public import Mathri.Promise.AltDir64
-import Mathri.Asinh.F64.AnyMode.CrFinal
-import Mathri.Asinh.F64.AnyMode.CrSeries
+import Mathri.Asinh.F64.AnyMode.CrOdd
 import Mathri.Asinh.F64.AnyMode.CrSpec
 import Mathri.Asinh.F64.AnyMode.NoFma.Prom
 import Mathri.Asinh.F64.AcoshCore
