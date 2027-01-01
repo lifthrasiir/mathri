@@ -1,9 +1,9 @@
 /-
 The programs of the binary64 `k0`, `k1` (`anyK`) and `k0e`, `k1e` (`anyKE`) outside round-to-nearest, in the caller's mode, with FMA
-(`Mathri.TryMode`; docs/besselk.md), and their models. The rows from 1/64 on and the root are those of round-to-nearest in the mode
+(`Mathri.TryMode`; docs/besselk.md), and their models. The rows from 1/4 on and the root are those of round-to-nearest in the mode
 (`dirPM`, `farVM`), and at the end
 
-    k0, k1      times e^(-x) (`expEndM`), for 1/64 ≤ x < 600; 0 from 745 on
+    k0, k1      times e^(-x) (`expEndM`), for 1/4 ≤ x < 600; 0 from 745 on
     k0e, k1e    the sum of the pair, faithful in every mode (`fixDD`)
     next to 0   K₀(x) = log(2/x) - γ (`lnAddM`), K₁(x) = 1/x
     elsewhere   NaN, undecided
@@ -29,8 +29,8 @@ open Mathri.Special.BesselIn.F64 (w58 w500 wm500 wNaN wOneB expEndM)
 open Mathri.Special.BesselIn.F64.AnyMode (expEndIR expEndIR_evalM farVMIR farVMIR_evalM sumM sumFIR sumFIR_evalM ite_evalM let_evalM
   note_evalM unpack_evalM rowCall_evalM)
 
-/-- The words of `1/64`, `600`, `2^-1022`, `2^-34`, `2^-68`, `2^-980`; those of `-gK`, `1/2`, `3/2` and -1. -/
-def wQ : BitVec 64 := 0x3f90000000000000#64
+/-- The words of `1/4`, `600`, `2^-1022`, `2^-34`, `2^-68`, `2^-980`; those of `-gK`, `1/2`, `3/2` and -1. -/
+def wQ : BitVec 64 := 0x3fd0000000000000#64
 def w600 : BitVec 64 := 0x4082c00000000000#64
 def wMn : BitVec 64 := 0x0010000000000000#64
 def w34 : BitVec 64 := 0x3dd0000000000000#64
@@ -47,14 +47,14 @@ section
 variable (m : Mode) (T : List (BitVec 64))
 
 /-- The row of `x`. -/
-noncomputable def rowP (x : Binary64) : Binary64 × Binary64 := dirPM m T (ixY 48 (BitVec.ofNat 32 16272) x) x
+noncomputable def rowP (x : Binary64) : Binary64 × Binary64 := dirPM m T (ixY 48 (BitVec.ofNat 32 16336) x) x
 
-/-- `K_n(x)`, `1/64 ≤ x < 600`. -/
+/-- `K_n(x)`, `1/4 ≤ x < 600`. -/
 noncomputable def mainK (E : List (BitVec 64)) (u : BitVec 64) (x : Binary64) : Binary64 :=
   if u.toNat < w32.toNat then expEndM E m (d64 w8th) (rowP m T x).1 (rowP m T x).2 (-x)
   else
     let r := ExecFloat.Binary.div (d64 wOne) x m
-    expEndM E m (d64 w8th) (farVM m T 176 x r r).1 (farVM m T 176 x r r).2 (-x)
+    expEndM E m (d64 w8th) (farVM m T 112 x r r).1 (farVM m T 112 x r r).2 (-x)
 
 /-- `1/x`, `x ≤ 2^-60`, never above it: `3/2 - (1/2 + x)` is `1 - 2^-53` in the mode towards `+∞`, and 1 in the others. -/
 noncomputable def rcpM (X : Binary64) : Binary64 :=
@@ -71,7 +71,7 @@ noncomputable def edgeK (W : L64Words) (n : ℕ) (u : BitVec 64) (x : Binary64) 
     if (u - wMn).toNat < (w34 - wMn).toNat then -(lnAddM m W x (d64 wNG))
     else ofW (if (u - wMx).toNat < (wInf - wMx + 1#64).toNat then 0#64 else wNaN)
   else
-    if (u - wMn).toNat < (w60 - wMn).toNat then rcpM m x
+    if (u - wMn).toNat < (w60 - wMn).toNat then rcpM m (if u.toNat < w60.toNat then x else d64 wOne)
     else ofW (if (u - wMx).toNat < (wInf - wMx + 1#64).toNat then 0#64 else wNaN)
 
 /-- `k0`, `k1`. -/
@@ -83,7 +83,7 @@ noncomputable def kDM (E : List (BitVec 64)) (W : L64Words) (n : ℕ) (x : Binar
 noncomputable def farKM (u : BitVec 64) (x : Binary64) : Binary64 :=
   let A := if u.toNat < w500.toNat then x else ExecFloat.Binary.mul x (d64 wm500) m
   let r := ExecFloat.Binary.div (d64 wOne) A m
-  let P := farVM m T 176 A r (if u.toNat < w58.toNat then r else d64 0)
+  let P := farVM m T 112 A r (if u.toNat < w58.toNat then r else d64 0)
   sumM m P.1 P.2 (if u.toNat < w500.toNat then d64 w8th else d64 wm253)
 
 /-- Where the rows of `k0e` and `k1e` do not run. -/
@@ -112,7 +112,7 @@ variable {Γ : List Ty}
 /-- `rowP`, on `[u, x, …]`. -/
 def rowMIR (pre : String) (T : List (BitVec 64)) : Exp (.u64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
   .note (.rem "x < 32: 8*exp(x)*K(x) from the row of x.") <|
-  .let_ "r" (ixYIR 48 (BitVec.ofNat 32 16272) (v# 1)) (rowCall pre true T (v# 2) (v# 0))
+  .let_ "r" (ixYIR 48 (BitVec.ofNat 32 16336) (v# 1)) (rowCall pre true T (v# 2) (v# 0))
 
 /-- What `expEndM` takes, on `[u, x, …]`. -/
 def argKMIR (pre : String) (T : List (BitVec 64)) : Exp (.u64 :: .f64 :: Γ) (.tup [.f64, .f64, .f64, .f64]) :=
@@ -121,7 +121,7 @@ def argKMIR (pre : String) (T : List (BitVec 64)) : Exp (.u64 :: .f64 :: Γ) (.t
      .tcons (.f64 w8th) (.tcons (v# 1) (.tcons (v# 0) (.tcons (.neg64 (v# 3)) .tnil))))
     (.note (.rem "x >= 32: 8*sqrt(x)*exp(x)*K(x) from the row of 1/x.") <|
      .let_ "rx" (.div64 (.f64 wOne) (v# 1)) <|
-     .unpack (names := ["p", "q"]) (.let_ "A" (v# 2) (.let_ "r1" (v# 1) (.let_ "t" (v# 0) (farVMIR pre T 176)))) <|
+     .unpack (names := ["p", "q"]) (.let_ "A" (v# 2) (.let_ "r1" (v# 1) (.let_ "t" (v# 0) (farVMIR pre T 112)))) <|
      -- [q, p, rx, u, x, …]
      .tcons (.f64 w8th) (.tcons (v# 1) (.tcons (v# 0) (.tcons (.neg64 (v# 4)) .tnil))))
 
@@ -161,10 +161,11 @@ def edgeKIR (W : L64Words) (n : ℕ) : Exp [.u64, .f64] .f64 :=
   else
     .note (.rem "K1(x) = 1/x next to 0; 0 from 745 on; NaN, undecided, elsewhere.") <|
     ufFlag (v# 0) <|
-    .let_ "X" (v# 1) <|
+    .let_ "one" (.f64 wOne) <|
+    .let_ "X" (.ite (.ult (v# 1) (.word w60)) (v# 2) (v# 0)) <|
     .let_ "r" rcpMIR <|
-    .let_ "z" (.ofBits64 (zeroIR (v# 2))) <|
-    .ite (.ult (.isub (v# 3) (.word wMn)) (.word (w60 - wMn))) (v# 1) (v# 0)
+    .let_ "z" (.ofBits64 (zeroIR (v# 3))) <|
+    .ite (.ult (.isub (v# 4) (.word wMn)) (.word (w60 - wMn))) (v# 1) (v# 0)
 
 /-- `sumM` with its scale, on `[q, p, t, ra, A, as, u, x, …]`. -/
 def farKOutMIR : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .u64 :: .f64 :: Γ) .f64 :=
@@ -181,7 +182,7 @@ def farKMIR (pre : String) (T : List (BitVec 64)) : Exp (.u64 :: .f64 :: Γ) .f6
   .let_ "ra" (.div64 (.f64 wOne) (v# 0)) <|
   .let_ "t" (.ite (.ult (v# 3) (.word w58)) (v# 0) (.f64 0)) <|
   -- [t, ra, A, as, u, x, …]
-  .unpack (names := ["p", "q"]) (farVMIR pre T 176) farKOutMIR
+  .unpack (names := ["p", "q"]) (farVMIR pre T 112) farKOutMIR
 
 /-- `edgeKE`, on `[u, x]`. -/
 def edgeKEIR (W : L64Words) (n : ℕ) : Exp [.u64, .f64] .f64 :=
@@ -229,8 +230,8 @@ private theorem mainKIR_evalM (pre : String) (T E : List (BitVec 64)) (u : BitVe
       mainK m T E u x := by
   have hA : (argKMIR pre T).evalM m rwPool (.cons (t := .u64) u (.cons x ρ)) =
       if u.toNat < w32.toNat then (d64 w8th, (rowP m T x).1, (rowP m T x).2, -x, ())
-      else (d64 w8th, (farVM m T 176 x (ExecFloat.Binary.div (d64 wOne) x m) (ExecFloat.Binary.div (d64 wOne) x m)).1,
-        (farVM m T 176 x (ExecFloat.Binary.div (d64 wOne) x m) (ExecFloat.Binary.div (d64 wOne) x m)).2, -x, ()) := by
+      else (d64 w8th, (farVM m T 112 x (ExecFloat.Binary.div (d64 wOne) x m) (ExecFloat.Binary.div (d64 wOne) x m)).1,
+        (farVM m T 112 x (ExecFloat.Binary.div (d64 wOne) x m) (ExecFloat.Binary.div (d64 wOne) x m)).2, -x, ()) := by
     unfold argKMIR
     refine ite_evalM m rfl ?_ ?_
     · rw [unpack_evalM, rowMIR_evalM]; rfl
@@ -261,8 +262,9 @@ private theorem edgeKIR_evalM (W : L64Words) (n : ℕ) (x : Binary64) :
     rw [note_evalM, Exp.evalM]
     exact congrArg ofW (ite_evalM m rfl rfl rfl)
   · simp only [h0, ite_false]
-    rw [note_evalM, Exp.evalM, let_evalM, let_evalM, let_evalM]
-    exact ite_evalM m rfl rfl (congrArg ofW (ite_evalM m rfl rfl rfl))
+    rw [note_evalM, Exp.evalM, let_evalM, let_evalM, let_evalM, let_evalM]
+    refine ite_evalM m rfl ?_ (congrArg ofW (ite_evalM m rfl rfl rfl))
+    exact congrArg (rcpM m) (ite_evalM m rfl rfl rfl)
 
 private theorem edgeKEIR_evalM (W : L64Words) (n : ℕ) (x : Binary64) :
     (edgeKEIR W n).evalM m rwPool (.cons (t := .u64) (bw x) (.cons x .nil)) = edgeKE m W n (bw x) x := by
@@ -294,7 +296,7 @@ private theorem farKMIR_evalM (pre : String) (T : List (BitVec 64)) (x : Binary6
     fun r A s => ite_evalM m rfl rfl rfl
   unfold farKMIR farKM
   rw [note_evalM, note_evalM, let_evalM, let_evalM, hA, let_evalM, let_evalM, hu]
-  show farKOutMIR.evalM m rwPool (Env.pushT ((farVMIR pre T 176).evalM m rwPool _) _) = _
+  show farKOutMIR.evalM m rwPool (Env.pushT ((farVMIR pre T 112).evalM m rwPool _) _) = _
   rw [farVMIR_evalM]
   exact farKOutMIR_evalM m _ _ _ _ _ _ _ _ _
 

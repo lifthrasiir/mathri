@@ -73,18 +73,18 @@ theorem base_hi {n : ℕ} (hn : n ≤ 2) : (dq ((bs n + nr n) * 2 ^ 48) : ℝ) =
   exact_mod_cast h
 
 /-- Where the rows start. -/
-noncomputable def lo (n : ℕ) : ℝ := if n = 2 then 1 else 1 / 64
+noncomputable def lo (n : ℕ) : ℝ := if n = 2 then 1 else 1 / 4
 
 theorem base_lo {n : ℕ} (hn : n ≤ 2) : (dq (bs n * 2 ^ 48) : ℝ) = lo n := by
   interval_cases n
-  · have h : dq (bs 0 * 2 ^ 48) = 1 / 64 := by decide +kernel
+  · have h : dq (bs 0 * 2 ^ 48) = 1 / 4 := by decide +kernel
     rw [h]; simp [lo]
-  · have h : dq (bs 1 * 2 ^ 48) = 1 / 64 := by decide +kernel
+  · have h : dq (bs 1 * 2 ^ 48) = 1 / 4 := by decide +kernel
     rw [h]; simp [lo]
   · have h : dq (bs 2 * 2 ^ 48) = 1 := by decide +kernel
     rw [h]; simp [lo]
 
-theorem lo_ge (n : ℕ) : 1 / 64 ≤ lo n := by unfold lo; split_ifs <;> norm_num
+theorem lo_ge (n : ℕ) : 1 / 4 ≤ lo n := by unfold lo; split_ifs <;> norm_num
 
 variable {T : List (BitVec 64)} {n : ℕ}
 

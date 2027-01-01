@@ -2,7 +2,7 @@
 The binary64 `k0`, `k1`, `k2` (`kFn`) and `k0e`, `k1e` (`keFn`) as MathriIR programs, in round-to-nearest, with FMA (`b`) or
 without; `T` the table of `n`, `W` that of the logarithm (docs/besselk.md):
 
-    x < 1/64 (K₂: 1)   the series, with log x, as a pair (`near0`, `near1`, `near2`)
+    x < 1/4 (K₂: 1)    the series, with log x, as a pair (`near0`, `near1`, `near2`)
     x < 32             8·e^x·K_n(x) from the row of x (`mainP`)
     x ≥ 32             8·√x·e^x·K_n(x) from the row of 1/x, over √x (`mainP`)
     then               the sum of the pair where it is the result, else times e^x or e^(-x) (`expTimes`)
@@ -33,13 +33,13 @@ def w60 : BitVec 64 := 0x3c30000000000000#64
 def w29 : BitVec 64 := 0x3e20000000000000#64
 def w512 : BitVec 64 := 0x1ff0000000000000#64
 
-/-- Where the main paths start, `2^-1022` or `2^-449`; where the rows do, `1/64` or 1. -/
+/-- Where the main paths start, `2^-1022` or `2^-449`; where the rows do, `1/4` or 1. -/
 def wLo (n : ℕ) : BitVec 64 := if n = 2 then 0x23e0000000000000#64 else 0x0010000000000000#64
-def wN (n : ℕ) : BitVec 64 := if n = 2 then 0x3ff0000000000000#64 else 0x3f90000000000000#64
+def wN (n : ℕ) : BitVec 64 := if n = 2 then 0x3ff0000000000000#64 else 0x3fd0000000000000#64
 
 /-- The rows: the word of the first, their number. -/
-def bs (n : ℕ) : ℕ := if n = 2 then 16368 else 16272
-def nr (n : ℕ) : ℕ := if n = 2 then 80 else 176
+def bs (n : ℕ) : ℕ := if n = 2 then 16368 else 16336
+def nr (n : ℕ) : ℕ := if n = 2 then 80 else 112
 
 /-- `2^64`, `2^-67`, `1/8`, `2^-253`; `2^54`, `2^400`, `2^800`; `gK + 54·log 2`. -/
 def c64 : ℕ := 0x43f0000000000000

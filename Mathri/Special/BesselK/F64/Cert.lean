@@ -22,12 +22,6 @@ import Mathri.Special.BesselK.F64.Cert.T0_8
 import Mathri.Special.BesselK.F64.Cert.T0_9
 import Mathri.Special.BesselK.F64.Cert.T0_10
 import Mathri.Special.BesselK.F64.Cert.T0_11
-import Mathri.Special.BesselK.F64.Cert.T0_12
-import Mathri.Special.BesselK.F64.Cert.T0_13
-import Mathri.Special.BesselK.F64.Cert.T0_14
-import Mathri.Special.BesselK.F64.Cert.T0_15
-import Mathri.Special.BesselK.F64.Cert.T0_16
-import Mathri.Special.BesselK.F64.Cert.T0_17
 import Mathri.Special.BesselK.F64.Cert.T1_0
 import Mathri.Special.BesselK.F64.Cert.T1_1
 import Mathri.Special.BesselK.F64.Cert.T1_2
@@ -40,12 +34,6 @@ import Mathri.Special.BesselK.F64.Cert.T1_8
 import Mathri.Special.BesselK.F64.Cert.T1_9
 import Mathri.Special.BesselK.F64.Cert.T1_10
 import Mathri.Special.BesselK.F64.Cert.T1_11
-import Mathri.Special.BesselK.F64.Cert.T1_12
-import Mathri.Special.BesselK.F64.Cert.T1_13
-import Mathri.Special.BesselK.F64.Cert.T1_14
-import Mathri.Special.BesselK.F64.Cert.T1_15
-import Mathri.Special.BesselK.F64.Cert.T1_16
-import Mathri.Special.BesselK.F64.Cert.T1_17
 import Mathri.Special.BesselK.F64.Cert.T2_0
 import Mathri.Special.BesselK.F64.Cert.T2_1
 import Mathri.Special.BesselK.F64.Cert.T2_2
@@ -66,8 +54,8 @@ open Mathri.Special.F64.LogRow (rowS)
 set_option maxRecDepth 100000
 
 private theorem rows0_0 {j : ℕ} (h0 : 0 ≤ j) (h1 : j < 10) : ∃ a t m, ∃ C : RowC,
-    cellOK (rowW Data.T0 (rowS j) (rowS j)) (rwAt Data.T0 (rowS j) 12) ((16272 + j) * 2 ^ 48)
-    ((16272 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 0) ((a : ℝ) / 2 ^ t) C := by
+    cellOK (rowW Data.T0 (rowS j) (rowS j)) (rwAt Data.T0 (rowS j) 12) ((16336 + j) * 2 ^ 48)
+    ((16336 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 0) ((a : ℝ) / 2 ^ t) C := by
   interval_cases j
   · exact T0_0.r0
   · exact T0_0.r1
@@ -81,8 +69,8 @@ private theorem rows0_0 {j : ℕ} (h0 : 0 ≤ j) (h1 : j < 10) : ∃ a t m, ∃ 
   · exact T0_0.r9
 
 private theorem rows0_1 {j : ℕ} (h0 : 10 ≤ j) (h1 : j < 20) : ∃ a t m, ∃ C : RowC,
-    cellOK (rowW Data.T0 (rowS j) (rowS j)) (rwAt Data.T0 (rowS j) 12) ((16272 + j) * 2 ^ 48)
-    ((16272 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 0) ((a : ℝ) / 2 ^ t) C := by
+    cellOK (rowW Data.T0 (rowS j) (rowS j)) (rwAt Data.T0 (rowS j) 12) ((16336 + j) * 2 ^ 48)
+    ((16336 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 0) ((a : ℝ) / 2 ^ t) C := by
   interval_cases j
   · exact T0_1.r10
   · exact T0_1.r11
@@ -96,8 +84,8 @@ private theorem rows0_1 {j : ℕ} (h0 : 10 ≤ j) (h1 : j < 20) : ∃ a t m, ∃
   · exact T0_1.r19
 
 private theorem rows0_2 {j : ℕ} (h0 : 20 ≤ j) (h1 : j < 30) : ∃ a t m, ∃ C : RowC,
-    cellOK (rowW Data.T0 (rowS j) (rowS j)) (rwAt Data.T0 (rowS j) 12) ((16272 + j) * 2 ^ 48)
-    ((16272 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 0) ((a : ℝ) / 2 ^ t) C := by
+    cellOK (rowW Data.T0 (rowS j) (rowS j)) (rwAt Data.T0 (rowS j) 12) ((16336 + j) * 2 ^ 48)
+    ((16336 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 0) ((a : ℝ) / 2 ^ t) C := by
   interval_cases j
   · exact T0_2.r20
   · exact T0_2.r21
@@ -111,8 +99,8 @@ private theorem rows0_2 {j : ℕ} (h0 : 20 ≤ j) (h1 : j < 30) : ∃ a t m, ∃
   · exact T0_2.r29
 
 private theorem rows0_3 {j : ℕ} (h0 : 30 ≤ j) (h1 : j < 40) : ∃ a t m, ∃ C : RowC,
-    cellOK (rowW Data.T0 (rowS j) (rowS j)) (rwAt Data.T0 (rowS j) 12) ((16272 + j) * 2 ^ 48)
-    ((16272 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 0) ((a : ℝ) / 2 ^ t) C := by
+    cellOK (rowW Data.T0 (rowS j) (rowS j)) (rwAt Data.T0 (rowS j) 12) ((16336 + j) * 2 ^ 48)
+    ((16336 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 0) ((a : ℝ) / 2 ^ t) C := by
   interval_cases j
   · exact T0_3.r30
   · exact T0_3.r31
@@ -126,8 +114,8 @@ private theorem rows0_3 {j : ℕ} (h0 : 30 ≤ j) (h1 : j < 40) : ∃ a t m, ∃
   · exact T0_3.r39
 
 private theorem rows0_4 {j : ℕ} (h0 : 40 ≤ j) (h1 : j < 50) : ∃ a t m, ∃ C : RowC,
-    cellOK (rowW Data.T0 (rowS j) (rowS j)) (rwAt Data.T0 (rowS j) 12) ((16272 + j) * 2 ^ 48)
-    ((16272 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 0) ((a : ℝ) / 2 ^ t) C := by
+    cellOK (rowW Data.T0 (rowS j) (rowS j)) (rwAt Data.T0 (rowS j) 12) ((16336 + j) * 2 ^ 48)
+    ((16336 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 0) ((a : ℝ) / 2 ^ t) C := by
   interval_cases j
   · exact T0_4.r40
   · exact T0_4.r41
@@ -141,8 +129,8 @@ private theorem rows0_4 {j : ℕ} (h0 : 40 ≤ j) (h1 : j < 50) : ∃ a t m, ∃
   · exact T0_4.r49
 
 private theorem rows0_5 {j : ℕ} (h0 : 50 ≤ j) (h1 : j < 60) : ∃ a t m, ∃ C : RowC,
-    cellOK (rowW Data.T0 (rowS j) (rowS j)) (rwAt Data.T0 (rowS j) 12) ((16272 + j) * 2 ^ 48)
-    ((16272 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 0) ((a : ℝ) / 2 ^ t) C := by
+    cellOK (rowW Data.T0 (rowS j) (rowS j)) (rwAt Data.T0 (rowS j) 12) ((16336 + j) * 2 ^ 48)
+    ((16336 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 0) ((a : ℝ) / 2 ^ t) C := by
   interval_cases j
   · exact T0_5.r50
   · exact T0_5.r51
@@ -156,8 +144,8 @@ private theorem rows0_5 {j : ℕ} (h0 : 50 ≤ j) (h1 : j < 60) : ∃ a t m, ∃
   · exact T0_5.r59
 
 private theorem rows0_6 {j : ℕ} (h0 : 60 ≤ j) (h1 : j < 70) : ∃ a t m, ∃ C : RowC,
-    cellOK (rowW Data.T0 (rowS j) (rowS j)) (rwAt Data.T0 (rowS j) 12) ((16272 + j) * 2 ^ 48)
-    ((16272 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 0) ((a : ℝ) / 2 ^ t) C := by
+    cellOK (rowW Data.T0 (rowS j) (rowS j)) (rwAt Data.T0 (rowS j) 12) ((16336 + j) * 2 ^ 48)
+    ((16336 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 0) ((a : ℝ) / 2 ^ t) C := by
   interval_cases j
   · exact T0_6.r60
   · exact T0_6.r61
@@ -171,8 +159,8 @@ private theorem rows0_6 {j : ℕ} (h0 : 60 ≤ j) (h1 : j < 70) : ∃ a t m, ∃
   · exact T0_6.r69
 
 private theorem rows0_7 {j : ℕ} (h0 : 70 ≤ j) (h1 : j < 80) : ∃ a t m, ∃ C : RowC,
-    cellOK (rowW Data.T0 (rowS j) (rowS j)) (rwAt Data.T0 (rowS j) 12) ((16272 + j) * 2 ^ 48)
-    ((16272 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 0) ((a : ℝ) / 2 ^ t) C := by
+    cellOK (rowW Data.T0 (rowS j) (rowS j)) (rwAt Data.T0 (rowS j) 12) ((16336 + j) * 2 ^ 48)
+    ((16336 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 0) ((a : ℝ) / 2 ^ t) C := by
   interval_cases j
   · exact T0_7.r70
   · exact T0_7.r71
@@ -186,8 +174,8 @@ private theorem rows0_7 {j : ℕ} (h0 : 70 ≤ j) (h1 : j < 80) : ∃ a t m, ∃
   · exact T0_7.r79
 
 private theorem rows0_8 {j : ℕ} (h0 : 80 ≤ j) (h1 : j < 90) : ∃ a t m, ∃ C : RowC,
-    cellOK (rowW Data.T0 (rowS j) (rowS j)) (rwAt Data.T0 (rowS j) 12) ((16272 + j) * 2 ^ 48)
-    ((16272 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 0) ((a : ℝ) / 2 ^ t) C := by
+    cellOK (rowW Data.T0 (rowS j) (rowS j)) (rwAt Data.T0 (rowS j) 12) ((16336 + j) * 2 ^ 48)
+    ((16336 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 0) ((a : ℝ) / 2 ^ t) C := by
   interval_cases j
   · exact T0_8.r80
   · exact T0_8.r81
@@ -201,8 +189,8 @@ private theorem rows0_8 {j : ℕ} (h0 : 80 ≤ j) (h1 : j < 90) : ∃ a t m, ∃
   · exact T0_8.r89
 
 private theorem rows0_9 {j : ℕ} (h0 : 90 ≤ j) (h1 : j < 100) : ∃ a t m, ∃ C : RowC,
-    cellOK (rowW Data.T0 (rowS j) (rowS j)) (rwAt Data.T0 (rowS j) 12) ((16272 + j) * 2 ^ 48)
-    ((16272 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 0) ((a : ℝ) / 2 ^ t) C := by
+    cellOK (rowW Data.T0 (rowS j) (rowS j)) (rwAt Data.T0 (rowS j) 12) ((16336 + j) * 2 ^ 48)
+    ((16336 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 0) ((a : ℝ) / 2 ^ t) C := by
   interval_cases j
   · exact T0_9.r90
   · exact T0_9.r91
@@ -216,8 +204,8 @@ private theorem rows0_9 {j : ℕ} (h0 : 90 ≤ j) (h1 : j < 100) : ∃ a t m, �
   · exact T0_9.r99
 
 private theorem rows0_10 {j : ℕ} (h0 : 100 ≤ j) (h1 : j < 110) : ∃ a t m, ∃ C : RowC,
-    cellOK (rowW Data.T0 (rowS j) (rowS j)) (rwAt Data.T0 (rowS j) 12) ((16272 + j) * 2 ^ 48)
-    ((16272 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 0) ((a : ℝ) / 2 ^ t) C := by
+    cellOK (rowW Data.T0 (rowS j) (rowS j)) (rwAt Data.T0 (rowS j) 12) ((16336 + j) * 2 ^ 48)
+    ((16336 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 0) ((a : ℝ) / 2 ^ t) C := by
   interval_cases j
   · exact T0_10.r100
   · exact T0_10.r101
@@ -230,108 +218,14 @@ private theorem rows0_10 {j : ℕ} (h0 : 100 ≤ j) (h1 : j < 110) : ∃ a t m, 
   · exact T0_10.r108
   · exact T0_10.r109
 
-private theorem rows0_11 {j : ℕ} (h0 : 110 ≤ j) (h1 : j < 120) : ∃ a t m, ∃ C : RowC,
-    cellOK (rowW Data.T0 (rowS j) (rowS j)) (rwAt Data.T0 (rowS j) 12) ((16272 + j) * 2 ^ 48)
-    ((16272 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 0) ((a : ℝ) / 2 ^ t) C := by
+private theorem rows0_11 {j : ℕ} (h0 : 110 ≤ j) (h1 : j < 112) : ∃ a t m, ∃ C : RowC,
+    cellOK (rowW Data.T0 (rowS j) (rowS j)) (rwAt Data.T0 (rowS j) 12) ((16336 + j) * 2 ^ 48)
+    ((16336 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 0) ((a : ℝ) / 2 ^ t) C := by
   interval_cases j
   · exact T0_11.r110
   · exact T0_11.r111
-  · exact T0_11.r112
-  · exact T0_11.r113
-  · exact T0_11.r114
-  · exact T0_11.r115
-  · exact T0_11.r116
-  · exact T0_11.r117
-  · exact T0_11.r118
-  · exact T0_11.r119
 
-private theorem rows0_12 {j : ℕ} (h0 : 120 ≤ j) (h1 : j < 130) : ∃ a t m, ∃ C : RowC,
-    cellOK (rowW Data.T0 (rowS j) (rowS j)) (rwAt Data.T0 (rowS j) 12) ((16272 + j) * 2 ^ 48)
-    ((16272 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 0) ((a : ℝ) / 2 ^ t) C := by
-  interval_cases j
-  · exact T0_12.r120
-  · exact T0_12.r121
-  · exact T0_12.r122
-  · exact T0_12.r123
-  · exact T0_12.r124
-  · exact T0_12.r125
-  · exact T0_12.r126
-  · exact T0_12.r127
-  · exact T0_12.r128
-  · exact T0_12.r129
-
-private theorem rows0_13 {j : ℕ} (h0 : 130 ≤ j) (h1 : j < 140) : ∃ a t m, ∃ C : RowC,
-    cellOK (rowW Data.T0 (rowS j) (rowS j)) (rwAt Data.T0 (rowS j) 12) ((16272 + j) * 2 ^ 48)
-    ((16272 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 0) ((a : ℝ) / 2 ^ t) C := by
-  interval_cases j
-  · exact T0_13.r130
-  · exact T0_13.r131
-  · exact T0_13.r132
-  · exact T0_13.r133
-  · exact T0_13.r134
-  · exact T0_13.r135
-  · exact T0_13.r136
-  · exact T0_13.r137
-  · exact T0_13.r138
-  · exact T0_13.r139
-
-private theorem rows0_14 {j : ℕ} (h0 : 140 ≤ j) (h1 : j < 150) : ∃ a t m, ∃ C : RowC,
-    cellOK (rowW Data.T0 (rowS j) (rowS j)) (rwAt Data.T0 (rowS j) 12) ((16272 + j) * 2 ^ 48)
-    ((16272 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 0) ((a : ℝ) / 2 ^ t) C := by
-  interval_cases j
-  · exact T0_14.r140
-  · exact T0_14.r141
-  · exact T0_14.r142
-  · exact T0_14.r143
-  · exact T0_14.r144
-  · exact T0_14.r145
-  · exact T0_14.r146
-  · exact T0_14.r147
-  · exact T0_14.r148
-  · exact T0_14.r149
-
-private theorem rows0_15 {j : ℕ} (h0 : 150 ≤ j) (h1 : j < 160) : ∃ a t m, ∃ C : RowC,
-    cellOK (rowW Data.T0 (rowS j) (rowS j)) (rwAt Data.T0 (rowS j) 12) ((16272 + j) * 2 ^ 48)
-    ((16272 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 0) ((a : ℝ) / 2 ^ t) C := by
-  interval_cases j
-  · exact T0_15.r150
-  · exact T0_15.r151
-  · exact T0_15.r152
-  · exact T0_15.r153
-  · exact T0_15.r154
-  · exact T0_15.r155
-  · exact T0_15.r156
-  · exact T0_15.r157
-  · exact T0_15.r158
-  · exact T0_15.r159
-
-private theorem rows0_16 {j : ℕ} (h0 : 160 ≤ j) (h1 : j < 170) : ∃ a t m, ∃ C : RowC,
-    cellOK (rowW Data.T0 (rowS j) (rowS j)) (rwAt Data.T0 (rowS j) 12) ((16272 + j) * 2 ^ 48)
-    ((16272 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 0) ((a : ℝ) / 2 ^ t) C := by
-  interval_cases j
-  · exact T0_16.r160
-  · exact T0_16.r161
-  · exact T0_16.r162
-  · exact T0_16.r163
-  · exact T0_16.r164
-  · exact T0_16.r165
-  · exact T0_16.r166
-  · exact T0_16.r167
-  · exact T0_16.r168
-  · exact T0_16.r169
-
-private theorem rows0_17 {j : ℕ} (h0 : 170 ≤ j) (h1 : j < 176) : ∃ a t m, ∃ C : RowC,
-    cellOK (rowW Data.T0 (rowS j) (rowS j)) (rwAt Data.T0 (rowS j) 12) ((16272 + j) * 2 ^ 48)
-    ((16272 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 0) ((a : ℝ) / 2 ^ t) C := by
-  interval_cases j
-  · exact T0_17.r170
-  · exact T0_17.r171
-  · exact T0_17.r172
-  · exact T0_17.r173
-  · exact T0_17.r174
-  · exact T0_17.r175
-
-theorem rows0 : RowsOK Data.T0 16272 48 0 176 (kF 0) := by
+theorem rows0 : RowsOK Data.T0 16336 48 0 112 (kF 0) := by
   intro j hj
   by_cases h1 : j < 10
   · exact rows0_0 (Nat.zero_le _) h1
@@ -355,39 +249,27 @@ theorem rows0 : RowsOK Data.T0 16272 48 0 176 (kF 0) := by
   · exact rows0_9 (not_lt.1 h9) h10
   by_cases h11 : j < 110
   · exact rows0_10 (not_lt.1 h10) h11
-  by_cases h12 : j < 120
-  · exact rows0_11 (not_lt.1 h11) h12
-  by_cases h13 : j < 130
-  · exact rows0_12 (not_lt.1 h12) h13
-  by_cases h14 : j < 140
-  · exact rows0_13 (not_lt.1 h13) h14
-  by_cases h15 : j < 150
-  · exact rows0_14 (not_lt.1 h14) h15
-  by_cases h16 : j < 160
-  · exact rows0_15 (not_lt.1 h15) h16
-  by_cases h17 : j < 170
-  · exact rows0_16 (not_lt.1 h16) h17
-  exact rows0_17 (not_lt.1 h17) hj
+  exact rows0_11 (not_lt.1 h11) hj
 
 private def F0_0 : RowC := ⟨60, 0, 9007199254740992, 9007199254740992,
   [-1588764418442519418190696676071, 893679985373917172732266880290, -930916651431163721596111333635, 1425466122503969448694045479629, -2886568898070538133605442096249, 7276559097219481545130385284295, -21959615846965935377268484161533, 77201774461989616560709514630389, -309879344715486099806181246224758, 1398330543028631025375392873589219, -7007542834950298661256230196055063, 38614480830090708247964018476178418, -232058178065448967836322226419341453, 1510450105443859799577490205890177851, -10585737822319050762038910526280329774, 79475734744129748299370257935589038383, -636390258355568352191280962440121049990, 5413736572816466884960549854091307543320, -48759245843327257667835478620072368597399, 463517580798129743204861018632062953979024, -4637934841200333918615305787622010866897254, 48724667735110326224543752280188057345983082, -536236153063034840242940751996634870247911641, 6169508656855437302586750631044616814466858412, -74064951425549524817553941325690624857674635238, 926167974316607279088739429750583246417364068529, -12044471480811804847038282676710131199936924391189, 0, 0],
   1361806190197657313297538662776, 13327521910662265931589823662463739761, 2522528080787958322521518839792205174380793411227406558665, 5023472439254481580455297716247325240254243938395681593071308378991486413, 38991181381, 12697648130331897834332782215139⟩
 
-private theorem far0_0 : farRowOK Data.T0 176 (gK' 28 0) qK (1 / 2 ^ 122) (1 / 2 ^ 68) 0 F0_0 = true := by decide +kernel
+private theorem far0_0 : farRowOK Data.T0 112 (gK' 28 0) qK (1 / 2 ^ 122) (1 / 2 ^ 68) 0 F0_0 = true := by decide +kernel
 
 private def F0_1 : RowC := ⟨60, 0, 9007199254740992, 9007199254740992,
   [-1561497813441287049472669496989, 852027344007030972044257540375, -848359277982309286610724322695, 1223958112405036798212252375580, -2302525472670520323578746413158, 5318106593560113973881456656574, -14507007238669768365836366657604, 45491389999055017374676066911059, -160760195635264418418794900878078, 630549082164390346635905753117683, -2712296746611954999736963661211948, 12671194309150141640140943944360495, -63784487390911934385373967831800261, 343354554648992530024350007317940387, -1983573986081595530472528338854317415, 11253987688209964680647638869330120148, -107464720383182947414073188955182144898, -656156999647135541108404495677833148219, -41611240308863302277544862235833515841176, -1019457527547478833141091747573717592458074, -24363707691284932428546292684242850567786788, -458370874910744934175715968757453040649488906, -7060676418805211478547095338108237024924577346, -83666750199213628225743938922466896780199484770, -729940434946572227187372009787674396620215321585, -4155093431650872890755536074486503353556025909004, -12044471480811804847038282676710131199936924391189, 0, 0],
   638109241004206709117975269578, 13301716739218938050220566214131492916, 2496283267871749609755454843779131488350173083255552581349, 4787585158780753281875609898665836268473100967155616162458071240187813609, 33799901227, 12673254003857538290333266828707⟩
 
-private theorem far0_1 : farRowOK Data.T0 176 (gK' 28 0) qK (1 / 2 ^ 122) (1 / 2 ^ 68) 1 F0_1 = true := by decide +kernel
+private theorem far0_1 : farRowOK Data.T0 112 (gK' 28 0) qK (1 / 2 ^ 122) (1 / 2 ^ 68) 1 F0_1 = true := by decide +kernel
 
 private def F0_2 : RowC := ⟨60, 0, 9007199254740992, 9007199254740992,
   [-1535475297604089320302650854735, 813970064212555203932195223294, -777105628869773092511765891331, 1061784587037075701313613468689, -1869687280589040838653506547131, 3997740047755840260455923774800, -9990241747807917876694191799411, 28414470156654478751080537700297, -90235530071318280963541037664232, 314037729414963099206260264360447, -1249456590094647290119568047686666, 2544915224404968401830776150815186, -111428084314529630339863675770690424, -2896809553692677063534784257541662388, -87048145191248192378022054487253018441, -2165673128715999126147719028856341328180, -46965402679488136449229441187503998775476, -874879850219998785107529244631101050952861, -13938252711490820735372912410024474228790661, -188027130115916874891177409276818486986797077, -2120843026727869776503122390386856366189395930, -19645988053135561515868600674734950915608550573, -145708501273575165768800725522955302933040861426, -832880628824097971828073273108846374196012517614, -3450078364641883748556427001845974599621945686304, -9236354837618353060599811578723589953529415886537, -12044471480811804847038282676710131199936924391189, 0, 0],
   382573383278796927114152547905, 13276347958933141642679055630193401832, 2472369852000598427441642556136167849909236324900629284774, 4572248836051981521097762826262715839507669954835089691408408073019754410, 31806527332, 12649266107990854612320436645767⟩
 
-private theorem far0_2 : farRowOK Data.T0 176 (gK' 28 0) qK (1 / 2 ^ 122) (1 / 2 ^ 68) 2 F0_2 = true := by decide +kernel
+private theorem far0_2 : farRowOK Data.T0 112 (gK' 28 0) qK (1 / 2 ^ 122) (1 / 2 ^ 68) 2 F0_2 = true := by decide +kernel
 
-theorem far0 : FarOK Data.T0 176 (gK' 28 0) qK (1 / 2 ^ 122) (1 / 2 ^ 68) := by
+theorem far0 : FarOK Data.T0 112 (gK' 28 0) qK (1 / 2 ^ 122) (1 / 2 ^ 68) := by
   intro k hk
   interval_cases k
   · exact ⟨_, far0_0⟩
@@ -395,8 +277,8 @@ theorem far0 : FarOK Data.T0 176 (gK' 28 0) qK (1 / 2 ^ 122) (1 / 2 ^ 68) := by
   · exact ⟨_, far0_2⟩
 
 private theorem rows1_0 {j : ℕ} (h0 : 0 ≤ j) (h1 : j < 10) : ∃ a t m, ∃ C : RowC,
-    cellOK (rowW Data.T1 (rowS j) (rowS j)) (rwAt Data.T1 (rowS j) 12) ((16272 + j) * 2 ^ 48)
-    ((16272 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 1) ((a : ℝ) / 2 ^ t) C := by
+    cellOK (rowW Data.T1 (rowS j) (rowS j)) (rwAt Data.T1 (rowS j) 12) ((16336 + j) * 2 ^ 48)
+    ((16336 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 1) ((a : ℝ) / 2 ^ t) C := by
   interval_cases j
   · exact T1_0.r0
   · exact T1_0.r1
@@ -410,8 +292,8 @@ private theorem rows1_0 {j : ℕ} (h0 : 0 ≤ j) (h1 : j < 10) : ∃ a t m, ∃ 
   · exact T1_0.r9
 
 private theorem rows1_1 {j : ℕ} (h0 : 10 ≤ j) (h1 : j < 20) : ∃ a t m, ∃ C : RowC,
-    cellOK (rowW Data.T1 (rowS j) (rowS j)) (rwAt Data.T1 (rowS j) 12) ((16272 + j) * 2 ^ 48)
-    ((16272 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 1) ((a : ℝ) / 2 ^ t) C := by
+    cellOK (rowW Data.T1 (rowS j) (rowS j)) (rwAt Data.T1 (rowS j) 12) ((16336 + j) * 2 ^ 48)
+    ((16336 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 1) ((a : ℝ) / 2 ^ t) C := by
   interval_cases j
   · exact T1_1.r10
   · exact T1_1.r11
@@ -425,8 +307,8 @@ private theorem rows1_1 {j : ℕ} (h0 : 10 ≤ j) (h1 : j < 20) : ∃ a t m, ∃
   · exact T1_1.r19
 
 private theorem rows1_2 {j : ℕ} (h0 : 20 ≤ j) (h1 : j < 30) : ∃ a t m, ∃ C : RowC,
-    cellOK (rowW Data.T1 (rowS j) (rowS j)) (rwAt Data.T1 (rowS j) 12) ((16272 + j) * 2 ^ 48)
-    ((16272 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 1) ((a : ℝ) / 2 ^ t) C := by
+    cellOK (rowW Data.T1 (rowS j) (rowS j)) (rwAt Data.T1 (rowS j) 12) ((16336 + j) * 2 ^ 48)
+    ((16336 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 1) ((a : ℝ) / 2 ^ t) C := by
   interval_cases j
   · exact T1_2.r20
   · exact T1_2.r21
@@ -440,8 +322,8 @@ private theorem rows1_2 {j : ℕ} (h0 : 20 ≤ j) (h1 : j < 30) : ∃ a t m, ∃
   · exact T1_2.r29
 
 private theorem rows1_3 {j : ℕ} (h0 : 30 ≤ j) (h1 : j < 40) : ∃ a t m, ∃ C : RowC,
-    cellOK (rowW Data.T1 (rowS j) (rowS j)) (rwAt Data.T1 (rowS j) 12) ((16272 + j) * 2 ^ 48)
-    ((16272 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 1) ((a : ℝ) / 2 ^ t) C := by
+    cellOK (rowW Data.T1 (rowS j) (rowS j)) (rwAt Data.T1 (rowS j) 12) ((16336 + j) * 2 ^ 48)
+    ((16336 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 1) ((a : ℝ) / 2 ^ t) C := by
   interval_cases j
   · exact T1_3.r30
   · exact T1_3.r31
@@ -455,8 +337,8 @@ private theorem rows1_3 {j : ℕ} (h0 : 30 ≤ j) (h1 : j < 40) : ∃ a t m, ∃
   · exact T1_3.r39
 
 private theorem rows1_4 {j : ℕ} (h0 : 40 ≤ j) (h1 : j < 50) : ∃ a t m, ∃ C : RowC,
-    cellOK (rowW Data.T1 (rowS j) (rowS j)) (rwAt Data.T1 (rowS j) 12) ((16272 + j) * 2 ^ 48)
-    ((16272 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 1) ((a : ℝ) / 2 ^ t) C := by
+    cellOK (rowW Data.T1 (rowS j) (rowS j)) (rwAt Data.T1 (rowS j) 12) ((16336 + j) * 2 ^ 48)
+    ((16336 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 1) ((a : ℝ) / 2 ^ t) C := by
   interval_cases j
   · exact T1_4.r40
   · exact T1_4.r41
@@ -470,8 +352,8 @@ private theorem rows1_4 {j : ℕ} (h0 : 40 ≤ j) (h1 : j < 50) : ∃ a t m, ∃
   · exact T1_4.r49
 
 private theorem rows1_5 {j : ℕ} (h0 : 50 ≤ j) (h1 : j < 60) : ∃ a t m, ∃ C : RowC,
-    cellOK (rowW Data.T1 (rowS j) (rowS j)) (rwAt Data.T1 (rowS j) 12) ((16272 + j) * 2 ^ 48)
-    ((16272 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 1) ((a : ℝ) / 2 ^ t) C := by
+    cellOK (rowW Data.T1 (rowS j) (rowS j)) (rwAt Data.T1 (rowS j) 12) ((16336 + j) * 2 ^ 48)
+    ((16336 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 1) ((a : ℝ) / 2 ^ t) C := by
   interval_cases j
   · exact T1_5.r50
   · exact T1_5.r51
@@ -485,8 +367,8 @@ private theorem rows1_5 {j : ℕ} (h0 : 50 ≤ j) (h1 : j < 60) : ∃ a t m, ∃
   · exact T1_5.r59
 
 private theorem rows1_6 {j : ℕ} (h0 : 60 ≤ j) (h1 : j < 70) : ∃ a t m, ∃ C : RowC,
-    cellOK (rowW Data.T1 (rowS j) (rowS j)) (rwAt Data.T1 (rowS j) 12) ((16272 + j) * 2 ^ 48)
-    ((16272 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 1) ((a : ℝ) / 2 ^ t) C := by
+    cellOK (rowW Data.T1 (rowS j) (rowS j)) (rwAt Data.T1 (rowS j) 12) ((16336 + j) * 2 ^ 48)
+    ((16336 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 1) ((a : ℝ) / 2 ^ t) C := by
   interval_cases j
   · exact T1_6.r60
   · exact T1_6.r61
@@ -500,8 +382,8 @@ private theorem rows1_6 {j : ℕ} (h0 : 60 ≤ j) (h1 : j < 70) : ∃ a t m, ∃
   · exact T1_6.r69
 
 private theorem rows1_7 {j : ℕ} (h0 : 70 ≤ j) (h1 : j < 80) : ∃ a t m, ∃ C : RowC,
-    cellOK (rowW Data.T1 (rowS j) (rowS j)) (rwAt Data.T1 (rowS j) 12) ((16272 + j) * 2 ^ 48)
-    ((16272 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 1) ((a : ℝ) / 2 ^ t) C := by
+    cellOK (rowW Data.T1 (rowS j) (rowS j)) (rwAt Data.T1 (rowS j) 12) ((16336 + j) * 2 ^ 48)
+    ((16336 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 1) ((a : ℝ) / 2 ^ t) C := by
   interval_cases j
   · exact T1_7.r70
   · exact T1_7.r71
@@ -515,8 +397,8 @@ private theorem rows1_7 {j : ℕ} (h0 : 70 ≤ j) (h1 : j < 80) : ∃ a t m, ∃
   · exact T1_7.r79
 
 private theorem rows1_8 {j : ℕ} (h0 : 80 ≤ j) (h1 : j < 90) : ∃ a t m, ∃ C : RowC,
-    cellOK (rowW Data.T1 (rowS j) (rowS j)) (rwAt Data.T1 (rowS j) 12) ((16272 + j) * 2 ^ 48)
-    ((16272 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 1) ((a : ℝ) / 2 ^ t) C := by
+    cellOK (rowW Data.T1 (rowS j) (rowS j)) (rwAt Data.T1 (rowS j) 12) ((16336 + j) * 2 ^ 48)
+    ((16336 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 1) ((a : ℝ) / 2 ^ t) C := by
   interval_cases j
   · exact T1_8.r80
   · exact T1_8.r81
@@ -530,8 +412,8 @@ private theorem rows1_8 {j : ℕ} (h0 : 80 ≤ j) (h1 : j < 90) : ∃ a t m, ∃
   · exact T1_8.r89
 
 private theorem rows1_9 {j : ℕ} (h0 : 90 ≤ j) (h1 : j < 100) : ∃ a t m, ∃ C : RowC,
-    cellOK (rowW Data.T1 (rowS j) (rowS j)) (rwAt Data.T1 (rowS j) 12) ((16272 + j) * 2 ^ 48)
-    ((16272 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 1) ((a : ℝ) / 2 ^ t) C := by
+    cellOK (rowW Data.T1 (rowS j) (rowS j)) (rwAt Data.T1 (rowS j) 12) ((16336 + j) * 2 ^ 48)
+    ((16336 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 1) ((a : ℝ) / 2 ^ t) C := by
   interval_cases j
   · exact T1_9.r90
   · exact T1_9.r91
@@ -545,8 +427,8 @@ private theorem rows1_9 {j : ℕ} (h0 : 90 ≤ j) (h1 : j < 100) : ∃ a t m, �
   · exact T1_9.r99
 
 private theorem rows1_10 {j : ℕ} (h0 : 100 ≤ j) (h1 : j < 110) : ∃ a t m, ∃ C : RowC,
-    cellOK (rowW Data.T1 (rowS j) (rowS j)) (rwAt Data.T1 (rowS j) 12) ((16272 + j) * 2 ^ 48)
-    ((16272 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 1) ((a : ℝ) / 2 ^ t) C := by
+    cellOK (rowW Data.T1 (rowS j) (rowS j)) (rwAt Data.T1 (rowS j) 12) ((16336 + j) * 2 ^ 48)
+    ((16336 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 1) ((a : ℝ) / 2 ^ t) C := by
   interval_cases j
   · exact T1_10.r100
   · exact T1_10.r101
@@ -559,108 +441,14 @@ private theorem rows1_10 {j : ℕ} (h0 : 100 ≤ j) (h1 : j < 110) : ∃ a t m, 
   · exact T1_10.r108
   · exact T1_10.r109
 
-private theorem rows1_11 {j : ℕ} (h0 : 110 ≤ j) (h1 : j < 120) : ∃ a t m, ∃ C : RowC,
-    cellOK (rowW Data.T1 (rowS j) (rowS j)) (rwAt Data.T1 (rowS j) 12) ((16272 + j) * 2 ^ 48)
-    ((16272 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 1) ((a : ℝ) / 2 ^ t) C := by
+private theorem rows1_11 {j : ℕ} (h0 : 110 ≤ j) (h1 : j < 112) : ∃ a t m, ∃ C : RowC,
+    cellOK (rowW Data.T1 (rowS j) (rowS j)) (rwAt Data.T1 (rowS j) 12) ((16336 + j) * 2 ^ 48)
+    ((16336 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 1) ((a : ℝ) / 2 ^ t) C := by
   interval_cases j
   · exact T1_11.r110
   · exact T1_11.r111
-  · exact T1_11.r112
-  · exact T1_11.r113
-  · exact T1_11.r114
-  · exact T1_11.r115
-  · exact T1_11.r116
-  · exact T1_11.r117
-  · exact T1_11.r118
-  · exact T1_11.r119
 
-private theorem rows1_12 {j : ℕ} (h0 : 120 ≤ j) (h1 : j < 130) : ∃ a t m, ∃ C : RowC,
-    cellOK (rowW Data.T1 (rowS j) (rowS j)) (rwAt Data.T1 (rowS j) 12) ((16272 + j) * 2 ^ 48)
-    ((16272 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 1) ((a : ℝ) / 2 ^ t) C := by
-  interval_cases j
-  · exact T1_12.r120
-  · exact T1_12.r121
-  · exact T1_12.r122
-  · exact T1_12.r123
-  · exact T1_12.r124
-  · exact T1_12.r125
-  · exact T1_12.r126
-  · exact T1_12.r127
-  · exact T1_12.r128
-  · exact T1_12.r129
-
-private theorem rows1_13 {j : ℕ} (h0 : 130 ≤ j) (h1 : j < 140) : ∃ a t m, ∃ C : RowC,
-    cellOK (rowW Data.T1 (rowS j) (rowS j)) (rwAt Data.T1 (rowS j) 12) ((16272 + j) * 2 ^ 48)
-    ((16272 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 1) ((a : ℝ) / 2 ^ t) C := by
-  interval_cases j
-  · exact T1_13.r130
-  · exact T1_13.r131
-  · exact T1_13.r132
-  · exact T1_13.r133
-  · exact T1_13.r134
-  · exact T1_13.r135
-  · exact T1_13.r136
-  · exact T1_13.r137
-  · exact T1_13.r138
-  · exact T1_13.r139
-
-private theorem rows1_14 {j : ℕ} (h0 : 140 ≤ j) (h1 : j < 150) : ∃ a t m, ∃ C : RowC,
-    cellOK (rowW Data.T1 (rowS j) (rowS j)) (rwAt Data.T1 (rowS j) 12) ((16272 + j) * 2 ^ 48)
-    ((16272 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 1) ((a : ℝ) / 2 ^ t) C := by
-  interval_cases j
-  · exact T1_14.r140
-  · exact T1_14.r141
-  · exact T1_14.r142
-  · exact T1_14.r143
-  · exact T1_14.r144
-  · exact T1_14.r145
-  · exact T1_14.r146
-  · exact T1_14.r147
-  · exact T1_14.r148
-  · exact T1_14.r149
-
-private theorem rows1_15 {j : ℕ} (h0 : 150 ≤ j) (h1 : j < 160) : ∃ a t m, ∃ C : RowC,
-    cellOK (rowW Data.T1 (rowS j) (rowS j)) (rwAt Data.T1 (rowS j) 12) ((16272 + j) * 2 ^ 48)
-    ((16272 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 1) ((a : ℝ) / 2 ^ t) C := by
-  interval_cases j
-  · exact T1_15.r150
-  · exact T1_15.r151
-  · exact T1_15.r152
-  · exact T1_15.r153
-  · exact T1_15.r154
-  · exact T1_15.r155
-  · exact T1_15.r156
-  · exact T1_15.r157
-  · exact T1_15.r158
-  · exact T1_15.r159
-
-private theorem rows1_16 {j : ℕ} (h0 : 160 ≤ j) (h1 : j < 170) : ∃ a t m, ∃ C : RowC,
-    cellOK (rowW Data.T1 (rowS j) (rowS j)) (rwAt Data.T1 (rowS j) 12) ((16272 + j) * 2 ^ 48)
-    ((16272 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 1) ((a : ℝ) / 2 ^ t) C := by
-  interval_cases j
-  · exact T1_16.r160
-  · exact T1_16.r161
-  · exact T1_16.r162
-  · exact T1_16.r163
-  · exact T1_16.r164
-  · exact T1_16.r165
-  · exact T1_16.r166
-  · exact T1_16.r167
-  · exact T1_16.r168
-  · exact T1_16.r169
-
-private theorem rows1_17 {j : ℕ} (h0 : 170 ≤ j) (h1 : j < 176) : ∃ a t m, ∃ C : RowC,
-    cellOK (rowW Data.T1 (rowS j) (rowS j)) (rwAt Data.T1 (rowS j) 12) ((16272 + j) * 2 ^ 48)
-    ((16272 + j + 1) * 2 ^ 48) 0 a t m C = true ∧ Tay (kF 1) ((a : ℝ) / 2 ^ t) C := by
-  interval_cases j
-  · exact T1_17.r170
-  · exact T1_17.r171
-  · exact T1_17.r172
-  · exact T1_17.r173
-  · exact T1_17.r174
-  · exact T1_17.r175
-
-theorem rows1 : RowsOK Data.T1 16272 48 0 176 (kF 1) := by
+theorem rows1 : RowsOK Data.T1 16336 48 0 112 (kF 1) := by
   intro j hj
   by_cases h1 : j < 10
   · exact rows1_0 (Nat.zero_le _) h1
@@ -684,39 +472,27 @@ theorem rows1 : RowsOK Data.T1 16272 48 0 176 (kF 1) := by
   · exact rows1_9 (not_lt.1 h9) h10
   by_cases h11 : j < 110
   · exact rows1_10 (not_lt.1 h10) h11
-  by_cases h12 : j < 120
-  · exact rows1_11 (not_lt.1 h11) h12
-  by_cases h13 : j < 130
-  · exact rows1_12 (not_lt.1 h12) h13
-  by_cases h14 : j < 140
-  · exact rows1_13 (not_lt.1 h13) h14
-  by_cases h15 : j < 150
-  · exact rows1_14 (not_lt.1 h14) h15
-  by_cases h16 : j < 160
-  · exact rows1_15 (not_lt.1 h15) h16
-  by_cases h17 : j < 170
-  · exact rows1_16 (not_lt.1 h16) h17
-  exact rows1_17 (not_lt.1 h17) hj
+  exact rows1_11 (not_lt.1 h11) hj
 
 private def F1_0 : RowC := ⟨60, 0, 9007199254740992, 9007199254740992,
   [4766293255327558254572090028213, -1489466642289861954553778133817, 1303283312003629210234555867090, -1832742157505103576892344188095, 3528028653197324385517762562082, -8599569842168478189699546245076, 25338018284960694666079020186384, -87495344390254898768804116581108, 346335738211425640959849628133553, -1545523231768486922783328965545979, 7674927866850327105185394976631735, -41972261771837726356482628778454802, 250622832310684885263228004532888769, -1622335298439701266212859850770931766, 11315788706616916331834697459127249069, -84603201501815538512232855221756073117, 674959364922572494748328293497098083323, -5723092948405979278386866988610810831509, 51394880753777379703934693680616820954015, -487287713146751781317930814459348233670256, 4864175565161325817084345094335279689672730, -50990931350696853025685322153685176292307877, 560068870976947499809293674307596420036707714, -6432040940125881443122357040876302636359065153, 77088010667408689095821449134902487096763395860, -962488287034905603758886074054527687453339130039, 12498979838578288048813312211680324830123223424818, -331222965722324633293552773609528607998265420757688, 0],
   1736222566160946751591396083571, 13327521910662265931589823662463739761, 4857793261616732442591934216415391809950375859047909439598, 8361453224085159255180976811692401741494388744558799193401073716390672498, 67093977868, 12672787143267579337686704001451⟩
 
-private theorem far1_0 : farRowOK Data.T1 176 (gK' 28 1) qK (1 / 2 ^ 122) (1 / 2 ^ 68) 0 F1_0 = true := by decide +kernel
+private theorem far1_0 : farRowOK Data.T1 112 (gK' 28 1) qK (1 / 2 ^ 122) (1 / 2 ^ 68) 0 F1_0 = true := by decide +kernel
 
 private def F1_1 : RowC := ⟨60, 0, 9007199254740992, 9007199254740992,
   [4720675016349825380548205694060, -1430932560422458686127414185905, 1196742864459335400326771991929, -1585553123769132761417086572149, 2835318142997548350993179108569, -6331883060771936575200010246981, 16862792163051757399818213982447, -51936148158574515246565244410090, 180986301776012514436485333610923, -701984023541776748023016472260902, 2992049430710966515931370881090889, -13871967705435786426968137543623820, 69368252301125786971550587981426122, -372100014901624628658831739987264375, 2093730967993855959423512320103878329, -14222514041132252264892408626083539667, 17412373200866336117827480773715234857, -3104025035318684622637543037838895448391, -83759726509363814054332663643316821388358, -2600913767505871996230262937168607836315798, -63903564586167282872565545436702430460899194, -1340548942172375238356995995794288515196506819, -22994278679283651315267796983869025876281322325, -317451558026493375240251432947119135694355905850, -3382119544068088377856094185646514914871087218229, -26256444312907813229885239814928114727710028331289, -132411067664938739017116026242488441169117898156670, -331222965722324633293552773609528607998265420757688, 0],
   738749217280956823804498066294, 13405236657803845034253249384288165958, 4817963123008461655769092323845653557768297182436405603552, 8030388317654415731048389115781637501593914488589151664217296899840994532, 59898789355, 12747261718495342483612845612542⟩
 
-private theorem far1_1 : farRowOK Data.T1 176 (gK' 28 1) qK (1 / 2 ^ 122) (1 / 2 ^ 68) 1 F1_1 = true := by decide +kernel
+private theorem far1_1 : farRowOK Data.T1 112 (gK' 28 1) qK (1 / 2 ^ 122) (1 / 2 ^ 68) 1 F1_1 = true := by decide +kernel
 
 private def F1_2 : RowC := ⟨60, 0, 9007199254740992, 9007199254740992,
   [4676811512105794500496211405029, -1377055018560767614325784169667, 1104117546840555834860526022839, -1385177915500158065286126398287, 2318276480226840168600681154560, -4792215457527164939007981211644, 11690228318728444143635073778462, -32654217490897385546881120944918, 102186825139081906254282505782800, -355441282820007178455200408981101, 1199238629138162099139797852585708, -11289999194647723449566618978421194, -211497844449329444670193208904181018, -8256179015021292275871043548597146561, -245858289741387929505636806730650489520, -6494130218453722485771248656805406630117, -148712331434273685284460583947192452531533, -2953304149625967125095684595802646652433811, -50565395119149693419826047453948400301893232, -741288745677012815916038549534874584863123491, -9214225613556202088132958172915437671841554930, -95837064804500844143575677427281407780171301187, -818996538120354008848353262318524710004027294451, -5603595540638902595901804771053646518261886891500, -29534825512081660344714125646166918083616468229286, -112684326629326966649450533216154149923896565699730, -277321115168455766083045364696657207168359019738159, -331222965722324633293552773609528607998265420757688, 0],
   601751183255200090769870057891, 13482218569086725393381925959939925333, 4784150779911549639740114314359941783776845900119517897363, 7725906991358943464185589407022892171992497914727626558437072284127797911, 58600289064, 12821023407093838867504463260381⟩
 
-private theorem far1_2 : farRowOK Data.T1 176 (gK' 28 1) qK (1 / 2 ^ 122) (1 / 2 ^ 68) 2 F1_2 = true := by decide +kernel
+private theorem far1_2 : farRowOK Data.T1 112 (gK' 28 1) qK (1 / 2 ^ 122) (1 / 2 ^ 68) 2 F1_2 = true := by decide +kernel
 
-theorem far1 : FarOK Data.T1 176 (gK' 28 1) qK (1 / 2 ^ 122) (1 / 2 ^ 68) := by
+theorem far1 : FarOK Data.T1 112 (gK' 28 1) qK (1 / 2 ^ 122) (1 / 2 ^ 68) := by
   intro k hk
   interval_cases k
   · exact ⟨_, far1_0⟩

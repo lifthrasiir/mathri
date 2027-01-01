@@ -70,7 +70,7 @@ theorem e500 : wordAbs w500.toNat = 2 ^ 500 := by
 private theorem e512 : wordAbs w512.toNat = 2 ^ (-512 : ℤ) := by unfold wordAbs w512; norm_num
 private theorem eLo : wordAbs (0x0010000000000000#64 : BitVec 64).toNat = 2 ^ (-1022 : ℤ) := by unfold wordAbs; norm_num
 private theorem eLo2 : wordAbs (0x23e0000000000000#64 : BitVec 64).toNat = 2 ^ (-449 : ℤ) := by unfold wordAbs; norm_num
-private theorem eN : wordAbs (0x3f90000000000000#64 : BitVec 64).toNat = 1 / 64 := by unfold wordAbs; norm_num
+private theorem eN : wordAbs (0x3fd0000000000000#64 : BitVec 64).toNat = 1 / 4 := by unfold wordAbs; norm_num
 private theorem eN2 : wordAbs (0x3ff0000000000000#64 : BitVec 64).toNat = 1 := by unfold wordAbs; norm_num
 
 theorem u32 (fx : Fin64 x) (h : 0 < val x) : U32 (bw x) (val x) :=
@@ -90,7 +90,7 @@ private theorem loP (fx : Fin64 x) (h : 0 < val x) : ((bw x).toNat < (wLo n).toN
   · exact cmpP fx h (by decide) eLo
 
 /-- Where the rows do. -/
-private theorem nP (fx : Fin64 x) (h : 0 < val x) : ((bw x).toNat < (wN n).toNat → val x < if n = 2 then 1 else 1 / 64) ∧
+private theorem nP (fx : Fin64 x) (h : 0 < val x) : ((bw x).toNat < (wN n).toNat → val x < if n = 2 then 1 else 1 / 4) ∧
     (¬ (bw x).toNat < (wN n).toNat → lo n ≤ val x) := by
   unfold wN lo
   split_ifs
@@ -181,14 +181,14 @@ theorem kM_spec (b : Bool) {K : Ker64} (hK : ChKerGood K) (hI : L64Inst W c1h c1
         rw [ite_eq_right one_ne_zero, ite_eq_left rfl]
         have x6 := (cmpP fx h0 (c := w60) (by decide) e60).2 (not_lt.2 g1)
         obtain ⟨i0, i1⟩ := k1_inv h0
-        obtain ⟨p, -, -⟩ := near1_spec b hI fx (le_trans (one_div_pow_le_one_div_pow_of_le (by norm_num) (by norm_num)) x6) (q.le.trans (by norm_num))
+        obtain ⟨p, -, -⟩ := near1_spec b hI fx (le_trans (one_div_pow_le_one_div_pow_of_le (by norm_num) (by norm_num)) x6) q.le
         refine near_sum p (i1.trans ?_)
         rw [div_le_iff₀ h0]; norm_num at x6 ⊢; linarith only [x6]
       have l := (loP (n := n) fx h0).2 (not_lt.2 (by rwa [show wLoK n = wLo n from ite_eq_right n1] at g1))
       interval_cases n
       · rw [ite_eq_right (by norm_num)] at l q
         rw [ite_eq_left rfl]
-        obtain ⟨p, -, p2⟩ := near0_spec b hI fx l (q.le.trans (by norm_num))
+        obtain ⟨p, -, p2⟩ := near0_spec b hI fx l q.le
         exact near_sum p (p2.trans (by norm_num))
       · exact absurd rfl n1
       · rw [ite_eq_left rfl] at l q
@@ -274,13 +274,13 @@ theorem keM_spec (b : Bool) {K : Ker64} (hK : ChKerGood K) (hI : L64Inst W c1h c
       dsimp only
       interval_cases n
       · rw [ite_eq_left rfl, ite_eq_right zero_ne_one]
-        obtain ⟨p, p1, p2⟩ := near0_spec b hI fx l (q.le.trans (by norm_num))
-        exact exp_sum b hK p p1 (p2.trans (by norm_num)) fx h0.le (q.le.trans (by norm_num))
+        obtain ⟨p, p1, p2⟩ := near0_spec b hI fx l q.le
+        exact exp_sum b hK p p1 (p2.trans (by norm_num)) fx h0.le q.le
       · rw [ite_eq_right one_ne_zero, ite_eq_left rfl, ite_eq_left rfl]
         obtain ⟨c1, c2⟩ := cmpP fx h0 (c := w60) (by decide) e60
         obtain ⟨d1, d2⟩ := cmpP fx h0 (c := w29) (by decide) e29
         have sp : ¬ (bw x).toNat < w60.toNat → _ := fun h6 =>
-          near1_spec b hI fx (le_trans (one_div_pow_le_one_div_pow_of_le (by norm_num) (by norm_num)) (c2 h6)) (q.le.trans (by norm_num))
+          near1_spec b hI fx (le_trans (one_div_pow_le_one_div_pow_of_le (by norm_num) (by norm_num)) (c2 h6)) q.le
         by_cases h29 : (bw x).toNat < w29.toNat
         · rw [ite_eq_left h29, eR]
           by_cases h6 : (bw x).toNat < w60.toNat
@@ -294,7 +294,7 @@ theorem keM_spec (b : Bool) {K : Ker64} (hK : ChKerGood K) (hI : L64Inst W c1h c
         · rw [ite_eq_right h29]
           have x29 := d2 h29
           obtain ⟨p, p1, -⟩ := sp (fun h6 => h29 (h6.trans (by decide)))
-          refine exp_sum b hK p p1 ((k1_inv h0).2.trans ?_) fx h0.le (q.le.trans (by norm_num))
+          refine exp_sum b hK p p1 ((k1_inv h0).2.trans ?_) fx h0.le q.le
           rw [div_le_iff₀ h0]; norm_num at x29 ⊢; linarith only [x29]
     · rw [ite_eq_right hN, eR]
       have q := (nP (n := n) fx h0).2 hN

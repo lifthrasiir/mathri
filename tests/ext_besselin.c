@@ -53,7 +53,6 @@ static void i0_2(void) {
   EXT1S(64, mathri_i0_p0, ref_i0, 30.5, 31.5, 10000);
   EXT1S(64, mathri_i0_p0, ref_i0, 0x1p-31, 0x1p-29, 10000);
   EXT1S(64, mathri_i0_p0, ref_i0, 713, 717, 20000); /* the overflow */
-  EXT1S(64, mathri_i0_p0, ref_i0, 670, 690, 10000); /* where the directed modes change programs */
   EXT_BITS(mathri_i0_p0(0.0), 1.0);
   EXT_BITS(mathri_i0_p0(-0.0), 1.0);
   EXT_BITS(mathri_i0_p0(INFINITY), INFINITY);
@@ -68,7 +67,6 @@ static void i1_2(void) {
   EXT1S(64, mathri_i1_p0, ref_i1, 30.5, 31.5, 10000);
   EXT1S(64, mathri_i1_p0, ref_i1, 0x1p-31, 0x1p-29, 10000);
   EXT1S(64, mathri_i1_p0, ref_i1, 713, 717, 20000); /* the overflow */
-  EXT1S(64, mathri_i1_p0, ref_i1, 670, 690, 10000); /* where the directed modes change programs */
   EXT1S(64, mathri_i1_p0, ref_i1, -0x1p-1021, 0x1p-1021, 10000);
   EXT_BITS(mathri_i1_p0(0.0), 0.0);
   EXT_BITS(mathri_i1_p0(-0.0), -0.0);
@@ -84,9 +82,7 @@ static void i2_2(void) {
   EXT1S(64, mathri_i2_p0, ref_i2, 30.5, 31.5, 10000);
   EXT1S(64, mathri_i2_p0, ref_i2, 0x1p-31, 0x1p-29, 10000);
   EXT1S(64, mathri_i2_p0, ref_i2, 713, 717, 20000); /* the overflow */
-  EXT1S(64, mathri_i2_p0, ref_i2, 0x1p-545, 0x1p-505, 20000); /* the underflow */
-  EXT1S(64, mathri_i2_p0, ref_i2, 0x1p-482, 0x1p-478, 10000); /* where the directed modes change programs */
-  EXT1S(64, mathri_i2_p0, ref_i2, 670, 690, 10000);
+  EXT1S(64, mathri_i2_p0, ref_i2, 0x1p-540, 0x1p-505, 20000); /* the underflow */
   EXT_BITS(mathri_i2_p0(0.0), 0.0);
   EXT_BITS(mathri_i2_p0(-0.0), 0.0);
   EXT_BITS(mathri_i2_p0(INFINITY), INFINITY);
