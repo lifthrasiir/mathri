@@ -22,13 +22,10 @@ open Mathri.IR Mathri.F64 Mathri.Erf Mathri.Exp Mathri.Exp2 Mathri.Special.F64 M
 open Mathri.Special.Expint.F64 (bw ofW wInf wSgn nm wOne)
 open Mathri.Special.Shi.F64 (rowCall)
 
-/-- The words of `680`, `2^-480`, `2^-540`, `2^-54`, NaN and the largest finite number. -/
+/-- The words of `680`, `2^-480` and `2^-540`. -/
 def w680 : BitVec 64 := 0x4085400000000000#64
 def wm480 : BitVec 64 := 0x21f0000000000000#64
 def wm540 : BitVec 64 := 0x1e30000000000000#64
-def wNaN : BitVec 64 := 0x7ff8000000000000#64
-def wMax : BitVec 64 := 0x7fefffffffffffff#64
-def wOneB : BitVec 64 := 0x3ff0000000000000#64
 
 /-! ## The models -/
 
@@ -51,9 +48,6 @@ noncomputable def mainM (E : List (BitVec 64)) (n : ℕ) (u : BitVec 64) (a : Bi
     expEndM E m (d64 wF) (farVM m T 115 a r r).1 (farVM m T 115 a r r).2 a
 
 end
-
-/-- `∞` from 716 on, and NaN. -/
-def topW (u : BitVec 64) : BitVec 64 := if (u - wOv).toNat < (wInf - wOv + 1#64).toNat then wInf else wNaN
 
 /-- Where `mainM` does not run. -/
 noncomputable def edgeM (m : Mode) (n : ℕ) (x : Binary64) : Binary64 :=
@@ -159,14 +153,6 @@ def argMIR (pre : String) (T : List (BitVec 64)) (n : ℕ) : Exp (.f64 :: .u64 :
 /-- `mainM`, on `[a, u, …]`. -/
 def mainMIR (pre : String) (T E : List (BitVec 64)) (n : ℕ) : Exp (.f64 :: .u64 :: Γ) .f64 :=
   .unpack (names := ["c", "p", "q", "y"]) (argMIR pre T n) (expEndIR E)
-
-/-- `topW`, of the word `u`. -/
-def topIR (u : Exp Γ .u64) : Exp Γ .u64 :=
-  .ite (.ult (.isub u (.word wOv)) (.word (wInf - wOv + 1#64))) (.word wInf) (.word wNaN)
-
-/-- The overflow flag, where the result is `∞` for a finite argument. -/
-def ovFlag {t : Ty} (u : Exp Γ .u64) (e : Exp Γ t) : Exp Γ t :=
-  .flag .overflow (.ofBits64 (.ite (.ult (.isub u (.word wOv)) (.word (wInf - wOv))) (.word wMax) (.word 0#64))) e
 
 /-- `edgeM`, on `[u, ux, x]`. -/
 def edgeMIR (n : ℕ) : Exp [.u64, .u64, .f64] .f64 :=

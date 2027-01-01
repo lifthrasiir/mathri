@@ -72,11 +72,6 @@ structure TabM (T : List (BitVec 64)) (n : ℕ) : Prop where
 theorem c0 {z : Binary64} {r : ℝ} (h : Fin64 z ∧ |val z - r| ≤ ulp r) : Close64 z r 0 :=
   .inl ⟨h.1, by rw [zpow_zero, one_mul]; exact h.2⟩
 
-/-- A window of words. -/
-theorem win {u lo hi : BitVec 64} (h : lo.toNat ≤ hi.toNat) : (u - lo).toNat < (hi - lo).toNat ↔ lo.toNat ≤ u.toNat ∧ u.toNat < hi.toNat := by
-  have := u.isLt; have := lo.isLt; have := hi.isLt
-  rw [BitVec.toNat_sub, BitVec.toNat_sub]; omega
-
 /-! ## The main path -/
 
 /-- The row of `3 + a`. -/
@@ -274,29 +269,6 @@ private theorem mainM_spec (hE : anyTabOK E = true) {m : Mode} (hm : m = .down �
     · norm_num at P1 ⊢; linarith only [P1]
 
 /-! ## The ends -/
-
-theorem nanOfW : ExecFloat.Binary.isNaN (ofW wNaN) = true := by decide +kernel
-
-theorem topW_fin {u : BitVec 64} (h : u.toNat < wInf.toNat) : topW u = if wOv.toNat ≤ u.toNat then wInf else wNaN := by
-  unfold topW
-  have e1 : wOv.toNat = 0x4086600000000000 := rfl
-  have e2 : wInf.toNat = 0x7ff0000000000000 := rfl
-  have e3 : (wInf - wOv + 1#64).toNat = 0x3f69a00000000001 := rfl
-  have := u.isLt
-  rw [BitVec.toNat_sub, e1, e3]
-  rw [e2] at h
-  by_cases hc : 0x4086600000000000 ≤ u.toNat
-  · rw [ite_eq_left hc, ite_eq_left (by omega)]
-  · rw [ite_eq_right hc, ite_eq_right (by omega)]
-
-theorem topW_nan {u : BitVec 64} (h : wInf.toNat < u.toNat) (h' : u.toNat < 2 ^ 63) : topW u = wNaN := by
-  unfold topW
-  have e1 : wOv.toNat = 0x4086600000000000 := rfl
-  have e2 : wInf.toNat = 0x7ff0000000000000 := rfl
-  have e3 : (wInf - wOv + 1#64).toNat = 0x3f69a00000000001 := rfl
-  rw [BitVec.toNat_sub, e1, e3]
-  rw [e2] at h
-  rw [ite_eq_right (by omega)]
 
 /-- `a²/8` as a pair, and with an ulp. -/
 private theorem sq8_spec {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) (fx : Fin64 x) (h0 : (2 : ℝ) ^ (-480 : ℤ) ≤ |val x|) (h1 : |val x| ≤ 1 / 2 ^ 30)
