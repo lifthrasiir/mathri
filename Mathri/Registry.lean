@@ -2101,17 +2101,6 @@ def asinhf : Fam where
     progV Asinh.ofAsinhf Asinh.F32.P0.Inst.asinhf_p0NoFma
       Asinh.F32.P0.Vector.asinhf_p0NoFma,
     prog Asinh.ofAsinhfCR Asinh.F32.CR.CellPoly.Inst.asinhf_cr]
-  ladderM4 := [
-    rungAt (.p 16) (progV Asinh.ofAsinhf Asinh.F32.P0.Inst.asinhf_p0
-      Asinh.F32.P0.Vector.asinhf_p0)
-      (prog Asinh.ofAsinhf Asinh.F32.P16.Inst.asinhf_p16),
-    rungAt (.p 3) (progV Asinh.ofAsinhf Asinh.F32.P0.Inst.asinhf_p0
-      Asinh.F32.P0.Vector.asinhf_p0)
-      (prog Asinh.ofAsinhf Asinh.F32.P3.Inst.asinhf_p3),
-    progV Asinh.ofAsinhf Asinh.F32.P0.Inst.asinhf_p0
-      Asinh.F32.P0.Vector.asinhf_p0,
-    progV Asinh.ofAsinhfCR Asinh.F32.CR.Tab.Gen.asinhf_cr
-      Asinh.F32.CR.CellPoly.FmaInst.asinhf_cr]
   ladderNoFmaM4 := [
     rungAt (.p 16) (progV Asinh.ofAsinhf Asinh.F32.P0.Inst.asinhf_p0NoFma
       Asinh.F32.P0.Vector.asinhf_p0NoFma)

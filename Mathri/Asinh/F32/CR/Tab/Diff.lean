@@ -45,6 +45,42 @@ def dfHi (v w : Binary64) : Binary64 := add64M m (add64M m (dfT m W v w) (f64w w
 
 end
 
+/-! ## The programs of the parts -/
+
+/-- The polynomial `w + w²·(q0 + w·q1)` at `w`. -/
+def polyIR (W : Words) {Γ : List Ty} (w : Exp Γ .f64) : Exp Γ .f64 :=
+  .fma64 (.mul64 w w) (.fma64 w (.f64 W.q1) (.f64 W.q0)) w
+
+/-- `T`, the exponent and the table, of the word `iv` with the row `ix`. -/
+def tabIR (W : Words) {Γ : List Ty} (iv : Exp Γ .u64) (ix : Exp Γ .u32) : Exp Γ .f64 :=
+  .fma64 (.cvt64 (.shr iv 52)) (.f64 W.k) (.ofBits64 (.table "" W.tab (.or ix (.word 1#32))))
+
+/-- `w = z·P[j] - λ`. -/
+def argIR (W : Words) {Γ : List Ty} (iv : Exp Γ .u64) (ix : Exp Γ .u32) : Exp Γ .f64 :=
+  .fma64 (.ofBits64 (.or (.and iv (.word 0x000fffffffffffff#64)) (.word 0x3ff0000000000000#64)))
+    (.ofBits64 (.table "" W.tab ix)) (.f64 W.nlam)
+
+section
+variable (m : Mode) (W : Words) {Γ : List Ty} (ρ : Env Γ)
+
+theorem argIR_evalM (iv : Exp Γ .u64) (ix : Exp Γ .u32) :
+    (argIR W iv ix).evalM m (fun w => ExecFloat.Binary.ofNatBits w) ρ =
+      fma64M m (sigF (iv.evalM m (fun w => ExecFloat.Binary.ofNatBits w) ρ))
+        (tabAt W.tab (ix.evalM m (fun w => ExecFloat.Binary.ofNatBits w) ρ)) (f64w W.nlam) := rfl
+
+theorem tabIR_evalM (iv : Exp Γ .u64) (ix : Exp Γ .u32) :
+    (tabIR W iv ix).evalM m (fun w => ExecFloat.Binary.ofNatBits w) ρ =
+      fma64M m (cvt64M m (iv.evalM m (fun w => ExecFloat.Binary.ofNatBits w) ρ >>> 52)) (f64w W.k)
+        (tabAt W.tab (ix.evalM m (fun w => ExecFloat.Binary.ofNatBits w) ρ ||| 1#32)) := rfl
+
+theorem polyIR_evalM (w : Exp Γ .f64) :
+    (polyIR W w).evalM m (fun w => ExecFloat.Binary.ofNatBits w) ρ =
+      lkPM m W (w.evalM m (fun w => ExecFloat.Binary.ofNatBits w) ρ) := rfl
+
+end
+
+/-! ## The errors -/
+
 /-- **The parts of the kernel** at `v`: `T + p` is `λ·log v - 2^-39` within `131·10^-14`. -/
 theorem lk_parts (m : Mode) {W : Words} {lam : ℝ} (h : OK lam W) {v : Binary64}
     (fv : Fin64 v) (h1 : (2 : ℝ) ^ (-150 : ℤ) ≤ val v) (h2 : val v < (2 : ℝ) ^ (129 : ℤ)) :

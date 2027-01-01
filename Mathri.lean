@@ -14,7 +14,10 @@ public import Mathri.Asinh.F32.CR.Tab.Chain
 public import Mathri.Asinh.F32.CR.Tab.Check
 public import Mathri.Asinh.F32.CR.Tab.Eval
 public import Mathri.Asinh.F32.CR.Tab.Diff
+public import Mathri.Asinh.F32.CR.Tab.End
 public import Mathri.Asinh.F32.CR.Tab.Gen
+public import Mathri.Asinh.F32.CR.Tab.Large
+public import Mathri.Asinh.F32.CR.Tab.LargeReal
 public import Mathri.Asinh.F32.CR.Tab.Odd
 public import Mathri.Asinh.F32.CR.Tab.Row
 public import Mathri.Asinh.ZPoly
