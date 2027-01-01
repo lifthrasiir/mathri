@@ -129,3 +129,7 @@ with the new programs spliced into the C of that commit. RU and RZ were not esti
 thresholds), the 2, 4 and 8 lanes against the scalar code bit by bit, on x86 with AVX-512 only. Not tested: the exception flags, other targets, the printed library.
 
 `logistic_p2` and `logit_p2`: `tools/check_ext.py logistic` on a print of these functions alone, in the four modes, scalar and SPMD, with and without FMA (18936736 results in each build, none wrong).
+
+`sinh_in`, `cosh_in` and `tanh_in` (scalar, the new programs alone): the ends against MPFR in the four modes, 3·10^5 inputs each, none wrong.
+
+The printer took the `sinh`, `cosh` and `tanh` families alone, from a registry cut down to them. `tools/check_c64.py` on that output was stopped while it compiled: no result. So the exception flags of these three families, the whole printed library and other targets are not tested, and RU and RZ not estimated.
