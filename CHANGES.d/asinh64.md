@@ -6,6 +6,7 @@
 * `Mathri/Asinh/F64/CR/AcoshAll.lean` (new), `Mathri/Asinh/F64/CR/{AcoshFastXFn,Gen}.lean`: the fast path of `acosh_cr` takes every finite `x > 1`.
 * `Mathri/Log/F64/CR/FastDDOff.lean` (new), `Mathri/Log/F64/CR/FastDD.lean`: `log(2^b·(X + T))` on the kernel of `log_cr`.
 * `Mathri/Asinh/F64/AnyMode/{RootReal,OneDiv,OneDivLog,OneDivFn,OneDivSpec,OneDivInst}.lean` (new): `_pN` and `_cr` with FMA in the directed modes, with one division in place of two.
+* `Mathri/F64/ModeBias.lean` (new): a faithful ending for the directed modes with one rounded sum in place of three more after it; `asinh_pN` and `acosh_pN` with FMA use it (for any kernel with `h + l > 0`).
 * `Mathri/Asinh/F64/AnyMode/OneDivIn.lean` (new): `asinh_in`, `acosh_in` and `atanh_in` with FMA in every mode, without a change of mode.
 * `Mathri/Log/F64/AnyMode/DD.lean` (new): `log(X + T)` on the kernel of `log_cr` in these modes, without a division.
 * `Mathri/Log/F64/AnyMode/{CrErr,CrKer,CrSpec}.lean`: the kernel's error bound split in two (`LCRPre`, `LCRHL`), to share it; no program changes.
@@ -24,14 +25,14 @@
 | acosh_cr:2 | lat / thr | typ | RN | 90.0 / 11.9 | 90.0 / 12.5 | 93.0 / 29.5 | 93.0 / 29.5 | 68.3 / 14.3 pxfm; 79.2 / 25.4 pxfm |
 | acosh_cr:4 | lat / thr | typ | RN | 101.0 / 11.2 | 101.0 / 11.6 | 101.0 / 16.8 | 100.5 / 16.8 | 68.3 / 14.3 pxfm; 79.2 / 25.4 pxfm |
 | acosh_cr:8 | lat / thr | typ | RN | 122.0 / 11.2 | 124.0 / 11.5 | 111.0 / 9.0 | 110.5 / 9.0 | 68.3 / 14.3 pxfm; 79.2 / 25.4 pxfm |
-| asinh_p0:1 | lat / thr | typ | RD | 92.0 / 18.1 | 71.0 / 11.4 | 116.0 / 43.8 | 87.0 / 32.8 | 69.2 / 16.8 pxfm; 81.2 / 27.2 pxfm |
-| asinh_p0:2 | lat / thr | typ | RD | 105.0 / 13.4 | 89.1 / 9.7 | 108.0 / 29.0 | 94.1 / 21.8 | 69.2 / 16.8 pxfm; 81.2 / 27.2 pxfm |
-| asinh_p0:4 | lat / thr | typ | RD | 128.1 / 12.3 | 102.2 / 9.5 | 116.0 / 16.5 | 102.3 / 14.9 | 69.2 / 16.8 pxfm; 81.2 / 27.2 pxfm |
-| asinh_p0:8 | lat / thr | typ | RD | 129.2 / 10.2 | 113.2 / 9.5 | 123.6 / 9.8 | 112.5 / 9.1 | 69.2 / 16.8 pxfm; 81.2 / 27.2 pxfm |
-| acosh_p0:1 | lat / thr | typ | RD | 90.0 / 17.4 | 70.0 / 11.7 | 108.1 / 52.0 | 86.1 / 32.7 | 68.3 / 14.3 pxfm; 79.2 / 25.4 pxfm |
-| acosh_p0:2 | lat / thr | typ | RD | 101.0 / 13.1 | 87.0 / 10.2 | 108.0 / 31.5 | 94.2 / 25.5 | 68.3 / 14.3 pxfm; 79.2 / 25.4 pxfm |
-| acosh_p0:4 | lat / thr | typ | RD | 124.1 / 12.1 | 100.1 / 10.0 | 117.2 / 17.8 | 101.7 / 14.8 | 68.3 / 14.3 pxfm; 79.2 / 25.4 pxfm |
-| acosh_p0:8 | lat / thr | typ | RD | 146.2 / 11.9 | 111.2 / 9.9 | 124.8 / 10.1 | 111.0 / 8.9 | 68.3 / 14.3 pxfm; 79.2 / 25.4 pxfm |
+| asinh_p0:1 | lat / thr | typ | RD | 92.0 / 18.1 | 67.0 / 11.5 | 116.0 / 43.8 | 79.0 / 32.5 | 69.2 / 16.8 pxfm; 81.2 / 27.2 pxfm |
+| asinh_p0:2 | lat / thr | typ | RD | 105.0 / 13.4 | 85.1 / 9.7 | 108.0 / 29.0 | 86.1 / 21.5 | 69.2 / 16.8 pxfm; 81.2 / 27.2 pxfm |
+| asinh_p0:4 | lat / thr | typ | RD | 128.1 / 12.3 | 98.2 / 9.3 | 116.0 / 16.5 | 94.4 / 14.9 | 69.2 / 16.8 pxfm; 81.2 / 27.2 pxfm |
+| asinh_p0:8 | lat / thr | typ | RD | 129.2 / 10.2 | 105.2 / 9.2 | 123.6 / 9.8 | 103.9 / 9.2 | 69.2 / 16.8 pxfm; 81.2 / 27.2 pxfm |
+| acosh_p0:1 | lat / thr | typ | RD | 90.0 / 17.4 | 66.0 / 11.8 | 108.1 / 52.0 | 79.0 / 32.9 | 68.3 / 14.3 pxfm; 79.2 / 25.4 pxfm |
+| acosh_p0:2 | lat / thr | typ | RD | 101.0 / 13.1 | 83.0 / 10.3 | 108.0 / 31.5 | 86.5 / 20.8 | 68.3 / 14.3 pxfm; 79.2 / 25.4 pxfm |
+| acosh_p0:4 | lat / thr | typ | RD | 124.1 / 12.1 | 96.1 / 9.8 | 117.2 / 17.8 | 94.1 / 15.5 | 68.3 / 14.3 pxfm; 79.2 / 25.4 pxfm |
+| acosh_p0:8 | lat / thr | typ | RD | 146.2 / 11.9 | 112.2 / 9.7 | 124.8 / 10.1 | 102.8 / 8.9 | 68.3 / 14.3 pxfm; 79.2 / 25.4 pxfm |
 | atanh_p0:1 | lat / thr | typ | RD | 81.0 / 15.3 | 64.1 / 10.8 | 100.0 / 38.3 | 76.1 / 24.7 | 69.2 / — pxfm; 76.0 / 26.7 pxfm |
 | atanh_p0:2 | lat / thr | typ | RD | 96.0 / 10.7 | 74.1 / 7.2 | 98.0 / 25.2 | 80.1 / 15.4 | 69.2 / — pxfm; 76.0 / 26.7 pxfm |
 | atanh_p0:4 | lat / thr | typ | RD | 118.1 / 10.1 | 88.2 / 7.2 | 106.0 / 13.2 | 89.3 / 10.2 | 69.2 / — pxfm; 76.0 / 26.7 pxfm |
@@ -48,14 +49,14 @@
 | atanh_cr:2 | lat / thr | typ | RD | 91.5 / 11.0 | 75.5 / 8.3 | 96.3 / 24.6 | 77.9 / 17.4 | 69.2 / — pxfm; 76.0 / 26.7 pxfm |
 | atanh_cr:4 | lat / thr | typ | RD | 111.1 / 10.2 | 87.2 / 8.1 | 105.8 / 15.6 | 87.6 / 10.6 | 69.2 / — pxfm; 76.0 / 26.7 pxfm |
 | atanh_cr:8 | lat / thr | typ | RD | 124.6 / 9.8 | 103.6 / 8.2 | 118.2 / 9.7 | 98.6 / 7.8 | 69.2 / — pxfm; 76.0 / 26.7 pxfm |
-| asinh_p0:1 | lat / thr | log | RD | 50.8 / 20.9 | 44.4 / 20.3 | 63.6 / 30.4 | 57.2 / 28.8 | 48.6 / 21.8 pxfm; — / 30.1 metallic |
-| asinh_p0:2 | lat / thr | log | RD | 82.0 / 12.9 | 67.6 / 10.3 | 81.3 / 19.5 | 72.0 / 15.6 | 48.6 / 21.8 pxfm; — / 30.1 metallic |
-| asinh_p0:4 | lat / thr | log | RD | 115.3 / 10.5 | 91.0 / 7.8 | 98.7 / 12.1 | 86.0 / 9.5 | 48.6 / 21.8 pxfm; — / 30.1 metallic |
-| asinh_p0:8 | lat / thr | log | RD | 416.5 / 46.7 | 104.5 / 8.4 | 306.3 / 28.0 | 107.6 / 8.0 | 48.6 / 21.8 pxfm; — / 30.1 metallic |
-| acosh_p0:1 | lat / thr | log | RD | 165.9 / 161.8 | 51.8 / 10.0 | 69.2 / 50.6 | 61.7 / 16.5 | 43.6 / 9.7 pxfm, gsl; 48.1 / 12.9 pxfm |
-| acosh_p0:2 | lat / thr | log | RD | 83.4 / 10.0 | 71.0 / 8.6 | 80.8 / 15.2 | 71.1 / 13.0 | 43.6 / 9.7 pxfm, gsl; 48.1 / 12.9 pxfm |
-| acosh_p0:4 | lat / thr | log | RD | 107.0 / 9.7 | 88.1 / 8.3 | 90.5 / 10.1 | 82.5 / 9.1 | 43.6 / 9.7 pxfm, gsl; 48.1 / 12.9 pxfm |
-| acosh_p0:8 | lat / thr | log | RD | 128.4 / 9.3 | 106.9 / 8.9 | 118.1 / 8.5 | 110.7 / 8.6 | 43.6 / 9.7 pxfm, gsl; 48.1 / 12.9 pxfm |
+| asinh_p0:1 | lat / thr | log | RD | 50.8 / 20.9 | 42.3 / 20.3 | 63.6 / 30.4 | 53.5 / 28.8 | 48.6 / 21.8 pxfm; — / 30.1 metallic |
+| asinh_p0:2 | lat / thr | log | RD | 82.0 / 12.9 | 64.4 / 10.3 | 81.3 / 19.5 | 65.7 / 15.6 | 48.6 / 21.8 pxfm; — / 30.1 metallic |
+| asinh_p0:4 | lat / thr | log | RD | 115.3 / 10.5 | 86.1 / 7.6 | 98.7 / 12.1 | 77.9 / 9.3 | 48.6 / 21.8 pxfm; — / 30.1 metallic |
+| asinh_p0:8 | lat / thr | log | RD | 416.5 / 46.7 | 100.4 / 8.2 | 306.3 / 28.0 | 99.4 / 8.0 | 48.6 / 21.8 pxfm; — / 30.1 metallic |
+| acosh_p0:1 | lat / thr | log | RD | 165.9 / 161.8 | 47.8 / 10.9 | 69.2 / 50.6 | 53.7 / 15.6 | 43.6 / 9.7 pxfm, gsl; 48.1 / 12.9 pxfm |
+| acosh_p0:2 | lat / thr | log | RD | 83.4 / 10.0 | 66.9 / 8.6 | 80.8 / 15.2 | 63.0 / 12.9 | 43.6 / 9.7 pxfm, gsl; 48.1 / 12.9 pxfm |
+| acosh_p0:4 | lat / thr | log | RD | 107.0 / 9.7 | 83.2 / 8.2 | 90.5 / 10.1 | 74.4 / 8.8 | 43.6 / 9.7 pxfm, gsl; 48.1 / 12.9 pxfm |
+| acosh_p0:8 | lat / thr | log | RD | 128.4 / 9.3 | 102.5 / 8.7 | 118.1 / 8.5 | 102.5 / 8.8 | 43.6 / 9.7 pxfm, gsl; 48.1 / 12.9 pxfm |
 | atanh_p0:1 | lat / thr | log | RD | 5.5 / 5.4 | 5.4 / 5.4 | 7.8 / 7.5 | 7.0 / 4.3 | 10.4 / 5.1 core-math, metallic; 12.1 / 6.4 core-math |
 | atanh_p0:2 | lat / thr | log | RD | 14.7 / 5.5 | 6.4 / 2.9 | 12.7 / 6.0 | 9.3 / 3.6 | 10.4 / 5.1 core-math, metallic; 12.1 / 6.4 core-math |
 | atanh_p0:4 | lat / thr | log | RD | 36.7 / 3.7 | 21.3 / 1.8 | 18.1 / 4.2 | 14.2 / 2.2 | 10.4 / 5.1 core-math, metallic; 12.1 / 6.4 core-math |
@@ -94,3 +95,31 @@
 | atanh_in:2 | lat / thr | log | RD | 30.2 / 7.4 (measured) | 25.3 / 5.6 | 51.7 / 25.6 | the same | 15.8 / — core-math; 19.1 / 12.9 core-math |
 | atanh_in:4 | lat / thr | log | RD | 71.2 / 9.6 (measured) | 35.9 / 4.5 | 52.5 / 12.9 | the same | 15.8 / — core-math; 19.1 / 12.9 core-math |
 | atanh_in:8 | lat / thr | log | RD | 107.5 / 11.6 (measured) | 59.6 / 5.5 | 55.1 / 6.4 | the same | 15.8 / — core-math; 19.1 / 12.9 core-math |
+
+`_pN` other than `p0` is the same program in the directed modes. RU and RZ run the same code as RD and were not estimated apart.
+
+## Gaps left
+
+By the estimates, scaled where the estimate of the old program was off from its measured cell:
+
+* `acosh_cr:1`, 9700X, throughput, round-to-nearest: log about 1.5 (22.2 estimated), typical 1.12 (unchanged). On large inputs the same kernel
+  takes 12.7 cycles in `acosh_p0` in round-down and 19.5 here. The difference is the check of the caller's mode, which every
+  program with FMA does in round-to-nearest, and the rounding test; comparing its two sums as binary64 numbers gains nothing.
+  On typical inputs a root and a division set the throughput.
+* `atanh_in:1`, M4, latency, log: 1.5 in round-to-nearest (unchanged), about 1.3 in the directed modes. Nearly all log-uniform inputs are
+  tiny, and their ends are made with integers, so the value crosses to the general registers and back. The step away from zero
+  as one FMA would save about 5 of 24 cycles, not enough, and needs another path for subnormals. The 9700X is at 1.1.
+* `acosh_p0:1` and `acosh_p26:1`, 9700X, throughput, log, directed modes: about 1.2 (15.6 estimated against 12.9).
+* `asinh_p0:1` and `asinh_p26:1`, 9700X, throughput, typical, directed modes: about 1.15, from the root and the division.
+* `acosh_p0:1` and `acosh_p26:1`, latency, log, directed modes: 1.10 on both machines by the estimates, at the limit.
+
+## Tests
+
+Against MPFR, scalar and 2, 4 and 8 lanes, on x86-64 with AVX-512: random words, inputs next to the branch points and special ones.
+
+* RD, RU, RZ: `asinh_p0`, `acosh_p0` (GCC and Clang), `atanh_p0`, `asinh_cr`, `acosh_cr`, `atanh_cr` (the programs by themselves, undecided inputs counted).
+* All four modes, both ends: `asinh_in`, `acosh_in`, `atanh_in`, with FMA and without (the C without FMA is the same as before).
+* Round-to-nearest: `asinh_cr`, `acosh_cr` (up to the largest binary64), `atanh_cr`.
+
+Not tested: the library as `mathri-emit` prints it (`altInsOn` and its choice of the lanes by target among it), the exception flags, and
+any run on AArch64. Nothing was timed on hardware.

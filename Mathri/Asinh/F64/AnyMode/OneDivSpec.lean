@@ -35,11 +35,11 @@ def odAbs (x : Binary64) : Binary64 := ExecFloat.Binary.ofNatBits (absW x).toNat
 
 noncomputable def odAsF (m : Mode) (x : Binary64) : Binary64 :=
   if (absW x).toNat < wOd26.toNat then x
-  else a64Sgn (odFix m (asXd m (odAbs x)).1 (asXd m (odAbs x)).2) x
+  else a64Sgn (odBias m (asXd m (odAbs x)).1 (asXd m (odAbs x)).2) x
 
 noncomputable def odAcF (m : Mode) (x : Binary64) : Binary64 :=
   if (bits64 x - 0x3ff0000000000001#64).toNat < (0x3fdfffffffffffff#64).toNat then
-    odFix m (acXd m x).1 (acXd m x).2
+    odBias m (acXd m x).1 (acXd m x).2
   else if bits64 x = 0x3ff0000000000000#64 then d64 0 else d64 0x7ff8000000000000
 
 noncomputable def odAtF (m : Mode) (x : Binary64) : Binary64 :=
@@ -66,12 +66,12 @@ noncomputable def odAtCrF (m : Mode) (x : Binary64) : Binary64 :=
 
 theorem odAsFn_runM (name : String) (m : Mode) (x : Binary64) : (odAsFn name).runM m x = odAsF m x := by
   unfold odAsFn Fn1D.runM sgnIR odLt
-  simp only [Exp.evalM, Env.get, Env.pushT, List.reverseAux, asXIR_evalM, odFixIR_evalM, decide_eq_true_eq]
+  simp only [Exp.evalM, Env.get, Env.pushT, List.reverseAux, asXIR_evalM, odBiasIR_evalM, decide_eq_true_eq]
   rfl
 
 theorem odAcFn_runM (name : String) (m : Mode) (x : Binary64) : (odAcFn name).runM m x = odAcF m x := by
   unfold odAcFn Fn1D.runM
-  simp only [Exp.evalM, Env.get, Env.pushT, List.reverseAux, acXIR_evalM, odFixIR_evalM, decide_eq_true_eq]
+  simp only [Exp.evalM, Env.get, Env.pushT, List.reverseAux, acXIR_evalM, odBiasIR_evalM, decide_eq_true_eq]
   rfl
 
 theorem odAtFn_runM (name : String) (m : Mode) (x : Binary64) : (odAtFn name).runM m x = odAtF m x := by
@@ -196,7 +196,8 @@ theorem odAs_spec (name : String) (m : Mode) (hm : m = .down ∨ m = .up ∨ m =
   have u : val (odAbs x) ≤ 2 ^ (1022 : ℤ) := by
     rw [va, av, ← wvBig]; exact sp64_le hn hw.le
   obtain ⟨A, hZ, e, hY⟩ := as_arg m fa l u
-  have k := odFix_spec hm A hZ hY
+  have k := odBias_spec hm A hZ (by
+    rwa [abs_of_pos (by rw [e]; exact Real.arsinh_pos_iff.2 (lt_of_lt_of_le (by norm_num) l))] at hY)
   rw [e, va, av] at k
   have := sp64_odd Real.arsinh_neg hx hn k.1 k.2
   rw [zpow_zero, one_mul] at this
@@ -315,7 +316,8 @@ theorem odAc_spec (name : String) (m : Mode) (hm : m = .down ∨ m = .up ∨ m =
   split_ifs with h2 h3
   · obtain ⟨l, u⟩ := ac_word hx ((ac_dom x).1 h2).1 hw
     obtain ⟨A, hZ, e, hY⟩ := ac_arg m hx l u
-    have k := odFix_spec hm A hZ hY
+    have k := odBias_spec hm A hZ (by
+      rwa [abs_of_pos (by rw [e]; exact lt_of_lt_of_le (by norm_num) (arcosh_ge l))] at hY)
     rwa [e] at k
   · obtain ⟨f0, v0⟩ := of_decodes (w := 0) (q := 0) (by decide +kernel)
     rw [Rat.cast_zero] at v0
