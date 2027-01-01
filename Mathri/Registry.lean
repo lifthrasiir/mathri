@@ -692,7 +692,7 @@ public import Mathri.Atan2.F64.AnyMode.Inst
 public import Mathri.Atanpi.F64.AnyMode.Inst
 public import Mathri.Atanpi.F64.AnyMode.ArcInst
 public import Mathri.Atanpi.F64.AnyMode.Atan2Inst
-public import Mathri.Sinh.F64.AnyMode.TanhCrInst
+public import Mathri.Sinh.F64.AnyMode.TanhDdInst
 public import Mathri.Compoundn.F32.AnyMode.Fn
 public import Mathri.Atan2.F32.AnyMode.CrFn
 public import Mathri.Atanpi.F32.AnyMode.Atan2
@@ -704,7 +704,7 @@ public import Mathri.Expm1.F64.AnyMode.WideInst
 public import Mathri.Exp2m1.F64.AnyMode.WideInst
 public import Mathri.Exp10m1.F64.AnyMode.WideInst
 public import Mathri.Sinh.F64.AnyMode.P2Inst
-public import Mathri.Sinh.F64.AnyMode.FullCr
+public import Mathri.Sinh.F64.AnyMode.HypDdInst
 public import Mathri.Atan.F64.AnyMode.Inst
 public import Mathri.Pow.F32.AnyMode.Inst
 public import Mathri.Pow.F32.AnyMode.LiteInst
@@ -3131,8 +3131,8 @@ def altDirs64 : List AltDir64 :=
     Asinh.F64.AnyMode.OneDivInst.asinh_cr, Asinh.F64.AnyMode.OneDivInst.acosh_cr,
     Asinh.F64.AnyMode.OneDivInst.atanh_cr, Expm1.F64.AnyMode.WideInst.altDir,
     Exp2m1.F64.AnyMode.WideInst.altDir, Exp10m1.F64.AnyMode.WideInst.altDir,
-    Sinh.F64.AnyMode.FullCr.sinh_cr, Sinh.F64.AnyMode.FullCr.cosh_cr,
-    Sinh.F64.AnyMode.TanhCrInst.tanh_cr,
+    Sinh.F64.AnyMode.HypDdInst.sinh_cr, Sinh.F64.AnyMode.HypDdInst.cosh_cr,
+    Sinh.F64.AnyMode.TanhDdInst.tanh_cr,
     Atanpi.F64.AnyMode.Inst.atanpiDir, Atanpi.F64.AnyMode.ArcInst.asinpiDir,
     Atanpi.F64.AnyMode.ArcInst.acospiDir]
 

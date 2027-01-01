@@ -25,12 +25,12 @@ private theorem rerr (m : Mode) (v : ℝ) :
     |Model.roundAt fmt v m - v| ≤ 1 / 4503599627370496 * |v| + 1 / 2 ^ 199 := weakM (roundAtM_err m v)
 
 /-- `H` is `a + b` rounded in `m`: a sum with `b`, or a difference with `-b`. -/
-private def IsSum (m : Mode) (a b H : Binary64) : Prop :=
+def IsSum (m : Mode) (a b H : Binary64) : Prop :=
   Fin64 a → |val a + val b| ≤ 2 ^ (1023 : ℤ) → Fin64 H ∧ val H = Model.roundAt fmt (val a + val b) m
 
 /-- `h = RM(P + M)` for `|M| ≤ |P|` (or an exact sum), and `d = RM(RM(P - h) + M)`, `P + M - h` up to its rounding. -/
-private theorem tail (m : Mode) {P M H d : Binary64} (fP : Fin64 P) (fM : Fin64 M) (hP : |val P| ≤ 2 ^ 900)
-    (hM : |val M| ≤ 2 ^ 900) (h : OnGrid (val P + val M) ∨ |val M| ≤ |val P| ∧ 1 ≤ |val P|) (hH : IsSum m P M H)
+theorem sumTail (m : Mode) {P M H d : Binary64} (fP : Fin64 P) (fM : Fin64 M) (hP : |val P| ≤ 2 ^ 900)
+    (hM : |val M| ≤ 2 ^ 900) (h : OnGrid (val P + val M) ∨ |val M| ≤ |val P| ∧ 1 / 2 ^ 20 ≤ |val P|) (hH : IsSum m P M H)
     (hd : IsSum m (ExecFloat.Binary.sub P H m) M d) :
     Fin64 H ∧ Fin64 d ∧ |val H - (val P + val M)| ≤ 1 / 4503599627370496 * |val P + val M| + 1 / 2 ^ 199 ∧
       |val d - (val P + val M - val H)| ≤
@@ -54,7 +54,7 @@ private theorem tail (m : Mode) {P M H d : Binary64} (fP : Fin64 P) (fM : Fin64 
       exact f2s_first_onGrid m (onGrid_val fP) (onGrid_val fM) h (by
         rw [show (2 : ℝ) ^ (-1000 : ℤ) = 1 / 2 ^ 1000 by rw [zpow_neg, one_div]; norm_cast]
         refine le_trans ?_ h1
-        rw [div_le_one (by positivity)]; exact one_le_pow₀ (by norm_num))
+        exact one_div_le_one_div_of_le (by positivity) (pow_le_pow_right₀ (by norm_num) (by norm_num)))
   have hPH := abs_sub (val P) (val H)
   obtain ⟨fD, vD⟩ := subM_exact m fP fH (by linarith only [hPH, bH, hs, hP, hM, b9, p0, η1]) g1
   have e : val (ExecFloat.Binary.sub P H m) + val M = val P + val M - val H := by rw [vD]; ring
@@ -68,10 +68,10 @@ private theorem tail (m : Mode) {P M H d : Binary64} (fP : Fin64 P) (fM : Fin64 
   rw [show val P + val M - val H = -(val H - (val P + val M)) by ring, abs_neg]
   linarith only [err]
 
-private theorem isSum_add {m : Mode} {a b : Binary64} (hb : Fin64 b) : IsSum m a b (ExecFloat.Binary.add a b m) :=
+theorem isSum_add {m : Mode} {a b : Binary64} (hb : Fin64 b) : IsSum m a b (ExecFloat.Binary.add a b m) :=
   fun ha h => addM_spec m ha hb h
 
-private theorem isSum_sub {m : Mode} {a b : Binary64} (hb : Fin64 b) : IsSum m a (-b) (ExecFloat.Binary.sub a b m) :=
+theorem isSum_sub {m : Mode} {a b : Binary64} (hb : Fin64 b) : IsSum m a (-b) (ExecFloat.Binary.sub a b m) :=
   fun ha h => by
     rw [val_neg hb, ← sub_eq_add_neg] at h ⊢
     exact subM_spec m ha hb h
@@ -144,10 +144,10 @@ private theorem core (m : Mode) {P qp M qm N H d : Binary64} {a σ : ℝ} (hσ :
   have hC := Real.one_le_cosh a
   obtain ⟨S1, S2⟩ := abs_le.1 hS
   have hSC : val P + val M ≤ 1002 / 1000 * Real.cosh a := by linarith only [S2, hC]
-  obtain ⟨fH, fd, eH, ed⟩ := tail m fp fN (by rw [abs_of_pos p0]; exact p1) (by rw [aN]; exact m1) (by
+  obtain ⟨fH, fd, eH, ed⟩ := sumTail m fp fN (by rw [abs_of_pos p0]; exact p1) (by rw [aN]; exact m1) (by
     rcases le_total a 1 with h | h
     · exact .inl (hg h)
-    · rw [aN, abs_of_pos p0]; exact .inr (hbig h)) hH hd
+    · rw [aN, abs_of_pos p0]; exact .inr ⟨(hbig h).1, le_trans (by norm_num) (hbig h).2⟩) hH hd
   have sS : |val P + val N| ≤ val P + val M := by
     refine (abs_add_le _ _).trans ?_; rw [aN, abs_of_pos p0]
   have et : |val P + val N - val H| ≤ 1 / 4503599627370496 * (val P + val M) + 1 / 2 ^ 199 := by

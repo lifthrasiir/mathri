@@ -30,7 +30,7 @@ private theorem big60 {a : ℝ} (h : |a| ≤ 2 ^ 60) : |a| ≤ 2 ^ (1023 : ℤ) 
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 1000000 in
 /-- `s` and `k`. -/
-private theorem hyS_spec (m : Mode) {x : Binary64} {C : ℝ} (hx : Fin64 x) (hCv : val (d64 wQInv) = C)
+theorem hyS_spec (m : Mode) {x : Binary64} {C : ℝ} (hx : Fin64 x) (hCv : val (d64 wQInv) = C)
     (h0 : 0 ≤ val x * C) (hXC : val x * C ≤ 458180) :
     ∃ k : ℤ, 0 ≤ k ∧ k ≤ 458181 ∧ |(k : ℝ) - val x * C| ≤ 1 ∧ Fin64 (hyN m x) ∧ val (hyN m x) = k ∧
       (ExecFloat.Binary.toNatBits (hyS m x) : ℤ) % 4503599627370496 = 2251799813685248 + (k - 512) := by
