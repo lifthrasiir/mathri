@@ -25,9 +25,8 @@ def logcoshf : Fam where
 /-- What the family registers. -/
 def logcoshEntries : Entries where
   fams := [logcoshf]
-  -- what `mathri_logcoshf_p0` runs outside round-to-nearest
-  anyModes32 := [Logcosh.F32.P0.Any.alt]
-  altModes32 := [Logcosh.F32.P0.Any.altP0]
+  -- with FMA one program for every mode; the other is what the program without it runs in the directed modes
+  anyModes32 := [Logcosh.F32.P0.Any.anyP0, Logcosh.F32.P0.Any.alt]
   altModes32NoFma := [Logcosh.F32.P0.Any.altP0NoFma]
 
 end Mathri.Registry
