@@ -37,13 +37,21 @@ Neither has an axiom (`Mathri/Special/Cathetus`). The difficulty is the cancella
   `2^±700` (replacing `b` by 0 when it is more than 60 binades below `a`, where it does not count) and is also right for
   subnormal results.
 
+* **binary64 in RD, RU and RZ, with FMA** ([`AnyMode.lean`](../Mathri/Special/Cathetus/F64/AnyMode.lean)) runs in the
+  caller's mode ([why](../DEVELOPING.md#no-change-of-mode-in-the-directed-modes)), without a division. `|y|` with its
+  word at least 28 binades below that of `|x|` gives `|x|`. Otherwise, with `|x|` in `[2⁻³⁰⁰, 2³⁰⁰)`, the mode rounds
+  `s`, `t`, `p = s·t` and `h = √p` to one side, so that the residual `h² - p - (errors)` is a sum of terms of one sign
+  and `h` is corrected with a seed of `1/(2√p)` that is never too small, as in [`hypot`](hypot.md#directed-rounding-modes)
+  (`Mathri.F64.rootFix_spec`): within one ulp. On the other inputs (close operands outside that range, and those
+  whose result is NaN, a zero or comes from two infinities) the round-to-nearest program runs after a change of the mode.
+
 No correctly rounded binary64 program has been written. Since the function is algebraic, one would need no search of hard
 cases: the side of a midpoint can be decided in integers, as in `hypot`.
 
 ## Proofs
 
 `Mathri.Special.Cathetus.F32.cathF_spec`, `Mathri.Special.Cathetus.F32.inF_spec` (the strict enclosure) and
-`Mathri.Special.Cathetus.F64.cathF_spec`, on every input. They share
+`Mathri.Special.Cathetus.F64.cathF_spec`, on every input, and `Mathri.Special.Cathetus.F64.AnyMode.try_spec` in the directed modes. They share
 `Mathri/Special/F64/RootFaithful.lean` (the root of a radicand with a relative error below `2⁻¹⁰⁰` is within one ulp),
 `Mathri/Special/F64/RootScale.lean` (scaling, and the exact difference) and `Mathri/Special/F32/RootRound.lean`.
 
