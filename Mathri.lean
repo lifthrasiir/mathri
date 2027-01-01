@@ -13,6 +13,7 @@ public import Mathri.Asinh.F32.CR.Tab.Cell
 public import Mathri.Asinh.F32.CR.Tab.Chain
 public import Mathri.Asinh.F32.CR.Tab.Check
 public import Mathri.Asinh.F32.CR.Tab.Eval
+public import Mathri.Asinh.F32.CR.Tab.Diff
 public import Mathri.Asinh.F32.CR.Tab.Gen
 public import Mathri.Asinh.F32.CR.Tab.Odd
 public import Mathri.Asinh.F32.CR.Tab.Row
@@ -41,6 +42,7 @@ public import Mathri.Asinh.F32.P2.Arg
 public import Mathri.Asinh.F32.P2.ArgAcosh
 public import Mathri.Asinh.F32.P2.ArgAsinh
 public import Mathri.Asinh.F32.P2.Fn
+public import Mathri.Asinh.F32.P2.Diff
 public import Mathri.Asinh.F32.P2.Inst
 public import Mathri.Asinh.F32.P2.NoFma
 public import Mathri.Asinh.F32.P2.NoFma.Fn
