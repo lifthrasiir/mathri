@@ -6,7 +6,8 @@ without; `T` the table of `n`, `W` that of the logarithm (docs/besselk.md):
     x < 32             8·e^x·K_n(x) from the row of x (`mainP`)
     x ≥ 32             8·√x·e^x·K_n(x) from the row of 1/x, over √x (`mainP`)
     then               the sum of the pair where it is the result, else times e^x or e^(-x) (`expTimes`)
-    out of line        x ≤ 0, x < 2^-1022 (K₂: 2^-449), x ≥ 745 without the scale, infinities, NaN
+    K₁                 1/x below 2^-60 and 0 from 745 on, by selections
+    out of line        x ≤ 0, x < 2^-1022 (K₂: 2^-449), x ≥ 745 without the scale (but for K₁), infinities, NaN
 -/
 module
 
@@ -77,14 +78,26 @@ def coldK (b : Bool) (W : L64Words) (n : ℕ) (x : Binary64) : Binary64 :=
   else if u.toNat < wMx.toNat then lowK b W n u x
   else d64 0
 
+/-- Where the main paths of `k0`, `k1`, `k2` start. -/
+def wLoK (n : ℕ) : BitVec 64 := if n = 1 then w60 else wLo n
+
+/-- 0 where `K₁` is `1/x` (below `2^-60`) or 0 (from 745 on), else 1. -/
+def side1 (u : BitVec 64) : BitVec 64 :=
+  if (u - wLo 1).toNat < (w60 - wLo 1).toNat then 0#64 else if (u - wMx).toNat < (wInf - wMx + 1#64).toNat then 0#64 else 1#64
+
+/-- `k1` outside `[2^-60, 745)`. -/
+def edge1 (b : Bool) (W : L64Words) (x : Binary64) : Binary64 :=
+  let u := bw x
+  if side1 u = 0#64 then if (u - wLo 1).toNat < (w60 - wLo 1).toNat then d64 wOne / x else d64 0
+  else coldK b W 1 x
+
 /-- `k0`, `k1`, `k2`. -/
 def kM (b : Bool) (T : List (BitVec 64)) (W : L64Words) (K : Ker64) (n : ℕ) (x : Binary64) : Binary64 :=
   let u := bw x
-  if (u - wLo n).toNat < (wMx - wLo n).toNat then
-    if u.toNat < (wN n).toNat then
-      let P := nearK b W n x
-      if n = 1 then if u.toNat < w60.toNat then P.1 else P.1 + P.2 else P.1 + P.2
+  if (u - wLoK n).toNat < (wMx - wLoK n).toNat then
+    if u.toNat < (wN n).toNat then (nearK b W n x).1 + (nearK b W n x).2
     else expTimes b K (d64 c64) ((mainP b T n u x).1 * d64 wm67) ((mainP b T n u x).2 * d64 wm67) (-x)
+  else if n = 1 then edge1 b W x
   else coldK b W n x
 
 /-- `e^x·K_n(x)` for `x ≥ 32`: `A = x·2^-500` for large `x`, and `1/x` is as good as 0 from `2^58` on. -/
@@ -139,14 +152,6 @@ def argKIR (pre : String) (b : Bool) (T : List (BitVec 64)) (n : ℕ) : Exp (.u6
   .note (.rem "Times exp(-x), with 2^64 of the scale taken from p + q, as exp(-x) is subnormal first.") <|
   -- [q, p, u, x, …]
   .tcons (.f64 c64) (.tcons (.mul64 (v# 1) (.f64 wm67)) (.tcons (.mul64 (v# 0) (.f64 wm67)) (.tcons (.neg64 (v# 3)) .tnil)))
-
-/-- `K_n(x)` near 0 from its pair, on `[l, p, u, x, …]`. -/
-def sumKIR (n : ℕ) : Exp (.f64 :: .f64 :: .u64 :: .f64 :: Γ) .f64 :=
-  if n = 1 then
-    .note (.rem "K1(x) = 1/x for x < 2^-60, where the residual may be out of range.") <|
-    .let_ "v" (.add64 (v# 1) (v# 0)) <|
-    .ite (.ult (v# 3) (.word w60)) (v# 2) (v# 0)
-  else .add64 (v# 1) (v# 0)
 
 /-- `nearKE` from the pair, on `[l, p, u, x, …]`. -/
 def sumKEIR (b : Bool) (KI : Ker64IR) (n : ℕ) : Exp (.f64 :: .f64 :: .u64 :: .f64 :: Γ) .f64 :=
@@ -209,14 +214,26 @@ def coldKFn (b : Bool) (W : L64Words) (n : ℕ) (name : String) : Fn1D := ⟨nam
   .note (.rem "Below 2^-1074.") <|
   .flag .underflow (.f64 1) (.f64 0)⟩
 
+/-- `edge1`, on `[u, x]`. -/
+def edge1IR (b : Bool) (W : L64Words) (cold : String) : Exp [.u64, .f64] .f64 :=
+  .note (.rem "K1(x) = 1/x for x < 2^-60, and 0 from 745 on, where it is below 2^-1074.") <|
+  .flag .underflow (.ofBits64 (.ite (.ult (.isub (v# 0) (.word wMx)) (.word (wInf - wMx))) (.word 0x3ff0000000000000#64) (.word 0#64))) <|
+  .let_ "side" (.ite (.ult (.isub (v# 0) (.word (wLo 1))) (.word (w60 - wLo 1))) (.word 0#64)
+    (.ite (.ult (.isub (v# 0) (.word wMx)) (.word (wInf - wMx + 1#64))) (.word 0#64) (.word 1#64))) <|
+  .ite (.expect (.eq (v# 0) (.word 0#64)) true)
+    (.let_ "zero" (.f64 0) <|
+     .let_ "r" (.div64 (.f64 wOne) (v# 3)) <|
+     .ite (.ult (.isub (v# 3) (.word (wLo 1))) (.word (w60 - wLo 1))) (v# 0) (v# 1))
+    ((coldKFn b W 1 cold).cold cold (v# 2))
+
 /-- `k0`, `k1`, `k2`. -/
 def kFn (pre : String) (b : Bool) (T : List (BitVec 64)) (W : L64Words) (KI : Ker64IR) (n : ℕ) (name : String) : Fn1D := ⟨name,
   .let_ "u" (.bits64 (v# 0)) <|
-  .ite (.expect (.ult (.isub (v# 0) (.word (wLo n))) (.word (wMx - wLo n))) true)
+  .ite (.expect (.ult (.isub (v# 0) (.word (wLoK n))) (.word (wMx - wLoK n))) true)
     (.ite (.ult (v# 0) (.word (wN n)))
-      (.unpack (names := ["p", "l"]) (nearKIR b W n) (sumKIR n))
+      (.unpack (names := ["p", "l"]) (nearKIR b W n) (.add64 (v# 1) (v# 0)))
       (.unpack (names := ["c", "p", "q", "y"]) (argKIR pre b T n) (expTimesIR b KI)))
-    ((coldKFn b W n (nm b (pre ++ "_cold"))).cold (nm b (pre ++ "_cold")) (v# 1))⟩
+    (if n = 1 then edge1IR b W (nm b (pre ++ "_cold")) else (coldKFn b W n (nm b (pre ++ "_cold"))).cold (nm b (pre ++ "_cold")) (v# 1))⟩
 
 /-- `k0e`, `k1e`. -/
 def keFn (pre : String) (b : Bool) (T : List (BitVec 64)) (W : L64Words) (KI : Ker64IR) (n : ℕ) (name : String) : Fn1D := ⟨name,
@@ -269,15 +286,6 @@ private theorem argKIR_eval (pre : String) (b : Bool) (T : List (BitVec 64)) (n 
       erw [farVIR_eval]; rfl
   unfold argKIR
   rw [unpack_eval, hP]; rfl
-
-private theorem sumKIR_eval (n : ℕ) (l p : Binary64) (u : BitVec 64) (x : Binary64) (ρ : Env Γ) :
-    (sumKIR n).evalP rwPool (.cons l (.cons p (.cons (t := .u64) u (.cons x ρ)))) =
-      if n = 1 then if u.toNat < w60.toNat then p else p + l else p + l := by
-  unfold sumKIR
-  split_ifs with h1 h2
-  · rw [note_eval, let_eval]; exact (ite_eval rfl rfl rfl).trans (ite_eq_left h2)
-  · rw [note_eval, let_eval]; exact (ite_eval rfl rfl rfl).trans (ite_eq_right h2)
-  · rfl
 
 private theorem sumKEIR_eval (b : Bool) {KI : Ker64IR} {K : Ker64} (hK : Ker64IR.Eval KI K) (W : L64Words) (n : ℕ) (u : BitVec 64)
     (x : Binary64) (ρ : Env Γ) :
@@ -373,13 +381,31 @@ private theorem dom_eval {Γ : List Ty} {t : Ty} (A B : BitVec 64) (p q : Exp (.
     (Exp.ite (.expect (.ult (.isub (v# 0) (.word A)) (.word B)) true) p q).evalP rwPool (.cons (t := .u64) u ρ) =
       if (u - A).toNat < B.toNat then p' else q' := ite_eval rfl hp hq
 
+private theorem edge1IR_eval (b : Bool) (W : L64Words) (cold : String) (x : Binary64) :
+    (edge1IR b W cold).evalP rwPool (.cons (t := .u64) (bw x) (.cons x .nil)) = edge1 b W x := by
+  have hs : (Exp.ite (.ult (.isub (v# 0) (.word (wLo 1))) (.word (w60 - wLo 1))) (.word 0#64)
+      (.ite (.ult (.isub (v# 0) (.word wMx)) (.word (wInf - wMx + 1#64))) (.word 0#64) (.word 1#64)) : Exp [.u64, .f64] .u64).evalP rwPool
+        (.cons (t := .u64) (bw x) (.cons x .nil)) = side1 (bw x) := ite_eval rfl rfl (ite_eval rfl rfl rfl)
+  unfold edge1IR edge1
+  dsimp only
+  rw [note_eval, Exp.evalP, let_eval, hs]
+  show (if decide (side1 (bw x) = 0#64) = true then _ else _) = _
+  simp only [decide_eq_true_eq]
+  refine if_congr Iff.rfl ?_ (coldKFn_run b W 1 _ x)
+  rw [let_eval, let_eval]
+  exact ite_eval rfl rfl rfl
+
 theorem kFn_run (pre : String) (b : Bool) (T : List (BitVec 64)) (W : L64Words) {KI : Ker64IR} {K : Ker64} (hK : Ker64IR.Eval KI K) (n : ℕ)
     (name : String) (x : Binary64) : (kFn pre b T W KI n name).run x = kM b T W K n x := by
   delta kFn kM
   rw [run_mk, let_eval, bits_eval]
-  refine dom_eval _ _ _ _ _ _ ?_ (coldKFn_run b W n _ x)
+  refine dom_eval _ _ _ _ _ _ ?_ ?_
+  rotate_left
+  · by_cases h1 : n = 1
+    · simp only [h1, ite_true]; exact edge1IR_eval b W _ x
+    · simp only [h1, ite_false]; exact coldKFn_run b W n _ x
   refine ite_eval rfl ?_ ?_
-  · exact (unp2 _ _ _ _ (nearKIR_eval b W n _ _ _)).trans (sumKIR_eval n _ _ _ _ _)
+  · exact (unp2 _ _ _ _ (nearKIR_eval b W n _ _ _)).trans rfl
   · exact (unp4 _ _ _ _ (argKIR_eval pre b T n _ _ _)).trans (expTimesIR_eval b hK rwPool _ _ _ _ _)
 
 theorem keFn_run (pre : String) (b : Bool) (T : List (BitVec 64)) (W : L64Words) {KI : Ker64IR} {K : Ker64} (hK : Ker64IR.Eval KI K) (n : ℕ)
