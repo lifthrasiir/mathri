@@ -77,14 +77,15 @@ theorem pnf_tan_near (y : ℝ) (h0 : 0 < y) (h1 : y ≤ 1 / 2 ^ 55) :
   nlinarith only [le, p, q, t1, y2, h0]
 
 /-- The double-double `π·x·2^560` of a tiny `x`, near `F(πx)·2^560`. -/
-private theorem pnf_tinyDD (m : Mode) (w : ℕ) {e : ℝ} (hE : Fin64 (ExecFloat.Binary.ofNatBits w : Binary64))
+theorem pnf_tinyDD (m : Mode) (w : ℕ) {e : ℝ} (hE : Fin64 (ExecFloat.Binary.ofNatBits w : Binary64))
     (hv : val (ExecFloat.Binary.ofNatBits w : Binary64) = e) (he1 : e ≤ 1 / 2 ^ 54)
     (he : 1 / 2 ^ 63 ≤ e) {F : ℝ → ℝ} (hneg : ∀ y, F (-y) = -F y)
     (hF : ∀ y : ℝ, 0 < y → y ≤ 1 / 2 ^ 55 → |F y - y| ≤ y * y ^ 2) {x : Binary64} (hx : Fin64 x)
-    (hlo : 2 ^ (-1022 : ℤ) ≤ |val x|) (hhi : |val x| < 1 / 2 ^ 60) :
-    NearDD (ExecFloat.Binary.ofNatBits w) (piTinyH m (piUp m x)) (piTinyL m (piUp m x))
+    (hlo : 2 ^ (-1022 : ℤ) ≤ |val x|) (hhi : |val x| < 1 / 2 ^ 60) (f : Bool) :
+    NearDD (ExecFloat.Binary.ofNatBits w) (piTinyH m (piUp m x)) (piTinyL m (piUp m x) f)
       (F (Real.pi * val x) * 2 ^ (560 : ℤ)) e (1 / 2 ^ 90) ∧
-      2 ^ (-1022 : ℤ) ≤ |F (Real.pi * val x)| ∧ |F (Real.pi * val x)| ≤ 1 := by
+      2 ^ (-1022 : ℤ) ≤ |F (Real.pi * val x)| ∧ |F (Real.pi * val x)| ≤ 1 ∧
+      |val (piTinyL m (piUp m x) f)| ≤ 1 / 2 ^ 48 * |F (Real.pi * val x) * 2 ^ (560 : ℤ)| := by
   have hpi3 := Real.pi_gt_three
   have hpi4 := Real.pi_le_four
   have hpi0 := Real.pi_pos
@@ -169,56 +170,81 @@ private theorem pnf_tinyDD (m : Mode) (w : ℕ) {e : ℝ} (hE : Fin64 (ExecFloat
   have p500 : ∀ {z : ℝ}, z ≤ 2 ^ 500 → z ≤ 2 ^ (500 : ℤ) := fun h => by
     refine h.trans ?_
     rw [show (2 : ℝ) ^ 500 = 2 ^ (500 : ℤ) by norm_cast]
-  obtain ⟨-, f2, v2⟩ := peM_spec m false fX fh (.inr (low Xlo)) (p500 Xhi)
+  obtain ⟨-, f2, v2⟩ := peM_spec m f fX fh (.inr (low Xlo)) (p500 Xhi)
     (.inr (low (by rw [vh, abs_of_pos (by positivity)]; norm_num)))
     (p500 (by rw [vh, abs_of_pos (by positivity)]; norm_num))
   rw [vh] at v2
   change Fin64 (piTinyH m X) at f1
   change val (piTinyH m X) = _ at v1
   change |val (piTinyH m X) - val X * (884279719003555 / 2 ^ 48)| ≤ _ at e1
-  change Fin64 (peM m false X (ExecFloat.Binary.ofNatBits wAnPIh) (piTinyH m X)) at f2
-  change val (peM m false X (ExecFloat.Binary.ofNatBits wAnPIh) (piTinyH m X)) =
+  change Fin64 (peM m f X (ExecFloat.Binary.ofNatBits wAnPIh) (piTinyH m X)) at f2
+  change val (peM m f X (ExecFloat.Binary.ofNatBits wAnPIh) (piTinyH m X)) =
     val X * (884279719003555 / 2 ^ 48) - val (piTinyH m X) at v2
   set th := piTinyH m X with hth
-  set er := peM m false X (ExecFloat.Binary.ofNatBits wAnPIh) th with her
+  set er := peM m f X (ExecFloat.Binary.ofNatBits wAnPIh) th with her
   have erb : |val er| ≤ 1 / 2 ^ 49 * |val X| := by
     rw [v2, abs_sub_comm]
     have h1 := abs_nonneg (val X)
     linarith only [e1, XH, η0, h1]
-  obtain ⟨f3, v3⟩ := mulM_spec m fX fg (by
-    rw [vg]; refine XG.trans (le_trans ?_ (X4.trans big))
-    exact mul_le_mul_of_nonneg_left (by norm_num) (abs_nonneg _))
-  rw [vg] at v3
-  have e3 := roundAtM_err m (val X * (4967757600021511 / 2 ^ 105))
-  rw [← v3, uu] at e3
-  set p := ExecFloat.Binary.mul X (ExecFloat.Binary.ofNatBits wAnPIl) m with hp
-  have pb : |val p| ≤ 1 / 2 ^ 50 * |val X| := by
-    have := abs_sub_abs_le_abs_sub (val p) (val X * (4967757600021511 / 2 ^ 105))
+  have XGb : |val X * (4967757600021511 / 2 ^ 105)| ≤ 2 ^ (1023 : ℤ) := by
+    refine XG.trans (le_trans ?_ (X4.trans big))
+    exact mul_le_mul_of_nonneg_left (by norm_num) (abs_nonneg _)
+  have X1 : 1 / 2 ^ 48 * |val X| ≤ 2 ^ (1023 : ℤ) := by
+    refine le_trans ?_ (X4.trans big)
+    rw [mul_comm]; exact mul_le_mul_of_nonneg_left (by norm_num) (abs_nonneg _)
+  -- the low part, by one rounding or two
+  obtain ⟨f4, e34⟩ : Fin64 (piTinyL m X f) ∧
+      |val (piTinyL m X f) - (val X * (4967757600021511 / 2 ^ 105) + val er)| ≤ 1 / 2 ^ 99 * |val X| := by
     have h1 := abs_nonneg (val X)
-    linarith only [this, e3, XG, η0, h1]
-  have pe : |val p + val er| ≤ 1 / 2 ^ 48 * |val X| := by
-    have := abs_add_le (val p) (val er)
-    have h1 := abs_nonneg (val X)
-    linarith only [this, pb, erb, h1]
-  obtain ⟨f4, v4⟩ := addM_spec m f3 f2 (by
-    refine pe.trans (le_trans ?_ (X4.trans big))
-    rw [mul_comm]; exact mul_le_mul_of_nonneg_left (by norm_num) (abs_nonneg _))
-  have e4 := roundAtM_err m (val p + val er)
-  rw [← v4, uu] at e4
-  have etl : piTinyL m X = ExecFloat.Binary.add p er m := by
-    unfold piTinyL maM
-    rw [← hth, ← her]
-    rfl
-  rw [← etl] at f4 e4
-  set tl := piTinyL m X with htl
+    cases f with
+    | true =>
+      have b1 : |val X * (4967757600021511 / 2 ^ 105) + val er| ≤ 1 / 2 ^ 48 * |val X| := by
+        have := abs_add_le (val X * (4967757600021511 / 2 ^ 105)) (val er)
+        linarith only [this, XG, erb, h1]
+      obtain ⟨g, v⟩ := fmaM_val m fX fg f2 (by rw [vg]; exact b1.trans X1)
+      rw [vg] at v
+      have e := roundAtM_err m (val X * (4967757600021511 / 2 ^ 105) + val er)
+      rw [← v, uu] at e
+      refine ⟨g, ?_⟩
+      change |val (ExecFloat.Binary.fma X (ExecFloat.Binary.ofNatBits wAnPIl) er m) - _| ≤ _
+      linarith only [e, b1, η0, h1]
+    | false =>
+      obtain ⟨f3, v3⟩ := mulM_spec m fX fg (by rw [vg]; exact XGb)
+      rw [vg] at v3
+      have e3 := roundAtM_err m (val X * (4967757600021511 / 2 ^ 105))
+      rw [← v3, uu] at e3
+      have pb : |val (ExecFloat.Binary.mul X (ExecFloat.Binary.ofNatBits wAnPIl) m)| ≤ 1 / 2 ^ 50 * |val X| := by
+        have := abs_sub_abs_le_abs_sub (val (ExecFloat.Binary.mul X (ExecFloat.Binary.ofNatBits wAnPIl) m))
+          (val X * (4967757600021511 / 2 ^ 105))
+        linarith only [this, e3, XG, η0, h1]
+      have pe : |val (ExecFloat.Binary.mul X (ExecFloat.Binary.ofNatBits wAnPIl) m) + val er| ≤ 1 / 2 ^ 48 * |val X| := by
+        have := abs_add_le (val (ExecFloat.Binary.mul X (ExecFloat.Binary.ofNatBits wAnPIl) m)) (val er)
+        linarith only [this, pb, erb, h1]
+      obtain ⟨g, v4⟩ := addM_spec m f3 f2 (pe.trans X1)
+      have e4 := roundAtM_err m (val (ExecFloat.Binary.mul X (ExecFloat.Binary.ofNatBits wAnPIl) m) + val er)
+      rw [← v4, uu] at e4
+      refine ⟨g, ?_⟩
+      change |val (ExecFloat.Binary.add (ExecFloat.Binary.mul X (ExecFloat.Binary.ofNatBits wAnPIl) m) er m) - _| ≤ _
+      have := abs_add_le (val (ExecFloat.Binary.add (ExecFloat.Binary.mul X (ExecFloat.Binary.ofNatBits wAnPIl) m) er m) -
+        (val (ExecFloat.Binary.mul X (ExecFloat.Binary.ofNatBits wAnPIl) m) + val er))
+        (val (ExecFloat.Binary.mul X (ExecFloat.Binary.ofNatBits wAnPIl) m) - val X * (4967757600021511 / 2 ^ 105))
+      rw [show val (ExecFloat.Binary.add (ExecFloat.Binary.mul X (ExecFloat.Binary.ofNatBits wAnPIl) m) er m) -
+        (val X * (4967757600021511 / 2 ^ 105) + val er) =
+        (val (ExecFloat.Binary.add (ExecFloat.Binary.mul X (ExecFloat.Binary.ofNatBits wAnPIl) m) er m) -
+          (val (ExecFloat.Binary.mul X (ExecFloat.Binary.ofNatBits wAnPIl) m) + val er)) +
+        (val (ExecFloat.Binary.mul X (ExecFloat.Binary.ofNatBits wAnPIl) m) -
+          val X * (4967757600021511 / 2 ^ 105)) by ring]
+      linarith only [this, e3, e4, pe, XG, η0, h1]
+  set tl := piTinyL m X f with htl
   have tlb : |val tl| ≤ 1 / 2 ^ 47 * |val X| := by
-    have := abs_sub_abs_le_abs_sub (val tl) (val p + val er)
+    have := abs_sub_abs_le_abs_sub (val tl) (val X * (4967757600021511 / 2 ^ 105) + val er)
+    have h2 := abs_add_le (val X * (4967757600021511 / 2 ^ 105)) (val er)
     have h1 := abs_nonneg (val X)
-    linarith only [this, e4, pe, η0, h1]
+    linarith only [this, h2, e34, XG, erb, h1]
   have split := pi_split
   have sum : |val th + val tl - Real.pi * val X| ≤ 1 / 2 ^ 98 * |val X| := by
     have id : val th + val tl - Real.pi * val X =
-        (val tl - (val p + val er)) + (val p - val X * (4967757600021511 / 2 ^ 105)) -
+        (val tl - (val X * (4967757600021511 / 2 ^ 105) + val er)) -
           val X * (Real.pi - (884279719003555 / 2 ^ 48 + 4967757600021511 / 2 ^ 105)) := by
       rw [v2]; ring
     have h3 : |val X * (Real.pi - (884279719003555 / 2 ^ 48 + 4967757600021511 / 2 ^ 105))| ≤
@@ -226,10 +252,8 @@ private theorem pnf_tinyDD (m : Mode) (w : ℕ) {e : ℝ} (hE : Fin64 (ExecFloat
       rw [abs_mul]; exact mul_le_mul_of_nonneg_left split (abs_nonneg _)
     rw [id]
     refine (abs_sub _ _).trans ?_
-    have h4 := abs_add_le (val tl - (val p + val er))
-      (val p - val X * (4967757600021511 / 2 ^ 105))
     have h1 := abs_nonneg (val X)
-    linarith only [h4, h3, e4, e3, pe, XG, η0, h1]
+    linarith only [h3, e34, h1]
   have S : (2 : ℝ) ^ (560 : ℤ) = 2 ^ 560 := by norm_cast
   have S0 : (0 : ℝ) < 2 ^ (560 : ℤ) := two_zpow_pos _
   have va : |F y * 2 ^ (560 : ℤ)| = |F y| * 2 ^ 560 := by rw [abs_mul, abs_of_pos S0, S]
@@ -258,7 +282,9 @@ private theorem pnf_tinyDD (m : Mode) (w : ℕ) {e : ℝ} (hE : Fin64 (ExecFloat
     have h1 := abs_nonneg (val x)
     linarith only [hlo, Flo, h1]
   have F1' : |F y| ≤ 1 := by linarith only [Fhi, y55]
-  refine ⟨⟨f1, f4, hE, hv, he1, by positivity, ?_, ?_, ?_, ?_, ?_⟩, F1022, F1'⟩
+  have tl48 : |val tl| ≤ 1 / 2 ^ 48 * |F y * 2 ^ (560 : ℤ)| :=
+    tlb.trans ((le_of_eq (by ring)).trans (mul_le_mul_of_nonneg_left vlo (by positivity : (0 : ℝ) ≤ 1 / 2 ^ 48)))
+  refine ⟨⟨f1, f4, hE, hv, he1, by positivity, ?_, ?_, ?_, ?_, ?_⟩, F1022, F1', tl48⟩
   · have : (1 : ℝ) / 2 ^ 90 + 36 / 2 ^ 69 ≤ 998 / 1000 * (1 / 2 ^ 63) := by norm_num
     exact this.trans (mul_le_mul_of_nonneg_left he (by norm_num))
   · refine err.trans (le_trans ?_ (mul_le_mul_of_nonneg_left vlo (by positivity)))
@@ -286,17 +312,17 @@ theorem pnf_tinyR {m : Mode} {w : ℕ} {e : ℝ}
     (hv : val (ExecFloat.Binary.ofNatBits w : Binary64) = e) (he1 : e ≤ 1 / 2 ^ 54)
     (he : 1 / 2 ^ 63 ≤ e) {F : ℝ → ℝ} (hneg : ∀ y, F (-y) = -F y)
     (hF : ∀ y : ℝ, 0 < y → y ≤ 1 / 2 ^ 55 → |F y - y| ≤ y * y ^ 2) {x : Binary64} (hx : Fin64 x)
-    (hlo : 2 ^ (-1022 : ℤ) ≤ |val x|) (hhi : |val x| < 1 / 2 ^ 60) :
-    piTinyR m w x = ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat ∨
-      IsRound m (F (Real.pi * val x)) (piTinyR m w x) := by
-  obtain ⟨H, F1022, F1⟩ := pnf_tinyDD m w hE hv he1 he hneg hF hx hlo hhi
+    (hlo : 2 ^ (-1022 : ℤ) ≤ |val x|) (hhi : |val x| < 1 / 2 ^ 60) (f : Bool := false) :
+    piTinyR m w x f = ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat ∨
+      IsRound m (F (Real.pi * val x)) (piTinyR m w x f) := by
+  obtain ⟨H, F1022, F1, -⟩ := pnf_tinyDD m w hE hv he1 he hneg hF hx hlo hhi f
   have c := of_decodes (w := wPiNfDown) (q := (2 ^ 560)⁻¹) (by decide +kernel)
   push_cast at c
   unfold piTinyR
   rcases zivDDN_spec m H with h | h <;> [left; right]
   · rw [h]
     cases m <;> decide +kernel
-  set r := zivDDN m (ExecFloat.Binary.ofNatBits w) (piTinyH m (piUp m x)) (piTinyL m (piUp m x))
+  set r := zivDDN m (ExecFloat.Binary.ofNatBits w) (piTinyH m (piUp m x)) (piTinyL m (piUp m x) f)
   set v := F (Real.pi * val x) with hvd
   have S0 : (0 : ℝ) < 2 ^ (560 : ℤ) := two_zpow_pos _
   have m1022 : ∀ {z : ℝ}, 2 ^ (-1022 : ℤ) ≤ |z| → (2 : ℝ) ^ (-1022 : ℤ) ≤ |z| := fun h =>

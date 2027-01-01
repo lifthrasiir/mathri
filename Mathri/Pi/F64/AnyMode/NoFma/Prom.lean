@@ -18,7 +18,7 @@ open Mathri.IR Mathri.Sin Mathri.Tan Mathri.F64 FloatLib.Floats
 set_option maxRecDepth 20000
 set_option exponentiation.threshold 2000
 
-private theorem pnf_key {f g : Fn1D} {F : Mode → Binary64 → Binary64} {m : Mode} (hm : m.InC)
+theorem pnf_key {f g : Fn1D} {F : Mode → Binary64 → Binary64} {m : Mode} (hm : m.InC)
     (hg : ∀ x, g.runM m x = F m x) (x : Binary64) :
     f.runAlt64 g wAnInf m x = f.run x ∨
       (alt64Cond wAnInf x ∧ (m = .down ∨ m = .up ∨ m = .towardZero) ∧
@@ -28,7 +28,7 @@ private theorem pnf_key {f g : Fn1D} {F : Mode → Binary64 → Binary64} {m : M
   · exact .inr ⟨h.2, hm.resolve_left h.1, hg x⟩
   · exact .inl rfl
 
-private theorem pnf_acc {p : ℤ} (hp : 0 ≤ p) {y : Binary64} {v : ℝ}
+theorem pnf_acc {p : ℤ} (hp : 0 ≤ p) {y : Binary64} {v : ℝ}
     (h : Fin64 y ∧ |val y - v| ≤ ulp v) : Acc64 (some p) y v := by
   refine ⟨h.1, h.2.trans (le_mul_of_one_le_left ?_ (one_le_zpow₀ (by norm_num) hp))⟩
   exact (mul_nonneg (by positivity) (abs_nonneg _)).trans (ulp_ge _)

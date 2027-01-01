@@ -668,6 +668,7 @@ public import Mathri.Sin.F64.IN.Gen
 public import Mathri.Sin.F64.AnyMode.Inst
 public import Mathri.Tan.F64.AnyMode.Inst
 public import Mathri.Pi.F64.AnyMode.Inst
+public import Mathri.Pi.F64.AnyMode.RowInst
 public import Mathri.Log.F64.AnyMode.CrInst
 public import Mathri.Log2.F64.AnyMode.CrInst
 public import Mathri.Log10.F64.AnyMode.CrInst
@@ -3071,7 +3072,7 @@ interval version (`Mathri.AltDir64`), in the order of the C. -/
 def altDirs64 : List AltDir64 :=
   [Exp.F64.CR.AnyInst.expAltDir, Exp2.F64.CR.AnyInst.exp2AltDir,
     Exp10.F64.CR.AnyInst.exp10AltDir, Sin.F64.AnyMode.Inst.altDir, Cos.F64.AnyMode.Inst.altDir,
-    Tan.F64.AnyMode.Inst.altDir, Pi.F64.AnyMode.Inst.sinpiDir, Pi.F64.AnyMode.Inst.cospiDir,
+    Tan.F64.AnyMode.Inst.altDir, Pi.F64.AnyMode.RowInst.sinpiDir, Pi.F64.AnyMode.RowInst.cospiDir,
     Pi.F64.AnyMode.Inst.tanpiDir, Log.F64.AnyMode.CrInst.logAltDir, Log2.F64.AnyMode.CrInst.log2AltDir,
     Log10.F64.AnyMode.CrInst.log10AltDir, Log1p.F64.AnyMode.Inst.log1pAltDir,
     Log2p1.F64.AnyMode.Inst.log2p1AltDir, Log10p1.F64.AnyMode.Inst.log10p1AltDir,
@@ -5464,9 +5465,11 @@ def altModes64 : List AltMode64 :=
     Cos.F64.AnyMode.Inst.p0, Cos.F64.AnyMode.Inst.p2, Cos.F64.AnyMode.Inst.p9,
     Cos.F64.AnyMode.Inst.p26,
     Tan.F64.AnyMode.Inst.p0, Tan.F64.AnyMode.Inst.p2, Tan.F64.AnyMode.Inst.p10,
-    Tan.F64.AnyMode.Inst.p27, Pi.F64.AnyMode.Inst.sinpi_p0, Pi.F64.AnyMode.Inst.sinpi_p2,
-    Pi.F64.AnyMode.Inst.sinpi_p7, Pi.F64.AnyMode.Inst.sinpi_p25, Pi.F64.AnyMode.Inst.cospi_p0,
-    Pi.F64.AnyMode.Inst.cospi_p2, Pi.F64.AnyMode.Inst.cospi_p7, Pi.F64.AnyMode.Inst.cospi_p25,
+    Tan.F64.AnyMode.Inst.p27, Pi.F64.AnyMode.RowInst.sinpi_p0, Pi.F64.AnyMode.RowInst.sinpi_p2Row,
+    Pi.F64.AnyMode.RowInst.sinpi_p7Row, Pi.F64.AnyMode.RowInst.sinpi_p25Row, Pi.F64.AnyMode.RowInst.sinpi_p2,
+    Pi.F64.AnyMode.RowInst.sinpi_p3, Pi.F64.AnyMode.RowInst.sinpi_p26, Pi.F64.AnyMode.RowInst.cospi_p0,
+    Pi.F64.AnyMode.RowInst.cospi_p2Row, Pi.F64.AnyMode.RowInst.cospi_p7Row, Pi.F64.AnyMode.RowInst.cospi_p25Row,
+    Pi.F64.AnyMode.RowInst.cospi_p2, Pi.F64.AnyMode.RowInst.cospi_p3, Pi.F64.AnyMode.RowInst.cospi_p26,
     Pi.F64.AnyMode.Inst.tanpi_p0, Pi.F64.AnyMode.Inst.tanpi_p2, Pi.F64.AnyMode.Inst.tanpi_p19,
     Log1p.F64.AnyMode.Inst.p0, Log1p.F64.AnyMode.Inst.p4, Log1p.F64.AnyMode.Inst.p12,
     Log1p.F64.AnyMode.Inst.p28, Log2p1.F64.AnyMode.Inst.p0, Log2p1.F64.AnyMode.Inst.p4,

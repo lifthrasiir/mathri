@@ -62,19 +62,19 @@ def wPiNfDown : Nat := 0x1cf0000000000000
 noncomputable def piTinyH (m : Mode) (X : Binary64) : Binary64 :=
   ExecFloat.Binary.mul X (ExecFloat.Binary.ofNatBits wAnPIh) m
 
-@[inherit_doc piTinyH]
-noncomputable def piTinyL (m : Mode) (X : Binary64) : Binary64 :=
-  maM m false X (ExecFloat.Binary.ofNatBits wAnPIl)
-    (peM m false X (ExecFloat.Binary.ofNatBits wAnPIh) (piTinyH m X))
+/-- The low part, with FMA (`f`) or without. -/
+noncomputable def piTinyL (m : Mode) (X : Binary64) (f : Bool := false) : Binary64 :=
+  maM m f X (ExecFloat.Binary.ofNatBits wAnPIl)
+    (peM m f X (ExecFloat.Binary.ofNatBits wAnPIh) (piTinyH m X))
 
 /-- `x·2^560`. -/
 noncomputable def piUp (m : Mode) (x : Binary64) : Binary64 :=
   ExecFloat.Binary.mul x (ExecFloat.Binary.ofNatBits wPiNfUp) m
 
 /-- `πx`, or `sin(πx)` or `tan(πx)` which are that close, rounded in the mode or NaN, for a tiny `x`. -/
-noncomputable def piTinyR (m : Mode) (w : Nat) (x : Binary64) : Binary64 :=
+noncomputable def piTinyR (m : Mode) (w : Nat) (x : Binary64) (f : Bool := false) : Binary64 :=
   ExecFloat.Binary.mul (zivDDN m (ExecFloat.Binary.ofNatBits w) (piTinyH m (piUp m x))
-    (piTinyL m (piUp m x))) (ExecFloat.Binary.ofNatBits wPiNfDown) m
+    (piTinyL m (piUp m x) f)) (ExecFloat.Binary.ofNatBits wPiNfDown) m
 
 /-! ## The Lean models -/
 
@@ -328,12 +328,12 @@ def tanpiNfFn (ws : List (BitVec 64)) (name : String) : Fn1D := ⟨name,
 /-- `πx` as a scaled double-double: `body` on `[tl, th, X, …]`, `X = x·2^560` in the tiny lanes and
 `0` elsewhere. -/
 def piNfTiny {Γ : List Ty} {t : Ty} (c : Exp Γ .bool) (x : Exp Γ .f64)
-    (body : Exp (.f64 :: .f64 :: .f64 :: Γ) t) : Exp Γ t :=
+    (body : Exp (.f64 :: .f64 :: .f64 :: Γ) t) (f : Bool := false) : Exp Γ t :=
   .note (.rem "Below 2^-60, sin(pi*x) and tan(pi*x) round as pi*x: take pi*X for X = x*2^560, and \
       scale the rounded value back.") <|
     .let_ "X" (.mul64 (.ite c x (.f64 0)) (.f64 wPiNfUp))
     (.let_ "th" (.mul64 (v# 0) (.f64 wAnPIh))
-    (.let_ "tl" (maIR false (v# 1) (.f64 wAnPIl) (peIR false (v# 1) (.f64 wAnPIh) (v# 0))) body))
+    (.let_ "tl" (maIR f (v# 1) (.f64 wAnPIl) (peIR f (v# 1) (.f64 wAnPIh) (v# 0))) body))
 
 /-- The rounded `sinpi` or `tanpi` of a tiny `x`, on the context of `piNfHead`: `πX` rounded with
 the error `w`, scaled back. -/
@@ -372,7 +372,7 @@ private theorem pnf_dite (p : Prop) [Decidable p] {α : Type} (a b : α) :
     (if decide p = true then a else b) = if p then a else b := by
   by_cases h : p <;> simp [h]
 
-private theorem piNfExIR_evalM {Γ : List Ty} (r0 : Exp Γ .f64) (k : Exp Γ .u32) (mask want : BitVec 32)
+theorem piNfExIR_evalM {Γ : List Ty} (r0 : Exp Γ .f64) (k : Exp Γ .u32) (mask want : BitVec 32)
     (m : Mode) (pool : Nat → Binary32) (ρ : Env Γ) :
     (piExIR r0 k mask want).evalM m pool ρ =
       decide (piExW (r0.evalM m pool ρ) (k.evalM m pool ρ) mask want = 0#64) := by
@@ -388,7 +388,7 @@ private theorem piNfTanIR0 {Γ : List Ty} (x : Exp Γ .f64) (k : Exp Γ .u32)
   · simp only [h, decide_true, ite_true]
   · simp only [h, decide_false, ite_false, Bool.false_eq_true]
 
-private theorem piNfSinIR_evalM {Γ : List Ty} (x : Exp Γ .f64) (k : Exp Γ .u32)
+theorem piNfSinIR_evalM {Γ : List Ty} (x : Exp Γ .f64) (k : Exp Γ .u32)
     (m : Mode) (pool : Nat → Binary32) (ρ : Env Γ) :
     (piNfSinIR x k).evalM m pool ρ =
       ExecFloat.Binary.ofNatBits (piNfSinW (x.evalM m pool ρ) (k.evalM m pool ρ)).toNat := by
@@ -396,7 +396,7 @@ private theorem piNfSinIR_evalM {Γ : List Ty} (x : Exp Γ .f64) (k : Exp Γ .u3
   by_cases h : k.evalM m pool ρ &&& 64#32 = 0#32 <;>
     simp only [h, decide_true, decide_false, ite_true, ite_false, Bool.false_eq_true]
 
-private theorem piNfCosIR_evalM {Γ : List Ty} (k : Exp Γ .u32)
+theorem piNfCosIR_evalM {Γ : List Ty} (k : Exp Γ .u32)
     (m : Mode) (pool : Nat → Binary32) (ρ : Env Γ) :
     (piNfCosIR k).evalM m pool ρ =
       ExecFloat.Binary.ofNatBits (piNfCosW (k.evalM m pool ρ)).toNat := by
@@ -468,13 +468,13 @@ private theorem piNfOne_evalM (ws : List (BitVec 64)) (off mask want : BitVec 32
   simp only [hx, he, pnf_dite]
   rfl
 
-private theorem piNfLt_evalM {Γ : List Ty} (ax : Exp Γ .u64) (b : BitVec 64)
+theorem piNfLt_evalM {Γ : List Ty} (ax : Exp Γ .u64) (b : BitVec 64)
     (m : Mode) (pool : Nat → Binary32) (ρ : Env Γ) (x : Binary64) (h : ax.evalM m pool ρ = piAx x) :
     (piNfLt ax b).evalM m pool ρ = decide (alt64Cond b x) := by
   simp only [piNfLt, Exp.evalM, h]
   rfl
 
-private theorem piNfRange_evalM (b : BitVec 64) (hb : b.toNat ≤ wPiNfAll.toNat)
+theorem piNfRange_evalM (b : BitVec 64) (hb : b.toNat ≤ wPiNfAll.toNat)
     (mid ends : Exp [.f64] .f64) (m : Mode) (pool : Nat → Binary32) (x : Binary64) :
     (piNfRange b mid ends).evalM m pool (.cons x .nil) =
       if ¬alt64Cond b x ∧ alt64Cond wPiNfAll x then mid.evalM m pool (.cons x .nil)
@@ -493,7 +493,7 @@ theorem piNfProduct_zero (m : Mode) :
     bits64 (mulLower m (ExecFloat.Binary.ofNatBits wPiNfAbove) (ExecFloat.Binary.ofNatBits 0)) = 0#64 := by
   cases m <;> decide +kernel
 
-private theorem piNfOddEnds_evalM (m : Mode) (pool : Nat → Binary32) (x : Binary64) :
+theorem piNfOddEnds_evalM (m : Mode) (pool : Nat → Binary32) (x : Binary64) :
     piNfOddEnds.evalM m pool (.cons x .nil) =
       if alt64Cond wAnPiTiny x then piNfSmall m x
       else ExecFloat.Binary.ofNatBits
