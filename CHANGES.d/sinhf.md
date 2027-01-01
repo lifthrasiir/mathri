@@ -317,4 +317,15 @@ Before: the C of `c/`. After: the same tree with the changed programs as `tools/
 
 ## Left
 
-* `sinhf_in:8`, `:16`, log-uniform: about 10% slower in round-to-nearest (estimates), since the lanes outside the kernels now run the CellPoly program in that mode too; still four times the throughput of any library.
+By the estimates, where the library is still ahead by more than 1.1 times:
+
+* `atanhf_cr:1`, `atanhf_p2:1`, `atanhf_p16:1`, log-uniform, latency and some throughputs (the table has both sides): nine inputs in ten are tiny and the rest mispredict the branch. Not tried: the tiny inputs and the kernel with no branch between them, as for `asinhf`.
+* `atanhf_in:1`, log-uniform latency on the M4: about 24.0 against 20.5 of core-math, for the same reason. On the 9700X 23.3 against 22.2.
+* `tanhf_pN:4`, `:8`, `:16` in the directed modes: not changed. The estimates of the programs in place are below the libraries, the measurements were above them (M4 x8 typical 7.8 against 6.2, 9700X log-uniform 31 against 27): to be measured again.
+
+Slower than before: 
+
+* `sinhf_in:8`, `:16`, log-uniform: about 10% in round-to-nearest, since the lanes outside the kernels now run the CellPoly program in that mode too; still four times the throughput of any library.
+* `atanhf_in:4` on the M4, log-uniform, directed modes: throughput 8.4 to 10.5.
+
+Not tested: nothing ran on an M4 or a 9700X; the C was not printed by the whole of `mathri-emit`, and `tools/check_ext.py logcosh` and the tests in `c/` were not completed. The programs were checked against MPFR in the four modes on a stride of all words, from the C of `tools/emit1.py`, not exhaustively. `coshf_p0_tab` was checked in round-to-nearest alone, and the 16-lane versions of the `_cr` and `_pN` programs of `sinhf`, `coshf`, `tanhf` and `atanhf` not at all. Exception flags were not checked.
