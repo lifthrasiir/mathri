@@ -11,6 +11,7 @@ module
 
 public import Mathri.Pow.F32.PnFn
 public import Mathri.Pow.Spec
+import Mathri.F32.EFT
 
 @[expose] public section
 
@@ -210,5 +211,24 @@ theorem pznG_either (Lg K : Binary32 → Binary32) (s s0 : Binary32 → BitVec 6
   unfold pznG
   split_ifs
   exacts [Or.inl rfl, Or.inl rfl, Or.inr rfl, Or.inr rfl, Or.inr rfl]
+
+/-! ## A fallback of a stronger accuracy -/
+
+private theorem close32_le {z : Binary32} {r : ℝ} {m n : ℤ} (h : Close32 z r m) (hmn : m ≤ n) : Close32 z r n := by
+  have hu : 0 ≤ ulp r := by
+    obtain ⟨c, -, hc, -⟩ := ulp_spec r
+    exact hc ▸ (zpow_pos (by norm_num) c).le
+  have hp : (2 : ℝ) ^ m * ulp r ≤ 2 ^ n * ulp r :=
+    mul_le_mul_of_nonneg_right (zpow_le_zpow_right₀ (by norm_num) hmn) hu
+  exact h.imp (fun ⟨a, b⟩ => ⟨a, b.trans hp⟩) fun ⟨a, b⟩ => ⟨a, b.trans_le (by linarith only [hp])⟩
+
+theorem powSpec32_le {f : Binary32 → Binary32 → Binary32} {p q : ℤ} (h : PowSpec32 f p) (hpq : p ≤ q) :
+    PowSpec32 f q := ⟨fun x y hd => close32_le (h.1 x y hd) hpq, h.2⟩
+
+theorem powrSpec32_le {f : Binary32 → Binary32 → Binary32} {p q : ℤ} (h : PowrSpec32 f p) (hpq : p ≤ q) :
+    PowrSpec32 f q := ⟨fun x y hd => close32_le (h.1 x y hd) hpq, h.2⟩
+
+theorem pownSpec32_le {f : Binary32 → BitVec 64 → Binary32} {p q : ℤ} (h : PownSpec32 f p) (hpq : p ≤ q) :
+    PownSpec32 f q := ⟨fun x n hx h0 => close32_le (h.1 x n hx h0) hpq, h.2⟩
 
 end Mathri.Pow

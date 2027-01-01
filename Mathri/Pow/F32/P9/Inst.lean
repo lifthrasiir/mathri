@@ -2,13 +2,16 @@
 The binary32 powers within `2^9` ulp, all in binary32 on the fast path (`Mathri.Pow.F32.PnFn`):
 `mathri_powf_p9`, `mathri_pownf_p9` and `mathri_powrf_p9`, with no axiom. The `log2` kernel is the
 fast path of `log2f_p1` (`Mathri.Log2.lq32Fast`, its tables, within 2 ulp), the `2^r` kernel that
-of `exp2f_p6` (degree 4, `Mathri.Exp2.F32.P6.Cert`); the other inputs run the faithful programs
-of `Mathri.Pow.F32.P0.Inst`.
+of `exp2f_p6` (degree 4, `Mathri.Exp2.F32.P6.Cert`); the other inputs run the binary64
+programs `_p7` of `Mathri.Pow.F32.ClampInst`, called once and on vectors (`Mathri.Pow.pzIR1`): these programs serve
+the SPMD versions.
 -/
 module
 
 public import Mathri.Pow.F32.PnSpec
 public import Mathri.Pow.F32.P0.Inst
+public import Mathri.Pow.F32.PnLanes
+public import Mathri.Pow.F32.ClampInst
 public import Mathri.Log2.F32.P1.Data
 public import Mathri.Log2.F32.P1.Core
 public import Mathri.Exp2.F32.P6.Cert
@@ -51,47 +54,51 @@ theorem bound : PzBound (2 ^ (1 : ℤ) * 2 ^ (-23 : ℤ)) Exp2.F32.P6.Cert.ε 9 
   a := ⟨437 / 2 ^ 24, by norm_num, by norm_num, by unfold Exp2.F32.P6.Cert.ε; norm_num⟩
 
 def powf_p9 : CertifiedPowf where
-  fn := ⟨"mathri_powf_p9", pzIR (Log2.lq32FastIR Log2.F32.P1.Data.P2)
-    (Exp2.e2pKIR Exp2.F32.P6.Cert.cw) "powf_p0_full" (powfQIR magQ)⟩
+  fn := ⟨"mathri_powf_p9", pzIR1 (Log2.lq32FastIR Log2.F32.P1.Data.P2)
+    (Exp2.e2pKIR Exp2.F32.P6.Cert.cw) "powf_p7_clamp" ClampInst.powf_p7.fn.body⟩
   p := 9
   theorem_ := "Mathri.Pow.F32.P9.Inst.powf_p9"
   sound := by
-    have h : (⟨"mathri_powf_p9", pzIR (Log2.lq32FastIR Log2.F32.P1.Data.P2)
-        (Exp2.e2pKIR Exp2.F32.P6.Cert.cw) "powf_p0_full" (powfQIR magQ)⟩ : Fn2).run =
-        pzG Lg K (powfQG pqMag) :=
+    have h : (⟨"mathri_powf_p9", pzIR1 (Log2.lq32FastIR Log2.F32.P1.Data.P2)
+        (Exp2.e2pKIR Exp2.F32.P6.Cert.cw) "powf_p7_clamp" ClampInst.powf_p7.fn.body⟩ : Fn2).run =
+        pzG Lg K ClampInst.powf_p7.fn.run :=
       funext fun x => funext fun y =>
-        pzIR_eval lg_ok ker_ok _ (fun x y => powfQIR_eval magQ_ok x y) x y
+        pzIR1_eval lg_ok ker_ok _ (fun _ _ => rfl) x y
     rw [h]
-    exact pzG_powf log_rel Exp2.F32.P6.Cert.ker_ok bound (powfQ_p0 F32.P0.Cert.linst F32.P0.Cert.einst)
+    exact powSpec32_either (pzG_powf log_rel Exp2.F32.P6.Cert.ker_ok bound
+      (powfQ_p0 F32.P0.Cert.linst F32.P0.Cert.einst))
+      (powSpec32_le ClampInst.powf_p7.sound (by decide)) (fun x y => pzG_either _ _ _ _ x y)
 
 def pownf_p9 : CertifiedPownf where
-  fn := ⟨"mathri_pownf_p9", pznIR (Log2.lq32FastIR Log2.F32.P1.Data.P2)
-    (Exp2.e2pKIR Exp2.F32.P6.Cert.cw) "pownf_p0_full" (pownfQIR magQ)⟩
+  fn := ⟨"mathri_pownf_p9", pznIR1 (Log2.lq32FastIR Log2.F32.P1.Data.P2)
+    (Exp2.e2pKIR Exp2.F32.P6.Cert.cw) "pownf_p7_clamp" ClampInst.pownf_p7.fn.body⟩
   p := 9
   theorem_ := "Mathri.Pow.F32.P9.Inst.pownf_p9"
   sound := by
-    have h : (⟨"mathri_pownf_p9", pznIR (Log2.lq32FastIR Log2.F32.P1.Data.P2)
-        (Exp2.e2pKIR Exp2.F32.P6.Cert.cw) "pownf_p0_full" (pownfQIR magQ)⟩ : Fn2N).run =
-        pznG Lg K (pownfQG pqMag) :=
+    have h : (⟨"mathri_pownf_p9", pznIR1 (Log2.lq32FastIR Log2.F32.P1.Data.P2)
+        (Exp2.e2pKIR Exp2.F32.P6.Cert.cw) "pownf_p7_clamp" ClampInst.pownf_p7.fn.body⟩ : Fn2N).run =
+        pznG Lg K ClampInst.pownf_p7.fn.run :=
       funext fun x => funext fun n =>
-        pznIR_eval lg_ok ker_ok _ (fun x n => pownfQIR_eval magQ_ok x n) x n
+        pznIR1_eval lg_ok ker_ok _ (fun _ _ => rfl) x n
     rw [h]
-    exact pznG_pownf log_rel Exp2.F32.P6.Cert.ker_ok bound
-      (pownfQ_p0 F32.P0.Cert.linst F32.P0.Cert.einst)
+    exact pownSpec32_either (pznG_pownf log_rel Exp2.F32.P6.Cert.ker_ok bound
+      (pownfQ_p0 F32.P0.Cert.linst F32.P0.Cert.einst))
+      (pownSpec32_le ClampInst.pownf_p7.sound (by decide)) (fun x n => pznG_either _ _ _ _ x n)
 
 def powrf_p9 : CertifiedPowrf where
-  fn := ⟨"mathri_powrf_p9", pzIR (Log2.lq32FastIR Log2.F32.P1.Data.P2)
-    (Exp2.e2pKIR Exp2.F32.P6.Cert.cw) "powrf_p0_full" (powrfQIR magQ)⟩
+  fn := ⟨"mathri_powrf_p9", pzIR1 (Log2.lq32FastIR Log2.F32.P1.Data.P2)
+    (Exp2.e2pKIR Exp2.F32.P6.Cert.cw) "powrf_p7_clamp" ClampInst.powrf_p7.fn.body⟩
   p := 9
   theorem_ := "Mathri.Pow.F32.P9.Inst.powrf_p9"
   sound := by
-    have h : (⟨"mathri_powrf_p9", pzIR (Log2.lq32FastIR Log2.F32.P1.Data.P2)
-        (Exp2.e2pKIR Exp2.F32.P6.Cert.cw) "powrf_p0_full" (powrfQIR magQ)⟩ : Fn2).run =
-        pzG Lg K (powrfQG pqMag) :=
+    have h : (⟨"mathri_powrf_p9", pzIR1 (Log2.lq32FastIR Log2.F32.P1.Data.P2)
+        (Exp2.e2pKIR Exp2.F32.P6.Cert.cw) "powrf_p7_clamp" ClampInst.powrf_p7.fn.body⟩ : Fn2).run =
+        pzG Lg K ClampInst.powrf_p7.fn.run :=
       funext fun x => funext fun y =>
-        pzIR_eval lg_ok ker_ok _ (fun x y => powrfQIR_eval magQ_ok x y) x y
+        pzIR1_eval lg_ok ker_ok _ (fun _ _ => rfl) x y
     rw [h]
-    exact pzG_powrf log_rel Exp2.F32.P6.Cert.ker_ok bound
-      (powrfQ_p0 F32.P0.Cert.linst F32.P0.Cert.einst)
+    exact powrSpec32_either (pzG_powrf log_rel Exp2.F32.P6.Cert.ker_ok bound
+      (powrfQ_p0 F32.P0.Cert.linst F32.P0.Cert.einst))
+      (powrSpec32_le ClampInst.powrf_p7.sound (by decide)) (fun x y => pzG_either _ _ _ _ x y)
 
 end Mathri.Pow.F32.P9.Inst
