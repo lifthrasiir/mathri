@@ -1,16 +1,18 @@
 /-
 The reduction with FMA in any rounding mode `m`, on all of `2^-27 ≤ |x| < 2^1024`: Cody–Waite
-(`Mathri.Sin.anRR`) below `2^29`, and from there Payne–Hanek on `|x|` (`anPHFM`), whose index and remainder
+(`Mathri.Sin.anRR`) below `2^29`, and from there Payne–Hanek on `|x|` (`wPH`), whose index and remainder
 are negated for a negative `x`. `wRedM_ok` gives what the kernels ask, relative to
 `|sin x|` or `|cos x|`; `wRedIR` is the program.
 -/
 module
 
+public import Mathri.Sin.F64.AnyMode.PHVec
 public import Mathri.Sin.F64.AnyMode.PHF
 public import Mathri.Sin.F64.AnyMode.Fn
 public import Mathri.Sin.F64.AnyMode.Spec
 public import Mathri.Sin.F64.FnIR
 public import Mathri.Promise.Alt64
+import Mathri.Sin.F64.AnyMode.PHVecSpec
 import Mathri.Sin.F64.CR.Quick
 import Mathri.Sin.F64.Core
 import Mathri.F64.Bits
@@ -31,17 +33,39 @@ noncomputable def anCWM (m : Mode) (x : Binary64) : BitVec 32 × Binary64 × Bin
   ((near36B (anS m x) >>> 16).setWidth 32, (anRR m (near36K m (anS m x)) x).1,
     (anRR m (near36K m (anS m x)) x).2)
 
+/-- Payne–Hanek on `|x|`: on integers (`anPHFM`), or in binary64 (`phFM`) for a vector (`vec`), where it takes less
+than half the time; in scalar code the integers, with their 128-bit products, have the lower latency. -/
+noncomputable def wPH (vec : Bool) (m : Mode) (x : Binary64) : BitVec 32 × Binary64 × Binary64 :=
+  if vec then phFM phfT m (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64)
+  else phRG m (anPHFM m) x
+
+private theorem wPH_spec (vec : Bool) (m : Mode) {x : Binary64} (hx : Fin64 x) (hlo : 2 ^ 29 ≤ |val x|) :
+    ∃ K : ℤ, ((wPH vec m x).1.toNat : ℤ) % 256 = K % 256 ∧
+      Fin64 (wPH vec m x).2.1 ∧ Fin64 (wPH vec m x).2.2 ∧
+      |(|val x|) - K * Real.pi / 128| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10) ∧
+      |val (wPH vec m x).2.1| ≤ 1 / 80 ∧
+      |val (wPH vec m x).2.2| ≤ 1 / 2 ^ 40 * |(|val x|) - K * Real.pi / 128| + 3 / 5 / 2 ^ 76 ∧
+      (val (wPH vec m x).2.1 = 0 ∨ 1 / 2 ^ 200 ≤ |val (wPH vec m x).2.1|) ∧
+      |val (wPH vec m x).2.1 + val (wPH vec m x).2.2 - (|val x| - K * Real.pi / 128)| ≤
+        1 / 2 ^ 68 * |(|val x|) - K * Real.pi / 128| + 1 / 2 ^ 128 := by
+  cases vec
+  · obtain ⟨K, a1, a2, a3, a4, a5, a6, a7, a8⟩ := phRG_spec m (anPHFM_ok m) hx (le_trans (by norm_num) hlo)
+    exact ⟨K, a1, a2, a3, a4, a5,
+      a6.trans (by linarith only [abs_nonneg (|val x| - K * Real.pi / 128)]), a7, a8⟩
+  · obtain ⟨K, a1, a2, a3, a4, a5, a6, a7, a8⟩ := phFM_spec m hx hlo
+    exact ⟨K, a1, a2, a3, a4, a5, a6.trans (by linarith only []), a7, a8⟩
+
 /-- `(k, rh, rl)` of any finite `x`. -/
-noncomputable def wRedM (m : Mode) (x : Binary64) : BitVec 32 × Binary64 × Binary64 :=
+noncomputable def wRedM (vec : Bool) (m : Mode) (x : Binary64) : BitVec 32 × Binary64 × Binary64 :=
   if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat <
       (0x41c0000000000000#64).toNat then anCWM m x
   else
     (if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)).toNat < (0x8000000000000000#64).toNat then
-        (phRG m (anPHFM m) x).1 else 0#32 - (phRG m (anPHFM m) x).1,
+        (wPH vec m x).1 else 0#32 - (wPH vec m x).1,
       if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)).toNat < (0x8000000000000000#64).toNat then
-        (phRG m (anPHFM m) x).2.1 else -(phRG m (anPHFM m) x).2.1,
+        (wPH vec m x).2.1 else -(wPH vec m x).2.1,
       if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)).toNat < (0x8000000000000000#64).toNat then
-        (phRG m (anPHFM m) x).2.2 else -(phRG m (anPHFM m) x).2.2)
+        (wPH vec m x).2.2 else -(wPH vec m x).2.2)
 
 /-- What the kernel asks of `(i, rh, rl)` near `r = X - K·π/128`, for a value `s`, `|s| ≥ 2^-61`. -/
 structure WRed (R : BitVec 32 × Binary64 × Binary64) (X : ℝ) (K : ℤ) : Prop where
@@ -58,8 +82,8 @@ structure WRed (R : BitVec 32 × Binary64 × Binary64) (X : ℝ) (K : ℤ) : Pro
     |val R.2.1 + val R.2.2 - (X - K * Real.pi / 128)| ≤ 8 / 2 ^ 69 * |s| ∧ |val R.2.2| ≤ 1 / 2 ^ 15 * |s|
 
 /-- **The reduction in any mode.** -/
-theorem wRedM_ok (m : Mode) {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x|) :
-    ∃ K : ℤ, WRed (wRedM m x) (val x) K := by
+theorem wRedM_ok (vec : Bool) (m : Mode) {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x|) :
+    ∃ K : ℤ, WRed (wRedM vec m x) (val x) K := by
   have c3 : (0x41c0000000000000#64).toNat = 1052 * 2 ^ 52 := rfl
   have c4 : (0x8000000000000000#64).toNat = 2 ^ 63 := rfl
   have hfw := (fin_iff_word64 x).1 hx
@@ -107,14 +131,14 @@ theorem wRedM_ok (m : Mode) {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ 
   · simp only [hc, ↓reduceIte]
     obtain ⟨h29, hpos, hneg⟩ := le_abs_of_word hx (T := 1052) (by norm_num) (by omega)
     rw [show (2 : ℝ) ^ ((1052 : ℕ) - 1023 : ℤ) = 2 ^ 29 by norm_num] at h29
-    have hP := phRG_spec m (anPHFM_ok m) hx (le_trans (by norm_num) h29)
-    generalize phRG m (anPHFM m) x = P at hP ⊢
+    have hP := wPH_spec vec m hx h29
+    generalize wPH vec m x = P at hP ⊢
     obtain ⟨i, rh, rl⟩ := P
     dsimp only at hP ⊢
     obtain ⟨K, hidx, frh, frl, hr, hh, hl, hrh0, hred⟩ := hP
     have hpi := Real.pi_lt_d2
     have key : ∀ {h l r : ℝ}, |r| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10) → |h + l - r| ≤ 1 / 2 ^ 68 * |r| + 1 / 2 ^ 128 →
-        |l| ≤ 1 / 2 ^ 50 * |r| + 3 / 5 / 2 ^ 76 → |h + l| ≤ 1 / 81 ∧ ∀ s : ℝ, 99 / 100 * |r| ≤ |s| →
+        |l| ≤ 1 / 2 ^ 40 * |r| + 3 / 5 / 2 ^ 76 → |h + l| ≤ 1 / 81 ∧ ∀ s : ℝ, 99 / 100 * |r| ≤ |s| →
           1 / 2 ^ 61 ≤ |s| → |h + l - r| ≤ 8 / 2 ^ 69 * |s| ∧ |l| ≤ 1 / 2 ^ 15 * |s| := by
       intro h l r h1 h2 h3
       have a := abs_le_of_sub h2
@@ -166,10 +190,17 @@ def anCWMIR : Exp [.u64, .u64, .f64] (.tup [.u32, .f64, .f64]) :=
   (.let_ "rl" (.sub64 (.sub64 (.sub64 (v# 3) (v# 0)) (v# 2)) (.fma64 (v# 4) (.f64 wP3) (v# 1)))
     (.tcons (.trunc (.shr (v# 6) 16)) (.tcons (v# 1) (.tcons (v# 0) .tnil))))))))))
 
+/-- `wPH`, in the context `[ax, …]`. -/
+def wPHIR (vec : Bool) {Γ : List Ty} : Exp (.u64 :: Γ) (.tup [.u32, .f64, .f64]) :=
+  if vec then phFIR phfT else d1PHRIR
+
+/-- The C name of `wRedIR`. -/
+def wRedName (vec : Bool) : String := if vec then "trig64_any_wide_redv" else "trig64_any_wide_red"
+
 /-- `wRedM`, in the context `[ax, ux, x]`. -/
-def wRedIR : Exp [.u64, .u64, .f64] (.tup [.u32, .f64, .f64]) :=
+def wRedIR (vec : Bool) : Exp [.u64, .u64, .f64] (.tup [.u32, .f64, .f64]) :=
   .ite (.expect (.ult (v# 0) (.word (0x41c0000000000000#64))) true) anCWMIR
-    (.unpack (names := ["i", "rh", "rl"]) (ts := [.u32, .f64, .f64]) d1PHRIR
+    (.unpack (names := ["i", "rh", "rl"]) (ts := [.u32, .f64, .f64]) (wPHIR vec)
       -- [rl, rh, i, ax, ux, x]
       (.note (.rem "That was on |x|: negate the index and the remainder for x < 0.") <|
        .let_ "ni" (.isub (.word 0#32) (v# 2))
@@ -190,21 +221,24 @@ private theorem anCWMIR_evalM (m : Mode) (x : Binary64) (ax ux : BitVec 64) :
   simp only [anCWMIR, Exp.evalM, Env.get, anCWM, anRR, anS, near36K, near36B]
 
 set_option maxRecDepth 100000 in
-private theorem d1PHRIR_evalM (m : Mode) {Γ : List Ty} (x : Binary64) (ρ : Env Γ) :
-    (d1PHRIR (Γ := Γ)).evalM m (fun w => ExecFloat.Binary.ofNatBits w)
+private theorem wPHIR_evalM (vec : Bool) (m : Mode) {Γ : List Ty} (x : Binary64) (ρ : Env Γ) :
+    (wPHIR vec (Γ := Γ)).evalM m (fun w => ExecFloat.Binary.ofNatBits w)
       (.cons (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64) ρ) =
-      ((phRG m (anPHFM m) x).1, (phRG m (anPHFM m) x).2.1, (phRG m (anPHFM m) x).2.2, ()) := by
-  simp only [d1PHRIR, Exp.evalM, Env.pushT, Env.get]
-  rfl
+      ((wPH vec m x).1, (wPH vec m x).2.1, (wPH vec m x).2.2, ()) := by
+  cases vec
+  · change (d1PHRIR (Γ := Γ)).evalM _ _ _ = ((phRG m (anPHFM m) x).1, (phRG m (anPHFM m) x).2.1, (phRG m (anPHFM m) x).2.2, ())
+    simp only [d1PHRIR, Exp.evalM, Env.pushT, Env.get]
+    rfl
+  · exact phFIR_evalM phfT m _ ρ
 
 /-- **The program computes `wRedM` in every mode.** -/
-theorem wRedIR_evalM (m : Mode) (x : Binary64) :
-    wRedIR.evalM m (fun w => ExecFloat.Binary.ofNatBits w)
+theorem wRedIR_evalM (vec : Bool) (m : Mode) (x : Binary64) :
+    (wRedIR vec).evalM m (fun w => ExecFloat.Binary.ofNatBits w)
       (.cons (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64)
         (.cons (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) (.cons x .nil))) =
-      ((wRedM m x).1, (wRedM m x).2.1, (wRedM m x).2.2, ()) := by
+      ((wRedM vec m x).1, (wRedM vec m x).2.1, (wRedM vec m x).2.2, ()) := by
   rw [wRedM, ← w_ite3, wRedIR]
-  simp only [Exp.evalM, Env.get, decide_eq_true_eq, anCWMIR_evalM, d1PHRIR_evalM, Env.pushT,
+  simp only [Exp.evalM, Env.get, decide_eq_true_eq, anCWMIR_evalM, wPHIR_evalM, Env.pushT,
     List.reverseAux]
 
 end Mathri.Sin
