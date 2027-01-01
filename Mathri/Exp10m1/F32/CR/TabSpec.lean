@@ -14,7 +14,7 @@ every input it does not list; those it lists are evaluated in each mode (`fast_s
 -/
 module
 
-public import Mathri.Exp2.F32.CR.FastM
+public import Mathri.Exp2.F32.CR.CellKer
 public import Mathri.Exp2.F32.CR.RedInv
 public import Mathri.Exp2.F32.CR.Tab128
 public import Mathri.Exp2.F32.CR.Tail7
@@ -228,12 +228,12 @@ theorem kF_spec (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hlo : 1 / 64 ≤ |
 
 private theorem ints_off : (x1Ints.all fun p => !range.has p.1) = true := by decide
 
-/-- **The fast path rounds correctly**, from the axiom and the checks of the listed inputs. -/
-theorem fast_spec (m : Mode) {near : List (ℕ × ℕ)} {hard : List (ℕ × List ℕ)}
-    (h : HardOK range true kF near hard) (hax : Mathri.TMD.Exp10m1fCell near) {x : Binary32}
+/-- What the axiom says of the kernel. -/
+theorem fast_cell (m : Mode) {near : List (ℕ × ℕ)}
+    (hax : Mathri.TMD.Exp10m1fCell near) {x : Binary32}
     (hx : F32.Fin32 x) (hR : range.has (ExecFloat.Binary.toNatBits x) = true)
     (hlo : F32.wordAbs32 range.lo ≤ |F32.val x|) (hhi : |F32.val x| < F32.wordAbs32 range.hi) :
-    F32.IsRound m (e10m1 (F32.val x)) (rndM m (kF m x)) := by
+    CellKer true near x (e10m1 (F32.val x)) (kF m x) := by
   rw [show F32.wordAbs32 range.lo = 1 / 64 by unfold range F32.wordAbs32; norm_num] at hlo
   rw [show F32.wordAbs32 range.hi = 15 / 2 by unfold range F32.wordAbs32; norm_num] at hhi
   unfold e10m1
@@ -263,8 +263,15 @@ theorem fast_spec (m : Mode) {near : List (ℕ × ℕ)} {hard : List (ℕ × Lis
     exact absurd this (by decide))
   unfold Mathri.TMD.exp10m1fCellB at hc
   rw [ite_eq_right (not_lt.2 hlo)] at hc
-  exact fast_isRound h hR (v := (10 : ℝ) ^ F32.val x - 1) (b := 1 / 2 ^ 49) (b' := 5 / 2 ^ 52)
-    (sgn_iff hx h0 hneg) hv0 hv1 (by norm_num) (by norm_num) hc yf ye
+  exact ⟨1 / 2 ^ 49, 5 / 2 ^ 52, sgn_iff hx h0 hneg, hv0, hv1, by norm_num, by norm_num, hc, yf, ye⟩
+
+/-- **The fast path rounds correctly**, from the axiom and the checks of the listed inputs. -/
+theorem fast_spec (m : Mode) {near : List (ℕ × ℕ)} {hard : List (ℕ × List ℕ)}
+    (h : HardOK range true kF near hard) (hax : Mathri.TMD.Exp10m1fCell near) {x : Binary32}
+    (hx : F32.Fin32 x) (hR : range.has (ExecFloat.Binary.toNatBits x) = true)
+    (hlo : F32.wordAbs32 range.lo ≤ |F32.val x|) (hhi : |F32.val x| < F32.wordAbs32 range.hi) :
+    F32.IsRound m (e10m1 (F32.val x)) (rndM m (kF m x)) :=
+  (fast_cell m hax hx hR hlo hhi).isRound h hR
 
 /-- **The program**: the fast path in front of a program that keeps the promise in the mode `m`. -/
 theorem fn_spec (m : Mode) {near : List (ℕ × ℕ)} {hard : List (ℕ × List ℕ)}

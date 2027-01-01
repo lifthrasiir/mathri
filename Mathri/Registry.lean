@@ -137,11 +137,13 @@ public import Mathri.Exp.F32.CR.NoFma
 public import Mathri.Exp.F32.P0.Gen
 public import Mathri.Exp.F32.P0.GenTab
 public import Mathri.Exp.F32.P0.GenDir
+public import Mathri.Exp.F32.P0.GenAny
 public import Mathri.Exp.F32.P0.GenDirScalar
 public import Mathri.Exp.F32.P6.Gen
 public import Mathri.Exp.F32.P16.Gen
 public import Mathri.Exp.F32.P20.Gen
 public import Mathri.Exp.F32.QuickInst
+public import Mathri.Exp.F32.AnyMode.Inst
 public import Mathri.Exp.F32.P0.NoFma
 public import Mathri.Exp.F32.P6.NoFma
 public import Mathri.Exp.F32.P16.NoFma
@@ -156,11 +158,13 @@ public import Mathri.Exp2.F32.CR.NoFma
 public import Mathri.Exp2.F32.P0.Gen
 public import Mathri.Exp2.F32.P0.GenTab
 public import Mathri.Exp2.F32.P0.GenDir
+public import Mathri.Exp2.F32.P0.GenAny
 public import Mathri.Exp2.F32.P0.GenDirScalar
 public import Mathri.Exp2.F32.P6.Gen
 public import Mathri.Exp2.F32.P16.Gen
 public import Mathri.Exp2.F32.P20.Gen
 public import Mathri.Exp2.F32.QuickInst
+public import Mathri.Exp2.F32.AnyMode.Inst
 public import Mathri.Exp2.F32.P0.NoFma
 public import Mathri.Exp2.F32.P6.NoFma
 public import Mathri.Exp2.F32.P16.NoFma
@@ -719,11 +723,13 @@ public import Mathri.Exp10.F32.CR.NoFma
 public import Mathri.Exp10.F32.P0.Gen
 public import Mathri.Exp10.F32.P0.GenTab
 public import Mathri.Exp10.F32.P0.GenDir
+public import Mathri.Exp10.F32.P0.GenAny
 public import Mathri.Exp10.F32.P0.GenDirScalar
 public import Mathri.Exp10.F32.P7.Gen
 public import Mathri.Exp10.F32.P16.Gen
 public import Mathri.Exp10.F32.P20.Gen
 public import Mathri.Exp10.F32.QuickInst
+public import Mathri.Exp10.F32.AnyMode.Inst
 public import Mathri.Exp10.F32.P6.NoFma
 public import Mathri.Exp10.F32.P16.NoFma
 public import Mathri.Exp10.F64.P0.Gen
@@ -740,12 +746,14 @@ public import Mathri.Exp10.F64.IN.Gen
 public import Mathri.Exp2m1.Promise
 public import Mathri.Exp2m1.F32.CR.Gen
 public import Mathri.Exp2m1.F32.CR.GenTab
+public import Mathri.Exp2m1.F32.CR.GenVec
 public import Mathri.Exp2m1.F32.CR.NoFma
 public import Mathri.Exp2m1.F32.P0.GenDir
 public import Mathri.Exp2m1.F32.P0.GenTab
 public import Mathri.Exp2m1.F32.P3.Gen
 public import Mathri.Exp2m1.F32.P3.NoFma
 public import Mathri.Exp2m1.F32.P14.Gen
+public import Mathri.Exp2m1.F32.QuickInst
 public import Mathri.Exp2m1.F32.P14.NoFma
 public import Mathri.Exp2m1.F64.P0.Gen
 public import Mathri.Exp2m1.F64.P9.Gen
@@ -759,10 +767,12 @@ public import Mathri.Expm1.F32.P0.GenTab
 public import Mathri.Expm1.F32.P3.Gen
 public import Mathri.Expm1.F32.P3.NoFma
 public import Mathri.Expm1.F32.P14.Gen
+public import Mathri.Expm1.F32.QuickInst
 public import Mathri.Expm1.F32.P14.NoFma
 public import Mathri.Expm1.F32.CR.Gen
 public import Mathri.Expm1.F32.CR.GenFma
 public import Mathri.Expm1.F32.CR.GenTab
+public import Mathri.Expm1.F32.CR.GenVec
 public import Mathri.Expm1.F32.CR.NoFma
 public import Mathri.Expm1.F64.P0.Gen
 public import Mathri.Expm1.F64.P9.Gen
@@ -773,12 +783,14 @@ public import Mathri.Expm1.F64.IN.Gen
 public import Mathri.Exp10m1.Promise
 public import Mathri.Exp10m1.F32.CR.Gen
 public import Mathri.Exp10m1.F32.CR.GenTab
+public import Mathri.Exp10m1.F32.CR.GenVec
 public import Mathri.Exp10m1.F32.CR.NoFma
 public import Mathri.Exp10m1.F32.P0.GenDir
 public import Mathri.Exp10m1.F32.P0.GenTab
 public import Mathri.Exp10m1.F32.P4.Gen
 public import Mathri.Exp10m1.F32.P4.NoFma
 public import Mathri.Exp10m1.F32.P14.Gen
+public import Mathri.Exp10m1.F32.QuickInst
 public import Mathri.Exp10m1.F32.P14.NoFma
 public import Mathri.Exp10m1.F64.P0.Gen
 public import Mathri.Exp10m1.F64.P8.Gen
@@ -1076,19 +1088,30 @@ def tanpif : Fam where
   work := [pi32 .tan Pi.F32.P0.Inst.tanpif_p0]
   workNoFma := [pi32 .tan Pi.F32.P0.Inst.tanpif_p0NoFma]
 
-/-- `p0` is `cr`'s table with a quadratic (`Mathri.FastM.tail2F`). The work versions
-`Mathri.Exp2.F32.P0.GenDir` (`cr` inside the family's ends) are what `p0`, `p1`, `p6`, `p16` and the
-FMA-free `p6`, `p16` run outside round-to-nearest (`altModes32`, `altModes32NoFma`).
+/-- `prog` for a program whose theorem rests on the axiom `ax`, its accuracy a `_pN`. -/
+def progAx {C Fn : Type} {F : Family Fn} (mk : C → Impl F) (ax : String) (c : C) : Rung F :=
+  { impl := { mk c with axiom_ := some ax } }
+
+/-- The scalar `p0` with FMA is `cr`'s table kernel inside the family's ends, in every rounding mode
+(`Mathri.Exp2.F32.P0.GenAny`), the other scalar `pN` are binary32 kernels on a table, or Schraudolph's trick,
+in every rounding mode as well (`Mathri.Exp2.F32.AnyMode.Inst`). In the SPMD versions `p0` is that table with a quadratic (`Mathri.FastM.tail2F`).
+The work versions `GenAny.dir` and, without FMA, `Mathri.Exp2.F32.P0.GenDir` are what the SPMD `p0`, `p1`, `p6`,
+`p16` and the FMA-free `p6`, `p16` run outside round-to-nearest (`altModes32`, `altModes32NoFma`).
 Without FMA the scalar `p0`, `p16` and `p20` are the programs of the SPMD versions under other names
 (`Mathri.Exp2.F32.P0.GenDirScalar`), which run `GenDirScalar.noFma` outside round-to-nearest. -/
 def exp2f : Fam where
   F := Exp2.exp2f
   ladder := [
-    rungAt (.p 20) (prog Exp2.ofExp2f Exp2.F32.QuickInst.p20) (prog Exp2.ofExp2f Exp2.F32.P20.Gen.p20),
-    rungAt (.p 16) (prog Exp2.ofExp2f Exp2.F32.QuickInst.p16) (prog Exp2.ofExp2f Exp2.F32.P16.Gen.p16),
-    rungAt (.p 6) (prog Exp2.ofExp2f Exp2.F32.QuickInst.p6) (prog Exp2.ofExp2f Exp2.F32.P6.Gen.p6),
-    rungAt (.p 1) (prog Exp2.ofExp2f Exp2.F32.QuickInst.p0) (prog Exp2.ofExp2f Exp2.F32.Inst.p1),
-    rungAt (.p 0) (prog Exp2.ofExp2f Exp2.F32.QuickInst.p0) (prog Exp2.ofExp2f Exp2.F32.P0.GenTab.certified),
+    rungAt (.p 20) (progAx Exp2.ofExp2f "Mathri.TMD.exp2f_cell" Exp2.F32.AnyMode.Inst.p20)
+      (prog Exp2.ofExp2f Exp2.F32.P20.Gen.p20),
+    rungAt (.p 16) (progAx Exp2.ofExp2f "Mathri.TMD.exp2f_cell" Exp2.F32.AnyMode.Inst.p16)
+      (prog Exp2.ofExp2f Exp2.F32.P16.Gen.p16),
+    rungAt (.p 6) (progAx Exp2.ofExp2f "Mathri.TMD.exp2f_cell" Exp2.F32.AnyMode.Inst.p6)
+      (prog Exp2.ofExp2f Exp2.F32.P6.Gen.p6),
+    rungAt (.p 1) (progAx Exp2.ofExp2f "Mathri.TMD.exp2f_cell" Exp2.F32.P0.GenAny.certified)
+      (prog Exp2.ofExp2f Exp2.F32.Inst.p1),
+    rungAt (.p 0) (progAx Exp2.ofExp2f "Mathri.TMD.exp2f_cell" Exp2.F32.P0.GenAny.certified)
+      (prog Exp2.ofExp2f Exp2.F32.P0.GenTab.certified),
     rungAt .cr (prog Exp2.ofExp2fCR Exp2.F32.QuickInst.cr)
       (prog Exp2.ofExp2fCR Exp2.F32.CR.GenTab.prev)]
   ladderNoFma := [
@@ -1101,27 +1124,29 @@ def exp2f : Fam where
     rungAt (.p 0) (prog Exp2.ofExp2f Exp2.F32.P0.GenDirScalar.p0)
       (prog Exp2.ofExp2f Exp2.F32.P0.NoFma.certified),
     rungAt .cr (prog Exp2.ofExp2fCR Exp2.F32.QuickInst.crNoFma) (prog Exp2.ofExp2fCR Exp2.F32.CR.NoFma.cr)]
-  work := [prog Exp2.ofExp2f Exp2.F32.P0.GenDir.certified]
+  work := [progAx Exp2.ofExp2f "Mathri.TMD.exp2f_cell" Exp2.F32.P0.GenAny.dir]
   workNoFma := [prog Exp2.ofExp2f Exp2.F32.P0.GenDir.noFma,
     prog Exp2.ofExp2f Exp2.F32.P0.GenDirScalar.noFma]
 
-/-- `p0` is `cr`'s table with a quadratic (`Mathri.FastM.tail2F`). The work versions
-`Mathri.Exp.F32.P0.GenDir` (`cr` inside the family's ends) are what `p0`, `p1`, `p6`, `p16` and the
-FMA-free `p6`, `p16` run outside round-to-nearest (`altModes32`, `altModes32NoFma`).
+/-- The scalar `p0` with FMA is `cr`'s table kernel inside the family's ends, in every rounding mode
+(`Mathri.Exp.F32.P0.GenAny`), the other scalar `pN` are as those of `exp2f`
+(`Mathri.Exp.F32.AnyMode.Inst`). In the SPMD versions `p0` is that table with a quadratic (`Mathri.FastM.tail2F`).
+The work versions `GenAny.dir` and, without FMA, `Mathri.Exp.F32.P0.GenDir` are what the SPMD `p0`, `p1`, `p6`,
+`p16` and the FMA-free `p6`, `p16` run outside round-to-nearest (`altModes32`, `altModes32NoFma`).
 Without FMA the scalar `pN` run `Mathri.Exp.F32.P0.GenDirScalar` instead, which takes inputs of
 every magnitude without the shell's branches. -/
 def expf : Fam where
   F := Exp.expf
   ladder := [
-    rungAt (.p 20) (prog Exp.ofExpf Exp.F32.QuickInst.p20)
+    rungAt (.p 20) (progAx Exp.ofExpf "Mathri.TMD.expf_cell" Exp.F32.AnyMode.Inst.p20)
       (prog Exp.ofExpf Exp.F32.P20.Gen.p20),
-    rungAt (.p 16) (prog Exp.ofExpf Exp.F32.QuickInst.p16)
+    rungAt (.p 16) (progAx Exp.ofExpf "Mathri.TMD.expf_cell" Exp.F32.AnyMode.Inst.p16)
       (prog Exp.ofExpf Exp.F32.P16.Gen.p16),
-    rungAt (.p 6) (prog Exp.ofExpf Exp.F32.QuickInst.p6)
+    rungAt (.p 6) (progAx Exp.ofExpf "Mathri.TMD.expf_cell" Exp.F32.AnyMode.Inst.p6)
       (prog Exp.ofExpf Exp.F32.P6.Gen.p6),
-    rungAt (.p 1) (prog Exp.ofExpf Exp.F32.QuickInst.p0)
+    rungAt (.p 1) (progAx Exp.ofExpf "Mathri.TMD.expf_cell" Exp.F32.P0.GenAny.certified)
       (prog Exp.ofExpf Exp.F32.Inst.p1),
-    rungAt (.p 0) (prog Exp.ofExpf Exp.F32.QuickInst.p0)
+    rungAt (.p 0) (progAx Exp.ofExpf "Mathri.TMD.expf_cell" Exp.F32.P0.GenAny.certified)
       (prog Exp.ofExpf Exp.F32.P0.GenTab.certified),
     rungAt .cr (prog Exp.ofExpfCR Exp.F32.QuickInst.cr)
       (prog Exp.ofExpfCR Exp.F32.CR.GenTab.prev)]
@@ -1135,26 +1160,29 @@ def expf : Fam where
     rungAt (.p 0) (prog Exp.ofExpf Exp.F32.P0.NoFma.certified)
       (prog Exp.ofExpfCR Exp.F32.CR.NoFma.cr),
     rungAt .cr (prog Exp.ofExpfCR Exp.F32.QuickInst.crNoFma) (prog Exp.ofExpfCR Exp.F32.CR.NoFma.cr)]
-  work := [prog Exp.ofExpf Exp.F32.P0.GenDir.certified]
+  work := [progAx Exp.ofExpf "Mathri.TMD.expf_cell" Exp.F32.P0.GenAny.dir]
   workNoFma := [prog Exp.ofExpf Exp.F32.P0.GenDir.noFma,
     prog Exp.ofExpf Exp.F32.P0.GenDirScalar.noFma]
 
-/-- `p0` is `cr`'s table with a quadratic (`Mathri.FastM.tail2F`). Without FMA `cr` (with its fast
+/-- The scalar `p0` with FMA is `cr`'s table kernel inside the family's ends, in every rounding mode
+(`Mathri.Exp10.F32.P0.GenAny`), the other scalar `pN` are as those of `exp2f`
+(`Mathri.Exp10.F32.AnyMode.Inst`). In the SPMD versions `p0` is that table with a quadratic
+(`Mathri.FastM.tail2F`). Without FMA `cr` (with its fast
 path) is faster than the `p0` program (`Mathri.Exp10.F32.P0.Gen`), so that serves no name. The work
-versions `Mathri.Exp10.F32.P0.GenDir` (`cr` inside the family's ends) are what `p0`, `p7`, `p16` and
+versions `GenAny.dir` and, without FMA, `Mathri.Exp10.F32.P0.GenDir` are what the SPMD `p0`, `p7`, `p16` and
 the FMA-free `p6`, `p16` run outside round-to-nearest (`altModes32`, `altModes32NoFma`).
 Without FMA the scalar `pN` run `Mathri.Exp10.F32.P0.GenDirScalar` instead, which takes inputs of
 every magnitude without the shell's branches. -/
 def exp10f : Fam where
   F := Exp10.exp10f
   ladder := [
-    rungAt (.p 20) (prog Exp10.ofExp10f Exp10.F32.QuickInst.p20)
+    rungAt (.p 20) (progAx Exp10.ofExp10f "Mathri.TMD.exp10f_cell" Exp10.F32.AnyMode.Inst.p20)
       (prog Exp10.ofExp10f Exp10.F32.P20.Gen.p20),
-    rungAt (.p 16) (prog Exp10.ofExp10f Exp10.F32.QuickInst.p16)
+    rungAt (.p 16) (progAx Exp10.ofExp10f "Mathri.TMD.exp10f_cell" Exp10.F32.AnyMode.Inst.p16)
       (prog Exp10.ofExp10f Exp10.F32.P16.Gen.p16),
-    rungAt (.p 7) (prog Exp10.ofExp10f Exp10.F32.QuickInst.p7)
+    rungAt (.p 7) (progAx Exp10.ofExp10f "Mathri.TMD.exp10f_cell" Exp10.F32.AnyMode.Inst.p7)
       (prog Exp10.ofExp10f Exp10.F32.P7.Gen.p7),
-    rungAt (.p 0) (prog Exp10.ofExp10f Exp10.F32.QuickInst.p0)
+    rungAt (.p 0) (progAx Exp10.ofExp10f "Mathri.TMD.exp10f_cell" Exp10.F32.P0.GenAny.certified)
       (prog Exp10.ofExp10f Exp10.F32.P0.GenTab.certified),
     rungAt .cr (prog Exp10.ofExp10fCR Exp10.F32.QuickInst.cr)
       (prog Exp10.ofExp10fCR Exp10.F32.CR.GenTab.prev)]
@@ -1166,7 +1194,7 @@ def exp10f : Fam where
     rungAt (.p 6) (prog Exp10.ofExp10f Exp10.F32.QuickInst.p6NoFma)
       (prog Exp10.ofExp10f Exp10.F32.P6.NoFma.certified),
     rungAt .cr (prog Exp10.ofExp10fCR Exp10.F32.QuickInst.crNoFma) (prog Exp10.ofExp10fCR Exp10.F32.CR.NoFma.cr)]
-  work := [prog Exp10.ofExp10f Exp10.F32.P0.GenDir.certified]
+  work := [progAx Exp10.ofExp10f "Mathri.TMD.exp10f_cell" Exp10.F32.P0.GenAny.dir]
   workNoFma := [prog Exp10.ofExp10f Exp10.F32.P0.GenDir.noFma,
     prog Exp10.ofExp10f Exp10.F32.P0.GenDirScalar.noFma]
 
@@ -1174,43 +1202,53 @@ def exp10f : Fam where
 scalar `p3`, with FMA and without. Outside round-to-nearest it, `p3` and `p14` run a work version:
 with FMA `mathri_exp2m1f_p0_tab_dir` of the same module (`cr` with the family's `+∞`), without
 `Mathri.Exp2m1.F32.P0.GenDir` (`cr` with that `+∞`). The older `p0` (`Mathri.Exp2m1.F32.P0.Gen`) is
-their slow path. -/
+their slow path. In the scalar
+versions with FMA a block takes the trivial results in front of the slow path: `Mathri.Exp2m1.F32.QuickInst`,
+whose `p0`, in every mode, is what `p0`, `p3` and `p14` run outside round-to-nearest. -/
 def exp2m1f : Fam where
   F := Exp2m1.exp2m1f
-  ladder := [prog Exp2m1.ofExp2m1f Exp2m1.F32.P14.Gen.p14,
-    rungAt (.p 3) (prog Exp2m1.ofExp2m1f Exp2m1.F32.P0.GenTab.certified)
+  ladder := [rungAt (.p 14) (prog Exp2m1.ofExp2m1f Exp2m1.F32.QuickInst.p14)
+      (prog Exp2m1.ofExp2m1f Exp2m1.F32.P14.Gen.p14),
+    rungAt (.p 3) (prog Exp2m1.ofExp2m1f Exp2m1.F32.QuickInst.p0rn)
       (prog Exp2m1.ofExp2m1f Exp2m1.F32.P3.Gen.p3),
-    prog Exp2m1.ofExp2m1f Exp2m1.F32.P0.GenTab.certified,
-    rungAt .cr (prog Exp2m1.ofExp2m1fCR Exp2m1.F32.CR.GenTab.cr)
-      (prog Exp2m1.ofExp2m1fCR Exp2m1.F32.CR.GenTab.prev)]
+    rungAt (.p 0) (prog Exp2m1.ofExp2m1f Exp2m1.F32.QuickInst.p0rn)
+      (prog Exp2m1.ofExp2m1f Exp2m1.F32.P0.GenTab.certified),
+    rungAt .cr (prog Exp2m1.ofExp2m1fCR Exp2m1.F32.QuickInst.cr)
+      (prog Exp2m1.ofExp2m1fCR Exp2m1.F32.CR.GenVec.cr)]
   ladderNoFma := [prog Exp2m1.ofExp2m1f Exp2m1.F32.P14.NoFma.certified,
     rungAt (.p 3) (prog Exp2m1.ofExp2m1f Exp2m1.F32.P0.GenTab.noFma)
       (prog Exp2m1.ofExp2m1f Exp2m1.F32.P3.NoFma.certified),
     prog Exp2m1.ofExp2m1f Exp2m1.F32.P0.GenTab.noFma,
     prog Exp2m1.ofExp2m1fCR Exp2m1.F32.CR.NoFma.cr]
-  work := [prog Exp2m1.ofExp2m1f Exp2m1.F32.P0.GenTab.dir]
+  work := [prog Exp2m1.ofExp2m1f Exp2m1.F32.P0.GenTab.dir,
+    prog Exp2m1.ofExp2m1f Exp2m1.F32.QuickInst.p0]
   workNoFma := [prog Exp2m1.ofExp2m1f Exp2m1.F32.P0.GenDir.certified]
 
 /-- `p0` is a program in binary64 arithmetic (`Mathri.Expm1.F32.P0.GenTab`), which also serves the
 scalar `p3`, with FMA and without. Outside round-to-nearest it, `p3` and `p14` run a work version:
 with FMA `mathri_expm1f_p0_tab_dir` of the same module (`cr` with the family's `+∞`), without the
 older `p0` (`Mathri.Expm1.F32.P0.Gen`). The older `p0` (`Mathri.Expm1.F32.P0.Gen`) is their slow
-path. -/
+path. In the scalar
+versions with FMA a block takes the trivial results in front of the slow path: `Mathri.Expm1.F32.QuickInst`,
+whose `p0`, in every mode, is what `p0`, `p3` and `p14` run outside round-to-nearest. -/
 def expm1f : Fam where
   F := Expm1.expm1f
   ladder := [
-    prog Expm1.ofExpm1f Expm1.F32.P14.Gen.p14,
-    rungAt (.p 3) (prog Expm1.ofExpm1f Expm1.F32.P0.GenTab.certified)
+    rungAt (.p 14) (prog Expm1.ofExpm1f Expm1.F32.QuickInst.p14)
+      (prog Expm1.ofExpm1f Expm1.F32.P14.Gen.p14),
+    rungAt (.p 3) (prog Expm1.ofExpm1f Expm1.F32.QuickInst.p0rn)
       (prog Expm1.ofExpm1f Expm1.F32.P3.Gen.p3),
-    prog Expm1.ofExpm1f Expm1.F32.P0.GenTab.certified,
-    rungAt .cr (prog (Expm1.ofExpm1fCR · "Mathri.TMD.expm1f_cell") Expm1.F32.CR.GenTab.cr)
-      (prog (Expm1.ofExpm1fCR · "Mathri.TMD.expm1f_cell") Expm1.F32.CR.GenTab.prev)]
+    rungAt (.p 0) (prog Expm1.ofExpm1f Expm1.F32.QuickInst.p0rn)
+      (prog Expm1.ofExpm1f Expm1.F32.P0.GenTab.certified),
+    rungAt .cr (prog (Expm1.ofExpm1fCR · "Mathri.TMD.expm1f_cell") Expm1.F32.QuickInst.cr)
+      (prog (Expm1.ofExpm1fCR · "Mathri.TMD.expm1f_cell") Expm1.F32.CR.GenVec.cr)]
   ladderNoFma := [prog Expm1.ofExpm1f Expm1.F32.P14.NoFma.certified,
     rungAt (.p 3) (prog Expm1.ofExpm1f Expm1.F32.P0.GenTab.noFma)
       (prog Expm1.ofExpm1f Expm1.F32.P3.NoFma.certified),
     prog Expm1.ofExpm1f Expm1.F32.P0.GenTab.noFma,
     prog (Expm1.ofExpm1fCR · "Mathri.TMD.expm1f_cell") Expm1.F32.CR.NoFma.cr]
   work := [prog Expm1.ofExpm1f Expm1.F32.P0.GenTab.dir,
+    prog Expm1.ofExpm1f Expm1.F32.QuickInst.p0,
     prog Expm1.ofExpm1f Expm1.F32.P0.Gen.certified]
   workNoFma := [prog Expm1.ofExpm1f Expm1.F32.P0.Gen.noFma]
 
@@ -1218,21 +1256,26 @@ def expm1f : Fam where
 scalar `p4`, with FMA and without. Outside round-to-nearest it, `p4` and `p14` run a work version:
 with FMA `mathri_exp10m1f_p0_tab_dir` of the same module (`cr` with the family's `+∞`), without
 `Mathri.Exp10m1.F32.P0.GenDir` (`cr` with that `+∞`). The older `p0` (`Mathri.Exp10m1.F32.P0.Gen`)
-is their slow path. -/
+is their slow path. In the scalar
+versions with FMA a block takes the trivial results in front of the slow path: `Mathri.Exp10m1.F32.QuickInst`,
+whose `p0`, in every mode, is what `p0`, `p4` and `p14` run outside round-to-nearest. -/
 def exp10m1f : Fam where
   F := Exp10m1.exp10m1f
-  ladder := [prog Exp10m1.ofExp10m1f Exp10m1.F32.P14.Gen.p14,
-    rungAt (.p 4) (prog Exp10m1.ofExp10m1f Exp10m1.F32.P0.GenTab.certified)
+  ladder := [rungAt (.p 14) (prog Exp10m1.ofExp10m1f Exp10m1.F32.QuickInst.p14)
+      (prog Exp10m1.ofExp10m1f Exp10m1.F32.P14.Gen.p14),
+    rungAt (.p 4) (prog Exp10m1.ofExp10m1f Exp10m1.F32.QuickInst.p0rn)
       (prog Exp10m1.ofExp10m1f Exp10m1.F32.P4.Gen.p4),
-    prog Exp10m1.ofExp10m1f Exp10m1.F32.P0.GenTab.certified,
-    rungAt .cr (prog Exp10m1.ofExp10m1fCR Exp10m1.F32.CR.GenTab.cr)
-      (prog Exp10m1.ofExp10m1fCR Exp10m1.F32.CR.GenTab.prev)]
+    rungAt (.p 0) (prog Exp10m1.ofExp10m1f Exp10m1.F32.QuickInst.p0rn)
+      (prog Exp10m1.ofExp10m1f Exp10m1.F32.P0.GenTab.certified),
+    rungAt .cr (prog Exp10m1.ofExp10m1fCR Exp10m1.F32.QuickInst.cr)
+      (prog Exp10m1.ofExp10m1fCR Exp10m1.F32.CR.GenVec.cr)]
   ladderNoFma := [prog Exp10m1.ofExp10m1f Exp10m1.F32.P14.NoFma.certified,
     rungAt (.p 4) (prog Exp10m1.ofExp10m1f Exp10m1.F32.P0.GenTab.noFma)
       (prog Exp10m1.ofExp10m1f Exp10m1.F32.P4.NoFma.certified),
     prog Exp10m1.ofExp10m1f Exp10m1.F32.P0.GenTab.noFma,
     prog Exp10m1.ofExp10m1fCR Exp10m1.F32.CR.NoFma.cr]
-  work := [prog Exp10m1.ofExp10m1f Exp10m1.F32.P0.GenTab.dir]
+  work := [prog Exp10m1.ofExp10m1f Exp10m1.F32.P0.GenTab.dir,
+    prog Exp10m1.ofExp10m1f Exp10m1.F32.QuickInst.p0]
   workNoFma := [prog Exp10m1.ofExp10m1f Exp10m1.F32.P0.GenDir.certified]
 
 def log10f : Fam where
@@ -3333,39 +3376,38 @@ def crModes32 : List CRMode32 :=
        rw [Erased.out_mk]; exact (Exp10.F32.CR.GenTab.prev_spec m).1 x hx,
      "Mathri.Exp10.F32.CR.GenFma.spec"⟩,
    ⟨Exp2m1.exp2m1f, .mk fun x => (2 : ℝ) ^ x - 1, fun _ => True,
-     Exp2m1.ofExp2m1fCR Exp2m1.F32.CR.GenTab.cr, rfl, fun {m} _ x hx _ h0 => by
+     Exp2m1.ofExp2m1fCR Exp2m1.F32.QuickInst.cr, rfl, fun {m} _ x hx _ h0 => by
        rw [Erased.out_mk] at h0 ⊢
-       exact (Exp2m1.F32.CR.GenTab.spec m).1 x hx fun e => h0 (by rw [e, Real.rpow_zero, sub_self]),
-     "Mathri.Exp2m1.F32.CR.GenTab.spec"⟩,
+       exact (Exp2m1.F32.QuickInst.cr_spec m).1 x hx fun e => h0 (by rw [e, Real.rpow_zero, sub_self]),
+     "Mathri.Exp2m1.F32.QuickInst.cr_spec"⟩,
    ⟨Exp2m1.exp2m1f, .mk fun x => (2 : ℝ) ^ x - 1, fun _ => True,
-     Exp2m1.ofExp2m1fCR Exp2m1.F32.CR.GenTab.prev, rfl, fun {m} _ x hx _ h0 => by
+     Exp2m1.ofExp2m1fCR Exp2m1.F32.CR.GenVec.cr, rfl, fun {m} _ x hx _ h0 => by
        rw [Erased.out_mk] at h0 ⊢
-       exact (Exp2m1.F32.CR.GenTab.prev_spec m).1 x hx fun e => h0
-         (by rw [e, Real.rpow_zero, sub_self]),
-     "Mathri.Exp2m1.F32.CR.Gen.spec"⟩,
+       exact (Exp2m1.F32.CR.GenVec.spec m).1 x hx fun e => h0 (by rw [e, Real.rpow_zero, sub_self]),
+     "Mathri.Exp2m1.F32.CR.GenVec.spec"⟩,
    ⟨Expm1.expm1f, .mk fun x => Real.exp x - 1, fun _ => True,
-     Expm1.ofExpm1fCR Expm1.F32.CR.GenTab.cr "Mathri.TMD.expm1f_cell", rfl, fun {m} _ x hx _
-       h0 => by
+     Expm1.ofExpm1fCR Expm1.F32.CR.GenVec.cr "Mathri.TMD.expm1f_cell", rfl, fun {m} _ x hx _ h0 => by
        rw [Erased.out_mk] at h0 ⊢
-       exact (Expm1.F32.CR.GenTab.spec m).1 x hx fun e => h0 (by rw [e, Real.exp_zero, sub_self]),
-     "Mathri.Expm1.F32.CR.GenTab.spec"⟩,
-   ⟨Expm1.expm1f, .mk fun x => Real.exp x - 1, fun _ => True,
-     Expm1.ofExpm1fCR Expm1.F32.CR.GenTab.prev "Mathri.TMD.expm1f_cell", rfl, fun {m} _ x hx _
-       h0 => by
-       rw [Erased.out_mk] at h0 ⊢
-       exact (Expm1.F32.CR.GenTab.prev_spec m).1 x hx fun e => h0
-         (by rw [e, Real.exp_zero, sub_self]),
-     "Mathri.Expm1.F32.CR.GenFma.spec"⟩,
+       exact (Expm1.F32.CR.GenVec.spec m).1 x hx fun e => h0 (by rw [e, Real.exp_zero, sub_self]),
+     "Mathri.Expm1.F32.CR.GenVec.spec"⟩,
    ⟨Exp10m1.exp10m1f, .mk Exp10m1.e10m1, fun _ => True,
-     Exp10m1.ofExp10m1fCR Exp10m1.F32.CR.GenTab.cr, rfl, fun {m} _ x hx _ h0 => by
+     Exp10m1.ofExp10m1fCR Exp10m1.F32.CR.GenVec.cr, rfl, fun {m} _ x hx _ h0 => by
        rw [Erased.out_mk] at h0 ⊢
-       exact (Exp10m1.F32.CR.GenTab.spec m).1 x hx fun e => h0 (by
+       exact (Exp10m1.F32.CR.GenVec.spec m).1 x hx fun e => h0 (by
          unfold Exp10m1.e10m1; rw [e, Real.rpow_zero, sub_self]),
-     "Mathri.Exp10m1.F32.CR.GenTab.spec"⟩,
+     "Mathri.Exp10m1.F32.CR.GenVec.spec"⟩,
+   ⟨Expm1.expm1f, .mk fun x => Real.exp x - 1, fun _ => True,
+     Expm1.ofExpm1fCR Expm1.F32.QuickInst.cr "Mathri.TMD.expm1f_cell", rfl, fun {m} _ x hx _
+       h0 => by
+       rw [Erased.out_mk] at h0 ⊢
+       exact (Expm1.F32.QuickInst.cr_spec m).1 x hx fun e => h0 (by rw [e, Real.exp_zero, sub_self]),
+     "Mathri.Expm1.F32.QuickInst.cr_spec"⟩,
    ⟨Exp10m1.exp10m1f, .mk Exp10m1.e10m1, fun _ => True,
-     Exp10m1.ofExp10m1fCR Exp10m1.F32.CR.GenTab.prev, rfl, fun {m} _ x hx _ h0 => by
-       rw [Erased.out_mk] at h0 ⊢; exact Exp10m1.F32.CR.Gen.isRound m x hx h0,
-     "Mathri.Exp10m1.F32.CR.Gen.spec"⟩,
+     Exp10m1.ofExp10m1fCR Exp10m1.F32.QuickInst.cr, rfl, fun {m} _ x hx _ h0 => by
+       rw [Erased.out_mk] at h0 ⊢
+       exact (Exp10m1.F32.QuickInst.cr_spec m).1 x hx fun e => h0 (by
+         unfold Exp10m1.e10m1; rw [e, Real.rpow_zero, sub_self]),
+     "Mathri.Exp10m1.F32.QuickInst.cr_spec"⟩,
    ⟨Log10.log10f, .mk (Real.logb 10), (0 < ·), Log10.ofLog10fCR Log10.F32.CR.LK.Gen.cr, rfl,
      fun {m} _ x hx hd _ => by rw [Erased.out_mk]; exact (Log10.F32.CR.LK.Gen.spec m).1 x hx hd,
      "Mathri.Log10.F32.CR.LK.Gen.spec"⟩,
@@ -3866,12 +3908,36 @@ def anyModes32 : List AnyMode32 :=
      "Mathri.Cbrt.F32.P3.Gen.any",
    Cbrt.anyCbrtf Cbrt.F32.P2.Gen.p2 Cbrt.F32.P2.Gen.any
      "Mathri.Cbrt.F32.P2.Gen.any",
-   Exp2.anyExp2f Exp2.F32.P0.GenDir.certified Exp2.F32.P0.GenDir.any
-     "Mathri.Exp2.F32.P0.GenDir.any" (some "Mathri.TMD.exp2f_cell"),
-   Exp.anyExpf Exp.F32.P0.GenDir.certified Exp.F32.P0.GenDir.any
-     "Mathri.Exp.F32.P0.GenDir.any" (some "Mathri.TMD.expf_cell"),
-   Exp10.anyExp10f Exp10.F32.P0.GenDir.certified Exp10.F32.P0.GenDir.any
-     "Mathri.Exp10.F32.P0.GenDir.any" (some "Mathri.TMD.exp10f_cell"),
+   Exp2.anyExp2f Exp2.F32.P0.GenAny.certified Exp2.F32.P0.GenAny.any
+     "Mathri.Exp2.F32.P0.GenAny.any" (some "Mathri.TMD.exp2f_cell"),
+   Exp2.anyExp2f Exp2.F32.AnyMode.Inst.p6 Exp2.F32.AnyMode.Inst.p6_any
+     "Mathri.Exp2.F32.AnyMode.Inst.p6_any" (some "Mathri.TMD.exp2f_cell"),
+   Exp2.anyExp2f Exp2.F32.AnyMode.Inst.p16 Exp2.F32.AnyMode.Inst.p16_any
+     "Mathri.Exp2.F32.AnyMode.Inst.p16_any" (some "Mathri.TMD.exp2f_cell"),
+   Exp2.anyExp2f Exp2.F32.AnyMode.Inst.p20 Exp2.F32.AnyMode.Inst.p20_any
+     "Mathri.Exp2.F32.AnyMode.Inst.p20_any" (some "Mathri.TMD.exp2f_cell"),
+   Exp2.anyExp2f Exp2.F32.P0.GenAny.dir Exp2.F32.P0.GenAny.dir_any
+     "Mathri.Exp2.F32.P0.GenAny.dir_any" (some "Mathri.TMD.exp2f_cell"),
+   Exp.anyExpf Exp.F32.P0.GenAny.certified Exp.F32.P0.GenAny.any
+     "Mathri.Exp.F32.P0.GenAny.any" (some "Mathri.TMD.expf_cell"),
+   Exp.anyExpf Exp.F32.AnyMode.Inst.p6 Exp.F32.AnyMode.Inst.p6_any
+     "Mathri.Exp.F32.AnyMode.Inst.p6_any" (some "Mathri.TMD.expf_cell"),
+   Exp.anyExpf Exp.F32.AnyMode.Inst.p16 Exp.F32.AnyMode.Inst.p16_any
+     "Mathri.Exp.F32.AnyMode.Inst.p16_any" (some "Mathri.TMD.expf_cell"),
+   Exp.anyExpf Exp.F32.AnyMode.Inst.p20 Exp.F32.AnyMode.Inst.p20_any
+     "Mathri.Exp.F32.AnyMode.Inst.p20_any" (some "Mathri.TMD.expf_cell"),
+   Exp.anyExpf Exp.F32.P0.GenAny.dir Exp.F32.P0.GenAny.dir_any
+     "Mathri.Exp.F32.P0.GenAny.dir_any" (some "Mathri.TMD.expf_cell"),
+   Exp10.anyExp10f Exp10.F32.P0.GenAny.certified Exp10.F32.P0.GenAny.any
+     "Mathri.Exp10.F32.P0.GenAny.any" (some "Mathri.TMD.exp10f_cell"),
+   Exp10.anyExp10f Exp10.F32.AnyMode.Inst.p7 Exp10.F32.AnyMode.Inst.p7_any
+     "Mathri.Exp10.F32.AnyMode.Inst.p7_any" (some "Mathri.TMD.exp10f_cell"),
+   Exp10.anyExp10f Exp10.F32.AnyMode.Inst.p16 Exp10.F32.AnyMode.Inst.p16_any
+     "Mathri.Exp10.F32.AnyMode.Inst.p16_any" (some "Mathri.TMD.exp10f_cell"),
+   Exp10.anyExp10f Exp10.F32.AnyMode.Inst.p20 Exp10.F32.AnyMode.Inst.p20_any
+     "Mathri.Exp10.F32.AnyMode.Inst.p20_any" (some "Mathri.TMD.exp10f_cell"),
+   Exp10.anyExp10f Exp10.F32.P0.GenAny.dir Exp10.F32.P0.GenAny.dir_any
+     "Mathri.Exp10.F32.P0.GenAny.dir_any" (some "Mathri.TMD.exp10f_cell"),
    Log.anyLogf Log.F32.P0.Gen.certified Log.F32.P0.Gen.any "Mathri.Log.F32.P0.Gen.any",
     Log.anyLogf Log.F32.P5.Gen.p5 Log.F32.P5.Gen.any "Mathri.Log.F32.P5.Gen.any",
     Log.anyLogf Log.F32.P16.Gen.p16 Log.F32.P16.Gen.any "Mathri.Log.F32.P16.Gen.any",
@@ -3915,10 +3981,16 @@ def anyModes32 : List AnyMode32 :=
    Expm1.anyExpm1f Expm1.F32.P0.Gen.certified Expm1.F32.P0.Gen.any "Mathri.Expm1.F32.P0.Gen.any",
    Expm1.anyExpm1f Expm1.F32.P0.GenTab.dir Expm1.F32.P0.GenTab.dir_any
      "Mathri.Expm1.F32.P0.GenTab.dir_any" (some "Mathri.TMD.expm1f_cell"),
+   Expm1.anyExpm1f Expm1.F32.QuickInst.p0 Expm1.F32.QuickInst.p0_any
+     "Mathri.Expm1.F32.QuickInst.p0_any" (some "Mathri.TMD.expm1f_cell"),
    Exp2m1.anyExp2m1f Exp2m1.F32.P0.GenTab.dir Exp2m1.F32.P0.GenTab.dir_any
      "Mathri.Exp2m1.F32.P0.GenTab.dir_any" (some "Mathri.TMD.exp2m1f_cell"),
+   Exp2m1.anyExp2m1f Exp2m1.F32.QuickInst.p0 Exp2m1.F32.QuickInst.p0_any
+     "Mathri.Exp2m1.F32.QuickInst.p0_any" (some "Mathri.TMD.exp2m1f_cell"),
    Exp10m1.anyExp10m1f Exp10m1.F32.P0.GenTab.dir Exp10m1.F32.P0.GenTab.dir_any
      "Mathri.Exp10m1.F32.P0.GenTab.dir_any" (some "Mathri.TMD.exp10m1f_cell"),
+   Exp10m1.anyExp10m1f Exp10m1.F32.QuickInst.p0 Exp10m1.F32.QuickInst.p0_any
+     "Mathri.Exp10m1.F32.QuickInst.p0_any" (some "Mathri.TMD.exp10m1f_cell"),
    Log10.anyLog10f Log10.F32.P0.Gen.certified Log10.F32.P0.Gen.any "Mathri.Log10.F32.P0.Gen.any",
    Log1p.anyLog1pf Log1p.F32.P0.Inst.log1pf_p0 Log1p.F32.P0.Inst.log1pf_p0_any
      "Mathri.Log1p.F32.P0.Inst.log1pf_p0_any",
@@ -4019,66 +4091,66 @@ def anyModes32Of2NoFma : List AnyMode32Of2 :=
   [Atan2.anyAtan2f Atan2.F32.P0.Gen.noFma Atan2.F32.P0.Gen.noFma_any
      "Mathri.Atan2.F32.P0.Gen.noFma_any"]
 
-/-- `mathri_exp2f_p0` keeps its promise in every rounding mode: `mathri_exp2f_p0_dir` outside
+/-- The SPMD `mathri_exp2f_p0` keeps its promise in every rounding mode: `mathri_exp2f_p0_dir` outside
 round-to-nearest, on the axiom `Mathri.TMD.exp2f_cell`. -/
 theorem exp2f_p0_any (m : IR.Mode) :
-    Exp2.Exp2Spec32 (Exp2.F32.P0.GenTab.certified.fn.runAlt Exp2.F32.P0.GenDir.certified.fn m) 0 :=
-  Exp2.exp2f_alt _ _ Exp2.F32.P0.GenDir.any (by decide) m
+    Exp2.Exp2Spec32 (Exp2.F32.P0.GenTab.certified.fn.runAlt Exp2.F32.P0.GenAny.dir.fn m) 0 :=
+  Exp2.exp2f_alt _ _ Exp2.F32.P0.GenAny.dir_any (by decide) m
 
-/-- `mathri_expf_p0` keeps its promise in every rounding mode: `mathri_expf_p0_dir` outside
+/-- The SPMD `mathri_expf_p0` keeps its promise in every rounding mode: `mathri_expf_p0_dir` outside
 round-to-nearest, on the axiom `Mathri.TMD.expf_cell`. -/
 theorem expf_p0_any (m : IR.Mode) :
-    Exp.ExpSpec32 (Exp.F32.P0.GenTab.certified.fn.runAlt Exp.F32.P0.GenDir.certified.fn m) 0 :=
-  Exp.expf_alt _ _ Exp.F32.P0.GenDir.any (by decide) m
+    Exp.ExpSpec32 (Exp.F32.P0.GenTab.certified.fn.runAlt Exp.F32.P0.GenAny.dir.fn m) 0 :=
+  Exp.expf_alt _ _ Exp.F32.P0.GenAny.dir_any (by decide) m
 
-/-- `mathri_exp10f_p0` keeps its promise in every rounding mode: `mathri_exp10f_p0_dir` outside
+/-- The SPMD `mathri_exp10f_p0` keeps its promise in every rounding mode: `mathri_exp10f_p0_dir` outside
 round-to-nearest, on the axiom `Mathri.TMD.exp10f_cell`. -/
 theorem exp10f_p0_any (m : IR.Mode) :
-    Exp10.Exp10Spec32 (Exp10.F32.P0.GenTab.certified.fn.runAlt Exp10.F32.P0.GenDir.certified.fn m)
+    Exp10.Exp10Spec32 (Exp10.F32.P0.GenTab.certified.fn.runAlt Exp10.F32.P0.GenAny.dir.fn m)
       0 :=
-  Exp10.exp10f_alt _ _ Exp10.F32.P0.GenDir.any (by decide) m
+  Exp10.exp10f_alt _ _ Exp10.F32.P0.GenAny.dir_any (by decide) m
 
-/-- `mathri_exp2f_p1` keeps its promise in every rounding mode: `mathri_exp2f_p0_dir` outside
+/-- The SPMD `mathri_exp2f_p1` keeps its promise in every rounding mode: `mathri_exp2f_p0_dir` outside
 round-to-nearest, on the axiom `Mathri.TMD.exp2f_cell`. -/
 theorem exp2f_p1_any (m : IR.Mode) :
-    Exp2.Exp2Spec32 (Exp2.F32.Inst.p1.fn.runAlt Exp2.F32.P0.GenDir.certified.fn m) 1 :=
-  Exp2.exp2f_alt _ _ Exp2.F32.P0.GenDir.any (by decide) m
+    Exp2.Exp2Spec32 (Exp2.F32.Inst.p1.fn.runAlt Exp2.F32.P0.GenAny.dir.fn m) 1 :=
+  Exp2.exp2f_alt _ _ Exp2.F32.P0.GenAny.dir_any (by decide) m
 
-/-- `mathri_exp2f_p6` keeps its promise in every rounding mode: `mathri_exp2f_p0_dir` outside
+/-- The SPMD `mathri_exp2f_p6` keeps its promise in every rounding mode: `mathri_exp2f_p0_dir` outside
 round-to-nearest, on the axiom `Mathri.TMD.exp2f_cell`. -/
 theorem exp2f_p6_any (m : IR.Mode) :
-    Exp2.Exp2Spec32 (Exp2.F32.P6.Gen.p6.fn.runAlt Exp2.F32.P0.GenDir.certified.fn m) 6 :=
-  Exp2.exp2f_alt _ _ Exp2.F32.P0.GenDir.any (by decide) m
+    Exp2.Exp2Spec32 (Exp2.F32.P6.Gen.p6.fn.runAlt Exp2.F32.P0.GenAny.dir.fn m) 6 :=
+  Exp2.exp2f_alt _ _ Exp2.F32.P0.GenAny.dir_any (by decide) m
 
-/-- `mathri_exp2f_p20` keeps its promise in every rounding mode: `mathri_exp2f_p0_dir` outside
+/-- The SPMD `mathri_exp2f_p20` keeps its promise in every rounding mode: `mathri_exp2f_p0_dir` outside
 round-to-nearest, on the axiom `Mathri.TMD.exp2f_cell`. -/
 theorem exp2f_p20_any (m : IR.Mode) :
-    Exp2.Exp2Spec32 (Exp2.F32.P20.Gen.p20.fn.runAlt Exp2.F32.P0.GenDir.certified.fn m) 20 :=
-  Exp2.exp2f_alt _ _ Exp2.F32.P0.GenDir.any (by decide) m
+    Exp2.Exp2Spec32 (Exp2.F32.P20.Gen.p20.fn.runAlt Exp2.F32.P0.GenAny.dir.fn m) 20 :=
+  Exp2.exp2f_alt _ _ Exp2.F32.P0.GenAny.dir_any (by decide) m
 
-/-- `mathri_exp2f_p16` keeps its promise in every rounding mode: `mathri_exp2f_p0_dir` outside
+/-- The SPMD `mathri_exp2f_p16` keeps its promise in every rounding mode: `mathri_exp2f_p0_dir` outside
 round-to-nearest, on the axiom `Mathri.TMD.exp2f_cell`. -/
 theorem exp2f_p16_any (m : IR.Mode) :
-    Exp2.Exp2Spec32 (Exp2.F32.P16.Gen.p16.fn.runAlt Exp2.F32.P0.GenDir.certified.fn m) 16 :=
-  Exp2.exp2f_alt _ _ Exp2.F32.P0.GenDir.any (by decide) m
+    Exp2.Exp2Spec32 (Exp2.F32.P16.Gen.p16.fn.runAlt Exp2.F32.P0.GenAny.dir.fn m) 16 :=
+  Exp2.exp2f_alt _ _ Exp2.F32.P0.GenAny.dir_any (by decide) m
 
-/-- `mathri_expf_p1` keeps its promise in every rounding mode: `mathri_expf_p0_dir` outside
+/-- The SPMD `mathri_expf_p1` keeps its promise in every rounding mode: `mathri_expf_p0_dir` outside
 round-to-nearest, on the axiom `Mathri.TMD.expf_cell`. -/
 theorem expf_p1_any (m : IR.Mode) :
-    Exp.ExpSpec32 (Exp.F32.Inst.p1.fn.runAlt Exp.F32.P0.GenDir.certified.fn m) 1 :=
-  Exp.expf_alt _ _ Exp.F32.P0.GenDir.any (by decide) m
+    Exp.ExpSpec32 (Exp.F32.Inst.p1.fn.runAlt Exp.F32.P0.GenAny.dir.fn m) 1 :=
+  Exp.expf_alt _ _ Exp.F32.P0.GenAny.dir_any (by decide) m
 
-/-- `mathri_expf_p6` keeps its promise in every rounding mode: `mathri_expf_p0_dir` outside
+/-- The SPMD `mathri_expf_p6` keeps its promise in every rounding mode: `mathri_expf_p0_dir` outside
 round-to-nearest, on the axiom `Mathri.TMD.expf_cell`. -/
 theorem expf_p6_any (m : IR.Mode) :
-    Exp.ExpSpec32 (Exp.F32.P6.Gen.p6.fn.runAlt Exp.F32.P0.GenDir.certified.fn m) 6 :=
-  Exp.expf_alt _ _ Exp.F32.P0.GenDir.any (by decide) m
+    Exp.ExpSpec32 (Exp.F32.P6.Gen.p6.fn.runAlt Exp.F32.P0.GenAny.dir.fn m) 6 :=
+  Exp.expf_alt _ _ Exp.F32.P0.GenAny.dir_any (by decide) m
 
-/-- `mathri_expf_p20` keeps its promise in every rounding mode: `mathri_expf_p0_dir` outside
+/-- The SPMD `mathri_expf_p20` keeps its promise in every rounding mode: `mathri_expf_p0_dir` outside
 round-to-nearest, on the axiom `Mathri.TMD.expf_cell`. -/
 theorem expf_p20_any (m : IR.Mode) :
-    Exp.ExpSpec32 (Exp.F32.P20.Gen.p20.fn.runAlt Exp.F32.P0.GenDir.certified.fn m) 20 :=
-  Exp.expf_alt _ _ Exp.F32.P0.GenDir.any (by decide) m
+    Exp.ExpSpec32 (Exp.F32.P20.Gen.p20.fn.runAlt Exp.F32.P0.GenAny.dir.fn m) 20 :=
+  Exp.expf_alt _ _ Exp.F32.P0.GenAny.dir_any (by decide) m
 
 /-- The FMA-free `mathri_expf_p20` keeps its promise in every rounding mode: the FMA-free
 `mathri_expf_p0_dir` outside round-to-nearest, on the axiom `Mathri.TMD.expf_cell`. -/
@@ -4086,11 +4158,11 @@ theorem expf_p20nf_any (m : IR.Mode) :
     Exp.ExpSpec32 (Exp.F32.P20.Gen.p20NoFma.fn.runAlt Exp.F32.P0.GenDir.noFma.fn m) 20 :=
   Exp.expf_alt _ _ Exp.F32.P0.GenDir.noFma_any (by decide) m
 
-/-- `mathri_expf_p16` keeps its promise in every rounding mode: `mathri_expf_p0_dir` outside
+/-- The SPMD `mathri_expf_p16` keeps its promise in every rounding mode: `mathri_expf_p0_dir` outside
 round-to-nearest, on the axiom `Mathri.TMD.expf_cell`. -/
 theorem expf_p16_any (m : IR.Mode) :
-    Exp.ExpSpec32 (Exp.F32.P16.Gen.p16.fn.runAlt Exp.F32.P0.GenDir.certified.fn m) 16 :=
-  Exp.expf_alt _ _ Exp.F32.P0.GenDir.any (by decide) m
+    Exp.ExpSpec32 (Exp.F32.P16.Gen.p16.fn.runAlt Exp.F32.P0.GenAny.dir.fn m) 16 :=
+  Exp.expf_alt _ _ Exp.F32.P0.GenAny.dir_any (by decide) m
 
 /-- `mathri_expm1f_p0_tab` keeps its promise in every rounding mode: `mathri_expm1f_p0_tab_dir`
 outside round-to-nearest, on the axiom `Mathri.TMD.expm1f_cell`. -/
@@ -4115,6 +4187,18 @@ theorem expm1f_p14_any (m : IR.Mode) :
       (Expm1.F32.P14.Gen.p14.fn.runAlt Expm1.F32.P0.GenTab.dir.fn m) 14 :=
   Expm1.expm1f_alt Expm1.F32.P14.Gen.p14 Expm1.F32.P0.GenTab.dir
     Expm1.F32.P0.GenTab.dir_any (by decide) m
+
+/-- `mathri_expm1f_p0_scalar` keeps its promise in every rounding mode: `mathri_expm1f_p0_any` outside
+round-to-nearest, on the axiom `Mathri.TMD.expm1f_cell`. -/
+theorem expm1f_p0_scalar_any (m : IR.Mode) :
+    Expm1.Expm1Spec32 (Expm1.F32.QuickInst.p0rn.fn.runAlt Expm1.F32.QuickInst.p0.fn m) 0 :=
+  Expm1.expm1f_alt Expm1.F32.QuickInst.p0rn Expm1.F32.QuickInst.p0 Expm1.F32.QuickInst.p0_any (by decide) m
+
+/-- `mathri_expm1f_p14_scalar` keeps its promise in every rounding mode: `mathri_expm1f_p0_any` outside
+round-to-nearest, on the axiom `Mathri.TMD.expm1f_cell`. -/
+theorem expm1f_p14_scalar_any (m : IR.Mode) :
+    Expm1.Expm1Spec32 (Expm1.F32.QuickInst.p14.fn.runAlt Expm1.F32.QuickInst.p0.fn m) 14 :=
+  Expm1.expm1f_alt Expm1.F32.QuickInst.p14 Expm1.F32.QuickInst.p0 Expm1.F32.QuickInst.p0_any (by decide) m
 
 /-- The FMA-free `mathri_expm1f_p0_tab` keeps its promise in every rounding mode: the FMA-free
 `mathri_expm1f_p0` outside round-to-nearest. -/
@@ -4159,6 +4243,18 @@ theorem exp2m1f_p14_any (m : IR.Mode) :
       (Exp2m1.F32.P14.Gen.p14.fn.runAlt Exp2m1.F32.P0.GenTab.dir.fn m) 14 :=
   Exp2m1.exp2m1f_alt Exp2m1.F32.P14.Gen.p14 Exp2m1.F32.P0.GenTab.dir
     Exp2m1.F32.P0.GenTab.dir_any (by decide) m
+
+/-- `mathri_exp2m1f_p0_scalar` keeps its promise in every rounding mode: `mathri_exp2m1f_p0_any` outside
+round-to-nearest, on the axiom `Mathri.TMD.exp2m1f_cell`. -/
+theorem exp2m1f_p0_scalar_any (m : IR.Mode) :
+    Exp2m1.Exp2m1Spec32 (Exp2m1.F32.QuickInst.p0rn.fn.runAlt Exp2m1.F32.QuickInst.p0.fn m) 0 :=
+  Exp2m1.exp2m1f_alt Exp2m1.F32.QuickInst.p0rn Exp2m1.F32.QuickInst.p0 Exp2m1.F32.QuickInst.p0_any (by decide) m
+
+/-- `mathri_exp2m1f_p14_scalar` keeps its promise in every rounding mode: `mathri_exp2m1f_p0_any` outside
+round-to-nearest, on the axiom `Mathri.TMD.exp2m1f_cell`. -/
+theorem exp2m1f_p14_scalar_any (m : IR.Mode) :
+    Exp2m1.Exp2m1Spec32 (Exp2m1.F32.QuickInst.p14.fn.runAlt Exp2m1.F32.QuickInst.p0.fn m) 14 :=
+  Exp2m1.exp2m1f_alt Exp2m1.F32.QuickInst.p14 Exp2m1.F32.QuickInst.p0 Exp2m1.F32.QuickInst.p0_any (by decide) m
 
 /-- The FMA-free `mathri_exp2m1f_p0_tab` keeps its promise in every rounding mode: 
 `mathri_exp2m1f_p0_dir` outside round-to-nearest, on the axiom `Mathri.TMD.exp2m1f_cell`. -/
@@ -4206,6 +4302,18 @@ theorem exp10m1f_p14_any (m : IR.Mode) :
   Exp10m1.exp10m1f_alt Exp10m1.F32.P14.Gen.p14 Exp10m1.F32.P0.GenTab.dir
     Exp10m1.F32.P0.GenTab.dir_any (by decide) m
 
+/-- `mathri_exp10m1f_p0_scalar` keeps its promise in every rounding mode: `mathri_exp10m1f_p0_any` outside
+round-to-nearest, on the axiom `Mathri.TMD.exp10m1f_cell`. -/
+theorem exp10m1f_p0_scalar_any (m : IR.Mode) :
+    Exp10m1.Exp10m1Spec32 (Exp10m1.F32.QuickInst.p0rn.fn.runAlt Exp10m1.F32.QuickInst.p0.fn m) 0 :=
+  Exp10m1.exp10m1f_alt Exp10m1.F32.QuickInst.p0rn Exp10m1.F32.QuickInst.p0 Exp10m1.F32.QuickInst.p0_any (by decide) m
+
+/-- `mathri_exp10m1f_p14_scalar` keeps its promise in every rounding mode: `mathri_exp10m1f_p0_any` outside
+round-to-nearest, on the axiom `Mathri.TMD.exp10m1f_cell`. -/
+theorem exp10m1f_p14_scalar_any (m : IR.Mode) :
+    Exp10m1.Exp10m1Spec32 (Exp10m1.F32.QuickInst.p14.fn.runAlt Exp10m1.F32.QuickInst.p0.fn m) 14 :=
+  Exp10m1.exp10m1f_alt Exp10m1.F32.QuickInst.p14 Exp10m1.F32.QuickInst.p0 Exp10m1.F32.QuickInst.p0_any (by decide) m
+
 /-- The FMA-free `mathri_exp10m1f_p0_tab` keeps its promise in every rounding mode: 
 `mathri_exp10m1f_p0_dir` outside round-to-nearest, on the axiom `Mathri.TMD.exp10m1f_cell`. -/
 theorem exp10m1f_p0_tabnf_any (m : IR.Mode) :
@@ -4228,17 +4336,17 @@ theorem exp10m1f_p14nf_any (m : IR.Mode) :
   Exp10m1.exp10m1f_alt Exp10m1.F32.P14.NoFma.certified Exp10m1.F32.P0.GenDir.certified
     Exp10m1.F32.P0.GenDir.any (by decide) m
 
-/-- `mathri_exp10f_p7` keeps its promise in every rounding mode: `mathri_exp10f_p0_dir` outside
+/-- The SPMD `mathri_exp10f_p7` keeps its promise in every rounding mode: `mathri_exp10f_p0_dir` outside
 round-to-nearest, on the axiom `Mathri.TMD.exp10f_cell`. -/
 theorem exp10f_p7_any (m : IR.Mode) :
-    Exp10.Exp10Spec32 (Exp10.F32.P7.Gen.p7.fn.runAlt Exp10.F32.P0.GenDir.certified.fn m) 7 :=
-  Exp10.exp10f_alt _ _ Exp10.F32.P0.GenDir.any (by decide) m
+    Exp10.Exp10Spec32 (Exp10.F32.P7.Gen.p7.fn.runAlt Exp10.F32.P0.GenAny.dir.fn m) 7 :=
+  Exp10.exp10f_alt _ _ Exp10.F32.P0.GenAny.dir_any (by decide) m
 
-/-- `mathri_exp10f_p20` keeps its promise in every rounding mode: `mathri_exp10f_p0_dir` outside
+/-- The SPMD `mathri_exp10f_p20` keeps its promise in every rounding mode: `mathri_exp10f_p0_dir` outside
 round-to-nearest, on the axiom `Mathri.TMD.exp10f_cell`. -/
 theorem exp10f_p20_any (m : IR.Mode) :
-    Exp10.Exp10Spec32 (Exp10.F32.P20.Gen.p20.fn.runAlt Exp10.F32.P0.GenDir.certified.fn m) 20 :=
-  Exp10.exp10f_alt _ _ Exp10.F32.P0.GenDir.any (by decide) m
+    Exp10.Exp10Spec32 (Exp10.F32.P20.Gen.p20.fn.runAlt Exp10.F32.P0.GenAny.dir.fn m) 20 :=
+  Exp10.exp10f_alt _ _ Exp10.F32.P0.GenAny.dir_any (by decide) m
 
 /-- The FMA-free `mathri_exp10f_p20` keeps its promise in every rounding mode: the FMA-free
 `mathri_exp10f_p0_dir` outside round-to-nearest, on the axiom `Mathri.TMD.exp10f_cell`. -/
@@ -4246,11 +4354,11 @@ theorem exp10f_p20nf_any (m : IR.Mode) :
     Exp10.Exp10Spec32 (Exp10.F32.P20.Gen.p20NoFma.fn.runAlt Exp10.F32.P0.GenDir.noFma.fn m) 20 :=
   Exp10.exp10f_alt _ _ Exp10.F32.P0.GenDir.noFma_any (by decide) m
 
-/-- `mathri_exp10f_p16` keeps its promise in every rounding mode: `mathri_exp10f_p0_dir` outside
+/-- The SPMD `mathri_exp10f_p16` keeps its promise in every rounding mode: `mathri_exp10f_p0_dir` outside
 round-to-nearest, on the axiom `Mathri.TMD.exp10f_cell`. -/
 theorem exp10f_p16_any (m : IR.Mode) :
-    Exp10.Exp10Spec32 (Exp10.F32.P16.Gen.p16.fn.runAlt Exp10.F32.P0.GenDir.certified.fn m) 16 :=
-  Exp10.exp10f_alt _ _ Exp10.F32.P0.GenDir.any (by decide) m
+    Exp10.Exp10Spec32 (Exp10.F32.P16.Gen.p16.fn.runAlt Exp10.F32.P0.GenAny.dir.fn m) 16 :=
+  Exp10.exp10f_alt _ _ Exp10.F32.P0.GenAny.dir_any (by decide) m
 
 /-- The FMA-free `mathri_exp10f_p6` keeps its promise in every rounding mode: the FMA-free
 `mathri_exp10f_p0_dir` outside round-to-nearest, on the axiom `Mathri.TMD.exp10f_cell`. -/
@@ -4649,75 +4757,39 @@ def altModes32 : List AltMode32 :=
      "Mathri.Erf.F32.CR.Any.anyFma" Erf.F32.P16.Row.Gen.p16_any "Mathri.Erf.F32.P16.Row.Gen.p16_any",
    lgammafAny.alt (Lgamma.ofLgammaf Lgamma.F32.P0.GenFast.fast) rfl
      "Mathri.Registry.lgammaf_p0_any",
-   Exp2.altExp2f Exp2.F32.QuickInst.p0 Exp2.F32.P0.GenDir.certified Exp2.F32.P0.GenDir.any
-     "Mathri.Exp2.F32.P0.GenDir.any" (Exp2.exp2f_alt _ _ Exp2.F32.P0.GenDir.any (by decide))
-     "Mathri.Exp2.exp2f_alt" (some "Mathri.TMD.exp2f_cell"),
-   Exp2.altExp2f Exp2.F32.QuickInst.p6 Exp2.F32.P0.GenDir.certified Exp2.F32.P0.GenDir.any
-     "Mathri.Exp2.F32.P0.GenDir.any" (Exp2.exp2f_alt _ _ Exp2.F32.P0.GenDir.any (by decide))
-     "Mathri.Exp2.exp2f_alt" (some "Mathri.TMD.exp2f_cell"),
-   Exp2.altExp2f Exp2.F32.QuickInst.p16 Exp2.F32.P0.GenDir.certified Exp2.F32.P0.GenDir.any
-     "Mathri.Exp2.F32.P0.GenDir.any" (Exp2.exp2f_alt _ _ Exp2.F32.P0.GenDir.any (by decide))
-     "Mathri.Exp2.exp2f_alt" (some "Mathri.TMD.exp2f_cell"),
-   Exp2.altExp2f Exp2.F32.QuickInst.p20 Exp2.F32.P0.GenDir.certified Exp2.F32.P0.GenDir.any
-     "Mathri.Exp2.F32.P0.GenDir.any" (Exp2.exp2f_alt _ _ Exp2.F32.P0.GenDir.any (by decide))
-     "Mathri.Exp2.exp2f_alt" (some "Mathri.TMD.exp2f_cell"),
-   Exp2.altExp2f Exp2.F32.P0.GenTab.certified Exp2.F32.P0.GenDir.certified Exp2.F32.P0.GenDir.any
-     "Mathri.Exp2.F32.P0.GenDir.any" exp2f_p0_any "Mathri.Registry.exp2f_p0_any"
+   Exp2.altExp2f Exp2.F32.P0.GenTab.certified Exp2.F32.P0.GenAny.dir Exp2.F32.P0.GenAny.dir_any
+     "Mathri.Exp2.F32.P0.GenAny.dir_any" exp2f_p0_any "Mathri.Registry.exp2f_p0_any"
      (some "Mathri.TMD.exp2f_cell"),
-   Exp.altExpf Exp.F32.QuickInst.p0 Exp.F32.P0.GenDir.certified Exp.F32.P0.GenDir.any
-     "Mathri.Exp.F32.P0.GenDir.any" (Exp.expf_alt _ _ Exp.F32.P0.GenDir.any (by decide))
-     "Mathri.Exp.expf_alt" (some "Mathri.TMD.expf_cell"),
-   Exp.altExpf Exp.F32.QuickInst.p6 Exp.F32.P0.GenDir.certified Exp.F32.P0.GenDir.any
-     "Mathri.Exp.F32.P0.GenDir.any" (Exp.expf_alt _ _ Exp.F32.P0.GenDir.any (by decide))
-     "Mathri.Exp.expf_alt" (some "Mathri.TMD.expf_cell"),
-   Exp.altExpf Exp.F32.QuickInst.p16 Exp.F32.P0.GenDir.certified Exp.F32.P0.GenDir.any
-     "Mathri.Exp.F32.P0.GenDir.any" (Exp.expf_alt _ _ Exp.F32.P0.GenDir.any (by decide))
-     "Mathri.Exp.expf_alt" (some "Mathri.TMD.expf_cell"),
-   Exp.altExpf Exp.F32.QuickInst.p20 Exp.F32.P0.GenDir.certified Exp.F32.P0.GenDir.any
-     "Mathri.Exp.F32.P0.GenDir.any" (Exp.expf_alt _ _ Exp.F32.P0.GenDir.any (by decide))
-     "Mathri.Exp.expf_alt" (some "Mathri.TMD.expf_cell"),
-   Exp.altExpf Exp.F32.P0.GenTab.certified Exp.F32.P0.GenDir.certified Exp.F32.P0.GenDir.any
-     "Mathri.Exp.F32.P0.GenDir.any" expf_p0_any "Mathri.Registry.expf_p0_any"
+   Exp.altExpf Exp.F32.P0.GenTab.certified Exp.F32.P0.GenAny.dir Exp.F32.P0.GenAny.dir_any
+     "Mathri.Exp.F32.P0.GenAny.dir_any" expf_p0_any "Mathri.Registry.expf_p0_any"
      (some "Mathri.TMD.expf_cell"),
-   Exp10.altExp10f Exp10.F32.QuickInst.p0 Exp10.F32.P0.GenDir.certified Exp10.F32.P0.GenDir.any
-     "Mathri.Exp10.F32.P0.GenDir.any" (Exp10.exp10f_alt _ _ Exp10.F32.P0.GenDir.any (by decide))
-     "Mathri.Exp10.exp10f_alt" (some "Mathri.TMD.exp10f_cell"),
-   Exp10.altExp10f Exp10.F32.QuickInst.p7 Exp10.F32.P0.GenDir.certified Exp10.F32.P0.GenDir.any
-     "Mathri.Exp10.F32.P0.GenDir.any" (Exp10.exp10f_alt _ _ Exp10.F32.P0.GenDir.any (by decide))
-     "Mathri.Exp10.exp10f_alt" (some "Mathri.TMD.exp10f_cell"),
-   Exp10.altExp10f Exp10.F32.QuickInst.p16 Exp10.F32.P0.GenDir.certified Exp10.F32.P0.GenDir.any
-     "Mathri.Exp10.F32.P0.GenDir.any" (Exp10.exp10f_alt _ _ Exp10.F32.P0.GenDir.any (by decide))
-     "Mathri.Exp10.exp10f_alt" (some "Mathri.TMD.exp10f_cell"),
-   Exp10.altExp10f Exp10.F32.QuickInst.p20 Exp10.F32.P0.GenDir.certified Exp10.F32.P0.GenDir.any
-     "Mathri.Exp10.F32.P0.GenDir.any" (Exp10.exp10f_alt _ _ Exp10.F32.P0.GenDir.any (by decide))
-     "Mathri.Exp10.exp10f_alt" (some "Mathri.TMD.exp10f_cell"),
-   Exp10.altExp10f Exp10.F32.P0.GenTab.certified Exp10.F32.P0.GenDir.certified
-     Exp10.F32.P0.GenDir.any
-     "Mathri.Exp10.F32.P0.GenDir.any" exp10f_p0_any "Mathri.Registry.exp10f_p0_any"
+   Exp10.altExp10f Exp10.F32.P0.GenTab.certified Exp10.F32.P0.GenAny.dir
+     Exp10.F32.P0.GenAny.dir_any
+     "Mathri.Exp10.F32.P0.GenAny.dir_any" exp10f_p0_any "Mathri.Registry.exp10f_p0_any"
      (some "Mathri.TMD.exp10f_cell"),
-   Exp2.altExp2f Exp2.F32.Inst.p1 Exp2.F32.P0.GenDir.certified Exp2.F32.P0.GenDir.any
-     "Mathri.Exp2.F32.P0.GenDir.any" exp2f_p1_any "Mathri.Registry.exp2f_p1_any"
+   Exp2.altExp2f Exp2.F32.Inst.p1 Exp2.F32.P0.GenAny.dir Exp2.F32.P0.GenAny.dir_any
+     "Mathri.Exp2.F32.P0.GenAny.dir_any" exp2f_p1_any "Mathri.Registry.exp2f_p1_any"
      (some "Mathri.TMD.exp2f_cell"),
-   Exp2.altExp2f Exp2.F32.P6.Gen.p6 Exp2.F32.P0.GenDir.certified Exp2.F32.P0.GenDir.any
-     "Mathri.Exp2.F32.P0.GenDir.any" exp2f_p6_any "Mathri.Registry.exp2f_p6_any"
+   Exp2.altExp2f Exp2.F32.P6.Gen.p6 Exp2.F32.P0.GenAny.dir Exp2.F32.P0.GenAny.dir_any
+     "Mathri.Exp2.F32.P0.GenAny.dir_any" exp2f_p6_any "Mathri.Registry.exp2f_p6_any"
      (some "Mathri.TMD.exp2f_cell"),
-   Exp2.altExp2f Exp2.F32.P20.Gen.p20 Exp2.F32.P0.GenDir.certified Exp2.F32.P0.GenDir.any
-     "Mathri.Exp2.F32.P0.GenDir.any" exp2f_p20_any "Mathri.Registry.exp2f_p20_any"
+   Exp2.altExp2f Exp2.F32.P20.Gen.p20 Exp2.F32.P0.GenAny.dir Exp2.F32.P0.GenAny.dir_any
+     "Mathri.Exp2.F32.P0.GenAny.dir_any" exp2f_p20_any "Mathri.Registry.exp2f_p20_any"
      (some "Mathri.TMD.exp2f_cell"),
-   Exp2.altExp2f Exp2.F32.P16.Gen.p16 Exp2.F32.P0.GenDir.certified Exp2.F32.P0.GenDir.any
-     "Mathri.Exp2.F32.P0.GenDir.any" exp2f_p16_any "Mathri.Registry.exp2f_p16_any"
+   Exp2.altExp2f Exp2.F32.P16.Gen.p16 Exp2.F32.P0.GenAny.dir Exp2.F32.P0.GenAny.dir_any
+     "Mathri.Exp2.F32.P0.GenAny.dir_any" exp2f_p16_any "Mathri.Registry.exp2f_p16_any"
      (some "Mathri.TMD.exp2f_cell"),
-   Exp.altExpf Exp.F32.Inst.p1 Exp.F32.P0.GenDir.certified Exp.F32.P0.GenDir.any
-     "Mathri.Exp.F32.P0.GenDir.any" expf_p1_any "Mathri.Registry.expf_p1_any"
+   Exp.altExpf Exp.F32.Inst.p1 Exp.F32.P0.GenAny.dir Exp.F32.P0.GenAny.dir_any
+     "Mathri.Exp.F32.P0.GenAny.dir_any" expf_p1_any "Mathri.Registry.expf_p1_any"
      (some "Mathri.TMD.expf_cell"),
-   Exp.altExpf Exp.F32.P6.Gen.p6 Exp.F32.P0.GenDir.certified Exp.F32.P0.GenDir.any
-     "Mathri.Exp.F32.P0.GenDir.any" expf_p6_any "Mathri.Registry.expf_p6_any"
+   Exp.altExpf Exp.F32.P6.Gen.p6 Exp.F32.P0.GenAny.dir Exp.F32.P0.GenAny.dir_any
+     "Mathri.Exp.F32.P0.GenAny.dir_any" expf_p6_any "Mathri.Registry.expf_p6_any"
      (some "Mathri.TMD.expf_cell"),
-   Exp.altExpf Exp.F32.P20.Gen.p20 Exp.F32.P0.GenDir.certified Exp.F32.P0.GenDir.any
-     "Mathri.Exp.F32.P0.GenDir.any" expf_p20_any "Mathri.Registry.expf_p20_any"
+   Exp.altExpf Exp.F32.P20.Gen.p20 Exp.F32.P0.GenAny.dir Exp.F32.P0.GenAny.dir_any
+     "Mathri.Exp.F32.P0.GenAny.dir_any" expf_p20_any "Mathri.Registry.expf_p20_any"
      (some "Mathri.TMD.expf_cell"),
-   Exp.altExpf Exp.F32.P16.Gen.p16 Exp.F32.P0.GenDir.certified Exp.F32.P0.GenDir.any
-     "Mathri.Exp.F32.P0.GenDir.any" expf_p16_any "Mathri.Registry.expf_p16_any"
+   Exp.altExpf Exp.F32.P16.Gen.p16 Exp.F32.P0.GenAny.dir Exp.F32.P0.GenAny.dir_any
+     "Mathri.Exp.F32.P0.GenAny.dir_any" expf_p16_any "Mathri.Registry.expf_p16_any"
      (some "Mathri.TMD.expf_cell"),
    Expm1.altExpm1f Expm1.F32.P0.GenTab.certified Expm1.F32.P0.GenTab.dir
      Expm1.F32.P0.GenTab.dir_any "Mathri.Expm1.F32.P0.GenTab.dir_any"
@@ -4726,6 +4798,14 @@ def altModes32 : List AltMode32 :=
    Expm1.altExpm1f Expm1.F32.P3.Gen.p3 Expm1.F32.P0.GenTab.dir
      Expm1.F32.P0.GenTab.dir_any "Mathri.Expm1.F32.P0.GenTab.dir_any"
      expm1f_p3_any "Mathri.Registry.expm1f_p3_any"
+     (some "Mathri.TMD.expm1f_cell"),
+   Expm1.altExpm1f Expm1.F32.QuickInst.p0rn Expm1.F32.QuickInst.p0
+     Expm1.F32.QuickInst.p0_any "Mathri.Expm1.F32.QuickInst.p0_any"
+     expm1f_p0_scalar_any "Mathri.Registry.expm1f_p0_scalar_any"
+     (some "Mathri.TMD.expm1f_cell"),
+   Expm1.altExpm1f Expm1.F32.QuickInst.p14 Expm1.F32.QuickInst.p0
+     Expm1.F32.QuickInst.p0_any "Mathri.Expm1.F32.QuickInst.p0_any"
+     expm1f_p14_scalar_any "Mathri.Registry.expm1f_p14_scalar_any"
      (some "Mathri.TMD.expm1f_cell"),
    Expm1.altExpm1f Expm1.F32.P14.Gen.p14 Expm1.F32.P0.GenTab.dir
      Expm1.F32.P0.GenTab.dir_any "Mathri.Expm1.F32.P0.GenTab.dir_any"
@@ -4739,6 +4819,14 @@ def altModes32 : List AltMode32 :=
      Exp2m1.F32.P0.GenTab.dir_any "Mathri.Exp2m1.F32.P0.GenTab.dir_any"
      exp2m1f_p3_any "Mathri.Registry.exp2m1f_p3_any"
      (some "Mathri.TMD.exp2m1f_cell"),
+   Exp2m1.altExp2m1f Exp2m1.F32.QuickInst.p0rn Exp2m1.F32.QuickInst.p0
+     Exp2m1.F32.QuickInst.p0_any "Mathri.Exp2m1.F32.QuickInst.p0_any"
+     exp2m1f_p0_scalar_any "Mathri.Registry.exp2m1f_p0_scalar_any"
+     (some "Mathri.TMD.exp2m1f_cell"),
+   Exp2m1.altExp2m1f Exp2m1.F32.QuickInst.p14 Exp2m1.F32.QuickInst.p0
+     Exp2m1.F32.QuickInst.p0_any "Mathri.Exp2m1.F32.QuickInst.p0_any"
+     exp2m1f_p14_scalar_any "Mathri.Registry.exp2m1f_p14_scalar_any"
+     (some "Mathri.TMD.exp2m1f_cell"),
    Exp2m1.altExp2m1f Exp2m1.F32.P14.Gen.p14 Exp2m1.F32.P0.GenTab.dir
      Exp2m1.F32.P0.GenTab.dir_any "Mathri.Exp2m1.F32.P0.GenTab.dir_any"
      exp2m1f_p14_any "Mathri.Registry.exp2m1f_p14_any"
@@ -4751,18 +4839,26 @@ def altModes32 : List AltMode32 :=
      Exp10m1.F32.P0.GenTab.dir_any "Mathri.Exp10m1.F32.P0.GenTab.dir_any"
      exp10m1f_p4_any "Mathri.Registry.exp10m1f_p4_any"
      (some "Mathri.TMD.exp10m1f_cell"),
+   Exp10m1.altExp10m1f Exp10m1.F32.QuickInst.p0rn Exp10m1.F32.QuickInst.p0
+     Exp10m1.F32.QuickInst.p0_any "Mathri.Exp10m1.F32.QuickInst.p0_any"
+     exp10m1f_p0_scalar_any "Mathri.Registry.exp10m1f_p0_scalar_any"
+     (some "Mathri.TMD.exp10m1f_cell"),
+   Exp10m1.altExp10m1f Exp10m1.F32.QuickInst.p14 Exp10m1.F32.QuickInst.p0
+     Exp10m1.F32.QuickInst.p0_any "Mathri.Exp10m1.F32.QuickInst.p0_any"
+     exp10m1f_p14_scalar_any "Mathri.Registry.exp10m1f_p14_scalar_any"
+     (some "Mathri.TMD.exp10m1f_cell"),
    Exp10m1.altExp10m1f Exp10m1.F32.P14.Gen.p14 Exp10m1.F32.P0.GenTab.dir
      Exp10m1.F32.P0.GenTab.dir_any "Mathri.Exp10m1.F32.P0.GenTab.dir_any"
      exp10m1f_p14_any "Mathri.Registry.exp10m1f_p14_any"
      (some "Mathri.TMD.exp10m1f_cell"),
-   Exp10.altExp10f Exp10.F32.P7.Gen.p7 Exp10.F32.P0.GenDir.certified Exp10.F32.P0.GenDir.any
-     "Mathri.Exp10.F32.P0.GenDir.any" exp10f_p7_any "Mathri.Registry.exp10f_p7_any"
+   Exp10.altExp10f Exp10.F32.P7.Gen.p7 Exp10.F32.P0.GenAny.dir Exp10.F32.P0.GenAny.dir_any
+     "Mathri.Exp10.F32.P0.GenAny.dir_any" exp10f_p7_any "Mathri.Registry.exp10f_p7_any"
      (some "Mathri.TMD.exp10f_cell"),
-   Exp10.altExp10f Exp10.F32.P20.Gen.p20 Exp10.F32.P0.GenDir.certified Exp10.F32.P0.GenDir.any
-     "Mathri.Exp10.F32.P0.GenDir.any" exp10f_p20_any "Mathri.Registry.exp10f_p20_any"
+   Exp10.altExp10f Exp10.F32.P20.Gen.p20 Exp10.F32.P0.GenAny.dir Exp10.F32.P0.GenAny.dir_any
+     "Mathri.Exp10.F32.P0.GenAny.dir_any" exp10f_p20_any "Mathri.Registry.exp10f_p20_any"
      (some "Mathri.TMD.exp10f_cell"),
-   Exp10.altExp10f Exp10.F32.P16.Gen.p16 Exp10.F32.P0.GenDir.certified Exp10.F32.P0.GenDir.any
-     "Mathri.Exp10.F32.P0.GenDir.any" exp10f_p16_any "Mathri.Registry.exp10f_p16_any"
+   Exp10.altExp10f Exp10.F32.P16.Gen.p16 Exp10.F32.P0.GenAny.dir Exp10.F32.P0.GenAny.dir_any
+     "Mathri.Exp10.F32.P0.GenAny.dir_any" exp10f_p16_any "Mathri.Registry.exp10f_p16_any"
      (some "Mathri.TMD.exp10f_cell"),
    -- `logf`, where not proved in every mode: outside round-to-nearest, the `cr` program (`Mathri.Log.F32.CrAlt`)
    Log.altLogf Log.F32.P5.Gen.p5V Log.F32.CrAlt.logfFma Log.F32.CrAlt.logfFma_any

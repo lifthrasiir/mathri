@@ -97,7 +97,7 @@ theorem exp2f_in_slow (m : Mathri.IR.Mode) :
 /-- `mathri_exp2f_in` encloses `2^x` strictly in every rounding mode, with no axiom beyond Lean's. -/
 theorem exp2f_in (m : Mathri.IR.Mode) :
     Mathri.Exp2.Exp2Spec32In (Mathri.Exp2.F32.IN.GenTab.fn.runM m) :=
-  Mathri.Exp2.F32.IN.GenTab.spec_of exp2f_in_slow m
+  Mathri.Exp2.F32.IN.GenTab.spec_of exp2f_cell exp2f_in_slow m
 
 /-- As `exp2f_in`, for the program without FMA. -/
 theorem exp2f_in_noFma (m : Mathri.IR.Mode) :
@@ -126,7 +126,7 @@ theorem expf_in_slow (m : Mathri.IR.Mode) :
 /-- `mathri_expf_in` encloses `e^x` strictly in every rounding mode, with no axiom beyond Lean's. -/
 theorem expf_in (m : Mathri.IR.Mode) :
     Mathri.Exp.ExpSpec32In (Mathri.Exp.F32.IN.GenTab.fn.runM m) :=
-  Mathri.Exp.F32.IN.GenTab.spec_of expf_in_slow m
+  Mathri.Exp.F32.IN.GenTab.spec_of expf_cell expf_in_slow m
 
 /-- As `expf_in`, for the program without FMA. -/
 theorem expf_in_noFma (m : Mathri.IR.Mode) :

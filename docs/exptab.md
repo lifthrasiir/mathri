@@ -63,6 +63,19 @@ leaves `k` in the low bits of the word of `s`, with `s - B = k/256` within `1/25
 
 One 64-bit shift and one addition put the exponent in. `tail8_spec` ([`Tail8.lean`](../Mathri/Exp2/F32/CR/Tail8.lean)) bounds the kernel by three units: one for the last operation, one for the table and three quarters of one for the polynomial. The inputs with at most four significant bits (three in `exp10m1f`) go to the previous program: the integers among them are where `10^x` can be a binary32 or a midpoint.
 
+### The `_pN` in every rounding mode
+
+With FMA the scalar `p0` … `p20` of these three are one program for the four modes too, with no test of the mode and no other program behind it (that test costs about 2 cycles per element on the M4). `p0` (and `p1`) is the kernel of `cr` above with the family's ends (`mathri_<f>_p0_scalar`, `Mathri.<F>.F32.P0.GenAny.certified`); it rests on `Mathri.TMD.<f>_cell`, in round-to-nearest too, where the older program needed no axiom. Its SPMD form `mathri_<f>_p0_dir` (`GenAny.dir`), whose other inputs are vector code in place, is what the SPMD `_pN` run outside round-to-nearest.
+
+`p6` (`p7` of `exp10f`), `p16` and `p20` stay in binary32 (`Mathri.<F>.F32.AnyMode.Inst`), on the same reduction:
+
+    te = ofBits(T32[k mod 256] + (k << 15))        2^(k/256)·(1 + h²/4) in binary32,  h = log 2/256
+    p6:   te + te·R                                R = r·log 2 (exp2f), r (expf), r·log 10 (exp10f)
+    p16:  te
+    p20:  Schraudolph's trick
+
+`te` is within 2<sup>-8</sup> of `b^x` and `te + te·R` within about 2<sup>-18</sup>, in every mode (`te32_close`, `lin32_close` in [`Tab32.lean`](../Mathri/Exp2/F32/AnyMode/Tab32.lean)). The factor `1 + h²/4` halves the error of `1 + R` for `e^R`, as it leaves `h²/4` of each sign. A mode that is not round-to-nearest moves `k` by up to a whole step instead of half of one; the bounds are for a whole step. Every other input runs the directed-mode program of the family, in place, without an unpredictable branch for a tiny or a huge `x`; through it these programs rest on the `cell` axiom, the kernels on none.
+
 ## `expm1f`, `exp2m1f`, `exp10m1f`
 
 The table has 128 steps, and a second table holds what the first loses to rounding, relatively, `tl`:
@@ -71,6 +84,20 @@ The table has 128 steps, and a second table holds what the first loses to roundi
     y = fma(te, w, te - 1)
 
 `te - 1` cancels for small `|x|`, which is why the fast paths start at `2^-8` … `2^-6`; `m1_finish` ([`M1.lean`](../Mathri/Exp2/F32/CR/M1.lean)) carries the relative error through the subtraction.
+
+Inputs of every magnitude: with FMA the scalar `cr`, `p0` and `p14` of these three have a [second fast path](optimizing.md#inputs-of-every-magnitude) for a trivial result (`Mathri.<F>.F32.QuickInst`). For `expm1f` below `2^-25` the result is `x` or its neighbour, by one rounded operation on operands that selects choose. `exp2m1f` and `exp10m1f` are not next to `x` there: the block computes `x·(L + C·x)` in binary64, with `L` next to `log b` and `C` next to `(log b)²/2` ([`QuickLin.lean`](../Mathri/Expm1/F32/QuickLin.lean)). A large `x` is the third case of the same selects. The fast path of `p0` and `p14` starts at the bound of the block, so that one predictable test decides. Outside round-to-nearest `p0`, `p3` (`p4`) and `p14` run `mathri_<f>_p0_any`, the program of `cr` with the family's `+∞`, behind the same block.
+
+The SPMD versions have no such block: there the slow path is printed in place, as vector code (`mathri_<f>_cr_vec`, `Mathri.<F>.F32.CR.GenVec`, and `mathri_<f>_p0_tab_dir`), instead of a call for each lane.
+
+## Interval versions in the directed modes
+
+With FMA `exp2f_in`, `expf_in`, `expm1f_in` and `exp2m1f_in` run the kernel of `cr` above, in the caller's mode, on the fast path of `cr` ([`DirFn.lean`](../Mathri/Exp2/F32/IN/DirFn.lean), and `Mathri.<F>.F32.IN.DirTab`):
+
+    y = K(x);  c = (float)y
+    c = y                 the slow path (a cold call): `2^x` and `2^x - 1` are exact at an integer
+    otherwise             [c⁻, c] if y < c, else [c, c⁺]
+
+There is no second evaluation and no neighbour test. `y` lies in the cell of `f(x)` on the 25-bit grid, by the axiom of `cr`, so no binary32 lies between the two, and the ends of `y` are those of `f(x)` (`Mathri.FastM.CellKer.enclX` in [`CellKer.lean`](../Mathri/Exp2/F32/CR/CellKer.lean)). For the inputs that the axiom lists the ends are evaluated in each mode and compared with the two directed roundings (`evalIn`). The theorem holds in round-to-nearest too, where the neighbour test of each function comes first.
 
 ## `sinhf`, `coshf`
 

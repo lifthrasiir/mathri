@@ -34,11 +34,13 @@ So the program is faithful with no axiom, in every rounding mode and with no mod
 
 ## `p0` with FMA
 
+The scalar `p0`, `p7`, `p16` and `p20` with FMA run one table program each in every rounding mode: [exptab.md](exptab.md#the-_pn-in-every-rounding-mode). This section and the next ones describe the programs of their SPMD versions (and, for `p0`, those that other programs call).
+
 `mathri_exp10f_p0` with FMA is the kernel of the scalar `mathri_exp10f_cr` ([exptab.md](exptab.md)), its table of 2<sup>j/256</sup> and its reduction, with a quadratic in place of the quartic, for `|x| < 45.125` (`Mathri.FastM.tail2F` in [`Mathri/Exp2/F32/P0/Tail2.lean`](../Mathri/Exp2/F32/P0/Tail2.lean); `Mathri.Exp10.F32.P0.GenTab`):
 
     y = fma(te·r, fma(r, C2, C1), te)                  te = 2^(k/256),  C1 = log b,  C2 = (log b)²/2
 
-It is within 2<sup>-26</sup> relatively, half of what a faithful rounding to binary32 allows, with no axiom in round-to-nearest. That one test passes every input whose result is not 0, and some beyond `+∞`: the conversion to binary32 rounds to a subnormal number, or to `+∞`, by itself (`Mathri.FastM.p0_rnd` in [`Mathri/Exp2/F32/P0/FastAll.lean`](../Mathri/Exp2/F32/P0/FastAll.lean)). The table index comes from `x + 2^-24`, so that no subnormal `x` reaches the FMA, where it would cost a hundred cycles or more on x86-64; the reduced argument is of `x` itself (`Mathri/Exp10/F32/NearTab.lean`). The inputs beyond, NaN and the infinities run the program of [Programs](#programs), in the SPMD versions as a call with vector code of its own. Outside round-to-nearest the name runs `mathri_exp10f_p0_dir`, as the other `_pN` do (`Mathri.Registry.exp10f_p0_any`). The [timings](#timings) above are older than it is. On a 2.1 GHz Xeon (gcc `-O3 -march=native`, AVX-512), latency / throughput in ns per element, the minimum of 120 runs, before and after:
+It is within 2<sup>-26</sup> relatively, half of what a faithful rounding to binary32 allows, with no axiom in round-to-nearest. That one test passes every input whose result is not 0, and some beyond `+∞`: the conversion to binary32 rounds to a subnormal number, or to `+∞`, by itself (`Mathri.FastM.p0_rnd` in [`Mathri/Exp2/F32/P0/FastAll.lean`](../Mathri/Exp2/F32/P0/FastAll.lean)). The table index comes from `x + 2^-24`, so that no subnormal `x` reaches the FMA, where it would cost a hundred cycles or more on x86-64; the reduced argument is of `x` itself (`Mathri/Exp10/F32/NearTab.lean`). The inputs beyond, NaN and the infinities run the program of [Programs](#programs), in the SPMD versions as a call with vector code of its own. Outside round-to-nearest the SPMD versions run `mathri_exp10f_p0_dir`, as those of the other `_pN` do (`Mathri.Registry.exp10f_p0_any`). The [timings](#timings) above are older than it is. On a 2.1 GHz Xeon (gcc `-O3 -march=native`, AVX-512), latency / throughput in ns per element, the minimum of 120 runs, before and after:
 
 | | x1 | x4 | x8 | x16 |
 |---|---|---|---|---|
@@ -64,7 +66,7 @@ Without FMA (`Mathri/Exp10/F32/NoFma/`; `Mathri.Exp10.F32.P6.NoFma.certified`, `
 
 `LG2H` has 11 significant bits, so `n·LG2H` is exact for `|n| ≤ 125` and `x - n·LG2H` too; `r` is within 2<sup>-26</sup> of `x - n·log10 2` (`e10pRedN_spec`), which costs 2<sup>-24</sup> relatively. The rounded kernel is bounded by `e10pKNL_rel`: degree 4 within 59.32·2<sup>-24</sup> of 10<sup>r</sup>, so the FMA-free degree-4 program is `p6` (`Mathri/Exp10/F32/P6/NoFma/Cert.lean`), degree 2 within 39534·2<sup>-24</sup> (`p16`). The exhaustive test finds at most 43.0 and 27527 ulp in round-to-nearest. The FMA-free ladder runs `cr` for `p0` … `p5`, `p6` for `p6` … `p15`.
 
-Outside round-to-nearest all four run `mathri_exp10f_p0_dir` (`Mathri.Exp10.F32.P0.GenDir`, with FMA or without), with no rounding-mode guard (`MATHRI_RM_ALT`; `Mathri.Registry.exp10f_p7_any`, `exp10f_p16_any` in `altModes32`, `exp10f_p6nf_any`, `exp10f_p16nf_any` in `altModes32NoFma`). That program agrees with `mathri_exp10f_cr` between the family's cutoffs. The FMA version uses the `p0` shell (`Mathri.Exp2.e2FnGC` in `Mathri/Exp2/F32/AnyMode/CREnds.lean`). Both builds give
+Outside round-to-nearest all four run `mathri_exp10f_p0_dir` (`Mathri.Exp10.F32.P0.GenAny.dir` with FMA, `Mathri.Exp10.F32.P0.GenDir` without), with no rounding-mode guard (`MATHRI_RM_ALT`; `Mathri.Registry.exp10f_p7_any`, `exp10f_p16_any` in `altModes32`, `exp10f_p6nf_any`, `exp10f_p16nf_any` in `altModes32NoFma`). That program agrees with `mathri_exp10f_cr` between the family's cutoffs. The FMA version runs the table kernel of `cr` first. Both builds give
 
     |x| < 37.5:    cr(x) in the caller's mode
     x finite:      x ≥ 0x1.344136p5 → +∞,  x < -0x1.693c6ap5 → +0,  otherwise cr(x)
@@ -76,7 +78,7 @@ The FMA-free programs use one unsigned range test for the exception table and ke
 
 Without FMA the scalar `p6`, `p16` and `p20` run `mathri_exp10f_p0_dir_scalar` outside round-to-nearest ([`GenDirScalar.lean`](../Mathri/Exp10/F32/P0/GenDirScalar.lean)). Tiny inputs and both finite ends share the conversion to binary32. A large or small power of two raises the corresponding range flag, and a select gives the family’s result. See [`Direct.lean`](../Mathri/Exp2/F32/AnyMode/Direct.lean) for both versions.
 
-`cr` alone cannot be the fallback: correctly rounded in a directed mode, it gives `MAX` for an overflow in round-down and toward zero and the least subnormal for an underflow in round-up, where the family promises `+∞` and `+0`. Between the thresholds `10^x` is at most `MAX`, so its rounding in any direction is finite and within one ulp (`Mathri.Exp2.isRound_err_ulp`), and the shell keeps `p0`'s promise in every mode (`Mathri.Exp10.e10Dir_spec`, theorems `Mathri.Exp10.F32.P0.GenDir.any` and `.noFma_any`), on `cr`'s axiom `Mathri.TMD.exp10f_cell`. It is faster than `mathri_exp10f_p0` in every directed mode.
+`cr` alone cannot be the fallback: correctly rounded in a directed mode, it gives `MAX` for an overflow in round-down and toward zero and the least subnormal for an underflow in round-up, where the family promises `+∞` and `+0`. Between the thresholds `10^x` is at most `MAX`, so its rounding in any direction is finite and within one ulp (`Mathri.Exp2.isRound_err_ulp`), and the shell keeps `p0`'s promise in every mode (`Mathri.Exp10.e10Dir_spec`, theorems `Mathri.Exp10.F32.P0.GenAny.dir_any` and `GenDir.noFma_any`), on `cr`'s axiom `Mathri.TMD.exp10f_cell`. It is faster than `mathri_exp10f_p0` in every directed mode.
 
 ## `p20` in binary32 (Schraudolph's trick)
 

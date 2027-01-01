@@ -54,13 +54,13 @@ The program has no FMA. It is the slow path of the public `p0` and of `cr`, with
 
 ## `p0`
 
-`mathri_exp10m1f_p0_tab` (`Mathri.Exp10m1.F32.P0.GenTab`; the public `p0`, and the scalar `p4`) computes in binary64 on the reduction and the table of the binary64 `p9` ([exp10m1.md](exp10m1.md#the-fast-paths)), with a polynomial of degree 3, and rounds once; with FMA (`Mathri/Exp10m1/F32/WideKer.lean`, `Mathri/Expm1/F32/Wide.lean`):
+`mathri_exp10m1f_p0_tab` (`Mathri.Exp10m1.F32.P0.GenTab`; the public `p0`, and the scalar `p4`, with FMA as `mathri_exp10m1f_p0_scalar` of `Mathri.Exp10m1.F32.QuickInst`, which takes the trivial results in a block of selects) computes in binary64 on the reduction and the table of the binary64 `p9` ([exp10m1.md](exp10m1.md#the-fast-paths)), with a polynomial of degree 3, and rounds once; with FMA (`Mathri/Exp10m1/F32/WideKer.lean`, `Mathri/Expm1/F32/Wide.lean`):
 
     X = x;  k, r = X - k·L2H               one step, exact but for L2H
     t = RN(2^(k/512))
     y = fma(t·r, fma(r, fma(r, D3, D2), D1), t - 1)
 
-On `2^-120 ≤ |x| < 38` `y` is within `2^-36·|10^x - 1|` of `10^x - 1` (`wide_fin`), so its rounding is faithful (`wide_faithful`). Outside that range a few selects give the result in place (`Mathri.Expm1.endsIR`, `offFn_spec`): `RN(x·RN(log 10))` next to 0, `-1` for `x ≤ -38`, `+∞` past the overflow, NaN for NaN. Only the few inputs between `38` and the overflow call the older `p0` (the next section), its slow path. (With that call for every input outside the range, one lane at a time in SPMD code, inputs of all magnitudes, log-uniform, took up to 3.4 times as long.) No axiom. In the other rounding modes it, `p4` and `p14` run `mathri_exp10m1f_p0_tab_dir` (`GenTab.dir`): `mathri_exp10m1f_cr` with the family's `+∞`, for which only its slow path, where the overflow is, needs a test (`Mathri.Expm1.dirFastFn`; `Mathri.Registry.exp10m1f_p0_tab_any` and the like, in `altModes32`), on `cr`'s axiom.
+On `2^-120 ≤ |x| < 38` `y` is within `2^-36·|10^x - 1|` of `10^x - 1` (`wide_fin`), so its rounding is faithful (`wide_faithful`). Outside that range a few selects give the result in place (`Mathri.Expm1.endsIR`, `offFn_spec`): `RN(x·RN(log 10))` next to 0, `-1` for `x ≤ -38`, `+∞` past the overflow, NaN for NaN. Only the few inputs between `38` and the overflow call the older `p0` (the next section), its slow path. (With that call for every input outside the range, one lane at a time in SPMD code, inputs of all magnitudes, log-uniform, took up to 3.4 times as long.) No axiom. In the other rounding modes it, `p4` and `p14` run `mathri_exp10m1f_p0_tab_dir` (`GenTab.dir`) (the scalar ones `mathri_exp10m1f_p0_any`, the same behind that block): `mathri_exp10m1f_cr` with the family's `+∞`, for which only its slow path, where the overflow is, needs a test (`Mathri.Expm1.dirFastFn`; `Mathri.Registry.exp10m1f_p0_tab_any` and the like, in `altModes32`), on `cr`'s axiom.
 
 Without FMA (`GenTab.noFma`, on `Mathri.Exp10m1.wide10N`, [`NoFma/WideKer.lean`](../Mathri/Exp10m1/F32/NoFma/WideKer.lean)) it is the FMA-free reduction in one step and products and sums,
 
@@ -102,7 +102,7 @@ They and [`p0`](#p0) are round-to-nearest programs that run `mathri_exp10m1f_p0_
 
 ## Correct rounding
 
-With FMA, the scalar `mathri_exp10m1f_cr` runs a kernel on a larger table for `2^-6 ≤ |x| < 7.5` (but the inputs of at most three significant bits), in every rounding mode: [exptab.md](exptab.md), `Mathri.Exp10m1.F32.CR.GenTab`. For every other input, and in the SPMD versions, it runs the program of this section, which is also the certified `mathri_exp10m1f_cr_cp`.
+With FMA, the scalar `mathri_exp10m1f_cr` runs a kernel on a larger table for `2^-6 ≤ |x| < 7.5` (but the inputs of at most three significant bits), in every rounding mode: [exptab.md](exptab.md), `Mathri.Exp10m1.F32.CR.GenTab`. A tiny or a large `x` takes a block of selects in front of the slow path (`Mathri.Exp10m1.F32.QuickInst`, [exptab.md](exptab.md#expm1f-exp2m1f-exp10m1f)). The SPMD versions run the same table with their slow path in vector code (`Mathri.Exp10m1.F32.CR.GenVec`). For every other input it runs the program of this section.
 
 Without FMA, in round-to-nearest and on `2^-120 ≤ |x| < 38`, `cr` first rounds the kernel of [`p0`](#p0) twice, `RN(y - y·2^-35)` and `RN(y + y·2^-35)` (`Mathri.Expm1.wideCRFn`, `Mathri.Exp10m1.F32.CR.NoFma`). `y` is within `2^-36` of the function, so where the two agree they are the result (`wide_test`; no axiom). Where they differ it calls the FMA-free program of this section, which also follows in place for every other input and in the other modes. On every binary32 word in round-to-nearest, and in the other modes on every 16th block of `2^16` words (SPMD versions included), the results are the same as before. The [timings](#timings) above are older than the table.
 
