@@ -44,7 +44,30 @@ Measured as in [timings.md](timings.md). Black dots are the programs of Mathri, 
 
 ## The binary32 program
 
-`mathri_digammaf_p0` is the binary64 program followed by one rounding (`Mathri/Special/Digamma/F32/P0/Spec.lean`). The binary64 result is within an ulp or `2^-53`; as `|ψ| ≥ 2^-28`, its relative error is at most `2^-25`, half an ulp of binary32 at the most, and the rounding adds the other half.
+`mathri_digammaf_p0` (`Mathri/Special/Digamma/F32/P0/Ker.lean`) works in binary64 and has no FMA. With `a = |x|`:
+
+    |x| < 2^-27            -1/x
+    x > 0                  ψ(b), b = a
+    -2^24 < x < 0          ψ(b) + π·cot(πa), b = 1 + a (exact)
+    x ≤ -2^24              an integer: NaN
+
+    ψ(b) = log(b + 8) - A(1/(b + 8)) - S(b)
+    π·cot(πa) = (1 - 3v²)/(v(1 - v²)) - v·Q(v²),  v = a - n, n the nearest integer
+
+* `S(b) = 1/b + 1/(b + 1) + … + 1/(b + 7)` is one quotient in `t = b(b + 7)`, of polynomials with positive coefficients.
+* `A(v) = v/2 + v²/12 - v⁴/120 + v⁶/252 - v⁸/240` is the asymptotic series, good to `2^-36.6` from 8 on.
+* The logarithm has the table of the binary32 `asinh`, 128 intervals to a binade, and a polynomial of degree 5.
+* `Q` has the coefficients `2(ζ(2k) - 1)`, `k ≤ 9`: `π·cot(πv)` is `1/v + 1/(v - 1) + 1/(v + 1)` and a part with no pole nearer than 2.
+  `n` is found in integers (`Mathri.F64.near36K`), the same in every rounding mode.
+
+There is no branch but for tiny `x`, the poles and the next: the result is within `2^-35` of `ψ(x)`, which is not enough next to the zeros. Where it
+is below `2^-9`, for about one `x` in a thousand, the program runs the binary64 one, out of line, and rounds its result once
+(`Mathri/Special/Digamma/F32/P0/Spec.lean`). That result is within an ulp or `2^-53`; as `|ψ| ≥ 2^-28`, its relative error is at most `2^-25`, half an
+ulp of binary32 at the most, and the rounding adds the other half.
+
+Outside round-to-nearest the same kernel runs first, in the caller's mode, with its last rounding on the words (`mathri_digammaf_p0_any`), and only next to
+the zeros the program changes the mode. At the negative integers, a fifth of all arguments of every magnitude, NaN is the result of the kernel,
+not its way to say "undecided": that is the NaN of one word (`Mathri.TryModeN`, `MATHRI_RM_TRYN`).
 
 ## The proof
 
@@ -54,6 +77,9 @@ There is no axiom.
 * A row is checked by the Taylor polynomial of `ψ` at its center: the kernel's polynomial less the Taylor one is bounded by its coefficients, and the rounding errors by a run of the kernel on bounds (`rowOK`, `Cert/Rows0`–`Rows7`). `rowOK_spec` turns the check into a bound over the reals.
 * The row of the zero is checked for each binade of `|x - c|`, and on the 7 doubles next to the zero one by one (`Mathri/Special/Digamma/F64/Zero.lean`, `Cert/Pts`).
 * The series and the logarithm are bounded with `Mathri.IR.SL`.
+* The binary32 kernel is proved once for every mode: the sum `S` relatively, as all its operations are on positive values (`KerSum`), the polynomials
+  with `Mathri.IR.SL.absRunM` (`KerPoly`), the formulas in `KerReal`. The cotangent comes from `ψ` itself, as `ψ(1 - v) - ψ(v)`, by the Taylor polynomial of
+  `ψ` at 2.
 * `neg_low`: `ψ` increases between two poles, so that two enclosures at two neighbouring binary32 numbers, one below `-2^-28` and one above `2^-28`, settle an interval between poles. Up to `512` each interval has its check. Beyond, `ψ(-n - f)` is close to `log n + π·cot(πf)` and one check serves the binade, for each of the possible fractions next to the zero (`Mathri/Special/Digamma/F32/{Low,Neg}.lean`).
 
 `tools/gen_digamma.py` writes the table and the data of all checks.

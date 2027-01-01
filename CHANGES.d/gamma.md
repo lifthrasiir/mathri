@@ -8,6 +8,11 @@ All "before" and "after" numbers are estimates of `tools/m4est.py` and `tools/ze
 * `Mathri/Special/Trigamma/F32/P0/Ap.lean`: the errors in every mode (`ApM`, was in `Any.lean`) and the sums (`asy_ap`, `sum_ap`), now once for both programs.
 * `Mathri/Special/Trigamma/F32/P0/{Spec,Any}.lean`: use them; the copy for round-to-nearest is gone.
 * `docs/trigammaf.md`: the program.
+* `Mathri/Promise/TryNaN.lean` (new): `TryModeN`, a program of the caller's mode that can also return NaN as the result; "undecided" is the NaN of one word.
+* `Mathri/Registry/Base.lean`, `Mathri/Emit/Library.lean`, `c/prelude.h` (`MATHRI_RM_TRYN`, `MATHRI_RM_TRYNV`), `tools/checklib.py`, `DEVELOPING.md`: its lists `tryModesN`, `tryModesNNoFma`, `tryModesNOn`, and its print.
+* `Mathri/Special/Digamma/F32/P0/{Ker,KerPoly,KerLn,KerReal,KerSum,KerErr,KerSpec,FastFn,Fast}.lean` (new): a fast kernel of `digammaf` in binary64, proved in every mode.
+* `Mathri/Special/Digamma/F32/P0/Gen.lean`, `Mathri/Registry/Special/Digamma.lean`, `docs/digamma.md`: `mathri_digammaf_p0` runs it in round-to-nearest, and tries it first in the directed modes.
+* `Mathri/Special/Digamma/Spec.lean`: a deprecated name.
 
 ## Cells
 
@@ -19,9 +24,29 @@ All "before" and "after" numbers are estimates of `tools/m4est.py` and `tools/ze
 | trigammaf_p0:1 | lat | log | RD | 69.6 | 58.0 | 74.4 | 62.8 | 50.4 / 64.31 |
 | trigammaf_p0:1 | thr | typical | RN | 14.0 | 12.0 | 36.0 | 16.0 | — / 28.78 |
 | trigammaf_p0:1 | thr | typical | RD | 14.3 | 12.3 | 36.0 | 17.0 | — / 29.14 |
+| digammaf_p0:1 | lat | typical | RN | 73.6 | 68.0 | 93.8 | 74.0 | — / — |
+| digammaf_p0:1 | lat | log | RN | 71.7 | 53.2 | 84.1 | 64.3 | 56.69 / 80.9 |
+| digammaf_p0:1 | thr | log | RN | 40.8 | 26.3 | 50.5 | 39.5 | 28.39 / 52.16 |
+| digammaf_p0:1 | lat | typical | RD | 195.3 | 82.0 | 113.7 | 84.0 | 83.24 / — |
+| digammaf_p0:1 | lat | log | RD | 189.9 | 65.3 | 106.0 | 72.8 | 56.58 / 81.28 |
+| digammaf_p0:1 | thr | typical | RD | 188.1 | 26.7 | 57.7 | 39.0 | 29.37 / 45.05 |
+| digammaf_p0:1 | thr | log | RD | 182.9 | 28.1 | 66.2 | 41.3 | 28.34 / 54.36 |
+| digammaf_p0:4 | thr | typical | RN | 31.3 | 16.2 | 41.6 | 14.1 | 29.44 / — |
+| digammaf_p0:4 | thr | log | RN | 49.3 | 16.9 | 60.1 | 15.0 | 28.39 / 52.16 |
+| digammaf_p0:4 | thr | typical | RD | 73.9 | 18.0 | 43.8 | 15.6 | 29.37 / 45.05 |
+| digammaf_p0:4 | thr | log | RD | 82.4 | 21.1 | 64.1 | 18.9 | 28.34 / 54.36 |
+| digammaf_p0:8 | thr | typical | RN | — | 15.9 | — | 8.7 | 29.44 / — |
+| digammaf_p0:8 | thr | log | RN | — | 16.3 | — | 9.4 | 28.39 / 52.16 |
+| digammaf_p0:8 | thr | typical | RD | — | 17.5 | — | 9.7 | 29.37 / — |
+| digammaf_p0:8 | thr | log | RD | — | 21.3 | — | 11.7 | 28.34 / 54.36 |
+| digammaf_p0:16 | thr | typical | RN | — | 15.8 | — | 9.6 | 29.44 / — |
+| digammaf_p0:16 | thr | log | RN | — | 16.2 | — | 9.1 | 28.39 / 52.16 |
+| digammaf_p0:16 | thr | typical | RD | — | 17.1 | — | 11.8 | 29.37 / — |
+| digammaf_p0:16 | thr | log | RD | — | 20.8 | — | 12.9 | 28.34 / 54.36 |
 
 RU and RZ run the same program as RD.
 
 ## Left
 
 * `trigammaf_p0:1`, M4, latency, log-uniform, directed modes: 1.15 by the estimate; the rounding on the words costs about 10 cycles.
+* `digammaf_p0:1`, M4, latency, log-uniform, directed modes: 1.15 by the estimate, for the same reason.

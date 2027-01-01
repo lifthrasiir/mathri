@@ -29,5 +29,8 @@ def digamma : Fam where
 
 def digammaEntries : Entries where
   fams := [digammaf, digamma]
+  -- what `mathri_digammaf_p0` tries outside round-to-nearest
+  tryModesN := [Digamma.F32.P0.Gen.altP0]
+  tryModesNNoFma := [Digamma.F32.P0.Gen.altP0NoFma]
 
 end Mathri.Registry
