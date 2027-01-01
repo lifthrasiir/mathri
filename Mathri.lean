@@ -6249,6 +6249,10 @@ public import Mathri.Special.BesselI.F32.P0.Any
 public import Mathri.Special.CompEllint1.F64.AnyMode.NoFma
 public import Mathri.Special.CompEllint2.F64.AnyMode.NoFma
 public import Mathri.Special.Cosm1.F32.P0.Any
+public import Mathri.Special.Cosm1.F64.P0.GenSpmd
+public import Mathri.Special.Cosm1.F64.Wide
+public import Mathri.Special.Cot.F64.P0.GenSpmd
+public import Mathri.Special.Cot.F64.P0.Wide
 public import Mathri.Special.Csc.F64.AnyMode.NoFma
 public import Mathri.Special.Csc.F64.AnyMode.NoFmaFn
 public import Mathri.Special.Dawson.F64.AnyMode.NoFma
