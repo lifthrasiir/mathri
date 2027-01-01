@@ -4874,6 +4874,8 @@ public import Mathri.F64.MulAddM
 public import Mathri.F64.Tight
 public import Mathri.F64.NbrW
 public import Mathri.F64.NbrWN
+public import Mathri.F64.Nudge
+public import Mathri.F64.NudgeOut
 public import Mathri.F64.ProdM
 public import Mathri.Sin.F64.CR.NoFma.Fast
 public import Mathri.Sin.F64.CR.NoFma.Fn

@@ -9,6 +9,7 @@ public import Mathri.Atan.F64.AnyMode.Spec
 public import Mathri.Atan.F64.AnyMode.NoFma.Spec
 import Mathri.Atan.F64.SpecWord
 import Mathri.F64.ScaledStep
+import Mathri.F64.NudgeOut
 import Mathri.Real.Atan
 import Mathri.F64.Class
 import Mathri.F64.Scale
@@ -101,6 +102,17 @@ private theorem am_big {x : Binary64} (hx : Fin64 x) (h : 2 ^ 54 ≤ |val x|) :
       exact mul_pos b1 (by norm_num)
     · rw [show ∀ a b : ℝ, -a - -b = -(a - b) by intro a b; ring, abs_neg, abs_of_pos b1]; exact b2
 
+private theorem am_arctan_low {z : ℝ} (h : 1 / 2 ^ 27 ≤ |z|) : 1 / 2 ^ 28 ≤ |arctan z| := by
+  have e : |arctan z| = arctan |z| := by
+    rcases le_total 0 z with h0 | h0
+    · rw [abs_of_nonneg h0, abs_of_nonneg (arctan_nonneg.2 h0)]
+    · rw [abs_of_nonpos h0, arctan_neg, abs_of_nonpos]
+      rw [← arctan_zero]; exact arctan_strictMono.monotone h0
+  rw [e]
+  refine le_trans ?_ (arctan_strictMono.monotone h)
+  refine le_trans ?_ (Mathri.Real.div_one_add_sq_le_arctan (by positivity))
+  norm_num
+
 /-- **`atan` in a directed mode**, within an ulp, on every finite input. -/
 theorem amWF_spec {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {x : Binary64}
     (hx : Fin64 x) :
@@ -108,13 +120,30 @@ theorem amWF_spec {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {x
       (val x = 0 → amWF m x = x) := by
   unfold amWF amEnd
   by_cases h : amMid x = true
-  · have l := ((amMid_iff x).1 h).1
-    have e : amF m x = fixDD m (amHL m x).1 (amHL m x).2 := by
-      unfold alt64Cond at l; exact ite_eq_right l
-    rw [ite_eq_left h]
-    dsimp only
-    rw [← e]
-    exact amF_spec hm (amMid_hi h)
+  · rw [ite_eq_left h]
+    obtain ⟨l, l2⟩ := (amMid_iff x).1 h
+    have hlo := (am_lo_cond hx).2 l
+    obtain ⟨f1, f2, er, el⟩ := amHL_spec m hx hlo (am_hi_cond (amMid_hi h)).2
+    have A0 := am_arctan_low hlo
+    have A1 : |arctan (val x)| ≤ 2 := by
+      have h1 := arctan_lt_pi_div_two (val x)
+      have h2 := neg_pi_div_two_lt_arctan (val x)
+      rw [abs_le]; constructor <;> linarith only [h1, h2, pi_lt_d2]
+    have sz := abs_add_three (val (amHL m x).1 + val (amHL m x).2 - arctan (val x)) (arctan (val x))
+      (-val (amHL m x).2)
+    rw [abs_neg, show val (amHL m x).1 + val (amHL m x).2 - arctan (val x) + arctan (val x) +
+      -val (amHL m x).2 = val (amHL m x).1 by ring] at sz
+    have sz2 := abs_sub_abs_le_abs_sub (arctan (val x)) (arctan (val x) - val (amHL m x).1)
+    rw [sub_sub_cancel] at sz2
+    have sz3 := abs_add_le (-(val (amHL m x).1 + val (amHL m x).2 - arctan (val x))) (val (amHL m x).2)
+    rw [abs_neg, show -(val (amHL m x).1 + val (amHL m x).2 - arctan (val x)) + val (amHL m x).2 =
+      arctan (val x) - val (amHL m x).1 by ring] at sz3
+    have r := nudgeDD_faithful hm f1 f2 (v := arctan (val x))
+      (le_trans (by norm_num : (2 : ℝ) ^ (-900 : ℤ) ≤ 1 / 2 ^ 29) (by linarith only [A0, sz2, sz3, er, el]))
+      (le_trans (by linarith only [A1, sz, er, el] : _ ≤ (3 : ℝ)) (by norm_num))
+      (el.trans (by linarith only [A0])) (er.trans (by linarith only [A0]))
+    refine ⟨r.1, r.2, fun h0 => ?_⟩
+    rw [h0, abs_zero] at hlo; norm_num at hlo
   rw [ite_eq_right h]
   by_cases l : amLow x = true
   · rw [ite_eq_left l]
