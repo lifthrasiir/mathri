@@ -123,24 +123,23 @@ private theorem fma_small {a b c : Binary64} {M : ℝ} (ha : Fin64 a) (hb : Fin6
   have hf : Fin64 (ExecFloat.Binary.fma a b c) := fma_fin ha hb hc (h.trans (hM.trans two64_le))
   exact ⟨hf, w200 (by rw [fma_val hf]; exact roundAt_err _)⟩
 
-/-- **The reciprocal of `πx`.** -/
-theorem recPi_spec {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x|) (hhi : |val x| < 2 ^ 43) :
-    Fin64 (recPi x).1 ∧ Fin64 (recPi x).2 ∧ |val (recPi x).1| ≤ 2 ^ 28 ∧ |val (recPi x).2| ≤ 2 ^ 28 ∧
-      |val (recPi x).1 * (Real.pi * val x) - 1| ≤ 1 / 2 ^ 49 ∧ |val (recPi x).2 * (Real.pi * val x)| ≤ 1 / 2 ^ 49 ∧
-      |(val (recPi x).1 + val (recPi x).2) * (Real.pi * val x) - 1| ≤ 1 / 2 ^ 90 := by
+/-- `d + d'` near `πx`. -/
+private theorem recD_spec {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x|) (hhi : |val x| < 2 ^ 43)
+    {d d' : Binary64} (ed0 : d = x * d64 wPI)
+    (ed1 : d' = ExecFloat.Binary.fma x (d64 wPI2) (ExecFloat.Binary.fma x (d64 wPI) (-d))) :
+    Fin64 d ∧ Fin64 d' ∧ 3 * |val x| ≤ |val d| ∧ |val d| ≤ 4 * |val x| ∧ |val d'| ≤ 1 / 2 ^ 50 * |val x| ∧
+      |val d + val d' - Real.pi * val x| ≤ 1 / 2 ^ 97 * |val x| := by
+  subst ed1 ed0
   have hP := of_decodes (w := wPI) (q := 884279719003555 / 2 ^ 48) (by decide +kernel)
   have hL := of_decodes (w := wPI2) (q := 4967757600021511 / 2 ^ 105) (by decide +kernel)
   push_cast at hP hL
   change Fin64 (d64 wPI) ∧ val (d64 wPI) = _ at hP
   change Fin64 (d64 wPI2) ∧ val (d64 wPI2) = _ at hL
-  obtain ⟨f1, v1⟩ := one_dec
   have sp := pi_split
   have X0 := abs_nonneg (val x)
   have bx : |val x| ≤ 2 ^ 43 := hhi.le
   have bP : |val (d64 wPI)| ≤ 4 := by rw [hP.2, abs_of_pos (by positivity)]; norm_num
   have bL : |val (d64 wPI2)| ≤ 1 := by rw [hL.2, abs_of_pos (by positivity)]; norm_num
-  unfold recPi
-  dsimp only
   -- `d`
   obtain ⟨fd, ed, bd⟩ := rn_mul hx hP.1 bx bP (by norm_num)
   have ed := w200 ed
@@ -194,6 +193,21 @@ theorem recPi_spec {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x|) 
     have k2 := abs_add_le (val d' - (val x * (4967757600021511 / 2 ^ 105) + f))
       (f - (val x * (884279719003555 / 2 ^ 48) + -val d))
     linarith only [k1, k2, h3, ed', c1, ee, e0, tiny, X0]
+  exact ⟨fd, fd', d1, d2, h2, h1⟩
+
+/-- **The reciprocal of `πx`.** -/
+theorem recPi_spec {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x|) (hhi : |val x| < 2 ^ 43) :
+    Fin64 (recPi x).1 ∧ Fin64 (recPi x).2 ∧ |val (recPi x).1| ≤ 2 ^ 28 ∧ |val (recPi x).2| ≤ 2 ^ 28 ∧
+      |val (recPi x).1 * (Real.pi * val x) - 1| ≤ 1 / 2 ^ 49 ∧ |val (recPi x).2 * (Real.pi * val x)| ≤ 1 / 2 ^ 49 ∧
+      |(val (recPi x).1 + val (recPi x).2) * (Real.pi * val x) - 1| ≤ 1 / 2 ^ 90 := by
+  have X0 := abs_nonneg (val x)
+  have bx : |val x| ≤ 2 ^ 43 := hhi.le
+  obtain ⟨f1, v1⟩ := one_dec
+  unfold recPi
+  dsimp only
+  obtain ⟨fd, fd', d1, d2, h2, h1⟩ := recD_spec hx hlo hhi rfl rfl
+  set d := x * d64 wPI
+  set d' := ExecFloat.Binary.fma x (d64 wPI2) (ExecFloat.Binary.fma x (d64 wPI) (-d))
   -- `R`
   have dlo : 1 / 2 ^ 27 ≤ |val d| := by linarith only [d1, hlo, X0]
   have dhi : |val d| ≤ 2 ^ 45 := by linarith only [d2, bx]
