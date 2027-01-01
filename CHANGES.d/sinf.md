@@ -17,6 +17,7 @@ Estimates are those of `tools/m4est.py` and `tools/zen5est.py` before and after,
 * `Mathri/Tan/F32/AnyMode/RowErr.lean`, `Row.lean`, `RowDir.lean`: the row kernel of `tanf` in every mode.
 * `Mathri/Tan/F32/CR/RowCert.lean`, `RowCert/`, `RowInst.lean`: `mathri_tanf_cr` with it in the directed modes.
 * `Mathri/Tan/F32/P0/RowAny.lean`, `Gen.lean`: `mathri_tanf_p0` (and its SPMD versions) with it, which `mathri_tanf_p3` returns in the directed modes.
+* `Mathri/Sin/F32/P0/RowAny.lean`, `Mathri/{Sin,Cos}/F32/P0/GenAny.lean`: `mathri_sinf_p0_any` and `mathri_cosf_p0_any`, which the SPMD versions of `_p0`, `_p3` and `_p12` run in the directed modes, with the row kernel (no axiom).
 
 ## Estimates
 
@@ -67,3 +68,11 @@ Estimates are those of `tools/m4est.py` and `tools/zen5est.py` before and after,
 | tanf_p0:4 | thr | typical | RD | — | 5.6 | — | 11.50 | — |
 | tanf_p0:8 | thr | typical | RD | — | 5.1 | — | 7.68 | — |
 | tanf_p0:16 | thr | typical | RD | — | 5.8 | — | 6.87 | — |
+| sinf_p0:4 (also _p3, _p12) | thr | typical | RD | 7.4 | 4.5 | 9.12 | 6.38 | 7.37 / 8.25 |
+| sinf_p0:8 (also _p3, _p12) | thr | typical | RD | 7.2 | 4.0 | 5.83 | 4.06 | 7.37 / 8.25 |
+| sinf_p0:16 (also _p3, _p12) | thr | typical | RD | 7.1 | 4.4 | 3.92 | 4.14 | 7.37 / 8.25 |
+| cosf_p0:4 (also _p3, _p12) | thr | typical | RD | 7.5 | 4.5 | 9.62 | 6.69 | 10.01 / 8.46 |
+| cosf_p0:8 (also _p3, _p12) | thr | typical | RD | 7.4 | 4.6 | 5.90 | 4.01 | 10.01 / 8.46 |
+| cosf_p0:16 (also _p3, _p12) | thr | typical | RD | 7.3 | 4.4 | 4.67 | 4.26 | 10.01 / 8.46 |
+| sinf_p0:4 (also _p3, _p12) | thr | log | RU | 15.3 | 15.7 | 23.21 | 23.22 | — |
+| cosf_p0:4 (also _p3, _p12) | thr | log | RU | 15.1 | 15.5 | 23.84 | 23.55 | — |

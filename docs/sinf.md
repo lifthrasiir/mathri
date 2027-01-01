@@ -63,7 +63,7 @@ With FMA, the scalar `mathri_sinf_cr` runs the same rows in round-down, round-up
 * The exceptions are those of the CellPoly program, in its table. At the other inputs that the axiom lists, the kernel rounds as CellPoly's does in every mode, which the kernel of Lean evaluates (`Mathri.Sin.F32.CR.RowCert`).
 * Everything else runs the CellPoly program. The theorem for every mode is `Mathri.Sin.F32.CR.RowInst.sinf_spec`.
 
-The scalar `mathri_sinf_p0`, `_p3` and `_p12` with FMA return this program outside round-to-nearest (`Mathri.Sin.F32.CrAlt`), on the axiom `sinf_cell`; their SPMD versions return those of `mathri_sinf_p0_any`. `mathri_cosf_*` do the same with the row 32 further on.
+The scalar `mathri_sinf_p0`, `_p3` and `_p12` with FMA return this program outside round-to-nearest (`Mathri.Sin.F32.CrAlt`), on the axiom `sinf_cell`; their SPMD versions return those of `mathri_sinf_p0_any`. This runs the same rows, with no axiom ([`Mathri/Sin/F32/P0/RowAny.lean`](../Mathri/Sin/F32/P0/RowAny.lean)): no exception is looked up, and the value is rounded to 24 bits on its word (`mathri_snapd`) before the conversion, which makes that faithful in every mode (`Mathri.F64.snap_faithful`). For scalars the lookup is faster, as it runs beside the kernel and `mathri_snapd` after it. `mathri_cosf_*` do the same with the row 32 further on.
 
 ### The scalar `pN`
 
