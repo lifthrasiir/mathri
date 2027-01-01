@@ -13,6 +13,7 @@ public import Mathri.Log10p1.F64.P4.Gen
 public import Mathri.Log10p1.F64.P5.Gen
 public import Mathri.Log10p1.F64.P12.Gen
 public import Mathri.Log10p1.F64.P28.Gen
+import Mathri.Exp10.Real
 
 @[expose] public section
 
@@ -41,7 +42,10 @@ theorem ok (cr : Bool) : LPOK (args cr) (Real.log 10) where
     have b := Real.log_two_lt_d9
     refine ⟨3, rfl, .inr ⟨rfl, by linarith only [l, a]⟩, by norm_num; linarith only [r, b],
       lp_int Mathri.Log10.F64.CR.FastData.tab (by norm_num [args])⟩
-  poly := ⟨_, _, _, _, _, _, _, _, _, Mathri.Log10.F64.CR.FastData.poly, by norm_num,
+  poly := ⟨_, _, _, _, _, _, _, _, _, Mathri.Log10.F64.CR.FastData.poly, by
+      have := Mathri.Exp10.ln10_mem.2
+      unfold Mathri.Exp10.ln10Hi at this
+      push_cast at this ⊢; linarith only [this],
     fun _ => by show decodes wCE2 _ = true; decide +kernel⟩
 
 /-- The faithful program of every mode, printed as `name`. -/
