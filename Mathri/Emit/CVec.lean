@@ -765,9 +765,9 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
       set st''
       let ret ← if isTup then pure s!"return (struct {cname}_r)\{ {", ".intercalate r'.toList} };"
         else pure s!"return {← one r'.toList};"
-      let code := pool st'.vk ++ lines.push ret
-      let body' := voids ++ match neon with
-        | some ls => #["#if defined(MATHRI_LAYER_NEON)"] ++ ls ++ #["#else"] ++ code ++ #["#endif"]
+      let code := pool st'.vk ++ voids ++ lines.push ret
+      let body' := match neon with
+        | some ls => #["#if defined(MATHRI_LAYER_NEON)"] ++ voids ++ ls ++ #["#else"] ++ code ++ #["#endif"]
         | none => code
       let f : Fun := {
                name := vname, hint, struct_, noinline := isFramed name || vecRest.contains name,
