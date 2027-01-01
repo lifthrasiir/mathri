@@ -75,22 +75,22 @@ Before and after are estimates of `tools/m4est.py` and `tools/zen5est.py`; they 
 | pown_p25:1 | thr | typical | RN | 10.0 | 6.0 | 14.68 | 9.02 | — / 40.4 |
 | pown_p12:1, pown_p25:1 | lat | typical | RD | 89.5 | 28.0 | 94.0 | 28.0 | 23.8 / 37.0 |
 | pown_p12:1, pown_p25:1 | thr | typical | RD | 22.5 | 8.0 | 35.80 | 10.03 | — |
-| powf_p0_f64:1 | lat | typical | RN | 82.1 | 70.0 | 68.1 | 63.5 | 65.5 / 63.1 |
-| powf_p0_f64:1 | thr | typical | RN | 11.2 | 9.9 | 15.53 | 14.52 | — / 12.9 |
-| powf_p0_f64:1 | lat | log | RN | 82.4 | 70.5 | 68.5 | 63.9 | — |
-| powf_p0_f64:1 | thr | log | RN | 12.0 | 10.8 | 15.90 | 14.95 | — |
+| powf_p0_f64:1 | lat | typical | RN | 82.1 | 70.0 | 68.1 | 63.7 | 65.5 / 63.1 |
+| powf_p0_f64:1 | thr | typical | RN | 11.2 | 10.0 | 15.53 | 14.19 | — / 12.9 |
+| powf_p0_f64:1 | lat | log | RN | 82.4 | 70.5 | 68.5 | 64.1 | — |
+| powf_p0_f64:1 | thr | log | RN | 12.0 | 10.9 | 15.90 | 14.59 | — |
 | powf_p0_f64:1 | lat | typical | RD | 115.1 | 84.1 | 102.1 | 73.3 | 83.2 / 83.9 |
 | powf_p0_f64:1 | thr | typical | RD | 21.9 | 13.1 | 28.81 | 17.79 | 12.5 / — |
 | powf_p0_f64:1 | lat | log | RD | 48.5 | 85.6 | 38.9 | 73.9 | — |
 | powf_p0_f64:1 | thr | log | RD | 19.2 | 15.5 | 21.51 | 18.42 | — |
-| powf_p7:1 | lat | typical | RN | 78.1 | 66.0 | 65.1 | 59.5 | — |
-| powf_p7:1 | thr | typical | RN | 10.3 | 9.1 | 13.39 | 12.69 | — / 12.9 |
+| powf_p7:1 | lat | typical | RN | 78.1 | 66.0 | 65.1 | 60.7 | — |
+| powf_p7:1 | thr | typical | RN | 10.3 | 9.0 | 13.39 | 12.55 | — / 12.9 |
 | powf_p7:1 | lat | typical | RD | 115.1 | 68.0 | 102.1 | 61.6 | 65.5 / 63.1 |
 | powf_p7:1 | thr | typical | RD | 21.9 | 10.5 | 28.81 | 14.32 | 9.0 / 12.8 |
 | powf_p7:1 | lat | log | RD | 48.5 | 69.7 | 38.9 | 62.2 | — |
 | powf_p7:1 | thr | log | RD | 19.2 | 12.8 | 21.51 | 14.96 | 15.2 / — |
-| powf_p14_f64:1 | lat | typical | RN | 78.1 | 66.0 | 64.1 | 59.5 | — |
-| powf_p14_f64:1 | thr | typical | RN | 10.1 | 9.1 | 13.06 | 12.35 | — / 12.9 |
+| powf_p14_f64:1 | lat | typical | RN | 78.1 | 66.0 | 64.1 | 59.7 | — |
+| powf_p14_f64:1 | thr | typical | RN | 10.1 | 9.0 | 13.06 | 12.03 | — / 12.9 |
 | powf_p14_f64:1 | lat | typical | RD | 115.1 | 68.0 | 102.1 | 60.4 | 65.5 / 63.1 |
 | powf_p14_f64:1 | thr | typical | RD | 21.9 | 10.4 | 28.81 | 13.54 | 9.0 / 12.8 |
 | powf_p14_f64:1 | lat | log | RD | 48.5 | 69.7 | 38.9 | 61.1 | — |
@@ -140,6 +140,6 @@ The six families of `pow`, `powr`, `pown` and their binary32 versions alone, pri
 
 ## Gaps left
 
-* `powf_p0_f64`, `_p7`, `_p14_f64`, scalar, 9700X, throughput: the estimates fall by 5 to 8% in round-to-nearest and by about a half in the directed modes, which leaves about 1.1 to 1.2 times glibc. Ours pay for the selects that take overflow and underflow without a branch; on inputs of every magnitude glibc's throughput is 69.5 cycles in RD.
+* `powf_p0_f64`, `_p7`, `_p14_f64`, scalar, 9700X, throughput in round-to-nearest: the estimates fall by 6 to 9%; scaled by the measured cycles before, that leaves about 1.15, 1.12 and 1.09 times glibc. Ours pay for the selects that take overflow and underflow without a branch and for the rounding-mode guard; on inputs of every magnitude glibc's throughput is 69.5 cycles in RD.
 * `powf_in`, scalar, 9700X, throughput in the directed modes (1.57): it changes the rounding mode and back. The program that does not, compiled with FMA, is estimated at 107 / 34 cycles against the 95.8 / 85.1 measured now, so it would trade this gap for one in latency (llvm-libc 88.1).
 * `pown_p12`, `_p25`, M4, latency: 26 and 28 estimated against 23.8 of gsl, on the edge of the 1.1.

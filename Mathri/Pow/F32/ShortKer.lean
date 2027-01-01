@@ -142,7 +142,7 @@ def sKIR (S : Poly) (E : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 ::
     -- far: [E, T, r, n, v, t, …]
     (.note (.rem "From |t| = 155 on 2^t rounds to inf or 0: that is chosen at the end, where no operation") <|
      .note (.rem "waits for it, and what E is there does not matter") <|
-    .let_ "far" (.ofBits64 (.ite (.lt64 (v# 5) (.f64 0)) (.word 0#64) (.word 0x7ff0000000000000#64)))
+    .let_ "far" (.ofBits64 (.ite (.ult (.bits64 (v# 5)) (.word 0x8000000000000000#64)) (.word 0x7ff0000000000000#64) (.word 0#64)))
       (.rnd (.ite (.ult (.and (.bits64 (v# 6)) (.word 0x7fffffffffffffff#64)) (.word wEnd)) (v# 1) (v# 0))))))))
 
 /-- The exponential at the two ends rounds to the limits. -/
@@ -154,7 +154,8 @@ def EndsS (S : Poly) (E : List (BitVec 64)) : Prop :=
 theorem end_eq {S : Poly} {E : List (BitVec 64)} (h : EndsS S E) {t : Binary64} (ft : Fin64 t) :
     rndF (if decide ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits t) &&& 0x7fffffffffffffff#64).toNat < wEnd.toNat)
       then fkEP S.P E t false else ExecFloat.Binary.ofNatBits
-        (if decide (t < d64 0) then 0#64 else 0x7ff0000000000000#64).toNat) =
+        (if decide ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits t)).toNat < (0x8000000000000000#64).toNat)
+          then 0x7ff0000000000000#64 else 0#64).toNat) =
       rndF (fkEP S.P E (clampT t) false) := by
   have hw : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits t) &&& 0x7fffffffffffffff#64).toNat =
       ExecFloat.Binary.toNatBits t % 2 ^ 63 := word64_abs_toNat _
@@ -166,8 +167,6 @@ theorem end_eq {S : Poly} {E : List (BitVec 64)} (h : EndsS S E) {t : Binary64} 
     have := of_decodes (w := wP155) (q := 155) (by decide +kernel); exact ⟨this.1, by rw [this.2]; norm_num⟩
   have vM : Fin64 (d64 wM155) ∧ val (d64 wM155) = -155 := by
     have := of_decodes (w := wM155) (q := -155) (by decide +kernel); exact ⟨this.1, by rw [this.2]; norm_num⟩
-  have v0 : Fin64 (d64 0) ∧ val (d64 0) = 0 := by
-    have := of_decodes (w := 0) (q := 0) (by decide +kernel); exact ⟨this.1, by rw [this.2]; norm_num⟩
   rw [hw]
   by_cases c : ExecFloat.Binary.toNatBits t % 2 ^ 63 < wEnd.toNat
   · have a := abs_lt.1 (w.1 c)
@@ -177,11 +176,21 @@ theorem end_eq {S : Poly} {E : List (BitVec 64)} (h : EndsS S E) {t : Binary64} 
       rcases Nat.lt_or_eq_of_le (not_lt.1 c) with g | g
       · exact (w.2.2 g).le
       · exact (w.2.1 g.symm).ge
-    have L0 : decide (t < d64 0) = true ↔ val t < 0 := by rw [decide_eq_true_iff, lt_iff ft v0.1, v0.2]
+    have sg := val_word_sign t ft
+    have lt64 := toNatBits_lt64 t
+    have L0 : decide ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits t)).toNat < (0x8000000000000000#64).toNat) =
+        true ↔ 0 ≤ val t := by
+      rw [decide_eq_true_iff, BitVec.toNat_ofNat, Nat.mod_eq_of_lt lt64,
+        show (0x8000000000000000#64).toNat = 2 ^ 63 from rfl]
+      refine ⟨sg.1, fun g => ?_⟩
+      by_contra q
+      have := sg.2.1 (not_lt.1 q)
+      rw [show val t = 0 by linarith only [g, this], abs_zero] at a
+      exact absurd a (by norm_num)
     have LP : decide (t < d64 wP155) = true ↔ val t < 155 := by rw [decide_eq_true_iff, lt_iff ft vP.1, vP.2]
     have LM : decide (t < d64 wM155) = true ↔ val t < -155 := by rw [decide_eq_true_iff, lt_iff ft vM.1, vM.2]
     by_cases n : val t < 0
-    · rw [ite_eq_left (L0.2 n)]
+    · rw [ite_eq_right (mt L0.1 (not_le.2 n))]
       rw [abs_of_neg n] at a
       have e : clampT t = d64 wM155 := by
         unfold clampT
@@ -206,7 +215,7 @@ theorem end_eq {S : Poly} {E : List (BitVec 64)} (h : EndsS S E) {t : Binary64} 
           rw [← eb]
           exact (ExecFloat.Binary.ofNatBits_toNatBits t).symm
       rw [e, h.2]; rfl
-    · rw [ite_eq_right (mt L0.1 n)]
+    · rw [ite_eq_left (L0.2 (not_lt.1 n))]
       rw [abs_of_nonneg (not_lt.1 n)] at a
       have e : clampT t = d64 wP155 := by
         unfold clampT
@@ -220,11 +229,12 @@ theorem sKIR_eval {S : Poly} {E : List (BitVec 64)} (h : EndsS S E) {Γ : List T
   have e := fun {Γ : List Ty} (t : Binary64) (ρ : Env Γ) => expIR_eval false S E (pool := P0) (τ := .f32)
     (f := .note (.rem "From |t| = 155 on 2^t rounds to inf or 0: that is chosen at the end, where no operation") <|
      .note (.rem "waits for it, and what E is there does not matter") <|
-    .let_ "far" (.ofBits64 (.ite (.lt64 (v# 5) (.f64 0)) (.word 0#64) (.word 0x7ff0000000000000#64)))
+    .let_ "far" (.ofBits64 (.ite (.ult (.bits64 (v# 5)) (.word 0x8000000000000000#64)) (.word 0x7ff0000000000000#64) (.word 0#64)))
       (.rnd (.ite (.ult (.and (.bits64 (v# 6)) (.word 0x7fffffffffffffff#64)) (.word wEnd)) (v# 1) (v# 0))))
     (F := fun e t => rndF (if decide ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits t) &&&
         0x7fffffffffffffff#64).toNat < wEnd.toNat) then e else ExecFloat.Binary.ofNatBits
-      (if decide (t < d64 0) then 0#64 else 0x7ff0000000000000#64).toNat)) (fun _ _ _ _ _ _ _ => rfl) t ρ
+      (if decide ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits t)).toNat < (0x8000000000000000#64).toNat)
+        then 0x7ff0000000000000#64 else 0#64).toNat)) (fun _ _ _ _ _ _ _ => rfl) t ρ
   unfold sKIR
   simp only [Exp.evalP, Env.get, S.evQ, maIR_eval] at e ⊢
   rw [show ∀ (t : Binary64) {Γ : List Ty} (ρ : Env Γ), _ from fun t _ ρ => e t ρ]
