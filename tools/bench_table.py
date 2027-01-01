@@ -115,10 +115,12 @@ class Bench:
         lib, stamp = d / 'libmathri.a', d / 'flags.txt'
         sig = repr((self.cc, flags, str(self.c)))
         newest = max(f.stat().st_mtime for f in [*srcs, *self.c.rglob('*.h'), *self.c.glob('**/inline/*')])
-        if lib.exists() and stamp.exists() and stamp.read_text(encoding='utf-8') == sig and lib.stat().st_mtime > newest:
+        objs = self.objects(build, srcs)
+        if (lib.exists() and stamp.exists() and stamp.read_text(encoding='utf-8') == sig and lib.stat().st_mtime > newest
+                and all(o.exists() for o in objs)):
             return lib  # of a run with KEEP=1
         shutil.rmtree(d, ignore_errors=True)
-        objs, cmds = self.objects(build, srcs), []
+        cmds = []
         for f, o in zip(srcs, objs):
             o.parent.mkdir(parents=True, exist_ok=True)
             cmds.append([*self.cc, *flags, '-c', f, '-o', o])
@@ -133,11 +135,13 @@ class Bench:
         return [self.c / 'impls.c'] + [f for s in dirs for f in sorted((self.c / s).glob('*.c'))]
 
     def objects(self, build, srcs):
-        return [self.out / f'lib-{build}' / f.relative_to(self.c).with_suffix('.o') for f in srcs]
+        # special/impls.o under another name: GNU ar's qcs replaces a member of the same name, as r does
+        objs = [self.out / f'lib-{build}' / f.relative_to(self.c).with_suffix('.o') for f in srcs]
+        return [o.with_name('special_impls.o') if o.parent.name == 'special' and o.name == 'impls.o' else o for o in objs]
 
     def archive(self, lib, objs):
-        """In parts, as Windows' command lines are short and Apple's ar reads no @file; q, not r, as r would
-        replace impls.o by special/impls.o."""
+        """In parts, as Windows' command lines are short and Apple's ar reads no @file. No two may
+        have the same name (objects)."""
         lib.unlink(missing_ok=True)
         for i in range(0, len(objs), 256):
             run([self.ar, 'qcs' if i + 256 >= len(objs) else 'qc', lib, *objs[i:i + 256]])
