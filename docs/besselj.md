@@ -68,11 +68,11 @@ NaN gives NaN. There is no `_cr` or `_in` version: the hard cases have not been 
 
 `Mathri/Special/BesselJ/F32/Fn.lean`, in binary64, for `a = |x|`:
 
-    Y, x < 1/2     two polynomials in x², one of them times log x
+    Y, x < 2^-7    two polynomials in x², one of them times log x
     a < 49/2       a polynomial about the centre of x's row
     a ≥ 49/2       an amplitude times the sine of the distance from the nearest zero
 
-A row has a width of 1. Where the function has a zero in it, the row's centre `c` is the binary64 next to that zero, and the row gives
+A row has a width of 1, but that `Y` has four a binade from `2^-7` to 8, where it needs no logarithm that way. Where the function has a zero in it, the row's centre `c` is the binary64 next to that zero, and the row gives
 `f + (a - c)·h(a - c)` with the tiny `f`, the value at `c`. The subtraction is exact, so the result is as accurate relatively at the
 zero as elsewhere.
 
@@ -82,10 +82,16 @@ polynomials in `1/a`. The tables of `sinf` give `a` minus the nearest zero of th
 
 One rounding to binary32 ends each program.
 
+Outside round-to-nearest each runs the same scheme in the caller's mode, with no change of it (`mathri_j0f_p0_any` and the others,
+`Mathri/Special/BesselJ/F32/P0/Any.lean`). The errors of the rows and of the far path are proved for every mode at once, a unit in the last place
+of binary64 in place of half of one. What differs is the number of the row, as `x + 2^52` is not the nearest integer there (`x + 1/2 + 2^10` and its integer part), the
+logarithm, that of `mathri_log_p0_any`, and the end, a rounding to nearest on the words.
+
 ### The proof
 
 * The rows are Taylor's expansions of a solution of the equation about the centre, with a bound of the rest from the equation
-  itself (`Mathri/Special/BesselJ/Row.lean`), from enclosures of the values there (`Center.lean`).
+  itself (`Mathri/Special/BesselJ/Row.lean`), from enclosures of the values there (`Center.lean`). The rows of `Y` below `1/2`
+  have an estimate of their own, for the large coefficient `1/x` of the equation there (`RowLow.lean`).
 * The asymptotic series comes from an integral, with a bound of its rest; `φ` and `β` are checked against it as polynomials
   (`asyOK` in `Asym.lean`).
 * The relative error next to a zero needs a lower bound of the distance of every binary32 `x` from the zeros of

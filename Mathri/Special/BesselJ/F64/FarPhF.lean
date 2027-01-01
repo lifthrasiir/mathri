@@ -196,7 +196,7 @@ theorem phF_spec (b j : Bool) {c0 cl y e : Binary64} {ws : List ℕ} (P : PhOK j
   obtain ⟨ft, t1, t2, fu, eu⟩ := cube fy y0.le y3
   have yy : |val y * val y| ≤ 1 := by rw [abs_mul_self]; exact (mul_le_mul y3 y3 y0.le (by norm_num)).trans (by norm_num)
   have hA' : absF (fls ws) ≤ 1 := hA.trans (by split_ifs <;> norm_num)
-  obtain ⟨fq, eq⟩ := est_ok b ft t1 yy t2 (k := 3) le_rfl hn fw hA (by split_ifs <;> norm_num)
+  obtain ⟨fq, eq⟩ := est_ok_nearest b ft t1 yy t2 (k := 3) le_rfl hn fw hA (by split_ifs <;> norm_num)
   have mq := (abs_pvF_le yy (fls ws)).trans hA
   set U := y * (y * y)
   set q := est .nearest b (pw3 (y * y)) 3 (fls ws)

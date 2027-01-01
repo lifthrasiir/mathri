@@ -7,23 +7,25 @@ module
 public import Mathri.Special.BesselJ.F32.Fn
 public import Mathri.Special.BesselJ.F32.FarSpec
 public import Mathri.Special.BesselJ.F32.Tab
+public import Mathri.Special.BesselJ.F32.RowLow
 import Mathri.F32.Grid
 
 @[expose] public section
 
 namespace Mathri.Special.BesselJ.F32
 
+open Mathri.IR (Mode)
 open Mathri.F64 Mathri.Poly Mathri.Special.Ball Mathri.Special.BesselI.F32 Mathri.Special.BesselK FloatLib.Floats
 
 /-- The row `i` gives `f` between `l` and `u`. -/
 def RowOK (f : ℝ → ℝ) (T : List (BitVec 64)) (i : ℕ) (l u : ℝ) : Prop :=
-  ∀ (fma : Bool) {r : BitVec 32}, r.toNat = 13 * i → ∀ {x : Binary64}, Fin64 x → l ≤ val x → val x ≤ u → (∃ n : ℤ, 2 ^ 24 * val x = n) →
-    Fin64 (rowV fma T r x) ∧ |val (rowV fma T r x) - f (val x)| ≤ 1 / 2 ^ 26 * |f (val x)|
+  ∀ (m : Mode) (fma : Bool) {r : BitVec 32}, r.toNat = 13 * i → ∀ {x : Binary64}, Fin64 x → l ≤ val x → val x ≤ u → (1 / 2 ≤ val x → ∃ n : ℤ, 2 ^ 24 * val x = n) →
+    Fin64 (rowV m fma T r x) ∧ |val (rowV m fma T r x) - f (val x)| ≤ 1 / 2 ^ 26 * |f (val x)|
 
 /-- The far path gives the function. -/
 def FarOK (y : Bool) (n : ℕ) (W : FarW) : Prop :=
-  ∀ (fma : Bool) {x : Binary32}, F32.Fin32 x → ∀ {X : ℝ}, X = |F32.val x| → 24 ≤ X → ∀ {a : Binary64}, Fin64 a → val a = X →
-    let v := farV fma hiT midT W (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) a
+  ∀ (m : Mode) (fma : Bool) {x : Binary32}, F32.Fin32 x → ∀ {X : ℝ}, X = |F32.val x| → 24 ≤ X → ∀ {a : Binary64}, Fin64 a → val a = X →
+    let v := farV m fma hiT midT W (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) a
     Fin64 v ∧ |val v - fR y n X| ≤ 3 / 2 / 2 ^ 26 * |fR y n X| ∧ |fR y n X| ≤ 1
 
 /-! ## The rows -/
@@ -38,9 +40,12 @@ theorem chkJ_ok {K N : ℕ} {o : Bool} {T : List (BitVec 64)} {i M : ℕ} {C : C
   simp only [chkJ, Bool.and_eq_true, decide_eq_true_eq] at h
   obtain ⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩ := h
   obtain ⟨i0, i1⟩ := cenJ_ok (P := K) h1
-  intro fma r hr x fx l u hn
-  have := row_ok fma hT hM hi hr h6 sol_j i0 i1 fx (by rw [h2, h4, Nat.cast_sub (by omega)]; push_cast; linarith only [l])
-    (by rw [h3, h4]; push_cast; linarith only [u]) hn
+  intro m fma r hr x fx l u hn
+  have hl : 1 / 2 ≤ val x := by
+    have : (1 : ℝ) ≤ i := by exact_mod_cast h5
+    linarith only [l, this]
+  have := row_ok m fma hT hM hi hr h6 sol_j i0 i1 fx (by rw [h2, h4, Nat.cast_sub (by omega)]; push_cast; linarith only [l])
+    (by rw [h3, h4]; push_cast; linarith only [u]) (hn hl)
   cases o <;> exact this
 
 /-- A ball of `gK` in units of `2^-K`. -/
@@ -55,18 +60,37 @@ theorem gB_ok {K : ℕ} (hK : K ≤ 280) : In K (gB K) gK := by
 
 /-- The row `i` of `Y_0`, or of `Y_1` if `o`; `T2` is a ball of `2/π`. -/
 def chkY (K N Nl : ℕ) (T2 : B) (o : Bool) (T : List (BitVec 64)) (i : ℕ) (C : Cell) : Bool :=
-  cenOK N C.a C.j && decide ((C.lo, C.hi, C.g) = endY i) && piOK K T2 && decide (K ≤ 280) &&
+  cenOK N C.a C.j && decide ((C.lo, C.hi, C.g) = endY i) && piOK K T2 && decide (K ≤ 280) && decide (2 ^ C.g ≤ 2 * C.lo) &&
   forceN C.a.log2 fun e => decide (2 ^ e ≤ C.a) && decide (C.a ≤ 3 * 2 ^ e) && rowChk K o T i (cenY K N Nl e C.j C.a (gB K) T2) C
 
 theorem chkY_ok {K N Nl : ℕ} {T2 : B} {o : Bool} {T : List (BitVec 64)} {i M : ℕ} {C : Cell} (hT : 13 * M ≤ T.length) (hM : M ≤ 100)
     (hi : i < M) (h : chkY K N Nl T2 o T i C = true) :
     RowOK (yR o.toNat) T i ((endY i).1 / 2 ^ (endY i).2.2) ((endY i).2.1 / 2 ^ (endY i).2.2) := by
   simp only [chkY, forceN_eq, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h8⟩, ⟨h5, h6⟩, h7⟩ := h
+  obtain ⟨i0, i1⟩ := cenY_ok (P := K) (Nl := Nl) (gB_ok h4) (piOK_spec h3) h1 h5 h6
+  intro m fma r hr x fx l u hn
+  rw [← h2] at l u
+  have := row_ok m fma hT hM hi hr h7 sol_y i0 i1 fx l u (hn (le_trans (by
+    have h0 : (2 : ℝ) ^ C.g ≤ 2 * C.lo := by exact_mod_cast h8
+    rw [div_le_div_iff₀ two_pos (by positivity)]; linarith only [h0]) l))
+  cases o <;> exact this
+
+/-- The row `i < 24` of `Y_0`, or of `Y_1` if `o`, below `1/2`. -/
+def chkYL (K N Nl : ℕ) (T2 : B) (o : Bool) (T : List (BitVec 64)) (i : ℕ) (C : Cell) : Bool :=
+  cenOK N C.a C.j && decide ((C.lo, C.hi, C.g) = endY i) && piOK K T2 && decide (K ≤ 280) &&
+  forceN C.a.log2 fun e => decide (2 ^ e ≤ C.a) && decide (C.a ≤ 3 * 2 ^ e) &&
+    rowChkL K (2 ^ (7 - i / 4)) (10 - i / 4) o T i (cenY K N Nl e C.j C.a (gB K) T2) C
+
+theorem chkYL_ok {K N Nl : ℕ} {T2 : B} {o : Bool} {T : List (BitVec 64)} {i M : ℕ} {C : Cell} (hT : 13 * M ≤ T.length) (hM : M ≤ 100)
+    (hi : i < M) (h : chkYL K N Nl T2 o T i C = true) :
+    RowOK (yR o.toNat) T i ((endY i).1 / 2 ^ (endY i).2.2) ((endY i).2.1 / 2 ^ (endY i).2.2) := by
+  simp only [chkYL, forceN_eq, Bool.and_eq_true, decide_eq_true_eq] at h
   obtain ⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, ⟨h5, h6⟩, h7⟩ := h
   obtain ⟨i0, i1⟩ := cenY_ok (P := K) (Nl := Nl) (gB_ok h4) (piOK_spec h3) h1 h5 h6
-  intro fma r hr x fx l u hn
+  intro m fma r hr x fx l u _
   rw [← h2] at l u
-  have := row_ok fma hT hM hi hr h7 sol_y i0 i1 fx l u hn
+  have := rowL_ok m fma hT hM hi hr h7 sol_y i0 i1 fx l u
   cases o <;> exact this
 
 /-- A check of the elements of a list with their indices from `i` on. -/
@@ -92,7 +116,7 @@ def rngs (Z : FarZ) (n : ℕ) : List Rng → ℕ → Bool
 
 theorem far_ok {W : FarW} {Z : FarZ} (hW : wOK W Z = true) {y : Bool} {n : ℕ} (hn : n ≤ 1) (hD : W.D.toNat = offD y n * 2 ^ 61)
     {l : List Rng} (hl : rngs Z n l 24 = true) (hA : ∀ R ∈ l, Away Z y n R) : FarOK y n W := by
-  intro fma x hx X hX h24 a fa va
+  intro md fma x hx X hX h24 a fa va
   have go : ∀ (l : List Rng) (u : ℕ), rngs Z n l u = true → (∀ R ∈ l, Away Z y n R) → (u : ℝ) ≤ |F32.val x| →
       ∃ R ∈ l, rgOK Z n R = true ∧ (R.lo : ℝ) ≤ |F32.val x| ∧ |F32.val x| ≤ R.hi := by
     intro l
@@ -113,7 +137,7 @@ theorem far_ok {W : FarW} {Z : FarZ} (hW : wOK W Z = true) {y : Bool} {n : ℕ} 
       · obtain ⟨R', m, h5⟩ := ih R.hi h3 (fun R' m => hA R' (List.mem_cons_of_mem _ m)) h4.le
         exact ⟨R', List.mem_cons_of_mem _ m, h5⟩
   obtain ⟨R, m, h1, h2, h3⟩ := go l 24 hl hA (by push_cast; rw [← hX]; exact h24)
-  exact far_spec fma hW hn hD h1 (hA R m) hx hX (hX ▸ h2) (hX ▸ h3) fa va
+  exact far_spec md fma hW hn hD h1 (hA R m) hx hX (hX ▸ h2) (hX ▸ h3) fa va
 
 /-- As `Away`, for `lo ≤ x ≤ hi` and the distance `η`. -/
 def AwIn (Z : FarZ) (y : Bool) (n lo hi : ℕ) (η : ℚ) : Prop :=

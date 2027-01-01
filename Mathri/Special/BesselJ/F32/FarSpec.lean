@@ -11,6 +11,7 @@ public import Mathri.Special.BesselJ.Zeros
 public import Mathri.Special.BesselJ.SinHalf
 public import Mathri.Real.PiBounds
 import Mathri.F64.Exact
+import Mathri.F64.ModeDiv
 import Mathri.F64.Err
 import Mathri.F64.EndsZ
 import Mathri.F32.Word
@@ -21,6 +22,7 @@ import Mathlib.Analysis.Real.Pi.Bounds
 
 namespace Mathri.Special.BesselJ.F32
 
+open Mathri.IR (Mode)
 open Mathri.Poly Mathri.F64 Mathri.Special.RiemannZeta Mathri.Special.BesselI.F32 FloatLib.Floats
 
 set_option exponentiation.threshold 2000
@@ -31,7 +33,7 @@ set_option exponentiation.threshold 2000
 theorem far_comb {V a s' s β κ R F E1 e2 : ℝ} (R0 : 0 < R) (κ0 : 3 / 4 ≤ κ) (β0 : |β - 1| ≤ 1 / 100)
     (ha : |a - R * (κ * β)| ≤ R / 2 ^ 43) (hs : |s' - s| ≤ |s| * (13 / 10 / 2 ^ 26 + 1 / 2 ^ 33)) (s0 : 1 / 2 ^ 41 ≤ |s|)
     (R1 : 1 / 2 ^ 65 ≤ R)
-    (hV : |V - a * s'| ≤ |a * s'| / 2 ^ 53 + 1 / 2 ^ 200) (hF : |F - κ * R * (β * s)| ≤ κ * R * (E1 * |s| + e2 * |s|))
+    (hV : |V - a * s'| ≤ |a * s'| / 2 ^ 52 + 1 / 2 ^ 200) (hF : |F - κ * R * (β * s)| ≤ κ * R * (E1 * |s| + e2 * |s|))
     (hE : E1 + e2 ≤ 1 / 2 ^ 29) : |V - F| ≤ 147 / 100 / 2 ^ 26 * |F| := by
   obtain ⟨b1, b2⟩ := abs_le.1 β0
   have s1 := abs_nonneg s
@@ -244,18 +246,18 @@ theorem exp_ge {x : Binary32} (hx : F32.Fin32 x) (h : 24 ≤ |F32.val x|) : 129 
   omega
 
 /-- `y = 16/x`. -/
-theorem y_ok {a : Binary64} {X : ℝ} (fa : Fin64 a) (va : val a = X) (h0 : 24 ≤ X) (h1 : X ≤ 2 ^ 128) :
-    Fin64 ((ExecFloat.Binary.ofNatBits 0x4030000000000000 : Binary64) / a) ∧
-      |val ((ExecFloat.Binary.ofNatBits 0x4030000000000000 : Binary64) / a) - 16 * (1 / X)| ≤ 1 / X * (26 / 2 ^ 53) := by
+theorem y_ok (m : Mode) {a : Binary64} {X : ℝ} (fa : Fin64 a) (va : val a = X) (h0 : 24 ≤ X) (h1 : X ≤ 2 ^ 128) :
+    Fin64 (div64M m (ExecFloat.Binary.ofNatBits 0x4030000000000000) a) ∧
+      |val (div64M m (ExecFloat.Binary.ofNatBits 0x4030000000000000) a) - 16 * (1 / X)| ≤ 1 / X * (42 / 2 ^ 53) := by
   obtain ⟨f16, v16⟩ := of_decodes (w := 0x4030000000000000) (q := 16) (by decide +kernel)
   have X0 : 0 < X := by linarith only [h0]
   have w0 : 0 < 1 / X := by positivity
   have w1 : 1 / X ≤ 1 / 24 := one_div_le_one_div_of_le (by norm_num) h0
   have e : val (ExecFloat.Binary.ofNatBits 0x4030000000000000 : Binary64) / val a = 16 * (1 / X) := by rw [v16, va]; push_cast; ring
-  obtain ⟨f, v⟩ := div_ok f16 fa (by rw [va]; exact X0.ne') (by
+  obtain ⟨f, v⟩ := divM_spec m f16 fa (by rw [va]; exact X0.ne') (by
     rw [e, abs_of_pos (by positivity)]; norm_num; norm_num at w1; linarith only [w1])
   refine ⟨f, ?_⟩
-  have r := rn_err (val (ExecFloat.Binary.ofNatBits 0x4030000000000000 : Binary64) / val a)
+  have r := rnM_err m (val (ExecFloat.Binary.ofNatBits 0x4030000000000000 : Binary64) / val a)
   rw [← v, e, abs_of_pos (by positivity : 0 < 16 * (1 / X))] at r
   have w2 : 1 / 2 ^ 128 ≤ 1 / X := one_div_le_one_div_of_le X0 h1
   have : (1 : ℝ) / 2 ^ 200 ≤ 1 / 2 ^ 128 * (1 / 2 ^ 53) := by norm_num
@@ -291,14 +293,14 @@ theorem sign_ok {v : Binary64} (fv : Fin64 v) (G : BitVec 64) {k : ℤ} (hk : k 
     rw [(Int.odd_iff.2 h).neg_one_zpow, neg_one_mul]; exact this
 
 /-- The argument of the sine, its distance from the zeros at least `d`: what the program gives for the sine. -/
-private theorem core_sin (fma : Bool) {W : FarW} {Z : FarZ} (hW : wOK W Z = true) {y : Bool} {ν : ℕ}
+private theorem core_sin (md : Mode) (fma : Bool) {W : FarW} {Z : FarZ} (hW : wOK W Z = true) {y : Bool} {ν : ℕ}
     {R : Rng} (hR : rgOK Z ν R = true) {X : ℝ} (h0 : (R.lo : ℝ) ≤ X)
-    {yy : Binary64} (fy : Fin64 yy) (ey : |val yy - 16 * (1 / X)| ≤ 1 / X * (26 / 2 ^ 53)) {G : BitVec 64} {k : ℤ}
+    {yy : Binary64} (fy : Fin64 yy) (ey : |val yy - 16 * (1 / X)| ≤ 1 / X * (42 / 2 ^ 53)) {G : BitVec 64} {k : ℤ}
     (ek : |(X + Real.pi * ((offD y ν * 2 ^ 61 : ℕ) / 2 ^ 63) - Real.pi / 2 - k * Real.pi) - Real.pi * ((redF G).toInt / 2 ^ 64)| ≤
       Real.pi * (129 / 256) / 2 ^ 63) {r : ℝ} (hr : r = X + ph Z.K Z.c X + Real.pi * ((offD y ν * 2 ^ 61 : ℕ) / 2 ^ 63) - Real.pi / 2 - k * Real.pi)
     (hd : (R.H : ℝ) / 2 ^ R.Q ≤ |r|) :
-    Fin64 (snV fma W.s (rhoV fma W.p (redF G) yy)) ∧ (R.H : ℝ) / 2 ^ R.Q / 2 ≤ |Real.sin r| ∧ 1 / 2 ^ 41 ≤ |Real.sin r| ∧
-      |val (snV fma W.s (rhoV fma W.p (redF G) yy)) - Real.sin r| ≤ |Real.sin r| * (13 / 10 / 2 ^ 26 + 1 / 2 ^ 33) := by
+    Fin64 (snV md fma W.s (rhoV md fma W.p (redF G) yy)) ∧ (R.H : ℝ) / 2 ^ R.Q / 2 ≤ |Real.sin r| ∧ 1 / 2 ^ 41 ≤ |Real.sin r| ∧
+      |val (snV md fma W.s (rhoV md fma W.p (redF G) yy)) - Real.sin r| ≤ |Real.sin r| * (13 / 10 / 2 ^ 26 + 1 / 2 ^ 33) := by
   simp only [wOK, Bool.and_eq_true, decide_eq_true_eq] at hW
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨a1, -⟩, a3⟩, a4⟩, -⟩, a6⟩, a7⟩, -⟩, a9⟩, a10⟩, a11⟩, a12⟩, -⟩, -⟩, -⟩, -⟩ := hW
   simp only [rgOK, Bool.and_eq_true, decide_eq_true_eq] at hR
@@ -324,7 +326,7 @@ private theorem core_sin (fma : Bool) {W : FarW} {Z : FarZ} (hW : wOK W Z = true
     have h2 : G.toNat % 2 ^ 63 < 2 ^ 63 := Nat.mod_lt _ (by norm_num)
     have : |(redF G).toInt| ≤ 2 ^ 63 := by rw [h, abs_le]; constructor <;> omega
     exact_mod_cast this
-  obtain ⟨fρ, eρ, hρ⟩ := rho_err fma fy w0.le w1 ey a4 p1 pA (F := redF G) rfl hF
+  obtain ⟨fρ, eρ, hρ⟩ := rho_err md fma fy w0.le w1 ey a4 p1 pA (F := redF G) rfl hF
   set ρ := Real.pi * ((redF G).toInt / 2 ^ 65) + 16 * w * pvF (fls W.p) ((16 * w) ^ 2)
   set φ := ph Z.K Z.c X with hφ
   have eφ : φ = 2 * (16 * w * pvF (fls W.p) ((16 * w) ^ 2)) := by
@@ -342,7 +344,7 @@ private theorem core_sin (fma : Bool) {W : FarW} {Z : FarZ} (hW : wOK W Z = true
   push_cast at b6' b7'
   change _ ≤ _ * d at b6'
   change _ ≤ d at b7'
-  set rc := val (rhoV fma W.p (redF G) yy)
+  set rc := val (rhoV md fma W.p (redF G) yy)
   set δ : ℝ := 1585 / 1000 / 2 ^ 63 + w * (66 / 2 ^ 53)
   have hδ : δ ≤ 13 / 10 / 2 ^ 26 * d := by
     refine le_trans ?_ b6'
@@ -366,7 +368,7 @@ private theorem core_sin (fma : Bool) {W : FarW} {Z : FarZ} (hW : wOK W Z = true
     have h3 : |ρ| / 2 ^ 50 ≤ 1 / 2 ^ 50 := div_le_div_of_nonneg_right (by linarith only [hρ]) (by positivity)
     norm_num at this h3 w1 ⊢; linarith only [this, h3, hρ, w1]
   -- the sine
-  obtain ⟨fs, es⟩ := sn_err fma fρ rc1 a6 r1 sA
+  obtain ⟨fs, es⟩ := sn_err md fma fρ rc1 a6 r1 sA
   change |_ - rc * pvF _ (rc ^ 2)| ≤ |rc| / _ + _ at es
   have t1 := snOK_spec a11 rc1
   have r2' : pvF (fls W.s) (rc ^ 2) = ev Z.S (rc ^ 2) / 2 ^ Z.K := by rw [← r2]; field_simp
@@ -381,20 +383,20 @@ private theorem core_sin (fma : Bool) {W : FarW} {Z : FarZ} (hW : wOK W Z = true
     have h4 := hδ.trans (mul_le_mul_of_nonneg_left hd (by norm_num))
     norm_num at h4 e2 ⊢; linarith only [h3, h4, e2, s2, abs_nonneg s]
   have s41 : 1 / 2 ^ 41 ≤ |s| := by norm_num at b7' ⊢; linarith only [b7', s3]
-  have es' : |val (snV fma W.s (rhoV fma W.p (redF G) yy)) - s| ≤ |s| * (13 / 10 / 2 ^ 26 + 1 / 2 ^ 33) := by
-    have h3 := abs_sub_le (val (snV fma W.s (rhoV fma W.p (redF G) yy))) (rc * (ev Z.S (rc ^ 2) / 2 ^ Z.K)) (Real.sin (2 * rc))
-    have h4 := abs_sub_le (val (snV fma W.s (rhoV fma W.p (redF G) yy))) (Real.sin (2 * rc)) s
-    have h5 := mul_le_mul_of_nonneg_left (add_le_add hE (le_refl ((1 : ℝ) / 2 ^ 43))) (abs_nonneg rc)
-    have h6 : (1 : ℝ) / 2 ^ 199 ≤ 1 / 2 ^ 41 * (1 / 2 ^ 60) := by norm_num
+  have es' : |val (snV md fma W.s (rhoV md fma W.p (redF G) yy)) - s| ≤ |s| * (13 / 10 / 2 ^ 26 + 1 / 2 ^ 33) := by
+    have h3 := abs_sub_le (val (snV md fma W.s (rhoV md fma W.p (redF G) yy))) (rc * (ev Z.S (rc ^ 2) / 2 ^ Z.K)) (Real.sin (2 * rc))
+    have h4 := abs_sub_le (val (snV md fma W.s (rhoV md fma W.p (redF G) yy))) (Real.sin (2 * rc)) s
+    have h5 := mul_le_mul_of_nonneg_left (add_le_add hE (le_refl ((1 : ℝ) / 2 ^ 42))) (abs_nonneg rc)
+    have h6 : (1 : ℝ) / 2 ^ 198 ≤ 1 / 2 ^ 41 * (1 / 2 ^ 60) := by norm_num
     norm_num at h3 h4 h5 h6 s1 s41 t1 es ⊢
     linarith only [h3, h4, h5, h6, s1, s41, t1, es, rcs, abs_nonneg s]
   exact ⟨fs, s3, s41, es'⟩
 
 /-- The amplitude. -/
-private theorem core_amp (fma : Bool) {W : FarW} {Z : FarZ} (hW : wOK W Z = true)
-    {X : ℝ} (X24 : 24 ≤ X) (X128 : X ≤ 2 ^ 130) {yy : Binary64} (fy : Fin64 yy) (ey : |val yy - 16 * (1 / X)| ≤ 1 / X * (26 / 2 ^ 53)) :
-    Fin64 (amV fma W.b yy) ∧ |ev Z.d ((1 / X) ^ 2) / 2 ^ Z.K - 1| ≤ 1 / 100 ∧
-      |val (amV fma W.b yy) - √(1 / X) * (√(2 / Real.pi) * (ev Z.d ((1 / X) ^ 2) / 2 ^ Z.K))| ≤ √(1 / X) / 2 ^ 43 := by
+private theorem core_amp (md : Mode) (fma : Bool) {W : FarW} {Z : FarZ} (hW : wOK W Z = true)
+    {X : ℝ} (X24 : 24 ≤ X) (X128 : X ≤ 2 ^ 130) {yy : Binary64} (fy : Fin64 yy) (ey : |val yy - 16 * (1 / X)| ≤ 1 / X * (42 / 2 ^ 53)) :
+    Fin64 (amV md fma W.b yy) ∧ |ev Z.d ((1 / X) ^ 2) / 2 ^ Z.K - 1| ≤ 1 / 100 ∧
+      |val (amV md fma W.b yy) - √(1 / X) * (√(2 / Real.pi) * (ev Z.d ((1 / X) ^ 2) / 2 ^ Z.K))| ≤ √(1 / X) / 2 ^ 43 := by
   simp only [wOK, Bool.and_eq_true, decide_eq_true_eq] at hW
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨-, a2⟩, -⟩, -⟩, a5⟩, -⟩, -⟩, a8⟩, -⟩, -⟩, -⟩, -⟩, a13⟩, a14⟩, a15⟩, -⟩ := hW
   have X0 : 0 < X := by linarith only [X24]
@@ -408,14 +410,14 @@ private theorem core_amp (fma : Bool) {W : FarW} {Z : FarZ} (hW : wOK W Z = true
     have : (2 : ℝ) * l1 Z.B ≤ 2 ^ Z.K := by exact_mod_cast a8
     refine le_of_mul_le_mul_left ?_ hK; rw [q3]; linarith only [this]
   obtain ⟨c1, c2⟩ := amp_ok a13 a14 a15 w0.le w1
-  obtain ⟨fm, em⟩ := am_err fma fy wm w1 ey a5 q1 bA
+  obtain ⟨fm, em⟩ := am_err md fma fy wm w1 ey a5 q1 bA
   have q2' : pvF (fls W.b) ((16 * w) ^ 2) = ev Z.B ((16 * w) ^ 2) / 2 ^ Z.K := by rw [← q2]; field_simp
   rw [q2'] at em
   set β := ev Z.d (w ^ 2) / 2 ^ Z.K
   set κ := √(2 / Real.pi)
   have R0 : 0 < √w := Real.sqrt_pos.2 w0
-  have em' : |val (amV fma W.b yy) - √w * (κ * β)| ≤ √w / 2 ^ 43 := by
-    have h3 := abs_sub_le (val (amV fma W.b yy)) (√w * (4 * (ev Z.B ((16 * w) ^ 2) / 2 ^ Z.K))) (√w * (κ * β))
+  have em' : |val (amV md fma W.b yy) - √w * (κ * β)| ≤ √w / 2 ^ 43 := by
+    have h3 := abs_sub_le (val (amV md fma W.b yy)) (√w * (4 * (ev Z.B ((16 * w) ^ 2) / 2 ^ Z.K))) (√w * (κ * β))
     rw [← mul_sub, abs_mul, abs_of_pos R0] at h3
     have := mul_le_mul_of_nonneg_left c2 R0.le
     norm_num at h3 this em ⊢; linarith only [h3, this, em]
@@ -476,15 +478,15 @@ private theorem core_fun {Z : FarZ} {y : Bool} {ν : ℕ} (hν : ν ≤ 1)
   exact j4
 
 /-- **The far path** from the word `G` of the reduction: `X` minus the zero of the leading term, modulo `π`, and the parity. -/
-theorem far_core (fma : Bool) {W : FarW} {Z : FarZ} (hW : wOK W Z = true) {y : Bool} {ν : ℕ} (hν : ν ≤ 1)
+theorem far_core (md : Mode) (fma : Bool) {W : FarW} {Z : FarZ} (hW : wOK W Z = true) {y : Bool} {ν : ℕ} (hν : ν ≤ 1)
     {R : Rng} (hR : rgOK Z ν R = true) {X : ℝ} (h0 : (R.lo : ℝ) ≤ X) (X128 : X ≤ 2 ^ 130)
     (hA : ∀ m : ℤ, (R.H : ℝ) / 2 ^ R.Q ≤ |(X + ph Z.K Z.c X) - (4 * m + offZ y ν) * (Real.pi / 4)|)
-    {yy : Binary64} (fy : Fin64 yy) (ey : |val yy - 16 * (1 / X)| ≤ 1 / X * (26 / 2 ^ 53)) {G : BitVec 64} {k : ℤ}
+    {yy : Binary64} (fy : Fin64 yy) (ey : |val yy - 16 * (1 / X)| ≤ 1 / X * (42 / 2 ^ 53)) {G : BitVec 64} {k : ℤ}
     (hk : k % 2 = ((G.toNat / 2 ^ 63 : ℕ) : ℤ))
     (ek : |(X + Real.pi * ((offD y ν * 2 ^ 61 : ℕ) / 2 ^ 63) - Real.pi / 2 - k * Real.pi) - Real.pi * ((redF G).toInt / 2 ^ 64)| ≤
       Real.pi * (129 / 256) / 2 ^ 63) :
     let v : Binary64 := ExecFloat.Binary.ofNatBits ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits
-      (farW fma W G yy))) ^^^ (G &&& 0x8000000000000000#64)).toNat
+      (farW md fma W G yy))) ^^^ (G &&& 0x8000000000000000#64)).toNat
     Fin64 v ∧ |val v - fR y ν X| ≤ 147 / 100 / 2 ^ 26 * |fR y ν X| ∧ |fR y ν X| ≤ 1 := by
   have hR' := hR
   simp only [rgOK, Bool.and_eq_true, decide_eq_true_eq] at hR'
@@ -500,8 +502,8 @@ theorem far_core (fma : Bool) {W : FarW} {Z : FarZ} (hW : wOK W Z = true) {y : B
   set r := X + ph Z.K Z.c X + Real.pi * ((offD y ν * 2 ^ 61 : ℕ) / 2 ^ 63) - Real.pi / 2 - k * Real.pi with hr
   obtain ⟨g1, m, g2⟩ := ang (y := y) hν hr
   have hd : (R.H : ℝ) / 2 ^ R.Q ≤ |r| := by rw [g2]; exact hA m
-  obtain ⟨fs, s3, s41, es'⟩ := core_sin fma hW hR h0 fy ey ek hr hd
-  obtain ⟨fm, c1, em'⟩ := core_amp fma hW X24 X128 fy ey
+  obtain ⟨fs, s3, s41, es'⟩ := core_sin md fma hW hR h0 fy ey ek hr hd
+  obtain ⟨fm, c1, em'⟩ := core_amp md fma hW X24 X128 fy ey
   have j4 := core_fun hν hR h0 g1 s3
   have b8' := (Rat.cast_le (K := ℝ)).2 b8
   push_cast at b8'
@@ -533,14 +535,14 @@ theorem far_core (fma : Bool) {W : FarW} {Z : FarZ} (hW : wOK W Z = true) {y : B
   have b1 : |√w * (κ * β)| ≤ 1 / 4 * (101 / 100) := by
     rw [show √w * (κ * β) = κ * √w * β by ring, abs_mul, abs_of_pos κR0]
     exact mul_le_mul κR β1 (abs_nonneg _) (by norm_num)
-  have am1 : |val (amV fma W.b yy)| ≤ 1 := by
+  have am1 : |val (amV md fma W.b yy)| ≤ 1 := by
     have h3 := abs_le_of_sub em'
     norm_num at h3 b1 ⊢; linarith only [h3, h4, b1]
-  have sn1 : |val (snV fma W.s (rhoV fma W.p (redF G) yy))| ≤ 2 := by
+  have sn1 : |val (snV md fma W.s (rhoV md fma W.p (redF G) yy))| ≤ 2 := by
     have h3 := abs_le_of_sub es'
     norm_num at h3 ⊢; linarith only [h3, s0]
-  obtain ⟨fV, vV⟩ := mul_ok fm fs (by rw [abs_mul]; exact (mul_le_mul am1 sn1 (abs_nonneg _) zero_le_one).trans (by norm_num))
-  have eV := rn_err (val (amV fma W.b yy) * val (snV fma W.s (rhoV fma W.p (redF G) yy)))
+  obtain ⟨fV, vV⟩ := mulM_spec md fm fs (by rw [abs_mul]; exact (mul_le_mul am1 sn1 (abs_nonneg _) zero_le_one).trans (by norm_num))
+  have eV := rnM_err md (val (amV md fma W.b yy) * val (snV md fma W.s (rhoV md fma W.p (redF G) yy)))
   rw [← vV] at eV
   have R1 : 1 / 2 ^ 65 ≤ √w := by
     rw [show (1 : ℝ) / 2 ^ 65 = √(1 / 2 ^ 130) by
@@ -548,7 +550,7 @@ theorem far_core (fma : Bool) {W : FarW} {Z : FarZ} (hW : wOK W Z = true) {y : B
     exact Real.sqrt_le_sqrt wm
   have fin := far_comb R0 κ0 c1 em' es' s41 R1 eV j4 b8'
   obtain ⟨u1, u2⟩ := sign_ok fV G hk
-  set V := val (amV fma W.b yy * snV fma W.s (rhoV fma W.p (redF G) yy))
+  set V := val (mul64M md (amV md fma W.b yy) (snV md fma W.s (rhoV md fma W.p (redF G) yy)))
   change Fin64 v at u1
   change val v = (-1) ^ k * V at u2
   have back : ∀ u : ℝ, |u - fR y ν X| = |(-1) ^ k * u - F'| := fun u => by rw [hF', ← mul_sub, ksign]
@@ -569,10 +571,10 @@ theorem far_core (fma : Bool) {W : FarW} {Z : FarZ} (hW : wOK W Z = true) {y : B
     norm_num at h5; linarith only [h3, h5, h6]
 
 /-- **The program for `x ≥ 24`.** -/
-theorem far_spec (fma : Bool) {W : FarW} {Z : FarZ} (hW : wOK W Z = true) {y : Bool} {ν : ℕ} (hν : ν ≤ 1)
+theorem far_spec (md : Mode) (fma : Bool) {W : FarW} {Z : FarZ} (hW : wOK W Z = true) {y : Bool} {ν : ℕ} (hν : ν ≤ 1)
     (hD : W.D.toNat = offD y ν * 2 ^ 61) {R : Rng} (hR : rgOK Z ν R = true) (hA : Away Z y ν R) {x : Binary32} (hx : F32.Fin32 x)
     {X : ℝ} (hX : X = |F32.val x|) (h0 : (R.lo : ℝ) ≤ X) (h1 : X ≤ R.hi) {a : Binary64} (fa : Fin64 a) (va : val a = X) :
-    let v := farV fma (Mathri.Sin.phHI Mathri.Real.piLo 129) (Mathri.Sin.phMID Mathri.Real.piLo 129) W
+    let v := farV md fma (Mathri.Sin.phHI Mathri.Real.piLo 129) (Mathri.Sin.phMID Mathri.Real.piLo 129) W
       (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) a
     Fin64 v ∧ |val v - fR y ν X| ≤ 3 / 2 / 2 ^ 26 * |fR y ν X| ∧ |fR y ν X| ≤ 1 := by
   have hR' := hR
@@ -582,11 +584,11 @@ theorem far_spec (fma : Bool) {W : FarW} {Z : FarZ} (hW : wOK W Z = true) {y : B
   have X128 : X ≤ 2 ^ 128 := by
     have := F32.abs_val_lt x hx
     rw [show (128 : ℤ) = ((128 : ℕ) : ℤ) from rfl, zpow_natCast, ← hX] at this; exact this.le
-  obtain ⟨fy, ey⟩ := y_ok fa va X24 X128
+  obtain ⟨fy, ey⟩ := y_ok md fa va X24 X128
   obtain ⟨k, hk, ek⟩ := Mathri.Special.BesselJ.F32.red_spec Mathri.Real.piLo_lt Mathri.Real.lt_piHi ph_rows W.D x hx (exp_ge hx (hX ▸ X24))
     (by norm_num)
   rw [← hX, hD] at ek
-  have fin := far_core fma hW hν hR h0 (X128.trans (by norm_num)) (fun m => by
+  have fin := far_core md fma hW hν hR h0 (X128.trans (by norm_num)) (fun m => by
     have := hA x hx (hX ▸ h0) (hX ▸ h1) m; rwa [← hX] at this) fy ey hk ek
   exact ⟨fin.1, fin.2.1.trans (mul_le_mul_of_nonneg_right (by norm_num) (abs_nonneg _)), fin.2.2⟩
 
