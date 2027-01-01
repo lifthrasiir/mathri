@@ -151,7 +151,7 @@ private theorem arctan_lip (x y : ℝ) : |arctan x - arctan y| ≤ |x - y| := by
   simpa using this
 
 /-- `h·p(h²)` against `κ·arctan h`. -/
-private theorem poly_atan {K : Tab} {κ : ℝ} (hK : PolyOK K κ) {h : ℝ} (hh : |h| ≤ 0.0387 + 1 / 2 ^ 40) :
+theorem poly_atan {K : Tab} {κ : ℝ} (hK : PolyOK K κ) {h : ℝ} (hh : |h| ≤ 0.0387 + 1 / 2 ^ 40) :
     |h * polyR K (h * h) - κ * arctan h| ≤ 50.1 / 2 ^ 53 * κ * |h| := by
   have hκ0 : 0 < κ := by linarith only [hK.pos]
   have hsq : h * h ≤ 3142 / 2 ^ 21 := by
@@ -228,7 +228,7 @@ private theorem main_real {κ σ h H p P aH c : ℝ} (hκ : 1 / 4 ≤ κ) (hκ1 
     linarith only [this, hκh, h9, hX, hY]
 
 private theorem sum_real {κ σ t C C₀ A A₀ aH H F q z v e c : ℝ} (hσ : |σ| = 1) (he : e ≤ 1 / 2 ^ 1060)
-    (hF : F = C₀ + σ * (κ * (A₀ + aH))) (hF1 : κ * A ≤ |F|) (hF2 : |C₀| ≤ 2 * |F|)
+    (hF : F = C₀ + σ * (κ * (A₀ + aH))) (hF1 : κ * A ≤ |F|) (hF2 : |C₀| ≤ 2.2 * |F|)
     (hF0 : 1 / 2 ^ 300 ≤ |F|) (hκ0 : 0 ≤ κ) (hH : |H| ≤ 1.001 * A) (hA : A₀ ≤ 9 / 4 * A)
     (hc : c ≤ 2 * A₀)
     (ht0 : 0 ≤ t) (ht : |t - κ * A₀| ≤ t / 2 ^ 52) (hC : |C - C₀| ≤ 1 / 2 ^ 53 * |C₀|)
@@ -245,16 +245,16 @@ private theorem sum_real {κ σ t C C₀ A A₀ aH H F q z v e c : ℝ} (hσ : |
     have := mul_le_mul_of_nonneg_left hc hκ0; linarith only [this, b2]
   have hF3 := abs_nonneg F
   have b3 : t ≤ 2.26 * |F| := by linarith only [(abs_le.1 ht).2, b2, hF3, ht0]
-  have b4 : |C| ≤ 2.001 * |F| := by
+  have b4 : |C| ≤ 2.201 * |F| := by
     have := abs_sub_abs_le_abs_sub C C₀; linarith only [this, hC, hF2, hF3]
-  have b5 : |σ * t + C| ≤ 4.3 * |F| := by
+  have b5 : |σ * t + C| ≤ 4.5 * |F| := by
     refine (abs_add_le _ _).trans ?_
     rw [abs_mul, hσ, one_mul, abs_of_nonneg ht0]; linarith only [b3, b4, hF3]
   have tiny : (1 : ℝ) / 2 ^ 440 + 3 / 2 ^ 1060 ≤ 0.001 / 2 ^ 53 * (1 / 2 ^ 300) := by norm_num
   have e1 : q + z - F = (q - σ * (κ * aH)) + (z - (σ * t + C)) + σ * (t - κ * A₀) + (C - C₀) := by
     rw [hF]; ring
   have b6 : |σ * (t - κ * A₀)| ≤ t / 2 ^ 52 := by rw [abs_mul, hσ, one_mul]; exact ht
-  have b7 : |q + z - F| ≤ 74 / 2 ^ 53 * |F| := by
+  have b7 : |q + z - F| ≤ 76 / 2 ^ 53 * |F| := by
     rw [e1]
     have t1 := abs_add_le ((q - σ * (κ * aH)) + (z - (σ * t + C)) + σ * (t - κ * A₀)) (C - C₀)
     have t2 := abs_add_le ((q - σ * (κ * aH)) + (z - (σ * t + C))) (σ * (t - κ * A₀))
@@ -274,18 +274,18 @@ theorem le_arctan {c : ℝ} (h0 : 0 ≤ c) (h1 : c ≤ 1) : c ≤ 2 * arctan c :
 /-- **The kernel.** -/
 theorem ker_spec (fm : Bool) {K : Tab} {κ : ℝ} (hK : PolyOK K κ) {a b c t C g : Binary64} (fa : Fin64 a)
     (fb : Fin64 b) (fc : Fin64 c) (ft : Fin64 t) (fC : Fin64 C) (fg : Fin64 g) (ha0 : 0 ≤ val a)
-    (hab : val a ≤ val b) (hb0 : 1 / 2 ^ 126 ≤ val b) (hb1 : val b ≤ 2 ^ 128) (hc0 : 0 ≤ val c)
+    (hab : val a ≤ val b) (hb0 : 1 / 2 ^ 600 ≤ val b) (hb1 : val b ≤ 2 ^ 600) (hc0 : 0 ≤ val c)
     (hc1 : val c ≤ 1) (hg : |val g| = 1) {H A A₀ C₀ F : ℝ}
     (eH : H = (val a - val c * val b) / (val c * val a + val b)) (hH : |H| ≤ 0.0387)
-    (hF : F = C₀ + val g * (κ * (A₀ + arctan H))) (hF1 : κ * A ≤ |F|) (hF2 : |C₀| ≤ 2 * |F|)
+    (hF : F = C₀ + val g * (κ * (A₀ + arctan H))) (hF1 : κ * A ≤ |F|) (hF2 : |C₀| ≤ 2.2 * |F|)
     (hF0 : 1 / 2 ^ 300 ≤ |F|) (hHA : |H| ≤ 1.001 * A) (hA : A₀ ≤ 9 / 4 * A) (ht0 : 0 ≤ val t)
     (ht1 : val t ≤ 1) (ht : |val t - κ * A₀| ≤ val t / 2 ^ 52) (hC4 : |val C| ≤ 4)
     (hC : |val C - C₀| ≤ 1 / 2 ^ 53 * |C₀|) (eA : A₀ = arctan (val c)) :
     Fin64 (kerF K a b c t C g fm) ∧ |val (kerF K a b c t C g fm) - F| ≤ 90 / 2 ^ 53 * |F| := by
   have hκ0 : 0 ≤ κ := by linarith only [hK.pos]
   obtain ⟨n0, n1⟩ := nof_01 fm
-  obtain ⟨fh, eh, -⟩ := quot_err fm fa fb fc ha0 hab (le_trans (by norm_num) hb0)
-    (hb1.trans (by norm_num)) hc0 hc1 eH
+  obtain ⟨fh, eh, -⟩ := quot_err fm fa fb fc ha0 hab hb0
+    hb1 hc0 hc1 eH
   have eh : |val (quotF a b c fm) - H| ≤ 5.2 / 2 ^ 53 * |H| + 1.1 / 2 ^ 53 * val c + 1 / 2 ^ 450 := by
     have k1 := mul_le_of_le_one_left (abs_nonneg H) n1
     have k2 := mul_le_of_le_one_left hc0 n1

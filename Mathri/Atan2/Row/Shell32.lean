@@ -9,6 +9,8 @@ module
 public import Mathri.Atan2.Row.Arg
 import Mathri.Atan2.F32.Spec
 import Mathri.Atan2.F32.Kernel
+import Mathri.F64.Mode
+public import Mathri.IR.Mode
 
 @[expose] public section
 
@@ -97,6 +99,28 @@ theorem fetch32_eval {K : Tab} (hT : K.T.length = 2 ^ 10) (hO : K.O.length = 2 ^
   have o0 := table_eq hO (by norm_num) hj (k := 0) (by norm_num)
   have o1 := table_eq hO (by norm_num) hj (k := 1) (by norm_num)
   rw [← t0, ← t1, ← o0, ← o1]
+  rfl
+
+/-- The pool of `runM`. -/
+local notation "consts" => (fun w => (ExecFloat.Binary.ofNatBits w : Binary32))
+
+/-- `fetch32_eval` in any mode, for finite operands. -/
+theorem fetch32_evalM (m : Mode) {K : Tab} (hT : K.T.length = 2 ^ 10) (hO : K.O.length = 2 ^ 4) {τ : Ty}
+    (tail : Exp Ctx32 τ) {j i : BitVec 32} (hi : i.toNat < 2 ^ 9) (hj : j.toNat < 2 ^ 3)
+    {h l : BitVec 32} (fh : h.toNat < 0x7f800000) (fl : l.toNat < 0x7f800000)
+    (ρ : Env [.bool, .u32, .u32, .u32, .u32, .f32, .f32]) :
+    (fetch32 K tail).evalM m consts (.cons (j <<< 1) (.cons (i <<< 1) (.cons h (.cons l ρ)))) =
+      tail.evalM m consts (.cons (at2 K.O j 1) (.cons (at2 K.O j 0) (.cons (at2 K.T i 1) (.cons (at2 K.T i 0)
+        (.cons (ofW h) (.cons (ofW l) (.cons (j <<< 1) (.cons (i <<< 1) (.cons h
+          (.cons l ρ)))))))))) := by
+  have t0 := table_eq hT (by norm_num) hi (k := 0) (by norm_num)
+  have t1 := table_eq hT (by norm_num) hi (k := 1) (by norm_num)
+  have o0 := table_eq hO (by norm_num) hj (k := 0) (by norm_num)
+  have o1 := table_eq hO (by norm_num) hj (k := 1) (by norm_num)
+  have e : ∀ w : BitVec 32, w.toNat < 0x7f800000 → extM m (ExecFloat.Binary.ofNatBits w.toNat) = ofW w :=
+    fun w hw => extM_eq m ((F32.fin_iff_word _).2 (by
+      rw [F32.toNatBits_ofNatBits32 _ w.isLt]; omega))
+  rw [← t0, ← t1, ← o0, ← o1, ← e h fh, ← e l fl]
   rfl
 
 private theorem rowBody32_eval (K : Tab) (top : BitVec 32) {τ : Ty} (tail : Exp Ctx32 τ)

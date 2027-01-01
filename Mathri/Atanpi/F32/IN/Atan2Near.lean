@@ -47,6 +47,18 @@ private theorem grid_near {C : ℝ} {n : ℤ} (hC : C = n / 2 ^ 25) (h1 : 1 / 2 
     · exact .inr (.inr (by linarith only [h]))
     · exact .inl (by linarith only [h])
 
+/-- No grid point lies between `F` and `F'`, and they have one sign. -/
+theorem sameSide_gap {C F F' : ℝ} {n : ℤ} (hC : C = n / 2 ^ 25) (h1 : 1 / 2 ≤ |C|) (h : SameSide C F F') :
+    (∀ g, OnGrid g → min F F' ≤ g → g ≤ max F F' → False) ∧ (F' < 0 ↔ F < 0) := by
+  have e : (1 : ℝ) / 2 ^ 25 ≤ 1 / 4 := by norm_num
+  constructor
+  · intro g hg l u
+    rcases h with ⟨a, b, c, d⟩ | ⟨a, b, c, d⟩ <;> rcases grid_near hC h1 hg with k | k | k <;>
+      rcases min_le_iff.1 l with l | l <;> rcases le_max_iff.1 u with u | u <;>
+      linarith only [a, b, c, d, k, l, u]
+  · rcases le_abs.1 h1 with k | k <;> rcases h with ⟨a, b, c, d⟩ | ⟨a, b, c, d⟩ <;>
+      constructor <;> intro g <;> linarith only [a, b, c, d, k, e, g]
+
 /-- **An enclosure of `F'` encloses `F`.** -/
 theorem near_enclX {C F F' : ℝ} {n : ℤ} (hC : C = n / 2 ^ 25) (h1 : 1 / 2 ≤ |C|) (h : SameSide C F F')
     {lo hi : Binary32} (he : EnclX lo hi F') : EnclX lo hi F := by
