@@ -291,7 +291,7 @@ private theorem ah_red {m : Mode} {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 2
 theorem ahCosHL_near {T : D1Tab} (hok : T.ok = true)
     (hcr : d1TabCR T.qs Mathri.Sin.F64.CR.AccTableData.c64T = true) (ht : ahTurnOK T.qs = true) (m : Mode)
     {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x|) :
-    NearDD (ExecFloat.Binary.ofNatBits wAhE2) (ahCosHL T.ws m x).1 (ahCosHL T.ws m x).2
+    NearDD (ExecFloat.Binary.ofNatBits wAhE) (ahCosHL T.ws m x).1 (ahCosHL T.ws m x).2
       (Real.cos (val x)) (408 / 2 ^ 69) (371 / 2 ^ 69) := by
   have hc : Real.cos (val x) = Real.sin (val x + (64 : ℤ) * Real.pi / 128) := by
     rw [show val x + (64 : ℤ) * Real.pi / 128 = val x + Real.pi / 2 by push_cast; ring,
@@ -301,7 +301,7 @@ theorem ahCosHL_near {T : D1Tab} (hok : T.ok = true)
     fun h => (Cos.cos_low_rel (onGrid_val hx) h).2
   obtain ⟨g1, g2, g3, g4⟩ := ahRow_near m (ah_turn_row hok hcr ht hidx) frh frl hX hr hh hrh0 hred
     (κ := 23 / 10) (by norm_num) (by norm_num) hL hLr (le_trans (by norm_num) hs1)
-  have H := (Cos.ahCos_near hok hcr m hx hlo).1
+  have H := Cos.ahCos_near hok hcr m hx hlo
   exact ⟨g1, g2, H.fE, H.hE, H.he1, H.hB0, H.hBe,
     g3.trans (mul_le_mul_of_nonneg_right (by norm_num) (abs_nonneg _)), g4, H.h1, H.h2⟩
 
@@ -365,7 +365,7 @@ theorem ahSinCos_spec {T : D1Tab} (hok : T.ok = true)
     by_cases h : alt64Cond wAnLo x
     · rw [low h]; exact ⟨hx, sin_tiny_ulp ((anLo_cond hx).1 h)⟩
     · rw [mid hx h]
-      exact last (ahSin_near hok hcr m hx ((anLo_cond hx).2 h)).1
+      exact last (ahSin_near hok hcr m hx ((anLo_cond hx).2 h))
   · dsimp only; rw [nan x hx]; decide +kernel
   · have h : alt64Cond wAnLo x := by
       by_contra h

@@ -55,7 +55,7 @@ def altDir : AltDir64 where
 
 set_option compiler.extract_closed false in
 /-- `mathri_cos_in` in the caller's mode. -/
-def inFn : Fn1DI := cosInFnM (ahHLIR T.ws 64#32) wAhE2 "mathri_cos_in"
+def inFn : Fn1DI := cosInFnM (ahHLIR T.ws 64#32) wAhE "mathri_cos_in"
 
 theorem inFn_spec (m : Mode) : CosSpec64In (inFn.runM m) :=
   ahCosIn_spec T_ok d1TabCR_ok "mathri_cos_in" m

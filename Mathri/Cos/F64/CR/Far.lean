@@ -24,7 +24,7 @@ theorem farCos_spec (name sname : String) {slow : Fn1D} (hs : CosSpec64CR slow.r
     (hok : T.ok = true) (hcr : d1TabCR T.qs Mathri.Sin.F64.CR.AccTableData.c64T = true) :
     CosSpec64CR (farFn T.ws true 0x3e40000000000000#64 name sname slow).run := by
   have key := fun x => farF_cases (T := T) (cos := true) (lo := 0x3e40000000000000#64) (slow := slow.run) (x := x)
-    (v := Real.cos (val x)) (fun hlo hx => (ahCos_near hok hcr .nearest hx hlo).1)
+    (v := Real.cos (val x)) (fun hlo hx => ahCos_near hok hcr .nearest hx hlo)
     (fun _ hx => d1_cos_lower (onGrid_val hx) (abs_val_lt_1024 hx)) (Real.abs_cos_le_one _)
   refine ⟨fun x hx => ?_, fun x hx => ?_⟩ <;> rw [farFn_run]
   · rcases key x with h | ⟨h1, h⟩ | ⟨-, -, h1, h2⟩

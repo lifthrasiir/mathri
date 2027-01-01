@@ -39,7 +39,7 @@ theorem ccMFIR_evalM (ws : List (BitVec 64)) (m : Mode) (x : Binary64) :
 theorem ccMF_spec {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) (x : Binary64) (hx : Fin64 x)
     (hlo : 1 / 2 ^ 27 ≤ |val x|) :
     Fin64 (ccMF T.ws m x) ∧ |val (ccMF T.ws m x) - cscR (val x)| ≤ ulp (cscR (val x)) :=
-  iv_faithful hm (ahSin_near T_ok d1TabCR_ok m hx hlo).1 (by norm_num)
+  iv_faithful hm (ahSin_near T_ok d1TabCR_ok m hx hlo) (by norm_num)
     (sin_low_all hx hlo) (Real.abs_sin_le_one _)
 
 set_option compiler.extract_closed false in
