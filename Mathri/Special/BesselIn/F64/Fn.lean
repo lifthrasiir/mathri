@@ -5,7 +5,7 @@ without; `a = |x|`, `T` the table of `n` (docs/besselin.md):
     a < 31        e^(-a)·I_n(a)/a^n from the row of 3 + a, the powers of a on the pair (`nearP`)
     a ≥ 31        √a·e^(-a)·I_n(a) from the row of 1/a, over √a (`farV`)
     then          the sum of the pair for the scaled functions, else times e^a (`expTimesL`)
-    out of line   a ≥ 716 without the scale (beyond 2^1024), infinities, NaN
+    the ends      the first term of the series next to 0, ∞ from 716 on (0 with the scale), NaN: by selections, without a branch
 -/
 module
 
@@ -30,6 +30,11 @@ def wT : BitVec 64 := 0x3e10000000000000#64
 def wTe : BitVec 64 := 0x3c80000000000000#64
 def w58 : BitVec 64 := 0x4390000000000000#64
 def w500 : BitVec 64 := 0x5f30000000000000#64
+
+/-- NaN, 1 and the largest finite number. -/
+def wNaN : BitVec 64 := 0x7ff8000000000000#64
+def wOneB : BitVec 64 := 0x3ff0000000000000#64
+def wMax : BitVec 64 := 0x7fefffffffffffff#64
 
 /-- `3`, `1/2`, `1/8`, `2^-9` and `2^-500`. -/
 def w3 : ℕ := 0x4008000000000000
@@ -63,22 +68,22 @@ def mainF (b : Bool) (T : List (BitVec 64)) (K : Ker64) (n : ℕ) (u : BitVec 64
     let r := d64 wOne / a
     expTimesL b K (d64 wCp) (farV b T 115 a r r).1 (farV b T 115 a r r).2 (a - d64 wLh) (d64 wLl)
 
-/-- Beyond `2^1024`, infinities and NaN. -/
-def coldF (n : ℕ) (x : Binary64) : Binary64 :=
-  if wInf.toNat < (bw x &&& 0x7fffffffffffffff#64).toNat then ofW 0x7ff8000000000000#64
-  else if n = 1 then ofW (wInf ^^^ (bw x &&& wSgn)) else ofW wInf
+/-- `∞` from 716 on, and NaN. -/
+def topW (u : BitVec 64) : BitVec 64 := if (u - wOv).toNat < (wInf - wOv + 1#64).toNat then wInf else wNaN
+
+/-- `i0`, `i1`, `i2` next to 0 and from 716 on, `a = |x|` and its word, `g` the sign of `x`. -/
+def edgeF (n : ℕ) (u g : BitVec 64) (a : Binary64) : Binary64 :=
+  if n = 0 then ofW (if u.toNat < wT.toNat then wOneB else topW u)
+  else if n = 1 then ofW ((if u.toNat < wT.toNat then bw (a * d64 wHalf) else topW u) ^^^ g)
+  else ofW (if u.toNat < wT.toNat then bw (a * d64 w8th * a) else topW u)
 
 /-- `i0`, `i1`, `i2`. -/
 def iF (b : Bool) (T : List (BitVec 64)) (K : Ker64) (n : ℕ) (x : Binary64) : Binary64 :=
   let u := bw x &&& 0x7fffffffffffffff#64
-  let a := ofW u
   let g := bw x &&& wSgn
-  if u.toNat < wOv.toNat then
-    let v := mainF b T K n u a
-    if n = 0 then v
-    else if n = 1 then ofW (bw (if u.toNat < wT.toNat then a * d64 wHalf else v) ^^^ g)
-    else if u.toNat < wT.toNat then a * d64 w8th * a else v
-  else coldF n x
+  if (u - wT).toNat < (wOv - wT).toNat then
+    if n = 1 then ofW (bw (mainF b T K n u (ofW u)) ^^^ g) else mainF b T K n u (ofW u)
+  else edgeF n u g (ofW u)
 
 /-- `e^(-a)·I_n(a)` for `a ≥ 31`: `A = a·2^-500` for large `a`, and `1/a` is as good as 0 from `2^58` on. -/
 def farE (b : Bool) (T : List (BitVec 64)) (u : BitVec 64) (a : Binary64) : Binary64 :=
@@ -87,24 +92,22 @@ def farE (b : Bool) (T : List (BitVec 64)) (u : BitVec 64) (a : Binary64) : Bina
   let P := farV b T 115 A r (if u.toNat < w58.toNat then r else d64 0)
   (P.1 + P.2) * (if u.toNat < w500.toNat then d64 wF else d64 wFb)
 
+/-- `i0e`, `i1e` next to 0 and at infinity. -/
+def edgeE (n : ℕ) (u g : BitVec 64) (a : Binary64) : Binary64 :=
+  if n = 0 then ofW (if u.toNat < wTe.toNat then wOneB else if u.toNat < (wInf + 1#64).toNat then 0#64 else wNaN)
+  else ofW ((if u.toNat < wTe.toNat then bw (a * d64 wHalf) else if u.toNat < (wInf + 1#64).toNat then 0#64 else wNaN) ^^^ g)
+
 /-- `i0e`, `i1e`. -/
 def ieF (b : Bool) (T : List (BitVec 64)) (n : ℕ) (x : Binary64) : Binary64 :=
   let u := bw x &&& 0x7fffffffffffffff#64
   let a := ofW u
   let g := bw x &&& wSgn
-  if u.toNat < wInf.toNat then
+  if (u - wTe).toNat < (wInf - wTe).toNat then
+    let P := dirP b T (ixY 47 0x8010#32 (d64 w3 + a)) a
     if n = 0 then
-      if u.toNat < w31.toNat then
-        let P := dirP b T (ixY 47 0x8010#32 (d64 w3 + a)) a
-        (P.1 + P.2) * d64 (wS 0)
-      else farE b T u a
-    else ofW (bw (if u.toNat < w31.toNat then
-        let P := dirP b T (ixY 47 0x8010#32 (d64 w3 + a)) a
-        let X := a * d64 wm9
-        if u.toNat < wTe.toNat then a * d64 wHalf else X * P.1 + pmX b X P.1 P.2
-      else farE b T u a) ^^^ g)
-  else if wInf.toNat < u.toNat then ofW 0x7ff8000000000000#64
-  else if n = 0 then d64 0 else ofW g
+      if u.toNat < w31.toNat then (P.1 + P.2) * d64 (wS 0) else farE b T u a
+    else ofW (bw (if u.toNat < w31.toNat then a * d64 wm9 * P.1 + pmX b (a * d64 wm9) P.1 P.2 else farE b T u a) ^^^ g)
+  else edgeE n u g a
 
 /-! ## The programs -/
 
@@ -141,13 +144,11 @@ def mul2IR (b : Bool) : Exp (.f64 :: .f64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
   .let_ "q" (.mul64 (v# 1) (v# 3)) <|
   .tcons (v# 0) (.tcons (.add64 (mulEIR b (v# 2) (v# 4) (v# 0)) (maIR b (v# 2) (v# 3) (.mul64 (v# 1) (v# 4)))) .tnil)
 
-/-- `a·2^-9·(p + l)`, or `a/2`, on `[l, p, a, u, …]`. -/
-def sum1IR (b : Bool) : Exp (.f64 :: .f64 :: .f64 :: .u64 :: Γ) .f64 :=
+/-- `a·2^-9·(p + l)`, on `[l, p, a, …]`. -/
+def sum1IR (b : Bool) : Exp (.f64 :: .f64 :: .f64 :: Γ) .f64 :=
   .let_ "X" (.mul64 (v# 2) (.f64 wm9)) <|
   .let_ "q" (.mul64 (v# 0) (v# 2)) <|
-  .let_ "v" (.add64 (v# 0) (maIR b (v# 1) (v# 2) (mulEIR b (v# 1) (v# 3) (v# 0)))) <|
-  .let_ "h" (.mul64 (v# 5) (.f64 wHalf)) <|
-  .ite (.ult (v# 7) (.word wTe)) (v# 0) (v# 1)
+  .add64 (v# 0) (maIR b (v# 1) (v# 2) (mulEIR b (v# 1) (v# 3) (v# 0)))
 
 /-- `nearP`, on `[a, …]`. -/
 def nearIR (pre : String) (b : Bool) (T : List (BitVec 64)) (n : ℕ) : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
@@ -186,42 +187,63 @@ def farEIR (pre : String) (b : Bool) (T : List (BitVec 64)) : Exp (.f64 :: .u64 
   -- [t, ra, A, as, a, u, …]
   .unpack (names := ["p", "q"]) (farVIR pre b T 115) farOutIR
 
-end
+/-- `topW`, of the word `u`. -/
+def topIR (u : Exp Γ .u64) : Exp Γ .u64 :=
+  .ite (.ult (.isub u (.word wOv)) (.word (wInf - wOv + 1#64))) (.word wInf) (.word wNaN)
 
-/-- The results beyond `2^1024`, infinities and NaN. -/
-def coldFn (n : ℕ) (name : String) : Fn1D := ⟨name,
-  .let_ "ux" (.bits64 (v# 0)) <|
-  .let_ "u" (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
-  .ite (.ult (.word wInf) (v# 0)) (.ofBits64 (.word 0x7ff8000000000000#64)) <|
-  .note (.rem "Beyond 2^1024, or infinite.") <|
-  .flag .overflow (v# 2) <|
-  if n = 1 then .ofBits64 (.xor (.word wInf) (.and (v# 1) (.word wSgn))) else .ofBits64 (.word wInf)⟩
+/-- The overflow flag, where the result is `∞` for a finite argument. -/
+def ovFlag {t : Ty} (u : Exp Γ .u64) (e : Exp Γ t) : Exp Γ t :=
+  .flag .overflow (.ofBits64 (.ite (.ult (.isub u (.word wOv)) (.word (wInf - wOv))) (.word wMax) (.word 0#64))) e
+
+/-- `edgeF`, on `[u, ux, …]`. -/
+def edgeIR (n : ℕ) : Exp (.u64 :: .u64 :: Γ) .f64 :=
+  ovFlag (v# 0) <|
+  if n = 0 then
+    .note (.rem "I0(a) = 1 next to 0; infinite from 716 on; NaN gives NaN.") <|
+    .ofBits64 (.ite (.ult (v# 0) (.word wT)) (.word wOneB) (topIR (v# 0)))
+  else
+    .let_ "a" (.ofBits64 (v# 0)) <|
+    if n = 1 then
+      .note (.rem "I1(a) = a/2 next to 0; infinite from 716 on; NaN gives NaN; the sign of x.") <|
+      .let_ "hb" (.bits64 (.mul64 (v# 0) (.f64 wHalf))) <|
+      .let_ "tb" (topIR (v# 2)) <|
+      .ofBits64 (.xor (.ite (.ult (v# 3) (.word wT)) (v# 1) (v# 0)) (.and (v# 4) (.word wSgn)))
+    else
+      .note (.rem "I2(a) = a^2/8 next to 0; infinite from 716 on; NaN gives NaN.") <|
+      .let_ "hb" (.bits64 (.mul64 (.mul64 (v# 0) (.f64 w8th)) (v# 0))) <|
+      .let_ "tb" (topIR (v# 2)) <|
+      .ofBits64 (.ite (.ult (v# 3) (.word wT)) (v# 1) (v# 0))
+
+/-- `edgeE`, on `[u, ux, …]`. -/
+def edgeEIR (n : ℕ) : Exp (.u64 :: .u64 :: Γ) .f64 :=
+  if n = 0 then
+    .note (.rem "1 next to 0, 0 at infinity; NaN gives NaN.") <|
+    .ofBits64 (.ite (.ult (v# 0) (.word wTe)) (.word wOneB) (.ite (.ult (v# 0) (.word (wInf + 1#64))) (.word 0#64) (.word wNaN)))
+  else
+    .note (.rem "a/2 next to 0, 0 at infinity, with the sign of x; NaN gives NaN.") <|
+    .let_ "a" (.ofBits64 (v# 0)) <|
+    .let_ "hb" (.bits64 (.mul64 (v# 0) (.f64 wHalf))) <|
+    .let_ "tb" (.ite (.ult (v# 2) (.word (wInf + 1#64))) (.word 0#64) (.word wNaN)) <|
+    .ofBits64 (.xor (.ite (.ult (v# 3) (.word wTe)) (v# 1) (v# 0)) (.and (v# 4) (.word wSgn)))
+
+end
 
 /-- `i0`, `i1`, `i2`. -/
 def iFn (pre : String) (b : Bool) (T : List (BitVec 64)) (KI : Ker64IR) (n : ℕ) (name : String) : Fn1D := ⟨name,
   .let_ "ux" (.bits64 (v# 0)) <|
   .let_ "u" (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
-  .ite (.expect (.ult (v# 0) (.word wOv)) true)
+  .ite (.expect (.ult (.isub (v# 0) (.word wT)) (.word (wOv - wT))) true)
     (.let_ "a" (.ofBits64 (v# 0)) <|
      .let_ "v" (mainIR pre b T KI n) <|
       -- [v, a, u, ux, x]
-      if n = 0 then v# 0
-      else if n = 1 then
-        .note (.rem "I1(a) = a/2 for a < 2^-30; the sign of x.") <|
-        .let_ "h" (.mul64 (v# 1) (.f64 wHalf)) <|
-        .let_ "w" (.ite (.ult (v# 3) (.word wT)) (v# 0) (v# 1)) <|
-        .ofBits64 (.xor (.bits64 (v# 0)) (.and (v# 5) (.word wSgn)))
-      else
-        .note (.rem "I2(a) = a^2/8 for a < 2^-30.") <|
-        .let_ "h" (.mul64 (.mul64 (v# 1) (.f64 w8th)) (v# 1)) <|
-        .ite (.ult (v# 3) (.word wT)) (v# 0) (v# 1)) <|
-  ((coldFn n (pre ++ "_cold")).cold (pre ++ "_cold") (v# 2))⟩
+      if n = 1 then .ofBits64 (.xor (.bits64 (v# 0)) (.and (v# 3) (.word wSgn))) else v# 0)
+    (edgeIR n)⟩
 
 /-- `i0e`, `i1e`. -/
 def ieFn (pre : String) (b : Bool) (T : List (BitVec 64)) (n : ℕ) (name : String) : Fn1D := ⟨name,
   .let_ "ux" (.bits64 (v# 0)) <|
   .let_ "u" (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
-  .ite (.expect (.ult (v# 0) (.word wInf)) true)
+  .ite (.expect (.ult (.isub (v# 0) (.word wTe)) (.word (wInf - wTe))) true)
     (.let_ "a" (.ofBits64 (v# 0)) <|
       -- [a, u, ux, x]
       if n = 0 then
@@ -231,13 +253,11 @@ def ieFn (pre : String) (b : Bool) (T : List (BitVec 64)) (n : ℕ) (name : Stri
           (farEIR pre b T)
       else
         .let_ "w" (.ite (.ult (v# 1) (.word w31))
-          (.note (.rem "a < 31: exp(-a)*I1(a)/a from the row of 3 + a, times a; a/2 for a < 2^-55.") <|
+          (.note (.rem "a < 31: exp(-a)*I1(a)/a from the row of 3 + a, times a.") <|
            .unpack (names := ["p", "l"]) (rowAIR pre b T) (sum1IR b))
           (farEIR pre b T)) <|
-        .ofBits64 (.xor (.bits64 (v# 0)) (.and (v# 3) (.word wSgn)))) <|
-  .note (.rem "NaN; +-0 at the infinities.") <|
-  .ite (.ult (.word wInf) (v# 0)) (.ofBits64 (.word 0x7ff8000000000000#64))
-    (if n = 0 then .f64 0 else .ofBits64 (.and (v# 1) (.word wSgn)))⟩
+        .ofBits64 (.xor (.bits64 (v# 0)) (.and (v# 3) (.word wSgn))))
+    (edgeEIR n)⟩
 
 /-! ## They are the models -/
 
@@ -266,13 +286,9 @@ private theorem mul2IR_eval (b : Bool) (l p a : Binary64) (ρ : Env Γ) :
     (mul2IR b).evalP rwPool (.cons l (.cons p (.cons a ρ))) = (a * a * p, pmXW b (a * a) (mulE b a a (a * a)) p l, ()) := by
   simp only [mul2IR, Exp.evalP, mulEIR_eval, maIR_evalP, Env.get, pmXW]
 
-private theorem sum1IR_eval (b : Bool) (l p a : Binary64) (u : BitVec 64) (ρ : Env Γ) :
-    (sum1IR b).evalP rwPool (.cons l (.cons p (.cons a (.cons (t := .u64) u ρ)))) =
-      if u.toNat < wTe.toNat then a * d64 wHalf else a * d64 wm9 * p + pmX b (a * d64 wm9) p l := by
-  unfold sum1IR
-  rw [let_eval, let_eval, let_eval, let_eval]
-  refine ite_eval rfl rfl ?_
-  simp only [Exp.evalP, mulEIR_eval, maIR_evalP, Env.get, pmX]
+private theorem sum1IR_eval (b : Bool) (l p a : Binary64) (ρ : Env Γ) :
+    (sum1IR b).evalP rwPool (.cons l (.cons p (.cons a ρ))) = a * d64 wm9 * p + pmX b (a * d64 wm9) p l := by
+  simp only [sum1IR, Exp.evalP, mulEIR_eval, maIR_evalP, Env.get, pmX]
 
 private theorem nearIR_eval (pre : String) (b : Bool) (T : List (BitVec 64)) (n : ℕ) (a : Binary64) (ρ : Env Γ) :
     (nearIR pre b T n).evalP rwPool (.cons a ρ) = ((nearP b T n a).1, (nearP b T n a).2, ()) := by
@@ -325,52 +341,61 @@ private theorem farEIR_eval (pre : String) (b : Bool) (T : List (BitVec 64)) (a 
   rw [farVIR_eval]
   exact farOutIR_eval _ _ _ _ _ _ _ _ _
 
-end
+private theorem topIR_eval (u : Exp Γ .u64) (ρ : Env Γ) : (topIR u).evalP rwPool ρ = topW (u.evalP rwPool ρ) := ite_eval rfl rfl rfl
 
-theorem coldFn_run (n : ℕ) (name : String) (x : Binary64) : (coldFn n name).run x = coldF n x := by
-  unfold coldFn coldF Fn1D.run Exp.eval
-  dsimp only
-  rw [let_eval, let_eval]
-  refine ite_eval rfl rfl ?_
-  rw [note_eval]
-  split_ifs <;> rfl
+private theorem edgeIR_eval (n : ℕ) (u ux : BitVec 64) (ρ : Env Γ) :
+    (edgeIR n).evalP rwPool (.cons (t := .u64) u (.cons (t := .u64) ux ρ)) = edgeF n u (ux &&& wSgn) (ofW u) := by
+  unfold edgeIR edgeF ovFlag
+  rw [Exp.evalP]
+  by_cases h0 : n = 0
+  · simp only [h0, ite_true]
+    exact congrArg ofW (ite_eval rfl rfl (topIR_eval _ _))
+  by_cases h1 : n = 1
+  · simp only [h1, one_ne_zero, ite_true, ite_false]
+    rw [let_eval, note_eval, let_eval, let_eval]
+    exact congrArg (fun w => ofW (w ^^^ (ux &&& wSgn))) (ite_eval rfl rfl (topIR_eval (v# 2) _))
+  · simp only [h0, h1, ite_false]
+    rw [let_eval, note_eval, let_eval, let_eval]
+    exact congrArg ofW (ite_eval rfl rfl (topIR_eval (v# 2) _))
+
+private theorem edgeEIR_eval (n : ℕ) (u ux : BitVec 64) (ρ : Env Γ) :
+    (edgeEIR n).evalP rwPool (.cons (t := .u64) u (.cons (t := .u64) ux ρ)) = edgeE n u (ux &&& wSgn) (ofW u) := by
+  unfold edgeEIR edgeE
+  by_cases h0 : n = 0
+  · simp only [h0, ite_true]
+    rw [note_eval]
+    exact congrArg ofW (ite_eval rfl rfl (ite_eval rfl rfl rfl))
+  · simp only [h0, ite_false]
+    rw [note_eval, let_eval, let_eval, let_eval]
+    exact congrArg (fun w => ofW (w ^^^ (ux &&& wSgn))) (ite_eval rfl rfl (ite_eval rfl rfl rfl))
+
+end
 
 theorem iFn_run (pre : String) (b : Bool) (T : List (BitVec 64)) {KI : Ker64IR} {K : Ker64} (hK : Ker64IR.Eval KI K) (n : ℕ)
     (name : String) (x : Binary64) : (iFn pre b T KI n name).run x = iF b T K n x := by
   unfold iFn iF Fn1D.run Exp.eval
   dsimp only
   rw [let_eval, let_eval]
-  refine ite_eval rfl ?_ (coldFn_run n _ x)
+  refine ite_eval rfl ?_ (edgeIR_eval n _ _ _)
   rw [let_eval, let_eval, mainIR_eval pre b T hK]
-  by_cases h0 : n = 0
-  · simp only [h0, ite_true]; rfl
-  by_cases h1 : n = 1
-  · simp only [h1, one_ne_zero, ite_true, ite_false]
-    rw [note_eval, let_eval, let_eval, ite_eval (c := .ult (v# 3) (.word wT)) rfl rfl rfl]
-    rfl
-  · simp only [h0, h1, ite_false]
-    rw [note_eval, let_eval, ite_eval (c := .ult (v# 3) (.word wT)) rfl rfl rfl]
-    rfl
+  split_ifs <;> rfl
 
 theorem ieFn_run (pre : String) (b : Bool) (T : List (BitVec 64)) (n : ℕ) (name : String) (x : Binary64) :
     (ieFn pre b T n name).run x = ieF b T n x := by
   unfold ieFn ieF Fn1D.run Exp.eval
   dsimp only
   rw [let_eval, let_eval]
-  refine ite_eval rfl ?_ ?_
-  · rw [let_eval]
-    by_cases h0 : n = 0
-    · simp only [h0, ite_true]
-      refine ite_eval rfl ?_ (farEIR_eval pre b T _ _ _)
-      rw [note_eval]
-      exact rowAIR_eval pre b T _ _ _ _
-    · simp only [h0, ite_false]
-      rw [let_eval]
-      refine congrArg (fun z => ofW (bw z ^^^ (bw x &&& wSgn))) (ite_eval rfl ?_ (farEIR_eval pre b T _ _ _))
-      rw [note_eval]
-      exact (rowAIR_eval pre b T _ _ _ _).trans (sum1IR_eval b _ _ _ _ _)
-  · rw [note_eval]
-    refine ite_eval rfl rfl ?_
-    split_ifs <;> rfl
+  refine ite_eval rfl ?_ (edgeEIR_eval n _ _ _)
+  rw [let_eval]
+  by_cases h0 : n = 0
+  · simp only [h0, ite_true]
+    refine ite_eval rfl ?_ (farEIR_eval pre b T _ _ _)
+    rw [note_eval]
+    exact rowAIR_eval pre b T _ _ _ _
+  · simp only [h0, ite_false]
+    rw [let_eval]
+    refine congrArg (fun z => ofW (bw z ^^^ (bw x &&& wSgn))) (ite_eval rfl ?_ (farEIR_eval pre b T _ _ _))
+    rw [note_eval]
+    exact (rowAIR_eval pre b T _ _ _ _).trans (sum1IR_eval b _ _ _ _)
 
 end Mathri.Special.BesselIn.F64

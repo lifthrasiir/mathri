@@ -111,7 +111,7 @@ def farRowOK (T : List (BitVec 64)) (j : ℕ) (g : List ℚ) (K δ e : ℚ) (k :
 def FarOK (T : List (BitVec 64)) (j : ℕ) (g : List ℚ) (K δ e : ℚ) : Prop := ∀ k < 3, ∃ C, farRowOK T j g K δ e k C = true
 
 /-- The kernel's low part and the size of the function. -/
-private theorem row_lo (f : Bool) {F : ℝ → ℝ} {c : ℝ} {ws : List ℕ} {C : RowC} (hF : Tay F c C) (hr : TayRow.rowOK ws C = true)
+theorem row_lo (f : Bool) {F : ℝ → ℝ} {c : ℝ} {ws : List ℕ} {C : RowC} (hF : Tay F c C) (hr : TayRow.rowOK ws C = true)
     {z : Binary64} (fz : Fin64 z) (hg : ∃ k : ℤ, val z * 2 ^ 112 = k) (i1 : ((C.u : ℝ) - C.v) / 2 ^ C.s ≤ val z)
     (i2 : val z ≤ ((C.u : ℝ) + C.v) / 2 ^ C.s) :
     |val (rowKerF f ws z z).2| ≤ C.Lm / 2 ^ 256 ∧ |F (c + val z)| ≤
@@ -137,7 +137,7 @@ private theorem row_lo (f : Bool) {F : ℝ → ℝ} {c : ℝ} {ws : List ℕ} {C
   linarith only [t1, t2, k3, q1, q2]
 
 /-- `u - k/64` is exact and on the grid of the rows. -/
-private theorem far_z {u c : Binary64} {k : ℕ} (fu : Fin64 u) (fc : Fin64 c) (vc : val c = (k : ℝ) / 64)
+theorem far_z {u c : Binary64} {k : ℕ} (fu : Fin64 u) (fc : Fin64 c) (vc : val c = (k : ℝ) / 64)
     (h0 : val u = 0 ∨ 1 / 2 ^ 59 ≤ val u) (h1 : val u ≤ 1 / 30) (hd : |val u - k / 64| ≤ 1 / 2 ^ 7) :
     Fin64 (u - c) ∧ val (u - c) = val u - k / 64 ∧ ∃ m : ℤ, val (u - c) * 2 ^ 112 = m := by
   have u0 : 0 ≤ val u := by rcases h0 with h | h; exacts [h.ge, le_trans (by positivity) h]

@@ -51,7 +51,7 @@ private theorem word_sub {w sh base j : ℕ} (hw : w < 2 ^ 64) (h : w / 2 ^ sh =
   omega
 
 /-- The row of `y` and its interval. -/
-private theorem ix_spec {base sh N : ℕ} (hb : baseOK base sh N = true) {y : Binary64} (fy : Fin64 y) (y0 : 0 < val y)
+theorem ix_spec {base sh N : ℕ} (hb : baseOK base sh N = true) {y : Binary64} (fy : Fin64 y) (y0 : 0 < val y)
     (h0 : (dq (base * 2 ^ sh) : ℝ) ≤ val y) (h1 : val y < dq ((base + N) * 2 ^ sh)) :
     ∃ j < N, ixY sh (BitVec.ofNat 32 base) y = rowS j ∧ (dq ((base + j) * 2 ^ sh) : ℝ) ≤ val y ∧
       val y < dq ((base + j + 1) * 2 ^ sh) := by
