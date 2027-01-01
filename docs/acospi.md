@@ -92,7 +92,7 @@ The proof is `Mathri.Atanpi.acospi64CRF_spec` (`Mathri/Atanpi/F64/CR/AcosSpec.le
 
 ## Directed rounding modes
 
-With FMA, `acospi_cr` runs another program in the caller's mode for `|x| < 1` ([`Mathri/Atanpi/F64/AnyMode/`](../Mathri/Atanpi/F64/AnyMode/), [why](../DEVELOPING.md#no-change-of-mode-in-the-directed-modes)): the double-double that [`acos`](atan.md#directed-rounding-modes) has there, times `1/π`. It returns the rounded product if its test decides, which fails on about 0.4% of the inputs. These and the other `x` take the end of the interval version that the mode selects, in round-to-nearest.
+With FMA, `acospi_cr` runs the first stage of its program for round-to-nearest in the caller's mode for `|x| < 1` ([`RowFn.lean`](../Mathri/Atanpi/F64/AnyMode/RowFn.lean), [why](../DEVELOPING.md#no-change-of-mode-in-the-directed-modes)), as [`asinpi_cr`](asinpi.md#directed-rounding-modes) does. Its kernel is within `0.76·2^-61·|m|` of the result, `m` the argument or the root that multiplies the table, and the test moves the sum by `15/16·2^-61·|m|` both ways (`|m|` replaced by `1/2` for `|x| < 1/2`, where the result is near `1/2`). About 0.8% of the inputs fail it. Below `2^-61` the result is `1/2 - x`, which rounds as `acospi x` does. The inputs that fail take the end of the interval version that the mode selects, in round-to-nearest.
 
 `_p0`, `_p2` and `_p26` with FMA all run one faithful program there, scalar and SPMD ([`QuickFn.lean`](../Mathri/Atanpi/F64/AnyMode/QuickFn.lean)): that of [`_p0`](#mathri_acospi_p0-_p2-_p26) with every operation in the caller's mode. A directed rounding of a sum near the result is not faithful, as the sum may be on the far side of a binary64 value, so the sum is first moved against the mode by `σ·s`, with
 

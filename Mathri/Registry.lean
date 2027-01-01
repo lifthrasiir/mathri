@@ -680,6 +680,7 @@ public import Mathri.Atan2.F64.AnyMode.Inst
 public import Mathri.Atanpi.F64.AnyMode.Inst
 public import Mathri.Atanpi.F64.AnyMode.ArcInst
 public import Mathri.Atanpi.F64.AnyMode.QuickInst
+public import Mathri.Atanpi.F64.AnyMode.RowInst
 public import Mathri.Atanpi.F64.AnyMode.Atan2Inst
 public import Mathri.Sinh.F64.AnyMode.TanhCrInst
 public import Mathri.Compoundn.F32.AnyMode.Fn
@@ -3082,8 +3083,8 @@ def altDirs64 : List AltDir64 :=
     Expm1.F64.AnyMode.Inst.altDir, Exp2m1.F64.AnyMode.Inst.altDir, Exp10m1.F64.AnyMode.Inst.altDir,
     Sinh.F64.AnyMode.CrInst.sinh_cr, Sinh.F64.AnyMode.CrInst.cosh_cr,
     Sinh.F64.AnyMode.TanhCrInst.tanh_cr,
-    Atanpi.F64.AnyMode.Inst.atanpiDir, Atanpi.F64.AnyMode.ArcInst.asinpiDir,
-    Atanpi.F64.AnyMode.ArcInst.acospiDir]
+    Atanpi.F64.AnyMode.Inst.atanpiDir, Atanpi.F64.AnyMode.RowInst.asinpiDir,
+    Atanpi.F64.AnyMode.RowInst.acospiDir]
 
 /-- The binary64 families of two arguments whose `mathri_<func>_cr` takes the directed rounding
 modes from a strict interval version (`Mathri.Dir64Of2`), in the order of the C. -/

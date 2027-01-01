@@ -1,7 +1,6 @@
 /-
 The programs of `Mathri.Atanpi.F64.AnyMode.ArcFn` in the directed modes, for `|x| < 1`: `atsF` and
-`atcF` are faithful (`atsF_spec`, `atcF_spec`), and `atsCR` (from `2^-1019` on) and `atcCR` are
-NaN or the function rounded in the mode (`atsCR_spec`, `atcCR_spec`).
+`atcF` are faithful (`atsF_spec`, `atcF_spec`).
 -/
 module
 
@@ -276,18 +275,6 @@ theorem atsF_spec {m : Mode} (hm : IvDir m) {x : Binary64} (hx : Fin64 x) (h1 : 
     rw [z, arcsin_zero, zero_div, abs_zero] at lo
     exact absurd lo (not_le.2 (by positivity))
 
-/-- **`atsCR` is NaN or `asinpi x` rounded in the mode**, for `2^-1019 ≤ |x| < 1`. -/
-theorem atsCR_spec {m : Mode} (hm : IvDir m) {x : Binary64} (hx : Fin64 x) (h1 : |val x| < 1)
-    (lo : 0x0040000000000000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63) :
-    atsCR m x = ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat ∨
-      IsRound m (asinpiR (val x)) (atsCR m x) := by
-  unfold atsCR
-  rw [ats_mask]
-  split_ifs with a
-  · exact .inr (atp_tinyCR hm (G := arcsin) arcsin_neg ats_near ats_le hx a lo)
-  · obtain ⟨p1, p2, e, el, l, h⟩ := ats_mid m hx (not_lt.1 a) h1
-    exact iv_ziv m p1 p2 e el l h
-
 /-- The double-double of `acospi x`. -/
 private theorem atc_mid (m : Mode) {x : Binary64} (hx : Fin64 x) (h1 : |val x| < 1) :
     Fin64 (atcHL m x).1 ∧ Fin64 (atcHL m x).2 ∧
@@ -307,92 +294,5 @@ theorem atcF_spec {m : Mode} (hm : IvDir m) {x : Binary64} (hx : Fin64 x) (h1 : 
     Fin64 (atcF m x) ∧ |val (atcF m x) - acospiR (val x)| ≤ F64.ulp (acospiR (val x)) := by
   obtain ⟨p1, p2, e, el, lo, hi⟩ := atc_mid m hx h1
   exact iv_fix hm p1 p2 e el lo hi
-
-/-- **`atcCR` is NaN or `acospi x` rounded in the mode**, for `|x| < 1`. -/
-theorem atcCR_spec {m : Mode} (hm : IvDir m) {x : Binary64} (hx : Fin64 x) (h1 : |val x| < 1) :
-    atcCR m x = ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat ∨
-      IsRound m (acospiR (val x)) (atcCR m x) := by
-  unfold atcCR
-  split_ifs with a
-  swap
-  · obtain ⟨p1, p2, e, el, l, h⟩ := atc_mid m hx h1
-    exact iv_ziv m p1 p2 e el l h
-  right
-  rw [BitVec.toNat_sub, ats_mask, show (1#64).toNat = 1 from rfl,
-    show (0x3c1fffffffffffff#64).toNat = 0x3c1fffffffffffff from rfl] at a
-  have hw : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 2 ^ 63 := Nat.mod_lt _ (by norm_num)
-  have w1 : 1 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 := by omega
-  have w2 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < wIvNearHalf := by
-    unfold wIvNearHalf; omega
-  have x0 : val x ≠ 0 := by
-    intro c
-    have p := ats_low hx w1
-    rw [c, abs_zero] at p
-    have q : 0 < wordVal 1 := by unfold wordVal wordAbs; norm_num
-    exact absurd (lt_of_lt_of_le q p) (lt_irrefl _)
-  have small : |val x| ≤ 1 / 2 ^ 61 := by
-    have hf := (fin_iff_word64 x).1 hx
-    have h := abs_lt_of_word hx (T := 962) (by norm_num) (by unfold wIvNearHalf at w2; omega)
-    exact h.le.trans (le_of_eq (by norm_num))
-  set s : ℝ := if ExecFloat.Binary.toNatBits x < 2 ^ 63 then 1 else -1 with hs
-  have ss : s = 1 ∨ s = -1 := by rw [hs]; split_ifs <;> simp
-  have sx : val x = s * |val x| := by
-    have h := val_word_sign x hx
-    rw [hs]
-    split_ifs with c
-    · rw [one_mul, abs_of_nonneg (h.1 c)]
-    · rw [abs_of_nonpos (h.2.1 (by omega))]; ring
-  have Xp : 0 < |val x| := abs_pos.2 x0
-  set δ := arcsin |val x| / π with hδ
-  have d0 : 0 < δ := div_pos (arcsin_pos.2 Xp) pi_pos
-  have d1 : δ ≤ 1 / 2 ^ 60 := by
-    obtain ⟨-, b⟩ := Mathri.Real.arcsin_taylor3 Xp (small.trans (by norm_num))
-    have X1 : |val x| ≤ 1 := h1.le
-    have p3 : |val x| ^ 3 ≤ |val x| := by
-      have := pow_le_pow_of_le_one (abs_nonneg (val x)) X1 (show 1 ≤ 3 by norm_num)
-      rwa [pow_one] at this
-    have p5 : |val x| ^ 5 ≤ |val x| := by
-      have := pow_le_pow_of_le_one (abs_nonneg (val x)) X1 (show 1 ≤ 5 by norm_num)
-      rwa [pow_one] at this
-    have q : (2 : ℝ) * (1 / 2 ^ 61) = 1 / 2 ^ 60 := by norm_num
-    rw [hδ, div_le_iff₀ pi_pos]
-    have := mul_le_mul_of_nonneg_left (show (1 : ℝ) ≤ π by linarith only [pi_gt_three])
-      (show (0 : ℝ) ≤ 1 / 2 ^ 60 by positivity)
-    linarith only [b, p3, p5, small, q, this, Xp]
-  have R : acospiR (val x) = 1 / 2 + -s * δ := by
-    have e : arcsin (val x) = s * arcsin |val x| := by
-      conv => lhs; rw [sx]
-      rcases ss with c | c <;> rw [c]
-      · rw [one_mul, one_mul]
-      · rw [neg_one_mul, neg_one_mul, arcsin_neg]
-    unfold acospiR
-    rw [arccos_eq_pi_div_two_sub_arcsin, e, hδ]
-    have := pi_pos.ne'
-    field_simp
-    ring
-  have A : Fin64 (ExecFloat.Binary.ofNatBits wIvHalf.toNat : Binary64) ∧
-      val (ExecFloat.Binary.ofNatBits wIvHalf.toNat : Binary64) = 1 / 2 := by
-    have c := of_decodes (w := 0x3fe0000000000000) (q := 1 / 2) (by decide +kernel)
-    exact ⟨c.1, c.2.trans (by push_cast; ring)⟩
-  have B : Fin64 (ExecFloat.Binary.ofNatBits
-        (0x8000000000000001#64 ^^^ (bits64 x &&& 0x8000000000000000#64)).toNat : Binary64) ∧
-      val (ExecFloat.Binary.ofNatBits
-        (0x8000000000000001#64 ^^^ (bits64 x &&& 0x8000000000000000#64)).toNat : Binary64) =
-        -s * (1 / 2 ^ 1074) := by
-    unfold bits64
-    rw [sp64_sign_mask _ (toNatBits_lt64 x), hs]
-    split_ifs
-    · rw [BitVec.xor_zero]
-      have c := of_decodes (w := 0x8000000000000001) (q := -1 / 2 ^ 1074) (by decide +kernel)
-      refine ⟨c.1, c.2.trans ?_⟩; push_cast; ring
-    · rw [show (0x8000000000000001#64 ^^^ 0x8000000000000000#64) = 1#64 by decide]
-      have c := of_decodes (w := 1) (q := 1 / 2 ^ 1074) (by decide +kernel)
-      refine ⟨c.1, c.2.trans ?_⟩; push_cast; ring
-  have τ : -s = 1 ∨ -s = -1 := by rcases ss with c | c <;> rw [c] <;> norm_num
-  have ha : val (ExecFloat.Binary.ofNatBits wIvHalf.toNat : Binary64) =
-      ((2 ^ 53 : ℤ) : ℝ) * 2 ^ (-54 : ℤ) := by rw [A.2]; norm_num
-  unfold atcNear
-  rw [R, ← A.2]
-  exact iv_far hm A.1 B.1 ha (by rw [A.2]; norm_num) (by rw [A.2]; norm_num) τ B.2 d0 d1
 
 end Mathri.Atanpi.F64.AnyMode

@@ -104,7 +104,12 @@ In the FMA-free SPMD versions of `asinpi_cr`, inputs with `2^-1019 ≤ |x| < 2^-
 
 The scalar program uses one high product on `2^-1018 ≤ |x| < 2^-32`. If `|x| = M·U` with a 53-bit integer `M`, let `p` be the high word of `(M << 11)·ceil(2^65/π)`. In units of `U/4096`, the positive result is strictly between `p − 1` and `p + 2`. Unless the low ten bits are all zero or all one, the high bits give a strict truncation. Adding a signed minimum subnormal to that truncation rounds it in the caller's mode. The two uncertain residues and smaller inputs use the interval fallback ([`WordRound.lean`](../Mathri/Atanpi/F64/AnyMode/NoFma/WordRound.lean)).
 
-With FMA, `asinpi_cr` runs another program in the caller's mode for `|x| < 1` ([`Mathri/Atanpi/F64/AnyMode/`](../Mathri/Atanpi/F64/AnyMode/), [why](../DEVELOPING.md#no-change-of-mode-in-the-directed-modes)): the double-double that [`asin`](atan.md#directed-rounding-modes) has there, times `1/π`. It returns the rounded product from 2<sup>-1019</sup> on if its test decides, which fails on about 0.4% of the inputs. These and the other `x` take the end of the interval version that the mode selects, in round-to-nearest.
+With FMA, `asinpi_cr` runs the first stage of its program for round-to-nearest in the caller's mode for `2^-32 ≤ |x| < 1` ([`RowFn.lean`](../Mathri/Atanpi/F64/AnyMode/RowFn.lean), [why](../DEVELOPING.md#no-change-of-mode-in-the-directed-modes)), on the same table, with two changes:
+
+- The row: adding `1.5·2^45` would round `w = u·v` to a multiple of `1/128` in the direction of the mode, up to a whole row away. Instead the leading bits of `fma(u, v, 1 + 1/256)` are the row, within `2^-52` of the nearest one in every mode. So `t = w - j/128` may pass the end of the interval on which the rows were checked, `2^-8`, and [`RowWide.lean`](../Mathri/Atanpi/F64/AnyMode/RowWide.lean) checks them up to `2^-8 + 2^-45`.
+- The sign: the modes are not symmetric, so `m` and the constant get the sign of `x` before the sum, not the result after it.
+
+The kernel is within `0.76·2^-61·|m|` of the result ([`RowKer.lean`](../Mathri/Atanpi/F64/AnyMode/RowKer.lean)), with `m = x` below `1/2` and `∓√(2(1 - |x|))` from there. The test returns `h + l` if moving it by `15/16·2^-61·|m|` either way does not change its rounding; about 1.6% of the inputs fail. Below `2^-32`, from `2^-1018` on, the high product of the FMA-free program above decides. The inputs that neither covers take the end of the interval version that the mode selects, in round-to-nearest.
 
 `_p0`, `_p2` and `_p26` with FMA run the FMA-free faithful program of the next paragraph there, scalar and SPMD: it is faster than the double-double with FMA, and than a change of the mode.
 

@@ -1044,6 +1044,12 @@ public import Mathri.Atanpi.F64.AnyMode.QuickInst
 public import Mathri.Atanpi.F64.AnyMode.QuickKer
 public import Mathri.Atanpi.F64.AnyMode.QuickRed
 public import Mathri.Atanpi.F64.AnyMode.QuickSpec
+public import Mathri.Atanpi.F64.AnyMode.RowEdge
+public import Mathri.Atanpi.F64.AnyMode.RowFn
+public import Mathri.Atanpi.F64.AnyMode.RowInst
+public import Mathri.Atanpi.F64.AnyMode.RowKer
+public import Mathri.Atanpi.F64.AnyMode.RowSpec
+public import Mathri.Atanpi.F64.AnyMode.RowWide
 public import Mathri.Atanpi.F64.AnyMode.NoFma.AsinTiny
 public import Mathri.Atanpi.F64.AnyMode.NoFma.Atan2Fn
 public import Mathri.Atanpi.F64.AnyMode.NoFma.Atan2In

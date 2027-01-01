@@ -1,7 +1,6 @@
 /-
 The binary64 `asinpi` and `acospi` outside round-to-nearest, in the caller's mode, for `|x| < 1`:
-the work versions with FMA run `atsFn` and `atcFn` (`Mathri.AltMode64`), and `_cr` first tries
-`atsCRFn` (from `2^-1019` on) and `atcCRFn` (`Mathri.AltDir64`).
+the work versions with FMA run `atsFn` and `atcFn` (`Mathri.AltMode64`).
 -/
 module
 
@@ -11,7 +10,7 @@ public import Mathri.Atanpi.F64.P3.AsinGen
 public import Mathri.Atanpi.F64.P3.AcosGen
 public import Mathri.Atanpi.F64.P27.AsinGen
 public import Mathri.Atanpi.F64.P27.AcosGen
-public import Mathri.Promise.AltDir64
+public import Mathri.Promise.Alt64
 public import Mathri.Atan.F64.AnyMode.ArcSpec
 import Mathri.Atanpi.F64.AnyMode.ArcSpec
 import Mathri.F64.Special
@@ -97,33 +96,5 @@ def acospi_p3 : AltMode64 :=
 def acospi_p27 : AltMode64 :=
   acosAlt F64.P27.AcosGen.p27 (by decide) "mathri_acospi_p27_any"
     "Mathri.Atanpi.F64.AnyMode.ArcInst.acospi_p27"
-
-/-- `mathri_asinpi_cr` in the directed modes on `2^-1019 ≤ |x| < 1`. -/
-def asinpiDir : AltDir64 where
-  func := "asinpi"
-  F := .mk asinpiR
-  alt := atsCRFn "mathri_asinpi_cr_any"
-  lo := 0x0040000000000000#64
-  bound := wArHi
-  anyMode := fun m hm x hx hl hc => by
-    rw [atsCRFn_runM, Erased.out_mk]
-    refine atsCR_spec hm hx (ar_hi_cond hc).2 ?_
-    unfold alt64Cond at hl
-    change ¬ (absW x).toNat < 0x0040000000000000 at hl
-    rw [sp64_absW] at hl
-    omega
-  theorem_ := "Mathri.Atanpi.F64.AnyMode.ArcInst.asinpiDir"
-
-/-- `mathri_acospi_cr` in the directed modes on `|x| < 1`. -/
-def acospiDir : AltDir64 where
-  func := "acospi"
-  F := .mk acospiR
-  alt := atcCRFn "mathri_acospi_cr_any"
-  lo := 0#64
-  bound := wArHi
-  anyMode := fun m hm x hx _ hc => by
-    rw [atcCRFn_runM, Erased.out_mk]
-    exact atcCR_spec hm hx (ar_hi_cond hc).2
-  theorem_ := "Mathri.Atanpi.F64.AnyMode.ArcInst.acospiDir"
 
 end Mathri.Atanpi.F64.AnyMode.ArcInst
