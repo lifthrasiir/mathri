@@ -1094,6 +1094,9 @@ static inline MATHRI_UNUSED MATHRI_ALWAYS_INLINE {t} mv_gather_u{w}x{L}(const {c
     o := o ++ s!"{f} mv_f32x{L} mv_ofbits_u32x{L}(mv_u32x{L} a) \{ return (mv_f32x{L})a; }\n"
     o := o ++ s!"{f} mv_u64x{L} mv_bits_f64x{L}(mv_f64x{L} a) \{ return (mv_u64x{L})a; }\n"
     o := o ++ s!"{f} mv_f64x{L} mv_ofbits_u64x{L}(mv_u64x{L} a) \{ return (mv_f64x{L})a; }\n"
+    -- lane by lane: the multiple is the instruction's own operand
+    o := o ++ s!"#define mv_nearf_x{L}(a, s) __extension__ (\{ const mv_f32x{L} a_ = (a); mv_f32x{L} r_; for (int i_ = 0; i_ < {L}; i_++) r_[i_] = mathri_nearf(a_[i_], s); r_; })\n"
+    o := o ++ Layer.nearOps L
     o := o ++ s!"{f} mv_u64x{L} mv_zext_u32x{L}(mv_u32x{L} a) \{ return mathri_convertvector(a, mv_u64x{L}); }\n"
     o := o ++ s!"{f} mv_u32x{L} mv_trunc_u64x{L}(mv_u64x{L} a) \{ return mathri_convertvector(a, mv_u32x{L}); }\n"
     o := o ++ s!"{f} mv_f64x{L} mv_ext_f32x{L}(mv_f32x{L} a) \{ return mathri_convertvector(a, mv_f64x{L}); }\n"
