@@ -333,6 +333,7 @@ public import Mathri.Atanpi.F32.P6.Atan2Gen
 public import Mathri.Atanpi.F32.P3.NoFma
 public import Mathri.Atanpi.F32.IN.Atan2Gen
 public import Mathri.Atanpi.F32.IN.Atan2Row
+public import Mathri.Atanpi.F32.IN.Atan2RowAny
 public import Mathri.Atanpi.F32.IN.Gen
 public import Mathri.Atanpi.F32.IN.AsinGen
 public import Mathri.Atanpi.F32.IN.AcosGen
@@ -511,6 +512,7 @@ public import Mathri.Atan2.F32.P12.NoFma.Row
 public import Mathri.Atan2.F32.P13.NoFma
 public import Mathri.Atan2.F32.IN.Gen
 public import Mathri.Atan2.F32.IN.Row
+public import Mathri.Atan2.F32.IN.RowAny
 public import Mathri.Pow.Promise
 public import Mathri.Pow.F32.CR.Fma.Inst
 public import Mathri.Pow.F32.P9.Inst
@@ -5832,8 +5834,8 @@ def mainEntries : Entries where
   windows64 := Exp2.Window.entries
   altModes64NoFma := altModes64NoFma ++ Registry.AnyNoFma.modes
   altDirs64NoFma := Registry.AnyNoFma.dirs
-  altInsNoFma := Registry.AnyNoFma.ins ++ [Atan.F32.IN.AnyCr.acosf_in, Pi.F64.AnyMode.TauIn.tanpiIn,
-    Atanpi.F64.AnyMode.atanpiInFma]
+  altInsNoFma := Registry.AnyNoFma.ins ++ [Atan.F32.IN.AnyCr.acosf_in]
+  tryIns := [Atan2.F32.IN.RowAny.atan2fTryIn, Atanpi.F32.IN.Atan2RowAny.atan2pifTryIn]
   tryInsNoFma := Registry.AnyNoFma.tryIns
   tryInsNoFmaF := Registry.AnyNoFma.tryInsF
   tryDirsNoFma := Registry.AnyNoFma.tryDirs ++ [Atan2.Any.atan2fDirNoFma,
