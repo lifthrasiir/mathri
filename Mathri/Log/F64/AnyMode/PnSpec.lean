@@ -77,12 +77,12 @@ theorem lcpMain_spec {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero)
     have : ((0 : ℚ) : ℝ) ≤ B := by exact_mod_cast le_trans (by norm_num) hB0
     simpa using this
   have hφ' : (0 : ℝ) ≤ φ := by exact_mod_cast hφ
-  obtain ⟨⟨fh, fl, hH, eh, c1, c2⟩, -⟩ := lcrKer_spec m hQ (cE2 := 0) F
+  obtain ⟨fh, fl, hH, eh, c1, c2⟩ := lcrTail_spec m hP he h2 hQ hx hn hx1 rfl rfl rfl rfl
   unfold lcpMain
   dsimp only
   have eh' := (abs_sub_abs_le_abs_sub (val (lcrSQ m two P x) + val (lcrT m e P (lcrV m P x))) (val (lcrH m
     (lcrSQ m two P x) (lcrT m e P (lcrV m P x))))).trans ((abs_sub_comm _ _).trans_le eh)
-  generalize lcrL m P _ _ _ _ = l at *
+  generalize lcrLQ m P _ _ = l at *
   generalize lcrH m _ _ = h at *
   generalize |val (lcrSQ m two P x) + val (lcrT m e P (lcrV m P x))| = M at *
   have b1 := mul_le_mul_of_nonneg_left hW hB0'

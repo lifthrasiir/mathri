@@ -1624,6 +1624,7 @@ public import Mathri.Log.F64.AnyMode.CrQuick
 public import Mathri.Log.F64.AnyMode.CrSpec
 public import Mathri.Log.F64.CR.Base2
 public import Mathri.Log.F64.CR.Quick
+public import Mathri.Log.F64.CR.Tail
 public import Mathri.Log.F64.CR.FastDD
 public import Mathri.Log.F64.CR.FastNear
 public import Mathri.Log.F64.CR.FastDDData

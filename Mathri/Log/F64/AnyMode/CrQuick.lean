@@ -6,7 +6,7 @@ rounded in the mode, on every `x` (`lcrQF_spec`).
 -/
 module
 
-public import Mathri.Log.F64.CR.Base2
+public import Mathri.Log.F64.CR.Tail
 import Mathri.Log2.F64.P1.Spec
 import Mathri.Log.F64.CR.FastSpec
 import Mathri.F64.ModeZiv
@@ -34,7 +34,8 @@ noncomputable def lcrMainQ (m : Mode) (two e : Bool) (P : LFWords) (cE : Nat) (x
   let v := lcrV m P x
   let s := lcrSQ m two P x
   let t := lcrT m e P v
-  lcrTestQ m (lcrH m s t) (lcrL m P v s t (lcrA m e P v (lcrLoQ m two P x) t)) (lcrE m cE v (lcrH m s t))
+  lcrTestQ m (lcrH m s t) (lcrLQ m P v (lcrL0 m e P v s t (lcrLoQ m two P x)))
+    (lcrE m cE v (lcrH m s t))
 
 /-- The whole program: `two` for `log2`, whose powers of two are exact. -/
 noncomputable def lcrQF (m : Mode) (two e : Bool) (P : LFWords) (cE : Nat) (x : Binary64) : Binary64 :=
@@ -48,61 +49,29 @@ noncomputable def lcrQF (m : Mode) (two e : Bool) (P : LFWords) (cE : Nat) (x : 
 
 /-! ## The program -/
 
-/-- The kernel and the test on `[a, t, s, v]`. -/
-def lcrEndQIR (P : LFWords) (cE : Nat) {Γ : List Ty} :
-    Exp (.f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64 :=
-  .note (.rem "\nh + l ~ log from s (table, exponent), t ~ v/ln b, a (low part), poly in v") <|
-  .let_ "h" (.add64 (v# 2) (v# 1))
-  -- l0: [h, a, t, s, v]
-  (.let_ "l0" (.add64 (.add64 (.sub64 (v# 3) (v# 0)) (v# 2)) (v# 1))
-  -- v2: [l0, h, a, t, s, v]
-  (.let_ "v2" (.mul64 (v# 5) (v# 5))
-  -- l: [v2, l0, h, a, t, s, v]
-  (.let_ "l" (.fma64 (v# 0)
-      (.fma64 (v# 0)
-        (.fma64 (v# 0) (.fma64 (v# 6) (.f64 P.p5) (.f64 P.p4))
-          (.fma64 (v# 6) (.f64 P.p3) (.f64 P.p2)))
-        (.fma64 (v# 6) (.f64 P.p1) (.f64 P.p0)))
-      (v# 1))
-  -- e: [l, v2, l0, h, a, t, s, v]
-  (.let_ "e" (.fma64 (v# 1) (.f64 cE) (.mul64 (.ofBits64 (.and (.bits64 (v# 3))
+/-- The test on `[l, v2, h, …]`. -/
+def lcrTestQIR (cE : Nat) {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: Γ) .f64 :=
+  -- e: [l, v2, h]
+  .let_ "e" (.fma64 (v# 1) (.f64 cE) (.mul64 (.ofBits64 (.and (.bits64 (v# 2))
       (.word 0x7fffffffffffffff#64))) (.f64 lcrW69)))
-  -- [e, l, v2, l0, h, a, t, s, v]
+  -- [e, l, v2, h]
   (.note (.rem "Rounding test: lb and ub are h + l moved down and up by more than its error. If \
       they differ, return NaN (undecided).") <|
-   .let_ "lb" (.add64 (v# 4) (.sub64 (v# 1) (v# 0)))
-  (.let_ "ub" (.add64 (v# 5) (.add64 (v# 2) (v# 1)))
-    (.ite (.lt64 (v# 1) (v# 0)) (.ofBits64 (.word 0x7ff8000000000000#64)) (v# 1))))))))
-
-theorem lcrEndQIR_evalM (P : LFWords) (cE : Nat) (m : Mode) (pool : Nat → Binary32) {Γ : List Ty}
-    (v s t a : Binary64) (ρ : Env Γ) :
-    (lcrEndQIR P cE).evalM m pool (.cons a (.cons t (.cons s (.cons v ρ)))) =
-      lcrTestQ m (lcrH m s t) (lcrL m P v s t a) (lcrE m cE v (lcrH m s t)) := by
-  simp only [lcrEndQIR, Exp.evalM, Env.get, decide_eq_true_eq]
-  rfl
+   .let_ "lb" (.add64 (v# 3) (.sub64 (v# 1) (v# 0)))
+  (.let_ "ub" (.add64 (v# 4) (.add64 (v# 2) (v# 1)))
+    (.ite (.lt64 (v# 1) (v# 0)) (.ofBits64 (.word 0x7ff8000000000000#64)) (v# 1))))
 
 /-- The main path on `x`. -/
 def lcrMainQIR (two e : Bool) (P : LFWords) (cE : Nat) : Exp [.f64] .f64 :=
-  lfFrontQIR two P
-    -- [lo, s, kf, v, …, x]
-    (.note (.rem "\nt + a = v times the slope of the log at 1") <|
-     .let_ "t" (if e then v# 3 else .mul64 (v# 3) (.f64 P.c0h))
-    -- [t, lo, s, kf, v, …]
-    (.let_ "a" (if e then v# 1 else .add64 (.fma64 (v# 4) (.f64 P.c0h) (.neg64 (v# 0)))
-        (.fma64 (v# 4) (.f64 P.c0l) (v# 1)))
-    -- [a, t, lo, s, kf, v, …]
-    (.let_ "v" (v# 5) (.let_ "s" (v# 4)
-    -- [s, v, a, t, …]
-    (.let_ "t'" (v# 3) (.let_ "a'" (v# 3)
-      (lcrEndQIR P cE)))))))
+  lfFrontQIR two P (lcrTAIR e P (lcrHLIR e P (lcrTestQIR cE)))
 
 private theorem lcrMainQIR_evalM (two e : Bool) (P : LFWords) (cE : Nat) (m : Mode)
     (pool : Nat → Binary32) (x : Binary64) :
     (lcrMainQIR two e P cE).evalM m pool (.cons x .nil) = lcrMainQ m two e P cE x := by
   unfold lcrMainQIR lcrMainQ
-  rw [lfFrontQIR_evalM]
-  cases e <;>
-    simp only [Exp.evalM, Env.get, lcrEndQIR_evalM, lcrT, lcrA, d64, Bool.false_eq_true, ↓reduceIte]
+  rw [lfFrontQIR_evalM, lcrHLIR_evalM]
+  simp only [lcrTestQIR, Exp.evalM, Env.get, decide_eq_true_eq]
+  rfl
 
 /-- The program. -/
 def lcrQFn (two e : Bool) (P : LFWords) (cE : Nat) (name : String) : Fn1D :=
@@ -187,18 +156,28 @@ theorem lcrTestQ_spec (m : Mode) {h l e : Binary64} {Y δ : ℝ} (fh : Fin64 h) 
   rw [v1]
   exact (roundAtM_squeeze m hlo hhi heq).symm
 
-/-- **The kernel and the test**: NaN or `Y` rounded in the mode (`lcrEnd_spec`). -/
-theorem lcrEndQ_spec (m : Mode) {P : LFWords} {L : ℝ} {B φ cE p0 p1 p2 p3 p4 p5 : ℚ}
-    (hP : LFPoly P (lfG L) 0 B φ cE p0 p1 p2 p3 p4 p5) {cE2 : Nat}
-    (hcE : decodes cE2 (2 * cE / 2 ^ 53) = true)
-    {v s t a : Binary64} {Y : ℝ} (F : LCRFront L v s t a Y) :
-    lcrTestQ m (lcrH m s t) (lcrL m P v s t a) (lcrE m cE2 v (lcrH m s t)) = altNaN64 ∨
-      IsRound m Y (lcrTestQ m (lcrH m s t) (lcrL m P v s t a) (lcrE m cE2 v (lcrH m s t))) := by
-  obtain ⟨⟨fh, fl, hH, eh, c1, c2⟩, -⟩ := lcrKer_spec m hP (cE2 := cE2) F
+/-- **The main path**: NaN or the result rounded in the mode. -/
+theorem lcrMainQ_spec (m : Mode) {two e : Bool} {P : LFWords} {L : ℝ} (hP : LFAll P L)
+    (he : e = true → L = 1) (h2 : two = true → LFBase2 P) {B φ cE p0 p1 p2 p3 p4 p5 : ℚ}
+    (hQ : LFPoly P (lfG L) 0 B φ cE p0 p1 p2 p3 p4 p5) {cE2 : Nat}
+    (hcE : decodes cE2 (2 * cE / 2 ^ 53) = true) {x : Binary64} (hx : Fin64 x)
+    (hn : 2 ^ (-1022 : ℤ) ≤ val x) (h1 : val x ≠ 1) :
+    lcrMainQ m two e P cE2 x = altNaN64 ∨
+      IsRound m (Real.log (val x) / L) (lcrMainQ m two e P cE2 x) := by
+  have F := (lcrFrontQ m hP he h2 hx hn h1).1
+  obtain ⟨fh, fl, hH, eh, c1, c2⟩ := lcrTail_spec m hP he h2 hQ hx hn h1 rfl rfl rfl rfl
+  unfold lcrMainQ
+  dsimp only
+  generalize lcrLQ m P (lcrV m P x) _ = l at *
+  generalize lcrA m e P _ _ _ = a at *
+  generalize lcrT m e P (lcrV m P x) = t at *
+  generalize lcrSQ m two P x = s at *
+  generalize lcrV m P x = v at *
+  generalize Real.log (val x) / L = Y at *
   have hM0 := F.hM0
   have hvM := F.hvM
   have hst1 : |val s + val t| ≤ 1101 := (abs_add_le _ _).trans (by linarith only [F.hsb, F.htb])
-  have hb := hP.bnd
+  have hb := hQ.bnd
   simp only [Bool.and_eq_true, decide_eq_true_eq] at hb
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hB0, hB1⟩, hφ⟩, -⟩, hc1⟩, hc⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩ := hb
   have cast : ∀ {x y : ℚ}, x ≤ y → (x : ℝ) ≤ y := fun h => by exact_mod_cast h
@@ -238,7 +217,6 @@ theorem lcrEndQ_spec (m : Mode) {P : LFWords} {L : ℝ} {B φ cE p0 p1 p2 p3 p4 
   have hM1 : |val s + val t| ≤ 2 ^ 11 := hst1.trans (by norm_num)
   obtain ⟨e0, e1, em⟩ := lf_widthM (le_trans (by norm_num) hB0 : (0 : ℝ) ≤ B) hφ (by simpa using hc) hc1 hW0 hW1 rfl hM0
     hM1 rv2 rh rw' re c1 c2
-  generalize lcrL m P v s t a = l at *
   generalize lcrH m s t = h at *
   obtain ⟨M, hMst⟩ : ∃ M, |val s + val t| = M := ⟨_, rfl⟩
   rw [hMst] at hM0 hvM hM1 c1 c2 eh
@@ -295,7 +273,7 @@ theorem lcrQF_spec (m : Mode) {two e : Bool} {P : LFWords} {L : ℝ} (hP : LFAll
       apply h1
       rw [lf_eq_one hx h]
       decide +kernel
-    exact lcrEndQ_spec m hQ hcE (lcrFrontQ m hP he hb hx hn hx1).1
+    exact lcrMainQ_spec m hP he hb hQ hcE hx hn hx1
   · exact h0
 
 end Mathri.Log
