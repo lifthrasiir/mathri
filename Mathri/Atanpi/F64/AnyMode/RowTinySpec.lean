@@ -32,11 +32,11 @@ open Mathri.IR (Mode)
 
 /-! ## Constants -/
 
-private theorem vC : Fin64 (d64 wC) ∧ val (d64 wC) = 5734161139222659 / 2 ^ 54 := by
+theorem vC : Fin64 (d64 wC) ∧ val (d64 wC) = 5734161139222659 / 2 ^ 54 := by
   have := of_decodes (w := wC) (q := 5734161139222659 / 2 ^ 54) (by decide +kernel)
   exact ⟨this.1, by rw [this.2]; norm_num⟩
 
-private theorem vC0 : Fin64 (d64 wC0) ∧ val (d64 wC0) = 5734161139222658 / 2 ^ 54 := by
+theorem vC0 : Fin64 (d64 wC0) ∧ val (d64 wC0) = 5734161139222658 / 2 ^ 54 := by
   have := of_decodes (w := wC0) (q := 5734161139222658 / 2 ^ 54) (by decide +kernel)
   exact ⟨this.1, by rw [this.2]; norm_num⟩
 
@@ -190,7 +190,7 @@ private theorem lin_spec (m : Mode) {x : Binary64} (hx : Fin64 x) (h0 : 1 / 2 ^ 
 /-! ## `|x| < 2^-1021` -/
 
 /-- Rounding where the grid has step `2^e`. -/
-private theorem round_step (m : Mode) {t : ℝ} {e : ℤ}
+theorem round_step (m : Mode) {t : ℝ} {e : ℤ}
     (h : cexp binaryRadix (Model.fexpOf fmt) (t * 2 ^ e) = e) :
     Model.roundAt fmt (t * 2 ^ e) m = (roundingFunction m t : ℝ) * 2 ^ e := by
   rw [Model.roundAt_eq_round]
@@ -211,7 +211,7 @@ private theorem cexp_sub {t : ℝ} (h0 : t ≠ 0) (h : |t| < 2 ^ 52) :
   push_cast
   exact max_eq_right (by omega)
 
-private theorem cexp_B {t : ℝ} (h0 : 2 ^ 52 ≤ |t|) (h : |t| < 2 ^ 53) :
+theorem cexp_B {t : ℝ} (h0 : 2 ^ 52 ≤ |t|) (h : |t| < 2 ^ 53) :
     cexp binaryRadix (Model.fexpOf fmt) (t * 2 ^ (-474 : ℤ)) = -474 := by
   have g0 : (0 : ℝ) < 2 ^ (-474 : ℤ) := by positivity
   have hm := magnitude_eq_of_bpow_bounds binaryRadix (t * 2 ^ (-474 : ℤ)) (-421) (by
@@ -224,7 +224,7 @@ private theorem cexp_B {t : ℝ} (h0 : 2 ^ 52 ≤ |t|) (h : |t| < 2 ^ 53) :
   norm_num
 
 /-- The sign of `s`. -/
-private def sg (s : Bool) : ℤ := if s then -1 else 1
+def sg (s : Bool) : ℤ := if s then -1 else 1
 
 /-- Rounding in a directed mode is the same to multiples of `2^-1074` and, after `±2^52`, of `2^-474`. -/
 private theorem shift {m : Mode} (hm : IvDir m) (s : Bool) {T : ℝ} (h0 : 0 < T) (h1 : T ≤ 2 ^ 52 - 1) :
@@ -287,11 +287,16 @@ private theorem word_B (x : Binary64) :
   · rw [ite_eq_left h, decide_eq_false (not_le.2 h)]; rfl
   · rw [ite_eq_right h, decide_eq_true (not_lt.1 h)]; rfl
 
-/-- `sub` rounds `±(2^52 + C·w)` at `2^-474`, `w` the word of `|x|`. -/
-private theorem sub_val (m : Mode) {x : Binary64} (hw : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 2 ^ 53) {c : ℕ}
-    {C : ℝ} (hc : Fin64 (d64 c) ∧ val (d64 c) = C) (c0 : 0 ≤ C) (c1 : C ≤ 2 / 5) :
-    val (sub m c x) = Model.roundAt fmt (sg (decide (2 ^ 63 ≤ ExecFloat.Binary.toNatBits x)) *
-      (2 ^ 52 + C * (ExecFloat.Binary.toNatBits x % 2 ^ 63 : ℕ)) * 2 ^ (-474 : ℤ)) m := by
+/-- The operands of `sub`: `X = ±w·2^-474` and `B = ±2^52·2^-474`, `w` the word of `|x|`. -/
+theorem sub_args (m : Mode) {x : Binary64} (hw : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 2 ^ 53) :
+    (Fin64 (ExecFloat.Binary.mul x (d64 wS) m) ∧ val (ExecFloat.Binary.mul x (d64 wS) m) =
+      sg (decide (2 ^ 63 ≤ ExecFloat.Binary.toNatBits x)) * (ExecFloat.Binary.toNatBits x % 2 ^ 63 : ℕ) *
+        2 ^ (-474 : ℤ)) ∧
+    (Fin64 (.ofNatBits (wB ||| (bits64 x &&& wSgn64)).toNat : Binary64) ∧
+      val (.ofNatBits (wB ||| (bits64 x &&& wSgn64)).toNat : Binary64) =
+        sg (decide (2 ^ 63 ≤ ExecFloat.Binary.toNatBits x)) * 2 ^ 52 * 2 ^ (-474 : ℤ)) ∧
+    val x = sg (decide (2 ^ 63 ≤ ExecFloat.Binary.toNatBits x)) *
+      ((ExecFloat.Binary.toNatBits x % 2 ^ 63 : ℕ) * 2 ^ (-1074 : ℤ)) := by
   have hB := word_B x
   have hxw := toNatBits_lt64 x
   set w := ExecFloat.Binary.toNatBits x % 2 ^ 63 with hwd
@@ -327,10 +332,26 @@ private theorem sub_val (m : Mode) {x : Binary64} (hw : ExecFloat.Binary.toNatBi
       rw [hp]
       refine onGrid_of_int _ _ ?_ (by norm_num)
       cases s <;> simp only [sg, ite_true, Bool.false_eq_true, ite_false] <;> rw [abs_lt] <;> omega)
+  refine ⟨⟨fX, by rw [vX, hp]; push_cast; ring⟩, ⟨fB, by rw [vB]; push_cast; ring⟩, by rw [vx]; ring⟩
+
+/-- `sub` rounds `±(2^52 + C·w)` at `2^-474`, `w` the word of `|x|`. -/
+theorem sub_val (m : Mode) {x : Binary64} (hw : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 2 ^ 53) {c : ℕ}
+    {C : ℝ} (hc : Fin64 (d64 c) ∧ val (d64 c) = C) (c0 : 0 ≤ C) (c1 : C ≤ 2 / 5) :
+    val (sub m c x) = Model.roundAt fmt (sg (decide (2 ^ 63 ≤ ExecFloat.Binary.toNatBits x)) *
+      (2 ^ 52 + C * (ExecFloat.Binary.toNatBits x % 2 ^ 63 : ℕ)) * 2 ^ (-474 : ℤ)) m := by
+  obtain ⟨⟨fX, vX⟩, ⟨fB, vB⟩, -⟩ := sub_args m hw
+  set w := ExecFloat.Binary.toNatBits x % 2 ^ 63 with hwd
+  generalize decide (2 ^ 63 ≤ ExecFloat.Binary.toNatBits x) = s at *
+  have a1 : |(sg s : ℝ)| = 1 := by cases s <;> simp [sg]
+  have w0 : (0 : ℝ) ≤ w := Nat.cast_nonneg _
+  have w1 : (w : ℝ) ≤ 2 ^ 53 := by exact_mod_cast hw.le
+  have g1 : (2 : ℝ) ^ (-474 : ℤ) ≤ 1 / 2 ^ 60 := by
+    rw [show (1 : ℝ) / 2 ^ 60 = 2 ^ (-60 : ℤ) by norm_num]; exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
+  have g0 : (0 : ℝ) < 2 ^ (-474 : ℤ) := by positivity
   have es : val (d64 c) * val (ExecFloat.Binary.mul x (d64 wS) m) +
       val (ExecFloat.Binary.ofNatBits (wB ||| (bits64 x &&& wSgn64)).toNat : Binary64) =
       sg s * (2 ^ 52 + C * w) * 2 ^ (-474 : ℤ) := by
-    rw [hc.2, vX, hp, vB]; push_cast; ring
+    rw [hc.2, vX, vB]; ring
   have ht : 2 ^ 52 + C * w ≤ 2 ^ 53 := by
     have := mul_le_mul c1 w1 w0 (by norm_num)
     linarith only [this, show (2 / 5 : ℝ) * 2 ^ 53 ≤ 2 ^ 52 by norm_num]
@@ -342,7 +363,7 @@ private theorem sub_val (m : Mode) {x : Binary64} (hw : ExecFloat.Binary.toNatBi
   exact r
 
 /-- `asinpi` of a tiny positive number is strictly between its products with the two constants. -/
-private theorem sub_between {X : ℝ} (h0 : 0 < X) (h1 : X < 1 / 2 ^ 32) :
+theorem sub_between {X : ℝ} (h0 : 0 < X) (h1 : X < 1 / 2 ^ 32) :
     5734161139222658 / 2 ^ 54 * X < asinpiR X ∧ asinpiR X < 5734161139222659 / 2 ^ 54 * X := by
   have hv := tiny_near (X := X) (by rw [abs_of_pos h0]; exact h1)
   rw [abs_of_pos h0] at hv
