@@ -171,6 +171,10 @@ def x86Regs (isa : Isa) (R : Nat) : String := Id.run do
         let r := if R = 64 then "_mm512_roundscale_pd" else s!"{p}round_pd"
         o := o ++ s!"{fn} {t} mr_rintd_{R}({t} a) \{ return ({t}){r}({A "a"}, 8); }\n"
         o := o ++ s!"{fn} mr_u64_{R} mr_rinti_{R}({t} a) \{ return (mr_u64_{R})mr_add_f64_{R}(mr_rintd_{R}(a), ({t}){p}set1_pd(0x1.8p52)); }\n"
+      -- to the nearest multiple of 2^-s in any rounding mode
+      if e == .f32 then
+        o := o ++ if k then s!"#define mr_nearf_{R}(a, s) (({t}){p}roundscale_ps(({F})(a), ((s) << 4) | 8))\n"
+          else s!"#define mr_nearf_{R}(a, s) (({t}){p}mul_ps({p}round_ps({p}mul_ps(({F})(a), {p}set1_ps((float)(1 << (s)))), 8), {p}set1_ps(1.0f / (float)(1 << (s)))))\n"
     | .u32 =>
       o := o ++ s!"{fn} {t} mr_mul_u32_{R}({t} a, {t} b) \{ return ({t}){p}mullo_epi32(({I})a, ({I})b); }\n"
     | .u64 =>
@@ -347,6 +351,8 @@ def neonRegs (isa : Isa) (R : Nat) : String := Id.run do
       if e == .f64 then
         o := o ++ s!"{fn} {t} mr_rintd_{R}({t} a) \{ return ({t})vrndn{q}_f64({A "a"}); }\n"
         o := o ++ s!"{fn} mr_u64_{R} mr_rinti_{R}({t} a) \{ return (mr_u64_{R})vcvtn{q}_s64_f64({A "a"}); }\n"
+      if e == .f32 then
+        o := o ++ s!"#define mr_nearf_{R}(a, s) (({t})vmul{q}_n_f32(vrndn{q}_f32(vmul{q}_n_f32(({N})(a), (float)(1 << (s)))), 1.0f / (float)(1 << (s))))\n"
     | .u32 =>
       o := o ++ s!"{fn} {t} mr_mul_u32_{R}({t} a, {t} b) \{ return ({t})vmul{q}_u32({A "a"}, {A "b"}); }\n"
     | .u64 =>
@@ -451,6 +457,14 @@ def ormTree (R : Nat) (xs : List String) : String :=
     | r => r
   (List.range xs.length).foldl (fun l _ => pairs l) xs |>.headD ""
 
+/-- `mathri_neari` and `mathri_near24` on `L` lanes, from the other operations. -/
+def nearOps (L : Nat) : String :=
+  s!"#define mv_neari_x{L}(a, s) mv_and_u32x{L}(mv_bits_f32x{L}(mv_add_f32x{L}(mv_nearf_x{L}(a, s), (mv_f32x{L})MV_K_f32x{L}((float)(3 << (22 - (s)))))), (mv_u32x{L})MV_K_u32x{L}(127))
+{fn} mv_f64x{L} mv_near24_x{L}(mv_f64x{L} a) \{
+  return mv_ofbits_u64x{L}(mv_and_u64x{L}(mv_add_u64x{L}(mv_bits_f64x{L}(a), (mv_u64x{L})MV_K_u64x{L}(UINT64_C(0x10000000))), (mv_u64x{L})MV_K_u64x{L}(UINT64_C(0xffffffffe0000000))));
+}
+"
+
 /-- The types, constants and operations of `L` lanes. -/
 def typeLevel (isa : Isa) (L : Nat) : String := Id.run do
   let mut o := ""
@@ -502,6 +516,13 @@ def typeLevel (isa : Isa) (L : Nat) : String := Id.run do
     let (R, P) := rep isa a L
     let tb := vt b L
     o := o ++ s!"{fn} {tb} mv_{n}_{a.n}x{L}({vt a L} a) \{ {perReg tb P fun i => s!"({rt b R}){reg P i "a"}"} }\n"
+  -- `mathri_nearf`, `mathri_neari` and `mathri_near24` (c/prelude.h)
+  let (RF, PF) := rep isa .f32 L
+  if PF = 1 then o := o ++ s!"#define mv_nearf_x{L}(a, s) mr_nearf_{RF}(a, s)\n"
+  else
+    let ls := (List.range PF).map fun i => s!"r_.p[{i}] = mr_nearf_{RF}(a_.p[{i}], s); "
+    o := o ++ s!"#define mv_nearf_x{L}(a, s) __extension__ (\{ const {vt .f32 L} a_ = (a); {vt .f32 L} r_; {String.join ls}r_; })\n"
+  o := o ++ nearOps L
   -- groups: register j of 64-bit lanes and the 32-bit lanes it covers (`lanes32 j x`)
   let (R64, P64) := rep isa .u64 L
   let (R32, P32) := rep isa .u32 L

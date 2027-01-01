@@ -103,13 +103,16 @@ public import Mathri.Pi.F32.P12.NoFma
 public import Mathri.Pi.F32.P13.NoFma
 public import Mathri.Pi.F32.P4.NoFma
 public import Mathri.Pi.F32.CR.CellPoly.Inst
+public import Mathri.Pi.F32.CR.LaneInst
 public import Mathri.Pi.F32.CR.RowInst
 public import Mathri.Pi.F32.CR.TanRowInst
+public import Mathri.Pi.F32.P0.AnyInst
 public import Mathri.Pi.F32.P0.Inst
 public import Mathri.Pi.F32.P0.RowInst
 public import Mathri.Pi.F32.P0.WideInst
 public import Mathri.Pi.F32.P10.Inst
 public import Mathri.Pi.F32.P11.Inst
+public import Mathri.Pi.F32.IN.RowInst
 public import Mathri.Pi.F32.IN.WideInst
 public import Mathri.Atan.F32.IN.Inst
 public import Mathri.Atan.F32.IN.RowInst
@@ -1002,16 +1005,16 @@ def tanf : Fam where
         "Mathri.TMD.tanf_tmd, Mathri.TMD.tanf_cell"
       spmd := some (Tan.ofTanfCR Tan.F32.CR.CellPoly.Gen.cr "Mathri.TMD.tanf_cell") }]
 
-/-- `mathri_sinpif_cr` with FMA: the row kernel in scalar code, the cell polynomials in SPMD code,
+/-- `mathri_sinpif_cr` with FMA: the row kernel in scalar code and in the directed modes, the cell polynomials in SPMD code to nearest,
 where a row of the table is eight gathers. -/
 def sinpifRow : Rung (Pi.pi32 .sin) :=
   { pi32 .sin Pi.F32.CR.RowInst.sinpif_cr with
-    spmd := some (Pi.ofPi32 Pi.F32.CR.CellPoly.Inst.sinpif_cr) }
+    spmd := some (Pi.ofPi32 Pi.F32.CR.LaneInst.sinpif_cr) }
 
 /-- `mathri_cospif_cr` with FMA, as `sinpifRow`. -/
 def cospifRow : Rung (Pi.pi32 .cos) :=
   { pi32 .cos Pi.F32.CR.RowInst.cospif_cr with
-    spmd := some (Pi.ofPi32 Pi.F32.CR.CellPoly.Inst.cospif_cr) }
+    spmd := some (Pi.ofPi32 Pi.F32.CR.LaneInst.cospif_cr) }
 
 def sinpif : Fam where
   F := Pi.pi32 .sin
@@ -1035,7 +1038,7 @@ def sinpif : Fam where
     rungAt (.p 0) (pi32 .sin Pi.F32.P0.RowInst.sinpif_p0) (pi32 .sin Pi.F32.P0.WideInst.sinpif_p0),
     sinpifRow]
   -- `mathri_sinpif_p0` is what the others run outside round-to-nearest (`altModes32`, `altModes32NoFma`)
-  work := [pi32 .sin Pi.F32.P0.Inst.sinpif_p0]
+  work := [pi32 .sin Pi.F32.P0.AnyInst.sinpif_p0]
   workNoFma := [pi32 .sin Pi.F32.P1.NoFma.sinpif_p1,
     pi32 .sin Pi.F32.P0.Inst.sinpif_p0NoFma]
 
@@ -1062,14 +1065,14 @@ def cospif : Fam where
     rungAt (.p 0) (pi32 .cos Pi.F32.P0.RowInst.cospif_p0) (pi32 .cos Pi.F32.P0.WideInst.cospif_p0),
     cospifRow]
   -- `mathri_cospif_p0` is what the others run outside round-to-nearest (`altModes32`, `altModes32NoFma`)
-  work := [pi32 .cos Pi.F32.P0.Inst.cospif_p0]
+  work := [pi32 .cos Pi.F32.P0.AnyInst.cospif_p0]
   workNoFma := [pi32 .cos Pi.F32.P1.NoFma.cospif_p1,
     pi32 .cos Pi.F32.P0.Inst.cospif_p0NoFma]
 
 /-- `mathri_tanpif_cr` with FMA, as `sinpifRow`. -/
 def tanpifRow : Rung (Pi.pi32 .tan) :=
   { pi32 .tan Pi.F32.CR.TanRowInst.tanpif_cr with
-    spmd := some (Pi.ofPi32 Pi.F32.CR.CellPoly.Inst.tanpif_cr) }
+    spmd := some (Pi.ofPi32 Pi.F32.CR.LaneInst.tanpif_cr) }
 
 def tanpif : Fam where
   F := Pi.pi32 .tan
@@ -1100,7 +1103,7 @@ def tanpif : Fam where
       (pi32 .tan Pi.F32.P0.WideInst.tanpif_p0),
     tanpifRow]
   -- what the others run outside round-to-nearest (`altModes32`, `altModes32NoFma`)
-  work := [pi32 .tan Pi.F32.P0.Inst.tanpif_p0]
+  work := [pi32 .tan Pi.F32.P0.AnyInst.tanpif_p0]
   workNoFma := [pi32 .tan Pi.F32.P0.Inst.tanpif_p0NoFma]
 
 /-- `prog` for a program whose theorem rests on the axiom `ax`, its accuracy a `_pN`. -/
@@ -2905,6 +2908,9 @@ def inSpmd : List InSpmd :=
    -- a vector evaluates every arm: one logarithm in place of two, a quotient in place of two table rows
    ⟨Asinh.asinhfIn, Asinh.F32.IN.Gen.asinhVFn, "Mathri.Asinh.F32.IN.Gen.asinhf_inV", Asinh.F32.IN.Gen.asinhf_inV.sound⟩,
    ⟨Asinh.atanhfIn, Asinh.F32.IN.Gen.atanhVFn, "Mathri.Asinh.F32.IN.Gen.atanhf_inV", Asinh.F32.IN.Gen.atanhf_inV.sound⟩,
+   ⟨Pi.pi32In .sin, Pi.F32.IN.WideInst.sinFn, "Mathri.Pi.F32.IN.WideInst.sinpif_in", Pi.F32.IN.WideInst.sinpif_in.sound⟩,
+   ⟨Pi.pi32In .cos, Pi.F32.IN.WideInst.cosFn, "Mathri.Pi.F32.IN.WideInst.cospif_in", Pi.F32.IN.WideInst.cospif_in.sound⟩,
+   ⟨Pi.pi32In .tan, Pi.F32.IN.WideInst.tanFn, "Mathri.Pi.F32.IN.WideInst.tanpif_in", Pi.F32.IN.WideInst.tanpif_in.sound⟩,
    ⟨Log1p.log1pfIn, Log1p.F32.IN.Inst.fn, "Mathri.Log1p.F32.IN.Inst.certified", Log1p.F32.IN.Inst.certified.sound⟩,
    ⟨Atan.asinIn, Atan.F64.IN.Inst.asin_in.fn, "Mathri.Atan.F64.IN.Inst.asin_in", Atan.F64.IN.Inst.asin_in.sound⟩,
    ⟨Atan.acosIn, Atan.F64.IN.Inst.acos_in.fn, "Mathri.Atan.F64.IN.Inst.acos_in", Atan.F64.IN.Inst.acos_in.sound⟩]
@@ -2930,9 +2936,9 @@ def inFams : List InFam :=
      nf := some ⟨Cos.F32.IN.Inst.fn, "Mathri.Cos.F32.IN.Inst.cosf_in", Cos.F32.IN.Inst.cosf_in.sound⟩ }⟩,
    ⟨Tan.tanfIn, { Tan.ofTanfInCell Tan.F32.IN.RowInst.tanf_in with
      nf := some ⟨Tan.F32.IN.Inst.fn, "Mathri.Tan.F32.IN.Inst.tanf_in", Tan.F32.IN.Inst.tanf_in.sound⟩ }⟩,
-   ⟨Pi.pi32In .sin, Pi.ofPi32In Pi.F32.IN.WideInst.sinpif_in Pi.F32.IN.WideInst.sinpif_inNoFma⟩,
-   ⟨Pi.pi32In .cos, Pi.ofPi32In Pi.F32.IN.WideInst.cospif_in Pi.F32.IN.WideInst.cospif_inNoFma⟩,
-   ⟨Pi.pi32In .tan, Pi.ofPi32In Pi.F32.IN.WideInst.tanpif_in Pi.F32.IN.WideInst.tanpif_inNoFma⟩,
+   ⟨Pi.pi32In .sin, Pi.ofPi32In Pi.F32.IN.RowInst.sinpif_in Pi.F32.IN.WideInst.sinpif_inNoFma⟩,
+   ⟨Pi.pi32In .cos, Pi.ofPi32In Pi.F32.IN.RowInst.cospif_in Pi.F32.IN.WideInst.cospif_inNoFma⟩,
+   ⟨Pi.pi32In .tan, Pi.ofPi32In Pi.F32.IN.RowInst.tanpif_in Pi.F32.IN.WideInst.tanpif_inNoFma⟩,
    ⟨Hypot.hypotfIn, Hypot.ofHypotfIn Hypot.F32.IN.AnyGen.certified Hypot.F32.IN.AnyGen.certifiedNoFma⟩,
    ⟨Atan2.atan2fIn, Atan2.ofAtan2fIn Atan2.F32.IN.Row.certified Atan2.F32.IN.Gen.certified⟩,
    ⟨Atanpi.atan2pifIn,
@@ -3755,20 +3761,20 @@ def crModes32Spmd : List CRMode32 :=
        rw [Erased.out_mk]; exact (Atan.F32.CR.CellPoly.SqAcosGen.spec m).1 x hx hd,
      "Mathri.Atan.F32.CR.CellPoly.SqAcosGen.spec"⟩,
    ⟨Pi.pi32 .sin, .mk fun x => Real.sin (Real.pi * x), (¬ TMD.pifSpecial .sin ·),
-     Pi.ofPi32 Pi.F32.CR.CellPoly.Inst.sinpif_cr, rfl, fun {m} _ x hx hd _ => by
-       rw [Erased.out_mk]; exact (Pi.F32.CR.CellPoly.Inst.sinpif_spec m).1 x hx fun n e => hd
+     Pi.ofPi32 Pi.F32.CR.LaneInst.sinpif_cr, rfl, fun {m} _ x hx hd _ => by
+       rw [Erased.out_mk]; exact (Pi.F32.CR.LaneInst.sinpif_spec m).1 x hx fun n e => hd
          ⟨n, e⟩,
-     "Mathri.Pi.F32.CR.CellPoly.Inst.sinpif_spec"⟩,
+     "Mathri.Pi.F32.CR.LaneInst.sinpif_spec"⟩,
    ⟨Pi.pi32 .cos, .mk fun x => Real.cos (Real.pi * x), (¬ TMD.pifSpecial .cos ·),
-     Pi.ofPi32 Pi.F32.CR.CellPoly.Inst.cospif_cr, rfl, fun {m} _ x hx hd _ => by
-       rw [Erased.out_mk]; exact (Pi.F32.CR.CellPoly.Inst.cospif_spec m).1 x hx fun n e => hd
+     Pi.ofPi32 Pi.F32.CR.LaneInst.cospif_cr, rfl, fun {m} _ x hx hd _ => by
+       rw [Erased.out_mk]; exact (Pi.F32.CR.LaneInst.cospif_spec m).1 x hx fun n e => hd
          ⟨n, e⟩,
-     "Mathri.Pi.F32.CR.CellPoly.Inst.cospif_spec"⟩,
+     "Mathri.Pi.F32.CR.LaneInst.cospif_spec"⟩,
    ⟨Pi.pi32 .tan, .mk fun x => Real.tan (Real.pi * x), (¬ TMD.pifSpecial .tan ·),
-     Pi.ofPi32 Pi.F32.CR.CellPoly.Inst.tanpif_cr, rfl, fun {m} _ x hx hd _ => by
-       rw [Erased.out_mk]; exact (Pi.F32.CR.CellPoly.Inst.tanpif_spec m).1 x hx fun n e => hd
+     Pi.ofPi32 Pi.F32.CR.LaneInst.tanpif_cr, rfl, fun {m} _ x hx hd _ => by
+       rw [Erased.out_mk]; exact (Pi.F32.CR.LaneInst.tanpif_spec m).1 x hx fun n e => hd
          ⟨n, e⟩,
-     "Mathri.Pi.F32.CR.CellPoly.Inst.tanpif_spec"⟩,
+     "Mathri.Pi.F32.CR.LaneInst.tanpif_spec"⟩,
    ⟨Sin.sinf, .mk Real.sin, fun _ => True,
      Sin.ofSinfCR Sin.F32.CR.CellPoly.Inst.sinf_cr "Mathri.TMD.sinf_tmd, Mathri.TMD.sinf_cell", rfl,
      fun {m} _ x hx _ h0 => by
@@ -3909,7 +3915,8 @@ def anyModesIn : List AnyModeIn :=
    Sinh.F32.IN.Inst.sinhAny, Sinh.F32.IN.Inst.coshAny,
    Sinh.F32.IN.GenSinh.any, Sinh.F32.IN.GenCosh.any, Hypot.F32.IN.AnyGen.any,
    Hypot.F32.IN.AnyGen.anyNoFma,
-   Tan.F32.IN.Inst.any, Tan.F32.IN.RowInst.any, Pi.F32.IN.WideInst.sinAny, Pi.F32.IN.WideInst.sinAnyNoFma,
+   Tan.F32.IN.Inst.any, Tan.F32.IN.RowInst.any, Pi.F32.IN.RowInst.sinAny, Pi.F32.IN.RowInst.cosAny,
+   Pi.F32.IN.RowInst.tanAny, Pi.F32.IN.WideInst.sinAny, Pi.F32.IN.WideInst.sinAnyNoFma,
    Pi.F32.IN.WideInst.cosAny, Pi.F32.IN.WideInst.cosAnyNoFma, Pi.F32.IN.WideInst.tanAny,
    Pi.F32.IN.WideInst.tanAnyNoFma,
    Atanpi.F32.IN.RowInst.atanpifAny, Atanpi.F32.IN.RowInst.asinpifAny,
@@ -4009,12 +4016,12 @@ def anyModes32 : List AnyMode32 :=
    Tan.anyTanf Tan.F32.P0.Gen.certified Tan.F32.P0.Gen.any "Mathri.Tan.F32.P0.Gen.any",
    Sin.anySinf Sin.F32.P0.GenAny.certified Sin.F32.P0.GenAny.any "Mathri.Sin.F32.P0.GenAny.any",
    Cos.anyCosf Cos.F32.P0.GenAny.certified Cos.F32.P0.GenAny.any "Mathri.Cos.F32.P0.GenAny.any",
-   Pi.anyPi32 Pi.F32.P0.Inst.sinpif_p0 Pi.F32.P0.Inst.sinpif_p0_any
-     "Mathri.Pi.F32.P0.Inst.sinpif_p0_any",
-   Pi.anyPi32 Pi.F32.P0.Inst.cospif_p0 Pi.F32.P0.Inst.cospif_p0_any
-     "Mathri.Pi.F32.P0.Inst.cospif_p0_any",
-   Pi.anyPi32 Pi.F32.P0.Inst.tanpif_p0 Pi.F32.P0.Inst.tanpif_p0_any
-     "Mathri.Pi.F32.P0.Inst.tanpif_p0_any",
+   Pi.anyPi32 Pi.F32.P0.AnyInst.sinpif_p0 Pi.F32.P0.AnyInst.sinpif_p0_any
+     "Mathri.Pi.F32.P0.AnyInst.sinpif_p0_any",
+   Pi.anyPi32 Pi.F32.P0.AnyInst.cospif_p0 Pi.F32.P0.AnyInst.cospif_p0_any
+     "Mathri.Pi.F32.P0.AnyInst.cospif_p0_any",
+   Pi.anyPi32 Pi.F32.P0.AnyInst.tanpif_p0 Pi.F32.P0.AnyInst.tanpif_p0_any
+     "Mathri.Pi.F32.P0.AnyInst.tanpif_p0_any",
    Atan.anyAtanf Atan.F32.P0.Inst.atanf_p0 Atan.F32.P0.Inst.atanf_p0_any
      "Mathri.Atan.F32.P0.Inst.atanf_p0_any",
    Atan.anyAtanf Atan.F32.P0.DirInst.atanf_p0 Atan.F32.P0.DirInst.any
@@ -4577,190 +4584,190 @@ theorem cosf_p3_any (m : IR.Mode) :
 /-- `mathri_sinpif_p0_row` keeps its promise in every rounding mode: `mathri_sinpif_p0` outside
 round-to-nearest. -/
 theorem sinpif_p0_row_any (m : IR.Mode) :
-    Pi.PiSpec32 .sin (Pi.F32.P0.RowInst.sinpif_p0.fn.runAlt Pi.F32.P0.Inst.sinpif_p0.fn m) (some 0) :=
+    Pi.PiSpec32 .sin (Pi.F32.P0.RowInst.sinpif_p0.fn.runAlt Pi.F32.P0.AnyInst.sinpif_p0.fn m) (some 0) :=
   Pi.pi32_alt Pi.F32.P0.RowInst.sinpif_p0 _
-    (by simp only [Pi.F32.P0.Inst.sinpif_p0, Pi.F32.P0.RowInst.sinpif_p0])
-    Pi.F32.P0.Inst.sinpif_p0_any
+    (by simp only [Pi.F32.P0.AnyInst.sinpif_p0, Pi.F32.P0.RowInst.sinpif_p0])
+    Pi.F32.P0.AnyInst.sinpif_p0_any
     (by
-      simp only [Pi.F32.P0.Inst.sinpif_p0, Pi.F32.P0.RowInst.sinpif_p0, Acc.ofOpt, Acc.le]
+      simp only [Pi.F32.P0.AnyInst.sinpif_p0, Pi.F32.P0.RowInst.sinpif_p0, Acc.ofOpt, Acc.le]
       norm_num) m
 
 /-- `mathri_sinpif_p0_wide` keeps its promise in every rounding mode: `mathri_sinpif_p0` outside
 round-to-nearest. -/
 theorem sinpif_p0_wide_any (m : IR.Mode) :
-    Pi.PiSpec32 .sin (Pi.F32.P0.WideInst.sinpif_p0.fn.runAlt Pi.F32.P0.Inst.sinpif_p0.fn m) (some 0) :=
+    Pi.PiSpec32 .sin (Pi.F32.P0.WideInst.sinpif_p0.fn.runAlt Pi.F32.P0.AnyInst.sinpif_p0.fn m) (some 0) :=
   Pi.pi32_alt Pi.F32.P0.WideInst.sinpif_p0 _
-    (by simp only [Pi.F32.P0.Inst.sinpif_p0, Pi.F32.P0.WideInst.sinpif_p0])
-    Pi.F32.P0.Inst.sinpif_p0_any
+    (by simp only [Pi.F32.P0.AnyInst.sinpif_p0, Pi.F32.P0.WideInst.sinpif_p0])
+    Pi.F32.P0.AnyInst.sinpif_p0_any
     (by
-      simp only [Pi.F32.P0.Inst.sinpif_p0, Pi.F32.P0.WideInst.sinpif_p0, Acc.ofOpt, Acc.le]
+      simp only [Pi.F32.P0.AnyInst.sinpif_p0, Pi.F32.P0.WideInst.sinpif_p0, Acc.ofOpt, Acc.le]
       norm_num) m
 
 /-- `mathri_sinpif_p11` keeps its promise in every rounding mode: `mathri_sinpif_p0` outside
 round-to-nearest. -/
 theorem sinpif_p11_any (m : IR.Mode) :
-    Pi.PiSpec32 .sin (Pi.F32.P11.Inst.sinpif_p11.fn.runAlt Pi.F32.P0.Inst.sinpif_p0.fn m) (some 11) :=
+    Pi.PiSpec32 .sin (Pi.F32.P11.Inst.sinpif_p11.fn.runAlt Pi.F32.P0.AnyInst.sinpif_p0.fn m) (some 11) :=
   Pi.pi32_alt Pi.F32.P11.Inst.sinpif_p11 _
-    (by simp only [Pi.F32.P0.Inst.sinpif_p0, Pi.F32.P11.Inst.sinpif_p11])
-    Pi.F32.P0.Inst.sinpif_p0_any
+    (by simp only [Pi.F32.P0.AnyInst.sinpif_p0, Pi.F32.P11.Inst.sinpif_p11])
+    Pi.F32.P0.AnyInst.sinpif_p0_any
     (by
-      simp only [Pi.F32.P0.Inst.sinpif_p0, Pi.F32.P11.Inst.sinpif_p11, Acc.ofOpt, Acc.le]
+      simp only [Pi.F32.P0.AnyInst.sinpif_p0, Pi.F32.P11.Inst.sinpif_p11, Acc.ofOpt, Acc.le]
       norm_num) m
 
 /-- `mathri_cospif_p0_row` keeps its promise in every rounding mode: `mathri_cospif_p0` outside
 round-to-nearest. -/
 theorem cospif_p0_row_any (m : IR.Mode) :
-    Pi.PiSpec32 .cos (Pi.F32.P0.RowInst.cospif_p0.fn.runAlt Pi.F32.P0.Inst.cospif_p0.fn m) (some 0) :=
+    Pi.PiSpec32 .cos (Pi.F32.P0.RowInst.cospif_p0.fn.runAlt Pi.F32.P0.AnyInst.cospif_p0.fn m) (some 0) :=
   Pi.pi32_alt Pi.F32.P0.RowInst.cospif_p0 _
-    (by simp only [Pi.F32.P0.Inst.cospif_p0, Pi.F32.P0.RowInst.cospif_p0])
-    Pi.F32.P0.Inst.cospif_p0_any
+    (by simp only [Pi.F32.P0.AnyInst.cospif_p0, Pi.F32.P0.RowInst.cospif_p0])
+    Pi.F32.P0.AnyInst.cospif_p0_any
     (by
-      simp only [Pi.F32.P0.Inst.cospif_p0, Pi.F32.P0.RowInst.cospif_p0, Acc.ofOpt, Acc.le]
+      simp only [Pi.F32.P0.AnyInst.cospif_p0, Pi.F32.P0.RowInst.cospif_p0, Acc.ofOpt, Acc.le]
       norm_num) m
 
 /-- `mathri_cospif_p0_wide` keeps its promise in every rounding mode: `mathri_cospif_p0` outside
 round-to-nearest. -/
 theorem cospif_p0_wide_any (m : IR.Mode) :
-    Pi.PiSpec32 .cos (Pi.F32.P0.WideInst.cospif_p0.fn.runAlt Pi.F32.P0.Inst.cospif_p0.fn m) (some 0) :=
+    Pi.PiSpec32 .cos (Pi.F32.P0.WideInst.cospif_p0.fn.runAlt Pi.F32.P0.AnyInst.cospif_p0.fn m) (some 0) :=
   Pi.pi32_alt Pi.F32.P0.WideInst.cospif_p0 _
-    (by simp only [Pi.F32.P0.Inst.cospif_p0, Pi.F32.P0.WideInst.cospif_p0])
-    Pi.F32.P0.Inst.cospif_p0_any
+    (by simp only [Pi.F32.P0.AnyInst.cospif_p0, Pi.F32.P0.WideInst.cospif_p0])
+    Pi.F32.P0.AnyInst.cospif_p0_any
     (by
-      simp only [Pi.F32.P0.Inst.cospif_p0, Pi.F32.P0.WideInst.cospif_p0, Acc.ofOpt, Acc.le]
+      simp only [Pi.F32.P0.AnyInst.cospif_p0, Pi.F32.P0.WideInst.cospif_p0, Acc.ofOpt, Acc.le]
       norm_num) m
 
 /-- `mathri_cospif_p11` keeps its promise in every rounding mode: `mathri_cospif_p0` outside
 round-to-nearest. -/
 theorem cospif_p11_any (m : IR.Mode) :
-    Pi.PiSpec32 .cos (Pi.F32.P11.Inst.cospif_p11.fn.runAlt Pi.F32.P0.Inst.cospif_p0.fn m) (some 11) :=
+    Pi.PiSpec32 .cos (Pi.F32.P11.Inst.cospif_p11.fn.runAlt Pi.F32.P0.AnyInst.cospif_p0.fn m) (some 11) :=
   Pi.pi32_alt Pi.F32.P11.Inst.cospif_p11 _
-    (by simp only [Pi.F32.P0.Inst.cospif_p0, Pi.F32.P11.Inst.cospif_p11])
-    Pi.F32.P0.Inst.cospif_p0_any
+    (by simp only [Pi.F32.P0.AnyInst.cospif_p0, Pi.F32.P11.Inst.cospif_p11])
+    Pi.F32.P0.AnyInst.cospif_p0_any
     (by
-      simp only [Pi.F32.P0.Inst.cospif_p0, Pi.F32.P11.Inst.cospif_p11, Acc.ofOpt, Acc.le]
+      simp only [Pi.F32.P0.AnyInst.cospif_p0, Pi.F32.P11.Inst.cospif_p11, Acc.ofOpt, Acc.le]
       norm_num) m
 
 /-- `mathri_tanpif_p0_row` keeps its promise in every rounding mode: `mathri_tanpif_p0` outside
 round-to-nearest. -/
 theorem tanpif_p0_row_any (m : IR.Mode) :
-    Pi.PiSpec32 .tan (Pi.F32.P0.RowInst.tanpif_p0.fn.runAlt Pi.F32.P0.Inst.tanpif_p0.fn m) (some 0) :=
+    Pi.PiSpec32 .tan (Pi.F32.P0.RowInst.tanpif_p0.fn.runAlt Pi.F32.P0.AnyInst.tanpif_p0.fn m) (some 0) :=
   Pi.pi32_alt Pi.F32.P0.RowInst.tanpif_p0 _
-    (by simp only [Pi.F32.P0.Inst.tanpif_p0, Pi.F32.P0.RowInst.tanpif_p0])
-    Pi.F32.P0.Inst.tanpif_p0_any
+    (by simp only [Pi.F32.P0.AnyInst.tanpif_p0, Pi.F32.P0.RowInst.tanpif_p0])
+    Pi.F32.P0.AnyInst.tanpif_p0_any
     (by
-      simp only [Pi.F32.P0.Inst.tanpif_p0, Pi.F32.P0.RowInst.tanpif_p0, Acc.ofOpt, Acc.le]
+      simp only [Pi.F32.P0.AnyInst.tanpif_p0, Pi.F32.P0.RowInst.tanpif_p0, Acc.ofOpt, Acc.le]
       norm_num) m
 
 /-- `mathri_tanpif_p0_wide` keeps its promise in every rounding mode: `mathri_tanpif_p0` outside
 round-to-nearest. -/
 theorem tanpif_p0_wide_any (m : IR.Mode) :
-    Pi.PiSpec32 .tan (Pi.F32.P0.WideInst.tanpif_p0.fn.runAlt Pi.F32.P0.Inst.tanpif_p0.fn m) (some 0) :=
+    Pi.PiSpec32 .tan (Pi.F32.P0.WideInst.tanpif_p0.fn.runAlt Pi.F32.P0.AnyInst.tanpif_p0.fn m) (some 0) :=
   Pi.pi32_alt Pi.F32.P0.WideInst.tanpif_p0 _
-    (by simp only [Pi.F32.P0.Inst.tanpif_p0, Pi.F32.P0.WideInst.tanpif_p0])
-    Pi.F32.P0.Inst.tanpif_p0_any
+    (by simp only [Pi.F32.P0.AnyInst.tanpif_p0, Pi.F32.P0.WideInst.tanpif_p0])
+    Pi.F32.P0.AnyInst.tanpif_p0_any
     (by
-      simp only [Pi.F32.P0.Inst.tanpif_p0, Pi.F32.P0.WideInst.tanpif_p0, Acc.ofOpt, Acc.le]
+      simp only [Pi.F32.P0.AnyInst.tanpif_p0, Pi.F32.P0.WideInst.tanpif_p0, Acc.ofOpt, Acc.le]
       norm_num) m
 
 /-- `mathri_tanpif_p10` keeps its promise in every rounding mode: `mathri_tanpif_p0` outside
 round-to-nearest. -/
 theorem tanpif_p10_any (m : IR.Mode) :
-    Pi.PiSpec32 .tan (Pi.F32.P10.Inst.tanpif_p10.fn.runAlt Pi.F32.P0.Inst.tanpif_p0.fn m) (some 10) :=
+    Pi.PiSpec32 .tan (Pi.F32.P10.Inst.tanpif_p10.fn.runAlt Pi.F32.P0.AnyInst.tanpif_p0.fn m) (some 10) :=
   Pi.pi32_alt Pi.F32.P10.Inst.tanpif_p10 _
-    (by simp only [Pi.F32.P0.Inst.tanpif_p0, Pi.F32.P10.Inst.tanpif_p10])
-    Pi.F32.P0.Inst.tanpif_p0_any
+    (by simp only [Pi.F32.P0.AnyInst.tanpif_p0, Pi.F32.P10.Inst.tanpif_p10])
+    Pi.F32.P0.AnyInst.tanpif_p0_any
     (by
-      simp only [Pi.F32.P0.Inst.tanpif_p0, Pi.F32.P10.Inst.tanpif_p10, Acc.ofOpt, Acc.le]
+      simp only [Pi.F32.P0.AnyInst.tanpif_p0, Pi.F32.P10.Inst.tanpif_p10, Acc.ofOpt, Acc.le]
       norm_num) m
 
 /-- `mathri_sinpif_p1` keeps its promise in every rounding mode: `mathri_sinpif_p0` outside
 round-to-nearest. -/
 theorem sinpif_p1_any (m : IR.Mode) :
-    Pi.PiSpec32 .sin (Pi.F32.Inst.sinpif_p1.fn.runAlt Pi.F32.P0.Inst.sinpif_p0.fn m) (some 1) :=
+    Pi.PiSpec32 .sin (Pi.F32.Inst.sinpif_p1.fn.runAlt Pi.F32.P0.AnyInst.sinpif_p0.fn m) (some 1) :=
   Pi.pi32_alt Pi.F32.Inst.sinpif_p1 _
-    (by simp only [Pi.F32.P0.Inst.sinpif_p0, Pi.F32.Inst.sinpif_p1])
-    Pi.F32.P0.Inst.sinpif_p0_any
-    (by simp only [Pi.F32.P0.Inst.sinpif_p0, Pi.F32.Inst.sinpif_p1, Acc.ofOpt, Acc.le]; norm_num) m
+    (by simp only [Pi.F32.P0.AnyInst.sinpif_p0, Pi.F32.Inst.sinpif_p1])
+    Pi.F32.P0.AnyInst.sinpif_p0_any
+    (by simp only [Pi.F32.P0.AnyInst.sinpif_p0, Pi.F32.Inst.sinpif_p1, Acc.ofOpt, Acc.le]; norm_num) m
 
 /-- `mathri_cospif_p1` keeps its promise in every rounding mode: `mathri_cospif_p0` outside
 round-to-nearest. -/
 theorem cospif_p1_any (m : IR.Mode) :
-    Pi.PiSpec32 .cos (Pi.F32.Inst.cospif_p1.fn.runAlt Pi.F32.P0.Inst.cospif_p0.fn m) (some 1) :=
+    Pi.PiSpec32 .cos (Pi.F32.Inst.cospif_p1.fn.runAlt Pi.F32.P0.AnyInst.cospif_p0.fn m) (some 1) :=
   Pi.pi32_alt Pi.F32.Inst.cospif_p1 _
-    (by simp only [Pi.F32.P0.Inst.cospif_p0, Pi.F32.Inst.cospif_p1])
-    Pi.F32.P0.Inst.cospif_p0_any
-    (by simp only [Pi.F32.P0.Inst.cospif_p0, Pi.F32.Inst.cospif_p1, Acc.ofOpt, Acc.le]; norm_num) m
+    (by simp only [Pi.F32.P0.AnyInst.cospif_p0, Pi.F32.Inst.cospif_p1])
+    Pi.F32.P0.AnyInst.cospif_p0_any
+    (by simp only [Pi.F32.P0.AnyInst.cospif_p0, Pi.F32.Inst.cospif_p1, Acc.ofOpt, Acc.le]; norm_num) m
 
 /-- `mathri_tanpif_p3` keeps its promise in every rounding mode: `mathri_tanpif_p0` outside
 round-to-nearest. -/
 theorem tanpif_p3_any (m : IR.Mode) :
-    Pi.PiSpec32 .tan (Pi.F32.Inst.tanpif_p3.fn.runAlt Pi.F32.P0.Inst.tanpif_p0.fn m) (some 3) :=
+    Pi.PiSpec32 .tan (Pi.F32.Inst.tanpif_p3.fn.runAlt Pi.F32.P0.AnyInst.tanpif_p0.fn m) (some 3) :=
   Pi.pi32_alt Pi.F32.Inst.tanpif_p3 _
-    (by simp only [Pi.F32.P0.Inst.tanpif_p0, Pi.F32.Inst.tanpif_p3])
-    Pi.F32.P0.Inst.tanpif_p0_any
-    (by simp only [Pi.F32.P0.Inst.tanpif_p0, Pi.F32.Inst.tanpif_p3, Acc.ofOpt, Acc.le]; norm_num) m
+    (by simp only [Pi.F32.P0.AnyInst.tanpif_p0, Pi.F32.Inst.tanpif_p3])
+    Pi.F32.P0.AnyInst.tanpif_p0_any
+    (by simp only [Pi.F32.P0.AnyInst.tanpif_p0, Pi.F32.Inst.tanpif_p3, Acc.ofOpt, Acc.le]; norm_num) m
 
 /-- `mathri_sinpif_p2` keeps its promise in every rounding mode: `mathri_sinpif_p0` outside
 round-to-nearest. -/
 theorem sinpif_p2_any (m : IR.Mode) :
-    Pi.PiSpec32 .sin (Pi.F32.P2.Gen.sinpif_p2.fn.runAlt Pi.F32.P0.Inst.sinpif_p0.fn m) (some 2) :=
+    Pi.PiSpec32 .sin (Pi.F32.P2.Gen.sinpif_p2.fn.runAlt Pi.F32.P0.AnyInst.sinpif_p0.fn m) (some 2) :=
   Pi.pi32_alt Pi.F32.P2.Gen.sinpif_p2 _
-    (by simp only [Pi.F32.P0.Inst.sinpif_p0, Pi.F32.P2.Gen.sinpif_p2])
-    Pi.F32.P0.Inst.sinpif_p0_any
-    (by simp only [Pi.F32.P0.Inst.sinpif_p0, Pi.F32.P2.Gen.sinpif_p2, Acc.ofOpt, Acc.le]
+    (by simp only [Pi.F32.P0.AnyInst.sinpif_p0, Pi.F32.P2.Gen.sinpif_p2])
+    Pi.F32.P0.AnyInst.sinpif_p0_any
+    (by simp only [Pi.F32.P0.AnyInst.sinpif_p0, Pi.F32.P2.Gen.sinpif_p2, Acc.ofOpt, Acc.le]
         norm_num) m
 
 /-- `mathri_sinpif_p12` keeps its promise in every rounding mode: `mathri_sinpif_p0` outside
 round-to-nearest. -/
 theorem sinpif_p12_any (m : IR.Mode) :
-    Pi.PiSpec32 .sin (Pi.F32.P12.Gen.sinpif_p12.fn.runAlt Pi.F32.P0.Inst.sinpif_p0.fn m)
+    Pi.PiSpec32 .sin (Pi.F32.P12.Gen.sinpif_p12.fn.runAlt Pi.F32.P0.AnyInst.sinpif_p0.fn m)
       (some 12) :=
   Pi.pi32_alt Pi.F32.P12.Gen.sinpif_p12 _
-    (by simp only [Pi.F32.P0.Inst.sinpif_p0, Pi.F32.P12.Gen.sinpif_p12])
-    Pi.F32.P0.Inst.sinpif_p0_any
-    (by simp only [Pi.F32.P0.Inst.sinpif_p0, Pi.F32.P12.Gen.sinpif_p12, Acc.ofOpt, Acc.le]
+    (by simp only [Pi.F32.P0.AnyInst.sinpif_p0, Pi.F32.P12.Gen.sinpif_p12])
+    Pi.F32.P0.AnyInst.sinpif_p0_any
+    (by simp only [Pi.F32.P0.AnyInst.sinpif_p0, Pi.F32.P12.Gen.sinpif_p12, Acc.ofOpt, Acc.le]
         norm_num) m
 
 /-- `mathri_cospif_p2` keeps its promise in every rounding mode: `mathri_cospif_p0` outside
 round-to-nearest. -/
 theorem cospif_p2_any (m : IR.Mode) :
-    Pi.PiSpec32 .cos (Pi.F32.P2.Gen.cospif_p2.fn.runAlt Pi.F32.P0.Inst.cospif_p0.fn m) (some 2) :=
+    Pi.PiSpec32 .cos (Pi.F32.P2.Gen.cospif_p2.fn.runAlt Pi.F32.P0.AnyInst.cospif_p0.fn m) (some 2) :=
   Pi.pi32_alt Pi.F32.P2.Gen.cospif_p2 _
-    (by simp only [Pi.F32.P0.Inst.cospif_p0, Pi.F32.P2.Gen.cospif_p2])
-    Pi.F32.P0.Inst.cospif_p0_any
-    (by simp only [Pi.F32.P0.Inst.cospif_p0, Pi.F32.P2.Gen.cospif_p2, Acc.ofOpt, Acc.le]
+    (by simp only [Pi.F32.P0.AnyInst.cospif_p0, Pi.F32.P2.Gen.cospif_p2])
+    Pi.F32.P0.AnyInst.cospif_p0_any
+    (by simp only [Pi.F32.P0.AnyInst.cospif_p0, Pi.F32.P2.Gen.cospif_p2, Acc.ofOpt, Acc.le]
         norm_num) m
 
 /-- `mathri_cospif_p12` keeps its promise in every rounding mode: `mathri_cospif_p0` outside
 round-to-nearest. -/
 theorem cospif_p12_any (m : IR.Mode) :
-    Pi.PiSpec32 .cos (Pi.F32.P12.Gen.cospif_p12.fn.runAlt Pi.F32.P0.Inst.cospif_p0.fn m)
+    Pi.PiSpec32 .cos (Pi.F32.P12.Gen.cospif_p12.fn.runAlt Pi.F32.P0.AnyInst.cospif_p0.fn m)
       (some 12) :=
   Pi.pi32_alt Pi.F32.P12.Gen.cospif_p12 _
-    (by simp only [Pi.F32.P0.Inst.cospif_p0, Pi.F32.P12.Gen.cospif_p12])
-    Pi.F32.P0.Inst.cospif_p0_any
-    (by simp only [Pi.F32.P0.Inst.cospif_p0, Pi.F32.P12.Gen.cospif_p12, Acc.ofOpt, Acc.le]
+    (by simp only [Pi.F32.P0.AnyInst.cospif_p0, Pi.F32.P12.Gen.cospif_p12])
+    Pi.F32.P0.AnyInst.cospif_p0_any
+    (by simp only [Pi.F32.P0.AnyInst.cospif_p0, Pi.F32.P12.Gen.cospif_p12, Acc.ofOpt, Acc.le]
         norm_num) m
 
 /-- `mathri_tanpif_p4` keeps its promise in every rounding mode: `mathri_tanpif_p0` outside
 round-to-nearest. -/
 theorem tanpif_p4_any (m : IR.Mode) :
-    Pi.PiSpec32 .tan (Pi.F32.P4.Gen.tanpif_p4.fn.runAlt Pi.F32.P0.Inst.tanpif_p0.fn m) (some 4) :=
+    Pi.PiSpec32 .tan (Pi.F32.P4.Gen.tanpif_p4.fn.runAlt Pi.F32.P0.AnyInst.tanpif_p0.fn m) (some 4) :=
   Pi.pi32_alt Pi.F32.P4.Gen.tanpif_p4 _
-    (by simp only [Pi.F32.P0.Inst.tanpif_p0, Pi.F32.P4.Gen.tanpif_p4])
-    Pi.F32.P0.Inst.tanpif_p0_any
-    (by simp only [Pi.F32.P0.Inst.tanpif_p0, Pi.F32.P4.Gen.tanpif_p4, Acc.ofOpt, Acc.le]
+    (by simp only [Pi.F32.P0.AnyInst.tanpif_p0, Pi.F32.P4.Gen.tanpif_p4])
+    Pi.F32.P0.AnyInst.tanpif_p0_any
+    (by simp only [Pi.F32.P0.AnyInst.tanpif_p0, Pi.F32.P4.Gen.tanpif_p4, Acc.ofOpt, Acc.le]
         norm_num) m
 
 /-- `mathri_tanpif_p13` keeps its promise in every rounding mode: `mathri_tanpif_p0` outside
 round-to-nearest. -/
 theorem tanpif_p13_any (m : IR.Mode) :
-    Pi.PiSpec32 .tan (Pi.F32.P13.Gen.tanpif_p13.fn.runAlt Pi.F32.P0.Inst.tanpif_p0.fn m)
+    Pi.PiSpec32 .tan (Pi.F32.P13.Gen.tanpif_p13.fn.runAlt Pi.F32.P0.AnyInst.tanpif_p0.fn m)
       (some 13) :=
   Pi.pi32_alt Pi.F32.P13.Gen.tanpif_p13 _
-    (by simp only [Pi.F32.P0.Inst.tanpif_p0, Pi.F32.P13.Gen.tanpif_p13])
-    Pi.F32.P0.Inst.tanpif_p0_any
-    (by simp only [Pi.F32.P0.Inst.tanpif_p0, Pi.F32.P13.Gen.tanpif_p13, Acc.ofOpt, Acc.le]
+    (by simp only [Pi.F32.P0.AnyInst.tanpif_p0, Pi.F32.P13.Gen.tanpif_p13])
+    Pi.F32.P0.AnyInst.tanpif_p0_any
+    (by simp only [Pi.F32.P0.AnyInst.tanpif_p0, Pi.F32.P13.Gen.tanpif_p13, Acc.ofOpt, Acc.le]
         norm_num) m
 
 /-- `mathri_atanf_p1` keeps its promise in every rounding mode: `mathri_atanf_p0` outside
@@ -5004,60 +5011,60 @@ def altModes32 : List AltMode32 :=
      "Mathri.Cos.F32.P0.GenAny.any" cosf_p12_scalar_any "Mathri.Registry.cosf_p12_scalar_any",
    Cos.altCosf Cos.F32.P12.Gen.certified Cos.F32.P0.GenAny.certified Cos.F32.P0.GenAny.any
      "Mathri.Cos.F32.P0.GenAny.any" cosf_p12_any "Mathri.Registry.cosf_p12_any",
-   Pi.altPi32 Pi.F32.P0.RowInst.sinpif_p0 Pi.F32.P0.Inst.sinpif_p0
-     Pi.F32.P0.Inst.sinpif_p0_any
-     "Mathri.Pi.F32.P0.Inst.sinpif_p0_any" sinpif_p0_row_any
+   Pi.altPi32 Pi.F32.P0.RowInst.sinpif_p0 Pi.F32.P0.AnyInst.sinpif_p0
+     Pi.F32.P0.AnyInst.sinpif_p0_any
+     "Mathri.Pi.F32.P0.AnyInst.sinpif_p0_any" sinpif_p0_row_any
        "Mathri.Registry.sinpif_p0_row_any",
-   Pi.altPi32 Pi.F32.P0.WideInst.sinpif_p0 Pi.F32.P0.Inst.sinpif_p0
-     Pi.F32.P0.Inst.sinpif_p0_any
-     "Mathri.Pi.F32.P0.Inst.sinpif_p0_any" sinpif_p0_wide_any
+   Pi.altPi32 Pi.F32.P0.WideInst.sinpif_p0 Pi.F32.P0.AnyInst.sinpif_p0
+     Pi.F32.P0.AnyInst.sinpif_p0_any
+     "Mathri.Pi.F32.P0.AnyInst.sinpif_p0_any" sinpif_p0_wide_any
        "Mathri.Registry.sinpif_p0_wide_any",
-   Pi.altPi32 Pi.F32.P11.Inst.sinpif_p11 Pi.F32.P0.Inst.sinpif_p0
-     Pi.F32.P0.Inst.sinpif_p0_any
-     "Mathri.Pi.F32.P0.Inst.sinpif_p0_any" sinpif_p11_any
+   Pi.altPi32 Pi.F32.P11.Inst.sinpif_p11 Pi.F32.P0.AnyInst.sinpif_p0
+     Pi.F32.P0.AnyInst.sinpif_p0_any
+     "Mathri.Pi.F32.P0.AnyInst.sinpif_p0_any" sinpif_p11_any
        "Mathri.Registry.sinpif_p11_any",
-   Pi.altPi32 Pi.F32.P0.RowInst.cospif_p0 Pi.F32.P0.Inst.cospif_p0
-     Pi.F32.P0.Inst.cospif_p0_any
-     "Mathri.Pi.F32.P0.Inst.cospif_p0_any" cospif_p0_row_any
+   Pi.altPi32 Pi.F32.P0.RowInst.cospif_p0 Pi.F32.P0.AnyInst.cospif_p0
+     Pi.F32.P0.AnyInst.cospif_p0_any
+     "Mathri.Pi.F32.P0.AnyInst.cospif_p0_any" cospif_p0_row_any
        "Mathri.Registry.cospif_p0_row_any",
-   Pi.altPi32 Pi.F32.P0.WideInst.cospif_p0 Pi.F32.P0.Inst.cospif_p0
-     Pi.F32.P0.Inst.cospif_p0_any
-     "Mathri.Pi.F32.P0.Inst.cospif_p0_any" cospif_p0_wide_any
+   Pi.altPi32 Pi.F32.P0.WideInst.cospif_p0 Pi.F32.P0.AnyInst.cospif_p0
+     Pi.F32.P0.AnyInst.cospif_p0_any
+     "Mathri.Pi.F32.P0.AnyInst.cospif_p0_any" cospif_p0_wide_any
        "Mathri.Registry.cospif_p0_wide_any",
-   Pi.altPi32 Pi.F32.P11.Inst.cospif_p11 Pi.F32.P0.Inst.cospif_p0
-     Pi.F32.P0.Inst.cospif_p0_any
-     "Mathri.Pi.F32.P0.Inst.cospif_p0_any" cospif_p11_any
+   Pi.altPi32 Pi.F32.P11.Inst.cospif_p11 Pi.F32.P0.AnyInst.cospif_p0
+     Pi.F32.P0.AnyInst.cospif_p0_any
+     "Mathri.Pi.F32.P0.AnyInst.cospif_p0_any" cospif_p11_any
        "Mathri.Registry.cospif_p11_any",
-   Pi.altPi32 Pi.F32.P0.RowInst.tanpif_p0 Pi.F32.P0.Inst.tanpif_p0
-     Pi.F32.P0.Inst.tanpif_p0_any
-     "Mathri.Pi.F32.P0.Inst.tanpif_p0_any" tanpif_p0_row_any
+   Pi.altPi32 Pi.F32.P0.RowInst.tanpif_p0 Pi.F32.P0.AnyInst.tanpif_p0
+     Pi.F32.P0.AnyInst.tanpif_p0_any
+     "Mathri.Pi.F32.P0.AnyInst.tanpif_p0_any" tanpif_p0_row_any
        "Mathri.Registry.tanpif_p0_row_any",
-   Pi.altPi32 Pi.F32.P0.WideInst.tanpif_p0 Pi.F32.P0.Inst.tanpif_p0
-     Pi.F32.P0.Inst.tanpif_p0_any
-     "Mathri.Pi.F32.P0.Inst.tanpif_p0_any" tanpif_p0_wide_any
+   Pi.altPi32 Pi.F32.P0.WideInst.tanpif_p0 Pi.F32.P0.AnyInst.tanpif_p0
+     Pi.F32.P0.AnyInst.tanpif_p0_any
+     "Mathri.Pi.F32.P0.AnyInst.tanpif_p0_any" tanpif_p0_wide_any
        "Mathri.Registry.tanpif_p0_wide_any",
-   Pi.altPi32 Pi.F32.P10.Inst.tanpif_p10 Pi.F32.P0.Inst.tanpif_p0
-     Pi.F32.P0.Inst.tanpif_p0_any
-     "Mathri.Pi.F32.P0.Inst.tanpif_p0_any" tanpif_p10_any
+   Pi.altPi32 Pi.F32.P10.Inst.tanpif_p10 Pi.F32.P0.AnyInst.tanpif_p0
+     Pi.F32.P0.AnyInst.tanpif_p0_any
+     "Mathri.Pi.F32.P0.AnyInst.tanpif_p0_any" tanpif_p10_any
        "Mathri.Registry.tanpif_p10_any",
-   Pi.altPi32 Pi.F32.Inst.sinpif_p1 Pi.F32.P0.Inst.sinpif_p0 Pi.F32.P0.Inst.sinpif_p0_any
-     "Mathri.Pi.F32.P0.Inst.sinpif_p0_any" sinpif_p1_any "Mathri.Registry.sinpif_p1_any",
-   Pi.altPi32 Pi.F32.P2.Gen.sinpif_p2 Pi.F32.P0.Inst.sinpif_p0 Pi.F32.P0.Inst.sinpif_p0_any
-     "Mathri.Pi.F32.P0.Inst.sinpif_p0_any" sinpif_p2_any "Mathri.Registry.sinpif_p2_any",
-   Pi.altPi32 Pi.F32.P12.Gen.sinpif_p12 Pi.F32.P0.Inst.sinpif_p0 Pi.F32.P0.Inst.sinpif_p0_any
-     "Mathri.Pi.F32.P0.Inst.sinpif_p0_any" sinpif_p12_any "Mathri.Registry.sinpif_p12_any",
-   Pi.altPi32 Pi.F32.Inst.cospif_p1 Pi.F32.P0.Inst.cospif_p0 Pi.F32.P0.Inst.cospif_p0_any
-     "Mathri.Pi.F32.P0.Inst.cospif_p0_any" cospif_p1_any "Mathri.Registry.cospif_p1_any",
-   Pi.altPi32 Pi.F32.P2.Gen.cospif_p2 Pi.F32.P0.Inst.cospif_p0 Pi.F32.P0.Inst.cospif_p0_any
-     "Mathri.Pi.F32.P0.Inst.cospif_p0_any" cospif_p2_any "Mathri.Registry.cospif_p2_any",
-   Pi.altPi32 Pi.F32.P12.Gen.cospif_p12 Pi.F32.P0.Inst.cospif_p0 Pi.F32.P0.Inst.cospif_p0_any
-     "Mathri.Pi.F32.P0.Inst.cospif_p0_any" cospif_p12_any "Mathri.Registry.cospif_p12_any",
-   Pi.altPi32 Pi.F32.Inst.tanpif_p3 Pi.F32.P0.Inst.tanpif_p0 Pi.F32.P0.Inst.tanpif_p0_any
-     "Mathri.Pi.F32.P0.Inst.tanpif_p0_any" tanpif_p3_any "Mathri.Registry.tanpif_p3_any",
-   Pi.altPi32 Pi.F32.P4.Gen.tanpif_p4 Pi.F32.P0.Inst.tanpif_p0 Pi.F32.P0.Inst.tanpif_p0_any
-     "Mathri.Pi.F32.P0.Inst.tanpif_p0_any" tanpif_p4_any "Mathri.Registry.tanpif_p4_any",
-   Pi.altPi32 Pi.F32.P13.Gen.tanpif_p13 Pi.F32.P0.Inst.tanpif_p0 Pi.F32.P0.Inst.tanpif_p0_any
-     "Mathri.Pi.F32.P0.Inst.tanpif_p0_any" tanpif_p13_any "Mathri.Registry.tanpif_p13_any",
+   Pi.altPi32 Pi.F32.Inst.sinpif_p1 Pi.F32.P0.AnyInst.sinpif_p0 Pi.F32.P0.AnyInst.sinpif_p0_any
+     "Mathri.Pi.F32.P0.AnyInst.sinpif_p0_any" sinpif_p1_any "Mathri.Registry.sinpif_p1_any",
+   Pi.altPi32 Pi.F32.P2.Gen.sinpif_p2 Pi.F32.P0.AnyInst.sinpif_p0 Pi.F32.P0.AnyInst.sinpif_p0_any
+     "Mathri.Pi.F32.P0.AnyInst.sinpif_p0_any" sinpif_p2_any "Mathri.Registry.sinpif_p2_any",
+   Pi.altPi32 Pi.F32.P12.Gen.sinpif_p12 Pi.F32.P0.AnyInst.sinpif_p0 Pi.F32.P0.AnyInst.sinpif_p0_any
+     "Mathri.Pi.F32.P0.AnyInst.sinpif_p0_any" sinpif_p12_any "Mathri.Registry.sinpif_p12_any",
+   Pi.altPi32 Pi.F32.Inst.cospif_p1 Pi.F32.P0.AnyInst.cospif_p0 Pi.F32.P0.AnyInst.cospif_p0_any
+     "Mathri.Pi.F32.P0.AnyInst.cospif_p0_any" cospif_p1_any "Mathri.Registry.cospif_p1_any",
+   Pi.altPi32 Pi.F32.P2.Gen.cospif_p2 Pi.F32.P0.AnyInst.cospif_p0 Pi.F32.P0.AnyInst.cospif_p0_any
+     "Mathri.Pi.F32.P0.AnyInst.cospif_p0_any" cospif_p2_any "Mathri.Registry.cospif_p2_any",
+   Pi.altPi32 Pi.F32.P12.Gen.cospif_p12 Pi.F32.P0.AnyInst.cospif_p0 Pi.F32.P0.AnyInst.cospif_p0_any
+     "Mathri.Pi.F32.P0.AnyInst.cospif_p0_any" cospif_p12_any "Mathri.Registry.cospif_p12_any",
+   Pi.altPi32 Pi.F32.Inst.tanpif_p3 Pi.F32.P0.AnyInst.tanpif_p0 Pi.F32.P0.AnyInst.tanpif_p0_any
+     "Mathri.Pi.F32.P0.AnyInst.tanpif_p0_any" tanpif_p3_any "Mathri.Registry.tanpif_p3_any",
+   Pi.altPi32 Pi.F32.P4.Gen.tanpif_p4 Pi.F32.P0.AnyInst.tanpif_p0 Pi.F32.P0.AnyInst.tanpif_p0_any
+     "Mathri.Pi.F32.P0.AnyInst.tanpif_p0_any" tanpif_p4_any "Mathri.Registry.tanpif_p4_any",
+   Pi.altPi32 Pi.F32.P13.Gen.tanpif_p13 Pi.F32.P0.AnyInst.tanpif_p0 Pi.F32.P0.AnyInst.tanpif_p0_any
+     "Mathri.Pi.F32.P0.AnyInst.tanpif_p0_any" tanpif_p13_any "Mathri.Registry.tanpif_p13_any",
    -- `asinf`, `acosf`: outside round-to-nearest, the `cr` program (`Mathri.Atan.F32.CrAlt`)
    Atan.altAsinf Atan.F32.Inst.asinf_p0 Atan.F32.CrAlt.asinfSq Atan.F32.CrAlt.asinfSq_any
      "Mathri.Atan.F32.CrAlt.asinfSq_any" Atan.F32.CrAlt.asinf_p0_any
