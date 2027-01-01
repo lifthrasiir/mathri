@@ -29,7 +29,7 @@ def asinTinyRN : Exp [.f64] .f64 :=
 /-- `acos x` below `2^-55`, rounded to nearest. -/
 def acosTinyRN : Exp [.f64] .f64 := .note (.rem "acos x rounds to pi/2 below 2^-55.") (.f64 wPI2h)
 
-private theorem tiny_run (lo : BitVec 64) (e : Exp [.f64] .f64) (c : Fn1D) (x : Binary64) :
+theorem tinyFirst_run (lo : BitVec 64) (e : Exp [.f64] .f64) (c : Fn1D) (x : Binary64) :
     (tinyFirst lo e c).run x =
       if ExecFloat.Binary.toNatBits x % 2 ^ 63 < lo.toNat then
         e.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) else c.run x := by
@@ -42,7 +42,7 @@ private theorem tiny_dom {x : Binary64} {c : ℕ} (hc : c ≤ wOne64)
 theorem asinTiny_spec {c : Fn1D} (hs : AsinSpec64CR c.run) :
     AsinSpec64CR (tinyFirst 0x3e50000000000000#64 asinTinyRN c).run := by
   obtain ⟨s1, s2, s3⟩ := hs
-  refine ⟨fun x hx hx1 => ?_, fun x hx => ?_, fun x hx h0 => ?_⟩ <;> rw [tiny_run] <;> split_ifs with h
+  refine ⟨fun x hx hx1 => ?_, fun x hx => ?_, fun x hx h0 => ?_⟩ <;> rw [tinyFirst_run] <;> split_ifs with h
   · change Fin64 x ∧ val x = _
     refine ⟨hx, ?_⟩
     have hs := sp64_abs_le_of hx (c := 0x3e50000000000000) (by norm_num) h
@@ -59,7 +59,7 @@ theorem asinTiny_spec {c : Fn1D} (hs : AsinSpec64CR c.run) :
 theorem acosTiny_spec {c : Fn1D} (hs : AcosSpec64CR c.run) :
     AcosSpec64CR (tinyFirst 0x3c80000000000000#64 acosTinyRN c).run := by
   obtain ⟨s1, s2⟩ := hs
-  refine ⟨fun x hx hx1 => ?_, fun x hx => ?_⟩ <;> rw [tiny_run] <;> split_ifs with h
+  refine ⟨fun x hx hx1 => ?_, fun x hx => ?_⟩ <;> rw [tinyFirst_run] <;> split_ifs with h
   · have := sp64_abs_le_of hx (c := 0x3c80000000000000) (by norm_num) h
     rw [sp64_wa_ac, max_self] at this
     exact ⟨sp64_PI2h.1, (fk_acos_tiny this).symm⟩

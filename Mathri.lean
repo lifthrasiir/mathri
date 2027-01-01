@@ -583,6 +583,7 @@ public import Mathri.Atan.F64.CR.LinSqrt
 public import Mathri.Atan.F64.CR.LinSqrtFn
 public import Mathri.Atan.F64.CR.LinTheta
 public import Mathri.Atan.F64.CR.LinThetaFn
+public import Mathri.Atan.F64.CR.NearPi2
 public import Mathri.Atan.F64.CR.NoFma.GeoAsinCert
 public import Mathri.Atan.F64.CR.NoFma.GeoAtanCert
 public import Mathri.Atan.F64.CR.NoFma.GeoAtanSpec
