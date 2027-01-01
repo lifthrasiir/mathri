@@ -8,7 +8,7 @@ Files:
 * `Mathri/{Exp,Exp2,Exp10}/F64/CR/AnyInst.lean`: the lower end of the window (`2^-55`, `2^-55`, `2^-57`).
 * `Mathri/Registry.lean`, `Mathri.lean`: the new entries in `altDirs64`, the new modules.
 * `docs/exp.md`, `docs/exp2.md`, `docs/exp10.md`: the same.
-* `Mathri/Exp2/F64/AnyMode/Deg4.lean`, `Shift.lean` (new): `p1`'s kernel and Schraudolph's trick in every mode, for any base;
+* `Mathri/Exp2/F64/AnyMode/Deg4.lean`, `Deg4Red.lean`, `Shift.lean` (new): `p1`'s kernel and Schraudolph's trick in every mode, for any base;
   `Mathri/Exp2/F64/AnyMode/Deg4Inst.lean`, `Mathri/{Exp,Exp10}/F64/AnyMode/Deg4.lean` (new): the three bases.
 * `Mathri/Exp2/F64/AnyMode/Bias.lean` (new): `p1` in the directed modes, 2 ulp without the correction of `p0`.
 * `Mathri/F64/UlpPow.lean` (new), `Mathri/{Exp,Exp2,Exp10}/F64/AnyMode/Spec.lean`: the alternative program may be within `2^p` ulp, not only faithful.
@@ -16,36 +16,39 @@ Files:
 * `Mathri/Emit/Library.lean`, `c/prelude.h`: `MATHRI_RM_ALTDIR64A`, `MATHRI_RM_ALTDIR64VA` for an `AltDir64` that covers every `x`
   (`lo = 0`, `bound = wEvery64`): no range check, and on the M4 `f__any` in place of `f__rn` where it cannot decide.
 * `Mathri/Registry/AnyNoFma.lean`: `exp_in`, `exp2_in` and `exp10_in` with FMA run the FMA-free program of every mode on 8 lanes of the M4 too.
+* `Mathri/Exp2/F64/AnyMode/QuickFn.lean`, `QuickErr.lean` (new), `Mathri/Exp/F64/AnyMode/QuickRed.lean` (new): a first stage on the
+  512-entry table for the scalar `_cr` in the directed modes, for any base, and its error;
+  `Mathri/{Exp,Exp2,Exp10}/F64/AnyMode/QuickInst.lean` (new): `quickDir`, the three bases, with the previous program behind it and in the lanes.
 
 Estimates (`tools/m4est.py`, `tools/zen5est.py`) in RD, before and after; RU and RZ run the same program. The last column is the measured
 library of `tools/speed_gaps.js` where the page had a gap, else `—`.
 
 | program:lanes | metric | domain | mode | M4 before | M4 after | 9700X before | 9700X after | best libm M4 / 9700X |
 |---|---|---|---|---|---|---|---|---|
-| exp_cr:1 | lat | typical | RD | 54.9 | 54.8 | 52.8 | 52.8 | — / 49.31 core-math |
-| exp_cr:1 | lat | log | RD | 58.4 | 26.5 | 87.7 | 23.7 | 29.52 core-math / 39.42 core-math |
-| exp_cr:1 | thr | typical | RD | 10.1 | 10.0 | 13.71 | 13.71 | 10.27 llvm-libc / 11.3 core-math |
-| exp_cr:1 | thr | log | RD | 49.7 | 6.7 | 80.75 | 11.55 | 23.46 core-math / 37.5 core-math |
+| exp_cr:1 | lat | typical | RD | 54.9 | 42.4 | 52.8 | 41.8 | — / 49.31 core-math |
+| exp_cr:1 | lat | log | RD | 58.4 | 26.1 | 87.7 | 23.4 | 29.52 core-math / 39.42 core-math |
+| exp_cr:1 | thr | typical | RD | 10.1 | 9.9 | 13.71 | 11.86 | 10.27 llvm-libc / 11.3 core-math |
+| exp_cr:1 | thr | log | RD | 49.7 | 7.6 | 80.75 | 11.56 | 23.46 core-math / 37.5 core-math |
 | exp_cr:2 | thr | typical | RD | 9.3 | 9.1 | 11.24 | 10.74 | — / 11.3 core-math |
 | exp_cr:2 | thr | log | RD | 35.0 | 5.6 | 47.56 | 8.12 | 23.46 core-math / 37.5 core-math |
 | exp_cr:4 | thr | typical | RD | 9.6 | 8.8 | 7.55 | 8.21 | 10.27 llvm-libc / — |
 | exp_cr:4 | thr | log | RD | 66.6 | 5.8 | 17.02 | 6.48 | 23.46 core-math / — |
 | exp_cr:8 | thr | typical | RD | 8.4 | 8.6 | 8.71 | 9.02 | — / — |
 | exp_cr:8 | thr | log | RD | 37.1 | 6.4 | 11.47 | 4.46 | 23.46 core-math / — |
-| exp2_cr:1 | lat | typical | RD | 50.9 | 50.9 | 53.3 | 53.2 | — / — |
-| exp2_cr:1 | lat | log | RD | 58.7 | 26.4 | 87.8 | 23.6 | 30.34 core-math / 39.75 core-math |
-| exp2_cr:1 | thr | typical | RD | 8.3 | 8.3 | 13.86 | 13.86 | 8.75 core-math / 10.97 core-math |
-| exp2_cr:1 | thr | log | RD | 49.9 | 6.7 | 80.88 | 11.55 | 24.08 core-math / 37.7 core-math |
+| exp2_cr:1 | lat | typical | RD | 50.9 | 37.5 | 53.3 | 41.3 | — / — |
+| exp2_cr:1 | lat | log | RD | 58.7 | 26.2 | 87.8 | 23.7 | 30.34 core-math / 39.75 core-math |
+| exp2_cr:1 | thr | typical | RD | 8.3 | 7.6 | 13.86 | 11.65 | 8.75 core-math / 10.97 core-math |
+| exp2_cr:1 | thr | log | RD | 49.9 | 7.8 | 80.88 | 12.04 | 24.08 core-math / 37.7 core-math |
 | exp2_cr:2 | thr | typical | RD | 7.5 | 7.4 | 12.03 | 11.33 | 8.75 core-math / 10.97 core-math |
 | exp2_cr:2 | thr | log | RD | 35.9 | 5.6 | 56.40 | 8.11 | 24.08 core-math / 37.7 core-math |
 | exp2_cr:4 | thr | typical | RD | 7.5 | 6.8 | 8.08 | 8.54 | 8.75 core-math / — |
 | exp2_cr:4 | thr | log | RD | 66.9 | 5.7 | 27.47 | 6.88 | 24.08 core-math / — |
 | exp2_cr:8 | thr | typical | RD | 6.2 | 6.7 | 5.87 | 6.10 | 8.75 core-math / — |
 | exp2_cr:8 | thr | log | RD | 38.3 | 6.3 | 20.56 | 5.27 | 24.08 core-math / — |
-| exp10_cr:1 | lat | typical | RD | 52.6 | 52.6 | 50.1 | 50.1 | — / 48.63 core-math |
-| exp10_cr:1 | lat | log | RD | 58.3 | 26.5 | 87.4 | 23.6 | 28.34 core-math / 39.1 core-math |
-| exp10_cr:1 | thr | typical | RD | 9.4 | 9.8 | 12.70 | 12.70 | — / 11.98 core-math |
-| exp10_cr:1 | thr | log | RD | 50.0 | 6.7 | 80.48 | 11.55 | 23.45 core-math / 37.3 core-math |
+| exp10_cr:1 | lat | typical | RD | 52.6 | 41.1 | 50.1 | 40.5 | — / 48.63 core-math |
+| exp10_cr:1 | lat | log | RD | 58.3 | 26.1 | 87.4 | 23.4 | 28.34 core-math / 39.1 core-math |
+| exp10_cr:1 | thr | typical | RD | 9.4 | 9.2 | 12.70 | 11.26 | — / 11.98 core-math |
+| exp10_cr:1 | thr | log | RD | 50.0 | 7.6 | 80.48 | 11.54 | 23.45 core-math / 37.3 core-math |
 | exp10_cr:2 | thr | typical | RD | 9.1 | 9.0 | 10.62 | 10.07 | — / — |
 | exp10_cr:2 | thr | log | RD | 36.1 | 5.6 | 46.33 | 8.11 | 23.45 core-math / 37.3 core-math |
 | exp10_cr:4 | thr | typical | RD | 9.4 | 8.6 | 7.13 | 7.88 | — / — |
@@ -90,5 +93,9 @@ Gaps left (estimates against the measured library):
 
 * `exp_p1:1`, `exp10_p1:1`, throughput on the M4, typical, RD/RU/RZ: 6.0 against 5.02 and 5.35. 2 ulp in round-up need the table's tail and the
   bias, 46 instructions where the kernel of round-to-nearest has 39.
-* `exp2_cr:1`, throughput on the M4, typical, RD/RU/RZ: about 10 against 8.75; `exp_cr:1`, `exp2_cr:1`, `exp10_cr:1`, throughput on the 9700X, typical:
-  13.7, 13.9, 12.7 against 11.3, 11.0, 12.0.
+* `exp_cr:1`, `exp2_cr:1`, throughput on the 9700X, typical: 11.9 and 11.7 against 11.3 and 11.0 where the first stage decides. The second stage
+  (2 to 3% of the inputs) and the inputs it leaves (0.57%) add about 2 cycles, estimated by hand, so the whole is likely still above 1.1 times.
+
+The estimates do not count the second stage of the scalar `_cr`. Measured with it on a cloud Xeon (2.6 GHz, AVX2 build, RD, typical inputs, TSC cycles;
+twice, alternating, same to 1%), without and with the first stage: `exp_cr` throughput 17.4, 14.9, latency 50.5, 40.9; `exp2_cr` 18.7, 14.2 and 52.6, 38.0; `exp10_cr` 17.4, 15.4
+and 48.8, 41.7.

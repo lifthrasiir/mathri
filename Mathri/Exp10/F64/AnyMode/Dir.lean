@@ -1,13 +1,13 @@
 /-
-The fast path of the directed roundings of `mathri_exp10_cr` with FMA on every finite `x` (`altDir`): the kernel of
-`Mathri.Exp10.F64.CR.AnyInst.exp10AltDir` on `2^-57 ≤ |x| < 307`, and elsewhere one `fma` in the caller's mode
+The fast path of the directed roundings of `mathri_exp10_cr` with FMA on every finite `x` (`altDir`): the kernels of
+`Mathri.Exp10.F64.AnyMode.QuickInst.quickDir` on `2^-57 ≤ |x| < 307`, and elsewhere one `fma` in the caller's mode
 (`Mathri.Exp2.DirEnds.withFar`): `1 + x` below, overflow from `309` up, underflow from `-324` down, and NaN
 between.
 -/
 module
 
 public import Mathri.Exp2.F64.AnyMode.DirEnds
-public import Mathri.Exp10.F64.CR.AnyInst
+public import Mathri.Exp10.F64.AnyMode.QuickInst
 import Mathri.F64.Word
 import Mathri.Exp10.Real
 import Mathri.Real.Exp2
@@ -16,7 +16,7 @@ import Mathri.Real.Exp2
 
 namespace Mathri.Exp10.F64.AnyMode.Dir
 
-open Mathri.Exp10 Mathri.IR Mathri.F64 Mathri.Exp2.DirEnds Mathri.Exp10.F64.CR.AnyInst FloatLib.Floats
+open Mathri.Exp10 Mathri.IR Mathri.F64 Mathri.Exp2.DirEnds Mathri.Exp10.F64.AnyMode.QuickInst FloatLib.Floats
 
 private theorem wordLo : wordAbs 0x3c60000000000000 = 1 / 2 ^ 57 := by unfold wordAbs; norm_num
 
@@ -26,7 +26,7 @@ private theorem wordN : wordAbs 0x4074400000000000 = 324 := by unfold wordAbs; n
 
 /-- `mathri_exp10_cr` in the directed modes on every finite `x`. -/
 def altDir : AltDir64 :=
-  widenFar exp10AltDir 0x4073500000000000#64 0x4074400000000000#64 (.mk (Real.log 10))
+  widenFar quickDir 0x4073500000000000#64 0x4074400000000000#64 (.mk (Real.log 10))
     (by rw [Erased.out_mk]; exact log10_pos)
     (fun v => by
       change (Erased.mk (fun x => (10 : ℝ) ^ x)).out v = _

@@ -40,7 +40,7 @@ private theorem deg4_runM (name : String) (m : Mode) (x : Binary64) :
   rw [pn_idx (quickTab_spec CR.QuickData.tabOK).1]
   rfl
 
-private theorem ln2 : 6931471805599453094 / 10 ^ 19 ≤ Real.log 2 ∧ Real.log 2 ≤ 6931471805599453095 / 10 ^ 19 := by
+theorem ln2 : 6931471805599453094 / 10 ^ 19 ≤ Real.log 2 ∧ Real.log 2 ≤ 6931471805599453095 / 10 ^ 19 := by
   obtain ⟨l1, l2⟩ := Mathri.Real.ln2_mem
   unfold Mathri.Real.ln2Lo at l1; unfold Mathri.Real.ln2Hi at l2
   push_cast at l1 l2

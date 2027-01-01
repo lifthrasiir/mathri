@@ -39,14 +39,14 @@ private theorem deg4_runM (name : String) (m : Mode) (x : Binary64) :
   rw [pn_idx (quickTab_spec Mathri.Exp2.F64.CR.QuickData.tabOK).1]
   rfl
 
-private theorem ln2 : 6931471805599453094172321214 / 10 ^ 28 ≤ Real.log 2 ∧
+theorem ln2 : 6931471805599453094172321214 / 10 ^ 28 ≤ Real.log 2 ∧
     Real.log 2 ≤ 6931471805599453094172321215 / 10 ^ 28 := by
   obtain ⟨l1, l2⟩ := Mathri.Real.ln2_mem
   unfold Mathri.Real.ln2Lo at l1; unfold Mathri.Real.ln2Hi at l2
   push_cast at l1 l2
   constructor <;> norm_num at l1 l2 ⊢ <;> linarith only [l1, l2]
 
-private theorem ln10 : 23025850929940456840179914546 / 10 ^ 28 ≤ Real.log 10 ∧
+theorem ln10 : 23025850929940456840179914546 / 10 ^ 28 ≤ Real.log 10 ∧
     Real.log 10 ≤ 23025850929940456840179914547 / 10 ^ 28 := by
   obtain ⟨l1, l2⟩ := ln10_mem
   unfold ln10Lo at l1; unfold ln10Hi at l2
@@ -69,7 +69,7 @@ private theorem coef : Coef quickW10 (Real.log 10) := by
   · norm_num at l2 ⊢; linarith only [l2]
 
 /-- A bound on `|c·Λ - d|`, `Λ = log10 2/512`, from one on `c·log 2/512 - d·log 10`. -/
-private theorem lam_near {c d K : ℝ} (h : |c * (Real.log 2 / 512) - d * Real.log 10| ≤ 2 * K) (hK : 0 ≤ K) :
+theorem lam_near {c d K : ℝ} (h : |c * (Real.log 2 / 512) - d * Real.log 10| ≤ 2 * K) (hK : 0 ≤ K) :
     |c * (Real.log 2 / Real.log 10 / 512) - d| ≤ K := by
   have h10 : 2 ≤ Real.log 10 := by have := ln10.1; norm_num at this; linarith only [this]
   have h0 : 0 < Real.log 10 := by linarith only [h10]
@@ -151,7 +151,7 @@ theorem deg4_spec (name : String) (m : Mode) {x : Binary64} (hx : Fin64 x) (hxa 
     rw [hLd, abs_le]; constructor <;> norm_num <;> linarith only [l1, l2, t1, t2]
   have hzH : |val x - n * (5422874305198591 / 9223372036854775808)| ≤ 1 / 1000 := by
     have := abs_le_of_sub (show |(val x - n * (5422874305198591 / 9223372036854775808)) - val z| ≤ 1 / 10 ^ 18 by
-      rwa [abs_sub_comm])
+      rw [abs_sub_comm]; exact ez1)
     have h1 := abs_le_of_sub ez2
     norm_num at this h1 hra ⊢; linarith only [this, h1, hra]
   have hlr : |val (ExecFloat.Binary.fma z (d64 quickW10.wC1) a m) - (val x - n * Lam) * Real.log 10| ≤ 1 / 10 ^ 17 := by
