@@ -10,6 +10,7 @@ public import Mathri.Atan.F64.AnyMode.NoFma.Pn.Spec
 public import Mathri.Promise.AltDir64
 import Mathri.Atan.F64.AnyMode.CellCert
 import Mathri.Atan.F64.AnyMode.NoFma.ArcSpec
+import Mathri.Atan.F64.CR.FastSpecRound
 import Mathri.Atan.F64.P0.SqApprox
 import Mathri.Atan.F64.P0.SqPoly
 import Mathri.Atan.F64.SpecWord
@@ -183,7 +184,8 @@ private theorem kerMIR_evalM (m : Mode) (co : Bool) (T U : List (BitVec 64)) (sl
     rw [runM_last9c m _ x hl]
     rfl
 
-private theorem cellFn_runM (m : Mode) (co : Bool) (lo hi lo' : BitVec 64) (e : Exp [.f64] .f64) (slow : Fn1D)
+private theorem cellFn_runM (m : Mode) (co : Bool) {lo hi lo' : BitVec 64} (hl : lo'.toNat ≤ lo.toNat)
+    (hlh : lo.toNat ≤ hi.toNat) (e : Exp [.f64] .f64) (slow : Fn1D)
     (cold name : String) (x : Binary64) :
     (cellFn co lo hi lo' e slow cold name).runM m x =
       quickShellF lo hi (cellM m co F64.CR.GeoAsinData.T F64.CR.GeoAsinData.U (slow.runM m x))
@@ -192,7 +194,7 @@ private theorem cellFn_runM (m : Mode) (co : Bool) (lo hi lo' : BitVec 64) (e : 
   unfold cellFn Fn1D.runM quickShellF
   simp only [Exp.evalM, Env.get, decide_eq_true_eq]
   rw [kerMIR_evalM]
-  split_ifs <;> rfl
+  split_ifs with h1 h2 <;> first | rfl | exact absurd h2 (F64.AnyMode.NoFma.Pn.not_in_of_lt hl hlh h1)
 
 /-! ## Tiny arguments -/
 
@@ -334,6 +336,37 @@ theorem acos_big {t : ℝ} (h1 : |t| ≤ 1) (a2 : |t| < 16351 / 16384) : 1 / 2 ^
   have := (le_abs_self t).trans_lt a2
   nlinarith only [this, k, ‹Real.arccos t * Real.arccos t < _›]
 
+private theorem acos_tiny {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {x : Binary64}
+    (small : |val x| < 1 / 2 ^ 55) : IsRound m (Real.arccos (val x)) (acosTinyM.evalM m pool (.cons x .nil)) := by
+  change IsRound m _ (ExecFloat.Binary.add (d64 wPI2h) (d64 wPI2l) m)
+  obtain ⟨fh, vh⟩ := sp64_PI2h
+  obtain ⟨fl, vl⟩ := sp64_PI2l
+  have big : (2 : ℝ) ≤ 2 ^ (1023 : ℤ) :=
+    le_trans (le_of_eq (zpow_one (2 : ℝ)).symm) (zpow_le_zpow_right₀ (by norm_num) (by norm_num))
+  obtain ⟨fy, vy⟩ := addM_spec m fh fl (le_trans (by rw [vh, vl]; norm_num) big)
+  have X := abs_lt.1 small
+  have P := abs_le.1 sp64_pi2.1
+  have A := abs_le.1 (fk_asin_small (show |val x| ≤ 1 / 2 ^ 26 from small.le.trans (by norm_num)))
+  have ax : 3 / 4 * (|val x| / 2 ^ 54) ≤ 1 / 2 ^ 101 := by
+    have := div_le_div_of_nonneg_right small.le (by positivity : (0 : ℝ) ≤ 2 ^ 54)
+    norm_num at this ⊢; linarith only [this]
+  have V : Real.arccos (val x) = Real.pi / 2 - Real.arcsin (val x) := Real.arccos_eq_pi_div_two_sub_arcsin _
+  have k0 : ((7074237752028440 : ℤ) : ℝ) * 2 ^ (-52 : ℤ) = val (d64 wPI2h) := by rw [vh]; norm_num
+  have k1 : (((7074237752028440 : ℤ) : ℝ) + 1) * 2 ^ (-52 : ℤ) = val (d64 wPI2h) + 1 / 2 ^ 52 := by
+    rw [vh]; norm_num
+  have q6 : (1 : ℝ) / 2 ^ 55 + 1 / 2 ^ 101 + 1 / 2 ^ 90 < 4967757600021511 / 2 ^ 106 := by norm_num
+  have q7 : (4967757600021511 : ℝ) / 2 ^ 106 + 1 / 2 ^ 55 + 1 / 2 ^ 101 + 1 / 2 ^ 90 < 1 / 2 ^ 52 := by
+    norm_num
+  have v1 : val (d64 wPI2h) < Real.arccos (val x) := by
+    rw [V]; linarith only [P.1, P.2, A.1, A.2, ax, X.1, X.2, vl, q6]
+  have v2 : Real.arccos (val x) < val (d64 wPI2h) + 1 / 2 ^ 52 := by
+    rw [V]; linarith only [P.1, P.2, A.1, A.2, ax, X.1, X.2, vl, q7]
+  have H : (1 : ℝ) / 4 ≤ val (d64 wPI2h) ∧ val (d64 wPI2h) + 1 / 2 ^ 52 ≤ 2 := by
+    rw [vh]; constructor <;> norm_num
+  exact (gap_isRound hm fy vy 7074237752028440 (-52) (by norm_num) (by rw [k0]; exact v1)
+    (by rw [k1]; exact v2) (by rw [k0, vl]; exact lt_add_of_pos_right _ (by norm_num))
+    (by rw [k1, vl]; exact add_lt_add_right (by norm_num) _) (le_trans H.1 v1.le) (v2.le.trans H.2)).1
+
 /-- The value of `asin` that no rounding says: `x` for a zero. -/
 def asinZero (x : Binary64) : Option Binary64 :=
   if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat = 0 then some x else none
@@ -375,7 +408,7 @@ theorem asinCell_spec (name : String) {m : Mode} (hm : m = .down ∨ m = .up ∨
       AltDirOK (asinZero x) m (Real.arcsin (val x)) ((asinCellFn name).runM m x) := by
   obtain ⟨fx, hhi⟩ := ar_hi_cond hc
   unfold asinCellFn
-  rw [cellFn_runM]
+  rw [cellFn_runM m _ (by decide) (by decide)]
   have slow : ¬ alt64Cond wAmLo x →
       (asinCRFn "mathri_asin_dd_any").runM m x = altNaN64 ∨
         IsRound m (Real.arcsin (val x)) ((asinCRFn "mathri_asin_dd_any").runM m x) := fun hl => by
@@ -412,7 +445,7 @@ theorem acosCell_spec (name : String) {m : Mode} (hm : m = .down ∨ m = .up ∨
       IsRound m (Real.arccos (val x)) ((acosCellFn name).runM m x) := by
   obtain ⟨fx, hhi⟩ := ar_hi_cond hc
   unfold acosCellFn
-  rw [cellFn_runM]
+  rw [cellFn_runM m _ (by decide) (by decide)]
   have slow : (acosCRFn "mathri_acos_dd_any").runM m x = altNaN64 ∨
       IsRound m (Real.arccos (val x)) ((acosCRFn "mathri_acos_dd_any").runM m x) := by
     rw [acosCRFn_runM]; exact acosCR_spec m hc
@@ -420,7 +453,7 @@ theorem acosCell_spec (name : String) {m : Mode} (hm : m = .down ∨ m = .up ∨
     (by change wordAbs 0x3c80000000000000 = _; unfold wordAbs; norm_num) hi_word
     (cellM m true F64.CR.GeoAsinData.T F64.CR.GeoAsinData.U ((acosCRFn "mathri_acos_dd_any").runM m x))
     (fun x => if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat <
-      wLoC.toNat then anfAcosTinyIR.evalM m pool (.cons x .nil) else (acosCRFn "mathri_acos_dd_any").runM m x) x
+      wLoC.toNat then acosTinyM.evalM m pool (.cons x .nil) else (acosCRFn "mathri_acos_dd_any").runM m x) x
     with ⟨-, a1, a2, e⟩ | e <;> rw [e]
   · obtain ⟨h1, hx⟩ := in_range a2
     obtain ⟨f1, f2, b1, b2, E⟩ := ker9cM m (A := Asin4.A) ⟨rfl, rfl⟩ rfl Asin4.ok F64.AnyMode.CellCert.okc fx h1
@@ -434,12 +467,11 @@ theorem acosCell_spec (name : String) {m : Mode} (hm : m = .down ∨ m = .up ∨
       rw [t']; exact slow
     · exact .inr t
   · split_ifs with h
-    · rw [anfAcosTinyIR_evalM]
-      have small : |val x| < 1 / 2 ^ 55 := by
+    · have small : |val x| < 1 / 2 ^ 55 := by
         rw [word64_abs_toNat] at h
         have := (word_cmp fx (c := 0x3c80000000000000) (by norm_num)).1 h
         rwa [sp64_wa_ac] at this
-      exact .inr (anf_acos_tiny hm fx small).2.1
+      exact .inr (acos_tiny hm small)
     · exact slow
 
 end Mathri.Atan.Cell

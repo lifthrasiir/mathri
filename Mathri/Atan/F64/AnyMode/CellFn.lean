@@ -52,13 +52,13 @@ def kerMIR (co : Bool) (T U : List (BitVec 64)) (slow : Fn1D) (cold : String) : 
   | true => kerIR true (cols9 T U) ops9c
     (tryMIR (Γ := SL.Ctx [.u32, .f64, .f64] 31) true (nth 26 4) (nth 30 0) (nth 0 30) slow cold)
 
-/-- The cells for `|x|` in `[lo, hi)`, `e` for `|x| < lo'`, and `slow`. -/
+/-- `e` for `|x| < lo'`, tested for first, the cells for `|x|` in `[lo, hi)`, and `slow`. -/
 def cellFn (co : Bool) (lo hi lo' : BitVec 64) (e : Exp [.f64] .f64) (slow : Fn1D) (cold name : String) : Fn1D :=
-  ⟨name, .note (.rem "In any rounding mode, rounded, or NaN (undecided): the polynomial of the cell inside the range of the
-      table, a sum below it, and elsewhere the slow path.") <|
-   .ite (.expect (.ult (.isub (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word lo))
-    (.word (hi - lo))) true) (kerMIR co CR.GeoAsinData.T CR.GeoAsinData.U slow cold)
-    (.ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word lo')) e (slow.cold cold (v# 0)))⟩
+  ⟨name, .note (.rem "In any rounding mode, rounded, or NaN (undecided): a sum below the range of the table, the polynomial
+      of the cell inside it, and elsewhere the slow path.") <|
+   .ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word lo')) e
+    (.ite (.expect (.ult (.isub (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word lo))
+      (.word (hi - lo))) true) (kerMIR co CR.GeoAsinData.T CR.GeoAsinData.U slow cold) (slow.cold cold (v# 0)))⟩
 
 /-- `2^-54`. -/
 def wTiny54 : ℕ := 0x3c90000000000000
@@ -80,8 +80,12 @@ def asinVFn (name : String) : Fn1D := ⟨name,
   .ite (.expect (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word wAmLo)) false) tinyIR
     (asinCRFn name).body⟩
 
+/-- `π/2` from its two parts in one rounding: what `acos x` rounds to below `2^-55` in the directed modes. -/
+def acosTinyM : Exp [.f64] .f64 :=
+  .note (.rem "|x| < 2^-55: acos x lies between the same two neighbours as pi/2.") (.add64 (.f64 wPI2h) (.f64 wPI2l))
+
 /-- `acos`. -/
 def acosCellFn (name : String) : Fn1D :=
-  cellFn true wLoC wHiS wLoC anfAcosTinyIR (acosCRFn "mathri_acos_dd_any") "acos_dd_any" name
+  cellFn true wLoC wHiS wLoC acosTinyM (acosCRFn "mathri_acos_dd_any") "acos_dd_any" name
 
 end Mathri.Atan.Cell

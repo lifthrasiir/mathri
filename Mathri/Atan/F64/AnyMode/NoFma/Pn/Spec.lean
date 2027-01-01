@@ -112,6 +112,16 @@ theorem shellIR_runM (m : Mode) (lo hi : BitVec 64) (cs : List Col) (os : List S
   simp only [Exp.evalM, Env.get, decide_eq_true_eq]
   split_ifs <;> rfl
 
+/-- What is below the range `[lo, hi)` is not in it, by the test of one subtraction. -/
+theorem not_in_of_lt {a lo lo' hi : BitVec 64} (h : lo'.toNat ≤ lo.toNat) (hlh : lo.toNat ≤ hi.toNat)
+    (ha : a.toNat < lo'.toNat) : ¬ (a - lo).toNat < (hi - lo).toNat := by
+  have h1 := lo.isLt
+  have h2 := hi.isLt
+  rw [BitVec.toNat_sub, BitVec.toNat_sub, Nat.mod_eq_of_lt (by omega),
+    show 2 ^ 64 - lo.toNat + hi.toNat = 2 ^ 64 + (hi.toNat - lo.toNat) by omega, Nat.add_mod_left,
+    Nat.mod_eq_of_lt (by omega)]
+  omega
+
 /-- The same with the tests in the other order. -/
 theorem shellTIR_runM (m : Mode) {lo hi : BitVec 64} (hlh : lo.toNat ≤ hi.toNat) (cs : List Col)
     (os : List SL.Op) (k : Exp (SL.Ctx [.u32, .f64, .f64] (SL.after os (SL.bump cs.length 2))) .f64)
@@ -122,15 +132,7 @@ theorem shellTIR_runM (m : Mode) {lo hi : BitVec 64} (hlh : lo.toNat ≤ hi.toNa
           lo.toNat then e.evalM m pool (.cons x .nil) else slow.runM m x) x := by
   unfold shellTIR Fn1D.runM quickShellF
   simp only [Exp.evalM, Env.get, decide_eq_true_eq]
-  have key : ∀ a : BitVec 64, a.toNat < lo.toNat → ¬ (a - lo).toNat < (hi - lo).toNat := by
-    intro a ha
-    have h1 := lo.isLt
-    have h2 := hi.isLt
-    rw [BitVec.toNat_sub, BitVec.toNat_sub, Nat.mod_eq_of_lt (by omega),
-      show 2 ^ 64 - lo.toNat + hi.toNat = 2 ^ 64 + (hi.toNat - lo.toNat) by omega, Nat.add_mod_left,
-      Nat.mod_eq_of_lt (by omega)]
-    omega
-  split_ifs with h1 h2 <;> first | rfl | exact absurd h2 (key _ h1)
+  split_ifs with h1 h2 <;> first | rfl | exact absurd h2 (not_in_of_lt le_rfl hlh h1)
 
 /-! ## The values are good -/
 
