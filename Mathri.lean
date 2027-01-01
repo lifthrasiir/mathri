@@ -1620,6 +1620,7 @@ public import Mathri.Log.F64.AnyMode.CrErr
 public import Mathri.Log.F64.AnyMode.CrFn
 public import Mathri.Log.F64.AnyMode.CrInst
 public import Mathri.Log.F64.AnyMode.CrKer
+public import Mathri.Log.F64.AnyMode.CrQuick
 public import Mathri.Log.F64.AnyMode.CrSpec
 public import Mathri.Log.F64.CR.Base2
 public import Mathri.Log.F64.CR.Quick

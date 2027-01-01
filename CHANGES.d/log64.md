@@ -8,6 +8,7 @@
 * `Mathri/Log/F64/AnyMode/CrSpec.lean`: `lcr_vals` public; `lcrFront_hvM`, a closer bound of `v²`.
 * `Mathri/Log/F64/CR/Base2.lean` (new): the front of the kernel in base 2, without its products by 1 and 0, in any mode.
 * `Mathri/Log/F64/CR/Quick.lean` (new): `cr`'s fast path with a floating-point rounding test and that front.
+* `Mathri/Log/F64/AnyMode/CrQuick.lean` (new): the first try of `cr` in the directed modes, with the same two savings as in round-to-nearest; `CrInst.lean` of the three bases runs it. `lcrFn` and `lcrTest` stay as they were for `log1p`, `asinh` and `lgamma`.
 * `Mathri/Log/F64/AnyMode/Inst.lean`, and those of `Log2` and `Log10`: `p0`, `p1` run the new program with `nudgeDD`, the other `pN` with the plain sum. Names and registrations are unchanged.
 * `Mathri/Log/F64/CR/Gen.lean`, and those of `Log2` and `Log10`: `cr` is `lf64QFn`.
 * `Mathri.lean`, `docs/log.md`, `docs/log2.md`, `docs/log10.md`, `DEVELOPING.md` ("No change of mode in the directed modes").
@@ -123,6 +124,12 @@ Every "before" and "after" is an estimate of `tools/m4est.py` and `tools/zen5est
 | log10_cr:1 | lat | log | RN | 40.0 | 40.0 | 47.0 | 47.0 | — / — |
 | log10_cr:1 | thr | typical | RN | 8.2 | 8.0 | 14.51 | 14.03 | — / — |
 | log10_cr:1 | thr | log | RN | 8.2 | 8.0 | 14.51 | 14.03 | — / — |
+| log_cr:1 | lat | typical | RD (first try alone) | 42.2 | 42.2 | 47.4 | 47.5 | — / — |
+| log_cr:1 | thr | typical | RD (first try alone) | 7.6 | 7.5 | 12.93 | 12.24 | — / — |
+| log2_cr:1 | lat | typical | RD (first try alone) | 42.0 | 43.0 | 49.0 | 49.1 | — / — |
+| log2_cr:1 | thr | typical | RD (first try alone) | 8.2 | 7.6 | 13.60 | 13.03 | — / — |
+| log10_cr:1 | lat | typical | RD (first try alone) | 42.0 | 42.0 | 49.0 | 49.1 | — / — |
+| log10_cr:1 | thr | typical | RD (first try alone) | 8.0 | 7.9 | 13.68 | 13.03 | — / — |
 
 ## Gaps left
 
@@ -130,8 +137,7 @@ Every "before" and "after" is an estimate of `tools/m4est.py` and `tools/zen5est
 * `log10_p0:1`, M4, throughput, log-uniform, RZ only (the one mode where Apple's `log10` counts): 7.2 from 10.1 (measured 12.07), so about 8.6 against 7.05. Same cause, and the product by `1/ln 10` takes three operations more.
 * `log2_cr:1`, M4, throughput, RN: 7.7 from 8.4 (measured 8.77), so about 8.0 against 7.35 (1.09): at the limit.
 * `log_in`, `log2_in`, `log10_in` x1 and x2, 9700X, directed modes: the speed page shows the code of 361c672ac, which changed the mode. Since then they run the FMA-free program of the caller's mode: 26.1, 25.0 and 25.3 estimated (x1, typical) against 23.68, 28.1 and 27.03. That leaves `log_in:1` at 1.10.
-* `log_cr:1`, 9700X, throughput, log-uniform, directed modes (1.11 measured): unchanged.
 
 ## Tests
 
-The emitted C (`emit1.py`) of every changed `pN` in RD, RU, RZ and of the three `cr` in RN against MPFR, each on 10^5 to 10^6 inputs a mode in eight classes (random words, near 1, near the powers of 2 and 10, subnormal, special), and x2, x4, x8 against the scalar function: no failure. Largest errors: `p0` 0.875 ulp, `p2` 1.011 ulp. Not tested: the whole library as `mathri-emit` prints it, the exception flags, CORE-MATH's hard cases, AArch64.
+The emitted C (`emit1.py`) of every changed `pN` in RD, RU, RZ and of the three `cr` in RN against MPFR, each on 10^5 to 10^6 inputs a mode in eight classes (random words, near 1, near the powers of 2 and 10, subnormal, special), and x2, x4, x8 against the scalar function; the first try of the three `cr` in RD, RU, RZ likewise, 4·10^5 inputs a mode, each result rounded right or undecided: no failure. Largest errors: `p0` 0.875 ulp, `p2` 1.011 ulp. Not tested: the whole library as `mathri-emit` prints it, the exception flags, CORE-MATH's hard cases, AArch64.
