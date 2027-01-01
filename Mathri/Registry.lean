@@ -2628,9 +2628,8 @@ def asinCells : Rung Atan.asin :=
 def asinCellsNoFma : Rung Atan.asin :=
   progV Atan.ofAsin Atan.F64.P0.NoFma.GeoInst.asin_p0 Atan.F64.P0.Inst.asin_p0NoFma_spmd
 
-def asin : Fam where
-  F := Atan.asin
-  ladder := [
+/-- The programs of `asin` with FMA, ending in `cr`. -/
+def asinLadder (cr : Rung Atan.asin) : List (Rung Atan.asin) := [
     rungAt (.p 26) (prog Atan.ofAsin Atan.F64.P18.Gen.certified)
       (prog Atan.ofAsin Atan.F64.P26.Inst.asin_p26),
     rungAt (.p 18) (prog Atan.ofAsin Atan.F64.P18.Gen.certified)
@@ -2640,7 +2639,16 @@ def asin : Fam where
     rungAt (.p 2) asinCells
       (prog Atan.ofAsin Atan.F64.P2.Inst.asin_p2),
     asinCells,
-    progV Atan.ofAsinCR Atan.F64.CR.GeoGen.asin_cr Atan.F64.CR.GenV.asin_cr_spmd]
+    cr]
+
+/-- `mathri_asin_cr` with FMA: on cells of `x²` in scalar code, on a square root in the SPMD versions. -/
+def asinCR : Rung Atan.asin := progV Atan.ofAsinCR Atan.F64.CR.GeoGen.asin_cr Atan.F64.CR.GenV.asin_cr_spmd
+
+def asin : Fam where
+  F := Atan.asin
+  ladder := asinLadder asinCR
+  -- the cells in the SPMD versions too
+  ladderM4 := asinLadder (rungAt .cr asinCR (prog Atan.ofAsinCR Atan.F64.CR.GenV.asin_cr))
   ladderNoFma := [
     rungAt (.p 26) (prog Atan.ofAsin Atan.F64.P18.NoFma.Gen.certified)
       (prog Atan.ofAsin Atan.F64.P26.Inst.asin_p26NoFma),
@@ -2690,7 +2698,7 @@ def acosCR : Rung Atan.acos := progV Atan.ofAcosCR Atan.F64.CR.GeoGen.acos_cr At
 def acos : Fam where
   F := Atan.acos
   ladder := acosLadder acosCR
-  -- the cells in the SPMD versions too (not for `asin`, whose rounding test fails more often)
+  -- the cells in the SPMD versions too
   ladderM4 := acosLadder (rungAt .cr acosCR (prog Atan.ofAcosCR Atan.F64.CR.GenV.acos_cr))
   ladderNoFma := [
     rungAt (.p 26) (prog Atan.ofAcos Atan.F64.P19.NoFma.Gen.certified)
