@@ -20,11 +20,28 @@ namespace Mathri.Sin
 open Mathri.IR Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 open Mathri.NoFma (nfPHRIR nf_word wCW1 wCW2 wCW3 wQ1 wQ2)
 
-/-- The Payne–Hanek reduction from the word of `x`, in the mode `m`: `(k, rh, rl)`. -/
-noncomputable def nfPHRM (m : Mode) (x : Binary64) : BitVec 32 × Binary64 × Binary64 :=
+/-- The Payne–Hanek reduction from the word of `x`, in the mode `m`, with the floating-point steps `F` on the
+converted chunks: `(k, rh, rl)`. -/
+noncomputable def phRG (m : Mode) (F : Binary64 → Binary64 → Binary64 → Binary64 × Binary64) (x : Binary64) :
+    BitVec 32 × Binary64 × Binary64 :=
   let I := d1PHI (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64)
-  let F := nfPHFM m (cvt64M m I.2.1) (cvt64M m I.2.2.1) (cvt64M m I.2.2.2)
-  (I.1, F.1, F.2)
+  let P := F (cvt64M m I.2.1) (cvt64M m I.2.2.1) (cvt64M m I.2.2.2)
+  (I.1, P.1, P.2)
+
+/-- `phRG` without FMA. -/
+noncomputable def nfPHRM (m : Mode) (x : Binary64) : BitVec 32 × Binary64 × Binary64 :=
+  phRG m (nfPHFM m) x
+
+/-- What the steps `F` must give (`nfPHFM_spec`). -/
+def PHFOk (F : Binary64 → Binary64 → Binary64 → Binary64 × Binary64) : Prop :=
+  ∀ {f2 f1 f0 : Binary64} {n2 n1 n0 : ℕ}, Fin64 f2 → Fin64 f1 → Fin64 f0 → val f2 = n2 → val f1 = n1 →
+    val f0 = n0 → n2 < 2 ^ 53 → n1 < 2 ^ 52 → n0 < 2 ^ 52 →
+    Fin64 (F f2 f1 f0).1 ∧ Fin64 (F f2 f1 f0).2 ∧ |val (F f2 f1 f0).1| ≤ 1 / 80 ∧
+      |val (F f2 f1 f0).2| ≤ 3 / 2 ^ 52 * |val (F f2 f1 f0).1| + 1 / 2 ^ 100 ∧
+      (val (F f2 f1 f0).1 = 0 ∨ 1 / 2 ^ 200 ≤ |val (F f2 f1 f0).1|) ∧
+      |val (F f2 f1 f0).1 + val (F f2 f1 f0).2 -
+        ((n2 : ℝ) / 2 ^ 53 - 1 / 2 + n1 / 2 ^ 105 + n0 / 2 ^ 157) * (Real.pi / 128)| ≤
+        1 / 2 ^ 74 * |(n2 : ℝ) / 2 ^ 53 - 1 / 2 + n1 / 2 ^ 105 + n0 / 2 ^ 157| + 1 / 2 ^ 129
 
 /-- The final bounds, on real numbers: `X·128/π - K = V + ε`. -/
 private theorem nfPHM_fin {X K V ε y : ℝ} (hred : X * (128 / Real.pi) - K = V + ε) (hε0 : 0 ≤ ε)
@@ -62,15 +79,16 @@ private theorem nfPHM_fin {X K V ε y : ℝ} (hred : X * (128 / Real.pi) - K = V
     linarith only [h1, h2, h3, h4, hy, hVe]
 
 set_option maxRecDepth 20000 in
-/-- **The Payne–Hanek reduction without FMA in any mode** for `|x| ≥ 2^-26`, of `X = |x|`. -/
-private theorem nfPHM_spec (m : Mode) {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 26 ≤ |val x|) :
-    ∃ K : ℤ, ((nfPHRM m x).1.toNat : ℤ) % 256 = K % 256 ∧
-      Fin64 (nfPHRM m x).2.1 ∧ Fin64 (nfPHRM m x).2.2 ∧
+/-- **The Payne–Hanek reduction in any mode** for `|x| ≥ 2^-26`, of `X = |x|`. -/
+theorem phRG_spec (m : Mode) {F : Binary64 → Binary64 → Binary64 → Binary64 × Binary64} (hF : PHFOk F)
+    {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 26 ≤ |val x|) :
+    ∃ K : ℤ, ((phRG m F x).1.toNat : ℤ) % 256 = K % 256 ∧
+      Fin64 (phRG m F x).2.1 ∧ Fin64 (phRG m F x).2.2 ∧
       |(|val x|) - K * Real.pi / 128| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10) ∧
-      |val (nfPHRM m x).2.1| ≤ 1 / 80 ∧
-      |val (nfPHRM m x).2.2| ≤ 1 / 2 ^ 50 * |(|val x|) - K * Real.pi / 128| + 3 / 5 / 2 ^ 76 ∧
-      (val (nfPHRM m x).2.1 = 0 ∨ 1 / 2 ^ 200 ≤ |val (nfPHRM m x).2.1|) ∧
-      |val (nfPHRM m x).2.1 + val (nfPHRM m x).2.2 - (|val x| - K * Real.pi / 128)| ≤
+      |val (phRG m F x).2.1| ≤ 1 / 80 ∧
+      |val (phRG m F x).2.2| ≤ 1 / 2 ^ 50 * |(|val x|) - K * Real.pi / 128| + 3 / 5 / 2 ^ 76 ∧
+      (val (phRG m F x).2.1 = 0 ∨ 1 / 2 ^ 200 ≤ |val (phRG m F x).2.1|) ∧
+      |val (phRG m F x).2.1 + val (phRG m F x).2.2 - (|val x| - K * Real.pi / 128)| ≤
         1 / 2 ^ 68 * |(|val x|) - K * Real.pi / 128| + 1 / 2 ^ 128 := by
   obtain ⟨hE1, hE2, habs⟩ := nf_word hx hlo
   have hax : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat =
@@ -80,7 +98,7 @@ private theorem nfPHM_spec (m : Mode) {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2
       Nat.and_two_pow_sub_one_eq_mod]
   obtain ⟨k1, k2, k3, k4⟩ := d1PH_int (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&&
     0x7fffffffffffffff#64) (by rw [hax]; omega) (by rw [hax]; omega)
-  unfold nfPHRM
+  unfold phRG
   dsimp only
   generalize d1PHI (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64) = I
     at k1 k2 k3 k4 ⊢
@@ -103,12 +121,12 @@ private theorem nfPHM_spec (m : Mode) {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2
   obtain ⟨hf2, hv2⟩ := cvt64M_small m (a := I.2.1) (by rw [k2]; omega)
   obtain ⟨hf1, hv1⟩ := cvt64M_small m (a := I.2.2.1) (by rw [k3]; omega)
   obtain ⟨hf0, hv0⟩ := cvt64M_small m (a := I.2.2.2) (by rw [k4]; omega)
-  obtain ⟨hrhf, hrlf, hrh, hrl, hrh0, herr⟩ := nfPHFM_spec m hf2 hf1 hf0 hv2 hv1 hv0
+  obtain ⟨hrhf, hrlf, hrh, hrl, hrh0, herr⟩ := hF hf2 hf1 hf0 hv2 hv1 hv0
     (by rw [k2]; omega) (by rw [k3]; omega) (by rw [k4]; omega)
   refine ⟨hrhf, hrlf, ?_⟩
-  generalize (nfPHFM m (cvt64M m I.2.1) (cvt64M m I.2.2.1) (cvt64M m I.2.2.2)).1 = rh
+  generalize (F (cvt64M m I.2.1) (cvt64M m I.2.2.1) (cvt64M m I.2.2.2)).1 = rh
     at hrhf hrh hrl hrh0 herr ⊢
-  generalize (nfPHFM m (cvt64M m I.2.1) (cvt64M m I.2.2.1) (cvt64M m I.2.2.2)).2 = rl
+  generalize (F (cvt64M m I.2.1) (cvt64M m I.2.2.1) (cvt64M m I.2.2.2)).2 = rl
     at hrlf hrl herr ⊢
   rw [k2, k3, k4] at herr
   -- the real reduction
@@ -214,8 +232,9 @@ theorem nfRedM_ok (m : Mode) {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤
     exact nfCWM_ok m hx hlo hhi
   · simp only [hc, ↓reduceIte]
     obtain ⟨h6, hpos, hneg⟩ := le_abs_of_word hx (T := 1029) (by norm_num) (by omega)
-    have hP := nfPHM_spec m hx (by refine le_trans ?_ h6; norm_num)
-    generalize nfPHRM m x = P at hP ⊢
+    have hP : _ := phRG_spec m (fun h2 h1 h0 => nfPHFM_spec m h2 h1 h0) hx (by refine le_trans ?_ h6; norm_num)
+    unfold nfPHRM
+    generalize phRG m (nfPHFM m) x = P at hP ⊢
     obtain ⟨i, rh, rl⟩ := P
     dsimp only at hP ⊢
     obtain ⟨K, hidx, frh, frl, hr, hh, hl, hrh0, hred⟩ := hP
