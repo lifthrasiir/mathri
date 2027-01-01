@@ -1,37 +1,46 @@
 /-
-`mathri_asinf_in` and `mathri_acosf_in`: the kernel of `mathri_asinf_cr` and `mathri_acosf_cr` with the
-neighbour test (`Mathri.Atan.ArcRow.inFn`), a polynomial below `2^-6` (`Mathri.Atan.F32.IN.Low`), and the programs of `Mathri.Atan.F32.IN.Inst` as the slow
-path, which alone need the axioms `Mathri.TMD.asinf_in_tmd` and `acosf_in_tmd`.
+`mathri_acosf_in` with FMA, in every rounding mode: the kernel of `mathri_acosf_cr` with the ends taken from the
+bits of its value (`Mathri.Atan.AnyRow.fn`), and the program of `Mathri.Atan.F32.IN.AnyCr` as the slow path, which
+alone needs axioms, `Mathri.TMD.acosf_cell` and `acosf_in_tmd`. The C runs it without the rounding-mode guard
+(`Mathri.Registry.anyModesIn`).
 -/
 module
 
-public import Mathri.Atan.F32.IN.Inst
-public import Mathri.Atan.F32.IN.Low
-public import Mathri.Atan.F32.IN.Row
+public import Mathri.Atan.F32.IN.AnyCr
+public import Mathri.Atan.F32.IN.AnyRowKer
 public import Mathri.Atan.F32.CR.ArcRow.Rows
 
 @[expose] public section
 
 namespace Mathri.Atan.F32.IN.RowInst
 
-open Mathri.Atan Mathri.Atan.F32.CR.ArcRow
+open Mathri.Atan Mathri.Atan.F32.CR.ArcRow Mathri.Atan.ArcRow Mathri.IR FloatLib.Floats
 
-theorem len : Data.T.length = 1024 := by decide +kernel
+private theorem len : Data.T.length = 1024 := by decide +kernel
 
-/-- `mathri_asinf_in`. -/
-def asinf_in : CertifiedAsinfIn where
-  fn := ArcRow.inFn Data.T none Inst.asinf_in.fn (ArcRow.asinLowIR Inst.asinf_in.fn "asinf_in_full")
-     "asinf_in_full" "mathri_asinf_in"
-  theorem_ := "Mathri.Atan.F32.IN.RowInst.asinf_in"
-  sound := ArcRow.asinIn_spec φ_ok rfl rows len Inst.asinf_in.sound (ArcRow.asinLowIR_eval _ _)
-    (ArcRow.asinLow_spec Inst.asinf_in.sound) _ _
+def acosfFn : Fn1I := AnyRow.fn 0#32 0x3f800000#32 false (AnyRow.kerSIR Data.T (some φ.H) acosSmallIR)
+  (AnyCr.acosFn.cold "acosf_in_full") "mathri_acosf_in"
+
+/-- **`mathri_acosf_in` keeps its promise in every rounding mode.** -/
+theorem acosfSpec (m : Mode) : AcosSpec32In (acosfFn.runM m) :=
+  AnyRow.acos_spec len φ_ok (by decide) rows AnyCr.acosFn_spec _ _ m
 
 /-- `mathri_acosf_in`. -/
 def acosf_in : CertifiedAcosfIn where
-  fn := ArcRow.inFn Data.T (some φ.H) Inst.acosf_in.fn
-    (ArcRow.acosLowIR Inst.acosf_in.fn "acosf_in_full") "acosf_in_full" "mathri_acosf_in"
+  fn := acosfFn
   theorem_ := "Mathri.Atan.F32.IN.RowInst.acosf_in"
-  sound := ArcRow.acosIn_spec φ_ok rfl rows len Inst.acosf_in.sound (ArcRow.acosLowIR_eval _ _)
-    (ArcRow.acosLow_spec Inst.acosf_in.sound) _ _
+  sound := acosfFn.runM_nearest ▸ acosfSpec .nearest
+
+/-- `mathri_acosf_in` in every rounding mode. -/
+def acosfAny : AnyModeIn where
+  F := acosfIn
+  onRun f := AcosSpec32In f
+  promise_iff f := by
+    show AcosSpec32In f.run ↔ AcosSpec32In (f.runM .nearest)
+    rw [f.runM_nearest]
+  fn := acosfFn
+  implThm := "Mathri.Atan.F32.IN.RowInst.acosf_in"
+  anyMode := acosfSpec
+  theorem_ := "Mathri.Atan.F32.IN.RowInst.acosfSpec"
 
 end Mathri.Atan.F32.IN.RowInst

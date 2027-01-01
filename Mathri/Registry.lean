@@ -3803,6 +3803,7 @@ def anyModesIn : List AnyModeIn :=
    Log1p.F32.IN.Gen.any, Log1p.F32.IN.Inst.any,
    Log2p1.F32.IN.Gen.any, Log2p1.F32.IN.NoFma.any,
    Atan.F32.IN.Gen.any, Atan.F32.IN.AnyCr.asinf_in false, Atan.F32.IN.AnyCr.asinf_in true,
+   Atan.F32.IN.RowInst.acosfAny,
    Asinh.F32.IN.Gen.asinhAny, Asinh.F32.IN.Inst.asinhAny,
    Asinh.F32.IN.Gen.acoshAny, Asinh.F32.IN.Inst.acoshAny, Asinh.F32.IN.Gen.atanhAny,
    Asinh.F32.IN.Inst.atanhAny, Sinh.F32.IN.Inst.tanhAny, Sinh.F32.IN.GenTanh.any, Sin.F32.IN.Inst.any,

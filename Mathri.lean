@@ -351,8 +351,8 @@ public import Mathri.Atan.F32.Geo.Check
 public import Mathri.Atan.F32.Geo.Fn
 public import Mathri.Atan.F32.Geo.Red
 public import Mathri.Atan.F32.Geo.Tier
-public import Mathri.Atan.F32.IN.Low
-public import Mathri.Atan.F32.IN.Row
+public import Mathri.Atan.F32.IN.AnyRow
+public import Mathri.Atan.F32.IN.AnyRowKer
 public import Mathri.Atan.F32.IN.RowInst
 public import Mathri.Atan.F32.IN.AnyCr
 public import Mathri.Atan.F32.IN.AnyCrCert
@@ -1032,6 +1032,7 @@ public import Mathri.Atanpi.F32.IN.RowInst
 public import Mathri.Atanpi.F32.IN.NoFma
 public import Mathri.Atanpi.F32.IN.WideFn
 public import Mathri.Atanpi.F32.IN.WideSpec
+public import Mathri.Atanpi.F32.IN.AnyRow
 public import Mathri.Atanpi.F32.IN.Shell
 public import Mathri.Atanpi.F32.IN.Spec
 public import Mathri.Atanpi.F32.P0.Atan2Gen

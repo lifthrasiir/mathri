@@ -1,5 +1,5 @@
 /-
-The binary32 `atanpif_in`, `asinpif_in` and `acospif_in` on every ordinary input
+The binary32 `atanpif_in` and the FMA-free `acospif_in` on every ordinary input
 without a call: in SPMD code a call of the slow path runs once per lane.
 
 * `atanpif_in`: a core in the manner of the binary64 `atanpi_p0` (one division, a table and a polynomial of
@@ -7,8 +7,8 @@ without a call: in SPMD code a call of the slow path runs once per lane.
   `2^25/π`; from there on the ends are constants. The rows of the scalar `atanpif_cr` would take less in
   scalar code, but an interval version has one program for scalar and SPMD code, whose lanes would read eight
   coefficients each;
-* `asinpif_in`, `acospif_in`: below `2^-6`, where the rows of `cr` end, a polynomial of degree 3 in `x²`
-  (`smallG`), from `2^-122`; for `acospi x` within an ulp of `1/2` the ends are constants.
+* `acospif_in`: a given kernel; for `acospi x` within an ulp of `1/2` the ends are constants (`constSlowIR`,
+  which the one with FMA, `Mathri.Atanpi.AnyRow`, takes too).
 
 `Rest S s`: `S` is a program of the slow path `s`, constants included.
 -/
@@ -16,7 +16,6 @@ module
 
 public import Mathri.Atanpi.F32.IN.Row
 public import Mathri.Atanpi.F64.P0.ZFn
-public import Mathri.Atanpi.F64.P0.AsinPoly
 import Mathri.F64.Word
 import Mathri.Atan.F64.FnEval
 
@@ -112,53 +111,6 @@ theorem coreWKIR_eval (Th : List (BitVec 64)) (aw : BitVec 32) (w : BitVec 64) (
   by_cases h : (w &&& 0x7fffffffffffffff#64).toNat < (0x3f70200000000000#64).toNat
   · rw [ite_eq_left h, ite_eq_left h, ite_eq_left h, ite_eq_left h]; rfl
   · rw [ite_eq_right h, ite_eq_right h, ite_eq_right h, ite_eq_right h]; rfl
-
-/-- `arcsin(z)/(π·z)` for `|z| < 2^-6`, on `z`. -/
-def smallG (z : Binary64) : Binary64 :=
-  ExecFloat.Binary.fma (z * z) (ExecFloat.Binary.fma (z * z) (ExecFloat.Binary.fma (z * z)
-    (d64 F64.P0.AsinPoly.wD3) (d64 F64.P0.AsinPoly.wD2)) (d64 F64.P0.AsinPoly.wD1)) (d64 wIPh)
-
-def smallGIR {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
-  .let_ "S" (.mul64 (v# 0) (v# 0))
-  (.fma64 (v# 0) (.fma64 (v# 0) (.fma64 (v# 0) (.f64 F64.P0.AsinPoly.wD3) (.f64 F64.P0.AsinPoly.wD2))
-    (.f64 F64.P0.AsinPoly.wD1)) (.f64 wIPh))
-
-/-- The kernel of the rows, or the polynomial below `2^-6`, on `[w, aw, x]`. -/
-def arcWideKIR (T : List (BitVec 64)) (H : Option Nat) : Exp [.u64, .u32, .f32] .f64 :=
-  .ite (.ult (v# 1) (.word 0x3c800000#32))
-    (.let_ "z" (.note (.rem "|x| < 2^-6: the series z*G(z^2) of asin(z)/pi.") (.ofBits64 (v# 0))) (.let_ "G" smallGIR (match H with
-      | none => .mul64 (v# 1) (v# 0)
-      | some _ => .fma64 (.neg64 (v# 1)) (v# 0) (.f64 wHalf64))))
-    (arcRowKIR T H)
-
-theorem smallGIR_eval {Γ : List Ty} (pool : Nat → Binary32) (z : Binary64) (ρ : Env Γ) :
-    smallGIR.evalP pool (.cons z ρ) = smallG z := rfl
-
-/-- The model of `arcWideKIR`. -/
-def arcWideK (T : List (BitVec 64)) (H : Option Nat) (aw : BitVec 32) (w : BitVec 64) : Binary64 :=
-  if aw.toNat < (0x3c800000#32).toNat then
-    match H with
-    | none => ExecFloat.Binary.ofNatBits w.toNat * smallG (ExecFloat.Binary.ofNatBits w.toNat)
-    | some _ => ExecFloat.Binary.fma (-(ExecFloat.Binary.ofNatBits w.toNat))
-        (smallG (ExecFloat.Binary.ofNatBits w.toNat)) (d64 wHalf64)
-  else Atan.ArcRow.ker T H aw w
-
-theorem arcWideKIR_eval {T : List (BitVec 64)} (hT : T.length = 1024) (H : Option Nat) (aw : BitVec 32)
-    (w : BitVec 64) (x : Binary32) (h : aw.toNat < 0x3f800000) :
-    (arcWideKIR T H).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons w (.cons aw (.cons x .nil))) =
-      arcWideK T H aw w := by
-  unfold arcWideKIR arcWideK
-  by_cases hc : aw.toNat < (0x3c800000#32).toNat
-  · rw [ite_eq_left hc]
-    refine (Atan.a64ite_T _ (by exact decide_eq_true hc)).trans ?_
-    cases H <;> rfl
-  · rw [ite_eq_right hc]
-    refine (Atan.a64ite_F _ (by exact decide_eq_false hc)).trans ?_
-    refine arcRowKIR_eval hT H aw w x ?_
-    have : (0x3c800000#32).toNat = 0x3c800000 := rfl
-    rw [BitVec.toNat_sub]
-    simp only [BitVec.toNat_ofNat]
-    omega
 
 /-! ## The programs -/
 
