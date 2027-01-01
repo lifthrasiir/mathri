@@ -1,20 +1,14 @@
 /-
 The binary64 `asinpi` and `acospi` outside round-to-nearest, in the caller's mode, for `|x| < 1`:
-the `_pN` programs with FMA run `atsFn` and `atcFn` (`Mathri.AltMode64`), and `_cr` first tries
+the work versions with FMA run `atsFn` and `atcFn` (`Mathri.AltMode64`), and `_cr` first tries
 `atsCRFn` (from `2^-1019` on) and `atcCRFn` (`Mathri.AltDir64`).
 -/
 module
 
 public import Mathri.Atanpi.F64.AnyMode.ArcFn
 public import Mathri.Atanpi.Promise
-public import Mathri.Atanpi.F64.P0.AsinArcGen
-public import Mathri.Atanpi.F64.P0.AcosArcGen
-public import Mathri.Atanpi.F64.P2.AsinGen
-public import Mathri.Atanpi.F64.P2.AcosGen
 public import Mathri.Atanpi.F64.P3.AsinGen
 public import Mathri.Atanpi.F64.P3.AcosGen
-public import Mathri.Atanpi.F64.P26.AsinGen
-public import Mathri.Atanpi.F64.P26.AcosGen
 public import Mathri.Atanpi.F64.P27.AsinGen
 public import Mathri.Atanpi.F64.P27.AcosGen
 public import Mathri.Promise.AltDir64
@@ -91,33 +85,15 @@ def acosAlt (c : CertifiedAcospi) (hp : 0 ≤ c.p) (name thm : String) : AltMode
     fun _ a => by cases a <;> exact Iff.rfl, ofAcospi c, atcFn name, wArHi,
     fun m hm => acos_spec hp c.sound name m hm, thm⟩
 
-def asinpi_p0 : AltMode64 :=
-  asinAlt F64.P0.AsinArcGen.p0 (by decide) "mathri_asinpi_p0_any"
-    "Mathri.Atanpi.F64.AnyMode.ArcInst.asinpi_p0"
-def asinpi_p2 : AltMode64 :=
-  asinAlt F64.P2.AsinGen.p2 (by decide) "mathri_asinpi_p2_any"
-    "Mathri.Atanpi.F64.AnyMode.ArcInst.asinpi_p2"
 def asinpi_p3 : AltMode64 :=
   asinAlt F64.P3.AsinGen.p3 (by decide) "mathri_asinpi_p3_any"
     "Mathri.Atanpi.F64.AnyMode.ArcInst.asinpi_p3"
-def asinpi_p26 : AltMode64 :=
-  asinAlt F64.P26.AsinGen.p26 (by decide) "mathri_asinpi_p26_any"
-    "Mathri.Atanpi.F64.AnyMode.ArcInst.asinpi_p26"
 def asinpi_p27 : AltMode64 :=
   asinAlt F64.P27.AsinGen.p27 (by decide) "mathri_asinpi_p27_any"
     "Mathri.Atanpi.F64.AnyMode.ArcInst.asinpi_p27"
-def acospi_p0 : AltMode64 :=
-  acosAlt F64.P0.AcosArcGen.p0 (by decide) "mathri_acospi_p0_any"
-    "Mathri.Atanpi.F64.AnyMode.ArcInst.acospi_p0"
-def acospi_p2 : AltMode64 :=
-  acosAlt F64.P2.AcosGen.p2 (by decide) "mathri_acospi_p2_any"
-    "Mathri.Atanpi.F64.AnyMode.ArcInst.acospi_p2"
 def acospi_p3 : AltMode64 :=
   acosAlt F64.P3.AcosGen.p3 (by decide) "mathri_acospi_p3_any"
     "Mathri.Atanpi.F64.AnyMode.ArcInst.acospi_p3"
-def acospi_p26 : AltMode64 :=
-  acosAlt F64.P26.AcosGen.p26 (by decide) "mathri_acospi_p26_any"
-    "Mathri.Atanpi.F64.AnyMode.ArcInst.acospi_p26"
 def acospi_p27 : AltMode64 :=
   acosAlt F64.P27.AcosGen.p27 (by decide) "mathri_acospi_p27_any"
     "Mathri.Atanpi.F64.AnyMode.ArcInst.acospi_p27"

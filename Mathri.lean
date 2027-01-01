@@ -1083,7 +1083,7 @@ public import Mathri.Atanpi.F64.AccSpecSin
 public import Mathri.Atanpi.F64.AnyMode.ArcFn
 public import Mathri.Atanpi.F64.AnyMode.ArcInst
 public import Mathri.Atanpi.F64.AnyMode.ArcSpec
-public import Mathri.Atanpi.F64.AnyMode.Atan2FarSpec
+public import Mathri.Atanpi.F64.AnyMode.AsinPoly
 public import Mathri.Atanpi.F64.AnyMode.Atan2Fn
 public import Mathri.Atanpi.F64.AnyMode.Atan2Inst
 public import Mathri.Atanpi.F64.AnyMode.Atan2RowFn
@@ -1097,6 +1097,11 @@ public import Mathri.Atanpi.F64.AnyMode.Fn
 public import Mathri.Atanpi.F64.AnyMode.In
 public import Mathri.Atanpi.F64.AnyMode.Inst
 public import Mathri.Atanpi.F64.AnyMode.Mul
+public import Mathri.Atanpi.F64.AnyMode.QuickFn
+public import Mathri.Atanpi.F64.AnyMode.QuickInst
+public import Mathri.Atanpi.F64.AnyMode.QuickKer
+public import Mathri.Atanpi.F64.AnyMode.QuickRed
+public import Mathri.Atanpi.F64.AnyMode.QuickSpec
 public import Mathri.Atanpi.F64.AnyMode.NoFma.AsinTiny
 public import Mathri.Atanpi.F64.AnyMode.NoFma.Atan2Fn
 public import Mathri.Atanpi.F64.AnyMode.NoFma.Atan2In
@@ -5177,7 +5182,7 @@ public import Mathri.Sin.F64.CR.LinKernel
 public import Mathri.F64.FixOut
 public import Mathri.F64.Hi26
 public import Mathri.F64.InShellM
-public import Mathri.F64.ModeBias
+public import Mathri.F64.ModeAbs
 public import Mathri.F64.ModeDD
 public import Mathri.F64.ModeEnds
 public import Mathri.F64.ModeNear

@@ -698,6 +698,7 @@ public import Mathri.Atan2.F64.AnyMode.Inst
 public import Mathri.Atanpi.F64.AnyMode.In
 public import Mathri.Atanpi.F64.AnyMode.Inst
 public import Mathri.Atanpi.F64.AnyMode.ArcInst
+public import Mathri.Atanpi.F64.AnyMode.QuickInst
 public import Mathri.Atanpi.F64.AnyMode.Atan2Inst
 public import Mathri.Sinh.F64.AnyMode.TanhDdInst
 public import Mathri.Compoundn.F32.AnyMode.Fn
@@ -5670,11 +5671,11 @@ def altModes64 : List AltMode64 :=
     Atanpi.F64.AnyMode.Inst.atanpi_p0, Atanpi.F64.AnyMode.Inst.atanpi_p0V,
     Atanpi.F64.AnyMode.Inst.atanpi_p4, Atanpi.F64.AnyMode.Inst.atanpi_p13,
     Atanpi.F64.AnyMode.Inst.atanpi_p27, Atanpi.F64.AnyMode.Inst.atanpi_p28,
-    Atanpi.F64.AnyMode.ArcInst.asinpi_p0, Atanpi.F64.AnyMode.ArcInst.asinpi_p2,
-    Atanpi.F64.AnyMode.ArcInst.asinpi_p3, Atanpi.F64.AnyMode.ArcInst.asinpi_p26,
-    Atanpi.F64.AnyMode.ArcInst.asinpi_p27, Atanpi.F64.AnyMode.ArcInst.acospi_p0,
-    Atanpi.F64.AnyMode.ArcInst.acospi_p2, Atanpi.F64.AnyMode.ArcInst.acospi_p3,
-    Atanpi.F64.AnyMode.ArcInst.acospi_p26, Atanpi.F64.AnyMode.ArcInst.acospi_p27]
+    Atanpi.F64.AnyMode.NoFma.Pn.asinpi_p0Fma, Atanpi.F64.AnyMode.NoFma.Pn.asinpi_p2Fma,
+    Atanpi.F64.AnyMode.ArcInst.asinpi_p3, Atanpi.F64.AnyMode.NoFma.Pn.asinpi_p26Fma,
+    Atanpi.F64.AnyMode.ArcInst.asinpi_p27, Atanpi.F64.AnyMode.QuickInst.acospi_p0,
+    Atanpi.F64.AnyMode.QuickInst.acospi_p2, Atanpi.F64.AnyMode.ArcInst.acospi_p3,
+    Atanpi.F64.AnyMode.QuickInst.acospi_p26, Atanpi.F64.AnyMode.ArcInst.acospi_p27]
 
 /-- The same for the programs of FMA-free ladders. -/
 def altModes64NoFma : List AltMode64 :=
