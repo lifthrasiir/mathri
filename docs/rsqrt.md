@@ -64,24 +64,35 @@ What `_cr` assumes beyond the standard axioms of Lean (see the [README](../READM
 
 ## `mathri_rsqrt_cr` with FMA
 
-With FMA and in round-to-nearest, `mathri_rsqrt_cr` (`Mathri/Rsqrt/F64/CR/Fast.lean`) takes the
-reciprocal and the root separately on `2^-900 ≤ x < 2^1000` (one comparison of words), and the
-error of each exactly by one FMA:
+With FMA, in every rounding mode and in the caller's, `mathri_rsqrt_cr` (`Mathri/Rsqrt/F64/CR/FastSpec.lean`) takes the
+reciprocal and the root separately on `2^-960 ≤ x < 2^1020` (one comparison of words), and the
+error of each by one FMA (`fastLetsIR` in `CR/Fast.lean`):
 
     t  = 1/x                 ta = t·x - 1       the division and the root run side by side
     s  = √x                  sg = s² - x
     p  = s·t                 pe = s·t - p
     q  = sg·(t/2) + ta       tl = pe - p·q
-    (bits(tl) + 1024) mod 2^49 < 2048   → the integer program below, called cold
+    ((bits(tl) + 1024) mod 2^48 - 2048) | (bits(|tl|) - (1446·2^52 - bits(x)/2)) < 0
+                                        → the integer program below, called cold
     otherwise                           → p + tl
 
-`p + tl` is within `2^-101/√x` of `1/√x`, and `|tl| ≤ 3.2·2^-53/√x` (`fast_err` in
-`CR/FastErr.lean`). The test reads the word of `tl` alone (`CR/Mant.lean`): the binary64 values and
+Every relative error is at most `2^-52` in a directed mode, twice that of round-to-nearest, and `s² - x` need not be a
+binary64 and is rounded once. That leaves `p + tl` within `2^-100/√x` of `1/√x`, and `|tl| ≤ 3.2·2^-52/√x` (`fast_errM` in
+`CR/FastMode.lean`). The test reads the word of `tl` (`CR/MantM.lean`): the binary64 values and
 midpoints near `p` lie at `p` plus multiples of a quarter ulp of `p`, and a `tl` that close to one of
-them has a word within 1024 of a multiple of `2^49` (`mant_round`). So away from those words `p + tl` and
-`1/√x` round alike, and the last addition gives `RN(1/√x)` (`fast_rn`). About one input in `2^38` takes the
-cold call, and so do the exact results (`x = 4^k`, `tl = 0`) and the other `x`. The directed modes run the
-integer program too, but not by a cold call, so that an SPMD version runs it on all its lanes at once.
+them has a word within 1024 of a multiple of `2^48`. Its second half bounds `|tl|` from below, by about `2^-88/√x`, with an
+estimate of `1/√x` from the exponent of `x`: near `tl = 0`, where `p` itself is the value to stay away from, the last bits tell nothing.
+So where the test passes, `p + tl` and `1/√x` lie in one open cell of the grid of values and midpoints, and round alike in
+every mode (`fast_rm`). About one input in `2^37` takes the
+cold call, and so do the exact results (`x = 4^k`, `tl = 0`) and the other `x`.
+
+On the M4 the SPMD versions run `mathri_rsqrt_cr_wide` (`CR/FastWide.lean`), on `2^-1022 ≤ x < 2^1020`. Below `2^-960` the
+residual `s² - x` underflows, so that kernel takes the error of the root from `s·p - 1`:
+
+    e  = (s·p - 1) + (t·x - 1)          tl = pe - p·e          → p + tl/2
+
+within `18·2^-104/√x` (`wide_err`), with the same test. It has fewer operations in a longer chain, and on inputs of every magnitude
+almost no lane takes the cold call, which for the other kernel is one in 30. With eight lanes of AVX-512 the first is faster.
 
 ## `mathri_rsqrt_cr` without FMA
 
@@ -123,9 +134,9 @@ side wherever `|fr| ≥ 256`. No table, no FMA, no `__int128`.
 
 ## `mathri_rsqrt_p2`: a square root and a division
 
-On `2^-900 ≤ x < 2^1000`, `mathri_rsqrt_p2` (`Mathri/Rsqrt/F64/P2/Quick.lean`) is `√x·(1/x)`: the root and
+On `2^-1022 ≤ x < 2^1020`, `mathri_rsqrt_p2` (`Mathri/Rsqrt/F64/P2/Quick.lean`) is `√x·(1/x)`: the root and
 the division run side by side, where in `1/√x` the division waits for the root. Its three roundings leave it within
-`3.2·2^-53/√x` (`fast_err`), below 4 ulp. On the other `x` it calls `1.0/sqrt(x)` cold. The
+`3.8·2^-53/√x` (`side_err`), below 4 ulp. On the other `x` it calls `1.0/sqrt(x)` cold. The
 SPMD versions run `1.0/sqrt(x)` on every `x` instead, as `mathri_rsqrt_p2_div` (`P2/GenDiv.lean`): the divider of a
 vector takes the root and the division one after the other, and the cold calls cost much on log-uniform `x`.
 
@@ -173,17 +184,26 @@ round-to-nearest. The proofs use no table-maker's-dilemma axiom. That of the int
 
 ## `mathri_rsqrt_in`
 
-In round-to-nearest, on every positive normal `x`, `mathri_rsqrt_in` (`Mathri/Rsqrt/F64/IN/Quick.lean`) makes
+In round-to-nearest, on every positive normal `x`, `mathri_rsqrt_in` (`Mathri/Rsqrt/F64/IN/Near.lean`, `IN/Quick.lean`) makes
 `y = x·4^-i` in `[1/2, 2)` from the word of `x`, runs the kernel of `mathri_rsqrt_cr` on `y`, down to `p` and `tl`, and
 rounds twice: `p + (tl - w)` and `p + (tl + w)`, `w` half a unit of the binade of `p` less a `2^-43`rd part. With `-i` added
 to their exponents they are `lo` and `hi`. If the two are neighbours in one binade, they enclose `1/√x` strictly, since
 `p + tl` is within `2^-101/√y` of `1/√y` (`Mathri.F64.NbrS`, `enclX_scale`). Otherwise, on the exact results (`x = 4^k`) and
 about one other input in `2^42`, and on the other `x`, it calls the program below cold. Without the scaling, one in fourteen of the
 log-uniform `x` would be out of the range of the residuals, and a vector with one such lane would run both programs.
-
 Without FMA (`IN/NoFma/Quick.lean`) the kernel is that of `cr` without FMA, and the rest is the same.
 
-The cold program, which also runs in the other modes (`Mathri/Rsqrt/F64/IN/Fn.lean`), is the integer
+In the directed modes, with FMA, it runs the kernel of `mathri_rsqrt_cr_wide` and its test, on `2^-1022 ≤ x < 2^1020`, in the
+caller's mode, and rounds once (`IN/Wide.lean`):
+
+    r  = p + tl/2                       ρ = tl/2 + (p - r)
+    lo = bits(r) - (ρ < 0),  hi = lo + 1
+
+Where the test passes, `p + tl/2` and `1/√x` lie in one open cell of the values and midpoints, so `r` is one of the two
+binary64 around `1/√x` in any mode, and the sign of `ρ` tells which (`Mathri.F64.side_encl`). Otherwise it calls the
+program below cold. This one is proved in every mode, but in round-to-nearest the other has the shorter latency on x86.
+
+The cold program, which also runs in the other modes without FMA (`Mathri/Rsqrt/F64/IN/Fn.lean`), is the integer
 program of `mathri_rsqrt_cr` up to the point `b`, the
 side and the scale, and replaces the last rounded addition by the end words of the cell of the
 54-bit grid that holds `1/√x` (`Mathri.F64.cellPtIn`, shared with `mathri_cbrt_in`,
