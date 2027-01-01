@@ -4839,9 +4839,11 @@ public import Mathri.Sin.F64.AnyMode.NoFma.Inst
 public import Mathri.Sin.F64.AnyMode.NoFma.PHF
 public import Mathri.Sin.F64.AnyMode.NoFma.Red
 public import Mathri.Sin.F64.AnyMode.NoFma.Spec
+public import Mathri.Sin.F64.AnyMode.PHF
 public import Mathri.Sin.F64.AnyMode.Real
 public import Mathri.Sin.F64.AnyMode.Red
 public import Mathri.Sin.F64.AnyMode.Spec
+public import Mathri.Sin.F64.AnyMode.WideRed
 public import Mathri.Sin.F64.Approx
 public import Mathri.Sin.F64.Core
 public import Mathri.Sin.F64.CR.Acc
@@ -4952,6 +4954,7 @@ public import Mathri.F64.Quick
 public import Mathri.F64.QuickLin
 public import Mathri.F64.QuotNoFmaM
 public import Mathri.F64.TinyStep
+public import Mathri.F64.TinyStepFma
 public import Mathri.F64.TwoProdM
 public import Mathri.IR.LinShrV
 public import Mathri.IR.Mode64
@@ -5715,6 +5718,7 @@ public import Mathri.Tan.F32.P3.RatRed
 public import Mathri.Tan.F32.Tiny
 public import Mathri.Tan.F32.IN.Quick
 public import Mathri.Tan.F32.IN.RowInst
+public import Mathri.Tan.F64.AnyMode.Apx
 public import Mathri.Tan.F64.AnyMode.Fn
 public import Mathri.Tan.F64.AnyMode.Inst
 public import Mathri.Tan.F64.AnyMode.NoFma.Acc
@@ -5725,11 +5729,14 @@ public import Mathri.Tan.F64.AnyMode.NoFma.Inst
 public import Mathri.Tan.F64.AnyMode.NoFma.Kernel
 public import Mathri.Tan.F64.AnyMode.NoFma.Quick
 public import Mathri.Tan.F64.AnyMode.NoFma.Spec
+public import Mathri.Tan.F64.AnyMode.QuickQuot
 public import Mathri.Tan.F64.AnyMode.Quot
 public import Mathri.Tan.F64.AnyMode.QuotNorm
 public import Mathri.Tan.F64.AnyMode.QuotReal
 public import Mathri.Tan.F64.AnyMode.Side
 public import Mathri.Tan.F64.AnyMode.Spec
+public import Mathri.Tan.F64.AnyMode.Wide
+public import Mathri.Tan.F64.AnyMode.WideSpec
 public import Mathri.Tan.F64.CR.Acc
 public import Mathri.Tan.F64.CR.AccDiv
 public import Mathri.Tan.F64.CR.Fn
