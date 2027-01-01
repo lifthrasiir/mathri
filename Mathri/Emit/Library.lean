@@ -114,6 +114,8 @@ structure Prog where
   /-- The FMA-free program that the one with hardware FMA runs outside round-to-nearest, the theorem, and
   where (`Mathri.Registry.altInsFma`, `altDirsFma`, `altModes64On`, `tryModesOn`). -/
   onAlt : Option (String × String × Registry.Reach) := none
+  /-- The same for a program with an FMA (`Mathri.Registry.tryInsFma`). -/
+  onAltF : Option (String × String × Registry.Reach) := none
   /-- The theorem that the correctly rounded program rounds in every mode itself
   (`Mathri.Registry.crModes32`): it is printed without the guard and without a cold path. -/
   crMode : Option String := none
@@ -1365,6 +1367,21 @@ def withAltIn (p : Prog) : Except String Prog := do
     let old (L : Option Nat) : Code := match L with | none => p.code | some L => p.vcode L
     let c := onCode p.name r where_ old old none
     q := { q with code := c none, vcode := fun L => c (some L), onAlt := some (implName r.altName, thm, where_) }
+  if let some (a, where_) := reg.tryInsFma.find? fun (a, _) => a.F.progs.name a.fn == p.name then
+    let k := a.F.progs
+    if !k.hasFma a.fn || p.nf.isNone then
+      throw s!"{p.name}: in Registry.tryInsFma, but the program or the interval version has no FMA"
+    if k.hasFail a.fn || p.fails then throw s!"{p.name}: in Registry.tryInsFma, but one of the programs can fail"
+    let g := InKind.rename k a.fn (anyName p.name)
+    let r : Alt64Ref := { name := p.name, implThm := "", acc := .cr, is64 := k.is64, sig := Sig.of k.arity k.intArg,
+                          altName := anyName p.name, fma := true, code := printInFn "in" k g,
+                          vcode := printInVec "in" k g, dom := .notNaNIn, theorem_ := a.theorem_ }
+    let q₀ := q
+    let c (L : Option Nat) : Code := match useOf where_ L with
+      | none => match L with | none => q₀.code | some L => q₀.vcode L
+      | some .all => alt64Code p.name r L (match L with | none => p.code | some L => p.vcode L)
+      | some _ => fun _ => throw s!"{p.name}: in Registry.tryInsFma on some targets only"
+    q := { q with code := c none, vcode := fun L => c (some L), onAltF := some (implName r.altName, a.theorem_, where_) }
   return { q with nf := some (alt64Code p.name r none c, fun L => alt64Code p.name r (some L) (v L) (nfUse p.name L), t),
                   naxiom := if p.nf.isSome then p.naxiom else p.axiom_, nfAltIn := alt }
 
@@ -2226,6 +2243,9 @@ def check : IO (Option Checked) := do
   for a in reg.tryInsNoFma do
     if !progs.any (fun q => q.nfAltIn.isSome && q.name == a.F.progs.name a.fn) then
       fail s!"Registry.tryInsNoFma: {a.F.progs.name a.fn} reaches no program"
+  for (a, _) in reg.tryInsFma do
+    if !progs.any (fun q => q.onAltF.isSome && q.name == a.F.progs.name a.fn) then
+      fail s!"Registry.tryInsFma: {a.F.progs.name a.fn} reaches no program"
   for a in reg.tryInsNoFmaF do
     if !progs.any (fun q => q.nfAltIn.isSome && q.name == a.F.progs.name a.fn) then
       fail s!"Registry.tryInsNoFmaF: {a.F.progs.name a.fn} reaches no program"
@@ -2320,6 +2340,9 @@ def emit (base : System.FilePath) : IO UInt32 := do
        | none => "") ++
       (match p.nfAltIn with
        | some (g, t) => s!"\n   Without hardware FMA, in the directed rounding modes: {g}, without a change of mode, Lean: {t}"
+       | none => "") ++
+      (match p.onAltF with
+       | some (g, t, r) => s!"\n   With hardware FMA, in the directed rounding modes: {g} without a change of mode ({", ".intercalate (r.m4.map fun n => if n == 1 then "scalar" else s!"_x{n}")}), unless it returns NaN, Lean: {t}"
        | none => "") ++
       (match p.onAlt with
        | some (g, t, r) =>
