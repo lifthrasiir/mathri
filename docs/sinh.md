@@ -147,7 +147,7 @@ With FMA, `p0` and the tiers below it run on the tables and reductions of [the f
 
   In exact numbers that is `p0`'s formula, whose error bound it takes (`tq_formula`, `tq_formulaB`). The largest error found is 1.02 ulp.
 
-`cosh_p2` stays under the `_p2` to `_p5` names of the SPMD versions; `sinh_p2` and `tanh_p2` are work versions with FMA. In the directed modes the programs run `sha`, `cha` and `tha` ([below](#directed-rounding-modes)).
+`cosh_p2` stays under the `_p2` to `_p5` names of the SPMD versions; `sinh_p2` and `tanh_p2` are work versions with FMA. In the directed modes the programs run others ([below](#directed-rounding-modes)).
 
 ### The second stages of `cr`
 
@@ -323,9 +323,17 @@ Without FMA, the directed modes of `cosh_p0` and `cosh_p2` select the main range
 
 `tha_spec` (`TanhPath.lean`) makes it faithful in round-down, round-up and round-toward-zero below the bound (the quotient within `2^-60` relatively, `thaRatio_real` in `TanhNDErr.lean`), and `tanh_alt64_spec` (`TanhInst.lean`) gives `TanhSpec64` with `p = 0` in every mode, and so the `p = 2` of `tanh_p2`. In round-down, round-up and round-toward-zero, with FMA, `tanh_p0` goes from 166 / 166 to 91.3 / 16.1 cycles and `_x8` from 257 / 30.7 to 189 / 15.4.
 
-The entries of the programs with FMA run these programs on every input, the infinities and NaN included, so no call changes the mode ([`Full.lean`](../Mathri/Sinh/F64/AnyMode/Full.lean), `FullSinh.lean`, `FullCosh.lean`, `FullTanh.lean`, `FullInst.lean`). In front of them (`near`) stand two tests that hardly ever change over inputs of one kind:
+With FMA, `sinh` and `cosh` no longer run those two programs in the directed modes but the kernel of [their tables](#on-the-tables-of-cr), proved in every mode ([`HypFn.lean`](../Mathri/Sinh/F64/AnyMode/HypFn.lean); `HypRed.lean`, `HypQ.lean`, `HypSum.lean`): one reduction `a = k·log 2/512 + r` for both exponentials, for `|x| < 620`. Adding the shifter gives either integer next to `a·512/log 2`, so `|r|` reaches `log 2/512`, twice as far as in round-to-nearest. The polynomial therefore has one term more, Taylor's of degree 5:
 
-    S ≤ |x| < H               near                                    S = 2^-26 (tanh: 2^-27), H = 700 (tanh: 19.06…)
+    e = fma(r², 1/24, 1/2);  f = fma(r², 1/120, 1/6)
+    qp = fma(r², fma(r, f, e), r + fma(lp, r, lp));    qm = fma(r², fma(-r, f, e), fma(-lm, r, lm) - r)
+    h = tp ∓ tm;  l = fma(tp, qp, fma(∓tm, qm, (tp - h) ∓ tm));  fixDD(h, l)
+
+`h + l` is within `10.6·2^-62·cosh a` of the value in every mode (`hySinhV`, `hyCoshV`), and `cosh a ≤ 16.04·sinh a` from `1/16` up, below which `sinh` has its polynomial: both are faithful (`hySinh_faithful`, `hyCosh_faithful`). Every `pN` with FMA runs them, `p5` as well.
+
+The entries of the programs with FMA run these programs on every input, the infinities and NaN included, so no call changes the mode ([`Full.lean`](../Mathri/Sinh/F64/AnyMode/Full.lean), `FullSinh.lean`, `FullCosh.lean`, `FullTanh.lean`, `FullInst.lean`, `HypInst.lean`). In front of them (`near`) stand two tests that hardly ever change over inputs of one kind:
+
+    S ≤ |x| < H               near                                    S = 2^-26 (tanh: 2^-27), H = 620 (tanh: 19.06…)
     |x| < S or B ≤ |x| < ∞    x or 1 for a tiny x, ±∞ or ±1 for a huge one: one select       B = 711 (tanh: 19.06…)
     otherwise                 the program without FMA, which squares e^(a/2) next to overflow; the infinities, NaN
 
