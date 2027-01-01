@@ -1,8 +1,8 @@
 /-
-The correctly rounded binary64 `tan` of the SPMD versions (`tanCRvFn`), in round-to-nearest with FMA: the two-stage
+The correctly rounded binary64 `tan` (`tanCRvFn`; `vec` for the SPMD versions), in round-to-nearest with FMA: the two-stage
 program (`Mathri.Tan.tqFn`) for `2^-26 ≤ |x| < 2^30`, and for any other input (`tanCRwFn`) `x` itself where it is tiny,
 or the first stage of the directed modes on the wide reduction (`Mathri.Tan.tanWQT`) with its rounding test, and a
-correctly rounded `slow` where that fails: no vector runs the second stage lane by lane only because `x` is large.
+correctly rounded `slow` where that fails: no input runs the second stage only because it is large.
 -/
 module
 
@@ -37,28 +37,28 @@ set_option exponentiation.threshold 2000
 def wTanWN : Nat := 0x3c24800000000000
 
 /-- The first stage of the directed modes, in round-to-nearest. -/
-noncomputable def tanCRz (ws : List (BitVec 64)) (x : Binary64) : Binary64 :=
-  zivDD .nearest (ExecFloat.Binary.ofNatBits wTanWN) (tanWQT true ws .nearest x).1 (tanWQT true ws .nearest x).2
+noncomputable def tanCRz (vec : Bool) (ws : List (BitVec 64)) (x : Binary64) : Binary64 :=
+  zivDD .nearest (ExecFloat.Binary.ofNatBits wTanWN) (tanWQT vec ws .nearest x).1 (tanWQT vec ws .nearest x).2
 
 /-- The program of the inputs out of the short path's range. -/
-def tanCRwFn (ws : List (BitVec 64)) (name sname : String) (slow : Fn1D) : Fn1D := ⟨name,
+def tanCRwFn (vec : Bool) (ws : List (BitVec 64)) (name sname : String) (slow : Fn1D) : Fn1D := ⟨name,
   .let_ "ux" (.bits64 (v# 0))
   (.let_ "ax" (.and (v# 0) (.word (0x7fffffffffffffff#64)))
   (.ite (.ult (v# 0) (.word wAnInf))
     (.ite (.ult (v# 0) (.word wAnLo))
       (.note (.rem "|x| < 2^-27: the result rounds to x.") (.flag .underflow (v# 2) (v# 2)))
-      (.let_ "y" (.unpack (ts := [.f64, .f64]) (names := ["q", "t"]) (tanWQTIR true ws) (zivDDIR wTanWN))
+      (.let_ "y" (.unpack (ts := [.f64, .f64]) (names := ["q", "t"]) (tanWQTIR vec ws) (zivDDIR wTanWN))
         (.ite (.expect (.ult (.and (.bits64 (v# 0)) (.word (0x7fffffffffffffff#64))) (.word wAnInf)) true)
           (v# 0) (.call (ps := [.f64]) sname .cold slow.body (.tcons (v# 3) .tnil) (params := ["x"])))))
     (.note (.rem "Inf or NaN.") (.flag .invalid (v# 2) (.ofBits64 (.word (0x7ff8000000000000#64)))))))⟩
 
-theorem tanCRwFn_run (ws : List (BitVec 64)) (name sname : String) (slow : Fn1D) (x : Binary64) :
-    (tanCRwFn ws name sname slow).run x =
+theorem tanCRwFn_run (vec : Bool) (ws : List (BitVec 64)) (name sname : String) (slow : Fn1D) (x : Binary64) :
+    (tanCRwFn vec ws name sname slow).run x =
       if alt64Cond wAnInf x then
         if alt64Cond wAnLo x then x
-        else if alt64Cond wAnInf (tanCRz ws x) then tanCRz ws x else slow.run x
+        else if alt64Cond wAnInf (tanCRz vec ws x) then tanCRz vec ws x else slow.run x
       else ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat := by
-  have h := tanWQTIR_evalM true ws .nearest x
+  have h := tanWQTIR_evalM vec ws .nearest x
   have hs : slow.body.evalM .nearest (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) = slow.run x := by
     rw [← Fn1D.runM_nearest]; rfl
   unfold env3 at h
@@ -82,16 +82,16 @@ private theorem tqKerM_nearest (ws : List (BitVec 64)) (i : BitVec 32) (rh rl r 
 
 /-- **The quotient in round-to-nearest**, within `292·2^-69` with any reduction that `wRedM_ok` describes: the bound
 of the first stage of `mathri_tan_cr`, where in the directed modes the roundings are twice as large. -/
-private theorem tanWQ_nearest {T : D1Tab} (hok : T.ok = true)
+private theorem tanWQ_nearest (vec : Bool) {T : D1Tab} (hok : T.ok = true)
     (hcr : d1TabCR T.qs Mathri.Sin.F64.CR.AccTableData.c64T = true) (hw : tabRot T.ws = true)
     {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x|) :
-    Fin64 (tanWQ true T.ws .nearest x).1 ∧ Fin64 (tanWQ true T.ws .nearest x).2.1 ∧
-      Fin64 (tanWQ true T.ws .nearest x).2.2 ∧
-      |val (tanWQ true T.ws .nearest x).1 + val (tanWQ true T.ws .nearest x).2.1 * val (tanWQ true T.ws .nearest x).2.2 -
+    Fin64 (tanWQ vec T.ws .nearest x).1 ∧ Fin64 (tanWQ vec T.ws .nearest x).2.1 ∧
+      Fin64 (tanWQ vec T.ws .nearest x).2.2 ∧
+      |val (tanWQ vec T.ws .nearest x).1 + val (tanWQ vec T.ws .nearest x).2.1 * val (tanWQ vec T.ws .nearest x).2.2 -
         Real.tan (val x)| ≤ 292 / 2 ^ 69 * |Real.tan (val x)| ∧
-      |val (tanWQ true T.ws .nearest x).2.1 * val (tanWQ true T.ws .nearest x).2.2| ≤
+      |val (tanWQ vec T.ws .nearest x).2.1 * val (tanWQ vec T.ws .nearest x).2.2| ≤
         1 / 2 ^ 32 * |Real.tan (val x)| := by
-  obtain ⟨K, hidx, frh, frl, hr, hh, hrh0, hρ1, hrel⟩ := wRedM_ok true .nearest hx hlo
+  obtain ⟨K, hidx, frh, frl, hr, hh, hrh0, hρ1, hrel⟩ := wRedM_ok vec .nearest hx hlo
   have hs1 := tnSin_low hx hlo
   have hc1 := Mathri.Cos.d1_cos_lower (onGrid_val hx) (abs_val_lt_1024 hx)
   have rel := tw_rel (onGrid_val hx) hlo
@@ -144,16 +144,16 @@ private theorem tanWQ_nearest {T : D1Tab} (hok : T.ok = true)
   obtain ⟨fr, vr⟩ := addM_spec .nearest frh frl (by
     have : (1 : ℝ) ≤ 2 ^ (1023 : ℤ) := one_le_zpow₀ (by norm_num) (by norm_num)
     linarith only [hρ1, this])
-  have hrr : |val (ExecFloat.Binary.add (wRedM true .nearest x).2.1 (wRedM true .nearest x).2.2 .nearest) -
-      (val (wRedM true .nearest x).2.1 + val (wRedM true .nearest x).2.2)| ≤
-      3 / 2 * (1 / 9007199254740992) * |val (wRedM true .nearest x).2.1 + val (wRedM true .nearest x).2.2| +
+  have hrr : |val (ExecFloat.Binary.add (wRedM vec .nearest x).2.1 (wRedM vec .nearest x).2.2 .nearest) -
+      (val (wRedM vec .nearest x).2.1 + val (wRedM vec .nearest x).2.2)| ≤
+      3 / 2 * (1 / 9007199254740992) * |val (wRedM vec .nearest x).2.1 + val (wRedM vec .nearest x).2.2| +
         1 / 2 ^ 190 := by
-    have h := weaken_η (roundAt_err (val (wRedM true .nearest x).2.1 + val (wRedM true .nearest x).2.2))
+    have h := weaken_η (roundAt_err (val (wRedM vec .nearest x).2.1 + val (wRedM vec .nearest x).2.2))
     rw [vr]
-    linarith only [h, abs_nonneg (val (wRedM true .nearest x).2.1 + val (wRedM true .nearest x).2.2)]
+    linarith only [h, abs_nonneg (val (wRedM vec .nearest x).2.1 + val (wRedM vec .nearest x).2.2)]
   have sc1 : s * c ≤ 1 := (mul_le_mul sb cb c0 (by norm_num)).trans (by norm_num)
-  have H : TqIn sh sl ch cl (wRedM true .nearest x).2.1 (wRedM true .nearest x).2.2
-      (ExecFloat.Binary.add (wRedM true .nearest x).2.1 (wRedM true .nearest x).2.2 .nearest) K (val x)
+  have H : TqIn sh sl ch cl (wRedM vec .nearest x).2.1 (wRedM vec .nearest x).2.2
+      (ExecFloat.Binary.add (wRedM vec .nearest x).2.1 (wRedM vec .nearest x).2.2 .nearest) K (val x)
       (val x - K * Real.pi / 128) :=
     { fsh := f0, fsl := f1, fch := f2, fcl := f3, frh := frh, frl := frl, fr := fr, rowS := hS,
       rowC := hC, tS := tS, tC := tC, hh := hh, hrh0 := hrh0, hρ1 := hρ1,
@@ -169,21 +169,21 @@ private theorem tanWQ_nearest {T : D1Tab} (hok : T.ok = true)
   exact ⟨fq, frm, fi, r1, r2⟩
 
 /-- **The rounding test**: NaN or `tan x` rounded to nearest. -/
-private theorem tanCRz_spec {T : D1Tab} (hok : T.ok = true)
+private theorem tanCRz_spec (vec : Bool) {T : D1Tab} (hok : T.ok = true)
     (hcr : d1TabCR T.qs Mathri.Sin.F64.CR.AccTableData.c64T = true) (hw : tabRot T.ws = true)
     {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x|) :
-    tanCRz T.ws x = ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat ∨
-      IsRound .nearest (Real.tan (val x)) (tanCRz T.ws x) := by
-  obtain ⟨fq, fr, fi, e1, e2⟩ := tanWQ_nearest hok hcr hw hx hlo
+    tanCRz vec T.ws x = ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat ∨
+      IsRound .nearest (Real.tan (val x)) (tanCRz vec T.ws x) := by
+  obtain ⟨fq, fr, fi, e1, e2⟩ := tanWQ_nearest vec hok hcr hw hx hlo
   obtain ⟨y1, y2⟩ := tnTan_range hx hlo
   obtain ⟨fE, vE⟩ := wTanWN_val
   have hy0 := abs_nonneg (Real.tan (val x))
   have big : (2 : ℝ) ^ 64 ≤ 2 ^ (1023 : ℤ) := two64_le
   obtain ⟨ft, vt⟩ := mulM_spec .nearest fr fi (by linarith only [e2, y2, big])
-  have et := weaken_η (roundAt_err (val (tanWQ true T.ws .nearest x).2.1 * val (tanWQ true T.ws .nearest x).2.2))
+  have et := weaken_η (roundAt_err (val (tanWQ vec T.ws .nearest x).2.1 * val (tanWQ vec T.ws .nearest x).2.2))
   rw [← vt] at et
   unfold tanCRz tanWQT
-  generalize tanWQ true T.ws .nearest x = q at *
+  generalize tanWQ vec T.ws .nearest x = q at *
   refine zivDD_spec .nearest (B := 293 / 2 ^ 69) fq ft fE vE (by norm_num) (by norm_num) (by norm_num) ?_ ?_ ?_ ?_
   · rw [show val q.1 + val (ExecFloat.Binary.mul q.2.1 q.2.2 .nearest) - Real.tan (val x) =
       (val q.1 + val q.2.1 * val q.2.2 - Real.tan (val x)) +
@@ -198,9 +198,9 @@ private theorem tanCRz_spec {T : D1Tab} (hok : T.ok = true)
     exact le_trans (by norm_num) (zpow_le_zpow_right₀ (by norm_num) (by norm_num : (70 : ℤ) ≤ 900))
 
 /-- **The correctly rounded `tan`**, for a `slow` that is so. -/
-theorem tanCRwFn_spec {T : D1Tab} (hok : T.ok = true)
+theorem tanCRwFn_spec (vec : Bool) {T : D1Tab} (hok : T.ok = true)
     (hcr : d1TabCR T.qs Mathri.Sin.F64.CR.AccTableData.c64T = true) (hw : tabRot T.ws = true) {slow : Fn1D}
-    (hs : TanSpec64CR slow.run) (name sname : String) : TanSpec64CR (tanCRwFn T.ws name sname slow).run := by
+    (hs : TanSpec64CR slow.run) (name sname : String) : TanSpec64CR (tanCRwFn vec T.ws name sname slow).run := by
   obtain ⟨s1, -, -⟩ := hs
   have inf : ∀ x : Binary64, alt64Cond wAnInf x ↔ Fin64 x := fun x => by
     refine ⟨anInf_cond, fun h => ?_⟩
@@ -222,10 +222,10 @@ theorem tanCRwFn_spec {T : D1Tab} (hok : T.ok = true)
       · rw [h0, Real.tan_zero]; exact (roundAt_of_onGrid onGrid_zero).symm
       · exact (roundAt_tan_tiny64 (onGrid_val hx) h0 ((anLo_cond hx).1 h)).symm
     · rw [ite_eq_right h]
-      by_cases hz : alt64Cond wAnInf (tanCRz T.ws x)
+      by_cases hz : alt64Cond wAnInf (tanCRz vec T.ws x)
       · rw [ite_eq_left hz]
         have fz := (inf _).1 hz
-        have Z := tanCRz_spec hok hcr hw hx ((anLo_cond hx).2 h)
+        have Z := tanCRz_spec vec hok hcr hw hx ((anLo_cond hx).2 h)
         rcases Z with Z | Z
         · exfalso
           rw [Z] at fz
@@ -244,24 +244,24 @@ theorem tanCRwFn_spec {T : D1Tab} (hok : T.ok = true)
   · rw [tanCRwFn_run, ite_eq_left ((inf x).2 hx), ite_eq_left (lo x hx h0)]
 
 /-- The program: the two stages in their range, `tanCRwFn` elsewhere. -/
-def tanCRvFn (ws : List (BitVec 64)) (name sname wname : String) (slow : Fn1D) : Fn1D := ⟨name,
+def tanCRvFn (vec : Bool) (ws : List (BitVec 64)) (name sname wname : String) (slow : Fn1D) : Fn1D := ⟨name,
   .ite (.expect (.ult (.isub (.and (.bits64 (v# 0)) (.word (0x7fffffffffffffff#64))) (.word (0x3e50000000000000#64)))
       (.word (0x0380000000000000#64))) true)
     (tqFn name ws sname slow).body
-    (.call (ps := [.f64]) wname .dontCare (tanCRwFn ws wname sname slow).body (.tcons (v# 0) .tnil) (params := ["x"]))⟩
+    (.call (ps := [.f64]) wname .dontCare (tanCRwFn vec ws wname sname slow).body (.tcons (v# 0) .tnil) (params := ["x"]))⟩
 
-/-- **The correctly rounded binary64 `tan`** of the SPMD versions, for a `slow` that is so. -/
-theorem tanCRvFn_spec {T : D1Tab} (hok : T.ok = true)
+/-- **The correctly rounded binary64 `tan`**, for a `slow` that is so. -/
+theorem tanCRvFn_spec (vec : Bool) {T : D1Tab} (hok : T.ok = true)
     (hcr : d1TabCR T.qs Mathri.Sin.F64.CR.AccTableData.c64T = true) (hw : tabRot T.ws = true) {slow : Fn1D}
     (hs : TanSpec64CR slow.run) (name sname wname : String) :
-    TanSpec64CR (tanCRvFn T.ws name sname wname slow).run := by
+    TanSpec64CR (tanCRvFn vec T.ws name sname wname slow).run := by
   obtain ⟨a1, a2, a3⟩ := tqFn_spec name sname hs hok hcr hw
-  obtain ⟨b1, b2, b3⟩ := tanCRwFn_spec hok hcr hw hs wname sname
-  have key : ∀ x, (tanCRvFn T.ws name sname wname slow).run x = (tqFn name T.ws sname slow).run x ∨
-      (tanCRvFn T.ws name sname wname slow).run x = (tanCRwFn T.ws wname sname slow).run x := fun x => by
+  obtain ⟨b1, b2, b3⟩ := tanCRwFn_spec vec hok hcr hw hs wname sname
+  have key : ∀ x, (tanCRvFn vec T.ws name sname wname slow).run x = (tqFn name T.ws sname slow).run x ∨
+      (tanCRvFn vec T.ws name sname wname slow).run x = (tanCRwFn vec T.ws wname sname slow).run x := fun x => by
     unfold tanCRvFn
-    change (if _ then (tqFn name T.ws sname slow).run x else (tanCRwFn T.ws wname sname slow).run x) = _ ∨
-      (if _ then (tqFn name T.ws sname slow).run x else (tanCRwFn T.ws wname sname slow).run x) = _
+    change (if _ then (tqFn name T.ws sname slow).run x else (tanCRwFn vec T.ws wname sname slow).run x) = _ ∨
+      (if _ then (tqFn name T.ws sname slow).run x else (tanCRwFn vec T.ws wname sname slow).run x) = _
     split_ifs
     · exact .inl rfl
     · exact .inr rfl

@@ -239,7 +239,7 @@ def insFma : List (String × Reach) :=
   at_ ⟨[1, 4, 8], []⟩
     ["powf_in", "powrf_in"] ++
   at_ ⟨[1, 2], []⟩
-    ["atan2pi_in", "tan_in", "tgamma_in"] ++
+    ["atan2pi_in", "tgamma_in"] ++
   at_ ⟨[1, 2, 4, 8], [4, 8]⟩
     ["lgamma_in"] ++
   -- with FMA, `Mathri.Pi.F64.AnyMode.RowIn`
