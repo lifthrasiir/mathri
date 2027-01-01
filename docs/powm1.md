@@ -69,6 +69,19 @@ and the size of `th` decides, for `D = -1`, or `D = +1` where `x < 0` and `y` is
 
 It uses the tables of `mathri_log2_p0` (3 KB) and of `exp2` (2 KB).
 
+Outside round-to-nearest, with FMA, it first tries `mathri_powm1_p0_any` in the caller's mode, which returns a result within an ulp or
+NaN (`Mathri.Special.Powm1.F64.Any.anyFn_spec`, no axiom; [`AnyFn.lean`](../Mathri/Special/Powm1/F64/AnyFn.lean)), from the logarithm
+and the exponential of every mode of `pow`. With `th + tl ≈ y·log2|x|`:
+
+    1/16 ≤ |th| < 896         (h + l) - 1,    h + l ≈ 2^(th + tl)
+    2^-57 ≤ |th| < 1/16       e^(yh + yl) - 1 by the polynomial of `expm1` of every mode,    yh + yl ≈ (th + tl)·log 2
+    2^-1020 ≤ |th| < 2^-57    y·log|x| as a double-double, `y` scaled by 2^600
+    |th| ≥ 1100               +∞ or -1
+
+each rounded by `fixDD`. The last two are one path without a branch, as which of them a pair of any magnitudes takes cannot be
+predicted. NaN, for the program above to take over, where the result is or can be subnormal or near the overflow, for `|x| = 1`, a
+subnormal `x` or `y`, `|y| ≥ 2^1012`, and `x < 0` with `|y| < 2^53`.
+
 There is no `_cr`: the hardest cases of the `2^64` and `2^128` pairs are not known.
 
 ## Tests
