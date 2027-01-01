@@ -4298,6 +4298,15 @@ public import Mathri.Pi.F64.AnyMode.NoFma.Tiny
 public import Mathri.Pi.F64.AnyMode.Prom
 public import Mathri.Pi.F64.AnyMode.Red
 public import Mathri.Pi.F64.AnyMode.Spec
+public import Mathri.Pi.F64.AnyMode.TauFn
+public import Mathri.Pi.F64.AnyMode.TauInst
+public import Mathri.Pi.F64.AnyMode.TauKernel
+public import Mathri.Pi.F64.AnyMode.TauQuot
+public import Mathri.Pi.F64.AnyMode.TauReal
+public import Mathri.Pi.F64.AnyMode.TauRed
+public import Mathri.Pi.F64.AnyMode.TauSide
+public import Mathri.Pi.F64.AnyMode.TauSpec
+public import Mathri.Pi.F64.AnyMode.TauTiny
 public import Mathri.Pi.F64.AnyMode.Tiny
 public import Mathri.Pi.F64.CR.Acc
 public import Mathri.Pi.F64.CR.AccTan
@@ -4358,6 +4367,8 @@ public import Mathri.Pi.F64.RowShell
 public import Mathri.Pi.F64.Rows
 public import Mathri.Pi.F64.RowsData
 public import Mathri.Pi.F64.Spec
+public import Mathri.Pi.F64.TauEnd
+public import Mathri.Pi.F64.TauEnds
 public import Mathri.Pi.F64.TauFn
 public import Mathri.Pi.F64.TauKernel
 public import Mathri.Pi.F64.TauQuot
