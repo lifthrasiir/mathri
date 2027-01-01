@@ -1,12 +1,13 @@
 /-
 The accuracy of one row of `Mathri.Atan.Row.ker`, by computation (`rowOK`, `rowOK_spec`): the
-rounding errors by `Mathri.IR.SL.absRun`, the polynomial by `Mathri.AtanCell.ok`, together within
+rounding errors, in every rounding mode, by `Mathri.IR.SL.absRunM`, the polynomial by `Mathri.AtanCell.ok`, together within
 `2^-M` of `κ·arctan a` relatively.
 -/
 module
 
 public import Mathri.Atan.F32.CR.Row.Fn
 public import Mathri.IR.SL.Sound
+public import Mathri.IR.SL.Mode
 public import Mathri.Real.AtanCell
 import Mathri.F64.Bits
 import Mathlib.Tactic.IntervalCases
@@ -83,12 +84,23 @@ theorem absRunF_eq (c : SL.Cfg) : ∀ (os : List SL.Op) (as : List SL.AV),
   | o :: os, as => by
     simp only [absRunF, SL.absRun, forceAVs_eq, absRunF_eq c os, Option.bind_eq_bind]
 
+/-- `SL.absRunM`, each step evaluated before the next. -/
+def absRunMF (c : SL.Cfg) : List SL.Op → List SL.AV → Option (List SL.AV)
+  | [], as => some as
+  | o :: os, as => (o.avM c as).bind fun bs => forceAVs (bs ++ as) (absRunMF c os)
+
+theorem absRunMF_eq (c : SL.Cfg) : ∀ (os : List SL.Op) (as : List SL.AV),
+    absRunMF c os as = SL.absRunM c os as
+  | [], _ => rfl
+  | o :: os, as => by
+    simp only [absRunMF, SL.absRunM, forceAVs_eq, absRunMF_eq c os, Option.bind_eq_bind]
+
 /-- The check of a row of the words `ws` in the cell `i`: relative error at most `2^-M`. -/
 def rowOKw (M : ℕ) (k0 : ℤ) (ek : ℕ) (i : ℕ) (ws : List ℕ) : Bool :=
   ([0, 1, 2, 3, 4, 5, 6, 7].all fun k => coefOK k (ws.getD k 0)) &&
   match (do
     let ts ← [7, 6, 5, 4, 3, 2, 1, 0].mapM fun k => SL.cst (ws.getD k 0)
-    forceAVs ({ m := cellH i * 2 ^ 246, l := 0, e := 0, p := 0, g := 28 } :: ts) (absRunF cfgS ops)) with
+    forceAVs ({ m := cellH i * 2 ^ 246, l := 0, e := 0, p := 0, g := 28 } :: ts) (absRunMF cfgS ops)) with
   | some (y :: _) =>
     let B := (y.l - y.e * 2 ^ M) / (2 ^ M + 1)
     y.p == 0 && decide (slack ek < B) &&
@@ -100,12 +112,12 @@ def rowOK (M : ℕ) (k0 : ℤ) (ek : ℕ) (T : List (BitVec 64)) (i : ℕ) : Boo
   Poly.forceN i fun i => forceWs (rowW T i) (rowOKw M k0 ek i)
 
 /-- The ideal of the kernel: the exact polynomial. -/
-private theorem ideal_eq (t0 t1 t2 t3 t4 t5 t6 t7 r : Binary64) (R : ℝ) :
-    (SL.irun ops [r, t7, t6, t5, t4, t3, t2, t1, t0]
+private theorem ideal_eq (m : Mode) (t0 t1 t2 t3 t4 t5 t6 t7 r : Binary64) (R : ℝ) :
+    (SL.irunM m ops [r, t7, t6, t5, t4, t3, t2, t1, t0]
       [R, val t7, val t6, val t5, val t4, val t3, val t2, val t1, val t0]).getD 0 0 =
       val t0 + R * (val t1 + R * (val t2 + R * (val t3 + R * (val t4 + R * (val t5 +
         R * (val t6 + R * val t7)))))) := by
-  simp only [ops, SL.irun, SL.Op.ideal, SL.Arg.ideal, List.cons_append, List.nil_append,
+  simp only [ops, SL.irunM, SL.Op.idealM, SL.Arg.ideal, List.cons_append, List.nil_append,
     List.getD_cons_zero, List.getD_cons_succ]
   ring
 
@@ -140,21 +152,21 @@ theorem coefP_val {H k w : ℕ} (hk : k < 8) (h : coefOK k w = true) :
     ring
 
 /-- **A row that passes**: for the reduced argument `r = h·x`, `|x| ≤ 1`, a multiple of `2^-28`, the
-kernel, and its polynomial without rounding, are within `2^-M·κ·arctan(c + r)` of `κ·arctan(c + r)`,
+kernel in every mode, and its polynomial without rounding, are within `2^-M·κ·arctan(c + r)` of `κ·arctan(c + r)`,
 which is positive. -/
-theorem rowOKw_spec {M : ℕ} {k0 : ℤ} {ek : ℕ} {ws : List ℕ} {i : ℕ}
+theorem rowOKw_spec (m : Mode) {M : ℕ} {k0 : ℤ} {ek : ℕ} {ws : List ℕ} {i : ℕ}
     (h : rowOKw M k0 ek i ws = true) {κ : ℝ} (hκ : |κ * 2 ^ 256 - k0| ≤ (ek : ℝ)) (h0 : 0 ≤ κ)
     (h1 : κ ≤ 1) {r : Binary64} (hr : Fin64 r) {x : ℝ} (hx : |x| ≤ 1)
     (hv : val r = cellH i * x / 2 ^ 10) {n : ℤ} (hn : val r * 2 ^ 28 = n) :
     let t := fun k => SL.word (ws.getD k 0)
-    let y := (SL.run ops [r, t 7, t 6, t 5, t 4, t 3, t 2, t 1, t 0]).getD 0 (SL.word 0)
+    let y := (SL.runM m ops [r, t 7, t 6, t 5, t 4, t 3, t 2, t 1, t 0]).getD 0 (SL.word 0)
     let A := κ * arctan ((cellC i + cellH i * x) / 2 ^ 10)
     Fin64 y ∧ 0 < A ∧ |val y - A| ≤ 1 / 2 ^ M * A ∧
       |val (t 0) + val r * (val (t 1) + val r * (val (t 2) + val r * (val (t 3) + val r *
         (val (t 4) + val r * (val (t 5) + val r * (val (t 6) + val r * val (t 7))))))) - A| ≤ 1 / 2 ^ M * A := by
   intro t y A
   unfold rowOKw at h
-  simp only [forceAVs_eq, absRunF_eq] at h
+  simp only [forceAVs_eq, absRunMF_eq] at h
   rw [Bool.and_eq_true] at h
   obtain ⟨hden, h⟩ := h
   split at h
@@ -187,7 +199,7 @@ theorem rowOKw_spec {M : ℕ} {k0 : ℤ} {ek : ℕ} {ws : List ℕ} {i : ℕ}
       [val r, val (t 7), val (t 6), val (t 5), val (t 4), val (t 3), val (t 2), val (t 1), val (t 0)] :=
     ⟨hrG, SL.cst_good _ g7, SL.cst_good _ g6, SL.cst_good _ g5, SL.cst_good _ g4, SL.cst_good _ g3,
       SL.cst_good _ g2, SL.cst_good _ g1, SL.cst_good _ g0, trivial⟩
-  obtain ⟨fy, H⟩ := SL.absRun_last okc G hrun
+  obtain ⟨fy, H⟩ := SL.goods_get (SL.absRunM_good m okc ops G hrun) (i := 0) rfl
   rw [ideal_eq] at H
   obtain ⟨-, hl, he, -⟩ := H
   rw [hp, pow_zero, mul_one] at hl he
@@ -274,17 +286,17 @@ theorem rowOKw_spec {M : ℕ} {k0 : ℤ} {ek : ℕ} {ws : List ℕ} {i : ℕ}
     exact le_of_mul_le_mul_right h3 hS
 
 /-- **A row that passes**, on the table. -/
-theorem rowOK_spec {M : ℕ} {k0 : ℤ} {ek : ℕ} {T : List (BitVec 64)} {i : ℕ}
+theorem rowOK_spec (m : Mode) {M : ℕ} {k0 : ℤ} {ek : ℕ} {T : List (BitVec 64)} {i : ℕ}
     (h : rowOK M k0 ek T i = true) {κ : ℝ} (hκ : |κ * 2 ^ 256 - k0| ≤ (ek : ℝ)) (h0 : 0 ≤ κ)
     (h1 : κ ≤ 1) {r : Binary64} (hr : Fin64 r) {x : ℝ} (hx : |x| ≤ 1)
     (hv : val r = cellH i * x / 2 ^ 10) {n : ℤ} (hn : val r * 2 ^ 28 = n) :
     let t := fun k => SL.word (T.getD (8 * i + k) 0).toNat
-    let y := (SL.run ops [r, t 7, t 6, t 5, t 4, t 3, t 2, t 1, t 0]).getD 0 (SL.word 0)
+    let y := (SL.runM m ops [r, t 7, t 6, t 5, t 4, t 3, t 2, t 1, t 0]).getD 0 (SL.word 0)
     let A := κ * arctan ((cellC i + cellH i * x) / 2 ^ 10)
     Fin64 y ∧ 0 < A ∧ |val y - A| ≤ 1 / 2 ^ M * A ∧
       |val (t 0) + val r * (val (t 1) + val r * (val (t 2) + val r * (val (t 3) + val r *
         (val (t 4) + val r * (val (t 5) + val r * (val (t 6) + val r * val (t 7))))))) - A| ≤ 1 / 2 ^ M * A := by
   rw [rowOK, Poly.forceN_eq, forceWs_eq] at h
-  exact rowOKw_spec h hκ h0 h1 hr hx hv hn
+  exact rowOKw_spec m h hκ h0 h1 hr hx hv hn
 
 end Mathri.Atan.Row
