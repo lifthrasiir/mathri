@@ -69,6 +69,14 @@ and the size of `th` decides, for `D = -1`, or `D = +1` where `x < 0` and `y` is
 
 It uses the tables of `mathri_log2_p0` (3 KB) and of `exp2` (2 KB).
 
+With FMA, `powm1EFn` ([`EndsFn.lean`](../Mathri/Special/Powm1/F64/EndsFn.lean), `powm1EFn_spec`, no axiom) runs in front of that program,
+which then takes `64 ≤ |th| < 1100`, `|y| ≥ 2^1012`, and `x < 0` with `|y| < 2^53`. The middle and the values near 0 are as above;
+the two ends, which nearly all pairs of any magnitudes take, are one path without a branch:
+
+    |th| < 2^-30              y·(g + (d + G·(y·G/2)))    for g + d = (h + l)·log 2, `h + l` the kernel's pair before its sum `hn`
+                              is taken, and `G = hn·log 2` rounded; `y` scaled by 2^600, and the product back
+    |th| ≥ 1100               +∞ or -1, by the signs of `y` and `h`
+
 Outside round-to-nearest, with FMA, it first tries `mathri_powm1_p0_any` in the caller's mode, which returns a result within an ulp or
 NaN (`Mathri.Special.Powm1.F64.Any.anyFn_spec`, no axiom; [`AnyFn.lean`](../Mathri/Special/Powm1/F64/AnyFn.lean)), from the logarithm
 and the exponential of every mode of `pow`. With `th + tl ≈ y·log2|x|`:
