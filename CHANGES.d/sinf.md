@@ -14,6 +14,9 @@ Estimates are those of `tools/m4est.py` and `tools/zen5est.py` before and after,
 * `Mathri/Emit/CVec.lean`, `CVecLayer.lean`: `rintd`, `rintw`, `snapd` in the vector layers.
 * `Mathri/Special/Sincos/F32/Any.lean`, `Far.lean`, `P0/Gen.lean`, `Mathri/Registry/Special/Sincos.lean`: `mathri_sincosf_p0` in the directed modes without a change of mode, and one Payne–Hanek reduction for both results in every mode.
 * `Mathri/Special/F32/SinAny.lean`, `Mathri/Special/{Sinc,Cosm1,Sinmx}/F32/P0/Any.lean`, `Mathri/Registry/Special/{Sinc,Cosm1,Sinmx}.lean`: the sine of these three in the directed modes is the row kernel below `2^20` with FMA.
+* `Mathri/Tan/F32/AnyMode/RowErr.lean`, `Row.lean`, `RowDir.lean`: the row kernel of `tanf` in every mode.
+* `Mathri/Tan/F32/CR/RowCert.lean`, `RowCert/`, `RowInst.lean`: `mathri_tanf_cr` with it in the directed modes.
+* `Mathri/Tan/F32/P0/RowAny.lean`, `Gen.lean`: `mathri_tanf_p0` (and its SPMD versions) with it, which `mathri_tanf_p3` returns in the directed modes.
 
 ## Estimates
 
@@ -51,3 +54,14 @@ Estimates are those of `tools/m4est.py` and `tools/zen5est.py` before and after,
 | cosm1f_p0:1 | lat | log | RD | 77.6 | 75.8 | — | — | — |
 | cosm1f_p0:1 | thr | log | RD | 27.3 | 27.0 | — | — | — |
 | sinmxf_p0:1 | lat | log | RD | 58.7 | 57.6 | — | — | — |
+| tanf_cr:1 | lat | typical | RD | 87.0 | 47.1 | 84.0 | 55.1 | 52.17 / 56.6 |
+| tanf_cr:1 | thr | typical | RD | 15.8 | 8.0 | 35.77 | 9.38 | 10.02 / 11.03 |
+| tanf_cr:1 | lat | log | RD | 72.7 | 67.5 | 73.2 | 67.1 | — |
+| tanf_cr:1 | thr | log | RD | 23.7 | 23.5 | 35.18 | 32.59 | — |
+| tanf_p0:1 | lat | typical | RD | 75.0 | 51.0 | — | 59.1 | 48.07 / 56.09 |
+| tanf_p0:1 | thr | typical | RD | 11.0 | 6.0 | — | 11.03 | 7.01 / 8.26 |
+| tanf_p3:1 | lat | typical | RD | 75.0 | 51.0 | 70.0 | 59.1 | 48.07 / 56.09 |
+| tanf_p3:1 | thr | typical | RD | 11.5 | 6.0 | 17.03 | 11.03 | 7.01 / 8.26 |
+| tanf_p0:4 | thr | typical | RD | — | 5.6 | — | 11.50 | — |
+| tanf_p0:8 | thr | typical | RD | — | 5.1 | — | 7.68 | — |
+| tanf_p0:16 | thr | typical | RD | — | 5.8 | — | 6.87 | — |
