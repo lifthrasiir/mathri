@@ -50,6 +50,11 @@ the exact product (`Mathri.F64.FmaChoice`):
 * `-2(h + l)² = w·h + 2l·(w - l)`, so that the last sum is within `2^-55` relatively before it rounds, half of what a
   result within an ulp allows (`Mathri.Special.Cosm1.sqPair_spec`).
 
+With FMA the SPMD versions are a program of their own, `mathri_cosm1_p0_spmd`
+(`Mathri.Special.Cosm1.F64.P0.GenSpmd.certified`, [`Wide.lean`](../Mathri/Special/Cosm1/F64/Wide.lean)): the same, with the
+pair of `sin` in the directed modes (`Mathri.Sin.anWHL`, within `336·2^-69`) for `sin(|x|/2)`, whose
+[Payne–Hanek reduction is in binary64](sin.md#paynehanek-in-binary64).
+
 There is no `_cr` and no `_in` in either format: they need a search of the hardest cases, which has not been made.
 
 ## Tests

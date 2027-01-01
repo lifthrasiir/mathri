@@ -176,17 +176,16 @@ theorem small_spec {x : Binary64} (hx : Fin64 x) (h : |val x| < 1 / 2 ^ 26) :
     generalize (1 : ℝ) / 2 ^ 1100 = b at k1 k2 k4
     linarith only [k1, k2, k3, k4, k5]
 
-/-- **The kernel** for `|x| ≥ 2^-26`. -/
-theorem main_spec {x : Binary64} (hx : Fin64 x) (h : 1 / 2 ^ 26 ≤ |val x|) :
-    Fin64 (cdKF (bits64 x &&& 0x7fffffffffffffff#64)) ∧
-      |val (cdKF (bits64 x &&& 0x7fffffffffffffff#64)) - cosm1R (val x)| ≤ ulp (cosm1R (val x)) := by
+omit [FmaChoice] in
+/-- `|x|/2`, exactly. -/
+theorem half_abs {x : Binary64} (hx : Fin64 x) (h : 1 / 2 ^ 26 ≤ |val x|) :
+    Fin64 (d64 (absW x).toNat * d64 0x3fe0000000000000) ∧
+      val (d64 (absW x).toNat * d64 0x3fe0000000000000) = |val x| / 2 := by
   have hn := word_normal (le_trans (by norm_num) h)
   obtain ⟨fa, -, e1, e3⟩ := sp64_abs hx hn
   rw [← e3] at e1
   obtain ⟨fh, eh⟩ := of_decodes (w := 0x3fe0000000000000) (q := 1 / 2) (by decide +kernel)
   push_cast at eh
-  unfold cdKF
-  dsimp only
   have fy : Fin64 (d64 (absW x).toNat * d64 0x3fe0000000000000) := mul_fin fa fh (by
     rw [e1, eh, abs_mul, abs_abs, abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2)]
     have h1 := Mathri.Sin.abs_val_lt_1024 hx
@@ -214,15 +213,27 @@ theorem main_spec {x : Binary64} (hx : Fin64 x) (h : 1 / 2 ^ 26 ≤ |val x|) :
         rw [h6] at h5
         linarith only [h2, h5, h7]
       exact ⟨m, e - 1, by rw [hv, zpow_sub_one₀ (by norm_num)]; ring, hm, he'⟩
+  exact ⟨fy, vy⟩
+
+/-- **The kernel** for `|x| ≥ 2^-26`. -/
+theorem main_spec {x : Binary64} (hx : Fin64 x) (h : 1 / 2 ^ 26 ≤ |val x|) :
+    Fin64 (cdKF (bits64 x &&& 0x7fffffffffffffff#64)) ∧
+      |val (cdKF (bits64 x &&& 0x7fffffffffffffff#64)) - cosm1R (val x)| ≤ ulp (cosm1R (val x)) := by
+  obtain ⟨fy, vy⟩ := half_abs hx h
+  unfold cdKF
+  dsimp only
   obtain ⟨f1, f2, h1, h2, h3⟩ := sinAPC_spec fy (by rw [vy]; linarith only [h])
   rw [← cosm1_abs (val x), cosm1_half, ← vy]
   exact sqPair_spec f1 f2 h3 (Real.abs_sin_le_one _) h1 h2
 
-/-- **`cosm1` within an ulp** on every finite input. -/
-theorem cdFn_spec (name : String) : Cosm1Spec64 (cdFn name).run 0 := by
+omit [FmaChoice] in
+/-- **`cosm1` within an ulp** on every finite input, for a kernel `k` that is so from `2^-26` up. -/
+theorem cdShell_spec {k : BitVec 64 → Binary64}
+    (hk : ∀ {x : Binary64}, Fin64 x → 1 / 2 ^ 26 ≤ |val x| → Fin64 (k (bits64 x &&& 0x7fffffffffffffff#64)) ∧
+      |val (k (bits64 x &&& 0x7fffffffffffffff#64)) - cosm1R (val x)| ≤ ulp (cosm1R (val x))) :
+    Cosm1Spec64 (shellF (0x3e50000000000000#64) (0x7ff8000000000000#64) cdSmallF (fun w _ => k w)) 0 := by
   have eT : (0x3e50000000000000#64).toNat = 0x3e50000000000000 := rfl
   have eW : wordAbs 0x3e50000000000000 = 1 / 2 ^ 26 := by unfold wordAbs; norm_num
-  rw [cdFn_run]
   refine ⟨fun x hx => ?_, fun x hx h0 => ?_, ?_, ?_, fun x hx => shellF_nan hx⟩
   · rw [zpow_zero, one_mul]
     by_cases h : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3e50000000000000
@@ -242,7 +253,7 @@ theorem cdFn_spec (name : String) : Cosm1Spec64 (cdFn name).run 0 := by
     · rw [shellF_fin hx (by rw [eT]; exact h)]
       have h1 := word_ge hx (c := 0x3e50000000000000) (by norm_num) h
       rw [eW] at h1
-      exact main_spec hx h1
+      exact hk hx h1
   · have hw := sp64_zero hx h0
     rw [shellF_small hx (by rw [hw, eT]; norm_num)]
     unfold cdSmallF
@@ -251,5 +262,9 @@ theorem cdFn_spec (name : String) : Cosm1Spec64 (cdFn name).run 0 := by
     rw [word64_abs_toNat, hw]; rfl
   · rw [shellF_inf.1]; exact sp64_isNaN_nan
   · rw [shellF_inf.2]; exact sp64_isNaN_nan
+
+/-- **`cosm1` within an ulp** on every finite input. -/
+theorem cdFn_spec (name : String) : Cosm1Spec64 (cdFn name).run 0 := by
+  rw [cdFn_run]; exact cdShell_spec main_spec
 
 end Mathri.Special.Cosm1.F64

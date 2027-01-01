@@ -35,6 +35,14 @@ Every time below is an **estimate** of `tools/m4est.py` and `tools/zen5est.py` (
 * `Mathri/Registry.lean`: `rungAt` for the four rungs of `tan`, and their `altModes64`.
 * `docs/tan.md`, `docs/sin.md`, `Mathri.lean`.
 
+## cot and cosm1 at x2, x4 and x8, in round-to-nearest
+
+* `Mathri/Special/Cot/F64/P0/Wide.lean`, `GenSpmd.lean`: new, `mathri_cot_p0_spmd`, minus the kernel of `tan` a quarter turn on, with Payne–Hanek in binary64.
+* `Mathri/Special/Cosm1/F64/Wide.lean`, `P0/GenSpmd.lean`: new, `mathri_cosm1_p0_spmd`, on the pair `anWHL`. `Mathri/Special/Cosm1/F64/Fn.lean`: `cdFn_spec` takes the kernel (`cdShell_spec`).
+* `Mathri/Registry/Special/{Cot,Cosm1}.lean`: `rungAt`. Scalar code keeps its programs.
+* `Mathri/Tan/F64/AnyMode/WideSpec.lean`: `tqKerM_near_of`, from the bounds of the reduction.
+* `docs/cot.md`, `docs/cosm1.md`, `docs/sin.md`.
+
 ## Estimates, directed modes
 
 | program:lanes | metric | domain | mode | M4 before | M4 after | 9700X before | 9700X after | best libm M4 / 9700X |
@@ -101,4 +109,10 @@ Every time below is an **estimate** of `tools/m4est.py` and `tools/zen5est.py` (
 | tan_p27:2 | thr | log | RN | 27.7 | 19.1 | 39.5 | 30.4 | 23.55 apple / — |
 | tan_p27:4 | thr | log | RN | 25.3 | 15.7 | 29.0 | 19.9 | 23.55 apple / — |
 | tan_p27:8 | thr | log | RN | 25.6 | 15.6 | 22.3 | 16.2 | 23.55 apple / — |
+| cot_p0:2 | thr | log | RN | 32.3 | 23.9 | 55.2 | 44.4 | 24.12 pxfm / 38.61 pxfm |
+| cot_p0:4 | thr | log | RN | 28.6 | 20.1 | 30.8 | 26.7 | 24.12 pxfm / — |
+| cot_p0:8 | thr | log | RN | 30.4 | 21.4 | 22.9 | 17.7 | 24.12 pxfm / — |
+| cosm1_p0:2 | thr | log | RN | 31.4 | 22.4 | 72.5 | 61.8 | 24.37 pxfm / 58.75 pxfm |
+| cosm1_p0:4 | thr | log | RN | 27.4 | 18.1 | 46.4 | 39.5 | 24.37 pxfm / — |
+| cosm1_p0:8 | thr | log | RN | 28.1 | 18.1 | 32.0 | 25.1 | 24.37 pxfm / — |
 

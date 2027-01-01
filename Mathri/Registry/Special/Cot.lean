@@ -1,6 +1,6 @@
 /-
 The registration of `cotf` and `cot` (`Mathri.Registry.Base`): `cotf` one program without FMA for both
-ladders, `cot` one with FMA and one without. `cotf` is correctly rounded in round-to-nearest, and its directed modes take the interval
+ladders, `cot` two with FMA, in scalar code and in the SPMD versions, and one without. `cotf` is correctly rounded in round-to-nearest, and its directed modes take the interval
 version; `cot` is within one ulp.
 -/
 module
@@ -9,6 +9,7 @@ public import Mathri.Registry.Base
 public import Mathri.Special.Cot.Promise
 public import Mathri.Special.Cot.F32.IN.Gen
 public import Mathri.Special.Cot.F64.P0.Gen
+public import Mathri.Special.Cot.F64.P0.GenSpmd
 
 @[expose] public section
 
@@ -23,7 +24,8 @@ def cotf : Fam where
 
 def cot : Fam where
   F := Cot.cot
-  ladder := [prog Cot.ofCot Cot.F64.P0.Gen.certified]
+  -- the SPMD versions have Payne–Hanek in binary64 (docs/cot.md)
+  ladder := [rungAt (.p 0) (prog Cot.ofCot Cot.F64.P0.Gen.certified) (prog Cot.ofCot Cot.F64.P0.GenSpmd.certified)]
   ladderNoFma := [prog Cot.ofCot Cot.F64.P0.Gen.noFma]
 
 /-- `cotf` and `cot`. -/

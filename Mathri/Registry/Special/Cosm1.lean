@@ -9,6 +9,7 @@ public import Mathri.Special.Cosm1.F32.P0.Gen
 public import Mathri.Special.Cosm1.F32.P0.NoFma
 public import Mathri.Special.Cosm1.F32.P0.Any
 public import Mathri.Special.Cosm1.F64.P0.Gen
+public import Mathri.Special.Cosm1.F64.P0.GenSpmd
 
 @[expose] public section
 
@@ -27,7 +28,9 @@ def cosm1f : Fam where
 /-- `mathri_cosm1_*`. -/
 def cosm1 : Fam where
   F := Cosm1.cosm1
-  ladder := [prog Cosm1.ofCosm1 Cosm1.F64.P0.Gen.certified]
+  -- the SPMD versions have Payne–Hanek in binary64 (docs/cosm1.md)
+  ladder := [rungAt (.p 0) (prog Cosm1.ofCosm1 Cosm1.F64.P0.Gen.certified)
+    (prog Cosm1.ofCosm1 Cosm1.F64.P0.GenSpmd.certified)]
   ladderNoFma := [prog Cosm1.ofCosm1 Cosm1.F64.P0.Gen.noFma]
 
 def cosm1Entries : Entries where
