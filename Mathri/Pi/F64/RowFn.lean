@@ -265,20 +265,25 @@ theorem rowCRFn_spec (nf : Bool) (he : RowIR e k) (hk : RowOK k (rowB nf)) (cnam
 /-- `53·2^52 + δ·2^53` for `δ = 3/512`. -/
 def wNbrPi : BitVec 64 := 0x0350300000000000#64
 
-/-- The program of strict enclosures. -/
-def rowInFn (cname : String) (e : Exp [.f64, .u32] (.tup [.f64, .f64])) (cos : Bool)
-    (slow : Fn1DI) (sname name : String) : Fn1DI :=
+/-- The program of strict enclosures: `slow` where the ends are no neighbours, `far` outside the range. -/
+def rowInFarFn (cname : String) (e : Exp [.f64, .u32] (.tup [.f64, .f64])) (cos : Bool)
+    (slow : Fn1DI) (sname : String) (far : Fn1DI) (fname name : String) (hint : Inline) : Fn1DI :=
   rowFnI cos (rowRestIR cname e cos (nbrABIR wNbrPi (.succ .zero) (.succ .zero) .zero
-    (rowSlowI slow sname (v# 10)))) slow sname name
+    (rowSlowI slow sname (v# 10)))) far fname name hint
 
-theorem rowInFn_spec (he : RowIR e k) (hk : RowOK k 168) (cname : String)
-    (cos : Bool) {slow : Fn1DI} (hs : PiSpec64In (ppFnOf cos) slow.run) (sname name : String) :
-    PiSpec64In (ppFnOf cos) (rowInFn cname e cos slow sname name).run := by
+/-- The same with one program for both. -/
+def rowInFn (cname : String) (e : Exp [.f64, .u32] (.tup [.f64, .f64])) (cos : Bool)
+    (slow : Fn1DI) (sname name : String) : Fn1DI := rowInFarFn cname e cos slow sname slow sname name .cold
+
+theorem rowInFarFn_spec (he : RowIR e k) (hk : RowOK k 168) (cname : String)
+    (cos : Bool) {slow : Fn1DI} (hs : PiSpec64In (ppFnOf cos) slow.run) (sname : String) {far : Fn1DI}
+    (hf : PiSpec64In (ppFnOf cos) far.run) (fname name : String) (hint : Inline) :
+    PiSpec64In (ppFnOf cos) (rowInFarFn cname e cos slow sname far fname name hint).run := by
   refine rowFnI_spec (R := fun x i t =>
       nbrSelS (nbrAB wNbrPi (rowHL k cos i t).1 (rowHL k cos i t).1 (rowHL k cos i t).2) (slow.run x))
     (fun i t kf ax ux x => by
       rw [rowRestIR_eval he, nbrABIR_eval (z := slow.run x) wNbrPi _ _ _ _ (fun a b c => rfl)]; rfl)
-    ?_ hs sname name
+    ?_ hf fname name
   intro x t i K v hx hsp hvd hi ft ht hz hv hlow
   obtain ⟨f1, f2, e1, e2⟩ := hk hi ft ht hz hv hlow
   dsimp only
@@ -316,5 +321,10 @@ theorem rowInFn_spec (he : RowIR e k) (hk : RowOK k 168) (cname : String)
   · cases cos
     · rw [hvd]; exact hs.1 x hx (by simpa using hsp)
     · rw [hvd]; exact hs.1 x hx (by simpa using hsp)
+
+theorem rowInFn_spec (he : RowIR e k) (hk : RowOK k 168) (cname : String)
+    (cos : Bool) {slow : Fn1DI} (hs : PiSpec64In (ppFnOf cos) slow.run) (sname name : String) :
+    PiSpec64In (ppFnOf cos) (rowInFn cname e cos slow sname name).run :=
+  rowInFarFn_spec he hk cname cos hs sname hs sname name .cold
 
 end Mathri.Pi

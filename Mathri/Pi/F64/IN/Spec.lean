@@ -490,7 +490,7 @@ private theorem pix_small {x : Binary64} (hs : |val x| < 1 / 2 ^ 60) : |Real.pi 
 
 set_option maxHeartbeats 1000000 in
 /-- **`cospi_in` below `2^-60`**: `[1, 1]` at zero, else `[1⁻, 1]`. -/
-private theorem inTiny_cos {x : Binary64} (hx : Fin64 x) (hs : |val x| < 1 / 2 ^ 60) :
+theorem inTiny_cos {x : Binary64} (hx : Fin64 x) (hs : |val x| < 1 / 2 ^ 60) :
     EnclX (inTiny .cos x).1 (inTiny .cos x).2 (pifR .cos (val x)) := by
   show EnclX (endsSF _ _).1 (endsSF _ _).2 (Real.cos (Real.pi * val x))
   obtain ⟨f1, v1⟩ := one_decodes64

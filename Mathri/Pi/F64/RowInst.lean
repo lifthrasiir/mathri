@@ -2,7 +2,7 @@
 The binary64 `sinpi`, `cospi` (`Mathri.Pi.F64.RowFn`) and `tanpi` (`Mathri.Pi.F64.TauFn`) of accuracy
 `p0`, `cr` and `in`, with FMA. Each keeps an older program as its cold path: the faithful one with
 the table of `sin` for `p0`, the double-double one for `cr` and `in`, which bring the axioms. Outside the range
-of the kernel, `sinpi` and `cospi` of `p0` and `cr` run `Mathri.Pi.F64.RowFar`, which seldom needs it.
+of the kernel, `sinpi` and `cospi` of `p0` and `cr` run `Mathri.Pi.F64.RowFar`, and `cospi_in` runs `Mathri.Pi.F64.RowFarIn`, which seldom need it.
 -/
 module
 
@@ -10,6 +10,7 @@ public import Mathri.Pi.F64.Inst
 public import Mathri.Pi.F64.IN.Inst
 public import Mathri.Pi.F64.RowFn
 public import Mathri.Pi.F64.RowFar
+public import Mathri.Pi.F64.RowFarIn
 public import Mathri.Pi.F64.TauFn
 public import Mathri.Pi.F64.TauEnds
 public import Mathri.Pi.F64.RowsData
@@ -37,6 +38,10 @@ def sinpi_crFar : Fn1D :=
 
 @[inherit_doc sinpi_p0Far]
 def cospi_crFar : Fn1D := rowFarFn (.f64 wAnOne) cospi_crDd.fn "cospi_cr_stage2" "cospi_cr_far"
+
+set_option compiler.extract_closed false in
+@[inherit_doc sinpi_p0Far]
+def cospi_inFar : Fn1DI := rowFarInFn IN.Inst.cospi_in.fn "cospi_in_stage2" "cospi_in_far"
 
 def sinpi_p0 : CertifiedPi64 where
   which := .sin
@@ -83,10 +88,12 @@ def sinpi_in : CertifiedPi64In where
 set_option compiler.extract_closed false in
 def cospi_in : CertifiedPi64In where
   which := .cos
-  fn := rowInFn "pi64_row" (rowKerIR W) true IN.Inst.cospi_in.fn "cospi_in_stage2" "mathri_cospi_in"
+  fn := rowInFarFn "pi64_row" (rowKerIR W) true IN.Inst.cospi_in.fn "cospi_in_stage2" cospi_inFar "cospi_in_far"
+    "mathri_cospi_in" .dontCare
   theorem_ := "Mathri.Pi.F64.RowInst.cospi_in"
   axiom_ := IN.Inst.inAxioms
-  sound := rowInFn_spec (rowKerIR_ok W) ker_row _ true IN.Inst.cospi_in.sound _ _
+  sound := rowInFarFn_spec (rowKerIR_ok W) ker_row _ true IN.Inst.cospi_in.sound _
+    (cosFarIn_spec IN.Inst.cospi_in.sound _ _) _ _ _
 
 def tanpi_p0 : CertifiedPi64 where
   which := .tan

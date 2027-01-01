@@ -147,6 +147,8 @@ Nearly all binary64 outside `2^-60 ≤ |x| < 2^43` are below `2^-60` or from `2^
 
 The few `2^43 ≤ |x| < 2^53`, infinities and NaN go to the older program, cold.
 
+`cospi_in` does the same ([`RowFarIn.lean`](../Mathri/Pi/F64/RowFarIn.lean)): `[1⁻, 1]` for a tiny `x ≠ 0`, `[1, 1]` at 0 and from `2^53` on.
+
 ### Kernel lower bounds
 
 The kernels ask for `|sin(πa)|` and `|cos(πa)|` of at least 2<sup>-61</sup> when `2a` is not an integer. Near 0, `|sin(πa)| ≥ 2a ≥ 2^-59`. At `a ≥ ¼` a binary64 is a multiple of 2<sup>-54</sup>, so `a` is at least that far from the nearest multiple of ½, and both are at least 2<sup>-53</sup> (`Mathri.Pi.sin_pi_lower64`, `cos_pi_lower64`). The proofs are in `Mathri/Pi/F64*.lean`.
@@ -218,6 +220,8 @@ With FMA, `sinpi` and `cospi` run [the kernel of `cr` and `p0`](#the-kernel-of-c
     h + l = the kernel at K or K + 64, each operation in the mode
 
 The sum with a large constant that reduces `x` in round-to-nearest would leave `|t|` up to 1/128 in the other modes, and the kernel would lose its relative accuracy next to the zeros. That rounding is a primitive of MathriIR (`Mathri.F64.rnePrim`, [`RoundInt.lean`](../Mathri/F64/RoundInt.lean)). `h + l` is within `336·2^-69` of the value in every mode (`rowKerM_rel`), twice the error in round-to-nearest. All `pN` with `N ≥ 2` return `h + l`, within an ulp and a third by the tests and proved within four, so the table-free programs of the SPMD versions need no change of mode either. `p0` returns `Mathri.F64.fixDD(h, l)`, faithful. `cr` returns the rounded value if the test of `Mathri.F64.zivDD` passes ([`RowCr.lean`](../Mathri/Pi/F64/AnyMode/RowCr.lean)); about 0.7% of the inputs fail and take the end of the interval version that the mode selects (`Mathri.Dir64.isRound`), in round-to-nearest. Tiny arguments and even integers are those of [the far path](#far-arguments-of-cr-and-p0), but for `p0`, whose product below `2^-60` is truncated from above as without FMA. None of this needs an axiom.
+
+`sinpi_in` and `cospi_in` with FMA take their ends from the same `h + l` ([`RowIn.lean`](../Mathri/Pi/F64/AnyMode/RowIn.lean)), in the shell of the programs without FMA: exact points, tiny arguments and the accurate path where the test of `Mathri.F64.endsDD` does not decide (about 0.6% of the inputs) are in integers, and need the axioms of the interval versions.
 
 With FMA and `|x| < 2^27`, `tanpi` runs another program in the caller's mode ([`Mathri/Pi/F64/AnyMode/`](../Mathri/Pi/F64/AnyMode/)). `r = x - k/128` is exact but for a tail, `π·r` is a double-double, and the rows of the table are those of [`tan`](tan.md#directed-rounding-modes). The `pN` return it faithfully rounded, with the exact values at the zeros and poles; below 2<sup>-60</sup>, `tanpi` is `RZ(πx)` in integers, proved here without an axiom, from the continued fraction of π (`pix_far`). `cr` returns it if the rounding test decides: about 1.6% of the inputs fail, and so does every exact value. Those, and the other `|x|`, take the end of the interval version, as above.
 
