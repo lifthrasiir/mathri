@@ -10,6 +10,7 @@ public import Mathri.Special.BesselK.F32.P0.Inst
 public import Mathri.Special.BesselK.F32.P0.Any
 public import Mathri.Special.BesselK.F64.Promise
 public import Mathri.Special.BesselK.F64.P0.Inst
+public import Mathri.Special.BesselK.F64.AnyMode.Inst
 
 @[expose] public section
 
@@ -102,5 +103,7 @@ def besselKEntries : Entries where
   altModes32NoFma := [BesselK.F32.P0.Any.k0fAltNoFma, BesselK.F32.P0.Any.k1fAltNoFma,
     BesselK.F32.P0.Any.k2fAltNoFma, BesselK.F32.P0.Any.k0efAltNoFma,
     BesselK.F32.P0.Any.k1efAltNoFma]
+  -- what the binary64 ones run there first, without a change of the mode
+  tryModes := [BesselK.F64.AnyMode.k0Try, BesselK.F64.AnyMode.k1Try, BesselK.F64.AnyMode.k0eTry, BesselK.F64.AnyMode.k1eTry]
 
 end Mathri.Registry

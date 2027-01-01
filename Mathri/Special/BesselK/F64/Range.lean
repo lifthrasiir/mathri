@@ -26,13 +26,13 @@ variable {T : List (BitVec 64)} {n : ℕ} {x : Binary64}
 
 /-! ## Words -/
 
-private theorem in_range {A B u : BitVec 64} (h : A.toNat ≤ B.toNat) : (u - A).toNat < (B - A).toNat ↔ A.toNat ≤ u.toNat ∧ u.toNat < B.toNat := by
+theorem in_range {A B u : BitVec 64} (h : A.toNat ≤ B.toNat) : (u - A).toNat < (B - A).toNat ↔ A.toNat ≤ u.toNat ∧ u.toNat < B.toNat := by
   rw [BitVec.toNat_sub, BitVec.toNat_sub]
   have := A.isLt; have := B.isLt; have := u.isLt
   omega
 
 /-- The word of a positive number is that of its magnitude. -/
-private theorem posU (fx : Fin64 x) (h : 0 < val x) : bw x &&& 0x7fffffffffffffff#64 = bw x := by
+theorem posU (fx : Fin64 x) (h : 0 < val x) : bw x &&& 0x7fffffffffffffff#64 = bw x := by
   apply BitVec.eq_of_toNat_eq
   rw [absU, show (bw x).toNat = ExecFloat.Binary.toNatBits x from sp64_bits x]
   refine Nat.mod_eq_of_lt (not_le.1 fun h' => ?_)
@@ -47,24 +47,24 @@ private theorem val_zero_of_word (fx : Fin64 x) (h : ExecFloat.Binary.toNatBits 
   exact abs_eq_zero.1 a.symm
 
 /-- `x > 0` against the value of a word. -/
-private theorem cmpP (fx : Fin64 x) (h : 0 < val x) {c : BitVec 64} (hc : 2 ^ 52 ≤ c.toNat) {q : ℝ} (e : wordAbs c.toNat = q) :
+theorem cmpP (fx : Fin64 x) (h : 0 < val x) {c : BitVec 64} (hc : 2 ^ 52 ≤ c.toNat) {q : ℝ} (e : wordAbs c.toNat = q) :
     ((bw x).toNat < c.toNat → val x ≤ q) ∧ (¬ (bw x).toNat < c.toNat → q ≤ val x) := by
   have := cmpW fx hc e
   rwa [posU fx h, abs_of_pos h] at this
 
 /-- The same, strictly. -/
-private theorem ltP (fx : Fin64 x) (h : 0 < val x) {c : BitVec 64} (hc : 2 ^ 52 ≤ c.toNat) {q : ℝ} (e : wordAbs c.toNat = q)
+theorem ltP (fx : Fin64 x) (h : 0 < val x) {c : BitVec 64} (hc : 2 ^ 52 ≤ c.toNat) {q : ℝ} (e : wordAbs c.toNat = q)
     (hl : (bw x).toNat < c.toNat) : val x < q := by
   rw [← posU fx h, absU] at hl
   have := (word_cmp fx hc).1 hl
   rwa [abs_of_pos h, e] at this
 
-private theorem e32 : wordAbs w32.toNat = 32 := by unfold wordAbs w32; norm_num
-private theorem eMx : wordAbs wMx.toNat = 745 := by unfold wordAbs wMx; norm_num
-private theorem e60 : wordAbs w60.toNat = 1 / 2 ^ 60 := by unfold wordAbs w60; norm_num
+theorem e32 : wordAbs w32.toNat = 32 := by unfold wordAbs w32; norm_num
+theorem eMx : wordAbs wMx.toNat = 745 := by unfold wordAbs wMx; norm_num
+theorem e60 : wordAbs w60.toNat = 1 / 2 ^ 60 := by unfold wordAbs w60; norm_num
 private theorem e29 : wordAbs w29.toNat = 1 / 2 ^ 29 := by unfold wordAbs w29; norm_num
-private theorem e58 : wordAbs w58.toNat = 2 ^ 58 := by unfold wordAbs w58; norm_num
-private theorem e500 : wordAbs w500.toNat = 2 ^ 500 := by
+theorem e58 : wordAbs w58.toNat = 2 ^ 58 := by unfold wordAbs w58; norm_num
+theorem e500 : wordAbs w500.toNat = 2 ^ 500 := by
   unfold wordAbs w500
   rw [show (2 : ℝ) ^ 500 = 2 ^ (500 : ℤ) by norm_cast]; norm_num
 private theorem e512 : wordAbs w512.toNat = 2 ^ (-512 : ℤ) := by unfold wordAbs w512; norm_num
@@ -73,7 +73,7 @@ private theorem eLo2 : wordAbs (0x23e0000000000000#64 : BitVec 64).toNat = 2 ^ (
 private theorem eN : wordAbs (0x3fd0000000000000#64 : BitVec 64).toNat = 1 / 4 := by unfold wordAbs; norm_num
 private theorem eN2 : wordAbs (0x3ff0000000000000#64 : BitVec 64).toNat = 1 := by unfold wordAbs; norm_num
 
-private theorem u32 (fx : Fin64 x) (h : 0 < val x) : U32 (bw x) (val x) :=
+theorem u32 (fx : Fin64 x) (h : 0 < val x) : U32 (bw x) (val x) :=
   ⟨ltP fx h (by decide) e32, (cmpP fx h (by decide) e32).2⟩
 
 private theorem wLo_le (n : ℕ) : (wLo n).toNat ≤ wMx.toNat ∧ (wLo n).toNat ≤ wInf.toNat ∧ (wN n).toNat ≤ wMx.toNat := by
@@ -152,56 +152,85 @@ theorem coldK_high (b : Bool) (W : L64Words) (n : ℕ) (fx : Fin64 x) (h0 : 0 < 
 /-- **`k0`, `k1`, `k2` at every finite `x > 0`.** -/
 theorem kM_spec (b : Bool) {K : Ker64} (hK : ChKerGood K) (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) (hn : n ≤ 2) (hT : TabOK T n)
     (fx : Fin64 x) (h0 : 0 < val x) : Close64 (kM b T W K n x) (kR n (val x)) 0 := by
-  obtain ⟨w1, -, -⟩ := wLo_le n
+  have w1 : (wLoK n).toNat ≤ wMx.toNat := by unfold wLoK wLo; split_ifs <;> decide
   obtain ⟨m1, m2⟩ := cmpP fx h0 (c := wMx) (by decide) eMx
+  have zero : ¬ (bw x).toNat < wMx.toNat → Close64 (d64 0) (kR n (val x)) 0 := fun hM => by
+    obtain ⟨t0, t1⟩ := kR_tiny hn (m2 hM)
+    refine close_of ⟨Mathri.Special.BesselIn.F64.k0.1, ?_⟩
+    rw [Mathri.Special.BesselIn.F64.k0.2, zero_sub, abs_neg, abs_of_nonneg t0]
+    exact t1.trans (ulp64_ge_min _)
+  have low : (bw x).toNat < (wLo n).toNat → Close64 (coldK b W n x) (kR n (val x)) 0 := fun hl => by
+    rw [coldK_low b W n fx h0 (hl.trans_le (wLo_le n).1)]
+    obtain ⟨i0, i1⟩ := k1_inv h0
+    refine lowK_spec b hI hn fx h0 hl ⟨?_, ?_, ?_⟩
+    · rintro rfl; rw [sub_self, abs_zero]; positivity
+    · rintro rfl; rw [abs_le]; constructor <;> linarith only [i0, i1]
+    · rintro rfl; rfl
   unfold kM
   dsimp only
-  by_cases h : (bw x - wLo n).toNat < (wMx - wLo n).toNat
+  by_cases h : (bw x - wLoK n).toNat < (wMx - wLoK n).toNat
   · rw [ite_eq_left h]
     obtain ⟨g1, g2⟩ := (in_range w1).1 h
-    have l := (loP (n := n) fx h0).2 (not_lt.2 g1)
     by_cases hN : (bw x).toNat < (wN n).toNat
     · rw [ite_eq_left hN]
       have q := (nP (n := n) fx h0).1 hN
       unfold nearK
+      by_cases n1 : n = 1
+      · subst n1
+        rw [ite_eq_right (by norm_num)] at q
+        rw [ite_eq_right one_ne_zero, ite_eq_left rfl]
+        have x6 := (cmpP fx h0 (c := w60) (by decide) e60).2 (not_lt.2 g1)
+        obtain ⟨i0, i1⟩ := k1_inv h0
+        obtain ⟨p, -, -⟩ := near1_spec b hI fx (le_trans (one_div_pow_le_one_div_pow_of_le (by norm_num) (by norm_num)) x6) q.le
+        refine near_sum p (i1.trans ?_)
+        rw [div_le_iff₀ h0]; norm_num at x6 ⊢; linarith only [x6]
+      have l := (loP (n := n) fx h0).2 (not_lt.2 (by rwa [show wLoK n = wLo n from ite_eq_right n1] at g1))
       interval_cases n
       · rw [ite_eq_right (by norm_num)] at l q
-        rw [ite_eq_right zero_ne_one, ite_eq_left rfl]
+        rw [ite_eq_left rfl]
         obtain ⟨p, -, p2⟩ := near0_spec b hI fx l q.le
         exact near_sum p (p2.trans (by norm_num))
-      · rw [ite_eq_right (by norm_num)] at l q
-        rw [ite_eq_left rfl, ite_eq_right one_ne_zero, ite_eq_left rfl]
-        obtain ⟨c1, c2⟩ := cmpP fx h0 (c := w60) (by decide) e60
-        obtain ⟨i0, i1⟩ := k1_inv h0
-        by_cases h6 : (bw x).toNat < w60.toNat
-        · rw [ite_eq_left h6]
-          obtain ⟨f, e, -⟩ := inv_spec fx l (c1 h6) (r := kR 1 (val x)) (by rw [abs_le]; constructor <;> linarith only [i0, i1])
-          exact close_of ⟨f, e⟩
-        · rw [ite_eq_right h6]
-          have x6 := c2 h6
-          obtain ⟨p, -, -⟩ := near1_spec b hI fx (le_trans (one_div_pow_le_one_div_pow_of_le (by norm_num) (by norm_num)) x6) q.le
-          refine near_sum p (i1.trans ?_)
-          rw [div_le_iff₀ h0]; norm_num at x6 ⊢; linarith only [x6]
+      · exact absurd rfl n1
       · rw [ite_eq_left rfl] at l q
-        rw [ite_eq_right (by norm_num), ite_eq_right two_ne_zero, ite_eq_right (by norm_num)]
+        rw [ite_eq_right two_ne_zero, ite_eq_right (by norm_num)]
         exact close_of (near2_spec b hI fx (by rw [two449]; exact l) q)
     · rw [ite_eq_right hN]
       exact main_spec b hK hn hT fx ((nP fx h0).2 hN) (m1 g2) (u32 fx h0)
-  · rw [ite_eq_right h]
-    by_cases hM : (bw x).toNat < wMx.toNat
-    · rw [coldK_low b W n fx h0 hM]
-      have hl : (bw x).toNat < (wLo n).toNat := by
-        rw [in_range w1] at h; omega
+  rw [ite_eq_right h]
+  rw [in_range w1] at h
+  by_cases n1 : n = 1
+  · subst n1
+    rw [ite_eq_left rfl]
+    have f := fin_lt fx
+    rw [posU fx h0] at f
+    have ew : wInf - wMx + 1#64 = (wInf + 1#64) - wMx := by decide
+    have ei : (wInf + 1#64).toNat = wInf.toNat + 1 := by decide
+    have ek : wLoK 1 = w60 := rfl
+    rw [ek] at h
+    unfold edge1 side1
+    dsimp only
+    rw [ew]
+    simp only [in_range (show (wLo 1).toNat ≤ w60.toNat by decide), in_range (show wMx.toNat ≤ (wInf + 1#64).toNat by decide)]
+    by_cases h6 : (wLo 1).toNat ≤ (bw x).toNat ∧ (bw x).toNat < w60.toNat
+    · simp only [ite_eq_left h6, ite_true]
+      have l := (loP (n := 1) fx h0).2 (not_lt.2 h6.1)
+      rw [ite_eq_right (by norm_num)] at l
       obtain ⟨i0, i1⟩ := k1_inv h0
-      refine lowK_spec b hI hn fx h0 hl ⟨?_, ?_, ?_⟩
-      · rintro rfl; rw [sub_self, abs_zero]; positivity
-      · rintro rfl; rw [abs_le]; constructor <;> linarith only [i0, i1]
-      · rintro rfl; rfl
-    · rw [coldK_high b W n fx h0 hM]
-      obtain ⟨t0, t1⟩ := kR_tiny hn (m2 hM)
-      refine close_of ⟨Mathri.Special.BesselIn.F64.k0.1, ?_⟩
-      rw [Mathri.Special.BesselIn.F64.k0.2, zero_sub, abs_neg, abs_of_nonneg t0]
-      exact t1.trans (ulp64_ge_min _)
+      obtain ⟨f, e, -⟩ := inv_spec fx l ((cmpP fx h0 (c := w60) (by decide) e60).1 h6.2) (r := kR 1 (val x)) (by rw [abs_le]; constructor <;> linarith only [i0, i1])
+      exact close_of ⟨f, e⟩
+    · simp only [ite_eq_right h6]
+      by_cases hM : (bw x).toNat < wMx.toNat
+      · have e : ((if wMx.toNat ≤ (bw x).toNat ∧ (bw x).toNat < (wInf + 1#64).toNat then 0#64 else 1#64) : BitVec 64) = 1#64 := ite_eq_right (by omega)
+        rw [e, ite_eq_right (by decide)]
+        exact low (by omega)
+      · have e : ((if wMx.toNat ≤ (bw x).toNat ∧ (bw x).toNat < (wInf + 1#64).toNat then 0#64 else 1#64) : BitVec 64) = 0#64 := ite_eq_left (by omega)
+        rw [e, ite_eq_left rfl]
+        exact zero hM
+  rw [ite_eq_right n1]
+  rw [show wLoK n = wLo n from ite_eq_right n1] at h
+  by_cases hM : (bw x).toNat < wMx.toNat
+  · exact low (by omega)
+  · rw [coldK_high b W n fx h0 hM]; exact zero hM
 
 /-- `e^x·K₀(x)` is `K₀(x)` for tiny `x`. -/
 private theorem k0e_low {x : ℝ} (h0 : 0 < x) (h1 : x ≤ 2 ^ (-1022 : ℤ)) (hb : kR 0 x ≤ 2 ^ 11) : |lapK 0 0 x - kR 0 x| ≤ 1 / 2 ^ 60 := by
@@ -302,21 +331,46 @@ private theorem coldK_nan (b : Bool) (W : L64Words) (n : ℕ) (hx : wInf.toNat <
 private theorem kM_cold (b : Bool) (T : List (BitVec 64)) (W : L64Words) (K : Ker64) (n : ℕ)
     (h : wInf.toNat ≤ (bw x).toNat ∨ (bw x).toNat < (wLo n).toNat) :
     kM b T W K n x = coldK b W n x ∧ keM b T W K n x = coldK b W n x := by
-  obtain ⟨w1, w2, -⟩ := wLo_le n
+  obtain ⟨-, w2, -⟩ := wLo_le n
+  have w1 : (wLoK n).toNat ≤ wMx.toNat := by unfold wLoK wLo; split_ifs <;> decide
+  have w3 : (wLo n).toNat ≤ (wLoK n).toNat := by unfold wLoK wLo; split_ifs <;> first | decide | omega
   have := mx_lt
   unfold kM keM
   dsimp only
-  rw [ite_eq_right (by rw [in_range w1]; omega), ite_eq_right (by rw [in_range w2]; omega)]
-  exact ⟨rfl, rfl⟩
+  rw [ite_eq_right (show ¬ (bw x - wLoK n).toNat < (wMx - wLoK n).toNat by rw [in_range w1]; omega),
+    ite_eq_right (show ¬ (bw x - wLo n).toNat < (wInf - wLo n).toNat by rw [in_range w2]; omega)]
+  refine ⟨?_, rfl⟩
+  by_cases n1 : n = 1
+  · subst n1
+    rw [ite_eq_left rfl]
+    have ew : wInf - wMx + 1#64 = (wInf + 1#64) - wMx := by decide
+    have ei : (wInf + 1#64).toNat = wInf.toNat + 1 := by decide
+    have l6 : w60.toNat < wMx.toNat := by decide
+    unfold edge1 side1
+    dsimp only
+    rw [ew]
+    simp only [in_range (show (wLo 1).toNat ≤ w60.toNat by decide), in_range (show wMx.toNat ≤ (wInf + 1#64).toNat by decide)]
+    have h6 : ¬ ((wLo 1).toNat ≤ (bw x).toNat ∧ (bw x).toNat < w60.toNat) := by omega
+    simp only [ite_eq_right h6]
+    by_cases hi : bw x = wInf
+    · have e : ((if wMx.toNat ≤ (bw x).toNat ∧ (bw x).toNat < (wInf + 1#64).toNat then 0#64 else 1#64) : BitVec 64) = 0#64 := ite_eq_left (by rw [hi]; decide)
+      rw [e, ite_eq_left rfl]
+      unfold coldK
+      dsimp only
+      rw [hi, ite_eq_right (by decide), ite_eq_right (lt_irrefl _), ite_eq_left rfl]
+    · have hi' : (bw x).toNat ≠ wInf.toNat := fun e => hi (BitVec.eq_of_toNat_eq e)
+      have e : ((if wMx.toNat ≤ (bw x).toNat ∧ (bw x).toNat < (wInf + 1#64).toNat then 0#64 else 1#64) : BitVec 64) = 1#64 := ite_eq_right (by omega)
+      rw [e, ite_eq_right (by decide)]
+  · rw [ite_eq_right n1]
 
-private theorem nanU (hx : ExecFloat.Binary.isNaN x = true) : wInf.toNat < (bw x).toNat ∧ bw x &&& 0x7fffffffffffffff#64 ≠ 0#64 := by
+theorem nanU (hx : ExecFloat.Binary.isNaN x = true) : wInf.toNat < (bw x).toNat ∧ bw x &&& 0x7fffffffffffffff#64 ≠ 0#64 := by
   have h := nanW hx
   have a := absU x
   have e : (bw x).toNat = ExecFloat.Binary.toNatBits x := sp64_bits x
   refine ⟨by omega, fun z => ?_⟩
   rw [z] at h; exact absurd h (by decide)
 
-private theorem negU (fx : Fin64 x) (h : val x < 0) : wInf.toNat < (bw x).toNat ∧ bw x &&& 0x7fffffffffffffff#64 ≠ 0#64 := by
+theorem negU (fx : Fin64 x) (h : val x < 0) : wInf.toNat < (bw x).toNat ∧ bw x &&& 0x7fffffffffffffff#64 ≠ 0#64 := by
   have e : (bw x).toNat = ExecFloat.Binary.toNatBits x := sp64_bits x
   have s : ¬ ExecFloat.Binary.toNatBits x < 2 ^ 63 := fun h' => by
     have := (val_word_sign x fx).1 h'; linarith only [this, h]
@@ -327,7 +381,7 @@ private theorem negU (fx : Fin64 x) (h : val x < 0) : wInf.toNat < (bw x).toNat 
   have := val_zero_of_word fx a.symm
   linarith only [this, h]
 
-private theorem zeroU (fx : Fin64 x) (h0 : val x = 0) : bw x &&& 0x7fffffffffffffff#64 = 0#64 :=
+theorem zeroU (fx : Fin64 x) (h0 : val x = 0) : bw x &&& 0x7fffffffffffffff#64 = 0#64 :=
   BitVec.eq_of_toNat_eq (by rw [absU, sp64_zero fx h0]; rfl)
 
 private theorem ends (b : Bool) (T : List (BitVec 64)) (W : L64Words) (K : Ker64) (n : ℕ) : Ends64 (kM b T W K n) ∧ Ends64 (keM b T W K n) := by

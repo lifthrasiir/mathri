@@ -4,6 +4,7 @@
 module
 
 public import Mathri.Special.BesselIn.F64.AnyMode.Fn
+import Mathri.Special.BesselIn.F64.Range
 
 @[expose] public section
 
@@ -116,6 +117,23 @@ theorem topIR_evalM (u : Exp Γ .u64) (ρ : Env Γ) : (topIR u).evalM m rwPool �
 
 end
 
+/-- The selection between `a²/8` and the words of the other results, for `i2`. -/
+private theorem sel2 (u : BitVec 64) (v : Binary64) :
+    (if (u - wm480).toNat < (wT - wm480).toNat then v else ofW (if u.toNat < wT.toNat then (if u.toNat < wm540.toNat then 0#64 else wNaN) else topW u)) =
+      ofW (if u.toNat < wT.toNat then (if u.toNat < wm540.toNat then 0#64 else if u.toNat < wm480.toNat then wNaN else bw v) else topW u) := by
+  have h5 : wm540.toNat ≤ wm480.toNat := by decide
+  have h4 : wm480.toNat ≤ wT.toNat := by decide
+  by_cases h : (u - wm480).toNat < (wT - wm480).toNat
+  · have h' := h
+    rw [win h4] at h'
+    rw [ite_eq_left h, ite_eq_left h'.2, ite_eq_right (by omega), ite_eq_right (by omega), ofW_bw]
+  · rw [ite_eq_right h]
+    rw [win h4] at h
+    by_cases ht : u.toNat < wT.toNat
+    · have h3 : u.toNat < wm480.toNat := by omega
+      simp only [ite_eq_left ht, ite_eq_left h3]
+    · simp only [ite_eq_right ht]
+
 private theorem edgeMIR_evalM (m : Mode) (n : ℕ) (x : Binary64) :
     (edgeMIR n).evalM m rwPool (.cons (t := .u64) (bw x &&& 0x7fffffffffffffff#64) (.cons (t := .u64) (bw x) (.cons x .nil))) = edgeM m n x := by
   unfold edgeMIR edgeM ovFlag
@@ -130,9 +148,11 @@ private theorem edgeMIR_evalM (m : Mode) (n : ℕ) (x : Binary64) :
     refine congrArg ofW (ite_evalM m rfl rfl ?_)
     exact congrArg (· ||| (bw x &&& wSgn)) (topIR_evalM m (v# 1) _)
   · simp only [h0, h1, ite_false]
-    rw [note_evalM, let_evalM, let_evalM, let_evalM, let_evalM, let_evalM, let_evalM, let_evalM, let_evalM]
-    refine congrArg ofW (ite_evalM m rfl ?_ (topIR_evalM m (v# 7) _))
-    exact ite_evalM m rfl rfl (ite_evalM m rfl rfl rfl)
+    rw [note_evalM, let_evalM, let_evalM, let_evalM, let_evalM, let_evalM, let_evalM, let_evalM, let_evalM, let_evalM]
+    generalize bw x &&& 0x7fffffffffffffff#64 = u
+    refine Eq.trans (ite_evalM m (P := (u - wm480).toNat < (wT - wm480).toNat) rfl rfl
+      (congrArg ofW (ite_evalM m (P := u.toNat < wT.toNat) rfl (ite_evalM m (P := u.toNat < wm540.toNat) rfl rfl rfl) (topIR_evalM m (v# 7) _)))) ?_
+    exact sel2 u _
 
 /-- **The program is its model.** -/
 theorem anyI_runM (pre : String) (T E : List (BitVec 64)) (n : ℕ) (name : String) (m : Mode) (x : Binary64) :

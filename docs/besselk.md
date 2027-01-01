@@ -129,8 +129,24 @@ pair; `k0`, `k1` and `k2` multiply it by `e^(-x)` from the exponential's kernel,
 Where the result is subnormal it is rounded twice: the pair's product to 53 bits, and then the scaling by a power of two to the
 subnormal grid. The first adds at most a small part of the subnormal ulp, and the bound of one ulp counts both.
 
-Out of line are the subnormal `x`, `x < 2^-449` for `K₂` (`+∞` below `2^-512`), `x ≥ 745`, where `K_n(x) < 2^-1074` and the
-result is `+0`, and the inputs that give `+∞` or NaN.
+`K₁(x)` is `1/x` below `2^-60`, and `K_n(x) < 2^-1074` from 745 on, where the result is `+0`. For `k1` a selection chooses between
+these two, which together are most of all exponents. Out of line are the subnormal `x`, `x < 2^-449` for `K₂` (`+∞` below `2^-512`), for `k0` and `k2` `x ≥ 745`,
+and the inputs that give `+∞` or NaN.
+
+#### Outside round-to-nearest
+
+With FMA, `mathri_k0_p0`, `mathri_k1_p0`, `mathri_k0e_p0` and `mathri_k1e_p0` first run `mathri_k0_p0_any` and the like there,
+without a change of the rounding mode (`Mathri/Special/BesselK/F64/AnyMode`, `Mathri.TryMode`). From `1/4` on they are as those of
+[`i0` and `i0e`](besselin.md), with the rows above and `e^(-x)`; next to 0 and beyond the range:
+
+    k0      log 2 - γ - log x for x < 2^-34 (`lnAddM`, with the logarithm's kernel of every mode); 0 from 745 on
+    k0e     the same for x < 2^-68
+    k1      1/x for x < 2^-60, from a dividend that is 1, and 1 - 2^-53 rounding up, as K₁(x) < 1/x; 0 from 745 on
+    k1e     1/x with its residual, for 2^-980 ≤ x < 2^-60
+
+A NaN of theirs means undecided, and then the program of round-to-nearest runs in round-to-nearest: between these and `1/4`, which
+needs the series, on `[600, 745)`, where the results become subnormal, and for the other arguments. `k2` and the build without
+FMA always run that program.
 
 ## The proof
 
@@ -143,6 +159,9 @@ result is `+0`, and the inputs that give `+∞` or NaN.
   [`tools/gen_bessel64.py`](../tools/gen_bessel64.py)) bound both the polynomials' distance to `e^x·K_n(x)` and the rounding
   errors of their evaluation. `NearSpec.lean` and `Near2Spec.lean` bound the pairs near 0, `Main.lean` and `NearMain.lean` the
   results on the main paths, `Low.lean` those out of line; `Range.lean` puts them together.
+* The programs of the directed modes are proved as [those of `i0`](besselin.md), from the same certificates and a check of the
+  rows' rounding errors in any mode (`AnyMode/Cert.lean`); `AnyMode/Low.lean` has the logarithm and the reciprocals,
+  `AnyMode/Spec.lean` the results (`kDM_near`, `keDM_near`).
 
 ## Tests
 
