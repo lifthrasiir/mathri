@@ -7,6 +7,7 @@ module
 public import Mathri.Special.BesselJ.F32.Fn
 public import Mathri.Special.BesselJ.F32.FarSpec
 public import Mathri.Special.BesselJ.F32.Tab
+public import Mathri.Special.BesselJ.F32.RowLow
 import Mathri.F32.Grid
 
 @[expose] public section
@@ -18,7 +19,7 @@ open Mathri.F64 Mathri.Poly Mathri.Special.Ball Mathri.Special.BesselI.F32 Mathr
 
 /-- The row `i` gives `f` between `l` and `u`. -/
 def RowOK (f : ℝ → ℝ) (T : List (BitVec 64)) (i : ℕ) (l u : ℝ) : Prop :=
-  ∀ (m : Mode) (fma : Bool) {r : BitVec 32}, r.toNat = 13 * i → ∀ {x : Binary64}, Fin64 x → l ≤ val x → val x ≤ u → (∃ n : ℤ, 2 ^ 24 * val x = n) →
+  ∀ (m : Mode) (fma : Bool) {r : BitVec 32}, r.toNat = 13 * i → ∀ {x : Binary64}, Fin64 x → l ≤ val x → val x ≤ u → (1 / 2 ≤ val x → ∃ n : ℤ, 2 ^ 24 * val x = n) →
     Fin64 (rowV m fma T r x) ∧ |val (rowV m fma T r x) - f (val x)| ≤ 1 / 2 ^ 26 * |f (val x)|
 
 /-- The far path gives the function. -/
@@ -40,8 +41,11 @@ theorem chkJ_ok {K N : ℕ} {o : Bool} {T : List (BitVec 64)} {i M : ℕ} {C : C
   obtain ⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩ := h
   obtain ⟨i0, i1⟩ := cenJ_ok (P := K) h1
   intro m fma r hr x fx l u hn
+  have hl : 1 / 2 ≤ val x := by
+    have : (1 : ℝ) ≤ i := by exact_mod_cast h5
+    linarith only [l, this]
   have := row_ok m fma hT hM hi hr h6 sol_j i0 i1 fx (by rw [h2, h4, Nat.cast_sub (by omega)]; push_cast; linarith only [l])
-    (by rw [h3, h4]; push_cast; linarith only [u]) hn
+    (by rw [h3, h4]; push_cast; linarith only [u]) (hn hl)
   cases o <;> exact this
 
 /-- A ball of `gK` in units of `2^-K`. -/
@@ -56,18 +60,37 @@ theorem gB_ok {K : ℕ} (hK : K ≤ 280) : In K (gB K) gK := by
 
 /-- The row `i` of `Y_0`, or of `Y_1` if `o`; `T2` is a ball of `2/π`. -/
 def chkY (K N Nl : ℕ) (T2 : B) (o : Bool) (T : List (BitVec 64)) (i : ℕ) (C : Cell) : Bool :=
-  cenOK N C.a C.j && decide ((C.lo, C.hi, C.g) = endY i) && piOK K T2 && decide (K ≤ 280) &&
+  cenOK N C.a C.j && decide ((C.lo, C.hi, C.g) = endY i) && piOK K T2 && decide (K ≤ 280) && decide (2 ^ C.g ≤ 2 * C.lo) &&
   forceN C.a.log2 fun e => decide (2 ^ e ≤ C.a) && decide (C.a ≤ 3 * 2 ^ e) && rowChk K o T i (cenY K N Nl e C.j C.a (gB K) T2) C
 
 theorem chkY_ok {K N Nl : ℕ} {T2 : B} {o : Bool} {T : List (BitVec 64)} {i M : ℕ} {C : Cell} (hT : 13 * M ≤ T.length) (hM : M ≤ 100)
     (hi : i < M) (h : chkY K N Nl T2 o T i C = true) :
     RowOK (yR o.toNat) T i ((endY i).1 / 2 ^ (endY i).2.2) ((endY i).2.1 / 2 ^ (endY i).2.2) := by
   simp only [chkY, forceN_eq, Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, ⟨h5, h6⟩, h7⟩ := h
+  obtain ⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h8⟩, ⟨h5, h6⟩, h7⟩ := h
   obtain ⟨i0, i1⟩ := cenY_ok (P := K) (Nl := Nl) (gB_ok h4) (piOK_spec h3) h1 h5 h6
   intro m fma r hr x fx l u hn
   rw [← h2] at l u
-  have := row_ok m fma hT hM hi hr h7 sol_y i0 i1 fx l u hn
+  have := row_ok m fma hT hM hi hr h7 sol_y i0 i1 fx l u (hn (le_trans (by
+    have h0 : (2 : ℝ) ^ C.g ≤ 2 * C.lo := by exact_mod_cast h8
+    rw [div_le_div_iff₀ two_pos (by positivity)]; linarith only [h0]) l))
+  cases o <;> exact this
+
+/-- The row `i < 24` of `Y_0`, or of `Y_1` if `o`, below `1/2`. -/
+def chkYL (K N Nl : ℕ) (T2 : B) (o : Bool) (T : List (BitVec 64)) (i : ℕ) (C : Cell) : Bool :=
+  cenOK N C.a C.j && decide ((C.lo, C.hi, C.g) = endY i) && piOK K T2 && decide (K ≤ 280) &&
+  forceN C.a.log2 fun e => decide (2 ^ e ≤ C.a) && decide (C.a ≤ 3 * 2 ^ e) &&
+    rowChkL K (2 ^ (7 - i / 4)) (10 - i / 4) o T i (cenY K N Nl e C.j C.a (gB K) T2) C
+
+theorem chkYL_ok {K N Nl : ℕ} {T2 : B} {o : Bool} {T : List (BitVec 64)} {i M : ℕ} {C : Cell} (hT : 13 * M ≤ T.length) (hM : M ≤ 100)
+    (hi : i < M) (h : chkYL K N Nl T2 o T i C = true) :
+    RowOK (yR o.toNat) T i ((endY i).1 / 2 ^ (endY i).2.2) ((endY i).2.1 / 2 ^ (endY i).2.2) := by
+  simp only [chkYL, forceN_eq, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, ⟨h5, h6⟩, h7⟩ := h
+  obtain ⟨i0, i1⟩ := cenY_ok (P := K) (Nl := Nl) (gB_ok h4) (piOK_spec h3) h1 h5 h6
+  intro m fma r hr x fx l u _
+  rw [← h2] at l u
+  have := rowL_ok m fma hT hM hi hr h7 sol_y i0 i1 fx l u
   cases o <;> exact this
 
 /-- A check of the elements of a list with their indices from `i` on. -/
