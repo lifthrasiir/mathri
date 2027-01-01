@@ -183,9 +183,7 @@ public import Mathri.Sinh.F64.AnyMode.Inst
 public import Mathri.Sinh.F64.AnyMode.TanhInst
 public import Mathri.Sinh.F64.AnyMode.TabInst
 public import Mathri.Sinh.F64.AnyMode.QuickTabInst
-public import Mathri.Asinh.F64.AnyMode.AcoshInst
-public import Mathri.Asinh.F64.AnyMode.AsinhInst
-public import Mathri.Asinh.F64.AnyMode.AtanhInst
+public import Mathri.Asinh.F64.AnyMode.OneDivInst
 public import Mathri.Exp.F64.Inst
 public import Mathri.Exp.F64.CR.Gen
 public import Mathri.Exp.F64.CR.GenDd
@@ -692,8 +690,6 @@ public import Mathri.Exp2m1.F64.AnyMode.Inst
 public import Mathri.Exp10m1.F64.AnyMode.Inst
 public import Mathri.Sinh.F64.AnyMode.P2Inst
 public import Mathri.Sinh.F64.AnyMode.CrInst
-public import Mathri.Asinh.F64.AnyMode.CrInst
-public import Mathri.Asinh.F64.AnyMode.WideInst
 public import Mathri.Atan.F64.AnyMode.Inst
 public import Mathri.Pow.F32.AnyMode.Inst
 public import Mathri.Pow.F32.AnyMode.Pown
@@ -3076,8 +3072,8 @@ def altDirs64 : List AltDir64 :=
     Log10.F64.AnyMode.CrInst.log10AltDir, Log1p.F64.AnyMode.Inst.log1pAltDir,
     Log2p1.F64.AnyMode.Inst.log2p1AltDir, Log10p1.F64.AnyMode.Inst.log10p1AltDir,
     Atan.F64.AnyMode.Inst.atanDir, Atan.F64.AnyMode.Inst.asinDir, Atan.F64.AnyMode.Inst.acosDir,
-    Asinh.F64.AnyMode.CrInst.asinhAltDir, Asinh.F64.AnyMode.CrInst.acoshAltDir,
-    Asinh.F64.AnyMode.CrInst.atanhAltDir,
+    Asinh.F64.AnyMode.OneDivInst.asinh_cr, Asinh.F64.AnyMode.OneDivInst.acosh_cr,
+    Asinh.F64.AnyMode.OneDivInst.atanh_cr,
     Expm1.F64.AnyMode.Inst.altDir, Exp2m1.F64.AnyMode.Inst.altDir, Exp10m1.F64.AnyMode.Inst.altDir,
     Sinh.F64.AnyMode.CrInst.sinh_cr, Sinh.F64.AnyMode.CrInst.cosh_cr,
     Sinh.F64.AnyMode.TanhCrInst.tanh_cr,
@@ -5446,13 +5442,13 @@ def altModes64 : List AltMode64 :=
     Sinh.F64.AnyMode.QuickTabInst.sinh_p0, Sinh.F64.AnyMode.QuickTabInst.sinh_p5,
     Sinh.F64.AnyMode.QuickTabInst.tanh_p0, Sinh.F64.AnyMode.QuickTabInst.tanh_p2,
     Sinh.F64.AnyMode.TanhInst.tanh_p2,
-    Asinh.F64.AnyMode.AtanhInst.atanh_p0, Asinh.F64.AnyMode.AtanhInst.atanh_p1,
-    Asinh.F64.AnyMode.AtanhInst.atanh_p2,
-    Asinh.F64.AnyMode.AtanhInst.atanh_p26, Asinh.F64.AnyMode.AsinhInst.asinh_p0,
-    Asinh.F64.AnyMode.AsinhInst.asinh_p1, Asinh.F64.AnyMode.WideInst.asinh_p3,
-    Asinh.F64.AnyMode.WideInst.asinh_p26,
-    Asinh.F64.AnyMode.AcoshInst.acosh_p0, Asinh.F64.AnyMode.AcoshInst.acosh_p1,
-    Asinh.F64.AnyMode.AcoshInst.acosh_p3, Asinh.F64.AnyMode.AcoshInst.acosh_p26, Erf.F64.P0.Row.Gen.alt,
+    Asinh.F64.AnyMode.OneDivInst.atanh_p0, Asinh.F64.AnyMode.OneDivInst.atanh_p1,
+    Asinh.F64.AnyMode.OneDivInst.atanh_p2,
+    Asinh.F64.AnyMode.OneDivInst.atanh_p26, Asinh.F64.AnyMode.OneDivInst.asinh_p0,
+    Asinh.F64.AnyMode.OneDivInst.asinh_p1, Asinh.F64.AnyMode.OneDivInst.asinh_p3,
+    Asinh.F64.AnyMode.OneDivInst.asinh_p26,
+    Asinh.F64.AnyMode.OneDivInst.acosh_p0, Asinh.F64.AnyMode.OneDivInst.acosh_p1,
+    Asinh.F64.AnyMode.OneDivInst.acosh_p3, Asinh.F64.AnyMode.OneDivInst.acosh_p26, Erf.F64.P0.Row.Gen.alt,
     Erf.F64.P4.Row.Gen.alt, Erfc.F64.P0.Row.Gen.alt, Erfc.F64.P5.Row.Gen.alt, Rsqrt.F64.AnyMode.NoFma.p2,
     Rsqrt.F64.AnyMode.NoFma.p2Div,
     Rsqrt.F64.AnyMode.NoFma.p43,
@@ -5644,13 +5640,7 @@ def mainEntries : Entries where
   switchLanesNoFma := Registry.AnyNoFma.switchLanes
   altInsFma := Registry.AnyNoFma.insFma
   altDirsFma := Registry.AnyNoFma.dirsFma
-  -- The doubled argument shares the log kernel on these widths.
-  altModes64On := Registry.AnyNoFma.modesOn ++ [
-    (Asinh.F64.AnyMode.WideInst.acosh_p0, .both [2, 4, 8]),
-    (Asinh.F64.AnyMode.WideInst.acosh_p1, .both [2, 4, 8]),
-    (Asinh.F64.AnyMode.WideInst.acosh_p3, .both [2, 4, 8]),
-    (Asinh.F64.AnyMode.WideInst.acosh_p26, .both [2, 4, 8]),
-    (Asinh.F64.AnyMode.WideInst.asinh_p0, .both [1, 2, 4])]
+  altModes64On := Registry.AnyNoFma.modesOn
   tryModesOn := Registry.AnyNoFma.tryModesOn
 
 /-- Attach the independently certified scalar and SPMD fast paths. -/
