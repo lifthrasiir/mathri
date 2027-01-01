@@ -40,4 +40,4 @@ The checks on rationals are in `Mathri/Special/Shi/F32/P0/Cert.lean`.
 
 `tests/ext_shi.c` compares the printed C with the series in MPFR on random inputs and at the ends of the program's branches, in RN, RD, RU and RZ, the SPMD versions included:
 
-    tools/leanw.py python3 tools/mini_emit.py build/mini Shi && tools/check_ext.py --c build/mini shi
+    tools/runcap.py python3 tools/mini_emit.py build/mini Shi && tools/check_ext.py --c build/mini shi

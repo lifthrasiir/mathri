@@ -56,4 +56,4 @@ The axiom comes from [`tools/tmd/tmd_dawsonf_cell.c`](../tools/tmd/tmd_dawsonf_c
 
 `tests/ext_dawson.c` compares the printed C with MPFR on random inputs, on every input the axiom lists, on every power of two and at the ends of the program's branches, in RN, RD, RU and RZ, the SPMD versions included:
 
-    tools/leanw.py python3 tools/mini_emit.py build/mini Dawson && tools/check_ext.py --c build/mini dawson
+    tools/runcap.py python3 tools/mini_emit.py build/mini Dawson && tools/check_ext.py --c build/mini dawson

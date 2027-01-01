@@ -124,7 +124,7 @@ def showQ (q : ℚ) : String := s!"(({{q.num}} : ℤ), {{q.den}})"
     with tempfile.TemporaryDirectory() as d:
         f = os.path.join(d, 'Glit.lean')
         open(f, 'w').write(src)
-        out = subprocess.run([os.path.join(ROOT, 'tools/leanw.py'), 'lake', 'env', 'lean', f],
+        out = subprocess.run([os.path.join(ROOT, 'tools/runcap.py'), 'lake', 'env', 'lean', f],
                              cwd=ROOT, check=True, capture_output=True, text=True).stdout
     nums = re.findall(r'\(\((-?\d+) : ℤ\), (\d+)\)', out)
     qs = [Q(int(a), int(b)) for a, b in nums]

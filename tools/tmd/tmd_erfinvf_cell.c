@@ -19,7 +19,7 @@
  * erf or erfc minus its argument at the two ends (MPFR's correct rounding at 400 bits; the program
  * stops if a sign is wrong or unclear). The interval widened by b is compared with the grid.
  *
- *   tools/leanw.py python3 tools/mini_emit.py build/mini Erfinv Erfcinv Ndtri
+ *   tools/runcap.py python3 tools/mini_emit.py build/mini Erfinv Erfcinv Ndtri
  *   cc -O2 -march=native -ffp-contract=off -std=c99 -Ibuild/mini -o tmd_erfinvf_cell \
  *     tools/tmd/tmd_erfinvf_cell.c build/ext/mini/fma/libmathri.a -lmpfr -lgmp -lpthread -lm
  *   ./tmd_erfinvf_cell erfinvf | diff - <(sed -n '/^-- BEGIN erfinvfCellNear/,/^-- END erfinvfCellNear/p' \

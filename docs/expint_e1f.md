@@ -38,4 +38,4 @@ The checks on rationals are in `Mathri/Special/ExpintE1/F32/P0/Cert.lean`.
 
 `tests/ext_expint_e1.c` compares the printed C with `mpfr_eint` on random inputs and at the ends of the program's branches, in RN, RD, RU and RZ, the SPMD versions included:
 
-    tools/leanw.py python3 tools/mini_emit.py build/mini ExpintE1 && tools/check_ext.py --c build/mini expint_e1
+    tools/runcap.py python3 tools/mini_emit.py build/mini ExpintE1 && tools/check_ext.py --c build/mini expint_e1

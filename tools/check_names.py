@@ -20,7 +20,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-LEANW = [sys.executable, str(ROOT / 'tools' / 'leanw.py')]
+RUNCAP = [sys.executable, str(ROOT / 'tools' / 'runcap.py')]
 DECL = re.compile(r'^(?:private |noncomputable |@\[[^\]]*\] )*(?:def|abbrev|structure|theorem) ([\w.\']+)', re.M)
 TOKEN = re.compile(r"(?<![\w.])[A-Za-z_][\w']*(?:\.[A-Za-z_0-9][\w']*)*")
 KINDS = {'f32': 'fn1', 'f64': 'fn1d', 'f32x2': 'fn2', 'f64x2': 'fn2d', 'f32n': 'fn2n', 'f64n': 'fn2nd', 'f32x3': 'fn3', 'f64x3': 'fn3d'}
@@ -102,7 +102,7 @@ def main():
     want = [m for m in mods + tmods if m in want]
     want = list(dict.fromkeys(want))
     print(f'{len(want)} modules', file=sys.stderr)
-    r = subprocess.run(LEANW + ['lake', 'build', *want, 'Mathri.Emit.CVec', 'Mathri.Registry.Base'], cwd=ROOT,
+    r = subprocess.run(RUNCAP + ['lake', 'build', *want, 'Mathri.Emit.CVec', 'Mathri.Registry.Base'], cwd=ROOT,
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     if r.returncode:
         sys.exit(r.stdout[-6000:])
@@ -172,7 +172,7 @@ end Mathri.Registry
 '''
     with tempfile.NamedTemporaryFile('w', suffix='.lean', delete=False) as t:
         t.write(src)
-    r = subprocess.run(LEANW + ['lake', 'env', 'lean', '-M', '12000', t.name], cwd=ROOT,
+    r = subprocess.run(RUNCAP + ['lake', 'env', 'lean', '-M', '12000', t.name], cwd=ROOT,
                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     Path(t.name).unlink()
     print(r.stdout[-8000:], end='')

@@ -37,7 +37,7 @@ of a function correctly rounded in every mode, or proved in every mode within 2^
 function's bits in each mode, and the flags of the former are those of that mode. A test that crashes or
 hangs fails alone (TEST_TIMEOUT: see tools/check_c.py).
 ONLY=REGEX checks only the binary64 functions whose name matches REGEX from the start, of one
-argument or two, and fails if none does. Run under tools/leanw.py: it builds and runs Lean (unless LEAN=0).
+argument or two, and fails if none does. Run under tools/runcap.py: it builds and runs Lean (unless LEAN=0).
 """
 import os
 import re

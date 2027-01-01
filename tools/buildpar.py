@@ -2,25 +2,25 @@
 """Build the Mathri modules in parallel within a memory budget.
 
 A whole `lake build` runs every ready module at once, and their own memory adds up past the cap of
-tools/leanw. Here a module is started as soon as its Mathri imports are built, those on the longest
+tools/runcap. Here a module is started as soon as its Mathri imports are built, those on the longest
 remaining path first (a smaller one before one that does not fit, for 30 s at most), while
 
     in use now + sum over running modules of (estimate - private memory so far) + its estimate
         <= budget,
 
-where `in use` is measured on the whole process tree as tools/leanw.py does (tools/memtree.py: the
+where `in use` is measured on the whole process tree as tools/runcap.py does (tools/memtree.py: the
 private memory of every process plus the shared, memory-mapped .olean pages once, as the largest share
 of a `lean` running now, and 3.6 GB at least), and an estimate is a module's peak private memory. A
 module's private memory is that of its `lean` process, its time that of the same process: not since its
 Lake's start, which includes the trace checks and the wait for the rest of the batch. Every second the
 total is measured; above the budget the newest module is killed, its estimate raised, and it is queued
 again (on Windows, the newest Lake with all its modules). A single module above 12 GB (or its own cap in
-tools/leancaps.txt) is a runaway proof: it is killed and counts as failed. Each module's peak private
+tools/runcaps.txt) is a runaway proof: it is killed and counts as failed. Each module's peak private
 memory and time are kept in .lake/buildcost.json for the next run; an unknown module is taken to need
 what the other parts of its certificate do, else 2 GB if its source has a `decide`, `interval` or the
 like, else 0.6 GB. No more modules run at once than there are processors (on Windows 1.4 times as many:
 some still wait for their Lake). A final plain `lake build` catches whatever the test of `outdated`
-below missed. The whole run is under tools/leanw.py, with 15% above the budget as its cap: modules that
+below missed. The whole run is under tools/runcap.py, with 15% above the budget as its cap: modules that
 start together can pass the budget for a second before the newest is stopped, and the backstop must not
 end the run for that.
 
@@ -71,13 +71,13 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import leanw  # noqa: E402
+import runcap  # noqa: E402
 import memtree  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 COSTS = ROOT / '.lake' / 'buildcost.json'
 OLEAN = ROOT / '.lake' / 'build' / 'lib' / 'lean'
-LEANW = ROOT / 'tools' / 'leanw.py'
+RUNCAP = ROOT / 'tools' / 'runcap.py'
 GB = 1 << 30
 # An unmeasured module: heavy, so it does not overcommit. Its imports' .olean pages are its own on
 # Windows, shared elsewhere (see `shared` in `schedule`).
@@ -91,7 +91,7 @@ SHARED = 0.0 if WIN else 3.6  # GB: the .olean pages, counted once, at least (a 
 LONG = 20.0  # s: a module that does not wait for a batch
 LAKE = 0.3  # GB: a Lake process of its own, one for each batch
 MIN_BUDGET = 8.0  # GB: the default budget is at least this
-RUNAWAY = 18.0 if WIN else 12.0  # GB: a module above it (or its line in tools/leancaps.txt) has failed
+RUNAWAY = 18.0 if WIN else 12.0  # GB: a module above it (or its line in tools/runcaps.txt) has failed
 CROWD = 1.4  # in batches: modules for each processor, some of them still waiting for their Lake
 WAITING = 256  # threads of the one Lake (`Gate`): how many modules at most wait for their turn
 PATIENCE = 30.0  # s: how long smaller modules may start before one that does not fit yet
@@ -587,13 +587,13 @@ def schedule(deps, order, todo, costs, budget, jobs, batch, dry, gate=None):
             for rss, fp in j.sample(procs, kids):
                 if not WIN:
                     shared = max(shared, (rss - fp) / GB)
-            over = [m for m in j.left if j.peak[m] / GB > (leanw.table_cap([m]) or RUNAWAY)]
+            over = [m for m in j.left if j.peak[m] / GB > (runcap.table_cap([m]) or RUNAWAY)]
             ended = j.ended()
             if over and not ended:
                 j.kill()
                 m = over[0]
                 j.runaway = (f'buildpar: killed {m} (memory {j.peak[m] / GB:.1f} GB > '
-                             f'{leanw.table_cap([m]) or RUNAWAY:g} GB)\n')
+                             f'{runcap.table_cap([m]) or RUNAWAY:g} GB)\n')
             # finished modules
             for m in [m for m in j.left if j.peak[m] and m not in j.live and built(m, deps)]:
                 finish(m, j)
@@ -709,10 +709,10 @@ def main():
         avail = memtree.available() / GB
         args.budget = round(max(0.8 * avail, MIN_BUDGET), 1)
         print(f'buildpar: {avail:.1f} GB available, budget {args.budget:g} GB', flush=True)
-    if not args.dry_run and not os.environ.get('BUILDPAR_UNDER_LEANW'):  # the backstop
-        env = {**os.environ, 'BUILDPAR_UNDER_LEANW': '1', 'LEANW_MAX_GB': str(round(args.budget * BACKSTOP, 1)),
-               'LEANW_TIMEOUT': os.environ.get('LEANW_TIMEOUT', '3600')}
-        argv = [sys.executable, str(LEANW), sys.executable, __file__, *sys.argv[1:],
+    if not args.dry_run and not os.environ.get('BUILDPAR_UNDER_RUNCAP'):  # the backstop
+        env = {**os.environ, 'BUILDPAR_UNDER_RUNCAP': '1', 'RUNCAP_MAX_GB': str(round(args.budget * BACKSTOP, 1)),
+               'RUNCAP_TIMEOUT': os.environ.get('RUNCAP_TIMEOUT', '3600')}
+        argv = [sys.executable, str(RUNCAP), sys.executable, __file__, *sys.argv[1:],
                 '--budget', str(args.budget)]
         sys.exit(subprocess.run(argv, env=env).returncode)
 

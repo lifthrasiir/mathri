@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Print the C of a few registration modules only, without building every special function.
 
-    tools/leanw.py python3 tools/mini_emit.py DIR FUNC...
+    tools/runcap.py python3 tools/mini_emit.py DIR FUNC...
 
 FUNC names modules `Mathri.Registry.Special.<FUNC>` (each defines `Mathri.Registry.<func>Entries : Entries`, FUNC
 with its first letter in lower case). They are built, and `MathriEmitSpecial.lean` runs on them alone, with every

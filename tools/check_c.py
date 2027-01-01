@@ -53,7 +53,7 @@ fails if none does. SAMPLE=N replaces every exhaustive test by one on N random w
 binary64 tests take per class), one in each of N equal parts of the words, with every constant of the
 function's C plus and minus 1 and the special words (tests/sample32.h): a spot check, for a change that
 leaves the programs as they are. It is remembered apart: a function that passed it still has the
-exhaustive test to pass, and one that passed that is not sampled. Run under tools/leanw.py: it builds and runs Lean (unless LEAN=0).
+exhaustive test to pass, and one that passed that is not sampled. Run under tools/runcap.py: it builds and runs Lean (unless LEAN=0).
 """
 import os
 import re

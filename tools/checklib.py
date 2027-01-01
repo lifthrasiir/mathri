@@ -344,17 +344,17 @@ class Check:
         if not self.lean:
             say('c/: as it is (LEAN=0)')
             return
-        # The modules by tools/buildpar.py: under a watchdog (tools/leanw.py), within its cap, its
+        # The modules by tools/buildpar.py: under a watchdog (tools/runcap.py), within its cap, its
         # own backstop left out; on NTHREADS threads if set. Then the programs, Lake on as many.
         build, env = [sys.executable, ROOT / 'tools' / 'buildpar.py'], dict(os.environ)
-        if cap := os.environ.get('LEANW_CAP_GB'):
+        if cap := os.environ.get('RUNCAP_CAP_GB'):
             build += ['--budget', f'{float(cap) / BUILDPAR_BACKSTOP:.1f}']
-            env['BUILDPAR_UNDER_LEANW'] = '1'
+            env['BUILDPAR_UNDER_RUNCAP'] = '1'
         if n := os.environ.get('NTHREADS'):
             build += ['--jobs', n]
             env['LEAN_NUM_THREADS'] = n
         run(*build, env=env)
-        # One at a time: each imports every certified program (tools/leancaps.txt), and together
+        # One at a time: each imports every certified program (tools/runcaps.txt), and together
         # they reached 19 GB.
         for exe in ('mathri-emit', 'diff-eval', 'diff-eval64', 'diff-eval2'):
             run('lake', 'build', exe, env=env)

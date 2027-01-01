@@ -88,7 +88,7 @@ def kernel_words(ws):
     with tempfile.TemporaryDirectory() as d:
         p = os.path.join(d, 'Ker.lean')
         open(p, 'w').write('\n'.join(src) + '\n')
-        out = subprocess.run([os.path.join(ROOT, 'tools', 'leanw.py'), 'lake', 'env', 'lean', '-M', '8000', p],
+        out = subprocess.run([os.path.join(ROOT, 'tools', 'runcap.py'), 'lake', 'env', 'lean', '-M', '8000', p],
                              cwd=ROOT, capture_output=True, text=True)
     res = {}
     for line in out.stdout.splitlines():

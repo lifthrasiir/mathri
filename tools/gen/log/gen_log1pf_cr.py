@@ -73,7 +73,7 @@ def kernel_values(keys):
     with tempfile.TemporaryDirectory() as d:
         f = pathlib.Path(d) / "KerEv.lean"
         f.write_text(KEREV.format(keys=", ".join(map(str, keys))))
-        out = subprocess.run([str(ROOT / "tools" / "leanw.py"), "lake", "env", "lean", "-M", "8000",
+        out = subprocess.run([str(ROOT / "tools" / "runcap.py"), "lake", "env", "lean", "-M", "8000",
                               str(f)], cwd=ROOT, check=True, capture_output=True, text=True).stdout
     vals = {}
     for line in out.splitlines():

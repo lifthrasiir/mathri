@@ -20,10 +20,10 @@ def values(exprs, modules, opens, cache):
         f.parent.mkdir(parents=True, exist_ok=True)
         g = f.with_suffix('.lean')
         g.write_text(src, encoding='utf-8')
-        out = subprocess.run([sys.executable, str(ROOT / 'tools/leanw.py'), 'lake', 'env', 'lean', str(g)], cwd=ROOT, check=True, stdout=subprocess.PIPE,
+        out = subprocess.run([sys.executable, str(ROOT / 'tools/runcap.py'), 'lake', 'env', 'lean', str(g)], cwd=ROOT, check=True, stdout=subprocess.PIPE,
                              text=True, encoding='utf-8').stdout
         g.unlink()
-        r = [l for l in out.splitlines() if not l.startswith('leanw:')]
+        r = [l for l in out.splitlines() if not l.startswith('runcap:')]
         assert len(r) == len(exprs), out[:1000]
         f.write_text('\n'.join(r) + '\n', encoding='utf-8')
     return f.read_text(encoding='utf-8').splitlines()

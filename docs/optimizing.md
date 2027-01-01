@@ -49,7 +49,7 @@ What is left to a cold call must be rare on both domains, above all in SPMD code
 ## Working on one family
 
     tools/setup_linux.sh                                       a fresh machine, once (background)
-    LEANW_MAX_GB=13 LEANW_TIMEOUT=7000 tools/leanw.py lake build Mathri.X …      much faster than buildpar.py for a part
+    RUNCAP_MAX_GB=13 RUNCAP_TIMEOUT=7000 tools/runcap.py lake build Mathri.X …      much faster than buildpar.py for a part
     tools/emit1.py -o x.c --lanes 2,4,8 Mathri.X Mathri.X.certified             the C of one program, no Registry
     tools/check_names.py asin acos                             the families' programs in one table of functions, as mathri-emit prints them: no two bodies under one name; lists tables without a name
 

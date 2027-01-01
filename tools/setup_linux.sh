@@ -15,5 +15,5 @@ dpkg -s libmpfr-dev >/dev/null 2>&1 || { apt-get update -q; apt-get install -y -
 [ -d .venv ] || python3 -m venv .venv
 .venv/bin/pip -q install mpmath gmpy2 numpy scipy
 lake exe cache get
-LEANW_MAX_GB=13 LEANW_TIMEOUT=7000 python3 tools/leanw.py lake build Mathri.F64.NbrIR Mathri.F64.TQ
+RUNCAP_MAX_GB=13 RUNCAP_TIMEOUT=7000 python3 tools/runcap.py lake build Mathri.F64.NbrIR Mathri.F64.TQ
 echo SETUP-DONE

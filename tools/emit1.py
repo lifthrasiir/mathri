@@ -19,7 +19,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-LEANW = [sys.executable, str(ROOT / 'tools' / 'leanw.py')]
+RUNCAP = [sys.executable, str(ROOT / 'tools' / 'runcap.py')]
 KINDS = {'Fn1': 'fn1', 'Fn1D': 'fn1d', 'Fn2': 'fn2', 'Fn2D': 'fn2d', 'Fn2N': 'fn2n', 'Fn2ND': 'fn2nd',
          'Fn1I': 'fn1i', 'Fn2I': 'fn2i', 'Fn2NI': 'fn2ni', 'Fn2NDI': 'fn2ndi', 'Fn2DI': 'fn2di',
          'Fn1DI': 'fn1di'}
@@ -36,7 +36,7 @@ def main():
     a = ap.parse_args()
     mods = a.module.split(',')
     lanes = [int(x) for x in a.lanes.split(',') if x]
-    r = subprocess.run(LEANW + ['lake', 'build', *mods, 'Mathri.Emit.CVec'], cwd=ROOT,
+    r = subprocess.run(RUNCAP + ['lake', 'build', *mods, 'Mathri.Emit.CVec'], cwd=ROOT,
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     if r.returncode:
         sys.exit(r.stdout)
@@ -64,7 +64,7 @@ def main():
         src += [f'  fs ← go ({d}) fs' if d.startswith('(') else f'  fs ← go (show _ from {d}.fn) fs']
     with tempfile.NamedTemporaryFile('w', suffix='.lean', delete=False) as t:
         t.write('\n'.join(src) + '\n')
-    r = subprocess.run(LEANW + ['lake', 'env', 'lean', '-M', '8000', t.name], cwd=ROOT,
+    r = subprocess.run(RUNCAP + ['lake', 'env', 'lean', '-M', '8000', t.name], cwd=ROOT,
                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     Path(t.name).unlink()
     if r.returncode or ': error' in r.stdout[:400]:

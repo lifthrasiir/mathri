@@ -1,4 +1,4 @@
-"""Processes and their physical memory, on macOS, Linux and Windows, for tools/leanw.py and
+"""Processes and their physical memory, on macOS, Linux and Windows, for tools/runcap.py and
 tools/buildpar.py.
 
 `usage(pid)` is a process's resident memory and its own (private) memory. Resident memory counts the

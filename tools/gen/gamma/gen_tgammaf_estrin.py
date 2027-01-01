@@ -57,7 +57,7 @@ def showQ (q : ℚ) : String := s!"(({{q.num}} : ℤ), {{q.den}})"
     with tempfile.TemporaryDirectory() as d:
         f = os.path.join(d, 'G.lean')
         open(f, 'w').write(src)
-        out = subprocess.run([os.path.join(ROOT, 'tools/leanw.py'), 'lake', 'env', 'lean', f],
+        out = subprocess.run([os.path.join(ROOT, 'tools/runcap.py'), 'lake', 'env', 'lean', f],
                              cwd=ROOT, check=True, capture_output=True, text=True).stdout
     q = [Fraction(int(a), int(b)) for a, b in re.findall(r'\(\((-?\d+) : ℤ\), (\d+)\)', out)]
     return q[:-1], q[-1]

@@ -40,4 +40,4 @@ On `a = |x|`, in binary64, rounded once to binary32 (`Mathri/Special/LogNdtr/F32
 
 `tests/ext_log_ndtr.c` compares the printed C with MPFR on random inputs and at the ends of the program's branches, in RN, RD, RU and RZ, the SPMD versions included:
 
-    tools/leanw.py python3 tools/mini_emit.py build/mini LogNdtr && tools/check_ext.py --c build/mini log_ndtr
+    tools/runcap.py python3 tools/mini_emit.py build/mini LogNdtr && tools/check_ext.py --c build/mini log_ndtr

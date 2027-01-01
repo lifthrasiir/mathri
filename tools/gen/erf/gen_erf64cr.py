@@ -381,7 +381,7 @@ def fast():
     with tempfile.TemporaryDirectory() as d:
         f = os.path.join(d, 'ET.lean')
         open(f, 'w').write(FAST_EVAL)
-        out = subprocess.run([os.path.join(ROOT, 'tools/leanw.py'), 'lake', 'env', 'lean', '-M', '6000', f],
+        out = subprocess.run([os.path.join(ROOT, 'tools/runcap.py'), 'lake', 'env', 'lean', '-M', '6000', f],
                              cwd=ROOT, capture_output=True, text=True, check=True).stdout
     ets = [Q(int(a), int(b)) for t, a, b in (l.split() for l in out.splitlines() if l.startswith('ET '))]
     assert len(ets) == NCELL + 1

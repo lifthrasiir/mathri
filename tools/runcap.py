@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
 """Run a command (typically `lake env lean ...` or `lake build ...`) under a watchdog.
 
-Every LEANW_INTERVAL seconds (default 1) the physical memory of the whole process tree is measured
+Every RUNCAP_INTERVAL seconds (default 1) the physical memory of the whole process tree is measured
 (tools/memtree.py: each process's own memory, plus the shared, memory-mapped .olean pages once);
-above LEANW_MAX_GB (default 8) or past LEANW_TIMEOUT seconds (default 1500) the tree is killed and
-the exit status is 137. Prints a status line to stderr every LEANW_REPORT seconds (default 60) and
-the peak at the end. The command sees the cap in LEANW_CAP_GB (tools/checklib.py fits
+above RUNCAP_MAX_GB (default 8) or past RUNCAP_TIMEOUT seconds (default 1500) the tree is killed and
+the exit status is 137. Prints a status line to stderr every RUNCAP_REPORT seconds (default 60) and
+the peak at the end. The command sees the cap in RUNCAP_CAP_GB (tools/checklib.py fits
 tools/buildpar.py's budget under it).
 
-A command that needs more names its target, module or script in tools/leancaps.txt (LEANW_CAPS
+A command that needs more names its target, module or script in tools/runcaps.txt (RUNCAP_CAPS
 names another table): a line `NAME GB`, NAME a glob. An argument matches when it is NAME or ends in
 `.NAME`, both read with `/` as `.` and without `.lean`: `MathriEmit.lean`, `F:/r/MathriEmit.lean`
-and `MathriEmit` all match `MathriEmit`. The cap is LEANW_MAX_GB if set, else the largest of the
+and `MathriEmit` all match `MathriEmit`. The cap is RUNCAP_MAX_GB if set, else the largest of the
 lines matched, else the default.
 
-    tools/leanw.py lake env lean -M 8000 Foo.lean
+    tools/runcap.py lake env lean -M 8000 Foo.lean
 """
 import os
 import subprocess
@@ -27,7 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import memtree  # noqa: E402
 
 GB = 1 << 30
-CAPS = Path(__file__).resolve().parent / 'leancaps.txt'
+CAPS = Path(__file__).resolve().parent / 'runcaps.txt'
 DEFAULT_GB = 8
 
 
@@ -39,7 +39,7 @@ def dotted(name):
 def table_cap(args):
     """The largest cap of the table's lines that an argument matches, or None."""
     try:
-        lines = Path(os.environ.get('LEANW_CAPS') or CAPS).read_text(encoding='utf-8').splitlines()
+        lines = Path(os.environ.get('RUNCAP_CAPS') or CAPS).read_text(encoding='utf-8').splitlines()
     except FileNotFoundError:
         return None
     names, caps = [dotted(a) for a in args], []
@@ -57,19 +57,19 @@ def setting(name, default):
 
 
 def say(msg):
-    print(f'leanw: {msg}', file=sys.stderr, flush=True)
+    print(f'runcap: {msg}', file=sys.stderr, flush=True)
 
 
 def main():
     if len(sys.argv) < 2:
         sys.exit(__doc__)
-    interval, report = setting('LEANW_INTERVAL', 1), setting('LEANW_REPORT', 60)
-    timeout = setting('LEANW_TIMEOUT', 1500)
-    maxgb = (float(os.environ['LEANW_MAX_GB']) if os.environ.get('LEANW_MAX_GB') else
+    interval, report = setting('RUNCAP_INTERVAL', 1), setting('RUNCAP_REPORT', 60)
+    timeout = setting('RUNCAP_TIMEOUT', 1500)
+    maxgb = (float(os.environ['RUNCAP_MAX_GB']) if os.environ.get('RUNCAP_MAX_GB') else
              table_cap(sys.argv[1:]) or DEFAULT_GB)
     start = last = time.monotonic()
     try:
-        p = subprocess.Popen(sys.argv[1:], env={**os.environ, 'LEANW_CAP_GB': str(maxgb)})
+        p = subprocess.Popen(sys.argv[1:], env={**os.environ, 'RUNCAP_CAP_GB': str(maxgb)})
     except OSError as e:
         say(f'{sys.argv[1]}: {e.strerror}')
         sys.exit(127)

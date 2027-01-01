@@ -57,4 +57,4 @@ It comes from [`tools/tmd/tmd_erfcxf_cell.c`](../tools/tmd/tmd_erfcxf_cell.c) `4
 
 `tests/ext_erfcx.c` compares the printed C with MPFR on random inputs, on every input the axiom lists and at the ends of the program's branches, in RN, RD, RU and RZ, the SPMD versions included:
 
-    tools/leanw.py python3 tools/mini_emit.py build/mini Erfcx && tools/check_ext.py --c build/mini erfcx
+    tools/runcap.py python3 tools/mini_emit.py build/mini Erfcx && tools/check_ext.py --c build/mini erfcx

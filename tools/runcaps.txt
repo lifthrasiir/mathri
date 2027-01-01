@@ -1,5 +1,5 @@
-# Memory caps (GB) of tools/leanw.py above its default 8 GB, by target, module or script:
-# `NAME GB`, NAME a glob (see tools/leanw.py). List only what was measured over 8 GB, with its peak
+# Memory caps (GB) of tools/runcap.py above its default 8 GB, by target, module or script:
+# `NAME GB`, NAME a glob (see tools/runcap.py). List only what was measured over 8 GB, with its peak
 # and when.
 
 # The C printer and the differential tests import every certified program: 8.3-8.9 GB each on

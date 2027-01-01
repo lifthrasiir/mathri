@@ -252,7 +252,7 @@ def evaluate(words: list[int]) -> dict[int, list[int]]:
         f = os.path.join(d, 'Eval.lean')
         with open(f, 'w', encoding='utf-8') as h:
             h.write(EVAL.format(ws=', '.join(map(str, words)), kermod=KERMOD, kerc=KERC))
-        r = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'leanw.py'), 'lake', 'env', 'lean',
+        r = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'runcap.py'), 'lake', 'env', 'lean',
                             '-M', '8000', f], cwd=ROOT, capture_output=True, text=True)
     res = {}
     for line in r.stdout.splitlines():
