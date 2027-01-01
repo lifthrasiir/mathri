@@ -408,6 +408,7 @@ The timings of Mathri were taken on 2026-12-31 at commit `4df027b61` or before, 
 835 programs that were new, of which the scalar code had changed or the SPMD code by more than some 50 instructions, or that checked the others: 40 of
 these, whose timings were the same (median 1.000, 90% of the cells within 2%).
 The 122 programs that changed after that, or that run code that did, were timed the same day at commit `b01ccfa46`.
+So were, at commit `04a04710c`, the 33 programs of the `_pN` of `sin`, `cos` and `tan` and of the functions that run their code.
 
 ### The Ryzen 7 9700X
 
