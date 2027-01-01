@@ -229,7 +229,6 @@ public import Mathri.Asinh.F64.AnyMode.OneDivSpec
 public import Mathri.Asinh.F64.AnyMode.RootReal
 public import Mathri.Asinh.F64.AnyMode.AtanhErr
 public import Mathri.Asinh.F64.AnyMode.AtanhFn
-public import Mathri.Asinh.F64.AnyMode.AtanhSpec
 public import Mathri.Asinh.F64.AnyMode.AtanhInst
 public import Mathri.Asinh.F64.AnyMode.AsinhErr
 public import Mathri.Asinh.F64.AnyMode.AsinhFn
