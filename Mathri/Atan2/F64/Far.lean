@@ -86,7 +86,7 @@ theorem farIR_eval {c2 c1 : Nat} {tn : ∀ {Γ' : List Ty}, Exp (Tiny64Ctx Γ') 
     simp only [hn']
     by_cases h1 : (bits64 x).toNat < (0x8000000000000000#64).toNat <;>
       by_cases h2 : (absW x).toNat < (absW y).toNat <;>
-      simp only [h1, h2, not_true_eq_false, not_false_eq_true, and_true, and_false, and_self, false_and, ↓reduceIte] <;> rfl
+      simp only [h1, h2, not_true_eq_false, not_false_eq_true, and_true, and_false, and_self, ↓reduceIte]
   rw [← h, ← restIR_eval S name]
   unfold flatEnv farT Exp.eval
   simp only [farIR, Exp.evalP, Env.get, decide_eq_true_eq]
