@@ -1,5 +1,5 @@
 /-
-The directed roundings of `mathri_exp_cr` on `2^-56 ≤ |x| < 708` by the fast path in the caller's mode
+The directed roundings of `mathri_exp_cr` on `2^-55 ≤ |x| < 708` by the fast path in the caller's mode
 (`Mathri.AltDir64`): NaN, or `e^x` rounded in the mode (`Mathri.Exp.acF_isRound`).
 -/
 module
@@ -33,8 +33,8 @@ def expAltDir : AltDir64 where
   func := "exp"
   F := .mk Real.exp
   alt := acFn Mathri.Exp.F64.Inst.E "mathri_exp_cr_any"
-  -- Smaller nonzero arguments take a signed step from one.
-  lo := 0x3c70000000000000#64
+  -- `2^-55`: below it `1 + x` rounds as the value (`Mathri.Exp2.DirEnds.widenFar`)
+  lo := 0x3c80000000000000#64
   bound := wAnyCR
   anyMode := fun m _ x _ _ hc => by
     obtain ⟨hf, hxa⟩ := anyCR_cond hc
