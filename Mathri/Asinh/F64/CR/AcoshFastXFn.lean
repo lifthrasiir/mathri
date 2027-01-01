@@ -1,7 +1,7 @@
 /-
-The binary64 correctly rounded `acosh` with a fast path (`acoshFastFn`), and its correctness from that of
-its slow path (`acoshFastFn_spec`): for `1 < x < 2^1022`, `log` of the argument of
-`Mathri.Asinh.F64.CR.AcoshFastX`.
+The argument of the fast path of the binary64 correctly rounded `acosh` as MathriIR (`acXIR`), for
+`1 < x < 2^1022`: that of `Mathri.Asinh.F64.CR.AcoshFastX`. The programs that use it are
+`Mathri.Asinh.F64.CR.AcoshAll` and those of `p0` and `in`.
 -/
 module
 
@@ -49,15 +49,9 @@ def acXMIR {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
 def acXIR {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
   .ite (.expect (.lt64 (v# 0) (.f64 wP50)) true) acXMIR (.tcons (.f64 wZero64) (.tcons (.add64 (v# 0) (v# 0)) .tnil))
 
-/-- `h + l`. -/
-def acFinIR : Exp FsCtx .f64 := .add64 (v# 3) (v# 1)
-
-/-- The program, `g` its slow path, printed as the cold function `cold`. -/
-def acoshFastFn (g : Fn1D) (cold name : String) : Fn1D := fsFn acDomIR acXIR acFinIR g cold name
-
 /-! ## Its meaning -/
 
-private theorem acXMIR_eval {Γ : List Ty} (x : Binary64) (ρ : Env Γ) (pool : Nat → Binary32) :
+theorem acXMIR_eval {Γ : List Ty} (x : Binary64) (ρ : Env Γ) (pool : Nat → Binary32) :
     acXMIR.evalP pool (.cons x ρ) = ((acXM x).2, (acXM x).1, ()) := by
   unfold acXMIR fsSqrtIR acXM acRN
   by_cases hc : x < d64 wP25
@@ -75,15 +69,6 @@ theorem acXIR_eval {Γ : List Ty} (x : Binary64) (ρ : Env Γ) (pool : Nat → B
 def acDom (x : Binary64) : Bool :=
   decide ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) - 0x3ff0000000000001#64).toNat <
     (0x3fdfffffffffffff#64).toNat)
-
-theorem acoshFastFn_run (g : Fn1D) (cold name : String) (x : Binary64) :
-    (acoshFastFn g cold name).run x = if acDom x = true then
-      lfDD fsP (acX x).1 (acX x).2 (fun y => y) (g.run x) else g.run x := by
-  unfold acoshFastFn
-  refine fsFn_run x g cold name ?_ (acXIR_eval x _ _) ?_
-  · simp only [acDomIR, Exp.evalP, Env.get]; rfl
-  · intros
-    simp only [acFinIR, Exp.evalP, Env.get]
 
 private theorem wa_1022 : wordAbs 0x7fd0000000000000 = 2 ^ (1022 : ℤ) := by unfold wordAbs; norm_num
 private theorem wa_1 : wordAbs 0x3ff0000000000001 = 1 + 1 / 2 ^ 52 := by unfold wordAbs; norm_num
@@ -112,38 +97,5 @@ theorem acDom_spec {x : Binary64} (h : acDom x = true) :
   rcases Nat.lt_or_eq_of_le h3.1 with h | h
   · exact (c0.2.2 h).le
   · exact (c0.2.1 h.symm).ge
-
-/-- The fast path, from its slow path. -/
-private theorem acFast_spec {x slow : Binary64} (hd : acDom x = true)
-    (hs : Fin64 slow ∧ val slow = Model.roundAt fmt (Real.arcosh (val x))) :
-    Fin64 (lfDD fsP (acX x).1 (acX x).2 (fun y => y) slow) ∧
-      val (lfDD fsP (acX x).1 (acX x).2 (fun y => y) slow) =
-        Model.roundAt fmt (Real.arcosh (val x)) := by
-  obtain ⟨hx, h1, hbig⟩ := acDom_spec hd
-  have hA := acX_spec hx h1 hbig
-  have hZ : Real.log (val x + √(val x * val x - 1)) = Real.arcosh (val x) := by
-    rw [Real.arcosh, sq]
-  have hY := arcosh_ge h1
-  have hZ0 : 0 < val x + √(val x * val x - 1) := by
-    have := Real.sqrt_nonneg (val x * val x - 1); linarith only [this, h1]
-  refine fsDD_of hA hZ0 (by rw [hZ]; exact le_trans (by linarith only [hY]) (le_abs_self _))
-    (fun y fy vy => ?_) hs
-  rw [hZ] at vy
-  exact ⟨fy, vy⟩
-
-/-- **`acosh_cr` with its fast path is correctly rounded**, around a slow path that is. -/
-theorem acoshFastFn_spec {g : Fn1D} (hg : AcoshSpec64CR g.run) (cold name : String) :
-    AcoshSpec64CR (acoshFastFn g cold name).run := by
-  have hr := acoshFastFn_run g cold name
-  obtain ⟨hs, e1, e2⟩ := hg
-  have off : ∀ x, ¬ acDom x = true → (acoshFastFn g cold name).run x = g.run x := fun x h => by
-    rw [hr, ite_eq_right h]
-  refine ⟨fun x hx h1 => ?_, ?_, fun x hx hi => ?_⟩
-  · by_cases hd : acDom x = true
-    · rw [hr, ite_eq_left hd]; exact acFast_spec hd (hs x hx h1)
-    · rw [off x hd]; exact hs x hx h1
-  · rw [off _ (by decide +kernel)]; exact e1
-  · rw [off x (fun h => hx ⟨(acDom_spec h).1, le_trans (by norm_num) (acDom_spec h).2.1⟩)]
-    exact e2 x hx hi
 
 end Mathri.Asinh

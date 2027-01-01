@@ -3,6 +3,8 @@
 ## Files
 
 * `Mathri/Asinh/F64/CR/Gen.lean`: `asinh_cr` and `atanh_cr` with FMA return a tiny `x` in line (`tinyCrFn`, as without FMA).
+* `Mathri/Asinh/F64/CR/AcoshAll.lean` (new), `Mathri/Asinh/F64/CR/{AcoshFastXFn,Gen}.lean`: the fast path of `acosh_cr` takes every finite `x > 1`.
+* `Mathri/Log/F64/CR/FastDDOff.lean` (new), `Mathri/Log/F64/CR/FastDD.lean`: `log(2^b·(X + T))` on the kernel of `log_cr`.
 * `Mathri/Asinh/F64/AnyMode/{RootReal,OneDiv,OneDivLog,OneDivFn,OneDivSpec,OneDivInst}.lean` (new): `_pN` and `_cr` with FMA in the directed modes, with one division in place of two.
 * `Mathri/Asinh/F64/AnyMode/OneDivIn.lean` (new): `asinh_in`, `acosh_in` and `atanh_in` with FMA in every mode, without a change of mode.
 * `Mathri/Log/F64/AnyMode/DD.lean` (new): `log(X + T)` on the kernel of `log_cr` in these modes, without a division.
@@ -14,6 +16,14 @@
 * `Mathri/Registry.lean`, `Mathri/Registry/AnyNoFma.lean`, `Mathri.lean`, `DEVELOPING.md`: the same, registered; `asinh_in`, `acosh_in` and `atanh_in` leave `insFma`.
 * `docs/asinh.md`: the directed modes.
 * `tools/buildpar.py`: `--jobs` gates the modules again (it started them all at once).
+| acosh_cr:1 | lat / thr | log | RN | 48.8 / 12.4 | 45.8 / 11.3 | 59.9 / 23.2 | 51.0 / 22.2 | 43.6 / 10.8 pxfm; 47.7 / 13.1 pxfm |
+| acosh_cr:2 | lat / thr | log | RN | 86.1 / 12.2 | 76.7 / 10.7 | 85.2 / 19.8 | 69.9 / 15.1 | 43.6 / 10.8 pxfm; 47.7 / 13.1 pxfm |
+| acosh_cr:4 | lat / thr | log | RN | 105.2 / 11.5 | 89.1 / 9.9 | 107.3 / 15.6 | 81.8 / 10.5 | 43.6 / 10.8 pxfm; 47.7 / 13.1 pxfm |
+| acosh_cr:8 | lat / thr | log | RN | 134.2 / 12.5 | 117.3 / 10.3 | 170.3 / 15.7 | 109.6 / 9.1 | 43.6 / 10.8 pxfm; 47.7 / 13.1 pxfm |
+| acosh_cr:1 | lat / thr | typ | RN | 62.0 / 13.2 | 62.0 / 13.2 | 75.0 / 37.8 | 75.0 / 37.8 | 68.3 / 14.3 pxfm; 79.2 / 25.4 pxfm |
+| acosh_cr:2 | lat / thr | typ | RN | 90.0 / 11.9 | 90.0 / 12.5 | 93.0 / 29.5 | 93.0 / 29.5 | 68.3 / 14.3 pxfm; 79.2 / 25.4 pxfm |
+| acosh_cr:4 | lat / thr | typ | RN | 101.0 / 11.2 | 101.0 / 11.6 | 101.0 / 16.8 | 100.5 / 16.8 | 68.3 / 14.3 pxfm; 79.2 / 25.4 pxfm |
+| acosh_cr:8 | lat / thr | typ | RN | 122.0 / 11.2 | 124.0 / 11.5 | 111.0 / 9.0 | 110.5 / 9.0 | 68.3 / 14.3 pxfm; 79.2 / 25.4 pxfm |
 | asinh_p0:1 | lat / thr | typ | RD | 92.0 / 18.1 | 71.0 / 11.4 | 116.0 / 43.8 | 87.0 / 32.8 | 69.2 / 16.8 pxfm; 81.2 / 27.2 pxfm |
 | asinh_p0:2 | lat / thr | typ | RD | 105.0 / 13.4 | 89.1 / 9.7 | 108.0 / 29.0 | 94.1 / 21.8 | 69.2 / 16.8 pxfm; 81.2 / 27.2 pxfm |
 | asinh_p0:4 | lat / thr | typ | RD | 128.1 / 12.3 | 102.2 / 9.5 | 116.0 / 16.5 | 102.3 / 14.9 | 69.2 / 16.8 pxfm; 81.2 / 27.2 pxfm |
