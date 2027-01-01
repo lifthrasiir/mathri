@@ -13,6 +13,7 @@ public import Mathri.Tgamma.F64.P0.Gen
 public import Mathri.Tgamma.Promise
 public import Mathri.Promise.AltDir64
 public import Mathri.Promise.Try
+public import Mathri.Promise.TryNaN
 public import Mathri.Promise.TryIn
 import Mathri.F64.ModeEnds
 import Mathri.F64.Ovf
@@ -20,6 +21,8 @@ import Mathri.F64.Bits
 import FloatLib.Floats.Formats.BinaryInterchange.Analysis.MixedError.Attribute
 import Mathri.F64.ModeDD
 import Mathri.F64.Class
+import Mathri.F64.Scale
+import Mathri.F64.Sign
 import Mathri.IR.LinMode
 
 @[expose] public section
@@ -338,21 +341,22 @@ private theorem directed_err (m : Mode) (hm : m = .down ∨ m = .up ∨ m = .tow
   rcases hm with rfl | rfl | rfl <;>
     simp [Model.IEEERoundingMode.halfUlps, ulp] <;> ring
 
-theorem pn_spec (m : Mode) (hm : m = .down ∨ m = .up ∨ m = .towardZero) (x : Binary64) :
-    pnFn.runM m x = altNaN64 ∨
-      (Fin64 x ∧ Reg (val x) ∧ Close64 (pnFn.runM m x) (Real.Gamma (val x)) 0) := by
-  rcases pnFn_runM m x with ⟨t, h⟩ | ⟨o, h⟩ | h | ⟨d, h⟩
+/-- What the kernel and the two other classes give is within an ulp. -/
+private theorem pn_close (m : Mode) (hm : m = .down ∨ m = .up ∨ m = .towardZero) {x y : Binary64}
+    (c : (Tiny x ∧ y = ExecFloat.Binary.div one64 x m) ∨ (Over x ∧ y = pinf) ∨ (domM m x ∧ y = fixDD m (kM m x).1 (kM m x).2)) :
+    Fin64 x ∧ Reg (val x) ∧ Close64 y (Real.Gamma (val x)) 0 := by
+  rcases c with ⟨t, h⟩ | ⟨o, h⟩ | ⟨d, h⟩
   · have fx := tiny_fin t
     obtain ⟨e, -⟩ := tiny_run hm t
     obtain ⟨f, v⟩ := tiny_recval m t
-    refine .inr ⟨fx, (tiny_val_spec fx t).2.1, ?_⟩
+    refine ⟨fx, (tiny_val_spec fx t).2.1, ?_⟩
     rw [h]
     refine .inl ⟨f, ?_⟩
     rw [v, ← e, zpow_zero, one_mul]
     exact directed_err m hm _
   · have fx := over_fin o
     obtain ⟨reg, hG⟩ := over_val_spec fx o
-    refine .inr ⟨fx, reg, ?_⟩
+    refine ⟨fx, reg, ?_⟩
     rw [h]
     have G0 : 0 < Real.Gamma (val x) := lt_of_lt_of_le (by positivity) hG
     refine .inr ⟨?_, ?_⟩
@@ -363,11 +367,19 @@ theorem pn_spec (m : Mode) (hm : m = .down ∨ m = .up ∨ m = .towardZero) (x :
         rw [max64_def]
         exact sub_lt_self _ (by positivity)
       linarith only [this, hG, u0]
+  · obtain ⟨fx, hreg, e, B, hB, H⟩ := kM_spec m d
+    rw [h]
+    obtain ⟨f, b⟩ := H.faithful hB hm
+    exact ⟨fx, hreg, .inl ⟨f, by rw [zpow_zero, one_mul]; exact b⟩⟩
+
+theorem pn_spec (m : Mode) (hm : m = .down ∨ m = .up ∨ m = .towardZero) (x : Binary64) :
+    pnFn.runM m x = altNaN64 ∨
+      (Fin64 x ∧ Reg (val x) ∧ Close64 (pnFn.runM m x) (Real.Gamma (val x)) 0) := by
+  rcases pnFn_runM m x with h | h | h | h
+  · exact .inr (pn_close m hm (.inl h))
+  · exact .inr (pn_close m hm (.inr (.inl h)))
   · exact .inl h
-  obtain ⟨fx, hreg, e, B, hB, H⟩ := kM_spec m d
-  rw [h]
-  obtain ⟨f, b⟩ := H.faithful hB hm
-  exact .inr ⟨fx, hreg, .inl ⟨f, by rw [zpow_zero, one_mul]; exact b⟩⟩
+  · exact .inr (pn_close m hm (.inr (.inr h)))
 
 theorem try_spec {f : Fn1D} {p : ℤ} (hp : 0 ≤ p) (hf : TgammaSpec64 f.run p) (m : Mode)
     (hm : m.InC) : TgammaSpec64 (Kind.runTry .f64 f pnFn m) p := by
@@ -396,28 +408,144 @@ theorem try_spec {f : Fn1D} {p : ℤ} (hp : 0 ≤ p) (hf : TgammaSpec64 f.run p)
     exact c.mono hp
   · exact tgEnds_congr h2 same
 
-/-- A `pN` entry: the kernel, `c` where it returns NaN. -/
-def alt (c : CertifiedTgamma) (hp : 0 ≤ c.p) (thm : String) : TryMode :=
+/-! ## With the arguments far below zero -/
+
+private theorem undIR_evalM (m : Mode) (pool : Nat → Binary32) (Γ : List Ty) (ρ : Env Γ) :
+    (undIR Γ).evalM m pool ρ = ExecFloat.Binary.ofNatBits undW64.toNat := by
+  simp only [undIR, Exp.evalM]; rfl
+
+/-- What `pnFnN` returns. -/
+private theorem pnFnN_runM (m : Mode) (x : Binary64) :
+    (0xc32fffffffffffff < ExecFloat.Binary.toNatBits x ∧ pnFnN.runM m x = altNaN64) ∨
+      pnFnN.runM m x = ExecFloat.Binary.ofNatBits undW64.toNat ∨
+      ((Tiny x ∧ pnFnN.runM m x = ExecFloat.Binary.div one64 x m) ∨ (Over x ∧ pnFnN.runM m x = pinf) ∨
+        (domM m x ∧ pnFnN.runM m x = fixDD m (kM m x).1 (kM m x).2)) := by
+  have n : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)).toNat = ExecFloat.Binary.toNatBits x := by
+    rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (toNatBits_lt64 x)]
+  have e : pnFnN.runM m x = if 0xc32fffffffffffff < ExecFloat.Binary.toNatBits x then altNaN64
+      else if Tiny x then ExecFloat.Binary.div one64 x m
+      else if Over x then pinf else (Fn1D.mk "" (kerIR fixIR undIR)).runM m x := by
+    unfold Fn1D.runM
+    dsimp only [pnFnN]
+    have e1 : ∀ (a b : Exp [.f64] .f64) (pool : Nat → Binary32),
+        (Exp.ite (.ult (.word 0xc32fffffffffffff#64) (.bits64 (v# 0))) a b).evalM m pool (.cons x .nil) =
+          if (0xc32fffffffffffff#64).toNat < (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)).toNat then a.evalM m pool (.cons x .nil)
+          else b.evalM m pool (.cons x .nil) := fun a b pool => by
+      simp only [Exp.evalM, Env.get, decide_eq_true_eq]
+    rw [e1, n, armIR_evalM, show (0xc32fffffffffffff#64).toNat = 0xc32fffffffffffff from rfl]
+    split_ifs with h0 h1 h2
+    · exact nanIR_evalM m _ _ _
+    · exact recIR_evalM m _ h1
+    · exact pnOvIR_evalM m _ x
+    · rfl
+  by_cases h0 : 0xc32fffffffffffff < ExecFloat.Binary.toNatBits x
+  · exact .inl ⟨h0, by rw [e, ite_eq_left h0]⟩
+  rw [ite_eq_right h0] at e
+  by_cases h1 : Tiny x
+  · exact .inr (.inr (.inl ⟨h1, by rw [e, ite_eq_left h1]⟩))
+  by_cases h2 : Over x
+  · exact .inr (.inr (.inr (.inl ⟨h2, by rw [e, ite_eq_right h1, ite_eq_left h2]⟩)))
+  rw [ite_eq_right h1, ite_eq_right h2] at e
+  refine .inr ?_
+  rw [e]
+  unfold Fn1D.runM
+  dsimp only
+  rcases kerIR_evalM fixIR undIR m (fun w => ExecFloat.Binary.ofNatBits w) x (ExecFloat.Binary.ofNatBits undW64.toNat)
+    (fun Γ ρ => undIR_evalM m _ Γ ρ) with h | ⟨d, ρ, h⟩
+  · exact .inl h
+  refine .inr (.inr (.inr ⟨d, h.trans ?_⟩))
+  simp only [fixIR, Exp.evalM, Env.get]
+  rfl
+
+private theorem far_int {x : Binary64} (fx : Fin64 x) (h : 0xc32fffffffffffff < ExecFloat.Binary.toNatBits x) :
+    ∃ n : ℕ, 0 < n ∧ val x = -(n : ℝ) := by
+  have hb := toNatBits_lt64 x
+  have hs := (Mathri.F64.val_word_sign x fx).2.1 (by omega)
+  have hc := F64.word_cmp fx (c := 0x4330000000000000) (by norm_num)
+  have e : wordAbs 0x4330000000000000 = 2 ^ 52 := by unfold wordAbs; norm_num
+  rw [e] at hc
+  have h1 : (2 : ℝ) ^ (52 : ℤ) ≤ |val x| := by
+    rw [show (2 : ℝ) ^ (52 : ℤ) = 2 ^ 52 by norm_cast]
+    rcases Nat.lt_or_ge 0x4330000000000000 (ExecFloat.Binary.toNatBits x % 2 ^ 63) with h | h
+    · exact (hc.2.2 h).le
+    · exact (hc.2.1 (by omega)).ge
+  obtain ⟨n, hn⟩ := exists_int_of_le (onGrid_val fx) 52 h1
+  rw [sub_self, zpow_zero, mul_one] at hn
+  have n0 : n < 0 := by
+    have h2 : (n : ℝ) ≤ 0 := hn ▸ hs
+    have h3 : n ≠ 0 := by rintro rfl; rw [hn] at h1; norm_num at h1
+    have h4 : n ≤ 0 := by exact_mod_cast h2
+    omega
+  obtain ⟨k, hk⟩ := Int.eq_ofNat_of_zero_le (show 0 ≤ -n by omega)
+  refine ⟨k, by omega, ?_⟩
+  rw [hn, show n = -(k : ℤ) by omega]
+  push_cast; ring
+
+theorem tryN_spec {f : Fn1D} {p : ℤ} (hp : 0 ≤ p) (hf : TgammaSpec64 f.run p) (m : Mode)
+    (hm : m.InC) : TgammaSpec64 (Kind.runTryN .f64 f pnFnN m) p := by
+  have key : ∀ x, Kind.runTryN .f64 f pnFnN m x = f.run x ∨
+      (0xc32fffffffffffff < ExecFloat.Binary.toNatBits x ∧ Kind.runTryN .f64 f pnFnN m x = altNaN64) ∨
+      (Fin64 x ∧ Reg (val x) ∧
+        Close64 (Kind.runTryN .f64 f pnFnN m x) (Real.Gamma (val x)) 0) := by
+    intro x
+    have e : Kind.runTryN .f64 f pnFnN m x =
+        if m ≠ .nearest ∧ (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (pnFnN.runM m x)) == undW64) = false
+        then pnFnN.runM m x else f.run x := rfl
+    rw [e]
+    split_ifs with h
+    swap
+    · exact .inl rfl
+    obtain ⟨hn, hu⟩ := h
+    rcases pnFnN_runM m x with c | c | c
+    · exact .inr (.inl c)
+    · rw [c] at hu
+      exact absurd hu (by decide +kernel)
+    · exact .inr (.inr (pn_close m (hm.resolve_left hn) c))
+  have nan : ExecFloat.Binary.isNaN altNaN64 = true := by decide +kernel
+  obtain ⟨h1, a, b, c, d, e, k⟩ := hf
+  obtain ⟨z, pi, -⟩ := special
+  have same : ∀ x, ¬ (Fin64 x ∧ Reg (val x)) → ¬ 0xc32fffffffffffff < ExecFloat.Binary.toNatBits x →
+      Kind.runTryN .f64 f pnFnN m x = f.run x := fun x h h' =>
+    (key x).resolve_right fun c => c.elim (fun c => h' c.1) fun c => h ⟨c.1, c.2.1⟩
+  have orNaN : ∀ x, ¬ (Fin64 x ∧ Reg (val x)) → ExecFloat.Binary.isNaN (f.run x) = true →
+      ExecFloat.Binary.isNaN (Kind.runTryN .f64 f pnFnN m x) = true := fun x h h' => by
+    rcases key x with e | ⟨-, e⟩ | e
+    · rw [e]; exact h'
+    · rw [e]; exact nan
+    · exact absurd ⟨e.1, e.2.1⟩ h
+  refine ⟨fun x hx hr => ?_, fun x hx => orNaN x (fun c => Mathri.F64.nan_not_fin hx c.1) (a x hx), ?_, ?_, ?_,
+    orNaN _ (out _ (.inr (.inr (.inr rfl)))) e, fun x hx n hn hv => orNaN x (fun c => c.2 n hv) (k x hx n hn hv)⟩
+  · rcases key x with e | ⟨w, -⟩ | ⟨-, -, c⟩
+    · rw [e]; exact h1 x hx hr
+    · obtain ⟨n, -, hv⟩ := far_int hx w
+      exact absurd hv (hr n)
+    exact c.mono hp
+  · rw [same _ (out _ (.inl rfl)) (by decide +kernel)]; exact b
+  · rw [same _ (out _ (.inr (.inl rfl))) (by decide +kernel)]; exact c
+  · rw [same _ (out _ (.inr (.inr (.inl rfl)))) (by decide +kernel)]; exact d
+
+/-- A `pN` entry, of `pnFnN`. -/
+def altN (c : CertifiedTgamma) (hp : 0 ≤ c.p) (thm : String) : TryModeN :=
   ⟨tgamma64, fun g _ => fun
       | .cr => TgammaSpec64CR g
       | .p n => TgammaSpec64 g n,
-    fun _ a => by cases a <;> exact Iff.rfl, ofTgamma c, pnFn,
-    fun m hm => try_spec hp c.sound m hm, thm⟩
+    fun _ a => by cases a <;> exact Iff.rfl, ofTgamma c, pnFnN,
+    fun m hm => tryN_spec hp c.sound m hm, thm⟩
 
 /-- `mathri_tgamma_p3` without FMA in the directed modes. -/
-def altP3 : TryMode := alt Tgamma.F64.P3.Gen.p3NoFma (by decide)
+def altP3 : TryModeN := altN Tgamma.F64.P3.Gen.p3NoFma (by decide)
   "Mathri.Tgamma.F64.AnyMode.NoFma.Inst.altP3"
 
 /-- `mathri_tgamma_p0` without FMA in the directed modes. -/
-def altP0 : TryMode := alt Tgamma.F64.P0.Gen.p0NoFma (by decide)
+def altP0 : TryModeN := altN Tgamma.F64.P0.Gen.p0NoFma (by decide)
   "Mathri.Tgamma.F64.AnyMode.NoFma.Inst.altP0"
 
 /-- `mathri_tgamma_p3` with FMA in the directed modes. -/
-def altP3Fma : TryMode := alt Tgamma.F64.P3.Gen.p3 (by decide)
+def altP3Fma : TryModeN := altN Tgamma.F64.P3.Gen.p3 (by decide)
   "Mathri.Tgamma.F64.AnyMode.NoFma.Inst.altP3Fma"
 
 /-- `mathri_tgamma_p0` with FMA in the directed modes. -/
-def altP0Fma : TryMode := alt Tgamma.F64.P0.Gen.p0 (by decide)
+def altP0Fma : TryModeN := altN Tgamma.F64.P0.Gen.p0 (by decide)
   "Mathri.Tgamma.F64.AnyMode.NoFma.Inst.altP0Fma"
 
 private theorem over_encl {G : ℝ} (hG : (2 : ℝ) ^ 1024 ≤ G) : EnclX max64w pinf G := by

@@ -5651,5 +5651,7 @@ def library : Entries where
     (Asinh.F64.AnyMode.WideInst.acosh_p26, .both [2, 4, 8]),
     (Asinh.F64.AnyMode.WideInst.asinh_p0, .both [1, 2, 4])]
   tryModesOn := Registry.AnyNoFma.tryModesOn
+  tryModesNNoFma := Registry.AnyNoFma.tryModesN
+  tryModesNOn := Registry.AnyNoFma.tryModesNOn
 
 end Mathri.Registry

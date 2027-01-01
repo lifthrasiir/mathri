@@ -13,6 +13,7 @@ All "before" and "after" numbers are estimates of `tools/m4est.py` and `tools/ze
 * `Mathri/Special/Digamma/F32/P0/{Ker,KerPoly,KerLn,KerReal,KerSum,KerErr,KerSpec,FastFn,Fast}.lean` (new): a fast kernel of `digammaf` in binary64, proved in every mode.
 * `Mathri/Special/Digamma/F32/P0/Gen.lean`, `Mathri/Registry/Special/Digamma.lean`, `docs/digamma.md`: `mathri_digammaf_p0` runs it in round-to-nearest, and tries it first in the directed modes.
 * `Mathri/Special/Digamma/Spec.lean`: a deprecated name.
+* `Mathri/Tgamma/F64/AnyMode/NoFma/{Fn,Inst}.lean`, `Mathri/Registry/AnyNoFma.lean`, `Mathri/Registry.lean`, `docs/tgamma.md`: the program of `tgamma_p0` and `tgamma_p3` for the directed modes also returns NaN for `x <= -2^52`, as a `TryModeN`.
 
 ## Cells
 
@@ -43,6 +44,8 @@ All "before" and "after" numbers are estimates of `tools/m4est.py` and `tools/ze
 | digammaf_p0:16 | thr | log | RN | — | 16.2 | — | 9.1 | 28.39 / 52.16 |
 | digammaf_p0:16 | thr | typical | RD | — | 17.1 | — | 11.8 | 29.37 / — |
 | digammaf_p0:16 | thr | log | RD | — | 20.8 | — | 12.9 | 28.34 / 54.36 |
+| tgamma_p0:1, tgamma_p3:1 | lat | log | RD | 76.3 | 42.1 | 57.9 | 52.0 | 39.03 / 54.57 |
+| tgamma_p0:1, tgamma_p3:1 | thr | log | RD | 67.4 | 31.7 | 47.7 | 39.1 | 28.77 / 41.41 |
 
 RU and RZ run the same program as RD.
 
@@ -50,3 +53,4 @@ RU and RZ run the same program as RD.
 
 * `trigammaf_p0:1`, M4, latency, log-uniform, directed modes: 1.15 by the estimate; the rounding on the words costs about 10 cycles.
 * `digammaf_p0:1`, M4, latency, log-uniform, directed modes: 1.15 by the estimate, for the same reason.
+* `tgamma_p0`, `tgamma_p3`, M4, log-uniform, directed modes: 1.08 (latency) and 1.10 (throughput) by the estimate. The 2-lane version has the same change, not estimated; at 4 and 8 lanes nothing changed.
