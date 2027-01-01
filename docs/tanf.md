@@ -64,6 +64,8 @@ Each cubic is within `7·2^-53` relative of its multiple of the sine or the cosi
 
 On an Intel Xeon at 2.1 GHz (a virtual machine, GCC, `|x| ≤ π/2`, time-stamp counter cycles, the best of several runs), latency / throughput, against the former `cr` program: 40.9 / 8.8 against 48.8 / 14.7.
 
+In the directed modes the scalar `mathri_tanf_cr` runs the same rows in the caller's mode, for 2<sup>-12</sup> ≤ |x| < 2<sup>20</sup> ([`Mathri/Tan/F32/AnyMode/RowDir.lean`](../Mathri/Tan/F32/AnyMode/RowDir.lean)), with the [reduction of `sinf`](sinf.md#the-row-kernel-in-the-directed-modes) that rounds its index to nearest in any mode. The quotient is within `(2^-47 - 2^-60)·|tan x|` (`Mathri.Tan.Row.kerT_err`), which the axiom `tanf_cell` of the [CellPoly program](#cellpoly) allows. Its exceptions and their table are CellPoly's. One more argument, `|x| = 0x1.143ec4p0`, which this kernel rounds wrongly upwards, and everything out of the range run the CellPoly program. At the other listed inputs both kernels round alike in every mode (`Mathri.Tan.F32.CR.RowCert`).
+
 ## CellPoly
 
 A second program, `mathri_cellpoly_tanf` in [`tools/cellpoly/generated/tanf.c`](../tools/cellpoly/generated/tanf.c) (the generator in `tools/cellpoly/src/funcs/trig.rs`, see [cellpoly.md](cellpoly.md)), is correctly rounded in all six rounding modes with no rounding-mode guard and no accurate path: one binary64 kernel, then the hardware's conversion to binary32 in the caller's mode.
@@ -108,6 +110,8 @@ That program runs in round-to-nearest-even. In the other modes `mathri_tanf_in` 
 With FMA, the scalar code runs a faster program (`Mathri.Tan.F32.IN.RowInst`), as [that of `sinf`](sinf.md#interval-version): 44.2 / 13.1 against 54.2 / 19.4. The SPMD versions keep the program above, as the other is slower at x16.
 
 ## Directed rounding modes
+
+With FMA, `mathri_tanf_p0` and its SPMD versions, which `mathri_tanf_p3` returns in the directed modes, run there the [row kernel](#the-row-kernel) in the caller's mode for 2<sup>-12</sup> ≤ |x| < 2<sup>20</sup> (`Mathri.Tan.Row.rowFn`, [`RowAny.lean`](../Mathri/Tan/F32/P0/RowAny.lean)), with no axiom. The conversion of a binary64 `y` in a directed mode is not faithful when a binary32 lies between `y` and `tan x`. So `y` is first put on a multiple of 2<sup>13</sup> of its word (`mathri_snapd`), two integer operations in a vector register: a binary32 so close to `y` is then the result itself (`Mathri.F64.snap_faithful`). The rest of this section is about the program that serves round-to-nearest and the other arguments.
 
 `mathri_tanf_p0` and its SPMD versions have no rounding-mode guard, with FMA or without: the program and the FMA-free program of its SPMD versions are faithful in every rounding mode (theorems `Mathri.Tan.F32.P0.Gen.any` and `Mathri.Tan.F32.P0.NoFma.any`, listed in `Mathri.Registry.anyModes32` and `anyModes32NoFma`; proofs in `Mathri/Tan/F32/AnyMode/` and `Mathri/Tan/F32/P0/`). In a directed mode, the Cody–Waite reduction of `mathri_sinf_cr` takes the floor or the ceiling of `x·128/π` instead of the nearest integer. So `|t|` can approach 1 and the table index can name the neighbouring entry. Near a multiple of π the kernel then cancels, and the result is no longer faithful. The program therefore rounds the integer on the bits of its word, which is the same in every mode:
 

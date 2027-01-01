@@ -42,7 +42,7 @@ noncomputable def coef (S C : ℝ) : ℕ → ℝ
   | 2 => dR * S
   | _ => bR * C
 
-private theorem phi_half {r : ℝ} (hr : |r| ≤ 1 / 2 ^ 8 + 1 / 2 ^ 16) : |Real.pi * r| ≤ 0.012321 := by
+theorem phi_half {r : ℝ} (hr : |r| ≤ 1 / 2 ^ 8 + 1 / 2 ^ 16) : |Real.pi * r| ≤ 0.012321 := by
   rw [abs_mul, abs_of_pos Real.pi_pos]
   calc Real.pi * |r| ≤ 3.141593 * (1 / 2 ^ 8 + 1 / 2 ^ 16) :=
         mul_le_mul Real.pi_lt_d6.le hr (abs_nonneg _) (by norm_num)
@@ -155,7 +155,7 @@ theorem lam_mem {r : ℝ} (hr : |r| ≤ 1 / 2 ^ 8 + 1 / 2 ^ 16) : 0.999 ≤ lam 
   · rw [div_le_iff₀ hc0]; linarith only [hc, hq, d2]
 
 /-- The cubic with exact coefficients against the scaled sine. -/
-private theorem cub_fit {S C r : ℝ} (hr : |r| ≤ 1 / 2 ^ 8 + 1 / 2 ^ 16) {f : ℝ}
+theorem cub_fit {S C r : ℝ} (hr : |r| ≤ 1 / 2 ^ 8 + 1 / 2 ^ 16) {f : ℝ}
     (hCf : |C * (Real.pi * r)| ≤ 1.02 * f) :
     |(bR * C * r + dR * S) * (r * r) + (Real.pi * C * r + S) -
       lam r * (S * Real.cos (Real.pi * r) + C * Real.sin (Real.pi * r))| ≤ 1.08 / 2 ^ 53 * f := by

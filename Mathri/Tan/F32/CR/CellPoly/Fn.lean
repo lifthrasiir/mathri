@@ -237,7 +237,7 @@ private theorem tcpKerIR_evalM (m : Mode) (W : TcpWords) (x : Binary32) :
   simp only [tcpKerIR, Exp.evalM, Env.get, decide_eq_true_eq, tcpRedIR_evalM, tcpPHIR_evalM]
   rfl
 
-private theorem tcpExcIR_evalM (m : Mode) {H : ExHash} {E : List (Nat × Nat)}
+theorem tcpExcIR_evalM (m : Mode) {H : ExHash} {E : List (Nat × Nat)}
     (hok : cpHashOK H E = true) (k : Exp [.u32, .u32, .f32] .f32) (ax ux : BitVec 32)
     (x : Binary32) :
     (tcpExcIR H E k).evalM m (fun w => ExecFloat.Binary.ofNatBits w)
