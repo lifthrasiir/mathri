@@ -216,6 +216,55 @@ theorem Rl.dir {y : Binary64} {v e : ℝ} (m : Mode) (h : Rl y v e) (e0 : 0 ≤ 
     ((mul_le_mul v1 d1 (by linarith only [d0]) (by positivity)).trans (by norm_num))
   rwa [add_zero] at this
 
+/-! ## With the factor or without -/
+
+/-- `y`, times the factor of the mode if `md`. -/
+def mdM (m : Mode) (md : Bool) (y : Binary64) : Binary64 := if md then mul64M m y (dirM m) else y
+
+/-- `mdM` as a program. -/
+def mdIR (md : Bool) {Γ : List Ty} (y : Exp Γ .f64) : Exp Γ .f64 := if md then .mul64 y dirIR else y
+
+theorem mdIR_evalM (m : Mode) (md : Bool) {Γ : List Ty} (y : Exp Γ .f64) (ρ : Env Γ) :
+    (mdIR md y).evalM m (fun w => ExecFloat.Binary.ofNatBits w) ρ =
+      mdM m md (y.evalM m (fun w => ExecFloat.Binary.ofNatBits w) ρ) := by
+  cases md <;> rfl
+
+/-- The factor of `mdM`. -/
+noncomputable def mdR (m : Mode) (md : Bool) : ℝ := if md then 1 + dl m else 1
+
+theorem mdR_pos (m : Mode) (md : Bool) : 1 / 2 ≤ mdR m md ∧ mdR m md ≤ 2 := by
+  cases md
+  · norm_num [mdR]
+  · exact dir_pos m
+
+theorem md_rl (m : Mode) (md : Bool) {y : Binary64} {v e : ℝ} (h : Rl y v e) (e0 : 0 ≤ e) (he : e ≤ 1 / 2 ^ 20)
+    (v0 : 1 / 2 ^ 899 ≤ v) (v1 : v ≤ 2 ^ 899) : Rl (mdM m md y) (v * mdR m md) (e + 1 / 2 ^ 38) := by
+  cases md
+  · simp only [mdM, mdR, Bool.false_eq_true, ite_false, mul_one]
+    exact h.mono (le_trans (by positivity) v0) (le_add_of_nonneg_right (by positivity))
+  · simp only [mdM, mdR, ite_true]
+    exact Rl.dir m h e0 he v0 v1
+
+/-- The last rounding of a value that stays below `2^125`, in the caller's mode with the factor, in round-to-nearest
+without. -/
+theorem close_md {m : Mode} {md : Bool} (hm : md = true ∨ m = .nearest) {z : Binary64} {v : ℝ}
+    (h : Rl z (v * mdR m md) (1 / 2 ^ 26)) (v0 : 0 ≤ v) (v1 : v ≤ 2 ^ 125) : Pow.Close32 (rndM m z) v 0 := by
+  cases md with
+  | true =>
+    simp only [mdR, ite_true] at h
+    obtain ⟨d0, d1⟩ := dir_pos m
+    refine close_dir (h.mono (mul_nonneg v0 (by linarith only [d0])) (by norm_num)) v0 ?_
+    have a := mul_le_mul v1 d1 (by linarith only [d0]) (by positivity)
+    have b := mul_nonneg v0 (by linarith only [d0] : 0 ≤ 1 + dl m)
+    obtain ⟨b1, b2⟩ := abs_le.1 h.2
+    rw [abs_le]
+    norm_num at a b1 b2 ⊢
+    constructor <;> linarith only [a, b, b1, b2]
+  | false =>
+    obtain rfl : m = .nearest := by simpa using hm
+    simp only [mdR, Bool.false_eq_true, ite_false, mul_one] at h
+    exact h.rnd v0 le_rfl
+
 /-! ## Signed values -/
 
 /-- `±(1 + δ)` for the sign bit `s` of the result: what an odd function multiplies its absolute value by. -/

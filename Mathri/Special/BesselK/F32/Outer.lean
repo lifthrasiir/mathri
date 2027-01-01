@@ -16,7 +16,7 @@ import Mathri.F64.ModeDiv
 namespace Mathri.Special.BesselK.F32
 
 open Mathri.IR Mathri.F64 Mathri.Special.BesselI Mathri.Special.BesselI.F32 FloatLib.Floats
-open Mathri.Special.F32 (dirM dl dir_pos Rl.dir dirIR dirIR_evalM)
+open Mathri.Special.F32 (dirM dl dir_pos Rl.dir dirIR dirIR_evalM mdM mdR mdR_pos md_rl)
 
 set_option exponentiation.threshold 2000
 
@@ -28,9 +28,6 @@ def spanW (sc : Bool) : BitVec 32 := if sc then 0x10800000#32 else 0x11800000#32
 
 /-- `1` or `2`. -/
 def cnW (n : ℕ) : ℕ := if n = 1 then 0x3ff0000000000000 else 0x4000000000000000
-
-/-- `num`, times the factor of the mode if `md`. -/
-def mdM (m : Mode) (md : Bool) (y : Binary64) : Binary64 := if md then mul64M m y (dirM m) else y
 
 /-- The value at the ends in the mode `m`, times the factor of the mode if `md`. -/
 def outM (m : Mode) (md fma sc : Bool) (n : ℕ) (a : Binary64) (ux : BitVec 32) : Binary64 :=
@@ -90,22 +87,6 @@ theorem near_onee {x : ℝ} (hx : 0 < x) : 1 ≤ x * keR 1 x ∧ x * keR 1 x ≤
 
 /-! ## The value -/
 
-/-- The factor of `mdM`. -/
-noncomputable def mdR (m : Mode) (md : Bool) : ℝ := if md then 1 + dl m else 1
-
-theorem mdR_pos (m : Mode) (md : Bool) : 1 / 2 ≤ mdR m md ∧ mdR m md ≤ 2 := by
-  cases md
-  · norm_num [mdR]
-  · exact dir_pos m
-
-private theorem md_rl (m : Mode) (md : Bool) {y : Binary64} {v e : ℝ} (h : Rl y v e) (e0 : 0 ≤ e) (he : e ≤ 1 / 2 ^ 20)
-    (v0 : 1 / 8 ≤ v) (v1 : v ≤ 9) : Rl (mdM m md y) (v * mdR m md) (e + 1 / 2 ^ 38) := by
-  cases md
-  · simp only [mdM, mdR, Bool.false_eq_true, ite_false, mul_one]
-    exact h.mono (by linarith only [v0]) (le_add_of_nonneg_right (by positivity))
-  · simp only [mdM, mdR, ite_true]
-    exact Rl.dir m h e0 he (le_trans (by norm_num) v0) (v1.trans (by norm_num))
-
 /-- The quotient, from its operands. -/
 private theorem quo (m : Mode) (md : Bool) {y d : Binary64} {v e D : ℝ} (h : Rl y (D * v) e) (hd : Rl d D (1 / 2 ^ 38))
     (e0 : 0 ≤ e) (he : e ≤ 1 / 2 ^ 27 + 1 / 2 ^ 35) (v0 : 1 / 8 ≤ D * v) (v1 : D * v ≤ 9) (D0 : 1 / 2 ^ 300 ≤ D)
@@ -118,7 +99,7 @@ private theorem quo (m : Mode) (md : Bool) {y d : Binary64} {v e D : ℝ} (h : R
     linarith only [this, v0]
   refine ⟨vp, ?_⟩
   obtain ⟨m0, m1⟩ := mdR_pos m md
-  have hy := md_rl m md h e0 (he.trans (by norm_num)) v0 v1
+  have hy := md_rl m md h e0 (he.trans (by norm_num)) (le_trans (by norm_num) v0) (v1.trans (by norm_num))
   have n0 : 1 / 16 ≤ D * v * mdR m md := le_trans (by norm_num) (mul_le_mul v0 m0 (by norm_num) (by linarith only [v0]))
   have n1 : D * v * mdR m md ≤ 18 := (mul_le_mul v1 m1 (by linarith only [m0]) (by norm_num)).trans (by norm_num)
   have q := hy.divM m hd (by positivity) (by positivity)

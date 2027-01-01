@@ -10,13 +10,30 @@ programs take the same path in the three modes. The last column is the measured 
 * `Mathri/Special/BesselK/F32/Ker.lean`: the value times the factor of the mode (`valD_spec`); `K_n` from 128 on (`kR_far`).
 * `Mathri/Special/BesselK/F32/Outer.lean`, `Split.lean` (new): `k1f`, `k2f`, `k1ef` at the two ends of the domain without a branch between them.
 * `Mathri/Special/BesselK/F32/P0/Inst.lean`, `P0/Any.lean`: the programs made of these. No registration changed.
-* `tests/ext_besselk.c`: inputs at the new borders.
-* `docs/besselk.md`.
+* `Mathri/Special/BesselI/F32/P0/Split.lean` (new): `i0f`, `i1f` at tiny, overflowing and special inputs in one pass.
+* `Mathri/Special/BesselI/F32/P0/Inst.lean`, `P0/Any.lean`: the programs made of it; the last rounding of `DirRnd.lean`.
+* `Mathri/Special/BesselIn/F32/P0/Near2.lean` (new): `i2f`, with the power series below 2 and one pass for tiny, overflowing and special inputs.
+* `Mathri/Special/BesselIn/F32/P0/Inst.lean`, `P0/Any.lean`: `i2f` is that program; `i0ef` and `i1ef` with the last rounding of `DirRnd.lean`.
+* `tests/ext_besselk.c`, `ext_besseli.c`, `ext_besselin.c`: inputs at the new borders.
+* `docs/besselk.md`, `besseli.md`, `besselin.md`.
 
 ## Estimates
 
 | program:lanes | metric | domain | mode | M4 before | M4 after | 9700X before | 9700X after | best libm M4 / 9700X |
 |---|---|---|---|---|---|---|---|---|
+| i0f_p0:1 | lat | typical | RD | 63.0 | 54.0 | 57.0 | 50.0 | 50.02 / — |
+| i0f_p0:1 | lat | log | RN | 30.6 | 22.8 | 31.7 | 20.8 | 25.69 / 31.45 |
+| i0f_p0:1 | lat | log | RD | 44.3 | 25.1 | 41.1 | 22.0 | 25.68 / 32.03 |
+| i0f_p0:1 | thr | typical | RD | 9.0 | 6.0 | 9.03 | 9.32 | — / — |
+| i0f_p0:1 | thr | log | RN | 17.2 | 7.8 | 20.29 | 8.59 | — / — |
+| i0f_p0:1 | thr | log | RD | 18.9 | 7.9 | 20.96 | 8.64 | — / — |
+| i1f_p0:1 | lat | typical | RD | 63.0 | 56.0 | 56.0 | 51.0 | — / — |
+| i1f_p0:1 | lat | log | RN | 35.5 | 23.2 | 36.6 | 24.2 | 31.12 / 38.49 |
+| i1f_p0:1 | lat | log | RD | 49.4 | 26.1 | 49.0 | 23.5 | 31.14 / 38.43 |
+| i1f_p0:1 | thr | typical | RN | 5.0 | 5.0 | 7.03 | 7.04 | — / — |
+| i1f_p0:1 | thr | typical | RD | 9.0 | 6.0 | 9.03 | 9.42 | 8.04 / — |
+| i1f_p0:1 | thr | log | RN | 17.2 | 7.8 | 20.30 | 9.46 | — / — |
+| i1f_p0:1 | thr | log | RD | 19.8 | 8.0 | 23.16 | 9.78 | — / — |
 | k0ef_p0:1 | lat | typical | RD | 73.3 | 61.2 | 75.3 | 65.9 | 58.71 / 70.62 |
 | k0ef_p0:1 | lat | log | RD | 83.7 | 68.9 | 90.6 | 77.2 | 67.31 / 78.35 |
 | k0ef_p0:1 | thr | typical | RD | 23.1 | 18.9 | 29.29 | 24.11 | — / 30.7 |

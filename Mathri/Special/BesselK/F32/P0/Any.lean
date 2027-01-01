@@ -40,7 +40,7 @@ namespace Mathri.Special.BesselK.F32.P0.Any
 open Mathri.IR Mathri.F64 FloatLib.Floats
 open Mathri.Special.BesselI.F32 Mathri.Special.BesselK Mathri.Special.BesselK.F32
 open Mathri.Exp2.F64.AnyMode.Data (T512)
-open Mathri.Special.F32 (dirIR dirM dl lnM lnMIR lnMIR_evalM lnM_spec dirIR_evalM topDIR topDM topDIR_evalM close_top top_small dir_pos)
+open Mathri.Special.F32 (dirIR dirM dl lnM lnMIR lnMIR_evalM lnM_spec dirIR_evalM topDIR topDM topDIR_evalM close_top top_small dir_pos mdM mdR)
 
 /-! ## The program -/
 
