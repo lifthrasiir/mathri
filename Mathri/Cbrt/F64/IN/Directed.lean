@@ -135,7 +135,7 @@ private theorem probe_delta (m : Mode) (hm : m = .down ∨ m = .up ∨ m = .towa
   have above (z : Binary64) (fz : Fin64 z) (hz : val g < val z) : val g + val t < val z := by
     have h := grid_dist (onGrid_val fg) (onGrid_val fz) g0 hz.ne'
     rw [abs_of_pos (sub_pos.mpr hz)] at h
-    linarith only [h, st]
+    linarith only [h, st, pt]
   have ok : EndsOK g 1#64 (val g + val t) := by
     refine ⟨fg, g0, fun z fz => ⟨fun hz => (above z fz hz).le,
       fun hz => by linarith only [hz, pt]⟩, ?_, ?_⟩
@@ -330,7 +330,7 @@ theorem near_eq {g : Binary64} (fg : Fin64 g) (g1 : (2 : ℝ) ^ (-900 : ℤ) ≤
     have e := hpt.2 _ ((onGrid_iff _).mpr (onGrid_val fg))
     have tr := abs_sub_le (Model.roundAt fmt z .nearestAway) z (val g)
     rw [abs_sub_comm z (val g)] at tr
-    linarith only [tr, e, k, hz, st]
+    linarith only [tr, e, k, hz, st, pt]
   have b : |val g| + |val t| ≤ 2 ^ (1023 : ℤ) := by
     have b1 : (2 : ℝ) ^ (401 : ℤ) ≤ 2 ^ (1023 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
     rw [show (401 : ℤ) = 400 + 1 by norm_num, zpow_add_one₀ (by norm_num)] at b1
