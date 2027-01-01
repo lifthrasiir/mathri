@@ -3,7 +3,8 @@
 (`Mathri.Erf.nfRowOK`, `Mathri.Erfc.nfcRowOK`), on those of `erf`'s polynomials (tools/gen_erf_row.py, to be
 run first) and the tables of `erf_cr`'s and `erfc_cr`'s first stages:
 
-* `Mathri/Erf/F64/AnyMode/NoFma/Cert/Rows<k>.lean`, `Cert.lean`;
+* `Mathri/Erf/F64/AnyMode/NoFma/Cert/Rows<k>.lean`, `Cert.lean`, and for the kernel with FMA
+  `Mathri/Erf/F64/AnyMode/Cert/Rows<k>.lean`, `Cert.lean`;
 * `Mathri/Erfc/F64/AnyMode/NoFma/Cert/Rows<k>.lean`, `Cert.lean`.
 
     python3 tools/gen_nofma_rows.py
@@ -57,11 +58,13 @@ open {opens}
     return [f'{ns}.Rows{k}' for k in range(len(parts))]
 
 
-def erf():
-    ns = 'Mathri.Erf.F64.AnyMode.NoFma.Cert'
-    dirname = 'Mathri/Erf/F64/AnyMode/NoFma/Cert'
+def erf(f):
+    """The checks with FMA (`f`) or without."""
+    ns = 'Mathri.Erf.F64.AnyMode' + ('' if f else '.NoFma') + '.Cert'
+    dirname = ns.replace('.', '/')
+    b = 'true' if f else 'false'
     checks = [(f'c{j}', j,
-               f'nfRowOK (rowW Data.T {at(j)} {at(j)}) (rwAt Data.T {at(j)} 12)\n'
+               f'nfRowOK {b} (rowW Data.T {at(j)} {at(j)}) (rwAt Data.T {at(j)} 12)\n'
                f'    {ERF}.Cert.C{j}.s0 {ERF}.Cert.C{j}.eP = true') for j in range(1, 96)]
     mods = rows(dirname, ns, 'rows of `erf` (`Mathri.Erf.nfRowOK`)',
                 ['import Mathri.Erf.F64.AnyMode.NoFma.Check', f'import {ERF}.Data'],
@@ -85,10 +88,10 @@ open Mathri.Erf Mathri.Erf.F64.Row
 def ws (j : ℕ) : List ℕ := rowW Data.T (BitVec.ofNat 32 j <<< 4) (BitVec.ofNat 32 j <<< 4)
 def wc (j : ℕ) : ℕ := rwAt Data.T (BitVec.ofNat 32 j <<< 4) 12
 
-{DEPTH}theorem z : nfZeroOK (ws 0) (wc 0) 8 100 16 (1 / 2 ^ 66) = true := by decide +kernel
+{DEPTH}theorem z : nfZeroOK {b} (ws 0) (wc 0) 8 100 16 (1 / 2 ^ 66) = true := by decide +kernel
 
 theorem cells : ∀ j : ℕ, 1 ≤ j → j < 96 → ∃ C : RowC, polyOK j (ws j) C = true ∧
-    nfRowOK (ws j) (wc j) C.s0 C.eP = true := by
+    nfRowOK {b} (ws j) (wc j) C.s0 C.eP = true := by
   intro j h1 h2
   match j, h1, h2 with
   | 0, h, _ => exact absurd h (by omega)
@@ -171,5 +174,6 @@ end {ns}
 
 
 if __name__ == '__main__':
-    erf()
+    erf(False)
+    erf(True)
     erfc()

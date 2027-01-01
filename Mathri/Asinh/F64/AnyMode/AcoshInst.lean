@@ -1,22 +1,15 @@
 /-
-`mathri_acosh_p0` outside round-to-nearest (`Mathri.AltMode64`): in round-down, round-up and
-round-toward-zero, on `|x| < 2^25` (read off the word, which also excludes NaN and `±∞`), the
-program of every mode (`Mathri.Asinh.acmFn`, printed as `mathri_acosh_p0_any`): faithful on
-`x ≥ 1` (`acm_spec`), a NaN below `1` (`acm_nan`); elsewhere `p0`'s program in round-to-nearest,
-whose `log(2x)` branch is not faithful in the directed modes. With FMA only: the program of every
-mode needs it.
+The promise of `acosh` of binary64 for a program that runs another one, right in round-down, round-up and
+round-toward-zero, below a bound on `|x|` (`acosh_alt64_spec`).
 -/
 module
 
-public import Mathri.Asinh.F64.AnyMode.AcoshFn
 public import Mathri.Asinh.F64.P0.Gen
 public import Mathri.Asinh.F64.P3.Gen
 public import Mathri.Asinh.Promise
 public import Mathri.Promise.Alt64
 public import Mathri.Asinh.F64.P1.Inst
 public import Mathri.Asinh.F64.P26.Inst
-public import Mathri.Log2.F64.AnyMode.Inst
-import Mathri.Asinh.F64.AnyMode.AcoshPath
 import Mathri.F64.Sign
 import Mathri.F64.Bits
 import Mathri.F64.Word
@@ -27,9 +20,6 @@ namespace Mathri.Asinh.F64.AnyMode.AcoshInst
 
 open Mathri.Asinh Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 open Mathri.IR (Mode Fn1D)
-
-/-- The word of `2^25`: the C entry runs the program of every mode on `|x|` below it. -/
-def wAcoshAny : BitVec 64 := 0x4180000000000000#64
 
 /-- The promise of `mathri_acosh_<acc>`, of the function a program computes. -/
 def acoshOn64 (g : Binary64 → Binary64) : Acc → Prop
@@ -84,54 +74,5 @@ theorem acosh_alt64_spec {f g : Fn1D} {b : BitVec 64} (hb : b.toNat ≤ 0x7ff000
       rw [he]
       exact hn m hd x fx (not_le.1 (fun h => hx ⟨fx, h⟩)) hw
     · rw [hrn x hc']; exact hnan x hx hi
-
-/-- The program of every mode, printed as `name`. -/
-def anyAcosh (name : String) : Fn1D := acmFn Log2.F64.Data.W name
-
-theorem anyAcosh_spec (name : String) (m : Mode) (hm : m = .down ∨ m = .up ∨ m = .towardZero)
-    (x : Binary64) (hx : Fin64 x) (h1 : 1 ≤ val x)
-    (hw : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x4180000000000000) :
-    Fin64 ((anyAcosh name).runM m x) ∧
-      |val ((anyAcosh name).runM m x) - Real.arcosh (val x)| ≤ ulp (Real.arcosh (val x)) := by
-  unfold anyAcosh; rw [acmFn_runM]
-  exact acm_spec Log2.F64.Inst.inst Log2.F64.Inst.pinst Log2.F64.AnyMode.Inst.lhOK hm hx h1 hw
-
-theorem anyAcosh_nan (name : String) (m : Mode) (_ : m = .down ∨ m = .up ∨ m = .towardZero)
-    (x : Binary64) (hx : Fin64 x) (h1 : val x < 1)
-    (hw : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x4180000000000000) :
-    ExecFloat.Binary.isNaN ((anyAcosh name).runM m x) = true := by
-  unfold anyAcosh; rw [acmFn_runM]; exact acm_nan m _ hx h1 hw
-
-/-- `mathri_acosh_p0`, `anyAcosh` (as `mathri_acosh_p0_any`) outside round-to-nearest. -/
-def acosh_p0 : AltMode64 :=
-  ⟨acosh, acoshOn64, fun _ a => by cases a <;> exact Iff.rfl, ofAcosh Asinh.F64.P0.Gen.acosh_p0,
-    anyAcosh "mathri_acosh_p0_any", wAcoshAny,
-    fun m hm => acosh_alt64_spec (b := wAcoshAny) (by decide) le_rfl Asinh.F64.P0.Gen.acosh_p0.sound (anyAcosh_spec _)
-      (anyAcosh_nan _) m hm,
-    "Mathri.Asinh.F64.AnyMode.AcoshInst.acosh_p0"⟩
-
-/-- `mathri_acosh_p1`, `anyAcosh` (as `mathri_acosh_p1_any`) outside round-to-nearest. -/
-def acosh_p1 : AltMode64 :=
-  ⟨acosh, acoshOn64, fun _ a => by cases a <;> exact Iff.rfl, ofAcosh Asinh.F64.P1.Inst.acosh_p1,
-    anyAcosh "mathri_acosh_p1_any", wAcoshAny,
-    fun m hm => acosh_alt64_spec (b := wAcoshAny) (by decide) (by decide) Asinh.F64.P1.Inst.acosh_p1.sound (anyAcosh_spec _)
-      (anyAcosh_nan _) m hm,
-    "Mathri.Asinh.F64.AnyMode.AcoshInst.acosh_p1"⟩
-
-/-- `mathri_acosh_p3`, `anyAcosh` (as `mathri_acosh_p3_any`) outside round-to-nearest. -/
-def acosh_p3 : AltMode64 :=
-  ⟨acosh, acoshOn64, fun _ a => by cases a <;> exact Iff.rfl, ofAcosh Asinh.F64.P3.Gen.acosh_p3,
-    anyAcosh "mathri_acosh_p3_any", wAcoshAny,
-    fun m hm => acosh_alt64_spec (b := wAcoshAny) (by decide) (by decide) Asinh.F64.P3.Gen.acosh_p3.sound (anyAcosh_spec _)
-      (anyAcosh_nan _) m hm,
-    "Mathri.Asinh.F64.AnyMode.AcoshInst.acosh_p3"⟩
-
-/-- `mathri_acosh_p26`, `anyAcosh` (as `mathri_acosh_p26_any`) outside round-to-nearest. -/
-def acosh_p26 : AltMode64 :=
-  ⟨acosh, acoshOn64, fun _ a => by cases a <;> exact Iff.rfl, ofAcosh Asinh.F64.P26.Inst.acosh_p26,
-    anyAcosh "mathri_acosh_p26_any", wAcoshAny,
-    fun m hm => acosh_alt64_spec (b := wAcoshAny) (by decide) (by decide) Asinh.F64.P26.Inst.acosh_p26.sound (anyAcosh_spec _)
-      (anyAcosh_nan _) m hm,
-    "Mathri.Asinh.F64.AnyMode.AcoshInst.acosh_p26"⟩
 
 end Mathri.Asinh.F64.AnyMode.AcoshInst

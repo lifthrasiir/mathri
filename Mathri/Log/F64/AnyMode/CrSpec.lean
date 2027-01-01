@@ -27,7 +27,7 @@ open Mathri.IR Mathri.F64 Mathri.Log2 FloatLib.Floats FloatLib.Floats.Formats.Bi
 set_option exponentiation.threshold 2000
 
 /-- The front in the mode `m` against the round-to-nearest one. -/
-private theorem lcr_vals (m : Mode) {P : LFWords} {L : ℝ} {x : Binary64} {k : ℤ} {r : ℝ}
+theorem lcr_vals (m : Mode) {P : LFWords} {L : ℝ} {x : Binary64} {k : ℤ} {r : ℝ}
     (h : LFRed P L x k r) :
     Fin64 (lcrV m P x) ∧ val (lcrV m P x) = val (lfV P x) ∧
       Fin64 (lcrS m P x) ∧ val (lcrS m P x) = val (lfS P x) ∧
@@ -96,7 +96,7 @@ private theorem lcr_vals (m : Mode) {P : LFWords} {L : ℝ} {x : Binary64} {k : 
   linarith only [this, r1, r2', hXlo, hlo, hs0]
 
 /-- The sizes of `s`, `v` and `t` against `|s + t|`. -/
-private theorem lcr_sizes {s v t : ℝ} (hv : |v| ≤ 23 / 4000) (hts : s = 0 ∨ |t| ≤ 3 / 4 * |s|)
+theorem lcr_sizes {s v t : ℝ} (hv : |v| ≤ 23 / 4000) (hts : s = 0 ∨ |t| ≤ 3 / 4 * |s|)
     (h0 : s = 0 → 39 / 100 * |v| ≤ |t| + 1 / 2 ^ 200 ∧ 1 / 2 ^ 53 ≤ |v|)
     (h1 : s ≠ 0 → 32 / 10000 ≤ |s|) :
     1 / 2 ^ 60 ≤ |s + t| ∧ |s| ≤ 4 * |s + t| ∧ |v| ≤ 8 * |s + t| ∧ v * v ≤ |s + t| / 24 := by

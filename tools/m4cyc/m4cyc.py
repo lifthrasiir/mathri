@@ -218,7 +218,7 @@ class Emulator:
         # Capstone's register lists are wrong or too coarse for these
         named = [_canonical(r) for r in re.findall(r'\b[wxbhsdqv]\d+\b', ops)]
         if m in COMPARE: reads, writes = named + ['nzcv'] * ('cc' in m), ['nzcv']
-        elif m == 'fmov' and '#' in ops: reads, writes = [], named[:1]
+        elif m == 'fmov' and '#' in ops or m == 'mvni': reads, writes = [], named[:1]
         elif m in ('cbz', 'cbnz', 'tbz', 'tbnz'): reads, writes = named, []
         elif m in ('bic', 'orr') and len(named) == 1: reads, writes = named, named      # v0.2s, #imm
         elif m in DST_SRC or m == 'tbl': reads, writes = named[1:], named[:1]

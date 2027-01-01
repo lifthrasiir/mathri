@@ -112,7 +112,7 @@ The tiny and the huge inputs of `_cr` with FMA take a rounding test on `c·x` or
     l = z²·q(z) + (e + (pe + (z·c1l + h1)))                   q of degree 7
     y = s + l,  returned with the sign of x if fma(l - (y - s), C[j], y) = y
 
-A row has 16 words, `C[j]` among them. An input that the test rejects, every input outside the range and every input in the other modes run the program above, the first as a cold function (`erf_cr_slow`), the others as `erf_cr_dir` (with FMA, the work version `mathri_erf_cr_all`). The certified constants reject 0.19% of the inputs on average over the 96 cells.
+A row has 16 words, `C[j]` among them. An input that the test rejects and every input outside the range run the program above, the first as a cold function (`erf_cr_slow`), the others as `erf_cr_far` (with FMA, the work version `mathri_erf_cr_all`). The other modes have a [program of their own](#the-directed-modes-of-_cr) with FMA (`erf_cr_dir`), and without it run the program above. The certified constants reject 0.19% of the inputs on average over the 96 cells.
 
 Without FMA (`Mathri.Erf.F64.CR.Row.NoFma`) the same table serves: each `fma` is a product and a sum, but for `pe`, which is Dekker's product (`Mathri.F64.dkP`, `Mathri.Erf.rowOpsN`), and the rounding test accepts `y` when `(l - (y - s))·C[j] + y = y`. The certificates bound the rounding errors of both forms, and `C[j]` allows for the larger (`Mathri.Erf.rowKerOK2`).
 
@@ -139,6 +139,18 @@ The SPMD versions run the same program. A lane that the test rejects runs the pr
 | 8 | 146.4 / 15.0 | 104.3 / 10.1 | 156.6 / 16.0 | 145.6 / 15.1 |
 
 The printed C agrees with MPFR and CORE-MATH in round-to-nearest on `tests/random_cm64.c`'s inputs, 10<sup>8</sup> of each of its seven classes.
+
+## The directed modes of `_cr`
+
+With FMA, `mathri_erf_cr` runs `Mathri.Erf.erfAnyDirFn` ([`Mathri/Erf/F64/AnyMode/`](../Mathri/Erf/F64/AnyMode/)) outside round-to-nearest, in the caller's mode. On `a = |x|`:
+
+    2^-30 ≤ a < 95/16     the rows of the first stage, the index j and z = a - j/16 from the bits of a + 8 + 1/32, a without
+                          its 9 lowest bits: that sum is exact, so j is the nearest integer to 16·a in every mode;
+                          h + l near erf a, and lb = h + (l - w), ub = h + (l + w), w = h·k, k from the row's constant
+    2^-950 ≤ a < 2^-30    lb, ub = fma(ch, x, lo·x), fma(ch, x, hi·x),  ch + lo < erf x/x < ch + hi
+    95/16 ≤ a < ∞         ±(1 - 2^-56), by the operations of the line above
+
+The result is `lb` where `lb` and `ub` have the same bits. The rest, and `a < 2^-950`, take the program of every mode as a cold function. The last two lines are one piece of code, whose operands selects choose: no branch depends on whether `x` is tiny or huge. What the test accepts is right without an axiom (`Mathri.Erf.naPair_round`); the kernel is that of the FMA-free program of the caller's mode ([below](#mathri_erf_in)), with a flag for the FMA, and its rows are checked again for it (`Mathri/Erf/F64/AnyMode/Cert/`, by [`tools/gen_nofma_rows.py`](../tools/gen_nofma_rows.py)).
 
 ## `_p0`, `_p4` and `_in`
 

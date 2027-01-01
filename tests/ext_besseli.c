@@ -47,9 +47,10 @@ static void ref_i1(mpfr_t y, const mpfr_t x) { ref_bessel(y, x, 1); }
     EXT1V(32, mathri_##f##_p0, ref, 0, -92.0, 92.0, 200000); \
     EXT1V(32, mathri_##f##_p0, ref, 0, -1.0, 1.0, 100000); \
     EXT1V(32, mathri_##f##_p0, ref, 0, -0x1.fffffep127, 0x1.fffffep127, 40000); \
+    EXT1V(32, mathri_##f##_p0, ref, 0, -0x1p-140, 0x1p-140, 2000); \
     EXT1(32, mathri_##f##_p1, ref, 1, -92.0, 92.0, 20000); \
     /* the ends of the rows and of the finite results */ \
-    static const uint32_t ends[] = {0x39800000u, 0x40000000u, 0x41000000u, 0x41800000u, 0x42000000u, 0x42800000u, T}; \
+    static const uint32_t ends[] = {0x39000000u, 0x39800000u, 0x40000000u, 0x41000000u, 0x41800000u, 0x42000000u, 0x42800000u, T}; \
     for (unsigned i = 0; i < sizeof ends / sizeof *ends; i++) { \
       float a = ext_f32(ends[i] - 300), b = ext_f32(ends[i] + 300); \
       EXT1(32, mathri_##f##_p0, ref, 0, a, b, 1000); \

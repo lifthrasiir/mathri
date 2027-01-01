@@ -67,8 +67,11 @@ def rVIR {Γ : List Ty} (b : Bool) : Deg → Exp (.f64 :: .f64 :: .u64 :: Γ) .f
           (maIR b (.f64 Data.w6_1) (v# 1)
             (.ofBits64 (.table "" Data.T (.trunc (.iadd (v# 3) (.word 1#64)))))))) (v# 2))
 
-/-- The kernel in the context `[a, w, …]`, `w` the word of a normal `x` and `a` that of `|x|`. -/
-def kerIR {Γ : List Ty} (b : Bool) (d : Deg) : Exp (.u64 :: .u64 :: Γ) .f64 :=
+/-- The lets of the reduction in the context `[a, w, …]`, `w` the word of a normal `x` and `a` that of `|x|`,
+down to `h`; `tail` in the context `[h, 2n, j, k, E, a, w, …]`. -/
+def hLetsIR {Γ : List Ty} {τ : Ty}
+    (tail : Exp (.f64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: Γ) τ) :
+    Exp (.u64 :: .u64 :: Γ) τ :=
   -- E: [E, a, w, …]
   .let_ "E"
     (.note (.rem "|x| = M * 2^(E - 1023), E = 3*k + i, j = top 7 fraction bits, M in [1, 2).")
@@ -84,17 +87,22 @@ def kerIR {Γ : List Ty} (b : Bool) (d : Deg) : Exp (.u64 :: .u64 :: Γ) .f64 :=
       .ofBits64 (.or
       (.iadd (.table "" Data.T (.trunc (v# 0))) (.shl (.isub (.word 341#64) (v# 2)) 52))
       (.and (v# 5) (.word 0x8000000000000000#64))))
+    tail))))
+
+/-- The kernel in the context `[a, w, …]`, `w` the word of a normal `x` and `a` that of `|x|`. -/
+def kerIR {Γ : List Ty} (b : Bool) (d : Deg) : Exp (.u64 :: .u64 :: Γ) .f64 :=
+  hLetsIR
   -- t: [t, h, 2n, j, k, E, a, w, …]
   (.let_ "t" (.note
       (.rem "t = M*R[j] - 1, |t| <= 299/65536; the result is h*(1 + t)^(-1/3), by a polynomial.")
       (maIR b dSigIR dRIR (.f64 wNeg1)))
-    (rVIR b d))))))
+    (rVIR b d))
 
 /-- **The kernel is its model.** -/
 theorem kerIR_eval {Γ : List Ty} (b : Bool) (d : Deg) (w : BitVec 64) (ρ : Env Γ) :
     (kerIR b d).evalP (fun w => ExecFloat.Binary.ofNatBits w)
       (.cons (w &&& 0x7fffffffffffffff#64) (.cons w ρ)) = rV b w d := by
-  unfold kerIR
+  unfold kerIR hLetsIR
   simp only [Exp.evalP, Env.get]
   cases b <;> cases d <;> rfl
 

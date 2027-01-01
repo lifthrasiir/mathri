@@ -142,17 +142,77 @@ structure LCRFront (L : ℝ) (v s t a : Binary64) (Y : ℝ) : Prop where
   hY : |val s + val t + val a + lfG L (val v) - Y| ≤
     |val s + val t| / 2 ^ 70 + |val s + val t| / 2 ^ 75
 
+/-- What the kernel needs of `v`, `s`, `t` and `a` by themselves. -/
+structure LCRPre (v s t a : Binary64) : Prop where
+  fv : Fin64 v
+  fs : Fin64 s
+  ft : Fin64 t
+  fa : Fin64 a
+  hv : |val v| ≤ 23 / 4000
+  hsg : ∃ n : ℤ, val s = n * 2 ^ (-42 : ℤ)
+  hsb : |val s| ≤ 1100
+  htb : |val t| ≤ 1
+  hts : val s = 0 ∨ |val t| ≤ |val s|
+  hM0 : 1 / 2 ^ 60 ≤ |val s + val t|
+  hvM : val v * val v ≤ |val s + val t| / 24
+  ha : |val a| ≤ |val s + val t| / 2 ^ 22
+
+theorem LCRFront.pre {L : ℝ} {v s t a : Binary64} {Y : ℝ} (F : LCRFront L v s t a Y) :
+    LCRPre v s t a :=
+  ⟨F.fv, F.fs, F.ft, F.fa, F.hv, F.hsg, F.hsb, F.htb, F.hts, F.hM0, F.hvM, F.ha⟩
+
+/-- What the kernel gives: `h`, `l` and `e` for the test, and the error of `h + l`. -/
+structure LCRHL (m : Mode) (P : LFWords) (cE2 : Nat) (v s t a : Binary64) (Y : ℝ) :
+    Prop where
+  fh : Fin64 (lcrH m s t)
+  fl : Fin64 (lcrL m P v s t a)
+  fe : Fin64 (lcrE m cE2 v (lcrH m s t))
+  he0 : 0 ≤ val (lcrE m cE2 v (lcrH m s t))
+  he1 : val (lcrE m cE2 v (lcrH m s t)) ≤ 1
+  hl : |val (lcrL m P v s t a)| ≤ 1
+  hH : |val (lcrH m s t)| ≤ 2 ^ 11
+  hm : |val (lcrH m s t) + val (lcrL m P v s t a) - Y| +
+    (|val (lcrL m P v s t a)| + val (lcrE m cE2 v (lcrH m s t))) / 2 ^ 52 + 1 / 2 ^ 199 ≤
+      val (lcrE m cE2 v (lcrH m s t))
+  h1 : (2 : ℝ) ^ (-900 : ℤ) ≤ |Y|
+  h2 : |Y| ≤ 2 ^ (900 : ℤ)
+
+/-- The test on them. -/
+theorem LCRHL.test {m : Mode} {P : LFWords} {cE2 : Nat} {v s t a : Binary64} {Y : ℝ}
+    (H : LCRHL m P cE2 v s t a Y) :
+    lcrEnd m P cE2 v s t a = altNaN64 ∨ IsRound m Y (lcrEnd m P cE2 v s t a) :=
+  lcrTest_spec m H.fh H.fl H.fe le_rfl H.he0 H.he1 H.hl H.hH H.hm H.h1 H.h2
+
+/-- The test on `-h` and `-l`, for `-Y`. -/
+theorem LCRHL.testNeg {m : Mode} {P : LFWords} {cE2 : Nat} {v s t a : Binary64} {Y : ℝ}
+    (H : LCRHL m P cE2 v s t a Y) :
+    lcrTest m (-lcrH m s t) (-lcrL m P v s t a) (lcrE m cE2 v (lcrH m s t)) = altNaN64 ∨
+      IsRound m (-Y) (lcrTest m (-lcrH m s t) (-lcrL m P v s t a) (lcrE m cE2 v (lcrH m s t))) := by
+  have eh := val_neg H.fh
+  have el := val_neg H.fl
+  refine lcrTest_spec m (neg_fin H.fh) (neg_fin H.fl) H.fe le_rfl H.he0 H.he1
+    (by rw [el, abs_neg]; exact H.hl) (by rw [eh, abs_neg]; exact H.hH) ?_
+    (by rw [abs_neg]; exact H.h1) (by rw [abs_neg]; exact H.h2)
+  rw [eh, el, abs_neg, show ∀ x y z : ℝ, -x + -y - -z = -(x + y - z) from fun _ _ _ => by ring,
+    abs_neg]
+  exact H.hm
+
 set_option maxRecDepth 8000 in
-/-- **The kernel and the test**: NaN or `Y` rounded in the mode. -/
-theorem lcrEnd_spec (m : Mode) {P : LFWords} {L : ℝ} {B φ cE p0 p1 p2 p3 p4 p5 : ℚ}
-    (hP : LFPoly P (lfG L) 0 B φ cE p0 p1 p2 p3 p4 p5) {cE2 : Nat}
-    {v s t a : Binary64} {Y : ℝ} (F : LCRFront L v s t a Y) :
-    (decodes cE2 (2 * cE / 2 ^ 53) = true →
-      lcrEnd m P cE2 v s t a = altNaN64 ∨ IsRound m Y (lcrEnd m P cE2 v s t a)) ∧
-      (m = .down ∨ m = .up ∨ m = .towardZero → 83 / 10 * (B : ℝ) + φ ≤ 10 →
+/-- **The kernel**, for any `G` near the polynomial and `Y` near `s + t + a + G`. -/
+theorem lcrEnd_gen (m : Mode) {P : LFWords} {G0 : ℝ → ℝ} {κ B φ0 cE0 p0 p1 p2 p3 p4 p5 : ℚ}
+    (hP : LFPoly P G0 κ B φ0 cE0 p0 p1 p2 p3 p4 p5) {cE2 : Nat} {cE : ℚ} {φ G : ℝ}
+    (hφ : 0 ≤ φ) (hc1 : (cE : ℝ) ≤ 16) (hc : 52 / 10 * (B : ℝ) + φ + 1 / 100 ≤ 99 / 100 * cE)
+    {v s t a : Binary64} {Y : ℝ} (F : LCRPre v s t a)
+    (hG : |val v * val v * quintR p0 p1 p2 p3 p4 p5 (val v) - G| ≤
+      φ / 2 ^ 53 * (val v * val v))
+    (hY : |val s + val t + val a + G - Y| ≤
+      |val s + val t| / 2 ^ 70 + |val s + val t| / 2 ^ 75) :
+    (decodes cE2 (2 * cE / 2 ^ 53) = true → LCRHL m P cE2 v s t a Y) ∧
+      (m = .down ∨ m = .up ∨ m = .towardZero → ∀ ω : ℝ, val v * val v ≤ |val s + val t| / ω →
+        0 < ω → (83 / 10 * (B : ℝ) + φ) / ω ≤ 10 / 24 →
         Fin64 (fixDD m (lcrH m s t) (lcrL m P v s t a)) ∧
           |val (fixDD m (lcrH m s t) (lcrL m P v s t a)) - Y| ≤ ulp Y) := by
-  obtain ⟨fv, fs, ft, fa, hv, hsg, hsb, htb, hts, hM0, hvM, ha, hY⟩ := F
+  obtain ⟨fv, fs, ft, fa, hv, hsg, hsb, htb, hts, hM0, hvM, ha⟩ := F
   -- the constants
   have hd := hP.dec
   simp only [Bool.and_eq_true] at hd
@@ -166,12 +226,11 @@ theorem lcrEnd_spec (m : Mode) {P : LFWords} {L : ℝ} {B φ cE p0 p1 p2 p3 p4 p
   obtain ⟨f69, w69⟩ := of_decodes (w := lcrW69) (q := 1 / 2 ^ 69) (by decide +kernel)
   have hb := hP.bnd
   simp only [Bool.and_eq_true, decide_eq_true_eq] at hb
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hB0, hB1⟩, hφ⟩, -⟩, hc1⟩, hc⟩, b0⟩, b1⟩, b2⟩, b3⟩, b4⟩, b5⟩ := hb
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hB0, hB1⟩, -⟩, -⟩, -⟩, -⟩, b0⟩, b1⟩, b2⟩, b3⟩, b4⟩, b5⟩ := hb
   have cast : ∀ {x y : ℚ}, x ≤ y → (x : ℝ) ≤ y := fun h => by exact_mod_cast h
   replace hB0 := cast hB0; replace hB1 := cast hB1; replace b0 := cast b0; replace b1 := cast b1
   replace b2 := cast b2; replace b3 := cast b3; replace b4 := cast b4; replace b5 := cast b5
-  replace hφ := cast hφ; replace hc1 := cast hc1; replace hc := cast hc
-  push_cast at hB0 hB1 b0 b1 b2 b3 b4 b5 hφ hc1 hc w69
+  push_cast at hB0 hB1 b0 b1 b2 b3 b4 b5 w69
   have b34 : ∀ {x : ℝ}, |x| ≤ B → |x| ≤ 1 := fun h => by linarith only [h, hB1]
   -- `h` and `e1`
   set st := val s + val t with hst
@@ -271,7 +330,6 @@ theorem lcrEnd_spec (m : Mode) {P : LFWords} {L : ℝ} {B φ cE p0 p1 p2 p3 p4 p
   set l := ExecFloat.Binary.fma v2 q l0 m with hld
   have eL : lcrL m P v s t a = l := rfl
   -- the sum
-  have hG := hP.poly (val v) hv
   obtain ⟨c1, c2⟩ := lf_sumM (M := |st|) (h := val h) (st := st) (le_trans (by norm_num) hB0)
     hB1 hW0 rfl hM0 rv2 hqQ
     hq hG
@@ -331,7 +389,7 @@ theorem lcrEnd_spec (m : Mode) {P : LFWords} {L : ℝ} {B φ cE p0 p1 p2 p3 p4 p
     refine h1.trans ?_
     rw [show (2 : ℝ) ^ 13 = 2 ^ (13 : ℤ) by norm_cast]
     exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
-  refine ⟨fun hcE => ?_, fun hm hB => ?_⟩
+  refine ⟨fun hcE => ?_, fun hm ω hω ω0 hB => ?_⟩
   · obtain ⟨fE, wE⟩ := of_decodes hcE
     push_cast at wE
     have hcE0 : 0 ≤ (cE : ℝ) := by linarith only [hc, hB0, hφ]
@@ -342,17 +400,19 @@ theorem lcrEnd_spec (m : Mode) {P : LFWords} {L : ℝ} {B φ cE p0 p1 p2 p3 p4 p
     rw [wE] at re
     set e := ExecFloat.Binary.fma v2 (d64 cE2) w m with hed
     have eE : lcrE m cE2 v h = e := rfl
-    obtain ⟨e0, e1', em⟩ := lf_widthM (δ := |val h + val l - Y|) (le_trans (by norm_num) hB0) hφ (by
-        simpa using hc) hc1 hW0 hW1 rfl hM0 hM1 rv2 rh rw' re c1 c2
-    have eq : lcrEnd m P cE2 v s t a = lcrTest m h l e := rfl
-    rw [eq]
-    exact lcrTest_spec m fh fl fe le_rfl e0 e1' bl (hH.trans (by norm_num)) em hY1 hY2
+    obtain ⟨e0, e1', em⟩ := lf_widthM (δ := |val h + val l - Y|) (le_trans (by norm_num) hB0) hφ hc hc1 hW0 hW1 rfl hM0 hM1 rv2 rh rw' re c1 c2
+    exact ⟨fh, fl, fe, e0, e1', bl, hH.trans (by norm_num), em, hY1, hY2⟩
   show Fin64 (fixDD m h l) ∧ |val (fixDD m h l) - Y| ≤ ulp Y
   have hM0' := abs_nonneg st
   have hBWM : (B : ℝ) * (val v * val v) ≤ 3 / 4 * (|st| / 24) :=
     mul_le_mul hB1 hvM hW0 (by norm_num)
-  have hφW : (83 / 10 * (B : ℝ) + φ) * (val v * val v) ≤ 10 * (|st| / 24) :=
-    mul_le_mul hB hvM hW0 (by norm_num)
+  have hφW : (83 / 10 * (B : ℝ) + φ) * (val v * val v) ≤ 10 * (|st| / 24) := by
+    have h1 := mul_le_mul_of_nonneg_left hω
+      (show 0 ≤ 83 / 10 * (B : ℝ) + φ by linarith only [hB0, hφ])
+    have h2 := mul_le_mul_of_nonneg_right hB hM0'
+    have e : (83 / 10 * (B : ℝ) + φ) * (|st| / ω) = (83 / 10 * (B : ℝ) + φ) / ω * |st| := by ring
+    rw [e] at h1
+    linarith only [h1, h2]
   have hδf : |val h + val l - Y| ≤ 44 / 100 / 2 ^ 53 * |st| := by
     linarith only [c1, hφW, hM0']
   have hlM : |val l| ≤ 4 / 100 * |st| := by linarith only [c2, hBWM, hM0']
@@ -378,5 +438,25 @@ theorem lcrEnd_spec (m : Mode) {P : LFWords} {L : ℝ} {B φ cE p0 p1 p2 p3 p4 p
   · linarith only [hYlo', hM0]
   · refine hδf.trans ?_
     linarith only [hYlo', hM0']
+
+/-- **The kernel and the test**: NaN or `Y` rounded in the mode. -/
+theorem lcrEnd_spec (m : Mode) {P : LFWords} {L : ℝ} {B φ cE p0 p1 p2 p3 p4 p5 : ℚ}
+    (hP : LFPoly P (lfG L) 0 B φ cE p0 p1 p2 p3 p4 p5) {cE2 : Nat}
+    {v s t a : Binary64} {Y : ℝ} (F : LCRFront L v s t a Y) :
+    (decodes cE2 (2 * cE / 2 ^ 53) = true →
+      lcrEnd m P cE2 v s t a = altNaN64 ∨ IsRound m Y (lcrEnd m P cE2 v s t a)) ∧
+      (m = .down ∨ m = .up ∨ m = .towardZero → 83 / 10 * (B : ℝ) + φ ≤ 10 →
+        Fin64 (fixDD m (lcrH m s t) (lcrL m P v s t a)) ∧
+          |val (fixDD m (lcrH m s t) (lcrL m P v s t a)) - Y| ≤ ulp Y) := by
+  have hb := hP.bnd
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at hb
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨-, hφ⟩, -⟩, hc1⟩, hc⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩ := hb
+  have cast : ∀ {x y : ℚ}, x ≤ y → (x : ℝ) ≤ y := fun h => by exact_mod_cast h
+  replace hφ := cast hφ; replace hc1 := cast hc1; replace hc := cast hc
+  push_cast at hφ hc1 hc
+  obtain ⟨k1, k2⟩ := lcrEnd_gen m hP (cE2 := cE2) hφ hc1 (by simpa using hc) F.pre
+    (hP.poly (val v) F.hv) F.hY
+  exact ⟨fun h => (k1 h).test, fun hm hB => k2 hm 24 F.hvM (by norm_num)
+    (div_le_div_of_nonneg_right hB (by norm_num))⟩
 
 end Mathri.Log

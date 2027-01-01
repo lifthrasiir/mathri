@@ -120,7 +120,7 @@ private theorem an_PHF_b {S sv svl b1 b2 b Q2 c : ℝ} (hc0 : 0 ≤ c) (hc1 : c 
   · linarith only [b12', hsv0]
 
 /-- `lo` against `E + v0`, `E = S - sv`, and `E` against `S`. -/
-private theorem an_PHF_lo {S v0 sv ev lo : ℝ} (hv0 : |v0| ≤ 1 / 2 ^ 105)
+theorem an_PHF_lo {S v0 sv ev lo : ℝ} (hv0 : |v0| ≤ 1 / 2 ^ 105)
     (hsv : |sv - S| ≤ 1 / 4503599627370496 * |S| + 1 / 2 ^ 200)
     (hev : |ev - (S - sv)| ≤ 1 / 4503599627370496 * |S - sv| + 1 / 2 ^ 200)
     (hlo : |lo - (ev + v0)| ≤ 1 / 4503599627370496 * |ev + v0| + 1 / 2 ^ 200) :
@@ -269,7 +269,7 @@ private theorem an_le {x z B : ℝ} (h : |x - z| ≤ 1 / 4503599627370496 * |z| 
     (hz : |z| ≤ B) : |x| ≤ 2 * B + 1 / 2 ^ 199 := by
   have h1 := abs_le_of_sub h; have h2 := abs_nonneg z; linarith only [h1, h2, hz]
 
-private theorem an_add (m : Mode) {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b) {B : ℝ}
+theorem an_add (m : Mode) {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b) {B : ℝ}
     (h : |val a + val b| ≤ B) (hB : B ≤ 2 ^ 64) :
     Fin64 (ExecFloat.Binary.add a b m) ∧
       |val (ExecFloat.Binary.add a b m) - (val a + val b)| ≤
@@ -287,7 +287,7 @@ private theorem an_sub (m : Mode) {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b)
   obtain ⟨f, v⟩ := subM_spec m fa fb (h.trans (hB.trans two64_le))
   exact ⟨f, an_rnd m v, an_le (an_rnd m v) h⟩
 
-private theorem an_mul (m : Mode) {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b) {B : ℝ}
+theorem an_mul (m : Mode) {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b) {B : ℝ}
     (h : |val a * val b| ≤ B) (hB : B ≤ 2 ^ 64) :
     Fin64 (ExecFloat.Binary.mul a b m) ∧
       |val (ExecFloat.Binary.mul a b m) - val a * val b| ≤
@@ -338,10 +338,107 @@ private theorem an_d1_f2s (m : Mode) {v2 v1 : Binary64} (hv2f : Fin64 v2) (hv1f 
     (by omega)
   rwa [sub_neg_eq_add] at this
 
-private theorem an_scale {n c B : ℝ} (h0 : 0 ≤ n) (hn : n < B) (hc0 : 0 ≤ c) (hc : B * c ≤ 1) :
+theorem an_scale {n c B : ℝ} (h0 : 0 ≤ n) (hn : n < B) (hc0 : 0 ≤ c) (hc : B * c ≤ 1) :
     |n * c| ≤ 1 := by
   rw [abs_of_nonneg (mul_nonneg h0 hc0)]
   exact (mul_le_mul_of_nonneg_right hn.le hc0).trans hc
+
+set_option maxRecDepth 10000 in
+/-- **The sum of the chunks in any mode**: `sv + lo` close to `S + n0/2^157`, `S = v2 + v1`, by a Fast2Sum
+whose last steps are rounded (`ev ≈ S - sv`). -/
+theorem an_svlo (m : Mode) {v2 v1 v0 : Binary64} {n2 n1 n0 : ℕ} (hv2f : Fin64 v2) (hv1f : Fin64 v1)
+    (hv0f : Fin64 v0) (hv2v : val v2 = n2 / 2 ^ 53 - 1 / 2) (hv1v : val v1 = n1 / 2 ^ 105)
+    (hv0v : val v0 = n0 / 2 ^ 157) (hn2 : n2 < 2 ^ 53) (hn1 : n1 < 2 ^ 52) (hn0 : n0 < 2 ^ 52) :
+    ∃ S w0 : ℝ, S = (n2 : ℝ) / 2 ^ 53 - 1 / 2 + n1 / 2 ^ 105 ∧ w0 = (n0 : ℝ) / 2 ^ 157 ∧ |S| ≤ 1 / 2 ∧
+      |w0| ≤ 1 / 2 ^ 105 ∧ ∃ sv lo : Binary64, sv = ExecFloat.Binary.add v2 v1 m ∧
+      lo = ExecFloat.Binary.add (ExecFloat.Binary.add (ExecFloat.Binary.sub v2 sv m) v1 m) v0 m ∧
+      Fin64 sv ∧ |val sv - S| ≤ 1 / 4503599627370496 * |S| + 1 / 2 ^ 200 ∧
+      |val sv| ≤ 2 * (1 / 2) + 1 / 2 ^ 199 ∧ (val sv = 0 ∨ (2 : ℝ) ^ (-106 : ℤ) ≤ |val sv|) ∧
+      Fin64 lo ∧ |val lo| ≤ 2 * 10 + 1 / 2 ^ 199 ∧ ∃ ev : ℝ,
+        |ev - (S - val sv)| ≤ 1 / 4503599627370496 * |S - val sv| + 1 / 2 ^ 200 ∧
+        |val lo - (ev + w0)| ≤ 1 / 4503599627370496 * |ev + w0| + 1 / 2 ^ 200 := by
+  have hn2' : (n2 : ℝ) < 2 ^ 53 := by exact_mod_cast hn2
+  have hn1' : (n1 : ℝ) < 2 ^ 52 := by exact_mod_cast hn1
+  have hn0' : (n0 : ℝ) < 2 ^ 52 := by exact_mod_cast hn0
+  have hn20 : (0 : ℝ) ≤ n2 := Nat.cast_nonneg _
+  have big : (1000 : ℝ) ≤ 2 ^ 64 := by norm_num
+  have one23 : (1 : ℝ) ≤ 2 ^ (1023 : ℤ) := one_le_zpow₀ (by norm_num) (by norm_num)
+  have hv2b : |(n2 : ℝ) / 2 ^ 53 - 1 / 2| ≤ 1 := by
+    have h0 : (0 : ℝ) ≤ n2 / 2 ^ 53 := by positivity
+    have h1 : (n2 : ℝ) / 2 ^ 53 ≤ 1 := by rw [div_le_one (by norm_num)]; exact hn2'.le
+    rw [abs_le]; constructor <;> linarith only [h0, h1]
+  obtain ⟨S, hS⟩ : ∃ S : ℝ, S = (n2 : ℝ) / 2 ^ 53 - 1 / 2 + n1 / 2 ^ 105 := ⟨_, rfl⟩
+  have hSb : |S| ≤ 1 / 2 := by
+    rw [abs_le]; constructor
+    · have a2 : (0 : ℝ) ≤ n2 / 2 ^ 53 := by positivity
+      have a1 : (0 : ℝ) ≤ n1 / 2 ^ 105 := by positivity
+      linarith only [a1, a2, hS]
+    · have b0 : (n2 : ℝ) + 1 ≤ 2 ^ 53 := by exact_mod_cast (show n2 + 1 ≤ 2 ^ 53 by omega)
+      have b1 : (n1 : ℝ) / 2 ^ 105 ≤ 1 / 2 ^ 53 := by
+        rw [div_le_div_iff₀ (by norm_num) (by norm_num)]; linarith only [hn1']
+      have b2 : (n2 : ℝ) / 2 ^ 53 ≤ (2 ^ 53 - 1) / 2 ^ 53 := by gcongr; linarith only [b0]
+      have e : ((2 : ℝ) ^ 53 - 1) / 2 ^ 53 = 1 - 1 / 2 ^ 53 := by norm_num
+      linarith only [b1, b2, e, hS]
+  have hSv : val v2 + val v1 = S := by rw [hv2v, hv1v, hS]
+  have hSi : S = (((n2 : ℤ) - 2 ^ 52) * 2 ^ 52 + n1 : ℤ) * (1 / 2 ^ 105) := by
+    rw [hS]; push_cast; ring
+  -- sv = RM(S)
+  obtain ⟨hsvf, hsvv⟩ := addM_spec m hv2f hv1f (by
+    rw [hSv]; exact (hSb.trans (by norm_num)).trans one23)
+  rw [hSv] at hsvv
+  have hsve := an_rnd m hsvv
+  have hsvb := an_le hsve hSb
+  generalize hsvd : ExecFloat.Binary.add v2 v1 m = sv at hsvf hsvv hsve hsvb
+  -- `v2 - sv`, exactly
+  have hdg : OnGrid (val v2 - val sv) := by
+    have e53 : (2 : ℝ) ^ (-53 : ℤ) = 1 / 2 ^ 53 := by norm_num
+    have e105 : (2 : ℝ) ^ (-105 : ℤ) = 1 / 2 ^ 105 := by norm_num
+    have := an_d1_f2s m hv2f hv1f (a := (n2 : ℤ) - 2 ^ 52) (b := n1)
+      (by rw [hv2v, e53]; push_cast; ring) (by rw [hv1v, e105]; ring) hn1 (by rw [hSv]; exact hSb)
+    rwa [hSv, ← hsvv] at this
+  have hv2b' : |val v2| ≤ 1 := by rw [hv2v]; exact hv2b
+  obtain ⟨hdf, hdv⟩ := subM_exact m hv2f hsvf (by
+    refine le_trans ?_ (big.trans two64_le)
+    have := abs_sub (val v2) (val sv)
+    linarith only [this, hv2b', hsvb]) hdg
+  generalize hd0d : ExecFloat.Binary.sub v2 sv m = d0 at hdf hdv
+  -- ev = RM(S - sv)
+  have hES : val d0 + val v1 = S - val sv := by rw [hdv, ← hSv]; ring
+  have hEb : |val d0 + val v1| ≤ 2 := by
+    rw [hES]; have := abs_sub S (val sv); linarith only [this, hSb, hsvb]
+  obtain ⟨hevf, heve, hevb⟩ := an_add m hdf hv1f hEb (by norm_num)
+  rw [hES] at heve
+  generalize hevd : ExecFloat.Binary.add d0 v1 m = ev at hevf heve hevb
+  -- lo = RM(ev + v0)
+  obtain ⟨w0, hw0⟩ : ∃ w : ℝ, w = (n0 : ℝ) / 2 ^ 157 := ⟨_, rfl⟩
+  rw [← hw0] at hv0v
+  have hw0b : |w0| ≤ 1 / 2 ^ 105 := by
+    rw [hw0, abs_of_nonneg (by positivity), div_le_div_iff₀ (by norm_num) (by norm_num)]
+    linarith only [hn0']
+  have hlob0 : |val ev + val v0| ≤ 10 := by
+    have := abs_add_le (val ev) (val v0)
+    rw [hv0v] at this ⊢; linarith only [this, hevb, hw0b]
+  obtain ⟨hlof, hlove, hlob⟩ := an_add m hevf hv0f hlob0 (by norm_num)
+  rw [hv0v] at hlove
+  generalize hlod : ExecFloat.Binary.add ev v0 m = lo at hlof hlove hlob
+  -- `sv` is zero or at least `2^-106`
+  have hsv0 : val sv = 0 ∨ (2 : ℝ) ^ (-106 : ℤ) ≤ |val sv| := by
+    by_cases hm : ((n2 : ℤ) - 2 ^ 52) * 2 ^ 52 + n1 = 0
+    · left
+      have : S = 0 := by rw [hSi, hm]; simp
+      rw [hsvv, this]; exact roundAtM_of_onGrid m onGrid_zero
+    · right
+      have hm1 : (1 : ℝ) ≤ |((((n2 : ℤ) - 2 ^ 52) * 2 ^ 52 + n1 : ℤ) : ℝ)| := by
+        rw [← Int.cast_abs]; exact_mod_cast Int.one_le_abs hm
+      have hS105 : 1 / 2 ^ 105 ≤ |S| := by
+        rw [hSi, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2 ^ 105)]
+        exact le_mul_of_one_le_left (by norm_num) hm1
+      rw [show (2 : ℝ) ^ (-106 : ℤ) = 1 / 2 ^ 106 by norm_num]
+      rw [abs_sub_comm] at hsve
+      have := abs_le_of_sub hsve
+      linarith only [this, hS105, hSb]
+  exact ⟨S, w0, hS, hw0, hSb, hw0b, sv, lo, rfl, by rw [hd0d, hevd, hlod], hsvf, hsve, hsvb, hsv0, hlof,
+    hlob, val ev, heve, hlove⟩
 
 set_option maxRecDepth 10000 in
 /-- **The floating-point steps in any mode.** `f2`, `f1`, `f0` hold the chunks `n2 < 2^53`,
@@ -419,76 +516,10 @@ theorem nfPHFM_spec (m : Mode) {f2 f1 f0 : Binary64} {n2 n1 n0 : ℕ} (hf2 : Fin
     convert this using 1; push_cast; rw [show (2 : ℝ) ^ (-157 : ℤ) = 1 / 2 ^ 157 by norm_num])
   rw [hv0, hT157v, mul_one_div] at hv0v
   generalize ExecFloat.Binary.mul f0 T157 m = v0 at hv0f hv0v ⊢
-  obtain ⟨S, hS⟩ : ∃ S : ℝ, S = (n2 : ℝ) / 2 ^ 53 - 1 / 2 + n1 / 2 ^ 105 := ⟨_, rfl⟩
-  have hSb : |S| ≤ 1 / 2 := by
-    rw [abs_le]; constructor
-    · have a2 : (0 : ℝ) ≤ n2 / 2 ^ 53 := by positivity
-      have a1 : (0 : ℝ) ≤ n1 / 2 ^ 105 := by positivity
-      linarith only [a1, a2, hS]
-    · have b0 : (n2 : ℝ) + 1 ≤ 2 ^ 53 := by exact_mod_cast (show n2 + 1 ≤ 2 ^ 53 by omega)
-      have b1 : (n1 : ℝ) / 2 ^ 105 ≤ 1 / 2 ^ 53 := by
-        rw [div_le_div_iff₀ (by norm_num) (by norm_num)]; linarith only [hn1']
-      have b2 : (n2 : ℝ) / 2 ^ 53 ≤ (2 ^ 53 - 1) / 2 ^ 53 := by gcongr; linarith only [b0]
-      have e : ((2 : ℝ) ^ 53 - 1) / 2 ^ 53 = 1 - 1 / 2 ^ 53 := by norm_num
-      linarith only [b1, b2, e, hS]
-  have hSv : val v2 + val v1 = S := by rw [hv2v, hv1v, hS]
-  have hSi : S = (((n2 : ℤ) - 2 ^ 52) * 2 ^ 52 + n1 : ℤ) * (1 / 2 ^ 105) := by
-    rw [hS]; push_cast; ring
-  -- sv = RM(S)
-  obtain ⟨hsvf, hsvv⟩ := addM_spec m hv2f hv1f (by
-    rw [hSv]; exact (hSb.trans (by norm_num)).trans one23)
-  rw [hSv] at hsvv
-  have hsve := an_rnd m hsvv
-  have hsvb := an_le hsve hSb
-  generalize ExecFloat.Binary.add v2 v1 m = sv at hsvf hsvv hsve hsvb ⊢
-  -- `v2 - sv`, exactly
-  have hdg : OnGrid (val v2 - val sv) := by
-    have e53 : (2 : ℝ) ^ (-53 : ℤ) = 1 / 2 ^ 53 := by norm_num
-    have e105 : (2 : ℝ) ^ (-105 : ℤ) = 1 / 2 ^ 105 := by norm_num
-    have := an_d1_f2s m hv2f hv1f (a := (n2 : ℤ) - 2 ^ 52) (b := n1)
-      (by rw [hv2v, e53]; push_cast; ring) (by rw [hv1v, e105]; ring) hn1 (by rw [hSv]; exact hSb)
-    rwa [hSv, ← hsvv] at this
-  have hv2b' : |val v2| ≤ 1 := by rw [hv2v]; exact hv2b
-  obtain ⟨hdf, hdv⟩ := subM_exact m hv2f hsvf (by
-    refine le_trans ?_ (big.trans two64_le)
-    have := abs_sub (val v2) (val sv)
-    linarith only [this, hv2b', hsvb]) hdg
-  generalize ExecFloat.Binary.sub v2 sv m = d0 at hdf hdv ⊢
-  -- ev = RM(S - sv)
-  have hES : val d0 + val v1 = S - val sv := by rw [hdv, ← hSv]; ring
-  have hEb : |val d0 + val v1| ≤ 2 := by
-    rw [hES]; have := abs_sub S (val sv); linarith only [this, hSb, hsvb]
-  obtain ⟨hevf, heve, hevb⟩ := an_add m hdf hv1f hEb (by norm_num)
-  rw [hES] at heve
-  generalize ExecFloat.Binary.add d0 v1 m = ev at hevf heve hevb ⊢
-  -- lo = RM(ev + v0)
-  obtain ⟨w0, hw0⟩ : ∃ w : ℝ, w = (n0 : ℝ) / 2 ^ 157 := ⟨_, rfl⟩
-  rw [← hw0] at hv0v
-  have hw0b : |w0| ≤ 1 / 2 ^ 105 := by
-    rw [hw0, abs_of_nonneg (by positivity), div_le_div_iff₀ (by norm_num) (by norm_num)]
-    linarith only [hn0']
-  have hlob0 : |val ev + val v0| ≤ 10 := by
-    have := abs_add_le (val ev) (val v0)
-    rw [hv0v] at this ⊢; linarith only [this, hevb, hw0b]
-  obtain ⟨hlof, hlove, hlob⟩ := an_add m hevf hv0f hlob0 (by norm_num)
-  rw [hv0v] at hlove
-  generalize ExecFloat.Binary.add ev v0 m = lo at hlof hlove hlob ⊢
-  -- `sv` is zero or at least `2^-106`
-  have hsv0 : val sv = 0 ∨ (2 : ℝ) ^ (-106 : ℤ) ≤ |val sv| := by
-    by_cases hm : ((n2 : ℤ) - 2 ^ 52) * 2 ^ 52 + n1 = 0
-    · left
-      have : S = 0 := by rw [hSi, hm]; simp
-      rw [hsvv, this]; exact roundAtM_of_onGrid m onGrid_zero
-    · right
-      have hm1 : (1 : ℝ) ≤ |((((n2 : ℤ) - 2 ^ 52) * 2 ^ 52 + n1 : ℤ) : ℝ)| := by
-        rw [← Int.cast_abs]; exact_mod_cast Int.one_le_abs hm
-      have hS105 : 1 / 2 ^ 105 ≤ |S| := by
-        rw [hSi, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2 ^ 105)]
-        exact le_mul_of_one_le_left (by norm_num) hm1
-      rw [show (2 : ℝ) ^ (-106 : ℤ) = 1 / 2 ^ 106 by norm_num]
-      rw [abs_sub_comm] at hsve
-      have := abs_le_of_sub hsve
-      linarith only [this, hS105, hSb]
+  obtain ⟨S, w0, hS, hw0, hSb, hw0b, sv, lo, hsvd, hlod, hsvf, hsve, hsvb, hsv0, hlof, hlob, ev, heve, hlove⟩ :=
+    an_svlo m hv2f hv1f hv0f hv2v hv1v hv0v hn2 hn1 hn0
+  rw [← hsvd, ← hlod]
+  clear hsvd hlod
   have hsv0' : val sv = 0 ∨ (2 : ℝ) ^ (-1022 : ℤ) ≤ |val sv| := by
     rcases hsv0 with h | h
     · exact Or.inl h

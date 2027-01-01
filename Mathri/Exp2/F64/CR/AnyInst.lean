@@ -1,5 +1,5 @@
 /-
-The directed roundings of `mathri_exp2_cr` on `2^-54 ≤ |x| < 1021` by the fast path in the
+The directed roundings of `mathri_exp2_cr` on `2^-55 ≤ |x| < 1021` by the fast path in the
 caller's mode (`Mathri.AltDir64`): NaN, or `2^x` rounded in the mode (`Mathri.Exp2.a2F_isRound`).
 -/
 module
@@ -39,8 +39,8 @@ def exp2AltDir : AltDir64 where
   func := "exp2"
   F := .mk fun x => (2 : ℝ) ^ x
   alt := a2Fn Mathri.Exp2.F64.Data.W "mathri_exp2_cr_any"
-  -- `2^-54`: below it `z` can be subnormal (spurious underflow)
-  lo := 0x3c90000000000000#64
+  -- `2^-55`: below it `1 + x` rounds as the value (`Mathri.Exp2.DirEnds.widenFar`)
+  lo := 0x3c80000000000000#64
   bound := wAny2CR
   anyMode := fun m _ x _ _ hc => by
     obtain ⟨hf, hxa⟩ := any2CR_cond hc
