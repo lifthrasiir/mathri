@@ -25,7 +25,7 @@ Three programs: `mathri_exp2m1_p9` (within 2^9 ulp, no axiom, which serves `p9` 
 
 ### The fast paths
 
-The tiny and the huge inputs of `_cr` with FMA take a rounding test on `c·x` or a constant result, chosen by selects, in front of the slow path ([optimizing.md](optimizing.md#inputs-of-every-magnitude), `Mathri/Exp2m1/F64/CR/Trivial.lean`, `QuickInst.lean`).
+The tiny and the huge inputs of `_cr` with FMA take a rounding test on `c·x` or a constant result, behind one predictable branch (`Mathri.F64.quickEnds`), in front of the slow path ([optimizing.md](optimizing.md#inputs-of-every-magnitude), `Mathri/Exp2m1/F64/CR/Trivial.lean`, `QuickInst.lean`).
 
 Each begins with one short kernel in plain binary64 (`Ker.lean`, `Quick.lean`), and ends as `expm1`'s: [expm1.md](expm1.md#the-fast-paths), with the ranges and the widths of the tests. With FMA the kernel is
 

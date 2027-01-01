@@ -4955,6 +4955,7 @@ public import Mathri.F64.TwoProdTiny
 public import Mathri.F64.Word
 public import Mathri.F64.Ziv
 public import Mathri.F64.Quick
+public import Mathri.F64.QuickEnds
 public import Mathri.F64.QuickLin
 public import Mathri.F64.QuotNoFmaM
 public import Mathri.F64.TinyStep
