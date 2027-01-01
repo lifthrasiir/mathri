@@ -1730,6 +1730,7 @@ public import Mathri.Exp2.F64.Dd.Parts
 public import Mathri.Exp2.F64.Dd.Round
 public import Mathri.Exp2.F64.Dd.Series
 public import Mathri.Exp2.F64.Dd.Spec
+public import Mathri.F32.EndsMargin
 public import Mathri.F32.Near24
 public import Mathri.F32.Nearest
 public import Mathri.F64.Dd.F2s
@@ -4520,6 +4521,8 @@ public import Mathri.Pi.F32.CR.TanRowInst
 public import Mathri.Pi.F32.CrAlt
 public import Mathri.Pi.F32.Err
 public import Mathri.Pi.F32.Fn
+public import Mathri.Pi.F32.IN.RowAny
+public import Mathri.Pi.F32.IN.RowInst
 public import Mathri.Pi.F32.IN.WideInst
 public import Mathri.Pi.F32.Inst
 public import Mathri.Pi.F32.Mod1.Acc
