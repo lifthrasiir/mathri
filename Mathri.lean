@@ -347,6 +347,7 @@ public import Mathri.Atan.F32.Geo.Big
 public import Mathri.Atan.F32.Geo.Check
 public import Mathri.Atan.F32.Geo.Fn
 public import Mathri.Atan.F32.Geo.Red
+public import Mathri.Atan.F32.Geo.Tail
 public import Mathri.Atan.F32.Geo.Tier
 public import Mathri.Atan.F32.IN.Low
 public import Mathri.Atan.F32.IN.Row
@@ -381,6 +382,7 @@ public import Mathri.Atan.F32.P0.NoFma.SqFn
 public import Mathri.Atan.F32.P0.NoFma.SqKer
 public import Mathri.Atan.F32.P0.NoFma.SqPoly
 public import Mathri.Atan.F32.P0.Red
+public import Mathri.Atan.F32.P0.RowDirInst
 public import Mathri.Atan.F32.P0.Work
 public import Mathri.Atan.F32.P1.Alt
 public import Mathri.Atan.F32.P1.Ana

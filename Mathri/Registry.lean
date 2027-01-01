@@ -248,6 +248,7 @@ public import Mathri.Atan.F32.Inst
 public import Mathri.Atan.F32.P0.Inst
 public import Mathri.Atan.F32.P0.GeoInst
 public import Mathri.Atan.F32.P0.DirInst
+public import Mathri.Atan.F32.P0.RowDirInst
 public import Mathri.Atan.F32.P0.NoFma
 public import Mathri.Atan.F32.P0.Work
 public import Mathri.Atan.F32.P13.NoFma
@@ -1411,7 +1412,8 @@ def atanf : Fam where
     prog Atan.ofAtanfCR Atan.F32.CR.CellPoly.Gen.cr]
   work := [prog Atan.ofAtanf Atan.F32.P0.Work.atanf_p0w,
     prog Atan.ofAtanf Atan.F32.P0.Inst.atanf_p0,
-    prog Atan.ofAtanf Atan.F32.P0.DirInst.atanf_p0]
+    prog Atan.ofAtanf Atan.F32.P0.DirInst.atanf_p0,
+    prog Atan.ofAtanf Atan.F32.P0.RowDirInst.atanf_p0]
   workNoFma := [prog Atan.ofAtanf Atan.F32.P0.Work.atanf_p0w,
     prog Atan.ofAtanf Atan.F32.P0.DirInst.atanf_p0]
 
@@ -3865,6 +3867,8 @@ def anyModes32 : List AnyMode32 :=
      "Mathri.Atan.F32.P0.Inst.atanf_p0_any",
    Atan.anyAtanf Atan.F32.P0.DirInst.atanf_p0 Atan.F32.P0.DirInst.any
      "Mathri.Atan.F32.P0.DirInst.any" (some "Mathri.TMD.atanf_cell"),
+   Atan.anyAtanf Atan.F32.P0.RowDirInst.atanf_p0 Atan.F32.P0.RowDirInst.any
+     "Mathri.Atan.F32.P0.RowDirInst.any" (some "Mathri.TMD.atanf_cell"),
    atanfAny,
    asinfAny,
    acosfAny,
@@ -4565,23 +4569,23 @@ theorem tanpif_p13_any (m : IR.Mode) :
     (by simp only [Pi.F32.P0.Inst.tanpif_p0, Pi.F32.P13.Gen.tanpif_p13, Acc.ofOpt, Acc.le]
         norm_num) m
 
-/-- `mathri_atanf_p1` keeps its promise in every rounding mode: `mathri_atanf_p0` outside
+/-- `mathri_atanf_p1` keeps its promise in every rounding mode: `mathri_atanf_p0_dir` outside
 round-to-nearest. -/
 theorem atanf_p1_any (m : IR.Mode) :
-    Atan.AtanSpec32 (Atan.F32.P1.Inst.atanf_p1.fn.runAlt Atan.F32.P0.Inst.atanf_p0.fn m) 1 :=
-  Atan.F32.P1.Inst.atanf_p1_any m
+    Atan.AtanSpec32 (Atan.F32.P1.Inst.atanf_p1.fn.runAlt Atan.F32.P0.DirInst.atanf_p0.fn m) 1 :=
+  Atan.atanf_alt Atan.F32.P1.Inst.atanf_p1 Atan.F32.P0.DirInst.atanf_p0 Atan.F32.P0.DirInst.any (by decide) m
 
-/-- `mathri_atanf_p4` keeps its promise in every rounding mode: `mathri_atanf_p0` outside
+/-- `mathri_atanf_p4` keeps its promise in every rounding mode: `mathri_atanf_p0_dir` outside
 round-to-nearest. -/
 theorem atanf_p4_any (m : IR.Mode) :
-    Atan.AtanSpec32 (Atan.F32.P4.Inst.atanf_p4.fn.runAlt Atan.F32.P0.Inst.atanf_p0.fn m) 4 :=
-  Atan.F32.P4.Inst.atanf_p4_any m
+    Atan.AtanSpec32 (Atan.F32.P4.Inst.atanf_p4.fn.runAlt Atan.F32.P0.DirInst.atanf_p0.fn m) 4 :=
+  Atan.atanf_alt Atan.F32.P4.Inst.atanf_p4 Atan.F32.P0.DirInst.atanf_p0 Atan.F32.P0.DirInst.any (by decide) m
 
-/-- `mathri_atanf_p13` keeps its promise in every rounding mode: `mathri_atanf_p0` outside
+/-- `mathri_atanf_p13` keeps its promise in every rounding mode: `mathri_atanf_p0_dir` outside
 round-to-nearest. -/
 theorem atanf_p13_any (m : IR.Mode) :
-    Atan.AtanSpec32 (Atan.F32.P13.Inst.atanf_p13.fn.runAlt Atan.F32.P0.Inst.atanf_p0.fn m) 13 :=
-  Atan.F32.P13.Inst.atanf_p13_any m
+    Atan.AtanSpec32 (Atan.F32.P13.Inst.atanf_p13.fn.runAlt Atan.F32.P0.DirInst.atanf_p0.fn m) 13 :=
+  Atan.atanf_alt Atan.F32.P13.Inst.atanf_p13 Atan.F32.P0.DirInst.atanf_p0 Atan.F32.P0.DirInst.any (by decide) m
 
 /-- `mathri_sinhf_p0` without FMA keeps its promise in every rounding mode:
 `mathri_sinhf_p0_dir` outside round-to-nearest. -/
@@ -4926,11 +4930,11 @@ def altModes32 : List AltMode32 :=
      "Mathri.Atan.F32.CrAlt.acosfSq_any" Atan.F32.CrAlt.acosf_p1_any
        "Mathri.Atan.F32.CrAlt.acosf_p1_any",
    -- the programs on cells of `x²` (`Mathri.Atan.F32.Geo.Alt`)
-   Atan.altAtanf Atan.F32.P0.GeoInst.atanf_p0 Atan.F32.P0.DirInst.atanf_p0 Atan.F32.P0.DirInst.any
-     "Mathri.Atan.F32.P0.DirInst.any" Atan.F32.Geo.Alt.atanf_p0_any
+   Atan.altAtanf Atan.F32.P0.GeoInst.atanf_p0 Atan.F32.P0.RowDirInst.atanf_p0
+     Atan.F32.P0.RowDirInst.any "Mathri.Atan.F32.P0.RowDirInst.any" Atan.F32.Geo.Alt.atanf_p0_any
        "Mathri.Atan.F32.Geo.Alt.atanf_p0_any",
-   Atan.altAtanf Atan.F32.P6.AtanGen.certified Atan.F32.P0.DirInst.atanf_p0 Atan.F32.P0.DirInst.any
-     "Mathri.Atan.F32.P0.DirInst.any" Atan.F32.Geo.Alt.atanf_p6_any
+   Atan.altAtanf Atan.F32.P6.AtanGen.certified Atan.F32.P0.RowDirInst.atanf_p0
+     Atan.F32.P0.RowDirInst.any "Mathri.Atan.F32.P0.RowDirInst.any" Atan.F32.Geo.Alt.atanf_p6_any
        "Mathri.Atan.F32.Geo.Alt.atanf_p6_any",
    Atan.altAsinf Atan.F32.P0.GeoInst.asinf_p0 Atan.F32.CrAlt.asinfSq Atan.F32.CrAlt.asinfSq_any
      "Mathri.Atan.F32.CrAlt.asinfSq_any" Atan.F32.Geo.Alt.asinf_p0_any
@@ -4944,12 +4948,12 @@ def altModes32 : List AltMode32 :=
    Atan.altAcosf Atan.F32.P6.AcosGen.certified Atan.F32.CrAlt.acosfSq Atan.F32.CrAlt.acosfSq_any
      "Mathri.Atan.F32.CrAlt.acosfSq_any" Atan.F32.Geo.Alt.acosf_p6_any
        "Mathri.Atan.F32.Geo.Alt.acosf_p6_any",
-   Atan.altAtanf Atan.F32.P1.Inst.atanf_p1 Atan.F32.P0.Inst.atanf_p0 Atan.F32.P0.Inst.atanf_p0_any
-     "Mathri.Atan.F32.P0.Inst.atanf_p0_any" atanf_p1_any "Mathri.Registry.atanf_p1_any",
-   Atan.altAtanf Atan.F32.P4.Inst.atanf_p4 Atan.F32.P0.Inst.atanf_p0 Atan.F32.P0.Inst.atanf_p0_any
-     "Mathri.Atan.F32.P0.Inst.atanf_p0_any" atanf_p4_any "Mathri.Registry.atanf_p4_any",
-   Atan.altAtanf Atan.F32.P13.Inst.atanf_p13 Atan.F32.P0.Inst.atanf_p0 Atan.F32.P0.Inst.atanf_p0_any
-     "Mathri.Atan.F32.P0.Inst.atanf_p0_any" atanf_p13_any "Mathri.Registry.atanf_p13_any",
+   Atan.altAtanf Atan.F32.P1.Inst.atanf_p1 Atan.F32.P0.DirInst.atanf_p0 Atan.F32.P0.DirInst.any
+     "Mathri.Atan.F32.P0.DirInst.any" atanf_p1_any "Mathri.Registry.atanf_p1_any",
+   Atan.altAtanf Atan.F32.P4.Inst.atanf_p4 Atan.F32.P0.DirInst.atanf_p0 Atan.F32.P0.DirInst.any
+     "Mathri.Atan.F32.P0.DirInst.any" atanf_p4_any "Mathri.Registry.atanf_p4_any",
+   Atan.altAtanf Atan.F32.P13.Inst.atanf_p13 Atan.F32.P0.DirInst.atanf_p0 Atan.F32.P0.DirInst.any
+     "Mathri.Atan.F32.P0.DirInst.any" atanf_p13_any "Mathri.Registry.atanf_p13_any",
    Atanpi.altAtanpif Atanpi.F32.P3.Inst.atanpif_p3 Atanpi.atanpifCrFma Atanpi.atanpifCrFma_any
      "Mathri.Atanpi.atanpifCrFma_any" Atanpi.F32.P3.Inst.atanpif_p3_any
      "Mathri.Atanpi.F32.P3.Inst.atanpif_p3_any",

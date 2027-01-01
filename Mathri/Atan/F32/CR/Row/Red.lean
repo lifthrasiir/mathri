@@ -14,6 +14,7 @@ import Mathri.F64.Interval
 import Mathri.F64.EFT
 import Mathri.F32.Interval
 import Mathri.Atan.F32.AtanKer
+import Mathri.F64.Mode
 
 @[expose] public section
 
@@ -109,11 +110,11 @@ theorem magn_word (W : BitVec 64) :
 def cellOf (w : ℕ) : ℕ := w / 2 ^ 19 - 1952
 
 /-- **The reduction**: `r = |x| - c` is exact. -/
-theorem red_spec {w : ℕ} (hw0 : 0x3d000000 ≤ w) (hw1 : w < 0x40800000) {W : BitVec 64}
+theorem red_spec (m : Mode) {w : ℕ} (hw0 : 0x3d000000 ≤ w) (hw1 : w < 0x40800000) {W : BitVec 64}
     (hW : W.toNat % 2 ^ 63 = mag64 w) :
-    cellOf w < 112 ∧ ∃ x : ℝ, |x| ≤ 1 ∧ Fin64 (magn W - centre W) ∧
-      val (magn W - centre W) = cellH (cellOf w) * x / 2 ^ 10 ∧
-      (∃ n : ℤ, val (magn W - centre W) * 2 ^ 28 = n) ∧
+    cellOf w < 112 ∧ ∃ x : ℝ, |x| ≤ 1 ∧ Fin64 (sub64M m (magn W) (centre W)) ∧
+      val (sub64M m (magn W) (centre W)) = cellH (cellOf w) * x / 2 ^ 10 ∧
+      (∃ n : ℤ, val (sub64M m (magn W) (centre W)) * 2 ^ 28 = n) ∧
       (cellC (cellOf w) + cellH (cellOf w) * x) / 2 ^ 10 = abs32 w := by
   obtain ⟨E, hE⟩ : ∃ E, w / 2 ^ 23 = E + 122 := ⟨w / 2 ^ 23 - 122, by omega⟩
   obtain ⟨j, hj⟩ : ∃ j, w % 2 ^ 23 / 2 ^ 19 = j := ⟨_, rfl⟩
@@ -170,8 +171,7 @@ theorem red_spec {w : ℕ} (hw0 : 0x3d000000 ≤ w) (hw1 : w < 0x40800000) {W : 
     calc _ ≤ (2 ^ 6 * 2 ^ 18 : ℝ) * 2 ^ (-28 : ℤ) := mul_le_mul_of_nonneg_right h1 (by positivity)
       _ ≤ 2 ^ (0 : ℤ) := by norm_num
       _ ≤ 2 ^ (1023 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
-  have fr := sub_fin fm fc hb
-  have vr := sub_exact fr hg
+  obtain ⟨fr, vr⟩ := subM_exact m fm fc hb hg
   have hdiv : (16 * E + j) / 16 = E := by omega
   have hmod : (16 * E + j) % 16 = j := by omega
   have hff : (f : ℝ) ≤ 2 ^ 19 := by exact_mod_cast hf19.le
@@ -202,17 +202,17 @@ theorem tabAt_eq (T : List (BitVec 64)) {aw : BitVec 32} (hw0 : 0x3d000000 ≤ a
   ring
 
 /-- What the checks of the rows give: the kernel at the word `w` of a magnitude in `[2^-5, 4)`. -/
-theorem ker_acc {M : ℕ} {k0 : ℤ} {ek : ℕ} {T : List (BitVec 64)}
+theorem ker_acc (m : Mode) {M : ℕ} {k0 : ℤ} {ek : ℕ} {T : List (BitVec 64)}
     (h : ∀ i < 112, rowOK M k0 ek T i = true) {κ : ℝ} (hκ : |κ * 2 ^ 256 - k0| ≤ (ek : ℝ))
     (h0 : 0 ≤ κ) (h1 : κ ≤ 1) {aw : BitVec 32} (hw0 : 0x3d000000 ≤ aw.toNat)
     (hw1 : aw.toNat < 0x40800000) {W : BitVec 64} (hW : W.toNat % 2 ^ 63 = mag64 aw.toNat) :
-    Fin64 (ker T aw W) ∧ 0 < κ * Real.arctan (abs32 aw.toNat) ∧
-      |val (ker T aw W) - κ * Real.arctan (abs32 aw.toNat)| ≤
+    Fin64 (ker m T aw W) ∧ 0 < κ * Real.arctan (abs32 aw.toNat) ∧
+      |val (ker m T aw W) - κ * Real.arctan (abs32 aw.toNat)| ≤
         1 / 2 ^ M * (κ * Real.arctan (abs32 aw.toNat)) := by
-  obtain ⟨hi, x, hx, fr, vr, ⟨n, hn⟩, ha⟩ := red_spec hw0 hw1 hW
-  have hs := rowOK_spec (h _ hi) hκ h0 h1 fr hx vr hn
+  obtain ⟨hi, x, hx, fr, vr, ⟨n, hn⟩, ha⟩ := red_spec m hw0 hw1 hW
+  have hs := rowOK_spec m (h _ hi) hκ h0 h1 fr hx vr hn
   rw [ha] at hs
-  have e : inputs T aw W = [magn W - centre W, SL.word (T.getD (8 * cellOf aw.toNat + 7) 0).toNat,
+  have e : inputs m T aw W = [sub64M m (magn W) (centre W), SL.word (T.getD (8 * cellOf aw.toNat + 7) 0).toNat,
       SL.word (T.getD (8 * cellOf aw.toNat + 6) 0).toNat, SL.word (T.getD (8 * cellOf aw.toNat + 5) 0).toNat,
       SL.word (T.getD (8 * cellOf aw.toNat + 4) 0).toNat, SL.word (T.getD (8 * cellOf aw.toNat + 3) 0).toNat,
       SL.word (T.getD (8 * cellOf aw.toNat + 2) 0).toNat, SL.word (T.getD (8 * cellOf aw.toNat + 1) 0).toNat,

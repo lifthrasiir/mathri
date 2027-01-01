@@ -94,7 +94,7 @@ The axiom was decided by [`tools/tmd_atanpif.c`](../tools/tmd_atanpif.c) over ev
 
 ## Rows
 
-With FMA, `mathri_atanpif_cr` in scalar code and in round-to-nearest runs the row program of `mathri_atanf_cr` ([atanf.md](atanf.md#rows)) on 2<sup>-5</sup> ≤ |x| < 4, with the 112 rows of `arctan/π` (`Mathri/Atanpi/F32/CR/Row/`): one polynomial of degree 7 and one rounding. The program above is its slow path, called for the other inputs and in the other rounding modes, and what the SPMD versions and the build without FMA run. The axiom is the same, `Mathri.TMD.atanpif_cell`: the rows are within 2<sup>-49</sup> of `atanpi x` relatively. Checked against CORE-MATH on all 2<sup>32</sup> words in the four rounding modes: 0 wrong.
+With FMA, `mathri_atanpif_cr` in scalar code runs the row program of `mathri_atanf_cr` ([atanf.md](atanf.md#rows)) on 2<sup>-5</sup> ≤ |x| < 4, with the 112 rows of `arctan/π` (`Mathri/Atanpi/F32/CR/Row/`): one polynomial of degree 7 and one rounding, in every rounding mode. Below `2^-25` it rounds `x·RN64(1/π)` and from `2^25` on `±(1/2 - 2^-28)`, both computed and one selected. `atanpi(±1) = ±1/4` is exact in every mode: the row of 1 has `1/4` as its constant coefficient there and no error at the centre. The program above is its slow path, called for the other inputs, and what the SPMD versions and the build without FMA run. The axiom is the same, `Mathri.TMD.atanpif_cell`: the rows are within 2<sup>-49</sup> of `atanpi x` relatively. Checked against CORE-MATH on all 2<sup>32</sup> words in the four rounding modes: 0 wrong; the present program, which serves every mode, agrees with that one on all of them.
 
 ## Interval version
 
