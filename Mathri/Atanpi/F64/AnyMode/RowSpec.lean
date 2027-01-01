@@ -112,6 +112,23 @@ theorem zivM_spec (m : Mode) {mw h l : Binary64} {X : ℝ} (fw : Fin64 mw) (fh :
 
 /-! ## The arms -/
 
+/-- What the tests need of the kernel's sum `h + l` near `X`, `mw` the width of the test over `15/16·2^-61`. -/
+structure RowClose (h l mw : Binary64) (X : ℝ) : Prop where
+  fh : Fin64 h
+  fl : Fin64 l
+  fw : Fin64 mw
+  w0 : 1 / 2 ^ 70 ≤ |val mw|
+  w1 : |val mw| ≤ 2
+  hX : |val h + val l - X| ≤ |val mw| * (78 / 100 / 2 ^ 61)
+  hl : |val l| ≤ |val mw| * (71 / 1000 / 2 ^ 8)
+  X0 : 1 / 2 ^ 70 ≤ |X|
+  X1 : |X| ≤ 1
+  wX : |val mw| ≤ 7 * |X|
+
+theorem RowClose.ziv {h l mw : Binary64} {X : ℝ} (H : RowClose h l mw X) (m : Mode) :
+    zivM m (d64 wRowE) mw h l = altNaN64 ∨ IsRound m X (zivM m (d64 wRowE) mw h l) :=
+  zivM_spec m H.fw H.fh H.fl H.w0 H.w1 H.hX H.hl H.X0 (H.X1.trans (by norm_num))
+
 private theorem mul_S {z c : ℝ} (hz : 0 < z) : c * z * arcS z = c * (Real.arcsin z / Real.pi) := by
   unfold arcS; field_simp
 
@@ -124,16 +141,19 @@ private theorem row_close (m : Mode) {u v mm ml C mw : Binary64} {z M X : ℝ} (
     (hC1 : |val C| ≤ 1) (hC2 : val C = 0 ∨ 1 / 2 ≤ |val C|) (hX : val C + M * arcS z = X)
     (X0 : 1 / 2 ^ 70 ≤ |X|) (X1 : |X| ≤ 1) (hMX : |M| ≤ 6 * |X|) (hCX : |val C| ≤ 3 * |X|)
     (fw : Fin64 mw) (w0 : 1 / 2 ^ 70 ≤ |val mw|) (w1 : |val mw| ≤ 2) (wM : |M| ≤ |val mw| * (1 + 1 / 2 ^ 50))
-    (wX : |X| ≤ |val mw| * 2 ^ 28) :
-    zivM m (d64 wRowE) mw (rowKer m CR.RowData.T u v mm ml C).1 (rowKer m CR.RowData.T u v mm ml C).2 = altNaN64 ∨
-      IsRound m X (zivM m (d64 wRowE) mw (rowKer m CR.RowData.T u v mm ml C).1
-        (rowKer m CR.RowData.T u v mm ml C).2) := by
+    (wX : |X| ≤ |val mw| * 2 ^ 28) (hw : mw = mm ∨ |val mw| ≤ 6 * |X|) :
+    RowClose (rowKer m CR.RowData.T u v mm ml C).1 (rowKer m CR.RowData.T u v mm ml C).2 mw X := by
   obtain ⟨fh, fl, E, L⟩ := rowKer_spec m fu fv fm fml fC z0 z1 hW hM1 hmm hml hex hC1 hC2
     (by rw [hX]; exact X0) (by rw [hX]; exact hMX) (by rw [hX]; exact hCX)
   rw [hX] at E L
   have w2 : 0 < |val mw| := lt_of_lt_of_le (by positivity) w0
-  exact zivM_spec m fw fh fl w0 w1 (by linarith only [E, wM, wX, w2]) (by linarith only [L, wM, wX, w2]) X0
-    (X1.trans (by norm_num))
+  refine ⟨fh, fl, fw, w0, w1, by linarith only [E, wM, wX, w2], by linarith only [L, wM, wX, w2], X0, X1, ?_⟩
+  rcases hw with rfl | hw
+  · have h1 := abs_add_le (val mw + val ml - M) (M - val ml)
+    rw [show val mw + val ml - M + (M - val ml) = val mw by ring] at h1
+    have h2 := abs_sub M (val ml)
+    linarith only [h1, h2, hmm, hml, hMX, abs_nonneg X]
+  · linarith only [hw, abs_nonneg X]
 
 /-- The facts of `x` and `a = |x|` that the arms share, from `1/2` up. -/
 private theorem hi_facts (m : Mode) {a : Binary64} (fa : Fin64 a) (h0 : 1 / 2 ≤ val a) (h1 : val a < 1) :
@@ -215,12 +235,10 @@ private theorem lo_val {X A : ℝ} (hA : A = |X|) (h0 : 0 < A) :
   exact ⟨k, by rw [neg_mul, k]⟩
 
 /-- `asinpi` above its tiny arguments. -/
-private theorem asn_arm (m : Mode) {a x : Binary64} (fa : Fin64 a) (hx : Fin64 x) (hxa : val a = |val x|)
+theorem asn_arm (m : Mode) {a x : Binary64} (fa : Fin64 a) (hx : Fin64 x) (hxa : val a = |val x|)
     (a0 : 1 / 2 ^ 32 ≤ val a) (a1 : val a < 1) :
-    zivM m (d64 wRowE) (rowWd cAsin a (rowM m cAsin a x)) (rowHL m CR.RowData.T cAsin a x).1
-        (rowHL m CR.RowData.T cAsin a x).2 = altNaN64 ∨
-      IsRound m (asinpiR (val x)) (zivM m (d64 wRowE) (rowWd cAsin a (rowM m cAsin a x))
-        (rowHL m CR.RowData.T cAsin a x).1 (rowHL m CR.RowData.T cAsin a x).2) := by
+    RowClose (rowHL m CR.RowData.T cAsin a x).1 (rowHL m CR.RowData.T cAsin a x).2 (rowWd cAsin a (rowM m cAsin a x))
+      (asinpiR (val x)) := by
   have hap : 0 < val a := lt_of_lt_of_le (by positivity) a0
   obtain ⟨fz, vz⟩ := sp64_zero64
   obtain ⟨fh, vh⟩ := sq_half
@@ -243,7 +261,7 @@ private theorem asn_arm (m : Mode) {a x : Binary64} (fa : Fin64 a) (hx : Fin64 x
       (by rw [vz, abs_zero]; norm_num) (.inl vz) (by rw [vz, zero_add]; exact e)
       (by rw [R]; linarith only [tl, a0]) (by rw [R]; linarith only [t]) (by rw [R, ← hxa]; linarith only [tl, t0])
       (by rw [R, vz, abs_zero]; linarith only [t0]) hx (by rw [← hxa]; linarith only [a0])
-      (by rw [← hxa]; linarith only [a1]) (by rw [← hxa]; linarith only [hap]) ?_
+      (by rw [← hxa]; linarith only [a1]) (by rw [← hxa]; linarith only [hap]) ?_ (.inl rfl)
     rw [R, ← hxa]
     have k := Real.mul_le_sin (Real.arcsin_nonneg.2 hap.le) (Real.arcsin_le_pi_div_two (val a))
     rw [Real.sin_arcsin (by linarith only [hap]) a1.le,
@@ -276,7 +294,7 @@ private theorem asn_arm (m : Mode) {a x : Binary64} (fa : Fin64 a) (hx : Fin64 x
       (by rw [c_mhalf.2]; norm_num [abs_of_pos]) (.inr (by rw [c_mhalf.2]; norm_num [abs_of_pos])) e
       (by rw [R']; linarith only [R.1]) (by rw [R']; linarith only [R.2]) (by rw [aZ, R']; linarith only [R.1, l1])
       (by rw [c_mhalf.2, abs_neg, abs_of_pos (by norm_num), R']; linarith only [R.1]) g1
-      (by linarith only [g3, l0, g4]) g4 (by rw [aZ]; exact g3) (by rw [R']; linarith only [R.2, g3, l0, g4])
+      (by linarith only [g3, l0, g4]) g4 (by rw [aZ]; exact g3) (by rw [R']; linarith only [R.2, g3, l0, g4]) (.inl rfl)
   · rw [Bool.eq_false_iff.2 fun h => hs (hneg.1 h)]
     simp only [cAsin, Bool.false_eq_true, ↓reduceIte]
     have hxv : val x = val a := by rw [abs_of_nonneg (not_lt.1 hs)] at hxa; exact hxa.symm
@@ -292,15 +310,13 @@ private theorem asn_arm (m : Mode) {a x : Binary64} (fa : Fin64 a) (hx : Fin64 x
       (by rw [abs_neg, aZ, R']; linarith only [R.1, l1])
       (by rw [c_half.2, abs_of_pos (by norm_num), R']; linarith only [R.1]) (neg_fin g1)
       (by rw [g9]; linarith only [g3, l0, g4]) (by rw [g9]; exact g4) (by rw [abs_neg, aZ, g9]; exact g3)
-      (by rw [R', g9]; linarith only [R.2, g3, l0, g4])
+      (by rw [R', g9]; linarith only [R.2, g3, l0, g4]) (.inl rfl)
 
 /-- `acospi` above its tiny arguments. -/
-private theorem acs_arm (m : Mode) {a x : Binary64} (fa : Fin64 a) (hx : Fin64 x) (hxa : val a = |val x|)
+theorem acs_arm (m : Mode) {a x : Binary64} (fa : Fin64 a) (hx : Fin64 x) (hxa : val a = |val x|)
     (a0 : 1 / 2 ^ 61 ≤ val a) (a1 : val a < 1) :
-    zivM m (d64 wRowE) (rowWd cAcos a (rowM m cAcos a x)) (rowHL m CR.RowData.T cAcos a x).1
-        (rowHL m CR.RowData.T cAcos a x).2 = altNaN64 ∨
-      IsRound m (acospiR (val x)) (zivM m (d64 wRowE) (rowWd cAcos a (rowM m cAcos a x))
-        (rowHL m CR.RowData.T cAcos a x).1 (rowHL m CR.RowData.T cAcos a x).2) := by
+    RowClose (rowHL m CR.RowData.T cAcos a x).1 (rowHL m CR.RowData.T cAcos a x).2 (rowWd cAcos a (rowM m cAcos a x))
+      (acospiR (val x)) := by
   have hap : 0 < val a := lt_of_lt_of_le (by positivity) a0
   obtain ⟨fz, vz⟩ := sp64_zero64
   obtain ⟨fh, vh⟩ := sq_half
@@ -335,6 +351,7 @@ private theorem acs_arm (m : Mode) {a x : Binary64} (fa : Fin64 a) (hx : Fin64 x
       (by rw [vh', abs_of_pos (by norm_num)]; norm_num) (by rw [vh', abs_of_pos (by norm_num)]; norm_num)
       (by rw [em, vh', abs_of_pos (by norm_num)]; linarith only [hlo])
       (by rw [R', vh', abs_of_pos (by norm_num)]; linarith only [R.2])
+      (.inr (by rw [R', vh', abs_of_pos (by norm_num)]; linarith only [R.1]))
   have h12 := not_lt.1 hlo
   rw [Bool.eq_false_iff.2 fun h => hlo (hlt.1 h)]
   obtain ⟨fo, hW, hex⟩ := hi_facts m fa h12 a1
@@ -361,7 +378,7 @@ private theorem acs_arm (m : Mode) {a x : Binary64} (fa : Fin64 a) (hx : Fin64 x
       (by rw [R']; linarith only [R.1]) (by rw [R']; exact R.2)
       (by rw [abs_neg, aZ, R']; linarith only [R.1, l1]) (by rw [vo1, abs_one, R']; linarith only [R.1]) (neg_fin g1)
       (by rw [g9]; linarith only [g3, l0, g4]) (by rw [g9]; exact g4) (by rw [abs_neg, aZ, g9]; exact g3)
-      (by rw [R', g9]; linarith only [R.2, g3, l0, g4])
+      (by rw [R', g9]; linarith only [R.2, g3, l0, g4]) (.inl rfl)
   · rw [Bool.eq_false_iff.2 fun h => hs (hneg.1 h)]
     simp only [cAcos, Bool.false_eq_true, ↓reduceIte]
     have hxv : val x = val a := by rw [abs_of_nonneg (not_lt.1 hs)] at hxa; exact hxa.symm
@@ -379,7 +396,7 @@ private theorem acs_arm (m : Mode) {a x : Binary64} (fa : Fin64 a) (hx : Fin64 x
       (by rw [vz, abs_zero]; norm_num) (.inl vz) e (by rw [R']; linarith only [lw, l0])
       (by rw [R']; linarith only [R.2]) (by rw [aZ, R']; linarith only [lw, R.1])
       (by rw [vz, abs_zero, R']; linarith only [R.1]) g1
-      (by linarith only [g3, l0, g4]) g4 (by rw [aZ]; exact g3) (by rw [R']; linarith only [R.2, g3, l0, g4])
+      (by linarith only [g3, l0, g4]) g4 (by rw [aZ]; exact g3) (by rw [R']; linarith only [R.2, g3, l0, g4]) (.inl rfl)
 
 /-! ## The functions -/
 
@@ -403,8 +420,8 @@ theorem asnRow_spec (name : String) {m : Mode} (hm : IvDir m) {x : Binary64} (hx
     obtain ⟨fa, -, va, hxa⟩ := sp64_abs hx (by
       have := not_lt.1 h; rw [sp64_absW] at this; exact le_trans (by norm_num) this)
     rw [← va] at hxa
-    exact asn_arm m fa hx hxa.symm (by
-      rw [← hxa]; refine le_trans (le_of_eq ?_) lo; unfold wordAbs; norm_num) (by rw [← hxa]; exact h1)
+    exact (asn_arm m fa hx hxa.symm (by
+      rw [← hxa]; refine le_trans (le_of_eq ?_) lo; unfold wordAbs; norm_num) (by rw [← hxa]; exact h1)).ziv m
 
 /-- Below `2^-61`, `1/2 - x` rounds like `acospi x`. -/
 private theorem acs_near {m : Mode} (hm : IvDir m) {x : Binary64} (hx : Fin64 x) (h : |val x| ≤ 1 / 2 ^ 61) :
@@ -509,7 +526,7 @@ theorem acsRow_spec (name : String) {m : Mode} (hm : IvDir m) {x : Binary64} (hx
     obtain ⟨fa, -, va, hxa⟩ := sp64_abs hx (by
       have := not_lt.1 h; rw [sp64_absW] at this; exact le_trans (by norm_num) this)
     rw [← va] at hxa
-    exact acs_arm m fa hx hxa.symm (by
-      rw [← hxa]; refine le_trans (le_of_eq ?_) lo; unfold wordAbs; norm_num) (by rw [← hxa]; exact h1)
+    exact (acs_arm m fa hx hxa.symm (by
+      rw [← hxa]; refine le_trans (le_of_eq ?_) lo; unfold wordAbs; norm_num) (by rw [← hxa]; exact h1)).ziv m
 
 end Mathri.Atanpi.F64.AnyMode

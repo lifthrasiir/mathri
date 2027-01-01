@@ -8,6 +8,8 @@
 * `Mathri/Atanpi/F64/AnyMode/QuickFn.lean`, `QuickRed.lean`, `QuickKer.lean`, `QuickSpec.lean`, `QuickInst.lean`: new; the faithful `acospi` in the caller's mode, for `_p0`, `_p2` and `_p26` with FMA, scalar and SPMD.
 * `Mathri/Atanpi/F64/AnyMode/RowFn.lean`, `RowEdge.lean`, `RowWide.lean`, `RowKer.lean`, `RowSpec.lean`, `RowInst.lean`: new; the first stage of `asinpi_cr` and `acospi_cr` in the caller's mode, scalar and SPMD.
 * `Mathri/Atanpi/F64/AnyMode/RowTinyFn.lean`, `RowTinySpec.lean`: new; `asinpi` below `2^-32` in the caller's mode, subnormal results included, for `asinpi_cr` in the directed modes (before: an integer product down to `2^-1018`, and a change of the mode below).
+* `Mathri/Atanpi/F64/AnyMode/RowInFn.lean`, `RowInSpec.lean`: new; `asinpi_in` and `acospi_in` with FMA in the caller's mode, on the kernel of `_cr` there.
+* `Mathri/Registry/Base.lean`, `Mathri/Emit/Library.lean`: `altInsOwn`, an interval version with FMA whose program of the caller's mode is its own; `DEVELOPING.md` says what it is. `Mathri/Registry/AnyNoFma.lean` (`insFma`): without these two.
 * `Mathri/Atan/F64/CR/RowChk.lean`: four lemmas are no longer private.
 * `Mathri/Atanpi/F64/AnyMode/ArcFn.lean`, `ArcSpec.lean`: without the programs of `_cr` that these replace.
 * `Mathri/Atanpi/F64/AnyMode/NoFma/Pn/Inst.lean`: `asinpi_p2Fma`, `asinpi_p26Fma` beside `asinpi_p0Fma`: the FMA-free faithful `asinpi` for the programs with FMA.
@@ -27,7 +29,7 @@
 ## Timings
 
 Estimates (`tools/m4est.py`, `tools/zen5est.py`, `--mode RD`) before and after, cycles per element; the libraries measured (`docs/timings/libm.tsv`, RD).
-"After" is of the program of the caller's mode alone, without the test of the mode in front of it (1 to 2 cycles). The program does the same work in RD, RU and RZ; only RD was estimated. The rows of RN are of the program in round-to-nearest. The estimates of `asinpi_cr` there before this change are far below the measured times on log-uniform inputs (11.1 and 10.70 against 17.5 and 24.46 cycles), as its slow path costs more than the estimate says; so the gain is larger than the table shows, and on the 9700X the table does not show it.
+"After" is of the program of the caller's mode alone, without the test of the mode in front of it (1 to 2 cycles). The program does the same work in RD, RU and RZ; only RD was estimated. The "before" columns of `_in` are measured (`docs/timings`), as the estimator does not follow the FMA-free program that the FMA build ran on the M4; `acospi_in` on 8 lanes of the 9700X is as before. The rows of RN are of the program in round-to-nearest. The estimates of `asinpi_cr` there before this change are far below the measured times on log-uniform inputs (11.1 and 10.70 against 17.5 and 24.46 cycles), as its slow path costs more than the estimate says; so the gain is larger than the table shows, and on the 9700X the table does not show it.
 That of `_cr` is without the cold path too, which 1.6% of the typical inputs of `asinpi` and 0.8% of those of `acospi` take, and 1.5% of the log-uniform inputs of `asinpi` in RD, RU and RZ (measured with MPFR test runs); the "before" columns include the cold path of the program then.
 
 | program:lanes | metric | domain | mode | M4 before | M4 after | 9700X before | 9700X after | best libm M4 / 9700X |
@@ -132,9 +134,31 @@ That of `_cr` is without the cold path too, which 1.6% of the typical inputs of 
 | asinpi_cr:4 | throughput | log | RN | 12.0 | 5.5 | 8.90 | 10.47 | 7.82 pxfm / 15.15 pxfm |
 | asinpi_cr:8 | throughput | typical | RN | 10.5 | 10.7 | 7.35 | 7.34 | 15.64 pxfm / 24.03 pxfm |
 | asinpi_cr:8 | throughput | log | RN | 11.6 | 6.3 | 9.43 | 7.20 | 7.82 pxfm / 15.15 pxfm |
+| asinpi_in:1 | latency | typical | RD, RU, RZ | 183.06 | 84.2 | 98.9 | 93.9 | 165.91 llvm-libc / — |
+| asinpi_in:1 | latency | log | RD, RU, RZ | 44.55 | 29.5 | 93.42 | 31.0 | 50.54 core-math / 59.35 core-math |
+| asinpi_in:1 | throughput | typical | RD, RU, RZ | 65.08 | 22.6 | 92.69 | 40.33 | 54.79 llvm-libc / 81.29 llvm-libc |
+| asinpi_in:1 | throughput | log | RD, RU, RZ | 19.92 | 11.0 | 93.38 | 12.77 | 24.68 core-math / 64.26 core-math |
+| asinpi_in:2 | throughput | typical | RD, RU, RZ | 46.26 | 19.1 | 54 | 33.36 | 54.79 llvm-libc / 81.29 llvm-libc |
+| asinpi_in:2 | throughput | log | RD, RU, RZ | 20.94 | 9.7 | 55.89 | 16.91 | 24.68 core-math / 64.26 core-math |
+| asinpi_in:4 | throughput | typical | RD, RU, RZ | 40.93 | 18.4 | 31.77 | 23.19 | 54.79 llvm-libc / 81.29 llvm-libc |
+| asinpi_in:4 | throughput | log | RD, RU, RZ | 22.59 | 11.5 | 35.91 | 17.12 | 24.68 core-math / 64.26 core-math |
+| asinpi_in:8 | throughput | typical | RD, RU, RZ | 37.07 | 19.2 | 20.17 | 14.24 | 54.79 llvm-libc / 81.29 llvm-libc |
+| asinpi_in:8 | throughput | log | RD, RU, RZ | 35.45 | 11.8 | 26.63 | 20.84 | 24.68 core-math / 64.26 core-math |
+| acospi_in:1 | latency | typical | RD, RU, RZ | 185.77 | 88.0 | 96.6 | 94.4 | 151.76 core-math / — |
+| acospi_in:1 | latency | log | RD, RU, RZ | 27.38 | 16.9 | 79.6 | 21.7 | 21.55 core-math / 25.54 core-math |
+| acospi_in:1 | throughput | typical | RD, RU, RZ | 68.29 | 30.5 | 91.74 | 45.03 | 60.46 core-math / — |
+| acospi_in:1 | throughput | log | RD, RU, RZ | 10.08 | 6.2 | 79.69 | 10.61 | 13.21 core-math / 17.87 core-math |
+| acospi_in:2 | throughput | typical | RD, RU, RZ | 45.45 | 26.5 | 52.02 | 38.89 | 60.46 core-math / — |
+| acospi_in:2 | throughput | log | RD, RU, RZ | 10.47 | 9.2 | 43.97 | 16.23 | 13.21 core-math / 17.87 core-math |
+| acospi_in:4 | throughput | typical | RD, RU, RZ | 40.38 | 25.9 | 28.99 | 27.44 | 60.46 core-math / — |
+| acospi_in:4 | throughput | log | RD, RU, RZ | 14.26 | 10.7 | 25.38 | 19.18 | 13.21 core-math / 17.87 core-math |
+| acospi_in:8 | throughput | typical | RD, RU, RZ | 32.91 | 26.1 | 17.82 | 17.82 | 60.46 core-math / — |
+| acospi_in:8 | throughput | log | RD, RU, RZ | 24.81 | 11.2 | 15.96 | 15.96 | 13.21 core-math / 17.87 core-math |
 
 ## Left
 
 * `acospi_cr:1` in round-to-nearest, typical throughput on the 9700X: 27.55 estimated against 25.01 (pxfm), 1.10.
 * `asinpi_cr:1` in round-to-nearest, typical throughput on the 9700X: 28.58 estimated against 24.03 (pxfm): the kernel, not touched.
-* `asinpi_in` and `acospi_in`.
+* `acospi_in:4` in the directed modes, log-uniform throughput on the 9700X: 19.18 estimated against 17.87 (core-math), 1.07.
+* `asinpi_in:1` in round-to-nearest, log-uniform latency on the M4 (59.93 against 50.54): not touched.
+* Without FMA, `asinpi_cr` in round-to-nearest raises no underflow for `±2^-1074`, whose result is 0, as before; with FMA it does now.
