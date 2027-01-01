@@ -80,7 +80,7 @@ def geOne (x : Binary64) : Bool :=
 
 /-- The row: `ψ(x + o)`, on the words of the row of `x + o`. -/
 def rowM (T : List (BitVec 64)) (x o : Binary64) : Binary64 × Binary64 :=
-  rowKerM m (rowW T (rowR (ad m x o)) (rowR (ad m x o))) (sb m x (sb m (dW T (ad m x o) 12) o))
+  rowKerM false m (rowW T (rowR (ad m x o)) (rowR (ad m x o))) (sb m x (sb m (dW T (ad m x o) 12) o))
     (sb m x (sb m (dW T (ad m x o) 12) o))
 
 /-- The pair of `ψ(x)`. -/
@@ -125,7 +125,7 @@ def resMIR (b : Bool) (q a : Exp Γ .f64) : Exp Γ .f64 :=
 /-- The kernel on the row at `r`, on `[r, z]`. -/
 def rowBodyM (T : List (BitVec 64)) : Exp [.u32, .f64] (.tup [.f64, .f64]) :=
   .note (.rem "psi(c + z) for the row at r, c its center, in the caller's rounding mode.") <|
-  .let_ "rp" (v# 0) <| .let_ "z1" (v# 2) <| .let_ "zs" (v# 0) <| rowKerMIR T
+  .let_ "rp" (v# 0) <| .let_ "z1" (v# 2) <| .let_ "zs" (v# 0) <| rowKerMIR false T
 
 /-- Its call. -/
 def rowCallM (T : List (BitVec 64)) (z : Exp Γ .f64) (r : Exp Γ .u32) : Exp Γ (.tup [.f64, .f64]) :=

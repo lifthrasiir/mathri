@@ -21,7 +21,7 @@ set_option exponentiation.threshold 2000
 /-- The check of a row, whose center is not `3`: an error below `0.55/2^56`, and below `15/16/2^54` of the least value. Not for the row 7, of the zero of `ψ`. -/
 def anyRowOK (ws : List ℕ) (C : RowCert) : Bool :=
   decide (32 * (C.b * 2 ^ C.t) ≤ C.a * 2 ^ C.s) && decide (C.a ≠ 3 * 2 ^ C.t) &&
-  match nfKerB rowCfg (zAV C.s C.b 112) (zAV C.s C.b 112) ws 0 with
+  match nfKerB false rowCfg (zAV C.s C.b 112) (zAV C.s C.b 112) ws 0 with
   | none => false
   | some (Er, Lm) =>
     decide ((Er : ℚ) / 2 ^ 256 + errC ws C + C.b / 2 ^ C.s * errP C ≤ 11 / 20 / 2 ^ 56) &&
@@ -39,15 +39,15 @@ def certs : List RowCert := [Cert.Rows0.C0, Cert.Rows0.C1, Cert.Rows0.C2, Cert.R
 def chk (k : ℕ) : Bool := (List.range 8).all fun i => 8 * k + i == 7 || anyRowOK (rowWs Data.T (8 * k + i)) (certs.getD (8 * k + i) Cert.Rows0.C0)
 
 /-- The kernel on the row of `y`, in the mode `m`. -/
-abbrev dKM (m : Mode) (T : List (BitVec 64)) (y z : Binary64) : Binary64 × Binary64 := rowKerM m (rowW T (rowR y) (rowR y)) z z
+abbrev dKM (m : Mode) (T : List (BitVec 64)) (y z : Binary64) : Binary64 × Binary64 := rowKerM false m (rowW T (rowR y) (rowR y)) z z
 
 private theorem row_near (m : Mode) {ws : List ℕ} {C : RowCert} (h : rowOK ws C = true) (ha : anyRowOK ws C = true)
     {z : Binary64} (fz : Fin64 z) (hg : ∃ k : ℤ, val z * 2 ^ 112 = k)
     (h1 : ((C.u : ℝ) - C.v) / 2 ^ C.s ≤ val z) (h2 : val z ≤ ((C.u : ℝ) + C.v) / 2 ^ C.s) :
-    Fin64 (rowKerM m ws z z).1 ∧ Fin64 (rowKerM m ws z z).2 ∧
-      |val (rowKerM m ws z z).1 + val (rowKerM m ws z z).2 - psi ((C.a : ℝ) / 2 ^ C.t + val z)| ≤ 11 / 20 / 2 ^ 56 ∧
-      |val (rowKerM m ws z z).2| ≤ 1 / 2 ^ 50 ∧
-      |val (rowKerM m ws z z).1 + val (rowKerM m ws z z).2 - psi ((C.a : ℝ) / 2 ^ C.t + val z)| ≤
+    Fin64 (rowKerM false m ws z z).1 ∧ Fin64 (rowKerM false m ws z z).2 ∧
+      |val (rowKerM false m ws z z).1 + val (rowKerM false m ws z z).2 - psi ((C.a : ℝ) / 2 ^ C.t + val z)| ≤ 11 / 20 / 2 ^ 56 ∧
+      |val (rowKerM false m ws z z).2| ≤ 1 / 2 ^ 50 ∧
+      |val (rowKerM false m ws z z).1 + val (rowKerM false m ws z z).2 - psi ((C.a : ℝ) / 2 ^ C.t + val z)| ≤
           15 / 16 / 2 ^ 54 * |psi ((C.a : ℝ) / 2 ^ C.t + val z)| ∧ 1 / 2 ^ 12 ≤ |psi ((C.a : ℝ) / 2 ^ C.t + val z)| := by
   have low := (rowOK_spec true h fz hg h1 h2).2.2.2.2.2
   simp only [rowOK, Bool.and_eq_true, decide_eq_true_eq] at h
@@ -64,13 +64,13 @@ private theorem row_near (m : Mode) {ws : List ℕ} {C : RowCert} (h : rowOK ws 
   rename_i Er Lm hk
   simp only [Bool.and_eq_true, decide_eq_true_eq] at ha
   obtain ⟨⟨hE, q1, q2⟩, hL⟩ := ha
-  obtain ⟨fs, fl, r1, r2⟩ := kerM_close m rowCfg_ok hl hk g g
+  obtain ⟨fs, fl, r1, r2⟩ := kerM_close false m rowCfg_ok hl hk g g
   rw [pow_zero, mul_one] at r1 r2
   have hP0 : (0 : ℝ) ≤ errP C := by unfold errP; push_cast; positivity
   have m1 := mul_le_mul_of_nonneg_right hz hP0
   have hE' := (Rat.cast_le (K := ℝ)).2 hE
   push_cast at hE'
-  have tot : |val (rowKerM m ws z z).1 + val (rowKerM m ws z z).2 - psi ((C.a : ℝ) / 2 ^ C.t + val z)| ≤
+  have tot : |val (rowKerM false m ws z z).1 + val (rowKerM false m ws z z).2 - psi ((C.a : ℝ) / 2 ^ C.t + val z)| ≤
       (Er : ℝ) / 2 ^ 256 + errC ws C + C.b / 2 ^ C.s * errP C := by
     rw [show ∀ a b p : ℝ, a + b - p = (a + b - (wv (ws.getD 10 0) + wv (ws.getD 11 0) + rowP ws (val z) (val z))) +
       (wv (ws.getD 10 0) + wv (ws.getD 11 0) + rowP ws (val z) (val z) - p) from fun a b p => by ring]
