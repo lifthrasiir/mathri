@@ -151,13 +151,14 @@ The reduction is that of `log2` (`x = 2^k·z`, `j` the interval of `z`, 128 of t
     q  = fma(v2, fma(v2, fma(v, P5, P4), fma(v, P3, P2)), fma(v, P1, P0))
     l  = fma(v2, q, ((s - h) + v) + lo)
     e  = fma(v2, cE·2^-53, |h|·2^-70)                              cE = 4.125
-    h + (l - e) = h + (l + e)  →  h + l,  else the slow path
+    h + (l - e) < h + (l + e)  →  the slow path,  else h + l
 
 * `R[j]` is a multiple of 2<sup>-7</sup> on an interval below `1` and of 2<sup>-8</sup> on one above, where `z` is a multiple of 2<sup>-53</sup> and 2<sup>-52</sup>: `z·R[j] - 1` is a multiple of 2<sup>-60</sup>, at most 23/4000, so it is a binary64 and the FMA is exact on every interval (`lfRed_spec`). Next to `1`, `R = 1`.
 * The tables hold `-log R[j] - 1024·CH` and `-1024·CL`'s share, so the biased exponent `kk` needs no subtraction. For `k = 0` next to `1` both sums are exactly `0`, and `h = v`.
 * `q` is `(log(1 + v) - v)/v²` within 1.35·2<sup>-53</sup> (`lfPoly_of`, `interval`).
 * So whatever is rounded coarsely is a multiple of `v²`, and `h + l` is within `(4.1·|P0| + 1.35)·2^-53·v² + 0.9·2^-70·|h|` of `log x` (`lf_sum`). The width `e` has the same shape: near `1` the test is as sharp as elsewhere, with no branch, and at `x = 1` everything is `0` (`lfOneOK`).
-* The test returns `h + l`, not an end: when both ends are the same number, `h + l` lies between them (`ziv_mid` in `FastEnd.lean`). The result is ready before the test, which only feeds a predicted branch.
+* The program is `lf64QFn` of [`CR/Quick.lean`](../Mathri/Log/F64/CR/Quick.lean), the earlier one with fewer operations: the test compares the ends as numbers, in the floating-point registers, and not as words, and in base 2, where `CH = 1` and `CL = 0`, the front is `s = kk + Lh[j]`, `lo = Ll[j]` ([`CR/Base2.lean`](../Mathri/Log/F64/CR/Base2.lean)), and in another base than `e` one FMA takes what `s` and `v·C0h` leave under `h` ([log2.md](log2.md), [`CR/Tail.lean`](../Mathri/Log/F64/CR/Tail.lean)).
+* The test returns `h + l`, not an end: when both ends are the same number, `h + l` lies between them (`ziv_mid_lt` in `FastEnd.lean`). The result is ready before the test, which only feeds a predicted branch.
 
 The test fails on about 3·10<sup>-4</sup> of the bench's inputs. The proof is generic in the base (`Mathri/Log/F64/CR/Fast*.lean`): `lfOut_spec` is the kernel's end, `lfLn_spec` base `e`, `lfLg_spec` another base, `lfDD_spec` a double-double argument:
 
@@ -249,9 +250,19 @@ Without FMA, the slow path of `mathri_log_in` takes `rh` and `d` from the head a
 
 ## Directed rounding modes
 
-With FMA, `mathri_log_cr` first runs [the fast path](log.md#the-fast-path-of-cr) in the caller's mode ([`Mathri/Log/F64/AnyMode/CrFn.lean`](../Mathri/Log/F64/AnyMode/CrFn.lean), `Mathri.Log.lcrF_spec`, [why](../DEVELOPING.md#no-change-of-mode-in-the-directed-modes)): with a wider error interval, whose bounds count every operation as directed, it returns the rounded value or NaN, on fewer than 0.1% of the inputs but for those closest to 1. What follows is about those.
+With FMA, `mathri_log_cr` first runs [the fast path](log.md#the-fast-path-of-cr) in the caller's mode ([`Mathri/Log/F64/AnyMode/CrQuick.lean`](../Mathri/Log/F64/AnyMode/CrQuick.lean), `Mathri.Log.lcrQF_spec`, [why](../DEVELOPING.md#no-change-of-mode-in-the-directed-modes)): with a wider error interval, whose bounds count every operation as directed, it returns the rounded value or NaN, on fewer than 0.1% of the inputs but for those closest to 1. What follows is about those.
 
-`mathri_log_p0` (with FMA) runs, in round-down, round-up and round-toward-zero, a program of its own in the caller's mode on every input, with no change of mode (`Mathri.AltMode64`, `Mathri.Registry.altModes64`, `MATHRI_RM_ALT64` with the bound `0xffffffffffffffff`); round-to-nearest keeps `p0`'s program. That program ([`Mathri/Log/F64/AnyMode/`](../Mathri/Log/F64/AnyMode/), theorem `Mathri.Log.F64.AnyMode.Inst.p0`) is `p0`'s on the kernel of `log2`'s program of every mode ([log2.md](log2.md#directed-rounding-modes)), every operation rounding in the caller's mode, and the last sum replaced by the correction `Mathri.F64.fixDD`:
+Every `pN` of `log`, `log2` and `log10` (with FMA) runs, in round-down, round-up and round-toward-zero, a program of its own in the caller's mode on every input, with no change of mode (`Mathri.AltMode64`, `Mathri.Registry.altModes64`); round-to-nearest keeps each name's program. It is `cr`'s kernel in the caller's mode without the rounding test ([`AnyMode/PnFn.lean`](../Mathri/Log/F64/AnyMode/PnFn.lean), `Mathri.Log.lcpFn_spec`, no axiom), with two endings:
+
+* **`p2`, `p20`** and the work versions above them return `h + l`, within 4 ulps (1.01 ulp measured): the last rounding takes nearly all of it.
+* **`p0`** (and `p1`) must stay within one ulp, which `h + l` in a directed mode misses by a hair where the result lies just beyond a binary64. So the sum is first moved against the mode ([`F64/ModeNudge.lean`](../Mathri/F64/ModeNudge.lean), `Mathri.F64.nudgeDD_faithful`):
+
+        d = fma(h, 2^-54, h - fma(h, 2^-54, h))
+        h + fma(d, 1/2, l)
+
+  `h·(1 + 2^-54)` rounds to `h` where the mode rounds it towards 0, and to the next number away from 0 elsewhere. Hence `d` is up in round-down, down in round-up and away from 0 in round-toward-zero, and lies between `2^-54·|h|` and `3·2^-54·|h|`: half of it outweighs the error of `h + l`, at most `0.13·2^-53·|h|`, and the last rounding, going back, ends within an ulp. The largest error measured is 0.875 ulp. Unlike the correction `Mathri.F64.fixDD`, which waits for `h + l`, `d` comes from `h` alone, beside the polynomial: the whole costs one FMA of latency.
+
+A subnormal `x` goes to the program that `p0` ran before on every input, a cold function (`Mathri.Log.lnmFn`): `p0`'s on the kernel of `log2`'s program of every mode ([log2.md](log2.md#directed-rounding-modes)), every operation rounding in the caller's mode, and the last sum replaced by the correction `fixDD`:
 
     rh = h·LH;  t = fma(h, LL, fma(h, LH, -rh));  lo = fma(l, LH, t)       LH + LL ≈ log 2
     y = rh + lo;  e = (rh - y) + lo;  result y + (e + e)

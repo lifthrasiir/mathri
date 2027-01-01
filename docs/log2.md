@@ -167,9 +167,9 @@ Without FMA, `p26` costs about 10% over its FMA program, and has three times the
 
 With FMA, `mathri_log2_cr` runs the fast path of `log_cr` ([log.md](log.md#the-fast-path-of-cr)) in base 2, theorem `Mathri.Log2.F64.CR.Gen.cr`. The leading coefficient is a double-double `C0h + C0l ≈ 1/log 2`:
 
-    t = v·C0h,  h = s + t,  l = fma(v2, q, ((s - h) + t) + (fma(v, C0h, -t) + fma(v, C0l, lo)))
+    t = v·C0h,  h = s + t,  l = fma(v2, q, fma(v, C0h, s - h) + fma(v, C0l, lo))
 
-with `CH = 1`, `CL = 0` and `cE = 5.875` (`lfLg_spec`). At a power of two `v = 0` and `h` is the exponent. Where the test fails, and off the positive normal numbers, it calls the rest of this section (work version `mathri_log2_cr_base2`). Without FMA the fast path is that of [log.md](log.md#without-fma), with `cE = 6.625`.
+with `CH = 1`, `CL = 0` and `cE = 5.875`. `s - h` is exact, so that the first FMA is `(s - h) + t` and the error of `t` in one rounding, far below what counts ([`CR/Tail.lean`](../Mathri/Log/F64/CR/Tail.lean), `lfLQ_spec`). At a power of two `v = 0` and `h` is the exponent. Where the test fails, and off the positive normal numbers, it calls the rest of this section (work version `mathri_log2_cr_base2`). Without FMA the fast path is that of [log.md](log.md#without-fma), with `cE = 6.625`.
 
 That program runs the kernel of [the faithful one](#the-faithful-program) with Ziv's test: with `e = h·2^-63`, if `h + (l - e)` and `h + (l + e)` round to the same binary64, that is `RN(log2 x)` (`Mathri.Sin.c64_ziv`, shared with `sin`). Otherwise it calls the accurate path on the word of `x'`, its sign bit set when `x` was scaled. That path is a straight-line integer program in 256-bit fixed point (`Mathri/Log2/F64/CR/Acc.lean`, `LinAcc.lean`), on the same reduction:
 
@@ -200,11 +200,11 @@ Without FMA, the slow path runs the kernel with Dekker's products, as that of `m
 
 ## Directed rounding modes
 
-With FMA, `mathri_log2_cr` first runs [the fast path](log.md#the-fast-path-of-cr) in the caller's mode ([`Mathri/Log/F64/AnyMode/CrFn.lean`](../Mathri/Log/F64/AnyMode/CrFn.lean), `Mathri.Log.lcrF_spec`, [why](../DEVELOPING.md#no-change-of-mode-in-the-directed-modes)): with a wider error interval, whose bounds count every operation as directed, it returns the rounded value or NaN, on fewer than 0.1% of the inputs but for those closest to 1. A power of two gives its exponent. What follows is about those.
+With FMA, `mathri_log2_cr` first runs [the fast path](log.md#the-fast-path-of-cr) in the caller's mode ([`Mathri/Log/F64/AnyMode/CrQuick.lean`](../Mathri/Log/F64/AnyMode/CrQuick.lean), `Mathri.Log.lcrQF_spec`, [why](../DEVELOPING.md#no-change-of-mode-in-the-directed-modes)): with a wider error interval, whose bounds count every operation as directed, it returns the rounded value or NaN, on fewer than 0.1% of the inputs but for those closest to 1. A power of two gives its exponent. What follows is about those.
 
 Without FMA, `log2` runs the programs of the caller's mode of [`log`](log.md#directed-rounding-modes) in base 2: faithful `pN`, a first test for `cr`, and `_in`.
 
-`mathri_log2_p0` (with FMA) runs, in round-down, round-up and round-toward-zero, a program of its own in the caller's mode on every input, with no change of mode (`Mathri.AltMode64`, `Mathri.Registry.altModes64`, `MATHRI_RM_ALT64` with the bound `0xffffffffffffffff`); round-to-nearest keeps `p0`'s program. That program ([`Mathri/Log2/F64/AnyMode/`](../Mathri/Log2/F64/AnyMode/), theorem `Mathri.Log2.F64.AnyMode.Inst.p0`) is `p0`'s, shell and tables included, with every operation rounding in the caller's mode and the final `h + l` replaced by a correction (`Mathri.F64.fixDD`):
+With FMA, every `pN` of `log2` runs [the program of the caller's mode of `log`](log.md#directed-rounding-modes) in base 2, where `s = kk + Lh[j]` and `lo = Ll[j]` take no product ([`CR/Base2.lean`](../Mathri/Log/F64/CR/Base2.lean)). A subnormal `x` goes to the program that `mathri_log2_p0` ran before on every input ([`Mathri/Log2/F64/AnyMode/`](../Mathri/Log2/F64/AnyMode/), `Mathri.Log2.l2mFn_spec`), now a cold function. It is `p0`'s slow path, shell and tables included, with every operation rounding in the caller's mode and the final `h + l` replaced by a correction (`Mathri.F64.fixDD`):
 
     y = h + l;  e = (h - y) + l;  result y + (e + e)
 
