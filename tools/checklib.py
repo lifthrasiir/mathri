@@ -596,6 +596,9 @@ class Check:
             if left:
                 todo.append((t, left, keys))
 
+        # the programs whose second argument is an int64_t
+        ints = {row[0] for row in self.manifest('manifestn.txt', 4)}
+
         def build(job):
             t, left, _ = job
             lines, wrappers = [], ['#include <mathri.h>']
@@ -606,8 +609,11 @@ class Check:
                 for L in r.spmd:  # the first lane of the version of L lanes
                     f64 = t.bits == 64
                     T, V = ('double', f'mathri_f64x{L}') if f64 else ('float', f'mathri_f32x{L}')
-                    params, args = ('T_ x, T_ y', ('x', 'y')) if t.args == 2 else ('T_ x', ('x',))
-                    call = ', '.join('(%s){%s}' % (V, ', '.join([a] * L)) for a in args)
+                    if r.name in ints:
+                        params, args = 'T_ x, int64_t n', ((V, 'x'), (f'mathri_i64x{L}', 'n'))
+                    else:
+                        params, args = ('T_ x, T_ y', ((V, 'x'), (V, 'y'))) if t.args == 2 else ('T_ x', ((V, 'x'),))
+                    call = ', '.join('(%s){%s}' % (W, ', '.join([a] * L)) for W, a in args)
                     wrappers.append(f'static {T} {r.name}_x{L}_fn({params.replace("T_", T)}) '
                                     f'{{ return {self.impl(r.name)}_x{L}({call})[0]; }}')
                     lines.append(f'  {kind}({r.name}_x{L}, {r.name}_x{L}_fn, {p}, {r.modes})')
