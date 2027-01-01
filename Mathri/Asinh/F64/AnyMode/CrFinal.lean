@@ -335,7 +335,7 @@ private theorem near_poly {f : ℝ → ℝ} {x c0 c1 c2 c3 q0 q1 q2 q3 : ℝ} (h
   have m := mul_le_mul_of_nonneg_left e (pow_nonneg (abs_nonneg x) 3)
   linarith only [s, m, hf, pow_nonneg (abs_nonneg x) 3]
 
-private theorem asinhOdd : OddOK craAsinhP Real.arsinh := by
+theorem asinhOdd : OddOK craAsinhP Real.arsinh := by
   refine oddOK (-6004799503160661 / 36028797018963968) (5404319552844595 / 72057594037927936)
     (-6433713753386423 / 144115188075855872) (8756999275442631 / 288230376151711744)
     (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
@@ -345,7 +345,7 @@ private theorem asinhOdd : OddOK craAsinhP Real.arsinh := by
   exact near_poly hx (arsinh_series hx) (by norm_num [abs_le]) (by norm_num [abs_le])
     (by norm_num [abs_le]) (by norm_num [abs_le])
 
-private theorem atanhOdd : OddOK craAtanhP Real.artanh := by
+theorem atanhOdd : OddOK craAtanhP Real.artanh := by
   refine oddOK (6004799503160661 / 18014398509481984) (3602879701896397 / 18014398509481984)
     (2573485501354569 / 18014398509481984) (2001599834386887 / 18014398509481984)
     (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
@@ -533,7 +533,7 @@ theorem acm_cr64 (m : Mode) {x : Binary64} (hx : Fin64 x) (hlo : ¬alt64Cond wCr
     exact this
 
 /-- Halving a result rounded in the mode. -/
-private theorem half (m : Mode) (hm : m = .down ∨ m = .up ∨ m = .towardZero) {r : Binary64}
+theorem half (m : Mode) (hm : m = .down ∨ m = .up ∨ m = .towardZero) {r : Binary64}
     {Y : ℝ} (h : r = altNaN64 ∨ IsRound m Y r) (h1 : 1 / 2 ^ 9 ≤ |Y|) (h2 : |Y| ≤ 2 ^ 11) :
     ExecFloat.Binary.mul r (d64 wCraHalf) m = altNaN64 ∨
       IsRound m (Y / 2) (ExecFloat.Binary.mul r (d64 wCraHalf) m) := by

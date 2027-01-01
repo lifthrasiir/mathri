@@ -223,6 +223,12 @@ public import Mathri.Asinh.F64.RedErr
 public import Mathri.Asinh.F64.RedSpec
 public import Mathri.Asinh.F64.Shell
 public import Mathri.Asinh.F64.Spec
+public import Mathri.Asinh.F64.AnyMode.OneDiv
+public import Mathri.Asinh.F64.AnyMode.OneDivFn
+public import Mathri.Asinh.F64.AnyMode.OneDivInst
+public import Mathri.Asinh.F64.AnyMode.OneDivLog
+public import Mathri.Asinh.F64.AnyMode.OneDivSpec
+public import Mathri.Asinh.F64.AnyMode.RootReal
 public import Mathri.Asinh.F64.AnyMode.LnAdd
 public import Mathri.Asinh.F64.AnyMode.LnDD
 public import Mathri.Asinh.F64.AnyMode.AtanhErr
@@ -1621,6 +1627,7 @@ public import Mathri.Log.F64.AnyMode.CrFn
 public import Mathri.Log.F64.AnyMode.CrInst
 public import Mathri.Log.F64.AnyMode.CrKer
 public import Mathri.Log.F64.AnyMode.CrSpec
+public import Mathri.Log.F64.AnyMode.DD
 public import Mathri.Log.F64.CR.FastDD
 public import Mathri.Log.F64.CR.FastNear
 public import Mathri.Log.F64.CR.FastDDData
