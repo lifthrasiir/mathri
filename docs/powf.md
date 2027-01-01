@@ -150,6 +150,8 @@ The programs `powf_p9` and `powf_p14` (and the same for `pownf` and `powrf`) are
       if |t| < 125          2^t by the fast path of exp2f_p6 (degree 4)
     otherwise               the faithful p0 program on (x, y), as a cold function
 
+With FMA the cold function of the SPMD versions is not the `p0` program but one vector call of [One kernel](#one-kernel) (`_p7`, `_p14_f64`): on inputs of every magnitude most vectors have a lane outside, and the `p0` program took them one by one.
+
 The bounds on `y` keep `y·L` normal, so the fast path raises no spurious overflow or underflow. Since `|t|` reaches 125, the relative error `ρ` of `L` grows into `2^(126ρ) - 1` in the result (`pz_real` in `PnErr.lean`): with `ρ = 2^-22` that is about `2^8.8` ulp, with `ρ = 2^-17` about `2^13.5`. Measured (`10^9` pairs aimed at large `|y·log2 x|` and `x` near 1), the largest errors are `2^7.4` and `2^10.8` ulp. Their FMA-free variants follow.
 
 ### The kernel
@@ -219,6 +221,8 @@ The axiom covers `powrf` too: on its domain (`x > 0`), `powrf(x, y)` is `powf(x,
 ## The interval versions and the directed modes
 
 Outside round-to-nearest, `powf`, `powrf` and `pownf` first run another program in the caller's mode ([`Mathri/Pow/F32/AnyMode/`](../Mathri/Pow/F32/AnyMode/), [why](../DEVELOPING.md#no-change-of-mode-in-the-directed-modes)), in binary64: `log2 x` within 200·2<sup>-53</sup> relatively (`logM_spec`), its product with `y`, and `2^t` within 2<sup>-45</sup> (`expM_spec`). The `pN` round the result on its word, with FMA or without; `cr` returns it if `(1 ± 2^-37)` times it round to one value (`pownf_cr` only with FMA). The faithful kernels of `powf` and `powrf` clamp `t = y·log2 |x|` to `[-152, 128]`, and `cr` rounds the two ends for `2^-30 ≤ |t| < 125` ([`Clamp.lean`](../Mathri/Pow/F32/AnyMode/Clamp.lean)). For `powf` and `powrf` it covers normal `x > 0` other than 1, for `pownf` the negative `x` too. The other arguments, and one in some thousands where the test of `cr` fails, are what follows.
+
+With FMA, `powf` and `powrf` from `_p7` on have kernels of their own (`LiteKer.lean`, `LiteEnd.lean`, `LiteInst.lean`), scalar and SPMD: the logarithms of `_p7` and `_p14`, and `T·(1 + c·r)` on a table of 256 rows, which keeps `|r| ≤ 1/256` where the modes round to one side. They do not clamp `t`: one select at the end takes the overflow and the underflow, so nothing waits for it. `y = 0` and `|x| = 1` are not special, as `t` is a zero there and the result `1` in every mode.
 
 The scalar `pN` programs of `powf` and `powrf` test the magnitude of `y` before running the kernel ([`Scalar.lean`](../Mathri/Pow/F32/AnyMode/Scalar.lean)). On the same domain, `2^-24 ≤ |log2 |x|| ≤ 128`, which gives two shortcuts.
 

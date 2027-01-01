@@ -4423,6 +4423,9 @@ public import Mathri.Pow.F32.AnyMode.Fn
 public import Mathri.Pow.F32.AnyMode.In
 public import Mathri.Pow.F32.AnyMode.InTry
 public import Mathri.Pow.F32.AnyMode.Inst
+public import Mathri.Pow.F32.AnyMode.LiteEnd
+public import Mathri.Pow.F32.AnyMode.LiteInst
+public import Mathri.Pow.F32.AnyMode.LiteKer
 public import Mathri.Pow.F32.AnyMode.Log
 public import Mathri.Pow.F32.AnyMode.Poly
 public import Mathri.Pow.F32.AnyMode.Pown
@@ -4524,6 +4527,9 @@ public import Mathri.Pow.F64.AnyMode.Early
 public import Mathri.Pow.F64.AnyMode.Exp
 public import Mathri.Pow.F64.AnyMode.Fn
 public import Mathri.Pow.F64.AnyMode.Inst
+public import Mathri.Pow.F64.AnyMode.LiteEnd
+public import Mathri.Pow.F64.AnyMode.LiteKer
+public import Mathri.Pow.F64.AnyMode.LiteLog
 public import Mathri.Pow.F64.AnyMode.Log
 public import Mathri.Pow.F64.AnyMode.NoFma.Ends
 public import Mathri.Pow.F64.AnyMode.NoFma.Inst
@@ -4532,6 +4538,7 @@ public import Mathri.Pow.F64.AnyMode.NoFma.Red
 public import Mathri.Pow.F64.AnyMode.NoFma.Spec
 public import Mathri.Pow.F64.AnyMode.NoFma.Wide
 public import Mathri.Pow.F64.AnyMode.Parts
+public import Mathri.Pow.F64.AnyMode.Shift
 public import Mathri.Pow.F64.AnyMode.Spec
 public import Mathri.Pow.F64.Big
 public import Mathri.Pow.F64.CR.Acc
