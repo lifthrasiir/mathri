@@ -82,16 +82,31 @@ Below `1/2`, with `Λ = log(2/x) - γ`, no sum cancels:
     K₀ = Λ·I₀(x) + x²·(…)      K₁ = 1/x - x·(Λ·(…) - …)      K₂ = 2/x² + (…)
 
 The scaled functions multiply the first by `e^x`, the plain ones the other two by `e^(-x)`. From `128` on the plain functions are
-below `2^-152` and give `+0` at once. `K₂` has rows of its own; `K₂ = K₀ + (2/x)·K₁` would be as accurate but takes two rows. One
+below `2^-152` and give `+0` at once.
+
+On a logarithmic scale nearly all inputs are near `0` or large, half of them each, and a branch between the two is not
+predicted. So `k1f`, `k2f` and `k1ef` test for the middle of the domain, `[2^-28, 128)` (`k1ef`: `[2^-28, 32)`), and
+treat the two ends together (`Mathri/Special/BesselK/F32/Outer.lean`, `Split.lean`): below `2^-28` the functions are
+`1/x` and `2/x²` up to `2^-27` relatively, and `k1f` and `k2f` select that quotient or `0`; `k1ef` selects the operands
+of one division, `1/x` or the polynomial in `1/x` over `√x`.
+
+`K₂` has rows of its own; `K₂ = K₀ + (2/x)·K₁` would be as accurate but takes two rows. One
 rounding to binary32 ends each program.
 
 #### Outside round-to-nearest
 
 `mathri_k0f_p0`, `mathri_k1f_p0`, `mathri_k2f_p0`, `mathri_k0ef_p0` and `mathri_k1ef_p0` run their `_p0_any` programs
 there, without a change of the rounding mode (`Mathri/Special/BesselK/F32/P0/Any.lean`): the same scheme in binary64 in
-the caller's mode, around the `log` of that mode, and the rounding to binary32 on the words of the binary64, to nearest
-in every mode. `k1f`, `k2f`, `k0ef` and `k1ef` give `+∞` where the binary64 reaches the largest finite binary32. They are
-within an ulp in all modes, with no axiom (`any_spec`).
+the caller's mode. With FMA the logarithm is the one of round-to-nearest run in that mode, whose error there is below
+`2^-36` relatively (`Mathri/Special/F32/LnM.lean`); without FMA it is the any-mode binary64 `log`.
+
+The rounding to binary32 is the hardware's conversion in the caller's mode. That alone would not be faithful: where the
+exact value is just above a binary32 and the binary64 just below it, rounding down gives the one before. So the binary64 is
+multiplied by `1 + 2^-25` in the modes that round down and by `1 - 2^-25` in those that round up
+(`Mathri/Special/F32/DirRnd.lean`), more than its error and less than an ulp together with it. The factor comes from four
+additions of constants, whose results tell the mode, and is multiplied in before the exponential, where the program waits anyway.
+Where the binary64 reaches the largest finite binary32, the result is `+∞`. They are within an ulp in all modes, with no
+axiom (`any_spec`).
 
 ### binary64
 
