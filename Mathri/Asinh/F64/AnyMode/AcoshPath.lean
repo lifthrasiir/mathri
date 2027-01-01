@@ -1,15 +1,11 @@
 /-
-The binary64 `acosh` program of every mode (`Mathri.Asinh.acmF`) in round-down, round-up and
-round-toward-zero, on `|x| < 2^25`: faithful on `x ≥ 1` (`acm_spec`): `+0` at `1`, and above,
-`log(th + tl)` faithful against `log(x + √(x² - 1)) = acosh x` (`Mathri.Asinh.lnDDM_spec` on
-`acmT_spec`); a NaN below `1` (`acm_nan`).
+`acmT` in every mode (`acmT_spec`): `th + tl` within `2^-94` of `x + √(x² - 1)`, relatively.
 -/
 module
 
 public import Mathri.Asinh.F64.AnyMode.AcoshFn
 import Mathri.Asinh.F64.AnyMode.AcoshErr
 import Mathri.Asinh.F64.AnyMode.AcoshSpec
-import Mathri.Asinh.F64.AnyMode.LnDD
 import Mathri.Asinh.F64.AcoshRedSpec
 import Mathri.Asinh.F64.AcoshSpec
 import Mathri.Asinh.F64.RedSpec
@@ -118,104 +114,5 @@ theorem acmT_spec (m : Mode) {x : Binary64} (fx : Fin64 x) (hx0 : 1 + 1 / 2 ^ 52
   rw [w52''] at etl'
   obtain ⟨k1, k2⟩ := acm_t hX1 hq0 hRq hnew hrl eth et0' etl' le_rfl
   exact ⟨fth, ftl, k2, k1⟩
-
-set_option maxHeartbeats 1000000 in
-/-- **`acosh x`** in a directed mode, on a finite `1 + 2^-52 ≤ x ≤ 2^25`. -/
-theorem acmK_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
-    (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
-    (hP : l64PolyOK7 [c1h + c1l, c2h, c3, c4, c5, c6, c7] = true)
-    (htab2 : l2mLhOK W.R W.Lh W.Ll = true) {m : Mode}
-    (hm : m = .down ∨ m = .up ∨ m = .towardZero) {x : Binary64} (fx : Fin64 x)
-    (hx0 : 1 + 1 / 2 ^ 52 ≤ val x) (hx1 : val x ≤ 2 ^ 25) :
-    Fin64 (acmK m W x) ∧ |val (acmK m W x) - Real.arcosh (val x)| ≤ ulp (Real.arcosh (val x)) := by
-  obtain ⟨fth, ftl, htl, ht⟩ := acmT_spec m fx hx0 hx1
-  set X := val x
-  set th := val (acmT m x).1
-  set tl := val (acmT m x).2
-  set T := X + √(X ^ 2 - 1) with hTd
-  have hq : 1 / 2 ^ 26 ≤ √(X ^ 2 - 1) := by
-    apply Real.le_sqrt_of_sq_le; nlinarith only [hx0]
-  have hT1 : 1 + 1 / 2 ^ 26 ≤ T := by linarith only [hq, hx0]
-  obtain ⟨t1, t2⟩ := abs_le.1 ht
-  obtain ⟨l1, l2⟩ := abs_le.1 htl
-  have hth : 1 + 1 / 2 ^ 26 - 1 / 2 ^ 45 ≤ th := by
-    by_contra h
-    push Not at h
-    have : th / 2 ^ 47 ≤ (1 + 1 / 2 ^ 26) / 2 ^ 47 := by
-      apply div_le_div_of_nonneg_right _ (by norm_num); linarith only [h]
-    have : T / 2 ^ 94 ≤ T / 2 ^ 60 :=
-      div_le_div_of_nonneg_left (by linarith only [hT1]) (by norm_num) (by norm_num)
-    linarith only [t1, l2, h, hT1, ‹th / 2 ^ 47 ≤ _›, this]
-  have hLq : 1 / 2 ^ 27 ≤ Real.log th := by
-    have k := Real.one_sub_inv_le_log_of_pos (lt_of_lt_of_le (by norm_num) hth)
-    have : th⁻¹ ≤ (1 + 1 / 2 ^ 26 - 1 / 2 ^ 45)⁻¹ := inv_anti₀ (by norm_num) hth
-    have e : (1 + 1 / 2 ^ 26 - 1 / 2 ^ 45 : ℝ)⁻¹ ≤ 1 - 1 / 2 ^ 27 := by norm_num
-    linarith only [k, this, e]
-  have hT90 : |th + tl - T| ≤ T / 2 ^ 90 := ht.trans
-    (div_le_div_of_nonneg_left (by linarith only [hT1]) (by norm_num) (by norm_num))
-  exact lnDDM_spec hI hP htab2 hm fth ftl (by linarith only [hth]) htl hLq hT90
-
-set_option maxRecDepth 8000 in
-/-- **Faithful in round-down, round-up and round-toward-zero** on `1 ≤ x < 2^25`. -/
-theorem acm_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
-    (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
-    (hP : l64PolyOK7 [c1h + c1l, c2h, c3, c4, c5, c6, c7] = true)
-    (htab2 : l2mLhOK W.R W.Lh W.Ll = true) {m : Mode}
-    (hm : m = .down ∨ m = .up ∨ m = .towardZero) {x : Binary64} (hx : Fin64 x)
-    (h1 : 1 ≤ val x) (hw : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x4180000000000000) :
-    Fin64 (acmF m W x) ∧
-      |val (acmF m W x) - Real.arcosh (val x)| ≤ ulp (Real.arcosh (val x)) := by
-  have hw64 := toNatBits_lt64 x
-  have hp : ExecFloat.Binary.toNatBits x < 2 ^ 63 := by
-    by_contra hc
-    have := (val_word_sign x hx).2.1 (by omega); linarith only [this, h1]
-  have hm' : ExecFloat.Binary.toNatBits x % 2 ^ 63 = ExecFloat.Binary.toNatBits x :=
-    Nat.mod_eq_of_lt hp
-  rw [hm'] at hw
-  have hlo : 0x3ff0000000000000 ≤ ExecFloat.Binary.toNatBits x := by
-    by_contra hc
-    have := (word_cmp hx (c := 0x3ff0000000000000) (by norm_num)).1 (by omega)
-    rw [wa_one, abs_of_nonneg (by linarith only [h1])] at this
-    linarith only [this, h1]
-  unfold acmF
-  rw [sp64_bits]
-  by_cases h2 : ExecFloat.Binary.toNatBits x < 0x3ff0000000000001
-  · -- `x = 1`: `+0`
-    rw [ite_eq_left h2, ite_eq_right (by omega)]
-    have he : ExecFloat.Binary.toNatBits x % 2 ^ 63 = 0x3ff0000000000000 := by omega
-    have hv := (word_cmp hx (c := 0x3ff0000000000000) (by norm_num)).2.1 he
-    rw [wa_one, abs_of_nonneg (by linarith only [h1])] at hv
-    obtain ⟨f0, v0⟩ := sp64_zero64
-    refine ⟨f0, ?_⟩
-    show |val (d64 Mathri.F64.wZero64) - _| ≤ _
-    rw [v0, hv, Real.arcosh_zero, sub_zero, abs_zero]
-    have := ulp_ge 0
-    rw [abs_zero, mul_zero] at this
-    exact this
-  · rw [ite_eq_right h2, wBig_toNat, ite_eq_left hw]
-    have hn : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 := by omega
-    have va : val x = wordAbs (ExecFloat.Binary.toNatBits x) := by
-      rw [sp64_val_sign hx hn, ite_eq_left hp, one_mul, hm']
-    exact acmK_spec hI hP htab2 hm hx
-      (by rw [va, ← wa_one1]; exact sp64_le (by norm_num) (by omega))
-      (by rw [va, ← wa_big]; exact sp64_le (by omega) hw.le)
-
-set_option maxRecDepth 8000 in
-/-- **A NaN below `1`**, on `|x| < 2^25`. -/
-theorem acm_nan (m : Mode) (W : L64Words) {x : Binary64} (hx : Fin64 x) (h1 : val x < 1)
-    (hw : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x4180000000000000) :
-    ExecFloat.Binary.isNaN (acmF m W x) = true := by
-  have hw64 := toNatBits_lt64 x
-  unfold acmF
-  rw [sp64_bits]
-  by_cases hp : ExecFloat.Binary.toNatBits x < 2 ^ 63
-  · have hm' : ExecFloat.Binary.toNatBits x % 2 ^ 63 = ExecFloat.Binary.toNatBits x :=
-      Nat.mod_eq_of_lt hp
-    have h0 := (val_word_sign x hx).1 hp
-    have h2 : ExecFloat.Binary.toNatBits x < 0x3ff0000000000000 := by
-      by_contra h2
-      exact absurd (acosh_one_le hx h0 (by omega)) (not_le.2 h1)
-    rw [ite_eq_left (by omega), ite_eq_left h2]; decide
-  · rw [ite_eq_right (by omega), wBig_toNat, ite_eq_right (by omega)]; decide
 
 end Mathri.Asinh
