@@ -89,8 +89,16 @@ betaf	typical	(0, π/2]²
 betaf	log-uniform	(0, ∞)²
 betainc_reg	typical	(0, π/2]² × (0, 1)
 betainc_reg	log-uniform	(0, ∞)² × (0, 1)
+betainc_reg_inv	typical	(0, π/2]² × (0, 1)
+betainc_reg_inv	log-uniform	(0, ∞)² × (0, 1)
+betainc_reg_invf	typical	(0, π/2]² × (0, 1)
+betainc_reg_invf	log-uniform	(0, ∞)² × (0, 1)
 betainc_regf	typical	(0, π/2]² × (0, 1)
 betainc_regf	log-uniform	(0, ∞)² × (0, 1)
+betaincc_reg_inv	typical	(0, π/2]² × (0, 1)
+betaincc_reg_inv	log-uniform	(0, ∞)² × (0, 1)
+betaincc_reg_invf	typical	(0, π/2]² × (0, 1)
+betaincc_reg_invf	log-uniform	(0, ∞)² × (0, 1)
 cacos	typical	Re z, Im z ∈ [-1, 1]
 cacos	log-uniform	Re z, Im z ∈ (-∞, ∞)
 cacosf	typical	Re z, Im z ∈ [-1, 1]
@@ -425,10 +433,18 @@ fresnel_sf	typical	[-π/2, π/2]
 fresnel_sf	log-uniform	(-∞, ∞)
 gamma_p	typical	(0, π/2]²
 gamma_p	log-uniform	(0, ∞)²
+gamma_p_inv	typical	(0, π/2] × (0, 1)
+gamma_p_inv	log-uniform	(0, ∞) × (0, 1)
+gamma_p_invf	typical	(0, π/2] × (0, 1)
+gamma_p_invf	log-uniform	(0, ∞) × (0, 1)
 gamma_pf	typical	(0, π/2]²
 gamma_pf	log-uniform	(0, ∞)²
 gamma_q	typical	(0, π/2]²
 gamma_q	log-uniform	(0, ∞)²
+gamma_q_inv	typical	(0, π/2] × (0, 1)
+gamma_q_inv	log-uniform	(0, ∞) × (0, 1)
+gamma_q_invf	typical	(0, π/2] × (0, 1)
+gamma_q_invf	log-uniform	(0, ∞) × (0, 1)
 gamma_qf	typical	(0, π/2]²
 gamma_qf	log-uniform	(0, ∞)²
 gd	typical	[-π/2, π/2]

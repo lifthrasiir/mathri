@@ -14,7 +14,17 @@ An `a` that is not finite and positive, a `p` outside `[0, 1]` and NaN give NaN.
 
 ## Timings
 
-Not measured yet.
+Measured as in [timings.md](timings.md). Black dots are the programs of Mathri, labelled with their accuracies, gray ones the other libraries. Each graph links to all timings of its function: in every rounding mode, with and without FMA, on vectors and on inputs of every magnitude. Not measured on the Ryzen 7 9700X yet.
+
+<p>
+<a href="https://lifthrasiir.github.io/mathri/speed/?cpu=apple-m4#gamma_p_inv"><img src="https://lifthrasiir.github.io/mathri/speed/inserts/gamma_p_inv.apple-m4.svg" alt="gamma_p_inv on Apple M4" width="49%"></a>
+<a href="https://lifthrasiir.github.io/mathri/speed/?cpu=apple-m4#gamma_p_invf"><img src="https://lifthrasiir.github.io/mathri/speed/inserts/gamma_p_invf.apple-m4.svg" alt="gamma_p_invf on Apple M4" width="49%"></a>
+</p>
+
+<p>
+<a href="https://lifthrasiir.github.io/mathri/speed/?cpu=apple-m4#gamma_q_inv"><img src="https://lifthrasiir.github.io/mathri/speed/inserts/gamma_q_inv.apple-m4.svg" alt="gamma_q_inv on Apple M4" width="49%"></a>
+<a href="https://lifthrasiir.github.io/mathri/speed/?cpu=apple-m4#gamma_q_invf"><img src="https://lifthrasiir.github.io/mathri/speed/inserts/gamma_q_invf.apple-m4.svg" alt="gamma_q_invf on Apple M4" width="49%"></a>
+</p>
 
 | | promise | domain |
 |---|---|---|

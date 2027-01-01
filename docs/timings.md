@@ -68,8 +68,8 @@ libraries' functions, on the same inputs, each through a pointer to it:
   minimum of the runs. Now and then a function is slow for all of a launch, up to 4.6 times, on an idle machine and by
   the core's counter too ([below](#slow-launches)).
 
-`tests/bench_cycles.h` does this. The tables of the M4 were made before it, with three repetitions of all
-2<sup>18</sup> inputs and the minimum of the three. On an idle M4 the two methods agree: over 424 programs the medians
+`tests/bench_cycles.h` does this. The method before it, three repetitions of all 2<sup>18</sup> inputs
+and the minimum of the three, agrees with it on an idle M4: over 424 programs the medians
 differ by less than 0.5%, and all latencies and 98% of the throughputs are within 5%. With 20 busy processes
 on its 10 cores, all latencies and 95% of the throughputs of 232 programs stay within 5% of those of the idle machine;
 with the old method, 82% and 76% did.
@@ -400,6 +400,10 @@ does, and has a row in round-to-nearest only.
 
 A Mac mini with an Apple M4 (4 performance and 6 efficiency cores, 32 GB), macOS 27.0.1. The
 performance cores run at up to 4.4 GHz, about 4.4 cycles per ns.
+
+The timings of Mathri were taken on 2026-12-31 at commit `4df027b61` or before, and again on 2027-01-01 at commit `b623d386d` for the
+835 programs that were new, of which the scalar code had changed or the SPMD code by more than some 50 instructions, or that checked the others: 40 of
+these, whose timings were the same (median 1.000, 90% of the cells within 2%).
 
 ### The Ryzen 7 9700X
 

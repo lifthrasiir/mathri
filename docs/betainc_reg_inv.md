@@ -17,7 +17,17 @@ An `a` or `b` that is not finite and positive, a `p` outside `[0, 1]` and NaN gi
 
 ## Timings
 
-Not measured yet.
+Measured as in [timings.md](timings.md). Black dots are the programs of Mathri, labelled with their accuracies, gray ones the other libraries. Each graph links to all timings of its function: in every rounding mode, with and without FMA, on vectors and on inputs of every magnitude. Not measured on the Ryzen 7 9700X yet.
+
+<p>
+<a href="https://lifthrasiir.github.io/mathri/speed/?cpu=apple-m4#betainc_reg_inv"><img src="https://lifthrasiir.github.io/mathri/speed/inserts/betainc_reg_inv.apple-m4.svg" alt="betainc_reg_inv on Apple M4" width="49%"></a>
+<a href="https://lifthrasiir.github.io/mathri/speed/?cpu=apple-m4#betainc_reg_invf"><img src="https://lifthrasiir.github.io/mathri/speed/inserts/betainc_reg_invf.apple-m4.svg" alt="betainc_reg_invf on Apple M4" width="49%"></a>
+</p>
+
+<p>
+<a href="https://lifthrasiir.github.io/mathri/speed/?cpu=apple-m4#betaincc_reg_inv"><img src="https://lifthrasiir.github.io/mathri/speed/inserts/betaincc_reg_inv.apple-m4.svg" alt="betaincc_reg_inv on Apple M4" width="49%"></a>
+<a href="https://lifthrasiir.github.io/mathri/speed/?cpu=apple-m4#betaincc_reg_invf"><img src="https://lifthrasiir.github.io/mathri/speed/inserts/betaincc_reg_invf.apple-m4.svg" alt="betaincc_reg_invf on Apple M4" width="49%"></a>
+</p>
 
 | | promise | domain |
 |---|---|---|
