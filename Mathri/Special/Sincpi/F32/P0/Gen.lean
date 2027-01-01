@@ -1,7 +1,6 @@
 /-
-`mathri_sincpif_p0`: the binary32 `sin(πx)/(πx)` within an ulp, from the body of the binary64
-`mathri_sinpi_p0` (`spfFn`), with no axiom: that with FMA (`certified`), and the FMA-free one
-(`noFma`).
+`mathri_sincpif_p0` without FMA: the binary32 `sin(πx)/(πx)` within an ulp, from the body of the binary64
+`mathri_sinpi_p0` (`spfFn`), with no axiom. The program with FMA is `Mathri.Special.Sincpi.F32.P0.Row`.
 -/
 module
 
@@ -16,14 +15,7 @@ namespace Mathri.Special.Sincpi.F32.P0.Gen
 
 open Mathri.Sin Mathri.Pi Mathri.NoFma Mathri.Sin.F64.TableData
 
-/-- The program of the FMA ladder, on the body of `mathri_sinpi_p0`. -/
-def certified : CertifiedSincpi32 where
-  fn := spfFn "mathri_sincpif_p0" "sinpi_frame" (ppFn T.ws .sin "mathri_sinpi_p0")
-  p := 0
-  theorem_ := "Mathri.Special.Sincpi.F32.P0.Gen.certified"
-  sound := spfFn_spec (ppFn_spec Pi.F64.Inst.ker_ok Pi.F64.Inst.d1_ok .sin _) (by norm_num) _ _
-
-/-- The program of the FMA-free ladder, and of the directed modes. -/
+/-- The program of the FMA-free ladder. -/
 def noFma : CertifiedSincpi32 where
   fn := spfFn "mathri_sincpif_p0" "sinpi_nf_frame" (ppnSinFn T.ws "mathri_sinpi_p0")
   p := 0

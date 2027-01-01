@@ -19,8 +19,21 @@ Measured as in [timings.md](timings.md). Black dots are the programs of Mathri, 
 
 ## The binary32 program
 
-`mathri_sincpif_p0` (`Mathri/Special/Sincpi/F32/Fn.lean`) is within an ulp on every finite input, with no axiom
-(`Mathri.Special.Sincpi.F32.spfFn_spec`):
+With FMA, `mathri_sincpif_p0` ([`Row.lean`](../Mathri/Special/Sincpi/F32/P0/Row.lean)) is within an ulp on every finite
+input in every rounding mode, with no axiom and no rounding-mode guard (`Mathri.Special.Sincpi.F32.P0.Row.rowFn_spec`):
+
+    |x| < 2^-16               1
+    2^-16 ≤ |x| < 2^16        round(s(r)/(x·π)), x = K/64 + r exactly, s the row kernel of mathri_sinpif_cr
+    |x| ≥ 2^24, infinities    0
+
+* The sine is within `10·2^-53` in any mode ([the row kernels](pif.md#the-row-kernels)) and the quotient within `2^-40`,
+  relatively. In round-to-nearest `K` comes from the sum `x + 1.5·2^17` and the conversion rounds; in the other modes `K` comes
+  from an instruction that rounds to nearest in every mode, and the quotient is rounded to 24 bits to nearest before
+  the conversion.
+* The tiny and the large inputs share one arm with a select, as a branch between them would be mispredicted.
+* `r = 0` (the integers among them), `2^16 ≤ |x| < 2^24` and NaN go to `mathri_sincpif_p0_any`, below.
+
+Without FMA (`Mathri/Special/Sincpi/F32/Fn.lean`) it is, with no axiom either (`Mathri.Special.Sincpi.F32.spfFn_spec`):
 
     |x| < 2^-16     1
     otherwise       round(sinpi(X)/(X·π)), X = x in binary64
@@ -30,9 +43,7 @@ Measured as in [timings.md](timings.md). Black dots are the programs of Mathri, 
   exact at the integers. The denominator is within `2^-43` relatively, the quotient within `2^-40`, and the one
   rounding to binary32 gives one of the two neighbours (`Mathri.F64.rnd_p0`), subnormal results included.
 
-The FMA ladder takes that body with FMA, the FMA-free one that without.
-
-Outside round-to-nearest, `mathri_sincpif_p0` runs `mathri_sincpif_p0_any`: the sine in binary64 in the caller's mode, from the FMA-free kernel of `mathri_sinpif_p0`, divided by `πx` and rounded to nearest on its words, within an ulp in every mode with no axiom ([`Any.lean`](../Mathri/Special/Sincpi/F32/P0/Any.lean)).
+Outside round-to-nearest, this one runs `mathri_sincpif_p0_any`: the sine in binary64 in the caller's mode, from the FMA-free kernel of `mathri_sinpif_p0`, divided by `πx` and rounded to nearest on its words, within an ulp in every mode with no axiom ([`Any.lean`](../Mathri/Special/Sincpi/F32/P0/Any.lean)).
 
 ## `mathri_sincpif_cr` and `mathri_sincpif_in`
 
