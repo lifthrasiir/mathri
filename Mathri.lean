@@ -464,6 +464,10 @@ public import Mathri.Atan.F64.AnyMode.ArcFn
 public import Mathri.Atan.F64.AnyMode.ArcRed
 public import Mathri.Atan.F64.AnyMode.ArcSpec
 public import Mathri.Atan.F64.AnyMode.ArcSqrt
+public import Mathri.Atan.F64.AnyMode.CellCert
+public import Mathri.Atan.F64.AnyMode.CellFn
+public import Mathri.Atan.F64.AnyMode.CellKer
+public import Mathri.Atan.F64.AnyMode.CellSpec
 public import Mathri.Atan.F64.AnyMode.Fn
 public import Mathri.Atan.F64.AnyMode.Inst
 public import Mathri.Atan.F64.AnyMode.Kernel
