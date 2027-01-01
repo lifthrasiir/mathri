@@ -55,6 +55,13 @@ Outside round-to-nearest, `mathri_sinmxf_p0` runs `mathri_sinmxf_p0_any`: in bin
 The polynomials of both programs are in [`Mathri/Special/Sinmx/Data.lean`](../Mathri/Special/Sinmx/Data.lean), written by
 `tools/gen_sinmx.py`; the kernel of Lean checks their distance to the Taylor polynomials.
 
+Outside round-to-nearest, with FMA, `mathri_sinmx_p0` first tries `mathri_sinmx_p0_any` in the caller's mode, within an
+ulp with no axiom ([`Mathri/Special/Sinmx/F64/AnyMode/`](../Mathri/Special/Sinmx/F64/AnyMode/)): the same polynomial for
+`2^-300 ≤ |x| < 2`, `∓0` below `2^-360` and `-x` from `2^53`. On the other inputs the program above runs in
+round-to-nearest. Each rounding errs by twice as much there, and the faithful ending needs the value within half of what
+one rounding to nearest does, so the kernel evaluates `Q` with one rounding of its size in place of three, takes the
+rounding error of `x²` times the whole derivative of `z·S(z)`, and keeps the result as a double-double.
+
 There is no `_cr` and no `_in` in either format: they need a search of the hardest cases, which has not been made.
 
 ## Tests

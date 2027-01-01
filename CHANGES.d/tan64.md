@@ -15,6 +15,15 @@ Every time below is an **estimate** of `tools/m4est.py` and `tools/zen5est.py` (
 * `Mathri/F64/TinyStepFma.lean`: new, the step off a tiny argument by one `fma`, with no subnormal operand (100 cycles on x86). `Mathri/F64/TinyStep.lean`: `step_core` public.
 * `docs/tan.md`, `Mathri.lean`.
 
+## sinmx and sinc, in the directed modes
+
+* `Mathri/Special/Sinmx/F64/AnyMode/{Ker,Spec,Inst}.lean`: new, `sinmx_p0` with FMA in the caller's mode, tried first (`tryModes`); `Mathri/Registry/Special/Sinmx.lean` registers it.
+* `Mathri/Special/Sinmx/F64/{Bound,Fn}.lean`: lemmas made public; no program changes.
+* `Mathri/Sin/F64/AnyMode/WideHL.lean`: new, the double-double of `sin` or `cos` with FMA in any mode, for every finite `x` (what `sin_p0`, `cos_p0` and their `_cr` could run above `2^29` too).
+* `Mathri/Special/F64/QuotExactM.lean`: new, `(h + l)/D` with FMA in any mode, `D` a binary64.
+* `Mathri/Special/Sinc/F64/AnyMode/Fma.lean`: new, `sinc_p0` with FMA on the two (before: the FMA-free program); `NoFma.lean`: the entry takes the program, and the FMA-free build keeps its own; `Mathri/Registry/Special/Sinc.lean`.
+* `docs/sinmx.md`, `docs/sinc.md`.
+
 | program:lanes | metric | domain | mode | M4 before | M4 after | 9700X before | 9700X after | best libm M4 / 9700X |
 |---|---|---|---|---|---|---|---|---|
 | tan_p0:1 | lat | typical | RD | 102.0 | 84.0 | 111.1 | 94.1 | 73.73 llvm-libc / 82.54 llvm-libc |
@@ -56,3 +65,9 @@ Every time below is an **estimate** of `tools/m4est.py` and `tools/zen5est.py` (
 | tan_cr:2 | thr | log | RD | 205.9 | 38.2 | 127.9 | 60.4 | 28.72 llvm-libc / 44.85 llvm-libc |
 | tan_cr:4 | thr | log | RD | 127.8 | 39.4 | 76.8 | 40.6 | 28.72 llvm-libc / 44.85 llvm-libc |
 | tan_cr:8 | thr | log | RD | 86.5 | 37.8 | 51.9 | 26.2 | 28.72 llvm-libc / 44.85 llvm-libc |
+| sinmx_p0:1 | lat | typical | RD | 154.3 | 61.0 | 58.1 | 65.1 | 78.55 pxfm / — |
+| sinmx_p0:1 | thr | typical | RD | 150.1 | 8.2 | 51.0 | 12.7 | 21.08 pxfm / 40.61 pxfm |
+| sinmx_p0:2 | thr | typical | RD | 80.1 | 5.7 | 25.5 | 7.6 | 21.08 pxfm / 40.61 pxfm |
+| sinmx_p0:4 | thr | typical | RD | 44.1 | 5.7 | 12.8 | 4.5 | 21.08 pxfm / — |
+| sinc_p0:1 | lat | typical | RD | 115.1 | 82.1 | 116.1 | 87.1 | 90.41 pxfm / — |
+| sinc_p0:1 | thr | typical | RD | 25.4 | 14.1 | 47.0 | 28.6 | 18.18 pxfm / 37.57 pxfm |

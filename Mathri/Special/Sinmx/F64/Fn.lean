@@ -325,20 +325,13 @@ private theorem sub_spec {sinS : Binary64 → Binary64} (hs : Mathri.Sin.SinSpec
   rw [show val (sinS x) - val x - sinmxR (val x) = val (sinS x) - Real.sin (val x) by unfold sinmxR; ring]
   linarith only [es, hu, hU]
 
-/-- Below `2^-360`. -/
-private theorem zero_spec {x : Binary64} (fx : Fin64 x) (h : |val x| < 2 ^ (-360 : ℤ)) :
-    Fin64 (x * d64 0x8000000000000000) ∧
-      |val (x * d64 0x8000000000000000) - sinmxR (val x)| ≤ ulp (sinmxR (val x)) := by
-  obtain ⟨f0, v0⟩ := of_decodes (w := 0x8000000000000000) (q := 0) (by decide +kernel)
-  rw [Rat.cast_zero] at v0
-  obtain ⟨f, v⟩ := mul_ok fx f0 (by rw [show val (d64 0x8000000000000000) = _ from v0, mul_zero, abs_zero]; positivity)
-  refine ⟨f, ?_⟩
-  rw [v, show val (d64 0x8000000000000000) = _ from v0, mul_zero, roundAt_of_onGrid onGrid_zero, zero_sub, abs_neg]
+/-- Below `2^-360` the value is within an ulp of `0`. -/
+theorem small_ulp {X : ℝ} (h : |X| < 2 ^ (-360 : ℤ)) : |sinmxR X| ≤ ulp (sinmxR X) := by
   refine le_trans ?_ (ulp64_ge_min _)
   have c := cube (h.le.trans (zp (by norm_num)))
   have d := abs_le_of_sub c
   rw [abs_neg] at d
-  have e : |val x ^ 3 / 6| ≤ 1 / 6 * 2 ^ (-1080 : ℤ) := by
+  have e : |X ^ 3 / 6| ≤ 1 / 6 * 2 ^ (-1080 : ℤ) := by
     rw [abs_div, abs_pow, abs_of_pos (by norm_num : (0 : ℝ) < 6)]
     have := pow_le_pow_left₀ (abs_nonneg _) h.le 3
     rw [show ((2 : ℝ) ^ (-360 : ℤ)) ^ 3 = 2 ^ (-1080 : ℤ) by rw [← zpow_natCast, ← zpow_mul]; norm_num] at this
@@ -349,8 +342,19 @@ private theorem zero_spec {x : Binary64} (fx : Fin64 x) (h : |val x| < 2 ^ (-360
   generalize (2 : ℝ) ^ (-1080 : ℤ) = q at *
   linarith only [d, e, g, g0]
 
+/-- Below `2^-360`. -/
+private theorem zero_spec {x : Binary64} (fx : Fin64 x) (h : |val x| < 2 ^ (-360 : ℤ)) :
+    Fin64 (x * d64 0x8000000000000000) ∧
+      |val (x * d64 0x8000000000000000) - sinmxR (val x)| ≤ ulp (sinmxR (val x)) := by
+  obtain ⟨f0, v0⟩ := of_decodes (w := 0x8000000000000000) (q := 0) (by decide +kernel)
+  rw [Rat.cast_zero] at v0
+  obtain ⟨f, v⟩ := mul_ok fx f0 (by rw [show val (d64 0x8000000000000000) = _ from v0, mul_zero, abs_zero]; positivity)
+  refine ⟨f, ?_⟩
+  rw [v, show val (d64 0x8000000000000000) = _ from v0, mul_zero, roundAt_of_onGrid onGrid_zero, zero_sub, abs_neg]
+  exact small_ulp h
+
 /-- From `2^53` on. -/
-private theorem big_spec {x : Binary64} (fx : Fin64 x) (h : (2 : ℝ) ^ (53 : ℤ) ≤ |val x|) :
+theorem big_spec {x : Binary64} (fx : Fin64 x) (h : (2 : ℝ) ^ (53 : ℤ) ≤ |val x|) :
     Fin64 (-x) ∧ |val (-x) - sinmxR (val x)| ≤ ulp (sinmxR (val x)) := by
   refine ⟨neg_fin fx, ?_⟩
   rw [val_neg fx, show -val x - sinmxR (val x) = -Real.sin (val x) by unfold sinmxR; ring, abs_neg]
@@ -359,11 +363,11 @@ private theorem big_spec {x : Binary64} (fx : Fin64 x) (h : (2 : ℝ) ^ (53 : �
   norm_num at this
   exact (Real.abs_sin_le_one _).trans this
 
-private theorem isNaN_neg (z : Binary64) : ExecFloat.Binary.isNaN (-z) = ExecFloat.Binary.isNaN z := by
+theorem isNaN_neg (z : Binary64) : ExecFloat.Binary.isNaN (-z) = ExecFloat.Binary.isNaN z := by
   unfold ExecFloat.Binary.isNaN
   rw [ExecFloat.Binary.toModel_neg, Model.isNaN_neg]
 
-private theorem in_iff (x : Binary64) {c d : BitVec 64} (h : c.toNat + d.toNat < 2 ^ 63) :
+theorem in_iff (x : Binary64) {c d : BitVec 64} (h : c.toNat + d.toNat < 2 ^ 63) :
     In (absW x) c d ↔ c.toNat ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 ∧
       ExecFloat.Binary.toNatBits x % 2 ^ 63 < c.toNat + d.toNat := by
   unfold In
@@ -371,7 +375,7 @@ private theorem in_iff (x : Binary64) {c d : BitVec 64} (h : c.toNat + d.toNat <
   omega
 
 /-- `|x|` against a power of two, by the words. -/
-private theorem cmp {x : Binary64} (fx : Fin64 x) {c : ℕ} {e : ℤ} (hc : 2 ^ 52 ≤ c) (he : wordAbs c = 2 ^ e) :
+theorem cmp {x : Binary64} (fx : Fin64 x) {c : ℕ} {e : ℤ} (hc : 2 ^ 52 ≤ c) (he : wordAbs c = 2 ^ e) :
     (ExecFloat.Binary.toNatBits x % 2 ^ 63 < c → |val x| < 2 ^ e) ∧
       (c ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 → 2 ^ e ≤ |val x|) := by
   obtain ⟨a, b, d⟩ := word_cmp fx hc
