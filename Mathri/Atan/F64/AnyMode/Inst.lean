@@ -1,16 +1,19 @@
 /-
-The binary64 `atan`, `asin` and `acos` outside round-to-nearest, in the caller's mode: `atan` for
-`|x| < 2^400`, `asin` and `acos` for `|x| < 1`. The scalar `_pN` programs with FMA run `amFn`,
-`asinFn` and `acosFn` (`Mathri.AltMode64`), and `_cr` first tries `amCRFn`, `asinCRFn` or
+The binary64 `atan`, `asin` and `acos` outside round-to-nearest, in the caller's mode: `atan` on every
+finite `x`, `asin` and `acos` for `|x| < 1`. The `_pN` programs with FMA run `amWFn`,
+`asinFn` and `acosFn` (`Mathri.AltMode64`), and `_cr` first tries `amWCRFn`, `asinCRFn` or
 `acosCRFn` (`Mathri.AltDir64`). For `2^-1020 ≤ |x| < 2^-27`, the `asin` fast path uses one step away from zero.
 -/
 module
 
 public import Mathri.Atan.F64.AnyMode.Spec
+public import Mathri.Atan.F64.AnyMode.WideSpec
 public import Mathri.Atan.F64.AnyMode.ArcSpec
 public import Mathri.Atan.Promise
 public import Mathri.Atan.F64.P0.GeoInst
 public import Mathri.Atan.F64.P22.Gen
+public import Mathri.Atan.F64.P12.Inst
+public import Mathri.Atan.F64.P27.Inst
 public import Mathri.Atan.F64.P18.Gen
 public import Mathri.Atan.F64.P19.Gen
 public import Mathri.Promise.AltDir64
@@ -23,11 +26,11 @@ namespace Mathri.Atan.F64.AnyMode.Inst
 
 open Mathri.IR Mathri.Atan
 
-/-- `c` with `amFn`, printed as `name`, outside round-to-nearest. -/
+/-- `c` with `amWFn`, printed as `name`, outside round-to-nearest. -/
 def alt (c : CertifiedAtan) (hp : 0 ≤ c.p) (name thm : String) : AltMode64 :=
   ⟨atan, fun g => fun | .cr => AtanSpec64CR g | .p n => AtanSpec64 g n,
-    fun _ a => by cases a <;> exact Iff.rfl, ofAtan c, amFn name, wAmHi,
-    fun m hm => atan_alt64_spec hp c.sound name m hm, thm⟩
+    fun _ a => by cases a <;> exact Iff.rfl, ofAtan c, amWFn name, wAnfInf,
+    fun m hm => atan_altW_spec hp c.sound name m hm, thm⟩
 
 def atan_p0 : AltMode64 :=
   alt F64.P0.GeoInst.atan_p0 (by decide) "mathri_atan_p0_any" "Mathri.Atan.F64.AnyMode.Inst.atan_p0"
@@ -36,16 +39,22 @@ def atan_p22 : AltMode64 :=
   alt F64.P22.Gen.certified (by decide) "mathri_atan_p22_any"
     "Mathri.Atan.F64.AnyMode.Inst.atan_p22"
 
-/-- `mathri_atan_cr` in the directed modes on `2^-27 ≤ |x| < 2^400`. -/
+def atan_p12 : AltMode64 :=
+  alt F64.P12.Inst.atan_p12 (by decide) "mathri_atan_p12_any" "Mathri.Atan.F64.AnyMode.Inst.atan_p12"
+
+def atan_p27 : AltMode64 :=
+  alt F64.P27.Inst.atan_p27 (by decide) "mathri_atan_p27_any" "Mathri.Atan.F64.AnyMode.Inst.atan_p27"
+
+/-- `mathri_atan_cr` in the directed modes on finite `|x| ≥ 2^-1020`. -/
 def atanDir : AltDir64 where
   func := "atan"
   F := .mk Real.arctan
-  alt := amCRFn "mathri_atan_cr_any"
-  lo := wAmLo
-  bound := wAmHi
-  anyMode := fun m _ x _ hl hc => by
-    rw [amCRFn_runM, Erased.out_mk]
-    exact amCR_spec m hl hc
+  alt := amWCRFn "mathri_atan_cr_any"
+  lo := wAnfLo
+  bound := wAnfInf
+  anyMode := fun m hm x _ hl hc => by
+    rw [amWCRFn_runM, Erased.out_mk]
+    exact amWCR_spec hm (anf_inf_cond.1 hc) hl
   theorem_ := "Mathri.Atan.F64.AnyMode.Inst.atanDir"
 
 /-- `c` with `asinFn`, printed as `name`, outside round-to-nearest. -/

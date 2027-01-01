@@ -39,7 +39,7 @@ def nfJ (am : BitVec 64) : BitVec 64 :=
   else (((am &&& 0xfffffffffffff#64 ||| 0x10000000000000#64) >>>
     ((1070#64 - (am >>> 52)).toNat % 64)) + 1#64) >>> 1
 
-private theorem nfJ_toNat {am : BitVec 64} (h1 : nfJ0 ≤ am.toNat) (h2 : am.toNat < wBig64) :
+theorem nfJ_toNat {am : BitVec 64} (h1 : nfJ0 ≤ am.toNat) (h2 : am.toNat < wBig64) :
     (nfJ am).toNat = ((2 ^ 52 + am.toNat % 2 ^ 52) / 2 ^ (1070 - am.toNat / 2 ^ 52) + 1) / 2 := by
   unfold nfJ0 at h1; unfold wBig64 at h2
   unfold nfJ
@@ -199,16 +199,16 @@ theorem nf_red (m : Mode) {am : BitVec 64} (h1 : wTiny64 ≤ am.toNat) (h2 : am.
 /-! ## The rows -/
 
 /-- `h`, `r` and the factor of the width, from the word of `a`. -/
-def nfRow (m : Mode) (T : List (BitVec 64)) (am : BitVec 64) : Binary64 × Binary64 × Binary64 :=
+def nfRow (f : Bool) (m : Mode) (T : List (BitVec 64)) (am : BitVec 64) : Binary64 × Binary64 × Binary64 :=
   let z := sub64M m (f64w am.toNat) (sub64M m (f64w (nfJ am + BitVec.ofNat 64 rwM).toNat) (f64w rwM))
   let r := (nfJ am).setWidth 32 <<< 4
-  let p := rowKerM m (rowW T r r) z z
+  let p := rowKerM f m (rowW T r r) z z
   (p.1, p.2, nfK m (f64w (rwAt T r 12)))
 
 /-- **The rows' pair**, for `|x|` in `[2^-30, 95/16)`. -/
-theorem nfRow_near (m : Mode) {T : List (BitVec 64)} (hT : NfRowsOK T) {am : BitVec 64}
+theorem nfRow_near (f : Bool) (m : Mode) {T : List (BitVec 64)} (hT : NfRowsOK f T) {am : BitVec 64}
     (h1 : wTiny64 ≤ am.toNat) (h2 : am.toNat < wBig64) :
-    ∃ e B, NearDD (nfRow m T am).2.2 (nfRow m T am).1 (nfRow m T am).2.1 (erf (wordAbs am.toNat)) e B := by
+    ∃ e B, NearDD (nfRow f m T am).2.2 (nfRow f m T am).1 (nfRow f m T am).2.1 (erf (wordAbs am.toNat)) e B := by
   obtain ⟨fa, va, lo, hi, j, hj, hJ, hd, fz, vz, gz⟩ := nf_red m h1 h2
   have er : (nfJ am).setWidth 32 <<< 4 = BitVec.ofNat 32 j <<< 4 := by
     congr 1
@@ -224,10 +224,10 @@ theorem nfRow_near (m : Mode) {T : List (BitVec 64)} (hT : NfRowsOK T) {am : Bit
     have ez : val z = val (f64w am.toNat) := by
       rw [vz, h0, Nat.cast_zero, zero_div, sub_zero]
     rw [h0, ← ez]
-    refine nfZero_near m h fz ?_ hz gz
+    refine nfZero_near f m (nfK_near m) h fz ?_ hz gz
     rw [ez, abs_of_nonneg (le_trans (by positivity) lo)]; exact lo
   · obtain ⟨C, hp, hk⟩ := hT.cells j hj1 hj
-    have h := nfCell_near m (j := j) hp hk fz hz gz
+    have h := nfCell_near f m (j := j) (nfK_near m) hp hk fz hz gz
     have e : (j : ℝ) / 16 + val z = val (f64w am.toNat) := by rw [vz]; ring
     rwa [e] at h
 

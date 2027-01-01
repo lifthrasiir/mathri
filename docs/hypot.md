@@ -54,7 +54,7 @@ What `_cr` assumes beyond the standard axioms of Lean (see the [README](../READM
 
 ## Programs
 
-Finite pairs whose exponents are 56 or more apart, the greater part of the pairs of all magnitudes, give `RN(|x| + |y|)`: one comparison and one addition, before everything else in scalar code and in front of the slow path in SPMD code ([optimizing.md](optimizing.md#inputs-of-every-magnitude), `Mathri/Hypot/F64/Quick.lean`, `QuickInst.lean`). `_p45` and up have no slow path and need none.
+Finite pairs whose exponents are 56 or more apart, the greater part of the pairs of all magnitudes, give `RN(|x| + |y|)`: one comparison and one addition, before everything else in scalar code and in front of the slow path in SPMD code ([optimizing.md](optimizing.md#inputs-of-every-magnitude), `Mathri/Hypot/F64/Quick.lean`, `QuickInst.lean`). `_p45` and up have another such test ([below](#in-front-of-the-lines-in-scalar-code)).
 
 Five programs (`Mathri.Registry.hypot`), and the interval version `mathri_hypot_in` (`Mathri.Registry.inFams`, theorem `Mathri.Hypot.F64.inFastFn_spec`):
 
@@ -63,8 +63,8 @@ Five programs (`Mathri.Registry.hypot`), and the interval version `mathri_hypot_
 | `_cr` | `mathri_hypot_cr` | `Mathri.Hypot.F64.nFastFn_spec`; without FMA `Mathri.Hypot.F64.crFastFn_spec` |
 | `_p0` | `mathri_hypot_p0` | `Mathri.Hypot.F64.p0QFn_spec`; without FMA `Mathri.Hypot.F64.hypotP0_spec` |
 | `_p1` … `_p44` | `mathri_hypot_p1` | `Mathri.Hypot.F64.p1Fn_spec` |
-| `_p45` … `_p48` | `mathri_hypot_p45` | `Mathri.Hypot.F64.hypotP45_spec` |
-| `_p49` … `_p51` | `mathri_hypot_p49` | `Mathri.Hypot.F64.hypotP49_spec` |
+| `_p45` … `_p48` | `mathri_hypot_p45` | `Mathri.Hypot.F64.hypotP45_spec`; scalar with FMA `Mathri.Hypot.F64.Direct.p45` |
+| `_p49` … `_p51` | `mathri_hypot_p49` | `Mathri.Hypot.F64.hypotP49_spec`; scalar with FMA `Mathri.Hypot.F64.Direct.p49` |
 
 `mathri_hypot_cr` and `mathri_hypot_p0` use FMA; their FMA-free variants (`crNoFma` in `Mathri/Hypot/F64/CR/Gen.lean`, `p0NoFma` in `Mathri/Hypot/F64/P0/Gen.lean`) have the same names and promises. The other three use no FMA.
 
@@ -208,11 +208,13 @@ Past the threshold, `δ` has the sign of `h - c` (`fast_sign`). Below it, `|h - 
 
 ### Directed rounding modes
 
-In a directed rounding mode, the point and correctly rounded programs first compare the magnitude words of `a = max(|x|, |y|)` and `b = min(|x|, |y|)` ([`Mathri/Hypot/F64/AnyMode/`](../Mathri/Hypot/F64/AnyMode/), [why](../DEVELOPING.md#no-change-of-mode-in-the-directed-modes)). With a gap of at least `28·2^52`, finite inputs satisfy `b < 2^-27·a`. The norm lies in `[a, a + 2^-53·a)`, so the point programs return `a`. For `cr` and `a` below the largest finite value, `a + min(b, 2^-1074)` rounds as the norm. Both are exactly `a` when `b = 0`. Otherwise they are strictly between `a` and its successor (`far_bounds`, `far_spec`).
+In a directed rounding mode, the point and correctly rounded programs first compare the magnitude words of `a = max(|x|, |y|)` and `b = min(|x|, |y|)` ([`Mathri/Hypot/F64/AnyMode/`](../Mathri/Hypot/F64/AnyMode/), [why](../DEVELOPING.md#no-change-of-mode-in-the-directed-modes)). With a gap of at least `28·2^52`, finite inputs satisfy `b < 2^-27·a`. The norm lies in `[a, a + 2^-53·a)`, so `p0` and `p1` return `a`. For `cr` and `a` below the largest finite value, `a + 2^-60·b` in one fused operation (without FMA `a + min(b, 2^-1074)`) rounds as the norm. Both are exactly `a` when `b = 0`. Otherwise they are strictly between `a` and its successor (`far_bounds`, `round_above`).
 
-For closer operands with `a` in `[2^-962, 2^1022)`, the kernel with FMA splits the squares exactly. One correction of the square root gives `h + l` with relative error at most 2<sup>-88</sup> in every mode (`anKer_near`). The FMA-free kernel uses products of 26-bit halves and gives relative error at most 2<sup>-70</sup> ([proof](../Mathri/Hypot/F64/AnyMode/NoFma/)). In either build, `p0` and `p1` return a faithful rounding and `cr` tests a width of 2<sup>-63</sup>. Exact norms never pass that test. The interval program takes its ends from the FMA-free kernel and has an integer square root for the rest, with no change of mode.
+For closer operands with `a` in `[2^-962, 2^1022)`, the kernel with FMA splits the squares exactly; with `a` in `[2^-400, 2^500)` it takes them as they are, and scales the others. For `cr`, one correction of the square root gives `h + l` with relative error at most 2<sup>-88</sup> in every mode (`anKer_near`). The FMA-free kernel uses products of 26-bit halves and gives relative error at most 2<sup>-70</sup> ([proof](../Mathri/Hypot/F64/AnyMode/NoFma/)). `cr` tests a width of 2<sup>-63</sup>. Exact norms never pass that test. Without FMA, `p0` and `p1` return a faithful rounding of `h + l`. The interval program takes its ends from the FMA-free kernel and has an integer square root for the rest, with no change of mode.
 
-For the same range, `p45` and `p49` in both builds use the power of two at the start of the binade of `a` as a scale. Adjusting both exponent fields puts the larger operand in `[1, 2)` and the smaller at or above `2^-29`. They take the square root of the rounded sum of squares and scale back exactly, within 2<sup>13</sup> ulp of the norm (`quickF_spec`).
+With FMA, `p0` and `p1` need no division ([`Root.lean`](../Mathri/Hypot/F64/AnyMode/Root.lean), on [`ModeRoot.lean`](../Mathri/F64/ModeRoot.lean)). A directed mode rounds `a²`, `b²`, their sum `s` and `h = √s` to the same side, so `h` is beyond the norm `v` (by at most 2.7·2<sup>-52</sup>`·v`), every error of the sum has the same sign, and `D = h² - s - (errors)` has no cancellation: it is `h² - v²` within a few units of 2<sup>-52</sup>, relatively, and zero only if `h = v`. The correction `D/(2h)` is taken with a seed `r` of `1/(2√s)` from the word of `s` (`rootSeed`, one shift and one subtraction), which is from 1.0001 to 1.1 times too large, never too small. Then `h - D·r` is on the other side of `v`, by less than 0.3·2<sup>-52</sup>`·v`, and its only rounding, back towards `v`, is at most an ulp away (`rootFix_spec`).
+
+`p45` and `p49` in both builds run the two cases [below](#in-front-of-the-lines-in-scalar-code) in the caller's mode, within 2<sup>28</sup> ulp, and for the rest of the range use the power of two at the start of the binade of `a` as a scale. Adjusting both exponent fields puts the larger operand in `[1, 2)` and the smaller at or above `2^-29`. They take the square root of the rounded sum of squares and scale back exactly, within 2<sup>13</sup> ulp of the norm (`quickF_spec`).
 
 On the remaining inputs the point programs run their own programs in round-to-nearest. The rest of this section covers the remaining arguments of `cr`.
 
@@ -228,6 +230,10 @@ In round-down, round-up and round-toward-zero, `mathri_hypot_cr` and its SPMD ve
     result = α·M + β·m                             α = 62943/65536, β = 3259/8192
 
 The line is within `h/25` of `h` (`ab_real`), and binary64 adds `h/2^50 + 2^-1073` (`dot_spec` in `Mathri/Hypot/F64/Dot.lean`). `coarse_spec` (`Mathri/Hypot/F64/Coarse.lean`) turns a kernel within `ε·h + K·2^-1074` into a program within 2<sup>p</sup> ulp when `2^53·ε + K ≤ 2^p`, and allows its `+∞` near the largest finite value: `2^53·(1/25 + 2^-50) + 2 < 2^49`.
+
+### In front of the lines, in scalar code
+
+With FMA, the scalar versions of `mathri_hypot_p45` and `mathri_hypot_p49` (`Mathri/Hypot/F64/Direct.lean`) return `|x| + |y|` when the words of `|x|`, `|y|` are more than `27·2^52` apart and both are below `2^1022`: the smaller is below `2^-26` of the larger. That is most pairs of all magnitudes. `p45` then takes `√(x² + y²)` for `|x|`, `|y|` in `[2^-256, 2^256)`, which is faster than the four lines. The lines do the rest. Both cases are within 2<sup>28</sup> ulp, in every mode (`dirG_spec`).
 
 ### Within 2<sup>45</sup> ulp: four tangent lines
 

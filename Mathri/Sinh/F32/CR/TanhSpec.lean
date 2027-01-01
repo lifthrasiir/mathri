@@ -16,10 +16,12 @@ public import Mathri.Exp2.F32.CR.FastM
 public import Mathri.Sinh.F32.CR.TanhKer
 public import Mathri.Sinh.F32.CR.TanhRow
 public import Mathri.Sinh.F32.CR.Sym
+public import Mathri.Sinh.F32.CR.Ends
 public import Mathri.Sinh.F32.CR.CellPoly.Spec
 import Mathri.Sinh.F32.CR.TanhCell
 import Mathri.Sinh.F32.CR.TanhSmall
 import Mathri.F32.Class
+import Mathri.F32.Word
 
 @[expose] public section
 
@@ -134,58 +136,75 @@ theorem tanhFn_spec {T : List (BitVec 64)} {near : List (ℕ × ℕ)} {hard hard
 
 open Mathri.CellPoly
 
-/-- Inline the two endpoint cases of the fallback so a mixed vector of very small and
-saturated values can finish without a call for each lane. -/
-def tanhEndIR (slow : Fn1) : Exp [.u32, .f32] .f32 :=
-  let ax : Exp [.u32, .f32] .u32 := .and (v# 0) (.word 0x7fffffff#32)
-  .ite (.ult ax (.word 0x39800000#32)) (hcpTinyIR .tanh)
-    (.ite (.ult (.isub ax (.word 0x41200000#32)) (.word 0x3e600000#32))
-      (hcpBigIR .tanh) (coldIR slow))
+/-- On the inputs of the two fast paths the rest of the program does not count. -/
+private theorem fast2_congr {m : Mode} {K K' : Binary32 → Binary64} {s s' : Binary32 → Binary32}
+    {x : Binary32} (h : 0x39800000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31 ∧
+      ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x41000000) :
+    fastF range K (fastF rangeS K' s m) m x = fastF range K (fastF rangeS K' s' m) m x := by
+  have a : range.mag (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) ∨
+      rangeS.mag (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) := by
+    unfold Range.mag range rangeS
+    rw [BitVec.toNat_sub, BitVec.toNat_sub, F32.word_abs_toNat _ (F32.bits32_lt x)]
+    simp only [BitVec.toNat_ofNat]
+    omega
+  unfold fastF
+  dsimp only
+  rw [show range.mask = 0 from rfl, show rangeS.mask = 0 from rfl]
+  simp only [ne_eq, not_true_eq_false, and_false, ite_false]
+  rcases a with a | a
+  · simp only [a, ite_true]
+  · simp only [a, ite_true]
 
-/-- The FMA table kernel, with only the middle gap and the nonfinite inputs left cold. -/
+/-- The program: the two fast paths, in front of one FMA for the tiny and the saturated inputs
+(`Mathri.Sinh.Ends`); only `8 ≤ |x| < 10`, `±0`, `±∞` and NaN go to `slow`. -/
 def tanhEndFn (T : List (BitVec 64)) (slow : Fn1) (name : String) : Fn1 :=
   ⟨name, .let_ "ux" (.bits (v# 0))
-    (branchIR range (cellIR T) (branchIR rangeS smallIR (tanhEndIR slow)))⟩
+    (branchIR range (cellIR T) (branchIR rangeS smallIR (Ends.endIR Ends.tanhW false slow)))⟩
 
-private theorem tanhEndIR_evalM (m : Mode) (W : HCPWords) (E : List (Nat × Nat)) (H : ExHash)
-    (s : String) (x : Binary32) :
-    (tanhEndIR (hcpFn W .tanh E H s)).evalM m (fun w => ExecFloat.Binary.ofNatBits w)
-      (.cons (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (.cons x .nil)) =
-      (hcpFn W .tanh E H s).runM m x := by
-  have hc : ∀ ux : BitVec 32, (coldIR (hcpFn W .tanh E H s)).evalM m
-      (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) =
-      (hcpFn W .tanh E H s).runM m x := by intro; rfl
-  unfold tanhEndIR
-  simp only [Exp.evalM, Env.get, decide_eq_true_eq, hc]
-  split
-  · next ht =>
-    unfold hcpFn Fn1.runM hcpIR
-    simp only [Exp.evalM, Env.get, decide_eq_true_eq, wHTiny, ht, ite_true]
-  · next ht =>
-    split
-    · next hb =>
-      unfold hcpFn Fn1.runM hcpIR
-      simp only [Exp.evalM, Env.get, decide_eq_true_eq, wHTiny, ht, ite_false, hcpLim]
-      rw [BitVec.toNat_sub] at hb
-      have : (0x41200000#32).toNat = 0x41200000 := rfl
-      have : (0x7f800000#32).toNat = 0x7f800000 := rfl
-      have : (0x3e600000#32).toNat = 0x3e600000 := rfl
-      split_ifs <;> first | rfl | omega
-    · rfl
+private theorem tanhEndFn_runM (T : List (BitVec 64)) (slow : Fn1) (name : String) (m : Mode)
+    (x : Binary32) : (tanhEndFn T slow name).runM m x =
+      fastF range (cellF T m) (fastF rangeS (smallF m) (Ends.endF Ends.tanhW false m (slow.runM m)) m) m x :=
+  branchIR_evalM m range (cellIR_evalM T m) _ x
+    (branchIR_evalM m rangeS (smallIR_evalM m) _ x (Ends.endIR_evalM _ false slow m x))
 
 theorem tanhEndFn_spec {T : List (BitVec 64)} {near : List (ℕ × ℕ)} {hard hardS : List (ℕ × List ℕ)}
     (h : TanhOK T near hard hardS)
-    (hax : Mathri.TMD.HypCell Real.tanh 0x39800000 0x41200000 near) (m : Mode)
-    {W : HCPWords} {E : List (Nat × Nat)} {H : ExHash} {s : String}
-    (hs : TanhSpec32RM m ((hcpFn W .tanh E H s).runM m)) (name : String) :
-    TanhSpec32RM m ((tanhEndFn T (hcpFn W .tanh E H s) name).runM m) := by
-  have he : (tanhEndFn T (hcpFn W .tanh E H s) name).runM m =
-      (tanhFn T (hcpFn W .tanh E H s) name).runM m := by
-    funext x
-    rw [tanhFn_runM]
-    exact branchIR_evalM m range (cellIR_evalM T m) _ x
-      (branchIR_evalM m rangeS (smallIR_evalM m) _ x (tanhEndIR_evalM m W E H s x))
-  rw [he]
-  exact tanhFn_spec h hax m hs name
+    (hax : Mathri.TMD.HypCell Real.tanh 0x39800000 0x41200000 near) (m : Mode) {slow : Fn1}
+    (hs : TanhSpec32RM m (slow.runM m)) (name : String) :
+    TanhSpec32RM m ((tanhEndFn T slow name).runM m) := by
+  have off : ∀ {x : Binary32}, ¬ (0x39800000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31 ∧
+      ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x41000000) → (tanhEndFn T slow name).runM m x =
+        Ends.endF Ends.tanhW false m (slow.runM m) x := fun {x} hx => by
+    rw [tanhEndFn_runM, fastF_off range_ok _ _ (by unfold range; dsimp only; omega),
+      fastF_off rangeS_ok _ _ (by unfold rangeS; dsimp only; omega)]
+  have hslow : ∀ {x : Binary32}, ExecFloat.Binary.toNatBits x % 2 ^ 31 = 0 ∨
+      0x7f800000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31 →
+      (tanhEndFn T slow name).runM m x = slow.runM m x := fun {x} hx => by
+    rw [off (by omega)]
+    exact Ends.endF_slow _ (by decide) _ _ _ hx
+  refine ⟨fun x hx h0 => ?_, ?_, ?_, fun x hx => ?_, fun x hx h0 => ?_⟩
+  · have hi := (F32.fin_iff_word x).1 hx
+    have hz := mt (F32.val_word_sign x hx).2.2.2 h0
+    by_cases hin : 0x39800000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31 ∧
+        ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x41000000
+    · -- the fast paths, which do not see `slow`
+      have e := tanh_round h hax m (slow := slow) hs.1 name hx h0
+      rw [tanhFn_runM] at e
+      rw [tanhEndFn_runM]
+      refine (congrArg (F32.IsRound m _) ?_).mpr e
+      exact fast2_congr hin
+    · rw [off hin]
+      rcases Nat.lt_or_ge (ExecFloat.Binary.toNatBits x % 2 ^ 31) 0x39800000 with h1 | h1
+      · exact Ends.tanh_tiny false m _ hx h0 h1
+      rcases Nat.lt_or_ge (ExecFloat.Binary.toNatBits x % 2 ^ 31) 0x41200000 with h2 | h2
+      · rw [Ends.endF_gap _ (by decide) _ _ _ (show 0x41000000 ≤ _ by omega) h2]; exact hs.1 x hx h0
+      · exact Ends.tanh_big m _ h2 (by omega)
+  · rw [hslow (.inr (by decide))]; exact hs.2.1
+  · rw [hslow (.inr (by decide))]; exact hs.2.2.1
+  · rw [hslow (.inr (by
+      by_contra hc
+      exact F32.nan_not_fin hx (F32.fin_of_magword (by omega))))]
+    exact hs.2.2.2.1 x hx
+  · rw [hslow (.inl (F32.word_zero hx h0))]; exact hs.2.2.2.2 x hx h0
 
 end Mathri.Sinh.Tanh

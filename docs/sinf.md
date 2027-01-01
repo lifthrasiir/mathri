@@ -50,6 +50,21 @@ The SPMD versions keep the former program, as a row would be eight gathers.
 
 On an Intel Xeon at 2.1 GHz (a virtual machine, GCC, `|x| ≤ π/2`, time-stamp counter cycles, the best of several runs), latency / throughput, against the former `cr` program: 33.4 / 8.5 against 37.8 / 11.3.
 
+### The row kernel in the directed modes
+
+With FMA, the scalar `mathri_sinf_cr` runs the same rows in round-down, round-up and round-toward-zero too, for 2<sup>-12</sup> ≤ |x| < 2<sup>20</sup> ([`Mathri/Sin/F32/AnyMode/RowDir.lean`](../Mathri/Sin/F32/AnyMode/RowDir.lean)), in the caller's mode:
+
+    z = x·(64/π);  n = rint(z)                 to nearest whatever the mode: FRINTN, FCVTNS, ROUNDSD
+    r = fma(fma(x, 64/π, -n), 2^-6, x·Q)       1/π = P + Q
+    (float)ksin(n mod 128, r)
+
+* Adding a constant, as in round-to-nearest, would round the index in the direction of the mode and make `r` up to a whole step long. `mathri_rintd` and `mathri_rintw` ([`Mathri/IR/PrimNear.lean`](../Mathri/IR/PrimNear.lean)) round to nearest in every mode.
+* Each operation errs by at most twice its error to nearest. The value before the last rounding is within `(2^-48 - 2^-60)·|sin x|` of `sin x` (`Mathri.Sin.Row.kerD_err`), which the axiom `sinf_cell` of the [CellPoly program](#cellpoly) allows, so that the conversion in the caller's mode is the directed rounding.
+* The exceptions are those of the CellPoly program, in its table. At the other inputs that the axiom lists, the kernel rounds as CellPoly's does in every mode, which the kernel of Lean evaluates (`Mathri.Sin.F32.CR.RowCert`).
+* Everything else runs the CellPoly program. The theorem for every mode is `Mathri.Sin.F32.CR.RowInst.sinf_spec`.
+
+The scalar `mathri_sinf_p0`, `_p3` and `_p12` with FMA return this program outside round-to-nearest (`Mathri.Sin.F32.CrAlt`), on the axiom `sinf_cell`; their SPMD versions return those of `mathri_sinf_p0_any`. `mathri_cosf_*` do the same with the row 32 further on.
+
 ### The scalar `pN`
 
 With FMA, the scalar `mathri_sinf_p0`, `p3` and `p12` run one shell on the same rows for 2<sup>-12</sup> ≤ |x| < 2<sup>20</sup> ([`Mathri/Sin/F32/RowShell.lean`](../Mathri/Sin/F32/RowShell.lean)), with the reduction in binary64 ([`Red20.lean`](../Mathri/Sin/F32/Red20.lean)):
@@ -62,7 +77,7 @@ With FMA, the scalar `mathri_sinf_p0`, `p3` and `p12` run one shell on the same 
 * The reduction leaves nothing to see: what it errs next to a multiple of π is below 2<sup>-35</sup> of the result (`red20`, `rwY_spec`).
 * The truncation of the cubic is up to 0.41 ulp in row 1 ([`P0/Row.lean`](../Mathri/Sin/F32/P0/Row.lean)), so that with the last rounding the result is faithful. `p3` runs the cubic too; the quadratic of `p12` is within 2<sup>12</sup> ulps ([`P12/RowFn.lean`](../Mathri/Sin/F32/P12/RowFn.lean)).
 
-No axiom is used. Elsewhere, by a call that is not cold, they run the program of `mathri_sinf_cr` without FMA and without its hard cases (`Mathri.NoFma.sinfP0`), also faithful. Over all 2<sup>32</sup> inputs the largest error is 0.858 ulp for `p0` and `p3`, and 1323 ulp for `p12`. The SPMD versions keep the binary32 programs of [Programs](#programs): a row would be four gathers. Outside round-to-nearest all three return `mathri_sinf_p0_any` (theorems `Mathri.Registry.sinf_p0_scalar_any` and so on).
+No axiom is used. Elsewhere, by a call that is not cold, they run the program of `mathri_sinf_cr` without FMA and without its hard cases (`Mathri.NoFma.sinfP0`), also faithful. Over all 2<sup>32</sup> inputs the largest error is 0.858 ulp for `p0` and `p3`, and 1323 ulp for `p12`. The SPMD versions keep the binary32 programs of [Programs](#programs): a row would be four gathers. Outside round-to-nearest the scalar ones return [`mathri_sinf_cr`](#the-row-kernel-in-the-directed-modes) and the SPMD ones `mathri_sinf_p0_any`.
 
 On a cloud virtual machine with an Intel Xeon at 2.3 GHz (AVX-512; clang 18, `-O3 -march=native`), in ticks of the time stamp counter, latency / throughput, `|x| ≤ π/2`, the former scalar program (for `p0` that of `cr`) and the new one, the minimum of 60 rounds in one process (the M4 timings above are those of the former programs):
 

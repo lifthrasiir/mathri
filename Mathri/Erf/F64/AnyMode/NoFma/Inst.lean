@@ -17,11 +17,11 @@ namespace Mathri.Erf.F64.AnyMode.NoFma.Inst
 
 open Mathri.IR Mathri.Erf Mathri.F64 FloatLib.Floats
 
-theorem rows_ok : NfRowsOK F64.Row.Data.T :=
+theorem rows_ok : NfRowsOK false F64.Row.Data.T :=
   ⟨Cert.cells, 8, 100, 16, 1 / 2 ^ 66, Cert.z⟩
 
 /-- The fast path of `mathri_erf_cr`. -/
-def dirFn : Fn1D := erfNfDirFn F64.Row.Data.T "mathri_erf_cr_any"
+def dirFn : Fn1D := erfNfDirFn false F64.Row.Data.T "mathri_erf_cr_any"
 
 /-- The fast path of `mathri_erf_cr` without FMA in the directed modes, on `2^-1022 ≤ |x| < 2^1024`. -/
 def altDir : AltDir64 where
@@ -42,10 +42,10 @@ def altDir : AltDir64 where
 
 set_option compiler.extract_closed false in
 /-- The program of `mathri_erf_in` without FMA. -/
-def inFn : Fn1DI := erfNfInFn F64.Row.Data.T "mathri_erf_in"
+def inFn : Fn1DI := erfNfInFn false F64.Row.Data.T "mathri_erf_in"
 
 theorem inFn_spec (m : Mode) : ErfSpec64In (inFn.runM m) := by
-  rw [show inFn.runM m = nfInM m F64.Row.Data.T from funext fun x => erfNfInFn_runM m _ _ x]
+  rw [show inFn.runM m = nfInM false m F64.Row.Data.T from funext fun x => erfNfInFn_runM false m _ _ x]
   exact nfIn_ok rows_ok m
 
 /-- `mathri_erf_in` without FMA in every rounding mode. -/

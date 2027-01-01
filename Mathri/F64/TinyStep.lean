@@ -237,7 +237,7 @@ private theorem oneVal : Fin64 (ExecFloat.Binary.ofNatBits 0x3ff0000000000000 : 
   push_cast at this; exact this
 
 /-- The core: `v` on the side of `x` where `x + t` lies, less than `|x|/2^53` away, rounds as `x + t`. -/
-private theorem step_core {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {x v t : ℝ}
+theorem step_core {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {x v t : ℝ}
     (hx : OnGrid x) (hlo : 2 ^ (-1020 : ℤ) ≤ |x|) (hhi : |x| ≤ 2 ^ (900 : ℤ))
     (htx : |t| < |x| / 2 ^ 53) (hside : 0 < (v - x) * t) (hclose : |v - x| < |x| / 2 ^ 53)
     {y : Binary64} (fy : Fin64 y) (vy : val y = Model.roundAt fmt (x + t) m) : IsRound m v y := by

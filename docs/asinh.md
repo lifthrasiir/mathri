@@ -107,7 +107,7 @@ With `a = |x|` and the sign put back (`Mathri/Asinh/F64/AtanhFn.lean`):
 
 ### The fast paths of `cr`
 
-With FMA, the three `cr` programs run the fast path of `log_cr` ([log.md](log.md#the-fast-path-of-cr)) on an argument `X + T` of their own, theorems `Mathri.Asinh.F64.CR.Gen.asinh_cr`, `acosh_cr` and `atanh_cr` (`Mathri/Asinh/F64/CR/*Fast*X*.lean`). Where its rounding test fails, and on the inputs left out below, each calls the program of the next sections (work versions `mathri_<f>_cr_base2`). Without FMA there is [a fast path of the same kind](#the-fast-paths-without-fma).
+With FMA, the three `cr` programs run the fast path of `log_cr` ([log.md](log.md#the-fast-path-of-cr)) on an argument `X + T` of their own, theorems `Mathri.Asinh.F64.CR.Gen.asinh_cr`, `acosh_cr` and `atanh_cr` (`Mathri/Asinh/F64/CR/*Fast*X*.lean`). `asinh` and `atanh` first return `x` itself below 2<sup>-26</sup> and 2<sup>-27</sup> in line (`tinyCrFn`, [`TinyFn.lean`](../Mathri/Asinh/F64/CR/TinyFn.lean)): a vector of log-uniform inputs would else nearly always hold one for the slow path. Where its rounding test fails, and on the inputs left out below, each calls the program of the next sections (work versions `mathri_<f>_cr_base2`). Without FMA there is [a fast path of the same kind](#the-fast-paths-without-fma).
 
 | Function | Inputs | `X + T` | Then |
 |---|---|---|---|

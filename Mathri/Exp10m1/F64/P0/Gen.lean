@@ -2,8 +2,8 @@
 `mathri_exp10m1_p0`: the binary64 `exp10m1`, faithful in round-to-nearest with no axiom, around
 the kernels of the binary64 `exp10` (`Mathri.Exp10.F64.Inst`): with FMA (`e10Ker64`) and without
 (`e10nKer64`), each proved on its own (`Mathri.Exp10m1.p0EFn_spec`).
-With FMA the kernel of `Mathri.Exp10m1.ker10` (`Mathri.Expm1.m1WPFn`) comes first, and `full` is the
-slow path.
+With FMA the kernel of `Mathri.Exp10m1.ker10` (`Mathri.Expm1.m1WPFn`) comes first, then the tiny and the huge
+arguments (`ends10Fn`), and `full` is the slow path.
 Without FMA `Mathri.Exp10m1.kerN10` (`Mathri.Expm1.m1WPFn`) comes before `fullNoFma`.
 -/
 module
@@ -17,6 +17,7 @@ public import Mathri.Exp2.F64.CR.QuickHData
 public import Mathri.Exp10m1.F64.Ker
 public import Mathri.Exp10m1.F64.NoFma.Ker
 public import Mathri.Exp10m1.F64.Quick
+public import Mathri.Exp10m1.F64.PnEnds
 
 @[expose] public section
 
@@ -35,12 +36,12 @@ def full : CertifiedExp10m1 where
 /-- `mathri_exp10m1_p0`: faithful. -/
 def certified : CertifiedExp10m1 where
   fn := m1WPFn true (ker10 Mathri.Exp2.F64.CR.QuickHData.H512) quick10mLoP0 quick10mHiW quick10mHpW
-    (m1NegFn quick10mwn full.fn)
+    (ends10Fn (m1NegFn quick10mwn full.fn))
     "mathri_exp10m1_p0"
   p := 0
   theorem_ := "Mathri.Exp10m1.F64.P0.Gen.certified"
-  sound := quick10mP0_spec true (fun _ => ker10_ok Mathri.Exp2.F64.CR.QuickHData.tabOK Mathri.Exp2.F64.CR.QuickHData.shortOK)
-    (by unfold macβ; norm_num) full.sound _
+  sound := quick10mP0_core true (fun _ => ker10_ok Mathri.Exp2.F64.CR.QuickHData.tabOK Mathri.Exp2.F64.CR.QuickHData.shortOK)
+    (by unfold macβ; norm_num) (ends10_spec le_rfl (quick10mNeg_spec full.sound)) _
 
 /-- The slow path without FMA: the program over the whole range. -/
 def fullNoFma : CertifiedExp10m1 where

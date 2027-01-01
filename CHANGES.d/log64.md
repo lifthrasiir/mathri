@@ -4,10 +4,9 @@
 
 * `Mathri/F64/ModeNudge.lean` (new): `nudgeDD`, a faithful ending of `h + l` in the directed modes that costs one FMA of latency; `addM_four`, `h + l` alone within 4 ulps.
 * `Mathri/Log/F64/AnyMode/PnFn.lean`, `PnSpec.lean` (new): the `pN` in the directed modes on the kernel of `cr`'s fast path.
-* `Mathri/Log/F64/AnyMode/CrKer.lean`: `lcrKer_spec`, the errors of that kernel by themselves; `lcrEnd_spec` follows, with its statement unchanged.
 * `Mathri/Log/F64/AnyMode/CrSpec.lean`: `lcr_vals` public; `lcrFront_hvM`, a closer bound of `v²`; `lcrLg_parts`, `lcrLg_front` with the parts of `a` (`lcrLg_front` keeps its statement).
 * `Mathri/Log/F64/CR/Base2.lean` (new): the front of the kernel in base 2, without its products by 1 and 0, in any mode.
-* `Mathri/Log/F64/CR/Tail.lean` (new): the tail of the kernel in a base other than `e` with two operations fewer, in any mode; all programs below run on it.
+* `Mathri/Log/F64/CR/Tail.lean` (new): the tail of the kernel in a base other than `e` with two operations fewer, in any mode, and `lcrKer_spec`, the errors of the kernel of `CrKer.lean` by themselves (`CrKer.lean` is unchanged); all programs below run on it.
 * `Mathri/Log/F64/CR/Quick.lean` (new): `cr`'s fast path with a floating-point rounding test, that front and that tail.
 * `Mathri/Log/F64/AnyMode/CrQuick.lean` (new): the first try of `cr` in the directed modes, with the same savings as in round-to-nearest; `CrInst.lean` of the three bases runs it. `lcrFn` and `lcrTest` stay as they were for `log1p`, `asinh` and `lgamma`.
 * `Mathri/Log/F64/AnyMode/Inst.lean`, and those of `Log2` and `Log10`: `p0`, `p1` run the new program with `nudgeDD`, the other `pN` with the plain sum. Names and registrations are unchanged.

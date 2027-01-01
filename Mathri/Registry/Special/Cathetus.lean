@@ -8,6 +8,7 @@ public import Mathri.Special.Cathetus.Promise
 public import Mathri.Special.Cathetus.F32.CR.Gen
 public import Mathri.Special.Cathetus.F32.IN.Gen
 public import Mathri.Special.Cathetus.F64.P0.Gen
+public import Mathri.Special.Cathetus.F64.AnyMode
 
 @[expose] public section
 
@@ -30,6 +31,8 @@ def cathetus : Fam where
 def cathetusEntries : Entries where
   fams := [cathetusf, cathetus]
   inFams := [⟨Cathetus.cathetusfIn, Cathetus.ofCathetusfIn Cathetus.F32.IN.Gen.cathetusf_in⟩]
+  -- what `mathri_cathetus_p0` runs outside round-to-nearest, with FMA
+  tryModes := [Cathetus.F64.AnyMode.alt]
   dirs32Of2 := [
     ⟨"cathetusf", .mk Cathetus.cath, fun x y => |y| ≤ |x|, Cathetus.cathetusfIn,
       Cathetus.ofCathetusfIn Cathetus.F32.IN.Gen.cathetusf_in,

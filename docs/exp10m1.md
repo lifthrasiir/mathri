@@ -67,6 +67,8 @@ The public `p8`, with FMA and without; `p9` and the weaker accuracies run [`math
     |x| < 2^-7          mathri_exp10m1_p0(x)
     otherwise           mathri_exp10_p1(x) - 1
 
+With FMA one test of `|x|` leads to `exp10_p1(x) - 1` for `2^-7 ≤ |x| < 309`, and the huge arguments go to `p0` too (`e10m1MidFn`, [`PnEnds.lean`](../Mathri/Exp10m1/F64/PnEnds.lean)): there, behind its fast path, `|x| < 2^-56` and `309 ≤ |x|` share a block without a branch between them (`ends10Fn`), selecting among `x·c + 2x`, `c` the binary64 next to `ln 10 - 2`, `+∞` and `-1`.
+
 From `2^-7` up in magnitude `10^x ≤ 57·|10^x - 1|` (`e10_le_57`), so `exp10_p1`'s 2 ulp and the subtraction give `114·2 + 2 = 230` ulp. Overflow: `10^x - 1 ≥ 2^1024` puts `x·log 10` above `1024·log 2`, where `exp10` gives `+∞`; below it no binary64 `x` has `10^x` between `2^1024` and `2^1024 + 1` (`e10_dom`). Without FMA both parts are their FMA-free programs. In the directed modes the tier runs behind the mode guard, as `p0`. `exp10` has no program faster than `p1`, so `exp10m1` has no aggressive tier.
 
 ## Correct rounding
@@ -108,7 +110,7 @@ The TMD axiom: `Mathri.TMD.exp10m1_tmd` (`Mathri/Exp10m1/F64/CR/TMD.lean`): `Mat
 
 ## Directed rounding modes
 
-With FMA and `|x| < 307`, `exp10m1` first runs the program of [`expm1`](expm1.md#directed-rounding-modes) in the caller's mode, on `x·ln 10` as a double-double and with the kernel of `exp10_cr` ([`Mathri/Exp10m1/F64/AnyMode/`](../Mathri/Exp10m1/F64/AnyMode/), [why](../DEVELOPING.md#no-change-of-mode-in-the-directed-modes)); `cr` from 2<sup>-56</sup> on. What follows is about the other inputs of `cr`, and those its test leaves undecided.
+With FMA, outside round-to-nearest, `exp10m1` runs the program of [`expm1`](expm1.md#directed-rounding-modes) in the caller's mode on every finite `x` ([`WideInst.lean`](../Mathri/Exp10m1/F64/AnyMode/WideInst.lean), [why](../DEVELOPING.md#no-change-of-mode-in-the-directed-modes)), on `x·ln 10` as a double-double and with the kernel of `exp10_cr`; `cr` from 2<sup>-1021</sup> on. Its ends are those of [`exp2m1`](exp2m1.md#another-program-in-the-directed-modes), but that `p0` takes `y = x·c + 2x` with `c` the binary64 next to `ln 10 - 2`, as the binary64 next to `ln 10` is off by nearly half an ulp (`mulFix2_close`). What follows is about the other inputs of `cr`, and those its test leaves undecided.
 
 Without FMA, in the directed modes, the `pN` use the kernel of `exp10` in the middle of the range. At `x ≥ 2048` they return positive infinity with overflow and at `x ≤ -2048` they return −1, for finite inputs. The CR and interval programs keep their own tests. From 2<sup>-1021</sup> in magnitude, `cr` tries a rounding test and `_in` a two-ended test. On disagreement they use the mode switch ([`Mathri/Exp10m1/F64/AnyMode/NoFma/`](../Mathri/Exp10m1/F64/AnyMode/NoFma/)).
 

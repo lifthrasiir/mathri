@@ -1,21 +1,15 @@
 /-
-`mathri_atanh_p0` outside round-to-nearest (`Mathri.AltMode64`): in round-down, round-up and
-round-toward-zero, on `|x| < 1` (read off the word, which also excludes NaN and `±∞`), the program
-of every mode (`Mathri.Asinh.atmFn`, printed as `mathri_atanh_p0_any`), faithful (`atm_spec`) and
-keeping `±0`; elsewhere `p0`'s program in round-to-nearest, which keeps the ends of
-`AtanhEnds64` (`±1`, `|x| > 1`, NaN). With FMA only: the program of every mode needs it.
+The promise of `atanh` of binary64 for a program that runs another one, right in round-down, round-up and
+round-toward-zero, below a bound on `|x|` (`atanh_alt64_spec`).
 -/
 module
 
-public import Mathri.Asinh.F64.AnyMode.AtanhFn
 public import Mathri.Asinh.F64.P0.Gen
 public import Mathri.Asinh.F64.P2.Gen
 public import Mathri.Asinh.Promise
 public import Mathri.Promise.Alt64
 public import Mathri.Asinh.F64.P26.Gen
 public import Mathri.Asinh.F64.P1.Inst
-public import Mathri.Log2.F64.AnyMode.Inst
-import Mathri.Asinh.F64.AnyMode.AtanhPath
 import Mathri.F64.Sign
 import Mathri.F64.Bits
 import Mathri.F64.Word
@@ -86,54 +80,5 @@ theorem atanh_alt64_spec {f g : Fn1D} {p : ℤ} (hp : 0 ≤ p) (hf : AtanhSpec64
     · obtain ⟨hd, he⟩ := hdir x hc'
       rw [he]; exact hz m hd x hx h0
     · rw [hrn x hc']; exact hzero x hx h0
-
-/-- The program of every mode, printed as `name`. -/
-def anyAtanh (name : String) : Fn1D := atmFn Log2.F64.Data.W name
-
-theorem anyAtanh_spec (name : String) (m : Mode) (hm : m = .down ∨ m = .up ∨ m = .towardZero)
-    (x : Binary64) (hx : Fin64 x) (hx1 : |val x| < 1) :
-    Fin64 ((anyAtanh name).runM m x) ∧
-      |val ((anyAtanh name).runM m x) - Real.artanh (val x)| ≤ ulp (Real.artanh (val x)) := by
-  unfold anyAtanh; rw [atmFn_runM]
-  exact atm_spec Log2.F64.Inst.inst Log2.F64.Inst.pinst Log2.F64.AnyMode.Inst.lhOK hm hx hx1
-
-theorem anyAtanh_zero (name : String) (m : Mode) (_ : m = .down ∨ m = .up ∨ m = .towardZero)
-    (x : Binary64) (hx : Fin64 x) (h0 : val x = 0) : (anyAtanh name).runM m x = x := by
-  unfold anyAtanh; rw [atmFn_runM]
-  unfold atmF
-  rw [sp64_absW, sp64_zero hx h0]
-  norm_num
-
-/-- `mathri_atanh_p0`, `anyAtanh` (as `mathri_atanh_p0_any`) outside round-to-nearest. -/
-def atanh_p0 : AltMode64 :=
-  ⟨atanh, atanhOn64, fun _ a => by cases a <;> exact Iff.rfl, ofAtanh Asinh.F64.P0.Gen.atanh_p0,
-    anyAtanh "mathri_atanh_p0_any", wAtanhAny,
-    fun m hm => atanh_alt64_spec le_rfl Asinh.F64.P0.Gen.atanh_p0.sound (anyAtanh_spec _)
-      (anyAtanh_zero _) m hm,
-    "Mathri.Asinh.F64.AnyMode.AtanhInst.atanh_p0"⟩
-
-/-- `mathri_atanh_p1`, `anyAtanh` (as `mathri_atanh_p1_any`) outside round-to-nearest. -/
-def atanh_p1 : AltMode64 :=
-  ⟨atanh, atanhOn64, fun _ a => by cases a <;> exact Iff.rfl, ofAtanh Asinh.F64.P1.Inst.atanh_p1,
-    anyAtanh "mathri_atanh_p1_any", wAtanhAny,
-    fun m hm => atanh_alt64_spec (by decide) Asinh.F64.P1.Inst.atanh_p1.sound (anyAtanh_spec _)
-      (anyAtanh_zero _) m hm,
-    "Mathri.Asinh.F64.AnyMode.AtanhInst.atanh_p1"⟩
-
-/-- `mathri_atanh_p2`, `anyAtanh` (as `mathri_atanh_p2_any`) outside round-to-nearest. -/
-def atanh_p2 : AltMode64 :=
-  ⟨atanh, atanhOn64, fun _ a => by cases a <;> exact Iff.rfl, ofAtanh Asinh.F64.P2.Gen.atanh_p2,
-    anyAtanh "mathri_atanh_p2_any", wAtanhAny,
-    fun m hm => atanh_alt64_spec (by decide) Asinh.F64.P2.Gen.atanh_p2.sound (anyAtanh_spec _)
-      (anyAtanh_zero _) m hm,
-    "Mathri.Asinh.F64.AnyMode.AtanhInst.atanh_p2"⟩
-
-/-- `mathri_atanh_p26`, `anyAtanh` (as `mathri_atanh_p26_any`) outside round-to-nearest. -/
-def atanh_p26 : AltMode64 :=
-  ⟨atanh, atanhOn64, fun _ a => by cases a <;> exact Iff.rfl, ofAtanh Asinh.F64.P26.Gen.atanh_p26,
-    anyAtanh "mathri_atanh_p26_any", wAtanhAny,
-    fun m hm => atanh_alt64_spec (by decide) Asinh.F64.P26.Gen.atanh_p26.sound (anyAtanh_spec _)
-      (anyAtanh_zero _) m hm,
-    "Mathri.Asinh.F64.AnyMode.AtanhInst.atanh_p26"⟩
 
 end Mathri.Asinh.F64.AnyMode.AtanhInst

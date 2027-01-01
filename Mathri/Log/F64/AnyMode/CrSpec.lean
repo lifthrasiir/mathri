@@ -96,7 +96,7 @@ theorem lcr_vals (m : Mode) {P : LFWords} {L : ℝ} {x : Binary64} {k : ℤ} {r 
   linarith only [this, r1, r2', hXlo, hlo, hs0]
 
 /-- The sizes of `s`, `v` and `t` against `|s + t|`. -/
-private theorem lcr_sizes {s v t : ℝ} (hv : |v| ≤ 23 / 4000) (hts : s = 0 ∨ |t| ≤ 3 / 4 * |s|)
+theorem lcr_sizes {s v t : ℝ} (hv : |v| ≤ 23 / 4000) (hts : s = 0 ∨ |t| ≤ 3 / 4 * |s|)
     (h0 : s = 0 → 39 / 100 * |v| ≤ |t| + 1 / 2 ^ 200 ∧ 1 / 2 ^ 53 ≤ |v|)
     (h1 : s ≠ 0 → 32 / 10000 ≤ |s|) :
     1 / 2 ^ 60 ≤ |s + t| ∧ |s| ≤ 4 * |s + t| ∧ |v| ≤ 8 * |s + t| ∧ v * v ≤ |s + t| / 24 := by

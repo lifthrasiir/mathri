@@ -9,6 +9,7 @@ public import Mathri.Pi.F64.Inst
 public import Mathri.Pi.F64.IN.Inst
 public import Mathri.Pi.F64.RowFn
 public import Mathri.Pi.F64.TauFn
+public import Mathri.Pi.F64.TauEnds
 public import Mathri.Pi.F64.RowsData
 import Mathri.Sin.F64.CR.FastTable
 
@@ -68,17 +69,21 @@ def cospi_in : CertifiedPi64In where
 
 def tanpi_p0 : CertifiedPi64 where
   which := .tan
-  fn := tauP0Fn T.ws (ppFn T.ws .tan "mathri_tanpi_p0") "tanpi_p0_slow" "mathri_tanpi_p0"
+  fn := tauP0Fn T.ws (tauEndsP0Fn (ppFn T.ws .tan "mathri_tanpi_p0") "tanpi_p0_slow" "tanpi_p0_ends")
+    "tanpi_p0_ends" "mathri_tanpi_p0" .hot
   p := some 0
   theorem_ := "Mathri.Pi.F64.RowInst.tanpi_p0"
-  sound := tauP0Fn_spec T_ok d1TabCR_ok Mathri.Tan.T_rot (ppFn_spec ker_ok d1_ok .tan _) _ _
+  sound := tauP0Fn_spec T_ok d1TabCR_ok Mathri.Tan.T_rot
+    (tauEndsP0Fn_spec (by norm_num) (ppFn_spec ker_ok d1_ok .tan _) _ _) _ _ _
 
 def tanpi_cr : CertifiedPi64 where
   which := .tan
-  fn := tauCRFn T.ws tanpi_crDd.fn "tanpi_cr_stage2" "mathri_tanpi_cr"
+  fn := tauCRFn T.ws tanpi_crDd.fn "tanpi_cr_stage2" (tauEndsCRFn tanpi_crDd.fn "tanpi_cr_stage2" "tanpi_cr_ends")
+    "tanpi_cr_ends" "mathri_tanpi_cr" .hot
   p := none
   theorem_ := "Mathri.Pi.F64.RowInst.tanpi_cr"
-  sound := tauCRFn_spec T_ok d1TabCR_ok Mathri.Tan.T_rot tanpi_crDd.sound _ _
+  sound := tauCRFn_spec T_ok d1TabCR_ok Mathri.Tan.T_rot tanpi_crDd.sound _
+    (tauEndsCRFn_spec tanpi_crDd.sound _ _) _ _ _
   axiom_ := some "Mathri.TMD.tanpi_tmd, Mathri.TMD.pix_tmd"
 
 set_option compiler.extract_closed false in

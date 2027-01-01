@@ -74,7 +74,14 @@ The scheme is a chain, so the time grows with `|x|`. An asymptotic form for larg
   hash;
 - otherwise the series.
 
-Outside round-to-nearest, `mathri_i0f_p0` and `mathri_i1f_p0` run `…_p0_any`: the series of the `p0` programs in binary64 in the caller's mode, rounded to nearest on its words, within an ulp in every mode with no axiom ([`Mathri/Special/BesselI/F32/P0/Any.lean`](../Mathri/Special/BesselI/F32/P0/Any.lean)).
+Below `2^-13` and from the overflow threshold on, which is most of the domain on a logarithmic scale, `_p0` takes one pass without
+a branch (`Mathri.Special.BesselI.spIR`): `1` or `x/2`, or the infinity or NaN, is selected by the word of `x`.
+
+Outside round-to-nearest, `mathri_i0f_p0` and `mathri_i1f_p0` run `…_p0_any`: the series of the SPMD `p0` programs in binary64
+in the caller's mode, times `1 ± 2^-25` against the direction of the mode, and the hardware's conversion to binary32
+([`Mathri/Special/F32/DirRnd.lean`](../Mathri/Special/F32/DirRnd.lean), described in [besselk.md](besselk.md#outside-round-to-nearest)). `i1f`
+takes the series at `|x|` and has the sign of `x` in that factor. They are within an ulp in every mode, with no axiom
+([`Mathri/Special/BesselI/F32/P0/Any.lean`](../Mathri/Special/BesselI/F32/P0/Any.lean)).
 
 ## Proof
 

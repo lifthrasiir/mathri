@@ -1,5 +1,5 @@
 /-
-The FMA-free variant of the neighbour test in `Mathri.Log1p.F32.IN.Gen`, with a product and a
+The FMA-free variant of `Mathri.Log1p.F32.IN.Gen`, with a product and a
 sum per FMA. Kept for comparisons. The registry uses `Mathri.Log1p.F32.IN.Inst` directly.
 -/
 module

@@ -181,6 +181,9 @@ structure Red (u : BitVec 64) (v W V : ℝ) : Prop where
   w : |W| ≤ 16 / 10000
   fs : Fin64 (cbSig u)
   fr : Fin64 (cbR u)
+  r1 : 1 / 2 < val (cbR u)
+  r2 : val (cbR u) ≤ 1
+  rM : ∃ n : ℤ, val (cbR u) = n / 2 ^ 9
   t : |val (cbSig u) * val (cbR u) - 1| ≤ 299 / 65536
   fl : Fin64 (rL u)
   l : |val (rL u)| ≤ 1 / 2 ^ 53
@@ -244,7 +247,10 @@ private theorem red' {w : ℕ} (hw : w < 2 ^ 64) (h1 : 2 ^ 52 ≤ w % 2 ^ 63)
       (Data.T.getD (2 * (128 * i + j) + 1) 0).toNat : Binary64) := by linarith only [ls.1, e53]
   have hV3 := (ratio (mul_pos (by linarith only [g1]) l0) hR.r1 c0 M0 hl.cube (by norm_num)).trans
     (show _ ≤ (1 : ℝ) / 2 ^ 90 by norm_num)
-  rw [← eR] at hMr hV3 fr
+  have r1 := hR.r1
+  have r2 := hR.r2
+  have rM := hR.rM
+  rw [← eR] at hMr hV3 fr r1 r2 rM
   have hls := hl.small
   rw [← eL] at fl hV3 l0 hls
   have hσ : rcbrtR ((if w < 2 ^ 63 then (1 : ℝ) else -1) * wordAbs (w % 2 ^ 63)) =
@@ -274,7 +280,7 @@ private theorem red' {w : ℕ} (hw : w < 2 ^ 64) (h1 : 2 ^ 52 ≤ w % 2 ^ 63)
     have := G0.ne'
     have := l0.ne'
     field_simp
-  refine ⟨Y / G - 1, Y / (G * (1 + val (rL (BitVec.ofNat 64 w)))) - 1, fG, ?_, ?_, ?_, ?_, fs, fr,
+  refine ⟨Y / G - 1, Y / (G * (1 + val (rL (BitVec.ofNat 64 w)))) - 1, fG, ?_, ?_, ?_, ?_, fs, fr, r1, r2, rM,
     hMr, fl, hls, hWV, hVs, by rwa [add_sub_cancel]⟩
   · rw [hab]
     have := mul_le_mul g1 k1 (two_zpow_pos _).le G0.le
