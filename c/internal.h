@@ -3831,8 +3831,6 @@ MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD uint64_t mathri_cbrt_side(uint64_t M, 
 MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_cbrt_p15_slow(double x);
 MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD mv_f64x4 mathri_cbrt_p15_slow_lanes_x4(mv_f64x4 x, mv_mx4 act);
 MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD mv_f64x8 mathri_cbrt_p15_slow_lanes_x8(mv_f64x8 x, mv_mx8 act);
-MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD mv_u64x4 mathri_cbrt_side_lanes_x4(mv_u64x4 M, mv_u64x4 B, mv_mx4 act);
-MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD mv_u64x8 mathri_cbrt_side_lanes_x8(mv_u64x8 M, mv_u64x8 B, mv_mx8 act);
 MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD uint64_t mathri_rsqrt_side(uint64_t M, uint64_t b);
 MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD mv_u64x4 mathri_rsqrt_side_lanes_x4(mv_u64x4 M, mv_u64x4 b, mv_mx4 act);
 MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD mv_u64x8 mathri_rsqrt_side_lanes_x8(mv_u64x8 M, mv_u64x8 b, mv_mx8 act);

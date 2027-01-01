@@ -12,7 +12,7 @@
 
 static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED double mathri_exp_any_nf_wide(double x) {
   MATHRI_FP_EXCEPT
-  static const double k_f64_tab[7] MATHRI_POOL_ALIGN(7 * sizeof(double)) = {0x1.5555555555555p-3, 0x1.5555555555555p-5, 0x1.1111111111111p-7, -0x1.62e42fef8p-1, -0x1.1cf79abc9e3b4p-36, 0x1.8p43, 0x1.71547652b82fep0};
+  static const double k_f64_tab[9] MATHRI_POOL_ALIGN(9 * sizeof(double)) = {0x1.5555555555555p-3, 0x1.5555555555555p-5, 0x1.1111111111111p-7, -0x1.62e42fef8p-1, -0x1.1cf79abc9e3b4p-36, 0x1.8p43, 0x1.71547652b82fep0, 0x1p1023, 0x0.0000000000001p-1022};
   const double *k_f64 = k_f64_tab;
   MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
@@ -22,7 +22,9 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED double mathri_exp_any_nf_wide(d
   const double kd4 = k_f64[4];
   const double kd5 = k_f64[5];
   const double kd6 = k_f64[6];
-  if (mathri_expect(mathri_abits64(x) < UINT64_C(0x4085900000000000), 1)) {
+  const double kd7 = k_f64[7];
+  const double kd8 = k_f64[8];
+  if (mathri_expect((mathri_bits64(x) << 1) - UINT64_C(0x78e0000000000000) < UINT64_C(0x82b200000000000), 1)) {
     // e^x for |x| < 690 in any rounding mode: s = 1.5*2^43 + n/512.
     const double s = x * kd6 + kd5;
     const double k = s - kd5;
@@ -44,8 +46,14 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED double mathri_exp_any_nf_wide(d
     const double e = t - y + a;
     return y + (e + e);
   } else {
-    // Beyond the fast program's range: the accurate path next to its ends.
-    return mathri_exp_any_nf_wide_frame_far(x);
+    if ((mathri_bit32(mathri_abits64(x) - UINT64_C(0x4085900000000000) < UINT64_C(0x1a700000000000)) | mathri_nbit32(mathri_abits64(x) < UINT64_C(0x7ff0000000000000))) == 0) {
+      mathri_flag_overflow_d(mathri_seld_lt64(mathri_bits64(x) - UINT64_C(0x40a0000000000000), UINT64_C(0x3f50000000000000), kd7, 0.0));
+      mathri_flag_underflow_d(mathri_seld_lt64(mathri_bits64(x) - UINT64_C(0xc0a0000000000000), UINT64_C(0x3f50000000000000), kd8, 0.0));
+      return mathri_seld_lt64(mathri_abits64(x), UINT64_C(0x3c70000000000000), 0x1p0, mathri_seld_pos64(mathri_bits64(x), mathri_double(UINT64_C(0x7ff0000000000000)), 0.0));
+    } else {
+      // Beyond the fast program's range: the accurate path next to its ends.
+      return mathri_exp_any_nf_wide_frame_far(x);
+    }
   }
 }
 

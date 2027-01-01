@@ -6,6 +6,44 @@
 #include "../inline/mul128_mrr_x4.h"
 #include "../inline/mul128_mrr_x8.h"
 
+static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED mv_u64x4 mathri_cbrt_side_lanes_x4(mv_u64x4 M, mv_u64x4 B, mv_mx4 act) {
+  uint64_t v0[4];
+  mv_store_u64x4(v0, M);
+  uint64_t v1[4];
+  mv_store_u64x4(v1, B);
+  uint64_t v3[4] = {0};
+  int32_t v5[4];
+  mv_store_mx4(v5, act);
+  MV_UNROLL
+  for (int v2 = 0; v2 < 4; v2++) {
+    if (v5[v2]) {
+      const uint64_t v4 = mathri_cbrt_side(v0[v2], v1[v2]);
+      v3[v2] = v4;
+    }
+  }
+  const mv_u64x4 v6 = mv_load_u64x4(v3);
+  return v6;
+}
+
+static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED mv_u64x8 mathri_cbrt_side_lanes_x8(mv_u64x8 M, mv_u64x8 B, mv_mx8 act) {
+  uint64_t v0[8];
+  mv_store_u64x8(v0, M);
+  uint64_t v1[8];
+  mv_store_u64x8(v1, B);
+  uint64_t v3[8] = {0};
+  int32_t v5[8];
+  mv_store_mx8(v5, act);
+  MV_UNROLL
+  for (int v2 = 0; v2 < 8; v2++) {
+    if (v5[v2]) {
+      const uint64_t v4 = mathri_cbrt_side(v0[v2], v1[v2]);
+      v3[v2] = v4;
+    }
+  }
+  const mv_u64x8 v6 = mv_load_u64x8(v3);
+  return v6;
+}
+
 /* mathri_impl_cbrt_cr_int: mathri_cbrt_cr_int, correctly rounded (work version).
    Lean: Mathri.Cbrt.F64.CR.GenInt.cr
    Only with hardware FMA (MATHRI_FMA). */

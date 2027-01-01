@@ -6,8 +6,8 @@
 # Windows (2026-12-16). mathri-emit on Linux: 12.7 GB, 11 minutes (2026-12-24).
 mathri-emit         16
 MathriEmit          16
-# 17.4 GB (2026-12-30).
-mathri-emit-special 20
+# 20.8 GB (2027-01-01).
+mathri-emit-special 24
 diff-eval*          16
 tests.DiffEval*     16
 
