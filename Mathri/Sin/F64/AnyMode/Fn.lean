@@ -1,10 +1,8 @@
 /-
-The binary64 `sin` and `cos` of every rounding mode, as MathriIR programs and their Lean models: for
-`|x| < 2^29`, the reduction (`Mathri.Sin.F64.AnyMode.Red`) and the kernel (`Mathri.Sin.F64.AnyMode.Kernel`)
-at the table's row `k + off`, `off = 0` for `sin` and `64` for `cos`, give `h + l`; then
-
-* `anFn` ends with `Mathri.F64.fixDD`, faithful: the directed modes of every `_pN` (`Mathri.AltMode64`);
-* `anCRFn` ends with `Mathri.F64.zivDD`, rounded in the mode or NaN: those of `_cr` (`Mathri.AltDir64`).
+The kernel of the binary64 `sin` and `cos` of every rounding mode (`Mathri.Sin.F64.AnyMode.Kernel`) at a row of
+the table, as a Lean model and a MathriIR program: what the FMA-free programs run
+(`Mathri.Sin.F64.AnyMode.NoFma.Fn`), and `tan` with FMA for `|x| < 2^29` (`anHL`). `sin` and `cos` with FMA
+have another (`Mathri.Sin.F64.AnyMode.Head`).
 -/
 module
 
@@ -40,22 +38,8 @@ noncomputable def anHL (ws : List (BitVec 64)) (m : Mode) (x : Binary64) (off : 
   let rr := anRR m (near36K m s) x
   anKer ws m true ((near36B s >>> 16).setWidth 32 + off) rr.1 rr.2
 
-/-- The faithful function: `x`, or `1` for `cos`, below `2^-27`. -/
-noncomputable def anF (ws : List (BitVec 64)) (cos : Bool) (m : Mode) (x : Binary64) : Binary64 :=
-  if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat <
-      (0x3e40000000000000#64).toNat then
-    if cos then ExecFloat.Binary.ofNatBits 0x3ff0000000000000 else x
-  else
-    let hl := anHL ws m x (if cos then 64#32 else 0#32)
-    fixDD m hl.1 hl.2
-
 /-- The width of the rounding test, `384·2^-69 = 1.5·2^-61`. -/
 def wAnE : Nat := 0x3c28000000000000
-
-/-- The rounded function, or NaN. -/
-noncomputable def anCR (ws : List (BitVec 64)) (cos : Bool) (m : Mode) (x : Binary64) : Binary64 :=
-  let hl := anHL ws m x (if cos then 64#32 else 0#32)
-  zivDD m (ExecFloat.Binary.ofNatBits wAnE) hl.1 hl.2
 
 /-! ## The programs -/
 
@@ -90,67 +74,5 @@ theorem anKerIR_evalM (ws : List (BitVec 64)) (f : Bool) (m : Mode) (pool : Nat 
     (anKerIR ws f).evalM m pool (.cons rl (.cons rh (.cons i ρ))) =
       ((anKer ws m f i rh rl).1, (anKer ws m f i rh rl).2, ()) := by
   simp only [anKerIR, Exp.evalM, maIR_evalM, peIR_evalM, Env.get, anKer, anSide, anPoly]
-
-/-- `(h, l)`, on `[off, x]`. -/
-def anHLIR (ws : List (BitVec 64)) : Exp [.u32, .f64] (.tup [.f64, .f64]) :=
-  .note (.rem "In any rounding mode: h + l ~ sin(x + off*pi/128) within 2^-60.6 of it, for \
-      2^-27 <= |x| < 2^29.\nReduction: x = k*pi/128 + rh + rl. s = x*128/pi + 1.5*2^36 keeps 16 bits \
-      below the integer part; k rounds it to nearest on its word b, whatever the mode.") <|
-    .let_ "s" (.fma64 (v# 1) (.f64 wMK) (.f64 wSh36))
-  (.let_ "b" (.iadd (.bits64 (v# 0)) (.word (0x8000#64)))
-  (.let_ "kf" (.sub64 (.ofBits64 (.and (v# 0) (.word (0xffffffffffff0000#64)))) (.f64 wSh36))
-  (.note (.rem "pi/128 = P1 + P2 + P3: r1 = x - k*P1 (exact), k*P2 = w + we (exact).") <|
-    .let_ "r1" (.fma64 (v# 0) (.f64 wNP1) (v# 4))
-  (.let_ "w" (.mul64 (v# 1) (.f64 wP2))
-  (.let_ "we" (.fma64 (v# 2) (.f64 wP2) (.neg64 (v# 0)))
-  (.let_ "i" (.iadd (.trunc (.shr (v# 4) 16)) (v# 6))
-  (.let_ "rh" (.sub64 (v# 3) (v# 2))
-  (.let_ "rl" (.sub64 (.sub64 (.sub64 (v# 4) (v# 0)) (v# 3)) (.fma64 (v# 5) (.f64 wP3) (v# 2)))
-    (anKerIR ws true)))))))))
-
-theorem anHLIR_evalM (ws : List (BitVec 64)) (m : Mode) (pool : Nat → Binary32) (x : Binary64)
-    (off : BitVec 32) : (anHLIR ws).evalM m pool (.cons off (.cons x .nil)) =
-      ((anHL ws m x off).1, (anHL ws m x off).2, ()) := by
-  simp only [anHLIR, Exp.evalM, Env.get, anKerIR_evalM, anHL, anRR, anS, near36K, near36B]
-
-/-- `(h, l)` by a call of `trig64_any` on `x` and `off`, then `body` on `[l, h, …]`. -/
-def anCall {t : Ty} (ws : List (BitVec 64)) (off : BitVec 32) (x : Exp Γ .f64)
-    (body : Exp (.f64 :: .f64 :: Γ) t) : Exp Γ t :=
-  .unpack (ts := [.f64, .f64]) (names := ["h", "l"])
-    (.call (ps := [.f64, .u32]) (params := ["x", "off"]) "trig64_any" .hot (anHLIR ws)
-      (.tcons x (.tcons (.word off) .tnil))) body
-
-theorem anCall_evalM {t : Ty} (ws : List (BitVec 64)) (off : BitVec 32) (x : Exp Γ .f64)
-    (body : Exp (.f64 :: .f64 :: Γ) t) (m : Mode) (pool : Nat → Binary32) (ρ : Env Γ) :
-    (anCall ws off x body).evalM m pool ρ =
-      body.evalM m pool (.cons (anHL ws m (x.evalM m pool ρ) off).2
-        (.cons (anHL ws m (x.evalM m pool ρ) off).1 ρ)) :=
-  congrArg (fun p : Binary64 × Binary64 × Unit => body.evalM m pool (.cons p.2.1 (.cons p.1 ρ)))
-    (anHLIR_evalM ws m pool (x.evalM m pool ρ) off)
-
-/-- The faithful program. -/
-def anFn (ws : List (BitVec 64)) (cos : Bool) (name : String) : Fn1D := ⟨name,
-  .ite (.expect (.ult (.and (.bits64 (v# 0)) (.word (0x7fffffffffffffff#64)))
-      (.word (0x3e40000000000000#64))) false)
-    (.note (.rem (if cos then "cos x rounds to 1 or its neighbour below 2^-27." else
-      "sin x rounds to x or its neighbour below 2^-27."))
-      (if cos then .f64 0x3ff0000000000000 else (v# 0)))
-    (anCall ws (if cos then 64#32 else 0#32) (v# 0) fixDDIR)⟩
-
-theorem anFn_runM (ws : List (BitVec 64)) (cos : Bool) (name : String) (m : Mode) (x : Binary64) :
-    (anFn ws cos name).runM m x = anF ws cos m x := by
-  unfold anFn Fn1D.runM anF
-  cases cos <;>
-    simp only [Exp.evalM, Env.get, anCall_evalM, fixDDIR_evalM, decide_eq_true_eq, Bool.false_eq_true,
-      ite_true, ite_false]
-
-/-- The rounded program. -/
-def anCRFn (ws : List (BitVec 64)) (cos : Bool) (name : String) : Fn1D := ⟨name,
-  anCall ws (if cos then 64#32 else 0#32) (v# 0) (zivDDIR wAnE)⟩
-
-theorem anCRFn_runM (ws : List (BitVec 64)) (cos : Bool) (name : String) (m : Mode) (x : Binary64) :
-    (anCRFn ws cos name).runM m x = anCR ws cos m x := by
-  unfold anCRFn Fn1D.runM anCR
-  simp only [Exp.evalM, Env.get, anCall_evalM, zivDDIR_evalM]
 
 end Mathri.Sin

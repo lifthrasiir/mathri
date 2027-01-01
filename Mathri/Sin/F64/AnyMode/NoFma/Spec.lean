@@ -60,7 +60,8 @@ theorem anNfHL_near {T : D1Tab} (hok : T.ok = true)
     exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
   · exact one_le_zpow₀ (by norm_num) (by norm_num)
 
-private theorem sin_low {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x|) :
+/-- `|sin x|` from below, for every finite `x` from `2^-27` up. -/
+theorem sin_low_all {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x|) :
     1 / 2 ^ 61 ≤ |Real.sin (val x)| := by
   rcases lt_or_ge |val x| (1 / 2 ^ 26) with h | h
   · have h1 := Real.sin_ge_sub_cube (abs_nonneg (val x))
@@ -81,7 +82,7 @@ theorem anNfSin_near {T : D1Tab} (hok : T.ok = true)
     NearDD (ExecFloat.Binary.ofNatBits wAnE) (anNfHL T.ws m 0#32 x).1 (anNfHL T.ws m 0#32 x).2
       (Real.sin (val x)) (384 / 2 ^ 69) (336 / 2 ^ 69) := by
   have e : val x + (0#32).toNat * Real.pi / 128 = val x := by simp
-  have := anNfHL_near hok hcr m 0#32 hx hlo (by rw [e]; exact sin_low hx hlo)
+  have := anNfHL_near hok hcr m 0#32 hx hlo (by rw [e]; exact sin_low_all hx hlo)
   rwa [e] at this
 
 /-- The word of infinity. -/
