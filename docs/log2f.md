@@ -178,7 +178,7 @@ The modules are in [`Mathri/Log2/F32/CR/CellPoly/`](../Mathri/Log2/F32/CR/CellPo
 
 ## Interval version
 
-`mathri_log2f_in` first tries the kernel `LK` with a neighbour test in round-to-nearest ([logf.md](logf.md#interval-version)). What follows is its slow path.
+`mathri_log2f_in` first tries the kernel `LK`, with the ends from the words of its bracket, in every rounding mode ([logf.md](logf.md#interval-version)). What follows is its slow path.
 
 `mathri_log2f_in` returns a strict enclosure `[lo, hi]` of `log2 x` in every rounding mode (`Log2Spec32In`, theorem `Mathri.Log2.l2InCPFn_spec`, instance in [`Mathri/Log2/F32/IN/Gen.lean`](../Mathri/Log2/F32/IN/Gen.lean)) (`Mathri.F32.EnclX`: `lo = hi` exactly when `log2 x` is a binary32, so `lo` and `hi` are its directed roundings), with no axiom beyond that of `mathri_log2f_cr` (`Mathri.TMD.log2f_cell`) and no rounding-mode guard (`Mathri.Registry.anyModesIn`). It runs the FMA-free kernel of `mathri_log2f_cr` ([Correct rounding](#correct-rounding)) and takes the binary32 ends of its binary64 in the caller's mode by `Mathri.F32.tail2IR`, one comparison and two selects, as `mathri_exp2f_in` does ([exp2f.md](exp2f.md#interval-version)): the kernel lies strictly inside the rounding cell of `log2 x` by the axiom and the rational checks of `log2f_cr`, and is exact on the powers of two (`lcpKerM_pow2`), so no input is listed. The shell (`l2InMIR` in [`Mathri/Log2/F32/IN/CellFn.lean`](../Mathri/Log2/F32/IN/CellFn.lean), shared with `mathri_logf_in`) returns `[+0, +0]` at `x = 1`, where the kernel gives `-0` in round-down; `±0` give `[-∞, -∞]`, `+∞` gives `[+∞, +∞]`, negative inputs and NaN give `[NaN, NaN]`.
 

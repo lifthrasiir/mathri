@@ -3,11 +3,13 @@
 distance from `x` to the binary32 below it, so the ends are that one and `x` (`tinyNb_spec`). By the words:
 `ux - 1` for `x > 0`, `ux + 1` for `x < 0`.
 
-`tinyNbFn f` runs this in front of an interval program `f` (`tinyNbFn_run`).
+`tinyNbFn f` runs this in front of an interval program `f` (`tinyNbFn_runM`).
 -/
 module
 
-public import Mathri.Log1p.F32.IN.LK
+public import Mathri.F32.Directed
+public import Mathri.F32.EndsEx
+public import Mathri.IR.ModeIn
 public import Mathri.Log1p.Spec
 public import Mathri.F32.Word
 import Mathri.Log1p.F32.CR.Tiny
@@ -138,24 +140,25 @@ def tinyNbFn (f : Fn1I) : Fn1I :=
     (.tcons (.ofBits (.iadd (.isub (.bits (v# 0)) (.word 1#32)) (.shl (.shr (.bits (v# 0)) 31) 1)))
       (.tcons (.flag .underflow (v# 0) (v# 0)) .tnil)) f.body⟩
 
-theorem tinyNbFn_run (f : Fn1I) (x : Binary32) :
-    (tinyNbFn f).run x = if tinyNb x then tinyNbF x else f.run x := by
+theorem tinyNbFn_runM (m : IR.Mode) (f : Fn1I) (x : Binary32) :
+    (tinyNbFn f).runM m x = if tinyNb x then tinyNbF x else f.runM m x := by
   have e : ∀ z : Binary32 × Binary32, z = (z.1, z.2) := fun _ => rfl
-  unfold Fn1I.run tinyNbFn Exp.eval
-  simp only [Exp.evalP, Env.get, decide_eq_true_eq]
+  unfold Fn1I.runM tinyNbFn
+  simp only [Exp.evalM, Env.get, decide_eq_true_eq]
   by_cases h : tinyNb x
   · rw [ite_eq_left h, ite_eq_left (by exact h)]; rfl
   · rw [ite_eq_right h, ite_eq_right (by exact h)]
 
 /-- **It keeps the promise of `f`.** -/
-theorem tinyNbFn_spec {f : Fn1I} (hf : Log1pSpec32In f.run) : Log1pSpec32In (tinyNbFn f).run := by
-  have off : ∀ x, ¬ (Fin32 x ∧ -1 < val x ∧ val x ≠ 0) → (tinyNbFn f).run x = f.run x := fun x h => by
-    rw [tinyNbFn_run, ite_eq_right fun ht => h ⟨(tinyNb_spec ht).1, (tinyNb_spec ht).2.1, (tinyNb_spec ht).2.2.1⟩]
+theorem tinyNbFn_spec (m : IR.Mode) {f : Fn1I} (hf : Log1pSpec32In (f.runM m)) :
+    Log1pSpec32In ((tinyNbFn f).runM m) := by
+  have off : ∀ x, ¬ (Fin32 x ∧ -1 < val x ∧ val x ≠ 0) → (tinyNbFn f).runM m x = f.runM m x := fun x h => by
+    rw [tinyNbFn_runM, ite_eq_right fun ht => h ⟨(tinyNb_spec ht).1, (tinyNb_spec ht).2.1, (tinyNb_spec ht).2.2.1⟩]
   obtain ⟨m1, m2⟩ := mone32_spec
   obtain ⟨h1, h2, h3, h4, h5⟩ := hf
   refine ⟨fun x hx hd => ?_, (off _ fun h => absurd h.1 (by decide)).trans h2,
     (off _ fun h => absurd h.2.1 (by rw [m2]; exact lt_irrefl _)).trans h3, fun x hx hi => ?_, fun x hx h0 => ?_⟩
-  · rw [tinyNbFn_run]
+  · rw [tinyNbFn_runM]
     split_ifs with h
     · exact (tinyNb_spec h).2.2.2
     · exact h1 x hx hd

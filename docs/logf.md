@@ -203,14 +203,16 @@ The modules are in [`Mathri/Log/F32/CR/CellPoly/`](../Mathri/Log/F32/CR/CellPoly
 
 ## Interval version
 
-`mathri_logf_in` first runs the kernel `LK` of `cr`'s [fast path](#the-fast-path-with-fma) in round-to-nearest, with FMA or [without](#the-kernel-lk-without-fma), with the binary32 neighbour test ([`F32/Nbr.lean`](../Mathri/F32/Nbr.lean); `Mathri.Log.lkInFn_spec` in [`IN/Quick.lean`](../Mathri/Log/F32/IN/Quick.lean)), and so do `mathri_log2f_in` and `mathri_log10f_in` in their bases:
+`mathri_logf_in` first runs the kernel `LK` of `cr`'s [fast path](#the-fast-path-with-fma), with FMA or [without](#the-kernel-lk-without-fma), and takes the ends from the words of its bracket (`Mathri.Log.LK.lkInFn_spec` in [`IN/Quick.lean`](../Mathri/Log/F32/IN/Quick.lean)), and so do `mathri_log2f_in` and `mathri_log10f_in` in their bases:
 
-    y  = LK(x)                                         y ≤ log x ≤ y + 2^-38
-    w  = 2^i·(1 - 2^-20) - 2^-38                       2^i half a binary32 unit of y
-    lo = (float)(y - w),  hi = (float)(y + w)
-    [lo, hi] if |y| ≥ 2^-10 and they are adjacent, with one sign and exponent, else the program below
+    y  = LK(x),  h = y + 2^-38                         y < log x < h
+    if bits(y) and bits(h) agree above the 29 low bits:
+      the word of y cut there, and the next one        in the order of the sign
+    else the program below
 
-The fast path needs no axiom. The special inputs are in line. The program below (`Mathri.Log.F32.IN.Inst.fn`) is called cold elsewhere, on 0.2% of the bench's inputs. It is also, in line, the whole program outside round-to-nearest: called lane by lane there, the SPMD versions would take 1.5 to 7 times as long. The public names before and after, on the cloud machine of [log.md](log.md#the-tiers-and-in-on-the-fast-paths-kernel) and measured as there:
+A binary32 has 29 fraction bits less than a binary64, so where `y` and `h` agree above them no binary32 lies between the two, and those next to both are next to `log x` ([`F32/Brk.lean`](../Mathri/F32/Brk.lean), `brk_enclX`). Nothing is rounded to binary32, so the same program serves every rounding mode, without a test of the mode: `LK` keeps its bracket in all of them. (Before, round-to-nearest had a test on two rounded ends, and the other modes ran the program below.)
+
+The fast path needs no axiom. The special inputs are in line. The program below (`Mathri.Log.F32.IN.Inst.fn`) is called cold elsewhere, mostly near `x = 1`. The public names when `LK` came to them, `_in` still with the test on rounded ends, on the cloud machine of [log.md](log.md#the-tiers-and-in-on-the-fast-paths-kernel) and measured as there:
 
 | | scalar | x4 | x8 | x16 |
 |---|---|---|---|---|

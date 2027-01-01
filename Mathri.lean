@@ -3406,6 +3406,7 @@ public import Mathri.F32.CellPoly
 public import Mathri.F32.CellSign
 public import Mathri.F32.CellWords
 public import Mathri.F32.Cmp
+public import Mathri.F32.Brk
 public import Mathri.F32.Cut
 public import Mathri.F32.Cvt
 public import Mathri.F32.EFT
@@ -3755,7 +3756,6 @@ public import Mathri.Log1p.F32.IN.Fn
 public import Mathri.Log1p.F32.IN.Gen
 public import Mathri.Log1p.F32.IN.Inst
 public import Mathri.Log1p.F32.IN.NoFma
-public import Mathri.Log1p.F32.IN.LK
 public import Mathri.Log1p.F32.IN.Spec
 public import Mathri.Log1p.F32.IN.Tiny
 public import Mathri.Log1p.F32.FastRed

@@ -1,8 +1,8 @@
 /-
-`mathri_log2f_in` with FMA, the strict enclosure of `log2 x` in every rounding mode: in round-to-nearest
-the kernel `LK` of `mathri_log2f_cr` with the neighbour test (`Mathri.Log.LK.lkInFn`), and as the slow
-path, and in the other modes, `Mathri.Log2.F32.IN.Inst.fn`, which alone needs the axiom
-`Mathri.TMD.log2f_cell`. The C runs it without the rounding-mode guard (`Mathri.Registry.anyModesIn`).
+`mathri_log2f_in` with FMA and without, the strict enclosure of `log2 x` in every rounding mode: the kernel `LK` of
+`mathri_log2f_cr` with the ends by its word (`Mathri.Log.LK.lkInFn`), and as the slow path
+`Mathri.Log2.F32.IN.Inst.fn`, which alone needs the axiom `Mathri.TMD.log2f_cell`. The C runs it without the
+rounding-mode guard (`Mathri.Registry.anyModesIn`).
 -/
 module
 
