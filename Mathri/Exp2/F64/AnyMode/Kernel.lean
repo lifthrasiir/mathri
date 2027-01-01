@@ -139,7 +139,7 @@ theorem anyV_x {k : ℤ} {j : ℕ} {h tr q r ρ X : ℝ} (h1 : 1 ≤ h)
   nlinarith only [e, hVe, hWX, this, hX0]
 
 /-- The value of `t`, `q` and `V` of `x`, in any mode. -/
-private theorem anyTQ_spec {W : E64Words} {T : List (BitVec 64)} {c1 c2 c3 c4 : ℚ}
+theorem anyTQ_spec {W : E64Words} {T : List (BitVec 64)} {c1 c2 c3 c4 : ℚ}
     (hI : AnyInst W T c1 c2 c3 c4) (m : Mode) (nf : Bool) {x : Binary64} (hx : Fin64 x)
     (hxa : |val x| < 1000) :
     let tq := if nf then anynTQ W T m x else anyTQ W T m x

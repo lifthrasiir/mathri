@@ -9,7 +9,12 @@ public import Mathri.Promise.Window64
 public import Mathri.Exp2.F64.AnyMode.NoFma.Inst
 public import Mathri.Exp.F64.AnyMode.NoFma.Inst
 public import Mathri.Exp10.F64.AnyMode.NoFma.Inst
+public import Mathri.Exp.F64.AnyMode.Deg4
+public import Mathri.Exp2.F64.AnyMode.Bias
+public import Mathri.Exp2.F64.AnyMode.Deg4Inst
+public import Mathri.Exp10.F64.AnyMode.Deg4
 import Mathri.F64.Bits
+import Mathri.F64.Err
 import Mathri.F64.Word
 
 @[expose] public section
@@ -153,84 +158,130 @@ private theorem combine {dom hi lo : Binary64 → Prop} {good : Binary64 → Bin
     pick inf64 (· = inf64) e e' e'', pick ninf64 (· = zero64) k k' k''⟩
 
 open Mathri.Exp2 in
-def exp2Window (c : CertifiedExp2) (hp : 0 ≤ c.p) (name : String) : Window64 where
-  entry := altExp2 c hp (Mathri.Exp2.F64.AnyMode.Inst.any name) (Mathri.Exp2.F64.AnyMode.Inst.any_spec name) name
+/-- `c` with `g` in the window in the directed modes, within the same bound there. -/
+def exp2WindowP (c : CertifiedExp2) (hp : 0 ≤ c.p) (g : Mathri.IR.Fn1D)
+    (hg : ∀ m : Mode, m = .down ∨ m = .up ∨ m = .towardZero → ∀ x : Binary64, Fin64 x → |val x| < 1000 →
+      Fin64 (g.runM m x) ∧ |val (g.runM m x) - (2 : ℝ) ^ val x| ≤ 2 ^ c.p * ulp ((2 : ℝ) ^ val x))
+    (name : String) : Window64 where
+  entry := altExp2P c g hg name
   lo := wTiny64
   bounds := by change wTiny64.toNat < wAny.toNat ∧ wAny.toNat < 2^63; decide
   ends := ends
   theorem_ := "Mathri.Exp2.Window.exp2Window"
   anyMode m hm := by
-    change Exp2Spec64 (c.fn.runWindow64 (Mathri.Exp2.F64.AnyMode.Inst.any name) ends
+    change Exp2Spec64 (c.fn.runWindow64 g ends
       wTiny64 wAny m) c.p
     refine combine (dom := fun x => val x < 1024)
       (hi := fun x => 1024 ≤ val x) (lo := fun x => val x ≤ -1075)
       (good := fun x y => Fin64 y ∧ |val y - (2 : ℝ) ^ val x| ≤ 2 ^ c.p * ulp ((2 : ℝ) ^ val x))
-      (f := c.fn.run) (g := c.fn.runAlt64 (Mathri.Exp2.F64.AnyMode.Inst.any name) wAny m)
+      (f := c.fn.run) (g := c.fn.runAlt64 g wAny m)
       (h := c.fn.runAlt64 (Mathri.Exp2.F64.AnyMode.NoFma.Inst.wide name) wEvery64 m)
-      c.sound (exp2_alt64_spec hp c.sound (Mathri.Exp2.F64.AnyMode.Inst.any_spec name) m hm)
+      c.sound (exp2_alt64_specP c.sound hg m hm)
       (exp2_alt64_wide hp c.sound (Mathri.Exp2.F64.AnyMode.NoFma.Inst.wide_spec name) m hm) ?_
-    exact choose c.fn (Mathri.Exp2.F64.AnyMode.Inst.any name) wHi64 wLo64 wAny wAny
+    exact choose c.fn g wHi64 wLo64 wAny wAny
       (anynFastIR Exp2.F64.Data.W Exp2.F64.AnyMode.Data.T512)
       (accCall Exp2.F64.Data.D _) true name (by decide) (by decide) m
 
+open Mathri.Exp2 in
+/-- `exp2WindowP` with the faithful program of every mode. -/
+def exp2Window (c : CertifiedExp2) (hp : 0 ≤ c.p) (name : String) : Window64 :=
+  exp2WindowP c hp (Mathri.Exp2.F64.AnyMode.Inst.any name) (fun m hm x hx h =>
+    (Mathri.Exp2.F64.AnyMode.Inst.any_spec name m hm x hx h).imp_right fun e => e.trans (ulp_le_two_pow hp _)) name
+
 open Mathri.Exp in
-def expWindow (c : CertifiedExp) (hp : 0 ≤ c.p) (name : String) : Window64 where
-  entry := altExp c hp (Mathri.Exp.F64.AnyMode.Inst.any name) (Mathri.Exp.F64.AnyMode.Inst.any_spec name) name
+/-- `c` with `g` in the window in the directed modes, within the same bound there. -/
+def expWindowP (c : CertifiedExp) (hp : 0 ≤ c.p) (g : Mathri.IR.Fn1D)
+    (hg : ∀ m : Mode, m = .down ∨ m = .up ∨ m = .towardZero → ∀ x : Binary64, Fin64 x → |val x| < 690 →
+      Fin64 (g.runM m x) ∧ |val (g.runM m x) - Real.exp (val x)| ≤ 2 ^ c.p * ulp (Real.exp (val x)))
+    (name : String) : Window64 where
+  entry := altExpP c g hg name
   lo := wTiny64
   bounds := by change wTiny64.toNat < wExpAny.toNat ∧ wExpAny.toNat < 2^63; decide
   ends := ends
   theorem_ := "Mathri.Exp2.Window.expWindow"
   anyMode m hm := by
-    change ExpSpec64 (c.fn.runWindow64 (Mathri.Exp.F64.AnyMode.Inst.any name) ends
+    change ExpSpec64 (c.fn.runWindow64 g ends
       wTiny64 wExpAny m) c.p
     refine combine (dom := fun x => val x < 1024 * Real.log 2)
       (hi := fun x => 1024 * Real.log 2 ≤ val x) (lo := fun x => val x ≤ -1075 * Real.log 2)
       (good := fun x y => Fin64 y ∧ |val y - Real.exp (val x)| ≤ 2 ^ c.p * ulp (Real.exp (val x)))
-      (f := c.fn.run) (g := c.fn.runAlt64 (Mathri.Exp.F64.AnyMode.Inst.any name) wExpAny m)
+      (f := c.fn.run) (g := c.fn.runAlt64 g wExpAny m)
       (h := c.fn.runAlt64 (Mathri.Exp.F64.AnyMode.NoFma.Inst.wide name) wEvery64 m)
-      c.sound (exp_alt64_spec hp c.sound (Mathri.Exp.F64.AnyMode.Inst.any_spec name) m hm)
+      c.sound (exp_alt64_specP c.sound hg m hm)
       (exp_alt64_wide hp c.sound (Mathri.Exp.F64.AnyMode.NoFma.Inst.wide_spec name) m hm) ?_
-    exact choose c.fn (Mathri.Exp.F64.AnyMode.Inst.any name) wHiE64 wLoE64 wExpAny wExpAny
+    exact choose c.fn g wHiE64 wLoE64 wExpAny wExpAny
       (expnAnyIR Exp2.F64.AnyMode.Data.T512)
       (accCallE Mathri.Exp.F64.Inst.I Mathri.Exp2.F64.Data.D _) false name (by decide) (by decide) m
 
+open Mathri.Exp in
+/-- `expWindowP` with the faithful program of every mode. -/
+def expWindow (c : CertifiedExp) (hp : 0 ≤ c.p) (name : String) : Window64 :=
+  expWindowP c hp (Mathri.Exp.F64.AnyMode.Inst.any name) (fun m hm x hx h =>
+    (Mathri.Exp.F64.AnyMode.Inst.any_spec name m hm x hx h).imp_right fun e => e.trans (ulp_le_two_pow hp _)) name
+
 open Mathri.Exp10 in
-def exp10Window (c : CertifiedExp10) (hp : 0 ≤ c.p) (name : String) : Window64 where
-  entry := altExp10 c hp (Mathri.Exp10.F64.AnyMode.Inst.any name) (Mathri.Exp10.F64.AnyMode.Inst.any_spec name) name
+/-- `c` with `g` in the window in the directed modes, within the same bound there. -/
+def exp10WindowP (c : CertifiedExp10) (hp : 0 ≤ c.p) (g : Mathri.IR.Fn1D)
+    (hg : ∀ m : Mode, m = .down ∨ m = .up ∨ m = .towardZero → ∀ x : Binary64, Fin64 x → |val x| < 300 →
+      Fin64 (g.runM m x) ∧ |val (g.runM m x) - (10 : ℝ) ^ val x| ≤ 2 ^ c.p * ulp ((10 : ℝ) ^ val x))
+    (name : String) : Window64 where
+  entry := altExp10P c g hg name
   lo := wTiny64
   bounds := by change wTiny64.toNat < wExp10Any.toNat ∧ wExp10Any.toNat < 2^63; decide
   ends := ends
   theorem_ := "Mathri.Exp2.Window.exp10Window"
   anyMode m hm := by
-    change Exp10Spec64 (c.fn.runWindow64 (Mathri.Exp10.F64.AnyMode.Inst.any name) ends
+    change Exp10Spec64 (c.fn.runWindow64 g ends
       wTiny64 wExp10Any m) c.p
     refine combine (dom := fun x => val x * Real.log 10 < 1024 * Real.log 2)
       (hi := fun x => 1024 * Real.log 2 ≤ val x * Real.log 10) (lo := fun x => val x * Real.log 10 ≤ -1075 * Real.log 2)
       (good := fun x y => Fin64 y ∧ |val y - (10 : ℝ) ^ val x| ≤ 2 ^ c.p * ulp ((10 : ℝ) ^ val x))
-      (f := c.fn.run) (g := c.fn.runAlt64 (Mathri.Exp10.F64.AnyMode.Inst.any name) wExp10Any m)
+      (f := c.fn.run) (g := c.fn.runAlt64 g wExp10Any m)
       (h := c.fn.runAlt64 (Mathri.Exp10.F64.AnyMode.NoFma.Inst.wide name) wEvery64 m)
-      c.sound (exp10_alt64_spec hp c.sound (Mathri.Exp10.F64.AnyMode.Inst.any_spec name) m hm)
+      c.sound (exp10_alt64_specP c.sound hg m hm)
       (exp10_alt64_wide hp c.sound (Mathri.Exp10.F64.AnyMode.NoFma.Inst.wide_spec name) m hm) ?_
-    exact choose c.fn (Mathri.Exp10.F64.AnyMode.Inst.any name) wHiT64 wLoT64 wExp10Any Mathri.Exp10.F64.AnyMode.NoFma.Inst.wWide
+    exact choose c.fn g wHiT64 wLoT64 wExp10Any Mathri.Exp10.F64.AnyMode.NoFma.Inst.wWide
       (e10nAnyIR Exp2.F64.AnyMode.Data.T512)
       (accCallE10 Mathri.Exp10.F64.Inst.I Mathri.Exp2.F64.Data.D _) false name (by decide) (by decide) m
+
+open Mathri.Exp10 in
+/-- `exp10WindowP` with the faithful program of every mode. -/
+def exp10Window (c : CertifiedExp10) (hp : 0 ≤ c.p) (name : String) : Window64 :=
+  exp10WindowP c hp (Mathri.Exp10.F64.AnyMode.Inst.any name) (fun m hm x hx h =>
+    (Mathri.Exp10.F64.AnyMode.Inst.any_spec name m hm x hx h).imp_right fun e => e.trans (ulp_le_two_pow hp _)) name
+
+/-- What `p4` promises is within the bound of `p30`. -/
+theorem four_le (v : ℝ) : (2 : ℝ) ^ (4 : ℤ) * ulp v ≤ 2 ^ (30 : ℤ) * ulp v :=
+  mul_le_mul_of_nonneg_right (by norm_num) (le_trans (mul_nonneg (by positivity) (abs_nonneg _)) (ulp_ge _))
 
 /-- The FMA point programs of the three exponential families. -/
 def entries : List Window64 :=
   [expWindow Mathri.Exp.F64.QuickInst.p0 (by decide) "mathri_exp_p0_any",
-    expWindow Mathri.Exp.F64.QuickInst.p1 (by decide) "mathri_exp_p1_any",
-    expWindow Mathri.Exp.F64.QuickInst.p4 (by decide) "mathri_exp_p4_any",
-    expWindow Mathri.Exp.F64.QuickInst.p30 (by decide) "mathri_exp_p30_any",
-    expWindow Mathri.Exp.F64.QuickInst.p49 (by decide) "mathri_exp_p49_any",
+    expWindowP Mathri.Exp.F64.QuickInst.p1 (by decide) (Mathri.Exp2.Bias.expP1 "mathri_exp_p1_any")
+      (fun m _ _ hx h => Mathri.Exp2.Bias.expP1_spec _ m hx h) "mathri_exp_p1_any",
+    expWindowP Mathri.Exp.F64.QuickInst.p4 (by decide) (Mathri.Exp.F64.AnyMode.Deg4.deg4 "mathri_exp_p4_any")
+      (fun m _ _ hx h => Mathri.Exp.F64.AnyMode.Deg4.deg4_spec _ m hx (h.trans (by norm_num))) "mathri_exp_p4_any",
+    expWindowP Mathri.Exp.F64.QuickInst.p30 (by decide) (Mathri.Exp.F64.AnyMode.Deg4.deg4 "mathri_exp_p30_any")
+      (fun m _ _ hx h => (Mathri.Exp.F64.AnyMode.Deg4.deg4_spec _ m hx (h.trans (by norm_num))).imp_right fun e => e.trans (four_le _)) "mathri_exp_p30_any",
+    expWindowP Mathri.Exp.F64.QuickInst.p49 (by decide) (Mathri.Exp2.Deg4.schFn Mathri.Exp.wSchAE "mathri_exp_p49_any")
+      (fun m _ _ hx h => Mathri.Exp.F64.AnyMode.Deg4.sch_spec _ m hx (h.trans (by norm_num))) "mathri_exp_p49_any",
     exp2Window Mathri.Exp2.F64.QuickInst.p0 (by decide) "mathri_exp2_p0_any",
-    exp2Window Mathri.Exp2.F64.QuickInst.p1 (by decide) "mathri_exp2_p1_any",
-    exp2Window Mathri.Exp2.F64.QuickInst.p4 (by decide) "mathri_exp2_p4_any",
-    exp2Window Mathri.Exp2.F64.QuickInst.p30 (by decide) "mathri_exp2_p30_any",
-    exp2Window Mathri.Exp2.F64.QuickInst.p49 (by decide) "mathri_exp2_p49_any",
+    exp2WindowP Mathri.Exp2.F64.QuickInst.p1 (by decide) (Mathri.Exp2.Bias.exp2P1 "mathri_exp2_p1_any")
+      (fun m _ _ hx h => Mathri.Exp2.Bias.exp2P1_spec _ m hx h) "mathri_exp2_p1_any",
+    exp2WindowP Mathri.Exp2.F64.QuickInst.p4 (by decide) (Mathri.Exp2.F64.AnyMode.Deg4Inst.deg4 "mathri_exp2_p4_any")
+      (fun m _ _ hx h => Mathri.Exp2.F64.AnyMode.Deg4Inst.deg4_spec _ m hx (h.trans (by norm_num))) "mathri_exp2_p4_any",
+    exp2WindowP Mathri.Exp2.F64.QuickInst.p30 (by decide) (Mathri.Exp2.F64.AnyMode.Deg4Inst.deg4 "mathri_exp2_p30_any")
+      (fun m _ _ hx h => (Mathri.Exp2.F64.AnyMode.Deg4Inst.deg4_spec _ m hx (h.trans (by norm_num))).imp_right fun e => e.trans (four_le _)) "mathri_exp2_p30_any",
+    exp2WindowP Mathri.Exp2.F64.QuickInst.p49 (by decide) (Mathri.Exp2.Deg4.schFn Mathri.Exp2.wSchA2 "mathri_exp2_p49_any")
+      (fun m _ _ hx h => Mathri.Exp2.F64.AnyMode.Deg4Inst.sch_spec _ m hx (h.trans (by norm_num))) "mathri_exp2_p49_any",
     exp10Window Mathri.Exp10.F64.QuickInst.p0 (by decide) "mathri_exp10_p0_any",
-    exp10Window Mathri.Exp10.F64.QuickInst.p1 (by decide) "mathri_exp10_p1_any",
-    exp10Window Mathri.Exp10.F64.QuickInst.p4 (by decide) "mathri_exp10_p4_any",
-    exp10Window Mathri.Exp10.F64.QuickInst.p30 (by decide) "mathri_exp10_p30_any",
-    exp10Window Mathri.Exp10.F64.QuickInst.p49 (by decide) "mathri_exp10_p49_any"]
+    exp10WindowP Mathri.Exp10.F64.QuickInst.p1 (by decide) (Mathri.Exp2.Bias.exp10P1 "mathri_exp10_p1_any")
+      (fun m _ _ hx h => Mathri.Exp2.Bias.exp10P1_spec _ m hx h) "mathri_exp10_p1_any",
+    exp10WindowP Mathri.Exp10.F64.QuickInst.p4 (by decide) (Mathri.Exp10.F64.AnyMode.Deg4.deg4 "mathri_exp10_p4_any")
+      (fun m _ _ hx h => Mathri.Exp10.F64.AnyMode.Deg4.deg4_spec _ m hx (h.trans (by norm_num))) "mathri_exp10_p4_any",
+    exp10WindowP Mathri.Exp10.F64.QuickInst.p30 (by decide) (Mathri.Exp10.F64.AnyMode.Deg4.deg4 "mathri_exp10_p30_any")
+      (fun m _ _ hx h => (Mathri.Exp10.F64.AnyMode.Deg4.deg4_spec _ m hx (h.trans (by norm_num))).imp_right fun e => e.trans (four_le _)) "mathri_exp10_p30_any",
+    exp10WindowP Mathri.Exp10.F64.QuickInst.p49 (by decide) (Mathri.Exp2.Deg4.schFn Mathri.Exp10.wSchAT "mathri_exp10_p49_any")
+      (fun m _ _ hx h => Mathri.Exp10.F64.AnyMode.Deg4.sch_spec _ m hx (h.trans (by norm_num))) "mathri_exp10_p49_any"]
 
 end Mathri.Exp2.Window
