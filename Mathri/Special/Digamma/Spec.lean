@@ -60,7 +60,7 @@ theorem Signs64.spec {f : Binary64 → Binary64} {p : ℤ} (h : Signs64 f p) : S
   · rcases h.2.1 x fx k (hn k) with c | ⟨a, b⟩
     · exact c.amp _
     · refine .inl ⟨a, b.trans (mul_le_mul_of_nonneg_left ?_ (by positivity))⟩
-      rw [amp, if_pos k, show (2 : ℝ) ^ (-53 : ℤ) * 1 = 1 / 2 ^ 53 by norm_num]
+      rw [amp, ite_eq_left k, show (2 : ℝ) ^ (-53 : ℤ) * 1 = 1 / 2 ^ 53 by norm_num]
       exact le_max_right _ _
   · exact (h.1 x fx k).amp _
 
