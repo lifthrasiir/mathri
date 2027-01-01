@@ -198,18 +198,18 @@ theorem LCRHL.testNeg {m : Mode} {P : LFWords} {cE2 : Nat} {v s t a : Binary64} 
   exact H.hm
 
 set_option maxRecDepth 8000 in
-/-- **The kernel**, for any `G` near the polynomial and `Y` near `s + t + a + G`. -/
-theorem lcrEnd_gen (m : Mode) {P : LFWords} {G0 : ℝ → ℝ} {κ B φ0 cE0 p0 p1 p2 p3 p4 p5 : ℚ}
-    (hP : LFPoly P G0 κ B φ0 cE0 p0 p1 p2 p3 p4 p5) {cE2 : Nat} {cE : ℚ} {φ G : ℝ}
-    (hφ : 0 ≤ φ) (hc1 : (cE : ℝ) ≤ 16) (hc : 52 / 10 * (B : ℝ) + φ + 1 / 100 ≤ 99 / 100 * cE)
-    {v s t a : Binary64} {Y : ℝ} (F : LCRPre v s t a)
-    (hG : |val v * val v * quintR p0 p1 p2 p3 p4 p5 (val v) - G| ≤
-      φ / 2 ^ 53 * (val v * val v))
-    (hY : |val s + val t + val a + G - Y| ≤
-      |val s + val t| / 2 ^ 70 + |val s + val t| / 2 ^ 75) :
-    (decodes cE2 (2 * cE / 2 ^ 53) = true → LCRHL m P cE2 v s t a Y) ∧
-      (m = .down ∨ m = .up ∨ m = .towardZero → ∀ ω : ℝ, val v * val v ≤ |val s + val t| / ω →
-        0 < ω → (83 / 10 * (B : ℝ) + φ) / ω ≤ 10 / 24 →
+/-- **The kernel** `h + l` itself, its errors, and what the two endings make of it. -/
+theorem lcrKer_spec (m : Mode) {P : LFWords} {L : ℝ} {B φ cE p0 p1 p2 p3 p4 p5 : ℚ}
+    (hP : LFPoly P (lfG L) 0 B φ cE p0 p1 p2 p3 p4 p5) {cE2 : Nat}
+    {v s t a : Binary64} {Y : ℝ} (F : LCRFront L v s t a Y) :
+    (Fin64 (lcrH m s t) ∧ Fin64 (lcrL m P v s t a) ∧ |val (lcrH m s t)| ≤ 1102 ∧
+      |val (lcrH m s t) - (val s + val t)| ≤ |val s + val t| / 2 ^ 52 + 1 / 2 ^ 199 ∧
+      |val (lcrH m s t) + val (lcrL m P v s t a) - Y| ≤ (83 / 10 * B + φ) / 2 ^ 53 * (val v * val v) +
+        (1 / 2 ^ 70 + 1 / 2 ^ 72) * |val s + val t| ∧
+      |val (lcrL m P v s t a)| ≤ 103 / 100 * B * (val v * val v) + |val s + val t| / 2 ^ 20) ∧
+    (decodes cE2 (2 * cE / 2 ^ 53) = true →
+      lcrEnd m P cE2 v s t a = altNaN64 ∨ IsRound m Y (lcrEnd m P cE2 v s t a)) ∧
+      (m = .down ∨ m = .up ∨ m = .towardZero → 83 / 10 * (B : ℝ) + φ ≤ 10 →
         Fin64 (fixDD m (lcrH m s t) (lcrL m P v s t a)) ∧
           |val (fixDD m (lcrH m s t) (lcrL m P v s t a)) - Y| ≤ ulp Y) := by
   obtain ⟨fv, fs, ft, fa, hv, hsg, hsb, htb, hts, hM0, hvM, ha⟩ := F
@@ -334,6 +334,7 @@ theorem lcrEnd_gen (m : Mode) {P : LFWords} {G0 : ℝ → ℝ} {κ B φ0 cE0 p0 
     hB1 hW0 rfl hM0 rv2 hqQ
     hq hG
     rh re1 ha hY rl0 rl
+  refine ⟨⟨fh, fl, hH, (rh.abs_le le_rfl).1, c1, c2⟩, ?_⟩
   -- the width
   obtain ⟨fab, vab⟩ := lfAbs_spec fh
   have hab : |val (lfAbs h)| ≤ 1102 := by rw [vab, abs_abs]; exact hH
@@ -447,16 +448,7 @@ theorem lcrEnd_spec (m : Mode) {P : LFWords} {L : ℝ} {B φ cE p0 p1 p2 p3 p4 p
       lcrEnd m P cE2 v s t a = altNaN64 ∨ IsRound m Y (lcrEnd m P cE2 v s t a)) ∧
       (m = .down ∨ m = .up ∨ m = .towardZero → 83 / 10 * (B : ℝ) + φ ≤ 10 →
         Fin64 (fixDD m (lcrH m s t) (lcrL m P v s t a)) ∧
-          |val (fixDD m (lcrH m s t) (lcrL m P v s t a)) - Y| ≤ ulp Y) := by
-  have hb := hP.bnd
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at hb
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨-, hφ⟩, -⟩, hc1⟩, hc⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩ := hb
-  have cast : ∀ {x y : ℚ}, x ≤ y → (x : ℝ) ≤ y := fun h => by exact_mod_cast h
-  replace hφ := cast hφ; replace hc1 := cast hc1; replace hc := cast hc
-  push_cast at hφ hc1 hc
-  obtain ⟨k1, k2⟩ := lcrEnd_gen m hP (cE2 := cE2) hφ hc1 (by simpa using hc) F.pre
-    (hP.poly (val v) F.hv) F.hY
-  exact ⟨fun h => (k1 h).test, fun hm hB => k2 hm 24 F.hvM (by norm_num)
-    (div_le_div_of_nonneg_right hB (by norm_num))⟩
+          |val (fixDD m (lcrH m s t) (lcrL m P v s t a)) - Y| ≤ ulp Y) :=
+  (lcrKer_spec m hP F).2
 
 end Mathri.Log

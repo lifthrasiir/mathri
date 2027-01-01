@@ -1633,7 +1633,7 @@ public import Mathri.Log.F64.AnyMode.CrFn
 public import Mathri.Log.F64.AnyMode.CrInst
 public import Mathri.Log.F64.AnyMode.CrKer
 public import Mathri.Log.F64.AnyMode.CrSpec
-public import Mathri.Log.F64.AnyMode.DD
+public import Mathri.Log.F64.CR.Base2
 public import Mathri.Log.F64.CR.FastDD
 public import Mathri.Log.F64.CR.FastNear
 public import Mathri.Log.F64.CR.FastDDData
@@ -3642,6 +3642,8 @@ public import Mathri.Log.F32.Spec
 public import Mathri.Log.F64.AnyMode.Err
 public import Mathri.Log.F64.AnyMode.Fn
 public import Mathri.Log.F64.AnyMode.Inst
+public import Mathri.Log.F64.AnyMode.PnFn
+public import Mathri.Log.F64.AnyMode.PnSpec
 public import Mathri.Log.F64.AnyMode.NoFma.Err
 public import Mathri.Log.F64.AnyMode.NoFma.Fn
 public import Mathri.Log.F64.AnyMode.NoFma.Fns
@@ -4931,6 +4933,7 @@ public import Mathri.F64.InShellM
 public import Mathri.F64.ModeDD
 public import Mathri.F64.ModeEnds
 public import Mathri.F64.ModeNear
+public import Mathri.F64.ModeNudge
 public import Mathri.F64.ModeOut
 public import Mathri.F64.ModeFix
 public import Mathri.F64.ModeZiv
