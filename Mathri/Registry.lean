@@ -819,6 +819,7 @@ public import Mathri.Log1p.F64.P0.Inst
 public import Mathri.Log1p.F64.P0.Gen
 public import Mathri.Log1p.F64.P0.NoFma
 public import Mathri.Log1p.F64.P4.Gen
+public import Mathri.Log1p.F64.Spmd.Inst
 public import Mathri.Log1p.F64.P4.NoFma
 public import Mathri.Log1p.F64.P12.Gen
 public import Mathri.Log1p.F64.P12.NoFma
@@ -2405,11 +2406,12 @@ def log10 : Fam where
 def log1p : Fam where
   F := Log1p.log1p
   ladder := [
-    prog Log1p.ofLog1p Log1p.F64.P28.Gen.log1p_p28,
-    prog Log1p.ofLog1p Log1p.F64.P12.Gen.p12,
-    prog Log1p.ofLog1p Log1p.F64.P4.Gen.p4,
-    prog Log1p.ofLog1p Log1p.F64.P0.Gen.p0,
-    prog Log1p.ofLog1pCR Log1p.F64.CR.Gen.cr]
+    -- in SPMD code a tiny `x` is selected at the end, where scalar code has a branch for it
+    progV Log1p.ofLog1p Log1p.F64.P28.Gen.log1p_p28 Log1p.F64.Spmd.Inst.p28,
+    progV Log1p.ofLog1p Log1p.F64.P12.Gen.p12 Log1p.F64.Spmd.Inst.p12,
+    progV Log1p.ofLog1p Log1p.F64.P4.Gen.p4 Log1p.F64.Spmd.Inst.p4,
+    progV Log1p.ofLog1p Log1p.F64.P0.Gen.p0 Log1p.F64.Spmd.Inst.p0,
+    progV Log1p.ofLog1pCR Log1p.F64.CR.Gen.cr Log1p.F64.Spmd.Inst.cr]
   ladderNoFma := [prog Log1p.ofLog1p Log1p.F64.P28.Gen.log1p_p28NoFma,
     prog Log1p.ofLog1p Log1p.F64.P12.NoFma.p12,
     prog Log1p.ofLog1p Log1p.F64.P4.NoFma.p4,
