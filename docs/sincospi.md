@@ -27,9 +27,14 @@ every finite input, with no axiom.
 
 ## The binary32 program
 
-`mathri_sincospif_p0` (`Mathri/Special/Sincospi/F32/Fn.lean`), within an ulp in both with no axiom, reduces `x = K/64 + r`
-exactly for `|x| < 2^16` and sums the cubic of `mathri_sinpif_p0` on the rows `K` and `K + 32` modulo 128. Where `r = 0`, and for
-larger `|x|`, it runs `sinpif` and `cospif` on the whole range; without FMA always.
+`mathri_sincospif_p0` (`Mathri/Special/Sincospi/F32/AnyFn.lean`), within an ulp in both with no axiom, in every rounding mode
+and without a rounding-mode guard, reduces `x = K/64 + r` exactly for `2^-29 ≤ |x| < 2^16` and sums the cubic of
+`mathri_sinpif_p0` on the rows `K` and `K + 32` modulo 128 ([the row kernels](pif.md#the-row-kernels)). In round-to-nearest
+`K` comes from the sum `x + 1.5·2^17`; in the other modes from an instruction that rounds to nearest in every mode, and each
+value is rounded to 24 bits to nearest before the conversion. Smaller `|x|` (`π·x` and 1) and `|x| ≥ 2^24` (even integers) share
+one arm with a select: on inputs of every magnitude a branch between them would be mispredicted. Where `r = 0`, for
+`2^16 ≤ |x| < 2^24`, subnormal `x`, infinities and NaN it runs `sinpif` and `cospif` on the whole range; without FMA always
+(`Fn.lean`), there with the guard.
 
 There is no `_cr` and no `_in`: call the functions one by one.
 

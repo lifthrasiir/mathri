@@ -30,7 +30,7 @@ open Mathri.F32 (near24)
 /-- Within an ulp: what `_p0` promises off the zeros and the poles. -/
 abbrev Q0 (y : Binary32) (v : ℝ) : Prop := Acc32 (some 0) y v
 
-private theorem q0_of {m : Mode} {y : Binary64} {v : ℝ} (fy : Fin64 y) (h0 : 1 / 2 ^ 126 ≤ |val y|)
+theorem q0_of {m : Mode} {y : Binary64} {v : ℝ} (fy : Fin64 y) (h0 : 1 / 2 ^ 126 ≤ |val y|)
     (h1 : |val y| ≤ 2 ^ 26) (he : |val y - v| ≤ F32.ulp v / 2) : Q0 (rndM m (near24 y)) v := by
   obtain ⟨f, e⟩ := F32.near24_faithful m fy (by
       rw [show (2 : ℝ) ^ (-126 : ℤ) = 1 / 2 ^ 126 by norm_num]; exact h0) (h1.trans (by
@@ -39,12 +39,12 @@ private theorem q0_of {m : Mode} {y : Binary64} {v : ℝ} (fy : Fin64 y) (h0 : 1
   change |F32.val (rndM m (near24 y)) - v| ≤ (2 : ℝ) ^ (0 : ℤ) * F32.ulp v
   rw [zpow_zero, one_mul]; exact e
 
-private theorem half_ulp {v : ℝ} : 1 / 2 ^ 25 * |v| ≤ F32.ulp v / 2 := by
+theorem half_ulp {v : ℝ} : 1 / 2 ^ 25 * |v| ≤ F32.ulp v / 2 := by
   have := F32.half_ulp_rel v
   rwa [show (2 : ℝ) ^ (-25 : ℤ) = 1 / 2 ^ 25 by norm_num] at this
 
 /-- An ulp is less than a value that is not tiny. -/
-private theorem ulp_le_self {v : ℝ} (h : 1 / 2 ^ 53 ≤ |v|) : F32.ulp v ≤ |v| := by
+theorem ulp_le_self {v : ℝ} (h : 1 / 2 ^ 53 ≤ |v|) : F32.ulp v ≤ |v| := by
   have hv : 0 < |v| := lt_of_lt_of_le (by norm_num) h
   obtain ⟨E, h1, h2⟩ := exists_mem_Ico_zpow (y := (2 : ℝ)) hv (by norm_num)
   have hE : -126 ≤ E := by
