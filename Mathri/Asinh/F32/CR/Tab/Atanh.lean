@@ -121,19 +121,6 @@ theorem atFn_runM (m : Mode) (W : Words) (f : Fn1) (slow name : String) :
     (atFn W f slow name).runM m = lkShell m W atTest (atArg m) (f.runM m) (atRest m (f.runM m)) :=
   lkFn_runM m W f slow name (fun _ => rfl) (fun _ => rfl) (fun x => atRestIR_evalM m slow f x)
 
-/-- The polynomial `w + w²·(q0 + w·q1)` at `w`. -/
-def polyIR (W : Words) {Γ : List Ty} (w : Exp Γ .f64) : Exp Γ .f64 :=
-  .fma64 (.mul64 w w) (.fma64 w (.f64 W.q1) (.f64 W.q0)) w
-
-/-- `T`, the exponent and the table, of the word `iv` with the row `ix`. -/
-def tabIR (W : Words) {Γ : List Ty} (iv : Exp Γ .u64) (ix : Exp Γ .u32) : Exp Γ .f64 :=
-  .fma64 (.cvt64 (.shr iv 52)) (.f64 W.k) (.ofBits64 (.table "" W.tab (.or ix (.word 1#32))))
-
-/-- `w = z·P[j] - λ`. -/
-def argIR (W : Words) {Γ : List Ty} (iv : Exp Γ .u64) (ix : Exp Γ .u32) : Exp Γ .f64 :=
-  .fma64 (.ofBits64 (.or (.and iv (.word 0x000fffffffffffff#64)) (.word 0x3ff0000000000000#64)))
-    (.ofBits64 (.table "" W.tab ix)) (.f64 W.nlam)
-
 /-- The context after the kernel: `q, T, t, s, iy, ix, iw, iv, xd`, then `ux, x`. -/
 abbrev DfCtx : List Ty := [.f64, .f64, .f64, .f64, .u32, .u32, .u64, .u64, .f64, .u32, .f32]
 
@@ -166,25 +153,6 @@ def atdFn (W : Words) (f : Fn1) (slow name : String) : Fn1 where
         (.ite (.expect (.lt (v# 0) (.rnd (.add64 (.add64 (v# 2) (.f64 wBr)) (v# 1)))) false)
           (slowIR slow f (v# 11)) (v# 0))))
       (atRestIR slow f))
-
-section
-variable (m : Mode) (W : Words) {Γ : List Ty} (ρ : Env Γ)
-
-theorem argIR_evalM (iv : Exp Γ .u64) (ix : Exp Γ .u32) :
-    (argIR W iv ix).evalM m (fun w => ExecFloat.Binary.ofNatBits w) ρ =
-      fma64M m (sigF (iv.evalM m (fun w => ExecFloat.Binary.ofNatBits w) ρ))
-        (tabAt W.tab (ix.evalM m (fun w => ExecFloat.Binary.ofNatBits w) ρ)) (f64w W.nlam) := rfl
-
-theorem tabIR_evalM (iv : Exp Γ .u64) (ix : Exp Γ .u32) :
-    (tabIR W iv ix).evalM m (fun w => ExecFloat.Binary.ofNatBits w) ρ =
-      fma64M m (cvt64M m (iv.evalM m (fun w => ExecFloat.Binary.ofNatBits w) ρ >>> 52)) (f64w W.k)
-        (tabAt W.tab (ix.evalM m (fun w => ExecFloat.Binary.ofNatBits w) ρ ||| 1#32)) := rfl
-
-theorem polyIR_evalM (w : Exp Γ .f64) :
-    (polyIR W w).evalM m (fun w => ExecFloat.Binary.ofNatBits w) ρ =
-      lkPM m W (w.evalM m (fun w => ExecFloat.Binary.ofNatBits w) ρ) := rfl
-
-end
 
 /-- **The program in the mode `m` is the model.** -/
 theorem atdFn_runM (m : Mode) (W : Words) (f : Fn1) (slow name : String) :

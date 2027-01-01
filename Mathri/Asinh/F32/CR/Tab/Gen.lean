@@ -40,7 +40,7 @@ theorem asinhf_spec (m : Mathri.IR.Mode) : AsinhSpec32RM m (asinhfFn.runM m) := 
   obtain ⟨h1, h2, h3, h4, h5⟩ := FmaInst.asinhf_spec m
   rw [show asinhfFn.runM m = _ from asFn_runM m _ _ _ _]
   have e := fun x h => asShell_else m AsinhData.tab (FmaInst.asinhfFn.runM m) (x := x) h
-  refine ⟨fun x hx h0 => asShell_isRound m AsinhData.ok hx (h1 x hx h0),
+  refine ⟨fun x hx h0 => asShell_isRound m AsinhData.ok hx h0 (h1 x hx h0),
     (e _ fun h => absurd h.1 (by decide)).trans h2, (e _ fun h => absurd h.1 (by decide)).trans h3,
     fun x hx => ?_, fun x hx h0 => ?_⟩
   · rw [e x fun h => not_fin_nan hx h.1]; exact h4 x hx

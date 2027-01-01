@@ -4,7 +4,8 @@
 * `2^-4 ≤ |x| < 8`: with `a = |x|` in binary64, `d = a - c` from the centre `c` of its cell, `r` is
   `c0 + … + c5·d⁵` with the sign of `x`, and `|r| ≤ arsinh |x| ≤ |r|·(1 + 2^-37)` (`asKerM_spec`, from the
   table's checks `asTabOK`);
-* `2^-12 ≤ |x| < 2^-4`: Taylor's polynomial (`oddM`), within `2^-39·|r|`.
+* `2^-12 ≤ |x| < 2^-4`: Taylor's polynomial (`oddM`), within `2^-39·|r|`;
+* below and from 8 up: one FMA and the kernel of the logarithms (`asEnd`).
 
 The program `asFn` returns `rnd` of one end where that of the other is the same word
 (`Mathri.Log.LK.bracketEqIR`), and runs the slow program `f` elsewhere and on the other inputs.
@@ -15,6 +16,7 @@ public import Mathri.Asinh.F32.CR.Tab.Eval
 public import Mathri.Asinh.F32.CR.Tab.Cell
 public import Mathri.Asinh.F32.CR.Tab.Odd
 public import Mathri.Log.F32.CR.LK.Fn
+public import Mathri.Asinh.F32.CR.Tab.End
 import Mathri.F64.Err
 import Mathri.F64.Scale
 import Mathri.F32.Cmp
@@ -61,7 +63,7 @@ def asShell (W : List (BitVec 64)) (f : Binary32 → Binary32) (x : Binary32) : 
   else if (ax - 0x39800000#32).toNat < (0x04000000#32).toNat then
     oddArm m 0xbfc5555555555555 0x3fb3333333333333 0xbfa6db6db6db6db7 0x3f9f1c71c71c71c7
       wAm39 wA39 f x
-  else f x
+  else asEnd m f x
 
 end
 
@@ -135,7 +137,7 @@ theorem oddArmIR_evalM (m : Mode) (c1 c2 c3 c4 lo hi : Nat) {f : Binary32 → Bi
 def asFn (W : List (BitVec 64)) (f : Fn1) (slow name : String) : Fn1 where
   name := name
   body := .note (.rem "asinhf, correctly rounded: cell polynomials for 2^-4 <= |x| < 8,") <|
-    .note (.rem "Taylor's polynomial for 2^-12 <= |x| < 2^-4, the slow program elsewhere. A") <|
+    .note (.rem "Taylor's polynomial for 2^-12 <= |x| < 2^-4, the logarithm of 2|x| above. A") <|
     .note (.rem "result is taken only where both ends of the error bracket round to the same") <|
     .note (.rem "float.") <|
     .let_ "ux" (.bits (v# 0))
@@ -149,7 +151,7 @@ def asFn (W : List (BitVec 64)) (f : Fn1) (slow name : String) : Fn1 where
         (.note (.rem "\n2^-12 <= |x| < 2^-4: Taylor's polynomial, the bracket is r*(1 -+ 2^-39)") <|
         oddArmIR 0xbfc5555555555555 0x3fb3333333333333 0xbfa6db6db6db6db7 0x3f9f1c71c71c71c7
           wAm39 wA39 (v# 2) (slowIR slow f (v# 4)))
-        (slowIR slow f (v# 2)))))
+        (asEndIR slow f))))
 
 /-- **The program in the mode `m` is the model.** -/
 theorem asFn_runM (m : Mode) (W : List (BitVec 64)) (f : Fn1) (slow name : String) :
@@ -173,8 +175,8 @@ theorem asFn_runM (m : Mode) (W : List (BitVec 64)) (f : Fn1) (slow name : Strin
       else if decide ((ax - 0x39800000#32).toNat < (0x04000000#32).toNat) = true then
         (oddArmIR 0xbfc5555555555555 0x3fb3333333333333 0xbfa6db6db6db6db7 0x3f9f1c71c71c71c7
           wAm39 wA39 (v# 2) (slowIR slow f (v# 4))).evalM m (fun w => ExecFloat.Binary.ofNatBits w) ρ
-      else f.runM m x := rfl
-  rw [e, show (asKerIR W).evalM m (fun w => ExecFloat.Binary.ofNatBits w) ρ = _ from
+      else (asEndIR slow f).evalM m (fun w => ExecFloat.Binary.ofNatBits w) ρ := rfl
+  rw [e, asEndIR_evalM, show (asKerIR W).evalM m (fun w => ExecFloat.Binary.ofNatBits w) ρ = _ from
     asKerIR_evalM m W ax _ x, h1, h2]
   simp only [decide_eq_true_eq]
   rfl
@@ -509,7 +511,7 @@ theorem as_small {x : Binary32} (hx : F32.Fin32 x)
 /-- **The rounding of `arsinh x`** for `x ≠ 0`, where `f x` is. -/
 theorem asShell_isRound (m : Mode) {W : List (BitVec 64)} {t0 : List ℤ} {ts : List (List ℤ)}
     (hW : asTabOK W t0 ts = true) {f : Binary32 → Binary32} {x : Binary32} (hx : F32.Fin32 x)
-    (hf : F32.IsRound m (Real.arsinh (F32.val x)) (f x)) :
+    (h0 : F32.val x ≠ 0) (hf : F32.IsRound m (Real.arsinh (F32.val x)) (f x)) :
     F32.IsRound m (Real.arsinh (F32.val x)) (asShell m W f x) := by
   unfold asShell
   dsimp only
@@ -546,7 +548,14 @@ theorem asShell_isRound (m : Mode) {W : List (BitVec 64)} {t0 : List ℤ} {ts : 
       (e := 1 / 2 ^ 39) (F := Real.arsinh) (by decide +kernel) (by decide +kernel)
       (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
       (by norm_num) (by norm_num) hx lx ux hF hP hf
-  · exact hf
+  · refine asEnd_isRound m hx h0 hf ?_
+    have ha := F32.ax_toNat x
+    rw [BitVec.toNat_sub, ha, show (0x3d800000#32).toNat = 0x3d800000 from rfl,
+      show (0x03800000#32).toNat = 0x03800000 from rfl] at h1
+    rw [BitVec.toNat_sub, ha, show (0x39800000#32).toNat = 0x39800000 from rfl,
+      show (0x04000000#32).toNat = 0x04000000 from rfl] at h2
+    have hl : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 2 ^ 31 := Nat.mod_lt _ (by norm_num)
+    omega
 
 /-- On the zeros, the infinities and NaN the program is `f`. -/
 theorem asShell_else (m : Mode) (W : List (BitVec 64)) (f : Binary32 → Binary32) {x : Binary32}
@@ -566,6 +575,6 @@ theorem asShell_else (m : Mode) (W : List (BitVec 64)) (f : Binary32 → Binary3
   · rw [BitVec.toNat_sub, ha, show (0x39800000#32).toNat = 0x39800000 from rfl,
       show (0x04000000#32).toNat = 0x04000000 from rfl] at h2
     exact (key _ rfl (by omega) (by omega)).elim
-  · rfl
+  · exact asEnd_else m f h
 
 end Mathri.Asinh.Tab
