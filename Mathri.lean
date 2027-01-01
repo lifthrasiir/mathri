@@ -1568,6 +1568,7 @@ public import Mathri.Cos.F64.AnyMode.NoFma.Inst
 public import Mathri.Cos.F64.AnyMode.NoFma.Spec
 public import Mathri.Cos.F64.AnyMode.Spec
 public import Mathri.Cos.F64.CR.Acc
+public import Mathri.Cos.F64.CR.Far
 public import Mathri.Cos.F64.CR.Fn
 public import Mathri.Cos.F64.CR.NoFma
 public import Mathri.Cos.F64.CR.QuickFn
@@ -1838,6 +1839,7 @@ public import Mathri.Sin.F64.AnyMode.Head
 public import Mathri.Sin.F64.AnyMode.HeadReal
 public import Mathri.Sin.F64.AnyMode.PHF
 public import Mathri.Sin.F64.AnyMode.PHRed
+public import Mathri.Sin.F64.CR.Far
 public import Mathri.Sinh.F32.P2.NoFma.Bound
 public import Mathri.Sinh.F32.P2.NoFma.Fn
 public import Mathri.Sinh.F32.P2.NoFma.GenCosh
