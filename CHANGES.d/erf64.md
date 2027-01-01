@@ -18,6 +18,7 @@
 * `Mathri/Special/Dawson/F64/Fma/{Fn,Poly,Cells,Kernel}.lean`, `Mathri/Special/Dawson/F64/P4/Fma/{Spec,Gen}.lean`: new, `dawson_p4` with FMA, one program for every rounding mode; `Mathri/Registry/Special/Dawson.lean` registers it (`ladder`, `altModes64`). The program without FMA is unchanged, and its directed modes are now under `altModes64NoFma`.
 * `Mathri/Special/F64/ErfcxFma/{Fn,Spec}.lean`: new, `erfcx` on the cells of `erfc` and `e^x` as one binary64 each, with FMA in every rounding mode, for kernels that multiply them on.
 * `Mathri/Special/Ndtr/F64/P5/Fma/{Fn,Kernel,Spec,Gen}.lean`: new, `ndtr_p5` with FMA, one program for every rounding mode; `Mathri/Registry/Special/Ndtr.lean` registers it (`ladder`, `altModes64`). The program without FMA is unchanged, and its directed modes are now under `altModes64NoFma`.
+* `Mathri/Special/Erfcx/F64/P3/Fma/{Fn,Kernel}.lean`: new, unfinished and not registered: a program of `erfcx_p3` with FMA for every rounding mode, and the bounds of its new branches. `mathri_erfcx_p3` is unchanged.
 
 ## Cells
 
@@ -85,3 +86,17 @@ Every number is an estimate, by `tools/m4est.py` and `tools/zen5est.py`, before 
 The estimate of `dawson_p4:2` on the 9700X before is 1.27 (RN) and 1.20 (RD) times what was measured (25.4 and 27.0), so that the cell after is likely nearer to 20–22 than to 26.
 
 The latency of `ndtr_p5:1` on the M4 is at the limit of 1.1: 74.6 against 74.0. The estimate before, 95.7, was 1.025 times what was measured, which would make it 72.8.
+
+## Gaps that are left
+
+* `erfcx_p3`, typical domain, throughput (M4 `:2`, `:4`, `:8` RN and `:4`, `:8` RD; 9700X `:1`, `:2`, `:4` RN): the program of `Mathri/Special/Erfcx/F64/P3/Fma/Fn.lean` is estimated at 30, 25, 25 on the M4 (GSL 42) and 37, 47, 33 on the 9700X (GSL 59) in RN. Every branch has its bound (`Kernel.lean`). What is missing is the theorem that puts the branches together, after `fin_spec` of `P3/NoFma/Spec.lean` (the first attempt ran out of heartbeats and is not committed), the certified program and its registration, and the tests.
+* `erf_p4:1` latency on the M4 (RD estimated 30.9, glibc 27.2), `erf_p4:1` and `erf_p0:1` throughput on the 9700X (RD estimated 27.6, best 25.2 to 26.1), log-uniform, directed modes: half of the calls mispredict the branch between tiny and huge inputs. Not tried.
+* `ndtri_p3:1` throughput, log-uniform: 27.3 against 19.6 on the M4, 43.1 against 36 on the 9700X, and `:2` on the 9700X at 37.9: the logarithm for tiny arguments, without FMA.
+* `dawson_p4` throughput on the 9700X, typical: estimated 22.9 for `:1` in RD against 20.1, and 26 for `:2`, which the estimator overstates: mispredicted branches between the series and the cells. Cells from 1/8 on would need new certificates; a table by rows did not help.
+* `erfc_p5:1` latency in the directed modes on the M4, typical: 81.0 against 72.8. It runs the faithful program of `erfc_p0`; not tried further.
+* At the limit, to be measured: `erf_cr` typical throughput on the M4 (20.2 to 21.0, limit 20.1) and log-uniform latency (RN 34.7, RD 37.4), `rerf_p0:1` latency (94.0, limit 94.2), `ndtr_p5:1` latency on the M4.
+* `erfc_p5:1` latency, log-uniform, RN on the M4 (1.18, measured): not tried.
+
+## Not tested
+
+The full `Mathri.Registry`, the full print and the tests of `c/`, anything on real hardware or on AArch64, and the C without FMA. The programs changed here were tested against MPFR with FMA on x86, in the four modes and every number of lanes. All the cells above are estimates unless marked as measured.
