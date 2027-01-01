@@ -259,6 +259,8 @@ Below the cells the result is `x` (`asin`) or `RN(π/2)` (`acos`), and the progr
 
 The SPMD versions with FMA (`Mathri.Atan.F64.CR.GenV`) keep the square root on Zen 5 and the other processors, behind such an arm. For `acos` that one is for `|x| < 2^-27` ([`NearPi2.lean`](../Mathri/Atan/F64/CR/NearPi2.lean)): `s + L = RN(π/2) + RN(π/2 - RN(π/2) - x)` is within 2<sup>-79</sup> of `acos x`, so the rounding test of the cells passes but for one `x` in about 300 above 2<sup>-55</sup>, and a lane there no longer has the others wait for the kernel. On the Apple M4 the SPMD versions run the cells themselves (`mathri_asin_cr_v`, `mathri_acos_cr_v`), a lane whose test fails the scalar slow path. By `tools/m4est.py`, over eight sets of inputs in [-1, 1], that takes `acos` from 19 cycles to 15, 14 and 14 at `x2`, `x4` and `x8`, and `asin`, whose test fails twice as often, from 18, 18 and 19 to 17, 17 and 16. All the failing lanes in one vector function took no less, and at `x8` more.
 
+The SPMD `acos_p0`, `p2`, `p10` and `p26` with FMA return `RN(π/2) + RN(π/2 - RN(π/2) - x)`, within an ulp, below 2<sup>-26</sup> ([`AcosNear.lean`](../Mathri/Atan/F64/P0/AcosNear.lean), `mathri_acos_p0_v`, …) for the same reason, except on the Apple M4, where the test for it would slow the other inputs.
+
 ### atan on cells of x²
 
 Without FMA the scalar `mathri_atan_cr` runs the first stage of `asin_cr` above on `2^-27 ≤ |x| < 255` (`Mathri.Atan.F64.CR.NoFma.GeoGen.atan_cr`, `GeoAtanSpec.lean`), and the program of `CR.Inst` elsewhere and on a rejected input, 8.9% of them for `x` uniform in the timed range. Built for `x86-64-v2` on the same machine it takes 55.7 / 24.3 where it took 90.1 / 36.0; the SPMD versions keep the program before.
