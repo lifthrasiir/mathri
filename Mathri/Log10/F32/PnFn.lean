@@ -9,6 +9,8 @@ program `f` of `log2f` within `2^N` ulp, `N ≥ 2` (`lgsFn`). Within `2^(N+1)` u
 in ulps of `log10 x`: `log10 x = λ·log2 x` with `λ = log10 2 > 1/4`, so the ulp of `log2 x` is at
 most four ulps of `log10 x` (`ulp_le_four`). The special results of `f` (`-∞`, NaN, `+∞`) keep
 under the product by `C > 0`.
+
+The same in any rounding mode `m`, with `2u` in place of `u` (`lgsFn_specM`).
 -/
 module
 
@@ -17,6 +19,8 @@ public import Mathri.Log2.F32.P1.Fn
 import Mathri.Log10.F32.Spec
 import Mathri.Log2.F32.Spec
 import Mathri.F32.EFT
+import Mathri.F32.ModeErr
+public import Mathri.IR.Mode
 public import Mathri.F32.Decode
 import FloatLib.Floats.Formats.BinaryInterchange.Arithmetic.SignedSemantics.Commutation
 
@@ -33,8 +37,8 @@ def lgS32 : Nat := 0x3e9a209b
 /-- `f`, times `C`, printed as `name`. -/
 def lgsFn (f : IR.Fn1) (name : String) : IR.Fn1 := ⟨name, .mul f.body (.f32 lgS32)⟩
 
-theorem lgsFn_run (f : IR.Fn1) (name : String) (x : Binary32) :
-    (lgsFn f name).run x = f.run x * d32 lgS32 := rfl
+theorem lgsFn_runM (m : IR.Mode) (f : IR.Fn1) (name : String) (x : Binary32) :
+    (lgsFn f name).runM m x = ExecFloat.Binary.mul (f.runM m x) (d32 lgS32) m := rfl
 
 private theorem lgS32_dec : F32.decodes lgS32 (10100891 / 33554432) = true := by decide +kernel
 
@@ -82,15 +86,17 @@ private theorem ulp_le_four {Y Z : ℝ} (hZ : Z = Y * Real.logb 10 2) (hZ0 : 1 /
   linarith only [h1, h2, h3]
 
 /-- `-∞·C = -∞`. -/
-private theorem ninf_mul : ninf32 * d32 lgS32 = ninf32 := by decide +kernel
+private theorem ninf_mul (m : IR.Mode) : ExecFloat.Binary.mul ninf32 (d32 lgS32) m = ninf32 := by
+  cases m <;> decide +kernel
 
 /-- `+∞·C = +∞`. -/
-private theorem inf_mul : inf32 * d32 lgS32 = inf32 := by decide +kernel
+private theorem inf_mul (m : IR.Mode) : ExecFloat.Binary.mul inf32 (d32 lgS32) m = inf32 := by
+  cases m <;> decide +kernel
 
-private theorem nan_mul {y : Binary32} (h : ExecFloat.Binary.isNaN y = true) :
-    ExecFloat.Binary.isNaN (y * d32 lgS32) = true := by
+private theorem nan_mul (m : IR.Mode) {y : Binary32} (h : ExecFloat.Binary.isNaN y = true) :
+    ExecFloat.Binary.isNaN (ExecFloat.Binary.mul y (d32 lgS32) m) = true := by
   unfold ExecFloat.Binary.isNaN at *
-  rw [ExecFloat.Binary.toModel_hMul]
+  rw [ExecFloat.Binary.toModel_mul]
   exact Model.isNaN_mul_of_isNaN (Or.inl h) _
 
 /-- `C - log10 2 ∈ [0, 2^-26]`. -/
@@ -115,7 +121,7 @@ private theorem lgS32_err : 0 ≤ ((10100891 / 33554432 : ℚ) : ℝ) - Real.log
 private theorem lgs32_real {r yc y Y Z c lam U Uy η' : ℝ} {N : ℕ} (hN : 2 ≤ N)
     (hZ : Z = Y * lam) (hl1 : 30102 / 100000 < lam) (hc0 : 0 ≤ c - lam) (hc1 : c - lam ≤ 1 / 2 ^ 26)
     (hcl : c ≤ 30104 / 100000) (hyc : yc = y * c)
-    (hr : |r - yc| ≤ 1 / 2 ^ 24 * |yc| + η') (hη : η' ≤ 1 / 2 ^ 100 * U)
+    (hr : |r - yc| ≤ 2 / 2 ^ 24 * |yc| + η') (hη : η' ≤ 1 / 2 ^ 98 * U)
     (hy : |y - Y| ≤ 2 ^ N * Uy) (hUy : Uy ≤ 4 * U) (hU : 1 / 2 ^ 24 * |Z| ≤ U)
     (hN20 : (2 : ℝ) ^ N ≤ 2 ^ 20) :
     |r - Z| ≤ 2 ^ N * 2 * U := by
@@ -154,15 +160,15 @@ private theorem lgs32_real {r yc y Y Z c lam U Uy η' : ℝ} {N : ℕ} (hN : 2 �
     abs_nonneg Y]
 
 set_option maxHeartbeats 400000 in
-/-- **`log10f` from `log2f`**: `RN(f(x)·C)` is within `2^(N+1)` ulp of `log10 x` when `f` is
+/-- **`log10f` from `log2f`**: `f(x)·C`, rounded in any mode, is within `2^(N+1)` ulp of `log10 x` when `f` is
 within `2^N` ulp of `log2 x`, `2 ≤ N ≤ 20`. -/
-theorem lgs32_spec {g : Binary32 → Binary32} {N : ℕ} (hN : 2 ≤ N) (hN2 : N ≤ 20)
-    (hg : Log2Spec32 g N) : Log10Spec32 (fun x => g x * d32 lgS32) ((N : ℤ) + 1) := by
+theorem lgs32_spec (m : IR.Mode) {g : Binary32 → Binary32} {N : ℕ} (hN : 2 ≤ N) (hN2 : N ≤ 20)
+    (hg : Log2Spec32 g N) : Log10Spec32 (fun x => ExecFloat.Binary.mul (g x) (d32 lgS32) m) ((N : ℤ) + 1) := by
   obtain ⟨hgs, hz, hneg, hnan, hinf, hninf⟩ := hg
   obtain ⟨fC, vC⟩ := F32.of_decodes lgS32_dec
-  refine ⟨fun x hx hpos => ?_, fun x hx h => by simp only []; rw [hz x hx h]; exact ninf_mul,
-    fun x hx h => nan_mul (hneg x hx h), fun x hx => nan_mul (hnan x hx),
-    by simp only []; rw [hinf]; exact inf_mul, nan_mul hninf⟩
+  refine ⟨fun x hx hpos => ?_, fun x hx h => by simp only []; rw [hz x hx h]; exact ninf_mul m,
+    fun x hx h => nan_mul m (hneg x hx h), fun x hx => nan_mul m (hnan x hx),
+    by simp only []; rw [hinf]; exact inf_mul m, nan_mul m hninf⟩
   obtain ⟨fy, ey⟩ := hgs x hx hpos
   simp only []
   set Y := Real.logb 2 (val x)
@@ -188,12 +194,11 @@ theorem lgs32_spec {g : Binary32 → Binary32} {N : ℕ} (hN : 2 ≤ N) (hN2 : N
     have := abs_sub_abs_le_abs_sub (val y) Y
     norm_num at h1
     linarith only [this, ey, h1, hYb]
-  have hycb : |val y * val (d32 lgS32)| ≤ 2 ^ (127 : ℤ) := by
+  have hycb : |val y * val (d32 lgS32)| ≤ 4096 := by
     rw [vC, abs_mul, abs_of_pos (show (0 : ℝ) < c by rw [hcd]; norm_num)]
     have := mul_le_mul hyb hcl (show (0 : ℝ) ≤ c by rw [hcd]; norm_num) (by norm_num)
     exact this.trans (by norm_num)
-  have fr := mul_fin fy fC hycb
-  have er := mul_err fr
+  obtain ⟨fr, er, -⟩ := mulM_step m fy fC hycb
   rw [vC] at er
   refine ⟨fr, ?_⟩
   rw [zpow_add₀ (by norm_num), zpow_natCast, zpow_one]
@@ -211,14 +216,12 @@ theorem lgs32_spec {g : Binary32 → Binary32} {N : ℕ} (hN : 2 ≤ N) (hN2 : N
       rw [abs_of_pos (show (0 : ℝ) < c by rw [hcd]; norm_num)]; exact hcl
     have h1 : |val y * c| ≤ 2 ^ N * 2 ^ (-149 : ℤ) * (30104 / 100000) := by
       rw [abs_mul]; exact mul_le_mul ey hc' (abs_nonneg _) (by positivity)
-    have := abs_sub_abs_le_abs_sub (val (y * ExecFloat.Binary.ofNatBits lgS32)) (val y * c)
+    have := abs_sub_abs_le_abs_sub (val (ExecFloat.Binary.mul y (ExecFloat.Binary.ofNatBits lgS32) m)) (val y * c)
     have h4 : (4 : ℝ) ≤ 2 ^ N := by
       have := pow_le_pow_right₀ (by norm_num : (1 : ℝ) ≤ 2) hN; norm_num at this; linarith only [this]
     have hp : (0 : ℝ) < 2 ^ (-149 : ℤ) := by positivity
-    have hη : F32.η ≤ 2 ^ (-149 : ℤ) := by
-      unfold F32.η; exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
-    rw [F32.u_eq] at er
-    have h5 : 1 / 16777216 * |val y * c| ≤ |val y * c| :=
+    have hη : (2 : ℝ) * (1 / 2 ^ 150) ≤ 2 ^ (-149 : ℤ) := by norm_num
+    have h5 : 2 / 2 ^ 24 * |val y * c| ≤ |val y * c| :=
       mul_le_of_le_one_left (abs_nonneg _) (by norm_num)
     have hP := mul_le_mul_of_nonneg_right h4 hp.le
     rw [show (2 : ℝ) ^ N * 2 * 2 ^ (-149 : ℤ) = 2 * (2 ^ N * 2 ^ (-149 : ℤ)) by ring]
@@ -226,13 +229,13 @@ theorem lgs32_spec {g : Binary32 → Binary32} {N : ℕ} (hN : 2 ≤ N) (hN2 : N
       30104 / 100000 * (2 ^ N * 2 ^ (-149 : ℤ)) by ring] at h1
     set P := (2 : ℝ) ^ N * 2 ^ (-149 : ℤ)
     clear_value P c
-    have k1 : |val (y * ExecFloat.Binary.ofNatBits lgS32)| ≤
-        |val y * c| + (1 / 16777216 * |val y * c| + F32.η) := by
+    have k1 : |val (ExecFloat.Binary.mul y (ExecFloat.Binary.ofNatBits lgS32) m)| ≤
+        |val y * c| + (2 / 2 ^ 24 * |val y * c| + 2 * (1 / 2 ^ 150)) := by
       have k0 := (abs_sub_abs_le_abs_sub _ _).trans er
       linarith only [k0]
-    have k2 : |val y * c| + (1 / 16777216 * |val y * c| + F32.η) ≤ 2 * |val y * c| + F32.η := by
+    have k2 : |val y * c| + (2 / 2 ^ 24 * |val y * c| + 2 * (1 / 2 ^ 150)) ≤ 2 * |val y * c| + 2 * (1 / 2 ^ 150) := by
       linarith only [h5]
-    have k3 : 2 * |val y * c| + F32.η ≤ 2 * (30104 / 100000 * P) + 2 ^ (-149 : ℤ) := by
+    have k3 : 2 * |val y * c| + 2 * (1 / 2 ^ 150) ≤ 2 * (30104 / 100000 * P) + 2 ^ (-149 : ℤ) := by
       linarith only [h1, hη]
     have k5 : 2 * (30104 / 100000 * P) + 2 ^ (-149 : ℤ) ≤ 2 * P := by
       generalize (2 : ℝ) ^ (-149 : ℤ) = t at hP hp ⊢
@@ -246,17 +249,23 @@ theorem lgs32_spec {g : Binary32 → Binary32} {N : ℕ} (hN : 2 ≤ N) (hN2 : N
     have hUg' : 1 / 2 ^ 24 * |Real.logb 10 (val x)| ≤ F32.ulp (Real.logb 10 (val x)) := by
       have : (2 : ℝ) ^ (-24 : ℤ) = 1 / 2 ^ 24 := by norm_num
       rw [← this]; exact hUg
-    have hη : F32.η ≤ 1 / 2 ^ 100 * F32.ulp (Real.logb 10 (val x)) := by
-      have : F32.η = 1 / 2 ^ 150 := by unfold F32.η; norm_num
+    have hη : (2 : ℝ) * (1 / 2 ^ 150) ≤ 1 / 2 ^ 98 * F32.ulp (Real.logb 10 (val x)) := by
       have h2 := mul_le_mul_of_nonneg_left hZ0 (by positivity : (0 : ℝ) ≤ 1 / 2 ^ 24)
-      linarith only [this, h2, hUg']
-    rw [F32.u_eq, show (1 / 16777216 : ℝ) = 1 / 2 ^ 24 by norm_num] at er
+      linarith only [h2, hUg']
     exact lgs32_real hN hZ hl1 hc0 hc1 hcl rfl er hη ey hU hUg' hN'
 
-/-- **`log10f_pN`** as a program: `f`, within `2^N` ulp of `log2`, times `C`. -/
+/-- **`log10f_pN`** as a program, in any mode: `f`, within `2^N` ulp of `log2`, times `C`. -/
+theorem lgsFn_specM (m : IR.Mode) {f : IR.Fn1} {N : ℕ} (hN : 2 ≤ N) (hN2 : N ≤ 20) (hf : Log2Spec32 (f.runM m) N)
+    (name : String) : Log10Spec32 ((lgsFn f name).runM m) ((N : ℤ) + 1) := by
+  rw [show (lgsFn f name).runM m = fun x => ExecFloat.Binary.mul (f.runM m x) (d32 lgS32) m from
+    funext (lgsFn_runM m f name)]
+  exact lgs32_spec m hN hN2 hf
+
+/-- The same in round-to-nearest. -/
 theorem lgsFn_spec {f : IR.Fn1} {N : ℕ} (hN : 2 ≤ N) (hN2 : N ≤ 20) (hf : Log2Spec32 f.run N)
     (name : String) : Log10Spec32 (lgsFn f name).run ((N : ℤ) + 1) := by
-  rw [show (lgsFn f name).run = fun x => f.run x * d32 lgS32 from funext (lgsFn_run f name)]
-  exact lgs32_spec hN hN2 hf
+  rw [← funext (IR.Fn1.runM_nearest f)] at hf
+  rw [← funext (IR.Fn1.runM_nearest (lgsFn f name))]
+  exact lgsFn_specM .nearest hN hN2 hf name
 
 end Mathri.Log10

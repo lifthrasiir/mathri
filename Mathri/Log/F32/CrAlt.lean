@@ -1,7 +1,7 @@
 /-
 `logf` correctly rounded in every mode is faithful in every mode: `mathri_logf_cr` with FMA as a
-`p0` program proved in every mode (`LogSpec32` at `0`). `mathri_logf_p1`, `_p6`, `_p16` and `_p19`
-with FMA run it outside round-to-nearest (`Mathri.Registry.altModes32`), in place of the slower
+`p0` program proved in every mode (`LogSpec32` at `0`). `mathri_logf_p1` and `_p6`, and
+the SPMD versions of `_p5`, `_p16` and `_p19`, with FMA run it outside round-to-nearest (`Mathri.Registry.altModes32`), in place of the slower
 `mathri_logf_p0`.
 -/
 module
@@ -49,21 +49,21 @@ theorem logf_p1_any (m : Mathri.IR.Mode) :
     LogSpec32 (P1.Gen.p1.fn.runAlt logfFma.fn m) 1 :=
   logf_alt P1.Gen.p1 logfFma logfFma_any (show (0 : ℤ) ≤ 1 by decide) m
 
-theorem logf_p5_any (m : Mathri.IR.Mode) :
-    LogSpec32 (P5.Gen.p5.fn.runAlt logfFma.fn m) 5 :=
-  logf_alt P5.Gen.p5 logfFma logfFma_any (show (0 : ℤ) ≤ 5 by decide) m
-
 theorem logf_p6_any (m : Mathri.IR.Mode) :
     LogSpec32 (P6.Gen.p6.fn.runAlt logfFma.fn m) 6 :=
   logf_alt P6.Gen.p6 logfFma logfFma_any (show (0 : ℤ) ≤ 6 by decide) m
 
-theorem logf_p16_any (m : Mathri.IR.Mode) :
-    LogSpec32 (P16.Gen.p16.fn.runAlt logfFma.fn m) 16 :=
-  logf_alt P16.Gen.p16 logfFma logfFma_any (show (0 : ℤ) ≤ 16 by decide) m
+theorem logf_p5V_any (m : Mathri.IR.Mode) :
+    LogSpec32 (P5.Gen.p5V.fn.runAlt logfFma.fn m) 5 :=
+  logf_alt P5.Gen.p5V logfFma logfFma_any (show (0 : ℤ) ≤ 5 by decide) m
 
-theorem logf_p19_any (m : Mathri.IR.Mode) :
-    LogSpec32 (P19.Gen.p19.fn.runAlt logfFma.fn m) 19 :=
-  logf_alt P19.Gen.p19 logfFma logfFma_any (show (0 : ℤ) ≤ 19 by decide) m
+theorem logf_p16V_any (m : Mathri.IR.Mode) :
+    LogSpec32 (P16.Gen.p16V.fn.runAlt logfFma.fn m) 16 :=
+  logf_alt P16.Gen.p16V logfFma logfFma_any (show (0 : ℤ) ≤ 16 by decide) m
+
+theorem logf_p19V_any (m : Mathri.IR.Mode) :
+    LogSpec32 (P19.Gen.p19V.fn.runAlt logfFma.fn m) 19 :=
+  logf_alt P19.Gen.p19V logfFma logfFma_any (show (0 : ℤ) ≤ 19 by decide) m
 
 /-! Without FMA. -/
 

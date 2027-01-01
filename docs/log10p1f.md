@@ -79,7 +79,7 @@ promise `.cr` from it (`CR/Nearest.lean`).
 
 ### With FMA: `LK` at `1 + x`
 
-With FMA the scalar `mathri_log10p1f_cr` runs the kernel `LK` of [logf.md](logf.md#the-fast-path-with-fma), with the table of `log10f`, at `v = 1 + x` in binary64 for `|x| ≥ 2^-7`, `-1 < x < ∞`: `v` rounds once, which moves the logarithm by at most `2^-51` (`Mathri/Log/F32/CR/LK/OnePlus.lean`). Where its two ends round apart, and for every other input, it runs the program above as a cold function. Inputs below `2^-7` go there because the bracket `2^-38` is absolute and too wide for a small result. `Mathri.Log10p1.F32.CR.LK.Gen.spec` proves it correctly rounded in every mode, under the same axiom.
+With FMA the scalar `mathri_log10p1f_cr` runs the kernel `LK` of [logf.md](logf.md#the-fast-path-with-fma), with the table of `log10f`, at `v = 1 + x` in binary64 for `|x| ≥ 2^-7`, `-1 < x < ∞`: `v` rounds once, which moves the logarithm by at most `2^-51` (`Mathri/Log/F32/CR/LK/OnePlus.lean`). For `2^-120 < |x| < 2^-7` it runs the second arm of [`_cr_v`](log1pf.md#both-arms-of-the-kernel-cr_v), behind a branch, so that the typical inputs run the kernel alone (`splitFn`, `Mathri/Log1p/F32/CR/LK/Split.lean`; the arm is a function of its own, in line, to keep its constants off their path). Where the two ends round apart, and off the domain, it runs the program above as a cold function. The bracket `2^-38` is absolute, and too wide for the results below `2^-7`. `Mathri.Log10p1.F32.CR.LK.Gen.spec` proves it correctly rounded in every mode, under the same axiom.
 
 ### `mathri_log10p1f_p17`, `mathri_log10p1f_p7` (FMA) and their FMA-free variants
 
@@ -107,7 +107,7 @@ With FMA the scalar `mathri_log10p1f_cr` runs the kernel `LK` of [logf.md](logf.
   `p7NoFma`: `Log10p1Spec32 fn.run N`, with no axiom; `p17NoFma_any m` and the like:
   `Log10p1Spec32 (fn.runAlt log10p1f_p0.fn m) N`.
 
-With FMA the SPMD versions of `mathri_log10p1f_cr` and `mathri_log10p1f_p0`, and without FMA, but on the Apple M4, the scalar and the SPMD ones, run `mathri_log10p1f_cr_v` ([log1pf.md](log1pf.md#both-arms-of-the-kernel-cr_v)), `LK` with a second arm for `|x| < 2^-7`: correctly rounded in every mode, and faster there than the previous programs of both.
+With FMA the SPMD versions of `mathri_log10p1f_cr` and `mathri_log10p1f_p0`, and without FMA, but on the Apple M4, the scalar and the SPMD ones, run `mathri_log10p1f_cr_v` ([log1pf.md](log1pf.md#both-arms-of-the-kernel-cr_v)) (as do, with FMA, the less accurate ones on lanes outside round-to-nearest), `LK` with a second arm for `|x| < 2^-7`: correctly rounded in every mode, and faster there than the previous programs of both.
 
 ## Interval version
 

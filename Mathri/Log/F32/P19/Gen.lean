@@ -1,5 +1,5 @@
 /-
-`mathri_logf_p19`, the binary32 `log` within 2^19 ulp with no axiom (`Mathri.Log.lp32Fn_log`): the
+`mathri_logf_p19`, the binary32 `log` within 2^19 ulp with no axiom (`any`, in every rounding mode): the
 fast path of `Mathri.Log2.F32.PnMagic` in base `e` on positive normal inputs, with the data `PE`
 checked in `Mathri.Log2.F32.P19.Data`, and `mathri_logf_p0` elsewhere; `p19NoFma`, the same without
 FMA (`Mathri.Log.F32.NoFma.PnSpec`).
@@ -20,11 +20,25 @@ namespace Mathri.Log.F32.P19.Gen
 
 open Mathri.Log Mathri.Log2
 
+/-- The program with FMA. -/
+def fn : Mathri.IR.Fn1 := lm32AnyFn Log2.F32.P19.Data.PE Log.F32.Inst.p0.fn "mathri_logf_p19"
+
+/-- **Within `2^19` ulp in every rounding mode**: printed without the guard (`Mathri.Registry.anyModes32`). -/
+theorem any (m : Mathri.IR.Mode) : LogSpec32 (fn.runM m) 19 :=
+  lm32AnyFn_log m Log2.F32.P19.Data.instE (by norm_num) (lfqFnW_faithful Log2.F32.Inst.inst.tab Log2.F32.Inst.qinst _ m) _
+
 /-- Within `2^19` ulp. -/
 def p19 : CertifiedLogf where
-  fn := lm32Fn Log2.F32.P19.Data.PE Log.F32.Inst.p0.fn.body "mathri_logf_p19"
+  fn := fn
   p := 19
   theorem_ := "Mathri.Log.F32.P19.Gen.p19"
+  sound := (funext fn.runM_nearest : fn.runM .nearest = fn.run) ▸ any .nearest
+
+/-- The program of the SPMD versions, which do without the test of `x = 1`: in round-to-nearest. -/
+def p19V : CertifiedLogf where
+  fn := lm32Fn Log2.F32.P19.Data.PE Log.F32.Inst.p0.fn.body "mathri_logf_p19"
+  p := 19
+  theorem_ := "Mathri.Log.F32.P19.Gen.p19V"
   sound := by
     rw [lm32Fn_run_eq]
     exact lp32Fn_log Log2.F32.P19.Data.instE Log.F32.Inst.p0.sound _
