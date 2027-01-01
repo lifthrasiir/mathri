@@ -5740,13 +5740,15 @@ public import Mathri.Sinh.F64.AnyMode.SinhSmall
 public import Mathri.Sinh.F64.AnyMode.TabInst
 public import Mathri.Sinh.F64.AnyMode.TanhCrEnd
 public import Mathri.Sinh.F64.AnyMode.TanhCrFn
-public import Mathri.Sinh.F64.AnyMode.TanhCrInst
 public import Mathri.Sinh.F64.AnyMode.TanhCrMid
 public import Mathri.Sinh.F64.AnyMode.TanhCrQuot
 public import Mathri.Sinh.F64.AnyMode.TanhCrReal
 public import Mathri.Sinh.F64.AnyMode.TanhCrSmall
 public import Mathri.Sinh.F64.AnyMode.TanhCrSpec
 public import Mathri.Sinh.F64.AnyMode.TanhDiv
+public import Mathri.Sinh.F64.AnyMode.TanhDd
+public import Mathri.Sinh.F64.AnyMode.TanhDdFn
+public import Mathri.Sinh.F64.AnyMode.TanhDdInst
 public import Mathri.Sinh.F64.AnyMode.TanhFn
 public import Mathri.Sinh.F64.AnyMode.TanhInst
 public import Mathri.Sinh.F64.AnyMode.TanhND

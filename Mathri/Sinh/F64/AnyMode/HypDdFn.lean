@@ -140,19 +140,52 @@ def hdIR (T : List (BitVec 64)) {Γ : List Ty} {τ : Ty} (k : Exp (HdCtx Γ) τ)
           (.fma64 (v# 0) (.f64 wHC5) (.f64 wHC3))))
         k)))))))))))))))
 
-/-- `hdTop` and `hdLow` of `X + Xe`, `Y + Ye`, then `k`, which finds the rest in the variable 0 and the leading term
-in the variable 1: `[l, t, e, pe, y, P, …]`. -/
-def hdSumIR {Γ : List Ty} {τ : Ty} (X Xe Y Ye : Var (HdCtx Γ) .f64)
-    (k : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: HdCtx Γ) τ) : Exp (HdCtx Γ) τ :=
-  let w {Δ : List Ty} {τ : Ty} (v : Var Δ τ) {σ : Ty} : Var (σ :: Δ) τ := .succ v
-  .let_ "P" (.mul64 (.var Y) (v# 17))
-  (.let_ "pe" (.fma64 (.var (w Y)) (v# 18) (.neg64 (v# 0)))
-  (.let_ "t" (.add64 (.var (w (w X))) (v# 1))
-  (.let_ "e" (.add64 (.sub64 (.var (w (w (w X)))) (v# 0)) (v# 2))
-  -- [e, t, pe, P, S, C, r, …, d, g]
-  (.let_ "l" (.fma64 (.add64 (.var (w (w (w (w X))))) (.var (w (w (w (w Xe)))))) (v# 5)
-      (.fma64 (.var (w (w (w (w Y))))) (v# 4) (.fma64 (.var (w (w (w (w Ye))))) (v# 6)
-        (.add64 (.fma64 (.var (w (w (w (w Y))))) (v# 20) (v# 2)) (.add64 (.var (w (w (w (w Xe))))) (v# 0)))))) k))))
+/-- `hdTop` and `hdLow` of `X + Xe`, `Y + Ye`, in any scope, then `k`, which finds the rest in the variable 0 and
+the leading term in the variable 2: `[l, e, t, pe, P, …]`. -/
+def hdSumIR {Γ : List Ty} {τ : Ty} (X Xe Y Ye g d r C S : Var Γ .f64)
+    (k : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ) τ) : Exp Γ τ :=
+  .let_ "P" (.mul64 (.var Y) (.var g))
+  (.let_ "pe" (.fma64 (.var Y.succ) (.var g.succ) (.neg64 (v# 0)))
+  (.let_ "t" (.add64 (.var X.succ.succ) (v# 1))
+  (.let_ "e" (.add64 (.sub64 (.var X.succ.succ.succ) (v# 0)) (v# 2))
+  -- [e, t, pe, P, …]
+  (.let_ "l" (.fma64 (.add64 (.var X.succ.succ.succ.succ) (.var Xe.succ.succ.succ.succ)) (.var C.succ.succ.succ.succ)
+      (.fma64 (.var Y.succ.succ.succ.succ) (.var S.succ.succ.succ.succ)
+        (.fma64 (.var Ye.succ.succ.succ.succ) (.var r.succ.succ.succ.succ)
+          (.add64 (.fma64 (.var Y.succ.succ.succ.succ) (.var d.succ.succ.succ.succ) (v# 2))
+            (.add64 (.var Xe.succ.succ.succ.succ) (v# 0)))))) k))))
+
+/-- The variables of `HdCtx`. -/
+abbrev hvS {Γ : List Ty} : Var (HdCtx Γ) .f64 := .zero
+abbrev hvC {Γ : List Ty} : Var (HdCtx Γ) .f64 := .succ .zero
+abbrev hvR {Γ : List Ty} : Var (HdCtx Γ) .f64 := .succ (.succ .zero)
+abbrev hvCe {Γ : List Ty} : Var (HdCtx Γ) .f64 := .succ (.succ (.succ .zero))
+abbrev hvCh {Γ : List Ty} : Var (HdCtx Γ) .f64 := .succ (.succ (.succ (.succ .zero)))
+abbrev hvHe {Γ : List Ty} : Var (HdCtx Γ) .f64 := .succ (.succ (.succ (.succ (.succ .zero))))
+abbrev hvH {Γ : List Ty} : Var (HdCtx Γ) .f64 := .succ (.succ (.succ (.succ (.succ (.succ .zero)))))
+abbrev hvD {Γ : List Ty} : Var (HdCtx Γ) .f64 := .succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ
+  (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))))))
+abbrev hvG {Γ : List Ty} : Var (HdCtx Γ) .f64 := .succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ
+  (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))))))))
+
+theorem hdSumIR_evalM {Γ : List Ty} {τ : Ty} (X Xe Y Ye g d r C S : Var Γ .f64)
+    (k : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ) τ) (m : Mode) (pool : ℕ → Binary32) (ρ : Env Γ) :
+    ∃ e pe P, (hdSumIR X Xe Y Ye g d r C S k).evalM m pool ρ = k.evalM m pool
+      (.cons (hdLow m (ρ.get X, ρ.get Xe) (ρ.get Y, ρ.get Ye) (ρ.get g) (ρ.get d) (ρ.get r) (ρ.get C) (ρ.get S))
+        (.cons e (.cons (hdTop m (ρ.get X, ρ.get Xe) (ρ.get Y, ρ.get Ye) (ρ.get g)) (.cons pe (.cons P ρ))))) :=
+  ⟨_, _, _, rfl⟩
+
+theorem hdIR_evalM (T : List (BitVec 64)) {Γ : List Ty} {τ : Ty} (k : Exp (HdCtx Γ) τ) (m : Mode)
+    (pool : ℕ → Binary32) (a : Binary64) (ρ : Env Γ) :
+    ∃ q lm tm i' u lp tp i v kk s, (hdIR T k).evalM m pool (.cons a ρ) =
+      k.evalM m pool (.cons (hdS m (ExecFloat.Binary.add (hdG m a) (hdD m a) m))
+        (.cons (hdC m (ExecFloat.Binary.add (hdG m a) (hdD m a) m)) (.cons (ExecFloat.Binary.add (hdG m a) (hdD m a) m)
+        (.cons (hdK m (hdTab m T a)).2 (.cons (hdK m (hdTab m T a)).1 (.cons (hdH m (hdTab m T a)).2
+        (.cons (hdH m (hdTab m T a)).1 (.cons q (.cons lm (.cons tm (.cons i' (.cons u (.cons lp (.cons tp (.cons i
+        (.cons v (.cons (hdD m a) (.cons (hdG m a) (.cons kk (.cons s (.cons a ρ))))))))))))))))))))) := by
+  unfold hdIR quickTabIR
+  simp only [Exp.evalM, Env.get]
+  exact ⟨_, _, _, _, _, _, _, _, _, _, _, rfl⟩
 
 /-- The test on `[w, l, h, …]`, or NaN. -/
 def hdTestIR {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: Γ) .f64 :=
@@ -161,38 +194,62 @@ def hdTestIR {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: Γ) .f64 :=
   (.let_ "ub" (.add64 (v# 3) (.add64 (v# 2) (v# 1)))
     (.ite (.expect (.eq (.bits64 (v# 1)) (.bits64 (v# 0))) true) (v# 1) (.ofBits64 (.word 0x7ff8000000000000#64))))
 
-/-- `cosh` or `sinh` on `2^-8 ≤ |x| < 40`, else `slow`. -/
+/-- The ends: the signs, the width and the test, on `[l, e, t, pe, P, S, C, r, ce, c, …, a, x]`. -/
+def hdSinhEnd : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: HdCtx [.f64]) .f64 :=
+  .let_ "sh" (hySgnIR (v# 2) (v# 26)) (.let_ "sl" (hySgnIR (v# 1) (v# 27))
+    (.let_ "w" (.mul64 (v# 11) (.f64 wHdW)) hdTestIR))
+def hdCoshEnd : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: HdCtx [.f64]) .f64 :=
+  .let_ "h" (v# 2) (.let_ "l" (v# 1) (.let_ "w" (.mul64 (v# 11) (.f64 wHdW)) hdTestIR))
+
+/-- `sinh` or `cosh` after the kernel. -/
+def hdTail (sinh : Bool) : Exp (HdCtx [.f64]) .f64 :=
+  if sinh then .note (.rem "sinh a = h cosh r + c sinh r, as t + l")
+    (hdSumIR hvH hvHe hvCh hvCe hvG hvD hvR hvC hvS hdSinhEnd)
+  else .note (.rem "cosh a = c cosh r + h sinh r, as t + l")
+    (hdSumIR hvCh hvCe hvH hvHe hvG hvD hvR hvC hvS hdCoshEnd)
+
+/-- `sinh` or `cosh` on `2^-8 ≤ |x| < 40`, else `slow`. -/
 def hdFn (sinh : Bool) (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String) : Fn1D := ⟨name,
-  .ite (.expect (rangeE wHdLo wHdHi) true)
-    (.let_ "a" hyAbsIR (hdIR T
-      -- [S, C, r, ce, c, he, h, q, lm, tm, i', u, lp, tp, i, v, d, g, k, s, a, x]
-      (.note (.rem "sinh a = h cosh r + c sinh r, cosh a = c cosh r + h sinh r, as t + l") <|
-      if sinh then
-        hdSumIR (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))) (.succ (.succ (.succ (.succ (.succ .zero)))))
-          (.succ (.succ (.succ (.succ .zero)))) (.succ (.succ (.succ .zero)))
-          -- [l, e, t, pe, P, S, C, r, ce, c, …, a, x]
-          (.let_ "sh" (hySgnIR (v# 2) (v# 26)) (.let_ "sl" (hySgnIR (v# 1) (v# 27))
-            (.let_ "w" (.mul64 (v# 11) (.f64 wHdW)) hdTestIR)))
-      else
-        hdSumIR (.succ (.succ (.succ (.succ .zero)))) (.succ (.succ (.succ .zero)))
-          (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))) (.succ (.succ (.succ (.succ (.succ .zero)))))
-          (.let_ "h" (v# 2) (.let_ "l" (v# 1) (.let_ "w" (.mul64 (v# 11) (.f64 wHdW)) hdTestIR))))))
-    (slow.cold slowName (v# 0))⟩
+  .ite (.expect (rangeE wHdLo wHdHi) true) (.let_ "a" hyAbsIR (hdIR T (hdTail sinh))) (slow.cold slowName (v# 0))⟩
+
+/-- A program that is `body` on a range of words, else `slow`. -/
+theorem rangeFn_runM {S H : ℕ} (hS : S < H) (hH : H < 2 ^ 63) {body : Exp [.f64] .f64} {slow : Fn1D}
+    {slowName name : String} (m : Mode) (x y : Binary64)
+    (hb : body.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) = y) :
+    Fn1D.runM ⟨name, .ite (.expect (rangeE S H) true) body (slow.cold slowName (v# 0))⟩ m x =
+      if S ≤ aw x ∧ aw x < H then y else slow.runM m x := by
+  have h := rangeE_iff m (fun w => ExecFloat.Binary.ofNatBits w) x hS hH
+  rw [← hb]
+  unfold Fn1D.runM Fn1D.cold
+  simp only [Exp.evalM, h]
+  rfl
 
 theorem hdFn_sinh_runM (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String) (m : Mode) (x : Binary64) :
     (hdFn true T slow slowName name).runM m x =
       if wHdLo ≤ aw x ∧ aw x < wHdHi then hdSinhCr m T x else slow.runM m x := by
-  have h := rangeE_iff m (fun w => ExecFloat.Binary.ofNatBits w) x (S := wHdLo) (H := wHdHi) (by decide) (by decide)
-  unfold hdFn hdIR quickTabIR hdSumIR hdTestIR hySgnIR Fn1D.runM Fn1D.cold
-  simp only [Exp.evalM, Env.get, h, ite_true, decide_eq_true_eq]
+  refine rangeFn_runM (by decide) (by decide) m x _ ?_
+  obtain ⟨q, lm, tm, i', u, lp, tp, i, v, kk, t, e⟩ := hdIR_evalM T (hdTail true) m
+    (fun w => ExecFloat.Binary.ofNatBits w) (hyAbs x) (.cons x .nil)
+  refine e.trans ?_
+  obtain ⟨_, _, _, e2⟩ := hdSumIR_evalM hvH hvHe hvCh hvCe hvG hvD hvR hvC hvS hdSinhEnd m
+    (fun w => ExecFloat.Binary.ofNatBits w) _
+  refine e2.trans ?_
+  unfold hdSinhEnd hdTestIR hySgnIR
+  simp only [Exp.evalM, Env.get, decide_eq_true_eq]
   rfl
 
 theorem hdFn_cosh_runM (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String) (m : Mode) (x : Binary64) :
     (hdFn false T slow slowName name).runM m x =
       if wHdLo ≤ aw x ∧ aw x < wHdHi then hdCoshCr m T x else slow.runM m x := by
-  have h := rangeE_iff m (fun w => ExecFloat.Binary.ofNatBits w) x (S := wHdLo) (H := wHdHi) (by decide) (by decide)
-  unfold hdFn hdIR quickTabIR hdSumIR hdTestIR Fn1D.runM Fn1D.cold
-  simp only [Exp.evalM, Env.get, h, Bool.false_eq_true, ite_false, decide_eq_true_eq]
+  refine rangeFn_runM (by decide) (by decide) m x _ ?_
+  obtain ⟨q, lm, tm, i', u, lp, tp, i, v, kk, t, e⟩ := hdIR_evalM T (hdTail false) m
+    (fun w => ExecFloat.Binary.ofNatBits w) (hyAbs x) (.cons x .nil)
+  refine e.trans ?_
+  obtain ⟨_, _, _, e2⟩ := hdSumIR_evalM hvCh hvCe hvH hvHe hvG hvD hvR hvC hvS hdCoshEnd m
+    (fun w => ExecFloat.Binary.ofNatBits w) _
+  refine e2.trans ?_
+  unfold hdCoshEnd hdTestIR
+  simp only [Exp.evalM, Env.get, decide_eq_true_eq]
   rfl
 
 /-! ## The first try of `cosh` -/
