@@ -25,7 +25,7 @@ set_option maxRecDepth 20000
 set_option exponentiation.threshold 2000
 
 /-- `sin` and `cos` at a grid point from `2^-27` to `2^29` are not small beside it. -/
-private theorem sc_low {x : ℝ} (hg : OnGrid x) (hlo : 1 / 2 ^ 27 ≤ |x|) (hhi : |x| < 2 ^ 29) :
+theorem sc_low {x : ℝ} (hg : OnGrid x) (hlo : 1 / 2 ^ 27 ≤ |x|) (hhi : |x| < 2 ^ 29) :
     (1 / 2 ^ 70 ≤ |Real.sin x| ∧ |x| ≤ 2 ^ 84 * |Real.sin x|) ∧
       (1 / 2 ^ 70 ≤ |Real.cos x| ∧ |x| ≤ 2 ^ 84 * |Real.cos x|) := by
   rcases lt_or_ge |x| 1 with h | h
