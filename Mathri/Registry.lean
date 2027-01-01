@@ -668,6 +668,7 @@ public import Mathri.Sin.F64.IN.Gen
 public import Mathri.Sin.F64.AnyMode.Inst
 public import Mathri.Tan.F64.AnyMode.Inst
 public import Mathri.Pi.F64.AnyMode.Inst
+public import Mathri.Pi.F64.AnyMode.TauInst
 public import Mathri.Log.F64.AnyMode.CrInst
 public import Mathri.Log2.F64.AnyMode.CrInst
 public import Mathri.Log10.F64.AnyMode.CrInst
@@ -3072,7 +3073,7 @@ def altDirs64 : List AltDir64 :=
   [Exp.F64.CR.AnyInst.expAltDir, Exp2.F64.CR.AnyInst.exp2AltDir,
     Exp10.F64.CR.AnyInst.exp10AltDir, Sin.F64.AnyMode.Inst.altDir, Cos.F64.AnyMode.Inst.altDir,
     Tan.F64.AnyMode.Inst.altDir, Pi.F64.AnyMode.Inst.sinpiDir, Pi.F64.AnyMode.Inst.cospiDir,
-    Pi.F64.AnyMode.Inst.tanpiDir, Log.F64.AnyMode.CrInst.logAltDir, Log2.F64.AnyMode.CrInst.log2AltDir,
+    Pi.F64.AnyMode.TauInst.tanpiDir, Log.F64.AnyMode.CrInst.logAltDir, Log2.F64.AnyMode.CrInst.log2AltDir,
     Log10.F64.AnyMode.CrInst.log10AltDir, Log1p.F64.AnyMode.Inst.log1pAltDir,
     Log2p1.F64.AnyMode.Inst.log2p1AltDir, Log10p1.F64.AnyMode.Inst.log10p1AltDir,
     Atan.F64.AnyMode.Inst.atanDir, Atan.F64.AnyMode.Inst.asinDir, Atan.F64.AnyMode.Inst.acosDir,
@@ -5467,7 +5468,7 @@ def altModes64 : List AltMode64 :=
     Tan.F64.AnyMode.Inst.p27, Pi.F64.AnyMode.Inst.sinpi_p0, Pi.F64.AnyMode.Inst.sinpi_p2,
     Pi.F64.AnyMode.Inst.sinpi_p7, Pi.F64.AnyMode.Inst.sinpi_p25, Pi.F64.AnyMode.Inst.cospi_p0,
     Pi.F64.AnyMode.Inst.cospi_p2, Pi.F64.AnyMode.Inst.cospi_p7, Pi.F64.AnyMode.Inst.cospi_p25,
-    Pi.F64.AnyMode.Inst.tanpi_p0, Pi.F64.AnyMode.Inst.tanpi_p2, Pi.F64.AnyMode.Inst.tanpi_p19,
+    Pi.F64.AnyMode.TauInst.tanpi_p0, Pi.F64.AnyMode.TauInst.tanpi_p2, Pi.F64.AnyMode.TauInst.tanpi_p19,
     Log1p.F64.AnyMode.Inst.p0, Log1p.F64.AnyMode.Inst.p4, Log1p.F64.AnyMode.Inst.p12,
     Log1p.F64.AnyMode.Inst.p28, Log2p1.F64.AnyMode.Inst.p0, Log2p1.F64.AnyMode.Inst.p4,
     Log2p1.F64.AnyMode.Inst.p5, Log2p1.F64.AnyMode.Inst.p12, Log2p1.F64.AnyMode.Inst.p28,

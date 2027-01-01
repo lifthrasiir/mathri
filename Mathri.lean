@@ -4287,6 +4287,15 @@ public import Mathri.Pi.F64.AnyMode.NoFma.Tiny
 public import Mathri.Pi.F64.AnyMode.Prom
 public import Mathri.Pi.F64.AnyMode.Red
 public import Mathri.Pi.F64.AnyMode.Spec
+public import Mathri.Pi.F64.AnyMode.TauFn
+public import Mathri.Pi.F64.AnyMode.TauInst
+public import Mathri.Pi.F64.AnyMode.TauKernel
+public import Mathri.Pi.F64.AnyMode.TauQuot
+public import Mathri.Pi.F64.AnyMode.TauReal
+public import Mathri.Pi.F64.AnyMode.TauRed
+public import Mathri.Pi.F64.AnyMode.TauSide
+public import Mathri.Pi.F64.AnyMode.TauSpec
+public import Mathri.Pi.F64.AnyMode.TauTiny
 public import Mathri.Pi.F64.AnyMode.Tiny
 public import Mathri.Pi.F64.CR.Acc
 public import Mathri.Pi.F64.CR.AccTan
