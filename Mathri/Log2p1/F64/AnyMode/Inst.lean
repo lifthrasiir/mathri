@@ -13,6 +13,7 @@ public import Mathri.Log2p1.F64.P4.Gen
 public import Mathri.Log2p1.F64.P5.Gen
 public import Mathri.Log2p1.F64.P12.Gen
 public import Mathri.Log2p1.F64.P28.Gen
+import Mathri.Real.Log2
 
 @[expose] public section
 
@@ -36,7 +37,9 @@ theorem ok (cr : Bool) : LPOK (args cr) (Real.log 2) where
     have := Real.log_two_lt_d9
     norm_num
     linarith only [this]
-  poly := ⟨_, _, _, _, _, _, _, _, _, Mathri.Log2.F64.CR.FastData.poly, by norm_num,
+  poly := ⟨_, _, _, _, _, _, _, _, _, Mathri.Log2.F64.CR.FastData.poly, by
+      have := Mathri.Real.log2_lt
+      push_cast; linarith only [this],
     fun _ => by show decodes wCE2 _ = true; decide +kernel⟩
 
 /-- The faithful program of every mode, printed as `name`. -/

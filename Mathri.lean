@@ -1775,6 +1775,7 @@ public import Mathri.Pow.F64.AnyMode.NoFma.TryInSpec
 public import Mathri.Promise.TryInF
 public import Mathri.Real.ArcGeo
 public import Mathri.Real.Log2Red
+public import Mathri.Log.F64.AnyMode.CrBias
 public import Mathri.Log.F64.AnyMode.CrErr
 public import Mathri.Log.F64.AnyMode.CrFn
 public import Mathri.Log.F64.AnyMode.CrHL
