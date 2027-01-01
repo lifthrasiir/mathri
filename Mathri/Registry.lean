@@ -681,8 +681,8 @@ public import Mathri.Sin.F64.IN.Gen
 public import Mathri.Sin.F64.AnyMode.Inst
 public import Mathri.Tan.F64.AnyMode.Inst
 public import Mathri.Pi.F64.AnyMode.Inst
-public import Mathri.Pi.F64.AnyMode.RowIn
-public import Mathri.Pi.F64.AnyMode.RowInst
+public import Mathri.Pi.F64.AnyMode.TauIn
+public import Mathri.Pi.F64.AnyMode.TauInst
 public import Mathri.Log.F64.AnyMode.CrInst
 public import Mathri.Log2.F64.AnyMode.CrInst
 public import Mathri.Log10.F64.AnyMode.CrInst
@@ -692,6 +692,7 @@ public import Mathri.Log10p1.F64.AnyMode.Inst
 public import Mathri.Hypot.F64.AnyMode.Inst
 public import Mathri.Hypot.F32.AnyMode.Inst
 public import Mathri.Atan2.F64.AnyMode.Inst
+public import Mathri.Atanpi.F64.AnyMode.In
 public import Mathri.Atanpi.F64.AnyMode.Inst
 public import Mathri.Atanpi.F64.AnyMode.ArcInst
 public import Mathri.Atanpi.F64.AnyMode.Atan2Inst
@@ -5799,9 +5800,7 @@ def mainEntries : Entries where
   tryDirs := tryDirs
   switchLanesNoFma := Registry.AnyNoFma.switchLanes
   altInsFma := Registry.AnyNoFma.insFma
-  altInsOn := [(Asinh.F64.AnyMode.OneDivIn.asinh_in, ⟨[1, 2, 4, 8], [1]⟩),
-    (Asinh.F64.AnyMode.OneDivIn.acosh_in, ⟨[1, 2, 4, 8], [1]⟩),
-    (Asinh.F64.AnyMode.OneDivIn.atanh_in, ⟨[1, 2, 4, 8], [1]⟩)]
+  altInsOwn := [Pi.F64.AnyMode.TauIn.tanpiIn, Atanpi.F64.AnyMode.atanpiInFma]
   altDirsFma := Registry.AnyNoFma.dirsFma
   altModes64On := Registry.AnyNoFma.modesOn
   tryModesOn := Registry.AnyNoFma.tryModesOn
