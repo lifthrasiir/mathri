@@ -50,8 +50,8 @@ def rintw : Prim [.f64] .u32 where
   cheap := true
   sem := fun (x, _) => rintwS x
 
-/-- The word of `x` to a multiple of `2^13`. -/
-def snapdS (x : Binary64) : Binary64 := doubleW ((wordD x + 0x1000#64) &&& 0xffffffffffffe000#64)
+/-- The word of `x` to the nearest multiple of `2^13` (the C clears the low 13 bits). -/
+def snapdS (x : Binary64) : Binary64 := doubleW (((wordD x + 0x1000#64) >>> 13) <<< 13)
 
 /-- `mathri_snapd(x)`: `x` to 42 bits of significand, on its word. -/
 def snapd : Prim [.f64] .f64 where

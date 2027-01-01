@@ -73,7 +73,7 @@ noncomputable def tnB (X : ℝ) : ℝ :=
   1 / 2 ^ 48 * |Real.tan X| + 2 * (|X| / 2 ^ 80 * (1 + |Real.tan X|) / |Real.cos X|)
 
 /-- `tan` and `cos` at an argument off by `δ`, small against `cos`. -/
-private theorem tan_move {a b : ℝ} (ha : Real.cos a ≠ 0) (h : |b - a| ≤ 1 / 2 ^ 38 * |Real.cos a|) :
+theorem tan_move {a b : ℝ} (ha : Real.cos a ≠ 0) (h : |b - a| ≤ 1 / 2 ^ 38 * |Real.cos a|) :
     (1 - 1 / 2 ^ 38) * |Real.cos a| ≤ |Real.cos b| ∧
       |Real.tan b - Real.tan a| ≤ (1 + 1 / 2 ^ 37) * (|b - a| / |Real.cos a| ^ 2) := by
   have hp : 0 < |Real.cos a| := abs_pos.2 ha

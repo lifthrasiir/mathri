@@ -37,8 +37,18 @@ programs behind `mathri_sin_p0` and `mathri_cos_p0`, one after the other.
 
 `mathri_sincosf_p0` (`Mathri/Special/Sincos/F32`) is within an ulp in both, with no axiom. For `2^-12 ≤ |x| < 2^20` it makes
 the reduction of `mathri_sinf_p0` once, in binary64, and sums its cubic on two rows of the table: `j` for the sine and
-`j + 32` modulo 128, a quarter turn on, for the cosine. Any other input goes to the programs that `mathri_sinf_p0` and
-`mathri_cosf_p0` run there.
+`j + 32` modulo 128, a quarter turn on, for the cosine. Any other input goes to one program for both results
+([`Far.lean`](../Mathri/Special/Sincos/F32/Far.lean)), with one Payne–Hanek reduction and the kernel of
+`mathri_sinf_p0_any` at the two indices: its results are those of `mathri_sinf_p0_any` and `mathri_cosf_p0_any`
+(`Mathri.Special.Sincos.farFn_runM`), so there is no proof of its error. Without FMA the two programs that
+`mathri_sinf_p0` and `mathri_cosf_p0` run there are called one after the other.
+
+With FMA `mathri_sincosf_p0` and its SPMD versions change no rounding mode. In the directed modes, for
+`2^-12 ≤ |x| < 2^20`, they run the [row kernel of `sinf` in the caller's mode](sinf.md#the-row-kernel-in-the-directed-modes)
+on the two rows, and round by `mathri_snapd` and the conversion, which is faithful in every mode
+(`Mathri.F64.snap_faithful`). Other inputs go to the same program for both results, with its last rounding on the words. The theorem is
+`Mathri.Special.Sincos.F32.P0.Gen.spec` ([`Any.lean`](../Mathri/Special/Sincos/F32/Any.lean)), with no axiom. Without FMA
+a call in a directed mode changes the mode.
 
 There is no `_cr` and no `_in`: call the functions one by one.
 

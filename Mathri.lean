@@ -3680,6 +3680,7 @@ public import Mathri.F64.Scale
 public import Mathri.F64.ScaledStep
 public import Mathri.F64.Sign
 public import Mathri.F64.SignBit
+public import Mathri.F64.Snap
 public import Mathri.F64.Split
 public import Mathri.F64.Sqrt
 public import Mathri.Hypot.F32.AnyMode.Fn
@@ -5965,9 +5966,18 @@ public import Mathri.Sinh.F64.Quick
 public import Mathri.Sinh.F64.QuickInst
 public import Mathri.Sinh.Promise
 public import Mathri.Sinh.Spec
+public import Mathri.Tan.F32.AnyMode.Row
+public import Mathri.Tan.F32.AnyMode.RowDir
+public import Mathri.Tan.F32.AnyMode.RowErr
 public import Mathri.Tan.F32.Core
 public import Mathri.Tan.F32.CR.CellPoly.Inst
 public import Mathri.Tan.F32.CR.Row
+public import Mathri.Tan.F32.CR.RowCert
+public import Mathri.Tan.F32.CR.RowCert.AW
+public import Mathri.Tan.F32.CR.RowCert.RA
+public import Mathri.Tan.F32.CR.RowCert.RD
+public import Mathri.Tan.F32.CR.RowCert.RU
+public import Mathri.Tan.F32.CR.RowCert.RZ
 public import Mathri.Tan.F32.CR.RowData
 public import Mathri.Tan.F32.CR.RowFn
 public import Mathri.Tan.F32.CR.RowInst
@@ -5990,6 +6000,7 @@ public import Mathri.Tan.F32.P0.NoFma.Poly
 public import Mathri.Tan.F32.P0.NoFma.PolyErr
 public import Mathri.Tan.F32.P0.NoFma.Spec
 public import Mathri.Tan.F32.P0.Paths
+public import Mathri.Tan.F32.P0.RowAny
 public import Mathri.Tan.F32.P0.Shell
 public import Mathri.Tan.F32.P0.Spec
 public import Mathri.Tan.F32.P3.Alt
@@ -6313,6 +6324,7 @@ public import Mathri.Special.F32.AnyRnd
 public import Mathri.Special.F32.AnySin
 public import Mathri.Special.F32.LogAt
 public import Mathri.Special.F32.LogNear
+public import Mathri.Special.F32.SinAny
 public import Mathri.Special.F64.QuotMaskM
 public import Mathri.Special.F64.QuotMaskM.Num
 public import Mathri.Special.F64.QuotMaskM.Real
@@ -6352,6 +6364,8 @@ public import Mathri.Sin.F32.AnyMode.Row
 public import Mathri.Sin.F32.AnyMode.RowDir
 public import Mathri.Sin.F32.AnyMode.RowErr
 public import Mathri.Special.Sinc.F64.AnyMode.NoFmaFn
+public import Mathri.Special.Sincos.F32.Any
+public import Mathri.Special.Sincos.F32.Far
 public import Mathri.Special.Sinmx.F64.AnyMode.Inst
 public import Mathri.Special.Sinmx.F64.AnyMode.Ker
 public import Mathri.Special.Sinmx.F64.AnyMode.Spec

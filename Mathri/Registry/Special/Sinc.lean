@@ -24,7 +24,7 @@ def sincf : Fam where
   ladder := [prog Sinc.ofSincf Sinc.F32.P0.Gen.certified]
   ladderNoFma := [prog Sinc.ofSincf Sinc.F32.P0.NoFma.certified]
   work := [prog Sinc.ofSincf Sinc.F32.P0.Any.certified]
-  workNoFma := [prog Sinc.ofSincf Sinc.F32.P0.Any.certified]
+  workNoFma := [prog Sinc.ofSincf Sinc.F32.P0.Any.noFma]
 
 /-- `mathri_sinc_*`. -/
 def sinc : Fam where
@@ -39,6 +39,7 @@ def sincEntries : Entries where
   altModes64NoFma := [Sinc.F64.AnyMode.p0NoFma]
   -- what `mathri_sincf_p0` runs outside round-to-nearest
   anyModes32 := [Sinc.F32.P0.Any.alt]
+  anyModes32NoFma := [Sinc.F32.P0.Any.altNf]
   altModes32 := [Sinc.F32.P0.Any.altFma]
   altModes32NoFma := [Sinc.F32.P0.Any.altNoFma]
 

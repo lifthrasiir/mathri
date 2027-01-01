@@ -18,5 +18,6 @@ open Mathri.Special
 def sincosEntries : Entries where
   inFams := [⟨Sincos.sincosf, Sincos.ofSincosf Sincos.F32.P0.Gen.p0 Sincos.F32.P0.Gen.p0NoFma⟩,
     ⟨Sincos.sincos, Sincos.ofSincos Sincos.F64.P0.Gen.p0 Sincos.F64.P0.Gen.p0NoFma⟩]
+  anyModesIn := [Sincos.F32.P0.Gen.any]
 
 end Mathri.Registry
