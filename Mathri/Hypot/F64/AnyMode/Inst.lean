@@ -1,11 +1,13 @@
 /-
 The binary64 `hypot` outside round-to-nearest, in the caller's mode: every `mathri_hypot_pN` with
 FMA
-first tries `anFn` (`Mathri.TryMode`), and `mathri_hypot_cr` first tries `anCRFn` (`Mathri.TryDir`).
+first tries `rtFn` (`Mathri.TryMode`), and `mathri_hypot_cr` first tries `crFn` (`Mathri.TryDir`).
 -/
 module
 
 public import Mathri.Hypot.F64.AnyMode.Fn
+public import Mathri.Hypot.F64.AnyMode.Root
+public import Mathri.Hypot.F64.AnyMode.RootCR
 public import Mathri.Hypot.Promise
 public import Mathri.Hypot.F64.P1.Gen
 public import Mathri.Hypot.F64.P45.Gen
@@ -75,20 +77,20 @@ theorem try_grade {f g : Fn2D} {p q : ℤ} (hp : q ≤ p)
     · rw [x0, y0] at N0
       simp [norm] at N0
 
-/-- A program of `hypot` within `2^p` ulp, `p ≥ 0`, after trying `anFn` outside round-to-nearest. -/
+/-- A program of `hypot` within `2^p` ulp, `p ≥ 0`, after trying `rtFn` outside round-to-nearest. -/
 theorem try_spec {f : Fn2D} {p : ℤ} (hp : 0 ≤ p) (hf : HypotSpec64 f.run p) (m : Mode) (hm : m.InC)
     :
-    HypotSpec64 (fun x y => Kind.runTry .f64x2 f anFn m (x, y)) p := by
+    HypotSpec64 (fun x y => Kind.runTry .f64x2 f rtFn m (x, y)) p := by
   exact try_grade (q := 0) hp (fun m' hm' x y => by
-    rw [anFn_runM]
-    exact anF_spec hm' x y) hf m hm
+    rw [rtFn_runM]
+    exact rtF_spec hm' x y) hf m hm
 
-/-- `c` after `anFn` outside round-to-nearest. -/
+/-- `c` after `rtFn` outside round-to-nearest. -/
 def alt (c : CertifiedHypot) (hp : 0 ≤ c.p) (thm : String) : TryMode :=
   ⟨hypot, fun g _ => fun
       | .cr => HypotSpec64CR (fun x y => g (x, y))
       | .p n => HypotSpec64 (fun x y => g (x, y)) n,
-    fun _ a => by cases a <;> exact Iff.rfl, ofHypot c, anFn,
+    fun _ a => by cases a <;> exact Iff.rfl, ofHypot c, rtFn,
     fun m hm => try_spec hp c.sound m hm, thm⟩
 
 def p0 : TryMode := alt QuickInst.p0V (by decide) "Mathri.Hypot.F64.AnyMode.Inst.p0"
@@ -104,14 +106,14 @@ def altDir : TryDir where
   func := "hypot"
   F := .mk fun d => norm d.1 d.2
   dom := fun _ => True
-  alt := anCRFn
+  alt := crFn
   anyMode := fun m hm d => by
     rw [Erased.out_mk]
-    change ExecFloat.Binary.isNaN (anCRFn.runM m d.1 d.2) = true ∨
+    change ExecFloat.Binary.isNaN (crFn.runM m d.1 d.2) = true ∨
       (Fin64 d.1 ∧ Fin64 d.2) ∧ True ∧
-        IsRound m (norm (val d.1) (val d.2)) (anCRFn.runM m d.1 d.2)
-    rw [anCRFn_runM]
-    rcases anCR_spec hm d.1 d.2 with c | ⟨a, b, c⟩
+        IsRound m (norm (val d.1) (val d.2)) (crFn.runM m d.1 d.2)
+    rw [crFn_runM]
+    rcases crF_spec hm d.1 d.2 with c | ⟨a, b, c⟩
     · exact .inl c
     · exact .inr ⟨⟨a, b⟩, trivial, c⟩
   theorem_ := "Mathri.Hypot.F64.AnyMode.Inst.altDir"

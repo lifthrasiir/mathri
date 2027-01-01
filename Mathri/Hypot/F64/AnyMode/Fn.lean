@@ -7,9 +7,9 @@ The binary64 `hypot` of every rounding mode, as MathriIR programs and their Lean
   For correct rounding, provided there is room for a finite successor, add
   the least subnormal to `a` for nonzero `b`, or zero otherwise.
 * Otherwise, for `a` in `[2^-962, 2^1022)`, the kernel on `a`, `b` scaled into its range
-  gives `h + l`. The point program `anFn` ends with
-  `Mathri.F64.fixDD`, faithful (the directed modes of every `_pN`, `Mathri.TryMode`), `anCRFn` with
-  `Mathri.F64.zivDD`, rounded in the mode or NaN (those of `_cr`, `Mathri.TryDir`).
+  gives `h + l`. `anCR` ends with `Mathri.F64.zivDD`, rounded in the mode or NaN (the directed modes
+  of `_cr`, `Mathri.TryDir`, whose program with FMA is that of `Mathri.Hypot.F64.AnyMode.RootCR`); a point program (`pointG`) with `Mathri.F64.fixDD`, faithful, is that of
+  `Mathri.Hypot.F64.AnyMode.NoFma`. With FMA the `_pN` run `Mathri.Hypot.F64.AnyMode.Root` instead.
 
 The remaining inputs return NaN to request the fallback.
 -/
@@ -101,9 +101,6 @@ noncomputable def pointG (k : Mode → Binary64 → Binary64 → Binary64 × Bin
 /-- The width of the rounding test, `2^-63`. -/
 def wAnE : Nat := 0x3c00000000000000
 
-/-- The faithful function, or NaN. -/
-noncomputable def anF : Mode → Binary64 → Binary64 → Binary64 := pointG anKer fixDD
-
 /-- The rounded function, or NaN. -/
 noncomputable def anCR : Mode → Binary64 → Binary64 → Binary64 :=
   anG anKer fun m => zivDD m (ExecFloat.Binary.ofNatBits wAnE)
@@ -183,17 +180,6 @@ def anIR (point : Bool) (ker : KerCall) (e : {Γ : List Ty} → Exp (.f64 :: .f6
            (.ofBits64 (.word 0x7ff8000000000000#64)))
          other)))))
 
-/-- The faithful program. -/
-def anFn : Fn2D := ⟨"mathri_hypot_p0_any", anIR true anCall fixDDIR⟩
-
-theorem anFn_runM (m : Mode) (x y : Binary64) : anFn.runM m x y = anF m x y := by
-  unfold anFn Fn2D.runM anF pointG anG anIR
-  by_cases gap : (0x01bfffffffffffff#64).toNat < (anHi x y - anLo x y).toNat <;>
-    simp only [anFar, gap, ↓reduceIte, Bool.false_eq_true] <;>
-    unfold anHi anLo anW at gap <;>
-    simp only [gap, Exp.evalM, Env.get, anCall_evalM, fixDDIR_evalM, anHi, anLo, anW, anK, anKi,
-      decide_eq_true_eq, ↓reduceIte] <;> rfl
-
 /-- In the separated branch the only remaining test is room for the successor.
 The ordinary kernel's range already excludes all words failing this test. -/
 theorem anSelect (wa wb : BitVec 64) (a b c : Binary64) :
@@ -214,16 +200,5 @@ theorem anSelect (wa wb : BitVec 64) (a b c : Binary64) :
       omega
     · rfl
   · simp only [g, ite_false, Bool.false_eq_true]
-
-/-- The rounded program. -/
-def anCRFn : Fn2D := ⟨"mathri_hypot_cr_any", anIR false anCall (zivDDIR wAnE)⟩
-
-theorem anCRFn_runM (m : Mode) (x y : Binary64) : anCRFn.runM m x y = anCR m x y := by
-  unfold anCRFn Fn2D.runM anCR anG anIR
-  dsimp only
-  rw [anSelect]
-  simp only [Bool.false_eq_true, ↓reduceIte, Exp.evalM, Env.get, anCall_evalM, zivDDIR_evalM, anHi, anLo, anW, anC, anK, anKi,
-      decide_eq_true_eq]
-  rfl
 
 end Mathri.Hypot.F64.AnyMode
