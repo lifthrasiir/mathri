@@ -10,6 +10,7 @@
 * `Mathri/Atanpi/F64/AnyMode/RowTinyFn.lean`, `RowTinySpec.lean`: new; `asinpi` below `2^-32` in the caller's mode, subnormal results included, for `asinpi_cr` in the directed modes (before: an integer product down to `2^-1018`, and a change of the mode below).
 * `Mathri/Atanpi/F64/AnyMode/RowInFn.lean`, `RowInSpec.lean`: new; `asinpi_in` and `acospi_in` with FMA in the caller's mode, on the kernel of `_cr` there.
 * `Mathri/Registry/Base.lean`, `Mathri/Emit/Library.lean`: `altInsOwn`, an interval version with FMA whose program of the caller's mode is its own; `DEVELOPING.md` says what it is. `Mathri/Registry/AnyNoFma.lean` (`insFma`): without these two.
+* `Mathri/Atanpi/F64/IN/SubFn.lean`, `SubSpec.lean`: new; the ends of `asinpi_in` with FMA in round-to-nearest for `4·2^-1074 ≤ |x| < 2^-1021`; `AsinRowGen.lean`, `RowNear.lean`: its kernel from `2^-32` up, not `2^-26`. These modules and their proofs build; `Mathri.Registry` was not confirmed to build after this step, and the C of this program was printed and estimated but not run against MPFR.
 * `Mathri/Atan/F64/CR/RowChk.lean`: four lemmas are no longer private.
 * `Mathri/Atanpi/F64/AnyMode/ArcFn.lean`, `ArcSpec.lean`: without the programs of `_cr` that these replace.
 * `Mathri/Atanpi/F64/AnyMode/NoFma/Pn/Inst.lean`: `asinpi_p2Fma`, `asinpi_p26Fma` beside `asinpi_p0Fma`: the FMA-free faithful `asinpi` for the programs with FMA.
@@ -160,5 +161,5 @@ That of `_cr` is without the cold path too, which 1.6% of the typical inputs of 
 * `acospi_cr:1` in round-to-nearest, typical throughput on the 9700X: 27.55 estimated against 25.01 (pxfm), 1.10.
 * `asinpi_cr:1` in round-to-nearest, typical throughput on the 9700X: 28.58 estimated against 24.03 (pxfm): the kernel, not touched.
 * `acospi_in:4` in the directed modes, log-uniform throughput on the 9700X: 19.18 estimated against 17.87 (core-math), 1.07.
-* `asinpi_in:1` in round-to-nearest, log-uniform latency on the M4 (59.93 against 50.54): not touched.
+* `asinpi_in:1` in round-to-nearest, log-uniform latency on the M4 (59.93 measured against 50.54, core-math): estimated 53.4 before the last step and 50.9 after (throughput 12.0 and 7.8); to be measured.
 * Without FMA, `asinpi_cr` in round-to-nearest raises no underflow for `±2^-1074`, whose result is 0, as before; with FMA it does now.

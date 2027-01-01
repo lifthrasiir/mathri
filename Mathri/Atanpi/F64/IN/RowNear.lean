@@ -68,7 +68,7 @@ private theorem hi_M {z : ℝ} (z0 : 0 ≤ z) (z1 : z ≤ 1 / 2) : 1 / Real.pi *
     (by norm_num)
 
 /-- **`asinpi` on `a = |x|`**, `2^-26 ≤ a < 1`. -/
-theorem asinpi_near {a : Binary64} (fa : Fin64 a) (h0 : 1 / 2 ^ 26 ≤ val a) (h1 : val a < 1) :
+theorem asinpi_near {a : Binary64} (fa : Fin64 a) (h0 : 1 / 2 ^ 32 ≤ val a) (h1 : val a < 1) :
     RowNear (asinRkK F64.CR.RowGen.W a).1 (asinRkK F64.CR.RowGen.W a).2 (rowM a) (asinpiR (val a)) := by
   have hap : 0 < val a := lt_of_lt_of_le (by positivity) h0
   obtain ⟨fz, vz⟩ := sp64_zero64

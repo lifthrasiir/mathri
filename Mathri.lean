@@ -1157,6 +1157,8 @@ public import Mathri.Atanpi.F64.IN.RowNear
 public import Mathri.Atanpi.F64.IN.Const
 public import Mathri.Atanpi.F64.IN.ConstSpec
 public import Mathri.Atanpi.F64.IN.RowShell
+public import Mathri.Atanpi.F64.IN.SubFn
+public import Mathri.Atanpi.F64.IN.SubSpec
 public import Mathri.Atanpi.F64.IN.ZWideFn
 public import Mathri.Atanpi.F64.IN.ZWideSpec
 public import Mathri.Atanpi.F64.IN.ZGen
