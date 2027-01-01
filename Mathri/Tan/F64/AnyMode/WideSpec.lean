@@ -34,7 +34,7 @@ private theorem word_neg (w : BitVec 64) :
     BitVec.setWidth_eq] at h
 
 /-- The high part of a row against its value. -/
-private theorem tw_hi {a b A : ℝ} (hb : |b| ≤ 1 / 2 ^ 52 * |a|) (h : |a + b - A| ≤ 1 / 2 ^ 100 * |A|) :
+theorem tw_hi {a b A : ℝ} (hb : |b| ≤ 1 / 2 ^ 52 * |a|) (h : |a + b - A| ≤ 1 / 2 ^ 100 * |A|) :
     |a - A| ≤ 1 / 2 ^ 51 * |A| := by
   have h1 := abs_le_of_sub h
   have h2 : |a| ≤ |a + b| + |b| := by have := abs_sub (a + b) b; rwa [add_sub_cancel_right] at this
@@ -151,7 +151,7 @@ private theorem wTanWE_val : Fin64 (ExecFloat.Binary.ofNatBits wTanWE : Binary64
   push_cast at this; exact this
 
 /-- `|x|` beside `|sin x|` and `|cos x|`, below `2^29`. -/
-private theorem tw_rel {x : ℝ} (hg : OnGrid x) (hlo : 1 / 2 ^ 27 ≤ |x|) (hhi : |x| < 2 ^ 29) :
+theorem tw_rel {x : ℝ} (hg : OnGrid x) (hlo : 1 / 2 ^ 27 ≤ |x|) (hhi : |x| < 2 ^ 29) :
     |x| ≤ 2 ^ 84 * |Real.sin x| ∧ |x| ≤ 2 ^ 84 * |Real.cos x| :=
   ⟨(sc_low hg hlo hhi).1.2, (sc_low hg hlo hhi).2.2⟩
 
@@ -176,7 +176,7 @@ theorem tanW_near {T : D1Tab} (hok : T.ok = true)
     exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
 
 /-- `x` itself below `2^-27`, within an ulp. -/
-private theorem tw_tiny {x : Binary64} (hx : Fin64 x) (h : alt64Cond wAnLo x) :
+theorem tw_tiny {x : Binary64} (hx : Fin64 x) (h : alt64Cond wAnLo x) :
     |val x - Real.tan (val x)| ≤ ulp (Real.tan (val x)) := by
   have hb := ((anLo_cond hx).1 h).le.trans (by norm_num : (1 : ℝ) / 2 ^ 27 ≤ 1 / 2 ^ 26)
   refine le_trans ?_ (ulp_ge _)

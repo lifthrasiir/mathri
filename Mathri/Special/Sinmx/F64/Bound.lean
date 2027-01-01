@@ -56,7 +56,7 @@ private theorem term_lip {a b q : ℝ} (n : ℕ) (B : ℝ) (ha : |a| ≤ 5) (hb 
     _ = |q| * (n * 5 ^ (n - 1)) * |a - b| := by ring
     _ ≤ _ := mul_le_mul_of_nonneg_right hB (abs_nonneg _)
 
-private theorem polyQ_lip {a b : ℝ} (ha : |a| ≤ 5) (hb : |b| ≤ 5) :
+theorem polyQ_lip {a b : ℝ} (ha : |a| ≤ 5) (hb : |b| ≤ 5) :
     |polyQ a - polyQ b| ≤ 1 / 300000 * |a - b| := by
   have e : polyQ a - polyQ b = ((qQ1 : ℝ) * a ^ 1 - qQ1 * b ^ 1) + ((qQ2 : ℝ) * a ^ 2 - qQ2 * b ^ 2) +
       ((qQ3 : ℝ) * a ^ 3 - qQ3 * b ^ 3) + ((qQ4 : ℝ) * a ^ 4 - qQ4 * b ^ 4) +

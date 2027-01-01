@@ -1,11 +1,12 @@
 /-
 The binary64 `tan` with FMA outside round-to-nearest, in the caller's mode on every finite `x`:
-`mathri_tan_p0` runs `tanWFn` and the other `_pN` `tanWNearFn` (`Mathri.AltMode64`), and `mathri_tan_cr` first
+`mathri_tan_p0` runs `tanWFn`, `_p2` `tanWNearFn`, `_p10` and `_p27` `tanLowFn` (`Mathri.AltMode64`), and `mathri_tan_cr` first
 tries `tanWCRFn` (`Mathri.AltDir64`).
 -/
 module
 
 public import Mathri.Tan.F64.AnyMode.WideSpec
+public import Mathri.Tan.F64.AnyMode.Low
 public import Mathri.Sin.F64.TableData
 import Mathri.Sin.F64.CR.FastTable
 import Mathri.Tan.F64.TableRot
@@ -33,14 +34,20 @@ def altNear (c : CertifiedTan64) (hp : 2 ≤ c.p) (name thm : String) : AltMode6
     fun _ a => by cases a <;> exact Iff.rfl, ofTan c, tanWNearFn T.ws name, wAnInf,
     fun m hm => tanWNear_alt64_spec hp c.sound T_ok d1TabCR_ok T_rot name m hm, thm⟩
 
+/-- `c`, `p ≥ 10`, with `tanLowFn` outside round-to-nearest. -/
+def altLow (c : CertifiedTan64) (hp : 10 ≤ c.p) (name thm : String) : AltMode64 :=
+  ⟨tan, fun g => fun | .cr => TanSpec64CR g | .p n => TanSpec64 g n,
+    fun _ a => by cases a <;> exact Iff.rfl, ofTan c, tanLowFn T.ws name, wAnInf,
+    fun m hm => tanLow_alt64_spec hp c.sound T_ok d1TabCR_ok T_rot name m hm, thm⟩
+
 def p0 : AltMode64 :=
   alt P0.Gen.certified (by decide) "mathri_tan_p0_any" "Mathri.Tan.F64.AnyMode.Inst.p0"
 def p2 : AltMode64 :=
   altNear P2.Gen.certified (by decide) "mathri_tan_p2_any" "Mathri.Tan.F64.AnyMode.Inst.p2"
 def p10 : AltMode64 :=
-  altNear P10.Gen.certified (by decide) "mathri_tan_p10_any" "Mathri.Tan.F64.AnyMode.Inst.p10"
+  altLow P10.Gen.certified (by decide) "mathri_tan_p10_any" "Mathri.Tan.F64.AnyMode.Inst.p10"
 def p27 : AltMode64 :=
-  altNear P27.Gen.certified (by decide) "mathri_tan_p27_any" "Mathri.Tan.F64.AnyMode.Inst.p27"
+  altLow P27.Gen.certified (by decide) "mathri_tan_p27_any" "Mathri.Tan.F64.AnyMode.Inst.p27"
 
 /-- `mathri_tan_cr` in the directed modes on `2^-1020 ≤ |x| < 2^1024`. -/
 def altDir : AltDir64 where

@@ -1,7 +1,7 @@
 /-
 `mathri_sinc_p0` outside round-to-nearest (`Mathri.AltMode64`): `Mathri.Special.Sinc.F64.AnyMode.siFn`,
-in the caller's mode for `|x| < 2^900`, within one ulp, without FMA and without an axiom: the same directed-mode
-program for both builds, with one entry for each of the two programs of `mathri_sinc_p0`, `p0` and `p0NoFma`.
+in the caller's mode for `|x| < 2^900`, within one ulp, without FMA and without an axiom (`p0NoFma`), and what the program with
+FMA (`Mathri.Special.Sinc.F64.AnyMode.Fma`) shares with it.
 -/
 module
 
@@ -35,7 +35,7 @@ set_option exponentiation.threshold 2000
 /-- The word of `2^900`: the alternative runs below it. -/
 def wTop : BitVec 64 := 0x7830000000000000#64
 
-private theorem tiny_sinc {v : ℝ} (hv : |v| < 1 / 2 ^ 27) : |1 - Real.sinc v| ≤ ulp (Real.sinc v) := by
+theorem tiny_sinc {v : ℝ} (hv : |v| < 1 / 2 ^ 27) : |1 - Real.sinc v| ≤ ulp (Real.sinc v) := by
   have h2 : v ^ 2 ≤ 1 / 2 ^ 54 := by
     have := mul_le_mul hv.le hv.le (abs_nonneg v) (by norm_num : (0 : ℝ) ≤ 1 / 2 ^ 27)
     rw [abs_mul_abs_self] at this
@@ -53,7 +53,7 @@ private theorem tiny_sinc {v : ℝ} (hv : |v| < 1 / 2 ^ 27) : |1 - Real.sinc v| 
   exact h.trans (by linarith only [h3, h4, h5, u])
 
 /-- The scale of `x`. -/
-private theorem scale {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x|)
+theorem scale {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x|)
     (hhi : |val x| < 2 ^ (900 : ℤ)) :
     ∃ k : ℤ, (k = 0 ∨ k = -640) ∧ Fin64 (sincK x) ∧ val (sincK x) = 2 ^ k ∧
       2 ^ (-390 : ℤ) ≤ |val x| * 2 ^ k ∧ |val x| * 2 ^ k ≤ 2 ^ (390 : ℤ) := by
@@ -84,7 +84,7 @@ private theorem scale {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x
       rw [← zpow_add₀ (by norm_num)]
       exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
 
-private theorem sin_low {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x|) :
+theorem sin_low {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x|) :
     1 / 2 ^ 61 ≤ |Real.sin (val x)| := by
   by_cases h : 1 / 2 ^ 26 ≤ |val x|
   · exact d1_sin_lower (onGrid_val hx) h (abs_val_lt_1024 hx)
@@ -215,7 +215,7 @@ theorem siF_spec {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {x 
     e1 ▸ word_ge hx (c := 0x3e40000000000000) (by norm_num) (mt c1.2 h)
   exact main_arm hm hx hlo hhi
 
-private theorem top_cond {x : Binary64} (h : alt64Cond wTop x) :
+theorem top_cond {x : Binary64} (h : alt64Cond wTop x) :
     Fin64 x ∧ |val x| < 2 ^ (900 : ℤ) := by
   unfold alt64Cond at h
   rw [word64_abs_toNat, show wTop.toNat = 0x7830000000000000 from rfl] at h
@@ -227,25 +227,42 @@ set_option compiler.extract_closed false in
 /-- The program of `mathri_sinc_p0` outside round-to-nearest. -/
 def anyFn : Fn1D := siFn T.ws "mathri_sinc_p0_any"
 
-/-- The entry for the round-to-nearest program `C`. -/
-def entry (C : CertifiedSinc64) (h0 : C.p = 0) (thm : String) : AltMode64 where
+/-- What a program of the caller's mode for `|x| < 2^900` promises. -/
+def Alt (f : Fn1D) : Prop :=
+  ∀ {m : Mode}, (m = .down ∨ m = .up ∨ m = .towardZero) → ∀ {x : Binary64}, Fin64 x → |val x| < 2 ^ (900 : ℤ) →
+    (Fin64 (f.runM m x) ∧ |val (f.runM m x) - Real.sinc (val x)| ≤ ulp (Real.sinc (val x))) ∧
+      (val x = 0 → f.runM m x = ExecFloat.Binary.ofNatBits wOne)
+
+theorem anyFn_alt : Alt anyFn := by
+  intro m hm x hx hhi
+  rw [show anyFn.runM m x = siF T.ws m x from siFn_runM ..]
+  refine ⟨siF_spec hm hx hhi, fun h0 => ?_⟩
+  have e1 : wordAbs 0x3e40000000000000 = 1 / 2 ^ 27 := by unfold wordAbs; norm_num
+  have c1 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3e40000000000000 := by
+    by_contra d
+    have := e1 ▸ word_ge hx (c := 0x3e40000000000000) (by norm_num) d
+    rw [h0, abs_zero] at this
+    exact absurd this (not_le.2 (by positivity))
+  unfold siF
+  rw [ite_eq_left (by rw [word64_abs_toNat]; exact c1)]
+
+/-- The entry for the round-to-nearest program `C` and the program `f` of the directed modes. -/
+def entry (C : CertifiedSinc64) (h0 : C.p = 0) (f : Fn1D) (ha : Alt f) (thm : String) : AltMode64 where
   F := Sinc.sinc
   onRun g := fun | .cr => False | .p n => Sinc.SincSpec64 g n
   promise_iff _ a := by cases a <;> exact Iff.rfl
   impl := Sinc.ofSinc C
-  alt := anyFn
+  alt := f
   bound := wTop
   anyMode m hm := by
     have hf := C.sound
     have run : ∀ x : Binary64, alt64Cond wTop x → m ≠ .nearest → ∀ g : Fn1D,
-        g.runAlt64 anyFn wTop m x = siF T.ws m x := by
+        g.runAlt64 f wTop m x = f.runM m x := by
       intro x hx hn g
       unfold Fn1D.runAlt64
       rw [ite_eq_left ⟨hn, hx⟩]
-      unfold anyFn
-      rw [siFn_runM]
     have other : ∀ x : Binary64, (m = .nearest ∨ ¬ alt64Cond wTop x) → ∀ g : Fn1D,
-        g.runAlt64 anyFn wTop m x = g.run x := by
+        g.runAlt64 f wTop m x = g.run x := by
       intro x h g
       unfold Fn1D.runAlt64
       rw [ite_eq_right]
@@ -253,36 +270,28 @@ def entry (C : CertifiedSinc64) (h0 : C.p = 0) (thm : String) : AltMode64 where
       rcases h with h | h
       · exact c1 h
       · exact h c2
-    have noni : ∀ x : Binary64, ¬ Fin64 x → ∀ g : Fn1D, g.runAlt64 anyFn wTop m x = g.run x :=
+    have noni : ∀ x : Binary64, ¬ Fin64 x → ∀ g : Fn1D, g.runAlt64 f wTop m x = g.run x :=
       fun x h g => other x (.inr fun c => h (top_cond c).1) g
     refine ⟨fun x hx => ?_, fun x hx h0 => ?_, ?_, ?_, fun x hx => ?_⟩
-    · show Fin64 (Fn1D.runAlt64 _ anyFn wTop m x) ∧ |val (Fn1D.runAlt64 _ anyFn wTop m x) - _| ≤ _
+    · show Fin64 (Fn1D.runAlt64 _ f wTop m x) ∧ |val (Fn1D.runAlt64 _ f wTop m x) - _| ≤ _
       by_cases c : m ≠ .nearest ∧ alt64Cond wTop x
       · rw [run x c.2 c.1, h0, zpow_zero, one_mul]
-        exact siF_spec (hm.resolve_left c.1) hx (top_cond c.2).2
+        exact (ha (hm.resolve_left c.1) hx (top_cond c.2).2).1
       · rw [other x (by
           by_cases h : m = .nearest
           · exact .inl h
           · exact .inr fun a => c ⟨h, a⟩)]
         exact hf.1 x hx
-    · show Fn1D.runAlt64 _ anyFn wTop m x = _
+    · show Fn1D.runAlt64 _ f wTop m x = _
       by_cases c : m ≠ .nearest ∧ alt64Cond wTop x
       · rw [run x c.2 c.1]
-        have e1 : wordAbs 0x3e40000000000000 = 1 / 2 ^ 27 := by unfold wordAbs; norm_num
-        have c1 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3e40000000000000 := by
-          by_contra d
-          have := e1 ▸ word_ge hx (c := 0x3e40000000000000) (by norm_num) d
-          rw [h0, abs_zero] at this
-          exact absurd this (not_le.2 (by positivity))
-        unfold siF
-        rw [ite_eq_left (by rw [word64_abs_toNat]; exact c1)]
-        rfl
+        exact (ha (hm.resolve_left c.1) hx (top_cond c.2).2).2 h0
       · rw [other x (by
           by_cases h : m = .nearest
           · exact .inl h
           · exact .inr fun a => c ⟨h, a⟩)]
         exact hf.2.1 x hx h0
-    · show Fn1D.runAlt64 _ anyFn wTop m _ = _
+    · show Fn1D.runAlt64 _ f wTop m _ = _
       rw [noni _ (by
         intro h
         have := (fin_iff_word64 _).1 h
@@ -290,7 +299,7 @@ def entry (C : CertifiedSinc64) (h0 : C.p = 0) (thm : String) : AltMode64 where
         rw [toNatBits_ofNatBits64 _ (by norm_num)] at this
         omega)]
       exact hf.2.2.1
-    · show Fn1D.runAlt64 _ anyFn wTop m _ = _
+    · show Fn1D.runAlt64 _ f wTop m _ = _
       rw [noni _ (by
         intro h
         have := (fin_iff_word64 _).1 h
@@ -298,15 +307,12 @@ def entry (C : CertifiedSinc64) (h0 : C.p = 0) (thm : String) : AltMode64 where
         rw [toNatBits_ofNatBits64 _ (by norm_num)] at this
         omega)]
       exact hf.2.2.2.1
-    · show ExecFloat.Binary.isNaN (Fn1D.runAlt64 _ anyFn wTop m x) = true
+    · show ExecFloat.Binary.isNaN (Fn1D.runAlt64 _ f wTop m x) = true
       rw [noni x (nan_not_fin hx)]
       exact hf.2.2.2.2 x hx
   theorem_ := "Mathri.Special.Sinc.F64.AnyMode." ++ thm
 
-/-- The entry for `Mathri.Registry.altModes64`. -/
-def p0 : AltMode64 := entry Sinc.F64.P0.Gen.certified rfl "p0"
-
 /-- The entry for `Mathri.Registry.altModes64NoFma`. -/
-def p0NoFma : AltMode64 := entry Sinc.F64.P0.Gen.noFma rfl "p0NoFma"
+def p0NoFma : AltMode64 := entry Sinc.F64.P0.Gen.noFma rfl anyFn anyFn_alt "p0NoFma"
 
 end Mathri.Special.Sinc.F64.AnyMode
