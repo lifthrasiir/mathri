@@ -84,25 +84,35 @@ def acosRest (slow : Binary32 → Binary32) (x : Binary32) : Binary32 :=
 
 end
 
+/-- `asinSmall`, on `[aw, x]`. -/
+def asinSmallIR : Exp [.u32, .f32] .f64 :=
+  .note (.rem "|x| < 2^-6: x + x*s*(1/6 + 3/40*s + 15/336*s^2), s = x^2.") <|
+  .let_ "z" (.ext (v# 1)) (.let_ "s" (.mul64 (v# 0) (v# 0))
+  (.fma64 (.mul64 (v# 1) (v# 0)) (.fma64 (v# 0) (.fma64 (v# 0) (.f64 wS7) (.f64 wS5)) (.f64 wS3)) (v# 1)))
+
+/-- `acosSmall`, on `[aw, x]`. -/
+def acosSmallIR : Exp [.u32, .f32] .f64 :=
+  .note (.rem "|x| < 2^-6: pi/2 - x - x*s*(a0 + a1*s), s = x^2.") <|
+  .let_ "z" (.ext (v# 1)) (.let_ "s" (.mul64 (v# 0) (v# 0))
+  (.fma64 (.neg64 (.mul64 (v# 1) (v# 0))) (.fma64 (v# 0) (.f64 wA1) (.f64 wA0)) (.sub64 (.f64 wAH) (v# 1))))
+
 /-- The arcsine below the rows, on `[aw, x]`. -/
 def asinRestIR (slow : Exp [.u32, .f32] .f32) : Exp [.u32, .f32] .f32 :=
   .note (.rem "|x| < 2^-12: x and a little more, to round right in every mode.") <|
   .ite (.expect (.ult (v# 0) (.word 0x39800000#32)) true) (.fma (v# 1) (.f32 0x33000000) (v# 1))
-  (.ite (.expect (.ult (v# 0) (.word 0x3c800000#32)) true)
-    (.note (.rem "|x| < 2^-6: x + x*s*(1/6 + 3/40*s + 15/336*s^2), s = x^2.") <|
-      .let_ "z" (.ext (v# 1)) (.let_ "s" (.mul64 (v# 0) (v# 0))
-      (.rnd (.fma64 (.mul64 (v# 1) (v# 0))
-        (.fma64 (v# 0) (.fma64 (v# 0) (.f64 wS7) (.f64 wS5)) (.f64 wS3)) (v# 1)))))
-    slow)
+  (.ite (.expect (.ult (v# 0) (.word 0x3c800000#32)) true) (.rnd asinSmallIR) slow)
 
 /-- The arccosine below the rows, on `[aw, x]`. -/
 def acosRestIR (slow : Exp [.u32, .f32] .f32) : Exp [.u32, .f32] .f32 :=
-  .ite (.expect (.ult (v# 0) (.word 0x3c800000#32)) true)
-    (.note (.rem "|x| < 2^-6: pi/2 - x - x*s*(a0 + a1*s), s = x^2.") <|
-      .let_ "z" (.ext (v# 1)) (.let_ "s" (.mul64 (v# 0) (v# 0))
-      (.rnd (.fma64 (.neg64 (.mul64 (v# 1) (v# 0))) (.fma64 (v# 0) (.f64 wA1) (.f64 wA0))
-        (.sub64 (.f64 wAH) (v# 1))))))
-    slow
+  .ite (.expect (.ult (v# 0) (.word 0x3c800000#32)) true) (.rnd acosSmallIR) slow
+
+theorem asinSmallIR_evalM (m : Mode) (x : Binary32) :
+    asinSmallIR.evalM m (fun w => ExecFloat.Binary.ofNatBits w)
+      (.cons (wordOf x &&& 0x7fffffff#32) (.cons x .nil)) = asinSmall m x := rfl
+
+theorem acosSmallIR_evalM (m : Mode) (x : Binary32) :
+    acosSmallIR.evalM m (fun w => ExecFloat.Binary.ofNatBits w)
+      (.cons (wordOf x &&& 0x7fffffff#32) (.cons x .nil)) = acosSmall m x := rfl
 
 theorem asinRestIR_evalM (m : Mode) (slow : Exp [.u32, .f32] .f32) (x : Binary32) :
     (asinRestIR slow).evalM m (fun w => ExecFloat.Binary.ofNatBits w)

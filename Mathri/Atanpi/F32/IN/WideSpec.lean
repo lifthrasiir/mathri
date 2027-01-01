@@ -1,8 +1,7 @@
 /-
-The binary32 `atanpif_in`, `asinpif_in` and `acospif_in` on every ordinary input
-(`Mathri.Atanpi.F32.IN.WideFn`): the kernels are within `2^-48` of the function, relative (`wideAt_near`,
-`small_near`), the constants enclose it (`half_below`, `half_above`), and so the programs keep the promise of
-their slow paths (`atanWide_spec`, `asinWide_spec`, `acosWide_spec`).
+The binary32 `atanpif_in` and the FMA-free `acospif_in` on every ordinary input
+(`Mathri.Atanpi.F32.IN.WideFn`): the kernel of `atanpif_in` is within `2^-48` of the function, relative (`wideAt_near`), the constants enclose it (`half_below`, `half_above`), and so the programs keep the promise of
+their slow paths (`atanWide_spec`, and `acosWide_specK` for a given kernel near `acospi`).
 -/
 module
 
@@ -332,144 +331,6 @@ theorem wideAt_near {a : Binary64} {n : ℕ} (fa : Fin64 a) (hn : ExecFloat.Bina
     obtain ⟨hf, hv⟩ := big_real i0 i1 hQ hTab hTla hz hz2 hq
     exact wide_end gz hz2 fTh (by rw [abs_of_pos hTh0]; exact hTh1) (by linarith only [hf]) hv le_rfl
 
-/-! ## The kernel of `asinpi` and `acospi` below `2^-6` -/
-
-open Mathri.Sinh Mathri.Atan.F64.P0.SqData F64.P0 in
-/-- The polynomial cut after `s³`, against `arcsin(z)/π`. -/
-private theorem small_real {z G K : ℝ} (hz : |z| ≤ 1 / 64) (hK : |K - 1 / π| ≤ 1 / 2 ^ 53)
-    (hG : |G - (z * z * (z * z * (z * z * ((8191658768856565 / 2 ^ 59 : ℚ) : ℝ) +
-      ((6880993367072401 / 2 ^ 58 : ℚ) : ℝ)) + ((7645548185630211 / 2 ^ 57 : ℚ) : ℝ)) + K)| ≤ 1 / 2 ^ 53) :
-    |z * G - 1 / π * arcsin z| ≤ |z| / 2 ^ 51 := by
-  obtain ⟨-, i0, i1⟩ := ip_close
-  have hs0 : 0 ≤ z * z := mul_self_nonneg z
-  have hs1 : z * z ≤ 1 / 4096 := by
-    rw [← abs_mul_abs_self]
-    exact (mul_le_mul hz hz (abs_nonneg z) (by norm_num)).trans (by norm_num)
-  have hn := AsinPoly.near hs0 (by linarith only [hs1])
-  have hP := sqP_le hs0 (by linarith only [hs1])
-  have ha := sq_approx (z := z) (hz.trans (by norm_num))
-  rw [sq] at ha
-  have hR : |hb (AsinPoly.csT.drop 3) (z * z)| ≤ 1 / 64 := by
-    have h := hb_abs_le (AsinPoly.csT.drop 3) (b := 1 / 4096) hs0 (by norm_num; linarith only [hs1])
-    have : hbAbs (AsinPoly.csT.drop 3) (1 / 4096) ≤ 1 / 64 := by decide +kernel
-    exact h.trans (((Rat.cast_le (K := ℝ)).2 this).trans (by norm_num))
-  have eT : hb AsinPoly.csT (z * z) = ((7645548185630211 / 2 ^ 57 : ℚ) : ℝ) +
-      z * z * (((6880993367072401 / 2 ^ 58 : ℚ) : ℝ) + z * z * (((8191658768856565 / 2 ^ 59 : ℚ) : ℝ) +
-        z * z * hb (AsinPoly.csT.drop 3) (z * z))) := rfl
-  rw [eT] at hn
-  generalize ((8191658768856565 / 2 ^ 59 : ℚ) : ℝ) = c3 at *
-  generalize ((6880993367072401 / 2 ^ 58 : ℚ) : ℝ) = c2 at *
-  generalize ((7645548185630211 / 2 ^ 57 : ℚ) : ℝ) = c1 at *
-  generalize hb (AsinPoly.csT.drop 3) (z * z) = R at *
-  generalize hb sqP (z * z) = P at *
-  have hq := piQ_near
-  generalize (piQ : ℝ) = q at *
-  have hS : |z * z| ≤ 1 / 4096 := by rw [abs_of_nonneg hs0]; exact hs1
-  have k1 := pm hS hn
-  have k2 := pm hS (pm hq hP)
-  have k3 := pm hS (pm hS (pm hS (pm hS hR)))
-  have hin : |G - 1 / π * (1 + z * z * P)| ≤ 3 / 2 ^ 53 := by
-    rw [show G - 1 / π * (1 + z * z * P) =
-      (G - (z * z * (z * z * (z * z * c3 + c2) + c1) + K)) + (K - 1 / π) +
-        z * z * (c1 + z * z * (c2 + z * z * (c3 + z * z * R)) - q * P) +
-        (z * z * ((q - 1 / π) * P) - z * z * (z * z * (z * z * (z * z * R)))) by ring]
-    have t1 := abs_add4 (G - (z * z * (z * z * (z * z * c3 + c2) + c1) + K)) (K - 1 / π)
-      (z * z * (c1 + z * z * (c2 + z * z * (c3 + z * z * R)) - q * P))
-      (z * z * ((q - 1 / π) * P) - z * z * (z * z * (z * z * (z * z * R))))
-    have t2 := abs_sub (z * z * ((q - 1 / π) * P)) (z * z * (z * z * (z * z * (z * z * R))))
-    linarith only [t1, t2, k1, k2, k3, hG, hK]
-  have j1 := pm (le_refl |z|) hin
-  have j2 := pm (show |1 / π| ≤ 319 / 1000 by rw [abs_of_nonneg (by linarith only [i0])]; exact i1) ha
-  rw [show z * G - 1 / π * arcsin z = z * (G - 1 / π * (1 + z * z * P)) -
-    1 / π * (arcsin z - (z + z ^ 3 * P)) by ring]
-  refine (abs_sub _ _).trans ?_
-  linarith only [j1, j2, abs_nonneg z]
-
-/-- `z·G(z²)` near `arcsin(z)/π`. -/
-private theorem smallG_near {z : Binary64} (gz : Fin64 z) (hz : |val z| ≤ 1 / 64) :
-    Fin64 (smallG z) ∧ |val (smallG z)| ≤ 1 ∧
-      |val z * val (smallG z) - 1 / π * arcsin (val z)| ≤ |val z| / 2 ^ 51 := by
-  obtain ⟨fK, -, bK, -, -⟩ := ap64_K
-  obtain ⟨f1, v1⟩ := F64.P0.AsinPoly.d1_spec
-  obtain ⟨f2, v2⟩ := F64.P0.AsinPoly.d2_spec
-  obtain ⟨f3, v3⟩ := F64.P0.AsinPoly.d3_spec
-  obtain ⟨fS, eS, bS⟩ := sq_mulB gz gz (sq_self _) (sq_self _) hz hz (M := 1 / 4096) (E := 1 / 2 ^ 64)
-    (by norm_num) (by norm_num) (by norm_num)
-  obtain ⟨fa, ea, ba⟩ := sq_fmaB fS f3 f2 eS (sq_self _) (sq_self _) bS
-    (show |val (d64 F64.P0.AsinPoly.wD3)| ≤ 1 / 32 by rw [v3]; norm_num [abs_le])
-    (show |val (d64 F64.P0.AsinPoly.wD2)| ≤ 1 / 32 by rw [v2]; norm_num [abs_le])
-    (M := 1 / 16) (E := 1 / 2 ^ 56) (by norm_num) (by norm_num) (by norm_num)
-  obtain ⟨fb, eb, bb⟩ := sq_fmaB fS fa f1 eS ea (sq_self _) bS ba
-    (show |val (d64 F64.P0.AsinPoly.wD1)| ≤ 1 / 16 by rw [v1]; norm_num [abs_le])
-    (M := 1 / 8) (E := 1 / 2 ^ 56) (by norm_num) (by norm_num) (by norm_num)
-  obtain ⟨fG, eG, bG⟩ := sq_fmaB fS fb fK eS eb (sq_self _) bS bb bK
-    (M := 1 / 2) (E := 1 / 2 ^ 53) (by norm_num) (by norm_num) (by norm_num)
-  refine ⟨fG, ?_, small_real hz K_near (by rw [← v1, ← v2, ← v3]; exact eG)⟩
-  have := abs_le_of_sub eG
-  linarith only [show |val (smallG z)| ≤ _ from this, bG]
-
-/-- **Below `2^-6`**: `z·G` and `1/2 - z·G`. -/
-private theorem small_near {z : Binary64} (gz : Fin64 z) (hz : |val z| ≤ 1 / 64) (h0 : 1 / 2 ^ 122 ≤ |val z|) :
-    (Fin64 (z * smallG z) ∧ 1 / 2 ^ 124 ≤ |asinpiR (val z)| ∧ |asinpiR (val z)| ≤ 4 ∧
-      |val (z * smallG z) - asinpiR (val z)| ≤ 1 / 2 ^ 48 * |asinpiR (val z)|) ∧
-    (Fin64 (ExecFloat.Binary.fma (-z) (smallG z) (d64 wHalf64)) ∧ 1 / 2 ^ 124 ≤ |acospiR (val z)| ∧
-      |acospiR (val z)| ≤ 4 ∧ |val (ExecFloat.Binary.fma (-z) (smallG z) (d64 wHalf64)) - acospiR (val z)| ≤
-        1 / 2 ^ 48 * |acospiR (val z)|) := by
-  obtain ⟨-, i0, i1⟩ := ip_close
-  obtain ⟨fG, bG, hG⟩ := smallG_near gz hz
-  obtain ⟨fh, vh⟩ : Fin64 (d64 wHalf64) ∧ val (d64 wHalf64) = 1 / 2 := by
-    obtain ⟨f, v⟩ := of_decodes (w := wHalf64) (q := 1 / 2) (by decide +kernel)
-    exact ⟨f, by rw [show val (d64 wHalf64) = _ from v]; norm_num⟩
-  have eA : asinpiR (val z) = 1 / π * arcsin (val z) := by unfold asinpiR; ring
-  have eC : acospiR (val z) = 1 / 2 - 1 / π * arcsin (val z) := by
-    unfold acospiR; rw [arccos_eq_pi_div_two_sub_arcsin]; field_simp
-  have hs : |val z| ≤ |arcsin (val z)| := by
-    rw [Atan.abs_arcsin]
-    have a := Real.sin_le (Real.arcsin_nonneg.2 (abs_nonneg (val z)))
-    rwa [Real.sin_arcsin (by linarith only [abs_nonneg (val z)]) (by linarith only [hz])] at a
-  have hu : |arcsin (val z)| ≤ 2 * |val z| := by
-    have ha := abs_le_of_sub (sq_approx (z := val z) (hz.trans (by norm_num)))
-    have hs1 : val z ^ 2 ≤ 1 / 4 := by
-      rw [← sq_abs]; exact (pow_le_pow_left₀ (abs_nonneg _) hz 2).trans (by norm_num)
-    have hP := sqP_le (sq_nonneg (val z)) hs1
-    have k := pm (le_refl |val z|) (pm (show |val z ^ 2| ≤ 1 / 4 by rw [abs_of_nonneg (sq_nonneg _)]; exact hs1) hP)
-    rw [show val z * (val z ^ 2 * Mathri.Sinh.hb F64.P0.SqData.sqP (val z ^ 2)) =
-      val z ^ 3 * Mathri.Sinh.hb F64.P0.SqData.sqP (val z ^ 2) by ring] at k
-    have t := abs_add_le (val z) (val z ^ 3 * Mathri.Sinh.hb F64.P0.SqData.sqP (val z ^ 2))
-    linarith only [ha, k, t, abs_nonneg (val z)]
-  have l1 : 318 / 1000 * |val z| ≤ |1 / π * arcsin (val z)| := by
-    rw [abs_mul, abs_of_nonneg (a := 1 / π) (by linarith only [i0])]
-    exact mul_le_mul i0 hs (abs_nonneg _) (by linarith only [i0])
-  have l2 : |1 / π * arcsin (val z)| ≤ 319 / 1000 * (2 * |val z|) :=
-    pm (by rw [abs_of_nonneg (by linarith only [i0])]; exact i1) hu
-  constructor
-  · rw [eA]
-    obtain ⟨fy, ey, -⟩ := rn_mul gz fG hz bG (by norm_num)
-    replace ey := weaken_η ey
-    refine ⟨fy, by linarith only [l1, h0], by linarith only [l2, hz], ?_⟩
-    have t := abs_sub_le (val (z * smallG z)) (val z * val (smallG z)) (1 / π * arcsin (val z))
-    have t2 := abs_le_of_sub hG
-    linarith only [t, t2, ey, hG, l1, l2, h0]
-  · rw [eC]
-    obtain ⟨fy, ey, -⟩ := rn_fma (neg_fin gz) fG fh (A := 1 / 64) (by rw [val_neg gz, abs_neg]; exact hz) bG
-      (C := 1 / 2) (by rw [vh]; norm_num) (by norm_num)
-    rw [val_neg gz, vh] at ey
-    replace ey := weaken_η ey
-    generalize 1 / π * arcsin (val z) = F at *
-    have hF : |F| ≤ 1 / 100 := by linarith only [l2, hz]
-    obtain ⟨F1, F2⟩ := abs_le.1 hF
-    have hpos : 0 < 1 / 2 - F := by linarith only [F2]
-    rw [abs_of_pos hpos]
-    refine ⟨fy, by linarith only [F2], by linarith only [F1], ?_⟩
-    have e1 : |-val z * val (smallG z) + 1 / 2 - (1 / 2 - F)| ≤ |val z| / 2 ^ 51 := by
-      rw [show -val z * val (smallG z) + 1 / 2 - (1 / 2 - F) = -(val z * val (smallG z) - F) by ring, abs_neg]
-      exact hG
-    have t := abs_sub_le (val (ExecFloat.Binary.fma (-z) (smallG z) (d64 wHalf64)))
-      (-val z * val (smallG z) + 1 / 2) (1 / 2 - F)
-    have t2 := abs_le_of_sub e1
-    rw [abs_of_pos hpos] at t2
-    linarith only [t, t2, ey, e1, hz, F1, F2]
-
 /-! ## The constants -/
 
 /-- The four consecutive pairs of binary32 values next to `±1/2`. -/
@@ -540,7 +401,7 @@ def constPair (a b : BitVec 32 × BitVec 32) (ux : BitVec 32) : Binary32 × Bina
     (ExecFloat.Binary.ofNatBits b.1.toNat, ExecFloat.Binary.ofNatBits b.2.toNat)
 
 /-- Off its range `constF` is the slow path. -/
-private theorem constF_slow {lo len : BitVec 32} (hl : lo.toNat + len.toNat ≤ 2 ^ 31)
+theorem constF_slow {lo len : BitVec 32} (hl : lo.toNat + len.toNat ≤ 2 ^ 31)
     (c : BitVec 32 → Binary32 × Binary32) (slow : Binary32 → Binary32 × Binary32) {x : Binary32}
     (h : ¬ (lo.toNat ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31 ∧
       ExecFloat.Binary.toNatBits x % 2 ^ 31 < lo.toNat + len.toNat)) : constF lo len c slow x = slow x := by
@@ -575,7 +436,7 @@ private theorem constF_encl {lo len : BitVec 32} (hl : lo.toNat + len.toNat ≤ 
 /-! ## The sizes -/
 
 /-- `|x|` from its word, from `2^-122` on. -/
-private theorem wide_size {x : Binary32} (hw0 : 0x02800000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31)
+theorem wide_size {x : Binary32} (hw0 : 0x02800000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31)
     (hw1 : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x7f800000) :
     F32.Fin32 x ∧ 1 / 2 ^ 122 ≤ |F32.val x| := by
   have hx : F32.Fin32 x := (F32.fin_iff_word x).2 (by omega)
@@ -590,7 +451,7 @@ private theorem wide_size {x : Binary32} (hw0 : 0x02800000 ≤ ExecFloat.Binary.
     (mul_le_mul h2 h1 (by positivity) (by positivity))
 
 /-- `|x|` against the value of a word. -/
-private theorem wide_cmp {x : Binary32} (hx : F32.Fin32 x) {c : ℕ} (hc : 2 ^ 23 ≤ c) {v : ℝ}
+theorem wide_cmp {x : Binary32} (hx : F32.Fin32 x) {c : ℕ} (hc : 2 ^ 23 ≤ c) {v : ℝ}
     (hv : F32.wordAbs32 c = v) : (ExecFloat.Binary.toNatBits x % 2 ^ 31 < c → |F32.val x| < v) ∧
       (c ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31 → v ≤ |F32.val x|) := by
   have k := F32.word_cmp32 hx hc
@@ -716,6 +577,33 @@ private theorem arcsin_const {a : ℝ} (h0 : 0 < a) (h1 : a < 3 / 2 ^ 25) :
 def acosWideSlow (slow : Binary32 → Binary32 × Binary32) : Binary32 → Binary32 × Binary32 :=
   constF 0x00000001#32 0x33bfffff#32 (constPair (0x3f000000#32, 0x3f000001#32) (0x3effffff#32, 0x3f000000#32)) slow
 
+/-- With the constants around it the slow path keeps its promise. -/
+theorem acosWideSlow_spec {slow : Binary32 → Binary32 × Binary32} (hS : AcospiSpec32In slow) :
+    AcospiSpec32In (acosWideSlow slow) := by
+  have l2 : (0x00000001#32).toNat = 1 ∧ (0x33bfffff#32).toNat = 0x33bfffff := ⟨rfl, rfl⟩
+  refine ⟨fun x hx h1 => constF_encl (by decide) (fun w0 w1 => ?_) (hS.1 x hx h1), fun x hx => ?_⟩
+  · rw [l2.1] at w0
+    rw [l2.1, l2.2] at w1
+    have h1 := (wide_cmp hx (c := 0x33c00000) (v := 3 / 2 ^ 25) (by norm_num)
+      (by unfold F32.wordAbs32; norm_num)).1 (by omega)
+    have hsx := F32.val_word_sign x hx
+    obtain ⟨a1, a2⟩ := arcsin_const (abs_pos.2 (hsx.2.2.1 (by omega))) h1
+    have e : acospiR (F32.val x) = 1 / 2 - arcsin (F32.val x) / π := by
+      unfold acospiR; rw [arccos_eq_pi_div_two_sub_arcsin]; field_simp
+    rw [e]
+    refine ⟨fun hs => ?_, fun hs => ?_⟩
+    · rw [abs_of_nonpos (hsx.2.1 hs), arcsin_neg, neg_div] at a1 a2
+      exact half_above (by linarith only [a1]) (by linarith only [a2])
+    · rw [abs_of_nonneg (hsx.1 hs)] at a1 a2
+      exact half_below (by linarith only [a2]) (by linarith only [a1])
+  · have e : acosWideSlow slow x = slow x := constF_slow (by decide) _ _ (by
+      rw [l2.1, l2.2]
+      intro hr
+      have hf := (F32.fin_iff_word x).2 (by omega)
+      exact hx ⟨hf, ((wide_cmp hf (c := 0x3f800000) (v := 1) (by norm_num)
+        (by unfold F32.wordAbs32; norm_num)).1 (by omega)).le⟩)
+    rw [e]; exact hS.2 x hx
+
 /-- **`acospif_in` on every ordinary input**, for a kernel `K` near `acospi x`, `P` its program. -/
 theorem acosWide_specK {P : Exp [.u64, .u32, .f32] .f64} {K : BitVec 32 → BitVec 64 → Binary64}
     (hP : ∀ (aw : BitVec 32) (w : BitVec 64) (x : Binary32),
@@ -742,98 +630,47 @@ theorem acosWide_specK {P : Exp [.u64, .u32, .f32] .f64} {K : BitVec 32 → BitV
     rw [rowInF32_slow (by decide) _ _ (by rw [l1.1, l1.2]; omega)]
     exact constF_slow (by decide) _ _ (by rw [l2.1, l2.2]; omega)
   refine ⟨fun x hx h1 => rowInF32_encl (by decide) (fun w0 w1 => hK x w0 w1)
-    (constF_encl (by decide) (fun w0 w1 => ?_) (s1 x hx h1)), fun x hx => ?_⟩
-  · rw [l2.1] at w0
-    rw [l2.1, l2.2] at w1
-    have h1 := (wide_cmp hx (c := 0x33c00000) (v := 3 / 2 ^ 25) (by norm_num)
-      (by unfold F32.wordAbs32; norm_num)).1 (by omega)
-    have hsx := F32.val_word_sign x hx
-    obtain ⟨a1, a2⟩ := arcsin_const (abs_pos.2 (hsx.2.2.1 (by omega))) h1
-    have e : acospiR (F32.val x) = 1 / 2 - arcsin (F32.val x) / π := by
-      unfold acospiR; rw [arccos_eq_pi_div_two_sub_arcsin]; field_simp
-    rw [e]
-    refine ⟨fun hs => ?_, fun hs => ?_⟩
-    · rw [abs_of_nonpos (hsx.2.1 hs), arcsin_neg, neg_div] at a1 a2
-      exact half_above (by linarith only [a1]) (by linarith only [a2])
-    · rw [abs_of_nonneg (hsx.1 hs)] at a1 a2
-      exact half_below (by linarith only [a2]) (by linarith only [a1])
+    ((acosWideSlow_spec ⟨s1, s2⟩).1 x hx h1), fun x hx => ?_⟩
   · rw [out fun hr => hx (by
       have hf := (F32.fin_iff_word x).2 (by omega)
       exact ⟨hf, ((wide_cmp hf (c := 0x3f800000) (v := 1) (by norm_num)
         (by unfold F32.wordAbs32; norm_num)).1 hr).le⟩)]
     exact s2 x hx
 
-section
-variable {φ : Atan.ArcRow.Fam} (hφ : φ.OK (1 / π)) (hM : φ.M = 48)
-  {T : List (BitVec 64)} {Xs : List Atan.ArcRow.Cert}
-  (h : ∀ i < 96, Atan.ArcRow.rowOK φ T Xs i = true)
-include hφ hM h
-
-/-- The kernels near `asinpi x` and `acospi x`. -/
-theorem arcWideK_near {x : Binary32} (hw0 : 0x02800000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31)
+/-- The sizes of `asinpi x` and `acospi x`. -/
+theorem arc_size {x : Binary32} (hw0 : 0x02800000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31)
     (hw1 : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x3f800000) :
-    (∃ y, arcWideK T none (wordOf x &&& 0x7fffffff#32) (Atan.Row.word64 (extF x)) = y ∧
-      Fin64 y ∧ 1 / 2 ^ 124 ≤ |asinpiR (F32.val x)| ∧ |asinpiR (F32.val x)| ≤ 4 ∧
-        |val y - asinpiR (F32.val x)| ≤ 1 / 2 ^ 48 * |asinpiR (F32.val x)|) ∧
-    ∃ y, arcWideK T (some φ.H) (wordOf x &&& 0x7fffffff#32) (Atan.Row.word64 (extF x)) = y ∧
-      Fin64 y ∧ 1 / 2 ^ 124 ≤ |acospiR (F32.val x)| ∧ |acospiR (F32.val x)| ≤ 4 ∧
-        |val y - acospiR (F32.val x)| ≤ 1 / 2 ^ 48 * |acospiR (F32.val x)| := by
-  have ew : (wordOf x &&& 0x7fffffff#32).toNat = ExecFloat.Binary.toNatBits x % 2 ^ 31 := F32.ax_toNat x
-  have l1 : (0x3c800000#32).toNat = 0x3c800000 := rfl
-  unfold arcWideK
-  by_cases hs : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x3c800000
-  · rw [ite_eq_left (by rw [ew, l1]; exact hs), ite_eq_left (by rw [ew, l1]; exact hs)]
-    obtain ⟨hx, h0⟩ := wide_size hw0 (by omega)
-    obtain ⟨fe, ve⟩ := ext_spec hx
-    have h1 := (wide_cmp hx (c := 0x3c800000) (v := 1 / 64) (by norm_num)
-      (by unfold F32.wordAbs32; norm_num)).1 hs
-    have eW : (ExecFloat.Binary.ofNatBits (Atan.Row.word64 (extF x)).toNat : Binary64) = extF x := by
-      rw [Atan.Row.word64, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (toNatBits_lt64 _), ExecFloat.Binary.ofNatBits_toNatBits]
-    dsimp only
-    rw [eW, ← ve]
-    rw [← ve] at h0 h1
-    obtain ⟨a, b⟩ := small_near fe h1.le h0
-    exact ⟨⟨_, rfl, a⟩, _, rfl, b⟩
-  · rw [ite_eq_right (by rw [ew, l1]; exact hs), ite_eq_right (by rw [ew, l1]; exact hs)]
-    have hp := one_div_le_one_div_of_le Real.pi_pos Real.pi_le_four
-    have a := asinRowK_near hφ hM hp h (not_lt.1 hs) hw1
-    have b := acosRowK_near hφ hM hp h (not_lt.1 hs) hw1
-    rw [one_div_mul_eq_div] at a b
-    exact ⟨a, b⟩
-
-/-- **`asinpif_in` on every ordinary input**. -/
-theorem asinWide_spec (hT : T.length = 1024) {slow : Fn1I} (hS : ∀ m, AsinpiSpec32In (slow.runM m))
-    (cold name : String) (m : Mode) : AsinpiSpec32In
-      ((wideIn32 0x02800000#32 0x3d000000#32 (arcWideKIR T none) (slow.cold cold) slow cold name).runM m) := by
-  refine wideIn32_spec _ cold name ?_ hS m
-  obtain ⟨s1, s2, s3⟩ := slow.runM_nearest ▸ hS .nearest
-  have l1 : (0x02800000#32).toNat = 0x02800000 ∧ (0x3d000000#32).toNat = 0x3d000000 := ⟨rfl, rfl⟩
-  rw [show Fn1I.run _ = _ from funext (wideIn32RN_run (rest_cold slow cold) name
-    (fun aw w x h => arcWideKIR_eval hT none aw w x (by rw [BitVec.toNat_sub, l1.1, l1.2] at h; omega)))]
-  have out : ∀ {x : Binary32}, ¬ (0x02800000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31 ∧
-      ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x3f800000) →
-      rowInF32 0x02800000#32 0x3d000000#32 (arcWideK T none) slow.run x = slow.run x :=
-    fun h => rowInF32_slow (by decide) _ _ h
-  refine ⟨fun x hx h1 => rowInF32_encl (by decide) (fun w0 w1 => (arcWideK_near hφ hM h w0 w1).1) (s1 x hx h1),
-    fun x hx => ?_, fun x hx h0 => ?_⟩
-  · rw [out fun hr => hx (by
-      have hf := (wide_size hr.1 (by omega)).1
-      exact ⟨hf, ((wide_cmp hf (c := 0x3f800000) (v := 1) (by norm_num)
-        (by unfold F32.wordAbs32; norm_num)).1 hr.2).le⟩)]
-    exact s2 x hx
-  · rw [out (by have := F32.word_zero hx h0; omega)]; exact s3 x hx h0
-
-/-- **`acospif_in` on every ordinary input**, for the rows. -/
-theorem acosWide_spec (hT : T.length = 1024) {slow : Fn1I} (hS : ∀ m, AcospiSpec32In (slow.runM m))
-    (cold name : String) (m : Mode) : AcospiSpec32In
-      ((wideIn32 0x33c00000#32 0x0bc00000#32 (arcWideKIR T (some φ.H))
-        (constSlowIR 0x00000001#32 0x33bfffff#32 (0x3f000000#32, 0x3f000001#32) (0x3effffff#32, 0x3f000000#32) slow
-          cold) slow cold name).runM m) := by
-  have l1 : (0x33c00000#32).toNat = 0x33c00000 ∧ (0x0bc00000#32).toNat = 0x0bc00000 := ⟨rfl, rfl⟩
-  exact acosWide_specK
-    (fun aw w x h => arcWideKIR_eval hT (some φ.H) aw w x (by rw [BitVec.toNat_sub, l1.1, l1.2] at h; omega))
-    (fun x w0 w1 => (arcWideK_near hφ hM h (le_trans (by decide) w0) w1).2) hS cold name m
-
-end
+    (1 / 2 ^ 124 ≤ |asinpiR (F32.val x)| ∧ |asinpiR (F32.val x)| ≤ 4) ∧
+      1 / 2 ^ 124 ≤ |acospiR (F32.val x)| ∧ |acospiR (F32.val x)| ≤ 4 := by
+  obtain ⟨-, i0, i1⟩ := ip_close
+  obtain ⟨hx, h0⟩ := wide_size hw0 (by omega)
+  have hx1 : |F32.val x| ≤ 1 - 1 / 2 ^ 24 := by
+    rcases Nat.lt_or_ge (ExecFloat.Binary.toNatBits x % 2 ^ 31) 0x3f7fffff with h | h
+    · exact ((wide_cmp hx (c := 0x3f7fffff) (by norm_num) rfl).1 h).le.trans
+        (by unfold F32.wordAbs32; norm_num)
+    · have h1 := (F32.word_cmp32 hx (c := 0x3f7fffff) (by norm_num)).2.1 (by omega)
+      rw [h1]; unfold F32.wordAbs32; norm_num
+  have i2 : (0 : ℝ) ≤ 1 / π := by linarith only [i0]
+  have eA : asinpiR (F32.val x) = 1 / π * arcsin (F32.val x) := by unfold asinpiR; ring
+  have eC : acospiR (F32.val x) = 1 / π * arccos (F32.val x) := by unfold acospiR; ring
+  rw [eA, eC, abs_mul, abs_mul, abs_of_nonneg i2, Atan.abs_arcsin, abs_of_nonneg (Real.arccos_nonneg _)]
+  have a := Real.sin_le (Real.arcsin_nonneg.2 (abs_nonneg (F32.val x)))
+  rw [Real.sin_arcsin (by linarith only [abs_nonneg (F32.val x)]) (by linarith only [hx1])] at a
+  have h4 := Real.pi_le_four
+  have c : 1 / 2 ^ 12 ≤ arccos (F32.val x) := by
+    obtain ⟨b1, b2⟩ := abs_le.1 hx1
+    have c := Real.one_sub_sq_div_two_le_cos (x := arccos (F32.val x))
+    rw [Real.cos_arccos (by linarith only [b1]) (by linarith only [b2])] at c
+    refine le_of_sq_le_sq ?_ (Real.arccos_nonneg _)
+    norm_num at b2 ⊢
+    linarith only [c, b2]
+  refine ⟨⟨?_, ?_⟩, ?_, ?_⟩
+  · refine le_trans ?_ (mul_le_mul i0 (h0.trans a) (by norm_num) i2); norm_num
+  · refine (mul_le_mul i1 ((Real.arcsin_le_pi_div_two _).trans (by linarith only [h4] : π / 2 ≤ 2))
+      (Real.arcsin_nonneg.2 (abs_nonneg _)) (by norm_num)).trans ?_
+    norm_num
+  · refine le_trans ?_ (mul_le_mul i0 c (by norm_num) i2); norm_num
+  · refine (mul_le_mul i1 ((Real.arccos_le_pi _).trans h4) (Real.arccos_nonneg _) (by norm_num)).trans ?_
+    norm_num
 
 end Mathri.Atanpi

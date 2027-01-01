@@ -1,16 +1,18 @@
 /-
-`mathri_atanpif_in`, `mathri_asinpif_in` and `mathri_acospif_in`: in round-to-nearest a binary64 kernel with
-the neighbour test on every ordinary input and constants next to `±1/2` where the value is that close to it
-(`Mathri.Atanpi.F32.IN.WideFn`), and the programs of `Mathri.Atanpi.F32.IN.Gen`, `AsinGen` and `AcosGen` as
-the slow path and in the other rounding modes, which alone need the axioms `Mathri.TMD.atanpif_cell`,
-`asinpif_cell` and `acospif_cell`. They hold in every mode: the C runs them without the rounding-mode guard
-(`Mathri.Registry.anyModesIn`).
+`mathri_atanpif_in`, `mathri_asinpif_in` and `mathri_acospif_in`. The first: in round-to-nearest a binary64 kernel
+with the neighbour test on every ordinary input and constants next to `±1/2` where the value is that close to it
+(`Mathri.Atanpi.F32.IN.WideFn`). The others: in every mode the kernels of `mathri_asinpif_cr` and
+`mathri_acospif_cr` with the ends taken from the bits of their value (`Mathri.Atan.AnyRow.fn`). The programs of
+`Mathri.Atanpi.F32.IN.Gen`, `AsinGen` and `AcosGen` are the slow path, and the first also in the other rounding
+modes; they alone need the axioms `Mathri.TMD.atanpif_cell`, `asinpif_cell` and `acospif_cell`. All hold in every
+mode: the C runs them without the rounding-mode guard (`Mathri.Registry.anyModesIn`).
 -/
 module
 
 public import Mathri.Atanpi.F32.IN.Gen
 public import Mathri.Atanpi.F32.IN.AsinGen
 public import Mathri.Atanpi.F32.IN.AcosGen
+public import Mathri.Atanpi.F32.IN.AnyRow
 public import Mathri.Atanpi.F32.IN.WideFn
 public import Mathri.Atanpi.F32.IN.WideSpec
 public import Mathri.Atanpi.F32.CR.ArcRow.Rows
@@ -54,12 +56,12 @@ def atanpifAny : AnyModeIn where
 
 /-! ## `asinpif_in` -/
 
-def asinpifFn : Fn1I := wideIn32 0x02800000#32 0x3d000000#32 (arcWideKIR CR.ArcRow.Data.T none)
-  (AsinGen.fn.cold "asinpif_in_full") AsinGen.fn "asinpif_in_full" "mathri_asinpif_in"
+def asinpifFn : Fn1I := Atan.AnyRow.fn 0x02800000#32 0x3d000000#32 true
+  (Atan.AnyRow.kerSIR CR.ArcRow.Data.T none asinpiSmallIR) (AsinGen.fn.cold "asinpif_in_full") "mathri_asinpif_in"
 
 /-- **`mathri_asinpif_in` keeps its promise in every rounding mode.** -/
 theorem asinpifSpec (m : Mode) : AsinpiSpec32In (asinpifFn.runM m) :=
-  asinWide_spec CR.ArcRow.φ_ok rfl CR.ArcRow.rows lenArc AsinGen.spec _ _ m
+  AnyRow.asinpi_spec CR.ArcRow.φ_ok rfl CR.ArcRow.rows m lenArc AsinGen.spec _ _
 
 /-- `mathri_asinpif_in`. -/
 def asinpif_in : CertifiedAsinpifIn where
@@ -81,14 +83,14 @@ def asinpifAny : AnyModeIn where
 
 /-! ## `acospif_in` -/
 
-def acospifFn : Fn1I := wideIn32 0x33c00000#32 0x0bc00000#32
-  (arcWideKIR CR.ArcRow.Data.T (some CR.ArcRow.φ.H))
+def acospifFn : Fn1I := Atan.AnyRow.fn 0x33c00000#32 0x0bc00000#32 false
+  (Atan.AnyRow.kerSIR CR.ArcRow.Data.T (some CR.ArcRow.φ.H) acospiSmallIR)
   (constSlowIR 0x00000001#32 0x33bfffff#32 (0x3f000000#32, 0x3f000001#32) (0x3effffff#32, 0x3f000000#32)
-    AcosGen.fn "acospif_in_full") AcosGen.fn "acospif_in_full" "mathri_acospif_in"
+    AcosGen.fn "acospif_in_full") "mathri_acospif_in"
 
 /-- **`mathri_acospif_in` keeps its promise in every rounding mode.** -/
 theorem acospifSpec (m : Mode) : AcospiSpec32In (acospifFn.runM m) :=
-  acosWide_spec CR.ArcRow.φ_ok rfl CR.ArcRow.rows lenArc AcosGen.spec _ _ m
+  AnyRow.acospi_spec CR.ArcRow.φ_ok rfl CR.ArcRow.rows m lenArc AcosGen.spec _ _
 
 /-- `mathri_acospif_in`. -/
 def acospif_in : CertifiedAcospifIn where

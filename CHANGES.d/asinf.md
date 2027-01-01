@@ -2,7 +2,8 @@
 
 With FMA, the scalar `_cr` programs run in the caller's rounding mode, whatever it is, with no test of it: the rows from
 `2^-6` up, a short path below, the old program only for `|x| ≥ 1` and NaN. Outside round-to-nearest the scalar `_pN` run
-`_cr`, as before, and get faster with it.
+`_cr`, as before, and get faster with it. The interval versions of `acosf`, `asinpif` and `acospif`, scalar and SPMD, run the kernels of
+the new `_cr` in every mode too, and take the two ends from the bits of the value.
 
 ## Files
 
@@ -13,8 +14,12 @@ With FMA, the scalar `_cr` programs run in the caller's rounding mode, whatever 
 * `Mathri/Atanpi/F32/CR/ArcRow/Small.lean`, `SmallSpec.lean`, `SmallRun/*.lean` (new): `asinpif` and `acospif` below `2^-6`.
 * `.../ArcRow/AsinGen.lean`, `AcosGen.lean` (both families): the certified functions.
 * `Mathri/Atan/F32/CR/CellPoly/ArcTiny.lean`: `tiny_cell_up` is public.
-* `Mathri/Atan/F32/IN/Row.lean`, `Mathri/Atanpi/F32/IN/Row.lean`: one argument more.
-* `Mathri/Registry.lean`: two comments. `Mathri.lean`: the new modules.
+* `Mathri/Atan/F32/IN/AnyRow.lean`, `AnyRowKer.lean` (new): the interval program in any mode, and `acosf_in`.
+* `Mathri/Atanpi/F32/IN/AnyRow.lean` (new): `asinpif_in` and `acospif_in`.
+* `Mathri/Atan/F32/IN/RowInst.lean`, `Mathri/Atanpi/F32/IN/RowInst.lean`: the certified functions, in round-to-nearest and in every mode.
+* `Mathri/Atanpi/F32/IN/Row.lean`, `WideFn.lean`, `WideSpec.lean`, `NoFma.lean`: without what only the old programs used.
+* `Mathri/Atan/F32/IN/Row.lean`, `Low.lean`: deleted, only the old `acosf_in` used them.
+* `Mathri/Registry.lean`: `acosf_in` in `anyModesIn`; two comments. `Mathri.lean`: the new modules.
 * `tools/gen_asinf_row.py`, `tools/gen_asinf_small.py` (new): the generators.
 * `docs/atanf.md`, `docs/asinpif.md`, `docs/acospif.md`.
 
@@ -83,11 +88,85 @@ was tested; that of the `_pN` is the committed one, calling the new `_cr`.
 | `acosf_p0_cells`:1 | thr | typical | RD, RU, RZ | 10.0 | 6.3 | 16.29 | 9.57 | — / — |
 | `acosf_p0_cells`:1 | thr | log | RN | 11.4 | 11.4 | 13.82 | 13.82 | 6.0 apple / — |
 | `acosf_p0_cells`:1 | thr | log | RD, RU, RZ | 10.0 | 7.1 | 44.93 | 7.98 | 9.8 llvm-libc / 13.2 llvm-libc |
+| `acosf_in`:1 | lat | typical | RN | 59.1 | 51.9 | 60.3 | 55.1 | — / — |
+| `acosf_in`:1 | lat | typical | RD, RU, RZ | 185.9 | 51.9 | 51.6 | 55.1 | — / — |
+| `acosf_in`:1 | lat | log | RN | 46.8 | 33.9 | 43.3 | 31.6 | — / — |
+| `acosf_in`:1 | lat | log | RD, RU, RZ | 174.8 | 33.9 | 53.4 | 31.6 | 44.5 llvm-libc / 49.6 llvm-libc |
+| `acosf_in`:1 | thr | typical | RN | 8.7 | 7.3 | 15.79 | 9.90 | — / — |
+| `acosf_in`:1 | thr | typical | RD, RU, RZ | 180.9 | 7.3 | 51.65 | 9.90 | — / 34.7 core-math |
+| `acosf_in`:1 | thr | log | RN | 8.2 | 8.1 | 10.77 | 8.91 | — / — |
+| `acosf_in`:1 | thr | log | RD, RU, RZ | 169.8 | 8.1 | 52.74 | 8.91 | — / 26.4 llvm-libc |
+| `asinpif_in`:1 | lat | typical | RN | 60.0 | 53.0 | 60.2 | 55.2 | — / — |
+| `asinpif_in`:1 | lat | typical | RD, RU, RZ | 88.0 | 53.0 | 82.0 | 55.2 | 75.9 core-math / 88.9 core-math |
+| `asinpif_in`:1 | lat | log | RN | 50.4 | 43.5 | 45.9 | 41.2 | — / — |
+| `asinpif_in`:1 | lat | log | RD, RU, RZ | 58.1 | 43.5 | 48.0 | 41.2 | — / — |
+| `asinpif_in`:1 | thr | typical | RN | 8.6 | 7.3 | 15.34 | 10.75 | — / — |
+| `asinpif_in`:1 | thr | typical | RD, RU, RZ | 15.3 | 7.3 | 23.53 | 10.75 | — / — |
+| `asinpif_in`:1 | thr | log | RD, RU, RZ | 12.9 | 9.9 | 14.21 | 12.55 | — / — |
+| `acospif_in`:1 | lat | typical | RN | 59.0 | 51.9 | 60.2 | 55.1 | — / — |
+| `acospif_in`:1 | lat | typical | RD, RU, RZ | 82.0 | 51.9 | 80.0 | 55.1 | — / 89.7 core-math |
+| `acospif_in`:1 | lat | log | RN | 30.9 | 27.4 | 29.6 | 28.6 | — / — |
+| `acospif_in`:1 | lat | log | RD, RU, RZ | 49.1 | 27.4 | 48.8 | 28.6 | — / — |
+| `acospif_in`:1 | thr | typical | RN | 8.8 | 7.3 | 15.86 | 10.99 | — / — |
+| `acospif_in`:1 | thr | typical | RD, RU, RZ | 13.8 | 7.3 | 22.59 | 10.99 | — / — |
+| `acospif_in`:1 | thr | log | RD, RU, RZ | 14.4 | 12.9 | 18.91 | 15.16 | 13.7 core-math / — |
+| `acosf_in`:4 | lat | typical | RN | 74.5 | 65.0 | 93.0 | 86.2 | — / — |
+| `acosf_in`:4 | lat | typical | RD, RU, RZ | 219.6 | 65.0 | 103.2 | 86.2 | — / — |
+| `acosf_in`:4 | lat | log | RN | 56.9 | 44.5 | 73.3 | 61.8 | — / — |
+| `acosf_in`:4 | lat | log | RD, RU, RZ | 201.9 | 44.5 | 83.4 | 61.8 | — / — |
+| `acosf_in`:4 | thr | typical | RD, RU, RZ | 54.4 | 9.0 | 14.48 | 11.69 | — / — |
+| `acosf_in`:4 | thr | log | RN | 6.9 | 6.6 | 7.52 | 6.31 | — / — |
+| `acosf_in`:4 | thr | log | RD, RU, RZ | 50.0 | 6.6 | 13.24 | 6.31 | — / — |
+| `acosf_in`:8 | lat | typical | RD, RU, RZ | 246.2 | 87.6 | 147.2 | 127.4 | — / — |
+| `acosf_in`:8 | lat | log | RN | 90.6 | 80.1 | 112.8 | 99.1 | — / — |
+| `acosf_in`:8 | lat | log | RD, RU, RZ | 244.8 | 80.1 | 123.0 | 99.1 | — / — |
+| `acosf_in`:8 | thr | typical | RD, RU, RZ | 30.1 | 8.7 | 11.40 | 9.90 | — / — |
+| `acosf_in`:8 | thr | log | RD, RU, RZ | 30.0 | 8.0 | 9.67 | 7.48 | — / — |
+| `acosf_in`:16 | lat | typical | RD, RU, RZ | 309.6 | 148.0 | 199.9 | 178.7 | — / — |
+| `acosf_in`:16 | lat | log | RD, RU, RZ | 317.2 | 146.9 | 186.7 | 151.4 | — / — |
+| `acosf_in`:16 | thr | typical | RD, RU, RZ | 19.0 | 8.9 | 9.82 | 8.59 | — / — |
+| `acosf_in`:16 | thr | log | RD, RU, RZ | 19.4 | 8.4 | 8.76 | 6.85 | — / — |
+| `asinpif_in`:4 | lat | typical | RN | 76.0 | 68.0 | 95.4 | 83.2 | — / — |
+| `asinpif_in`:4 | lat | typical | RD, RU, RZ | 109.0 | 68.0 | 155.2 | 83.2 | — / — |
+| `asinpif_in`:4 | lat | log | RD, RU, RZ | 96.9 | 71.3 | 113.3 | 93.8 | — / — |
+| `asinpif_in`:4 | thr | typical | RN | 9.1 | 8.9 | 13.42 | 11.40 | — / — |
+| `asinpif_in`:4 | thr | typical | RD, RU, RZ | 15.1 | 8.9 | 24.14 | 11.40 | — / — |
+| `asinpif_in`:4 | thr | log | RD, RU, RZ | 11.8 | 10.8 | 14.72 | 13.08 | — / — |
+| `asinpif_in`:8 | lat | typical | RN | 95.6 | 88.2 | 141.9 | 127.4 | — / — |
+| `asinpif_in`:8 | lat | typical | RD, RU, RZ | 196.2 | 88.2 | 260.1 | 127.4 | — / — |
+| `asinpif_in`:8 | lat | log | RD, RU, RZ | 139.5 | 126.8 | 185.5 | 140.5 | — / — |
+| `asinpif_in`:8 | thr | typical | RN | 8.6 | 8.7 | 10.60 | 9.41 | — / — |
+| `asinpif_in`:8 | thr | typical | RD, RU, RZ | 15.0 | 8.7 | 24.77 | 9.41 | — / 31.9 core-math |
+| `asinpif_in`:8 | thr | log | RD, RU, RZ | 11.8 | 12.1 | 15.84 | 12.42 | — / — |
+| `asinpif_in`:16 | lat | typical | RN | 152.1 | 151.3 | 200.1 | 178.4 | — / — |
+| `asinpif_in`:16 | lat | typical | RD, RU, RZ | 240.9 | 151.3 | 450.1 | 178.4 | — / — |
+| `asinpif_in`:16 | lat | log | RN | 213.3 | 236.2 | 215.3 | 215.1 | — / — |
+| `asinpif_in`:16 | lat | log | RD, RU, RZ | 189.1 | 236.2 | 315.0 | 215.1 | — / — |
+| `asinpif_in`:16 | thr | typical | RD, RU, RZ | 14.8 | 9.2 | 24.85 | 8.77 | — / 31.9 core-math |
+| `asinpif_in`:16 | thr | log | RD, RU, RZ | 11.5 | 13.0 | 15.44 | 10.63 | — / — |
+| `acospif_in`:4 | lat | typical | RN | 76.0 | 65.8 | 98.2 | 86.2 | — / — |
+| `acospif_in`:4 | lat | typical | RD, RU, RZ | 103.0 | 65.8 | 151.2 | 86.2 | — / — |
+| `acospif_in`:4 | lat | log | RN | 66.6 | 58.5 | 79.6 | 75.8 | — / — |
+| `acospif_in`:4 | lat | log | RD, RU, RZ | 106.2 | 58.5 | 133.2 | 75.8 | — / — |
+| `acospif_in`:4 | thr | typical | RN | 9.2 | 9.1 | 13.56 | 11.90 | — / — |
+| `acospif_in`:4 | thr | typical | RD, RU, RZ | 13.6 | 9.1 | 24.05 | 11.90 | — / 32.6 core-math |
+| `acospif_in`:4 | thr | log | RD, RU, RZ | 13.4 | 11.1 | 18.65 | 11.71 | — / — |
+| `acospif_in`:8 | lat | typical | RN | 96.7 | 90.4 | 141.9 | 127.4 | — / — |
+| `acospif_in`:8 | lat | typical | RD, RU, RZ | 174.2 | 90.4 | 250.0 | 127.4 | — / — |
+| `acospif_in`:8 | lat | log | RD, RU, RZ | 163.3 | 94.9 | 216.7 | 107.4 | — / — |
+| `acospif_in`:8 | thr | typical | RD, RU, RZ | 13.5 | 8.9 | 24.19 | 10.01 | — / 32.6 core-math |
+| `acospif_in`:8 | thr | log | RD, RU, RZ | 13.5 | 9.7 | 19.57 | 8.73 | — / — |
+| `acospif_in`:16 | lat | typical | RN | 160.8 | 155.7 | 201.9 | 179.5 | — / — |
+| `acospif_in`:16 | lat | typical | RD, RU, RZ | 217.4 | 155.7 | 439.9 | 179.5 | — / — |
+| `acospif_in`:16 | lat | log | RD, RU, RZ | 222.7 | 152.1 | 388.7 | 160.5 | — / — |
+| `acospif_in`:16 | thr | typical | RD, RU, RZ | 13.1 | 8.9 | 24.05 | 8.70 | — / 32.6 core-math |
+| `acospif_in`:16 | thr | log | RD, RU, RZ | 13.1 | 8.6 | 20.19 | 7.50 | — / — |
 
 ## Tests
 
 The C that `tools/emit1.py --any` prints for the four `_cr` against the committed `_cr`, in the four modes of an x86 machine: every word
-of `[-1, 1]` and a sample of the others, 0 differ. Not tested: the exception flags, AArch64, the whole library.
+of `[-1, 1]` and a sample of the others, 0 differ. The same for the three `_in`, against the committed ones in round-to-nearest; their
+versions of 4, 8 and 16 lanes against the scalar ones on 29 million vectors that mix the paths: 0 differ. Not tested: the exception flags, AArch64, the whole library.
 
 ## Gaps that are left
 
@@ -96,4 +175,6 @@ of `[-1, 1]` and a sample of the others, 0 differ. Not tested: the exception fla
 * `acosf_p6`, log-uniform, latency in the directed modes: musl returns a constant for tiny `x`, `_cr` takes the path of the others.
 * Round-to-nearest in `_p3`, `_p6` and `_p0_cells` is as it was.
 * Typical latency, 44 cycles against 40.5 on the M4: the square root and the moves of its result through the integer registers.
-* The SPMD versions and `_in` are as they were.
+* `asinf_in` is as it was: it already runs in every mode, and the new program, faster on typical inputs in scalar code (16.7 to 10.7
+  on Zen 5), was slower on log-uniform ones (8.9 to 12.0) and in SPMD code.
+* The SPMD versions of `_cr` and `_pN` are as they were.
