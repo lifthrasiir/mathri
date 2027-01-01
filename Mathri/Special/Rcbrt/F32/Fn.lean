@@ -56,7 +56,7 @@ theorem rFn_run (b : Bool) (name : String) (x : Binary32) : (rFn b name).run x =
   exact if_congr Iff.rfl (congrArg rndF (kerIR_eval b .d2 (bits64 (extF x)) _)) rfl
 
 /-- The finite nonzero numbers. -/
-private theorem finNZ_iff (x : Binary32) : FinNZ (wordOf x) ↔ F32.Fin32 x ∧ F32.val x ≠ 0 := by
+theorem finNZ_iff (x : Binary32) : FinNZ (wordOf x) ↔ F32.Fin32 x ∧ F32.val x ≠ 0 := by
   have hw := F32.bits32_lt x
   have ha : (wordOf x &&& 0x7fffffff#32).toNat = ExecFloat.Binary.toNatBits x % 2 ^ 31 := Mathri.F32.ax_toNat x
   unfold FinNZ

@@ -33,7 +33,16 @@ up to the row's own rounding, which the generator (`tools/gen_rcbrt.py`) folds i
   A subnormal input is multiplied by `2^54`, and its result by `2^18`, in a cold path that also has the zeros, the infinities
   and NaN.
 
-Both have an FMA-free variant with the same tables. No correctly rounded program has been written; since `x·y³ = 1` can be
+Outside round-to-nearest both run a program of their own in the caller's mode, with no change of it
+(`Mathri/Special/Rcbrt/AnyKer.lean`, errors in `AnyErr.lean`), with FMA or without:
+
+* **binary32** (`F32/P0/Any.lean`) has the same kernel, within `2^-25` of the result in every mode, and rounds its binary64
+  to nearest on the word (`Mathri/F32/RndMid.lean`): a conversion in the caller's mode could land past an ulp away.
+* **binary64** (`F64/P0/Any.lean`) has the same table and polynomial `P`, and takes `h + h·P` as a double-double within
+  `2^-54` of the result, which `fixDD` ends within an ulp (`Mathri/F64/ModeDD.lean`). Without FMA `t` comes from the
+  split of `M` of `mathri_cbrt_cr` ([cbrt.md](cbrt.md)), as two roundings of it would already cost `2^-54`.
+
+Both programs have an FMA-free variant with the same tables. No correctly rounded program has been written; since `x·y³ = 1` can be
 decided in integers, it would need no search of hard cases.
 
 ## Tests
