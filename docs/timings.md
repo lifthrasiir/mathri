@@ -409,6 +409,9 @@ The timings of Mathri were taken on 2026-12-31 at commit `4df027b61` or before, 
 these, whose timings were the same (median 1.000, 90% of the cells within 2%).
 The 122 programs that changed after that, or that run code that did, were timed the same day at commit `b01ccfa46`.
 So were, at commit `04a04710c`, the 33 programs of the `_pN` of `sin`, `cos` and `tan` and of the functions that run their code.
+The functions with a program that was new after that, or whose machine code or that of what it runs had changed (234 with FMA and 133
+without, of 390), were timed on 2027-01-02 at commit `e762eca9d`, and those more than 10% slower than before in some cell (54 and 9) in
+six more runs, each of its own link order.
 
 ### The Ryzen 7 9700X
 
