@@ -18,5 +18,7 @@ open Mathri.Special
 def sincospiEntries : Entries where
   inFams := [⟨Sincospi.sincospif, Sincospi.ofSincospif Sincospi.F32.P0.Gen.p0 Sincospi.F32.P0.Gen.p0NoFma⟩,
     ⟨Sincospi.sincospi, Sincospi.ofSincospi Sincospi.F64.P0.Gen.p0 Sincospi.F64.P0.Gen.p0NoFma⟩]
+  -- with FMA, in every mode without the guard
+  anyModesIn := [Sincospi.F32.P0.Gen.any]
 
 end Mathri.Registry
