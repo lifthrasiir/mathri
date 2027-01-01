@@ -3,6 +3,7 @@ The fast path of the correctly rounded binary64 `log`, `log2` and `log10` with f
 `Mathri.Log.F64.CR.FastFn`, on the same kernel:
 
 * in base 2 the front of `Mathri.Log.F64.CR.Base2`, without its products by `1` and `0`;
+* in another base than `e` the tail of `Mathri.Log.F64.CR.Tail`, two operations shorter;
 * Ziv's test compares `lb = h + (l - w) < h + (l + w) = ub` as numbers, not as words: no move to the integer
   registers (`w >= 0`, so that `lb <= ub`; `Mathri.Log.lfNear_test`).
 
@@ -10,7 +11,7 @@ The fast path of the correctly rounded binary64 `log`, `log2` and `log10` with f
 -/
 module
 
-public import Mathri.Log.F64.CR.Base2
+public import Mathri.Log.F64.CR.Tail
 public import Mathri.Log.F64.CR.NoFma.Fn
 public import Mathri.IR.Cold
 import Mathri.Log2.F64.Spec
@@ -28,14 +29,10 @@ set_option exponentiation.threshold 2000
 
 /-! ## The Lean model -/
 
-/-- `a` from `v`, `lo` and `t`: `lcrA` in round-to-nearest. -/
-def lfAQ (e : Bool) (P : LFWords) (v lo t : Binary64) : Binary64 :=
-  if e then lo else ExecFloat.Binary.fma v (d64 P.c0h) (-t) + ExecFloat.Binary.fma v (d64 P.c0l) lo
-
-/-- **The kernel** of `lfCore` behind the front of `two`. -/
+/-- **The kernel** of `lfCore` behind the front of `two`, with the tail of `Mathri.Log.F64.CR.Tail`. -/
 noncomputable def lfCoreQ (two e : Bool) (P : LFWords) (x : Binary64) : Binary64 × Binary64 :=
-  lfHL P (lfV P x) (lcrSQ .nearest two P x) (lfT e P x)
-    (lfAQ e P (lfV P x) (lcrLoQ .nearest two P x) (lfT e P x))
+  (lcrSQ .nearest two P x + lfT e P x, lfL P (lfV P x) (lfV P x * lfV P x)
+    (lfL0 e P (lfV P x) (lcrSQ .nearest two P x) (lfT e P x) (lcrLoQ .nearest two P x)))
 
 /-- The fast path of `cr`. -/
 noncomputable def lf64MainQ (two e : Bool) (P : LFWords) (x slow : Binary64) : Binary64 :=
@@ -45,33 +42,31 @@ noncomputable def lf64MainQ (two e : Bool) (P : LFWords) (x slow : Binary64) : B
 
 /-! ## The programs -/
 
-/-- The kernel bound around `body`: `[l, v2, h, …, x, …]`, `x` the variable 15 (`lfCoreIR`). -/
+/-- The kernel bound around `body`: `[l, v2, h, …, x, …]`, `x` the variable 13. -/
 def lfCoreQIR (two e : Bool) (P : LFWords) {Γ : List Ty} {t : Ty}
-    (body : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 ::
-      .f64 :: .u64 :: .u64 :: .u64 :: .u64 :: .f64 :: Γ) t) : Exp (.f64 :: Γ) t :=
-  lfFrontQIR two P
-    -- [lo, s, kf, v, …, x]
-    (.let_ "v" (v# 3) (.let_ "s" (v# 2)
-      (if e then .let_ "t" (v# 1) (.let_ "a" (v# 3) (lfHLIR P body))
-      else .note (.rem "\nbase other than e: t + a = v times the slope c0h + c0l of the log at 1") <|
-       .let_ "t" (.mul64 (v# 1) (.f64 P.c0h))
-        (.let_ "a" (.add64 (.fma64 (v# 2) (.f64 P.c0h) (.neg64 (v# 0))) (.fma64 (v# 2) (.f64 P.c0l) (v# 3)))
-          (lfHLIR P body)))))
+    (body : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .u64 :: .u64 ::
+      .u64 :: .u64 :: .f64 :: Γ) t) : Exp (.f64 :: Γ) t :=
+  lfFrontQIR two P (lcrTAIR e P (lcrHLIR e P body))
+
+/-- `a` in round-to-nearest. -/
+def lfMM (e : Bool) (P : LFWords) (v lo : Binary64) : Binary64 :=
+  if e then lo else ExecFloat.Binary.fma v (d64 P.c0l) lo
 
 theorem lfCoreQIR_eval (two e : Bool) (P : LFWords) {Γ : List Ty} {t : Ty}
-    (body : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 ::
-      .f64 :: .u64 :: .u64 :: .u64 :: .u64 :: .f64 :: Γ) t) (pool : Nat → Binary32) (x : Binary64)
+    (body : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .u64 :: .u64 ::
+      .u64 :: .u64 :: .f64 :: Γ) t) (pool : Nat → Binary32) (x : Binary64)
     (ρ : Env Γ) : (lfCoreQIR two e P body).evalP pool (.cons x ρ) = body.evalP pool
       (.cons (lfCoreQ two e P x).2 (.cons (lfV P x * lfV P x) (.cons (lfCoreQ two e P x).1
-        (.cons (lfAQ e P (lfV P x) (lcrLoQ .nearest two P x) (lfT e P x)) (.cons (lfT e P x)
-          (.cons (lcrSQ .nearest two P x) (.cons (lfV P x) (.cons (lcrLoQ .nearest two P x)
-            (.cons (lcrSQ .nearest two P x) (.cons (cvt64F (lfK x)) (.cons (lfV P x) (.cons (lfI x)
-              (.cons (lfK x) (.cons (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) + wAdd)
-                (.cons (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) (.cons x ρ)))))))))))))))) := by
-  unfold lfCoreQIR lfHLIR lfCoreQ
+        (.cons (lfMM e P (lfV P x) (lcrLoQ .nearest two P x)) (.cons (lfT e P x)
+          (.cons (lcrLoQ .nearest two P x) (.cons (lcrSQ .nearest two P x) (.cons (cvt64F (lfK x))
+            (.cons (lfV P x) (.cons (lfI x) (.cons (lfK x)
+              (.cons (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) + wAdd)
+                (.cons (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) (.cons x ρ)))))))))))))) := by
+  unfold lfCoreQIR lfCoreQ
   rw [lfFrontQIR_eval]
   cases e <;>
-  · simp only [Bool.false_eq_true, ↓reduceIte, Exp.evalP, Env.get, lfAQ, lfT, lfHL]
+  · simp only [lcrTAIR, lcrHLIR, lcrL0IR, Bool.false_eq_true, ↓reduceIte, Exp.evalP, Env.get, lfL0, lfMM,
+      lfT]
     generalize lcrSQ .nearest two P x = s
     generalize lcrLoQ .nearest two P x = lo
     generalize lfV P x = v
@@ -88,7 +83,7 @@ def lf64QFn (two e : Bool) (P : LFWords) (g : Fn1D) (cold name : String) : Fn1D 
           (.word 0x7fffffffffffffff#64))) (.f64 wP70)))
         (.ite (.expect (.lt64 (.add64 (v# 3) (.sub64 (v# 1) (v# 0)))
             (.add64 (v# 3) (.add64 (v# 1) (v# 0)))) false)
-          (g.cold cold (v# 16)) (.add64 (v# 3) (v# 1)))))
+          (g.cold cold (v# 14)) (.add64 (v# 3) (v# 1)))))
     (g.cold cold (v# 0))⟩
 
 theorem lf64QFn_run (two e : Bool) (P : LFWords) (g : Fn1D) (cold name : String) (x : Binary64) :
@@ -100,23 +95,6 @@ theorem lf64QFn_run (two e : Bool) (P : LFWords) (g : Fn1D) (cold name : String)
 
 /-! ## The error -/
 
-private theorem lcrS_nearest (P : LFWords) (x : Binary64) : lcrS .nearest P x = lfS P x := rfl
-
-private theorem add_nearest (a b : Binary64) : ExecFloat.Binary.add a b .nearest = a + b := rfl
-
-private theorem lcrA_nearest (e : Bool) (P : LFWords) (v lo t : Binary64) :
-    lcrA .nearest e P v lo t = lfAQ e P v lo t := by
-  unfold lcrA lfAQ
-  rw [add_nearest]
-
-private theorem lfAQ_lo (e : Bool) (P : LFWords) (x : Binary64) :
-    lfAQ e P (lfV P x) (lfLo P x) (lfT e P x) = lfRest e P x := by
-  cases e
-  · simp only [lfAQ, lfRest, lfA, lfT, Bool.false_eq_true, ↓reduceIte]
-  · simp only [lfAQ, lfRest, ↓reduceIte]
-
-private theorem lcrLo_nearest (P : LFWords) (x : Binary64) : lcrLo .nearest P x = lfLo P x := rfl
-
 /-- **The kernel** is close to `log_b x` (`lfCore_near`). -/
 theorem lfCoreQ_near {two e : Bool} {P : LFWords} {L : ℝ} (hP : LFAll P L) (he : e = true → L = 1)
     (h2 : two = true → LFBase2 P) (hW : LFWidth P L)
@@ -124,33 +102,44 @@ theorem lfCoreQ_near {two e : Bool} {P : LFWords} {L : ℝ} (hP : LFAll P L) (he
     ∃ c δ M : ℝ, LFNearP P.cE (lfCoreQ two e P x).1 (lfCoreQ two e P x).2 (lfV P x * lfV P x)
       (Real.log (val x) / L) c δ M := by
   have h := lfFront hP he hx hn h1
-  obtain ⟨⟨_, _, _, _, c0h, c0l, hI⟩, ⟨B, φ, cE, _, _, _, _, _, _, hQ⟩⟩ := hP
-  obtain ⟨-, hL2, -, -, -, -, -, -, hcl, hc0, hc1⟩ := lfBase_spec hI.base hI.hL
-  have hd := hI.dec
-  simp only [Bool.and_eq_true] at hd
-  obtain ⟨⟨-, d3⟩, d4⟩ := hd
-  obtain ⟨fc, vc⟩ := of_decodes d3
-  obtain ⟨fcl, vcl⟩ := of_decodes d4
-  obtain ⟨k, r, hr⟩ := lfRed_spec hI hx hn
-  obtain ⟨fs, vs, fl, vl, fl0, bl⟩ := lcrSQ_spec .nearest h2 hr
-  obtain ⟨fa, va⟩ := lcrA_congr .nearest (e := e) (P := P) h.fv h.ft fl0 fl vl fc vc fcl vcl
-    (h.hv.trans (by norm_num)) h.htb bl (by rw [abs_of_nonneg (by linarith only [hc0])]; linarith only [hc1])
-    (hcl.trans (by norm_num))
-  rw [lcrS_nearest] at vs
-  rw [lcrA_nearest, lcrA_nearest, lcrLo_nearest, lfAQ_lo] at va
-  rw [lcrA_nearest] at fa
-  unfold lfCoreQ
-  generalize lcrSQ .nearest two P x = s at *
-  generalize lfAQ e P (lfV P x) (lcrLoQ .nearest two P x) (lfT e P x) = a at *
-  obtain ⟨fh, fl, fv2, rv2, rh, -, c1, c2⟩ :=
-    lfCore_spec hQ h.fv fs h.ft fa h.hv (by rw [vs]; exact h.hsg) (by rw [vs]; exact h.hsb) h.htb h.ht
-      (by rw [vs]; exact h.hM0) (by rw [vs, va]; exact h.ha) (by rw [vs, va]; exact h.hY)
+  have hA := hP
+  obtain ⟨⟨_, _, _, _, _, _, hI⟩, ⟨B, φ, cE, _, _, _, _, _, _, hQ⟩⟩ := hP
+  obtain ⟨-, hL2, -⟩ := lfBase_spec hI.base hI.hL
+  have K : val (lcrSQ .nearest two P x) = val (lfS P x) ∧ Fin64 (lfCoreQ two e P x).1 ∧
+      Fin64 (lfCoreQ two e P x).2 ∧ Fin64 (lfV P x * lfV P x) ∧
+      Rnd (val (lfV P x * lfV P x)) (val (lfV P x) * val (lfV P x)) ∧
+      Rnd (val (lfCoreQ two e P x).1) (val (lcrSQ .nearest two P x) + val (lfT e P x)) ∧
+      |val (lfCoreQ two e P x).1 + val (lfCoreQ two e P x).2 - Real.log (val x) / L| ≤
+        (41 / 10 * (B : ℝ) + (φ + (0 : ℚ))) / 2 ^ 53 * (val (lfV P x) * val (lfV P x)) +
+          (9 / 10 / 2 ^ 70 + 1 / 2 ^ 75) * |val (lcrSQ .nearest two P x) + val (lfT e P x)| ∧
+      |val (lfCoreQ two e P x).2| ≤ 102 / 100 * B * (val (lfV P x) * val (lfV P x)) +
+        |val (lcrSQ .nearest two P x) + val (lfT e P x)| / 2 ^ 23 := by
+    cases e
+    · have k := lfLQ_spec hA h2 hQ hx hn h1 rfl rfl rfl rfl
+      rw [Rat.cast_zero, add_zero]
+      exact k
+    · obtain ⟨k, r, hr⟩ := lfRed_spec hI hx hn
+      obtain ⟨fs, vs, fl, vl, -, -⟩ := lcrSQ_spec .nearest h2 hr
+      have es : val (lcrS .nearest P x) = val (lfS P x) := rfl
+      have el : val (lcrLo .nearest P x) = val (lfRest true P x) := rfl
+      rw [es] at vs
+      rw [el] at vl
+      obtain ⟨g1, g2, g3, g4, g5, -, g6, g7⟩ :=
+        lfCore_spec hQ h.fv fs h.ft fl h.hv (by rw [vs]; exact h.hsg) (by rw [vs]; exact h.hsb) h.htb h.ht
+          (by rw [vs]; exact h.hM0) (by rw [vs, vl]; exact h.ha) (by rw [vs, vl]; exact h.hY)
+      have e0 : lfL0 true P (lfV P x) (lcrSQ .nearest two P x) (lfT true P x) (lcrLoQ .nearest two P x) =
+          ((lcrSQ .nearest two P x - (lcrSQ .nearest two P x + lfT true P x)) + lfT true P x) +
+            lcrLoQ .nearest two P x := by simp only [lfL0, ↓reduceIte]
+      unfold lfCoreQ
+      rw [e0]
+      exact ⟨vs, g1, g2, g3, g4, g5, g6, g7⟩
+  obtain ⟨vs, fh, fl, fv2, rv2, rh, c1, c2⟩ := K
   obtain ⟨fE, wE, hB0, hB1, hφ, hc1, hc⟩ := lfPoly_bnd hQ
-  have hM1 : |val s + val (lfT e P x)| ≤ 1101 :=
+  have hM1 : |val (lcrSQ .nearest two P x) + val (lfT e P x)| ≤ 1101 :=
     (abs_add_le _ _).trans (by rw [vs]; linarith only [h.hsb, h.htb])
   exact ⟨_, _, _, lfNear_of fh fl fv2 fE wE hL2 hB0 hB1 hφ hc1 hc (hW.le wE) (lf_vv h.hv).1
     (lf_vv h.hv).2 (by rw [vs]; exact h.hvM) (by rw [vs]; exact h.hM0) hM1 (mul_self_nn fv2) rv2 rh c1
-    (c2.trans (by linarith only [abs_nonneg (val s + val (lfT e P x))]))⟩
+    (c2.trans (by linarith only [abs_nonneg (val (lcrSQ .nearest two P x) + val (lfT e P x))]))⟩
 
 /-- At `x = 1` the kernel gives `+0`. -/
 noncomputable def lfOneOKQ (two e : Bool) (P : LFWords) : Bool :=

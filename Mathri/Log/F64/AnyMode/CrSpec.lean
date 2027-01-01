@@ -184,8 +184,8 @@ theorem lcrLn_front (m : Mode) {P : LFWords} (hP : LFAll P 1) {x : Binary64} (hx
   exact hts.imp_right fun h => h.trans (by linarith only [abs_nonneg (val (lfS P x))])
 
 set_option maxRecDepth 8000 in
-/-- The front in another base, `x ≠ 1`. -/
-theorem lcrLg_front (m : Mode) {P : LFWords} {L : ℝ} (hP : LFAll P L) {x : Binary64}
+/-- The front in another base, `x ≠ 1`, and what `a` is made of: the exact error of `t` and `v·C0l + lo`. -/
+theorem lcrLg_parts (m : Mode) {P : LFWords} {L : ℝ} (hP : LFAll P L) {x : Binary64}
     (hx : Fin64 x) (hn : 2 ^ (-1022 : ℤ) ≤ val x) (h1 : val x ≠ 1) :
     LCRFront L (lcrV m P x) (lcrS m P x) (lcrT m false P (lcrV m P x))
       (lcrA m false P (lcrV m P x) (lcrLo m P x) (lcrT m false P (lcrV m P x)))
@@ -195,7 +195,16 @@ theorem lcrLg_front (m : Mode) {P : LFWords} {L : ℝ} (hP : LFAll P L) {x : Bin
         lfG L (val (lcrV m P x)) - Real.log (val x) / L| ≤
           |val (lcrS m P x) + val (lcrT m false P (lcrV m P x))| / 2 ^ 70 ∧
       |val (lcrA m false P (lcrV m P x) (lcrLo m P x) (lcrT m false P (lcrV m P x)))| ≤
-        |val (lcrS m P x) + val (lcrT m false P (lcrV m P x))| / 2 ^ 24 := by
+        |val (lcrS m P x) + val (lcrT m false P (lcrV m P x))| / 2 ^ 24 ∧
+      Fin64 (ExecFloat.Binary.fma (lcrV m P x) (d64 P.c0l) (lcrLo m P x) m) ∧
+      |val (lcrV m P x) * val (d64 P.c0h) - val (lcrT m false P (lcrV m P x)) +
+        val (ExecFloat.Binary.fma (lcrV m P x) (d64 P.c0l) (lcrLo m P x) m)| ≤
+          |val (lcrS m P x) + val (lcrT m false P (lcrV m P x))| / 2 ^ 25 ∧
+      RndM (val (lcrA m false P (lcrV m P x) (lcrLo m P x) (lcrT m false P (lcrV m P x))))
+        (val (lcrV m P x) * val (d64 P.c0h) - val (lcrT m false P (lcrV m P x)) +
+          val (ExecFloat.Binary.fma (lcrV m P x) (d64 P.c0l) (lcrLo m P x) m))  ∧
+      |val (lcrV m P x) * val (d64 P.c0h) - val (lcrT m false P (lcrV m P x))| ≤
+        |val (lcrS m P x) + val (lcrT m false P (lcrV m P x))| / 2 ^ 45 := by
   obtain ⟨⟨_, _, _, _, c0h, c0l, hI⟩, -⟩ := hP
   obtain ⟨k, r, h⟩ := lfRed_spec hI hx hn
   obtain ⟨fv, vv, fs, vs, fl, hlo⟩ := lcr_vals m h
@@ -334,7 +343,13 @@ theorem lcrLg_front (m : Mode) {P : LFWords} {L : ℝ} (hP : LFAll P L) {x : Bin
       |val (lfS P x) + val t| / 2 ^ 70 by
     rw [← vs] at key
     have h0 := abs_nonneg (val (lcrS m P x) + val t)
-    refine ⟨?_, key, keya⟩
+    refine ⟨?_, key, keya, fm, ?_, ?_, ?_⟩
+    rotate_left
+    · rw [vc, ← vtl, vs]
+      have hlo0 := abs_nonneg (val lo)
+      linarith only [btm, hlom, m0, m1, m2]
+    · rw [vc, ← vtl]; exact ra
+    · rw [vc, ← vtl, vs]; linarith only [htl, m0, m2]
     refine ⟨fv, fs, ft, fa, hv, by rw [vs]; exact h.hsg, by rw [vs]; exact h.hsb, htb, ?_,
       by rw [vs]; exact m0, by rw [vs]; exact m3, keya.trans (by linarith only [h0]),
       key.trans (by linarith only [h0])⟩
@@ -373,6 +388,21 @@ theorem lcrLg_front (m : Mode) {P : LFWords} {L : ℝ} (hP : LFAll P L) {x : Bin
   have a4 := abs_add_le (val a - (val tl + val mm)) (val mm - (val v * c0l + val lo))
   have hlo0 := abs_nonneg (val lo)
   linarith only [a1, a2, a3, a4, ea.1, em.1, d3, hlo, d5, hlom, m1, m2, m0, hlo0, v00]
+
+/-- The front in another base, `x ≠ 1`. -/
+theorem lcrLg_front (m : Mode) {P : LFWords} {L : ℝ} (hP : LFAll P L) {x : Binary64}
+    (hx : Fin64 x) (hn : 2 ^ (-1022 : ℤ) ≤ val x) (h1 : val x ≠ 1) :
+    LCRFront L (lcrV m P x) (lcrS m P x) (lcrT m false P (lcrV m P x))
+      (lcrA m false P (lcrV m P x) (lcrLo m P x) (lcrT m false P (lcrV m P x)))
+      (Real.log (val x) / L) ∧
+      |val (lcrS m P x) + val (lcrT m false P (lcrV m P x)) +
+        val (lcrA m false P (lcrV m P x) (lcrLo m P x) (lcrT m false P (lcrV m P x))) +
+        lfG L (val (lcrV m P x)) - Real.log (val x) / L| ≤
+          |val (lcrS m P x) + val (lcrT m false P (lcrV m P x))| / 2 ^ 70 ∧
+      |val (lcrA m false P (lcrV m P x) (lcrLo m P x) (lcrT m false P (lcrV m P x)))| ≤
+        |val (lcrS m P x) + val (lcrT m false P (lcrV m P x))| / 2 ^ 24 :=
+  let h := lcrLg_parts m hP hx hn h1
+  ⟨h.1, h.2.1, h.2.2.1⟩
 
 /-- `v²` against `|s + t|`, closer than `LCRFront.hvM`. -/
 theorem lcrFront_hvM (m : Mode) {e : Bool} {P : LFWords} {L : ℝ} (hP : LFAll P L)
