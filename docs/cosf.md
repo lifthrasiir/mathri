@@ -36,7 +36,7 @@ The axiom is also proved, in the optional target `MathriTMD`, as `sinf_tmd` is (
 
 ### The row kernel
 
-With FMA, `mathri_cosf_cr` in scalar code and in round-to-nearest runs the [row kernel of `mathri_sinf_cr`](sinf.md#the-row-kernel) for 2<sup>-12</sup> ≤ |x| < 2<sup>10</sup>. The only change is the constant of the reduction, `1.5·2^17 + 1/2`, which moves the row by 32, a quarter of the period. In the directed modes it runs the [directed version](sinf.md#the-row-kernel-in-the-directed-modes) of that kernel for 2<sup>-12</sup> ≤ |x| < 2<sup>20</sup>, as do the scalar `mathri_cosf_p0`, `_p3` and `_p12` (`Mathri.Cos.F32.CrAlt`). The axioms are those of the former program, which runs for every other input and in the SPMD versions.
+With FMA, `mathri_cosf_cr` in scalar code and in round-to-nearest runs the [row kernel of `mathri_sinf_cr`](sinf.md#the-row-kernel) for 2<sup>-12</sup> ≤ |x| < 2<sup>10</sup>. The only change is the constant of the reduction, `1.5·2^17 + 1/2`, which moves the row by 32, a quarter of the period. In the directed modes it runs the [directed version](sinf.md#the-row-kernel-in-the-directed-modes) of that kernel for 2<sup>-12</sup> ≤ |x| < 2<sup>20</sup>; `mathri_cosf_p0`, `_p3` and `_p12` run there `mathri_cosf_p0_any`, the same rows with no axiom. The axioms are those of the former program, which runs for every other input and in the SPMD versions.
 
 On an Intel Xeon at 2.1 GHz (a virtual machine, GCC, `|x| ≤ π/2`, time-stamp counter cycles, the best of several runs), latency / throughput, against the former `cr` program: 33.4 / 8.8 against 38.6 / 11.2.
 

@@ -9,7 +9,7 @@ Estimates are those of `tools/m4est.py` and `tools/zen5est.py` before and after,
 * `Mathri/IR/RnDir.lean`: a program of two, for round-to-nearest and for the other modes.
 * `Mathri/Sin/F32/AnyMode/RowErr.lean`, `Row.lean`, `RowDir.lean`: the row kernel of `sinf` and `cosf` in every mode.
 * `Mathri/{Sin,Cos}/F32/CR/RowCert.lean`, `RowInst.lean`: `mathri_sinf_cr` and `mathri_cosf_cr` with it in the directed modes.
-* `Mathri/{Sin,Cos}/F32/CrAlt.lean`: these as the `_p0` programs of every mode that the scalar `_p0`, `_p3` and `_p12` run outside round-to-nearest.
+* `Mathri/{Sin,Cos}/F32/CrAlt.lean`: these as `_p0` programs of every mode. Not used by the registry yet (see the gaps).
 * `Mathri/F64/Snap.lean`: a binary64 value rounded to 24 bits on its word converts to binary32 faithfully in every mode.
 * `Mathri/Emit/CVec.lean`, `CVecLayer.lean`: `rintd`, `rintw`, `snapd` in the vector layers.
 * `Mathri/Special/Sincos/F32/Any.lean`, `Far.lean`, `P0/Gen.lean`, `Mathri/Registry/Special/Sincos.lean`: `mathri_sincosf_p0` in the directed modes without a change of mode, and one Payne–Hanek reduction for both results in every mode.
@@ -17,7 +17,7 @@ Estimates are those of `tools/m4est.py` and `tools/zen5est.py` before and after,
 * `Mathri/Tan/F32/AnyMode/RowErr.lean`, `Row.lean`, `RowDir.lean`: the row kernel of `tanf` in every mode.
 * `Mathri/Tan/F32/CR/RowCert.lean`, `RowCert/`, `RowInst.lean`: `mathri_tanf_cr` with it in the directed modes.
 * `Mathri/Tan/F32/P0/RowAny.lean`, `Gen.lean`: `mathri_tanf_p0` (and its SPMD versions) with it, which `mathri_tanf_p3` returns in the directed modes.
-* `Mathri/Sin/F32/P0/RowAny.lean`, `Mathri/{Sin,Cos}/F32/P0/GenAny.lean`: `mathri_sinf_p0_any` and `mathri_cosf_p0_any`, which the SPMD versions of `_p0`, `_p3` and `_p12` run in the directed modes, with the row kernel (no axiom).
+* `Mathri/Sin/F32/P0/RowAny.lean`, `Mathri/{Sin,Cos}/F32/P0/GenAny.lean`: `mathri_sinf_p0_any` and `mathri_cosf_p0_any`, which `_p0`, `_p3` and `_p12`, scalar and SPMD, run in the directed modes, with the row kernel (no axiom).
 
 ## Estimates
 
@@ -76,3 +76,23 @@ Estimates are those of `tools/m4est.py` and `tools/zen5est.py` before and after,
 | cosf_p0:16 (also _p3, _p12) | thr | typical | RD | 7.3 | 4.4 | 4.67 | 4.26 | 10.01 / 8.46 |
 | sinf_p0:4 (also _p3, _p12) | thr | log | RU | 15.3 | 15.7 | 23.21 | 23.22 | — |
 | cosf_p0:4 (also _p3, _p12) | thr | log | RU | 15.1 | 15.5 | 23.84 | 23.55 | — |
+| sinf_p0:1 (also _p3, _p12) | lat | typical | RD | 63.0 | 45.0 | 56.0 | 50.1 | 42.10 / 43.17 |
+| sinf_p0:1 (also _p3, _p12) | thr | typical | RD | 10.0 | 5.3 | 14.03 | 10.03 | 7.37 / 8.25 |
+| cosf_p0:1 (also _p3, _p12) | lat | typical | RD | 66.0 | 47.0 | — | 51.1 | 42.27 / 43.09 |
+| cosf_p0:1 (also _p3, _p12) | thr | typical | RD | 11.0 | 5.3 | — | 10.36 | 10.01 / 8.46 |
+| sinf_p0:1 (also _p3, _p12) | lat | log | RU | — | 55.1 | — | 57.3 | 47.0 / 49.02 |
+| cosf_p0:1 (also _p3, _p12) | lat | log | RU | — | 51.1 | — | 49.1 | 40.09 / 44.59 |
+
+## Gaps left
+
+* `sinf`, `cosf` scalar `_p0`, `_p3`, `_p12`, directed, typical: latency on the 9700X, and `cosf` by a hair on the M4. Running `_cr` there (`CrAlt`) is about 4 cycles shorter and would close them, on the axioms `sinf_cell` and `cosf_cell`: point their `altModes32` entries at `CrAlt.cr0`, `cr0_any` and `p0_any`, `p3_any`, `p12_any`. Written, never built with the registry, so not committed.
+* Scalar throughput on the 9700X, typical: `sinf`, `cosf` and `tanf_p0`, `_p3` in the directed modes; also `_cr` and `tanf_p3` in round-to-nearest, not touched.
+* `sinf`, `cosf`, `tanf` scalar on log-uniform inputs: the branches between tiny, middle and large arguments cannot be predicted.
+* `cosf_p3`, `_p12`, log, round-to-nearest: the far program of `cosf_p0` would close the latency but raises the throughput figure on the M4 from 16 to 23 cycles. `tanf_p3`: likewise with the program of `tanf_cr` (19 to 25), and the latency stays above the limit. Not done, as both slow round-to-nearest.
+* `tanf_p0:4`, 9700X, typical throughput: 11.5 against 8.26.
+* `sinf_cr:4`, `tanf_cr:4`, `tanf_cr:16`, M4, typical throughput: still the cell polynomials; the row kernel in SPMD code was not evaluated.
+* `sinf_in`, `cosf_in`, `tanf_in` on the 9700X, `sincosf` log latency in the directed modes, and `sincf`, `cosm1f` SPMD on log-uniform inputs: not worked on or not closed.
+
+## Not checked
+
+`Mathri.Registry` was not built to the end after these changes; the modules changed were built, and so were `Mathri.Registry.Special.{Sincos,Sinc,Cosm1,Sinmx}` before the last change to `GenAny.lean`. The full library was not printed.
