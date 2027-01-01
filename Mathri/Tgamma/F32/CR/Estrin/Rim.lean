@@ -52,8 +52,8 @@ def rimEnd (ux : BitVec 32) : Prop :=
 
 instance (ux : BitVec 32) : Decidable (rimEnd ux) := by unfold rimEnd; infer_instance
 
-/-- A signalling NaN. -/
-def wSN : BitVec 64 := 0x7ff4000000000000#64
+/-- A signalling NaN that the rounding to binary32 makes the standard one: its payload is below the last bit. -/
+def wSN : BitVec 64 := 0x7ff0000000000001#64
 
 /-- The binary64 at the ends. -/
 noncomputable def rimV (m : IR.Mode) (ux : BitVec 32) (x : Binary32) : Binary64 :=
