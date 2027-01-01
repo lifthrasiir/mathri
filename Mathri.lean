@@ -587,6 +587,7 @@ public import Mathri.Atan.F64.Fn
 public import Mathri.Atan.F64.FnEval
 public import Mathri.Atan.F64.Geo.Acos
 public import Mathri.Atan.F64.Geo.Check
+public import Mathri.Atan.F64.Geo.EndsFn
 public import Mathri.Atan.F64.Geo.Fn
 public import Mathri.Atan.F64.Geo.Red
 public import Mathri.Atan.F64.Geo.Tier
@@ -645,6 +646,7 @@ public import Mathri.Atan.F64.CR.ZKerR
 public import Mathri.Atan.F64.CR.ZRed
 public import Mathri.Atan.F64.CR.ZSpec
 public import Mathri.Atan.F64.CR.ZTest
+public import Mathri.Atan.F64.Ends
 public import Mathri.Atan.F64.NoFma.GeoFn
 public import Mathri.Atan.F64.NoFma.GeoRed
 public import Mathri.Atan.F64.NoFma.GeoSpec

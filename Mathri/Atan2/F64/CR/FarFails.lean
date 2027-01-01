@@ -29,7 +29,12 @@ private theorem farValIR_fails {c2 c1 : Nat} {tn : ∀ {Γ' : List Ty}, Exp (Tin
   unfold flatEnv flatLo flatHi
   simp only [farValIR, Exp.failsP, Exp.evalP, Env.get, ht, decide_eq_true_eq, Bool.false_or, Bool.or_false,
     ite_self]
-  split_ifs <;> rfl
+  have hn' : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) ||| (absW x - absW y)).toNat <
+      (0x8000000000000000#64).toNat ↔ _ := far_need (bits64 x) (absW x) (absW y) (absW_lt _) (absW_lt _)
+  simp only [hn']
+  by_cases h1 : (bits64 x).toNat < (0x8000000000000000#64).toNat <;>
+    by_cases h2 : (absW x).toNat < (absW y).toNat <;>
+    simp only [h1, h2, not_true_eq_false, not_false_eq_true, and_true, and_false, and_self, false_and, ↓reduceIte] <;> rfl
 
 /-- **The far quotients fail** where the program does. -/
 theorem farIR_fails {c2 c1 : Nat} {tn : ∀ {Γ' : List Ty}, Exp (Tiny64Ctx Γ') .f64}

@@ -7,6 +7,7 @@ the table of `asin`); the programs of
 -/
 module
 
+public import Mathri.Atan.F64.Geo.EndsFn
 public import Mathri.Atan.F64.P0.GeoAtanData
 public import Mathri.Atan.F64.P0.GeoAsinData
 public import Mathri.Atan.F64.P0.XInst
@@ -20,12 +21,12 @@ open Mathri.Atan Mathri.Atan.Geo
 
 /-- `mathri_atan_p0`. -/
 def atan_p0 : CertifiedAtan where
-  fn := fn wLoT wHiT false (cols8 GeoAtanData.T GeoAtanData.U) ops8 (.var .zero) XInst.atan_p0.fn "atan_p0_full"
+  fn := fnE (cols8 GeoAtanData.T GeoAtanData.U) ops8 XInst.atan_p0.fn "atan_p0_full"
     "mathri_atan_p0"
   p := 0
   theorem_ := "Mathri.Atan.F64.P0.GeoInst.atan_p0"
-  sound := atan_spec (A := Atan4.A) ⟨rfl, rfl⟩ rfl Atan4.ok le_rfl (end_p0 (by norm_num)) (by norm_num) (ops8_ok _ _) (by decide)
-    GeoAtanData.ok XInst.atan_p0.sound _ _
+  sound := atanE_spec (A := Atan4.A) ⟨rfl, rfl⟩ rfl Atan4.ok le_rfl (end_p0 (by norm_num)) (by norm_num) (ops8_ok _ _) (by decide)
+    GeoAtanData.ok XInst.atan_p0.sound endsF_xp0 _ _
 
 /-- `mathri_asin_p0`. -/
 def asin_p0 : CertifiedAsin where

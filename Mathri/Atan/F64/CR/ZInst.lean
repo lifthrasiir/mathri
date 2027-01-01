@@ -1,8 +1,8 @@
 /-
 The correctly rounded binary64 `atan` with FMA in two stages: `mathri_atan_cr`, the first stage
 `Mathri.Atan.a64KZ` with its test after the result, the accurate path of `Mathri.Atan.F64.CR.Inst`
-(axiom `Mathri.TMD.atan_tmd`) when the test fails, and the program of `Mathri.Atan.F64.CR.XInst`
-outside `2^-27 ≤ |x| < 255`. Scalar: the SPMD versions run `XInst.atan_cr`.
+(axiom `Mathri.TMD.atan_tmd`) when the test fails, the two ends
+(`Mathri.Atan.endsIR`), and the program of `Mathri.Atan.F64.CR.XInst` for `255 ≤ |x| < 2^54`. Scalar: the SPMD versions run `XInst.atan_cr`.
 -/
 module
 
@@ -24,6 +24,9 @@ def atan_cr : CertifiedAtanCR where
   theorem_ := "Mathri.Atan.F64.CR.ZInst.atan_cr"
   sound := by
     rw [atan64ZIR_run XData.W atanCall_ir atanRest _]
-    exact atan64ZF_spec XData.inst XInst.atan_cr.sound (atanAccF_spec AccData.inst lin)
+    have e := endsF_eq (g := XInst.atan_cr.fn.run) (M := fun x =>
+        a64Sel (a64AtanXF true XData.W (d64 (absW x).toNat)) (atanAccF AccData.D) x true) fun x => by
+      unfold XInst.atan_cr; rw [atan64CRXIR_run XData.W atanCall_ir _]; rfl
+    refine atan64ZF_spec XData.inst (rest := endsF XInst.atan_cr.fn.run) (by rw [e]; exact XInst.atan_cr.sound) (atanAccF_spec AccData.inst lin)
 
 end Mathri.Atan.F64.CR.ZInst
