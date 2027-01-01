@@ -32,13 +32,13 @@ def p0NoFma : CertifiedCbrt where
 /-- The corrected sum in the directed modes, on normal inputs. -/
 def alt : Mathri.AltMode64 :=
   ⟨Cbrt.cbrt, Any.cbrtOn, fun _ a => by cases a <;> exact Iff.rfl, ofCbrt p0, fastFn true,
-    Any.finBound, fun m hm => Any.alt_of_directed p0.sound m
+    Mathri.wEvery64, fun m hm => Any.alt_of_directed p0.sound m
       (fun hn => fast_spec m true (hm.resolve_left hn)), "Mathri.Cbrt.F64.P0.Gen.alt"⟩
 
 /-- The same without FMA. -/
 def altNoFma : Mathri.AltMode64 :=
   ⟨Cbrt.cbrt, Any.cbrtOn, fun _ a => by cases a <;> exact Iff.rfl, ofCbrt p0NoFma, fastFn false,
-    Any.finBound, fun m hm => Any.alt_of_directed p0NoFma.sound m
+    Mathri.wEvery64, fun m hm => Any.alt_of_directed p0NoFma.sound m
       (fun hn => fast_spec m false (hm.resolve_left hn)), "Mathri.Cbrt.F64.P0.Gen.altNoFma"⟩
 
 end Mathri.Cbrt.F64.P0.Gen
