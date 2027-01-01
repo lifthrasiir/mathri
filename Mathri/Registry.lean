@@ -79,6 +79,7 @@ public import Mathri.Tan.F64.P27.Gen
 public import Mathri.Tan.F64.P27.GenSpmd
 public import Mathri.Tan.F64.CR.Gen
 public import Mathri.Tan.F64.CR.GenDd
+public import Mathri.Tan.F64.CR.GenSpmd
 public import Mathri.Tan.F64.CR.GenAcc
 public import Mathri.Tan.F32.Inst
 public import Mathri.Tan.F32.P0.Gen
@@ -2249,7 +2250,7 @@ def tan : Fam where
     rungAt (.p 10) (prog Tan.ofTan Tan.F64.P10.Gen.certified) (prog Tan.ofTan Tan.F64.P10.GenSpmd.certified),
     rungAt (.p 2) (prog Tan.ofTan Tan.F64.P2.Gen.certified) (prog Tan.ofTan Tan.F64.P2.GenSpmd.certified),
     rungAt (.p 0) (prog Tan.ofTan Tan.F64.P0.Gen.certified) (prog Tan.ofTan Tan.F64.P0.GenSpmd.certified),
-    prog Tan.ofTanCR Tan.F64.CR.Gen.certified]
+    rungAt .cr (prog Tan.ofTanCR Tan.F64.CR.Gen.certified) (prog Tan.ofTanCR Tan.F64.CR.GenSpmd.certified)]
   ladderNoFma := [
     prog Tan.ofTan Tan.F64.P27.NoFma.certified,
     prog Tan.ofTan Tan.F64.P10.NoFma.certified,
