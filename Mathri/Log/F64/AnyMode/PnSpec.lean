@@ -103,7 +103,7 @@ theorem lcpMain_spec {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero)
     linarith only [c1, b2, b4, eh', hMn, hM0]
   cases nudge
   · simpa [lcpEnd, lcpU] using addM_four (m := m) fh fl k0 k1 k2 k3
-  · simpa [lcpEnd, lcpU] using nudgeDD_faithful hm fh fl k0 k1 k2 k3
+  · simpa [lcpEnd, lcpU] using stepDD_faithful hm fh fl k0 k1 k2 k3
 
 /-- **The whole function** in a directed mode, given a faithful slow path. -/
 theorem lcpFn_spec {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {nudge two e : Bool}

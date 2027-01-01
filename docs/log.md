@@ -255,7 +255,7 @@ With FMA, `mathri_log_cr` first runs [the fast path](log.md#the-fast-path-of-cr)
 Every `pN` of `log`, `log2` and `log10` (with FMA) runs, in round-down, round-up and round-toward-zero, a program of its own in the caller's mode on every input, with no change of mode (`Mathri.AltMode64`, `Mathri.Registry.altModes64`); round-to-nearest keeps each name's program. It is `cr`'s kernel in the caller's mode without the rounding test ([`AnyMode/PnFn.lean`](../Mathri/Log/F64/AnyMode/PnFn.lean), `Mathri.Log.lcpFn_spec`, no axiom), with two endings:
 
 * **`p2`, `p20`** and the work versions above them return `h + l`, within 4 ulps (1.01 ulp measured): the last rounding takes nearly all of it.
-* **`p0`** (and `p1`) must stay within one ulp, which `h + l` in a directed mode misses by a hair where the result lies just beyond a binary64. So the sum is first moved against the mode ([`F64/ModeNudge.lean`](../Mathri/F64/ModeNudge.lean), `Mathri.F64.nudgeDD_faithful`):
+* **`p0`** (and `p1`) must stay within one ulp, which `h + l` in a directed mode misses by a hair where the result lies just beyond a binary64. So the sum is first moved against the mode ([`F64/ModeStep.lean`](../Mathri/F64/ModeStep.lean), `Mathri.F64.stepDD_faithful`):
 
         d = fma(h, 2^-54, h - fma(h, 2^-54, h))
         h + fma(d, 1/2, l)

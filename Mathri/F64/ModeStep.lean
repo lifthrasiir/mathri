@@ -8,9 +8,9 @@ its operations off the critical path save one FMA.
 Every operation rounds in the mode `m`. `h·2^-54 + h` rounds to `h` where the mode rounds towards 0 there,
 so that `d = h·2^-54`, and to the next number away from 0 elsewhere, which makes `d` that less an ulp of `h`:
 in both cases `d` is against the mode (up in round-down, down in round-up, away from 0 in round-toward-zero),
-of `2^-54·|h|` to `3·2^-54·|h|` (`nudge_dir`). Half of it outweighs the error of `h + l` and
+of `2^-54·|h|` to `3·2^-54·|h|` (`step_dir`). Half of it outweighs the error of `h + l` and
 leaves the sum within an ulp of the result on the side away from which the last rounding goes: that rounding
-then stays within an ulp too (`nudgeDD_faithful`).
+then stays within an ulp too (`stepDD_faithful`).
 -/
 module
 
@@ -30,20 +30,20 @@ open Mathri.IR (Mode)
 set_option exponentiation.threshold 2000
 
 /-- `2^-54`. -/
-def wP54 : Nat := 0x3c90000000000000
+def wStep54 : Nat := 0x3c90000000000000
 
 /-- `1/2`. -/
-def wHalf64 : Nat := 0x3fe0000000000000
+def wStepHalf : Nat := 0x3fe0000000000000
 
 /-- `d`, against the rounding mode. -/
-noncomputable def nudge (m : Mode) (h : Binary64) : Binary64 :=
-  ExecFloat.Binary.fma h (ExecFloat.Binary.ofNatBits wP54)
-    (ExecFloat.Binary.sub h (ExecFloat.Binary.fma h (ExecFloat.Binary.ofNatBits wP54) h m) m) m
+noncomputable def stepD (m : Mode) (h : Binary64) : Binary64 :=
+  ExecFloat.Binary.fma h (ExecFloat.Binary.ofNatBits wStep54)
+    (ExecFloat.Binary.sub h (ExecFloat.Binary.fma h (ExecFloat.Binary.ofNatBits wStep54) h m) m) m
 
 /-- The double-double `h + l` as one number, faithful in the directed modes. -/
-noncomputable def nudgeDD (m : Mode) (h l : Binary64) : Binary64 :=
+noncomputable def stepDD (m : Mode) (h l : Binary64) : Binary64 :=
   ExecFloat.Binary.add h
-    (ExecFloat.Binary.fma (nudge m h) (ExecFloat.Binary.ofNatBits wHalf64) l m) m
+    (ExecFloat.Binary.fma (stepD m h) (ExecFloat.Binary.ofNatBits wStepHalf) l m) m
 
 /-! ## On real numbers -/
 
@@ -121,7 +121,7 @@ private theorem step_pos (m : Mode) {H : ℝ} (g : OnGrid H) (h0 : (2 : ℝ) ^ (
     exact ⟨e, by rw [hn', this, hn]; push_cast; ring, by linarith only [h2], by linarith only [h1]⟩
 
 /-- The exact `d`, for `H > 0`. -/
-private theorem nudge_pos {H : ℝ} (g : OnGrid H) (h0 : (2 : ℝ) ^ (-900 : ℤ) ≤ H) (m : Mode) :
+private theorem stepD_pos {H : ℝ} (g : OnGrid H) (h0 : (2 : ℝ) ^ (-900 : ℤ) ≤ H) (m : Mode) :
     let d := H * (1 / 2 ^ 54) + (H - Model.roundAt fmt (H * (1 / 2 ^ 54) + H) m)
     (m = .down ∨ m = .towardZero → H / 2 ^ 54 ≤ d ∧ d ≤ 3 * H / 2 ^ 54) ∧
       (m = .up → H / 2 ^ 54 ≤ -d ∧ -d ≤ 3 * H / 2 ^ 54) := by
@@ -148,7 +148,7 @@ def Against (m : Mode) (H D a b : ℝ) : Prop :=
     (a ≤ -D ∧ -D ≤ b ∧ (m = .up ∨ m = .towardZero ∧ H < 0))
 
 /-- **The direction and the size** of the exact `d`. -/
-theorem nudge_dir {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {H : ℝ} (g : OnGrid H)
+theorem step_dir {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {H : ℝ} (g : OnGrid H)
     (h0 : (2 : ℝ) ^ (-900 : ℤ) ≤ |H|) :
     Against m H (H * (1 / 2 ^ 54) + (H - Model.roundAt fmt (H * (1 / 2 ^ 54) + H) m))
       (|H| / 2 ^ 54) (3 * |H| / 2 ^ 54) := by
@@ -156,7 +156,7 @@ theorem nudge_dir {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {H
     rintro rfl; rw [abs_zero] at h0; exact absurd h0 (not_le.2 (two_zpow_pos _))
   rcases lt_or_gt_of_ne hne with hn | hp
   · rw [abs_of_neg hn] at h0 ⊢
-    have key := nudge_pos (onGrid_neg g) h0 m.negate
+    have key := stepD_pos (onGrid_neg g) h0 m.negate
     have e : Model.roundAt fmt (-H * (1 / 2 ^ 54) + -H) m.negate =
         -Model.roundAt fmt (H * (1 / 2 ^ 54) + H) m := by
       rw [show -H * (1 / 2 ^ 54) + -H = -(H * (1 / 2 ^ 54) + H) by ring, rm_neg]
@@ -171,7 +171,7 @@ theorem nudge_dir {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {H
     · obtain ⟨a, b⟩ := key.1 (.inr rfl)
       exact .inr ⟨by linarith only [a], by linarith only [b], .inr ⟨rfl, hn⟩⟩
   · rw [abs_of_pos hp] at h0 ⊢
-    have key := nudge_pos g h0 m
+    have key := stepD_pos g h0 m
     dsimp only at key
     rcases hm with rfl | rfl | rfl
     · obtain ⟨a, b⟩ := key.1 (.inl rfl)
@@ -204,13 +204,13 @@ theorem against_faithful {m : Mode} {Y G : ℝ} (h : Against m Y (G - Y) 0 (ulp 
 
 set_option maxRecDepth 8000 in
 /-- **A double-double close to `Y` ends faithful** in the directed modes. -/
-theorem nudgeDD_faithful {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {h l : Binary64}
+theorem stepDD_faithful {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {h l : Binary64}
     {Y : ℝ} (fh : Fin64 h) (fl : Fin64 l) (h0 : (2 : ℝ) ^ (-900 : ℤ) ≤ |val h|)
     (h1 : |val h| ≤ 2 ^ (900 : ℤ)) (hl : |val l| ≤ |val h| / 40)
     (hY : |val h + val l - Y| ≤ 15 / 100 / 2 ^ 53 * |val h|) :
-    Fin64 (nudgeDD m h l) ∧ |val (nudgeDD m h l) - Y| ≤ ulp Y := by
-  obtain ⟨fc, vc⟩ := of_decodes (w := wP54) (q := 1 / 2 ^ 54) (by decide +kernel)
-  obtain ⟨f2, v2⟩ := of_decodes (w := wHalf64) (q := 1 / 2) (by decide +kernel)
+    Fin64 (stepDD m h l) ∧ |val (stepDD m h l) - Y| ≤ ulp Y := by
+  obtain ⟨fc, vc⟩ := of_decodes (w := wStep54) (q := 1 / 2 ^ 54) (by decide +kernel)
+  obtain ⟨f2, v2⟩ := of_decodes (w := wStepHalf) (q := 1 / 2) (by decide +kernel)
   push_cast at vc v2
   have H0 := abs_nonneg (val h)
   have big : 8 * (2 : ℝ) ^ (900 : ℤ) ≤ 2 ^ (1023 : ℤ) := by
@@ -231,7 +231,7 @@ theorem nudgeDD_faithful {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZ
   rw [vc] at vp
   have ep := roundAtM_err m (val h * (1 / 2 ^ 54) + val h)
   rw [← vp, hu] at ep
-  set p := ExecFloat.Binary.fma h (d64 wP54) h m with hpd
+  set p := ExecFloat.Binary.fma h (d64 wStep54) h m with hpd
   have gt : OnGrid (val h * (1 / 2 ^ 54)) := by
     obtain ⟨M, e, he, hM, -⟩ := onGrid_val fh
     have hM0 : M ≠ 0 := by
@@ -257,7 +257,7 @@ theorem nudgeDD_faithful {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZ
   obtain ⟨fq, vq⟩ := subM_exact m fh fp (Big (by
     have := abs_sub (val h) (val p); linarith only [this, hpb, H0])) gq
   -- `d`
-  have dir := nudge_dir hm (onGrid_val fh) h0
+  have dir := step_dir hm (onGrid_val fh) h0
   rw [← vp, ← vq] at dir
   set D := val h * (1 / 2 ^ 54) + val (ExecFloat.Binary.sub h p m) with hD
   have hDb : |D| ≤ 3 * |val h| / 2 ^ 54 := by
@@ -268,37 +268,37 @@ theorem nudgeDD_faithful {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZ
   rw [vc] at vd
   have ed := roundAtM_err m D
   rw [← vd, hu] at ed
-  have en : nudge m h = ExecFloat.Binary.fma h (d64 wP54) (ExecFloat.Binary.sub h p m) m := rfl
+  have en : stepD m h = ExecFloat.Binary.fma h (d64 wStep54) (ExecFloat.Binary.sub h p m) m := rfl
   rw [← en] at fd vd ed
   -- `x = d/2 + l`
-  have hdb : |val (nudge m h)| ≤ 4 * |val h| / 2 ^ 54 := by
-    have := abs_sub_abs_le_abs_sub (val (nudge m h)) D
+  have hdb : |val (stepD m h)| ≤ 4 * |val h| / 2 ^ 54 := by
+    have := abs_sub_abs_le_abs_sub (val (stepD m h)) D
     linarith only [this, ed, hDb, hη, H0]
-  have hxb : |val (nudge m h) * (1 / 2) + val l| ≤ |val h| / 39 := by
-    have := abs_add_le (val (nudge m h) * (1 / 2)) (val l)
+  have hxb : |val (stepD m h) * (1 / 2) + val l| ≤ |val h| / 39 := by
+    have := abs_add_le (val (stepD m h) * (1 / 2)) (val l)
     rw [abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2)] at this
     linarith only [this, hdb, hl, H0]
   obtain ⟨fx, vx⟩ := fmaM_val m fd f2 fl (by rw [v2]; exact Big (hxb.trans (by linarith only [H0])))
   rw [v2] at vx
-  have ex := roundAtM_err m (val (nudge m h) * (1 / 2) + val l)
+  have ex := roundAtM_err m (val (stepD m h) * (1 / 2) + val l)
   rw [← vx, hu] at ex
-  set x := ExecFloat.Binary.fma (nudge m h) (d64 wHalf64) l m with hxd
+  set x := ExecFloat.Binary.fma (stepD m h) (d64 wStepHalf) l m with hxd
   have hxb' : |val x| ≤ |val h| / 38 := by
-    have := abs_sub_abs_le_abs_sub (val x) (val (nudge m h) * (1 / 2) + val l)
+    have := abs_sub_abs_le_abs_sub (val x) (val (stepD m h) * (1 / 2) + val l)
     linarith only [this, ex, hxb, hη, H0]
   obtain ⟨fz, vz⟩ := addM_spec m fh fx (Big (by
     have := abs_add_le (val h) (val x); linarith only [this, hxb', H0]))
-  have ez : nudgeDD m h l = ExecFloat.Binary.add h x m := rfl
+  have ez : stepDD m h l = ExecFloat.Binary.add h x m := rfl
   rw [ez, vz]
   refine ⟨fz, against_faithful ?_⟩
   -- the sum against `Y`
   have e : val h + val x - Y - D / 2 = (val h + val l - Y) +
-      (val x - (val (nudge m h) * (1 / 2) + val l)) + (val (nudge m h) - D) / 2 := by ring
+      (val x - (val (stepD m h) * (1 / 2) + val l)) + (val (stepD m h) - D) / 2 := by ring
   have hs : |val h + val x - Y - D / 2| ≤ 21 / 100 / 2 ^ 53 * |val h| := by
     rw [e]
-    have a1 := abs_add_le ((val h + val l - Y) + (val x - (val (nudge m h) * (1 / 2) + val l)))
-      ((val (nudge m h) - D) / 2)
-    have a2 := abs_add_le (val h + val l - Y) (val x - (val (nudge m h) * (1 / 2) + val l))
+    have a1 := abs_add_le ((val h + val l - Y) + (val x - (val (stepD m h) * (1 / 2) + val l)))
+      ((val (stepD m h) - D) / 2)
+    have a2 := abs_add_le (val h + val l - Y) (val x - (val (stepD m h) * (1 / 2) + val l))
     rw [abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 2)] at a1
     linarith only [a1, a2, hY, ex, hxb, ed, hDb, hη, H0]
   obtain ⟨s1, s2⟩ := abs_le.1 hs
