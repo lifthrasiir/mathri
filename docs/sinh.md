@@ -331,7 +331,14 @@ With FMA, `sinh` and `cosh` no longer run those two programs in the directed mod
 
 `h + l` is within `10.6·2^-62·cosh a` of the value in every mode (`hySinhV`, `hyCoshV`), and `cosh a ≤ 16.04·sinh a` from `1/16` up, below which `sinh` has its polynomial: both are faithful (`hySinh_faithful`, `hyCosh_faithful`). Every `pN` with FMA runs them, `p5` as well.
 
-The entries of the programs with FMA run these programs on every input, the infinities and NaN included, so no call changes the mode ([`Full.lean`](../Mathri/Sinh/F64/AnyMode/Full.lean), `FullSinh.lean`, `FullCosh.lean`, `FullTanh.lean`, `FullInst.lean`, `HypInst.lean`). In front of them (`near`) stand two tests that hardly ever change over inputs of one kind:
+`tanh_p0` and `tanh_p2_tab` likewise run the quotient on the table of `tanh_cr` ([`TanhTabFn.lean`](../Mathri/Sinh/F64/AnyMode/TanhTabFn.lean)) from `1/16` up, and `tanh`'s polynomial below. `r = x - c` is exact in every mode, and `tanh c = T + Tl`, `A ≈ 1 - tanh² c`:
+
+    w = r²;  n = r·fma(w, 2/21, 1);  q = fma(w, fma(w, 1/105, 3/7), 1);  l = A·n/fma(T, n, q)
+    p0: fixDD(T, l + Tl)        p2: T + l
+
+`l` is off by at most `11.2·2^-52` of itself (`tmQuot`) and at most `1.37·T/64`, so `T + (l + Tl)` is within `0.84·2^-54·T`, which is faithful (`tmFaith_spec`), and `T + l` rounded is within 4 ulp (`tmQuick_spec`).
+
+The entries of the programs with FMA run these programs on every input, the infinities and NaN included, so no call changes the mode ([`Full.lean`](../Mathri/Sinh/F64/AnyMode/Full.lean), `FullSinh.lean`, `FullCosh.lean`, `FullTanh.lean`, `HypInst.lean`, `TanhTabInst.lean`). In front of them (`near`) stand two tests that hardly ever change over inputs of one kind:
 
     S ≤ |x| < H               near                                    S = 2^-26 (tanh: 2^-27), H = 620 (tanh: 19.06…)
     |x| < S or B ≤ |x| < ∞    x or 1 for a tiny x, ±∞ or ±1 for a huge one: one select       B = 711 (tanh: 19.06…)

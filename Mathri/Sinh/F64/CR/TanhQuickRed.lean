@@ -53,9 +53,10 @@ theorem tqM_ge (i : ℕ) : (65 : ℝ) * 2 ^ (i / 32) ≤ (tqM i : ℝ) := by
     (by positivity)
 
 set_option maxRecDepth 20000 in
-/-- **The reduction.** `σ` is the sign of `x`. -/
-theorem tqRedW {x : Binary64} (hx : Fin64 x) (h1 : 1 / 16 ≤ |val x|) (h2 : |val x| < 20) :
-    ∃ i : ℕ, ∃ σ : ℝ, i < 264 ∧ (|val x| < 4 ↔ i < 192) ∧
+/-- The reduction, with the midpoint and the exact difference, for any rounding mode. -/
+theorem tqRedG {x : Binary64} (hx : Fin64 x) (h1 : 1 / 16 ≤ |val x|) (h2 : |val x| < 20) :
+    ∃ i : ℕ, ∃ σ : ℝ, (Fin64 (tqMid x) ∧ OnGrid (val x - val (tqMid x)) ∧
+        val (x - tqMid x) = val x - val (tqMid x)) ∧ i < 264 ∧ (|val x| < 4 ↔ i < 192) ∧
       ((absW x >>> 47) - 0x7f60#64).toNat = i ∧
       (σ = 1 ∧ ExecFloat.Binary.toNatBits x < 2 ^ 63 ∨ σ = -1 ∧ ¬ ExecFloat.Binary.toNatBits x < 2 ^ 63) ∧
       Fin64 (x - tqMid x) ∧ |val (x - tqMid x)| ≤ 2 ^ (i / 32) / 1024 ∧
@@ -160,7 +161,7 @@ theorem tqRedW {x : Binary64} (hx : Fin64 x) (h1 : 1 / 16 ≤ |val x|) (h2 : |va
     have : (2 : ℝ) ^ (0 : ℤ) ≤ 2 ^ (1023 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
     rw [zpow_zero] at this; linarith only [this]))
   have vr : val (x - tqMid x) = val x - val (tqMid x) := sub_exact fr hg
-  refine ⟨i, σ, i1, i4, ?_, ?_, fr, by rw [vr]; exact hdc, ?_⟩
+  refine ⟨i, σ, ⟨fc, hg, vr⟩, i1, i4, ?_, ?_, fr, by rw [vr]; exact hdc, ?_⟩
   · rw [BitVec.toNat_sub, BitVec.toNat_ushiftRight, hA, Nat.shiftRight_eq_div_pow,
       show (0x7f60#64).toNat = 0x7f60 from rfl]
     omega
@@ -171,6 +172,16 @@ theorem tqRedW {x : Binary64} (hx : Fin64 x) (h1 : 1 / 16 ≤ |val x|) (h2 : |va
   · have hc : val (tqMid x) = σ * ((tqM i : ℝ) / 1024) := by
       rw [vc]; unfold tqM; rw [← hp]; push_cast; ring
     rw [vr, ← hc]; ring
+
+/-- **The reduction.** `σ` is the sign of `x`. -/
+theorem tqRedW {x : Binary64} (hx : Fin64 x) (h1 : 1 / 16 ≤ |val x|) (h2 : |val x| < 20) :
+    ∃ i : ℕ, ∃ σ : ℝ, i < 264 ∧ (|val x| < 4 ↔ i < 192) ∧
+      ((absW x >>> 47) - 0x7f60#64).toNat = i ∧
+      (σ = 1 ∧ ExecFloat.Binary.toNatBits x < 2 ^ 63 ∨ σ = -1 ∧ ¬ ExecFloat.Binary.toNatBits x < 2 ^ 63) ∧
+      Fin64 (x - tqMid x) ∧ |val (x - tqMid x)| ≤ 2 ^ (i / 32) / 1024 ∧
+      val x = σ * ((tqM i : ℝ) / 1024) + val (x - tqMid x) := by
+  obtain ⟨i, σ, -, h⟩ := tqRedG hx h1 h2
+  exact ⟨i, σ, h⟩
 
 /-- The reduction below 4. -/
 theorem tqRed {x : Binary64} (hx : Fin64 x) (h1 : 1 / 16 ≤ |val x|) (h2 : |val x| < 4) :

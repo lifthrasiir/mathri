@@ -182,7 +182,7 @@ public import Mathri.Log10.F64.AnyMode.Inst
 public import Mathri.Sinh.F64.AnyMode.Inst
 public import Mathri.Sinh.F64.AnyMode.TanhInst
 public import Mathri.Sinh.F64.AnyMode.TabInst
-public import Mathri.Sinh.F64.AnyMode.FullInst
+public import Mathri.Sinh.F64.AnyMode.TanhTabInst
 public import Mathri.Sinh.F64.AnyMode.HypInst
 public import Mathri.Asinh.F64.AnyMode.AcoshInst
 public import Mathri.Asinh.F64.AnyMode.AsinhInst
@@ -5450,7 +5450,7 @@ def altModes64 : List AltMode64 :=
     Log10.F64.AnyMode.Inst.p20, Log10.F64.AnyMode.Inst.p27,
     Sinh.F64.AnyMode.HypInst.cosh_p0, Sinh.F64.AnyMode.HypInst.cosh_p5,
     Sinh.F64.AnyMode.HypInst.sinh_p0, Sinh.F64.AnyMode.HypInst.sinh_p5,
-    Sinh.F64.AnyMode.FullInst.tanh_p0, Sinh.F64.AnyMode.FullInst.tanh_p2,
+    Sinh.F64.AnyMode.TanhTabInst.tanh_p0, Sinh.F64.AnyMode.TanhTabInst.tanh_p2,
     Sinh.F64.AnyMode.TanhInst.tanh_p2,
     Asinh.F64.AnyMode.OneDivInst.atanh_p0, Asinh.F64.AnyMode.OneDivInst.atanh_p1,
     Asinh.F64.AnyMode.OneDivInst.atanh_p2,
