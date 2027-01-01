@@ -40,7 +40,7 @@ theorem asinhf_spec (m : Mathri.IR.Mode) : AsinhSpec32RM m (asinhfFn.runM m) := 
   obtain ⟨h1, h2, h3, h4, h5⟩ := FmaInst.asinhf_spec m
   rw [show asinhfFn.runM m = _ from asFn_runM m _ _ _ _]
   have e := fun x h => asShell_else m AsinhData.tab (FmaInst.asinhfFn.runM m) (x := x) h
-  refine ⟨fun x hx h0 => asShell_isRound m AsinhData.ok hx (h1 x hx h0),
+  refine ⟨fun x hx h0 => asShell_isRound m AsinhData.ok hx h0 (h1 x hx h0),
     (e _ fun h => absurd h.1 (by decide)).trans h2, (e _ fun h => absurd h.1 (by decide)).trans h3,
     fun x hx => ?_, fun x hx h0 => ?_⟩
   · rw [e x fun h => not_fin_nan hx h.1]; exact h4 x hx
@@ -91,18 +91,17 @@ private theorem val_one : Mathri.F32.val (ExecFloat.Binary.ofNatBits 0x3f800000 
 /-- **`mathri_atanhf_cr` with FMA is correctly rounded in every rounding mode**, under
 `Mathri.TMD.atanhf_cell`. -/
 theorem atanhf_spec (m : Mathri.IR.Mode) : AtanhSpec32RM m (atanhfFn.runM m) := by
-  obtain ⟨h1, h2, h3, h4, h5, h6⟩ := FmaInst.atanhf_spec m
+  obtain ⟨h1, h2, h3, h4, h5, -⟩ := FmaInst.atanhf_spec m
   rw [show atanhfFn.runM m = _ from atFn_runM m _ _ _ _]
   have e := fun x h => atShell_else m Mathri.Asinh.F32.CR.LK.Data.W (FmaInst.atanhfFn.runM m)
     (x := x) h
-  refine ⟨fun x hx hd h0 => atShell_isRound m Mathri.Asinh.F32.CR.LK.Data.ok hx (h1 x hx hd h0),
+  refine ⟨fun x hx hd h0 => atShell_isRound m Mathri.Asinh.F32.CR.LK.Data.ok hx h0 (h1 x hx hd h0),
     (e _ fun h => ?_).trans h2, (e _ fun h => ?_).trans h3, fun x hx => ?_, fun x hx => ?_,
-    fun x hx h0 => ?_⟩
-  · have := h.2.1; rw [val_one.1] at this; norm_num at this
-  · have := h.2.1; rw [val_one.2] at this; norm_num at this
-  · rw [e x fun h => hx ⟨h.1, h.2.1.le⟩]; exact h4 x hx
+    fun x hx h0 => atShell_zero m _ _ hx h0⟩
+  · have := h.2; rw [val_one.1] at this; norm_num at this
+  · have := h.2; rw [val_one.2] at this; norm_num at this
+  · rw [e x fun h => hx ⟨h.1, h.2.le⟩]; exact h4 x hx
   · rw [e x fun h => not_fin_nan hx h.1]; exact h5 x hx
-  · rw [e x fun h => h.2.2 h0]; exact h6 x hx h0
 
 /-- `mathri_atanhf_cr` with FMA in round-to-nearest, as the family promises. -/
 def atanhf_cr : CertifiedAtanhfCR where
@@ -110,5 +109,31 @@ def atanhf_cr : CertifiedAtanhfCR where
   theorem_ := "Mathri.Asinh.F32.CR.Tab.Gen.atanhf_cr"
   sound := (funext atanhfFn.runM_nearest : atanhfFn.runM .nearest = atanhfFn.run) ▸
     atanhSpec32CR_of_RM (atanhf_spec .nearest)
+
+/-- `mathri_atanhf_cr_diff` with FMA: the same by two logarithms in place of a division. -/
+def atanhfDiffFn : Mathri.IR.Fn1 :=
+  atdFn Mathri.Asinh.F32.CR.LK.Data.W FmaInst.atanhfFn "atanhf_cr_diff_slow" "mathri_atanhf_cr_diff"
+
+/-- **`mathri_atanhf_cr_diff` is correctly rounded in every rounding mode**, under
+`Mathri.TMD.atanhf_cell`. -/
+theorem atanhfDiff_spec (m : Mathri.IR.Mode) : AtanhSpec32RM m (atanhfDiffFn.runM m) := by
+  obtain ⟨h1, h2, h3, h4, h5, -⟩ := FmaInst.atanhf_spec m
+  rw [show atanhfDiffFn.runM m = _ from atdFn_runM m _ _ _ _]
+  have e := fun x h => atdShell_else m Mathri.Asinh.F32.CR.LK.Data.W (FmaInst.atanhfFn.runM m)
+    (x := x) h
+  refine ⟨fun x hx hd h0 => atdShell_isRound m Mathri.Asinh.F32.CR.LK.Data.ok hx h0 (h1 x hx hd h0),
+    (e _ fun h => ?_).trans h2, (e _ fun h => ?_).trans h3, fun x hx => ?_, fun x hx => ?_,
+    fun x hx h0 => atdShell_zero m _ _ hx h0⟩
+  · have := h.2; rw [val_one.1] at this; norm_num at this
+  · have := h.2; rw [val_one.2] at this; norm_num at this
+  · rw [e x fun h => hx ⟨h.1, h.2.le⟩]; exact h4 x hx
+  · rw [e x fun h => not_fin_nan hx h.1]; exact h5 x hx
+
+/-- `mathri_atanhf_cr_diff` in round-to-nearest, as the family promises. -/
+def atanhf_cr_diff : CertifiedAtanhfCR where
+  fn := atanhfDiffFn
+  theorem_ := "Mathri.Asinh.F32.CR.Tab.Gen.atanhf_cr_diff"
+  sound := (funext atanhfDiffFn.runM_nearest : atanhfDiffFn.runM .nearest = atanhfDiffFn.run) ▸
+    atanhSpec32CR_of_RM (atanhfDiff_spec .nearest)
 
 end Mathri.Asinh.F32.CR.Tab.Gen

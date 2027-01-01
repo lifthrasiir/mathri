@@ -5,14 +5,15 @@
     r = sqrt(X - 1)·(c0 + … + c3·d³)          arcosh(x) = √(x - 1)·G(x), a cubic for G on each cell
 
 so that `r ≤ arcosh x ≤ r·(1 + 2^-35)` (`acKerM_spec`, from the table's checks `acTabOK`); the program
-`acFn` returns `rnd r` where `rnd (r·(1 + 2^-35))` is not above it (`Mathri.Log.LK.bracketIR`), and runs
-the slow program `f` elsewhere and on the other inputs.
+`acFn` returns `rnd r` where `rnd (r·(1 + 2^-35))` is not above it (`Mathri.Log.LK.bracketIR`), from 8 up runs
+the kernel of the logarithms (`acEnd`), and runs the slow program `f` elsewhere and on the other inputs.
 -/
 module
 
 public import Mathri.Asinh.F32.CR.Tab.Eval
 public import Mathri.Asinh.F32.CR.Tab.Cell
 public import Mathri.Log.F32.CR.LK.Fn
+public import Mathri.Asinh.F32.CR.Tab.End
 import Mathri.F64.ModeSqrt
 import Mathri.F64.Err
 
@@ -47,7 +48,7 @@ def acShell (f : Binary32 → Binary32) (x : Binary32) : Binary32 :=
     if rndM m (acKerM m W (F32.wordOf x) (extM m x)) <
         rndM m (acHiM m (acKerM m W (F32.wordOf x) (extM m x))) then f x
     else rndM m (acKerM m W (F32.wordOf x) (extM m x))
-  else f x
+  else acEnd m f x
 
 end
 
@@ -81,15 +82,15 @@ theorem acKerIR_evalM (m : Mode) (W : List (BitVec 64)) (ux : BitVec 32) (x : Bi
 /-- `acoshf` with the table `W` and the slow program `f`. -/
 def acFn (W : List (BitVec 64)) (f : Fn1) (slow name : String) : Fn1 where
   name := name
-  body := .note (.rem "acoshf, correctly rounded: the cell polynomial for 1 < x < 8, the slow") <|
-    .note (.rem "program elsewhere. The kernel value r is a lower bound of arcosh x within a") <|
+  body := .note (.rem "acoshf, correctly rounded: the cell polynomial for 1 < x < 8, the") <|
+    .note (.rem "logarithm of 2x above. The kernel value r is a lower bound of arcosh x within a") <|
     .note (.rem "factor 1 + 2^-35, so where r and r*(1 + 2^-35) round to the same float that") <|
     .note (.rem "float is the result.") <|
     .let_ "ux" (.bits (v# 0))
     (.ite (.expect (.ult (.isub (.isub (v# 0) (.word 0x3f800000#32)) (.word 1#32))
         (.word 0x017fffff#32)) true)
       (bracketIR (acKerIR W) (.fma64 (v# 1) (.f64 wC35) (v# 1)) (slowIR slow f (v# 3)))
-      (slowIR slow f (v# 1)))
+      (acEndIR slow f))
 
 /-- **The program in the mode `m` is the model.** -/
 theorem acFn_runM (m : Mode) (W : List (BitVec 64)) (f : Fn1) (slow name : String) :
@@ -102,8 +103,9 @@ theorem acFn_runM (m : Mode) (W : List (BitVec 64)) (f : Fn1) (slow name : Strin
   have e : (acFn W f slow name).runM m x = if acTest (F32.wordOf x) = true then
       (bracketIR (acKerIR W) (.fma64 (v# 1) (.f64 wC35) (v# 1)) (slowIR slow f (v# 3))).evalM m
         (fun w => ExecFloat.Binary.ofNatBits w) (.cons (F32.wordOf x) (.cons x .nil))
-      else f.runM m x := rfl
-  rw [e, hb]
+      else (acEndIR slow f).evalM m (fun w => ExecFloat.Binary.ofNatBits w)
+        (.cons (F32.wordOf x) (.cons x .nil)) := rfl
+  rw [e, hb, acEndIR_evalM]
   rfl
 
 /-! ## The error -/
@@ -308,11 +310,12 @@ theorem acShell_isRound (m : Mode) {W : List (BitVec 64)} {ts : List (List ℤ)}
     refine (abs_le_of_sub eh').trans ?_
     rw [abs_of_pos (by positivity)]
     linarith only [r8, r0, show (1 : ℝ) / 2 ^ 190 ≤ 1 by norm_num]
-  · exact hf
+  · exact acEnd_isRound m hf
 
 theorem acShell_else (m : Mode) (W : List (BitVec 64)) (f : Binary32 → Binary32) {x : Binary32}
     (h : ¬ (F32.Fin32 x ∧ 1 < F32.val x)) : acShell m W f x = f x := by
   unfold acShell
+  rw [← acEnd_else m f h]
   refine ite_eq_right fun ht => h ?_
   unfold acTest at ht
   rw [decide_eq_true_eq] at ht

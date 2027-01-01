@@ -373,6 +373,7 @@ public import Mathri.Atan.F32.Geo.Alt
 public import Mathri.Asinh.F32.P0.Inst
 public import Mathri.Asinh.F32.P0.FastRound
 public import Mathri.Asinh.F32.P2.Inst
+public import Mathri.Asinh.F32.P2.Diff
 public import Mathri.Asinh.F32.P3.Inst
 public import Mathri.Asinh.F32.P6.Inst
 public import Mathri.Asinh.F32.P16.Inst
@@ -2096,17 +2097,6 @@ def asinhf : Fam where
     progV Asinh.ofAsinhf Asinh.F32.P0.Inst.asinhf_p0NoFma
       Asinh.F32.P0.Vector.asinhf_p0NoFma,
     prog Asinh.ofAsinhfCR Asinh.F32.CR.CellPoly.Inst.asinhf_cr]
-  ladderM4 := [
-    rungAt (.p 16) (progV Asinh.ofAsinhf Asinh.F32.P0.Inst.asinhf_p0
-      Asinh.F32.P0.Vector.asinhf_p0)
-      (prog Asinh.ofAsinhf Asinh.F32.P16.Inst.asinhf_p16),
-    rungAt (.p 3) (progV Asinh.ofAsinhf Asinh.F32.P0.Inst.asinhf_p0
-      Asinh.F32.P0.Vector.asinhf_p0)
-      (prog Asinh.ofAsinhf Asinh.F32.P3.Inst.asinhf_p3),
-    progV Asinh.ofAsinhf Asinh.F32.P0.Inst.asinhf_p0
-      Asinh.F32.P0.Vector.asinhf_p0,
-    progV Asinh.ofAsinhfCR Asinh.F32.CR.Tab.Gen.asinhf_cr
-      Asinh.F32.CR.CellPoly.FmaInst.asinhf_cr]
   ladderNoFmaM4 := [
     rungAt (.p 16) (progV Asinh.ofAsinhf Asinh.F32.P0.Inst.asinhf_p0NoFma
       Asinh.F32.P0.Vector.asinhf_p0NoFma)
@@ -2170,15 +2160,16 @@ def acoshf : Fam where
 def atanhf : Fam where
   F := Asinh.atanhf
   ladder := [
-    prog Asinh.ofAtanhf Asinh.F32.P16.Inst.atanhf_p16,
-    prog Asinh.ofAtanhf Asinh.F32.P2.Inst.atanhf_p2,
-    rungAt (.p 0)
-      (progV Asinh.ofAtanhfCR Asinh.F32.CR.Tab.Gen.atanhf_cr
-        Asinh.F32.CR.CellPoly.FmaInst.atanhf_cr)
+    rungAt (.p 16) (prog Asinh.ofAtanhf Asinh.F32.P2.Diff.atanhf_p2_diff)
+      (prog Asinh.ofAtanhf Asinh.F32.P16.Inst.atanhf_p16),
+    rungAt (.p 2) (prog Asinh.ofAtanhf Asinh.F32.P2.Diff.atanhf_p2_diff)
+      (prog Asinh.ofAtanhf Asinh.F32.P2.Inst.atanhf_p2),
+    rungAt (.p 0) (prog Asinh.ofAtanhfCR Asinh.F32.CR.Tab.Gen.atanhf_cr_diff)
       (progV Asinh.ofAtanhf Asinh.F32.P0.Inst.atanhf_p0
       Asinh.F32.P0.Vector.atanhf_p0),
-    progV Asinh.ofAtanhfCR Asinh.F32.CR.Tab.Gen.atanhf_cr
-      Asinh.F32.CR.CellPoly.FmaInst.atanhf_cr]
+    rungAt .cr (prog Asinh.ofAtanhfCR Asinh.F32.CR.Tab.Gen.atanhf_cr_diff)
+      (progV Asinh.ofAtanhfCR Asinh.F32.CR.Tab.Gen.atanhf_cr
+        Asinh.F32.CR.CellPoly.FmaInst.atanhf_cr)]
   ladderNoFma := [
     prog Asinh.ofAtanhf Asinh.F32.P16.NoFma.atanhf_p16NoFma,
     rungAt (.p 6) (progV Asinh.ofAtanhf Asinh.F32.P0.Inst.atanhf_p0NoFma
@@ -2188,10 +2179,9 @@ def atanhf : Fam where
       Asinh.F32.P0.Vector.atanhf_p0NoFma,
     prog Asinh.ofAtanhfCR Asinh.F32.CR.CellPoly.Inst.atanhf_cr]
   ladderM4 := [
-    prog Asinh.ofAtanhf Asinh.F32.P16.Inst.atanhf_p16,
-    rungAt (.p 2)
-      (progV Asinh.ofAtanhfCR Asinh.F32.CR.Tab.Gen.atanhf_cr
-        Asinh.F32.CR.CellPoly.FmaInst.atanhf_cr)
+    rungAt (.p 16) (prog Asinh.ofAtanhf Asinh.F32.P2.Diff.atanhf_p2_diff)
+      (prog Asinh.ofAtanhf Asinh.F32.P16.Inst.atanhf_p16),
+    rungAt (.p 2) (prog Asinh.ofAtanhf Asinh.F32.P2.Diff.atanhf_p2_diff)
       (prog Asinh.ofAtanhf Asinh.F32.P2.Inst.atanhf_p2),
     rungAt (.p 0)
       (progV Asinh.ofAtanhfCR Asinh.F32.CR.Tab.Gen.atanhf_cr
@@ -2827,7 +2817,6 @@ def inSpmd : List InSpmd :=
    ⟨Sin.sinfIn, Sin.F32.IN.Inst.fn, "Mathri.Sin.F32.IN.Inst.sinf_in", Sin.F32.IN.Inst.sinf_in.sound⟩,
    ⟨Cos.cosfIn, Cos.F32.IN.Inst.fn, "Mathri.Cos.F32.IN.Inst.cosf_in", Cos.F32.IN.Inst.cosf_in.sound⟩,
    ⟨Tan.tanfIn, Tan.F32.IN.Inst.fn, "Mathri.Tan.F32.IN.Inst.tanf_in", Tan.F32.IN.Inst.tanf_in.sound⟩,
-   ⟨Sinh.tanhfIn, Sinh.F32.IN.Inst.tanhf_in.fn, "Mathri.Sinh.F32.IN.Inst.tanhf_in", Sinh.F32.IN.Inst.tanhf_in.sound⟩,
    ⟨Log1p.log1pfIn, Log1p.F32.IN.Inst.fn, "Mathri.Log1p.F32.IN.Inst.certified", Log1p.F32.IN.Inst.certified.sound⟩,
    ⟨Atan.asinIn, Atan.F64.IN.Inst.asin_in.fn, "Mathri.Atan.F64.IN.Inst.asin_in", Atan.F64.IN.Inst.asin_in.sound⟩,
    ⟨Atan.acosIn, Atan.F64.IN.Inst.acos_in.fn, "Mathri.Atan.F64.IN.Inst.acos_in", Atan.F64.IN.Inst.acos_in.sound⟩]
@@ -3325,6 +3314,13 @@ def crModes32 : List CRMode32 :=
        exact (Asinh.F32.CR.Tab.Gen.atanhf_spec m).1 x hx hd
          fun e => h0 (by rw [e, Real.artanh_zero]),
      "Mathri.Asinh.F32.CR.Tab.Gen.atanhf_spec"⟩,
+   ⟨Asinh.atanhf, .mk Real.artanh, (|·| < 1),
+     Asinh.ofAtanhfCR Asinh.F32.CR.Tab.Gen.atanhf_cr_diff, rfl,
+     fun {m} _ x hx hd h0 => by
+       rw [Erased.out_mk] at h0 ⊢
+       exact (Asinh.F32.CR.Tab.Gen.atanhfDiff_spec m).1 x hx hd
+         fun e => h0 (by rw [e, Real.artanh_zero]),
+     "Mathri.Asinh.F32.CR.Tab.Gen.atanhfDiff_spec"⟩,
    ⟨Exp10.exp10f, .mk fun x => (10 : ℝ) ^ x, fun _ => True, Exp10.ofExp10fCR Exp10.F32.QuickInst.cr,
      rfl, fun {m} _ x hx _ _ => by rw [Erased.out_mk]; exact (Exp10.F32.QuickInst.cr_spec m).1 x hx,
      "Mathri.Exp10.F32.QuickInst.cr_spec"⟩,
@@ -3900,6 +3896,8 @@ def anyModes32 : List AnyMode32 :=
      "Mathri.Asinh.F32.P0.Inst.acoshf_p0_any",
    Asinh.anyAtanhf Asinh.F32.P0.Inst.atanhf_p0 Asinh.F32.P0.Inst.atanhf_p0_any
      "Mathri.Asinh.F32.P0.Inst.atanhf_p0_any",
+   Asinh.anyAtanhf Asinh.F32.P2.Diff.atanhf_p2_diff Asinh.F32.P2.Diff.atanhf_p2_diff_any
+     "Mathri.Asinh.F32.P2.Diff.atanhf_p2_diff_any",
    Expm1.anyExpm1f Expm1.F32.P0.Gen.certified Expm1.F32.P0.Gen.any "Mathri.Expm1.F32.P0.Gen.any",
    Expm1.anyExpm1f Expm1.F32.P0.GenTab.dir Expm1.F32.P0.GenTab.dir_any
      "Mathri.Expm1.F32.P0.GenTab.dir_any" (some "Mathri.TMD.expm1f_cell"),

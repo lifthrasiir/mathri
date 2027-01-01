@@ -156,11 +156,9 @@ private theorem tiny_odd (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (h0 : F32.
       (by norm_num) (by norm_num) (by rw [cv]; norm_num [abs_le]) hlt
     have hy : |val (mul64M m (extM m x) (f64w wHUp))| = |F32.val x| * (1 + 1 / 2 ^ 28) := by
       rw [yv, cv, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 1 + 1 / 2 ^ 28)]
-    refine F32.isRound_fma m hx cUp.1 yf (by rw [yv, cv, cUp.2]; ring) ?_ ?_ (hcpTiny_sinh m hx h0 h1) ?_
+    refine F32.isRound_fma m hx cUp.1 yf (by rw [yv, cv, cUp.2]; ring) ?_ ?_ (hcpTiny_sinh m hx h0 h1)
     · rw [hy]; exact hl.trans (by linarith only [ha])
     · rw [hy]; linarith only [h1]
-    · rw [Real.abs_sinh]
-      linarith only [(hcp_sinh_tiny ha h1).2, h1]
   · obtain ⟨cf, cv⟩ := hcpWDn
     obtain ⟨yf, yv⟩ := F32.mul_short_exact m hx cf (C := 2 ^ 28 - 1) (e := -28) (by rw [cv]; norm_num)
       (by norm_num) (by norm_num) (by rw [cv]; norm_num [abs_le]) hlt
@@ -168,12 +166,11 @@ private theorem tiny_odd (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (h0 : F32.
       rw [yv, cv, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 1 - 1 / 2 ^ 28)]
     have hT := hcpTiny_tanh m hx h0 h1
     by_cases h2 : 2 ^ (-148 : ℤ) ≤ |F32.val x|
-    · refine F32.isRound_fma m hx cDn.1 yf (by rw [yv, cv, cDn.2]; ring) ?_ ?_ hT ?_
+    · refine F32.isRound_fma m hx cDn.1 yf (by rw [yv, cv, cDn.2]; ring) ?_ ?_ hT
       · rw [hy, show (-149 : ℤ) = -148 - 1 by norm_num, zpow_sub₀ (by norm_num), zpow_one]
         generalize (2 : ℝ) ^ (-148 : ℤ) = q at h2 ⊢
         linarith only [h2, ha]
       · rw [hy]; linarith only [h1, ha]
-      · exact (Real.abs_tanh_lt_one _).le
     -- the least subnormals, whose result can be 0
     · have hw := F32.bits32_lt x
       have h149 : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 2 := by

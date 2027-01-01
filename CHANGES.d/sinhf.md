@@ -1,4 +1,4 @@
-# Binary32 `sinhf`, `coshf`, `tanhf`, `asinhf`, `acoshf`, `atanhf`, `logcoshf`
+# Binary32 `sinhf`, `coshf`, `tanhf`, `asinhf`, `acoshf`, `logcoshf`
 
 ## Files
 
@@ -8,9 +8,19 @@
 * `Mathri/Sinh/F32/Quad.lean`: so does `mathri_coshf_p0_tab`.
 * `Mathri/Sinh/F32/P0/DirTab.lean` (new): `mathri_sinhf_p0_any` and `mathri_coshf_p0` with FMA, on the table kernels of `_cr`.
 * `Mathri/Sinh/F32/P0/Gen{CoshTab,CoshSel,SinhSel}.lean`, `P2/Gen{Sinh,Cosh}.lean`: their theorems in every mode moved to `DirTab.lean`.
+* `Mathri/Asinh/F32/CR/Tab/Diff.lean` (new): `artanh x = log(1 + x)/2 - log(1 - x)/2` on two rows of the table of `_cr`, without a division.
+* `Mathri/Asinh/F32/CR/Tab/Atanh.lean`, `Gen.lean`: `mathri_atanhf_cr_diff`, correctly rounded by it; tiny inputs of it and of `mathri_atanhf_cr` in line, by one FMA.
+* `Mathri/Asinh/F32/P2/Diff.lean` (new): `mathri_atanhf_p2_diff`, within 4 ulp in every mode with no axiom, test of the mode or slow path below 1.
+* `Mathri/Asinh/F32/CR/Tab/LargeReal.lean`, `Large.lean`, `End.lean` (new): `arsinh` and `arcosh` from 8 up as `log 2x` and a polynomial in `±1/x²`, by the kernel of the binary32 logarithms; from `2^22` up `log 2x` alone, selected against the tiny inputs of `asinhf` without a branch.
+* `Mathri/Asinh/F32/CR/Tab/Asinh.lean`, `Acosh.lean`, `Gen.lean`: `mathri_asinhf_cr` and `mathri_acoshf_cr` run them in place of the cold program.
+* `Mathri/Registry.lean` (`asinhf`): no ladder of its own for the M4 any more, `_cr` being faster than `_p0` there in every metric.
+* `Mathri/Registry.lean` (`atanhf`): scalar `_p2` and `_p16` run `_p2_diff`; on x86 scalar `_cr` and `_p0` run `_cr_diff`.
 * `Mathri/Registry.lean`: outside round-to-nearest `sinhf_p2`, `sinhf_p0_sel`, `coshf_p2`, `coshf_p0_tab` and `coshf_p0_sel` run those two; the scalar names of `sinhf_p2` (x86) and of `tanhf_p6` run `_cr`.
+* `Mathri/F32/TruncEnds.lean`, `TruncFast.lean` (new; the second replaces `NbrFast.lean`): the binary32 ends of a binary64 kernel value by integer operations on its word, in every rounding mode.
+* `Mathri/Sinh/F32/IN/Tab.lean`, `Gen{Sinh,Cosh,Tanh}.lean`: `mathri_{sinhf,coshf,tanhf}_in` with FMA run the table kernels in every mode, without a test of it, by those ends; the CellPoly program is their cold path only.
+* `Mathri/Registry.lean` (`inSpmd`): the SPMD versions of `tanhf_in` run the same program as the scalar one.
 * `tools/gen_exptab.py`, `Mathri/Sinh/F32/CR/Gen{Sinh,Cosh}.lean`: a header comment.
-* `Mathri.lean`, `docs/sinhf.md`.
+* `Mathri.lean`, `docs/sinhf.md`, `docs/asinhf.md`, `docs/optimizing.md`.
 
 **To note**: in the directed modes `sinhf_p2`, `coshf_p2` and the `p0` programs of both now rest on the cell axiom of `_cr`, as `tanhf`'s already did and as the FMA-free ones do; before, they needed no axiom there. In round-to-nearest they still need none.
 
@@ -61,7 +71,129 @@ Before: the C of `c/`. After: the same tree with the changed programs as `tools/
 | `tanhf_p17:1` | thr | log | RD | 17.7 | 7.6 | 25.66 | 8.81 | 17.95 core-math / 28.5 core-math |
 | `tanhf_p17:1` | lat | typical | RD | 39.3 | 39.3 | 38.8 | 38.8 | 40.76 core-math / 44.96 core-math |
 | `tanhf_p17:1` | thr | typical | RD | 6.5 | 6.5 | 9.30 | 9.43 | 6.2 pxfm / 10.06 llvm-libc |
+| `atanhf_cr:1` | lat | log | RD | 20.5 | 15.3 | 18.9 | 16.0 | 12.75 core-math / 13.63 core-math |
+| `atanhf_cr:1` | thr | log | RD | 8.5 | 8.5 | 9.01 | 9.22 | 7.45 core-math / 9.46 core-math |
+| `atanhf_cr:1` | lat | typical | RD | 51.4 | 51.4 | 54.8 | 46.3 | 46.98 core-math / 48.22 core-math |
+| `atanhf_cr:1` | thr | typical | RD | 6.2 | 6.2 | 12.76 | 13.45 | 10.17 core-math / 13.93 llvm-libc |
+| `atanhf_cr:1` | lat | log | RN | 20.5 | 15.3 | 18.9 | 16.0 | 10.92 metallic / 11.76 metallic |
+| `atanhf_cr:1` | thr | log | RN | 8.5 | 8.5 | 9.01 | 9.22 | 6.38 metallic / 8.87 core-math |
+| `atanhf_cr:1` | lat | typical | RN | 51.4 | 51.4 | 54.8 | 46.3 | 47.08 core-math / 48.34 core-math |
+| `atanhf_cr:1` | thr | typical | RN | 6.2 | 6.2 | 12.76 | 13.45 | 10.17 core-math / 13.7 llvm-libc |
+| `atanhf_p16:1` | lat | log | RD | 16.1 | 12.2 | 16.7 | 13.8 | 10.91 metallic / 11.75 metallic |
+| `atanhf_p16:1` | thr | log | RD | 9.3 | 8.9 | 10.62 | 9.19 | 6.33 metallic / 9.18 metallic |
+| `atanhf_p16:1` | lat | typical | RD | 74.0 | 41.0 | 75.1 | 45.0 | 46.98 core-math / 48.22 core-math |
+| `atanhf_p16:1` | thr | typical | RD | 9.5 | 6.0 | 15.17 | 10.04 | 9.04 pxfm / 13.7 pxfm |
+| `atanhf_p16:1` | lat | log | RN | 12.1 | 12.2 | 13.1 | 13.8 | 12.75 core-math / 11.76 metallic |
+| `atanhf_p16:1` | thr | log | RN | 10.7 | 8.9 | 12.05 | 9.19 | 6.38 metallic / 8.79 metallic |
+| `atanhf_p16:1` | lat | typical | RN | 49.8 | 41.0 | 50.9 | 45.0 | 47.08 core-math / 48.34 core-math |
+| `atanhf_p16:1` | thr | typical | RN | 5.3 | 6.0 | 8.97 | 10.04 | 10.17 core-math / 13.7 llvm-libc |
+| `atanhf_p2:1` | lat | log | RD | 16.1 | 12.2 | 16.7 | 13.8 | 12.75 core-math / 11.75 metallic |
+| `atanhf_p2:1` | thr | log | RD | 9.3 | 8.9 | 10.62 | 9.19 | 7.45 core-math / 9.18 metallic |
+| `atanhf_p2:1` | lat | typical | RD | 74.0 | 41.0 | 75.1 | 45.0 | 46.98 core-math / 48.22 core-math |
+| `atanhf_p2:1` | thr | typical | RD | 9.5 | 6.0 | 15.17 | 10.04 | 10.17 core-math / 13.7 pxfm |
+| `atanhf_p2:1` | lat | log | RN | 13.9 | 12.2 | 15.5 | 13.8 | 12.75 core-math / 11.76 metallic |
+| `atanhf_p2:1` | thr | log | RN | 8.7 | 8.9 | 9.09 | 9.19 | 7.45 core-math / 8.87 core-math |
+| `atanhf_p2:1` | lat | typical | RN | 57.0 | 41.0 | 59.1 | 45.0 | 47.08 core-math / 48.34 core-math |
+| `atanhf_p2:1` | thr | typical | RN | 6.4 | 6.0 | 12.41 | 10.04 | 10.17 core-math / 13.7 llvm-libc |
+| `acoshf_cr:1` | lat | log | RD | 77.7 | 46.2 | 86.6 | 48.3 | 59.08 core-math / 66.36 core-math |
+| `acoshf_cr:1` | thr | log | RD | 11.0 | 7.4 | 23.96 | 12.35 | 8.15 core-math / 29.46 core-math |
+| `acoshf_cr:1` | lat | typical | RD | 38.0 | 38.0 | 35.1 | 35.1 | 59.29 llvm-libc / 68.79 llvm-libc |
+| `acoshf_cr:1` | thr | typical | RD | 5.0 | 5.0 | 9.03 | 9.03 | 10.01 llvm-libc / 12.19 llvm-libc |
+| `acoshf_cr:1` | lat | log | RN | 77.7 | 46.2 | 86.6 | 48.3 | 59.17 core-math / 66.44 core-math |
+| `acoshf_cr:1` | thr | log | RN | 11.0 | 7.4 | 23.96 | 12.35 | 8.15 core-math / 13.61 metallic |
+| `acoshf_cr:1` | lat | typical | RN | 38.0 | 38.0 | 35.1 | 35.1 | 59.44 llvm-libc / 68.78 llvm-libc |
+| `acoshf_cr:1` | thr | typical | RN | 5.0 | 5.0 | 9.03 | 9.03 | 10.01 llvm-libc / 12.21 llvm-libc |
+| `asinhf_cr:1` | lat | log | RD | 68.4 | 46.6 | 77.1 | 56.0 | 52.32 core-math / 66.29 core-math |
+| `asinhf_cr:1` | thr | log | RD | 20.3 | 11.6 | 29.96 | 16.33 | 18.96 core-math / 29.96 core-math |
+| `asinhf_cr:1` | lat | typical | RD | 42.8 | 42.9 | 38.9 | 39.9 | 64.72 core-math / 73.94 llvm-libc |
+| `asinhf_cr:1` | thr | typical | RD | 6.7 | 6.6 | 11.22 | 11.40 | 11.22 core-math / 15.12 llvm-libc |
+| `asinhf_cr:1` | lat | log | RN | 68.4 | 46.6 | 77.1 | 56.0 | 52.38 core-math / 66.4 core-math |
+| `asinhf_cr:1` | thr | log | RN | 20.3 | 11.6 | 29.96 | 16.33 | 15.41 metallic / 29.32 core-math |
+| `asinhf_cr:1` | lat | typical | RN | 42.8 | 42.9 | 38.9 | 39.9 | 65.04 core-math / 73.94 llvm-libc |
+| `asinhf_cr:1` | thr | typical | RN | 6.7 | 6.6 | 11.22 | 11.40 | 11.23 core-math / 15.06 llvm-libc |
+| `asinhf_p0:1` | lat | log | RD | 57.0 | 46.6 | — | — | 52.32 core-math / 66.29 core-math |
+| `asinhf_p0:1` | thr | log | RD | 18.6 | 11.6 | — | — | 15.42 metallic / 29.96 core-math |
+| `asinhf_p0:1` | lat | typical | RD | 77.0 | 42.9 | — | — | 64.72 core-math / 73.94 llvm-libc |
+| `asinhf_p0:1` | thr | typical | RD | 8.9 | 6.6 | — | — | 11.22 core-math / 15.12 llvm-libc |
+| `asinhf_p0:1` | lat | log | RN | 49.7 | 46.6 | — | — | 46.35 apple / 66.4 core-math |
+| `asinhf_p0:1` | thr | log | RN | 17.4 | 11.6 | — | — | 15.41 metallic / 29.32 core-math |
+| `asinhf_p0:1` | lat | typical | RN | 64.0 | 42.9 | — | — | 48.16 apple / 73.94 llvm-libc |
+| `asinhf_p0:1` | thr | typical | RN | 6.5 | 6.6 | — | — | 11.23 core-math / 15.06 llvm-libc |
+| `coshf_in:1` | lat | log | RD | 28.3 | 22.9 | 23.9 | 21.2 | 25.95 llvm-libc / 29.9 core-math |
+| `coshf_in:1` | thr | log | RD | 8.2 | 8.8 | 9.35 | 9.72 | 19.86 core-math / 28.48 llvm-libc |
+| `coshf_in:1` | lat | typical | RD | 105.0 | 54.7 | 106.0 | 45.2 | 88.78999999999999 core-math / 82.44999999999999 core-math |
+| `coshf_in:1` | thr | typical | RD | 18.0 | 6.7 | 26.78 | 9.08 | 9.01 llvm-libc / 19.06 llvm-libc |
+| `coshf_in:1` | lat | log | RN | 26.4 | 22.9 | 21.0 | 21.2 | 26.09 core-math / 30.98 core-math |
+| `coshf_in:1` | thr | log | RN | 10.2 | 8.8 | 10.73 | 9.72 | 19.77 core-math / 28.4 core-math |
+| `coshf_in:1` | lat | typical | RN | 59.5 | 54.7 | 48.2 | 45.2 | 47.11 core-math / 43.73 core-math |
+| `coshf_in:1` | thr | typical | RN | 8.4 | 6.7 | 13.73 | 9.08 | 9.01 llvm-libc / 9.73 llvm-libc |
+| `sinhf_in:1` | lat | log | RD | 30.3 | 24.8 | 25.9 | 23.2 | 27.21 core-math / 30.3 core-math |
+| `sinhf_in:1` | thr | log | RD | 9.0 | 9.6 | 9.78 | 10.71 | 19.78 core-math / 29.48 core-math |
+| `sinhf_in:1` | lat | typical | RD | 107.0 | 54.7 | 109.0 | 45.2 | 88.96000000000001 core-math / 82.43 core-math |
+| `sinhf_in:1` | thr | typical | RD | 19.2 | 6.7 | 29.70 | 9.12 | 10.03 core-math / 20.799999999999997 llvm-libc |
+| `sinhf_in:1` | lat | log | RN | 27.8 | 24.8 | 22.3 | 23.2 | 27.24 core-math / 30.11 core-math |
+| `sinhf_in:1` | thr | log | RN | 10.1 | 9.6 | 11.51 | 10.71 | 19.83 core-math / 26.9 core-math |
+| `sinhf_in:1` | lat | typical | RN | 59.4 | 54.7 | 48.0 | 45.2 | 46.83 core-math / 43.78 core-math |
+| `sinhf_in:1` | thr | typical | RN | 8.3 | 6.7 | 13.60 | 9.12 | 9.29 llvm-libc / 10.26 llvm-libc |
+| `tanhf_in:1` | lat | log | RD | 28.8 | 22.4 | 24.9 | 20.8 | 25.49 core-math / 30.45 core-math |
+| `tanhf_in:1` | thr | log | RD | 8.4 | 7.7 | 9.30 | 9.75 | 17.95 core-math / 28.5 core-math |
+| `tanhf_in:1` | lat | typical | RD | 105.0 | 59.2 | 104.0 | 47.8 | 76.5 core-math / 84.93 core-math |
+| `tanhf_in:1` | thr | typical | RD | 17.1 | 7.6 | 27.84 | 10.14 | 8.02 core-math / 20.12 llvm-libc |
+| `tanhf_in:1` | lat | log | RN | 26.5 | 22.4 | 21.0 | 20.8 | 25.42 core-math / 29.94 core-math |
+| `tanhf_in:1` | thr | log | RN | 9.6 | 7.7 | 10.71 | 9.75 | 17.89 core-math / 26.28 core-math |
+| `tanhf_in:1` | lat | typical | RN | 63.3 | 59.2 | 51.8 | 47.8 | 40.73 core-math / 84.93 core-math |
+| `tanhf_in:1` | thr | typical | RN | 9.7 | 7.6 | 14.80 | 10.14 | 8.04 core-math / 20.12 llvm-libc |
+| `sinhf_in:4` | lat | log | RD | 53.4 | 50.5 | — | — | 27.21 core-math / 30.3 core-math |
+| `sinhf_in:4` | thr | log | RD | 7.0 | 7.8 | — | — | 19.78 core-math / 29.48 core-math |
+| `sinhf_in:4` | lat | typical | RD | 108.0 | 66.2 | — | — | 46.99 core-math / 43.75 core-math |
+| `sinhf_in:4` | thr | typical | RD | 10.2 | 5.3 | — | — | 10.03 core-math / 10.43 llvm-libc |
+| `sinhf_in:4` | lat | log | RN | 51.1 | 50.5 | — | — | 27.24 core-math / 30.11 core-math |
+| `sinhf_in:4` | thr | log | RN | 7.3 | 7.8 | — | — | 19.83 core-math / 26.9 core-math |
+| `sinhf_in:4` | lat | typical | RN | 67.1 | 66.2 | — | — | 46.83 core-math / 43.78 core-math |
+| `sinhf_in:4` | thr | typical | RN | 5.9 | 5.3 | — | — | 9.29 llvm-libc / 10.26 llvm-libc |
+| `sinhf_in:8` | lat | log | RD | — | — | 88.0 | 89.2 | 27.21 core-math / 30.3 core-math |
+| `sinhf_in:8` | thr | log | RD | — | — | 5.76 | 6.92 | 19.78 core-math / 29.48 core-math |
+| `sinhf_in:8` | lat | typical | RD | — | — | 139.9 | 91.1 | 46.99 core-math / 43.75 core-math |
+| `sinhf_in:8` | thr | typical | RD | — | — | 7.15 | 5.38 | 10.03 core-math / 10.43 llvm-libc |
+| `sinhf_in:8` | lat | log | RN | — | — | 80.8 | 89.2 | 27.24 core-math / 30.11 core-math |
+| `sinhf_in:8` | thr | log | RN | — | — | 6.29 | 6.92 | 19.83 core-math / 26.9 core-math |
+| `sinhf_in:8` | lat | typical | RN | — | — | 96.7 | 91.1 | 46.83 core-math / 43.78 core-math |
+| `sinhf_in:8` | thr | typical | RN | — | — | 6.28 | 5.38 | 9.29 llvm-libc / 10.26 llvm-libc |
+| `tanhf_in:4` | lat | log | RD | 45.7 | 39.0 | — | — | 25.49 core-math / 30.45 core-math |
+| `tanhf_in:4` | thr | log | RD | 5.9 | 6.3 | — | — | 17.95 core-math / 28.5 core-math |
+| `tanhf_in:4` | lat | typical | RD | 101.0 | 65.2 | — | — | 40.76 core-math / 44.96 core-math |
+| `tanhf_in:4` | thr | typical | RD | 8.7 | 5.6 | — | — | 8.02 core-math / 10.06 llvm-libc |
+| `tanhf_in:4` | lat | log | RN | 45.7 | 39.0 | — | — | 25.42 core-math / 29.94 core-math |
+| `tanhf_in:4` | thr | log | RN | 5.9 | 6.3 | — | — | 17.89 core-math / 26.28 core-math |
+| `tanhf_in:4` | lat | typical | RN | 101.0 | 65.2 | — | — | 40.73 core-math / 44.99 core-math |
+| `tanhf_in:4` | thr | typical | RN | 8.7 | 5.6 | — | — | 8.04 core-math / 9.76 llvm-libc |
+| `tanhf_in:8` | lat | log | RD | — | — | 82.9 | 71.9 | 25.49 core-math / 30.45 core-math |
+| `tanhf_in:8` | thr | log | RD | — | — | 5.12 | 5.35 | 17.95 core-math / 28.5 core-math |
+| `tanhf_in:8` | lat | typical | RD | — | — | 132.2 | 91.4 | 40.76 core-math / 44.96 core-math |
+| `tanhf_in:8` | thr | typical | RD | — | — | 6.35 | 5.18 | 8.02 core-math / 10.06 llvm-libc |
+| `tanhf_in:8` | lat | log | RN | — | — | 82.9 | 71.9 | 25.42 core-math / 29.94 core-math |
+| `tanhf_in:8` | thr | log | RN | — | — | 5.12 | 5.35 | 17.89 core-math / 26.28 core-math |
+| `tanhf_in:8` | lat | typical | RN | — | — | 132.2 | 91.4 | 40.73 core-math / 44.99 core-math |
+| `tanhf_in:8` | thr | typical | RN | — | — | 6.35 | 5.18 | 8.04 core-math / 9.76 llvm-libc |
+| `sinhf_in:16` | lat | log | RD | — | — | 133.1 | 155.4 | 27.21 core-math / 30.3 core-math |
+| `sinhf_in:16` | thr | log | RD | — | — | 5.13 | 6.99 | 19.78 core-math / 29.48 core-math |
+| `sinhf_in:16` | lat | typical | RD | — | — | 155.9 | 112.2 | 46.99 core-math / 43.75 core-math |
+| `sinhf_in:16` | thr | typical | RD | — | — | 5.61 | 3.82 | 10.03 core-math / 10.43 llvm-libc |
+| `sinhf_in:16` | lat | log | RN | — | — | 138.7 | 155.4 | 27.24 core-math / 30.11 core-math |
+| `sinhf_in:16` | thr | log | RN | — | — | 6.30 | 6.99 | 19.83 core-math / 26.9 core-math |
+| `sinhf_in:16` | lat | typical | RN | — | — | 108.5 | 112.2 | 46.83 core-math / 43.78 core-math |
+| `sinhf_in:16` | thr | typical | RN | — | — | 3.71 | 3.82 | 9.29 llvm-libc / 10.26 llvm-libc |
+| `tanhf_in:16` | lat | log | RD | — | — | 123.6 | 113.4 | 25.49 core-math / 30.45 core-math |
+| `tanhf_in:16` | thr | log | RD | — | — | 4.37 | 4.99 | 17.95 core-math / 28.5 core-math |
+| `tanhf_in:16` | lat | typical | RD | — | — | 143.7 | 107.6 | 40.76 core-math / 44.96 core-math |
+| `tanhf_in:16` | thr | typical | RD | — | — | 4.40 | 3.60 | 8.02 core-math / 10.06 llvm-libc |
+| `tanhf_in:16` | lat | log | RN | — | — | 123.6 | 113.4 | 25.42 core-math / 29.94 core-math |
+| `tanhf_in:16` | thr | log | RN | — | — | 4.37 | 4.99 | 17.89 core-math / 26.28 core-math |
+| `tanhf_in:16` | lat | typical | RN | — | — | 143.7 | 107.6 | 40.73 core-math / 44.99 core-math |
+| `tanhf_in:16` | thr | typical | RN | — | — | 4.40 | 3.60 | 8.04 core-math / 9.76 llvm-libc |
 
 ## Left
 
-Work in progress: `asinhf`, `acoshf`, `atanhf`, `logcoshf`, the interval versions.
+Work in progress: `logcoshf`, `asinhf_in`, `acoshf_in`, `atanhf_in`.
+
+* `sinhf_in:8`, `:16`, log-uniform: about 10% slower in round-to-nearest (estimates), since the lanes outside the kernels now run the CellPoly program in that mode too; still four times the throughput of any library.

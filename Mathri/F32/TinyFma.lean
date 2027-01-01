@@ -26,17 +26,13 @@ def tinyF (m : Mode) (c x : Binary32) : Binary32 := ExecFloat.Binary.fma x c x m
 /-- A binary32 FMA with the exact value of `y`, a binary64 of `2^-149 ≤ |y| ≤ 1`, rounds as `y` does. -/
 theorem isRound_fma (m : Mode) {x c : Binary32} {y : Binary64} {v : ℝ} (hx : Fin32 x) (hc : Fin32 c)
     (hy : F64.Fin64 y) (he : F64.val y = val x * val c + val x) (h0 : 2 ^ (-149 : ℤ) ≤ |F64.val y|)
-    (h1 : |F64.val y| ≤ 1) (h : IsRound m v (F64.rndM m y)) (hv : |v| ≤ 1) :
+    (h1 : |F64.val y| ≤ 1) (h : IsRound m v (F64.rndM m y)) :
     IsRound m v (tinyF m c x) := by
   have hmax : (1 : ℝ) ≤ maxR := by rw [maxR, posMax_eq]; norm_num
   have g : ∀ s : ℤ, |s| = 1 → ∀ m, Model.roundAt fmt ((s : ℝ) * 2 ^ (-149 : ℤ)) m = s * 2 ^ (-149 : ℤ) :=
     fun s hs m => Model.roundAt_of_genericFormat fmt
       ((onGrid_iff _).2 (onGrid_of_int_le s (-149) (by rw [hs]; norm_num) le_rfl)) m
-  have g1 : ∀ s : ℤ, |s| = 1 → ∀ m, Model.roundAt fmt (s : ℝ) m = s := fun s hs m =>
-    Model.roundAt_of_genericFormat fmt (by
-      have := (onGrid_iff _).2 (onGrid_of_int_le s 0 (by rw [hs]; norm_num) (by norm_num))
-      rwa [zpow_zero, mul_one] at this) m
-  obtain ⟨-, r2⟩ := Model.cast_finite_roundAt fmt_ieee m hy (h1.trans hmax)
+  obtain ⟨r1, r2⟩ := Model.cast_finite_roundAt fmt_ieee m hy (h1.trans hmax)
   have hr : val (F64.rndM m y) = Model.roundAt fmt (F64.val y) m := by
     unfold F64.rndM val
     exact (ExecFloat.Binary.toReal_ofModel _).trans r2
@@ -59,16 +55,33 @@ theorem isRound_fma (m : Mode) {x c : Binary32} {y : Binary64} {v : ℝ} (hx : F
       rw [Int.cast_neg, Int.cast_one, neg_one_mul] at e
       rw [e] at this
       linarith only [this, hp]
-  have hb : |Model.roundAt fmt v m| ≤ maxR := by
-    obtain ⟨a, b⟩ := abs_le.1 hv
+  have hf : Fin32 (F64.rndM m y) := (congrArg Model.isFinite (ExecFloat.Binary.toModel_ofModel _)).trans r1
+  have hlt : |val (F64.rndM m y)| < maxR := by
+    have e : ∀ s : ℤ, |s| = 1 → Model.roundAt fmt (s : ℝ) m = s := fun s hs =>
+      Model.roundAt_of_genericFormat fmt (by
+        have := (onGrid_iff _).2 (onGrid_of_int_le s 0 (by rw [hs]; norm_num) (by norm_num))
+        rwa [zpow_zero, mul_one] at this) m
+    obtain ⟨a, b⟩ := abs_le.1 h1
     have i := Model.roundAt_mono fmt a m
     have j := Model.roundAt_mono fmt b m
-    have e := g1 1 (by norm_num) m
-    have e' := g1 (-1) (by norm_num) m
-    push_cast at e e'
-    rw [e'] at i
-    rw [e] at j
-    exact (abs_le.2 ⟨i, j⟩).trans hmax
+    have e1 := e 1 (by norm_num)
+    have e2 := e (-1) (by norm_num)
+    push_cast at e1 e2
+    rw [e2] at i
+    rw [e1] at j
+    rw [hr]
+    exact (abs_le.2 ⟨i, j⟩).trans_lt (by rw [maxR, posMax_eq]; norm_num)
+  have hm0 : (0 : ℝ) < maxR := by linarith only [hmax]
+  -- the rounding of `v` is that of `y`, below 1, so it does not overflow
+  have hb : |Model.roundAt fmt v m| ≤ maxR := by
+    by_contra hc
+    unfold IsRound at h
+    rw [ite_eq_right hc] at h
+    split_ifs at h
+    · rw [h.2, abs_of_pos hm0] at hlt; exact lt_irrefl _ hlt
+    · rw [h] at hf; exact absurd hf (by decide)
+    · rw [h.2, abs_neg, abs_of_pos hm0] at hlt; exact lt_irrefl _ hlt
+    · rw [h] at hf; exact absurd hf (by decide)
   unfold IsRound at h ⊢
   rw [ite_eq_left hb] at h ⊢
   refine ⟨t1, t2.trans h.2.1, fun h' => absurd (h.2.1.trans h') hne⟩

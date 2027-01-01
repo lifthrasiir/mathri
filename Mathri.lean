@@ -13,7 +13,11 @@ public import Mathri.Asinh.F32.CR.Tab.Cell
 public import Mathri.Asinh.F32.CR.Tab.Chain
 public import Mathri.Asinh.F32.CR.Tab.Check
 public import Mathri.Asinh.F32.CR.Tab.Eval
+public import Mathri.Asinh.F32.CR.Tab.Diff
+public import Mathri.Asinh.F32.CR.Tab.End
 public import Mathri.Asinh.F32.CR.Tab.Gen
+public import Mathri.Asinh.F32.CR.Tab.Large
+public import Mathri.Asinh.F32.CR.Tab.LargeReal
 public import Mathri.Asinh.F32.CR.Tab.Odd
 public import Mathri.Asinh.F32.CR.Tab.Row
 public import Mathri.Asinh.ZPoly
@@ -41,6 +45,7 @@ public import Mathri.Asinh.F32.P2.Arg
 public import Mathri.Asinh.F32.P2.ArgAcosh
 public import Mathri.Asinh.F32.P2.ArgAsinh
 public import Mathri.Asinh.F32.P2.Fn
+public import Mathri.Asinh.F32.P2.Diff
 public import Mathri.Asinh.F32.P2.Inst
 public import Mathri.Asinh.F32.P2.NoFma
 public import Mathri.Asinh.F32.P2.NoFma.Fn
@@ -3448,7 +3453,6 @@ public import Mathri.F32.IntWord
 public import Mathri.F32.MulOvf
 public import Mathri.F32.Nbr
 public import Mathri.F32.NbrAt
-public import Mathri.F32.NbrFast
 public import Mathri.F32.NbrIR
 public import Mathri.F32.NbrP
 public import Mathri.F32.Outer
@@ -3462,6 +3466,8 @@ public import Mathri.F32.Sign
 public import Mathri.F32.Step
 public import Mathri.F32.Tight
 public import Mathri.F32.TinyFma
+public import Mathri.F32.TruncEnds
+public import Mathri.F32.TruncFast
 public import Mathri.F32.Quick
 public import Mathri.F64.Abs
 public import Mathri.F64.Bits

@@ -86,7 +86,23 @@ On the cloud machine of [log.md](log.md#the-fast-path-of-cr) (Intel Xeon, 2.1 GH
 
 On inputs uniform in the exponent over the whole domain the arms in line replace calls made lane by lane: `mathri_atanhf_p2_x16` takes 1.0 cycle an element where it took 19.5.
 
-`p6` of `asinhf` and `atanhf` and `asinhf_p2` are work versions with FMA since. The SPMD versions of `mathri_acoshf_p6` keep its program, which over the whole range is a little faster than `p3`, and those of `mathri_acoshf_p2` theirs, which has less latency than `p0`. In scalar code `mathri_asinhf_cr` and `mathri_acoshf_cr` are faster than `p3`, and the public names run them (on the M4, `asinhf_p0`). The scalar names from `atanhf_p2` to `p15` run `p2`, on the M4 `mathri_atanhf_cr`.
+`p6` of `asinhf` and `atanhf` and `asinhf_p2` are work versions with FMA since. The SPMD versions of `mathri_acoshf_p6` keep its program, which over the whole range is a little faster than `p3`, and those of `mathri_acoshf_p2` theirs, which has less latency than `p0`. In scalar code `mathri_asinhf_cr` and `mathri_acoshf_cr` are faster than `p3`, and the public names run them. The scalar names from `atanhf_p2` up run [`mathri_atanhf_p2_diff`](#a-difference-of-two-logarithms).
+
+### Large arguments
+
+With FMA, `mathri_asinhf_cr` and `mathri_acoshf_cr` have a kernel from 8 up in place of a cold call ([`Large.lean`](../Mathri/Asinh/F32/CR/Tab/Large.lean)):
+
+    arsinh x = log x + log 2 + C(1/x²),  arcosh x = log x + log 2 + C(-1/x²),  C(t) = log((1 + √(1 + t))/2)
+
+`log x` is the kernel of `mathri_logf_cr` and `C` its Taylor polynomial of degree 6, within 2<sup>-44</sup> for `|t| ≤ 1/64`: with `d = (√(1 + t) - 1)/2`, `C = log(1 + d)` and `t = 4d(1 + d)`, so the two are compared as polynomials in `d` (`corr_near` in [`LargeReal.lean`](../Mathri/Asinh/F32/CR/Tab/LargeReal.lean)). The result `r` satisfies `r ≤ f(x) ≤ r + 2^-38`, and the cold program runs only where the two ends round apart. It needs no axiom; the cold program does.
+
+From 2<sup>22</sup> up `C` is below the error of the kernel, and `asinhf` leaves it out. Inputs of every magnitude are mostly above that or below 2<sup>-12</sup>, where the result is `x - x·2^-27`, rounded once: both are computed and one is selected, since a branch between them was mispredicted every other time (`asEnd` in [`End.lean`](../Mathri/Asinh/F32/CR/Tab/End.lean)).
+
+### A difference of two logarithms
+
+With FMA, `mathri_atanhf_cr_diff` ([`Mathri/Asinh/F32/CR/Tab/Diff.lean`](../Mathri/Asinh/F32/CR/Tab/Diff.lean)) is `mathri_atanhf_cr` without its division: for `2^-5 ≤ |x| < 1`, `artanh x = log(1 + x)/2 - log(1 - x)/2` by the kernel of the binary32 logarithms at both arguments, which are exact in binary64. The exponents and table values are subtracted first, `t`, then the two polynomials, `q`, and the result is `rnd((t - 2^-38) + q)` where `rnd((t + 2^-38) + q)` is the same. It takes less latency and a little more throughput, so the scalar `mathri_atanhf_cr` and `_p0` run it on x86 only. Below `2^-12` both return `x + x·2^-26` by one FMA.
+
+`mathri_atanhf_p2_diff` ([`P2/Diff.lean`](../Mathri/Asinh/F32/P2/Diff.lean)) rounds `t + q` from `2^-12` up, within `2.9·10^-12` of the function, and returns `x` below. It is within 4 ulp in every rounding mode with no axiom, no bracket and no test of the mode (the largest error seen is 1.005 ulp, and 0.505 in round-to-nearest), and the scalar names from `mathri_atanhf_p2` up run it. The SPMD versions keep `p2` and `p16` above, which need no gather.
 
 ### Within 4 ulp, on `logf`'s kernel
 
