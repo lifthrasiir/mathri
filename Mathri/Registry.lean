@@ -403,6 +403,7 @@ public import Mathri.Sinh.F32.CR.GenTanh
 public import Mathri.Sinh.F32.CR.CellPoly.GenTanhFma
 public import Mathri.Sinh.F32.TanhCrAlt
 public import Mathri.Sinh.F32.P0.DirInst
+public import Mathri.Sinh.F32.P0.DirTab
 public import Mathri.Pi.F32.CrAlt
 public import Mathri.Log1p.F32.CrAlt
 public import Mathri.Sinh.F32.P0.Inst
@@ -1979,7 +1980,8 @@ def atan2f : Fam where
 def sinhf : Fam where
   F := Sinh.sinhf
   ladder := [
-    prog Sinh.ofSinhf Sinh.F32.P2.GenSinh.sinhf_p2,
+    rungAt (.p 2) (prog (Sinh.ofSinhfCR · "Mathri.TMD.sinhf_cell") Sinh.F32.CR.GenSinh.cr)
+      (prog Sinh.ofSinhf Sinh.F32.P2.GenSinh.sinhf_p2),
     rungAt (.p 0) (prog (Sinh.ofSinhfCR · "Mathri.TMD.sinhf_cell") Sinh.F32.CR.GenSinh.cr)
       (prog Sinh.ofSinhf Sinh.F32.P0.GenSinhSel.certified),
     prog (Sinh.ofSinhfCR · "Mathri.TMD.sinhf_cell") Sinh.F32.CR.GenSinh.cr]
@@ -1993,7 +1995,7 @@ def sinhf : Fam where
     prog (Sinh.ofSinhfCR · "Mathri.TMD.sinhf_cell") Sinh.F32.CR.GenSinh.cr]
   -- the fallbacks of `p0` and `p2` outside round-to-nearest
   -- (`altModes32`), each under the name `mathri_sinhf_p0_any`
-  work := [prog Sinh.ofSinhf Sinh.F32.P0.Inst.sinhf_p0]
+  work := [prog Sinh.ofSinhf Sinh.F32.P0.DirTab.sinhf_p0]
   workNoFma := [prog Sinh.ofSinhf Sinh.F32.P0.Inst.sinhf_p0NoFma,
     prog Sinh.ofSinhf Sinh.F32.P0.DirInst.sinhf_p0]
 
@@ -2027,7 +2029,7 @@ def coshf : Fam where
       spmd := some (Sinh.ofCoshfCR Sinh.F32.CR.CellPoly.GenCosh.cr
         "Mathri.TMD.coshf_cell") }]
   -- what `p0` and `p2` run outside round-to-nearest (`altModes32`)
-  work := [prog Sinh.ofCoshf Sinh.F32.P0.Inst.coshf_p0]
+  work := [prog Sinh.ofCoshf Sinh.F32.P0.DirTab.coshf_p0]
   workNoFma := [prog Sinh.ofCoshf Sinh.F32.P0.Inst.coshf_p0NoFma,
     prog Sinh.ofCoshf Sinh.F32.P0.DirInst.coshf_p0]
 
@@ -3842,10 +3844,10 @@ def anyModes32 : List AnyMode32 :=
    Exp10.anyExp10f Exp10.F32.P0.GenDir.certified Exp10.F32.P0.GenDir.any
      "Mathri.Exp10.F32.P0.GenDir.any" (some "Mathri.TMD.exp10f_cell"),
    Log.anyLogf Log.F32.P0.Gen.certified Log.F32.P0.Gen.any "Mathri.Log.F32.P0.Gen.any",
-   Sinh.anySinhf Sinh.F32.P0.Inst.sinhf_p0 Sinh.F32.P0.Inst.sinhf_p0_any
-     "Mathri.Sinh.F32.P0.Inst.sinhf_p0_any",
-   Sinh.anyCoshf Sinh.F32.P0.Inst.coshf_p0 Sinh.F32.P0.Inst.coshf_p0_any
-     "Mathri.Sinh.F32.P0.Inst.coshf_p0_any",
+   Sinh.anySinhf Sinh.F32.P0.DirTab.sinhf_p0 Sinh.F32.P0.DirTab.sinhf_any
+     "Mathri.Sinh.F32.P0.DirTab.sinhf_any",
+   Sinh.anyCoshf Sinh.F32.P0.DirTab.coshf_p0 Sinh.F32.P0.DirTab.coshf_any
+     "Mathri.Sinh.F32.P0.DirTab.coshf_any",
    Sinh.anyTanhf Sinh.F32.P0.Inst.tanhf_p0 Sinh.F32.P0.Inst.tanhf_p0_any
      "Mathri.Sinh.F32.P0.Inst.tanhf_p0_any",
    Tan.anyTanf Tan.F32.P0.Gen.certified Tan.F32.P0.Gen.any "Mathri.Tan.F32.P0.Gen.any",
@@ -4982,18 +4984,18 @@ def altModes32 : List AltMode32 :=
    Atanpi.altAcospif Atanpi.F32.P0.CastInst.acospif_p0 Atanpi.acospifCrFma Atanpi.acospifCrFma_any
      "Mathri.Atanpi.acospifCrFma_any" Atanpi.F32.P0.CastInst.acospif_p0_any
      "Mathri.Atanpi.F32.P0.CastInst.acospif_p0_any",
-   Sinh.altCoshf Sinh.F32.P0.GenCoshTab.certified Sinh.F32.P0.Inst.coshf_p0
-     Sinh.F32.P0.Inst.coshf_p0_any "Mathri.Sinh.F32.P0.Inst.coshf_p0_any"
-     Sinh.F32.P0.GenCoshTab.any "Mathri.Sinh.F32.P0.GenCoshTab.any",
-   Sinh.altCoshf Sinh.F32.P0.GenCoshSel.certified Sinh.F32.P0.Inst.coshf_p0
-     Sinh.F32.P0.Inst.coshf_p0_any "Mathri.Sinh.F32.P0.Inst.coshf_p0_any"
-     Sinh.F32.P0.GenCoshSel.any "Mathri.Sinh.F32.P0.GenCoshSel.any",
-   Sinh.altSinhf Sinh.F32.P2.GenSinh.sinhf_p2 Sinh.F32.P0.Inst.sinhf_p0
-     Sinh.F32.P0.Inst.sinhf_p0_any "Mathri.Sinh.F32.P0.Inst.sinhf_p0_any"
-     Sinh.F32.P2.GenSinh.sinhf_p2_any "Mathri.Sinh.F32.P2.GenSinh.sinhf_p2_any",
-   Sinh.altCoshf Sinh.F32.P2.GenCosh.coshf_p2 Sinh.F32.P0.Inst.coshf_p0
-     Sinh.F32.P0.Inst.coshf_p0_any "Mathri.Sinh.F32.P0.Inst.coshf_p0_any"
-     Sinh.F32.P2.GenCosh.coshf_p2_any "Mathri.Sinh.F32.P2.GenCosh.coshf_p2_any",
+   Sinh.altCoshf Sinh.F32.P0.GenCoshTab.certified Sinh.F32.P0.DirTab.coshf_p0
+     Sinh.F32.P0.DirTab.coshf_any "Mathri.Sinh.F32.P0.DirTab.coshf_any"
+     Sinh.F32.P0.DirTab.coshf_p0_tab_any "Mathri.Sinh.F32.P0.DirTab.coshf_p0_tab_any",
+   Sinh.altCoshf Sinh.F32.P0.GenCoshSel.certified Sinh.F32.P0.DirTab.coshf_p0
+     Sinh.F32.P0.DirTab.coshf_any "Mathri.Sinh.F32.P0.DirTab.coshf_any"
+     Sinh.F32.P0.DirTab.coshf_p0_sel_any "Mathri.Sinh.F32.P0.DirTab.coshf_p0_sel_any",
+   Sinh.altSinhf Sinh.F32.P2.GenSinh.sinhf_p2 Sinh.F32.P0.DirTab.sinhf_p0
+     Sinh.F32.P0.DirTab.sinhf_any "Mathri.Sinh.F32.P0.DirTab.sinhf_any"
+     Sinh.F32.P0.DirTab.sinhf_p2_any "Mathri.Sinh.F32.P0.DirTab.sinhf_p2_any",
+   Sinh.altCoshf Sinh.F32.P2.GenCosh.coshf_p2 Sinh.F32.P0.DirTab.coshf_p0
+     Sinh.F32.P0.DirTab.coshf_any "Mathri.Sinh.F32.P0.DirTab.coshf_any"
+     Sinh.F32.P0.DirTab.coshf_p2_any "Mathri.Sinh.F32.P0.DirTab.coshf_p2_any",
    -- `tanhf`: outside round-to-nearest, the `cr` program (`Mathri.Sinh.F32.TanhCrAlt`)
    Sinh.altTanhf Sinh.F32.P3.GenTanh.tanhf_p3 Sinh.F32.TanhCrAlt.tanhfFma
      Sinh.F32.TanhCrAlt.tanhfFma_any
@@ -5007,9 +5009,9 @@ def altModes32 : List AltMode32 :=
      Sinh.F32.TanhCrAlt.tanhfFma_any
      "Mathri.Sinh.F32.TanhCrAlt.tanhfFma_any" Sinh.F32.TanhCrAlt.tanhf_p17_any
        "Mathri.Sinh.F32.TanhCrAlt.tanhf_p17_any",
-   Sinh.altSinhf Sinh.F32.P0.GenSinhSel.certified Sinh.F32.P0.Inst.sinhf_p0
-     Sinh.F32.P0.Inst.sinhf_p0_any "Mathri.Sinh.F32.P0.Inst.sinhf_p0_any"
-     Sinh.F32.P0.GenSinhSel.any "Mathri.Sinh.F32.P0.GenSinhSel.any",
+   Sinh.altSinhf Sinh.F32.P0.GenSinhSel.certified Sinh.F32.P0.DirTab.sinhf_p0
+     Sinh.F32.P0.DirTab.sinhf_any "Mathri.Sinh.F32.P0.DirTab.sinhf_any"
+     Sinh.F32.P0.DirTab.sinhf_p0_sel_any "Mathri.Sinh.F32.P0.DirTab.sinhf_p0_sel_any",
    Sinh.altTanhf Sinh.F32.P0.NoFma.Inst.tanhf_p0 Sinh.F32.TanhCrAlt.tanhfFma
      Sinh.F32.TanhCrAlt.tanhfFma_any
      "Mathri.Sinh.F32.TanhCrAlt.tanhfFma_any" (fun m => (Sinh.F32.TanhCrAlt.tanhf_p0_cr_both m).1)

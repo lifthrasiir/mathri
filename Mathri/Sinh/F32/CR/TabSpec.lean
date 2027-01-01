@@ -323,8 +323,35 @@ theorem hyp_round {cosh : Bool} {T : List (BitVec 64)} {near : List (ℕ × ℕ)
       (by norm_num) (symCell (hypR_abs cosh) h.keys hax hx ((by decide : 0x39800000 ≤ range.lo).trans w1)
         (w2.trans_le (by decide : range.hi ≤ 0x42b2d4fd))) yf ye
 
+/-- Below 88 the program does not depend on `slow`. -/
+theorem hyp_on (T : List (BitVec 64)) (cosh : Bool) (slow slow' : Fn1) (name name' : String)
+    (m : Mode) {x : Binary32} (hx : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x42b00000) :
+    (hypFn T cosh slow name).runM m x = (hypFn T cosh slow' name').runM m x := by
+  have hw := F32.bits32_lt x
+  have cong : ∀ (R : Range) (K : Binary32 → Binary64) {s s' : Binary32 → Binary32}, (¬ R.mag
+      (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) → s x = s' x) → R.mask = 0 →
+      fastF R K s m x = fastF R K s' m x := fun R K s s' h h0 => by
+    unfold fastF
+    dsimp only
+    rw [h0]
+    simp only [ne_eq, not_true_eq_false, and_false, ite_false]
+    split_ifs with h1
+    · rfl
+    · exact h h1
+  rw [hypFn_runM, hypFn_runM]
+  refine cong _ _ (fun h1 => cong _ _ (fun h2 => ?_) rfl) rfl
+  unfold Range.mag range at h1
+  unfold Range.mag rangeB at h2
+  rw [BitVec.toNat_sub, F32.word_abs_toNat _ hw] at h1 h2
+  simp only [BitVec.toNat_ofNat] at h1 h2
+  unfold smallArmF
+  dsimp only
+  have h3 : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x3c000000 := by omega
+  rw [F32.word_abs_toNat _ hw, show wSmallHi.toNat = 0x3c000000 from rfl]
+  simp only [h3, ite_true]
+
 /-- From 88 up the program is `slow`. -/
-private theorem hyp_off (T : List (BitVec 64)) (cosh : Bool) (slow : Fn1) (name : String) (m : Mode)
+theorem hyp_off (T : List (BitVec 64)) (cosh : Bool) (slow : Fn1) (name : String) (m : Mode)
     {x : Binary32} (hx : 0x42b00000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31) :
     (hypFn T cosh slow name).runM m x = slow.runM m x := by
   rw [hypFn_runM, fastF_off range_ok _ _ (by unfold range; dsimp only; omega),
