@@ -2,8 +2,12 @@
 **The binary64 `atanpi` in every rounding mode**: below `2^-500` the integer toward-zero value of
 `|x|/π` (`Mathri.Atanpi.tinyIR`), from `2^61` on `±1/2` moved by `∓2^-1074`, and between them the
 double-double of `arctan x` (`Mathri.Atan.amHL`) times `1/π` (`ivMul`).
-* `atpF` is faithful: the directed modes of every `_pN` (`Mathri.AltMode64`);
-* `atpCR` is rounded in the mode or NaN, from `2^-1019` on: those of `_cr` (`Mathri.AltDir64`).
+* `atpF` is faithful;
+* `atpCR` is rounded in the mode or NaN, from `2^-1019` on.
+
+The programs that run them are in `Mathri.Atanpi.F64.AnyMode.FlatFn` (the directed modes of `_cr`,
+`Mathri.AltDir64`) and `Mathri.Atanpi.F64.AnyMode.TabFn` (those of every `_pN`, `Mathri.AltMode64`).
+Both take other ways at the two ends.
 -/
 module
 
@@ -100,65 +104,5 @@ def atpFarIR {Γ : List Ty} (x : Exp Γ .f64) : Exp Γ .f64 :=
 def atpMid {Γ : List Ty} (body : Exp (.f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64) :
     Exp (.f64 :: .f64 :: Γ) .f64 :=
   .unpack (ts := [.f64, .f64]) (names := ["p", "s"]) ivMulIR body
-
-/-- The program around the two endings: `tiny` below `2^-500` and `mid` up to `2^61`. -/
-def atpIR (tiny : Exp [.f64] .f64) (mid : Exp [.f64, .f64, .f64, .f64, .f64] .f64) :
-    Exp [.f64] .f64 :=
-  .ite (.expect (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))
-      (.word 0x20b0000000000000#64)) false)
-    tiny
-    (.ite (.expect (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))
-        (.word 0x43c0000000000000#64)) true)
-      (amHLCall (v# 0) (atpMid mid))
-      (atpFarIR (v# 0)))
-
-/-- The faithful program. -/
-def atpFn (name : String) : Fn1D := ⟨name, atpIR atpTinyIR fixDDIR⟩
-
-/-- The rounded program. -/
-def atpCRFn (name : String) : Fn1D :=
-  ⟨name, atpIR (.add64 atpTinyIR (atpEtaIR (v# 0))) (zivDDIR wIvE)⟩
-
-private theorem atp_runM (tiny : Exp [.f64] .f64) (mid : Exp [.f64, .f64, .f64, .f64, .f64] .f64)
-    (m : Mode) (x : Binary64) (t e : Binary64) (g : Binary64 → Binary64 → Binary64)
-    (ht : (bits64 x &&& 0x7fffffffffffffff#64).toNat < wIvTiny →
-      tiny.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) = t)
-    (hm : mid.evalM m (fun w => ExecFloat.Binary.ofNatBits w)
-      (.cons (atpHL m x).2 (.cons (atpHL m x).1 (.cons (amHL m x).2 (.cons (amHL m x).1
-        (.cons x .nil))))) = g (atpHL m x).1 (atpHL m x).2)
-    (he : e = atpFar m x) :
-    (atpIR tiny mid).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) =
-      if (bits64 x &&& 0x7fffffffffffffff#64).toNat < wIvTiny then t
-      else if (bits64 x &&& 0x7fffffffffffffff#64).toNat < wIvBig then
-        g (atpHL m x).1 (atpHL m x).2
-      else e := by
-  have mid_eq : (amHLCall (Γ := [.f64]) (v# 0) (atpMid mid)).evalM m
-      (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) = g (atpHL m x).1 (atpHL m x).2 := by
-    rw [amHLCall_evalM]
-    simp only [atpMid, Exp.evalM, Env.get, ivMulIR_evalM, Env.pushT, List.reverseAux]
-    exact hm
-  have far_eq : (atpFarIR (Γ := [.f64]) (v# 0)).evalM m
-      (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) = atpFar m x := by
-    simp only [atpFarIR, Exp.evalM, Env.get, atpFar]
-  unfold atpIR
-  simp only [Exp.evalM, Env.get]
-  rw [mid_eq, far_eq, he]
-  rw [show (0x20b0000000000000#64).toNat = wIvTiny from rfl,
-    show (0x43c0000000000000#64).toNat = wIvBig from rfl]
-  simp only [decide_eq_true_eq]
-  by_cases h : (bits64 x &&& 0x7fffffffffffffff#64).toNat < wIvTiny
-  · rw [ite_eq_left h, ite_eq_left h]
-    exact ht h
-  · rw [ite_eq_right h, ite_eq_right h]
-
-theorem atpFn_runM (name : String) (m : Mode) (x : Binary64) : (atpFn name).runM m x = atpF m x :=
-  atp_runM _ _ m x _ _ (fixDD m) (fun h => atpTinyIR_evalM m _ x h) (by
-    simp only [fixDDIR_evalM]) rfl
-
-theorem atpCRFn_runM (name : String) (m : Mode) (x : Binary64) :
-    (atpCRFn name).runM m x = atpCR m x :=
-  atp_runM _ _ m x _ _ (zivDD m (ExecFloat.Binary.ofNatBits wIvE)) (fun h => by
-    simp only [Exp.evalM, atpTinyIR_evalM m _ x h, atpEtaIR, Env.get, atpEta]) (by
-    simp only [zivDDIR_evalM]) rfl
 
 end Mathri.Atanpi.F64.AnyMode

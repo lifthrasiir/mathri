@@ -96,11 +96,11 @@ theorem ap64QT_spec {a : Binary64} (fa : Fin64 a) (h0 : 1 / 2 ^ 56 ≤ val a)
   obtain ⟨fS, eS, bS⟩ := rn_mul gzh gzh hz2 hz2 (by norm_num)
   obtain ⟨fa5, e5, ba5⟩ := rn_fma fS f5 f3 bS b5 b3 (by norm_num)
   obtain ⟨fQ, eQ, -⟩ := rn_fma fS fa5 fK bS ba5 bK (by norm_num)
-  obtain ⟨hq, hqb⟩ := zq_poly i0 i1 hz2 h3 h5 hK eS e5 eQ
+  obtain ⟨hq, hqb⟩ := zq_poly i0 i1 hz2 h3 h5 hK (zq_rn eS) (zq_rn e5) (zq_rn eQ)
   generalize ExecFloat.Binary.fma (z * z) (ExecFloat.Binary.fma (z * z) C5 C3) K = Q at *
   obtain ⟨fr, er, br⟩ := rn_fma gzh fQ fTl hz2 hqb hTla (by norm_num)
   have hR : atanpiR (val a) = Real.arctan (val a) * (1 / Real.pi) := by unfold atanpiR; ring
-  have hv := zq_real i0 i1 hQ0 hQt hTab hTla hz hq hqb er hz1
+  have hv := zq_real i0 i1 hQ0 hQt hTab hTla hz hq hqb (zq_rn er) hz1
   have hp : 0 ≤ Real.arctan (val a) * (1 / Real.pi) :=
     mul_nonneg (by linarith only [hA0]) (by linarith only [i0])
   obtain ⟨fy, vy⟩ := add_ok fTh fr (by
@@ -128,7 +128,7 @@ theorem ap64Q0_spec {a : Binary64} (fa : Fin64 a) (h0 : 1 / 2 ^ 80 ≤ val a) (h
   obtain ⟨fL, eL, bL⟩ := rn_fma fT fP fm bT bP bm (by norm_num)
   have hTP : |val T * val P - 1 / Real.pi * (Real.arctan (val a) - val a)| ≤
       |val a| * (val a * val a) / 2 ^ 51 + 1 / 2 ^ 190 := hc
-  have hv := zq_real0 i0 hK bKl h0 h1 hTP hcb em eL
+  have hv := zq_real0 i0 hK bKl h0 h1 hTP hcb (zq_rn em) (zq_rn eL)
   have hR : atanpiR (val a) = Real.arctan (val a) * (1 / Real.pi) := by unfold atanpiR; ring
   have hp : 0 ≤ Real.arctan (val a) * (1 / Real.pi) :=
     mul_nonneg (Real.arctan_nonneg.2 hq0.le) (by linarith only [i0])
@@ -181,16 +181,16 @@ theorem ap64QB_spec {a : Binary64} (fa : Fin64 a) (h0 : 255 ≤ val a) :
   obtain ⟨fS, eS, bS⟩ := rn_mul gz gz hz2 hz2 (by norm_num)
   obtain ⟨fa5, e5, ba5⟩ := rn_fma fS f5 f3 bS b5 b3 (by norm_num)
   obtain ⟨fQ, eQ, -⟩ := rn_fma fS fa5 fK bS ba5 bK (by norm_num)
-  obtain ⟨hq, hqb⟩ := zq_poly i0 i1 hz2 h3 h5 hK eS e5 eQ
+  obtain ⟨hq, hqb⟩ := zq_poly i0 i1 hz2 h3 h5 hK (zq_rn eS) (zq_rn e5) (zq_rn eQ)
   generalize ExecFloat.Binary.fma (z * z) (ExecFloat.Binary.fma (z * z) C5 C3) K = Q at *
   obtain ⟨fz0, vz0⟩ := sp64_zero64
   obtain ⟨fh, vh⟩ := half_val
   obtain ⟨fr, er, br⟩ := rn_fma gz fQ fz0 (C := 1) hz2 hqb (by rw [vz0]; norm_num) (by norm_num)
   rw [vz0, add_zero] at er
   have hR : atanpiR (val a) = Real.arctan (val a) * (1 / Real.pi) := by unfold atanpiR; ring
-  have hv := zq_big i0 i1 kpi_half h0 ez (X := val z * val Q)
+  have hv := zq_big i0 i1 kpi_half h0 (zq_rn ez) (X := val z * val Q)
     (by linarith only [hq])
-    (by have := pm (le_refl |val z|) hqb; linarith only [this, abs_nonneg (val z)]) er
+    (by have := pm (le_refl |val z|) hqb; linarith only [this, abs_nonneg (val z)]) (zq_rn er)
   have hp : 0 ≤ Real.arctan (val a) * (1 / Real.pi) :=
     mul_nonneg (Real.arctan_nonneg.2 (by linarith only [h0])) (by linarith only [i0])
   obtain ⟨fy, vy⟩ := add_ok fh fr (by
@@ -279,7 +279,7 @@ private theorem ap64UT_spec {a : Binary64} (fa : Fin64 a) (h0 : 1 / 2 ^ 56 ≤ v
   have hTla : |val Tl| ≤ 1 / 2 ^ 52 := by linarith only [hTl, hTh1]
   obtain ⟨fr, br, X, hX0, hXb, er⟩ := ap64UK_ker gzh fTl hz1 hTla
   have hR : atanpiR (val a) = Real.arctan (val a) * (1 / Real.pi) := by unfold atanpiR; ring
-  have hv := zq_realX i0 i1 hQ0 hQt hTab hTla hz hX0 hXb er hz1
+  have hv := zq_realX i0 i1 hQ0 hQt hTab hTla hz hX0 hXb (zq_rn er) hz1
   have hp : 0 ≤ Real.arctan (val a) * (1 / Real.pi) :=
     mul_nonneg (by linarith only [hA0]) (by linarith only [i0])
   rw [hR]
@@ -300,7 +300,7 @@ private theorem ap64UB_spec {a : Binary64} (fa : Fin64 a) (h0 : 255 ≤ val a) :
   rw [vz0, add_zero] at hX0
   rw [vz0, abs_zero, mul_zero, add_zero] at hXb
   have hR : atanpiR (val a) = Real.arctan (val a) * (1 / Real.pi) := by unfold atanpiR; ring
-  have hv := zq_big i0 i1 kpi_half h0 ez hX0 hXb er
+  have hv := zq_big i0 i1 kpi_half h0 (zq_rn ez) hX0 hXb (zq_rn er)
   have hp : 0 ≤ Real.arctan (val a) * (1 / Real.pi) :=
     mul_nonneg (Real.arctan_nonneg.2 (by linarith only [h0])) (by linarith only [i0])
   rw [hR]
@@ -326,7 +326,7 @@ private theorem ap64U0_spec {a : Binary64} (fa : Fin64 a) (h0 : 1 / 2 ^ 80 ≤ v
   obtain ⟨fL, eL, bL⟩ := rn_fma fT fP fm bT bP bm (by norm_num)
   obtain ⟨fr, -, br⟩ := rn_fma fz fK fL (A := 1 / 127) (by rw [vz]; exact hz1) bK bL (by norm_num)
   rw [vz] at hc hcb
-  have hv := zq_real0 i0 hK bKl h0 h1 hc hcb em eL
+  have hv := zq_real0 i0 hK bKl h0 h1 hc hcb (zq_rn em) (zq_rn eL)
   have hR : atanpiR (val a) = Real.arctan (val a) * (1 / Real.pi) := by unfold atanpiR; ring
   have hp : 0 ≤ Real.arctan (val a) * (1 / Real.pi) :=
     mul_nonneg (Real.arctan_nonneg.2 hq0.le) (by linarith only [i0])
