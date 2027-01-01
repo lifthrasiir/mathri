@@ -172,11 +172,12 @@ def edgeMIR (n : ℕ) : Exp [.u64, .u64, .f64] .f64 :=
     .let_ "lo" (.fma64 (v# 1) (v# 4) (.neg64 (v# 0))) <|
     .let_ "y" (.add64 (v# 1) (v# 0)) <|
     .let_ "e" (.add64 (.sub64 (v# 2) (v# 0)) (v# 1)) <|
-    .let_ "vb" (.bits64 (.add64 (v# 1) (.add64 (v# 0) (v# 0)))) <|
-    -- [vb, e, y, lo, q, X, u, ux, x]
-    .let_ "sb" (.ite (.ult (v# 6) (.word wm540)) (.word 0#64) (.ite (.ult (v# 6) (.word wm480)) (.word wNaN) (v# 0))) <|
+    .let_ "v" (.add64 (v# 1) (.add64 (v# 0) (v# 0))) <|
+    -- [v, e, y, lo, q, X, u, ux, x]
+    .let_ "sb" (.ite (.ult (v# 6) (.word wm540)) (.word 0#64) (.word wNaN)) <|
     .let_ "tb" (topIR (v# 7)) <|
-    .ofBits64 (.ite (.ult (v# 8) (.word wT)) (v# 1) (v# 0))
+    .let_ "w" (.ofBits64 (.ite (.ult (v# 8) (.word wT)) (v# 1) (v# 0))) <|
+    .ite (.ult (.isub (v# 9) (.word wm480)) (.word (wT - wm480))) (v# 3) (v# 0)
 
 end
 
