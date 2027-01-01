@@ -357,6 +357,8 @@ Beside the leading term only `c·g` and `h·g` exceed 2<sup>-19</sup>, and they 
 
 within `30·2^-72` (`tdQ_spec`), with a test on `2^-67`, which about one input in 2000 fails. Below `2^-26` and from 20 up it is `fma(u, -2^-60, u)` for `u = x` or `±1` (`stepDown_isRound`): one step towards zero, with no subnormal operand, which is slow on some processors. For `2^-26 ≤ a < 2^-8` it is `E/(E + 2)` with `E = e^(2|x|) - 1` as in [`expm1`](expm1.md#directed-rounding-modes), a quotient of double-doubles ([`TanhCrFn.lean`](../Mathri/Sinh/F64/AnyMode/TanhCrFn.lean)).
 
+`mathri_sinh_in`, `mathri_cosh_in` and `mathri_tanh_in` with FMA, on one lane, run these kernels too outside round-to-nearest ([`HypInFn.lean`](../Mathri/Sinh/F64/AnyMode/HypInFn.lean), `HypIn.lean`): the same widths, in a test that also asks on which side of the nearest double the value lies. Where it fails, on about one input in 3000, they change the mode. Elsewhere they run the programs without FMA below, which on the Apple M4 they also run on more lanes.
+
 Without FMA, outside round-to-nearest, programs of the caller's mode run too ([`Mathri/Sinh/F64/AnyMode/NoFma/`](../Mathri/Sinh/F64/AnyMode/NoFma/)), none on an axiom but `_in`'s. Every `pN` of `cosh` and `sinh` combines `exp`'s FMA-free kernel at `±|x|` (`cosh` as `fixDD` of a sum within 63·2<sup>-60</sup>), with odd terms for `sinh` below 1/8 and half a square next to overflow; `tanh_p0` and `p2` take `E/(E + 2)`, `E = e^(2|x|) - 1`. `cr` first tries a rounding test on a double-double of the same form (`cosh` and `sinh` for `2^-1020 ≤ |x| < 690`). `_in` first tries a two-ended test on it, and goes behind the mode switch where that does not decide.
 
 

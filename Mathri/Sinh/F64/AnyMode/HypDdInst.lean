@@ -37,7 +37,7 @@ private theorem hyAbs_spec {x : Binary64} (hx : Fin64 x) : Fin64 (hyAbs x) ∧ v
   rw [e]; exact ⟨abs_fin hx, val_abs hx⟩
 
 /-- The width `c·W`. -/
-private theorem wid (m : Mode) {c : Binary64} {wd : ℕ} {W K : ℝ} (fc : Fin64 c) (fw : Fin64 (d64 wd))
+theorem hdWid (m : Mode) {c : Binary64} {wd : ℕ} {W K : ℝ} (fc : Fin64 c) (fw : Fin64 (d64 wd))
     (vw : val (d64 wd) = W) (W0 : 1 / 2 ^ 70 ≤ W) (W1 : W ≤ 1) (K0 : 1 ≤ K) (K1 : K ≤ 2 ^ 61) (h1 : 99 / 100 * K ≤ val c)
     (h2 : val c ≤ 101 / 100 * K) : Fin64 (ExecFloat.Binary.mul c (d64 wd) m) ∧
       |val (ExecFloat.Binary.mul c (d64 wd) m)| ≤ 2 ^ 80 ∧
@@ -64,7 +64,7 @@ private theorem wid (m : Mode) {c : Binary64} {wd : ℕ} {W K : ℝ} (fc : Fin64
   rw [abs_of_nonneg (le_trans (by positivity) lo)]
   norm_num at K1 ⊢; linarith only [hi, K1]
 
-private theorem wHdW_spec : Fin64 (d64 wHdW) ∧ val (d64 wHdW) = 11 / 2 ^ 72 := by
+theorem wHdW_spec : Fin64 (d64 wHdW) ∧ val (d64 wHdW) = 11 / 2 ^ 72 := by
   obtain ⟨f, v⟩ := of_decodes (w := wHdW) (q := 11 / 2 ^ 72) (by decide +kernel)
   exact ⟨f, by rw [v]; norm_num⟩
 
@@ -79,7 +79,7 @@ private theorem hd_end (m : Mode) {h l c : Binary64} {V K : ℝ} (fh : Fin64 h) 
     zwF m h l (ExecFloat.Binary.mul c (d64 wHdW) m) id = altNaN64 ∨
       IsRound m V (zwF m h l (ExecFloat.Binary.mul c (d64 wHdW) m) id) := by
   obtain ⟨c1, c2⟩ := abs_le.1 hc
-  obtain ⟨fw, bw, w1, w2⟩ := wid m fc wHdW_spec.1 wHdW_spec.2 (by norm_num) (by norm_num) K0
+  obtain ⟨fw, bw, w1, w2⟩ := hdWid m fc wHdW_spec.1 wHdW_spec.2 (by norm_num) (by norm_num) K0
     (K1.trans (by norm_num)) (by linarith only [c1, K0]) (by linarith only [c2, K0])
   have b80 : ∀ {a : ℝ}, |a| ≤ 2 * K → |a| ≤ 2 ^ 80 := fun h => h.trans (by norm_num at K1 ⊢; linarith only [K1])
   rcases zw_spec m id fh fl fw (b80 (by linarith only [bh, K0])) (b80 (by linarith only [bl, K0])) bw hV (by
@@ -193,7 +193,7 @@ theorem hyCoshCrFn_near {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42) T =
     obtain ⟨v1, v2⟩ := abs_le.1 hV
     obtain ⟨l1, l2⟩ := abs_le.1 al
     have hlo : 9986 / 10000 * Real.cosh (val x) ≤ val h := by norm_num at v1 l2 ⊢; linarith only [v1, l2, C1]
-    obtain ⟨fw, bw, w1, w2⟩ := wid m fh wHyW_spec.1 wHyW_spec.2 (by norm_num) (by norm_num) C1
+    obtain ⟨fw, bw, w1, w2⟩ := hdWid m fh wHyW_spec.1 wHyW_spec.2 (by norm_num) (by norm_num) C1
       (C2.trans (by norm_num)) (by linarith only [hlo, C1]) (by linarith only [(abs_le.1 ah).2, C1])
     have b80 : ∀ {a : ℝ}, |a| ≤ 2 * Real.cosh (val x) → |a| ≤ 2 ^ 80 := fun h =>
       h.trans (by norm_num at C2 ⊢; linarith only [C2])

@@ -693,6 +693,7 @@ public import Mathri.Exp2m1.F64.AnyMode.Inst
 public import Mathri.Exp10m1.F64.AnyMode.Inst
 public import Mathri.Sinh.F64.AnyMode.P2Inst
 public import Mathri.Sinh.F64.AnyMode.HypDdInst
+public import Mathri.Sinh.F64.AnyMode.HypIn
 public import Mathri.Asinh.F64.AnyMode.CrInst
 public import Mathri.Asinh.F64.AnyMode.WideInst
 public import Mathri.Atan.F64.AnyMode.Inst
@@ -5592,6 +5593,10 @@ def progs64n (fma : Bool) : List (IR.Fn2ND × Acc) :=
   fams.flatMap fun φ => (φ.runs fma).filterMap fun m =>
     (φ.F.progs.asFn2ND m.impl.fn).map (·, m.impl.acc)
 
+/-- Interval versions that with FMA first run a program of their own in the caller's mode, on one lane. -/
+def tryInsFma : List (TryIn × Registry.Reach) :=
+  [Sinh.F64.AnyMode.HypIn.sinh_in, Sinh.F64.AnyMode.HypIn.cosh_in, Sinh.F64.AnyMode.HypIn.tanh_in].map (·, .both [1])
+
 /-- What `mathri-emit` prints: the lists above. -/
 def library : Entries where
   fams := fams
@@ -5643,6 +5648,7 @@ def library : Entries where
   tryDirs := tryDirs
   switchLanesNoFma := Registry.AnyNoFma.switchLanes
   altInsFma := Registry.AnyNoFma.insFma
+  tryInsFma := tryInsFma
   altDirsFma := Registry.AnyNoFma.dirsFma
   -- The doubled argument shares the log kernel on these widths.
   altModes64On := Registry.AnyNoFma.modesOn ++ [
