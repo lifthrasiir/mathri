@@ -10,12 +10,14 @@ one exception of `_cr`, are listed with the midpoint of their cell
 (`Mathri.Expm1.F32.IN.Data`, written by `tools/gen_in_cells.py … --signed --only …`); every other
 listed input is evaluated by `_cr`'s certificates. The C runs it without the rounding-mode guard
 (`Mathri.Registry.anyModesIn`).
-Without FMA the same comes first on `Mathri.Expm1.wideEN`.
+Without FMA the same comes first on `Mathri.Expm1.wideEN`. Outside its range the ends of a tiny and a huge `x`
+come first, by selects (`Mathri.Expm1.expm1fOuterFn`).
 -/
 module
 
 public import Mathri.Expm1.F32.IN.Spec
 public import Mathri.Expm1.F32.IN.Data
+public import Mathri.Expm1.F32.IN.Outer
 public import Mathri.Expm1.F32.CR.Gen
 public import Mathri.Expm1.F32.CR.GenFma
 public import Mathri.Promise.AnyModeIn
@@ -53,13 +55,17 @@ def fnCell : Mathri.IR.Fn1I := e1InFn CR.GenFma.W E H "mathri_expm1f_in_cell"
 theorem specCell (m : Mathri.IR.Mode) : Expm1Spec32In (fnCell.runM m) :=
   e1InFn_spec CR.GenFma.ok excOK sameFma exOK hashOK _ m
 
+/-- The slow path behind the ends of a tiny and a huge `x`. -/
+def rest : Mathri.IR.Fn1I := expm1fOuterFn true fnCell "expm1f_in_rest" "mathri_expm1f_in"
+
 /-- `mathri_expm1f_in` with FMA. -/
-def fn : Mathri.IR.Fn1I := Mathri.Expm1.wideInFn wideERIn wideEHn (wideEIR Mathri.Exp2.F64.CR.QuickData.T512) fnCell
+def fn : Mathri.IR.Fn1I := Mathri.Expm1.wideInFn wideERIn wideEHn (wideEIR Mathri.Exp2.F64.CR.QuickData.T512) rest
   "expm1f_in_cell" "mathri_expm1f_in"
 
 /-- **`mathri_expm1f_in` with FMA keeps its promise in every rounding mode.** -/
 theorem spec (m : Mathri.IR.Mode) : Expm1Spec32In (fn.runM m) :=
-  wideEIn_spec Mathri.Exp2.F64.CR.QuickData.tabOK Mathri.Expm1.F64.P9.Tail.tail512 specCell _ _ m
+  wideEIn_spec Mathri.Exp2.F64.CR.QuickData.tabOK Mathri.Expm1.F64.P9.Tail.tail512
+    (fun m => expm1fOuterFn_spec true (specCell m) _ _) _ _ m
 
 /-- The program on the kernel of `mathri_expm1f_cr` without FMA: the slow path. -/
 def fnCellNoFma : Mathri.IR.Fn1I := e1InFn CR.Gen.W E H "mathri_expm1f_in_cell"
@@ -67,13 +73,17 @@ def fnCellNoFma : Mathri.IR.Fn1I := e1InFn CR.Gen.W E H "mathri_expm1f_in_cell"
 theorem specCellNoFma (m : Mathri.IR.Mode) : Expm1Spec32In (fnCellNoFma.runM m) :=
   e1InFn_spec CR.Gen.ok excOK same exOK hashOK _ m
 
+/-- The slow path behind the ends of a tiny and a huge `x`. -/
+def restNoFma : Mathri.IR.Fn1I := expm1fOuterFn true fnCellNoFma "expm1f_in_nf_rest" "mathri_expm1f_in"
+
 /-- `mathri_expm1f_in` without FMA. -/
-def fnNoFma : Mathri.IR.Fn1I := Mathri.Expm1.wideInFn wideERIn wideEHn (wideENIR Mathri.Exp2.F64.CR.QuickData.T512) fnCellNoFma
+def fnNoFma : Mathri.IR.Fn1I := Mathri.Expm1.wideInFn wideERIn wideEHn (wideENIR Mathri.Exp2.F64.CR.QuickData.T512) restNoFma
   "expm1f_in_nf_cell" "mathri_expm1f_in"
 
 /-- **`mathri_expm1f_in` without FMA keeps its promise in every rounding mode.** -/
 theorem specNoFma (m : Mathri.IR.Mode) : Expm1Spec32In (fnNoFma.runM m) :=
-  wideENIn_spec Mathri.Exp2.F64.CR.QuickData.tabOK Mathri.Expm1.F64.P9.Tail.tail512 specCellNoFma _ _ m
+  wideENIn_spec Mathri.Exp2.F64.CR.QuickData.tabOK Mathri.Expm1.F64.P9.Tail.tail512
+    (fun m => expm1fOuterFn_spec true (specCellNoFma m) _ _) _ _ m
 
 /-- The enclosure with FMA. -/
 def certified : CertifiedExpm1fIn where

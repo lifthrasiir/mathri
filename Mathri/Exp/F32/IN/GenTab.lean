@@ -1,7 +1,8 @@
 /-
 `mathri_expf_in` with FMA: in round-to-nearest the table kernel of `mathri_expf_cr`
 (`Mathri.Exp.Tab.kNF`) and the neighbour test (`Mathri.FastM.fastInFn`) on `-103.1875 < x < 88.6875`;
-elsewhere, and in the other modes,
+elsewhere, and in the other modes, the ends of a
+tiny and a huge `x` by selects (`Mathri.Exp2.expOuter32_or`) in front of
 `Mathri.Exp.F32.IN.Gen`, which alone needs the axiom `Mathri.TMD.expf_cell`.
 -/
 module
@@ -9,6 +10,7 @@ module
 public import Mathri.Exp.F32.IN.Gen
 public import Mathri.Exp.F32.NearTab
 public import Mathri.Exp2.F32.IN.FastM
+public import Mathri.Exp.F32.IN.Outer
 import Mathri.F32.Class
 import Mathri.F32.Cmp
 import Mathri.F32.Word
@@ -20,26 +22,32 @@ namespace Mathri.Exp.F32.IN.GenTab
 
 open Mathri.Exp Mathri.FastM
 
-/-- The fast path: `-103.1875 < x < 88.6875`, with the tiny branch below `2^-30`. -/
-def range : InRange := ⟨0xc0e80000, 0x42bfe000, 0x30800000⟩
+/-- The fast path: `-103.1875 < x < 88.6875` and `|x|` at least `2^-30`. -/
+def range : InRange := ⟨0x30800000, 0x42b16000, 0x42ce6000⟩
 
-private theorem range_ok : range.OK (-(29 / 4)) (1535 / 16) (1 / 2 ^ 30) :=
-  ⟨by decide +kernel, by decide +kernel, by unfold range F32.wordAbs32; push_cast; norm_num,
-    by unfold range; norm_num, by unfold range; norm_num⟩
+private theorem range_ok : range.OK (1 / 2 ^ 30) (1419 / 16) (1651 / 16) :=
+  ⟨by unfold range F32.wordAbs32; push_cast; norm_num, by unfold range F32.wordAbs32; push_cast; norm_num,
+    by unfold range F32.wordAbs32; push_cast; norm_num, by decide, by decide, by decide⟩
+
+/-- What runs outside the range: the ends of a tiny and a huge `x` in front of the slow path. -/
+def rest : Mathri.IR.Fn1I := expOuterFn false Gen.fn "expf_in_rest" "mathri_expf_in"
+
+/-- What runs in the other modes: the same behind the range between them. -/
+def dir : Mathri.IR.Fn1I := expOuterFn true Gen.fn "expf_in_rest" "mathri_expf_in"
 
 /-- `mathri_expf_in` with FMA. -/
-def fn : Mathri.IR.Fn1I := fastInFn true range Mathri.Exp.Tab.kNIR Gen.fn
-  "expf_in_full" "expf_in_rest" "mathri_expf_in"
+def fn : Mathri.IR.Fn1I := fastInFn true range Mathri.Exp.Tab.kNIR Gen.fn rest dir
+  "expf_in_full" "expf_in_outer" "mathri_expf_in"
 
 /-- The promise in every rounding mode from that of the slow path (`MathriTMD` gives it without the
 axiom). -/
 theorem spec_of (hG : ∀ m, ExpSpec32In (Gen.fn.runM m)) (m : Mathri.IR.Mode) : ExpSpec32In (fn.runM m) := by
-  obtain ⟨h1, h2⟩ := fastInFn_spec true range_ok (fun ux x => Mathri.Exp.Tab.kNIR_evalM ux x)
-    (Y := fun x => Real.exp (F32.val x)) (fun m x hx => (hG m).1 x hx) (fun x hx ht => by
-      have h := fastIn_tiny hx one_pos (by rw [mul_one]; push_cast at ht; exact ht.trans (by norm_num))
-      rwa [mul_one] at h) (fun x hx hlo hhi => by
+  obtain ⟨h1, h2⟩ := fastInFn_spec true (rest := rest) (dir := dir) range_ok (fun ux x => Mathri.Exp.Tab.kNIR_evalM ux x)
+    (Y := fun x => Real.exp (F32.val x)) (fun x hx => ((Mathri.IR.Fn1I.runM_nearest Gen.fn) ▸ (hG .nearest).1) x hx)
+    (fun x hx => ((Mathri.IR.Fn1I.runM_nearest rest) ▸ (expOuterFn_spec false (hG .nearest) _ _).1) x hx)
+    (fun m x hx => (expOuterFn_spec true (hG m) _ _).1 x hx) (fun x hx hlo hhi => by
       push_cast at hlo hhi
-      obtain ⟨a, b⟩ := abs_lt.1 hhi
+      obtain ⟨a, b⟩ := hhi
       have hL := Real.log_two_gt_d9
       have hL0 : 0 < Real.log 2 := Mathri.Real.log2_pos
       have l1 : -149 + 1 / 50 ≤ F32.val x / Real.log 2 := by
@@ -52,17 +60,19 @@ theorem spec_of (hG : ∀ m, ExpSpec32In (Gen.fn.runM m)) (m : Mathri.IR.Mode) :
         have : |F32.val x| ≤ 104 := abs_le.2 ⟨by linarith only [a], by linarith only [b]⟩
         linarith only [this]) (by positivity))
         (Real.exp_pos _).le)) (Mathri.Real.exp_eq_two_rpow _) l1 l2)
-    "expf_in_full" "expf_in_rest" "mathri_expf_in" m
-  obtain ⟨-, hnan, hinf, hninf⟩ := hG m
-  refine ⟨h1, fun x hx => ?_, ?_, ?_⟩
-  · unfold fn
-    rw [h2 x (fun h => by
-      have := FloatLib.Floats.Formats.BinaryInterchange.Model.isFinite_eq_false_of_isNaN
-        (x := FloatLib.Floats.ExecFloat.Binary.toModel x) hx
-      exact Bool.false_ne_true (this.symm.trans h))]
-    exact hnan x hx
-  · unfold fn; rw [h2 _ (by decide)]; exact hinf
-  · unfold fn; rw [h2 _ (by decide)]; exact hninf
+    "expf_in_full" "expf_in_outer" "mathri_expf_in" m
+  have hout (x) (hx : ¬ F32.Fin32 x) : fn.runM m x = (if m = .nearest then rest.runM .nearest else dir.runM m) x := by
+    unfold fn; rw [h2 x hx]; split_ifs
+    · rw [Mathri.IR.Fn1I.runM_nearest]
+    · rfl
+  have hS : ExpSpec32In (if m = .nearest then rest.runM .nearest else dir.runM m) := by
+    split_ifs
+    · exact expOuterFn_spec false (hG .nearest) _ _
+    · exact expOuterFn_spec true (hG m) _ _
+  obtain ⟨-, hnan, hinf, hninf⟩ := hS
+  refine ⟨h1, fun x hx => ?_, (hout _ (by decide)).trans hinf, (hout _ (by decide)).trans hninf⟩
+  rw [hout x (F32.nan_not_fin hx)]
+  exact hnan x hx
 
 /-- **`mathri_expf_in` keeps its promise in every rounding mode.** -/
 theorem spec (m : Mathri.IR.Mode) : ExpSpec32In (fn.runM m) := spec_of Gen.spec m

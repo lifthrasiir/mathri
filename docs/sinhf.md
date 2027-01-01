@@ -220,6 +220,8 @@ Without FMA, `mathri_sinhf_in` and `mathri_coshf_in` test the mode once (`Mathri
 
 The strict axioms of these programs, `Mathri.TMD.sinhf_in_tmd` and `coshf_in_tmd` ([`Mathri/Sinh/F32/IN/TMD.lean`](../Mathri/Sinh/F32/IN/TMD.lean), `tools/tmd_sinhf.c <f> in`), take the margins of the `_cr` axioms (28 and 6 times 2<sup>-53</sup>·|F|) plus 2<sup>-150</sup>, on the words from 2<sup>-12</sup> up to the main paths' limits. They list 14 and 3 positive hard inputs with their ends, which the programs take as exceptions for both signs. The 2<sup>-150</sup> keeps `+0` out of reach of the kernels' values (`kerMain`), and `sinh x` is nonzero on a nonzero `x`.
 
+All of them give the ends of a tiny and of a huge `x` by selects, a word and its neighbour, outside the range of their kernels ([`Mathri/Sinh/F32/IN/Outer.lean`](../Mathri/Sinh/F32/IN/Outer.lean), [optimizing.md](optimizing.md#inputs-of-every-magnitude)).
+
 In the other modes, and for the SPMD versions of `mathri_tanhf_in` and the program without FMA in every mode, they run the [CellPoly](#cellpoly) kernel of `mathri_<f>_cr` in an interval shell ([`Mathri/Sinh/F32/IN/CellFn.lean`](../Mathri/Sinh/F32/IN/CellFn.lean), `CellMain.lean`, `CellSpec.lean`), under the axioms of `_cr` alone (`Mathri.TMD.sinhf_cell`, `coshf_cell`, `tanhf_cell`): the kernel's binary64 lies strictly inside the cell of `f(x)`, and its binary32 ends in the caller's mode come from one comparison and two selects (`Mathri.F32.tail2IR`). The exceptions of `_cr`, and for `cosh` the inputs `_cr` evaluates whose kernel result lies outside the cell, are listed with a binary64 inside the cell.
 
 ## Directed rounding modes

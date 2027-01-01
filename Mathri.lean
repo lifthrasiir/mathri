@@ -2795,6 +2795,7 @@ public import Mathri.Exp10.F32.IN.Data
 public import Mathri.Exp10.F32.IN.Fn
 public import Mathri.Exp10.F32.IN.Gen
 public import Mathri.Exp10.F32.IN.GenTab
+public import Mathri.Exp10.F32.IN.Outer
 public import Mathri.Exp10.F32.IN.Spec
 public import Mathri.Exp10.F32.Inst
 public import Mathri.Exp10.F32.NearTab
@@ -3147,6 +3148,7 @@ public import Mathri.Expm1.F32.Ends
 public import Mathri.Expm1.F32.IN.Data
 public import Mathri.Expm1.F32.IN.Fn
 public import Mathri.Expm1.F32.IN.Gen
+public import Mathri.Expm1.F32.IN.Outer
 public import Mathri.Expm1.F32.IN.Spec
 public import Mathri.Expm1.F32.P0.Fn
 public import Mathri.Expm1.F32.P0.Gen
@@ -3396,6 +3398,7 @@ public import Mathri.F32.NbrAt
 public import Mathri.F32.NbrFast
 public import Mathri.F32.NbrIR
 public import Mathri.F32.NbrP
+public import Mathri.F32.Outer
 public import Mathri.F32.NearClose
 public import Mathri.F32.Neg
 public import Mathri.F32.Ops
@@ -5799,6 +5802,7 @@ public import Mathri.Tgamma.F64.AnyMode.NoFma.Tail
 public import Mathri.Exp.F32.CR.TabSpec
 public import Mathri.Exp.F32.IN.GenTab
 public import Mathri.Exp.F32.IN.NoFma
+public import Mathri.Exp.F32.IN.Outer
 public import Mathri.Exp.F32.Quick
 public import Mathri.Exp.F32.QuickInst
 public import Mathri.Exp10.F32.CR.Tab
@@ -5826,6 +5830,7 @@ public import Mathri.Exp2.F32.CR.Tail8
 public import Mathri.Exp2.F32.IN.FastM
 public import Mathri.Exp2.F32.IN.GenTab
 public import Mathri.Exp2.F32.IN.NoFma
+public import Mathri.Exp2.F32.IN.Outer
 public import Mathri.Exp2.F32.Quick
 public import Mathri.Exp2.F32.QuickInst
 public import Mathri.Exp2m1.F32.CR.Tab
@@ -5861,6 +5866,7 @@ public import Mathri.Sinh.F32.CR.TabSpec
 public import Mathri.Sinh.F32.IN.GenCosh
 public import Mathri.Sinh.F32.IN.GenSinh
 public import Mathri.Sinh.F32.IN.GenTanh
+public import Mathri.Sinh.F32.IN.Outer
 public import Mathri.Sinh.F32.IN.Tab
 public import Mathri.Sinh.F32.Quad
 public import Mathri.Special.Agm.Mode

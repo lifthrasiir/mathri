@@ -222,7 +222,7 @@ private theorem gap_real {V Y e ε l s x₁ x₂ A B : ℝ} (hs : 0 < s)
   · linarith only [h, h', V2, he, hl, hV2, hs]
 
 /-- A word and the next one as `M·2^J` and `(M + 1)·2^J`. -/
-private theorem wordVal_next (a : ℕ) : ∃ M J : ℤ, -149 ≤ J ∧ 0 ≤ M ∧
+theorem wordVal_next (a : ℕ) : ∃ M J : ℤ, -149 ≤ J ∧ 0 ≤ M ∧
     M + 1 ≤ 2 ^ 24 ∧ wordVal a = M * 2 ^ J ∧ wordVal (a + 1) = (M + 1) * 2 ^ J := by
   unfold wordVal
   by_cases h : a < 2 ^ 23

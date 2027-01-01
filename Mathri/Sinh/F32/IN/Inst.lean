@@ -5,7 +5,8 @@
 like). `sinhf_in` and `coshf_in` run the earlier programs of `Mathri.Sinh.F32.IN.InstRN` in
 round-to-nearest-even, where they are faster, and the CellPoly programs in the other modes
 (`Mathri.F32.dualInFn`); `tanhf_in` runs its CellPoly program in every mode
-(the scalar code with FMA: `GenTanh`). The CellPoly programs
+(the scalar code with FMA: `GenTanh`). The ends of a tiny and a huge `x` come by selects
+(`Mathri.Sinh.F32.IN.Outer`). The CellPoly programs
 are the kernels of `mathri_<f>f_cr` (`Mathri.Sinh.F32.CR.CellPoly.Gen<F>`) inside the interval
 shells of `Mathri.Sinh.F32.IN.CellFn`, with the exceptions of `_cr` and, for `cosh`, the evaluated
 inputs of `_cr` whose kernel result lies outside the cell (its binary64 rounds alike in every mode)
@@ -16,6 +17,7 @@ module
 
 public import Mathri.Sinh.F32.IN.CellSpec
 public import Mathri.Sinh.F32.IN.InstRN
+public import Mathri.Sinh.F32.IN.Outer
 public import Mathri.F32.DualIn
 public import Mathri.Sinh.F32.CR.CellPoly.GenSinh
 public import Mathri.Sinh.F32.CR.CellPoly.GenCosh
@@ -48,10 +50,13 @@ theorem cellSpec (m : Mathri.IR.Mode) : SinhSpec32In (cell.runM m) :=
   hcpInSinhFn_spec ok Mathri.TMD.sinhf_cell exc cov same hashOK _ m
 
 /-- The earlier program in round-to-nearest-even, the CellPoly program in the other modes. -/
-def fn : Mathri.IR.Fn1I := F32.dualInFn "mathri_sinhf_in" InstRN.sinhf_in.fn cell
+def fn : Mathri.IR.Fn1I := F32.dualInFn "mathri_sinhf_in"
+  (sinhfOuterFn true InstRN.sinhf_in.fn "sinhf_in_nf_rest" "mathri_sinhf_in") (sinhfOuterFn true cell "sinhf_in_nf_dir" "mathri_sinhf_in")
 
 theorem spec (m : Mathri.IR.Mode) : SinhSpec32In (fn.runM m) :=
-  F32.dualInFn_spec _ _ InstRN.sinhf_in.sound (fun m _ => cellSpec m) m
+  F32.dualInFn_spec _ _ ((Mathri.IR.Fn1I.runM_nearest _) ▸ sinhfOuterFn_spec true
+    ((Mathri.IR.Fn1I.runM_nearest _).symm ▸ InstRN.sinhf_in.sound) _ _)
+    (fun m _ => sinhfOuterFn_spec true (cellSpec m) _ _) m
 
 end S
 
@@ -104,10 +109,13 @@ theorem cellSpec (m : Mathri.IR.Mode) : CoshSpec32In (cell.runM m) :=
   hcpInCoshFn_spec ok Mathri.TMD.coshf_cell exc cov same hashIn _ m
 
 /-- The earlier program in round-to-nearest-even, the CellPoly program in the other modes. -/
-def fn : Mathri.IR.Fn1I := F32.dualInFn "mathri_coshf_in" InstRN.coshf_in.fn cell
+def fn : Mathri.IR.Fn1I := F32.dualInFn "mathri_coshf_in"
+  (coshfOuterFn true InstRN.coshf_in.fn "coshf_in_nf_rest" "mathri_coshf_in") (coshfOuterFn true cell "coshf_in_nf_dir" "mathri_coshf_in")
 
 theorem spec (m : Mathri.IR.Mode) : CoshSpec32In (fn.runM m) :=
-  F32.dualInFn_spec _ _ InstRN.coshf_in.sound (fun m _ => cellSpec m) m
+  F32.dualInFn_spec _ _ ((Mathri.IR.Fn1I.runM_nearest _) ▸ coshfOuterFn_spec true
+    ((Mathri.IR.Fn1I.runM_nearest _).symm ▸ InstRN.coshf_in.sound) _ _)
+    (fun m _ => coshfOuterFn_spec true (cellSpec m) _ _) m
 
 end C
 
@@ -139,10 +147,16 @@ theorem cov : hcpCover Mathri.TMD.tanhfCellNear
     ((ev0 ++ ev1 ++ ev2).map Prod.fst ++ E.map Prod.fst) = true := cover
 theorem same : hcpEvSame E (ev0 ++ ev1 ++ ev2) = true := by decide +kernel
 
-def fn : Mathri.IR.Fn1I := hcpInFn W .tanh E H "mathri_tanhf_in"
+/-- The CellPoly program. -/
+def cell : Mathri.IR.Fn1I := hcpInFn W .tanh E H "mathri_tanhf_in"
 
-theorem spec (m : Mathri.IR.Mode) : TanhSpec32In (fn.runM m) :=
+theorem cellSpec (m : Mathri.IR.Mode) : TanhSpec32In (cell.runM m) :=
   hcpInTanhFn_spec ok Mathri.TMD.tanhf_cell exc cov same hashOK _ m
+
+/-- The CellPoly program behind the ends of a tiny and a huge `x`. -/
+def fn : Mathri.IR.Fn1I := tanhfOuterFn true cell "tanhf_in_nf_rest" "mathri_tanhf_in"
+
+theorem spec (m : Mathri.IR.Mode) : TanhSpec32In (fn.runM m) := tanhfOuterFn_spec true (cellSpec m) _ _
 
 end T
 
