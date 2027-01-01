@@ -2,7 +2,7 @@
 What the one-division programs of the binary64 `asinh`, `acosh` and `atanh` in the caller's mode
 (`Mathri.Asinh.F64.AnyMode.OneDivFn`) do with `log(X + T)` (`Mathri.Log.lcrDD_front`), for `X + T` near `Z`:
 
-* `odFix`: the faithful sum (`odFix_spec`);
+* `odFix`: the faithful sum (`odFix_spec`), and `odBias` where it is positive, which is faster (`odBias_spec`);
 * `odTest`: NaN or the value rounded in the mode, with the sign of a binary64 `x` put on `h` and `l`
   before the test, as a directed mode is not odd (`odTest_spec`);
 * `odTiny`: `x ± 2^-60·x`, one operation, for a function that close to `x` (`odTiny_spec`).
@@ -13,6 +13,7 @@ public import Mathri.Log.F64.AnyMode.DD
 public import Mathri.Log1p.F64.AnyMode.Fn
 public import Mathri.Log.F64.CR.FastData
 public import Mathri.Asinh.F64.AnyMode.OneDiv
+public import Mathri.F64.ModeBias
 import Mathri.F64.TinyStep
 import Mathri.F64.ModeDD
 import Mathri.F64.ModeZiv
@@ -46,6 +47,9 @@ noncomputable def odE (m : Mode) (X : Binary64) : Binary64 := lcrE m wOdE (lcrV 
 
 /-- `log(X + T)`, faithful. -/
 noncomputable def odFix (m : Mode) (X T : Binary64) : Binary64 := fixDD m (odH m X) (odL m X T)
+
+/-- `log(X + T)`, faithful where it is positive. -/
+noncomputable def odBias (m : Mode) (X T : Binary64) : Binary64 := biasDD m (odH m X) (odL m X T)
 
 /-- `log(X + T)` with the sign of `x` and the rounding test. -/
 noncomputable def odTest (m : Mode) (X T x : Binary64) : Binary64 :=
@@ -106,6 +110,17 @@ theorem odHLIR_evalM (m : Mode) (pool : Nat → Binary32) {Γ : List Ty} {t : Ty
     (lcrDDIR odP (odHLIR fin)).evalM m pool (.cons X (.cons T ρ)) = r := by
   rw [lcrDDIR_evalM, ← hf]
   simp only [odHLIR, Exp.evalM, Env.get]
+  rfl
+
+/-- `odBias` on `[X, T, …]`. -/
+def odBiasIR {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) .f64 :=
+  -- [e, l, v2, l0, h, …]
+  lcrDDIR odP (odHLIR (.let_ "h'" (v# 4) (.let_ "l'" (v# 2) biasDDIR)))
+
+theorem odBiasIR_evalM (m : Mode) (pool : Nat → Binary32) {Γ : List Ty} (X T : Binary64) (ρ : Env Γ) :
+    odBiasIR.evalM m pool (.cons X (.cons T ρ)) = odBias m X T := by
+  refine odHLIR_evalM m pool X T _ fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => ?_
+  simp only [Exp.evalM, Env.get, biasDDIR_evalM]
   rfl
 
 /-- The test, with the sign of `x`, the second variable after `[X, T]`. -/
@@ -169,6 +184,38 @@ theorem odFix_spec {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {
     (A : DdArg X T Z) (hZ0 : 0 < Z) (hY : 1 / 2 ^ 27 ≤ |Real.log Z|) :
     Fin64 (odFix m X T) ∧ |val (odFix m X T) - Real.log Z| ≤ ulp (Real.log Z) :=
   (od_gen m A hZ0 hY).2 hm
+
+/-- **The faithful sum of a positive logarithm.** -/
+theorem odBias_spec {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {X T : Binary64} {Z : ℝ}
+    (A : DdArg X T Z) (hZ0 : 0 < Z) (hY : 1 / 2 ^ 27 ≤ Real.log Z) :
+    Fin64 (odBias m X T) ∧ |val (odBias m X T) - Real.log Z| ≤ ulp (Real.log Z) := by
+  have hY' := hY.trans (le_abs_self _)
+  have hw := (lcrDD_front m Mathri.Log.F64.CR.FastData.all A.fX A.fT A.h0 A.h1 A.hT hZ0 A.hZ hY').2.2
+  have H := (od_gen m A hZ0 hY').1
+  have h1 := H.hh; have h2 := H.hE; have h3 := H.hL; have h4 := H.hH
+  have fh : Fin64 (odH m X) := H.fh
+  have fl : Fin64 (odL m X T) := H.fl
+  change RndM (val (odH m X)) _ at h1
+  change |val (odH m X) + val (odL m X T) - _| ≤ _ at h2
+  change |val (odL m X T)| ≤ _ at h3
+  change |val (odH m X)| ≤ _ at h4
+  rw [RndM] at h1
+  push_cast at h2 h3
+  set st := val (lcrS m odP X) + val (lcrV m odP X)
+  set w := val (lcrV m odP X) * val (lcrV m odP X)
+  have st0 := abs_nonneg st
+  obtain ⟨a1, a2⟩ := abs_le.1 h1
+  obtain ⟨b1, b2⟩ := abs_le.1 h2
+  obtain ⟨c1, c2⟩ := abs_le.1 h3
+  obtain ⟨d1, d2⟩ := abs_le.1 h4
+  have hst : 0 < st := by
+    by_contra hc
+    rw [abs_of_nonpos (not_lt.1 hc)] at *
+    linarith only [a2, b1, c2, hw, hY, not_lt.1 hc]
+  rw [abs_of_pos hst] at *
+  have hlo : 99 / 100 * st ≤ val (odH m X) := by linarith only [a1, b1, c2, hw, hY, hst]
+  refine biasDD_faithful hm fh fl (by linarith only [hlo, a2, b1, c2, hw, hY, hst]) (by linarith only [d2])
+    (h3.trans (by linarith only [hlo, hw, hst])) (h2.trans (by linarith only [hlo, hw, hst]))
 
 /-- **The test** without a sign. -/
 theorem odTestP_spec (m : Mode) {X T : Binary64} {Z : ℝ} (A : DdArg X T Z) (hZ0 : 0 < Z)
