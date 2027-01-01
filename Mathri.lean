@@ -3433,6 +3433,7 @@ public import Mathri.F32.RndB
 public import Mathri.F32.Sign
 public import Mathri.F32.Step
 public import Mathri.F32.Tight
+public import Mathri.F32.TinyFma
 public import Mathri.F32.Quick
 public import Mathri.F64.Abs
 public import Mathri.F64.Bits
@@ -5326,6 +5327,7 @@ public import Mathri.Sinh.F32.Cell
 public import Mathri.Sinh.F32.CellTanh
 public import Mathri.Sinh.F32.Clamp
 public import Mathri.Sinh.F32.CR.CellPoly.Inst
+public import Mathri.Sinh.F32.CR.Ends
 public import Mathri.Sinh.F32.CR.GenCosh
 public import Mathri.Sinh.F32.CR.GenSinh
 public import Mathri.Sinh.F32.CR.GenTanh
@@ -5360,6 +5362,7 @@ public import Mathri.Sinh.F32.P0.Spec
 public import Mathri.Sinh.F32.P0.TanhKernel
 public import Mathri.Sinh.F32.P0.TanhSpec
 public import Mathri.Sinh.F32.P0.DirInst
+public import Mathri.Sinh.F32.P0.DirTab
 public import Mathri.Sinh.F32.P17.Coef
 public import Mathri.Sinh.F32.P17.GenTanh
 public import Mathri.Sinh.F32.P17.NoFma.GenTanh
