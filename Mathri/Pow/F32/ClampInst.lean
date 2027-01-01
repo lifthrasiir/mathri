@@ -17,30 +17,6 @@ namespace Mathri.Pow.F32.ClampInst
 
 open Mathri.Pow Mathri.Pow.F32.Fast Mathri.Pow.F32.Clamp
 
-def powf_p0_f64 : CertifiedPowf :=
-  powfPNc Log2.F64.Inst.inst.tab Exp2.F64.P0.Data.tab256OK (t0_pn le_rfl) "mathri_powf_p0_f64" "powf_p0_full"
-    "Mathri.Pow.F32.ClampInst.powf_p0_f64" P0.Inst.powf_p0 (by decide)
-
-def powf_p7 : CertifiedPowf :=
-  powfPNc Log2.F64.Inst.inst.tab Exp2.F64.P0.Data.tab256OK t7_pn "mathri_powf_p7" "powf_p0_full"
-    "Mathri.Pow.F32.ClampInst.powf_p7" P0.Inst.powf_p0 (by decide)
-
-def powf_p14_f64 : CertifiedPowf :=
-  powfPNc Log2.F64.Inst.inst.tab Exp2.F64.P0.Data.tab256OK t14_pn "mathri_powf_p14_f64" "powf_p0_full"
-    "Mathri.Pow.F32.ClampInst.powf_p14_f64" P0.Inst.powf_p0 (by decide)
-
-def powrf_p0_f64 : CertifiedPowrf :=
-  powrfPNc Log2.F64.Inst.inst.tab Exp2.F64.P0.Data.tab256OK (t0_pn le_rfl) "mathri_powrf_p0_f64" "powrf_p0_full"
-    "Mathri.Pow.F32.ClampInst.powrf_p0_f64" P0.Inst.powrf_p0 (by decide)
-
-def powrf_p7 : CertifiedPowrf :=
-  powrfPNc Log2.F64.Inst.inst.tab Exp2.F64.P0.Data.tab256OK t7_pn "mathri_powrf_p7" "powrf_p0_full"
-    "Mathri.Pow.F32.ClampInst.powrf_p7" P0.Inst.powrf_p0 (by decide)
-
-def powrf_p14_f64 : CertifiedPowrf :=
-  powrfPNc Log2.F64.Inst.inst.tab Exp2.F64.P0.Data.tab256OK t14_pn "mathri_powrf_p14_f64" "powrf_p0_full"
-    "Mathri.Pow.F32.ClampInst.powrf_p14_f64" P0.Inst.powrf_p0 (by decide)
-
 def pownf_p0_f64 : CertifiedPownf :=
   pownfPNc Log2.F64.Inst.inst.tab Exp2.F64.P0.Data.tab256OK (t0_pn le_rfl) "mathri_pownf_p0_f64" "pownf_p0_full"
     "Mathri.Pow.F32.ClampInst.pownf_p0_f64" P0.Inst.pownf_p0 (by decide)

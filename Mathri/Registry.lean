@@ -501,6 +501,7 @@ public import Mathri.Pow.F32.FastInst
 public import Mathri.Pow.F32.P14.NoFma
 public import Mathri.Pow.F32.NoFma
 public import Mathri.Pow.F32.ClampInst
+public import Mathri.Pow.F32.ShortInst
 public import Mathri.Pow.F32.ClampCRInst
 public import Mathri.Pow.F64.P0.FsInst
 public import Mathri.Pow.F64.P12.LiteInst
@@ -508,6 +509,7 @@ public import Mathri.Pow.F64.P25.Inst
 public import Mathri.Pow.F64.NoFma
 public import Mathri.Pow.F64.SelInst
 public import Mathri.Pow.F64.SelP0Inst
+public import Mathri.Pow.F64.EarlyInst
 public import Mathri.Pow.F64.SelCRInst
 public import Mathri.Pow.F64.IN.FsInst
 public import Mathri.Rootn.Promise
@@ -688,6 +690,7 @@ public import Mathri.Compoundn.F32.AnyMode.Fn
 public import Mathri.Atan2.F32.AnyMode.CrFn
 public import Mathri.Atanpi.F32.AnyMode.Atan2
 public import Mathri.Pow.F64.AnyMode.Inst
+public import Mathri.Pow.F64.AnyMode.Early
 public import Mathri.Rootn.F64.AnyMode.Inst
 public import Mathri.Compoundn.F64.AnyMode.Inst
 public import Mathri.Expm1.F64.AnyMode.WideInst
@@ -697,6 +700,7 @@ public import Mathri.Sinh.F64.AnyMode.P2Inst
 public import Mathri.Sinh.F64.AnyMode.FullCr
 public import Mathri.Atan.F64.AnyMode.Inst
 public import Mathri.Pow.F32.AnyMode.Inst
+public import Mathri.Pow.F32.AnyMode.LiteInst
 public import Mathri.Pow.F32.AnyMode.Pown
 public import Mathri.Rootn.F32.AnyMode.Fn
 public import Mathri.Cos.F64.AnyMode.Inst
@@ -1636,12 +1640,12 @@ def acosf : Fam where
 def powf : Fam where
   F := Pow.powf
   ladder := [
-    rungAt (.p 14) (prog Pow.ofPowf Pow.F32.ClampInst.powf_p14_f64)
+    rungAt (.p 14) (prog Pow.ofPowf Pow.F32.ShortInst.powf_p14_f64)
       (prog Pow.ofPowf Pow.F32.P14.Inst.powf_p14),
-    rungAt (.p 9) (prog Pow.ofPowf Pow.F32.ClampInst.powf_p7)
+    rungAt (.p 9) (prog Pow.ofPowf Pow.F32.ShortInst.powf_p7)
       (prog Pow.ofPowf Pow.F32.P9.Inst.powf_p9),
-    prog Pow.ofPowf Pow.F32.ClampInst.powf_p7,
-    prog Pow.ofPowf Pow.F32.ClampInst.powf_p0_f64,
+    prog Pow.ofPowf Pow.F32.ShortInst.powf_p7,
+    prog Pow.ofPowf Pow.F32.ShortInst.powf_p0_f64,
     prog Pow.ofPowfCR Pow.F32.ClampCRInst.powf_cr]
   ladderNoFma := [
     rungAt (.p 14) (prog Pow.ofPowf Pow.F32.ClampInst.NoFma.powf_p14_f64)
@@ -1681,12 +1685,12 @@ def pownf : Fam where
 def powrf : Fam where
   F := Pow.powrf
   ladder := [
-    rungAt (.p 14) (prog Pow.ofPowrf Pow.F32.ClampInst.powrf_p14_f64)
+    rungAt (.p 14) (prog Pow.ofPowrf Pow.F32.ShortInst.powrf_p14_f64)
       (prog Pow.ofPowrf Pow.F32.P14.Inst.powrf_p14),
-    rungAt (.p 9) (prog Pow.ofPowrf Pow.F32.ClampInst.powrf_p7)
+    rungAt (.p 9) (prog Pow.ofPowrf Pow.F32.ShortInst.powrf_p7)
       (prog Pow.ofPowrf Pow.F32.P9.Inst.powrf_p9),
-    prog Pow.ofPowrf Pow.F32.ClampInst.powrf_p7,
-    prog Pow.ofPowrf Pow.F32.ClampInst.powrf_p0_f64,
+    prog Pow.ofPowrf Pow.F32.ShortInst.powrf_p7,
+    prog Pow.ofPowrf Pow.F32.ShortInst.powrf_p0_f64,
     prog Pow.ofPowrfCR Pow.F32.ClampCRInst.powrf_cr]
   ladderNoFma := [
     rungAt (.p 14) (prog Pow.ofPowrf Pow.F32.ClampInst.NoFma.powrf_p14_f64)
@@ -2660,8 +2664,9 @@ def atan2 : Fam where
 
 def pow : Fam where
   F := Pow.pow
-  ladder := [prog Pow.ofPow Pow.F64.SelInst.pow_p25, prog Pow.ofPow Pow.F64.SelInst.pow_p12,
-    prog Pow.ofPow Pow.F64.SelP0Inst.pow_p0, progV Pow.ofPowCR Pow.F64.CR.LnInst.pow_cr Pow.F64.SelCRInst.pow_cr]
+  ladder := [progV Pow.ofPow Pow.F64.EarlyInst.pow_p25 Pow.F64.SelInst.pow_p25,
+    progV Pow.ofPow Pow.F64.EarlyInst.pow_p12 Pow.F64.SelInst.pow_p12,
+    progV Pow.ofPow Pow.F64.EarlyInst.pow_p0 Pow.F64.SelP0Inst.pow_p0, progV Pow.ofPowCR Pow.F64.CR.LnInst.pow_cr Pow.F64.SelCRInst.pow_cr]
   ladderNoFma := [prog Pow.ofPow Pow.F64.SelInst.NoFma.pow_p25,
     prog Pow.ofPow Pow.F64.SelInst.NoFma.pow_p12,
     prog Pow.ofPow Pow.F64.SelP0Inst.NoFma.pow_p0,
@@ -2680,7 +2685,8 @@ def powr : Fam where
 
 def pown : Fam where
   F := Pow.pown
-  ladder := [prog Pow.ofPown Pow.F64.SelInst.pown_p25, prog Pow.ofPown Pow.F64.SelInst.pown_p12,
+  ladder := [progV Pow.ofPown Pow.F64.EarlyInst.pown_p25 Pow.F64.SelInst.pown_p25,
+    progV Pow.ofPown Pow.F64.EarlyInst.pown_p12 Pow.F64.SelInst.pown_p12,
     prog Pow.ofPown Pow.F64.SelP0Inst.pown_p0, progV Pow.ofPownCR Pow.F64.CR.LnInst.pown_cr Pow.F64.SelCRInst.pown_cr]
   ladderNoFma := [prog Pow.ofPown Pow.F64.SelInst.NoFma.pown_p25,
     prog Pow.ofPown Pow.F64.SelInst.NoFma.pown_p12,
@@ -5525,13 +5531,13 @@ def tryModes : List TryMode :=
     Hypot.F64.AnyMode.Inst.p1Scalar, Hypot.F64.Direct.altP45, Hypot.F64.Direct.altP45Scalar,
     Hypot.F64.Direct.altP49, Hypot.F64.Direct.altP49Scalar,
     Hypot.F32.AnyMode.Inst.p1, Hypot.F32.AnyMode.Inst.p20,
-    Pow.F32.Any.powf_p9, Pow.F32.Any.powf_p14, Pow.F32.Any.powrf_p9,
-    Pow.F32.Any.powrf_p14, Pow.F32.Any.pownf_p0, Pow.F32.Any.pownf_p7,
+    Pow.F32.Any.Lite.powf_p0_f64, Pow.F32.Any.Lite.powf_p7, Pow.F32.Any.Lite.powf_p9, Pow.F32.Any.Lite.powf_p14, Pow.F32.Any.Lite.powf_p14_f64,
+    Pow.F32.Any.Lite.powrf_p0_f64, Pow.F32.Any.Lite.powrf_p7, Pow.F32.Any.Lite.powrf_p9, Pow.F32.Any.Lite.powrf_p14, Pow.F32.Any.Lite.powrf_p14_f64, Pow.F32.Any.pownf_p0, Pow.F32.Any.pownf_p7,
     Pow.F32.Any.pownf_p9, Pow.F32.Any.pownf_p14, Pow.F32.Any.pownf_p14_f64, Rootn.F32.Any.rootnf_p0,
     Rootn.F32.Any.rootnf_p7, Rootn.F32.Any.rootnf_p14, Rootn.F32.Any.rootnf_p14_f64,
-    Pow.F64.AnyMode.Inst.pow_p0, Pow.F64.AnyMode.Inst.pow_p12, Pow.F64.AnyMode.Inst.pow_p25,
-    Pow.F64.AnyMode.Inst.powr_p0, Pow.F64.AnyMode.Inst.powr_p12, Pow.F64.AnyMode.Inst.powr_p25,
-    Pow.F64.AnyMode.Inst.pown_p0, Pow.F64.AnyMode.Inst.pown_p12, Pow.F64.AnyMode.Inst.pown_p25,
+    Pow.F64.AnyMode.Early.pow_p0, Pow.F64.AnyMode.Early.pow_p12, Pow.F64.AnyMode.Early.pow_p25,
+    Pow.F64.AnyMode.Inst.powr_p0, Pow.F64.AnyMode.Early.powr_p12, Pow.F64.AnyMode.Early.powr_p25,
+    Pow.F64.AnyMode.Inst.pown_p0, Pow.F64.AnyMode.Early.pown_p12, Pow.F64.AnyMode.Early.pown_p25,
     Rootn.F64.AnyMode.Inst.rootn_p0, Rootn.F64.AnyMode.Inst.rootn_p12, Rootn.F64.AnyMode.Inst.rootn_p25,
     Compoundn.F64.AnyMode.Inst.compoundn_p0, Compoundn.F64.AnyMode.Inst.compoundn_p12,
     Compoundn.F64.AnyMode.Inst.compoundn_p25,
@@ -5660,9 +5666,6 @@ def library : Entries where
     Hypot.F32.AnyMode.Inst.altDir]
   tryModes := tryModes
   tryModesNoFma := tryModesNoFma ++ Registry.AnyNoFma.tryModes
-  trySplit :=
-    [Pow.F32.Any.powf_p0, Pow.F32.Any.powf_p7, Pow.F32.Any.powf_p14_f64,
-     Pow.F32.Any.powrf_p0, Pow.F32.Any.powrf_p7, Pow.F32.Any.powrf_p14_f64]
   trySplitNoFma :=
     [Pow.F32.Any.NoFma.powf_p0, Pow.F32.Any.NoFma.powf_p7, Pow.F32.Any.NoFma.powf_p14_f64,
      Pow.F32.Any.NoFma.powrf_p0, Pow.F32.Any.NoFma.powrf_p7, Pow.F32.Any.NoFma.powrf_p14_f64]

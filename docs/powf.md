@@ -93,6 +93,8 @@ The shells (`Shell.lean`, `ShellN.lean`, `ShellR.lean`) handle the special value
 
 `2^155` and `2^-155` round to `+∞` and `+0` as every power beyond them does, and the conversion of `E` to binary32 raises the overflow or underflow of the result. The gate is one test on words: `|x|` normal, `y` finite, and `x > 0` or `|y| ≥ 2^24`, where `y` is even (`powrf`: `x > 0`; `pownf`: every `n`). `pownf` xors the sign of `x`, for an odd `n`, into the word of `Tn`.
 
+With FMA the `_pN` of `powf` and `powrf` reach the same values in fewer steps (`ShortKer.lean`, `ShortInst.lean`): nothing clamps `t`, and one select at the end takes `+∞` or `+0` for `|t| ≥ 155`, whatever `E` is there, so no operation waits for the two comparisons (`end_eq`); and the reduction takes the exponent off the binary32 word of `|x|` before the conversion instead of after it, which saves a move between the register files (`z32_ext`). `powfS` and `powrfS` are proved equal to the functions with the clamp, and take their promises from them.
+
 `_cr` goes cold where the rounding test on `E` fails, and, by one more compare on the word that holds `RN(128·tc)`, for `-151.5 ≤ t < -125`, where the result is subnormal and the test does not apply. On about 60 million pairs its overflow, underflow, invalid and divide-by-zero flags are those of the program before; it may raise inexact for `y = 0` or `n = 0`.
 
 The proofs: `ClampRed.lean`, `ClampFns.lean`, `ClampInst.lean`, `ClampCR.lean`, `ClampCRInst.lean`; no axiom beyond those of the programs called cold, which are those of the next sections.
@@ -149,6 +151,8 @@ The programs `powf_p9` and `powf_p14` (and the same for `pownf` and `powrf`) are
       t = RN32(y·L)
       if |t| < 125          2^t by the fast path of exp2f_p6 (degree 4)
     otherwise               the faithful p0 program on (x, y), as a cold function
+
+With FMA the cold function of the SPMD versions is not the `p0` program but one vector call of [One kernel](#one-kernel) (`_p7`, `_p14_f64`): on inputs of every magnitude most vectors have a lane outside, and the `p0` program took them one by one.
 
 The bounds on `y` keep `y·L` normal, so the fast path raises no spurious overflow or underflow. Since `|t|` reaches 125, the relative error `ρ` of `L` grows into `2^(126ρ) - 1` in the result (`pz_real` in `PnErr.lean`): with `ρ = 2^-22` that is about `2^8.8` ulp, with `ρ = 2^-17` about `2^13.5`. Measured (`10^9` pairs aimed at large `|y·log2 x|` and `x` near 1), the largest errors are `2^7.4` and `2^10.8` ulp. Their FMA-free variants follow.
 
@@ -218,7 +222,9 @@ The axiom covers `powrf` too: on its domain (`x > 0`), `powrf(x, y)` is `powf(x,
 
 ## The interval versions and the directed modes
 
-Outside round-to-nearest, `powf`, `powrf` and `pownf` first run another program in the caller's mode ([`Mathri/Pow/F32/AnyMode/`](../Mathri/Pow/F32/AnyMode/), [why](../DEVELOPING.md#no-change-of-mode-in-the-directed-modes)), in binary64: `log2 x` within 200·2<sup>-53</sup> relatively (`logM_spec`), its product with `y`, and `2^t` within 2<sup>-45</sup> (`expM_spec`). The `pN` round the result on its word, with FMA or without; `cr` returns it if `(1 ± 2^-37)` times it round to one value (`pownf_cr` only with FMA). The faithful kernels of `powf` and `powrf` clamp `t = y·log2 |x|` to `[-152, 128]`, and `cr` rounds the two ends for `2^-30 ≤ |t| < 125` ([`Clamp.lean`](../Mathri/Pow/F32/AnyMode/Clamp.lean)). For `powf` and `powrf` it covers normal `x > 0` other than 1, for `pownf` the negative `x` too. The other arguments, and one in some thousands where the test of `cr` fails, are what follows.
+Outside round-to-nearest, `powf`, `powrf` and `pownf` first run another program in the caller's mode ([`Mathri/Pow/F32/AnyMode/`](../Mathri/Pow/F32/AnyMode/), [why](../DEVELOPING.md#no-change-of-mode-in-the-directed-modes)), in binary64: `log2 x` within 200·2<sup>-53</sup> relatively (`logM_spec`), its product with `y`, and `2^t` within 2<sup>-45</sup> (`expM_spec`). The `pN` round the result on its word, with FMA or without; `cr` returns it if `(1 ± 2^-37)` times it round to one value (`pownf_cr` only with FMA). The faithful kernels of `powf` and `powrf` without FMA clamp `t = y·log2 |x|` to `[-152, 128]`, and `cr` rounds the two ends for `2^-30 ≤ |t| < 125` ([`Clamp.lean`](../Mathri/Pow/F32/AnyMode/Clamp.lean)). For `powf` and `powrf` it covers normal `x > 0` other than 1, for `pownf` the negative `x` too. The other arguments, and one in some thousands where the test of `cr` fails, are what follows.
+
+With FMA, the `pN` of `powf` and `powrf` have kernels of their own (`LiteKer.lean`, `LiteEnd.lean`, `LiteInst.lean`), scalar and SPMD: the logarithms and the exponentials of their round-to-nearest programs, the latter on a table of 256 rows, which keeps `|r| ≤ 1/256` where the modes round to one side. They do not clamp `t`: one select at the end takes the overflow and the underflow, so nothing waits for it. `y = 0` and `|x| = 1` are not special, as `t` is a zero there and the result `1` in every mode. `_p0_f64` rounds the binary64 result to 24 bits to nearest on its word, then converts it in the mode (`n24`, `Near24.lean`): next to a binary32 the conversion alone could be more than an ulp off, and this cannot pass either neighbour of `x^y` (`n24_close`).
 
 The scalar `pN` programs of `powf` and `powrf` test the magnitude of `y` before running the kernel ([`Scalar.lean`](../Mathri/Pow/F32/AnyMode/Scalar.lean)). On the same domain, `2^-24 ≤ |log2 |x|| ≤ 128`, which gives two shortcuts.
 

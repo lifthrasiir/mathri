@@ -181,7 +181,7 @@ private theorem close_of {z : Binary32} {r : ℝ} {p : ℤ} (hp : 0 ≤ p) (f : 
     (one_le_zpow₀ (by norm_num) hp))⟩
 
 /-- `+∞` is within an ulp of a real next to the threshold or past it. -/
-private theorem inf_close {r : ℝ} {p : ℤ} (hp : 0 ≤ p)
+theorem inf_close {r : ℝ} {p : ℤ} (hp : 0 ≤ p)
     (h : 2 ^ 128 - 2 ^ 104 - 2 ^ 103 ≤ r) : Close32 (w32 0x7f800000) r p := by
   have r0 : (0 : ℝ) < r := lt_of_lt_of_le (by norm_num) h
   have u : (2 : ℝ) ^ 104 ≤ F32.ulp r := by
@@ -198,7 +198,7 @@ private theorem inf_close {r : ℝ} {p : ℤ} (hp : 0 ≤ p)
     linarith only [h, u, u2, show (0 : ℝ) < 2 ^ 103 by positivity, show (2 : ℝ) ^ 103 < 2 ^ 104 by norm_num]
 
 /-- The largest finite binary32 is within an ulp of a real next to it. -/
-private theorem max_close {r : ℝ} {p : ℤ} (hp : 0 ≤ p)
+theorem max_close {r : ℝ} {p : ℤ} (hp : 0 ≤ p)
     (h1 : 2 ^ 128 - 2 ^ 104 - 2 ^ 103 ≤ r) (h2 : r ≤ 2 ^ 128 + 2 ^ 103) :
     Close32 (w32 0x7f7fffff) r p := by
   have r0 : (0 : ℝ) < r := lt_of_lt_of_le (by norm_num) h1

@@ -361,27 +361,7 @@ def powrfDir : TryDir := powrfTryDir false "mathri_powrf_cr_any" "Mathri.Pow.F32
 
 /-! ## The instances -/
 
-def powf_p0 : TrySplit := tryPowfSplit ClampInst.powf_p0_f64 (by decide) false "mathri_powf_p0_any"
-  "Mathri.Pow.F32.Any.powf_p0"
-def powf_p7 : TrySplit := tryPowfSplit ClampInst.powf_p7 (by decide) false "mathri_powf_p7_any"
-  "Mathri.Pow.F32.Any.powf_p7"
-def powf_p9 : TryMode := tryPowf false P9.Inst.powf_p9 (by decide) false "mathri_powf_p9_any"
-  "Mathri.Pow.F32.Any.powf_p9"
-def powf_p14 : TryMode := tryPowf false P14.Inst.powf_p14 (by decide) false "mathri_powf_p14_any"
-  "Mathri.Pow.F32.Any.powf_p14"
-def powf_p14_f64 : TrySplit := tryPowfSplit ClampInst.powf_p14_f64 (by decide) false
-  "mathri_powf_p14_f64_any" "Mathri.Pow.F32.Any.powf_p14_f64"
-
-def powrf_p0 : TrySplit := tryPowrfSplit ClampInst.powrf_p0_f64 (by decide) false "mathri_powrf_p0_any"
-  "Mathri.Pow.F32.Any.powrf_p0"
-def powrf_p7 : TrySplit := tryPowrfSplit ClampInst.powrf_p7 (by decide) false "mathri_powrf_p7_any"
-  "Mathri.Pow.F32.Any.powrf_p7"
-def powrf_p9 : TryMode := tryPowrf false P9.Inst.powrf_p9 (by decide) false "mathri_powrf_p9_any"
-  "Mathri.Pow.F32.Any.powrf_p9"
-def powrf_p14 : TryMode := tryPowrf false P14.Inst.powrf_p14 (by decide) false "mathri_powrf_p14_any"
-  "Mathri.Pow.F32.Any.powrf_p14"
-def powrf_p14_f64 : TrySplit := tryPowrfSplit ClampInst.powrf_p14_f64 (by decide) false
-  "mathri_powrf_p14_f64_any" "Mathri.Pow.F32.Any.powrf_p14_f64"
+/-! Those of the `pN` with FMA are in `Mathri.Pow.F32.AnyMode.LiteInst`. -/
 
 namespace NoFma
 

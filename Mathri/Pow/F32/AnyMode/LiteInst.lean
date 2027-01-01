@@ -1,5 +1,5 @@
 /-
-What `mathri_powf_p7`, `_p9`, `_p14` and `_p14_f64`, and those of `powrf`, try outside round-to-nearest with FMA: the
+What `mathri_powf_p0_f64`, `_p7`, `_p9`, `_p14` and `_p14_f64`, and those of `powrf`, try outside round-to-nearest with FMA: the
 short kernels of `Mathri.Pow.F32.AnyMode.LiteKer` in place of the faithful one of `Mathri.Pow.F32.AnyMode.Clamp`, on the
 same arguments and on `y = 0` and `|x| = 1`, where the result is exactly `1`. `p7` and `p9` take the logarithm of `p7`, the others that of `p14`. The kernel is short enough to run for a tiny or
 a huge `y` too, without the shortcut `Mathri.Pow.F32.Any.Scalar.shortcut` of the faithful one.
@@ -8,6 +8,7 @@ module
 
 public import Mathri.Pow.F32.AnyMode.LiteEnd
 public import Mathri.Pow.F32.AnyMode.Inst
+public import Mathri.Pow.F32.ShortInst
 import Mathri.Pow.F32.AnyMode.Poly
 import Mathri.Pow.F32.FastFns
 import Mathri.Pow.F32.ClampFns
@@ -33,43 +34,37 @@ set_option exponentiation.threshold 2000
 local notation "consts" => (fun w => (ExecFloat.Binary.ofNatBits w : Binary32))
 
 /-- `t = y·log2 |x|` and the ending, on the arguments of the gate `g`. -/
-def workIR (d : Bool) (T : List (BitVec 64)) : Exp [.f32, .f32] .f32 :=
+def workIR (d : Tier) (T : List (BitVec 64)) : Exp [.f32, .f32] .f32 :=
   .let_ "yd" (.ext (v# 0))
-  (.let_ "ax" (.ofBits (.and (.bits (v# 2)) (.word 0x7fffffff#32)))
-  (fkInIR false T
+  (.let_ "a" (.and (.bits (v# 2)) (.word 0x7fffffff#32))
+  (Short.fkInSIR T
     (.note (.rem "t = y*(kt + log2(1 + w)) = y*log2|x|") <|
     .let_ "w2" (.mul64 (v# 1) (v# 1))
-    (.let_ "t" (.mul64 (v# 7) (.fma64 (v# 0) (qIR d (v# 2)) (.fma64 (v# 2) (.f64 wC1) (v# 1)))) endIR))))
+    (.let_ "t" (.mul64 (v# 6) (.fma64 (v# 0) (qIR d (v# 2) (v# 0)) (.fma64 (v# 2) (.f64 wC1) (v# 1)))) (endIR d)))))
 
-def powIR (d : Bool) (g : Exp [.f32, .f32] .bool) (T : List (BitVec 64)) : Exp [.f32, .f32] .f32 :=
+def powIR (d : Tier) (g : Exp [.f32, .f32] .bool) (T : List (BitVec 64)) : Exp [.f32, .f32] .f32 :=
   .ite g (workIR d T) (.ofBits (.word 0x7fc00000#32))
 
 /-- `t`. -/
-def tV (d : Bool) (m : Mode) (T : List (BitVec 64)) (x y : Binary32) : Binary64 :=
+def tV (d : Tier) (m : Mode) (T : List (BitVec 64)) (x y : Binary32) : Binary64 :=
   mul64M m (extF y) (gV d m (wM false m T x) (ktM m T x))
 
-theorem workIR_evalM (d : Bool) (m : Mode) (T : List (BitVec 64)) {x y : Binary32} (fx : F32.Fin32 x)
-    (fy : F32.Fin32 y) :
-    (workIR d T).evalM m consts (.cons y (.cons x .nil)) = endV m (tV d m T (ExecFloat.Binary.abs x) y) := by
-  have fa : F32.Fin32 (ExecFloat.Binary.abs x) := F32.abs_fin fx
-  obtain ⟨j, u, ix, e1⟩ := fkInIR_evalM (Γ := [.f64, .f32, .f32]) (τ := .f32) false m consts T
-    (.note (.rem "t = y*(kt + log2(1 + w)) = y*log2|x|") <|
-      .let_ "w2" (.mul64 (v# 1) (v# 1))
-      (.let_ "t" (.mul64 (v# 7) (.fma64 (v# 0) (qIR d (v# 2)) (.fma64 (v# 2) (.f64 wC1) (v# 1)))) endIR))
-    fa (.cons (extF y) (.cons y (.cons x .nil)))
+theorem workIR_evalM (d : Tier) (m : Mode) (T : List (BitVec 64)) {x y : Binary32}
+    (h1 : 2 ^ 23 ≤ ExecFloat.Binary.toNatBits (ExecFloat.Binary.abs x))
+    (h2 : ExecFloat.Binary.toNatBits (ExecFloat.Binary.abs x) < 255 * 2 ^ 23) (fy : F32.Fin32 y) :
+    (workIR d T).evalM m consts (.cons y (.cons x .nil)) = endV d m (tV d m T (ExecFloat.Binary.abs x) y) := by
   have ey : extM m y = extF y := extM_eq m fy
-  have ea : (ExecFloat.Binary.ofNatBits (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&&
-      0x7fffffff#32).toNat : Binary32) = ExecFloat.Binary.abs x := ofW32_ax x
-  unfold extM at ey
   unfold workIR
-  simp only [Exp.evalM, Env.get]
-  rw [ey, ea]
-  refine e1.trans ?_
-  simp only [Exp.evalM, Env.get, endIR_evalM, qIR_evalM]
-  rfl
+  change (Short.fkInSIR T _).evalM m consts (.cons (F32.wordOf x &&& 0x7fffffff#32)
+    (.cons (extM m y) (.cons y (.cons x .nil))) : Env [.u32, .f64, .f32, .f32]) = _
+  rw [Short.word_ax, ey, fkInSIR_evalM m consts T _ h1 h2]
+  simp only [Exp.evalM, Env.get, endIR_evalM]
+  rw [qIR_evalM]
+  · rfl
+  · rfl
 
 /-- `t` against `y·log2 |x|`. -/
-theorem tV_spec (d : Bool) (m : Mode) {x y : Binary32} (x1 : 2 ^ 23 ≤ ExecFloat.Binary.toNatBits x)
+theorem tV_spec (d : Tier) (m : Mode) {x y : Binary32} (x1 : 2 ^ 23 ≤ ExecFloat.Binary.toNatBits x)
     (x2 : ExecFloat.Binary.toNatBits x < 255 * 2 ^ 23) (x4 : F32.val x ≠ 1) (fy : F32.Fin32 y) (y0 : F32.val y ≠ 0) :
     Fin64 (tV d m tab x y) ∧ |val (tV d m tab x y)| ≤ 2 ^ 200 ∧
       |val (tV d m tab x y) - F32.val y * Real.logb 2 (F32.val x)| ≤
@@ -87,7 +82,7 @@ theorem tV_spec (d : Bool) (m : Mode) {x y : Binary32} (x1 : 2 ^ 23 ≤ ExecFloa
   have yb : |F32.val y| ≤ 2 ^ 128 := by
     have := abs_le_128 fy
     norm_num at this ⊢; exact this
-  have κ0 : 0 ≤ κg d ∧ κg d ≤ 1 := by unfold κg; split_ifs <;> constructor <;> norm_num
+  have κ0 : 0 ≤ κg d ∧ κg d ≤ 1 := by cases d <;> constructor <;> norm_num [κg]
   have gb : |val g| ≤ 2 * |L| := by
     have := abs_le_of_sub eg
     have := mul_le_mul_of_nonneg_right κ0.2 (abs_nonneg L)
@@ -127,28 +122,28 @@ theorem tV_spec (d : Bool) (m : Mode) {x y : Binary32} (x1 : 2 ^ 23 ≤ ExecFloa
     have k : κg d * |F32.val y * L| + 1 / 10 ^ 11 * |F32.val y * L| ≤ κt d * |F32.val y * L| := by
       rw [← add_mul]
       refine mul_le_mul_of_nonneg_right ?_ (abs_nonneg _)
-      unfold κg κt; cases d <;> norm_num
+      cases d <;> norm_num [κg, κt]
     have s : (1 : ℝ) / 2 ^ 900 ≤ 1 / 2 ^ 60 * (1 / 2 ^ 200) := by norm_num
     linarith only [t, et, yg, e2, low, e9, k, s]
   refine ⟨ft, ?_, fin⟩
   have a := abs_le_of_sub fin
   have b : κt d * |F32.val y * L| ≤ 1 * |F32.val y * L| :=
-    mul_le_mul_of_nonneg_right (by unfold κt; split_ifs <;> norm_num) (abs_nonneg _)
+    mul_le_mul_of_nonneg_right (by cases d <;> norm_num [κt]) (abs_nonneg _)
   have c : (2 : ℝ) * (2 ^ 128 * 128) ≤ 2 ^ 200 := by norm_num
   linarith only [a, b, yL, c]
 
 /-! ## The exact results -/
 
-private theorem end_zero (m : Mode) {t : Binary64} (ft : Fin64 t) (h : val t = 0) : endV m t = w32 pw32.one := by
+private theorem end_zero (d : Tier) (m : Mode) {t : Binary64} (ft : Fin64 t) (h : val t = 0) : endV d m t = w32 pw32.one := by
   have hz : ExecFloat.Binary.toNatBits t % 2 ^ 63 = 0 := by
     obtain ⟨-, -, hnz, -⟩ := val_word_sign t ft
     by_contra c; exact hnz c h
   have hb := toNatBits_lt64 t
   have e : ExecFloat.Binary.toNatBits t = 0 ∨ ExecFloat.Binary.toNatBits t = 0x8000000000000000 := by omega
   rw [← ExecFloat.Binary.ofNatBits_toNatBits t]
-  rcases e with e | e <;> rw [e] <;> cases m <;> decide +kernel
+  rcases e with e | e <;> rw [e] <;> cases d <;> cases m <;> decide +kernel
 
-private theorem g_one (d : Bool) (m : Mode) :
+private theorem g_one (d : Tier) (m : Mode) :
     Fin64 (gV d m (wM false m tab (w32 pw32.one)) (ktM m tab (w32 pw32.one))) ∧
       val (gV d m (wM false m tab (w32 pw32.one)) (ktM m tab (w32 pw32.one))) = 0 := by
   have h : ExecFloat.Binary.toNatBits (gV d m (wM false m tab (w32 pw32.one)) (ktM m tab (w32 pw32.one))) %
@@ -160,9 +155,9 @@ private theorem g_one (d : Bool) (m : Mode) :
   exact word_nonzero f c h
 
 /-- For `y = 0` or `x = 1` the result is `1`. -/
-private theorem one_spec (d : Bool) (m : Mode) {x y : Binary32} (x1 : 2 ^ 23 ≤ ExecFloat.Binary.toNatBits x)
+private theorem one_spec (d : Tier) (m : Mode) {x y : Binary32} (x1 : 2 ^ 23 ≤ ExecFloat.Binary.toNatBits x)
     (x2 : ExecFloat.Binary.toNatBits x < 255 * 2 ^ 23) (fx : F32.Fin32 x) (fy : F32.Fin32 y)
-    (h : F32.val y = 0 ∨ F32.val x = 1) : endV m (tV d m tab x y) = w32 pw32.one := by
+    (h : F32.val y = 0 ∨ F32.val x = 1) : endV d m (tV d m tab x y) = w32 pw32.one := by
   have e1 : F32.val x = 1 → x = w32 pw32.one := fun c => by
     have := F32.word_cmp32 fx (c := 0x3f800000) (by norm_num)
     rw [c, abs_one, show F32.wordAbs32 0x3f800000 = 1 by unfold F32.wordAbs32; norm_num] at this
@@ -183,11 +178,11 @@ private theorem one_spec (d : Bool) (m : Mode) {x y : Binary32} (x1 : 2 ^ 23 ≤
     · rw [ve, c, zero_mul]
     · rw [e1 c, (g_one d m).2, mul_zero]
   obtain ⟨ft, vt⟩ := mulM_exact m fe fg (by rw [z, abs_zero]; positivity) (by rw [z]; exact onGrid_zero)
-  exact end_zero m ft (vt.trans z)
+  exact end_zero d m ft (vt.trans z)
 
 /-! ## The programs -/
 
-def liteFn (d : Bool) (g : Exp [.f32, .f32] .bool) (name : String) : Fn2 := ⟨name, powIR d g tab⟩
+def liteFn (d : Tier) (g : Exp [.f32, .f32] .bool) (name : String) : Fn2 := ⟨name, powIR d g tab⟩
 
 /-- What a gate gives: a normal `|x|`, a finite `y`, even for a negative `x`. -/
 def GateL (g : Exp [.f32, .f32] .bool) : Prop :=
@@ -219,7 +214,7 @@ theorem powrfGc_ok : GateL Clamp.powrfGc ∧
     exact (word_pos x1 x2).2.1
 
 /-- **What the program returns**: NaN off the gate, else a value within `2^p` ulp, and `1` where that is exact. -/
-theorem lite_spec {g} (G : GateL g) (d : Bool) (name : String) (m : Mode) {x y : Binary32}
+theorem lite_spec {g} (G : GateL g) (d : Tier) (name : String) (m : Mode) {x y : Binary32}
     (h : ExecFloat.Binary.isNaN ((liteFn d g name).runM m x y) = false) :
     g.evalP P0 (.cons y (.cons x .nil)) = true ∧
       Close32 ((liteFn d g name).runM m x y) (powR (F32.val x) (F32.val y)) (pL d) ∧
@@ -246,7 +241,7 @@ theorem lite_spec {g} (G : GateL g) (d : Bool) (name : String) (m : Mode) {x y :
         (even_two_mul n).zpow_abs]
     · rw [abs_of_pos c]
   have X0 : 0 < F32.val (ExecFloat.Binary.abs x) := by rw [va]; exact abs_pos.2 x0
-  rw [workIR_evalM d m tab fx fy]
+  rw [workIR_evalM d m tab x1 x2 fy]
   by_cases one : F32.val y = 0 ∨ F32.val (ExecFloat.Binary.abs x) = 1
   · have o := one_spec d m x1 x2 fa fy one
     refine ⟨?_, fun _ => o⟩
@@ -283,7 +278,7 @@ private theorem close_mono {z : Binary32} {r : ℝ} {m n : ℤ} (h : Close32 z r
   exact h.imp (fun ⟨a, b⟩ => ⟨a, b.trans hp⟩) fun ⟨a, b⟩ => ⟨a, b.trans_le (by linarith only [hp])⟩
 
 /-- A `_pN` program of `powf` with the short program outside round-to-nearest. -/
-def tryPowfL (d : Bool) (c : CertifiedPowf) (hp : pL d ≤ c.p) (name thm : String) : TryMode where
+def tryPowfL (d : Tier) (c : CertifiedPowf) (hp : pL d ≤ c.p) (name thm : String) : TryMode where
   F := Pow.powf
   onRun f _ a := match a with
     | .cr => PowSpec32CR fun x y => f (x, y)
@@ -309,7 +304,7 @@ def tryPowfL (d : Bool) (c : CertifiedPowf) (hp : pL d ≤ c.p) (name thm : Stri
   theorem_ := thm
 
 /-- A `_pN` program of `powrf` with the short program outside round-to-nearest. -/
-def tryPowrfL (d : Bool) (c : CertifiedPowrf) (hp : pL d ≤ c.p) (name thm : String) : TryMode where
+def tryPowrfL (d : Tier) (c : CertifiedPowrf) (hp : pL d ≤ c.p) (name thm : String) : TryMode where
   F := Pow.powrf
   onRun f _ a := match a with
     | .cr => PowrSpec32CR fun x y => f (x, y)
@@ -336,22 +331,26 @@ def tryPowrfL (d : Bool) (c : CertifiedPowrf) (hp : pL d ≤ c.p) (name thm : St
 
 /-! ## The instances -/
 
-def powf_p7 : TryMode := tryPowfL true ClampInst.powf_p7 (by decide) "mathri_powf_p7_any"
+def powf_p0_f64 : TryMode := tryPowfL .p0 ShortInst.powf_p0_f64 (by decide) "mathri_powf_p0_f64_any"
+  "Mathri.Pow.F32.Any.Lite.powf_p0_f64"
+def powf_p7 : TryMode := tryPowfL .p7 ShortInst.powf_p7 (by decide) "mathri_powf_p7_any"
   "Mathri.Pow.F32.Any.Lite.powf_p7"
-def powf_p9 : TryMode := tryPowfL true P9.Inst.powf_p9 (by decide) "mathri_powf_p9_any"
+def powf_p9 : TryMode := tryPowfL .p7 P9.Inst.powf_p9 (by decide) "mathri_powf_p9_any"
   "Mathri.Pow.F32.Any.Lite.powf_p9"
-def powf_p14 : TryMode := tryPowfL false P14.Inst.powf_p14 (by decide) "mathri_powf_p14_any"
+def powf_p14 : TryMode := tryPowfL .p14 P14.Inst.powf_p14 (by decide) "mathri_powf_p14_any"
   "Mathri.Pow.F32.Any.Lite.powf_p14"
-def powf_p14_f64 : TryMode := tryPowfL false ClampInst.powf_p14_f64 (by decide) "mathri_powf_p14_f64_any"
+def powf_p14_f64 : TryMode := tryPowfL .p14 ShortInst.powf_p14_f64 (by decide) "mathri_powf_p14_f64_any"
   "Mathri.Pow.F32.Any.Lite.powf_p14_f64"
 
-def powrf_p7 : TryMode := tryPowrfL true ClampInst.powrf_p7 (by decide) "mathri_powrf_p7_any"
+def powrf_p0_f64 : TryMode := tryPowrfL .p0 ShortInst.powrf_p0_f64 (by decide) "mathri_powrf_p0_f64_any"
+  "Mathri.Pow.F32.Any.Lite.powrf_p0_f64"
+def powrf_p7 : TryMode := tryPowrfL .p7 ShortInst.powrf_p7 (by decide) "mathri_powrf_p7_any"
   "Mathri.Pow.F32.Any.Lite.powrf_p7"
-def powrf_p9 : TryMode := tryPowrfL true P9.Inst.powrf_p9 (by decide) "mathri_powrf_p9_any"
+def powrf_p9 : TryMode := tryPowrfL .p7 P9.Inst.powrf_p9 (by decide) "mathri_powrf_p9_any"
   "Mathri.Pow.F32.Any.Lite.powrf_p9"
-def powrf_p14 : TryMode := tryPowrfL false P14.Inst.powrf_p14 (by decide) "mathri_powrf_p14_any"
+def powrf_p14 : TryMode := tryPowrfL .p14 P14.Inst.powrf_p14 (by decide) "mathri_powrf_p14_any"
   "Mathri.Pow.F32.Any.Lite.powrf_p14"
-def powrf_p14_f64 : TryMode := tryPowrfL false ClampInst.powrf_p14_f64 (by decide) "mathri_powrf_p14_f64_any"
+def powrf_p14_f64 : TryMode := tryPowrfL .p14 ShortInst.powrf_p14_f64 (by decide) "mathri_powrf_p14_f64_any"
   "Mathri.Pow.F32.Any.Lite.powrf_p14_f64"
 
 end Mathri.Pow.F32.Any.Lite

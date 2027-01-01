@@ -1,6 +1,6 @@
 /-
-What `mathri_pow_pN` runs outside round-to-nearest, in the caller's mode: the faithful program of
-`Mathri.Pow.F64.AnyMode.Fn`, behind the test of `y` of `Mathri.Pow.F64.Early`, so that a tiny or a huge `y` needs no
+What `mathri_pow_pN` runs outside round-to-nearest, in the caller's mode: for `p0` the faithful program of
+`Mathri.Pow.F64.AnyMode.Fn`, for `p12` and `p25` the short one of `Mathri.Pow.F64.AnyMode.LiteKer`, behind the test of `y` of `Mathri.Pow.F64.Early`, so that a tiny or a huge `y` needs no
 change of mode either; `mathri_pown_p12` and `mathri_pown_p25` the one for `pown` behind the multiplications of
 `Mathri.Pow.F64.Small`.
 -/
@@ -8,6 +8,9 @@ module
 
 public import Mathri.Pow.F64.AnyMode.Inst
 public import Mathri.Pow.F64.EarlyInst
+public import Mathri.Pow.F64.AnyMode.LiteKer
+import Mathri.Pow.F64.AnyMode.LiteLog
+import Mathri.Pow.F64.AnyMode.LiteEnd
 
 @[expose] public section
 
@@ -92,8 +95,80 @@ def tryPowE (c : CertifiedPow) (hp : 0 ≤ c.p) (thm : String) : TryMode where
   theorem_ := thm
 
 def pow_p0 : TryMode := tryPowE EarlyInst.pow_p0 (by decide) "Mathri.Pow.F64.AnyMode.Early.pow_p0"
-def pow_p12 : TryMode := tryPowE EarlyInst.pow_p12 (by decide) "Mathri.Pow.F64.AnyMode.Early.pow_p12"
-def pow_p25 : TryMode := tryPowE EarlyInst.pow_p25 (by decide) "Mathri.Pow.F64.AnyMode.Early.pow_p25"
+
+/-! ## The short program -/
+
+/-- The short program of the caller's mode, `powFix` between `448` and `1080`. -/
+def powLite (name : String) : Fn2D := ⟨name, Lite.powIR T0 E256 "pow_any_full" Inst.powFix.body⟩
+
+theorem powLite_alt (name : String) {p : ℤ} (hp : 12 ≤ p) {m : Mode}
+    (hm : m = .down ∨ m = .up ∨ m = .towardZero) (x y : Binary64)
+    (h : ExecFloat.Binary.isNaN ((powLite name).runM m x y) = false) :
+    Inst.PowAlt p x y ((powLite name).runM m x y) := by
+  have e : (powLite name).runM m x y = _ := Lite.powIR_evalM m T0 E256 "pow_any_full" Inst.powFix.body x y
+  rw [e] at h ⊢
+  by_cases d : powDom x y = true
+  swap
+  · rw [ite_eq_right d, Inst.nan_isNaN'] at h; exact absurd h (by simp)
+  rw [ite_eq_left d] at h ⊢
+  obtain ⟨fx, x0, b, fy, y0⟩ := Mathri.Pow.F64.Fs.powG'_dom (show Mathri.Pow.F64.Fs.powG'.evalP
+    Mathri.Pow.F64.Fs.P0 (.cons y (.cons x .nil)) = true from d)
+  obtain ⟨ft, -, et⟩ := Lite.tV_spec m d
+  have mk : ∀ z, Close64 z (powR (val x) (val y)) p → Inst.PowAlt p x y z := fun z c =>
+    ⟨fx, x0.ne', fy, fun c => absurd c (not_lt.2 x0.le), y0, b, c⟩
+  by_cases c1 : (Lite.atW (Lite.tV m T0 x y)).toNat < Lite.wA.toNat
+  · rw [ite_eq_left c1]
+    have := Lite.near_spec m ft et c1
+    rw [rpow_eq x0] at this
+    exact mk _ (this.mono hp)
+  rw [ite_eq_right c1] at h ⊢
+  by_cases c2 : (Lite.atW (Lite.tV m T0 x y)).toNat < Lite.wF.toNat
+  · rw [ite_eq_left c2] at h ⊢
+    obtain ⟨hd, g, e⟩ := Inst.fix_of true "mathri_pow_any" hm h
+    exact Inst.alt_of_dom ((by decide : (0 : ℤ) ≤ 12).trans hp) hd g e
+  · rw [ite_eq_right c2]
+    have := Lite.far_spec ft et c2 ((by decide : (0 : ℤ) ≤ 12).trans hp)
+    rw [rpow_eq x0] at this
+    exact mk _ this
+
+/-- `c` after the short program, behind the test of `y`, outside round-to-nearest. -/
+def tryPowL (c : CertifiedPow) (hp : 12 ≤ c.p) (thm : String) : TryMode where
+  F := pow
+  onRun f g a := match a with
+    | .cr => PowSpec64CR (fun x y => f (x, y)) (fun x y => g (x, y))
+    | .p n => PowSpec64F (fun x y => f (x, y)) (fun x y => g (x, y)) n
+  promise_iff _ a := by cases a <;> exact Iff.rfl
+  impl := ofPow c
+  alt := earlyFn (powLite "mathri_pow_any")
+  anyMode m hm := try_ok c _ m hm fun x y hm' h =>
+    earlyFn_ok ((by decide : (0 : ℤ) ≤ 12).trans hp) (fun h => ok_of_alt (powLite_alt _ hp hm' x y h)) h
+  theorem_ := thm
+
+def pow_p12 : TryMode := tryPowL EarlyInst.pow_p12 (by decide) "Mathri.Pow.F64.AnyMode.Early.pow_p12"
+def pow_p25 : TryMode := tryPowL EarlyInst.pow_p25 (by decide) "Mathri.Pow.F64.AnyMode.Early.pow_p25"
+
+/-- `c` after the short program outside round-to-nearest. -/
+def tryPowrL (c : CertifiedPowr) (hp : 12 ≤ c.p) (thm : String) : TryMode where
+  F := powr
+  onRun f g a := match a with
+    | .cr => PowrSpec64CR (fun x y => f (x, y)) (fun x y => g (x, y))
+    | .p n => PowrSpec64F (fun x y => f (x, y)) (fun x y => g (x, y)) n
+  promise_iff _ a := by cases a <;> exact Iff.rfl
+  impl := ofPowr c
+  alt := powLite "mathri_powr_any"
+  anyMode m hm := Inst.powr_try_spec c _ m hm fun x y hm' h => by
+    refine ⟨powLite_alt _ hp hm' x y h, ?_⟩
+    have e : (powLite "mathri_powr_any").runM m x y = _ :=
+      Lite.powIR_evalM m T0 E256 "pow_any_full" Inst.powFix.body x y
+    rw [e] at h
+    by_cases d : powDom x y = true
+    · exact (Mathri.Pow.F64.Fs.powG'_dom (show Mathri.Pow.F64.Fs.powG'.evalP
+        Mathri.Pow.F64.Fs.P0 (.cons y (.cons x .nil)) = true from d)).2.1
+    · rw [ite_eq_right d, Inst.nan_isNaN'] at h; exact absurd h (by simp)
+  theorem_ := thm
+
+def powr_p12 : TryMode := tryPowrL Mathri.Pow.F64.SelInst.powr_p12 (by decide) "Mathri.Pow.F64.AnyMode.Early.powr_p12"
+def powr_p25 : TryMode := tryPowrL Mathri.Pow.F64.SelInst.powr_p25 (by decide) "Mathri.Pow.F64.AnyMode.Early.powr_p25"
 
 /-! ## `pown` -/
 
@@ -142,6 +217,7 @@ def pown_p25 : TryMode := tryPownE EarlyInst.pown_p25 (by decide) "Mathri.Pow.F6
 
 /-- What they try, for `tools/emit1.py`. -/
 def powAny : Fn2D := { powFixE with name := "mathri_pow_any" }
+def powAnyL : Fn2D := earlyFn (powLite "mathri_pow_any")
 def pownAny : Fn2ND := { pownFixE with name := "mathri_pown_any" }
 
 end Mathri.Pow.F64.AnyMode.Early
