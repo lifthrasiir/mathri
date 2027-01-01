@@ -464,6 +464,11 @@ public import Mathri.Atan.F64.AnyMode.ArcFn
 public import Mathri.Atan.F64.AnyMode.ArcRed
 public import Mathri.Atan.F64.AnyMode.ArcSpec
 public import Mathri.Atan.F64.AnyMode.ArcSqrt
+public import Mathri.Atan.F64.AnyMode.CellCert
+public import Mathri.Atan.F64.AnyMode.CellFn
+public import Mathri.Atan.F64.AnyMode.CellIn
+public import Mathri.Atan.F64.AnyMode.CellKer
+public import Mathri.Atan.F64.AnyMode.CellSpec
 public import Mathri.Atan.F64.AnyMode.Fn
 public import Mathri.Atan.F64.AnyMode.Inst
 public import Mathri.Atan.F64.AnyMode.Kernel
@@ -500,6 +505,11 @@ public import Mathri.Atan.F64.AnyMode.Spec
 public import Mathri.Atan.F64.AnyMode.SpecFar
 public import Mathri.Atan.F64.AnyMode.Wide
 public import Mathri.Atan.F64.AnyMode.WideSpec
+public import Mathri.Atan.F64.AnyMode.SqFn
+public import Mathri.Atan.F64.AnyMode.SqInst
+public import Mathri.Atan.F64.AnyMode.SqKer
+public import Mathri.Atan.F64.AnyMode.SqReal
+public import Mathri.Atan.F64.AnyMode.SqSpec
 public import Mathri.Atan.F64.Comb
 public import Mathri.Atan.F64.CoreT
 public import Mathri.Atan.F64.CoreW
@@ -558,6 +568,7 @@ public import Mathri.Atan.F64.CR.GeoAtanData
 public import Mathri.Atan.F64.CR.GeoAtanSpec
 public import Mathri.Atan.F64.CR.GeoErr
 public import Mathri.Atan.F64.CR.GeoFn
+public import Mathri.Atan.F64.CR.GenV
 public import Mathri.Atan.F64.CR.GeoGen
 public import Mathri.Atan.F64.CR.GeoSpec
 public import Mathri.Atan.F64.CR.Inst
@@ -574,6 +585,7 @@ public import Mathri.Atan.F64.CR.LinSqrt
 public import Mathri.Atan.F64.CR.LinSqrtFn
 public import Mathri.Atan.F64.CR.LinTheta
 public import Mathri.Atan.F64.CR.LinThetaFn
+public import Mathri.Atan.F64.CR.NearPi2
 public import Mathri.Atan.F64.CR.NoFma.GeoAsinCert
 public import Mathri.Atan.F64.CR.NoFma.GeoAtanCert
 public import Mathri.Atan.F64.CR.NoFma.GeoAtanSpec
@@ -614,7 +626,10 @@ public import Mathri.Atan.F64.IN.SpecAsin
 public import Mathri.Atan.F64.IN.SpecAtan
 public import Mathri.Atan.F64.IN.Strict
 public import Mathri.Atan.F64.IN.TMD
+public import Mathri.Atan.F64.IN.TinyIn
 public import Mathri.Atan.F64.Kernel
+public import Mathri.Atan.F64.P0.AcosNear
+public import Mathri.Atan.F64.P0.AcosNearInst
 public import Mathri.Atan.F64.P0.Core
 public import Mathri.Atan.F64.P0.CoreB
 public import Mathri.Atan.F64.P0.GeoAsinData
@@ -632,6 +647,7 @@ public import Mathri.Atan.F64.P0.XFn
 public import Mathri.Atan.F64.P0.XKerF
 public import Mathri.Atan.F64.P0.XSpec
 public import Mathri.Atan.F64.P0.XInst
+public import Mathri.Atan.F64.CR.TinyFirst
 public import Mathri.Atan.F64.CR.XFn
 public import Mathri.Atan.F64.CR.XKerQ
 public import Mathri.Atan.F64.CR.XKerR
@@ -5173,6 +5189,7 @@ public import Mathri.F64.ModeNear
 public import Mathri.F64.ModeStep
 public import Mathri.F64.ModeOut
 public import Mathri.F64.ModeFix
+public import Mathri.F64.ModeFixHalf
 public import Mathri.F64.ModeZiv
 public import Mathri.F64.MulAdd
 public import Mathri.F64.MulAddM

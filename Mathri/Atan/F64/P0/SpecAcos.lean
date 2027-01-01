@@ -52,7 +52,7 @@ private theorem sp64_acosK {W : A64Words} (hK : A64KerOK W) {a : Binary64} (fa :
     exact sp64_out_sum k
 
 /-- Below `2^-55`: `RN(π/2)`. -/
-private theorem sp64_acos_tiny {x : ℝ} (h : |x| ≤ 1 / 2 ^ 55) :
+theorem sp64_acos_tiny {x : ℝ} (h : |x| ≤ 1 / 2 ^ 55) :
     |val (d64 wPI2h) - Real.arccos x| ≤ 2 ^ (0 : ℤ) * ulp (Real.arccos x) := by
   have hs := sp64_asin_small (h.trans (by norm_num))
   have hs' := abs_le.1 hs

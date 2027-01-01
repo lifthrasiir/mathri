@@ -289,6 +289,7 @@ public import Mathri.Atan.F64.P0.Inst
 public import Mathri.Atan.F64.P0.XInst
 public import Mathri.Atan.F64.CR.XInst
 public import Mathri.Atan.F64.CR.ZInst
+public import Mathri.Atan.F64.CR.GenV
 public import Mathri.Atan.F64.CR.GeoGen
 public import Mathri.Atan.F64.CR.NoFma.GeoGen
 public import Mathri.Atan.F64.P0.SqInst
@@ -716,6 +717,7 @@ public import Mathri.Sinh.F64.AnyMode.P2Inst
 public import Mathri.Sinh.F64.AnyMode.HypDdInst
 public import Mathri.Sinh.F64.AnyMode.HypIn
 public import Mathri.Atan.F64.AnyMode.Inst
+public import Mathri.Atan.F64.AnyMode.SqInst
 public import Mathri.Pow.F32.AnyMode.Inst
 public import Mathri.Pow.F32.AnyMode.LiteInst
 public import Mathri.Pow.F32.AnyMode.Pown
@@ -2627,9 +2629,8 @@ def asinCells : Rung Atan.asin :=
 def asinCellsNoFma : Rung Atan.asin :=
   progV Atan.ofAsin Atan.F64.P0.NoFma.GeoInst.asin_p0 Atan.F64.P0.Inst.asin_p0NoFma_spmd
 
-def asin : Fam where
-  F := Atan.asin
-  ladder := [
+/-- The programs of `asin` with FMA, ending in `cr`. -/
+def asinLadder (cr : Rung Atan.asin) : List (Rung Atan.asin) := [
     rungAt (.p 26) (prog Atan.ofAsin Atan.F64.P18.Gen.certified)
       (prog Atan.ofAsin Atan.F64.P26.Inst.asin_p26),
     rungAt (.p 18) (prog Atan.ofAsin Atan.F64.P18.Gen.certified)
@@ -2639,7 +2640,16 @@ def asin : Fam where
     rungAt (.p 2) asinCells
       (prog Atan.ofAsin Atan.F64.P2.Inst.asin_p2),
     asinCells,
-    progV Atan.ofAsinCR Atan.F64.CR.GeoGen.asin_cr Atan.F64.CR.Inst.asin_cr_spmd]
+    cr]
+
+/-- `mathri_asin_cr` with FMA: on cells of `x²` in scalar code, on a square root in the SPMD versions. -/
+def asinCR : Rung Atan.asin := progV Atan.ofAsinCR Atan.F64.CR.GeoGen.asin_cr Atan.F64.CR.GenV.asin_cr_spmd
+
+def asin : Fam where
+  F := Atan.asin
+  ladder := asinLadder asinCR
+  -- the cells in the SPMD versions too
+  ladderM4 := asinLadder (rungAt .cr asinCR (prog Atan.ofAsinCR Atan.F64.CR.GenV.asin_cr))
   ladderNoFma := [
     rungAt (.p 26) (prog Atan.ofAsin Atan.F64.P18.NoFma.Gen.certified)
       (prog Atan.ofAsin Atan.F64.P26.Inst.asin_p26NoFma),
@@ -2670,19 +2680,27 @@ def acosCells : Rung Atan.acos :=
 def acosCellsNoFma : Rung Atan.acos :=
   progV Atan.ofAcos Atan.F64.P0.NoFma.GeoInst.acos_p0 Atan.F64.P0.Inst.acos_p0NoFma_spmd
 
+/-- The programs of `acos` with FMA: of the SPMD versions, those of the tiers below `cr`, and `cr`. -/
+def acosLadder (p26 p10 p2 p0 cr : Rung Atan.acos) : List (Rung Atan.acos) := [
+    rungAt (.p 26) (prog Atan.ofAcos Atan.F64.P19.Gen.certified) p26,
+    rungAt (.p 19) (prog Atan.ofAcos Atan.F64.P19.Gen.certified) p10,
+    rungAt (.p 10) acosCells p10,
+    rungAt (.p 2) acosCells p2,
+    rungAt (.p 0) acosCells p0,
+    cr]
+
+/-- `mathri_acos_cr` with FMA: on cells of `x²` in scalar code, on a square root in the SPMD versions. -/
+def acosCR : Rung Atan.acos := progV Atan.ofAcosCR Atan.F64.CR.GeoGen.acos_cr Atan.F64.CR.GenV.acos_cr_spmd
+
 def acos : Fam where
   F := Atan.acos
-  ladder := [
-    rungAt (.p 26) (prog Atan.ofAcos Atan.F64.P19.Gen.certified)
-      (prog Atan.ofAcos Atan.F64.P26.Inst.acos_p26),
-    rungAt (.p 19) (prog Atan.ofAcos Atan.F64.P19.Gen.certified)
-      (prog Atan.ofAcos Atan.F64.P10.Inst.acos_p10),
-    rungAt (.p 10) acosCells
-      (prog Atan.ofAcos Atan.F64.P10.Inst.acos_p10),
-    rungAt (.p 2) acosCells
-      (prog Atan.ofAcos Atan.F64.P2.Inst.acos_p2),
-    acosCells,
-    progV Atan.ofAcosCR Atan.F64.CR.GeoGen.acos_cr Atan.F64.CR.Inst.acos_cr_spmd]
+  ladder := acosLadder (prog Atan.ofAcos Atan.F64.P0.AcosNearInst.acos_p26)
+    (prog Atan.ofAcos Atan.F64.P0.AcosNearInst.acos_p10) (prog Atan.ofAcos Atan.F64.P0.AcosNearInst.acos_p2)
+    (prog Atan.ofAcos Atan.F64.P0.AcosNearInst.acos_p0) acosCR
+  -- the narrow arm for small arguments, and for `cr` the cells in the SPMD versions too
+  ladderM4 := acosLadder (prog Atan.ofAcos Atan.F64.P26.Inst.acos_p26) (prog Atan.ofAcos Atan.F64.P10.Inst.acos_p10)
+    (prog Atan.ofAcos Atan.F64.P2.Inst.acos_p2) acosCells
+    (rungAt .cr acosCR (prog Atan.ofAcosCR Atan.F64.CR.GenV.acos_cr))
   ladderNoFma := [
     rungAt (.p 26) (prog Atan.ofAcos Atan.F64.P19.NoFma.Gen.certified)
       (prog Atan.ofAcos Atan.F64.P26.Inst.acos_p26NoFma),
@@ -5644,8 +5662,12 @@ def altModes64 : List AltMode64 :=
     Log10p1.F64.AnyMode.Inst.p0, Log10p1.F64.AnyMode.Inst.p4, Log10p1.F64.AnyMode.Inst.p5,
     Log10p1.F64.AnyMode.Inst.p12, Log10p1.F64.AnyMode.Inst.p28,
     Atan.F64.AnyMode.Inst.atan_p0, Atan.F64.AnyMode.Inst.atan_p12, Atan.F64.AnyMode.Inst.atan_p22,
-    Atan.F64.AnyMode.Inst.atan_p27, Atan.F64.AnyMode.Inst.asin_p0,
-    Atan.F64.AnyMode.NoFma.Pn.asin_p18Fma, Atan.F64.AnyMode.Inst.acos_p0, Atan.F64.AnyMode.Inst.acos_p19,
+    Atan.F64.AnyMode.Inst.atan_p27, Atan.F64.AnyMode.SqInst.asin_p0,
+    Atan.F64.AnyMode.SqInst.asin_p2, Atan.F64.AnyMode.SqInst.asin_p10, Atan.F64.AnyMode.SqInst.asin_p26,
+    Atan.F64.AnyMode.NoFma.Pn.asin_p18Fma, Atan.F64.AnyMode.SqInst.acos_p0, Atan.F64.AnyMode.SqInst.acos_p2,
+    Atan.F64.AnyMode.SqInst.acos_p10, Atan.F64.AnyMode.SqInst.acos_p26, Atan.F64.AnyMode.Inst.acos_p19,
+    Atan.F64.AnyMode.SqInst.acos_p0_v, Atan.F64.AnyMode.SqInst.acos_p2_v, Atan.F64.AnyMode.SqInst.acos_p10_v,
+    Atan.F64.AnyMode.SqInst.acos_p26_v,
     Expm1.F64.AnyMode.WideInst.p0, Expm1.F64.AnyMode.WideInst.p9, Expm1.F64.AnyMode.WideInst.p17,
     Exp2m1.F64.AnyMode.WideInst.p0, Exp2m1.F64.AnyMode.WideInst.p9, Exp2m1.F64.AnyMode.WideInst.p10,
     Exp10m1.F64.AnyMode.WideInst.p0, Exp10m1.F64.AnyMode.WideInst.p8, Exp10m1.F64.AnyMode.WideInst.p9,

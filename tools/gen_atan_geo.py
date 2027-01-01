@@ -14,7 +14,9 @@
 
 * `Mathri/Atan/F64/<P>/NoFma/Geo<Func>Cert.lean`: the checks of the same rows for the programs without FMA.
 * `Mathri/Atan/F64/AnyMode/NoFma/Pn/<Func>Cert.lean`: the checks of the rows of `asin` and `acos` for the
-  programs without FMA in every rounding mode (`Mathri.Atan.F64.AnyMode.NoFma.Pn`).
+  programs without FMA in every rounding mode (`Mathri.Atan.F64.AnyMode.NoFma.Pn`);
+* `Mathri/Atan/F64/AnyMode/CellCert.lean` (`CellCert`): the same of `asin_cr` and `acos_cr` with FMA
+  (`Mathri.Atan.Cell`).
 
 Nothing here is trusted: the kernel checks everything.
 """
@@ -347,6 +349,21 @@ def gen_pncert(name, tier, n, check, D, what):
     write(ns.replace('.', '/') + '.lean', txt + f'end {ns}\n', private_imports=r'Mathlib\.Tactic\.IntervalCases')
 
 
+def gen_cellcert():
+    ns, data = 'Mathri.Atan.F64.AnyMode.CellCert', 'Mathri.Atan.F64.CR.GeoAsinData'
+    a = ANCHS['Asin4']
+    txt = HEAD % (f'The checks of the rows of `{data}` for every rounding mode\n(`Mathri.Atan.Cell.rowOK9M`, '
+                 '`rowOK9cM`), by pairs of rows, in the kernel.')
+    txt += f'import {data}\nimport Mathri.Atan.F64.AnyMode.CellKer\nimport Mathri.Atan.Geo.{a.name}\n'
+    txt += 'import Mathlib.Tactic.IntervalCases\n\n'
+    txt += f'namespace {ns}\n\nopen Mathri.Atan.Geo Mathri.Atan.Cell {data}\n\n'
+    for thm, ok, check in (('rows', 'ok', 'rowOK9M'), ('rowsc', 'okc', 'rowOK9cM')):
+        txt += pairs(thm, f'pair9 (onCell true ({check} {a.name}.A)) T U', a.N // 2) + '\n'
+        txt += f'theorem {ok} : TabOKc {a.name}.A ({check} {a.name}.A) (cols9 T U) := tabOK9 {data}.cols {thm}\n\n'
+    txt += f'end {ns}\n'
+    write('Mathri/Atan/F64/AnyMode/CellCert.lean', txt, private_imports=r'Mathlib\.Tactic\.IntervalCases')
+
+
 def gen_tier32(name, t):
     a = ANCHS['Asin4' if t.asn else 'Atan4']
     jobs = [(t.asn, *a.cell(cell_of_row(a, r, 127)), t.n, 24, 24, mp.mpf(2) ** (-36 if t.n > 2 else -30))
@@ -405,6 +422,8 @@ def main():
     for name, t in PNCERTS.items():
         if not want or name in want:
             gen_pncert(*t)
+    if not want or 'CellCert' in want:
+        gen_cellcert()
     for name, t in TIERS32.items():
         if not want or name in want:
             gen_tier32(name, t)

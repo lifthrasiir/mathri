@@ -172,20 +172,29 @@ def sqvAcosKIR : Exp (.f64 :: .u64 :: Γ) .f64 :=
 
 end
 
-/-- `asin` in any mode. -/
-def asinSqvFn (name : String) : Fn1D := ⟨name, asin64IRk fun _ => sqvAsinKIR⟩
+/-- `asin` in any mode: `asin64IRk` with the test for `|x| < 2^-26` first, as nearly every input of those spread
+over all exponents is there. -/
+def asinSqvFn (name : String) : Fn1D := ⟨name,
+  .note (.rem "|x| < 2^-26 gives x, |x| = 1 gives +-pi/2, |x| > 1 gives NaN.") <|
+  .let_ "ux" (.bits64 (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  (.ite (.ult (v# 0) (.word 0x3e50000000000000#64)) (.flag .underflow (v# 2) (v# 2))
+  (.ite (.ult (v# 0) (.word 0x3ff0000000000000#64))
+    (a64SgnIR (.let_ "a" (.ofBits64 (v# 0)) sqvAsinKIR) (v# 1))
+    (.ite (.ult (v# 0) (.word 0x3ff0000000000001#64)) (a64SgnIR (.f64 wPI2h) (v# 1))
+      (.flag .invalid (v# 2) (.ofBits64 (.word 0x7ff8000000000000#64)))))))⟩
 
-/-- `acos` in any mode: `π/2 - x` below `2^-26`, which leaves the kernel the fewest inputs. -/
+/-- `acos` in any mode: first `π/2 - x` below `2^-26`, which leaves the kernel the fewest inputs. -/
 def acosSqvFn (name : String) : Fn1D := ⟨name,
   .note (.rem "|x| < 2^-26 gives pi/2 - x, x = 1 gives 0, x = -1 gives pi, |x| > 1 gives NaN.") <|
   .let_ "ux" (.bits64 (v# 0))
   (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  (.ite (.ult (v# 0) (.word 0x3e50000000000000#64))
+    (.let_ "h" (.f64 wPI2h) (.let_ "l" (.sub64 (.f64 wPI2l) (v# 3)) fixDDIR))
   (.ite (.ult (v# 0) (.word 0x3ff0000000000000#64))
-    (.ite (.ult (v# 0) (.word 0x3e50000000000000#64))
-      (.let_ "h" (.f64 wPI2h) (.let_ "l" (.sub64 (.f64 wPI2l) (v# 3)) fixDDIR))
-      (.let_ "a" (.ofBits64 (v# 0)) (.let_ "ux" (v# 2) (.let_ "a" (v# 1) sqvAcosKIR))))
+    (.let_ "a" (.ofBits64 (v# 0)) (.let_ "ux" (v# 2) (.let_ "a" (v# 1) sqvAcosKIR)))
     (.ite (.ult (v# 0) (.word 0x3ff0000000000001#64))
       (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.f64 wZero64) (.f64 wPIh))
-      (.flag .invalid (v# 2) (.ofBits64 (.word 0x7ff8000000000000#64))))))⟩
+      (.flag .invalid (v# 2) (.ofBits64 (.word 0x7ff8000000000000#64)))))))⟩
 
 end Mathri.Atan
