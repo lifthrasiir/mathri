@@ -83,8 +83,8 @@ private theorem ix_ok (j : ℕ) {u : Binary64} (fu : Fin64 u) (u0 : 0 ≤ val u)
 theorem farRowM_spec (m : Mode) {T : List (BitVec 64)} {j : ℕ} {g : List ℚ} {K δ e : ℚ} (hT : FarOK T j g K δ e) (hM : farMOK T j = true) {κ : ℝ}
     (hκ : |κ - K| ≤ δ) (κ0 : 0 < κ) {u : Binary64} (fu : Fin64 u) (us : ExecFloat.Binary.toNatBits u < 2 ^ 63)
     (h0 : val u = 0 ∨ 1 / 2 ^ 59 ≤ val u) (h1 : val u ≤ 1 / 30) {t W : ℝ} (t0 : 0 ≤ t)
-    (t1 : t ≤ 1 / 30) (hut : |val u - t| ≤ 33 / 32 / 2 ^ 57) (hW : |W - κ * pv g t| ≤ e) (W0 : 0 < W) :
-    Pr (dirPM m T (farIx j u) u).1 (dirPM m T (farIx j u) u).2 W (144 / 2 ^ 62) (1 / 2 ^ 8) ∧ 1 / 2 ^ 81 ≤ W ∧ W ≤ 33 / 32 * 2 ^ 20 := by
+    (t1 : t ≤ 1 / 30) (hut : |val u - t| ≤ 67 / 64 / 2 ^ 57) (hW : |W - κ * pv g t| ≤ e) (W0 : 0 < W) :
+    Pr (dirPM m T (farIx j u) u).1 (dirPM m T (farIx j u) u).2 W (146 / 2 ^ 62) (1 / 2 ^ 8) ∧ 1 / 2 ^ 81 ≤ W ∧ W ≤ 33 / 32 * 2 ^ 20 := by
   have u0 : 0 ≤ val u := by rcases h0 with h | h; exacts [h.ge, le_trans (by positivity) h]
   obtain ⟨k, hk, hi, hd'⟩ := ix_ok j fu u0 (fun h => by have := sp64_zero fu h; omega) us h1
   obtain ⟨C, hC⟩ := hT k hk
@@ -141,10 +141,10 @@ theorem farRowM_spec (m : Mode) {T : List (BitVec 64)} {j : ℕ} {g : List ℚ} 
   have hκ2 : κ ≤ K + δ := by linarith only [(abs_le.1 hκ).2]
   have p0 : (0 : ℝ) ≤ plip g (1 / 30) := by exact_mod_cast plip_nonneg (by norm_num) g
   have he : (0 : ℝ) ≤ e := (abs_nonneg _).trans hW
-  have hD : |W - κ * pv g (val u)| ≤ 33 / 32 * farD g K δ e := by
+  have hD : |W - κ * pv g (val u)| ≤ 67 / 64 * farD g K δ e := by
     have a := abs_pv_sub_le (R := 1 / 30) (x := t) (y := val u) (by rw [abs_of_nonneg t0]; push_cast; exact t1)
       (by rw [abs_of_nonneg u0]; push_cast; exact h1) g
-    have b : |κ * (pv g t - pv g (val u))| ≤ (K + δ) * (plip g (1 / 30) * (33 / 32 / 2 ^ 57)) := by
+    have b : |κ * (pv g t - pv g (val u))| ≤ (K + δ) * (plip g (1 / 30) * (67 / 64 / 2 ^ 57)) := by
       rw [abs_mul, abs_of_pos κ0]
       rw [abs_sub_comm t] at a
       exact mul_le_mul hκ2 (a.trans (mul_le_mul_of_nonneg_left hut p0)) (abs_nonneg _) (κ0.le.trans hκ2)
@@ -176,8 +176,8 @@ theorem farRowM_spec (m : Mode) {T : List (BitVec 64)} {j : ℕ} {g : List ℚ} 
     have a := abs_le_of_sub hD
     rw [abs_of_pos W0] at a
     have b := (abs_nonneg _).trans hB
-    linarith only [a, hB, n4', b]
-  have DW : 33 / 32 * D ≤ 126 / 2 ^ 62 * W := by linarith only [DL, hW1, L0]
+    linarith only [DL, L0, hW1, W0, D0, a, hB, n4', b]
+  have DW : 67 / 64 * D ≤ 128 / 2 ^ 62 * W := by linarith only [DL, hW1, L0]
   have P0 : 0 < P := by linarith only [(abs_le.1 hD).2, DW, W0]
   rw [abs_of_pos P0] at lo
   have e2 : (C.E : ℝ) / 2 ^ 100 ≤ 120 / 2 ^ 62 * P := by
@@ -261,7 +261,7 @@ theorem farVM_spec (m : Mode) {T : List (BitVec 64)} {j : ℕ} {g : List ℚ} {K
     (hκ : |κ - K| ≤ δ) (κ0 : 0 < κ) {A ra u : Binary64} (fA : Fin64 A) (hA : 1 ≤ val A) (hA' : val A ≤ 2 ^ 540) (fr : Fin64 ra)
     (er : |val ra - 1 / val A| ≤ |1 / val A| / 2 ^ 52 + 1 / 2 ^ 1000) (fu : Fin64 u) (us : ExecFloat.Binary.toNatBits u < 2 ^ 63)
     (h0 : val u = 0 ∨ 1 / 2 ^ 59 ≤ val u) (h1 : val u ≤ 1 / 30)
-    {t W : ℝ} (t0 : 0 ≤ t) (t1 : t ≤ 1 / 30) (hut : |val u - t| ≤ 33 / 32 / 2 ^ 57) (hW : |W - κ * pv g t| ≤ e) (W0 : 0 < W) :
+    {t W : ℝ} (t0 : 0 ≤ t) (t1 : t ≤ 1 / 30) (hut : |val u - t| ≤ 67 / 64 / 2 ^ 57) (hW : |W - κ * pv g t| ≤ e) (W0 : 0 < W) :
     Pr (farVM m T j A ra u).1 (farVM m T j A ra u).2 (W / √(val A)) (180 / 2 ^ 62) (1 / 2 ^ 8 + 1 / 2 ^ 43) ∧ 1 / 2 ^ 81 ≤ W ∧
       W ≤ 33 / 32 * 2 ^ 20 := by
   obtain ⟨hP, w0, w1⟩ := farRowM_spec m hT hM hκ κ0 fu us h0 h1 t0 t1 hut hW W0
