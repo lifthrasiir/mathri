@@ -2,8 +2,8 @@
 The registrations of `exprel`, `log1mexp`, `log1pmx` and `sqrt1pm1` (docs/exprel.md). In binary32
 `log1mexp` is correctly rounded in every mode, the directed ones by its interval version (`dirs32`),
 with a `_p0` program below it, and the others are within one ulp; in binary64 `sqrt1pm1` is within
-`2^2` ulp, `exprel` and `log1mexp` within `2^3`, and their names start there (`minP`). Only `exprelf` has a program
-with FMA, on the table of `expm1f`; the others serve the ladders of both kinds of targets.
+`2^2` ulp, `exprel` and `log1mexp` within `2^3`, and their names start there (`minP`). Only
+`log1pmxf` has a program with FMA; the others serve the ladders of both kinds of targets.
 -/
 module
 
@@ -13,6 +13,7 @@ public import Mathri.Special.Exprel.F32.P0.Inst
 public import Mathri.Special.Exprel.F32.P0.Any
 public import Mathri.Special.Exprel.F32.P0.SqInst
 public import Mathri.Special.Exprel.F32.P0.AnyLp
+public import Mathri.Special.Exprel.F32.P0.FmaLp
 public import Mathri.Special.Exprel.F32.P0.AnyEx
 public import Mathri.Special.Exprel.F32.P0.TabEx
 public import Mathri.Special.Exprel.F32.CR.Inst
@@ -43,7 +44,7 @@ def exprelEntries : Entries where
       ladderNoFma := [prog Exprel.ofLog1mexpf Exprel.F32.P0.Inst.log1mexpf_p0,
         prog Exprel.ofLog1mexpfCR Exprel.F32.CR.Inst.log1mexpf_cr] },
     { F := Exprel.log1pmxf
-      ladder := [prog Exprel.ofLog1pmxf Exprel.F32.P0.AnyLp.certified]
+      ladder := [prog Exprel.ofLog1pmxf Exprel.F32.P0.FmaLp.certified]
       ladderNoFma := [prog Exprel.ofLog1pmxf Exprel.F32.P0.AnyLp.certified] },
     { F := Exprel.sqrt1pm1f
       ladder := [rungAt (.p 0) (prog Exprel.ofSqrt1pm1f Exprel.F32.P0.SqInst.scalar)
@@ -71,10 +72,8 @@ def exprelEntries : Entries where
   -- what `mathri_sqrt1pm1_p2` and `mathri_log1mexp_p3` run outside round-to-nearest
   altModes64 := [Exprel.F64.AnyMode.p2, Exprel.F64.SqFast.alt, Exprel.F64.AnyMode.log1mexp]
   -- `mathri_log1pmxf_p0`, and what `mathri_exprelf_p0` and `mathri_sqrt1pm1f_p0` run outside round-to-nearest
-  anyModes32 := [Exprel.F32.P0.TabEx.alt, Exprel.F32.P0.AnyLp.alt, Exprel.F32.P0.Any.alt]
-  altModes32 := [Exprel.F32.P0.TabEx.altP0, Exprel.F32.P0.Any.altP0]
-  anyModes32NoFma := [Exprel.F32.P0.AnyEx.alt]
-  altModes32NoFma := [Exprel.F32.P0.AnyEx.altP0]
+  anyModes32 := [Exprel.F32.P0.AnyEx.alt, Exprel.F32.P0.FmaLp.alt, Exprel.F32.P0.AnyLp.alt, Exprel.F32.P0.Any.alt]
+  altModes32 := [Exprel.F32.P0.AnyEx.altP0, Exprel.F32.P0.Any.altP0]
   inFams := [⟨Exprel.log1mexpfIn, Exprel.ofLog1mexpfIn Exprel.F32.IN.Inst.log1mexpf_in⟩]
   dirs32 := [
     ⟨"log1mexpf", .mk Exprel.log1mexp, fun v => v < 0, Exprel.log1mexpfIn,
