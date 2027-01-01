@@ -3361,6 +3361,7 @@ public import Mathri.Exp10m1.F64.P8.Gen
 public import Mathri.Exp10m1.F64.P9.Gen
 public import Mathri.Exp10m1.F64.P9.Ker
 public import Mathri.Exp10m1.F64.P9.NoFma.Ker
+public import Mathri.Exp10m1.F64.PnEnds
 public import Mathri.Exp10m1.F64.PnFn
 public import Mathri.Exp10m1.F64.Quick
 public import Mathri.Exp10m1.F64.Spec

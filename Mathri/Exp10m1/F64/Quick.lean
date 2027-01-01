@@ -120,7 +120,7 @@ private theorem high {X : ℝ} (h : X ≤ -(65 / 4)) : (10 : ℝ) ^ X - 1 + 1 �
   norm_num
 
 /-- `-1` for the low inputs keeps `p0`'s promise. -/
-private theorem quick10mNeg_spec {slow : Fn1D} (hS : Exp10m1Spec64 slow.run 0) :
+theorem quick10mNeg_spec {slow : Fn1D} (hS : Exp10m1Spec64 slow.run 0) :
     Exp10m1Spec64 (m1NegFn quick10mwn slow).run 0 := by
   have h := m1Neg_spec (wn := quick10mwn) (h := (65 / 4)) (by unfold quick10mwn; norm_num) (by unfold quick10mwn wordAbs; norm_num) slow
   push_cast at h
@@ -178,11 +178,9 @@ theorem quick10mCR_spec {D : ℕ} {d : ℚ} (hD : decodes D d = true) (hd : ε +
   · rw [he]; exact hS.1 x hx h1024
 
 /-- **`exp10m1` on the kernel alone is faithful**, given a faithful slow path. -/
-theorem quick10mP0_spec (hε : ε + macβ fma / 2 ^ 53 ≤ 56 / 10 / 2 ^ 63) {slow : Fn1D} (hS : Exp10m1Spec64 slow.run 0)
+theorem quick10mP0_core (hε : ε + macβ fma / 2 ^ 53 ≤ 56 / 10 / 2 ^ 63) {slow : Fn1D} (hS : Exp10m1Spec64 slow.run 0)
     (name : String) :
-    Exp10m1Spec64 (m1WPFn fma K quick10mLoP0 quick10mHiW quick10mHpW (m1NegFn quick10mwn slow) name).run 0 := by
-  have hS := quick10mNeg_spec hS
-  set slow := m1NegFn quick10mwn slow
+    Exp10m1Spec64 (m1WPFn fma K quick10mLoP0 quick10mHiW quick10mHpW slow name).run 0 := by
   rw [funext (m1WPFn_run K quick10mLoP0 quick10mHiW name · fma quick10mHpW slow)]
   have hε' : (ε : ℝ) + macβ fma / 2 ^ 53 ≤ 56 / 10 / 2 ^ 63 := by
     have := (Rat.cast_le (K := ℝ)).2 hε; push_cast at this; exact this
@@ -203,6 +201,12 @@ theorem quick10mP0_spec (hε : ε + macβ fma / 2 ^ 53 ≤ 56 / 10 / 2 ^ 63) {sl
     change _ ≤ |(10 : ℝ) ^ val x - 1| / 2 ^ 54
     norm_num at h1 h2 hc ⊢; linarith only [h1, h2, hc]
   · rw [he]; exact hS.1 x hx h1024
+
+/-- The same with `-1` far below 0 in front of the slow path. -/
+theorem quick10mP0_spec (hε : ε + macβ fma / 2 ^ 53 ≤ 56 / 10 / 2 ^ 63) {slow : Fn1D} (hS : Exp10m1Spec64 slow.run 0)
+    (name : String) :
+    Exp10m1Spec64 (m1WPFn fma K quick10mLoP0 quick10mHiW quick10mHpW (m1NegFn quick10mwn slow) name).run 0 :=
+  quick10mP0_core fma hK hε (quick10mNeg_spec hS) name
 
 /-- **`exp10m1_in` with the fast path encloses strictly**, given a slow path that does. -/
 theorem quick10mIn_spec {D : ℕ} {d : ℚ} (hD : decodes D d = true) (hd : ε + macβ fma / 2 ^ 53 ≤ d)
