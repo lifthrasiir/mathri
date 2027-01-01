@@ -93,9 +93,17 @@ Gaps left (estimates against the measured library):
 
 * `exp_p1:1`, `exp10_p1:1`, throughput on the M4, typical, RD/RU/RZ: 6.0 against 5.02 and 5.35. 2 ulp in round-up need the table's tail and the
   bias, 46 instructions where the kernel of round-to-nearest has 39.
+  The lighter kernel of `p4` does not do: in RU it rounds past a power of two just above the value, 2.26 ulp for `exp(-42.281978014156664)` and
+  2.06 for `exp10(-0.3010299956639812)`.
 * `exp_cr:1`, `exp2_cr:1`, throughput on the 9700X, typical: 11.9 and 11.7 against 11.3 and 11.0 where the first stage decides. The second stage
   (2 to 3% of the inputs) and the inputs it leaves (0.57%) add about 2 cycles, estimated by hand, so the whole is likely still above 1.1 times.
 
 The estimates do not count the second stage of the scalar `_cr`. Measured with it on a cloud Xeon (2.6 GHz, AVX2 build, RD, typical inputs, TSC cycles;
 twice, alternating, same to 1%), without and with the first stage: `exp_cr` throughput 17.4, 14.9, latency 50.5, 40.9; `exp2_cr` 18.7, 14.2 and 52.6, 38.0; `exp10_cr` 17.4, 15.4
 and 48.8, 41.7.
+
+Tested, on the C of these programs as the printer's own functions give it (run on the three families alone): `_cr` against MPFR, scalar and 2, 4, 8 lanes,
+AVX2 and AVX-512, in the four modes, values bit by bit and overflow, underflow and invalid of the scalar code; `p1`, `p4`, `p30`, `p49` against MPFR in the directed modes;
+AArch64 under qemu, with `MATHRI_M4` and without, bit for bit as x86-64 (`_cr`, `p1`, `p4`, `p30`, `p49`; scalar, 2 and 4 lanes). `MathriEmit.lean --check` passes.
+Not tested: a whole run of `mathri-emit`, `tools/check_c64.py`, the hard cases of CORE-MATH, an M4 or a 9700X (their figures are estimates), the FMA-free build,
+and `exp_in`, `exp2_in`, `exp10_in` on 8 lanes, whose entry only changed.
