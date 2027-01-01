@@ -66,12 +66,12 @@ theorem tabAnyFn_cases (m : Mode) {R : Range} (hR : R.ok) {ker : Exp [.u32, .f32
       F32.wordAbs32 R.lo ≤ |F32.val x| ∧ |F32.val x| < F32.wordAbs32 R.hi ∧ y = rndM m (K x))
     (fun _ => .inl rfl) (fun _ h1 h2 h3 h4 => .inr ⟨h1, h2, h3, h4, rfl⟩) x
 
-theorem tab32Fn_cases (m : Mode) {lo hi : ℕ} (h1 : 2 ^ 23 ≤ lo) (h2 : lo < hi) (h3 : hi ≤ 0x7f800000)
+theorem tab32Fn_cases_lo (m : Mode) {lo hi : ℕ} (h1 : 2 ^ 23 ≤ lo) (h2 : lo < hi) (h3 : hi ≤ 0x7f800000)
     {ker : Exp [.u32, .f32] .f32} {K : Binary32 → Binary32}
     (hK : ∀ ux x, ker.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) = K x)
     (slow : Fn1) (sname name : String) (x : Binary32) :
     (tab32Fn lo hi ker slow sname name).runM m x = slow.runM m x ∨
-      F32.Fin32 x ∧ |F32.val x| < F32.wordAbs32 hi ∧
+      F32.Fin32 x ∧ F32.wordAbs32 lo ≤ |F32.val x| ∧ |F32.val x| < F32.wordAbs32 hi ∧
         (tab32Fn lo hi ker slow sname name).runM m x = K x := by
   have hw := F32.bits32_lt x
   have e : (tab32Fn lo hi ker slow sname name).runM m x =
@@ -85,7 +85,21 @@ theorem tab32Fn_cases (m : Mode) {lo hi : ℕ} (h1 : 2 ^ 23 ≤ lo) (h2 : lo < h
   · rw [BitVec.toNat_sub, F32.word_abs_toNat _ hw] at h
     simp only [BitVec.toNat_ofNat] at h
     have hx : F32.Fin32 x := F32.fin_of_magword (by omega)
-    exact .inr ⟨hx, (F32.word_cmp32 hx (h1.trans h2.le)).1 (by omega), rfl⟩
+    obtain ⟨-, c2, c3⟩ := F32.word_cmp32 hx h1
+    have hl : F32.wordAbs32 lo ≤ |F32.val x| := by
+      rcases (show lo ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31 by omega).eq_or_lt with h' | h'
+      · exact (c2 h'.symm).ge
+      · exact (c3 h').le
+    exact .inr ⟨hx, hl, (F32.word_cmp32 hx (h1.trans h2.le)).1 (by omega), rfl⟩
   · exact .inl rfl
+
+theorem tab32Fn_cases (m : Mode) {lo hi : ℕ} (h1 : 2 ^ 23 ≤ lo) (h2 : lo < hi) (h3 : hi ≤ 0x7f800000)
+    {ker : Exp [.u32, .f32] .f32} {K : Binary32 → Binary32}
+    (hK : ∀ ux x, ker.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) = K x)
+    (slow : Fn1) (sname name : String) (x : Binary32) :
+    (tab32Fn lo hi ker slow sname name).runM m x = slow.runM m x ∨
+      F32.Fin32 x ∧ |F32.val x| < F32.wordAbs32 hi ∧
+        (tab32Fn lo hi ker slow sname name).runM m x = K x :=
+  (tab32Fn_cases_lo m h1 h2 h3 hK slow sname name x).imp id fun h => ⟨h.1, h.2.2⟩
 
 end Mathri.FastM
