@@ -687,9 +687,9 @@ public import Mathri.Atanpi.F32.AnyMode.Atan2
 public import Mathri.Pow.F64.AnyMode.Inst
 public import Mathri.Rootn.F64.AnyMode.Inst
 public import Mathri.Compoundn.F64.AnyMode.Inst
-public import Mathri.Expm1.F64.AnyMode.Inst
-public import Mathri.Exp2m1.F64.AnyMode.Inst
-public import Mathri.Exp10m1.F64.AnyMode.Inst
+public import Mathri.Expm1.F64.AnyMode.WideInst
+public import Mathri.Exp2m1.F64.AnyMode.WideInst
+public import Mathri.Exp10m1.F64.AnyMode.WideInst
 public import Mathri.Sinh.F64.AnyMode.P2Inst
 public import Mathri.Sinh.F64.AnyMode.CrInst
 public import Mathri.Atan.F64.AnyMode.Inst
@@ -3078,7 +3078,7 @@ def altDirs64 : List AltDir64 :=
     Atan.F64.AnyMode.Inst.atanDir, Atan.F64.AnyMode.Inst.asinDir, Atan.F64.AnyMode.Inst.acosDir,
     Asinh.F64.AnyMode.OneDivInst.asinh_cr, Asinh.F64.AnyMode.OneDivInst.acosh_cr,
     Asinh.F64.AnyMode.OneDivInst.atanh_cr,
-    Expm1.F64.AnyMode.Inst.altDir, Exp2m1.F64.AnyMode.Inst.altDir, Exp10m1.F64.AnyMode.Inst.altDir,
+    Expm1.F64.AnyMode.WideInst.altDir, Exp2m1.F64.AnyMode.WideInst.altDir, Exp10m1.F64.AnyMode.WideInst.altDir,
     Sinh.F64.AnyMode.CrInst.sinh_cr, Sinh.F64.AnyMode.CrInst.cosh_cr,
     Sinh.F64.AnyMode.TanhCrInst.tanh_cr,
     Atanpi.F64.AnyMode.Inst.atanpiDir, Atanpi.F64.AnyMode.ArcInst.asinpiDir,
@@ -5476,9 +5476,9 @@ def altModes64 : List AltMode64 :=
     Atan.F64.AnyMode.Inst.atan_p0, Atan.F64.AnyMode.Inst.atan_p12, Atan.F64.AnyMode.Inst.atan_p22,
     Atan.F64.AnyMode.Inst.atan_p27, Atan.F64.AnyMode.Inst.asin_p0,
     Atan.F64.AnyMode.NoFma.Pn.asin_p18Fma, Atan.F64.AnyMode.Inst.acos_p0, Atan.F64.AnyMode.Inst.acos_p19,
-    Expm1.F64.AnyMode.Inst.p0, Expm1.F64.AnyMode.Inst.p9, Expm1.F64.AnyMode.Inst.p17,
-    Exp2m1.F64.AnyMode.Inst.p0, Exp2m1.F64.AnyMode.Inst.p9, Exp2m1.F64.AnyMode.Inst.p10,
-    Exp10m1.F64.AnyMode.Inst.p0, Exp10m1.F64.AnyMode.Inst.p8, Exp10m1.F64.AnyMode.Inst.p9,
+    Expm1.F64.AnyMode.WideInst.p0, Expm1.F64.AnyMode.WideInst.p9, Expm1.F64.AnyMode.WideInst.p17,
+    Exp2m1.F64.AnyMode.WideInst.p0, Exp2m1.F64.AnyMode.WideInst.p9, Exp2m1.F64.AnyMode.WideInst.p10,
+    Exp10m1.F64.AnyMode.WideInst.p0, Exp10m1.F64.AnyMode.WideInst.p8, Exp10m1.F64.AnyMode.WideInst.p9,
     Sinh.F64.AnyMode.P2Inst.sinh_p2, Sinh.F64.AnyMode.P2Inst.cosh_p2,
     Atanpi.F64.AnyMode.Inst.atanpi_p0, Atanpi.F64.AnyMode.Inst.atanpi_p0V,
     Atanpi.F64.AnyMode.Inst.atanpi_p4, Atanpi.F64.AnyMode.Inst.atanpi_p13,

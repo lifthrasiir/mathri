@@ -7,6 +7,7 @@ module
 public import Mathri.Expm1.F64.AnyMode.NoFma.TryBase
 public import Mathri.Expm1.F64.AnyMode.NoFma.BaseSpec
 import Mathri.Expm1.F64.AnyMode.NoFma.BaseArm
+import Mathri.Expm1.F64.AnyMode.NoFma.BaseDD
 import Mathri.Expm1.F64.AnyMode.NoFma.BaseTinyCR
 import Mathri.Expm1.F64.AnyMode.Spec
 import Mathri.F64.Class
@@ -106,7 +107,7 @@ private theorem tiny_encl {B : BaseW} {ker : BaseKer} {lam T F bnd : ℝ}
       (fun y => ExecFloat.Binary.mul y (d64 wDn540) m)
     ¬ ExecFloat.Binary.isNaN e.1 = true → EnclX e.1 e.2 (Real.exp (val x * lam) - 1) := by
   intro X e hn
-  obtain ⟨fh, fL, fw, s0, hs, hl, -, hw, Vlo, V1, δ, herr, δs, hδ⟩ := tinyNf_data hB m hx h0 h1
+  obtain ⟨fh, fL, fw, s0, hs, hl, -, hw, Vlo, V1, δ, herr, δs, hδ⟩ := tinyDD_data hB m (fun hx h0 h1 => ddNf_spec hB m hx h0 h1) hx h0 h1
   obtain ⟨fD, vD⟩ : Fin64 (d64 wDn540) ∧ val (d64 wDn540) = 2 ^ (-540 : ℤ) := by
     obtain ⟨f, v⟩ := of_decodes (w := wDn540) (q := 2 ^ (-540 : ℤ)) (by decide +kernel)
     exact ⟨f, by rw [v]; norm_num⟩

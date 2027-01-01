@@ -59,13 +59,17 @@ def linFarE {Γ : List Ty} (p : LinQ) (x : Var Γ .f64) : Exp Γ .bool :=
 def linPosE {Γ : List Ty} (x : Var Γ .f64) : Exp Γ .bool :=
   .ult (.bits64 (.var x)) (.word 0x8000000000000000#64)
 
-/-- `x` for a tiny `x`, the far operand for a large one, else `0`. -/
+/-- `x` for a tiny `x`, the far operand for a large one, else `0`. Each choice is a variable of its own, so that
+the SPMD printer makes it a select and no branch on the lanes. -/
 def linUE {Γ : List Ty} (p : LinQ) (x : Var Γ .f64) : Exp Γ .f64 :=
-  .ite (linTinyE p x) (.var x) (.ite (linFarE p x) (.ite (linPosE x) (.f64 p.uP) (.f64 p.uN)) (.f64 0))
+  .let_ "uf" (.ite (linPosE x) (.f64 p.uP) (.f64 p.uN)) <|
+  .let_ "ul" (.ite (linFarE p x.succ) (v# 0) (.f64 0)) <|
+  .ite (linTinyE p x.succ.succ) (.var x.succ.succ) (v# 0)
 
 /-- The far factor for a large `x`, else `ch`. -/
 def linHE {Γ : List Ty} (p : LinQ) (x : Var Γ .f64) : Exp Γ .f64 :=
-  .ite (linFarE p x) (.ite (linPosE x) (.f64 p.hP) (.f64 p.hN)) (.f64 p.ch)
+  .let_ "hf" (.ite (linPosE x) (.f64 p.hP) (.f64 p.hN)) <|
+  .ite (linFarE p x.succ) (v# 0) (.f64 p.ch)
 
 /-- The block in front of `b`, on the variable `x`. -/
 def linIR {Γ : List Ty} (p : LinQ) (x : Var Γ .f64) (b : Exp Γ .f64) : Exp Γ .f64 :=
@@ -208,10 +212,10 @@ theorem not_linFar (h : p.B = 0x7ff0000000000000) (X : Binary64) : ¬ LinFar p X
   unfold LinFar; omega
 
 theorem linUE_eval : (linUE p x).evalP pool ρ = linU p (ρ.get x) := by
-  simp only [linUE, linU, Exp.evalP, linTinyE_eval hp, linFarE_eval hp, linPosE_eval, decide_eq_true_eq]
+  simp only [linUE, linU, Exp.evalP, Env.get, linTinyE_eval hp, linFarE_eval hp, linPosE_eval, decide_eq_true_eq]
 
 theorem linHE_eval : (linHE p x).evalP pool ρ = linH p (ρ.get x) := by
-  simp only [linHE, linH, Exp.evalP, linFarE_eval hp, linPosE_eval, decide_eq_true_eq]
+  simp only [linHE, linH, Exp.evalP, Env.get, linFarE_eval hp, linPosE_eval, decide_eq_true_eq]
 
 omit hp in
 private theorem test_iff (a b : Binary64) (s t : Prop) [Decidable s] [Decidable t] :
