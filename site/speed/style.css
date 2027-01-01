@@ -60,6 +60,7 @@ table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
 #table .sep2 { padding-left: 4px; }
 #table tbody tr:hover > * { background: var(--grid); }
 #table tbody td[data-c] { cursor: pointer; }
+#table .pop { text-align: center; }
 #table .why { padding: 0 12px; font-size: 12px; color: var(--ink2); white-space: nowrap; }
 #table .why b { color: var(--ink); font-weight: 600; }
 .tile { display: block; min-width: 36px; height: 14px; margin: 1px 0; border-radius: 2px; font-size: 10px; line-height: 14px;

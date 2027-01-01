@@ -8,6 +8,13 @@ const WIDTHS = ['Scalar', '128-bit', '256-bit', '512-bit'];
 const LEVEL_VARS = LEVELS.map(l => `var(--${l})`);
 const CPUS = SPEED.cpus;
 for (const c of CPUS) c.byName = new Map(c.functions.map(f => [f.name, f]));
+// The libraries that have a function, on any of the CPUs: how popular it is does not depend on the machine.
+const implementers = new Map();
+for (const c of CPUS)
+  for (const f of c.functions) {
+    if (!implementers.has(f.name)) implementers.set(f.name, new Set());
+    for (const l of f.libs) implementers.get(f.name).add(l.lib);
+  }
 const view = {cpu: CPUS.find(c => c.arch === new URLSearchParams(location.search).get('cpu')) ?? CPUS[0], width: 0, sort: 'gap'};
 let listed = [];  // the functions of the summary, in the order of its rows
 
@@ -88,6 +95,7 @@ function overview() {
   const st = states(view.width), all = matching(view.cpu);
   listed = $('onlyGaps').checked ? all.filter(f => st.get(f.name).worst) : [...all];
   const value = f => {
+    if (view.sort === 'pop') return implementers.get(f.name).size;
     const s = st.get(f.name);
     return view.sort === 'gap' ? s.score : Math.max(...METRICS.map(m => s[m][view.sort]?.ratio ?? 0));
   };
@@ -96,9 +104,10 @@ function overview() {
   const sorter = (key, text, attrs = {}) => h('th', {...attrs, scope: 'col', 'aria-sort': view.sort === key ? (key === 'name' ? 'ascending' : 'descending') : null},
     h('button', {type: 'button', 'data-sort': key}, text));
   const head = h('thead', {},
-    h('tr', {}, h('th', {class: 'name'}), h('th'), DOMAIN_NAMES.map((d, i) => h('th', {colspan: 8, class: i ? 'sep' : null}, d)), h('th')),
-    h('tr', {}, h('th', {class: 'name'}), h('th'), [0, 4, 8, 12].map(i => h('th', {colspan: 4, class: sep(CASES[i])}, FMA_NAMES[CASES[i].fma])), h('th')),
-    h('tr', {}, sorter('name', 'Function', {class: 'name'}), h('th'), CASES.map(c => sorter(c.i, MODES[c.mode], {class: sep(c)})), sorter('gap', 'Largest gap (sorts by all of them)')));
+    h('tr', {}, h('th', {class: 'name'}), h('th'), DOMAIN_NAMES.map((d, i) => h('th', {colspan: 8, class: i ? 'sep' : null}, d)), h('th'), h('th')),
+    h('tr', {}, h('th', {class: 'name'}), h('th'), [0, 4, 8, 12].map(i => h('th', {colspan: 4, class: sep(CASES[i])}, FMA_NAMES[CASES[i].fma])), h('th'), h('th')),
+    h('tr', {}, sorter('name', 'Function', {class: 'name'}), h('th'), CASES.map(c => sorter(c.i, MODES[c.mode], {class: sep(c)})),
+      sorter('pop', h('abbr', {title: 'Popularity'}, 'Pop.'), {class: 'sep'}), sorter('gap', 'Largest gap (sorts by all of them)')));
 
   // how many functions have a gap: on this CPU, and dimmed on the others, a click away
   const order = [view.cpu, ...CPUS.filter(c => c !== view.cpu)];
@@ -112,15 +121,17 @@ function overview() {
         const n = count(fs, s, m, c.i);
         return h('div', {class: 'sum'}, String(n[2] + n[3] + n[4]), h('i', {}, n.map((k, l) => k ? h('s', {style: `flex:${k};background:${LEVEL_VARS[l]}`}) : null)));
       }))),
+      h('td'),
       h('td', {class: 'why'}, h('span', {}, h('b', {}, String(gap)), ` of ${fs.length} functions with a gap`)));
   });
 
   const rows = listed.map(f => {
-    const s = st.get(f.name), w = s.worst;
+    const s = st.get(f.name), w = s.worst, libs = Object.keys(LIBS).filter(l => implementers.get(f.name).has(l));
     return h('tr', {'data-f': f.name},
       h('th', {class: 'name', scope: 'row'}, h('a', {href: '#' + f.name}, f.name), f.norm && f.libs.length ? ' †' : null),
       h('td', {class: 'which'}, METRICS.map(m => h('span', {}, m))),
       CASES.map(c => h('td', {class: sep(c), 'data-c': c.i}, METRICS.map(m => tile(s[m][c.i])))),
+      h('td', {class: 'pop sep', title: libs.map(l => LIBS[l].name).join(', ') || null}, String(libs.length)),
       h('td', {class: 'why'}, w ? [h('b', {}, times(w.x.ratio)), ` _${w.x.gaps[0].q.p.suffix} behind ${w.x.gaps[0].by.l ? LIBS[w.x.gaps[0].by.l.lib].name : '_' + w.x.gaps[0].by.p.suffix}${w.x.gaps[0].by.kind === 'pair' ? ', RD + RU' : ''}`,
         h('br'), `${METRIC_NAMES[w.m].toLowerCase()}, ${w.c.domain ? 'all' : 'typical'}, ${FMA_NAMES[w.c.fma]}, ${MODES[w.c.mode]}`] : null));
   });
@@ -141,6 +152,7 @@ function legend() {
     t('own behind', '1.3', 'only behind another Mathri program'), t('none', '·', 'no such program'),
     h('span', {}, 'FMA-free programs are compared with each other only, unless the box above holds them to the libraries.'),
     h('span', {}, 'A number is how many times slower the worst program is than the fastest one at least as accurate. † the errors of the libraries are measured otherwise than Mathri’s. _in is compared with two calls of a correctly rounded function, one in RD and one in RU.'),
+    h('span', {}, `Pop. (popularity) is the number of other libraries, of the ${Object.keys(LIBS).length} compared, that have the function, on any CPU.`),
     view.cpu.errors ? h('span', {}, `The errors of the libraries were not measured on the ${view.cpu.name}: those measured on the ${view.cpu.errors} stand in for them.`) : '');
 }
 
