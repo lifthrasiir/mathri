@@ -6134,6 +6134,7 @@ public import Mathri.Special.Logistic.F64.AnyMode.NoFma
 public import Mathri.Special.Logistic.F64.AnyMode.NoFma.Arms
 public import Mathri.Special.Logistic.F64.AnyMode.NoFma.Sum
 public import Mathri.Special.Logistic.F64.AnyMode.NoFmaFn
+public import Mathri.Special.Logistic.F64.AnyMode.LogitInst
 public import Mathri.Special.Logistic.F64.AnyMode.NoFmaLogit
 public import Mathri.Special.Logistic.F64.AnyMode.NoFmaLogit.Far
 public import Mathri.Special.Logistic.F64.AnyMode.NoFmaLogit.Main
@@ -6141,6 +6142,9 @@ public import Mathri.Special.Logistic.F64.AnyMode.NoFmaLogit.Parts
 public import Mathri.Special.Logistic.F64.AnyMode.NoFmaLogit.Resid
 public import Mathri.Special.Logistic.F64.AnyMode.NoFmaLogit.Series
 public import Mathri.Special.Logistic.F64.AnyMode.NoFmaLogitFn
+public import Mathri.Special.Logistic.F64.P2.Tab
+public import Mathri.Special.Logistic.F64.P2.TabFn
+public import Mathri.Special.Logistic.F64.P2.TabInst
 public import Mathri.Special.Ndtr.F64.AnyMode.NoFma
 public import Mathri.Special.Ndtri.F64.AnyMode.NoFma
 public import Mathri.Special.Ndtri.F64.AnyMode.NoFmaFn
