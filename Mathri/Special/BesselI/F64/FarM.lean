@@ -51,7 +51,7 @@ private theorem eF1 : wordAbs wF1.toNat = 1 / 128 := by unfold wordAbs wF1; norm
 private theorem eF3 : wordAbs wF3.toNat = 3 / 128 := by unfold wordAbs wF3; norm_num
 
 /-- The row. -/
-private theorem ix_ok (j : ℕ) {u : Binary64} (fu : Fin64 u) (u0 : 0 ≤ val u) (uz : val u = 0 → ExecFloat.Binary.toNatBits u % 2 ^ 63 = 0)
+private theorem ix_ok (j : ℕ) {u : Binary64} (fu : Fin64 u) (u0 : 0 ≤ val u)
     (us : ExecFloat.Binary.toNatBits u < 2 ^ 63) (u1 : val u ≤ 1 / 30) :
     ∃ k < 3, farIx j u = rowS (j + k) ∧ |val u - k / 64| ≤ 1 / 2 ^ 7 := by
   have hm : ExecFloat.Binary.toNatBits u % 2 ^ 63 = ExecFloat.Binary.toNatBits u := Nat.mod_eq_of_lt us
@@ -86,7 +86,7 @@ theorem farRowM_spec (m : Mode) {T : List (BitVec 64)} {j : ℕ} {g : List ℚ} 
     (t1 : t ≤ 1 / 30) (hut : |val u - t| ≤ 67 / 64 / 2 ^ 57) (hW : |W - κ * pv g t| ≤ e) (W0 : 0 < W) :
     Pr (dirPM m T (farIx j u) u).1 (dirPM m T (farIx j u) u).2 W (146 / 2 ^ 62) (1 / 2 ^ 8) ∧ 1 / 2 ^ 81 ≤ W ∧ W ≤ 33 / 32 * 2 ^ 20 := by
   have u0 : 0 ≤ val u := by rcases h0 with h | h; exacts [h.ge, le_trans (by positivity) h]
-  obtain ⟨k, hk, hi, hd'⟩ := ix_ok j fu u0 (fun h => by have := sp64_zero fu h; omega) us h1
+  obtain ⟨k, hk, hi, hd'⟩ := ix_ok j fu u0 us h1
   obtain ⟨C, hC⟩ := hT k hk
   rw [hi]
   have hMk : rowMOK (rowW T (rowS (j + k)) (rowS (j + k))) (rwAt T (rowS (j + k)) 12) (farW k) (farW (k + 1)) 0 = true := by
