@@ -1037,6 +1037,7 @@ public import Mathri.Atanpi.F64.AnyMode.Cell
 public import Mathri.Atanpi.F64.AnyMode.FlatFn
 public import Mathri.Atanpi.F64.AnyMode.FlatSpec
 public import Mathri.Atanpi.F64.AnyMode.Fn
+public import Mathri.Atanpi.F64.AnyMode.In
 public import Mathri.Atanpi.F64.AnyMode.Inst
 public import Mathri.Atanpi.F64.AnyMode.Mul
 public import Mathri.Atanpi.F64.AnyMode.NoFma.AsinTiny

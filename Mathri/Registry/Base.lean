@@ -216,6 +216,8 @@ structure Entries where
   /-- The interval versions with FMA, by C name without `mathri_`, that run their entry of `altInsNoFma`,
   `tryInsNoFma` or `tryInsNoFmaF` outside round-to-nearest, and where. -/
   altInsFma : List (String × Reach) := []
+  /-- Programs with FMA that interval versions of `altInsFma` run in place of their entries of `altInsNoFma`. -/
+  altInsOwn : List AnyModeIn := []
   /-- The `_cr` with FMA, by family, that first try their entry of `altDirs64NoFma` or `tryDirsNoFma` in the
   directed modes, and where. -/
   altDirsFma : List (String × Reach) := []
@@ -270,6 +272,7 @@ def Entries.join (l : List Entries) : Entries where
   tryDirsNoFma := l.flatMap (·.tryDirsNoFma)
   switchLanesNoFma := l.flatMap (·.switchLanesNoFma)
   altInsFma := l.flatMap (·.altInsFma)
+  altInsOwn := l.flatMap (·.altInsOwn)
   altDirsFma := l.flatMap (·.altDirsFma)
   altModes64On := l.flatMap (·.altModes64On)
   tryModesOn := l.flatMap (·.tryModesOn)

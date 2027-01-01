@@ -151,11 +151,16 @@ def ansHLIR : Exp [.f64] (.tup [.f64, .f64]) :=
 def ancHLIR : Exp [.f64] (.tup [.f64, .f64]) :=
   .unpack (ts := [.f64, .f64]) (names := ["h", "l"]) anfAcosHLIR ivMulNIR
 
+/-- `atanpi_in` in every mode on a double-double `hl` of `atanpi x`, which `Mathri.F64.endsDD` tests. -/
+def anpInFnOf (hl : Exp [.u64, .u64, .f64] (.tup [.f64, .f64])) (name : String) : Fn1DI :=
+  ⟨name, inShellIR "atanpi_in: the two neighboring doubles around atan(x)/pi, the lower one first. The \
+      float operations may round in any mode." anpMidIR hl wIvE
+    (truncEndsIR (.let_ "ux" (v# 7) (apCall "atanpi_accurate_in" IN.Gen.body _))) anpRestIR⟩
+
 /-- `atanpi_in` without FMA. -/
 def anpInFn (name : String) : Fn1DI :=
-  ⟨name, inShellIR "atanpi_in: the two neighboring doubles around atan(x)/pi, the lower one first. The       float operations may round in any mode." anpMidIR
-    (.call (ps := [.f64]) (params := ["x"]) "atanpi_hl_any_nf" .hot anpHLIR (.tcons (v# 2) .tnil)) wIvE
-    (truncEndsIR (.let_ "ux" (v# 7) (apCall "atanpi_accurate_in" IN.Gen.body _))) anpRestIR⟩
+  anpInFnOf (.call (ps := [.f64]) (params := ["x"]) "atanpi_hl_any_nf" .hot anpHLIR
+    (.tcons (v# 2) .tnil)) name
 
 /-- `asinpi_in` without FMA. -/
 def ansInFn (name : String) : Fn1DI :=
@@ -435,14 +440,19 @@ private theorem ansRest_noRnd : ansRestIR.noRnd = true := by
   simp only [ansRestIR, anpTinyIR, truncEndsIR, anpNaNIR, arcEndsIR, a64SgnIR, arcPairIR,
     endsSIR, Exp.noRnd, anpCall_noRnd _ _ ansBody_noRnd, Bool.and_self]
 
-/-- **`atanpi_in` without FMA in the mode `m`** (axiom `Mathri.TMD.atanpi_in_tmd`). -/
-theorem anpIn_spec (name : String) (m : Mode) : AtanpiSpec64In ((anpInFn name).runM m) := by
-  have run : ∀ x, (anpInFn name).runM m x = _ := fun x =>
+/-- **`anpInFnOf` in the mode `m`** (axiom `Mathri.TMD.atanpi_in_tmd`), for a double-double near `atanpi x` on
+`2^-27 ≤ |x| < 2^54`. -/
+theorem anpInFnOf_spec {hl : Exp [.u64, .u64, .f64] (.tup [.f64, .f64])} (m : Mode)
+    {H : Binary64 → Binary64 × Binary64} {e B : ℝ}
+    (hH : ∀ x, hl.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (env3 x) = ((H x).1, (H x).2, ()))
+    (near : ∀ x, Fin64 x → 1 / 2 ^ 27 ≤ |val x| → ExecFloat.Binary.toNatBits x % 2 ^ 63 < 1077 * 2 ^ 52 →
+      NearDD (ExecFloat.Binary.ofNatBits wIvE) (H x).1 (H x).2 (atanpiR (val x)) e B)
+    (name : String) : AtanpiSpec64In ((anpInFnOf hl name).runM m) := by
+  have run : ∀ x, (anpInFnOf hl name).runM m x = _ := fun x =>
     inShellIR_cases m rfl (by
         simp only [truncEndsIR, Exp.noRnd, anpCall_noRnd _ _ anpBody_noRnd, Bool.true_and]; rfl)
       anpRest_noRnd name x
-      (h := (ivMulN m (anfHL m x).1 (anfHL m x).2).1)
-      (l := (ivMulN m (anfHL m x).1 (anfHL m x).2).2) (anpHLIR_evalM m _ x)
+      (h := (H x).1) (l := (H x).2) (hH x)
       (S := truncEnds (atanpiColdF Mathri.Atan.F64.CR.AccData.D (bits64 x) true))
       fun d ub lb w => truncEndsIR_eval _ _ rfl
   have old : AtanpiSpec64In (atanpi64InF false Mathri.Atan.F64.XData.W
@@ -451,7 +461,7 @@ theorem anpIn_spec (name : String) (m : Mode) : AtanpiSpec64In ((anpInFn name).r
   have out : ∀ x, ¬ (996 * 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 ∧
         ExecFloat.Binary.toNatBits x % 2 ^ 63 < 1077 * 2 ^ 52 ∧
         ExecFloat.Binary.toNatBits x % 2 ^ 63 ≠ 1023 * 2 ^ 52) →
-      (anpInFn name).runM m x = atanpi64InF false Mathri.Atan.F64.XData.W
+      (anpInFnOf hl name).runM m x = atanpi64InF false Mathri.Atan.F64.XData.W
         (fun w => WordTiny.pick w (atanpiColdF Mathri.Atan.F64.CR.AccData.D w true)) x := by
     intro x h
     rw [run, ite_eq_right (mt (anp_mid_eval x).1 h)]
@@ -459,7 +469,7 @@ theorem anpIn_spec (name : String) (m : Mode) : AtanpiSpec64In ((anpInFn name).r
   have mid : ∀ x, Fin64 x → 996 * 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 →
       ExecFloat.Binary.toNatBits x % 2 ^ 63 < 1077 * 2 ^ 52 →
       ExecFloat.Binary.toNatBits x % 2 ^ 63 ≠ 1023 * 2 ^ 52 →
-      EnclX ((anpInFn name).runM m x).1 ((anpInFn name).runM m x).2 (atanpiR (val x)) := by
+      EnclX ((anpInFnOf hl name).runM m x).1 ((anpInFnOf hl name).runM m x).2 (atanpiR (val x)) := by
     intro x hx h1 h2 h3
     have big := (le_abs_of_word hx (T := 996) (by norm_num) (by omega)).1
     rw [show (2 : ℝ) ^ ((996 : ℕ) - 1023 : ℤ) = 1 / 2 ^ 27 by norm_num] at big
@@ -474,19 +484,9 @@ theorem anpIn_spec (name : String) (m : Mode) : AtanpiSpec64In ((anpInFn name).r
         rw [ew, e] at w
         exact lt_irrefl _ w
     have h4 : 4 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 := le_trans (by norm_num) h1
-    have lo : wAnTiny ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 := le_trans (by decide) h1
     rw [run, ite_eq_left ((anp_mid_eval x).2 ⟨h1, h2, h3⟩)]
-    have e : (ivMulN m (anfHL m x).1 (anfHL m x).2) = anpHL m x := by
-      have c : ¬ (bits64 x &&& 0x7fffffffffffffff#64).toNat < (0x3e40000000000000#64).toNat :=
-        mt (am_lo_cond hx).1 (not_lt.2 big)
-      have a : anpArc m x = anfHL m x := by unfold anpArc; exact ite_eq_right c
-      unfold anpHL
-      rw [a]
-    rw [e]
-    have l500 : 1 / 2 ^ 500 ≤ |val x| := le_trans (by norm_num) big
-    obtain ⟨p1, p2, er, el, v0, v1⟩ := anp_mid m hx lo (h2.trans (by decide))
     obtain ⟨-, hE⟩ := atanpi_acc x hx h4 (lt_of_lt_of_le h2 (by norm_num)) ne1
-    exact endsDD_enclX m (anp_dd p1 p2 er el v0 v1)
+    exact endsDD_enclX m (near x hx big h2)
       (atanpi_strict hx hE ne1 (abs_ge4 hx h4))
   refine ⟨fun x hx => ?_, ?_, ?_, fun x hx => ?_, fun x hx h0 => ?_⟩
   · by_cases h : 996 * 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 ∧
@@ -498,6 +498,25 @@ theorem anpIn_spec (name : String) (m : Mode) : AtanpiSpec64In ((anpInFn name).r
   · rw [out _ (by decide +kernel)]; exact old.2.2.1
   · rw [out x (by have := sp64_nan_word hx; omega)]; exact old.2.2.2.1 x hx
   · rw [out x (by have := sp64_zero hx h0; omega)]; exact old.2.2.2.2 x hx h0
+
+/-- **`atanpi_in` without FMA in the mode `m`** (axiom `Mathri.TMD.atanpi_in_tmd`). -/
+theorem anpIn_spec (name : String) (m : Mode) : AtanpiSpec64In ((anpInFn name).runM m) := by
+  refine anpInFnOf_spec m (H := fun x => ivMulN m (anfHL m x).1 (anfHL m x).2)
+    (e := 5 / 2 ^ 64) (B := 122 / 2 ^ 69)
+    (fun x => anpHLIR_evalM m _ x) (fun x hx big h2 => ?_) name
+  have c : ¬ (bits64 x &&& 0x7fffffffffffffff#64).toNat < (0x3e40000000000000#64).toNat :=
+    mt (am_lo_cond hx).1 (not_lt.2 big)
+  have a : anpArc m x = anfHL m x := by unfold anpArc; exact ite_eq_right c
+  have e : (ivMulN m (anfHL m x).1 (anfHL m x).2) = anpHL m x := by
+    unfold anpHL
+    rw [a]
+  have lo : wAnTiny ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 := by
+    rw [show (bits64 x &&& 0x7fffffffffffffff#64).toNat = _ from sp64_absW x] at c
+    exact le_trans (by decide) (not_lt.1 c)
+  beta_reduce
+  rw [e]
+  obtain ⟨p1, p2, er, el, v0, v1⟩ := anp_mid m hx lo (h2.trans (by decide))
+  exact anp_dd p1 p2 er el v0 v1
 
 /-- **`asinpi_in` without FMA in the mode `m`** (axiom `Mathri.TMD.asinpi_in_tmd`). -/
 theorem ansIn_spec (name : String) (m : Mode) : AsinpiSpec64In ((ansInFn name).runM m) := by

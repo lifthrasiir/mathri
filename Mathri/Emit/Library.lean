@@ -1341,7 +1341,8 @@ def altInRefs : List AltInRef :=
 /-- The FMA-free interval version `p` with the program of an entry of `Mathri.Registry.altInsNoFma` outside
 round-to-nearest, in place of the rounding-mode guard: another program of the family that encloses in every
 mode, where the one of round-to-nearest is the faster there. An entry of `Mathri.Registry.tryInsNoFma` does
-it but for the arguments it leaves to the change of mode. -/
+it but for the arguments it leaves to the change of mode. With FMA, where `Mathri.Registry.altInsFma` says, it runs that
+program too, or one with FMA (`Mathri.Registry.altInsOwn`). -/
 def withAltIn (p : Prog) : Except String Prog := do
   let some ⟨k, fn, scalar, dom, thm⟩ := altInRefs.find? (fun a => a.k.name a.fn == p.name) | return p
   let sf := scalar.getD fn
@@ -1363,8 +1364,15 @@ def withAltIn (p : Prog) : Except String Prog := do
   let mut q := p
   if let some (_, where_) := reg.altInsFma.find? fun (n, _) => s!"mathri_{n}" == p.name then
     let old (L : Option Nat) : Code := match L with | none => p.code | some L => p.vcode L
-    let c := onCode p.name r where_ old old none
-    q := { q with code := c none, vcode := fun L => c (some L), onAlt := some (implName r.altName, thm, where_) }
+    let o ← match reg.altInsOwn.find? fun a => a.F.progs.name a.fn == p.name with
+      | none => pure r
+      | some a => do
+        if a.F.progs.hasFail a.fn then throw s!"{p.name}: in Registry.altInsOwn with a program that can fail"
+        let f := InKind.rename a.F.progs a.fn (anyName p.name)
+        -- the build without FMA has its own program below, so that this one needs no FMA-free variant
+        pure { r with code := printInFn "in" a.F.progs f, vcode := printInVec "in" a.F.progs f, dom := .all, theorem_ := a.theorem_ }
+    let c := onCode p.name o where_ old old none
+    q := { q with code := c none, vcode := fun L => c (some L), onAlt := some (implName o.altName, o.theorem_, where_) }
   return { q with nf := some (alt64Code p.name r none c, fun L => alt64Code p.name r (some L) (v L) (nfUse p.name L), t),
                   naxiom := if p.nf.isSome then p.naxiom else p.axiom_, nfAltIn := alt }
 
@@ -2221,6 +2229,9 @@ def check : IO (Option Checked) := do
       alt64OnRefs.map (·.1.name) do
     if !progs.any (fun q => q.onAlt.isSome && q.name == n) then
       fail s!"Registry.altInsFma, altDirsFma, altModes64On, tryModesOn: {n} reaches no program"
+  for a in reg.altInsOwn do
+    if !reg.altInsFma.any (fun (n, _) => s!"mathri_{n}" == a.F.progs.name a.fn) then
+      fail s!"Registry.altInsOwn: {a.F.progs.name a.fn} is not in Registry.altInsFma"
   for (n, _) in reg.switchLanesNoFma do
     if !nfAlts.contains s!"mathri_{n}" then fail s!"Registry.switchLanesNoFma: {n} is no program of another mode's"
   for a in reg.tryInsNoFma do
