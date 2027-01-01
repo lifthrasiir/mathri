@@ -6074,6 +6074,7 @@ public import Mathri.Tan.F64.AnyMode.WideSpec
 public import Mathri.Tan.F64.CR.Acc
 public import Mathri.Tan.F64.CR.AccDiv
 public import Mathri.Tan.F64.CR.Fn
+public import Mathri.Tan.F64.CR.GenSpmd
 public import Mathri.Tan.F64.CR.LinAcc
 public import Mathri.Tan.F64.CR.NoFma
 public import Mathri.Tan.F64.CR.Quick
@@ -6083,6 +6084,7 @@ public import Mathri.Tan.F64.CR.QuickQuot
 public import Mathri.Tan.F64.CR.QuickReal
 public import Mathri.Tan.F64.CR.QuickUse
 public import Mathri.Tan.F64.CR.TMD
+public import Mathri.Tan.F64.CR.Wide
 public import Mathri.Tan.F64.Div
 public import Mathri.Tan.F64.Fn
 public import Mathri.Tan.F64.IN.Acc
