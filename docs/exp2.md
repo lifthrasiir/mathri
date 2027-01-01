@@ -211,3 +211,5 @@ On an AMD Zen 5 (Ryzen 7 9700X, GCC 15 `-O2 -march=native`, `tests/bench_table.c
 | libm `exp2` | 25.8 / 7.1 | |
 
 Before, `mathri_exp2_p1` without FMA ran `p0` (14.0 / 5.3).
+
+The all-mode interval kernel of `mathri_exp2_in` uses [`restIR`](../Mathri/Exp2/F64/AnyMode/NoFma/In.lean) outside the main range. For finite nonzero inputs, a wrapping subtraction selects `|x| < 2^-56` or `|x| ≥ 2048`. In the first range, the lower word is the word of 1 minus the sign bit of `x`. In the second it is MAX for positive inputs and +0 for negative inputs. Adding one to that word gives the upper end in all four cases. These are the same ends as in the integer program. Zero, infinities and NaNs still use that program, as do undecided tests.

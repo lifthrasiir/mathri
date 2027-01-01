@@ -1,14 +1,15 @@
 /-
-The shell of the interval versions of the binary64 `exp2` and `exp10` of every rounding mode without
-FMA (`inFnG`): for `lo ≤ |x| < lo + n` on the words, the FMA-free kernel of the mode scaled by
-`2^ie`, `h = th·2^ie` and `l = fl·2^ie`, and the two-ended rounding test (`Mathri.F64.endsDD`); the
-other inputs, and the undecided ones, take `P`, the interval version in integer arithmetic, which
-rounds nothing.
+The interval shell of binary64 `exp2`, `exp` and `exp10` in every rounding mode without FMA.
+For `lo ≤ |x| < lo + n` on the words, use the kernel in the caller's mode scaled by `2^ie`,
+`h = th·2^ie` and `l = fl·2^ie`, and the two-ended rounding test (`Mathri.F64.endsDD`).
+Outside this range, form adjacent words directly at the two extremes (`restIR`). Remaining
+inputs and undecided tests use the integer version `P`, which rounds nothing.
 -/
 module
 
 public import Mathri.Exp2.F64.AnyMode.NoFma.Alt
 public import Mathri.F64.InShellM
+public import Mathri.Exp2.F64.Rest
 import Mathri.F64.Bits
 import Mathri.F64.Err
 import Mathri.F64.Exact
@@ -86,7 +87,7 @@ theorem hlM_near {ker : Ker} (m : Mode) {x : Binary64} {F : ℝ} (hK : KerAt (ke
   have hie1 : -1000 ≤ ie := by
     by_contra h
     push Not at h
-    have a : (2 : ℝ) ^ ie ≤ 2 ^ (-1001 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by omega)
+    have a : (2 : ℝ) ^ ie ≤ 2 ^ (-1001 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by bv_omega)
     have b : F ≤ 3 * 2 ^ (-1001 : ℤ) := by
       rw [← hVe]; exact mul_le_mul hV2 a h2p.le (by norm_num)
     have c := hlo.trans b
@@ -94,7 +95,7 @@ theorem hlM_near {ker : Ker} (m : Mode) {x : Binary64} {F : ℝ} (hK : KerAt (ke
   have hie2 : ie ≤ 892 := by
     by_contra h
     push Not at h
-    have a : (2 : ℝ) ^ (893 : ℤ) ≤ 2 ^ ie := zpow_le_zpow_right₀ (by norm_num) (by omega)
+    have a : (2 : ℝ) ^ (893 : ℤ) ≤ 2 ^ ie := zpow_le_zpow_right₀ (by norm_num) (by bv_omega)
     have b : 1 / 2 * 2 ^ (893 : ℤ) ≤ F := by
       rw [← hVe]; exact mul_le_mul hV0 a (by positivity) (by linarith only [hV0])
     have c := b.trans hhi
@@ -102,10 +103,10 @@ theorem hlM_near {ker : Ker} (m : Mode) {x : Binary64} {F : ℝ} (hK : KerAt (ke
   -- the factor
   obtain ⟨f1, v1⟩ : Fin64 (ExecFloat.Binary.ofNatBits 0x3ff0000000000000 : Binary64) ∧
       val (ExecFloat.Binary.ofNatBits 0x3ff0000000000000 : Binary64) = 1 := wOne64_spec
-  have hsm : (2 : ℝ) ^ (-1022 : ℤ) ≤ 2 ^ ie := zpow_le_zpow_right₀ (by norm_num) (by omega)
+  have hsm : (2 : ℝ) ^ (-1022 : ℤ) ≤ 2 ^ ie := zpow_le_zpow_right₀ (by norm_num) (by bv_omega)
   have hsc' := scale_word f1 ie (by rw [v1]; exact zpow_le_one_of_nonpos₀ (by norm_num) (by norm_num))
     (by rw [v1, one_mul]; exact hsm)
-    (by rw [v1, one_mul]; exact zpow_lt_zpow_right₀ (by norm_num) (by omega))
+    (by rw [v1, one_mul]; exact zpow_lt_zpow_right₀ (by norm_num) (by bv_omega))
   rw [v1, one_mul] at hsc'
   have hp : scaleF (ExecFloat.Binary.ofNatBits 0x3ff0000000000000) (ker m x).2.2 =
       ExecFloat.Binary.ofNatBits (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits
@@ -190,19 +191,99 @@ def intIR (name : String) (P : Exp [.f64] (.tup [.f64, .f64])) {Γ : List Ty} (x
     Exp Γ (.tup [.f64, .f64]) :=
   .call (ps := [.f64]) (params := ["x"]) name .cold P (.tcons (.var x) .tnil)
 
+/-- Two adjacent words. Near zero the lower one is one minus the sign bit (in
+units of its encoding). At the far ends it is MAX or +0. -/
+def outerIR {Γ : List Ty} (u a : Exp Γ .u64) : Exp Γ (.tup [.f64, .f64]) :=
+  let sign := Exp.shr u 63
+  let small := Exp.isub (.word 0x3ff0000000000000#64) sign
+  let large := Exp.and (.isub sign (.word 1#64)) (.word 0x7fefffffffffffff#64)
+  .let_ "low" (.ite (.ult a (.word 0x3c70000000000000#64)) small large)
+    (.tcons (.ofBits64 (v# 0)) (.tcons (.ofBits64 (.iadd (v# 0) (.word 1#64))) .tnil))
+
+/-- A single wrapping test includes both tails. Zeros and nonfinite inputs
+still take the integer version. -/
+def restIR (slow : Exp [.u64, .u64, .f64] (.tup [.f64, .f64])) :
+    Exp [.u64, .u64, .f64] (.tup [.f64, .f64]) :=
+  .ite (.ult (.isub (v# 0) (.word 1#64)) (.word 0x7fefffffffffffff#64))
+    (.ite (.ult (.isub (v# 0) (.word 0x40a0000000000000#64)) (.word 0xfbd0000000000000#64))
+      (outerIR (v# 1) (v# 0)) slow) slow
+
+private theorem one_bits : ExecFloat.Binary.toNatBits (d64 wOne64) = 0x3ff0000000000000 :=
+  toNatBits_ofNatBits_lt _ (by norm_num [wOne64])
+
+/-- The two neighbours of the target around one when its offset from one has sign word `e`. -/
+private theorem endsF_one {e : BitVec 64} (h0 : e.toNat % 2 ^ 63 ≠ 0) :
+    endsF (d64 wOne64) e = if e.toNat < 2 ^ 63 then
+      (ExecFloat.Binary.ofNatBits 0x3ff0000000000000, ExecFloat.Binary.ofNatBits 0x3ff0000000000001)
+    else (ExecFloat.Binary.ofNatBits 0x3fefffffffffffff, ExecFloat.Binary.ofNatBits 0x3ff0000000000000) := by
+  have ha := and_mask e
+  obtain ⟨-, h1, h2⟩ := steps e (e &&& 0x7fffffffffffffff#64) ha
+  have hz : (e &&& 0x7fffffffffffffff#64) ≠ 0 := fun h => h0 (by rw [← ha, h]; rfl)
+  unfold endsF
+  rw [one_bits, ite_eq_left (by decide)]
+  split_ifs with h
+  · obtain ⟨a, b⟩ := h1 hz h
+    rw [b, a]; rfl
+  · obtain ⟨a, b⟩ := h2 hz h
+    rw [b, a]; rfl
+
+private theorem restIR_eval {slow : Exp [.u64, .u64, .f64] (.tup [.f64, .f64])}
+    {hi lo : BitVec 64} {main : Binary64 → Binary64 × BitVec 64}
+    (hh : wTiny64.toNat ≤ hi.toNat ∧ hi.toNat ≤ 0x40a0000000000000)
+    (hl : lo.toNat ≤ 0xc0a0000000000000) (x : Binary64) {S : Binary64 × Binary64}
+    (he : S = e64InShellG hi lo main x)
+    (hs : slow.evalP (fun w => ExecFloat.Binary.ofNatBits w) (env3 x) = (S.1, S.2, ())) :
+    (restIR slow).evalP (fun w => ExecFloat.Binary.ofNatBits w) (env3 x) = (S.1, S.2, ()) := by
+  simp only [restIR, Exp.evalP, env3, Env.get, decide_eq_true_eq]
+  split
+  · split
+    · rename_i hf ho
+      rw [he]
+      simp only [outerIR, Exp.evalP, Env.get, decide_eq_true_eq, e64InShellG]
+      set u := BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)
+      set a := u &&& 0x7fffffffffffffff#64
+      rw [BitVec.toNat_sub] at hf ho
+      have ha := and_mask u
+      change a.toNat = u.toNat % 2 ^ 63 at ha
+      have hn : a.toNat < (0x7ff0000000000000#64).toNat := by bv_omega
+      rw [ite_eq_left hn]
+      by_cases ht : a.toNat < wTiny64.toNat
+      · rw [ite_eq_left (lt_of_lt_of_le ht hh.1), ite_eq_left ht, endsF_one (by bv_omega)]
+        unfold wTiny64 at ht
+        rw [ite_eq_left ht]
+        by_cases hp : u.toNat < 2 ^ 63
+        · rw [ite_eq_left hp, show u >>> 63 = 0#64 by bv_omega]
+          rfl
+        · rw [ite_eq_right hp, show u >>> 63 = 1#64 by bv_omega]
+          rfl
+      · unfold wTiny64 at ht
+        have hb : 0x40a0000000000000 ≤ a.toNat := by bv_omega
+        rw [ite_eq_right ht, ite_eq_right (not_lt_of_ge (hh.2.trans hb))]
+        by_cases hp : u.toNat < (0x8000000000000000#64).toNat
+        · rw [ite_eq_left hp, show u >>> 63 = 0#64 by bv_omega]
+          rfl
+        · rw [ite_eq_right hp, ite_eq_right (show ¬ u.toNat < lo.toNat by bv_omega),
+            show u >>> 63 = 1#64 by bv_omega]
+          rfl
+    · exact hs
+  · exact hs
+
 /-- The interval version. -/
 def inFnG (title : String) (kerIR : KerIR) (lo n : BitVec 64) (intName : String)
     (P : Exp [.f64] (.tup [.f64, .f64])) (name : String) : Fn1DI :=
   ⟨name, inShellIR title (rangeIR lo n) (hlIR kerIR) wEin
     (intIR intName P (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))
-    (intIR intName P (.succ (.succ .zero)))⟩
+    (restIR (intIR intName P (.succ (.succ .zero))))⟩
 
-/-- **The interval version encloses in every mode** where `P` does, `near` giving the kernel's facts on
-the main range. -/
+/-- **The interval version encloses in every mode** with the integer version as fallback. -/
 theorem inFnG_encl (m : Mode) {title intName : String} {ker : Ker} {kerIR : KerIR}
     (hk : Computes ker kerIR) {lo n : BitVec 64} {P : Exp [.f64] (.tup [.f64, .f64])}
     (hP : P.noRnd = true) (name : String) (x : Binary64) {S : Binary64 × Binary64}
-    (hS : P.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) = (S.1, S.2, ())) :
+    (hS : P.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) = (S.1, S.2, ()))
+    {hi cut : BitVec 64} {main : Binary64 → Binary64 × BitVec 64}
+    (he : S = e64InShellG hi cut main x)
+    (hh : wTiny64.toNat ≤ hi.toNat ∧ hi.toNat ≤ 0x40a0000000000000)
+    (hl : cut.toNat ≤ 0xc0a0000000000000) :
     (inFnG title kerIR lo n intName P name).runM m x =
       if (rangeIR lo n).evalP (fun w => ExecFloat.Binary.ofNatBits w) (env3 x) = true then
         endsDD m (ExecFloat.Binary.ofNatBits wEin) (hlM ker m x).1 (hlM ker m x).2 S
@@ -216,13 +297,13 @@ theorem inFnG_encl (m : Mode) {title intName : String} {ker : Ker} {kerIR : KerI
     simp only [intIR, Exp.noRnd, Bool.and_true]
     exact hP
   have h := inShellIR_cases m (title := title) (c := rangeIR lo n) (hl := hlIR kerIR) (wE := wEin)
-    (rest := intIR intName P (.succ (.succ .zero)))
-    rfl (hn _) (hn _) name x (hlIR_evalM hk m x) (S := S) fun d ub lb w =>
+    (rest := restIR (intIR intName P (.succ (.succ .zero))))
+    rfl (hn _) (by simp only [restIR, outerIR, Exp.noRnd, hn, Bool.and_true]) name x (hlIR_evalM hk m x) (S := S) fun d ub lb w =>
       hint (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))) _ rfl
   refine h.trans ?_
   split
   · rfl
-  · rw [hint (.succ (.succ .zero)) _ rfl]
+  · rw [restIR_eval hh hl x he (hint (.succ (.succ .zero)) _ rfl)]
 
 /-- The words of the main range as values. -/
 theorem rangeIR_iff {lo n : BitVec 64} (h : lo.toNat + n.toNat ≤ 2 ^ 63) (x : Binary64) :

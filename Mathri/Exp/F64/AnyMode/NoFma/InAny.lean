@@ -1,5 +1,5 @@
 /-
-The binary64 `exp_in` without FMA in every rounding mode: below `2^-38`, the sign of a sum
+The binary64 `exp_in` without FMA in every rounding mode: on `2^-56 ≤ |x| < 2^-38`, the sign of a sum
 (`Mathri.Exp.NoFmaAlt.tinyDirIR`, axiom `Mathri.TMD.exp_in_tmd`); from there up to `512`, the
 FMA-free kernel of the mode and the two-ended rounding test; the other inputs, and the undecided
 ones, take the integer arithmetic of the accurate path (the same axiom), which rounds nothing
@@ -212,6 +212,7 @@ theorem inFn_spec (m : Mode) : ExpSpec64In (inFn.runM m) := by
   have run : ∀ x, midFn.runM m x = _ := fun x =>
     inFnG_encl m (ker := acKerNf) (kerIR := fun {_} => acKerNfIR)
       (fun m' pool _ x' ρ => acKerNfIR_evalM m' pool x' ρ) intP_noRnd _ x (intP_eval x)
+      (hi := wHiE64) (cut := wLoInE) (main := mainF) rfl (by decide) (by decide)
   have hr : ∀ x, ((rangeIR 0x3d90000000000000#64 0x02f0000000000000#64).evalP
       (fun w => ExecFloat.Binary.ofNatBits w) (env3 x) = true ↔ 985 * 2 ^ 52 ≤
         ExecFloat.Binary.toNatBits x % 2 ^ 63 ∧

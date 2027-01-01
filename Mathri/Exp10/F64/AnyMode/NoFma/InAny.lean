@@ -1,7 +1,7 @@
 /-
 The binary64 `exp10_in` without FMA in every rounding mode: the FMA-free kernel of the mode and the
-two-ended rounding test on `2^-56 ≤ |x| < 256`; the other inputs, and the undecided ones, take the
-exact cases `1 … 22` and the integer arithmetic of the accurate path (axiom
+two-ended rounding test on `2^-56 ≤ |x| < 256`. The two extremes use adjacent words (`restIR`).
+Remaining inputs and undecided tests take the exact cases `1 … 22` and the integer arithmetic of the accurate path (axiom
 `Mathri.TMD.exp10_in_tmd`), which rounds nothing (`Mathri.Registry.altInsNoFma`).
 -/
 module
@@ -138,6 +138,7 @@ theorem inFn_spec (m : Mode) : Exp10Spec64In (inFn.runM m) := by
   have run : ∀ x, inFn.runM m x = _ := fun x =>
     inFnG_encl m (ker := a10KerNf) (kerIR := fun {_} => a10KerNfIR)
       (fun m' pool _ x' ρ => a10KerNfIR_evalM m' pool x' ρ) intP_noRnd _ x (intP_eval x)
+      (hi := wHiT64) (cut := wLoInT) (main := mainF) rfl (by decide) (by decide)
   have hr : ∀ x, ((rangeIR 0x3c70000000000000#64 0x0400000000000000#64).evalP
       (fun w => ExecFloat.Binary.ofNatBits w) (env3 x) = true ↔ 967 * 2 ^ 52 ≤
         ExecFloat.Binary.toNatBits x % 2 ^ 63 ∧
