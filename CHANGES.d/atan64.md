@@ -13,7 +13,10 @@
 * `Mathri/Atanpi/F64/AnyMode/Atan2Inst.lean`: `atan2pi_p0` tries `a2pFn`, `_p4`, `_p6` and `_p13` `a2pLooseFn`, in place of `a2Fn`.
 * `Mathri/Atan2/F64/Far.lean`, `CR/FarFails.lean`: the far quotients of every `atan2` and `atan2pi` in round-to-nearest take one branch, not one on each sign and one on the order. Every value is as before.
 * `Mathri/Atan/F64/Ends.lean`, `Mathri/Atan/F64/Geo/EndsFn.lean` (new), `Mathri/Atan/F64/P0/GeoInst.lean`, `P22/Gen.lean`, `CR/ZFn.lean`, `CR/ZInst.lean`: the scalar `atan_p0`, `_p22` and `_cr` in round-to-nearest take the two ends with no branch between them. Every value is as before.
-* `Mathri/Registry.lean`: `atan_p12` and `atan_p27` in `altModes64`.
+* `Mathri/Atan2/F64/AnyMode/ZFn.lean`, `ZReal.lean`, `ZQuot.lean`, `ZKer.lean`, `ZSpec.lean` (new): `zmCRFn`, the scalar `atan2_cr` of the directed modes on the rows of round-to-nearest, one division. `Inst.lean` runs it; the SPMD versions keep `aoCRFn`.
+* `Mathri/F64/ScaledStep.lean`: `fmaStep_isRound_lt`.
+* `Mathri/Promise/TryDirSplit.lean` (new), `Mathri/Registry/Base.lean`, `Mathri/Emit/Library.lean`: `tryDirSplit`, a `TryDir` with another program in the SPMD versions, as `trySplit` for `TryMode`.
+* `Mathri/Registry.lean`: `atan_p12` and `atan_p27` in `altModes64`; `atan2` from `tryDirs` to `tryDirSplit`.
 * `Mathri.lean`, `docs/atan.md`, `docs/atan2.md`, `docs/atan2pi.md`.
 
 ## Estimates
@@ -55,10 +58,12 @@ program behind the same guard in a wrapper, not the printed library. The best li
 | atan2_p0:1 | lat | typical | RD, RU, RZ | 115.0 | 73.0 | 117.1 | 76.6 | 68.7 pxfm / 77.9 pxfm |
 | atan2_p3:1 | lat | typical | RD, RU, RZ | 115.0 | 73.0 | 117.1 | 76.6 | 68.7 pxfm / 77.9 pxfm |
 | atan2_p6:1 | lat | typical | RD, RU, RZ | 115.0 | 73.0 | 117.1 | 76.6 | 68.7 pxfm / 77.9 pxfm |
+| atan2_cr:1 | lat | typical | RD, RU, RZ | 111.0 | 77.0 | 109.0 | 84.0 | 73.7 core-math / 93.4 core-math |
 | atan2_p0:1 | lat | log | RD, RU, RZ | 105.5 | 30.8 | 140.6 | 45.6 | 32.9 pxfm / 42.1 pxfm |
 | atan2_p6:1 | lat | log | RD, RU, RZ | 105.5 | 30.8 | 140.6 | 45.6 | 32.9 pxfm / 42.1 pxfm |
 | atan2_p3:1 | lat | log | RD, RU, RZ | 105.5 | 30.8 | 140.6 | 45.6 | 32.9 pxfm / 42.1 pxfm |
 | atan2_cr:1 | thr | typical | RN | 21.7 | 21.5 | 38.86 | 38.75 | 17.1 pxfm / no gap |
+| atan2_cr:1 | thr | typical | RD, RU, RZ | 27.7 | 15.7 | 47.13 | 28.88 | 20.0 core-math / 37.5 core-math |
 | atan2_p6:1 | thr | typical | RD, RU, RZ | 26.7 | 13.7 | 47.13 | 28.51 | 16.9 pxfm / 31.5 pxfm |
 | atan2_p0:1 | thr | typical | RD, RU, RZ | 26.7 | 13.7 | 47.13 | 28.51 | 16.9 pxfm / 31.5 pxfm |
 | atan2_p3:1 | thr | typical | RD, RU, RZ | 26.7 | 13.7 | 47.13 | 28.51 | 16.9 pxfm / 31.5 pxfm |
@@ -135,8 +140,14 @@ program behind the same guard in a wrapper, not the printed library. The best li
 
 By these estimates, with their ratio to the best libm.
 
-* `atan2_cr`, typical: directed modes 1.51 (latency, M4), 1.17 (9700X), 1.39 and 1.26 (throughput); RN throughput on M4 1.25 to 1.38. Not done.
+* `atan2_cr`, throughput, typical, RN, M4: 1.25 to 1.38. Not done.
 * `atan2_in`, typical, directed modes: 1.41 (latency), 4.86 (throughput), M4. Not done.
 * `atan2_cr:2`, throughput, log-uniform, RN, 9700X: 1.24.
 * `atan2_*:2` and `atan2pi_*:2`, throughput, log-uniform, directed modes, 9700X: 1.15 to 1.25.
 * `atan2pi_p0`, `_cr`, log-uniform, RN, 9700X: 1.18 and 1.29 (throughput), 1.17 (latency of `_cr`). Their far quotient takes two divisions and a rounding on integers.
+
+## Not checked
+
+* `Mathri.Registry` was not built with these entries; `Mathri.Registry.Base`, `Mathri.Emit.Library` and the entries' modules were.
+* The library was not printed, and the tests of `c/` were not run.
+* No timing on real hardware, and no test of the flags.

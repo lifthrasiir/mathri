@@ -811,6 +811,11 @@ public import Mathri.Atan2.F64.AnyMode.NoFma.Tiny
 public import Mathri.Atan2.F64.AnyMode.RowFn
 public import Mathri.Atan2.F64.AnyMode.RowSpec
 public import Mathri.Atan2.F64.AnyMode.Spec
+public import Mathri.Atan2.F64.AnyMode.ZFn
+public import Mathri.Atan2.F64.AnyMode.ZKer
+public import Mathri.Atan2.F64.AnyMode.ZQuot
+public import Mathri.Atan2.F64.AnyMode.ZReal
+public import Mathri.Atan2.F64.AnyMode.ZSpec
 public import Mathri.Atan2.F64.CR.Acc
 public import Mathri.Atan2.F64.CR.AccData
 public import Mathri.Atan2.F64.CR.AccInst
@@ -5572,6 +5577,7 @@ public import Mathri.Promise.AltHot
 public import Mathri.Promise.Far
 public import Mathri.Promise.Tiny64
 public import Mathri.Promise.Try
+public import Mathri.Promise.TryDirSplit
 public import Mathri.Promise.TryIn
 public import Mathri.Promise.TryNaN
 public import Mathri.Promise.TrySplit

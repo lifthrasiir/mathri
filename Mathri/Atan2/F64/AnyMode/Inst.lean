@@ -1,12 +1,13 @@
 /-
 The binary64 `atan2` outside round-to-nearest, in the caller's mode: every `mathri_atan2_pN` with
-FMA first tries `arFn` (`Mathri.TryMode`), and `mathri_atan2_cr` first tries `aoCRFn`
-(`Mathri.TryDir`).
+FMA first tries `arFn` (`Mathri.TryMode`), and `mathri_atan2_cr` first tries `zmCRFn`
+(`Mathri.TryDirSplit`), its SPMD versions `aoCRFn`.
 -/
 module
 
 public import Mathri.Atan2.F64.AnyMode.Fn
 public import Mathri.Atan2.F64.AnyMode.RowFn
+public import Mathri.Atan2.F64.AnyMode.ZFn
 public import Mathri.Atan2.Promise
 public import Mathri.Atan2.F64.P0.Row
 public import Mathri.Atan2.F64.P3.Row
@@ -14,8 +15,10 @@ public import Mathri.Atan2.F64.P6.Row
 public import Mathri.Atan2.F64.P12.Inst
 public import Mathri.Atan2.F64.P27.Inst
 public import Mathri.Promise.Try
-import Mathri.Atan2.F64.AnyMode.Spec
+public import Mathri.Promise.TryDirSplit
 import Mathri.Atan2.F64.AnyMode.RowSpec
+import Mathri.Atan2.F64.AnyMode.Spec
+import Mathri.Atan2.F64.AnyMode.ZSpec
 import Mathri.F64.Special
 
 @[expose] public section
@@ -92,14 +95,30 @@ def p6 : TryMode := alt P6.Row.atan2_p6 (by decide) "Mathri.Atan2.F64.AnyMode.In
 def p12 : TryMode := alt P12.Inst.atan2_p12 (by decide) "Mathri.Atan2.F64.AnyMode.Inst.p12"
 def p27 : TryMode := alt P27.Inst.atan2_p27 (by decide) "Mathri.Atan2.F64.AnyMode.Inst.p27"
 
-/-- `mathri_atan2_cr` in the directed modes. -/
-def altDir : TryDir where
+/-- The scalar `mathri_atan2_cr` in the directed modes. -/
+def dir : TryDir where
   k := .f64x2
   func := "atan2"
   F := .mk fun d => atan2R d.1 d.2
   dom := fun _ => True
-  alt := aoCRFn
+  alt := zmCRFn
+  anyMode := fun m hm d => by
+    rw [Erased.out_mk]
+    change ExecFloat.Binary.isNaN (zmCRFn.runM m d.1 d.2) = true ∨
+      (Fin64 d.1 ∧ Fin64 d.2) ∧ True ∧
+        IsRound m (atan2R (val d.1) (val d.2)) (zmCRFn.runM m d.1 d.2)
+    rcases zmCR_spec hm d.1 d.2 with c | ⟨a, b, c⟩
+    · exact .inl c
+    · exact .inr ⟨⟨a, b⟩, trivial, c⟩
+  theorem_ := "Mathri.Atan2.F64.AnyMode.Inst.altDir"
+
+/-- `mathri_atan2_cr` in the directed modes: on lanes `aoCRFn`, as `zmCRFn` runs both of its sides for mixed lanes. -/
+def altDir : TryDirSplit where
+  scalar := dir
+  spmd := aoCRFn
   anyMode := fun m _ d => by
+    unfold dir
+    dsimp only
     rw [Erased.out_mk]
     change ExecFloat.Binary.isNaN (aoCRFn.runM m d.1 d.2) = true ∨
       (Fin64 d.1 ∧ Fin64 d.2) ∧ True ∧
@@ -108,6 +127,5 @@ def altDir : TryDir where
     rcases aoCR_spec m d.1 d.2 with c | ⟨a, b, c⟩
     · exact .inl c
     · exact .inr ⟨⟨a, b⟩, trivial, c⟩
-  theorem_ := "Mathri.Atan2.F64.AnyMode.Inst.altDir"
 
 end Mathri.Atan2.F64.AnyMode.Inst
