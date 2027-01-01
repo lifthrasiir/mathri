@@ -5808,6 +5808,8 @@ public import Mathri.Sinh.F64.AnyMode.HypDdFn
 public import Mathri.Sinh.F64.AnyMode.HypDdInst
 public import Mathri.Sinh.F64.AnyMode.HypDdRed
 public import Mathri.Sinh.F64.AnyMode.HypDdSum
+public import Mathri.Sinh.F64.AnyMode.HypIn
+public import Mathri.Sinh.F64.AnyMode.HypInFn
 public import Mathri.Sinh.F64.AnyMode.HypInst
 public import Mathri.Sinh.F64.AnyMode.HypQ
 public import Mathri.Sinh.F64.AnyMode.HypRed
