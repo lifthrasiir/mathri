@@ -87,14 +87,15 @@ def kerInIR (co : Bool) (T U : List (BitVec 64)) (slow : Fn1DI) (cold : String) 
   | true => kerIR true (cols9 T U) ops9c
     (tryInIR (Γ := SL.Ctx [.u32, .f64, .f64] 31) true (nth 26 4) (nth 30 0) (nth 0 30) slow cold)
 
-/-- The cells for `|x|` in `[lo, hi)`, `e` below, and `slow`. -/
+/-- `e` for `|x| < lo`, tested for first, the cells for `|x|` in `[lo, hi)`, and `slow`. -/
 def cellInFn (co : Bool) (lo hi : BitVec 64) (e : Exp [.f64] (.tup [.f64, .f64])) (slow : Fn1DI)
     (cold name : String) : Fn1DI :=
   ⟨name, .note (.rem "The two neighboring doubles around the result, the lower one first. The float operations may
-      round in any mode. Inside the range of the table the polynomial of the cell; below it the ends are known.") <|
-   .ite (.expect (.ult (.isub (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word lo))
-    (.word (hi - lo))) true) (kerInIR co F64.CR.GeoAsinData.T F64.CR.GeoAsinData.U slow cold)
-    (.ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word lo)) e (slow.cold cold (v# 0)))⟩
+      round in any mode. Below the range of the table the ends are known; inside it the polynomial of the cell.") <|
+   .ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word lo)) e
+    (.ite (.expect (.ult (.isub (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word lo))
+      (.word (hi - lo))) true) (kerInIR co F64.CR.GeoAsinData.T F64.CR.GeoAsinData.U slow cold)
+      (slow.cold cold (v# 0)))⟩
 
 /-- `asin_in` below `2^-26`: `x` and its neighbour away from zero. -/
 def asinTinyIn : Exp [.f64] (.tup [.f64, .f64]) :=
@@ -310,8 +311,8 @@ private theorem kerInIR_evalM (m : Mode) (co : Bool) (T U : List (BitVec 64)) (s
     rw [runM_last9c m _ x hl]
     rfl
 
-private theorem cellInFn_runM (m : Mode) (co : Bool) (lo hi : BitVec 64) (e : Exp [.f64] (.tup [.f64, .f64]))
-    (slow : Fn1DI) (cold name : String) (x : Binary64) :
+private theorem cellInFn_runM (m : Mode) (co : Bool) {lo hi : BitVec 64} (hlh : lo.toNat ≤ hi.toNat)
+    (e : Exp [.f64] (.tup [.f64, .f64])) (slow : Fn1DI) (cold name : String) (x : Binary64) :
     (cellInFn co lo hi e slow cold name).runM m x =
       quickShellF lo hi (cellInM m co F64.CR.GeoAsinData.T F64.CR.GeoAsinData.U (slow.runM m x))
         (fun x => if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat < lo.toNat
@@ -320,7 +321,7 @@ private theorem cellInFn_runM (m : Mode) (co : Bool) (lo hi : BitVec 64) (e : Ex
   rw [← kerInIR_evalM (cold := cold)]
   unfold cellInFn Fn1DI.runM
   simp only [Exp.evalM, Env.get, decide_eq_true_eq]
-  split_ifs <;> rfl
+  split_ifs with h1 h2 <;> first | rfl | exact absurd h2 (F64.AnyMode.NoFma.Pn.not_in_of_lt le_rfl hlh h1)
 
 /-! ## The functions -/
 
@@ -343,7 +344,7 @@ theorem asinCellIn_spec (name : String) (m : Mode) : AsinSpec64In ((asinCellInFn
       (asinCellInFn name).runM m x = asin64SqInF false (asinAccInF F64.CR.AccData.D) x := by
     intro x
     unfold asinCellInFn
-    rw [cellInFn_runM]
+    rw [cellInFn_runM m _ (by decide)]
     rcases quickShell_ge (lo := wLoS) (hi := wHiS) (Lo := 1 / 2 ^ 26) (by decide) (by decide) (by decide)
       (by change wordAbs 0x3e50000000000000 = _; unfold wordAbs; norm_num) hi_word
       (cellInM m false F64.CR.GeoAsinData.T F64.CR.GeoAsinData.U (slow x))
@@ -391,7 +392,7 @@ theorem acosCellIn_spec (name : String) (m : Mode) : AcosSpec64In ((acosCellInFn
       (acosCellInFn name).runM m x = acos64SqInF false (acosAccInF F64.CR.AccData.D) x := by
     intro x
     unfold acosCellInFn
-    rw [cellInFn_runM]
+    rw [cellInFn_runM m _ (by decide)]
     rcases quickShell_ge (lo := wLoC) (hi := wHiS) (Lo := 1 / 2 ^ 55) (by decide) (by decide) (by decide)
       (by change wordAbs 0x3c80000000000000 = _; unfold wordAbs; norm_num) hi_word
       (cellInM m true F64.CR.GeoAsinData.T F64.CR.GeoAsinData.U (slow x))
