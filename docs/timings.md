@@ -409,14 +409,17 @@ these, whose timings were the same (median 1.000, 90% of the cells within 2%).
 
 The rows `ryzen-9700x` of the files are of an AMD Ryzen 7 9700X (Zen 5, 8 cores),
 in WSL2 (Ubuntu 22.04, kernel 6.18) on Windows 11, by the core's counter: those of Mathri taken on 2026-12-31 at commit
-`361c672ac`, those of the libraries on 2026-12-30. They differ from those of the M4 in more than the machine:
+`361c672ac`, and again on 2027-01-01 at commit `e1bd12a34` for the functions with a program that was new or whose machine code had changed
+(261 with FMA and 235 without, of 390); those of the libraries on 2026-12-30. They differ from those of the M4 in more than the machine:
 
 - everything in C and C++ is compiled by clang 22.1.8 with `-march=native` (`znver5`), Metallic and pxfm by rustc 1.99.1 with
   `target-cpu=native`. The libraries have the versions given above, except glibc: 2.35, as Ubuntu built it;
-- of Mathri there are the runs of `tools/bench_table.py`, after which the best two of 160 of the 55,872 cells still differed by
-  more than 10%, and two to three more of the functions that were suspicious: more than 10% slower than at commit `af0a38ecf`, or in one
-  directed mode than in another. Those that stayed so were timed in up to four more programs, of the same objects
-  [linked in another order](#slow-launches). A cell is the minimum of all;
+- of Mathri there are the runs of `tools/bench_table.py`, after which the best two of 160 of the 55,872 cells of the first day, and of
+  169 of the 42,080 of the second, still differed by more than 10%. The functions that were suspicious, more than 10% slower than the
+  time before or in one directed mode than in another, were also timed in up to four more programs, of the same objects
+  [linked in another order](#slow-launches), on the first day after two to three more launches. A cell is the minimum of all of its day;
+- the functions timed once more although nothing in them had changed, in one run of five of the eight builds, had a median of 1.00 times
+  the latency and throughput of the first day, so that the two days compare;
 - of the libraries there are two runs of everything, up to three more of the functions that did not agree, and more launches of
   suspicious ones, all of one program.
 
