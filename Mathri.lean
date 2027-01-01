@@ -3776,6 +3776,7 @@ public import Mathri.Hypot.F64.Fn
 public import Mathri.Hypot.F64.Gate
 public import Mathri.Hypot.F64.IN.Fast
 public import Mathri.Hypot.F64.IN.Quick
+public import Mathri.Hypot.F64.IN.Wide
 public import Mathri.Hypot.F64.P0.Fn
 public import Mathri.Hypot.F64.P0.Gen
 public import Mathri.Hypot.F64.P0.Quick
@@ -3789,6 +3790,9 @@ public import Mathri.Hypot.F64.P49.Fn
 public import Mathri.Hypot.F64.P49.Gen
 public import Mathri.Hypot.F64.Quick
 public import Mathri.Hypot.F64.QuickInst
+public import Mathri.Hypot.F64.Wide
+public import Mathri.Hypot.F64.WideFn
+public import Mathri.Hypot.F64.WideInst
 public import Mathri.Hypot.Lines
 public import Mathri.Hypot.Promise
 public import Mathri.Hypot.Spec

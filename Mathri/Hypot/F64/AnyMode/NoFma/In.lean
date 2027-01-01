@@ -257,7 +257,7 @@ private theorem intF_spec (x y : Binary64) :
 /-! ## Scaling the ends back -/
 
 /-- An enclosure of `N·2^n`, its ends multiplied by `2^-n`: one of `N`. -/
-private theorem enclX_scale (m : Mode) {lo hi ki : Binary64} {N : ℝ} {n : ℤ}
+theorem enclX_scale (m : Mode) {lo hi ki : Binary64} {N : ℝ} {n : ℤ}
     (h : EnclX lo hi (N * 2 ^ n)) (fk : Fin64 ki) (vk : val ki = 2 ^ (-n))
     (N0 : 2 ^ (-962 : ℤ) ≤ N) (N1 : N ≤ 3 / 2 * 2 ^ (1022 : ℤ))
     (s1 : 1 / 2 ^ 400 ≤ N * 2 ^ n) (s2 : N * 2 ^ n ≤ 2 ^ 501) :

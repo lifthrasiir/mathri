@@ -183,7 +183,7 @@ private theorem grid_gap {a b : ℝ} (ha : OnGrid a) (hb : OnGrid b) (h0 : 0 < a
 
 /-- **The far pairs**: both finite, `X` positive, and the norm `N` from `X` up, by less than half the
 unit of `X`; `N = X` exactly for `l = 0`. -/
-private theorem far_spec {x y : Binary64} (hf : isFar (loW (wAbs x) (wAbs y)) (hiW (wAbs x) (wAbs y))) :
+theorem far_spec {x y : Binary64} (hf : isFar (loW (wAbs x) (wAbs y)) (hiW (wAbs x) (wAbs y))) :
     Fin64 x ∧ Fin64 y ∧ ∃ X : Binary64, X = ExecFloat.Binary.ofNatBits (hiW (wAbs x) (wAbs y)).toNat ∧
       ExecFloat.Binary.toNatBits X = (hiW (wAbs x) (wAbs y)).toNat ∧ Fin64 X ∧ 0 < val X ∧
       val X ≤ norm (val x) (val y) ∧ norm (val x) (val y) < val X + 1 / 2 ^ 53 * val X ∧
@@ -247,7 +247,7 @@ private theorem far_spec {x y : Binary64} (hf : isFar (loW (wAbs x) (wAbs y)) (h
 /-! ## The promises -/
 
 /-- What sends a pair to `slow`. -/
-private theorem far_off {x y : Binary64} (hf : isFar (loW (wAbs x) (wAbs y)) (hiW (wAbs x) (wAbs y))) :
+theorem far_off {x y : Binary64} (hf : isFar (loW (wAbs x) (wAbs y)) (hiW (wAbs x) (wAbs y))) :
     ¬ (IsInf64 x ∨ IsInf64 y) ∧ ¬ (ExecFloat.Binary.isNaN x = true ∨ ExecFloat.Binary.isNaN y = true) ∧
       ¬ (val x = 0 ∧ val y = 0) := by
   obtain ⟨fx, fy, X, -, -, -, X0, X1, -⟩ := far_spec hf
@@ -312,7 +312,7 @@ private theorem encl_next {X : Binary64} {N : ℝ} (fX : Fin64 X) (X0 : 0 < val 
     exact absurd k this.ne'
 
 /-- The ends on the far pairs. -/
-private theorem far_encl {x y : Binary64} (hf : isFar (loW (wAbs x) (wAbs y)) (hiW (wAbs x) (wAbs y))) :
+theorem far_encl {x y : Binary64} (hf : isFar (loW (wAbs x) (wAbs y)) (hiW (wAbs x) (wAbs y))) :
     EnclX (ExecFloat.Binary.ofNatBits (hiW (wAbs x) (wAbs y)).toNat)
       (ExecFloat.Binary.ofNatBits (upW (loW (wAbs x) (wAbs y)) (hiW (wAbs x) (wAbs y))).toNat)
       (norm (val x) (val y)) := by
