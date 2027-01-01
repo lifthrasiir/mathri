@@ -15,6 +15,7 @@ module
 public import Mathri.Pow.F32.AnyMode.Clamp
 public import Mathri.Pow.F64.CR.FastFn
 public import Mathri.Exp2.F64.P0.Data
+public import Mathri.Exp2.F64.P1.Fn
 import Mathri.Pow.F64.CR.FastKer
 import Mathri.Pow.F64.CR.DdData
 import Mathri.Pow.F32.FastTier
@@ -33,6 +34,7 @@ import Mathri.Real.Log2
 
 namespace Mathri.Pow.F32.Any.Lite
 
+open Mathri.Exp2 (wSH44)
 open Mathri.IR Mathri.F64 Mathri.Pow.F32.Fast Mathri.Pow.F32.Any FloatLib.Floats
 open FloatLib.Floats.Formats.BinaryInterchange
 open Mathri.Pow.F64.Fs (fsT fsExp)
@@ -41,8 +43,7 @@ set_option exponentiation.threshold 2000
 
 /-! ## The programs -/
 
-/-- `1.5·2^44`, `11` and the slope of the exponential. -/
-def wSh44 : Nat := 0x42b8000000000000
+/-- `11` and the slope of the exponential. -/
 def wMid : Nat := 0x4026000000000000
 def wSl : Nat := 0x3fe62e44c5aad24c
 /-- `139 - 7.0035·10^-6`. -/
@@ -58,9 +59,9 @@ def qIR (d : Bool) {Γ : List Ty} (w : Exp Γ .f64) : Exp Γ .f64 :=
 /-- On `[t, …]`: `2^t` rounded to binary32. -/
 def endIR {Γ : List Ty} : Exp (.f64 :: Γ) .f32 :=
   .note (.rem "2^t = T*(1 + c*r): T from the table, r the rest of t, v being t rounded to a multiple of 2^-8") <|
-  .let_ "v" (.add64 (v# 0) (.f64 wSh44))
+  .let_ "v" (.add64 (v# 0) (.f64 wSH44))
   (.let_ "n" (.bits64 (v# 0))
-  (.let_ "r" (.sub64 (v# 2) (.sub64 (v# 1) (.f64 wSh44)))
+  (.let_ "r" (.sub64 (v# 2) (.sub64 (v# 1) (.f64 wSH44)))
   (.let_ "T" (.ofBits64 (.iadd (.shl (v# 1) 44)
     (.table "powE" eTab (.trunc (.shl (.and (v# 1) (.word 255#64)) 1)))))
   (.let_ "E" (.fma64 (v# 0) (.mul64 (v# 1) (.f64 wSl)) (v# 0))
@@ -80,9 +81,9 @@ def gV (d : Bool) (m : Mode) (w kt : Binary64) : Binary64 :=
 
 /-- `2^t`. -/
 def expV (m : Mode) (t : Binary64) : Binary64 :=
-  let v := add64M m t (f64w wSh44)
+  let v := add64M m t (d64 wSH44)
   let T := fsT eTab v
-  fma64M m T (mul64M m (sub64M m t (sub64M m v (f64w wSh44))) (f64w wSl)) T
+  fma64M m T (mul64M m (sub64M m t (sub64M m v (d64 wSH44))) (f64w wSl)) T
 
 /-- The word of `|t + 11|`. -/
 def atW (m : Mode) (t : Binary64) : BitVec 64 :=
