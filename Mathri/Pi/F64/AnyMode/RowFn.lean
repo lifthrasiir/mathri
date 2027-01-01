@@ -46,7 +46,7 @@ def rowIM (m : Mode) (y : Binary64) : BitVec 32 :=
 def rowOff (cos : Bool) (i : BitVec 32) : BitVec 32 := if cos then i + 64#32 else i
 
 /-- The main path: `E` of the index at the multiples of 1/2, else `Z` of the kernel's pair. -/
-def rowMidF (W : List (BitVec 64)) (m : Mode) (cos : Bool) (E : BitVec 32 → Binary64)
+noncomputable def rowMidF (W : List (BitVec 64)) (m : Mode) (cos : Bool) (E : BitVec 32 → Binary64)
     (Z : Binary64 → Binary64 → Binary64) (y : Binary64) : Binary64 :=
   if piExW (rowTM m y) (rowIM m y) 63#32 0#32 = 0#64 then E (rowIM m y)
   else Z (rowKerM W m (rowOff cos (rowIM m y)) (rowTM m y)).1 (rowKerM W m (rowOff cos (rowIM m y)) (rowTM m y)).2
