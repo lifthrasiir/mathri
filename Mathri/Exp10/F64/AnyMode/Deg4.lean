@@ -151,7 +151,7 @@ theorem deg4_spec (name : String) (m : Mode) {x : Binary64} (hx : Fin64 x) (hxa 
     rw [hLd, abs_le]; constructor <;> norm_num <;> linarith only [l1, l2, t1, t2]
   have hzH : |val x - n * (5422874305198591 / 9223372036854775808)| ≤ 1 / 1000 := by
     have := abs_le_of_sub (show |(val x - n * (5422874305198591 / 9223372036854775808)) - val z| ≤ 1 / 10 ^ 18 by
-      rwa [abs_sub_comm])
+      rw [abs_sub_comm]; exact ez1)
     have h1 := abs_le_of_sub ez2
     norm_num at this h1 hra ⊢; linarith only [this, h1, hra]
   have hlr : |val (ExecFloat.Binary.fma z (d64 quickW10.wC1) a m) - (val x - n * Lam) * Real.log 10| ≤ 1 / 10 ^ 17 := by

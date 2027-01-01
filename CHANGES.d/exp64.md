@@ -8,7 +8,7 @@ Files:
 * `Mathri/{Exp,Exp2,Exp10}/F64/CR/AnyInst.lean`: the lower end of the window (`2^-55`, `2^-55`, `2^-57`).
 * `Mathri/Registry.lean`, `Mathri.lean`: the new entries in `altDirs64`, the new modules.
 * `docs/exp.md`, `docs/exp2.md`, `docs/exp10.md`: the same.
-* `Mathri/Exp2/F64/AnyMode/Deg4.lean`, `Shift.lean` (new): `p1`'s kernel and Schraudolph's trick in every mode, for any base;
+* `Mathri/Exp2/F64/AnyMode/Deg4.lean`, `Deg4Red.lean`, `Shift.lean` (new): `p1`'s kernel and Schraudolph's trick in every mode, for any base;
   `Mathri/Exp2/F64/AnyMode/Deg4Inst.lean`, `Mathri/{Exp,Exp10}/F64/AnyMode/Deg4.lean` (new): the three bases.
 * `Mathri/Exp2/F64/AnyMode/Bias.lean` (new): `p1` in the directed modes, 2 ulp without the correction of `p0`.
 * `Mathri/F64/UlpPow.lean` (new), `Mathri/{Exp,Exp2,Exp10}/F64/AnyMode/Spec.lean`: the alternative program may be within `2^p` ulp, not only faithful.
