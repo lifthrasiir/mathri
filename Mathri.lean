@@ -5342,6 +5342,7 @@ public import Mathri.Sinh.F32.P0.Spec
 public import Mathri.Sinh.F32.P0.TanhKernel
 public import Mathri.Sinh.F32.P0.TanhSpec
 public import Mathri.Sinh.F32.P0.DirInst
+public import Mathri.Sinh.F32.P0.DirTab
 public import Mathri.Sinh.F32.P17.Coef
 public import Mathri.Sinh.F32.P17.GenTanh
 public import Mathri.Sinh.F32.P17.NoFma.GenTanh
