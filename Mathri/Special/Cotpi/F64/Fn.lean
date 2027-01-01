@@ -95,7 +95,7 @@ def slowIR (b : Bool) (T W : List (BitVec 64)) : Exp [.f64] .f64 :=
       (.note (.rem "|x| >= 2^52: an integer, even from 2^53 on.") <|
       .flag .divByZero (.f64 0) (infIR (.xor (v# 1)
         (.ite (.ult (v# 0) (.word 0x4340000000000000#64)) (.shl (v# 1) 63) (.word 0#64)))))
-      (.flag .invalid (v# 2) (.f64 0x7ff8000000000000)))
+      (.flag .invalid (v# 2) (.ofBits64 (.word 0x7ff8000000000000#64))))
 
 theorem slowIR_eval (b : Bool) (T W : List (BitVec 64)) (x : Binary64) :
     (slowIR b T W).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) = slowF b T W x := by

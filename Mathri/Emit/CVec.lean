@@ -208,7 +208,7 @@ of a function whose inputs may well be there. One lane is seldom there alone, an
 about what two or three calls do. -/
 def vecRest : List String :=
   ["erff_cr_slow", "erfcf_cr_slow", "lgammaf_cr_slow", "log2f_cr_slow", "atan_rest", "atanpi_rest",
-    "asinpi_rest", "acospi_rest"]
+    "asinpi_rest", "acospi_rest", "cotpi_p0_slow"]
 
 /-- Whether a vector function is never to be inlined, by its name: `sin_pN_full`, `cos_pN_full` and `tan_pN_full`,
 FMA-free (`…_nf_full`) or not, the program for the arguments that the short reduction leaves. Payne–Hanek in it
