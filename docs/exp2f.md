@@ -36,11 +36,13 @@ So the program is faithful with no axiom (0.5000 ulp at most, exhaustively). `ma
 
 ## `p0` with FMA
 
+The scalar `p0`, `p1`, `p6`, `p16` and `p20` with FMA run one table program each in every rounding mode: [exptab.md](exptab.md#the-_pn-in-every-rounding-mode). This section and the next ones describe the programs of their SPMD versions (and, for `p0`, those that other programs call).
+
 `mathri_exp2f_p0` with FMA is the kernel of the scalar `mathri_exp2f_cr` ([exptab.md](exptab.md)), its table of 2<sup>j/256</sup> and its reduction, with a quadratic in place of the quartic, for `|x| < 150` (`Mathri.FastM.tail2F` in [`Mathri/Exp2/F32/P0/Tail2.lean`](../Mathri/Exp2/F32/P0/Tail2.lean); `Mathri.Exp2.F32.P0.GenTab`):
 
     y = fma(te·r, fma(r, C2, C1), te)                  te = 2^(k/256),  C1 = log b,  C2 = (log b)²/2
 
-It is within 2<sup>-26</sup> relatively, half of what a faithful rounding to binary32 allows, with no axiom in round-to-nearest. That one test passes every input whose result is not 0, and some beyond `+∞`: the conversion to binary32 rounds to a subnormal number, or to `+∞`, by itself (`Mathri.FastM.p0_rnd` in [`Mathri/Exp2/F32/P0/FastAll.lean`](../Mathri/Exp2/F32/P0/FastAll.lean)). The inputs beyond, NaN and the infinities run the program of [Programs](#programs), in the SPMD versions as a call with vector code of its own. Outside round-to-nearest the name runs `mathri_exp2f_p0_dir`, as the other `_pN` do (`Mathri.Registry.exp2f_p0_any`). The [timings](#timings) above are older than it is. On a 2.1 GHz Xeon (gcc `-O3 -march=native`, AVX-512), latency / throughput in ns per element, the minimum of 120 runs, before and after:
+It is within 2<sup>-26</sup> relatively, half of what a faithful rounding to binary32 allows, with no axiom in round-to-nearest. That one test passes every input whose result is not 0, and some beyond `+∞`: the conversion to binary32 rounds to a subnormal number, or to `+∞`, by itself (`Mathri.FastM.p0_rnd` in [`Mathri/Exp2/F32/P0/FastAll.lean`](../Mathri/Exp2/F32/P0/FastAll.lean)). The inputs beyond, NaN and the infinities run the program of [Programs](#programs), in the SPMD versions as a call with vector code of its own. Outside round-to-nearest the SPMD versions run `mathri_exp2f_p0_dir`, as those of the other `_pN` do (`Mathri.Registry.exp2f_p0_any`). The [timings](#timings) above are older than it is. On a 2.1 GHz Xeon (gcc `-O3 -march=native`, AVX-512), latency / throughput in ns per element, the minimum of 120 runs, before and after:
 
 | | x1 | x4 | x8 | x16 |
 |---|---|---|---|---|
@@ -152,7 +154,7 @@ The previous program ran the kernel of [Programs](#programs) behind the mode swi
 
 `mathri_exp2f_p1` computes in binary32 arithmetic with FMA; outside round-to-nearest it returns `mathri_exp2f_p0_dir` instead, as `mathri_expf_p1` does `mathri_expf_p0_dir` ([expf.md](expf.md#directed-rounding-modes); theorem `Mathri.Registry.exp2f_p1_any`). With `mathri_exp2f_p0` as the fallback, in round-down the scalar function was 13.9 / 2.6 ns, where the guard's mode switch cost 26.3 / 26.3.
 
-`mathri_exp2f_p0_dir` (`Mathri.Exp2.F32.P0.GenDir`, with FMA or without) has the result of `mathri_exp2f_cr` inside the finite range. A finite `x ≥ 128` gives `+∞` and `x ≤ -150` gives `+0`. `Mathri.Exp2.e2Dir_spec` proves this faithful in every mode (theorems `Mathri.Exp2.F32.P0.GenDir.any`, `.noFma_any`), on `cr`'s axiom `Mathri.TMD.exp2f_cell`. The original fallback on the M4 in the directed modes took `p1`, `p6` and `p16` from about 51 / 10 cycles to 38 / 8.0 with FMA, and from 48.5 / 10 to 48.3 / 8.0 without; `_x16` from about 150 / 7.0 to 119–127 / 5.1–5.3 (FMA) and 146 / 6.8 to 135 / 5.8 (FMA-free).
+`mathri_exp2f_p0_dir` (`Mathri.Exp2.F32.P0.GenAny.dir` with FMA, `Mathri.Exp2.F32.P0.GenDir` without) has the result of `mathri_exp2f_cr` inside the finite range. A finite `x ≥ 128` gives `+∞` and `x ≤ -150` gives `+0`. `Mathri.Exp2.e2Dir_spec` proves this faithful in every mode (theorems `Mathri.Exp2.F32.P0.GenAny.dir_any`, `GenDir.noFma_any`), on `cr`'s axiom `Mathri.TMD.exp2f_cell`. The original fallback on the M4 in the directed modes took `p1`, `p6` and `p16` from about 51 / 10 cycles to 38 / 8.0 with FMA, and from 48.5 / 10 to 48.3 / 8.0 without; `_x16` from about 150 / 7.0 to 119–127 / 5.1–5.3 (FMA) and 146 / 6.8 to 135 / 5.8 (FMA-free).
 
 The FMA-free programs use one unsigned range test for the exception table and kernel. They handle `|x| < 2^-26` by rounding `1+x` and otherwise use the thresholds above.
 

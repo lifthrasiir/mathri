@@ -96,6 +96,7 @@ public import Mathri.Exp10.F64.IN.Fn
 public import Mathri.Exp10m1.F32.CR.Gen
 public import Mathri.Exp10m1.F32.Data
 public import Mathri.Exp10m1.F64.IN.Fn
+public import Mathri.Exp2.F32.AnyMode.Tab32
 public import Mathri.Exp2.F32.CR.Gen
 public import Mathri.Exp2.F32.CR.Tab128
 public import Mathri.Exp2.F32.CR.Tab256
@@ -705,6 +706,8 @@ def exp2Tables : List (String × List Nat) :=
   tab "exp2f_pow128_rel" Mathri.Exp2.Tab.TL7 ++
   -- words of 2^(j/256), exponent added by the index
   tab "exp2f_pow256_idx" Mathri.Exp2.Tab.T8 ++
+  -- the same in binary32, each times 1 + (log(2)/256)^2/4
+  tab "exp2f_pow256_f32" Mathri.FastM.T32 ++
   -- 32-bit limbs of 2^s, s < 128, 4 per entry
   tab "exp2_two_pow" Mathri.Exp2.powTab ++
   -- binary64 words of 2^(j/128)
