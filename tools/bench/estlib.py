@@ -55,6 +55,12 @@ class Tree:
         return lib
 
 
+def family(name):
+    """('hypot', 'cr') of hypot_cr_scalar: the function of a program, and its accuracy."""
+    m = re.fullmatch(r'(.+?)_(cr|in|p[en]?\d+[ak]?)(_.*)?', name)
+    return (m[1], m[2]) if m else tuple(name.rsplit('_', 1))
+
+
 @dataclass
 class Program:
     """One program: `exp_in:4` is mathri_impl_exp_in_x4."""
@@ -62,7 +68,7 @@ class Program:
     prefix: str = 'mathri_impl_'
 
     def __post_init__(self):
-        self.name, _, lanes = self.spec.partition(':'); self.lanes = L = int(lanes or 1); self.family, self.kind = self.name.rsplit('_', 1)
+        self.name, _, lanes = self.spec.partition(':'); self.lanes = L = int(lanes or 1); self.family, self.kind = family(self.name)
         self.f32 = self.family.endswith('f') and self.family not in ('erf', 'rerf', 'npdf'); self.bits = w = 32 if self.f32 else 64
         x = f'x{L}' if L > 1 else ''
         self.function = self.prefix + self.name + ('_' + x if x else '')

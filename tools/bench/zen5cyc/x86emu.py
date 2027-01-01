@@ -147,6 +147,7 @@ class Emulator:
         self._regions = [(self.STACK, self.STACK + self.STACK_SIZE, bytearray(self.STACK_SIZE)),
                          (self.HEAP, self.HEAP + self.HEAP_SIZE, bytearray(self.HEAP_SIZE)), (lo, hi, image)]
         self.g = [0] * 16; self.v = [bytes(64)] * 32; self.k = [0] * 8; self.f = [0] * 5; self.mxcsr = 0x1f80
+        self.mode = 0       # of rounding, as MXCSR.RC: 1 down, 2 up, 3 to zero
         self._cs = Cs(CS_ARCH_X86, CS_MODE_64); self._cs.detail = True
         self._code = {}; self._trace = []; self._mem = {}; self._top = self.HEAP
 
@@ -189,7 +190,7 @@ class Emulator:
         trace = self._trace = []; self._mem = {}; self.sub = False
         self.g[RSP] = self.STACK + self.STACK_SIZE - 0x10000 - 8; self.store(self.g[RSP], self.RETURN.to_bytes(8, 'little')); self._mem.clear()
         for r, x in zip((7, 6, 2, 1, 8, 9), args): self.g[r] = x & M64
-        pc = self.symbols[symbol]; code = self._code; done = self.RETURN; self._rounding(0x1f80)
+        pc = self.symbols[symbol]; code = self._code; done = self.RETURN; self._rounding(0x1f80 | self.mode << 13)
         try:
             while pc != done:
                 c = code.get(pc)

@@ -35,6 +35,7 @@ class Core:
     width: int = 12     # instructions fetched per cycle
     rob: int = 600      # reorder window, instructions
     miss: int = 14      # branch mispredict penalty
+    sys: int = 45       # a write of FPCR: it waits for every earlier instruction, and nothing later starts before its end
     front: int = 5      # cycles from fetch to the earliest issue
     fp: int = 4         # units per class, from here on
     ld: int = 3
@@ -83,6 +84,7 @@ def classify(m, ops):
     if dst_v: return 'fp', 2
     if src_v: return 'fp', 5
     if m in MUL: return 'mul', 3
+    if m == 'msr' and ops.startswith('fpcr'): return 'sys', 0
     if m in ('sdiv', 'udiv'): return 'mul', 8
     return 'alu', 1
 
@@ -113,6 +115,8 @@ def simulate(insns, mem, core=None, warmup=0.2):
             unit, b, h = used['fp'], busy[k], hold[k]
             while any(t + j in b for j in range(h)) or unit.get(t, 0) >= c.fp: t += 1
             b.update((t + j, True) for j in range(h)); unit[t] = unit.get(t, 0) + 1
+        elif k == 'sys':
+            t = max(t, last) + c.sys; fetch = max(fetch, t - c.front); slot = 0
         elif k:
             unit = used[k]
             while unit.get(t, 0) >= cap[k]: t += 1
@@ -178,6 +182,7 @@ class Emulator:
         uc.reg_write(reg.UC_ARM64_REG_TPIDR_EL0, tp)
         uc.reg_write(reg.UC_ARM64_REG_CPACR_EL1, 3 << 20)      # enable FP/SIMD
         self._cs = Cs(CS_ARCH_ARM64, CS_MODE_ARM); self._cs.detail = True
+        self.mode = 0                               # of rounding, as FPCR.RMode: 1 up, 2 down, 3 to zero
         self._decoded = {}; self._pcs = []; self._mem = {}; self._top = self.HEAP
         uc.hook_add(UC_HOOK_CODE, lambda _u, a, _n, _x: self._pcs.append(a))
         uc.hook_add(UC_HOOK_MEM_READ | UC_HOOK_MEM_WRITE, self._on_mem)
@@ -230,6 +235,7 @@ class Emulator:
         uc = self.uc; self._pcs.clear(); self._mem = {}
         uc.reg_write(reg.UC_ARM64_REG_SP, self.STACK + self.STACK_SIZE - 0x10000)
         uc.reg_write(reg.UC_ARM64_REG_X30, self.RETURN)
+        uc.reg_write(reg.UC_ARM64_REG_FPCR, self.mode << 22)
         for k, v in enumerate(args): uc.reg_write(reg.UC_ARM64_REG_X0 + k, v)
         try: uc.emu_start(self.symbols[symbol], self.RETURN, count=limit)
         except UcError as ex:
