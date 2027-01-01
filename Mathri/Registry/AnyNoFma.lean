@@ -239,15 +239,12 @@ def insFma : List (String × Reach) :=
   at_ ⟨[1, 4, 8], []⟩
     ["powf_in", "powrf_in"] ++
   at_ ⟨[1, 2], []⟩
-    ["atan2pi_in", "tan_in", "tgamma_in"] ++
-  at_ ⟨[1], []⟩
-    ["lgamma_in"] ++
-  -- with FMA, `Mathri.Pi.F64.AnyMode.RowIn`
-  at_ (.both [1, 2, 4, 8])
-    ["sinpi_in", "cospi_in"]
+    ["atanpi_in", "atan2pi_in", "tan_in", "tanpi_in", "tgamma_in"] ++
+  at_ ⟨[1, 2, 4, 8], [4, 8]⟩
+    ["lgamma_in"]
 
 /-- The same for the first try of `_cr` (`Mathri.Registry.Entries.altDirsFma`). -/
-def dirsFma : List (String × Reach) := [("tgamma", ⟨[1, 2], [1]⟩), ("lgamma", ⟨[1], []⟩)]
+def dirsFma : List (String × Reach) := [("tgamma", ⟨[1, 2], [1]⟩), ("lgamma", ⟨[1, 2, 4, 8], [4, 8]⟩)]
 
 /-- The `_pN` with FMA that run these programs outside round-to-nearest in scalar code, or on few lanes, in
 place of those of `altModes64`. -/
@@ -259,7 +256,7 @@ def modesOn : List (AltMode64 × Reach) :=
 
 /-- The same where a program of `tryModes` would stand. -/
 def tryModesOn : List (TryMode × Reach) :=
-  [(Lgamma.F64.AnyMode.NoFma.Inst.altP0Fma, ⟨[1, 2, 4], []⟩)]
+  [(Lgamma.F64.AnyMode.NoFma.Inst.altP0Fma, ⟨[1, 2, 4, 8], [4, 8]⟩)]
 
 /-- The `_pN` that can also return NaN as the result (`Mathri.Registry.Entries.tryModesNNoFma`). -/
 def tryModesN : List TryModeN :=
