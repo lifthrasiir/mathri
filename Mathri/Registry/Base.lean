@@ -184,6 +184,8 @@ structure Entries where
   crModes32SpmdNoFma : List CRMode32 := []
   anyModesIn : List AnyModeIn := []
   altInsNoFma : List AnyModeIn := []
+  /-- As `tryInsNoFma`, for the programs with FMA. -/
+  tryIns : List TryIn := []
   tryInsNoFma : List TryIn := []
   tryInsNoFmaF : List TryInF := []
   anyModes32 : List AnyMode32 := []
@@ -245,6 +247,7 @@ def Entries.join (l : List Entries) : Entries where
   crModes32SpmdNoFma := l.flatMap (·.crModes32SpmdNoFma)
   anyModesIn := l.flatMap (·.anyModesIn)
   altInsNoFma := l.flatMap (·.altInsNoFma)
+  tryIns := l.flatMap (·.tryIns)
   tryInsNoFma := l.flatMap (·.tryInsNoFma)
   tryInsNoFmaF := l.flatMap (·.tryInsNoFmaF)
   anyModes32 := l.flatMap (·.anyModes32)

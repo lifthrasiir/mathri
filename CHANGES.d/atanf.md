@@ -81,85 +81,93 @@ four modes, 0.5, 1, 1, 1 ulp) and on the special values. Not tested: the library
 
 ## `atan2f` and `atan2pif`
 
-In the directed modes the FMA build runs the rows of `_cr` in the caller's mode: the kernel's value is within `2^-46`
-in every mode, and two roundings of its ends decide, for results of any size. Where `atan2pi` comes next to `±1/2`
-and `±1` the smaller operand is clamped, as in `_in`. `atan2f`'s `_pN` share `mathri_atan2f_p0_rows` there
-(new, faithful on every argument, no axiom), and `atan2pif`'s try the program of `_cr`. In round-to-nearest `_cr` takes
-subnormal operands and results on the fast path (the same test after the integer gate), and its SPMD versions run the
-rows with that test alone. No change without FMA.
+In the directed modes the FMA build runs the rows of `_cr` in the caller's mode. The kernel's value `v` is within `2^-46`
+in every mode, and every binary32 and every midpoint of two has zeros in the low 28 bits of its binary64: one test of those
+bits decides, for every mode and for results of any size. `atan2f_cr` is that program in round-to-nearest too, scalar
+and SPMD, so that subnormal operands and results no longer leave the fast path. `atan2pif` comes next to `±1/2` and `±1`: there the
+smaller operand is clamped in the directed modes, and round-to-nearest keeps its test of the midpoints, with two roundings
+behind it for small results (alone in SPMD code). `atan2f`'s `_pN` share `mathri_atan2f_p0_rows` in the directed modes (new, faithful on every
+argument, no axiom), and `atan2pif`'s try the program of `_cr`. `_in` with FMA tries the kernel in the caller's mode before it changes the
+mode. No change without FMA.
 
 * `Mathri/Atan2/Row/Shell32.lean`, `Shell32W.lean`: the shell in any mode
 * `Mathri/Atan2/Row/KerM.lean` (new): the kernel in any mode, within `2^-46`
-* `Mathri/Atan2/Row/Ziv32.lean` (new): the two-rounding test and the program for every mode (`zivFn`)
-* `Mathri/Atan2/Row/Gate32.lean` (new): the integer gate, then that test (`gateFn`), for scalar `_cr` in round-to-nearest
+* `Mathri/Atan2/Row/Cell32.lean` (new): the test of the low bits and the program for every mode (`cellFn`)
+* `Mathri/Atan2/Row/Ziv32.lean`, `Gate32.lean` (new): `atan2pif_cr` in round-to-nearest, SPMD and scalar
+* `Mathri/Atan2/Row/In32M.lean` (new): the ends from the kernel in any mode, or NaN (`inAnyFn`)
 * `Mathri/F32/DirGap.lean` (new), `Mathri/Atanpi/F32/IN/Atan2Near.lean`: two reals with no binary32 between them round alike in a directed mode
 * `Mathri/Atan2/F32/CR/Row/{Gen,Any}.lean`, `Mathri/Atanpi/F32/CR/Atan2Row/{Gen,Any}.lean` (`Any` new): the programs of `_cr`
 * `Mathri/Atan2/F32/CR/Row/{Ker,Spec}.lean`: weaker hypotheses of `ker_spec`, and a lemma made public
 * `Mathri/Atan2/F32/P0/RowAny.lean` (new): `mathri_atan2f_p0_rows`
 * `Mathri/Atan2/F32/{P0/Row,P12/Row,P2/Gen,P5/Gen}.lean`, `tools/gen_atan2_row_pn.py`, `tools/synth_atan2f_pn.py`: the `_pN` of `atan2f` outside round-to-nearest
 * `Mathri/Atanpi/F32/AnyMode/Atan2.lean`: the `_pN` of `atan2pif` outside round-to-nearest
-* `Mathri/Registry.lean`; `docs/atan2f.md`, `docs/atan2pif.md`
+* `Mathri/Atan2/F32/IN/RowAny.lean`, `Mathri/Atanpi/F32/IN/Atan2RowAny.lean` (new): `_in` in the directed modes
+* **The emitter**: `Mathri/Registry/Base.lean` has a list `tryIns`, as `tryInsNoFma` for the programs with FMA, and `Mathri/Emit/Library.lean` prints it
+  (`withTryIn`); `Mathri/Registry/AnyNoFma.lean` no longer lists `atan2f_in` and `atan2pif_in` in `insFma`, which ran the FMA-free program on some lanes
+* `Mathri/Registry.lean`, `Mathri.lean`; `docs/atan2f.md`, `docs/atan2pif.md`
 
 | program:lanes | metric | domain | mode | M4 before | M4 after | 9700X before | 9700X after | best libm M4 / 9700X |
 |---|---|---|---|---|---|---|---|---|
-| atan2f_cr:1 | lat | typ | RN | 56.0 | 56.0 | 59.0 | 59.0 | — / — |
+| atan2f_cr:1 | lat | typ | RN | 56.0 | 56.0 | 59.0 | 59.1 | — / — |
 | atan2f_cr:1 | lat | typ | dir | 102.0 | 56.0 | 105.0 | 59.0 | 68.5 / 77.9 (core-math) |
-| atan2f_cr:1 | lat | log | RN | 61.5 | 58.3 | 66.9 | 63.2 | 52.9 / 57.6 (core-math) |
+| atan2f_cr:1 | lat | log | RN | 61.5 | 56.8 | 66.9 | 60.3 | 52.9 / 57.6 (core-math) |
 | atan2f_cr:1 | lat | log | dir | 99.7 | 56.7 | 105.4 | 60.4 | 52.7 / 57.5 (core-math) |
-| atan2f_cr:1 | thr | typ | RN | 8.3 | 9.0 | 13.70 | 13.89 | — / — |
-| atan2f_cr:1 | thr | typ | dir | 16.0 | 11.0 | 37.00 | 17.00 | 11.3 (llvm-libc) / 17.9 (core-math) |
-| atan2f_cr:1 | thr | log | RN | 13.5 | 13.5 | 22.49 | 20.61 | 11.3 (llvm-libc) / 17.5 (core-math) |
-| atan2f_cr:1 | thr | log | dir | 26.5 | 11.5 | 46.92 | 17.76 | 11.4 (llvm-libc) / 17.4 (core-math) |
-| atan2f_p0:1 | lat | typ | dir | 97.6 | 56.0 | 96.4 | 59.0 | 58.2 / 66.7 (metallic) |
-| atan2f_p0:1 | lat | log | dir | 94.8 | 56.7 | 101.7 | 60.4 | 52.7 / 57.5 (core-math) |
-| atan2f_p0:1 | thr | typ | dir | 28.7 | 11.0 | 43.06 | 17.00 | 8.7 / 15.4 (pxfm) |
-| atan2f_p0:1 | thr | log | dir | 37.9 | 11.5 | 59.80 | 17.72 | 11.4 (llvm-libc) / 17.4 (core-math) |
-| atan2f_p12:1 | as `_p0` | | dir | | | | | lat log 49.8 (musl) on the M4, else as `_p0` |
-| atan2f_cr:4 | thr | typ | RN | 11.3 | 6.7 | 13.17 | 9.25 | 8.65 (pxfm) / — |
-| atan2f_cr:4 | thr | log | RN | 11.3 | 7.3 | — | 10.80 | 11.3 (llvm-libc) / — |
-| atan2f_cr:8 | thr | typ | RN | 10.8 | 6.4 | 7.16 | 6.25 | 8.65 / — |
-| atan2f_cr:16 | thr | typ | RN | 11.0 | 6.4 | 6.74 | 4.94 | 8.65 / — |
-| atan2f_cr:4 | thr | typ | dir | 11.3 | 6.7 | 13.17 | 9.25 | 11.3 (llvm-libc) / — |
-| atan2f_p0, _p2, _p5:4 | thr | typ | dir | 13.1 | 6.7 | 13.24 | 9.25 | 8.7 (pxfm) / — |
-| atan2f_p0, _p2, _p5:4 | thr | log | dir | 20.6 | 7.5 | 22.37 | 10.80 | 11.4 (llvm-libc) / 17.4 (core-math) |
-| atan2f_p0, _p2, _p5:8 | thr | typ | dir | 12.8 | 6.4 | 7.72 | 6.25 | 8.7 / — |
-| atan2f_p0, _p2, _p5:8 | thr | log | dir | 19.5 | 7.3 | 11.69 | 7.23 | 11.4 / — |
-| atan2f_p0, _p2, _p5:16 | thr | typ | dir | 12.8 | 6.4 | 5.42 | 4.94 | 8.7 / — |
-| atan2f_p0, _p2, _p5:16 | thr | log | dir | 18.2 | 7.6 | 7.95 | 5.98 | 11.4 / — |
+| atan2f_cr:1 | thr | typ | RN | 8.3 | 8.0 | 13.70 | 12.91 | — / — |
+| atan2f_cr:1 | thr | typ | dir | 16.0 | 11.0 | 37.00 | 14.46 | 11.3 (llvm-libc) / 17.9 (core-math) |
+| atan2f_cr:1 | thr | log | RN | 13.5 | 8.6 | 22.49 | 13.80 | 11.3 (llvm-libc) / 17.5 (core-math) |
+| atan2f_cr:1 | thr | log | dir | 26.5 | 11.5 | 46.92 | 15.26 | 11.4 (llvm-libc) / 17.4 (core-math) |
+| atan2f_p0, _p12:1 | lat | typ | dir | 97.6 | 56.0 | 96.4 | 59.1 | 58.2 / 66.7 (metallic) |
+| atan2f_p0, _p12:1 | lat | log | dir | 94.8 | 56.7 | 101.7 | 60.2 | 52.7 (core-math), for _p12 49.8 (musl) / 57.5 (core-math) |
+| atan2f_p0, _p12:1 | thr | typ | dir | 28.7 | 9.0 | 43.06 | 13.21 | 8.7 / 15.4 (pxfm) |
+| atan2f_p0, _p12:1 | thr | log | dir | 37.9 | 9.5 | 59.80 | 14.10 | 11.4 (llvm-libc) / 17.4 (core-math) |
+| atan2f_in:1 | lat | log | dir | 116.1 measured | 78.6 | — | 78.9 | 100.4 (core-math) / — |
+| atan2f_in:1 | thr | typ | dir | — | 13.2 | 86.07 measured | 21.36 | — / 35.7 (core-math) |
+| atan2f_in:1 | thr | log | dir | 32.1 measured | 13.2 | 86.90 measured | 21.53 | 22.9 (llvm-libc) / 34.8 (core-math) |
+| atan2f_cr:4 | thr | typ | RN, dir | 11.3 | 6.4 | 13.17 | 9.38 | 8.65 (pxfm), dir 11.3 (llvm-libc) / — |
+| atan2f_cr:4 | thr | log | RN | 11.3 | 7.3 | — | 10.90 | 11.3 (llvm-libc) / — |
+| atan2f_cr:8 | thr | typ | RN | 10.8 | 6.3 | 7.16 | 6.17 | 8.65 / — |
+| atan2f_cr:16 | thr | typ | RN | 11.0 | 6.4 | 6.74 | 4.68 | 8.65 / — |
+| atan2f_p0, _p2, _p5:4 | thr | typ | dir | 13.1 | 6.4 | 13.24 | 9.62 | 8.7 (pxfm) / — |
+| atan2f_p0, _p2, _p5:4 | thr | log | dir | 20.6 | 7.3 | 22.37 | 11.17 | 11.4 (llvm-libc) / 17.4 (core-math) |
+| atan2f_p0, _p2, _p5:8 | thr | typ | dir | 12.8 | 6.3 | 7.72 | 6.33 | 8.7 / — |
+| atan2f_p0, _p2, _p5:8 | thr | log | dir | 19.5 | 7.4 | 11.69 | 7.52 | 11.4 / — |
+| atan2f_p0, _p2, _p5:16 | thr | typ | dir | 12.8 | 6.4 | 5.42 | 4.63 | 8.7 / — |
+| atan2f_p0, _p2, _p5:16 | thr | log | dir | 18.2 | 7.6 | 7.95 | 5.82 | 11.4 / — |
 | atan2pif_cr:1 | lat | typ | RN | 56.0 | 56.0 | 59.0 | 59.0 | — / — |
 | atan2pif_cr:1 | lat | typ | dir | 106.0 | 59.0 | 108.0 | 62.0 | 70.2 / 78.6 (core-math) |
 | atan2pif_cr:1 | lat | log | RN | 61.4 | 58.4 | 67.1 | 63.4 | — / 79.3 (pxfm) |
 | atan2pif_cr:1 | lat | log | dir | 81.2 | 59.8 | 77.2 | 63.4 | — / — |
 | atan2pif_cr:1 | thr | typ | RN | 8.3 | 9.0 | 13.70 | 13.89 | — / — |
-| atan2pif_cr:1 | thr | typ | dir | 18.5 | 12.0 | 40.34 | 17.20 | 16.0 / 18.5 (core-math) |
+| atan2pif_cr:1 | thr | typ | dir | 18.5 | 12.0 | 40.34 | 17.01 | 16.0 / 18.5 (core-math) |
 | atan2pif_cr:1 | thr | log | RN | 13.6 | 13.5 | 21.84 | 20.69 | — / 27.3 (pxfm) |
-| atan2pif_cr:1 | thr | log | dir | 66.5 | 12.6 | 65.83 | 18.19 | — / — |
+| atan2pif_cr:1 | thr | log | dir | 66.5 | 12.6 | 65.83 | 17.91 | — / — |
 | atan2pif_p0, _p12:1 | lat | typ | dir | 111.0 | 59.0 | 109.1 | 62.0 | 57.5 / 66.8 (metallic) |
 | atan2pif_p0, _p12:1 | lat | log | dir | 110.0 | 59.8 | 116.1 | 63.4 | 70.6 / 79.1 (pxfm) |
-| atan2pif_p0, _p12:1 | thr | typ | dir | 17.9 | 12.0 | 30.56 | 17.00 | 8.7 / 15.5 (pxfm) |
-| atan2pif_p0, _p12:1 | thr | log | dir | 30.0 | 12.6 | 51.87 | 18.01 | 20.8 / 27.8 (pxfm) |
+| atan2pif_p0, _p12:1 | thr | typ | dir | 17.9 | 12.0 | 30.56 | 17.01 | 8.7 / 15.5 (pxfm) |
+| atan2pif_p0, _p12:1 | thr | log | dir | 30.0 | 12.6 | 51.87 | 17.91 | 20.8 / 27.8 (pxfm) |
+| atan2pif_in:1 | thr | typ | dir | — | 15.4 | 87.27 measured | 24.02 | — / 37.1 (core-math) |
 | atan2pif_cr:4 | thr | typ | RN | 9.3 | 6.7 | 11.25 | 9.25 | 8.8 (pxfm) / — |
-| atan2pif_cr:8 | thr | typ | RN | 9.3 | — | 6.98 | 6.25 | 8.8 / — |
+| atan2pif_cr:8 | thr | typ | RN | 9.3 | 6.4 | 6.98 | 6.25 | 8.8 / — |
 | atan2pif_cr:16 | thr | typ | RN | 9.1 | 6.4 | 5.36 | 4.94 | 8.8 / — |
-| atan2pif_p0, _p3, _p6:4 | thr | typ | dir | 12.4 | 7.5 | 15.01 | 10.38 | 8.7 (pxfm) / — |
-| atan2pif_p0, _p3, _p6:8 | thr | typ | dir | 13.0 | 7.2 | 8.60 | 7.22 | 8.7 / — |
-| atan2pif_p0, _p3, _p6:16 | thr | typ | dir | 12.1 | 7.2 | 7.22 | 5.22 | 8.7 / — |
+| atan2pif_p0, _p3, _p6:4 | thr | typ | dir | 12.4 | 7.2 | 15.01 | 9.88 | 8.7 (pxfm) / — |
+| atan2pif_p0, _p3, _p6:8 | thr | typ | dir | 13.0 | 7.2 | 8.60 | 7.19 | 8.7 / — |
+| atan2pif_p0, _p3, _p6:16 | thr | typ | dir | 12.1 | 7.2 | 7.22 | 5.06 | 8.7 / — |
 
-After figures of the SPMD versions in the directed modes are those of the program they run there, without the entry's
-test of the mode and of the lanes left undecided.
+The scalar after figures of `_cr`, `_p0` and `_p12` and the SPMD ones of `atan2f`'s `_pN` have the entry's test of the mode; those of `_in` and the other SPMD
+ones are of the program alone. The tools' figures for `_in` before (190.9 / 184.9 on the M4, 51.8 / 51.8 on the 9700X) are far from the measured ones, for
+the change of the mode or the program in its place: the measured ones of the speed page stand there. The scalar `atan2pif_cr` is 0.7 cycles slower in
+round-to-nearest throughput on the M4 (8.3 to 9.0, within the noise of 10%), for its shell with subnormal operands.
 
 Left:
 
-* `atan2f_p0`, `_p12` and `atan2pif_p0`, `_p12`, scalar throughput, typical, directed modes on the M4: 11.0 and 12.0 against 8.7 of
-  pxfm (1.26 and 1.37), and 17.0 against 15.4 on the 9700X (1.10): the test costs two products and two roundings. A program for these modes that
-  is only faithful could do without it.
-* `atan2f_cr`, scalar throughput, log, round-to-nearest: 13.5 against 11.3 on the M4 and 20.6 against 17.5 on the 9700X. The
-  two-rounding test alone would be faster there (11.5 and 17.7) but slower on the typical domain (17.0 against 13.9 on the 9700X), so the gate stays.
-* `atan2f_cr` and `_p0`, scalar latency, log: 1.05 to 1.10 times core-math's, within the noise of the estimates.
-* `atan2f_p12`, scalar throughput, log, round-to-nearest (13.9 against 11.3 on the M4, 18.9 against 17.5 on the 9700X), and
-  `atan2f_p2`, `_p5` at 4 lanes on the 9700X (1.37–1.39 measured): not worked on.
+* `atan2pif_p0`, `_p12`, scalar throughput, typical, directed modes: 12.0 against 8.7 of pxfm on the M4 (1.37), 17.0 against 15.5 on the 9700X (1.10).
+  About 2 of it are the entry that looks for NaN, which `atan2f` does without, as its `_pN` have a program there that decides every argument, and 1 the clamp next
+  to `±1/2` and `±1`. A faithful `atan2pif` for every mode, special values included, would save the former.
+* `atan2f_p12`, scalar throughput, log, round-to-nearest, on the M4: 13.9 against 11.3 (1.23). Its shell leaves subnormal operands and small
+  quotients to `_p0`, a branch that no predictor knows.
+* `atan2f_p2`, `_p5` at 4 lanes, throughput, log, round-to-nearest, on the 9700X (1.37 to 1.39 measured): not worked on.
 
-Tested against MPFR, on the output of `tools/emit1.py`: the scalar programs of `_cr` in round-to-nearest and of every directed
-mode, 4.8 million checks for each function (with the gate); `crV`, the directed programs and `mathri_atan2f_p0_rows`, 2.5·10^7 checks in the modes they
-run in, special words, subnormals and near-diagonal pairs included, 0 wrong; and their SPMD versions on 4, 8 and 16 lanes against the scalar ones,
-bit for bit (AVX2 and AVX-512). Not tested: the library as printed, NEON.
+Tested against MPFR, on the output of `tools/emit1.py`: the programs of `atan2f_cr` and `atan2pif_cr` in round-to-nearest and of the directed modes, and
+`mathri_atan2f_p0_rows`, 3.8·10^7 checks in the modes they run in, special words, subnormals and near-diagonal pairs included, 0 wrong (`atan2pif_cr` in scalar code, whose
+program is another, apart: 1.2·10^6 pairs); `_in` in the four modes, both ends, 6.0·10^6 checks, 0 wrong; and the SPMD versions of all these but the scalar
+`atan2pif_cr` on 4, 8 and 16 lanes against the scalar ones, bit for bit (AVX2; but for `_in`, AVX-512 too). `mathri-emit --check` passes.
