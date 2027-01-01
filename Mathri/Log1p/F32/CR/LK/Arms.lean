@@ -12,14 +12,14 @@ and `x` at `x = ±0`, `f(x)` elsewhere; `f` is a slow program for every input, c
 an arm runs only for vectors with a lane in it. `armShell_isRound`: the rounding of `λ·log(1 + x)` where
 `f` gives it.
 
-`armInF`: the interval version on the same `k`, in round-to-nearest, with the ends of
-`Mathri.Log1p.F32.IN.LK` from `2^-7` on and `(float)(k ∓ w0)` below, and the neighbour test.
+`armInF`: the interval version on the same two ends, by their words (`Mathri.F32.brkSel`).
 -/
 module
 
 public import Mathri.Log1p.F32.CR.LK.Small
 public import Mathri.Log1p.F32.CR.LK.Ker
-public import Mathri.Log1p.F32.IN.LK
+public import Mathri.Log.F32.CR.LK.OnePlus
+public import Mathri.F32.Brk
 import Mathri.Log1p.F32.Word
 import Mathri.Log1p.Real
 import Mathri.Log.F32.CR.LK.Err
@@ -72,19 +72,6 @@ def armShell (f : Binary32 → Binary32) (x : Binary32) : Binary32 :=
   else if (wordF x &&& 0x7fffffff#32) = 0#32 then x else f x
 
 end
-
-/-- The ends of the interval. -/
-def armInEnds (nf : Bool) (W : Words) (S : SmWords) (x : Binary32) : Binary32 × Binary32 :=
-  if armSmall x then
-    (rndF (armKer nf .nearest W S x - nbrHalf wNbrLP (armKer nf .nearest W S x)),
-      rndF (armKer nf .nearest W S x + nbrHalf wNbrLP (armKer nf .nearest W S x)))
-  else lpInEnds (armKer nf .nearest W S x)
-
-/-- The interval in round-to-nearest, around `slow`. -/
-def armInF (nf : Bool) (W : Words) (S : SmWords) (slow : Binary32 → Binary32 × Binary32) (x : Binary32) :
-    Binary32 × Binary32 :=
-  if armTest x then F32.nbrSel32 (armInEnds nf W S x) (slow x)
-  else if (wordF x &&& 0x7fffffff#32) = 0#32 then (x, x) else slow x
 
 /-! ## The inputs -/
 
@@ -172,8 +159,8 @@ private theorem small_ker (nf : Bool) (m : Mode) {W : Words} {S : SmWords} {lam 
   · have := mul_le_mul l0 h2 (by positivity) (by linarith only [l0]); linarith only [this]
   · have := mul_le_mul l1 h3 (abs_nonneg _) (by norm_num); linarith only [this]
 
-private theorem p149 : (2 : ℝ) ^ (-149 : ℤ) ≤ 1 / 2 ^ 140 := by
-  rw [show (1 : ℝ) / 2 ^ 140 = 2 ^ (-140 : ℤ) by norm_num]
+private theorem p126 : (2 : ℝ) ^ (-126 : ℤ) ≤ 1 / 2 ^ 125 := by
+  rw [show (1 : ℝ) / 2 ^ 125 = 2 ^ (-125 : ℤ) by norm_num]
   exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
 
 /-- One end of the small arm. -/
@@ -197,18 +184,18 @@ private theorem small_end (nf : Bool) (m : Mode) {k : Binary64} {w : ℕ} {σ : 
   rw [show val k + σ * val k / 2 ^ 41 = val k * ((σ : ℝ) / 2 ^ 41) + val k by ring]
   linarith only [e, t, p, hη, hk, hB]
 
-/-- **The two ends** lie around the result. -/
+/-- **The two ends** lie strictly around the result, in an order by its sign. -/
 private theorem arm_ends (nf : Bool) (m : Mode) {W : Words} {S : SmWords} {lam : ℝ} (hW : OK lam W) (hS : SmOK lam S)
     {x : Binary32} (ht : armTest x = true) :
     Fin64 (armLo nf m W S x) ∧ Fin64 (armHi nf m W S x) ∧
-      ((val (armLo nf m W S x) ≤ lam * Real.log (1 + F32.val x) ∧
-          lam * Real.log (1 + F32.val x) ≤ val (armHi nf m W S x)) ∨
-        (val (armHi nf m W S x) ≤ lam * Real.log (1 + F32.val x) ∧
-          lam * Real.log (1 + F32.val x) ≤ val (armLo nf m W S x))) ∧
+      ((val (armLo nf m W S x) < lam * Real.log (1 + F32.val x) ∧
+          lam * Real.log (1 + F32.val x) < val (armHi nf m W S x)) ∨
+        (val (armHi nf m W S x) < lam * Real.log (1 + F32.val x) ∧
+          lam * Real.log (1 + F32.val x) < val (armLo nf m W S x))) ∧
       |val (armLo nf m W S x)| ≤ 200 ∧ |val (armHi nf m W S x)| ≤ 200 ∧
-      (2 : ℝ) ^ (-149 : ℤ) ≤ |val (armLo nf m W S x)| := by
+      (2 : ℝ) ^ (-126 : ℤ) ≤ |val (armLo nf m W S x)| := by
   obtain ⟨hx, h1, -, -, hop⟩ := armTest_spec ht
-  have hp := p149
+  have hp := p126
   cases hs : armSmall x with
   | true =>
     obtain ⟨B, hB, hB1, fk, ek, k0, k1⟩ := small_ker nf m (W := W) hS ht hs
@@ -264,8 +251,8 @@ private theorem arm_ends (nf : Bool) (m : Mode) {W : Words} {S : SmWords} {lam :
     unfold armLo armHi
     rw [ite_eq_right hs', ite_eq_right hs', ek]
     set r := val (kerM nf m W (opArg m x))
-    have g1 : r ≤ lam * Real.log (1 + F32.val x) := by linarith only [k1, d2]
-    have g2 : lam * Real.log (1 + F32.val x) ≤ r + 1 / 2 ^ 38 - 1 / 2 ^ 44 := by linarith only [k2, d1]
+    have g1 : r < lam * Real.log (1 + F32.val x) := by linarith only [k1, d2]
+    have g2 : lam * Real.log (1 + F32.val x) < r + 1 / 2 ^ 38 - 1 / 2 ^ 44 := by linarith only [k2, d1]
     refine ⟨fr, fh, .inl ⟨g1, by linarith only [g2, e1]⟩, by linarith only [hb], ?_, ?_⟩
     · have := abs_le_of_sub eh
       have t := abs_add_le r (1 / 2 ^ 38)
@@ -287,7 +274,10 @@ theorem armShell_isRound (nf : Bool) (m : Mode) {W : Words} {S : SmWords} {lam :
     split_ifs with he
     · obtain ⟨fa, fb, h, ba, bb, hz⟩ := arm_ends nf m hW hS ht
       have b127 : (200 : ℝ) ≤ 2 ^ (127 : ℤ) := by norm_num
-      exact isRound_of_eq m fa fb h (ba.trans b127) (bb.trans b127) hz he
+      have hz' : (2 : ℝ) ^ (-149 : ℤ) ≤ |val (armLo nf m W S x)| :=
+        (zpow_le_zpow_right₀ (by norm_num) (by norm_num)).trans hz
+      exact isRound_of_eq m fa fb (h.imp (And.imp le_of_lt le_of_lt) (And.imp le_of_lt le_of_lt))
+        (ba.trans b127) (bb.trans b127) hz' he
     · exact hf
   · rw [ite_eq_right ht, ite_eq_right (fun h => h0 (armZero_iff.1 h).2)]
     exact hf
@@ -307,109 +297,34 @@ theorem armShell_else (nf : Bool) (m : Mode) (W : Words) (S : SmWords) {f : Bina
 
 /-! ## The interval -/
 
-/-- The small arm's ends enclose strictly when they pass the neighbour test. -/
-private theorem smallIn_spec {k : Binary64} {B Y : ℝ} (hB : 2 / 5 / 2 ^ 120 ≤ B) (hB1 : B ≤ 1 / 2 ^ 6)
-    (fk : Fin64 k) (ek : |val k - Y| ≤ 6 / 10 / 2 ^ 41 * B) (k0 : 99 / 100 * B ≤ |val k|)
-    (k1 : |val k| ≤ 101 / 100 * B)
-    (ht : F32.nbrOK32 (rndF (k - nbrHalf wNbrLP k)) (rndF (k + nbrHalf wNbrLP k))) :
-    F32.EnclX (rndF (k - nbrHalf wNbrLP k)) (rndF (k + nbrHalf wNbrLP k)) Y := by
-  have h900 : (2 : ℝ) ^ (-900 : ℤ) ≤ |val k| := by
-    have : (2 : ℝ) ^ (-900 : ℤ) ≤ 2 ^ (-125 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
-    rw [show (2 : ℝ) ^ (-125 : ℤ) = 1 / 2 ^ 125 by norm_num] at this
-    linarith only [this, k0, hB]
-  obtain ⟨fw, i, vw, i1, i2⟩ := nbrHalf_spec' (k := 24) (by norm_num) (K := wNbrLP) (D := 2 ^ 43)
-    (by decide) (by norm_num) (by norm_num) fk h900
-  have vw' : val (nbrHalf wNbrLP k) = 2 ^ i * (1 - 1 / 2 ^ 10) := by rw [vw]; norm_num
-  have hq := two_zpow_pos i
-  norm_num at i2
-  set w := nbrHalf wNbrLP k
-  have w0 : 0 ≤ val w := by rw [vw']; exact mul_nonneg hq.le (by norm_num)
-  have w1 : val w ≤ 2 ^ i := by rw [vw']; linarith only [hq]
-  have a1 := abs_sub (val k) (val w)
-  have a2 := abs_add_le (val k) (val w)
-  rw [abs_of_nonneg w0] at a1 a2
-  obtain ⟨f2, v2⟩ := sub_ok fk fw (by linarith only [a1, k1, hB1, w1, i1])
-  obtain ⟨f3, v3⟩ := add_ok fk fw (by linarith only [a2, k1, hB1, w1, i1])
-  have e2 := rn_err (val k - val w)
-  have e3 := rn_err (val k + val w)
-  rw [← v2] at e2
-  rw [← v3] at e3
-  -- `2^-200` against `2^i`
-  have hi0 : 1 / 2 ^ 150 ≤ (2 : ℝ) ^ i := by linarith only [i2, k0, hB]
-  set A := val (k - w)
-  set D := val (k + w)
-  have hA : |A - (val k - val w)| ≤ 1 / 2 ^ 20 * 2 ^ i := by linarith only [e2, a1, i2, w1, hi0]
-  have hD : |D - (val k + val w)| ≤ 1 / 2 ^ 20 * 2 ^ i := by linarith only [e3, a2, i2, w1, hi0]
-  have hmax : ∀ {z : Binary64}, Fin64 z → |val z| ≤ 181 →
-      F32.Fin32 (rndF z) ∧ F32.val (rndF z) = Model.roundAt F32.fmt (val z) := fun fz hz =>
-    rnd_spec_max fz (hz.trans (by rw [F32.posMax_eq]; norm_num))
-  have bA := abs_le_of_sub hA
-  have bD := abs_le_of_sub hD
-  obtain ⟨g1, u1⟩ := hmax f2 (by linarith only [bA, a1, k1, hB1, w1, i1])
-  obtain ⟨g2, u2⟩ := hmax f3 (by linarith only [bD, a2, k1, hB1, w1, i1])
-  have hA0 : 1 / 2 ^ 122 ≤ |A| := by
-    have h1 := abs_sub_abs_le_abs_sub (val k - val w) A
-    rw [abs_sub_comm _ A] at h1
-    have h2 := abs_sub_abs_le_abs_sub (val k) (val w)
-    rw [abs_of_nonneg w0] at h2
-    linarith only [h1, h2, hA, w1, i1, k0, hB]
-  have hn : (2 : ℝ) ^ (-126 : ℤ) ≤ |F32.val (rndF (k - w))| := by
-    have hs : (2 : ℝ) ^ (-126 : ℤ) ≤ 1 / 2 ^ 122 := by
-      rw [show (1 : ℝ) / 2 ^ 122 = 2 ^ (-122 : ℤ) by norm_num]
-      exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
-    refine hs.trans ?_
-    have G : ∀ n : ℤ, |n| ≤ 2 ^ 24 → F32.OnGrid ((n : ℝ) * 2 ^ (-122 : ℤ)) := fun n hn =>
-      F32.onGrid_of_int_le n _ hn (by norm_num)
-    have z12 : (2 : ℝ) ^ (-122 : ℤ) = 1 / 2 ^ 122 := by norm_num
-    rw [u1]
-    rcases le_abs.1 hA0 with h | h
-    · have k := F32.round_nearest (G 1 (by norm_num)) A
-      rw [z12] at k; push_cast at k
-      rw [abs_of_nonpos (by linarith only [h] : 1 * (1 / 2 ^ 122) - A ≤ 0)] at k
-      have := (abs_le.1 k).1
-      exact le_abs.2 (.inl (by linarith only [this]))
-    · have k := F32.round_nearest (G (-1) (by norm_num)) A
-      rw [z12] at k; push_cast at k
-      rw [abs_of_nonneg (by linarith only [h] : 0 ≤ -1 * (1 / 2 ^ 122) - A)] at k
-      have := (abs_le.1 k).2
-      exact le_abs.2 (.inr (by linarith only [this]))
-  refine (F32.nbr32_core (i := i) (δ := 1 / 2 ^ 10) (V := val k) (w := val w)
-    (e := 6 / 10 / 2 ^ 41 * B) g1 g2 hn ht u1 u2 hA hD vw' (by norm_num) ek ?_).1
-  linarith only [i2, k0, hq]
+/-- The interval by the words of the two ends (`Mathri.F32.brkSel`), which rounds nothing. Below `2^-7`
+they are in the order of `|x|`; `brkSel` takes the sign from the first and wants the same words, so the order is free. -/
+def armInF (nf : Bool) (m : Mode) (W : Words) (S : SmWords) (slow : Binary32 → Binary32 × Binary32) (x : Binary32) :
+    Binary32 × Binary32 :=
+  if armTest x then F32.brkSel (armLo nf m W S x) (armHi nf m W S x) (slow x)
+  else if (wordF x &&& 0x7fffffff#32) = 0#32 then (x, x) else slow x
 
-/-- **The interval on `x`**, from a slow one that encloses strictly. -/
-theorem armInF_spec (nf : Bool) {W : Words} {S : SmWords} {lam : ℝ} (hW : OK lam W) (hS : SmOK lam S)
+/-- **It encloses strictly**, in every mode. -/
+theorem armInF_spec (nf : Bool) (m : Mode) {W : Words} {S : SmWords} {lam : ℝ} (hW : OK lam W) (hS : SmOK lam S)
     {slow : Binary32 → Binary32 × Binary32} {x : Binary32} (h0 : F32.val x ≠ 0)
     (hs : F32.EnclX (slow x).1 (slow x).2 (lam * Real.log (1 + F32.val x))) :
-    F32.EnclX (armInF nf W S slow x).1 (armInF nf W S slow x).2 (lam * Real.log (1 + F32.val x)) := by
+    F32.EnclX (armInF nf m W S slow x).1 (armInF nf m W S slow x).2 (lam * Real.log (1 + F32.val x)) := by
   unfold armInF
   by_cases ht : armTest x = true
   · rw [ite_eq_left ht]
-    refine F32.nbrSel32_enclX (fun hn => ?_) hs
-    obtain ⟨-, h1, -, -, hop⟩ := armTest_spec ht
-    cases hm : armSmall x with
-    | true =>
-      unfold armInEnds at hn ⊢
-      rw [ite_eq_left hm] at hn ⊢
-      obtain ⟨B, hB, hB1, fk, ek, k0, k1⟩ := small_ker nf .nearest (W := W) hS ht hm
-      exact smallIn_spec hB hB1 fk ek k0 k1 hn
-    | false =>
-      have hm' : ¬ armSmall x = true := by rw [hm]; exact Bool.false_ne_true
-      unfold armInEnds at hn ⊢
-      rw [ite_eq_right hm'] at hn ⊢
-      have e : armKer nf .nearest W S x = kerM nf .nearest W (opArg .nearest x) := by
-        unfold armKer; rw [ite_eq_right hm']
-      rw [e] at hn ⊢
-      obtain ⟨fa, -, a1, a2, -⟩ := opArg_dom .nearest (hop hm)
-      obtain ⟨fr, hb, k1, k2⟩ := kerM_spec nf .nearest hW fa a1 a2
-      exact lpInEnds_log hW (hop hm) fr hb k1 k2 hn
+    obtain ⟨fa, fb, h, ba, bb, hz⟩ := arm_ends nf m hW hS ht
+    have b100 : (200 : ℝ) ≤ 2 ^ (100 : ℤ) := by norm_num
+    rcases h with h | h
+    · exact F32.brkSel_enclX fa fb h.1 h.2 (.inl hz) (ba.trans b100) (bb.trans b100) hs
+    · rw [F32.brkSel_comm]
+      exact F32.brkSel_enclX fb fa h.1 h.2 (.inr hz) (bb.trans b100) (ba.trans b100) hs
   · rw [ite_eq_right ht, ite_eq_right (fun h => h0 (armZero_iff.1 h).2)]
     exact hs
 
-/-- Elsewhere the interval is `slow`, if that is `[x, x]` on the zeros. -/
-theorem armInF_else (nf : Bool) (W : Words) (S : SmWords) {slow : Binary32 → Binary32 × Binary32} {x : Binary32}
-    (hz : F32.Fin32 x → F32.val x = 0 → slow x = (x, x))
-    (h : ¬ (F32.Fin32 x ∧ -1 < F32.val x ∧ F32.val x ≠ 0)) : armInF nf W S slow x = slow x := by
+/-- Elsewhere it is `slow`, if that is `[x, x]` on the zeros. -/
+theorem armInF_else (nf : Bool) (m : Mode) (W : Words) (S : SmWords) {slow : Binary32 → Binary32 × Binary32}
+    {x : Binary32} (hz : F32.Fin32 x → F32.val x = 0 → slow x = (x, x))
+    (h : ¬ (F32.Fin32 x ∧ -1 < F32.val x ∧ F32.val x ≠ 0)) : armInF nf m W S slow x = slow x := by
   unfold armInF
   rw [ite_eq_right (fun ht => by
     obtain ⟨hx, h1, h2, -⟩ := armTest_spec ht
