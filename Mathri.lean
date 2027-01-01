@@ -5212,7 +5212,6 @@ public import Mathri.Sin.F64.AnyMode.NoFma.Inst
 public import Mathri.Sin.F64.AnyMode.NoFma.PHF
 public import Mathri.Sin.F64.AnyMode.NoFma.Red
 public import Mathri.Sin.F64.AnyMode.NoFma.Spec
-public import Mathri.Sin.F64.AnyMode.PHF
 public import Mathri.Sin.F64.AnyMode.PHVec
 public import Mathri.Sin.F64.AnyMode.PhfData
 public import Mathri.Sin.F64.AnyMode.PHVecSpec
