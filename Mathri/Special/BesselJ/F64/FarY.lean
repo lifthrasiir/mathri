@@ -106,7 +106,7 @@ theorem ampC_spec (b : Bool) {c cl T : Binary64} {ws : List ℕ} {C h A : ℝ} (
   have A0 : 0 ≤ A := by
     refine le_trans ?_ hA
     exact (abs_nonneg _).trans (abs_pvF_le (h := 0) (by norm_num) (fls ws))
-  obtain ⟨fe, ee⟩ := est_ok b fT (T0.trans (by norm_num)) ha hT (k := 3) le_rfl n fw hA (hA1.trans (by norm_num))
+  obtain ⟨fe, ee⟩ := est_ok_nearest b fT (T0.trans (by norm_num)) ha hT (k := 3) le_rfl n fw hA (hA1.trans (by norm_num))
   have Q := (abs_pvF_le ha (fls ws)).trans hA
   have z : (1 : ℝ) / 2 ^ 990 ≤ 1 / 2 ^ 200 := one_div_pow_le_one_div_pow_of_le (by norm_num) (by norm_num)
   have z' : (1 : ℝ) / 2 ^ 1000 ≤ 1 / 2 ^ 200 := one_div_pow_le_one_div_pow_of_le (by norm_num) (by norm_num)

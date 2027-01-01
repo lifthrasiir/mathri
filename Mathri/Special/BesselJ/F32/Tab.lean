@@ -45,9 +45,9 @@ theorem rwF_eq {T : List (BitVec 64)} {N i k : ℕ} (hT : 13 * N ≤ T.length) (
   rw [BitVec.toNat_add, hr, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega : k < 2 ^ 32),
     Nat.mod_eq_of_lt (by omega : 13 * i + k < 2 ^ 32), Nat.mod_eq_of_lt (by omega : 13 * i + k < T.length)]
 
-theorem rowV_eq (fma : Bool) {T : List (BitVec 64)} {N i : ℕ} (hT : 13 * N ≤ T.length) (hN : N ≤ 100) (hi : i < N)
-    {r : BitVec 32} (hr : r.toNat = 13 * i) (x : Binary64) : rowV fma T r x =
-      rowW fma (ExecFloat.Binary.ofNatBits (rwW T i 0)) (ExecFloat.Binary.ofNatBits (rwW T i 1)) (fls (rowC T i)) x := by
+theorem rowV_eq (m : Mode) (fma : Bool) {T : List (BitVec 64)} {N i : ℕ} (hT : 13 * N ≤ T.length) (hN : N ≤ 100) (hi : i < N)
+    {r : BitVec 32} (hr : r.toNat = 13 * i) (x : Binary64) : rowV m fma T r x =
+      rowW m fma (ExecFloat.Binary.ofNatBits (rwW T i 0)) (ExecFloat.Binary.ofNatBits (rwW T i 1)) (fls (rowC T i)) x := by
   unfold rowV
   rw [rwF_eq hT hN hi (by norm_num) hr, rwF_eq hT hN hi (by norm_num) hr]
   congr 1
@@ -56,9 +56,9 @@ theorem rowV_eq (fma : Bool) {T : List (BitVec 64)} {N i : ℕ} (hT : 13 * N ≤
   rw [List.mem_range] at hk
   exact rwF_eq hT hN hi (by omega) hr
 
-theorem rowZV_eq (fma : Bool) {T : List (BitVec 64)} {N i : ℕ} (hT : 13 * N ≤ T.length) (hN : N ≤ 100) (hi : i < N)
-    {r : BitVec 32} (hr : r.toNat = 13 * i) (z : Binary64) : rowZV fma T r z =
-      rowZ fma (ExecFloat.Binary.ofNatBits (rwW T i 1)) (fls (rowC T i)) z := by
+theorem rowZV_eq (m : Mode) (fma : Bool) {T : List (BitVec 64)} {N i : ℕ} (hT : 13 * N ≤ T.length) (hN : N ≤ 100) (hi : i < N)
+    {r : BitVec 32} (hr : r.toNat = 13 * i) (z : Binary64) : rowZV m fma T r z =
+      rowZ m fma (ExecFloat.Binary.ofNatBits (rwW T i 1)) (fls (rowC T i)) z := by
   unfold rowZV
   rw [rwF_eq hT hN hi (by norm_num) hr]
   congr 1
@@ -81,12 +81,12 @@ theorem word_val {K w : ℕ} {f : ℤ} (h : wordsOK K [w] [f] = true) :
   rw [eq_div_iff (by positivity)]; linarith only [this]
 
 /-- A row from the distance `z` of its center, against the function at `X = c + z`; and a lower bound of the function there. -/
-theorem rowZ_ok (fma : Bool) {T : List (BitVec 64)} {N i K : ℕ} (hT : 13 * N ≤ T.length) (hN : N ≤ 100) (hi : i < N)
+theorem rowZ_ok (m : Mode) (fma : Bool) {T : List (BitVec 64)} {N i K : ℕ} (hT : 13 * N ≤ T.length) (hN : N ≤ 100) (hi : i < N)
     {r : BitVec 32} (hr : r.toNat = 13 * i) {o : Bool} {F : B × B} {C : Cell} (h : rowChk₀ K o T i F C = true)
     {f₀ f₁ : ℝ → ℝ} (hs : Sol f₀ f₁) (i0 : In K F.1 (f₀ (C.a / 2 ^ C.j))) (i1 : In K F.2 (f₁ (C.a / 2 ^ C.j)))
     {z : Binary64} (fz : Fin64 z) {X : ℝ} (hX : X = C.a / 2 ^ C.j + val z) (h0 : (C.lo : ℝ) / 2 ^ C.g ≤ X)
     (h1 : X ≤ (C.hi : ℝ) / 2 ^ C.g) (hn : C.z = true → 1 ≤ |val z| * 2 ^ C.μ) :
-    Fin64 (rowZV fma T r z) ∧ |val (rowZV fma T r z) - fnR o f₀ f₁ X| ≤ 1 / 2 ^ 26 * |fnR o f₀ f₁ X| ∧
+    Fin64 (rowZV m fma T r z) ∧ |val (rowZV m fma T r z) - fnR o f₀ f₁ X| ≤ 1 / 2 ^ 26 * |fnR o f₀ f₁ X| ∧
       lowC C (val z) * (C.E * 2 ^ 26 / 2 ^ K) ≤ |fnR o f₀ f₁ X| := by
   simp only [rowChk₀, forceZ_eq, force_eq, Bool.and_eq_true, decide_eq_true_eq] at h
   obtain ⟨-, ⟨⟨⟨⟨h2, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩ := h
@@ -95,11 +95,11 @@ theorem rowZ_ok (fma : Bool) {T : List (BitVec 64)} {N i K : ℕ} (hT : 13 * N �
   obtain ⟨ff, vf⟩ := word_val h2
   obtain ⟨w1, w2, w3⟩ := wordsOK_spec h3
   have ez : X - C.a / 2 ^ C.j = val z := by rw [hX]; ring
-  obtain ⟨z1, low, key⟩ := cell_spec h6 h7 hs i0 i1 h0 h1 (by rwa [ez]) (v := val (rowZV fma T r z))
+  obtain ⟨z1, low, key⟩ := cell_spec h6 h7 hs i0 i1 h0 h1 (by rwa [ez]) (v := val (rowZV m fma T r z))
   rw [ez] at z1 key low
   have hK : (0 : ℝ) < 2 ^ K := by positivity
-  rw [rowZV_eq fma hT hN hi hr] at key ⊢
-  have e := rowZ_err fma ff fz w1 (by simp [fls, rowC]) (scale w3 h4)
+  rw [rowZV_eq m fma hT hN hi hr] at key ⊢
+  have e := rowZ_err m fma ff fz w1 (by simp [fls, rowC]) (scale w3 h4)
     (scale (n := f.natAbs) (by rw [vf, abs_div, abs_of_pos hK, Nat.cast_natAbs, Int.cast_abs]; field_simp) h5) z1
   refine ⟨e.1, key ?_, low⟩
   have ep : ∀ h, pvF (fls (rowC T i)) h = ev P h / 2 ^ K := fun h => by rw [eq_div_iff hK.ne', mul_comm]; exact w2 h
@@ -117,12 +117,12 @@ theorem row_c {T : List (BitVec 64)} {i K : ℕ} {o : Bool} {F : B × B} {C : Ce
   exact ⟨fc, by rw [vc]⟩
 
 /-- **A row of the table.** -/
-theorem row_ok (fma : Bool) {T : List (BitVec 64)} {N i K : ℕ} (hT : 13 * N ≤ T.length) (hN : N ≤ 100) (hi : i < N)
+theorem row_ok (m : Mode) (fma : Bool) {T : List (BitVec 64)} {N i K : ℕ} (hT : 13 * N ≤ T.length) (hN : N ≤ 100) (hi : i < N)
     {r : BitVec 32} (hr : r.toNat = 13 * i) {o : Bool} {F : B × B} {C : Cell} (h : rowChk K o T i F C = true)
     {f₀ f₁ : ℝ → ℝ} (hs : Sol f₀ f₁) (i0 : In K F.1 (f₀ (C.a / 2 ^ C.j))) (i1 : In K F.2 (f₁ (C.a / 2 ^ C.j)))
     {x : Binary64} (fx : Fin64 x) (h0 : (C.lo : ℝ) / 2 ^ C.g ≤ val x) (h1 : val x ≤ (C.hi : ℝ) / 2 ^ C.g)
     (hn : ∃ n : ℤ, 2 ^ 24 * val x = n) :
-    Fin64 (rowV fma T r x) ∧ |val (rowV fma T r x) - fnR o f₀ f₁ (val x)| ≤ 1 / 2 ^ 26 * |fnR o f₀ f₁ (val x)| := by
+    Fin64 (rowV m fma T r x) ∧ |val (rowV m fma T r x) - fnR o f₀ f₁ (val x)| ≤ 1 / 2 ^ 26 * |fnR o f₀ f₁ (val x)| := by
   simp only [rowChk, rowChk₀, forceZ_eq, force_eq, Bool.and_eq_true, decide_eq_true_eq] at h
   obtain ⟨⟨hc, ⟨⟨⟨⟨h2, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩, hg⟩ := h
   set f := wz K (rwW T i 1)
@@ -131,10 +131,10 @@ theorem row_ok (fma : Bool) {T : List (BitVec 64)} {N i K : ℕ} (hT : 13 * N �
   rw [mkRat_real, Int.cast_natCast] at vc
   obtain ⟨ff, vf⟩ := word_val h2
   obtain ⟨w1, w2, w3⟩ := wordsOK_spec h3
-  obtain ⟨z1, -, key⟩ := cell_spec h6 h7 hs i0 i1 h0 h1 (gridOK_spec hg hn) (v := val (rowV fma T r x))
+  obtain ⟨z1, -, key⟩ := cell_spec h6 h7 hs i0 i1 h0 h1 (gridOK_spec hg hn) (v := val (rowV m fma T r x))
   have hK : (0 : ℝ) < 2 ^ K := by positivity
-  rw [rowV_eq fma hT hN hi hr] at key ⊢
-  have e := rowW_err fma fc ff fx w1 (by simp [fls, rowC]) (scale w3 h4)
+  rw [rowV_eq m fma hT hN hi hr] at key ⊢
+  have e := rowW_err m fma fc ff fx w1 (by simp [fls, rowC]) (scale w3 h4)
     (scale (n := f.natAbs) (by rw [vf, abs_div, abs_of_pos hK, Nat.cast_natAbs, Int.cast_abs]; field_simp) h5) (by rw [vc]; exact z1)
   refine ⟨e.1, key ?_⟩
   have ep : ∀ h, pvF (fls (rowC T i)) h = ev P h / 2 ^ K := fun h => by rw [eq_div_iff hK.ne', mul_comm]; exact w2 h
@@ -211,10 +211,10 @@ theorem jz_low {n : ℕ} (hn : n ≤ 1) {x : ℝ} (h0 : 0 ≤ x) (h1 : x ≤ 1 /
   · have a := (abs_le.1 (n1_ok sq0 sq)).1; norm_num at a ⊢; linarith only [a, b2]
 
 /-- **The row of zero.** -/
-theorem zero_ok (fma : Bool) {n N : ℕ} (hn : n ≤ 1) {T : List (BitVec 64)} (hT : 13 * N ≤ T.length) (hN : N ≤ 100) (hi : 0 < N)
+theorem zero_ok (m : Mode) (fma : Bool) {n N : ℕ} (hn : n ≤ 1) {T : List (BitVec 64)} (hT : 13 * N ≤ T.length) (hN : N ≤ 100) (hi : 0 < N)
     {r : BitVec 32} (hr : r.toNat = 13 * 0) (h : zeroOK n T = true) {x : Binary64} (fx : Fin64 x) (h0 : 0 ≤ val x)
-    (h1 : val x ≤ 1 / 2) : Fin64 (rowV fma T r x) ∧
-      |val (rowV fma T r x) - jR n (val x)| ≤ 1 / 2 ^ 26 * |jR n (val x)| + 1 / 2 ^ 190 := by
+    (h1 : val x ≤ 1 / 2) : Fin64 (rowV m fma T r x) ∧
+      |val (rowV m fma T r x) - jR n (val x)| ≤ 1 / 2 ^ 26 * |jR n (val x)| + 1 / 2 ^ 190 := by
   simp only [zeroOK, Bool.and_eq_true, decide_eq_true_eq] at h
   obtain ⟨⟨⟨⟨hc, hf⟩, hw⟩, hl⟩, hp⟩ := h
   obtain ⟨fc, vc⟩ := of_decodes hc
@@ -227,9 +227,9 @@ theorem zero_ok (fma : Bool) {n N : ℕ} (hn : n ≤ 1) {T : List (BitVec 64)} (
   have hn' : n = 0 ∨ n = 1 := by omega
   have f1 : |val (ExecFloat.Binary.ofNatBits (rwW T 0 1) : Binary64)| ≤ 1 := by
     rw [vf]; rcases hn' with rfl | rfl <;> norm_num
-  have e := rowW_err fma fc ff fx w1 (by simp [fls, rowC]) (hA.trans (by norm_num)) (f1.trans (by norm_num))
+  have e := rowW_err m fma fc ff fx w1 (by simp [fls, rowC]) (hA.trans (by norm_num)) (f1.trans (by norm_num))
     (by rw [vc, sub_zero, abs_of_nonneg h0]; linarith only [h1])
-  rw [rowV_eq fma hT hN hi hr]
+  rw [rowV_eq m fma hT hN hi hr]
   refine ⟨e.1, ?_⟩
   have e2 := e.2
   rw [vc, sub_zero, vf, abs_of_nonneg h0, ← rl_pv hw] at e2
@@ -238,7 +238,7 @@ theorem zero_ok (fma : Bool) {n N : ℕ} (hn : n ≤ 1) {T : List (BitVec 64)} (
     norm_num; linarith only [hA]
   have k1 := jz_near hp h0 h1
   have k2 := jz_low hn h0 h1
-  set V := val (rowW fma (ExecFloat.Binary.ofNatBits (rwW T 0 0)) (ExecFloat.Binary.ofNatBits (rwW T 0 1)) (fls (rowC T 0)) x)
+  set V := val (rowW m fma (ExecFloat.Binary.ofNatBits (rwW T 0 0)) (ExecFloat.Binary.ofNatBits (rwW T 0 1)) (fls (rowC T 0)) x)
   rcases hn' with rfl | rfl
   · rw [jR_zero]
     simp only [ite_true, pv_cons, pow_zero, div_one] at k1 k2

@@ -1,11 +1,12 @@
 /-
-The registration of `jincpif` and `jincpi` (docs/jincpi.md).
+The registration of `jincpif` and `jincpi` (docs/jincpi.md). Outside round-to-nearest `jincpif` runs its scheme in the caller's mode.
 -/
 module
 
 public import Mathri.Registry.Base
 public import Mathri.Special.Jincpi.Promise
 public import Mathri.Special.Jincpi.F32.P0.Gen
+public import Mathri.Special.Jincpi.F32.P0.Any
 public import Mathri.Special.Jincpi.F64.Promise
 public import Mathri.Special.Jincpi.F64.P0.Gen
 
@@ -20,6 +21,8 @@ def jincpif : Fam where
   F := Jincpi.jincpif
   ladder := [prog Jincpi.ofJincpif Jincpi.F32.P0.Gen.jincpif_p0]
   ladderNoFma := [prog Jincpi.ofJincpif Jincpi.F32.P0.Gen.jincpif_p0NoFma]
+  work := [prog Jincpi.ofJincpif (Jincpi.F32.P0.Any.cert true)]
+  workNoFma := [prog Jincpi.ofJincpif (Jincpi.F32.P0.Any.cert false)]
 
 /-- `mathri_jincpi_*`. -/
 def jincpi : Fam where
@@ -29,5 +32,10 @@ def jincpi : Fam where
 
 def jincpiEntries : Entries where
   fams := [jincpif, jincpi]
+  -- what `jincpif_p0` runs outside round-to-nearest
+  anyModes32 := [Jincpi.F32.P0.Any.anyMode true]
+  anyModes32NoFma := [Jincpi.F32.P0.Any.anyMode false]
+  altModes32 := [Jincpi.F32.P0.Any.altFma]
+  altModes32NoFma := [Jincpi.F32.P0.Any.altNoFma]
 
 end Mathri.Registry

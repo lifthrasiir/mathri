@@ -1,6 +1,6 @@
 /-
 The binary32 `j0`, `j1`, `y0` and `y1` (`jFn`, `yFn`) keep their promises at one ulp, with FMA and without: the binary64 value that is
-rounded is within `2^-26` relatively below 49/2 and within `3/2·2^-26` from there on.
+rounded is within `2^-26` relatively below 49/2 and within `3/2·2^-26` from there on, in every rounding mode (`valJM_near`, `valYM_near`).
 -/
 module
 
@@ -19,6 +19,7 @@ import Mathri.F32.Grid
 
 namespace Mathri.Special.BesselJ.F32
 
+open Mathri.IR (Mode)
 open Mathri.F64 Mathri.Special.BesselI.F32 FloatLib.Floats
 
 set_option exponentiation.threshold 2000
@@ -69,33 +70,39 @@ theorem Nr.close {v : Binary64} {F : ℝ} (h : Nr v F) : Pow.Close32 (rndF v) F 
   · obtain ⟨a, b⟩ := rnd_far f (h1.trans (by norm_num)) h
     exact .inl ⟨a, by rw [zpow_zero, one_mul]; exact b⟩
 
-theorem valJ_near (fma : Bool) {n : ℕ} (hn : n ≤ 1) {D : Dt} (hD : GoodJ n D) {x : Binary32} (hx : F32.Fin32 x) {X : ℝ}
-    (hX : X = |F32.val x|) {a : Binary64} (fa : Fin64 a) (va : val a = X) :
-    Nr (valJ fma D (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) a) (jR n X) := by
+theorem valJM_near (m : Mode) (fma : Bool) {n : ℕ} (hn : n ≤ 1) {D : Dt} (hD : GoodJ n D) {x : Binary32} (hx : F32.Fin32 x) {X : ℝ}
+    (hX : X = |F32.val x|) {a : Binary64} (fa : Fin64 a) (va : val a = X) {r : BitVec 32}
+    (hr : val a < 49 / 2 → ∃ i < 25, r.toNat = 13 * i ∧ (i : ℝ) - 1 / 2 ≤ val a ∧ val a ≤ i + 1 / 2) :
+    Nr (valJM m fma D r (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) a) (jR n X) := by
   have hc := cmp hx (c := (0x41c40000#32).toNat) (by decide +kernel)
   rw [w24, ← hX] at hc
   have X0 : 0 ≤ X := hX ▸ abs_nonneg _
-  unfold valJ
+  unfold valJM
   rw [F32.word_abs_toNat _ (F32.bits32_lt x)]
   by_cases h : ExecFloat.Binary.toNatBits x % 2 ^ 31 < (0x41c40000#32).toNat
   · rw [ite_eq_left h]
-    obtain ⟨i, hi, e, l, u⟩ := ixJ_spec fa (va ▸ X0) (va ▸ hc.1 h)
+    obtain ⟨i, hi, e, l, u⟩ := hr (va ▸ hc.1 h)
     rcases Nat.eq_zero_or_pos i with rfl | i0
-    · obtain ⟨f, k⟩ := zero_ok fma hn hD.len (by norm_num) (by norm_num) e hD.zero fa (va ▸ X0) (by push_cast at u; linarith only [u])
+    · obtain ⟨f, k⟩ := zero_ok m fma hn hD.len (by norm_num) (by norm_num) e hD.zero fa (va ▸ X0) (by push_cast at u; linarith only [u])
       rw [va] at k
       refine ⟨f, .inl (k.trans ?_)⟩
       have : (1 : ℝ) / 2 ^ 190 ≤ 1 / 2 ^ 152 := by norm_num
       linarith only [this]
     · have i1 : (1 : ℝ) ≤ i := by exact_mod_cast i0
       have hg : ∃ n : ℤ, 2 ^ 24 * val a = n := by
-        obtain ⟨m, hm⟩ := grid24 hx (by rw [← hX, ← va]; linarith only [l, i1])
-        exact ⟨|m|, by rw [va, hX, Int.cast_abs, ← hm, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 2 ^ 24)]⟩
-      obtain ⟨f, k⟩ := hD.rows i i0 hi fma e fa l u hg
+        obtain ⟨g, hm⟩ := grid24 hx (by rw [← hX, ← va]; linarith only [l, i1])
+        exact ⟨|g|, by rw [va, hX, Int.cast_abs, ← hm, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 2 ^ 24)]⟩
+      obtain ⟨f, k⟩ := hD.rows i i0 hi m fma e fa l u hg
       rw [va] at k
       exact ⟨f, .inl (k.trans (le_add_of_nonneg_right (by positivity)))⟩
   · rw [ite_eq_right h]
-    obtain ⟨f, k, b⟩ := hD.far fma hx hX (by linarith only [hc.2 h]) fa va
+    obtain ⟨f, k, b⟩ := hD.far m fma hx hX (by linarith only [hc.2 h]) fa va
     exact ⟨f, .inr ⟨b, k.trans (le_add_of_nonneg_right (by positivity))⟩⟩
+
+theorem valJ_near (fma : Bool) {n : ℕ} (hn : n ≤ 1) {D : Dt} (hD : GoodJ n D) {x : Binary32} (hx : F32.Fin32 x) {X : ℝ}
+    (hX : X = |F32.val x|) {a : Binary64} (fa : Fin64 a) (va : val a = X) :
+    Nr (valJ fma D (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) a) (jR n X) :=
+  valJM_near .nearest fma hn hD hx hX fa va (ixJ_spec fa (va ▸ hX ▸ abs_nonneg _))
 
 /-- The sign of `x`. -/
 theorem sgV_ok {x : Binary32} {v : Binary64} (fv : Fin64 v) :
@@ -146,7 +153,7 @@ theorem jF_near (fma : Bool) {n : ℕ} (hn : n ≤ 1) {D : Dt} (hD : GoodJ n D) 
   rw [ite_eq_left hfin, zpow_zero, one_mul]
   exact r
 
-private theorem word_eq {x : Binary32} {w : ℕ} (h : ExecFloat.Binary.toNatBits x = w) : x = ExecFloat.Binary.ofNatBits w := by
+theorem word_eq {x : Binary32} {w : ℕ} (h : ExecFloat.Binary.toNatBits x = w) : x = ExecFloat.Binary.ofNatBits w := by
   rw [← h]; exact (ExecFloat.Binary.ofNatBits_toNatBits x).symm
 
 theorem jF_ends (fma : Bool) {n : ℕ} (hn : n ≤ 1) {D : Dt} (h0 : jF fma n D F32.zero32 = if n = 0 then one32 else F32.zero32)
@@ -172,7 +179,7 @@ theorem jF_ends (fma : Bool) {n : ℕ} (hn : n ≤ 1) {D : Dt} (h0 : jF fma n D 
 
 /-! ## `Y` -/
 
-private theorem posword {x : Binary32} (hx : F32.Fin32 x) (hp : 0 < F32.val x) :
+theorem posword {x : Binary32} (hx : F32.Fin32 x) (hp : 0 < F32.val x) :
     ExecFloat.Binary.toNatBits x < 2 ^ 31 ∧ ExecFloat.Binary.toNatBits x ≠ 0 ∧ ExecFloat.Binary.toNatBits x < 0x7f800000 := by
   obtain ⟨-, s2, -, s4⟩ := F32.val_word_sign x hx
   have hsg : ExecFloat.Binary.toNatBits x < 2 ^ 31 := by
@@ -181,7 +188,7 @@ private theorem posword {x : Binary32} (hx : F32.Fin32 x) (hp : 0 < F32.val x) :
   rw [F32.ax_toNat, Nat.mod_eq_of_lt hsg, show (0x7f800000#32).toNat = 0x7f800000 from rfl] at hf
   exact ⟨hsg, fun h => hp.ne' (s4 (by rw [h, Nat.zero_mod])), hf⟩
 
-private theorem least {x : Binary32} (hx : F32.Fin32 x) (hp : 0 < F32.val x) : 1 / 2 ^ 149 ≤ F32.val x := by
+theorem least {x : Binary32} (hx : F32.Fin32 x) (hp : 0 < F32.val x) : 1 / 2 ^ 149 ≤ F32.val x := by
   obtain ⟨m, e, hv, -, he⟩ := F32.onGrid_val hx
   have e0 : (0 : ℝ) < 2 ^ e := by positivity
   have hm : 0 < (m : ℝ) := by
@@ -192,10 +199,13 @@ private theorem least {x : Binary32} (hx : F32.Fin32 x) (hp : 0 < F32.val x) : 1
   rw [hv, h2]
   exact (zpow_le_zpow_right₀ (by norm_num) he).trans (le_mul_of_one_le_left e0.le h1)
 
-theorem valY_near (fma : Bool) {n : ℕ} (hn : n ≤ 1) {D : Dt} (hD : GoodY n D) {x : Binary32} (hx : F32.Fin32 x) (hp : 0 < F32.val x) :
-    Nr (valY fma n D (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (extF x)) (yR n (F32.val x)) := by
+theorem valYM_near (m : Mode) (fma : Bool) {n : ℕ} (hn : n ≤ 1) {D : Dt} (hD : GoodY n D) {x : Binary32} (hx : F32.Fin32 x)
+    (hp : 0 < F32.val x) {a L : Binary64} (fa : Fin64 a) (va : val a = F32.val x)
+    (hL : 1 / 2 ^ 149 ≤ val a → val a ≤ 1 / 2 → Fin64 L ∧ |val L - Real.log (val a)| ≤ 1 / 2 ^ 32 * |Real.log (val a)|)
+    {r : BitVec 32} (hr : 1 / 2 ≤ F32.val x → F32.val x < 49 / 2 → ∃ i < 33, r.toNat = 13 * i ∧
+      ((endY i).1 : ℝ) / 2 ^ (endY i).2.2 ≤ val a ∧ val a ≤ ((endY i).2.1 : ℝ) / 2 ^ (endY i).2.2) :
+    Nr (valYM m fma n D L r (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) a) (yR n (F32.val x)) := by
   obtain ⟨p1, p2, p3⟩ := posword hx hp
-  obtain ⟨fa, va⟩ := ext_spec hx
   have hX : F32.val x = |F32.val x| := (abs_of_pos hp).symm
   have hU : (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)).toNat = ExecFloat.Binary.toNatBits x := by
     rw [BitVec.toNat_ofNat]; omega
@@ -203,11 +213,12 @@ theorem valY_near (fma : Bool) {n : ℕ} (hn : n ≤ 1) {D : Dt} (hD : GoodY n D
   have c2 := cmp hx (c := (0x41c40000#32).toNat) (by decide +kernel)
   rw [wh, ← hX, Nat.mod_eq_of_lt p1] at c1
   rw [w24, ← hX, Nat.mod_eq_of_lt p1] at c2
-  unfold valY
+  unfold valYM
   rw [hU]
   by_cases h1 : ExecFloat.Binary.toNatBits x < (0x3f000000#32).toNat
   · rw [ite_eq_left h1]
-    obtain ⟨f, k⟩ := smY_spec fma hn hD.small fa (by rw [va]; exact least hx hp) (by rw [va]; exact (c1.1 h1).le)
+    obtain ⟨f, k⟩ := smY_spec m fma hn hD.small fa (by rw [va]; exact least hx hp) (by rw [va]; exact (c1.1 h1).le)
+      (hL (by rw [va]; exact least hx hp) (by rw [va]; exact (c1.1 h1).le))
     rw [va] at k
     refine ⟨f, .inl (k.trans ?_)⟩
     have := abs_nonneg (yR n (F32.val x))
@@ -215,14 +226,20 @@ theorem valY_near (fma : Bool) {n : ℕ} (hn : n ≤ 1) {D : Dt} (hD : GoodY n D
   · rw [ite_eq_right h1]
     by_cases h2 : ExecFloat.Binary.toNatBits x < (0x41c40000#32).toNat
     · rw [ite_eq_left h2]
-      obtain ⟨i, hi, e, l, u⟩ := ixY_spec hx (c1.2 h1) (c2.1 h2) fa va p1
-      obtain ⟨m, hm⟩ := grid24 hx (by rw [← hX]; exact c1.2 h1)
-      obtain ⟨f, k⟩ := hD.rows i (Nat.zero_le i) hi fma e fa l u ⟨m, by rw [va]; exact hm⟩
+      obtain ⟨i, hi, e, l, u⟩ := hr (c1.2 h1) (c2.1 h2)
+      obtain ⟨g, hm⟩ := grid24 hx (by rw [← hX]; exact c1.2 h1)
+      obtain ⟨f, k⟩ := hD.rows i (Nat.zero_le i) hi m fma e fa l u ⟨g, by rw [va]; exact hm⟩
       rw [va] at k
       exact ⟨f, .inl (k.trans (le_add_of_nonneg_right (by positivity)))⟩
     · rw [ite_eq_right h2]
-      obtain ⟨f, k, b⟩ := hD.far fma hx hX (by linarith only [c2.2 h2]) fa va
+      obtain ⟨f, k, b⟩ := hD.far m fma hx hX (by linarith only [c2.2 h2]) fa va
       exact ⟨f, .inr ⟨b, k.trans (le_add_of_nonneg_right (by positivity))⟩⟩
+
+theorem valY_near (fma : Bool) {n : ℕ} (hn : n ≤ 1) {D : Dt} (hD : GoodY n D) {x : Binary32} (hx : F32.Fin32 x) (hp : 0 < F32.val x) :
+    Nr (valY fma n D (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (extF x)) (yR n (F32.val x)) := by
+  obtain ⟨fa, va⟩ := ext_spec hx
+  exact valYM_near .nearest fma hn hD hx hp fa va (fun h0 h1 => BesselK.F32.lg_spec fma fa (le_trans (by norm_num) h0) h1)
+    fun h0 h1 => ixY_spec hx h0 h1 fa va (posword hx hp).1
 
 theorem yF_near (fma : Bool) {n : ℕ} (hn : n ≤ 1) {D : Dt} (hD : GoodY n D) {x : Binary32} (hx : F32.Fin32 x) (hp : 0 < F32.val x) :
     Pow.Close32 (yF fma n D x) (yR n (F32.val x)) 0 := by
@@ -235,14 +252,14 @@ theorem yF_near (fma : Bool) {n : ℕ} (hn : n ≤ 1) {D : Dt} (hD : GoodY n D) 
     rw [BitVec.toNat_sub, hU, show (1#32).toNat = 1 from rfl, show (0x7f7fffff#32).toNat = 0x7f7fffff from rfl]; omega)]
   exact (valY_near fma hn hD hx hp).close
 
-theorem yF_ends (fma : Bool) (n : ℕ) (D : Dt) : YEnds32 (yF fma n D) := by
-  have go : ∀ x : Binary32, ¬ ((BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) - 1#32).toNat < (0x7f7fffff#32).toNat →
-      yF fma n D x = ExecFloat.Binary.ofNatBits (coldY (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).toNat := by
-    intro x h; unfold yF; dsimp only; rw [ite_eq_right h]
+/-- The ends of a program that gives `coldY` there. -/
+theorem cold_yEnds {f : Binary32 → Binary32}
+    (go : ∀ x : Binary32, ¬ ((BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) - 1#32).toNat < (0x7f7fffff#32).toNat →
+      f x = ExecFloat.Binary.ofNatBits (coldY (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).toNat) : YEnds32 f := by
   have e1 : (1#32).toNat = 1 := rfl
   have e2 : (0x7f7fffff#32).toNat = 0x7f7fffff := rfl
   have nan : ∀ x : Binary32, (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat ≠ 0 →
-      0x7f800000 < ExecFloat.Binary.toNatBits x → ExecFloat.Binary.isNaN (yF fma n D x) = true := by
+      0x7f800000 < ExecFloat.Binary.toNatBits x → ExecFloat.Binary.isNaN (f x) = true := by
     intro x h0 h
     have hw := F32.bits32_lt x
     have hU : (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)).toNat = ExecFloat.Binary.toNatBits x := by
@@ -274,6 +291,9 @@ theorem yF_ends (fma : Bool) (n : ℕ) (D : Dt) : YEnds32 (yF fma n D) := by
     refine nan x (fun e => ?_) (by omega)
     rw [F32.word_abs_toNat _ hw] at e
     exact h0.ne (s4 e)
+
+theorem yF_ends (fma : Bool) (n : ℕ) (D : Dt) : YEnds32 (yF fma n D) :=
+  cold_yEnds fun x h => by unfold yF; dsimp only; rw [ite_eq_right h]
 
 /-! ## The promises -/
 

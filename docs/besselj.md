@@ -82,6 +82,11 @@ polynomials in `1/a`. The tables of `sinf` give `a` minus the nearest zero of th
 
 One rounding to binary32 ends each program.
 
+Outside round-to-nearest each runs the same scheme in the caller's mode, with no change of it (`mathri_j0f_p0_any` and the others,
+`Mathri/Special/BesselJ/F32/P0/Any.lean`). The errors of the rows and of the far path are proved for every mode at once, a unit in the last place
+of binary64 in place of half of one. What differs is the number of the row, as `x + 2^52` is not the nearest integer there (`x + 1/2 + 2^10` and its integer part), the
+logarithm, that of `mathri_log_p0_any`, and the end, a rounding to nearest on the words.
+
 ### The proof
 
 * The rows are Taylor's expansions of a solution of the equation about the centre, with a bound of the rest from the equation
