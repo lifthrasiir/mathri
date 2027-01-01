@@ -85,7 +85,7 @@ Estimates are those of `tools/m4est.py` and `tools/zen5est.py` before and after,
 
 ## Gaps left
 
-* `sinf`, `cosf` scalar `_p0`, `_p3`, `_p12`, directed, typical: latency on the 9700X, and `cosf` by a hair on the M4. Running `_cr` there (`CrAlt`) is about 4 cycles shorter and would close them, on the axioms `sinf_cell` and `cosf_cell`: point their `altModes32` entries at `CrAlt.cr0`, `cr0_any` and `p0_any`, `p3_any`, `p12_any`. Written, never built with the registry, so not committed.
+* `sinf`, `cosf` scalar `_p0`, `_p3`, `_p12`, directed, typical: latency on the 9700X, and `cosf` by a hair on the M4. Running `_cr` there (`CrAlt`) is about 4 cycles shorter and would close them, on the axioms `sinf_cell` and `cosf_cell`: point their `altModes32` entries at `CrAlt.cr0`, `cr0_any` and `p0_any`, `p3_any`, `p12_any`. Written but never built with the registry, so not applied: `git apply CHANGES.d/sinf-registry.patch`, then build `Mathri.Registry`, and correct the two sentences on `mathri_sinf_p0_any` in `docs/sinf.md` and the one in `docs/cosf.md`.
 * Scalar throughput on the 9700X, typical: `sinf`, `cosf` and `tanf_p0`, `_p3` in the directed modes; also `_cr` and `tanf_p3` in round-to-nearest, not touched.
 * `sinf`, `cosf`, `tanf` scalar on log-uniform inputs: the branches between tiny, middle and large arguments cannot be predicted.
 * `cosf_p3`, `_p12`, log, round-to-nearest: the far program of `cosf_p0` would close the latency but raises the throughput figure on the M4 from 16 to 23 cycles. `tanf_p3`: likewise with the program of `tanf_cr` (19 to 25), and the latency stays above the limit. Not done, as both slow round-to-nearest.
