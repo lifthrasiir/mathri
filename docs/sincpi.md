@@ -63,10 +63,27 @@ Without FMA both run the binary64 `mathri_sincpi_p0` below on the exact binary64
 
 ## The binary64 program
 
-`mathri_sincpi_p0` (`Mathri/Special/Sincpi/F64/Fn.lean`) is within an ulp on every finite input, with no axiom
-(`Mathri.Special.Sincpi.F64.pdFn_spec`). With FMA and without it, the program is the same but for the reduced argument,
-the pair kernel and the exact products (`Mathri.F64.FmaChoice`); the binary32 programs below that run it without FMA
-run the FMA-free one. With `a = |x|`:
+`mathri_sincpi_p0` is within an ulp on every finite input, with no axiom.
+
+With FMA (`Mathri/Special/Sincpi/F64/RowFn.lean`, `Mathri.Special.Sincpi.F64.rowSincFn_spec`), for `a = |x|`:
+
+    a < 2^-27           1
+    2^-27 ≤ a < 2^43    x = K/128 + t, exact, |t| ≤ 1/256
+                        t = 0 and 128 | K: +0, an integer
+                        h + l ≈ sin(Kπ/128 + πt) = sin(πx)
+                        d = RN(πx),  d + d' ≈ πx
+                        R = RN(1/d), R' = R·((1 - R·d) - R·d')
+                        h·R + (h·R' + l·R), two FMAs and a product
+    2^43 ≤ a < 2^52     a cold call of the program below, with FMA
+    a ≥ 2^52            +0, an integer
+
+* The reduction and the kernel are those of `mathri_sinpi_p0` ([pi.md](pi.md)): `h + l` is within `168·2^-69` relatively.
+* `R + R'` is within `2^-90` of `1/(πx)` relatively (`recPi_spec`). It needs `x` alone, so the division runs beside the
+  kernel, and only two FMAs follow both.
+* The sum is within `2^-58` relatively before its one rounding (`recMul_spec`), which makes the result faithful.
+
+Without FMA (`Mathri/Special/Sincpi/F64/Fn.lean`, `pdFn_spec`), and for the cold call, which differs in the reduced
+argument, the pair kernel and the exact products (`Mathri.F64.FmaChoice`):
 
     a < 2^-27       1
     a ≥ 2^52        +0, an integer
@@ -76,10 +93,9 @@ run the FMA-free one. With `a = |x|`:
                     h + l ≈ sin(Kπ/128 + rh + rl) = sin(πa)
                     ((h + l)·(1/π))/a, rounded once
 
-* The reduction is that of `mathri_sinpi_p0` (`Mathri.Pi.ppRed`). With FMA, `t·π/128` as a pair is that of
-  `mathri_sinpi_p0` (`Mathri.Pi.ppRH`, `ppRL`) and the pair kernel that of the first stage of `mathri_sin_cr`
-  (`Mathri.Sin.qkKer`); without, they are those of the FMA-free programs (`Mathri.Pi.ppnDD`, `Mathri.NoFma.nfCRKP`).
-  The pair is within `41·2^-64` relatively off the integers.
+* The reduction is `Mathri.Pi.ppRed`. With FMA, `t·π/128` as a pair is `Mathri.Pi.ppRH`, `ppRL` and the pair kernel
+  that of the first stage of `mathri_sin_cr` (`Mathri.Sin.qkKer`); without, they are those of the FMA-free programs
+  (`Mathri.Pi.ppnDD`, `Mathri.NoFma.nfCRKP`). The pair is within `41·2^-64` relatively off the integers.
 * The product by `1/π`, itself a pair of binary64, keeps the pair within `2^-57` (`Mathri.Special.Sincpi.ipPair_spec`).
 * The quotient by `a` is that of `sinc` ([sinc.md](sinc.md), `Mathri.Special.Sinc.dqPair`): within `2^-55` relatively
   before its last addition rounds, half of what a result within an ulp allows.

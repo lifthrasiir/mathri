@@ -11,6 +11,7 @@
 * `Mathri/Pi/F64/RowFar.lean` (new): what `p0` and `cr` run in round-to-nearest outside `2^-60 ≤ |x| < 2^43`, without the unpredictable branch between tiny and huge.
 * `Mathri/Pi/F64/RowFn.lean`, `RowInst.lean`, `Mathri/Special/Sincospi/F64/P0/Gen.lean`: call it.
 * `Mathri/Pi/F64/AnyMode/NoFma/{Fn,Spec,Prom,Tiny}.lean`, `AnyMode/Spec.lean`: lemmas made public; `piTinyL` with FMA or without.
+* `Mathri/Special/Sincpi/F64/RowFn.lean`, `RowSpec.lean` (new): `sincpi` with FMA on the row kernel, times the reciprocal of `πx` as a pair. `Mathri/Special/Sincpi/F64/P0/Gen.lean`: registers it, with the older program as its cold call; `docs/sincpi.md`.
 * `docs/pi.md`: the far path and the directed modes.
 
 ## Timings
@@ -70,8 +71,8 @@ Every number but those of the last column is an estimate, in cycles, of `tools/m
 | sincospi_p0:2 | thr | log | RN | 38.8 | 8.6 | 36.3 | 15.0 | 19.8 pxfm / 28.8 pxfm |
 | sincospi_p0:4 | thr | log | RN | 41.8 | 8.3 | 38.2 | 8.7 | 19.8 pxfm / 28.8 pxfm |
 | sincospi_p0:8 | thr | log | RN | 41.0 | 9.3 | 37.6 | 7.5 | 19.8 pxfm / 28.8 pxfm |
-| sincpi_p0:1 | lat | typical | RN | 88.1 | — | 109.1 | — | 63.4 pxfm / 67.9 pxfm |
-| sincpi_p0:1 | thr | typical | RN | 14.3 | — | 32.1 | — | 14.3 pxfm / 21.3 pxfm |
+| sincpi_p0:1 | lat | typical | RN | 88.1 | 48.1 | 109.1 | 55.1 | 63.4 pxfm / 67.9 pxfm |
+| sincpi_p0:1 | thr | typical | RN | 14.3 | 8.3 | 32.1 | 13.7 | 14.3 pxfm / 21.3 pxfm |
 | sinpi_p25_row:1 | lat | typical | RD/RU/RZ | 78.0 | 47.0 | 81.1 | 52.1 | 46.4 apple / 56.5 pxfm |
 | sinpi_p7_row:1 | lat | typical | RD/RU/RZ | 78.0 | 47.0 | 81.1 | 52.1 | 46.4 apple / 56.5 pxfm |
 | sinpi_p2_row:1 | lat | typical | RD/RU/RZ | 78.0 | 47.0 | 81.1 | 52.1 | 46.4 apple / — |
@@ -125,7 +126,7 @@ Every number but those of the last column is an estimate, in cycles, of `tools/m
 | cospi_in:4 | thr | log | RD/RU/RZ | — | — | — | — | — / 54.0 core-math |
 | cospi_in:8 | thr | log | RD/RU/RZ | — | — | — | — | — / 54.0 core-math |
 | sincospi_p0:1 | lat | log | RN | 44.6 | 24.2 | 39.6 | 22.4 | — / 35.5 pxfm |
-| sincpi_p0:2 | thr | typical | RN | 11.2 | — | 23.5 | — | — / 21.3 pxfm |
+| sincpi_p0:2 | thr | typical | RN | 11.2 | 7.1 | 23.5 | 10.5 | — / 21.3 pxfm |
 | sinpi_in:1 | lat | log | RD/RU/RZ | — | — | — | — | — / 67.4 core-math |
 | sinpi_in:1 | thr | typical | RD/RU/RZ | — | — | — | — | — / 57.1 core-math |
 | sinpi_p25_row:1 | thr | typical | RD/RU/RZ | 10.8 | 6.4 | 24.1 | 11.7 | — / 18.2 pxfm |
@@ -135,7 +136,6 @@ Every number but those of the last column is an estimate, in cycles, of `tools/m
 ## Left
 
 * `sinpi_in`, `cospi_in`: not done yet.
-* `sincpi_p0`: in progress.
 * `sinpi_p0:1`, latency, log-uniform, directed modes, M4: 34.3 by the estimate against 29.7 of metallic (1.15). The product below `2^-60` must be faithful in a mode the program does not know: two products and the smaller.
 
 ## Not tested
