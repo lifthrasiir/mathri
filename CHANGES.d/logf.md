@@ -47,6 +47,15 @@
 * `Mathri/Log2p1/F32/PnSpec.lean`, `Mathri/Log10p1/F32/{PnFn,PnSpec}.lean`: the two bases; the scaling to base 10 now holds for subnormal results.
 * `Mathri/{Log1p,Log2p1}/F32/{P6,P16}/Gen.lean`, `Mathri/Log10p1/F32/{P7,P17}/Gen.lean`: headers. `docs/{log1pf,log2p1f,log10p1f}.md`.
 
+### `log1pf_p16`, `log2p1f_p16` and `log10p1f_p17` in every rounding mode
+
+* `Mathri/Log1p/F32/AnyMode/{Cvt,Red,Pn}.lean`, `Mathri/Log10p1/F32/AnyMode/Pn.lean` (new): the fast path with FMA in any mode: the exponent, the reduction, the bound.
+* `Mathri/F32/ModeErr.lean`: `addM_big`, `subM_big`, `mulM_big`, for results up to `2^127`.
+* `Mathri/{Log1p,Log2p1}/F32/P16/Gen.lean`, `Mathri/Log10p1/F32/P17/Gen.lean`: `log1pf_p16_any`, `p16_any`, `p17_any`. The programs are the same.
+* `Mathri/{Log1p,Log2p1,Log10p1}/F32/CrAlt.lean`, `Mathri/Registry.lean`: from `altModes32` to `anyModes32`, scalar and on lanes: no guard, and no axiom outside round-to-nearest.
+* `Mathri/Log2/F32/AnyMode/Pn.lean`, `Mathri/Log1p/F32/PnCore.lean`, `Mathri/Log10p1/F32/PnSpec.lean`: lemmas used here are no longer private.
+* `Mathri.lean`, `docs/{log1pf,log2p1f,log10p1f}.md`.
+
 ## Timings
 
 Cycles, all estimates of `tools/m4est.py` and `tools/zen5est.py`, before and after; RU and RZ run the same code as RD and were not estimated apart. The last column is the library of the gap in `tools/speed_gaps.js` (measured), `—` where that machine had no gap.
@@ -154,6 +163,21 @@ Cycles, all estimates of `tools/m4est.py` and `tools/zen5est.py`, before and aft
 | log10p1f_p17:1 | thr | log | RN | 23.7 | 5.3 | 44.48 | 8.29 | 13.0 metallic / 11.7 metallic |
 | log10p1f_p7:4 | thr | log | RN | 16.6 | 8.0 | 22.04 | 4.81 | 13.0 metallic / 11.7 metallic |
 | log10p1f_p17:4 | thr | log | RN | 16.5 | 4.7 | 21.78 | 4.28 | 13.0 metallic / 11.7 metallic |
+| log1pf_p16:1 | lat | typical | RD | 41.1 | 37.1 | 41.0 | 37.1 | 41.2 apple / 44.1 core-math |
+| log1pf_p16:1 | thr | typical | RD | 6.0 | 5.0 | 9.01 | 7.03 | 7.0 apple / 10.1 pxfm |
+| log2p1f_p16:4 | thr | typical | RD | 6.3 | 2.4 | 5.44 | 1.99 | 7.2 pxfm / — |
+| log2p1f_p16:8 | thr | typical | RD | 6.1 | 2.2 | 4.95 | 1.02 | 7.2 pxfm / — |
+| log2p1f_p16:16 | thr | typical | RD | 6.1 | 2.2 | 4.04 | 0.51 | 7.2 pxfm / — |
+| log10p1f_p17:4 | thr | typical | RD | 6.3 | 5.0 | 5.44 | 2.25 | 7.3 pxfm / 9.7 pxfm |
+| log10p1f_p17:8 | thr | typical | RD | 6.1 | 2.4 | 4.95 | 1.14 | 7.3 pxfm / — |
+| log10p1f_p17:16 | thr | typical | RD | 6.2 | 2.5 | 4.04 | 0.57 | 7.3 pxfm / — |
+| log1pf_p16:1 | lat | log | RD | 44.7 | 37.5 | 52.0 | 38.0 | 34.7 apple / 43.6 core-math |
+| log1pf_p16:1 | thr | log | RD | 21.7 | 5.3 | 29.42 | 8.18 | 15.6 pxfm / 21.9 pxfm |
+| log2p1f_p16:1 | lat | log | RD | 49.2 | 37.6 | 53.1 | 38.1 | — / 50.0 pxfm |
+| log2p1f_p16:1 | thr | log | RD | 19.8 | 5.3 | 26.12 | 8.32 | 14.8 pxfm / 21.6 pxfm |
+| log10p1f_p17:1 | lat | log | RD | 49.4 | 41.6 | 53.4 | 41.3 | 44.5 pxfm / 49.9 pxfm |
+| log10p1f_p17:1 | thr | log | RD | 19.9 | 5.4 | 26.15 | 8.49 | 13.0 metallic / 11.6 metallic |
+| log10p1f_p17:4 | thr | log | RD | 11.1 | 5.2 | 11.46 | 4.30 | — / 11.6 metallic |
 
 Round-to-nearest gains as well, by the same estimates: `logf_in` 55.0 / 6.8 → 48.0 / 5.0 on the M4 and 54.0 / 12.3 → 48.0 / 8.0 on the 9700X, `log2p1f_in` 59.5 / 8.5 → 50.0 / 6.0 and 59.8 / 15.3 → 51.0 / 9.0. Without FMA `logf_in` 61.0 / 7.9 → 54.0 / 6.0 and 60.0 / 14.5 → 54.0 / 9.4.
 
@@ -166,3 +190,15 @@ The third step: on the M4 the estimator shows no gain for the scalar programs, b
 The fourth step: on the typical inputs the estimates are as before on the M4 and 0.6–0.7 cycle higher in throughput on the 9700X (7.4 → 8.0, under 10 %: two instructions more in front of the kernel). Tested as the second step: the three functions, scalar and on lanes, in the four modes against MPFR on 250 000 inputs each, no difference. `Mathri.Registry` builds with the four steps. Not tested: AArch64, all 2^32 inputs.
 
 The fifth step, in round-to-nearest: on the typical inputs the estimates are as before or better (`log10p1f_p17` 12.6 → 7.0 cycles in throughput on the 9700X, the other scalar programs 1 cycle less there). Cells that were no gap gain as much on log-uniform inputs: `log1pf_p16` on 8 lanes 7.6 → 2.8 (M4) and 6.5 → 1.9 (9700X). Tested as the second step: all programs of the three functions but `_in`, scalar and on lanes, in the four modes against MPFR on 120 000 inputs each or more, no result outside its bound. Not tested: AArch64, all 2^32 inputs. The FMA-free programs are the same C.
+
+The sixth step: on lanes outside round-to-nearest the three functions now take what they take in it, also where there was no gap (9700X, 16 lanes: 4.04 → 0.57 cycles; M4, 8 lanes: 6.5 → 2.3). Round-to-nearest is as before, 0–10 % less on lanes (no test of the mode). Tested as the second step, on 300 000 inputs for each of the three in each of the four modes, scalar and on lanes: no result outside its bound. Not tested: AArch64, all 2^32 inputs. The FMA-free programs are the same C.
+
+## Gaps left
+
+* `log1pf_p6_h2`, `log2p1f_p6_h2`, scalar, log-uniform, outside round-to-nearest (9700X): they run `_cr` there. Without the guard they stayed within 22.2 of their 64 ulp in every mode on 300 000 inputs, so the kernel of `_p16` in any mode should serve them too, with a tighter bound than `fast1pM_spec`'s. The proof was begun and not finished; nothing of it is here.
+* `log1pf_cr`, scalar, log-uniform: about half of these inputs are on each side of `|x| = 2^-7`, a branch that cannot be predicted. Running both arms always would slow down the typical inputs.
+* `log10p1f_cr`, scalar, log-uniform, against metallic: the same branch.
+* `logf_p1`, `log2f_p1`, scalar (9700X): the estimates show no gain from removing the guard; not pursued.
+* `log2p1f_p6_h2`, scalar, latency on typical inputs (9700X, 1.10): unchanged.
+
+The estimates, not measurements, say that the other gaps are closed. Cells close to the limit of 1.1 are to be measured.

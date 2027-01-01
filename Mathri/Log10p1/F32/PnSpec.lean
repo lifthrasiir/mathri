@@ -33,11 +33,11 @@ open Mathri.F32 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange Mathri
 open FloatLib.Floats.Formats.Flocq FloatLib.Numerics
 open Mathri.Log2 (LP32Words baseL d32)
 
-private theorem wInvLn10_dec : F32.decodes wInvLn10 (14572505 / 33554432) = true := by
+theorem wInvLn10_dec : F32.decodes wInvLn10 (14572505 / 33554432) = true := by
   decide +kernel
 
 /-- `C - 1/ln 10 ∈ [0, 2^-26]`, and `1/ln 10 > 0.4342`. -/
-private theorem wInvLn10_err : 0 ≤ ((14572505 / 33554432 : ℚ) : ℝ) - 1 / Real.log 10 ∧
+theorem wInvLn10_err : 0 ≤ ((14572505 / 33554432 : ℚ) : ℝ) - 1 / Real.log 10 ∧
     ((14572505 / 33554432 : ℚ) : ℝ) - 1 / Real.log 10 ≤ 1 / 2 ^ 26 ∧
     4342 / 10000 < 1 / Real.log 10 := by
   have h := invLn10_near
@@ -61,7 +61,7 @@ private theorem ulp_le_of_lt {v : ℝ} {E : ℤ} (hv : v ≠ 0) (hE : -125 ≤ E
   exact zpow_le_zpow_right₀ (by norm_num) (by omega)
 
 /-- **The ulp of `Y` is at most four ulps of `Z = λ·Y`**, `λ > 0.4342`. -/
-private theorem ulp_le_four {Y Z lam : ℝ} (hl : 4342 / 10000 < lam) (hZ : Z = Y * lam) (hY0 : Y ≠ 0) :
+theorem ulp_le_four {Y Z lam : ℝ} (hl : 4342 / 10000 < lam) (hZ : Z = Y * lam) (hY0 : Y ≠ 0) :
     ulp Y ≤ 4 * ulp Z := by
   obtain ⟨c, hc, hu, hlt, -⟩ := ulp_spec Z
   have hl0 : (0 : ℝ) < lam := by linarith only [hl]

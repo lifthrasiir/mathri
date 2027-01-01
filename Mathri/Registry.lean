@@ -3973,6 +3973,10 @@ def anyModes32 : List AnyMode32 :=
     Log10.anyLog10f Log10.F32.P5.Gen.p5 Log10.F32.P5.Gen.any "Mathri.Log10.F32.P5.Gen.any",
     Log10.anyLog10f Log10.F32.P17.Gen.p17 Log10.F32.P17.Gen.any "Mathri.Log10.F32.P17.Gen.any",
     Log10.anyLog10f Log10.F32.P20.Gen.p20 Log10.F32.P20.Gen.any "Mathri.Log10.F32.P20.Gen.any",
+    Log1p.anyLog1pf Log1p.F32.P16.Gen.log1pf_p16 Log1p.F32.P16.Gen.log1pf_p16_any
+     "Mathri.Log1p.F32.P16.Gen.log1pf_p16_any",
+    Log2p1.anyLog2p1f Log2p1.F32.P16.Gen.p16 Log2p1.F32.P16.Gen.p16_any "Mathri.Log2p1.F32.P16.Gen.p16_any",
+    Log10p1.anyLog10p1f Log10p1.F32.P17.Gen.p17 Log10p1.F32.P17.Gen.p17_any "Mathri.Log10p1.F32.P17.Gen.p17_any",
     Sinh.anySinhf Sinh.F32.P0.DirTab.sinhf_p0 Sinh.F32.P0.DirTab.sinhf_any
      "Mathri.Sinh.F32.P0.DirTab.sinhf_any",
     Sinh.anyCoshf Sinh.F32.P0.DirTab.coshf_p0 Sinh.F32.P0.DirTab.coshf_any
@@ -4908,9 +4912,6 @@ def altModes32 : List AltMode32 :=
    Log1p.altLog1pf Log1p.F32.P6.GenH2.p6 Log1p.F32.CrAlt.log1pfFma Log1p.F32.CrAlt.log1pfFma_any
      "Mathri.Log1p.F32.CrAlt.log1pfFma_any" Log1p.F32.CrAlt.log1pf_p6H2_any
        "Mathri.Log1p.F32.CrAlt.log1pf_p6H2_any",
-   Log1p.altLog1pf Log1p.F32.P16.Gen.log1pf_p16 Log1p.F32.CrAlt.log1pfFma Log1p.F32.CrAlt.log1pfFma_any
-     "Mathri.Log1p.F32.CrAlt.log1pfFma_any" Log1p.F32.CrAlt.log1pf_p16_any
-       "Mathri.Log1p.F32.CrAlt.log1pf_p16_any",
    -- `log2p1f`: outside round-to-nearest, the `cr` program (`Mathri.Log2p1.F32.CrAlt`)
    Log2p1.altLog2p1f Log2p1.F32.P6.Gen.p6 Log2p1.F32.CrAlt.log2p1fFma
      Log2p1.F32.CrAlt.log2p1fFma_any
@@ -4920,19 +4921,11 @@ def altModes32 : List AltMode32 :=
      Log2p1.F32.CrAlt.log2p1fFma_any
      "Mathri.Log2p1.F32.CrAlt.log2p1fFma_any" Log2p1.F32.P6.GenH2.p6_any
        "Mathri.Log2p1.F32.P6.GenH2.p6_any",
-   Log2p1.altLog2p1f Log2p1.F32.P16.Gen.p16 Log2p1.F32.CrAlt.log2p1fFma
-     Log2p1.F32.CrAlt.log2p1fFma_any
-     "Mathri.Log2p1.F32.CrAlt.log2p1fFma_any" Log2p1.F32.CrAlt.log2p1f_p16_any
-       "Mathri.Log2p1.F32.CrAlt.log2p1f_p16_any",
    -- `log10p1f`: outside round-to-nearest, the `cr` program (`Mathri.Log10p1.F32.CrAlt`)
    Log10p1.altLog10p1f Log10p1.F32.P7.Gen.p7 Log10p1.F32.CrAlt.log10p1fFma
      Log10p1.F32.CrAlt.log10p1fFma_any
      "Mathri.Log10p1.F32.CrAlt.log10p1fFma_any" Log10p1.F32.CrAlt.log10p1f_p7_any
        "Mathri.Log10p1.F32.CrAlt.log10p1f_p7_any",
-   Log10p1.altLog10p1f Log10p1.F32.P17.Gen.p17 Log10p1.F32.CrAlt.log10p1fFma
-     Log10p1.F32.CrAlt.log10p1fFma_any
-     "Mathri.Log10p1.F32.CrAlt.log10p1fFma_any" Log10p1.F32.CrAlt.log10p1f_p17_any
-       "Mathri.Log10p1.F32.CrAlt.log10p1f_p17_any",
    -- `log2f`, where not proved in every mode: outside round-to-nearest, the `cr` program (`Mathri.Log2.F32.CrAlt`)
    Log2.altLog2f Log2.F32.P5.Gen.p5V Log2.F32.CrAlt.log2fFma Log2.F32.CrAlt.log2fFma_any
      "Mathri.Log2.F32.CrAlt.log2fFma_any" Log2.F32.CrAlt.log2f_p5V_any

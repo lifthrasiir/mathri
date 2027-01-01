@@ -39,9 +39,10 @@ arithmetic, with `C = RN(log2 2) = 1` and the polynomial fitted to `log2(1 + f)/
   `tools/synth_log1p_pn32.py 2 Mathri.Log2p1.F32` (`P6/Data.lean`, `P16/Data.lean`), `φ = 1/654214`
   (degree 6) and `1/275` (degree 2).
 * In scalar code, but on the Apple M4, the names from `p6` to `p15` run `mathri_log2p1f_p6_h2` (`Mathri.Log2p1.F32.P6.GenH2`), with the polynomial by Horner's scheme in `f²` ([log1pf.md](log1pf.md#mathri_log1pf_p16-mathri_log1pf_p6-fma-and-their-fma-free-variants)).
-* Outside round-to-nearest both run `mathri_log2p1f_cr`, and without FMA the FMA-free
-  `mathri_log2p1f_p0` (`MATHRI_RM_ALT`; `Mathri.Log2p1.F32.CrAlt.log2p1f_p6_any`, `log2p1f_p16_any`,
-  on `cr`'s axiom, and `p6NoFma_any`, `p16NoFma_any`, on none).
+* With FMA `p16` keeps its bound in every rounding mode, with no guard (`Mathri.Log2p1.F32.P16.Gen.p16_any`,
+  [log1pf.md](log1pf.md#mathri_log1pf_p16-mathri_log1pf_p6-fma-and-their-fma-free-variants)). Outside round-to-nearest `p6` runs
+  `mathri_log2p1f_cr`, and without FMA both run the FMA-free `mathri_log2p1f_p0` (`MATHRI_RM_ALT`;
+  `Mathri.Log2p1.F32.CrAlt.log2p1f_p6_any`, on `cr`'s axiom, and `p6NoFma_any`, `p16NoFma_any`, on none).
 * Faster than `p0`: no table, no binary64, no kernel call; `p16` is three FMAs of polynomial.
 
 ### `mathri_log2p1f_cr`, `mathri_log2p1f_p0`
