@@ -27,12 +27,12 @@ set_option maxRecDepth 20000
 set_option exponentiation.threshold 2000
 
 /-- `rowPoly` in the mode `m`. -/
-def rowPolyM (m : Mode) (s : Binary64) : Binary64 × Binary64 :=
+noncomputable def rowPolyM (m : Mode) (s : Binary64) : Binary64 × Binary64 :=
   (ExecFloat.Binary.fma s (ExecFloat.Binary.fma s (d64 wkC2) (d64 wkC1) m) (d64 wkC0) m,
     ExecFloat.Binary.fma s (ExecFloat.Binary.fma s (d64 wkD2) (d64 wkD1) m) (d64 wkD0) m)
 
 /-- `rowSide` in the mode `m`. -/
-def rowSideM (m : Mode) (sh sl ph pl t s c d : Binary64) : Binary64 × Binary64 :=
+noncomputable def rowSideM (m : Mode) (sh sl ph pl t s c d : Binary64) : Binary64 × Binary64 :=
   let u := ExecFloat.Binary.mul ph t m
   let u' := ExecFloat.Binary.fma ph t (-u) m
   let h := ExecFloat.Binary.add sh u m
@@ -41,7 +41,7 @@ def rowSideM (m : Mode) (sh sl ph pl t s c d : Binary64) : Binary64 × Binary64 
     (ExecFloat.Binary.add (ExecFloat.Binary.add h' sl m) (ExecFloat.Binary.fma pl t u' m) m) m)
 
 /-- `rowKer` in the mode `m`. -/
-def rowKerM (W : List (BitVec 64)) (m : Mode) (i : BitVec 32) (t : Binary64) : Binary64 × Binary64 :=
+noncomputable def rowKerM (W : List (BitVec 64)) (m : Mode) (i : BitVec 32) (t : Binary64) : Binary64 × Binary64 :=
   rowSideM m (rowW W i 0#32) (rowW W i 1#32) (rowW W i 2#32) (rowW W i 3#32) t (ExecFloat.Binary.mul t t m)
     (rowPolyM m (ExecFloat.Binary.mul t t m)).1 (rowPolyM m (ExecFloat.Binary.mul t t m)).2
 
