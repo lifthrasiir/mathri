@@ -248,7 +248,7 @@ private theorem table_spec {a : Binary64} (fa : Fin64 a) (h0 : 1 / 2 ^ 56 ≤ va
     (hTla.trans (by norm_num)) bq
   refine ⟨fy, hy _ ?_⟩
   rw [atR, abs_of_nonneg hp]
-  refine zq_realX i0 i1 hQ0 hQt hTab hTla hz (X := val Tl + val (atanNQ z (d64 wIPh))) ?_ ?_ er hz1
+  refine zq_realX i0 i1 hQ0 hQt hTab hTla hz (X := val Tl + val (atanNQ z (d64 wIPh))) ?_ ?_ (zq_rn er) hz1
   · rw [show val Tl + val (atanNQ z (d64 wIPh)) - (1 / Real.pi * Real.arctan (val z) + val Tl) =
       val (atanNQ z (d64 wIPh)) - 1 / Real.pi * Real.arctan (val z) by ring]
     linarith only [eq]

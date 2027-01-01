@@ -208,7 +208,7 @@ of a function whose inputs may well be there. One lane is seldom there alone, an
 about what two or three calls do. -/
 def vecRest : List String :=
   ["erff_cr_slow", "erfcf_cr_slow", "lgammaf_cr_slow", "log2f_cr_slow", "atan_rest", "atanpi_rest",
-    "asinpi_rest", "acospi_rest"]
+    "asinpi_rest", "acospi_rest", "cotpi_p0_slow"]
 
 /-- The least number of levels of a chain that is flattened. -/
 def chainMin : Nat := 8

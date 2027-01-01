@@ -90,6 +90,8 @@ with one polynomial and one division, whose quotient `q0` is corrected once by i
 
 The certified functions are in [`Mathri/Pi/F64/RowInst.lean`](../Mathri/Pi/F64/RowInst.lean).
 
+Outside the range of the kernel, `p0` and `cr` of `tanpi` first try the two ends together, without a branch between them ([`Mathri/Pi/F64/TauEnds.lean`](../Mathri/Pi/F64/TauEnds.lean)). One select makes the operand: `x` below 2<sup>-60</sup>, a zero with the sign of `x` from 2<sup>53</sup> on, where `x` is an even integer. `p0` multiplies it by `RN(π)`. `cr` takes `fma(x, Ph, x·Pl)` with `Pl` a little too small and a little too large ([`TauEnd.lean`](../Mathri/Pi/F64/TauEnd.lean)): where both round alike, that is the result. The other inputs, those of `cr` below 2<sup>-901</sup> among them, go on to the slow program.
+
 ### `pN` on the rows of `cr`
 
 In scalar code, `pN` of `sinpi` and `cospi` with FMA (`mathri_{sin,cos}pi_p2_row`, `_p7_row` and `_p25_row`, [`Mathri/Pi/F64/RowLow.lean`](../Mathri/Pi/F64/RowLow.lean)) takes the reduction, the row and the leading coefficients of the kernel above, and rounds once at the end without error-free sums:
@@ -223,7 +225,11 @@ The sum with a large constant that reduces `x` in round-to-nearest would leave `
 
 `sinpi_in` and `cospi_in` with FMA take their ends from the same `h + l` ([`RowIn.lean`](../Mathri/Pi/F64/AnyMode/RowIn.lean)), in the shell of the programs without FMA: exact points, tiny arguments and the accurate path where the test of `Mathri.F64.endsDD` does not decide (about 0.6% of the inputs) are in integers, and need the axioms of the interval versions.
 
-With FMA and `|x| < 2^27`, `tanpi` runs another program in the caller's mode ([`Mathri/Pi/F64/AnyMode/`](../Mathri/Pi/F64/AnyMode/)). `r = x - k/128` is exact but for a tail, `π·r` is a double-double, and the rows of the table are those of [`tan`](tan.md#directed-rounding-modes). The `pN` return it faithfully rounded, with the exact values at the zeros and poles; below 2<sup>-60</sup>, `tanpi` is `RZ(πx)` in integers, proved here without an axiom, from the continued fraction of π (`pix_far`). `cr` returns it if the rounding test decides: about 1.6% of the inputs fail, and so does every exact value. Those, and the other `|x|`, take the end of the interval version, as above.
+`tanpi` with FMA runs the kernel of [`cr`](#the-kernel-of-cr-p0-and-in), `(S + C·τ)/(C - S·τ)` with one polynomial and one division, in the caller's mode for every finite `x` ([`TauFn.lean`](../Mathri/Pi/F64/AnyMode/TauFn.lean), [`TauSpec.lean`](../Mathri/Pi/F64/AnyMode/TauSpec.lean)). `|x| ≥ 2^27` is first reduced exactly mod 2. Proved with a unit of 2<sup>-52</sup>, the pair is within `107·2^-69` of the value:
+
+* `p0` and `p2` return it faithfully rounded, `p19` the quotient without its correction;
+* `cr` tests it with a width of `144·2^-69`. Where that fails, the accurate path of `_in` runs, in integers, and its truncated value times `1 + 2^-200` is rounded in the mode, so that no change of mode is needed (`Mathri.TMD.tanpi_in_tmd`, which `cr` already took here). Below 2<sup>-60</sup> it takes the products by a little less and a little more than π, below 2<sup>-901</sup> on `x·2^560`. Only the poles, ±0 and the subnormals are left to the interval version;
+* `in` ([`TauIn.lean`](../Mathri/Pi/F64/AnyMode/TauIn.lean)) takes its ends from the pair and the integer path; on x86 only the scalar version does, as the lanes of a vector share the cost of the change of mode.
 
 Without FMA, outside round-to-nearest, the programs in [`Mathri/Pi/F64/AnyMode/NoFma/`](../Mathri/Pi/F64/AnyMode/NoFma/) run in the caller's mode on finite inputs. The general path first reduces `|x| ≥ 2^27` exactly mod 2. The `pN` return a faithful result. The `cr` programs first try their rounding test (below 2<sup>-60</sup> on `π·x·2^560`), and `_in` takes its ends from it. None of this needs an axiom. On the Apple M4 the x8 versions of the FMA-free `tanpi_p2` and `p19` change the mode instead, so outside round-to-nearest their results may differ in the last place from those of the narrower widths.
 

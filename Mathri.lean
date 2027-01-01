@@ -1072,7 +1072,10 @@ public import Mathri.Atanpi.F64.AnyMode.Atan2RowMain
 public import Mathri.Atanpi.F64.AnyMode.Atan2RowSpec
 public import Mathri.Atanpi.F64.AnyMode.Atan2Spec
 public import Mathri.Atanpi.F64.AnyMode.Cell
+public import Mathri.Atanpi.F64.AnyMode.FlatFn
+public import Mathri.Atanpi.F64.AnyMode.FlatSpec
 public import Mathri.Atanpi.F64.AnyMode.Fn
+public import Mathri.Atanpi.F64.AnyMode.In
 public import Mathri.Atanpi.F64.AnyMode.Inst
 public import Mathri.Atanpi.F64.AnyMode.Mul
 public import Mathri.Atanpi.F64.AnyMode.NoFma.AsinTiny
@@ -1097,6 +1100,8 @@ public import Mathri.Atanpi.F64.AnyMode.NoFma.Spec
 public import Mathri.Atanpi.F64.AnyMode.NoFma.WordRound
 public import Mathri.Atanpi.F64.AnyMode.NoFma.WordTiny
 public import Mathri.Atanpi.F64.AnyMode.Spec
+public import Mathri.Atanpi.F64.AnyMode.TabFn
+public import Mathri.Atanpi.F64.AnyMode.TabSpec
 public import Mathri.Atanpi.F64.AsinFn
 public import Mathri.Atanpi.F64.Atan2AccOut
 public import Mathri.Atanpi.F64.Atan2AccSpec
@@ -4525,6 +4530,7 @@ public import Mathri.Pi.F64.AnyMode.RowProm
 public import Mathri.Pi.F64.AnyMode.RowSpec
 public import Mathri.Pi.F64.AnyMode.Spec
 public import Mathri.Pi.F64.AnyMode.TauFn
+public import Mathri.Pi.F64.AnyMode.TauIn
 public import Mathri.Pi.F64.AnyMode.TauInst
 public import Mathri.Pi.F64.AnyMode.TauKernel
 public import Mathri.Pi.F64.AnyMode.TauQuot

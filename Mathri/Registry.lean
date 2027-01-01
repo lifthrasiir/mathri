@@ -684,6 +684,7 @@ public import Mathri.Tan.F64.AnyMode.Inst
 public import Mathri.Pi.F64.AnyMode.Inst
 public import Mathri.Pi.F64.AnyMode.RowIn
 public import Mathri.Pi.F64.AnyMode.RowInst
+public import Mathri.Pi.F64.AnyMode.TauIn
 public import Mathri.Pi.F64.AnyMode.TauInst
 public import Mathri.Log.F64.AnyMode.CrInst
 public import Mathri.Log2.F64.AnyMode.CrInst
@@ -694,6 +695,7 @@ public import Mathri.Log10p1.F64.AnyMode.Inst
 public import Mathri.Hypot.F64.AnyMode.Inst
 public import Mathri.Hypot.F32.AnyMode.Inst
 public import Mathri.Atan2.F64.AnyMode.Inst
+public import Mathri.Atanpi.F64.AnyMode.In
 public import Mathri.Atanpi.F64.AnyMode.Inst
 public import Mathri.Atanpi.F64.AnyMode.ArcInst
 public import Mathri.Atanpi.F64.AnyMode.Atan2Inst
@@ -5788,7 +5790,7 @@ def library : Entries where
   altModes64NoFma := altModes64NoFma ++ Registry.AnyNoFma.modes
   altDirs64NoFma := Registry.AnyNoFma.dirs
   altInsNoFma := Registry.AnyNoFma.ins ++ [Atan.F32.IN.AnyCr.acosf_in, Pi.F64.AnyMode.RowIn.sinpiIn,
-    Pi.F64.AnyMode.RowIn.cospiIn]
+    Pi.F64.AnyMode.RowIn.cospiIn, Pi.F64.AnyMode.TauIn.tanpiIn, Atanpi.F64.AnyMode.atanpiInFma]
   tryInsNoFma := Registry.AnyNoFma.tryIns
   tryInsNoFmaF := Registry.AnyNoFma.tryInsF
   tryDirsNoFma := Registry.AnyNoFma.tryDirs ++ [Atan2.Any.atan2fDirNoFma,

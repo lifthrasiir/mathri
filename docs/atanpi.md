@@ -114,7 +114,16 @@ The accurate path (`Mathri/Atanpi/F64/LinAcc.lean`, a straight-line word program
 
 ## Directed rounding modes
 
-With FMA, `atanpi` runs another program in the caller's mode for every finite `x` ([`Mathri/Atanpi/F64/AnyMode/`](../Mathri/Atanpi/F64/AnyMode/), [why](../DEVELOPING.md#no-change-of-mode-in-the-directed-modes)): the double-double that [`atan`](atan.md#directed-rounding-modes) has there, times `1/π`. The `pN` return the faithful product, `cr` the rounded one from 2<sup>-1019</sup> on if its test decides, which fails on about 0.4% of the inputs. These and the other `x` take the end of the interval version that the mode selects, in round-to-nearest.
+With FMA, `atanpi` runs another program in the caller's mode for every finite `x` ([`Mathri/Atanpi/F64/AnyMode/`](../Mathri/Atanpi/F64/AnyMode/), [why](../DEVELOPING.md#no-change-of-mode-in-the-directed-modes)).
+
+Most exponents lie at the two ends, where the result is next to `x/π` or to `±1/2`, on no predictable side. So one comparison, which is predictable, separates the ends from the range between them, both ends are computed, and a select takes one ([`FlatFn.lean`](../Mathri/Atanpi/F64/AnyMode/FlatFn.lean)). From `2^61` on the result is `±1/2` less the least subnormal. Below `2^-27` (`pN`) or `2^-32` (`cr`) it is the truncated product or the word product of the programs without FMA, below.
+
+Between the ends:
+
+* the `pN` ([`TabFn.lean`](../Mathri/Atanpi/F64/AnyMode/TabFn.lean)) run the table step of [`mathri_atanpi_p0`](#mathri_atanpi_p0), and from 255 on its form with `z = -1/a`, without the last addition: `(h, l) = (Th[j], fma(z, Q(z²), Tl[j]))`. `l` is at most `h/4` and its errors are small against an ulp of `h`, in any mode: `h + l` is within `2^-55` of the result, relatively (`zq_real`, `zq_big`, shared with the proof of `p0`), which is enough for `fixDD` to be faithful. Below the table they take the product of `cr`;
+* `cr` takes the double-double that [`atan`](atan.md#directed-rounding-modes) has there, times `1/π`, and returns the rounded value if its test decides, which fails on about 0.4% of the inputs. These and the `x` below 2<sup>-1019</sup> take the end of the interval version that the mode selects, in round-to-nearest.
+
+`_in` takes its ends from the double-double of `cr` by the same test, on the shell of the program without FMA ([`In.lean`](../Mathri/Atanpi/F64/AnyMode/In.lean)); on x86 only the scalar version does, as the lanes of a vector share the cost of the change of mode.
 
 Without FMA, outside round-to-nearest, `atanpi` runs in the caller's mode ([`Mathri/Atanpi/F64/AnyMode/NoFma/`](../Mathri/Atanpi/F64/AnyMode/NoFma/)): the FMA-free double-double of [`atan`](atan.md#directed-rounding-modes) times `1/π`, within 122·2<sup>-69</sup> of the result. The `pN` return the faithful product, `cr` first tries its rounding test, and `_in` takes its ends from it, and its integer accurate path where that does not decide.
 

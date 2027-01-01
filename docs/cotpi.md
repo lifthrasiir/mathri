@@ -59,7 +59,7 @@ Outside round-to-nearest `mathri_cotpif_p0` runs `mathri_cotpif_p0_any` (`Mathri
 * The tiny `x` divide `1/π`, in two parts, by `x·2^542` and correct the quotient by its exact remainder; the scaling
   by `2^542` afterwards is exact or overflows ([`Mathri/Special/Cotpi/F64/Small.lean`](../Mathri/Special/Cotpi/F64/Small.lean)).
 
-All but the first row are in a cold function.
+All but the first row are in a cold function. Nearly every binary64 exponent is there, so the SPMD versions with FMA run it as a vector function out of line (`Mathri.Emit.Vec.vecRest`), not lane by lane.
 
 There is no `_cr` and no `_in` in either format: they need a search of the hardest cases, which has not been made.
 
