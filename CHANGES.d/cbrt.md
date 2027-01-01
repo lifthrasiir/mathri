@@ -84,6 +84,7 @@ mode column says so. RU and RZ run the same program as RD. Every row is of the b
   * `rsqrt_p2` (scalar, RN only): 3.2M, 0 over 4 ulp.
   * `cbrt_p15`, `_p24`, their directed programs, with FMA and without, scalar and 2, 4, 8 lanes: 28M, 0 over the bound.
   * `cbrtf_p6` (scalar, GCC, against `cbrtl`, itself checked against MPFR on a sample): every binary32 in the four modes, 17.1G results, 0 over the bound (at most 46.5 ulp).
+* `Mathri.Registry` builds and `mathri-emit --check` passes (interpreted; it needed `vm.max_map_count` above 65530 here).
 * Not tested: the public names and their wrappers (`MATHRI_RM_ALT` in the place of `MATHRI_RM_ALT64`), which need the full print; exception
   flags; AArch64; the FMA-free `rsqrt_p2`.
 
