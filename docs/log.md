@@ -151,13 +151,14 @@ The reduction is that of `log2` (`x = 2^k·z`, `j` the interval of `z`, 128 of t
     q  = fma(v2, fma(v2, fma(v, P5, P4), fma(v, P3, P2)), fma(v, P1, P0))
     l  = fma(v2, q, ((s - h) + v) + lo)
     e  = fma(v2, cE·2^-53, |h|·2^-70)                              cE = 4.125
-    h + (l - e) = h + (l + e)  →  h + l,  else the slow path
+    h + (l - e) < h + (l + e)  →  the slow path,  else h + l
 
 * `R[j]` is a multiple of 2<sup>-7</sup> on an interval below `1` and of 2<sup>-8</sup> on one above, where `z` is a multiple of 2<sup>-53</sup> and 2<sup>-52</sup>: `z·R[j] - 1` is a multiple of 2<sup>-60</sup>, at most 23/4000, so it is a binary64 and the FMA is exact on every interval (`lfRed_spec`). Next to `1`, `R = 1`.
 * The tables hold `-log R[j] - 1024·CH` and `-1024·CL`'s share, so the biased exponent `kk` needs no subtraction. For `k = 0` next to `1` both sums are exactly `0`, and `h = v`.
 * `q` is `(log(1 + v) - v)/v²` within 1.35·2<sup>-53</sup> (`lfPoly_of`, `interval`).
 * So whatever is rounded coarsely is a multiple of `v²`, and `h + l` is within `(4.1·|P0| + 1.35)·2^-53·v² + 0.9·2^-70·|h|` of `log x` (`lf_sum`). The width `e` has the same shape: near `1` the test is as sharp as elsewhere, with no branch, and at `x = 1` everything is `0` (`lfOneOK`).
-* The test returns `h + l`, not an end: when both ends are the same number, `h + l` lies between them (`ziv_mid` in `FastEnd.lean`). The result is ready before the test, which only feeds a predicted branch.
+* The program is `lf64QFn` of [`CR/Quick.lean`](../Mathri/Log/F64/CR/Quick.lean), the earlier one with two savings: the test compares the ends as numbers, in the floating-point registers, and not as words, and in base 2, where `CH = 1` and `CL = 0`, the front is `s = kk + Lh[j]`, `lo = Ll[j]` ([`CR/Base2.lean`](../Mathri/Log/F64/CR/Base2.lean)).
+* The test returns `h + l`, not an end: when both ends are the same number, `h + l` lies between them (`ziv_mid_lt` in `FastEnd.lean`). The result is ready before the test, which only feeds a predicted branch.
 
 The test fails on about 3·10<sup>-4</sup> of the bench's inputs. The proof is generic in the base (`Mathri/Log/F64/CR/Fast*.lean`): `lfOut_spec` is the kernel's end, `lfLn_spec` base `e`, `lfLg_spec` another base, `lfDD_spec` a double-double argument:
 
