@@ -1,21 +1,20 @@
 /-
 The binary64 `atan`, `asin` and `acos` outside round-to-nearest, in the caller's mode: `atan` for
-`|x| < 2^400`, `asin` and `acos` for `|x| < 1`. The scalar `_pN` programs with FMA run `amFn`,
-`asinFn` and `acosFn` (`Mathri.AltMode64`), and `_cr` first tries `amCRFn`, `asinCRFn` or
-`acosCRFn` (`Mathri.AltDir64`). For `2^-1020 ≤ |x| < 2^-27`, the `asin` fast path uses one step away from zero.
+`|x| < 2^400`, `asin` and `acos` for `|x| < 1`. The `_pN` programs with FMA run `amFn`, `asinFn` and
+`acosFn` (`Mathri.AltMode64`), and `_cr` first tries `amCRFn`, `asinCellFn` or `acosCellFn`
+(`Mathri.AltDir64`). `Mathri.Atan.F64.AnyMode.SqInst` has the other `_pN` of `asin` and `acos`.
 -/
 module
 
 public import Mathri.Atan.F64.AnyMode.Spec
 public import Mathri.Atan.F64.AnyMode.ArcSpec
+public import Mathri.Atan.F64.AnyMode.CellSpec
 public import Mathri.Atan.Promise
 public import Mathri.Atan.F64.P0.GeoInst
 public import Mathri.Atan.F64.P22.Gen
 public import Mathri.Atan.F64.P18.Gen
 public import Mathri.Atan.F64.P19.Gen
 public import Mathri.Promise.AltDir64
-public import Mathri.Promise.Tiny64
-import Mathri.Atan.F64.AnyMode.NoFma.ArcSpec
 
 @[expose] public section
 
@@ -68,33 +67,32 @@ def acos_p19 : AltMode64 :=
   acosAlt F64.P19.Gen.certified (by decide) "mathri_acos_p19_any"
     "Mathri.Atan.F64.AnyMode.Inst.acos_p19"
 
-/-- `mathri_asin_cr` in the directed modes on `2^-1020 ≤ |x| < 1`. -/
+/-- `mathri_asin_cr` in the directed modes on `|x| < 1`: first on cells of `x²`. It takes subnormal `x` and `±0` too:
+one `fma` gives the result, and the flags of its rounding. The SPMD versions have no cells. -/
 def asinDir : AltDir64 where
   func := "asin"
   F := .mk Real.arcsin
-  alt := Mathri.F64.withTiny wAmLo true (asinCRFn "mathri_asin_cr_any")
-  lo := 0x0030000000000000#64
+  alt := Cell.asinCellFn "mathri_asin_cr_any"
+  lo := 0#64
   bound := wArHi
-  anyMode := fun m hm x _ hl hc => by
-    rw [Mathri.F64.withTiny_runM, Erased.out_mk]
-    split_ifs with h
-    · have t := anfAsinCR_spec hm hl hc
-      have e : anfAsinCR m x = Mathri.F64.subStepM m true x := ite_eq_left h
-      rwa [e] at t
-    · rw [asinCRFn_runM]
-      exact asinCR_spec m h hc
+  special := Cell.asinZero
+  anyMode := fun m hm x _ _ hc => by
+    rw [Erased.out_mk]; exact Cell.asinCell_spec _ hm hc
   theorem_ := "Mathri.Atan.F64.AnyMode.Inst.asinDir"
+  spmd := some ⟨Cell.asinVFn "mathri_asin_cr_any", fun m hm x _ _ hc => by
+    rw [Erased.out_mk]; exact Cell.asinV_spec _ hm hc⟩
 
-/-- `mathri_acos_cr` in the directed modes on `|x| < 1`. -/
+/-- `mathri_acos_cr` in the directed modes on `|x| < 1`: first on cells of `x²`. The SPMD versions have none. -/
 def acosDir : AltDir64 where
   func := "acos"
   F := .mk Real.arccos
-  alt := acosCRFn "mathri_acos_cr_any"
+  alt := Cell.acosCellFn "mathri_acos_cr_any"
   lo := 0#64
   bound := wArHi
-  anyMode := fun m _ x _ _ hc => by
-    rw [acosCRFn_runM, Erased.out_mk]
-    exact acosCR_spec m hc
+  anyMode := fun m hm x _ _ hc => by
+    rw [Erased.out_mk]; exact Cell.acosCell_spec _ hm hc
   theorem_ := "Mathri.Atan.F64.AnyMode.Inst.acosDir"
+  spmd := some ⟨acosCRFn "mathri_acos_cr_any", fun m _ x _ _ hc => by
+    rw [acosCRFn_runM, Erased.out_mk]; exact acosCR_spec m hc⟩
 
 end Mathri.Atan.F64.AnyMode.Inst

@@ -8,6 +8,11 @@
 * `Mathri/Atan/F64/AnyMode/SqInst.lean`: the entries of `altModes64` for `asin` and `acos` `p0`, `p2`, `p10`, `p26`.
 * `Mathri/Atan/F64/AnyMode/Inst.lean`: the entries of `p0` that they replace are gone.
 * `Mathri/Registry.lean`: `altModes64`, one import. `Mathri.lean`: the new modules.
+* `Mathri/Atan/F64/AnyMode/CellFn.lean`: `asinCellFn`, `acosCellFn`: the kernels of the scalar `_cr` on cells of `x²` in every
+  rounding mode, before the double-double programs; `asinVFn`, the SPMD `asin`.
+* `Mathri/Atan/F64/AnyMode/CellKer.lean`, `CellCert.lean` (generated), `CellSpec.lean`: their proof. `tools/gen_atan_geo.py`
+  writes `CellCert.lean` (`CellCert`); it takes about a minute to compile.
+* `Mathri/Atan/F64/AnyMode/Inst.lean`: `asinDir` and `acosDir` run them, `asinDir` from `x = 0` on.
 * `docs/atan.md`: "Directed rounding modes".
 
 ## Cells
@@ -68,3 +73,24 @@ library, where `tools/speed_gaps.js` lists the program; "(no gap)" where it does
 | `acos_p26:2` | thr | log | RD | 70.4 | 3.5 | 27.6 | 6.6 | 5.95 pxfm / 6.95 pxfm |
 | `acos_p26:4` | thr | log | RD | 41.6 | 3.1 | 16.0 | 4.6 | 5.95 pxfm / 6.95 pxfm |
 | `acos_p26:8` | thr | log | RD | 23.4 | 3.3 | 8.8 | 3.5 | 5.95 pxfm / 6.95 pxfm |
+
+### `_cr` in the directed modes: scalar code on cells of `x²`, `asin` of a subnormal with no change of mode
+
+The FMA-free build has the same programs as before. The SPMD `acos_cr` is unchanged.
+
+| program:lanes | metric | domain | mode | M4 before | M4 after | 9700X before | 9700X after | best libm M4 / 9700X |
+|---|---|---|---|---|---|---|---|---|
+| `asin_cr:1` | lat | typical | RD | 116.2 | 62.4 | 127.5 | 68.3 | 80.24 core-math / 90.69 llvm-libc |
+| `asin_cr:1` | thr | typical | RD | 30.7 | 13.0 | 71.3 | 24.7 | 22.76 core-math / 36.45 core-math |
+| `acos_cr:1` | lat | typical | RD | 113.0 | 59.8 | 121.0 | 64.1 | 79.51 llvm-libc / 87.54 llvm-libc |
+| `acos_cr:1` | thr | typical | RD | 26.9 | 11.6 | 64.1 | 22.3 | 21.95 core-math / 34.81 core-math |
+| `asin_cr:1` | lat | log | RD | 11.5 | 9.6 | 31.6 | 11.8 | 10.55 core-math / 11.87 llvm-libc |
+| `asin_cr:1` | thr | log | RD | 5.7 | 6.3 | 28.4 | 6.6 | 5.70 core-math / 6.17 core-math |
+| `acos_cr:1` | lat | log | RD | 15.3 | 10.5 | 17.4 | 15.1 | (no gap) / (no gap) |
+| `acos_cr:1` | thr | log | RD | 5.6 | 5.9 | 9.9 | 7.3 | (no gap) / 9.41 llvm-libc |
+| `asin_cr:2` | thr | typical | RD | 22.3 | 13.9 | 95.9 | 31.4 | (no gap) / (no gap) |
+| `asin_cr:4` | thr | typical | RD | 21.0 | 12.2 | 49.9 | 16.6 | (no gap) / (no gap) |
+| `asin_cr:8` | thr | typical | RD | 20.0 | 12.2 | 28.5 | 12.2 | (no gap) / (no gap) |
+| `asin_cr:2` | thr | log | RD | 4.2 | 3.3 | 20.3 | 5.4 | (no gap) / 6.17 core-math |
+| `asin_cr:4` | thr | log | RD | 4.9 | 2.2 | 12.9 | 4.1 | 5.70 core-math / 6.17 core-math |
+| `asin_cr:8` | thr | log | RD | 5.3 | 2.6 | 9.2 | 3.7 | 5.70 core-math / 6.17 core-math |
