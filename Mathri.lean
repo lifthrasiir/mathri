@@ -5479,6 +5479,9 @@ public import Mathri.Sinh.F64.AnyMode.TanhND
 public import Mathri.Sinh.F64.AnyMode.TanhNDErr
 public import Mathri.Sinh.F64.AnyMode.TanhPath
 public import Mathri.Sinh.F64.AnyMode.TanhPoly
+public import Mathri.Sinh.F64.AnyMode.TanhTab
+public import Mathri.Sinh.F64.AnyMode.TanhTabFn
+public import Mathri.Sinh.F64.AnyMode.TanhTabInst
 public import Mathri.Sinh.F64.AnyMode.Full
 public import Mathri.Sinh.F64.AnyMode.FullCosh
 public import Mathri.Sinh.F64.AnyMode.FullCr

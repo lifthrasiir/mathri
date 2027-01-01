@@ -4,9 +4,10 @@
 
 * `Mathri/Sinh/F64/AnyMode/Full.lean`: the shell of a directed program on every input (near, trivial results by selects, rest), `runAlt64_every`.
 * `Mathri/Sinh/F64/AnyMode/FullSinh.lean`, `FullCosh.lean`, `FullTanh.lean`: `sinh`, `cosh`, `tanh` in the shell, from any faithful middle program.
-* `Mathri/Sinh/F64/AnyMode/FullInst.lean`: the entries of `tanh_p0`, `tanh_p2_tab` (replaces `QuickTabInst.lean`).
+* `Mathri/Sinh/F64/AnyMode/FullInst.lean`: how an entry is made of such a program (replaces `QuickTabInst.lean`).
 * `Mathri/Sinh/F64/AnyMode/HypFn.lean`: the table kernel of `sinh` and `cosh` for every mode, one reduction for both exponentials; `HypRed.lean`, `HypQ.lean`, `HypSum.lean`: its error.
 * `Mathri/Sinh/F64/AnyMode/HypInst.lean`: the entries of `sinh_p0`, `sinh_p5`, `cosh_p0`, `cosh_p2`, `cosh_p5` on that kernel.
+* `Mathri/Sinh/F64/AnyMode/TanhTabFn.lean`, `TanhTab.lean`, `TanhTabInst.lean`: the table kernel of `tanh` in every mode, its error, and the entries of `tanh_p0` and `tanh_p2_tab` on it; `Mathri/Sinh/F64/CR/TanhQuickRed.lean`: the reduction's exactness, stated for them.
 * `Mathri/Sinh/F64/AnyMode/FullCr.lean`: `sinh_cr` and `cosh_cr` from `2^-1020` up to the overflow in the caller's mode (replaces `CrInst.lean`).
 * `Mathri/Sinh/F64/AnyMode/P2Inst.lean`: only the work version `sinh_p2` is left.
 * `Mathri/Registry.lean`, `Mathri.lean`: the entries and the imports.
@@ -16,7 +17,7 @@
 
 All numbers but the last column's are estimates in round-down (`tools/m4est.py`, `tools/zen5est.py`), before at the brief's commit, after
 with the new programs spliced into the C of that commit. RU and RZ were not estimated. Best libm: measured, from the speed page; `—` there: no gap on that machine.
-`sinh_p5`, `cosh_p2`, `cosh_p5` and `tanh_p2_tab` run the directed program of `p0`, whose numbers after stand for theirs.
+`sinh_p5`, `cosh_p2` and `cosh_p5` run the directed program of `p0`, whose numbers after stand for theirs.
 
 | program:lanes | metric | domain | mode | M4 before | M4 after | 9700X before | 9700X after | best libm M4 / 9700X |
 |---|---|---|---|---|---|---|---|---|
@@ -86,29 +87,29 @@ with the new programs spliced into the C of that commit. RU and RZ were not esti
 | `tanh_in:1` | lat | log | RD | 154.8 | — | 52.1 | — | — / 53.4 core-math |
 | `tanh_in:1` | thr | log | RD | 149.8 | — | 51.0 | — | — / 53.0 core-math |
 | `tanh_in:1` | thr | typical | RD | 202.0 | — | 62.2 | — | — / 79.1 core-math |
-| `tanh_p0:1` | lat | log | RD | 87.1 | 18.3 | 39.8 | 16.6 | 20.9 metallic / 26.8 metallic |
-| `tanh_p0:1` | thr | log | RD | 83.8 | 5.5 | 30.8 | 6.8 | 17.3 metallic / 25.7 metallic |
-| `tanh_p0:2` | thr | log | RD | 89.2 | 5.9 | 43.5 | 7.7 | 17.3 metallic / 25.7 metallic |
-| `tanh_p0:4` | thr | log | RD | 63.7 | 4.0 | 39.9 | 4.8 | 17.3 metallic / 25.7 metallic |
-| `tanh_p0:8` | thr | log | RD | 37.4 | 3.8 | 14.3 | 3.7 | 17.3 metallic / — |
-| `tanh_p0:1` | lat | typical | RD | 93.5 | 93.5 | 109.8 | 109.8 | 79.5 pxfm / 90.7 pxfm |
-| `tanh_p2_tab:1` | lat | log | RD | 87.1 | 18.3 | 39.8 | 16.6 | 20.9 metallic / 26.8 metallic |
-| `tanh_p2_tab:1` | thr | log | RD | 83.8 | 5.5 | 30.8 | 6.8 | 17.3 metallic / 25.7 metallic |
-| `tanh_p2_tab:2` | thr | log | RD | 89.2 | 5.9 | 43.6 | 7.7 | 17.3 metallic / 25.7 metallic |
-| `tanh_p2_tab:4` | thr | log | RD | 63.8 | 4.0 | 39.9 | 4.8 | 17.3 metallic / 25.7 metallic |
-| `tanh_p2_tab:8` | thr | log | RD | 37.9 | 3.8 | 14.3 | 3.7 | 17.3 metallic / — |
-| `tanh_p2_tab:1` | lat | typical | RD | 93.5 | 93.5 | 109.8 | 109.8 | 55.8 apple / 90.7 pxfm |
-| `tanh_p2_tab:1` | thr | typical | RD | 15.7 | 16.1 | 31.4 | 31.4 | 12.6 apple / — |
-| `tanh_p2_tab:2` | thr | typical | RD | 13.4 | 13.8 | 22.1 | 22.3 | 12.6 apple / — |
-| `tanh_p2_tab:4` | thr | typical | RD | 13.3 | 12.4 | 15.1 | 14.8 | 12.6 apple / — |
-| `tanh_p2_tab:8` | thr | typical | RD | 11.9 | 12.1 | 9.1 | 8.9 | 12.6 apple / — |
+| `tanh_p0:1` | lat | log | RD | 87.1 | 19.0 | 39.8 | 16.7 | 20.9 metallic / 26.8 metallic |
+| `tanh_p0:1` | thr | log | RD | 83.8 | 5.5 | 30.8 | 6.7 | 17.3 metallic / 25.7 metallic |
+| `tanh_p0:2` | thr | log | RD | 89.2 | 5.8 | 43.5 | 7.2 | 17.3 metallic / 25.7 metallic |
+| `tanh_p0:4` | thr | log | RD | 63.7 | 3.9 | 39.9 | 4.7 | 17.3 metallic / 25.7 metallic |
+| `tanh_p0:8` | thr | log | RD | 37.4 | 3.6 | 14.3 | 3.7 | 17.3 metallic / — |
+| `tanh_p0:1` | lat | typical | RD | 93.5 | 57.1 | 109.8 | 65.5 | 79.5 pxfm / 90.7 pxfm |
+| `tanh_p2_tab:1` | lat | log | RD | 87.1 | 19.0 | 39.8 | 16.7 | 20.9 metallic / 26.8 metallic |
+| `tanh_p2_tab:1` | thr | log | RD | 83.8 | 5.5 | 30.8 | 6.7 | 17.3 metallic / 25.7 metallic |
+| `tanh_p2_tab:2` | thr | log | RD | 89.2 | 5.8 | 43.6 | 7.2 | 17.3 metallic / 25.7 metallic |
+| `tanh_p2_tab:4` | thr | log | RD | 63.8 | 3.7 | 39.9 | 4.7 | 17.3 metallic / 25.7 metallic |
+| `tanh_p2_tab:8` | thr | log | RD | 37.9 | 3.6 | 14.3 | 3.7 | 17.3 metallic / — |
+| `tanh_p2_tab:1` | lat | typical | RD | 93.5 | 47.6 | 109.8 | 51.4 | 55.8 apple / 90.7 pxfm |
+| `tanh_p2_tab:1` | thr | typical | RD | 15.7 | 8.3 | 31.4 | 11.4 | 12.6 apple / — |
+| `tanh_p2_tab:2` | thr | typical | RD | 13.4 | 7.0 | 22.1 | 9.4 | 12.6 apple / — |
+| `tanh_p2_tab:4` | thr | typical | RD | 13.3 | 6.9 | 15.1 | 7.3 | 12.6 apple / — |
+| `tanh_p2_tab:8` | thr | typical | RD | 11.9 | 6.9 | 9.1 | 5.0 | 12.6 apple / — |
 
 ## Gaps left
 
-* `tanh_p0`, `tanh_p2_tab`, and `cr` of the three, on the typical domain: in progress.
+* `cr` of the three, on the typical domain: in progress.
 * `logistic_p2` and `logit_p2`: not begun.
 
 ## Tested
 
-`sinh`, `cosh` and `tanh`, `p0` and `cr`, in RD, RU and RZ against MPFR on 4·10^5 inputs each (random words, `|x| ≤ π/2`, up to the overflow, around the
+`sinh` and `cosh`, `p0` and `cr`, `tanh_p0` and `tanh_p2_tab`, in RD, RU and RZ against MPFR on 4·10^5 inputs each (random words, `|x| ≤ π/2`, up to the overflow, around the
 thresholds), the 2, 4 and 8 lanes against the scalar code bit by bit, on x86 with AVX-512 only. Not tested: the exception flags, other targets, the printed library.

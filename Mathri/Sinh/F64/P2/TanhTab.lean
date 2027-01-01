@@ -42,7 +42,7 @@ def tqTlOK (T : List (BitVec 64)) : Bool := (List.range 192).all fun i =>
   | some a, some b => decide (|b| * 2 ^ 53 ≤ a)
   | _, _ => false
 
-private theorem tqTl_spec {T : List (BitVec 64)} (h : tqTlOK T = true) {i : ℕ} (hi : i < 192) :
+theorem tqTl_spec {T : List (BitVec 64)} (h : tqTlOK T = true) {i : ℕ} (hi : i < 192) :
     |val (tqE T i 1)| ≤ e₅₃ * val (tqE T i 0) := by
   have h1 := List.all_eq_true.1 h i (List.mem_range.2 hi)
   split at h1

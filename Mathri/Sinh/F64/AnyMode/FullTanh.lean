@@ -29,11 +29,11 @@ open Mathri.IR Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryIntercha
 
 /-! ## `tanh` -/
 
-/-- A program faithful to `tanh` in the directed modes from `2^-27` up to where `tanh` rounds to `1`. -/
-def TanhNear (g : Fn1D) : Prop :=
+/-- A program within `2^p` ulp of `tanh` in the directed modes from `2^-27` up to where `tanh` rounds to `1`. -/
+def TanhNear (g : Fn1D) (p : ℤ) : Prop :=
   ∀ m : Mode, m = .down ∨ m = .up ∨ m = .towardZero → ∀ x : Binary64, Fin64 x → wTanhTinyQ ≤ aw x →
     aw x < 0x40330fc1931f09ca →
-    Fin64 (g.runM m x) ∧ |val (g.runM m x) - Real.tanh (val x)| ≤ ulp (Real.tanh (val x))
+    Fin64 (g.runM m x) ∧ |val (g.runM m x) - Real.tanh (val x)| ≤ 2 ^ p * ulp (Real.tanh (val x))
 
 /-- `±1` for `±∞`, `x` for NaN. -/
 def tanhFar : Fn1D :=
@@ -74,9 +74,12 @@ private theorem neg_one : -one64 = none64 := by decide +kernel
 private theorem far_inf (m : Mode) : tanhFar.runM m inf64 = one64 ∧ tanhFar.runM m ninf64 = none64 := by
   cases m <;> decide +kernel
 
-/-- **`tanh` in the directed modes on every input**: faithful, with its ends. -/
-theorem tanhFull_spec {near : Fn1D} (name : String) (hn : TanhNear near) (m : Mode)
-    (hm : m = .down ∨ m = .up ∨ m = .towardZero) : TanhSpec64 ((tanhFull near name).runM m) 0 := by
+/-- **`tanh` in the directed modes on every input**: within `2^p` ulp, with its ends. -/
+theorem tanhFull_spec {near : Fn1D} {p : ℤ} (hp : 0 ≤ p) (name : String) (hn : TanhNear near p) (m : Mode)
+    (hm : m = .down ∨ m = .up ∨ m = .towardZero) : TanhSpec64 ((tanhFull near name).runM m) p := by
+  have mono : ∀ {a v : ℝ}, a ≤ ulp v → a ≤ 2 ^ p * ulp v := fun {a v} h => by
+    have hu : 0 ≤ ulp v := le_trans (by positivity) (ulp_ge v)
+    exact h.trans (le_mul_of_one_le_left hu (one_le_zpow₀ (by norm_num) hp))
   have hS : wTanhTinyQ < 2 ^ 63 := by decide
   -- what each case returns
   have key : ∀ x : Binary64,
@@ -114,13 +117,12 @@ theorem tanhFull_spec {near : Fn1D} (name : String) (hn : TanhNear near) (m : Mo
     · exact e
   obtain ⟨f1, v1⟩ : Fin64 one64 ∧ val one64 = 1 := th_one64
   refine ⟨fun x hx => ?_, ?_, ?_, fun x hx => ?_, fun x hx h0 => ?_⟩
-  · rw [one_ulp]
-    rcases key x with ⟨a, b, e⟩ | ⟨-, h, e⟩ | ⟨-, h, e⟩ | ⟨h, -⟩
+  · rcases key x with ⟨a, b, e⟩ | ⟨-, h, e⟩ | ⟨-, h, e⟩ | ⟨h, -⟩
     · rw [e]; exact hn m hm x hx a b
     · rw [e]
       have := (word_cmp hx (c := 0x3e40000000000000) (by norm_num)).1 h
       rw [th_wa_tiny] at this
-      exact ⟨hx, tiny_ulp this⟩
+      exact ⟨hx, mono (tiny_ulp this)⟩
     · rw [e]
       have h19 : 19 ≤ |val x| := by
         obtain ⟨-, he, hg⟩ := word_cmp hx (c := 0x40330fc1931f09ca) (by norm_num)
@@ -133,13 +135,13 @@ theorem tanhFull_spec {near : Fn1D} (name : String) (hn : TanhNear near) (m : Mo
       split_ifs with hs
       · rw [abs_of_nonneg (s0 hs)] at h19
         refine ⟨f1, ?_⟩
-        rw [v1]; exact one_ulp' h19
+        rw [v1]; exact mono (one_ulp' h19)
       · rw [abs_of_nonpos (s1 (not_lt.1 hs))] at h19
         refine ⟨neg_fin f1, ?_⟩
         have k := one_ulp' h19
         rw [Real.tanh_neg, ulp_neg] at k
         rw [val_neg f1, v1]
-        refine le_of_eq_of_le ?_ k
+        refine mono (le_of_eq_of_le ?_ k)
         rw [← abs_neg]; congr 1; ring
     · exact absurd hx (nofin x h)
   · rw [sp inf64 (by decide)]; exact (far_inf m).1
