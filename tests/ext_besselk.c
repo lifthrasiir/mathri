@@ -46,6 +46,13 @@ static void ref_same(void) { ref_check("K", ref_k_at, 50, 90); }
   static void f##_0(void) { \
     EXT1S(64, mathri_##f##_p0, ref, 0x1p-1074, MAX64, 40000); \
     EXT1S(64, mathri_##f##_p0, ref, 0.2, 0.3, 10000); \
+    EXT1S(64, mathri_##f##_p0, ref, 0x1p-7, 0x1p-5, 20000);   /* the first row */ \
+    EXT1S(64, mathri_##f##_p0, ref, 0x1p-35, 0x1p-33, 10000); /* where the directed modes change programs */ \
+    EXT1S(64, mathri_##f##_p0, ref, 0x1p-61, 0x1p-59, 10000); \
+    EXT1S(64, mathri_##f##_p0, ref, 0x1p-69, 0x1p-67, 10000); \
+    EXT1S(64, mathri_##f##_p0, ref, 0x1p-981, 0x1p-979, 10000); \
+    EXT1S(64, mathri_##f##_p0, ref, 0x1p-1023, 0x1p-1021, 10000); \
+    EXT1S(64, mathri_##f##_p0, ref, 590, 610, 10000); \
     EXT1S(64, mathri_##f##_p0, ref, 0.9, 1.1, 10000); \
   } \
   static void f##_1(void) { EXT1S(64, mathri_##f##_p0, ref, 0.001, 40, 60000); } \

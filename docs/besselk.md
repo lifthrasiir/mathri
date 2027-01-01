@@ -97,7 +97,7 @@ within an ulp in all modes, with no axiom (`any_spec`).
 
 `Mathri/Special/BesselK/F64/Fn.lean`, on pairs of binary64, with the same three forms:
 
-    x < 1/4 (K₂: 1)    K_n from log x, 1/x or 2/x², and two polynomials in x²
+    x < 1/64 (K₂: 1)   K_n from log x, 1/x or 2/x², and two polynomials in x²
     x < 32             8·e^x·K_n(x) from the row of x
     x ≥ 32             8·√x·e^x·K_n(x) from the row of 1/x, over √x
 
@@ -106,7 +106,7 @@ adds up terms that do not cancel. For `K₁` and `K₂` the leading `1/x` and `2
 remainder, and the logarithm is needed in one binary64 only.
 
 A row is a polynomial of degree 9 about its center, whose value and slope are pairs; 16 rows divide each binade, and those of
-`1/x` follow them in one table of 16 KB for each `n`. `K₂` has rows of its own here too. The scaled functions add up the
+`1/x` follow them in one table for each `n`, of 23 KB for `K₀` and `K₁` (with zeros up to 32 KB) and 16 KB for `K₂`. `K₂` has rows of its own here too. The scaled functions add up the
 pair; `k0`, `k1` and `k2` multiply it by `e^(-x)` from the exponential's kernel, in two steps, as `e^(-x)` is subnormal before
 `K_n(x)` is.
 
@@ -120,7 +120,7 @@ and the inputs that give `+∞` or NaN.
 #### Outside round-to-nearest
 
 With FMA, `mathri_k0_p0`, `mathri_k1_p0`, `mathri_k0e_p0` and `mathri_k1e_p0` first run `mathri_k0_p0_any` and the like there,
-without a change of the rounding mode (`Mathri/Special/BesselK/F64/AnyMode`, `Mathri.TryMode`). From `1/4` on they are as those of
+without a change of the rounding mode (`Mathri/Special/BesselK/F64/AnyMode`, `Mathri.TryMode`). From `1/64` on they are as those of
 [`i0` and `i0e`](besselin.md), with the rows above and `e^(-x)`; next to 0 and beyond the range:
 
     k0      log 2 - γ - log x for x < 2^-34 (`lnAddM`, with the logarithm's kernel of every mode); 0 from 745 on
@@ -128,9 +128,10 @@ without a change of the rounding mode (`Mathri/Special/BesselK/F64/AnyMode`, `Ma
     k1      1/x for x < 2^-60, from a dividend that is 1, and 1 - 2^-53 rounding up, as K₁(x) < 1/x; 0 from 745 on
     k1e     1/x with its residual, for 2^-980 ≤ x < 2^-60
 
-A NaN of theirs means undecided, and then the program of round-to-nearest runs in round-to-nearest: between these and `1/4`, which
+A NaN of theirs means undecided, and then the program of round-to-nearest runs in round-to-nearest: between these and `1/64`, which
 needs the series, on `[600, 745)`, where the results become subnormal, and for the other arguments. `k2` and the build without
-FMA always run that program.
+FMA always run that program. No branch separates the two results of `k1` outside `[2^-6, 600)`, and so the division runs at `+∞`
+too and raises invalid there, a flag that `_p0` leaves unspecified.
 
 ## The proof
 
@@ -141,7 +142,7 @@ FMA always run that program.
   is one of the two neighbours of the exact value.
 * In binary64 the certificates of the rows (`Mathri/Special/BesselK/F64/Cert`, written by
   [`tools/gen_bessel64.py`](../tools/gen_bessel64.py)) bound both the polynomials' distance to `e^x·K_n(x)` and the rounding
-  errors of their evaluation. `NearSpec.lean` and `Near2Spec.lean` bound the pairs near 0, `Main.lean` and `NearMain.lean` the
+  errors of their evaluation. Below `1/4` the rest of Taylor's formula takes the larger bound of `RowsLow.lean`. `NearSpec.lean` and `Near2Spec.lean` bound the pairs near 0, `Main.lean` and `NearMain.lean` the
   results on the main paths, `Low.lean` those out of line; `Range.lean` puts them together.
 * The programs of the directed modes are proved as [those of `i0`](besselin.md), from the same certificates and a check of the
   rows' rounding errors in any mode (`AnyMode/Cert.lean`); `AnyMode/Low.lean` has the logarithm and the reciprocals,

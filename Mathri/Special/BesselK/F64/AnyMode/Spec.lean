@@ -35,22 +35,22 @@ set_option exponentiation.threshold 2000
 /-- What the programs of the directed modes need of a table. -/
 structure TabM (T : List (BitVec 64)) (n : ℕ) : Prop where
   ok : TabOK T n
-  rows : rowsMOK T 16336 48 0 112 = true
-  far : farMOK T 112 = true
+  rows : rowsMOK T 16272 48 0 176 = true
+  far : farMOK T 176 = true
 
 variable {T E : List (BitVec 64)} {n : ℕ} {x : Binary64}
 
 /-! ## The pairs -/
 
 /-- Below 32. -/
-theorem rowP_spec (m : Mode) (hn : n ≤ 1) (hT : TabM T n) (fx : Fin64 x) (h0 : 1 / 4 ≤ val x) (h1 : val x < 32) :
+theorem rowP_spec (m : Mode) (hn : n ≤ 1) (hT : TabM T n) (fx : Fin64 x) (h0 : 1 / 64 ≤ val x) (h1 : val x < 32) :
     Pr (rowP m T x).1 (rowP m T x).2 (2 ^ 3 * lapK n 0 (val x)) (182 / 2 ^ 62) (1 / 2 ^ 8) ∧ 1 / 2 ^ 10 ≤ 2 ^ 3 * lapK n 0 (val x) ∧
       2 ^ 3 * lapK n 0 (val x) ≤ 2 ^ 16 := by
   have n2 : n ≠ 2 := by omega
   have hn2 : n ≤ 2 := by omega
-  have eb : bs n = 16336 := ite_eq_right n2
-  have er : nr n = 112 := ite_eq_right n2
-  have el : lo n = 1 / 4 := ite_eq_right n2
+  have eb : bs n = 16272 := ite_eq_right n2
+  have er : nr n = 176 := ite_eq_right n2
+  have el : lo n = 1 / 64 := ite_eq_right n2
   have x0 : 0 < val x := by linarith only [h0]
   have hb := base_ok hn2
   have hl := base_lo hn2
@@ -66,14 +66,14 @@ theorem rowP_spec (m : Mode) (hn : n ≤ 1) (hT : TabM T n) (fx : Fin64 x) (h0 :
 theorem farP_specM (m : Mode) (hn : n ≤ 1) (hT : TabM T n) {A u : Binary64} (fA : Fin64 A) (h0 : 1 ≤ val A) (h1 : val A ≤ 2 ^ 540)
     (fu : Fin64 u) (us : ExecFloat.Binary.toNatBits u < 2 ^ 63) (u0 : val u = 0 ∨ 1 / 2 ^ 59 ≤ val u) (u1 : val u ≤ 1 / 30) {a : ℝ} (ha : 32 ≤ a)
     (hu : |val u - 1 / a| ≤ 67 / 64 / 2 ^ 57) :
-    Pr (farVM m T 112 A (ExecFloat.Binary.div (d64 wOne) A m) u).1 (farVM m T 112 A (ExecFloat.Binary.div (d64 wOne) A m) u).2
+    Pr (farVM m T 176 A (ExecFloat.Binary.div (d64 wOne) A m) u).1 (farVM m T 176 A (ExecFloat.Binary.div (d64 wOne) A m) u).2
         (2 ^ 3 * (√a * lapK n 0 a) / √(val A)) (180 / 2 ^ 62) (1 / 2 ^ 8 + 1 / 2 ^ 43) ∧
       1 / 2 ^ 81 ≤ 2 ^ 3 * (√a * lapK n 0 a) ∧ 2 ^ 3 * (√a * lapK n 0 a) ≤ 33 / 32 * 2 ^ 20 := by
   have a0 : 0 < a := by linarith only [ha]
   have hn2 : n ≤ 2 := by omega
   obtain ⟨fr, vr⟩ := invM_err m fA h0
   have hF := hT.ok.far
-  rw [show nr n = 112 from ite_eq_right (by omega)] at hF
+  rw [show nr n = 176 from ite_eq_right (by omega)] at hF
   exact farVM_spec m hF hT.far κK_ok κK_pos fA h0 h1 fr vr fu us u0 u1 (by positivity)
     ((one_div_le_one_div_of_le (by norm_num) ha).trans (by norm_num)) hu (serKF (by linarith only [ha]) hn2)
     (mul_pos (by positivity) (mul_pos (Real.sqrt_pos.2 a0) (lapK_pos hn2 a0)))
@@ -87,7 +87,7 @@ private theorem exp600 {y : ℝ} (h : y ≤ 600) : (2 : ℝ) ^ (-870 : ℤ) ≤ 
   push_cast; linarith only [this, h]
 
 private theorem end_ok (hE : anyTabOK E = true) {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {p l : Binary64} {ε ν : ℝ}
-    (fx : Fin64 x) (x0 : 1 / 4 ≤ val x) (x1 : val x ≤ 600) (hP : Pr p l (2 ^ 3 * lapK n 0 (val x)) ε ν) (e0 : ε ≤ 206 / 2 ^ 62)
+    (fx : Fin64 x) (x0 : 1 / 64 ≤ val x) (x1 : val x ≤ 600) (hP : Pr p l (2 ^ 3 * lapK n 0 (val x)) ε ν) (e0 : ε ≤ 206 / 2 ^ 62)
     (n1 : ν ≤ 5 / 4 / 2 ^ 8) (h0 : 1 / 2 ^ 12 ≤ 2 ^ 3 * lapK n 0 (val x)) (h1 : 2 ^ 3 * lapK n 0 (val x) ≤ 2 ^ 21) :
     Close64 (expEndM E m (d64 w8th) p l (-x)) (kR n (val x)) 0 := by
   have vx := val_neg fx
@@ -111,7 +111,7 @@ private theorem end_ok (hE : anyTabOK E = true) {m : Mode} (hm : m = .down ∨ m
   exact c0 g
 
 theorem mainK_spec (hE : anyTabOK E = true) {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) (hn : n ≤ 1) (hT : TabM T n) (fx : Fin64 x)
-    (h0 : 1 / 4 ≤ val x) (h1 : val x ≤ 600) {u : BitVec 64} (hu : U32 u (val x)) : Close64 (mainK m T E u x) (kR n (val x)) 0 := by
+    (h0 : 1 / 64 ≤ val x) (h1 : val x ≤ 600) {u : BitVec 64} (hu : U32 u (val x)) : Close64 (mainK m T E u x) (kR n (val x)) 0 := by
   have x0 : 0 < val x := by linarith only [h0]
   unfold mainK
   by_cases h : u.toNat < w32.toNat
@@ -136,7 +136,7 @@ theorem mainK_spec (hE : anyTabOK E = true) {m : Mode} (hm : m = .down ∨ m = .
 /-! ## `e^x·K_n(x)` -/
 
 theorem rowKE_spec {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) (hn : n ≤ 1) (hT : TabM T n) (fx : Fin64 x)
-    (h0 : 1 / 4 ≤ val x) (h1 : val x < 32) : Close64 (sumM m (rowP m T x).1 (rowP m T x).2 (d64 w8th)) (lapK n 0 (val x)) 0 := by
+    (h0 : 1 / 64 ≤ val x) (h1 : val x < 32) : Close64 (sumM m (rowP m T x).1 (rowP m T x).2 (d64 w8th)) (lapK n 0 (val x)) 0 := by
   obtain ⟨r, r0, r1⟩ := rowP_spec m hn hT fx h0 h1
   have g := sumM_spec hm r (by norm_num) (by norm_num) (le_trans (by norm_num) r0) (r1.trans (by norm_num)) k8th.1 k8th.2 (by norm_num) (by norm_num)
   rwa [show 2 ^ 3 * lapK n 0 (val x) * 2 ^ (-3 : ℤ) = lapK n 0 (val x) by norm_num; ring] at g
@@ -151,7 +151,7 @@ theorem farKM_spec {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) (
   have fin : ∀ {A t C : Binary64} {k : ℤ} {j : ℕ}, Fin64 A → 1 ≤ val A → val A ≤ 2 ^ 540 → val a = val A * (2 ^ j) ^ 2 →
       Fin64 t → ExecFloat.Binary.toNatBits t < 2 ^ 63 → (val t = 0 ∨ 1 / 2 ^ 59 ≤ val t) → val t ≤ 1 / 30 → |val t - 1 / val a| ≤ 67 / 64 / 2 ^ 57 →
       Fin64 C → val C = 2 ^ k → -600 ≤ k → k ≤ -1 → 2 ^ 3 * (2 : ℝ) ^ j * 2 ^ k = 1 →
-      Close64 (sumM m (farVM m T 112 A (ExecFloat.Binary.div (d64 wOne) A m) t).1 (farVM m T 112 A (ExecFloat.Binary.div (d64 wOne) A m) t).2 C)
+      Close64 (sumM m (farVM m T 176 A (ExecFloat.Binary.div (d64 wOne) A m) t).1 (farVM m T 176 A (ExecFloat.Binary.div (d64 wOne) A m) t).2 C)
         (lapK n 0 (val a)) 0 := by
     intro A t C k j fA A0 A1 hA ft ts t0 t1 t2 fC vC k1 k2 hk
     obtain ⟨h, w0, w1⟩ := farP_specM m hn hT fA A0 A1 ft ts t0 t1 h0 t2
@@ -285,7 +285,7 @@ private theorem k0e_near {y : ℝ} (h0 : (2 : ℝ) ^ (-1022 : ℤ) ≤ y) (h1 : 
   refine (mul_le_mul (by linarith only [E1, E2, h1] : Real.exp y - 1 ≤ 2 * (1 / 2 ^ 68)) hb k (by positivity)).trans ?_
   norm_num
 
-private theorem e14 : wordAbs wQ.toNat = 1 / 4 := by unfold wordAbs wQ; norm_num
+private theorem e64 : wordAbs wQ.toNat = 1 / 64 := by unfold wordAbs wQ; norm_num
 private theorem e600 : wordAbs w600.toNat = 600 := by unfold wordAbs w600; norm_num
 private theorem eMn : wordAbs wMn.toNat = 2 ^ (-1022 : ℤ) := by unfold wordAbs wMn; norm_num
 private theorem e34 : wordAbs w34.toNat = 1 / 2 ^ 34 := by unfold wordAbs w34; norm_num
@@ -299,7 +299,7 @@ theorem kDM_near (hE : anyTabOK E = true) (hI : L64Inst W c1h c1l c2h c2l c3 c4 
     (hP : l64PolyOK7 [c1h + c1l, c2h, c3, c4, c5, c6, c7] = true) (htab2 : l2mLhOK W.R W.Lh W.Ll = true) {m : Mode}
     (hm : m = .down ∨ m = .up ∨ m = .towardZero) (hn : n ≤ 1) (hT : TabM T n) (fx : Fin64 x) (h0 : 0 < val x) :
     ExecFloat.Binary.isNaN (kDM m T E W n x) = true ∨ Close64 (kDM m T E W n x) (kR n (val x)) 0 := by
-  obtain ⟨a1, a2⟩ := cmpP fx h0 (c := wQ) (by decide) e14
+  obtain ⟨a1, a2⟩ := cmpP fx h0 (c := wQ) (by decide) e64
   obtain ⟨b1, b2⟩ := cmpP fx h0 (c := w600) (by decide) e600
   obtain ⟨c1, c2⟩ := cmpP fx h0 (c := wMn) (by decide) eMn
   obtain ⟨d1, d2⟩ := cmpP fx h0 (c := wMx) (by decide) eMx
@@ -336,7 +336,6 @@ theorem kDM_near (hE : anyTabOK E = true) (hI : L64Inst W c1h c1l c2h c2l c3 c4 
     by_cases hl : (bw x - wMn).toNat < (w60 - wMn).toNat
     · rw [ite_eq_left hl]
       obtain ⟨g1, g2⟩ := (in_range (by decide)).1 hl
-      rw [ite_eq_left g2]
       obtain ⟨i0, i1⟩ := k1_inv h0
       exact .inr (c0 (rcpM_spec hm fx (c2 (not_lt.2 g1)) ((cmpP fx h0 (c := w60) (by decide) e60).1 g2) i0 i1))
     · rw [ite_eq_right hl]; exact top.symm
@@ -357,7 +356,7 @@ theorem keDM_near (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
   by_cases h : (bw x - wQ).toNat < (wInf - wQ).toNat
   · rw [ite_eq_left h]
     obtain ⟨g1, g2⟩ := (in_range (by decide)).1 h
-    have q := (cmpP fx h0 (c := wQ) (by decide) e14).2 (not_lt.2 g1)
+    have q := (cmpP fx h0 (c := wQ) (by decide) e64).2 (not_lt.2 g1)
     obtain ⟨a1, a2⟩ := u32 fx h0
     right
     by_cases h3 : (bw x).toNat < w32.toNat
