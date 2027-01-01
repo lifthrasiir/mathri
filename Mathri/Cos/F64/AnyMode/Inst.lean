@@ -5,6 +5,7 @@ The binary64 `cos` with FMA outside round-to-nearest, in the caller's mode on ev
 -/
 module
 
+public import Mathri.Sin.F64.AnyMode.FullV
 public import Mathri.Cos.F64.AnyMode.FullSpec
 public import Mathri.Sin.F64.TableData
 import Mathri.Sin.F64.CR.FastTable
@@ -52,6 +53,9 @@ def altDir : AltDir64 where
     rw [ahCRFn_runM, Erased.out_mk]
     exact ahCosCR_spec T_ok d1TabCR_ok hm hx hl
   theorem_ := "Mathri.Cos.F64.AnyMode.Inst.altDir"
+  spmd := some ⟨ahCRVFn T.ws true "mathri_cos_cr_any", fun m hm x hx hl _ => by
+    rw [ahCRVFn_runM, Erased.out_mk]
+    exact ahCosCR_spec T_ok d1TabCR_ok hm hx hl⟩
 
 set_option compiler.extract_closed false in
 /-- `mathri_cos_in` in the caller's mode. -/

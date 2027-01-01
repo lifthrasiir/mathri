@@ -23,7 +23,7 @@ With FMA the `pN` run one short program each [below 2<sup>20</sup>](#the-pn-prog
 * a three-part Cody–Waite reduction below 2<sup>30</sup>;
 * a 1152-bit Payne–Hanek reduction above it. Its product with the 192-bit window of `1/π` is in 32-bit halves, as the SPMD versions need; the scalar C has it on 64-bit words, by a proved rewriting (`phRule`, [`Mathri/Emit/Lower/PayneHanek.lean`](../Mathri/Emit/Lower/PayneHanek.lean)).
 
-`mathri_sin_cr` with FMA has two stages. Its first stage, on `2^-26 ≤ |x| < 2^30`, is described [below](#the-first-stage-of-cr). On the 0.5% of the inputs where its tests fail, and outside that range, it calls the second stage out of line: the whole program `mathri_sin_cr_dd` (a work version), which runs a double-double kernel with Ziv's test, then an accurate path, an integer reduction and kernel, only on rare inputs. The vector versions run the second stage lane by lane.
+`mathri_sin_cr` with FMA has two stages. Its first stage, on `2^-26 ≤ |x| < 2^30`, is described [below](#the-first-stage-of-cr). Outside that range a [far stage](#the-far-stage-of-cr) takes over. On the 0.5% of the inputs where a test of either fails, the program calls the second stage out of line: the whole program `mathri_sin_cr_dd` (a work version), which runs a double-double kernel with Ziv's test, then an accurate path, an integer reduction and kernel, only on rare inputs. The vector versions run the second stage lane by lane.
 
 ### The first stage of `cr`
 
@@ -57,6 +57,10 @@ Its effect together with that of the [second stage's narrower test](#the-test-of
 | `cospi` | 41.0 / 18.2 | 33.6 / 18.3 | 24.0 / 9.2 | 69.1 / 5.2 | 52.7 / 3.4 |
 | `tan` | 69.4 / 54.2 | 59.3 / 30.2 | 34.5 / 15.8 | 108.4 / 9.2 | 66.4 / 5.0 |
 | `tanpi` | 50.6 / 41.5 | 57.7 / 29.8 | 32.7 / 14.7 | 102.7 / 8.3 | 67.6 / 4.8 |
+
+### The far stage of `cr`
+
+`farFn` ([`Mathri/Sin/F64/CR/Far.lean`](../Mathri/Sin/F64/CR/Far.lean)): below the first stage's range the result is `x`, or `1` for `cos`. From `2^30` up it is `h + l` of the [Payne–Hanek reduction and the kernel for any rounding mode](#directed-rounding-modes), with a test `408·2^-69` wide for an error of `371·2^-69`. It is a call of its own, not cold, so a vector runs it once on its lanes there.
 
 ### The test of the second stage
 
@@ -139,7 +143,7 @@ With FMA, `sin` has another program for round-down, round-up and round-toward-ze
 * for `|x| < 2^29`, `k` is the integer nearest to `x·128/π`, taken from the word of `x·128/π + 1.5·2^36`, where the last bits hold the fraction, plus one half: the nearest within 2<sup>-16</sup> in every mode, where the usual shift by `1.5·2^52` would round in the direction of the mode. `x - k·π/128` takes three parts of `π/128`, the first two products exact, and is `rh + rl`;
 * from 2<sup>29</sup> on, `rh + rl` comes from the Payne–Hanek reduction of round-to-nearest, which is in integers but for its last steps, and those hold in every mode ([`PHF.lean`](../Mathri/Sin/F64/AnyMode/PHF.lean));
 * the table row `k mod 256` and short polynomials give `h + l`. The polynomials take `rh` alone ([`Head.lean`](../Mathri/Sin/F64/AnyMode/Head.lean)) and are ready before `rl` is, which enters the last sums only. That leaves out about `sin a·rh·rl` (`ah_turn`), and `h + l` is within 305·2<sup>-69</sup> of `sin x`, relatively, in every mode below 2<sup>29</sup> (`ahHL_low`), and within 371·2<sup>-69</sup> above (`ahHL_high`), where `rl` may be twice as large;
-* `p0` returns `fixDD h l`, which is faithful (`ahSin_spec`); `p2`, `p9` and `p26` return the sum `h + l`, within 4 ulps in any mode (`ahSin_sum`); `cr` returns `h + l` if the interval of the error rounds to one value in the mode (`ahSinCR_spec`); and `_in` takes its ends from `h + l` with its own test, and its integer accurate path where that does not decide (`ahSinIn_spec`).
+* `p0` returns `fixDD h l`, which is faithful (`ahSin_spec`); `p2`, `p9` and `p26` return the sum `h + l`, within 4 ulps in any mode (`ahSin_sum`); `cr` returns `h + l` if the interval of the error rounds to one value in the mode (`ahSinCR_spec`), and below 2<sup>-27</sup> `x - 2^-60·x` by one FMA; its vectors run the same function with one test for the lanes in `[2^-27, 2^29)` (`ahCRVFn`, [`FullV.lean`](../Mathri/Sin/F64/AnyMode/FullV.lean)); and `_in` takes its ends from `h + l` with its own test, and its integer accurate path where that does not decide (`ahSinIn_spec`).
 
 About 0.5% of the inputs of `cr` fail that test. They take the end of `mathri_sin_in` that the mode selects (`Mathri.Dir64.isRound`), which runs in round-to-nearest. The exception flags of `cr` come from the ends and the arguments there, with no run of the round-to-nearest program (`MATHRI_RM_DIR` in c/internal.h). Without FMA, `mathri_sin_in` (`inNoFma`) runs the kernels of `mathri_sin_cr` without FMA with its own tests ([below](#without-fma)). `tools/check_c64.py` tests them in each mode against MPFR on random inputs and on CORE-MATH's hard cases with their neighbours (`tests/random_sin64.c`), the SPMD versions against the scalar function (`tests/driver.c modes`), and the flags on sampled inputs (`tests/driver.c flags`).
 

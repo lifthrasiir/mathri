@@ -1667,6 +1667,7 @@ public import Mathri.Log2.F64.CR.FastData
 public import Mathri.Log2.F64.CR.Gen
 public import Mathri.Sin.F64.AnyMode.Full
 public import Mathri.Sin.F64.AnyMode.FullSpec
+public import Mathri.Sin.F64.AnyMode.FullV
 public import Mathri.Sin.F64.AnyMode.Head
 public import Mathri.Sin.F64.AnyMode.HeadReal
 public import Mathri.Sin.F64.AnyMode.PHF
