@@ -57,6 +57,19 @@ theorem fnTail_run (T : List (BitVec 32)) (U : Hi) (slow : Fn1) (cold name : Str
   · rfl
   · exact slow.cold_eval cold (v# 2) _
 
+private theorem sign_bit (u : BitVec 32) :
+    u &&& 0x80000000#32 = if u.toNat < 2 ^ 31 then 0#32 else 0x80000000#32 := by
+  have e : 0x80000000#32 = BitVec.twoPow 32 31 := by decide
+  rw [e, BitVec.and_twoPow]
+  have h : u.getLsbD 31 = decide (2 ^ 31 ≤ u.toNat) := by
+    have := BitVec.msb_eq_decide u
+    rw [BitVec.msb_eq_getLsbD_last] at this
+    simpa using this
+  rw [h]
+  by_cases c : u.toNat < 2 ^ 31
+  · rw [ite_eq_left c, ite_eq_right (by simpa using c)]
+  · rw [ite_eq_right c, ite_eq_left (by simpa using c)]
+
 /-- `±RN(π/2)` is faithful from `2^26` on. -/
 private theorem huge {x : Binary32} (fx : Fin32 x) (h : 0x4c800000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31) :
     Fin32 (ExecFloat.Binary.ofNatBits (tailW (wordOf x)).toNat : Binary32) ∧
@@ -92,14 +105,8 @@ private theorem huge {x : Binary32} (fx : Fin32 x) (h : 0x4c800000 ≤ ExecFloat
     rw [ite_eq_right hl, ← hwx]
     generalize wordOf x = u
     split_ifs with hs
-    · have : u &&& 0x80000000#32 = 0#32 := by
-        have hs : u < 0x80000000#32 := BitVec.lt_def.2 hs
-        clear * - hs; bv_decide
-      rw [this]; rfl
-    · have : u &&& 0x80000000#32 = 0x80000000#32 := by
-        have hs : ¬ u < 0x80000000#32 := fun h => hs (BitVec.lt_def.1 h)
-        clear * - hs; bv_decide
-      rw [this]; rfl
+    · rw [sign_bit, ite_eq_left hs]; rfl
+    · rw [sign_bit, ite_eq_right hs]; rfl
   rw [ew]
   norm_num at hi p1 p2 v1 v2
   split_ifs with hs
