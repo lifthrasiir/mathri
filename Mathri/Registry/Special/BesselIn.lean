@@ -10,6 +10,7 @@ public import Mathri.Special.BesselIn.F32.P0.Inst
 public import Mathri.Special.BesselIn.F32.P0.Any
 public import Mathri.Special.BesselIn.F64.Promise
 public import Mathri.Special.BesselIn.F64.P0.Inst
+public import Mathri.Special.BesselIn.F64.AnyMode.Inst
 
 @[expose] public section
 
@@ -80,5 +81,8 @@ def besselInEntries : Entries where
   altModes32 := [BesselIn.F32.P0.Any.i0AltFma, BesselIn.F32.P0.Any.i1AltFma, BesselIn.F32.P0.Any.i2AltFma]
   altModes32NoFma := [BesselIn.F32.P0.Any.i0AltNoFma, BesselIn.F32.P0.Any.i1AltNoFma,
     BesselIn.F32.P0.Any.i2AltNoFma]
+  -- what the binary64 programs with FMA run outside round-to-nearest
+  tryModes := [BesselIn.F64.AnyMode.i0Try, BesselIn.F64.AnyMode.i1Try, BesselIn.F64.AnyMode.i2Try,
+    BesselIn.F64.AnyMode.i0eTry, BesselIn.F64.AnyMode.i1eTry]
 
 end Mathri.Registry

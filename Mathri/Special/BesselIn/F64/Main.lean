@@ -63,11 +63,11 @@ theorem kO : Fin64 (d64 wOne) ∧ val (d64 wOne) = 1 := by
   exact ⟨f, by rw [show val (d64 wOne) = _ from v]; push_cast; rfl⟩
 theorem k0 : Fin64 (d64 0) ∧ val (d64 0) = 0 := sp64_zero64
 
-private theorem baseI : baseOK 32784 47 115 = true := by decide +kernel
-private theorem base_lo : (dq (32784 * 2 ^ 47) : ℝ) ≤ ((3 : ℕ) : ℝ) := by
+theorem baseI : baseOK 32784 47 115 = true := by decide +kernel
+theorem base_lo : (dq (32784 * 2 ^ 47) : ℝ) ≤ ((3 : ℕ) : ℝ) := by
   have h : dq (32784 * 2 ^ 47) ≤ 3 := by decide +kernel
   exact_mod_cast h
-private theorem base_hi : (35 : ℝ) ≤ dq ((32784 + 115) * 2 ^ 47) := by
+theorem base_hi : (35 : ℝ) ≤ dq ((32784 + 115) * 2 ^ 47) := by
   have h : 35 ≤ dq ((32784 + 115) * 2 ^ 47) := by decide +kernel
   exact_mod_cast h
 

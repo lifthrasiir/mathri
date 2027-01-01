@@ -398,6 +398,20 @@ theorem cellM_spec (m : Mode) {F : ℝ → ℝ} {ws : List ℕ} {wc w0 w1 δ a t
 
 /-! ## The rows together -/
 
+/-- The `n` rows from `a` on: the check in parts. -/
+def rowsMOKc (T : List (BitVec 64)) (base sh δ a n : ℕ) : Bool :=
+  (List.range n).all fun i => rowMOK (rowW T (rowS (a + i)) (rowS (a + i))) (rwAt T (rowS (a + i)) 12) ((base + (a + i)) * 2 ^ sh)
+    ((base + (a + i) + 1) * 2 ^ sh) δ
+
+theorem rowsMOKc_add {T : List (BitVec 64)} {base sh δ a n : ℕ} (h : rowsMOK T base sh δ a = true) (h' : rowsMOKc T base sh δ a n = true) :
+    rowsMOK T base sh δ (a + n) = true := by
+  simp only [rowsMOK, rowsMOKc, List.all_eq_true, List.mem_range] at *
+  intro j hj
+  by_cases c : j < a
+  · exact h j c
+  · have := h' (j - a) (by omega)
+    rwa [Nat.add_sub_cancel' (not_lt.1 c)] at this
+
 theorem rowsMOK_at {T : List (BitVec 64)} {base sh δ N : ℕ} (h : rowsMOK T base sh δ N = true) {j : ℕ} (hj : j < N) :
     rowMOK (rowW T (rowS j) (rowS j)) (rwAt T (rowS j) 12) ((base + j) * 2 ^ sh) ((base + j + 1) * 2 ^ sh) δ = true := by
   simp only [rowsMOK, List.all_eq_true, List.mem_range] at h; exact h j hj

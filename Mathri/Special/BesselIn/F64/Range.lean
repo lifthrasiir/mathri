@@ -27,13 +27,13 @@ variable {T : List (BitVec 64)} {n : ℕ} {x : Binary64}
 
 theorem absU (x : Binary64) : (bw x &&& 0x7fffffffffffffff#64).toNat = ExecFloat.Binary.toNatBits x % 2 ^ 63 := sp64_absW x
 
-private theorem ofW_abs (x : Binary64) : ofW (bw x &&& 0x7fffffffffffffff#64) = ExecFloat.Binary.abs x := by
+theorem ofW_abs (x : Binary64) : ofW (bw x &&& 0x7fffffffffffffff#64) = ExecFloat.Binary.abs x := by
   rw [ofW, absU, ← abs_eq_word]
 
 theorem ofW_bw (x : Binary64) : ofW (bw x) = x := by
   unfold ofW; rw [show (bw x).toNat = ExecFloat.Binary.toNatBits x from sp64_bits x, ExecFloat.Binary.ofNatBits_toNatBits]
 
-private theorem sgnU (x : Binary64) : bw x &&& wSgn = if ExecFloat.Binary.toNatBits x < 2 ^ 63 then 0#64 else wSgn :=
+theorem sgnU (x : Binary64) : bw x &&& wSgn = if ExecFloat.Binary.toNatBits x < 2 ^ 63 then 0#64 else wSgn :=
   sp64_sign_mask _ (toNatBits_lt64 x)
 
 /-- `|x|` against the value of a word. -/
@@ -43,12 +43,12 @@ theorem cmpW (fx : Fin64 x) {c : BitVec 64} (hc : 2 ^ 52 ≤ c.toNat) {q : ℝ} 
   rw [absU, ← e]
   exact ⟨fun h => ((word_cmp fx hc).1 h).le, fun h => word_ge fx hc h⟩
 
-private theorem e31 : wordAbs w31.toNat = 31 := by unfold wordAbs w31; norm_num
-private theorem eOv : wordAbs wOv.toNat = 716 := by unfold wordAbs wOv; norm_num
-private theorem eT : wordAbs wT.toNat = 1 / 2 ^ 30 := by unfold wordAbs wT; norm_num
-private theorem eTe : wordAbs wTe.toNat = 1 / 2 ^ 55 := by unfold wordAbs wTe; norm_num
-private theorem e58 : wordAbs w58.toNat = 2 ^ 58 := by unfold wordAbs w58; norm_num
-private theorem e500 : wordAbs w500.toNat = 2 ^ 500 := by
+theorem e31 : wordAbs w31.toNat = 31 := by unfold wordAbs w31; norm_num
+theorem eOv : wordAbs wOv.toNat = 716 := by unfold wordAbs wOv; norm_num
+theorem eT : wordAbs wT.toNat = 1 / 2 ^ 30 := by unfold wordAbs wT; norm_num
+theorem eTe : wordAbs wTe.toNat = 1 / 2 ^ 55 := by unfold wordAbs wTe; norm_num
+theorem e58 : wordAbs w58.toNat = 2 ^ 58 := by unfold wordAbs w58; norm_num
+theorem e500 : wordAbs w500.toNat = 2 ^ 500 := by
   unfold wordAbs w500
   rw [show (2 : ℝ) ^ 500 = 2 ^ (500 : ℤ) by norm_cast]; norm_num
 
@@ -80,7 +80,7 @@ private theorem neg_close {v : Binary64} {r : ℝ} (h : Close64 v r 0) : Close64
     · rw [ite_eq_right (by linarith only [h]), ite_eq_left (by linarith only [h])]; decide +kernel
 
 /-- The sign of `x` on a result for `|x|`. -/
-private theorem signed (fx : Fin64 x) {v : Binary64} {R : ℝ → ℝ} (hR : ∀ t, R (-t) = -R t) (h : Close64 v (R |val x|) 0) :
+theorem signed (fx : Fin64 x) {v : Binary64} {R : ℝ → ℝ} (hR : ∀ t, R (-t) = -R t) (h : Close64 v (R |val x|) 0) :
     Close64 (ofW (bw v ^^^ (bw x &&& wSgn))) (R (val x)) 0 := by
   rw [sgnU]
   by_cases hs : ExecFloat.Binary.toNatBits x < 2 ^ 63
@@ -90,13 +90,13 @@ private theorem signed (fx : Fin64 x) {v : Binary64} {R : ℝ → ℝ} (hR : ∀
     have := neg_close h
     rwa [abs_of_nonpos ((val_word_sign x fx).2.1 (not_lt.1 hs)), hR, neg_neg] at this
 
-private theorem iR_even (hn : n = 0 ∨ n = 2) (x : ℝ) : iR n x = iR n |x| := by
+theorem iR_even (hn : n = 0 ∨ n = 2) (x : ℝ) : iR n x = iR n |x| := by
   rw [iR_eq, iR_eq, sq_abs]
   rcases hn with rfl | rfl
   · rw [pow_zero, pow_zero]
   · rw [div_pow, div_pow, sq_abs]
 
-private theorem iR_odd (x : ℝ) : iR 1 (-x) = -iR 1 x := by rw [iR_eq, iR_eq, neg_sq]; ring
+theorem iR_odd (x : ℝ) : iR 1 (-x) = -iR 1 x := by rw [iR_eq, iR_eq, neg_sq]; ring
 
 theorem i0eR_eq (x : ℝ) : i0eR x = lapI 0 0 |x| := by
   rw [i0eR, iR_even (.inl rfl), iR_eq_lap, pow_zero, one_mul, ← mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, one_mul]
@@ -244,7 +244,7 @@ theorem ieF_nan (b : Bool) (T : List (BitVec 64)) (n : ℕ) (hx : ExecFloat.Bina
   rw [ite_eq_right (not_lt.2 h.le), ite_eq_left h]
   exact sp64_isNaN_nan
 
-private theorem infU {s : Binary64} (hs : s = inf64 ∨ s = ninf64) : bw s &&& 0x7fffffffffffffff#64 = wInf := by
+theorem infU {s : Binary64} (hs : s = inf64 ∨ s = ninf64) : bw s &&& 0x7fffffffffffffff#64 = wInf := by
   rcases hs with rfl | rfl <;> decide +kernel
 
 theorem iF_inf (b : Bool) (T : List (BitVec 64)) (K : Ker64) (n : ℕ) {s : Binary64} (hs : s = inf64 ∨ s = ninf64) :
