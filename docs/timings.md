@@ -63,8 +63,8 @@ libraries' functions, on the same inputs, each through a pointer to it:
 - before and after each chunk a gauge (below) that tells whether the process had a free core of the right kind. A
   chunk without two undisturbed repetitions that agree within 3% is timed again, for a while;
 - every build run once, then all of them again in the same order (`tools/bench_table.py`, `RUNS`: 2, on Linux 3), on
-  Linux once more with fixed addresses, each run from a
-  new copy of the program, then up to three times more the functions of which the best two runs do not agree within 10%; and the
+  Linux once more with fixed addresses, each run with Mathri's objects linked in another order (the first in that of
+  the sources, the others in random ones, the same in every bench), then up to three times more the functions of which the best two runs do not agree within 10%; and the
   minimum of the runs. Now and then a function is slow for all of a launch, up to 4.6 times, on an idle machine and by
   the core's counter too ([below](#slow-launches)).
 
@@ -105,8 +105,11 @@ random addresses, one with fixed ones, and the minimum.
 
 The order in which the objects are linked matters too, and no number of launches shows it: with the same objects,
 `mathri_atan_in` in round-down has a latency of 266 cycles in every launch of one program, and 90 in those of four
-others that differ only in the order of linking. `tools/bench_table.py` links once, so a function that is slower than
-before only there, mostly in the directed modes, is to be timed in other orders before it counts as slower.
+others that differ only in the order of linking. On the M4 `mathri_cexp2_pe3` without FMA takes 82 cycles an element
+instead of 54 where its code is in certain 4 KB of every 16 KB, whatever its alignment. Such functions are few: over six random
+orders, the slowest was within 4% of the fastest for 99% of the latencies of 122 programs, and within 8% for 99% of the
+throughputs. The place of a function in a program is the matter of whoever links it, so the library cannot choose it.
+Hence each run has an order of its own. The timings before 2027-01-01 are of one order, but for those taken again.
 
 ### A busy machine
 

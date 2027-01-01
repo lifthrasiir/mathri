@@ -10,7 +10,9 @@ Mathri is compared with), the mode RN, RD, RU or RZ (default: all twelve). Build
 bench_table for each config (-DMATHRI_BENCH_RM=FE_* and -frounding-math in the directed modes), then runs
 every config once, all of them again in the same order (RUNS times in all, default 3 on Linux, else 2), on Linux
 once more without the randomization of addresses (FIXED=0: not), then up to EXTRA=3 times more the
-functions of which the best two undisturbed runs do not agree within 10%, and writes
+functions of which the best two undisturbed runs do not agree within 10%. Each run links Mathri's objects in
+another order, as the addresses alone make a few functions much slower: run 1 in that of the sources, run i in
+a random one, the same in every bench. It writes
   OUTDIR/merged.tsv    `library family function config domain latency throughput`, core cycles, the
                        minimum over the runs, for tools/doc_tables.py;
   OUTDIR/noisy.tsv     the cells of merged.tsv that no run timed undisturbed, with the percentage of the best
@@ -34,6 +36,7 @@ LIBS=DIR (default build/bench-libs; none is needed).
 import concurrent.futures
 import ctypes
 import os
+import random
 import re
 import shlex
 import shutil
@@ -108,27 +111,49 @@ class Bench:
         d = self.out / f'lib-{build}'
         flags = ['-O3', '-DMATHRI_IMPLS=1', *(['-DMATHRI_NO_FMA'] if build == 'nofma' else []), *self.xcflags,
                  '-std=c99', '-ffp-contract=off', '-fno-math-errno', '-Wno-psabi']
-        dirs = ('impl', 'shared', 'table', 'complex', 'special', 'special/impl', 'special/shared', 'special/table')
-        srcs = [self.c / 'impls.c'] + [f for s in dirs for f in sorted((self.c / s).glob('*.c'))]
+        srcs = self.sources()
         lib, stamp = d / 'libmathri.a', d / 'flags.txt'
         sig = repr((self.cc, flags, str(self.c)))
         newest = max(f.stat().st_mtime for f in [*srcs, *self.c.rglob('*.h'), *self.c.glob('**/inline/*')])
         if lib.exists() and stamp.exists() and stamp.read_text(encoding='utf-8') == sig and lib.stat().st_mtime > newest:
             return lib  # of a run with KEEP=1
         shutil.rmtree(d, ignore_errors=True)
-        objs, cmds = [], []
-        for f in srcs:
-            o = d / f.relative_to(self.c).with_suffix('.o')
+        objs, cmds = self.objects(build, srcs), []
+        for f, o in zip(srcs, objs):
             o.parent.mkdir(parents=True, exist_ok=True)
-            objs.append(o)
             cmds.append([*self.cc, *flags, '-c', f, '-o', o])
         self.log(f'compiling {len(cmds)} files of the {build} build')
         self.each(cmds)
-        # In parts, as Windows' command lines are short and Apple's ar reads no @file; q, not r, as r would
-        # replace impls.o by special/impls.o.
+        self.archive(lib, objs)
+        stamp.write_text(sig, encoding='utf-8')
+        return lib
+
+    def sources(self):
+        dirs = ('impl', 'shared', 'table', 'complex', 'special', 'special/impl', 'special/shared', 'special/table')
+        return [self.c / 'impls.c'] + [f for s in dirs for f in sorted((self.c / s).glob('*.c'))]
+
+    def objects(self, build, srcs):
+        return [self.out / f'lib-{build}' / f.relative_to(self.c).with_suffix('.o') for f in srcs]
+
+    def archive(self, lib, objs):
+        """In parts, as Windows' command lines are short and Apple's ar reads no @file; q, not r, as r would
+        replace impls.o by special/impls.o."""
+        lib.unlink(missing_ok=True)
         for i in range(0, len(objs), 256):
             run([self.ar, 'qcs' if i + 256 >= len(objs) else 'qc', lib, *objs[i:i + 256]])
-        stamp.write_text(sig, encoding='utf-8')
+
+    def ordered(self, build, r):
+        """The library of run r: its objects in the order of the sources, then in random ones."""
+        d = self.out / f'lib-{build}'
+        if r == 1:
+            return d / 'libmathri.a'
+        lib = d / f'order{r}.a'
+        if not lib.exists():
+            for f in d.glob('order*.a'):
+                f.unlink()  # of the run before
+            objs = self.objects(build, self.sources())
+            random.Random(r).shuffle(objs)
+            self.archive(lib, objs)
         return lib
 
     def complex_impls(self):
@@ -143,21 +168,32 @@ class Bench:
         return self.out / f'bt-{config}{EXE}'
 
     def build(self):
-        libs = {b: self.library(b) for b in ('fma', 'nofma') if any(c.startswith(b + '-') for c in self.configs)}
+        for b in ('fma', 'nofma'):
+            if any(c.startswith(b + '-') for c in self.configs):
+                self.library(b)
         self.complex_impls()
         d = Path(os.environ.get('LIBS') or ROOT / 'build/bench-libs')
-        extra = {'fma': [libs.get('fma')], 'nofma': ['-DMATHRI_NO_FMA', libs.get('nofma')],
-                 'libs': ['-DMATHRI_BENCH_LIBS'] + [a for l, m in LIBS.items() if (d / f'lib{l}.a').exists()
-                                                    for a in (f'-DMATHRI_BENCH_{m}', d / f'lib{l}.a')]}
+        self.libs = {m: d / f'lib{l}.a' for l, m in LIBS.items() if (d / f'lib{l}.a').exists()}
+        defs = {'fma': [], 'nofma': ['-DMATHRI_NO_FMA'],
+                'libs': ['-DMATHRI_BENCH_LIBS', *(f'-DMATHRI_BENCH_{m}' for m in self.libs)]}
         cmds = []
         for config in self.configs:
             b, m = config.split('-')
             rm = [f'-DMATHRI_BENCH_RM={MODES[m]}', '-frounding-math'] if MODES[m] else []
             cmds.append([*self.cc, '-O3', *self.xcflags, '-std=gnu99', '-ffp-contract=off', '-fno-math-errno',
-                         '-Wno-psabi', *rm,
-                         f'-I{self.c}', f'-I{self.out}', ROOT / 'tests/bench_table.c', *extra[b], '-lm',
-                         '-o', self.binary(config)])
+                         '-Wno-psabi', *rm, *defs[b],
+                         f'-I{self.c}', f'-I{self.out}', '-c', ROOT / 'tests/bench_table.c',
+                         '-o', self.binary(config).with_suffix('.o')])
         self.each(cmds)
+        for config in self.configs:
+            self.link(config, 1, self.binary(config))
+
+    def link(self, config, r, exe):
+        """The bench of a config with the library of run r. -O3 is for the linker too: Apple's merges identical
+        functions only with it."""
+        b = config.split('-')[0]
+        libs = self.libs.values() if b == 'libs' else [self.ordered(b, r)]
+        run([*self.cc, '-O3', *self.xcflags, self.binary(config).with_suffix('.o'), *libs, '-lm', '-o', exe])
 
     def domains(self):
         lines = set()
@@ -167,11 +203,12 @@ class Bench:
 
     def time(self, r, config, filt, fixed=False):
         """Run r of a config, on the functions of filt; fixed: without the randomization of addresses."""
-        # A new copy each time: some functions are slow for all of a launch, now and then. On x86 that depends on the
+        # Linked again in each run, in another order, and a new file each time: some functions are slow for all of a launch, now and then. On x86 that depends on the
         # addresses the launch gets. Without their randomization all launches get the same ones, which are good
-        # for most functions but bad for some: one such launch among several others.
+        # for most functions but bad for some: one such launch among several others. Where a function is slow for
+        # its place in the program, all launches are.
         exe = self.out / f'bt-{config}.run{r}{EXE}'
-        shutil.copy2(self.binary(config), exe)
+        self.link(config, r, exe)
         self.log(f'run {r} {config}' + (', fixed addresses' if fixed else '')
                  + (f': {filt.count("=")} functions again' if filt != self.filt else ''))
         env = dict(os.environ)
