@@ -2658,6 +2658,7 @@ public import Mathri.Erfc.F64.AnyMode.NoFma.Tail
 public import Mathri.Erfc.F64.AnyMode.NoFma.TailRun
 public import Mathri.Erfc.F64.AnyMode.NoFma.TailSpec
 public import Mathri.Erfc.F64.Row.Spec
+public import Mathri.Exp.F32.AnyMode.Inst
 public import Mathri.Exp.F32.CR.Err
 public import Mathri.Exp.F32.CR.FastFn
 public import Mathri.Exp.F32.CR.FastSpec
@@ -2676,9 +2677,11 @@ public import Mathri.Exp.F32.Kernel
 public import Mathri.Exp.F32.NearTab
 public import Mathri.Exp.F32.NoFma.PnFn
 public import Mathri.Exp.F32.NoFma.PnRed
+public import Mathri.Exp.F32.P0.AnySpec
 public import Mathri.Exp.F32.P0.DirSpec
 public import Mathri.Exp.F32.P0.Fn
 public import Mathri.Exp.F32.P0.Gen
+public import Mathri.Exp.F32.P0.GenAny
 public import Mathri.Exp.F32.P0.GenDir
 public import Mathri.Exp.F32.P0.GenDirScalar
 public import Mathri.Exp.F32.P0.GenTab
@@ -2792,6 +2795,7 @@ public import Mathri.Exp.F64.Quick
 public import Mathri.Exp.F64.QuickInst
 public import Mathri.Exp.Promise
 public import Mathri.Exp.Spec
+public import Mathri.Exp10.F32.AnyMode.Inst
 public import Mathri.Exp10.F32.CR.FastFn
 public import Mathri.Exp10.F32.CR.FastSpec
 public import Mathri.Exp10.F32.CR.Fn
@@ -2814,8 +2818,10 @@ public import Mathri.Exp10.F32.Inst
 public import Mathri.Exp10.F32.NearTab
 public import Mathri.Exp10.F32.NoFma.PnFn
 public import Mathri.Exp10.F32.NoFma.PnRed
+public import Mathri.Exp10.F32.P0.AnySpec
 public import Mathri.Exp10.F32.P0.DirSpec
 public import Mathri.Exp10.F32.P0.Gen
+public import Mathri.Exp10.F32.P0.GenAny
 public import Mathri.Exp10.F32.P0.GenDir
 public import Mathri.Exp10.F32.P0.GenDirScalar
 public import Mathri.Exp10.F32.P0.GenTab
@@ -2904,6 +2910,10 @@ public import Mathri.Exp10.Spec
 public import Mathri.Exp2.F32.AnyMode.CREnds
 public import Mathri.Exp2.F32.AnyMode.CRSel
 public import Mathri.Exp2.F32.AnyMode.Direct
+public import Mathri.Exp2.F32.AnyMode.Inst
+public import Mathri.Exp2.F32.AnyMode.SchAny
+public import Mathri.Exp2.F32.AnyMode.Tab32
+public import Mathri.Exp2.F32.AnyMode.TabAny
 public import Mathri.Exp2.F32.CR.Err
 public import Mathri.Exp2.F32.CR.Fn
 public import Mathri.Exp2.F32.CR.Gen
@@ -2918,12 +2928,14 @@ public import Mathri.Exp2.F32.Fn
 public import Mathri.Exp2.F32.Inst
 public import Mathri.Exp2.F32.Kernel
 public import Mathri.Exp2.F32.NoFma.PnPoly
+public import Mathri.Exp2.F32.P0.AnySpec
 public import Mathri.Exp2.F32.P0.Core
 public import Mathri.Exp2.F32.P0.DirSpec
 public import Mathri.Exp2.F32.P0.Err
 public import Mathri.Exp2.F32.P0.FastAll
 public import Mathri.Exp2.F32.P0.Fn
 public import Mathri.Exp2.F32.P0.Gen
+public import Mathri.Exp2.F32.P0.GenAny
 public import Mathri.Exp2.F32.P0.GenDir
 public import Mathri.Exp2.F32.P0.GenDirScalar
 public import Mathri.Exp2.F32.P0.GenTab
@@ -3046,6 +3058,7 @@ public import Mathri.Exp2.Promise
 public import Mathri.Exp2.Spec
 public import Mathri.Exp2m1.F32.CR.Gen
 public import Mathri.Exp2m1.F32.CR.GenTab
+public import Mathri.Exp2m1.F32.CR.GenVec
 public import Mathri.Exp2m1.F32.CR.Ker
 public import Mathri.Exp2m1.F32.CR.Spec
 public import Mathri.Exp2m1.F32.CR.TMD
@@ -3056,6 +3069,7 @@ public import Mathri.Exp2m1.F32.IN.Gen
 public import Mathri.Exp2m1.F32.IN.Spec
 public import Mathri.Exp2m1.F32.Main
 public import Mathri.Exp2m1.F32.MainInt
+public import Mathri.Exp2m1.F32.P0.AnySpec
 public import Mathri.Exp2m1.F32.P0.DirSpec
 public import Mathri.Exp2m1.F32.P0.Gen
 public import Mathri.Exp2m1.F32.P0.GenDir
@@ -3151,6 +3165,7 @@ public import Mathri.Expm1.F32.CR.Fn
 public import Mathri.Expm1.F32.CR.Gen
 public import Mathri.Expm1.F32.CR.GenFma
 public import Mathri.Expm1.F32.CR.GenTab
+public import Mathri.Expm1.F32.CR.GenVec
 public import Mathri.Expm1.F32.CR.Main
 public import Mathri.Expm1.F32.CR.Nearest
 public import Mathri.Expm1.F32.CR.Parts
@@ -3164,6 +3179,7 @@ public import Mathri.Expm1.F32.IN.Fn
 public import Mathri.Expm1.F32.IN.Gen
 public import Mathri.Expm1.F32.IN.Outer
 public import Mathri.Expm1.F32.IN.Spec
+public import Mathri.Expm1.F32.P0.AnySpec
 public import Mathri.Expm1.F32.P0.Fn
 public import Mathri.Expm1.F32.P0.Gen
 public import Mathri.Expm1.F32.P0.Small
@@ -3279,6 +3295,7 @@ public import Mathri.Expm1.Real
 public import Mathri.Expm1.Spec
 public import Mathri.Exp10m1.F32.CR.Gen
 public import Mathri.Exp10m1.F32.CR.GenTab
+public import Mathri.Exp10m1.F32.CR.GenVec
 public import Mathri.Exp10m1.F32.CR.Shell
 public import Mathri.Exp10m1.F32.CR.Spec
 public import Mathri.Exp10m1.F32.CR.TMD
@@ -3291,6 +3308,7 @@ public import Mathri.Exp10m1.F32.IN.Fn
 public import Mathri.Exp10m1.F32.IN.Gen
 public import Mathri.Exp10m1.F32.IN.Spec
 public import Mathri.Exp10m1.F32.Kernel
+public import Mathri.Exp10m1.F32.P0.AnySpec
 public import Mathri.Exp10m1.F32.P0.DirSpec
 public import Mathri.Exp10m1.F32.P0.Gen
 public import Mathri.Exp10m1.F32.P0.GenDir
@@ -3427,6 +3445,7 @@ public import Mathri.F32.Sign
 public import Mathri.F32.Step
 public import Mathri.F32.Tight
 public import Mathri.F32.Quick
+public import Mathri.F32.Squeeze
 public import Mathri.F64.Abs
 public import Mathri.F64.Bits
 public import Mathri.F64.Cell
@@ -5838,6 +5857,7 @@ public import Mathri.Exp10m1.F32.CR.NoFma
 public import Mathri.Exp10m1.F32.WideKer
 public import Mathri.Exp10m1.F32.NoFma.WideKer
 public import Mathri.Exp10m1.F32.P0.GenTab
+public import Mathri.Exp10m1.F32.QuickInst
 public import Mathri.Exp2.F32.CR.ExpPoly
 public import Mathri.Exp2.F32.CR.FastM
 public import Mathri.Exp2.F32.CR.LowTab
@@ -5862,6 +5882,7 @@ public import Mathri.Exp2m1.F32.CR.NoFma
 public import Mathri.Exp2m1.F32.WideKer
 public import Mathri.Exp2m1.F32.NoFma.WideKer
 public import Mathri.Exp2m1.F32.P0.GenTab
+public import Mathri.Exp2m1.F32.QuickInst
 public import Mathri.Expm1.F32.CR.Tab
 public import Mathri.Expm1.F32.CR.TabSpec
 public import Mathri.Expm1.F32.CR.NoFma
@@ -5872,6 +5893,8 @@ public import Mathri.Expm1.F32.P0.DirSpec
 public import Mathri.Expm1.F32.WideKer
 public import Mathri.Expm1.F32.NoFma.WideKer
 public import Mathri.Expm1.F32.P0.GenTab
+public import Mathri.Expm1.F32.QuickInst
+public import Mathri.Expm1.F32.QuickLin
 public import Mathri.Sinh.F32.CR.HypData
 public import Mathri.Sinh.F32.CR.HypKer
 public import Mathri.Sinh.F32.CR.HypSpec

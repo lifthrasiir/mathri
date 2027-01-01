@@ -1,13 +1,11 @@
 /-
-`mathri_exp10f_p0_dir` is the directed-mode fallback of the binary32 exp10 family.
-The FMA version wraps the correctly rounded program in the family's ends. Without FMA the
-same ends are folded into the kernel test. Both use the same axiom as the correctly rounded
-program and are faithful in every rounding mode.
+`mathri_exp10f_p0_dir` without FMA is the directed-mode fallback of the binary32 exp10 family.
+The family's ends are folded into the kernel test. It uses the axiom of the correctly rounded
+program and is faithful in every rounding mode.
 -/
 module
 
 public import Mathri.Exp10.F32.P0.DirSpec
-public import Mathri.Exp10.F32.CR.GenFma
 public import Mathri.Exp10.F32.CR.NoFma
 public import Mathri.Exp2.F32.AnyMode.Direct
 import Mathri.F32.Bits
@@ -19,18 +17,6 @@ import Mathri.F32.Word
 namespace Mathri.Exp10.F32.P0.GenDir
 
 open Mathri.Exp10 Mathri.Exp2
-
-/-- `cr` with FMA inside the ends. -/
-def certified : CertifiedExp10f where
-  fn := e2FnGC 0x42160000 wHiT32 wLoT32 CR.GenFma.fn "exp10f_cr_core"
-    "mathri_exp10f_p0_dir"
-  p := 0
-  theorem_ := "Mathri.Exp10.F32.P0.GenDir.certified"
-  sound := exp10Spec32_rn (e10FnGC_spec CR.GenFma.spec _ _ .nearest)
-
-/-- `certified` is faithful in every rounding mode. -/
-theorem any (m : Mathri.IR.Mode) : Exp10Spec32 (certified.fn.runM m) 0 :=
-  e10FnGC_spec CR.GenFma.spec _ _ m
 
 open Mathri.IR Mathri.CellPoly FloatLib.Floats
 open Mathri.Exp

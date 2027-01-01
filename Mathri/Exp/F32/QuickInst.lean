@@ -1,6 +1,6 @@
 /-
 The programs of `expf` with the trivial results in front of their slow paths (`Mathri.Exp.expfQuick`):
-the scalar `mathri_expf_cr`, and the scalar programs of the `pN` tiers, whose fast path now starts at `2^-26`. The
+the scalar `mathri_expf_cr`, and the FMA-free scalar programs of the `pN` tiers, whose fast path now starts at `2^-26`. The
 SPMD versions keep their programs: with the block they are slower (their slow path has few branches).
 -/
 module
@@ -8,9 +8,6 @@ module
 public import Mathri.Exp.F32.Quick
 public import Mathri.Exp.F32.CR.GenTab
 public import Mathri.Exp.F32.CR.NoFma
-public import Mathri.Exp.F32.P0.GenTab
-public import Mathri.Exp.F32.P6.Gen
-public import Mathri.Exp.F32.P16.Gen
 public import Mathri.Exp.F32.P16.NoFma
 public import Mathri.Exp.F32.P20.Gen
 
@@ -43,14 +40,6 @@ def ofPN (c : CertifiedExpf) (H : ℕ) (hp : 0 ≤ c.p) (hH : wCPNear < H ∧ H 
   ⟨c.fn.quickAt (F32.rangeE wCPNear H) expfQuick (c.fn.name ++ "_scalar"), c.p, thm,
     expfQuick_sound (F32.quickAt_or c.fn _ hH.1 hH.2 (by decide) (by decide) ht) (a := .p c.p) hp c.sound⟩
 
-def p0 : CertifiedExpf := ofPN P0.GenTab.certified 0x42cff000 (by decide) (by decide) (fun _ _ _ => rfl)
-  "Mathri.Exp.F32.QuickInst.p0"
-def p6 : CertifiedExpf := ofPN P6.Gen.p6 0x42ae0000 (by decide) (by decide) (fun _ _ _ => rfl)
-  "Mathri.Exp.F32.QuickInst.p6"
-def p16 : CertifiedExpf := ofPN P16.Gen.p16 0x42ae0000 (by decide) (by decide) (fun _ _ _ => rfl)
-  "Mathri.Exp.F32.QuickInst.p16"
-def p20 : CertifiedExpf := ofPN P20.Gen.p20 0x42ae0000 (by decide) (by decide) (fun _ _ _ => rfl)
-  "Mathri.Exp.F32.QuickInst.p20"
 def p16NoFma : CertifiedExpf := ofPN P16.NoFma.certified 0x42ae0000 (by decide) (by decide)
   (fun _ _ _ => rfl) "Mathri.Exp.F32.QuickInst.p16NoFma"
 def p20NoFma : CertifiedExpf := ofPN P20.Gen.p20NoFma 0x42ae0000 (by decide) (by decide)
