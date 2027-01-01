@@ -53,6 +53,9 @@ Outside round-to-nearest `mathri_jincpif_p0_any` runs the scheme in the caller's
   (`Mathri/Special/Jincpi/F32/Dist.lean`). Below 1024 the two binary32 numbers around each zero are checked (`Cert/Dist.lean`). From there on `a` is
   `n + 1/4`, where the phase `φ ≈ 3/(8πa)` alone is the distance, or a multiple of its last place away from it, which is more than `φ`.
 
+Outside round-to-nearest, with FMA, `mathri_jincpi_p0` first tries `mathri_jincpi_p0_any` in the caller's mode (`F64/P0/Any.lean`). It decides below `2^-28` (1), from
+`2^55` to `2^678` (the last line above, `F64/BigK.lean`, `F64/Big.lean`) and from `2^715` on (0), and gives NaN elsewhere, where the program runs with the mode changed.
+
 ### Tests
 
 `tests/ext_jincpi.c` compares with MPFR in the four rounding modes, scalar and SPMD (`tools/check_ext.py`).
@@ -64,6 +67,7 @@ Outside round-to-nearest `mathri_jincpif_p0_any` runs the scheme in the caller's
     a < 2^-28      1, chosen by a select
     a < 255/16     a row of a table: J₁(πa) about a centre, as a pair, times (2/π)/a
     a ≥ 255/16     (2√2/π²)·a^(-3/2)·β·sin(πa + φ + 7π/4), a function of its own
+    a ≥ 2^55       -(2/π²)·a^(-3/2), with FMA: πa is a multiple of 2π there, and φ is below 2^-57
 
 **Rows.** The table has 128 rows of 16 words (16 KB), one for each multiple of `1/8`, and the addition of a constant to `a` gives the number of the nearest. The rows
 are in `a`, not in `πa`, so that `z = a - c` is exact. Where the function has a zero in the row, `c` is the binary64 next to it. The quotient `(2/π)/a` is a pair

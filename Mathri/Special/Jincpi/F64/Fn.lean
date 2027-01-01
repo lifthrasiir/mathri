@@ -3,10 +3,12 @@ The binary64 `jincpi` as a MathriIR program (`jFn`), with FMA or without, and it
 
     |x| < 255/16:        J_1(πx) by the row nearest to 8|x|, times (2/π)/|x|; 1 below 2^-28
     from there on:       (2√2/π²)·x^(-3/2)·M·sin(πx + P + 7π/4), out of line, with an exact reduction; next to a zero in a longer path
+    from 2^55 on:        -(2/π²)·x^(-3/2), with FMA
 -/
 module
 
 public import Mathri.Special.Jincpi.F64.Range
+public import Mathri.Special.Jincpi.F64.BigIR
 public import Mathri.Special.BesselJ.F64.FarFn
 public import Mathri.Special.BesselJ.F64.RowIR
 import Mathri.F64.Word
@@ -316,7 +318,9 @@ def jBody (b : Bool) : Exp [.f64, .u64, .f64] .f64 :=
   .ite (.ult (v# 1) (.word wFar))
     (.let_ "r" (.call (ps := [.f64]) (params := ["a"]) (nm b "jincpi_near") .hot (rowIR b) (.tcons (v# 0) .tnil)) <|
       .note (.rem "1 below 2^-28.") <| .ite (.ult (v# 2) (.word w28)) (.f64 nOne) (v# 0))
-    (.ite (.expect (.ult (v# 1) (.word wInfJ)) true) (callA (nm b "jincpi_far") .dontCare (farB b) (v# 0))
+    (.ite (.expect (.ult (v# 1) (.word wInfJ)) true)
+        (if b then .ite (.ult (v# 1) (.word wBig)) (callA "jincpi_far" .dontCare (farB b) (v# 0)) (callA "jincpi_huge" .hot (bigIR false) (v# 0))
+          else callA (nm b "jincpi_far") .dontCare (farB b) (v# 0))
       (.note (.rem "+0 at infinity, NaN at NaN.") <| .ite (.ult (.word wInfJ) (v# 1)) (.ofBits64 (.word 0x7ff8000000000000#64)) (.f64 0)))
 
 /-- `jincpi`. -/
@@ -350,14 +354,24 @@ private theorem tiny_ev (r a x : Binary64) (u : BitVec 64) :
 private theorem jBody_ev (b : Bool) (u : BitVec 64) (a x : Binary64) :
     (jBody b).evalP rw32 (.cons a (.cons (t := .u64) u (.cons x .nil))) =
       if u.toNat < wFar.toNat then if u.toNat < w28.toNat then ExecFloat.Binary.ofNatBits 0x3ff0000000000000 else rowJ b a
-      else if u.toNat < wInfJ.toNat then farA b a
+      else if u.toNat < wInfJ.toNat then if b = true ∧ ¬ u.toNat < wBig.toNat then bigR a else farA b a
       else if wInfJ.toNat < u.toNat then ExecFloat.Binary.ofNatBits 0x7ff8000000000000 else ExecFloat.Binary.ofNatBits 0 := by
   unfold jBody
   refine (ult_ev _ _ _ _ _).trans (ite_congr rfl (fun _ => ?_) fun _ => (ultx_ev _ _ _ _ _ _).trans (ite_congr rfl (fun _ => ?_) fun _ => ?_))
   · rw [let_ev, note_ev]
     rw [near_ev]
     exact tiny_ev _ _ _ _
-  · exact farB_eval b a
+  · cases b
+    · rw [ite_eq_right Bool.false_ne_true, ite_eq_right fun h => Bool.false_ne_true h.1]
+      exact farB_eval false a
+    · rw [ite_eq_left rfl]
+      have h1 : (callA "jincpi_far" .dontCare (farB true) (v# 0) : Exp [.f64, .u64, .f64] .f64).evalP rw32 (.cons a (.cons (t := .u64) u (.cons x .nil))) = farA true a :=
+        farB_eval true a
+      have h2 : (callA "jincpi_huge" .hot (bigIR false) (v# 0) : Exp [.f64, .u64, .f64] .f64).evalP rw32 (.cons a (.cons (t := .u64) u (.cons x .nil))) = bigR a :=
+        bigIR_rn a
+      refine ((ult_ev _ _ _ _ _).trans (if_congr Iff.rfl h1 h2)).trans ?_
+      change (if u.toNat < wBig.toNat then farA true a else bigR a) = _
+      by_cases h : u.toNat < wBig.toNat <;> simp [h]
   · exact (note_ev _ _).trans (ends_ev _ _ _)
 
 theorem jFn_run (b : Bool) (name : String) (x : Binary64) : (jFn b name).run x = jM b x := by
