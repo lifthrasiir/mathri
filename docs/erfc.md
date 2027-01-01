@@ -131,9 +131,18 @@ Data and certificates come from [`tools/gen_erfc64cr.py`](../tools/gen_erfc64cr.
 
 With FMA, `mathri_erfc_cr` runs a variant (`Mathri.Erfc.F64.CR.GenFma`, `Mathri/Erfc/F64/CR/Fma/`) with the same promise, the same certificates and the same axioms. Each exact product is `p = a·b` with its error `fma(a, b, -p)` instead of splits: `x² = Xh + Xl` with `Xl = fma(x, x, -Xh)` (`Red`), the combination `S = th·Q1`, `E = fma(th, Q1, -S)` (`Comb`), and the final product (`Mul`); `t1`, `a` and `wl` take one `fma` each, and the cells' head and Horner steps are those of `erf`'s FMA kernel (`Mathri.Erf.hddF`, `Mathri.Exp10m1.hornerFM`), which the small path also runs. The accurate path is that of the FMA-free program. On the M4 the scalar latency drops from 122 to 96 cycles.
 
+## The directed modes with FMA
+
+On `2^-55 ≤ |x|`, `-95/16 < x < 65/32` the rows of the [first stage](#the-first-stage-of-_cr) give `erfc x` as a pair `h + r` in the caller's mode, by the kernel and the reduction of `erf`'s directed modes ([erf.md](erf.md#the-directed-modes-of-_cr)), its rows checked with the constants of either sign (`Mathri.Erfc.ncRow_near`, [`Mathri/Erfc/F64/AnyMode/`](../Mathri/Erfc/F64/AnyMode/)). From it
+
+- `mathri_erfc_cr` takes a rounding test (`Mathri.Erfc.erfcAnyDirFn`, `Mathri/Erfc/F64/CR/DirInst.lean`); where that fails, and outside the rows, it runs the program of every mode (`erfc_cr_slow`, `erfc_cr_far`);
+- `mathri_erfc_p0` and `mathri_erfc_p5` take the end `fixDD`, within an ulp (`Mathri.Erfc.erfcAnyPnFn`); outside the rows they run the programs above (`erfc_p0_far`, `erfc_p5_far`).
+
+Without FMA the directed modes are as they were.
+
 ## The first stage of `_cr`
 
-`mathri_erfc_cr` in round-to-nearest first tries the rows of `erf` ([erf.md](erf.md#the-first-stage-of-_cr)) as `1 ∓ erf |x|`, for `|x| ≥ 2^-60` and `-95.5/16 < x < 32.5/16` (`Mathri.Erfc.F64.CR.Row.Gen` with FMA, `Row.NoFma` without; written by [`tools/gen_erfc_row.py`](../tools/gen_erfc_row.py)). The reduced argument takes the sign of `-x`, a row holds `1 ∓ erf (j/16)` and the constant of the rounding test for either sign of `x`, and the sign picks them without a branch. The inputs that the test rejects run the program above as a cold function (`erfc_cr_slow`), every other input as `erfc_cr_dir` (with FMA, the work version `mathri_erfc_cr_all`).
+`mathri_erfc_cr` in round-to-nearest first tries the rows of `erf` ([erf.md](erf.md#the-first-stage-of-_cr)) as `1 ∓ erf |x|`, for `|x| ≥ 2^-60` and `-95.5/16 < x < 32.5/16` (`Mathri.Erfc.F64.CR.Row.Gen` with FMA, `Row.NoFma` without; written by [`tools/gen_erfc_row.py`](../tools/gen_erfc_row.py)). The reduced argument takes the sign of `-x`, a row holds `1 ∓ erf (j/16)` and the constant of the rounding test for either sign of `x`, and the sign picks them without a branch. The inputs that the test rejects run the program above as a cold function (`erfc_cr_slow`), every other input as `erfc_cr_far` (with FMA, the work version `mathri_erfc_cr_all`). The [other modes](#the-directed-modes-with-fma) have a program of their own with FMA.
 
 The certified constants reject 3.8% of the inputs on average over the cells of `x > 0`, more towards `2` as `erfc` gets small beside the error, and 0.05% below `0`. As for `erf`, what the test accepts is proved rounded without an axiom (`Mathri.Erfc.erfcRow_acc`); the checks of the polynomials are those of `erf`.
 

@@ -579,7 +579,7 @@ public import Mathri.Erfc.F64.P0.Row.Gen
 public import Mathri.Erfc.F64.P0.Row.NoFma
 public import Mathri.Erfc.F64.P5.Row.Gen
 public import Mathri.Erfc.F64.P5.Row.NoFma
-public import Mathri.Erfc.F64.CR.Row.Gen
+public import Mathri.Erfc.F64.CR.DirInst
 public import Mathri.Erfc.F64.CR.Row.NoFma
 public import Mathri.Erfc.F64.CR.GenAll
 public import Mathri.Erf.F64.CR.Row.Gen
@@ -1890,7 +1890,7 @@ their tables. Outside round-to-nearest `p0` and `p5` run their `alt` below `|x| 
 def erfc : Fam where
   F := Erfc.erfc64
   ladder := [prog Erfc.ofErfc Erfc.F64.P5.Row.Gen.p5, prog Erfc.ofErfc Erfc.F64.P0.Row.Gen.p0,
-    prog Erfc.ofErfcCR Erfc.F64.CR.Row.Gen.cr]
+    prog Erfc.ofErfcCR Erfc.F64.CR.DirInst.cr]
   ladderNoFma := [prog Erfc.ofErfc Erfc.F64.P5.Row.NoFma.p5, prog Erfc.ofErfc Erfc.F64.P0.Row.NoFma.p0,
     prog Erfc.ofErfcCR Erfc.F64.CR.Row.NoFma.cr]
   work := [prog Erfc.ofErfcCR Erfc.F64.CR.GenAll.cr]
@@ -5404,10 +5404,10 @@ def crModes64 : List CRMode64 :=
        exact Erf.F64.CR.QuickInst.isRound m hx h0,
      "Mathri.Erf.F64.CR.QuickInst.isRound"⟩,
    ⟨Erfc.erfc64, .mk FloatLib.Numerics.erfc, fun _ => True,
-     Erfc.ofErfcCR Erfc.F64.CR.Row.Gen.cr, rfl,
+     Erfc.ofErfcCR Erfc.F64.CR.DirInst.cr, rfl,
      fun {m} _ x hx _ _ => by
-       rw [Erased.out_mk]; exact Erfc.F64.CR.Row.Gen.isRound m hx,
-     "Mathri.Erfc.F64.CR.Row.Gen.isRound"⟩]
+       rw [Erased.out_mk]; exact Erfc.F64.CR.DirInst.isRound m hx,
+     "Mathri.Erfc.F64.CR.DirInst.isRound"⟩]
 
 /-- The same for the FMA-free variants of the programs of `crModes64`: needed when the FMA-free
 ladder runs another program under the same name. -/
