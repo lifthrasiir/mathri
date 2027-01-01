@@ -10,6 +10,9 @@ caller's mode `m`. With `L = log b`:
     x = -1            -∞  (divide-by-zero)
     x < -1            NaN (invalid)
 
+The two forms of `c`, for `|x| < 1` and not, are both computed and one selected: a branch there is mispredicted in
+half of the calls on ordinary inputs.
+
 The end is the rounding test (`cr`: NaN if undecided) or the correction
 `Mathri.F64.fixDD` (faithful).
 The tiny arm is `x` for `log1p`; for `log2p1` and `log10p1` it is the correction of a double-double
@@ -214,10 +217,12 @@ def lpBigIR (A : LPArgs) : Exp [.f64] .f64 :=
   .note (.rem "\nu + c = 1 + x, and log(u + c) = log(u) + c/u up to 2^-100") <|
   .let_ "u" (.add64 (v# 0) (.f64 wOne64))
   -- [u, x]
-  (.let_ "c" (.ite (.ult (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))
-        (.word 0x3ff0000000000000#64))
-      (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wOne64)))
-      (.sub64 (.f64 wOne64) (.sub64 (v# 0) (v# 1))))
+  (.let_ "c" (.let_ "c1" (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wOne64)))
+      -- [c1, u, x]
+      (.let_ "c2" (.sub64 (.f64 wOne64) (.sub64 (v# 1) (v# 2)))
+      -- [c2, c1, u, x]
+      (.ite (.ult (.and (.bits64 (v# 3)) (.word 0x7fffffffffffffff#64))
+        (.word 0x3ff0000000000000#64)) (v# 1) (v# 0))))
   -- [c, u, x]
   (.let_ "d" (.div64 (v# 0) (v# 1))
   -- [d, c, u, x]
@@ -249,7 +254,7 @@ def lpFn (A : LPArgs) (name : String) : Fn1D :=
       (lpTinyIR A)
       (.ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word wLpSmall))
         (lpSmallIR A)
-        (.ite (.ult (.bits64 (v# 0)) (.word 0xbff0000000000000#64))
+        (.ite (.expect (.ult (.bits64 (v# 0)) (.word 0xbff0000000000000#64)) true)
           (lpBigIR A)
           (.ite (.eq (.bits64 (v# 0)) (.word 0xbff0000000000000#64))
             (.flag .divByZero (v# 0) (.ofBits64 (.word (lpPole A))))

@@ -1642,7 +1642,9 @@ public import Mathri.Log.F64.CR.Gen
 public import Mathri.Log10.F64.AnyMode.CrInst
 public import Mathri.Log10.F64.CR.FastData
 public import Mathri.Log10.F64.CR.Gen
+public import Mathri.Log1p.F64.AnyMode.CrAll
 public import Mathri.Log1p.F64.AnyMode.Fn
+public import Mathri.Log1p.F64.AnyMode.CrInst
 public import Mathri.Log1p.F64.AnyMode.Inst
 public import Mathri.Log1p.F64.AnyMode.Main
 public import Mathri.Log1p.F64.AnyMode.NoFma.Eval
@@ -3906,6 +3908,7 @@ public import Mathri.Log2p1.F32.PnSpec
 public import Mathri.Log2p1.F32.Shell
 public import Mathri.Log2p1.F32.Small
 public import Mathri.Log2p1.F32.Word
+public import Mathri.Log2p1.F64.AnyMode.CrInst
 public import Mathri.Log2p1.F64.AnyMode.Inst
 public import Mathri.Log2p1.F64.AnyMode.NoFma.Acc
 public import Mathri.Log2p1.F64.AnyMode.NoFma.AccErr
@@ -3990,6 +3993,7 @@ public import Mathri.Log10p1.F32.P7.Gen
 public import Mathri.Log10p1.F32.P7.GenH2
 public import Mathri.Log10p1.F32.PnFn
 public import Mathri.Log10p1.F32.PnSpec
+public import Mathri.Log10p1.F64.AnyMode.CrInst
 public import Mathri.Log10p1.F64.AnyMode.Inst
 public import Mathri.Log10p1.F64.AnyMode.NoFma.Inst
 public import Mathri.Log10p1.F64.CR.Acc
