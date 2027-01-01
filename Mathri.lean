@@ -1472,6 +1472,7 @@ public import Mathri.Cos.F32.P0.GenScalar
 public import Mathri.Cos.F32.P3.GenScalar
 public import Mathri.Cos.F32.P12.GenScalar
 public import Mathri.Cos.F32.IN.RowInst
+public import Mathri.Cos.F64.AnyMode.FullSpec
 public import Mathri.Cos.F64.AnyMode.Inst
 public import Mathri.Cos.F64.AnyMode.NoFma.In
 public import Mathri.Cos.F64.AnyMode.NoFma.Inst
@@ -1662,6 +1663,12 @@ public import Mathri.Log1p.F64.AnyMode.Tiny
 public import Mathri.Log1p.F64.CR.Gen
 public import Mathri.Log2.F64.CR.FastData
 public import Mathri.Log2.F64.CR.Gen
+public import Mathri.Sin.F64.AnyMode.Full
+public import Mathri.Sin.F64.AnyMode.FullSpec
+public import Mathri.Sin.F64.AnyMode.Head
+public import Mathri.Sin.F64.AnyMode.HeadReal
+public import Mathri.Sin.F64.AnyMode.PHF
+public import Mathri.Sin.F64.AnyMode.PHRed
 public import Mathri.Sinh.F32.P2.NoFma.Bound
 public import Mathri.Sinh.F32.P2.NoFma.Fn
 public import Mathri.Sinh.F32.P2.NoFma.GenCosh

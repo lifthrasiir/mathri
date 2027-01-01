@@ -173,7 +173,7 @@ theorem anRR_spec (m : Mode) {x kf : Binary64} {K : ℤ} (hx : Fin64 x) (hhi : |
       |val (anRR m kf x).1| ≤ 1 / 80 ∧
       (val (anRR m kf x).1 = 0 ∨ 1 / 2 ^ 200 ≤ |val (anRR m kf x).1|) ∧
       |val (anRR m kf x).1 + val (anRR m kf x).2| ≤ 1 / 81 ∧
-      |val (anRR m kf x).2| ≤ 1 / 2 ^ 50 * |val x - K * Real.pi / 128| +
+      |val (anRR m kf x).2| ≤ 101 / 100 * (1 / 2 ^ 52) * |val x - K * Real.pi / 128| +
         (1 / 2 ^ 110 * |(K : ℝ)| + 1 / 2 ^ 190) ∧
       |val (anRR m kf x).1 + val (anRR m kf x).2 - (val x - K * Real.pi / 128)| ≤
         1 / 2 ^ 100 * |val x - K * Real.pi / 128| + (1 / 2 ^ 160 * |(K : ℝ)| + 1 / 2 ^ 190) := by
@@ -274,7 +274,7 @@ theorem anRR_spec (m : Mode) {x kf : Binary64} {K : ℤ} (hx : Fin64 x) (hhi : |
   set rl := ExecFloat.Binary.sub e f m
   have bl := abs_le_of_sub vl
   have hr0n := abs_nonneg r
-  have bl' : |val rl| ≤ 1 / 2 ^ 50 * |r| + (1 / 2 ^ 110 * |(K : ℝ)| + 1 / 2 ^ 190) := by
+  have bl' : |val rl| ≤ 101 / 100 * (1 / 2 ^ 52) * |r| + (1 / 2 ^ 110 * |(K : ℝ)| + 1 / 2 ^ 190) := by
     linarith only [bl, tl, be, erh, bz', bf, bf0, hK0', hr0n]
   have hfin : |val rh + val rl - r| ≤ 1 / 2 ^ 100 * |r| + (1 / 2 ^ 160 * |(K : ℝ)| + 1 / 2 ^ 190) := by
     have id : val rh + val rl - r = (val rl - (val e - val f)) +
