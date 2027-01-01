@@ -1615,6 +1615,7 @@ public import Mathri.Log2.F64.Dd.W
 public import Mathri.Pow.F64.AnyMode.NoFma.TryEnds
 public import Mathri.Pow.F64.AnyMode.NoFma.TryIn
 public import Mathri.Pow.F64.AnyMode.NoFma.TryInSpec
+public import Mathri.Promise.AltIn
 public import Mathri.Promise.TryInF
 public import Mathri.Real.ArcGeo
 public import Mathri.Real.Log2Red

@@ -5642,6 +5642,8 @@ def library : Entries where
   tryDirs := tryDirs
   switchLanesNoFma := Registry.AnyNoFma.switchLanes
   altInsFma := Registry.AnyNoFma.insFma
+  altIns := [(Sin.F64.AnyMode.Inst.inAny.toAlt, ⟨[1, 2, 4, 8], [1, 2]⟩),
+    (Cos.F64.AnyMode.Inst.inAny.toAlt, ⟨[1, 2, 4, 8], [1, 2]⟩)]
   altDirsFma := Registry.AnyNoFma.dirsFma
   -- The doubled argument shares the log kernel on these widths.
   altModes64On := Registry.AnyNoFma.modesOn ++ [
