@@ -187,7 +187,7 @@ theorem hi_ker {a m ml C Cl : Binary64} {σ Cs ω : ℝ} (fa : Fin64 a) (h0 : 1 
   exact key
 
 /-- **`asin` on `a = |x|`.** -/
-private theorem asinK_lo {a : Binary64} (fa : Fin64 a) (h0 : 1 / 2 ^ 26 ≤ val a)
+private theorem asinK_lo {a : Binary64} (fa : Fin64 a) (h0 : 1 / 2 ^ 40 ≤ val a)
     (h1 : val a < 1 / 2) :
     ZNear (14 / 10 / 2 ^ 61) (asinRkK W a).1 (asinRkK W a).2 (κ * Real.arcsin (val a)) := by
   have hlo : rkLo a = true := decide_eq_true ((lt_iff fa sq_half.1).2 (by rw [sq_half.2]; exact h1))
@@ -203,7 +203,7 @@ private theorem asinK_lo {a : Binary64} (fa : Fin64 a) (h0 : 1 / 2 ^ 26 ≤ val 
   have ha := le_asin hp.le (by linarith only [h1])
   have hm : κ * |val a| ≤ κ * Real.arcsin (val a) := by
     rw [abs_of_pos hp]; exact mul_le_mul_of_nonneg_left ha (by linarith only [hκ0])
-  have hf0 : 3 / 10 * (1 / 2 ^ 26) ≤ κ * Real.arcsin (val a) :=
+  have hf0 : 3 / 10 * (1 / 2 ^ 40) ≤ κ * Real.arcsin (val a) :=
     mul_le_mul hκ0 (h0.trans ha) (by positivity) (by linarith only [hκ0])
   have hf1 : κ * Real.arcsin (val a) ≤ 1 * 1 :=
     mul_le_mul hI.κ1 ((asin_le_half h1.le).trans (by linarith only [Real.pi_lt_d2]))
@@ -373,7 +373,7 @@ private theorem acosK_neg {a x : Binary64} (fa : Fin64 a) (fx : Fin64 x) (hx : v
 theorem asinRkK_near {a : Binary64} (fa : Fin64 a) (h0 : 1 / 2 ^ 26 ≤ val a) (h1 : val a < 1) :
     ZNear (268 / 100 / 2 ^ 61) (asinRkK W a).1 (asinRkK W a).2 (κ * Real.arcsin (val a)) := by
   rcases lt_or_ge (val a) (1 / 2) with h | h
-  · obtain ⟨k1, k2, k3, k4⟩ := asinK_lo hI fa h0 h
+  · obtain ⟨k1, k2, k3, k4⟩ := asinK_lo hI fa (le_trans (by norm_num) h0) h
     exact ⟨k1, k2, k3.trans (mul_le_mul_of_nonneg_right (by norm_num) (abs_nonneg _)), k4⟩
   · exact asinK_hi hI fa h h1
 
@@ -390,6 +390,30 @@ theorem acosRkK_near {a x : Binary64} (fa : Fin64 a) (fx : Fin64 x) (hax : |val 
     · exact acosK_pos hI fa fx (by rw [← e]; exact hax) h h1
     · exact w (acosK_neg hI fa fx (by rw [← hax, e]; ring) h h1)
 
+/-- **What the first stage of `asin` returns** where its test passes, for `2^-40 ≤ |x| < 1`. -/
+theorem asinRk_arm {x : Binary64} (hx : Fin64 x) (hn : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63)
+    (h0 : 1 / 2 ^ 40 ≤ |val x|) (h1 : |val x| < 1)
+    (ht : bits64 (ztT (asinRkK W (d64 (absW x).toNat)).1 (asinRkK W (d64 (absW x).toNat)).2
+        (if rkLo (d64 (absW x).toNat) = true then d64 wCrA else d64 wCrB)) =
+      bits64 (ztY (asinRkK W (d64 (absW x).toNat)).1 (asinRkK W (d64 (absW x).toNat)).2)) :
+    Fin64 (a64Sgn (ztY (asinRkK W (d64 (absW x).toNat)).1 (asinRkK W (d64 (absW x).toNat)).2) x) ∧
+      val (a64Sgn (ztY (asinRkK W (d64 (absW x).toNat)).1 (asinRkK W (d64 (absW x).toNat)).2) x) =
+        Model.roundAt fmt (κ * Real.arcsin (val x)) := by
+  obtain ⟨fa, ta, va, hxa⟩ := sp64_abs hx hn
+  rw [hxa, ← va] at h0 h1
+  generalize d64 (absW x).toNat = a at *
+  have hodd : ∀ t, κ * Real.arcsin (-t) = -(κ * Real.arcsin t) := fun t => by
+    rw [Real.arcsin_neg]; ring
+  rcases lt_or_ge (val a) (1 / 2) with hh | hh
+  · rw [ite_eq_left ((lo_iff fa).2 hh)] at ht
+    obtain ⟨fy, vy⟩ := crA (asinK_lo hI fa h0 hh) ht
+    rw [va] at vy
+    exact fk_odd_cr (g := fun t => κ * Real.arcsin t) hodd hx hn fy vy
+  · rw [ite_eq_right fun h' => absurd ((lo_iff fa).1 h') (not_lt.2 hh)] at ht
+    obtain ⟨fy, vy⟩ := crB (asinK_hi hI fa hh h1) ht
+    rw [va] at vy
+    exact fk_odd_cr (g := fun t => κ * Real.arcsin t) hodd hx hn fy vy
+
 /-- **The two-stage `asin`** rounds right where `rest` does. -/
 theorem asinRkF_main {rest : Binary64 → Binary64} {x : Binary64} (hx : Fin64 x)
     (hr : Fin64 (rest x) ∧ val (rest x) = Model.roundAt fmt (κ * Real.arcsin (val x))) :
@@ -401,31 +425,12 @@ theorem asinRkF_main {rest : Binary64 → Binary64} {x : Binary64} (hx : Fin64 x
     obtain ⟨hlo, hhi⟩ := rk_range (lo := 0x3e50000000000000) (n := 0x01a0000000000000)
       (by norm_num) (by norm_num) h
     have hn : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 := by omega
-    obtain ⟨fa, ta, va, hxa⟩ := sp64_abs hx hn
-    have ha0 : 1 / 2 ^ 26 ≤ val (d64 (absW x).toNat) := by
-      rw [va, ← sp64_wa_as]; exact sp64_le (by norm_num) (by omega)
-    have ha1 : val (d64 (absW x).toNat) < 1 := by rw [va, ← sp64_wa_one]; exact sp64_lt hn hhi
-    dsimp only
-    generalize d64 (absW x).toNat = a at *
-    have hodd : ∀ t, κ * Real.arcsin (-t) = -(κ * Real.arcsin t) := fun t => by
-      rw [Real.arcsin_neg]; ring
-    rcases lt_or_ge (val a) (1 / 2) with hh | hh
-    · have hl : rkLo a = true := (lo_iff fa).2 hh
-      have hk := asinK_lo hI fa ha0 hh
-      rw [ite_eq_left hl]
-      split_ifs with ht
-      · obtain ⟨fy, vy⟩ := crA hk ht
-        rw [va] at vy
-        exact fk_odd_cr (g := fun t => κ * Real.arcsin t) hodd hx hn fy vy
-      · exact hr
-    · have hl : ¬ rkLo a = true := fun h' => absurd ((lo_iff fa).1 h') (not_lt.2 hh)
-      have hk := asinK_hi hI fa hh ha1
-      rw [ite_eq_right hl]
-      split_ifs with ht
-      · obtain ⟨fy, vy⟩ := crB hk ht
-        rw [va] at vy
-        exact fk_odd_cr (g := fun t => κ * Real.arcsin t) hodd hx hn fy vy
-      · exact hr
+    obtain ⟨-, -, va, hxa⟩ := sp64_abs hx hn
+    have ha0 : 1 / 2 ^ 26 ≤ |val x| := by
+      rw [hxa, ← sp64_wa_as]; exact sp64_le (by norm_num) (by omega)
+    have ha1 : |val x| < 1 := by rw [hxa, ← sp64_wa_one]; exact sp64_lt hn hhi
+    exact iteInduction (motive := fun y => Fin64 y ∧ val y = Model.roundAt fmt (κ * Real.arcsin (val x)))
+      (fun ht => asinRk_arm hI hx hn (le_trans (by norm_num) ha0) ha1 ht) fun _ => hr
   · rw [ite_eq_right h]; exact hr
 
 /-- **The two-stage `acos`** rounds right where `rest` does. -/

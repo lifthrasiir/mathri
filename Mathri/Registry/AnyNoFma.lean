@@ -242,7 +242,7 @@ def insFma : List (String × Reach) :=
   at_ ⟨[1, 4, 8, 16], []⟩
     ["atan2f_in", "atan2pif_in", "acosf_in"] ++
   at_ ⟨[1, 2, 4], []⟩
-    ["acospi_in", "asinpi_in", "pow_in", "powr_in", "pown_in", "compoundn_in"] ++
+    ["pow_in", "powr_in", "pown_in", "compoundn_in"] ++
   at_ ⟨[1, 4, 8], []⟩
     ["powf_in", "powrf_in"] ++
   at_ ⟨[1, 2], []⟩
@@ -260,9 +260,7 @@ def dirsFma : List (String × Reach) := [("tgamma", ⟨[1, 2], [1]⟩), ("lgamma
 place of those of `altModes64`. -/
 def modesOn : List (AltMode64 × Reach) :=
   [(Atan.F64.AnyMode.NoFma.Pn.asin_p0Fma, .both [1]), (Atan.F64.AnyMode.NoFma.Pn.acos_p0Fma, .both [1]),
-    (Atan.F64.AnyMode.NoFma.Pn.acos_p19Fma, .both [1]),
-    (Atanpi.F64.AnyMode.NoFma.Pn.asinpi_p0Fma, .both [1, 2, 4]),
-    (Atanpi.F64.AnyMode.NoFma.Pn.acospi_p0Fma, .both [1])]
+    (Atan.F64.AnyMode.NoFma.Pn.acos_p19Fma, .both [1])]
 
 /-- The same where a program of `tryModes` would stand. -/
 def tryModesOn : List (TryMode × Reach) :=

@@ -232,6 +232,15 @@ def quickAcospiIR (K : Exp [.f64, .f64, .u64, .u64, .f64] .f64) : Exp [.f64] .f6
       (.word 0x0370000000000000#64)) (v# 1) (.word 0x3c80000000000000#64))) K))
     acospiOutIR))
 
+/-- The same for scalar code: off the range nothing of the core runs, and its arguments are `|x|` and `x`
+themselves, where the selects cost 11 cycles of latency on the Apple M4. -/
+def quickAcospiSIR (K : Exp [.f64, .f64, .u64, .u64, .f64] .f64) : Exp [.f64] .f64 :=
+  .let_ "ux" (.note (.rem "acos(x)/pi for 2^-55 <= |x| < 1.") (.bits64 (v# 0)))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  (.ite (.expect (.ult (.isub (v# 0) (.word 0x3c80000000000000#64)) (.word 0x0370000000000000#64)) true)
+    (.let_ "x" (v# 2) (.let_ "a" (.ofBits64 (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))) K))
+    acospiOutIR))
+
 /-! ## The programs compute the models -/
 
 /-- `Mathri.Atan.rkSqrtIR_eval` with any pool. -/
@@ -352,6 +361,24 @@ theorem quickAcospiIR_eval {K : Exp [.f64, .f64, .u64, .u64, .f64] .f64}
     refine (a64ite_T _ ?_).trans ?_
     · exact decide_eq_true h
     · exact coreArgs_eval _ (hK _) (absW x) (bits64 x) x h
+  · rw [ite_eq_right h]
+    refine (a64ite_F _ ?_).trans (acospiOut_eval _ x h)
+    exact decide_eq_false h
+
+theorem quickAcospiSIR_run {K : Exp [.f64, .f64, .u64, .u64, .f64] .f64}
+    {k : Binary64 → Binary64 → Binary64}
+    (hK : ∀ (a x : Binary64) (ρ : Env [.u64, .u64, .f64]),
+      K.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons a (.cons x ρ)) = k a x) (name : String) :
+    (⟨name, quickAcospiSIR K⟩ : Fn1D).run = quickAcospiF k (acp64F true) := by
+  funext x
+  show (quickAcospiSIR K).evalP _ (.cons x .nil) = _
+  unfold quickAcospiSIR quickAcospiF
+  rw [a64let_eval, a64let_eval]
+  by_cases h : (absW x - 0x3c80000000000000#64).toNat < (0x0370000000000000#64).toNat
+  · rw [ite_eq_left h]
+    refine (a64ite_T _ ?_).trans ?_
+    · exact decide_eq_true h
+    · rw [a64let_eval, a64let_eval, hK]; rfl
   · rw [ite_eq_right h]
     refine (a64ite_F _ ?_).trans (acospiOut_eval _ x h)
     exact decide_eq_false h

@@ -359,8 +359,9 @@ public import Mathri.Atanpi.F64.P27.AcosGen
 public import Mathri.Atanpi.F64.P27.Gen
 public import Mathri.Atanpi.F64.CR.Gen
 public import Mathri.Atanpi.F64.CR.ZGen
+public import Mathri.Atanpi.F64.CR.AcosQuick
 public import Mathri.Atanpi.F64.CR.QuickInst
-public import Mathri.Atanpi.F64.CR.RowGen
+public import Mathri.Atanpi.F64.CR.AsinQuick
 public import Mathri.Atanpi.F64.IN.Gen
 public import Mathri.Atanpi.F64.IN.ZGen
 public import Mathri.Atanpi.F64.IN.AsinRowGen
@@ -701,6 +702,8 @@ public import Mathri.Atan2.F64.AnyMode.Inst
 public import Mathri.Atanpi.F64.AnyMode.In
 public import Mathri.Atanpi.F64.AnyMode.Inst
 public import Mathri.Atanpi.F64.AnyMode.ArcInst
+public import Mathri.Atanpi.F64.AnyMode.QuickInst
+public import Mathri.Atanpi.F64.AnyMode.RowInst
 public import Mathri.Atanpi.F64.AnyMode.Atan2Inst
 public import Mathri.Sinh.F64.AnyMode.TanhDdInst
 public import Mathri.Compoundn.F32.AnyMode.Fn
@@ -1609,7 +1612,7 @@ def asinpi : Fam where
   ladder := [prog Atanpi.ofAsinpi Atanpi.F64.P26.AsinGen.p26,
     prog Atanpi.ofAsinpi Atanpi.F64.P2.AsinGen.p2,
     prog Atanpi.ofAsinpi Atanpi.F64.P0.AsinArcGen.p0,
-    progV Atanpi.ofAsinpiCR Atanpi.F64.CR.QuickInst.asinpi_cr Atanpi.F64.CR.RowGen.asinpi_cr]
+    prog Atanpi.ofAsinpiCR Atanpi.F64.CR.AsinQuick.asinpi_cr]
   work := [prog Atanpi.ofAsinpi Atanpi.F64.P27.AsinGen.p27,
     prog Atanpi.ofAsinpi Atanpi.F64.P3.AsinGen.p3]
   ladderNoFma := [prog Atanpi.ofAsinpi Atanpi.F64.P27.AsinGen.p27NoFma,
@@ -1624,7 +1627,7 @@ def acospi : Fam where
   ladder := [prog Atanpi.ofAcospi Atanpi.F64.P26.AcosGen.p26,
     prog Atanpi.ofAcospi Atanpi.F64.P2.AcosGen.p2,
     prog Atanpi.ofAcospi Atanpi.F64.P0.AcosArcGen.p0,
-    prog Atanpi.ofAcospiCR Atanpi.F64.CR.RowGen.acospi_cr]
+    prog Atanpi.ofAcospiCR Atanpi.F64.CR.AcosQuick.acospi_cr]
   work := [prog Atanpi.ofAcospi Atanpi.F64.P27.AcosGen.p27,
     prog Atanpi.ofAcospi Atanpi.F64.P3.AcosGen.p3]
   ladderNoFma := [prog Atanpi.ofAcospi Atanpi.F64.P27.AcosGen.p27NoFma,
@@ -3172,8 +3175,8 @@ def altDirs64 : List AltDir64 :=
     Exp2m1.F64.AnyMode.WideInst.altDir, Exp10m1.F64.AnyMode.WideInst.altDir,
     Sinh.F64.AnyMode.HypDdInst.sinh_cr, Sinh.F64.AnyMode.HypDdInst.cosh_cr,
     Sinh.F64.AnyMode.TanhDdInst.tanh_cr,
-    Atanpi.F64.AnyMode.Inst.atanpiDir, Atanpi.F64.AnyMode.ArcInst.asinpiDir,
-    Atanpi.F64.AnyMode.ArcInst.acospiDir]
+    Atanpi.F64.AnyMode.Inst.atanpiDir, Atanpi.F64.AnyMode.RowInst.asinpiDir,
+    Atanpi.F64.AnyMode.RowInst.acospiDir]
 
 /-- The binary64 families of two arguments whose `mathri_<func>_cr` takes the directed rounding
 modes from a strict interval version (`Mathri.Dir64Of2`), in the order of the C. -/
@@ -5675,11 +5678,11 @@ def altModes64 : List AltMode64 :=
     Atanpi.F64.AnyMode.Inst.atanpi_p0, Atanpi.F64.AnyMode.Inst.atanpi_p0V,
     Atanpi.F64.AnyMode.Inst.atanpi_p4, Atanpi.F64.AnyMode.Inst.atanpi_p13,
     Atanpi.F64.AnyMode.Inst.atanpi_p27, Atanpi.F64.AnyMode.Inst.atanpi_p28,
-    Atanpi.F64.AnyMode.ArcInst.asinpi_p0, Atanpi.F64.AnyMode.ArcInst.asinpi_p2,
-    Atanpi.F64.AnyMode.ArcInst.asinpi_p3, Atanpi.F64.AnyMode.ArcInst.asinpi_p26,
-    Atanpi.F64.AnyMode.ArcInst.asinpi_p27, Atanpi.F64.AnyMode.ArcInst.acospi_p0,
-    Atanpi.F64.AnyMode.ArcInst.acospi_p2, Atanpi.F64.AnyMode.ArcInst.acospi_p3,
-    Atanpi.F64.AnyMode.ArcInst.acospi_p26, Atanpi.F64.AnyMode.ArcInst.acospi_p27]
+    Atanpi.F64.AnyMode.NoFma.Pn.asinpi_p0Fma, Atanpi.F64.AnyMode.NoFma.Pn.asinpi_p2Fma,
+    Atanpi.F64.AnyMode.ArcInst.asinpi_p3, Atanpi.F64.AnyMode.NoFma.Pn.asinpi_p26Fma,
+    Atanpi.F64.AnyMode.ArcInst.asinpi_p27, Atanpi.F64.AnyMode.QuickInst.acospi_p0,
+    Atanpi.F64.AnyMode.QuickInst.acospi_p2, Atanpi.F64.AnyMode.ArcInst.acospi_p3,
+    Atanpi.F64.AnyMode.QuickInst.acospi_p26, Atanpi.F64.AnyMode.ArcInst.acospi_p27]
 
 /-- The same for the programs of FMA-free ladders. -/
 def altModes64NoFma : List AltMode64 :=
@@ -5841,10 +5844,16 @@ def library : Entries where
   altInsFma := Registry.AnyNoFma.insFma
   altInsOn := [(Asinh.F64.AnyMode.OneDivIn.asinh_in, ⟨[1, 2, 4, 8], [1]⟩),
     (Asinh.F64.AnyMode.OneDivIn.acosh_in, ⟨[1, 2, 4, 8], [1]⟩),
-    (Asinh.F64.AnyMode.OneDivIn.atanh_in, ⟨[1, 2, 4, 8], [1]⟩), (Tan.F64.AnyMode.Inst.inAny, ⟨[1, 2, 4, 8], []⟩)]
+    (Asinh.F64.AnyMode.OneDivIn.atanh_in, ⟨[1, 2, 4, 8], [1]⟩), (Tan.F64.AnyMode.Inst.inAny, ⟨[1, 2, 4, 8], []⟩),
+    (Atanpi.F64.AnyMode.RowInst.asinpi_in, .both [1, 2, 4, 8]),
+    -- on 8 lanes one change of the mode costs less on x86
+    (Atanpi.F64.AnyMode.RowInst.acospi_in, ⟨[1, 2, 4, 8], [1, 2, 4]⟩)]
   tryInsFma := tryInsFma
   altDirsFma := Registry.AnyNoFma.dirsFma
-  altModes64On := Registry.AnyNoFma.modesOn
+  altModes64On := Registry.AnyNoFma.modesOn ++ [
+    -- without the selects of the SPMD program, which cost latency
+    (Atanpi.F64.AnyMode.QuickInst.acospi_p0S, .both [1]), (Atanpi.F64.AnyMode.QuickInst.acospi_p2S, .both [1]),
+    (Atanpi.F64.AnyMode.QuickInst.acospi_p26S, .both [1])]
   tryModesOn := Registry.AnyNoFma.tryModesOn
   tryModesNNoFma := Registry.AnyNoFma.tryModesN
   tryModesNOn := Registry.AnyNoFma.tryModesNOn

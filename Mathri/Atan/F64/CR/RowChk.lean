@@ -79,12 +79,12 @@ def rowOK (k B : ℤ) (q d : ℚ) (T : List (BitVec 64)) (j : ℕ) : Bool :=
 
 /-! ## Soundness -/
 
-private theorem zabs0 (p : List ℤ) : 0 ≤ zabs p := by
+theorem zabs0 (p : List ℤ) : 0 ≤ zabs p := by
   induction p with
   | nil => simp [zabs]
   | cons a p ih => simp only [zabs]; have := abs_nonneg a; omega
 
-private theorem zabs_le (p : List ℤ) {s : ℝ} (hs : |s| ≤ 1) : |zev p s| ≤ zabs p := by
+theorem zabs_le (p : List ℤ) {s : ℝ} (hs : |s| ≤ 1) : |zev p s| ≤ zabs p := by
   induction p with
   | nil => simp [zev, zabs]
   | cons a p ih =>
@@ -100,7 +100,7 @@ private theorem zev_mapc (a : ℤ) (q : List ℤ) (x : ℝ) : zev (q.map (a * ·
   | nil => simp [zev]
   | cons b q ih => simp only [List.map, zev, ih]; push_cast; ring
 
-private theorem rowT_ev (w : ℝ) : zev rowT w = 2 ^ 109 * (1 + w * hb sqCrP w) := by
+theorem rowT_ev (w : ℝ) : zev rowT w = 2 ^ 109 * (1 + w * hb sqCrP w) := by
   have h : rowT = (2 ^ 109 : ℤ) :: sqCrP.map (fun a => (a * 2 ^ 109).num) := rfl
   have hd : ∀ a ∈ sqCrP, (a * 2 ^ 109).den = 1 := by decide +kernel
   have key : ∀ l : List ℚ, (∀ a ∈ l, (a * 2 ^ 109).den = 1) →
@@ -116,7 +116,7 @@ private theorem rowT_ev (w : ℝ) : zev rowT w = 2 ^ 109 * (1 + w * hb sqCrP w) 
       simp only [List.map, zev, hb, ih fun b hb => hl b (by simp [hb]), ha']; ring
   rw [h]; simp only [zev, key _ hd]; push_cast; ring
 
-private theorem rowInt_spec {c : ℚ} {n : ℤ} (h : rowInt c = some n) : (n : ℝ) = 2 ^ 240 * c := by
+theorem rowInt_spec {c : ℚ} {n : ℤ} (h : rowInt c = some n) : (n : ℝ) = 2 ^ 240 * c := by
   unfold rowInt at h
   split_ifs at h with hd
   have ha := (Rat.den_eq_one_iff _).1 hd
@@ -182,7 +182,7 @@ private theorem rowBox_spec {D : List ℤ} {B : ℤ} {lo n : ℕ} (h : rowBox D 
   have k4 := abs_add_le (zev (D.take 9) u) (u ^ 9 * zev (D.drop 9) u)
   linarith only [k1, k3, k4, hb']
 
-private theorem rowDiff_ev (k : ℤ) (j : ℕ) {C : List ℤ} (hC : C.length = 7) (t : ℝ) :
+theorem rowDiff_ev (k : ℤ) (j : ℕ) {C : List ℤ} (hC : C.length = 7) (t : ℝ) :
     zev (rowDiff k j C) (2 ^ 12 * t) =
       2 ^ 216 * (k * (2 ^ 109 * (1 + (j / 128 + t) * hb sqCrP (j / 128 + t))) - zev C t) := by
   have hT : (rowT.map (k * ·)).length = 19 := by
