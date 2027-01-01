@@ -11,6 +11,7 @@ module
 public import Mathri.Erfc.F32.Row.Cert
 public import Mathri.Erfc.F32.Row.Data
 public import Mathri.Erfc.F32.Row.Shell
+public import Mathri.Erfc.F32.CR.Estrin.Rim
 public import Mathri.Erfc.F32.Row.Spec
 public import Mathri.Erfc.F32.P16.Gen
 public import Mathri.Erfc.F32.Alt
@@ -25,15 +26,27 @@ open Mathri.Erfc Mathri.Erfc.F32.Row FloatLib.Floats
 /-- What runs outside the cells: `0`, `1` and `2` where they are the results, else the older program. -/
 def slow : Mathri.IR.Fn1 := erfcfShellFn P16.Gen.fn "erfcf_p16_full" "erfcf_p16_shell"
 
-/-- `mathri_erfcf_p16`, `2^16` ulp in round-to-nearest. -/
-def p16 : CertifiedErfcf where
+/-- The cells, and the SPMD versions of `mathri_erfcf_p16`, `2^16` ulp in round-to-nearest. -/
+def lanes : CertifiedErfcf where
   fn := erfcfSqFn true Data.T 775 slow "erfcf_p16_shell" "mathri_erfcf_p16"
   p := 16
-  theorem_ := "Mathri.Erfc.F32.P16.Row.Gen.p16"
+  theorem_ := "Mathri.Erfc.F32.P16.Row.Gen.lanes"
   sound := by
     rw [show (erfcfSqFn true Data.T 775 slow "erfcf_p16_shell" "mathri_erfcf_p16").run = _ from
       funext (erfcfSqFn_run true Data.T (by norm_num) _ _ _)]
     exact erfcfSq_spec Cert.ok (erfcfShellFn_ulp (p := 16) P16.Gen.p16.sound _ _)
+
+/-- `mathri_erfcf_p16`, `2^16` ulp in round-to-nearest: the ends before the cells. -/
+def p16 : CertifiedErfcf where
+  fn := erfcfRimFn lanes.fn slow "erfcf_p16_cells" "erfcf_p16_shell" "mathri_erfcf_p16"
+  p := 16
+  theorem_ := "Mathri.Erfc.F32.P16.Row.Gen.p16"
+  sound := erfcfRimFn_ulp (k := 16) lanes.sound (erfcfShellFn_ulp (p := 16) P16.Gen.p16.sound _ _) _ _ _
+
+/-- `lanes`, with `mathri_erfcf_cr` outside round-to-nearest, keeps its promise in every mode. -/
+theorem lanes_any (m : Mathri.IR.Mode) :
+    ErfcSpec32 (lanes.fn.runAlt Mathri.Erfc.F32.CR.Any.certified0Fma.fn m) 16 :=
+  erfcf_alt lanes Mathri.Erfc.F32.CR.Any.certified0Fma Mathri.Erfc.F32.CR.Any.anyFma (by decide) m
 
 /-- `p16`, with `mathri_erfcf_cr` outside round-to-nearest, keeps its promise in every mode. -/
 theorem p16_any (m : Mathri.IR.Mode) :

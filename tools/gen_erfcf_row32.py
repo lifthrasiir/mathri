@@ -148,6 +148,7 @@ runs `mathri_erfcf_cr`, within one ulp in every mode (`p{tier}_any`).
 import Mathri.Erfc.F32.Row.Cert
 import Mathri.Erfc.F32.Row.Data
 import Mathri.Erfc.F32.Row.Shell
+import Mathri.Erfc.F32.CR.Estrin.Rim
 import Mathri.Erfc.F32.Row.Spec
 import Mathri.Erfc.F32.P{tier}.Gen
 import Mathri.Erfc.F32.Alt
@@ -160,15 +161,27 @@ open Mathri.Erfc Mathri.Erfc.F32.Row FloatLib.Floats
 /-- What runs outside the cells: `0`, `1` and `2` where they are the results, else the older program. -/
 def slow : Mathri.IR.Fn1 := erfcfShellFn P{tier}.Gen.fn "erfcf_p{tier}_full" "erfcf_p{tier}_shell"
 
-/-- `mathri_erfcf_p{tier}`, `2^{tier}` ulp in round-to-nearest. -/
-def p{tier} : CertifiedErfcf where
+/-- The cells, and the SPMD versions of `mathri_erfcf_p{tier}`, `2^{tier}` ulp in round-to-nearest. -/
+def lanes : CertifiedErfcf where
   fn := erfcf{prog}Fn true Data.T {n} slow "erfcf_p{tier}_shell" "mathri_erfcf_p{tier}"
   p := {tier}
-  theorem_ := "{ns}.p{tier}"
+  theorem_ := "{ns}.lanes"
   sound := by
     rw [show (erfcf{prog}Fn true Data.T {n} slow "erfcf_p{tier}_shell" "mathri_erfcf_p{tier}").run = _ from
       funext (erfcf{prog}Fn_run true Data.T (by norm_num) _ _ _)]
     exact erfcf{prog}_spec Cert.ok (erfcfShellFn_ulp (p := {tier}) P{tier}.Gen.p{tier}.sound _ _)
+
+/-- `mathri_erfcf_p{tier}`, `2^{tier}` ulp in round-to-nearest: the ends before the cells. -/
+def p{tier} : CertifiedErfcf where
+  fn := erfcfRimFn lanes.fn slow "erfcf_p{tier}_cells" "erfcf_p{tier}_shell" "mathri_erfcf_p{tier}"
+  p := {tier}
+  theorem_ := "{ns}.p{tier}"
+  sound := erfcfRimFn_ulp (k := {tier}) lanes.sound (erfcfShellFn_ulp (p := {tier}) P{tier}.Gen.p{tier}.sound _ _) _ _ _
+
+/-- `lanes`, with `mathri_erfcf_cr` outside round-to-nearest, keeps its promise in every mode. -/
+theorem lanes_any (m : Mathri.IR.Mode) :
+    ErfcSpec32 (lanes.fn.runAlt Mathri.Erfc.F32.CR.Any.certified0Fma.fn m) {tier} :=
+  erfcf_alt lanes Mathri.Erfc.F32.CR.Any.certified0Fma Mathri.Erfc.F32.CR.Any.anyFma (by decide) m
 
 /-- `p{tier}`, with `mathri_erfcf_cr` outside round-to-nearest, keeps its promise in every mode. -/
 theorem p{tier}_any (m : Mathri.IR.Mode) :

@@ -61,7 +61,11 @@ With FMA, `mathri_tgammaf_cr` in round-to-nearest takes 44 cells of width `1/8` 
     d = i < 24 ? t : 1
     (float)(g·(1/d))
 
-Next to a pole `n ≤ 0` the polynomial is that of `Γ(x)·(x - n)`, elsewhere that of `Γ(x)`. The choice of `d` is a select, and the reciprocal runs beside the polynomial. The inputs with `|t| ≤ 2^-18` (the integers, their neighbours and the tiny inputs), those outside the cells and the other modes run the program above as a cold function (`tgammaf_cr_slow`).
+Next to a pole `n ≤ 0` the polynomial is that of `Γ(x)·(x - n)`, elsewhere that of `Γ(x)`. The choice of `d` is a select, and the reciprocal runs beside the polynomial. The inputs with `|t| ≤ 2^-18` (the integers, their neighbours and the tiny inputs), and those outside the cells, run the program above as a cold function (`tgammaf_cr_slow`).
+
+In the other modes the same rows serve, in the caller's mode ([`DirFn.lean`](../Mathri/Tgamma/F32/CR/Estrin/DirFn.lean), [`DirSpec.lean`](../Mathri/Tgamma/F32/CR/Estrin/DirSpec.lean)), with the cell's index that `mathri_lgammaf_cr` has for them, which no mode changes (`Mathri.Lgamma.lgm_red`): `|h| ≤ 1/16` as in round-to-nearest, so the certificates of the polynomials are the same, and only the rounding errors, each twice as large, are checked anew (`gcellMOK`, within `27·2^-53` relative). Three of the listed inputs would come out on the wrong side in some mode and take the program above (`DirGen.X`).
+
+Scalar code tests the range first ([`Rim.lean`](../Mathri/Tgamma/F32/CR/Estrin/Rim.lean)): `2^-18 ≤ |x| < 4` goes to the cells, and nine in ten of the inputs of every magnitude to the ends, `1/x + (A·x - G)` nearer to 0, `2^200` from 36 on and a signalling NaN up to `-2^23` (all are integers), chosen by selects and rounded in the caller's mode. These are the values of the program above, its listed inputs included, so nothing new is assumed (`tgRim_cases`). The rest (the gaps between these ranges, `±0`, `±∞`, NaN, the subnormals, the powers of two) runs that program.
 
 The result is within `2^-48` of `Γ(x)`, relative, the margin of `Mathri.TMD.tgammaf_cell` there, and the inputs which that axiom lists are checked one by one: no exceptions. The checks compare the coefficients, times the factors `t + a` of the recurrence, with one Taylor model of `Γ(3 + t)` on `|t| ≤ 9/16` (`Wide`, `Check`; the literal in `G`). `mathri_lgammaf_cr` shares the reduction (`Red`; [lgamma.md](lgamma.md#the-cells-of-_cr-with-fma)).
 
@@ -71,7 +75,7 @@ Its effect, on a cloud virtual machine with an Intel Xeon at 2.1 GHz (AVX-512; c
 | --- | ---: | ---: | ---: |
 | `tgammaf` | 61.3 / 38.0 | 114.5 / 46.6 | 39.5 / 13.1 |
 
-The SPMD versions run the program for every input alone: a lane that leaves the new path would run it by itself, and outside round-to-nearest every lane would.
+The SPMD versions run the program for every input alone: a lane that leaves the new path would run it by itself.
 
 The printed C agrees with CORE-MATH on all 2<sup>32</sup> inputs in round-to-nearest.
 
