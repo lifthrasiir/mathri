@@ -68,21 +68,27 @@ def anfAsinMidIR : Exp [.u64, .u64, .f64] .bool :=
 def anfAcosMidIR : Exp [.u64, .u64, .f64] .bool :=
   .ult (.isub (v# 0) (.word 0x3c80000000000000#64)) (.word 0x0370000000000000#64)
 
-/-- `asin_in` without FMA. -/
-def anfAsinInFn (name : String) : Fn1DI :=
+/-- `asin_in` of every rounding mode on the program `hlB` of a double-double near `asin x`, a call `hn`. -/
+def asinInOfFn (hlB : Exp [.f64] (.tup [.f64, .f64])) (hn name : String) : Fn1DI :=
   ⟨name, inShellIR "asin_in: the two neighboring doubles around asin x, the lower one first. The float \
       operations may round in any mode." anfAsinMidIR
-    (.call (ps := [.f64]) (params := ["x"]) "asin_hl_any_nf" .hot anfAsinHLIR (.tcons (v# 2) .tnil)) wAmE
+    (.call (ps := [.f64]) (params := ["x"]) hn .hot hlB (.tcons (v# 2) .tnil)) wAmE
     (truncEndsIR (.let_ "ux" (v# 7)
       (F64.CR.Inst.accCall "asin_accurate_in" F64.IN.Inst.asinBody _))) anfAsinRestIR⟩
 
-/-- `acos_in` without FMA. -/
-def anfAcosInFn (name : String) : Fn1DI :=
+/-- `asin_in` without FMA. -/
+def anfAsinInFn (name : String) : Fn1DI := asinInOfFn anfAsinHLIR "asin_hl_any_nf" name
+
+/-- `acos_in` of every rounding mode on the program `hlB` of a double-double near `acos x`, a call `hn`. -/
+def acosInOfFn (hlB : Exp [.f64] (.tup [.f64, .f64])) (hn name : String) : Fn1DI :=
   ⟨name, inShellIR "acos_in: the two neighboring doubles around acos x, the lower one first. The float \
       operations may round in any mode." anfAcosMidIR
-    (.call (ps := [.f64]) (params := ["x"]) "acos_hl_any_nf" .hot anfAcosHLIR (.tcons (v# 2) .tnil)) wAmE
+    (.call (ps := [.f64]) (params := ["x"]) hn .hot hlB (.tcons (v# 2) .tnil)) wAmE
     (truncEndsIR (.let_ "ux" (v# 7)
       (F64.CR.Inst.accCall "acos_accurate_in" F64.IN.Inst.acosBody _))) anfAcosRestIR⟩
+
+/-- `acos_in` without FMA. -/
+def anfAcosInFn (name : String) : Fn1DI := acosInOfFn anfAcosHLIR "acos_hl_any_nf" name
 
 private theorem anfAsin_mid_eval (x : Binary64) :
     anfAsinMidIR.evalP (fun w => ExecFloat.Binary.ofNatBits w) (env3 x) = true ↔
@@ -130,33 +136,38 @@ private theorem anfAcos_rest_eval (acc : BitVec 64 → Binary64) (x : Binary64)
     F64.word64_abs_toNat, hw, wOne64, BitVec.toNat_ofNat]
   split_ifs <;> first | rfl | omega
 
-/-- **`asin_in` without FMA in the mode `m`** (axiom `Mathri.TMD.asin_in_tmd`). -/
-theorem anfAsinIn_spec (name : String) (m : Mode) : AsinSpec64In ((anfAsinInFn name).runM m) := by
-  have run : ∀ x, (anfAsinInFn name).runM m x = _ := fun x =>
+/-- **`asin_in` in the mode `m`** on a double-double `HL` near `asin x` (axiom `Mathri.TMD.asin_in_tmd`). -/
+theorem asinInOf_spec (m : Mode) {hlB : Exp [.f64] (.tup [.f64, .f64])} {HL : Binary64 → Binary64 × Binary64}
+    (hB : ∀ x, hlB.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) = ((HL x).1, (HL x).2, ()))
+    (hS : ∀ {x : Binary64}, Fin64 x → 1 / 2 ^ 27 ≤ |val x| → |val x| < 1 → Fin64 (HL x).1 ∧ Fin64 (HL x).2 ∧
+      |val (HL x).1 + val (HL x).2 - Real.arcsin (val x)| ≤ 11 / 2 ^ 66 * |Real.arcsin (val x)| ∧
+      |val (HL x).2| ≤ |Real.arcsin (val x)| / 2 ^ 14 ∧ 1 / 2 ^ 40 ≤ |Real.arcsin (val x)|) (hn name : String) :
+    AsinSpec64In ((asinInOfFn hlB hn name).runM m) := by
+  have run : ∀ x, (asinInOfFn hlB hn name).runM m x = _ := fun x =>
     inShellIR_cases m rfl (by
         simp only [truncEndsIR, Exp.noRnd, anfArc_acc_noRnd _ F64.IN.Inst.asinBody
           (compile_noRnd (fun _ e => .ofBits64 e) (fun _ _ h => h) _ _ _), Bool.true_and]; rfl) rfl name x
-      (h := (anfAsinHL m x).1) (l := (anfAsinHL m x).2) (anfAsinHLIR_evalM m _ x)
+      (h := (HL x).1) (l := (HL x).2) (hB x)
       (S := truncEnds (asinAccInF F64.CR.AccData.D (bits64 x)))
       fun d ub lb w => truncEndsIR_eval _ _ rfl
   have old : AsinSpec64In (asin64SqInF false (asinAccInF F64.CR.AccData.D)) :=
     asin64SqInF_spec F64.IN.Inst.accInAsin
   have out : ∀ x, ¬ (997 * 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 ∧
         ExecFloat.Binary.toNatBits x % 2 ^ 63 < 1023 * 2 ^ 52) →
-      (anfAsinInFn name).runM m x = asin64SqInF false (asinAccInF F64.CR.AccData.D) x := by
+      (asinInOfFn hlB hn name).runM m x = asin64SqInF false (asinAccInF F64.CR.AccData.D) x := by
     intro x h
     rw [run, ite_eq_right (mt (anfAsin_mid_eval x).1 h)]
     exact anfAsin_rest_eval _ x h
   have mid : ∀ x, Fin64 x → 997 * 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 →
       ExecFloat.Binary.toNatBits x % 2 ^ 63 < 1023 * 2 ^ 52 →
-      EnclX ((anfAsinInFn name).runM m x).1 ((anfAsinInFn name).runM m x).2 (Real.arcsin (val x)) := by
+      EnclX ((asinInOfFn hlB hn name).runM m x).1 ((asinInOfFn hlB hn name).runM m x).2 (Real.arcsin (val x)) := by
     intro x hx h1 h2
     have hlo := (le_abs_of_word hx (T := 997) (by norm_num) (by omega)).1
     have hhi := abs_lt_of_word hx (T := 1023) (by norm_num) (by omega)
     rw [show (2 : ℝ) ^ ((997 : ℕ) - 1023 : ℤ) = 1 / 2 ^ 26 by norm_num] at hlo
     rw [show (2 : ℝ) ^ ((1023 : ℕ) - 1023 : ℤ) = 1 by norm_num] at hhi
     rw [run, ite_eq_left ((anfAsin_mid_eval x).2 ⟨h1, h2⟩)]
-    obtain ⟨f1, f2, er, el, v0⟩ := anfAsinHL_spec m hx (le_trans (by norm_num) hlo) hhi
+    obtain ⟨f1, f2, er, el, v0⟩ := hS hx (le_trans (by norm_num) hlo) hhi
     have v1 : |Real.arcsin (val x)| ≤ 4 := by
       rw [abs_le]
       constructor <;> linarith only [Real.neg_pi_div_two_le_arcsin (val x),
@@ -178,33 +189,43 @@ theorem anfAsinIn_spec (name : String) (m : Mode) : AsinSpec64In ((anfAsinInFn n
       exact hx ⟨fx, this.le⟩
   · rw [out x (by have := sp64_zero hx h0; omega)]
     exact old.2.2 x hx h0
-/-- **`acos_in` without FMA in the mode `m`** (axiom `Mathri.TMD.acos_in_tmd`). -/
-theorem anfAcosIn_spec (name : String) (m : Mode) : AcosSpec64In ((anfAcosInFn name).runM m) := by
-  have run : ∀ x, (anfAcosInFn name).runM m x = _ := fun x =>
+
+/-- **`asin_in` without FMA in the mode `m`** (axiom `Mathri.TMD.asin_in_tmd`). -/
+theorem anfAsinIn_spec (name : String) (m : Mode) : AsinSpec64In ((anfAsinInFn name).runM m) :=
+  asinInOf_spec m (HL := anfAsinHL m) (anfAsinHLIR_evalM m _) (anfAsinHL_spec m) _ name
+
+/-- **`acos_in` in the mode `m`** on a double-double `HL` near `acos x` (axiom `Mathri.TMD.acos_in_tmd`). -/
+theorem acosInOf_spec (m : Mode) {hlB : Exp [.f64] (.tup [.f64, .f64])} {HL : Binary64 → Binary64 × Binary64}
+    (hB : ∀ x, hlB.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) = ((HL x).1, (HL x).2, ()))
+    (hS : ∀ {x : Binary64}, Fin64 x → |val x| < 1 → Fin64 (HL x).1 ∧ Fin64 (HL x).2 ∧
+      |val (HL x).1 + val (HL x).2 - Real.arccos (val x)| ≤ 11 / 2 ^ 66 * |Real.arccos (val x)| ∧
+      |val (HL x).2| ≤ |Real.arccos (val x)| / 2 ^ 14 ∧ 1 / 2 ^ 40 ≤ |Real.arccos (val x)|) (hn name : String) :
+    AcosSpec64In ((acosInOfFn hlB hn name).runM m) := by
+  have run : ∀ x, (acosInOfFn hlB hn name).runM m x = _ := fun x =>
     inShellIR_cases m rfl (by
         simp only [truncEndsIR, Exp.noRnd, anfArc_acc_noRnd _ F64.IN.Inst.acosBody
           (compile_noRnd (fun _ e => .ofBits64 e) (fun _ _ h => h) _ _ _), Bool.true_and]; rfl) rfl name x
-      (h := (anfAcosHL m x).1) (l := (anfAcosHL m x).2) (anfAcosHLIR_evalM m _ x)
+      (h := (HL x).1) (l := (HL x).2) (hB x)
       (S := truncEnds (acosAccInF F64.CR.AccData.D (bits64 x)))
       fun d ub lb w => truncEndsIR_eval _ _ rfl
   have old : AcosSpec64In (acos64SqInF false (acosAccInF F64.CR.AccData.D)) :=
     acos64SqInF_spec F64.IN.Inst.accIn
   have out : ∀ x, ¬ (968 * 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 ∧
         ExecFloat.Binary.toNatBits x % 2 ^ 63 < 1023 * 2 ^ 52) →
-      (anfAcosInFn name).runM m x = acos64SqInF false (acosAccInF F64.CR.AccData.D) x := by
+      (acosInOfFn hlB hn name).runM m x = acos64SqInF false (acosAccInF F64.CR.AccData.D) x := by
     intro x h
     rw [run, ite_eq_right (mt (anfAcos_mid_eval x).1 h)]
     exact anfAcos_rest_eval _ x h
   have mid : ∀ x, Fin64 x → 968 * 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 →
       ExecFloat.Binary.toNatBits x % 2 ^ 63 < 1023 * 2 ^ 52 →
-      EnclX ((anfAcosInFn name).runM m x).1 ((anfAcosInFn name).runM m x).2 (Real.arccos (val x)) := by
+      EnclX ((acosInOfFn hlB hn name).runM m x).1 ((acosInOfFn hlB hn name).runM m x).2 (Real.arccos (val x)) := by
     intro x hx h1 h2
     have hlo := (le_abs_of_word hx (T := 968) (by norm_num) (by omega)).1
     have hhi := abs_lt_of_word hx (T := 1023) (by norm_num) (by omega)
     rw [show (2 : ℝ) ^ ((968 : ℕ) - 1023 : ℤ) = 1 / 2 ^ 55 by norm_num] at hlo
     rw [show (2 : ℝ) ^ ((1023 : ℕ) - 1023 : ℤ) = 1 by norm_num] at hhi
     rw [run, ite_eq_left ((anfAcos_mid_eval x).2 ⟨h1, h2⟩)]
-    obtain ⟨f1, f2, er, el, v0⟩ := anfAcosHL_spec m hx hhi
+    obtain ⟨f1, f2, er, el, v0⟩ := hS hx hhi
     have v1 : |Real.arccos (val x)| ≤ 4 := by
       rw [abs_of_nonneg (Real.arccos_nonneg _)]
       exact (Real.arccos_le_pi _).trans Real.pi_le_four
@@ -223,5 +244,9 @@ theorem anfAcosIn_spec (name : String) (m : Mode) : AcosSpec64In ((anfAcosInFn n
       have := abs_lt_of_word fx (T := 1023) (by norm_num) (by omega)
       rw [show (2 : ℝ) ^ ((1023 : ℕ) - 1023 : ℤ) = 1 by norm_num] at this
       exact hx ⟨fx, this.le⟩
+
+/-- **`acos_in` without FMA in the mode `m`** (axiom `Mathri.TMD.acos_in_tmd`). -/
+theorem anfAcosIn_spec (name : String) (m : Mode) : AcosSpec64In ((anfAcosInFn name).runM m) :=
+  acosInOf_spec m (HL := anfAcosHL m) (anfAcosHLIR_evalM m _) (anfAcosHL_spec m) _ name
 
 end Mathri.Atan
