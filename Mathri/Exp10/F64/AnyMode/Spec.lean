@@ -8,6 +8,7 @@ module
 
 public import Mathri.Exp10.Promise
 public import Mathri.Exp10.F64.AnyMode.Fn
+public import Mathri.F64.UlpPow
 public import Mathri.Promise.Alt64
 import Mathri.Exp10m1.Real
 import Mathri.Real.Exp2
@@ -46,12 +47,12 @@ theorem e10Any_cond {x : Binary64} (h : alt64Cond wExp10Any x) : Fin64 x ∧ |va
   have := (word_cmp hf (c := 0x4072c00000000000) (by norm_num)).1 h
   rwa [wordAbs_e10Any] at this
 
-/-- **Within `2^p` ulp in every mode of C**, for `p ≥ 0`: `f` keeps it in round-to-nearest and `g`
-is faithful in the directed modes on `|x| < 300`. -/
-theorem exp10_alt64_spec {f g : Fn1D} {p : ℤ} (hp : 0 ≤ p) (hf : Exp10Spec64 f.run p)
+/-- **Within `2^p` ulp in every mode of C**: `f` keeps it in round-to-nearest and `g`
+in the directed modes on `|x| < 300`. -/
+theorem exp10_alt64_specP {f g : Fn1D} {p : ℤ} (hf : Exp10Spec64 f.run p)
     (hg : ∀ m : Mode, m = .down ∨ m = .up ∨ m = .towardZero → ∀ x : Binary64, Fin64 x →
       |val x| < 300 →
-      Fin64 (g.runM m x) ∧ |val (g.runM m x) - (10 : ℝ) ^ val x| ≤ ulp ((10 : ℝ) ^ val x))
+      Fin64 (g.runM m x) ∧ |val (g.runM m x) - (10 : ℝ) ^ val x| ≤ 2 ^ p * ulp ((10 : ℝ) ^ val x))
     (m : Mode) (hm : m.InC) : Exp10Spec64 (f.runAlt64 g wExp10Any m) p := by
   obtain ⟨hp0, hhi, hlo, hnan, hinf, hninf⟩ := hf
   have hslow : ∀ x : Binary64, ¬ (Fin64 x ∧ |val x| < 300) → f.runAlt64 g wExp10Any m x = f.run x := by
@@ -66,12 +67,7 @@ theorem exp10_alt64_spec {f g : Fn1D} {p : ℤ} (hp : 0 ≤ p) (hf : Exp10Spec64
         · exact absurd h hc.1
         · exact h
       rw [he]
-      obtain ⟨f1, e1⟩ := hg m hd x hx (e10Any_cond hc.2).2
-      refine ⟨f1, e1.trans ?_⟩
-      have h1 : (1 : ℝ) ≤ 2 ^ p := one_le_zpow₀ (by norm_num) hp
-      have h0 : 0 ≤ ulp ((10 : ℝ) ^ val x) :=
-        le_trans (mul_nonneg (by positivity) (abs_nonneg _)) (ulp_ge _)
-      nlinarith only [h1, h0]
+      exact hg m hd x hx (e10Any_cond hc.2).2
     · have he : f.runAlt64 g wExp10Any m x = f.run x := by unfold Fn1D.runAlt64; rw [ite_eq_right_iff.2 (fun h => absurd h hc)]
       rw [he]
       exact hp0 x hx h1024
@@ -92,6 +88,25 @@ theorem exp10_alt64_spec {f g : Fn1D} {p : ℤ} (hp : 0 ≤ p) (hf : Exp10Spec64
   · rw [hslow inf64 (fun hc => absurd hc.1 (by decide))]; exact hinf
   · rw [hslow ninf64 (fun hc => absurd hc.1 (by decide))]; exact hninf
 
+/-- **Within `2^p` ulp in every mode of C**, for `p ≥ 0`: `f` keeps it in round-to-nearest and `g`
+is faithful in the directed modes on `|x| < 300`. -/
+theorem exp10_alt64_spec {f g : Fn1D} {p : ℤ} (hp : 0 ≤ p) (hf : Exp10Spec64 f.run p)
+    (hg : ∀ m : Mode, m = .down ∨ m = .up ∨ m = .towardZero → ∀ x : Binary64, Fin64 x →
+      |val x| < 300 →
+      Fin64 (g.runM m x) ∧ |val (g.runM m x) - (10 : ℝ) ^ val x| ≤ ulp ((10 : ℝ) ^ val x))
+    (m : Mode) (hm : m.InC) : Exp10Spec64 (f.runAlt64 g wExp10Any m) p :=
+  exp10_alt64_specP hf (fun m hm x hx h => (hg m hm x hx h).imp_right fun e => e.trans (ulp_le_two_pow hp _)) m hm
+
+/-- A program of `exp10` within `2^p` ulp, run as `g`, which keeps it as well, outside round-to-nearest on
+`|x| < 300` (`Mathri.AltMode64`). -/
+def altExp10P (c : CertifiedExp10) (g : Fn1D)
+    (hg : ∀ m : Mode, m = .down ∨ m = .up ∨ m = .towardZero → ∀ x : Binary64, Fin64 x →
+      |val x| < 300 →
+      Fin64 (g.runM m x) ∧ |val (g.runM m x) - (10 : ℝ) ^ val x| ≤ 2 ^ c.p * ulp ((10 : ℝ) ^ val x))
+    (thm : String) : AltMode64 :=
+  ⟨exp10, exp10On64, fun _ a => by cases a <;> exact Iff.rfl, ofExp10 c, g, wExp10Any,
+    fun m hm => exp10_alt64_specP c.sound hg m hm, thm⟩
+
 /-- A program of `exp10` within `2^p` ulp, `p ≥ 0`, run as `g` outside round-to-nearest on
 `|x| < 300` (`Mathri.AltMode64`). -/
 def altExp10 (c : CertifiedExp10) (hp : 0 ≤ c.p) (g : Fn1D)
@@ -99,7 +114,6 @@ def altExp10 (c : CertifiedExp10) (hp : 0 ≤ c.p) (g : Fn1D)
       |val x| < 300 →
       Fin64 (g.runM m x) ∧ |val (g.runM m x) - (10 : ℝ) ^ val x| ≤ ulp ((10 : ℝ) ^ val x))
     (thm : String) : AltMode64 :=
-  ⟨exp10, exp10On64, fun _ a => by cases a <;> exact Iff.rfl, ofExp10 c, g, wExp10Any,
-    fun m hm => exp10_alt64_spec hp c.sound hg m hm, thm⟩
+  altExp10P c g (fun m hm x hx h => (hg m hm x hx h).imp_right fun e => e.trans (ulp_le_two_pow hp _)) thm
 
 end Mathri.Exp10

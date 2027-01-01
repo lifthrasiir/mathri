@@ -2707,6 +2707,7 @@ public import Mathri.Exp.F32.Red
 public import Mathri.Exp.F32.Spec
 public import Mathri.Exp.F64.AnyMode.Fn
 public import Mathri.Exp.F64.AnyMode.Dir
+public import Mathri.Exp.F64.AnyMode.Deg4
 public import Mathri.Exp.F64.AnyMode.Inst
 public import Mathri.Exp.F64.AnyMode.Kernel
 public import Mathri.Exp.F64.AnyMode.NoFma.Dir
@@ -2837,6 +2838,7 @@ public import Mathri.Exp10.F32.PnRed
 public import Mathri.Exp10.F32.Red
 public import Mathri.Exp10.F64.AnyMode.Fn
 public import Mathri.Exp10.F64.AnyMode.Dir
+public import Mathri.Exp10.F64.AnyMode.Deg4
 public import Mathri.Exp10.F64.AnyMode.Inst
 public import Mathri.Exp10.F64.AnyMode.Kernel
 public import Mathri.Exp10.F64.AnyMode.NoFma.Dir
@@ -3377,6 +3379,9 @@ public import Mathri.Exp2.F64.AnyMode.Fix
 public import Mathri.Exp2.F64.AnyMode.Fn
 public import Mathri.Exp2.F64.AnyMode.Dir
 public import Mathri.Exp2.F64.AnyMode.DirEnds
+public import Mathri.Exp2.F64.AnyMode.Deg4
+public import Mathri.Exp2.F64.AnyMode.Deg4Inst
+public import Mathri.Exp2.F64.AnyMode.Shift
 public import Mathri.Exp2.F64.AnyMode.Inst
 public import Mathri.Exp2.F64.AnyMode.Kernel
 public import Mathri.Exp2.F64.AnyMode.NoFma.Alt
@@ -4950,6 +4955,7 @@ public import Mathri.Sin.F64.ShortTable
 public import Mathri.Sin.F64.Poly
 public import Mathri.Sin.F64.Table
 public import Mathri.F64.TwoProdTiny
+public import Mathri.F64.UlpPow
 public import Mathri.F64.Word
 public import Mathri.F64.Ziv
 public import Mathri.F64.Quick
