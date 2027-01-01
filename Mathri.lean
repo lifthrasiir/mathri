@@ -1273,6 +1273,7 @@ public import Mathri.Cbrt.F64.CR.GenInt
 public import Mathri.Cbrt.Magic.Core
 public import Mathri.Cbrt.Magic.Data
 public import Mathri.Cbrt.Magic.Dec
+public import Mathri.Cbrt.Magic.Direct
 public import Mathri.Cbrt.Magic.Err
 public import Mathri.Cbrt.Magic.Fit
 public import Mathri.Cbrt.Magic.Horn
@@ -1304,7 +1305,8 @@ public import Mathri.Cbrt.F64.P15.Gen
 public import Mathri.Cbrt.F64.P24.Gen
 public import Mathri.Cbrt.F64.Red
 public import Mathri.Cbrt.F64.Tab
-public import Mathri.Cbrt.F64.AnyMode.NoFma.Fn
+public import Mathri.Cbrt.F64.TabM
+public import Mathri.Cbrt.F64.AnyMode.Fn
 public import Mathri.Cbrt.Red
 public import Mathri.Cbrt.TabPoly
 public import Mathri.Complex.Inst
@@ -3453,6 +3455,7 @@ public import Mathri.F32.Quick
 public import Mathri.F64.Abs
 public import Mathri.F64.Bits
 public import Mathri.F64.Cell
+public import Mathri.F64.CellSide
 public import Mathri.F64.CellSigned
 public import Mathri.F64.CellRound
 public import Mathri.F64.Cvt
@@ -4780,13 +4783,18 @@ public import Mathri.Rsqrt.F64.CR.Any
 public import Mathri.Rsqrt.F64.CR.Dec
 public import Mathri.Rsqrt.F64.CR.Fast
 public import Mathri.Rsqrt.F64.CR.FastErr
+public import Mathri.Rsqrt.F64.CR.FastMode
 public import Mathri.Rsqrt.F64.CR.FastReal
 public import Mathri.Rsqrt.F64.CR.FastSpec
+public import Mathri.Rsqrt.F64.CR.FastWide
 public import Mathri.Rsqrt.F64.CR.Fn
 public import Mathri.Rsqrt.F64.CR.Gen
 public import Mathri.Rsqrt.F64.CR.GenInt
+public import Mathri.Rsqrt.F64.CR.GenWide
 public import Mathri.Rsqrt.F64.CR.Ker
 public import Mathri.Rsqrt.F64.CR.Mant
+public import Mathri.Rsqrt.F64.CR.MantM
+public import Mathri.Rsqrt.F64.CR.ModeReal
 public import Mathri.Rsqrt.F64.CR.Newton
 public import Mathri.Rsqrt.F64.CR.NoFma.Fast
 public import Mathri.Rsqrt.F64.CR.NoFma.Spec
@@ -4813,8 +4821,10 @@ public import Mathri.Rsqrt.Step
 public import Mathri.Rsqrt.F32.IN.Gen
 public import Mathri.Rsqrt.F32.IN.Quick
 public import Mathri.Rsqrt.F64.IN.Gen
+public import Mathri.Rsqrt.F64.IN.Near
 public import Mathri.Rsqrt.F64.IN.NoFma.Quick
 public import Mathri.Rsqrt.F64.IN.Quick
+public import Mathri.Rsqrt.F64.IN.Wide
 public import Mathri.Rsqrt.F64.AnyMode.NoFma.CrFn
 public import Mathri.Rsqrt.F64.AnyMode.NoFma.CrSpec
 public import Mathri.Rsqrt.F64.AnyMode.NoFma.Fn

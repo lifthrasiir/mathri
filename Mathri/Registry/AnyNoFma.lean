@@ -57,7 +57,7 @@ public import Mathri.Sinh.F64.AnyMode.NoFma.CoshTryInSpec
 public import Mathri.Sinh.F64.AnyMode.NoFma.TanhTryInSpec
 public import Mathri.Rsqrt.F64.AnyMode.NoFma.Fn
 public import Mathri.Rsqrt.F64.AnyMode.NoFma.CrSpec
-public import Mathri.Cbrt.F64.AnyMode.NoFma.Fn
+public import Mathri.Cbrt.F64.AnyMode.Fn
 public import Mathri.Cbrt.F64.P40.Gen
 public import Mathri.Rsqrt.F64.AnyMode.NoFma.In
 public import Mathri.Hypot.F64.AnyMode.NoFma.Inst
@@ -170,7 +170,7 @@ def modes : List AltMode64 :=
     Pi.F64.AnyMode.NoFma.Inst.cospi_p9, Pi.F64.AnyMode.NoFma.Inst.cospi_p26,
     Pi.F64.AnyMode.NoFma.Inst.cospi_p26t, Pi.F64.AnyMode.NoFma.Inst.tanpi_p0,
     Pi.F64.AnyMode.NoFma.Inst.tanpi_p2, Pi.F64.AnyMode.NoFma.Inst.tanpi_p19,
-    Cbrt.F64.P40.Gen.altNoFma, Cbrt.F64.AnyMode.NoFma.p24, Cbrt.F64.AnyMode.NoFma.p15,
+    Cbrt.F64.P40.Gen.altNoFma, Cbrt.F64.AnyMode.p24NoFma, Cbrt.F64.AnyMode.p15NoFma,
     Asinh.F64.AnyMode.NoFma.Inst.asinh_p0, Asinh.F64.AnyMode.NoFma.Inst.asinh_p1,
     Asinh.F64.AnyMode.NoFma.Inst.asinh_p26, Asinh.F64.AnyMode.NoFma.Inst.acosh_p0,
     Asinh.F64.AnyMode.NoFma.Inst.acosh_p1, Asinh.F64.AnyMode.NoFma.Inst.acosh_p26,
