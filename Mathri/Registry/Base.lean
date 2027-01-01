@@ -13,6 +13,7 @@ public import Mathri.Promise.CR64
 public import Mathri.Promise.Dir64F
 public import Mathri.Promise.AltDir64
 public import Mathri.Promise.TrySplit
+public import Mathri.Promise.TryNaN
 public import Mathri.Promise.TryIn
 public import Mathri.Promise.TryInF
 
@@ -223,6 +224,11 @@ structure Entries where
   altModes64On : List (AltMode64 × Reach) := []
   /-- The same as `tryModes`. -/
   tryModesOn : List (TryMode × Reach) := []
+  /-- As `tryModes` and `tryModesNoFma`, for programs that can also return NaN as the result. -/
+  tryModesN : List TryModeN := []
+  tryModesNNoFma : List TryModeN := []
+  /-- As `tryModesOn`. -/
+  tryModesNOn : List (TryModeN × Reach) := []
 
 /-- The registrations of several modules, in order. -/
 def Entries.join (l : List Entries) : Entries where
@@ -273,5 +279,8 @@ def Entries.join (l : List Entries) : Entries where
   altDirsFma := l.flatMap (·.altDirsFma)
   altModes64On := l.flatMap (·.altModes64On)
   tryModesOn := l.flatMap (·.tryModesOn)
+  tryModesN := l.flatMap (·.tryModesN)
+  tryModesNNoFma := l.flatMap (·.tryModesNNoFma)
+  tryModesNOn := l.flatMap (·.tryModesNOn)
 
 end Mathri.Registry

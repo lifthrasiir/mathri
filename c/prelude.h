@@ -763,6 +763,35 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
       if (mathri_out >> mathri_i & 1) mathri_y[mathri_i] = mathri_z[mathri_i]; \
     return mathri_y; \
   }
+/* As MATHRI_RM_TRY, where NaN can also be the result: g says "undecided" by the NaN of one word. */
+#define MATHRI_RM_UNDECIDED_float(y) (mathri_bits(y) == 0x7fc00001)
+#define MATHRI_RM_UNDECIDED_double(y) (mathri_bits64(y) == UINT64_C(0x7ff8000000000001))
+#define MATHRI_RM_TRYN(T, f, params, args, g, gargs) \
+  static MATHRI_NOINLINE T f##__try params { \
+    const T mathri_y = g gargs; \
+    return mathri_expect(MATHRI_RM_UNDECIDED_##T(mathri_y), 0) ? f##__rn args : mathri_y; \
+  }
+#define MATHRI_RM_TRYNV(T, L, S, f, params, args, g, gargs, f1, args1) \
+  static MATHRI_NOINLINE T f##__try params { \
+    T mathri_y = g gargs; \
+    unsigned mathri_out = 0, mathri_n = 0; \
+    for (int mathri_i = 0; mathri_i < (L); mathri_i++) { \
+      const S mathri_s = mathri_y[mathri_i]; \
+      const unsigned mathri_t = MATHRI_RM_UNDECIDED_##S(mathri_s); \
+      mathri_out |= mathri_t << mathri_i; \
+      mathri_n += mathri_t; \
+    } \
+    if (mathri_expect(mathri_n == 0, 1)) return mathri_y; \
+    if (MATHRI_RM_FEW(mathri_n, L)) { \
+      for (int mathri_i = 0; mathri_i < (L); mathri_i++) \
+        if (mathri_out >> mathri_i & 1) mathri_y[mathri_i] = f1##__rn args1; \
+      return mathri_y; \
+    } \
+    const T mathri_z = f##__rn args; \
+    for (int mathri_i = 0; mathri_i < (L); mathri_i++) \
+      if (mathri_out >> mathri_i & 1) mathri_y[mathri_i] = mathri_z[mathri_i]; \
+    return mathri_y; \
+  }
 #define MATHRI_RM_TRYI(T, f, params, args, g, gargs) \
   static MATHRI_NOINLINE T f##__try params { \
     const T mathri_y = g gargs; \
@@ -854,6 +883,8 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
 #define MATHRI_RM_ALTDIR64VE(f, g, lo, b, L)
 #define MATHRI_RM_TRY(T, f, params, args, g, gargs)
 #define MATHRI_RM_TRYV(T, L, f, params, args, g, gargs, f1, args1)
+#define MATHRI_RM_TRYN(T, f, params, args, g, gargs)
+#define MATHRI_RM_TRYNV(T, L, S, f, params, args, g, gargs, f1, args1)
 #define MATHRI_RM_TRYI(T, f, params, args, g, gargs)
 #define MATHRI_RM_TRYIV(T, L, f, params, args, g, gargs, T1, f1, args1)
 #endif

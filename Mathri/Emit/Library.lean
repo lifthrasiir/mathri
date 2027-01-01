@@ -955,6 +955,8 @@ inductive AltOn where
   | range (lo b : BitVec 64)
   /-- Its result is not NaN (`Mathri.TryMode`, `Mathri.TryDir`). -/
   | notNaN
+  /-- Its result is not the NaN of the word `undW32`, `undW64` (`Mathri.TryModeN`). -/
+  | notUndec
   /-- The lower end it gives is not NaN (`Mathri.TryIn`). -/
   | notNaNIn
   /-- Every argument (`Mathri.Registry.altInsNoFma`). -/
@@ -1023,6 +1025,14 @@ def Alt64Ref.ofTry (any : String → String) (a : TryMode) : Alt64Ref :=
     sig := Sig.of k.arity k.intArg, altName := any n, fma := k.hasFma g, code := printFn k g, vcode := printVec k g,
     dom := .notNaN, theorem_ := a.theorem_ }
 
+def Alt64Ref.ofTryN (any : String → String) (a : TryModeN) : Alt64Ref :=
+  let k := a.F.progs
+  let n := k.name a.impl.fn
+  let g := rename k a.alt (any n)
+  { name := n, implThm := a.impl.theorem_, acc := a.impl.acc, is64 := k.is64,
+    sig := Sig.of k.arity k.intArg, altName := any n, fma := k.hasFma g, code := printFn k g, vcode := printVec k g,
+    dom := .notUndec, theorem_ := a.theorem_ }
+
 /-- Keep the same main program and promise, but emit the second fast path for SPMD. -/
 def Alt64Ref.ofSplit (any : String → String) (a : TrySplit) : Alt64Ref :=
   let r := ofTry any a.scalar
@@ -1032,16 +1042,17 @@ def Alt64Ref.ofSplit (any : String → String) (a : TrySplit) : Alt64Ref :=
 
 def alt64Refs : List Alt64Ref :=
   reg.altModes64.map (.of anyName) ++ reg.windows64.map .ofWindow ++
-    reg.tryModes.map (.ofTry anyName) ++ reg.trySplit.map (.ofSplit anyName)
+    reg.tryModes.map (.ofTry anyName) ++ reg.trySplit.map (.ofSplit anyName) ++ reg.tryModesN.map (.ofTryN anyName)
 
 /-- The entries of `Mathri.Registry.altModes64On` and `tryModesOn`. -/
 def alt64OnRefs : List (Alt64Ref × Registry.Reach) :=
-  reg.altModes64On.map (fun (a, r) => (.of anyName a, r)) ++ reg.tryModesOn.map fun (a, r) => (.ofTry anyName a, r)
+  reg.altModes64On.map (fun (a, r) => (.of anyName a, r)) ++ reg.tryModesOn.map (fun (a, r) => (.ofTry anyName a, r)) ++
+    reg.tryModesNOn.map fun (a, r) => (.ofTryN anyName a, r)
 
 /-- `any` names the program that runs outside round-to-nearest. -/
 def alt64NfRefsNamed (any : String → String) : List Alt64Ref :=
   reg.altModes64NoFma.map (.of any) ++ reg.tryModesNoFma.map (.ofTry any) ++
-    reg.trySplitNoFma.map (.ofSplit any)
+    reg.trySplitNoFma.map (.ofSplit any) ++ reg.tryModesNNoFma.map (.ofTryN any)
 
 def alt64NfRefs : List Alt64Ref := alt64NfRefsNamed anyName
 
@@ -1067,7 +1078,7 @@ def nfUse (n : String) (L : Nat) : Use :=
 rounding-mode guard: outside round-to-nearest it runs `a`'s program, printed after it, guard-free, on the
 arguments `a.dom` says, and `n`'s `__rn` on the others. `MATHRI_RM_ALT64` in place of the guard chooses
 between the two calls; the choices that look at a result, or at lanes, are a function `__try`, which
-`MATHRI_RM_ALT64V`, `MATHRI_RM_ALTDIR64` or `MATHRI_RM_TRY` defines after `__rn`, so that round-to-nearest
+`MATHRI_RM_ALT64V`, `MATHRI_RM_ALTDIR64`, `MATHRI_RM_TRY` or `MATHRI_RM_TRYN` defines after `__rn`, so that round-to-nearest
 does not save registers for them. `a`'s program is then inlined there (`MATHRI_IMPL_TRY`). Where `use` is not
 every target, `MATHRI_RM_ENTRY_SWITCH` or `MATHRI_RM_ENTRY_M4` leaves the choice between `__rn` and it to the
 target. -/
@@ -1127,7 +1138,7 @@ def alt64Code (n : String) (a : Alt64Ref) (L : Option Nat) (c : Code) (use : Use
       let args := ", ".intercalate args
       -- `first` calls nothing but `a`'s program: one that can fail stays as it is behind it
       let one := if a.dom matches .first .. then gargs else args
-      if !(a.dom matches .notNaN | .notNaNIn | .all) && one != "x" then
+      if !(a.dom matches .notNaN | .notUndec | .notNaNIn | .all) && one != "x" then
         throw s!"{n}: a guard of a program of one argument expected"
       let try? := match a.dom, L with
         | .below _, none | .all, _ | .first .., _ => none
@@ -1139,6 +1150,9 @@ def alt64Code (n : String) (a : Alt64Ref) (L : Option Nat) (c : Code) (use : Use
         | .notNaN, none => some s!"MATHRI_RM_TRY({ty}, {f'}, ({params}), ({args}), {gname}, ({gargs}))"
         | .notNaN, some L =>
           some s!"MATHRI_RM_TRYV({ty}, {L}, {f'}, ({params}), ({args}), {gname}, ({gargs}), {f1 L}, ({args1}))"
+        | .notUndec, none => some s!"MATHRI_RM_TRYN({ty}, {f'}, ({params}), ({args}), {gname}, ({gargs}))"
+        | .notUndec, some L =>
+          some s!"MATHRI_RM_TRYNV({ty}, {L}, {rtyOf a.is64}, {f'}, ({params}), ({args}), {gname}, ({gargs}), {f1 L}, ({args1}))"
         | .notNaNIn, none => some s!"MATHRI_RM_TRYI({ty}, {f'}, ({params}), ({args}), {gname}, ({gargs}))"
         | .notNaNIn, some L =>
           some s!"MATHRI_RM_TRYIV({ty}, {L}, {f'}, ({params}), ({args}), {gname}, ({gargs}), \
