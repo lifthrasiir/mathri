@@ -717,7 +717,7 @@ theorem exprelf_alt_any (p : Certified32 ExDom exprel ExEnds) (hp : (0 : ℤ) = 
   · rw [h, Fn1.runAlt_nearest]; exact p.sound
   · rw [Fn1.runAlt_ne _ _ h, ← hp]; exact anyFn_spec m
 
-/-- The program of both ladders. -/
+/-- The program of the FMA-free ladder. -/
 def altP0 : AltMode32 where
   F := exprelf
   onRun := alt.onRun

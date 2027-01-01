@@ -54,7 +54,7 @@ Measured as in [timings.md](timings.md). Black dots are the programs of Mathri, 
 
 ### binary32
 
-`Mathri/Special/Exprel/F32/P0/Fn.lean`. Each finds a binary64 value within 2<sup>-26</sup> relatively and rounds it once, on the binary64 `e^x` (`E`), `log(1 + x)` (`L`) and `log x` (`G`) of `mathri_exp_p0`, `mathri_log1p_p0` and `mathri_log_p0` without FMA. No program has an FMA, so each serves both ladders.
+`Mathri/Special/Exprel/F32/P0/Fn.lean`. Each finds a binary64 value within 2<sup>-26</sup> relatively and rounds it once, on the binary64 `e^x` (`E`), `log(1 + x)` (`L`) and `log x` (`G`) of `mathri_exp_p0`, `mathri_log1p_p0` and `mathri_log_p0` without FMA. These programs have no FMA, so each serves both ladders; only `exprelf` has another with FMA.
 
     exprel     |x| < 2^-16          1 + x(1/2 + x/6)
                x < -64              -1/x
@@ -65,6 +65,8 @@ Measured as in [timings.md](timings.md). Black dots are the programs of Mathri, 
     log1pmx    |x| < 2^-16          x²(x/3 - 1/2)
                otherwise            L(x) - x
     sqrt1pm1                        x/(√(1 + x) + 1)
+
+With FMA `exprelf` (`mathri_exprelf_p0_tab`, `Mathri.Special.Exprel.F32.P0.TabEx`) is `K(x)/x` for `2^-8 ≤ |x| < 17.25`, with the table kernel `K` of `expm1f_cr` ([exptab.md](exptab.md#expm1f-exp2m1f-exp10m1f)), within `15.9·2^-52` of `e^x - 1` relatively in every mode: no second reduction in binary64 and no branch on the sign. The other `x` run the program above, in place. Outside round-to-nearest it runs `mathri_exprelf_p0_tab_any`, the same quotient rounded to nearest on its words. Neither needs an axiom (`qF_spec`, `rnFn_spec`, `anyFn_spec`).
 
 `log1mexpf_cr` and `_in` (`Mathri/Special/Exprel/F32/CellFn.lean`) run the binary64 `mathri_log1mexp_p3` instead, for `-104 < x < 0`, or take a listed exception by a perfect hash of the word of `x`; from `-104` down the magnitude is below 2<sup>-150</sup> and any tiny value has its rounding. `_cr` rounds the binary64 once, `_in` takes its ends, `[-2^-149, -0]` above `-2^-149`.
 
