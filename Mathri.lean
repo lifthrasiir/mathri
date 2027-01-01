@@ -3418,7 +3418,6 @@ public import Mathri.F32.IntWord
 public import Mathri.F32.MulOvf
 public import Mathri.F32.Nbr
 public import Mathri.F32.NbrAt
-public import Mathri.F32.NbrFast
 public import Mathri.F32.NbrIR
 public import Mathri.F32.NbrP
 public import Mathri.F32.Outer
@@ -3432,6 +3431,8 @@ public import Mathri.F32.Sign
 public import Mathri.F32.Step
 public import Mathri.F32.Tight
 public import Mathri.F32.TinyFma
+public import Mathri.F32.TruncEnds
+public import Mathri.F32.TruncFast
 public import Mathri.F32.Quick
 public import Mathri.F64.Abs
 public import Mathri.F64.Bits
