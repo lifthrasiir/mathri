@@ -250,7 +250,7 @@ Without FMA, the slow path of `mathri_log_in` takes `rh` and `d` from the head a
 
 ## Directed rounding modes
 
-With FMA, `mathri_log_cr` first runs [the fast path](log.md#the-fast-path-of-cr) in the caller's mode ([`Mathri/Log/F64/AnyMode/CrFn.lean`](../Mathri/Log/F64/AnyMode/CrFn.lean), `Mathri.Log.lcrF_spec`, [why](../DEVELOPING.md#no-change-of-mode-in-the-directed-modes)): with a wider error interval, whose bounds count every operation as directed, it returns the rounded value or NaN, on fewer than 0.1% of the inputs but for those closest to 1. What follows is about those.
+With FMA, `mathri_log_cr` first runs [the fast path](log.md#the-fast-path-of-cr) in the caller's mode ([`Mathri/Log/F64/AnyMode/CrQuick.lean`](../Mathri/Log/F64/AnyMode/CrQuick.lean), `Mathri.Log.lcrQF_spec`, [why](../DEVELOPING.md#no-change-of-mode-in-the-directed-modes)): with a wider error interval, whose bounds count every operation as directed, it returns the rounded value or NaN, on fewer than 0.1% of the inputs but for those closest to 1. What follows is about those.
 
 Every `pN` of `log`, `log2` and `log10` (with FMA) runs, in round-down, round-up and round-toward-zero, a program of its own in the caller's mode on every input, with no change of mode (`Mathri.AltMode64`, `Mathri.Registry.altModes64`); round-to-nearest keeps each name's program. It is `cr`'s kernel in the caller's mode without the rounding test ([`AnyMode/PnFn.lean`](../Mathri/Log/F64/AnyMode/PnFn.lean), `Mathri.Log.lcpFn_spec`, no axiom), with two endings:
 

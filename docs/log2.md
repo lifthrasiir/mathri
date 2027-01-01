@@ -200,7 +200,7 @@ Without FMA, the slow path runs the kernel with Dekker's products, as that of `m
 
 ## Directed rounding modes
 
-With FMA, `mathri_log2_cr` first runs [the fast path](log.md#the-fast-path-of-cr) in the caller's mode ([`Mathri/Log/F64/AnyMode/CrFn.lean`](../Mathri/Log/F64/AnyMode/CrFn.lean), `Mathri.Log.lcrF_spec`, [why](../DEVELOPING.md#no-change-of-mode-in-the-directed-modes)): with a wider error interval, whose bounds count every operation as directed, it returns the rounded value or NaN, on fewer than 0.1% of the inputs but for those closest to 1. A power of two gives its exponent. What follows is about those.
+With FMA, `mathri_log2_cr` first runs [the fast path](log.md#the-fast-path-of-cr) in the caller's mode ([`Mathri/Log/F64/AnyMode/CrQuick.lean`](../Mathri/Log/F64/AnyMode/CrQuick.lean), `Mathri.Log.lcrQF_spec`, [why](../DEVELOPING.md#no-change-of-mode-in-the-directed-modes)): with a wider error interval, whose bounds count every operation as directed, it returns the rounded value or NaN, on fewer than 0.1% of the inputs but for those closest to 1. A power of two gives its exponent. What follows is about those.
 
 Without FMA, `log2` runs the programs of the caller's mode of [`log`](log.md#directed-rounding-modes) in base 2: faithful `pN`, a first test for `cr`, and `_in`.
 
