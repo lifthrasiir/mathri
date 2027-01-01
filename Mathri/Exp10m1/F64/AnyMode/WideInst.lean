@@ -21,9 +21,6 @@ open Mathri.Exp10m1.F64.AnyMode.NoFma (baseNf)
 open Mathri.Exp10m1.F64.AnyMode.NoFma.Inst (wAll wSlope slope sqOK alt64_nf top_lt next_ge wCrLo
   all_fin cr_lo over_big over_word)
 
-/-- `log 10 - 2` rounded: unlike that of `log 10` itself, its error is far below `2^-54`. -/
-def wMid : ℕ := 0x3fd35d8dddaaa8ac
-
 /-- The ends: for `p = 0` the corrected product with `log 10`, for `p ≥ 2` the plain one. -/
 def ends (p : ℤ) : Exp [.f64] .f64 :=
   if p = 0 then bxEndsPIR base wTinyB.toNat (mulFix2IR wMid)
