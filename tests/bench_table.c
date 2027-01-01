@@ -158,6 +158,10 @@ static const fam fams[]={
   TWO("comp_ellint_3",OUNIT,OUNIT,OUNIT,ALL,"(-1, 1)²","(-1, 1) × (-∞, ∞)"),
   THREE("ellint_3",OUNIT,OUNIT,PI2,OUNIT,ALL,ALL,"(-1, 1)² × [-π/2, π/2]","(-1, 1) × (-∞, ∞)²"),
   THREE("betainc_reg",PPI2,PPI2,O01,POS,POS,O01,"(0, π/2]² × (0, 1)","(0, ∞)² × (0, 1)"),
+  THREE("betainc_reg_inv",PPI2,PPI2,O01,POS,POS,O01,"(0, π/2]² × (0, 1)","(0, ∞)² × (0, 1)"),
+  THREE("betaincc_reg_inv",PPI2,PPI2,O01,POS,POS,O01,"(0, π/2]² × (0, 1)","(0, ∞)² × (0, 1)"),
+  TWO("gamma_p_inv",PPI2,O01,POS,O01,"(0, π/2] × (0, 1)","(0, ∞) × (0, 1)"),
+  TWO("gamma_q_inv",PPI2,O01,POS,O01,"(0, π/2] × (0, 1)","(0, ∞) × (0, 1)"),
   /* the order first, as in C; a function of an integer order takes it last in mathri_impls */
   ONE("jn",PI2,ALL,"{-4, …, 4} × [-π/2, π/2]","±[1, 2³¹) × (-∞, ∞)"), ONE("yn",PPI2,POS,"{-4, …, 4} × (0, π/2]","±[1, 2³¹) × (0, ∞)"),
 #define ORD24 {-0x1p24,0x1p24,0}
@@ -209,6 +213,7 @@ static const fam *family(const prog *p){
   const fam *t=p->kind==COMPLEX?cfams:fams; size_t n=p->kind==COMPLEX?LEN(cfams):LEN(fams), l=strlen(p->func);
   if(p->bits==32) l--; /* the f */
   for(size_t i=2;i<n;i++) if(strlen(t[i].func)==l && !strncmp(t[i].func,p->func,l)) return &t[i];
+  if(p->args==4){ fprintf(stderr,"%s: no inputs in fams\n",p->func); exit(2); } /* no default for three arguments */
   return &t[p->args==2]; }
 static void inputs(const prog *p, int dom){
   const fam *m=family(p); const range *r=m->r[dom];
