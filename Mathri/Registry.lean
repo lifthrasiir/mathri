@@ -225,7 +225,9 @@ public import Mathri.Atan.F32.CR.Row.Gen
 public import Mathri.Atanpi.F32.CR.Row.Gen
 public import Mathri.Atan2.F32.AnyMode.Pn
 public import Mathri.Atan.F32.IN.AnyCr
+public import Mathri.Atan2.F32.CR.Row.Any
 public import Mathri.Atan2.F32.CR.Row.Gen
+public import Mathri.Atanpi.F32.CR.Atan2Row.Any
 public import Mathri.Atanpi.F32.CR.Atan2Row.Gen
 public import Mathri.Atanpi.F32.CR.ArcRow.AsinGen
 public import Mathri.Atanpi.F32.CR.ArcRow.AcosGen
@@ -487,6 +489,7 @@ public import Mathri.Atan2.F32.P5.Gen
 public import Mathri.Atan2.F32.Pn.Alt
 public import Mathri.Atan2.F32.P0.NoFma
 public import Mathri.Atan2.F32.P0.Row
+public import Mathri.Atan2.F32.P0.RowAny
 public import Mathri.Atan2.F32.P0.NoFma.Row
 public import Mathri.Atan2.F32.P12.Row
 public import Mathri.Atan2.F32.P12.NoFma.Row
@@ -1484,11 +1487,10 @@ def acospif : Fam where
       (prog Atanpi.ofAcospif Atanpi.F32.P0.NoFma.acospif_p0V),
     prog Atanpi.ofAcospifCR Atanpi.F32.CR.AcosGen.cr]
 
-/-- `mathri_atan2pif_cr` with FMA: a table of centres and one division in scalar code, the program
-it
-replaces in SPMD code (whose lanes would read the table each). -/
+/-- `mathri_atan2pif_cr` with FMA: a table of centres and one division. SPMD code has the two-rounding
+test alone (`crV`), scalar code an integer gate before it (`cr`). -/
 def atan2pifRow : Rung Atanpi.atan2pif := progV Atanpi.ofAtan2pifCR Atanpi.F32.CR.Atan2Row.Gen.cr
-  Atanpi.F32.CR.Atan2Gen.cr
+  Atanpi.F32.CR.Atan2Row.Gen.crV
 
 /-- `mathri_atan2pif_p0` without FMA: the rows of `cr` in scalar code, the program they replace in SPMD
 code. -/
@@ -1947,10 +1949,9 @@ def lgamma : Fam where
   ladderNoFma := [prog Lgamma.ofLgamma Lgamma.F64.P0.Gen.p0NoFma,
     prog Lgamma.ofLgammaCR Lgamma.F64.CR.Gen.crNoFma]
 
-/-- `mathri_atan2f_cr` with FMA: a table of centres and one division in scalar code, the program it
-replaces in SPMD code (whose lanes would read the table each). -/
+/-- `mathri_atan2f_cr` with FMA, as `atan2pifRow`. -/
 def atan2fRow : Rung Atan2.atan2f := progV Atan2.ofAtan2fCR Atan2.F32.CR.Row.Gen.cr
-  Atan2.F32.Inst.atan2f_cr
+  Atan2.F32.CR.Row.Gen.crV
 
 /-- `mathri_atan2f_p0` without FMA: the rows of `cr` in scalar code, the program they replace in SPMD
 code. With a program of their own the SPMD versions cannot take an entry of `altModes32Of2NoFma`, so
@@ -1977,9 +1978,10 @@ def atan2f : Fam where
     rungAt (.p 12) (prog Atan2.ofAtan2f Atan2.F32.P12.NoFma.Row.atan2f_p12) atan2fP0NoFma,
     atan2fP0NoFma,
     progV Atan2.ofAtan2fCR Atan2.F32.CR.Row.Gen.crNoFma Atan2.F32.Inst.atan2f_cr]
-  -- `mathri_atan2f_p0_any`, the fallback outside round-to-nearest (`altModes32Of2`,
-  -- `altModes32Of2NoFma`)
-  work := [prog Atan2.ofAtan2f Atan2.F32.P0.Gen.certified]
+  -- `mathri_atan2f_p0_rows` and, without FMA, `mathri_atan2f_p0_any`: the programs outside
+  -- round-to-nearest (`altModes32Of2`, `altModes32Of2NoFma`)
+  work := [prog Atan2.ofAtan2f Atan2.F32.P0.Gen.certified,
+    prog Atan2.ofAtan2f Atan2.F32.P0.RowAny.certified]
   workNoFma := [prog Atan2.ofAtan2f Atan2.F32.P0.Gen.noFma]
 
 def sinhf : Fam where
@@ -3902,7 +3904,9 @@ def anyModes32 : List AnyMode32 :=
 /-- The binary32 programs of two arguments proved in every rounding mode (`Mathri.AnyMode32Of2`):
 printed without the rounding-mode guard. -/
 def anyModes32Of2 : List AnyMode32Of2 :=
-  [Atan2.anyAtan2f Atan2.F32.P0.Gen.certified Atan2.F32.P0.Gen.any "Mathri.Atan2.F32.P0.Gen.any"]
+  [Atan2.anyAtan2f Atan2.F32.P0.Gen.certified Atan2.F32.P0.Gen.any "Mathri.Atan2.F32.P0.Gen.any",
+   Atan2.anyAtan2f Atan2.F32.P0.RowAny.certified Atan2.F32.P0.RowAny.any
+     "Mathri.Atan2.F32.P0.RowAny.any"]
 
 /-- Separate all-mode proofs of the FMA-free SPMD programs of point rungs. -/
 def anyModes32SpmdNoFma : List AnyMode32 :=
@@ -5371,17 +5375,17 @@ def altModes32NoFma : List AltMode32 :=
 /-- The binary32 programs of two arguments that run, outside round-to-nearest, a program of
 `anyModes32Of2` (`Mathri.AltMode32Of2`), as `altModes32`. -/
 def altModes32Of2 : List AltMode32Of2 :=
-  [Atan2.altAtan2f Atan2.F32.P2.Gen.certified Atan2.F32.P0.Gen.certified Atan2.F32.P0.Gen.any
-     "Mathri.Atan2.F32.P0.Gen.any" Atan2.F32.P2.Gen.atan2f_p2_any
+  [Atan2.altAtan2f Atan2.F32.P2.Gen.certified Atan2.F32.P0.RowAny.certified Atan2.F32.P0.RowAny.any
+     "Mathri.Atan2.F32.P0.RowAny.any" Atan2.F32.P2.Gen.atan2f_p2_any
      "Mathri.Atan2.F32.P2.Gen.atan2f_p2_any",
-   Atan2.altAtan2f Atan2.F32.P5.Gen.certified Atan2.F32.P0.Gen.certified Atan2.F32.P0.Gen.any
-     "Mathri.Atan2.F32.P0.Gen.any" Atan2.F32.P5.Gen.atan2f_p5_any
+   Atan2.altAtan2f Atan2.F32.P5.Gen.certified Atan2.F32.P0.RowAny.certified Atan2.F32.P0.RowAny.any
+     "Mathri.Atan2.F32.P0.RowAny.any" Atan2.F32.P5.Gen.atan2f_p5_any
      "Mathri.Atan2.F32.P5.Gen.atan2f_p5_any",
-   Atan2.altAtan2f Atan2.F32.P0.Row.atan2f_p0 Atan2.F32.P0.Gen.certified Atan2.F32.P0.Gen.any
-     "Mathri.Atan2.F32.P0.Gen.any" Atan2.F32.P0.Row.atan2f_p0_any
+   Atan2.altAtan2f Atan2.F32.P0.Row.atan2f_p0 Atan2.F32.P0.RowAny.certified Atan2.F32.P0.RowAny.any
+     "Mathri.Atan2.F32.P0.RowAny.any" Atan2.F32.P0.Row.atan2f_p0_any
      "Mathri.Atan2.F32.P0.Row.atan2f_p0_any",
-   Atan2.altAtan2f Atan2.F32.P12.Row.atan2f_p12 Atan2.F32.P0.Gen.certified Atan2.F32.P0.Gen.any
-     "Mathri.Atan2.F32.P0.Gen.any" Atan2.F32.P12.Row.atan2f_p12_any
+   Atan2.altAtan2f Atan2.F32.P12.Row.atan2f_p12 Atan2.F32.P0.RowAny.certified Atan2.F32.P0.RowAny.any
+     "Mathri.Atan2.F32.P0.RowAny.any" Atan2.F32.P12.Row.atan2f_p12_any
      "Mathri.Atan2.F32.P12.Row.atan2f_p12_any"]
 
 /-- The programs of FMA-free ladders of two arguments that run, outside round-to-nearest, an
@@ -5536,7 +5540,8 @@ def tryDirs : List TryDir := [Hypot.F64.AnyMode.Inst.altDir, Hypot.F32.AnyMode.I
     Pow.F32.Any.powfDir, Pow.F32.Any.powrfDir, Pow.F32.Any.pownfDir, Rootn.F32.Any.rootnfDir,
     Pow.F64.AnyMode.Inst.powDir, Pow.F64.AnyMode.Inst.powrDir, Pow.F64.AnyMode.Inst.pownDir,
     Rootn.F64.AnyMode.Inst.rootnDir, Compoundn.F64.AnyMode.Inst.compoundnDir,
-    Compoundn.F32.Any.compoundnfDir, Atan2.Any.atan2fDir, Atanpi.F32.Any.atan2pifDir,
+    Compoundn.F32.Any.compoundnfDir, Atan2.F32.CR.Row.Any.atan2fDir,
+    Atanpi.F32.CR.Atan2Row.Any.atan2pifDir,
     Atan2.F64.AnyMode.Inst.altDir, Atanpi.F64.AnyMode.Atan2Inst.altDir]
 
 /-- The binary32 `sin` programs on a domain `|x| ≤ M`: work versions. -/

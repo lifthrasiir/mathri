@@ -306,8 +306,10 @@ private theorem fast_val {fm : Bool} {K : Tab} {κ : ℝ} (hK : TabOK K κ)
     have : 1 / 4 * (1 / 2 ^ 254 / 2) ≤ κ * Real.arctan Q :=
       mul_le_mul hκ (by linarith only [hQl, hA2]) (by positivity) hκ0.le
     exact le_trans (by norm_num) this
-  obtain ⟨fv, ev⟩ := ker_spec fm hK.poly fa fb hR.fc hR.ft o0 o1 hap.le hab (ha0.trans hab) hb1 hc0 hR.c1 o2
-    eH n1 (A := Real.arctan Q) (F := F) (by rw [hF, eA]) g2 g1 hF0 n2 n3 hR.t0 hR.t1 hR.close o3 o4 rfl
+  obtain ⟨fv, ev⟩ := ker_spec fm hK.poly fa fb hR.fc hR.ft o0 o1 hap.le hab
+    (le_trans (by norm_num) (ha0.trans hab)) (hb1.trans (by norm_num)) hc0 hR.c1 o2
+    eH n1 (A := Real.arctan Q) (F := F) (by rw [hF, eA]) g2
+    (g1.trans (by linarith only [abs_nonneg F])) hF0 n2 n3 hR.t0 hR.t1 hR.close o3 o4 rfl
   rw [← hv] at fv ev
   -- the test
   have hF3 := abs_nonneg F
