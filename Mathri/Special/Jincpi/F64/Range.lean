@@ -1,11 +1,13 @@
 /-
 The model of the binary64 `jincpi` on every binary64 (`jM`): below `255/16` the row nearest to `8|x|` (and 1 below `2^-28`), from
-there on the asymptotic form, next to a zero in a longer path; and the ends.
+there on the asymptotic form, next to a zero in a longer path, and with FMA from `2^55` on, where `πx` is a multiple of `2π`, in a
+shorter one; and the ends.
 -/
 module
 
 public import Mathri.Special.Jincpi.F64.RowOut
 public import Mathri.Special.Jincpi.F64.Cold
+public import Mathri.Special.Jincpi.F64.Big
 public import Mathri.Special.Jincpi.F64.Data
 public import Mathri.Special.Jincpi.F64.Spec
 public import Mathri.Special.F64.Pair
@@ -32,9 +34,10 @@ open Mathri.F64 Mathri.F64.Pair Mathri.Poly Mathri.Special.BesselJ Mathri.Specia
 
 set_option exponentiation.threshold 2000
 
-/-- `2^-28`, `255/16` and `∞` as words. -/
+/-- `2^-28`, `255/16`, `2^55` and `∞` as words. -/
 def w28 : BitVec 64 := 0x3e30000000000000#64
 def wFar : BitVec 64 := 0x402fe00000000000#64
+def wBig : BitVec 64 := 0x4360000000000000#64
 def wInfJ : BitVec 64 := 0x7ff0000000000000#64
 
 /-- `1.5·2^49`: a sum with it has steps of `1/8`. -/
@@ -53,7 +56,8 @@ def farA (b : Bool) (a : Binary64) : Binary64 := if (redJ a).1.toNat % 128 = 0 t
 def jM (b : Bool) (x : Binary64) : Binary64 :=
   if (wAbs x).toNat < wFar.toNat then
     if (wAbs x).toNat < w28.toNat then ExecFloat.Binary.ofNatBits 0x3ff0000000000000 else rowJ b (ExecFloat.Binary.abs x)
-  else if (wAbs x).toNat < wInfJ.toNat then farA b (ExecFloat.Binary.abs x)
+  else if (wAbs x).toNat < wInfJ.toNat then
+    if b = true ∧ ¬ (wAbs x).toNat < wBig.toNat then bigR (ExecFloat.Binary.abs x) else farA b (ExecFloat.Binary.abs x)
   else if wInfJ.toNat < (wAbs x).toNat then ExecFloat.Binary.ofNatBits 0x7ff8000000000000 else ExecFloat.Binary.ofNatBits 0
 
 /-! ## The row -/
@@ -172,6 +176,7 @@ private theorem even (v : ℝ) : jincpiR |v| = jincpiR v := by
   · rw [jincpiR_abs h, jincpiR_abs (abs_ne_zero.2 h), abs_abs]
 
 private theorem e28 : wordAbs w28.toNat = 1 / 2 ^ 28 := by unfold wordAbs w28; norm_num
+private theorem eBig : wordAbs wBig.toNat = 2 ^ 55 := by unfold wordAbs wBig; norm_num
 private theorem eFar : wordAbs wFar.toNat = 255 / 16 := by unfold wordAbs wFar; norm_num
 
 theorem jM_spec (b : Bool) {x : Binary64} (fx : Fin64 x) : Fin64 (jM b x) ∧ |val (jM b x) - jincpiR (val x)| ≤ ulp (jincpiR (val x)) := by
@@ -200,8 +205,13 @@ theorem jM_spec (b : Bool) {x : Binary64} (fx : Fin64 x) : Fin64 (jM b x) ∧ |v
   · rw [ite_eq_right h1, ite_eq_left (show _ < wInfJ.toNat from hi)]
     have x1 := word_ge fx (by decide) (w ▸ h1)
     rw [eFar, ← va] at x1
-    have := farA_spec b fa x1
-    rwa [va, even] at this
+    split_ifs with hb
+    · have x3 := word_ge fx (by decide) (w ▸ hb.2)
+      rw [eBig, ← va] at x3
+      have := bigR_spec fa x3
+      rwa [va, even] at this
+    · have := farA_spec b fa x1
+      rwa [va, even] at this
 
 theorem jM_ends (b : Bool) : Ends64 (jM b) := by
   refine ⟨fun x fx h0 => ?_, ?_, ?_, fun x hx => ?_⟩
