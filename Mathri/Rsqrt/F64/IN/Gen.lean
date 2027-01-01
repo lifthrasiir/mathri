@@ -28,11 +28,11 @@ theorem specInt (m : Mode) : RsqrtSpec64In (rsInFn.runM m) := by
   exact rsInF_spec m
 
 /-- What the directed modes run: the fast path for them, and where it cannot decide the integer program. -/
-def dir : Fn1DI := wideInFn rsInFn "rsqrt_in_slow" "mathri_rsqrt_in_dir"
+def dir : Fn1DI := wideInFn rsInFn "rsqrt_in_slow" "mathri_rsqrt_in_wide"
 
 /-- `mathri_rsqrt_in`: a fast path in round-to-nearest, `dir` in the other modes. -/
 def fn : Fn1DI :=
-  Fn1DI.dualRn "mathri_rsqrt_in" "rsqrt_in_dir" (fastInFn rsInFn "rsqrt_in_slow" "mathri_rsqrt_in") dir
+  Fn1DI.dualRn "mathri_rsqrt_in" "rsqrt_in_wide" (fastInFn rsInFn "rsqrt_in_slow" "mathri_rsqrt_in") dir
 
 /-- **`mathri_rsqrt_in` keeps its promise in every rounding mode.** -/
 theorem spec (m : Mode) : RsqrtSpec64In (fn.runM m) :=
