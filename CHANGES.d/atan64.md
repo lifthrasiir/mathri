@@ -1,0 +1,49 @@
+# atan64: binary64 `atan`, `atan2`, `atan2pi`
+
+## Files
+
+* `Mathri/F64/ScaledStep.lean` (new): `fmaStep_isRound`, one step off a value by `fma(x, ±2^-60, x)` in a directed mode.
+* `Mathri/F64/Nudge.lean`, `NudgeOut.lean` (new): `nudgeDD`, a faithful ending of `h + l` in the directed modes with the latency of `h + l` itself (`fixDD` takes three additions more).
+* `Mathri/Atan/F64/AnyMode/Wide.lean`, `WideSpec.lean` (new): `amWFn` and `amWCRFn`, `atan` in the caller's mode on every finite input, with no kernel and no branch between the two ends outside `2^-27 <= |x| < 2^54`; their theorems.
+* `Mathri/Atan/F64/AnyMode/Inst.lean`: the entries of `atan` run them, up to the last finite number; new entries `atan_p12` and `atan_p27` (the SPMD programs of these names had none and changed the mode).
+* `Mathri/Registry.lean`: `atan_p12` and `atan_p27` in `altModes64`.
+* `Mathri.lean`, `docs/atan.md`.
+
+## Estimates
+
+By `tools/m4est.py` and `tools/zen5est.py`, before and after; the directed modes are estimated in RD. "After" is the new
+program behind the same guard in a wrapper, not the printed library. The best libm is the measured one of the speed page.
+
+| program:lanes | metric | domain | mode | M4 before | M4 after | 9700X before | 9700X after | best libm M4 / 9700X |
+|---|---|---|---|---|---|---|---|---|
+| atan_p0:1 | lat | typical | RD, RU, RZ | 68.0 | 64.0 | 79.0 | 69.0 | 60.4 pxfm / no gap |
+| atan_p22:1 | lat | typical | RD, RU, RZ | 68.0 | 64.0 | 79.0 | 69.0 | 60.4 pxfm / no gap |
+| atan_p0:1 | lat | log | RD, RU, RZ | 69.5 | 20.8 | 49.6 | 19.0 | 21.9 pxfm / 26.8 pxfm |
+| atan_p22:1 | lat | log | RD, RU, RZ | 69.5 | 20.8 | 49.6 | 19.0 | 21.9 pxfm / 26.8 pxfm |
+| atan_cr:1 | lat | log | RD, RU, RZ | 51.1 | 26.8 | 64.0 | 23.9 | 24.3 core-math / 27.6 core-math |
+| atan_p0:1 | thr | log | RD, RU, RZ | 59.7 | 6.2 | 36.63 | 8.56 | 17.6 core-math / 25.1 core-math |
+| atan_p22:1 | thr | log | RD, RU, RZ | 59.7 | 6.2 | 36.63 | 8.56 | 17.6 core-math / 25.1 core-math |
+| atan_cr:1 | thr | log | RD, RU, RZ | 30.3 | 7.2 | 50.36 | 10.59 | 17.6 core-math / 25.1 core-math |
+| atan_p12:2 | thr | typical | RD, RU, RZ | 87.1 | 9.2 | 25.50 | 12.72 | 10.3 pxfm / 18.4 pxfm |
+| atan_p27:2 | thr | typical | RD, RU, RZ | 86.1 | 9.2 | 25.50 | 12.72 | 10.3 pxfm / 18.4 pxfm |
+| atan_p12:2 | thr | log | RD, RU, RZ | 77.2 | 7.3 | 28.17 | 7.71 | 17.6 core-math / 25.1 core-math |
+| atan_p27:2 | thr | log | RD, RU, RZ | 76.9 | 7.3 | 28.09 | 7.71 | 17.6 core-math / 25.1 core-math |
+| atan_cr:2 | thr | log | RD, RU, RZ | 69.5 | 6.3 | 96.07 | 9.55 | 17.6 core-math / 25.1 core-math |
+| atan_p0:2 | thr | log | RD, RU, RZ | 68.6 | 7.3 | 61.12 | 7.71 | 17.6 core-math / 25.1 core-math |
+| atan_p12:4 | thr | typical | RD, RU, RZ | 49.6 | 9.6 | 12.75 | 7.45 | 10.3 pxfm / 18.4 pxfm |
+| atan_p27:4 | thr | typical | RD, RU, RZ | 48.8 | 9.6 | 12.75 | 7.45 | 10.3 pxfm / 18.4 pxfm |
+| atan_p0:4 | thr | log | RD, RU, RZ | 48.8 | 5.9 | 49.83 | 5.80 | 17.6 core-math / 25.1 core-math |
+| atan_p12:4 | thr | log | RD, RU, RZ | 42.8 | 5.9 | 14.60 | 5.80 | 17.6 core-math / no gap |
+| atan_p27:4 | thr | log | RD, RU, RZ | 42.5 | 5.9 | 14.58 | 5.80 | 17.6 core-math / no gap |
+| atan_cr:4 | thr | log | RD, RU, RZ | 23.7 | 6.6 | 37.15 | 7.40 | 17.6 core-math / 25.1 core-math |
+| atan_p12:8 | thr | typical | RD, RU, RZ | 28.7 | 8.8 | 6.39 | 4.78 | 10.3 pxfm / no gap |
+| atan_p27:8 | thr | typical | RD, RU, RZ | 26.7 | 8.8 | 6.39 | 4.78 | 10.3 pxfm / no gap |
+| atan_p0:8 | thr | log | RD, RU, RZ | 37.6 | 6.7 | 20.41 | 6.70 | 17.6 core-math / no gap |
+| atan_cr:8 | thr | log | RD, RU, RZ | 20.7 | 7.6 | 20.42 | 7.43 | 17.6 core-math / 25.1 core-math |
+| atan_p27:8 | thr | log | RD, RU, RZ | 23.9 | 6.7 | 8.48 | 6.70 | 17.6 core-math / no gap |
+| atan_p12:8 | thr | log | RD, RU, RZ | 25.4 | 6.7 | 8.52 | 6.70 | 17.6 core-math / no gap |
+
+## Gaps left
+
+* `atan_p0`, `_p22`, `_cr`, latency, log-uniform, RN, M4: 1.13 to 1.16. Half of the inputs mispredict the branch between tiny and huge.
+* `atan2`, `atan2pi`: not done yet.
