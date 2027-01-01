@@ -785,6 +785,7 @@ public import Mathri.Atan2.F32.Pn.Spec
 public import Mathri.Atan2.F32.Pn.Tier
 public import Mathri.Atan2.F32.Spec
 public import Mathri.Atan2.F32.Tiny
+public import Mathri.Atan2.F64.AnyMode.FarSpec
 public import Mathri.Atan2.F64.AnyMode.Fn
 public import Mathri.Atan2.F64.AnyMode.Inst
 public import Mathri.Atan2.F64.AnyMode.NoFma.Deep
@@ -795,6 +796,8 @@ public import Mathri.Atan2.F64.AnyMode.NoFma.Inst
 public import Mathri.Atan2.F64.AnyMode.NoFma.Quot
 public import Mathri.Atan2.F64.AnyMode.NoFma.Spec
 public import Mathri.Atan2.F64.AnyMode.NoFma.Tiny
+public import Mathri.Atan2.F64.AnyMode.RowFn
+public import Mathri.Atan2.F64.AnyMode.RowSpec
 public import Mathri.Atan2.F64.AnyMode.Spec
 public import Mathri.Atan2.F64.CR.Acc
 public import Mathri.Atan2.F64.CR.AccData
@@ -889,12 +892,19 @@ public import Mathri.Atan2.Row.EndF32
 public import Mathri.Atan2.Row.In32
 public import Mathri.Atan2.Row.Ker
 public import Mathri.Atan2.Row.Ker32
+public import Mathri.Atan2.Row.KerM
+public import Mathri.Atan2.Row.KerMEnd
+public import Mathri.Atan2.Row.KerMFront
+public import Mathri.Atan2.Row.KerMPoly
+public import Mathri.Atan2.Row.KerMQuot
+public import Mathri.Atan2.Row.KerMReal
 public import Mathri.Atan2.Row.Poly
 public import Mathri.Atan2.Row.PolyFn
 public import Mathri.Atan2.Row.Quot32
 public import Mathri.Atan2.Row.Shell32
 public import Mathri.Atan2.Row.Shell32W
 public import Mathri.Atan2.Row.Shell64
+public import Mathri.Atan2.Row.Shell64M
 public import Mathri.Atan2.Spec
 public import Mathri.Atanpi.Atan2Spec
 public import Mathri.Atanpi.Atan2Spec64
