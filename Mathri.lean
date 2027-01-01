@@ -4464,6 +4464,7 @@ public import Mathri.Pow.F32.ClampInst
 public import Mathri.Pow.F32.ClampRed
 public import Mathri.Pow.F32.PnLanes
 public import Mathri.Pow.F64.AnyMode.Bracket
+public import Mathri.Pow.F64.AnyMode.Early
 public import Mathri.Pow.F64.AnyMode.Exp
 public import Mathri.Pow.F64.AnyMode.Fn
 public import Mathri.Pow.F64.AnyMode.Inst
@@ -4620,6 +4621,8 @@ public import Mathri.Pow.F64.P12.Fn
 public import Mathri.Pow.F64.P12.LiteInst
 public import Mathri.Pow.F64.P12.Spec
 public import Mathri.Pow.F64.P25.Inst
+public import Mathri.Pow.F64.Early
+public import Mathri.Pow.F64.EarlyInst
 public import Mathri.Pow.F64.Scale
 public import Mathri.Pow.F64.Shell
 public import Mathri.Pow.F64.ShellN
@@ -4634,6 +4637,7 @@ public import Mathri.Pow.F64.SelCRKer
 public import Mathri.Pow.F64.SelCRNear
 public import Mathri.Pow.F64.SelFns
 public import Mathri.Pow.F64.SelInst
+public import Mathri.Pow.F64.Small
 public import Mathri.Pow.F64.SelKer
 public import Mathri.Pow.F64.SelP0Fns
 public import Mathri.Pow.F64.SelP0Inst
