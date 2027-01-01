@@ -110,16 +110,22 @@ By the estimates, scaled where the estimate of the old program was off from its 
   tiny, and their ends are made with integers, so the value crosses to the general registers and back. The step away from zero
   as one FMA would save about 5 of 24 cycles, not enough, and needs another path for subnormals. The 9700X is at 1.1.
 * `acosh_p0:1` and `acosh_p26:1`, 9700X, throughput, log, directed modes: about 1.2 (15.6 estimated against 12.9).
-* `asinh_p0:1` and `asinh_p26:1`, 9700X, throughput, typical, directed modes: about 1.15, from the root and the division.
+* `asinh_p0:1` and `asinh_p26:1`, 9700X, throughput, typical, directed modes: 0.9 to 1.15, by how the estimate is scaled; the root and the
+  division set it.
 * `acosh_p0:1` and `acosh_p26:1`, latency, log, directed modes: 1.10 on both machines by the estimates, at the limit.
 
 ## Tests
 
-Against MPFR, scalar and 2, 4 and 8 lanes, on x86-64 with AVX-512: random words, inputs next to the branch points and special ones.
+Against MPFR on x86-64, scalar and every width of the target: random words, inputs next to the branch points and special ones.
 
-* RD, RU, RZ: `asinh_p0`, `acosh_p0` (GCC and Clang), `atanh_p0`, `asinh_cr`, `acosh_cr`, `atanh_cr` (the programs by themselves, undecided inputs counted).
-* All four modes, both ends: `asinh_in`, `acosh_in`, `atanh_in`, with FMA and without (the C without FMA is the same as before).
-* Round-to-nearest: `asinh_cr`, `acosh_cr` (up to the largest binary64), `atanh_cr`.
+* The programs by themselves (AVX-512): RD, RU and RZ of `asinh_p0`, `acosh_p0` (GCC and Clang), `atanh_p0` and the `_cr`, with the undecided inputs
+  counted; round-to-nearest of the `_cr`, `acosh_cr` up to the largest binary64; all four modes and both ends of `_in`, with FMA and without.
+* A library with these three functions alone, printed by `Mathri.Emit.Library` from their entries in `Mathri.Registry`: `_in`, `_cr` and `p0`
+  in all four modes, each built for AVX-512, for AVX-512 with `MATHRI_M4=1` (the M4's choice of lanes in `altInsOn`), AVX2 with FMA,
+  AVX and SSE4.2 without.
+* The exception flags of the scalar functions: as before. The slow paths of `_cr` and `_in` raise underflow on a large input now and then (about 1 in
+  10^6 of these inputs), as the library did before this branch; not looked into.
 
-Not tested: the library as `mathri-emit` prints it (`altInsOn` and its choice of the lanes by target among it), the exception flags, and
-any run on AArch64. Nothing was timed on hardware.
+The C of `_in` without FMA is the same as before.
+
+Not tested: the library as a whole, `_p1`, `_p2`, `_p3` and `_p26` apart from `p0`, and any run on AArch64. Nothing was timed on hardware.
