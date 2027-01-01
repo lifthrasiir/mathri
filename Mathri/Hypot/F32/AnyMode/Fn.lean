@@ -3,8 +3,8 @@ A binary32 `hypot` of every rounding mode, as a MathriIR program and its correct
 binary64, where the squares are exact, its square root there, rounded to binary32. Each rounding is
 monotone, so the result lies between the norm rounded down and up: faithful, in every mode
 (`anF_spec`); in the directed modes the three roundings go the same way and the result is the norm
-correctly rounded (`anF_cr`). It is NaN, undecided, if `|x|` or `|y|` is `2^127` or more, or both
-are zero.
+correctly rounded (`anF_cr`). It is NaN, undecided, if an argument is not finite or the root is the largest
+binary32 or more.
 -/
 module
 
@@ -15,6 +15,9 @@ import Mathri.F32.RoundUlp
 import Mathri.F32.CellIn
 import Mathri.F64.ModeSqrt
 import Mathri.Hypot.F32.Words
+import Mathri.F32.Class
+import Mathri.F32.Word
+public import Mathri.F32.Special
 
 @[expose] public section
 
@@ -27,55 +30,57 @@ set_option exponentiation.threshold 2000
 
 /-! ## The program -/
 
-/-- The root of the sum of the squares, on `[y, x]`. -/
-def bodyIR {Γ : List Ty} (x y : Exp Γ .f32) : Exp Γ .f32 :=
-  .note (.rem "The squares are exact in binary64.") <|
-    .rnd (.sqrt64 (.add64 (.mul64 (.ext x) (.ext x)) (.mul64 (.ext y) (.ext y))))
+/-- The root in binary64. -/
+noncomputable def rootM (m : IR.Mode) (x y : Binary32) : Binary64 :=
+  ExecFloat.Binary.sqrt (ExecFloat.Binary.add
+    (ExecFloat.Binary.mul (F64.extM m x) (F64.extM m x) m)
+    (ExecFloat.Binary.mul (F64.extM m y) (F64.extM m y) m) m) m
 
 /-- The model. -/
 noncomputable def anF (m : IR.Mode) (x y : Binary32) : Binary32 :=
-  if (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat <
-      (0x7f000000#32).toNat then
-    if (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits y) &&& 0x7fffffff#32).toNat <
-        (0x7f000000#32).toNat then
-      if (0#32).toNat < ((BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32) |||
-          (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits y) &&& 0x7fffffff#32)).toNat then
-        F64.rndM m (ExecFloat.Binary.sqrt (ExecFloat.Binary.add
-          (ExecFloat.Binary.mul (F64.extM m x) (F64.extM m x) m)
-          (ExecFloat.Binary.mul (F64.extM m y) (F64.extM m y) m) m) m)
-      else ExecFloat.Binary.ofNatBits (0x7fc00000#32).toNat
+  if (((BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32) + 0x800000#32) |||
+      ((BitVec.ofNat 32 (ExecFloat.Binary.toNatBits y) &&& 0x7fffffff#32) + 0x800000#32)).toNat <
+      (0x80000000#32).toNat then
+    if rootM m x y < ExecFloat.Binary.ofNatBits 0x47efffffe0000000 then F64.rndM m (rootM m x y)
     else ExecFloat.Binary.ofNatBits (0x7fc00000#32).toNat
   else ExecFloat.Binary.ofNatBits (0x7fc00000#32).toNat
 
 /-- The program. -/
 def anFn : Fn2 := ⟨"mathri_hypotf_p1_any",
-  .note (.rem "Decide when the larger absolute word is in [1, 0x7f000000).") <|
-    .let_ "wx" (.and (.bits (v# 1)) (.word 0x7fffffff#32))
-  (.let_ "wy" (.and (.bits (v# 1)) (.word 0x7fffffff#32))
-    (.ite (.expect (.ult (.isub (.ite (.ult (v# 1) (v# 0)) (v# 0) (v# 1)) (.word 1#32))
-        (.word 0x7effffff#32)) true)
-      (bodyIR (v# 3) (v# 2))
-      (.ofBits (.word 0x7fc00000#32))))⟩
+  .note (.rem "Both finite (one test): the squares are exact in binary64. NaN, undecided, from the largest float on.") <|
+    .ite (.expect (.ult (.or (.iadd (.and (.bits (v# 1)) (.word 0x7fffffff#32)) (.word 0x800000#32))
+        (.iadd (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word 0x800000#32))) (.word 0x80000000#32)) true)
+      (.let_ "h" (.sqrt64 (.add64 (.mul64 (.ext (v# 1)) (.ext (v# 1))) (.mul64 (.ext (v# 0)) (.ext (v# 0)))))
+        (.ite (.expect (.lt64 (v# 0) (.f64 0x47efffffe0000000)) true) (.rnd (v# 0))
+          (.ofBits (.word 0x7fc00000#32))))
+      (.ofBits (.word 0x7fc00000#32))⟩
 
 /-- The same program as the fast path of `mathri_hypotf_cr`'s directed modes. -/
 def anCRFn : Fn2 := ⟨"mathri_hypotf_cr_any", anFn.body⟩
 
-/-- One unsigned test of the larger magnitude excludes the pair of zeros by wraparound.
-It also rules out either word reaching 2^127. -/
-private theorem inRange (a b : BitVec 32) :
-    ((if a.toNat < b.toNat then b else a) - 1#32).toNat < (0x7effffff#32).toNat ↔
-      a.toNat < (0x7f000000#32).toNat ∧ b.toNat < (0x7f000000#32).toNat ∧
-      (0#32).toNat < (a ||| b).toNat := by
-  rw [BitVec.toNat_sub, show (1#32).toNat = 1 from rfl,
-    show (0x7effffff#32).toNat = 0x7effffff from rfl,
-    show (0x7f000000#32).toNat = 0x7f000000 from rfl,
-    show (0#32).toNat = 0 from rfl, BitVec.toNat_or, Nat.pos_iff_ne_zero, ne_eq, Nat.or_eq_zero_iff]
-  split_ifs <;> omega
-
 theorem anFn_runM (m : IR.Mode) (x y : Binary32) : anFn.runM m x y = anF m x y := by
-  unfold anFn Fn2.runM anF bodyIR
-  simp only [Exp.evalM, Env.get, decide_eq_true_eq, inRange]
-  split_ifs <;> first | rfl | tauto
+  unfold anFn Fn2.runM anF rootM
+  simp only [Exp.evalM, Env.get, decide_eq_true_eq]
+  rfl
+
+/-- One test for two finite arguments. -/
+private theorem fin_of_test {x y : Binary32}
+    (h : (((BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32) + 0x800000#32) |||
+      ((BitVec.ofNat 32 (ExecFloat.Binary.toNatBits y) &&& 0x7fffffff#32) + 0x800000#32)).toNat <
+      (0x80000000#32).toNat) : Fin32 x ∧ Fin32 y := by
+  rw [BitVec.toNat_or] at h
+  have h1 := Nat.left_le_or.trans_lt h
+  have h2 := Nat.right_le_or.trans_lt h
+  have key : ∀ z : Binary32, ((BitVec.ofNat 32 (ExecFloat.Binary.toNatBits z) &&& 0x7fffffff#32) +
+      0x800000#32).toNat < (0x80000000#32).toNat → Fin32 z := fun z hz => by
+    change (F32.wAbs z + 0x800000#32).toNat < 2 ^ 31 at hz
+    refine (F32.fin_iff_wAbs z).2 ?_
+    have b : (F32.wAbs z).toNat < 2 ^ 31 := by
+      change (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits z) &&& 0x7fffffff#32).toNat < _
+      rw [F32.word_abs_toNat _ (F32.bits32_lt z)]; exact Nat.mod_lt _ (by norm_num)
+    rw [BitVec.toNat_add, show (0x800000#32).toNat = 0x800000 from rfl] at hz
+    omega
+  exact ⟨key x h1, key y h2⟩
 
 /-! ## Correctness -/
 
@@ -125,42 +130,37 @@ private theorem onGrid_sq {x : Binary32} (hx : Fin32 x) : F64.OnGrid (val x * va
 /-- **Between the roundings of the norm**, in every mode: `g` on the same side of the result as of
 `√(x² + y²)`, for a binary32 `g ≥ 0`. -/
 private theorem side (m : IR.Mode) {x y : Binary32} (hx : Fin32 x) (hy : Fin32 y)
-    (bx : |val x| ≤ 2 ^ 127) (by' : |val y| ≤ 2 ^ 127) :
-    Fin32 (F64.rndM m (ExecFloat.Binary.sqrt (ExecFloat.Binary.add
-          (ExecFloat.Binary.mul (F64.extM m x) (F64.extM m x) m)
-          (ExecFloat.Binary.mul (F64.extM m y) (F64.extM m y) m) m) m)) ∧
-      Toward m (norm (val x) (val y)) (val (F64.rndM m (ExecFloat.Binary.sqrt (ExecFloat.Binary.add
-          (ExecFloat.Binary.mul (F64.extM m x) (F64.extM m x) m)
-          (ExecFloat.Binary.mul (F64.extM m y) (F64.extM m y) m) m) m))) ∧
-      ∀ g : ℝ, F32.OnGrid g → 0 ≤ g → g ≤ 2 ^ 127 * 2 →
-        (g ≤ norm (val x) (val y) → g ≤ val (F64.rndM m (ExecFloat.Binary.sqrt (ExecFloat.Binary.add
-          (ExecFloat.Binary.mul (F64.extM m x) (F64.extM m x) m)
-          (ExecFloat.Binary.mul (F64.extM m y) (F64.extM m y) m) m) m))) ∧
-        (norm (val x) (val y) ≤ g → val (F64.rndM m (ExecFloat.Binary.sqrt (ExecFloat.Binary.add
-          (ExecFloat.Binary.mul (F64.extM m x) (F64.extM m x) m)
-          (ExecFloat.Binary.mul (F64.extM m y) (F64.extM m y) m) m) m)) ≤ g) := by
+    (hT : F64.val (rootM m x y) ≤ (Model.posMaxFinite F32.fmt).toReal) :
+    Fin32 (F64.rndM m (rootM m x y)) ∧
+      Toward m (norm (val x) (val y)) (val (F64.rndM m (rootM m x y))) ∧
+      ∀ g : ℝ, F32.OnGrid g → 0 ≤ g →
+        (g ≤ norm (val x) (val y) → g ≤ val (F64.rndM m (rootM m x y))) ∧
+        (norm (val x) (val y) ≤ g → val (F64.rndM m (rootM m x y)) ≤ g) := by
   obtain ⟨fx, vx⟩ := F64.extM_spec m hx
   obtain ⟨fy, vy⟩ := F64.extM_spec m hy
   have big : (2 : ℝ) ^ 600 ≤ 2 ^ (1023 : ℤ) := by
     rw [show (2 : ℝ) ^ (1023 : ℤ) = 2 ^ 1023 from zpow_natCast 2 1023]
     exact pow_le_pow_right₀ (by norm_num) (by norm_num)
-  have msq : ∀ {z : Binary32} {a : Binary64}, Fin32 z → |val z| ≤ 2 ^ 127 → F64.Fin64 a →
+  have b128 : ∀ {z : Binary32}, Fin32 z → |val z| ≤ 2 ^ 128 := fun h => by
+    refine (F32.abs_val_le_max h).trans ?_
+    rw [F32.maxR, F32.posMax_eq]; norm_num
+  have msq : ∀ {z : Binary32} {a : Binary64}, Fin32 z → |val z| ≤ 2 ^ 128 → F64.Fin64 a →
       F64.val a = val z → F64.Fin64 (ExecFloat.Binary.mul a a m) ∧
-        F64.val (ExecFloat.Binary.mul a a m) = val z * val z ∧ val z * val z ≤ 2 ^ 254 := by
+        F64.val (ExecFloat.Binary.mul a a m) = val z * val z ∧ val z * val z ≤ 2 ^ 256 := by
     intro z a fz bz fa va
-    have h : |val z * val z| ≤ 2 ^ 254 := by
-      rw [abs_mul, show (2 : ℝ) ^ 254 = 2 ^ 127 * 2 ^ 127 by rw [← pow_add]]
+    have h : |val z * val z| ≤ 2 ^ 256 := by
+      rw [abs_mul, show (2 : ℝ) ^ 256 = 2 ^ 128 * 2 ^ 128 by rw [← pow_add]]
       exact mul_le_mul bz bz (abs_nonneg _) (by positivity)
     obtain ⟨f, v⟩ := F64.mulM_spec m fa fa (by
       rw [va]; exact h.trans (le_trans (pow_le_pow_right₀ (by norm_num) (by norm_num)) big))
     rw [va, F64.roundAtM_of_onGrid m (onGrid_sq fz)] at v
     exact ⟨f, v, (le_abs_self _).trans h⟩
-  obtain ⟨fp, vp, bp⟩ := msq hx bx fx vx
-  obtain ⟨fq, vq, bq⟩ := msq hy by' fy vy
+  obtain ⟨fp, vp, bp⟩ := msq hx (b128 hx) fx vx
+  obtain ⟨fq, vq, bq⟩ := msq hy (b128 hy) fy vy
   have p0 := mul_self_nonneg (val x)
   have q0 := mul_self_nonneg (val y)
-  have hS : val x * val x + val y * val y ≤ 2 ^ 255 := by
-    rw [show (2 : ℝ) ^ 255 = 2 ^ 254 + 2 ^ 254 by rw [pow_succ]; ring]
+  have hS : val x * val x + val y * val y ≤ 2 ^ 257 := by
+    rw [show (2 : ℝ) ^ 257 = 2 ^ 256 + 2 ^ 256 by rw [pow_succ]; ring]
     exact add_le_add bp bq
   obtain ⟨fs, vs⟩ := F64.addM_spec m fp fq (by
     rw [vp, vq, abs_of_nonneg (add_nonneg p0 q0)]
@@ -171,64 +171,32 @@ private theorem side (m : IR.Mode) {x y : Binary32} (hx : Fin32 x) (hy : Fin32 y
     have := Model.roundAt_mono F64.fmt (add_nonneg p0 q0) m
     rwa [Model.roundAt_zero F64.fmt m, ← vs] at this
   obtain ⟨fr, vr⟩ := F64.sqrtM_spec m fs s0
-  have g256 : F64.OnGrid ((2 : ℝ) ^ (128 : ℤ)) := by
-    simpa using F64.onGrid_of_int 1 128 (by norm_num) (by norm_num)
-  have g0 : F64.OnGrid (0 : ℝ) := F64.onGrid_zero
-  have hr : Real.sqrt (F64.val (ExecFloat.Binary.add (ExecFloat.Binary.mul (F64.extM m x) (F64.extM
-      m x) m)
-      (ExecFloat.Binary.mul (F64.extM m y) (F64.extM m y) m) m)) ≤ 2 ^ (128 : ℤ) := by
-    have g : F64.OnGrid ((2 : ℝ) ^ (256 : ℤ)) := by
-      simpa using F64.onGrid_of_int 1 256 (by norm_num) (by norm_num)
-    have h := (F64.roundAtM_between m g0 g (add_nonneg p0 q0) (hS.trans (by
-      rw [show (2 : ℝ) ^ (256 : ℤ) = 2 ^ 256 from zpow_natCast 2 256]
-      exact pow_le_pow_right₀ (by norm_num) (by norm_num)))).2
-    rw [← vs] at h
-    refine (Real.sqrt_le_left (by positivity)).2 (h.trans (le_of_eq ?_))
-    rw [sq, ← zpow_add₀ (by norm_num)]; norm_num
-  have br := F64.roundAtM_between m g0 g256 (Real.sqrt_nonneg _) hr
-  rw [← vr] at br
-  have b32 : |F64.val (ExecFloat.Binary.sqrt (ExecFloat.Binary.add
+  have r0 : 0 ≤ F64.val (rootM m x y) := by
+    have := Model.roundAt_mono F64.fmt (Real.sqrt_nonneg (F64.val (ExecFloat.Binary.add
       (ExecFloat.Binary.mul (F64.extM m x) (F64.extM m x) m)
-      (ExecFloat.Binary.mul (F64.extM m y) (F64.extM m y) m) m) m)| ≤
-      (Model.posMaxFinite F32.fmt).toReal := by
-    have hmax : (2 : ℝ) ^ (127 : ℤ) * 2 - 2 ^ (104 : ℤ) ≤ (Model.posMaxFinite F32.fmt).toReal := by
-      rw [F32.posMax_eq]; norm_num
-    rw [abs_of_nonneg br.1]
-    refine le_trans ?_ hmax
-    -- the root is at most `√2·2^127`
-    have g : F64.OnGrid (3 * (2 : ℝ) ^ (126 : ℤ)) := by
-      simpa using F64.onGrid_of_int 3 126 (by norm_num) (by norm_num)
-    have hr2 : Real.sqrt (F64.val (ExecFloat.Binary.add
-        (ExecFloat.Binary.mul (F64.extM m x) (F64.extM m x) m)
-        (ExecFloat.Binary.mul (F64.extM m y) (F64.extM m y) m) m)) ≤ 3 * 2 ^ (126 : ℤ) := by
-      have g2 : F64.OnGrid ((2 : ℝ) ^ (255 : ℤ)) := by
-        simpa using F64.onGrid_of_int 1 255 (by norm_num) (by norm_num)
-      have h := (F64.roundAtM_between m g0 g2 (add_nonneg p0 q0) (hS.trans (by
-        rw [show (2 : ℝ) ^ (255 : ℤ) = 2 ^ 255 from zpow_natCast 2 255]))).2
-      rw [← vs] at h
-      exact (Real.sqrt_le_left (by positivity)).2 (h.trans (by norm_num))
-    have h := (F64.roundAtM_between m g0 g (Real.sqrt_nonneg _) hr2).2
-    rw [← vr] at h
-    exact h.trans (by norm_num)
+      (ExecFloat.Binary.mul (F64.extM m y) (F64.extM m y) m) m))) m
+    rwa [Model.roundAt_zero F64.fmt m, ← vr] at this
+  have b32 : |F64.val (rootM m x y)| ≤ (Model.posMaxFinite F32.fmt).toReal := by
+    rw [abs_of_nonneg r0]; exact hT
+  change F64.Fin64 (rootM m x y) at fr
+  change F64.val (rootM m x y) = _ at vr
   obtain ⟨ff, vf⟩ := F32.rndM_roundAt m fr b32
   have eN : norm (val x) (val y) = Real.sqrt (val x * val x + val y * val y) := by
     unfold norm; rw [sq, sq]
   have S0 := add_nonneg p0 q0
-  have chain : Toward m (norm (val x) (val y)) (val (F64.rndM m (ExecFloat.Binary.sqrt
-      (ExecFloat.Binary.add (ExecFloat.Binary.mul (F64.extM m x) (F64.extM m x) m)
-        (ExecFloat.Binary.mul (F64.extM m y) (F64.extM m y) m) m) m))) := by
+  have chain : Toward m (norm (val x) (val y)) (val (F64.rndM m (rootM m x y))) := by
     have a := toward64 m S0
     rw [← vs] at a
     have b := toward64 m (Real.sqrt_nonneg (F64.val (ExecFloat.Binary.add
       (ExecFloat.Binary.mul (F64.extM m x) (F64.extM m x) m)
       (ExecFloat.Binary.mul (F64.extM m y) (F64.extM m y) m) m)))
     rw [← vr] at b
-    have c := toward32 m br.1
+    have c := toward32 m r0
     rw [← vf] at c
     rw [eN]
     exact ⟨fun h => (c.1 h).trans ((b.1 h).trans (Real.sqrt_le_sqrt (a.1 h))),
       fun h => (Real.sqrt_le_sqrt (a.2 h)).trans ((b.2 h).trans (c.2 h))⟩
-  refine ⟨ff, chain, fun g gg g0' gb => ?_⟩
+  refine ⟨ff, chain, fun g gg g0' => ?_⟩
   have g64 : F64.OnGrid g := by
     obtain ⟨n, e, h, hn, he⟩ := gg
     exact ⟨n, e, h, hn.trans (by norm_num), by omega⟩
@@ -266,91 +234,109 @@ private theorem side (m : IR.Mode) {x y : Binary32} (hx : Fin32 x) (hy : Fin32 y
     have h4 := Model.roundAt_mono F32.fmt h3 m
     rwa [fix] at h4
 
-private theorem word_bound {x : Binary32}
-    (h : (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat <
-        (0x7f000000#32).toNat) :
-    Fin32 x ∧ |val x| ≤ 2 ^ 127 := by
-  change (F32.wAbs x).toNat < 0x7f000000 at h
-  have f : Fin32 x := (F32.fin_iff_wAbs x).2 (by omega)
-  refine ⟨f, ?_⟩
-  rw [F32.abs_val_wAbs f]
-  refine (F32.wordVal_le h.le).trans (le_of_eq ?_)
-  unfold F32.wordVal wordAbs32
-  norm_num
+/-- The root of finite arguments is finite. -/
+private theorem rootM_fin (m : IR.Mode) {x y : Binary32} (hx : Fin32 x) (hy : Fin32 y) :
+    F64.Fin64 (rootM m x y) := by
+  have sq : ∀ {z : Binary32}, Fin32 z → F64.Fin64 (ExecFloat.Binary.mul (F64.extM m z) (F64.extM m z) m) ∧
+      0 ≤ F64.val (ExecFloat.Binary.mul (F64.extM m z) (F64.extM m z) m) ∧
+      F64.val (ExecFloat.Binary.mul (F64.extM m z) (F64.extM m z) m) ≤ 2 ^ 256 := by
+    intro z fz
+    obtain ⟨f, v⟩ := F64.extM_spec m fz
+    have b : |val z| ≤ 2 ^ 128 := by
+      refine (F32.abs_val_le_max fz).trans ?_
+      rw [F32.maxR, F32.posMax_eq]; norm_num
+    have h : |val z * val z| ≤ 2 ^ 256 := by
+      rw [abs_mul, show (2 : ℝ) ^ 256 = 2 ^ 128 * 2 ^ 128 by rw [← pow_add]]
+      exact mul_le_mul b b (abs_nonneg _) (by positivity)
+    obtain ⟨g, w⟩ := F64.mulM_spec m f f (by
+      rw [v]; refine h.trans ?_
+      rw [show (2 : ℝ) ^ 256 = 2 ^ (256 : ℤ) by norm_num]; exact zpow_le_zpow_right₀ (by norm_num) (by norm_num))
+    rw [v, F64.roundAtM_of_onGrid m (onGrid_sq fz)] at w
+    exact ⟨g, by rw [w]; exact mul_self_nonneg _, by rw [w]; exact (le_abs_self _).trans h⟩
+  obtain ⟨fp, p0, p1⟩ := sq hx
+  obtain ⟨fq, q0, q1⟩ := sq hy
+  obtain ⟨fs, vs⟩ := F64.addM_spec m fp fq (by
+    rw [abs_of_nonneg (add_nonneg p0 q0)]
+    refine (add_le_add p1 q1).trans ?_
+    rw [show (2 : ℝ) ^ 256 + 2 ^ 256 = 2 ^ (257 : ℤ) by norm_num]
+    exact zpow_le_zpow_right₀ (by norm_num) (by norm_num))
+  have s0 := Model.roundAt_mono F64.fmt (add_nonneg p0 q0) m
+  rw [Model.roundAt_zero F64.fmt m, ← vs] at s0
+  exact (F64.sqrtM_spec m fs s0).1
 
-/-- **`anF`**: NaN, or faithful on finite inputs, in every mode. -/
-theorem anF_spec (m : IR.Mode) (x y : Binary32) :
+/-- The cases of `anF`: NaN, or the root of finite arguments below the largest binary32, rounded. -/
+private theorem anF_cases (m : IR.Mode) (x y : Binary32) :
     ExecFloat.Binary.isNaN (anF m x y) = true ∨
-      Fin32 x ∧ Fin32 y ∧ 0 < norm (val x) (val y) ∧ Fin32 (anF m x y) ∧
-        |val (anF m x y) - norm (val x) (val y)| ≤ ulp (norm (val x) (val y)) := by
+      Fin32 x ∧ Fin32 y ∧ anF m x y = F64.rndM m (rootM m x y) ∧
+        F64.val (rootM m x y) ≤ (Model.posMaxFinite F32.fmt).toReal := by
   have nan : ExecFloat.Binary.isNaN (ExecFloat.Binary.ofNatBits (0x7fc00000#32).toNat : Binary32) =
       true := by
     decide +kernel
   unfold anF
-  split_ifs with a b c
-  rotate_left
+  split_ifs with a b
+  · obtain ⟨fx, fy⟩ := fin_of_test a
+    have fh : F64.Fin64 (rootM m x y) := rootM_fin m fx fy
+    obtain ⟨fT, vT⟩ := F64.of_decodes (w := 0x47efffffe0000000) (q := 340282346638528859811704183484516925440)
+      (by decide +kernel)
+    rw [F64.lt_iff fh fT, vT] at b
+    refine .inr ⟨fx, fy, rfl, b.le.trans (le_of_eq ?_)⟩
+    rw [F32.posMax_eq]; norm_num
   · exact .inl nan
   · exact .inl nan
-  · exact .inl nan
-  obtain ⟨fx, bx⟩ := word_bound a
-  obtain ⟨fy, by'⟩ := word_bound b
-  obtain ⟨fr, -, key⟩ := side m fx fy bx by'
+
+private theorem zero_root (m : IR.Mode) {x y : Binary32} (fx : Fin32 x) (fy : Fin32 y) (x0 : val x = 0)
+    (y0 : val y = 0) : F64.rndM m (rootM m x y) = F32.zero32 := by
+  have z : ∀ {z : Binary32}, Fin32 z → val z = 0 →
+      z = ExecFloat.Binary.ofNatBits 0 ∨ z = ExecFloat.Binary.ofNatBits 0x80000000 := by
+    intro z fz vz
+    have h0 := F32.word_zero fz vz
+    have hw := F32.bits32_lt z
+    have : ExecFloat.Binary.toNatBits z = 0 ∨ ExecFloat.Binary.toNatBits z = 0x80000000 := by omega
+    exact this.imp (fun e => by rw [← e, ExecFloat.Binary.ofNatBits_toNatBits])
+      fun e => by rw [← e, ExecFloat.Binary.ofNatBits_toNatBits]
+  rcases z fx x0 with rfl | rfl <;> rcases z fy y0 with rfl | rfl <;> cases m <;> decide +kernel
+
+/-- The norm of two values that are not both zero. -/
+private theorem norm_pos {a b : ℝ} (h : ¬ (a = 0 ∧ b = 0)) : 0 < norm a b := by
+  refine Real.sqrt_pos.2 ?_
+  by_cases a0 : a = 0
+  · have b0 : b ≠ 0 := fun b0 => h ⟨a0, b0⟩
+    exact add_pos_of_nonneg_of_pos (sq_nonneg _) (pow_pos (abs_pos.2 b0) 2 |>.trans_eq (sq_abs b))
+  · exact add_pos_of_pos_of_nonneg (pow_pos (abs_pos.2 a0) 2 |>.trans_eq (sq_abs a)) (sq_nonneg _)
+
+/-- **`anF`**: NaN, or `+0` for two zeros, or faithful on finite inputs, in every mode. -/
+theorem anF_spec (m : IR.Mode) (x y : Binary32) :
+    ExecFloat.Binary.isNaN (anF m x y) = true ∨
+      (Fin32 x ∧ Fin32 y ∧ val x = 0 ∧ val y = 0 ∧ anF m x y = F32.zero32) ∨
+      Fin32 x ∧ Fin32 y ∧ 0 < norm (val x) (val y) ∧ Fin32 (anF m x y) ∧
+        |val (anF m x y) - norm (val x) (val y)| ≤ ulp (norm (val x) (val y)) := by
+  rcases anF_cases m x y with h | ⟨fx, fy, e, hT⟩
+  · exact .inl h
+  right
+  by_cases z : val x = 0 ∧ val y = 0
+  · exact .inl ⟨fx, fy, z.1, z.2, e.trans (zero_root m fx fy z.1 z.2)⟩
+  right
+  obtain ⟨fr, -, key⟩ := side m fx fy hT
+  have N0 := norm_pos z
+  rw [e]
   set N := norm (val x) (val y) with hN
-  have N0' : 0 ≤ N := Real.sqrt_nonneg _
-  have N0 : 0 < N := by
-    refine N0'.lt_of_ne fun h => ?_
-    have h' : val x ^ 2 + val y ^ 2 = 0 :=
-      (Real.sqrt_eq_zero (add_nonneg (sq_nonneg _) (sq_nonneg _))).1 h.symm
-    have x0 : val x = 0 := pow_eq_zero_iff two_ne_zero |>.1
-      (le_antisymm (by linarith only [h', sq_nonneg (val y)]) (sq_nonneg _))
-    have y0 : val y = 0 := pow_eq_zero_iff two_ne_zero |>.1
-      (le_antisymm (by linarith only [h', sq_nonneg (val x)]) (sq_nonneg _))
-    have z : ∀ z : Binary32, Fin32 z → val z = 0 →
-        (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits z) &&& 0x7fffffff#32) = 0#32 := by
-      intro z fz vz
-      change F32.wAbs z = 0#32
-      apply BitVec.eq_of_toNat_eq
-      have h1 := F32.abs_val_wAbs fz
-      rw [vz, abs_zero] at h1
-      by_contra hc
-      have := F32.wordVal_lt (Nat.pos_of_ne_zero hc)
-      rw [← h1, show F32.wordVal 0 = 0 by unfold F32.wordVal; norm_num] at this
-      exact lt_irrefl _ this
-    rw [z x fx x0, z y fy y0] at c
-    exact absurd c (by decide)
-  have Nb : N ≤ 2 ^ 127 * 3 / 2 := by
-    refine (Real.sqrt_le_left (by positivity)).2 ?_
-    have h1 := pow_le_pow_left₀ (abs_nonneg _) bx 2
-    have h2 := pow_le_pow_left₀ (abs_nonneg _) by' 2
-    rw [sq_abs] at h1 h2
-    refine (add_le_add h1 h2).trans ?_
-    norm_num
   -- the norm rounded down and up
   have grid : ∀ mo : Model.IEEERoundingMode, F32.OnGrid (Model.roundAt F32.fmt N mo) := fun mo =>
     (F32.onGrid_iff _).1 (Model.genericFormat_roundAt F32.fmt N mo)
   have g1 : F32.OnGrid (0 : ℝ) := ⟨0, 0, by simp, by norm_num, by norm_num⟩
-  have g2 : F32.OnGrid ((2 : ℝ) ^ (128 : ℤ)) := ⟨1, 128, by norm_num, by norm_num, by norm_num⟩
-  have fix : ∀ (g : ℝ), F32.OnGrid g → ∀ mo : Model.IEEERoundingMode, Model.roundAt F32.fmt g mo =
-      g :=
-    fun g gg mo => Model.roundAt_of_genericFormat F32.fmt ((F32.onGrid_iff g).2 gg) mo
-  have rng : ∀ mo : Model.IEEERoundingMode,
-      0 ≤ Model.roundAt F32.fmt N mo ∧ Model.roundAt F32.fmt N mo ≤ 2 ^ 127 * 2 := by
+  have rng : ∀ mo : Model.IEEERoundingMode, 0 ≤ Model.roundAt F32.fmt N mo := by
     intro mo
-    have l := Model.roundAt_mono F32.fmt N0' mo
-    have u := Model.roundAt_mono F32.fmt (Nb.trans (by norm_num : (2 : ℝ) ^ 127 * 3 / 2 ≤ 2 ^ (128
-        : ℤ))) mo
-    rw [fix 0 g1] at l
-    rw [fix _ g2] at u
-    exact ⟨l, u.trans (by norm_num)⟩
+    have l := Model.roundAt_mono F32.fmt N0.le mo
+    rwa [Model.roundAt_of_genericFormat F32.fmt ((F32.onGrid_iff _).2 g1) mo] at l
   have dn : Model.roundAt F32.fmt N .down ≤ N :=
     (round_floor_point (β := binaryRadix) (fexp := Model.fexpOf F32.fmt) N).2.1
   have up : N ≤ Model.roundAt F32.fmt N .up :=
     (round_ceil_point (β := binaryRadix) (fexp := Model.fexpOf F32.fmt) N).2.1
-  have lo := (key _ (grid .down) (rng .down).1 (rng .down).2).1 dn
-  have hi := (key _ (grid .up) (rng .up).1 (rng .up).2).2 up
+  have lo := (key _ (grid .down) (rng .down)).1 dn
+  have hi := (key _ (grid .up) (rng .up)).2 up
   have e1 := (abs_le.1 (F32.roundAt_err_ulp .down N)).1
   have e2 := (abs_le.1 (F32.roundAt_err_ulp .up N)).2
-  refine .inr ⟨fx, fy, N0, fr, abs_le.2 ⟨?_, ?_⟩⟩
+  refine ⟨fx, fy, N0, fr, abs_le.2 ⟨?_, ?_⟩⟩
   · linarith only [lo, e1]
   · linarith only [hi, e2]
 
@@ -358,54 +344,28 @@ theorem anF_spec (m : IR.Mode) (x y : Binary32) :
 theorem anF_cr {m : IR.Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) (x y : Binary32) :
     ExecFloat.Binary.isNaN (anF m x y) = true ∨
       (Fin32 x ∧ Fin32 y) ∧ F32.IsRound m (norm (val x) (val y)) (anF m x y) := by
-  rcases anF_spec m x y with h | ⟨fx, fy, N0, fr, -⟩
+  rcases anF_cases m x y with h | ⟨fx, fy, e, hT⟩
   · exact .inl h
-  by_cases hn : ExecFloat.Binary.isNaN (anF m x y) = true
-  · exact .inl hn
   refine .inr ⟨⟨fx, fy⟩, ?_⟩
-  have words : (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat <
-        (0x7f000000#32).toNat ∧
-      (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits y) &&& 0x7fffffff#32).toNat <
-        (0x7f000000#32).toNat ∧
-      (0#32).toNat < ((BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32) |||
-        (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits y) &&& 0x7fffffff#32)).toNat := by
-    have nan : ExecFloat.Binary.isNaN
-        (ExecFloat.Binary.ofNatBits (0x7fc00000#32).toNat : Binary32) = true := by
-      decide +kernel
-    unfold anF at hn
-    split_ifs at hn with a b c
-    · exact ⟨a, b, c⟩
-    all_goals exact absurd nan hn
-  obtain ⟨a, b, c⟩ := words
-  have e : anF m x y = F64.rndM m (ExecFloat.Binary.sqrt (ExecFloat.Binary.add
-      (ExecFloat.Binary.mul (F64.extM m x) (F64.extM m x) m)
-      (ExecFloat.Binary.mul (F64.extM m y) (F64.extM m y) m) m) m) := by
-    unfold anF; rw [ite_eq_left a, ite_eq_left b, ite_eq_left c]
-  obtain ⟨-, bx⟩ := word_bound a
-  obtain ⟨-, by'⟩ := word_bound b
-  obtain ⟨-, dir, key⟩ := side m fx fy bx by'
-  rw [← e] at dir key
+  by_cases z : val x = 0 ∧ val y = 0
+  · rw [e, zero_root m fx fy z.1 z.2, z.1, z.2, show norm 0 0 = 0 by simp [norm]]
+    unfold F32.IsRound
+    rw [Model.roundAt_zero F32.fmt m, abs_zero, ite_eq_left (by rw [maxR, F32.posMax_eq]; norm_num)]
+    refine ⟨by decide +kernel, ?_, fun _ => ⟨fun h => absurd h (by decide +kernel), fun h => absurd h (lt_irrefl _)⟩⟩
+    exact (F32.zero_of_magword (by decide +kernel)).2
+  obtain ⟨fr, dir, key⟩ := side m fx fy hT
+  have N0 := norm_pos z
+  rw [← e] at fr dir key
   set N := norm (val x) (val y) with hN
   have N0' : 0 ≤ N := N0.le
-  have Nb : N ≤ 3 * 2 ^ 126 := by
-    refine (Real.sqrt_le_left (by positivity)).2 ?_
-    have h1 := pow_le_pow_left₀ (abs_nonneg _) bx 2
-    have h2 := pow_le_pow_left₀ (abs_nonneg _) by' 2
-    rw [sq_abs] at h1 h2
-    refine (add_le_add h1 h2).trans ?_
-    norm_num
   have fix : ∀ g : ℝ, F32.OnGrid g → Model.roundAt F32.fmt g m = g :=
     fun g gg => Model.roundAt_of_genericFormat F32.fmt ((F32.onGrid_iff g).2 gg) m
   have grid : F32.OnGrid (Model.roundAt F32.fmt N m) :=
     (F32.onGrid_iff _).1 (Model.genericFormat_roundAt F32.fmt N m)
   have g1 : F32.OnGrid (0 : ℝ) := ⟨0, 0, by simp, by norm_num, by norm_num⟩
-  have g3 : F32.OnGrid ((3 : ℝ) * 2 ^ (126 : ℤ)) := ⟨3, 126, by norm_num, by norm_num, by norm_num⟩
   have l := Model.roundAt_mono F32.fmt N0' m
-  have u := Model.roundAt_mono F32.fmt
-    (Nb.trans_eq (by norm_num : (3 : ℝ) * 2 ^ 126 = 3 * 2 ^ (126 : ℤ))) m
   rw [fix 0 g1] at l
-  rw [fix _ g3] at u
-  have gk := key _ grid l (u.trans (by norm_num))
+  have gk := key _ grid l
   have t := toward32 m N0'
   have mono : ∀ {a b : ℝ}, a ≤ b → Model.roundAt F32.fmt a m ≤ Model.roundAt F32.fmt b m :=
     fun h => Model.roundAt_mono F32.fmt h m
@@ -449,8 +409,7 @@ theorem anF_cr {m : IR.Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) (x
       simp [norm] at N0
     · exact ge x fx nx x0
   have le : |Model.roundAt F32.fmt N m| ≤ maxR := by
-    rw [abs_of_pos pos]
-    exact u.trans (by rw [maxR, F32.posMax_eq]; norm_num)
+    rw [← ev]; exact F32.abs_val_le_max fr
   unfold F32.IsRound
   rw [ite_eq_left le]
   exact ⟨fr, ev, fun h => absurd h pos.ne'⟩
