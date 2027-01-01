@@ -147,6 +147,10 @@ mode (`Gen.any`, in `Mathri.Registry.anyModes32`), so the C runs without the gua
 (`p6` gained only 6–8% on `p3` there, on the M4 and Zen 5), and, but on the M4, the scalar names, `p16` and `p6`, for their throughput on x86. Without FMA
 `p16` and `p11` serve the scalar names; these variants (`…NoFma`) differ in the rounding-error bound `Es` only.
 
+With FMA `p6` takes its cubic in `u` itself, by Estrin's scheme (`Mathri/Cbrt/Magic/Direct.lean`, `mgCoreD`):
+`u²·(w3·u + w2) + (w1·u + w0)`, the cubic of `Data.ws3` in `u - mid` multiplied out. That leaves out the subtraction below and one FMA of the
+longest chain. The terms cancel to about an eighth, which does not matter at `2^-18`.
+
 The seed is a bit trick: with `ib` the word of `|x|` (as a binary64), `r = bits(0x553c71c71c71c71c -
 ⌊ib/3⌋)` is a binary64 near `|x|^(-1/3)`, so that `u = |x|·r³ ∈
 [0.6663, 0.7903]` (`Mathri.Cbrt.Magic.seed`, `Magic/Seed.lean`, an exact computation on the fields of the word, no
