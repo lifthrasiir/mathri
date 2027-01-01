@@ -16,7 +16,7 @@ public import Mathri.Atanpi.F64.CR.RowData
 public import Mathri.Atanpi.F64.AnyMode.QuickFn
 public import Mathri.F64.ModeOut
 public import Mathri.Atanpi.F64.AnyMode.ArcFn
-public import Mathri.Atanpi.F64.AnyMode.NoFma.WordRound
+public import Mathri.Atanpi.F64.AnyMode.RowTinyFn
 
 @[expose] public section
 
@@ -248,8 +248,8 @@ theorem rowIR_evalM (m : Mode) (pool : Nat → Binary32) (T : List (BitVec 64)) 
 def cAsin : RowC := ⟨wZero64, 0x3fe0000000000000, 0xbfe0000000000000, false⟩
 def cAcos : RowC := ⟨0x3fe0000000000000, wZero64, wOne64, true⟩
 
-/-- `asinpi`: the high product of `Mathri.Atanpi.F64.AnyMode.WordTiny` below `2^-32`. -/
-def asnRowFn (name : String) : Fn1D := ⟨name, rowIR CR.RowData.T cAsin 0x3df0000000000000#64 WordTiny.directedIR⟩
+/-- `asinpi`: `x/π` by `Mathri.Atanpi.F64.AnyMode.RowTiny` below `2^-32`. -/
+def asnRowFn (name : String) : Fn1D := ⟨name, rowIR CR.RowData.T cAsin 0x3df0000000000000#64 RowTiny.tinyIR⟩
 
 /-- `1/2 - x`, which rounds like `acospi x` for `|x| < 2^-61`. -/
 def acNearIR : Exp [.f64] .f64 := .sub64 (.f64 wHalf64) (v# 0)
