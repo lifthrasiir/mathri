@@ -113,7 +113,12 @@ The axiom `Mathri.TMD.atan2pif_tmd` (`Mathri/Atanpi/F32/CR/Atan2TMD.lean`) says 
 
 Outside round-to-nearest, `atan2pif` first runs another program in the caller's mode ([why](../DEVELOPING.md#no-change-of-mode-in-the-directed-modes)). With FMA, `cr` and the `pN` run the row program of [`atan2f`](atan2f.md#directed-rounding-modes) for these modes on the tables of `arctan/π` (`mathri_atan2pif_cr_any`, [`Mathri/Atanpi/F32/CR/Atan2Row/Any.lean`](../Mathri/Atanpi/F32/CR/Atan2Row/Any.lean)). Next to `±1/2` and `±1` no test on an approximation can tell on which side of these binary32 values the result lies, so there the shell takes quotients below about `2^-25` as `2^-25`, as [`_in`](#the-interval-version-with-fma) does: no binary32 lies between the two results, and they round to one value in the directed modes (`sameSide_gap`, `isRound_gap` in [`Mathri/F32/DirGap.lean`](../Mathri/F32/DirGap.lean)). Its slow path, and the program without FMA, is this ([`Mathri/Atanpi/F32/AnyMode/`](../Mathri/Atanpi/F32/AnyMode/)): the angle in binary64 within 2<sup>-48</sup> of it, relatively, plus 2<sup>-47</sup> (`Mathri.Atan2.Any.tM_spec`), times `1/π`. The `pN` without FMA round it. `cr` returns it if both ends of the error round to one value; otherwise, and for zeros, infinities and results below 2<sup>-125</sup>, it takes the end of the interval version that the mode selects.
 
+Without FMA, the `_pN` programs use the test of `_cr`, with that representative selected for both ends before the conversions ([`pairEndIR`](../Mathri/Atanpi/F32/AnyMode/Atan2.lean)). Agreement implies the one-ulp bound. On disagreement they run their usual nearest program. For the scalar-only `_p12` and the scalar `_p0`, which is separate from its SPMD versions, the table path rounds the binary64 value on its words instead. A program shared between scalar and SPMD always takes the same test in both.
+
+The [binary64 angle](atan2f.md#directed-rounding-modes) uses the cubic for ratios below `2^-12` in all four quadrants, before scaling by `1/π`. The separate test for equal magnitudes still gives the exact quarters.
+
 Without FMA, `_in` first takes the binary32 cell of that angle and its error bound, in the caller's mode; with FMA it takes that of the kernel of the rows, as [`atan2f_in`](atan2f.md#interval-version) (`Mathri/Atanpi/F32/IN/Atan2RowAny.lean`).
+
 
 ## The interval version with FMA
 

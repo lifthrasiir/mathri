@@ -220,6 +220,12 @@ def tryAtan2pif (scalar : Bool) (c : CertifiedAtan2pif) (hp : 0 ≤ c.p) (nf : B
       · rfl
   theorem_ := thm
 
+/-- Keep the same rounding promise under the two evaluation strategies. -/
+def tryAtan2pifSplit (c : CertifiedAtan2pif) (hp : 0 ≤ c.p) (nf : Bool) (name thm : String) :
+    TrySplit :=
+  ⟨tryAtan2pif true c hp nf name thm, pnFn false nf name,
+    (tryAtan2pif false c hp nf name thm).anyMode⟩
+
 /-- A `_pN` program of `atan2pif` with FMA with the correctly rounded program on the rows
 (`Mathri.Atanpi.F32.CR.Atan2Row.Any.anyFn`) in the directed modes. -/
 def tryRow (c : CertifiedAtan2pif) (hp : 0 ≤ c.p) (name thm : String) : TryMode where

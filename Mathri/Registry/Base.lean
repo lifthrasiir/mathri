@@ -14,6 +14,8 @@ public import Mathri.Promise.CR64
 public import Mathri.Promise.Dir64F
 public import Mathri.Promise.AltDir64
 public import Mathri.Promise.TrySplit
+public import Mathri.Promise.TryDirSplit
+public import Mathri.Promise.TryNaN
 public import Mathri.Promise.AltSplit
 public import Mathri.Promise.TryIn
 public import Mathri.Promise.TryInF
@@ -224,6 +226,12 @@ structure Entries where
   /-- The interval versions with FMA, by C name without `mathri_`, that run their entry of `altInsNoFma`,
   `tryInsNoFma` or `tryInsNoFmaF` outside round-to-nearest, and where. -/
   altInsFma : List (String × Reach) := []
+  /-- As `altInsNoFma` for the interval versions with FMA: programs with an FMA, and where they run outside
+  round-to-nearest. Not together with an entry of `altInsFma`. -/
+  altInsOn : List (AnyModeIn × Reach) := []
+  /-- As `tryInsNoFma`, programs with an FMA, for the interval versions with FMA alone, and where: there instead of
+  `altInsFma`'s. -/
+  tryInsFma : List (TryIn × Reach) := []
   /-- The interval versions with FMA that run another program with FMA in the directed modes
   (`Mathri.AltIn`), and where; elsewhere they change the mode. -/
   altIns : List (AltIn × Reach) := []
@@ -289,6 +297,8 @@ def Entries.join (l : List Entries) : Entries where
   tryDirSplit := l.flatMap (·.tryDirSplit)
   switchLanesNoFma := l.flatMap (·.switchLanesNoFma)
   altInsFma := l.flatMap (·.altInsFma)
+  altInsOn := l.flatMap (·.altInsOn)
+  tryInsFma := l.flatMap (·.tryInsFma)
   altIns := l.flatMap (·.altIns)
   altDirsFma := l.flatMap (·.altDirsFma)
   altModes64On := l.flatMap (·.altModes64On)

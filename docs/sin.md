@@ -21,7 +21,17 @@ With FMA the `pN` run one short program each [below 2<sup>20</sup>](#the-pn-prog
 
 * the table;
 * a three-part Cody–Waite reduction below 2<sup>30</sup>;
-* a 1152-bit Payne–Hanek reduction above it. Its product with the 192-bit window of `1/π` is in 32-bit halves, as the SPMD versions need; the scalar C has it on 64-bit words, by a proved rewriting (`phRule`, [`Mathri/Emit/Lower/PayneHanek.lean`](../Mathri/Emit/Lower/PayneHanek.lean)). NEON has no product of 64-bit words, so there the SPMD versions call the scalar reduction on each lane (`neonLaneCalls`).
+* a 1152-bit Payne–Hanek reduction above it. The product with the 192-bit window of `1/π` uses three 64-bit words in scalar code (`phRule`) and six 32-bit limbs in the SPMD versions (`phVecRule`). Both rewrites are proved in [`Mathri/Emit/Lower/PayneHanek.lean`](../Mathri/Emit/Lower/PayneHanek.lean).
+
+Each SPMD lane reads six overlapping pairs of limbs, starting at positions
+`q` through `q + 5`, from the same table that scalar code uses. Shifting each
+pair gives one limb of the window. Write the significand as `a + 2^32·b`.
+For each window limb `w[i]`, form `t[i] = a·w[i]` and `u[i] = b·w[i]`.
+The low limb of the product is the low half of `t[0]`. Successive columns add
+the high half of `t[i-1]`, all of `u[i-1]`, the low half of `t[i]` and
+the incoming carry. Since `b < 2^21`, the column fits in 64 bits. One carry
+chain suffices. The rewrite preserves the three output words, including for
+lanes masked off by the caller.
 
 `mathri_sin_cr` with FMA has two stages. Its first stage, on `2^-26 ≤ |x| < 2^30`, is described [below](#the-first-stage-of-cr). Outside that range a [far stage](#the-far-stage-of-cr) takes over. On the 0.5% of the inputs where a test of either fails, the program calls the second stage out of line: the whole program `mathri_sin_cr_dd` (a work version), which runs a double-double kernel with Ziv's test, then an accurate path, an integer reduction and kernel, only on rare inputs. The vector versions run the second stage lane by lane.
 

@@ -166,6 +166,11 @@ def x86Regs (isa : Isa) (R : Nat) : String := Id.run do
       let z := if e == .f32 then "-0.0f" else "-0.0"
       o := o ++ s!"{fn} {t} mr_neg_{e.n}_{R}({t} a) \{ return ({t}){p}xor_{s}({A "a"}, {p}set1_{s}({z})); }\n"
       o := o ++ s!"{fn} {t} mr_abs_{e.n}_{R}({t} a) \{ return ({t}){p}andnot_{s}({p}set1_{s}({z}), {A "a"}); }\n"
+      -- to the nearest integer in any rounding mode (`Mathri.IR.PrimNear`), and that integer
+      if e == .f64 then
+        let r := if R = 64 then "_mm512_roundscale_pd" else s!"{p}round_pd"
+        o := o ++ s!"{fn} {t} mr_rintd_{R}({t} a) \{ return ({t}){r}({A "a"}, 8); }\n"
+        o := o ++ s!"{fn} mr_u64_{R} mr_rinti_{R}({t} a) \{ return (mr_u64_{R})mr_add_f64_{R}(mr_rintd_{R}(a), ({t}){p}set1_pd(0x1.8p52)); }\n"
       -- to the nearest multiple of 2^-s in any rounding mode
       if e == .f32 then
         o := o ++ if k then s!"#define mr_nearf_{R}(a, s) (({t}){p}roundscale_ps(({F})(a), ((s) << 4) | 8))\n"
@@ -342,6 +347,10 @@ def neonRegs (isa : Isa) (R : Nat) : String := Id.run do
       o := o ++ s!"{fn} {t} mr_fma_{e.n}_{R}({t} a, {t} b, {t} c) \{ return ({t})vfma{q}_{e.n}({A "c"}, {A "a"}, {A "b"}); }\n"
       o := o ++ s!"{fn} {t} mr_neg_{e.n}_{R}({t} a) \{ return ({t})vneg{q}_{e.n}({A "a"}); }\n"
       o := o ++ s!"{fn} {t} mr_abs_{e.n}_{R}({t} a) \{ return ({t})vabs{q}_{e.n}({A "a"}); }\n"
+      -- to the nearest integer in any rounding mode (`Mathri.IR.PrimNear`), and that integer
+      if e == .f64 then
+        o := o ++ s!"{fn} {t} mr_rintd_{R}({t} a) \{ return ({t})vrndn{q}_f64({A "a"}); }\n"
+        o := o ++ s!"{fn} mr_u64_{R} mr_rinti_{R}({t} a) \{ return (mr_u64_{R})vcvtn{q}_s64_f64({A "a"}); }\n"
       if e == .f32 then
         o := o ++ s!"#define mr_nearf_{R}(a, s) (({t})vmul{q}_n_f32(vrndn{q}_f32(vmul{q}_n_f32(({N})(a), (float)(1 << (s)))), 1.0f / (float)(1 << (s))))\n"
     | .u32 =>

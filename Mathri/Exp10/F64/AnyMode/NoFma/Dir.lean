@@ -103,14 +103,4 @@ def fastDir : AltDir64 :=
     "mathri_exp10_cr_any" "Mathri.Exp10.F64.AnyMode.NoFma.Dir.fastDir"
     (by decide) (by decide) (by decide) rfl rfl rfl none (by simp)
 
-/-- The same outer arms around the FMA kernel. -/
-def fastDirFma : AltDir64 :=
-  Mathri.Exp2.QuickDir.quick altDir 0x3c50000000000000#64 wAny10CR ends a10KerNfIR
-    "mathri_exp10_cr_any" "Mathri.Exp10.F64.AnyMode.NoFma.Dir.fastDirFma"
-    (by decide) (by decide) (by decide) rfl rfl rfl
-    (some Mathri.Exp10.F64.CR.AnyInst.exp10AltDir) (by
-      intro a h
-      cases h
-      exact ⟨rfl, rfl, rfl, rfl⟩)
-
 end Mathri.Exp10.F64.AnyMode.NoFma.Dir

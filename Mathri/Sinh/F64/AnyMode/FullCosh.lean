@@ -131,8 +131,10 @@ theorem coshFull_spec {H : ℕ} {near : Fn1D} (name : String) (hH : wSinhTinyQ <
           rw [word64_toNat, ExecFloat.Binary.toNatBits_ofNatBits_of_lt _ (by
             change _ < 2 ^ 64; omega)]
         unfold chNfAll shNfHuge
-        rw [hc, hw, show wNfTopH.toNat = 0x408633ce8fb9f87d from rfl,
+        dsimp only
+        rw [hc, hw, show wChTiny.toNat = 0x3e50000000000000 from rfl, show wNfTopH.toNat = 0x408633ce8fb9f87d from rfl,
           show Mathri.Exp.wExpAny.toNat = 0x4085900000000000 from rfl,
+          ite_eq_right (by omega : ¬ aw x < 0x3e50000000000000),
           ite_eq_right (by omega : ¬ aw x < 0x4085900000000000),
           ite_eq_left (by omega : 0x408633ce8fb9f87d < aw x)]
         exact (Mathri.Expm1.emNfOvf_eq m).symm

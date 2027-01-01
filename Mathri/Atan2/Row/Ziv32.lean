@@ -11,7 +11,7 @@ the rows, `slow` (`zivFn_cases`).
 module
 
 public import Mathri.Atan2.Row.Shell32W
-public import Mathri.Atan2.Row.KerM
+public import Mathri.Atan2.Row.KerM32
 public import Mathri.IR.Cold
 public import Mathri.F32.Directed
 import Mathri.F64.ModeRound

@@ -1,7 +1,7 @@
 /-
-The binary64 `atan`, `asin` and `acos` outside round-to-nearest, in the caller's mode: `atan` for
-`|x| < 2^400`, `asin` and `acos` for `|x| < 1`. The `_pN` programs with FMA run `amFn`, `asinFn` and
-`acosFn` (`Mathri.AltMode64`), and `_cr` first tries `amCRFn`, `asinCellFn` or `acosCellFn`
+The binary64 `atan`, `asin` and `acos` outside round-to-nearest, in the caller's mode: `atan` on every
+finite `x`, `asin` and `acos` for `|x| < 1`. The `_pN` programs with FMA run `amWFn`, `asinFn` and
+`acosFn` (`Mathri.AltMode64`), and `_cr` first tries `amWCRFn`, `asinCellFn` or `acosCellFn`
 (`Mathri.AltDir64`). `Mathri.Atan.F64.AnyMode.SqInst` has the other `_pN` of `asin` and `acos`.
 -/
 module

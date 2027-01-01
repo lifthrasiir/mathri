@@ -283,7 +283,7 @@ theorem tanWCR_spec (vec : Bool) {T : D1Tab} (hok : T.ok = true)
   unfold tanWCR
   split_ifs with h
   · obtain ⟨h1, h2, h3, h4⟩ := tnTiny_step hx hl h
-    exact .inr (fmaStepM_isRound hm hx h1 h2 h3 h4)
+    exact .inr (fmaStepSide_isRound hm hx h1 h2 h3 h4)
   · have hlo := (anLo_cond hx).2 h
     have e : tanNfArg x = x := by unfold tanNfArg; exact ite_eq_right h
     rw [e]

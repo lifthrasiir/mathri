@@ -6,7 +6,7 @@ is `Mathri.Sin.d1PHRIR` itself, run in the mode `m`.
 module
 
 public import Mathri.Sin.F64.FnIR
-public import Mathri.Sin.F64.AnyMode.PHF
+public import Mathri.Sin.F64.AnyMode.PHFDir
 public import Mathri.IR.Mode
 public import Mathri.F64.InShellM
 import all Mathri.Sin.F64.AnyMode.NoFma.Red

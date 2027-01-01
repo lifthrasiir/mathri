@@ -12,7 +12,7 @@ ones too, so that none lies between `v` and `F`, and every mode rounds both to o
 module
 
 public import Mathri.Atan2.Row.Shell32W
-public import Mathri.Atan2.Row.KerM
+public import Mathri.Atan2.Row.KerM32
 public import Mathri.IR.Cold
 public import Mathri.F32.Directed
 import Mathri.F32.Cell

@@ -343,7 +343,6 @@ theorem lcrEnd_gen (m : Mode) {P : LFWords} {G0 : ℝ → ℝ} {κ B φ0 cE0 p0 
     hB1 hW0 rfl hM0 rv2 hqQ
     hq hG
     rh re1 ha hY rl0 rl
-  refine ⟨⟨fh, fl, hH, (rh.abs_le le_rfl).1, c1, c2⟩, ?_⟩
   -- the width
   obtain ⟨fab, vab⟩ := lfAbs_spec fh
   have hab : |val (lfAbs h)| ≤ 1102 := by rw [vab, abs_abs]; exact hH
@@ -457,7 +456,16 @@ theorem lcrEnd_spec (m : Mode) {P : LFWords} {L : ℝ} {B φ cE p0 p1 p2 p3 p4 p
       lcrEnd m P cE2 v s t a = altNaN64 ∨ IsRound m Y (lcrEnd m P cE2 v s t a)) ∧
       (m = .down ∨ m = .up ∨ m = .towardZero → 83 / 10 * (B : ℝ) + φ ≤ 10 →
         Fin64 (fixDD m (lcrH m s t) (lcrL m P v s t a)) ∧
-          |val (fixDD m (lcrH m s t) (lcrL m P v s t a)) - Y| ≤ ulp Y) :=
-  (lcrKer_spec m hP F).2
+          |val (fixDD m (lcrH m s t) (lcrL m P v s t a)) - Y| ≤ ulp Y) := by
+  have hb := hP.bnd
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at hb
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨-, hφ⟩, -⟩, hc1⟩, hc⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩ := hb
+  have cast : ∀ {x y : ℚ}, x ≤ y → (x : ℝ) ≤ y := fun h => by exact_mod_cast h
+  replace hφ := cast hφ; replace hc1 := cast hc1; replace hc := cast hc
+  push_cast at hφ hc1 hc
+  obtain ⟨k1, k2⟩ := lcrEnd_gen m hP (cE2 := cE2) hφ hc1 (by simpa using hc) F.pre
+    (hP.poly (val v) F.hv) F.hY
+  exact ⟨fun h => (k1 h).test, fun hm hB => k2 hm 24 F.hvM (by norm_num)
+    (div_le_div_of_nonneg_right hB (by norm_num))⟩
 
 end Mathri.Log

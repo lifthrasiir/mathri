@@ -38,7 +38,7 @@ theorem fmaStepIR_evalM {Γ : List Ty} (m : Mode) (out : Bool) (x : Var Γ .f64)
 
 /-- **One step off the argument**, in a directed mode: `v` strictly on the side `out` of `x` (away from zero or
 toward it) and within `|x|/2^54` of it rounds to `fmaStepM m out x`. -/
-theorem fmaStepM_isRound {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {out : Bool}
+theorem fmaStepSide_isRound {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {out : Bool}
     {x : Binary64} (hx : Fin64 x) (hlo : 2 ^ (-1020 : ℤ) ≤ |val x|) (hhi : |val x| ≤ 2 ^ (900 : ℤ))
     {v : ℝ} (hside : 0 < (v - val x) * (if out then val x else -val x))
     (hclose : |v - val x| ≤ |val x| / 2 ^ 54) : IsRound m v (fmaStepM m out x) := by

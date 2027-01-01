@@ -691,7 +691,7 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
 #endif
 #define MATHRI_RM_ALTDIR64A(f, g) \
   static MATHRI_NOINLINE double f##__try(double x) { \
-    (void)f##__any; \
+    (void)f##__any; (void)f##__rn; \
     const double y = g(x); \
     return mathri_expect(y == y, 1) ? y : MATHRI_RM_HARD64(f)(x); \
   }
@@ -1257,6 +1257,45 @@ static inline MATHRI_ALWAYS_INLINE double mathri_mind(double x, double y) {
 #define mathri_maxd(x, y) mathri_seld_ltd(x, y, y, x)
 #define mathri_mind(x, y) mathri_seld_ltd(x, y, x, y)
 #endif
+
+/* x to the nearest integer, ties to even, whatever the rounding mode (a zero has the sign of x), and the low
+   32 bits of that integer, for |x| < 2^31. Without an instruction: x less its integer part is exact. */
+#if MATHRI_SELECT == 3 && defined(__ARM_NEON)
+static inline MATHRI_ALWAYS_INLINE double mathri_rintd(double x) {
+  return vget_lane_f64(vrndn_f64(vdup_n_f64(x)), 0);
+}
+static inline MATHRI_ALWAYS_INLINE uint32_t mathri_rintw(double x) { return (uint32_t)vcvtnd_s64_f64(x); }
+#else
+static inline MATHRI_ALWAYS_INLINE double mathri_rintd(double x) {
+#if (MATHRI_SELECT == 1 || MATHRI_SELECT == 2) && defined(__SSE4_1__)
+  const __m128d v = _mm_set_sd(x);
+  return _mm_cvtsd_f64(_mm_round_sd(v, v, _MM_FROUND_TO_NEAREST_INT | _MM_FROUND_NO_EXC));
+#else
+  uint64_t w = mathri_bits64(x), a = w & ~(UINT64_C(1) << 63);
+  if (a >= UINT64_C(0x4330000000000000)) return x;
+  int64_t i = (int64_t)mathri_double(a);
+  const double f = mathri_double(a) - (double)i;
+  i += f > 0.5 || (f == 0.5 && (i & 1));
+  return mathri_double(mathri_bits64((double)i) | (w ^ a));
+#endif
+}
+/* The integer is exact in the sum, in every mode. */
+static inline MATHRI_ALWAYS_INLINE uint32_t mathri_rintw(double x) {
+  return (uint32_t)mathri_bits64(mathri_rintd(x) + 0x1.8p52);
+}
+#endif
+/* The word of x to the nearest multiple of 2^29, in the register x is in. */
+static inline MATHRI_ALWAYS_INLINE double mathri_snapd(double x) {
+#if MATHRI_SELECT == 3 && defined(__ARM_NEON)
+  const uint64x1_t v = vadd_u64(vreinterpret_u64_f64(vdup_n_f64(x)), vdup_n_u64(0x10000000));
+  return vget_lane_f64(vreinterpret_f64_u64(vand_u64(v, vdup_n_u64(~UINT64_C(0x1fffffff)))), 0);
+#elif MATHRI_SELECT == 1 || MATHRI_SELECT == 2
+  const __m128i v = _mm_add_epi64(_mm_castpd_si128(_mm_set_sd(x)), _mm_set1_epi64x(0x10000000));
+  return _mm_cvtsd_f64(_mm_castsi128_pd(_mm_and_si128(v, _mm_set1_epi64x(~INT64_C(0x1fffffff)))));
+#else
+  return mathri_double((mathri_bits64(x) + 0x10000000) & ~UINT64_C(0x1fffffff));
+#endif
+}
 
 /* To nearest (ties to even) whatever the rounding mode, for |x| < 2^(22-s), s a constant; beyond, the result
    is of no use and no program reads it (Mathri/F32/Nearest.lean):

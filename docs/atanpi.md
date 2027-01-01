@@ -133,7 +133,7 @@ On `2^-1018 ≤ |x| < 2^-32`, write `|x| = M·U` with a 53-bit integer `M`. Take
 
 ## `mathri_atanpi_in`
 
-The FMA-free kernels of `atanpi_in` and `asinpi_in` share a [high-product test](../Mathri/Atanpi/F64/AnyMode/NoFma/WordTiny.lean) on `2^-1018 ≤ |x| < 2^-32`. Write `|x| = M·U` with `2^52 ≤ M < 2^53`. Let `p` be the high word of `(M << 11)·ceil(2^65/π)`. In units of `U/4096`, both positive results lie strictly between `p − 1` and `p + 2`. The truncated high product loses less than one unit, rounding up the constant contributes less than half a unit and the nonlinear part costs less than half a unit. The FMA build also uses this path for the scalar and x2 versions of both functions and the x4 version of `asinpi_in`.
+The FMA-free kernels of `atanpi_in` and `asinpi_in` share a [high-product test](../Mathri/Atanpi/F64/AnyMode/NoFma/WordTiny.lean) on `2^-1018 ≤ |x| < 2^-32`. Write `|x| = M·U` with `2^52 ≤ M < 2^53`. Let `p` be the high word of `(M << 11)·ceil(2^65/π)`. In units of `U/4096`, both positive results lie strictly between `p − 1` and `p + 2`. The truncated high product loses less than one unit, rounding up the constant contributes less than half a unit and the nonlinear part costs less than half a unit. The FMA build also uses this path for both functions: in every version on the Apple M4, in the scalar and x2 versions elsewhere.
 
 The spacing is 1024 or 2048 of those units. When `1 ≤ p mod 1024 ≤ 1022`, dropping the low ten or eleven bits gives a strict truncation. The sign and the next word away from zero give both ends. The other two remainders use the existing integer accurate path.
 

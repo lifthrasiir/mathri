@@ -505,6 +505,8 @@ public import Mathri.Atan.F64.AnyMode.NoFma.Pn.Spec
 public import Mathri.Atan.F64.AnyMode.NoFma.Spec
 public import Mathri.Atan.F64.AnyMode.Spec
 public import Mathri.Atan.F64.AnyMode.SpecFar
+public import Mathri.Atan.F64.AnyMode.Wide
+public import Mathri.Atan.F64.AnyMode.WideSpec
 public import Mathri.Atan.F64.AnyMode.SqFn
 public import Mathri.Atan.F64.AnyMode.SqInst
 public import Mathri.Atan.F64.AnyMode.SqKer
@@ -932,12 +934,19 @@ public import Mathri.Atan2.Row.In32M
 public import Mathri.Atan2.Row.Ker
 public import Mathri.Atan2.Row.Ker32
 public import Mathri.Atan2.Row.KerM
+public import Mathri.Atan2.Row.KerM32
+public import Mathri.Atan2.Row.KerMEnd
+public import Mathri.Atan2.Row.KerMFront
+public import Mathri.Atan2.Row.KerMPoly
+public import Mathri.Atan2.Row.KerMQuot
+public import Mathri.Atan2.Row.KerMReal
 public import Mathri.Atan2.Row.Poly
 public import Mathri.Atan2.Row.PolyFn
 public import Mathri.Atan2.Row.Quot32
 public import Mathri.Atan2.Row.Shell32
 public import Mathri.Atan2.Row.Shell32W
 public import Mathri.Atan2.Row.Shell64
+public import Mathri.Atan2.Row.Shell64M
 public import Mathri.Atan2.Row.Ziv32
 public import Mathri.Atan2.Spec
 public import Mathri.Atanpi.Atan2Spec
@@ -1088,6 +1097,7 @@ public import Mathri.Atanpi.F64.AccSpecSin
 public import Mathri.Atanpi.F64.AnyMode.ArcFn
 public import Mathri.Atanpi.F64.AnyMode.ArcInst
 public import Mathri.Atanpi.F64.AnyMode.ArcSpec
+public import Mathri.Atanpi.F64.AnyMode.Atan2FarSpec
 public import Mathri.Atanpi.F64.AnyMode.AsinPoly
 public import Mathri.Atanpi.F64.AnyMode.Atan2Fn
 public import Mathri.Atanpi.F64.AnyMode.Atan2Inst
@@ -1786,6 +1796,7 @@ public import Mathri.Log.F64.AnyMode.CrInst
 public import Mathri.Log.F64.AnyMode.CrKer
 public import Mathri.Log.F64.AnyMode.CrQuick
 public import Mathri.Log.F64.AnyMode.CrSpec
+public import Mathri.Log.F64.AnyMode.DD
 public import Mathri.Log.F64.CR.Base2
 public import Mathri.Log.F64.CR.Quick
 public import Mathri.Log.F64.CR.Tail
@@ -1840,6 +1851,7 @@ public import Mathri.Sin.F64.AnyMode.FullV
 public import Mathri.Sin.F64.AnyMode.Head
 public import Mathri.Sin.F64.AnyMode.HeadReal
 public import Mathri.Sin.F64.AnyMode.PHF
+public import Mathri.Sin.F64.AnyMode.PHFDir
 public import Mathri.Sin.F64.AnyMode.PHRed
 public import Mathri.Sin.F64.AnyMode.SinCos
 public import Mathri.Sin.F64.CR.Far
@@ -3739,6 +3751,7 @@ public import Mathri.F64.EFT
 public import Mathri.F64.EnclNeg
 public import Mathri.F64.Ends
 public import Mathri.F64.RoundInt
+public import Mathri.F64.Rint
 public import Mathri.F64.TruncMul
 public import Mathri.F64.RaisedMul
 public import Mathri.F64.TwoSum
@@ -4540,6 +4553,7 @@ public import Mathri.Log2.Promise
 public import Mathri.Log2.Red
 public import Mathri.Log2.Spec
 public import Mathri.Log2.Table
+public import Mathri.Pi.F32.CR.CellInst
 public import Mathri.Pi.F32.CR.CellPoly.Inst
 public import Mathri.Pi.F32.CR.CellPoly.TMD
 public import Mathri.Pi.F32.CR.LaneInst
@@ -5240,6 +5254,7 @@ public import Mathri.Sin.F64.CR.LinKernel
 public import Mathri.F64.FixOut
 public import Mathri.F64.Hi26
 public import Mathri.F64.InShellM
+public import Mathri.F64.ModeBias
 public import Mathri.F64.ModeAbs
 public import Mathri.F64.ModeDD
 public import Mathri.F64.ModeEnds
@@ -6464,6 +6479,7 @@ public import Mathri.Special.F32.AnyRnd
 public import Mathri.Special.F32.AnySin
 public import Mathri.Special.F32.LogAt
 public import Mathri.Special.F32.LogNear
+public import Mathri.Special.F32.SinAny
 public import Mathri.Special.F32.NegRnd
 public import Mathri.Special.F64.QuotMaskM
 public import Mathri.Special.F64.QuotMaskM.Num
@@ -6510,6 +6526,9 @@ public import Mathri.Sin.F32.AnyMode.RowErr
 public import Mathri.Special.Sinc.F64.AnyMode.NoFmaFn
 public import Mathri.Special.Sincos.F32.Any
 public import Mathri.Special.Sincos.F32.Far
+public import Mathri.Special.Sinmx.F64.AnyMode.Inst
+public import Mathri.Special.Sinmx.F64.AnyMode.Ker
+public import Mathri.Special.Sinmx.F64.AnyMode.Spec
 public import Mathri.Special.Sincpi.F32.P0.Any
 public import Mathri.Special.Trigamma.F32.P0.Any
 

@@ -404,6 +404,41 @@ theorem lcrLQ_spec (m : Mode) {two : Bool} {P : LFWords} {L : ℝ} (hP : LFAll P
       linarith only [this, key, da, M0]) r0 rl
   exact ⟨fh, fl, hH, (rh.abs_le le_rfl).1, c1, c2⟩
 
+/-- **The kernel** `h + l` of `lcrEnd` in any mode, without its test. -/
+theorem lcrKer_spec (m : Mode) {P : LFWords} {L : ℝ} {B φ cE p0 p1 p2 p3 p4 p5 : ℚ}
+    (hQ : LFPoly P (lfG L) 0 B φ cE p0 p1 p2 p3 p4 p5) {v s t a : Binary64} {Y : ℝ}
+    (F : LCRFront L v s t a Y) :
+    Fin64 (lcrH m s t) ∧ Fin64 (lcrL m P v s t a) ∧ |val (lcrH m s t)| ≤ 1102 ∧
+      |val (lcrH m s t) - (val s + val t)| ≤ |val s + val t| / 2 ^ 52 + 1 / 2 ^ 199 ∧
+      |val (lcrH m s t) + val (lcrL m P v s t a) - Y| ≤ (83 / 10 * B + φ) / 2 ^ 53 * (val v * val v) +
+        (1 / 2 ^ 70 + 1 / 2 ^ 72) * |val s + val t| ∧
+      |val (lcrL m P v s t a)| ≤ 103 / 100 * B * (val v * val v) + |val s + val t| / 2 ^ 20 := by
+  have hM0 := F.hM0
+  have hst1 : |val s + val t| ≤ 1101 := (abs_add_le _ _).trans (by linarith only [F.hsb, F.htb])
+  obtain ⟨fh, rh, hH, fd, vd⟩ := lcrH_sub m F.fs F.ft F.hsg F.hsb F.htb F.hts
+  have hd1 : val (ExecFloat.Binary.sub s (lcrH m s t) m) + val t = val s + val t - val (lcrH m s t) := by
+    rw [vd]; ring
+  have hsmall : |val s + val t - val (lcrH m s t)| ≤ 1 := by
+    have := (rh.abs_le hst1).1
+    rw [abs_sub_comm]; linarith only [this]
+  obtain ⟨fe, re⟩ := lcr_add m fd F.ft (by rw [hd1]; exact hsmall.trans (by norm_num))
+  rw [hd1] at re
+  have hs2 : |val (ExecFloat.Binary.add (ExecFloat.Binary.sub s (lcrH m s t) m) t m) + val a| ≤ 3 := by
+    have a1 := abs_add_le (val (ExecFloat.Binary.add (ExecFloat.Binary.sub s (lcrH m s t) m) t m)) (val a)
+    linarith only [a1, (re.abs_le hsmall).2, F.ha, hst1]
+  obtain ⟨fl0, rl0⟩ := lcr_add m fe F.fa (hs2.trans (by norm_num))
+  obtain ⟨rv2, q, hqQ, hq, fl, rl⟩ := lcrLQ_quint m hQ F.fv F.hv fl0
+    (by have := (rl0.abs_le hs2).2; linarith only [this])
+  have hb := hQ.bnd
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at hb
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hB0, hB1⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩ := hb
+  have cast : ∀ {x y : ℚ}, x ≤ y → (x : ℝ) ≤ y := fun h => by exact_mod_cast h
+  replace hB0 := cast hB0; replace hB1 := cast hB1
+  push_cast at hB0 hB1
+  obtain ⟨c1, c2⟩ := lf_sumM (M := |val s + val t|) (le_trans (by norm_num) hB0) hB1
+    (mul_self_nonneg (val v)) rfl hM0 rv2 hqQ hq (hQ.poly (val v) F.hv) rh re F.ha F.hY rl0 rl
+  exact ⟨fh, fl, hH, (rh.abs_le le_rfl).1, c1, c2⟩
+
 /-- **The kernel in any mode** and base. -/
 theorem lcrTail_spec (m : Mode) {two e : Bool} {P : LFWords} {L : ℝ} (hP : LFAll P L)
     (he : e = true → L = 1) (h2 : two = true → LFBase2 P) {B φ cE p0 p1 p2 p3 p4 p5 : ℚ}
@@ -420,7 +455,7 @@ theorem lcrTail_spec (m : Mode) {two e : Bool} {P : LFWords} {L : ℝ} (hP : LFA
   · exact lcrLQ_spec m hP h2 hQ hx hn h1 ev es et el
   · have F := (lcrFrontQ m hP he h2 hx hn h1).1
     subst ev es et el
-    have K := (lcrKer_spec m hQ (cE2 := 0) F).1
+    have K := lcrKer_spec m hQ F
     have e1 : lcrL m P (lcrV m P x) (lcrSQ m two P x) (lcrT m true P (lcrV m P x))
         (lcrA m true P (lcrV m P x) (lcrLoQ m two P x) (lcrT m true P (lcrV m P x))) =
           lcrLQ m P (lcrV m P x) (lcrL0 m true P (lcrV m P x) (lcrSQ m two P x)

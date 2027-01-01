@@ -8,6 +8,7 @@ mathri-emit         16
 MathriEmit          16
 # 20.8 GB (2027-01-01).
 mathri-emit-special 24
+MathriEmitSpecial   24
 diff-eval*          16
 tests.DiffEval*     16
 

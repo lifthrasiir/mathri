@@ -4,6 +4,7 @@ The ending `Mathri.F64.nudgeDD` is faithful: `nudge_faithful` for a sum in which
 -/
 module
 
+public import Mathri.F64.ModeAbs
 public import Mathri.F64.Nudge
 import Mathri.F64.ModeDD
 import Mathri.F64.Err
@@ -17,11 +18,6 @@ open FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange FloatLib.Floats.F
 open FloatLib.Numerics Mathri.IR
 
 set_option exponentiation.threshold 2000
-
-/-- A rounding is within an ulp. -/
-theorem roundAtM_ulp (m : Mode) (z : ℝ) : |Model.roundAt fmt z m - z| ≤ ulp z := by
-  rw [Model.roundAt_eq_round]
-  exact round_abs_error_le_ulp (β := binaryRadix) (fexp := Model.fexpOf fmt) _ z
 
 /-- **The ending**: a sum `h + L` in the mode, `L` the low part with a quarter of the nudge, is within an ulp of
 `v` if the sum without the nudge is within `0.48·2^-54·|v|` of it. -/
