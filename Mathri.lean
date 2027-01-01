@@ -5617,6 +5617,8 @@ public import Mathri.Log10.F32.CR.LK.GenNoFma
 public import Mathri.Log10.F32.P5.Data
 public import Mathri.Log10.F32.P5.Gen
 public import Mathri.Log1p.F64.P0.LnAddP
+public import Mathri.Log1p.F64.Spmd.Fn
+public import Mathri.Log1p.F64.Spmd.Inst
 public import Mathri.Log2.F32.CR.CellPoly.GenFma
 public import Mathri.Log2.F32.CR.LK.Data
 public import Mathri.Log2.F32.CR.LK.Gen
