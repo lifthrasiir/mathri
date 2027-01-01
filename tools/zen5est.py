@@ -4,6 +4,7 @@
     tools/zen5est.py exp_cr exp_in exp_p0:4 hypotf_in:16     programs of c/ (mathri_impl_<name>), `:L` lanes
     tools/zen5est.py --new x.c exp_in exp_in:4               the same names in x.c, printed by tools/emit1.py
     tools/zen5est.py --no-fma --log sin_p0                   the FMA-free build, log-uniform inputs
+    tools/zen5est.py --mode RD sin_p0                        called in round-down (less checked: tools/zen5cyc/README.md)
 
 What tools/m4est.py is for the M4.  The special functions and `sincos` pairs are included, functions of integers and
 complex ones are not.  Prints latency and throughput as tests/bench_table.c takes them (its inputs, chained through the
@@ -54,7 +55,7 @@ def link(lib, src, objs, out):
 
 def estimate(job):
     """(spec, (latency, throughput, instructions, mispredicts) or an error message)."""
-    spec, objs, prefix, domain, log, lib, core = job; p = Program(spec, prefix); w, L = p.bits, p.lanes
+    spec, objs, prefix, domain, log, lib, core, mode = job; p = Program(spec, prefix); w, L = p.bits, p.lanes
     inc = ''.join(f'#include "{h}"\n' for h in ('mathri.h', 'mathri_special.h') if (lib.c / h).exists())
     y = 'y.lo' if p.kind == 'in' else 'y.sin' if p.pair else 'y'; t, i = ('float', 'int32_t') if p.f32 else ('double', 'int64_t')
     pre = SCALAR.format(t=t, i=i) if L == 1 else f'typedef {i} M_ __attribute__((vector_size(sizeof({p.type}))));\n'
@@ -62,7 +63,7 @@ def estimate(job):
     src = inc + pre + p.loops(len(domain[0]), f'dep({y},m)' if L == 1 else f'({p.type})((M_)({y})&m)', 'M_ m={0};__asm__("":"+m"(m));')
     try:
         with tempfile.TemporaryDirectory() as d:
-            c, elf = Path(d) / 'd.c', Path(d) / 'e'; c.write_text(src); link(lib, c, objs, elf); emu = zen5cyc.Emulator(elf)
+            c, elf = Path(d) / 'd.c', Path(d) / 'e'; c.write_text(src); link(lib, c, objs, elf); emu = zen5cyc.Emulator(elf); emu.mode = ('RN', 'RD', 'RU', 'RZ').index(mode)
         code = 'f' if p.f32 else 'd'
         ptr = [emu.alloc(struct.pack(f'<{n}{code}', *v)) for v in inputs(random.Random(1), domain, p.f32, n, log)]
         out = emu.alloc(bytes(2 * n * w // 8 + 256))
@@ -72,13 +73,13 @@ def estimate(job):
     except m4cyc.Error as e: return spec, str(e)[-1500:]
 
 
-def measured(fma=True, log=False):
-    """{name: (latency, throughput)} of the Ryzen in docs/timings, round to nearest; the name of 4 lanes ends in :4."""
+def measured(fma=True, log=False, mode='RN'):
+    """{name: (latency, throughput)} of the Ryzen in docs/timings, in a rounding mode; the name of 4 lanes ends in :4."""
     cells = {}
     for f in 'mathri', 'mathri-special':
         with open(TIMINGS / f'{f}.tsv', encoding='utf-8') as t:
             for r in csv.DictReader(t, delimiter='\t'):
-                if (r['arch'], r['mode'], r['fma'], r['domain']) == ('ryzen-9700x', 'RN', 'yes' if fma else 'no', 'log-uniform' if log else 'typical'):
+                if (r['arch'], r['mode'], r['fma'], r['domain']) == ('ryzen-9700x', mode, 'yes' if fma else 'no', 'log-uniform' if log else 'typical'):
                     cells[r['program'].removeprefix('mathri_') + (':' + r['lanes'] if r['lanes'] != '1' else '')] = float(r['latency']), float(r['throughput'])
     return cells
 
@@ -97,6 +98,7 @@ def main():
     p.add_argument('--prefix', help='of the function names (default mathri_impl_, with --new mathri_new_)')
     p.add_argument('--no-fma', action='store_true', help='the build without FMA')
     p.add_argument('--log', action='store_true', help='log-uniform inputs, not typical ones')
+    p.add_argument('--mode', choices=('RN', 'RD', 'RU', 'RZ'), default='RN', help='the rounding mode of the caller')
     p.add_argument('--range', action='append', metavar='LO:HI', help='of one argument, uniform (with --log: log-uniform)')
     p.add_argument('names', nargs='+')
     a = p.parse_args()
@@ -109,8 +111,8 @@ def main():
         if e: sys.exit(e)
         objs.insert(0, str(o))
     prefix = a.prefix or ('mathri_new_' if a.new else 'mathri_impl_')
-    jobs = [(n, objs, prefix, d, a.log, lib, None) for n, d in zip(a.names, doms)]
-    cells = {} if given else measured(not a.no_fma, a.log); bad = 0
+    jobs = [(n, objs, prefix, d, a.log, lib, None, a.mode) for n, d in zip(a.names, doms)]
+    cells = {} if given else measured(not a.no_fma, a.log, a.mode); bad = 0
     print(f'{"":24s}{"lat":>7s}{"thr":>7s}{"instr":>7s}{"miss":>6s}   measured')
     with Pool() as pool:
         for spec, r in pool.imap(estimate, jobs):
