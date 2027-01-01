@@ -615,6 +615,8 @@ public import Mathri.Atan.F64.IN.Strict
 public import Mathri.Atan.F64.IN.TMD
 public import Mathri.Atan.F64.IN.TinyIn
 public import Mathri.Atan.F64.Kernel
+public import Mathri.Atan.F64.P0.AcosNear
+public import Mathri.Atan.F64.P0.AcosNearInst
 public import Mathri.Atan.F64.P0.Core
 public import Mathri.Atan.F64.P0.CoreB
 public import Mathri.Atan.F64.P0.GeoAsinData

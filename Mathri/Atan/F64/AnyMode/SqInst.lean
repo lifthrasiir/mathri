@@ -7,6 +7,7 @@ module
 
 public import Mathri.Atan.F64.AnyMode.SqSpec
 public import Mathri.Atan.Promise
+public import Mathri.Atan.F64.P0.AcosNearInst
 public import Mathri.Atan.F64.P0.GeoInst
 public import Mathri.Atan.F64.P2.Inst
 public import Mathri.Atan.F64.P10.Inst
@@ -50,5 +51,21 @@ def acos_p10 : AltMode64 :=
   acosAlt F64.P10.Inst.acos_p10 (by decide) "mathri_acos_p10_any" "Mathri.Atan.F64.AnyMode.SqInst.acos_p10"
 def acos_p26 : AltMode64 :=
   acosAlt F64.P26.Inst.acos_p26 (by decide) "mathri_acos_p26_any" "Mathri.Atan.F64.AnyMode.SqInst.acos_p26"
+/-- The same for `mathri_acos_p0_v`. -/
+def acos_p0_v : AltMode64 :=
+  acosAlt F64.P0.AcosNearInst.acos_p0 (by decide) "mathri_acos_p0_v_any"
+    "Mathri.Atan.F64.AnyMode.SqInst.acos_p0_v"
+/-- The same for `mathri_acos_p2_v`. -/
+def acos_p2_v : AltMode64 :=
+  acosAlt F64.P0.AcosNearInst.acos_p2 (by decide) "mathri_acos_p2_v_any"
+    "Mathri.Atan.F64.AnyMode.SqInst.acos_p2_v"
+/-- The same for `mathri_acos_p10_v`. -/
+def acos_p10_v : AltMode64 :=
+  acosAlt F64.P0.AcosNearInst.acos_p10 (by decide) "mathri_acos_p10_v_any"
+    "Mathri.Atan.F64.AnyMode.SqInst.acos_p10_v"
+/-- The same for `mathri_acos_p26_v`. -/
+def acos_p26_v : AltMode64 :=
+  acosAlt F64.P0.AcosNearInst.acos_p26 (by decide) "mathri_acos_p26_v_any"
+    "Mathri.Atan.F64.AnyMode.SqInst.acos_p26_v"
 
 end Mathri.Atan.F64.AnyMode.SqInst
