@@ -125,6 +125,35 @@ structure RowNear (h l : Binary64) (v : ℝ) : Prop where
   lo : 1 / 2 ^ 70 ≤ |v|
   hi : |v| ≤ 1
 
+/-- The kernel's pair at `y` off the multiples of 1/2. -/
+theorem rowKerM_near {T : D1Tab} (hok : T.ok = true)
+    (hcr : d1TabCR T.qs Mathri.Sin.F64.CR.AccTableData.c64T = true) {W : List (BitVec 64)}
+    {Q : List (ℚ × ℚ)} (hW : rowsOK W T.ws T.qs Q = true) (m : Mode) (cos : Bool) {y : Binary64} (hy : Fin64 y)
+    (hlo : val y = 0 ∨ 1 / 2 ^ 60 ≤ |val y|) (hhi : |val y| < 2 ^ 27) (hn : ∀ i : ℤ, val y ≠ i / 2) :
+    RowNear (rowKerM W m (rowOff cos (rowIM m y)) (rowTM m y)).1 (rowKerM W m (rowOff cos (rowIM m y)) (rowTM m y)).2
+      (if cos then Real.cos (Real.pi * val y) else Real.sin (Real.pi * val y)) := by
+  obtain ⟨K, hK, ft, vt, ht, ht0⟩ := rowRedM_spec m hy hlo hhi
+  have y60 : 1 / 2 ^ 60 ≤ |val y| := hlo.resolve_left fun h0 => hn 0 (by rw [h0]; simp)
+  have hKo : ((rowOff cos (rowIM m y)).toNat : ℤ) % 256 = (K + if cos then 64 else 0) % 256 := by
+    cases cos
+    · simp only [rowOff, Bool.false_eq_true, ite_false]; omega
+    · simp only [rowOff, ite_true, BitVec.toNat_add, show (64#32).toNat = 64 from rfl]; omega
+  have ev : (if cos then Real.cos (Real.pi * val y) else Real.sin (Real.pi * val y)) =
+      Real.sin (((K + if cos then 64 else 0 : ℤ) : ℝ) * Real.pi / 128 + val (rowTM m y) * Real.pi) := by
+    cases cos
+    · simp only [Bool.false_eq_true, ite_false]; congr 1; rw [vt]; push_cast; ring
+    · simp only [ite_true]; rw [← Real.sin_add_pi_div_two]; congr 1; rw [vt]; push_cast; ring
+  have lo : 1 / 2 ^ 70 ≤ |if cos then Real.cos (Real.pi * val y) else Real.sin (Real.pi * val y)| := by
+    refine le_trans (by norm_num : (1 : ℝ) / 2 ^ 70 ≤ 1 / 2 ^ 61) ?_
+    cases cos
+    · exact pi_sin_low (onGrid_val hy) y60 fun n e => hn (2 * n) (by rw [e]; push_cast; ring)
+    · exact pi_cos_low (onGrid_val hy) fun n e => hn (2 * n + 1) (by rw [e]; push_cast; ring)
+  obtain ⟨f1, f2, e1, e2⟩ := rowKerM_rel m hok hcr hW hKo ft ht ht0 ev lo
+  refine ⟨f1, f2, e1, e2, lo, ?_⟩
+  cases cos
+  · exact Real.abs_sin_le_one _
+  · exact Real.abs_cos_le_one _
+
 /-- The main path at `y`: an exact point with its index, or the pair near the value. -/
 private theorem rowMid_cases {T : D1Tab} (hok : T.ok = true)
     (hcr : d1TabCR T.qs Mathri.Sin.F64.CR.AccTableData.c64T = true) {W : List (BitVec 64)}
@@ -154,27 +183,7 @@ private theorem rowMid_cases {T : D1Tab} (hok : T.ok = true)
     exact ⟨j, hj, by rw [hK, h2], ite_eq_left h⟩
   · right
     have hn : ∀ i : ℤ, val y ≠ i / 2 := fun i hi => h (ex.2 ⟨i, hi⟩)
-    have y60 : 1 / 2 ^ 60 ≤ |val y| := hlo.resolve_left fun h0 => hn 0 (by rw [h0]; simp)
-    refine ⟨hn, _, _, ite_eq_right h, ?_⟩
-    have hKo : ((rowOff cos (rowIM m y)).toNat : ℤ) % 256 = (K + if cos then 64 else 0) % 256 := by
-      cases cos
-      · simp only [rowOff, Bool.false_eq_true, ite_false]; omega
-      · simp only [rowOff, ite_true, BitVec.toNat_add, show (64#32).toNat = 64 from rfl]; omega
-    have ev : (if cos then Real.cos (Real.pi * val y) else Real.sin (Real.pi * val y)) =
-        Real.sin (((K + if cos then 64 else 0 : ℤ) : ℝ) * Real.pi / 128 + val (rowTM m y) * Real.pi) := by
-      cases cos
-      · simp only [Bool.false_eq_true, ite_false]; congr 1; rw [vt]; push_cast; ring
-      · simp only [ite_true]; rw [← Real.sin_add_pi_div_two]; congr 1; rw [vt]; push_cast; ring
-    have lo : 1 / 2 ^ 70 ≤ |if cos then Real.cos (Real.pi * val y) else Real.sin (Real.pi * val y)| := by
-      refine le_trans (by norm_num : (1 : ℝ) / 2 ^ 70 ≤ 1 / 2 ^ 61) ?_
-      cases cos
-      · exact pi_sin_low (onGrid_val hy) y60 fun n e => hn (2 * n) (by rw [e]; push_cast; ring)
-      · exact pi_cos_low (onGrid_val hy) fun n e => hn (2 * n + 1) (by rw [e]; push_cast; ring)
-    obtain ⟨f1, f2, e1, e2⟩ := rowKerM_rel m hok hcr hW hKo ft ht ht0 ev lo
-    refine ⟨f1, f2, e1, e2, lo, ?_⟩
-    cases cos
-    · exact Real.abs_sin_le_one _
-    · exact Real.abs_cos_le_one _
+    exact ⟨hn, _, _, ite_eq_right h, rowKerM_near hok hcr hW m cos hy hlo hhi hn⟩
 
 /-- **`sinpi`**, main path: at an integer the zero of `x`'s sign, at a half-integer `±1`, else the last step. -/
 theorem sinRow_out {T : D1Tab} (hok : T.ok = true)

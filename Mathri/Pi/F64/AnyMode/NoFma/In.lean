@@ -258,10 +258,14 @@ def piNfRestIR (fn : PiFn) : Exp [.u64, .u64, .f64] (.tup [.f64, .f64]) :=
         .let_ "r" (ppBigIR fn) (.tcons (v# 0) (.tcons (v# 0) .tnil))))
     nanEndsIR
 
-/-- `sinpi_in`, `cospi_in` or `tanpi_in`, printed as `name`. -/
-def piInNfFn (ws : List (BitVec 64)) (fn : PiFn) (wE : Nat) (title name : String) : Fn1DI :=
-  ⟨name, inShellIR title (piNfInIR fn) (piNfHLIR ws fn) wE
+/-- `sinpi_in`, `cospi_in` or `tanpi_in` from any double-double `hl`, printed as `name`. -/
+def piInShFn (hl : Exp [.u64, .u64, .f64] (.tup [.f64, .f64])) (fn : PiFn) (wE : Nat) (title name : String) : Fn1DI :=
+  ⟨name, inShellIR title (piNfInIR fn) hl wE
     (truncEndsIR (piNfSlowIR fn)) (piNfRestIR fn)⟩
+
+/-- The one without FMA. -/
+def piInNfFn (ws : List (BitVec 64)) (fn : PiFn) (wE : Nat) (title name : String) : Fn1DI :=
+  piInShFn (piNfHLIR ws fn) fn wE title name
 
 private theorem pnf_slow_noRnd (fn : PiFn) : (piNfSlowIR fn).noRnd = true := by
   have sc : ∀ cos, (accZIRP cos [.u64]).noRnd = true := fun _ =>
@@ -316,10 +320,11 @@ private theorem pnf_slow_run (fn : PiFn) (x : Binary64) (d ub lb w l h : Binary6
 
 /-- **The shell**: on the main range off the exact points the ends of the double-double, else the
 program of the rest. -/
-private theorem pnf_run (ws : List (BitVec 64)) (fn : PiFn) (wE : Nat) (title name : String)
-    (m : Mode) (x : Binary64) (h l : Binary64) (eh : h = (piNfHL ws fn m x).1)
-    (el : l = (piNfHL ws fn m x).2) :
-    (piInNfFn ws fn wE title name).runM m x =
+private theorem pnf_run {hl : Exp [.u64, .u64, .f64] (.tup [.f64, .f64])} (fn : PiFn) (wE : Nat)
+    (title name : String) (m : Mode) {HL : Binary64 → Binary64 × Binary64}
+    (he : ∀ x, hl.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (env3 x) = ((HL x).1, (HL x).2, ()))
+    (x : Binary64) (h l : Binary64) (eh : h = (HL x).1) (el : l = (HL x).2) :
+    (piInShFn hl fn wE title name).runM m x =
       if piNfIn fn (piAx x) then
         endsDD m (ExecFloat.Binary.ofNatBits wE) h l
           (truncEnds (piNfSlowV fn x (ubDD m
@@ -327,13 +332,13 @@ private theorem pnf_run (ws : List (BitVec 64)) (fn : PiFn) (wE : Nat) (title na
       else (((piNfRestIR fn).evalP (fun w => ExecFloat.Binary.ofNatBits w) (env3 x)).1,
         ((piNfRestIR fn).evalP (fun w => ExecFloat.Binary.ofNatBits w) (env3 x)).2.1) := by
   subst eh el
-  have h := inShellIR_cases_ub m (title := title) (c := piNfInIR fn) (hl := piNfHLIR ws fn) (wE := wE)
+  have h := inShellIR_cases_ub m (title := title) (c := piNfInIR fn) (hl := hl) (wE := wE)
     (slow := truncEndsIR (piNfSlowIR fn)) (rest := piNfRestIR fn)
     (by cases fn <;> rfl) (by
       simp only [truncEndsIR, Exp.noRnd, pnf_slow_noRnd, Bool.true_and]; rfl) (pnf_rest_noRnd fn)
-    name x (piNfHLIR_evalM ws fn m _ x)
-    (S := truncEnds (piNfSlowV fn x (ubDD m (ExecFloat.Binary.mul (piNfHL ws fn m x).1
-      (ExecFloat.Binary.ofNatBits wE) m) (piNfHL ws fn m x).1 (piNfHL ws fn m x).2)))
+    name x (he x)
+    (S := truncEnds (piNfSlowV fn x (ubDD m (ExecFloat.Binary.mul (HL x).1
+      (ExecFloat.Binary.ofNatBits wE) m) (HL x).1 (HL x).2)))
     (fun d lb => truncEndsIR_eval _ _ (pnf_slow_run fn x _ _ _ _ _ _))
   refine h.trans ?_
   exact ite_congr (propext (piNfInIR_eval fn x)) (fun _ => rfl) (fun _ => rfl)
@@ -437,18 +442,19 @@ private theorem pnf_rest (fn : PiFn) (rest : BitVec 64 → BitVec 32 → Binary6
 
 /-- **The interval version in the mode `m`**: on each `x` it is what `…_in` computes, or a strict
 enclosure of `f(x)` on a finite `x` off the special points. -/
-theorem piInNfM_cases (T : D1Tab) (fn : PiFn) (wE : Nat)
+theorem piInShM_cases {hl : Exp [.u64, .u64, .f64] (.tup [.f64, .f64])} (fn : PiFn) (wE : Nat)
     (title name : String) (m : Mode) (rest : BitVec 64 → BitVec 32 → Binary64 → Binary64)
+    {HL : Binary64 → Binary64 × Binary64}
+    (he : ∀ x, hl.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (env3 x) = ((HL x).1, (HL x).2, ()))
     {e B : ℝ}
     (near : ∀ {x : Binary64}, Fin64 x → 1 / 2 ^ 60 ≤ |val x| → ¬ pifExactPt fn |val x| →
-      NearDD (ExecFloat.Binary.ofNatBits wE) (piNfHL T.ws fn m x).1 (piNfHL T.ws fn m x).2
-        (pifR fn (val x)) e B)
+      NearDD (ExecFloat.Binary.ofNatBits wE) (HL x).1 (HL x).2 (pifR fn (val x)) e B)
     (x : Binary64) :
-    (piInNfFn T.ws fn wE title name).runM m x = inFG fn (inMainG fn rest) (inTiny fn) x ∨
+    (piInShFn hl fn wE title name).runM m x = inFG fn (inMainG fn rest) (inTiny fn) x ∨
       (Fin64 x ∧ ¬ pifSpecial fn (val x) ∧
-        EnclX ((piInNfFn T.ws fn wE title name).runM m x).1
-          ((piInNfFn T.ws fn wE title name).runM m x).2 (pifR fn (val x))) := by
-  rw [pnf_run _ _ _ _ _ _ _ _ _ rfl rfl]
+        EnclX ((piInShFn hl fn wE title name).runM m x).1
+          ((piInShFn hl fn wE title name).runM m x).2 (pifR fn (val x))) := by
+  rw [pnf_run _ _ _ _ _ he _ _ _ rfl rfl]
   by_cases h : piNfIn fn (piAx x)
   swap
   · rw [ite_eq_right h]; exact .inl (pnf_rest fn rest h)
@@ -485,10 +491,24 @@ theorem piInNfM_cases (T : D1Tab) (fn : PiFn) (wE : Nat)
   obtain ⟨fu, hu⟩ := nr.ub_near
   exact ⟨hf, hns, endsDD_enclX m nr (enclX_trunc (pnf_slow_eval fn x _ hf hlo' hhi hne fu hu))⟩
 
+/-- The same without FMA. -/
+theorem piInNfM_cases (T : D1Tab) (fn : PiFn) (wE : Nat)
+    (title name : String) (m : Mode) (rest : BitVec 64 → BitVec 32 → Binary64 → Binary64)
+    {e B : ℝ}
+    (near : ∀ {x : Binary64}, Fin64 x → 1 / 2 ^ 60 ≤ |val x| → ¬ pifExactPt fn |val x| →
+      NearDD (ExecFloat.Binary.ofNatBits wE) (piNfHL T.ws fn m x).1 (piNfHL T.ws fn m x).2
+        (pifR fn (val x)) e B)
+    (x : Binary64) :
+    (piInNfFn T.ws fn wE title name).runM m x = inFG fn (inMainG fn rest) (inTiny fn) x ∨
+      (Fin64 x ∧ ¬ pifSpecial fn (val x) ∧
+        EnclX ((piInNfFn T.ws fn wE title name).runM m x).1
+          ((piInNfFn T.ws fn wE title name).runM m x).2 (pifR fn (val x))) :=
+  piInShM_cases fn wE title name m rest (fun x => piNfHLIR_evalM T.ws fn m _ x) near x
+
 /-! ## The double-doubles -/
 
-/-- What `piNfHL` needs of `x` mod 2 off the exact points. -/
-private theorem pnf_arg (m : Mode) (fn : PiFn) {x : Binary64} (hx : Fin64 x)
+/-- What a double-double needs of `x` mod 2 off the exact points. -/
+theorem pnf_arg (m : Mode) (fn : PiFn) {x : Binary64} (hx : Fin64 x)
     (hlo : 1 / 2 ^ 60 ≤ |val x|) (hne : ¬ pifExactPt fn |val x|) :
     Fin64 (piArg m x) ∧ (∃ j : ℤ, val x = val (piArg m x) + 2 * j) ∧ |val (piArg m x)| < 2 ^ 27 ∧
       (val (piArg m x) = 0 ∨ 1 / 2 ^ 60 ≤ |val (piArg m x)|) ∧
@@ -505,7 +525,7 @@ private theorem pnf_arg (m : Mode) (fn : PiFn) {x : Binary64} (hx : Fin64 x)
   · exact hne (by simpa [pifExactPt, piNfQ] using key 2 (by exact_mod_cast hn))
   · exact hne (by simpa [pifExactPt, piNfQ] using key 4 (by exact_mod_cast hn))
 
-private theorem pnf_pow70 : (2 : ℝ) ^ (-900 : ℤ) ≤ 1 / 2 ^ 70 := by
+theorem pnf_pow70 : (2 : ℝ) ^ (-900 : ℤ) ≤ 1 / 2 ^ 70 := by
   rw [show (1 : ℝ) / 2 ^ 70 = 2 ^ (-70 : ℤ) by norm_num]
   exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
 

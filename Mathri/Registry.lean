@@ -668,6 +668,7 @@ public import Mathri.Sin.F64.IN.Gen
 public import Mathri.Sin.F64.AnyMode.Inst
 public import Mathri.Tan.F64.AnyMode.Inst
 public import Mathri.Pi.F64.AnyMode.Inst
+public import Mathri.Pi.F64.AnyMode.RowIn
 public import Mathri.Pi.F64.AnyMode.RowInst
 public import Mathri.Log.F64.AnyMode.CrInst
 public import Mathri.Log2.F64.AnyMode.CrInst
@@ -5628,7 +5629,8 @@ def library : Entries where
   windows64 := Exp2.Window.entries
   altModes64NoFma := altModes64NoFma ++ Registry.AnyNoFma.modes
   altDirs64NoFma := Registry.AnyNoFma.dirs
-  altInsNoFma := Registry.AnyNoFma.ins ++ [Atan.F32.IN.AnyCr.acosf_in]
+  altInsNoFma := Registry.AnyNoFma.ins ++ [Atan.F32.IN.AnyCr.acosf_in, Pi.F64.AnyMode.RowIn.sinpiIn,
+    Pi.F64.AnyMode.RowIn.cospiIn]
   tryInsNoFma := Registry.AnyNoFma.tryIns
   tryInsNoFmaF := Registry.AnyNoFma.tryInsF
   tryDirsNoFma := Registry.AnyNoFma.tryDirs ++ [Atan2.Any.atan2fDirNoFma,
