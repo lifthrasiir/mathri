@@ -5489,6 +5489,11 @@ public import Mathri.Sinh.F64.AnyMode.FullInst
 public import Mathri.Sinh.F64.AnyMode.FullSinh
 public import Mathri.Sinh.F64.AnyMode.FullTanh
 public import Mathri.Sinh.F64.AnyMode.HypFn
+public import Mathri.Sinh.F64.AnyMode.HypDd
+public import Mathri.Sinh.F64.AnyMode.HypDdFn
+public import Mathri.Sinh.F64.AnyMode.HypDdInst
+public import Mathri.Sinh.F64.AnyMode.HypDdRed
+public import Mathri.Sinh.F64.AnyMode.HypDdSum
 public import Mathri.Sinh.F64.AnyMode.HypInst
 public import Mathri.Sinh.F64.AnyMode.HypQ
 public import Mathri.Sinh.F64.AnyMode.HypRed

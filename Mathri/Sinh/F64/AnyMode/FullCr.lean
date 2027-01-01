@@ -13,9 +13,7 @@ magnitude make unpredictable.
 module
 
 public import Mathri.Sinh.F64.AnyMode.Full
-public import Mathri.Sinh.F64.AnyMode.CoshCrSpec
-public import Mathri.Sinh.F64.AnyMode.SinhCrSpec
-public import Mathri.Exp.F64.Inst
+public import Mathri.Promise.AltDir64
 import Mathri.Exp2.F64.AnyMode.NoFma.Ends
 import Mathri.Expm1.F64.AnyMode.Spec
 import Mathri.F64.TinyStep
@@ -359,21 +357,5 @@ def coshCrAll (near : Fn1D) (hn : CrNear Real.cosh near) (name thm : String) : A
     · exact .inr (coshValCr_spec hm hx (abs_pos.1 ((two_zpow_pos _).trans_le (lo1020 hx hl))) h)
     · exact .inl rfl
   theorem_ := thm
-
-namespace F64.AnyMode.FullCr
-
-open Mathri.Sinh.F64.AnyMode
-
-/-- `mathri_sinh_cr`: `Mathri.Sinh.shaCRFn` in the middle. -/
-def sinh_cr : AltDir64 := sinhCrAll (shaCRFn Mathri.Exp.F64.Inst.E "mathri_sinh_cr_any")
-  (fun m _ x hx h0 h1 => by rw [shaCRFn_runM]; exact shaCR_spec Mathri.Exp.F64.Inst.inst m hx h0 h1)
-  "mathri_sinh_cr_any" "Mathri.Sinh.F64.AnyMode.FullCr.sinh_cr"
-
-/-- `mathri_cosh_cr`: `Mathri.Sinh.chaCRFn` in the middle. -/
-def cosh_cr : AltDir64 := coshCrAll (chaCRFn Mathri.Exp.F64.Inst.E "mathri_cosh_cr_any")
-  (fun m _ x hx h0 h1 => by rw [chaCRFn_runM]; exact chaCR_spec Mathri.Exp.F64.Inst.inst m hx h0 h1)
-  "mathri_cosh_cr_any" "Mathri.Sinh.F64.AnyMode.FullCr.cosh_cr"
-
-end F64.AnyMode.FullCr
 
 end Mathri.Sinh

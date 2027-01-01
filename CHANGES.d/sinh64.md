@@ -9,6 +9,7 @@
 * `Mathri/Sinh/F64/AnyMode/HypInst.lean`: the entries of `sinh_p0`, `sinh_p5`, `cosh_p0`, `cosh_p2`, `cosh_p5` on that kernel.
 * `Mathri/Sinh/F64/AnyMode/TanhTabFn.lean`, `TanhTab.lean`, `TanhTabInst.lean`: the table kernel of `tanh` in every mode, its error, and the entries of `tanh_p0` and `tanh_p2_tab` on it; `Mathri/Sinh/F64/CR/TanhQuickRed.lean`: the reduction's exactness, stated for them.
 * `Mathri/Sinh/F64/AnyMode/FullCr.lean`: `sinh_cr` and `cosh_cr` from `2^-1020` up to the overflow in the caller's mode (replaces `CrInst.lean`).
+* `Mathri/Sinh/F64/AnyMode/HypDdFn.lean`, `HypDdRed.lean`, `HypDdSum.lean`, `HypDd.lean`, `HypDdInst.lean`: `sinh` and `cosh` as double-doubles in every mode, and `sinh_cr` and `cosh_cr` on them.
 * `Mathri/Sinh/F64/AnyMode/P2Inst.lean`: only the work version `sinh_p2` is left.
 * `Mathri/Special/Logistic/F64/P2/TabFn.lean`, `Tab.lean`, `TabInst.lean`: `logistic_p2` with FMA, one program for every mode; its error; the certificate and the directed entry.
 * `Mathri/Special/Logistic/F64/AnyMode/NoFmaLogit.lean`: the directed program of `logit_p2`, stated for every mode; `P2/Inst.lean` runs it in round-to-nearest too, with and without FMA; `AnyMode/LogitInst.lean`: the directed entry. `UlpLogit.lean` and the `logit` of `Fn.lean`, the old composition on `log1p_p0`, are gone.
@@ -23,12 +24,12 @@ with the new programs spliced into the C of that commit. RU and RZ were not esti
 
 | program:lanes | metric | domain | mode | M4 before | M4 after | 9700X before | 9700X after | best libm M4 / 9700X |
 |---|---|---|---|---|---|---|---|---|
-| `cosh_cr:1` | lat | log | RD | 152.2 | 20.8 | 72.7 | 23.4 | 26.4 core-math / 29.2 core-math |
-| `cosh_cr:1` | thr | log | RD | 148.1 | 6.8 | 72.7 | 11.5 | 21.0 core-math / 27.8 core-math |
-| `cosh_cr:2` | thr | log | RD | 107.1 | 6.4 | 53.2 | 10.2 | 21.0 core-math / 27.8 core-math |
-| `cosh_cr:4` | thr | log | RD | 64.6 | 5.7 | 29.1 | 7.2 | 21.0 core-math / 27.8 core-math |
-| `cosh_cr:8` | thr | log | RD | 38.0 | 5.3 | 19.1 | 4.0 | 21.0 core-math / — |
-| `cosh_cr:1` | lat | typical | RD | 58.9 | 58.9 | 65.0 | 65.0 | — / 61.6 core-math |
+| `cosh_cr:1` | lat | log | RD | 152.2 | 21.0 | 72.7 | 24.0 | 26.4 core-math / 29.2 core-math |
+| `cosh_cr:1` | thr | log | RD | 148.1 | 7.5 | 72.7 | 11.7 | 21.0 core-math / 27.8 core-math |
+| `cosh_cr:2` | thr | log | RD | 107.1 | 6.3 | 53.2 | 11.1 | 21.0 core-math / 27.8 core-math |
+| `cosh_cr:4` | thr | log | RD | 64.6 | 5.6 | 29.1 | 8.1 | 21.0 core-math / 27.8 core-math |
+| `cosh_cr:8` | thr | log | RD | 38.0 | 5.4 | 19.1 | 4.4 | 21.0 core-math / — |
+| `cosh_cr:1` | lat | typical | RD | 58.9 | 52.3 | 65.0 | 52.7 | — / 61.6 core-math |
 | `cosh_in:1` | lat | log | RD | 22.3 | — | 33.2 | — | — / 53.2 core-math |
 | `cosh_in:1` | thr | log | RD | 18.9 | — | 27.3 | — | — / 55.7 core-math |
 | `cosh_in:1` | thr | typical | RD | 33.1 | — | 51.3 | — | — / 49.0 core-math |
@@ -56,16 +57,16 @@ with the new programs spliced into the C of that commit. RU and RZ were not esti
 | `logit_p2:1` | thr | typical | RN | 37.9 | 14.5 | 89.5 | 36.0 | 36.1 pxfm / 60.0 pxfm |
 | `logit_p2:2` | thr | typical | RN | 37.4 | 11.1 | 65.5 | 20.1 | 36.1 pxfm / 60.0 pxfm |
 | `logit_p2:4` | thr | typical | RN | 38.2 | 10.5 | 41.7 | 11.6 | 36.1 pxfm / — |
-| `sinh_cr:1` | lat | log | RD | 165.2 | 24.1 | 80.6 | 25.6 | 25.4 core-math / 28.7 core-math |
-| `sinh_cr:1` | thr | log | RD | 161.1 | 6.8 | 74.5 | 11.6 | 21.1 core-math / 27.0 core-math |
-| `sinh_cr:2` | thr | log | RD | 112.1 | 6.7 | 58.8 | 11.0 | 21.1 core-math / 27.0 core-math |
-| `sinh_cr:4` | thr | log | RD | 66.1 | 5.8 | 30.5 | 7.6 | 21.1 core-math / 27.0 core-math |
-| `sinh_cr:8` | thr | log | RD | 40.7 | 5.7 | 19.3 | 4.3 | 21.1 core-math / 27.0 core-math |
-| `sinh_cr:1` | lat | typical | RD | 73.5 | 73.2 | 73.2 | 73.1 | 64.6 core-math / 67.3 core-math |
-| `sinh_cr:1` | thr | typical | RD | 20.8 | 21.1 | 35.1 | 35.0 | 21.5 core-math / 27.9 core-math |
-| `sinh_cr:2` | thr | typical | RD | 21.0 | 22.4 | 29.8 | 30.7 | 21.5 core-math / 27.9 core-math |
-| `sinh_cr:4` | thr | typical | RD | 20.8 | 21.7 | 23.2 | 23.7 | 21.5 core-math / — |
-| `sinh_cr:8` | thr | typical | RD | 21.2 | 22.1 | 17.1 | 17.0 | 21.5 core-math / — |
+| `sinh_cr:1` | lat | log | RD | 165.2 | 25.2 | 80.6 | 25.4 | 25.4 core-math / 28.7 core-math |
+| `sinh_cr:1` | thr | log | RD | 161.1 | 7.9 | 74.5 | 11.3 | 21.1 core-math / 27.0 core-math |
+| `sinh_cr:2` | thr | log | RD | 112.1 | 6.8 | 58.8 | 11.0 | 21.1 core-math / 27.0 core-math |
+| `sinh_cr:4` | thr | log | RD | 66.1 | 6.3 | 30.5 | 8.6 | 21.1 core-math / 27.0 core-math |
+| `sinh_cr:8` | thr | log | RD | 40.7 | 6.0 | 19.3 | 5.3 | 21.1 core-math / 27.0 core-math |
+| `sinh_cr:1` | lat | typical | RD | 73.5 | 64.2 | 73.2 | 69.2 | 64.6 core-math / 67.3 core-math |
+| `sinh_cr:1` | thr | typical | RD | 20.8 | 14.0 | 35.1 | 25.3 | 21.5 core-math / 27.9 core-math |
+| `sinh_cr:2` | thr | typical | RD | 21.0 | 13.0 | 29.8 | 19.8 | 21.5 core-math / 27.9 core-math |
+| `sinh_cr:4` | thr | typical | RD | 20.8 | 13.8 | 23.2 | 11.4 | 21.5 core-math / — |
+| `sinh_cr:8` | thr | typical | RD | 21.2 | 12.1 | 17.1 | 7.3 | 21.5 core-math / — |
 | `sinh_in:1` | lat | log | RD | 153.7 | — | 55.0 | — | — / 52.5 core-math |
 | `sinh_in:1` | thr | log | RD | 148.7 | — | 51.0 | — | — / 53.9 core-math |
 | `sinh_in:1` | thr | typical | RD | 185.7 | — | 55.1 | — | — / 55.8 core-math |
@@ -115,7 +116,7 @@ with the new programs spliced into the C of that commit. RU and RZ were not esti
 
 ## Gaps left
 
-* `cr` of the three, on the typical domain: in progress.
+* `tanh_cr`: in progress.
 * `logistic_p2` and `logit_p2`: none by the estimates. `logistic_p2:8` on log-uniform inputs in round-to-nearest may have got slower on the 9700X (thr 7.0 to 8.9 by the estimate), still far below the best libm.
 
 ## Tested
