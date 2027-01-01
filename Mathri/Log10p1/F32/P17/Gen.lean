@@ -1,9 +1,9 @@
 /-
 `mathri_log10p1f_p17`, the binary32 `log10(1 + x)` within 2^17 ulp with no axiom
-(`Mathri.Log10p1.l10p1_32Fn_spec`): on `2^-24 ≤ |x| < 2^23`, `-1 < x`, the fast path of
+(`Mathri.Log10p1.l10p1_32Fn_spec`): on `0 < |x| < 2^126`, `-1 < x`, the fast path of
 `mathri_log1pf_p16` (`Mathri.Log1p.F32.PnFn` with the data `PE` checked in
 `Mathri.Log1p.F32.P16.Data`) times `RN(1/ln 10)`, and `mathri_log10p1f_p0` elsewhere; `p17NoFma`,
-the same without FMA. Outside round-to-nearest `p17` runs `cr` (`Mathri.Log10p1.F32.CrAlt`) and
+the same without FMA, on `2^-24 ≤ |x| < 2^23`. Outside round-to-nearest `p17` runs `cr` (`Mathri.Log10p1.F32.CrAlt`) and
 `p17NoFma` `mathri_log10p1f_p0` (`p17NoFma_any`).
 -/
 module

@@ -8,8 +8,9 @@ one operation more than Horner's scheme in `f` (`Mathri.Log1p.F32.PnFn`) and 4 d
 With FMA or without (`nf`), its error is at most that of the other (`horn2_spec`, with `|c_i| ≤ 3/4` for
 `i ≥ 1`), so the instances of `Mathri.Log1p.L1P32Inst` hold it as they are.
 
-SPMD code keeps Horner's scheme in `f`: lanes off the fast path go through the polynomial too, and the
-squares of small ones are subnormal, which costs an assist on x86.
+The squares of small `f` are subnormal, which costs an assist on x86: with FMA the square is `f·f + 2^-100`
+(`sq32`), and without it the fast path starts at `2^-24`. SPMD code keeps Horner's scheme in `f`: lanes off
+the fast path go through the polynomial too.
 -/
 module
 
@@ -28,10 +29,18 @@ open Mathri.IR Mathri.F32 Mathri.Log2 FloatLib.Floats
 /-- `a·b + c`, with FMA or without. -/
 def ma32 (nf : Bool) (a b c : Binary32) : Binary32 := if nf then a * b + c else ExecFloat.Binary.fma a b c
 
+/-- `2^-100`. -/
+def wSqTiny : Nat := 0x0d800000
+
+/-- `f²`, with `2^-100` more in the FMA: the square of a tiny `f` is then no subnormal number, which costs an
+assist on x86. -/
+def sq32 (nf : Bool) (f : Binary32) : Binary32 :=
+  if nf then f * f else ExecFloat.Binary.fma f f (d32 wSqTiny)
+
 /-- Horner's scheme in `f²` for 7 coefficients, in `f` for any other number. -/
 def horn2 (nf : Bool) (f : Binary32) : List Nat → Binary32
   | [c0, c1, c2, c3, c4, c5, c6] =>
-    let g := f * f
+    let g := sq32 nf f
     ma32 nf g (ma32 nf g (ma32 nf g (d32 c6) (ma32 nf f (d32 c5) (d32 c4))) (ma32 nf f (d32 c3) (d32 c2)))
       (ma32 nf f (d32 c1) (d32 c0))
   | cs => if nf then lpn32Horn f cs else lp32Horn f cs
@@ -49,7 +58,7 @@ def ma32IR (nf : Bool) {Γ : List Ty} (a b c : Exp Γ .f32) : Exp Γ .f32 :=
 def horn2IR (nf : Bool) {Γ : List Ty} : List Nat → Exp (.f32 :: Γ) .f32
   | [c0, c1, c2, c3, c4, c5, c6] =>
     -- g: [f, …];  [g, f, …]
-    .let_ "g" (.mul (v# 0) (v# 0))
+    .let_ "g" (if nf then .mul (v# 0) (v# 0) else .fma (v# 0) (v# 0) (.f32 wSqTiny))
       (ma32IR nf (v# 0)
         (ma32IR nf (v# 0) (ma32IR nf (v# 0) (.f32 c6) (ma32IR nf (v# 1) (.f32 c5) (.f32 c4)))
           (ma32IR nf (v# 1) (.f32 c3) (.f32 c2)))
@@ -97,17 +106,18 @@ theorem l1p32H2FastIR_eval (nf : Bool) (P : LP32Words) {Γ : List Ty} (x : Binar
 
 /-- `mathri_log1pf_pN_h2`, around the program `slow` of the other inputs. -/
 def l1p32H2Fn (nf : Bool) (P : LP32Words) (slow : Exp [.f32] .f32) (name : String) : Fn1 :=
-  ⟨name, .note (.rem "Fast path for 2^-24 <= |x| < 2^23 and x > -1, else log1pf_p0.") <|
-    .ite l1p32TestIR (l1p32H2FastIR nf P) slow⟩
+  ⟨name, .note (.rem (if nf then "Fast path for 2^-24 <= |x| < 2^23 and x > -1, else log1pf_p0."
+      else "Fast path for 0 < |x| < 2^126 and x > -1, else log1pf_p0.")) <|
+    .ite (l1p32TIR !nf) (l1p32H2FastIR nf P) slow⟩
 
 theorem l1p32H2Fn_run (nf : Bool) (P : LP32Words) {slow : Exp [.f32] .f32} {slowF : Binary32 → Binary32}
     (hs : ∀ x, slow.eval (.cons x .nil) = slowF x) (name : String) (x : Binary32) :
-    (l1p32H2Fn nf P slow name).run x = l1p32F (l1p32H2Fast nf P) slowF x := by
+    (l1p32H2Fn nf P slow name).run x = l1p32F (!nf) (l1p32H2Fast nf P) slowF x := by
   have h0 := hs x
   have h1 := l1p32H2FastIR_eval nf P x (.nil)
   unfold Exp.eval at h0 h1
-  unfold l1p32H2Fn Fn1.run Exp.eval l1p32F l1p32Test l1p32TestIR
-  simp only [Exp.evalP, Env.get, decide_eq_true_eq, h0, h1]
+  unfold l1p32H2Fn Fn1.run Exp.eval l1p32F
+  simp only [Exp.evalP, l1p32TIR_eval, decide_eq_true_eq, h0, h1]
 
 /-! ## The error -/
 
@@ -158,6 +168,33 @@ def horn2OK : List ℚ → Bool
 private theorem pmul {a b A B : ℝ} (ha : |a| ≤ A) (hb : |b| ≤ B) : |a * b| ≤ A * B := by
   rw [abs_mul]; exact mul_le_mul ha hb (abs_nonneg _) ((abs_nonneg _).trans ha)
 
+private theorem sq32_ok (nf : Bool) {f : Binary32} (ff : Fin32 f) (hf : |val f| ≤ 41 / 100) :
+    Fin32 (sq32 nf f) ∧ |val (sq32 nf f) - val f * val f| ≤ 1 / 2 ^ 24 * |val f * val f| + 1 / 2 ^ 60 := by
+  have hu : (u : ℝ) = 1 / 2 ^ 24 := by norm_num [u]
+  have hη : (η : ℝ) ≤ 1 / 2 ^ 70 := by
+    rw [show (1 : ℝ) / 2 ^ 70 = 2 ^ (-70 : ℤ) by norm_num]
+    exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
+  have b127 : (30 : ℝ) ≤ 2 ^ (127 : ℤ) := by norm_num
+  have g0 : |val f * val f| ≤ 1681 / 10000 := by
+    rw [abs_mul]; exact (mul_le_mul hf hf (abs_nonneg _) (by norm_num)).trans (by norm_num)
+  cases nf
+  · obtain ⟨ft, vt⟩ := F32.of_decodes (w := wSqTiny) (q := 1 / 2 ^ 100) (by decide +kernel)
+    have vt' : val (d32 wSqTiny) = 1 / 2 ^ 100 := by unfold d32; rw [vt]; norm_num
+    have s0 := abs_add_le (val f * val f) (val (d32 wSqTiny))
+    have a0 : |val (d32 wSqTiny)| ≤ 1 / 2 ^ 100 := by rw [vt', abs_of_pos (by norm_num)]
+    have fg := fma_fin ff ff ft (by linarith only [s0, a0, g0, b127])
+    refine ⟨fg, ?_⟩
+    have e := fma_err fg
+    rw [hu] at e
+    have t := abs_sub_le (val (ExecFloat.Binary.fma f f (d32 wSqTiny))) (val f * val f + val (d32 wSqTiny)) (val f * val f)
+    rw [add_sub_cancel_left] at t
+    exact t.trans (by linarith only [e, s0, a0, hη])
+  · have fg : Fin32 (f * f) := mul_fin ff ff (g0.trans (by linarith only [b127]))
+    refine ⟨fg, ?_⟩
+    have e := mul_err fg
+    rw [hu] at e
+    exact e.trans (by linarith only [hη])
+
 /-- **Horner's scheme in `f²`** in binary32, on `|f| ≤ 0.41`: within `7u` of `P(f)`, `|P(f)| ≤ 3`. -/
 theorem horn2_spec (nf : Bool) {f : Binary32} (ff : Fin32 f) (hf : |val f| ≤ 41 / 100) {ws : List Nat}
     {qs : List ℚ} (hd : lp32Dec ws qs = true) (hq : horn2OK qs = true) :
@@ -207,12 +244,11 @@ theorem horn2_spec (nf : Bool) {f : Binary32} (ff : Fin32 f) (hf : |val f| ≤ 4
     obtain ⟨gC, eC, bC⟩ := lin f5 f4 v5 v4 b5 b4 (by norm_num)
     -- the square
     have g0 : |t * t| ≤ 1681 / 10000 := (pmul hf hf).trans (by norm_num)
-    have fg : Fin32 (f * f) := mul_fin ff ff (g0.trans (by linarith only [b127]))
-    have eg := mul_err fg
-    rw [hu, ← ht] at eg
-    have g1 : |val (f * f)| ≤ 1682 / 10000 := by
-      have := abs_sub_abs_le_abs_sub (val (f * f)) (t * t); linarith only [this, eg, g0, hη]
-    have eg' : |val (f * f) - t * t| ≤ 1682 / 10000 / 2 ^ 24 := by linarith only [eg, g0, hη]
+    obtain ⟨fg, eg⟩ := sq32_ok nf ff hf
+    rw [← ht] at eg
+    have g1 : |val (sq32 nf f)| ≤ 1682 / 10000 := by
+      have := abs_sub_abs_le_abs_sub (val (sq32 nf f)) (t * t); linarith only [this, eg, g0, hη]
+    have eg' : |val (sq32 nf f) - t * t| ≤ 1682 / 10000 / 2 ^ 24 := by linarith only [eg, g0, hη]
     -- a product of approximations and a sum
     have two : ∀ {a b c : Binary32} {X Y V ea eb ec A B C : ℝ}, Fin32 a → Fin32 b → Fin32 c →
         |val a| ≤ A → |val a - X| ≤ ea / 2 ^ 24 → |val b - Y| ≤ eb / 2 ^ 24 → |val c - V| ≤ ec / 2 ^ 24 →
@@ -265,28 +301,28 @@ theorem horn2_spec (nf : Bool) {f : Binary32} (ff : Fin32 f) (hf : |val f| ≤ 4
 /-- **The fast path**: within `2^N` ulp of `log_b(1 + x)`. -/
 theorem l1p32H2Fast_spec (nf : Bool) {b2 : Bool} {P : LP32Words} {ch : ℚ} {cs : List ℚ} {φ : ℚ} {N : ℕ}
     (hI : L1P32Inst b2 P ch cs φ N) (hE : horn2OK cs = true) {x : Binary32} (hx : Fin32 x)
-    (hlo : 1 / 2 ^ 24 ≤ |val x|) (hhi : |val x| < 2 ^ 23) (h1 : -1 < val x) :
+    (hd : L1PDom (!nf) (val x)) (h1 : -1 < val x) :
     Fin32 (l1p32H2Fast nf P x) ∧ |val (l1p32H2Fast nf P x) - Real.log (1 + val x) / baseL b2| ≤
       2 ^ (N : ℤ) * ulp (Real.log (1 + val x) / baseL b2) := by
   have hdec := hI.dec
   simp only [Bool.and_eq_true] at hdec
   cases nf
   · rw [show l1p32H2Fast false P x = l1p32FastH (fun f => horn2 false f P.cs) P x from rfl]
-    refine l1p32FastH_spec hI (H := fun f => horn2 false f P.cs) (fun f ff hf => ?_) hx hlo hhi h1
+    refine l1p32FastH_wide hI (H := fun f => horn2 false f P.cs) (fun f ff hf => ?_) hx hd.2 h1
     obtain ⟨a, b, c⟩ := horn2_spec false ff hf hdec.2 hE
     exact ⟨a, b.trans (by norm_num), c⟩
   · rw [show l1p32H2Fast true P x = l1pn32FastH (fun f => horn2 true f P.cs) P x from rfl]
     exact l1pn32FastH_spec hI (H := fun f => horn2 true f P.cs)
-      (fun f ff hf => horn2_spec true ff hf hdec.2 hE) hx hlo hhi h1
+      (fun f ff hf => horn2_spec true ff hf hdec.2 hE) hx hd.1 hd.2 h1
 
 /-- **`log1pf_pN_h2`** as a program, around a faithful `f0`. -/
 theorem l1p32H2Fn_log1p (nf : Bool) {P : LP32Words} {ch : ℚ} {cs : List ℚ} {φ : ℚ} {N : ℕ}
     (hI : L1P32Inst false P ch cs φ N) (hE : horn2OK cs = true) {f0 : Mathri.IR.Fn1}
     (hs : Log1pSpec32 f0.run 0) (name : String) : Log1pSpec32 (l1p32H2Fn nf P f0.body name).run N := by
-  rw [show (l1p32H2Fn nf P f0.body name).run = l1p32F (l1p32H2Fast nf P) f0.run from
+  rw [show (l1p32H2Fn nf P f0.body name).run = l1p32F (!nf) (l1p32H2Fast nf P) f0.run from
     funext (l1p32H2Fn_run nf P (fun _ => rfl) name)]
-  refine l1p32F_spec (fun x hx hlo hhi h1 => ?_) hs
-  have := l1p32H2Fast_spec nf hI hE hx hlo hhi h1
+  refine l1p32F_spec (fun x hx hd h1 => ?_) hs
+  have := l1p32H2Fast_spec nf hI hE hx hd h1
   rwa [Log2.baseL_false, div_one] at this
 
 end Mathri.Log1p

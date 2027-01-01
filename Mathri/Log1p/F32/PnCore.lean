@@ -1,7 +1,7 @@
 /-
 The fast paths of the binary32 `log1pf_pN` (`Mathri.Log1p.F32.PnFn`), with FMA (`l1p32Fast_spec`)
 and without (`l1pn32Fast_spec`): within `2^N` ulp of `log(1 + x)/L` on every `x` with
-`2^-24 ≤ |x| < 2^23`, `-1 < x`, with no axiom.
+`2^-24 ≤ |x| < 2^23`, `-1 < x`, with no axiom; with FMA on `0 < |x| < 2^126` (`l1p32Fast_wide`).
 
 With `u = RN(1 + x) = z·2^k`, `z ∈ [359/512, 359/256]` (`logf_pN`'s reduction of `u`),
 `M = (1 + x)·2^-k` and `f = RN(M - 1)` (`l1p32_red`, `l1p32_f`, `l1pn32_f`):
@@ -11,6 +11,8 @@ With `u = RN(1 + x) = z·2^k`, `z ∈ [359/512, 359/256]` (`logf_pN`'s reduction
 * `k ≠ 0`: `logf_pN`'s bound at `k ≠ 0` (`Mathri.Log2.lp32_k_real`, `lpn32_k_real`) holds for
   `Y' = k·λ + log(1 + f)/L`, which is within `|1 + f - M|/(0.7·L) ≤ 2^-24` of
   `Y = log(1 + x)/L = k·λ + log(M)/L`, `|Y| ≥ 0.336` (`l1p32_shift`): `2^-22` more, relatively.
+* below `2^-24`, `k = 0`, and the last rounding may be that of a subnormal result, which costs half an ulp;
+* from `2^23` on, `s - 1` rounds too (`l1p32_red_big`): `f` is within `2^-23` of `M - 1`, and `|Y| ≥ 15`.
 -/
 module
 
@@ -141,6 +143,80 @@ theorem l1p32_dom {x : Binary32} (h : l1p32Test x = 1#32) :
     rw [w3] at this
     linarith only [(abs_lt.1 this).1]
 
+/-- The wide test holds iff `1 ≤ ax < 0x7e800000` and `ux < 0xbf800000`. -/
+theorem l1p32WTest_iff (x : Binary32) :
+    l1p32WTest x = 1#32 ↔
+      (1 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31 ∧
+        ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x7e800000 ∧
+        ExecFloat.Binary.toNatBits x < 0xbf800000) := by
+  have hax : (wordOf x &&& 0x7fffffff#32).toNat = ExecFloat.Binary.toNatBits x % 2 ^ 31 :=
+    F32.ax_toNat x
+  have hux : (wordOf x).toNat = ExecFloat.Binary.toNatBits x := F32.wordOf_toNat x
+  have hsub : ((wordOf x &&& 0x7fffffff#32) - 1#32).toNat < (0x7e7fffff#32).toNat ↔
+      1 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31 ∧
+        ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x7e800000 := by
+    rw [BitVec.toNat_sub, hax, show (1#32).toNat = 1 from rfl,
+      show (0x7e7fffff#32).toNat = 0x7e7fffff from rfl]
+    have : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 2 ^ 31 := Nat.mod_lt _ (by norm_num)
+    omega
+  have hux_lt : (wordOf x).toNat < (0xbf800000#32).toNat ↔
+      ExecFloat.Binary.toNatBits x < 0xbf800000 := by
+    rw [hux, show (0xbf800000#32).toNat = 0xbf800000 from rfl]
+  unfold l1p32WTest
+  change ((if ((wordOf x &&& 0x7fffffff#32) - 1#32).toNat < (0x7e7fffff#32).toNat then
+      1#32 else 0#32) &&& (if (wordOf x).toNat < (0xbf800000#32).toNat then 1#32 else 0#32)) =
+      1#32 ↔ _
+  by_cases h1 : 1 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31 ∧
+      ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x7e800000
+  · by_cases h2 : ExecFloat.Binary.toNatBits x < 0xbf800000
+    · simp only [ifT (hsub.2 h1), ifT (hux_lt.2 h2), h1, h2, and_self, iff_true]; decide
+    · simp only [ifT (hsub.2 h1), ifF (mt hux_lt.1 h2), h1, h2, and_false, iff_false]; decide
+  · have hf : ¬ (1 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31 ∧
+        ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x7e800000 ∧
+        ExecFloat.Binary.toNatBits x < 0xbf800000) := fun ⟨a, b, _⟩ => h1 ⟨a, b⟩
+    simp only [ifF (mt hsub.1 h1), hf, iff_false]
+    split_ifs <;> decide
+
+/-- What the two tests say of the size of `x`. -/
+def L1PDom : Bool → ℝ → Prop
+  | true, v => v ≠ 0 ∧ |v| < 2 ^ 126
+  | false, v => 1 / 2 ^ 24 ≤ |v| ∧ |v| < 2 ^ 23
+
+theorem L1PDom.pos {w : Bool} {v : ℝ} (h : L1PDom w v) : v ≠ 0 := by
+  cases w
+  · rintro rfl
+    have := h.1
+    rw [abs_zero] at this; norm_num at this
+  · exact h.1
+
+/-- Where the test holds: `x` finite, in the domain, `-1 < x`. -/
+theorem l1p32T_dom {w : Bool} {x : Binary32} (h : l1p32T w x = 1#32) :
+    Fin32 x ∧ L1PDom w (val x) ∧ -1 < val x := by
+  cases w
+  · obtain ⟨a, b, c, d⟩ := l1p32_dom (x := x) h
+    exact ⟨a, ⟨b, c⟩, d⟩
+  · obtain ⟨h1, h2, h3⟩ := (l1p32WTest_iff x).1 h
+    have hb := F32.bits32_lt x
+    have hx : Fin32 x := (fin_iff_word x).2 (by omega)
+    have w2 : F32.wordAbs32 0x7e800000 = 2 ^ 126 := by unfold F32.wordAbs32; norm_num
+    have w3 : F32.wordAbs32 0x3f800000 = 1 := by unfold F32.wordAbs32; norm_num
+    obtain ⟨hs0, -, hs2, -⟩ := val_word_sign x hx
+    have hhi : |val x| < 2 ^ 126 := by
+      have := (word_cmp32 hx (c := 0x7e800000) (by norm_num)).1 h2; rwa [w2] at this
+    refine ⟨hx, ⟨hs2 (by omega), hhi⟩, ?_⟩
+    rcases Nat.lt_or_ge (ExecFloat.Binary.toNatBits x) (2 ^ 31) with k | k
+    · linarith only [hs0 k]
+    · have := (word_cmp32 hx (c := 0x3f800000) (by norm_num)).1 (by omega)
+      rw [w3] at this
+      linarith only [(abs_lt.1 this).1]
+
+/-- Neither holds at the infinities and at `-1`. -/
+theorem l1p32T_special (w : Bool) {x : Binary32} (h : 0x7f800000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31 ∨
+    0xbf800000 ≤ ExecFloat.Binary.toNatBits x) : ¬ l1p32T w x = 1#32 := by
+  cases w
+  · exact fun k => by obtain ⟨a, b, c⟩ := (l1p32Test_iff x).1 k; omega
+  · exact fun k => by obtain ⟨a, b, c⟩ := (l1p32WTest_iff x).1 k; omega
+
 /-! ## The reduction -/
 
 /-- `1 + x ≥ 2^-24` for a binary32 `x > -1`. -/
@@ -161,7 +237,7 @@ private theorem one_add_ge {x : Binary32} (hx : Fin32 x) (h1 : -1 < val x) :
     rw [hn]; nlinarith only [this]
 
 /-- The value of the word `(255 - q)·2^23`: `2^(128 - q)`. -/
-private theorem wordS {q : ℕ} (h1 : 104 ≤ q) (h2 : q ≤ 152) :
+private theorem wordS {q : ℕ} (h1 : 104 ≤ q) (h2 : q ≤ 254) :
     Fin32 (ExecFloat.Binary.ofNatBits ((255 - q) * 2 ^ 23) : Binary32) ∧
       val (ExecFloat.Binary.ofNatBits ((255 - q) * 2 ^ 23) : Binary32) = 2 ^ ((128 : ℤ) - q) := by
   obtain ⟨f, v⟩ := Log2.f32_word (a := (255 - q) * 2 ^ 23) (by omega) (by omega)
@@ -284,7 +360,7 @@ theorem l1p32_red {x : Binary32} (hx : Fin32 x)
     rw [this]; omega
   have hsd : l1p32S x = ExecFloat.Binary.ofNatBits ((255 - q) * 2 ^ 23) := by
     unfold l1p32S; rw [hsw]
-  obtain ⟨fS, vS⟩ := wordS hq1 hq2
+  obtain ⟨fS, vS⟩ := wordS hq1 (by omega)
   rw [← hsd] at fS vS
   have hSd : |val (l1p32S x) - val (d32 wOne32)| ≤ 2 ^ (127 : ℤ) := by
     rw [vS, v1]
@@ -314,5 +390,109 @@ theorem l1p32_red {x : Binary32} (hx : Fin32 x)
     nlinarith only [this, h3]
   have hzd' := abs_le.1 hzd
   constructor <;> nlinarith only [hzd'.1, hzd'.2, hzlo, hzhi, hM0]
+
+set_option maxHeartbeats 1000000 in
+/-- **The reduction of the large inputs**: as `l1p32_red`, but `t` is rounded from `s - 1`. -/
+theorem l1p32_red_big {x : Binary32} (hx : Fin32 x) (hlo : 2 ^ 23 ≤ val x) (hhi : val x < 2 ^ 126) :
+    ∃ q : ℕ, (l1p32KK x).toNat = q ∧ 151 ≤ q ∧ q ≤ 254 ∧
+      Fin32 (l1p32S x) ∧ val (l1p32S x) = 2 ^ ((128 : ℤ) - q) ∧
+      Fin32 (l1p32S x - d32 wOne32) ∧
+      |val (l1p32S x - d32 wOne32) - (2 ^ ((128 : ℤ) - q) - 1)| ≤ 1 / 2 ^ 24 + 1 / 2 ^ 150 ∧
+      359 / 512 - 1 / 2 ^ 22 ≤ (1 + val x) * 2 ^ ((128 : ℤ) - q) ∧
+      (1 + val x) * 2 ^ ((128 : ℤ) - q) ≤ 359 / 256 + 1 / 2 ^ 22 := by
+  obtain ⟨f1, v1⟩ := F32.of_decodes (w := wOne32) (q := 1) (by decide +kernel)
+  push_cast at v1
+  have hs : |val (d32 wOne32) + val x| ≤ 2 ^ (127 : ℤ) := by
+    rw [v1, abs_le]; constructor <;> norm_num at hlo hhi ⊢ <;> linarith only [hlo, hhi]
+  have fu := add_fin f1 hx hs
+  set u := d32 wOne32 + x with hud
+  have eu := (ExecFloat.Binary.abs_toReal_add_sub_le fu).trans (halfUlp_le _)
+  rw [Log2.uη32] at eu
+  change |val u - (val (d32 wOne32) + val x)| ≤
+    1 / 2 ^ 24 * |val (d32 wOne32) + val x| + 1 / 2 ^ 150 at eu
+  have hge : (0 : ℝ) < 1 + val x := by linarith only [hlo]
+  rw [v1, abs_of_pos hge] at eu
+  have hu1 := abs_le.1 eu
+  have hulo : 2 ^ 23 * (1 - 1 / 2 ^ 20) ≤ val u := by linarith only [hu1.1, hlo]
+  have huhi : val u ≤ 2 ^ 126 * (1 + 1 / 2 ^ 20) := by linarith only [hu1.2, hhi]
+  have hu0 : (1 : ℝ) ≤ val u := by linarith only [hulo]
+  have hb := F32.bits32_lt u
+  obtain ⟨-, hs1, -, -⟩ := val_word_sign u fu
+  have hwpos : ExecFloat.Binary.toNatBits u < 2 ^ 31 := by
+    by_contra k; have := hs1 (by omega); linarith only [this, hu0]
+  have hwm : ExecFloat.Binary.toNatBits u % 2 ^ 31 = ExecFloat.Binary.toNatBits u :=
+    Nat.mod_eq_of_lt hwpos
+  have hw1 : 2 ^ 23 ≤ ExecFloat.Binary.toNatBits u := by
+    by_contra k
+    have w0 : F32.wordAbs32 (2 ^ 23) = 2 ^ (-126 : ℤ) := by unfold F32.wordAbs32; norm_num
+    have := (word_cmp32 fu (c := 2 ^ 23) le_rfl).1 (by omega)
+    rw [w0, abs_of_pos (by linarith only [hu0]), show (2 : ℝ) ^ (-126 : ℤ) = 1 / 2 ^ 126 by norm_num]
+      at this
+    linarith only [this, hu0]
+  have hw2 : ExecFloat.Binary.toNatBits u < 0x7f800000 := by
+    have := F32.fin_ax fu; rw [F32.ax_toNat, hwm] at this; exact this
+  obtain ⟨q, j, zw, -, hq3, hj, hz1, hz2, hkk, -, -, hzx⟩ :=
+    Log2.lq32_red_word (ExecFloat.Binary.toNatBits u) hw1 hw2
+  obtain ⟨-, huv⟩ := Log2.f32_self hw1 hw2
+  rw [← huv] at hzx
+  have hoff : wOff32 = 1060339712 := rfl
+  obtain ⟨hzlo, hzhi⟩ := Log2.lp32_zrange (zw := zw) (by omega) (by omega)
+  set z := Log2.wordAbs32 zw
+  have hkk' : (l1p32KK x).toNat = q := hkk
+  set P2 : ℝ := 2 ^ ((q : ℤ) - 128) with hP2
+  have hP0 : 0 < P2 := zpow_pos (by norm_num) _
+  have hq1 : 151 ≤ q := by
+    by_contra k
+    have hp : P2 ≤ 2 ^ 22 := by
+      have : P2 ≤ 2 ^ (22 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by omega)
+      simpa using this
+    have h2 : z * P2 ≤ 359 / 256 * 2 ^ 22 := mul_le_mul hzhi hp hP0.le (by norm_num)
+    linarith only [hzx, h2, hulo]
+  have hq2 : q ≤ 254 := by
+    by_contra k
+    have hp : (2 : ℝ) ^ 127 ≤ P2 := by
+      have : (2 : ℝ) ^ (127 : ℤ) ≤ P2 := zpow_le_zpow_right₀ (by norm_num) (by omega)
+      simpa using this
+    have h2 : 359 / 512 * 2 ^ 127 ≤ z * P2 := mul_le_mul hzlo hp (by norm_num)
+      (by linarith only [hzlo])
+    linarith only [hzx, h2, huhi]
+  refine ⟨q, hkk', hq1, hq2, ?_⟩
+  have hsw : (wInfW32 - (l1p32KK x <<< 23)).toNat = (255 - q) * 2 ^ 23 := by
+    rw [BitVec.toNat_sub, BitVec.toNat_shiftLeft, hkk', Nat.shiftLeft_eq,
+      show wInfW32.toNat = 0x7f800000 from rfl]
+    have : q * 2 ^ 23 % 2 ^ 32 = q * 2 ^ 23 := Nat.mod_eq_of_lt (by omega)
+    rw [this]; omega
+  have hsd : l1p32S x = ExecFloat.Binary.ofNatBits ((255 - q) * 2 ^ 23) := by
+    unfold l1p32S; rw [hsw]
+  obtain ⟨fS, vS⟩ := wordS (by omega : 104 ≤ q) hq2
+  rw [← hsd] at fS vS
+  set S : ℝ := 2 ^ ((128 : ℤ) - q) with hSdef
+  have hS0 : 0 < S := zpow_pos (by norm_num) _
+  have hS1 : S ≤ 1 := by
+    have : S ≤ 2 ^ (0 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by omega)
+    simpa using this
+  have hSa : |S - 1| ≤ 1 := by rw [abs_le]; constructor <;> linarith only [hS0, hS1]
+  have hSd : |val (l1p32S x) - val (d32 wOne32)| ≤ 2 ^ (127 : ℤ) := by
+    rw [vS, v1]; exact hSa.trans (by norm_num)
+  have fT := sub_fin fS f1 hSd
+  have eT := (ExecFloat.Binary.abs_toReal_sub_sub_le fT).trans (halfUlp_le _)
+  rw [Log2.uη32] at eT
+  change |val (l1p32S x - d32 wOne32) - (val (l1p32S x) - val (d32 wOne32))| ≤
+    1 / 2 ^ 24 * |val (l1p32S x) - val (d32 wOne32)| + 1 / 2 ^ 150 at eT
+  rw [vS, v1] at eT
+  refine ⟨fS, vS, fT, eT.trans (by linarith only [hSa]), ?_⟩
+  have hPS : P2 * S = 1 := by
+    rw [hP2, hSdef, ← zpow_add₀ (by norm_num)]; norm_num
+  have hzM : z = val u * S := by rw [← hzx, mul_assoc, hPS, mul_one]
+  set M := (1 + val x) * S
+  have hM0 : 0 ≤ M := mul_nonneg hge.le hS0.le
+  have hzd : |z - M| ≤ 1 / 2 ^ 24 * M + 1 / 2 ^ 126 := by
+    rw [hzM, show val u * S - M = (val u - (1 + val x)) * S by ring, abs_mul, abs_of_pos hS0]
+    have := mul_le_mul_of_nonneg_right eu hS0.le
+    have h3 : 1 / 2 ^ 150 * S ≤ 1 / 2 ^ 150 * 1 := mul_le_mul_of_nonneg_left hS1 (by norm_num)
+    have h4 : (1 / 2 ^ 24 * (1 + val x) + 1 / 2 ^ 150) * S = 1 / 2 ^ 24 * M + 1 / 2 ^ 150 * S := by ring
+    linarith only [this, h3, h4]
+  have hzd' := abs_le.1 hzd
+  constructor <;> linarith only [hzd'.1, hzd'.2, hzlo, hzhi, hM0]
 
 end Mathri.Log1p
