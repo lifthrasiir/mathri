@@ -13,6 +13,7 @@ Estimates are those of `tools/m4est.py` and `tools/zen5est.py` before and after,
 * `Mathri/F64/Snap.lean`: a binary64 value rounded to 40 bits on its word converts to binary32 faithfully in every mode.
 * `Mathri/Emit/CVec.lean`, `CVecLayer.lean`: `rintd`, `rintw`, `snapd` in the vector layers.
 * `Mathri/Special/Sincos/F32/Any.lean`, `Far.lean`, `P0/Gen.lean`, `Mathri/Registry/Special/Sincos.lean`: `mathri_sincosf_p0` in the directed modes without a change of mode, and one Payne–Hanek reduction for both results in every mode.
+* `Mathri/Special/F32/SinAny.lean`, `Mathri/Special/{Sinc,Cosm1,Sinmx}/F32/P0/Any.lean`, `Mathri/Registry/Special/{Sinc,Cosm1,Sinmx}.lean`: the sine of these three in the directed modes is the row kernel below `2^20` with FMA.
 
 ## Estimates
 
@@ -40,3 +41,13 @@ Estimates are those of `tools/m4est.py` and `tools/zen5est.py` before and after,
 | sincosf_p0:4 | thr | log | RN | 20.7 | 13.7 | 32.22 | 23.06 | — |
 | sincosf_p0:1 | lat | log | RD | — | 55.4 | — | 58.6 | 46.5 / 67.5 |
 | sincosf_p0:1 | thr | log | RD | — | 23.7 | — | 38.01 | 21.4 / 31.9 |
+| sincf_p0:1 | lat | typical | RU | 79.0 | 66.0 | 72.0 | 69.0 | 56.2 / 62.5 |
+| sincf_p0:1 | thr | typical | RU | 11.3 | 8.1 | 14.03 | 12.88 | 9.05 / 13.28 |
+| cosm1f_p0:1 | lat | typical | RU | 81.0 | 68.0 | 68.0 | 65.0 | 58.8 / 60.93 |
+| cosm1f_p0:1 | thr | typical | RU | 11.8 | 8.9 | 15.36 | 13.03 | — |
+| sinmxf_p0:1 | lat | typical | RU | 61.0 | 61.0 | 55.0 | 55.0 | 49.7 / 54.25 |
+| sincf_p0:1 | lat | log | RD | 65.8 | 64.0 | — | — | — |
+| sincf_p0:1 | thr | log | RD | 23.8 | 23.5 | — | — | — |
+| cosm1f_p0:1 | lat | log | RD | 77.6 | 75.8 | — | — | — |
+| cosm1f_p0:1 | thr | log | RD | 27.3 | 27.0 | — | — | — |
+| sinmxf_p0:1 | lat | log | RD | 58.7 | 57.6 | — | — | — |

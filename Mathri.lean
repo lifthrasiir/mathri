@@ -6022,6 +6022,7 @@ public import Mathri.Special.F32.AnyRnd
 public import Mathri.Special.F32.AnySin
 public import Mathri.Special.F32.LogAt
 public import Mathri.Special.F32.LogNear
+public import Mathri.Special.F32.SinAny
 public import Mathri.Special.F64.QuotMaskM
 public import Mathri.Special.F64.QuotMaskM.Num
 public import Mathri.Special.F64.QuotMaskM.Real

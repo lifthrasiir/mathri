@@ -10,7 +10,7 @@ module
 public import Mathri.Special.Sinmx.Promise
 public import Mathri.Special.Sinmx.F32.P0.Gen
 public import Mathri.Registry.Base
-public import Mathri.Special.F32.AnySin
+public import Mathri.Special.F32.SinAny
 public import Mathri.Special.F32.AnyRel
 public import Mathri.F32.Cmp
 public import Mathri.F32.Word
@@ -29,7 +29,9 @@ namespace Mathri.Special.Sinmx.F32.P0.Any
 
 open Mathri.IR Mathri.F64 Mathri.Special Mathri.Special.AnyRel FloatLib.Floats
 open Mathri.Special.Sinmx Mathri.Special.Sinmx.Data
-open Mathri.Special.F32 (sinK sinK_spec sinCall sinCall_evalM)
+open Mathri.Special.F32 (SinAny)
+
+variable (S : SinAny)
 
 /-- `x³·U(x²)`, `x` at variable 0. -/
 def polyIR : Exp [.f64, .u32, .f32] .f64 :=
@@ -48,11 +50,11 @@ def anyIR : Exp [.f32] .f32 :=
     (.let_ "X" (.ext (v# 1)) (.let_ "r" polyIR (F32.rndWIR (v# 0))))
     (.ite (.ult (v# 0) (.word 0x4b800000#32))
       (.note (.rem "From |x| = 2 on sin x - x does not cancel.") <|
-        .let_ "r" (.sub64 (sinCall (v# 1)) (.ext (v# 1))) (F32.rndWIR (v# 0)))
+        .let_ "r" (.sub64 (S.call (v# 1)) (.ext (v# 1))) (F32.rndWIR (v# 0)))
       (.note (.rem "-x from 2^24 on, where |sin x| is at most an ulp, and for infinities and NaN.")
         (.neg (v# 1)))))
 
-def anyFn : Fn1 := ⟨"mathri_sinmxf_p0_any", anyIR⟩
+def anyFn : Fn1 := ⟨"mathri_sinmxf_p0_any", anyIR S⟩
 
 /-- One step of Horner's rule. -/
 noncomputable def stepM (m : Mode) (p z : Binary64) (w : ℕ) : Binary64 :=
@@ -72,12 +74,12 @@ noncomputable def anyF (m : Mode) (x : Binary32) : Binary32 :=
   let ax := F32.wordOf x &&& 0x7fffffff#32
   if ax.toNat < (0x40000000#32).toNat then F32.rndWF (polyM m (extM m x))
   else if ax.toNat < (0x4b800000#32).toNat then
-    F32.rndWF (sub64M m (sinK m x) (extM m x))
+    F32.rndWF (sub64M m (S.K m x) (extM m x))
   else -x
 
-theorem anyFn_runM (m : Mode) (x : Binary32) : anyFn.runM m x = anyF m x := by
+theorem anyFn_runM (m : Mode) (x : Binary32) : (anyFn S).runM m x = anyF S m x := by
   unfold anyFn Fn1.runM anyIR anyF polyM uM stepM F32.wordOf
-  simp only [polyIR, Exp.evalM, Env.get, F32.rndWIR_evalM, sinCall_evalM, decide_eq_true_eq]
+  simp only [polyIR, Exp.evalM, Env.get, F32.rndWIR_evalM, S.evalM, decide_eq_true_eq]
   rfl
 
 /-! ## The polynomial -/
@@ -305,28 +307,28 @@ private theorem poly_spec (m : Mode) {y : Binary64} {X : ℝ} (hy : Rel y X 0)
 /-- **From `2` to `2^24`.** -/
 private theorem far_spec (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (lo : 2 ≤ |F32.val x|)
     (hi : |F32.val x| ≤ 2 ^ 24) :
-    Rel (sub64M m (sinK m x) (extM m x)) (sinmxR (F32.val x)) (1 / 2 ^ 25) ∧
+    Rel (sub64M m (S.K m x) (extM m x)) (sinmxR (F32.val x)) (1 / 2 ^ 25) ∧
       |sinmxR (F32.val x)| ≤ 2 ^ 126 := by
-  obtain ⟨sf, se⟩ := sinK_spec m hx (le_trans (by norm_num) lo)
+  obtain ⟨sf, se⟩ := S.spec m hx (le_trans (by norm_num) lo)
   obtain ⟨yf, yv⟩ := extM_spec m hx
   set X := F32.val x with hX
-  set S := Real.sin X with hS
-  have S1 : |S| ≤ 1 := Real.abs_sin_le_one X
+  set s := Real.sin X with hS
+  have S1 : |s| ≤ 1 := Real.abs_sin_le_one X
   have F1 : 1 ≤ |sinmxR X| := by
     have := Mathri.Special.Sinmx.sinmx_ge X
     linarith only [this, lo]
   have Fhi : |sinmxR X| ≤ 2 ^ 25 := by
-    have := abs_sub S X
+    have := abs_sub s X
     have e : (1 : ℝ) + 2 ^ 24 ≤ 2 ^ 25 := by norm_num
     unfold sinmxR
     rw [← hS]; linarith only [this, S1, hi, e]
   set F := sinmxR X with hF
-  have d : |val (sinK m x) - val (extM m x) - F| ≤ 1 / 2 ^ 27 := by
+  have d : |val (S.K m x) - val (extM m x) - F| ≤ 1 / 2 ^ 27 := by
     rw [yv, hF]; unfold sinmxR
-    rw [← hS, show val (sinK m x) - X - (S - X) = val (sinK m x) - S by ring]
+    rw [← hS, show val (S.K m x) - X - (s - X) = val (S.K m x) - s by ring]
     exact se.trans (mul_le_of_le_one_right (by positivity) S1)
-  have bd : |val (sinK m x) - val (extM m x)| ≤ 2 * |F| := by
-    have := abs_sub_abs_le_abs_sub (val (sinK m x) - val (extM m x)) F
+  have bd : |val (S.K m x) - val (extM m x)| ≤ 2 * |F| := by
+    have := abs_sub_abs_le_abs_sub (val (S.K m x) - val (extM m x)) F
     have c : (1 : ℝ) / 2 ^ 27 ≤ 1 := by norm_num
     linarith only [this, d, c, F1]
   have big : (2 : ℝ) ^ 26 ≤ 2 ^ (1023 : ℤ) :=
@@ -343,9 +345,9 @@ private theorem far_spec (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (lo : 2 �
   have u2 : 2 * u = 1 / 2 ^ 52 := by unfold u; norm_num
   rw [u2] at v
   refine ⟨⟨f, ?_⟩, Fhi.trans (pow_le_pow_right₀ (by norm_num) (by norm_num))⟩
-  have g := abs_sub_le (val (sub64M m (sinK m x) (extM m x)))
-    (val (sinK m x) - val (extM m x)) F
-  change |val (sub64M m (sinK m x) (extM m x)) - _| ≤ _ at v
+  have g := abs_sub_le (val (sub64M m (S.K m x) (extM m x)))
+    (val (S.K m x) - val (extM m x)) F
+  change |val (sub64M m (S.K m x) (extM m x)) - _| ≤ _ at v
   have k := mul_le_mul_of_nonneg_left bd (by positivity : (0 : ℝ) ≤ 1 / 2 ^ 52)
   have k2 := mul_le_mul_of_nonneg_left F1 (by positivity : (0 : ℝ) ≤ 1 / 2 ^ 26)
   have c : (1 : ℝ) / 2 ^ 52 * (2 * |F|) ≤ 1 / 2 ^ 27 * |F| := by
@@ -361,17 +363,25 @@ private theorem isNaN_neg (z : Binary32) :
   unfold ExecFloat.Binary.isNaN
   rw [ExecFloat.Binary.toModel_neg, FloatLib.Floats.Formats.BinaryInterchange.Model.isNaN_neg]
 
+/-- Below `2` and from `2^24` on no sine is computed. -/
+private theorem anyF_plain (m : Mode) {x : Binary32} (h : (F32.wordOf x &&& 0x7fffffff#32).toNat < (0x40000000#32).toNat ∨
+    ¬ (F32.wordOf x &&& 0x7fffffff#32).toNat < (0x4b800000#32).toNat) : anyF S m x = anyF .plain m x := by
+  unfold anyF
+  rcases h with h | h
+  · simp only [h, ite_true]
+  · simp only [h, ite_false]
+
 /-- **`sinmxf` within an ulp** in every mode. -/
-theorem anyFn_spec (m : Mode) : Spec32 (anyFn.runM m) 0 := by
-  rw [show anyFn.runM m = anyF m from funext (anyFn_runM m)]
+theorem anyFn_spec (m : Mode) : Spec32 ((anyFn S).runM m) 0 := by
+  rw [show (anyFn S).runM m = anyF S m from funext (anyFn_runM S m)]
   have ax : ∀ x : Binary32, (F32.wordOf x &&& 0x7fffffff#32).toNat =
       ExecFloat.Binary.toNatBits x % 2 ^ 31 := F32.ax_toNat
   have c1 : (0x40000000#32).toNat = 0x40000000 := rfl
   have c2 : (0x4b800000#32).toNat = 0x4b800000 := rfl
   have two : F32.wordAbs32 0x40000000 = 2 := by unfold F32.wordAbs32; norm_num
   have w24 : F32.wordAbs32 0x4b800000 = 2 ^ 24 := by unfold F32.wordAbs32; norm_num
-  refine ⟨fun x hx => ?_, by cases m <;> decide +kernel, by cases m <;> decide +kernel,
-    by cases m <;> decide +kernel, by cases m <;> decide +kernel, fun x hx => ?_⟩
+  refine ⟨fun x hx => ?_, by rw [anyF_plain S m (by decide)]; cases m <;> decide +kernel, by rw [anyF_plain S m (by decide)]; cases m <;> decide +kernel,
+    by rw [anyF_plain S m (by decide)]; cases m <;> decide +kernel, by rw [anyF_plain S m (by decide)]; cases m <;> decide +kernel, fun x hx => ?_⟩
   · rw [zpow_zero, one_mul]
     have c24 := F32.word_cmp32 hx (c := 0x4b800000) (by norm_num)
     have c22 := F32.word_cmp32 hx (c := 0x40000000) (by norm_num)
@@ -383,17 +393,17 @@ theorem anyFn_spec (m : Mode) : Spec32 (anyFn.runM m) 0 := by
       have := F32.bits32_lt x
       have z0 : sinmxR 0 = 0 := by unfold sinmxR; rw [Real.sin_zero, sub_zero]
       have key : ∀ w : ℕ, w = 0 ∨ w = 0x80000000 →
-          F32.Fin32 (anyF m (ExecFloat.Binary.ofNatBits w)) ∧
-            F32.val (anyF m (ExecFloat.Binary.ofNatBits w)) = 0 := by
+          F32.Fin32 (anyF S m (ExecFloat.Binary.ofNatBits w)) ∧
+            F32.val (anyF S m (ExecFloat.Binary.ofNatBits w)) = 0 := by
         have zz : F32.Fin32 F32.zero32 ∧ F32.val F32.zero32 = 0 :=
           F32.zero_of_magword (by decide)
         have nz : F32.Fin32 Mathri.Rsqrt.nzero32 ∧ F32.val Mathri.Rsqrt.nzero32 = 0 :=
           F32.zero_of_magword (by decide)
         rintro w (rfl | rfl)
-        · rw [show anyF m (ExecFloat.Binary.ofNatBits 0) = Mathri.Rsqrt.nzero32 by
+        · rw [anyF_plain S m (by decide), show anyF .plain m (ExecFloat.Binary.ofNatBits 0) = Mathri.Rsqrt.nzero32 by
             cases m <;> decide +kernel]
           exact nz
-        · rw [show anyF m (ExecFloat.Binary.ofNatBits 0x80000000) = F32.zero32 by
+        · rw [anyF_plain S m (by decide), show anyF .plain m (ExecFloat.Binary.ofNatBits 0x80000000) = F32.zero32 by
             cases m <;> decide +kernel]
           exact zz
       have e : x = ExecFloat.Binary.ofNatBits (ExecFloat.Binary.toNatBits x) :=
@@ -416,7 +426,7 @@ theorem anyFn_spec (m : Mode) : Spec32 (anyFn.runM m) 0 := by
       · exact (c22.2.2 h).le
       · exact (c22.2.1 h.symm).ge
     split_ifs with h2
-    · obtain ⟨r, b⟩ := far_spec m hx lo (c24.1 h2).le
+    · obtain ⟨r, b⟩ := far_spec S m hx lo (c24.1 h2).le
       exact r.faithful le_rfl b
     · have a4 : (2 : ℝ) ^ 24 ≤ |F32.val x| := by
         rcases (not_lt.1 h2).lt_or_eq with h | h
@@ -442,19 +452,36 @@ theorem anyFn_spec (m : Mode) : Spec32 (anyFn.runM m) 0 := by
 
 open Mathri.Registry
 
-def certified : Certified32 :=
-  ⟨anyFn, 0, "Mathri.Special.Sinmx.F32.P0.Any.certified",
-    (funext anyFn.runM_nearest : anyFn.runM .nearest = anyFn.run) ▸ anyFn_spec .nearest⟩
+/-- `anyFn` as a `p0` program, `thm` the name of this. -/
+def cert (thm : String) : Certified32 :=
+  ⟨anyFn S, 0, thm, (funext (anyFn S).runM_nearest : (anyFn S).runM .nearest = (anyFn S).run) ▸ anyFn_spec S .nearest⟩
 
-def alt : AnyMode32 where
+/-- With FMA. -/
+def certified : Certified32 := cert .fma "Mathri.Special.Sinmx.F32.P0.Any.certified"
+
+/-- Without. -/
+def noFma : Certified32 := cert .plain "Mathri.Special.Sinmx.F32.P0.Any.noFma"
+
+/-- `cert` keeps its promise in every mode. -/
+def any (thm thm' : String) : AnyMode32 where
   F := Sinmx.sinmxf
   onRun f a := match a with
     | .cr => False
     | .p n => Spec32 f n
   promise_iff _ a := by cases a <;> exact Iff.rfl
-  impl := Sinmx.ofSinmxf certified
-  anyMode := anyFn_spec
-  theorem_ := "Mathri.Special.Sinmx.F32.P0.Any.anyFn_spec"
+  impl := Sinmx.ofSinmxf (cert S thm)
+  anyMode := anyFn_spec S
+  theorem_ := thm'
+
+theorem certified_any (m : Mode) : Spec32 (certified.fn.runM m) 0 := anyFn_spec .fma m
+
+theorem noFma_any (m : Mode) : Spec32 (noFma.fn.runM m) 0 := anyFn_spec .plain m
+
+/-- `mathri_sinmxf_p0_any` in every mode, with FMA. -/
+def alt : AnyMode32 := any .fma certified.theorem_ "Mathri.Special.Sinmx.F32.P0.Any.certified_any"
+
+/-- The same without FMA. -/
+def altNf : AnyMode32 := any .plain noFma.theorem_ "Mathri.Special.Sinmx.F32.P0.Any.noFma_any"
 
 /-- `mathri_sinmxf_p0`, `alt` outside round-to-nearest. -/
 def altP0 : AltMode32 :=
@@ -462,6 +489,6 @@ def altP0 : AltMode32 :=
 
 /-- The same without FMA. -/
 def altP0NoFma : AltMode32 :=
-  alt.alt (Sinmx.ofSinmxf Gen.p0NoFma) rfl "Mathri.Special.Sinmx.F32.P0.Any.altP0NoFma"
+  altNf.alt (Sinmx.ofSinmxf Gen.p0NoFma) rfl "Mathri.Special.Sinmx.F32.P0.Any.altP0NoFma"
 
 end Mathri.Special.Sinmx.F32.P0.Any

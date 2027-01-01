@@ -101,7 +101,7 @@ private theorem sinFastIR_evalM (m : Mode) (ax ux : BitVec 32) (x : Binary32) :
   simp only [sinFastIR, Exp.evalM, Env.get, KerImpl.plain.evalM]
   rfl
 
-private theorem sinSlowIR_evalM (m : Mode) (ax : BitVec 32) (x : Binary32) :
+theorem sinSlowIR_evalM (m : Mode) (ax : BitVec 32) (x : Binary32) :
     sinSlowIR.evalM m (fun w => ExecFloat.Binary.ofNatBits w)
         (.cons ax (.cons (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (.cons x .nil))) =
       let p := crPHFM m sinW.T0 sinW.T1 sinW.T2 sinW.T3

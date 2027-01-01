@@ -22,7 +22,7 @@ def cosm1f : Fam where
   ladder := [prog Cosm1.ofCosm1f Cosm1.F32.P0.Gen.certified]
   ladderNoFma := [prog Cosm1.ofCosm1f Cosm1.F32.P0.NoFma.certified]
   work := [prog Cosm1.ofCosm1f Cosm1.F32.P0.Any.certified]
-  workNoFma := [prog Cosm1.ofCosm1f Cosm1.F32.P0.Any.certified]
+  workNoFma := [prog Cosm1.ofCosm1f Cosm1.F32.P0.Any.noFma]
 
 /-- `mathri_cosm1_*`. -/
 def cosm1 : Fam where
@@ -34,6 +34,7 @@ def cosm1Entries : Entries where
   fams := [cosm1f, cosm1]
   -- what `mathri_cosm1f_p0` runs outside round-to-nearest
   anyModes32 := [Cosm1.F32.P0.Any.alt]
+  anyModes32NoFma := [Cosm1.F32.P0.Any.altNf]
   altModes32 := [Cosm1.F32.P0.Any.altFma]
   altModes32NoFma := [Cosm1.F32.P0.Any.altNoFma]
 
