@@ -10,8 +10,11 @@ caller's mode `m`. With `L = log b`:
     x = -1            -∞  (divide-by-zero)
     x < -1            NaN (invalid)
 
-The end is the rounding test (`cr`: NaN if undecided) or the correction
-`Mathri.F64.fixDD` (faithful).
+The two forms of `c`, for `|x| < 1` and not, are both computed and one selected: a branch there is mispredicted in
+half of the calls on ordinary inputs.
+
+The end is the rounding test (`cr`: NaN if undecided) or a sum moved against the direction of the
+rounding (`Mathri.Log.lcrBias`, faithful).
 The tiny arm is `x` for `log1p`; for `log2p1` and `log10p1` it is the correction of a double-double
 of `2^200·x/L`, scaled back, and below `2^-1022` (`2^-1020` for base 10) the integer nearest to
 `|x|·2^1074 / L`, by a 64-bit fixed-point product, which is the word of the result.
@@ -19,6 +22,7 @@ of `2^200·x/L`, scaled back, and below `2^-1022` (`2^-1020` for base 10) the in
 module
 
 public import Mathri.Log.F64.AnyMode.CrFn
+public import Mathri.Log.F64.AnyMode.CrBias
 public import Mathri.F64.ModeOut
 
 @[expose] public section
@@ -55,7 +59,7 @@ def wLpDown : Nat := 0x3370000000000000
 /-- The end on the kernel. -/
 noncomputable def lpEnd (A : LPArgs) (m : Mode) (v s t a : Binary64) : Binary64 :=
   if A.cr then lcrEnd m A.P A.cE v s t a
-  else fixDD m (lcrH m s t) (lcrL m A.P v s t a)
+  else lcrBias m A.P v s t a
 
 /-- The integer nearest to `n / log b`, `n` the integer of the word `ax` of `|x|`. -/
 def lpInt (C ax : BitVec 64) : BitVec 64 :=
@@ -123,34 +127,9 @@ noncomputable def lpF (A : LPArgs) (m : Mode) (x : Binary64) : Binary64 :=
 
 /-! ## The program -/
 
-/-- The kernel and the correction on `[a, t, s, v]`. -/
-def lpFixIR (P : LFWords) {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64 :=
-  .note (.rem "\nh + l ~ log from s (table, exponent), t ~ v/ln b, a (low part), poly in v") <|
-  .let_ "h" (.add64 (v# 2) (v# 1))
-  -- l0: [h, a, t, s, v]
-  (.let_ "l0" (.add64 (.add64 (.sub64 (v# 3) (v# 0)) (v# 2)) (v# 1))
-  -- v2: [l0, h, a, t, s, v]
-  (.let_ "v2" (.mul64 (v# 5) (v# 5))
-  -- l: [v2, l0, h, a, t, s, v]
-  (.let_ "l" (.fma64 (v# 0)
-      (.fma64 (v# 0)
-        (.fma64 (v# 0) (.fma64 (v# 6) (.f64 P.p5) (.f64 P.p4))
-          (.fma64 (v# 6) (.f64 P.p3) (.f64 P.p2)))
-        (.fma64 (v# 6) (.f64 P.p1) (.f64 P.p0)))
-      (v# 1))
-  -- [l, h, …]
-  (.let_ "h'" (v# 3) (.let_ "l'" (v# 1) fixDDIR)))))
-
-theorem lpFixIR_evalM (P : LFWords) (m : Mode) (pool : Nat → Binary32) {Γ : List Ty}
-    (v s t a : Binary64) (ρ : Env Γ) :
-    (lpFixIR P).evalM m pool (.cons a (.cons t (.cons s (.cons v ρ)))) =
-      fixDD m (lcrH m s t) (lcrL m P v s t a) := by
-  simp only [lpFixIR, Exp.evalM, Env.get, fixDDIR_evalM]
-  rfl
-
 /-- The end. -/
 def lpEndIR (A : LPArgs) {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64 :=
-  if A.cr then lcrEndIR A.P A.cE else lpFixIR A.P
+  if A.cr then lcrEndIR A.P A.cE else lcrBiasIR A.P
 
 theorem lpEndIR_evalM (A : LPArgs) (m : Mode) (pool : Nat → Binary32) {Γ : List Ty}
     (v s t a : Binary64) (ρ : Env Γ) :
@@ -158,7 +137,7 @@ theorem lpEndIR_evalM (A : LPArgs) (m : Mode) (pool : Nat → Binary32) {Γ : Li
   unfold lpEndIR lpEnd
   split
   · rw [lcrEndIR_evalM]
-  · rw [lpFixIR_evalM]
+  · rw [lcrBiasIR_evalM]
 
 /-- The tiny arm on `x`. -/
 def lpTinyIR (A : LPArgs) : Exp [.f64] .f64 :=
@@ -214,10 +193,12 @@ def lpBigIR (A : LPArgs) : Exp [.f64] .f64 :=
   .note (.rem "\nu + c = 1 + x, and log(u + c) = log(u) + c/u up to 2^-100") <|
   .let_ "u" (.add64 (v# 0) (.f64 wOne64))
   -- [u, x]
-  (.let_ "c" (.ite (.ult (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))
-        (.word 0x3ff0000000000000#64))
-      (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wOne64)))
-      (.sub64 (.f64 wOne64) (.sub64 (v# 0) (v# 1))))
+  (.let_ "c" (.let_ "c1" (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wOne64)))
+      -- [c1, u, x]
+      (.let_ "c2" (.sub64 (.f64 wOne64) (.sub64 (v# 1) (v# 2)))
+      -- [c2, c1, u, x]
+      (.ite (.ult (.and (.bits64 (v# 3)) (.word 0x7fffffffffffffff#64))
+        (.word 0x3ff0000000000000#64)) (v# 1) (v# 0))))
   -- [c, u, x]
   (.let_ "d" (.div64 (v# 0) (v# 1))
   -- [d, c, u, x]
@@ -249,7 +230,7 @@ def lpFn (A : LPArgs) (name : String) : Fn1D :=
       (lpTinyIR A)
       (.ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word wLpSmall))
         (lpSmallIR A)
-        (.ite (.ult (.bits64 (v# 0)) (.word 0xbff0000000000000#64))
+        (.ite (.expect (.ult (.bits64 (v# 0)) (.word 0xbff0000000000000#64)) true)
           (lpBigIR A)
           (.ite (.eq (.bits64 (v# 0)) (.word 0xbff0000000000000#64))
             (.flag .divByZero (v# 0) (.ofBits64 (.word (lpPole A))))

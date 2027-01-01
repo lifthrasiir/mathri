@@ -1,13 +1,13 @@
 /-
-`mathri_log1p_pN` outside round-to-nearest (`Mathri.AltMode64`) and `mathri_log1p_cr` in the
-directed modes (`Mathri.AltDir64`): the program of every mode (`Mathri.Log1p.lpFn`, printed as
-`mathri_log1p_<acc>_any`) on the tables of the logarithm's `cr` fast path, for `|x| < 2^1000`;
-a larger `x` keeps the program of the name, and `cr` its cold path. No FMA-free variant: TwoProd
-without FMA is not exact in the directed modes.
+`mathri_log1p_pN` with FMA outside round-to-nearest (`Mathri.AltMode64`): the program of every mode (`Mathri.Log1p.AnyMode.lpFn`,
+printed as `mathri_log1p_<acc>_any`) on the tables of the logarithm's `cr` fast path, for `|x| < 2^1000`; a larger `x`
+keeps the program of the name. `mathri_log1p_cr` is in `Mathri.Log1p.F64.AnyMode.CrInst`, the FMA-free programs under `NoFma`.
 -/
 module
 
+public import Mathri.Promise.AltSplit
 public import Mathri.Log1p.F64.AnyMode.Main
+public import Mathri.Log1p.F64.AnyMode.Spmd
 public import Mathri.Log.F64.CR.FastData
 public import Mathri.Log1p.Promise
 public import Mathri.Log1p.F64.P0.Gen
@@ -107,21 +107,13 @@ def p28 : AltMode64 :=
   altP F64.P28.Gen.log1p_p28 (by decide) "mathri_log1p_p28_any"
     "Mathri.Log1p.F64.AnyMode.Inst.p28"
 
-/-- The program of `cr`. -/
-def anyCr : Fn1D := lpFn (args true) "mathri_log1p_cr_any"
+/-- `a`, whose program of the caller's mode is `any name`, with the form of `any name` for SPMD code. -/
+def split (a : AltMode64) (name : String) (h : a.alt = any name) : AltSplit :=
+  ⟨a, lpSFn (args false) name, fun m x => by rw [h]; exact lpSFn_runM rfl m name x⟩
 
-/-- `mathri_log1p_cr` in the directed modes, `2^-56 ≤ |x| < 2^1000`. -/
-def log1pAltDir : AltDir64 where
-  func := "log1p"
-  F := .mk (fun v => Real.log (1 + v))
-  alt := anyCr
-  lo := wLpTiny
-  bound := wLpBig
-  anyMode := fun m hm x _ hlo hb => by
-    have h := lpF_cr m hm (ok true) rfl (lp_bound hb).1 (lp_bound hb).2 hlo
-    rw [anyCr, lpFn_runM, Erased.out_mk]
-    rw [div_one] at h
-    exact h
-  theorem_ := "Mathri.Log1p.F64.AnyMode.Inst.log1pAltDir"
+/-- The tiers, each with its SPMD form. -/
+def splits : List AltSplit :=
+  [split p0 "mathri_log1p_p0_any" rfl, split p4 "mathri_log1p_p4_any" rfl,
+    split p12 "mathri_log1p_p12_any" rfl, split p28 "mathri_log1p_p28_any" rfl]
 
 end Mathri.Log1p.F64.AnyMode.Inst

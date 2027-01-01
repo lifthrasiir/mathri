@@ -6,6 +6,7 @@ module
 public import Mathri.Registry.Base
 public import Mathri.Special.Log1pmx.Promise
 public import Mathri.Special.Log1pmx.F64.P0.Gen
+public import Mathri.Special.Log1pmx.F64.AnyMode.Inst
 
 @[expose] public section
 
@@ -21,5 +22,7 @@ def log1pmx : Fam where
 
 def log1pmxEntries : Entries where
   fams := [log1pmx]
+  -- what `mathri_log1pmx_p0` with FMA runs outside round-to-nearest
+  altModes64 := [Log1pmx.F64.AnyMode.Inst.p0]
 
 end Mathri.Registry

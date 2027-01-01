@@ -15,6 +15,7 @@ public import Mathri.Promise.AltDir64
 public import Mathri.Promise.TrySplit
 public import Mathri.Promise.TryDirSplit
 public import Mathri.Promise.TryNaN
+public import Mathri.Promise.AltSplit
 public import Mathri.Promise.TryIn
 public import Mathri.Promise.TryInF
 
@@ -203,6 +204,8 @@ structure Entries where
   crModes64 : List CRMode64 := []
   crModes64NoFma : List CRMode64 := []
   altModes64 : List AltMode64 := []
+  /-- Like `altModes64`, with an SPMD form of the program of the caller's mode. -/
+  altSplit : List AltSplit := []
   /-- Directed kernels with a fast interval and a separate end program. -/
   windows64 : List Window64 := []
   altModes64NoFma : List AltMode64 := []
@@ -278,6 +281,7 @@ def Entries.join (l : List Entries) : Entries where
   crModes64 := l.flatMap (·.crModes64)
   crModes64NoFma := l.flatMap (·.crModes64NoFma)
   altModes64 := l.flatMap (·.altModes64)
+  altSplit := l.flatMap (·.altSplit)
   windows64 := l.flatMap (·.windows64)
   altModes64NoFma := l.flatMap (·.altModes64NoFma)
   tryModes := l.flatMap (·.tryModes)

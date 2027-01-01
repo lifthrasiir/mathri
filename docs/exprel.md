@@ -7,9 +7,9 @@
 
 NaN gives NaN. ISO C has none of the four. They are stated in `Mathri/Special/Exprel/Real.lean`, their promises in `Mathri/Special/Exprel/Promise.lean`.
 
-`_p0` in binary32: within one ulp with no axiom. `log1pmxf` runs one program in every mode, in binary64 in the caller's mode, rounded to nearest on its words. Outside round-to-nearest, `exprelf` and `sqrt1pm1f` run such programs too (`mathri_<f>_p0_any`); for `log1mexpf` the guard sets round-to-nearest. `log1mexpf` also has `_cr`, correctly rounded in every mode, and `_in`, on the axiom `Mathri.TMD.log1mexpf_cell`. The others have neither: no search of their hardest cases was made. `sqrt1pm1` is exact at thousands of inputs (`x = k² - 1` and more), and `exprel`, `log1pmx` and `sqrt1pm1` lie next to points of the grid near `0`, so a search would need a treatment of its own for each.
+`_p0` in binary32: within one ulp with no axiom. `log1pmxf` runs one program in every mode, in binary64 in the caller's mode: with FMA one of its own ([below](#log1pmxf-with-fma)), without it one whose result is rounded to nearest on its words. Outside round-to-nearest, `exprelf` and `sqrt1pm1f` run such programs too (`mathri_<f>_p0_any`); for `log1mexpf` the guard sets round-to-nearest. `log1mexpf` also has `_cr`, correctly rounded in every mode, and `_in`, on the axiom `Mathri.TMD.log1mexpf_cell`. The others have neither: no search of their hardest cases was made. `sqrt1pm1` is exact at thousands of inputs (`x = k² - 1` and more), and `exprel`, `log1pmx` and `sqrt1pm1` lie next to points of the grid near `0`, so a search would need a treatment of its own for each.
 
-In binary64, in round-to-nearest, with no axiom: `sqrt1pm1` from `_p2` on (within 2<sup>2</sup> ulp), `exprel` and `log1mexp` from `_p3` on (within 2<sup>3</sup> ulp). Outside round-to-nearest, `sqrt1pm1` `_p2` runs a program of the caller's mode, within 4 ulp, and so does `log1mexp` `_p3`, within 2<sup>3</sup> ulp: the steps of its program of round-to-nearest with `exp`, `expm1`, `log` and `log1p` of that mode (`Mathri/Special/Exprel/F64/AnyMode/`). There is no binary64 `log1pmx`: near `0` it needs a long certified series, since `log(1 + x) - x` cancels up to all 53 bits.
+In binary64, in round-to-nearest, with no axiom: `sqrt1pm1` from `_p2` on (within 2<sup>2</sup> ulp), `exprel` and `log1mexp` from `_p3` on (within 2<sup>3</sup> ulp). Outside round-to-nearest, `sqrt1pm1` `_p2` runs a program of the caller's mode, within 4 ulp, and so does `log1mexp` `_p3`, within 2<sup>3</sup> ulp: the steps of its program of round-to-nearest with `exp`, `expm1`, `log` and `log1p` of that mode (`Mathri/Special/Exprel/F64/AnyMode/`). The binary64 `log1pmx` has a page of its own, [`log1pmx.md`](log1pmx.md).
 
 ## Timings
 
@@ -54,7 +54,7 @@ Measured as in [timings.md](timings.md). Black dots are the programs of Mathri, 
 
 ### binary32
 
-`Mathri/Special/Exprel/F32/P0/Fn.lean`. Each finds a binary64 value within 2<sup>-26</sup> relatively and rounds it once, on the binary64 `e^x` (`E`), `log(1 + x)` (`L`) and `log x` (`G`) of `mathri_exp_p0`, `mathri_log1p_p0` and `mathri_log_p0` without FMA. These programs have no FMA, so each serves both ladders; only `exprelf` has another with FMA.
+`Mathri/Special/Exprel/F32/P0/Fn.lean`. Each finds a binary64 value within 2<sup>-26</sup> relatively and rounds it once, on the binary64 `e^x` (`E`), `log(1 + x)` (`L`) and `log x` (`G`) of `mathri_exp_p0`, `mathri_log1p_p0` and `mathri_log_p0` without FMA. These programs have no FMA, so each serves both ladders; only `exprelf` and `log1pmxf` have another with FMA.
 
     exprel     |x| < 2^-16          1 + x(1/2 + x/6)
                x < -64              -1/x
@@ -73,6 +73,25 @@ With FMA `exprelf` (`mathri_exprelf_p0_tab`, `Mathri.Special.Exprel.F32.P0.TabEx
 The subtractions `E(x) - 1`, `1 - E(x)` and `L(x) - x` cancel up to 19 bits of 53 before the series take over at 2<sup>-16</sup>, which leaves more than binary32 needs.
 
 Scalar `sqrt1pm1f` takes a shorter way, in every mode: `√(1 + x) - 1` itself for `|x| ≥ 2^-12`, where the cancellation leaves 38 bits or more, and `x(1/2 - x/8)` below, both computed and one selected (`kerM_spec` in `Sq.lean`, within 2<sup>-26</sup>). The SPMD versions keep the quotient, which is fewer operations.
+
+#### `log1pmxf` with FMA
+
+`Mathri/Special/Exprel/F32/P0/FmaLp.lean`, in binary64 in the caller's mode, for `x > -1`, `0 < |x| < 2^126`; the other
+`x` go to the program without FMA.
+
+    u = 1 + x;  k, v, s + lo        the front of log_cr's fast path: log u ≈ s + v + lo + (log(1 + v) - v), |v| ≤ 23/4000
+    |x| < 2^-8:  v = x, w = 0       log(1 + x) - x itself: no cancellation, however small x is
+    otherwise:   w = ((s - x) + v) + lo
+    d = v²·p(v) + w                 p(v) = -1/2 + v/3 - v²/4 + v³/5
+    (float)(d·t)
+
+* The two cases differ in `v` and `w` only, so they are two selects, and no branch depends on an ordinary `x`.
+* `d` is within `2^-27` of the result, relatively (`FmaKer.lean`: `small_spec`, `big_spec`).
+* The conversion rounds in the caller's mode, which alone could end an ulp and a bit away. The result is negative:
+  `t = 1 + 2^-26` where the mode rounds that up, and in round-to-nearest, and `1 - 2^-26` where it rounds it down, so that
+  `d·t` lies on the side of the exact value from which the rounding crosses it or stops short of it by less than an ulp
+  (`Mathri/Special/F32/NegRnd.lean`, `negRnd_faithful`). `t` comes from the mode itself, by three operations on
+  constants: `(-1 - 2^-60) + 1` is `-2^-52` in round-down and `0` in the other modes.
 
 ### binary64
 

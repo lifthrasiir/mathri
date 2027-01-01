@@ -14,7 +14,6 @@ public import Mathri.F64.Directed
 import Mathri.F64.FastSum
 import Mathri.F64.ModeDD
 import Mathri.F64.ModeDiv
-import Mathri.F64.ModeOut
 import Mathri.F64.Exact
 import Mathri.F64.Scale
 import Mathri.F64.Bits
@@ -37,9 +36,9 @@ structure LPOK (A : LPArgs) (L : ℝ) : Prop where
   /-- the integer arm's limit and constant -/
   int : A.e = false → ∃ T : ℕ, A.wT.toNat = T * 2 ^ 52 ∧ (T = 1 ∨ T = 3 ∧ 21 / 10 ≤ L) ∧
     L ≤ 3 / 4 * 2 ^ (T - 1) ∧ |(A.C.toNat : ℝ) * L - 2 ^ 63| ≤ 2
-  /-- the polynomial, narrow enough for the correction -/
+  /-- the polynomial, narrow enough for the faithful end -/
   poly : ∃ B φ cE q0 q1 q2 q3 q4 q5 : ℚ, LFPoly A.P (lfG L) 0 B φ cE q0 q1 q2 q3 q4 q5 ∧
-    83 / 10 * (B : ℝ) + φ ≤ 10 ∧ (A.cr = true → decodes A.cE (2 * cE / 2 ^ 53) = true)
+    (104 / 10 * (B : ℝ) + φ) * L ≤ 7 ∧ (A.cr = true → decodes A.cE (2 * cE / 2 ^ 53) = true)
 
 private theorem big {y : ℝ} (h : |y| ≤ 2 ^ 1023) : |y| ≤ 2 ^ (1023 : ℤ) := by
   rw [show (2 : ℝ) ^ (1023 : ℤ) = 2 ^ 1023 from zpow_natCast _ _]; exact h
@@ -372,18 +371,18 @@ theorem log_near {y : ℝ} (hy : |y| ≤ 1 / 2 ^ 6) :
   have := mul_le_mul_of_nonneg_left hy (mul_self_nonneg y)
   linarith only [this, mul_self_nonneg y]
 
-/-- `|log(1 + x)| ≥ 2^-9` away from zero. -/
-private theorem log1p_big {x : ℝ} (h1 : -1 < x) (h2 : 1 / 2 ^ 8 ≤ |x|) :
-    1 / 2 ^ 9 ≤ |Real.log (1 + x)| := by
+/-- `|log(1 + x)| ≥ 1/257` away from zero. -/
+theorem log1p_big {x : ℝ} (h1 : -1 < x) (h2 : 1 / 2 ^ 8 ≤ |x|) :
+    1 / 257 ≤ |Real.log (1 + x)| := by
   rcases le_abs.1 h2 with h | h
-  · have a : (1 : ℝ) / 2 ^ 9 ≤ Real.log (1 + 1 / 2 ^ 8) := by
+  · have a : (1 : ℝ) / 257 ≤ Real.log (1 + 1 / 2 ^ 8) := by
       refine le_trans ?_ (Real.one_sub_inv_le_log_of_pos (by norm_num))
       norm_num
     have b := Real.log_le_log (by norm_num) (show (1 : ℝ) + 1 / 2 ^ 8 ≤ 1 + x by
       linarith only [h])
     exact (a.trans b).trans (le_abs_self _)
   · have a := Real.log_le_sub_one_of_pos (show (0 : ℝ) < 1 + x by linarith only [h1])
-    have b : 1 / 2 ^ 9 ≤ (1 : ℝ) / 2 ^ 8 := by norm_num
+    have b : 1 / 257 ≤ (1 : ℝ) / 2 ^ 8 := by norm_num
     exact le_trans (by linarith only [a, b, h]) (neg_le_abs _)
 
 theorem lp_big (m : Mode) {A : LPArgs} {L : ℝ} (hA : LPOK A L) {x : Binary64}
@@ -571,12 +570,33 @@ theorem lp_big (m : Mode) {A : LPArgs} {L : ℝ} (hA : LPOK A L) {x : Binary64}
 
 /-! ## The ends of the kernel -/
 
-/-- The end on a front: with the test, or the correction. -/
+/-- `v²` against the head of a front, from `v²` against the result. -/
+theorem lp_sq {L ℓ : ℝ} (hL1 : 69 / 100 ≤ L) {v s t a : Binary64} (F : LCRFront L v s t a (ℓ / L))
+    (h : 72 * (val v * val v) ≤ |ℓ|) : 70 * (val v * val v) ≤ L * |val s + val t| := by
+  have hL0 : 0 < L := by linarith only [hL1]
+  have hY := F.hY
+  have g := log_near (F.hv.trans (by norm_num : (23 : ℝ) / 4000 ≤ 1 / 2 ^ 6))
+  have W0 : 0 ≤ val v * val v := mul_self_nonneg _
+  have hℓ : |ℓ| = L * |ℓ / L| := by rw [abs_div, abs_of_pos hL0]; field_simp
+  have hG : L * |lfG L (val v)| = |Real.log (1 + val v) - val v| := by
+    rw [lfG, abs_div, abs_of_pos hL0]; field_simp
+  have k : |ℓ / L| ≤ |val s + val t| * (101 / 100) + |lfG L (val v)| := by
+    have k1 := abs_sub_abs_le_abs_sub (ℓ / L) (val s + val t + val a + lfG L (val v))
+    rw [abs_sub_comm] at k1
+    have k2 := abs_add_le (val s + val t + val a) (lfG L (val v))
+    have k3 := abs_add_le (val s + val t) (val a)
+    linarith only [k1, k2, k3, hY, F.ha, abs_nonneg (val s + val t)]
+  have k' := mul_le_mul_of_nonneg_left k hL0.le
+  rw [← hℓ, mul_add, hG, ← mul_assoc] at k'
+  linarith only [k', g, h, W0]
+
+/-- The end on a front: with the test, or moved against the rounding. -/
 theorem lpEnd_spec (m : Mode) (hm : m = .down ∨ m = .up ∨ m = .towardZero) {A : LPArgs}
-    {L : ℝ} {B φ cE q0 q1 q2 q3 q4 q5 : ℚ}
+    {L : ℝ} {B φ cE q0 q1 q2 q3 q4 q5 : ℚ} (hL0 : 0 < L)
     (hQ : LFPoly A.P (lfG L) 0 B φ cE q0 q1 q2 q3 q4 q5)
     (hcE : A.cr = true → decodes A.cE (2 * cE / 2 ^ 53) = true)
-    (hB : 83 / 10 * (B : ℝ) + φ ≤ 10) {v s t a : Binary64} {Y : ℝ} (F : LCRFront L v s t a Y) :
+    (hB : (104 / 10 * (B : ℝ) + φ) * L ≤ 7) {v s t a : Binary64} {Y : ℝ} (F : LCRFront L v s t a Y)
+    (hs : 70 * (val v * val v) ≤ L * |val s + val t|) :
     (A.cr = true → lpEnd A m v s t a = altNaN64 ∨ IsRound m Y (lpEnd A m v s t a)) ∧
       (A.cr = false → Fin64 (lpEnd A m v s t a) ∧ |val (lpEnd A m v s t a) - Y| ≤ ulp Y) := by
   constructor
@@ -585,6 +605,8 @@ theorem lpEnd_spec (m : Mode) (hm : m = .down ∨ m = .up ∨ m = .towardZero) {
     exact (lcrEnd_spec m hQ F).1 (hcE h)
   · intro h
     simp only [lpEnd, h, Bool.false_eq_true, ↓reduceIte]
-    exact (lcrEnd_spec m hQ (cE2 := 0) F).2 hm hB
+    refine lcrBias_spec hm hQ F (le_of_mul_le_mul_right ?_ hL0)
+    have := mul_le_mul_of_nonneg_right hB (mul_self_nonneg (val v))
+    linarith only [this, hs]
 
 end Mathri.Log1p.AnyMode

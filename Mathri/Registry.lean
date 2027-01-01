@@ -703,8 +703,11 @@ public import Mathri.Log.F64.AnyMode.CrInst
 public import Mathri.Log2.F64.AnyMode.CrInst
 public import Mathri.Log10.F64.AnyMode.CrInst
 public import Mathri.Log1p.F64.AnyMode.Inst
+public import Mathri.Log1p.F64.AnyMode.CrInst
 public import Mathri.Log2p1.F64.AnyMode.Inst
+public import Mathri.Log2p1.F64.AnyMode.CrInst
 public import Mathri.Log10p1.F64.AnyMode.Inst
+public import Mathri.Log10p1.F64.AnyMode.CrInst
 public import Mathri.Hypot.F64.AnyMode.Inst
 public import Mathri.Hypot.F32.AnyMode.Inst
 public import Mathri.Atan2.F64.AnyMode.Inst
@@ -860,6 +863,7 @@ public import Mathri.Log1p.F64.P0.Inst
 public import Mathri.Log1p.F64.P0.Gen
 public import Mathri.Log1p.F64.P0.NoFma
 public import Mathri.Log1p.F64.P4.Gen
+public import Mathri.Log1p.F64.Spmd.Inst
 public import Mathri.Log1p.F64.P4.NoFma
 public import Mathri.Log1p.F64.P12.Gen
 public import Mathri.Log1p.F64.P12.NoFma
@@ -2476,11 +2480,12 @@ def log10 : Fam where
 def log1p : Fam where
   F := Log1p.log1p
   ladder := [
-    prog Log1p.ofLog1p Log1p.F64.P28.Gen.log1p_p28,
-    prog Log1p.ofLog1p Log1p.F64.P12.Gen.p12,
-    prog Log1p.ofLog1p Log1p.F64.P4.Gen.p4,
-    prog Log1p.ofLog1p Log1p.F64.P0.Gen.p0,
-    prog Log1p.ofLog1pCR Log1p.F64.CR.Gen.cr]
+    -- in SPMD code a tiny `x` is selected at the end, where scalar code has a branch for it
+    progV Log1p.ofLog1p Log1p.F64.P28.Gen.log1p_p28 Log1p.F64.Spmd.Inst.p28,
+    progV Log1p.ofLog1p Log1p.F64.P12.Gen.p12 Log1p.F64.Spmd.Inst.p12,
+    progV Log1p.ofLog1p Log1p.F64.P4.Gen.p4 Log1p.F64.Spmd.Inst.p4,
+    progV Log1p.ofLog1p Log1p.F64.P0.Gen.p0 Log1p.F64.Spmd.Inst.p0,
+    progV Log1p.ofLog1pCR Log1p.F64.CR.Gen.cr Log1p.F64.Spmd.Inst.cr]
   ladderNoFma := [prog Log1p.ofLog1p Log1p.F64.P28.Gen.log1p_p28NoFma,
     prog Log1p.ofLog1p Log1p.F64.P12.NoFma.p12,
     prog Log1p.ofLog1p Log1p.F64.P4.NoFma.p4,
@@ -3176,8 +3181,8 @@ def altDirs64 : List AltDir64 :=
     Sin.F64.AnyMode.Inst.altDir, Cos.F64.AnyMode.Inst.altDir, Tan.F64.AnyMode.Inst.altDir,
     Pi.F64.AnyMode.RowInst.sinpiDir, Pi.F64.AnyMode.RowInst.cospiDir, Pi.F64.AnyMode.TauInst.tanpiDir,
     Log.F64.AnyMode.CrInst.logAltDir, Log2.F64.AnyMode.CrInst.log2AltDir,
-    Log10.F64.AnyMode.CrInst.log10AltDir, Log1p.F64.AnyMode.Inst.log1pAltDir,
-    Log2p1.F64.AnyMode.Inst.log2p1AltDir, Log10p1.F64.AnyMode.Inst.log10p1AltDir,
+    Log10.F64.AnyMode.CrInst.log10AltDir, Log1p.F64.AnyMode.CrInst.altDir,
+    Log2p1.F64.AnyMode.CrInst.altDir, Log10p1.F64.AnyMode.CrInst.altDir,
     Atan.F64.AnyMode.Inst.atanDir, Atan.F64.AnyMode.Inst.asinDir, Atan.F64.AnyMode.Inst.acosDir,
     Asinh.F64.AnyMode.OneDivInst.asinh_cr, Asinh.F64.AnyMode.OneDivInst.acosh_cr,
     Asinh.F64.AnyMode.OneDivInst.atanh_cr, Expm1.F64.AnyMode.WideInst.altDir,
@@ -5673,8 +5678,7 @@ def altModes64 : List AltMode64 :=
     Pi.F64.AnyMode.RowInst.cospi_p25Row, Pi.F64.AnyMode.RowInst.cospi_p2,
     Pi.F64.AnyMode.RowInst.cospi_p3, Pi.F64.AnyMode.RowInst.cospi_p26, Pi.F64.AnyMode.TauInst.tanpi_p0,
     Pi.F64.AnyMode.TauInst.tanpi_p2, Pi.F64.AnyMode.TauInst.tanpi_p19,
-    Log1p.F64.AnyMode.Inst.p0, Log1p.F64.AnyMode.Inst.p4, Log1p.F64.AnyMode.Inst.p12,
-    Log1p.F64.AnyMode.Inst.p28, Log2p1.F64.AnyMode.Inst.p0, Log2p1.F64.AnyMode.Inst.p4,
+    Log2p1.F64.AnyMode.Inst.p0, Log2p1.F64.AnyMode.Inst.p4,
     Log2p1.F64.AnyMode.Inst.p5, Log2p1.F64.AnyMode.Inst.p12, Log2p1.F64.AnyMode.Inst.p28,
     Log10p1.F64.AnyMode.Inst.p0, Log10p1.F64.AnyMode.Inst.p4, Log10p1.F64.AnyMode.Inst.p5,
     Log10p1.F64.AnyMode.Inst.p12, Log10p1.F64.AnyMode.Inst.p28,
@@ -5837,6 +5841,7 @@ def library : Entries where
   crModes64 := crModes64
   crModes64NoFma := crModes64NoFma
   altModes64 := altModes64
+  altSplit := Log1p.F64.AnyMode.Inst.splits
   windows64 := Exp2.Window.entries
   altModes64NoFma := altModes64NoFma ++ Registry.AnyNoFma.modes
   altDirs64NoFma := Registry.AnyNoFma.dirs

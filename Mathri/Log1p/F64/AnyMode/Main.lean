@@ -99,22 +99,35 @@ private theorem side {x : Binary64} (hx : Fin64 x) (h : 1 / 2 ^ 8 ≤ |val x|) :
       refine lt_of_eq_of_lt one.symm (mul_lt_mul_of_pos_right ?_ (two_zpow_pos _))
       exact_mod_cast Nat.lt_add_of_pos_right e2
 
+private theorem lp_L {A : LPArgs} {L : ℝ} (hA : LPOK A L) : 69 / 100 ≤ L := by
+  obtain ⟨_, _, -, -, -, -, h, -⟩ := lp_consts hA.all
+  exact h
+
 /-- From `2^-56` on, and above `-1`, the program is its end on a front. -/
 private theorem lp_front (m : Mode) {A : LPArgs} {L : ℝ} (hA : LPOK A L) {x : Binary64}
     (hx : Fin64 x) (h1 : 1 / 2 ^ 56 ≤ |val x|) (h2 : |val x| ≤ 2 ^ 1000) (h3 : -1 < val x)
     (hw : ¬(BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat <
       wLpTiny.toNat) :
     ∃ v s t a, lpF A m x = lpEnd A m v s t a ∧
-      LCRFront L v s t a (Real.log (1 + val x) / L) := by
+      LCRFront L v s t a (Real.log (1 + val x) / L) ∧ 70 * (val v * val v) ≤ L * |val s + val t| := by
+  have hL := lp_L hA
   by_cases hs : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&&
       0x7fffffffffffffff#64).toNat < wLpSmall.toNat
-  · refine ⟨x, d64 0, _, _, ?_, lp_small m hA hx h1 ?_⟩
-    · simp only [lpF, hw, hs, ↓reduceIte, lpSmall]
-    · rw [ax_toNat] at hs
+  · have hx8 : |val x| ≤ 1 / 2 ^ 8 := by
+      rw [ax_toNat] at hs
       have := abs_lt_of_ax hx (T := 1015) (by norm_num) (lt_of_lt_of_le hs (by decide +kernel))
       refine this.le.trans_eq ?_
       rw [show ((1015 : ℕ) : ℤ) - 1023 = -8 by norm_num, zpow_neg, one_div]
       rfl
+    have F := lp_small m hA hx h1 hx8
+    refine ⟨x, d64 0, _, _, ?_, F, lp_sq hL F ?_⟩
+    · simp only [lpF, hw, hs, ↓reduceIte, lpSmall]
+    · have g := log_near (hx8.trans (by norm_num : (1 : ℝ) / 2 ^ 8 ≤ 1 / 2 ^ 6))
+      have k := abs_sub_abs_le_abs_sub (val x) (Real.log (1 + val x))
+      rw [abs_sub_comm] at k
+      have w := mul_le_mul_of_nonneg_left hx8 (abs_nonneg (val x))
+      rw [abs_mul_abs_self] at w
+      linarith only [g, k, w, abs_nonneg (val x)]
   · have hbig : 1 / 2 ^ 8 ≤ |val x| := by
       rw [ax_toNat] at hs
       have := le_abs_of_ax hx (T := 1015) (by norm_num) (by norm_num)
@@ -131,8 +144,13 @@ private theorem lp_front (m : Mode) {A : LPArgs} {L : ℝ} (hA : LPOK A L) {x : 
       · exact h
       · exact absurd (s.2.1 h) h3.ne'
       · exact absurd (s.2.2 h) (not_lt.2 h3.le)
-    refine ⟨_, _, _, _, ?_, lp_big m hA hx h3 hbig h2⟩
-    simp only [lpF, hw, hs, hn, ↓reduceIte, lpBig]
+    have F := lp_big m hA hx h3 hbig h2
+    refine ⟨_, _, _, _, ?_, F, lp_sq hL F ?_⟩
+    · simp only [lpF, hw, hs, hn, ↓reduceIte, lpBig]
+    · refine le_trans ?_ (log1p_big h3 hbig)
+      have w := mul_le_mul F.hv F.hv (abs_nonneg _) (by norm_num)
+      rw [abs_mul_abs_self] at w
+      linarith only [w]
 
 /-- At and below `-1`, by the word. -/
 private theorem lp_left (m : Mode) (A : LPArgs) {x : Binary64} (hx : Fin64 x) (h : val x ≤ -1) :
@@ -215,9 +233,9 @@ theorem lpF_faithful (m : Mode) (hm : m = .down ∨ m = .up ∨ m = .towardZero)
         0x7fffffffffffffff#64).toNat < wLpTiny.toNat
     · obtain ⟨b, e⟩ := tiny c
       rw [e]; exact (lp_tiny m hm hA hx b).1
-    · obtain ⟨v, s, t, a, e, F⟩ := lp_front m hA hx (notiny c) h2 h1 c
+    · obtain ⟨v, s, t, a, e, F, hs⟩ := lp_front m hA hx (notiny c) h2 h1 c
       obtain ⟨B, φ, cE, q0, q1, q2, q3, q4, q5, hQ, hB, hc⟩ := hA.poly
-      rw [e]; exact (lpEnd_spec m hm hQ hc hB F).2 hcr
+      rw [e]; exact (lpEnd_spec m hm (lt_of_lt_of_le (by norm_num) (lp_L hA)) hQ hc hB F hs).2 hcr
   · rw [(lp_left m A hx h.le).1 h]
     simp only [lpPole, hcr, Bool.false_eq_true, ↓reduceIte]
     rfl
@@ -253,9 +271,9 @@ theorem lpF_cr (m : Mode) (hm : m = .down ∨ m = .up ∨ m = .towardZero) {A : 
     · rw [(lp_left m A hx h).2 h', nan]
     · rw [(lp_left m A hx h).1 h', ← nan]
       simp only [lpPole, hcr, ↓reduceIte]
-  · obtain ⟨v, s, t, a, e, F⟩ := lp_front m hA hx h1 h2 h hlo
+  · obtain ⟨v, s, t, a, e, F, hs⟩ := lp_front m hA hx h1 h2 h hlo
     obtain ⟨B, φ, cE, q0, q1, q2, q3, q4, q5, hQ, hB, hc⟩ := hA.poly
-    rw [e]; exact (lpEnd_spec m hm hQ hc hB F).1 hcr
+    rw [e]; exact (lpEnd_spec m hm (lt_of_lt_of_le (by norm_num) (lp_L hA)) hQ hc hB F hs).1 hcr
 
 /-- `f` in round-to-nearest, and `g` in the directed modes below `2^1000`: a property of the
 runs, from `f`'s own and `g`'s values there. -/

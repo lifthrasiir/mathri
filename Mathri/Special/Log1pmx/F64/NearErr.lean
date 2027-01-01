@@ -5,7 +5,7 @@
 module
 
 public import Mathri.Special.Log1pmx.F64.Near
-import Mathri.Special.Log1pmx.Real
+public import Mathri.Special.Log1pmx.Real
 import Mathri.F64.Exact
 import Mathri.F64.Word
 
@@ -77,7 +77,7 @@ private theorem coef_err {x : ℝ} (hx : |x| ≤ 1 / 16) (d : Fin 13 → ℝ) (h
   norm_num
 
 /-- What the kernel stands for, against the series. -/
-private theorem ideal_err {x xh : ℝ} (hx : |x| ≤ 1 / 16) :
+theorem ideal_err {x xh : ℝ} (hx : |x| ≤ 1 / 16) :
     |-(xh ^ 2 / 2) + nearI x xh (x - xh) - (-(x ^ 2 / 2) + x ^ 3 * tayT x)| ≤ x ^ 2 / 2 ^ 58 := by
   have h := coef_err hx ![val (d64 Data.c0) - 1/3, val (d64 Data.c1) - (-1/4), val (d64 Data.c2) - 1/5,
     val (d64 Data.c3) - (-1/6), val (d64 Data.c4) - 1/7, val (d64 Data.c5) - (-1/8), val (d64 Data.c6) - 1/9,

@@ -51,6 +51,25 @@ The last two, with the special values, are out of line.
 * `log(1 + x) - x` cancels at most a factor 40 there (`far_ratio`): the last sum is within `2^-54` relatively before
   it rounds.
 
+## Directed rounding modes
+
+With FMA, `mathri_log1pmx_p0` runs another program in RD, RU and RZ, in the caller's mode
+([why](../DEVELOPING.md#no-change-of-mode-in-the-directed-modes)), within an ulp on every input as well
+(`Mathri/Special/Log1pmx/F64/AnyMode/`, `Mathri.Special.Log1pmx.F64.AnyMode.Inst.anyFn_spec`). Without FMA the C sets
+round-to-nearest. Each arm but the last two ends in `Mathri.F64.fixDD`, which takes an error below `2^-54` of the result:
+
+    1/32 ≤ |x|, -1 < x < 2^64   h + l ≈ log(1 + x) from the program of these modes of log1p; (h - x) + l, h - x a Fast2Sum
+    2^-64 ≤ |x| < 1/32          the kernel near 0, above
+    2^-110 ≤ |x| < 2^-64        -x²/2 as a double-double
+    |x| < 2^-110                (-x/2)·x
+    x ≥ 2^64                    -x
+
+* The roundings of the kernel near 0 are up to twice as large as in round-to-nearest. They are proportional to
+  `|x|`, so the two kernels meet at `1/32` here, where they have `0.17·2^-53·x²` of the `0.24·2^-53·x²` allowed.
+* One directed rounding of a value close to the exact one may end an ulp and a bit away, when a binary64 lies between
+  the two. Below `2^-110` none does: `x²/2` has at most 106 bits, so it is at least `2^-107·x²` from any binary64
+  that it is not equal to, and the result is nearer to it (`Tiny.lean`). The argument holds for subnormal results.
+
 There is no `_cr`: it needs a search of the hardest cases, which has not been made.
 
 ## Tests

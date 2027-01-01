@@ -1785,8 +1785,10 @@ public import Mathri.Pow.F64.AnyMode.NoFma.TryInSpec
 public import Mathri.Promise.TryInF
 public import Mathri.Real.ArcGeo
 public import Mathri.Real.Log2Red
+public import Mathri.Log.F64.AnyMode.CrBias
 public import Mathri.Log.F64.AnyMode.CrErr
 public import Mathri.Log.F64.AnyMode.CrFn
+public import Mathri.Log.F64.AnyMode.CrHL
 public import Mathri.Log.F64.AnyMode.CrInst
 public import Mathri.Log.F64.AnyMode.CrKer
 public import Mathri.Log.F64.AnyMode.CrQuick
@@ -1817,7 +1819,10 @@ public import Mathri.Log.F64.CR.Gen
 public import Mathri.Log10.F64.AnyMode.CrInst
 public import Mathri.Log10.F64.CR.FastData
 public import Mathri.Log10.F64.CR.Gen
+public import Mathri.Log1p.F64.AnyMode.CrAll
 public import Mathri.Log1p.F64.AnyMode.Fn
+public import Mathri.Log1p.F64.AnyMode.CrInst
+public import Mathri.Log1p.F64.AnyMode.Spmd
 public import Mathri.Log1p.F64.AnyMode.Inst
 public import Mathri.Log1p.F64.AnyMode.Main
 public import Mathri.Log1p.F64.AnyMode.NoFma.Eval
@@ -4215,6 +4220,7 @@ public import Mathri.Log2p1.F32.PnSpec
 public import Mathri.Log2p1.F32.Shell
 public import Mathri.Log2p1.F32.Small
 public import Mathri.Log2p1.F32.Word
+public import Mathri.Log2p1.F64.AnyMode.CrInst
 public import Mathri.Log2p1.F64.AnyMode.Inst
 public import Mathri.Log2p1.F64.AnyMode.NoFma.Acc
 public import Mathri.Log2p1.F64.AnyMode.NoFma.AccErr
@@ -4300,6 +4306,7 @@ public import Mathri.Log10p1.F32.P7.Gen
 public import Mathri.Log10p1.F32.P7.GenH2
 public import Mathri.Log10p1.F32.PnFn
 public import Mathri.Log10p1.F32.PnSpec
+public import Mathri.Log10p1.F64.AnyMode.CrInst
 public import Mathri.Log10p1.F64.AnyMode.Inst
 public import Mathri.Log10p1.F64.AnyMode.NoFma.Inst
 public import Mathri.Log10p1.F64.CR.Acc
@@ -5625,6 +5632,8 @@ public import Mathri.Log10.F32.CR.LK.GenNoFma
 public import Mathri.Log10.F32.P5.Data
 public import Mathri.Log10.F32.P5.Gen
 public import Mathri.Log1p.F64.P0.LnAddP
+public import Mathri.Log1p.F64.Spmd.Fn
+public import Mathri.Log1p.F64.Spmd.Inst
 public import Mathri.Log2.F32.CR.CellPoly.GenFma
 public import Mathri.Log2.F32.CR.LK.Data
 public import Mathri.Log2.F32.CR.LK.Gen
@@ -5647,6 +5656,7 @@ public import Mathri.Promise.TryDirSplit
 public import Mathri.Promise.TryIn
 public import Mathri.Promise.TryNaN
 public import Mathri.Promise.TrySplit
+public import Mathri.Promise.AltSplit
 public import Mathri.Rootn.F64.CR.Acc
 public import Mathri.Rootn.F64.CR.Acc4
 public import Mathri.Rootn.F64.CR.AccMid
@@ -6439,6 +6449,8 @@ public import Mathri.Special.Exprel.F32.P0.Any
 public import Mathri.Special.Exprel.F32.P0.AnyEx
 public import Mathri.Special.Exprel.F32.P0.TabEx
 public import Mathri.Special.Exprel.F32.P0.AnyLp
+public import Mathri.Special.Exprel.F32.P0.FmaKer
+public import Mathri.Special.Exprel.F32.P0.FmaLp
 public import Mathri.Special.Exprel.F64.AnyMode.NoFma
 public import Mathri.Special.Exprel.F64.AnyMode.NoFma.Ends
 public import Mathri.Special.Exprel.F64.AnyMode.NoFma.Main
@@ -6451,12 +6463,17 @@ public import Mathri.Special.F32.AnySin
 public import Mathri.Special.F32.LogAt
 public import Mathri.Special.F32.LogNear
 public import Mathri.Special.F32.SinAny
+public import Mathri.Special.F32.NegRnd
 public import Mathri.Special.F64.QuotMaskM
 public import Mathri.Special.F64.QuotMaskM.Num
 public import Mathri.Special.F64.QuotMaskM.Real
 public import Mathri.Special.F64.QuotMaskM.Spec
 public import Mathri.Special.F64.QuotExactM
 public import Mathri.Special.F64.TrigQuotM
+public import Mathri.Special.Log1pmx.F64.AnyMode.Far
+public import Mathri.Special.Log1pmx.F64.AnyMode.Inst
+public import Mathri.Special.Log1pmx.F64.AnyMode.Near
+public import Mathri.Special.Log1pmx.F64.AnyMode.Tiny
 public import Mathri.Special.Logcosh.F32.P0.Any
 public import Mathri.Special.Logistic.F64.AnyMode.NoFma
 public import Mathri.Special.Logistic.F64.AnyMode.NoFma.Arms
