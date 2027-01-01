@@ -96,3 +96,27 @@ Left: `erff_p2` and `erff_p16`, scalar throughput on typical inputs in the direc
 | `tgammaf_cr:1` | thr | log | RD RU RZ | 38.6 | 13.3 | 49.84 | 16.05 | 30.88 core-math / 46.01 core-math |
 
 Typical inputs in round-to-nearest stay (M4 44.0 / 8.5 → 44.0 / 8.8, 9700X 54.1 / 16.04 → 54.1 / 16.20). The SPMD versions are unchanged.
+
+## `lgammaf`
+
+* `Mathri/Lgamma/F32/CR/Estrin/{RimFn,RimStir,RimSpec}.lean`: the ends before the cells, for scalar code, and their proof.
+* `Mathri/Lgamma/F32/CR/Estrin/LanesFn.lean`: the cells with one exit, for SPMD code to nearest.
+* `Mathri/Lgamma/F32/CR/Estrin/GenDual.lean`: the programs `cr` and `lanes`. `Mathri/Registry.lean`: `progV`, an entry in
+  `crModes32Spmd`. `Mathri.lean`: the modules. `docs/lgamma.md`.
+
+| program:lanes | metric | domain | mode | M4 before | M4 after | 9700X before | 9700X after | best libm M4 / 9700X |
+| --- | --- | --- | --- | ---: | ---: | ---: | ---: | --- |
+| `lgammaf_cr:1` | lat | log | RN | 116.1 | 87.7 | 130.9 | 89.9 | 74.87 core-math / 92.75 metallic |
+| `lgammaf_cr:1` | lat | log | RD RU RZ | 96.8 | 88.6 | 108.8 | 92.0 | 74.89 core-math / 105.15 core-math |
+| `lgammaf_cr:1` | thr | log | RN | 61.8 | 28.0 | 80.95 | 36.71 | 34.75 metallic / 41.19 metallic |
+| `lgammaf_cr:4` | thr | log | RN | 100.8 | 36.4 | 106.42 | 47.26 | 34.75 metallic / 41.19 metallic |
+| `lgammaf_cr:8` | thr | log | RN | 81.2 | 36.4 | 72.53 | 42.73 | 34.75 metallic / 41.19 metallic |
+| `lgammaf_cr:16` | thr | log | RN | 84.7 | 36.0 | 63.09 | 44.90 | 34.75 metallic / 41.19 metallic |
+
+Typical inputs to nearest stay within 5%.
+
+Left: `lgammaf_cr:1` latency on log-uniform inputs on the M4 (1.17 times `core-math`) and `lgammaf_cr:4` throughput on them on the
+9700X (1.15 times `metallic`); `lgammaf_in`, `erff_in` and `erfcf_in` in the directed modes, not attempted. `RimStir` takes 12 to
+15 s to compile, over the limit of 10 s.
+
+Not tested: the whole `Mathri.Registry` and `mathri-emit` were not built (the changed entries were checked in a scratch file).
