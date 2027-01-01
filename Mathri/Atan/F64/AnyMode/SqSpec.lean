@@ -363,9 +363,15 @@ end
 
 theorem asinSqvFn_runM (name : String) (m : Mode) (x : Binary64) :
     (asinSqvFn name).runM m x = asinGF (sqvAsinK m) x := by
-  unfold asinSqvFn Fn1D.runM asin64IRk asinGF a64SgnIR
+  unfold asinSqvFn Fn1D.runM asinGF a64SgnIR
   simp only [Exp.evalM, Env.get, sqvAsinKIR_evalM, decide_eq_true_eq]
-  rfl
+  by_cases h : (absW x).toNat < 0x3e50000000000000
+  · have h1 : (absW x).toNat < wOne64 := h.trans (by decide)
+    rw [ite_eq_left h1, ite_eq_left h]
+    exact ite_eq_left h
+  · have h' : ¬ (bits64 x &&& 0x7fffffffffffffff#64).toNat < (0x3e50000000000000#64).toNat := h
+    rw [ite_eq_right h, ite_eq_right h']
+    rfl
 
 /-- `acos` in the mode `m`. -/
 theorem acosSqvFn_runM (name : String) (m : Mode) (x : Binary64) :
@@ -376,15 +382,11 @@ theorem acosSqvFn_runM (name : String) (m : Mode) (x : Binary64) :
   unfold acosSqvFn Fn1D.runM acosGF
   simp only [Exp.evalM, Env.get, sqvAcosKIR_evalM, fixDDIR_evalM, decide_eq_true_eq]
   by_cases h : (absW x).toNat < 0x3e50000000000000
-  · have h1 : (absW x).toNat < wOne64 := h.trans (by decide)
-    rw [ite_eq_left h]
-    exact (ite_eq_left h1).trans (ite_eq_left h)
+  · rw [ite_eq_left h]
+    exact ite_eq_left h
   · have h3 : ¬ (absW x).toNat < 0x3c80000000000000 := fun t => h (t.trans (by decide))
-    simp only [h, h3, ↓reduceIte]
-    have h' : ¬ (absW x).toNat < (0x3e50000000000000#64).toNat := h
-    have e : ∀ A B : Binary64, (if (absW x).toNat < (0x3e50000000000000#64).toNat then A else B) = B :=
-      fun A B => ite_eq_right h'
-    refine (congrArg (fun t => if (absW x).toNat < (0x3ff0000000000000#64).toNat then t else _) (e _ _)).trans ?_
+    have h' : ¬ (bits64 x &&& 0x7fffffffffffffff#64).toNat < (0x3e50000000000000#64).toNat := h
+    rw [ite_eq_right h, ite_eq_right h3, ite_eq_right h']
     rfl
 
 /-! ## The functions -/
