@@ -33,7 +33,10 @@ def asinpiSubIR {Γ : List Ty} (x : Var Γ .f64) (b : Exp Γ .f64) : Exp Γ .f64
     (.let_ "y" (.fma64 (.f64 0x3fd45f306dc9c882) (v# 0) (.f64 0x2590000000000000))
     (.let_ "z" (.fma64 (.f64 0x3fd45f306dc9c883) (v# 1) (.f64 0x2590000000000000))
     (.ite (.expect (.eq (.bits64 (v# 1)) (.bits64 (v# 0))) true)
-      (a64SgnIR (.ofBits64 (.isub (.bits64 (v# 1)) (.word 0x2590000000000000#64))) (.bits64 (.var x.succ.succ.succ)))
+      -- the result is subnormal or 0, and no operation has underflowed: `x/π` does, but for `±0`
+      (.flag .underflow (.mul64 (.var x.succ.succ.succ) (.f64 0x3fd45f306dc9c882))
+        (a64SgnIR (.ofBits64 (.isub (.bits64 (v# 1)) (.word 0x2590000000000000#64)))
+          (.bits64 (.var x.succ.succ.succ))))
       (b.rename fun v => .succ (.succ (.succ v)))))))
     b
 
