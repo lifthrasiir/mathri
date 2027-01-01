@@ -118,19 +118,26 @@ private theorem asnRest (x : Binary64) :
     slow_eval (asInAccCall_ir DA D2) (.var _ (.tail (.head _))) (E3 x) x rfl]
   rfl
 
-theorem asinh_nfIn (name : String) (m : Mode) :
-    AsinhSpec64In ((asnNfInFn KP (asInAccCall DA D2) name).runM m) := by
+/-- **`asinh_in`'s shell** around `hl`, which computes an `h`, `l` and `w` right below `top`. -/
+theorem asinh_shellIn (name title : String) (m : Mode) {top : BitVec 64}
+    (top0 : 0x3e53000000000000 ≤ top.toNat) (top1 : top.toNat ≤ 0x7ff0000000000000)
+    {hl : Exp [.u64, .u64, .f64] (.tup [.f64, .f64, .f64])} {V : Binary64 → Binary64 × Binary64 × Binary64}
+    (hV : ∀ x, hl.evalM m pool0 (E3 x) = ((V x).1, (V x).2.1, (V x).2.2, ()))
+    (nk : ∀ x, Fin64 x → 0x3e53000000000000 ≤ (axw x).toNat → (axw x).toNat < top.toNat →
+      NK (V x).1 (V x).2.1 (V x).2.2 (Real.arsinh (val x))) :
+    AsinhSpec64In ((Fn1DI.mk name (shellIR title (inRangeIR (v# 0) w26i top) hl
+      (slowIR (asInAccCall DA D2) (v# 7)) (asnRestIR (asInAccCall DA D2)))).runM m) := by
+  set F : Fn1DI := Fn1DI.mk name (shellIR title (inRangeIR (v# 0) w26i top) hl
+      (slowIR (asInAccCall DA D2) (v# 7)) (asnRestIR (asInAccCall DA D2))) with hF
   have inner := Mathri.Asinh.F64.IN.Inst.asinh_inNoFma.sound
-  have run : ∀ x, (asnNfInFn KP (asInAccCall DA D2) name).runM m x =
-      if (inRangeIR (v# 0) w26i wTop).evalP pool0 (E3 x) = true then
-        endsW m (hlOf m false (asnA m (uxw x) (axw x) x)).1
-          (hlOf m false (asnA m (uxw x) (axw x) x)).2.1
-          (hlOf m false (asnA m (uxw x) (axw x) x)).2.2 (truncEnds (asInAccF DA D2 (uxw x)))
+  have run : ∀ x, F.runM m x =
+      if (inRangeIR (v# 0) w26i top).evalP pool0 (E3 x) = true then
+        endsW m (V x).1 (V x).2.1 (V x).2.2 (truncEnds (asInAccF DA D2 (uxw x)))
       else if (axw x).toNat < 0x3e50000000000000 then endsSF x (F64.bits64 (-x))
       else if (axw x).toNat < 0x7ff0000000000000 then truncEnds (asInAccF DA D2 (uxw x))
       else (x, x) := by
     intro x
-    refine shell_run m _ (by rfl) ?_ ?_ name x (asnHL m x)
+    refine shell_run m _ (by rfl) ?_ ?_ name x (hV x)
       (S := truncEnds (asInAccF DA D2 (uxw x)))
       (R := if (axw x).toNat < 0x3e50000000000000 then endsSF x (F64.bits64 (-x))
         else if (axw x).toNat < 0x7ff0000000000000 then truncEnds (asInAccF DA D2 (uxw x))
@@ -143,17 +150,17 @@ theorem asinh_nfIn (name : String) (m : Mode) :
     · exact slow_eval (asInAccCall_ir DA D2) _ _ x rfl
     · rw [asnRest]
       split_ifs <;> rfl
-  have range : ∀ x : Binary64, (inRangeIR (v# 0) w26i wTop).evalP pool0 (E3 x) = true ↔
-      0x3e53000000000000 ≤ (axw x).toNat ∧ (axw x).toNat < 0x7fe0000000000000 := fun x =>
-    inRange_eval _ _ _ _ rfl (by decide)
+  have range : ∀ x : Binary64, (inRangeIR (v# 0) w26i top).evalP pool0 (E3 x) = true ↔
+      0x3e53000000000000 ≤ (axw x).toNat ∧ (axw x).toNat < top.toNat := fun x =>
+    inRange_eval _ _ _ _ rfl top0
   have low : ∀ x : Binary64, (axw x).toNat < 0x3e50000000000000 →
-      (asnNfInFn KP (asInAccCall DA D2) name).runM m x =
+      F.runM m x =
         Mathri.Asinh.F64.IN.Inst.asinh_inNoFma.fn.run x := by
     intro x ht
     rw [run, ite_eq_right (by rw [range]; omega), ite_eq_left ht]
     exact (Mathri.Asinh.F64.IN.NoFma.asinh_tiny x (by rw [← axw_toNat]; exact ht)).symm
   have high : ∀ x : Binary64, 0x7ff0000000000000 ≤ (axw x).toNat →
-      (asnNfInFn KP (asInAccCall DA D2) name).runM m x = (x, x) := by
+      F.runM m x = (x, x) := by
     intro x h
     rw [run, ite_eq_right (by rw [range]; omega), ite_eq_right (by omega), ite_eq_right (by omega)]
   refine ⟨fun x hx => ?_, ?_, ?_, fun x hx => ?_, fun x hx h0 => ?_⟩
@@ -166,7 +173,7 @@ theorem asinh_nfIn (name : String) (m : Mode) :
     rw [run]
     split_ifs with hc
     · rw [range] at hc
-      exact endsW_enclX m (asn_nk m hx rfl rfl hc.1 hc.2) slow
+      exact endsW_enclX m (nk x hx hc.1 hc.2) slow
     · exact slow
   · rw [high _ (by rw [axw_toNat]; decide)]
   · rw [high _ (by rw [axw_toNat]; decide)]
@@ -180,12 +187,16 @@ theorem asinh_nfIn (name : String) (m : Mode) :
       rw [axw_toNat, sp64_zero hx h0]; norm_num
     rw [low x ht]; exact inner.2.2.2.2 x hx h0
 
+theorem asinh_nfIn (name : String) (m : Mode) :
+    AsinhSpec64In ((asnNfInFn KP (asInAccCall DA D2) name).runM m) :=
+  asinh_shellIn name _ m (by decide) (by decide) (asnHL m) fun _ hx h0 h1 => asn_nk m hx rfl rfl h0 h1
+
 /-! ## `acosh` -/
 
-private theorem acnRest (x : Binary64) :
-    (acnRestIR (acInAccCall DA D2)).evalP pool0 (E3 x) =
+private theorem acnRest (top : BitVec 64) (x : Binary64) :
+    (acnRestIR (acInAccCall DA D2) top).evalP pool0 (E3 x) =
       if uxw x = wOneW then (ExecFloat.Binary.ofNatBits 0, ExecFloat.Binary.ofNatBits 0, ())
-      else if (uxw x - wTop).toNat < (wInf - wTop).toNat then
+      else if (uxw x - top).toNat < (wInf - top).toNat then
         ((truncEnds (acInAccF DA D2 (uxw x))).1, (truncEnds (acInAccF DA D2 (uxw x))).2, ())
       else if uxw x = wInf then (x, x, ())
       else (ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat,
@@ -194,21 +205,29 @@ private theorem acnRest (x : Binary64) :
   simp only [Exp.evalP, Env.get, decide_eq_true_eq]
   rw [slow_eval (acInAccCall_ir DA D2) (v# 1) (E3 x) x rfl]
 
-theorem acosh_nfIn (name : String) (m : Mode) :
-    AcoshSpec64In ((acnNfInFn KP (acInAccCall DA D2) name).runM m) := by
+/-- **`acosh_in`'s shell** around `hl`, which computes an `h`, `l` and `w` right below `top`. -/
+theorem acosh_shellIn (name title : String) (m : Mode) {top : BitVec 64}
+    (top0 : 0x3ff0000000000001 ≤ top.toNat) (top1 : top.toNat ≤ 0x7ff0000000000000)
+    {hl : Exp [.u64, .u64, .f64] (.tup [.f64, .f64, .f64])} {V : Binary64 → Binary64 × Binary64 × Binary64}
+    (hV : ∀ x, hl.evalM m pool0 (E3 x) = ((V x).1, (V x).2.1, (V x).2.2, ()))
+    (nk : ∀ x, 0x3ff0000000000001 ≤ (uxw x).toNat → (uxw x).toNat < top.toNat →
+      NK (V x).1 (V x).2.1 (V x).2.2 (Real.arcosh (val x))) :
+    AcoshSpec64In ((Fn1DI.mk name (shellIR title (inRangeIR (v# 1) wOneUp top) hl
+      (slowIR (acInAccCall DA D2) (v# 7)) (acnRestIR (acInAccCall DA D2) top))).runM m) := by
+  set F : Fn1DI := Fn1DI.mk name (shellIR title (inRangeIR (v# 1) wOneUp top) hl
+      (slowIR (acInAccCall DA D2) (v# 7)) (acnRestIR (acInAccCall DA D2) top)) with hF
   let R : Binary64 → Binary64 × Binary64 := fun x =>
     if uxw x = wOneW then (ExecFloat.Binary.ofNatBits 0, ExecFloat.Binary.ofNatBits 0)
-    else if (uxw x - wTop).toNat < (wInf - wTop).toNat then truncEnds (acInAccF DA D2 (uxw x))
+    else if (uxw x - top).toNat < (wInf - top).toNat then truncEnds (acInAccF DA D2 (uxw x))
     else if uxw x = wInf then (x, x)
     else (ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat,
       ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat)
-  have run : ∀ x, (acnNfInFn KP (acInAccCall DA D2) name).runM m x =
-      if (inRangeIR (v# 1) wOneUp wTop).evalP pool0 (E3 x) = true then
-        endsW m (hlOf m false (acnA m (uxw x) x)).1 (hlOf m false (acnA m (uxw x) x)).2.1
-          (hlOf m false (acnA m (uxw x) x)).2.2 (truncEnds (acInAccF DA D2 (uxw x)))
+  have run : ∀ x, F.runM m x =
+      if (inRangeIR (v# 1) wOneUp top).evalP pool0 (E3 x) = true then
+        endsW m (V x).1 (V x).2.1 (V x).2.2 (truncEnds (acInAccF DA D2 (uxw x)))
       else R x := by
     intro x
-    refine shell_run m _ (by rfl) ?_ ?_ name x (acnHL m x)
+    refine shell_run m _ (by rfl) ?_ ?_ name x (hV x)
       (S := truncEnds (acInAccF DA D2 (uxw x))) (R := R x) (fun d ub lb => ?_) ?_
     · simp only [slowIR, truncEndsIR, Exp.noRnd, acCall_noRnd, Bool.true_and, Bool.and_true]
       rfl
@@ -216,17 +235,16 @@ theorem acosh_nfIn (name : String) (m : Mode) :
         Bool.and_true]
       rfl
     · exact slow_eval (acInAccCall_ir DA D2) _ _ x rfl
-    · rw [acnRest]
+    · rw [acnRest top]
       simp only [R]
       split_ifs <;> rfl
-  have range : ∀ x : Binary64, (inRangeIR (v# 1) wOneUp wTop).evalP pool0 (E3 x) = true ↔
-      0x3ff0000000000001 ≤ (uxw x).toNat ∧ (uxw x).toNat < 0x7fe0000000000000 := fun x =>
-    inRange_eval _ _ _ _ rfl (by decide)
-  have slowR : ∀ x : Binary64, (uxw x - wTop).toNat < (wInf - wTop).toNat ↔
-      0x7fe0000000000000 ≤ (uxw x).toNat ∧ (uxw x).toNat < 0x7ff0000000000000 := by
+  have range : ∀ x : Binary64, (inRangeIR (v# 1) wOneUp top).evalP pool0 (E3 x) = true ↔
+      0x3ff0000000000001 ≤ (uxw x).toNat ∧ (uxw x).toNat < top.toNat := fun x =>
+    inRange_eval _ _ _ _ rfl top0
+  have slowR : ∀ x : Binary64, (uxw x - top).toNat < (wInf - top).toNat ↔
+      top.toNat ≤ (uxw x).toNat ∧ (uxw x).toNat < 0x7ff0000000000000 := by
     intro x
-    rw [BitVec.toNat_sub, show (wInf - wTop).toNat = 0x0010000000000000 by decide,
-      show wTop.toNat = 0x7fe0000000000000 from rfl]
+    rw [BitVec.toNat_sub, BitVec.toNat_sub, show wInf.toNat = 0x7ff0000000000000 from rfl]
     have := (uxw x).isLt
     omega
   have eqw : ∀ (x : Binary64) (w : BitVec 64), uxw x = w ↔ (uxw x).toNat = w.toNat :=
@@ -254,7 +272,7 @@ theorem acosh_nfIn (name : String) (m : Mode) :
     rw [run]
     split_ifs with hc
     · rw [range] at hc
-      exact endsW_enclX m (acn_nk m rfl hc.1 hc.2).2.2 slow
+      exact endsW_enclX m (nk x hc.1 hc.2) slow
     · rw [range] at hc
       simp only [R]
       rw [ite_eq_right (by rw [eqw, o]; omega), ite_eq_left (by rw [slowR]; omega)]
@@ -288,6 +306,10 @@ theorem acosh_nfIn (name : String) (m : Mode) :
       ite_eq_right (by rw [eqw, i]; exact k2)]
     exact ⟨by decide, by decide⟩
 
+theorem acosh_nfIn (name : String) (m : Mode) :
+    AcoshSpec64In ((acnNfInFn KP (acInAccCall DA D2) name).runM m) :=
+  acosh_shellIn name _ m (by decide) (by decide) (acnHL m) fun _ h0 h1 => (acn_nk m rfl h0 h1).2.2
+
 /-! ## `atanh` -/
 
 private theorem atnRest (x : Binary64) :
@@ -306,8 +328,16 @@ private theorem atnRest (x : Binary64) :
     slow_eval (atInAccCall_ir DA D2) (.var _ (.tail (.head _))) (E3 x) x rfl]
   rfl
 
-theorem atanh_nfIn (name : String) (m : Mode) :
-    AtanhSpec64In ((atnNfInFn KP (atInAccCall DA D2) name).runM m) := by
+/-- **`atanh_in`'s shell** around `hl`, which computes an `h`, `l` and `w`. -/
+theorem atanh_shellIn (name title : String) (m : Mode)
+    {hl : Exp [.u64, .u64, .f64] (.tup [.f64, .f64, .f64])} {V : Binary64 → Binary64 × Binary64 × Binary64}
+    (hV : ∀ x, hl.evalM m pool0 (E3 x) = ((V x).1, (V x).2.1, (V x).2.2, ()))
+    (nk : ∀ x, Fin64 x → 0x3e48000000000000 ≤ (axw x).toNat → (axw x).toNat < 0x3ff0000000000000 →
+      NK (V x).1 (V x).2.1 (V x).2.2 (Real.artanh (val x))) :
+    AtanhSpec64In ((Fn1DI.mk name (shellIR title (inRangeIR (v# 0) w27i wOneW) hl
+      (slowIR (atInAccCall DA D2) (v# 7)) (atnRestIR (atInAccCall DA D2)))).runM m) := by
+  set F : Fn1DI := Fn1DI.mk name (shellIR title (inRangeIR (v# 0) w27i wOneW) hl
+      (slowIR (atInAccCall DA D2) (v# 7)) (atnRestIR (atInAccCall DA D2))) with hF
   have inner := Mathri.Asinh.F64.IN.Inst.atanh_inNoFma.sound
   let R : Binary64 → Binary64 × Binary64 := fun x =>
     if (axw x).toNat < 0x3e40000000000000 then endsSF x (F64.bits64 x)
@@ -317,13 +347,12 @@ theorem atanh_nfIn (name : String) (m : Mode) :
     else if (axw x).toNat < 0x3e48000000000000 then truncEnds (atInAccF DA D2 (uxw x))
     else (ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat,
       ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat)
-  have run : ∀ x, (atnNfInFn KP (atInAccCall DA D2) name).runM m x =
+  have run : ∀ x, F.runM m x =
       if (inRangeIR (v# 0) w27i wOneW).evalP pool0 (E3 x) = true then
-        endsW m (hlOf m true (atnA m (uxw x) (axw x))).1 (hlOf m true (atnA m (uxw x) (axw x))).2.1
-          (hlOf m true (atnA m (uxw x) (axw x))).2.2 (truncEnds (atInAccF DA D2 (uxw x)))
+        endsW m (V x).1 (V x).2.1 (V x).2.2 (truncEnds (atInAccF DA D2 (uxw x)))
       else R x := by
     intro x
-    refine shell_run m _ (by rfl) ?_ ?_ name x (atnHL m x)
+    refine shell_run m _ (by rfl) ?_ ?_ name x (hV x)
       (S := truncEnds (atInAccF DA D2 (uxw x))) (R := R x) (fun d ub lb => ?_) ?_
     · simp only [slowIR, truncEndsIR, Exp.noRnd, atCall_noRnd, Bool.true_and, Bool.and_true]
       rfl
@@ -341,14 +370,14 @@ theorem atanh_nfIn (name : String) (m : Mode) :
     fun x w => BitVec.toNat_inj.symm
   have o : wOneW.toNat = 0x3ff0000000000000 := rfl
   have low : ∀ x : Binary64, (axw x).toNat < 0x3e40000000000000 →
-      (atnNfInFn KP (atInAccCall DA D2) name).runM m x =
+      F.runM m x =
         Mathri.Asinh.F64.IN.Inst.atanh_inNoFma.fn.run x := by
     intro x ht
     rw [run, ite_eq_right (by rw [range]; omega)]
     simp only [R, ite_eq_left ht]
     exact (Mathri.Asinh.F64.IN.NoFma.atanh_tiny x (by rw [← axw_toNat]; exact ht)).symm
   have one : ∀ x : Binary64, axw x = wOneW →
-      (atnNfInFn KP (atInAccCall DA D2) name).runM m x =
+      F.runM m x =
         (ExecFloat.Binary.ofNatBits (wInf ^^^ (uxw x &&& 0x8000000000000000#64)).toNat,
           ExecFloat.Binary.ofNatBits (wInf ^^^ (uxw x &&& 0x8000000000000000#64)).toNat) := by
     intro x h
@@ -370,7 +399,7 @@ theorem atanh_nfIn (name : String) (m : Mode) :
     rw [run]
     split_ifs with hc
     · rw [range] at hc
-      exact endsW_enclX m (atn_nk m hx rfl rfl hc.1 hc.2).2 slow
+      exact endsW_enclX m (nk x hx hc.1 hc.2) slow
     · rw [range] at hc
       simp only [R]
       rw [ite_eq_right ht, ite_eq_right (by rw [eqw, o]; omega), ite_eq_left (by omega)]
@@ -395,5 +424,9 @@ theorem atanh_nfIn (name : String) (m : Mode) :
   · have ht : (axw x).toNat < 0x3e40000000000000 := by
       rw [axw_toNat, sp64_zero hx h0]; norm_num
     rw [low x ht]; exact inner.2.2.2.2 x hx h0
+
+theorem atanh_nfIn (name : String) (m : Mode) :
+    AtanhSpec64In ((atnNfInFn KP (atInAccCall DA D2) name).runM m) :=
+  atanh_shellIn name _ m (atnHL m) fun _ hx h0 h1 => (atn_nk m hx rfl rfl h0 h1).2
 
 end Mathri.Asinh.NF

@@ -38,14 +38,14 @@ def odAsFn (name : String) : Fn1D :=
   ⟨name, .note (.rem "For |x| < 2^1022, in the current rounding mode.") <|
     .ite (odLt wOd26 (v# 0)) (.flag .underflow (v# 0) (v# 0))
       (sgnIR (.let_ "a" (.ofBits64 (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)))
-        (.unpack (names := ["T", "X"]) asXIR odFixIR)) (v# 0))⟩
+        (.unpack (names := ["T", "X"]) asXIR odBiasIR)) (v# 0))⟩
 
 /-- `acosh`. -/
 def odAcFn (name : String) : Fn1D :=
   ⟨name, .note (.rem "For |x| < 2^1022, in the current rounding mode: NaN below 1, +0 at 1.") <|
     .ite (.expect (.ult (.isub (.bits64 (v# 0)) (.word 0x3ff0000000000001#64))
         (.word 0x3fdfffffffffffff#64)) true)
-      (.unpack (names := ["T", "X"]) acXIR odFixIR)
+      (.unpack (names := ["T", "X"]) acXIR odBiasIR)
       (.ite (.eq (.bits64 (v# 0)) (.word 0x3ff0000000000000#64)) (.f64 0)
         (.flag .invalid (v# 0) (.ofBits64 (.word 0x7ff8000000000000#64))))⟩
 

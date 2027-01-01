@@ -86,6 +86,7 @@ public import Mathri.Asinh.F64.AnyMode.CrSeries
 public import Mathri.Asinh.F64.AnyMode.CrSpec
 public import Mathri.Asinh.F64.CR.AcoshAcc
 public import Mathri.Asinh.F64.CR.AcoshAccSpec
+public import Mathri.Asinh.F64.CR.AcoshAll
 public import Mathri.Asinh.F64.CR.AcoshFastArg
 public import Mathri.Asinh.F64.CR.AcoshFastReal
 public import Mathri.Asinh.F64.CR.AcoshFastX
@@ -229,6 +230,7 @@ public import Mathri.Asinh.F64.Spec
 public import Mathri.Asinh.F64.AnyMode.OneDiv
 public import Mathri.Asinh.F64.AnyMode.OneDivFn
 public import Mathri.Asinh.F64.AnyMode.OneDivInst
+public import Mathri.Asinh.F64.AnyMode.OneDivIn
 public import Mathri.Asinh.F64.AnyMode.OneDivLog
 public import Mathri.Asinh.F64.AnyMode.OneDivSpec
 public import Mathri.Asinh.F64.AnyMode.RootReal
@@ -1727,6 +1729,7 @@ public import Mathri.Log.F64.CR.FastNear
 public import Mathri.Log.F64.CR.FastDDData
 public import Mathri.Log.F64.CR.FastDDErr
 public import Mathri.Log.F64.CR.FastDDFn
+public import Mathri.Log.F64.CR.FastDDOff
 public import Mathri.Log.F64.CR.FastData
 public import Mathri.Log.F64.CR.FastEnd
 public import Mathri.Log.F64.CR.FastErr
@@ -5137,6 +5140,7 @@ public import Mathri.Sin.F64.CR.LinKernel
 public import Mathri.F64.FixOut
 public import Mathri.F64.Hi26
 public import Mathri.F64.InShellM
+public import Mathri.F64.ModeBias
 public import Mathri.F64.ModeDD
 public import Mathri.F64.ModeEnds
 public import Mathri.F64.ModeNear

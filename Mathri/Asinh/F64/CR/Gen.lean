@@ -1,15 +1,16 @@
 /-
 `mathri_asinh_cr`, `mathri_acosh_cr` and `mathri_atanh_cr`, the correctly rounded binary64 functions: the
-fast paths of `Mathri.Asinh.F64.CR.FastXFn`, `AcoshFastXFn` and `AtanhHalfFn`, each in front of the
-program without one (`Mathri.Asinh.F64.CR.Inst`, kept as the work versions `mathri_<f>_cr_base2`), under
-the axiom of its accurate path. In front of `asinh` and `atanh`, `x` itself for a tiny `x`
+fast paths of `Mathri.Asinh.F64.CR.FastXFn`, `AcoshAll` and `AtanhHalfFn`, each in front of the program
+without one (`Mathri.Asinh.F64.CR.Inst`, kept as the work versions `mathri_<f>_cr_base2`), under the axiom
+of its accurate path. In front of `asinh` and `atanh`, `x` itself for a tiny `x`
 (`Mathri.Asinh.tinyCrFn`). `mathri_atanh_cr_ln`, a work version, is `atanh` on `log`'s own kernel
 (`AtanhFastXFn`). The FMA-free variants are those programs'.
 -/
 module
 
-public import Mathri.Asinh.F64.CR.AcoshFastXFn
+public import Mathri.Asinh.F64.CR.AcoshAll
 public import Mathri.Asinh.F64.CR.AtanhHalfFn
+public import Mathri.Asinh.F64.CR.FastXFn
 public import Mathri.Asinh.F64.CR.Inst
 public import Mathri.Asinh.F64.CR.TinyFn
 

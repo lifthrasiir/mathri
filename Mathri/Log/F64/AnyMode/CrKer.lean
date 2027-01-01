@@ -162,8 +162,8 @@ theorem LCRFront.pre {L : ℝ} {v s t a : Binary64} {Y : ℝ} (F : LCRFront L v 
   ⟨F.fv, F.fs, F.ft, F.fa, F.hv, F.hsg, F.hsb, F.htb, F.hts, F.hM0, F.hvM, F.ha⟩
 
 /-- What the kernel gives: `h`, `l` and `e` for the test, and the error of `h + l`. -/
-structure LCRHL (m : Mode) (P : LFWords) (cE2 : Nat) (v s t a : Binary64) (Y : ℝ) :
-    Prop where
+structure LCRHL (m : Mode) (P : LFWords) (cE2 : Nat) (B φ cE : ℝ) (v s t a : Binary64)
+    (Y : ℝ) : Prop where
   fh : Fin64 (lcrH m s t)
   fl : Fin64 (lcrL m P v s t a)
   fe : Fin64 (lcrE m cE2 v (lcrH m s t))
@@ -176,16 +176,25 @@ structure LCRHL (m : Mode) (P : LFWords) (cE2 : Nat) (v s t a : Binary64) (Y : �
       val (lcrE m cE2 v (lcrH m s t))
   h1 : (2 : ℝ) ^ (-900 : ℤ) ≤ |Y|
   h2 : |Y| ≤ 2 ^ (900 : ℤ)
+  /-- the bounds behind these, for other tests -/
+  hh : RndM (val (lcrH m s t)) (val s + val t)
+  hE : |val (lcrH m s t) + val (lcrL m P v s t a) - Y| ≤
+    (83 / 10 * B + φ) / 2 ^ 53 * (val v * val v) + (1 / 2 ^ 70 + 1 / 2 ^ 72) * |val s + val t|
+  hL : |val (lcrL m P v s t a)| ≤ 103 / 100 * B * (val v * val v) + |val s + val t| / 2 ^ 20
+  e0 : cE * (val v * val v) / 2 ^ 52 * (1 - 1 / 2 ^ 49) +
+    |val s + val t| / 2 ^ 69 * (1 - 1 / 2 ^ 47) ≤ val (lcrE m cE2 v (lcrH m s t))
+  e1 : val (lcrE m cE2 v (lcrH m s t)) ≤
+    cE * (val v * val v) / 2 ^ 51 + |val s + val t| / 2 ^ 68
 
 /-- The test on them. -/
-theorem LCRHL.test {m : Mode} {P : LFWords} {cE2 : Nat} {v s t a : Binary64} {Y : ℝ}
-    (H : LCRHL m P cE2 v s t a Y) :
+theorem LCRHL.test {m : Mode} {P : LFWords} {cE2 : Nat} {B φ cE : ℝ}
+    {v s t a : Binary64} {Y : ℝ} (H : LCRHL m P cE2 B φ cE v s t a Y) :
     lcrEnd m P cE2 v s t a = altNaN64 ∨ IsRound m Y (lcrEnd m P cE2 v s t a) :=
   lcrTest_spec m H.fh H.fl H.fe le_rfl H.he0 H.he1 H.hl H.hH H.hm H.h1 H.h2
 
 /-- The test on `-h` and `-l`, for `-Y`. -/
-theorem LCRHL.testNeg {m : Mode} {P : LFWords} {cE2 : Nat} {v s t a : Binary64} {Y : ℝ}
-    (H : LCRHL m P cE2 v s t a Y) :
+theorem LCRHL.testNeg {m : Mode} {P : LFWords} {cE2 : Nat} {B φ cE : ℝ}
+    {v s t a : Binary64} {Y : ℝ} (H : LCRHL m P cE2 B φ cE v s t a Y) :
     lcrTest m (-lcrH m s t) (-lcrL m P v s t a) (lcrE m cE2 v (lcrH m s t)) = altNaN64 ∨
       IsRound m (-Y) (lcrTest m (-lcrH m s t) (-lcrL m P v s t a) (lcrE m cE2 v (lcrH m s t))) := by
   have eh := val_neg H.fh
@@ -207,7 +216,7 @@ theorem lcrEnd_gen (m : Mode) {P : LFWords} {G0 : ℝ → ℝ} {κ B φ0 cE0 p0 
       φ / 2 ^ 53 * (val v * val v))
     (hY : |val s + val t + val a + G - Y| ≤
       |val s + val t| / 2 ^ 70 + |val s + val t| / 2 ^ 75) :
-    (decodes cE2 (2 * cE / 2 ^ 53) = true → LCRHL m P cE2 v s t a Y) ∧
+    (decodes cE2 (2 * cE / 2 ^ 53) = true → LCRHL m P cE2 B φ cE v s t a Y) ∧
       (m = .down ∨ m = .up ∨ m = .towardZero → ∀ ω : ℝ, val v * val v ≤ |val s + val t| / ω →
         0 < ω → (83 / 10 * (B : ℝ) + φ) / ω ≤ 10 / 24 →
         Fin64 (fixDD m (lcrH m s t) (lcrL m P v s t a)) ∧
@@ -400,8 +409,8 @@ theorem lcrEnd_gen (m : Mode) {P : LFWords} {G0 : ℝ → ℝ} {κ B φ0 cE0 p0 
     rw [wE] at re
     set e := ExecFloat.Binary.fma v2 (d64 cE2) w m with hed
     have eE : lcrE m cE2 v h = e := rfl
-    obtain ⟨e0, e1', em⟩ := lf_widthM (δ := |val h + val l - Y|) (le_trans (by norm_num) hB0) hφ hc hc1 hW0 hW1 rfl hM0 hM1 rv2 rh rw' re c1 c2
-    exact ⟨fh, fl, fe, e0, e1', bl, hH.trans (by norm_num), em, hY1, hY2⟩
+    obtain ⟨e0, e1', em, g1, g2⟩ := lf_widthM (δ := |val h + val l - Y|) (le_trans (by norm_num) hB0) hφ hc hc1 hW0 hW1 rfl hM0 hM1 rv2 rh rw' re c1 c2
+    exact ⟨fh, fl, fe, e0, e1', bl, hH.trans (by norm_num), em, hY1, hY2, rh, c1, c2, g1, g2⟩
   show Fin64 (fixDD m h l) ∧ |val (fixDD m h l) - Y| ≤ ulp Y
   have hM0' := abs_nonneg st
   have hBWM : (B : ℝ) * (val v * val v) ≤ 3 / 4 * (|st| / 24) :=
