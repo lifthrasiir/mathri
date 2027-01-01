@@ -42,6 +42,21 @@ Measured as in [timings.md](timings.md). Black dots are the programs of Mathri, 
 * **The cotangent** is `-tan(π(v + 1/2))` for `v = a - n`, `n` the nearest integer (exact), by the kernel of the binary64 `tanpi`, as a pair. At `v = 0` there is a pole: NaN.
 * **The sum** of the two pairs is made by TwoSum, so that the error is that of the pairs. Next to a zero at negative `x` the two pairs cancel, and the error of each, below `2^-54` in absolute value there, is what remains: this is why the promise is not relative. A relative one would need about `2^-110` there: a search, not used by any proof, found `|ψ(x)|` as small as `2^-54.41`, at `x = -0x1.6ab2ca18e6ce3p+2`.
 
+### Outside round-to-nearest
+
+`Mathri/Special/Digamma/F64/AnyMode/Fn.lean` runs first in the caller's mode, as a change of the mode costs more than the function itself on the Apple M4:
+
+    |x| ≥ 2^-990, -2 < x < 1   ψ(x + 3) - 1/x - 1/(x + 1) - 1/(x + 2)     (without FMA |x| ≥ 2^-480)
+    1 ≤ x < 16                 ψ(x)
+    x ≥ 2^70                   log x
+    x = -1, x ≤ -2^52          NaN
+    otherwise                  undecided: the program above, in round-to-nearest
+
+* `ψ(x + 3)` is a row of the same table, by the FMA-free kernel of the rows of `erf` in any mode (`Mathri.Erf.rowKerM`); the recurrence needs no cotangent, and one path serves both signs.
+* Each of the three reciprocals is a quotient and what it lacks, and they are summed by TwoSum, which in a directed mode loses only `2^-98` of the summands (`t2sM_spec`). For `x ≥ 1` the three are replaced by 0.
+* The result is `y + 2e` with `e` the error of `y = h + l` (`Mathri.F64.fixDD`), which is as good as a rounding to nearest: within an ulp, or `2^-53` next to a zero (`fixR_small`).
+* The row of the positive zero, and sums below `2^-30`, are left undecided: 4% of the `x` in `[-π/2, π/2]`.
+
 ## The binary32 program
 
 `mathri_digammaf_p0` (`Mathri/Special/Digamma/F32/P0/Ker.lean`) works in binary64 and has no FMA. With `a = |x|`:

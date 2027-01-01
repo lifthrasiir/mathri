@@ -14,6 +14,7 @@ All "before" and "after" numbers are estimates of `tools/m4est.py` and `tools/ze
 * `Mathri/Special/Digamma/F32/P0/Gen.lean`, `Mathri/Registry/Special/Digamma.lean`, `docs/digamma.md`: `mathri_digammaf_p0` runs it in round-to-nearest, and tries it first in the directed modes.
 * `Mathri/Special/Digamma/Spec.lean`: a deprecated name.
 * `Mathri/Tgamma/F64/AnyMode/NoFma/{Fn,Inst}.lean`, `Mathri/Registry/AnyNoFma.lean`, `Mathri/Registry.lean`, `docs/tgamma.md`: the program of `tgamma_p0` and `tgamma_p3` for the directed modes also returns NaN for `x <= -2^52`, as a `TryModeN`.
+* `Mathri/Special/Digamma/F64/AnyMode/*.lean` (new), `Mathri/Registry/Special/Digamma.lean`, `docs/digamma.md`: a program of the binary64 `digamma` for the directed modes, by the recurrence `psi(x + 3) - 1/x - 1/(x + 1) - 1/(x + 2)` and the same table.
 
 ## Cells
 
@@ -46,6 +47,22 @@ All "before" and "after" numbers are estimates of `tools/m4est.py` and `tools/ze
 | digammaf_p0:16 | thr | log | RD | — | 20.8 | — | 12.9 | 28.34 / 54.36 |
 | tgamma_p0:1, tgamma_p3:1 | lat | log | RD | 76.3 | 42.1 | 57.9 | 52.0 | 39.03 / 54.57 |
 | tgamma_p0:1, tgamma_p3:1 | thr | log | RD | 67.4 | 31.7 | 47.7 | 39.1 | 28.77 / 41.41 |
+| tgamma_p0:2, tgamma_p3:2 | thr | typical | RD | as before | as before | 29.0 | 38.8 | — / — |
+| tgamma_p0:2, tgamma_p3:2 | thr | log | RD | 106.9 | 30.8 | 48.3 | 27.9 | 28.77 / 41.41 |
+| tgamma_p0:4, tgamma_p3:4 | thr | typical | RD | 55.1 | 25.7 | as before | as before | 45.91 / — |
+| tgamma_p0:4, tgamma_p3:4 | thr | log | RD | 55.3 | 16.5 | as before | as before | 28.77 / — |
+| tgamma_p0:8, tgamma_p3:8 | thr | typical | RD | 33.2 | 25.8 | as before | as before | — / — |
+| tgamma_p0:8, tgamma_p3:8 | thr | log | RD | 33.5 | 14.1 | as before | as before | 28.77 / — |
+| digamma_p0a:1 | lat | typical | RD | 188.1 | 101.9 | 109.6 | 114.2 | 118.61 / — |
+| digamma_p0a:1 | lat | log | RD | 164.2 | 85.0 | 92.6 | 102.7 | 96.86 / — |
+| digamma_p0a:1 | thr | typical | RD | 184.1 | 44.1 | 55.2 | 61.7 | 46.13 / — |
+| digamma_p0a:1 | thr | log | RD | 160.1 | 40.3 | 70.2 | 58.7 | 42.31 / — |
+| digamma_p0a:2 | thr | typical | RD | 126.5 | 41.0 | 62.8 | 48.4 | 46.13 / — |
+| digamma_p0a:2 | thr | log | RD | 111.4 | 46.9 | 70.9 | 58.9 | 42.31 / — |
+| digamma_p0a:4 | thr | typical | RD | 77.6 | 39.6 | 42.3 | 38.9 | 46.13 / — |
+| digamma_p0a:4 | thr | log | RD | 70.1 | 43.3 | 60.2 | 45.7 | 42.31 / — |
+| digamma_p0a:8 | thr | typical | RD | 51.4 | 39.8 | 34.2 | 32.2 | 46.13 / — |
+| digamma_p0a:8 | thr | log | RD | 54.1 | 38.2 | 50.3 | 34.1 | 42.31 / — |
 
 RU and RZ run the same program as RD.
 
@@ -53,4 +70,6 @@ RU and RZ run the same program as RD.
 
 * `trigammaf_p0:1`, M4, latency, log-uniform, directed modes: 1.15 by the estimate; the rounding on the words costs about 10 cycles.
 * `digammaf_p0:1`, M4, latency, log-uniform, directed modes: 1.15 by the estimate, for the same reason.
-* `tgamma_p0`, `tgamma_p3`, M4, log-uniform, directed modes: 1.08 (latency) and 1.10 (throughput) by the estimate. The 2-lane version has the same change, not estimated; at 4 and 8 lanes nothing changed.
+* `tgamma_p0`, `tgamma_p3`, M4, log-uniform, directed modes: 1.08 (latency) and 1.10 (throughput) in scalar code by the estimate. The estimates of the 2, 4 and 8 lanes are of the new program alone, without the 5% of the log-uniform arguments that it leaves to the program of round-to-nearest. The old cells of 2 lanes on the 9700X measure 49 cycles where the estimate is 29 and 48.
+* `digamma_p0a:2`, M4, log-uniform, directed modes: 1.11 by the estimate. 4% of these arguments (`2^4` to `2^70`, `-2^52` to `-2`, below `2^-990`) still change the mode.
+* `digamma_p0a:1`, 9700X, directed modes: the estimate of the latency is 4-11% above the old one, of the throughput between -16% and +12%. The docs measure 92 and 89 cycles for the old throughput, where the estimate is 55 and 70: a change of the mode costs more there than the estimate has.
