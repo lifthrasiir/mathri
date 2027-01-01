@@ -1774,6 +1774,7 @@ public import Mathri.Pi.F32.P0.AnyInst
 public import Mathri.Pow.F64.AnyMode.NoFma.TryEnds
 public import Mathri.Pow.F64.AnyMode.NoFma.TryIn
 public import Mathri.Pow.F64.AnyMode.NoFma.TryInSpec
+public import Mathri.Promise.AltIn
 public import Mathri.Promise.TryInF
 public import Mathri.Real.ArcGeo
 public import Mathri.Real.Log2Red
