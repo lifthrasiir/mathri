@@ -214,15 +214,15 @@ theorem crFn_spec {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {x
   by_cases c1 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < wTinyA.toNat ∨
       0x4086380000000000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63
   · rw [ite_eq_left c1] at run
-    change y = (farCRIR wTinyA.toNat wTinyStep (v# 0)).evalM m _ (.cons x .nil) at run
+    change y = (farCRIR wTinyA.toNat wTinyStep (v# 1)).evalM m _ (.cons x .nil) at run
     rw [farCRIR_evalM (by decide)] at run
+    simp only [Exp.evalM, Env.get] at run
     split_ifs at run with c2 hs
     · have h := emNfCR_spec hm hx h0
       have e : emNfCRF m x = y := by
         rw [run]
         unfold emNfCRF
         rw [abw, ite_eq_left (c2.trans (by decide)), ite_eq_left (show _ < wNfCRTiny.toNat from c2)]
-        rfl
       rwa [e] at h
     · have big := hO.2 (not_lt.2 (c1.resolve_left c2))
       rw [abs_of_nonneg (s1 hs)] at big
