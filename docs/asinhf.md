@@ -88,6 +88,12 @@ On inputs uniform in the exponent over the whole domain the arms in line replace
 
 `p6` of `asinhf` and `atanhf` and `asinhf_p2` are work versions with FMA since. The SPMD versions of `mathri_acoshf_p6` keep its program, which over the whole range is a little faster than `p3`, and those of `mathri_acoshf_p2` theirs, which has less latency than `p0`. In scalar code `mathri_asinhf_cr` and `mathri_acoshf_cr` are faster than `p3`, and the public names run them (on the M4, `asinhf_p0`). The scalar names from `atanhf_p2` to `p15` run `p2`, on the M4 `mathri_atanhf_cr`.
 
+### A difference of two logarithms
+
+With FMA, `mathri_atanhf_cr_diff` ([`Mathri/Asinh/F32/CR/Tab/Diff.lean`](../Mathri/Asinh/F32/CR/Tab/Diff.lean)) is `mathri_atanhf_cr` without its division: for `2^-5 ≤ |x| < 1`, `artanh x = log(1 + x)/2 - log(1 - x)/2` by the kernel of the binary32 logarithms at both arguments, which are exact in binary64. The exponents and table values are subtracted first, `t`, then the two polynomials, `q`, and the result is `rnd((t - 2^-38) + q)` where `rnd((t + 2^-38) + q)` is the same. It takes less latency and a little more throughput, so the scalar `mathri_atanhf_cr` and `_p0` run it on x86 only. Below `2^-12` both return `x + x·2^-26` by one FMA.
+
+`mathri_atanhf_p2_diff` ([`P2/Diff.lean`](../Mathri/Asinh/F32/P2/Diff.lean)) rounds `t + q` from `2^-12` up, within `2.9·10^-12` of the function, and returns `x` below. It is within 4 ulp in every rounding mode with no axiom, no bracket and no test of the mode (the largest error seen is 1.005 ulp, and 0.505 in round-to-nearest), and the scalar names from `mathri_atanhf_p2` up run it. The SPMD versions keep `p2` and `p16` above, which need no gather.
+
 ### Within 4 ulp, on `logf`'s kernel
 
 `mathri_asinhf_p2`, a work version, `mathri_acoshf_p2` and the FMA-free `mathri_atanhf_p2` compute in binary32 arithmetic with FMA (`Mathri/Asinh/F32/P2/Fn.lean`). Their kernel is `mathri_logf_p1`'s ([logf.md](logf.md), [log2f.md](log2f.md#within-2-ulp)), with its reduction, tables and coefficients (`PE` in `Mathri/Log2/F32/P1/Data.lean`), applied to `(vh + vl)·2^adj`, a sum of two binary32 values:
