@@ -15,7 +15,11 @@
 * `Mathri/Registry.lean`: the ladder of `hypot` with FMA and its entries of `tryModes`.
 * `Mathri/Special/Cathetus/F64/AnyMode.lean` (new), `Mathri/Registry/Special/Cathetus.lean`: `cathetus_p0` with FMA in the
   directed modes.
-* `docs/hypot.md`, `docs/cathetus.md`, `Mathri.lean`.
+* `Mathri/Special/Exprel/F64/SqDir.lean`, `SqFast.lean` (new): scalar `sqrt1pm1_p2`, the quotient in front of the older
+  programs, to nearest and in the directed modes.
+* `Mathri/Special/Exprel/F32/P0/Sq.lean`, `SqInst.lean` (new): scalar `sqrt1pm1f_p0` without a division.
+* `Mathri/Registry/Special/Exprel.lean`: their rungs (`rungAt`; the SPMD versions keep the older programs).
+* `docs/hypot.md`, `docs/cathetus.md`, `docs/exprel.md`, `Mathri.lean`.
 
 ## Timings
 
@@ -62,9 +66,28 @@ Estimates of `tools/m4est.py` and `tools/zen5est.py` before and after, in cycles
 | hypot_p45:1 | lat | log | RN | 36.0 | 10.1 | 35.1 | 12.4 | 13.6 metallic / 16.6 core-math |
 | hypot_p45:1 | thr | log | RN | 7.3 | 6.2 | 9.05 | 7.85 | — / 8.12 core-math |
 | hypot_p49:1 | lat | log | RN | 19.0 | 9.4 | 23.1 | 11.8 | 13.6 metallic / 16.6 core-math |
+| sqrt1pm1_p2:1 | lat | typical | RN | 42.9 | 31.1 | 62.7 | 44.2 | — / 56.9 pxfm |
+| sqrt1pm1_p2:1 | thr | typical | RN | 16.4 | 5.0 | 23.76 | 9.05 | 9.34 pxfm / 15.2 pxfm |
+| sqrt1pm1_p2:1 | lat | log | RN | 31.9 | 23.9 | 43.3 | — | 23.1 pxfm / 28.3 pxfm |
+| sqrt1pm1_p2:1 | thr | log | RN | 24.6 | 16.6 | 35.09 | — | 13.7 pxfm / 21.1 pxfm |
+| sqrt1pm1f_p0:1 | lat | typical | RN | 37.1 | 29.0 | 48.2 | 37.0 | 30.2 pxfm / 37.4 pxfm |
+| sqrt1pm1f_p0:1 | thr | typical | RN | 5.0 | 5.0 | 9.05 | 9.02 | — / 9.12 pxfm |
+| sqrt1pm1f_p0:1 | lat | log | RN | 37.1 | 29.0 | 48.4 | 37.3 | 31.3 pxfm / 40.1 pxfm |
+| sqrt1pm1_p2:1 | lat | typical | RD | 70.4 | 31.1 | 91.2 | 44.2 | 47.4 pxfm / 56.9 pxfm |
+| sqrt1pm1_p2:1 | thr | typical | RD | 14.2 | 5.0 | 25.86 | 9.05 | 9.34 pxfm / 15.2 pxfm |
+| sqrt1pm1_p2:1 | lat | log | RD | 37.4 | 25.6 | 55.8 | 31.6 | 23.1 pxfm / 29.3 pxfm |
+| sqrt1pm1_p2:1 | thr | log | RD | 17.6 | 17.3 | 38.17 | 22.35 | 13.6 pxfm / 20 pxfm |
+| sqrt1pm1f_p0:1 | lat | typical | RD | 50.0 | 42.0 | 58.0 | 47.0 | 30.2 pxfm / 37.3 pxfm |
+| sqrt1pm1f_p0:1 | thr | typical | RD | 5.0 | 6.0 | 9.03 | 10.03 | 6.27 pxfm / 9.04 pxfm |
+| sqrt1pm1f_p0:1 | lat | log | RD | 50.1 | 42.1 | 58.5 | 47.5 | 31.4 pxfm / 41.2 pxfm |
 
 ## Gaps left
 
 * `hypot_p0`, `_p1`, `_cr`, log-uniform, 9700X, latency: the far case selects the larger magnitude (`max`), which core-math's
   addition does not; an addition is right only from a gap of 54 binades, and a second test costs more throughput.
-* `hypot_in`, the SPMD `hypot` to nearest on log-uniform inputs, `hypotf` and `sqrt1pm1`: not done yet.
+* `sqrt1pm1f_p0`, directed, latency: the result is rounded to nearest on its words, since a rounding of the mode could miss
+  the promised ulp by the kernel's error.
+* `sqrt1pm1_p2`, log-uniform, M4, throughput: a branch on the size of `x` that no predictor knows; without it the latency
+  would be a third longer.
+* `sqrt1pm1_p2:2`, log-uniform, directed, 9700X: not touched.
+* `hypot_in`, the SPMD `hypot` to nearest on log-uniform inputs, `hypotf`: not done yet.
