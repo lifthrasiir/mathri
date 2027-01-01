@@ -126,7 +126,11 @@ Against CORE-MATH's `cr_exp2m1`, MPFR deciding any disagreement (none): the 4816
 
 ### Another program in the directed modes
 
-With FMA and `|x| < 1021`, `exp2m1` first runs the program of [`expm1`](expm1.md#directed-rounding-modes) in the caller's mode, on `x·ln 2` as a double-double and with the kernel of `exp2_cr` ([`Mathri/Exp2m1/F64/AnyMode/`](../Mathri/Exp2m1/F64/AnyMode/), [why](../DEVELOPING.md#no-change-of-mode-in-the-directed-modes)); `cr` from 2<sup>-56</sup> on.
+With FMA, outside round-to-nearest, `exp2m1` runs the program of [`expm1`](expm1.md#directed-rounding-modes) in the caller's mode on every finite `x` ([`WideInst.lean`](../Mathri/Exp2m1/F64/AnyMode/WideInst.lean), [why](../DEVELOPING.md#no-change-of-mode-in-the-directed-modes)), on `x·ln 2` as a double-double and with the kernel of `exp2_cr`; `cr` from 2<sup>-1021</sup> on. Below 2<sup>-56</sup> the ends compute
+
+* `p0`: `y + 2e` for `y = x·ln 2` and its error `e = fma(x, ln 2, -y)`, faithful in every directed mode (`mulFix_close`, [`WideSpec.lean`](../Mathri/Expm1/F64/AnyMode/WideSpec.lean)); below 2<sup>-960</sup>, where `e` may be no binary64, an integer product or the scaled double-double;
+* the other `pN`: one product;
+* `cr`: the double-double of `x·ln 2`, scaled by 2<sup>540</sup>, with a rounding test of a width `|x|` times the result.
 
 Without FMA, in the directed modes, the `pN` use the kernel of `exp2` in the middle of the range. At `x ≥ 2048` they return positive infinity with overflow and at `x ≤ -2048` they return −1, for finite inputs. The CR and interval programs keep their own tests. From 2<sup>-1021</sup> in magnitude, `cr` tries a rounding test and `_in` a two-ended test. On disagreement they use the mode switch ([`Mathri/Exp2m1/F64/AnyMode/NoFma/`](../Mathri/Exp2m1/F64/AnyMode/NoFma/)).
 

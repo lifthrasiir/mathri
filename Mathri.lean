@@ -3073,6 +3073,7 @@ public import Mathri.Exp2m1.F32.PnKer
 public import Mathri.Exp2m1.F32.Poly
 public import Mathri.Exp2m1.F32.Shell
 public import Mathri.Exp2m1.F64.AnyMode.Inst
+public import Mathri.Exp2m1.F64.AnyMode.WideInst
 public import Mathri.Exp2m1.F64.AnyMode.Ker
 public import Mathri.Exp2m1.F64.AnyMode.NoFma.Fn
 public import Mathri.Exp2m1.F64.AnyMode.NoFma.Inst
@@ -3190,6 +3191,7 @@ public import Mathri.Expm1.F64.AnyMode.Ends
 public import Mathri.Expm1.F64.AnyMode.Exp
 public import Mathri.Expm1.F64.AnyMode.Fn
 public import Mathri.Expm1.F64.AnyMode.Inst
+public import Mathri.Expm1.F64.AnyMode.WideInst
 public import Mathri.Expm1.F64.AnyMode.NoFma.Arm
 public import Mathri.Expm1.F64.AnyMode.NoFma.Base
 public import Mathri.Expm1.F64.AnyMode.NoFma.BaseArm
@@ -3216,6 +3218,8 @@ public import Mathri.Expm1.F64.AnyMode.NoFma.TryInSpec
 public import Mathri.Expm1.F64.AnyMode.Poly
 public import Mathri.Expm1.F64.AnyMode.PolyAux
 public import Mathri.Expm1.F64.AnyMode.Spec
+public import Mathri.Expm1.F64.AnyMode.WideFn
+public import Mathri.Expm1.F64.AnyMode.WideSpec
 public import Mathri.Expm1.F64.CR.AccN
 public import Mathri.Expm1.F64.CR.AccP
 public import Mathri.Expm1.F64.CR.AccPath
@@ -3311,6 +3315,7 @@ public import Mathri.Exp10m1.F32.Range
 public import Mathri.Exp10m1.F32.Red
 public import Mathri.Exp10m1.F32.Small
 public import Mathri.Exp10m1.F64.AnyMode.Inst
+public import Mathri.Exp10m1.F64.AnyMode.WideInst
 public import Mathri.Exp10m1.F64.AnyMode.Ker
 public import Mathri.Exp10m1.F64.AnyMode.NoFma.Fn
 public import Mathri.Exp10m1.F64.AnyMode.NoFma.Inst

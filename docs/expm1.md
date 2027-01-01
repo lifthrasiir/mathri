@@ -188,7 +188,14 @@ Three cold C functions on the word of `x`, each a straight-line program on 32-bi
 
 ## Directed rounding modes
 
-With FMA and `|x| < 708`, `expm1` first runs another program in the caller's mode ([`Mathri/Expm1/F64/AnyMode/`](../Mathri/Expm1/F64/AnyMode/), [why](../DEVELOPING.md#no-change-of-mode-in-the-directed-modes)): the polynomial path below 1/16, and otherwise `exp_cr`'s kernel of the caller's mode with 1 subtracted. The `pN` return its faithful sum, `cr` the rounded one if its test decides, for `|x| ≥ 2^-54`; 1% of the inputs fail, up to 4% of those below 1/16. What follows is about these.
+With FMA, outside round-to-nearest, `expm1` runs another program in the caller's mode on every finite `x` ([`WideInst.lean`](../Mathri/Expm1/F64/AnyMode/WideInst.lean), [why](../DEVELOPING.md#no-change-of-mode-in-the-directed-modes)), no axiom needed. One test of the word `a` of `|x|` leads to the common case, a second separates the rest (`Mathri.Expm1.wideFn`, [`WideFn.lean`](../Mathri/Expm1/F64/AnyMode/WideFn.lean)):
+
+    1/16 ≤ |x| < 708          `exp_cr`'s kernel of the caller's mode, less 1
+    2^-54 ≤ |x| < 1/16        the polynomial path
+    708 ≤ |x|, near overflow  x > 0: (e^(x/2))² for the pN, undecided for cr; x < 0: -1 + 40·2^-100
+    the ends                  |x| < 2^-54, and |x| beyond overflow
+
+The ends, nearly all of a log-uniform vector, have no branch between them: which of the two an input is cannot be predicted. The `pN` select among `x`, `-1` and `+∞`; `cr` adds two selected constants in the mode: `x + 2^-1074`, `-1 + 2^-1074` or `2^1023 + 2^1023`, which round as `e^x - 1` does, or overflow as the mode says. The `pN` return the faithful sum of the middle, `cr` the rounded one if its test decides; 1% of the inputs fail, up to 4% of those below 1/16. `cr` leaves `|x| < 2^-1020` to the mode switch. What follows is about these, and about the inputs its test leaves undecided.
 
 Without FMA, outside round-to-nearest, the `pN` run such a program on every finite `x` with `exp`'s FMA-free kernel of the mode, faithful with no axiom, the square of the kernel on `x/2` next to overflow ([`Mathri/Expm1/F64/AnyMode/NoFma/`](../Mathri/Expm1/F64/AnyMode/NoFma/)). `cr` first tries its rounding test on it, and `_in` first tries a two-ended test on the same double-double, going behind the mode switch where it does not decide.
 
