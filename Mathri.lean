@@ -1452,10 +1452,12 @@ public import Mathri.Compoundn.Spec
 public import Mathri.Cos.F32.CR.CellPoly.Inst
 public import Mathri.Cos.F32.CR.Faithful
 public import Mathri.Cos.F32.CR.Fn
+public import Mathri.Cos.F32.CR.RowCert
 public import Mathri.Cos.F32.CR.RowInst
 public import Mathri.Cos.F32.CR.TMD
 public import Mathri.Cos.F32.CW
 public import Mathri.Cos.F32.CWFn
+public import Mathri.Cos.F32.CrAlt
 public import Mathri.Cos.F32.Fn
 public import Mathri.Cos.F32.NoFma
 public import Mathri.Cos.F32.P0.AnyFn
@@ -3439,6 +3441,7 @@ public import Mathri.F64.Directed
 public import Mathri.F64.EFT
 public import Mathri.F64.EnclNeg
 public import Mathri.F64.Ends
+public import Mathri.F64.Rint
 public import Mathri.F64.TruncMul
 public import Mathri.F64.RaisedMul
 public import Mathri.F64.TwoSum
@@ -3572,6 +3575,8 @@ public import Mathri.IR.LinHorner
 public import Mathri.IR.LinLimb
 public import Mathri.IR.LinMul
 public import Mathri.IR.LinNoFail
+public import Mathri.IR.PrimNear
+public import Mathri.IR.RnDir
 public import Mathri.IR.SL
 public import Mathri.IR.SL.Bound
 public import Mathri.IR.SL.Exact
@@ -4781,6 +4786,7 @@ public import Mathri.Sin.F32.CR.Fn
 public import Mathri.Sin.F32.CR.Kernel
 public import Mathri.Sin.F32.CR.Poly
 public import Mathri.Sin.F32.CR.Row
+public import Mathri.Sin.F32.CR.RowCert
 public import Mathri.Sin.F32.CR.RowData
 public import Mathri.Sin.F32.CR.RowEnt
 public import Mathri.Sin.F32.CR.RowFn
@@ -4794,6 +4800,7 @@ public import Mathri.Sin.F32.CR.Tiny
 public import Mathri.Sin.F32.CR.TMD
 public import Mathri.Sin.F32.CW
 public import Mathri.Sin.F32.CWFn
+public import Mathri.Sin.F32.CrAlt
 public import Mathri.Sin.F32.Fn
 public import Mathri.Sin.F32.NoFma
 public import Mathri.Sin.F32.NoFma.Red20
@@ -6043,6 +6050,9 @@ public import Mathri.Special.Sec.F64.AnyMode.NoFma
 public import Mathri.Special.Sec.F64.AnyMode.NoFmaFn
 public import Mathri.Special.Sinc.F32.P0.Any
 public import Mathri.Special.Sinc.F64.AnyMode.NoFma
+public import Mathri.Sin.F32.AnyMode.Row
+public import Mathri.Sin.F32.AnyMode.RowDir
+public import Mathri.Sin.F32.AnyMode.RowErr
 public import Mathri.Special.Sinc.F64.AnyMode.NoFmaFn
 public import Mathri.Special.Sincpi.F32.P0.Any
 public import Mathri.Special.Trigamma.F32.P0.Any
