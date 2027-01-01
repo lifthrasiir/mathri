@@ -127,7 +127,11 @@ The axiom `Mathri.TMD.atan2pi_in_tmd` ([`Mathri/Atanpi/F64/IN/TMD.lean`](../Math
 
 ### Directed rounding modes
 
-With FMA, `atan2pi` first runs [the program of `atan2`](atan2.md#directed-rounding-modes) for these modes, times `1/π` as a double-double ([`Mathri/Atanpi/F64/AnyMode/`](../Mathri/Atanpi/F64/AnyMode/)), on the same arguments. `cr` leaves the diagonals, whose results are exact, undecided. What follows is about the other arguments of `cr`.
+With FMA, each `_pN` first runs the row kernel of [`atan2`](atan2.md#directed-rounding-modes), with its one division, times `1/π` ([`Atan2RowFn.lean`](../Mathri/Atanpi/F64/AnyMode/Atan2RowFn.lean)). It takes `1/π` in the kernel's double-double, so that one rounding is left, and stays within an ulp for `_p0`.
+
+Below `|y/x| = 2^-54` the result is `(y/x)/π`. `_p4`, `_p6` and `_p13` compute it with two roundings, within 16 ulp. `_p0` needs the second part of the product, so it divides the significands, multiplies there, and scales by a power of two at the end. It leaves the quotients whose scaling could be inexact (exponents apart by 1019 to 1077) undecided, and returns zero for those further apart, whose result is below half the least subnormal number. Above `2^54` the result is next to 1/2, and for negative `x` next to 1. The choice among these does not branch, except that `_p0` branches around its longer quotient, which about a fifth of log-uniform arguments need.
+
+With FMA, `_cr` first runs [the program of `atan2`](atan2.md#directed-rounding-modes) for these modes, times `1/π` as a double-double ([`Mathri/Atanpi/F64/AnyMode/`](../Mathri/Atanpi/F64/AnyMode/)), on the same arguments. `cr` leaves the diagonals, whose results are exact, undecided. What follows is about the other arguments of `cr`.
 
 The no-FMA `_p4` and `_p6` programs take a shortcut on widely separated finite nonzero inputs ([`Atan2Point.lean`](../Mathri/Atanpi/F64/AnyMode/NoFma/Atan2Point.lean)). If the unsigned magnitude word of `x` exceeds that of `y` by more than `61·2^52` and `x > 0`, they compute `(y / x) · 0x1.45f306dc9c883p-2` in the caller's mode. Here `|y/x| ≤ 2^-60`. The error including subnormal rounding is at most 16 ulp ([`Atan2Ratio.lean`](../Mathri/Atanpi/F64/AnyMode/NoFma/Atan2Ratio.lean)). For the same absolute word gap with `|y| > |x|` or `x < 0`, they use the existing shortcut for a magnitude near 1/2 or 1.
 

@@ -30,7 +30,7 @@ theorem km_end {κ F H A₀ C₀ : ℝ} {a b c t C g : Binary64} (A : RowArg κ 
     (hfF : |val fh| ≤ 5 * |F|)
     (hord : val fh = 0 ∨ (1 / 2 ^ 100 ≤ |val fh| ∧ κ * |H| ≤ 0.99 * |val fh| ∧ |F| ≤ 1.2 * |val fh|))
     (hz : |val z - val g * H| ≤ 8 / 2 ^ 52) (hzκ : κ * |val z - val g * H| ≤ 10.4 / 2 ^ 52 * |F|)
-    (hph : |val ph - κ * val z| ≤ 1.01 / 2 ^ 52 * (κ * |val z|) + 1 / 2 ^ 190)
+    (hph : |val ph - κ * val z| ≤ 1.3 / 2 ^ 52 * (κ * |val z|) + 1 / 2 ^ 190)
     (hx : |val x1 - (C₀ + val g * (κ * A₀) - val fh + κ * (val g * H) - val ph)| ≤ |F| / 2 ^ 58)
     (hxs : |val x1| ≤ |F| / 2 ^ 40) :
     Fin64 (kmEnd W m fh ph z x1) ∧ |val (kmEnd W m fh ph z x1) - F| ≤ ulp F := by
@@ -66,13 +66,13 @@ theorem km_end {κ F H A₀ C₀ : ℝ} {a b c t C g : Binary64} (A : RowArg κ 
     linarith only [this, hzκ]
   have hκz0 := mul_nonneg hκ0.le (abs_nonneg (val z))
   have hzF : κ * |val z| ≤ 1.0011 * |F| := by linarith only [hκz, hHF, hF0]
-  have hpb : |val ph| ≤ κ * |val z| * (1 + 1.01 / 2 ^ 52) + 1 / 2 ^ 190 := by
+  have hpb : |val ph| ≤ κ * |val z| * (1 + 1.3 / 2 ^ 52) + 1 / 2 ^ 190 := by
     have := abs_le_of_sub hph
     rw [abs_mul, abs_of_pos hκ0] at this; linarith only [this]
   have hpF : |val ph| ≤ 1.0012 * |F| := by linarith only [hpb, hzF, t190, hF0]
   have hp1 : |val ph| ≤ 1 / 20 := by
     have k1 := mul_le_mul hκ1 hz2 (abs_nonneg _) (by norm_num)
-    have t : (0.0388 : ℝ) * (1 + 1.01 / 2 ^ 52) + 1 / 2 ^ 190 ≤ 1 / 20 := by norm_num
+    have t : (0.0388 : ℝ) * (1 + 1.3 / 2 ^ 52) + 1 / 2 ^ 190 ≤ 1 / 20 := by norm_num
     have k2 := mul_le_mul_of_nonneg_right k1 (show (0 : ℝ) ≤ 1 + 1.01 / 2 ^ 52 by positivity)
     linarith only [hpb, k2, t]
   -- the leading sum

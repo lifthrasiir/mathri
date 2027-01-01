@@ -1055,8 +1055,12 @@ public import Mathri.Atanpi.F64.AccSpecSin
 public import Mathri.Atanpi.F64.AnyMode.ArcFn
 public import Mathri.Atanpi.F64.AnyMode.ArcInst
 public import Mathri.Atanpi.F64.AnyMode.ArcSpec
+public import Mathri.Atanpi.F64.AnyMode.Atan2FarSpec
 public import Mathri.Atanpi.F64.AnyMode.Atan2Fn
 public import Mathri.Atanpi.F64.AnyMode.Atan2Inst
+public import Mathri.Atanpi.F64.AnyMode.Atan2RowFn
+public import Mathri.Atanpi.F64.AnyMode.Atan2RowMain
+public import Mathri.Atanpi.F64.AnyMode.Atan2RowSpec
 public import Mathri.Atanpi.F64.AnyMode.Atan2Spec
 public import Mathri.Atanpi.F64.AnyMode.Cell
 public import Mathri.Atanpi.F64.AnyMode.Fn
