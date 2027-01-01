@@ -19,7 +19,9 @@ F32, `Mathri/Pow/F32/`:
 * `AnyMode/Inst.lean`, `ClampInst.lean`: the instances no name runs any more are gone.
 * `P9/Inst.lean`, `P14/Inst.lean`, `PnLanes.lean`: one vector call for the lanes the binary32 kernel leaves.
 
-Shared: `Mathri/Registry.lean` (the ladders of `pow`, `pown`, `powf`, `powrf`; `tryModes`, `trySplit`), `Mathri.lean` (imports), `docs/pow.md`, `docs/powf.md`, `tools/m4cyc/m4cyc.py` (`mvni` only writes its destination: a false dependency made binary32 lanes look slower).
+Tools: `tools/checklib.py` (the random test of an integer function whose SPMD versions run a program of their own: `pown_p12`, `_p25`), `tools/m4cyc/m4cyc.py` (`mvni` only writes its destination: a false dependency made binary32 lanes look slower).
+
+Shared: `Mathri/Registry.lean` (the ladders of `pow`, `pown`, `powf`, `powrf`; `tryModes`, `trySplit`), `Mathri.lean` (imports), `docs/pow.md`, `docs/powf.md`.
 
 ## Cycles
 
@@ -51,6 +53,14 @@ Before and after are estimates of `tools/m4est.py` and `tools/zen5est.py`; they 
 | pow_p25:1 | thr | typical | RD | 18.7 | 10.4 | 31.67 | 16.07 | 14.8 / — |
 | pow_p25:1 | lat | log | RD | 193.6 | 28.0 | 95.3 | 24.0 | 40.2 / 60.9 |
 | pow_p25:1 | thr | log | RD | 190.4 | 13.3 | 50.84 | 16.46 | 36.9 / 57.4 |
+| pow_p0:2 | lat | typical | RD | 126.0 | 126.0 | 112.0 | 112.0 | — |
+| pow_p0:2 | thr | typical | RD | 17.5 | 18.7 | 28.76 | 28.51 | — |
+| pow_p0:2 | lat | log | RD | 279.5 | 65.3 | 149.5 | 49.5 | — |
+| pow_p0:2 | thr | log | RD | 132.5 | 24.1 | 57.36 | 18.35 | 53.8 / — |
+| pow_p0:4 | lat | typical | RD | 161.0 | 161.0 | 128.8 | 129.1 | — |
+| pow_p0:4 | thr | typical | RD | 17.8 | 18.0 | 17.26 | 17.51 | — |
+| pow_p0:4 | lat | log | RD | 324.0 | 118.2 | 192.5 | 73.4 | — |
+| pow_p0:4 | thr | log | RD | 75.8 | 24.2 | 39.66 | 16.01 | 53.8 / — |
 | pow_p12:2, pow_p25:2 | lat | typical | RD | 126 | 96.0 | 112 | 80.0 | — |
 | pow_p12:2, pow_p25:2 | thr | typical | RD | 17.5 | 12.5 | 28.76 | 18.00 | 14.8 / — |
 | pow_p12:2, pow_p25:2 | lat | log | RD | 281.4 | 47.1 | 122.8 | 41.3 | — |
@@ -121,6 +131,12 @@ Before and after are estimates of `tools/m4est.py` and `tools/zen5est.py`; they 
 `powrf` has the same changes as `powf`, and `powr_p12`, `_p25` that of `pow` in the directed modes; they were not estimated apart.
 
 Slower than before, and still ahead of the libraries: `powf_p0_f64`, `_p7`, `_p14_f64` scalar in the directed modes on inputs of every magnitude, latency only. The branch that decided a tiny or huge `y` there is gone with the long kernel; the throughput gains.
+
+## Tests
+
+The six families of `pow`, `powr`, `pown` and their binary32 versions alone, printed by the library's printer from a registry cut down to them, passed `tools/check_c64.py` and `tools/check_c.py` on this x86-64 machine, with FMA and (`NOFMA=1`) without: MPFR in the four modes, the lanes against the scalar functions, the directed modes. The link of the whole default library was left out, as the rest of it was not printed. `mathri-emit --check` passes on the full registry. Not run: the full print, the differential tests of the printer, AArch64, and any timing on the M4 or the 9700X.
+
+`mathri-emit --check` needs `vm.max_map_count` above the usual 65530 when Lean interprets it: it maps every `.olean`.
 
 ## Gaps left
 
