@@ -28,8 +28,21 @@ Measured as in [timings.md](timings.md). Black dots are the programs of Mathri, 
 
 ## The binary32 program
 
-`mathri_cotpif_p0` (`Mathri/Special/Cotpi/F32/Fn.lean`) is within an ulp off the poles and the zeros, with no axiom
-(`Mathri.Special.Cotpi.F32.cFn_spec`). In binary64, with or without FMA, with one division and no table:
+`mathri_cotpif_p0` is within an ulp off the poles and the zeros in every rounding mode, with no axiom. With FMA it has
+no rounding-mode guard, and runs the rows of `mathri_tanpif_p0` ([the row kernels](pif.md#the-row-kernels)) in scalar
+code, and on lanes in the directed modes ([`Row.lean`](../Mathri/Special/Cotpi/F32/P0/Row.lean), `rowFn_spec` and
+`laneFn_spec`), as `cot(πx) = -tan(π(x + 1/2))`:
+
+    2^-24 ≤ |x| < 2^15        x = K/128 + r exactly; minus the quotient of two linear forms, from row K + 64
+    |x| < 2^-24               (1/π)/x
+    0, |x| ≥ 2^24             (1/π)/±0 = ±∞ of the sign of x
+
+In the directed modes the reduction rounds to nearest by an instruction that does so in every mode, and the value is
+rounded to 24 bits to nearest before the conversion. `r = 0` (the poles and the zeros among them), `2^15 ≤ |x| < 2^24`,
+subnormal `x`, infinities and NaN go to `mathri_cotpif_p0_any`, below.
+
+In round-to-nearest the SPMD versions with FMA, and every version without, run the program of
+`Mathri/Special/Cotpi/F32/Fn.lean` (`Mathri.Special.Cotpi.F32.cFn_spec`), in binary64 with one division and no table:
 
     |x| < 2^24    t = x - round(x)                        exact
                   round(((1/4 - z)·Q(z))/t)               z = t², Q of degree 7; ±∞ selected where t = 0
@@ -40,7 +53,7 @@ rounding is within `2^-26` relatively everywhere (`kV_err` in
 [`Mathri/Special/Cotpi/F32/Ker.lean`](../Mathri/Special/Cotpi/F32/Ker.lean)), and at `±1/2` it is a zero of the sign
 of `t`.
 
-Outside round-to-nearest `mathri_cotpif_p0` runs `mathri_cotpif_p0_any` (`Mathri/Special/Cotpi/F32/Any.lean`, its value in `AnyVal.lean`), without a change of the mode: within an ulp off the poles and the zeros in every mode, the same special values, no axiom (`Mathri.Special.Cotpi.F32.Any.anyFn_spec`).
+Outside round-to-nearest `mathri_cotpif_p0` without FMA runs `mathri_cotpif_p0_any` (`Mathri/Special/Cotpi/F32/Any.lean`, its value in `AnyVal.lean`), without a change of the mode: within an ulp off the poles and the zeros in every mode, the same special values, no axiom (`Mathri.Special.Cotpi.F32.Any.anyFn_spec`).
 
 ## The binary64 program
 
