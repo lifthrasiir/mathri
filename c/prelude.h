@@ -1196,6 +1196,49 @@ static inline MATHRI_ALWAYS_INLINE double mathri_mind(double x, double y) {
 #define mathri_mind(x, y) mathri_seld_ltd(x, y, x, y)
 #endif
 
+/* To nearest (ties to even) whatever the rounding mode, for |x| < 2^(22-s), s a constant; beyond, the result
+   is of no use and no program reads it (Mathri/F32/Nearest.lean):
+   mathri_nearf(x, s), the nearest multiple of 2^-s, a zero with the sign of x;
+   mathri_neari(x, s), that multiple times 2^s, modulo 128.
+   mathri_near24(y): the double y with its significand rounded to 24 bits, a tie away from zero, on its
+   word, so that the conversion to float after it is exact for a normal result (Mathri/F32/Near24.lean).
+   In the register y is in: the way through a general register costs more than the two operations. */
+#if MATHRI_SELECT == 3 && defined(__ARM_NEON)
+#define mathri_nearf(x, s) (vrndns_f32((x) * (float)(1 << (s))) * (1.0f / (float)(1 << (s))))
+#define mathri_neari(x, s) ((uint32_t)vcvtns_s32_f32((x) * (float)(1 << (s))) & 127)
+static inline MATHRI_ALWAYS_INLINE double mathri_near24(double y) {
+  const uint64x2_t v = vaddq_u64(vreinterpretq_u64_f64(vdupq_n_f64(y)), vdupq_n_u64(UINT64_C(0x10000000)));
+  return vgetq_lane_f64(vreinterpretq_f64_u64(vandq_u64(v, vdupq_n_u64(UINT64_C(0xffffffffe0000000)))), 0);
+}
+#else
+#if MATHRI_SELECT == 2
+#define mathri_nearf(x, s) _mm_cvtss_f32(_mm_roundscale_ss(_mm_set_ss(x), _mm_set_ss(x), ((s) << 4) | 8))
+#elif MATHRI_SELECT == 1 && (defined(__SSE4_1__) || defined(__AVX__))
+#define mathri_nearf(x, s) \
+  (_mm_cvtss_f32(_mm_round_ss(_mm_set_ss((x) * (float)(1 << (s))), _mm_set_ss((x) * (float)(1 << (s))), 8)) * \
+   (1.0f / (float)(1 << (s))))
+#else
+static inline float mathri_nearf(float x, int s) {
+  const float y = mathri_fabsf(x) * (float)(1 << s);
+  int32_t n = y < 0x1p22f ? (int32_t)y : 0;
+  const float f = y - (float)n;
+  n += f > 0.5f || (f == 0.5f && (n & 1));
+  return __builtin_copysignf((float)n * (1.0f / (float)(1 << s)), x);
+}
+#endif
+#define mathri_neari(x, s) (mathri_bits(mathri_nearf(x, s) + (float)(3 << (22 - (s)))) & 127)
+#if MATHRI_SELECT == 1 || MATHRI_SELECT == 2
+static inline MATHRI_ALWAYS_INLINE double mathri_near24(double y) {
+  const __m128i v = _mm_add_epi64(_mm_castpd_si128(_mm_set_sd(y)), _mm_set_epi32(0, 0, 0, 0x10000000));
+  return _mm_cvtsd_f64(_mm_castsi128_pd(_mm_and_si128(v, _mm_set_epi32(0, 0, -1, (int)0xe0000000))));
+}
+#else
+static inline MATHRI_ALWAYS_INLINE double mathri_near24(double y) {
+  return mathri_double((mathri_bits64(y) + UINT64_C(0x10000000)) & UINT64_C(0xffffffffe0000000));
+}
+#endif
+#endif
+
 /* v as it was rounded, for a change of its sign: a compiler that takes round-to-nearest for granted
    computes -(a*b + c) as (-a)*b - c (FNMADD of AArch64), -(a*b) as (-a)*b and -(a/b) as (-a)/b, which
    round to the other side in RD and RU, where the programs without a rounding-mode guard run. A
