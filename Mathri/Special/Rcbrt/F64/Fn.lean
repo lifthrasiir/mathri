@@ -89,7 +89,7 @@ private theorem c_val {w : ℕ} {q : ℚ} (h : decodes w q = true) : Fin64 (d64 
   of_decodes h
 
 /-- The nonzero subnormals. -/
-private theorem sub_spec {x : Binary64} (h : Sub (bits64 x)) :
+theorem sub_spec {x : Binary64} (h : Sub (bits64 x)) :
     Fin64 x ∧ val x ≠ 0 ∧ |val x| < 2 ^ (-1022 : ℤ) := by
   have hw := toNatBits_lt64 x
   unfold Sub at h
@@ -106,32 +106,29 @@ theorem normal_of_abs {x : Binary64} (hx : Fin64 x) (h : (2 : ℝ) ^ (-1022 : �
   by_contra hc
   exact absurd h (not_le.2 (abs_val_lt_of_word (not_le.1 hc)))
 
-/-- The subnormals. -/
-private theorem sub_err (b : Bool) {x : Binary64} (h : Sub (bits64 x)) :
-    Fin64 (rV b (bits64 (x * d64 w54)) .d6 * d64 w18) ∧
-      |val (rV b (bits64 (x * d64 w54)) .d6 * d64 w18) - rcbrtR (val x)| ≤ ulp (rcbrtR (val x)) := by
+/-- `Y = x·2^54` for a nonzero subnormal `x`: normal, and its result times `2^18` is the one of `x`, exactly. -/
+theorem sub_scale {x Y : Binary64} (h : Sub (bits64 x)) (fy : Fin64 Y) (vy : val Y = val x * 2 ^ 54) :
+    dNormal (bits64 Y) ∧
+    ∀ r : Binary64, Fin64 r → |val r - rcbrtR (val Y)| ≤ ulp (rcbrtR (val Y)) →
+      Fin64 (r * d64 w18) ∧ val (r * d64 w18) = val r * 2 ^ 18 ∧ |val r * 2 ^ 18| ≤ 2 ^ (1023 : ℤ) ∧
+        |val (r * d64 w18) - rcbrtR (val x)| ≤ ulp (rcbrtR (val x)) := by
   obtain ⟨fx, x0, xs⟩ := sub_spec h
-  obtain ⟨f54, v54⟩ := c_val (show decodes w54 (2 ^ 54) = true by decide +kernel)
   obtain ⟨f18, v18⟩ := c_val (show decodes w18 (2 ^ 18) = true by decide +kernel)
-  push_cast at v54 v18
-  obtain ⟨fy, vy⟩ := Rsqrt.F64.P43.mul_pow2 fx f54 54 v54 (by
-    refine (mul_le_mul_of_nonneg_right xs.le (by positivity)).trans ?_
-    norm_num)
-  have hy : (2 : ℝ) ^ (-1022 : ℤ) ≤ |val (x * d64 w54)| := by
+  push_cast at v18
+  have hy : (2 : ℝ) ^ (-1022 : ℤ) ≤ |val Y| := by
     rw [vy, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 2 ^ 54)]
     exact le_trans (by norm_num)
       (mul_le_mul_of_nonneg_right (abs_ge_of_grid (onGrid_val fx) x0) (by positivity))
   have hn := normal_of_abs fy hy
-  obtain ⟨fr, er⟩ := rV_d6 b hn
+  refine ⟨hn, fun r fr er => ?_⟩
   obtain ⟨-, -, W, V, R⟩ := red hn
   rw [← rcbrtR_scale (val x), ← vy]
-  generalize rV b (bits64 (x * d64 w54)) .d6 = r at *
   have hW := abs_le.1 R.w
   have hv := R.v
-  generalize rcbrtR (val (x * d64 w54)) = y at *
+  generalize rcbrtR (val Y) = y at *
   have g1 := R.h1
   have g2 := R.h2
-  have hya : |y| = |val (rH (bits64 (x * d64 w54)))| * (1 + W) := by
+  have hya : |y| = |val (rH (bits64 Y))| * (1 + W) := by
     rw [hv, abs_mul, abs_of_pos (show 0 < 1 + W by linarith only [hW.1])]
   have p2 : (0 : ℝ) < 2 ^ (400 : ℤ) := two_zpow_pos _
   have p9 : (0 : ℝ) < 2 ^ (-900 : ℤ) := two_zpow_pos _
@@ -148,7 +145,9 @@ private theorem sub_err (b : Bool) {x : Binary64} (h : Sub (bits64 x)) :
   have hr := (abs_le_of_sub er).trans (add_le_add y2 hu)
   obtain ⟨fz, vz⟩ := Rsqrt.F64.P43.mul_pow2 fr f18 18 v18
     ((mul_le_mul_of_nonneg_right hr (by positivity)).trans (by norm_num))
-  refine ⟨fz, ?_⟩
+  refine ⟨fz, vz, ?_, ?_⟩
+  · rw [abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 2 ^ 18)]
+    exact (mul_le_mul_of_nonneg_right hr (by positivity)).trans (by norm_num)
   have e18 : (2 : ℝ) ^ (18 : ℤ) = 2 ^ 18 := by norm_num
   rw [vz, ulp_mul_two_zpow 18 y1' (by
     rw [abs_mul, abs_of_pos (two_zpow_pos 18), e18]
@@ -156,6 +155,35 @@ private theorem sub_err (b : Bool) {x : Binary64} (h : Sub (bits64 x)) :
     linarith only [y1', this, show |y| * 2 ^ 18 = |y| * 262144 by norm_num]), e18, ← sub_mul, abs_mul,
     abs_of_pos (by positivity : (0 : ℝ) < 2 ^ 18)]
   exact mul_le_mul_of_nonneg_right er (by positivity)
+
+/-- The subnormals. -/
+private theorem sub_err (b : Bool) {x : Binary64} (h : Sub (bits64 x)) :
+    Fin64 (rV b (bits64 (x * d64 w54)) .d6 * d64 w18) ∧
+      |val (rV b (bits64 (x * d64 w54)) .d6 * d64 w18) - rcbrtR (val x)| ≤ ulp (rcbrtR (val x)) := by
+  obtain ⟨fx, -, xs⟩ := sub_spec h
+  obtain ⟨f54, v54⟩ := c_val (show decodes w54 (2 ^ 54) = true by decide +kernel)
+  push_cast at v54
+  obtain ⟨fy, vy⟩ := Rsqrt.F64.P43.mul_pow2 fx f54 54 v54 (by
+    refine (mul_le_mul_of_nonneg_right xs.le (by positivity)).trans ?_
+    norm_num)
+  obtain ⟨hn, hr⟩ := sub_scale h fy vy
+  obtain ⟨fr, er⟩ := rV_d6 b hn
+  obtain ⟨f, -, -, e⟩ := hr _ fr er
+  exact ⟨f, e⟩
+
+/-- A finite nonzero value is normal or a nonzero subnormal. -/
+theorem sub_of_not_normal {x : Binary64} (hx : Fin64 x) (h0 : val x ≠ 0) (h1 : ¬ dNormal (bits64 x)) :
+    Sub (bits64 x) := by
+  have hw := toNatBits_lt64 x
+  have z := (val_word_sign x hx).2.2
+  have hlt : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 2 ^ 52 := by
+    by_contra hn
+    exact h1 ((dNormal_iff hw).2 ⟨not_lt.1 hn, sp64_fin_lt hx⟩)
+  have hne : ExecFloat.Binary.toNatBits x % 2 ^ 63 ≠ 0 := fun h => h0 (z.2 h)
+  unfold Sub
+  rw [BitVec.toNat_sub, and_mask63 hw, show (1#64).toNat = 1 from rfl,
+    show (0xfffffffffffff#64).toNat = 2 ^ 52 - 1 from rfl]
+  omega
 
 /-- **The program is within one ulp of `1/∛x`.** -/
 theorem rFn_spec (b : Bool) (slowName name : String) : Spec64 (rFn b slowName name).run 0 := by
@@ -169,22 +197,7 @@ theorem rFn_spec (b : Bool) (slowName name : String) : Spec64 (rFn b slowName na
     split_ifs with h1 h2
     · exact rV_d6 b h1
     · exact sub_err b h2
-    · exfalso
-      refine h1 (normal_of_abs hx ?_)
-      by_contra hc
-      refine h2 ?_
-      have hw := toNatBits_lt64 x
-      have z := (val_word_sign x hx).2.2
-      have hlt : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 2 ^ 52 := by
-        by_contra hn
-        have := (sp64_le (a := 2 ^ 52) le_rfl (not_lt.1 hn))
-        rw [← (sp64_abs hx (not_lt.1 hn)).2.2.2] at this
-        exact hc (le_trans (by unfold wordAbs; norm_num) this)
-      have hne : ExecFloat.Binary.toNatBits x % 2 ^ 63 ≠ 0 := fun h => h0 (z.2 h)
-      unfold Sub
-      rw [BitVec.toNat_sub, and_mask63 hw, show (1#64).toNat = 1 from rfl,
-        show (0xfffffffffffff#64).toNat = 2 ^ 52 - 1 from rfl]
-      omega
+    · exact absurd (sub_of_not_normal hx h0 h1) h2
   · rw [hdiv (by decide) (by decide)]; decide +kernel
   · rw [hdiv (by decide) (by decide)]; decide +kernel
   · rw [hdiv (by decide) (by decide)]; decide +kernel
