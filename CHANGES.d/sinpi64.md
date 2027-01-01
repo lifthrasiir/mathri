@@ -11,6 +11,7 @@
 * `Mathri/Pi/F64/RowFar.lean` (new): what `p0` and `cr` run in round-to-nearest outside `2^-60 ≤ |x| < 2^43`, without the unpredictable branch between tiny and huge.
 * `Mathri/Pi/F64/RowFn.lean`, `RowInst.lean`, `Mathri/Special/Sincospi/F64/P0/Gen.lean`: call it.
 * `Mathri/Pi/F64/AnyMode/NoFma/{Fn,Spec,Prom,Tiny}.lean`, `AnyMode/Spec.lean`: lemmas made public; `piTinyL` with FMA or without.
+* `Mathri/Pi/F64/AnyMode/RowFix.lean` (new): the directed `sinpi_p0` at tiny arguments, by the rounded value of `cr` where its test passes.
 * `Mathri/Pi/F64/AnyMode/RowIn.lean` (new): `sinpi_in` and `cospi_in` with FMA in the caller's mode, on every lane count; `AnyMode/NoFma/In.lean`: its shell on any double-double. `Mathri/Registry.lean`: in `altInsNoFma`; `Mathri/Registry/AnyNoFma.lean`: `insFma`.
 * `Mathri/Emit/Library.lean`: entries of `altInsNoFma` that use FMA, the change of `claude/opt-20270101-asin64` (f263f8dc) word for word.
 * `Mathri/Pi/F64/RowFarIn.lean` (new): `cospi_in` in round-to-nearest off the kernel's range, without the unpredictable branch. `RowShell.lean`, `RowFn.lean`: an interval version may have another program there.
@@ -83,21 +84,21 @@ Every number but those of the last column is an estimate, in cycles, of `tools/m
 | sinpi_cr:1 | lat | log | RD/RU/RZ | 191.6 | 29.1 | 93.9 | 28.2 | 30.6 core-math / 36.0 core-math |
 | sinpi_p7_row:1 | lat | log | RD/RU/RZ | 97.3 | 24.3 | 52.5 | 22.5 | 29.7 metallic / 35.3 metallic |
 | sinpi_p25_row:1 | lat | log | RD/RU/RZ | 97.3 | 24.3 | 52.5 | 22.5 | 29.7 metallic / 35.3 metallic |
-| sinpi_p0:1 | lat | log | RD/RU/RZ | 97.7 | 34.3 | 52.9 | 28.7 | 29.7 metallic / 35.3 metallic |
+| sinpi_p0:1 | lat | log | RD/RU/RZ | 97.7 | 31.2 | 52.9 | 28.8 | 29.7 metallic / 35.3 metallic |
 | sinpi_p2_row:1 | lat | log | RD/RU/RZ | 97.4 | 24.3 | 52.5 | 22.5 | 29.7 metallic / 35.3 metallic |
 | sinpi_cr:1 | thr | log | RN | 22.4 | 8.5 | 35.2 | 15.0 | 19.2 pxfm / 26.4 pxfm |
 | sinpi_cr:1 | thr | log | RD/RU/RZ | 185.8 | 7.0 | 79.0 | 11.8 | 21.6 core-math / 28.8 core-math |
 | sinpi_p2_row:1 | thr | log | RD/RU/RZ | 85.8 | 6.3 | 34.7 | 8.1 | 17.7 apple / 28.6 metallic |
 | sinpi_p25_row:1 | thr | log | RD/RU/RZ | 85.8 | 6.3 | 35.2 | 8.1 | 17.7 apple / 26.6 pxfm |
 | sinpi_p7_row:1 | thr | log | RD/RU/RZ | 85.8 | 6.3 | 35.2 | 8.1 | 17.8 apple / 26.6 pxfm |
-| sinpi_p0:1 | thr | log | RD/RU/RZ | 86.2 | 6.3 | 34.6 | 8.0 | 19.9 metallic / 28.6 metallic |
+| sinpi_p0:1 | thr | log | RD/RU/RZ | 86.2 | 7.0 | 34.6 | 12.9 | 19.9 metallic / 28.6 metallic |
 | sinpi_p26:2 | thr | typical | RD/RU/RZ | 77.1 | 6.9 | 25.5 | 10.0 | 12.4 pxfm / 18.2 pxfm |
 | sinpi_p2:2 | thr | typical | RD/RU/RZ | 79.6 | 6.9 | 25.5 | 10.0 | 17.6 core-math / 28.6 core-math |
 | sinpi_p3:2 | thr | typical | RD/RU/RZ | 77.6 | 6.9 | 25.5 | 10.0 | 17.6 core-math / 28.6 core-math |
 | sinpi_cr:2 | thr | log | RN | 26.8 | 12.0 | 39.3 | 20.7 | 19.2 pxfm / 26.4 pxfm |
 | sinpi_cr:2 | thr | log | RD/RU/RZ | 143.7 | 7.1 | 88.3 | 14.5 | 21.6 core-math / 28.8 core-math |
 | sinpi_p0:2 | thr | log | RN | 23.2 | 6.3 | 30.5 | 10.7 | 19.2 pxfm / 26.4 pxfm |
-| sinpi_p0:2 | thr | log | RD/RU/RZ | 103.2 | 4.3 | 69.1 | 6.9 | 19.9 metallic / 28.8 core-math |
+| sinpi_p0:2 | thr | log | RD/RU/RZ | 103.2 | 8.8 | 69.1 | 16.8 | 19.9 metallic / 28.8 core-math |
 | sinpi_p2:2 | thr | log | RD/RU/RZ | 85.2 | 4.3 | 31.5 | 7.0 | 17.7 apple / 28.6 metallic |
 | sinpi_p3:2 | thr | log | RD/RU/RZ | 85.0 | 4.3 | 31.5 | 7.0 | 17.7 apple / 28.6 metallic |
 | sinpi_p26:2 | thr | log | RD/RU/RZ | 83.5 | 4.3 | 30.2 | 7.0 | 17.7 apple / 26.6 pxfm |
@@ -107,7 +108,7 @@ Every number but those of the last column is an estimate, in cycles, of `tools/m
 | sinpi_cr:4 | thr | log | RN | 29.3 | 11.8 | 41.7 | 15.8 | 19.2 pxfm / 26.4 pxfm |
 | sinpi_cr:4 | thr | log | RD/RU/RZ | 96.7 | 7.6 | 66.9 | 11.8 | 21.6 core-math / 28.8 core-math |
 | sinpi_p0:4 | thr | log | RN | 24.4 | 6.0 | 33.1 | 6.7 | 19.2 pxfm / 26.4 pxfm |
-| sinpi_p0:4 | thr | log | RD/RU/RZ | 95.9 | 4.7 | 96.0 | 6.2 | 19.9 metallic / 28.6 metallic |
+| sinpi_p0:4 | thr | log | RD/RU/RZ | 95.9 | 9.5 | 96.0 | 13.8 | 19.9 metallic / 28.6 metallic |
 | sinpi_p3:4 | thr | log | RD/RU/RZ | 44.6 | 4.4 | 16.3 | 6.1 | 17.7 apple / — |
 | sinpi_p2:4 | thr | log | RD/RU/RZ | 44.7 | 4.4 | 16.2 | 6.1 | 17.7 apple / — |
 | sinpi_p26:4 | thr | log | RD/RU/RZ | 43.6 | 4.4 | 15.6 | 6.1 | 17.7 apple / — |
@@ -116,7 +117,7 @@ Every number but those of the last column is an estimate, in cycles, of `tools/m
 | sinpi_cr:8 | thr | log | RN | 29.5 | 12.6 | 41.9 | 11.1 | 19.2 pxfm / 26.4 pxfm |
 | sinpi_cr:8 | thr | log | RD/RU/RZ | 65.7 | 8.7 | 56.7 | 8.9 | 21.6 core-math / 28.8 core-math |
 | sinpi_p0:8 | thr | log | RN | 23.4 | 6.5 | 32.5 | 6.2 | 19.2 pxfm / 26.4 pxfm |
-| sinpi_p0:8 | thr | log | RD/RU/RZ | 71.7 | 5.8 | 71.0 | 6.5 | 19.9 metallic / 28.6 metallic |
+| sinpi_p0:8 | thr | log | RD/RU/RZ | 71.7 | 11.1 | 71.0 | 10.0 | 19.9 metallic / 28.6 metallic |
 | sinpi_p2:8 | thr | log | RD/RU/RZ | 24.7 | 5.0 | 8.9 | 6.4 | 17.8 apple / — |
 | sinpi_p3:8 | thr | log | RD/RU/RZ | 24.6 | 5.0 | 8.9 | 6.4 | 17.7 apple / — |
 | sinpi_p26:8 | thr | log | RD/RU/RZ | 24.1 | 5.0 | 8.6 | 6.4 | 17.8 apple / — |
@@ -138,7 +139,7 @@ Every number but those of the last column is an estimate, in cycles, of `tools/m
 
 ## Left
 
-* `sinpi_p0:1`, latency, log-uniform, directed modes, M4: 34.3 by the estimate against 29.7 of metallic (1.15). The product below `2^-60` must be faithful in a mode the program does not know: two products and the smaller.
+No cell of the list is above 1.1 by the estimates; none was measured. The closest is `sinpi_p0:1`, latency, log-uniform, directed modes, M4: 31.2 against 29.7 of metallic (1.05). Its 4 and 8 lanes pay for it, 5 cycles in throughput, and stay at about half of the best library.
 
 ## Not tested
 

@@ -4288,6 +4288,7 @@ public import Mathri.Pi.F64.AnyMode.NoFma.Tiny
 public import Mathri.Pi.F64.AnyMode.Prom
 public import Mathri.Pi.F64.AnyMode.Red
 public import Mathri.Pi.F64.AnyMode.RowCr
+public import Mathri.Pi.F64.AnyMode.RowFix
 public import Mathri.Pi.F64.AnyMode.RowFn
 public import Mathri.Pi.F64.AnyMode.RowIn
 public import Mathri.Pi.F64.AnyMode.RowInst

@@ -151,10 +151,11 @@ private theorem weaken_acc {p q : ℤ} (hp : q ≤ p) {y : Binary64} {v : ℝ}
 /-! ## The promises -/
 
 /-- A last step within `2^p` ulps. -/
-private def LastAcc (Z : Binary64 → Binary64 → Binary64) (p : ℤ) : Prop :=
+def LastAcc (Z : Binary64 → Binary64 → Binary64) (p : ℤ) : Prop :=
   ∀ {h l : Binary64} {v : ℝ}, RowNear h l v → Acc64 (some p) (Z h l) v
 
-private theorem sin_alt {f : Fn1D} {p : ℤ} (hf : SinPiSpec64 f.run (some p))
+/-- `sinpi` outside round-to-nearest, from an accurate last step and accurate ends. -/
+theorem sin_alt {f : Fn1D} {p : ℤ} (hf : SinPiSpec64 f.run (some p))
     {T : D1Tab} (hok : T.ok = true) (hcr : d1TabCR T.qs Mathri.Sin.F64.CR.AccTableData.c64T = true)
     {W : List (BitVec 64)} {Q : List (ℚ × ℚ)} (hW : rowsOK W T.ws T.qs Q = true)
     {last : Exp [.f64, .f64, .u32, .f64, .f64, .f64, .f64] .f64} {ends : Exp [.f64] .f64}
@@ -261,7 +262,7 @@ private theorem cos_alt {f : Fn1D} {p : ℤ} (hp : 0 ≤ p) (hf : CosPiSpec64 f.
     · rw [h]; exact h3 x hx
     · exact absurd (anInf_cond hc) hx
 
-private theorem fix_acc {m : Mode} (hd : m = .down ∨ m = .up ∨ m = .towardZero) : LastAcc (fixDD m) 0 := fun H => by
+theorem fix_acc {m : Mode} (hd : m = .down ∨ m = .up ∨ m = .towardZero) : LastAcc (fixDD m) 0 := fun H => by
   refine weaken_acc le_rfl ?_
   rw [zpow_zero, one_mul]
   exact pi_fix hd H.fh H.fl (H.err.trans (mul_le_mul_of_nonneg_right (by norm_num) (abs_nonneg _))) H.hl H.lo
@@ -283,22 +284,6 @@ theorem cospiRowSum_alt64 {f : Fn1D} {p : ℤ} (hp : 2 ≤ p) (hf : CosPiSpec64 
     CosPiSpec64 (f.runAlt64 (cospiRowFn W rowSumIR (.f64 wAnOne) name) wAnInf m) (some p) :=
   cos_alt (le_trans (by norm_num) hp) hf hok hcr hW hm (rowSumIR_last m)
     (fun _ _ _ _ H => weaken_acc hp (sum_acc m H)) name
-
-/-- **`sinpi` within an ulp** outside round-to-nearest. -/
-theorem sinpiRowFix_alt64 {f : Fn1D} (hf : SinPiSpec64 f.run (some 0))
-    {T : D1Tab} (hok : T.ok = true) (hcr : d1TabCR T.qs Mathri.Sin.F64.CR.AccTableData.c64T = true)
-    {W : List (BitVec 64)} {Q : List (ℚ × ℚ)} (hW : rowsOK W T.ws T.qs Q = true) (name : String) (m : Mode) (hm : m.InC) :
-    SinPiSpec64 (f.runAlt64 (sinpiRowFn W fixDDIR piNfOddEnds name) wAnInf m) (some 0) :=
-  sin_alt hf hok hcr hW hm (Z := fixDD m) (fun pool h l ρ => fixDDIR_evalM m pool h l ρ) (piNfOddEnds_evalM m _)
-    (fun hd => fix_acc hd)
-    (fun hd x hx ht h0 => by
-      rw [ite_eq_left ht]
-      exact pnf_acc le_rfl (piNfSmall_spec Real.sin_neg tiny_sin118 hd hx h0 ((piTiny_cond hx).1 ht)))
-    (fun {x} hx h => by
-      by_cases ht : alt64Cond wAnPiTiny x
-      · rw [ite_eq_left ht]
-        exact piNfSmall_zero hx (h.resolve_right (not_not.2 (lt_trans ht (by decide +kernel)))) m
-      · rw [ite_eq_right ht, toNatBits_ofNatBits64 _ (BitVec.isLt _), pnf_zeroW]) name
 
 /-- **`cospi` within an ulp** outside round-to-nearest. -/
 theorem cospiRowFix_alt64 {f : Fn1D} (hf : CosPiSpec64 f.run (some 0))
