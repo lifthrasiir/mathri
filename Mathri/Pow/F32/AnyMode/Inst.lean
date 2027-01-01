@@ -12,7 +12,6 @@ public import Mathri.Pow.F32.AnyMode.Clamp
 import Mathri.Pow.F32.AnyMode.ClampErr
 public import Mathri.Log2.F64.Inst
 public import Mathri.Pow.F32.ClampInst
-public import Mathri.Pow.F32.ShortInst
 public import Mathri.Pow.F32.P9.Inst
 public import Mathri.Pow.F32.P9.NoFma
 public import Mathri.Pow.F32.P14.Inst
@@ -362,12 +361,7 @@ def powrfDir : TryDir := powrfTryDir false "mathri_powrf_cr_any" "Mathri.Pow.F32
 
 /-! ## The instances -/
 
-def powf_p0 : TrySplit := tryPowfSplit ShortInst.powf_p0_f64 (by decide) false "mathri_powf_p0_any"
-  "Mathri.Pow.F32.Any.powf_p0"
-def powrf_p0 : TrySplit := tryPowrfSplit ShortInst.powrf_p0_f64 (by decide) false "mathri_powrf_p0_any"
-  "Mathri.Pow.F32.Any.powrf_p0"
-
-/-! Those of the other accuracies with FMA are in `Mathri.Pow.F32.AnyMode.LiteInst`. -/
+/-! Those of the `pN` with FMA are in `Mathri.Pow.F32.AnyMode.LiteInst`. -/
 
 namespace NoFma
 

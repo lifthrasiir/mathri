@@ -253,7 +253,7 @@ def powfSK (T : List (BitVec 64)) (S : Poly) (E : List (BitVec 64)) : Exp [.f32,
 def powrfSK (T : List (BitVec 64)) (S : Poly) (E : List (BitVec 64)) : Exp [.f32, .f32] .f32 :=
   .let_ "y" (.ext (v# 0)) (.let_ "a" (.bits (v# 2)) (runSK T S E))
 
-private theorem word_ax (x : Binary32) : wordOf x &&& 0x7fffffff#32 = wordOf (ExecFloat.Binary.abs x) := by
+theorem word_ax (x : Binary32) : wordOf x &&& 0x7fffffff#32 = wordOf (ExecFloat.Binary.abs x) := by
   apply BitVec.eq_of_toNat_eq
   have := F32.bits32_lt x
   have e : (wordOf (ExecFloat.Binary.abs x)).toNat = ExecFloat.Binary.toNatBits x % 2 ^ 31 := by

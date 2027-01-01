@@ -5504,8 +5504,8 @@ def tryModes : List TryMode :=
   [Hypot.F64.AnyMode.Inst.p0, Hypot.F64.AnyMode.Inst.p0Scalar, Hypot.F64.AnyMode.Inst.p1,
     Hypot.F64.AnyMode.Inst.p1Scalar, Hypot.F64.AnyMode.NoFma.Inst.p45, Hypot.F64.AnyMode.NoFma.Inst.p49,
     Hypot.F32.AnyMode.Inst.p1, Hypot.F32.AnyMode.Inst.p20,
-    Pow.F32.Any.Lite.powf_p7, Pow.F32.Any.Lite.powf_p9, Pow.F32.Any.Lite.powf_p14, Pow.F32.Any.Lite.powf_p14_f64,
-    Pow.F32.Any.Lite.powrf_p7, Pow.F32.Any.Lite.powrf_p9, Pow.F32.Any.Lite.powrf_p14, Pow.F32.Any.Lite.powrf_p14_f64, Pow.F32.Any.pownf_p0, Pow.F32.Any.pownf_p7,
+    Pow.F32.Any.Lite.powf_p0_f64, Pow.F32.Any.Lite.powf_p7, Pow.F32.Any.Lite.powf_p9, Pow.F32.Any.Lite.powf_p14, Pow.F32.Any.Lite.powf_p14_f64,
+    Pow.F32.Any.Lite.powrf_p0_f64, Pow.F32.Any.Lite.powrf_p7, Pow.F32.Any.Lite.powrf_p9, Pow.F32.Any.Lite.powrf_p14, Pow.F32.Any.Lite.powrf_p14_f64, Pow.F32.Any.pownf_p0, Pow.F32.Any.pownf_p7,
     Pow.F32.Any.pownf_p9, Pow.F32.Any.pownf_p14, Pow.F32.Any.pownf_p14_f64, Rootn.F32.Any.rootnf_p0,
     Rootn.F32.Any.rootnf_p7, Rootn.F32.Any.rootnf_p14, Rootn.F32.Any.rootnf_p14_f64,
     Pow.F64.AnyMode.Early.pow_p0, Pow.F64.AnyMode.Early.pow_p12, Pow.F64.AnyMode.Early.pow_p25,
@@ -5639,8 +5639,6 @@ def library : Entries where
     Hypot.F32.AnyMode.Inst.altDir]
   tryModes := tryModes
   tryModesNoFma := tryModesNoFma ++ Registry.AnyNoFma.tryModes
-  trySplit :=
-    [Pow.F32.Any.powf_p0, Pow.F32.Any.powrf_p0]
   trySplitNoFma :=
     [Pow.F32.Any.NoFma.powf_p0, Pow.F32.Any.NoFma.powf_p7, Pow.F32.Any.NoFma.powf_p14_f64,
      Pow.F32.Any.NoFma.powrf_p0, Pow.F32.Any.NoFma.powrf_p7, Pow.F32.Any.NoFma.powrf_p14_f64]

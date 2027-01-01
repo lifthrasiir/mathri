@@ -4366,6 +4366,7 @@ public import Mathri.Pow.F32.AnyMode.LiteEnd
 public import Mathri.Pow.F32.AnyMode.LiteInst
 public import Mathri.Pow.F32.AnyMode.LiteKer
 public import Mathri.Pow.F32.AnyMode.Log
+public import Mathri.Pow.F32.AnyMode.Near24
 public import Mathri.Pow.F32.AnyMode.Poly
 public import Mathri.Pow.F32.AnyMode.Pown
 public import Mathri.Pow.F32.AnyMode.Scalar
