@@ -101,6 +101,23 @@ three more hold the large arguments. All 118 are in one table of 16 KB for each 
 end of the range, where the scale alone would overflow. The rounding of that last sum is the only one that counts: the error
 before it is a few hundredths of an ulp.
 
+Next to 0 (`a < 2^-30`, with the scale `2^-55`) and from 716 on, which is most of all exponents, the result is the first term of
+the series or `±∞` (`±0` with the scale), and NaN gives NaN: selections on words choose among them, without a branch or a call.
+
+#### Outside round-to-nearest
+
+With FMA, `mathri_i0_p0`, `mathri_i1_p0`, `mathri_i2_p0`, `mathri_i0e_p0` and `mathri_i1e_p0` first run `mathri_i0_p0_any` and the
+like there, without a change of the rounding mode (`Mathri/Special/BesselIn/F64/AnyMode`, `Mathri.TryMode`). They read the same
+tables with the same rows, all in the caller's mode, and differ at the end:
+
+    i0, i1, i2    the pair times e^a = t·(1 + q) from a table of 512 powers of two, for 2^-30 ≤ a < 680
+    i0e, i1e      the sum of the pair
+    then          the residual of that last sum, added twice (`fixDD`), which is faithful in the directed modes
+
+A NaN of theirs means undecided, and then the program of round-to-nearest runs in round-to-nearest: on `[680, 716)`, where the
+scale needs two steps, and for `i2` where `a²/8` is next to the subnormal numbers, `2^-540 ≤ a < 2^-480`. Without FMA the
+directed modes always run that program.
+
 ## The proof
 
 * The Taylor coefficients of `f_n` about a center are moments of `e^(-x(1 - cos t))` (`Mathri/Special/BesselI/Order.lean`),
@@ -113,6 +130,11 @@ before it is a few hundredths of an ulp.
   [`tools/gen_bessel64.py`](../tools/gen_bessel64.py)) bounds both the polynomial's distance to `f_n` and the rounding errors
   of its evaluation. `Mathri/Special/BesselIn/F64/{Main,Scaled}.lean` carry the pair through `a^n`, `√a` and `e^a`,
   `Range.lean` covers the overflow of `i0`, `i1`, `i2` and the subnormal results of `i1`, `i1e` and `i2`.
+* In the directed modes a second check of the same rows (`rowsMOK`, `farMOK` of `Mathri/Special/BesselI/F64/{RowM,FarM}.lean`, run
+  by the kernel in `AnyMode/Cert.lean`) bounds the rounding errors of their evaluation in any mode, at most twice those of
+  round-to-nearest; the distance to `f_n` comes from the certificates above. The pair is then within `206·2^-62` relatively and
+  `t·(1 + q)` within `6·2^-60` of `e^a` (`expTQ_tight`), which leaves the last sum the `2^-54 - 2^-60` it needs (`endM_spec`, `iM_near`, `i0eM_near`,
+  `i1eM_near`).
 
 ## Tests
 
