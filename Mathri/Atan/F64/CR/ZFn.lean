@@ -21,6 +21,7 @@ module
 
 public import Mathri.Atan.F64.CR.XFn
 public import Mathri.Atan.F64.CR.ZTest
+public import Mathri.Atan.F64.Ends
 import Mathri.Atan.F64.FnEval
 
 @[expose] public section
@@ -143,7 +144,7 @@ end
 def atan64ZIR (W : A64CRWords) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64)
     (rest : Exp [.f64] .f64) : Exp [.f64] .f64 :=
   -- [ux, x], then [ax, ux, x]
-  .note (.rem "2^-27 <= |x| < 255 takes the fast first stage, every other x atan_rest.") <|
+  .note (.rem "2^-27 <= |x| < 255 takes the fast first stage, then the two ends, every other x atan_rest.") <|
   .let_ "ux" (.bits64 (v# 0))
   (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.expect (.ult (.isub (v# 0) (.word 0x3e40000000000000#64))
@@ -153,7 +154,7 @@ def atan64ZIR (W : A64CRWords) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64)
       (.let_ "ux" (v# 1) (a64ZSelIR wCy acc (.let_ "a" (.ofBits64 (v# 1)) (a64KZ0IR W))))
       (.let_ "ux" (v# 1)
         (a64ZSelIR wCz acc (.let_ "a" (.ofBits64 (v# 1)) (a64KZIR W F64.XData.Th F64.XData.Tl)))))
-    (.call (ps := [.f64]) (params := ["x"]) "atan_rest" .cold rest (.tcons (v# 2) .tnil))))
+    (endsIR true (.call (ps := [.f64]) (params := ["x"]) "atan_rest" .cold rest (.tcons (v# 2) .tnil)))))
 
 /-! ## The program computes the model -/
 
@@ -190,7 +191,7 @@ theorem atan64ZIR_run (W : A64CRWords) {acc : (Γ : List Ty) → Exp (.u64 :: Γ
     {accF : BitVec 64 → Binary64} (hacc : ArcAccIR acc accF) (rest : Exp [.f64] .f64)
     (name : String) :
     (⟨name, atan64ZIR W acc rest⟩ : Fn1D).run =
-      atan64ZF W accF (fun x => rest.evalP a64XPool (.cons x .nil)) := by
+      atan64ZF W accF (endsF fun x => rest.evalP a64XPool (.cons x .nil)) := by
   funext x
   show (atan64ZIR W acc rest).evalP a64XPool (.cons x .nil) = _
   unfold atan64ZIR atan64ZF
@@ -214,6 +215,6 @@ theorem atan64ZIR_run (W : A64CRWords) {acc : (Γ : List Ty) → Exp (.u64 :: Γ
   · rw [ite_eq_right h]
     refine (a64ite_F _ ?_).trans ?_
     · exact decide_eq_false h
-    · rfl
+    · exact endsIR_eval true _ x rfl
 
 end Mathri.Atan

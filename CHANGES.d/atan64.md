@@ -12,6 +12,7 @@
 * `Mathri/Atanpi/F64/AnyMode/Atan2RowFn.lean`, `Atan2RowSpec.lean`, `Atan2FarSpec.lean`, `Atan2RowMain.lean` (new): `a2pFn` (within an ulp) and `a2pLooseFn` (within 16), `atan2pi` on the same rows.
 * `Mathri/Atanpi/F64/AnyMode/Atan2Inst.lean`: `atan2pi_p0` tries `a2pFn`, `_p4`, `_p6` and `_p13` `a2pLooseFn`, in place of `a2Fn`.
 * `Mathri/Atan2/F64/Far.lean`, `CR/FarFails.lean`: the far quotients of every `atan2` and `atan2pi` in round-to-nearest take one branch, not one on each sign and one on the order. Every value is as before.
+* `Mathri/Atan/F64/Ends.lean`, `Mathri/Atan/F64/Geo/EndsFn.lean` (new), `Mathri/Atan/F64/P0/GeoInst.lean`, `P22/Gen.lean`, `CR/ZFn.lean`, `CR/ZInst.lean`: the scalar `atan_p0`, `_p22` and `_cr` in round-to-nearest take the two ends with no branch between them. Every value is as before.
 * `Mathri/Registry.lean`: `atan_p12` and `atan_p27` in `altModes64`.
 * `Mathri.lean`, `docs/atan.md`, `docs/atan2.md`, `docs/atan2pi.md`.
 
@@ -24,8 +25,11 @@ program behind the same guard in a wrapper, not the printed library. The best li
 |---|---|---|---|---|---|---|---|---|
 | atan_p0:1 | lat | typical | RD, RU, RZ | 68.0 | 64.0 | 79.0 | 69.0 | 60.4 pxfm / no gap |
 | atan_p22:1 | lat | typical | RD, RU, RZ | 68.0 | 64.0 | 79.0 | 69.0 | 60.4 pxfm / no gap |
+| atan_p0:1 | lat | log | RN | 25.5 | 20.9 | 30.6 | 19.8 | 22.0 pxfm / no gap |
 | atan_p0:1 | lat | log | RD, RU, RZ | 69.5 | 20.8 | 49.6 | 19.0 | 21.9 pxfm / 26.8 pxfm |
+| atan_p22:1 | lat | log | RN | 25.4 | 20.8 | 30.5 | 19.7 | 22.0 pxfm / no gap |
 | atan_p22:1 | lat | log | RD, RU, RZ | 69.5 | 20.8 | 49.6 | 19.0 | 21.9 pxfm / 26.8 pxfm |
+| atan_cr:1 | lat | log | RN | 24.8 | 20.7 | 29.7 | 18.9 | 22.0 pxfm / no gap |
 | atan_cr:1 | lat | log | RD, RU, RZ | 51.1 | 26.8 | 64.0 | 23.9 | 24.3 core-math / 27.6 core-math |
 | atan_p0:1 | thr | log | RD, RU, RZ | 59.7 | 6.2 | 36.63 | 8.56 | 17.6 core-math / 25.1 core-math |
 | atan_p22:1 | thr | log | RD, RU, RZ | 59.7 | 6.2 | 36.63 | 8.56 | 17.6 core-math / 25.1 core-math |
@@ -131,7 +135,6 @@ program behind the same guard in a wrapper, not the printed library. The best li
 
 By these estimates, with their ratio to the best libm.
 
-* `atan_p0`, `_p22`, `_cr`, latency, log-uniform, RN, M4: 1.13 to 1.16. Half of the inputs mispredict the branch between tiny and huge.
 * `atan2_cr`, typical: directed modes 1.51 (latency, M4), 1.17 (9700X), 1.39 and 1.26 (throughput); RN throughput on M4 1.25 to 1.38. Not done.
 * `atan2_in`, typical, directed modes: 1.41 (latency), 4.86 (throughput), M4. Not done.
 * `atan2_cr:2`, throughput, log-uniform, RN, 9700X: 1.24.
