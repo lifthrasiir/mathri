@@ -13,7 +13,7 @@ are evaluated in each mode (`fast_spec`).
 -/
 module
 
-public import Mathri.Exp2.F32.CR.FastM
+public import Mathri.Exp2.F32.CR.CellKer
 public import Mathri.Exp2.F32.CR.RedInv
 public import Mathri.Exp2.F32.CR.Tab128
 public import Mathri.Exp2.F32.CR.Tail7
@@ -178,14 +178,13 @@ theorem kF_spec (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hlo : 1 / 256 ≤ 
     (by linarith only [hhi]) ht' hd (exp_le_expm1 hX0) ye
   exact h.trans (mul_le_mul_of_nonneg_right (coeff hlo hhi.le) (abs_nonneg _))
 
-/-- **The fast path rounds correctly**, from the axiom and the checks of the listed inputs. -/
-theorem fast_spec (m : Mode) {near : List (ℕ × ℕ)} {hard : List (ℕ × List ℕ)}
-    (h : HardOK range true kF near hard)
+/-- What the axiom says of the kernel. -/
+theorem fast_cell (m : Mode) {near : List (ℕ × ℕ)}
     (hax : Mathri.TMD.HypCell (fun v => |Real.exp v - 1|) 0x33000000 0x42b17218 near ∧
       Mathri.TMD.HypCell (fun v => |Real.exp v - 1|) 0xb3000000 0xc1900000 near) {x : Binary32}
     (hx : F32.Fin32 x) (hR : range.has (ExecFloat.Binary.toNatBits x) = true)
     (hlo : F32.wordAbs32 range.lo ≤ |F32.val x|) (hhi : |F32.val x| < F32.wordAbs32 range.hi) :
-    F32.IsRound m (Real.exp (F32.val x) - 1) (rndM m (kF m x)) := by
+    CellKer true near x (Real.exp (F32.val x) - 1) (kF m x) := by
   rw [show F32.wordAbs32 range.lo = 1 / 256 by unfold range F32.wordAbs32; norm_num] at hlo
   rw [show F32.wordAbs32 range.hi = 69 / 4 by unfold range F32.wordAbs32; norm_num] at hhi
   have h0 : F32.val x ≠ 0 := fun h => by rw [h, abs_zero] at hlo; norm_num at hlo
@@ -205,10 +204,8 @@ theorem fast_spec (m : Mode) {near : List (ℕ × ℕ)} {hard : List (ℕ × Lis
     rcases Nat.lt_or_ge (ExecFloat.Binary.toNatBits x) (2 ^ 31) with hs | hs
     · exact hax.1 x (by omega) (by omega)
     · exact hax.2 x (by omega) (by omega)
-  refine fast_isRound h hR (v := Real.exp (F32.val x) - 1) (b := 1 / 2 ^ 48)
-    (b' := 159 / 10 / 2 ^ 52)
-    (sgn_iff hx h0 (by rw [sub_neg]; exact Real.exp_lt_one_iff)) hv0 ?_ (by norm_num) (by norm_num)
-    hc yf ye
+  refine ⟨1 / 2 ^ 48, 159 / 10 / 2 ^ 52, sgn_iff hx h0 (by rw [sub_neg]; exact Real.exp_lt_one_iff), hv0, ?_,
+    by norm_num, by norm_num, hc, yf, ye⟩
   -- the range
   have hp := Real.exp_pos (F32.val x)
   have h1 : Real.exp (F32.val x) ≤ 2 ^ (69 : ℤ) := by
@@ -223,6 +220,16 @@ theorem fast_spec (m : Mode) {near : List (ℕ × ℕ)} {hard : List (ℕ × Lis
   refine (abs_sub _ _).trans ?_
   rw [abs_of_pos hp, abs_one]
   refine (add_le_add_left h1 1).trans (by norm_num)
+
+/-- **The fast path rounds correctly**, from the axiom and the checks of the listed inputs. -/
+theorem fast_spec (m : Mode) {near : List (ℕ × ℕ)} {hard : List (ℕ × List ℕ)}
+    (h : HardOK range true kF near hard)
+    (hax : Mathri.TMD.HypCell (fun v => |Real.exp v - 1|) 0x33000000 0x42b17218 near ∧
+      Mathri.TMD.HypCell (fun v => |Real.exp v - 1|) 0xb3000000 0xc1900000 near) {x : Binary32}
+    (hx : F32.Fin32 x) (hR : range.has (ExecFloat.Binary.toNatBits x) = true)
+    (hlo : F32.wordAbs32 range.lo ≤ |F32.val x|) (hhi : |F32.val x| < F32.wordAbs32 range.hi) :
+    F32.IsRound m (Real.exp (F32.val x) - 1) (rndM m (kF m x)) :=
+  (fast_cell m hax hx hR hlo hhi).isRound h hR
 
 /-- **The program**: the fast path in front of a program that keeps the promise in the mode `m`. -/
 theorem fn_spec (m : Mode) {near : List (ℕ × ℕ)} {hard : List (ℕ × List ℕ)}

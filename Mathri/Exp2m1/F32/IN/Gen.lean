@@ -8,11 +8,13 @@ a binary32). Its listed inputs are the exceptions of `mathri_exp2m1f_cr`, their 
 kernel in binary64 arithmetic of `Mathri.Exp2m1.wide2` with the neighbour test comes first in
 round-to-nearest (`Mathri.Expm1.wideInFn`), and needs no axiom. The C runs both without the
 rounding-mode guard (`Mathri.Registry.anyModesIn`).
-Without FMA the same comes first on `Mathri.Exp2m1.wide2N`.
+Without FMA the same comes first on `Mathri.Exp2m1.wide2N`. With FMA the table kernel of `mathri_exp2m1f_cr` comes
+first in the other modes (`Mathri.Exp2m1.F32.IN.DirTab`).
 -/
 module
 
 public import Mathri.Exp2m1.F32.IN.Spec
+public import Mathri.Exp2m1.F32.IN.DirTab
 public import Mathri.Exp2m1.F32.CR.Gen
 public import Mathri.Promise.AnyModeIn
 public import Mathri.Exp2m1.Promise
@@ -41,13 +43,18 @@ def fnNoFma : Mathri.IR.Fn1I := Mathri.Expm1.wideInFn wide2R wide2Hn (wide2NIR M
 theorem specNoFma (m : Mathri.IR.Mode) : Exp2m1Spec32In (fnNoFma.runM m) :=
   wide2NIn_spec Mathri.Exp2.F64.CR.QuickData.tabOK Mathri.Expm1.F64.P9.Tail.tail512 specCell _ _ m
 
+/-- What runs in the other modes, and in round-to-nearest outside the range, with FMA: the table kernel of
+`mathri_exp2m1f_cr` in front of `fnCell`. -/
+def rest : Mathri.IR.Fn1I := DirTab.fn fnCell "exp2m1f_in_cell" fnCell "mathri_exp2m1f_in"
+
 /-- `mathri_exp2m1f_in` with FMA. -/
-def fn : Mathri.IR.Fn1I := Mathri.Expm1.wideInFn wide2R wide2Hn (wide2IR Mathri.Exp2.F64.CR.QuickData.T512) fnCell
-  "exp2m1f_in_cell" "mathri_exp2m1f_in"
+def fn : Mathri.IR.Fn1I := Mathri.Expm1.wideInFn wide2R wide2Hn (wide2IR Mathri.Exp2.F64.CR.QuickData.T512) rest
+  "exp2m1f_in_rest" "mathri_exp2m1f_in"
 
 /-- **`mathri_exp2m1f_in` with FMA keeps its promise in every rounding mode.** -/
 theorem spec (m : Mathri.IR.Mode) : Exp2m1Spec32In (fn.runM m) :=
-  wide2In_spec Mathri.Exp2.F64.CR.QuickData.tabOK Mathri.Expm1.F64.P9.Tail.tail512 specCell _ _ m
+  wide2In_spec Mathri.Exp2.F64.CR.QuickData.tabOK Mathri.Expm1.F64.P9.Tail.tail512
+    (fun m => DirTab.spec_of Mathri.TMD.exp2m1f_cell (specCell m) (specCell m) _ _) _ _ m
 
 /-- The enclosure with FMA. -/
 def certified : CertifiedExp2m1fIn where

@@ -11,7 +11,7 @@ evaluated in each mode (`fast_spec`).
 -/
 module
 
-public import Mathri.Exp2.F32.CR.FastM
+public import Mathri.Exp2.F32.CR.CellKer
 public import Mathri.Exp2.F32.CR.Tab256
 public import Mathri.Exp2.F32.CR.Spec
 import Mathri.F64.ModeRound
@@ -139,6 +139,24 @@ theorem kF_int (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hlo : 1 / 2 ^ 8 ≤
     exact zpow_le_zpow_right₀ (by norm_num) (by omega)) hrf h0
   exact ⟨yf, by unfold kF; rw [yv, tv, hi, Mathri.Real.two_rpow_int]⟩
 
+/-- What the axiom says of the kernel, but for the integers. -/
+theorem fast_cell (m : Mode) {near : List (ℕ × ℕ)} (hax : Mathri.TMD.Exp2fCell near) {x : Binary32}
+    (hx : F32.Fin32 x) (hlo : 1 / 2 ^ 8 ≤ |F32.val x|) (hhi : |F32.val x| < 126) (hi : ¬ ∃ i : ℤ, F32.val x = i) :
+    CellKer false near x ((2 : ℝ) ^ F32.val x) (kF m x) := by
+  have hp := Mathri.Real.two_rpow_pos (F32.val x)
+  obtain ⟨h1, h2⟩ := abs_lt.1 hhi
+  have hv : (2 : ℝ) ^ F32.val x ≤ 2 ^ (126 : ℤ) := by
+    rw [← Mathri.Real.two_rpow_int]; exact Mathri.Real.two_rpow_le (by push_cast; exact h2.le)
+  obtain ⟨yf, ye⟩ := kF_spec m hx hlo hhi
+  have hc := hax x hx (by linarith only [h1]) (by linarith only [h2])
+    ((by norm_num : (1 : ℝ) / 2 ^ 26 ≤ 1 / 2 ^ 8).trans hlo) (fun k hk => hi ⟨k, hk⟩)
+  refine ⟨1 / 2 ^ 49, 3 / 2 ^ 52,
+    by simp only [Bool.false_and, Bool.false_eq_true, iff_false, not_lt]; exact hp.le, hp.ne', ?_,
+    by norm_num, by norm_num, ?_, yf, ?_⟩
+  · rw [abs_of_pos hp]; exact hv.trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num))
+  · rw [abs_of_pos hp]; exact hc
+  · rw [abs_of_pos hp]; exact ye
+
 /-- **The fast path rounds correctly**, from the axiom and the checks of the listed inputs. -/
 theorem fast_spec (m : Mode) {near : List (ℕ × ℕ)} {hard : List (ℕ × List ℕ)}
     (h : HardOK range false kF near hard) (hax : Mathri.TMD.Exp2fCell near) {x : Binary32}
@@ -157,15 +175,7 @@ theorem fast_spec (m : Mode) {near : List (ℕ × ℕ)} {hard : List (ℕ × Lis
     refine rndM_isRound m yf (yv ▸ hp) ?_ hp (by rw [yv])
     rw [yv]; refine hv.trans ?_
     rw [F32.maxR, F32.posMax_eq]; norm_num
-  · obtain ⟨yf, ye⟩ := kF_spec m hx hlo hhi
-    have hc := hax x hx (by linarith only [h1]) (by linarith only [h2])
-      ((by norm_num : (1 : ℝ) / 2 ^ 26 ≤ 1 / 2 ^ 8).trans hlo) (fun k hk => hi ⟨k, hk⟩)
-    refine fast_isRound h hR (v := (2 : ℝ) ^ F32.val x) (b := 1 / 2 ^ 49) (b' := 3 / 2 ^ 52)
-      (by simp only [Bool.false_and, Bool.false_eq_true, iff_false, not_lt]; exact hp.le) hp.ne' ?_
-      (by norm_num) (by norm_num) ?_ yf ?_
-    · rw [abs_of_pos hp]; exact hv.trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num))
-    · rw [abs_of_pos hp]; exact hc
-    · rw [abs_of_pos hp]; exact ye
+  · exact (fast_cell m hax hx hlo hhi hi).isRound h hR
 
 /-- **The program**: the fast path in front of a program that keeps the promise in the mode `m`. -/
 theorem fn_spec (m : Mode) {near : List (ℕ × ℕ)} {hard : List (ℕ × List ℕ)}

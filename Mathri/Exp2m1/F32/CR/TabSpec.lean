@@ -12,7 +12,7 @@ not list; those it lists are evaluated in each mode (`fast_spec`).
 -/
 module
 
-public import Mathri.Exp2.F32.CR.FastM
+public import Mathri.Exp2.F32.CR.CellKer
 public import Mathri.Exp2.F32.CR.Tab128
 public import Mathri.Exp2.F32.CR.Tail7
 public import Mathri.Exp2m1.F32.CR.Tab
@@ -190,6 +190,37 @@ theorem kF_int (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hlo : 1 / 2 ^ 7 ≤
     show val (tail7F m CE2 (teF T7 45 (redS m 7 x)) _ _) = _
     rw [yv, tv, hi, Mathri.Real.two_rpow_int]⟩
 
+/-- What the axiom says of the kernel, but for the integers. -/
+theorem fast_cell (m : Mode) {near : List (ℕ × ℕ)} (hax : Mathri.TMD.Exp2m1fCell near) {x : Binary32}
+    (hx : F32.Fin32 x) (hlo : 1 / 2 ^ 7 ≤ |F32.val x|) (hhi : |F32.val x| < 24) (hi : ¬ ∃ i : ℤ, F32.val x = i) :
+    CellKer true near x ((2 : ℝ) ^ F32.val x - 1) (kF m x) := by
+
+  have h0 : F32.val x ≠ 0 := fun h => by rw [h, abs_zero] at hlo; norm_num at hlo
+  have hp := Mathri.Real.two_rpow_pos (F32.val x)
+  obtain ⟨h1, h2⟩ := abs_lt.1 hhi
+  have hv : (2 : ℝ) ^ F32.val x ≤ 2 ^ (24 : ℤ) := by
+    rw [← Mathri.Real.two_rpow_int]; exact Mathri.Real.two_rpow_le (by push_cast; exact h2.le)
+  have hv1 : |(2 : ℝ) ^ F32.val x - 1| ≤ 2 ^ (25 : ℤ) := by
+    refine (abs_sub _ _).trans ?_
+    rw [abs_of_pos hp, abs_one]
+    exact (add_le_add_left hv 1).trans (by norm_num)
+  have hz : (2 : ℝ) ^ (0 : ℝ) = 1 := Real.rpow_zero 2
+  have hneg : (2 : ℝ) ^ F32.val x - 1 < 0 ↔ F32.val x < 0 := by
+    rw [sub_neg, ← hz]
+    exact Real.rpow_lt_rpow_left_iff (by norm_num)
+  have hv0 : (2 : ℝ) ^ F32.val x - 1 ≠ 0 := by
+    rcases h0.lt_or_gt with hn | hn
+    · exact (hneg.2 hn).ne
+    · have := Mathri.Real.two_rpow_lt hn
+      rw [hz] at this; exact (sub_pos.2 this).ne'
+  obtain ⟨yf, ye⟩ := kF_spec m hx hlo hhi
+  have hc := hax x hx (by linarith only [h1]) (by linarith only [h2]) h0
+    (fun k _ hk => hi ⟨k, hk⟩)
+  unfold Mathri.TMD.exp2m1fCellB at hc
+  rw [ite_eq_right (not_lt.2 ((by norm_num : (1 : ℝ) / 128 = 1 / 2 ^ 7).le.trans hlo))] at hc
+  exact ⟨1 / 2 ^ 47, 11 / 2 ^ 52, sgn_iff hx h0 hneg, hv0,
+    hv1.trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num)), by norm_num, by norm_num, hc, yf, ye⟩
+
 /-- **The fast path rounds correctly**, from the axiom and the checks of the listed inputs. -/
 theorem fast_spec (m : Mode) {near : List (ℕ × ℕ)} {hard : List (ℕ × List ℕ)}
     (h : HardOK range true kF near hard) (hax : Mathri.TMD.Exp2m1fCell near) {x : Binary32}
@@ -225,14 +256,7 @@ theorem fast_spec (m : Mode) {near : List (ℕ × ℕ)} {hard : List (ℕ × Lis
     rcases hv0.lt_or_gt with hn | hn
     · exact rndM_isRound_neg m yf (yv ▸ hn) (abs_le.1 hM).1 hn (by rw [yv])
     · exact rndM_isRound m yf (yv ▸ hn) (abs_le.1 hM).2 hn (by rw [yv])
-  · obtain ⟨yf, ye⟩ := kF_spec m hx hlo hhi
-    have hc := hax x hx (by linarith only [h1]) (by linarith only [h2]) h0
-      (fun k _ hk => hi ⟨k, hk⟩)
-    unfold Mathri.TMD.exp2m1fCellB at hc
-    rw [ite_eq_right (not_lt.2 ((by norm_num : (1 : ℝ) / 128 = 1 / 2 ^ 7).le.trans hlo))] at hc
-    exact fast_isRound h hR (v := (2 : ℝ) ^ F32.val x - 1) (b := 1 / 2 ^ 47) (b' := 11 / 2 ^ 52)
-      (sgn_iff hx h0 hneg) hv0 (hv1.trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num)))
-      (by norm_num) (by norm_num) hc yf ye
+  · exact (fast_cell m hax hx hlo hhi hi).isRound h hR
 
 /-- **The program**: the fast path in front of a program that keeps the promise in the mode `m`. -/
 theorem fn_spec (m : Mode) {near : List (ℕ × ℕ)} {hard : List (ℕ × List ℕ)}

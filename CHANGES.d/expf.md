@@ -12,11 +12,15 @@ New modules:
 * `Mathri/F32/Squeeze.lean`, `Mathri/Expm1/F32/QuickLin.lean`: a rounding known from both sides; the block for a tiny or a large `x`.
 * `Mathri/{Expm1,Exp2m1,Exp10m1}/F32/P0/AnySpec.lean`, `…/F32/QuickInst.lean`: the scalar `cr`, `p0` (round-to-nearest, and every mode) and `p14` with that block.
 * `Mathri/{Expm1,Exp2m1,Exp10m1}/F32/CR/GenVec.lean`: the SPMD `cr`, its slow path as vector code.
+* `Mathri/Exp2/F32/CR/CellKer.lean`: what the axiom says of a table kernel's value, and the ends of the interval from it.
+* `Mathri/Exp2/F32/IN/DirFn.lean`, `Mathri/{Exp2,Exp,Expm1,Exp2m1}/F32/IN/DirTab.lean`: `_in` in the directed modes on the table of `cr`.
 
 Changed:
 
 * `Mathri/{Exp2,Exp,Exp10}/F32/P0/GenDir.lean`, `…/F32/QuickInst.lean`: without the FMA programs that the new ones replace.
 * `Mathri/Expm1/F32/DirFast.lean`, `Mathri/{Expm1,Exp2m1,Exp10m1}/F32/P0/GenTab.lean`: `_p0_tab_dir` with its slow path in place.
+* `Mathri/{Exp2,Exp,Exp10,Expm1,Exp2m1,Exp10m1}/F32/CR/TabSpec.lean`: `fast_cell`, split from `fast_spec`.
+* `Mathri/{Exp2,Exp}/F32/IN/GenTab.lean`, `Mathri/{Expm1,Exp2m1}/F32/IN/Gen.lean`: run `DirTab`. `MathriTMD.lean`: two calls take the axiom's statement.
 * `Mathri/Exp2m1/F32/P0/DirSpec.lean`: two lemmas public.
 * `Mathri/Registry.lean`: the above; `progAx`, a rung whose theorem rests on an axiom. `mathri_{expm1f,exp2m1f,exp10m1f}_cr_cp` serve nothing now and are not registered.
 * `Mathri/Registry/Tables.lean` (one table), `Mathri.lean`.
@@ -258,16 +262,65 @@ Cycles, latency (`lat`) or per element (`thr`). "Before" is the estimate of `too
 | `exp10m1f` cr:16 | thr | log | RD, RU, RZ | 6.5 (7.9) | 7.2 | 5.1 (5.8) | 4.8 | — / — |
 | `exp10m1f` p0, p4, p14:16 | thr | typical | RD, RU, RZ | 5.0 (4.4) | 5.6 | 3.2 (4.0) | 2.9 | — / — |
 | `exp10m1f` p0, p4, p14:16 | thr | log | RD, RU, RZ | 35.8 (27.0) | 7.3 | 37.7 (35.3) | 4.9 | 19.24 pxfm / 30.05 pxfm |
+| `exp2f_in`:1 | lat | typical | RN | 58.0 (50.0) | 58.0 | 48.0 (50.2) | 48.0 | — / — |
+| `exp2f_in`:1 | thr | typical | RN | 8.5 (9.0) | 8.4 | 12.2 (11.4) | 12.2 | — / — |
+| `exp2f_in`:1 | lat | log | RN | 28.5 (29.1) | 28.5 | 24.7 (48.6) | 24.7 | — / — |
+| `exp2f_in`:1 | thr | log | RN | 11.8 (10.5) | 11.7 | 13.2 (39.8) | 13.2 | — / — |
+| `exp2f_in`:1 | lat | typical | RD, RU, RZ | 74.0 (69.2) | 49.4 | 71.0 (75.6) | 45.8 | 55.9 core-math / 55.8 core-math |
+| `exp2f_in`:1 | thr | typical | RD, RU, RZ | 11.6 (10.6) | 7.4 | 16.0 (20.0) | 10.7 | — / 14.4 core-math |
+| `exp2f_in`:1 | lat | log | RD, RU, RZ | 29.5 (29.9) | 28.8 | 24.8 (45.0) | 24.1 | — / — |
+| `exp2f_in`:1 | thr | log | RD, RU, RZ | 10.1 (9.7) | 11.2 | 12.2 (29.9) | 11.9 | — / — |
+| `exp2f_in`:4 | thr | typical | RD, RU, RZ | 8.3 (9.4) | 5.6 | 10.6 (10.9) | 6.5 | — / — |
+| `exp2f_in`:4 | thr | log | RD, RU, RZ | 7.9 (8.1) | 8.0 | 7.8 (11.0) | 8.3 | — / — |
+| `exp2f_in`:8 | thr | typical | RD, RU, RZ | 7.9 (8.7) | 5.7 | 6.5 (6.2) | 4.1 | — / — |
+| `exp2f_in`:8 | thr | log | RD, RU, RZ | 6.6 (8.6) | 8.8 | 6.4 (6.6) | 8.0 | — / — |
+| `expf_in`:1 | lat | typical | RN | 62.0 (55.0) | 62.0 | 53.0 (55.8) | 53.0 | — / — |
+| `expf_in`:1 | thr | typical | RN | 9.3 (9.0) | 9.2 | 14.0 (12.1) | 14.0 | — / — |
+| `expf_in`:1 | lat | log | RN | 29.0 (29.6) | 29.0 | 25.2 (49.7) | 25.2 | — / — |
+| `expf_in`:1 | thr | log | RN | 11.8 (10.5) | 11.8 | 13.3 (39.8) | 13.3 | — / — |
+| `expf_in`:1 | lat | typical | RD, RU, RZ | 80.0 (74.4) | 51.0 | 77.0 (80.0) | 47.0 | — / 63.9 core-math |
+| `expf_in`:1 | thr | typical | RD, RU, RZ | 13.0 (11.1) | 7.0 | 17.4 (21.1) | 10.0 | — / 13.2 llvm-libc |
+| `expf_in`:1 | lat | log | RD, RU, RZ | 30.2 (30.4) | 28.2 | 25.3 (45.8) | 23.8 | — / — |
+| `expf_in`:1 | thr | log | RD, RU, RZ | 10.3 (9.6) | 11.0 | 12.2 (30.8) | 12.0 | — / — |
+| `expf_in`:4 | thr | typical | RD, RU, RZ | 8.7 (10.0) | 5.0 | 11.3 (11.7) | 5.0 | — / — |
+| `expf_in`:4 | thr | log | RD, RU, RZ | 7.9 (8.3) | 8.2 | 7.9 (11.2) | 10.1 | — / — |
+| `expf_in`:8 | thr | typical | RD, RU, RZ | 8.4 (9.1) | 4.9 | 6.5 (6.6) | 3.2 | — / — |
+| `expf_in`:8 | thr | log | RD, RU, RZ | 6.9 (8.8) | 8.8 | 6.5 (6.9) | 8.1 | — / — |
+| `expm1f_in`:1 | lat | typical | RN | 54.3 (52.6) | 54.2 | 48.1 (51.6) | 47.7 | — / — |
+| `expm1f_in`:1 | thr | typical | RN | 8.1 (8.2) | 8.0 | 12.6 (14.1) | 12.5 | — / — |
+| `expm1f_in`:1 | lat | log | RN | 30.4 (30.3) | 30.5 | 26.2 (41.8) | 27.1 | — / — |
+| `expm1f_in`:1 | thr | log | RN | 12.1 (10.9) | 12.9 | 13.8 (32.2) | 14.7 | — / — |
+| `expm1f_in`:1 | lat | typical | RD, RU, RZ | 89.0 (83.8) | 52.4 | 91.0 (96.2) | 51.8 | 76.1 llvm-libc / 78.4 core-math |
+| `expm1f_in`:1 | thr | typical | RD, RU, RZ | 18.5 (14.4) | 9.4 | 26.9 (29.1) | 12.8 | — / 19.2 llvm-libc |
+| `expm1f_in`:1 | lat | log | RD, RU, RZ | 32.6 (31.3) | 30.9 | 28.0 (44.4) | 27.2 | — / — |
+| `expm1f_in`:1 | thr | log | RD, RU, RZ | 13.0 (11.7) | 13.3 | 14.2 (31.8) | 14.1 | — / — |
+| `expm1f_in`:4 | thr | typical | RD, RU, RZ | 13.1 (14.5) | 7.6 | 13.7 (13.5) | 8.4 | — / — |
+| `expm1f_in`:4 | thr | log | RD, RU, RZ | 14.2 (14.9) | 12.3 | 12.3 (15.0) | 10.3 | — / — |
+| `expm1f_in`:8 | thr | typical | RD, RU, RZ | 12.2 (13.2) | 7.0 | 8.5 (8.0) | 5.3 | — / — |
+| `expm1f_in`:8 | thr | log | RD, RU, RZ | 12.3 (13.4) | 11.3 | 9.8 (10.2) | 9.6 | — / — |
+| `exp2m1f_in`:1 | lat | typical | RN | 52.6 (52.4) | 52.5 | 46.9 (50.7) | 46.7 | — / — |
+| `exp2m1f_in`:1 | thr | typical | RN | 7.5 (7.3) | 8.6 | 11.5 (13.9) | 11.5 | — / — |
+| `exp2m1f_in`:1 | lat | log | RN | 49.1 (46.5) | 50.4 | 52.5 (56.4) | 54.5 | — / — |
+| `exp2m1f_in`:1 | thr | log | RN | 25.7 (25.2) | 27.1 | 38.4 (38.1) | 39.8 | — / — |
+| `exp2m1f_in`:1 | lat | typical | RD, RU, RZ | 80.1 (76.0) | 48.6 | 81.2 (84.4) | 50.0 | — / 73.5 llvm-libc |
+| `exp2m1f_in`:1 | thr | typical | RD, RU, RZ | 13.5 (12.2) | 8.5 | 21.0 (22.6) | 13.8 | — / 18.9 llvm-libc |
+| `exp2m1f_in`:1 | lat | log | RD, RU, RZ | 53.6 (51.4) | 53.1 | 58.2 (63.1) | 58.0 | — / — |
+| `exp2m1f_in`:1 | thr | log | RD, RU, RZ | 21.4 (20.9) | 22.5 | 33.0 (29.9) | 33.9 | — / — |
+| `exp2m1f_in`:4 | thr | typical | RD, RU, RZ | 12.3 (12.8) | 7.4 | 11.8 (12.1) | 8.4 | — / — |
+| `exp2m1f_in`:4 | thr | log | RD, RU, RZ | 11.3 (12.4) | 11.4 | 10.0 (12.1) | 10.5 | — / — |
+| `exp2m1f_in`:8 | thr | typical | RD, RU, RZ | 10.3 (11.8) | 6.9 | 7.7 (7.8) | 5.5 | — / — |
+| `exp2m1f_in`:8 | thr | log | RD, RU, RZ | 11.0 (11.8) | 10.9 | 8.3 (8.4) | 7.9 | — / — |
 
 ## Slower than before
 
 * `exp2f`, `expf`, `exp10f` scalar in round-to-nearest on log-uniform inputs: 1–3 cycles of latency more, and `p0` up to 1.9 cycles per element more. Still ahead of every library there.
 * `exp2f`, `exp10f` `_p0_dir` with 8 and 16 lanes on log-uniform inputs: up to 2.2 cycles per element more; the typical domain gains.
 * `expm1f_cr` scalar, throughput on the 9700X: 6.5 → 7.7 by the estimate, with the same fast path; not measured.
+* `exp2m1f_in` scalar in round-to-nearest, typical throughput on the M4: 7.5 → 8.6 by the estimate (the same fast path in a larger function; the 9700X estimate does not move). Not measured.
+* `exp2f_in`, `expf_in` with 8 lanes in the directed modes on log-uniform inputs: up to 2.2 cycles per element more; the typical domain gains 2.2–3.5.
 
 ## Gaps left
 
 * `exp2f_p0`, `expf_p0`, `exp10f_p0` scalar throughput, typical, on the M4 (5.0 against Apple's 4.01, all modes): the kernel needs the operations it has; the estimator cannot tell 4 from 5.
 * `exp2f_p0` scalar latency, typical (33.3 against core-math's 30.4 on the M4, 31.5 against 30.4 on the 9700X): within the noise, or just outside it.
-* `exp2f_in`, `expf_in`, `expm1f_in`, `exp2m1f_in` scalar, typical, directed modes: not done.
 * `exprelf_p0` scalar latency (1.10–1.21 times gsl's): not done.
