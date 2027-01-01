@@ -75,9 +75,10 @@ theorem odFixIR_evalM (m : Mode) (pool : Nat → Binary32) {Γ : List Ty} (X T :
 def sgnIR {Γ : List Ty} (y x : Exp Γ .f64) : Exp Γ .f64 :=
   .ofBits64 (.xor (.bits64 y) (.and (.bits64 x) (.word 0x8000000000000000#64)))
 
-/-- The test on `[a, t, s, v, …]`, with the sign of `x`, the second variable after `[X, T]`. -/
-def odTestEndIR {Γ : List Ty} : Exp (OdCtx (.f64 :: .f64 :: Γ)) .f64 :=
-  .note (.rem "\nh + l ~ log(X + T) from s (table, exponent), t, a (low part) and a polynomial in v") <|
+/-- `h`, `l` and `e` on `[a, t, s, v, …]`, for `fin` on `[e, l, v2, l0, h, a, t, s, v, …]`. -/
+def odHLIR {Γ : List Ty} {t : Ty} (fin : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: OdCtx Γ) t) :
+    Exp (OdCtx Γ) t :=
+  .note (.rem "\nh + l ~ log(X + T) from s (table, exponent), t, a (low part) and a polynomial in v, within e") <|
   .let_ "h" (.add64 (v# 2) (v# 1))
   -- l0: [h, a, t, s, v, …]
   (.let_ "l0" (.add64 (.add64 (.sub64 (v# 3) (v# 0)) (v# 2)) (v# 1))
@@ -93,24 +94,40 @@ def odTestEndIR {Γ : List Ty} : Exp (OdCtx (.f64 :: .f64 :: Γ)) .f64 :=
   -- e: [l, v2, l0, h, a, t, s, v, …]
   (.let_ "e" (.fma64 (v# 1) (.f64 wOdE) (.mul64 (.ofBits64 (.and (.bits64 (v# 3))
       (.word 0x7fffffffffffffff#64))) (.f64 lcrW69)))
+    fin))))
+
+/-- What follows `h`, `l` and `e` sees them, and what stands before `[X, T]`. -/
+theorem odHLIR_evalM (m : Mode) (pool : Nat → Binary32) {Γ : List Ty} {t : Ty}
+    {fin : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: OdCtx Γ) t} {r : t.denote} (X T : Binary64) (ρ : Env Γ)
+    (hf : ∀ v2 l0 a t s v d lo s' kf v' iw kk u ix, fin.evalM m pool
+      (.cons (odE m X) (.cons (odL m X T) (.cons v2 (.cons l0 (.cons (odH m X) (.cons a (.cons t (.cons s
+        (.cons v (.cons d (.cons lo (.cons s' (.cons kf (.cons v' (.cons iw (.cons kk (.cons u (.cons ix
+          (.cons X (.cons T ρ)))))))))))))))))))) = r) :
+    (lcrDDIR odP (odHLIR fin)).evalM m pool (.cons X (.cons T ρ)) = r := by
+  rw [lcrDDIR_evalM, ← hf]
+  simp only [odHLIR, Exp.evalM, Env.get]
+  rfl
+
+/-- The test, with the sign of `x`, the second variable after `[X, T]`. -/
+def odTestEndIR {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: OdCtx (.f64 :: .f64 :: Γ)) .f64 :=
   -- [e, l, v2, l0, h, a, t, s, v, …], `x` at 21
-  (.note (.rem "Rounding test on the result with its sign: lb and ub are h + l moved down and up by more \
-      than its\nerror. If they differ, return NaN (undecided).") <|
-   .let_ "hs" (sgnIR (v# 4) (v# 21))
+  .note (.rem "Rounding test on the result with its sign: lb and ub are h + l moved down and up by more \
+      than its error.\nIf they differ, return NaN (undecided).") <|
+  .let_ "hs" (sgnIR (v# 4) (v# 21))
   (.let_ "ls" (sgnIR (v# 2) (v# 22))
   -- [ls, hs, e, …]
   (.let_ "lb" (.add64 (v# 1) (.sub64 (v# 0) (v# 2)))
   (.let_ "ub" (.add64 (v# 2) (.add64 (v# 1) (v# 3)))
     (.ite (.eq (.bits64 (v# 1)) (.bits64 (v# 0))) (v# 1)
-      (.ofBits64 (.word 0x7ff8000000000000#64)))))))))))
+      (.ofBits64 (.word 0x7ff8000000000000#64))))))
 
 /-- `odTest` on `[X, T, a, x]`. -/
-def odTestIR {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64 := lcrDDIR odP odTestEndIR
+def odTestIR {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64 :=
+  lcrDDIR odP (odHLIR odTestEndIR)
 
 theorem odTestIR_evalM (m : Mode) (pool : Nat → Binary32) {Γ : List Ty} (X T a x : Binary64) (ρ : Env Γ) :
     odTestIR.evalM m pool (.cons X (.cons T (.cons a (.cons x ρ)))) = odTest m X T x := by
-  unfold odTestIR
-  rw [lcrDDIR_evalM]
+  refine odHLIR_evalM m pool X T _ fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => ?_
   simp only [odTestEndIR, sgnIR, Exp.evalM, Env.get, decide_eq_true_eq]
   rfl
 
@@ -126,9 +143,9 @@ theorem odTestPIR_evalM (m : Mode) (pool : Nat → Binary32) {Γ : List Ty} (X T
 /-! ## The endings -/
 
 /-- The kernel on an argument of `log Z`: `h`, `l` and `e`, and the faithful sum. -/
-private theorem od_gen (m : Mode) {X T : Binary64} {Z : ℝ} (A : DdArg X T Z) (hZ0 : 0 < Z)
+theorem od_gen (m : Mode) {X T : Binary64} {Z : ℝ} (A : DdArg X T Z) (hZ0 : 0 < Z)
     (hY : 1 / 2 ^ 27 ≤ |Real.log Z|) :
-    LCRHL m odP wOdE (lcrV m odP X) (lcrS m odP X) (lcrV m odP X) (lcrDA m odP X T) (Real.log Z) ∧
+    LCRHL m odP wOdE (500001 / 1000000 : ℚ) (1363 / 1000 + 13 / 2) (85 / 8 : ℚ) (lcrV m odP X) (lcrS m odP X) (lcrV m odP X) (lcrDA m odP X T) (Real.log Z) ∧
       (m = .down ∨ m = .up ∨ m = .towardZero →
         Fin64 (odFix m X T) ∧ |val (odFix m X T) - Real.log Z| ≤ ulp (Real.log Z)) := by
   obtain ⟨F, ⟨δ, hδ, hE⟩, hw⟩ := lcrDD_front m Mathri.Log.F64.CR.FastData.all A.fX A.fT A.h0 A.h1 A.hT

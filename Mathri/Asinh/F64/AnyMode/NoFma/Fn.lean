@@ -377,9 +377,10 @@ def asnRestIR (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) : Exp [.u64, .u64
 def nan2 {Γ : List Ty} : Exp Γ (.tup [.f64, .f64]) :=
   .tcons (.ofBits64 (.word (0x7ff8000000000000#64))) (.tcons (.ofBits64 (.word (0x7ff8000000000000#64))) .tnil)
 
-def acnRestIR (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) : Exp [.u64, .u64, .f64] (.tup [.f64, .f64]) :=
+/-- `top` is where the kernel's range ends. -/
+def acnRestIR (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) (top : BitVec 64 := wTop) : Exp [.u64, .u64, .f64] (.tup [.f64, .f64]) :=
   .ite (.eq (v# 1) (.word wOneW)) (.tcons (.f64 0) (.tcons (.f64 0) .tnil))
-    (.ite (.ult (.isub (v# 1) (.word wTop)) (.isub (.word wInf) (.word wTop))) (slowIR acc (v# 1))
+    (.ite (.ult (.isub (v# 1) (.word top)) (.isub (.word wInf) (.word top))) (slowIR acc (v# 1))
       (.ite (.eq (v# 1) (.word wInf)) (.tcons (v# 2) (.tcons (v# 2) .tnil))
         (.note (.rem "x < 1 or NaN: NaN") <| .flag .invalid (v# 2) nan2)))
 
