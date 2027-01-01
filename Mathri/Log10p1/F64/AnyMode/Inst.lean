@@ -1,9 +1,7 @@
 /-
-`mathri_log10p1_pN` outside round-to-nearest (`Mathri.AltMode64`) and `mathri_log10p1_cr` in the
-directed modes (`Mathri.AltDir64`): the program of every mode (`Mathri.Log1p.lpFn`, printed as
-`mathri_log10p1_<acc>_any`) on the tables of the logarithm's `cr` fast path, for `|x| < 2^1000`;
-a larger `x` keeps the program of the name, and `cr` its cold path. No FMA-free variant: TwoProd
-without FMA is not exact in the directed modes.
+`mathri_log10p1_pN` with FMA outside round-to-nearest (`Mathri.AltMode64`): the program of every mode (`Mathri.Log1p.AnyMode.lpFn`,
+printed as `mathri_log10p1_<acc>_any`) on the tables of the logarithm's `cr` fast path, for `|x| < 2^1000`; a larger `x`
+keeps the program of the name. `mathri_log10p1_cr` is in `Mathri.Log10p1.F64.AnyMode.CrInst`, the FMA-free programs under `NoFma`.
 -/
 module
 
@@ -122,23 +120,5 @@ def p12 : AltMode64 :=
 def p28 : AltMode64 :=
   altP F64.P28.Gen.p28 (by decide) "mathri_log10p1_p28_any"
     "Mathri.Log10p1.F64.AnyMode.Inst.p28"
-
-/-- The program of `cr`. -/
-def anyCr : Fn1D := lpFn (args true) "mathri_log10p1_cr_any"
-
-/-- `mathri_log10p1_cr` in the directed modes, `2^-56 ≤ |x| < 2^1000`. -/
-def log10p1AltDir : AltDir64 where
-  func := "log10p1"
-  F := .mk (Log10p1.l10p1)
-  alt := anyCr
-  lo := wLpTiny
-  bound := wLpBig
-  anyMode := fun m hm x _ hlo hb => by
-    have h := lpF_cr m hm (ok true) rfl (lp_bound hb).1 (lp_bound hb).2 hlo
-    rw [anyCr, lpFn_runM, Erased.out_mk]
-    change _ ∨ IsRound m (Real.logb 10 (1 + val x)) _
-    unfold Real.logb
-    exact h
-  theorem_ := "Mathri.Log10p1.F64.AnyMode.Inst.log10p1AltDir"
 
 end Mathri.Log10p1.F64.AnyMode.Inst

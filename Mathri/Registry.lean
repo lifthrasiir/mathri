@@ -700,8 +700,11 @@ public import Mathri.Log.F64.AnyMode.CrInst
 public import Mathri.Log2.F64.AnyMode.CrInst
 public import Mathri.Log10.F64.AnyMode.CrInst
 public import Mathri.Log1p.F64.AnyMode.Inst
+public import Mathri.Log1p.F64.AnyMode.CrInst
 public import Mathri.Log2p1.F64.AnyMode.Inst
+public import Mathri.Log2p1.F64.AnyMode.CrInst
 public import Mathri.Log10p1.F64.AnyMode.Inst
+public import Mathri.Log10p1.F64.AnyMode.CrInst
 public import Mathri.Hypot.F64.AnyMode.Inst
 public import Mathri.Hypot.F32.AnyMode.Inst
 public import Mathri.Atan2.F64.AnyMode.Inst
@@ -3173,8 +3176,8 @@ def altDirs64 : List AltDir64 :=
     Exp10.F64.CR.AnyInst.exp10AltDir, Sin.F64.AnyMode.Inst.altDir, Cos.F64.AnyMode.Inst.altDir,
     Tan.F64.AnyMode.Inst.altDir, Pi.F64.AnyMode.RowInst.sinpiDir, Pi.F64.AnyMode.RowInst.cospiDir,
     Pi.F64.AnyMode.Inst.tanpiDir, Log.F64.AnyMode.CrInst.logAltDir, Log2.F64.AnyMode.CrInst.log2AltDir,
-    Log10.F64.AnyMode.CrInst.log10AltDir, Log1p.F64.AnyMode.Inst.log1pAltDir,
-    Log2p1.F64.AnyMode.Inst.log2p1AltDir, Log10p1.F64.AnyMode.Inst.log10p1AltDir,
+    Log10.F64.AnyMode.CrInst.log10AltDir, Log1p.F64.AnyMode.CrInst.altDir,
+    Log2p1.F64.AnyMode.CrInst.altDir, Log10p1.F64.AnyMode.CrInst.altDir,
     Atan.F64.AnyMode.Inst.atanDir, Atan.F64.AnyMode.Inst.asinDir, Atan.F64.AnyMode.Inst.acosDir,
     Asinh.F64.AnyMode.CrInst.asinhAltDir, Asinh.F64.AnyMode.CrInst.acoshAltDir,
     Asinh.F64.AnyMode.CrInst.atanhAltDir,
