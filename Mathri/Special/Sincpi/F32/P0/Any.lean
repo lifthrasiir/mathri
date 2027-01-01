@@ -459,17 +459,7 @@ theorem sincpif_alt_any (p : CertifiedSincpi32) (hp : (0 : ℤ) = p.p) (m : Mode
   · rw [h, Fn1.runAlt_nearest]; exact p.sound
   · rw [Fn1.runAlt_ne _ _ h, ← hp]; exact anyFn_spec m
 
-/-- The program of the FMA ladder. -/
-def altP0 : AltMode32 where
-  F := sincpif
-  onRun := alt.onRun
-  promise_iff := alt.promise_iff
-  impl := ofSincpif P0.Gen.certified
-  alt := alt
-  anyMode := sincpif_alt_any P0.Gen.certified rfl
-  theorem_ := "Mathri.Special.Sincpi.F32.P0.Any.sincpif_alt_any"
-
-/-- That of the FMA-free ladder. -/
+/-- The program of the FMA-free ladder. -/
 def altP0NoFma : AltMode32 where
   F := sincpif
   onRun := alt.onRun
