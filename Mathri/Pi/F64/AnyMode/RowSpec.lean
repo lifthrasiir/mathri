@@ -1,5 +1,5 @@
 /-
-What the programs of `Mathri.Pi.F64.AnyMode.RowFn` compute in any mode: the exact reduction (`rowRed_spec`), then
+What the programs of `Mathri.Pi.F64.AnyMode.RowFn` compute in any mode: the exact reduction (`rowRedM_spec`), then
 the three cases of the main path, a zero, `±1`, or the last step on a pair close to the value (`sinRow_out`,
 `cosRow_out`).
 -/
@@ -35,10 +35,10 @@ private theorem consts :
   exact ⟨a, b, c⟩
 
 /-- **The reduction is exact in every mode.** -/
-theorem rowRed_spec (m : Mode) {y : Binary64} (hy : Fin64 y) (hlo : val y = 0 ∨ 1 / 2 ^ 60 ≤ |val y|)
+theorem rowRedM_spec (m : Mode) {y : Binary64} (hy : Fin64 y) (hlo : val y = 0 ∨ 1 / 2 ^ 60 ≤ |val y|)
     (hhi : |val y| < 2 ^ 27) :
-    ∃ K : ℤ, ((rowI m y).toNat : ℤ) % 2 ^ 32 = K % 2 ^ 32 ∧ Fin64 (rowT m y) ∧ val (rowT m y) = val y - K / 128 ∧
-      |val (rowT m y)| ≤ 1 / 256 ∧ (val (rowT m y) = 0 ∨ 1 / 2 ^ 200 ≤ |val (rowT m y)|) := by
+    ∃ K : ℤ, ((rowIM m y).toNat : ℤ) % 2 ^ 32 = K % 2 ^ 32 ∧ Fin64 (rowTM m y) ∧ val (rowTM m y) = val y - K / 128 ∧
+      |val (rowTM m y)| ≤ 1 / 256 ∧ (val (rowTM m y) = 0 ∨ 1 / 2 ^ 200 ≤ |val (rowTM m y)|) := by
   obtain ⟨⟨f1, v1⟩, ⟨f2, v2⟩, ⟨f3, v3⟩⟩ := consts
   have big : (2 : ℝ) ^ 64 ≤ 2 ^ (1023 : ℤ) := two64_le
   have hp : |val y * 128| < 2 ^ 34 := by
@@ -52,8 +52,8 @@ theorem rowRed_spec (m : Mode) {y : Binary64} (hy : Fin64 y) (hlo : val y = 0 �
   rw [v1] at vp
   obtain ⟨fk, K, vk, hK⟩ := rneD_spec fp (by rw [vp]; exact hp.trans (by norm_num))
   rw [vp] at hK
-  change Fin64 (rowK m y) at fk
-  change val (rowK m y) = K at vk
+  change Fin64 (rowKM m y) at fk
+  change val (rowKM m y) = K at vk
   have hK' := abs_le.1 hK
   have hp' := abs_lt.1 hp
   have Kb : |K| ≤ 2 ^ 34 := by
@@ -68,16 +68,16 @@ theorem rowRed_spec (m : Mode) {y : Binary64} (hy : Fin64 y) (hlo : val y = 0 �
   have gi : OnGrid (((K + 6755399441055744 : ℤ) : ℝ) * 2 ^ (0 : ℤ)) :=
     onGrid_of_int_le _ _ (by rw [abs_le]; omega) (by norm_num)
   rw [zpow_zero, mul_one] at gi
-  have ei : val (rowK m y) + val (ExecFloat.Binary.ofNatBits wCd : Binary64) = ((K + 6755399441055744 : ℤ) : ℝ) := by
+  have ei : val (rowKM m y) + val (ExecFloat.Binary.ofNatBits wCd : Binary64) = ((K + 6755399441055744 : ℤ) : ℝ) := by
     rw [vk, v3]; push_cast; rfl
   obtain ⟨fi, vi⟩ := addM_exact m fk f3 (by
     rw [vk, v3]; refine (abs_add_le _ _).trans ?_
     rw [abs_of_pos (by norm_num : (0 : ℝ) < 6755399441055744)]; linarith only [KbR, big]) (by rw [ei]; exact gi)
   rw [ei] at vi
-  have hi : ((rowI m y).toNat : ℤ) % 2 ^ 32 = K % 2 ^ 32 := by
+  have hi : ((rowIM m y).toNat : ℤ) % 2 ^ 32 = K % 2 ^ 32 := by
     have h := toNatBits_int _ fi _ vi (by omega) (by omega)
-    have hlt := toNatBits_lt64 (ExecFloat.Binary.add (rowK m y) (ExecFloat.Binary.ofNatBits wCd) m)
-    unfold rowI
+    have hlt := toNatBits_lt64 (ExecFloat.Binary.add (rowKM m y) (ExecFloat.Binary.ofNatBits wCd) m)
+    unfold rowIM
     rw [BitVec.toNat_setWidth, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlt]
     omega
   -- the reduced argument
@@ -108,12 +108,12 @@ theorem rowRed_spec (m : Mode) {y : Binary64} (hy : Fin64 y) (hlo : val y = 0 �
       have h5 : (1 : ℝ) ≤ |((q - K * 2 ^ 53 : ℤ) : ℝ)| := by exact_mod_cast Int.one_le_abs hz
       rw [e, abs_mul, abs_of_pos (two_zpow_pos _), hp]
       generalize |((q - K * 2 ^ 53 : ℤ) : ℝ)| = A at h5 ⊢; linarith only [h5]
-  have et : val (rowK m y) * val (ExecFloat.Binary.ofNatBits wAnN128th : Binary64) + val y = val y - K / 128 := by
+  have et : val (rowKM m y) * val (ExecFloat.Binary.ofNatBits wAnN128th : Binary64) + val y = val y - K / 128 := by
     rw [vk, v2]; ring
   obtain ⟨ft, vt⟩ := fmaM_val m fk f2 hy (by rw [et]; exact hr.trans (le_trans (by norm_num) big))
   rw [et, roundAtM_of_onGrid m hg.1] at vt
-  change Fin64 (rowT m y) at ft
-  change val (rowT m y) = _ at vt
+  change Fin64 (rowTM m y) at ft
+  change val (rowTM m y) = _ at vt
   exact ⟨K, hi, ft, vt, by rw [vt]; exact hr, by rw [vt]; exact hg.2⟩
 
 /-- What the last step is given: a pair close to `v`, which is at most 1 and not tiny. -/
@@ -131,37 +131,37 @@ private theorem rowMid_cases {T : D1Tab} (hok : T.ok = true)
     {Q : List (ℚ × ℚ)} (hW : rowsOK W T.ws T.qs Q = true) (m : Mode) (cos : Bool) (E : BitVec 32 → Binary64)
     (Z : Binary64 → Binary64 → Binary64) {y : Binary64} (hy : Fin64 y) (hlo : val y = 0 ∨ 1 / 2 ^ 60 ≤ |val y|)
     (hhi : |val y| < 2 ^ 27) :
-    (∃ i : ℤ, val y = i / 2 ∧ ((rowI m y).toNat : ℤ) % 2 ^ 32 = 64 * i % 2 ^ 32 ∧ rowMidF W m cos E Z y = E (rowI m y)) ∨
+    (∃ i : ℤ, val y = i / 2 ∧ ((rowIM m y).toNat : ℤ) % 2 ^ 32 = 64 * i % 2 ^ 32 ∧ rowMidF W m cos E Z y = E (rowIM m y)) ∨
     ((∀ i : ℤ, val y ≠ i / 2) ∧ ∃ h l : Binary64, rowMidF W m cos E Z y = Z h l ∧
       RowNear h l (if cos then Real.cos (Real.pi * val y) else Real.sin (Real.pi * val y))) := by
-  obtain ⟨K, hK, ft, vt, ht, ht0⟩ := rowRed_spec m hy hlo hhi
+  obtain ⟨K, hK, ft, vt, ht, ht0⟩ := rowRedM_spec m hy hlo hhi
   unfold rowMidF
-  have ex : piExW (rowT m y) (rowI m y) 63#32 0#32 = 0#64 ↔ ∃ i : ℤ, val y = i / 2 := by
+  have ex : piExW (rowTM m y) (rowIM m y) 63#32 0#32 = 0#64 ↔ ∃ i : ℤ, val y = i / 2 := by
     rw [pi_exW ft, pi_and63 hK]
     refine ⟨fun ⟨h0, hm⟩ => ⟨K / 64, ?_⟩, fun ⟨j, hj⟩ => ?_⟩
     · have e : K = K / 64 * 64 := by omega
       rw [h0] at vt
       have e' : (K : ℝ) = ((K / 64 : ℤ) : ℝ) * 64 := by exact_mod_cast e
       linarith only [vt, e']
-    · obtain ⟨h1, h2⟩ := pi_grid (x := val y) (r := val (rowT m y)) (K := K) (j := 64 * j) (by rw [vt]; ring)
+    · obtain ⟨h1, h2⟩ := pi_grid (x := val y) (r := val (rowTM m y)) (K := K) (j := 64 * j) (by rw [vt]; ring)
         (ht.trans (by norm_num)) (by rw [hj]; push_cast; ring)
       exact ⟨h1, by omega⟩
-  by_cases h : piExW (rowT m y) (rowI m y) 63#32 0#32 = 0#64
+  by_cases h : piExW (rowTM m y) (rowIM m y) 63#32 0#32 = 0#64
   · left
     obtain ⟨j, hj⟩ := ex.1 h
-    obtain ⟨-, h2⟩ := pi_grid (x := val y) (r := val (rowT m y)) (K := K) (j := 64 * j) (by rw [vt]; ring)
+    obtain ⟨-, h2⟩ := pi_grid (x := val y) (r := val (rowTM m y)) (K := K) (j := 64 * j) (by rw [vt]; ring)
       (ht.trans (by norm_num)) (by rw [hj]; push_cast; ring)
     exact ⟨j, hj, by rw [hK, h2], ite_eq_left h⟩
   · right
     have hn : ∀ i : ℤ, val y ≠ i / 2 := fun i hi => h (ex.2 ⟨i, hi⟩)
     have y60 : 1 / 2 ^ 60 ≤ |val y| := hlo.resolve_left fun h0 => hn 0 (by rw [h0]; simp)
     refine ⟨hn, _, _, ite_eq_right h, ?_⟩
-    have hKo : ((rowOff cos (rowI m y)).toNat : ℤ) % 256 = (K + if cos then 64 else 0) % 256 := by
+    have hKo : ((rowOff cos (rowIM m y)).toNat : ℤ) % 256 = (K + if cos then 64 else 0) % 256 := by
       cases cos
       · simp only [rowOff, Bool.false_eq_true, ite_false]; omega
       · simp only [rowOff, ite_true, BitVec.toNat_add, show (64#32).toNat = 64 from rfl]; omega
     have ev : (if cos then Real.cos (Real.pi * val y) else Real.sin (Real.pi * val y)) =
-        Real.sin (((K + if cos then 64 else 0 : ℤ) : ℝ) * Real.pi / 128 + val (rowT m y) * Real.pi) := by
+        Real.sin (((K + if cos then 64 else 0 : ℤ) : ℝ) * Real.pi / 128 + val (rowTM m y) * Real.pi) := by
       cases cos
       · simp only [Bool.false_eq_true, ite_false]; congr 1; rw [vt]; push_cast; ring
       · simp only [ite_true]; rw [← Real.sin_add_pi_div_two]; congr 1; rw [vt]; push_cast; ring
