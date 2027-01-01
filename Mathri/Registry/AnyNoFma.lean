@@ -226,12 +226,13 @@ def insFma : List (String × Reach) :=
   at_ ⟨[1, 2, 4, 8], [1, 2]⟩
     ["exp_in", "exp2_in", "exp10_in"] ++
   at_ ⟨[1, 2, 4, 8], [1]⟩
-    ["atanpi_in", "tanpi_in", "cos_in", "sin_in", "cosh_in", "erf_in", "erfc_in", "expm1_in"] ++
+    ["atanpi_in", "tanpi_in", "cos_in", "sin_in", "erf_in", "erfc_in", "expm1_in"] ++
   at_ ⟨[1, 2, 4], [1]⟩
     ["log10p1_in"] ++
   at_ ⟨[1, 2, 4, 8], []⟩
-    ["acos_in", "asin_in", "atan2_in",
-     "sinh_in", "tanh_in", "hypot_in"] ++
+    ["acos_in", "asin_in", "atan2_in", "hypot_in"] ++
+  at_ ⟨[2, 4, 8], []⟩ -- on one lane a program with FMA: `Mathri.Registry.tryInsFma`
+    ["sinh_in", "cosh_in", "tanh_in"] ++
   at_ ⟨[1, 4, 8, 16], []⟩
     ["atan2f_in", "atan2pif_in", "acosf_in"] ++
   at_ ⟨[1, 2, 4], []⟩

@@ -714,6 +714,7 @@ public import Mathri.Exp2m1.F64.AnyMode.WideInst
 public import Mathri.Exp10m1.F64.AnyMode.WideInst
 public import Mathri.Sinh.F64.AnyMode.P2Inst
 public import Mathri.Sinh.F64.AnyMode.HypDdInst
+public import Mathri.Sinh.F64.AnyMode.HypIn
 public import Mathri.Atan.F64.AnyMode.Inst
 public import Mathri.Pow.F32.AnyMode.Inst
 public import Mathri.Pow.F32.AnyMode.LiteInst
@@ -5762,6 +5763,10 @@ def progs64n (fma : Bool) : List (IR.Fn2ND × Acc) :=
   fams.flatMap fun φ => (φ.runs fma).filterMap fun m =>
     (φ.F.progs.asFn2ND m.impl.fn).map (·, m.impl.acc)
 
+/-- Interval versions that with FMA first run a program of their own in the caller's mode, on one lane. -/
+def tryInsFma : List (TryIn × Registry.Reach) :=
+  [Sinh.F64.AnyMode.HypIn.sinh_in, Sinh.F64.AnyMode.HypIn.cosh_in, Sinh.F64.AnyMode.HypIn.tanh_in].map (·, .both [1])
+
 /-- What `mathri-emit` prints: the lists above. -/
 def library : Entries where
   fams := fams
@@ -5815,6 +5820,7 @@ def library : Entries where
   altInsOn := [(Asinh.F64.AnyMode.OneDivIn.asinh_in, ⟨[1, 2, 4, 8], [1]⟩),
     (Asinh.F64.AnyMode.OneDivIn.acosh_in, ⟨[1, 2, 4, 8], [1]⟩),
     (Asinh.F64.AnyMode.OneDivIn.atanh_in, ⟨[1, 2, 4, 8], [1]⟩), (Tan.F64.AnyMode.Inst.inAny, ⟨[1, 2, 4, 8], []⟩)]
+  tryInsFma := tryInsFma
   altDirsFma := Registry.AnyNoFma.dirsFma
   altModes64On := Registry.AnyNoFma.modesOn
   tryModesOn := Registry.AnyNoFma.tryModesOn

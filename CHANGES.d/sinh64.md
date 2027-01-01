@@ -11,6 +11,8 @@
 * `Mathri/Sinh/F64/AnyMode/FullCr.lean`: `sinh_cr` and `cosh_cr` from `2^-1020` up to the overflow in the caller's mode (replaces `CrInst.lean`).
 * `Mathri/Sinh/F64/AnyMode/HypDdFn.lean`, `HypDdRed.lean`, `HypDdSum.lean`, `HypDd.lean`, `HypDdInst.lean`: `sinh` and `cosh` as double-doubles in every mode, and `sinh_cr` and `cosh_cr` on them.
 * `Mathri/Sinh/F64/AnyMode/TanhDdFn.lean`, `TanhDd.lean`, `TanhDdInst.lean`: `tanh_cr` as the quotient of those two (replaces `TanhCrInst.lean`).
+* `Mathri/Sinh/F64/AnyMode/HypInFn.lean`, `HypIn.lean`: `sinh_in`, `cosh_in` and `tanh_in` with FMA on the same kernels, on one lane.
+* `Mathri/Registry/Base.lean`, `Mathri/Emit/Library.lean`: a list `tryInsFma` of such programs, and its printing. `Mathri/Registry/AnyNoFma.lean`: `insFma` leaves one lane of the three to it.
 * `Mathri/Sinh/F64/AnyMode/P2Inst.lean`: only the work version `sinh_p2` is left.
 * `Mathri/Special/Logistic/F64/P2/TabFn.lean`, `Tab.lean`, `TabInst.lean`: `logistic_p2` with FMA, one program for every mode; its error; the certificate and the directed entry.
 * `Mathri/Special/Logistic/F64/AnyMode/NoFmaLogit.lean`: the directed program of `logit_p2`, stated for every mode; `P2/Inst.lean` runs it in round-to-nearest too, with and without FMA; `AnyMode/LogitInst.lean`: the directed entry. `UlpLogit.lean` and the `logit` of `Fn.lean`, the old composition on `log1p_p0`, are gone.
@@ -31,9 +33,9 @@ with the new programs spliced into the C of that commit. RU and RZ were not esti
 | `cosh_cr:4` | thr | log | RD | 64.6 | 5.6 | 29.1 | 8.1 | 21.0 core-math / 27.8 core-math |
 | `cosh_cr:8` | thr | log | RD | 38.0 | 5.4 | 19.1 | 4.4 | 21.0 core-math / — |
 | `cosh_cr:1` | lat | typical | RD | 58.9 | 52.3 | 65.0 | 52.7 | — / 61.6 core-math |
-| `cosh_in:1` | lat | log | RD | 22.3 | — | 33.2 | — | — / 53.2 core-math |
-| `cosh_in:1` | thr | log | RD | 18.9 | — | 27.3 | — | — / 55.7 core-math |
-| `cosh_in:1` | thr | typical | RD | 33.1 | — | 51.3 | — | — / 49.0 core-math |
+| `cosh_in:1` | lat | log | RD | 22.3 | 33.4 | 33.2 | 35.1 | — / 53.2 core-math |
+| `cosh_in:1` | thr | log | RD | 18.9 | 23.5 | 27.3 | 30.0 | — / 55.7 core-math |
+| `cosh_in:1` | thr | typical | RD | 33.1 | 18.7 | 51.3 | 30.7 | — / 49.0 core-math |
 | `cosh_p0:1` | lat | log | RD | 86.3 | 19.0 | 44.0 | 16.8 | 26.4 core-math / 29.2 core-math |
 | `cosh_p0:1` | thr | log | RD | 82.3 | 5.4 | 30.9 | 7.9 | 18.4 pxfm / 27.8 core-math |
 | `cosh_p0:2` | thr | log | RD | 83.4 | 4.6 | 40.1 | 6.5 | 18.4 pxfm / 27.8 core-math |
@@ -68,9 +70,9 @@ with the new programs spliced into the C of that commit. RU and RZ were not esti
 | `sinh_cr:2` | thr | typical | RD | 21.0 | 13.0 | 29.8 | 19.8 | 21.5 core-math / 27.9 core-math |
 | `sinh_cr:4` | thr | typical | RD | 20.8 | 13.8 | 23.2 | 11.4 | 21.5 core-math / — |
 | `sinh_cr:8` | thr | typical | RD | 21.2 | 12.1 | 17.1 | 7.3 | 21.5 core-math / — |
-| `sinh_in:1` | lat | log | RD | 153.7 | — | 55.0 | — | — / 52.5 core-math |
-| `sinh_in:1` | thr | log | RD | 148.7 | — | 51.0 | — | — / 53.9 core-math |
-| `sinh_in:1` | thr | typical | RD | 185.7 | — | 55.1 | — | — / 55.8 core-math |
+| `sinh_in:1` | lat | log | RD | 153.7 | 36.5 | 55.0 | 34.0 | — / 52.5 core-math |
+| `sinh_in:1` | thr | log | RD | 148.7 | 23.1 | 51.0 | 28.6 | — / 53.9 core-math |
+| `sinh_in:1` | thr | typical | RD | 185.7 | 19.0 | 55.1 | 31.8 | — / 55.8 core-math |
 | `sinh_p0:1` | lat | log | RD | 87.8 | 18.9 | 43.1 | 16.6 | 21.6 metallic / 25.7 metallic |
 | `sinh_p0:1` | thr | log | RD | 84.6 | 6.5 | 32.0 | 8.9 | 18.3 pxfm / 25.0 metallic |
 | `sinh_p0:2` | thr | log | RD | 84.7 | 5.8 | 41.5 | 7.9 | 18.3 pxfm / 25.0 metallic |
@@ -95,9 +97,9 @@ with the new programs spliced into the C of that commit. RU and RZ were not esti
 | `tanh_cr:2` | thr | typical | RD | 29.0 | 17.7 | 94.3 | 27.4 | 22.6 core-math / — |
 | `tanh_cr:4` | thr | typical | RD | 29.0 | 17.1 | 57.4 | 15.6 | 22.6 core-math / — |
 | `tanh_cr:8` | thr | typical | RD | 30.0 | 15.7 | 35.3 | 9.7 | 22.6 core-math / — |
-| `tanh_in:1` | lat | log | RD | 154.8 | — | 52.1 | — | — / 53.4 core-math |
-| `tanh_in:1` | thr | log | RD | 149.8 | — | 51.0 | — | — / 53.0 core-math |
-| `tanh_in:1` | thr | typical | RD | 202.0 | — | 62.2 | — | — / 79.1 core-math |
+| `tanh_in:1` | lat | log | RD | 154.8 | 37.9 | 52.1 | 35.6 | — / 53.4 core-math |
+| `tanh_in:1` | thr | log | RD | 149.8 | 22.6 | 51.0 | 28.6 | — / 53.0 core-math |
+| `tanh_in:1` | thr | typical | RD | 202.0 | 26.7 | 62.2 | 42.2 | — / 79.1 core-math |
 | `tanh_p0:1` | lat | log | RD | 87.1 | 19.0 | 39.8 | 16.7 | 20.9 metallic / 26.8 metallic |
 | `tanh_p0:1` | thr | log | RD | 83.8 | 5.5 | 30.8 | 6.7 | 17.3 metallic / 25.7 metallic |
 | `tanh_p0:2` | thr | log | RD | 89.2 | 5.8 | 43.5 | 7.2 | 17.3 metallic / 25.7 metallic |
@@ -118,7 +120,7 @@ with the new programs spliced into the C of that commit. RU and RZ were not esti
 ## Gaps left
 
 * `sinh_cr`, `cosh_cr`, `tanh_cr`: none by the estimates.
-* `sinh_in`, `cosh_in`, `tanh_in` (9700X): not changed. The estimates of the C at the brief's commit are already within 1.1 of the best libm (the `before` columns: 1.05 at most), unlike the page's measurements. To be measured again.
+* `sinh_in`, `cosh_in`, `tanh_in` (9700X): none by the estimates. Their `before` columns are too low: `tools/zen5est.py` takes the change of the rounding mode as cheaper than it is (`sinh_in` thr typical 55, measured 90); the new programs change it on one input in 3000. On the M4 they ran the program without FMA, which `tools/m4est.py` does not see for `sinh_in` and `tanh_in` (their M4 `before` is of the change of mode). Against the measured times of that program, typical inputs take less (lat 116, 105 and 156 to 88, 84 and 116 by the estimate) and log-uniform ones more (31, 23 and 33 to 37, 33 and 38), for the call of the program that takes what the kernel does not cover.
 * `logistic_p2` and `logit_p2`: none by the estimates. `logistic_p2:8` on log-uniform inputs in round-to-nearest may have got slower on the 9700X (thr 7.0 to 8.9 by the estimate), still far below the best libm.
 
 ## Tested
@@ -127,3 +129,7 @@ with the new programs spliced into the C of that commit. RU and RZ were not esti
 thresholds), the 2, 4 and 8 lanes against the scalar code bit by bit, on x86 with AVX-512 only. Not tested: the exception flags, other targets, the printed library.
 
 `logistic_p2` and `logit_p2`: `tools/check_ext.py logistic` on a print of these functions alone, in the four modes, scalar and SPMD, with and without FMA (18936736 results in each build, none wrong).
+
+`sinh_in`, `cosh_in` and `tanh_in` (scalar, the new programs alone): the ends against MPFR in the four modes, 3·10^5 inputs each, none wrong.
+
+The printer took the `sinh`, `cosh` and `tanh` families alone, from a registry cut down to them. `tools/check_c64.py` on that output was stopped while it compiled: no result. So the exception flags of these three families, the whole printed library and other targets are not tested, and RU and RZ not estimated.
