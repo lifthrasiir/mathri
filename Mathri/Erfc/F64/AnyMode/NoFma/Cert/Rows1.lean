@@ -23,199 +23,199 @@ open Mathri.Erf Mathri.Erfc Mathri.Erfc.F64.Row
 
 set_option maxRecDepth 100000 in
 theorem n0 : ∃ C : RowC, polyOK 0 (rowW Data.T (BitVec.ofNat 32 0 <<< 4) (BitVec.ofNat 32 0 <<< 4 + 3#32)) C = true ∧
-    nfcRowOK 1 (rowW Data.T (BitVec.ofNat 32 0 <<< 4) (BitVec.ofNat 32 0 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 0 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
+    nfcRowOK false 1 (rowW Data.T (BitVec.ofNat 32 0 <<< 4) (BitVec.ofNat 32 0 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 0 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
   ⟨Mathri.Erf.F64.Row.Cert.C0, polyOK_congr (by decide +kernel) Mathri.Erf.F64.Row.Cert.p0, by
     decide +kernel⟩
 
 set_option maxRecDepth 100000 in
 theorem n1 : ∃ C : RowC, polyOK 1 (rowW Data.T (BitVec.ofNat 32 1 <<< 4) (BitVec.ofNat 32 1 <<< 4 + 3#32)) C = true ∧
-    nfcRowOK 1 (rowW Data.T (BitVec.ofNat 32 1 <<< 4) (BitVec.ofNat 32 1 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 1 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
+    nfcRowOK false 1 (rowW Data.T (BitVec.ofNat 32 1 <<< 4) (BitVec.ofNat 32 1 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 1 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
   ⟨Mathri.Erf.F64.Row.Cert.C1, polyOK_congr (by decide +kernel) Mathri.Erf.F64.Row.Cert.p1, by
     decide +kernel⟩
 
 set_option maxRecDepth 100000 in
 theorem n2 : ∃ C : RowC, polyOK 2 (rowW Data.T (BitVec.ofNat 32 2 <<< 4) (BitVec.ofNat 32 2 <<< 4 + 3#32)) C = true ∧
-    nfcRowOK 1 (rowW Data.T (BitVec.ofNat 32 2 <<< 4) (BitVec.ofNat 32 2 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 2 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
+    nfcRowOK false 1 (rowW Data.T (BitVec.ofNat 32 2 <<< 4) (BitVec.ofNat 32 2 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 2 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
   ⟨Mathri.Erf.F64.Row.Cert.C2, polyOK_congr (by decide +kernel) Mathri.Erf.F64.Row.Cert.p2, by
     decide +kernel⟩
 
 set_option maxRecDepth 100000 in
 theorem n3 : ∃ C : RowC, polyOK 3 (rowW Data.T (BitVec.ofNat 32 3 <<< 4) (BitVec.ofNat 32 3 <<< 4 + 3#32)) C = true ∧
-    nfcRowOK 1 (rowW Data.T (BitVec.ofNat 32 3 <<< 4) (BitVec.ofNat 32 3 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 3 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
+    nfcRowOK false 1 (rowW Data.T (BitVec.ofNat 32 3 <<< 4) (BitVec.ofNat 32 3 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 3 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
   ⟨Mathri.Erf.F64.Row.Cert.C3, polyOK_congr (by decide +kernel) Mathri.Erf.F64.Row.Cert.p3, by
     decide +kernel⟩
 
 set_option maxRecDepth 100000 in
 theorem n4 : ∃ C : RowC, polyOK 4 (rowW Data.T (BitVec.ofNat 32 4 <<< 4) (BitVec.ofNat 32 4 <<< 4 + 3#32)) C = true ∧
-    nfcRowOK 1 (rowW Data.T (BitVec.ofNat 32 4 <<< 4) (BitVec.ofNat 32 4 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 4 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
+    nfcRowOK false 1 (rowW Data.T (BitVec.ofNat 32 4 <<< 4) (BitVec.ofNat 32 4 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 4 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
   ⟨Mathri.Erf.F64.Row.Cert.C4, polyOK_congr (by decide +kernel) Mathri.Erf.F64.Row.Cert.p4, by
     decide +kernel⟩
 
 set_option maxRecDepth 100000 in
 theorem n5 : ∃ C : RowC, polyOK 5 (rowW Data.T (BitVec.ofNat 32 5 <<< 4) (BitVec.ofNat 32 5 <<< 4 + 3#32)) C = true ∧
-    nfcRowOK 1 (rowW Data.T (BitVec.ofNat 32 5 <<< 4) (BitVec.ofNat 32 5 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 5 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
+    nfcRowOK false 1 (rowW Data.T (BitVec.ofNat 32 5 <<< 4) (BitVec.ofNat 32 5 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 5 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
   ⟨Mathri.Erf.F64.Row.Cert.C5, polyOK_congr (by decide +kernel) Mathri.Erf.F64.Row.Cert.p5, by
     decide +kernel⟩
 
 set_option maxRecDepth 100000 in
 theorem n6 : ∃ C : RowC, polyOK 6 (rowW Data.T (BitVec.ofNat 32 6 <<< 4) (BitVec.ofNat 32 6 <<< 4 + 3#32)) C = true ∧
-    nfcRowOK 1 (rowW Data.T (BitVec.ofNat 32 6 <<< 4) (BitVec.ofNat 32 6 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 6 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
+    nfcRowOK false 1 (rowW Data.T (BitVec.ofNat 32 6 <<< 4) (BitVec.ofNat 32 6 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 6 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
   ⟨Mathri.Erf.F64.Row.Cert.C6, polyOK_congr (by decide +kernel) Mathri.Erf.F64.Row.Cert.p6, by
     decide +kernel⟩
 
 set_option maxRecDepth 100000 in
 theorem n7 : ∃ C : RowC, polyOK 7 (rowW Data.T (BitVec.ofNat 32 7 <<< 4) (BitVec.ofNat 32 7 <<< 4 + 3#32)) C = true ∧
-    nfcRowOK 1 (rowW Data.T (BitVec.ofNat 32 7 <<< 4) (BitVec.ofNat 32 7 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 7 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
+    nfcRowOK false 1 (rowW Data.T (BitVec.ofNat 32 7 <<< 4) (BitVec.ofNat 32 7 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 7 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
   ⟨Mathri.Erf.F64.Row.Cert.C7, polyOK_congr (by decide +kernel) Mathri.Erf.F64.Row.Cert.p7, by
     decide +kernel⟩
 
 set_option maxRecDepth 100000 in
 theorem n8 : ∃ C : RowC, polyOK 8 (rowW Data.T (BitVec.ofNat 32 8 <<< 4) (BitVec.ofNat 32 8 <<< 4 + 3#32)) C = true ∧
-    nfcRowOK 1 (rowW Data.T (BitVec.ofNat 32 8 <<< 4) (BitVec.ofNat 32 8 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 8 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
+    nfcRowOK false 1 (rowW Data.T (BitVec.ofNat 32 8 <<< 4) (BitVec.ofNat 32 8 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 8 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
   ⟨Mathri.Erf.F64.Row.Cert.C8, polyOK_congr (by decide +kernel) Mathri.Erf.F64.Row.Cert.p8, by
     decide +kernel⟩
 
 set_option maxRecDepth 100000 in
 theorem n9 : ∃ C : RowC, polyOK 9 (rowW Data.T (BitVec.ofNat 32 9 <<< 4) (BitVec.ofNat 32 9 <<< 4 + 3#32)) C = true ∧
-    nfcRowOK 1 (rowW Data.T (BitVec.ofNat 32 9 <<< 4) (BitVec.ofNat 32 9 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 9 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
+    nfcRowOK false 1 (rowW Data.T (BitVec.ofNat 32 9 <<< 4) (BitVec.ofNat 32 9 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 9 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
   ⟨Mathri.Erf.F64.Row.Cert.C9, polyOK_congr (by decide +kernel) Mathri.Erf.F64.Row.Cert.p9, by
     decide +kernel⟩
 
 set_option maxRecDepth 100000 in
 theorem n10 : ∃ C : RowC, polyOK 10 (rowW Data.T (BitVec.ofNat 32 10 <<< 4) (BitVec.ofNat 32 10 <<< 4 + 3#32)) C = true ∧
-    nfcRowOK 1 (rowW Data.T (BitVec.ofNat 32 10 <<< 4) (BitVec.ofNat 32 10 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 10 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
+    nfcRowOK false 1 (rowW Data.T (BitVec.ofNat 32 10 <<< 4) (BitVec.ofNat 32 10 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 10 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
   ⟨Mathri.Erf.F64.Row.Cert.C10, polyOK_congr (by decide +kernel) Mathri.Erf.F64.Row.Cert.p10, by
     decide +kernel⟩
 
 set_option maxRecDepth 100000 in
 theorem n11 : ∃ C : RowC, polyOK 11 (rowW Data.T (BitVec.ofNat 32 11 <<< 4) (BitVec.ofNat 32 11 <<< 4 + 3#32)) C = true ∧
-    nfcRowOK 1 (rowW Data.T (BitVec.ofNat 32 11 <<< 4) (BitVec.ofNat 32 11 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 11 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
+    nfcRowOK false 1 (rowW Data.T (BitVec.ofNat 32 11 <<< 4) (BitVec.ofNat 32 11 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 11 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
   ⟨Mathri.Erf.F64.Row.Cert.C11, polyOK_congr (by decide +kernel) Mathri.Erf.F64.Row.Cert.p11, by
     decide +kernel⟩
 
 set_option maxRecDepth 100000 in
 theorem n12 : ∃ C : RowC, polyOK 12 (rowW Data.T (BitVec.ofNat 32 12 <<< 4) (BitVec.ofNat 32 12 <<< 4 + 3#32)) C = true ∧
-    nfcRowOK 1 (rowW Data.T (BitVec.ofNat 32 12 <<< 4) (BitVec.ofNat 32 12 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 12 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
+    nfcRowOK false 1 (rowW Data.T (BitVec.ofNat 32 12 <<< 4) (BitVec.ofNat 32 12 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 12 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
   ⟨Mathri.Erf.F64.Row.Cert.C12, polyOK_congr (by decide +kernel) Mathri.Erf.F64.Row.Cert.p12, by
     decide +kernel⟩
 
 set_option maxRecDepth 100000 in
 theorem n13 : ∃ C : RowC, polyOK 13 (rowW Data.T (BitVec.ofNat 32 13 <<< 4) (BitVec.ofNat 32 13 <<< 4 + 3#32)) C = true ∧
-    nfcRowOK 1 (rowW Data.T (BitVec.ofNat 32 13 <<< 4) (BitVec.ofNat 32 13 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 13 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
+    nfcRowOK false 1 (rowW Data.T (BitVec.ofNat 32 13 <<< 4) (BitVec.ofNat 32 13 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 13 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
   ⟨Mathri.Erf.F64.Row.Cert.C13, polyOK_congr (by decide +kernel) Mathri.Erf.F64.Row.Cert.p13, by
     decide +kernel⟩
 
 set_option maxRecDepth 100000 in
 theorem n14 : ∃ C : RowC, polyOK 14 (rowW Data.T (BitVec.ofNat 32 14 <<< 4) (BitVec.ofNat 32 14 <<< 4 + 3#32)) C = true ∧
-    nfcRowOK 1 (rowW Data.T (BitVec.ofNat 32 14 <<< 4) (BitVec.ofNat 32 14 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 14 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
+    nfcRowOK false 1 (rowW Data.T (BitVec.ofNat 32 14 <<< 4) (BitVec.ofNat 32 14 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 14 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
   ⟨Mathri.Erf.F64.Row.Cert.C14, polyOK_congr (by decide +kernel) Mathri.Erf.F64.Row.Cert.p14, by
     decide +kernel⟩
 
 set_option maxRecDepth 100000 in
 theorem n15 : ∃ C : RowC, polyOK 15 (rowW Data.T (BitVec.ofNat 32 15 <<< 4) (BitVec.ofNat 32 15 <<< 4 + 3#32)) C = true ∧
-    nfcRowOK 1 (rowW Data.T (BitVec.ofNat 32 15 <<< 4) (BitVec.ofNat 32 15 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 15 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
+    nfcRowOK false 1 (rowW Data.T (BitVec.ofNat 32 15 <<< 4) (BitVec.ofNat 32 15 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 15 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
   ⟨Mathri.Erf.F64.Row.Cert.C15, polyOK_congr (by decide +kernel) Mathri.Erf.F64.Row.Cert.p15, by
     decide +kernel⟩
 
 set_option maxRecDepth 100000 in
 theorem n16 : ∃ C : RowC, polyOK 16 (rowW Data.T (BitVec.ofNat 32 16 <<< 4) (BitVec.ofNat 32 16 <<< 4 + 3#32)) C = true ∧
-    nfcRowOK 1 (rowW Data.T (BitVec.ofNat 32 16 <<< 4) (BitVec.ofNat 32 16 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 16 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
+    nfcRowOK false 1 (rowW Data.T (BitVec.ofNat 32 16 <<< 4) (BitVec.ofNat 32 16 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 16 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
   ⟨Mathri.Erf.F64.Row.Cert.C16, polyOK_congr (by decide +kernel) Mathri.Erf.F64.Row.Cert.p16, by
     decide +kernel⟩
 
 set_option maxRecDepth 100000 in
 theorem n17 : ∃ C : RowC, polyOK 17 (rowW Data.T (BitVec.ofNat 32 17 <<< 4) (BitVec.ofNat 32 17 <<< 4 + 3#32)) C = true ∧
-    nfcRowOK 1 (rowW Data.T (BitVec.ofNat 32 17 <<< 4) (BitVec.ofNat 32 17 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 17 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
+    nfcRowOK false 1 (rowW Data.T (BitVec.ofNat 32 17 <<< 4) (BitVec.ofNat 32 17 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 17 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
   ⟨Mathri.Erf.F64.Row.Cert.C17, polyOK_congr (by decide +kernel) Mathri.Erf.F64.Row.Cert.p17, by
     decide +kernel⟩
 
 set_option maxRecDepth 100000 in
 theorem n18 : ∃ C : RowC, polyOK 18 (rowW Data.T (BitVec.ofNat 32 18 <<< 4) (BitVec.ofNat 32 18 <<< 4 + 3#32)) C = true ∧
-    nfcRowOK 1 (rowW Data.T (BitVec.ofNat 32 18 <<< 4) (BitVec.ofNat 32 18 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 18 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
+    nfcRowOK false 1 (rowW Data.T (BitVec.ofNat 32 18 <<< 4) (BitVec.ofNat 32 18 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 18 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
   ⟨Mathri.Erf.F64.Row.Cert.C18, polyOK_congr (by decide +kernel) Mathri.Erf.F64.Row.Cert.p18, by
     decide +kernel⟩
 
 set_option maxRecDepth 100000 in
 theorem n19 : ∃ C : RowC, polyOK 19 (rowW Data.T (BitVec.ofNat 32 19 <<< 4) (BitVec.ofNat 32 19 <<< 4 + 3#32)) C = true ∧
-    nfcRowOK 1 (rowW Data.T (BitVec.ofNat 32 19 <<< 4) (BitVec.ofNat 32 19 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 19 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
+    nfcRowOK false 1 (rowW Data.T (BitVec.ofNat 32 19 <<< 4) (BitVec.ofNat 32 19 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 19 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
   ⟨Mathri.Erf.F64.Row.Cert.C19, polyOK_congr (by decide +kernel) Mathri.Erf.F64.Row.Cert.p19, by
     decide +kernel⟩
 
 set_option maxRecDepth 100000 in
 theorem n20 : ∃ C : RowC, polyOK 20 (rowW Data.T (BitVec.ofNat 32 20 <<< 4) (BitVec.ofNat 32 20 <<< 4 + 3#32)) C = true ∧
-    nfcRowOK 1 (rowW Data.T (BitVec.ofNat 32 20 <<< 4) (BitVec.ofNat 32 20 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 20 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
+    nfcRowOK false 1 (rowW Data.T (BitVec.ofNat 32 20 <<< 4) (BitVec.ofNat 32 20 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 20 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
   ⟨Mathri.Erf.F64.Row.Cert.C20, polyOK_congr (by decide +kernel) Mathri.Erf.F64.Row.Cert.p20, by
     decide +kernel⟩
 
 set_option maxRecDepth 100000 in
 theorem n21 : ∃ C : RowC, polyOK 21 (rowW Data.T (BitVec.ofNat 32 21 <<< 4) (BitVec.ofNat 32 21 <<< 4 + 3#32)) C = true ∧
-    nfcRowOK 1 (rowW Data.T (BitVec.ofNat 32 21 <<< 4) (BitVec.ofNat 32 21 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 21 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
+    nfcRowOK false 1 (rowW Data.T (BitVec.ofNat 32 21 <<< 4) (BitVec.ofNat 32 21 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 21 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
   ⟨Mathri.Erf.F64.Row.Cert.C21, polyOK_congr (by decide +kernel) Mathri.Erf.F64.Row.Cert.p21, by
     decide +kernel⟩
 
 set_option maxRecDepth 100000 in
 theorem n22 : ∃ C : RowC, polyOK 22 (rowW Data.T (BitVec.ofNat 32 22 <<< 4) (BitVec.ofNat 32 22 <<< 4 + 3#32)) C = true ∧
-    nfcRowOK 1 (rowW Data.T (BitVec.ofNat 32 22 <<< 4) (BitVec.ofNat 32 22 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 22 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
+    nfcRowOK false 1 (rowW Data.T (BitVec.ofNat 32 22 <<< 4) (BitVec.ofNat 32 22 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 22 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
   ⟨Mathri.Erf.F64.Row.Cert.C22, polyOK_congr (by decide +kernel) Mathri.Erf.F64.Row.Cert.p22, by
     decide +kernel⟩
 
 set_option maxRecDepth 100000 in
 theorem n23 : ∃ C : RowC, polyOK 23 (rowW Data.T (BitVec.ofNat 32 23 <<< 4) (BitVec.ofNat 32 23 <<< 4 + 3#32)) C = true ∧
-    nfcRowOK 1 (rowW Data.T (BitVec.ofNat 32 23 <<< 4) (BitVec.ofNat 32 23 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 23 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
+    nfcRowOK false 1 (rowW Data.T (BitVec.ofNat 32 23 <<< 4) (BitVec.ofNat 32 23 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 23 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
   ⟨Mathri.Erf.F64.Row.Cert.C23, polyOK_congr (by decide +kernel) Mathri.Erf.F64.Row.Cert.p23, by
     decide +kernel⟩
 
 set_option maxRecDepth 100000 in
 theorem n24 : ∃ C : RowC, polyOK 24 (rowW Data.T (BitVec.ofNat 32 24 <<< 4) (BitVec.ofNat 32 24 <<< 4 + 3#32)) C = true ∧
-    nfcRowOK 1 (rowW Data.T (BitVec.ofNat 32 24 <<< 4) (BitVec.ofNat 32 24 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 24 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
+    nfcRowOK false 1 (rowW Data.T (BitVec.ofNat 32 24 <<< 4) (BitVec.ofNat 32 24 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 24 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
   ⟨Mathri.Erf.F64.Row.Cert.C24, polyOK_congr (by decide +kernel) Mathri.Erf.F64.Row.Cert.p24, by
     decide +kernel⟩
 
 set_option maxRecDepth 100000 in
 theorem n25 : ∃ C : RowC, polyOK 25 (rowW Data.T (BitVec.ofNat 32 25 <<< 4) (BitVec.ofNat 32 25 <<< 4 + 3#32)) C = true ∧
-    nfcRowOK 1 (rowW Data.T (BitVec.ofNat 32 25 <<< 4) (BitVec.ofNat 32 25 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 25 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
+    nfcRowOK false 1 (rowW Data.T (BitVec.ofNat 32 25 <<< 4) (BitVec.ofNat 32 25 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 25 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
   ⟨Mathri.Erf.F64.Row.Cert.C25, polyOK_congr (by decide +kernel) Mathri.Erf.F64.Row.Cert.p25, by
     decide +kernel⟩
 
 set_option maxRecDepth 100000 in
 theorem n26 : ∃ C : RowC, polyOK 26 (rowW Data.T (BitVec.ofNat 32 26 <<< 4) (BitVec.ofNat 32 26 <<< 4 + 3#32)) C = true ∧
-    nfcRowOK 1 (rowW Data.T (BitVec.ofNat 32 26 <<< 4) (BitVec.ofNat 32 26 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 26 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
+    nfcRowOK false 1 (rowW Data.T (BitVec.ofNat 32 26 <<< 4) (BitVec.ofNat 32 26 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 26 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
   ⟨Mathri.Erf.F64.Row.Cert.C26, polyOK_congr (by decide +kernel) Mathri.Erf.F64.Row.Cert.p26, by
     decide +kernel⟩
 
 set_option maxRecDepth 100000 in
 theorem n27 : ∃ C : RowC, polyOK 27 (rowW Data.T (BitVec.ofNat 32 27 <<< 4) (BitVec.ofNat 32 27 <<< 4 + 3#32)) C = true ∧
-    nfcRowOK 1 (rowW Data.T (BitVec.ofNat 32 27 <<< 4) (BitVec.ofNat 32 27 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 27 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
+    nfcRowOK false 1 (rowW Data.T (BitVec.ofNat 32 27 <<< 4) (BitVec.ofNat 32 27 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 27 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
   ⟨Mathri.Erf.F64.Row.Cert.C27, polyOK_congr (by decide +kernel) Mathri.Erf.F64.Row.Cert.p27, by
     decide +kernel⟩
 
 set_option maxRecDepth 100000 in
 theorem n28 : ∃ C : RowC, polyOK 28 (rowW Data.T (BitVec.ofNat 32 28 <<< 4) (BitVec.ofNat 32 28 <<< 4 + 3#32)) C = true ∧
-    nfcRowOK 1 (rowW Data.T (BitVec.ofNat 32 28 <<< 4) (BitVec.ofNat 32 28 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 28 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
+    nfcRowOK false 1 (rowW Data.T (BitVec.ofNat 32 28 <<< 4) (BitVec.ofNat 32 28 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 28 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
   ⟨Mathri.Erf.F64.Row.Cert.C28, polyOK_congr (by decide +kernel) Mathri.Erf.F64.Row.Cert.p28, by
     decide +kernel⟩
 
 set_option maxRecDepth 100000 in
 theorem n29 : ∃ C : RowC, polyOK 29 (rowW Data.T (BitVec.ofNat 32 29 <<< 4) (BitVec.ofNat 32 29 <<< 4 + 3#32)) C = true ∧
-    nfcRowOK 1 (rowW Data.T (BitVec.ofNat 32 29 <<< 4) (BitVec.ofNat 32 29 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 29 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
+    nfcRowOK false 1 (rowW Data.T (BitVec.ofNat 32 29 <<< 4) (BitVec.ofNat 32 29 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 29 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
   ⟨Mathri.Erf.F64.Row.Cert.C29, polyOK_congr (by decide +kernel) Mathri.Erf.F64.Row.Cert.p29, by
     decide +kernel⟩
 
 set_option maxRecDepth 100000 in
 theorem n30 : ∃ C : RowC, polyOK 30 (rowW Data.T (BitVec.ofNat 32 30 <<< 4) (BitVec.ofNat 32 30 <<< 4 + 3#32)) C = true ∧
-    nfcRowOK 1 (rowW Data.T (BitVec.ofNat 32 30 <<< 4) (BitVec.ofNat 32 30 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 30 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
+    nfcRowOK false 1 (rowW Data.T (BitVec.ofNat 32 30 <<< 4) (BitVec.ofNat 32 30 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 30 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
   ⟨Mathri.Erf.F64.Row.Cert.C30, polyOK_congr (by decide +kernel) Mathri.Erf.F64.Row.Cert.p30, by
     decide +kernel⟩
 
 set_option maxRecDepth 100000 in
 theorem n31 : ∃ C : RowC, polyOK 31 (rowW Data.T (BitVec.ofNat 32 31 <<< 4) (BitVec.ofNat 32 31 <<< 4 + 3#32)) C = true ∧
-    nfcRowOK 1 (rowW Data.T (BitVec.ofNat 32 31 <<< 4) (BitVec.ofNat 32 31 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 31 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
+    nfcRowOK false 1 (rowW Data.T (BitVec.ofNat 32 31 <<< 4) (BitVec.ofNat 32 31 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 31 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
   ⟨Mathri.Erf.F64.Row.Cert.C31, polyOK_congr (by decide +kernel) Mathri.Erf.F64.Row.Cert.p31, by
     decide +kernel⟩
 
 set_option maxRecDepth 100000 in
 theorem n32 : ∃ C : RowC, polyOK 32 (rowW Data.T (BitVec.ofNat 32 32 <<< 4) (BitVec.ofNat 32 32 <<< 4 + 3#32)) C = true ∧
-    nfcRowOK 1 (rowW Data.T (BitVec.ofNat 32 32 <<< 4) (BitVec.ofNat 32 32 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 32 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
+    nfcRowOK false 1 (rowW Data.T (BitVec.ofNat 32 32 <<< 4) (BitVec.ofNat 32 32 <<< 4 + 3#32)) (rwAt Data.T (BitVec.ofNat 32 32 <<< 4 + 3#32) 12) C.s0 C.eP = true :=
   ⟨Mathri.Erf.F64.Row.Cert.C32, polyOK_congr (by decide +kernel) Mathri.Erf.F64.Row.Cert.p32, by
     decide +kernel⟩
 

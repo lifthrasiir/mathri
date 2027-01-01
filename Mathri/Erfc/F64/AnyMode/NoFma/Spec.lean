@@ -29,7 +29,7 @@ set_option exponentiation.threshold 2000
 
 /-! ## The sign -/
 
-private theorem zs_spec (x : Binary64) {z : Binary64} (fz : Fin64 z) :
+theorem zs_spec (x : Binary64) {z : Binary64} (fz : Fin64 z) :
     Fin64 (nfcZs x z) ∧
       val (nfcZs x z) = ((if ExecFloat.Binary.toNatBits x < 2 ^ 63 then -1 else 1 : ℚ) : ℝ) * val z := by
   have e : nfcZs x z = if ExecFloat.Binary.toNatBits x < 2 ^ 63 then -z else z := by
@@ -53,7 +53,7 @@ private theorem zs_spec (x : Binary64) {z : Binary64} (fz : Fin64 z) :
 /-! ## The reduction -/
 
 /-- **The reduction** on `[2^-55, 95/16)`, in every mode. -/
-private theorem red (m : Mode) {am : BitVec 64} (h1 : riLo ≤ am.toNat) (h2 : am.toNat < wBig64) :
+theorem nfc_red (m : Mode) {am : BitVec 64} (h1 : riLo ≤ am.toNat) (h2 : am.toNat < wBig64) :
     let a := f64w am.toNat
     let z := sub64M m a (sub64M m (f64w (nfJ am + BitVec.ofNat 64 rwM).toNat) (f64w rwM))
     val a = wordAbs am.toNat ∧ 0 ≤ val a ∧
@@ -108,7 +108,7 @@ private theorem red (m : Mode) {am : BitVec 64} (h1 : riLo ≤ am.toNat) (h2 : a
 /-! ## The rows -/
 
 /-- The range of the rows. -/
-private theorem cond_range {x : Binary64} (h : nfcCond x) :
+theorem cond_range {x : Binary64} (h : nfcCond x) :
     Fin64 x ∧ val x ≠ 0 ∧ riLo ≤ (bits64 x &&& 0x7fffffffffffffff#64).toNat ∧
       (bits64 x &&& 0x7fffffffffffffff#64).toNat < wBig64 ∧
       (ExecFloat.Binary.toNatBits x < 2 ^ 63 → |val x| < 65 / 32) := by
@@ -140,21 +140,21 @@ private theorem cond_range {x : Binary64} (h : nfcCond x) :
     have eB : wBig64 = 0x4017c00000000000 := rfl
     refine ⟨hx, nz a0, ?_, ?_, fun c => absurd c (by omega)⟩ <;> omega
 
-private theorem erf_bounds (a : ℝ) : |1 - erf a| ≤ 4 ∧ |1 + erf a| ≤ 4 := by
+theorem erf_bounds (a : ℝ) : |1 - erf a| ≤ 4 ∧ |1 + erf a| ≤ 4 := by
   have h1 := FloatLib.Numerics.erf_lt_one a
   have h2 := FloatLib.Numerics.erf_lt_one (-a)
   rw [erf_neg] at h2
   constructor <;> rw [abs_le] <;> constructor <;> linarith only [h1, h2]
 
 /-- **The rows' pair** is near `erfc x`. -/
-theorem nfcRow_near (m : Mode) {T : List (BitVec 64)} (hT : NfcRowsOK T) {x : Binary64} (h : nfcCond x) :
+theorem nfcRow_near (m : Mode) {T : List (BitVec 64)} (hT : NfcRowsOK false T) {x : Binary64} (h : nfcCond x) :
     ∃ e B, NearDD (nfcRow m T (bits64 x &&& 0x7fffffffffffffff#64) x).2.2
       (nfcRow m T (bits64 x &&& 0x7fffffffffffffff#64) x).1
       (nfcRow m T (bits64 x &&& 0x7fffffffffffffff#64) x).2.1 (erfc (val x)) e B := by
   obtain ⟨hx, hx0, r1, r2, r3⟩ := cond_range h
   set am := bits64 x &&& 0x7fffffffffffffff#64 with ham
   have hax : am.toNat = ExecFloat.Binary.toNatBits x % 2 ^ 63 := sp64_absW x
-  obtain ⟨va, a0, j, hj, hJ, hd, fz, vz, gz⟩ := red m r1 r2
+  obtain ⟨va, a0, j, hj, hJ, hd, fz, vz, gz⟩ := nfc_red m r1 r2
   have av : val (f64w am.toNat) = |val x| := by
     have h52 : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 := by rw [← hax]; unfold riLo at r1; omega
     rw [va, val_word hx h52, abs_mul, abs_of_pos (wordAbs_pos _), hax]
@@ -183,22 +183,23 @@ theorem nfcRow_near (m : Mode) {T : List (BitVec 64)} (hT : NfcRowsOK T) {x : Bi
       · exact h4
       · rw [h4] at h1; push_cast at h1; linarith only [h1, h2]
     obtain ⟨C, hp, hk⟩ := hT.pos j hj33
-    refine nfcCell_near m (j := j) (Or.inr rfl) hp hk fz hz gz fzs vzs ?_
+    obtain ⟨e, B, -, H⟩ := nfcCell_near false m (j := j) (nfK_near m) (Or.inr rfl) hp hk fz hz gz fzs vzs
+      (v := erfc (val x)) (by rw [eja, abs_of_nonneg hv]; unfold erfc; push_cast; ring)
       (by unfold erfc; exact (erf_bounds _).1)
-    rw [eja, abs_of_nonneg hv]; unfold erfc; push_cast; ring
+    exact ⟨e, B, H⟩
   · rw [ite_eq_right (by omega)] at vzs
     have hv := (val_word_sign x hx).2.1 hs
     obtain ⟨C, hp, hk⟩ := hT.neg j hj
     have ev : erfc (val x) = 1 + erf |val x| := by
       unfold erfc; rw [abs_of_nonpos hv, erf_neg]; ring
-    refine nfcCell_near m (j := j) (Or.inl rfl) hp hk fz hz gz fzs vzs ?_
-      (by rw [ev]; exact (erf_bounds _).2)
-    rw [eja, ev]; push_cast; ring
+    obtain ⟨e, B, -, H⟩ := nfcCell_near false m (j := j) (nfK_near m) (Or.inl rfl) hp hk fz hz gz fzs vzs
+      (v := erfc (val x)) (by rw [eja, ev]; push_cast; ring) (by rw [ev]; exact (erf_bounds _).2)
+    exact ⟨e, B, H⟩
 
 /-! ## The promise -/
 
 /-- **`erfc_in` in any mode**: `nfcInFn`, then `f` on what it leaves, encloses `erfc x` strictly. -/
-theorem nfcIn_orElse {T : List (BitVec 64)} (hT : NfcRowsOK T) (m : Mode)
+theorem nfcIn_orElse {T : List (BitVec 64)} (hT : NfcRowsOK false T) (m : Mode)
     {f : Binary64 → Binary64 × Binary64} (hf : ErfcSpec64In f) :
     ErfcSpec64In (fun x => if ExecFloat.Binary.isNaN (nfcInM m T x).1 then f x else nfcInM m T x) := by
   set G := fun x => if ExecFloat.Binary.isNaN (nfcInM m T x).1 then f x else nfcInM m T x with hG

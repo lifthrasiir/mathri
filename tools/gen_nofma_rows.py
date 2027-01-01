@@ -5,7 +5,8 @@ run first) and the tables of `erf_cr`'s and `erfc_cr`'s first stages:
 
 * `Mathri/Erf/F64/AnyMode/NoFma/Cert/Rows<k>.lean`, `Cert.lean`, and for the kernel with FMA
   `Mathri/Erf/F64/AnyMode/Cert/Rows<k>.lean`, `Cert.lean`;
-* `Mathri/Erfc/F64/AnyMode/NoFma/Cert/Rows<k>.lean`, `Cert.lean`.
+* `Mathri/Erfc/F64/AnyMode/NoFma/Cert/Rows<k>.lean`, `Cert.lean`, and for the kernel with FMA
+  `Mathri/Erfc/F64/AnyMode/Cert/Rows<k>.lean`, `Cert.lean`.
 
     python3 tools/gen_nofma_rows.py
 """
@@ -102,13 +103,15 @@ end {ns}
 ''')
 
 
-def erfc():
-    ns = 'Mathri.Erfc.F64.AnyMode.NoFma.Cert'
-    dirname = 'Mathri/Erfc/F64/AnyMode/NoFma/Cert'
+def erfc(f):
+    """The checks with FMA (`f`) or without."""
+    ns = 'Mathri.Erfc.F64.AnyMode' + ('' if f else '.NoFma') + '.Cert'
+    dirname = ns.replace('.', '/')
+    b = 'true' if f else 'false'
 
     def st(j, sg, r, rr):
         return (f'∃ C : RowC, polyOK {j} (rowW Data.T {at(j)} {r}) C = true ∧\n'
-                f'    nfcRowOK {sg} (rowW Data.T {at(j)} {r}) (rwAt Data.T {rr} 12) C.s0 C.eP = true :=\n'
+                f'    nfcRowOK {b} {sg} (rowW Data.T {at(j)} {r}) (rwAt Data.T {rr} 12) C.s0 C.eP = true :=\n'
                 f'  ⟨{ERF}.Cert.C{j}, polyOK_congr (by decide +kernel) {ERF}.Cert.p{j}, by\n'
                 f'    decide +kernel⟩')
     checks = [(f'p{j}', j, st(j, '(-1)', at(j), at(j))) for j in range(33)]
@@ -138,7 +141,7 @@ open Mathri.Erf Mathri.Erfc Mathri.Erfc.F64.Row
     put(f'{dirname}.lean', f'''/-
 {HEAD}
 
-The checks of the rows of the FMA-free `erfc` together (`Mathri.Erfc.NfcRowsOK`), on the table of
+The checks of the rows of `erfc` {'with' if f else 'without'} FMA together (`Mathri.Erfc.NfcRowsOK`), on the table of
 `erfc_cr`'s first stage.
 -/
 import Mathri.Erfc.F64.AnyMode.NoFma.Check
@@ -151,7 +154,7 @@ open Mathri.Erf Mathri.Erfc Mathri.Erfc.F64.Row
 
 private theorem pos : ∀ j : ℕ, j < 33 → ∃ C : RowC,
     polyOK j (rowW Data.T (BitVec.ofNat 32 j <<< 4) (BitVec.ofNat 32 j <<< 4)) C = true ∧
-    nfcRowOK (-1) (rowW Data.T (BitVec.ofNat 32 j <<< 4) (BitVec.ofNat 32 j <<< 4))
+    nfcRowOK {b} (-1) (rowW Data.T (BitVec.ofNat 32 j <<< 4) (BitVec.ofNat 32 j <<< 4))
       (rwAt Data.T (BitVec.ofNat 32 j <<< 4) 12) C.s0 C.eP = true := by
   intro j h
   match j, h with
@@ -160,14 +163,14 @@ private theorem pos : ∀ j : ℕ, j < 33 → ∃ C : RowC,
 
 private theorem neg : ∀ j : ℕ, j < 96 → ∃ C : RowC,
     polyOK j (rowW Data.T (BitVec.ofNat 32 j <<< 4) (BitVec.ofNat 32 j <<< 4 + 3#32)) C = true ∧
-    nfcRowOK 1 (rowW Data.T (BitVec.ofNat 32 j <<< 4) (BitVec.ofNat 32 j <<< 4 + 3#32))
+    nfcRowOK {b} 1 (rowW Data.T (BitVec.ofNat 32 j <<< 4) (BitVec.ofNat 32 j <<< 4 + 3#32))
       (rwAt Data.T (BitVec.ofNat 32 j <<< 4 + 3#32) 12) C.s0 C.eP = true := by
   intro j h
   match j, h with
 {ng}
   | n + 96, h => exact absurd h (by omega)
 
-theorem rows_ok : NfcRowsOK Data.T := ⟨pos, neg⟩
+theorem rows_ok : NfcRowsOK {b} Data.T := ⟨pos, neg⟩
 
 end {ns}
 ''')
@@ -176,4 +179,5 @@ end {ns}
 if __name__ == '__main__':
     erf(False)
     erf(True)
-    erfc()
+    erfc(False)
+    erfc(True)
