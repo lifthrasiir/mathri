@@ -87,12 +87,12 @@ theorem rowRestIR_eval {τ : Ty} (he : RowIR e k) (cname : String) (cos : Bool)
 
 /-- The faithful program. -/
 def rowP0Fn (cname : String) (e : Exp [.f64, .u32] (.tup [.f64, .f64])) (cos : Bool)
-    (slow : Fn1D) (sname name : String) : Fn1D :=
-  rowShellFn cos (rowRestIR cname e cos (.add64 (v# 1) (v# 0))) slow sname name
+    (slow : Fn1D) (sname name : String) (hint : Inline := .cold) : Fn1D :=
+  rowShellFn cos (rowRestIR cname e cos (.add64 (v# 1) (v# 0))) slow sname name hint
 
 theorem rowP0Fn_spec (he : RowIR e k) (hk : RowOK k 168) (cname : String)
-    (cos : Bool) {slow : Fn1D} (hs : PiSpec64 (ppFnOf cos) slow.run (some 0)) (sname name : String) :
-    PiSpec64 (ppFnOf cos) (rowP0Fn cname e cos slow sname name).run (some 0) := by
+    (cos : Bool) {slow : Fn1D} (hs : PiSpec64 (ppFnOf cos) slow.run (some 0)) (sname name : String)
+    {hint : Inline} : PiSpec64 (ppFnOf cos) (rowP0Fn cname e cos slow sname name hint).run (some 0) := by
   refine rowFn_spec (R := fun _ i t => (rowHL k cos i t).1 + (rowHL k cos i t).2)
     (fun i t kf ax ux x => by rw [rowRestIR_eval he]; rfl) ?_ hs sname name
   intro x t i K v hx _ hvd hi ft ht hz hv hlow
@@ -199,10 +199,14 @@ def rowSelIR (nf : Bool) (sname : String) (slow : Exp [.f64] .f64) :
     (.ite (.expect (.eq (.bits64 (v# 1)) (.bits64 (v# 0))) true)
       (v# 2) (qkSlow sname slow (v# 10)))))
 
-/-- The correctly rounded program. -/
+/-- The correctly rounded program: `slow` where the test fails, `far` outside the range. -/
+def rowCRFarFn (nf : Bool) (cname : String) (e : Exp [.f64, .u32] (.tup [.f64, .f64])) (cos : Bool)
+    (slow : Fn1D) (sname : String) (far : Fn1D) (fname name : String) (hint : Inline) : Fn1D :=
+  rowShellFn cos (rowRestIR cname e cos (rowSelIR nf sname slow.body)) far fname name hint
+
+/-- The same with one program for both. -/
 def rowCRFn (nf : Bool) (cname : String) (e : Exp [.f64, .u32] (.tup [.f64, .f64])) (cos : Bool)
-    (slow : Fn1D) (sname name : String) : Fn1D :=
-  rowShellFn cos (rowRestIR cname e cos (rowSelIR nf sname slow.body)) slow sname name
+    (slow : Fn1D) (sname name : String) : Fn1D := rowCRFarFn nf cname e cos slow sname slow sname name .cold
 
 /-- Its value. -/
 def rowSel (nf : Bool) (h l s : Binary64) : Binary64 :=
@@ -210,13 +214,14 @@ def rowSel (nf : Bool) (h l s : Binary64) : Binary64 :=
       BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (rowHi nf h l)) then h + l
   else s
 
-theorem rowCRFn_spec (nf : Bool) (he : RowIR e k) (hk : RowOK k (rowB nf)) (cname : String)
-    (cos : Bool) {slow : Fn1D} (hs : PiSpec64 (ppFnOf cos) slow.run none) (sname name : String) :
-    PiSpec64 (ppFnOf cos) (rowCRFn nf cname e cos slow sname name).run none := by
+theorem rowCRFarFn_spec (nf : Bool) (he : RowIR e k) (hk : RowOK k (rowB nf)) (cname : String)
+    (cos : Bool) {slow : Fn1D} (hs : PiSpec64 (ppFnOf cos) slow.run none) (sname : String) {far : Fn1D}
+    (hf : PiSpec64 (ppFnOf cos) far.run none) (fname name : String) (hint : Inline) :
+    PiSpec64 (ppFnOf cos) (rowCRFarFn nf cname e cos slow sname far fname name hint).run none := by
   refine rowFn_spec (R := fun x i t => rowSel nf (rowHL k cos i t).1 (rowHL k cos i t).2 (slow.run x))
     (fun i t kf ax ux x => by
       rw [rowRestIR_eval he]
-      cases nf <;> simp only [rowSelIR, rowLoIR, rowHiIR, Bool.false_eq_true, ↓reduceIte, Exp.evalP, Env.get, qkSlow_eval, decide_eq_true_eq] <;> rfl) ?_ hs sname name
+      cases nf <;> simp only [rowSelIR, rowLoIR, rowHiIR, Bool.false_eq_true, ↓reduceIte, Exp.evalP, Env.get, qkSlow_eval, decide_eq_true_eq] <;> rfl) ?_ hf fname name
   intro x t i K v hx hsp hvd hi ft ht hz hv hlow
   obtain ⟨f1, f2, e1, e2⟩ := hk hi ft ht hz hv hlow
   dsimp only
@@ -250,25 +255,35 @@ theorem rowCRFn_spec (nf : Bool) (he : RowIR e k) (hk : RowOK k (rowB nf)) (cnam
     · rw [hvd]; exact hs.1 x hx (by simpa using hsp)
     · rw [hvd]; exact hs.1 x hx (by simpa using hsp)
 
+theorem rowCRFn_spec (nf : Bool) (he : RowIR e k) (hk : RowOK k (rowB nf)) (cname : String)
+    (cos : Bool) {slow : Fn1D} (hs : PiSpec64 (ppFnOf cos) slow.run none) (sname name : String) :
+    PiSpec64 (ppFnOf cos) (rowCRFn nf cname e cos slow sname name).run none :=
+  rowCRFarFn_spec nf he hk cname cos hs sname hs sname name .cold
+
 /-! ## `in` -/
 
 /-- `53·2^52 + δ·2^53` for `δ = 3/512`. -/
 def wNbrPi : BitVec 64 := 0x0350300000000000#64
 
-/-- The program of strict enclosures. -/
-def rowInFn (cname : String) (e : Exp [.f64, .u32] (.tup [.f64, .f64])) (cos : Bool)
-    (slow : Fn1DI) (sname name : String) : Fn1DI :=
+/-- The program of strict enclosures: `slow` where the ends are no neighbours, `far` outside the range. -/
+def rowInFarFn (cname : String) (e : Exp [.f64, .u32] (.tup [.f64, .f64])) (cos : Bool)
+    (slow : Fn1DI) (sname : String) (far : Fn1DI) (fname name : String) (hint : Inline) : Fn1DI :=
   rowFnI cos (rowRestIR cname e cos (nbrABIR wNbrPi (.succ .zero) (.succ .zero) .zero
-    (rowSlowI slow sname (v# 10)))) slow sname name
+    (rowSlowI slow sname (v# 10)))) far fname name hint
 
-theorem rowInFn_spec (he : RowIR e k) (hk : RowOK k 168) (cname : String)
-    (cos : Bool) {slow : Fn1DI} (hs : PiSpec64In (ppFnOf cos) slow.run) (sname name : String) :
-    PiSpec64In (ppFnOf cos) (rowInFn cname e cos slow sname name).run := by
+/-- The same with one program for both. -/
+def rowInFn (cname : String) (e : Exp [.f64, .u32] (.tup [.f64, .f64])) (cos : Bool)
+    (slow : Fn1DI) (sname name : String) : Fn1DI := rowInFarFn cname e cos slow sname slow sname name .cold
+
+theorem rowInFarFn_spec (he : RowIR e k) (hk : RowOK k 168) (cname : String)
+    (cos : Bool) {slow : Fn1DI} (hs : PiSpec64In (ppFnOf cos) slow.run) (sname : String) {far : Fn1DI}
+    (hf : PiSpec64In (ppFnOf cos) far.run) (fname name : String) (hint : Inline) :
+    PiSpec64In (ppFnOf cos) (rowInFarFn cname e cos slow sname far fname name hint).run := by
   refine rowFnI_spec (R := fun x i t =>
       nbrSelS (nbrAB wNbrPi (rowHL k cos i t).1 (rowHL k cos i t).1 (rowHL k cos i t).2) (slow.run x))
     (fun i t kf ax ux x => by
       rw [rowRestIR_eval he, nbrABIR_eval (z := slow.run x) wNbrPi _ _ _ _ (fun a b c => rfl)]; rfl)
-    ?_ hs sname name
+    ?_ hf fname name
   intro x t i K v hx hsp hvd hi ft ht hz hv hlow
   obtain ⟨f1, f2, e1, e2⟩ := hk hi ft ht hz hv hlow
   dsimp only
@@ -306,5 +321,10 @@ theorem rowInFn_spec (he : RowIR e k) (hk : RowOK k 168) (cname : String)
   · cases cos
     · rw [hvd]; exact hs.1 x hx (by simpa using hsp)
     · rw [hvd]; exact hs.1 x hx (by simpa using hsp)
+
+theorem rowInFn_spec (he : RowIR e k) (hk : RowOK k 168) (cname : String)
+    (cos : Bool) {slow : Fn1DI} (hs : PiSpec64In (ppFnOf cos) slow.run) (sname name : String) :
+    PiSpec64In (ppFnOf cos) (rowInFn cname e cos slow sname name).run :=
+  rowInFarFn_spec he hk cname cos hs sname hs sname name .cold
 
 end Mathri.Pi

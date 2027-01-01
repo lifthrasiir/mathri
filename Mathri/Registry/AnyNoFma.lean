@@ -230,7 +230,7 @@ def insFma : List (String × Reach) :=
   at_ ⟨[1, 2, 4], [1]⟩
     ["log10p1_in"] ++
   at_ ⟨[1, 2, 4, 8], []⟩
-    ["acos_in", "asin_in", "acosh_in", "asinh_in", "atanh_in", "atan2_in", "cospi_in", "sinpi_in",
+    ["acos_in", "asin_in", "acosh_in", "asinh_in", "atanh_in", "atan2_in",
      "sinh_in", "tanh_in", "hypot_in"] ++
   at_ ⟨[1, 4, 8, 16], []⟩
     ["atan2f_in", "atan2pif_in", "acosf_in"] ++
@@ -241,7 +241,10 @@ def insFma : List (String × Reach) :=
   at_ ⟨[1, 2], []⟩
     ["atanpi_in", "atan2pi_in", "tan_in", "tanpi_in", "tgamma_in"] ++
   at_ ⟨[1], []⟩
-    ["lgamma_in"]
+    ["lgamma_in"] ++
+  -- with FMA, `Mathri.Pi.F64.AnyMode.RowIn`
+  at_ (.both [1, 2, 4, 8])
+    ["sinpi_in", "cospi_in"]
 
 /-- The same for the first try of `_cr` (`Mathri.Registry.Entries.altDirsFma`). -/
 def dirsFma : List (String × Reach) := [("tgamma", ⟨[1, 2], [1]⟩), ("lgamma", ⟨[1], []⟩)]

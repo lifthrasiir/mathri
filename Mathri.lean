@@ -3482,6 +3482,7 @@ public import Mathri.F64.Directed
 public import Mathri.F64.EFT
 public import Mathri.F64.EnclNeg
 public import Mathri.F64.Ends
+public import Mathri.F64.RoundInt
 public import Mathri.F64.Rint
 public import Mathri.F64.TruncMul
 public import Mathri.F64.RaisedMul
@@ -4343,6 +4344,14 @@ public import Mathri.Pi.F64.AnyMode.NoFma.Spec
 public import Mathri.Pi.F64.AnyMode.NoFma.Tiny
 public import Mathri.Pi.F64.AnyMode.Prom
 public import Mathri.Pi.F64.AnyMode.Red
+public import Mathri.Pi.F64.AnyMode.RowCr
+public import Mathri.Pi.F64.AnyMode.RowFn
+public import Mathri.Pi.F64.AnyMode.RowIn
+public import Mathri.Pi.F64.AnyMode.RowInst
+public import Mathri.Pi.F64.AnyMode.RowKerReal
+public import Mathri.Pi.F64.AnyMode.RowKernel
+public import Mathri.Pi.F64.AnyMode.RowProm
+public import Mathri.Pi.F64.AnyMode.RowSpec
 public import Mathri.Pi.F64.AnyMode.Spec
 public import Mathri.Pi.F64.AnyMode.TauFn
 public import Mathri.Pi.F64.AnyMode.TauInst
@@ -4401,6 +4410,8 @@ public import Mathri.Pi.F64.P26.Kernel
 public import Mathri.Pi.F64.P3.Inst
 public import Mathri.Pi.F64.P3.Kernel
 public import Mathri.Pi.F64.Red
+public import Mathri.Pi.F64.RowFar
+public import Mathri.Pi.F64.RowFarIn
 public import Mathri.Pi.F64.RowFn
 public import Mathri.Pi.F64.RowInst
 public import Mathri.Pi.F64.RowKerReal

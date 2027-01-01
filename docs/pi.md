@@ -50,7 +50,7 @@ Every tier has a program of its own on `2^-60 ≤ |x| < 2^43`, with FMA:
 | `pN`, scalar | [the same rows, short polynomials](#pn-on-the-rows-of-cr): `p2`, `p7`, `p25` | [no table](#pn): one quotient, `p2`, `p19` |
 | `pN`, SPMD | [no table](#pn): one polynomial, `p2`, `p3`, `p26` | the same |
 
-Elsewhere `pN` runs [a light program on its own kernel](#far-arguments). `cr`, `p0` and `in` call there, and where a test fails, cold, the older program described next. [Without FMA](#without-fma) `cr`, `p0` and `in` have the same kernel with split products.
+Elsewhere `pN` runs [a light program on its own kernel](#far-arguments), and `cr` and `p0` of `sinpi` and `cospi` [another](#far-arguments-of-cr-and-p0). These two, where that one does not decide or a test fails, and the others call, cold, the older program described next. [Without FMA](#without-fma) `cr`, `p0` and `in` have the same kernel with split products.
 
 That program runs on `a = |x|` and, for `sinpi` and `tanpi`, put the sign bit of `x` back at the end.
 
@@ -137,6 +137,18 @@ Outside `2^-60 ≤ |x| < 2^43` the `pN` programs call one of their own kernel (`
 * from `2^53` on, where `x` is an even integer, the zero with the sign of `x` (`cospi`: 1);
 * for NaN and infinities, NaN.
 
+### Far arguments of `cr` and `p0`
+
+Nearly all binary64 outside `2^-60 ≤ |x| < 2^43` are below `2^-60` or from `2^53` on, where `x` is an even integer, and a branch between the two is mispredicted half the time on arguments of every magnitude. With FMA, `sinpi` and `cospi` of `cr` and `p0`, and `sincospi`, take both by one path without it (`Mathri.Pi.rowFarFn`, [`Mathri/Pi/F64/RowFar.lean`](../Mathri/Pi/F64/RowFar.lean)), which the SPMD versions run on all lanes at once:
+
+* `cospi` is 1;
+* `sinpi_p0` is `RN(a·RN(π))`, with `a = x` below `2^-60` and the zero of `x`'s sign from `2^53` on, chosen by a select;
+* `sinpi_cr` is `fma(a, πh, a·πl)`, if a rounding test on the double-double `π·(a·2^560)` passes. The test is not on the path of the result, so it adds no latency. It fails on about 0.3% of the tiny arguments, which go to the second stage. Below `2^-960`, where `a·πl` would be subnormal, the rounded double-double is scaled back instead.
+
+The few `2^43 ≤ |x| < 2^53`, infinities and NaN go to the older program, cold.
+
+`cospi_in` does the same ([`RowFarIn.lean`](../Mathri/Pi/F64/RowFarIn.lean)): `[1⁻, 1]` for a tiny `x ≠ 0`, `[1, 1]` at 0 and from `2^53` on.
+
 ### Kernel lower bounds
 
 The kernels ask for `|sin(πa)|` and `|cos(πa)|` of at least 2<sup>-61</sup> when `2a` is not an integer. Near 0, `|sin(πa)| ≥ 2a ≥ 2^-59`. At `a ≥ ¼` a binary64 is a multiple of 2<sup>-54</sup>, so `a` is at least that far from the nearest multiple of ½, and both are at least 2<sup>-53</sup> (`Mathri.Pi.sin_pi_lower64`, `cos_pi_lower64`). The proofs are in `Mathri/Pi/F64*.lean`.
@@ -200,7 +212,18 @@ The axioms are `Mathri.TMD.sinpi_in_tmd`, `cospi_in_tmd` and `tanpi_in_tmd` (the
 
 ## Directed rounding modes
 
-With FMA and `|x| < 2^27`, `sinpi`, `cospi` and `tanpi` run another program in the caller's mode ([`Mathri/Pi/F64/AnyMode/`](../Mathri/Pi/F64/AnyMode/), [why](../DEVELOPING.md#no-change-of-mode-in-the-directed-modes)). `r = x - k/128` is exact but for a tail, `π·r` is a double-double, and the rows of the table are those of [`sin`](sin.md#directed-rounding-modes) and [`tan`](tan.md#directed-rounding-modes). The `pN` return it faithfully rounded, with their exact values at the zeros and poles; below 2<sup>-60</sup>, `sinpi` and `tanpi` are `RZ(πx)` in integers, proved here without an axiom, from the continued fraction of π (`pix_far`). `cr` returns it if the rounding test decides: about 1% of the inputs (`tanpi` 1.6%) fail, and so does every exact value. Those, and the other `|x|`, take the end of the interval version that the mode selects (`Mathri.Dir64.isRound`), in round-to-nearest. The programs that run only in the SPMD versions of `sinpi` and `cospi` (`p26`, `p3`) still set round-to-nearest.
+With FMA, `sinpi` and `cospi` run [the kernel of `cr` and `p0`](#the-kernel-of-cr-p0-and-in) in the caller's mode on every finite `x` ([`Mathri/Pi/F64/AnyMode/RowFn.lean`](../Mathri/Pi/F64/AnyMode/RowFn.lean), [why](../DEVELOPING.md#no-change-of-mode-in-the-directed-modes)):
+
+    y = x below 2^27, else x mod 2, exactly
+    K = 128·y rounded to an integer by an instruction that names its rounding (frintn, roundsd)
+    t = y - K/128, exactly, |t| ≤ 1/256
+    h + l = the kernel at K or K + 64, each operation in the mode
+
+The sum with a large constant that reduces `x` in round-to-nearest would leave `|t|` up to 1/128 in the other modes, and the kernel would lose its relative accuracy next to the zeros. That rounding is a primitive of MathriIR (`Mathri.F64.rnePrim`, [`RoundInt.lean`](../Mathri/F64/RoundInt.lean)). `h + l` is within `336·2^-69` of the value in every mode (`rowKerM_rel`), twice the error in round-to-nearest. All `pN` with `N ≥ 2` return `h + l`, within an ulp and a third by the tests and proved within four, so the table-free programs of the SPMD versions need no change of mode either. `p0` returns `Mathri.F64.fixDD(h, l)`, faithful. `cr` returns the rounded value if the test of `Mathri.F64.zivDD` passes ([`RowCr.lean`](../Mathri/Pi/F64/AnyMode/RowCr.lean)); about 0.7% of the inputs fail and take the end of the interval version that the mode selects (`Mathri.Dir64.isRound`), in round-to-nearest. Tiny arguments and even integers are those of [the far path](#far-arguments-of-cr-and-p0), but for `p0`, whose product below `2^-60` is truncated from above as without FMA. None of this needs an axiom.
+
+`sinpi_in` and `cospi_in` with FMA take their ends from the same `h + l` ([`RowIn.lean`](../Mathri/Pi/F64/AnyMode/RowIn.lean)), in the shell of the programs without FMA: exact points, tiny arguments and the accurate path where the test of `Mathri.F64.endsDD` does not decide (about 0.6% of the inputs) are in integers, and need the axioms of the interval versions.
+
+With FMA and `|x| < 2^27`, `tanpi` runs another program in the caller's mode ([`Mathri/Pi/F64/AnyMode/`](../Mathri/Pi/F64/AnyMode/)). `r = x - k/128` is exact but for a tail, `π·r` is a double-double, and the rows of the table are those of [`tan`](tan.md#directed-rounding-modes). The `pN` return it faithfully rounded, with the exact values at the zeros and poles; below 2<sup>-60</sup>, `tanpi` is `RZ(πx)` in integers, proved here without an axiom, from the continued fraction of π (`pix_far`). `cr` returns it if the rounding test decides: about 1.6% of the inputs fail, and so does every exact value. Those, and the other `|x|`, take the end of the interval version, as above.
 
 Without FMA, outside round-to-nearest, the programs in [`Mathri/Pi/F64/AnyMode/NoFma/`](../Mathri/Pi/F64/AnyMode/NoFma/) run in the caller's mode on finite inputs. The general path first reduces `|x| ≥ 2^27` exactly mod 2. The `pN` return a faithful result. The `cr` programs first try their rounding test (below 2<sup>-60</sup> on `π·x·2^560`), and `_in` takes its ends from it. None of this needs an axiom. On the Apple M4 the x8 versions of the FMA-free `tanpi_p2` and `p19` change the mode instead, so outside round-to-nearest their results may differ in the last place from those of the narrower widths.
 

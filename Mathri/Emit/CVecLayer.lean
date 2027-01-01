@@ -159,6 +159,9 @@ def x86Regs (isa : Isa) (R : Nat) : String := Id.run do
       o := o ++ s!"{fn} {t} mr_mul_{e.n}_{R}({t} a, {t} b) \{ return ({t}){p}mul_{s}({A "a"}, {A "b"}); }\n"
       o := o ++ s!"{fn} {t} mr_div_{e.n}_{R}({t} a, {t} b) \{ return ({t}){p}div_{s}({A "a"}, {A "b"}); }\n"
       o := o ++ s!"{fn} {t} mr_sqrt_{e.n}_{R}({t} a) \{ return ({t}){p}sqrt_{s}({A "a"}); }\n"
+      if e == .f64 then
+        let g := if R = 64 then "roundscale" else "round"
+        o := o ++ s!"{fn} {t} mr_rne_f64_{R}({t} a) \{ return ({t}){p}{g}_{s}({A "a"}, _MM_FROUND_TO_NEAREST_INT | _MM_FROUND_NO_EXC); }\n"
       o := o ++ s!"{fn} {t} mr_fma_{e.n}_{R}({t} a, {t} b, {t} c) \{ return ({t}){p}fmadd_{s}({A "a"}, {A "b"}, {A "c"}); }\n"
       let z := if e == .f32 then "-0.0f" else "-0.0"
       o := o ++ s!"{fn} {t} mr_neg_{e.n}_{R}({t} a) \{ return ({t}){p}xor_{s}({A "a"}, {p}set1_{s}({z})); }\n"
@@ -330,6 +333,8 @@ def neonRegs (isa : Isa) (R : Nat) : String := Id.run do
       o := o ++ s!"{fn} {t} mr_mul_{e.n}_{R}({t} a, {t} b) \{ return ({t})vmul{q}_{e.n}({A "a"}, {A "b"}); }\n"
       o := o ++ s!"{fn} {t} mr_div_{e.n}_{R}({t} a, {t} b) \{ return ({t})vdiv{q}_{e.n}({A "a"}, {A "b"}); }\n"
       o := o ++ s!"{fn} {t} mr_sqrt_{e.n}_{R}({t} a) \{ return ({t})vsqrt{q}_{e.n}({A "a"}); }\n"
+      if e == .f64 then
+        o := o ++ s!"{fn} {t} mr_rne_f64_{R}({t} a) \{ return ({t})vrndn{q}_f64({A "a"}); }\n"
       o := o ++ s!"{fn} {t} mr_fma_{e.n}_{R}({t} a, {t} b, {t} c) \{ return ({t})vfma{q}_{e.n}({A "c"}, {A "a"}, {A "b"}); }\n"
       o := o ++ s!"{fn} {t} mr_neg_{e.n}_{R}({t} a) \{ return ({t})vneg{q}_{e.n}({A "a"}); }\n"
       o := o ++ s!"{fn} {t} mr_abs_{e.n}_{R}({t} a) \{ return ({t})vabs{q}_{e.n}({A "a"}); }\n"
@@ -470,6 +475,9 @@ def typeLevel (isa : Isa) (L : Nat) : String := Id.run do
       o := o ++ s!"{fn} {t} mv_sqrt_{e.n}x{L}({t} a) \{ {perReg t P fun i => s!"mr_sqrt_{e.n}_{R}({reg P i "a"})"} }\n"
       if e == .f32 then
         o := o ++ s!"{fn} {t} mv_abs_f32x{L}({t} a) \{ {perReg t P fun i => s!"mr_abs_f32_{R}({reg P i "a"})"} }\n"
+      else
+        -- the primitive `Mathri.F64.rnePrim`
+        o := o ++ s!"{fn} {t} mv_rne64_x{L}({t} a) \{ {perReg t P fun i => s!"mr_rne_f64_{R}({reg P i "a"})"} }\n"
     else
       for sh in ["shl", "shr"] do
         if P = 1 then o := o ++ s!"#define mv_{sh}_{e.n}x{L}(a, k) mr_{sh}_{e.n}_{R}(a, k)\n"

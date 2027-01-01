@@ -300,7 +300,7 @@ private theorem pnf_one (k : BitVec 32) {n s : ℕ} (hs : n + s = 63)
     simp only [key, this.neg_one_pow]
     exact v2
 
-private theorem pnf_sin_half (j : ℤ) :
+theorem pnf_sin_half (j : ℤ) :
     (∀ n : ℤ, j = 2 * n → Real.sin (Real.pi * (j / 2)) = 0) ∧
     (∀ n : ℤ, j = 2 * n + 1 → Real.sin (Real.pi * (j / 2)) = (-1) ^ n.natAbs) ∧
     (∀ n : ℤ, j = 2 * n → Real.cos (Real.pi * (j / 2)) = (-1) ^ n.natAbs) := by
@@ -332,14 +332,14 @@ private theorem pnf_tan_quarter (j : ℤ) (hj : j % 2 = 1) :
 private theorem pnf_not_tiny {x : Binary64} (hx : Fin64 x) (h : ¬ alt64Cond wAnPiTiny x) :
     1 / 2 ^ 60 ≤ |val x| := (piTiny_cond hx).2 h
 
-private theorem pnf_exact {f : Binary64} {v : ℝ} (hf : Fin64 f) (hv : val f = v) :
+theorem pnf_exact {f : Binary64} {v : ℝ} (hf : Fin64 f) (hv : val f = v) :
     Fin64 f ∧ |val f - v| ≤ ulp v := by
   refine ⟨hf, ?_⟩
   rw [hv, sub_self, abs_zero]
   exact (mul_nonneg (by positivity) (abs_nonneg _)).trans (ulp_ge v)
 
 /-- The values at the exact points of `y = x - 2j`. -/
-private theorem pnf_sinW {x : Binary64} {k : BitVec 32} {i : ℤ}
+theorem pnf_sinW {x : Binary64} {k : BitVec 32} {i : ℤ}
     (hk : (k.toNat : ℤ) % 2 ^ 32 = 64 * i % 2 ^ 32) :
     (∀ n : ℤ, i = 2 * n → piNfSinW x k =
       BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x8000000000000000#64) ∧
@@ -356,7 +356,7 @@ private theorem pnf_sinW {x : Binary64} {k : BitVec 32} {i : ℤ}
     rw [e1]
     exact pnf_one k (n := 56) (s := 7) rfl (b := n) (by omega)
 
-private theorem pnf_cosW {k : BitVec 32} {i : ℤ}
+theorem pnf_cosW {k : BitVec 32} {i : ℤ}
     (hk : (k.toNat : ℤ) % 2 ^ 32 = 64 * i % 2 ^ 32) :
     (∀ n : ℤ, i = 2 * n + 1 → piNfCosW k = 0#64) ∧
     (∀ n : ℤ, i = 2 * n →
@@ -390,13 +390,13 @@ private theorem pnf_tanW {x : Binary64} {k : BitVec 32} {i : ℤ}
     rw [e1]
     exact pnf_one k (n := 57) (s := 6) rfl (b := (i - 1) / 2) (by omega)
 
-private theorem pnf_zeroW (x : Binary64) :
+theorem pnf_zeroW (x : Binary64) :
     (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x8000000000000000#64).toNat =
       zeroOf64 x :=
   (toNatBits_ofNatBits64 _ (BitVec.isLt _)).symm.trans (piZero_word x)
 
 /-- Above the last odd integer the binary64 grid consists of even integers. -/
-private theorem pnf_even {x : Binary64} (hx : Fin64 x) (h : ¬alt64Cond wPiNfAll x) :
+theorem pnf_even {x : Binary64} (hx : Fin64 x) (h : ¬alt64Cond wPiNfAll x) :
     ∃ j : ℤ, val x = 2 * j := by
   unfold alt64Cond at h
   rw [word64_abs_toNat, show wPiNfAll.toNat = 0x4340000000000000 from rfl] at h
@@ -410,7 +410,7 @@ private theorem pnf_even {x : Binary64} (hx : Fin64 x) (h : ¬alt64Cond wPiNfAll
   obtain ⟨n, hn⟩ := exists_int_of_le (onGrid_val hx) _ hge
   exact ⟨n, by rw [hn]; norm_num; ring⟩
 
-private theorem pnf_not_half {x : Binary64} {j : ℤ} (hj : val x = 2 * j) (n : ℤ) :
+theorem pnf_not_half {x : Binary64} {j : ℤ} (hj : val x = 2 * j) (n : ℤ) :
     val x ≠ n + 1 / 2 := by
   intro hn
   have e : ((4 * j : ℤ) : ℝ) = ((2 * n + 1 : ℤ) : ℝ) := by
@@ -656,7 +656,7 @@ theorem tanpiNfF_spec {T : D1Tab} (hok : T.ok = true)
 /-- The word of `2^-1022`. -/
 def wPiNfLo : BitVec 64 := 0x0010000000000000#64
 
-private theorem pnf_lo {x : Binary64} (hx : Fin64 x) (h : ¬ alt64Cond wPiNfLo x) :
+theorem pnf_lo {x : Binary64} (hx : Fin64 x) (h : ¬ alt64Cond wPiNfLo x) :
     2 ^ (-1022 : ℤ) ≤ |val x| := by
   have hw := toNatBits_lt64 x
   unfold alt64Cond at h
@@ -664,7 +664,7 @@ private theorem pnf_lo {x : Binary64} (hx : Fin64 x) (h : ¬ alt64Cond wPiNfLo x
   have := (le_abs_of_word hx (T := 1) (by norm_num) (by omega)).1
   rwa [show ((1 : ℕ) : ℤ) - 1023 = -1022 by norm_num] at this
 
-private theorem pnf_exactR {m : Mode} {y : Binary64} {v : ℝ} (hy : Fin64 y) (hv : val y = v)
+theorem pnf_exactR {m : Mode} {y : Binary64} {v : ℝ} (hy : Fin64 y) (hv : val y = v)
     (g : OnGrid v) (hb : |v| ≤ 1) (hz : v = 0 → signBit y = false) : IsRound m v y := by
   unfold IsRound
   rw [roundAtM_of_onGrid m g, ite_eq_left (hb.trans pnf_one_le_maxR)]
@@ -677,12 +677,12 @@ private theorem pnf_grid1 (n : ℕ) : OnGrid ((-1 : ℝ) ^ n) := by
   simpa using this
 
 /-- `±1` is rounded exactly. -/
-private theorem pnf_oneR {m : Mode} {y : Binary64} {n : ℕ} (hy : Fin64 y) (hv : val y = (-1) ^ n) :
+theorem pnf_oneR {m : Mode} {y : Binary64} {n : ℕ} (hy : Fin64 y) (hv : val y = (-1) ^ n) :
     IsRound m ((-1) ^ n) y :=
   pnf_exactR hy hv (pnf_grid1 n) (by rw [abs_pow]; norm_num) (fun h =>
     absurd h (pow_ne_zero _ (by norm_num)))
 
-private theorem pnf_zeroR (m : Mode) : IsRound m 0 (ExecFloat.Binary.ofNatBits 0 : Binary64) := by
+theorem pnf_zeroR (m : Mode) : IsRound m 0 (ExecFloat.Binary.ofNatBits 0 : Binary64) := by
   have z := of_decodes (w := 0) (q := 0) (by decide +kernel)
   push_cast at z
   refine pnf_exactR z.1 z.2 (by simpa using onGrid_of_int 0 0 (by norm_num) (by norm_num))
