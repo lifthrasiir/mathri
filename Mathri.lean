@@ -3783,6 +3783,7 @@ public import Mathri.Log1p.F32.CR.LK.Ma
 public import Mathri.Log1p.F32.CR.LK.Arms
 public import Mathri.Log1p.F32.CR.LK.ArmsData
 public import Mathri.Log1p.F32.CR.LK.ArmsFn
+public import Mathri.Log1p.F32.CR.LK.TinyArm
 public import Mathri.Log1p.F32.CR.LK.Small
 public import Mathri.Log1p.F32.CR.LK.SmallCheck
 public import Mathri.Log1p.F32.CR.GenV
