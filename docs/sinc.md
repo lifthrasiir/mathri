@@ -59,7 +59,7 @@ the quotient's residual (`Mathri.F64.FmaChoice`). With `a = |x|`:
 
 There is no `_cr` and no `_in` in either format: they need a search of the hardest cases, which has not been made.
 
-Outside round-to-nearest, for `|x| < 2^900`, `_p0` runs the double-double of `sin` in the caller's mode divided by `x`, within an ulp with no axiom ([`Mathri/Special/Sinc/F64/AnyMode/`](../Mathri/Special/Sinc/F64/AnyMode/)).
+Outside round-to-nearest, for `|x| < 2^900`, `_p0` runs the double-double of `sin` in the caller's mode divided by `x`, within an ulp with no axiom ([`Mathri/Special/Sinc/F64/AnyMode/`](../Mathri/Special/Sinc/F64/AnyMode/)). With FMA `1/x` is computed beside the double-double ([`QuotExactM.lean`](../Mathri/Special/F64/QuotExactM.lean)), which takes the reduction of [`tan`](tan.md#directed-rounding-modes).
 
 ## Tests
 
