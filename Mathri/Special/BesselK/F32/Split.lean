@@ -19,7 +19,7 @@ import Mathri.F32.Ops
 namespace Mathri.Special.BesselK.F32
 
 open Mathri.IR Mathri.F64 Mathri.Special.BesselI.F32 FloatLib.Floats
-open Mathri.Special.F32 (close_dir dir_pos dl dl_abs)
+open Mathri.Special.F32 (close_dir dir_pos dl dl_abs mdM mdR)
 
 set_option exponentiation.threshold 2000
 set_option maxRecDepth 2000
