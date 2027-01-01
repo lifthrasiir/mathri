@@ -64,6 +64,7 @@ public import Mathri.Cos.F32.CR.CellPoly.Data
 public import Mathri.Cos.F32.IN.Gen
 public import Mathri.Emit.Lower.PayneHanek
 public import Mathri.Erf.F32.CR.Estrin.Data
+public import Mathri.Erf.F32.CR.Estrin.DirData
 public import Mathri.Erf.F32.CR.Gen
 public import Mathri.Erf.F32.Data
 public import Mathri.Erf.F32.Row.Data
@@ -75,6 +76,7 @@ public import Mathri.Erf.F64.P4.Data
 public import Mathri.Erf.F64.P4.Row.Data
 public import Mathri.Erf.F64.Row.Data
 public import Mathri.Erfc.F32.CR.Estrin.Data
+public import Mathri.Erfc.F32.CR.Estrin.DirData
 public import Mathri.Erfc.F32.CR.Gen
 public import Mathri.Erfc.F32.Data
 public import Mathri.Erfc.F32.P16.Data
@@ -624,6 +626,8 @@ def erfTables : List (String × List Nat) :=
   tab "erff_coef" Mathri.Erf.F32.Data.words.T ++
   -- 8 binary64 coefficients per cell (rows of 8)
   tab "erff_estrin_coef" Mathri.Erf.F32.CR.Estrin.Data.T ++
+  -- the same outside round-to-nearest, cells of half the width
+  tab "erff_dir_coef" Mathri.Erf.F32.CR.Estrin.DirData.T ++
   -- integer cell polynomials, 19 coefficients of four 32-bit limbs per cell
   tab "erf_acc_coef" (Mathri.Erf.eaTab Mathri.Erf.F64.CR.AccData.D) ++
   -- error bound of the cells for Ziv's test
@@ -1035,6 +1039,8 @@ def sharedTables : List (String × List Nat) :=
   tab "erfc_acc_cell_lead" (Mathri.Erfc.ecTabH Mathri.Erfc.F64.CR.AccData.cells) ++
   -- rows of coefficients of erfcf, one per cell
   tab "erfcf_row" Mathri.Erfc.F32.CR.Estrin.Data.T ++
+  -- the same outside round-to-nearest
+  tab "erfcf_dir_row" Mathri.Erfc.F32.CR.Estrin.DirData.T ++
   -- words of x (or |x|) of the exceptions of erff_cr, by hash slot
   tab "erff_cr_exc_key" (Mathri.CellPoly.cpKeys Mathri.Erf.F32.CR.Gen.H Mathri.Erf.F32.CR.Gen.X) ++
   -- binary64 words of their results

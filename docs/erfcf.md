@@ -50,7 +50,7 @@ With FMA, `mathri_erfcf_cr` runs `Mathri.Erfc.F32.CR.GenFma`: `1 ∓ K` takes th
 
 ## The cells of `_cr`
 
-`mathri_erfcf_cr` in round-to-nearest runs the scheme of `mathri_erff_cr` ([erff.md](erff.md#the-cells-of-_cr)) on 221 cells of width `1/32`, for `-3.921875 < x < 2.984375` (`Mathri.Erfc.F32.CR.Estrin.Gen` with FMA, `Estrin.NoFma` without; written by [`tools/gen_erfcf_estrin.py`](../tools/gen_erfcf_estrin.py)): `s = x + 1.5·2^18`, and one polynomial of degree 7 of `erfc` around the centre. The other inputs and the other modes go to the function `erfcf_cr_shell` (`Mathri.Erfc.erfcfShellFn`), which rounds a constant where the result is next to `0`, `1` or `2` and runs the program above (`erfcf_cr_slow`) elsewhere.
+`mathri_erfcf_cr` in round-to-nearest runs the scheme of `mathri_erff_cr` ([erff.md](erff.md#the-cells-of-_cr)) on 221 cells of width `1/32`, for `-3.921875 < x < 2.984375` (`Mathri.Erfc.F32.CR.Estrin.Gen` with FMA, `Estrin.NoFma` without; written by [`tools/gen_erfcf_estrin.py`](../tools/gen_erfcf_estrin.py)): `s = x + 1.5·2^18`, and one polynomial of degree 7 of `erfc` around the centre. The other inputs, and without FMA the other modes, go to the function `erfcf_cr_shell` (`Mathri.Erfc.erfcfShellFn`), which rounds a constant where the result is next to `0`, `1` or `2` and runs the program above (`erfcf_cr_slow`) elsewhere.
 
 The kernel is within `2^-49` of `erfc x`, relative, for `|x| ≥ 2^-26`, inside the margin of `Mathri.TMD.erfcf_cell`, and the inputs which that axiom lists are checked one by one. The constant term of the cell around `0` is `1 - 2^-53`: the tiny inputs, whose results are `1` or the binary32 below it, then round the right way.
 
@@ -60,7 +60,11 @@ Its effect, on a cloud virtual machine with an Intel Xeon at 2.1 GHz (AVX-512; c
 | --- | ---: | ---: | ---: |
 | `erfcf` | 57.5 / 17.9 | 64.8 / 24.6 | 29.2 / 7.4 |
 
-With FMA the SPMD versions run the same program. The lanes past `x = 191/64` run the program for every input together, as a vector function out of line (`Mathri.Emit.Vec.vecRest`), not one by one, and so do all lanes in the other rounding modes.
+With FMA the SPMD versions run the same program. The lanes past `x = 191/64` run the program for every input together, as a vector function out of line (`Mathri.Emit.Vec.vecRest`), not one by one.
+
+Outside round-to-nearest the version with FMA takes other cells in the caller's mode, for `0 < |x| < 95/32`, as `mathri_erff_cr` does ([erff.md](erff.md#the-cells-outside-round-to-nearest)): 191 rows, with `c0` added last, `(float)(c0 + h·g(h))` (`Mathri.Erf.Tr.est8d`). In the row at zero `c0 = 1`, and there the value is one rounding of `1 + x·g`, which lies on the same side of `1` as `erfc x`; where it is rounded to `1`, the mode rounds `erfc x` to `1` too (`near_one` in [`Mathri/Erfc/F32/CR/Estrin/DirSpec.lean`](../Mathri/Erfc/F32/CR/Estrin/DirSpec.lean)). One listed input, `0xb76c9f62`, is left to the program of every mode: the kernel gives the midpoint just above its value.
+
+In scalar code `mathri_erfcf_cr`, `_p5` and `_p16` test the ends first, as [`mathri_erff_cr`](erff.md#the-ends-first) does: one comparison for `2^-26 ≤ |x|`, `-2009/512 < x < 161/16`, and the constants of `erfcf_cr_shell` by selects for all other finite `x ≠ 0` ([`Mathri/Erfc/F32/CR/Estrin/Rim.lean`](../Mathri/Erfc/F32/CR/Estrin/Rim.lean)).
 
 The printed C agrees with CORE-MATH on all 2<sup>32</sup> inputs in round-to-nearest.
 
