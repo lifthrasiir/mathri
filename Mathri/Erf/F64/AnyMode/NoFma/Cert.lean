@@ -22,10 +22,10 @@ def ws (j : ℕ) : List ℕ := rowW Data.T (BitVec.ofNat 32 j <<< 4) (BitVec.ofN
 def wc (j : ℕ) : ℕ := rwAt Data.T (BitVec.ofNat 32 j <<< 4) 12
 
 set_option maxRecDepth 100000 in
-theorem z : nfZeroOK (ws 0) (wc 0) 8 100 16 (1 / 2 ^ 66) = true := by decide +kernel
+theorem z : nfZeroOK false (ws 0) (wc 0) 8 100 16 (1 / 2 ^ 66) = true := by decide +kernel
 
 theorem cells : ∀ j : ℕ, 1 ≤ j → j < 96 → ∃ C : RowC, polyOK j (ws j) C = true ∧
-    nfRowOK (ws j) (wc j) C.s0 C.eP = true := by
+    nfRowOK false (ws j) (wc j) C.s0 C.eP = true := by
   intro j h1 h2
   match j, h1, h2 with
   | 0, h, _ => exact absurd h (by omega)
