@@ -35,7 +35,7 @@ if not sys.prefix.startswith(str(ROOT)) and (ROOT / '.venv/bin/python').exists()
     sys.exit(subprocess.call([str(ROOT / '.venv/bin/python'), __file__, *sys.argv[1:]]))
 sys.path.insert(0, str(ROOT / 'tools' / 'bench' / 'm4cyc'))
 import m4cyc                                                                                    # noqa: E402
-from estlib import HALF_PI, TIMINGS, Program, Tree, domains, parse_domain, inputs as draw_all                                                       # noqa: E402
+from estlib import HALF_PI, TIMINGS, Program, Tree, domains, parse_domain, inputs as draw_all  # noqa: E402
 
 ZIG = 'zig' if shutil.which('zig') else f'{shlex.quote(sys.executable)} -m ziglang'
 CC = shlex.split(m4cyc.CC.replace('zig', ZIG, 1))
@@ -104,7 +104,7 @@ def estimate(job):
 
 
 def measured_tsv(fma, log, mode):
-    """{name: (latency, throughput)} of the M4 in docs/timings; the name of 4 lanes ends in :4."""
+    """{name: (latency, throughput)} of the M4 in docs/timings; the name of 4 lanes ends in _x4."""
     cells = {}
     for f in 'mathri', 'mathri-special':
         with open(TIMINGS / f'{f}.tsv', encoding='utf-8') as t:
