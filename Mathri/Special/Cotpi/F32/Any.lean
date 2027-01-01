@@ -298,8 +298,6 @@ def alt : AnyMode32 where
   anyMode := anyFn_spec
   theorem_ := "Mathri.Special.Cotpi.F32.Any.anyFn_spec"
 
-def altP0 : AltMode32 := alt.alt (ofCotpif P0.Gen.p0) rfl "Mathri.Special.Cotpi.F32.Any.altP0"
-
 def altP0NoFma : AltMode32 :=
   alt.alt (ofCotpif P0.Gen.p0NoFma) rfl "Mathri.Special.Cotpi.F32.Any.altP0NoFma"
 
