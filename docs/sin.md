@@ -21,7 +21,7 @@ With FMA the `pN` run one short program each [below 2<sup>20</sup>](#the-pn-prog
 
 * the table;
 * a three-part Cody–Waite reduction below 2<sup>30</sup>;
-* a 1152-bit Payne–Hanek reduction above it. Its product with the 192-bit window of `1/π` is in 32-bit halves, as the SPMD versions need; the scalar C has it on 64-bit words, by a proved rewriting (`phRule`, [`Mathri/Emit/Lower/PayneHanek.lean`](../Mathri/Emit/Lower/PayneHanek.lean)).
+* a 1152-bit Payne–Hanek reduction above it. Its product with the 192-bit window of `1/π` is in 32-bit halves, as the SPMD versions need; the scalar C has it on 64-bit words, by a proved rewriting (`phRule`, [`Mathri/Emit/Lower/PayneHanek.lean`](../Mathri/Emit/Lower/PayneHanek.lean)). NEON has no product of 64-bit words, so there the SPMD versions call the scalar reduction on each lane (`neonLaneCalls`).
 
 `mathri_sin_cr` with FMA has two stages. Its first stage, on `2^-26 ≤ |x| < 2^30`, is described [below](#the-first-stage-of-cr). Outside that range a [far stage](#the-far-stage-of-cr) takes over. On the 0.5% of the inputs where a test of either fails, the program calls the second stage out of line: the whole program `mathri_sin_cr_dd` (a work version), which runs a double-double kernel with Ziv's test, then an accurate path, an integer reduction and kernel, only on rare inputs. The vector versions run the second stage lane by lane.
 

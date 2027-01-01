@@ -282,6 +282,11 @@ def laneCalls : List String := ["gammainc_core", "gammainc_core_nf"]
 /-- Whether the SPMD versions call a function on the lanes one by one. -/
 def byLane (name : String) (hint : Inline) : Bool := hint == .cold || laneCalls.contains name
 
+/-- The functions whose SPMD versions, in NEON code, call the scalar one on each lane: products of 64-bit words,
+which NEON has not, and which in halves keep its four vector units busy three times as long as the scalar
+ones. On the other targets they are vector functions. -/
+def neonLaneCalls : List String := ["trig64_ph", "trig64_ph_nofma"]
+
 /-- The attributes of a function, after `static` (the empty string for a table). -/
 def Fun.attr (f : Fun) : String := match f.hint with
   | some .hot => "inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED "
