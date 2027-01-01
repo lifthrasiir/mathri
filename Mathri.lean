@@ -5416,7 +5416,6 @@ public import Mathri.Sinh.F64.AnyMode.CoshPath
 public import Mathri.Sinh.F64.AnyMode.CoshSpec
 public import Mathri.Sinh.F64.AnyMode.CrBig
 public import Mathri.Sinh.F64.AnyMode.CrEnd
-public import Mathri.Sinh.F64.AnyMode.CrInst
 public import Mathri.Sinh.F64.AnyMode.CrKer
 public import Mathri.Sinh.F64.AnyMode.CrSmall
 public import Mathri.Sinh.F64.AnyMode.Fn
@@ -5480,7 +5479,12 @@ public import Mathri.Sinh.F64.AnyMode.TanhND
 public import Mathri.Sinh.F64.AnyMode.TanhNDErr
 public import Mathri.Sinh.F64.AnyMode.TanhPath
 public import Mathri.Sinh.F64.AnyMode.TanhPoly
-public import Mathri.Sinh.F64.AnyMode.QuickTabInst
+public import Mathri.Sinh.F64.AnyMode.Full
+public import Mathri.Sinh.F64.AnyMode.FullCosh
+public import Mathri.Sinh.F64.AnyMode.FullCr
+public import Mathri.Sinh.F64.AnyMode.FullInst
+public import Mathri.Sinh.F64.AnyMode.FullSinh
+public import Mathri.Sinh.F64.AnyMode.FullTanh
 public import Mathri.Sinh.F64.CR.Acc
 public import Mathri.Sinh.F64.CR.AccKer
 public import Mathri.Sinh.F64.CR.AccPath

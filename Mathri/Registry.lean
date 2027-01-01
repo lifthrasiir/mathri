@@ -182,7 +182,7 @@ public import Mathri.Log10.F64.AnyMode.Inst
 public import Mathri.Sinh.F64.AnyMode.Inst
 public import Mathri.Sinh.F64.AnyMode.TanhInst
 public import Mathri.Sinh.F64.AnyMode.TabInst
-public import Mathri.Sinh.F64.AnyMode.QuickTabInst
+public import Mathri.Sinh.F64.AnyMode.FullInst
 public import Mathri.Asinh.F64.AnyMode.AcoshInst
 public import Mathri.Asinh.F64.AnyMode.AsinhInst
 public import Mathri.Asinh.F64.AnyMode.AtanhInst
@@ -691,7 +691,7 @@ public import Mathri.Expm1.F64.AnyMode.Inst
 public import Mathri.Exp2m1.F64.AnyMode.Inst
 public import Mathri.Exp10m1.F64.AnyMode.Inst
 public import Mathri.Sinh.F64.AnyMode.P2Inst
-public import Mathri.Sinh.F64.AnyMode.CrInst
+public import Mathri.Sinh.F64.AnyMode.FullCr
 public import Mathri.Asinh.F64.AnyMode.CrInst
 public import Mathri.Asinh.F64.AnyMode.WideInst
 public import Mathri.Atan.F64.AnyMode.Inst
@@ -3079,7 +3079,7 @@ def altDirs64 : List AltDir64 :=
     Asinh.F64.AnyMode.CrInst.asinhAltDir, Asinh.F64.AnyMode.CrInst.acoshAltDir,
     Asinh.F64.AnyMode.CrInst.atanhAltDir,
     Expm1.F64.AnyMode.Inst.altDir, Exp2m1.F64.AnyMode.Inst.altDir, Exp10m1.F64.AnyMode.Inst.altDir,
-    Sinh.F64.AnyMode.CrInst.sinh_cr, Sinh.F64.AnyMode.CrInst.cosh_cr,
+    Sinh.F64.AnyMode.FullCr.sinh_cr, Sinh.F64.AnyMode.FullCr.cosh_cr,
     Sinh.F64.AnyMode.TanhCrInst.tanh_cr,
     Atanpi.F64.AnyMode.Inst.atanpiDir, Atanpi.F64.AnyMode.ArcInst.asinpiDir,
     Atanpi.F64.AnyMode.ArcInst.acospiDir]
@@ -5442,9 +5442,9 @@ def altModes64 : List AltMode64 :=
     Log.F64.AnyMode.Inst.p3, Log.F64.AnyMode.Inst.p20, Log.F64.AnyMode.Inst.p26,
     Log10.F64.AnyMode.Inst.p0, Log10.F64.AnyMode.Inst.p2, Log10.F64.AnyMode.Inst.p4,
     Log10.F64.AnyMode.Inst.p20, Log10.F64.AnyMode.Inst.p27,
-    Sinh.F64.AnyMode.QuickTabInst.cosh_p0, Sinh.F64.AnyMode.QuickTabInst.cosh_p5,
-    Sinh.F64.AnyMode.QuickTabInst.sinh_p0, Sinh.F64.AnyMode.QuickTabInst.sinh_p5,
-    Sinh.F64.AnyMode.QuickTabInst.tanh_p0, Sinh.F64.AnyMode.QuickTabInst.tanh_p2,
+    Sinh.F64.AnyMode.FullInst.cosh_p0, Sinh.F64.AnyMode.FullInst.cosh_p5,
+    Sinh.F64.AnyMode.FullInst.sinh_p0, Sinh.F64.AnyMode.FullInst.sinh_p5,
+    Sinh.F64.AnyMode.FullInst.tanh_p0, Sinh.F64.AnyMode.FullInst.tanh_p2,
     Sinh.F64.AnyMode.TanhInst.tanh_p2,
     Asinh.F64.AnyMode.AtanhInst.atanh_p0, Asinh.F64.AnyMode.AtanhInst.atanh_p1,
     Asinh.F64.AnyMode.AtanhInst.atanh_p2,
@@ -5478,7 +5478,7 @@ def altModes64 : List AltMode64 :=
     Expm1.F64.AnyMode.Inst.p0, Expm1.F64.AnyMode.Inst.p9, Expm1.F64.AnyMode.Inst.p17,
     Exp2m1.F64.AnyMode.Inst.p0, Exp2m1.F64.AnyMode.Inst.p9, Exp2m1.F64.AnyMode.Inst.p10,
     Exp10m1.F64.AnyMode.Inst.p0, Exp10m1.F64.AnyMode.Inst.p8, Exp10m1.F64.AnyMode.Inst.p9,
-    Sinh.F64.AnyMode.P2Inst.sinh_p2, Sinh.F64.AnyMode.P2Inst.cosh_p2,
+    Sinh.F64.AnyMode.P2Inst.sinh_p2, Sinh.F64.AnyMode.FullInst.cosh_p2,
     Atanpi.F64.AnyMode.Inst.atanpi_p0, Atanpi.F64.AnyMode.Inst.atanpi_p0V,
     Atanpi.F64.AnyMode.Inst.atanpi_p4, Atanpi.F64.AnyMode.Inst.atanpi_p13,
     Atanpi.F64.AnyMode.Inst.atanpi_p27, Atanpi.F64.AnyMode.Inst.atanpi_p28,
