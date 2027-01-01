@@ -152,4 +152,14 @@ fallback; those of the library are the measured ones of `docs/timings`. RD stand
 
 ## Tests
 
-`tools/check_ext.py --c build/mini besselin besselk`: see the last line of this file for what ran.
+* `tools/check_ext.py --c build/mini besselin`, with FMA and without, the four modes: no bad result. It ran before the last change of `i2`'s ends outside
+  round-to-nearest (the selection in the floating-point registers), which is proved but was not tested again.
+* `besselk` was not tested against MPFR: the run was stopped. Its programs are proved and the registration builds.
+* The FMA-free build was not estimated.
+
+## Not finished, not in this branch
+
+* Rows of `K₀` and `K₁` from `2^-6` in place of `1/4` would remove the second gap above. Estimates of the programs alone, usual arguments, throughput, M4:
+  `k0` in round-to-nearest 18.9 to 14.6, `k1e` 15.7 to 9.4. The programs' proofs passed, but not all certificates of the new rows were checked.
+* `k1`'s `1/x` outside round-to-nearest without the selection before it: 20.2 (M4) and 26.5 (9700X) for the program alone in the first gap's cell, in place of
+  28 and 37. Its error proof passed, the registration was not built. It raises invalid at `+∞`. (`-(-1/x)` is no way out: GCC folds it to `1/x`.)
