@@ -142,17 +142,17 @@ private theorem abs_sin_ge_small {x : ℝ} (hx : |x| < 1 / 128) : |x| / 2 ≤ |R
     linarith only [this]
   linarith only [this, h]
 
-/-- The kernel's bound against `2^-27·|s|`. -/
-private theorem rel27 {y s δ D : ℝ}
+/-- The kernel's bound against `2^-28·|s|`. -/
+private theorem rel28 {y s δ D : ℝ}
     (h : |y - s| ≤ 200 / 2 ^ 54 * |s| + 3 * (Real.pi / 128 * δ) + 1 / 2 ^ 189) (hs : D ≤ |s|)
-    (hδ : 3 * (Real.pi / 128 * δ) + 1 / 2 ^ 189 ≤ D / 2 ^ 28) : |y - s| ≤ 1 / 2 ^ 27 * |s| := by
-  have : D / 2 ^ 28 ≤ |s| / 2 ^ 28 := by gcongr
+    (hδ : 3 * (Real.pi / 128 * δ) + 1 / 2 ^ 189 ≤ D / 2 ^ 29) : |y - s| ≤ 1 / 2 ^ 28 * |s| := by
+  have : D / 2 ^ 29 ≤ |s| / 2 ^ 29 := by gcongr
   have := abs_nonneg s
   linarith
 
 theorem sinK_spec (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hlo : 1 / 4096 ≤ |F32.val x|) :
     Fin64 (sinK m x) ∧ |val (sinK m x) - Real.sin (F32.val x)| ≤
-      1 / 2 ^ 27 * |Real.sin (F32.val x)| := by
+      1 / 2 ^ 28 * |Real.sin (F32.val x)| := by
   have hW := Mathri.Sin.F32.CR.Gen.W_ok
   have hP := Mathri.Sin.F32.CR.Gen.P_ok
   have hs : 1 / 2 ^ 30 ≤ |Real.sin (F32.val x)| := by
@@ -184,11 +184,11 @@ theorem sinK_spec (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hlo : 1 / 4096 �
     refine ⟨hkf, ?_⟩
     have hpd : Real.pi / 128 ≤ 4 / 128 := by linarith only [hp4]
     by_cases hX7 : 1 / 128 ≤ |F32.val x|
-    · refine rel27 hkb hs ?_
+    · refine rel28 hkb hs ?_
       have := mul_le_mul hpd hδ1 hδ0 (by norm_num)
       linarith only [this]
     · have hsm := abs_sin_ge_small (not_le.1 hX7)
-      refine rel27 hkb (D := 1 / 8192) (by linarith only [hsm, hlo]) ?_
+      refine rel28 hkb (D := 1 / 8192) (by linarith only [hsm, hlo]) ?_
       have := mul_le_mul hpd (hδ1.trans (by norm_num : (3 : ℝ) / 2 ^ 58 ≤ 3 / 2 ^ 47)) hδ0
         (by norm_num)
       linarith only [this]
@@ -219,8 +219,8 @@ theorem sinK_spec (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hlo : 1 / 4096 �
             (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).1
           (crPHFM m sinW.T0 sinW.T1 sinW.T2 sinW.T3
             (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).2) - Real.sin (|F32.val x|)| ≤
-        1 / 2 ^ 27 * |Real.sin (|F32.val x|)| := by
-      refine rel27 hkb (D := 1 / 2 ^ 30) (by rw [hsa]; exact hs) ?_
+        1 / 2 ^ 28 * |Real.sin (|F32.val x|)| := by
+      refine rel28 hkb (D := 1 / 2 ^ 30) (by rw [hsa]; exact hs) ?_
       have := mul_le_mul_of_nonneg_right (show Real.pi / 128 ≤ 4 / 128 by linarith only [hp4])
         (by positivity : (0 : ℝ) ≤ 1 / 2 ^ 94)
       linarith only [this]

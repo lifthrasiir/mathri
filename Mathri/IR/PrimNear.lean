@@ -1,6 +1,6 @@
 /-
 Roundings to nearest that do not depend on the rounding mode (`Prim`): to an integer, as FRINTN and FCVTNS of
-AArch64 or ROUNDSD of SSE4.1 do, and to 42 bits of significand, on the words.
+AArch64 or ROUNDSD of SSE4.1 do, and to 24 bits of significand, on the words.
 
 A program for the directed modes takes its table index from `rintd` and `rintw`, in place of an integer rounding on
 the words of `x + 1.5·2^30`, and ends in `snapd`: a binary64 `y` close to `v` rounds to a binary32 more than an ulp
@@ -50,10 +50,10 @@ def rintw : Prim [.f64] .u32 where
   cheap := true
   sem := fun (x, _) => rintwS x
 
-/-- The word of `x` to the nearest multiple of `2^13` (the C clears the low 13 bits). -/
-def snapdS (x : Binary64) : Binary64 := doubleW (((wordD x + 0x1000#64) >>> 13) <<< 13)
+/-- The word of `x` to the nearest multiple of `2^29` (the C clears the low 29 bits). -/
+def snapdS (x : Binary64) : Binary64 := doubleW (((wordD x + 0x10000000#64) >>> 29) <<< 29)
 
-/-- `mathri_snapd(x)`: `x` to 42 bits of significand, on its word. -/
+/-- `mathri_snapd(x)`: `x` to 24 bits of significand, on its word. -/
 def snapd : Prim [.f64] .f64 where
   name := "snapd"
   cheap := true

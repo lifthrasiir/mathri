@@ -1222,16 +1222,16 @@ static inline MATHRI_ALWAYS_INLINE uint32_t mathri_rintw(double x) {
   return (uint32_t)mathri_bits64(mathri_rintd(x) + 0x1.8p52);
 }
 #endif
-/* The word of x to a multiple of 2^13, in the register x is in. */
+/* The word of x to the nearest multiple of 2^29, in the register x is in. */
 static inline MATHRI_ALWAYS_INLINE double mathri_snapd(double x) {
 #if MATHRI_SELECT == 3 && defined(__ARM_NEON)
-  const uint64x1_t v = vadd_u64(vreinterpret_u64_f64(vdup_n_f64(x)), vdup_n_u64(0x1000));
-  return vget_lane_f64(vreinterpret_f64_u64(vand_u64(v, vdup_n_u64(~UINT64_C(0x1fff)))), 0);
+  const uint64x1_t v = vadd_u64(vreinterpret_u64_f64(vdup_n_f64(x)), vdup_n_u64(0x10000000));
+  return vget_lane_f64(vreinterpret_f64_u64(vand_u64(v, vdup_n_u64(~UINT64_C(0x1fffffff)))), 0);
 #elif MATHRI_SELECT == 1 || MATHRI_SELECT == 2
-  const __m128i v = _mm_add_epi64(_mm_castpd_si128(_mm_set_sd(x)), _mm_set1_epi64x(0x1000));
-  return _mm_cvtsd_f64(_mm_castsi128_pd(_mm_and_si128(v, _mm_set1_epi64x(~INT64_C(0x1fff)))));
+  const __m128i v = _mm_add_epi64(_mm_castpd_si128(_mm_set_sd(x)), _mm_set1_epi64x(0x10000000));
+  return _mm_cvtsd_f64(_mm_castsi128_pd(_mm_and_si128(v, _mm_set1_epi64x(~INT64_C(0x1fffffff)))));
 #else
-  return mathri_double((mathri_bits64(x) + 0x1000) & ~UINT64_C(0x1fff));
+  return mathri_double((mathri_bits64(x) + 0x10000000) & ~UINT64_C(0x1fffffff));
 #endif
 }
 

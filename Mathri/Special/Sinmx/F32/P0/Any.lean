@@ -1,7 +1,8 @@
 /-
 `mathri_sinmxf_p0_any` (`anyFn`): `sinmxf` within an ulp in every rounding mode, without FMA and
 with no axiom, which `mathri_sinmxf_p0` runs outside round-to-nearest, in binary64 in the caller's
-mode and rounded to nearest on its words: below `2` the polynomial `x³·U(x²)` of the program of the
+mode, then rounded to 24 bits on its word and converted (`snapIR`), or to nearest on its words below
+`2^-27`, where the result can be subnormal: below `2` the polynomial `x³·U(x²)` of the program of the
 name; from `2` to `2^24` the sine of every mode (`Mathri.Special.F32.sinK`) minus `x`, which does not
 cancel; from `2^24` on `-x`.
 -/
@@ -17,6 +18,7 @@ public import Mathri.F32.Word
 import Mathri.Special.Sinmx.Real
 import Mathri.Special.Sinmx.F32.Ker
 import Mathri.F32.Class
+import Mathri.F64.Snap
 import Mathri.F32.Ops
 import Mathri.F32.Decode
 import Mathri.Special.F32.AnyLarge
@@ -29,7 +31,7 @@ namespace Mathri.Special.Sinmx.F32.P0.Any
 
 open Mathri.IR Mathri.F64 Mathri.Special Mathri.Special.AnyRel FloatLib.Floats
 open Mathri.Special.Sinmx Mathri.Special.Sinmx.Data
-open Mathri.Special.F32 (SinAny)
+open Mathri.Special.F32 (SinAny snapIR snapIR_evalM)
 
 variable (S : SinAny)
 
@@ -47,10 +49,11 @@ def anyIR : Exp [.f32] .f32 :=
   .note (.rem "sin x - x in binary64 in the current mode.") <|
   .let_ "a" (.and (.bits (v# 0)) (.word 0x7fffffff#32))
   (.ite (.ult (v# 0) (.word 0x40000000#32))
-    (.let_ "X" (.ext (v# 1)) (.let_ "r" polyIR (F32.rndWIR (v# 0))))
+    (.let_ "X" (.ext (v# 1)) (.let_ "r" polyIR
+      (.ite (.ult (v# 2) (.word 0x32000000#32)) (F32.rndWIR (v# 0)) (snapIR (v# 0)))))
     (.ite (.ult (v# 0) (.word 0x4b800000#32))
       (.note (.rem "From |x| = 2 on sin x - x does not cancel.") <|
-        .let_ "r" (.sub64 (S.call (v# 1)) (.ext (v# 1))) (F32.rndWIR (v# 0)))
+        .let_ "r" (.sub64 (S.call (v# 1)) (.ext (v# 1))) (snapIR (v# 0)))
       (.note (.rem "-x from 2^24 on, where |sin x| is at most an ulp, and for infinities and NaN.")
         (.neg (v# 1)))))
 
@@ -72,14 +75,16 @@ noncomputable def polyM (m : Mode) (X : Binary64) : Binary64 :=
 /-- The program in the mode `m`. -/
 noncomputable def anyF (m : Mode) (x : Binary32) : Binary32 :=
   let ax := F32.wordOf x &&& 0x7fffffff#32
-  if ax.toNat < (0x40000000#32).toNat then F32.rndWF (polyM m (extM m x))
+  if ax.toNat < (0x40000000#32).toNat then
+    if ax.toNat < (0x32000000#32).toNat then F32.rndWF (polyM m (extM m x))
+    else rndM m (Prim.snapdS (polyM m (extM m x)))
   else if ax.toNat < (0x4b800000#32).toNat then
-    F32.rndWF (sub64M m (S.K m x) (extM m x))
+    rndM m (Prim.snapdS (sub64M m (S.K m x) (extM m x)))
   else -x
 
 theorem anyFn_runM (m : Mode) (x : Binary32) : (anyFn S).runM m x = anyF S m x := by
   unfold anyFn Fn1.runM anyIR anyF polyM uM stepM F32.wordOf
-  simp only [polyIR, Exp.evalM, Env.get, F32.rndWIR_evalM, S.evalM, decide_eq_true_eq]
+  simp only [polyIR, Exp.evalM, Env.get, F32.rndWIR_evalM, snapIR_evalM, S.evalM, decide_eq_true_eq]
   rfl
 
 /-! ## The polynomial -/
@@ -304,11 +309,27 @@ private theorem poly_spec (m : Mode) {y : Binary64} {X : ℝ} (hy : Rel y X 0)
   · exact le_trans (show |F| ≤ 16 by linarith only [F4, CP]) (le_trans (by norm_num :
       (16 : ℝ) ≤ 2 ^ 4) (pow_le_pow_right₀ (by norm_num) (by norm_num)))
 
+/-- The size of the function from `2^-27` to `2`. -/
+private theorem small_ge {X : ℝ} (lo : 1 / 2 ^ 27 ≤ |X|) (hi : |X| ≤ 2) : 1 / 2 ^ 90 ≤ |sinmxR X| := by
+  have hc := Mathri.Special.Sinmx.F32.sinmx_cube (r := X) (hi.trans (by norm_num))
+  have h2 := mul_le_mul lo lo (by positivity) (abs_nonneg X)
+  have h3 := mul_le_mul lo h2 (by positivity) (abs_nonneg X)
+  rw [abs_mul_abs_self] at h3
+  have : (1 : ℝ) / 2 ^ 90 ≤ 79 / 1000 * (1 / 2 ^ 27 * (1 / 2 ^ 27 * (1 / 2 ^ 27))) := by norm_num
+  linarith only [this, h3, hc]
+
+private theorem small_le {X : ℝ} (hi : |X| ≤ 2) : |sinmxR X| ≤ 2 ^ 40 := by
+  have := abs_sub (Real.sin X) X
+  have h1 := Real.abs_sin_le_one X
+  unfold sinmxR
+  norm_num
+  linarith only [this, h1, hi]
+
 /-- **From `2` to `2^24`.** -/
 private theorem far_spec (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (lo : 2 ≤ |F32.val x|)
     (hi : |F32.val x| ≤ 2 ^ 24) :
-    Rel (sub64M m (S.K m x) (extM m x)) (sinmxR (F32.val x)) (1 / 2 ^ 25) ∧
-      |sinmxR (F32.val x)| ≤ 2 ^ 126 := by
+    Rel (sub64M m (S.K m x) (extM m x)) (sinmxR (F32.val x)) (1 / 2 ^ 26) ∧
+      1 ≤ |sinmxR (F32.val x)| ∧ |sinmxR (F32.val x)| ≤ 2 ^ 40 := by
   obtain ⟨sf, se⟩ := S.spec m hx (le_trans (by norm_num) lo)
   obtain ⟨yf, yv⟩ := extM_spec m hx
   set X := F32.val x with hX
@@ -323,13 +344,13 @@ private theorem far_spec (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (lo : 2 �
     unfold sinmxR
     rw [← hS]; linarith only [this, S1, hi, e]
   set F := sinmxR X with hF
-  have d : |val (S.K m x) - val (extM m x) - F| ≤ 1 / 2 ^ 27 := by
+  have d : |val (S.K m x) - val (extM m x) - F| ≤ 1 / 2 ^ 28 := by
     rw [yv, hF]; unfold sinmxR
     rw [← hS, show val (S.K m x) - X - (s - X) = val (S.K m x) - s by ring]
     exact se.trans (mul_le_of_le_one_right (by positivity) S1)
   have bd : |val (S.K m x) - val (extM m x)| ≤ 2 * |F| := by
     have := abs_sub_abs_le_abs_sub (val (S.K m x) - val (extM m x)) F
-    have c : (1 : ℝ) / 2 ^ 27 ≤ 1 := by norm_num
+    have c : (1 : ℝ) / 2 ^ 28 ≤ 1 := by norm_num
     linarith only [this, d, c, F1]
   have big : (2 : ℝ) ^ 26 ≤ 2 ^ (1023 : ℤ) :=
     le_trans (by norm_num : (2 : ℝ) ^ 26 ≤ 2 ^ (26 : ℤ))
@@ -344,18 +365,18 @@ private theorem far_spec (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (lo : 2 �
     linarith only [this]
   have u2 : 2 * u = 1 / 2 ^ 52 := by unfold u; norm_num
   rw [u2] at v
-  refine ⟨⟨f, ?_⟩, Fhi.trans (pow_le_pow_right₀ (by norm_num) (by norm_num))⟩
+  refine ⟨⟨f, ?_⟩, F1, Fhi.trans (pow_le_pow_right₀ (by norm_num) (by norm_num))⟩
   have g := abs_sub_le (val (sub64M m (S.K m x) (extM m x)))
     (val (S.K m x) - val (extM m x)) F
   change |val (sub64M m (S.K m x) (extM m x)) - _| ≤ _ at v
   have k := mul_le_mul_of_nonneg_left bd (by positivity : (0 : ℝ) ≤ 1 / 2 ^ 52)
-  have k2 := mul_le_mul_of_nonneg_left F1 (by positivity : (0 : ℝ) ≤ 1 / 2 ^ 26)
-  have c : (1 : ℝ) / 2 ^ 52 * (2 * |F|) ≤ 1 / 2 ^ 27 * |F| := by
+  have k2 := mul_le_mul_of_nonneg_left F1 (by positivity : (0 : ℝ) ≤ 1 / 2 ^ 27)
+  have c : (1 : ℝ) / 2 ^ 52 * (2 * |F|) ≤ 1 / 2 ^ 28 * |F| := by
     rw [← mul_assoc]; exact mul_le_mul_of_nonneg_right (by norm_num) (abs_nonneg _)
-  have c2 : (1 : ℝ) / 2 ^ 27 + 1 / 2 ^ 60 ≤ 1 / 2 ^ 26 * 1 := by norm_num
-  have e : (1 : ℝ) / 2 ^ 25 * |F| = 1 / 2 ^ 27 * |F| + 1 / 2 ^ 26 * |F| +
-      1 / 2 ^ 27 * |F| := by ring
-  have := mul_nonneg (show (0 : ℝ) ≤ 1 / 2 ^ 27 by positivity) (abs_nonneg F)
+  have c2 : (1 : ℝ) / 2 ^ 28 + 1 / 2 ^ 60 ≤ 1 / 2 ^ 27 * 1 := by norm_num
+  have e : (1 : ℝ) / 2 ^ 26 * |F| = 1 / 2 ^ 28 * |F| + 1 / 2 ^ 27 * |F| +
+      1 / 2 ^ 28 * |F| := by ring
+  have := mul_nonneg (show (0 : ℝ) ≤ 1 / 2 ^ 28 by positivity) (abs_nonneg F)
   linarith only [g, v, k, k2, c, c2, d, hη, e, this]
 
 private theorem isNaN_neg (z : Binary32) :
@@ -378,6 +399,7 @@ theorem anyFn_spec (m : Mode) : Spec32 ((anyFn S).runM m) 0 := by
       ExecFloat.Binary.toNatBits x % 2 ^ 31 := F32.ax_toNat
   have c1 : (0x40000000#32).toNat = 0x40000000 := rfl
   have c2 : (0x4b800000#32).toNat = 0x4b800000 := rfl
+  have c3 : (0x32000000#32).toNat = 0x32000000 := rfl
   have two : F32.wordAbs32 0x40000000 = 2 := by unfold F32.wordAbs32; norm_num
   have w24 : F32.wordAbs32 0x4b800000 = 2 ^ 24 := by unfold F32.wordAbs32; norm_num
   refine ⟨fun x hx => ?_, by rw [anyF_plain S m (by decide)]; cases m <;> decide +kernel, by rw [anyF_plain S m (by decide)]; cases m <;> decide +kernel,
@@ -414,20 +436,28 @@ theorem anyFn_spec (m : Mode) : Spec32 ((anyFn S).runM m) 0 := by
       rw [v, h0, z0, sub_zero, abs_zero]
       have := F32.ulp_ge 0; rw [abs_zero, mul_zero] at this; exact this
     unfold anyF
-    simp only [ax, c1, c2]
+    simp only [ax, c1, c2, c3]
     by_cases h1 : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x40000000
     · rw [ite_eq_left h1]
       obtain ⟨yf, yv⟩ := extM_spec m hx
       obtain ⟨r, b⟩ := poly_spec m (.exact yf yv) (abs_lo hx h0) (c22.1 h1).le
-      exact r.faithful (by norm_num) b
+      split_ifs with h3
+      · exact r.faithful (by norm_num) b
+      have c0 := F32.word_cmp32 hx (c := 0x32000000) (by norm_num)
+      rw [show F32.wordAbs32 0x32000000 = 1 / 2 ^ 27 by unfold F32.wordAbs32; norm_num] at c0
+      have a0 : 1 / 2 ^ 27 ≤ |F32.val x| := by
+        rcases (not_lt.1 h3).lt_or_eq with h | h
+        · exact (c0.2.2 h).le
+        · exact (c0.2.1 h.symm).ge
+      exact snap_faithful m r.fin (small_ge a0 (c22.1 h1).le) (small_le (c22.1 h1).le) r.err
     rw [ite_eq_right h1]
     have lo : 2 ≤ |F32.val x| := by
       rcases (not_lt.1 h1).lt_or_eq with h | h
       · exact (c22.2.2 h).le
       · exact (c22.2.1 h.symm).ge
     split_ifs with h2
-    · obtain ⟨r, b⟩ := far_spec S m hx lo (c24.1 h2).le
-      exact r.faithful le_rfl b
+    · obtain ⟨r, a, b⟩ := far_spec S m hx lo (c24.1 h2).le
+      exact snap_faithful m r.fin (le_trans (by norm_num) a) b r.err
     · have a4 : (2 : ℝ) ^ 24 ≤ |F32.val x| := by
         rcases (not_lt.1 h2).lt_or_eq with h | h
         · exact (c24.2.2 h).le
