@@ -12,6 +12,7 @@ With `ux` the word of `x` and `ax` that of `|x|`,
 module
 
 public import Mathri.F32.InShell
+public import Mathri.IR.Mode
 
 @[expose] public section
 
@@ -73,18 +74,18 @@ private theorem a01 : 0#32 &&& 1#32 = 0#32 := by decide
 private theorem a10 : 1#32 &&& 0#32 = 0#32 := by decide
 private theorem a11 : 1#32 &&& 1#32 = 1#32 := by decide
 
-theorem tinyAbove1IR_eval {ux : BitVec 32} (h : ¬ (ux &&& 0x7fffffff#32).toNat < (1#32).toNat) (x : Binary32) :
-    tinyAbove1IR.evalP (fun w => ExecFloat.Binary.ofNatBits w)
+theorem tinyAbove1IR_evalM (m : IR.Mode) {ux : BitVec 32} (h : ¬ (ux &&& 0x7fffffff#32).toNat < (1#32).toNat) (x : Binary32) :
+    tinyAbove1IR.evalM m (fun w => ExecFloat.Binary.ofNatBits w)
       (.cons (ux &&& 0x7fffffff#32) (.cons ux (.cons x .nil))) = tinyAboveF ux := by
-  simp only [tinyAbove1IR, Exp.evalP, Env.get]
+  simp only [tinyAbove1IR, Exp.evalM, Env.get]
   rw [s_eq]
   simp only [tinyAboveF, endsW, h, ↓reduceIte]
   split_ifs <;> simp only [BitVec.add_zero, BitVec.sub_zero, BitVec.sub_self]
 
-theorem tinyBelow2IR_eval (ux : BitVec 32) (x : Binary32) :
-    tinyBelow2IR.evalP (fun w => ExecFloat.Binary.ofNatBits w)
+theorem tinyBelow2IR_evalM (m : IR.Mode) (ux : BitVec 32) (x : Binary32) :
+    tinyBelow2IR.evalM m (fun w => ExecFloat.Binary.ofNatBits w)
       (.cons (ux &&& 0x7fffffff#32) (.cons ux (.cons x .nil))) = tinyBelowF ux := by
-  simp only [tinyBelow2IR, tinyEndsIR, Exp.evalP, Env.get]
+  simp only [tinyBelow2IR, tinyEndsIR, Exp.evalM, Env.get]
   rw [BitVec.ushiftRight_and_distrib, nz_eq, s_eq]
   simp only [tinyBelowF, endsW]
   split_ifs <;> simp only [a00, a01, a10, a11, BitVec.sub_zero, BitVec.sub_self]
