@@ -12,6 +12,7 @@ module
 
 public import Mathri.Atan.F64.AnyMode.CellSpec
 public import Mathri.Atan.F64.AnyMode.NoFma.ArcIn
+public import Mathri.Atan.F64.IN.TinyIn
 public import Mathri.Promise.AnyModeIn
 public import Mathri.Atan.Promise
 import Mathri.Atan.F64.AnyMode.CellCert
@@ -97,22 +98,13 @@ def cellInFn (co : Bool) (lo hi : BitVec 64) (e : Exp [.f64] (.tup [.f64, .f64])
       (.word (hi - lo))) true) (kerInIR co F64.CR.GeoAsinData.T F64.CR.GeoAsinData.U slow cold)
       (slow.cold cold (v# 0)))⟩
 
-/-- `asin_in` below `2^-26`: `x` and its neighbour away from zero. -/
-def asinTinyIn : Exp [.f64] (.tup [.f64, .f64]) :=
-  .note (.rem "asin x is just beyond x (zeros: both ends are x).") <|
-    .let_ "c" (v# 0) (.let_ "xw" (.bits64 (v# 0)) endsSIR)
-
-/-- `acos_in` below `2^-55`. -/
-def acosTinyIn : Exp [.f64] (.tup [.f64, .f64]) :=
-  .note (.rem "acos x is just above RN(pi/2).") (.tcons (.f64 wPI2h) (.tcons (.f64 wPI2hU) .tnil))
-
 /-- `asin_in`. -/
 def asinCellInFn (name : String) : Fn1DI :=
-  cellInFn false wLoS wHiS asinTinyIn (asinDDInFn "mathri_asin_in_dd") "asin_in_dd_any" name
+  cellInFn false wLoS wHiS asinTinyEnds (asinDDInFn "mathri_asin_in_dd") "asin_in_dd_any" name
 
 /-- `acos_in`. -/
 def acosCellInFn (name : String) : Fn1DI :=
-  cellInFn true wLoC wHiS acosTinyIn (acosDDInFn "mathri_acos_in_dd") "acos_in_dd_any" name
+  cellInFn true wLoC wHiS acosTinyEnds (acosDDInFn "mathri_acos_in_dd") "acos_in_dd_any" name
 
 /-! ## The test -/
 
@@ -325,11 +317,10 @@ private theorem cellInFn_runM (m : Mode) (co : Bool) {lo hi : BitVec 64} (hlh : 
 
 /-! ## The functions -/
 
-private theorem asinTinyIn_evalM (m : Mode) (x : Binary64) :
-    ((asinTinyIn.evalM m pool (.cons x .nil)).1, (asinTinyIn.evalM m pool (.cons x .nil)).2.1) =
+private theorem asinTinyEnds_evalM (m : Mode) (x : Binary64) :
+    ((asinTinyEnds.evalM m pool (.cons x .nil)).1, (asinTinyEnds.evalM m pool (.cons x .nil)).2.1) =
       endsSF x (bits64 x) := by
-  have free : ∀ Γ' : List Ty, (endsSIR (Γ := Γ')).noRnd = true := fun _ => rfl
-  simp only [asinTinyIn, Exp.evalM, Env.get, Exp.evalM_of_noRnd m _ _ (free _), endsSIR_eval]
+  rw [Exp.evalM_of_noRnd m _ _ rfl, asinTinyEnds_eval]
 
 /-- **`asin_in` on cells**, in every mode (axiom `Mathri.TMD.asin_in_tmd`). -/
 theorem asinCellIn_spec (name : String) (m : Mode) : AsinSpec64In ((asinCellInFn name).runM m) := by
@@ -349,7 +340,7 @@ theorem asinCellIn_spec (name : String) (m : Mode) : AsinSpec64In ((asinCellInFn
       (by change wordAbs 0x3e50000000000000 = _; unfold wordAbs; norm_num) hi_word
       (cellInM m false F64.CR.GeoAsinData.T F64.CR.GeoAsinData.U (slow x))
       (fun x => if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat < wLoS.toNat
-        then ((asinTinyIn.evalM m pool (.cons x .nil)).1, (asinTinyIn.evalM m pool (.cons x .nil)).2.1) else slow x) x
+        then ((asinTinyEnds.evalM m pool (.cons x .nil)).1, (asinTinyEnds.evalM m pool (.cons x .nil)).2.1) else slow x) x
       with ⟨fx, a1, a2, e⟩ | e <;> rw [e]
     · obtain ⟨h1, hx⟩ := in_range a2
       refine .inl ⟨fx, h1, fun h0 => ?_, ?_⟩
@@ -361,7 +352,7 @@ theorem asinCellIn_spec (name : String) (m : Mode) : AsinSpec64In ((asinCellInFn
     · right
       split_ifs with h
       · right
-        rw [asinTinyIn_evalM]
+        rw [asinTinyEnds_evalM]
         unfold asin64SqInF
         have h' : (absW x).toNat < 0x3e50000000000000 := h
         rw [ite_eq_left (h'.trans (by decide)), ite_eq_left h']
@@ -397,7 +388,7 @@ theorem acosCellIn_spec (name : String) (m : Mode) : AcosSpec64In ((acosCellInFn
       (by change wordAbs 0x3c80000000000000 = _; unfold wordAbs; norm_num) hi_word
       (cellInM m true F64.CR.GeoAsinData.T F64.CR.GeoAsinData.U (slow x))
       (fun x => if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat < wLoC.toNat
-        then ((acosTinyIn.evalM m pool (.cons x .nil)).1, (acosTinyIn.evalM m pool (.cons x .nil)).2.1) else slow x) x
+        then ((acosTinyEnds.evalM m pool (.cons x .nil)).1, (acosTinyEnds.evalM m pool (.cons x .nil)).2.1) else slow x) x
       with ⟨fx, a1, a2, e⟩ | e <;> rw [e]
     · obtain ⟨h1, hx⟩ := in_range a2
       refine .inl ⟨fx, h1, ?_⟩
