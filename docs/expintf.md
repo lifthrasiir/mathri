@@ -26,7 +26,7 @@ For `x < 0`, minus the binary64 kernel of `mathri_expint_e1f_p0` ([expint_e1f.md
     12 ≤ x < 93.2471…:           y = E·P(12/x - 9/16)/x                E = e^x, P of degree 14
     x ≥ 93.2471…:                y = 2^200                             which rounds to +∞
 
-and one rounding to binary32. `x - zh` is exact, so that `y` keeps its relative accuracy next to the zero. `R` interpolates `Ei(x)/(x - z)` and `P` `x·e^(-x)·Ei(x)`, at Chebyshev nodes ([`tools/gen_expintf.py`](../tools/gen_expintf.py)). `log` is `mathri_log_p1`, with FMA or without, and `E` the binary64 exponential of `Mathri.Exp.expE`. That `log` is the only difference between the two ladders.
+and one rounding to binary32. `x - zh` is exact, so that `y` keeps its relative accuracy next to the zero. `R` interpolates `Ei(x)/(x - z)` and `P` `x·e^(-x)·Ei(x)`, at Chebyshev nodes ([`tools/gen/expint/gen_expintf.py`](../tools/gen/expint/gen_expintf.py)). `log` is `mathri_log_p1`, with FMA or without, and `E` the binary64 exponential of `Mathri.Exp.expE`. That `log` is the only difference between the two ladders.
 
 ## The proof
 

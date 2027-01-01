@@ -67,7 +67,7 @@ On the inputs that are left, and where a test below fails, each program calls th
 * The other FMAs are products and sums. `v²·Q(v)` rounds once more: `cE` is 5.625, 8.125 and 2.5, and `cr`'s test adds `2^-69·|h|` instead of `2^-70·|h|` (`lfOutN_spec`).
 * In bases 2 and 10 the head of the middle tiers is `s + v·C0h`, rounded twice, `v·C0h` up to three times the result: the quartic's tier is `p5` there, not `p4` (`dmMainN_spec`).
 
-The words and their checks are in `Mathri/{Log1p,Log2p1,Log10p1}/F64/DDData.lean`, written by `tools/synth_log1p64_mid.py`; `DDProg.lean` of each family joins the domain and the rest.
+The words and their checks are in `Mathri/{Log1p,Log2p1,Log10p1}/F64/DDData.lean`, written by `tools/gen/log/synth_log1p64_mid.py`; `DDProg.lean` of each family joins the domain and the rest.
 
 ### `mathri_log1p_p4`, `mathri_log1p_p12`
 
@@ -140,7 +140,7 @@ For `2^-26 ≤ |x|`, `-1 < x < 2^1019`, `mathri_log1p_cr` runs the kernel above 
 The three accurate paths are straight-line word programs, printed as cold C functions, shared by
 both variants; the FMA and FMA-free programs differ only in Ziv's test and are each proved.
 
-**Axioms** (`Mathri/Log1p/F64/CR/TMD.lean`), checked by `tools/tmd_log1p64.c` against CORE-MATH's
+**Axioms** (`Mathri/Log1p/F64/CR/TMD.lean`), checked by `tools/tmd/tmd_log1p64.c` against CORE-MATH's
 `src/binary64/log1p/log1p.wc` (both signs, and the `2^20` words on each side of `±2^-54`, `±2^-26`,
 `±1`, `±2^53` and above `-1`):
 
@@ -183,7 +183,7 @@ The accurate paths are shared by both variants; the FMA and FMA-free programs di
 step, and are each proved.
 
 **Axioms** (`Mathri/Log1p/F64/IN/TMD.lean`): `log1p_tmd` and `log1p_tmd_small` with binary64 numbers
-in place of midpoints, checked by `tools/tmd_log1p64.c in` on the same inputs:
+in place of midpoints, checked by `tools/tmd/tmd_log1p64.c in` on the same inputs:
 
 * `Mathri.TMD.log1p_in_tmd`: for `|x| ≥ 2^-26`, no binary64 within `2^-119·|log1p x|` of `log1p x`.
   The closest is `0x1.62a88613629b6p+678`, at `2^-118.03` (8,673,413 inputs).

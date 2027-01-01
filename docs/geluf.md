@@ -34,7 +34,7 @@ rounding mode, rounded once to binary32. With `a = |x|`:
     x ≤ -14.375:                  S = 2^-400
 
 `P_i` is a polynomial of degree 8 for the scaled function `erfcx(t) = e^(t²)·erfc(t)` on the cell
-`[i/16, (i + 1)/16)`, `i = 0 … 162` (`tools/gen_geluf.py`, after `tools/gen_erfcf.py`), certified
+`[i/16, (i + 1)/16)`, `i = 0 … 162` (`tools/gen/erf/gen_geluf.py`, after `tools/gen/erf/gen_erfcf.py`), certified
 within `2^-50` relatively by the kernel (`Mathri.Special.Gelu.F32.Cert`). The two ladders differ in the
 exponential and in Horner's scheme of `P_i`, with FMA (`Mathri/Special/Gelu/F32/Fma.lean`) or without;
 both are correctly rounded in every mode without a guard, on the same exceptions and axiom.
@@ -59,7 +59,7 @@ unconditional lookup.
 `Mathri.TMD.geluf_cell` (`Mathri/Special/Gelu/F32/CR/TMD.lean`) states, for every binary32 `x` with
 `2^-26 ≤ |x|` and `-14.375 < x < 6`, the cell of the grid of binary32 values and midpoints that holds
 `|gelu(x)|`, when some point of the grid lies within `2^-48·|gelu(x)|`, and that none does otherwise.
-`tools/tmd_gatef_cell.c` decided it with MPFR for all 489,029,632 inputs, of which 96 are listed (1395 s on
+`tools/tmd/tmd_gatef_cell.c` decided it with MPFR for all 489,029,632 inputs, of which 96 are listed (1395 s on
 2 threads of a cloud x86 machine).
 
 ## `mathri_geluf_in`

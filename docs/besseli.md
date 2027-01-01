@@ -99,12 +99,12 @@ takes the series at `|x|` and has the sign of `x` in that factor. They are withi
 - **Correct rounding** (`Mathri.Special.BesselI.bes_cell`). The kernel of `_cr` is within `2^-47` of the function,
   relatively, for `|x| < 8` and within `2^-45` from there on (`besK_err`), the margins of the axioms.
 
-`tools/gen_besseli.py` writes the coefficients (`Mathri/Special/BesselI/F32/Data.lean`) and the exceptions
+`tools/gen/bessel/gen_besseli.py` writes the coefficients (`Mathri/Special/BesselI/F32/Data.lean`) and the exceptions
 (`Mathri/Special/BesselI/F32/CR/Data.lean`); the proofs check each one.
 
 ## Axioms
 
-`tools/tmd_besseli_cell.c` decides them with MPFR for every binary32 from `2^-12` to the overflow
+`tools/tmd/tmd_besseli_cell.c` decides them with MPFR for every binary32 from `2^-12` to the overflow
 threshold: 80 inputs of `I₀` and 81 of `I₁` lie within the margin of the grid. The two searches took about 5
 minutes, side by side on the 4 CPUs of a cloud machine.
 

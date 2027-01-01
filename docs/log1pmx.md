@@ -37,7 +37,7 @@ The last two, with the special values, are out of line.
 * `p + (x + xh)·(-xl/2) = -x²/2` exactly, so the rounding errors come only from the parenthesis, below `x²/32`. They
   are at most `0.16·2^-53·x²` (`nearS_spec`, by the rounding-error checker `Mathri.IR.SL`).
 * `q` is the Taylor series of `(log(1 + x) - x + x²/2)/x³`, its coefficients rounded to binary64
-  (`tools/gen_log1pmx.py`). Below `1/16` its truncation is within `2^-58·x²` (`tay_near`).
+  (`tools/gen/log/gen_log1pmx.py`). Below `1/16` its truncation is within `2^-58·x²` (`tay_near`).
 * The result is at least `0.45·x²` (`near_ge`), so the last sum rounds a value within a quarter ulp of it.
 
 **From 1/16 on** (`F64/Far.lean`):

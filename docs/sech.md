@@ -63,8 +63,8 @@ cell of the 25-bit grid (binary32's values and their midpoints, `Mathri.F32.g25`
 * **On `[lo, hi)`** `y` is within `2^-50` of the function relatively (`main_err`). The axioms
   `Mathri.TMD.sechf_cell`, `cschf_cell` and `cothf_cell` (`Mathri/Special/Sech/F32/CR/TMD.lean`) say that the
   function's cell holds everything that near it, but for 3, 21 and 10 inputs. These, with both signs,
-  have a binary64 inside their cell in a table behind a perfect hash (`tools/gen_sechf.py`), checked
-  by the kernel. `tools/tmd_sechf_cell.c` has decided every binary32 of the ranges with MPFR (about 6
+  have a binary64 inside their cell in a table behind a perfect hash (`tools/gen/hyp/gen_sechf.py`), checked
+  by the kernel. `tools/tmd/tmd_sechf_cell.c` has decided every binary32 of the ranges with MPFR (about 6
   to 10 minutes per function on 4 busy cores).
 * **Next to the pole** no search is needed (`Mathri/Special/Sech/F32/Tiny.lean`). A point `g ≠ 1/a` of the
   grid is at least `2^-49/a` from `1/a`: `g·a` is a multiple of `2^-j` with `j ≤ 49` where it is near

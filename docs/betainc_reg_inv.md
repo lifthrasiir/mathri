@@ -83,7 +83,7 @@ There is no `_cr` and no `_in`: they need a search of the hardest cases, which h
 * The function has 23 KB of code and tables on AArch64, of which 3.3 KB are tables; the two share all but 0.5 KB.
 * There is a program with FMA and one without.
 
-`tools/gen_betaincinv.py` writes the coefficients of the starts, and with `fit` computes them.
+`tools/gen/gamma/gen_betaincinv.py` writes the coefficients of the starts, and with `fit` computes them.
 
 ## The program in binary64
 
@@ -116,7 +116,7 @@ Around these three:
 * The two functions add 28 KB of code and tables on AArch64. They share the kernel of `betainc_reg` (48 KB of code and its tables) with it, and
   parts of the start with the binary32 functions.
 
-`tools/betaincinv64/startir.py` and `bodyir.py` write the program.
+`tools/gen/gamma/betaincinv64/startir.py` and `bodyir.py` write the program.
 
 ## The proof in binary32
 

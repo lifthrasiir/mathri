@@ -1,6 +1,6 @@
 /* The tables of README.md and docs/: the latency (per call, each input depending on the previous result)
  * and the throughput (per element) of every program of mathri.h, mathri_special.h and mathri_complex.h,
- * SPMD versions included, and of other libraries. tools/bench_table.py builds and runs it, and
+ * SPMD versions included, and of other libraries. tools/bench/bench_table.py builds and runs it, and
  * docs/timings.md tells the method.
  *
  *   bench_table [FILTER]     the functions whose names (or whose family's) contain FILTER, or one of several
@@ -8,7 +8,7 @@
  *   bench_table --domains    the domains of every family instead: `function domain set`
  *
  * One binary times either Mathri or, with -DMATHRI_BENCH_LIBS, the libraries: the system's libm, and those
- * of tools/bench_libs.sh with -DMATHRI_BENCH_CORE_MATH, _LLVM, _MUSL, _GSL, _CEPHES, _METALLIC and _PXFM (that
+ * of tools/bench/bench_libs.sh with -DMATHRI_BENCH_CORE_MATH, _LLVM, _MUSL, _GSL, _CEPHES, _METALLIC and _PXFM (that
  * build only needs mathri.h, not the library). On x86 the target must be named (-march=native): its baseline has
  * no FMA, and only the vector widths that the target has are timed. With
  * -DMATHRI_NO_FMA it times the FMA-free programs.
@@ -351,7 +351,7 @@ mathri_f64_in __sincos_stret_(double) __asm__("___sincos_stret"), __sincospi_str
 #elif defined(__GLIBC__)
 BESSEL(DR1,,) DPAIR(,sincos)
 #endif
-/* the functions of C23, those of both formats that CORE-MATH, Metallic and pxfm have; tools/bench_libs.sh has the
+/* the functions of C23, those of both formats that CORE-MATH, Metallic and pxfm have; tools/bench/bench_libs.sh has the
    same list */
 #define C23(X1,X2,l,p) X1(l,p,sin) X1(l,p,cos) X1(l,p,tan) X1(l,p,asin) X1(l,p,acos) X1(l,p,atan) X1(l,p,sinh) \
   X1(l,p,cosh) X1(l,p,tanh) X1(l,p,asinh) X1(l,p,acosh) X1(l,p,atanh) X1(l,p,sinpi) X1(l,p,cospi) X1(l,p,tanpi) \
@@ -380,7 +380,7 @@ C23(DR1,DR2,,metallic_)
 C23(DR1,DR2,,pxfm_f_) PXFM_BOTH(PD64) PXFM_BOTH(PD32) PXFM_TWO(PD2) DPRET(pxfm_f_sincos) DPRET(pxfm_f_sincospi)
 float pxfm_f_k2f(float), pxfm_f_hypot3f(float,float,float), pxfm_f_betainc_regf(float,float,float);
 #endif
-#ifdef MATHRI_BENCH_LLVM /* tools/bench_libs.sh has the same list */
+#ifdef MATHRI_BENCH_LLVM /* tools/bench/bench_libs.sh has the same list */
 #define L32(X) X(acos) X(acosh) X(acospi) X(asin) X(asinh) X(asinpi) X(atan) X(atanh) X(cbrt) X(cos) X(cosh) X(cospi) X(erf) \
   X(exp) X(exp10) X(exp10m1) X(exp2) X(exp2m1) X(expm1) X(log) X(log10) X(log1p) X(log2) X(rsqrt) X(sin) X(sinh) X(sinpi) X(tan) \
   X(tanh) X(tanpi)
@@ -587,7 +587,7 @@ static const prog libs[]={
 #endif
 };
 #else
-/* tools/bench_table.py writes complex_impls.h from mathri_complex.h, which has no table: the most accurate
+/* tools/bench/bench_table.py writes complex_impls.h from mathri_complex.h, which has no table: the most accurate
    name of each function, X(bits, function, accuracy, args), args as in mathri_impl. */
 static const prog complex_impls[]={
 #define X(bits,f,a,args) {"mathri",#f,"mathri_" #f "_" #a,bits,1,args,COMPLEX,0,(mathri_fnptr)mathri_##f##_##a},

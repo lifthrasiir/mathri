@@ -64,7 +64,7 @@ A binary64 this close to `y` decides the rounding unless it is near a binary32 v
 
 `mathri_erfinvf_cr` runs the kernel above. For the inputs it leaves, it looks the word of `x` up among the exceptions (a perfect hash) and rounds the binary64 listed there, else that of the binary64 program. `mathri_erfinvf_in` gives the two binary32 around it, and the directed modes of `_cr` take its ends. `Mathri/Special/Erfinv/F32/Cell.lean` proves this for the three functions at once: the binary64 program is within 2<sup>-50</sup> relatively, and the axioms say that, but for the exceptions, no point of the grid of binary32 values and midpoints is that close to the result.
 
-`tools/tmd_erfinvf_cell.c` decides the axioms for every input. MPFR alone would take hours; the tool therefore first runs the binary64 program, whose error is a theorem without an axiom, and lets MPFR decide each input that this puts within 2<sup>-47</sup> of the grid, from the signs of `erf(y) - x` or `erfc(y) - x` at two points 2<sup>-99</sup> apart. So the inputs left out rest on that theorem and on the compiled C of the program, not on MPFR. 5 to 10 s a function on a 4-core cloud x86 machine:
+`tools/tmd/tmd_erfinvf_cell.c` decides the axioms for every input. MPFR alone would take hours; the tool therefore first runs the binary64 program, whose error is a theorem without an axiom, and lets MPFR decide each input that this puts within 2<sup>-47</sup> of the grid, from the signs of `erf(y) - x` or `erfc(y) - x` at two points 2<sup>-99</sup> apart. So the inputs left out rest on that theorem and on the compiled C of the program, not on MPFR. 5 to 10 s a function on a 4-core cloud x86 machine:
 
 | Function | Inputs | Decided by MPFR | Listed |
 |---|---|---|---|
@@ -72,7 +72,7 @@ A binary64 this close to `y` decides the rounding unless it is near a binary32 v
 | `erfcinvf` | 1073741822 (`0 < x < 2`, not 1) | 529 | 45 |
 | `ndtrif` | 1065353214 (`0 < x < 1`, not 1/2) | 508 | 43 |
 
-`tools/gen_erfinvf_cr.py` writes the axioms and the exceptions from its output.
+`tools/gen/erf/gen_erfinvf_cr.py` writes the axioms and the exceptions from its output.
 
 ## The proof
 
@@ -84,9 +84,9 @@ Nothing here needs a bound of `erf⁻¹` itself: `erf⁻¹` is the solution of a
 
 These polynomials (degree 20, coefficients of 110 bits; the center has 44 odd terms) are within 2<sup>-59</sup>; they are only in the certificates. `Mathri/Special/Erfinv/F64/Kernel.lean` compares the program's words with them coefficient by coefficient and adds the roundings and the logarithm's ulp: 3.4 · 2<sup>-53</sup> relatively in the center, 3.95 · 2<sup>-53</sup> in the tail, hence 4 ulp.
 
-`tools/gen_erfinv.py` writes `Mathri/Special/Erfinv/F64/Data.lean` and the certificates `Mathri/Special/Erfinv/F64/Cert/*.lean`, about 20 s each for the kernel.
+`tools/gen/erf/gen_erfinv.py` writes `Mathri/Special/Erfinv/F64/Data.lean` and the certificates `Mathri/Special/Erfinv/F64/Cert/*.lean`, about 20 s each for the kernel.
 
-The proofs of the kernels on small rows, binary64 and binary32, compare each row with a polynomial of higher degree. For `z²` and for `-log` those are the certificates above, shifted (`Mathri/Special/Erfinv/Shift.lean`); for `q = c - v` it is a Taylor polynomial of `erfc⁻¹(c - v)`, checked by the same equation with `κ = 0` (`UCell` in `Mathri/Special/Erfinv/UCell.lean`, the polynomials in `Mathri/Special/Erfinv/Cert/`). The coefficients of the difference in Chebyshev's basis bound it (`Mathri.Erf.chebB`): in powers the bound would be a hundred times larger. `F64/Row/Ker.lean` and `F32/Row/Ker.lean` add the roundings. `tools/gen_erfinv_rows.py` writes the tables and the certificates.
+The proofs of the kernels on small rows, binary64 and binary32, compare each row with a polynomial of higher degree. For `z²` and for `-log` those are the certificates above, shifted (`Mathri/Special/Erfinv/Shift.lean`); for `q = c - v` it is a Taylor polynomial of `erfc⁻¹(c - v)`, checked by the same equation with `κ = 0` (`UCell` in `Mathri/Special/Erfinv/UCell.lean`, the polynomials in `Mathri/Special/Erfinv/Cert/`). The coefficients of the difference in Chebyshev's basis bound it (`Mathri.Erf.chebB`): in powers the bound would be a hundred times larger. `F64/Row/Ker.lean` and `F32/Row/Ker.lean` add the roundings. `tools/gen/erf/gen_erfinv_rows.py` writes the tables and the certificates.
 
 ## Tests
 

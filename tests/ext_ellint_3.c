@@ -217,7 +217,7 @@ int main(void) {
     /* a zero lies between two poles, from +-inf to -+inf, for the binary32 inputs also up to large n */
     zero(k, n, p + e, pi - p - e); zero(k, n, pi - p + e, pi + p - e); zero(k, n, pi + p + e, 2 * pi - p - e);
   }
-  /* the smallest |1 - nu sin(phi)^2| of all, of either sign (tools/ellint3_poles.py) */
+  /* the smallest |1 - nu sin(phi)^2| of all, of either sign (tools/tmd/ellint3_poles.py) */
   static const float pole[][2] = {
     {0x1p-63f, 0x1p+126f} /* +2^-127.58 */, {0x1.182e8p-64f, 0x1.ab6f7ap+127f} /* -2^-51.34 */,
     {0x1p-62f, 0x1p+124f} /* +2^-125.58 */, {0x1.a445cp-32f, 0x1.7bf15p+62f} /* -2^-51.34 */,

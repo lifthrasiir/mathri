@@ -117,7 +117,7 @@ the one with FMA.
 
 ## Hard-to-round cases
 
-`tools/tmd_log10p1.c` recomputes with MPFR (400 bits) every input of CORE-MATH's
+`tools/tmd/tmd_log10p1.c` recomputes with MPFR (400 bits) every input of CORE-MATH's
 `src/binary64/log10p1/log10p1.wc` and its two neighbours, and the 2<sup>17</sup> inputs around `0`,
 `-1/2`, `±2^-1022`, `±2^-60`, `±2^-53`, `±2^-30`, `±2^-26`, `±1`, `2^53`, and the 2<sup>13</sup>
 around every `10^k - 1` (`k ≤ 22`): 7,992,151 inputs. Relative distances to the nearest midpoint
@@ -179,7 +179,7 @@ as `F`; `F(log10p1HardX)` rounds to `log10p1HardY = 0x1.02d4f53729e45p+7`. One a
 whole domain, subnormal results included (the series and tiny paths meet `2^-118` as well). The
 hard input is `log10`'s; `log10p1_accurate` returns `log10p1HardY` on its word (`Acc.lean`,
 `LinAcc.lean`), the proof taking its rounding from the axiom.
-`tools/tmd_log10p1.c` checks the statement on its inputs (below) and prints `OK`.
+`tools/tmd/tmd_log10p1.c` checks the statement on its inputs (below) and prints `OK`.
 
 **Theorem**: `Mathri.Log10p1.F64.CR.Inst.log10p1_cr` and `log10p1_crNoFma`:
 `Log10p1Spec64CR fn.run` (`crFn_spec`), `#print axioms`: `propext`, `Classical.choice`,
@@ -229,7 +229,7 @@ The five accurate paths and the step are printed as functions (`log10p1_accurate
 `x ≠ 0`, but the exact `10^k - 1` (`log10p1Exact`, `k = 1 … 15`) and
 `log10p1InHardX = 0x1.be41d8fa665fap+4`, every binary64 number is farther than `2^-119·|F|` from `F`;
 and `log10p1InHardLo < F(log10p1InHardX) < log10p1InHardHi`, the two neighbours
-(`0x1.75f49c6ad3badp+0`, `…baep+0`). `tools/tmd_log10p1.c in` checks this statement, both signs,
+(`0x1.75f49c6ad3badp+0`, `…baep+0`). `tools/tmd/tmd_log10p1.c in` checks this statement, both signs,
 on the inputs of the `cr` audit (8,675,959 with the neighbours and the region around the hard
 inputs) and prints `OK`: the closest are `0x1.e39c8e5d7099p+0` (2<sup>-118.53</sup>) and
 `-0x1.6c13e386e97bp-1` (2<sup>-118.76</sup>); the exception lies at 2<sup>-120.20</sup>;

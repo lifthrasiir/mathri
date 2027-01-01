@@ -27,13 +27,13 @@ Both functions share one fast path (`Mathri/Exp2/F64/Fn.lean`):
     P  = C1 + (z·C2 + z²·(C3 + z·C4))                   (2^z - 1)/z
     fl = (th·z)·P + tl,  y = th + fl                    ≈ 2^(x - ie)
 
-`T0[i]` and `T1[i]` are double-doubles of 2<sup>i/64</sup> and 2<sup>i/4096</sup>, `Cᵢ` the binary64 values nearest to (ln 2)<sup>i</sup>/i!; [`tools/synth_exp2.py`](../tools/synth_exp2.py) writes them to `Mathri/Exp2/F64/Data.lean`, and the kernel checks them (the tables against 64th and 4096th powers, the coefficients by a rational bound over the 128-bit enclosure of ln 2). `th + fl` is within 37·2<sup>-69</sup> of 2<sup>x - ie</sup>, relatively (`e64Ker_spec`).
+`T0[i]` and `T1[i]` are double-doubles of 2<sup>i/64</sup> and 2<sup>i/4096</sup>, `Cᵢ` the binary64 values nearest to (ln 2)<sup>i</sup>/i!; [`tools/gen/exp/synth_exp2.py`](../tools/gen/exp/synth_exp2.py) writes them to `Mathri/Exp2/F64/Data.lean`, and the kernel checks them (the tables against 64th and 4096th powers, the coefficients by a rational bound over the 128-bit enclosure of ln 2). `th + fl` is within 37·2<sup>-69</sup> of 2<sup>x - ie</sup>, relatively (`e64Ker_spec`).
 
 The result is `y` scaled by 2<sup>ie</sup>, by adding `ie·2^52` to its word. When the result is subnormal (`x < -1022`), `mathri_exp2_p0` adds `(ie + 64)·2^52` instead, which stays normal, and multiplies by 2<sup>-64</sup>: one rounding onto the subnormal grid.
 
 Outside the kernel's range the results are fixed: `x ≥ 1024` and `+∞` give `+∞`, `x ≤ -1075` and `-∞` give `+0` (2<sup>-1075</sup> is the tie between `+0` and the least subnormal, and rounds to the even `+0`), `|x| < 2^-56` gives `1`, NaN gives NaN. All the range tests compare words.
 
-So `mathri_exp2_p0` is faithful with no axiom. On normal inputs `2^-56 ≤ |x| < 1012`, `mathri_exp2_p0` (both with and without FMA, `Mathri/Exp2/F64/P0/`, data from [`tools/synth_exp2_p0.py`](../tools/synth_exp2_p0.py)) runs a single 256-entry double-double table of 2<sup>j/256</sup> (`T0[j] + T1[j]`) with pre-scaled `th = 2^⌊n/256⌋·T0[n mod 256]` and a degree-5 Estrin polynomial for `(2^r - 1)/r` (`|r| ≤ 2^-9`), falling back to the 4096-entry shell above only outside that range (cold `exp2_p0_slow` / `exp2_p0_nofma_slow`). The shared shell (`Mathri/Exp2/F64/FastPre.lean`, also used by `exp`, `exp10`, `exp2_cr`, and `exp2_in`) checks `|x| < 1024` first so the common normal path takes one comparison before entering the kernel, and pre-scales `T0[i0]` by `2^ie` directly on its word in `exp2_cr` and `exp2_in` when `|x| < 1012`. Both `cr` and `in` need an FMA (`tl`); see [Without FMA](#without-fma).
+So `mathri_exp2_p0` is faithful with no axiom. On normal inputs `2^-56 ≤ |x| < 1012`, `mathri_exp2_p0` (both with and without FMA, `Mathri/Exp2/F64/P0/`, data from [`tools/gen/exp/synth_exp2_p0.py`](../tools/gen/exp/synth_exp2_p0.py)) runs a single 256-entry double-double table of 2<sup>j/256</sup> (`T0[j] + T1[j]`) with pre-scaled `th = 2^⌊n/256⌋·T0[n mod 256]` and a degree-5 Estrin polynomial for `(2^r - 1)/r` (`|r| ≤ 2^-9`), falling back to the 4096-entry shell above only outside that range (cold `exp2_p0_slow` / `exp2_p0_nofma_slow`). The shared shell (`Mathri/Exp2/F64/FastPre.lean`, also used by `exp`, `exp10`, `exp2_cr`, and `exp2_in`) checks `|x| < 1024` first so the common normal path takes one comparison before entering the kernel, and pre-scales `T0[i0]` by `2^ie` directly on its word in `exp2_cr` and `exp2_in` when `|x| < 1012`. Both `cr` and `in` need an FMA (`tl`); see [Without FMA](#without-fma).
 
 ## `p1` and `p4`
 
@@ -67,7 +67,7 @@ With FMA this program is replaced by the one [above](#p1-and-p4) and serves no n
     q = fma(r, fma(r, fma(r, C4, C3), C2), C1)        (2^r - 1)/r, Horner
     y = fma(t, r·q, t)
 
-`T[j]` is the binary64 nearest to 2<sup>j/256</sup>, written by [`tools/synth_exp2_p1.py`](../tools/synth_exp2_p1.py) to `Mathri/Exp2/F64/P1/Data.lean` and checked by the kernel against 256th powers; `Cᵢ` are `mathri_exp2_p0`'s coefficients, the binary64 values nearest to (ln 2)<sup>i</sup>/i!. The bound below 1012 keeps `t` and `t·r·q` normal. The table's rounding costs up to 1 ulp (none at `j = 0`, where `T[0] = 1`), the final rounding 1/2 and the polynomial, dominated by its missing degree-5 term, 3/8: within 15/8 ulp of 2<sup>x</sup> (`e64p1Fn_spec`), so `p1`. The random tests find at most 1.33 ulp.
+`T[j]` is the binary64 nearest to 2<sup>j/256</sup>, written by [`tools/gen/exp/synth_exp2_p1.py`](../tools/gen/exp/synth_exp2_p1.py) to `Mathri/Exp2/F64/P1/Data.lean` and checked by the kernel against 256th powers; `Cᵢ` are `mathri_exp2_p0`'s coefficients, the binary64 values nearest to (ln 2)<sup>i</sup>/i!. The bound below 1012 keeps `t` and `t·r·q` normal. The table's rounding costs up to 1 ulp (none at `j = 0`, where `T[0] = 1`), the final rounding 1/2 and the polynomial, dominated by its missing degree-5 term, 3/8: within 15/8 ulp of 2<sup>x</sup> (`e64p1Fn_spec`), so `p1`. The random tests find at most 1.33 ulp.
 
 It uses FMA; without it, `mathri_exp2_p1` runs the variant of [Without FMA](#without-fma).
 
@@ -98,7 +98,7 @@ and the faithful `mathri_exp2_p0` elsewhere. The word is within a factor `15/16 
 * **The test is off the result's path.** `y` is returned as it is computed; `d` and the comparison feed only a predicted branch.
 * **The range.** Below 920 no operation underflows: `r` is a multiple of `2^-43` at the largest `|x|`, so the bits of `t·q` stay above `2^-1074`. Up to 989 the results would still be right, but the products raise a spurious underflow flag from about 950 on.
 * **The error.** `t + t·q` is within `3.86·2^-63·t` of 2<sup>x</sup> (`quickQ_round`, `quickV_err`); the largest found is `3.42·2^-63`. When adding `(1 + 2^-7)·d` to `y` still rounds to `y`, everything within that error of `t + t·q` does (`resTest`): either `d/2^7` exceeds the error, or `|d|` is so small that 2<sup>x</sup> is closer to `y` than half the gap below it.
-* **The table** ([`tools/synth_exp2_quick.py`](../tools/synth_exp2_quick.py)) is checked by the kernel against 512th powers (`quickTabOK`), within `2^-74`. `exp` and `exp10` read the same one; `expm1`, `sinh` and `cosh` read its like with values of 42 bits.
+* **The table** ([`tools/gen/exp/synth_exp2_quick.py`](../tools/gen/exp/synth_exp2_quick.py)) is checked by the kernel against 512th powers (`quickTabOK`), within `2^-74`. `exp` and `exp10` read the same one; `expm1`, `sinh` and `cosh` read its like with values of 42 bits.
 
 The first stage needs no axiom (`quickFn_spec`), and `cr` rests on that of the second stage.
 
@@ -129,7 +129,7 @@ The machine is noisy: medians lie 10–60% above the minima. They agree on the g
 
 and rounds `2^128 + R` half up at bit 53 (or at the subnormal bit), straight into the word of the result. Every approximation is from below, within about 2<sup>-124</sup> relatively.
 
-It rests on `Mathri.TMD.exp2_tmd` in [`Mathri/Exp2/F64/CR/TMD.lean`](../Mathri/Exp2/F64/CR/TMD.lean): no binary64 `x` in `(-1075, 1024)` with `|x| ≥ 2^-56` has `2^x` within 2<sup>-118</sup>·2<sup>x</sup> of a rounding boundary. CORE-MATH's hard cases of `exp2` (`src/binary64/exp2/exp2.wc`) come no closer than 2<sup>-112.54</sup>·2<sup>x</sup>, the axiom keeps five bits of margin, and [`tools/tmd_exp2.c`](../tools/tmd_exp2.c) re-checks the list with MPFR along with 2<sup>20</sup> inputs on each side of 0.
+It rests on `Mathri.TMD.exp2_tmd` in [`Mathri/Exp2/F64/CR/TMD.lean`](../Mathri/Exp2/F64/CR/TMD.lean): no binary64 `x` in `(-1075, 1024)` with `|x| ≥ 2^-56` has `2^x` within 2<sup>-118</sup>·2<sup>x</sup> of a rounding boundary. CORE-MATH's hard cases of `exp2` (`src/binary64/exp2/exp2.wc`) come no closer than 2<sup>-112.54</sup>·2<sup>x</sup>, the axiom keeps five bits of margin, and [`tools/tmd/tmd_exp2.c`](../tools/tmd/tmd_exp2.c) re-checks the list with MPFR along with 2<sup>20</sup> inputs on each side of 0.
 
 ## Interval version
 
@@ -147,7 +147,7 @@ With FMA and for `|x| < 958`, `mathri_exp2_in` runs the kernel of [`cr`'s first 
 
 The fast test needs no axiom: past it, 2<sup>x - ie</sup> is nearer to `th + fl` than `y` is, so no binary64 lies between `y` and 2<sup>x - ie</sup> (`ends_encl_near` in `Mathri/F64/Ends.lean`, `e64InFast_encl`). The accurate path computes the same `2^128 + R` as `cr`'s but truncates where `cr` rounds half up, and sets the top bit of its output word when `R ≠ 0` (`a64OutIn`, `LinOut.lean`). The truncation is `RD(2^x)` when no binary64 lies within 2<sup>-118</sup>·2<sup>x</sup> of 2<sup>x</sup>; at an integer `x`, `R = 0` and the result is exact, `[2^x, 2^x]`.
 
-That is `Mathri.TMD.exp2_in_tmd` in [`Mathri/Exp2/F64/IN/TMD.lean`](../Mathri/Exp2/F64/IN/TMD.lean): `exp2_tmd` with binary64 numbers in place of midpoints, off the integers and for `|x| ≥ 2^-56`. CORE-MATH's list holds the cases of every rounding mode; the closest is `0x1.bfbbde44edfc5p-25`, at 2<sup>-112.43</sup>·2<sup>x</sup>, and `tools/tmd_exp2.c in` re-checks the list along with 2<sup>21</sup> inputs around each crossing of tiny inputs with `1 - 2^-53` and `1 + 2^-52`.
+That is `Mathri.TMD.exp2_in_tmd` in [`Mathri/Exp2/F64/IN/TMD.lean`](../Mathri/Exp2/F64/IN/TMD.lean): `exp2_tmd` with binary64 numbers in place of midpoints, off the integers and for `|x| ≥ 2^-56`. CORE-MATH's list holds the cases of every rounding mode; the closest is `0x1.bfbbde44edfc5p-25`, at 2<sup>-112.43</sup>·2<sup>x</sup>, and `tools/tmd/tmd_exp2.c in` re-checks the list along with 2<sup>21</sup> inputs around each crossing of tiny inputs with `1 - 2^-53` and `1 + 2^-52`.
 
 Without FMA, `mathri_exp2_in` runs the FMA-free kernel of [Without FMA](#without-fma); the accurate path is integer code.
 

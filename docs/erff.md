@@ -26,7 +26,7 @@ Both programs evaluate `erf |x|` in binary64, give it the sign of `x` and round 
                           h = a - (2i + 15)/32              exact, |h| ≤ 1/32
                           y = P_i(h)                        P_i of degree 7, Horner's scheme
 
-`Q` is the interpolant of `erf √w/√w` at 8 Chebyshev nodes of `[0, 49/256]`, and `P_i` that of `erf(c_i + h)` on `|h| ≤ 1/32`, `c_i = (2i + 15)/32` the center of the cell `[(i + 7)/16, (i + 8)/16)`, `i = 0 … 55`; each coefficient is rounded to binary64. The cells' coefficients are 8 tables of 56 entries, one per degree, read at the same index, and their centers a ninth. All come from [`tools/gen_erff.py`](../tools/gen_erff.py) (`Mathri/Erf/F32/Data.lean`).
+`Q` is the interpolant of `erf √w/√w` at 8 Chebyshev nodes of `[0, 49/256]`, and `P_i` that of `erf(c_i + h)` on `|h| ≤ 1/32`, `c_i = (2i + 15)/32` the center of the cell `[(i + 7)/16, (i + 8)/16)`, `i = 0 … 55`; each coefficient is rounded to binary64. The cells' coefficients are 8 tables of 56 entries, one per degree, read at the same index, and their centers a ninth. All come from [`tools/gen/erf/gen_erff.py`](../tools/gen/erf/gen_erff.py) (`Mathri/Erf/F32/Data.lean`).
 
 Every binary64 operation rounds in the caller's mode, and the proof bounds it in any mode (`Mathri.F64.rm_mul`, `Mathri.Exp10m1.hornerM_err`): `Mathri.Erf.ker_spec` (`Mathri/Erf/F32/Kernel.lean`) gives `|y - erf a| ≤ 2^-50·erf a` for every binary32 `0 < a < 0x1.f64p1`:
 
@@ -44,7 +44,7 @@ The `p0` program has no FMA. With FMA, `mathri_erff_cr` runs `Mathri.Erf.F32.CR.
 
 ## The cells of `_cr`
 
-`mathri_erff_cr` in round-to-nearest is one table row and one polynomial, for every `|x| < 3.90625` of either sign (`Mathri.Erf.F32.CR.Estrin.Gen` with FMA, `Estrin.NoFma` without; written by [`tools/gen_erff_estrin.py`](../tools/gen_erff_estrin.py)):
+`mathri_erff_cr` in round-to-nearest is one table row and one polynomial, for every `|x| < 3.90625` of either sign (`Mathri.Erf.F32.CR.Estrin.Gen` with FMA, `Estrin.NoFma` without; written by [`tools/gen/erf/gen_erff_estrin.py`](../tools/gen/erf/gen_erff_estrin.py)):
 
     s = x + 1.5·2^19,  i = word(s) - (word(1.5·2^19) - 62)      the cell centred on (i - 62)/16, i < 125
     h = x - (s - 1.5·2^19)                                      exact, |h| ≤ 1/32
@@ -68,7 +68,7 @@ The printed C agrees with CORE-MATH on all 2<sup>32</sup> inputs in round-to-nea
 
 ## The cells outside round-to-nearest
 
-In the other modes the sum `x + 1.5·2^19` can name the wrong neighbour, and `h` would reach twice as far. With FMA `mathri_erff_cr` has other cells for them, run in the caller's mode with no change of it ([`Mathri/Erf/F32/CR/Estrin/DirFn.lean`](../Mathri/Erf/F32/CR/Estrin/DirFn.lean); table and certificates by [`tools/gen_erf_dir.py`](../tools/gen_erf_dir.py)): for `0 < |x| < 31/8`,
+In the other modes the sum `x + 1.5·2^19` can name the wrong neighbour, and `h` would reach twice as far. With FMA `mathri_erff_cr` has other cells for them, run in the caller's mode with no change of it ([`Mathri/Erf/F32/CR/Estrin/DirFn.lean`](../Mathri/Erf/F32/CR/Estrin/DirFn.lean); table and certificates by [`tools/gen/erf/gen_erf_dir.py`](../tools/gen/erf/gen_erf_dir.py)): for `0 < |x| < 31/8`,
 
     s = x + 1.5·2^13                       a multiple of 2^-10, rounded up or down
     q = (word(s) + 16) >> 5                the nearest multiple of 1/32, on integers
@@ -84,7 +84,7 @@ In scalar code `mathri_erff_cr` tests `2^-25 ≤ |x| < 2009/512` before anything
 
 ## `_p2`, `_p16` and `_in`
 
-`mathri_erff_p2` and `mathri_erff_p16` (`Mathri.Erf.F32.P2.Row.Gen` and `P16.Row.Gen` with FMA, `Row.NoFma` without; written by [`tools/gen_erf_row32.py`](../tools/gen_erf_row32.py)) read the cell as `_cr` does, but compute in binary32:
+`mathri_erff_p2` and `mathri_erff_p16` (`Mathri.Erf.F32.P2.Row.Gen` and `P16.Row.Gen` with FMA, `Row.NoFma` without; written by [`tools/gen/erf/gen_erf_row32.py`](../tools/gen/erf/gen_erf_row32.py)) read the cell as `_cr` does, but compute in binary32:
 
     s = x + 1.5·2^19,  i = word(s) - (word(1.5·2^19) - 62)      the cell centred on (i - 62)/16, i < 125
     h = x - (s - 1.5·2^19)                                      exact, |h| ≤ 1/32
@@ -108,8 +108,8 @@ A work version, which no public name runs: the kernel with the sign and the last
 
 ## Correct rounding
 
-`mathri_erff_cr` is one program for every rounding mode, with no rounding-mode guard, as `mathri_exp10m1f_cr` ([exp10m1f.md](exp10m1f.md#correct-rounding), [cellpoly.md](cellpoly.md)): the signed kernel lies within `2^-50·|erf x|` of `erf x` (`Mathri.Erf.sgn_spec`), and the axiom `Mathri.TMD.erff_cell` (`Mathri/Erf/F32/CR/TMD.lean`) says that this interval lies in one cell of the 25-bit grid (binary32 values and their midpoints), which rounds as `erf x` does in every mode (`Mathri.F32.isRound_of_cell_signed`), except at 7 listed positive inputs. Both signs of each are exceptions (14) returning a binary64 inside the cell, of the sign of `x`, read through a perfect hash of the signed word (`tools/exhash.py`). From `0x1.f64p1` on the program returns `±(1 - 2^-40)` rounded in the caller's mode: it lies in the cell of `erf x`.
+`mathri_erff_cr` is one program for every rounding mode, with no rounding-mode guard, as `mathri_exp10m1f_cr` ([exp10m1f.md](exp10m1f.md#correct-rounding), [cellpoly.md](cellpoly.md)): the signed kernel lies within `2^-50·|erf x|` of `erf x` (`Mathri.Erf.sgn_spec`), and the axiom `Mathri.TMD.erff_cell` (`Mathri/Erf/F32/CR/TMD.lean`) says that this interval lies in one cell of the 25-bit grid (binary32 values and their midpoints), which rounds as `erf x` does in every mode (`Mathri.F32.isRound_of_cell_signed`), except at 7 listed positive inputs. Both signs of each are exceptions (14) returning a binary64 inside the cell, of the sign of `x`, read through a perfect hash of the signed word (`tools/gen/common/exhash.py`). From `0x1.f64p1` on the program returns `±(1 - 2^-40)` rounded in the caller's mode: it lies in the cell of `erf x`.
 
 `Mathri.Erf.F32.CR.Gen.spec` proves it correctly rounded in each of FloatLib's rounding modes (`ErfSpec32RM`), `Gen.cr` keeps the family's promise in round-to-nearest (`erfSpec32CR_of_RM`), and `Gen.isRound` states the directed modes as `Mathri.CRMode32` does. `#print axioms` gives Lean's three and `Mathri.TMD.erff_cell`.
 
-The axiom comes from [`tools/tmd_erff_cell.c`](../tools/tmd_erff_cell.c) `50`: every positive binary32 below `0x1.f64p1` with MPFR (`erf` rounded down and up at 64 bits, then at 160 bits for the inputs whose enclosure, widened by `2^-50·erf x`, meets the grid), 1081810943 inputs, 7 listed, in 472 s on 3 threads of an Apple M4.
+The axiom comes from [`tools/tmd/tmd_erff_cell.c`](../tools/tmd/tmd_erff_cell.c) `50`: every positive binary32 below `0x1.f64p1` with MPFR (`erf` rounded down and up at 64 bits, then at 160 bits for the inputs whose enclosure, widened by `2^-50·erf x`, meets the grid), 1081810943 inputs, 7 listed, in 472 s on 3 threads of an Apple M4.

@@ -97,7 +97,7 @@ There is no axiom.
   `ψ` at 2.
 * `neg_low`: `ψ` increases between two poles, so that two enclosures at two neighbouring binary32 numbers, one below `-2^-28` and one above `2^-28`, settle an interval between poles. Up to `512` each interval has its check. Beyond, `ψ(-n - f)` is close to `log n + π·cot(πf)` and one check serves the binade, for each of the possible fractions next to the zero (`Mathri/Special/Digamma/F32/{Low,Neg}.lean`).
 
-`tools/gen_digamma.py` writes the table and the data of all checks.
+`tools/gen/gamma/gen_digamma.py` writes the table and the data of all checks.
 
 ## Tests
 

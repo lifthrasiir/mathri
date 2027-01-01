@@ -53,7 +53,7 @@ There is no axiom.
 * A pair carries the value it stands for with a relative error in units of `2^-100`. A step takes `K` units to at most `9K + 302` (`GPr.next`), so six steps lose fewer than 30 of the 100 bits.
 * The rounding errors that count are those of the last sum. The first path leaves the ulp the least room; its bounds `57/64` and `27/32` are where the proof has it.
 
-`tools/gen_ell64_poly.py` writes the polynomials with their rounding proofs.
+`tools/gen/ellint/gen_ell64_poly.py` writes the polynomials with their rounding proofs.
 
 ## Tests
 

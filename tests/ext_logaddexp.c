@@ -73,7 +73,7 @@ int main(void) {
   LANES(32, 8, mathri_logaddexpf_p0, ref_logaddexp, -2, 2, -2, 2, 40000);
   LANES(32, 16, mathri_logaddexpf_p0, ref_logaddexp, -2, 2, -2, 2, 40000);
   LANES(32, 8, mathri_logaddexpf_p0, ref_logaddexp, -0.70, -0.68, -0.71, -0.69, 40000); /* cancelling */
-  /* the smallest results (tools/tmd_logaddexpf_zero.c) */
+  /* the smallest results (tools/tmd/tmd_logaddexpf_zero.c) */
   near(-0x1.44e756p-1f);
   near(-0x1.039ccap-8f);
   near(-0x1.62e43p-1f);

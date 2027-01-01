@@ -52,11 +52,11 @@ of `I_x(a, b)` and `I_(1-x)(b, a)`, and rounds it or `1` minus it. With `y = 1 -
 * **The uniform form** is `e^-E·(erfcx(√E)/2 ± S(c, m, w)·√(c/(2π)))`, `c = 1/a + 1/b`, `m = (b-a)/r`, `w = d/(b·x + a·y)`, for the smaller,
   about, of `I` and `1 - I`. `E = a·log(a/(r·x)) + b·log(b/(r·y))` is computed as `(d - a·log(1 + d/a)) + (-d - b·log(1 - d/b))`, each part by a
   series without cancellation. `S` is a polynomial of degree 5 in `c`, whose coefficients have degree 10 in `w` and up to 10 in `m`
-  (`tools/gen_betainc.py`): one formula for all `a, b ≥ 8`, up to the largest binary32. `erfcx` is that of
+  (`tools/gen/gamma/gen_betainc.py`): one formula for all `a, b ≥ 8`, up to the largest binary32. `erfcx` is that of
   [`gamma_pf`](gammainc.md).
 * **The fraction** is run by its recurrence, with one division a step and one at the end.
 * **`D`** is one exponential times one square root and one quotient. Each of the three `Γ` in it is taken by Stirling's formula from 8 on,
-  and by a table of `1/Γ(1+z)` below (polynomials of degree 11, `tools/gen_betainc_rg.py`). The large parts of the exponent go into the
+  and by a table of `1/Γ(1+z)` below (polynomials of degree 11, `tools/gen/gamma/gen_betainc_rg.py`). The large parts of the exponent go into the
   logarithms, as `a·log(r·x/a)`, and near `r·x = a` these are series in `d/a`. Where the exponent is below `-124`, the result is `0` or `1`.
 * **The small form** has the factor `a` in `T - 1` and in `g`, so that `1 - T·(1+g)` is accurate as `a → 0`: `T - 1` comes from an `expm1`.
 * `d` is exact but for a relative error: the products are exact in binary64, and their sum is by 2Sum.
@@ -151,7 +151,7 @@ The largest error seen in the tests is 1.21 ulp.
 * **The program**: each function of the C has a lemma for its value in terms of the operations on pairs (`…IR.lean`). These operations have the same error bounds with FMA and
   without, so that the rest of the proof is shared.
 
-`tools/gen_betainc_reg64.py` writes the program's tables, whose words are in `tools/betainc_reg64_tab.txt`, and the certificates about them; `gen_betainc_reg64_gam.py` the
+`tools/gen/gamma/gen_betainc_reg64.py` writes the program's tables, whose words are in `tools/gen/gamma/betainc_reg64_tab.txt`, and the certificates about them; `gen_betainc_reg64_gam.py` the
 data for the `Γ` quotients; `gen_betainc_reg64_mid.py` and `gen_betainc_reg64_uni.py` the closer polynomials and their certificates.
 
 ## Tests

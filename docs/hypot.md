@@ -13,7 +13,7 @@ Measured as in [timings.md](timings.md) with the latency chained through `x`. Bl
 
 ### On a cloud x86 machine
 
-The present `mathri_hypot_cr` with FMA beside the program before it (`mathri_hypot_cr_tab`), in round-to-nearest, **nanoseconds** (not cycles), latency / throughput. These are of a shared virtual machine (Intel Xeon at 2.10 GHz with AVX-512, no cycle counter), not of the M4: compare them with each other only. `tools/bench_table.py` on the same inputs, `-O3 -march=native`, the minimum of six runs, which on this machine differ by up to 1.6 times in latency and 3 times in throughput, so small differences mean nothing.
+The present `mathri_hypot_cr` with FMA beside the program before it (`mathri_hypot_cr_tab`), in round-to-nearest, **nanoseconds** (not cycles), latency / throughput. These are of a shared virtual machine (Intel Xeon at 2.10 GHz with AVX-512, no cycle counter), not of the M4: compare them with each other only. `tools/bench/bench_table.py` on the same inputs, `-O3 -march=native`, the minimum of six runs, which on this machine differ by up to 1.6 times in latency and 3 times in throughput, so small differences mean nothing.
 
 | Function | GCC 13.3 | Clang 18.1 |
 |---|---|---|
@@ -29,7 +29,7 @@ The present `mathri_hypot_cr` with FMA beside the program before it (`mathri_hyp
 
 ### The tiers and `_in` on a cloud x86 machine
 
-The present programs beside those they replaced under the same names, in round-to-nearest, **nanoseconds** (not cycles), latency / throughput, before → now: a shared virtual machine (Intel Xeon at 2.10 GHz with AVX-512, no cycle counter), `-O3 -march=native`, a loop like that of `tools/bench_table.py` over `0 ≤ x, y ≤ 1`, the minimum of eight runs or more. Compare them with each other only.
+The present programs beside those they replaced under the same names, in round-to-nearest, **nanoseconds** (not cycles), latency / throughput, before → now: a shared virtual machine (Intel Xeon at 2.10 GHz with AVX-512, no cycle counter), `-O3 -march=native`, a loop like that of `tools/bench/bench_table.py` over `0 ≤ x, y ≤ 1`, the minimum of eight runs or more. Compare them with each other only.
 
 | Function | Program before | GCC 13.3 | Clang 18.1 |
 |---|---|---|---|

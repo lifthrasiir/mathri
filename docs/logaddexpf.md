@@ -38,7 +38,7 @@ subtract exactly.
 
 **The axiom.** The error of `S` is absolute, so the proof needs to know how small `log(e^x + e^y)` can
 be: `logaddexpf_zero` says that for binary32 `y ≤ x < 0` it is at least `2^-57·|x|` in magnitude, and
-at least `2^-52·|x|` for `x > -1/2`. `tools/tmd_logaddexpf_zero.c` decides it for every pair (45 s on
+at least `2^-52·|x|` for `x > -1/2`. `tools/tmd/tmd_logaddexpf_zero.c` decides it for every pair (45 s on
 4 cores): for each of the 1,060,205,079 binary32 `x` in `(-log 2, 0)` only the binary32 `y` around
 `log(1 - e^x)` matter, and below `-log 2` the bound follows from the binary32 number next to it. The
 least ratios are `2^-56.22`, at `x = -0x1.44e756p-1`, `y = -0x1.82beccp-1`, and `2^-51.33` for

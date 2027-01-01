@@ -58,7 +58,7 @@ Lean's three. There is no `_cr` or `_in` version.
   cosine, `F`, `G`, and the two products. The residual of `u = RN(1/x)` is corrected to first order. The value that the last
   addition rounds is within `2^-57/x` of `Ci(x)` (`Mathri.Special.Ci.F64.cfar_spec`).
 
-The tables are written by [`tools/gen_sici64.py`](../tools/gen_sici64.py).
+The tables are written by [`tools/gen/expint/gen_sici64.py`](../tools/gen/expint/gen_sici64.py).
 
 The SPMD versions run the scalar program on each lane (`Mathri.Emit.Vec.lanePrograms`), as the lanes seldom agree on the range; those on 8 lanes
 are a vector program outside the M4. The binary32 ones do the same on every number of lanes.

@@ -1,6 +1,6 @@
 /* The inputs of tests/bench_table.c and what the libraries' functions make of them, for
-   tools/libm_accuracy.py, which compares these with the exact values. Built like the `libs` builds of
-   tools/bench_table.py.
+   tools/bench/libm_accuracy.py, which compares these with the exact values. Built like the `libs` builds of
+   tools/bench/bench_table.py.
      bench_accuracy             the functions, one per line: name, bits, parts of the argument, 1 if there is an integer n,
                                 0 for a real result, 1 for a complex function, 2 for a sine and a cosine
      bench_accuracy FUNC DOM    one function on domain DOM (0 typical, 1 log-uniform), in binary: the

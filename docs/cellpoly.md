@@ -181,7 +181,7 @@ alone.
 
 - **The axiom** ([`CR/TMD.lean`](../Mathri/Exp2/F32/CR/TMD.lean)): for finite non-integer x with
   `-150 < x < 128` and `2^-26 ≤ |x|`, 2^x lies in a cell of the 25-bit grid with a margin of
-  2<sup>-49</sup>·2^x, unless x is listed with its cell (37 inputs). `tools/tmd_exp2f cell 1 49`
+  2<sup>-49</sup>·2^x, unless x is listed with its cell (37 inputs). `tools/tmd/tmd_exp2f cell 1 49`
   decides it with MPFR. It lists more inputs than the generator's 27 within
   2<sup>-49</sup>: it counts both ends of the interval and rounds outward.
 - **The rounding lemma** ([`Mathri/F32/Cell.lean`](../Mathri/F32/Cell.lean)): a real strictly inside
@@ -205,7 +205,7 @@ alone.
 - **The rest** (`CR/Tiny.lean`, `CR/Spec.lean`): `rnd(1 + x)` for `|x| < 2^-26`, the integers
   (`y = 2^x` exactly, as `T[0] = 1`), overflow and underflow in each mode, and the non-finite inputs.
 - **The instance** ([`Gen.lean`](../Mathri/Exp2/F32/CR/Gen.lean)) is written by
-  `tools/gen_exp2f_cr.py` from the C, whose header lists the hard inputs with their six `y`. The
+  `tools/gen/exp/gen_exp2f_cr.py` from the C, whose header lists the hard inputs with their six `y`. The
   kernel checks every word in it; it compiles in about 12 s.
 
 ## Next steps

@@ -29,7 +29,7 @@ On `a = |x|`, with the sign of `x` put back at the end (`Mathri/Special/Shi/F64/
     otherwise       out of line: overflow, infinities, NaN
 
 `Shi(a) = (Ei(a) + E₁(a))/2`, and from 22 on `E₁(a)` is too small to matter. The rows are those of [expint.md](expint.md),
-in tables of their own ([`tools/gen_shichi64.py`](../tools/gen_shichi64.py)): 128 rows up to 19.875, and 16 from there on.
+in tables of their own ([`tools/gen/expint/gen_shichi64.py`](../tools/gen/expint/gen_shichi64.py)): 128 rows up to 19.875, and 16 from there on.
 `mathri_chi_p0` ([chi.md](chi.md)) shares the program from `1/4` on (`Mathri/Special/Shi/F64/Body.lean`).
 
 ## The proof

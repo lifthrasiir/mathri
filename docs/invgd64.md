@@ -42,7 +42,7 @@ of the logarithm and in the steps of Estrin's schemes for `P` and `H`, which the
 
 * The polynomials (`Mathri/Special/Invgd/F64/Poly.lean`): the derivative of `asinh(tan a) - a - a³·P(a²)` is
   `1/cos a - Q(a²) = (1 - Q(a²)·cos a)/cos a`, and Chebyshev certificates bound the polynomials next to
-  `1 - Q·cos` and `(1 + w·H(w))·cos(u/2) - sin(u/2)/(u/2)`, `w = u²`. `tools/gen_invgd.py` writes `P`, `H` and
+  `1 - Q·cos` and `(1 + w·H(w))·cos(u/2) - sin(u/2)/(u/2)`, `w = u²`. `tools/gen/hyp/gen_invgd.py` writes `P`, `H` and
   the certificates.
 * Below `0.79` (`Small.lean`, `small_spec`): the term added to `a` is within `0.45·2^-53` of `a³·P(a²)`, which
   is half an ulp of the result from `1/2` on; below `1/2` the errors are relative to `a`.

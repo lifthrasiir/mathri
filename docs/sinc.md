@@ -48,7 +48,7 @@ the quotient's residual (`Mathri.F64.FmaChoice`). With `a = |x|`:
 * **`sin a` as a pair** (`Mathri.Special.Sin.sinAPC`, `Mathri/Special/Sin/F64/AbsPair.lean`), within `41·2^-64`
   relatively. With FMA: the reductions of `mathri_sin_cr` (Cody–Waite below `2^30`, Payne–Hanek from there on) and
   the kernel of its first stage. Without (`Mathri/Special/Sin/F64/NoFma/AbsPair.lean`, written by
-  `tools/gen_sinabspair.py`): the reductions of the FMA-free `mathri_sin_p0` (Cody–Waite below 64, Payne–Hanek
+  `tools/gen/trig/gen_sinabspair.py`): the reductions of the FMA-free `mathri_sin_p0` (Cody–Waite below 64, Payne–Hanek
   from there on) and the pair kernel of the FMA-free `mathri_sin_cr`.
 * **The quotient** (`Mathri.Special.Sinc.dqPair`): `q = h/d`, the exact residual of `q·d` by an FMA or by Dekker's product, and
   `q + ((h - q·d) + l)/d`. Before its last addition rounds, it is within `2^-55` relatively, half of what a result

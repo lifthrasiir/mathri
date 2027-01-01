@@ -33,4 +33,4 @@ keeps its accuracy, and its special values are those of `acot`. The programs (`M
 ([atan2f.md](atan2f.md), [atan2.md](atan2.md)).
 
 The binary32 programs add no axiom of their own: those of `atan2f` were decided for every pair of finite
-nonzero binary32 (`tools/tmd_atan2f.c`), the pairs `(±1, |x|)` among them.
+nonzero binary32 (`tools/tmd/tmd_atan2f.c`), the pairs `(±1, |x|)` among them.

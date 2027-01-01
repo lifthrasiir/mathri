@@ -61,11 +61,11 @@ binary64, `ux` the word of `x`, `a = |x|`.
 * It covers every finite `x > -1` with `|x| ≥ 2^-25`: either `|log(1 + x)|` lies inside a cell
   of the 25-bit grid with a margin of `3·2^-50·|log(1 + x)|`, or `x` is listed by its whole word
   with its cell. 219 inputs are listed.
-* [`tools/tmd_log1pf_cell.c`](../tools/tmd_log1pf_cell.c) `3 50` decides it with MPFR: a 64-bit
+* [`tools/tmd/tmd_log1pf_cell.c`](../tools/tmd/tmd_log1pf_cell.c) `3 50` decides it with MPFR: a 64-bit
   filter, then 128-bit directed enclosures. It also stops if `log(1 + x)` is exact or on the grid.
 * The axiom is not proved in `MathriTMD`.
 
-**The generator** [`tools/gen_log1pf_cr.py`](../tools/gen_log1pf_cr.py) `near.txt` writes
+**The generator** [`tools/gen/log/gen_log1pf_cr.py`](../tools/gen/log/gen_log1pf_cr.py) `near.txt` writes
 `CR/TMD.lean` and `CR/Gen.lean`. It evaluates the kernel at each listed input in the six modes, with
 MathriIR's evaluator in a temporary Lean file:
 
@@ -106,7 +106,7 @@ in binary32 arithmetic, with the part of `1 + x` that `RN(1 + x)` loses kept in 
   take it without an unpredictable branch. Below `2^-24`, `f = x` and the result is `RN(x·P(x))`, whose error may be
   half an ulp of a subnormal number (`l1p32_tiny_ulp`). From `2^23` on, `t` is rounded from `s - 1`, and `f` is within
   `2^-23` of `(1 + x)·2^-k - 1`, little against a result of at least 15 (`l1p32_red_big`, `l1p32_finish_big`).
-* The polynomials: `tools/synth_log1p_pn32.py` (Remez on that interval, `φ` checked again by
+* The polynomials: `tools/gen/log/synth_log1p_pn32.py` (Remez on that interval, `φ` checked again by
   `interval` in `P6/Data.lean`, `P16/Data.lean`). Base 2 (`2` as its first argument) gives the
   instances for `log2p1f`.
 * Without FMA, on the Apple M4, the scalar names `p6` … `p15` run `mathri_log1pf_p0` (`rungAt` in the registry):

@@ -175,7 +175,7 @@ With FMA, `mathri_<f>_p0` and `mathri_<f>_in` run the arguments and the kernels 
 * The offsets of the words keep `|s| ≤ 0.2733` (`HalfSel.lean`), and the series of `artanh` starts at `s³/3`, so the last FMA rounds almost alone.
 * The error stays relative down to `F = 0`, where `k = 0`: `atanh` gets `s = a` exactly, and `asinh` and `acosh` the quotient `N/M`, equal to `(X - 1)/(X + 1)` with no cancellation. For `k ≥ 1`, `X - P` is exact.
 * `k` becomes a floating-point number as `(2^52 + kk) - (2^52 + 1023)`, the first read off the word `kk + 0x4330000000000000` (`haK` in `Half.lean`): AVX2 has no conversion of 64-bit words.
-* `Q` is a minimax polynomial in `t`, of degree 8 (2<sup>-57.4</sup>) for `p2` and `p3` and of degree 3 (2<sup>-28.7</sup>) for `p26`, written by [`tools/synth_half.py`](../tools/synth_half.py) with a certificate: the Chebyshev coefficients of its difference from the series, in integers, which Lean's kernel sums (`HalfData.lean`, `hq9_ok`, `hq4_ok` in `HalfPoly.lean`).
+* `Q` is a minimax polynomial in `t`, of degree 8 (2<sup>-57.4</sup>) for `p2` and `p3` and of degree 3 (2<sup>-28.7</sup>) for `p26`, written by [`tools/gen/hyp/synth_half.py`](../tools/gen/hyp/synth_half.py) with a certificate: the Chebyshev coefficients of its difference from the series, in integers, which Lean's kernel sums (`HalfData.lean`, `hq9_ok`, `hq4_ok` in `HalfPoly.lean`).
 
 The errors on the real numbers are in [`Mathri/Asinh/HalfReal.lean`](../Mathri/Asinh/HalfReal.lean) (`half_zero` for `k = 0`, `half_big` for `k ≥ 1`), shared with [`asinhf` and the others](asinhf.md#the-half-angle-kernel). In units of `2^-53·F` the bounds are 3.9 for `atanh` (`atHalf_spec`) and 7.85 for `asinh` and `acosh` (`asHalf_spec`, `acHalf_spec` on `hrKer_spec`), and the largest errors measured 1.41 ulp for `atanh_p2`, 4.03 for `asinh_p3`, 3.49 for `acosh_p3` and 2<sup>23.5</sup> for `atanh_p26`. What the kernel does not take is in line too:
 
@@ -238,7 +238,7 @@ The accurate path (`Acc.lean`, the word programs `Lin*.lean`, the cold C functio
 
 so that `asinh a = ½·ln u`, with the error of `V` relative to `u - 1`: no cancellation near `0`. `asLogV` runs the integer kernel of `log2_cr` on the long `V` (its reduction `q`, `j`, `P = V·2^(1029-q)·Rn[j]`, and the series in `w = P/2^424 - 1`), within `2^-123·log2 v` (`asLogV_err`); `T' = (S1 - S2)·⌊ln 2·2^256⌋/2^257` is `asinh a·2^256` within about `2^-120`, and `log2`'s output rounding gives the word, within `2^-119` (`asTo_err`, `asAcc_spec`).
 
-`Mathri.TMD.asinh_tmd` ([`Mathri/Asinh/F64/CR/TMD.lean`](../Mathri/Asinh/F64/CR/TMD.lean)): for a finite `x` with `|x| ≥ 2^-26`, every real within `2^-118·|asinh x|` of `asinh x` rounds to nearest as `asinh x`. [`tools/tmd_hyp64.c`](../tools/tmd_hyp64.c) recomputes CORE-MATH's list (`src/binary64/asinh/asinh.wc`) with MPFR, and the `2^20` words around the branch points: the closest is `0x1.fd15daa6ce332p+731`, at `2^-115.02·asinh x`. The theorem is `asinhCRFn_spec` (`Spec.lean`).
+`Mathri.TMD.asinh_tmd` ([`Mathri/Asinh/F64/CR/TMD.lean`](../Mathri/Asinh/F64/CR/TMD.lean)): for a finite `x` with `|x| ≥ 2^-26`, every real within `2^-118·|asinh x|` of `asinh x` rounds to nearest as `asinh x`. [`tools/tmd/tmd_hyp64.c`](../tools/tmd/tmd_hyp64.c) recomputes CORE-MATH's list (`src/binary64/asinh/asinh.wc`) with MPFR, and the `2^20` words around the branch points: the closest is `0x1.fd15daa6ce332p+731`, at `2^-115.02·asinh x`. The theorem is `asinhCRFn_spec` (`Spec.lean`).
 
 ### `acosh`: correct rounding
 
@@ -248,7 +248,7 @@ so that `asinh a = ½·ln u`, with the error of `V` relative to `u - 1`: no canc
 
 `V - Vx = 2A·(S - s)` and `Vx - 2^376·… = (1 - 1/u)·Vx`, so the error stays relative to `u - 1` down to `x = 1 + 2^-52`, where `u - 1 ≈ 2^-24.5` and `V ≥ 2^376 + 2^350`, as `asLogV` needs (`AcoshV.lean`, `AcoshVLog.lean`). There `W ≈ 2^325`, below the range of `atan`'s square root; `acCRSqrt_spec` extends it down to `2^320`. The word programs reuse `asinh`'s (`gAsSqrt`, `gAsRed`, `gAsKer`) with subtractions in place of the additions (`AcoshLinW.lean`), the C function `acosh_accurate`. The accurate path gives `RN(acosh x)` from `1 + 2^-52` up (`acCRAcc_spec`).
 
-`Mathri.TMD.acosh_tmd` ([`AcoshTMD.lean`](../Mathri/Asinh/F64/CR/AcoshTMD.lean)): for a finite `x > 1`, every real within `2^-118·acosh x` of `acosh x` rounds to nearest as `acosh x`. CORE-MATH's list (`src/binary64/acosh/acosh.wc`) comes no closer than `2^-115.02`, at `0x1.fd15daa6ce332p+731` (`tools/tmd_hyp64.c`). The theorem is `acCRFn_spec` (`AcoshSpec.lean`).
+`Mathri.TMD.acosh_tmd` ([`AcoshTMD.lean`](../Mathri/Asinh/F64/CR/AcoshTMD.lean)): for a finite `x > 1`, every real within `2^-118·acosh x` of `acosh x` rounds to nearest as `acosh x`. CORE-MATH's list (`src/binary64/acosh/acosh.wc`) comes no closer than `2^-115.02`, at `0x1.fd15daa6ce332p+731` (`tools/tmd/tmd_hyp64.c`). The theorem is `acCRFn_spec` (`AcoshSpec.lean`).
 
 ### `atanh`: correct rounding
 
@@ -256,7 +256,7 @@ so that `asinh a = ½·ln u`, with the error of `V` relative to `u - 1`: no canc
 
 The accurate path (`AtanhAcc.lean`, `AtanhLinV.lean`, `AtanhLinAcc.lean`, the C function `atanh_accurate`) feeds `asinh`'s integer logarithm `V ≈ (1 + a)/(1 - a)·2^(376 - K)`, a quotient by `atan`'s Newton reciprocal, with the exponent in `K ≤ 51`: `V` lies in `[2^376 + 2^350, 2^381)` and its logarithm within `2^-142` of the true one, relatively (`atCRV_facts`), and the output halves it. It gives `RN(artanh x)` from `2^-27` up (`atCRAcc_spec`).
 
-`Mathri.TMD.atanh_tmd` ([`AtanhTMD.lean`](../Mathri/Asinh/F64/CR/AtanhTMD.lean)): for a finite `x` with `2^-27 ≤ |x| < 1`, every real within `2^-118·|artanh x|` of `artanh x` rounds to nearest as `artanh x`. CORE-MATH's list (`src/binary64/atanh/atanh.wc`) comes no closer than `2^-109.20`, at `0x1.447027c857b99p-12`. On `[2^-27, 2^-26)`, below the list, `artanh x - x` runs from `0.08` to `0.67` ulp of `x` and crosses a rounding boundary once, near `0x1.d12ed0af1a27fp-27` (`x³/3 = 2^-80`); [`tools/tmd_hyp64.c`](../tools/tmd_hyp64.c) checks the `2^20` words around it and around `2^-27`. The theorem is `atanhCRFn_spec` (`AtanhSpec.lean`).
+`Mathri.TMD.atanh_tmd` ([`AtanhTMD.lean`](../Mathri/Asinh/F64/CR/AtanhTMD.lean)): for a finite `x` with `2^-27 ≤ |x| < 1`, every real within `2^-118·|artanh x|` of `artanh x` rounds to nearest as `artanh x`. CORE-MATH's list (`src/binary64/atanh/atanh.wc`) comes no closer than `2^-109.20`, at `0x1.447027c857b99p-12`. On `[2^-27, 2^-26)`, below the list, `artanh x - x` runs from `0.08` to `0.67` ulp of `x` and crosses a rounding boundary once, near `0x1.d12ed0af1a27fp-27` (`x³/3 = 2^-80`); [`tools/tmd/tmd_hyp64.c`](../tools/tmd/tmd_hyp64.c) checks the `2^20` words around it and around `2^-27`. The theorem is `atanhCRFn_spec` (`AtanhSpec.lean`).
 
 ### `p1` and `p26` on the logarithm's tables
 
@@ -317,7 +317,7 @@ The fast path takes `cr`'s `(X, c)` (`asArgCR`, `acCRArg`, `atCRArg`) and `log X
 
 The accurate paths are those of `cr` (`asTo`, `acCRTo`, `atCRTo`) with `log2_in`'s output toward zero (`l64OutTZ`, `AccOut.lean`) in place of `log2_cr`'s rounding, printed as the cold C functions `asinh_in_accurate`, `acosh_in_accurate` and `atanh_in_accurate` (`AccIn.lean`, `LinAcc.lean`): their `T'` is `f(x)·2^256` within about `2^-120`, so the truncation is `RZ(f(x))` when no binary64 lies within 2<sup>-118</sup>·|f(x)| of `f(x)`. The few inputs where one does are answered from a table, as in [`mathri_sin_in`](sin.md#interval-version).
 
-The axioms are `Mathri.TMD.asinh_in_tmd` (`|x| ≥ 2^-26`), `acosh_in_tmd` (`x > 1`) and `atanh_in_tmd` (`2^-27 ≤ |x| < 1`) in [`Mathri/Asinh/F64/IN/TMD.lean`](../Mathri/Asinh/F64/IN/TMD.lean): those of `cr` with binary64 numbers in place of midpoints, but for the listed exceptions (`asinhInHard`, `acoshInHard`, `atanhInHard`), whose ends the axioms give. `tools/tmd_hyp64.c in asinh asinh.wc` (`acosh`, `atanh`) re-checks CORE-MATH's lists and the words around the branch points against them:
+The axioms are `Mathri.TMD.asinh_in_tmd` (`|x| ≥ 2^-26`), `acosh_in_tmd` (`x > 1`) and `atanh_in_tmd` (`2^-27 ≤ |x| < 1`) in [`Mathri/Asinh/F64/IN/TMD.lean`](../Mathri/Asinh/F64/IN/TMD.lean): those of `cr` with binary64 numbers in place of midpoints, but for the listed exceptions (`asinhInHard`, `acoshInHard`, `atanhInHard`), whose ends the axioms give. `tools/tmd/tmd_hyp64.c in asinh asinh.wc` (`acosh`, `atanh`) re-checks CORE-MATH's lists and the words around the branch points against them:
 
 | | inputs | exceptions | closest other |
 |---|---|---|---|

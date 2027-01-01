@@ -49,9 +49,9 @@ The program has no FMA: the same code serves both ladders. It runs without the r
 
 ## Correct rounding
 
-The axiom `Mathri.TMD.erfcxf_cell` (`Mathri/Special/Erfcx/F32/CR/TMD.lean`) says that `[erfcx x - 2^-49·erfcx x, erfcx x + 2^-49·erfcx x]` lies in one cell of the 25-bit grid (binary32's values and their midpoints), which rounds as `erfcx x` does in every mode, except at 66 listed inputs. These are exceptions returning a binary64 inside the cell, read through a perfect hash of the word ([`tools/gen_erfcxf.py`](../tools/gen_erfcxf.py)).
+The axiom `Mathri.TMD.erfcxf_cell` (`Mathri/Special/Erfcx/F32/CR/TMD.lean`) says that `[erfcx x - 2^-49·erfcx x, erfcx x + 2^-49·erfcx x]` lies in one cell of the 25-bit grid (binary32's values and their midpoints), which rounds as `erfcx x` does in every mode, except at 66 listed inputs. These are exceptions returning a binary64 inside the cell, read through a perfect hash of the word ([`tools/gen/erf/gen_erfcxf.py`](../tools/gen/erf/gen_erfcxf.py)).
 
-It comes from [`tools/tmd_erfcxf_cell.c`](../tools/tmd_erfcxf_cell.c) `49`, which decides every binary32 of that range with MPFR: 1536564831 inputs, 66 listed, in 465 s on a cloud virtual machine with 4 cores (shared with a build). An input is enclosed at 64 bits, by a Taylor polynomial of `erfcx` around the centre of its block of 512 neighbours (`x < 12`; the remainder is bounded by Cauchy's estimate) or by the asymptotic expansion, and at 400 bits where that enclosure, widened by the margin, meets the grid (67 inputs). The first input of every block is enclosed at 400 bits too, and compared.
+It comes from [`tools/tmd/tmd_erfcxf_cell.c`](../tools/tmd/tmd_erfcxf_cell.c) `49`, which decides every binary32 of that range with MPFR: 1536564831 inputs, 66 listed, in 465 s on a cloud virtual machine with 4 cores (shared with a build). An input is enclosed at 64 bits, by a Taylor polynomial of `erfcx` around the centre of its block of 512 neighbours (`x < 12`; the remainder is bounded by Cauchy's estimate) or by the asymptotic expansion, and at 400 bits where that enclosure, widened by the margin, meets the grid (67 inputs). The first input of every block is enclosed at 400 bits too, and compared.
 
 ## Tests
 

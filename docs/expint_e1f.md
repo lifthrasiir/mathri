@@ -23,7 +23,7 @@ In binary64, with one rounding to binary32 (`Mathri/Special/ExpintE1/F32/P0/Fn.l
     4 ≤ x < 128:    y = E·P(7/(2x) - 7/16)/x        E = e^(-x), P of degree 14
     x ≥ 128:        y = 2^-200                      which rounds to +0
 
-`P` interpolates `x·e^x·E₁(x)` at 15 Chebyshev nodes ([`tools/gen_expint_e1f.py`](../tools/gen_expint_e1f.py)). `log` is `mathri_log_p1`, with FMA or without, and `E` the binary64 exponential of `Mathri.Exp.expE`. That `log` is the only difference between the two ladders.
+`P` interpolates `x·e^x·E₁(x)` at 15 Chebyshev nodes ([`tools/gen/expint/gen_expint_e1f.py`](../tools/gen/expint/gen_expint_e1f.py)). `log` is `mathri_log_p1`, with FMA or without, and `E` the binary64 exponential of `Mathri.Exp.expE`. That `log` is the only difference between the two ladders.
 
 ## The proof
 

@@ -39,7 +39,7 @@ Lean's three. There is no `_cr` or `_in` version: the hard cases have not been s
     otherwise            out of line: subnormal x, 0, overflow, x < 0, infinities, NaN
 
 From `1/4` on it is the program of `mathri_shi_p0` ([shi.md](shi.md)) with tables of its own
-([`tools/gen_shichi64.py`](../tools/gen_shichi64.py)). As for `expint` ([expint.md](expint.md)), the row of the zero has the
+([`tools/gen/expint/gen_shichi64.py`](../tools/gen/expint/gen_shichi64.py)). As for `expint` ([expint.md](expint.md)), the row of the zero has the
 double next to the zero as its center, so that the result keeps its relative accuracy.
 
 ## The binary32 program

@@ -5,7 +5,7 @@ name: Pages
 on:
   push:
     branches: [main]
-    paths: ['site/**', 'docs/timings/**', 'tools/site_speed.py', 'tools/speed_svg.py', 'tools/doc_tables.py', '.github/workflows/pages.yml']
+    paths: ['site/**', 'docs/timings/**', 'tools/bench/site_speed.py', 'tools/bench/speed_svg.py', 'tools/bench/doc_tables.py', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -24,7 +24,7 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
-      - run: python3 tools/site_speed.py
+      - run: python3 tools/bench/site_speed.py
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site

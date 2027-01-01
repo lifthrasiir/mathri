@@ -1,7 +1,7 @@
 /* C prototypes of the fast paths of log, log2, log10, log1p, asinh, acosh and atanh, binary64,
  * correctly rounded in round-to-nearest: a kernel good to about 2^-67, Ziv's test on it, and the
  * present correctly rounded program (mathri_impl_<f>_cr) as the cold second stage. Tables:
- * tools/synth_log64_fast.py. Checked and timed by tests/proto/log64_fast.c.
+ * tools/gen/log/synth_log64_fast.py. Checked and timed by tests/proto/log64_fast.c.
  *
  * The kernel, for x = 2^k·z, z in [0.7, 1.4), and a tail t (|t| <= 3·2^-53·x):
  *   v = z·R[j] - 1 exactly;  h = s + v' (s = k·CH + Lh[j] exact, v' = v or the head of v/log b)

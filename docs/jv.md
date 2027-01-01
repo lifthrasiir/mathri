@@ -97,7 +97,7 @@ One rounding to binary32 ends each program. The tables take 32 KB, shared by bot
 * **The last rounding.** The value before it is within `2^-25·max(|f| + |x·f′|, 2·|x·f′|)` (`F32/Rnd.lean`). `2^-25·(|f| + 2·|x·f′|)` would not do just below a power of two, where the
   rounding can go to the next binade, whose grid is twice as wide.
 
-`tools/gen_bessel_jv_tab.py` computes the tables. `tools/gen_bessel_jv_base.py`, `gen_bessel_jv_row.py` and `gen_bessel_jv_cmp.py` write the certificates of (2),
+`tools/gen/bessel/gen_bessel_jv_tab.py` computes the tables. `tools/gen/bessel/gen_bessel_jv_base.py`, `gen_bessel_jv_row.py` and `gen_bessel_jv_cmp.py` write the certificates of (2),
 `gen_bessel_jv_fit.py` the polynomials of (1), (3) and (4), and `gen_bessel_jv_form.py` their certificates.
 
 ## Tests

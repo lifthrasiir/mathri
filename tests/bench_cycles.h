@@ -297,7 +297,7 @@ static double meas_clean(const meas *m){ int s=0; for(int i=0;i<m->n;i++) s+=chu
 static int width_order(const void *a, const void *b){ const double x=*(const double*)a, y=*(const double*)b; return (x>y)-(x<y); }
 static double meas_width(const meas *m){ static double w[CHUNKS]; for(int i=0;i<m->n;i++) w[i]=chunks[i].w;
   qsort(w,m->n,sizeof *w,width_order); return w[(m->n*9-1)/10]; }
-/* one line on the standard error, which tools/bench_table.py reads */
+/* one line on the standard error, which tools/bench/bench_table.py reads */
 static void cyc_report(void){ int guard=0;
 #ifdef _WIN32
   guard=guard_how;

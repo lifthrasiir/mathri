@@ -25,7 +25,7 @@ Each is within an ulp on every finite nonzero input, with no axiom (`Mathri/Spec
 
     1/∛x = 2^(-⌊e/3⌋) · h · (1 + t)^(-1/3)
 
-up to the row's own rounding, which the generator (`tools/gen_rcbrt.py`) folds into the row.
+up to the row's own rounding, which the generator (`tools/gen/pow/gen_rcbrt.py`) folds into the row.
 
 * **binary32** sums a polynomial of degree 2 in binary64 and rounds once. It has no subnormal case of its own: they are
   normal in binary64.

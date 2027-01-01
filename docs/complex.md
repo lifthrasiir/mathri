@@ -4,7 +4,7 @@
 
 The least `N` each has (every larger one exists as well); [complex-timings.md](complex-timings.md) has the timings:
 
-<!-- table: tools/complex_table.py -->
+<!-- table: tools/bench/complex_table.py -->
 | Function | binary32 (`f`) | binary64 |
 |---|---|---|
 | `cacos` | `_pe0` | `_pe4` |
@@ -102,7 +102,7 @@ There are no vector versions.
 ```sh
 lake build Mathri.Complex.Inst Mathri.Complex.Registry
 lake env lean --run MathriEmitComplex.lean c
-tools/complex_table.py               # the page of the timings
-tools/doc_tables.py                  # the table above
+tools/bench/complex_table.py               # the page of the timings
+tools/bench/doc_tables.py                  # the table above
 tools/check_complex.py --rm          # against mpmath (accuracy) and libm (special values)
 ```

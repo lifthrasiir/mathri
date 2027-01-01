@@ -63,6 +63,11 @@ A module's path says which function, format and accuracy need it:
 - Declarations keep family-level namespaces (`Mathri.Sin`, `Mathri.F64`, …). Only modules of certified functions (`Gen…`, `Inst`) and generated tables, certificates and enclosures use their module name as their namespace.
 - Place a new module by these rules. When its users change (e.g. a second accuracy starts using it), move it.
 
+## Layout of `tools/`
+
+- Scripts go by purpose: `tools/gen/<family>/` (generators and fits, `gen/common/` for what families share), `tools/tmd/` (programs behind the TMD axioms), `tools/bench/` (timings, graphs, estimators). Only what is run by hand every day, such as `leanw.py`, `buildpar.py` and `check_*.py`, is in `tools/` itself. See `DEVELOPING.md`, "Layout of `tools/`".
+- Every Python module there has a name of its own. To import one from another directory, `import toolpath` first, as the generators do.
+
 ## Module headers
 
 Every file under `Mathri/`, and `Mathri.lean`, is a module of the Lean module system:
@@ -102,5 +107,5 @@ Every file under `Mathri/`, and `Mathri.lean`, is a module of the Lean module sy
   - Within that, the README holds only what applies to every function: what the theorems promise, the scheme of the TMD axioms, FMA selection and the build.
   - How the timings are measured, with the libraries' versions, goes in `docs/timings.md`, which the README and every page with timings link. A page's `## Timings` is its first section.
   - No per-axiom proof times in the README: one average (about 10 minutes per axiom), changed only when a new axiom is far from it. Per-function times go in `docs/<func>.md`.
-- How a family is built and proved goes in `docs/<iso-c-name>.md` (e.g. `docs/sin.md`, `docs/pif.md`), linked from the README's table of functions, or from the one in `docs/special.md` for a function of `Mathri.Special`. The page's `## Timings` has the graphs of its functions (`html` in `tools/speed_svg.py`; `tools/doc_tables.py` tells which are missing), never a table of their timings, and its `## Axioms`, which follows, the TMD axioms of `_cr`. Never add paragraphs about one function to the README.
+- How a family is built and proved goes in `docs/<iso-c-name>.md` (e.g. `docs/sin.md`, `docs/pif.md`), linked from the README's table of functions, or from the one in `docs/special.md` for a function of `Mathri.Special`. The page's `## Timings` has the graphs of its functions (`html` in `tools/bench/speed_svg.py`; `tools/bench/doc_tables.py` tells which are missing), never a table of their timings, and its `## Axioms`, which follows, the TMD axioms of `_cr`. Never add paragraphs about one function to the README.
 - Split commits by topic, into reviewable steps (e.g. the TMD axiom, the function, the FMA-free variant). A reorganization goes in its own commit.

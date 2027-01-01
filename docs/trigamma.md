@@ -36,7 +36,7 @@ There is no axiom.
 * A row is checked by the Taylor polynomial at its center, whose coefficients are Hurwitz zeta values enclosed in integers (`Mathri/Special/Trigamma/{Tay,F64/Row}.lean`, the checks in `F64/Cert`).
 * The errors of the series are bounded relatively to `1/x` with `Mathri.IR.SL` (`F64/Big.lean`), the other parts in `F64/Parts.lean`.
 
-`tools/gen_trigamma.py` writes the table and the data of the checks.
+`tools/gen/gamma/gen_trigamma.py` writes the table and the data of the checks.
 
 ## Tests
 

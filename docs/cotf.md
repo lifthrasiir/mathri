@@ -37,9 +37,9 @@ Take the 25-bit grid: the binary32 values and their midpoints. When `y` and `f(x
 
 ## The axioms
 
-`Mathri.TMD.cotf_cell`, `Mathri.TMD.cscf_cell` and `Mathri.TMD.secf_cell`. `tools/tmd_rcptrigf_cell.c` decides them for every binary32 above `2^-128` (`sec`: from `2^-12` on) with MPFR: 2 136 997 887 inputs of `cot` and of `csc`, of which 221 and 264 are listed, and 1 174 405 120 of `sec`, 248 listed. It takes about 28 minutes of CPU time. Within a run of 4096 words it steps `sin` and `cos` by the addition formulas at 256 bits, and decides again from scratch, with directed 700-bit enclosures, every input whose distance from the grid is not clearly above the margin. Negative inputs follow by parity.
+`Mathri.TMD.cotf_cell`, `Mathri.TMD.cscf_cell` and `Mathri.TMD.secf_cell`. `tools/tmd/tmd_rcptrigf_cell.c` decides them for every binary32 above `2^-128` (`sec`: from `2^-12` on) with MPFR: 2 136 997 887 inputs of `cot` and of `csc`, of which 221 and 264 are listed, and 1 174 405 120 of `sec`, 248 listed. It takes about 28 minutes of CPU time. Within a run of 4096 words it steps `sin` and `cos` by the addition formulas at 256 bits, and decides again from scratch, with directed 700-bit enclosures, every input whose distance from the grid is not clearly above the margin. Negative inputs follow by parity.
 
-A listed input takes the middle of its cell. `tools/gen_rcptrigf_cr.py` writes these exceptions with a perfect hash, and Lean checks them against the axiom's list.
+A listed input takes the middle of its cell. `tools/gen/trig/gen_rcptrigf_cr.py` writes these exceptions with a perfect hash, and Lean checks them against the axiom's list.
 
 ## Tests
 

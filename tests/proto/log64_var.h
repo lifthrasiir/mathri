@@ -1,6 +1,6 @@
 /* Variants of the fast paths of tests/proto/log64_fast.h (docs/log.md): mathri_atanh_cr is 6b now, the
  * others were measured and not taken.
- * Tables: tools/synth_log64_fast.py var.
+ * Tables: tools/gen/log/synth_log64_fast.py var.
  *
  * proto_log_1b: 512 intervals (|v| < 2^-9, v exact by the same argument) and a cubic, two FMAs and one
  *   level less, for a table of 16 KB and a wider test.

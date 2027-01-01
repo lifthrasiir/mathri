@@ -8,7 +8,7 @@
  * n near +-2^53, where the core changes; small integers and powers of two to integer powers
  * (exact results, also subnormal); subnormal x; the special words with the special integers.
  * With a file: every pair "x n" of it, with x and -x (pown.wc, the hard cases for |n| > 2^53 that
- * tools/tmd_pown64.c names).
+ * tools/tmd/tmd_pown64.c names).
  *
  * Every program of the function runs on every pair, in each mode it is tested in, against one
  * computation of the reference: tests/onepass_run.h, which also says what a result must be.

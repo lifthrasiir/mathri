@@ -4,7 +4,7 @@
  * Not proved themselves: they state the algorithms so that their speed and rejection rate can be measured
  * apart from the library. The programs in Lean differ in the constants of some tests, set by the error
  * bounds that are proved (atan2, atan2pi: 1 + 2^-9, here 1 + 2^-13). tests/proto/build.sh builds the
- * test and the benchmark; tables: tools/atrig64_tables.py.
+ * test and the benchmark; tables: tools/gen/atrig/atrig64_tables.py.
  *
  * Block Z: for |s| >= |L|, y = s + L and r = L - (y - s) exactly. If |s + L - f| <= eps*|y| and
  * c >= 1/(1 - 2^54 eps), then fma(r, c, y) == y implies y = RN(f). */

@@ -136,7 +136,7 @@ the right side is a polynomial in `r` once `cosh` and `sinh` are replaced by the
 
 ## Modules
 
-The shared ones are in `Mathri/Exp2/F32/CR/` (namespace `Mathri.FastM`): `FastM` (the fast path and the listed inputs), `RedM`, `RedInv` (the reductions), `TabM`, `LowTab` (the tables), `ExpPoly`, `Tail8`, `Tail7`, `M1` (the kernels). Each function has its kernel and the promise in `TabSpec`, and its certified function in `GenTab`; the hyperbolic ones are `Mathri.Sinh.F32.CR.{HypTab, HypKer, HypSpec, TabSpec, GenSinh, GenCosh}` and `{TanhRow, TanhKer, TanhCell, TanhSmall, TanhSpec, GenTanh}`. [`tools/gen_exptab.py`](../tools/gen_exptab.py) writes the tables, coefficients and listed inputs.
+The shared ones are in `Mathri/Exp2/F32/CR/` (namespace `Mathri.FastM`): `FastM` (the fast path and the listed inputs), `RedM`, `RedInv` (the reductions), `TabM`, `LowTab` (the tables), `ExpPoly`, `Tail8`, `Tail7`, `M1` (the kernels). Each function has its kernel and the promise in `TabSpec`, and its certified function in `GenTab`; the hyperbolic ones are `Mathri.Sinh.F32.CR.{HypTab, HypKer, HypSpec, TabSpec, GenSinh, GenCosh}` and `{TanhRow, TanhKer, TanhCell, TanhSmall, TanhSpec, GenTanh}`. [`tools/gen/exp/gen_exptab.py`](../tools/gen/exp/gen_exptab.py) writes the tables, coefficients and listed inputs.
 
 [`tests/proto/exp32`](../tests/proto/exp32) holds C prototypes of the kernels with their own tests and benchmark.
 

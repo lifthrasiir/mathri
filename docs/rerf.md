@@ -34,7 +34,7 @@ binary32.
 
 * A quotient within `2^-49/erf x` of `1/erf x` rounds like it unless a value or a midpoint of binary32 lies between.
   The axiom (`Mathri/Special/Rerf/F32/CR/TMD.lean`) says that this can happen only for the 18 arguments it lists, and
-  gives the cell of each. `tools/tmd_rerff_cell.c` decides every binary32 argument of the range with MPFR; its output
+  gives the cell of each. `tools/tmd/tmd_rerff_cell.c` decides every binary32 argument of the range with MPFR; its output
   is the list.
 * At the listed arguments the kernel checks the quotient itself.
 * Up to `1858552·2^-149`, `1/erf x` is past `2^128`; from `31/8` on it is between `1` and `1 + 2^-24`. Both are proved

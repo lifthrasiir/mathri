@@ -49,7 +49,7 @@ then the sign of `x`.
 * **The auxiliary functions.** As in the [binary32 proof](fresnelf.md), `S + F·cos θ + G·sin θ` and `C - F·sin θ + G·cos θ` stay constant up to the integral of two residuals. For the first 16 terms of the asymptotic series one residual is zero and the integral of the other from `5.875` on is below `2^-65` ([`Asy.lean`](../Mathri/Special/Fresnel/Asy.lean)). The values at `5.875` itself, enclosed as above, give the constant, so the limits `1/2` need no proof of their own.
 * **The rest** is bounded with `Mathri.IR.SL`: [`F64/Small.lean`](../Mathri/Special/Fresnel/F64/Small.lean), [`Tiny.lean`](../Mathri/Special/Fresnel/F64/Tiny.lean), [`Reduce.lean`](../Mathri/Special/Fresnel/F64/Reduce.lean), [`Quo.lean`](../Mathri/Special/Fresnel/F64/Quo.lean), [`Trig.lean`](../Mathri/Special/Fresnel/F64/Trig.lean), [`FarRun.lean`](../Mathri/Special/Fresnel/F64/FarRun.lean) and [`Far.lean`](../Mathri/Special/Fresnel/F64/Far.lean).
 
-`tools/gen_fresnel64.py` writes the tables, the straight-line programs and the data of all checks.
+`tools/gen/erf/gen_fresnel64.py` writes the tables, the straight-line programs and the data of all checks.
 
 ## Tests
 

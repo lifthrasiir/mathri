@@ -142,7 +142,7 @@ run on the data of the binary64 `log2` (`Mathri.Log2.F64.Data`, `Mathri.Log2.F64
 kernel, its accurate path's table and polynomial. The directed modes come from the interval
 version `mathri_log2p1_in` (below).
 
-The TMD axioms are audited: `tools/tmd_log2p1.c` recomputes with MPFR every input of CORE-MATH's
+The TMD axioms are audited: `tools/tmd/tmd_log2p1.c` recomputes with MPFR every input of CORE-MATH's
 `log2p1.wc` and its two neighbours, and `2^17` inputs around `0`, `-1/2`, `±2^-1022` and `2^13`
 around each `2^n - 1`, `n ∈ [-53, 54]` (6,509,888 inputs): the closest to a midpoint is
 `-0x1.005fba61a5614p-85`, at `2^-114.60·|log2(1 + x)|`; to a binary64,

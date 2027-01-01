@@ -40,7 +40,7 @@ So `κ` matters for `ν > 1` only, next to a pole and beyond it. There `Π` runs
 
 An example: for `k = 0.9`, `ν = 5` the pole is at `φ = 0.4636…` and the zero at `φ₀ = 1.1139332…`. At `φ₀ + 10^-3`, `Π = -5.60·10^-4`: the promise is an error of at most 1093 ulp, and 641 by `p0_strong`. In absolute terms these are `6.4·10^-8` and `3.7·10^-8`; a change of `φ` by half its own ulp moves `Π` by `3.3·10^-8`. At `φ₀ + 10^-2` the bounds are 139 and 82 ulp, and at `φ₀ + 0.4` 4.5 ulp by `p0_strong`.
 
-**Next to a pole.** Where `ν sin²φ = 1` exactly, the promise says only that the result is not a NaN; the program gives a finite number. No binary32 arguments but `φ = 0` can be there, as the sine of a rational number other than 0 is transcendental (that is not proved in Lean). The nearest that they come, over every binary32 `φ` and the `ν` around `1/sin²φ`, by `tools/ellint3_poles.py` in about a minute (Ryzen 7 9700X, 16 threads):
+**Next to a pole.** Where `ν sin²φ = 1` exactly, the promise says only that the result is not a NaN; the program gives a finite number. No binary32 arguments but `φ = 0` can be there, as the sine of a rational number other than 0 is transcendental (that is not proved in Lean). The nearest that they come, over every binary32 `φ` and the `ν` around `1/sin²φ`, by `tools/tmd/ellint3_poles.py` in about a minute (Ryzen 7 9700X, 16 threads):
 
 | `φ` | smallest `\|1 - ν sin²φ\|` | at |
 |---|---|---|

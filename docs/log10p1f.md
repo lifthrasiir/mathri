@@ -58,12 +58,12 @@ costs 2.1·2<sup>-52</sup>·log(1 + U) (`log_step`); `L` adds 6.5·2<sup>-52</su
 [`Mathri/Log10p1/F32/CR/TMD.lean`](../Mathri/Log10p1/F32/CR/TMD.lean): on every finite `x > -1`,
 `x ≠ 0`, but the seven exact cases, `|log10(1 + x)|` lies inside a cell of the 25-bit grid with a
 margin of 3·2<sup>-50</sup>·|F|, unless `x` is listed (by its word, either sign) with its cell.
-[`tools/tmd_log10p1f_cell.c`](../tools/tmd_log10p1f_cell.c) `3 50` decided it with MPFR (a 64-bit
+[`tools/tmd/tmd_log10p1f_cell.c`](../tools/tmd/tmd_log10p1f_cell.c) `3 50` decided it with MPFR (a 64-bit
 filter in binary64 from the system's `log1p`, padded by a relative 2<sup>-40</sup>, then 128-bit
 directed enclosures; 68 s on 10 threads of an M4); it also checks that `F` is never on the grid
 elsewhere. It lists 409 inputs; 27 of them are exceptions, the other 382 are evaluated.
 
-**The generator** [`tools/gen_log10p1f_cr.py`](../tools/gen_log10p1f_cr.py) writes the list into
+**The generator** [`tools/gen/log/gen_log10p1f_cr.py`](../tools/gen/log/gen_log10p1f_cr.py) writes the list into
 the axiom's module, and `Mathri/Log10p1/F32/CR/Gen.lean` and `P0/Gen.lean`: a listed input is
 evaluated (the kernel's result in the six modes, by `#eval` in Lean, strictly inside the listed
 cell) or an exception (the middle of the cell). The kernel checks all of it (`cpExcOKS`, `cpEvalOK`,

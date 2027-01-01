@@ -54,7 +54,7 @@ pole, with no axiom (`Mathri.Special.RiemannZeta.F64.fn_spec`), with FMA and wit
 ## Proof
 
 The certificates compare every row with the zeta function itself, in the kernel of Lean, with integer arithmetic
-only (`tools/gen_riemann_zeta.py`, `tools/gen_riemann_zeta64.py`):
+only (`tools/gen/gamma/gen_riemann_zeta.py`, `tools/gen/gamma/gen_riemann_zeta64.py`):
 
 * Euler and Maclaurin's formula, with its remainder bounded, holds at every real `s > 1 - 2k`, `s ≠ 1`, by analytic
   continuation (`Mathri.Special.RiemannZeta.zeta_eq_em`, `zeta_em_le`), so that the same check serves the cells from

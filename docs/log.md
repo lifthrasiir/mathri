@@ -80,7 +80,7 @@ With FMA, `mathri_log_p0`, `mathri_log2_p0`, `mathri_log10_p0` and the three `_i
 * The polynomials are within 2<sup>-54.8</sup> and 2<sup>-33.3</sup> of `log(1 + w)/(L·w)` (`lnPoly`, `interval`). `p2` is within 4 ulp and `p20` within 2<sup>20</sup> ulp, with no axiom; the largest errors measured over the three bases are 2.69 ulp (just below 10 in `log10`, where the ulp halves; 1.92 ulp in `log`) and 2<sup>19.1</sup> ulp.
 * The slow path is in line and its branch carries no hint: with one, gcc keeps the loads of the constants ahead of the branch instead of folding them into the FMAs, which cost 10% of the scalar throughput.
 
-[`tools/synth_log64_pn.py`](../tools/synth_log64_pn.py) writes the data of the three bases (`PnTab.lean`, `P2/Data.lean`, `P20/Data.lean` of each family). They replace `p3` and `p26` (`p4` and `p27` in `log10`), which stay as work versions; so does `mathri_log_p1`, no faster than the new `p0`. `mathri_log2_p1` stays but on the Apple M4 (`ladderM4`).
+[`tools/gen/log/synth_log64_pn.py`](../tools/gen/log/synth_log64_pn.py) writes the data of the three bases (`PnTab.lean`, `P2/Data.lean`, `P20/Data.lean` of each family). They replace `p3` and `p26` (`p4` and `p27` in `log10`), which stay as work versions; so does `mathri_log_p1`, no faster than the new `p0`. `mathri_log2_p1` stays but on the Apple M4 (`ladderM4`).
 
 On a cloud machine (Intel Xeon, 2.1 GHz TSC, AVX-512, gcc 13.3 with `-O3 -march=native`; not the M4 of the graphs above), by `tests/bench_table.c`, latency / throughput in ns of the public names before and after, in round-to-nearest, the minimum of ten rounds or more, half of them in another link order. Cells of a program that did not change (`_cr`, `mathri_log2_p1`) move by up to 9%, so smaller differences are not settled. clang 18 gives the same picture:
 
@@ -143,7 +143,7 @@ Inputs uniform on `[0, 10^6]` and log-uniform over the finite positive range giv
 
 With FMA, `mathri_log_cr` runs a kernel good to about 2<sup>-67</sup> with a rounding test of its own, and calls the program of the next section, whole, as a cold function (`mathri_log_slow`) where that test fails, and on every input that is not positive and normal. `log2_cr`, `log10_cr`, `log1p_cr`, `asinh_cr`, `acosh_cr` and `atanh_cr` do the same on the same kernel ([log2.md](log2.md), [log10.md](log10.md), [log1p.md](log1p.md), [asinh.md](asinh.md)). The theorem is `Mathri.Log.F64.CR.Gen.cr`; the program without the fast path stays as the work version `mathri_log_cr_base2`, and the directed modes are made from it. The FMA-free build has [the same fast path without FMA](#without-fma).
 
-The reduction is that of `log2` (`x = 2^k·z`, `j` the interval of `z`, 128 of them), with a table of its own (`Mathri/Log/F64/CR/FastTable.lean`, written by `tools/synth_log64_fast.py`):
+The reduction is that of `log2` (`x = 2^k·z`, `j` the interval of `z`, 128 of them), with a table of its own (`Mathri/Log/F64/CR/FastTable.lean`, written by `tools/gen/log/synth_log64_fast.py`):
 
     v  = fma(z, R[j], -1)                                          exact
     s  = fma(kk, CH, Lh[j]),  lo = fma(kk, CL, Ll[j])              s exact, kk = k + 1024
@@ -231,7 +231,7 @@ Otherwise it calls the accurate path on the word `log2`'s would get (that of `x'
 
 with the full product by `mulLimbs` and its 8 low limbs dropped, and `log2`'s output rounds `T'/2^256` to nearest-even with the sign (`Mathri.Log2.gOutT`). `±T'` is within (2<sup>-120</sup> + 2<sup>-180</sup>)·|log x|·2<sup>256</sup> of `log x·2^256` (`lnT_err` in `Mathri/Log/F64/CR/Acc.lean`), and the output is `RN(v)` for a `v` within 2<sup>-119</sup>·|log x| of `log x` (`Mathri.Log2.l64OutT_spec`). `C` comes from FloatLib's enclosure of `log 2`, checked by the kernel at 256 bits (`Mathri.Real.ln2_256`). The word program (`gLnAcc`) is printed as the cold function `log_accurate`.
 
-It rests on `Mathri.TMD.log_tmd` in [`Mathri/Log/F64/CR/TMD.lean`](../Mathri/Log/F64/CR/TMD.lean): no finite binary64 `x > 0` has `log x` within 2<sup>-119</sup>·|log x| of a rounding boundary. CORE-MATH's hard cases of `log` (`src/binary64/log/log.wc`) come no closer than 2<sup>-115.02</sup>·|log x| (at `0x1.fd15daa6ce332p+732`), the axiom keeps four bits of margin, and [`tools/tmd_log.c`](../tools/tmd_log.c) re-checks the list with MPFR, along with 2<sup>21</sup> inputs around 1 and around 2<sup>-1022</sup>.
+It rests on `Mathri.TMD.log_tmd` in [`Mathri/Log/F64/CR/TMD.lean`](../Mathri/Log/F64/CR/TMD.lean): no finite binary64 `x > 0` has `log x` within 2<sup>-119</sup>·|log x| of a rounding boundary. CORE-MATH's hard cases of `log` (`src/binary64/log/log.wc`) come no closer than 2<sup>-115.02</sup>·|log x| (at `0x1.fd15daa6ce332p+732`), the axiom keeps four bits of margin, and [`tools/tmd/tmd_log.c`](../tools/tmd/tmd_log.c) re-checks the list with MPFR, along with 2<sup>21</sup> inputs around 1 and around 2<sup>-1022</sup>.
 
 ## Interval version
 
@@ -244,7 +244,7 @@ It rests on `Mathri.TMD.log_tmd` in [`Mathri/Log/F64/CR/TMD.lean`](../Mathri/Log
 
 `x = 1` is the only exact result. `rh + l'` is within 60·2<sup>-69</sup>·|log x| of log x: the 43 of `ln_sum` and the rounding of `l·LH + t` into `l'`; past the test, log x is nearer to `rh + l'` than `y` is, so no binary64 lies between them, with no axiom (`lnInFast_encl`, through `log2_in`'s `l64InFast_encl`). The accurate path rounds `T'/2^256` toward zero with `log2_in`'s output (`lnAccIn`, `Mathri/Log/F64/IN/AccOut.lean`) and is printed as the cold function `log_accurate_in`; the truncation is `RZ(log x)` when no binary64 lies within 2<sup>-119</sup>·|log x| of log x.
 
-That is `Mathri.TMD.log_in_tmd` in [`Mathri/Log/F64/IN/TMD.lean`](../Mathri/Log/F64/IN/TMD.lean): `log_tmd` with binary64 numbers in place of midpoints, off `x = 1`. CORE-MATH's list holds the cases of every rounding mode; the closest is `0x1.62a88613629b6p+678`, at 2<sup>-118.03</sup>·|log x|, one bit inside the bound, and `tools/tmd_log.c in` re-checks the list.
+That is `Mathri.TMD.log_in_tmd` in [`Mathri/Log/F64/IN/TMD.lean`](../Mathri/Log/F64/IN/TMD.lean): `log_tmd` with binary64 numbers in place of midpoints, off `x = 1`. CORE-MATH's list holds the cases of every rounding mode; the closest is `0x1.62a88613629b6p+678`, at 2<sup>-118.03</sup>·|log x|, one bit inside the bound, and `tools/tmd/tmd_log.c in` re-checks the list.
 
 Without FMA, the slow path of `mathri_log_in` takes `rh` and `d` from the head and tail of `mathri_log_cr`'s FMA-free variant in place of `rh` and `l'`. They are within 117·2<sup>-69</sup>·|log x| with `|d| ≤ 2^-11·|log x|`, which `log2_in`'s test admits (up to 120), so the enclosure needs no axiom on that path (`lnnInFast_encl`).
 

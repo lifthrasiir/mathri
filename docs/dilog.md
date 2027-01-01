@@ -42,7 +42,7 @@ There is no `_cr` and no `_in`: they need a search of the hard cases, which has 
 * The row of the zero is checked for each binade of `|x - c|`, and on the 3 doubles next to the zero one by one ([`F64/Zero.lean`](../Mathri/Special/Dilog/F64/Zero.lean), `F64/Cert/Pts`).
 * The other ranges are bounded with `Mathri.IR.SL` ([`F64/Small.lean`](../Mathri/Special/Dilog/F64/Small.lean), [`Near.lean`](../Mathri/Special/Dilog/F64/Near.lean), [`Far.lean`](../Mathri/Special/Dilog/F64/Far.lean)).
 
-`tools/gen_dilog64.py` writes the table, the straight-line programs and the data of all checks.
+`tools/gen/expint/gen_dilog64.py` writes the table, the straight-line programs and the data of all checks.
 
 ## Tests
 

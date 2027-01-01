@@ -50,7 +50,7 @@ where an ulp is the smallest against the size of `M`; there the sum before its l
 `result/180`, and `0.71·2^-56` would do. The bounds are in
 [`Mathri/Special/ArcDeg/F64/AsinKer.lean`](../Mathri/Special/ArcDeg/F64/AsinKer.lean), the arms in
 [`AsinArc.lean`](../Mathri/Special/ArcDeg/F64/AsinArc.lean). The polynomial
-([`AsinPoly.lean`](../Mathri/Special/ArcDeg/F64/AsinPoly.lean)) is written by `tools/gen_asind64.py`.
+([`AsinPoly.lean`](../Mathri/Special/ArcDeg/F64/AsinPoly.lean)) is written by `tools/gen/atrig/gen_asind64.py`.
 
 Outside the range of the core, `asind` is `x·RN(180/π)` below `2^-26`, and `acosd` is `90` below `2^-55`; `±1` give `±90`,
 and `0` or `180`, exactly.

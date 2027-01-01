@@ -96,8 +96,8 @@ One rounding to binary32 ends each program. The choice between (2) and (3) and t
 * **The tables** are checked cell by cell against those polynomials in the same way (`F32/Cert`).
 * The value before the last rounding is within `2^-26·|f| + 2^-25·|x·∂f/∂x|`, or beyond both ends of binary32 with `f` (`F32/IvSpec.lean`, `F32/KvSpec.lean`).
 
-`tools/gen_bessel_v_far.py` and `tools/gen_bessel_v_small.py` compute the polynomials of (1) and (2) and of (3) with their certificates, and
-`tools/gen_bessel_v_tab.py` the tables.
+`tools/gen/bessel/gen_bessel_v_far.py` and `tools/gen/bessel/gen_bessel_v_small.py` compute the polynomials of (1) and (2) and of (3) with their certificates, and
+`tools/gen/bessel/gen_bessel_v_tab.py` the tables.
 
 ## Tests
 

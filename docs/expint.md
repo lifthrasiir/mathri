@@ -30,7 +30,7 @@ On `a = |x|` (`Mathri/Special/Expint/F64/Fn.lean`), shared with `mathri_expint_e
     a < 740 (x < 0), 717 (x > 0)       h(1/a)/a·e^(±a)              h from a row in 1/a, as a pair; e^y as a pair
     otherwise                          out of line                  subnormal x, 0, overflow, underflow, infinities, NaN
 
-* The table has 178 rows of 16 doubles ([`tools/gen_expint64.py`](../tools/gen_expint64.py)): 64 for `E₁` and 80 for `Ei`
+* The table has 178 rows of 16 doubles ([`tools/gen/expint/gen_expint64.py`](../tools/gen/expint/gen_expint64.py)): 64 for `E₁` and 80 for `Ei`
   around centers `c`, 16 to a binade, and 17 for each of the two factors `h` at large `a`; the program loads them filled up to 256. A row is a pair and a triple of
   leading coefficients and a polynomial for the rest, evaluated by the kernel of `erf` (`Mathri.Erf.rowKerF`), whose result
   is a pair of doubles.

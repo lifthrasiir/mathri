@@ -44,7 +44,7 @@ The integer path computes `T ≈ m·C/2^53` for the significand `m` of `x` and `
 - the cells (`ECell64.ok_spec`): `c0 + c1·z + z·Q_i(z)` against `erf (c_i + z)` by the certificates of the binary32 `erf` (`Mathri.Erf.abs_sub_erf_le_cellErr`, `Mathri/Real/Erf.lean`), Taylor degree `M = 12` of the integrand, `m = 4` pieces; the worst cell, `i = 1`, at `2^-58.5` relatively, the others down to `2^-80`;
 - the small path (`small64_spec`): `erf x/x` against `c1 + w·R(w)` by the alternating series (`abs_sub_erf_div_le`), `2^-58.7` relatively.
 
-All coefficients and centers, and the parameters of the checks, come from [`tools/gen_erf64.py`](../tools/gen_erf64.py) (`Mathri/Erf/F64/Data.lean`); the kernel checks the 94 cells (`decide +kernel`, `Mathri/Erf/F64/Cert/Cells<k>.lean`, 4 cells each) and the small path (`Mathri/Erf/F64/Cert.lean`), and that the tables read at `i` give cell `i`'s words.
+All coefficients and centers, and the parameters of the checks, come from [`tools/gen/erf/gen_erf64.py`](../tools/gen/erf/gen_erf64.py) (`Mathri/Erf/F64/Data.lean`); the kernel checks the 94 cells (`decide +kernel`, `Mathri/Erf/F64/Cert/Cells<k>.lean`, 4 cells each) and the small path (`Mathri/Erf/F64/Cert.lean`), and that the tables read at `i` give cell `i`'s words.
 
 From `95/16` on, `1 - 2^-54 < erf |x| < 1` (`Mathri.Erf.erf_big64`, `Mathri/Erf/F64/Range.lean`, from `erfc x ≤ e^(-x²)/(x√π)`), so `±1` is within an ulp. `±∞` give `±1`, NaN gives NaN.
 
@@ -60,7 +60,7 @@ Within `2^4` ulp of `erf x` on every finite input, in every rounding mode: the s
 
 with `x`'s sign, and `s + l` last as `(y, ±0)`. The tiny path and the small path (`a < 1/16`) are `erf_p0`'s, `s + l` rounded in the mode. With FMA (`GenFma`) each `u·v + w` is one `fma` (`Mathri.Exp10m1.hornerFM`), without (`Gen`) a product and a sum: the same coefficients, two proofs by one parameter (`nf`) of `Mathri.Erf.maM`.
 
-The error in every mode (`Mathri/Erf/F64/P4/Poly.lean`, `e64QEval_spec`): `2^-52` per operation (`Mathri.F64.rm_mul`, `rm_add`, `rm_fma`), `|c_k| ≤ 8` and `|z| ≤ 1/32` bound the Horner errors (`hornerBE_le`), `z4` carries `z4_spec`, and the cell's check (`ECellQ.ok`, `Mathri/Erf/F64/P4/Cell.lean`) adds this to `erfCellErr` (Taylor `M = 8`, a few pieces): at most `2^-49` relatively on every cell (the worst, `i = 1`, `2^-49.15`), i.e. `2^4` ulp. [`tools/gen_erf64q.py`](../tools/gen_erf64q.py) writes the coefficients (`Data.lean`) and the checks (`Cert/Cells<k>.lean`, `decide +kernel`). `Mathri/Erf/F64/P4/Spec.lean` puts it together (`e64Q_spec`, `erfQ_alt64_spec`); `Pair.lean` gives the kernel as a pair `(s, l)` for `erfc_p5`.
+The error in every mode (`Mathri/Erf/F64/P4/Poly.lean`, `e64QEval_spec`): `2^-52` per operation (`Mathri.F64.rm_mul`, `rm_add`, `rm_fma`), `|c_k| ≤ 8` and `|z| ≤ 1/32` bound the Horner errors (`hornerBE_le`), `z4` carries `z4_spec`, and the cell's check (`ECellQ.ok`, `Mathri/Erf/F64/P4/Cell.lean`) adds this to `erfCellErr` (Taylor `M = 8`, a few pieces): at most `2^-49` relatively on every cell (the worst, `i = 1`, `2^-49.15`), i.e. `2^4` ulp. [`tools/gen/erf/gen_erf64q.py`](../tools/gen/erf/gen_erf64q.py) writes the coefficients (`Data.lean`) and the checks (`Cert/Cells<k>.lean`, `decide +kernel`). `Mathri/Erf/F64/P4/Spec.lean` puts it together (`e64Q_spec`, `erfQ_alt64_spec`); `Pair.lean` gives the kernel as a pair `(s, l)` for `erfc_p5`.
 
 ## `mathri_erf_cr`
 
@@ -92,9 +92,9 @@ Both give the index `n` of the cell of the 54-bit grid (binary64 numbers and mid
 - from `95/16`, `1 - 2^-54 < |erf x| < 1` (`Mathri.Erf.erf_big64`): `±(1 - 2^-60)` rounds as `erf x` in every mode (`big_round`);
 - `ecr_noFail`: a run fails only where the accurate path finds `n = 0` (`Mathri.Erf.ecrFn_fails`), which `ea_cell` excludes.
 
-The axiom: for finite `x` with `0 < |x| < 6`, no point of the grid lies within `2^-119·|erf x|` of `|erf x|`. It rests on CORE-MATH's list of hard cases (`erf.wc`, BaCSeL, 43 bits); `tools/tmd_erf64.c` recomputes them with MPFR: the closest are `0x1.51f3182edb17ap-36`, at `2^-114.22·|erf x|` from a midpoint, 4.8 bits clear of the bound, and `0x1.8430fefa15ceap-54`, at `2^-110.78·|erf x|` from a binary64.
+The axiom: for finite `x` with `0 < |x| < 6`, no point of the grid lies within `2^-119·|erf x|` of `|erf x|`. It rests on CORE-MATH's list of hard cases (`erf.wc`, BaCSeL, 43 bits); `tools/tmd/tmd_erf64.c` recomputes them with MPFR: the closest are `0x1.51f3182edb17ap-36`, at `2^-114.22·|erf x|` from a midpoint, 4.8 bits clear of the bound, and `0x1.8430fefa15ceap-54`, at `2^-110.78·|erf x|` from a binary64.
 
-Data and certificates come from [`tools/gen_erf64cr.py`](../tools/gen_erf64cr.py): `AccData.lean` (the 94 cells × 19 coefficients, the small path's 12), `AccCert/Cells<k>.lean` (one cell each, about 14 s of kernel time per module, 22 minutes in all), `FastData.lean` and `FastCert/Part<k>.lean` (`--fast`: 12 cells each, about 19 s per module).
+Data and certificates come from [`tools/gen/erf/gen_erf64cr.py`](../tools/gen/erf/gen_erf64cr.py): `AccData.lean` (the 94 cells × 19 coefficients, the small path's 12), `AccCert/Cells<k>.lean` (one cell each, about 14 s of kernel time per module, 22 minutes in all), `FastData.lean` and `FastCert/Part<k>.lean` (`--fast`: 12 cells each, about 19 s per module).
 
 ## With FMA
 
@@ -104,7 +104,7 @@ With FMA, `mathri_erf_p0` and `mathri_erf_cr` run variants (`Mathri.Erf.F64.P0.G
 
 The tiny and the huge inputs of `_cr` with FMA take a rounding test on `c·x` or a constant result, chosen by selects, in front of the slow path ([optimizing.md](optimizing.md#inputs-of-every-magnitude), `Mathri/Erf/F64/CR/Trivial.lean`, `QuickInst.lean`).
 
-`mathri_erf_cr` in round-to-nearest first tries one table row and a rounding test, for `2^-30 ≤ a = |x| < 95.5/16` (`Mathri.Erf.F64.CR.Row.Gen` with FMA, written by [`tools/gen_erf_row.py`](../tools/gen_erf_row.py)):
+`mathri_erf_cr` in round-to-nearest first tries one table row and a rounding test, for `2^-30 ≤ a = |x| < 95.5/16` (`Mathri.Erf.F64.CR.Row.Gen` with FMA, written by [`tools/gen/erf/gen_erf_row.py`](../tools/gen/erf/gen_erf_row.py)):
 
     s = a + 1.5·2^48,  j = the low half of the word of s      the cell centred on j/16, j < 96
     z = a - (s - 1.5·2^48)                                    exact, |z| ≤ 1/32
@@ -150,7 +150,7 @@ With FMA, `mathri_erf_cr` runs `Mathri.Erf.erfAnyDirFn` ([`Mathri/Erf/F64/AnyMod
     2^-950 ≤ a < 2^-30    lb, ub = fma(ch, x, lo·x), fma(ch, x, hi·x),  ch + lo < erf x/x < ch + hi
     95/16 ≤ a < ∞         ±(1 - 2^-56), by the operations of the line above
 
-The result is `lb` where `lb` and `ub` have the same bits. The rest, and `a < 2^-950`, take the program of every mode as a cold function. The last two lines are one piece of code, whose operands selects choose: no branch depends on whether `x` is tiny or huge. What the test accepts is right without an axiom (`Mathri.Erf.naPair_round`); the kernel is that of the FMA-free program of the caller's mode ([below](#mathri_erf_in)), with a flag for the FMA, and its rows are checked again for it (`Mathri/Erf/F64/AnyMode/Cert/`, by [`tools/gen_nofma_rows.py`](../tools/gen_nofma_rows.py)).
+The result is `lb` where `lb` and `ub` have the same bits. The rest, and `a < 2^-950`, take the program of every mode as a cold function. The last two lines are one piece of code, whose operands selects choose: no branch depends on whether `x` is tiny or huge. What the test accepts is right without an axiom (`Mathri.Erf.naPair_round`); the kernel is that of the FMA-free program of the caller's mode ([below](#mathri_erf_in)), with a flag for the FMA, and its rows are checked again for it (`Mathri/Erf/F64/AnyMode/Cert/`, by [`tools/gen/erf/gen_nofma_rows.py`](../tools/gen/erf/gen_nofma_rows.py)).
 
 ## `_p0`, `_p4` and `_in`
 
@@ -160,7 +160,7 @@ Outside the tables, `2^-30 ≤ |x| < 95.5/16`, the results are `±1` or `x·RN(2
 
 * **`mathri_erf_p0`** (`Mathri.Erf.F64.P0.Row.Gen`) is the first stage of `_cr` without its rounding test: `s + l` with the sign of `x`. The checks of the rows bound `|s + l - erf |x||` by `2^-54·erf |x|` (`Mathri.Erf.RowVal`), so the sum is faithful (`RowVal.faithful`).
 * **`mathri_erf_in`** (`Mathri.Erf.F64.IN.Row.Gen`) takes the ends from the same kernel value by the neighbour test ([optimizing.md](optimizing.md)): `lo = s + (l - w)`, `hi = s + (l + w)`, with `w` a little less than half a unit of the binade of `s`; when `lo` and `hi` are neighbours in one binade they enclose `erf |x|` strictly (`RowVal.nbr`), and `[-hi, -lo]` encloses `erf x` for `x < 0`. How much less is the row's own, `w = 2^i·(1 - 3/2·(C - 1))` with the constant `C` of the row's rounding test: one integer subtraction from the exponent of `s`. From `95.5/16` on the ends are constants, `[1 - 2^-53, 1]` and its negative (`Mathri.Erf.erfInOut`). A tiny input takes a rounding test on `c·x` for both ends ([optimizing.md](optimizing.md#inputs-of-every-magnitude), `Mathri/Erf/F64/IN/Tiny.lean`). An input that fails a test takes the program below, `mathri_erf_in_full`, the only part that needs `Mathri.TMD.erf_tmd`; the SPMD versions run its SPMD version, not one lane after the other.
-* **`mathri_erf_p4`** (`Mathri.Erf.F64.P4.Row.Gen`) evaluates the scheme of degree 7 of `mathri_erff_cr` ([erff.md](erff.md#the-cells-of-_cr)) on a table of its own, 96 rows of 8 words for `|x|` (written by [`tools/gen_erf_p4row.py`](../tools/gen_erf_p4row.py)): the rows of `mathri_erff_cr` end at `3.9`, where `erf` is still `3·10^-8` from `1`. It is within `2^-50` of `erf x`, relative, below 8 ulp (`Mathri.Erf.erfP4K_spec`).
+* **`mathri_erf_p4`** (`Mathri.Erf.F64.P4.Row.Gen`) evaluates the scheme of degree 7 of `mathri_erff_cr` ([erff.md](erff.md#the-cells-of-_cr)) on a table of its own, 96 rows of 8 words for `|x|` (written by [`tools/gen/erf/gen_erf_p4row.py`](../tools/gen/erf/gen_erf_p4row.py)): the rows of `mathri_erff_cr` end at `3.9`, where `erf` is still `3·10^-8` from `1`. It is within `2^-50` of `erf x`, relative, below 8 ulp (`Mathri.Erf.erfP4K_spec`).
 
 Outside round-to-nearest `_p0` and `_p4` run `mathri_erf_p0_any` and `mathri_erf_p4_any` as before.
 

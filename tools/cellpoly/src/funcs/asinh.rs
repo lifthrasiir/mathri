@@ -209,7 +209,7 @@ fn kind_name(kind: Kind) -> &'static str {
 /// The list of the cell axiom of `f` (`asinhf`, …): the pairs `(0xWORD, n)` between the lines
 /// `-- BEGIN <f>CellNear` and `-- END <f>CellNear` of `$CELLPOLY_NEAR` (by default the axioms'
 /// module, `Mathri/Asinh/F32/CR/CellPoly/TMD.lean`, from tools/cellpoly; the output of
-/// `tools/tmd_asinhf_cell.c` has the same lines). Empty, with a warning, if there is none.
+/// `tools/tmd/tmd_asinhf_cell.c` has the same lines). Empty, with a warning, if there is none.
 fn load_near(f: &str) -> Vec<(u32, u32)> {
     let path = std::env::var("CELLPOLY_NEAR")
         .unwrap_or_else(|_| "../../Mathri/Asinh/F32/CR/CellPoly/TMD.lean".into());

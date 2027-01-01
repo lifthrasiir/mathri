@@ -27,7 +27,7 @@ On `a = |x|`, in binary64, with the sign of `x` put back before the one rounding
     a ≥ 10.0625:            y = (1/2)/a·A(32/(a·a)) 13 terms of Σ_k (2k-1)!!/(2a²)^k,
                                                     the first 1 + 2^-52 for 1
 
-The cells are laid out as those of `erfcf` ([erfcf.md](erfcf.md)) and share its table of centres. `P_i` interpolates `F` at 9 Chebyshev nodes ([`tools/gen_dawsonf.py`](../tools/gen_dawsonf.py)). The program has no FMA: the same code serves both ladders.
+The cells are laid out as those of `erfcf` ([erfcf.md](erfcf.md)) and share its table of centres. `P_i` interpolates `F` at 9 Chebyshev nodes ([`tools/gen/erf/gen_dawsonf.py`](../tools/gen/erf/gen_dawsonf.py)). The program has no FMA: the same code serves both ladders.
 
 Every binary64 operation is bounded in every rounding mode: from `a = 2^-13` on, `y` is within `2^-49·F(a)` of `F(a)` (`Mathri.Special.Dawson.val_spec`). The program runs without the rounding-mode guard.
 
@@ -41,12 +41,12 @@ Every binary64 operation is bounded in every rounding mode: from `a = 2^-13` on,
 
 ## Correct rounding
 
-The axiom `Mathri.TMD.dawsonf_cell` (`Mathri/Special/Dawson/F32/CR/TMD.lean`) says that `[F(x) - 2^-49·F(x), F(x) + 2^-49·F(x)]` lies in one cell of the 25-bit grid (binary32's values and their midpoints), which rounds as `F(x)` does in every mode, except at 28 listed inputs. These are exceptions returning a binary64 inside the cell, read through a perfect hash of the word of `|x|` ([`tools/gen_dawsonf_cr.py`](../tools/gen_dawsonf_cr.py)). It covers `x ≥ 2^-13` but the powers of two from `2^24` on. The rest is proved (`Mathri/Special/Dawson/F32/CR/Grid.lean`):
+The axiom `Mathri.TMD.dawsonf_cell` (`Mathri/Special/Dawson/F32/CR/TMD.lean`) says that `[F(x) - 2^-49·F(x), F(x) + 2^-49·F(x)]` lies in one cell of the 25-bit grid (binary32's values and their midpoints), which rounds as `F(x)` does in every mode, except at 28 listed inputs. These are exceptions returning a binary64 inside the cell, read through a perfect hash of the word of `|x|` ([`tools/gen/erf/gen_dawsonf_cr.py`](../tools/gen/erf/gen_dawsonf_cr.py)). It covers `x ≥ 2^-13` but the powers of two from `2^24` on. The rest is proved (`Mathri/Special/Dawson/F32/CR/Grid.lean`):
 
 - below `2^-13`, `F(x)` and `y` lie in the cell just below `x` (`cell_near`);
 - at `x = 2^k`, `k ≥ 24`, `F(x) = 1/(2x)·(1 + 1/(2x²) + …)` lies above the grid point `1/(2x)` by less than any fixed margin. `F(x) > 1/(2x)` follows from the differential equation (`gt_real`), and `y > 1/(2x)` in every mode since the expansion starts from `1 + 2^-52` (`cell_pow`).
 
-The axiom comes from [`tools/tmd_dawsonf_cell.c`](../tools/tmd_dawsonf_cell.c) `49`, which decides every binary32 of that range with MPFR: 1182793728 inputs, 28 listed, in 330 s on a cloud virtual machine with 4 cores (2 threads, shared with a build). An input is enclosed at 64 bits, by a Taylor polynomial of `F` around the centre of its block of 512 neighbours (`x < 12`; the remainder is bounded by Cauchy's estimate) or by the asymptotic expansion, and again at 400 bits or more where that enclosure, widened by the margin, meets the grid. The first input of every block is enclosed both ways, and the two are compared.
+The axiom comes from [`tools/tmd/tmd_dawsonf_cell.c`](../tools/tmd/tmd_dawsonf_cell.c) `49`, which decides every binary32 of that range with MPFR: 1182793728 inputs, 28 listed, in 330 s on a cloud virtual machine with 4 cores (2 threads, shared with a build). An input is enclosed at 64 bits, by a Taylor polynomial of `F` around the centre of its block of 512 neighbours (`x < 12`; the remainder is bounded by Cauchy's estimate) or by the asymptotic expansion, and again at 400 bits or more where that enclosure, widened by the margin, meets the grid. The first input of every block is enclosed both ways, and the two are compared.
 
 ## Interval version
 

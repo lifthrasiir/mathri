@@ -50,7 +50,7 @@ Both run `asec_p0` on the binary32 argument (`Mathri/Special/Asec/F32/Fn.lean`),
 binary64 lies in the cell of `asec x` on the grid of the binary32 values and their midpoints (`asec_cell`), so
 it rounds like `asec x`:
 
-- for `1 < |x| < 2^26`, both signs, by the axiom `Mathri.TMD.asecf_cell`: `tools/tmd_asecf_cell.c` evaluates
+- for `1 < |x| < 2^26`, both signs, by the axiom `Mathri.TMD.asecf_cell`: `tools/tmd/tmd_asecf_cell.c` evaluates
   `asec x` with MPFR for all 436,207,614 inputs and lists those with a point of the grid within `2^-50·asec x`
   (501 s on 4 threads of a cloud machine), while `asec_p0` is within `2^-51·asec x`;
 - at `-1`, in the cell of `π`, and from `2^26` up, where `|asec x - π/2| < 1.5·10^-8`, in that of `π/2`: proved.

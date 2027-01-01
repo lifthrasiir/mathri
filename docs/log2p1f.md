@@ -36,7 +36,7 @@ arithmetic, with `C = RN(log2 2) = 1` and the polynomial fitted to `log2(1 + f)/
 * Error: `log1pf_pN`'s base-generic fast paths (`Mathri.Log1p.l1p32Fast_wide`, `l1pn32Fast_spec`)
   at `L = log 2`; the shell `Mathri.Log2p1.l2p1_32F_spec` (`Mathri/Log2p1/F32/PnSpec.lean`) leaves
   every special input and `|x| ≥ 2^126` to `p0`, without FMA `|x| < 2^-24` and `|x| ≥ 2^23` too. The polynomials and their checks:
-  `tools/synth_log1p_pn32.py 2 Mathri.Log2p1.F32` (`P6/Data.lean`, `P16/Data.lean`), `φ = 1/654214`
+  `tools/gen/log/synth_log1p_pn32.py 2 Mathri.Log2p1.F32` (`P6/Data.lean`, `P16/Data.lean`), `φ = 1/654214`
   (degree 6) and `1/275` (degree 2).
 * In scalar code, but on the Apple M4, the names from `p6` to `p15` run `mathri_log2p1f_p6_h2` (`Mathri.Log2p1.F32.P6.GenH2`), with the polynomial by Horner's scheme in `f²` ([log1pf.md](log1pf.md#mathri_log1pf_p16-mathri_log1pf_p6-fma-and-their-fma-free-variants)).
 * With FMA `p16` keeps its bound in every rounding mode, with no guard (`Mathri.Log2p1.F32.P16.Gen.p16_any`,
@@ -92,11 +92,11 @@ At `x = 2^k - 1`, `c = 0` and the arm is exactly `k` (`lpMain_exact`).
 [`Mathri/Log2p1/F32/CR/TMD.lean`](../Mathri/Log2p1/F32/CR/TMD.lean): on every finite `x > -1`,
 `x ≠ 0`, but `x = 2^k - 1`, `|L|` lies inside a cell of the 25-bit grid with a margin of
 `2^-48·|L|` below `|x| = 1/16` and `2^-50·|L|` above, unless `x` is listed with its cell.
-[`tools/gen_log2p1f_tmd.c`](../tools/gen_log2p1f_tmd.c) `48 50` decided it: CORE-MATH's
+[`tools/tmd/gen_log2p1f_tmd.c`](../tools/tmd/gen_log2p1f_tmd.c) `48 50` decided it: CORE-MATH's
 `cr_log2p1` as a filter, then MPFR enclosures at 320 bits (`x` up to `2^128` puts `L` within
 `2^-128` of an integer).
 
-**The generator** [`tools/gen_log2p1f_cr.py`](../tools/gen_log2p1f_cr.py) writes the list into the
+**The generator** [`tools/gen/log/gen_log2p1f_cr.py`](../tools/gen/log/gen_log2p1f_cr.py) writes the list into the
 axiom's module and the modules of `Mathri/Log2p1/F32/CR/`: it evaluates the arm (the binary64 before
 the conversion, `lpArmW`) at the 641 listed inputs in the six modes by `#eval` in Lean. At 541 the
 result lies strictly inside the listed cell, with the sign of `x`, in every mode: they are

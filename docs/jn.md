@@ -132,8 +132,8 @@ First of the binary32 functions; the end of this section says what is different 
 * The value before the last rounding is within `2^-26·(|f| + 2·|x·f′|)`, or tiny beside the least subnormal, or beyond the largest finite number with `f`
   (`F32/Spec.lean`).
 
-`tools/gen_bessel_n_form.py` computes the polynomials of the turning point and below it, their certificates and the numbers of the error chains, and the tables
-of (4); `tools/gen_bessel_n_osc.py`, `gen_bessel_n_rows.py` and `gen_bessel_n_trn.py` compute the tables of (2), (3) and (5) with their certificates.
+`tools/gen/bessel/gen_bessel_n_form.py` computes the polynomials of the turning point and below it, their certificates and the numbers of the error chains, and the tables
+of (4); `tools/gen/bessel/gen_bessel_n_osc.py`, `gen_bessel_n_rows.py` and `gen_bessel_n_trn.py` compute the tables of (2), (3) and (5) with their certificates.
 
 In binary64:
 
@@ -145,8 +145,8 @@ In binary64:
   and compares the sums with a lower bound of `ulp(f) + 2^-53·|x·f′|` (`F64/Turn*.lean` for (6)).
 * `F64/Wrap.lean` puts the regions, the signs and the special values together.
 
-`tools/gen_bessel_n64_*.py` write the tables, the polynomials and the certificates; `tools/bessel_n64.py` holds what they share. The coefficients of the
-tables are in `tools/bessel_n64_tab.txt`: the fits end in least squares in binary64, whose last bits depend on the linear algebra library.
+`tools/gen/bessel/gen_bessel_n64_*.py` write the tables, the polynomials and the certificates; `tools/gen/bessel/bessel_n64.py` holds what they share. The coefficients of the
+tables are in `tools/gen/bessel/bessel_n64_tab.txt`: the fits end in least squares in binary64, whose last bits depend on the linear algebra library.
 
 ## Tests
 

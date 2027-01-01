@@ -42,7 +42,7 @@ There is no axiom. An error of the pair `h + l` is a relative error of the resul
 * `|log Γ(x) - Stirling's series|` for `x ≥ 16` is `lG_stir` (`F64/Real.lean`).
 * For `b ≥ 2^11`, `log B(a, b) ≤ -746`, below the least subnormal (`lB_low` in `F64/Bounds.lean`). For `b < 2^-70`, `B(a, b) = (1/a + 1/b)·e^t` with `|t| ≤ 0.7·2^-60` (`lB_tiny`).
 
-`tools/gen_beta64.py` writes the table and the data of the checks.
+`tools/gen/gamma/gen_beta64.py` writes the table and the data of the checks.
 
 ## Tests
 

@@ -31,7 +31,7 @@ mode (`Mathri.Exp.expC`):
 
 `P_i` is a polynomial of degree 8 for `g(a) = e^(-a²)·erfi(a)` on a cell of width 1/16, certified as in
 [erfif.md](erfif.md): the chain of finer polynomials, which the equation `g' = 2/√π - 2x·g` ties to
-`g(0) = 0`, runs over 428 cells up to `26.75` (`tools/gen_erfif.py data64`).
+`g(0) = 0`, runs over 428 cells up to `26.75` (`tools/gen/erf/gen_erfif.py data64`).
 
 `e^(a²)` would lose up to `a²` ulp to the rounding of its argument; the split square avoids it. The
 exponential in two halves keeps every product but the last away from the overflow, which matters as

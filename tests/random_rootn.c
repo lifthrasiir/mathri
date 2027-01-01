@@ -5,7 +5,7 @@
  *
  * The pairs: random words with small n, with n of 32 and of 64 random bits; x near +-1 with large n;
  * x = m^n for midpoints m (the hardest cases of rootnf_tmd's kind, and the closest pair
- * tools/tmd_rootnf.c found), and for representable m (exact roots); n = -1 and n = 1 over the whole
+ * tools/tmd/tmd_rootnf.c found), and for representable m (exact roots); n = -1 and n = 1 over the whole
  * range (1/x overflows for the least subnormals), and n = -1 on the words around 2^-128;
  * subnormal x; the special words with the special integers.
  *

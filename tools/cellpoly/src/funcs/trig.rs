@@ -638,7 +638,7 @@ pub struct Tan {
 impl Tan {
     pub fn new() -> Tan {
         let mut t = Tan { sc: SinCos::new(false), near: Vec::new() };
-        // $CELLPOLY_TANF_NEAR: the list of tools/tmd_sinf_cell.c (`(0xWORD, n),` lines)
+        // $CELLPOLY_TANF_NEAR: the list of tools/tmd/tmd_sinf_cell.c (`(0xWORD, n),` lines)
         if let Ok(path) = std::env::var("CELLPOLY_TANF_NEAR") {
             let text = std::fs::read_to_string(&path).expect("cannot read CELLPOLY_TANF_NEAR");
             let near = near_tan();

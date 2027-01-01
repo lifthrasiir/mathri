@@ -67,7 +67,7 @@ and `Q` that is the smaller or not much larger, and round it, or `1` minus it. W
   `E = w·((x-a) - 2a·w²·A(w²))`, where little cancels.
 * Temme's form is `e^-E·(erfcx(√E)/2 ± S(1/a, w)/√(2πa))`, `+` for `Q` at `x ≥ a` and `-` for `P` at `x < a`. `S` is a polynomial of
   degree 6 in `1/a`, whose coefficients are polynomials of degree 17 to 2 in `w`, the Taylor polynomials at `w = 0`
-  (`tools/gen_gammainc.py`). This is one formula for every `a ≥ 8`, up to the largest binary32. `erfcx(z)` is `p(t)/(1 + 2z)`,
+  (`tools/gen/gamma/gen_gammainc.py`). This is one formula for every `a ≥ 8`, up to the largest binary32. `erfcx(z)` is `p(t)/(1 + 2z)`,
   `t = (z-3)/(z+3)`, with one polynomial of degree 17 for all `z ≥ 0`.
 
 With FMA and without, the programs are the same but for the functions they call.
@@ -134,7 +134,7 @@ There is no axiom (`pqF_spec` in `Mathri/Special/GammaInc/F64/Ends.lean`).
 * **The program's polynomials** are expanded exactly from their operations, with the coefficients as they are in the tables, and compared
   with the certificate polynomials coefficient by coefficient (`…_poly`). A bound of the rounding errors is computed operation by operation
   in integer arithmetic (`…_rnd…`), once with FMA and once without.
-* All of this is checked by the kernel (`decide +kernel`) in the modules `F64/Cert`, written by `tools/gen_gammainc64.py`. They take
+* All of this is checked by the kernel (`decide +kernel`) in the modules `F64/Cert`, written by `tools/gen/gamma/gen_gammainc64.py`. They take
   some minutes to build.
 * **The result.** The relative errors of the factors are added and counted in ulps. The promise is what this sum gives, rounded up
   to a power of two, for either function on the whole range: the tests find errors far below it.

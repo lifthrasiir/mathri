@@ -23,7 +23,7 @@ On `a = |x|`, in binary64, with the sign of `x` put back before the one rounding
     12 ≤ a < 93.9479…:    y = E·P(12/a - 9/16)/a      E = e^a, P of degree 14
     a ≥ 93.9479…:         y = 2^200                   which rounds to +∞
 
-`P` interpolates `x·e^(-x)·Shi(x)` at 15 Chebyshev nodes ([`tools/gen_shif.py`](../tools/gen_shif.py)). `E` is the binary64 exponential of `Mathri.Exp.expE`, within `5/2^54` in every mode. With FMA the two polynomials take one FMA per step and `E` comes from `Mathri.Erfc.expEF`, within the same bound, its last step one FMA (`Gen.p0`); the FMA-free ladder runs `Gen.p0NoFma`. One proof covers both.
+`P` interpolates `x·e^(-x)·Shi(x)` at 15 Chebyshev nodes ([`tools/gen/expint/gen_shif.py`](../tools/gen/expint/gen_shif.py)). `E` is the binary64 exponential of `Mathri.Exp.expE`, within `5/2^54` in every mode. With FMA the two polynomials take one FMA per step and `E` comes from `Mathri.Erfc.expEF`, within the same bound, its last step one FMA (`Gen.p0`); the FMA-free ladder runs `Gen.p0NoFma`. One proof covers both.
 
 ## The proof
 

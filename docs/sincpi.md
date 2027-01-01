@@ -56,7 +56,7 @@ With FMA they evaluate the sine by the row kernel of `mathri_sinpif_p0` and `_cr
     otherwise         a cold call of the FMA-free program below
 
 The kernel is within `25·2^-54` of `sin(πa)` relatively, so the quotient is within `2^-49` of `sin(πx)/(πx)`
-(`Mathri.Special.Sincpi.F32.CR.quot_close`). `tools/tmd_sinhcf.c` has decided with MPFR, for each of the
+(`Mathri.Special.Sincpi.F32.CR.quot_close`). `tools/tmd/tmd_sinhcf.c` has decided with MPFR, for each of the
 310,378,496 binary32 `x` from `2^-14` up to below `2^23`, whether every value that close rounds as
 `sin(πx)/(πx)` does. The axioms `Mathri.TMD.sincpif_tmd` and `sincpif_in_tmd`
 (`Mathri/Special/Sincpi/F32/CR/TMD.lean`) state the outcome, with the exceptions listed. Below `2^-14` the

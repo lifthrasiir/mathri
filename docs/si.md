@@ -38,7 +38,7 @@ On `a = |x|`, with the sign of `x` put back at the end (`Mathri/Special/Si/F64/F
 cosine are those of `mathri_sincos_p0`, each within an ulp. The product is at most about `1/8` beside `π/2`, so that its
 own error counts little.
 
-The tables are written by [`tools/gen_sici64.py`](../tools/gen_sici64.py).
+The tables are written by [`tools/gen/expint/gen_sici64.py`](../tools/gen/expint/gen_sici64.py).
 
 ## The binary32 program
 

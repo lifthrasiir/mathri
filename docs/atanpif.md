@@ -72,7 +72,7 @@ The program above has no FMA: it is the FMA-free `cr`, and with FMA the SPMD one
 | `mathri_atanpif_p5` | 6 | 2<sup>5</sup> ulp | 14 ulp |
 | `mathri_atanpif_p3` | 8 | 2<sup>3</sup> ulp | 3 ulp |
 
-`G ≈ arctan(√w)/(π·√w)` has `1/π` in the coefficients ([`tools/gen_asinpif_poly.py`](../tools/gen_asinpif_poly.py) writes it with the check of its error). In SPMD code every choice is a select (`…V`); scalar code has a branch for a tiny and one for a huge `a`. `1/a` is computed for every `a` and then chosen or not, so the division does not wait for the comparison.
+`G ≈ arctan(√w)/(π·√w)` has `1/π` in the coefficients ([`tools/gen/atrig/gen_asinpif_poly.py`](../tools/gen/atrig/gen_asinpif_poly.py) writes it with the check of its error). In SPMD code every choice is a select (`…V`); scalar code has a branch for a tiny and one for a huge `a`. `1/a` is computed for every `a` and then chosen or not, so the division does not wait for the comparison.
 
 `mathri_atanpif_p0` in SPMD code is the binary64 `mathri_atanpi_p27` ([atanpi.md](atanpi.md)) at the binary32 input, rounded (`Mathri/Atanpi/F32/P0/Cast.lean`, `CastInst.lean`): 2<sup>27</sup> ulp of binary64 is at most half an ulp of binary32, so it is faithful. In scalar code `_cr` is as fast, and `_p0` to `_p3` run it.
 
@@ -82,12 +82,12 @@ None of them uses an axiom. Outside round-to-nearest they run `mathri_atanpif_cr
 
 ## Correct rounding in every mode
 
-The proof is the scheme of the binary32 `CellPoly` functions ([atanf.md](atanf.md)): the axiom `Mathri.TMD.atanpif_cell` (`Mathri/Atanpi/F32/CR/TMD.lean`) says that for every binary32 `0 < x < 2^25`, `x ≠ 1`, `atanpi x` is at least `2^-49·atanpi x` away from the 25-bit grid (the binary32 values and the midpoints between them), but for 142 listed `x`, for which it gives the cell of the grid that holds `atanpi x`. A binary64 within `2^-49` relative of `atanpi x` then lies in the same cell and rounds to binary32 as `atanpi x` in every mode (`Mathri.F32.isRound_of_cell_signed`). The listed inputs are hard inputs: the kernel's results on each, evaluated in the six modes (`Mathri/Atanpi/F32/CR/Run/`), round as the cell for each sign (`cpInCellMS`), or the signed input is an exception whose binary64, the centre of the cell, does: 11 signed words, and `±1` with `±1/4` (`Mathri/Atanpi/F32/CR/Data.lean`, `Gen.lean`, written by [`tools/gen_atanpif_cr.py`](../tools/gen_atanpif_cr.py)). `Mathri.Atanpi.atpFn_spec` (`Mathri/Atanpi/F32/CR/Spec.lean`) gives the rounding of `atanpi x` in every mode, and in round-to-nearest the family's promise `cr`.
+The proof is the scheme of the binary32 `CellPoly` functions ([atanf.md](atanf.md)): the axiom `Mathri.TMD.atanpif_cell` (`Mathri/Atanpi/F32/CR/TMD.lean`) says that for every binary32 `0 < x < 2^25`, `x ≠ 1`, `atanpi x` is at least `2^-49·atanpi x` away from the 25-bit grid (the binary32 values and the midpoints between them), but for 142 listed `x`, for which it gives the cell of the grid that holds `atanpi x`. A binary64 within `2^-49` relative of `atanpi x` then lies in the same cell and rounds to binary32 as `atanpi x` in every mode (`Mathri.F32.isRound_of_cell_signed`). The listed inputs are hard inputs: the kernel's results on each, evaluated in the six modes (`Mathri/Atanpi/F32/CR/Run/`), round as the cell for each sign (`cpInCellMS`), or the signed input is an exception whose binary64, the centre of the cell, does: 11 signed words, and `±1` with `±1/4` (`Mathri/Atanpi/F32/CR/Data.lean`, `Gen.lean`, written by [`tools/gen/atrig/gen_atanpif_cr.py`](../tools/gen/atrig/gen_atanpif_cr.py)). `Mathri.Atanpi.atpFn_spec` (`Mathri/Atanpi/F32/CR/Spec.lean`) gives the rounding of `atanpi x` in every mode, and in round-to-nearest the family's promise `cr`.
 
-The axiom was decided by [`tools/tmd_atanpif.c`](../tools/tmd_atanpif.c) over every word of `(0, 2^25)`: CORE-MATH's correctly rounded binary64 `cr_atanpi` filters the inputs far from the grid (in 4 s on 3 threads), MPFR decides the 338 others at 128 bits:
+The axiom was decided by [`tools/tmd/tmd_atanpif.c`](../tools/tmd/tmd_atanpif.c) over every word of `(0, 2^25)`: CORE-MATH's correctly rounded binary64 `cr_atanpi` filters the inputs far from the grid (in 4 s on 3 threads), MPFR decides the 338 others at 128 bits:
 
     CM=../core-math/src/binary64
-    cc -O2 -DNT=3 -o tmd_atanpif tools/tmd_atanpif.c $CM/atanpi/atanpi.c $CM/asinpi/asinpi.c \
+    cc -O2 -DNT=3 -o tmd_atanpif tools/tmd/tmd_atanpif.c $CM/atanpi/atanpi.c $CM/asinpi/asinpi.c \
       $CM/acospi/acospi.c -lmpfr -lgmp -lpthread -lm
     ./tmd_atanpif atanpif 1 49 | diff - <(sed -n '/^-- BEGIN atanpifCellNear/,/^-- END atanpifCellNear/p' \
       Mathri/Atanpi/F32/CR/TMD.lean)

@@ -42,7 +42,7 @@ The FMA and FMA-free programs differ in the two kernels only (those of `exp` and
 * The polynomial path (`Mathri/Special/Logcosh/F64/Poly.lean`): the derivative of
   `log cosh a - a²/2 - a⁴·P(a²)` is `tanh a - a·Q(a²)`, and `sinh a - a·Q(a²)·cosh a` is, up to Taylor's
   remainders, a polynomial that a Chebyshev certificate bounds. So the approximation is within `a²/2^57`. `P` and
-  the certificate are written by `tools/gen_logcosh.py`.
+  the certificate are written by `tools/gen/hyp/gen_logcosh.py`.
 * The rounding errors of the paths are in `Mathri/Special/Logcosh/F64/Err.lean` (below `1/2`) and `Core.lean`
   (above), which ends in `Mathri.Special.Logcosh.F64.lcF_spec`.
 

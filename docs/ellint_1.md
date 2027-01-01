@@ -31,7 +31,7 @@ In binary64, rounded once at the end. With `s = sin φ`, `c = |cos φ|`, `m = k�
 
 ## The proof
 
-The halving is proved for the integral itself: `F(φ) = 2F(h)` for the `h` with `sin²h` as the program computes it, by the derivative of both sides (`Mathri/Special/Real/EllInc.lean`, `EllCarl.lean`), so no property of `R_F` is needed. The series is the Taylor polynomial of `(1 - x)^(-1/2)` integrated term by term, with a proved remainder (`Mathri/Special/Real/EllSer.lean`, `EllSerT.lean`, by `tools/gen_ell_ser.py`). The core is within `4.6·10^-9` relatively, rounding errors included, and as `2N·K` and `F(r)` never cancel by more than a constant factor, the binary64 result is within `2^-26` relatively: a quarter of an ulp, to which the rounding adds a half.
+The halving is proved for the integral itself: `F(φ) = 2F(h)` for the `h` with `sin²h` as the program computes it, by the derivative of both sides (`Mathri/Special/Real/EllInc.lean`, `EllCarl.lean`), so no property of `R_F` is needed. The series is the Taylor polynomial of `(1 - x)^(-1/2)` integrated term by term, with a proved remainder (`Mathri/Special/Real/EllSer.lean`, `EllSerT.lean`, by `tools/gen/ellint/gen_ell_ser.py`). The core is within `4.6·10^-9` relatively, rounding errors included, and as `2N·K` and `F(r)` never cancel by more than a constant factor, the binary64 result is within `2^-26` relatively: a quarter of an ulp, to which the rounding adds a half.
 
 ## Tests
 

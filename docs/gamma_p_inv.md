@@ -76,7 +76,7 @@ of `P` and `Q`, one of which is the argument and the other `1` minus it:
   for `a < 1`. The rows are chosen by selects.
 * `exp` and `log` are the bodies of FMA-free `_p0` programs of binary64. The program has no FMA, so that both ladders run it.
 
-`tools/gen_gammaincinv.py` writes the coefficients, and with `fit` computes them.
+`tools/gen/gamma/gen_gammaincinv.py` writes the coefficients, and with `fit` computes them.
 
 ## The program in binary64
 
@@ -104,7 +104,7 @@ Around these three:
 
 The tables of `gamma_p` (28 KB) are shared; the inverses add 3 KB, and 14 KB of code.
 
-`tools/gammaincinv64/mkprog.py` writes the tables and the program, `sercert.py`, `slopecert.py` and `smcert.py` the certificates of the
+`tools/gen/gamma/gammaincinv64/mkprog.py` writes the tables and the program, `sercert.py`, `slopecert.py` and `smcert.py` the certificates of the
 polynomials that are new, and `fit/` computes the coefficients.
 
 ## The proof in binary32
@@ -133,7 +133,7 @@ rounding gives one of the two neighbours. Most of the `2^-26` is the error of th
 * **The result does not overflow** by more than rounding allows: by Chernoff's bound of `Q`, `x` is not above the largest binary32 by more than
   `2^-30` relatively (`Over.lean`).
 
-The certificates are checked by the kernel (`decide +kernel`). `tools/gen_gammaincinv_low.py`, `_t.py` and `_u.py` write the polynomials and their
+The certificates are checked by the kernel (`decide +kernel`). `tools/gen/gamma/gen_gammaincinv_low.py`, `_t.py` and `_u.py` write the polynomials and their
 certificates, `_cmp.py` and `_sq.py` those of the rationals.
 
 ## The proof in binary64

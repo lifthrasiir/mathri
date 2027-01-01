@@ -55,7 +55,7 @@ unconditional lookup.
 
 `Mathri.TMD.siluf_cell` (`Mathri/Special/Silu/F32/CR/TMD.lean`) states, for every binary32 `x` with
 `2^-26 ≤ |x|` and `-109 < x < 18`, the cell of the 25-bit grid that holds `|silu(x)|`, when some point
-of the grid lies within `2^-48·|silu(x)|`, and that none does otherwise. `tools/tmd_gatef_cell.c`
+of the grid lies within `2^-48·|silu(x)|`, and that none does otherwise. `tools/tmd/tmd_gatef_cell.c`
 decided it with MPFR for all 527,040,512 inputs, of which 175 are listed (111 s on 3 threads of a
 cloud x86 machine).
 

@@ -62,7 +62,7 @@ libraries' functions, on the same inputs, each through a pointer to it:
   repetition of a chunk leaves the others alone, so that the result hardly depends on what else the machine does;
 - before and after each chunk a gauge (below) that tells whether the process had a free core of the right kind. A
   chunk without two undisturbed repetitions that agree within 3% is timed again, for a while;
-- every build run once, then all of them again in the same order (`tools/bench_table.py`, `RUNS`: 2, on Linux 3), on
+- every build run once, then all of them again in the same order (`tools/bench/bench_table.py`, `RUNS`: 2, on Linux 3), on
   Linux once more with fixed addresses, each run with Mathri's objects linked in another order (the first in that of
   the sources, the others in random ones, the same in every bench), then up to three times more the functions of which the best two runs do not agree within 10%; and the
   minimum of the runs. Now and then a function is slow for all of a launch, up to 4.6 times, on an idle machine and by
@@ -143,9 +143,9 @@ around the timing only.
 
 ### Other machines
 
-`tools/bench_table.py OUTDIR` runs on macOS, Linux and Windows (with MinGW-w64), on AArch64 and x86-64. On x86 it
+`tools/bench/bench_table.py OUTDIR` runs on macOS, Linux and Windows (with MinGW-w64), on AArch64 and x86-64. On x86 it
 compiles with `-march=native`, and times only the vector widths that the processor has.
-`tools/doc_tables.py --import OUTDIR --arch NAME` keeps the timings of another machine beside those of the M4.
+`tools/bench/doc_tables.py --import OUTDIR --arch NAME` keeps the timings of another machine beside those of the M4.
 
 ## Mathri
 
@@ -158,9 +158,9 @@ alone, in round-to-nearest. The timings of Cephes, Metallic and pxfm were taken
 on 2026-12-27, those of Mathri from 2026-12-27 to 2026-12-29 (the programs changed since), those of the other libraries on 2026-12-26; those of the 95 special functions
 added later, from `acosd` to `zetaf`, and of the libraries' functions for them, on 2026-12-29.
 
-`tools/bench_table.py OUTDIR` runs the twelve builds (Mathri with and without FMA and the libraries, in four
-modes), and `tools/doc_tables.py --import OUTDIR` puts their timings into the files below, from which
-`tools/site_speed.py` makes the speed page and [the graphs](#the-graphs). The Mathri cells are measured
+`tools/bench/bench_table.py OUTDIR` runs the twelve builds (Mathri with and without FMA and the libraries, in four
+modes), and `tools/bench/doc_tables.py --import OUTDIR` puts their timings into the files below, from which
+`tools/bench/site_speed.py` makes the speed page and [the graphs](#the-graphs). The Mathri cells are measured
 again whenever a program changes; the libraries' cells need not be, and stay comparable as long as the
 machine, its system and the method stay the same.
 
@@ -189,7 +189,7 @@ programs are off the Pareto frontier: slower than a library's function, or anoth
 least as accurate. `.github/workflows/pages.yml` publishes `site/` whenever it or the timings change. To open it from a
 checkout, write its data first:
 
-    tools/site_speed.py && open site/speed/index.html
+    tools/bench/site_speed.py && open site/speed/index.html
 
 * A library stands at the error it claims, or at the largest one measured on these inputs when that is larger or
   it claims nothing; at correct rounding only when it claims that. One with results of the wrong kind is no rival.
@@ -202,7 +202,7 @@ checkout, write its data first:
 
 ## The graphs
 
-`tools/site_speed.py` also draws the graphs of the README and of `docs/` (`tools/speed_svg.py`), into `site/speed/inserts/`. They are
+`tools/bench/site_speed.py` also draws the graphs of the README and of `docs/` (`tools/bench/speed_svg.py`), into `site/speed/inserts/`. They are
 not committed: the pages refer to those that `pages.yml` publishes with the speed page, and need no change when
 the timings do. All are of the FMA build and scalar programs, with logarithmic axes:
 
@@ -212,7 +212,7 @@ the timings do. All are of the FMA build and scalar programs, with logarithmic a
 * `overview.<arch>.svg`: the functions of `mathri.h`, relative to the best library ([README](../README.md#performance)).
 * `configs.<arch>.svg`: [below](#beyond-the-usual-case).
 
-`tools/doc_tables.py` tells which functions with timings no page has a graph of.
+`tools/bench/doc_tables.py` tells which functions with timings no page has a graph of.
 
 ### Beyond the usual case
 
@@ -234,7 +234,7 @@ What a library promises and what a measurement finds are kept apart: a function 
 `accuracy.tsv` need not be correctly rounded (one whose error reaches 0.501 ulp seldom shows it), and only `cr`
 in `claims.tsv` says that its authors hold it to be.
 
-**`claims.tsv`** (`tools/libm_claims.py`) has the errors, in ulps, that the documentation or the source of the
+**`claims.tsv`** (`tools/bench/libm_claims.py`) has the errors, in ulps, that the documentation or the source of the
 library gives, for each mode. `kind` is `cr` (correctly rounded, in this mode), `stated` (a bound or a worst
 case), `tested` (the largest error the authors recorded in their tests, which is no bound: glibc's
 `libm-test-ulps`, in whole ulps, where 0 stands for a function without an entry; LLVM-libc's "1 ULP"; and the
@@ -247,7 +247,7 @@ and which counts as `tested`, and of a few, `pow` among them, nothing. Neither s
 modes. CORE-MATH has no rows: all of its functions are correctly rounded. So is Mathri: the
 names of its functions say it, and the theorems prove it.
 
-**`accuracy.tsv`** (`tests/bench_accuracy.c`, `tools/libm_accuracy.py`) has the errors measured on the
+**`accuracy.tsv`** (`tests/bench_accuracy.c`, `tools/bench/libm_accuracy.py`) has the errors measured on the
 2<sup>18</sup> inputs of each domain above, in the four modes. The error is the distance from the exact value
 (enclosed with [Arb](https://flintlib.org/), at the precision each input takes), not from its rounding, in
 ulps of the exact value: a correctly rounded result is off by up to 0.5 ulp in round-to-nearest and
@@ -275,7 +275,7 @@ Cephes, Metallic and pxfm. The graphs compare speed alone: of these only CORE-MA
 for most of its functions and, in round-to-nearest, Metallic and pxfm for some of its functions promise correct
 rounding, and the errors of GSL and Cephes can be many ulps.
 
-musl, LLVM-libc, GSL, Cephes and CORE-MATH are static libraries that `tools/bench_libs.sh` downloads and builds, with
+musl, LLVM-libc, GSL, Cephes and CORE-MATH are static libraries that `tools/bench/bench_libs.sh` downloads and builds, with
 the same Apple clang, for the same default target and with `-O3`, whatever their own default is, so that they
 differ from Mathri in the source only. It builds Metallic and pxfm, which are written in Rust, with rustc.
 
@@ -358,7 +358,7 @@ log-uniform domain.
 ### Cephes
 
 The [Cephes](https://www.netlib.org/cephes/) library of Stephen L. Moshier, from the archives `cmath`, `single`, `cprob`,
-`ellf`, `bessel`, `misc` and `c9x-complex` of netlib (which carry no version; `tools/bench_libs.sh` has their checksums).
+`ellf`, `bessel`, `misc` and `c9x-complex` of netlib (which carry no version; `tools/bench/bench_libs.sh` has their checksums).
 Every external name gets the prefix `cephes_`, so that its functions call each other and not the system's. `sqrt`
 is the instruction, as its makefile takes assembly for it; `floor`, `frexp` and `ldexp` are Cephes' own, in C.
 Its `mtherr`, which prints a line for every error, is replaced by one that prints nothing. `ANSIC` is defined for
@@ -423,7 +423,7 @@ commit `e762eca9d` for those that changed since (225 and 95); those of the libra
 
 - everything in C and C++ is compiled by clang 22.1.8 with `-march=native` (`znver5`), Metallic and pxfm by rustc 1.99.1 with
   `target-cpu=native`. The libraries have the versions given above, except glibc: 2.35, as Ubuntu built it;
-- of Mathri there are the runs of `tools/bench_table.py`, after which the best two of 160 of the 55,872 cells of the first day, and of
+- of Mathri there are the runs of `tools/bench/bench_table.py`, after which the best two of 160 of the 55,872 cells of the first day, and of
   169 of the 42,080 of the second, still differed by more than 10%. The functions that were suspicious, more than 10% slower than the
   time before or in one directed mode than in another, were also timed in up to four more programs, of the same objects
   [linked in another order](#slow-launches), on the first day after two to three more launches. A cell is the minimum of all of its day;

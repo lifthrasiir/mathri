@@ -14,7 +14,7 @@ Measured as in [timings.md](timings.md). Black dots are the programs of Mathri, 
 
 ### On a cloud x86 machine
 
-The present `mathri_cbrt_cr` with FMA beside the program before it (`mathri_cbrt_cr_int`), in round-to-nearest, **nanoseconds** (not cycles), latency / throughput. These are of a shared virtual machine (Intel Xeon at 2.10 GHz with AVX-512, no cycle counter), not of the M4: compare them with each other only. `tools/bench_table.py` on the same inputs, `-O3 -march=native`, the minimum of six runs, which on this machine differ by up to 1.6 times in latency and 3 times in throughput, so small differences mean nothing.
+The present `mathri_cbrt_cr` with FMA beside the program before it (`mathri_cbrt_cr_int`), in round-to-nearest, **nanoseconds** (not cycles), latency / throughput. These are of a shared virtual machine (Intel Xeon at 2.10 GHz with AVX-512, no cycle counter), not of the M4: compare them with each other only. `tools/bench/bench_table.py` on the same inputs, `-O3 -march=native`, the minimum of six runs, which on this machine differ by up to 1.6 times in latency and 3 times in throughput, so small differences mean nothing.
 
 | Function | GCC 13.3 | Clang 18.1 |
 |---|---|---|
@@ -30,7 +30,7 @@ The present `mathri_cbrt_cr` with FMA beside the program before it (`mathri_cbrt
 
 ### The tiers and `_in` on a cloud x86 machine
 
-The present programs beside those they replaced under the same names, in round-to-nearest, **nanoseconds** (not cycles), latency / throughput, before → now: a shared virtual machine (Intel Xeon at 2.10 GHz with AVX-512, no cycle counter), `-O3 -march=native`, a loop like that of `tools/bench_table.py` over `0 < x ≤ π/2`, the minimum of 21 runs. Compare them with each other only.
+The present programs beside those they replaced under the same names, in round-to-nearest, **nanoseconds** (not cycles), latency / throughput, before → now: a shared virtual machine (Intel Xeon at 2.10 GHz with AVX-512, no cycle counter), `-O3 -march=native`, a loop like that of `tools/bench/bench_table.py` over `0 < x ≤ π/2`, the minimum of 21 runs. Compare them with each other only.
 
 | Function | Program before | GCC 13.3 | Clang 18.1 |
 |---|---|---|---|
@@ -82,7 +82,7 @@ binary64 first, on a normal `x = ±2^(E - 1023)·M`:
 `R` and `G` are the tables of `mathri_cbrtf_cr`. `lam[n]` is what `G[n]`, a binary64, leaves of
 `∛(2^i/R[j])`, relatively: `(G[n]·(1 + lam[n]))³·R[j]` is within `2^-100` of `2^i`, checked by
 `decide +kernel` (`CR/D6Tab.lean`; the pairs, in one table, in `CR/D6Data.lean`, written by
-[`tools/gen_cbrtf.py`](../tools/gen_cbrtf.py)). The sextic is checked on cubes by `interval`:
+[`tools/gen/pow/gen_cbrtf.py`](../tools/gen/pow/gen_cbrtf.py)). The sextic is checked on cubes by `interval`:
 `|(1 + p(t))³ - (1 + t)| ≤ 5·2^-64`.
 
 `P` is within `11.8·2^-64` of `∛x/g - 1` (`dP_err` in `CR/D6Err.lean`). In units of `2^-64`: `4.4`
@@ -180,7 +180,7 @@ mode ([`Mathri/Cbrt/F64/AnyMode/Fn.lean`](../Mathri/Cbrt/F64/AnyMode/Fn.lean), w
 
 The proof splits as the program does. `Mathri.Cbrt.F64.w_red` (`F64/Red.lean`) is the reduction, whatever the
 polynomial: `∛x = g·(1 + W) = g·(1 + lam)·(1 + V)`, with `(1 + W)³` within `2^-51` of `M·R[j]` and `(1 + V)³` within
-`2^-90`. `Mathri/Cbrt/TabPoly.lean` (from [`tools/gen_cbrtf.py`](../tools/gen_cbrtf.py)) checks
+`2^-90`. `Mathri/Cbrt/TabPoly.lean` (from [`tools/gen/pow/gen_cbrtf.py`](../tools/gen/pow/gen_cbrtf.py)) checks
 `(1 + p(t))³` against `1 + t` by `interval`: within `10·2^-31`, `62·2^-43` and `12·2^-58`. Cubes near `1` that
 close make the values as close, by a third (`Mathri.Cbrt.near_of_cube`), and `tabFn_spec` adds the roundings.
 
@@ -204,7 +204,7 @@ The seed is a bit trick: with `ib` the word of `|x|` (as a binary64), `r = bits(
 sampling; `⌊ib/3⌋` is `umulhi(ib, 0x5555555555555556)`, no division). With `d = u - 0.7283` (exact:
 Sterbenz) and a polynomial `P(d) ≈ u^(-2/3)`, `∛x = x·r²·u^(-2/3)`, and the core is `((x·r)·r)·P(d)`: no
 table, no division, no Newton step. The degree `k` of `P` sets the accuracy; the coefficients are
-minimax fits (`tools/gen_cbrt_magic.py`).
+minimax fits (`tools/gen/pow/gen_cbrt_magic.py`).
 
 The fit is certified, not sampled: `F(t) = P(δt)³·(mid + δt)² - 1` is written in Chebyshev form
 (`Mathri.Real.Cheb.cheb_bound`, `Mathri/Real/ChebBound.lean`) and `Σ|φ_j| ≤ ψ` is checked by

@@ -5,7 +5,7 @@
  * The pairs: random words with small n, with n of 32 and of 64 random bits; x a random word and n
  * aimed at a result anywhere in 2^-152 .. 2^130 (overflow and underflow included); x near +-1
  * with large n, and with 2^24 <= |n| aimed inside the range (pownf_tmd's pairs, and the closest
- * one tools/tmd_pownf.c found); small integers and powers of two to integer powers (exact results, also
+ * one tools/tmd/tmd_pownf.c found); small integers and powers of two to integer powers (exact results, also
  * subnormal); subnormal x; the special words with the special integers.
  *
  * Every program of the function runs on every pair, in each mode it is tested in, against one

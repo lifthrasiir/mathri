@@ -131,12 +131,12 @@ directed modes always run that program.
 
 * The Taylor coefficients of `f_n` about a center are moments of `e^(-x(1 - cos t))` (`Mathri/Special/BesselI/Order.lean`),
   enclosed by a recurrence in integers. Each row is a theorem: the generator
-  ([`tools/gen_bessel.py`](../tools/gen_bessel.py)) writes the coefficients and Lean's kernel checks them.
+  ([`tools/gen/bessel/gen_bessel.py`](../tools/gen/bessel/gen_bessel.py)) writes the coefficients and Lean's kernel checks them.
 * For `a ≥ 31` the asymptotic series comes with a bound of its rest (`Mathri/Special/BesselI/Asy.lean`).
 * The value before the last rounding is within `2^-26` relatively (`Mathri/Special/BesselIn/F32/Ker.lean`), and so its
   rounding is one of the two neighbours of the exact value.
 * In binary64 a row's certificate (`Mathri/Special/BesselIn/F64/Cert`, written by
-  [`tools/gen_bessel64.py`](../tools/gen_bessel64.py)) bounds both the polynomial's distance to `f_n` and the rounding errors
+  [`tools/gen/bessel/gen_bessel64.py`](../tools/gen/bessel/gen_bessel64.py)) bounds both the polynomial's distance to `f_n` and the rounding errors
   of its evaluation. `Mathri/Special/BesselIn/F64/{Main,Scaled}.lean` carry the pair through `a^n`, `√a` and `e^a`,
   `Range.lean` covers the overflow of `i0`, `i1`, `i2` and the subnormal results of `i1`, `i1e` and `i2`.
 * In the directed modes a second check of the same rows (`rowsMOK`, `farMOK` of `Mathri/Special/BesselI/F64/{RowM,FarM}.lean`, run

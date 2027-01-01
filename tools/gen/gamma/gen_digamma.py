@@ -1,0 +1,327 @@
+#!/usr/bin/env python3
+"""The table of the binary64 `digamma` (docs/digamma.md) and the data of its checks
+(`Mathri.Special.Digamma.F64.cellOK`, `zeroOK`), and the checks of the zeros of the binary32 one
+(`Mathri.Special.Digamma.F32.poleOK`, `binadeOK`): writes Mathri/Special/Digamma/F64/{Data,Cert/*}.lean and
+Mathri/Special/Digamma/F32/Cert/*.lean.
+
+A row of 16 words serves one of 16 intervals of [2^k, 2^(k+1)), k < 4: c1h, c1l, k0, ..., k7, h0, h1 for the kernel
+of tools/gen/common/erfrow.py, the center c and c - 1. The center is the middle of the interval but for the row with the zero of
+the function, where it is the double next to the zero.
+usage: .venv-win/Scripts/python.exe -X utf8 tools/gen/gamma/gen_digamma.py
+"""
+import math
+import os
+import sys
+from fractions import Fraction as Q
+
+import mpmath as mp
+
+import sys; from pathlib import Path; sys.path.append(str(Path(__file__).resolve().parents[2])); import toolpath  # finds the modules of tools/
+import erfrow as er  # noqa: E402
+from cellfit import fit, word  # noqa: E402
+from erfcell import cheb, dq, put  # noqa: E402
+
+mp.mp.prec = 400
+DIR = 'Mathri/Special/Digamma/F64'
+NS = 'Mathri.Special.Digamma.F64'
+ZERO = 7
+C0 = float(mp.findroot(mp.digamma, 1.4616))
+NT = 14
+CFG = (2 ** 256, 0)
+
+
+def mq(x):
+    return mp.mpf(x.numerator) / x.denominator
+
+
+def center(j):
+    return Q(C0) if j == ZERO else Q(33 + 2 * (j & 15), 32) * 2 ** (j >> 4)
+
+
+def cell(j):
+    """s, u, v, b: z is between (u - v)/2^s and (u + v)/2^s."""
+    if j == ZERO:
+        return 11, 14, 65, 79
+    v = 65 << (j >> 4)
+    return 11, 0, v, v
+
+
+def words(j):
+    c = mq(center(j))
+    s, u, v, b = cell(j)
+    p0, p1 = mp.psi(0, c), mp.psi(1, c)
+    m, r = mp.mpf(u) / 2 ** s, mp.mpf(v) / 2 ** s
+
+    def g(z):
+        return (mp.psi(0, c + z) - p0 - p1 * z) / z ** 2
+    if j == ZERO:
+        # a fit on [m - r, m + r], moved to powers of z
+        n, d = 40, 8
+        xs = [m + r * mp.cos(mp.pi * (2 * k + 1) / (2 * n)) for k in range(n)]
+        from cellfit import _lawson
+        ks, out, todo = [], {}, list(range(d))
+        ys = [g(x) for x in xs]
+        while todo:
+            _, cf = _lawson(xs, ys, [1 / abs(x) for x in xs], todo, 12 if len(todo) > d - 3 else 1)
+            v0 = float(cf[0])
+            ks.append(v0)
+            ys = [y - mp.mpf(v0) * x ** todo[0] for x, y in zip(xs, ys)]
+            todo = todo[1:]
+        h = [0, word(float(p0))]
+    else:
+        k = fit(g, lambda z: mp.mpf(1), r, range(8), npts=20, it=10)
+        ks = [k[n] for n in range(8)]
+        h = er.dd(p0)
+    cc = center(j)
+    return er.dd(p1) + [word(x) for x in ks] + h + [word(float(cc)), word(float(cc - 1)), 0, 0]
+
+
+def comp(s, b, a, p):
+    """`Mathri.Poly.comp`."""
+    if not p:
+        return []
+    q = comp(s, b, a, p[1:])
+    r = [b * x for x in q] + [0]
+    for i, x in enumerate(q):
+        r[i + 1] += a * x
+    r[0] += p[0] * 2 ** (s * (len(p) - 1))
+    return r
+
+
+def up_q(x):
+    return -((-x.numerator) // x.denominator)
+
+
+def cert(j, ws):
+    c = center(j)
+    t = (c.denominator).bit_length() - 1
+    s, u, v, b = cell(j)
+    cm = mq(c)
+    hz = [int(mp.nint(mp.zeta(k, cm) * mp.mpf(2) ** 100)) for k in range(2, NT + 3)]
+    Z, z = hz[:NT], hz[NT]
+    alt = [(-1) ** k * x for k, x in enumerate(Z)]
+    p = [dq(ws[0]) + dq(ws[1])] + [dq(w) for w in ws[2:10]]
+    A = []
+    for k in range(max(len(p), NT)):
+        q = (p[k] if k < len(p) else 0) * 2 ** 160
+        assert Q(q).denominator == 1
+        A.append(int(q) - (2 ** 60 * alt[k] if k < NT else 0))
+    n = len(A) - 1
+    P = [x * 2 ** (n - k) for k, x in enumerate(comp(s, u, v, A))]
+    E1 = up_q(Q(sum(map(abs, cheb(0, 1, P))), 2 ** (s * n + n))) + 1
+    y = int(mp.nint(mp.psi(0, cm) * mp.mpf(2) ** 120))
+    errc = abs(dq(ws[10]) + dq(ws[11]) - Q(y, 2 ** 120)) + Q(1, 2 ** 107)
+    errp = Q(E1, 2 ** 160) + Q(4, 2 ** 64)
+    r = Q(b, 2 ** s)
+    a0 = (b * 2 ** (256 - s), 0, 0, 0, 112)
+    Er, Lm = er.ker2(CFG, a0, ws[:12], 0)
+    E = up_q((Q(Er, 2 ** 256) + errc + r * errp) * 2 ** 100)
+    pab = er.pabs([Q(0)] + p, r)
+    lo = (abs(Q(y, 2 ** 120)) - Q(1, 2 ** 107) - pab - r * errp) * 2 ** 100 // 1
+    if j == ZERO:
+        lo = 0
+    assert E <= 2 ** 44 and Lm <= 2 ** 247 and (j == ZERO or 2 ** 54 * E <= lo), (j, E, Lm, lo)
+    text = (f'⟨{t}, {c.numerator}, {s}, {u}, {v}, {b},\n    [{", ".join(map(str, Z))}],\n    {z}, {E1}, {y}, '
+            f'{Er}, {Lm}, {E}, {lo}⟩')
+    rel = float(mp.log(mq(Q(E, max(lo, 1))), 2)) if lo else None
+    return text, (errc, errp, y, p), rel
+
+
+def zero(ws, info, k, m):
+    """`Mathri.Special.Digamma.F64.zeroOK`."""
+    errc, errp, y, _ = info
+    a = (2 ** (256 - k), 2 ** (255 - k), 0, 0, 52)
+    Er, Lm = er.ker2(CFG, a, ws[:12], 0)
+    lhs = (Q(Er, 2 ** 256) + errc) * 2 ** (k + 1) + errp
+    rhs = Q(1, 2 ** 54) * (Q(m, 2 ** 10) - errp - (Q(abs(y), 2 ** 120) + Q(1, 2 ** 107)) * 2 ** (k + 1))
+    return Er, Lm, lhs, rhs
+
+
+HEAD = '''/-
+Generated by `tools/gen/gamma/gen_digamma.py`; do not edit.
+
+%s
+-/
+module
+
+%s
+
+@[expose] public section
+
+namespace %s
+
+'''
+
+
+# the results of the program on the 7 numbers next to the zero, with FMA and without, the same
+PTS = [13603841463240388543, 13601662459058381203, 13598096035093849807, 13590353881452128736, 4368955352998683580,
+       4375333303951732275, 4378595075059934531]
+
+
+def pts():
+    x0 = word(C0) - 3
+    ys = [int(mp.nint(mp.psi(0, mq(Q(dq(x0 + n)))) * mp.mpf(2) ** 130)) for n in range(7)]
+    o = HEAD % ('The binary64 `digamma` on the 7 numbers next to its zero: the results of the program, computed by the '
+                'kernel\n(`okT`, `okF`), against `ψ` (`near`).',
+                f'public import {NS}.Cells\npublic import {NS}.Data\npublic import Mathri.Special.Digamma.Encl',
+                f'{NS}.Cert.Pts')
+    o += f'open Mathri.F64 Mathri.Erf {NS} FloatLib.Floats\n\nset_option maxRecDepth 100000\n\n'
+    o += f'/-- The first of the numbers. -/\ndef x0 : ℕ := 0x{x0:016x}\n\n'
+    o += '/-- The results. -/\ndef ws : List ℕ := [' + ',\n  '.join(f'0x{w:016x}' for w in PTS) + ']\n\n'
+    o += '/-- `ψ·2^130`. -/\ndef ys : List ℤ := [' + ',\n  '.join(map(str, ys)) + ']\n\n'
+    o += '''/-- The result on the number `n`. -/
+def runN (b : Bool) (n : ℕ) : ℕ :=
+  let x : Binary64 := ExecFloat.Binary.ofNatBits (x0 + n)
+  let r := dK b Data.T x (x - dW Data.T x 12)
+  ExecFloat.Binary.toNatBits (r.1 + r.2)
+
+theorem okT : ∀ n < 7, runN true n = ws.getD n 0 := by decide +kernel
+
+theorem okF : ∀ n < 7, runN false n = ws.getD n 0 := by decide +kernel
+
+theorem near : ∀ n < 7, isFinW (ws.getD n 0) = true ∧ isFinW (x0 + n) = true ∧
+    (dq (x0 + n) = ((2 ^ 52 + (x0 + n) % 2 ^ 52 : ℕ) : ℚ) / 2 ^ 52) ∧
+    psiNear 130 52 (2 ^ 52 + (x0 + n) % 2 ^ 52) 200 100 180 (2 ^ 12) (ys.getD n 0) (2 ^ 14) = true ∧
+    |dq (ws.getD n 0) - ((ys.getD n 0 : ℤ) : ℚ) / 2 ^ 130| + 1 / 2 ^ 116 ≤
+      1 / 2 ^ 53 * (|((ys.getD n 0 : ℤ) : ℚ) / 2 ^ 130| - 1 / 2 ^ 116) := by decide +kernel
+
+'''
+    o += f'end {NS}.Cert.Pts\n'
+    put(f'{DIR}/Cert/Pts.lean', o)
+
+
+def neg32():
+    """The checks of `Mathri.Special.Digamma.F32.poleOK` and `binadeOK`."""
+    mp.mp.prec = 120
+    NS32 = 'Mathri.Special.Digamma.F32'
+    D32 = 'Mathri/Special/Digamma/F32'
+
+    def f(a):
+        return mp.psi(0, 1 + a) + mp.pi * mp.cot(mp.pi * (a - mp.floor(a)))
+
+    def z(m, t):
+        return int(mp.nint(mp.psi(0, 1 + mp.mpf(m) / 2 ** t) * 2 ** 48))
+
+    def tri(c):
+        return f'({c[0]}, {c[1]}, {c[2]})'
+
+    def mod(name, doc, body):
+        put(f'{D32}/Cert/{name}.lean', HEAD % (doc, f'public import {NS32}.Low', f'{NS32}.Cert.{name}') +
+            f'open {NS32}\n\nset_option maxRecDepth 100000\n\n' + body + f'end {NS32}.Cert.{name}\n')
+    LOW = mp.mpf(2) ** -28
+    PER = 64
+    for q in range(512 // PER):
+        L = []
+        for n in range(q * PER, q * PER + PER):
+            t = 23 - (n.bit_length() - 1) if n else 24
+            lo, hi = n * 2 ** t + 1, (n + 1) * 2 ** t - 1
+            while hi - lo > 1:
+                mid = (lo + hi) // 2
+                if f(mp.mpf(mid) / 2 ** t) > 0:
+                    lo = mid
+                else:
+                    hi = mid
+            assert f(mp.mpf(lo) / 2 ** t) > LOW and f(mp.mpf(hi) / 2 ** t) < -LOW
+            L.append((lo, z(lo, t), z(hi, t)))
+        mod(f'Pole{q}', f'The zeros of `digamma` between `-{q * PER + PER}` and `-{q * PER}` against the binary32 grid.',
+            'def L : List (ℕ × ℤ × ℤ) :=\n  [' + ',\n    '.join(map(tri, L)) + ']\n\n'
+            f'theorem ok : ∀ i < {PER}, poleOK ({q * PER} + i) (L.getD i (0, 0, 0)) = true := by decide +kernel\n\n')
+    data = {}
+    for e in range(9, 23):
+        t = 23 - e
+        T = 2 ** t
+        a0, a1 = 2 ** e, 2 ** (e + 1) - 1
+        j1 = max([j for j in range(1, T) if f(a0 + mp.mpf(j) / T) > 0] + [0])
+        j2 = min([j for j in range(1, T) if f(a1 + mp.mpf(j) / T) < 0] + [T])
+        L = []
+        for j in range(j1 + 1, j2):
+            lo, hi = a0 - 1, a1 + 1
+            while hi - lo > 1:
+                mid = (lo + hi) // 2
+                if f(mid + mp.mpf(j) / T) < 0:
+                    lo = mid
+                else:
+                    hi = mid
+            assert lo < a0 or f(lo + mp.mpf(j) / T) < -LOW
+            assert hi > a1 or f(hi + mp.mpf(j) / T) > LOW
+            L.append((lo, z(lo * T + j, t), z(hi * T + j, t)))
+        print('digammaf: binade', e, len(L))
+        data[e] = (j1, j2, z(a0 * T + j1, t), z(a1 * T + j2, t), L)
+    for name, es in (('Frac9', [9]), ('Frac10', [10]), ('Frac', range(11, 23))):
+        body = ''
+        for e in es:
+            j1, j2, z1, z2, L = data[e]
+            body += (f'def L{e} : List (ℕ × ℤ × ℤ) :=\n  [' + ',\n    '.join(map(tri, L)) + ']\n\n'
+                     f'theorem ok{e} : binadeOK {e} {j1} {j2} ({z1}) ({z2}) L{e} = true := by decide +kernel\n\n')
+        mod(name, f'The zeros of `digamma` between `-2^{es[-1] + 1}` and `-2^{es[0]}` against the binary32 grid.', body)
+    mp.mp.prec = 400
+
+
+def main():
+    neg32()
+    T = []
+    for j in range(64):
+        T += words(j)
+    body = ',\n    '.join(', '.join(f'0x{w:016x}#64' for w in T[i:i + 4]) for i in range(0, len(T), 4))
+    put(f'{DIR}/Data.lean', HEAD % (
+        'The table of the binary64 `digamma` (`Mathri.Special.Digamma.F64.dgF`): 64 rows of 16 words.',
+        'public import Mathri.IR', 'Mathri.Special.Digamma.F64.Data') +
+        f'def T : List (BitVec 64) :=\n  [{body}]\n\nend Mathri.Special.Digamma.F64.Data\n')
+    PER = 8
+    worst = 0
+    for n in range(64 // PER):
+        o = HEAD % (f'The checks of the rows {n * PER} to {n * PER + PER - 1} of the table of the binary64 `digamma`.',
+                    'public import Mathri.Special.Digamma.F64.Row\npublic import Mathri.Special.Digamma.F64.Data\n'
+                    'public import Mathri.Erf.F64.Row.Fn',
+                    f'Mathri.Special.Digamma.F64.Cert.Rows{n}')
+        o += 'open Mathri.Erf Mathri.Special.Digamma.F64\n\nset_option maxRecDepth 100000\n\n'
+        for j in range(n * PER, n * PER + PER):
+            ws = T[16 * j:16 * j + 16]
+            tx, info, rel = cert(j, ws)
+            o += f'def C{j} : RowCert := {tx}\n\n'
+            W = f'(rowW Data.T (BitVec.ofNat 32 {j} <<< 4) (BitVec.ofNat 32 {j} <<< 4))'
+            A = [f'(rwAt Data.T (BitVec.ofNat 32 {j} <<< 4) {i})' for i in (12, 13)]
+            if j != ZERO:
+                worst = max(worst, rel) if worst else rel
+                o += f'theorem ok{j} : cellOK {j} {W}\n    {A[0]} {A[1]} C{j} = true := by decide +kernel\n\n'
+            else:
+                p = info[3]
+                b, s = cell(j)[3], cell(j)[0]
+                m = int((p[1 - 1] - Q(b, 2 ** s) * er.pabs(p[1:], Q(b, 2 ** s))) * 2 ** 10)
+                print('slope', m / 1024)
+                o += f'theorem ok{j} : rowOK {W} C{j} = true := by decide +kernel\n\n'
+                o += f'theorem rng{j} : rngOK {j}\n    {A[0]} {A[1]} C{j} = true := by decide +kernel\n\n'
+                o += f'theorem slope{j} : slopeOK {W} C{j} {m} = true := by decide +kernel\n\n'
+                zs = []
+                for k in range(4, 60):
+                    Er, Lm, l, r = zero(ws, info, k, m)
+                    if l > r:
+                        print('zero: checks for k = 4 to', k - 1)
+                        break
+                    zs.append((Er, Lm))
+                o += '/-- The bounds of the rounding errors for `k = 4, 5, …`. -/\n'
+                o += 'def zs : List (ℕ × ℕ) :=\n  [' + ',\n    '.join(f'({a}, {b})' for a, b in zs) + ']\n\n'
+                o += (f'theorem zok : ∀ i < {len(zs)}, zeroOK {W} C{j} {m} (i + 4) (zs.getD i (0, 0)).1 '
+                      '(zs.getD i (0, 0)).2 = true := by decide +kernel\n\n')
+        o += f'end Mathri.Special.Digamma.F64.Cert.Rows{n}\n'
+        put(f'{DIR}/Cert/Rows{n}.lean', o)
+    imps = '\n'.join(f'public import {NS}.Cert.Rows{n}' for n in range(64 // PER))
+    o = HEAD % ('The checks of the rows of the table of the binary64 `digamma`, together.',
+                f'public import {NS}.Cells\n' + imps, f'{NS}.Cert')
+    o += f'open {NS}\n\n'
+    o += 'private theorem reg {j : ℕ} {ws : List ℕ} {a b : ℕ} {C : RowCert} (h : cellOK j ws a b C = true) :\n'
+    o += '    rowOK ws C = true ∧ rngOK j a b C = true ∧ (j ≠ 7 → 2 ^ 54 * C.E ≤ C.lo) := by\n'
+    o += '  simp only [cellOK, Bool.and_eq_true, decide_eq_true_eq] at h\n  exact ⟨h.1.1, h.1.2, fun _ => h.2⟩\n\n'
+    o += 'theorem rows_ok : RowsOK Data.T := by\n  intro j hj\n  match j, hj with\n'
+    for j in range(64):
+        n = j // PER
+        o += (f'  | {j}, _ => exact ⟨Rows{n}.C{j}, ' + (f'Rows{n}.ok{j}, Rows{n}.rng{j}, fun h => absurd rfl h⟩\n' if j == ZERO
+                                                       else f'reg Rows{n}.ok{j}⟩\n'))
+    o += '  | _ + 64, h => exact absurd h (by omega)\n\n'
+    o += f'end {NS}.Cert\n'
+    put(f'{DIR}/Cert.lean', o)
+    pts()
+    print('worst regular row: error 2^%.2f of the value' % worst)
+
+
+main()

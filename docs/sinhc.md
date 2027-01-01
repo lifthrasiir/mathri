@@ -41,7 +41,7 @@ no axiom (`Mathri.Special.Sinhc.F32.shcFmaFn_spec`, and `shcFn_spec` for the FMA
 
 Both run the binary64 `mathri_sinhc_p0` below on the exact binary64 `x` and round once
 (`Mathri/Special/Sinhc/F32/CR/Fn.lean`, `Mathri/Special/Sinhc/F32/IN/Fn.lean`). Its result is within `2^-52` relatively, so that it
-rounds as `sinh(x)/x` does unless that lies this close to a rounding boundary. `tools/tmd_sinhcf.c` has decided with
+rounds as `sinh(x)/x` does unless that lies this close to a rounding boundary. `tools/tmd/tmd_sinhcf.c` has decided with
 MPFR, for each of the 171,698,926 binary32 `x` from `2^-14` to the overflow threshold, whether it does: the axioms
 `Mathri.TMD.sinhcf_tmd` and `sinhcf_in_tmd` (`Mathri/Special/Sinhc/F32/CR/TMD.lean`) state the outcome, with the exceptions
 listed.

@@ -13,7 +13,7 @@ Measured as in [timings.md](timings.md). Black dots are the programs of Mathri, 
 
 ### On a cloud x86 machine
 
-The present scalar `_cr` with FMA beside the program before it, in round-to-nearest, **nanoseconds** (not cycles), latency / throughput. These are of a shared virtual machine (Intel Xeon at 2.3 GHz, no cycle counter), not of the M4: compare them with each other only. `tools/bench_table.py` with its inputs, Clang 18.1, `-O3 -march=native`, the minimum of five runs, which on this machine differ by up to 2.2 times.
+The present scalar `_cr` with FMA beside the program before it, in round-to-nearest, **nanoseconds** (not cycles), latency / throughput. These are of a shared virtual machine (Intel Xeon at 2.3 GHz, no cycle counter), not of the M4: compare them with each other only. `tools/bench/bench_table.py` with its inputs, Clang 18.1, `-O3 -march=native`, the minimum of five runs, which on this machine differ by up to 2.2 times.
 
 | Function | CORE-MATH | `_cr`, before | `_cr` |
 |---|---|---|---|
@@ -78,7 +78,7 @@ Within 2<sup>27</sup> ulp, with FMA: one division, one polynomial and no table (
 
 `-1/a` is computed for every `a` and then chosen or not, so the division does not wait for the comparison. `_p0` in scalar code is as fast on the inputs of the tables but not where `a` is as often below its table as on it: there its branch is mispredicted, and `_p27` has none.
 
-`F` is the polynomial of `atan_p27` with `1/π` in the coefficients, written by [`tools/gen_asinpi64_poly.py`](../tools/gen_asinpi64_poly.py) (`foldK_ok`, no axiom). The `_p4`, `_p13` and `_p28` with FMA before it, `atan`'s cores times `RN(1/π)` (`Mathri/Atanpi/F64/PnFn.lean`, `PnMul.lean`, `tools/gen_atanpi64_pn.py`), are work versions: `_p0` is faster than the first two in every cell.
+`F` is the polynomial of `atan_p27` with `1/π` in the coefficients, written by [`tools/gen/atrig/gen_asinpi64_poly.py`](../tools/gen/atrig/gen_asinpi64_poly.py) (`foldK_ok`, no axiom). The `_p4`, `_p13` and `_p28` with FMA before it, `atan`'s cores times `RN(1/π)` (`Mathri/Atanpi/F64/PnFn.lean`, `PnMul.lean`, `tools/gen/atrig/gen_atanpi64_pn.py`), are work versions: `_p0` is faster than the first two in every cell.
 
 ## `mathri_atanpi_cr`
 
@@ -98,7 +98,7 @@ The scalar program with FMA runs the first stage of `atan_cr` ([atan.md](atan.md
     ph = zh·K,  pl = fma(zh, K, -ph),  (s, e) = Fast2Sum(Th[j], ph)
     L = fma(zh·S, P(S), fma(R·K, res, fma(zh, Kl, Tl[j]) + pl)) + e
 
-The error bounds and the constants of the test are `atan`'s, and so is the share of the inputs that fail it (0.012%). [`tools/gen_atanpi64_z.py`](../tools/gen_atanpi64_z.py) writes the table, which Lean checks against `atan`'s times a rational within `2^-128` of `1/π` (`Mathri/Atanpi/F64/CR/ZTab.lean`). The theorem is `Mathri.Atanpi.F64.CR.ZGen.cr`. The public scalar program is that one with `x/π` for `2^-950 ≤ |x| < 2^-32`, by a rounding test, and `±1/2` for `|x| ≥ 2^54` in front of the slow path (`Mathri/Atanpi/F64/CR/Trivial.lean`, `Mathri.Atanpi.F64.CR.QuickInst.atanpi_cr`; [optimizing.md](optimizing.md#inputs-of-every-magnitude)). The SPMD versions run the program without this block; the lanes outside its range run the program above together, as a vector function out of line (`Mathri.Emit.Vec.vecRest`), not one by one.
+The error bounds and the constants of the test are `atan`'s, and so is the share of the inputs that fail it (0.012%). [`tools/gen/atrig/gen_atanpi64_z.py`](../tools/gen/atrig/gen_atanpi64_z.py) writes the table, which Lean checks against `atan`'s times a rational within `2^-128` of `1/π` (`Mathri/Atanpi/F64/CR/ZTab.lean`). The theorem is `Mathri.Atanpi.F64.CR.ZGen.cr`. The public scalar program is that one with `x/π` for `2^-950 ≤ |x| < 2^-32`, by a rounding test, and `±1/2` for `|x| ≥ 2^54` in front of the slow path (`Mathri/Atanpi/F64/CR/Trivial.lean`, `Mathri.Atanpi.F64.CR.QuickInst.atanpi_cr`; [optimizing.md](optimizing.md#inputs-of-every-magnitude)). The SPMD versions run the program without this block; the lanes outside its range run the program above together, as a vector function out of line (`Mathri.Emit.Vec.vecRest`), not one by one.
 
 Nearly half of the binary64 numbers are tiny, and in SPMD code the accurate path is called lane by lane. So for `2^-1018 ≤ |x| < 2^-32` `x/π` comes first (`Mathri/Atanpi/F64/TnFn.lean`, `TnSpec.lean`), in the branch of the tiny inputs alone:
 

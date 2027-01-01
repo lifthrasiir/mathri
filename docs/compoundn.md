@@ -313,7 +313,7 @@ fail, with no axiom, and does not fail on `CompoundnNF64`: where `1 + x` is a bi
 > `2^-60·2^1024` from `2^1024`.
 
 An even `n` and a small `n` reduce to `pow_in_tmd`; the others do not stay in the range of binary64
-there. `tools/tmd_over64.c` decides the axiom: for a fixed `n`, `b ↦ b^n` increases, so the two
+there. `tools/tmd/tmd_over64.c` decides the axiom: for a fixed `n`, `b ↦ b^n` increases, so the two
 53-bit numbers around `2^(1024/n)` suffice. The closest case is at `2^-55.96·2^1024` (`n = 161`,
 `b = 0x1.489d15e9a9cdep+6`).
 

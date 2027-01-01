@@ -59,7 +59,7 @@ and the size of `th` decides, for `D = -1`, or `D = +1` where `x < 0` and `y` is
 * **The middle** (`F64/Mid.lean`): `k + D·2^-ie` is a 2Sum, exact. From `|th| = 1/8` on the sum cancels at most four
   bits, which the kernel has to spare. `D = +1` takes this path for every `|th| < 64`.
 * **Near 0** (`F64/Near.lean`): `p + q ≈ (th + tl)·log 2` within `2^-59·|p|`, then the Taylor series of
-  `e^t - 1`, its coefficients rounded to binary64 (`tools/gen_powm1.py`). Everything after `p` is below `p/16`, and
+  `e^t - 1`, its coefficients rounded to binary64 (`tools/gen/pow/gen_powm1.py`). Everything after `p` is below `p/16`, and
   the sum rounds a value within half an ulp of the result (`near_spec`, with the rounding-error checker
   `Mathri.IR.SL`).
 * **Tiny exponents** (`F64/Tiny.lean`), out of line: `g + d ≈ log|x|` within `2^-63`. `e^(y·log|x|) - 1` is `y` times

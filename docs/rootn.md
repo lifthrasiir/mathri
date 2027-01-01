@@ -152,7 +152,7 @@ limbs (160 bits). It then compares them with a margin of `2^24` units, that is `
   the comparison, before the short cut for `n = 1` (see the directed rounding section).
 
 The axiom `Mathri.TMD.rootnf_tmd` (`Mathri/Rootn/F32/CR/TMD.lean`) is decided by
-`tools/tmd_rootnf.c`:
+`tools/tmd/tmd_rootnf.c`:
 - It runs over every binary32 midpoint `m` and both signs of `n`, while `m^n` stays in
   `[2^-150, 2^128]`: 107,410,488,974 pairs, with the largest `|n|` 3,488,723,938.
 - For `|n| ≥ 2^32` no axiom is needed: the root rounds to `1`.
@@ -187,7 +187,7 @@ same core with an enclosing tail (`rfTailIn_spec`), on `g = RN32(E)`:
 
 The axiom `Mathri.TMD.rootnf_in_tmd` (`Mathri/Rootn/F32/IN/TMD.lean`) is `rootnf_tmd` with binary32
 values in place of the midpoints: every binary32 is `x^(1/n)` or more than `2^-100·x^(1/n)` from
-it. `tools/tmd_rootnf.c in` decides it:
+it. `tools/tmd/tmd_rootnf.c in` decides it:
 - 98,548,800,047 pairs.
 - 12,142,435 were checked with MPFR, of which 278,813 are exact.
 - None of the others is within `2^-100`; the closest is `2^-88.59`, at `x = 0x1.ae6b22p-52`,
@@ -225,7 +225,7 @@ quotient's satisfy (`Mathri.Pow.pcBody_crB`, `pcBodyIn_inB`).
 decides, its word is `RN(2^X)` (`ddRound_spec`; `ddRoundIn_spec` for the cell). The kernels are
 those of `compoundn` and `pow` (`Mathri/Log2/F64/Dd`, `Mathri/Exp2/F64/Dd`, `Mathri/F64/Dd`): the
 reductions and tables of the fast paths of `log2` and `exp2`, with double-double Horner steps and
-the coefficients of `tools/gen_dd64.py`.
+the coefficients of `tools/gen/log/gen_dd64.py`.
 
 **The integer path** (`Mathri/Rootn/F64/CR/Acc.lean`), where the mid path does not decide: `pow`'s
 accurate logarithm and exponential in fixed point, with `log2|x|/n` through a 9-limb reciprocal of

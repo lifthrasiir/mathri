@@ -70,6 +70,6 @@ The IR and the printer (`Mathri/IR*`, `Mathri/Emit/`, `MathriEmit.lean`, `c/prel
 
 ## Estimates for the M4 and for Zen 5
 
-`tools/m4est.py exp_in exp_p0:4` estimates the M4 cycles of programs of `c/`, and with `--new FILE.c` of ones `tools/emit1.py` printed, by the core model of `tools/m4cyc`; its header says how far it can be trusted. Compare a new program with the estimate of the old one, take differences under 10% for none, and keep measured cells only in the tables.
+`tools/bench/m4est.py exp_in exp_p0:4` estimates the M4 cycles of programs of `c/`, and with `--new FILE.c` of ones `tools/emit1.py` printed, by the core model of `tools/bench/m4cyc`; its header says how far it can be trusted. Compare a new program with the estimate of the old one, take differences under 10% for none, and keep measured cells only in the tables.
 
-`tools/zen5est.py` does the same for a Ryzen 7 9700X (`tools/zen5cyc`), with `--no-fma` for the FMA-free build and `--log` for log-uniform inputs, and shows the measured cell of `docs/timings` beside each estimate.
+`tools/bench/zen5est.py` does the same for a Ryzen 7 9700X (`tools/bench/zen5cyc`), with `--no-fma` for the FMA-free build and `--log` for log-uniform inputs, and shows the measured cell of `docs/timings` beside each estimate.
