@@ -156,7 +156,7 @@ It rests on `Mathri.TMD.exp_tmd` in [`Mathri/Exp/F64/CR/TMD.lean`](../Mathri/Exp
     lo = t + fma(t, q, -w)
     hi = t + fma(t, q, w)
 
-When `hi` is the next binary64 after `lo`, in the same binade, e<sup>x</sup> lies strictly between them, with no axiom (`Mathri.F64.nbr_tq`). For an `x` below 2<sup>-53</sup>, the ends are those next to 1, by the sign of `x`. When the test cannot tell (about 1% of the inputs) it calls the program below (`Mathri.Exp.F64.IN.Inst.full`), which alone rests on the axiom, one lane at a time; for the inputs out of range, that program's vector code.
+When `hi` is the next binary64 after `lo`, in the same binade, e<sup>x</sup> lies strictly between them, with no axiom (`Mathri.F64.nbr_tq`). For a tiny `x` and for one past the overflow or the underflow, the ends are constants chosen by selects, by the size and the sign of `x` ([`Mathri/F64/OuterIn.lean`](../Mathri/F64/OuterIn.lean), [optimizing.md](optimizing.md#inputs-of-every-magnitude)). When the test cannot tell (about 1% of the inputs) it calls the program below (`Mathri.Exp.F64.IN.Inst.full`), which alone rests on the axiom, one lane at a time; for the inputs out of range, that program's vector code.
 
 The test runs on `t` scaled to `[1, 2)`, and the exponent is added to the words of the ends as an integer ([`Mathri/Exp2/F64/Scaled.lean`](../Mathri/Exp2/F64/Scaled.lean)). On `t` itself `t·q` and `w` were subnormal for the smallest results, and in a vector also in the lanes out of range, at a hundred cycles or more each on x86-64. For `t = 2^k` and `q < 0` the value lies in the binade below, and `w` is half its unit (`nbrHalfR` in [`Mathri/F64/Nbr.lean`](../Mathri/F64/Nbr.lean)).
 

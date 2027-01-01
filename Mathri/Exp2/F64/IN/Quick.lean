@@ -10,7 +10,7 @@ The binary64 `exp2_in` with a fast path: the kernel of the first stage of `mathr
     else rest(x)
 
 `slow` is a whole `exp2_in`, called cold, on about 1% of the inputs, and `rest` the same with a branch
-for a tiny `x` (`Mathri.Exp2.tinyIn`). The fast path needs no axiom. Below `-958`, `w` would not be normal.
+for a tiny `x` and a huge one (`Mathri.Exp2.outerIn`). The fast path needs no axiom. Below `-958`, `w` would not be normal.
 `exp_in`, `exp10_in` and the FMA-free versions run to the ends of the normal range on `t` scaled to
 `[1, 2)` (`Mathri.Exp2.F64.Scaled`); here, on a kernel of fewer operations, the scaling costs scalar
 code more than a tenth of its throughput.

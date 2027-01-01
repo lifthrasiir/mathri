@@ -133,7 +133,7 @@ It rests on `Mathri.TMD.exp2_tmd` in [`Mathri/Exp2/F64/CR/TMD.lean`](../Mathri/E
 
 ## Interval version
 
-With FMA and for `|x| < 958`, `mathri_exp2_in` runs the kernel of [`cr`'s first stage](#the-first-stage) and the neighbour test, as `mathri_exp_in` does ([exp.md](exp.md#interval-version); `Mathri/Exp2/F64/IN/Quick.lean`). Without FMA it does the same on the FMA-free first stage, for `|x| < 1012` and on `t` scaled to `[1, 2)` (`IN.NoFma.certified`). Below 1.4375·2<sup>-53</sup> the ends are those next to 1. Where the test cannot tell it calls the program below, one lane at a time, and out of range that program's vector code.
+With FMA and for `|x| < 958`, `mathri_exp2_in` runs the kernel of [`cr`'s first stage](#the-first-stage) and the neighbour test, as `mathri_exp_in` does ([exp.md](exp.md#interval-version); `Mathri/Exp2/F64/IN/Quick.lean`). Without FMA it does the same on the FMA-free first stage, for `|x| < 1012` and on `t` scaled to `[1, 2)` (`IN.NoFma.certified`). For a tiny `x` and for one past the overflow or the underflow, the ends are constants chosen by selects, as in `mathri_exp_in`. Where the test cannot tell it calls the program below, one lane at a time, and out of range that program's vector code.
 
 `mathri_exp2_in` (`Mathri/Exp2/F64/IN/`, theorem `Mathri.Exp2.F64.IN.Gen.certified`) returns an enclosure `[lo, hi]` of 2<sup>x</sup> with no finite binary64 strictly inside (`Exp2Spec64In`). It runs the kernel and the accurate path of `mathri_exp2_cr` without their last rounding: each returns a binary64 `c` and a word `e` whose sign is that of 2<sup>x</sup> - `c`, and the ends are `endsF(c, e)` (`Mathri/F64/Interval.lean`): `[c, c]` for `e = 0`, otherwise `c` and its neighbour on the side of `e`.
 

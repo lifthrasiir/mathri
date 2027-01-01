@@ -3222,6 +3222,7 @@ public import Mathri.Expm1.F64.IN.Fn
 public import Mathri.Expm1.F64.IN.Gen
 public import Mathri.Expm1.F64.IN.LinAcc
 public import Mathri.Expm1.F64.IN.Near
+public import Mathri.Expm1.F64.IN.Outer
 public import Mathri.Expm1.F64.IN.Poly
 public import Mathri.Expm1.F64.IN.Spec
 public import Mathri.Expm1.F64.IN.TMD
@@ -3440,6 +3441,8 @@ public import Mathri.F64.NbrS
 public import Mathri.F64.Near
 public import Mathri.F64.Normal
 public import Mathri.F64.Ops
+public import Mathri.F64.OuterIn
+public import Mathri.F64.OuterSgn
 public import Mathri.F64.Ovf
 public import Mathri.F64.PiDist
 public import Mathri.F64.Scale
@@ -5556,6 +5559,7 @@ public import Mathri.Sinh.F64.IN.GenTanh
 public import Mathri.Sinh.F64.IN.Hyp
 public import Mathri.Sinh.F64.IN.Inst
 public import Mathri.Sinh.F64.IN.Near
+public import Mathri.Sinh.F64.IN.Outer
 public import Mathri.Sinh.F64.IN.NoFma.GenCosh
 public import Mathri.Sinh.F64.IN.NoFma.GenSinh
 public import Mathri.Sinh.F64.IN.NoFma.GenTanh

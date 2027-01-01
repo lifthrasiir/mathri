@@ -9,6 +9,7 @@ module
 public import Mathri.Exp2.F64.CR.QuickHData
 public import Mathri.Sinh.F64.IN.Hyp
 public import Mathri.Sinh.F64.IN.Inst
+public import Mathri.Sinh.F64.IN.Outer
 public import Mathri.Sinh.F64.Small
 
 @[expose] public section
@@ -20,13 +21,13 @@ open Mathri.Sinh Mathri.Exp2.F64.CR
 /-- The program from `1/16` up. -/
 def main : Mathri.IR.Fn1DI := sinhInQFn true QuickHData.H512 Inst.sinh_in.fn "sinh_in_full" "mathri_sinh_in"
 
-/-- `x` and its neighbour below `2^-27`, then the earlier program. -/
-def tail : Mathri.IR.Fn1DI := tinyInFn Inst.sinh_in.fn "sinh_in_full" "mathri_sinh_in"
+/-- The ends at once below `2^-27` and from 712 up, then the earlier program. -/
+def tail : Mathri.IR.Fn1DI := sinhOuterFn Inst.sinh_in.fn "sinh_in_full" "mathri_sinh_in"
 
 def certified : CertifiedSinhIn where
   fn := smallInFn .sinh wQuickLoS wWideHi main tail "sinh_in_tail" "mathri_sinh_in"
   theorem_ := "Mathri.Sinh.F64.IN.GenSinh.certified"
   sound := smallSinhIn_spec (sinhInQFn_spec true QuickHData.tabOK QuickHData.shortOK Inst.sinh_in.sound _ _)
-    (tinySinhIn_spec Inst.sinh_in.sound _ _) _ _
+    (sinhOuterFn_spec Inst.sinh_in.sound _ _) _ _
 
 end Mathri.Sinh.F64.IN.GenSinh

@@ -80,7 +80,7 @@ private theorem c_loAbs : wLoAbsE.toNat = 0x4042b708872320e2 := rfl
 private theorem c_s : (0x8000000000000000#64).toNat = 2 ^ 63 := rfl
 
 /-- `e^x - 1 ≥ 2^1024` from `0x1.62e42fefa39fp9` up. -/
-private theorem em_big {v : ℝ} (h : 6243314768165360 / 2 ^ 43 ≤ v) : 2 ^ 1024 ≤ Real.exp v - 1 := by
+theorem em_big {v : ℝ} (h : 6243314768165360 / 2 ^ 43 ≤ v) : 2 ^ 1024 ≤ Real.exp v - 1 := by
   have hl := Mathri.Real.ln2_mem.2
   have h1 : 1024 * Real.log 2 + 1 / 2 ^ 44 ≤ v := by
     have : (1024 * Mathri.Real.ln2Hi + 1 / 2 ^ 44 : ℚ) ≤ 6243314768165360 / 2 ^ 43 := by
@@ -101,7 +101,7 @@ private theorem em_big {v : ℝ} (h : 6243314768165360 / 2 ^ 43 ≤ v) : 2 ^ 102
 
 set_option maxRecDepth 10000 in
 /-- `-1 + 2^-53` truncates `e^x - 1` from `-0x1.2b708872320e2p+5` down. -/
-private theorem em_lo_trunc {v : ℝ} (h : v ≤ -emLoT) :
+theorem em_lo_trunc {v : ℝ} (h : v ≤ -emLoT) :
     TruncOK (d64 wM1Z) (Real.exp v - 1) := by
   have hadj : adjW 0xbff0000000000000 0xbfefffffffffffff = true := by decide
   have o1 := of_decodes (w := 0xbff0000000000000) (q := -1) (by decide +kernel)

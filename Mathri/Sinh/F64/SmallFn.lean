@@ -99,12 +99,6 @@ def tinyFn (slow : Fn1D) (slowName name : String) : Fn1D :=
   ⟨name, .ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word wSmallLo))
     (.flag .underflow (v# 0) (v# 0)) (slow.far slowName (v# 0))⟩
 
-/-- The same for an interval program: `x` and its neighbour away from 0, on the side of `sinh`. -/
-def tinyInFn (slow : Fn1DI) (slowName name : String) : Fn1DI :=
-  ⟨name, .ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word wSmallLo))
-    (.note (.rem "|x| < 2^-27: the value lies just beyond x, away from 0") <|
-      .let_ "c" (v# 0) (.let_ "e" (.bits64 (v# 0)) endsSIR)) (slow.far slowName (v# 0))⟩
-
 /-- The test of `tinyFn`. -/
 def tinyShellF {α : Type} (tiny slow : Binary64 → α) (x : Binary64) : α :=
   if (absW x).toNat < wSmallLo.toNat then tiny x else slow x
@@ -114,13 +108,6 @@ theorem tinyFn_run (slow : Fn1D) (slowName name : String) (x : Binary64) :
   unfold tinyFn tinyShellF Fn1D.far Fn1D.run Exp.eval
   simp only [Exp.evalP, Env.get, decide_eq_true_eq]
   rfl
-
-theorem tinyInFn_run (slow : Fn1DI) (slowName name : String) (x : Binary64) :
-    (tinyInFn slow slowName name).run x = tinyShellF (fun x =>
-      endsSF x (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x))) slow.run x := by
-  unfold tinyInFn tinyShellF Fn1DI.run
-  simp only [Exp.eval, Exp.evalP, Env.get, decide_eq_true_eq]
-  split_ifs <;> first | (rw [endsSIR_eval]) | rfl
 
 /-- `quickShellIR` with `c` in place of `x` on the lanes `fast` does not answer. The value is the same
 (`maskShellIR_eval`), but a vector no longer multiplies the subnormal numbers and squares of tiny ones

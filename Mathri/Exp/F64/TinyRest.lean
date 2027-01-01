@@ -1,5 +1,5 @@
 /-
-What `exp_cr` and `exp_in` run outside their fast path (`Mathri.Exp2.tinyCR`, `tinyIn`) keeps the
+What `exp_cr` and `exp_in` run outside their fast path (`Mathri.Exp2.tinyCR`, `outerIn`) keeps the
 promise of the program `slow` they call.
 -/
 module
@@ -43,27 +43,21 @@ theorem tinyCR_spec {slow : Fn1D} (hS : ExpSpec64CR slow.run) (nm : String) :
 /-- The word below which `x` is tiny for `in`: `2^-53`. -/
 def wTinyIE : BitVec 64 := 0x3ca0000000000000#64
 
-private theorem wordAbs_in : wordAbs (0x3ca0000000000000#64).toNat = 1 / 2 ^ 53 := by
-  change wordAbs 0x3ca0000000000000 = _
-  unfold wordAbs; norm_num
+/-- The word of `|x|` from which the result is out of range. -/
+def wHugeE : ℕ := 0x4087500000000000
 
-/-- An input that is not tiny for `in`. -/
-private theorem not_tinyI {x : Binary64} (h : Fin64 x → 1 / 2 ^ 53 ≤ |val x|) : ¬ tinyT wTinyIE x := fun ht => by
-  obtain ⟨hf, hl⟩ := tinyT_lt (by decide) (by decide) wordAbs_in ht
-  exact absurd (h hf) (not_le.2 hl)
-
-theorem tinyIn_spec {slow : Fn1DI} (hS : ExpSpec64In slow.run) (nm : String) :
-    ExpSpec64In (tinyIn wTinyIE slow nm).run := by
+theorem outerIn_spec {slow : Fn1DI} (hS : ExpSpec64In slow.run) (nm : String) :
+    ExpSpec64In (outerIn wTinyIE.toNat wHugeE slow nm).run := by
   obtain ⟨hin, hnan, hinf, hninf⟩ := hS
-  have hslow : ∀ x : Binary64, ¬ Fin64 x → (tinyIn wTinyIE slow nm).run x = slow.run x :=
-    fun x h => by rw [tinyIn_run, ite_eq_right (not_tinyI fun hf => absurd hf h)]
+  have key (x : Binary64) := outerIn_or (S := wTinyIE.toNat) (B := wHugeE) (by decide) (by decide) (by decide)
+    one_pos (by change wordAbs 0x3ca0000000000000 * 1 ≤ _; unfold wordAbs; norm_num)
+    (by unfold wordAbs wHugeE; norm_num) slow nm x
+  simp only [mul_one] at key
+  have hslow (x : Binary64) (h : ¬ Fin64 x) := (key x).resolve_right fun h' => h h'.1
   refine ⟨fun x hx => ?_, fun x hx => ?_, ?_, ?_⟩
-  · rw [tinyIn_run]
-    split_ifs with ht
-    · obtain ⟨-, hl⟩ := tinyT_lt (by decide) (by decide) wordAbs_in ht
-      have := tinyEnds_exp hx one_pos (by rwa [mul_one])
-      rwa [mul_one] at this
-    · exact hin x hx
+  · rcases key x with e | ⟨-, e⟩
+    · rw [e]; exact hin x hx
+    · exact e
   · rw [hslow x (nan_not_fin hx)]; exact hnan x hx
   · rw [hslow _ (by decide)]; exact hinf
   · rw [hslow _ (by decide)]; exact hninf

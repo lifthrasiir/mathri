@@ -7,6 +7,7 @@ module
 
 public import Mathri.Sinh.F64.AnyMode.NoFma.TryEnds
 import Mathri.Sinh.F64.AnyMode.NoFma.CrEnd
+import Mathri.Sinh.F64.IN.Big
 import Mathri.Sinh.F64.AnyMode.NoFma.SinhSpec
 import Mathri.Sinh.F64.AnyMode.CoshPath
 import Mathri.Sinh.F64.IN.Tiny

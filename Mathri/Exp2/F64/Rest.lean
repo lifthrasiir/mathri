@@ -1,14 +1,15 @@
 /-
 What the binary64 `exp2`, `exp` and `exp10` with a fast path run outside its range: the program `slow`
 through a call that is not cold (`restD`, `restDI`), so that the SPMD versions run its vector code
-once instead of its scalar code lane by lane; and, for `_cr` and `_in`, the result at once for a
-tiny `x` (`tinyCR`, `tinyIn`), which the fast paths leave out: `b^x` rounds to `1` there, and
-lies between `1` and its neighbour on the side of `x` (up to the length of that step).
+once instead of its scalar code lane by lane; and the results at once for a tiny `x`, which the fast paths
+leave out: `b^x` rounds to `1` there (`tinyCR`), and lies between `1` and its neighbour on the side of `x`
+(`outerIn`, which takes the `x` whose `b^x` overflows or underflows as well: `Mathri.F64.outerIR`).
 -/
 module
 
 public import Mathri.Exp2.F64.IN.Fn
 public import Mathri.F64.EndsX
+public import Mathri.F64.OuterIn
 import Mathri.Exp2.F64.Scaled
 import Mathri.F64.Word
 import Mathri.F64.Sign
@@ -43,27 +44,20 @@ def tinyCR (lo : BitVec 64) (slow : Fn1D) (nm : String) : Fn1D :=
     .ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word lo))
     (.f64 wOne64) (restD slow nm (v# 0))⟩
 
-/-- The ends around `1` for a tiny `x`, else `slow`. -/
-def tinyIn (lo : BitVec 64) (slow : Fn1DI) (nm : String) : Fn1DI :=
-  ⟨slow.name, .note (.rem "Tiny |x|: the result is next to 1.") <|
-    .ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word lo))
-    (.let_ "c" (.f64 wOne64) (.let_ "e" (.bits64 (v# 1)) endsIR64)) (restDI slow nm (v# 0))⟩
+/-- The words of the ends of `b^x` for a tiny `x` and a huge one. -/
+def expOuter : Outer := ⟨0x3ff0000000000000#64, 0x3fefffffffffffff#64, 0x7fefffffffffffff#64, 0#64⟩
+
+/-- The ends for an `x` of `quickCond S B`, tiny or huge, else `slow`. -/
+def outerIn (S B : ℕ) (slow : Fn1DI) (nm : String) : Fn1DI :=
+  ⟨slow.name, .ite (F64.quickCond S B)
+    (.note (.rem "Tiny |x|: the result is next to 1. Huge |x|: it overflows or underflows. The ends are the words lo, lo + 1.")
+      (outerIR expOuter S)) (restDI slow nm (v# 0))⟩
 
 theorem tinyCR_run (lo : BitVec 64) (slow : Fn1D) (nm : String) (x : Binary64) :
     (tinyCR lo slow nm).run x = if tinyT lo x then d64 wOne64 else slow.run x := by
   unfold tinyCR restD tinyT Fn1D.run Exp.eval
   simp only [Exp.evalP, Env.get, decide_eq_true_eq]
   rfl
-
-theorem tinyIn_run (lo : BitVec 64) (slow : Fn1DI) (nm : String) (x : Binary64) :
-    (tinyIn lo slow nm).run x =
-      if tinyT lo x then endsF (d64 wOne64) (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x))
-      else slow.run x := by
-  unfold tinyIn restDI tinyT Fn1DI.run Exp.eval
-  simp only [Exp.evalP, Env.get, decide_eq_true_eq]
-  split_ifs
-  · rw [endsIR64_eval]
-  · rfl
 
 /-! ## The value -/
 
@@ -86,63 +80,6 @@ theorem round_one {Y : ℝ} (h1 : -(1 / 2 ^ 54) < Y - 1) (h2 : Y - 1 < 1 / 2 ^ 5
     · rw [abs_of_nonpos (by linarith only [h5])] at h4
       linarith only [h4, h3, h5, h2]
 
-private theorem one_bits : ExecFloat.Binary.toNatBits (d64 wOne64) = 0x3ff0000000000000 :=
-  toNatBits_ofNatBits_lt _ (by norm_num [wOne64])
-
-private theorem endsF_one {e : BitVec 64} (h0 : e.toNat % 2 ^ 63 ≠ 0) :
-    endsF (d64 wOne64) e = if e.toNat < 2 ^ 63 then
-      (ExecFloat.Binary.ofNatBits 0x3ff0000000000000, ExecFloat.Binary.ofNatBits 0x3ff0000000000001)
-    else (ExecFloat.Binary.ofNatBits 0x3fefffffffffffff, ExecFloat.Binary.ofNatBits 0x3ff0000000000000) := by
-  have ha := and_mask e
-  obtain ⟨-, h1, h2⟩ := steps e (e &&& 0x7fffffffffffffff#64) ha
-  have hz : (e &&& 0x7fffffffffffffff#64) ≠ 0 := fun h => h0 (by rw [← ha, h]; rfl)
-  unfold endsF
-  rw [one_bits, ite_eq_left (by decide)]
-  split_ifs with h
-  · obtain ⟨a, b⟩ := h1 hz h
-    rw [b, a]; rfl
-  · obtain ⟨a, b⟩ := h2 hz h
-    rw [b, a]; rfl
-
-/-- **The ends for a tiny `x`**: the binary64 numbers around `Y` between the neighbours of `1`, on the side
-of the sign of `x`. -/
-theorem tinyEnds {x : Binary64} (hx : Fin64 x) {Y : ℝ} (h1 : -(1 / 2 ^ 53) < Y - 1)
-    (h2 : Y - 1 < 1 / 2 ^ 52) (h0 : val x = 0 → Y = 1) (hp : 0 < val x → 1 < Y)
-    (hn : val x < 0 → Y < 1) :
-    EnclX (endsF (d64 wOne64) (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x))).1
-      (endsF (d64 wOne64) (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x))).2 Y := by
-  obtain ⟨f1, v1⟩ := wOne64_spec
-  by_cases hx0 : val x = 0
-  · have hY := h0 hx0
-    subst hY
-    refine enclX_rn f1 (by rw [v1]; norm_num) (by rw [v1, round_one (by norm_num) (by norm_num)]) ?_ ?_
-    · rw [v1, sub_self]
-      exact signW_bits hx (fun _ => rfl) (fun h => absurd hx0 h.ne') (fun h => absurd hx0 h.ne)
-    · rw [abs_one]; exact zpow_le_one_of_nonpos₀ (by norm_num) (by norm_num)
-  have hs := val_word_sign x hx
-  have hw := toNatBits_lt64 x
-  have ew : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)).toNat = ExecFloat.Binary.toNatBits x := by
-    rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt hw
-  have f1' : Fin64 (ExecFloat.Binary.ofNatBits 0x3ff0000000000000 : Binary64) := f1
-  have v1' : val (ExecFloat.Binary.ofNatBits 0x3ff0000000000000 : Binary64) = 1 := v1
-  have b1 : ExecFloat.Binary.toNatBits (ExecFloat.Binary.ofNatBits 0x3ff0000000000000 : Binary64) =
-    0x3ff0000000000000 := one_bits
-  rw [endsF_one (by rw [ew]; intro h; exact hx0 (hs.2.2.2 h)), ew]
-  split_ifs with h
-  · obtain ⟨f2, v2⟩ := of_decodes (w := 0x3ff0000000000001) (q := 1 + 1 / 2 ^ 52) (by decide +kernel)
-    push_cast at v2
-    have hY := hp (lt_of_le_of_ne (hs.1 h) (Ne.symm hx0))
-    refine enclX_next f1' f2 ?_ (by rw [v1']; norm_num) (by rw [v1']; exact hY)
-      (lt_of_lt_of_eq (by linarith only [h2]) v2.symm)
-    rw [b1]; exact toNatBits_ofNatBits_lt _ (by norm_num)
-  · obtain ⟨f2, v2⟩ := of_decodes (w := 0x3fefffffffffffff) (q := 1 - 1 / 2 ^ 53) (by decide +kernel)
-    push_cast at v2
-    have hY := hn (lt_of_le_of_ne (hs.2.1 (by omega)) hx0)
-    have e2 : ExecFloat.Binary.toNatBits (ExecFloat.Binary.ofNatBits 0x3fefffffffffffff : Binary64) =
-      0x3fefffffffffffff := toNatBits_ofNatBits_lt _ (by norm_num)
-    refine enclX_next f2 f1' (by rw [b1, e2]) (lt_of_lt_of_eq (by norm_num) v2.symm)
-      (lt_of_eq_of_lt v2 (by linarith only [h1])) (by rw [v1']; exact hY)
-
 /-- A tiny `x`, and what it is not. -/
 theorem tinyT_lt {lo : BitVec 64} {H : ℝ} (h1 : 2 ^ 52 ≤ lo.toNat) (h3 : lo.toNat < 2047 * 2 ^ 52)
     (hH : wordAbs lo.toNat = H) {x : Binary64} (h : tinyT lo x) : Fin64 x ∧ |val x| < H := by
@@ -160,14 +97,48 @@ theorem exp_near_one {t : ℝ} (h : |t| < 1 / 2 ^ 54) :
   have h2 := (abs_le.1 (Real.abs_exp_sub_one_le (x := t) (h.le.trans (by norm_num)))).2
   exact ⟨by linarith only [h1, (abs_lt.1 h).1], by linarith only [h2, h]⟩
 
-/-- The ends of `e^(x·L)`, `L > 0`, for a tiny `x`. -/
-theorem tinyEnds_exp {x : Binary64} (hx : Fin64 x) {L : ℝ} (hL : 0 < L) (h : |val x * L| < 1 / 2 ^ 53) :
-    EnclX (endsF (d64 wOne64) (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x))).1
-      (endsF (d64 wOne64) (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x))).2 (Real.exp (val x * L)) := by
-  have h1 := Real.add_one_le_exp (val x * L)
-  have h2 := (abs_le.1 (Real.abs_exp_sub_one_le (x := val x * L) (h.le.trans (by norm_num)))).2
-  exact tinyEnds hx (by linarith only [h1, (abs_lt.1 h).1]) (by linarith only [h2, h]) (fun h => by rw [h, zero_mul, Real.exp_zero])
-    (fun h => Real.one_lt_exp_iff.2 (mul_pos h hL)) (fun h => by have := Real.exp_lt_exp.2 (mul_neg_of_neg_of_pos h hL); rwa [Real.exp_zero] at this)
+set_option exponentiation.threshold 2000 in
+/-- `e^746` overflows and `e^-746` underflows. -/
+theorem exp_huge {t : ℝ} (h : 746 ≤ t) : 2 ^ 1024 - 2 ^ 971 < Real.exp t := by
+  have h1 := Real.log_two_lt_d9
+  have e : (2 : ℝ) ^ 1024 = Real.exp (1024 * Real.log 2) := by
+    rw [show (1024 : ℝ) = ((1024 : ℕ) : ℝ) by norm_num, Real.exp_nat_mul, Real.exp_log two_pos]
+  have h2 : (2 : ℝ) ^ 1024 ≤ Real.exp t := by
+    rw [e]; exact Real.exp_le_exp.2 (by norm_num at h1; linarith only [h, h1])
+  exact (sub_lt_self _ (by positivity)).trans_le h2
+
+theorem exp_neg_huge {t : ℝ} (h : t ≤ -746) : Real.exp t < 2 ^ (-1074 : ℤ) := by
+  have h1 := Real.log_two_lt_d9
+  have e : (2 : ℝ) ^ (-1074 : ℤ) = Real.exp (-1074 * Real.log 2) := by
+    rw [mul_comm, Real.exp_mul, Real.exp_log two_pos, ← Real.rpow_intCast]; norm_num
+  rw [e]; exact Real.exp_lt_exp.2 (by norm_num at h1; linarith only [h, h1])
+
+/-- **`outerIn` returns what `slow` does, or strict ends of `e^(x·L)`**, `L > 0`, for a finite `x`. -/
+theorem outerIn_or {S B : ℕ} (hS : 2 ^ 52 ≤ S) (hSB : S < B) (hB : B < 0x7ff0000000000000) {L : ℝ} (hL : 0 < L)
+    (hSL : wordAbs S * L ≤ 1 / 2 ^ 53) (hBL : 746 ≤ wordAbs B * L) (slow : Fn1DI) (nm : String) (x : Binary64) :
+    (outerIn S B slow nm).run x = slow.run x ∨ Fin64 x ∧
+      EnclX ((outerIn S B slow nm).run x).1 ((outerIn S B slow nm).run x).2 (Real.exp (val x * L)) := by
+  unfold outerIn restDI Fn1DI.run Exp.eval
+  simp only [Exp.evalP, Env.get]
+  split_ifs with h
+  · refine .inr (outerIR_encl (o := expOuter) hS hSB hB h (fun h0 => ?_) (fun h1 h0 => ?_) (fun h1 h0 => ?_)
+      (fun h1 => ?_) (fun h1 => ?_))
+    · rw [h0, zero_mul, Real.exp_zero]; exact encl_one
+    · have hv := mul_pos h0 hL
+      have h2 : val x * L < 1 / 2 ^ 53 :=
+        (mul_lt_mul_of_pos_right (by rwa [abs_of_pos h0] at h1) hL).trans_le hSL
+      have h3 := (abs_le.1 (Real.abs_exp_sub_one_le (x := val x * L)
+        (by rw [abs_of_pos hv]; exact h2.le.trans (by norm_num)))).2
+      rw [abs_of_pos hv] at h3
+      exact step_one (Real.one_lt_exp_iff.2 hv) (by linarith only [h2, h3])
+    · have hv := mul_neg_of_neg_of_pos h0 hL
+      have h2 : -val x * L < 1 / 2 ^ 53 :=
+        (mul_lt_mul_of_pos_right (by rwa [abs_of_neg h0] at h1) hL).trans_le hSL
+      exact step_pred_one (by linarith only [h2, Real.add_one_le_exp (val x * L)]) (Real.exp_lt_one_iff.2 hv)
+    · exact step_top (exp_huge (hBL.trans (mul_le_mul_of_nonneg_right h1 hL.le)))
+    · exact step_zero (Real.exp_pos _)
+        (exp_neg_huge (by linarith only [hBL, mul_le_mul_of_nonneg_right h1 hL.le]))
+  · exact .inl rfl
 
 /-- `RN(e^(x·L))` for a tiny `x`. -/
 theorem tinyCR_exp {X : ℝ} (h : |X| < 1 / 2 ^ 54) :

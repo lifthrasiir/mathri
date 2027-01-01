@@ -1,5 +1,5 @@
 /-
-What `exp10_cr` and `exp10_in` run outside their fast path (`Mathri.Exp2.tinyCR`, `tinyIn`) keeps the
+What `exp10_cr` and `exp10_in` run outside their fast path (`Mathri.Exp2.tinyCR`, `outerIn`) keeps the
 promise of the program `slow` they call.
 -/
 module
@@ -68,34 +68,30 @@ theorem tinyCR_spec {slow : Fn1D} (hS : Exp10Spec64CR slow.run) (nm : String) :
 /-- The word below which `x` is tiny for `in`: `111/64·2^-55`, under `2^-53/log 10`. -/
 def wTinyI10 : BitVec 64 := 0x3c8bc00000000000#64
 
-private theorem wordAbs_in : wordAbs (0x3c8bc00000000000#64).toNat = 111 / 64 / 2 ^ 55 := by
-  change wordAbs 0x3c8bc00000000000 = _
-  unfold wordAbs; norm_num
+/-- The word of `|x|` from which the result is out of range. -/
+def wHuge10 : ℕ := 0x4074500000000000
 
-/-- An input that is not tiny for `in`. -/
-private theorem not_tinyI {x : Binary64} (h : Fin64 x → 111 / 64 / 2 ^ 55 ≤ |val x|) : ¬ tinyT wTinyI10 x := fun ht => by
-  obtain ⟨hf, hl⟩ := tinyT_lt (by decide) (by decide) wordAbs_in ht
-  exact absurd (h hf) (not_le.2 hl)
-
-private theorem mulLI {X : ℝ} (h : |X| < 111 / 64 / 2 ^ 55) : |X * Real.log 10| < 1 / 2 ^ 53 := by
-  have h2 : Real.log 10 ≤ 23026 / 10000 := by
-    have := ln10_mem.2; unfold ln10Hi at this; push_cast at this; norm_num at this ⊢; linarith only [this]
-  rw [abs_mul, abs_of_pos log10_pos]
-  have := mul_le_mul h.le h2 log10_pos.le (by norm_num)
-  norm_num at this ⊢; linarith only [this]
-
-theorem tinyIn_spec {slow : Fn1DI} (hS : Exp10Spec64In slow.run) (nm : String) :
-    Exp10Spec64In (tinyIn wTinyI10 slow nm).run := by
+theorem outerIn_spec {slow : Fn1DI} (hS : Exp10Spec64In slow.run) (nm : String) :
+    Exp10Spec64In (outerIn wTinyI10.toNat wHuge10 slow nm).run := by
   obtain ⟨hin, hnan, hinf, hninf⟩ := hS
-  have hslow : ∀ x : Binary64, ¬ Fin64 x → (tinyIn wTinyI10 slow nm).run x = slow.run x :=
-    fun x h => by rw [tinyIn_run, ite_eq_right (not_tinyI fun hf => absurd hf h)]
+  have l1 : 23 / 10 ≤ Real.log 10 := by
+    have := ln10_mem.1; unfold ln10Lo at this; push_cast at this; norm_num at this ⊢; linarith only [this]
+  have l2 : Real.log 10 ≤ 23026 / 10000 := by
+    have := ln10_mem.2; unfold ln10Hi at this; push_cast at this; norm_num at this ⊢; linarith only [this]
+  have hB : wordAbs wHuge10 = 325 := by unfold wordAbs wHuge10; norm_num
+  have hS : wordAbs wTinyI10.toNat = 111 / 64 / 2 ^ 55 := by
+    change wordAbs 0x3c8bc00000000000 = _
+    unfold wordAbs; norm_num
+  have key (x : Binary64) := outerIn_or (S := wTinyI10.toNat) (B := wHuge10) (by decide) (by decide) (by decide)
+    log10_pos (by rw [hS]; norm_num; linarith only [l2])
+    (by rw [hB]; linarith only [l1]) slow nm x
+  have hslow (x : Binary64) (h : ¬ Fin64 x) := (key x).resolve_right fun h' => h h'.1
   refine ⟨fun x hx => ?_, fun x hx => ?_, ?_, ?_⟩
-  · rw [tinyIn_run]
-    split_ifs with ht
-    · obtain ⟨-, hl⟩ := tinyT_lt (by decide) (by decide) wordAbs_in ht
-      rw [show (10 : ℝ) ^ val x = Real.exp (val x * Real.log 10) by rw [Real.rpow_def_of_pos (by norm_num), mul_comm]]
-      exact tinyEnds_exp hx log10_pos (mulLI hl)
-    · exact hin x hx
+  · have hy : (10 : ℝ) ^ val x = Real.exp (val x * Real.log 10) := by
+      rw [Real.rpow_def_of_pos (by norm_num), mul_comm]
+    rw [hy]; rcases key x with e | ⟨-, e⟩
+    · rw [e]; rw [← hy]; exact hin x hx
+    · exact e
   · rw [hslow x (nan_not_fin hx)]; exact hnan x hx
   · rw [hslow _ (by decide)]; exact hinf
   · rw [hslow _ (by decide)]; exact hninf

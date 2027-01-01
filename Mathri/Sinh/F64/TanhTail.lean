@@ -1,10 +1,9 @@
 /-
-What the binary64 `tanh` programs on tables run outside `[2^-27, 20)`, with no axiom:
+What the binary64 `tanh_p0` and `tanh_p2_tab` run outside `[2^-27, 20)`, with no axiom (`tanh_in`:
+`Mathri.Sinh.F64.IN.Outer`):
 
-    |x| < 2^-27       x                              (`…_p0`, `…_p2_tab`)
-                      x and its neighbour toward 0   (`…_in`)
-    20 ≤ |x| < ∞      ±1                             (`…_p0`, `…_p2_tab`)
-                      ±[1 - 2^-53, 1]                (`…_in`)
+    |x| < 2^-27       x
+    20 ≤ |x| < ∞      ±1
     ±∞, NaN           the earlier program
 
 Half of the finite binary64 are 20 and above, so that they are worth more than a cold call.
@@ -54,31 +53,12 @@ def tanhTailFn (slow : Fn1D) (slowName name : String) : Fn1D :=
     (.note (.rem "tanh x rounds to x below 2^-27 and to +-1 from 20 on") <| .flag .underflow (v# 0) (v# 0))
     (quickShellIR wWideHiT wInfT (sgnCIR 0x3ff0000000000000#64) (slow.far slowName (v# 0)))⟩
 
-/-- The same for the interval program. -/
-def tanhTailInFn (slow : Fn1DI) (slowName name : String) : Fn1DI :=
-  ⟨name, .ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word wSmallLo))
-    (.note (.rem "|x| < 2^-27: tanh x lies just inside x") <|
-      .let_ "c" (v# 0) (.let_ "e" (.bits64 (.neg64 (v# 0))) endsSIR))
-    (quickShellIR wWideHiT wInfT
-      (.note (.rem "|x| >= 20: between 1 - 2^-53 and 1, with the sign of x") <|
-      .let_ "c" (sgnCIR 0x3fefffffffffffff#64) (.let_ "e" (.bits64 (v# 0)) endsSIR))
-      (slow.far slowName (v# 0)))⟩
-
 theorem tanhTailFn_run (slow : Fn1D) (slowName name : String) (x : Binary64) :
     (tanhTailFn slow slowName name).run x = tinyShellF (fun x => x)
       (quickShellF wWideHiT wInfT (sgnCF 0x3ff0000000000000#64) slow.run) x := by
   unfold tanhTailFn tinyShellF quickShellIR quickShellF sgnCIR Fn1D.far Fn1D.run Exp.eval
   simp only [Exp.evalP, Env.get, decide_eq_true_eq]
   rfl
-
-theorem tanhTailInFn_run (slow : Fn1DI) (slowName name : String) (x : Binary64) :
-    (tanhTailInFn slow slowName name).run x = tinyShellF (fun x =>
-      endsSF x (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (-x))))
-      (quickShellF wWideHiT wInfT (fun x => endsSF (sgnCF 0x3fefffffffffffff#64 x)
-        (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (sgnCF 0x3fefffffffffffff#64 x)))) slow.run) x := by
-  unfold tanhTailInFn tinyShellF quickShellIR quickShellF sgnCIR Fn1DI.run
-  simp only [Exp.eval, Exp.evalP, Env.get, decide_eq_true_eq]
-  split_ifs <;> first | (rw [endsSIR_eval]; rfl) | rfl
 
 /-! ## The proof -/
 
@@ -125,10 +105,6 @@ set_option maxRecDepth 100000 in
 private theorem none_eq : (ExecFloat.Binary.ofNatBits (0x3ff0000000000000#64 ^^^ wSgn64).toNat : Binary64) =
     -one64 := by decide +kernel
 
-set_option maxRecDepth 100000 in
-private theorem npred_eq : (ExecFloat.Binary.ofNatBits (0x3fefffffffffffff#64 ^^^ wSgn64).toNat : Binary64) =
-    -(ExecFloat.Binary.ofNatBits wPred1) := by decide +kernel
-
 /-- `±1` is within an ulp. -/
 private theorem sat_faithful {x : Binary64} (hx : Fin64 x) (h : 20 ≤ |val x|) :
     Fin64 (sgnCF 0x3ff0000000000000#64 x) ∧
@@ -155,27 +131,6 @@ private theorem sat_faithful {x : Binary64} (hx : Fin64 x) (h : 20 ≤ |val x|) 
     refine le_of_eq_of_le ?_ k
     congr 1; ring
 
-/-- `±[1 - 2^-53, 1]`. -/
-private theorem sat_encl {x : Binary64} (hx : Fin64 x) (h : 20 ≤ |val x|) :
-    EnclX (endsSF (sgnCF 0x3fefffffffffffff#64 x)
-        (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (sgnCF 0x3fefffffffffffff#64 x)))).1
-      (endsSF (sgnCF 0x3fefffffffffffff#64 x)
-        (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (sgnCF 0x3fefffffffffffff#64 x)))).2
-      (Real.tanh (val x)) := by
-  refine enclX_trunc ?_
-  have key : ∀ a : ℝ, 20 ≤ a → TruncOK (ExecFloat.Binary.ofNatBits wPred1 : Binary64) (Real.tanh a) :=
-    fun a ha => by
-      obtain ⟨h1, h2⟩ := tanh_ge19 (a := a) (by linarith only [ha])
-      exact pred1_truncOK h1 h2
-  rcases sgnCF_cases 0x3fefffffffffffff#64 hx with ⟨s, e⟩ | ⟨s, e⟩
-  · rw [e]
-    rw [abs_of_nonneg s] at h
-    exact key _ h
-  · rw [e, npred_eq]
-    rw [abs_of_nonpos s] at h
-    have k := truncOK_neg (key _ h)
-    rwa [Real.tanh_neg, neg_neg] at k
-
 private theorem sat_ne {x : Binary64} (h : 20 ≤ |val x|) (h0 : val x = 0) : False := by
   rw [h0, abs_zero] at h; norm_num at h
 
@@ -195,22 +150,5 @@ theorem tanhTail_spec {p : ℤ} (hp : 0 ≤ p) {slow : Fn1D} (hs : TanhSpec64 sl
     sat_comp (P := fun x y => ExecFloat.Binary.isNaN x = true → ExecFloat.Binary.isNaN y = true)
       s6 (fun x hx _ h => absurd hx (not_fin_of_nan h)),
     sat_comp (P := fun x y => Fin64 x → val x = 0 → y = x) s7 (fun x _ a _ h => (sat_ne a h).elim)⟩
-
-theorem tanhTailIn_spec {slow : Fn1DI} (hs : TanhSpec64In slow.run) (slowName name : String) :
-    TanhSpec64In (tanhTailInFn slow slowName name).run := by
-  rw [funext (tanhTailInFn_run slow slowName name)]
-  refine tinyTanhIn_shell ?_
-  obtain ⟨s1, s4, s5, s6, s7⟩ := hs
-  exact ⟨sat_comp (P := fun x (y : Binary64 × Binary64) => Fin64 x → EnclX y.1 y.2 (Real.tanh (val x))) s1
-      (fun x hx a _ => sat_encl hx a),
-    sat_comp (P := fun x (y : Binary64 × Binary64) => x = inf64 → y = (one64, one64)) (fun x h => h ▸ s4)
-      (fun x hx _ h => absurd (h ▸ hx) (by decide)) inf64 rfl,
-    sat_comp (P := fun x (y : Binary64 × Binary64) => x = ninf64 → y = (none64, none64))
-      (fun x h => h ▸ s5) (fun x hx _ h => absurd (h ▸ hx) (by decide)) ninf64 rfl,
-    sat_comp (P := fun x (y : Binary64 × Binary64) => ExecFloat.Binary.isNaN x = true →
-      ExecFloat.Binary.isNaN y.1 = true ∧ ExecFloat.Binary.isNaN y.2 = true)
-      s6 (fun x hx _ h => absurd hx (not_fin_of_nan h)),
-    sat_comp (P := fun x (y : Binary64 × Binary64) => Fin64 x → val x = 0 → y = (x, x)) s7
-      (fun x _ a _ h => (sat_ne a h).elim)⟩
 
 end Mathri.Sinh

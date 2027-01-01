@@ -546,39 +546,4 @@ theorem tinyTanh_shell {p : ℤ} (hp : 0 ≤ p) {slow : Binary64 → Binary64} (
       s6 (fun x hx _ h => absurd hx (not_fin_of_nan h)),
     tiny_comp (P := fun x y => Fin64 x → val x = 0 → y = x) s7 (fun x _ _ _ _ => rfl)⟩
 
-theorem tinySinhIn_spec {slow : Fn1DI} (hs : SinhSpec64In slow.run) (slowName name : String) :
-    SinhSpec64In (tinyInFn slow slowName name).run := by
-  rw [funext (tinyInFn_run slow slowName name)]
-  obtain ⟨s1, s4, s5, s6, s7⟩ := hs
-  exact ⟨tiny_comp (P := fun x (y : Binary64 × Binary64) => Fin64 x → EnclX y.1 y.2 (Real.sinh (val x))) s1
-      (fun x hx a _ => sinh_tiny_encl hx (a.trans (by norm_num))),
-    tiny_comp (P := fun x (y : Binary64 × Binary64) => x = inf64 → y = (inf64, inf64)) (fun x h => h ▸ s4)
-      (fun x hx _ h => absurd (h ▸ hx) (by decide)) inf64 rfl,
-    tiny_comp (P := fun x (y : Binary64 × Binary64) => x = ninf64 → y = (ninf64, ninf64))
-      (fun x h => h ▸ s5) (fun x hx _ h => absurd (h ▸ hx) (by decide)) ninf64 rfl,
-    tiny_comp (P := fun x (y : Binary64 × Binary64) => ExecFloat.Binary.isNaN x = true →
-      ExecFloat.Binary.isNaN y.1 = true ∧ ExecFloat.Binary.isNaN y.2 = true)
-      s6 (fun x hx _ h => absurd hx (not_fin_of_nan h)),
-    tiny_comp (P := fun x (y : Binary64 × Binary64) => Fin64 x → val x = 0 → y = (x, x)) s7
-      (fun x hx _ _ h => endsSF_zero_mag x (mag_zero hx h))⟩
-
-/-- `x` and its neighbour in front of `tanh_in`. -/
-theorem tinyTanhIn_shell {slow : Binary64 → Binary64 × Binary64} (hs : TanhSpec64In slow) :
-    TanhSpec64In (tinyShellF (fun x =>
-      endsSF x (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (-x)))) slow) := by
-  obtain ⟨s1, s4, s5, s6, s7⟩ := hs
-  exact ⟨tiny_comp (P := fun x (y : Binary64 × Binary64) => Fin64 x → EnclX y.1 y.2 (Real.tanh (val x))) s1
-      (fun x hx a _ => tanh_tiny_encl hx (a.trans (by norm_num))),
-    tiny_comp (P := fun x (y : Binary64 × Binary64) => x = inf64 → y = (one64, one64)) (fun x h => h ▸ s4)
-      (fun x hx _ h => absurd (h ▸ hx) (by decide)) inf64 rfl,
-    tiny_comp (P := fun x (y : Binary64 × Binary64) => x = ninf64 → y = (none64, none64))
-      (fun x h => h ▸ s5) (fun x hx _ h => absurd (h ▸ hx) (by decide)) ninf64 rfl,
-    tiny_comp (P := fun x (y : Binary64 × Binary64) => ExecFloat.Binary.isNaN x = true →
-      ExecFloat.Binary.isNaN y.1 = true ∧ ExecFloat.Binary.isNaN y.2 = true)
-      s6 (fun x hx _ h => absurd hx (not_fin_of_nan h)),
-    tiny_comp (P := fun x (y : Binary64 × Binary64) => Fin64 x → val x = 0 → y = (x, x)) s7
-      (fun x hx _ _ h => by
-        have hz : val (-x) = 0 := by rw [val_neg hx, h, neg_zero]
-        exact endsSF_zero_mag x (mag_zero (neg_fin hx) hz))⟩
-
 end Mathri.Sinh

@@ -258,7 +258,7 @@ theorem tanh_tiny_encl {x : Binary64} (hx : Fin64 x) (h : |val x| < 1 / 2 ^ 26) 
 /-! ## `cosh` -/
 
 /-- `cosh t < 1 + 2^-52` for `|t| < 2^-26`. -/
-private theorem cosh_lt_succ {t : ℝ} (h : |t| < 1 / 2 ^ 26) : Real.cosh t < 1 + 1 / 2 ^ 52 := by
+theorem cosh_lt_succ {t : ℝ} (h : |t| < 1 / 2 ^ 26) : Real.cosh t < 1 + 1 / 2 ^ 52 := by
   have h1 := Real.cosh_le_exp_half_sq t
   have ht2 : t ^ 2 < 1 / 2 ^ 52 := by
     rw [← sq_abs]; nlinarith only [h, abs_nonneg t]

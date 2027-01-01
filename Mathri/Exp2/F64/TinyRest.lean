@@ -1,5 +1,5 @@
 /-
-What `exp2_cr` and `exp2_in` run outside their fast path (`Mathri.Exp2.tinyCR`, `tinyIn`) keeps the
+What `exp2_cr` and `exp2_in` run outside their fast path (`Mathri.Exp2.tinyCR`, `outerIn`) keeps the
 promise of the program `slow` they call.
 -/
 module
@@ -52,34 +52,27 @@ theorem tinyCR_spec {slow : Fn1D} (hS : Exp2Spec64CR slow.run) (nm : String) :
 /-- The word below which `x` is tiny for `in`: `23/16·2^-53`, under `2^-53/log 2`. -/
 def wTinyI2 : BitVec 64 := 0x3ca7000000000000#64
 
-private theorem wordAbs_in : wordAbs (0x3ca7000000000000#64).toNat = 23 / 16 / 2 ^ 53 := by
-  change wordAbs 0x3ca7000000000000 = _
-  unfold wordAbs; norm_num
+/-- The word of `|x|` from which the result is out of range. -/
+def wHuge2 : ℕ := 0x4090e00000000000
 
-/-- An input that is not tiny for `in`. -/
-private theorem not_tinyI {x : Binary64} (h : Fin64 x → 23 / 16 / 2 ^ 53 ≤ |val x|) : ¬ tinyT wTinyI2 x := fun ht => by
-  obtain ⟨hf, hl⟩ := tinyT_lt (by decide) (by decide) wordAbs_in ht
-  exact absurd (h hf) (not_le.2 hl)
-
-private theorem mulLI {X : ℝ} (h : |X| < 23 / 16 / 2 ^ 53) : |X * Real.log 2| < 1 / 2 ^ 53 := by
-  have h1 := Real.log_two_gt_d9
-  have h2 := Real.log_two_lt_d9
-  rw [abs_mul, abs_of_pos (by linarith only [h1] : 0 < Real.log 2)]
-  have := mul_le_mul h.le h2.le (by linarith only [h1]) (by norm_num)
-  norm_num at this ⊢; linarith only [this]
-
-theorem tinyIn_spec {slow : Fn1DI} (hS : Exp2Spec64In slow.run) (nm : String) :
-    Exp2Spec64In (tinyIn wTinyI2 slow nm).run := by
+theorem outerIn_spec {slow : Fn1DI} (hS : Exp2Spec64In slow.run) (nm : String) :
+    Exp2Spec64In (outerIn wTinyI2.toNat wHuge2 slow nm).run := by
   obtain ⟨hin, hnan, hinf, hninf⟩ := hS
-  have hslow : ∀ x : Binary64, ¬ Fin64 x → (tinyIn wTinyI2 slow nm).run x = slow.run x :=
-    fun x h => by rw [tinyIn_run, ite_eq_right (not_tinyI fun hf => absurd hf h)]
+  have l1 := Real.log_two_gt_d9
+  have l2 := Real.log_two_lt_d9
+  have hB : wordAbs wHuge2 = 1080 := by unfold wordAbs wHuge2; norm_num
+  have hS : wordAbs wTinyI2.toNat = 23 / 16 / 2 ^ 53 := by
+    change wordAbs 0x3ca7000000000000 = _
+    unfold wordAbs; norm_num
+  have key (x : Binary64) := outerIn_or (S := wTinyI2.toNat) (B := wHuge2) (by decide) (by decide) (by decide)
+    Mathri.Real.log2_pos (by rw [hS]; norm_num at l2 ⊢; linarith only [l2])
+    (by rw [hB]; norm_num at l1; linarith only [l1]) slow nm x
+  have hslow (x : Binary64) (h : ¬ Fin64 x) := (key x).resolve_right fun h' => h h'.1
   refine ⟨fun x hx => ?_, fun x hx => ?_, ?_, ?_⟩
-  · rw [tinyIn_run]
-    split_ifs with ht
-    · obtain ⟨-, hl⟩ := tinyT_lt (by decide) (by decide) wordAbs_in ht
-      rw [Mathri.Real.two_rpow_eq]
-      exact tinyEnds_exp hx Mathri.Real.log2_pos (mulLI hl)
-    · exact hin x hx
+  · have hy := Mathri.Real.two_rpow_eq (val x)
+    rw [hy]; rcases key x with e | ⟨-, e⟩
+    · rw [e]; rw [← hy]; exact hin x hx
+    · exact e
   · rw [hslow x (nan_not_fin hx)]; exact hnan x hx
   · rw [hslow _ (by decide)]; exact hinf
   · rw [hslow _ (by decide)]; exact hninf

@@ -11,7 +11,7 @@ The binary64 `exp10_in` with a fast path: the kernel of the first stage of `math
     else rest(x)
 
 `slow` is a whole `exp10_in`, called cold, on about 1.3% of the inputs. `rest` is the same with a branch for a tiny
-`x` (`Mathri.Exp2.tinyIn`). The fast path needs no axiom.
+`x` and a huge one (`Mathri.Exp2.outerIn`). The fast path needs no axiom.
 -/
 module
 

@@ -1,7 +1,7 @@
 /-
 The constant ends of the binary64 `sinh_in`, `cosh_in` and `tanh_in`, with no axiom: past the
 overflow word `sinh |x|` and `cosh x` exceed `2^1024`, so the largest finite binary64 truncates them
-(`maxF_truncOK`); from `19` on, `1 - 2^-53 < tanh x < 1` (`e^38 > 2^54`), so `1 - 2^-53` truncates
+(`maxF_truncOK`, `sinh_ovf`, `cosh_ovf`); from `19` on, `1 - 2^-53 < tanh x < 1` (`e^38 > 2^54`), so `1 - 2^-53` truncates
 `tanh x` (`pred1_truncOK`, `tanh_ge19`).
 -/
 module
@@ -114,5 +114,35 @@ theorem tanh_ge19 {a : ℝ} (h : 19 ≤ a) : 1 - 1 / 2 ^ 53 < Real.tanh a ∧ Re
     rw [div_lt_div_iff₀ (by linarith only [hE]) (by norm_num)]
     linarith only [he]
   linarith only [this]
+
+/-! ## The overflow -/
+
+private theorem exp_ovf {a : ℝ} (h : 711 ≤ a) : 2 ^ 1025 + 1 ≤ Real.exp a := by
+  have l2 := Real.log_two_lt_d9
+  have e : Real.exp (1025 * Real.log 2) = 2 ^ 1025 := by
+    rw [show (1025 : ℝ) = (1025 : ℕ) by norm_num, Real.exp_nat_mul, Real.exp_log two_pos]
+  have := Real.exp_le_exp.2 (show 1025 * Real.log 2 + 1 / 2 ≤ a by linarith only [h, l2])
+  rw [Real.exp_add, e] at this
+  have half : 3 / 2 ≤ Real.exp (1 / 2) := by
+    have := Real.add_one_le_exp (1 / 2 : ℝ); linarith only [this]
+  have b := (mul_le_mul_of_nonneg_left half (by positivity : (0 : ℝ) ≤ 2 ^ 1025)).trans this
+  have one : (2 : ℝ) ≤ 2 ^ 1025 :=
+    le_trans (by norm_num : (2 : ℝ) ≤ 2 ^ 1) (pow_le_pow_right₀ (by norm_num) (by norm_num))
+  generalize (2 : ℝ) ^ 1025 = P at b one ⊢
+  linarith only [b, one]
+
+theorem sinh_ovf {a : ℝ} (h : 711 ≤ |a|) : 2 ^ 1024 ≤ Real.sinh |a| := by
+  have e := exp_ovf h
+  have n : Real.exp (-|a|) ≤ 1 := by
+    rw [← Real.exp_zero]; exact Real.exp_le_exp.2 (by linarith only [h])
+  rw [Real.sinh_eq]
+  have two : (2 : ℝ) ^ 1025 = 2 * 2 ^ 1024 := by rw [pow_succ']
+  rw [two] at e
+  generalize (2 : ℝ) ^ 1024 = P at e ⊢
+  linarith only [e, n]
+
+theorem cosh_ovf {x : ℝ} (h : 711 ≤ |x|) : 2 ^ 1024 ≤ Real.cosh x := by
+  rw [← Real.cosh_abs]
+  exact (sinh_ovf h).trans (Real.sinh_lt_cosh _).le
 
 end Mathri.Sinh
