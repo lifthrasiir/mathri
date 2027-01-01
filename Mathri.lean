@@ -84,6 +84,7 @@ public import Mathri.Asinh.F64.AnyMode.CrOdd
 public import Mathri.Asinh.F64.AnyMode.CrFn
 public import Mathri.Asinh.F64.AnyMode.CrSeries
 public import Mathri.Asinh.F64.AnyMode.CrSpec
+public import Mathri.Asinh.F64.AnyMode.LnAdd
 public import Mathri.Asinh.F64.CR.AcoshAcc
 public import Mathri.Asinh.F64.CR.AcoshAccSpec
 public import Mathri.Asinh.F64.CR.AcoshAll
