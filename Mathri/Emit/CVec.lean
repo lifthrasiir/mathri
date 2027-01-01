@@ -28,7 +28,7 @@ Every value of type `t` becomes a vector of the layer, `mv_f32xL`, `mv_f64xL`, `
 | `zext`, `trunc`, `ext`, `rnd`, `cvt`, `cvt64` | `zext`, `trunc`, `ext`, `rnd`, `cvtf`, `cvtd` |
 | `table`           | `gather`: lane `j` reads entry `i[j] & (len - 1)` of the `static const` array, or entry `(r[j] & m) + k` where that is the index and in the table (`Lower.rows`) (a 64-bit table whose entries fit in 32 bits is stored as 32-bit words and zero-extended); `rowW`, `W` = 8, 4 or 2, where most of `W` entries side by side of one row are read (`rowPlan`): the same entry, and on x86 from 4 lanes on the lanes' rows loaded as vectors and transposed |
 | `ite`             | both arms where needed, blended by the mask (`sel`)                    |
-| `call`            | a vector function `mathri_NAME_xL`; a `cold` one runs the scalar function per lane, through arrays of lanes (`store`, `load`), from 4 lanes on in a function `mathri_NAME_lanes_xL` if under a mask |
+| `call`            | a vector function `mathri_NAME_xL`; a `cold` one runs the scalar function per lane, through arrays of lanes (`store`, `load`), from 4 lanes on in a function `mathri_NAME_lanes_xL` if under a mask. One of `neonLaneCalls` has both bodies, the loop over the lanes for NEON |
 | `fail`            | only inside a `cold` function, whose scalar code runs on the lanes that take it alone |
 
 The layer is the reference one (`prelude`: GCC/Clang vector types and operators) or one of
@@ -739,6 +739,14 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
       set ({ funs := st.funs, tabs := st.tabs, taken := Std.HashSet.ofList ["act"], rowW := rowPlan body' } : St)
       let pnames ← paramNames name params pts.length
       let (lines, r) ← expr L (some "act") body' (split ps pnames).reverse
+      -- for NEON, the scalar function on all the lanes one by one
+      let neon ← if !neonLaneCalls.contains name then pure none else do
+        let (sname, isTupS, failsS) ← funDef ps t name hint body
+          (fun m body ns' => Mathri.Emit.expr m body ns') params
+        let rtyS ← if isTupS then pure s!"struct {sname}_r" else tyM t
+        let (ls, vs) ← laneLoop L sname isTupS failsS rtyS (pts.zip pnames) t.leaves none
+        pure (some (ls.push (if isTup then s!"return (struct {cname}_r)\{ {", ".intercalate vs} };"
+          else s!"return {vs.headD ""};")))
       let st' ← get
       set { st with funs := st'.funs, tabs := st'.tabs }
       let lines := tidy lines
@@ -764,7 +772,10 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
       set st''
       let ret ← if isTup then pure s!"return (struct {cname}_r)\{ {", ".intercalate r'.toList} };"
         else pure s!"return {← one r'.toList};"
-      let body' := pool st'.vk ++ voids ++ lines.push ret
+      let code := pool st'.vk ++ lines.push ret
+      let body' := voids ++ match neon with
+        | some ls => #["#if defined(MATHRI_LAYER_NEON)"] ++ ls ++ #["#else"] ++ code ++ #["#endif"]
+        | none => code
       let f : Fun := {
                name := vname, hint, struct_, noinline := isFramed name || vecRest.contains name || isTrigFull L name,
                proto := s!"{rty} {cname}({", ".intercalate params.toList})",
