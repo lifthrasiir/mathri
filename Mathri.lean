@@ -4230,6 +4230,7 @@ public import Mathri.Log2.Spec
 public import Mathri.Log2.Table
 public import Mathri.Pi.F32.CR.CellPoly.Inst
 public import Mathri.Pi.F32.CR.CellPoly.TMD
+public import Mathri.Pi.F32.CR.LaneInst
 public import Mathri.Pi.F32.CR.Row
 public import Mathri.Pi.F32.CR.RowInst
 public import Mathri.Pi.F32.CR.TMD
@@ -4970,6 +4971,7 @@ public import Mathri.IR.Prims
 public import Mathri.IR.RenameMode
 public import Mathri.IR.Same
 public import Mathri.IR.Quick
+public import Mathri.IR.SplitRn
 public import Mathri.Lgamma.F64.CR.Acc
 public import Mathri.Lgamma.F64.CR.AccCell
 public import Mathri.Lgamma.F64.CR.AccCert
