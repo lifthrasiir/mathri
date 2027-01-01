@@ -143,6 +143,8 @@ Every "before" and "after" is an estimate of `tools/m4est.py` and `tools/zen5est
 
 The emitted C (`emit1.py`) of every changed `pN` in RD, RU, RZ and of the three `cr` in RN against MPFR, each on 10^5 to 10^6 inputs a mode in eight classes (random words, near 1, near the powers of 2 and 10, subnormal, special), and x2, x4, x8 against the scalar function; the first try of the three `cr` in RD, RU, RZ likewise, 4·10^5 inputs a mode, each result rounded right or undecided: no failure. Largest errors: `p0` 0.875 ulp, `p2` 1.011 ulp. The flags of `p0` and `p2` in RD, RU, RZ against those of the old programs, 3·10^5 inputs each: none added, no inexact lost; gone is a spurious inexact at 0, 1, infinities, NaN and negative arguments.
 
-Not tested: the whole library as `mathri-emit` prints it, the flags of `cr`, CORE-MATH's hard cases (no checkout here), AArch64.
+The three families alone were also printed by the library's printer (`Mathri.Emit.Library`, every check of the registry but that of `abi/`), and the public names `_p0`, `_p1`, `_p2`, `_p20`, `_cr` of that C, scalar and x2, x4, x8, tested on x86 in all four modes, 2·10^5 inputs each with FMA and 3·10^4 without: no failure. `Mathri.Registry` builds on the final tree.
+
+Not tested: the whole library as `mathri-emit` prints it, `Mathri.lean` as a whole, the flags of `cr`, CORE-MATH's hard cases (no checkout here), AArch64.
 
 Measured on the cloud machine (Intel Xeon, AVX-512, gcc `-O3 -march=native`; not one of the two of the table), scalar, round-down, TSC cycles, latency / throughput, minimum of 400 alternating runs: `log_p0` 42.2 / 12.7 → 32.9 / 7.8, `log2_p0` 39.2 / 11.4 → 34.1 / 7.9, `log10_p0` 42.2 / 12.7 → 35.6 / 8.8, `log_p2` 42.2 / 12.7 → 29.9 / 6.7, `log2_p2` 39.2 / 11.4 → 31.1 / 6.8, `log10_p2` 42.2 / 12.7 → 31.7 / 7.1.
