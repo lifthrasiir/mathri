@@ -85,7 +85,9 @@ Its effect, on a cloud virtual machine with an Intel Xeon at 2.1 GHz (AVX-512; c
 | --- | ---: | ---: | ---: |
 | `lgammaf` | 86.4 / 51.2 | 187.7 / 89.5 | 43.0 / 17.1 |
 
-The SPMD versions run the same program. The lanes that leave it run the program for every input together, as a vector function out of line (`Mathri.Emit.Vec.vecRest`), not one by one. With FMA `mathri_lgammaf_p0` runs `cr` too, which is faster than [its own program](#the-fast-p0), now a work version.
+Scalar code with FMA tests the range first, in every mode ([`RimFn.lean`](../Mathri/Lgamma/F32/CR/Estrin/RimFn.lean), [`RimSpec.lean`](../Mathri/Lgamma/F32/CR/Estrin/RimSpec.lean)): `2^-18 ≤ |x| < 4` goes to the cells, and most inputs of every magnitude to the ends, where one logarithm, that of the cells, serves `c₁·x + c₂·x² - log |x|` nearer to 0 and Stirling's series without its terms in `1/x` for `2^23 ≤ x < 2^121`; `x ≤ -2^23` is a pole. Both values are within the margins of `Mathri.TMD.lgammaf_cell`, and its listed inputs come from the table of exceptions.
+
+The SPMD versions run the cells. With FMA, to nearest, the lanes that leave them run the scalar program one by one; otherwise they run the program for every input together, as a vector function out of line (`Mathri.Emit.Vec.vecRest`). With FMA `mathri_lgammaf_p0` runs `cr` too, which is faster than [its own program](#the-fast-p0), now a work version.
 
 The printed C agrees with CORE-MATH on all 2<sup>32</sup> inputs in round-to-nearest.
 
