@@ -3,8 +3,7 @@
 `arcsin x` or `arccos x` (`Mathri.Atan.asinHL`, `acosHL`) times `1/π` (`ivMul`). `asinpi` takes
 `(x, x³/6)` for the arcsine below `2^-27`, and below `2^-500` the integer toward-zero value of
 `|x|/π` (`atpTiny`).
-* `atsF` and `atcF` are faithful: the directed modes of every `_pN` (`Mathri.AltMode64`);
-* `atsCR` and `atcCR` are rounded in the mode or NaN: those of `_cr` (`Mathri.AltDir64`).
+`atsF` and `atcF` are faithful: the directed modes of the work versions (`Mathri.AltMode64`).
 -/
 module
 
@@ -46,12 +45,6 @@ noncomputable def atsF (m : Mode) (x : Binary64) : Binary64 :=
   if (bits64 x &&& 0x7fffffffffffffff#64).toNat < wIvTiny then atpTiny x
   else fixDD m (atsHL m x).1 (atsHL m x).2
 
-/-- The rounded `asinpi`, or NaN. -/
-noncomputable def atsCR (m : Mode) (x : Binary64) : Binary64 :=
-  if (bits64 x &&& 0x7fffffffffffffff#64).toNat < wIvTiny then
-    ExecFloat.Binary.add (atpTiny x) (atpEta x) m
-  else zivDD m (ExecFloat.Binary.ofNatBits wIvE) (atsHL m x).1 (atsHL m x).2
-
 /-- The double-double of `acospi x`. -/
 noncomputable def atcHL (m : Mode) (x : Binary64) : Binary64 × Binary64 :=
   ivMul m (acosHL m x).1 (acosHL m x).2
@@ -59,20 +52,6 @@ noncomputable def atcHL (m : Mode) (x : Binary64) : Binary64 × Binary64 :=
 /-- The faithful `acospi`. -/
 noncomputable def atcF (m : Mode) (x : Binary64) : Binary64 :=
   fixDD m (atcHL m x).1 (atcHL m x).2
-
-/-- The word of `2^-61`, below which `acospi x` is next to `1/2`. -/
-def wIvNearHalf : Nat := 0x3c20000000000000
-
-/-- `1/2` moved by `2^-1074` against the sign of `x`. -/
-noncomputable def atcNear (m : Mode) (x : Binary64) : Binary64 :=
-  ExecFloat.Binary.add (.ofNatBits wIvHalf.toNat)
-    (.ofNatBits (0x8000000000000001#64 ^^^ (bits64 x &&& 0x8000000000000000#64)).toNat) m
-
-/-- The rounded `acospi`, or NaN. -/
-noncomputable def atcCR (m : Mode) (x : Binary64) : Binary64 :=
-  if ((bits64 x &&& 0x7fffffffffffffff#64) - 1#64).toNat < (0x3c1fffffffffffff#64).toNat then
-    atcNear m x
-  else zivDD m (ExecFloat.Binary.ofNatBits wIvE) (atcHL m x).1 (atcHL m x).2
 
 /-! ## The programs -/
 
@@ -105,10 +84,6 @@ def atsIR (tiny : Exp [.f64] .f64) (mid : Exp [.f64, .f64, .f64, .f64, .f64] .f6
 /-- The faithful program. -/
 def atsFn (name : String) : Fn1D := ⟨name, atsIR atpTinyIR fixDDIR⟩
 
-/-- The rounded program. -/
-def atsCRFn (name : String) : Fn1D :=
-  ⟨name, atsIR (.add64 atpTinyIR (atpEtaIR (v# 0))) (zivDDIR wIvE)⟩
-
 private theorem ats_runM (tiny : Exp [.f64] .f64) (mid : Exp [.f64, .f64, .f64, .f64, .f64] .f64)
     (m : Mode) (x : Binary64) (t : Binary64) (g : Binary64 → Binary64 → Binary64)
     (ht : (bits64 x &&& 0x7fffffffffffffff#64).toNat < wIvTiny →
@@ -136,31 +111,12 @@ private theorem ats_runM (tiny : Exp [.f64] .f64) (mid : Exp [.f64, .f64, .f64, 
 theorem atsFn_runM (name : String) (m : Mode) (x : Binary64) : (atsFn name).runM m x = atsF m x :=
   ats_runM _ _ m x _ (fixDD m) (fun h => atpTinyIR_evalM m _ x h) (by simp only [fixDDIR_evalM])
 
-theorem atsCRFn_runM (name : String) (m : Mode) (x : Binary64) :
-    (atsCRFn name).runM m x = atsCR m x :=
-  ats_runM _ _ m x _ (zivDD m (ExecFloat.Binary.ofNatBits wIvE)) (fun h => by
-    simp only [Exp.evalM, atpTinyIR_evalM m _ x h, atpEtaIR, Env.get, atpEta]) (by
-    simp only [zivDDIR_evalM])
-
 /-- `acospi` with the ending `mid`. -/
 def atcIR (mid : Exp [.f64, .f64, .f64, .f64, .f64] .f64) : Exp [.f64] .f64 :=
   acosCall (v# 0) (atpMid mid)
 
 /-- The faithful program. -/
 def atcFn (name : String) : Fn1D := ⟨name, atcIR fixDDIR⟩
-
-/-- `atcNear`, on `[x]`. -/
-def atcNearIR : Exp [.f64] .f64 :=
-  .note (.rem "0 < |x| < 2^-61: acospi x is 1/2 moved by less than 2^-62 against the sign of x.") <|
-    .add64 (.ofBits64 (.word wIvHalf)) (.ofBits64 (.xor (.word 0x8000000000000001#64)
-      (.and (.bits64 (v# 0)) (.word 0x8000000000000000#64))))
-
-/-- The rounded program. -/
-def atcCRFn (name : String) : Fn1D := ⟨name,
-  .ite (.expect (.ult (.isub (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word 1#64))
-      (.word 0x3c1fffffffffffff#64)) false)
-    atcNearIR
-    (atcIR (zivDDIR wIvE))⟩
 
 private theorem atc_runM (mid : Exp [.f64, .f64, .f64, .f64, .f64] .f64) (m : Mode) (x : Binary64)
     (g : Binary64 → Binary64 → Binary64)
@@ -176,18 +132,5 @@ private theorem atc_runM (mid : Exp [.f64, .f64, .f64, .f64, .f64] .f64) (m : Mo
 
 theorem atcFn_runM (name : String) (m : Mode) (x : Binary64) : (atcFn name).runM m x = atcF m x :=
   atc_runM _ m x (fixDD m) (by simp only [fixDDIR_evalM])
-
-theorem atcCRFn_runM (name : String) (m : Mode) (x : Binary64) :
-    (atcCRFn name).runM m x = atcCR m x := by
-  have mid := atc_runM (zivDDIR wIvE) m x (zivDD m (ExecFloat.Binary.ofNatBits wIvE))
-    (by simp only [zivDDIR_evalM])
-  have near : atcNearIR.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) =
-      atcNear m x := by
-    simp only [atcNearIR, Exp.evalM, Env.get, atcNear]
-  unfold atcCRFn Fn1D.runM atcCR
-  simp only [Exp.evalM, Env.get, near, decide_eq_true_eq]
-  split_ifs
-  · rfl
-  · exact mid
 
 end Mathri.Atanpi.F64.AnyMode
