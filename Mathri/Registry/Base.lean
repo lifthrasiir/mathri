@@ -13,7 +13,7 @@ public import Mathri.Promise.CR64
 public import Mathri.Promise.Dir64F
 public import Mathri.Promise.AltDir64
 public import Mathri.Promise.TrySplit
-public import Mathri.Promise.TryNaN
+public import Mathri.Promise.TryDirSplit
 public import Mathri.Promise.TryIn
 public import Mathri.Promise.TryInF
 
@@ -210,6 +210,8 @@ structure Entries where
   trySplitNoFma : List TrySplit := []
   tryDirs : List TryDir := []
   tryDirsNoFma : List TryDir := []
+  /-- Like `tryDirs`, with an independently verified SPMD fast path. -/
+  tryDirSplit : List TryDirSplit := []
   /-- The FMA-free programs whose SPMD versions, on this many lanes or more, change the rounding mode on
   the Apple M4 (`MATHRI_M4`) in place of running the program of the caller's mode: one change, shared by the lanes, costs less
   there than what that program costs more. By C name, without `mathri_`. -/
@@ -274,6 +276,7 @@ def Entries.join (l : List Entries) : Entries where
   trySplitNoFma := l.flatMap (·.trySplitNoFma)
   tryDirs := l.flatMap (·.tryDirs)
   tryDirsNoFma := l.flatMap (·.tryDirsNoFma)
+  tryDirSplit := l.flatMap (·.tryDirSplit)
   switchLanesNoFma := l.flatMap (·.switchLanesNoFma)
   altInsFma := l.flatMap (·.altInsFma)
   altDirsFma := l.flatMap (·.altDirsFma)

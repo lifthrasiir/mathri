@@ -1287,8 +1287,16 @@ def altDirRefsOf (ds : List AltDir64) (ts : List TryDir) (name : String) : List 
       altName := n, fma := a.k.hasFma g, code := printFn a.k g, vcode := printVec a.k g, dom := .notNaN,
       theorem_ := a.theorem_ }
 
-/-- The entries of `Mathri.Registry.altDirs64` and `tryDirs`, `name` the family. -/
-def altDirRefs (name : String) : List Alt64Ref := altDirRefsOf reg.altDirs64 reg.tryDirs name
+/-- An entry of `Mathri.TryDirSplit`: another program in the SPMD versions. -/
+def altDirRefsOfSplit (ts : List TryDirSplit) (name : String) : List Alt64Ref :=
+  ts.flatMap fun a =>
+    let k := a.scalar.k
+    let v := rename k a.spmd (anyName name)
+    (altDirRefsOf [] [a.scalar] name).map fun r => { r with vcode := printVec k v, fma := r.fma || k.hasFma v }
+
+/-- The entries of `Mathri.Registry.altDirs64`, `tryDirs` and `tryDirSplit`, `name` the family. -/
+def altDirRefs (name : String) : List Alt64Ref :=
+  altDirRefsOf reg.altDirs64 reg.tryDirs name ++ altDirRefsOfSplit reg.tryDirSplit name
 
 /-- The entries of `Mathri.Registry.altDirs64NoFma` and `tryDirsNoFma`. -/
 def altDirNfRefs (name : String) : List Alt64Ref := altDirRefsOf reg.altDirs64NoFma reg.tryDirsNoFma name
@@ -2177,10 +2185,10 @@ def check : IO (Option Checked) := do
       fail s!"Registry.{d.reg}: {d.func} twice"
     if !progs.any (·.dir.map (·.1) == some s!"mathri_{d.func}_in") then
       fail s!"Registry.{d.reg}: {d.func} reaches no correctly rounded program"
-  -- every entry of `altDirs64` and `tryDirs` reaches a program
+  -- every entry of `altDirs64`, `tryDirs` and `tryDirSplit` reaches a program
   for a in altDirRefs "" do
     if !progs.any (fun q => q.altDir64.isSome && q.dir.map (·.1) == some s!"mathri_{a.name}_in") then
-      fail s!"Registry.altDirs64, tryDirs: {a.name} reaches no program"
+      fail s!"Registry.altDirs64, tryDirs, tryDirSplit: {a.name} reaches no program"
   for a in altDirNfRefs "" do
     if !progs.any (fun q => q.nfAltDir64.isSome &&
         (q.dir.map (·.1) == some s!"mathri_{a.name}_in" || q.name == s!"mathri_{a.name}_cr")) then

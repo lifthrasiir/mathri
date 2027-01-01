@@ -17,11 +17,11 @@ namespace Mathri.F64
 
 open FloatLib.Floats Mathri.IR
 
-/-- **`x + c·x` in the mode** is `v` rounded in it, for `v` within `|x|/2^54` of `x` on the side of `c·x`. -/
-theorem fmaStep_isRound {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {x c : Binary64}
+/-- **`x + c·x` in the mode** is `v` rounded in it, for `v` less than `|x|/2^53` from `x` on the side of `c·x`. -/
+theorem fmaStep_isRound_lt {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {x c : Binary64}
     (hx : Fin64 x) (hc : Fin64 c) (hlo : 2 ^ (-1020 : ℤ) ≤ |val x|) (hhi : |val x| ≤ 2 ^ (900 : ℤ))
     (hc1 : |val c| ≤ 1 / 2 ^ 54) {v : ℝ} (hside : 0 < (v - val x) * (val x * val c))
-    (hclose : |v - val x| ≤ |val x| / 2 ^ 54) : IsRound m v (ExecFloat.Binary.fma x c x m) := by
+    (hclose : |v - val x| < |val x| / 2 ^ 53) : IsRound m v (ExecFloat.Binary.fma x c x m) := by
   have hx0 : 0 < |val x| := (two_zpow_pos (-1020)).trans_le hlo
   have ht : |val x * val c| ≤ |val x| * (1 / 2 ^ 54) := by
     rw [abs_mul]; exact mul_le_mul_of_nonneg_left hc1 hx0.le
@@ -37,5 +37,13 @@ theorem fmaStep_isRound {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZe
   rw [add_comm (val x * val c) (val x)] at vy
   exact step_core hm (onGrid_val hx) hlo hhi (by linarith only [ht, hx0]) hside
     (by linarith only [hclose, hx0]) fy vy
+
+/-- `fmaStep_isRound_lt`, for `v` within `|x|/2^54` of `x`. -/
+theorem fmaStep_isRound {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {x c : Binary64}
+    (hx : Fin64 x) (hc : Fin64 c) (hlo : 2 ^ (-1020 : ℤ) ≤ |val x|) (hhi : |val x| ≤ 2 ^ (900 : ℤ))
+    (hc1 : |val c| ≤ 1 / 2 ^ 54) {v : ℝ} (hside : 0 < (v - val x) * (val x * val c))
+    (hclose : |v - val x| ≤ |val x| / 2 ^ 54) : IsRound m v (ExecFloat.Binary.fma x c x m) := by
+  have hx0 : 0 < |val x| := (two_zpow_pos (-1020)).trans_le hlo
+  exact fmaStep_isRound_lt hm hx hc hlo hhi hc1 hside (by clear hlo hhi; linarith only [hclose, hx0])
 
 end Mathri.F64

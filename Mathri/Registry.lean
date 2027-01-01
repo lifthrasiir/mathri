@@ -5700,7 +5700,7 @@ def tryDirs : List TryDir := [Hypot.F64.AnyMode.Inst.altDir, Hypot.F32.AnyMode.I
     Pow.F64.AnyMode.Inst.powDir, Pow.F64.AnyMode.Inst.powrDir, Pow.F64.AnyMode.Inst.pownDir,
     Rootn.F64.AnyMode.Inst.rootnDir, Compoundn.F64.AnyMode.Inst.compoundnDir,
     Compoundn.F32.Any.compoundnfDir, Atan2.Any.atan2fDir, Atanpi.F32.Any.atan2pifDir,
-    Atan2.F64.AnyMode.Inst.altDir, Atanpi.F64.AnyMode.Atan2Inst.altDir]
+    Atanpi.F64.AnyMode.Atan2Inst.altDir]
 
 /-- The binary32 `sin` programs on a domain `|x| ≤ M`: work versions. -/
 def sinfDomain : List Sin.CertifiedSin := [
@@ -5805,6 +5805,7 @@ def mainEntries : Entries where
     [Pow.F32.Any.NoFma.powf_p0, Pow.F32.Any.NoFma.powf_p7, Pow.F32.Any.NoFma.powf_p14_f64,
      Pow.F32.Any.NoFma.powrf_p0, Pow.F32.Any.NoFma.powrf_p7, Pow.F32.Any.NoFma.powrf_p14_f64]
   tryDirs := tryDirs
+  tryDirSplit := [Atan2.F64.AnyMode.Inst.altDir]
   switchLanesNoFma := Registry.AnyNoFma.switchLanes
   altInsFma := Registry.AnyNoFma.insFma
   altDirsFma := Registry.AnyNoFma.dirsFma
