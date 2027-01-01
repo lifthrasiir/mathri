@@ -11,12 +11,14 @@ one exception of `_cr`, are listed with the midpoint of their cell
 listed input is evaluated by `_cr`'s certificates. The C runs it without the rounding-mode guard
 (`Mathri.Registry.anyModesIn`).
 Without FMA the same comes first on `Mathri.Expm1.wideEN`. Outside its range the ends of a tiny and a huge `x`
-come first, by selects (`Mathri.Expm1.expm1fOuterFn`).
+come first, by selects (`Mathri.Expm1.expm1fOuterFn`). With FMA the table kernel of `mathri_expm1f_cr` comes first in
+the other modes (`Mathri.Expm1.F32.IN.DirTab`).
 -/
 module
 
 public import Mathri.Expm1.F32.IN.Spec
 public import Mathri.Expm1.F32.IN.Data
+public import Mathri.Expm1.F32.IN.DirTab
 public import Mathri.Expm1.F32.IN.Outer
 public import Mathri.Expm1.F32.CR.Gen
 public import Mathri.Expm1.F32.CR.GenFma
@@ -56,7 +58,11 @@ theorem specCell (m : Mathri.IR.Mode) : Expm1Spec32In (fnCell.runM m) :=
   e1InFn_spec CR.GenFma.ok excOK sameFma exOK hashOK _ m
 
 /-- The slow path behind the ends of a tiny and a huge `x`. -/
-def rest : Mathri.IR.Fn1I := expm1fOuterFn true fnCell "expm1f_in_rest" "mathri_expm1f_in"
+def outer : Mathri.IR.Fn1I := expm1fOuterFn true fnCell "expm1f_in_rest" "mathri_expm1f_in"
+
+/-- What runs in the other modes, and in round-to-nearest outside the range: the table kernel of `mathri_expm1f_cr`
+in front of `outer`. -/
+def rest : Mathri.IR.Fn1I := DirTab.fn fnCell "expm1f_in_full" outer "mathri_expm1f_in"
 
 /-- `mathri_expm1f_in` with FMA. -/
 def fn : Mathri.IR.Fn1I := Mathri.Expm1.wideInFn wideERIn wideEHn (wideEIR Mathri.Exp2.F64.CR.QuickData.T512) rest
@@ -65,7 +71,7 @@ def fn : Mathri.IR.Fn1I := Mathri.Expm1.wideInFn wideERIn wideEHn (wideEIR Mathr
 /-- **`mathri_expm1f_in` with FMA keeps its promise in every rounding mode.** -/
 theorem spec (m : Mathri.IR.Mode) : Expm1Spec32In (fn.runM m) :=
   wideEIn_spec Mathri.Exp2.F64.CR.QuickData.tabOK Mathri.Expm1.F64.P9.Tail.tail512
-    (fun m => expm1fOuterFn_spec true (specCell m) _ _) _ _ m
+    (fun m => DirTab.spec_of Mathri.TMD.expm1f_cell (specCell m) (expm1fOuterFn_spec true (specCell m) _ _) _ _) _ _ m
 
 /-- The program on the kernel of `mathri_expm1f_cr` without FMA: the slow path. -/
 def fnCellNoFma : Mathri.IR.Fn1I := e1InFn CR.Gen.W E H "mathri_expm1f_in_cell"

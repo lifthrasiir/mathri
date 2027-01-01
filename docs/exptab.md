@@ -89,6 +89,16 @@ Inputs of every magnitude: with FMA the scalar `cr`, `p0` and `p14` of these thr
 
 The SPMD versions have no such block: there the slow path is printed in place, as vector code (`mathri_<f>_cr_vec`, `Mathri.<F>.F32.CR.GenVec`, and `mathri_<f>_p0_tab_dir`), instead of a call for each lane.
 
+## Interval versions in the directed modes
+
+With FMA `exp2f_in`, `expf_in`, `expm1f_in` and `exp2m1f_in` run the kernel of `cr` above, in the caller's mode, on the fast path of `cr` ([`DirFn.lean`](../Mathri/Exp2/F32/IN/DirFn.lean), and `Mathri.<F>.F32.IN.DirTab`):
+
+    y = K(x);  c = (float)y
+    c = y                 the slow path (a cold call): `2^x` and `2^x - 1` are exact at an integer
+    otherwise             [c⁻, c] if y < c, else [c, c⁺]
+
+There is no second evaluation and no neighbour test. `y` lies in the cell of `f(x)` on the 25-bit grid, by the axiom of `cr`, so no binary32 lies between the two, and the ends of `y` are those of `f(x)` (`Mathri.FastM.CellKer.enclX` in [`CellKer.lean`](../Mathri/Exp2/F32/CR/CellKer.lean)). For the inputs that the axiom lists the ends are evaluated in each mode and compared with the two directed roundings (`evalIn`). The theorem holds in round-to-nearest too, where the neighbour test of each function comes first.
+
 ## `sinhf`, `coshf`
 
 Below `255/128`, `x = k/128 + r` with the reduction of `exp2f`, and the addition theorem on the pair `S = sinh(k/128)`, `C = cosh(k/128)`:

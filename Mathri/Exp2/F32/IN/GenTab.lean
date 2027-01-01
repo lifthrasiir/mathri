@@ -1,13 +1,15 @@
 /-
 `mathri_exp2f_in` with FMA: in round-to-nearest the table kernel of `mathri_exp2f_cr`
 (`Mathri.Exp2.Tab.kF`) and the neighbour test (`Mathri.FastM.fastInFn`) on `-148.9375 < x < 127.9375`;
-elsewhere, and in the other modes, the ends of a
+in the other modes the same table in the caller's mode (`Mathri.Exp2.F32.IN.DirTab`), by the axiom `Mathri.TMD.exp2f_cell`;
+elsewhere the ends of a
 tiny and a huge `x` by selects (`Mathri.Exp2.expOuter32_or`) in front of
-`Mathri.Exp2.F32.IN.Gen`, which alone needs the axiom `Mathri.TMD.exp2f_cell`.
+`Mathri.Exp2.F32.IN.Gen`, which needs the axiom `Mathri.TMD.exp2f_cell`.
 -/
 module
 
 public import Mathri.Exp2.F32.CR.TabSpec
+public import Mathri.Exp2.F32.IN.DirTab
 public import Mathri.Exp2.F32.IN.Gen
 public import Mathri.Exp2.F32.IN.FastM
 public import Mathri.Exp2.F32.IN.Outer
@@ -33,20 +35,27 @@ private theorem range_ok : range.OK (1 / 2 ^ 30) (2047 / 16) (2383 / 16) :=
 /-- What runs outside the range: the ends of a tiny and a huge `x` in front of the slow path. -/
 def rest : Mathri.IR.Fn1I := exp2OuterFn false Gen.fn "exp2f_in_rest" "mathri_exp2f_in"
 
-/-- What runs in the other modes: the same behind the range between them. -/
-def dir : Mathri.IR.Fn1I := exp2OuterFn true Gen.fn "exp2f_in_rest" "mathri_exp2f_in"
+/-- What runs in the other modes on the inputs outside the table's range: the same behind the range between
+them. -/
+def dirRest : Mathri.IR.Fn1I := exp2OuterFn true Gen.fn "exp2f_in_rest" "mathri_exp2f_in"
+
+/-- What runs in the other modes: the table kernel of `mathri_exp2f_cr` in the caller's mode. -/
+def dir : Mathri.IR.Fn1I := DirTab.fn Gen.fn "exp2f_in_full" dirRest "mathri_exp2f_in"
+
+private theorem dir_spec (hax : type_of% Mathri.TMD.exp2f_cell) {m : Mathri.IR.Mode} (hG : Exp2Spec32In (Gen.fn.runM m)) :
+    Exp2Spec32In (dir.runM m) := DirTab.spec_of hax hG (exp2OuterFn_spec true hG _ _) _ _
 
 /-- `mathri_exp2f_in` with FMA. -/
 def fn : Mathri.IR.Fn1I := fastInFn true range Mathri.Exp2.Tab.kIR Gen.fn rest dir
   "exp2f_in_full" "exp2f_in_outer" "mathri_exp2f_in"
 
 /-- The promise in every rounding mode from that of the slow path (`MathriTMD` gives it without the
-axiom). -/
-theorem spec_of (hG : ∀ m, Exp2Spec32In (Gen.fn.runM m)) (m : Mathri.IR.Mode) : Exp2Spec32In (fn.runM m) := by
+axiom, `hax` being its statement). -/
+theorem spec_of (hax : type_of% Mathri.TMD.exp2f_cell) (hG : ∀ m, Exp2Spec32In (Gen.fn.runM m)) (m : Mathri.IR.Mode) : Exp2Spec32In (fn.runM m) := by
   obtain ⟨h1, h2⟩ := fastInFn_spec true (rest := rest) (dir := dir) range_ok (fun ux x => Mathri.Exp2.Tab.kIR_evalM .nearest ux x)
     (Y := fun x => (2 : ℝ) ^ F32.val x) (fun x hx => ((Mathri.IR.Fn1I.runM_nearest Gen.fn) ▸ (hG .nearest).1) x hx)
     (fun x hx => ((Mathri.IR.Fn1I.runM_nearest rest) ▸ (exp2OuterFn_spec false (hG .nearest) _ _).1) x hx)
-    (fun m x hx => (exp2OuterFn_spec true (hG m) _ _).1 x hx) (fun x hx hlo hhi => by
+    (fun m x hx => (dir_spec hax (hG m)).1 x hx) (fun x hx hlo hhi => by
       push_cast at hlo hhi
       obtain ⟨a, b⟩ := hhi
       obtain ⟨fy, hy⟩ := Mathri.Exp2.Tab.kF_near hx
@@ -61,14 +70,14 @@ theorem spec_of (hG : ∀ m, Exp2Spec32In (Gen.fn.runM m)) (m : Mathri.IR.Mode) 
   have hS : Exp2Spec32In (if m = .nearest then rest.runM .nearest else dir.runM m) := by
     split_ifs
     · exact exp2OuterFn_spec false (hG .nearest) _ _
-    · exact exp2OuterFn_spec true (hG m) _ _
+    · exact dir_spec hax (hG m)
   obtain ⟨-, hnan, hinf, hninf⟩ := hS
   refine ⟨h1, fun x hx => ?_, (hout _ (by decide)).trans hinf, (hout _ (by decide)).trans hninf⟩
   rw [hout x (F32.nan_not_fin hx)]
   exact hnan x hx
 
 /-- **`mathri_exp2f_in` keeps its promise in every rounding mode.** -/
-theorem spec (m : Mathri.IR.Mode) : Exp2Spec32In (fn.runM m) := spec_of Gen.spec m
+theorem spec (m : Mathri.IR.Mode) : Exp2Spec32In (fn.runM m) := spec_of Mathri.TMD.exp2f_cell Gen.spec m
 
 /-- The enclosure. -/
 def certified : CertifiedExp2fIn where
