@@ -250,7 +250,7 @@ theorem lcrMainQ_spec (m : Mode) {two e : Bool} {P : LFWords} {L : ℝ} (hP : LF
     refine h1.trans ?_
     rw [show (2 : ℝ) ^ 13 = 2 ^ (13 : ℤ) by norm_cast]
     exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
-  exact lcrTestQ_spec m fh fl fe le_rfl e0 e1 bl (hH.trans (by norm_num)) em hY1 hY2
+  exact lcrTestQ_spec m fh fl fe le_rfl e0 e1 bl (hH.trans (by norm_num)) em.1 hY1 hY2
 
 /-- **NaN or rounded in the mode**, on every `x`; `two` only for `L = log 2`. -/
 theorem lcrQF_spec (m : Mode) {two e : Bool} {P : LFWords} {L : ℝ} (hP : LFAll P L)

@@ -65,14 +65,39 @@ noncomputable def odTiny (m : Mode) (c : Nat) (x : Binary64) : Binary64 :=
 abbrev OdCtx (Γ : List Ty) : List Ty := .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 ::
   .f64 :: .u64 :: .u64 :: .u64 :: .u64 :: .f64 :: .f64 :: Γ
 
+/-- The kernel and the correction on `[a, t, s, v]`. -/
+def odFixKIR (P : LFWords) {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64 :=
+  .note (.rem "\nh + l ~ log from s (table, exponent), t ~ v/ln b, a (low part), poly in v") <|
+  .let_ "h" (.add64 (v# 2) (v# 1))
+  -- l0: [h, a, t, s, v]
+  (.let_ "l0" (.add64 (.add64 (.sub64 (v# 3) (v# 0)) (v# 2)) (v# 1))
+  -- v2: [l0, h, a, t, s, v]
+  (.let_ "v2" (.mul64 (v# 5) (v# 5))
+  -- l: [v2, l0, h, a, t, s, v]
+  (.let_ "l" (.fma64 (v# 0)
+      (.fma64 (v# 0)
+        (.fma64 (v# 0) (.fma64 (v# 6) (.f64 P.p5) (.f64 P.p4))
+          (.fma64 (v# 6) (.f64 P.p3) (.f64 P.p2)))
+        (.fma64 (v# 6) (.f64 P.p1) (.f64 P.p0)))
+      (v# 1))
+  -- [l, h, …]
+  (.let_ "h'" (v# 3) (.let_ "l'" (v# 1) fixDDIR)))))
+
+theorem odFixKIR_evalM (P : LFWords) (m : Mode) (pool : Nat → Binary32) {Γ : List Ty}
+    (v s t a : Binary64) (ρ : Env Γ) :
+    (odFixKIR P).evalM m pool (.cons a (.cons t (.cons s (.cons v ρ)))) =
+      fixDD m (lcrH m s t) (lcrL m P v s t a) := by
+  simp only [odFixKIR, Exp.evalM, Env.get, fixDDIR_evalM]
+  rfl
+
 /-- `odFix` on `[X, T, …]`. -/
 def odFixIR {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) .f64 :=
-  lcrDDIR odP (Mathri.Log1p.AnyMode.lpFixIR odP)
+  lcrDDIR odP (odFixKIR odP)
 
 theorem odFixIR_evalM (m : Mode) (pool : Nat → Binary32) {Γ : List Ty} (X T : Binary64) (ρ : Env Γ) :
     odFixIR.evalM m pool (.cons X (.cons T ρ)) = odFix m X T := by
   unfold odFixIR
-  rw [lcrDDIR_evalM, Mathri.Log1p.AnyMode.lpFixIR_evalM]
+  rw [lcrDDIR_evalM, odFixKIR_evalM]
   rfl
 
 /-- `y` with the sign of `x` flipped in. -/
