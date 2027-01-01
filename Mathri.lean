@@ -6007,6 +6007,8 @@ public import Mathri.Special.ExpintE1.F32.P0.Any
 public import Mathri.Special.Exprel.F32.P0.Any
 public import Mathri.Special.Exprel.F32.P0.AnyEx
 public import Mathri.Special.Exprel.F32.P0.AnyLp
+public import Mathri.Special.Exprel.F32.P0.FmaKer
+public import Mathri.Special.Exprel.F32.P0.FmaLp
 public import Mathri.Special.Exprel.F64.AnyMode.NoFma
 public import Mathri.Special.Exprel.F64.AnyMode.NoFma.Ends
 public import Mathri.Special.Exprel.F64.AnyMode.NoFma.Main
@@ -6018,6 +6020,7 @@ public import Mathri.Special.F32.AnyRnd
 public import Mathri.Special.F32.AnySin
 public import Mathri.Special.F32.LogAt
 public import Mathri.Special.F32.LogNear
+public import Mathri.Special.F32.NegRnd
 public import Mathri.Special.F64.QuotMaskM
 public import Mathri.Special.F64.QuotMaskM.Num
 public import Mathri.Special.F64.QuotMaskM.Real
