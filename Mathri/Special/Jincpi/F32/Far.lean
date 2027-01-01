@@ -11,6 +11,7 @@ public import Mathri.Special.Jincpi.F32.Dist
 public import Mathri.F32.Word
 import Mathri.F64.Err
 import Mathri.F64.Exact
+import Mathri.F64.ModeDiv
 import Mathri.F64.Bits
 import Mathri.F64.Cvt
 import Mathri.F32.Cmp
@@ -21,13 +22,14 @@ import Mathri.Real.PiBounds
 
 namespace Mathri.Special.Jincpi.F32
 
+open Mathri.IR (Mode)
 open Mathri.F64 Mathri.Poly Mathri.Special.BesselJ Mathri.Special.BesselJ.F32 FloatLib.Floats
 
 set_option exponentiation.threshold 2000
 
 /-- The word `G` for `b = n/2^21 < 2^31`. -/
-theorem gV_toNat {b : Binary64} (fb : Fin64 b) {n : ℕ} (hn : val b = n / 2 ^ 21) (hb : n < 2 ^ 46) :
-    (gV b).toNat = (n * 2 ^ 42 + 2 ^ 61) % 2 ^ 64 := by
+theorem gV_toNat (md : Mode) {b : Binary64} (fb : Fin64 b) {n : ℕ} (hn : val b = n / 2 ^ 21) (hb : n < 2 ^ 46) :
+    (gV md b).toNat = (n * 2 ^ 42 + 2 ^ 61) % 2 ^ 64 := by
   obtain ⟨f1, v1⟩ := of_decodes (w := w31) (q := 2147483648) (by decide +kernel)
   push_cast at v1
   have hn' : (n : ℝ) ≤ 2 ^ 46 := by exact_mod_cast hb.le
@@ -35,9 +37,10 @@ theorem gV_toNat {b : Binary64} (fb : Fin64 b) {n : ℕ} (hn : val b = n / 2 ^ 2
   have e : val b + val (ExecFloat.Binary.ofNatBits w31 : Binary64) = ((n + 2 ^ 52 : ℕ) : ℤ) * (2 : ℝ) ^ (-21 : ℤ) := by
     rw [hn, v1]; push_cast; norm_num; ring
   have s0 : 0 ≤ val b + val (ExecFloat.Binary.ofNatBits w31 : Binary64) := by rw [hn, v1]; positivity
-  obtain ⟨f2, v2⟩ := add_ok fb f1 (by rw [abs_of_nonneg s0, hn, v1, div_add' _ _ _ (by norm_num), div_le_iff₀ (by norm_num)]; linarith only [hn'])
-  rw [roundAt_of_onGrid ⟨((n + 2 ^ 52 : ℕ) : ℤ), -21, e, by rw [abs_of_nonneg (by positivity)]; norm_cast; omega, by norm_num⟩, e] at v2
+  obtain ⟨f2, v2⟩ := addM_spec md fb f1 (by rw [abs_of_nonneg s0, hn, v1, div_add' _ _ _ (by norm_num), div_le_iff₀ (by norm_num)]; linarith only [hn'])
+  rw [roundAtM_of_onGrid md ⟨((n + 2 ^ 52 : ℕ) : ℤ), -21, e, by rw [abs_of_nonneg (by positivity)]; norm_cast; omega, by norm_num⟩, e] at v2
   have w := toNatBits_mod_normal _ f2 ((n + 2 ^ 52 : ℕ) : ℤ) (-21) v2 (by norm_cast; omega) (by norm_cast; omega) (by norm_num)
+  change (ExecFloat.Binary.toNatBits (add64M md b (ExecFloat.Binary.ofNatBits w31)) : ℤ) % _ = _ at w
   unfold gV
   rw [BitVec.toNat_add, BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, Nat.shiftLeft_eq,
     show (0x2000000000000000#64).toNat = 2 ^ 61 from rfl]
@@ -53,18 +56,18 @@ private theorem w24 : F32.wordAbs32 (0x4b800000#32).toNat = 2 ^ 24 := by
   rw [show (0x4b800000#32).toNat = 0x4b800000 from rfl]; unfold F32.wordAbs32; norm_num
 
 /-- **The reduction**, exact: `a + 1/4 = k + (G mod 2^63)/2^63`. -/
-theorem gV_ok {x : Binary32} (hx : F32.Fin32 x) {a : ℝ} (ha : a = |F32.val x|) (h0 : 31 / 4 ≤ a) :
-    let G := gV (aE (F32.wordOf x &&& 0x7fffffff#32))
+theorem gV_ok (md : Mode) {x : Binary32} (hx : F32.Fin32 x) {a : ℝ} (ha : a = |F32.val x|) (h0 : 31 / 4 ≤ a) :
+    let G := gV md (aE md (F32.wordOf x &&& 0x7fffffff#32))
     ∃ k : ℤ, k % 2 = ((G.toNat / 2 ^ 63 : ℕ) : ℤ) ∧ a + 1 / 4 = k + ((G.toNat % 2 ^ 63 : ℕ) : ℝ) / 2 ^ 63 := by
   intro G
   have hc := F32.word_cmp32 hx (c := (0x4b800000#32).toNat) (by decide +kernel)
   rw [w24, ← ha] at hc
-  have hG : G = gV (aE (F32.wordOf x &&& 0x7fffffff#32)) := rfl
+  have hG : G = gV md (aE md (F32.wordOf x &&& 0x7fffffff#32)) := rfl
   clear_value G
   unfold aE at hG
   by_cases h : (F32.wordOf x &&& 0x7fffffff#32).toNat < (0x4b800000#32).toNat
   · rw [ite_eq_left h, abs_word] at hG
-    obtain ⟨fb, vb⟩ := ext_spec (F32.abs_fin hx)
+    obtain ⟨fb, vb⟩ := extM_spec md (F32.abs_fin hx)
     rw [F32.val_abs hx, ← ha] at vb
     rw [F32.ax_toNat] at h
     obtain ⟨j, hj⟩ := F32.exists_int_of_le (F32.onGrid_val hx) 2 (by rw [← ha]; norm_num; linarith only [h0])
@@ -75,7 +78,7 @@ theorem gV_ok {x : Binary32} (hx : F32.Fin32 x) {a : ℝ} (ha : a = |F32.val x|)
       rw [e, div_lt_iff₀ (by positivity)] at this
       have : (j.natAbs : ℝ) < 2 ^ 46 := this.trans (by norm_num)
       exact_mod_cast this
-    have g := gV_toNat fb (vb.trans e) b
+    have g := gV_toNat md fb (vb.trans e) b
     rw [← hG] at g
     generalize j.natAbs = n at *
     refine ⟨((n * 2 ^ 42 + 2 ^ 61) / 2 ^ 63 : ℕ), by omega, ?_⟩
@@ -89,12 +92,12 @@ theorem gV_ok {x : Binary32} (hx : F32.Fin32 x) {a : ℝ} (ha : a = |F32.val x|)
     field_simp
     linarith only [d']
   · rw [ite_eq_right h] at hG
-    have z : Fin64 (extF (ExecFloat.Binary.ofNatBits (0#32).toNat)) ∧ val (extF (ExecFloat.Binary.ofNatBits (0#32).toNat)) = 0 := by
+    have z : Fin64 (extM md (ExecFloat.Binary.ofNatBits (0#32).toNat)) ∧ val (extM md (ExecFloat.Binary.ofNatBits (0#32).toNat)) = 0 := by
       have f : F32.Fin32 (ExecFloat.Binary.ofNatBits (0#32).toNat : Binary32) := by decide +kernel
-      obtain ⟨f1, v1⟩ := ext_spec f
+      obtain ⟨f1, v1⟩ := extM_spec md f
       refine ⟨f1, v1.trans ?_⟩
       exact (F32.val_word_sign _ f).2.2.2 (by decide +kernel)
-    have g := gV_toNat z.1 (n := 0) (z.2.trans (by norm_num)) (by norm_num)
+    have g := gV_toNat md z.1 (n := 0) (z.2.trans (by norm_num)) (by norm_num)
     rw [← hG] at g
     rw [F32.ax_toNat] at h
     have l : 2 ^ 24 ≤ a := by
@@ -108,9 +111,9 @@ theorem gV_ok {x : Binary32} (hx : F32.Fin32 x) {a : ℝ} (ha : a = |F32.val x|)
     rw [show G.toNat % 2 ^ 63 = 2 ^ 61 by omega, e]; push_cast; norm_num; ring
 
 /-- `(2/π)/a`, near enough to be a factor and the variable of the polynomials. -/
-theorem q_ok {a : Binary64} {X : ℝ} (fa : Fin64 a) (hX : X = Real.pi * val a) (h0 : 1 / 2 ^ 31 ≤ val a) (h1 : val a ≤ 2 ^ 128) :
-    Fin64 ((ExecFloat.Binary.ofNatBits wQ : Binary64) / a) ∧
-      |val ((ExecFloat.Binary.ofNatBits wQ : Binary64) / a) - 2 * (1 / X)| ≤ 1 / X * (13 / 4 / 2 ^ 53) := by
+theorem q_ok (md : Mode) {a : Binary64} {X : ℝ} (fa : Fin64 a) (hX : X = Real.pi * val a) (h0 : 1 / 2 ^ 31 ≤ val a) (h1 : val a ≤ 2 ^ 128) :
+    Fin64 (div64M md (ExecFloat.Binary.ofNatBits wQ) a) ∧
+      |val (div64M md (ExecFloat.Binary.ofNatBits wQ) a) - 2 * (1 / X)| ≤ 1 / X * (21 / 4 / 2 ^ 53) := by
   obtain ⟨f1, v1⟩ := of_decodes (w := wQ) (q := 5734161139222659 / 2 ^ 53) (by decide +kernel)
   set Q : ℝ := ((5734161139222659 / 2 ^ 53 : ℚ) : ℝ) with hQ
   have hp := Real.pi_pos
@@ -140,16 +143,16 @@ theorem q_ok {a : Binary64} {X : ℝ} (fa : Fin64 a) (hX : X = Real.pi * val a) 
   have qb : Q / val a ≤ 2 ^ 32 := by
     rw [div_le_iff₀ a0]
     norm_num at h0 ⊢; linarith only [Q1, h0]
-  obtain ⟨f, v⟩ := div_ok f1 fa a0.ne' (by rw [v1, abs_of_pos qp]; exact qb.trans (by norm_num))
+  obtain ⟨f, v⟩ := divM_spec md f1 fa a0.ne' (by rw [v1, abs_of_pos qp]; exact qb.trans (by norm_num))
   refine ⟨f, ?_⟩
-  have r := rn_err (Q / val a)
+  have r := rnM_err md (Q / val a)
   rw [v1] at v
   rw [← v, abs_of_pos qp] at r
   have wl : 1 / 2 ^ 130 ≤ 1 / X := by
     refine one_div_le_one_div_of_le X0 ?_
     have := mul_le_mul p4.le h1 a0.le (by norm_num)
     rw [hX]; norm_num at this ⊢; linarith only [this]
-  have t := abs_sub_le (val ((ExecFloat.Binary.ofNatBits wQ : Binary64) / a)) (Q / val a) (2 * (1 / X))
+  have t := abs_sub_le (val (div64M md (ExecFloat.Binary.ofNatBits wQ) a)) (Q / val a) (2 * (1 / X))
   have b := (abs_le.1 e3).2
   norm_num at r t e3 b wl ⊢; linarith only [r, t, e3, b, wl, w0]
 
@@ -160,13 +163,13 @@ def FarsOK (W : FarW) : Prop :=
     ∀ n : ℤ, (R.H : ℝ) / 2 ^ R.Q ≤ |Real.pi * a + ph Z.K Z.c (Real.pi * a) - (4 * n + 1) * (Real.pi / 4)|
 
 /-- **`J_1(πa)` from `31/4` on.** -/
-theorem farJ_ok (fma : Bool) {D : Dt} (hD : FarsOK D.W) {x : Binary32} (hx : F32.Fin32 x) {a : ℝ} (ha : a = |F32.val x|)
-    (h0 : 31 / 4 ≤ a) {q : Binary64} (fq : Fin64 q) (eq : |val q - 2 * (1 / (Real.pi * a))| ≤ 1 / (Real.pi * a) * (13 / 4 / 2 ^ 53)) :
-    let v := farJ fma D (F32.wordOf x &&& 0x7fffffff#32) ((ExecFloat.Binary.ofNatBits w8 : Binary64) * q)
+theorem farJ_ok (md : Mode) (fma : Bool) {D : Dt} (hD : FarsOK D.W) {x : Binary32} (hx : F32.Fin32 x) {a : ℝ} (ha : a = |F32.val x|)
+    (h0 : 31 / 4 ≤ a) {q : Binary64} (fq : Fin64 q) (eq : |val q - 2 * (1 / (Real.pi * a))| ≤ 1 / (Real.pi * a) * (21 / 4 / 2 ^ 53)) :
+    let v := farJ md fma D (F32.wordOf x &&& 0x7fffffff#32) (mul64M md (ExecFloat.Binary.ofNatBits w8) q)
     Fin64 v ∧ |val v - jR 1 (Real.pi * a)| ≤ 147 / 100 / 2 ^ 26 * |jR 1 (Real.pi * a)| ∧ |jR 1 (Real.pi * a)| ≤ 1 := by
   obtain ⟨-, hR⟩ := hD
   obtain ⟨Z, R, hW, hg, lo, dist⟩ := hR hx ha h0
-  obtain ⟨k, hk, ek⟩ := gV_ok hx ha h0
+  obtain ⟨k, hk, ek⟩ := gV_ok md hx ha h0
   have hp := Real.pi_pos
   have a0 : 0 < a := by linarith only [h0]
   have X0 : 0 < Real.pi * a := by positivity
@@ -192,19 +195,19 @@ theorem farJ_ok (fma : Bool) {D : Dt} (hD : FarsOK D.W) {x : Binary32} (hx : F32
     linarith only [this, w0]
   push_cast at v8
   have b8 : |8 * val q| ≤ 24 * w := by rw [abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 8)]; linarith only [qb]
-  obtain ⟨fy, vy⟩ := mul_ok f8 fq (by rw [v8]; exact b8.trans (by norm_num; linarith only [w1]))
-  rw [v8, roundAt_of_onGrid (by
+  obtain ⟨fy, vy⟩ := mulM_spec md f8 fq (by rw [v8]; exact b8.trans (by norm_num; linarith only [w1]))
+  rw [v8, roundAtM_of_onGrid md (by
     obtain ⟨m, e, h, hm, he⟩ := onGrid_val fq
     exact ⟨m, e + 3, by rw [h, zpow_add₀ two_ne_zero]; norm_num; ring, hm, by omega⟩)] at vy
-  have key := far_core fma hW (y := false) (ν := 1) le_rfl hg lo X1 (fun m => by
+  have key := far_core md fma hW (y := false) (ν := 1) le_rfl hg lo X1 (fun m => by
     have := dist (m + 1)
     rw [show ((4 : ℝ) * ((m + 1 : ℤ) : ℝ) + 1) = 4 * m + (offZ false 1 : ℕ) by push_cast [offZ]; ring] at this
-    exact this) (yy := (ExecFloat.Binary.ofNatBits w8 : Binary64) * q) fy (by
+    exact this) (yy := mul64M md (ExecFloat.Binary.ofNatBits w8) q) fy (by
       rw [← hw]
       rw [vy, show 8 * val q - 16 * w = 8 * (val q - 2 * w) by ring, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 8)]
       linarith only [eq]) hk (by
       rw [redF_toInt]
-      generalize (gV (aE (F32.wordOf x &&& 0x7fffffff#32))).toNat % 2 ^ 63 = g at ek ⊢
+      generalize (gV md (aE md (F32.wordOf x &&& 0x7fffffff#32))).toNat % 2 ^ 63 = g at ek ⊢
       have e : Real.pi * a + Real.pi * ((offD false 1 * 2 ^ 61 : ℕ) / 2 ^ 63) - Real.pi / 2 - k * Real.pi -
           Real.pi * ((2 * (g : ℤ) - (2 ^ 63 - 1) : ℤ) / 2 ^ 64) = -(Real.pi / 2 ^ 64) := by
         rw [show a = k + (g : ℝ) / 2 ^ 63 - 1 / 4 by linarith only [ek]]

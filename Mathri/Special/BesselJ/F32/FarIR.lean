@@ -17,8 +17,8 @@ def redGIR (HI MID : List (BitVec 64)) (D : BitVec 64) {Γ : List Ty} : Exp (.u3
   .let_ "e" (.and (.shr (v# 1) 23) (.word 0xff#32)) <|
   .iadd (.iadd (.imul (v# 1) (.table "" HI (v# 0))) (.shr (.imul (v# 1) (.table "" MID (v# 0))) 32)) (.word D)
 
-theorem redGIR_eval (HI MID : List (BitVec 64)) (D : BitVec 64) {Γ : List Ty} (ux : BitVec 32) (ρ : Env Γ) :
-    (redGIR HI MID D).evalM .nearest (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux ρ) = redG HI MID D ux := by
+theorem redGIR_eval (m : Mode) (HI MID : List (BitVec 64)) (D : BitVec 64) {Γ : List Ty} (ux : BitVec 32) (ρ : Env Γ) :
+    (redGIR HI MID D).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux ρ) = redG HI MID D ux := by
   simp only [redGIR, Exp.evalM, Env.get]; rfl
 
 /-- The three powers of `est`, by their variables. -/
@@ -27,20 +27,20 @@ def pwX {Γ : List Ty} (a b c : Exp Γ .f64) : ℕ → Exp Γ .f64
   | 1 => b
   | _ => c
 
-private theorem pwX_eval {Γ : List Ty} {a b c : Exp Γ .f64} {t : Binary64} {ρ : Env Γ} {rd : ℕ → Binary32}
-    (ha : a.evalM .nearest rd ρ = t) (hb : b.evalM .nearest rd ρ = t * t) (hc : c.evalM .nearest rd ρ = t * t * (t * t)) :
-    (fun j => (pwX a b c j).evalM .nearest rd ρ) = pw3 t := by
+private theorem pwX_eval {m : Mode} {Γ : List Ty} {a b c : Exp Γ .f64} {t : Binary64} {ρ : Env Γ} {rd : ℕ → Binary32}
+    (ha : a.evalM m rd ρ = t) (hb : b.evalM m rd ρ = mul64M m t t) (hc : c.evalM m rd ρ = mul64M m (mul64M m t t) (mul64M m t t)) :
+    (fun j => (pwX a b c j).evalM m rd ρ) = pw3M m t := by
   funext j; rcases j with _ | _ | j
   · exact ha
   · exact hb
   · exact hc
 
-private theorem es_eval {Γ : List Ty} (fma : Bool) {a b c : Exp Γ .f64} {t : Binary64} {ρ : Env Γ} (n : ℕ) (W : List ℕ)
-    (ha : a.evalM .nearest (fun w => ExecFloat.Binary.ofNatBits w) ρ = t)
-    (hb : b.evalM .nearest (fun w => ExecFloat.Binary.ofNatBits w) ρ = t * t)
-    (hc : c.evalM .nearest (fun w => ExecFloat.Binary.ofNatBits w) ρ = t * t * (t * t)) :
-    (estIR fma (pwX a b c) n (W.map fun w => .f64 w)).evalM .nearest (fun w => ExecFloat.Binary.ofNatBits w) ρ =
-      est .nearest fma (pw3 t) n (fls W) := by
+private theorem es_eval {m : Mode} {Γ : List Ty} (fma : Bool) {a b c : Exp Γ .f64} {t : Binary64} {ρ : Env Γ} (n : ℕ) (W : List ℕ)
+    (ha : a.evalM m (fun w => ExecFloat.Binary.ofNatBits w) ρ = t)
+    (hb : b.evalM m (fun w => ExecFloat.Binary.ofNatBits w) ρ = mul64M m t t)
+    (hc : c.evalM m (fun w => ExecFloat.Binary.ofNatBits w) ρ = mul64M m (mul64M m t t) (mul64M m t t)) :
+    (estIR fma (pwX a b c) n (W.map fun w => .f64 w)).evalM m (fun w => ExecFloat.Binary.ofNatBits w) ρ =
+      est m fma (pw3M m t) n (fls W) := by
   rw [estIR_evalM, pwX_eval ha hb hc, List.map_map]; rfl
 
 /-- `snV`, on `[r, …]`. -/
@@ -48,10 +48,10 @@ def snIR (fma : Bool) (s : List ℕ) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   .let_ "h" (.mul64 (v# 0) (v# 0)) <| .let_ "h2" (.mul64 (v# 0) (v# 0)) <| .let_ "h4" (.mul64 (v# 0) (v# 0)) <|
   .mul64 (v# 3) (estIR fma (pwX (v# 2) (v# 1) (v# 0)) 3 (s.map fun w => .f64 w))
 
-theorem snIR_eval (fma : Bool) (s : List ℕ) {Γ : List Ty} (r : Binary64) (ρ : Env Γ) :
-    (snIR fma s).evalM .nearest (fun w => ExecFloat.Binary.ofNatBits w) (.cons r ρ) = snV fma s r := by
+theorem snIR_eval (m : Mode) (fma : Bool) (s : List ℕ) {Γ : List Ty} (r : Binary64) (ρ : Env Γ) :
+    (snIR fma s).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons r ρ) = snV m fma s r := by
   simp only [snIR, Exp.evalM, Env.get]
-  rw [es_eval (t := r * r) fma 3 s rfl rfl rfl]; rfl
+  rw [es_eval (t := mul64M m r r) fma 3 s rfl rfl rfl]; rfl
 
 /-- The value with its sign, on `[y, G, …]`. -/
 def farGIR (fma : Bool) (W : FarW) {Γ : List Ty} : Exp (.f64 :: .u64 :: Γ) .f64 :=
@@ -66,9 +66,9 @@ def farGIR (fma : Bool) (W : FarW) {Γ : List Ty} : Exp (.f64 :: .u64 :: Γ) .f6
     (snIR fma W.s)) <|
   .ofBits64 (.xor (.bits64 (v# 0)) (.and (v# 6) (.word 0x8000000000000000#64)))
 
-theorem farGIR_eval (fma : Bool) (W : FarW) {Γ : List Ty} (G : BitVec 64) (y : Binary64) (ρ : Env Γ) :
-    (farGIR fma W).evalM .nearest (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons G ρ)) =
-      ExecFloat.Binary.ofNatBits ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (farW fma W G y))) ^^^
+theorem farGIR_eval (m : Mode) (fma : Bool) (W : FarW) {Γ : List Ty} (G : BitVec 64) (y : Binary64) (ρ : Env Γ) :
+    (farGIR fma W).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons G ρ)) =
+      ExecFloat.Binary.ofNatBits ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (farW m fma W G y))) ^^^
         (G &&& 0x8000000000000000#64)).toNat := by
   simp only [farGIR, Exp.evalM, Env.get, maIR_evalM, snIR_eval]
   rw [es_eval (t := _) fma 3 W.p rfl rfl rfl, es_eval (t := _) fma 2 W.b rfl rfl rfl]
@@ -80,8 +80,8 @@ def farIR (fma : Bool) (HI MID : List (BitVec 64)) (W : FarW) {Γ : List Ty} : E
   .let_ "G" (.let_ "ur" (v# 1) (redGIR HI MID W.D)) <|
   .let_ "y" (.div64 (.f64 0x4030000000000000) (v# 1)) (farGIR fma W)
 
-theorem farIR_eval (fma : Bool) (HI MID : List (BitVec 64)) (W : FarW) {Γ : List Ty} (ux : BitVec 32) (a : Binary64) (ρ : Env Γ) :
-    (farIR fma HI MID W).evalM .nearest (fun w => ExecFloat.Binary.ofNatBits w) (.cons a (.cons ux ρ)) = farV fma HI MID W ux a := by
+theorem farIR_eval (m : Mode) (fma : Bool) (HI MID : List (BitVec 64)) (W : FarW) {Γ : List Ty} (ux : BitVec 32) (a : Binary64) (ρ : Env Γ) :
+    (farIR fma HI MID W).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons a (.cons ux ρ)) = farV m fma HI MID W ux a := by
   simp only [farIR, Exp.evalM, Env.get, redGIR_eval, farGIR_eval]
   rfl
 

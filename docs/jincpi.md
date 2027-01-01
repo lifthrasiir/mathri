@@ -43,6 +43,8 @@ zero of the function that leaves `z` a relative error of about `2^-51`.
 For the far path, `πa` modulo `π` is `π` times `a` modulo 1: a sum with `2^31` and a shift give it exactly as a 64-bit integer,
 without the tables that `j1f` needs. From `2^24` on every `a` is an even integer, and the integer is the same for all.
 
+Outside round-to-nearest `mathri_jincpif_p0_any` runs the scheme in the caller's mode (`Mathri/Special/Jincpi/F32/P0/Any.lean`), as `j1f` does (docs/besselj.md).
+
 ### The proof
 
 * The rows are those of `j1f`, checked again with the rows a little wider, and with a lower bound of `|J₁|` against the error of `z`
