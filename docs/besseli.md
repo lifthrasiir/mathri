@@ -75,7 +75,8 @@ The scheme is a chain, so the time grows with `|x|`. An asymptotic form for larg
 - otherwise the series.
 
 Below `2^-13` and from the overflow threshold on, which is most of the domain on a logarithmic scale, `_p0` takes one pass without
-a branch (`Mathri.Special.BesselI.spIR`): `1` or `x/2`, or the infinity or NaN, is selected by the word of `x`.
+a branch (`Mathri.Special.BesselI.spIR`): `1` or `x/2`, or the infinity or NaN, is selected by the word of `x`. The SPMD versions keep
+the tests of `_cr`: a few lanes in the middle of the domain would make them run both.
 
 Outside round-to-nearest, `mathri_i0f_p0` and `mathri_i1f_p0` run `…_p0_any`: the series of the SPMD `p0` programs in binary64
 in the caller's mode, times `1 ± 2^-25` against the direction of the mode, and the hardware's conversion to binary32

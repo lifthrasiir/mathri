@@ -3,7 +3,7 @@
 axiom, with FMA and without. Up to `|x| < 2, 8, 16, 32, 64` and the overflow threshold they take 9, 16,
 24, 38, 62 and 81 terms of the series (`i1f`: 8, 16, 24, 37, 61, 80), four at a time
 (`Mathri.Special.BesselI.polyIR` with `q`); below `2^-13` and past the threshold `Mathri.Special.BesselI.spIR` takes one
-pass without a branch. `…Spmd` are the programs by
+pass without a branch. The SPMD versions, where the lanes disagree on such a test, keep `besIR`. `…Spmd` are the programs by
 Horner's scheme in `t`, for the SPMD versions (wide lanes on NEON have too few registers for four at a
 time); they are not registered, as the printer takes no `Registry.progV` for a program with an entry in
 `altModes32`.
@@ -89,30 +89,30 @@ def i1f_p0NoFma : CertifiedI1f where
 
 /-- `mathri_i0f_p0` in the SPMD versions: Horner's scheme in `t`. -/
 def i0f_p0Spmd : CertifiedI0f where
-  fn := ⟨"mathri_i0f_p0", spIR false true false 0x42b7cd32#32 (i0W.headD 0) (i0W.tail.take 80) i0S⟩
+  fn := ⟨"mathri_i0f_p0", besIR false true false 0x42b7cd32#32 (i0W.headD 0) (i0W.tail.take 80) i0S⟩
   p := 0
   theorem_ := "Mathri.Special.BesselI.F32.P0.Inst.i0f_p0Spmd"
-  sound := i0S_spec _ false true i0_ok (by decide)
+  sound := i0_spec _ false true i0_ok
 
 /-- `mathri_i0f_p0` in the SPMD versions, without FMA: Horner's scheme in `t`. -/
 def i0f_p0SpmdNoFma : CertifiedI0f where
-  fn := ⟨"mathri_i0f_p0", spIR false false false 0x42b7cd32#32 (i0W.headD 0) (i0W.tail.take 80) i0S⟩
+  fn := ⟨"mathri_i0f_p0", besIR false false false 0x42b7cd32#32 (i0W.headD 0) (i0W.tail.take 80) i0S⟩
   p := 0
   theorem_ := "Mathri.Special.BesselI.F32.P0.Inst.i0f_p0SpmdNoFma"
-  sound := i0S_spec _ false false i0_ok (by decide)
+  sound := i0_spec _ false false i0_ok
 
 /-- `mathri_i1f_p0` in the SPMD versions: Horner's scheme in `t`. -/
 def i1f_p0Spmd : CertifiedI1f where
-  fn := ⟨"mathri_i1f_p0", spIR false true true 0x42b7d002#32 (i1W.headD 0) (i1W.tail.take 79) i1S⟩
+  fn := ⟨"mathri_i1f_p0", besIR false true true 0x42b7d002#32 (i1W.headD 0) (i1W.tail.take 79) i1S⟩
   p := 0
   theorem_ := "Mathri.Special.BesselI.F32.P0.Inst.i1f_p0Spmd"
-  sound := i1S_spec _ false true i1_ok (by decide)
+  sound := i1_spec _ false true i1_ok
 
 /-- `mathri_i1f_p0` in the SPMD versions, without FMA: Horner's scheme in `t`. -/
 def i1f_p0SpmdNoFma : CertifiedI1f where
-  fn := ⟨"mathri_i1f_p0", spIR false false true 0x42b7d002#32 (i1W.headD 0) (i1W.tail.take 79) i1S⟩
+  fn := ⟨"mathri_i1f_p0", besIR false false true 0x42b7d002#32 (i1W.headD 0) (i1W.tail.take 79) i1S⟩
   p := 0
   theorem_ := "Mathri.Special.BesselI.F32.P0.Inst.i1f_p0SpmdNoFma"
-  sound := i1S_spec _ false false i1_ok (by decide)
+  sound := i1_spec _ false false i1_ok
 
 end Mathri.Special.BesselI.F32.P0.Inst

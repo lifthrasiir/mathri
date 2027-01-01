@@ -221,14 +221,14 @@ def tW (n : ℕ) : BitVec 32 := if n = 1 then 0x00200001#32 else 0x1fb504f4#32
 def qM (m : Mode) (md : Bool) (n : ℕ) (a : Binary64) : Binary64 :=
   div64M m (mdM m md (ExecFloat.Binary.ofNatBits (cnW n))) (if n = 1 then a else mul64M m a a)
 
-/-- The plain functions at the ends, rounded in the mode `m`, in any mode. The choice is on `x` alone, after the
-division. -/
-def endM (m : Mode) (n : ℕ) (a : Binary64) (ux : BitVec 32) : Binary32 :=
-  if (ux - tW n).toNat < (loW - tW n).toNat then rndM m (qM m true n a)
+/-- The plain functions at the ends, rounded in the mode `m`, in any mode. The choice is on `x` alone: a select after the
+division for `K₁`, a branch around it for `K₂`, which is `+∞` or `0` for three quarters of the binades. -/
+def endM (m : Mode) (md : Bool) (n : ℕ) (a : Binary64) (ux : BitVec 32) : Binary32 :=
+  if (ux - tW n).toNat < (loW - tW n).toNat then rndM m (qM m md n a)
   else if ux.toNat < loW.toNat then ExecFloat.Binary.ofNatBits (0x7f800000#32).toNat
   else ExecFloat.Binary.ofNatBits (0#32).toNat
 
-/-- `endM` in round-to-nearest, where the conversion gives `+∞` by itself. -/
+/-- `endM` for `K₁` in round-to-nearest, where the conversion gives `+∞` by itself. -/
 def endF (n : ℕ) (a : Binary64) (ux : BitVec 32) : Binary32 :=
   if ux.toNat < loW.toNat then rndF (qM .nearest false n a) else ExecFloat.Binary.ofNatBits (0#32).toNat
 
@@ -242,18 +242,25 @@ theorem qIR_evalM (m : Mode) (md : Bool) (n : ℕ) {Γ : List Ty} (a : Binary64)
     simp only [h, Exp.evalM, Env.get, dirIR_evalM, Bool.false_eq_true, ite_true, ite_false]
 
 /-- `endM`, on `[a, ux, …]`. -/
-def endIR (n : ℕ) {Γ : List Ty} : Exp (.f64 :: .u32 :: Γ) .f32 :=
+def endIR (md : Bool) (n : ℕ) {Γ : List Ty} : Exp (.f64 :: .u32 :: Γ) .f32 :=
   .note (.rem (if n = 1 then "x < 2^-28: 1/x, +inf from 2^128 on; x >= 128: 0"
     else "x < 2^-28: 2/x^2, +inf from 2^128 on; x >= 128: 0")) <|
-  .let_ "r" (.rnd (qIR true n)) <|
-  .let_ "e" (.ofBits (.ite (.ult (v# 2) (.word loW)) (.word 0x7f800000#32) (.word 0#32))) <|
-  .ite (.ult (.isub (v# 3) (.word (tW n))) (.word (loW - tW n))) (v# 1) (v# 0)
+  if n = 1 then
+    .let_ "r" (.rnd (qIR md n)) <|
+    .let_ "e" (.ofBits (.ite (.ult (v# 2) (.word loW)) (.word 0x7f800000#32) (.word 0#32))) <|
+    .ite (.ult (.isub (v# 3) (.word (tW n))) (.word (loW - tW n))) (v# 1) (v# 0)
+  else .ite (.ult (.isub (v# 1) (.word (tW n))) (.word (loW - tW n))) (.rnd (qIR md n))
+    (.ofBits (.ite (.ult (v# 1) (.word loW)) (.word 0x7f800000#32) (.word 0#32)))
 
-theorem endIR_evalM (m : Mode) (n : ℕ) {Γ : List Ty} (a : Binary64) (ux : BitVec 32) (ρ : Env Γ) :
-    (endIR n).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons a (.cons ux ρ)) = endM m n a ux := by
+theorem endIR_evalM (m : Mode) (md : Bool) (n : ℕ) {Γ : List Ty} (a : Binary64) (ux : BitVec 32) (ρ : Env Γ) :
+    (endIR md n).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons a (.cons ux ρ)) = endM m md n a ux := by
   unfold endIR endM
-  simp only [Exp.evalM, Env.get, qIR_evalM, decide_eq_true_eq]
-  split_ifs <;> rfl
+  by_cases h : n = 1
+  · subst h
+    simp only [ite_true, Exp.evalM, Env.get, qIR_evalM, decide_eq_true_eq]
+    split_ifs <;> rfl
+  · simp only [h, ite_false, Exp.evalM, Env.get, qIR_evalM, decide_eq_true_eq]
+    split_ifs <;> rfl
 
 /-- `endF`, on `[a, ux, …]`. -/
 def endNIR (n : ℕ) {Γ : List Ty} : Exp (.f64 :: .u32 :: Γ) .f32 :=

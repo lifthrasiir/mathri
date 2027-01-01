@@ -87,8 +87,9 @@ below `2^-152` and give `+0` at once.
 On a logarithmic scale nearly all inputs are near `0` or large, half of them each, and a branch between the two is not
 predicted. So `k1f`, `k2f` and `k1ef` test for the middle of the domain, `[2^-28, 128)` (`k1ef`: `[2^-28, 32)`), and
 treat the two ends together (`Mathri/Special/BesselK/F32/Outer.lean`, `Split.lean`): below `2^-28` the functions are
-`1/x` and `2/x²` up to `2^-27` relatively, and `k1f` and `k2f` select that quotient or `0`; `k1ef` selects the operands
-of one division, `1/x` or the polynomial in `1/x` over `√x`.
+`1/x` and `2/x²` up to `2^-27` relatively. `k1f` selects that quotient or `0`; `k2f`, which is `+∞` below `2^-63.5` and so
+constant for three quarters of the binades, branches around it; `k1ef` selects the operands of one division, `1/x` or the
+polynomial in `1/x` over `√x`.
 
 `K₂` has rows of its own; `K₂ = K₀ + (2/x)·K₁` would be as accurate but takes two rows. One
 rounding to binary32 ends each program.
@@ -103,8 +104,8 @@ the caller's mode. With FMA the logarithm is the one of round-to-nearest run in 
 The rounding to binary32 is the hardware's conversion in the caller's mode. That alone would not be faithful: where the
 exact value is just above a binary32 and the binary64 just below it, rounding down gives the one before. So the binary64 is
 multiplied by `1 + 2^-25` in the modes that round down and by `1 - 2^-25` in those that round up
-(`Mathri/Special/F32/DirRnd.lean`), more than its error and less than an ulp together with it. The factor comes from four
-additions of constants, whose results tell the mode, and is multiplied in before the exponential, where the program waits anyway.
+(`Mathri/Special/F32/DirRnd.lean`), more than its error and less than an ulp together with it. The factor comes from three
+additions of constants, whose roundings tell the mode, and is multiplied in before the exponential, where the program waits anyway.
 Where the binary64 reaches the largest finite binary32, the result is `+∞`. They are within an ulp in all modes, with no
 axiom (`any_spec`).
 

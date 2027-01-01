@@ -11,7 +11,6 @@ module
 public import Mathri.Special.BesselK.Promise
 public import Mathri.Special.BesselK.F32.P0.Inst
 public import Mathri.Special.BesselK.F32.Split
-public import Mathri.Special.BesselI.F32.Top
 public import Mathri.Special.F32.DirRnd
 public import Mathri.Special.F32.LnM
 public import Mathri.Special.F32.LogAt
@@ -82,7 +81,7 @@ def anyIR (fma sc : Bool) (n : ℕ) : Exp [.f32] .f32 :=
     (.let_ "ux" (v# 0) <| .let_ "a" (.ext (v# 2)) <|
       if n = 0 then .let_ "y" (valAIR fma sc n) topDIR
       else .ite (midIR sc (v# 1)) (.let_ "y" (valAIR fma sc n) topDIR)
-        (if sc then .let_ "y" (outIR true fma sc n) topDIR else endIR n))
+        (if sc then .let_ "y" (outIR true fma sc n) topDIR else endIR true n))
     (.note (.rem "+-0, x < 0, +-inf and NaN") <|
      .ofBits (.ite (.eq (.and (v# 0) (.word 0x7fffffff#32)) (.word 0#32)) (.word 0x7f800000#32)
       (.ite (.eq (v# 0) (.word 0x7f800000#32)) (.word 0#32) (.word 0x7fc00000#32))))
@@ -94,7 +93,7 @@ noncomputable def anyF (m : Mode) (fma sc : Bool) (n : ℕ) (x : Binary32) : Bin
   let ux := BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)
   if (ux - 1#32).toNat < (0x7f7fffff#32).toNat then
     if n = 0 ∨ (ux - loW).toNat < (spanW sc).toNat then topDM m (valDM m fma sc n (logM m fma (extM m x)) (extM m x) ux)
-    else if sc then topDM m (outM m true fma sc n (extM m x) ux) else endM m n (extM m x) ux
+    else if sc then topDM m (outM m true fma sc n (extM m x) ux) else endM m true n (extM m x) ux
   else ExecFloat.Binary.ofNatBits (coldK ux).toNat
 
 theorem valAIR_evalM (m : Mode) (fma sc : Bool) (n : ℕ) {Γ : List Ty} (a : Binary64) (ux : BitVec 32)
@@ -184,7 +183,7 @@ theorem anyF_near (m : Mode) (fma sc : Bool) {n : ℕ}
     cases sc with
     | false =>
       simp only [Bool.false_eq_true, ite_false]
-      exact (end_close m n1 hx hp fa va hmid.2).1
+      exact (end_close m n1 hx hp fa va hmid.2).1 true (.inl rfl)
     | true =>
     rw [ite_eq_left rfl]
     have k := out_spec m true fma true n1 n2 fa (by rw [va]; exact h149)
