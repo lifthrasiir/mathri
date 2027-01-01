@@ -2,7 +2,7 @@
 One binary32 operation in any rounding mode `m`, for operands whose exact result is at most `4096`: finite,
 the rounding of the exact result in `m`, and so within `2^-23·|z| + 2^-149` of it, twice the error of
 round-to-nearest (`fmaM_step`, `addM_step`, `subM_step`, `mulM_step`), and exact on the grid
-(`roundM_onGrid`).
+(`roundM_onGrid`); `addM_big`, `subM_big` and `mulM_big` go up to `2^127`.
 -/
 module
 
@@ -39,6 +39,9 @@ private theorem roundM_err (m : Mode) (z : ℝ) :
 /-- Every mode keeps the grid. -/
 theorem roundM_onGrid (m : Mode) {x : ℝ} (h : OnGrid x) : Model.roundAt fmt x m = x :=
   Model.roundAt_of_genericFormat fmt ((onGrid_iff x).2 h) m
+
+private theorem bigM' {v : ℝ} (h : |v| ≤ 2 ^ (127 : ℤ)) : |v| ≤ (Model.posMaxFinite fmt).toReal :=
+  h.trans (by rw [posMax_eq]; norm_num)
 
 private theorem bigM {v : ℝ} (h : |v| ≤ 4096) : |v| ≤ (Model.posMaxFinite fmt).toReal :=
   h.trans (by rw [posMax_eq]; norm_num)
@@ -89,6 +92,40 @@ theorem mulM_step (ha : Fin32 a) (hb : Fin32 b) (hr : |val a * val b| ≤ 4096) 
     unfold Fin32 val ExecFloat.Binary.isFinite ExecFloat.Binary.toReal
     rw [ExecFloat.Binary.toModel_mul]
     exact Model.mul_finite_roundAt fmt_ieee ha hb (bigM hr)
+  exact ⟨h.1, h.2 ▸ roundM_err m _, fun g => h.2.trans (roundM_onGrid m g)⟩
+
+/-- `addM_step`, `subM_step` and `mulM_step` for results up to `2^127`. -/
+theorem addM_big (ha : Fin32 a) (hb : Fin32 b) (hr : |val a + val b| ≤ 2 ^ (127 : ℤ)) :
+    Fin32 (ExecFloat.Binary.add a b m) ∧
+      |val (ExecFloat.Binary.add a b m) - (val a + val b)| ≤ 2 / 2 ^ 24 * |val a + val b| + 2 * (1 / 2 ^ 150) ∧
+      (OnGrid (val a + val b) → val (ExecFloat.Binary.add a b m) = val a + val b) := by
+  have h : Fin32 (ExecFloat.Binary.add a b m) ∧ val (ExecFloat.Binary.add a b m) =
+      Model.roundAt fmt (val a + val b) m := by
+    unfold Fin32 val ExecFloat.Binary.isFinite ExecFloat.Binary.toReal
+    rw [ExecFloat.Binary.toModel_add]
+    exact Model.add_finite_roundAt fmt_ieee ha hb (bigM' hr)
+  exact ⟨h.1, h.2 ▸ roundM_err m _, fun g => h.2.trans (roundM_onGrid m g)⟩
+
+theorem subM_big (ha : Fin32 a) (hb : Fin32 b) (hr : |val a - val b| ≤ 2 ^ (127 : ℤ)) :
+    Fin32 (ExecFloat.Binary.sub a b m) ∧
+      |val (ExecFloat.Binary.sub a b m) - (val a - val b)| ≤ 2 / 2 ^ 24 * |val a - val b| + 2 * (1 / 2 ^ 150) ∧
+      (OnGrid (val a - val b) → val (ExecFloat.Binary.sub a b m) = val a - val b) := by
+  have h : Fin32 (ExecFloat.Binary.sub a b m) ∧ val (ExecFloat.Binary.sub a b m) =
+      Model.roundAt fmt (val a - val b) m := by
+    unfold Fin32 val ExecFloat.Binary.isFinite ExecFloat.Binary.toReal
+    rw [ExecFloat.Binary.toModel_sub]
+    exact Model.sub_finite_roundAt fmt_ieee ha hb (bigM' hr)
+  exact ⟨h.1, h.2 ▸ roundM_err m _, fun g => h.2.trans (roundM_onGrid m g)⟩
+
+theorem mulM_big (ha : Fin32 a) (hb : Fin32 b) (hr : |val a * val b| ≤ 2 ^ (127 : ℤ)) :
+    Fin32 (ExecFloat.Binary.mul a b m) ∧
+      |val (ExecFloat.Binary.mul a b m) - val a * val b| ≤ 2 / 2 ^ 24 * |val a * val b| + 2 * (1 / 2 ^ 150) ∧
+      (OnGrid (val a * val b) → val (ExecFloat.Binary.mul a b m) = val a * val b) := by
+  have h : Fin32 (ExecFloat.Binary.mul a b m) ∧ val (ExecFloat.Binary.mul a b m) =
+      Model.roundAt fmt (val a * val b) m := by
+    unfold Fin32 val ExecFloat.Binary.isFinite ExecFloat.Binary.toReal
+    rw [ExecFloat.Binary.toModel_mul]
+    exact Model.mul_finite_roundAt fmt_ieee ha hb (bigM' hr)
   exact ⟨h.1, h.2 ▸ roundM_err m _, fun g => h.2.trans (roundM_onGrid m g)⟩
 
 end

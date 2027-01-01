@@ -113,7 +113,10 @@ in binary32 arithmetic, with the part of `1 + x` that `RN(1 + x)` loses kept in 
   the FMA-free degree-6 Horner chain is about 20% longer in latency than `p0`. Their SPMD versions
   run the FMA-free `p6` program, which is faster in throughput.
 * In scalar code, but on the Apple M4, `p6` … `p15` run `mathri_log1pf_p6_h2` (`Mathri.Log1p.F32.P6.GenH2`), the same fast path with `P` by Horner's scheme in `f²`, `g·(g·(g·c6 + (f·c5 + c4)) + (f·c3 + c2)) + (f·c1 + c0)`: one operation more and two dependent steps fewer. Its error is within the bound of the other (`Mathri.Log1p.horn2_spec`, `Mathri/Log1p/F32/PnHorn2.lean`), so the instances are the same. With FMA the square is `f·f + 2^-100` (`sq32`): a subnormal square costs an assist on x86. SPMD code keeps Horner's scheme in `f`: the squares of lanes off the fast path can be subnormal, which costs an assist. On the machine of [cr_v](#both-arms-of-the-kernel-cr_v), latency / throughput in TSC cycles: 28.8 / 5.1 before (28.8 / 5.0 for `log2p1f`), 24.8 / 5.2 after, and 36.7 / 7.2 before, 28.3 / 7.0 after without FMA. It was tested on all 2<sup>32</sup> inputs, with FMA and without: at most 22 ulp, and the special values and exception flags of the program before.
-* Outside round-to-nearest they run `mathri_log1pf_cr`, with FMA and without (`MATHRI_RM_ALT`, `Mathri.Log1p.F32.CrAlt`), whose SPMD versions are those of `_cr_v` ([below](#both-arms-of-the-kernel-cr_v)): there, and only there, their promise rests on its axiom.
+* With FMA `p16`, `log2p1f_p16` and `log10p1f_p17`, scalar and on lanes, keep their bounds in every rounding mode, with no
+  guard and no axiom (`log1pf_p16_any`, `Mathri/Log1p/F32/AnyMode/Pn.lean`): each operation errs by at most twice what it
+  does in round-to-nearest, and `1.07·(φ + 2^-21) + 2^-17 ≤ 2^N·2^-24` still holds. `p6` has not the room.
+* Outside round-to-nearest the others run `mathri_log1pf_cr`, with FMA and without (`MATHRI_RM_ALT`, `Mathri.Log1p.F32.CrAlt`), whose SPMD versions are those of `_cr_v` ([below](#both-arms-of-the-kernel-cr_v)): there, and only there, their promise rests on its axiom.
 
 ### `mathri_log1pf_p0` (FMA) and its FMA-free variant
 

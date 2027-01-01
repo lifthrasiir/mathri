@@ -1,7 +1,7 @@
 /-
 `log10p1f` correctly rounded in every mode is faithful in every mode: `mathri_log10p1f_cr` with FMA
-as a `p0` program proved in every mode (`Log10p1Spec32` at `0`). `mathri_log10p1f_p7` and `_p17`
-with FMA run it outside round-to-nearest (`Mathri.Registry.altModes32`), in place of the slower
+as a `p0` program proved in every mode (`Log10p1Spec32` at `0`). `mathri_log10p1f_p7`
+with FMA runs it outside round-to-nearest (`Mathri.Registry.altModes32`), in place of the slower
 `mathri_log10p1f_p0`. The FMA-free `mathri_log10p1f_p7` and `_p17` run the FMA-free
 `mathri_log10p1f_cr` in the same way (`altModes32NoFma`).
 -/
@@ -58,10 +58,6 @@ theorem log10p1fFma_any (m : Mathri.IR.Mode) :
 theorem log10p1f_p7_any (m : Mathri.IR.Mode) :
     Log10p1Spec32 (P7.Gen.p7.fn.runAlt log10p1fFma.fn m) 7 :=
   log10p1f_alt P7.Gen.p7 log10p1fFma log10p1fFma_any (show (0 : ℤ) ≤ 7 by decide) m
-
-theorem log10p1f_p17_any (m : Mathri.IR.Mode) :
-    Log10p1Spec32 (P17.Gen.p17.fn.runAlt log10p1fFma.fn m) 17 :=
-  log10p1f_alt P17.Gen.p17 log10p1fFma log10p1fFma_any (show (0 : ℤ) ≤ 17 by decide) m
 
 /-! Without FMA. -/
 

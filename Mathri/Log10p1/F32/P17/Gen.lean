@@ -3,12 +3,13 @@
 (`Mathri.Log10p1.l10p1_32Fn_spec`): on `0 < |x| < 2^126`, `-1 < x`, the fast path of
 `mathri_log1pf_p16` (`Mathri.Log1p.F32.PnFn` with the data `PE` checked in
 `Mathri.Log1p.F32.P16.Data`) times `RN(1/ln 10)`, and `mathri_log10p1f_p0` elsewhere; `p17NoFma`,
-the same without FMA, on `2^-24 ≤ |x| < 2^23`. Outside round-to-nearest `p17` runs `cr` (`Mathri.Log10p1.F32.CrAlt`) and
-`p17NoFma` `mathri_log10p1f_p0` (`p17NoFma_any`).
+the same without FMA, on `2^-24 ≤ |x| < 2^23`. `p17` keeps its bound in every rounding mode (`p17_any`); outside
+round-to-nearest `p17NoFma` runs `mathri_log10p1f_p0` (`p17NoFma_any`).
 -/
 module
 
 public import Mathri.Log10p1.F32.PnSpec
+public import Mathri.Log10p1.F32.AnyMode.Pn
 public import Mathri.Log1p.F32.P16.Data
 public import Mathri.Log10p1.F32.Inst
 public import Mathri.Log10p1.Promise
@@ -25,6 +26,10 @@ def p17 : CertifiedLog10p1f where
   p := 17
   theorem_ := "Mathri.Log10p1.F32.P17.Gen.p17"
   sound := l10p1_32Fn_spec (by norm_num) Log1p.F32.P16.Data.instE Inst.log10p1f_p0.sound _
+
+/-- It keeps its promise in every rounding mode, with no guard. -/
+theorem p17_any (m : IR.Mode) : Log10p1Spec32 (p17.fn.runM m) 17 :=
+  l10p1_32Fn_specM m (by norm_num) Log1p.F32.P16.Data.instE (by norm_num) (Inst.log10p1f_p0_any m) _
 
 /-- Within `2^17` ulp, without FMA. -/
 def p17NoFma : CertifiedLog10p1f where

@@ -220,7 +220,7 @@ theorem l1p32T_special (w : Bool) {x : Binary32} (h : 0x7f800000 ≤ ExecFloat.B
 /-! ## The reduction -/
 
 /-- `1 + x ≥ 2^-24` for a binary32 `x > -1`. -/
-private theorem one_add_ge {x : Binary32} (hx : Fin32 x) (h1 : -1 < val x) :
+theorem one_add_ge {x : Binary32} (hx : Fin32 x) (h1 : -1 < val x) :
     1 / 2 ^ 24 ≤ 1 + val x := by
   by_cases hh : -(1 / 2) ≤ val x
   · linarith only [hh]
@@ -237,7 +237,7 @@ private theorem one_add_ge {x : Binary32} (hx : Fin32 x) (h1 : -1 < val x) :
     rw [hn]; nlinarith only [this]
 
 /-- The value of the word `(255 - q)·2^23`: `2^(128 - q)`. -/
-private theorem wordS {q : ℕ} (h1 : 104 ≤ q) (h2 : q ≤ 254) :
+theorem wordS {q : ℕ} (h1 : 104 ≤ q) (h2 : q ≤ 254) :
     Fin32 (ExecFloat.Binary.ofNatBits ((255 - q) * 2 ^ 23) : Binary32) ∧
       val (ExecFloat.Binary.ofNatBits ((255 - q) * 2 ^ 23) : Binary32) = 2 ^ ((128 : ℤ) - q) := by
   obtain ⟨f, v⟩ := Log2.f32_word (a := (255 - q) * 2 ^ 23) (by omega) (by omega)
@@ -251,7 +251,7 @@ private theorem wordS {q : ℕ} (h1 : 104 ≤ q) (h2 : q ≤ 254) :
   congr 1; ring
 
 /-- `2^(128 - q) - 1` is a binary32 for `104 ≤ q ≤ 152`. -/
-private theorem onGrid_s1 {q : ℕ} (h1 : 104 ≤ q) (h2 : q ≤ 152) :
+theorem onGrid_s1 {q : ℕ} (h1 : 104 ≤ q) (h2 : q ≤ 152) :
     OnGrid ((2 : ℝ) ^ ((128 : ℤ) - q) - 1) := by
   by_cases hq : q ≤ 128
   · have e : (2 : ℝ) ^ ((128 : ℤ) - q) - 1 = (((2 ^ (128 - q) - 1 : ℤ)) : ℝ) * 2 ^ (0 : ℤ) := by

@@ -99,9 +99,10 @@ With FMA the scalar `mathri_log10p1f_cr` runs the kernel `LK` of [logf.md](logf.
 
   in ulps of `Z`, within `2^(N+1)` ulp for `N ≥ 3`: `p17` from the kernel of `log1pf_p16`, `p7`
   from that of `log1pf_p6`. `|Y| ≥ 2^-25` keeps `Z` normal. No axiom, no new polynomial.
-* Outside round-to-nearest both run `mathri_log10p1f_cr`, and without FMA `mathri_log10p1f_p0`
-  (`MATHRI_RM_ALT`; `Mathri.Log10p1.F32.CrAlt.log10p1f_p7_any`, `log10p1f_p17_any`, on `cr`'s
-  axiom, and `p7NoFma_any`, `p17NoFma_any`, on none).
+* With FMA `p17` keeps its bound in every rounding mode, with no guard (`Mathri.Log10p1.F32.P17.Gen.p17_any`,
+  [log1pf.md](log1pf.md#mathri_log1pf_p16-mathri_log1pf_p6-fma-and-their-fma-free-variants)). Outside round-to-nearest `p7` runs
+  `mathri_log10p1f_cr`, and without FMA both run the FMA-free one (`MATHRI_RM_ALT`;
+  `Mathri.Log10p1.F32.CrAlt.log10p1f_p7_any` and the like), on `cr`'s axiom.
 * In scalar code without FMA, but on the Apple M4, the names from `p7` to `p16` run `mathri_log10p1f_p7_h2` (`Mathri.Log10p1.F32.P7.GenH2`), with the polynomial by Horner's scheme in `f²` ([log1pf.md](log1pf.md#mathri_log1pf_p16-mathri_log1pf_p6-fma-and-their-fma-free-variants)).
 * Theorems: `Mathri.Log10p1.F32.P17.Gen.p17`, `p17NoFma`, `Mathri.Log10p1.F32.P7.Gen.p7`,
   `p7NoFma`: `Log10p1Spec32 fn.run N`, with no axiom; `p17NoFma_any m` and the like:
