@@ -30,7 +30,7 @@ def KmPoly (W : KcW) : Prop :=
 
 /-- The polynomial's term on real numbers. -/
 theorem kmp_real {κ F z ph S T P : ℝ} (hκ : 0 ≤ κ) (hF : 1 / 2 ^ 61 ≤ F) (hz : |z| ≤ 0.0388)
-    (hzF : κ * |z| ≤ 1.0011 * F) (hph : |ph - κ * z| ≤ 1.01 / 2 ^ 52 * (κ * |z|) + 1 / 2 ^ 190)
+    (hzF : κ * |z| ≤ 1.0011 * F) (hph : |ph - κ * z| ≤ 1.3 / 2 ^ 52 * (κ * |z|) + 1 / 2 ^ 190)
     (eS : |S - z * z| ≤ |z * z| / 2 ^ 52 + 1 / 2 ^ 1000) (eT : |T - ph * S| ≤ |ph * S| / 2 ^ 52 + 1 / 2 ^ 1000)
     (hP : |P| ≤ 0.35) (eP : |z * (z * z) * P - (Real.arctan z - z)| ≤ 0.066 / 2 ^ 53 * |z|) :
     |T * P - κ * (Real.arctan z - z)| ≤ 0.072 / 2 ^ 53 * F ∧ |T * P| ≤ 0.002 * F ∧ |T| ≤ 0.01 * F := by
@@ -45,7 +45,7 @@ theorem kmp_real {κ F z ph S T P : ℝ} (hκ : 0 ≤ κ) (hF : 1 / 2 ^ 61 ≤ F
     have := abs_le_of_sub hph
     rw [abs_mul, abs_of_nonneg hκ] at this
     linarith only [this, hκz]
-  have h1 : |T - κ * z * (z * z)| ≤ 0.0047 / 2 ^ 52 * (κ * |z|) + 1 / 2 ^ 185 := by
+  have h1 : |T - κ * z * (z * z)| ≤ 0.0051 / 2 ^ 52 * (κ * |z|) + 1 / 2 ^ 185 := by
     have e : T - κ * z * (z * z) = (T - ph * S) + (ph - κ * z) * S + κ * z * (S - z * z) := by ring
     rw [e]
     have k1 := abs_add_three (T - ph * S) ((ph - κ * z) * S) (κ * z * (S - z * z))
@@ -55,7 +55,7 @@ theorem kmp_real {κ F z ph S T P : ℝ} (hκ : 0 ≤ κ) (hF : 1 / 2 ^ 61 ≤ F
       rw [abs_mul, abs_mul, abs_of_nonneg hκ]
       exact mul_le_mul_of_nonneg_left (eS.trans (by linarith only [hs, t1])) hκz
     linarith only [k1, k2, k3, k4, eT, hκz, t1]
-  have h2 : |(T - κ * z * (z * z)) * P| ≤ 0.00165 / 2 ^ 52 * (κ * |z|) + 1 / 2 ^ 184 := by
+  have h2 : |(T - κ * z * (z * z)) * P| ≤ 0.00179 / 2 ^ 52 * (κ * |z|) + 1 / 2 ^ 184 := by
     have := pm h1 hP; linarith only [this, hκz]
   have h3 : |κ * (z * (z * z) * P - (Real.arctan z - z))| ≤ 0.066 / 2 ^ 53 * (κ * |z|) := by
     rw [abs_mul, abs_of_nonneg hκ]
