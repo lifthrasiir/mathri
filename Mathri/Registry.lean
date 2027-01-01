@@ -280,6 +280,7 @@ public import Mathri.Atan.F64.P0.Inst
 public import Mathri.Atan.F64.P0.XInst
 public import Mathri.Atan.F64.CR.XInst
 public import Mathri.Atan.F64.CR.ZInst
+public import Mathri.Atan.F64.CR.GenV
 public import Mathri.Atan.F64.CR.GeoGen
 public import Mathri.Atan.F64.CR.NoFma.GeoGen
 public import Mathri.Atan.F64.P0.SqInst
@@ -2602,9 +2603,8 @@ def acosCells : Rung Atan.acos :=
 def acosCellsNoFma : Rung Atan.acos :=
   progV Atan.ofAcos Atan.F64.P0.NoFma.GeoInst.acos_p0 Atan.F64.P0.Inst.acos_p0NoFma_spmd
 
-def acos : Fam where
-  F := Atan.acos
-  ladder := [
+/-- The programs of `acos` with FMA, ending in `cr`. -/
+def acosLadder (cr : Rung Atan.acos) : List (Rung Atan.acos) := [
     rungAt (.p 26) (prog Atan.ofAcos Atan.F64.P19.Gen.certified)
       (prog Atan.ofAcos Atan.F64.P26.Inst.acos_p26),
     rungAt (.p 19) (prog Atan.ofAcos Atan.F64.P19.Gen.certified)
@@ -2614,7 +2614,16 @@ def acos : Fam where
     rungAt (.p 2) acosCells
       (prog Atan.ofAcos Atan.F64.P2.Inst.acos_p2),
     acosCells,
-    progV Atan.ofAcosCR Atan.F64.CR.GeoGen.acos_cr Atan.F64.CR.Inst.acos_cr_spmd]
+    cr]
+
+/-- `mathri_acos_cr` with FMA: on cells of `x²` in scalar code, on a square root in the SPMD versions. -/
+def acosCR : Rung Atan.acos := progV Atan.ofAcosCR Atan.F64.CR.GeoGen.acos_cr Atan.F64.CR.Inst.acos_cr_spmd
+
+def acos : Fam where
+  F := Atan.acos
+  ladder := acosLadder acosCR
+  -- the cells in the SPMD versions too (not for `asin`, whose rounding test fails more often)
+  ladderM4 := acosLadder (rungAt .cr acosCR (prog Atan.ofAcosCR Atan.F64.CR.GenV.acos_cr))
   ladderNoFma := [
     rungAt (.p 26) (prog Atan.ofAcos Atan.F64.P19.NoFma.Gen.certified)
       (prog Atan.ofAcos Atan.F64.P26.Inst.acos_p26NoFma),
