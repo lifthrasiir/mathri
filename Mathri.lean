@@ -4512,6 +4512,8 @@ public import Mathri.Pow.F32.PownBig
 public import Mathri.Pow.F32.Red
 public import Mathri.Pow.F32.Sat
 public import Mathri.Pow.F32.Shell
+public import Mathri.Pow.F32.ShortInst
+public import Mathri.Pow.F32.ShortKer
 public import Mathri.Pow.F32.ShellN
 public import Mathri.Pow.F32.ShellR
 public import Mathri.Pow.F32.Word

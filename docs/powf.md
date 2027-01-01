@@ -93,6 +93,8 @@ The shells (`Shell.lean`, `ShellN.lean`, `ShellR.lean`) handle the special value
 
 `2^155` and `2^-155` round to `+∞` and `+0` as every power beyond them does, and the conversion of `E` to binary32 raises the overflow or underflow of the result. The gate is one test on words: `|x|` normal, `y` finite, and `x > 0` or `|y| ≥ 2^24`, where `y` is even (`powrf`: `x > 0`; `pownf`: every `n`). `pownf` xors the sign of `x`, for an odd `n`, into the word of `Tn`.
 
+With FMA the `_pN` of `powf` and `powrf` reach the same values in fewer steps (`ShortKer.lean`, `ShortInst.lean`): nothing clamps `t`, and one select at the end takes `+∞` or `+0` for `|t| ≥ 155`, whatever `E` is there, so no operation waits for the two comparisons (`end_eq`); and the reduction takes the exponent off the binary32 word of `|x|` before the conversion instead of after it, which saves a move between the register files (`z32_ext`). `powfS` and `powrfS` are proved equal to the functions with the clamp, and take their promises from them.
+
 `_cr` goes cold where the rounding test on `E` fails, and, by one more compare on the word that holds `RN(128·tc)`, for `-151.5 ≤ t < -125`, where the result is subnormal and the test does not apply. On about 60 million pairs its overflow, underflow, invalid and divide-by-zero flags are those of the program before; it may raise inexact for `y = 0` or `n = 0`.
 
 The proofs: `ClampRed.lean`, `ClampFns.lean`, `ClampInst.lean`, `ClampCR.lean`, `ClampCRInst.lean`; no axiom beyond those of the programs called cold, which are those of the next sections.

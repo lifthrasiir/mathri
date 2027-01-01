@@ -12,6 +12,7 @@ public import Mathri.Pow.F32.PnSpec
 public import Mathri.Pow.F32.P0.Inst
 public import Mathri.Pow.F32.PnLanes
 public import Mathri.Pow.F32.ClampInst
+public import Mathri.Pow.F32.ShortInst
 public import Mathri.Log2.F32.P6.Data
 public import Mathri.Log2.F32.PnCore
 public import Mathri.Log2.F32.PnFn
@@ -53,19 +54,19 @@ theorem bound : PzBound (2 ^ (6 : ℤ) * 2 ^ (-23 : ℤ)) Exp2.F32.P6.Cert.ε 14
 
 def powf_p14 : CertifiedPowf where
   fn := ⟨"mathri_powf_p14", pzIR1 (Log2.lp32FastIR Log2.F32.P6.Data.P2)
-    (Exp2.e2pKIR Exp2.F32.P6.Cert.cw) "powf_p14_f64_clamp" ClampInst.powf_p14_f64.fn.body⟩
+    (Exp2.e2pKIR Exp2.F32.P6.Cert.cw) "powf_p14_f64_clamp" ShortInst.powf_p14_f64.fn.body⟩
   p := 14
   theorem_ := "Mathri.Pow.F32.P14.Inst.powf_p14"
   sound := by
     have h : (⟨"mathri_powf_p14", pzIR1 (Log2.lp32FastIR Log2.F32.P6.Data.P2)
-        (Exp2.e2pKIR Exp2.F32.P6.Cert.cw) "powf_p14_f64_clamp" ClampInst.powf_p14_f64.fn.body⟩ : Fn2).run =
-        pzG Lg K ClampInst.powf_p14_f64.fn.run :=
+        (Exp2.e2pKIR Exp2.F32.P6.Cert.cw) "powf_p14_f64_clamp" ShortInst.powf_p14_f64.fn.body⟩ : Fn2).run =
+        pzG Lg K ShortInst.powf_p14_f64.fn.run :=
       funext fun x => funext fun y =>
         pzIR1_eval lg_ok ker_ok _ (fun _ _ => rfl) x y
     rw [h]
     exact powSpec32_either (pzG_powf log_rel Exp2.F32.P6.Cert.ker_ok bound
       (powfQ_p0 F32.P0.Cert.linst F32.P0.Cert.einst))
-      ClampInst.powf_p14_f64.sound (fun x y => pzG_either _ _ _ _ x y)
+      ShortInst.powf_p14_f64.sound (fun x y => pzG_either _ _ _ _ x y)
 
 def pownf_p14 : CertifiedPownf where
   fn := ⟨"mathri_pownf_p14", pznIR1 (Log2.lp32FastIR Log2.F32.P6.Data.P2)
@@ -85,18 +86,18 @@ def pownf_p14 : CertifiedPownf where
 
 def powrf_p14 : CertifiedPowrf where
   fn := ⟨"mathri_powrf_p14", pzIR1 (Log2.lp32FastIR Log2.F32.P6.Data.P2)
-    (Exp2.e2pKIR Exp2.F32.P6.Cert.cw) "powrf_p14_f64_clamp" ClampInst.powrf_p14_f64.fn.body⟩
+    (Exp2.e2pKIR Exp2.F32.P6.Cert.cw) "powrf_p14_f64_clamp" ShortInst.powrf_p14_f64.fn.body⟩
   p := 14
   theorem_ := "Mathri.Pow.F32.P14.Inst.powrf_p14"
   sound := by
     have h : (⟨"mathri_powrf_p14", pzIR1 (Log2.lp32FastIR Log2.F32.P6.Data.P2)
-        (Exp2.e2pKIR Exp2.F32.P6.Cert.cw) "powrf_p14_f64_clamp" ClampInst.powrf_p14_f64.fn.body⟩ : Fn2).run =
-        pzG Lg K ClampInst.powrf_p14_f64.fn.run :=
+        (Exp2.e2pKIR Exp2.F32.P6.Cert.cw) "powrf_p14_f64_clamp" ShortInst.powrf_p14_f64.fn.body⟩ : Fn2).run =
+        pzG Lg K ShortInst.powrf_p14_f64.fn.run :=
       funext fun x => funext fun y =>
         pzIR1_eval lg_ok ker_ok _ (fun _ _ => rfl) x y
     rw [h]
     exact powrSpec32_either (pzG_powrf log_rel Exp2.F32.P6.Cert.ker_ok bound
       (powrfQ_p0 F32.P0.Cert.linst F32.P0.Cert.einst))
-      ClampInst.powrf_p14_f64.sound (fun x y => pzG_either _ _ _ _ x y)
+      ShortInst.powrf_p14_f64.sound (fun x y => pzG_either _ _ _ _ x y)
 
 end Mathri.Pow.F32.P14.Inst
