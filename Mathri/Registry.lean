@@ -5793,5 +5793,7 @@ def library : Entries where
   altDirsFma := Registry.AnyNoFma.dirsFma
   altModes64On := Registry.AnyNoFma.modesOn
   tryModesOn := Registry.AnyNoFma.tryModesOn
+  tryModesNNoFma := Registry.AnyNoFma.tryModesN
+  tryModesNOn := Registry.AnyNoFma.tryModesNOn
 
 end Mathri.Registry
