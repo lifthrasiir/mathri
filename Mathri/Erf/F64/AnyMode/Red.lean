@@ -30,8 +30,20 @@ set_option exponentiation.threshold 2000
 def naS (m : Mode) (am : BitVec 64) : BitVec 64 :=
   bits64 (add64M m (f64w (am &&& 0xfffffffffffffe00#64).toNat) (f64w naH))
 
+/-- A mask of the bits from `k` on drops the others. -/
+private theorem and_high (W M : BitVec 64) (k : ℕ) (h : ∀ i : Fin 64, M.getLsbD i = decide (k ≤ i.val)) :
+    W &&& M = (W >>> k) <<< k := by
+  apply BitVec.eq_of_getLsbD_eq
+  intro i hi
+  have := h ⟨i, hi⟩
+  simp only at this
+  rw [BitVec.getLsbD_and, this, BitVec.getLsbD_shiftLeft, BitVec.getLsbD_ushiftRight]
+  by_cases hk : k ≤ i
+  · simp [hk, hi, Nat.not_lt.2 hk, Nat.add_sub_cancel' hk]
+  · simp [hk, Nat.lt_of_not_le hk]
+
 private theorem low9 (am : BitVec 64) : (am &&& 0xfffffffffffffe00#64).toNat = am.toNat / 512 * 512 := by
-  have h : am &&& 0xfffffffffffffe00#64 = (am >>> 9) <<< 9 := by bv_decide
+  have h : am &&& 0xfffffffffffffe00#64 = (am >>> 9) <<< 9 := and_high _ _ 9 (by decide)
   rw [h, BitVec.toNat_shiftLeft, BitVec.toNat_ushiftRight, Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow]
   have := am.isLt
   omega
@@ -199,18 +211,28 @@ def naRow (m : Mode) (T : List (BitVec 64)) (am : BitVec 64) : Binary64 × Binar
 private theorem center {W : BitVec 64} {j : ℕ} (hj : j < 96) (h : W.toNat / 2 ^ 45 = 1026 * 2 ^ 7 + j) :
     (W &&& 0xffffe00000000000#64).toNat = (1026 * 2 ^ 7 + j) * 2 ^ 45 ∧
       (W >>> 41).setWidth 32 &&& 0x7f0#32 = BitVec.ofNat 32 j <<< 4 := by
-  have e1 : W &&& 0xffffe00000000000#64 = (W >>> 45) <<< 45 := by bv_decide
-  have e2 : (W >>> 41).setWidth 32 &&& 0x7f0#32 = ((W >>> 45).setWidth 32 &&& 127#32) <<< 4 := by bv_decide
+  have e1 : W &&& 0xffffe00000000000#64 = (W >>> 45) <<< 45 := and_high _ _ 45 (by decide)
   have e3 : (W >>> 45).toNat = 1026 * 2 ^ 7 + j := by
     rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, h]
   constructor
   · rw [e1, BitVec.toNat_shiftLeft, e3, Nat.shiftLeft_eq]
     omega
-  · rw [e2]
-    congr 1
+  · have hW := W.isLt
+    have m1 : ∀ N : ℕ, N &&& 0x7f0 = N / 2 ^ 4 % 2 ^ 7 * 2 ^ 4 := fun N => by
+      have h : N &&& 0x7f0 = ((N >>> 4) &&& 127) <<< 4 := by
+        apply Nat.eq_of_testBit_eq
+        intro i
+        have c : ∀ i : ℕ, (0x7f0 : ℕ).testBit i = (decide (4 ≤ i) && (127 : ℕ).testBit (i - 4)) := fun i => by
+          rw [show (0x7f0 : ℕ) = 127 <<< 4 by norm_num, Nat.testBit_shiftLeft]
+        rw [Nat.testBit_and, c, Nat.testBit_shiftLeft, Nat.testBit_and, Nat.testBit_shiftRight]
+        by_cases hi : 4 ≤ i
+        · simp [hi, Nat.add_sub_cancel' hi]
+        · simp [hi]
+      rw [h, Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow, show (127 : ℕ) = 2 ^ 7 - 1 from rfl,
+        Nat.and_two_pow_sub_one_eq_mod]
     apply BitVec.eq_of_toNat_eq
-    rw [BitVec.toNat_and, BitVec.toNat_setWidth, e3, show (127#32).toNat = 2 ^ 7 - 1 from rfl,
-      Nat.and_two_pow_sub_one_eq_mod, BitVec.toNat_ofNat]
+    rw [BitVec.toNat_and, show (0x7f0#32).toNat = 0x7f0 from rfl, m1, BitVec.toNat_setWidth, BitVec.toNat_ushiftRight,
+      Nat.shiftRight_eq_div_pow, BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, Nat.shiftLeft_eq]
     omega
 
 /-- **The rows' pair**, for `|x|` in `[2^-30, 95/16)`. -/
