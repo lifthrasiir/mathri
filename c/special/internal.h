@@ -597,6 +597,8 @@ MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD uint64_t mathri_gammaincinv64_bisect_1
 MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_gammaincinv64_bisect_nofma(double a, double ph, double pl, double qh, double ql);
 MATHRI_HIDDEN double mathri_gammaincinv64_core_nofma(double a, double v, uint32_t wq);
 MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_gammaincinv64_ends_nofma(double a, double v, uint32_t wq);
+MATHRI_HIDDEN extern const uint32_t mathri_tab_gammainc_row_q_w32[8];
+MATHRI_HIDDEN extern const uint32_t mathri_tab_gammainc_row_p_w32[8];
 MATHRI_HIDDEN mv_f64x2 mathri_gammaincinv64_core_x2(mv_f64x2 a, mv_f64x2 v, mv_u32x2 wq, mv_mx2 act);
 MATHRI_HIDDEN mv_f64x2 mathri_gammaincinv64_core_nofma_x2(mv_f64x2 a, mv_f64x2 v, mv_u32x2 wq, mv_mx2 act);
 MATHRI_HIDDEN mv_f64x4 mathri_gammaincinv64_core_x4(mv_f64x4 a, mv_f64x4 v, mv_u32x4 wq, mv_mx4 act);
