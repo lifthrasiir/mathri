@@ -1,8 +1,8 @@
 /-
 The kernel of `mathri_rsqrt_cr` with FMA (`Mathri.Rsqrt.F64.fastLetsIR`) in any rounding mode, on
 `2^-960 ≤ x ≤ 2^1020`: its model (`mP`, `mTl`), the error of `p + tl`, within `2^-100/√x` (`fast_errM`), and the
-test on the word of `tl` after which `p + tl` and `1/√x` lie in one open cell of the 54-bit grid (`fast_cells`), so that
-they round alike in every mode:
+test on the word of `tl` after which `p + tl` and `1/√x` lie in one open cell of the 54-bit grid (`cells_of_err`), so that
+they round alike in every mode (`fast_rm`):
 
     ((bits(tl) + 1024) mod 2^48 - 2048) | (bits(|tl|) - (1446·2^52 - bits(x)/2))  has its sign bit clear
 
@@ -13,14 +13,15 @@ module
 
 public import Mathri.Rsqrt.F64.CR.Fast
 public import Mathri.Rsqrt.F64.CR.MantM
+public import Mathri.Rsqrt.F64.CR.ModeReal
 public import Mathri.Rsqrt.Spec
 public import Mathri.IR.Mode64
-import Mathri.Rsqrt.F64.CR.ModeReal
 import Mathri.F64.Bits
 import Mathri.F64.EFT
 import Mathri.F64.Err
 import Mathri.F64.Mode
 import Mathri.F64.ModeDD
+import Mathri.F64.ModeOut
 import Mathri.F64.ModeDiv
 import Mathri.F64.ModeSqrt
 import Mathri.F64.Scale
@@ -104,20 +105,12 @@ private theorem half_grid {t : ℝ} (ht : OnGrid t) (h : (2 : ℝ) ^ (-1021 : �
   refine ⟨m, e - 1, ?_, hm, by omega⟩
   rw [zpow_sub_one₀ (by norm_num)]; ring
 
-/-- `√X` for `2^-960 ≤ X ≤ 2^1020`. -/
-theorem root_rangeM {X : ℝ} (h1 : (2 : ℝ) ^ (-960 : ℤ) ≤ X) (h2 : X ≤ 2 ^ (1020 : ℤ)) :
-    (2 : ℝ) ^ (-480 : ℤ) ≤ Real.sqrt X ∧ Real.sqrt X ≤ 2 ^ (510 : ℤ) := by
-  have h0 : 0 < X := (two_zpow_pos _).trans_le h1
-  constructor
-  · rw [Real.le_sqrt (two_zpow_pos _).le h0.le, sq, ← zpow_add₀ (by norm_num)]; exact h1
-  · rw [Real.sqrt_le_left (two_zpow_pos _).le, sq, ← zpow_add₀ (by norm_num)]; exact h2
-
 private theorem V_lt : V ≤ 1 / 2 ^ 20 := by norm_num [V]
 private theorem V_eq : 2 * u = V := by norm_num [u, V]
 
 /-- The root and the reciprocal. -/
 private theorem st_spec (m : Mode) {x : Binary64} {a : ℝ} (fx : Fin64 x) (ha0 : 0 < a) (haX : a * a = val x)
-    (a1 : (2 : ℝ) ^ (-480 : ℤ) ≤ a) (h1 : (2 : ℝ) ^ (-960 : ℤ) ≤ val x) (h2 : val x ≤ 2 ^ (1020 : ℤ)) :
+    (a1 : (2 : ℝ) ^ (-511 : ℤ) ≤ a) (h1 : (2 : ℝ) ^ (-1022 : ℤ) ≤ val x) (h2 : val x ≤ 2 ^ (1020 : ℤ)) :
     ∃ α β : ℝ, |α| ≤ V ∧ |β| ≤ V ∧ Fin64 (mS m x) ∧ Fin64 (mT m x) ∧ val (mS m x) = a * (1 + α) ∧
       val (mT m x) = 1 / val x * (1 + β) ∧ OnGrid (val (mT m x) * val x - 1) := by
   have hX0 : 0 < val x := (two_zpow_pos _).trans_le h1
@@ -127,8 +120,8 @@ private theorem st_spec (m : Mode) {x : Binary64} {a : ℝ} (fx : Fin64 x) (ha0 
   obtain ⟨α, hα, bα⟩ := rm_rel m (z := a) ((zpow_le_zpow_right₀ (by norm_num) (by norm_num)).trans a1)
   have r1 : (2 : ℝ) ^ (-1020 : ℤ) ≤ 1 / val x := by
     rw [zpow_neg, ← one_div]; exact one_div_le_one_div_of_le hX0 h2
-  have r2 : 1 / val x ≤ 2 ^ (960 : ℤ) := by
-    rw [show (960 : ℤ) = - -960 by norm_num, zpow_neg _ (-960), ← one_div]
+  have r2 : 1 / val x ≤ 2 ^ (1022 : ℤ) := by
+    rw [show (1022 : ℤ) = - -1022 by norm_num, zpow_neg _ (-1022), ← one_div]
     exact one_div_le_one_div_of_le (two_zpow_pos _) h1
   obtain ⟨f1, v1⟩ := wOneM
   obtain ⟨ft, vt⟩ := divM_spec m f1 fx hX0.ne' (by
@@ -140,6 +133,95 @@ private theorem st_spec (m : Mode) {x : Binary64} {a : ℝ} (fx : Fin64 x) (ha0 
   have gt := div_residM m (onGrid_val fx) hX0 h2
   rw [← vt] at gt
   exact ⟨α, β, bα, bβ, fs, ft, vs.trans hα, vt.trans hβ, gt⟩
+
+/-- The product `p` of the root and the reciprocal and its residual `pe`, on `2^-1022 ≤ x ≤ 2^1020`, with `a = √x`. -/
+theorem p_specM (m : Mode) {x : Binary64} (fx : Fin64 x) (h1 : (2 : ℝ) ^ (-1022 : ℤ) ≤ val x)
+    (h2 : val x ≤ 2 ^ (1020 : ℤ)) {a : ℝ} (ea : Real.sqrt (val x) = a) :
+    0 < a ∧ a * a = val x ∧ a ≤ 2 ^ (510 : ℤ) ∧ 1 / a ≤ 2 ^ (511 : ℤ) ∧
+    ∃ α β γ : ℝ, |α| ≤ V ∧ |β| ≤ V ∧ |γ| ≤ V ∧ Fin64 (mS m x) ∧ Fin64 (mT m x) ∧ Fin64 (mP m x) ∧
+      Fin64 (mPe m x) ∧ val (mS m x) = a * (1 + α) ∧ val (mT m x) = 1 / val x * (1 + β) ∧
+      OnGrid (val (mT m x) * val x - 1) ∧ val (mS m x) * val (mT m x) = (1 + α) * (1 + β) * (1 / a) ∧
+      val (mP m x) * a = (1 + α) * (1 + β) * (1 + γ) ∧
+      val (mPe m x) = val (mS m x) * val (mT m x) - val (mP m x) ∧
+      |val (mP m x)| ≤ 2 * (1 / a) ∧ |val (mPe m x)| ≤ 4 * (1 / a) := by
+  have hX0 : 0 < val x := (two_zpow_pos _).trans_le h1
+  have a1 : (2 : ℝ) ^ (-511 : ℤ) ≤ a := by
+    rw [← ea, Real.le_sqrt (two_zpow_pos _).le hX0.le, sq, ← zpow_add₀ (by norm_num)]; exact h1
+  have a2 : a ≤ 2 ^ (510 : ℤ) := by
+    rw [← ea, Real.sqrt_le_left (two_zpow_pos _).le, sq, ← zpow_add₀ (by norm_num)]; exact h2
+  have haX : a * a = val x := by rw [← ea]; exact Real.mul_self_sqrt hX0.le
+  have ha0 : 0 < a := (two_zpow_pos _).trans_le a1
+  clear ea
+  obtain ⟨α, β, bα, bβ, fs, ft, hα, hβ, gt⟩ := st_spec m fx ha0 haX a1 h1 h2
+  have V0 : 0 ≤ V := by norm_num [V]
+  have b8 : ∀ {z : ℝ}, |z| ≤ V → |z| ≤ 1 / 8 := fun h => h.trans (by norm_num [V])
+  have hα' := abs_le.1 (b8 bα)
+  have hβ' := abs_le.1 (b8 bβ)
+  have hst : val (mS m x) * val (mT m x) = (1 + α) * (1 + β) * (1 / a) := by
+    rw [hα, hβ, ← haX]; field_simp
+  have y1 : (2 : ℝ) ^ (-510 : ℤ) ≤ 1 / a := by
+    rw [zpow_neg, ← one_div]; exact one_div_le_one_div_of_le ha0 a2
+  have y2 : 1 / a ≤ 2 ^ (511 : ℤ) := by
+    rw [show (511 : ℤ) = - -511 by norm_num, zpow_neg _ (-511), ← one_div]
+    exact one_div_le_one_div_of_le (two_zpow_pos _) a1
+  have hy0 : 0 < 1 / a := by positivity
+  have hk1 : 3 / 4 ≤ (1 + α) * (1 + β) :=
+    le_trans (by norm_num) (mul_le_mul (show 7 / 8 ≤ 1 + α by linarith only [hα'.1])
+      (show 7 / 8 ≤ 1 + β by linarith only [hβ'.1]) (by norm_num) (by linarith only [hα'.1]))
+  have hk2 : (1 + α) * (1 + β) ≤ 3 / 2 :=
+    (mul_le_mul (show 1 + α ≤ 9 / 8 by linarith only [hα'.2]) (show 1 + β ≤ 9 / 8 by linarith only [hβ'.2])
+      (by linarith only [hβ'.1]) (by norm_num)).trans (by norm_num)
+  have p1 := mul_le_mul_of_nonneg_right hk1 hy0.le
+  have p2 := mul_le_mul_of_nonneg_right hk2 hy0.le
+  rw [← hst] at p1 p2
+  have big : ∀ {v : ℝ}, |v| ≤ 16 * (1 / a) → |v| ≤ 2 ^ (1023 : ℤ) := fun h => h.trans (by
+    refine (mul_le_mul_of_nonneg_left y2 (by norm_num)).trans ?_; norm_num)
+  -- `p`
+  obtain ⟨fp, vp⟩ := mulM_spec m fs ft (big (by
+    rw [abs_of_nonneg (by linarith only [p1, hy0])]; linarith only [p2, hy0]))
+  change Fin64 (mP m x) at fp
+  change val (mP m x) = _ at vp
+  obtain ⟨γ, hγ, bγ⟩ := rm_rel m (z := val (mS m x) * val (mT m x)) (by
+    have : (2 : ℝ) ^ (-1022 : ℤ) ≤ 3 / 4 * 2 ^ (-510 : ℤ) := by norm_num
+    exact this.trans ((mul_le_mul_of_nonneg_left y1 (by norm_num)).trans p1))
+  rw [← vp] at hγ
+  have hγ' := abs_le.1 (b8 bγ)
+  have hPa : val (mP m x) * a = (1 + α) * (1 + β) * (1 + γ) := by rw [hγ, hst]; field_simp
+  have hP0 : 0 ≤ val (mP m x) := by
+    rw [hγ]; exact mul_nonneg (by linarith only [p1, hy0]) (by linarith only [hγ'.1])
+  have hP2 : val (mP m x) ≤ 2 * (1 / a) := by
+    rw [hγ]
+    have := mul_le_mul p2 (show 1 + γ ≤ 9 / 8 by linarith only [hγ'.2]) (by linarith only [hγ'.1])
+      (by positivity)
+    linarith only [this, hy0]
+  -- `pe`
+  have epe : val (mS m x) * val (mT m x) + val (-mP m x) = val (mS m x) * val (mT m x) - val (mP m x) := by
+    rw [val_neg fp]; ring
+  have gpe : OnGrid (val (mS m x) * val (mT m x) - val (mP m x)) := by
+    obtain ⟨A, A1, A2⟩ := exists_binade ((show 0 < val (mS m x) by
+      rw [hα]; exact mul_pos ha0 (by linarith only [hα'.1])).ne')
+    obtain ⟨B, B1, B2⟩ := exists_binade ((show 0 < val (mT m x) by
+      rw [hβ]; exact mul_pos (by positivity) (by linarith only [hβ'.1])).ne')
+    have hAB : -513 < A + B := by
+      have h3 : (2 : ℝ) ^ (-511 : ℤ) < 2 ^ (A + 1 + (B + 1)) := by
+        rw [zpow_add₀ (by norm_num) (A + 1)]
+        refine lt_of_le_of_lt ?_ (mul_lt_mul'' A2 B2 (abs_nonneg _) (abs_nonneg _))
+        rw [← abs_mul]
+        refine le_trans ?_ (p1.trans (le_abs_self _))
+        refine le_trans ?_ (mul_le_mul_of_nonneg_left y1 (by norm_num : (0 : ℝ) ≤ 3 / 4))
+        norm_num
+      have := (zpow_lt_zpow_iff_right₀ (by norm_num : (1 : ℝ) < 2)).1 h3
+      omega
+    have := onGrid_neg (mul_err_onGridM m (onGrid_val fs) (onGrid_val ft) A1 B1 (by omega))
+    rwa [neg_sub, ← vp] at this
+  obtain ⟨fpe, vpe⟩ := fmaM_val m fs ft (neg_fin fp) (big (by
+    rw [epe, abs_le]; constructor <;> linarith only [p1, p2, hP0, hP2, hy0]))
+  rw [epe, roundAtM_of_onGrid m gpe] at vpe
+  change Fin64 (mPe m x) at fpe
+  change val (mPe m x) = _ at vpe
+  exact ⟨ha0, haX, a2, y2, α, β, γ, bα, bβ, bγ, fs, ft, fp, fpe, hα, hβ, gt, hst, hPa, vpe,
+    abs_le.2 ⟨by linarith only [hP0, hy0], hP2⟩, by
+      rw [vpe, abs_le]; constructor <;> linarith only [p1, p2, hP0, hP2, hy0]⟩
 
 /-- **The correction `q`.** -/
 private theorem mQ_err (m : Mode) {x : Binary64} {a α β : ℝ} (fx : Fin64 x) (haX : a * a = val x)
@@ -254,79 +336,14 @@ theorem fast_errM (m : Mode) {x : Binary64} (fx : Fin64 x) (h1 : (2 : ℝ) ^ (-9
       |val (mP m x) + val (mTl m x) - rsqrtR (val x)| ≤ 1 / 2 ^ 100 * rsqrtR (val x) ∧
       |val (mTl m x)| ≤ 32 / 10 / 2 ^ 52 * rsqrtR (val x) ∧
       |val (mP m x) - rsqrtR (val x)| ≤ 32 / 10 / 2 ^ 52 * rsqrtR (val x) := by
-  obtain ⟨a1, a2⟩ := root_rangeM h1 h2
-  have hX0 : 0 < val x := (two_zpow_pos _).trans_le h1
   unfold rsqrtR
-  have haX : Real.sqrt (val x) * Real.sqrt (val x) = val x := Real.mul_self_sqrt hX0.le
-  have ha0 : 0 < Real.sqrt (val x) := (two_zpow_pos _).trans_le a1
+  obtain ⟨ha0, haX, a2, y2, α, β, γ, bα, bβ, bγ, fs, ft, fp, fpe, hα, hβ, gt, hst, hPa, vpe, hP, hpe⟩ :=
+    p_specM m fx ((zpow_le_zpow_right₀ (by norm_num) (by norm_num)).trans h1) h2 rfl
   generalize Real.sqrt (val x) = a at *
-  obtain ⟨α, β, bα, bβ, fs, ft, hα, hβ, gt⟩ := st_spec m fx ha0 haX a1 h1 h2
   have V0 : 0 ≤ V := by norm_num [V]
   have b8 : ∀ {z : ℝ}, |z| ≤ V → |z| ≤ 1 / 8 := fun h => h.trans (by norm_num [V])
-  have hα' := abs_le.1 (b8 bα)
   have hβ' := abs_le.1 (b8 bβ)
-  have hst : val (mS m x) * val (mT m x) = (1 + α) * (1 + β) * (1 / a) := by
-    rw [hα, hβ, ← haX]; field_simp
-  have y1 : (2 : ℝ) ^ (-510 : ℤ) ≤ 1 / a := by
-    rw [zpow_neg, ← one_div]; exact one_div_le_one_div_of_le ha0 a2
-  have y2 : 1 / a ≤ 2 ^ (480 : ℤ) := by
-    rw [show (480 : ℤ) = - -480 by norm_num, zpow_neg _ (-480), ← one_div]
-    exact one_div_le_one_div_of_le (two_zpow_pos _) a1
   have hy0 : 0 < 1 / a := by positivity
-  have hk1 : 3 / 4 ≤ (1 + α) * (1 + β) :=
-    le_trans (by norm_num) (mul_le_mul (show 7 / 8 ≤ 1 + α by linarith only [hα'.1])
-      (show 7 / 8 ≤ 1 + β by linarith only [hβ'.1]) (by norm_num) (by linarith only [hα'.1]))
-  have hk2 : (1 + α) * (1 + β) ≤ 3 / 2 :=
-    (mul_le_mul (show 1 + α ≤ 9 / 8 by linarith only [hα'.2]) (show 1 + β ≤ 9 / 8 by linarith only [hβ'.2])
-      (by linarith only [hβ'.1]) (by norm_num)).trans (by norm_num)
-  have p1 := mul_le_mul_of_nonneg_right hk1 hy0.le
-  have p2 := mul_le_mul_of_nonneg_right hk2 hy0.le
-  rw [← hst] at p1 p2
-  have big : ∀ {v : ℝ}, |v| ≤ 16 * (1 / a) → |v| ≤ 2 ^ (1023 : ℤ) := fun h => h.trans (by
-    refine (mul_le_mul_of_nonneg_left y2 (by norm_num)).trans ?_; norm_num)
-  -- `p`
-  obtain ⟨fp, vp⟩ := mulM_spec m fs ft (big (by
-    rw [abs_of_nonneg (by linarith only [p1, hy0])]; linarith only [p2, hy0]))
-  change Fin64 (mP m x) at fp
-  change val (mP m x) = _ at vp
-  obtain ⟨γ, hγ, bγ⟩ := rm_rel m (z := val (mS m x) * val (mT m x)) (by
-    have : (2 : ℝ) ^ (-1022 : ℤ) ≤ 3 / 4 * 2 ^ (-510 : ℤ) := by norm_num
-    exact this.trans ((mul_le_mul_of_nonneg_left y1 (by norm_num)).trans p1))
-  rw [← vp] at hγ
-  have hγ' := abs_le.1 (b8 bγ)
-  have hPa : val (mP m x) * a = (1 + α) * (1 + β) * (1 + γ) := by rw [hγ, hst]; field_simp
-  have hP0 : 0 ≤ val (mP m x) := by
-    rw [hγ]; exact mul_nonneg (by linarith only [p1, hy0]) (by linarith only [hγ'.1])
-  have hP2 : val (mP m x) ≤ 2 * (1 / a) := by
-    rw [hγ]
-    have := mul_le_mul p2 (show 1 + γ ≤ 9 / 8 by linarith only [hγ'.2]) (by linarith only [hγ'.1])
-      (by positivity)
-    linarith only [this, hy0]
-  -- `pe`
-  have epe : val (mS m x) * val (mT m x) + val (-mP m x) = val (mS m x) * val (mT m x) - val (mP m x) := by
-    rw [val_neg fp]; ring
-  have gpe : OnGrid (val (mS m x) * val (mT m x) - val (mP m x)) := by
-    obtain ⟨A, A1, A2⟩ := exists_binade ((show 0 < val (mS m x) by
-      rw [hα]; exact mul_pos ha0 (by linarith only [hα'.1])).ne')
-    obtain ⟨B, B1, B2⟩ := exists_binade ((show 0 < val (mT m x) by
-      rw [hβ]; exact mul_pos (by positivity) (by linarith only [hβ'.1])).ne')
-    have hAB : -513 < A + B := by
-      have h3 : (2 : ℝ) ^ (-511 : ℤ) < 2 ^ (A + 1 + (B + 1)) := by
-        rw [zpow_add₀ (by norm_num) (A + 1)]
-        refine lt_of_le_of_lt ?_ (mul_lt_mul'' A2 B2 (abs_nonneg _) (abs_nonneg _))
-        rw [← abs_mul]
-        refine le_trans ?_ (p1.trans (le_abs_self _))
-        refine le_trans ?_ (mul_le_mul_of_nonneg_left y1 (by norm_num : (0 : ℝ) ≤ 3 / 4))
-        norm_num
-      have := (zpow_lt_zpow_iff_right₀ (by norm_num : (1 : ℝ) < 2)).1 h3
-      omega
-    have := onGrid_neg (mul_err_onGridM m (onGrid_val fs) (onGrid_val ft) A1 B1 (by omega))
-    rwa [neg_sub, ← vp] at this
-  obtain ⟨fpe, vpe⟩ := fmaM_val m fs ft (neg_fin fp) (big (by
-    rw [epe, abs_le]; constructor <;> linarith only [p1, p2, hP0, hP2, hy0]))
-  rw [epe, roundAtM_of_onGrid m gpe] at vpe
-  change Fin64 (mPe m x) at fpe
-  change val (mPe m x) = _ at vpe
   -- `q`, `tl`
   obtain ⟨fq, eq⟩ := mQ_err m fx haX h1 h2 bα bβ fs ft hα hβ gt
   have hq2 : |val (mQ m x)| ≤ 1 := by
@@ -341,9 +358,11 @@ theorem fast_errM (m : Mode) {x : Binary64} (fx : Fin64 x) (h1 : (2 : ℝ) ^ (-9
     linarith only [this, t, m1, m2, v, b8 bα, b8 bβ]
   have ez : val (-mP m x) * val (mQ m x) + val (mPe m x) =
       val (mS m x) * val (mT m x) - val (mP m x) - val (mP m x) * val (mQ m x) := by rw [val_neg fp, vpe]; ring
-  obtain ⟨ftl, vtl⟩ := fmaM_val m (neg_fin fp) fq fpe (big (by
-    have := abs_le.1 (pm (abs_le.2 ⟨by linarith only [hP0, hy0], hP2⟩ : |val (mP m x)| ≤ 2 * (1 / a)) hq2)
-    rw [ez, abs_le]; constructor <;> linarith only [this.1, this.2, p1, p2, hP0, hP2, hy0]))
+  obtain ⟨ftl, vtl⟩ := fmaM_val m (neg_fin fp) fq fpe (by
+    have e := abs_le.1 (pm hP hq2)
+    have f := abs_le.1 hpe
+    have big : 8 * (2 : ℝ) ^ (511 : ℤ) ≤ 2 ^ (1023 : ℤ) := by norm_num
+    rw [ez, ← vpe, abs_le]; constructor <;> linarith only [e.1, e.2, f.1, f.2, hy0, y2, big])
   change Fin64 (mTl m x) at ftl
   change val (mTl m x) = _ at vtl
   rw [ez] at vtl
@@ -369,19 +388,17 @@ theorem fast_errM (m : Mode) {x : Binary64} (fx : Fin64 x) (h1 : (2 : ℝ) ^ (-9
 
 /-! ## The test -/
 
-/-- The range test holds on finite `x` with `2^-960 ≤ x ≤ 2^1020` only. -/
-theorem mRange_spec {x : Binary64} (h : mRange x) :
-    Fin64 x ∧ (2 : ℝ) ^ (-960 : ℤ) ≤ val x ∧ val x ≤ 2 ^ (1020 : ℤ) ∧
-      ExecFloat.Binary.toNatBits x < 2043 * 2 ^ 52 ∧
-      (2 : ℝ) ^ (((ExecFloat.Binary.toNatBits x / 2 ^ 52 : ℕ) : ℤ) - 1023) ≤ val x := by
-  have hw := toNatBits_lt64 x
-  unfold mRange at h
-  have hb : (bits64 x).toNat = ExecFloat.Binary.toNatBits x := by
-    rw [bits64, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hw]
-  rw [BitVec.toNat_sub, hb, show (0x03f0000000000000#64).toNat = 63 * 2 ^ 52 from rfl,
-    show (0x7bc0000000000000#64).toNat = 1980 * 2 ^ 52 from rfl] at h
-  have h1 : 63 * 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x ∧
-      ExecFloat.Binary.toNatBits x < 2043 * 2 ^ 52 := by omega
+/-- What the tests need of the range of `x`: it starts at a power of two at most. -/
+structure InRange (x : Binary64) : Prop where
+  fin : Fin64 x
+  lo : (2 : ℝ) ^ (-1022 : ℤ) ≤ val x
+  hi : val x ≤ 2 ^ (1020 : ℤ)
+  word : ExecFloat.Binary.toNatBits x < 2043 * 2 ^ 52
+  pow : (2 : ℝ) ^ (((ExecFloat.Binary.toNatBits x / 2 ^ 52 : ℕ) : ℤ) - 1023) ≤ val x
+
+/-- A word in `[2^52, 2043·2^52)`. -/
+theorem inRange_of_word {x : Binary64} (h1 : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x)
+    (h2 : ExecFloat.Binary.toNatBits x < 2043 * 2 ^ 52) : InRange x := by
   have fx : Fin64 x := (fin_iff_word64 x).2 (by omega)
   have h63 : ExecFloat.Binary.toNatBits x < 2 ^ 63 := by omega
   have hv := val_word fx (by omega)
@@ -389,7 +406,18 @@ theorem mRange_spec {x : Binary64} (h : mRange x) :
   obtain ⟨b1, b2⟩ := wordAbs_bounds (ExecFloat.Binary.toNatBits x)
   rw [← hv] at b1 b2
   exact ⟨fx, (zpow_le_zpow_right₀ (by norm_num) (by omega)).trans b1,
-    b2.le.trans (zpow_le_zpow_right₀ (by norm_num) (by omega)), h1.2, b1⟩
+    b2.le.trans (zpow_le_zpow_right₀ (by norm_num) (by omega)), h2, b1⟩
+
+/-- The range test holds on `2^-960 ≤ x < 2^1020` only. -/
+theorem mRange_spec {x : Binary64} (h : mRange x) : InRange x ∧ (2 : ℝ) ^ (-960 : ℤ) ≤ val x := by
+  have hw := toNatBits_lt64 x
+  unfold mRange at h
+  have hb : (bits64 x).toNat = ExecFloat.Binary.toNatBits x := by
+    rw [bits64, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hw]
+  rw [BitVec.toNat_sub, hb, show (0x03f0000000000000#64).toNat = 63 * 2 ^ 52 from rfl,
+    show (0x7bc0000000000000#64).toNat = 1980 * 2 ^ 52 from rfl] at h
+  have R := inRange_of_word (x := x) (by omega) (by omega)
+  exact ⟨R, (zpow_le_zpow_right₀ (by norm_num) (by omega)).trans R.pow⟩
 
 /-- What the test says of the words. -/
 private theorem mOk_words {W w : ℕ} (hW : W < 2 ^ 64) (hw : w < 2043 * 2 ^ 52)
@@ -412,33 +440,46 @@ private theorem mOk_words {W w : ℕ} (hW : W < 2 ^ 64) (hw : w < 2043 * 2 ^ 52)
   constructor <;> omega
 
 /-- `1/√x` on the range. -/
-theorem y_range {X : ℝ} (h1 : (2 : ℝ) ^ (-960 : ℤ) ≤ X) (h2 : X ≤ 2 ^ (1020 : ℤ)) :
-    (2 : ℝ) ^ (-510 : ℤ) ≤ rsqrtR X ∧ rsqrtR X ≤ 2 ^ (480 : ℤ) := by
-  obtain ⟨a1, a2⟩ := root_rangeM h1 h2
-  have ha0 : 0 < Real.sqrt X := (two_zpow_pos _).trans_le a1
+theorem InRange.y {x : Binary64} (R : InRange x) :
+    (2 : ℝ) ^ (-510 : ℤ) ≤ rsqrtR (val x) ∧ rsqrtR (val x) ≤ 2 ^ (511 : ℤ) := by
+  have h0 : 0 < val x := (two_zpow_pos _).trans_le R.lo
+  have ha0 : 0 < Real.sqrt (val x) := Real.sqrt_pos.2 h0
   constructor
-  · rw [rsqrtR, zpow_neg]; exact inv_anti₀ ha0 a2
-  · rw [rsqrtR, show (480 : ℤ) = - -480 by norm_num, zpow_neg _ (-480)]
-    exact inv_anti₀ (two_zpow_pos _) a1
+  · rw [rsqrtR, zpow_neg]
+    refine inv_anti₀ ha0 ?_
+    rw [Real.sqrt_le_left (two_zpow_pos _).le, sq, ← zpow_add₀ (by norm_num)]; exact R.hi
+  · rw [rsqrtR, show (511 : ℤ) = - -511 by norm_num, zpow_neg _ (-511)]
+    refine inv_anti₀ (two_zpow_pos _) ?_
+    rw [Real.le_sqrt (two_zpow_pos _).le h0.le, sq, ← zpow_add₀ (by norm_num)]; exact R.lo
 
-/-- **The test puts `p + tl` and `1/√x` in one open cell.** -/
-theorem fast_cells (m : Mode) {x : Binary64} (hr : mRange x) (hc : mOk x (mTl m x)) :
-    ∃ c : ℕ, g54 c < val (mP m x) + val (mTl m x) ∧ val (mP m x) + val (mTl m x) < g54 (c + 1) ∧
+/-- **The test puts `p + τ` and `1/√x` in one open cell**, the first not next to its ends, for a correction `τ` of a kernel, `t = 2^k·τ` the value tested. -/
+theorem cells_of_err {x p t : Binary64} {τ : ℝ} {k : ℤ} (R : InRange x) (k0 : 0 ≤ k) (k1 : k ≤ 1) (fp : Fin64 p)
+    (ft : Fin64 t) (hτ : val t = 2 ^ k * τ) (e1 : |val p + τ - rsqrtR (val x)| ≤ 18 / 2 ^ 104 * rsqrtR (val x))
+    (e2 : |τ| ≤ 32 / 10 / 2 ^ 52 * rsqrtR (val x)) (e3 : |val p - rsqrtR (val x)| ≤ 32 / 10 / 2 ^ 52 * rsqrtR (val x))
+    (hc : mOk x t) :
+    ∃ c : ℕ, g54 c + 2 ^ (-998 : ℤ) ≤ val p + τ ∧ val p + τ + 2 ^ (-998 : ℤ) ≤ g54 (c + 1) ∧
       g54 c < rsqrtR (val x) ∧ rsqrtR (val x) < g54 (c + 1) := by
-  obtain ⟨fx, h1, h2, hwx, hxB⟩ := mRange_spec hr
-  obtain ⟨fp, ft, e1, e2, e3⟩ := fast_errM m fx h1 h2
-  have hX0 : 0 < val x := (two_zpow_pos _).trans_le h1
+  have hX0 : 0 < val x := (two_zpow_pos _).trans_le R.lo
   have ha0 : 0 < Real.sqrt (val x) := Real.sqrt_pos.2 hX0
-  have y1 := (y_range h1 h2).1
-  obtain ⟨ok1, ok2⟩ := mOk_words (toNatBits_lt64 (mTl m x)) hwx hc
-  -- `|tl| ≥ 2^-90/√x`
-  have hlow : 1 / 2 ^ 90 * rsqrtR (val x) ≤ |val (mTl m x)| := by
+  have y1 := R.y.1
+  have hxB := R.pow
+  have hwx := R.word
+  obtain ⟨ok1, ok2⟩ := mOk_words (toNatBits_lt64 t) R.word hc
+  -- `|t| ≥ 2^-90/√x`
+  have hlow : 1 / 2 ^ 91 * rsqrtR (val x) ≤ |τ| := by
+    have hk : |val t| ≤ 2 * |τ| := by
+      rw [hτ, abs_mul, abs_of_pos (two_zpow_pos _)]
+      refine mul_le_mul_of_nonneg_right ?_ (abs_nonneg _)
+      exact (zpow_le_zpow_right₀ (by norm_num) k1).trans (by norm_num)
+    suffices 1 / 2 ^ 90 * rsqrtR (val x) ≤ |val t| by
+      have e : (1 : ℝ) / 2 ^ 90 = 2 * (1 / 2 ^ 91) := by norm_num
+      rw [e] at this; linarith only [this, hk]
     obtain ⟨B, hB⟩ : ∃ B, B = ExecFloat.Binary.toNatBits x / 2 ^ 52 := ⟨_, rfl⟩
-    obtain ⟨D, hD⟩ : ∃ D, D = ExecFloat.Binary.toNatBits (mTl m x) % 2 ^ 63 / 2 ^ 52 := ⟨_, rfl⟩
+    obtain ⟨D, hD⟩ : ∃ D, D = ExecFloat.Binary.toNatBits t % 2 ^ 63 / 2 ^ 52 := ⟨_, rfl⟩
     have hBD : 2890 ≤ 2 * D + B := by omega
-    have hn : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits (mTl m x) % 2 ^ 63 := by omega
+    have hn : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits t % 2 ^ 63 := by omega
     have hv := (word_cmp ft hn).2.1 rfl
-    have b1 := (wordAbs_bounds (ExecFloat.Binary.toNatBits (mTl m x) % 2 ^ 63)).1
+    have b1 := (wordAbs_bounds (ExecFloat.Binary.toNatBits t % 2 ^ 63)).1
     rw [← hv, ← hD] at b1
     rw [← hB] at hxB
     refine le_trans ?_ b1
@@ -453,9 +494,9 @@ theorem fast_cells (m : Mode) {x : Binary64} (hr : mRange x) (hc : mOk x (mTl m 
   generalize rsqrtR (val x) = y at *
   have hy0 : 0 < y := (two_zpow_pos _).trans_le y1
   have e3' := abs_le.1 e3
-  have hyp : y ≤ 1001 / 1000 * val (mP m x) := by linarith only [e3'.1, hy0]
-  have hpy : val (mP m x) ≤ 1001 / 1000 * y := by linarith only [e3'.2, hy0]
-  have hp0 : 0 < val (mP m x) := by linarith only [hyp, hy0]
+  have hyp : y ≤ 1001 / 1000 * val p := by linarith only [e3'.1, hy0]
+  have hpy : val p ≤ 1001 / 1000 * y := by linarith only [e3'.2, hy0]
+  have hp0 : 0 < val p := by linarith only [hyp, hy0]
   obtain ⟨E, E1, E2⟩ := exists_binade hp0.ne'
   rw [abs_of_pos hp0] at E1 E2
   have hE : -900 ≤ E := by
@@ -475,24 +516,40 @@ theorem fast_cells (m : Mode) {x : Binary64} (hr : mRange x) (hc : mOk x (mTl m 
     rw [show E - 97 = E - 98 + 1 by ring, zpow_add_one₀ (by norm_num)]; ring
   have g4 : (2 : ℝ) ^ E = 2 ^ 98 * 2 ^ (E - 98) := by
     rw [← zpow_natCast, ← zpow_add₀ (by norm_num)]; congr 1; push_cast; ring
-  refine mant_cellsM hE (onGrid_val fp) E1 ft ?_ ?_ ?_ ok1
+  refine mant_cellsM hE k0 (onGrid_val fp) E1 ft hτ ?_ ?_ ?_ ok1
   · rw [g2]; rw [g1] at E2; norm_num at E2 e2 ⊢; linarith only [e2, hyp, E2, g0]
   · rw [g3]; rw [g4] at E1; norm_num at E1 hlow ⊢; linarith only [hlow, hpy, E1, g0]
   · rw [g1] at E2; norm_num at E2 e1 ⊢; linarith only [e1, hyp, E2, g0]
 
+/-- **A kernel rounds correctly in every mode** when its test passes. -/
+theorem rm_of_err (m : Mode) {x p t z : Binary64} {τ : ℝ} {k : ℤ} (R : InRange x) (k0 : 0 ≤ k) (k1 : k ≤ 1)
+    (fp : Fin64 p) (ft : Fin64 t) (hτ : val t = 2 ^ k * τ)
+    (e1 : |val p + τ - rsqrtR (val x)| ≤ 18 / 2 ^ 104 * rsqrtR (val x))
+    (e2 : |τ| ≤ 32 / 10 / 2 ^ 52 * rsqrtR (val x)) (e3 : |val p - rsqrtR (val x)| ≤ 32 / 10 / 2 ^ 52 * rsqrtR (val x))
+    (hc : mOk x t) (hz : |val p + τ| ≤ 2 ^ (1023 : ℤ) → Fin64 z ∧ val z = Model.roundAt fmt (val p + τ) m) :
+    Fin64 z ∧ IsRound m (rsqrtR (val x)) z := by
+  obtain ⟨c, c1, c2, c3, c4⟩ := cells_of_err R k0 k1 fp ft hτ e1 e2 e3 hc
+  obtain ⟨y1, y2⟩ := R.y
+  have y0 := (two_zpow_pos _).trans_le y1
+  have e : |rsqrtR (val x)| = rsqrtR (val x) := abs_of_pos y0
+  obtain ⟨f, v⟩ := hz (by
+    have a := abs_le_of_sub e1
+    have : (4 : ℝ) * 2 ^ (511 : ℤ) ≤ 2 ^ (1023 : ℤ) := by norm_num
+    rw [e] at a
+    linarith only [a, y2, this, y0])
+  refine ⟨f, isRound_mid f (v.trans (roundAt_eq_of_cell m c (by linarith only [c1, two_zpow_pos (-998)])
+    (by linarith only [c2, two_zpow_pos (-998)]) c3 c4)) ?_ ?_⟩ <;> rw [e]
+  · exact (zpow_le_zpow_right₀ (by norm_num) (by norm_num)).trans y1
+  · exact y2.trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num))
+
 /-- **The fast path rounds correctly in every mode** when its test passes. -/
 theorem fast_rm (m : Mode) {x : Binary64} (hr : mRange x) (hc : mOk x (mTl m x)) :
     Fin64 (ExecFloat.Binary.add (mP m x) (mTl m x) m) ∧
-      val (ExecFloat.Binary.add (mP m x) (mTl m x) m) = Model.roundAt fmt (rsqrtR (val x)) m := by
-  obtain ⟨c, c1, c2, c3, c4⟩ := fast_cells m hr hc
-  obtain ⟨fx, h1, h2, -, -⟩ := mRange_spec hr
-  obtain ⟨fp, ft, e1, -, -⟩ := fast_errM m fx h1 h2
-  obtain ⟨y0, y2⟩ := y_range h1 h2
-  obtain ⟨f, v⟩ := addM_spec m fp ft (by
-    have a := abs_le_of_sub e1
-    have : (4 : ℝ) * 2 ^ (480 : ℤ) ≤ 2 ^ (1023 : ℤ) := by norm_num
-    rw [abs_of_pos ((two_zpow_pos _).trans_le y0)] at a
-    linarith only [a, y2, this, (two_zpow_pos _).trans_le y0])
-  exact ⟨f, v.trans (roundAt_eq_of_cell m c c1 c2 c3 c4)⟩
+      IsRound m (rsqrtR (val x)) (ExecFloat.Binary.add (mP m x) (mTl m x) m) := by
+  obtain ⟨R, h1⟩ := mRange_spec hr
+  obtain ⟨fp, ft, e1, e2, e3⟩ := fast_errM m R.fin h1 R.hi
+  have y0 := (two_zpow_pos _).trans_le R.y.1
+  exact rm_of_err m R le_rfl zero_le_one fp ft (by rw [zpow_zero, one_mul])
+    (e1.trans (mul_le_mul_of_nonneg_right (by norm_num) y0.le)) e2 e3 hc (addM_spec m fp ft)
 
 end Mathri.Rsqrt.F64

@@ -1,17 +1,18 @@
 /-
 **`mathri_rsqrt_cr` with FMA rounds `1/√x` correctly in every mode** (`fastFn_spec`), with no axiom: the same fast path
 in every mode where its test passes (`Mathri.Rsqrt.F64.fast_rm`), and the integer program, itself proved in every
-mode (`rsF_isRound`), everywhere else.
+mode (`rsF_isRound`), everywhere else. The same of the program of its SPMD versions, `mathri_rsqrt_cr_wide` (`wideFn_spec`).
 -/
 module
 
 public import Mathri.Rsqrt.F64.CR.FastMode
+public import Mathri.Rsqrt.F64.CR.FastWide
 public import Mathri.Rsqrt.F64.CR.Spec
-import Mathri.F64.ModeOut
 import Mathri.F64.Bits
 import Mathri.F64.Scale
 import Mathri.F64.Word
 import Mathri.F64.Sign
+import Mathri.F64.Special
 import Mathri.F64.Ovf
 import Mathri.F64.EFT
 import Mathri.F64.Exact
@@ -85,52 +86,78 @@ theorem fastFn_runM (m : Mode) (x : Binary64) : fastFn.runM m x = rsFastF m x :=
   simp only [Exp.evalM, Env.get, Env.pushT, decide_eq_true_eq]
   exact if_congr Iff.rfl (if_congr Iff.rfl rfl (slow_evalM m x)) (slow_evalM m x)
 
-/-! ## Its promise -/
+/-! ## The promises -/
 
-/-- Off the range the program is the integer program. -/
-theorem rsFastF_eq (m : Mode) {x : Binary64} (h : ¬ mRange x) : rsFastF m x = rsF m x := by
-  unfold rsFastF; rw [ite_eq_right h]
+section
 
-/-- **The program on finite positive inputs**, finite. -/
-theorem rsFastF_isRound (m : Mode) {x : Binary64} (hx : Fin64 x) (hpos : 0 < val x) :
-    Fin64 (rsFastF m x) ∧ IsRound m (rsqrtR (val x)) (rsFastF m x) := by
+variable {m : Mode} {F : Binary64 → Binary64}
+
+/-- A program that is the integer program off the range of its fast path, where it rounds correctly or is
+the integer program too: finite and correctly rounded on finite positive inputs. -/
+private theorem isRound_of_fast (h : ∀ x, F x = rsF m x ∨ Fin64 (F x) ∧ IsRound m (rsqrtR (val x)) (F x) ∧ InRange x)
+    {x : Binary64} (hx : Fin64 x) (hpos : 0 < val x) : Fin64 (F x) ∧ IsRound m (rsqrtR (val x)) (F x) := by
+  rcases h x with e | e
+  · rw [e]; exact rsF_isRound m hx hpos
+  · exact ⟨e.1, e.2.1⟩
+
+/-- Its ends are those of the integer program. -/
+private theorem ends_of_fast
+    (h : ∀ x, F x = rsF m x ∨ Fin64 (F x) ∧ IsRound m (rsqrtR (val x)) (F x) ∧ InRange x) : RsqrtEnds64 F := by
+  obtain ⟨e1, e2, e3, e4, e5, e6⟩ := rsF_ends m
+  have off : ∀ {x : Binary64}, (Fin64 x → ¬ 0 < val x) → F x = rsF m x := fun {x} hn =>
+    (h x).resolve_right fun e => hn e.2.2.fin ((two_zpow_pos _).trans_le e.2.2.lo)
+  refine ⟨?_, ?_, ?_, fun x hx hneg => ?_, ?_, fun x hx => ?_⟩
+  · rw [off (fun _ => by rw [zero64_spec.2]; exact lt_irrefl _)]; exact e1
+  · rw [off (fun f => not_lt.2 ((val_word_sign nzero64 f).2.1 (by unfold nzero64; decide)))]; exact e2
+  · rw [off (fun f => absurd f (by unfold inf64 Fin64; decide))]; exact e3
+  · rw [off (fun _ => not_lt.2 hneg.le)]; exact e4 x hx hneg
+  · rw [off (fun f => absurd f (by unfold ninf64 Fin64; decide))]; exact e5
+  · rw [off (fun f => absurd f (sp64_nan_not_fin hx))]; exact e6 x hx
+
+end
+
+private theorem rsFastF_cases (m : Mode) (x : Binary64) : rsFastF m x = rsF m x ∨
+    Fin64 (rsFastF m x) ∧ IsRound m (rsqrtR (val x)) (rsFastF m x) ∧ InRange x := by
   unfold rsFastF
   split_ifs with hr hc
-  · obtain ⟨-, h1, h2, -, -⟩ := mRange_spec hr
-    obtain ⟨y1, y2⟩ := y_range h1 h2
-    obtain ⟨f, v⟩ := fast_rm m hr hc
-    have e : |rsqrtR (val x)| = rsqrtR (val x) := abs_of_pos ((two_zpow_pos _).trans_le y1)
-    refine ⟨f, isRound_mid f v ?_ ?_⟩ <;> rw [e]
-    · exact (zpow_le_zpow_right₀ (by norm_num) (by norm_num)).trans y1
-    · exact y2.trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num))
-  · exact rsF_isRound m hx hpos
-  · exact rsF_isRound m hx hpos
+  · obtain ⟨f, r⟩ := fast_rm m hr hc
+    exact .inr ⟨f, r, (mRange_spec hr).1⟩
+  · exact .inl rfl
+  · exact .inl rfl
 
-/-- The ends are those of the integer program. -/
-theorem rsFastF_ends (m : Mode) : RsqrtEnds64 (rsFastF m) := by
-  obtain ⟨e1, e2, e3, e4, e5, e6⟩ := rsF_ends m
-  have hp : ∀ {x : Binary64}, mRange x → Fin64 x ∧ 0 < val x := fun h =>
-    ⟨(mRange_spec h).1, (two_zpow_pos _).trans_le (mRange_spec h).2.1⟩
-  refine ⟨?_, ?_, ?_, fun x hx hneg => ?_, ?_, fun x hx => ?_⟩
-  · rw [rsFastF_eq m (by unfold mRange zero64; decide)]; exact e1
-  · rw [rsFastF_eq m (by unfold mRange Mathri.Rsqrt.nzero64; decide)]; exact e2
-  · rw [rsFastF_eq m (by unfold mRange inf64; decide)]; exact e3
-  · rw [rsFastF_eq m (fun h => absurd (hp h).2 (not_lt.2 hneg.le))]; exact e4 x hx hneg
-  · rw [rsFastF_eq m (by unfold mRange ninf64; decide)]; exact e5
-  · rw [rsFastF_eq m (fun h => sp64_nan_not_fin hx (hp h).1)]; exact e6 x hx
+private theorem rsWideF_cases (m : Mode) (x : Binary64) : rsWideF m x = rsF m x ∨
+    Fin64 (rsWideF m x) ∧ IsRound m (rsqrtR (val x)) (rsWideF m x) ∧ InRange x := by
+  unfold rsWideF
+  split_ifs with hr hc
+  · obtain ⟨f, r⟩ := wide_rm m hr hc
+    exact .inr ⟨f, r, wRange_spec hr⟩
+  · exact .inl rfl
+  · exact .inl rfl
 
 /-- **`mathri_rsqrt_cr` with FMA in every mode.** -/
 theorem fastFn_spec (m : Mode) : RsqrtSpec64RM m (fastFn.runM m) := by
   rw [show fastFn.runM m = rsFastF m from funext (fastFn_runM m)]
-  exact ⟨fun x hx hpos => (rsFastF_isRound m hx hpos).2, rsFastF_ends m⟩
+  exact ⟨fun x hx hpos => (isRound_of_fast (rsFastF_cases m) hx hpos).2, ends_of_fast (rsFastF_cases m)⟩
+
+/-- **The program of its SPMD versions in every mode.** -/
+theorem wideFn_spec (m : Mode) : RsqrtSpec64RM m (wideFn.runM m) := by
+  rw [show wideFn.runM m = rsWideF m from funext (wideFn_runM m)]
+  exact ⟨fun x hx hpos => (isRound_of_fast (rsWideF_cases m) hx hpos).2, ends_of_fast (rsWideF_cases m)⟩
 
 /-- **`mathri_rsqrt_cr` with FMA in round-to-nearest**, as the family promises. -/
 theorem fastFn_cr : RsqrtSpec64CR fastFn.run := by
-  have e : fastFn.run = rsFastF .nearest :=
-    funext fun x => (Fn1D.runM_nearest _ x).symm.trans (fastFn_runM .nearest x)
-  rw [e]
-  refine ⟨fun x hx hpos => ?_, rsFastF_ends .nearest⟩
-  obtain ⟨f, h⟩ := rsFastF_isRound .nearest hx hpos
+  rw [show fastFn.run = rsFastF .nearest from
+    funext fun x => (Fn1D.runM_nearest _ x).symm.trans (fastFn_runM .nearest x)]
+  refine ⟨fun x hx hpos => ?_, ends_of_fast (rsFastF_cases .nearest)⟩
+  obtain ⟨f, h⟩ := isRound_of_fast (rsFastF_cases .nearest) hx hpos
+  exact ⟨f, rn_of_isRound f h⟩
+
+/-- **The program of its SPMD versions in round-to-nearest**, as the family promises. -/
+theorem wideFn_cr : RsqrtSpec64CR wideFn.run := by
+  rw [show wideFn.run = rsWideF .nearest from
+    funext fun x => (Fn1D.runM_nearest _ x).symm.trans (wideFn_runM .nearest x)]
+  refine ⟨fun x hx hpos => ?_, ends_of_fast (rsWideF_cases .nearest)⟩
+  obtain ⟨f, h⟩ := isRound_of_fast (rsWideF_cases .nearest) hx hpos
   exact ⟨f, rn_of_isRound f h⟩
 
 end Mathri.Rsqrt.F64
