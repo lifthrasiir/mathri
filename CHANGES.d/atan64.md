@@ -11,6 +11,7 @@
 * `Mathri/Atan2/F64/AnyMode/Inst.lean`: the `pN` of `atan2` try `arFn` in place of `aoFn`.
 * `Mathri/Atanpi/F64/AnyMode/Atan2RowFn.lean`, `Atan2RowSpec.lean`, `Atan2FarSpec.lean`, `Atan2RowMain.lean` (new): `a2pFn` (within an ulp) and `a2pLooseFn` (within 16), `atan2pi` on the same rows.
 * `Mathri/Atanpi/F64/AnyMode/Atan2Inst.lean`: `atan2pi_p0` tries `a2pFn`, `_p4`, `_p6` and `_p13` `a2pLooseFn`, in place of `a2Fn`.
+* `Mathri/Atan2/F64/Far.lean`, `CR/FarFails.lean`: the far quotients of every `atan2` and `atan2pi` in round-to-nearest take one branch, not one on each sign and one on the order. Every value is as before.
 * `Mathri/Registry.lean`: `atan_p12` and `atan_p27` in `altModes64`.
 * `Mathri.lean`, `docs/atan.md`, `docs/atan2.md`, `docs/atan2pi.md`.
 
@@ -53,21 +54,33 @@ program behind the same guard in a wrapper, not the printed library. The best li
 | atan2_p0:1 | lat | log | RD, RU, RZ | 105.5 | 30.8 | 140.6 | 45.6 | 32.9 pxfm / 42.1 pxfm |
 | atan2_p6:1 | lat | log | RD, RU, RZ | 105.5 | 30.8 | 140.6 | 45.6 | 32.9 pxfm / 42.1 pxfm |
 | atan2_p3:1 | lat | log | RD, RU, RZ | 105.5 | 30.8 | 140.6 | 45.6 | 32.9 pxfm / 42.1 pxfm |
+| atan2_cr:1 | thr | typical | RN | 21.7 | 21.5 | 38.86 | 38.75 | 17.1 pxfm / no gap |
 | atan2_p6:1 | thr | typical | RD, RU, RZ | 26.7 | 13.7 | 47.13 | 28.51 | 16.9 pxfm / 31.5 pxfm |
 | atan2_p0:1 | thr | typical | RD, RU, RZ | 26.7 | 13.7 | 47.13 | 28.51 | 16.9 pxfm / 31.5 pxfm |
 | atan2_p3:1 | thr | typical | RD, RU, RZ | 26.7 | 13.7 | 47.13 | 28.51 | 16.9 pxfm / 31.5 pxfm |
+| atan2_p0:1 | thr | log | RN | — | 13.8 | 38.73 | 27.05 | 18.7 llvm-libc / 29.3 pxfm |
 | atan2_p0:1 | thr | log | RD, RU, RZ | 63.3 | 10.3 | 105.64 | 26.29 | 18.8 llvm-libc / 29.5 pxfm |
+| atan2_p3:1 | thr | log | RN | 23.0 | 13.8 | 38.44 | 26.77 | 18.7 llvm-libc / 29.3 pxfm |
 | atan2_p3:1 | thr | log | RD, RU, RZ | 63.3 | 10.3 | 105.64 | 26.29 | 18.8 llvm-libc / 29.5 pxfm |
+| atan2_p6:1 | thr | log | RN | — | 13.9 | 38.41 | 26.76 | 18.7 llvm-libc / 29.3 pxfm |
 | atan2_p6:1 | thr | log | RD, RU, RZ | 63.3 | 10.3 | 105.64 | 26.29 | 18.8 llvm-libc / 29.5 pxfm |
+| atan2_cr:1 | thr | log | RN | 24.6 | 15.6 | 42.72 | 31.90 | 20.9 pxfm / 29.3 pxfm |
+| atan2_cr:2 | thr | typical | RN | 23.9 | 23.7 | 34.41 | 34.55 | 17.1 pxfm / no gap |
 | atan2_p3:2 | thr | typical | RD, RZ | — | 13.5 | — | 21.01 | 16.9 pxfm / no gap |
 | atan2_p0:2 | thr | typical | RD, RZ | 18.4 | 13.5 | 28.85 | 21.01 | 16.9 pxfm / no gap |
 | atan2_p6:2 | thr | typical | RD, RZ | 18.4 | 13.5 | 28.85 | 21.01 | 16.9 pxfm / no gap |
+| atan2_p0:2 | thr | log | RN | 25.0 | 12.0 | 38.54 | 32.11 | 18.7 llvm-libc / no gap |
 | atan2_p0:2 | thr | log | RD, RU, RZ | 37.0 | 18.8 | 70.03 | 33.85 | 18.8 llvm-libc / 29.5 pxfm |
+| atan2_cr:2 | thr | log | RN | 27.0 | 22.2 | 43.15 | 36.21 | 20.9 pxfm / 29.3 pxfm |
+| atan2_p6:2 | thr | log | RN | 25.0 | 11.8 | 38.19 | 31.43 | 18.7 llvm-libc / no gap |
 | atan2_p6:2 | thr | log | RD, RU, RZ | 37.0 | 18.8 | 70.03 | 33.85 | 18.8 llvm-libc / 29.5 pxfm |
+| atan2_p3:2 | thr | log | RN | — | 11.9 | — | 31.44 | 18.7 llvm-libc / no gap |
 | atan2_p3:2 | thr | log | RD, RU, RZ | — | 18.8 | — | 33.85 | 18.8 llvm-libc / 29.5 pxfm |
+| atan2_cr:4 | thr | typical | RN | 21.8 | 21.8 | 27.72 | 27.48 | 17.1 pxfm / no gap |
 | atan2_p3:4 | thr | log | RD, RU, RZ | — | 12.2 | — | 24.07 | 18.8 llvm-libc / 29.5 pxfm |
 | atan2_p0:4 | thr | log | RD, RU, RZ | 32.6 | 12.2 | 49.24 | 24.07 | 18.8 llvm-libc / 29.5 pxfm |
 | atan2_p6:4 | thr | log | RD, RU, RZ | 32.6 | 12.2 | 49.24 | 24.07 | 18.8 llvm-libc / 29.5 pxfm |
+| atan2_cr:8 | thr | typical | RN | 21.9 | 21.5 | 19.04 | 19.02 | 17.1 pxfm / no gap |
 | atan2_p6:8 | thr | log | RD, RU, RZ | 30.2 | 12.6 | 29.22 | 19.37 | 18.8 llvm-libc / 29.5 pxfm |
 | atan2_p3:8 | thr | log | RD, RU, RZ | — | 12.6 | — | 19.37 | 18.8 llvm-libc / 29.5 pxfm |
 | atan2_p0:8 | thr | log | RD, RU, RZ | 30.1 | 12.6 | 29.23 | 19.37 | 18.8 llvm-libc / 29.5 pxfm |
@@ -80,31 +93,47 @@ program behind the same guard in a wrapper, not the printed library. The best li
 | atan2pi_p0:1 | thr | typical | RD, RU, RZ | 32.7 | 14.1 | 60.34 | 31.67 | 18.4 pxfm / 32.8 pxfm |
 | atan2pi_p4:1 | thr | typical | RD, RU, RZ | 32.7 | 15.8 | 60.34 | 31.67 | 18.4 pxfm / 32.8 pxfm |
 | atan2pi_p6:1 | thr | typical | RD, RU, RZ | 32.7 | 15.8 | 60.34 | 31.67 | 18.4 pxfm / 32.8 pxfm |
+| atan2pi_cr:1 | thr | log | RN | 26.5 | 17.9 | 49.70 | 37.87 | 23.0 pxfm / 29.4 pxfm |
+| atan2pi_p0:1 | thr | log | RN | 24.9 | 15.7 | 46.02 | 34.66 | 23.0 pxfm / 29.4 pxfm |
 | atan2pi_p0:1 | thr | log | RD, RZ | 44.4 | 17.0 | 95.65 | 26.04 | 21.6 pxfm / 29.3 pxfm |
+| atan2pi_p4:1 | thr | log | RN | 23.0 | 13.9 | 38.29 | 26.85 | 23.0 pxfm / 29.4 pxfm |
 | atan2pi_p4:1 | thr | log | RD, RZ | 39.4 | 9.4 | 89.36 | 26.80 | 21.6 pxfm / 29.3 pxfm |
+| atan2pi_p6:1 | thr | log | RN | 23.1 | 14.0 | 38.31 | 26.82 | 23.0 pxfm / 29.4 pxfm |
 | atan2pi_p6:1 | thr | log | RD, RZ | 39.4 | 9.4 | 89.34 | 26.80 | 21.6 pxfm / 29.3 pxfm |
+| atan2pi_cr:2 | thr | typical | RN | 19.8 | 19.4 | 27.34 | 26.65 | 18.7 pxfm / no gap |
 | atan2pi_p4:2 | thr | typical | RD, RU, RZ | — | 14.5 | — | 22.51 | 18.4 pxfm / no gap |
 | atan2pi_p0:2 | thr | typical | RD, RU, RZ | 21.3 | 14.5 | 88.38 | 22.51 | 18.4 pxfm / no gap |
 | atan2pi_p6:2 | thr | typical | RD, RU, RZ | 21.3 | 14.5 | 88.38 | 22.51 | 18.4 pxfm / no gap |
+| atan2pi_cr:2 | thr | log | RN | 29.1 | 24.5 | 38.51 | 34.33 | 23.0 pxfm / no gap |
+| atan2pi_p0:2 | thr | log | RN | 27.4 | 22.9 | 35.88 | 30.55 | 23.0 pxfm / no gap |
 | atan2pi_p0:2 | thr | log | RD, RZ | 47.8 | 21.7 | 77.66 | 36.70 | 21.6 pxfm / 29.3 pxfm |
 | atan2pi_p6:2 | thr | log | RD, RZ | 42.9 | 18.9 | 71.02 | 34.24 | 21.6 pxfm / 29.3 pxfm |
 | atan2pi_p4:2 | thr | log | RD, RZ | — | 18.9 | — | 34.24 | 21.6 pxfm / 29.3 pxfm |
+| atan2pi_cr:4 | thr | typical | RN | 17.9 | 17.4 | 18.84 | 19.20 | 18.7 pxfm / no gap |
 | atan2pi_p6:4 | thr | typical | RD, RU, RZ | 19.6 | 12.8 | 45.40 | 13.76 | 18.4 pxfm / no gap |
 | atan2pi_p0:4 | thr | typical | RD, RU, RZ | 19.6 | 12.7 | 45.40 | 13.76 | 18.4 pxfm / no gap |
 | atan2pi_p4:4 | thr | typical | RD, RU, RZ | — | 12.8 | — | 13.76 | 18.4 pxfm / no gap |
 | atan2pi_p0:4 | thr | log | RD, RZ | 42.6 | 21.7 | 58.13 | 28.07 | 21.6 pxfm / 29.3 pxfm |
 | atan2pi_p6:4 | thr | log | RD, RZ | 38.4 | 12.5 | 52.85 | 24.38 | 21.6 pxfm / 29.3 pxfm |
 | atan2pi_p4:4 | thr | log | RD, RZ | — | 12.5 | — | 24.38 | 21.6 pxfm / 29.3 pxfm |
+| atan2pi_cr:8 | thr | typical | RN | 17.8 | 17.5 | 13.14 | 12.92 | 18.7 pxfm / no gap |
 | atan2pi_p0:8 | thr | typical | RD, RU, RZ | 19.6 | 12.8 | 24.10 | 9.13 | 18.4 pxfm / no gap |
 | atan2pi_p4:8 | thr | typical | RD, RU, RZ | — | 12.8 | — | 9.13 | 18.4 pxfm / no gap |
 | atan2pi_p6:8 | thr | typical | RD, RU, RZ | 19.6 | 12.8 | 24.10 | 9.13 | 18.4 pxfm / no gap |
 | atan2pi_p0:8 | thr | log | RD, RZ | 38.6 | 20.8 | 38.74 | 21.42 | 21.6 pxfm / 29.3 pxfm |
 | atan2pi_p4:8 | thr | log | RD, RZ | — | 12.9 | — | 19.77 | 21.6 pxfm / 29.3 pxfm |
 | atan2pi_p6:8 | thr | log | RD, RZ | 34.5 | 12.9 | 34.11 | 19.77 | 21.6 pxfm / 29.3 pxfm |
+| atan2_cr:1 | lat | log | RN | 28.7 | 28.1 | 47.3 | 45.7 | no gap / 42.1 pxfm |
+| atan2pi_cr:1 | lat | log | RN | 41.4 | 40.7 | 60.6 | 59.6 | no gap / 50.8 pxfm |
+| atan2pi_cr:1 | thr | typical | RN | 17.6 | 17.3 | 31.76 | 31.99 | no gap / 32.9 pxfm |
 
 ## Gaps left
 
+By these estimates, with their ratio to the best libm.
+
 * `atan_p0`, `_p22`, `_cr`, latency, log-uniform, RN, M4: 1.13 to 1.16. Half of the inputs mispredict the branch between tiny and huge.
-* `atan2_p0`, `_p3`, `_p6`, log-uniform, RN: the far quotients branch on the quadrant.
-* `atan2_*:2` and `atan2pi_*:2`, throughput, log-uniform, directed modes, 9700X: about 1.15 by the estimate, 1.25 for `atan2pi_p0:2`.
-* `atan2_cr`, `atan2_in`, `atan2pi_cr`, `atan2pi_in`: not done.
+* `atan2_cr`, typical: directed modes 1.51 (latency, M4), 1.17 (9700X), 1.39 and 1.26 (throughput); RN throughput on M4 1.25 to 1.38. Not done.
+* `atan2_in`, typical, directed modes: 1.41 (latency), 4.86 (throughput), M4. Not done.
+* `atan2_cr:2`, throughput, log-uniform, RN, 9700X: 1.24.
+* `atan2_*:2` and `atan2pi_*:2`, throughput, log-uniform, directed modes, 9700X: 1.15 to 1.25.
+* `atan2pi_p0`, `_cr`, log-uniform, RN, 9700X: 1.18 and 1.29 (throughput), 1.17 (latency of `_cr`). Their far quotient takes two divisions and a rounding on integers.
