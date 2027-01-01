@@ -19,7 +19,7 @@ What `_cr` assumes beyond the standard axioms of Lean (see the [README](../READM
 
 ## The fast paths
 
-The tiny and the huge inputs of `_cr` with FMA take a rounding test on `c·x` or a constant result, chosen by selects, in front of the slow path ([optimizing.md](optimizing.md#inputs-of-every-magnitude), `Mathri/Exp10m1/F64/CR/Trivial.lean`, `QuickInst.lean`).
+The tiny and the huge inputs of `_cr` with FMA take a rounding test on `c·x` or a constant result, behind one predictable branch (`Mathri.F64.quickEnds`), in front of the slow path ([optimizing.md](optimizing.md#inputs-of-every-magnitude), `Mathri/Exp10m1/F64/CR/Trivial.lean`, `QuickInst.lean`).
 
 Each program begins with one short kernel in plain binary64 (`Mathri/Exp10m1/F64/Ker.lean`, `Quick.lean`), and ends as `expm1`'s: [expm1.md](expm1.md#the-fast-paths), with the ranges and the widths of the tests. With FMA the kernel is
 

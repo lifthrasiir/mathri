@@ -1,6 +1,6 @@
 /-
 The trivial results of the binary64 `exp10m1`, correctly rounded, by the rounding test of
-`Mathri.IR.Exp.quickLin` in front of the slow path:
+`Mathri.F64.quickEnds` in front of the slow path:
 
 * `2^-950 ≤ |x| < 2^-68`: `x·log 10`, where both roundings agree;
 * `x ≥ 309`: `2^600·2^600`, `+∞`;
@@ -9,6 +9,7 @@ The trivial results of the binary64 `exp10m1`, correctly rounded, by the roundin
 module
 
 public import Mathri.F64.QuickLin
+public import Mathri.F64.QuickEnds
 public import Mathri.Exp10m1.Spec
 import Mathri.Exp10m1.F64.CR.Shell
 import Mathri.Exp10m1.Real
@@ -153,11 +154,14 @@ theorem exp10m1Lin_at {x : Binary64} (h : LinTakes exp10m1Lin x) :
       have hm : val x * (Real.log 10 / Real.log 2) ≤ val x * 1 := mul_le_mul_of_nonpos_left hr hn.le
       rw [roundAt_lo10 (by linarith only [hm, hB])]; norm_num
 
+theorem exp10m1Ends_ok : EndsOk exp10m1Lin wInf64 wMOne64 :=
+  ⟨by decide, by decide, by decide, by decide, by decide, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
+
 /-- **A correctly rounded `exp10m1` stays one** with the block in front of its slow path. -/
 theorem exp10m1Lin_sound {f : Fn1D} (name : String) (h : Exp10m1Spec64CR f.run) :
-    Exp10m1Spec64CR (f.quickLin exp10m1Lin name).run := by
-  have key := quickLin_run f exp10m1Lin_ok name
-  have nt : ∀ x, ¬ Fin64 x ∨ val x = 0 → (f.quickLin exp10m1Lin name).run x = f.run x := by
+    Exp10m1Spec64CR (quickEndsFn exp10m1Lin wInf64 wMOne64 name f).run := by
+  have key := quickEnds_run exp10m1Ends_ok name f
+  have nt : ∀ x, ¬ Fin64 x ∨ val x = 0 → (quickEndsFn exp10m1Lin wInf64 wMOne64 name f).run x = f.run x := by
     intro x hx
     refine (key x).resolve_right fun c => ?_
     have r := exp10m1Lin_at c.1

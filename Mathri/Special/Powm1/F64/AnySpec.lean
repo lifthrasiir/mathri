@@ -7,6 +7,7 @@ module
 public import Mathri.Special.Powm1.Spec
 public import Mathri.Special.Powm1.F64.AnyFn
 import Mathri.Special.Powm1.F64.AnyPaths
+import Mathri.Special.Powm1.F64.AnyTiny
 import Mathri.Pow.F32.Shell
 import Mathri.Pow.F64.Shell
 import Mathri.Pow.F64.SelKer
@@ -211,7 +212,7 @@ private theorem close0 {z : Binary64} {v : ℝ} (h : Fin64 z ∧ |val z - v| ≤
 
 /-- The huge end. -/
 theorem huge_close {y sh : Binary64} {X : ℝ} (fy : Fin64 y) (fs : Fin64 sh)
-    (hp : 1099 ≤ |val y * val sh|) (hX : |val y * val sh - X| ≤ |val y * val sh| / 100) :
+    (hp : 1090 ≤ |val y * val sh|) (hX : |val y * val sh - X| ≤ |val y * val sh| / 100) :
     Close64 (if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits y) ^^^ BitVec.ofNat 64 (ExecFloat.Binary.toNatBits sh)).toNat <
       (0x8000000000000000#64).toNat then ExecFloat.Binary.ofNatBits (0x7ff0000000000000#64).toNat else d64 wMOne)
       ((2 : ℝ) ^ X - 1) 0 := by

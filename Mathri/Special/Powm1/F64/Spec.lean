@@ -34,7 +34,7 @@ set_option exponentiation.threshold 2000
 variable {nf : Bool} {L : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ} {E : E64Words} {e1 e2 e3 e4 : ℚ}
 
 /-- A word range that starts at `lo`. -/
-private theorem range_lo {w : BitVec 64} (hw : w.toNat < 2 ^ 63) :
+theorem range_lo {w : BitVec 64} (hw : w.toNat < 2 ^ 63) :
     ((w - wLo).toNat < (wHi - wLo).toNat ↔ wLo.toNat ≤ w.toNat ∧ w.toNat < wHi.toNat) ∧
       ((w - 0#64).toNat < (wHi - 0#64).toNat ↔ w.toNat < wHi.toNat) := by
   have e1 : wLo.toNat = 0x3fc0000000000000 := rfl
@@ -45,7 +45,7 @@ private theorem range_lo {w : BitVec 64} (hw : w.toNat < 2 ^ 63) :
   omega
 
 /-- The words of `|th|`. -/
-private theorem th_word {x : Binary64} (fx : Fin64 x) :
+theorem th_word {x : Binary64} (fx : Fin64 x) :
     (absWd x).toNat < 2 ^ 63 ∧ ((absWd x).toNat < wHi.toNat → |val x| ≤ 64) ∧
       (¬ (absWd x).toNat < wHi.toNat → 64 ≤ |val x|) ∧ ((absWd x).toNat < wLo.toNat → |val x| ≤ 1 / 8) ∧
       (¬ (absWd x).toNat < wLo.toNat → 1 / 8 ≤ |val x|) ∧ ((absWd x).toNat < wTiny.toNat → |val x| ≤ 1 / 2 ^ 30) ∧
@@ -69,7 +69,7 @@ private theorem D_neg {D : Binary64} (fD : Fin64 D) : D < d64 0 ↔ val D < 0 :=
   rw [lt_iff fD f0, v0']
 
 /-- **The core**, for `0 < |y| < 2^64`. -/
-private theorem core_spec (hL : L64Inst L c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) (hE : E64Inst E e1 e2 e3 e4)
+theorem core_spec (hL : L64Inst L c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) (hE : E64Inst E e1 e2 e3 e4)
     {ax : BitVec 64} {y D : Binary64} (hx : Fin64 (ofW64 ax)) (hpos : 0 < val (ofW64 ax)) (fy : Fin64 y)
     (hy0 : val y ≠ 0) (hy : |val y| ≤ 2 ^ 64) (fD : Fin64 D) (hD : val D = 1 ∨ val D = -1) :
     Close64 (core nf L E ax y D) (val (ofW64 ax) ^ val y + val D) 0 := by
@@ -211,66 +211,94 @@ private theorem close_neg {z : Binary64} {r : ℝ} (hr : 0 < r) (h : Close64 z r
     rw [hi, infOf64, infOf64, ite_eq_right (not_lt.2 hr.le), ite_eq_left (by linarith only [hr])]
     decide +kernel
 
-/-- **`powm1` within one ulp.** -/
-theorem powm1F_spec (hL : L64Inst L c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) (hE : E64Inst E e1 e2 e3 e4) :
-    Powm1Spec64 (powm1F nf L E) 0 := by
+/-- **`slow` within one ulp**, on the domain. -/
+theorem slow_close (hL : L64Inst L c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) (hE : E64Inst E e1 e2 e3 e4)
+    {x y : Binary64} (hd : PowDom64 x y) : Close64 (slow nf L E x y) (powm1R (val x) (val y)) 0 := by
   classical
   have hEn := powG_endsD noMag
   have p1 : Fin64 (d64 wP1) ∧ val (d64 wP1) = 1 := wOne64_spec
   have m1 : Fin64 (d64 wM1) ∧ val (d64 wM1) = -1 := by
     have := of_decodes (w := wM1) (q := -1) (by decide +kernel)
     exact ⟨this.1, this.2.trans (by norm_num)⟩
+  have hs := powR_sign hd.2.2.1 hd.2.2.2
+  obtain ⟨fx, fy, hx0, hdom⟩ := hd
+  have fa : Fin64 (ofW64 (absWd x)) := by rw [absWd, ofW64_ax]; exact abs_fin fx
+  have va : val (ofW64 (absWd x)) = |val x| := by rw [absWd, ofW64_ax, val_abs fx]
+  have pa : 0 < val (ofW64 (absWd x)) := by rw [va]; exact abs_pos.2 hx0
+  have cz : val y = 0 → Close64 (cold x y) (powm1R (val x) (val y)) 0 := by
+    intro hy
+    unfold cold
+    rw [hEn.1 x y ⟨fy, hy⟩, powm1R, hy, powR, Real.rpow_zero, sub_self]
+    have : (ExecFloat.Binary.ofNatBits pw64.one : Binary64) - one64 = ofW64 0#64 := by decide +kernel
+    rw [this]
+    obtain ⟨f0, v0⟩ : Fin64 (ofW64 0#64) ∧ val (ofW64 0#64) = 0 := zero64_spec
+    refine .inl ⟨f0, ?_⟩
+    rw [v0, sub_self, abs_zero]
+    exact mul_nonneg (by positivity) (le_trans (two_zpow_pos _).le (ulp64_ge_min _))
+  unfold slow
+  by_cases hy : val y = 0
+  · rw [ite_eq_right (fun h => ((abs_range y).1 (of_decide_eq_true h)).2 hy)]; exact cz hy
+  rw [ite_eq_left (decide_eq_true ((abs_range y).2 ⟨fy, hy⟩)), ite_eq_left (decide_eq_true ((abs_range x).2 ⟨fx, hx0⟩))]
+  have P := fun (D : Binary64) => pw_spec (nf := nf) (D := D) hL hE fa pa fy hy
+  rw [va] at P
+  have even : ¬ (val x < 0 ∧ IsOddInt (val y)) →
+      Close64 (pw nf L E (absWd x) y (d64 wM1)) (powm1R (val x) (val y)) 0 := by
+    intro h
+    rw [powm1R, hs, ite_eq_right h, one_mul, sub_eq_add_neg, ← m1.2]
+    exact P _ m1.1 (.inr m1.2)
+  by_cases hn : val x < 0
+  · have hw : (0x7fffffffffffffff#64).toNat < (word64 x).toNat := by
+      rw [ux_toNatD, show (0x7fffffffffffffff#64).toNat = 0x7fffffffffffffff from rfl]
+      have := neg_wordD fx hn; omega
+    rw [ite_eq_left (decide_eq_true hw)]
+    have hi := hdom.resolve_left (not_lt.2 hn.le)
+    have ha := ax_toNatD y
+    rw [yNotIntD_eq, (isInt_valD_iff fy hy _ ha).2 hi, ite_eq_left rfl, ite_eq_right (by decide)]
+    by_cases ho : IsOddInt (val y)
+    · rw [ite_eq_left ((isOddInt_valD_iff fy hy _ ha).2 ho), powm1R, hs,
+        ite_eq_left (show val x < 0 ∧ IsOddInt (val y) from ⟨hn, ho⟩), neg_one_mul,
+        show -(|val x| ^ val y) - 1 = -(|val x| ^ val y + 1) by ring]
+      have k := P _ p1.1 (.inl p1.2)
+      rw [p1.2] at k
+      exact close_neg (by have := Real.rpow_pos_of_pos (abs_pos.2 hx0) (val y); linarith only [this]) k
+    · rw [ite_eq_right (fun h => ho ((isOddInt_valD_iff fy hy _ ha).1 h))]
+      exact even (fun h => ho h.2)
+  · have hw : ¬ (0x7fffffffffffffff#64).toNat < (word64 x).toNat := by
+      rw [ux_toNatD, show (0x7fffffffffffffff#64).toNat = 0x7fffffffffffffff from rfl]
+      have := pos_wordD fx (lt_of_le_of_ne (not_lt.1 hn) hx0.symm); omega
+    rw [ite_eq_right (fun h => hw (of_decide_eq_true h))]
+    exact even (fun h => hn h.1)
+
+/-- `slow` off the domain. -/
+theorem slow_cold {x y : Binary64} (hd : ¬ PowDom64 x y) : slow nf L E x y = powG noMag x y - one64 := by
+  unfold slow
+  split_ifs with h1 h2 h3 h4 h5
+  · rfl
+  all_goals try rfl
+  all_goals
+    exfalso
+    obtain ⟨fy, hy⟩ := (abs_range y).1 (of_decide_eq_true h1)
+    obtain ⟨fx, hx⟩ := (abs_range x).1 (of_decide_eq_true h2)
+    first
+    | exact hd ⟨fx, fy, hx, .inr ((isInt_valD_iff fy hy _ (ax_toNatD y)).1 (by
+        rw [yNotIntD_eq] at h4; by_contra k; rw [ite_eq_right k] at h4; exact h4 rfl))⟩
+    | refine hd ⟨fx, fy, hx, .inl (lt_of_le_of_ne (not_lt.1 fun hn => h3 (decide_eq_true ?_)) hx.symm)⟩
+      rw [ux_toNatD, show (0x7fffffffffffffff#64).toNat = 0x7fffffffffffffff from rfl]
+      have := neg_wordD fx hn; omega
+
+/-- **`powm1` within one ulp.** -/
+theorem powm1F_spec (hL : L64Inst L c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) (hE : E64Inst E e1 e2 e3 e4) :
+    Powm1Spec64 (powm1F nf L E) 0 := by
+  classical
+  have hEn := powG_endsD noMag
+  have m1 : Fin64 (d64 wM1) ∧ val (d64 wM1) = -1 := by
+    have := of_decodes (w := wM1) (q := -1) (by decide +kernel)
+    exact ⟨this.1, this.2.trans (by norm_num)⟩
   constructor
   · intro x y hd
     have hs := powR_sign hd.2.2.1 hd.2.2.2
+    have sl := slow_close (nf := nf) hL hE hd
     obtain ⟨fx, fy, hx0, hdom⟩ := hd
-    have fa : Fin64 (ofW64 (absWd x)) := by rw [absWd, ofW64_ax]; exact abs_fin fx
-    have va : val (ofW64 (absWd x)) = |val x| := by rw [absWd, ofW64_ax, val_abs fx]
-    have pa : 0 < val (ofW64 (absWd x)) := by rw [va]; exact abs_pos.2 hx0
-    have cz : val y = 0 → Close64 (cold x y) (powm1R (val x) (val y)) 0 := by
-      intro hy
-      unfold cold
-      rw [hEn.1 x y ⟨fy, hy⟩, powm1R, hy, powR, Real.rpow_zero, sub_self]
-      have : (ExecFloat.Binary.ofNatBits pw64.one : Binary64) - one64 = ofW64 0#64 := by decide +kernel
-      rw [this]
-      obtain ⟨f0, v0⟩ : Fin64 (ofW64 0#64) ∧ val (ofW64 0#64) = 0 := zero64_spec
-      refine .inl ⟨f0, ?_⟩
-      rw [v0, sub_self, abs_zero]
-      exact mul_nonneg (by positivity) (le_trans (two_zpow_pos _).le (ulp64_ge_min _))
-    have sl : Close64 (slow nf L E x y) (powm1R (val x) (val y)) 0 := by
-      unfold slow
-      by_cases hy : val y = 0
-      · rw [ite_eq_right (fun h => ((abs_range y).1 (of_decide_eq_true h)).2 hy)]; exact cz hy
-      rw [ite_eq_left (decide_eq_true ((abs_range y).2 ⟨fy, hy⟩)), ite_eq_left (decide_eq_true ((abs_range x).2 ⟨fx, hx0⟩))]
-      have P := fun (D : Binary64) => pw_spec (nf := nf) (D := D) hL hE fa pa fy hy
-      rw [va] at P
-      have even : ¬ (val x < 0 ∧ IsOddInt (val y)) →
-          Close64 (pw nf L E (absWd x) y (d64 wM1)) (powm1R (val x) (val y)) 0 := by
-        intro h
-        rw [powm1R, hs, ite_eq_right h, one_mul, sub_eq_add_neg, ← m1.2]
-        exact P _ m1.1 (.inr m1.2)
-      by_cases hn : val x < 0
-      · have hw : (0x7fffffffffffffff#64).toNat < (word64 x).toNat := by
-          rw [ux_toNatD, show (0x7fffffffffffffff#64).toNat = 0x7fffffffffffffff from rfl]
-          have := neg_wordD fx hn; omega
-        rw [ite_eq_left (decide_eq_true hw)]
-        have hi := hdom.resolve_left (not_lt.2 hn.le)
-        have ha := ax_toNatD y
-        rw [yNotIntD_eq, (isInt_valD_iff fy hy _ ha).2 hi, ite_eq_left rfl, ite_eq_right (by decide)]
-        by_cases ho : IsOddInt (val y)
-        · rw [ite_eq_left ((isOddInt_valD_iff fy hy _ ha).2 ho), powm1R, hs,
-            ite_eq_left (show val x < 0 ∧ IsOddInt (val y) from ⟨hn, ho⟩), neg_one_mul,
-            show -(|val x| ^ val y) - 1 = -(|val x| ^ val y + 1) by ring]
-          have k := P _ p1.1 (.inl p1.2)
-          rw [p1.2] at k
-          exact close_neg (by have := Real.rpow_pos_of_pos (abs_pos.2 hx0) (val y); linarith only [this]) k
-        · rw [ite_eq_right (fun h => ho ((isOddInt_valD_iff fy hy _ ha).1 h))]
-          exact even (fun h => ho h.2)
-      · have hw : ¬ (0x7fffffffffffffff#64).toNat < (word64 x).toNat := by
-          rw [ux_toNatD, show (0x7fffffffffffffff#64).toNat = 0x7fffffffffffffff from rfl]
-          have := pos_wordD fx (lt_of_le_of_ne (not_lt.1 hn) hx0.symm); omega
-        rw [ite_eq_right (fun h => hw (of_decide_eq_true h))]
-        exact even (fun h => hn h.1)
     unfold powm1F
     split_ifs with h1 h2
     · obtain ⟨-, hy, hy64⟩ := y_first (of_decide_eq_true h1)
@@ -284,21 +312,7 @@ theorem powm1F_spec (hL : L64Inst L c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) (hE : 
     · exact sl
     · exact sl
   · refine ⟨powG noMag, hEn, fun x y hd => ?_⟩
-    have sl : slow nf L E x y = powG noMag x y - one64 := by
-      unfold slow
-      split_ifs with h1 h2 h3 h4 h5
-      · rfl
-      all_goals try rfl
-      all_goals
-        exfalso
-        obtain ⟨fy, hy⟩ := (abs_range y).1 (of_decide_eq_true h1)
-        obtain ⟨fx, hx⟩ := (abs_range x).1 (of_decide_eq_true h2)
-        first
-        | exact hd ⟨fx, fy, hx, .inr ((isInt_valD_iff fy hy _ (ax_toNatD y)).1 (by
-            rw [yNotIntD_eq] at h4; by_contra k; rw [ite_eq_right k] at h4; exact h4 rfl))⟩
-        | refine hd ⟨fx, fy, hx, .inl (lt_of_le_of_ne (not_lt.1 fun hn => h3 (decide_eq_true ?_)) hx.symm)⟩
-          rw [ux_toNatD, show (0x7fffffffffffffff#64).toNat = 0x7fffffffffffffff from rfl]
-          have := neg_wordD fx hn; omega
+    have sl := slow_cold (nf := nf) (L := L) (E := E) hd
     unfold powm1F
     split_ifs with h1 h2
     · exfalso

@@ -31,7 +31,7 @@ attribute [local instance] FmaChoice.no
 set_option exponentiation.threshold 2000
 
 /-- `(e^t - 1)/y` for `t = y·G`. -/
-private theorem quot_real {y G : ℝ} (hy : y ≠ 0) (ht : |y * G| ≤ 1 / 2 ^ 30) :
+theorem quot_real {y G : ℝ} (hy : y ≠ 0) (ht : |y * G| ≤ 1 / 2 ^ 30) :
     |(Real.exp (y * G) - 1) / y - G * (1 + y * G / 2)| ≤ 23 / 100 / 2 ^ 60 * |G| := by
   have h := Real.exp_bound (x := y * G) (ht.trans (by norm_num)) (n := 3) (by norm_num)
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial, Nat.succ_eq_add_one] at h
