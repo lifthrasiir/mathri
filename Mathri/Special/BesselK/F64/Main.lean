@@ -65,17 +65,17 @@ theorem lapK_ge {n : ℕ} (hn : n ≤ 2) {x : ℝ} (hx : 1 ≤ x) : 1 / (2 * x) 
   · linarith only [k0, h1, l1]
   · linarith only [k0, h2, l1, l2]
 
-private theorem base_ok {n : ℕ} (hn : n ≤ 2) : baseOK (bs n) 48 (nr n) = true := by
+theorem base_ok {n : ℕ} (hn : n ≤ 2) : baseOK (bs n) 48 (nr n) = true := by
   interval_cases n <;> decide +kernel
 
-private theorem base_hi {n : ℕ} (hn : n ≤ 2) : (dq ((bs n + nr n) * 2 ^ 48) : ℝ) = 32 := by
+theorem base_hi {n : ℕ} (hn : n ≤ 2) : (dq ((bs n + nr n) * 2 ^ 48) : ℝ) = 32 := by
   have h : dq ((bs n + nr n) * 2 ^ 48) = 32 := by interval_cases n <;> decide +kernel
   exact_mod_cast h
 
 /-- Where the rows start. -/
 noncomputable def lo (n : ℕ) : ℝ := if n = 2 then 1 else 1 / 4
 
-private theorem base_lo {n : ℕ} (hn : n ≤ 2) : (dq (bs n * 2 ^ 48) : ℝ) = lo n := by
+theorem base_lo {n : ℕ} (hn : n ≤ 2) : (dq (bs n * 2 ^ 48) : ℝ) = lo n := by
   interval_cases n
   · have h : dq (bs 0 * 2 ^ 48) = 1 / 4 := by decide +kernel
     rw [h]; simp [lo]
