@@ -182,7 +182,16 @@ The axiom `Mathri.TMD.atan2_in_tmd` in [`Mathri/Atan2/F64/IN/TMD.lean`](../Mathr
 
 ### Directed rounding modes
 
-With FMA, `atan2` first runs another program in the caller's mode ([`Mathri/Atan2/F64/AnyMode/`](../Mathri/Atan2/F64/AnyMode/), [why](../DEVELOPING.md#no-change-of-mode-in-the-directed-modes)): the quotient of the smaller and larger of `|x|` and `|y|` as a double-double, the kernel that [`atan`](atan.md#directed-rounding-modes) has for these modes, and the constant of the octant. The `pN` return the faithful sum, `cr` the rounded one if its test decides, which fails on about 0.4% of the inputs. It covers finite nonzero `y` and `x`, but not `x > 0` with `|y/x| < 2^-890`. What follows is about the other arguments of `cr`.
+With FMA, `atan2` first runs another program in the caller's mode ([`Mathri/Atan2/F64/AnyMode/`](../Mathri/Atan2/F64/AnyMode/), [why](../DEVELOPING.md#no-change-of-mode-in-the-directed-modes)).
+
+The `pN` run one on [the rows](atan2f.md#rows) in [the frame](#the-frame), with one division (`arFn`, [`RowFn.lean`](../Mathri/Atan2/F64/AnyMode/RowFn.lean); the kernel is [`Mathri/Atan2/Row/KerM.lean`](../Mathri/Atan2/Row/KerM.lean)). It is the kernel of `_p0` but for what a rounding in a directed mode, twice as far off, makes necessary:
+
+    p + e = c·b,  nh = a - p,  dh + dl = c·a + b           nh - e = a - c·b exactly
+    z = nh·(1/(g·dh)),  r = ((nh - z·g·dh) - e) - z·g·dl   the quotient, up to 2^-95
+
+and the sum ends with a nudge in place of a correction: a quarter of a unit, against the direction of the mode, added to its small terms. The exact sum is then beyond the value, by less than half a unit, and rounds to a neighbour of it ([`Mathri/F64/Nudge.lean`](../Mathri/F64/Nudge.lean)). The nudge costs no latency. Outside about `2^±55` the result is `|y|/|x|` or the constant of the quadrant, chosen without a branch (`farMIR`); the quotient, rounded in the mode, is within an ulp of its arctangent however small it is, as no binary64 lies between the two (`div_atan_faithful`). Undecided are only the special values and two operands below `2^-967`.
+
+`cr` runs the quotient of the smaller and larger of `|x|` and `|y|` as a double-double, the kernel that [`atan`](atan.md#directed-rounding-modes) has for these modes, and the constant of the octant, and returns the rounded sum if its test decides, which fails on about 0.4% of the inputs. It covers finite nonzero `y` and `x`, but not `x > 0` with `|y/x| < 2^-890`. What follows is about the other arguments of `cr`.
 
 Without FMA, `atan2` likewise runs first in the caller's mode ([`Mathri/Atan2/F64/AnyMode/NoFma/`](../Mathri/Atan2/F64/AnyMode/NoFma/)), on finite nonzero `y` and `x`: the quotient on Dekker's product and the FMA-free kernel of `atan`, `h + l` within 11·2<sup>-66</sup>. The `pN` return it faithfully rounded, behind the mode switch where it does not decide, and `cr` first tries its rounding test; `_in` takes its ends from it, with its integer accurate path otherwise.
 

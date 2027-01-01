@@ -1,11 +1,12 @@
 /-
 The binary64 `atan2` outside round-to-nearest, in the caller's mode: every `mathri_atan2_pN` with
-FMA first tries `aoFn` (`Mathri.TryMode`), and `mathri_atan2_cr` first tries `aoCRFn`
+FMA first tries `arFn` (`Mathri.TryMode`), and `mathri_atan2_cr` first tries `aoCRFn`
 (`Mathri.TryDir`).
 -/
 module
 
 public import Mathri.Atan2.F64.AnyMode.Fn
+public import Mathri.Atan2.F64.AnyMode.RowFn
 public import Mathri.Atan2.Promise
 public import Mathri.Atan2.F64.P0.Row
 public import Mathri.Atan2.F64.P3.Row
@@ -14,6 +15,7 @@ public import Mathri.Atan2.F64.P12.Inst
 public import Mathri.Atan2.F64.P27.Inst
 public import Mathri.Promise.Try
 import Mathri.Atan2.F64.AnyMode.Spec
+import Mathri.Atan2.F64.AnyMode.RowSpec
 import Mathri.F64.Special
 
 @[expose] public section
@@ -23,32 +25,31 @@ namespace Mathri.Atan2.F64.AnyMode.Inst
 open Mathri.IR Mathri.Atan2 Mathri.F64 FloatLib.Floats
 open Mathri.Real (atan2R)
 
-/-- A program of `atan2` within `2^p` ulp, `p ≥ 0`, after trying `aoFn` outside
+/-- A program of `atan2` within `2^p` ulp, `p ≥ 0`, after trying `arFn` outside
 round-to-nearest. -/
 theorem try_spec {f : Fn2D} {p : ℤ} (hp : 0 ≤ p) (hf : Atan2Spec64 f.run p) (m : Mode)
-    (hm : m.InC) : Atan2Spec64 (fun y x => Kind.runTry .f64x2 f aoFn m (y, x)) p := by
-  have key : ∀ y x, Kind.runTry .f64x2 f aoFn m (y, x) = f.run y x ∨
-      (Fin64 y ∧ Fin64 x ∧ val y ≠ 0 ∧ val x ≠ 0 ∧ Fin64 (Kind.runTry .f64x2 f aoFn m (y, x)) ∧
-        |val (Kind.runTry .f64x2 f aoFn m (y, x)) - atan2R (val y) (val x)| ≤
+    (hm : m.InC) : Atan2Spec64 (fun y x => Kind.runTry .f64x2 f arFn m (y, x)) p := by
+  have key : ∀ y x, Kind.runTry .f64x2 f arFn m (y, x) = f.run y x ∨
+      (Fin64 y ∧ Fin64 x ∧ val y ≠ 0 ∧ val x ≠ 0 ∧ Fin64 (Kind.runTry .f64x2 f arFn m (y, x)) ∧
+        |val (Kind.runTry .f64x2 f arFn m (y, x)) - atan2R (val y) (val x)| ≤
           ulp (atan2R (val y) (val x))) := by
     intro y x
-    change (if m ≠ .nearest ∧ ExecFloat.Binary.isNaN (aoFn.runM m y x) = false
-      then aoFn.runM m y x else f.run y x) = f.run y x ∨ (_ ∧ _ ∧ _ ∧ _ ∧
-        Fin64 (if m ≠ .nearest ∧ ExecFloat.Binary.isNaN (aoFn.runM m y x) = false
-          then aoFn.runM m y x else f.run y x) ∧
-        |val (if m ≠ .nearest ∧ ExecFloat.Binary.isNaN (aoFn.runM m y x) = false
-          then aoFn.runM m y x else f.run y x) - _| ≤ _)
+    change (if m ≠ .nearest ∧ ExecFloat.Binary.isNaN (arFn.runM m y x) = false
+      then arFn.runM m y x else f.run y x) = f.run y x ∨ (_ ∧ _ ∧ _ ∧ _ ∧
+        Fin64 (if m ≠ .nearest ∧ ExecFloat.Binary.isNaN (arFn.runM m y x) = false
+          then arFn.runM m y x else f.run y x) ∧
+        |val (if m ≠ .nearest ∧ ExecFloat.Binary.isNaN (arFn.runM m y x) = false
+          then arFn.runM m y x else f.run y x) - _| ≤ _)
     split_ifs with h
     swap
     · exact .inl rfl
     obtain ⟨hn, hnan⟩ := h
-    rw [aoFn_runM] at hnan ⊢
-    rcases aoF_spec (hm.resolve_left hn) y x with c | c
+    rcases arFn_spec (hm.resolve_left hn) y x with c | c
     · rw [c] at hnan; cases hnan
     · exact .inr c
   obtain ⟨h1, e1, e2, e3, e4, e5⟩ := hf
   have special : ∀ y x, ¬ (Fin64 y ∧ Fin64 x ∧ val y ≠ 0 ∧ val x ≠ 0) →
-      Kind.runTry .f64x2 f aoFn m (y, x) = f.run y x :=
+      Kind.runTry .f64x2 f arFn m (y, x) = f.run y x :=
     fun y x h => (key y x).resolve_right fun c => h ⟨c.1, c.2.1, c.2.2.1, c.2.2.2.1⟩
   have nf : ∀ z : Binary64, ExecFloat.Binary.isFinite z = false → ¬ Fin64 z := fun z hz h => by
     unfold Fin64 at h
@@ -77,12 +78,12 @@ theorem try_spec {f : Fn2D} {p : ℤ} (hp : 0 ≤ p) (hf : Atan2Spec64 f.run p) 
     rw [special y x (fun c => nf y hy.1 c.1)]
     exact e5 y x hy hx
 
-/-- `c` after `aoFn` outside round-to-nearest. -/
+/-- `c` after `arFn` outside round-to-nearest. -/
 def alt (c : CertifiedAtan2) (hp : 0 ≤ c.p) (thm : String) : TryMode :=
   ⟨atan2, fun g _ => fun
       | .cr => Atan2Spec64CR (fun y x => g (y, x))
       | .p n => Atan2Spec64 (fun y x => g (y, x)) n,
-    fun _ a => by cases a <;> exact Iff.rfl, ofAtan2 c, aoFn,
+    fun _ a => by cases a <;> exact Iff.rfl, ofAtan2 c, arFn,
     fun m hm => try_spec hp c.sound m hm, thm⟩
 
 def p0 : TryMode := alt P0.Row.atan2_p0 (by decide) "Mathri.Atan2.F64.AnyMode.Inst.p0"
