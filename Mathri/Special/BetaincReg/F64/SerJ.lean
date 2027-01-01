@@ -89,13 +89,13 @@ theorem seJ_spec (b : Bool) {ap yp D : Pair} {B : Binary64} {c : ℕ} {G : ℝ} 
     (hA : 8 ≤ A) (hA' : A ≤ 2 ^ 835) (fB : Fin64 B) (h1 : 1 ≤ val B) (hy : 1 / 2 ^ 888 ≤ y) (hyp : Dw (2 ^ 10) yp y) (ny : Nm yp)
     (h : 2 * (A + (val B - 1) / 2) * y ≤ val B * (1 + 1 / 2 ^ 40) * (2 - y)) (hD : Da ((ggRho c + 40) / 1000 / 2 ^ 53 * G) D G) (G0 : 1 / 2 ^ 19 ≤ G) (G1 : G ≤ 2 ^ 5) :
     ∃ κ : ℝ, 0 ≤ κ ∧ κ ≤ 63 / 10 ∧ Da (κ / 2 ^ 53 * (G * srS A (val B) y 0)) (pMul b D (seF b ap B yp)) (G * srS A (val B) y 0) ∧ Nm (pMul b D (seF b ap B yp)) ∧
-      srS A (val B) y 0 ≤ 13 ∧ 6 / 100 ≤ κ ∧ ∀ K : ℝ, G * K = srT A (val B) y → G * srS A (val B) y 0 * K = betainc (val B) A y ∧
+      srS A (val B) y 0 ≤ 13 ∧ 6 / 100 ≤ κ ∧ κ * srS A (val B) y 0 ≤ 4 * val B ∧ ∀ K : ℝ, G * K = srT A (val B) y → G * srS A (val B) y 0 * K = betainc (val B) A y ∧
         κ / 2 ^ 53 * betainc (val B) A y ≤ 63 / 10 / 2 ^ 53 * (1 - betainc (val B) A y) := by
   have h0 : 0 < y := lt_of_lt_of_le (by positivity) hy
   have h8 : val B ≤ 8 := by
     have : (c : ℝ) + 1 ≤ 8 := by exact_mod_cast hc
     linarith only [Bc, this]
-  obtain ⟨y1, c1, c2⟩ := ser_cell hA h1 hc cB Bc h0 h
+  obtain ⟨y1, c1, c2, c4⟩ := ser_cell hA h1 hc cB Bc h0 h
   have A0 : 0 < A := by linarith only [hA]
   have B0 : 0 < val B := by linarith only [h1]
   have y1' : y < 1 := by linarith only [y1]
@@ -115,7 +115,7 @@ theorem seJ_spec (b : Bool) {ap yp D : Pair} {B : Binary64} {c : ℕ} {G : ℝ} 
   obtain ⟨m, n⟩ := Da.mulR b hD f (by positivity) (by positivity) (by linarith only [r1]) (by linarith only [c1, r0]) (b1.trans G0) (G1.trans b2)
     (by linarith only [o, b1']) (by linarith only [o', b2])
   have P0 : 0 < G * srS A (val B) y 0 := mul_pos g0 (by linarith only [o])
-  refine ⟨srE A (val B) y 60 + (ggRho c + 60) / 1000, by positivity, c1, m.mono (mul_le_mul_of_nonneg_right ?_ P0.le), n, o', by linarith only [e0, r0], fun K hG => ?_⟩
+  refine ⟨srE A (val B) y 60 + (ggRho c + 60) / 1000, by positivity, c1, m.mono (mul_le_mul_of_nonneg_right ?_ P0.le), n, o', by linarith only [e0, r0], c4, fun K hG => ?_⟩
   · have := mul_le_mul (by linarith only [r1] : ((ggRho c : ℝ) + 40) / 1000 / 2 ^ 53 ≤ 2 / 2 ^ 53) (by
       linarith only [c1, r0] : (srE A (val B) y 60 + 1 / 100) / 2 ^ 53 ≤ 7 / 2 ^ 53)
       (by positivity) (by positivity)

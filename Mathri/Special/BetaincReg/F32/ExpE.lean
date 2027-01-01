@@ -44,7 +44,7 @@ private theorem rerr {z y e : ℝ} (h : |z - y| ≤ e) : |Model.roundAt fmt z - 
   linarith only [E, η1, a, b, h]
 
 /-- `δ/z`. -/
-private theorem quot_near {I D : Binary64} {z δ : ℝ} (z8 : 8 ≤ z)
+theorem quot_near {I D : Binary64} {z δ : ℝ} (z8 : 8 ≤ z)
     (hI : Fin64 I ∧ |val I - 1 / z| ≤ 1 / 2 ^ 53 * (1 / z) + 1 / 2 ^ 1070) (hD : Fin64 D ∧ |val D - δ| ≤ 3 / 2 ^ 53 * |δ| + 1 / 2 ^ 1000)
     (hd : |δ| ≤ 2 ^ 130) : Fin64 (D * I) ∧ |val (D * I) - δ / z| ≤ 3 / 2 ^ 52 * |δ / z| + 1 / 2 ^ 930 ∧ val (D * I) ≤ 2 ^ 300 := by
   have z0 : 1 / 2 ^ 149 ≤ z := le_trans (by norm_num) z8

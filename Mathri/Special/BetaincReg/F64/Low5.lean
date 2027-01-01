@@ -4,6 +4,7 @@ the value and of what is left to 1 (`LowRes`).
 -/
 module
 
+public import Mathri.Special.BetaincReg.F64.Head
 public import Mathri.Special.BetaincReg.F64.Low3
 public import Mathri.Special.BetaincReg.F64.Low4
 public import Mathri.Special.BetaincReg.F64.LowR
@@ -42,12 +43,12 @@ noncomputable def lowK (b : Bool) (a c e f f1 g1 : Binary64) (x y d : Pair) : Pa
 
 /-- The value `U ≤ 0.56` from a pair and the word of a power of 2. -/
 def LowRes (r : Pair × BitVec 64) (U : ℝ) : Prop :=
-  ∃ K : ℤ, (r.2.toNat : ℤ) = K + 2048 ∧ -1902 ≤ K ∧ K ≤ 1010 ∧ Fin64 r.1.1 ∧ Fin64 r.1.2 ∧ |val r.1.2| ≤ |val r.1.1| / 2 ^ 50 ∧ |val r.1.1| ≤ 2 ^ 900 ∧
+  ∃ K : ℤ, (r.2.toNat : ℤ) = K + 2048 ∧ -1902 ≤ K ∧ K ≤ 1010 ∧ Fin64 r.1.1 ∧ Fin64 r.1.2 ∧ |val r.1.2| ≤ |val r.1.1| / 2 ^ 50 ∧ Hb K (val r.1.1) ∧
     U ≤ 56 / 100 ∧ |(val r.1.1 + val r.1.2) * 2 ^ K - U| ≤ 6985 / 1000 / 2 ^ 53 * U + 1 / 2 ^ 1480 ∧
       |(val r.1.1 + val r.1.2) * 2 ^ K - U| ≤ 6985 / 1000 / 2 ^ 53 * (1 - U) + 1 / 2 ^ 1480
 
 private theorem res_of {r : Pair × BitVec 64} {U κ : ℝ} {K : ℤ} (h : Da (κ / 2 ^ 53 * (U / 2 ^ K)) r.1 (U / 2 ^ K)) (k1 : (r.2.toNat : ℤ) = K + 2048) (k2 : -1902 ≤ K)
-    (k3 : K ≤ 1010) (U0 : 0 ≤ U) (U1 : U ≤ 56 / 100) (h1 : κ ≤ 6985 / 1000) (h2 : κ * U ≤ 6985 / 1000 * (1 - U)) (hs : U / 2 ^ K ≤ 2 ^ 27) : LowRes r U := by
+    (k3 : K ≤ 1010) (U0 : 0 ≤ U) (U1 : U ≤ 56 / 100) (h1 : κ ≤ 6985 / 1000) (h2 : κ * U ≤ 6985 / 1000 * (1 - U)) (hs : U / 2 ^ K ≤ 2 ^ 27) (hl : 1 / 2 ^ 890 ≤ U / 2 ^ K) : LowRes r U := by
   have K0 : (0 : ℝ) < 2 ^ K := by positivity
   have V0 : 0 ≤ U / 2 ^ K := by positivity
   have e : |(val r.1.1 + val r.1.2) * 2 ^ K - U| ≤ κ / 2 ^ 53 * U := by
@@ -56,20 +57,9 @@ private theorem res_of {r : Pair × BitVec 64} {U κ : ℝ} {K : ℤ} (h : Da (�
     exact this
   have z : (0 : ℝ) ≤ 1 / 2 ^ 1480 := by positivity
   refine ⟨K, k1, k2, k3, h.fh, h.fl, h.sh, ?_, U1, e.trans ?_, e.trans ?_⟩
-  · have b := abs_add_le (val r.1.1 + val r.1.2 - U / 2 ^ K) (U / 2 ^ K)
-    rw [sub_add_cancel, abs_of_nonneg V0] at b
-    have t := abs_sub_abs_le_abs_sub (val r.1.1) (-val r.1.2)
-    rw [sub_neg_eq_add, abs_neg] at t
-    have g := h.err
-    have sh := h.sh
-    have q := mul_le_mul_of_nonneg_right h1 V0
-    have big : (2 : ℝ) ^ 27 * 4 ≤ 2 ^ 900 := by norm_num
-    refine le_trans ?_ big
-    rw [show κ / 2 ^ 53 * (U / 2 ^ K) = 1 / 2 ^ 53 * (κ * (U / 2 ^ K)) by ring] at g
-    generalize |val r.1.1| = p at *
-    generalize |val r.1.2| = p' at *
-    generalize U / 2 ^ K = v at *
-    norm_num at g sh hs ⊢; linarith only [b, t, g, sh, q, hs]
+  · refine h.hb ?_ (by rwa [abs_of_nonneg V0]) (by rw [abs_of_nonneg V0]; exact hs.trans (by norm_num)) K
+    rw [abs_of_nonneg V0]
+    exact mul_le_mul_of_nonneg_right ((div_le_div_of_nonneg_right h1 (by positivity)).trans (by norm_num)) V0
   · have := mul_le_mul_of_nonneg_right (div_le_div_of_nonneg_right h1 (by positivity : (0 : ℝ) ≤ 2 ^ 53)) U0
     linarith only [this, z]
   · have := div_le_div_of_nonneg_right h2 (by positivity : (0 : ℝ) ≤ 2 ^ 53)
@@ -82,7 +72,7 @@ private theorem res_zero {U : ℝ} (U0 : 0 ≤ U) (h : U ≤ 1 / 2 ^ 1480) : Low
   have q : |((val (d64 0) + val (d64 0)) * 2 ^ (0 : ℤ) - U)| = U := by rw [z, add_zero, zero_mul, zero_sub, abs_neg, abs_of_nonneg U0]
   refine ⟨0, rfl, by norm_num, by norm_num, d64_zero.1, d64_zero.1, ?_, ?_, by linarith only [h, s], ?_, ?_⟩
   · show |val (d64 0)| ≤ |val (d64 0)| / _; rw [z, abs_zero, zero_div]
-  · show |val (d64 0)| ≤ _; rw [z, abs_zero]; positivity
+  · exact hb_zero z
   · exact (le_of_eq q).trans (h.trans (le_add_of_nonneg_left (by positivity)))
   · exact (le_of_eq q).trans (h.trans (le_add_of_nonneg_left (mul_nonneg (by positivity) (by linarith only [h, s]))))
 
@@ -225,8 +215,8 @@ theorem lowK_ok (b : Bool) (h : LowPre a c e f1 x y d s X D m) (ff : Fin64 f) (v
   by_cases t2 : lowT a c (ldW (a * e) (c * e) x y (pSc d e)) = true
   · rw [ite_eq_left t2]
     obtain ⟨a32, c32, t2⟩ := (lowT_iff h.fa h.fc).1 t2
-    obtain ⟨K, k1, k2, k3, k4, k5⟩ := lowS_spec b In a32 c32 hP t2 hE
-    refine res_of k5 k1 (by omega) (by omega) U0 (k4.trans (by norm_num)) ?_ ?_ ?_
+    obtain ⟨K, k1, k2, k3, k4, k5, k6⟩ := lowS_spec b In a32 c32 hP t2 hE
+    refine res_of k5 k1 (by omega) (by omega) U0 (k4.trans (by norm_num)) ?_ ?_ ?_ k6
     · split_ifs <;> norm_num
     · split_ifs with q
       · linarith only [k4]
@@ -273,7 +263,7 @@ theorem lowK_ok (b : Bool) (h : LowPre a c e f1 x y d s X D m) (ff : Fin64 f) (v
       · rw [e1]; exact ⟨P0, hP⟩
       · rw [e1]; unfold lPhi; simp
     rw [hB] at P1
-    obtain ⟨K, k1, k2, k3, k4, k5, k6⟩ := frRow_ok b F hE' P1.1 P1.2 fd dd dl hs S1 S2
+    obtain ⟨K, k1, k2, k3, k4, k5, k6, k7⟩ := frRow_ok b F hE' P1.1 P1.2 fd dd dl hs S1 S2
     have K0 : (0 : ℝ) < 2 ^ K := by positivity
     have V0 := betainc_nonneg ap cp g.z0.le g.z1.le
     -- from the stand-in to `x`
@@ -293,7 +283,7 @@ theorem lowK_ok (b : Bool) (h : LowPre a c e f1 x y d s X D m) (ff : Fin64 f) (v
       rw [sub_div, mul_div_assoc] at this
       norm_num at this k6 ⊢; linarith only [this, k6]
     have fv : 0 ≤ f2V (val a) (val c) ∧ f2V (val a) (val c) ≤ 527 / 100 := by unfold f2V; split_ifs <;> norm_num
-    refine res_of (κ := f2V (val a) (val c) + 1546 / 1000) (d.mono ?_) k1 (by omega) (by omega) U0 ?_ ?_ ?_ (le2.trans (by norm_num))
+    refine res_of (κ := f2V (val a) (val c) + 1546 / 1000) (d.mono ?_) k1 (by omega) (by omega) U0 ?_ ?_ ?_ (le2.trans (by norm_num)) (k7.trans le1)
     · have J0 : 0 ≤ betainc (val a) (val c) Z / 2 ^ K := by positivity
       have := mul_le_mul_of_nonneg_left le1 (show 0 ≤ (f2V (val a) (val c) + 1545 / 1000) / 2 ^ 53 by have := fv.1; positivity)
       rw [show (f2V (val a) (val c) + 1546 / 1000) / 2 ^ 53 = (f2V (val a) (val c) + 1545 / 1000) / 2 ^ 53 + 1 / 1000 / 2 ^ 53 by ring, add_mul]

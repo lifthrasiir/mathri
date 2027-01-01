@@ -241,7 +241,7 @@ theorem roff {z y e : ℝ} (h : |z - y| ≤ e) : |Model.roundAt fmt z - y| ≤ e
   linarith only [E, η1, a, b, h]
 
 /-- The word of `m` and the exponent. -/
-private theorem red_near {H : Binary64} (fH : Fin64 H) (h0 : 1 / 2 ^ 400 ≤ val H) :
+private theorem red_near {H : Binary64} (fH : Fin64 H) (h0 : 1 / 2 ^ 1010 ≤ val H) :
     ∃ (K M : Binary64) (e : ℤ), lg0F H = K * c64 wLn2 + lmF M ∧ Fin64 K ∧ val K = e ∧ |(e : ℝ)| ≤ 1024 ∧ Fin64 M ∧
       7 / 10 ≤ val M ∧ val M ≤ 141 / 100 ∧ Real.log (val H) = e * Real.log 2 + Real.log (val M) := by
   obtain ⟨q, j, zw, hq2, hq3, hj, hz1, hz2, hkk, -, hzw, hzx⟩ := ln_red fH (le_trans (by
@@ -267,7 +267,7 @@ private theorem red_near {H : Binary64} (fH : Fin64 H) (h0 : 1 / 2 ^ 400 ≤ val
   · rw [vM, ← hzx, Real.log_mul (wordAbs_pos zw).ne' (two_zpow_pos _).ne', Real.log_zpow]; ring
 
 /-- **`log h`.** -/
-theorem lg0F_near {H : Binary64} (fH : Fin64 H) (h0 : 1 / 2 ^ 400 ≤ val H) :
+theorem lg0F_near' {H : Binary64} (fH : Fin64 H) (h0 : 1 / 2 ^ 1010 ≤ val H) :
     Fin64 (lg0F H) ∧ |val (lg0F H) - Real.log (val H)| ≤ 276 / 2 ^ 52 * |Real.log (val H)| + 21 / 10 / 2 ^ 1070 ∧ |Real.log (val H)| ≤ 1000 := by
   obtain ⟨K, M, e, eq, fK, vK, eK, fM, m1, m2, hlog⟩ := red_near fH h0
   obtain ⟨fC, vC⟩ := wLn2_near
@@ -338,10 +338,10 @@ theorem lg0F_near {H : Binary64} (fH : Fin64 H) (h0 : 1 / 2 ^ 400 ≤ val H) :
   norm_num; linarith only [t0, l0]
 
 /-- **`log h + l/h`.** -/
-theorem lgF_near {H L : Binary64} (fH : Fin64 H) (fL : Fin64 L) (h0 : 1 / 2 ^ 400 ≤ val H) (hl : |val L| ≤ val H) :
+theorem lgF_near' {H L : Binary64} (fH : Fin64 H) (fL : Fin64 L) (h0 : 1 / 2 ^ 1010 ≤ val H) (hl : |val L| ≤ val H) :
     Fin64 (lgF H L) ∧ |val (lgF H L) - (Real.log (val H) + val L / val H)| ≤
       280 / 2 ^ 52 * |Real.log (val H)| + 2 / 2 ^ 52 * |val L / val H| + 1 / 2 ^ 1060 := by
-  obtain ⟨fS, kS', lh⟩ := lg0F_near fH h0
+  obtain ⟨fS, kS', lh⟩ := lg0F_near' fH h0
   have h00 : 0 < val H := lt_of_lt_of_le (by positivity) h0
   have big : (2 : ℝ) ^ 20 ≤ 2 ^ (1023 : ℤ) := by
     rw [show (1023 : ℤ) = ((1023 : ℕ) : ℤ) by norm_num, zpow_natCast]; exact pow_le_pow_right₀ (by norm_num) (by norm_num)
@@ -382,5 +382,17 @@ theorem lgF_near {H L : Binary64} (fH : Fin64 H) (fL : Fin64 L) (h0 : 1 / 2 ^ 40
   generalize (1 : ℝ) / 2 ^ 1060 = t' at *
   norm_num at tt ⊢
   linarith only [tt, this, t0, l0, x0]
+
+private theorem p400 {v : ℝ} (h : 1 / 2 ^ 400 ≤ v) : 1 / 2 ^ 1010 ≤ v :=
+  (one_div_le_one_div_of_le (by positivity) (pow_le_pow_right₀ (by norm_num) (by norm_num))).trans h
+
+theorem lg0F_near {H : Binary64} (fH : Fin64 H) (h0 : 1 / 2 ^ 400 ≤ val H) :
+    Fin64 (lg0F H) ∧ |val (lg0F H) - Real.log (val H)| ≤ 276 / 2 ^ 52 * |Real.log (val H)| + 21 / 10 / 2 ^ 1070 ∧ |Real.log (val H)| ≤ 1000 :=
+  lg0F_near' fH (p400 h0)
+
+theorem lgF_near {H L : Binary64} (fH : Fin64 H) (fL : Fin64 L) (h0 : 1 / 2 ^ 400 ≤ val H) (hl : |val L| ≤ val H) :
+    Fin64 (lgF H L) ∧ |val (lgF H L) - (Real.log (val H) + val L / val H)| ≤
+      280 / 2 ^ 52 * |Real.log (val H)| + 2 / 2 ^ 52 * |val L / val H| + 1 / 2 ^ 1060 :=
+  lgF_near' fH fL (p400 h0) hl
 
 end Mathri.Special.BetaincReg.F32

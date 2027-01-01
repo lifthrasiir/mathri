@@ -64,7 +64,7 @@ private def cW (b0 b1 z : ℕ) : ℕ → ℕ
 private def cOK (c b0 b1 z0 z1 : ℕ) : Bool :=
   decide (2 ^ 10 * c ≤ b0) && (decide (2 * b1 * 2 ^ 14 + 2 ^ 14 < z0 * (15 * 2 ^ 10 + 2 * b1)) ||
     (decide (cR b1 z1 60 < 2 ^ 40) && decide (z0 * 3 ≤ 2 ^ 15) && cF b1 z1 60 fun S e => forceN (cW b0 b1 z0 (c - 1)) fun w =>
-      forceN (e + cdiv ((ggRho c + 60) * 2 ^ 20) 1000) fun t => decide (t * 10 ≤ 63 * 2 ^ 20) && decide (t * S * 10 ≤ 63 * w * 2 ^ 20)))
+      forceN (e + cdiv ((ggRho c + 60) * 2 ^ 20) 1000) fun t => decide (t * 10 ≤ 63 * 2 ^ 20) && (decide (t * S * 10 ≤ 63 * w * 2 ^ 20) && decide (t * S ≤ 4 * b0 * 2 ^ 50))))
 
 private def cChk (c : ℕ) : ℕ → ℕ → ℕ → ℕ → ℕ → Bool
   | 0, b0, b1, z0, z1 => cOK c b0 b1 z0 z1
@@ -389,7 +389,8 @@ private theorem cW_spec (H : Hy A B y) {b0 b1 z : ℕ} (hb : b0 / 2 ^ 10 ≤ B) 
 
 /-- What a cell shows. -/
 private def Good (c : ℕ) (A B y : ℝ) : Prop :=
-  srE A B y 60 + (ggRho c + 60) / 1000 ≤ 63 / 10 ∧ (srE A B y 60 + (ggRho c + 60) / 1000) * srS A B y 0 ≤ 63 / 10 * srW A y (c - 1) B
+  srE A B y 60 + (ggRho c + 60) / 1000 ≤ 63 / 10 ∧ (srE A B y 60 + (ggRho c + 60) / 1000) * srS A B y 0 ≤ 63 / 10 * srW A y (c - 1) B ∧
+    (srE A B y 60 + (ggRho c + 60) / 1000) * srS A B y 0 ≤ 4 * B
 
 private theorem cOK_spec {c b0 b1 z0 z1 : ℕ} (c1 : 1 ≤ c) (h : cOK c b0 b1 z0 z1 = true) (H : Hy A B y) (B8 : B ≤ 8) (hY : y * (15 + 2 * B) ≤ 2 * B * (1 + 1 / 2 ^ 40))
     (hb0 : b0 / 2 ^ 10 ≤ B) (hb1 : B ≤ b1 / 2 ^ 10) (hz0 : z0 / 2 ^ 14 ≤ y) (hz1 : y ≤ z1 / 2 ^ 14) : Good c A B y := by
@@ -406,8 +407,8 @@ private theorem cOK_spec {c b0 b1 z0 z1 : ℕ} (c1 : 1 ≤ c) (h : cOK c b0 b1 z
   simp only [Bool.and_eq_true, decide_eq_true_eq] at h
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
   obtain ⟨S, e, k, s1, e1, e0⟩ := cF_spec H hb1 hz1 h1 60 le_rfl
-  rw [k, forceN_eq, forceN_eq, Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq] at h3
-  obtain ⟨h3, h4⟩ := h3
+  rw [k, forceN_eq, forceN_eq, Bool.and_eq_true, Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq, decide_eq_true_eq] at h3
+  obtain ⟨h3, h4, h5⟩ := h3
   have w := cW_spec H hb0 hb1 hz0 h2 (c - 1) (by omega)
   generalize cW b0 b1 z0 (c - 1) = W at *
   have d := le_cdiv (a := (ggRho c + 60) * 2 ^ 20) (b := 1000) (by norm_num)
@@ -417,12 +418,15 @@ private theorem cOK_spec {c b0 b1 z0 z1 : ℕ} (c1 : 1 ≤ c) (h : cOK c b0 b1 z
   have t0 : 0 ≤ srE A B y 60 + (ggRho c + 60 : ℝ) / 1000 := by positivity
   have h3' : (t' : ℝ) * 10 ≤ 63 * 2 ^ 20 := by exact_mod_cast h3
   have h4' : (t' : ℝ) * S * 10 ≤ 63 * W * 2 ^ 20 := by exact_mod_cast h4
+  have h5' : (t' : ℝ) * S ≤ 4 * b0 * 2 ^ 50 := by exact_mod_cast h5
   have s0 : 1 ≤ srS A B y 0 := srS_one (by linarith only [H.A8]) (by linarith only [H.B1]) H.y0 (by linarith only [H.y1]) 0
-  refine ⟨t.trans (by rw [div_le_iff₀ (by positivity)]; linarith only [h3']), ?_⟩
-  have m := mul_le_mul t s1 (by linarith only [s0]) (t0.trans t)
-  refine m.trans (le_trans ?_ (mul_le_mul_of_nonneg_left w (by norm_num)))
-  rw [div_mul_div_comm, div_le_iff₀ (by positivity)]
-  linarith only [h4']
+  refine ⟨t.trans (by rw [div_le_iff₀ (by positivity)]; linarith only [h3']), ?_, ?_⟩ <;> have m := mul_le_mul t s1 (by linarith only [s0]) (t0.trans t)
+  · refine m.trans (le_trans ?_ (mul_le_mul_of_nonneg_left w (by norm_num)))
+    rw [div_mul_div_comm, div_le_iff₀ (by positivity)]
+    linarith only [h4']
+  · refine m.trans (le_trans ?_ (mul_le_mul_of_nonneg_left hb0 (by norm_num)))
+    rw [div_mul_div_comm, div_le_iff₀ (by positivity)]
+    linarith only [h5']
 
 private theorem cChk_spec {c : ℕ} (c1 : 1 ≤ c) (H : Hy A B y) (B8 : B ≤ 8) (hY : y * (15 + 2 * B) ≤ 2 * B * (1 + 1 / 2 ^ 40)) : ∀ {n b0 b1 z0 z1 : ℕ}, cChk c
     n b0 b1 z0 z1 = true →
@@ -442,7 +446,8 @@ private theorem cChk_spec {c : ℕ} (c1 : 1 ≤ c) (H : Hy A B y) (B8 : B ≤ 8)
 /-- **The series and the factor in front**: their errors, for `I_y(B, A)` and, with what it loses, for `1 - I_y(B, A)`. -/
 theorem ser_cell {c : ℕ} (hA : 8 ≤ A) (h1 : 1 ≤ B) (hc : c < 8) (cB : c ≤ B) (Bc : B < c + 1) (h0 : 0 < y)
     (h : 2 * (A + (B - 1) / 2) * y ≤ B * (1 + 1 / 2 ^ 40) * (2 - y)) :
-    y ≤ 13 / 25 ∧ srE A B y 60 + (ggRho c + 60) / 1000 ≤ 63 / 10 ∧ (srE A B y 60 + (ggRho c + 60) / 1000) * srS A B y 0 ≤ 63 / 10 * srW A y (c - 1) B := by
+    y ≤ 13 / 25 ∧ srE A B y 60 + (ggRho c + 60) / 1000 ≤ 63 / 10 ∧ (srE A B y 60 + (ggRho c + 60) / 1000) * srS A B y 0 ≤ 63 / 10 * srW A y (c - 1) B ∧
+      (srE A B y 60 + (ggRho c + 60) / 1000) * srS A B y 0 ≤ 4 * B := by
   have c1 : 1 ≤ c := by
     by_contra k
     have : c = 0 := by omega

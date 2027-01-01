@@ -256,9 +256,10 @@ theorem k2E_ok (S : K2S t s m) {d : Pair} {T D A : ℝ} (h : Da (1 / 2 ^ 100 * |
     · show -val (d.1 * k2p t 0x48b0000000000000) ≤ _; rw [v']; exact Q1.trans (mul_le_mul_of_nonneg_left J3 (by positivity))
     · show -val (d.1 * k2p t 0x48b0000000000000) ≤ _; rw [v']; exact E3
 
-/-- **The kernel for two parameters of at least 8.** -/
-theorem k2_ok (β : Bool) : K2OK (K2 β) := by
-  intro a b x fa fb fx a0 b0 x0 x1
+/-- **The kernel for two parameters at least 8**: the smaller of `I` and `1 - I`, but for a few values of about 1/2. -/
+theorem k2_low (β : Bool) (a b x : Binary64) (fa : Fin64 a) (fb : Fin64 b) (fx : Fin64 x) (a0 : 8 ≤ val a) (b0 : 8 ≤ val b) (x0 : 0 < val x) (x1 : val x < 1) :
+    LowRes (((K2 β a b x (t2s (d64 0x3ff0000000000000) (-x))).1, (K2 β a b x (t2s (d64 0x3ff0000000000000) (-x))).2.1), (K2 β a b x (t2s (d64 0x3ff0000000000000) (-x))).2.2.1)
+      (if (K2 β a b x (t2s (d64 0x3ff0000000000000) (-x))).2.2.2 = true then 1 - betainc (val a) (val b) (val x) else betainc (val a) (val b) (val x)) := by
   have ap : 0 < val a := by linarith only [a0]
   have bp : 0 < val b := by linarith only [b0]
   have xl : 1 / 2 ^ 1074 ≤ val x := by
@@ -300,7 +301,7 @@ theorem k2_ok (β : Bool) : K2OK (K2 β) := by
   by_cases c : d64 0 < d.1
   · -- above the mean
     rw [decide_eq_true c]
-    show Own true (k2L β a b x y t true d) _
+    show LowRes (((k2L β a b x y t true d).1, (k2L β a b x y t true d).2.1), (k2L β a b x y t true d).2.2.1) (1 - _)
     unfold k2L
     simp only [ite_true]
     rw [lt_iff d64_zero.1 h1.fh, d64_zero.2] at c
@@ -314,17 +315,11 @@ theorem k2_ok (β : Bool) : K2OK (K2 β) := by
           ve := S.ve
         ff := S.f1, vf := S.v1, xl := yl, x1 := by linarith only [x0], hx := hY.1, nx := hY.2, hy := by rw [sub_sub_cancel]; exact hX.1, ny := hX.2, hD := rfl, neg := g2
         l1 := g3, l2 := g4, hd := g5, fd := g1 }
-    obtain ⟨K, k1, k2, k3, k4, k5, k6, k7, k8, k9, k10⟩ := lowK_ok β L S.ff S.vf S.g1 S.w1
-    generalize lowK β b a _ _ _ _ _ _ _ = r at *
-    have e : betainc (val b) (val a) (1 - val x) = 1 - betainc (val a) (val b) (val x) := by linarith only [co]
-    rw [e] at k8 k9 k10
-    refine ⟨K, k1, k2, k3, k4, k5, k6, k7, fun q => absurd q (by simp), fun _ => ⟨by norm_num; linarith only [k8], ?_, .inl ?_⟩⟩
-    · refine k10.trans ?_
-      rw [sub_sub_cancel]; norm_num; linarith only [k8]
-    · refine k10.trans ?_
-      rw [sub_sub_cancel]; norm_num; linarith only [k8]
+    have r := lowK_ok β L S.ff S.vf S.g1 S.w1
+    rw [show betainc (val b) (val a) (1 - val x) = 1 - betainc (val a) (val b) (val x) by linarith only [co]] at r
+    exact r
   · rw [decide_eq_false c]
-    show Own false (k2L β a b x y t false d) _
+    show LowRes (((k2L β a b x y t false d).1, (k2L β a b x y t false d).2.1), (k2L β a b x y t false d).2.2.1) _
     unfold k2L
     simp only [Bool.false_eq_true, ite_false]
     rw [lt_iff d64_zero.1 h1.fh, d64_zero.2, not_lt] at c
@@ -333,9 +328,25 @@ theorem k2_ok (β : Bool) : K2OK (K2 β) := by
       { fa := fa, fc := fb, a0 := a0, c0 := b0, hs := S.hs, hm := hm, fe := S.fe, ve := S.ve
         ff := S.f1, vf := S.v1, xl := xl, x1 := x1, hx := hX.1, nx := hX.2, hy := hY.1, ny := hY.2, hD := rfl, neg := g2
         l1 := g3, l2 := g4, hd := g5, fd := g1 }
-    obtain ⟨K, k1, k2, k3, k4, k5, k6, k7, k8, k9, k10⟩ := lowK_ok β L S.ff S.vf S.g1 S.w1
-    generalize lowK β a b _ _ _ _ _ _ _ = r at *
-    have V0 := betainc_nonneg ap bp x0.le x1.le
+    exact lowK_ok β L S.ff S.vf S.g1 S.w1
+
+/-- **The kernel for two parameters of at least 8.** -/
+theorem k2_ok (β : Bool) : K2OK (K2 β) := by
+  intro a b x fa fb fx a0 b0 x0 x1
+  have r := k2_low β a b x fa fb fx a0 b0 x0 x1
+  have V0 := betainc_nonneg (by linarith only [a0] : 0 < val a) (by linarith only [b0] : 0 < val b) x0.le x1.le
+  generalize K2 β a b x (t2s (d64 0x3ff0000000000000) (-x)) = k at *
+  obtain ⟨K, k1, k2, k3, k4, k5, k6, k7, k8, k9, k10⟩ := r
+  cases c : k.2.2.2 with
+  | true =>
+    rw [c] at k8 k9 k10
+    simp only [ite_true] at k8 k9 k10
+    rw [sub_sub_cancel] at k10
+    refine ⟨K, k1, k2, k3, k4, k5, k6, k7, fun q => absurd q (by simp), fun _ => ⟨by norm_num; linarith only [k8], k10.trans ?_, .inl (k10.trans ?_)⟩⟩ <;>
+      norm_num <;> linarith only [k8]
+  | false =>
+    rw [c] at k8 k9 k10
+    simp only [Bool.false_eq_true, ite_false] at k8 k9 k10
     refine ⟨K, k1, k2, k3, k4, k5, k6, k7, fun _ => k9.trans ?_, fun q => absurd q (by simp)⟩
     norm_num; linarith only [V0]
 

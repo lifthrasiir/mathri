@@ -32,7 +32,7 @@ private theorem core (b : Bool) (h : LowIn a c as cs x y d ds r s X D D0 D1) (a3
     (hw : |val (ldW as cs x y ds) - w0| ≤ 5001 / 1000 / 2 ^ 53 * |w0| + 1 / 2 ^ 99 * uc (val a) (val c) + 1 / 2 ^ 1074)
     (t : ltT (ldC a c) (ldW as cs x y ds))
     (hE : -(3 / 20) < w0 → Da (1 / 2 ^ 66 * ue (val a) (val c) w0 + 1 / 2 ^ 100 * √(ue (val a) (val c) w0) + 1 / 2 ^ 198) E (ue (val a) (val c) w0)) :
-    -(3 / 20) < w0 ∧ ∃ K : ℤ, ((lowS b E a c as cs x y ds r).2.toNat : ℤ) = K + 2048 ∧ -26 ≤ K ∧ K ≤ 1 ∧
+    -(3 / 20) < w0 ∧ ue (val a) (val c) w0 ≤ 16 ∧ ∃ K : ℤ, ((lowS b E a c as cs x y ds r).2.toNat : ℤ) = K + 2048 ∧ -26 ≤ K ∧ K ≤ 1 ∧
       betainc (val a) (val c) (ux (val a) (val c) w0) ≤ 54 / 100 ∧
       Real.exp (-ue (val a) (val c) w0) / 50 ≤ betainc (val a) (val c) (ux (val a) (val c) w0) ∧
       Da ((if 1 / 2 < betainc (val a) (val c) (ux (val a) (val c) w0) then 44 / 10 else 694 / 100) / 2 ^ 53 *
@@ -51,7 +51,23 @@ private theorem core (b : Bool) (h : LowIn a c as cs x y d ds r s X D D0 D1) (a3
   obtain ⟨fM, eM⟩ := ldM_ok h.fas h.fcs h.vas h.vcs h.s0 h.a0 h.c0 h.a1 h.c1 h.hr h.nr
   obtain ⟨fW, eW⟩ := ltW_ok fw C1 hw (abs_le.2 ⟨t1.le, by linarith only [n0]⟩)
   obtain ⟨fG, eG⟩ := ltG_ok fc' ec' C0 C1
-  exact ⟨t1, sLow_spec b a32 c32 t1 n0 t2 (hE t1) fC fM fW fG eC eM eW eG⟩
+  exact ⟨t1, (ue_16 ap cp t1.le n0 t2).1.trans (by norm_num), sLow_spec b a32 c32 t1 n0 t2 (hE t1) fC fM fW fG eC eM eW eG⟩
+
+private theorem exp16 {u : ℝ} (h : u ≤ 16) : 1 / 2 ^ 40 ≤ Real.exp (-u) / 50 := by
+  have e1 := Real.exp_one_lt_d9
+  have a : Real.exp 16 ≤ 3 ^ 16 := by
+    rw [show (16 : ℝ) = ((16 : ℕ) : ℝ) * 1 by norm_num, Real.exp_nat_mul]
+    exact pow_le_pow_left₀ (Real.exp_pos 1).le (by linarith only [e1]) 16
+  have b : 1 / 3 ^ 16 ≤ Real.exp (-u) := by
+    rw [Real.exp_neg, ← one_div]
+    exact one_div_le_one_div_of_le (Real.exp_pos u) ((Real.exp_le_exp.2 h).trans a)
+  linarith only [b, (by norm_num : (50 : ℝ) * (1 / 2 ^ 40) ≤ 1 / 3 ^ 16)]
+
+private theorem low_div {I : ℝ} {K : ℤ} (k : K ≤ 1) (h : 1 / 2 ^ 40 ≤ I) : 1 / 2 ^ 890 ≤ I / 2 ^ K := by
+  have p : (0 : ℝ) < 2 ^ K := by positivity
+  have q : (2 : ℝ) ^ K ≤ 2 := (zpow_le_zpow_right₀ (by norm_num) k).trans (le_of_eq (by norm_num))
+  rw [le_div_iff₀ p]
+  linarith only [h, mul_le_mul_of_nonneg_left q (by positivity : (0 : ℝ) ≤ 1 / 2 ^ 890), (by norm_num : (1 : ℝ) / 2 ^ 890 * 2 ≤ 1 / 2 ^ 40)]
 
 /-- **The S row.** -/
 theorem lowS_spec (b : Bool) (h : LowIn a c as cs x y d ds r s X D D0 D1) (a32 : 32 ≤ val a) (c32 : 32 ≤ val c)
@@ -59,7 +75,7 @@ theorem lowS_spec (b : Bool) (h : LowIn a c as cs x y d ds r s X D D0 D1) (a32 :
     (hE : Da (1 / 2 ^ 66 * lPhi (val a) (val c) D + 1 / 2 ^ 101 * (|D / val a| + |(-D / val c)|) + 5 / 2 ^ 201) E (lPhi (val a) (val c) D)) :
     ∃ K : ℤ, ((lowS b E a c as cs x y ds r).2.toNat : ℤ) = K + 2048 ∧ -26 ≤ K ∧ K ≤ 1 ∧ betainc (val a) (val c) X ≤ 55 / 100 ∧
       Da ((if 1 / 2 + 1 / 2 ^ 90 < betainc (val a) (val c) X then 441 / 100 else 695 / 100) / 2 ^ 53 * (betainc (val a) (val c) X / 2 ^ K))
-        (lowS b E a c as cs x y ds r).1 (betainc (val a) (val c) X / 2 ^ K) := by
+        (lowS b E a c as cs x y ds r).1 (betainc (val a) (val c) X / 2 ^ K) ∧ 1 / 2 ^ 890 ≤ betainc (val a) (val c) X / 2 ^ K := by
   have ap : 0 < val a := by linarith only [a32]
   have cp : 0 < val c := by linarith only [c32]
   have Cp := c_pos ap cp
@@ -76,7 +92,7 @@ theorem lowS_spec (b : Bool) (h : LowIn a c as cs x y d ds r s X D D0 D1) (a32 :
   rcases le_total D 0 with D0' | D0'
   · -- below the mean
     have n0 : D / Y ≤ 0 := div_nonpos_of_nonpos_of_nonneg D0' Yp.le
-    obtain ⟨t1, K, k1, k2, k3, k4, -, k6⟩ := core b h a32 c32 n0 fw
+    obtain ⟨t1, u16, K, k1, k2, k3, k4, k5, k6⟩ := core b h a32 c32 n0 fw
       (ew.trans (by norm_num at Cp ⊢; generalize (1 : ℝ) / 2 ^ 1075 = q at *; linarith only [Cp, e74])) t (fun t1 => by
       rw [sE']
       refine hE.mono ?_
@@ -99,8 +115,8 @@ theorem lowS_spec (b : Bool) (h : LowIn a c as cs x y d ds r s X D D0 D1) (a32 :
         linarith only [aD, hY, DX, this, cX, aY]
       have q := add_le_add (gU u) (gV v)
       norm_num at q ⊢; linarith only [q])
-    rw [sx] at k4 k6
-    refine ⟨K, k1, k2, k3, k4.trans (by norm_num), k6.mono ?_⟩
+    rw [sx] at k4 k5 k6
+    refine ⟨K, k1, k2, k3, k4.trans (by norm_num), k6.mono ?_, low_div k3 (le_trans (exp16 u16) k5)⟩
     have V0 := betainc_nonneg ap cp h.x0.le h.x1.le
     refine mul_le_mul_of_nonneg_right (div_le_div_of_nonneg_right ?_ (by positivity)) (by positivity)
     split_ifs with c1 c2 c2
@@ -129,7 +145,7 @@ theorem lowS_spec (b : Bool) (h : LowIn a c as cs x y d ds r s X D D0 D1) (a32 :
       rw [abs_of_nonneg w0, abs_zero]
       generalize (1 : ℝ) / 2 ^ 1075 = q at *
       norm_num at hC ⊢; linarith only [hC, e74, Cp, w0]
-    obtain ⟨-, K, k1, k2, k3, k4, k5, k6⟩ := core b h a32 c32 le_rfl fw hw t (fun _ => by
+    obtain ⟨-, -, K, k1, k2, k3, k4, k5, k6⟩ := core b h a32 c32 le_rfl fw hw t (fun _ => by
       rw [ue_zero, Real.sqrt_zero]
       -- the exponent is tiny
       have aD : |D| ≤ 1 / 2 ^ 106 := by rw [abs_of_nonneg D0']; exact p1
@@ -178,7 +194,7 @@ theorem lowS_spec (b : Bool) (h : LowIn a c as cs x y d ds r s X D D0 D1) (a32 :
     generalize betainc (val a) (val c) (ux (val a) (val c) 0) = V0 at *
     generalize betainc (val a) (val c) X = V at *
     have kp : (0 : ℝ) < 2 ^ K := by positivity
-    refine ⟨K, k1, k2, k3, by norm_num at st; linarith only [st, k4], ?_⟩
+    refine ⟨K, k1, k2, k3, by norm_num at st; linarith only [st, k4], ?_, low_div k3 (le_trans (le_trans (by norm_num) k5) s1)⟩
     have near : |V0 / 2 ^ K - V / 2 ^ K| ≤ 1 / 2 ^ 100 * (V / 2 ^ K) := by
       rw [← sub_div, abs_div, abs_of_pos kp, ← mul_div_assoc]
       refine div_le_div_of_nonneg_right ?_ kp.le

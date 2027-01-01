@@ -51,7 +51,7 @@ private theorem rE (z : ℝ) : |Model.roundAt fmt z - z| ≤ 1 / 2 ^ 53 * |z| + 
 private theorem one_grid : OnGrid 1 := by have := onGrid_int 1 (by norm_num); rwa [Int.cast_one] at this
 
 /-- Small `x`: `X` is `x`, and `Y + C` is `1 - x` but for the last bit of `C`. -/
-private theorem ly_lo (h : XYIn X Y x) (x0 : 0 < x) (x4 : x ≤ 1 / 4) :
+theorem ly_lo (h : XYIn X Y x) (x0 : 0 < x) (x4 : x ≤ 1 / 4) :
     Fin64 (lgF Y (cyF X Y)) ∧ |val (lgF Y (cyF X Y)) - Real.log (1 - x)| ≤ 1150 / 2 ^ 52 * x + 1 / 2 ^ 1050 := by
   obtain ⟨f1, v1⟩ := cN_val (n := 1) (by norm_num)
   rw [Nat.cast_one] at v1
@@ -137,7 +137,7 @@ private theorem ly_lo (h : XYIn X Y x) (x0 : 0 < x) (x4 : x ≤ 1 / 4) :
   linarith only [k, rC, lt, sq, lY, q1, q2, C1, e1, x0, t3, t4, z0]
 
 /-- The other `x`: the errors are absolute. -/
-private theorem ly_hi (h : XYIn X Y x) (x4 : 1 / 4 ≤ x) (x1 : x ≤ 1025 / 2048) :
+theorem ly_hi (h : XYIn X Y x) (x4 : 1 / 4 ≤ x) (x1 : x ≤ 1025 / 2048) :
     Fin64 (lgF Y (cyF X Y)) ∧ |val (lgF Y (cyF X Y)) - Real.log (1 - x)| ≤ 306 / 2 ^ 52 := by
   obtain ⟨f1, v1⟩ := cN_val (n := 1) (by norm_num)
   obtain ⟨f0, v0⟩ := cN_val (n := 0) (by norm_num)

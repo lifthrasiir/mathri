@@ -14,17 +14,73 @@ open FloatLib.Numerics Mathri.IR Mathri.F64 Mathri.Special.F64 FloatLib.Floats F
 
 set_option exponentiation.threshold 2000
 
-variable {b bo : Bool} {St : StF} {a B : Binary64} {ap y x : Pair} {yx : Binary64} {A X : ℝ}
+variable {b bo : Bool} {St : StF} {a B : Binary64} {ap y x : Pair} {yx : Binary64} {A X : ℝ} {R : Binary64}
 
 /-- What the kernel's flag says. -/
 noncomputable def kV (bo P : Bool) (a B : Binary64) (A X : ℝ) : ℝ :=
   if bo then betainc (val a) (val B) X else if P then betainc (val B) A (1 - X) else betainc A (val B) X
 
+/-- What the paths give beyond `KOK`: the series against the slope, and two parameters below 8 with the eight terms before the rest. -/
+def KE (t e δ : ℝ) (bo : Bool) (r : KR) (a B : Binary64) (A X : ℝ) : Prop :=
+  (bo = false → r.2.2.2 = true → 1 < val B → KS t r (betainc (val B) A (1 - X)) (e * dn (val B) A (1 - X)) ∧ betainc (val B) A (1 - X) ≤ (10 + e) * dn (val B) A (1 - X) + t) ∧
+    (bo = true → 1 ≤ val a → X ≤ 1 / 2 → KS t r (betainc (val a) (val B) X) (121 / 100 * betainc (val a) (val B) X + 57 / 10 * betainc A (val B) X)) ∧
+      -- the side of the mean that the flag tells
+      (bo = false → r.2.2.2 = false → 1 < val B → val B * (1 - δ) ≤ (A + val B) * (1 - X)) ∧
+        (bo = false → r.2.2.2 = true → val B ≤ 1 → (A + val B) * (1 - X) ≤ 9 / 10)
+
+private theorem mean_hi (h : KIn false a B ap y x yx A X) (B1 : 1 < val B) (hP : val B < val R) (eR : R = (lamP ap B).1 * yx) :
+    val B * (1 - 1 / 2 ^ 30) ≤ (A + val B) * (1 - X) := by
+  have hR := (abs_le.1 h.hR).2
+  rw [← eR] at hR
+  have X0 : 0 < X := lt_of_lt_of_le (by positivity) h.X0
+  have r : val B * (1 - 1 / 2 ^ 35) ≤ rR0 A (val B) X := by
+    linarith only [hR, hP, B1, (by norm_num : (1 : ℝ) / 2 ^ 700 ≤ 1 / 2 ^ 50), (by norm_num : (1 : ℝ) / 2 ^ 42 * (1 - 1 / 2 ^ 35) + 1 / 2 ^ 50 ≤ 1 / 2 ^ 35)]
+  unfold rR0 lm at r
+  rw [le_div_iff₀ (by linarith only [X0])] at r
+  have Y0 : 0 < 1 - X := lt_of_lt_of_le (by positivity) h.Y0
+  linarith only [r, X0, B1, mul_pos (by linarith only [B1] : 0 < val B) Y0, Y0]
+
+private theorem mean_lo (h : KIn false a B ap y x yx A X) (B1 : val B ≤ 1) (hP : val R ≤ 1 / 2) (eR : R = (lamP ap B).1 * yx) :
+    (A + val B) * (1 - X) ≤ 9 / 10 := by
+  have hR := (abs_le.1 h.hR).1
+  rw [← eR] at hR
+  have X0 : 0 < X := lt_of_lt_of_le (by positivity) h.X0
+  have Y0 : 0 < 1 - X := lt_of_lt_of_le (by positivity) h.Y0
+  have B0 : 0 < val B := lt_of_lt_of_le (by positivity) h.B0
+  have r : rR0 A (val B) X ≤ 51 / 100 := by
+    linarith only [hR, hP, (by norm_num : (1 : ℝ) / 2 ^ 700 ≤ 1 / 1000), (by norm_num : (1 : ℝ) / 2 ^ 42 ≤ 1 / 1000)]
+  unfold rR0 lm at r
+  rw [div_le_iff₀ (by linarith only [X0])] at r
+  have k := mul_le_mul_of_nonneg_right h.A8 Y0.le
+  have k2 := mul_le_mul_of_nonneg_right B1 Y0.le
+  have k3 := mul_pos B0 Y0
+  linarith only [r, X0, k, k2, k3, Y0]
+
+/-- Two parameters below 8 on the left half, the first at least 1: with the table or the fraction. -/
+private theorem bo_far (h : KIn true a B ap y x yx A X) (a1 : 1 ≤ val a) (hX : X ≤ 1 / 2) (eR : R = (lamP ap B).1 * yx) :
+    (if 1 < val B then val B else 1 / 2) < val R := by
+  have hR := (abs_le.1 h.hR).1
+  rw [← eR] at hR
+  have eA := h.eA
+  simp only [ite_true] at eA
+  have B8 := h.B8
+  have B0 : 0 < val B := lt_of_lt_of_le (by positivity) h.B0
+  have X0 : 0 < X := lt_of_lt_of_le (by positivity) h.X0
+  have r : (17 + val B) / 3 ≤ rR0 A (val B) X := by
+    unfold rR0 lm
+    rw [eA]
+    have q : 2 / 3 ≤ 2 * (1 - X) / (1 + X) := by rw [div_le_div_iff₀ (by norm_num) (by linarith only [X0])]; linarith only [hX]
+    have := mul_le_mul_of_nonneg_left q (by linarith only [a1, B0] : 0 ≤ val a + 8 + (val B - 1) / 2)
+    rw [show ∀ u : ℝ, 2 * u * (1 - X) / (1 + X) = u * (2 * (1 - X) / (1 + X)) by intros; ring]
+    linarith only [this, a1]
+  have c := (by norm_num : (1 : ℝ) / 2 ^ 700 ≤ 1 / 1000)
+  split_ifs <;> linarith only [hR, r, B8, B0, c]
+
 private theorem half : Fin64 (d64 0x3fe0000000000000) ∧ val (d64 0x3fe0000000000000) = 1 / 2 := by
   have := of_decodes (w := 0x3fe0000000000000) (q := 1 / 2) (by decide +kernel); push_cast at this; exact this
 
 theorem ker0_spec (hSt : StOn St (4998 / 10000) 1505 eSt) (h : KIn bo a B ap y x yx A X) :
-    KOK (!bo) (ker0 b bo St a B ap y x yx) (kV bo (ker0 b bo St a B ap y x yx).2.2.2 a B A X) := by
+    KOK (!bo) (ker0 b bo St a B ap y x yx) (kV bo (ker0 b bo St a B ap y x yx).2.2.2 a B A X) ∧ KE (1 / 2 ^ 1500) (401 / 100) (1 / 2 ^ 30) bo (ker0 b bo St a B ap y x yx) a B A X := by
   have p := h.pre b
   obtain ⟨R, eR⟩ : ∃ R, R = (lamP ap B).1 * yx := ⟨_, rfl⟩
   have fR := h.fR
@@ -86,8 +142,8 @@ theorem ker0_spec (hSt : StOn St (4998 / 10000) 1505 eSt) (h : KIn bo a B ap y x
       rw [← ex] at hx
       have X1 : x'.1 < d64 0xc03c000000000000 ↔ val x'.1 < -28 := by rw [← v3]; exact lt_iff hx.own.fh f3
       by_cases c : val x'.1 < -28
-      · simp only [X1.2 c, Bool.not_false, ite_true, kV, Bool.false_eq_true, ite_false]; exact g1 c
-      · simp only [_root_.mt X1.1 c, Bool.not_false, ite_true, kV, Bool.false_eq_true, ite_false]; exact g2 (not_lt.1 c)
+      · simp only [X1.2 c, Bool.not_false, ite_true, kV, Bool.false_eq_true, ite_false]; exact ⟨g1 c, (fun _ _ k => absurd k (not_lt.2 b1)), (fun q => absurd q (by decide)), (fun _ q => absurd q (by simp)), fun _ _ _ => mean_lo h b1 r5 eR⟩
+      · simp only [_root_.mt X1.1 c, Bool.not_false, ite_true, kV, Bool.false_eq_true, ite_false]; exact ⟨g2 (not_lt.1 c), fun _ k => absurd k (by simp), (fun q => absurd q (by decide)), (fun _ _ q => absurd q (not_lt.2 b1)), fun _ k => absurd k (by simp)⟩
     | true =>
       obtain ⟨s, hx, hh, -⟩ := kS_spec h p eR b1 r5 eys elS en
       rw [← ex] at hx
@@ -124,7 +180,7 @@ theorem ker0_spec (hSt : StOn St (4998 / 10000) 1505 eSt) (h : KIn bo a B ap y x
         linarith only [q, t, (by norm_num : (1 : ℝ) / 2 ^ 855 ≤ 1 / 3 * (1 / 2 ^ 780 * (1 / 2 ^ 64)))]
       have k := w_sum h p ht hX3 hD (w.mono (by linarith only [V0])) W0
       simp only [E2, Bool.not_true, Bool.false_eq_true, ite_false, kR, Bool.true_or, ite_true, kV]
-      exact k
+      exact ⟨k, fun q => absurd q (by decide), fun _ a1 hX => absurd (bo_far h a1 hX eR) (by rw [ite_eq_right sm.1]; exact not_lt.2 r5), (fun q => absurd q (by decide)), fun q => absurd q (by decide)⟩
   · -- the others
     have t : (!decide (d64 0x3ff0000000000000 < B) && !decide (d64 0x3fe0000000000000 < R)) = false := by
       by_cases c : 1 < val B
@@ -139,19 +195,25 @@ theorem ker0_spec (hSt : StOn St (4998 / 10000) 1505 eSt) (h : KIn bo a B ap y x
         cases bo with
         | false =>
           simp only [kV, Bool.false_eq_true, ite_false, Bool.not_false]
-          exact kZ (betainc_nonneg A0 p.B0 p.X0.le x1.le) ((q_zero hSt h p eR (q1 c) q4).1 P)
+          exact ⟨kZ (betainc_nonneg A0 p.B0 p.X0.le x1.le) ((q_zero hSt h p eR (q1 c) q4).1 P), (fun _ k => absurd k (by simp)), (fun q => absurd q (by decide)),
+            (fun _ _ B1 => mean_hi h B1 (by rwa [ite_eq_left B1] at P) eR), fun _ k => absurd k (by simp)⟩
         | true =>
           simp only [kV, ite_true, Bool.not_true]
-          exact kZ (betainc_nonneg h.a0 p.B0 p.X0.le x1.le) (q_both0 hSt h p eR (q1 c) q4 P)
+          have V0 := betainc_nonneg (a := val a) (b := val B) h.a0 p.B0 p.X0.le x1.le
+          have V8 := betainc_nonneg (a := A) (b := val B) A0 p.B0 p.X0.le x1.le
+          have V1 := q_both0 hSt h p eR (q1 c) q4 P
+          exact ⟨kZ V0 V1, fun q => absurd q (by decide), (fun _ _ _ => kZ_s V0 V1 (by positivity)), (fun q => absurd q (by decide)), fun q => absurd q (by decide)⟩
       · obtain ⟨K, G, hD⟩ := q2 (not_lt.1 c)
         simp only [_root_.mt E1.1 c, ite_false, kR, Bool.or_self, Bool.false_eq_true]
         cases bo with
         | false =>
           simp only [kV, Bool.false_eq_true, ite_false, Bool.not_false]
-          exact q_tab hSt h p eR P eys hD
+          exact ⟨q_tab hSt h p eR P eys hD, (fun _ k => absurd k (by simp)), (fun q => absurd q (by decide)),
+            (fun _ _ B1 => mean_hi h B1 (by rwa [ite_eq_left B1] at P) eR), fun _ k => absurd k (by simp)⟩
         | true =>
           simp only [kV, ite_true, Bool.not_true]
-          exact q_both hSt h p eR P eys hD
+          obtain ⟨k1, k2⟩ := q_both hSt h p eR P eys hD
+          exact ⟨k1, fun q => absurd q (by decide), (fun _ _ _ => k2), (fun q => absurd q (by decide)), fun q => absurd q (by decide)⟩
     · simp only [_root_.mt LR.1 P, decide_false, Bool.not_false]
       have c1 : 1 < val B := by
         by_contra k
@@ -162,10 +224,16 @@ theorem ker0_spec (hSt : StOn St (4998 / 10000) 1505 eSt) (h : KIn bo a B ap y x
       | false =>
         by_cases c : val E.1 < -1731
         · simp only [E1.2 c, ite_true, kV, Bool.false_eq_true, ite_false, Bool.not_false]
-          exact kZ (betainc_nonneg p.B0 A0 p.Y0.le (by linarith only [p.X0])) ((q_zero hSt h p eR (q1 c) q4).2 c1 hP)
+          have V0 := betainc_nonneg (a := val B) (b := A) p.B0 A0 p.Y0.le (by linarith only [p.X0])
+          have V1 := (q_zero hSt h p eR (q1 c) q4).2 c1 hP
+          have d0 := dn_pos (a := val B) (b := A) p.B0 A0 p.Y0 (by linarith only [p.X0])
+          exact ⟨kZ V0 V1, fun _ _ _ => ⟨kZ_s V0 V1 (by positivity), by linarith only [d0, V1, (by norm_num : (1 : ℝ) / 2 ^ 1550 ≤ 1 / 2 ^ 1500)]⟩, (fun q => absurd q (by decide)), (fun _ q => absurd q (by simp)), fun _ _ B1 => absurd c1 (not_lt.2 B1)⟩
         · obtain ⟨K, G, hD⟩ := q2 (not_lt.1 c)
           simp only [_root_.mt E1.1 c, ite_false, kR, Bool.false_eq_true, kV, ite_true, Bool.not_false]
-          exact q_ser h p eR c1.le hP eys hD
+          obtain ⟨k1, k2, k3⟩ := q_ser h p eR c1.le hP eys hD
+          exact ⟨k1, fun _ _ _ => ⟨k2, by
+            have d0 := dn_pos (a := val B) (b := A) p.B0 A0 p.Y0 (by linarith only [p.X0])
+            linarith only [k3, d0, (by positivity : (0 : ℝ) < 1 / 2 ^ 1500)]⟩, (fun q => absurd q (by decide)), (fun _ q => absurd q (by simp)), fun _ _ B1 => absurd c1 (not_lt.2 B1)⟩
       | true =>
         have ht := bo_kt h p eR
         have hX3 : 3 / 10 ≤ X := by linarith only [(P_parts h p eR c1.le hP).1]
@@ -174,6 +242,6 @@ theorem ker0_spec (hSt : StOn St (4998 / 10000) 1505 eSt) (h : KIn bo a B ap y x
         obtain ⟨w, W0⟩ := w_ser h p eR ht c1.le hP eys hD
         have k := w_sum h p ht hX3 hD w W0
         simp only [_root_.mt E1.1 (not_lt.2 c), ite_false, kR, Bool.or_true, ite_true, Bool.false_eq_true, kV, Bool.not_true]
-        exact k
+        exact ⟨k, fun q => absurd q (by decide), fun _ a1 hX => absurd (bo_far h a1 hX eR) (by rw [ite_eq_left c1]; exact not_lt.2 hP), (fun q => absurd q (by decide)), fun q => absurd q (by decide)⟩
 
 end Mathri.Special.BetaincReg.F64

@@ -248,7 +248,7 @@ theorem frRow_ok (β : Bool) (h : F2P c r a b x w s σ m) (hE : Da (16 / 100 / 2
     ∃ K : ℤ, ((frRow β E dl sg c.is (f2Q β c r (f2DL β c).1 (f2DL β c).2)).2.toNat : ℤ) = K + 2048 ∧ -1811 ≤ K ∧ K ≤ 2 ∧
       betainc a b x ≤ (if a ≤ b then 55 / 100 else 1 / 2 + 1 / 2 ^ 20) ∧
       Da ((f2V a b + 1545 / 1000) / 2 ^ 53 * (betainc a b x / 2 ^ K)) (frRow β E dl sg c.is (f2Q β c r (f2DL β c).1 (f2DL β c).2)).1 (betainc a b x / 2 ^ K) ∧
-          betainc a b x / 2 ^ K ≤ 2 ^ 10 := by
+          betainc a b x / 2 ^ K ≤ 2 ^ 10 ∧ 1 / 2 ^ 890 ≤ betainc a b x / 2 ^ K := by
   obtain ⟨hq, q0, q1⟩ := f2Q_ok β h
   obtain ⟨τ, t0, V0, hV, V1⟩ := real h.D.H
   obtain ⟨K, k1, k2, k3, X, δ, hD, X0, X1, hX, d0⟩ := frEx_ok β (hE.mono (by norm_num)) h0 h1 fd hd hl
@@ -318,7 +318,8 @@ theorem frRow_ok (β : Bool) (h : F2P c r a b x w s σ m) (hE : Da (16 / 100 / 2
       (by rw [add_sub_cancel_left]; exact t0)
   have V2 : 0 < betainc a b x / 2 ^ K := div_pos V0 two
   have m5 := mul_le_mul XX Q1 (by linarith) (by norm_num)
-  rw [R] at m4 m5
+  have m6 : 1 / 2 ^ 535 * (1 / 2 ^ 11) ≤ X / 2 ^ K * (√(1 / uc a b) * σ * (1 / √(2 * Real.pi))) * Q := mul_le_mul XY Q0 (by positivity) (le_trans (by positivity) XY)
+  rw [R] at m4 m5 m6
   generalize betainc a b x / 2 ^ K = V at *
   generalize (1 + δ) * (Q / I) * (1 + τ) = ρ at *
   have fV2 := fV.2
@@ -328,11 +329,14 @@ theorem frRow_ok (β : Bool) (h : F2P c r a b x w s σ m) (hE : Da (16 / 100 / 2
     norm_num; linarith
   have n3 : |V * ρ - V| ≤ (f2V a b + 15402 / 10000) / 2 ^ 53 * V := by
     rw [show V * ρ - V = (ρ - 1) * V by ring, abs_mul, abs_of_pos V2]; exact mul_le_mul_of_nonneg_right n2 V2.le
-  refine ⟨(Da.to m4 n3).mono ?_, ?_⟩
-  swap
+  refine ⟨(Da.to m4 n3).mono ?_, ?_, ?_⟩
+  rotate_left
   · have : 1 / 2 ≤ ρ := by have := (abs_le.1 n2).1; norm_num at this ⊢; linarith
     have := mul_le_mul_of_nonneg_left this V2.le
     norm_num at m5 ⊢; linarith
+  · have : ρ ≤ 2 := by have := (abs_le.1 n2).2; norm_num at this ⊢; linarith
+    have := mul_le_mul_of_nonneg_left this V2.le
+    linarith only [this, m6, (by norm_num : (2 : ℝ) * (1 / 2 ^ 890) ≤ 1 / 2 ^ 535 * (1 / 2 ^ 11))]
   have n4 : |V * ρ| ≤ 2 * V := by
     rw [abs_mul, abs_of_pos V2, mul_comm]
     refine mul_le_mul_of_nonneg_right ?_ V2.le

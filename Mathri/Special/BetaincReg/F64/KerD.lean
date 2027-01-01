@@ -4,6 +4,7 @@ The kernel for a parameter below 8 (`ker0`), its result (`KOK`), and the front f
 module
 
 public import Mathri.Special.BetaincReg.F64.KerM
+public import Mathri.Special.BetaincReg.F64.Head
 public import Mathri.Special.BetaincReg.F64.KerB
 public import Mathri.Special.BetaincReg.F64.KerF
 public import Mathri.Special.BetaincReg.F64.SmallLn
@@ -87,10 +88,13 @@ noncomputable def ker0 (b bo : Bool) (St : StF) (a B : Binary64) (ap y x : Pair)
 /-- The result `r` is `V`, and good enough for `1 - V` where that is wanted (`co`). -/
 def KOK (co : Bool) (r : KR) (V : ℝ) : Prop :=
   ∃ K : ℤ, (r.2.2.1.toNat : ℤ) = K + 2048 ∧ -1902 ≤ K ∧ K ≤ 1010 ∧ Fin64 r.1 ∧ Fin64 r.2.1 ∧ |val r.2.1| ≤ |val r.1| / 2 ^ 50 ∧
-    |val r.1| ≤ 2 ^ 900 ∧
+    Hb K (val r.1) ∧
     |(val r.1 + val r.2.1) * 2 ^ K - V| ≤ 679 / 100 / 2 ^ 53 * V + 1 / 2 ^ 1500 ∧
     (co = true → 1 / 2 ^ 40 ≤ 1 - V ∧ |(val r.1 + val r.2.1) * 2 ^ K - V| ≤ 703 / 100 / 2 ^ 53 * (1 - V) + 1 / 2 ^ 1500 ∧
       (31 / 50 ≤ V → |(val r.1 + val r.2.1) * 2 ^ K - V| ≤ 640 / 100 / 2 ^ 53 * (1 - V) + 1 / 2 ^ 1500))
+
+/-- The error of a path: at most `d` units of `2^-53`, and `t`. -/
+def KS (t : ℝ) (r : KR) (V d : ℝ) : Prop := ∀ K : ℤ, (r.2.2.1.toNat : ℤ) = K + 2048 → |(val r.1 + val r.2.1) * 2 ^ K - V| ≤ d / 2 ^ 53 + t
 
 theorem dnG_eq (b : Bool) {B β : Binary64} {y yA : Pair} {F : Pair × Pair} {m : ℕ} (fB : Fin64 B) (h0 : 0 < val β) (h1 : val β ≤ 1) (hB : val B = val β + m) :
     ∀ n j, j ≤ m → m ≤ j + n → j + n ≤ 60 → dnG b B β y yA n j (dnL b β y yA F j) = dnL b β y yA F m

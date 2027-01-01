@@ -29,7 +29,7 @@ def lastF (cm : Bool) (h l : Binary64) (k : BitVec 64) : Binary64 :=
 
 /-- What a kernel gives for the result `V`: `V` itself, or `1 - V` for `cm`. -/
 def Own (cm : Bool) (r : KR) (V : ℝ) : Prop :=
-  ∃ K : ℤ, (r.2.2.1.toNat : ℤ) = K + 2048 ∧ -1902 ≤ K ∧ K ≤ 1010 ∧ Fin64 r.1 ∧ Fin64 r.2.1 ∧ |val r.2.1| ≤ |val r.1| / 2 ^ 50 ∧ |val r.1| ≤ 2 ^ 900 ∧
+  ∃ K : ℤ, (r.2.2.1.toNat : ℤ) = K + 2048 ∧ -1902 ≤ K ∧ K ≤ 1010 ∧ Fin64 r.1 ∧ Fin64 r.2.1 ∧ |val r.2.1| ≤ |val r.1| / 2 ^ 50 ∧ Hb K (val r.1) ∧
     (cm = false → |(val r.1 + val r.2.1) * 2 ^ K - V| ≤ 699 / 100 / 2 ^ 53 * V + 1 / 2 ^ 1480) ∧
     (cm = true → 1 / 2 ^ 42 ≤ V ∧ |(val r.1 + val r.2.1) * 2 ^ K - (1 - V)| ≤ 71 / 10 / 2 ^ 53 * V + 1 / 2 ^ 1480 ∧
       (|(val r.1 + val r.2.1) * 2 ^ K - (1 - V)| ≤ 699 / 100 / 2 ^ 53 * V + 1 / 2 ^ 1480 ∨ 1 / 3 ≤ V ∧ V ≤ 99 / 200))
@@ -165,7 +165,7 @@ private theorem low8 {z V : ℝ} (V1 : V ≤ (1 + 1 / 2 ^ 40) / 2 ^ 1022) (h : |
   linarith only [h, this, u74 V, (by norm_num : (86 : ℝ) / 10 / 2 ^ 53 * ((1 + 1 / 2 ^ 40) / 2 ^ 1022) + 3 / 2 ^ 1074 ≤ 8 * (1 / 2 ^ 1074))]
 
 private theorem last0 {r : KR} {V : ℝ} (h : Own false r V) (V0 : 0 ≤ V) (V1 : V ≤ 3 / 2) : Near8 (lastF false r.1 r.2.1 r.2.2.1) V := by
-  obtain ⟨K, hk, k0, k1, fh, fl, sh, big, d, -⟩ := h
+  obtain ⟨K, hk, k0, k1, fh, fl, sh, ⟨big, -⟩, d, -⟩ := h
   have d := d rfl
   have K0 : (0 : ℝ) < 2 ^ K := zpow_pos (by norm_num) K
   have e80 : (1 : ℝ) / 2 ^ 1480 ≤ 1 / 1000 * (1 / 2 ^ 1074) := by norm_num
@@ -235,7 +235,7 @@ private theorem last0 {r : KR} {V : ℝ} (h : Own false r V) (V0 : 0 ≤ V) (V1 
       linarith only [this, uV V V0, u74 V, e80]
 
 private theorem last1 {r : KR} {V : ℝ} (h : Own true r V) (V1 : V ≤ 3 / 2) : Near8 (lastF true r.1 r.2.1 r.2.2.1) V := by
-  obtain ⟨K, hk, k0, k1, fh, fl, sh, big, -, d⟩ := h
+  obtain ⟨K, hk, k0, k1, fh, fl, sh, ⟨big, -⟩, -, d⟩ := h
   obtain ⟨V0, d, o⟩ := d rfl
   have K0 : (0 : ℝ) < 2 ^ K := zpow_pos (by norm_num) K
   have Vp : 0 < V := lt_of_lt_of_le (by positivity) V0

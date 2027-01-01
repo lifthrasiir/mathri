@@ -4,6 +4,7 @@ The series path of the kernel: `D·S_0` as `(v.1 + v.2)·2^K` within `6.31` unit
 module
 
 public import Mathri.Special.BetaincReg.F64.KerF
+public import Mathri.Special.BetaincReg.F64.Head
 import Mathri.Special.BetaincReg.F64.Lim
 import Mathlib.Tactic
 
@@ -28,6 +29,17 @@ theorem inc_scaled {A B z : ℝ} (t : Bool) (hA : 1 ≤ A) (hB : 0 < B) (B8 : B 
   · rw [mul_comm z]
     exact inc_tiny hA hB B8 h0 (s300_one _) (by rw [mul_comm _ z]; exact ht rfl)
 
+/-- **The slope with a scaled `y`.** -/
+theorem dn_scaled {A B z s : ℝ} (hA : 0 < A) (hB : 0 < B) (h0 : 0 < z) (s1 : 1 ≤ s) (h1 : z * s < 1) : dn B A (z * s) / s ^ B ≤ dn B A z := by
+  have s0 : 0 < s := by linarith only [s1]
+  have p := Real.rpow_pos_of_pos s0 B
+  have zs : z ≤ z * s := le_mul_of_one_le_right h0.le s1
+  have g := ProbabilityTheory.beta_pos hB hA
+  unfold dn
+  rw [Real.mul_rpow h0.le s0.le, div_right_comm, show z ^ B * s ^ B * (1 - z * s) ^ A / s ^ B = z ^ B * (1 - z * s) ^ A by field_simp]
+  refine div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left ?_ (Real.rpow_pos_of_pos h0 _).le) g.le
+  exact Real.rpow_le_rpow (by linarith only [h1]) (by linarith only [zs]) hA.le
+
 theorem kerP_spec (b t : Bool) {A z : ℝ} {ap yp D : Pair} {B : Binary64} {c : ℕ} {G : ℝ} {K : ℤ} (hc : c < 8) (cB : c ≤ val B) (Bc : val B < c + 1)
     (ha : Dw 0 ap A) (na : Nm ap)
     (hA : 8 ≤ A) (hA' : A ≤ 2 ^ 835) (fB : Fin64 B) (h1 : 1 ≤ val B) (z0 : 0 < z) (z1 : z < 1) (hy : 1 / 2 ^ 888 ≤ z * s300 t)
@@ -35,17 +47,19 @@ theorem kerP_spec (b t : Bool) {A z : ℝ} {ap yp D : Pair} {B : Binary64} {c : 
     (h : 2 * (A + (val B - 1) / 2) * (z * s300 t) ≤ val B * (1 + 1 / 2 ^ 40) * (2 - z * s300 t)) (ht : t = true → A * (z * s300 t) ≤ 1 / 2 ^ 290)
     (hD : Da ((ggRho c + 40) / 1000 / 2 ^ 53 * G) D G) (G0 : 1 / 2 ^ 19 ≤ G) (G1 : G ≤ 2 ^ 5)
     (hG : G * 2 ^ K = (1 - z * s300 t) ^ A * z ^ val B * Real.Gamma (A + val B) / (Real.Gamma A * Real.Gamma (1 + val B))) :
-    Fin64 (pMul b D (seF b ap B yp)).1 ∧ Fin64 (pMul b D (seF b ap B yp)).2 ∧ Nm (pMul b D (seF b ap B yp)) ∧ |val (pMul b D (seF b ap B yp)).1| ≤ 2 ^ 900 ∧
+    Fin64 (pMul b D (seF b ap B yp)).1 ∧ Fin64 (pMul b D (seF b ap B yp)).2 ∧ Nm (pMul b D (seF b ap B yp)) ∧ Hb K (val (pMul b D (seF b ap B yp)).1) ∧
       |(val (pMul b D (seF b ap B yp)).1 + val (pMul b D (seF b ap B yp)).2) * 2 ^ K - betainc (val B) A z| ≤ 631 / 100 / 2 ^ 53 * betainc (val B) A z ∧
       |(val (pMul b D (seF b ap B yp)).1 + val (pMul b D (seF b ap B yp)).2) * 2 ^ K - betainc (val B) A z| ≤ 631 / 100 / 2 ^ 53 * (1 - betainc (val B) A z) ∧
-        1 / 2 ^ 40 ≤ 1 - betainc (val B) A z := by
+        1 / 2 ^ 40 ≤ 1 - betainc (val B) A z ∧
+      |(val (pMul b D (seF b ap B yp)).1 + val (pMul b D (seF b ap B yp)).2) * 2 ^ K - betainc (val B) A z| ≤ 401 / 100 / 2 ^ 53 * dn (val B) A z ∧
+        betainc (val B) A z ≤ 14 * dn (val B) A z := by
   have A0 : 0 < A := by linarith only [hA]
   have Bp : 0 < val B := by linarith only [h1]
   have c0 := s300_pos t
   have c1 := s300_one t
   have cb := Real.rpow_pos_of_pos c0 (val B)
   have c8 : (c : ℝ) + 1 ≤ 8 := by exact_mod_cast hc
-  obtain ⟨κ, k0, k1, d, n, s13, k6, hk⟩ := seJ_spec b hc cB Bc ha na hA hA' fB h1 hy hyp ny h hD G0 G1
+  obtain ⟨κ, k0, k1, d, n, s13, k6, k4, hk⟩ := seJ_spec b hc cB Bc ha na hA hA' fB h1 hy hyp ny h hD G0 G1
   have eT : G * (2 ^ K * s300 t ^ val B) = srT A (val B) (z * s300 t) := by
     rw [← mul_assoc, hG, srT_eq A0 Bp, Real.mul_rpow z0.le c0.le]; ring
   obtain ⟨i1, i2⟩ := hk _ eT
@@ -69,7 +83,35 @@ theorem kerP_spec (b t : Bool) {A z : ℝ} {ap yp D : Pair} {B : Binary64} {c : 
   have m3 := mul_le_mul_of_nonneg_right q I0
   have kI := mul_nonneg k0 I0
   have m4 := mul_le_mul_of_nonneg_right q kI
-  refine ⟨d.fh, d.fl, n, ?_, ?_, ?_⟩
+  -- against the slope
+  have pd := dn_scaled A0 Bp z0 c1 (by
+    cases t
+    · have : s300 false = 1 := by simp [s300]
+      rw [this, mul_one]; exact z1
+    · have := mul_le_mul_of_nonneg_right hA (mul_pos z0 c0).le
+      linarith only [this, ht rfl, mul_pos z0 c0, (by norm_num : (1 : ℝ) / 2 ^ 290 ≤ 1)])
+  have y01 : 0 < z * s300 t := mul_pos z0 c0
+  have pd0 := dn_pos (a := val B) (b := A) Bp A0 z0 z1
+  have eS : betainc (val B) A (z * s300 t) / s300 t ^ val B = srS A (val B) (z * s300 t) 0 * (dn (val B) A (z * s300 t) / s300 t ^ val B) / val B := by
+    rw [← i1, mul_right_comm, eT, srT]; ring
+  have S0 : 0 ≤ srS A (val B) (z * s300 t) 0 := by
+    unfold srS
+    exact tsum_nonneg fun i => Finset.prod_nonneg fun j _ => (srr_pos A0 Bp y01 _).le
+  have g4 : κ * (betainc (val B) A (z * s300 t) / s300 t ^ val B) ≤ 4 * dn (val B) A z := by
+    rw [eS]
+    have e : κ * (srS A (val B) (z * s300 t) 0 * (dn (val B) A (z * s300 t) / s300 t ^ val B) / val B) =
+      κ * srS A (val B) (z * s300 t) 0 / val B * (dn (val B) A (z * s300 t) / s300 t ^ val B) := by ring
+    rw [e]
+    have h1 : κ * srS A (val B) (z * s300 t) 0 / val B ≤ 4 := (div_le_iff₀ Bp).2 k4
+    exact (mul_le_mul_of_nonneg_left pd (div_nonneg (mul_nonneg k0 S0) Bp.le)).trans (mul_le_mul_of_nonneg_right h1 pd0.le)
+  have g14 : betainc (val B) A z ≤ 14 * dn (val B) A z := by
+    have h1 : srS A (val B) (z * s300 t) 0 / val B ≤ 13 := (div_le_iff₀ Bp).2 (by linarith only [s13, h1])
+    have h2 := (mul_le_mul_of_nonneg_left pd (div_nonneg S0 Bp.le)).trans (mul_le_mul_of_nonneg_right h1 pd0.le)
+    have e : srS A (val B) (z * s300 t) 0 / val B * (dn (val B) A (z * s300 t) / s300 t ^ val B) = betainc (val B) A (z * s300 t) / s300 t ^ val B := by rw [eS]; ring
+    rw [e] at h2
+    linarith only [h2, (abs_le.1 near).1, m3, I0, (by norm_num : (1 : ℝ) / 2 ^ 70 ≤ 1 / 100), mul_le_mul_of_nonneg_right (by norm_num : (1 : ℝ) / 2 ^ 70 ≤ 1 / 100) I0]
+  refine ⟨d.fh, d.fl, n, ?_, ?_, (fun q : _ ∧ _ => ⟨q.1, q.2, by
+    linarith only [fin, g4, g14, m3, pd0, mul_le_mul_of_nonneg_right (by norm_num : (14 : ℝ) / 2 ^ 70 ≤ 1 / 1000 / 2 ^ 53) pd0.le], g14⟩) ?_⟩
   · have p0 : 0 < z * s300 t := mul_pos z0 c0
     have pz : z * s300 t < 1 := by
       by_contra k
@@ -79,8 +121,9 @@ theorem kerP_spec (b t : Bool) {A z : ℝ} {ap yp D : Pair} {B : Binary64} {c : 
     have o := srS_one A0 Bp p0 pz 0
     have S0 : 0 < G * srS A (val B) (z * s300 t) 0 := mul_pos (lt_of_lt_of_le (by positivity) G0) (by linarith only [o])
     have S1 : G * srS A (val B) (z * s300 t) 0 ≤ 2 ^ 5 * 13 := mul_le_mul G1 s13 (by linarith only [o]) (by positivity)
-    refine d.big ?_ (by rw [abs_of_pos S0]; exact S1.trans (by norm_num))
-    rw [abs_of_pos S0]; exact mul_le_of_le_one_left S0.le (by linarith only [k1])
+    have S2 : 1 / 2 ^ 19 * 1 ≤ G * srS A (val B) (z * s300 t) 0 := mul_le_mul G0 o zero_le_one ((by positivity : (0 : ℝ) ≤ 1 / 2 ^ 19).trans G0)
+    refine d.hb ?_ (by rw [abs_of_pos S0]; exact le_trans (by norm_num) S2) (by rw [abs_of_pos S0]; exact S1.trans (by norm_num)) K
+    rw [abs_of_pos S0]; exact mul_le_mul_of_nonneg_right (by linarith only [k1]) S0.le
   · linarith only [fin, m1, m2, m3, m4, I0]
   · cases t
     · have s1 : s300 false = 1 := by simp [s300]

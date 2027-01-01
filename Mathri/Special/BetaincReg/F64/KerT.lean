@@ -5,6 +5,7 @@ The table path and the fraction path of the kernel from the start of the recurre
 module
 
 public import Mathri.Special.BetaincReg.F64.KerF
+public import Mathri.Special.BetaincReg.F64.Head
 public import Mathri.Special.BetaincReg.F64.Down
 import Mathlib.Tactic
 
@@ -75,7 +76,7 @@ theorem dnR_spec (b : Bool) {β B : Binary64} {y yA : Pair} {F : Pair × Pair} {
 /-- **The product with the front factor.** -/
 theorem kerT_spec (b : Bool) {f G I εd εf : ℝ} {D p : Pair} {K : ℤ} (hD : Da (εd * G) D G) (G0 : 1 / 2 ^ 19 ≤ G) (G1 : G ≤ 2 ^ 5) (hf : Da (εf * f) p f)
     (d0 : 0 ≤ εd) (d1 : εd ≤ 2 / 2 ^ 53) (e0 : 0 ≤ εf) (e1 : εf ≤ 7 / 2 ^ 53) (f1 : f ≤ 2 ^ 70) (B0 : 1 / 2 ^ 812 ≤ f) (hI : G * f * 2 ^ K = I) :
-    Fin64 (pMul b D p).1 ∧ Fin64 (pMul b D p).2 ∧ Nm (pMul b D p) ∧ |val (pMul b D p).1| ≤ 2 ^ 900 ∧
+    Fin64 (pMul b D p).1 ∧ Fin64 (pMul b D p).2 ∧ Nm (pMul b D p) ∧ Hb K (val (pMul b D p).1) ∧
       |(val (pMul b D p).1 + val (pMul b D p).2) * 2 ^ K - I| ≤ (εd + εf + 1 / 2 ^ 80) * I := by
   have b1 : (1 : ℝ) / 2 ^ 40 ≤ 1 / 2 ^ 19 := one_div_le_one_div_of_le (by positivity) (pow_le_pow_right₀ (by norm_num) (by norm_num))
   have b2 : (2 : ℝ) ^ 5 ≤ 2 ^ 440 := pow_le_pow_right₀ (by norm_num) (by norm_num)
@@ -85,10 +86,11 @@ theorem kerT_spec (b : Bool) {f G I εd εf : ℝ} {D p : Pair} {K : ℤ} (hD : 
   have K0 : (0 : ℝ) < 2 ^ K := zpow_pos (by norm_num) K
   have P0 : 0 < G * f := mul_pos (lt_of_lt_of_le (by positivity) G0) (lt_of_lt_of_le (by positivity) B0)
   have P1 : G * f ≤ 2 ^ 5 * 2 ^ 70 := mul_le_mul G1 f1 (lt_of_lt_of_le (by positivity) B0).le (by positivity)
-  have k : εd + εf + εd * εf + 1 / 2 ^ 90 ≤ 1 := by
+  have P2 : 1 / 2 ^ 19 * (1 / 2 ^ 812) ≤ G * f := mul_le_mul G0 B0 (by positivity) ((by positivity : (0 : ℝ) ≤ 1 / 2 ^ 19).trans G0)
+  have k : εd + εf + εd * εf + 1 / 2 ^ 90 ≤ 1 / 2 := by
     have := mul_le_mul d1 e1 e0 (by positivity)
-    linarith only [this, d1, e1, (by norm_num : 2 / 2 ^ 53 * (7 / 2 ^ 53) + (9 : ℝ) / 2 ^ 53 + 1 / 2 ^ 90 ≤ 1)]
-  refine ⟨m.fh, m.fl, n, m.big (by rw [abs_of_pos P0]; exact mul_le_of_le_one_left P0.le k) (by rw [abs_of_pos P0]; exact P1.trans (by norm_num)), ?_⟩
+    linarith only [this, d1, e1, (by norm_num : 2 / 2 ^ 53 * (7 / 2 ^ 53) + (9 : ℝ) / 2 ^ 53 + 1 / 2 ^ 90 ≤ 1 / 2)]
+  refine ⟨m.fh, m.fl, n, m.hb (by rw [abs_of_pos P0]; exact mul_le_mul_of_nonneg_right k P0.le) (by rw [abs_of_pos P0]; exact le_trans (by norm_num) P2) (by rw [abs_of_pos P0]; exact P1.trans (by norm_num)) K, ?_⟩
   rw [← hI, ← sub_mul, abs_mul, abs_of_pos K0, ← mul_assoc]
   refine mul_le_mul_of_nonneg_right (m.err.trans (mul_le_mul_of_nonneg_right ?_ P0.le)) K0.le
   have := mul_le_mul d1 e1 e0 (by positivity)

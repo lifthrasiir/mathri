@@ -121,8 +121,12 @@ theorem w_sum (h : KIn true a B ap y x yx A X) (p : KPre b B ap y R A X) (ht : k
   rw [ev] at m
   have V0 := betainc_nonneg (a := val a) (b := val B) h.a0 p.B0 p.X0.le x1.le
   refine ⟨0, k0, by norm_num, by norm_num, m.fh, m.fl, m.sh, ?_, ?_, fun c => absurd c (by decide)⟩
-  · refine m.big ?_ ?_ <;> rw [abs_of_nonneg V0]
-    · exact mul_le_of_le_one_left V0 (by norm_num)
+  · refine m.hb ?_ ?_ ?_ _ <;> rw [abs_of_nonneg V0]
+    · exact mul_le_mul_of_nonneg_right (by norm_num) V0
+    · have s0 := (by have := p.B0; positivity : (0 : ℝ) ≤ val B / 2 ^ 18).trans (s8V_low h.a0 a8 p.B0 h.B8.le p.X0)
+      have := mul_nonneg (mul_nonneg ((by positivity : (0 : ℝ) ≤ 1 / 2 ^ 19).trans g0) s0) (zpow_pos (by norm_num : (0 : ℝ) < 2) K).le
+      rw [← ev]
+      linarith only [this, W0, (by norm_num : (1 : ℝ) / 2 ^ 890 ≤ 1 / 2 ^ 855)]
     · exact (betainc_le_one h.a0 p.B0 p.X0.le x1.le).trans (one_le_pow₀ (by norm_num))
   rw [zpow_zero, mul_one]
   linarith only [m.err, V0, (by positivity : (0 : ℝ) < 1 / 2 ^ 1500)]
@@ -155,7 +159,7 @@ theorem w_ser (h : KIn true a B ap y x yx A X) (p : KPre b B ap y R A X) (eR : R
     have l : (A + (val B - 1) / 2) * (1 - X) = rR0 A (val B) X * (1 + X) / 2 := p.lY
     have := mul_le_mul_of_nonneg_right r1 (by linarith only [p.X0] : 0 ≤ 1 + X)
     linarith only [l, this]
-  obtain ⟨κ, κ0, κ1, q, -, -, -, hq⟩ := seJ_spec b c8 cB Bc h.hap h.nap h.A8 (h.A1.trans (pow_le_pow_right₀ (by norm_num) (by norm_num))) h.fB B1
+  obtain ⟨κ, κ0, κ1, q, -, -, -, -, hq⟩ := seJ_spec b c8 cB Bc h.hap h.nap h.A8 (h.A1.trans (pow_le_pow_right₀ (by norm_num) (by norm_num))) h.fB B1
     (le_trans (by norm_num) (h.yb rfl)) (hy.mono (by norm_num)) ny hr d g0 g1
   obtain ⟨hI, hκ⟩ := hq (2 ^ K * X ^ 8) (by rw [← e2]; ring)
   obtain ⟨S, eS⟩ : ∃ S, S = srS A (val B) (1 - X) 0 := ⟨_, rfl⟩
@@ -240,7 +244,10 @@ theorem q_both (hSt : StOn St (4998 / 10000) 1505 eSt) (h : KIn true a B ap y x 
     (hP : (if 1 < val B then val B else 1 / 2) < val R) (eys : ys = pSd y (w300 (kt R))) {D : Binary64 × Binary64 × BitVec 64} {K : ℤ} {G : ℝ}
       (hD : FrOK a B R A X D K G) :
     KOK false ((pMul b (D.1, D.2.1) (pAd2 (s8F b (t2s a B) a B x) (pMul b (kF b St B ap ys x yx) (x8P b x)))).1,
-      (pMul b (D.1, D.2.1) (pAd2 (s8F b (t2s a B) a B x) (pMul b (kF b St B ap ys x yx) (x8P b x)))).2, D.2.2, false) (betainc (val a) (val B) X) := by
+      (pMul b (D.1, D.2.1) (pAd2 (s8F b (t2s a B) a B x) (pMul b (kF b St B ap ys x yx) (x8P b x)))).2, D.2.2, false) (betainc (val a) (val B) X) ∧
+    KS (1 / 2 ^ 1500) ((pMul b (D.1, D.2.1) (pAd2 (s8F b (t2s a B) a B x) (pMul b (kF b St B ap ys x yx) (x8P b x)))).1,
+      (pMul b (D.1, D.2.1) (pAd2 (s8F b (t2s a B) a B x) (pMul b (kF b St B ap ys x yx) (x8P b x)))).2, D.2.2, false) (betainc (val a) (val B) X)
+        (121 / 100 * betainc (val a) (val B) X + 57 / 10 * betainc A (val B) X) := by
   obtain ⟨c8, -, -, -, -⟩ := cR_spec h.fB p.B0 h.B8
   obtain ⟨k1, k2, k3, g0, g1, d, e⟩ := hD
   have ht := bo_kt h p eR
@@ -253,12 +260,12 @@ theorem q_both (hSt : StOn St (4998 / 10000) 1505 eSt) (h : KIn true a B ap y x 
   rw [eR] at p eys hP
   obtain ⟨f, q, f0, f1, f2, f3, df, nf, hI, q0, q1, -⟩ := kF_spec b hSt h p eys hP
   obtain ⟨Z, z1, z2, z3, z4⟩ := x8P_spec b h.hx p.X0 x1.le
-  obtain ⟨m, nm⟩ := bothT_spec b (e := q + 1 / 2 ^ 16) d (by positivity) (by linarith only [rh]) g0 g1 s1 h.B0 (s8V_low h.a0 a8 p.B0 h.B8.le p.X0) s3
+  obtain ⟨m, nm, m2⟩ := bothT_spec b (e := q + 1 / 2 ^ 16) d (by positivity) (by linarith only [rh]) g0 g1 s1 h.B0 (s8V_low h.a0 a8 p.B0 h.B8.le p.X0) s3
     (df.mono (mul_le_mul_of_nonneg_right (by linarith only) f0.le)) (by positivity) (by linarith only [q1]) f0 f3 f2 z1 (lt_of_lt_of_le (by positivity) z2) z3 p.X0 z4
   have K0 : (0 : ℝ) < 2 ^ K := zpow_pos (by norm_num) K
   have ev : G * (s8V (val a) (val B) X + f * X ^ 8) * 2 ^ K = betainc (val a) (val B) X := by rw [e1, ← hI, ← e2]; ring
   have V0 := betainc_nonneg (a := val a) (b := val B) h.a0 p.B0 p.X0.le x1.le
-  refine ⟨K, k1, k2, by omega, m.fh, m.fl, m.sh, ?_, ?_, fun c => absurd c (by decide)⟩
+  refine ⟨⟨K, k1, k2, by omega, m.fh, m.fl, m.sh, ?_, ?_, fun c => absurd c (by decide)⟩, fun K' h' => ?_⟩
   · have X8 : X ^ 8 ≤ 1 := pow_le_one₀ p.X0.le x1.le
     have s0 : 0 < s8V (val a) (val B) X := lt_of_lt_of_le (mul_pos p.B0 (by positivity)) (s8V_low h.a0 a8 p.B0 h.B8.le p.X0)
     have g : 0 < G := lt_of_lt_of_le (by positivity) g0
@@ -266,13 +273,26 @@ theorem q_both (hSt : StOn St (4998 / 10000) 1505 eSt) (h : KIn true a B ap y x 
     have W0 : 0 ≤ G * (s8V (val a) (val B) X + f * X ^ 8) := mul_nonneg g.le (by linarith only [s0, fX])
     have W1 : G * (s8V (val a) (val B) X + f * X ^ 8) ≤ 2 ^ 5 * (2 ^ 42 + 2 ^ 70 * 1) :=
       mul_le_mul g1 (add_le_add s3 (mul_le_mul f2 X8 (pow_nonneg p.X0.le 8) (by positivity))) (by linarith only [s0, fX]) (by positivity)
-    refine m.big ?_ ?_ <;> rw [abs_of_nonneg W0]
-    · exact mul_le_of_le_one_left W0 (by linarith only [rh, q1])
+    refine m.hb ?_ ?_ ?_ _ <;> rw [abs_of_nonneg W0]
+    · exact mul_le_mul_of_nonneg_right (by linarith only [rh, q1]) W0
+    · have l1 := s8V_low h.a0 a8 p.B0 h.B8.le p.X0
+      have := mul_le_mul g0 (by linarith only [l1, fX, h.B0] : 1 / 2 ^ 780 / 2 ^ 18 ≤ s8V (val a) (val B) X + f * X ^ 8) (by positivity) g.le
+      exact le_trans (by norm_num) this
     · exact W1.trans (by norm_num)
-  have me := mul_le_mul_of_nonneg_right m.err K0.le
-  rw [← abs_of_pos K0, ← abs_mul, abs_of_pos K0, sub_mul, mul_assoc (((ggRho (cN B) + 40) / 1000 + (q + 1 / 2 ^ 16) + 1 / 2 ^ 10) / 2 ^ 53), ev] at me
-  have := mul_le_mul_of_nonneg_right (by linarith only [rh, q1] : ((ggRho (cN B) + 40) / 1000 + (q + 1 / 2 ^ 16) + 1 / 2 ^ 10) / 2 ^ 53 ≤ 679 / 100 / 2 ^ 53) V0
-  linarith only [me, this, (by positivity : (0 : ℝ) < 1 / 2 ^ 1500)]
+  · have me := mul_le_mul_of_nonneg_right m.err K0.le
+    rw [← abs_of_pos K0, ← abs_mul, abs_of_pos K0, sub_mul, mul_assoc (((ggRho (cN B) + 40) / 1000 + (q + 1 / 2 ^ 16) + 1 / 2 ^ 10) / 2 ^ 53), ev] at me
+    have := mul_le_mul_of_nonneg_right (by linarith only [rh, q1] : ((ggRho (cN B) + 40) / 1000 + (q + 1 / 2 ^ 16) + 1 / 2 ^ 10) / 2 ^ 53 ≤ 679 / 100 / 2 ^ 53) V0
+    linarith only [me, this, (by positivity : (0 : ℝ) < 1 / 2 ^ 1500)]
+  · have eK : K' = K := by have := k1.symm.trans h'; omega
+    rw [eK]
+    have me := mul_le_mul_of_nonneg_right m2.err K0.le
+    have e8 : G * (f * X ^ 8) * 2 ^ K = betainc A (val B) X := by rw [← hI, ← e2]; ring
+    have I8 := betainc_nonneg (a := A) (b := val B) (by linarith only [h.A8]) p.B0 p.X0.le x1.le
+    rw [← abs_of_pos K0, ← abs_mul, abs_of_pos K0, sub_mul, ev, show ∀ r e : ℝ, (r * (G * (s8V (val a) (val B) X + f * X ^ 8)) + e * (G * (f * X ^ 8))) / 2 ^ 53 * 2 ^ K =
+      (r * (G * (s8V (val a) (val B) X + f * X ^ 8) * 2 ^ K) + e * (G * (f * X ^ 8) * 2 ^ K)) / 2 ^ 53 by intros; ring, ev, e8] at me
+    have a1 := mul_le_mul_of_nonneg_right (by linarith only [rh] : (ggRho (cN B) + 40 : ℝ) / 1000 + 1 / 2 ^ 10 ≤ 121 / 100) V0
+    have a2 := mul_le_mul_of_nonneg_right (by linarith only [q1] : q + 1 / 2 ^ 16 ≤ 57 / 10) I8
+    linarith only [me, a1, a2, (by positivity : (0 : ℝ) < 1 / 2 ^ 1500)]
 
 /-- Exponents below the format. -/
 theorem q_both0 (hSt : StOn St (4998 / 10000) 1505 eSt) (h : KIn true a B ap y x yx A X) (p : KPre b B ap y R A X) (eR : R = (lamP ap B).1 * yx)

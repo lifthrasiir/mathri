@@ -228,10 +228,71 @@ private theorem one_big {Q : Binary64} {q : ℝ} (fQ : Fin64 Q) (hQ : |val Q - q
   norm_num at hF k2 k5 t3 t0 ⊢
   linarith only [hF, k2, k5, t3, t0, b, c, q0]
 
+/-- Just below `-1/2`, where a rounding can take a quotient. -/
+private theorem one_low {Q : Binary64} {q : ℝ} (fQ : Fin64 Q) (hQ : |val Q - q| ≤ 3 / 2 ^ 52 * |q| + 1 / 2 ^ 930)
+    (h1 : -(51 / 100) ≤ val Q) (h2 : val Q ≤ -(1 / 2)) :
+    Fin64 (logF true Q Q) ∧ |val (logF true Q Q) - Real.log (1 + q)| ≤ 1150 / 2 ^ 52 * |q| + 1 / 2 ^ 920 := by
+  have η1 : η ≤ 1 / 2 ^ 100 := by norm_num [η]
+  have u0 : u = 1 / 2 ^ 53 := by norm_num [u]
+  have t2 : (1 : ℝ) / 2 ^ 930 ≤ 1 / 2 ^ 100 := one_div_le_one_div_of_le (by positivity) (pow_le_pow_right₀ (by norm_num) (by norm_num))
+  have t3 : (1 : ℝ) / 2 ^ 1060 ≤ 1 / 2 ^ 100 := one_div_le_one_div_of_le (by positivity) (pow_le_pow_right₀ (by norm_num) (by norm_num))
+  have t0 : (0 : ℝ) < 1 / 2 ^ 920 := by positivity
+  obtain ⟨fO, vO⟩ := cN_spec (n := 1) (by norm_num)
+  rw [Nat.cast_one] at vO
+  have big' : ∀ {z : ℝ}, |z| ≤ 4 → |z| ≤ 2 ^ (1023 : ℤ) := fun h => h.trans (by
+    rw [show (1023 : ℤ) = ((1023 : ℕ) : ℤ) by norm_num, zpow_natCast]
+    exact le_trans (by norm_num : (4 : ℝ) ≤ 2 ^ 2) (pow_le_pow_right₀ (by norm_num) (by norm_num)))
+  have r : ∀ {z : ℝ}, |z| ≤ 1 → |Model.roundAt fmt z - z| ≤ 1 / 2 ^ 52 := fun {z} hz => by
+    have E := roundAt_err z
+    rw [u0] at E; norm_num at η1 ⊢; linarith only [E, η1, hz]
+  have fG : Fin64 (cN 1 + Q) := add_fin fO fQ (big' (by rw [vO, abs_le]; constructor <;> linarith only [h1, h2]))
+  have eG := r (z := 1 + val Q) (by rw [abs_le]; constructor <;> linarith only [h1, h2])
+  rw [← vO, ← add_val fG, vO] at eG
+  have eG := abs_le.1 eG
+  norm_num at eG
+  have fG1 : Fin64 (cN 1 + Q - cN 1) := sub_fin fG fO (big' (by rw [vO, abs_le]; constructor <;> linarith only [h1, h2, eG.1, eG.2]))
+  have e1 := r (z := val (cN 1 + Q) - 1) (by rw [abs_le]; constructor <;> linarith only [h1, h2, eG.1, eG.2])
+  rw [← vO, ← sub_val fG1, vO] at e1
+  have e1 := abs_le.1 e1
+  norm_num at e1
+  have fL : Fin64 (Q - (cN 1 + Q - cN 1)) := sub_fin fQ fG1 (big' (by rw [abs_le]; constructor <;> linarith only [h1, h2, eG.1, eG.2, e1.1, e1.2]))
+  have e2 := r (z := val Q - val (cN 1 + Q - cN 1)) (by rw [abs_le]; constructor <;> linarith only [h1, h2, eG.1, eG.2, e1.1, e1.2])
+  rw [← sub_val fL] at e2
+  have e2 := abs_le.1 e2
+  norm_num at e2
+  have G0 : 48 / 100 ≤ val (cN 1 + Q) := by linarith only [eG.1, h1]
+  have l : |val (Q - (cN 1 + Q - cN 1))| ≤ 3 / 2 ^ 52 := by norm_num; rw [abs_le]; constructor <;> linarith only [eG.1, eG.2, e1.1, e1.2, e2.1, e2.2]
+  obtain ⟨F, k⟩ := lgF_near' fG fL (le_trans (le_trans (one_div_le_one_div_of_le (by positivity) (pow_le_pow_right₀ (by norm_num) (by norm_num : 2 ≤ 1010))) (by norm_num)) G0)
+    (l.trans (le_trans (by norm_num) G0))
+  have e : logF true Q Q = lgF (cN 1 + Q) (Q - (cN 1 + Q - cN 1)) := by simp only [logF, ite_true]
+  rw [e]
+  refine ⟨F, ?_⟩
+  have gp : 0 < val (cN 1 + Q) := by linarith only [G0]
+  have d : |val (Q - (cN 1 + Q - cN 1)) / val (cN 1 + Q)| ≤ 7 / 2 ^ 52 := by
+    rw [abs_div, abs_of_pos gp, div_le_iff₀ gp]; norm_num at l ⊢; linarith only [l, G0]
+  have hq := abs_le.1 hQ
+  have qb : |q| ≤ 6 / 10 ∧ 49 / 100 ≤ |q| := by
+    have q0 : q < 0 := by
+      by_contra c; rw [abs_of_nonneg (not_lt.1 c)] at hq; norm_num at hq t2; linarith only [hq.1, h2, not_lt.1 c, t2]
+    rw [abs_of_neg q0] at hq ⊢
+    norm_num at hq t2
+    constructor <;> linarith only [hq.1, hq.2, h1, h2, t2]
+  have lG := log_lip (m := 48 / 100) (s := val (cN 1 + Q)) (t := 1) (by norm_num) G0 (by norm_num)
+  rw [Real.log_one, sub_zero] at lG
+  have lG' : |Real.log (val (cN 1 + Q))| ≤ 11 / 10 := lG.trans (by
+    rw [div_le_iff₀ (by norm_num), abs_le]; norm_num; constructor <;> linarith only [eG.1, eG.2, h1, h2])
+  have q1 : 48 / 100 ≤ 1 + q := by norm_num at hq t2; linarith only [hq.2, h1, t2, qb.1]
+  have lq := log_lip (m := 48 / 100) (s := val (cN 1 + Q)) (t := 1 + q) (by norm_num) G0 q1
+  have lq' : |Real.log (val (cN 1 + Q)) - Real.log (1 + q)| ≤ 8 / 2 ^ 52 := lq.trans (by
+    rw [div_le_iff₀ (by norm_num), abs_le]; norm_num at hq t2 ⊢; constructor <;> linarith only [eG.1, eG.2, hq.1, hq.2, t2, qb.1])
+  have A := abs_le.1 k; have B := abs_le.1 d; have C := abs_le.1 lq'
+  norm_num at A B C t3 lG' d t0 ⊢
+  rw [abs_le]; constructor <;> linarith only [A.1, A.2, B.1, B.2, C.1, C.2, t3, lG', d, qb.2, t0]
+
 /-- **The logarithm.** -/
-theorem logF_near {g : Bool} {Q P : Binary64} {h : ℝ}
-    (h1 : g = true → Fin64 Q ∧ |val Q - (h - 1)| ≤ 3 / 2 ^ 52 * |h - 1| + 1 / 2 ^ 930 ∧ -(1 / 2) ≤ val Q ∧ val Q ≤ 2 ^ 300)
-    (h2 : g = false → Nr 5 P h ∧ 1 / 2 ^ 390 ≤ h ∧ h ≤ 2 ^ 390) :
+theorem logF_near' {g : Bool} {Q P : Binary64} {h : ℝ}
+    (h1 : g = true → Fin64 Q ∧ |val Q - (h - 1)| ≤ 3 / 2 ^ 52 * |h - 1| + 1 / 2 ^ 930 ∧ -(51 / 100) ≤ val Q ∧ val Q ≤ 2 ^ 300)
+    (h2 : g = false → Nr 5 P h ∧ 1 / 2 ^ 1005 ≤ h ∧ h ≤ 2 ^ 390) :
     Fin64 (logF g Q P) ∧ |val (logF g Q P) - Real.log h| ≤
       281 / 2 ^ 52 * |Real.log h| + (if g then 1150 / 2 ^ 52 * |h - 1| else 6 / 2 ^ 52) + 1 / 2 ^ 920 := by
   cases g with
@@ -240,8 +301,13 @@ theorem logF_near {g : Bool} {Q P : Binary64} {h : ℝ}
     have e : logF true Q P = logF true Q Q := by simp only [logF, ite_true]
     rw [e]
     simp only [ite_true]
+    rcases le_total (val Q) (-(1 / 2)) with q4 | q4
+    · obtain ⟨F, k⟩ := one_low fQ hQ q1 q4
+      rw [add_sub_cancel] at k
+      refine ⟨F, k.trans ?_⟩
+      have := abs_nonneg (Real.log h); linarith only [this]
     rcases le_total (val Q) (1 / 2) with q3 | q3
-    · obtain ⟨F, k⟩ := one_near fQ hQ q1 q3
+    · obtain ⟨F, k⟩ := one_near fQ hQ q4 q3
       rw [add_sub_cancel] at k
       refine ⟨F, k.trans ?_⟩
       have := abs_nonneg (Real.log h); linarith only [this]
@@ -254,11 +320,11 @@ theorem logF_near {g : Bool} {Q P : Binary64} {h : ℝ}
     have p : 0 < h := lt_of_lt_of_le (by positivity) l1
     have nn := abs_le.1 n.2.2
     norm_num at nn
-    have lo : 1 / 2 ^ 400 ≤ val P := by
-      have t : (1 : ℝ) / 2 ^ 400 = 1 / 2 ^ 10 * (1 / 2 ^ 390) := by norm_num
+    have lo : 1 / 2 ^ 1010 ≤ val P := by
+      have t : (1 : ℝ) / 2 ^ 1010 = 1 / 2 ^ 5 * (1 / 2 ^ 1005) := by norm_num
       rw [t]; linarith only [nn.1, l1, p]
     have P0 : 0 < val P := lt_of_lt_of_le (by positivity) lo
-    obtain ⟨F, k⟩ := lgF_near n.1 f0 lo (by rw [v0, abs_zero]; exact P0.le)
+    obtain ⟨F, k⟩ := lgF_near' n.1 f0 lo (by rw [v0, abs_zero]; exact P0.le)
     have e : logF false Q P = lgF P (cN 0) := by simp only [logF, Bool.false_eq_true, ite_false]
     rw [e]
     refine ⟨F, ?_⟩
@@ -275,5 +341,13 @@ theorem logF_near {g : Bool} {Q P : Binary64} {h : ℝ}
     have t3 : (1 : ℝ) / 2 ^ 1060 ≤ 1 / 2 ^ 80 * (1 / 2 ^ 920) := by norm_num
     have t0 : (0 : ℝ) < 1 / 2 ^ 920 := by positivity
     norm_num at k lp t3 t0 ⊢; linarith only [k, lp, a, b, c, t3, t0]
+
+theorem logF_near {g : Bool} {Q P : Binary64} {h : ℝ}
+    (h1 : g = true → Fin64 Q ∧ |val Q - (h - 1)| ≤ 3 / 2 ^ 52 * |h - 1| + 1 / 2 ^ 930 ∧ -(1 / 2) ≤ val Q ∧ val Q ≤ 2 ^ 300)
+    (h2 : g = false → Nr 5 P h ∧ 1 / 2 ^ 390 ≤ h ∧ h ≤ 2 ^ 390) :
+    Fin64 (logF g Q P) ∧ |val (logF g Q P) - Real.log h| ≤
+      281 / 2 ^ 52 * |Real.log h| + (if g then 1150 / 2 ^ 52 * |h - 1| else 6 / 2 ^ 52) + 1 / 2 ^ 920 :=
+  logF_near' (fun hg => by obtain ⟨a, b, c, d⟩ := h1 hg; exact ⟨a, b, by linarith only [c], d⟩)
+    (fun hg => by obtain ⟨a, b, c⟩ := h2 hg; exact ⟨a, (one_div_le_one_div_of_le (by positivity) (pow_le_pow_right₀ (by norm_num) (by norm_num))).trans b, c⟩)
 
 end Mathri.Special.BetaincReg.F32

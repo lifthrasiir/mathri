@@ -164,7 +164,8 @@ theorem bothW_spec (b : Bool) {w D p : Pair} {k : BitVec 64} {K : ℤ} {E G V W 
 theorem bothT_spec (b : Bool) {D p f x8 : Pair} {G V F B X Z ρ e : ℝ} (hD : Da (ρ / 2 ^ 53 * G) D G) (ρ0 : 0 ≤ ρ) (ρ1 : ρ ≤ 2) (G0 : 1 / 2 ^ 19 ≤ G) (G1 : G ≤ 2 ^ 5)
     (hp : Dw (2 ^ 16) p V) (B0 : 1 / 2 ^ 780 ≤ B) (V0 : B / 2 ^ 18 ≤ V) (V1 : V ≤ 2 ^ 42) (hf : Da (e / 2 ^ 53 * F) f F) (e0 : 0 ≤ e) (e1 : e ≤ 8) (F0 : 0 < F)
     (F1 : F ≤ 2 ^ 64 * B) (F2 : F ≤ 2 ^ 70) (hx : Dw 100 x8 (Z ^ 8)) (Z0 : 0 < Z) (Z1 : Z ≤ 1) (X0 : 0 < X) (h : Z = X ∨ X ≤ 1 / 2 ^ 99 ∧ Z ≤ 1 / 2 ^ 99) :
-    Da ((ρ + e + 1 / 2 ^ 10) / 2 ^ 53 * (G * (V + F * X ^ 8))) (pMul b D (pAd2 p (pMul b f x8))) (G * (V + F * X ^ 8)) ∧ Nm (pMul b D (pAd2 p (pMul b f x8))) := by
+    Da ((ρ + e + 1 / 2 ^ 10) / 2 ^ 53 * (G * (V + F * X ^ 8))) (pMul b D (pAd2 p (pMul b f x8))) (G * (V + F * X ^ 8)) ∧ Nm (pMul b D (pAd2 p (pMul b f x8))) ∧
+      Da (((ρ + 1 / 2 ^ 10) * (G * (V + F * X ^ 8)) + e * (G * (F * X ^ 8))) / 2 ^ 53) (pMul b D (pAd2 p (pMul b f x8))) (G * (V + F * X ^ 8)) := by
   have B' : 0 < B := lt_of_lt_of_le (by positivity) B0
   have V' : 0 < V := lt_of_lt_of_le (by positivity) V0
   have ZZ : 0 < Z ^ 8 := by positivity
@@ -248,11 +249,28 @@ theorem bothT_spec (b : Bool) {D p f x8 : Pair} {G V F B X Z ρ e : ℝ} (hD : D
     rw [abs_of_pos V', abs_of_pos c0]
     have := mul_nonneg e0 V'.le
     linarith only [ec, this, V', c0])
+  have s2 := s.mono (F := (e * (c / (V + c)) + 1 / 2 ^ 14) / 2 ^ 53 * (V + c)) (by
+    rw [abs_of_pos V', abs_of_pos c0, show (e * (c / (V + c)) + 1 / 2 ^ 14) / 2 ^ 53 * (V + c) = e / 2 ^ 53 * c + 1 / 2 ^ 14 / 2 ^ 53 * (V + c) by field_simp]
+    linarith only [ec, V', c0])
+  have w0 : 0 ≤ e * (c / (V + c)) := by positivity
+  have w1 : e * (c / (V + c)) ≤ 8 := by
+    have := mul_le_mul_of_nonneg_left ((div_le_one (by positivity)).2 (by linarith only [V']) : c / (V + c) ≤ 1) e0
+    linarith only [this, e1]
+  obtain ⟨t2, -⟩ := Da.mulR b hD s2 (by positivity) (by positivity) (by linarith only [ρ1]) (by linarith only [w1]) (le_trans (by norm_num) G0)
+    (G1.trans (pow_le_pow_right₀ (by norm_num) (by norm_num))) (by linarith only [c0, V0, B0, (by norm_num : (1 : ℝ) / 2 ^ 840 ≤ 1 / 2 ^ 780 / 2 ^ 18)])
+    (by linarith only [cF, V1, (by norm_num : (2 : ℝ) ^ 71 + 2 ^ 42 ≤ 2 ^ 440)])
   obtain ⟨t, n⟩ := Da.mulR b hD s' (by positivity) (by positivity) (by linarith only [ρ1]) (by linarith only [e1]) (le_trans (by norm_num) G0)
     (G1.trans (pow_le_pow_right₀ (by norm_num) (by norm_num))) (by linarith only [c0, V0, B0, (by norm_num : (1 : ℝ) / 2 ^ 840 ≤ 1 / 2 ^ 780 / 2 ^ 18)])
     (by linarith only [cF, V1, (by norm_num : (2 : ℝ) ^ 71 + 2 ^ 42 ≤ 2 ^ 440)])
   rw [← hc]
-  refine ⟨t.mono (mul_le_mul_of_nonneg_right ?_ (mul_pos (lt_of_lt_of_le (by positivity) G0) (add_pos V' c0)).le), n⟩
+  refine ⟨t.mono (mul_le_mul_of_nonneg_right ?_ (mul_pos (lt_of_lt_of_le (by positivity) G0) (add_pos V' c0)).le), n, t2.mono ?_⟩
+  swap
+  · have g0 : 0 < G := lt_of_lt_of_le (by positivity) G0
+    have m := mul_le_mul (by linarith only [ρ1] : ρ / 2 ^ 53 ≤ 1 / 2 ^ 52) (by linarith only [w1] : (e * (c / (V + c)) + 1 / 2 ^ 14) / 2 ^ 53 ≤ 1 / 2 ^ 49) (by positivity) (by positivity)
+    have m2 := mul_le_mul_of_nonneg_right (by linarith only [m] : ρ / 2 ^ 53 + (e * (c / (V + c)) + 1 / 2 ^ 14) / 2 ^ 53 + ρ / 2 ^ 53 * ((e * (c / (V + c)) + 1 / 2 ^ 14) / 2 ^ 53) + 1 / 2 ^ 90 ≤
+      (ρ + 1 / 2 ^ 10) / 2 ^ 53 + e * (c / (V + c)) / 2 ^ 53) (mul_pos g0 (add_pos V' c0)).le
+    refine m2.trans (le_of_eq ?_)
+    field_simp
   have := mul_le_mul (by linarith only [ρ1] : ρ / 2 ^ 53 ≤ 1 / 2 ^ 52) (by linarith only [e1] : (e + 1 / 2 ^ 14) / 2 ^ 53 ≤ 1 / 2 ^ 49) (by positivity) (by positivity)
   linarith only [this]
 

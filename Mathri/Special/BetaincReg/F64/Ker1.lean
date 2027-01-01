@@ -57,7 +57,7 @@ structure KRaw (bo : Bool) (a B : Binary64) (y x : Pair) (X : ℝ) : Prop where
 /-- `KOK` for the parameters not scaled. -/
 def KOK1 (co : Bool) (r : KR) (V : ℝ) : Prop :=
   ∃ K : ℤ, (r.2.2.1.toNat : ℤ) = K + 2048 ∧ -1902 ≤ K ∧ K ≤ 1010 ∧ Fin64 r.1 ∧ Fin64 r.2.1 ∧ |val r.2.1| ≤ |val r.1| / 2 ^ 50 ∧
-    |val r.1| ≤ 2 ^ 900 ∧
+    Hb K (val r.1) ∧
     |(val r.1 + val r.2.1) * 2 ^ K - V| ≤ 681 / 100 / 2 ^ 53 * V + 1 / 2 ^ 1490 ∧
     (co = true → 1 / 2 ^ 41 ≤ 1 - V ∧ |(val r.1 + val r.2.1) * 2 ^ K - V| ≤ 705 / 100 / 2 ^ 53 * (1 - V) + 1 / 2 ^ 1490 ∧
       (5 / 8 ≤ V → |(val r.1 + val r.2.1) * 2 ^ K - V| ≤ 650 / 100 / 2 ^ 53 * (1 - V) + 1 / 2 ^ 1490))
@@ -386,9 +386,41 @@ private theorem ggG_le {A : ℝ} {B : Binary64} (hA : 8 ≤ A) (fB : Fin64 B) (B
   · obtain ⟨g1, g2, g3, g4, g5, -⟩ := nC_spec true hl (by norm_num) (by norm_num) (by rw [eL]; linarith only [hA, B0])
     exact (ggF_spec true c8 hA fC vC fB B0 cB Bc g1 g2 g4 g5).2.2
 
+/-- The series falls with the second parameter's scaling: `A·y = A'·Y`, `y ≤ Y`. -/
+private theorem srS_mono {A A' B y Y : ℝ} (hA : 0 < A) (hA' : 0 < A') (hB : 0 < B) (h0 : 0 < y) (h1 : y ≤ Y) (hY : Y < 1) (e : A * y = A' * Y) :
+    srS A B y 0 ≤ srS A' B Y 0 := by
+  refine hasSum_le (fun i => ?_) (srS_sum hA hB h0 (h1.trans_lt hY) 0) (srS_sum hA' hB (h0.trans_le h1) hY 0)
+  refine Finset.prod_le_prod₀ (fun j _ => (srr_pos hA hB h0 _).le) fun j _ => ?_
+  unfold srr
+  refine div_le_div_of_nonneg_right ?_ (by positivity)
+  have := mul_le_mul_of_nonneg_left h1 (by positivity : 0 ≤ B + ((0 + j : ℕ) : ℝ))
+  linarith only [this, e]
+
+/-- **The slope for a scaled parameter**, by the values. -/
+private theorem dn_big {A A' B y Y : ℝ} (hA : 0 < A) (hA' : 0 < A') (hB : 0 < B) (B8 : B ≤ 8) (h0 : 0 < y) (h1 : y ≤ Y) (hY : Y < 1) (e : A * y = A' * Y)
+    (h : betainc B A' Y ≤ (1 + 1 / 2 ^ 59) * betainc B A y + 1 / 2 ^ 1600) : dn B A' Y ≤ (1 + 1 / 2 ^ 59) * dn B A y + 1 / 2 ^ 1590 := by
+  have y1 := h1.trans_lt hY
+  have Y0 := h0.trans_le h1
+  have S := srS_mono hA hA' hB h0 h1 hY e
+  have S1 := srS_one hA hB h0 y1 0
+  rw [inc_eq hA' hB Y0 hY, inc_eq hA hB h0 y1] at h
+  have T0 := srT_pos hA hB h0 y1
+  have T0' := srT_pos hA' hB Y0 hY
+  have k : srT A' B Y ≤ (1 + 1 / 2 ^ 59) * srT A B y + 1 / 2 ^ 1600 := by
+    refine le_of_mul_le_mul_right ?_ (by linarith only [S1] : 0 < srS A B y 0)
+    have m := mul_le_mul_of_nonneg_left S T0'.le
+    have n := mul_le_mul_of_nonneg_left S1 (by positivity : (0 : ℝ) ≤ 1 / 2 ^ 1600)
+    linarith only [m, n, h]
+  have e1 : dn B A' Y = srT A' B Y * B := by rw [srT, div_mul_cancel₀ _ hB.ne']
+  have e2 : dn B A y = srT A B y * B := by rw [srT, div_mul_cancel₀ _ hB.ne']
+  rw [e1, e2]
+  have := mul_le_mul_of_nonneg_right k hB.le
+  linarith only [this, B8, (by norm_num : (1 : ℝ) / 2 ^ 1590 = 1024 * (1 / 2 ^ 1600)), (by positivity : (0 : ℝ) < 1 / 2 ^ 1600)]
+
 /-- **The kernel**, one parameter below 8, or both. -/
 theorem ker1_spec {b bo : Bool} {St : StF} (hSt : StOn St (4998 / 10000) 1505 eSt) {a B : Binary64} {y x : Pair} {X : ℝ} (h : KRaw bo a B y x X) :
-    KOK1 (!bo) (ker1 b bo St a B y x) (kV bo (ker1 b bo St a B y x).2.2.2 a B (val a + if bo then 8 else 0) X) := by
+    KOK1 (!bo) (ker1 b bo St a B y x) (kV bo (ker1 b bo St a B y x).2.2.2 a B (val a + if bo then 8 else 0) X) ∧
+      KE (1 / 2 ^ 1490) (43 / 10) (1 / 2 ^ 29) bo (ker1 b bo St a B y x) a B (val a + if bo then 8 else 0) X := by
   obtain ⟨A', S, q⟩ := kSc h
   have p1074 : (0 : ℝ) < 1 / 2 ^ 1074 := by positivity
   have X0 : 0 < X := lt_of_lt_of_le p1074 h.X0
@@ -529,8 +561,8 @@ theorem ker1_spec {b bo : Bool} {St : StF} (hSt : StOn St (4998 / 10000) 1505 eS
         have := T hR qq2
         rw [sub_add_sub_cancel] at this
         linarith only [this, qb.2, LQ, (by norm_num : (1 : ℝ) / 2 ^ 750 ≤ 1 / 2 ^ 700)]
-    have k := ker0_spec (b := b) hSt K
-    generalize ker0 b bo St a' B ap y' x'' (kyx y' x) = r at k ⊢
+    obtain ⟨k, k'⟩ := ker0_spec (b := b) hSt K
+    generalize ker0 b bo St a' B ap y' x'' (kyx y' x) = r at k k' ⊢
     obtain ⟨A, eA⟩ : ∃ A, A = val a + if bo then 8 else 0 := ⟨_, rfl⟩
     rw [← eA]
     have A0 : 0 < A := by rw [eA]; split_ifs <;> linarith only [h.a0]
@@ -550,7 +582,15 @@ theorem ker1_spec {b bo : Bool} {St : StF} (hSt : StOn St (4998 / 10000) 1505 eS
         unfold kV
         rw [kf t, this, (q.no t).2.1]
       rw [e] at k
-      exact k.near V0.1 V0.2 (by linarith only [V0.1, e0]) (by linarith only [V0.1, e0]) (by linarith only [V0.2, e0]) (by linarith only [V0.2, e0])
+      refine ⟨k.near V0.1 V0.2 (by linarith only [V0.1, e0]) (by linarith only [V0.1, e0]) (by linarith only [V0.2, e0]) (by linarith only [V0.2, e0]), ?_⟩
+      have eA2 : A' = A := by rw [q.eA, eA, (q.no t).2.1]
+      have t0 : (1 : ℝ) / 2 ^ 1500 ≤ 1 / 2 ^ 1490 := by norm_num
+      unfold KE at k' ⊢
+      rw [kf t, eA2, (q.no t).2.1] at k'
+      refine ⟨fun h1 h2 h3 => ?_, (fun h1 h2 h3 K e => (k'.2.1 h1 h2 h3 K e).trans (by linarith only [t0])), fun h1 h2 h3 => (k'.2.2.1 h1 h2 h3).trans' (by linarith only [B0]), k'.2.2.2⟩
+      obtain ⟨m1, m2⟩ := k'.1 h1 h2 h3
+      have d0 := dn_pos (a := val B) (b := A) B0 A0 y0 (by linarith only [X0])
+      exact ⟨fun K e => (m1 K e).trans (by linarith only [t0, d0]), by linarith only [m2, t0, d0]⟩
     | true =>
       obtain ⟨b1, b2, b3, b4, -⟩ := q.ye t
       subst b1
@@ -585,12 +625,45 @@ theorem ker1_spec {b bo : Bool} {St : StF} (hSt : StOn St (4998 / 10000) 1505 eS
       | false =>
         rw [P] at k V0
         simp only [Bool.false_eq_true, ite_false] at k V0 ⊢
+        refine ⟨?_, fun _ q => absurd (P.symm.trans q) (by decide), (fun q => absurd q (by decide)), (fun _ _ B1 => ?_), fun _ q => absurd (P.symm.trans q) (by decide)⟩
+        swap
+        · have m := k'.2.2.1 rfl P B1
+          rw [sub_sub_cancel] at m
+          have e1 : A * (1 - X) = A' * Y := by rw [eY, ← eA']; ring
+          have m2 := mul_le_mul_of_nonneg_left (kt' t) B0.le
+          have m3 := mul_pos B0 y0
+          have m4 : 2 ^ 88 * (1 - X) ≤ A * (1 - X) := mul_le_mul_of_nonneg_right h2 y0.le
+          have : val B * Y ≤ val B * (1 / 2 ^ 78) := m2
+          linarith only [m, e1, this, m3, B0]
         exact k.near V0.1 V0.2 (by linarith only [l3, r1, r2, e4]) (by linarith only [l4, r1, r2, e4]) (by linarith only [l1, r1, r2, e0]) (by
           linarith only [l2, r1, r2, e0])
       | true =>
         rw [P] at k V0
         simp only [ite_true] at k V0 ⊢
-        exact k.near V0.1 V0.2 (by linarith only [l1, e0]) (by linarith only [l2, e0]) (by linarith only [l3, e4]) (by linarith only [l4, e4])
+        refine ⟨k.near V0.1 V0.2 (by linarith only [l1, e0]) (by linarith only [l2, e0]) (by linarith only [l3, e4]) (by linarith only [l4, e4]), fun _ _ B1 => ?_,
+          (fun q => absurd q (by decide)), (fun _ q => absurd (P.symm.trans q) (by decide)), fun _ _ B1 => ?_⟩
+        swap
+        · have m := k'.2.2.2 rfl P B1
+          rw [sub_sub_cancel] at m
+          have e1 : A * (1 - X) = A' * Y := by rw [eY, ← eA']; ring
+          have yY : 1 - X ≤ Y := by rw [eY]; have := mul_le_mul_of_nonneg_left S0 y0.le; linarith only [this]
+          have := mul_le_mul_of_nonneg_left yY B0.le
+          linarith only [m, e1, this]
+        obtain ⟨m1, m2⟩ := k'.1 rfl P B1
+        rw [sub_sub_cancel] at m1 m2
+        have dd := dn_big (B := val B) (y := 1 - X) (Y := Y) A0 A'0 B0 B8.le y0 (by
+          rw [eY]; have := mul_le_mul_of_nonneg_left S0 y0.le; linarith only [this]) (by linarith only [kt' t, (by norm_num : (1 : ℝ) / 2 ^ 78 < 1)])
+          (by rw [eY, ← eA']; ring) (by linarith only [l1, e0])
+        have d0 := dn_pos (a := val B) (b := A) B0 A0 y0 (by linarith only [X0])
+        have u0 : (1 : ℝ) / 2 ^ 1500 + 1 / 2 ^ 1500 + 100 * (1 / 2 ^ 1590) + 100 * (1 / 2 ^ 1600) ≤ 1 / 2 ^ 1490 := by norm_num
+        have u1 : (0 : ℝ) < 1 / 2 ^ 1500 := by positivity
+        have u2 : (0 : ℝ) < 1 / 2 ^ 1590 := by positivity
+        have near : |betainc (val B) A' Y - betainc (val B) A (1 - X)| ≤ 101 / 100 / 2 ^ 59 * betainc (val B) A' Y + 2 * (1 / 2 ^ 1600) :=
+          abs_le.2 ⟨by linarith only [l1, l2, I, e0], by linarith only [l1, l2, I, e0]⟩
+        refine ⟨fun K e => ?_, by linarith only [(abs_le.1 near).1, m2, dd, d0, u0, u1, u2, e0]⟩
+        have := T (m1 K e) near
+        rw [sub_add_sub_cancel] at this
+        linarith only [this, m2, dd, d0, u0, u1, u2, e0]
   · -- far out
     rw [ker0_far (by rw [← eR]; exact c)]
     have r9 : 14995 / 10 ≤ L * (2 * Y / (1 + X)) := by
@@ -655,6 +728,10 @@ theorem ker1_spec {b bo : Bool} {St : StF} (hSt : StOn St (4998 / 10000) 1505 eS
     have V0 := betainc_nonneg (a := val a) (b := val B) (by linarith only [a8]) B0 X0.le X1.le
     have V1 := betainc_le_one (a := val a) (b := val B) (by linarith only [a8]) B0 X0.le X1.le
     have e0 : (0 : ℝ) < 1 / 2 ^ 1600 := by positivity
+    refine ⟨?_, (fun _ q => absurd q (by simp)), (fun q => absurd q (by decide)), (fun _ _ B1 => ?_), fun _ q => absurd q (by simp)⟩
+    swap
+    · rw [le_div_iff₀ x1] at r8
+      linarith only [r8, X0, B1, B8, y0, mul_pos B0 y0]
     exact (kZ (co := true) (P := false) V0 (V.trans (by norm_num))).near V0 V1 (by linarith only [V0, e0]) (by linarith only [V0, e0]) (by
       linarith only [V1, e0]) (by linarith only [V1, e0])
 

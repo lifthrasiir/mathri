@@ -92,7 +92,7 @@ theorem kZ {co P : Bool} {V : ℝ} (V0 : 0 ≤ V) (V1 : V ≤ 1 / 2 ^ 1550) : KO
   have e : (1 : ℝ) / 2 ^ 1550 ≤ 1 / 2 ^ 1500 := by norm_num
   have e2 : (1 : ℝ) / 2 ^ 1500 ≤ 1 := by norm_num
   have e3 : (1 : ℝ) / 2 ^ 1550 ≤ 1 / 2 := by norm_num
-  refine ⟨0, k0, by norm_num, by norm_num, z1, z1, by simp [z2], by simp [z2], ?_, fun _ => ?_⟩
+  refine ⟨0, k0, by norm_num, by norm_num, z1, z1, by simp [z2], hb_zero z2, ?_, fun _ => ?_⟩
   · simp only [z2, add_zero, zero_mul, zero_sub, abs_neg, abs_of_nonneg V0]; linarith only [V0, V1, e]
   · simp only [z2, add_zero, zero_mul, zero_sub, abs_neg, abs_of_nonneg V0]; exact ⟨by
       linarith only [V1, e3, (by norm_num : (1 : ℝ) / 2 ^ 40 ≤ 1 / 4)], by linarith only [V0, V1, e, e2], fun h => by linarith only [h, V1, e3]⟩
@@ -119,8 +119,9 @@ theorem q_sm (h : KIn bo a B ap y x yx A X) (p : KPre b B ap y R A X) (eR : R = 
       have := mul_le_mul_of_nonneg_right d.err K0.le
       rw [← abs_of_pos K0, ← abs_mul, abs_of_pos K0, sub_mul, div_mul_cancel₀ _ K0.ne', mul_assoc, div_mul_cancel₀ _ K0.ne'] at this
       exact this
-    have Q := d.big (by rw [abs_of_pos (by linarith only [k4])]; exact mul_le_of_le_one_left (by linarith only [k4]) (by norm_num))
-      (by rw [abs_of_pos (by linarith only [k4])]; exact k5.trans (by norm_num))
+    have Q := d.hb (by rw [abs_of_pos (by linarith only [k4])]; exact mul_le_mul_of_nonneg_right (by norm_num) (by linarith only [k4]))
+      (by rw [abs_of_pos (by linarith only [k4])]; exact le_trans (by norm_num) k4)
+      (by rw [abs_of_pos (by linarith only [k4])]; exact k5.trans (by norm_num)) K
     refine ⟨K, k1, k2, by omega, d.fh, d.fl, d.sh, Q, by linarith only [e, I0, e15], fun _ => ?_⟩
     -- the value is small
     have q := (abs_le.1 hx.near).1
@@ -141,13 +142,18 @@ theorem q_sm (h : KIn bo a B ap y x yx A X) (p : KPre b B ap y R A X) (eR : R = 
       rcases le_total 0 (val x'.1) with d | d
       · rw [abs_of_nonneg d] at sh; linarith only [sh.1, d]
       · rw [abs_of_nonpos d] at sh; linarith only [sh.1, c, d]
-    have I30 : 1 / 2 ^ 40 ≤ betainc (val B) A (1 - X) := by
+    have tw : 1 / 2 ^ 30 ≤ tT (val B) A (1 - X) := by
       have q := (abs_le.1 hx.near).2
       have k := mul_le_mul_of_nonneg_right B1 (by norm_num : (0 : ℝ) ≤ 171 / 100 / 2 ^ 53)
-      have tw : 1 / 2 ^ 30 ≤ tT (val B) A (1 - X) := by
-        rw [← sm_T2 s]
-        refine le_trans (le_of_eq ?_) (Real.rpow_le_rpow_of_exponent_le (by norm_num) (by linarith only [q, w, k] : (-30 : ℝ) ≤ _))
-        rw [Real.rpow_neg (by norm_num), show (30 : ℝ) = ((30 : ℕ) : ℝ) by norm_num, Real.rpow_natCast, one_div]
+      rw [← sm_T2 s]
+      refine le_trans (le_of_eq ?_) (Real.rpow_le_rpow_of_exponent_le (by norm_num) (by linarith only [q, w, k] : (-30 : ℝ) ≤ _))
+      rw [Real.rpow_neg (by norm_num), show (30 : ℝ) = ((30 : ℕ) : ℝ) by norm_num, Real.rpow_natCast, one_div]
+    have W1 : 1 / 2 ^ 890 ≤ betainc A (val B) X := by
+      have t := sm_T s
+      have m := mul_le_mul h.B0 tw (by positivity) p.B0.le
+      rw [show 1 - betainc (val B) A (1 - X) = betainc A (val B) X by linarith only [re]] at t
+      linarith only [t, m, (by norm_num : (13 : ℝ) / 5 * (1 / 2 ^ 890) ≤ 1 / 2 ^ 780 * (1 / 2 ^ 30))]
+    have I30 : 1 / 2 ^ 40 ≤ betainc (val B) A (1 - X) := by
       have r := (abs_le.1 (sm_ser s)).1
       obtain ⟨h1, -⟩ := smH_16 s
       have T0 : 0 < tT (val B) A (1 - X) := lt_of_lt_of_le (by positivity) tw
@@ -159,8 +165,8 @@ theorem q_sm (h : KIn bo a B ap y x yx A X) (p : KPre b B ap y R A X) (eR : R = 
     have eV : 1 - betainc (val B) A (1 - X) = betainc A (val B) X := by linarith only [re]
     have eV' : 1 - betainc A (val B) X = betainc (val B) A (1 - X) := by linarith only [re]
     rw [eV] at d d2
-    refine ⟨0, k0, by norm_num, by norm_num, d.fh, d.fl, d.sh, d.big (by rw [abs_of_nonneg W0]; exact mul_le_of_le_one_left W0 (by norm_num))
-      (by rw [abs_of_nonneg W0]; linarith only [re, I0, (one_le_pow₀ (by norm_num) : (1 : ℝ) ≤ 2 ^ 300)]), ?_, fun _ => ?_⟩
+    refine ⟨0, k0, by norm_num, by norm_num, d.fh, d.fl, d.sh, d.hb (by rw [abs_of_nonneg W0]; exact mul_le_mul_of_nonneg_right (by norm_num) W0) (by rw [abs_of_nonneg W0]; exact W1)
+      (by rw [abs_of_nonneg W0]; linarith only [re, I0, (one_le_pow₀ (by norm_num) : (1 : ℝ) ≤ 2 ^ 300)]) 0, ?_, fun _ => ?_⟩
     · rw [zpow_zero, mul_one]; linarith only [d.err, W0, e15]
     · rw [zpow_zero, mul_one, eV']; exact ⟨I30, by linarith only [d2, I0, e15], fun _ => by linarith only [d2, I0, e15]⟩
 
@@ -169,9 +175,18 @@ def FrOK (a B : Binary64) (R : Binary64) (A X : ℝ) (D : Binary64 × Binary64 �
   (D.2.2.toNat : ℤ) = K + 2048 ∧ -1902 ≤ K ∧ K ≤ 1001 ∧ 1 / 2 ^ 19 ≤ G ∧ G ≤ 2 ^ 5 ∧ Da ((ggRho (cN B) + 40) / 1000 / 2 ^ 53 * G) (D.1, D.2.1) G ∧
     G * 2 ^ K = (1 - (1 - X) * s300 (kt R)) ^ val a * (1 - X) ^ val B * Real.Gamma (A + val B) / (Real.Gamma A * Real.Gamma (1 + val B))
 
+theorem kZ_s {P : Bool} {V d : ℝ} (V0 : 0 ≤ V) (V1 : V ≤ 1 / 2 ^ 1550) (d0 : 0 ≤ d) : KS (1 / 2 ^ 1500) (d64 0, d64 0, 2048#64, P) V d := by
+  obtain ⟨z1, z2⟩ := d64_zero
+  intro K _
+  simp only [z2, add_zero, zero_mul, zero_sub, abs_neg, abs_of_nonneg V0]
+  have : 0 ≤ d / 2 ^ 53 := by positivity
+  linarith only [this, V1, (by norm_num : (1 : ℝ) / 2 ^ 1550 ≤ 1 / 2 ^ 1500)]
+
 theorem q_ser (h : KIn false a B ap y x yx A X) (p : KPre b B ap y R A X) (eR : R = (lamP ap B).1 * yx) (B1 : 1 ≤ val B) (hP : val R ≤ val B)
     (eys : ys = pSd y (w300 (kt R))) {D : Binary64 × Binary64 × BitVec 64} {K : ℤ} {G : ℝ} (hD : FrOK a B R A X D K G) :
-    KOK true ((pMul b (D.1, D.2.1) (seF b ap B ys)).1, (pMul b (D.1, D.2.1) (seF b ap B ys)).2, D.2.2, true) (betainc (val B) A (1 - X)) := by
+    KOK true ((pMul b (D.1, D.2.1) (seF b ap B ys)).1, (pMul b (D.1, D.2.1) (seF b ap B ys)).2, D.2.2, true) (betainc (val B) A (1 - X)) ∧
+      KS (1 / 2 ^ 1500) ((pMul b (D.1, D.2.1) (seF b ap B ys)).1, (pMul b (D.1, D.2.1) (seF b ap B ys)).2, D.2.2, true) (betainc (val B) A (1 - X)) (401 / 100 * dn (val B) A (1 - X)) ∧
+        betainc (val B) A (1 - X) ≤ 14 * dn (val B) A (1 - X) := by
   obtain ⟨c8, -, -, cB, Bc⟩ := cR_spec h.fB p.B0 h.B8
   obtain ⟨k1, k2, k3, g0, g1, d, e⟩ := hD
   have eA : val a = A := by have := h.eA; simp only [Bool.false_eq_true, ite_false, add_zero] at this; exact this.symm
@@ -198,12 +213,15 @@ theorem q_ser (h : KIn false a B ap y x yx A X) (p : KPre b B ap y R A X) (eR : 
       have k3 := mul_le_mul_of_nonneg_right h.A8 Yp.le
       have k4 := mul_le_mul_of_nonneg_right B1 (by linarith only [y1] : 0 ≤ (1 + 1 / 2 ^ 40) * (2 - (1 - X) * s300 true))
       linarith only [k, k2, k3, k4, y1, Yp, (by norm_num : (1 : ℝ) / 2 ^ 290 ≤ 1 / 100)]
-  obtain ⟨f1, f2, f3, f6, f4, f5, f7⟩ := kerP_spec b (kt R) c8 cB Bc h.hap h.nap h.A8 (h.A1.trans (pow_le_pow_right₀ (by norm_num) (by norm_num))) h.fB B1 p.Y0 x1
+  obtain ⟨f1, f2, f3, f6, f4, f5, f7, f8, f9⟩ := kerP_spec b (kt R) c8 cB Bc h.hap h.nap h.A8 (h.A1.trans (pow_le_pow_right₀ (by norm_num) (by norm_num))) h.fB B1 p.Y0 x1
     (le_trans (by norm_num) p.y0) (hy.mono (by norm_num)) ny hr p.ty d g0 g1 e
   have I0 := betainc_nonneg (a := val B) (b := A) p.B0 A0 p.Y0.le x1.le
   have I1 := betainc_le_one (a := val B) (b := A) p.B0 A0 p.Y0.le x1.le
   have e15 : (0 : ℝ) < 1 / 2 ^ 1500 := by positivity
-  exact ⟨K, k1, k2, by omega, f1, f2, f3.sh, f6, by linarith only [f4, I0, e15], fun _ => ⟨f7, by linarith only [f5, I1, e15], fun _ => by linarith only [f5, I1, e15]⟩⟩
+  refine ⟨⟨K, k1, k2, by omega, f1, f2, f3.sh, f6, by linarith only [f4, I0, e15], fun _ => ⟨f7, by linarith only [f5, I1, e15], fun _ => by linarith only [f5, I1, e15]⟩⟩,
+    fun K' h => ?_, f9⟩
+  have e : K' = K := by have := k1.symm.trans h; omega
+  rw [e]; linarith only [f8, e15]
 
 /-- `R > 1/2`: nothing is scaled. -/
 theorem kt_no (fR : Fin64 R) (h : 1 / 2 < val R) : kt R = false := by
