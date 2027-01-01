@@ -1,0 +1,909 @@
+diff --git a/Mathri.lean b/Mathri.lean
+index 9b646c15..a5cc82f0 100644
+--- a/Mathri.lean
++++ b/Mathri.lean
+@@ -1333,12 +1333,9 @@ public import Mathri.Complex.Sinh.F32.AnyMode.Spec
+ public import Mathri.Complex.Sinh.F64.AnyMode.Fn
+ public import Mathri.Complex.Sinh.F64.AnyMode.Spec
+ public import Mathri.Complex.Sqrt.F32.AnyMode.Fn
+-public import Mathri.Complex.Sqrt.F64.AnyMode.Err
+-public import Mathri.Complex.Sqrt.F64.AnyMode.Fn
+-public import Mathri.Complex.Sqrt.F64.AnyMode.Newton
+-public import Mathri.Complex.Sqrt.F64.AnyMode.Root
+-public import Mathri.Complex.Sqrt.F64.AnyMode.Spec
+-public import Mathri.Complex.Sqrt.F64.PE2.Fast
++public import Mathri.Complex.Sqrt.F64.PE2.Bias
++public import Mathri.Complex.Sqrt.F64.PE2.Core
++public import Mathri.Complex.Sqrt.F64.PE2.Words
+ public import Mathri.Complex.Tanh.F64.PE4.Fast
+ public import Mathri.Complex.Tanh.F64.PE4.FastErr
+ public import Mathri.Compoundn.F32.AnyMode.Fn
+diff --git a/Mathri/Complex/Registry.lean b/Mathri/Complex/Registry.lean
+index befc3c14..bd38b650 100644
+--- a/Mathri/Complex/Registry.lean
++++ b/Mathri/Complex/Registry.lean
+@@ -15,7 +15,6 @@ public import Mathri.Complex.Atan.F64.AnyMode.Spec
+ public import Mathri.Complex.Sinh.F32.AnyMode.Spec
+ public import Mathri.Complex.Sin.F32.AnyMode.Fn
+ public import Mathri.Complex.Sqrt.F32.AnyMode.Fn
+-public import Mathri.Complex.Sqrt.F64.AnyMode.Spec
+ public import Mathri.Complex.Sin.F64.AnyMode.Fn
+ public import Mathri.Complex.Exp.F64.AnyMode.Spec
+ public import Mathri.Complex.Exp.F32.AnyMode.Spec
+@@ -189,7 +188,7 @@ def entries (R : Reals) (M : RealsM) : List Entry := [
+     ⟨.z64, _, Sin.csinImpl R.sinh R.cosh R.sin R.cos R.exp R.sincos⟩,
+     ⟨.z64, _, Sin.ccosImpl R.sinh R.cosh R.sin R.cos R.exp R.sincos⟩,
+     ⟨.z32, _, Rsqrt.F32.PE0.impl R.hypot⟩,
+-    ⟨.z64, _, Sqrt.F64.PE2.impl R.hypot⟩,
++    ⟨.z64, _, Sqrt.F64.PE2.impl⟩,
+     ⟨.z32, _, Atanh.F32.PE0.impl R.log1p R.atan2⟩,
+     ⟨.z32, _, Atan.F32.PE0.impl R.log1p R.atan2⟩,
+     ⟨.z64, _, Atanh.F64.PE4.impl R.log1p R.atan2 R.log R.hypot⟩,
+@@ -287,7 +286,8 @@ def alt64T {F : CFamily Fn2DI} {spec : (Binary64 → Binary64 → Binary64 × Bi
+     exact h f, fn, thm, none, true, fun m hm f hf => ok m hm (f.runM .nearest) (by
+       rw [Fn2DI.runM_nearest]; exact (h f).1 hf)⟩
+ 
+-/-- The programs of the directed modes, for the real functions `M`. -/
++/-- The programs of the directed modes, for the real functions `M`. One that is the function's own program
++(`Sqrt.F64.PE2.fn`) says that it runs in every mode: it is printed once, with no test of the mode. -/
+ def alts (M : RealsM) : List AltEntry := [
+     alt64G (F := Tanh.ctanh) (spec := Tanh.Spec64) (p := 4) (fun _ => Iff.rfl)
+       (Guard.huge true) (Tanh.F64.PE4.alt M) "Mathri.Complex.Tanh.F64.PE4.alt_sound"
+@@ -307,8 +307,8 @@ def alts (M : RealsM) : List AltEntry := [
+       "Mathri.Complex.Sqrt.csqrtfAlt_sound" (fun _ hm => Sqrt.csqrtfAlt_sound hm),
+     alt32 (F := Exp.cexpf) (spec := Exp.CexpSpec32) (fun _ _ => Iff.rfl) (Exp.cexpfAlt M)
+       "Mathri.Complex.Exp.cexpfAlt_sound" (fun _ hm => Exp.cexpfAlt_sound M hm),
+-    alt64 (F := Sqrt.csqrt) (spec := Sqrt.CsqrtSpec64) (p := 2) (fun _ => Iff.rfl) Sqrt.csqrtAlt
+-      "Mathri.Complex.Sqrt.csqrtAlt_sound" (fun _ hm => Sqrt.csqrtAlt_sound hm),
++    alt64 (F := Sqrt.csqrt) (spec := Sqrt.CsqrtSpec64) (p := 2) (fun _ => Iff.rfl) Sqrt.F64.PE2.fn
++      "Mathri.Complex.Sqrt.F64.PE2.fn_spec" (fun _ hm => Sqrt.F64.PE2.fn_spec hm.inC),
+     alt64G (F := Sinh.csinh) (spec := Sinh.CsinhSpec64) (p := 3) (fun _ => Iff.rfl)
+       (Guard.expBand false) (Sinh.csinhAlt M) "Mathri.Complex.Sinh.csinhAlt_sound"
+       (fun _ hm _ h => Sinh.csinhAlt_sound M hm h),
+diff --git a/Mathri/Complex/Sqrt/F64/PE2/Fn.lean b/Mathri/Complex/Sqrt/F64/PE2/Fn.lean
+index d6c4426c..ca991e2d 100644
+--- a/Mathri/Complex/Sqrt/F64/PE2/Fn.lean
++++ b/Mathri/Complex/Sqrt/F64/PE2/Fn.lean
+@@ -1,17 +1,26 @@
+ /-
+-`csqrt_pe2`: `T = d √(hypot(cx, cy) + c|x|)`, with the scales `c` and `d` that keep it off overflow
+-and underflow (`Mathri.Complex.Sqrt.Scale`), and `|y|/(2T)`: the real and the imaginary part by the
+-sign of `x`. The errors are `2U` for `T` and `3U` and half the least subnormal for the quotient, with
+-`U` a little above `2^-53`, so at most 4 ulps. The imaginary part takes the sign of `y`.
+-
+-With both arguments in `[2^-64, 2^64)` none of that is needed (`Mathri.Complex.Sqrt.F64.PE2.Fast`);
+-the scaled program above runs for the others.
++`csqrt_pe2`, one program for every rounding mode: with `a + ib` the argument in magnitude times a power of
++two `c`, the root `s = √(a + √(a² + b²))` gives the larger part as `s·d` and the other as `|y|·g/s`, for
++powers of two `d` and `g`; the real and the imaginary part by the sign of `x`, and the imaginary part takes the
++sign of `y`. Nothing is added to the plain formula but the factor of the squares, which depends on the
++mode (`Mathri.Complex.Sqrt.F64.PE2.Bias`), and with it each part is within 4 ulps in every mode.
++
++With both arguments in `[2^-64, 2^64)` the scale is 2, and `s/2` and `|y|/s` are the parts; else it comes from the
++exponent of the larger one, in steps of 64.
+ -/
+ module
+ 
+ public import Mathri.Complex.Sqrt.Promise
+-public import Mathri.Complex.Sqrt.Parts64
+-public import Mathri.Complex.Sqrt.F64.PE2.Fast
++public import Mathri.IR.ModeIn
++public import Mathri.Complex.Sqrt.Parts
++public import Mathri.Complex.Sqrt.Sign64
++public import Mathri.Complex.Sqrt.F64.PE2.Core
++public import Mathri.Complex.Sqrt.F64.PE2.Words
++import Mathri.Complex.NonFinite
++import Mathri.Complex.Sqrt.Parts64
++import Mathri.Complex.Err
++import Mathri.F64.ModeDD
++import Mathri.F64.Class
+ 
+ @[expose] public section
+ 
+@@ -20,24 +29,9 @@ namespace Mathri.Complex.Sqrt.F64.PE2
+ open Mathri.IR FloatLib.Floats
+ open Mathri.F64 (Fin64 val zero64)
+ 
+-/-- The larger and the smaller part of the root in magnitude, for `|x| = v# 1` and `|y| = v# 0`. -/
+-def partsE (h : Fn2D) : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
+-  .note (.rem "scale by c, up for small arguments, else down: nothing overflows or underflows") <|
+-  .let_ "c" (cE (smallE (v# 1) (v# 0)))
+-  (.let_ "d" (dE (smallE (v# 2) (v# 1)))
+-  (.let_ "xc" (.mul64 (v# 3) (v# 1))
+-  (.note (.rem "t = sqrt(hypot(xc, yc) + xc) * d is the larger part, ay / (2t) the other") <|
+-  .let_ "t" (abs64E (.mul64 (.sqrt64 (.add64 (call2 h (v# 0) (.mul64 (v# 3) (v# 2))) (v# 0))) (v# 1)))
+-  (pairE (v# 0) (abs64E (.div64 (v# 4) (dblE (v# 0))))))))
+-
+-/-- Both parts for finite `x = v# 1` and `y = v# 0`. -/
+-def mainE (h : Fn2D) : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
+-  .note (.rem "x < 0 exchanges the parts; the imaginary part takes the sign of y") <|
+-  .unpack (names := ["t", "o"]) (.call (ps := [.f64, .f64]) (params := ["ax", "ay"])
+-      "mathri_csqrt_parts64" .dontCare (partsE h)
+-      (.tcons (abs64E (v# 1)) (.tcons (abs64E (v# 0)) .tnil)))
+-    (pairE (.ite (.lt64 (v# 3) (.f64 0)) (v# 0) (v# 1))
+-      (sgE64 (v# 2) (.ite (.lt64 (v# 3) (.f64 0)) (v# 1) (v# 0))))
++set_option exponentiation.threshold 2000
++
++/-! ## The program -/
+ 
+ /-- Both parts where `x` or `y` is infinite or NaN. -/
+ def specialE : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
+@@ -53,66 +47,412 @@ def specialE : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
+     (.note (.rem "otherwise a part is a NaN: x - y makes both parts NaN") <|
+     pairE (.sub64 (v# 1) (v# 0)) (.sub64 (v# 1) (v# 0)))))
+ 
+-/-- `csqrt` with scaling, on the certified `hypot`. -/
+-def scaledFn (h : Hypot.CertifiedHypotCR) : Fn2DI where
+-  name := "mathri_csqrt_scaled"
+-  body := .ite (bothFin64E (v# 1) (v# 0)) (mainE h.fn)
+-    (.call (ps := [.f64, .f64]) (params := ["x", "y"])
+-      "mathri_csqrt_special" .cold specialE
+-      (.tcons (v# 1) (.tcons (v# 0) .tnil)))
+-
+-/-- `csqrt`: the fast path in its range, else the scaled program. -/
+-def fn (h : Hypot.CertifiedHypotCR) : Fn2DI where
++/-- Both parts for `x = v# 5`, `y = v# 4`, the scale `c = v# 3`, `ck = k c` with the factor of the squares,
++and the factor `d = v# 1`; `q = v# 0` is `|y|/2d`. -/
++def armE : Exp [.f64, .f64, .f64, .f64, .f64, .f64] (.tup [.f64, .f64]) :=
++  .let_ "ax" (abs64E (v# 5))
++  (.let_ "ay" (abs64E (v# 5))
++  (.let_ "a" (.mul64 (v# 1) (v# 5))
++  (.let_ "b" (.mul64 (v# 1) (v# 6))
++  (.let_ "s" (.sqrt64 (.add64 (v# 1) (.sqrt64 (.add64 (.mul64 (v# 1) (.mul64 (v# 3) (v# 6)))
++      (.mul64 (v# 0) (.mul64 (v# 2) (v# 6)))))))
++  (.let_ "t" (.mul64 (v# 0) (v# 6))
++  (.let_ "o" (.div64 (v# 6) (v# 1))
++  (.note (.rem "x < 0 exchanges the parts; the imaginary part takes the sign of y") <|
++  pairE (.ite (.lt64 (v# 12) (.f64 0)) (v# 0) (v# 1))
++    (sgE64 (v# 11) (.ite (.lt64 (v# 12) (.f64 0)) (v# 1) (v# 0))))))))))
++
++/-- The larger of two words. -/
++def maxE {Γ : List Ty} (a b : Exp Γ .u64) : Exp Γ .u64 := .ite (.ult a b) b a
++
++/-- What is bound before the scales: the words of `|y|` and `|x|`, `kw`, `dn`, `up`, `tiny`, `y` and `x`. -/
++abbrev BodyCtx : List Ty := [.u64, .u64, .u64, .u64, .u64, .f64, .f64, .f64]
++
++/-- Both arguments in `[2^-64, 2^64)`. -/
++def midE : Exp BodyCtx .bool :=
++  .ult (maxE (.isub (v# 1) (.word 0x3bf0000000000000#64)) (.isub (v# 0) (.word 0x3bf0000000000000#64)))
++    (.word 0x0800000000000000#64)
++
++def midArm : Exp BodyCtx (.tup [.f64, .f64]) :=
++  .note (.rem "the scale is 2: t = s/2, the other part |y|/s") <|
++  .call (ps := [.f64, .f64, .f64, .f64, .f64, .f64]) (params := ["x", "y", "c", "ck", "d", "q"])
++    "mathri_csqrt_arm" .hot armE
++    (.tcons (v# 7) (.tcons (v# 6) (.tcons (.f64 0x4000000000000000) (.tcons (.ofBits64 (v# 2))
++      (.tcons (.f64 0x3fe0000000000000) (.tcons (abs64E (v# 6)) .tnil))))))
++
++/-- Both finite, and not both zero. -/
++def finE : Exp (.u64 :: BodyCtx) .bool :=
++  .ult (.isub (v# 0) (.word 1#64)) (.word 0x7fefffffffffffff#64)
++
++def wideArm : Exp (.u64 :: BodyCtx) (.tup [.f64, .f64]) :=
++  .note (.rem "c: a power of two by the top bits of the exponent of hi; d = 1/sqrt(2c), g = 1/(2d)") <|
++  .let_ "j" (.shr (v# 0) 58)
++  (.let_ "cw" (.isub (.word 0x7fe0000000000000#64) (.shl (v# 0) 58))
++  (.let_ "ck" (.ofBits64 (.iadd (v# 5) (.isub (v# 0) (.word 0x4000000000000000#64))))
++  (.let_ "d" (.ofBits64 (.iadd (.shl (v# 2) 57) (.word 0x1ff0000000000000#64)))
++  (.let_ "g" (.ofBits64 (.isub (.word 0x5fe0000000000000#64) (.shl (v# 3) 57)))
++  (.call (ps := [.f64, .f64, .f64, .f64, .f64, .f64]) (params := ["x", "y", "c", "ck", "d", "q"])
++    "mathri_csqrt_arm" .hot armE
++    (.tcons (v# 13) (.tcons (v# 12) (.tcons (.ofBits64 (v# 3)) (.tcons (v# 2)
++      (.tcons (v# 1) (.tcons (.mul64 (abs64E (v# 12)) (v# 0)) .tnil)))))))))))
++
++/-- Both parts where `x` or `y` is infinite or NaN, or both are zero. -/
++def restE : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
++  .note (.rem "both zero: (+0, y)") <|
++  .ite (bothFin64E (v# 1) (v# 0)) (pairE (.f64 0) (v# 0)) specialE
++
++/-- `csqrt`. -/
++def fn : Fn2DI where
+   name := "mathri_csqrt_pe2"
+-  -- marked unlikely: the scaled program then stays in line, and arguments of any size, which
+-  -- mostly go to it, lose little
+-  body := .ite (.expect midE false) fastE
+-    (.note (.rem "a part is zero, tiny, huge or not finite") <|
+-      .call (ps := [.f64, .f64]) (params := ["x", "y"]) "mathri_csqrt_scaled" .dontCare
+-        (scaledFn h).body (.tcons (v# 1) (.tcons (v# 0) .tnil)))
++  body :=
++    .note (.rem "kw: the word of 2 in round-to-nearest, 4 steps up in round-down and toward zero, 7 down in\nround-up. It is the scale of one factor of the squares, and keeps the errors of a directed mode in\nthe middle: they all go to one side.") <|
++    .let_ "tiny" (.opq64 (.f64 0x3c30000000000000))
++    (.let_ "up" (.bits64 (.add64 (.f64 0x3ff0000000000000) (v# 0)))
++    (.let_ "dn" (.bits64 (.sub64 (.f64 0x3ff0000000000000) (v# 1)))
++    (.let_ "kw" (.isub (.isub (.word 0xff50000000000000#64) (.imul (v# 1) (.word 7#64))) (.shl (v# 0) 2))
++    (.let_ "mx" (mag64 (v# 5))
++    (.let_ "my" (mag64 (v# 5))
++    -- marked unlikely: the wide arm then stays in line, and arguments of any size lose little
++    (.ite (.expect midE false) midArm
++      (.let_ "hi" (maxE (v# 1) (v# 0))
++      (.ite (.expect finE true) wideArm
++        (.call (ps := [.f64, .f64]) (params := ["x", "y"]) "mathri_csqrt_special" .cold restE
++          (.tcons (v# 8) (.tcons (v# 7) .tnil)))))))))))
+ 
+ private abbrev env0 (x y : Binary64) : Env [.f64, .f64] := .cons y (.cons x .nil)
++private noncomputable abbrev pool : Nat → Binary32 := fun w => ExecFloat.Binary.ofNatBits w
++
++/-! ## Its values -/
++
++/-- What `armE` computes. -/
++def armF (m : Mode) (x y c ck d q : Binary64) : Binary64 × Binary64 :=
++  let ax := abs64F x
++  let ay := abs64F y
++  let s := rootF m (ExecFloat.Binary.mul ax c m) (ExecFloat.Binary.mul ax ck m)
++    (ExecFloat.Binary.mul ay c m) (ExecFloat.Binary.mul ay ck m)
++  let t := ExecFloat.Binary.mul s d m
++  let o := ExecFloat.Binary.div q s m
++  (if decide (x < ExecFloat.Binary.ofNatBits 0) then o else t,
++    sg64 y (if decide (x < ExecFloat.Binary.ofNatBits 0) then t else o))
++
++private theorem sgE64_evalM (m : Mode) {Γ : List Ty} (a b : Exp Γ .f64) (ρ : Env Γ) :
++    (sgE64 a b).evalM m pool ρ = sg64 (a.evalM m pool ρ) (b.evalM m pool ρ) := by
++  show (if (isNeg64E a).evalM m pool ρ = true then -(b.evalM m pool ρ : Binary64)
++    else b.evalM m pool ρ) = _
++  rw [show (isNeg64E a).evalM m pool ρ = neg64 (a.evalM m pool ρ) from
++    isNeg64E_eq (v# 0) (.cons (a.evalM m pool ρ) .nil)]
++  rfl
+ 
+-section
+-
+-variable (h : Hypot.CertifiedHypotCR)
+-
+-private theorem parts_eval (X Y : Binary64) : (partsE h.fn).eval (env0 X Y) =
+-    (tF h.fn X Y (smallF X Y), oF Y (tF h.fn X Y (smallF X Y)), ()) := by
+-  have h1 : (cE (smallE (v# 1) (v# 0))).eval (env0 X Y) = cF (smallF X Y) := cE_eval _ rfl
+-  have h2 : ∀ c : Binary64, (dE (smallE (v# 2) (v# 1))).eval
+-      (.cons c (env0 X Y) : Env [.f64, .f64, .f64]) = dF (smallF X Y) := fun c => dE_eval _ rfl
+-  unfold partsE
+-  refine (let_ev h1).trans ((let_ev (h2 _)).trans ?_)
++private theorem arm_ev (m : Mode) (x y c ck d q : Binary64) :
++    armE.evalM m pool (.cons q (.cons d (.cons ck (.cons c (.cons y (.cons x .nil)))))) =
++      ((armF m x y c ck d q).1, (armF m x y c ck d q).2, ()) := by
++  unfold armE armF rootF pairE
++  simp only [Exp.evalM, sgE64_evalM]
+   rfl
+ 
+-private theorem lt_zero (x : Binary64) (hx : Fin64 x) :
+-    decide (x < zero64) = decide (val x < 0) := by
++/-- The factor word and the larger word of the arguments. -/
++private abbrev kw (m : Mode) : BitVec 64 := kwF m (ExecFloat.Binary.ofNatBits 0x3c30000000000000)
++private abbrev hiW (x y : Binary64) : BitVec 64 := maxF (magF x) (magF y)
++
++private abbrev ofW (w : BitVec 64) : Binary64 := ExecFloat.Binary.ofNatBits w.toNat
++
++private theorem run_ev (m : Mode) (x y : Binary64) : fn.runM m x y =
++    if (maxF (offF (magF x)) (offF (magF y))).toNat < 0x0800000000000000 then
++      armF m x y (ExecFloat.Binary.ofNatBits 0x4000000000000000) (ofW (kw m))
++        (ExecFloat.Binary.ofNatBits 0x3fe0000000000000) (abs64F y)
++    else if (hiW x y - 1#64).toNat < 0x7fefffffffffffff then
++      armF m x y (ofW (cwF (hiW x y))) (ofW (kw m + (cwF (hiW x y) - 0x4000000000000000#64)))
++        (ofW (dwF (hiW x y))) (ExecFloat.Binary.mul (abs64F y) (ofW (gwF (hiW x y))) m)
++    else ((restE.evalM m pool (env0 x y)).1, (restE.evalM m pool (env0 x y)).2.1) := by
++  unfold Fn2DI.runM fn midArm wideArm midE finE maxE
++  generalize hA : armE = A
++  generalize restE = R
++  have ev := fun c ck d q => hA ▸ arm_ev m x y c ck d q
++  by_cases h1 : (maxF (offF (magF x)) (offF (magF y))).toNat < 0x0800000000000000
++  · rw [ite_eq_left h1]
++    refine Eq.trans (congrArg (fun r : Ty.denote (.tup [.f64, .f64]) => (r.1, r.2.1))
++      (ite_eq_left (decide_eq_true h1))) ?_
++    exact congrArg (fun r : Ty.denote (.tup [.f64, .f64]) => (r.1, r.2.1)) (ev _ _ _ _)
++  rw [ite_eq_right h1]
++  refine Eq.trans (congrArg (fun r : Ty.denote (.tup [.f64, .f64]) => (r.1, r.2.1))
++    (ite_eq_right (fun h => h1 (of_decide_eq_true h)))) ?_
++  by_cases h2 : (hiW x y - 1#64).toNat < 0x7fefffffffffffff
++  · rw [ite_eq_left h2]
++    refine Eq.trans (congrArg (fun r : Ty.denote (.tup [.f64, .f64]) => (r.1, r.2.1))
++      (ite_eq_left (decide_eq_true h2))) ?_
++    exact congrArg (fun r : Ty.denote (.tup [.f64, .f64]) => (r.1, r.2.1)) (ev _ _ _ _)
++  · rw [ite_eq_right h2]
++    exact congrArg (fun r : Ty.denote (.tup [.f64, .f64]) => (r.1, r.2.1))
++      (ite_eq_right (fun h => h2 (of_decide_eq_true h)))
++
++/-! ## The parts -/
++
++private theorem lt_zero {x : Binary64} (hx : Fin64 x) :
++    decide (x < ExecFloat.Binary.ofNatBits 0) = decide (val x < 0) := by
+   have h0 := F64.zero64_spec
+   have := F64.lt_iff hx h0.1
+   rw [h0.2] at this
+   exact decide_eq_decide.2 this
+ 
+-private theorem main_run {x y : Binary64} (hx : Fin64 x) (hy : Fin64 y) {T o : Binary64}
+-    (hT : tF h.fn (abs64F x) (abs64F y) (smallF (abs64F x) (abs64F y)) = T)
+-    (ho : oF (abs64F y) T = o) :
+-    (scaledFn h).run x y = if val x < 0 then (o, sg64 y T) else (T, sg64 y o) := by
+-  have e1 : (Exp.call (ps := [.f64, .f64]) (params := ["ax", "ay"]) "mathri_csqrt_parts64" .dontCare
+-      (partsE h.fn) (.tcons (abs64E (v# 1)) (.tcons (abs64E (v# 0)) .tnil))).eval
+-      (env0 x y) = (T, o, ()) := by
+-    refine (parts_eval h (abs64F x) (abs64F y)).trans ?_
+-    rw [hT, ho]
+-  clear hT ho
+-  have e : (mainE h.fn).eval (env0 x y) =
+-      ((if decide (x < zero64) then o else T), sg64 y (if decide (x < zero64) then T else o), ()) := by
+-    refine (unpack2 _ _ _ e1).trans ?_
+-    let ρ : Env [.f64, .f64, .f64, .f64] := .cons o (.cons T (env0 x y))
+-    exact congrArg (fun c => ((if decide (x < zero64) then o else T), c, ()))
+-      (sgE64_eval (v# 2) (.ite (.lt64 (v# 3) (.f64 0)) (v# 1) (v# 0)) ρ)
+-  rw [run_fin64 (f := scaledFn h) rfl hx hy e, lt_zero x hx]
+-  by_cases hn : val x < 0
+-  · rw [ite_eq_left hn, decide_eq_true hn]; rfl
+-  · rw [ite_eq_right hn, decide_eq_false hn]; rfl
++/-- What is promised of finite arguments, for the result `r`. -/
++private def PartsOk (x y : Binary64) (r : Binary64 × Binary64) : Prop :=
++  ∃ T o : Binary64, r = (if val x < 0 then (o, sg64 y T) else (T, sg64 y o)) ∧
++    Fin64 T ∧ F64.Close64 T (sqBig (val x) (val y)) 2 ∧
++    Fin64 o ∧ F64.Close64 o (sqOth (val x) (val y)) 2 ∧
++    (val x = 0 → val y = 0 → T = zero64) ∧ (val y = 0 → o = zero64)
++
++private theorem arm_ok {m : Mode} {x y c ck d q : Binary64} {i j : ℤ} (hx : Fin64 x) (hy : Fin64 y)
++    (hb : ∃ lo hi k, BiasOk m lo hi k ∧ Fin64 ck ∧ val ck = k * 2 ^ i) (fc : Fin64 c)
++    (hc : val c = 2 ^ i) (fd : Fin64 d) (hd : val d = 2 ^ j) (ij : i + 2 * j = -1)
++    (lo : (2 : ℝ) ^ (-70 : ℤ) ≤ |val x| * 2 ^ i ∨ (2 : ℝ) ^ (-70 : ℤ) ≤ |val y| * 2 ^ i)
++    (hX : |val x| * 2 ^ i ≤ 2 ^ (69 : ℤ)) (hY : |val y| * 2 ^ i ≤ 2 ^ (69 : ℤ))
++    (j1 : -560 ≤ j) (fq : Fin64 q)
++    (hq : val q = |val y| / (2 * 2 ^ j) ∨ (|val q - |val y| / (2 * 2 ^ j)| ≤ 2 ^ (-1074 : ℤ) ∧
++      |val y| / (2 * 2 ^ j) ≤ 2 ^ (-1022 : ℤ) ∧
++      (1 ≤ |val x| * 2 ^ i ∨ 1 ≤ |val y| * 2 ^ i))) (hz : val y = 0 → q = zero64) :
++    PartsOk x y (armF m x y c ck d q) := by
++  obtain ⟨l, h, k, hb, fk, hk⟩ := hb
++  obtain ⟨fx, vx⟩ := abs64F_spec hx
++  obtain ⟨fy, vy⟩ := abs64F_spec hy
++  have C0 : (0 : ℝ) < 2 ^ i := F64.two_zpow_pos _
++  have J : (0 : ℝ) < 2 ^ j := F64.two_zpow_pos _
++  have X0 := abs_nonneg (val x)
++  have Y0 := abs_nonneg (val y)
++  obtain ⟨P, hP⟩ : ∃ P, P = |val x| * 2 ^ i := ⟨_, rfl⟩
++  obtain ⟨Q, hQ⟩ : ∃ Q, Q = |val y| * 2 ^ i := ⟨_, rfl⟩
++  obtain ⟨D, hD⟩ : ∃ D, D = √(P ^ 2 + Q ^ 2) := ⟨_, rfl⟩
++  have P0 : 0 ≤ P := hP ▸ mul_nonneg X0 C0.le
++  have Q0 : 0 ≤ Q := hQ ▸ mul_nonneg Y0 C0.le
++  have PD : P ≤ D := hD ▸ Real.le_sqrt_of_sq_le (le_add_of_nonneg_right (sq_nonneg _))
++  have QD : Q ≤ D := hD ▸ Real.le_sqrt_of_sq_le (le_add_of_nonneg_left (sq_nonneg _))
++  have D1 : (2 : ℝ) ^ (-70 : ℤ) ≤ D := by
++    rcases lo with h | h
++    · exact (hP ▸ h).trans PD
++    · exact (hQ ▸ h).trans QD
++  have D2 : D ≤ 2 ^ (70 : ℤ) := by
++    have a : D ≤ P + Q := by
++      rw [hD]; refine Real.sqrt_le_iff.2 ⟨add_nonneg P0 Q0, ?_⟩
++      have := mul_nonneg P0 Q0
++      linarith only [this]
++    rw [← hP] at hX
++    rw [← hQ] at hY
++    rw [show (70 : ℤ) = 69 + 1 by norm_num, zpow_add_one₀ (by norm_num)]
++    linarith only [a, hX, hY]
++  have D0 : 0 < D := lt_of_lt_of_le (F64.two_zpow_pos _) D1
++  obtain ⟨fs, L, U, hr, s1, s2⟩ := rootF_ok hb fx fy fc fk (by rw [vx]; exact X0)
++    (by rw [vy]; exact Y0) hc hk (P := P) (Q := Q) (D := D) (by rw [vx, hP]) (by rw [vy, hQ]) hD D1 D2
++  have W0 : 0 < √(P + D) := Real.sqrt_pos.2 (add_pos_of_nonneg_of_pos P0 D0)
++  have v0 := sqBig_nonneg (val x) (val y)
++  have hv : √(P + D) * 2 ^ j = sqBig (val x) (val y) := by
++    have n : D = 2 ^ i * Hypot.norm (val x) (val y) := by
++      rw [hD, hP, hQ]; unfold Hypot.norm
++      rw [← Real.sqrt_sq C0.le, ← Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq C0.le]
++      congr 1
++      rw [mul_pow, mul_pow, sq_abs, sq_abs]; ring
++    refine (sq_eq_sq₀ (mul_nonneg W0.le J.le) v0).1 ?_
++    rw [mul_pow, Real.sq_sqrt (add_nonneg P0 D0.le), sqBig_sq, n, hP, pow_two ((2 : ℝ) ^ j)]
++    have e : (2 : ℝ) ^ i * (2 ^ j * 2 ^ j) = 1 / 2 := by
++      rw [← zpow_add₀ (by norm_num), ← zpow_add₀ (by norm_num), show i + (j + j) = -1 by omega]
++      norm_num
++    linear_combination (|val x| + Hypot.norm (val x) (val y)) * e
++  have v1 : (2 : ℝ) ^ (-600 : ℤ) ≤ sqBig (val x) (val y) := by
++    rw [← hv]
++    have a : (2 : ℝ) ^ (-35 : ℤ) ≤ √(P + D) := by
++      refine Real.le_sqrt_of_sq_le ?_
++      rw [pow_two, ← zpow_add₀ (by norm_num)]
++      exact (show (2 : ℝ) ^ (-35 + -35 : ℤ) = 2 ^ (-70 : ℤ) by norm_num).le.trans
++        (D1.trans (le_add_of_nonneg_left P0))
++    refine le_trans ?_ (mul_le_mul a (zpow_le_zpow_right₀ (by norm_num) j1) (F64.two_zpow_pos _).le W0.le)
++    rw [← zpow_add₀ (by norm_num)]
++    exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
++  have v2 : sqBig (val x) (val y) ≤ 2 ^ (600 : ℤ) :=
++    (sqBig_le hx hy).trans (by
++      rw [← zpow_natCast]; exact zpow_le_zpow_right₀ (by norm_num) (by norm_num))
++  have hq' : val q = |val y| / (2 * 2 ^ j) ∨ (|val q - |val y| / (2 * 2 ^ j)| ≤ 2 ^ (-1074 : ℤ) ∧
++      |val y| / (2 * 2 ^ j) ≤ 2 ^ (-1022 : ℤ) ∧ 1 ≤ √(P + D)) := by
++    refine hq.imp id fun ⟨a, b, c⟩ => ⟨a, b, Real.le_sqrt_of_sq_le ?_⟩
++    rw [one_pow]
++    rcases c with c | c
++    · exact (hP ▸ c).trans (le_add_of_nonneg_right D0.le)
++    · exact ((hQ ▸ c : 1 ≤ Q).trans QD).trans (le_add_of_nonneg_left P0)
++  obtain ⟨⟨ft, ct⟩, ⟨fo, co⟩, oz⟩ := parts_ok hr fs fd fq W0 s1 s2 hd hv v1 v2 Y0
++    (sqOth_le (val x) (val y)) hq' (fun h => hz (abs_eq_zero.1 h))
++  refine ⟨_, _, ?_, ft, ct, fo, co, fun a b => ?_, fun b => oz (by rw [b, abs_zero])⟩
++  · unfold armF
++    rw [lt_zero hx]
++    by_cases hn : val x < 0
++    · simp only [hn, decide_true, ite_true]
++    · simp only [hn, decide_false, ite_false, Bool.false_eq_true]
++  · exfalso
++    rw [a, b, abs_zero, zero_mul] at lo
++    exact absurd (or_self_iff.1 lo) (not_le.2 (F64.two_zpow_pos _))
++
++private theorem mag_lt (x : Binary64) : (magF x).toNat < 2 ^ 63 := by
++  rw [magF_toNat]; exact Nat.mod_lt _ (by norm_num)
++
++private theorem fin_of {x : Binary64} (h : (magF x).toNat < 0x7ff0000000000000) : Fin64 x := by
++  rw [magF_toNat] at h; exact F64.fin_of_magword h
++
++private theorem fin_lt {x : Binary64} (h : Fin64 x) : (magF x).toNat < 0x7ff0000000000000 := by
++  rw [magF_toNat]; exact F64.word_fin h
++
++private theorem zero_of {x : Binary64} (h : (magF x).toNat = 0) : Fin64 x ∧ val x = 0 := by
++  rw [magF_toNat] at h; exact F64.zero_of_magword h
++
++/-- The word of the larger argument where both are finite and not both zero. -/
++private theorem hi_iff (x y : Binary64) : (hiW x y - 1#64).toNat < 0x7fefffffffffffff ↔
++    0 < (hiW x y).toNat ∧ (hiW x y).toNat < 0x7ff0000000000000 := by
++  have h : (hiW x y).toNat < 2 ^ 63 := by
++    rw [maxF_toNat]; exact max_lt (mag_lt x) (mag_lt y)
++  rw [BitVec.toNat_sub, show (1#64).toNat = 1 from rfl]
++  generalize (hiW x y).toNat = n at h ⊢
++  omega
++
++private theorem mid_ok {m : Mode} (hm : m.InC) {x y : Binary64}
++    (h : (maxF (offF (magF x)) (offF (magF y))).toNat < 0x0800000000000000) :
++    PartsOk x y (armF m x y (ExecFloat.Binary.ofNatBits 0x4000000000000000) (ofW (kw m))
++      (ExecFloat.Binary.ofNatBits 0x3fe0000000000000) (abs64F y)) := by
++  obtain ⟨⟨hx, x1, x2⟩, ⟨hy, y1, y2⟩⟩ := mid_spec h
++  have hb := biased hm (w := 0x4000000000000000#64) (k := 1024) (i := 1) rfl (by norm_num)
++    (by norm_num) (by norm_num)
++  rw [BitVec.sub_self, BitVec.add_zero] at hb
++  obtain ⟨fc, hc⟩ := pow_word (w := 0x4000000000000000#64) (k := 1024) (e := 1) rfl (by norm_num)
++    (by norm_num) (by norm_num)
++  obtain ⟨fd, hd⟩ := pow_word (w := 0x3fe0000000000000#64) (k := 1022) (e := -1) rfl (by norm_num)
++    (by norm_num) (by norm_num)
++  obtain ⟨fq, vq⟩ := abs64F_spec hy
++  have up : ∀ {u : ℝ}, u ≤ 2 ^ (64 : ℤ) → u * 2 ^ (1 : ℤ) ≤ 2 ^ (69 : ℤ) := fun h =>
++    (mul_le_mul_of_nonneg_right h (by positivity)).trans (by norm_num)
++  refine arm_ok hx hy hb fc hc fd hd (by norm_num) (.inl ?_) (up x2) (up y2) (by norm_num) fq
++    (.inl ?_) fun h0 => (abs64F_pz y).zero fq (by rw [vq, h0, abs_zero])
++  · refine le_trans ?_ (mul_le_mul_of_nonneg_right x1 (by positivity)); norm_num
++  · rw [vq]; norm_num
++
++private theorem zero_mul_ok {m : Mode} (hm : m.InC) {hi : BitVec 64} {j : ℕ}
++    (h : hi.toNat / 2 ^ 58 = j) (hj : j < 32) :
++    ExecFloat.Binary.mul zero64 (ofW (gwF hi)) m = zero64 := by
++  have e : gwF hi = BitVec.ofNat 64 ((1534 - 32 * j) * 2 ^ 52) := by
++    apply BitVec.eq_of_toNat_eq
++    rw [(scale_words h hj).2.2, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
++  rw [e]
++  clear e h
++  rcases hm with rfl | rfl | rfl | rfl <;> interval_cases j <;> decide +kernel
++
++private theorem wide_ok {m : Mode} (hm : m.InC) {x y : Binary64} (h0 : 0 < (hiW x y).toNat)
++    (h1 : (hiW x y).toNat < 0x7ff0000000000000) :
++    PartsOk x y (armF m x y (ofW (cwF (hiW x y)))
++      (ofW (kw m + (cwF (hiW x y) - 0x4000000000000000#64))) (ofW (dwF (hiW x y)))
++      (ExecFloat.Binary.mul (abs64F y) (ofW (gwF (hiW x y))) m)) := by
++  have hm' := maxF_toNat (magF x) (magF y)
++  obtain ⟨j, hj⟩ : ∃ j, (hiW x y).toNat / 2 ^ 58 = j := ⟨_, rfl⟩
++  have j32 : j < 32 := by rw [← hj]; omega
++  obtain ⟨w1, w2, w3⟩ := scale_words hj j32
++  have zq := zero_mul_ok hm hj j32
++  have lx : (magF x).toNat ≤ (hiW x y).toNat := hm' ▸ le_max_left _ _
++  have ly : (magF y).toNat ≤ (hiW x y).toNat := hm' ▸ le_max_right _ _
++  have hx := fin_of (lx.trans_lt h1)
++  have hy := fin_of (ly.trans_lt h1)
++  have hb := biased hm (k := 2046 - 64 * j) (i := 1023 - 64 * j) w1 (by omega) (by omega) (by omega)
++  obtain ⟨fc, hc⟩ := pow_word (k := 2046 - 64 * j) (e := 1023 - 64 * j) w1 (by omega) (by omega)
++    (by omega)
++  obtain ⟨fd, hd⟩ := pow_word (k := 511 + 32 * j) (e := 32 * j - 512) w2 (by omega) (by omega)
++    (by omega)
++  obtain ⟨fg, hg⟩ := pow_word (k := 1534 - 32 * j) (e := 511 - 32 * j) w3 (by omega) (by omega)
++    (by omega)
++  obtain ⟨fy, vy⟩ := abs64F_spec hy
++  have Y0 := abs_nonneg (val y)
++  have top : (hiW x y).toNat < (j + 1) * 2 ^ 58 :=
++    Nat.lt_mul_of_div_lt (by rw [hj]; exact Nat.lt_succ_self j) (by positivity)
++  have bot : j * 2 ^ 58 ≤ (hiW x y).toNat := by
++    have := Nat.div_mul_le_self (hiW x y).toNat (2 ^ 58)
++    rwa [hj] at this
++  obtain ⟨ux, bx, nx⟩ := word_bounds hx j
++  obtain ⟨uy, by', ny⟩ := word_bounds hy j
++  have C : ∀ {u : ℝ} {a b : ℤ}, (2 : ℝ) ^ a ≤ u → b ≤ a + (1023 - 64 * j) →
++      (2 : ℝ) ^ b ≤ u * 2 ^ (1023 - 64 * (j : ℤ)) := fun h h' =>
++    le_trans (by rw [← zpow_add₀ (by norm_num)]; exact zpow_le_zpow_right₀ (by norm_num) h')
++      (mul_le_mul_of_nonneg_right h (F64.two_zpow_pos _).le)
++  have C' : ∀ {u : ℝ}, u ≤ 2 ^ (64 * (j : ℤ) - 959) →
++      u * 2 ^ (1023 - 64 * (j : ℤ)) ≤ 2 ^ (69 : ℤ) := fun h =>
++    (mul_le_mul_of_nonneg_right h (F64.two_zpow_pos _).le).trans (by
++      rw [← zpow_add₀ (by norm_num)]; exact zpow_le_zpow_right₀ (by norm_num) (by omega))
++  have big : 0 < j → 1 ≤ |val x| * 2 ^ (1023 - 64 * (j : ℤ)) ∨
++      1 ≤ |val y| * 2 ^ (1023 - 64 * (j : ℤ)) := fun jp => by
++    rw [hm'] at bot
++    rcases le_max_iff.1 bot with h | h
++    · exact .inl (by simpa using C (b := 0) (bx jp h) (by omega))
++    · exact .inr (by simpa using C (b := 0) (by' jp h) (by omega))
++  have low : (2 : ℝ) ^ (-70 : ℤ) ≤ |val x| * 2 ^ (1023 - 64 * (j : ℤ)) ∨
++      (2 : ℝ) ^ (-70 : ℤ) ≤ |val y| * 2 ^ (1023 - 64 * (j : ℤ)) := by
++    rcases Nat.eq_zero_or_pos j with j0 | jp
++    · rw [hm'] at h0
++      rcases lt_max_iff.1 h0 with h | h
++      · exact .inl (C (nx h) (by omega))
++      · exact .inr (C (ny h) (by omega))
++    · have : (2 : ℝ) ^ (-70 : ℤ) ≤ 1 := by norm_num
++      exact (big jp).imp this.trans this.trans
++  -- `|y| g`
++  have eg : |val y| / (2 * 2 ^ (32 * (j : ℤ) - 512)) = |val y| * 2 ^ (511 - 32 * (j : ℤ)) := by
++    rw [← zpow_one_add₀ (by norm_num), div_eq_mul_inv, ← zpow_neg,
++      show -(1 + (32 * (j : ℤ) - 512)) = 511 - 32 * (j : ℤ) by ring]
++  have z0 : 0 ≤ |val y| * 2 ^ (511 - 32 * (j : ℤ)) := mul_nonneg Y0 (F64.two_zpow_pos _).le
++  have zb : |val (abs64F y) * val (ofW (gwF (hiW x y)))| ≤ 2 ^ (1023 : ℤ) := by
++    rw [vy, hg, abs_of_nonneg z0]
++    refine (mul_le_mul_of_nonneg_right (uy (ly.trans_lt top)) (F64.two_zpow_pos _).le).trans ?_
++    rw [← zpow_add₀ (by norm_num)]; exact zpow_le_zpow_right₀ (by norm_num) (by omega)
++  obtain ⟨fq, eq⟩ := F64.mulM_spec m fy fg zb
++  rw [vy, hg] at eq
++  refine arm_ok hx hy hb fc hc fd hd (by ring) low (C' (ux (lx.trans_lt top)))
++    (C' (uy (ly.trans_lt top))) (by omega) fq ?_ fun h => ?_
++  · rw [eg]
++    by_cases hn : (2 : ℝ) ^ (-1022 : ℤ) ≤ |val y| * 2 ^ (511 - 32 * (j : ℤ))
++    · left
++      have g := scale_grid (F64.onGrid_val fy) (511 - 32 * (j : ℤ)) (by
++        rw [vy, abs_of_nonneg z0]; exact hn)
++      rw [vy] at g
++      rw [eq]; exact F64.roundAtM_of_onGrid m g
++    by_cases y0 : |val y| = 0
++    · left; rw [eq, y0, zero_mul]; exact F64.roundAtM_of_onGrid m F64.onGrid_zero
++    have hn := not_le.1 hn
++    have zp : 0 < |val y| * 2 ^ (511 - 32 * (j : ℤ)) :=
++      mul_pos (lt_of_le_of_ne Y0 (Ne.symm y0)) (F64.two_zpow_pos _)
++    refine .inr ⟨?_, hn.le, big (Nat.pos_of_ne_zero fun j0 => ?_)⟩
++    · rw [eq]
++      refine (round_ulp m _).trans ((F64.ulp_le_of_lt zp.ne' (E := -1021) (by norm_num) ?_).trans ?_)
++      · rw [abs_of_pos zp]; exact hn.trans (zpow_lt_zpow_right₀ (by norm_num) (by norm_num))
++      · exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
++    · have yp : 0 < (magF y).toNat := by
++        rcases Nat.eq_zero_or_pos (magF y).toNat with h | h
++        · exact absurd (by rw [(zero_of h).2, abs_zero]) y0
++        · exact h
++      have := mul_le_mul_of_nonneg_right (ny yp) (F64.two_zpow_pos (511 - 32 * (j : ℤ))).le
++      rw [← zpow_add₀ (by norm_num)] at this
++      refine absurd (this.trans_lt hn) (not_lt.2 (zpow_le_zpow_right₀ (by norm_num) ?_))
++      subst j0; norm_num
++  · rw [(abs64F_pz y).zero fy (by rw [vy, h, abs_zero])]; exact zq
++
++/-! ## The promise -/
++
++private theorem specialE_evalM {m : Mode} {x y : Binary64} (hf : ¬ (Fin64 x ∧ Fin64 y)) :
++    specialE.evalM m pool (.cons y (.cons x .nil)) =
++      specialE.eval (.cons y (.cons x .nil)) := by
++  have sb : ∀ a b : Binary64, ¬ Fin64 a ∨ ¬ Fin64 b →
++      ExecFloat.Binary.sub a b m = a - b := fun a b h => by
++    by_cases ha : Fin64 a
++    · exact sub64_nf' m a b (h.resolve_left (not_not_intro ha))
++    · exact sub64_nf m a b ha
++  have fy : ¬ (isFin64E (Γ := [.f64, .f64]) (v# 0)).eval (.cons y (.cons x .nil)) = true →
++      ¬ Fin64 y := fun h (c : Fin64 y) =>
++    h ((isFin64E_iff (Γ := [.f64, .f64]) (.cons y (.cons x .nil)) (v# 0)).2 c)
++  unfold specialE
++  refine ite_congr rfl (fun _ => rfl) fun _ => ite_congr rfl (fun _ => ?_) fun _ =>
++    ite_congr rfl (fun _ => ?_) fun _ => ?_
++  · refine congrArg (fun a => (x, a, ())) (ite_congr rfl (fun _ => rfl) fun h => ?_)
++    exact sb y y (.inl (fy h))
++  · refine congrArg₂ (fun a b => (a, b, ())) (ite_congr rfl (fun _ => rfl) fun h => ?_) rfl
++    exact sb y y (.inl (fy h))
++  · have h : ExecFloat.Binary.sub x y m = x - y := sb x y (not_and_or.1 hf)
++    exact congrArg₂ (fun a b => (a, b, ())) h h
+ 
+ open Classical in
+ /-- The values of the special arm. -/
+@@ -136,98 +476,6 @@ theorem special_val (x y : Binary64) :
+   rw [e]
+   split_ifs <;> rfl
+ 
+-open Classical in
+-private theorem special_run {x y : Binary64} (hf : ¬ (Fin64 x ∧ Fin64 y)) :
+-    (scaledFn h).run x y =
+-      if Inf64 y then (F64.inf64, y)
+-      else if x = F64.inf64 then (x, if Fin64 y then sg64 y zero64 else y - y)
+-      else if x = F64.ninf64 then (if Fin64 y then zero64 else y - y, sg64 y F64.inf64)
+-      else (x - y, x - y) := by
+-  have r := run_special64 (f := scaledFn h) rfl hf (a := (specialE.eval (env0 x y)).1)
+-    (b := (specialE.eval (env0 x y)).2.1) rfl
+-  exact r.trans (special_val x y)
+-
+-/-- The two parts of the root of a finite argument, in magnitude. -/
+-private theorem parts_ok {x y : Binary64} (hx : Fin64 x) (hy : Fin64 y) :
+-    ∃ T o, tF h.fn (abs64F x) (abs64F y) (smallF (abs64F x) (abs64F y)) = T ∧
+-      oF (abs64F y) T = o ∧ Rel T (sqBig (val x) (val y)) (2 * U) ∧
+-      Ab 3 eta o (sqOth (val x) (val y)) ∧
+-      (val x = 0 → val y = 0 → T = zero64) ∧ (val y = 0 → o = zero64) := by
+-  obtain ⟨x1, x2⟩ := abs64F_spec hx
+-  obtain ⟨y1, y2⟩ := abs64F_spec hy
+-  have px : 0 ≤ val (abs64F x) := by rw [x2]; exact abs_nonneg _
+-  have py : 0 ≤ val (abs64F y) := by rw [y2]; exact abs_nonneg _
+-  refine ⟨_, _, rfl, rfl, ?_⟩
+-  by_cases h0 : val x = 0 ∧ val y = 0
+-  · have hx0 : val (abs64F x) = 0 := by rw [x2, h0.1, abs_zero]
+-    have hy0 : val (abs64F y) = 0 := by rw [y2, h0.2, abs_zero]
+-    have hT := tF_zero h.sound x1 y1 hx0 hy0 (smallF (abs64F x) (abs64F y))
+-    obtain ⟨d1, d2⟩ := dblF_zero hT
+-    have ho := oF_zero y1 hy0 d1 d2
+-    have z := F64.zero64_spec
+-    rw [ho, hT, h0.1, h0.2]
+-    have b0 : sqBig 0 0 = 0 := by unfold sqBig Hypot.norm; simp
+-    have o0 : sqOth 0 0 = 0 := by unfold sqOth; simp
+-    rw [b0, o0]
+-    exact ⟨⟨z.1, by rw [z.2]; simp⟩, ⟨z.1, le_rfl, by rw [z.2]; simpa using eta_pos.le⟩,
+-      fun _ _ => rfl, fun _ => rfl⟩
+-  · have h0' : ¬ (val (abs64F x) = 0 ∧ val (abs64F y) = 0) := by
+-      rw [x2, y2, abs_eq_zero, abs_eq_zero]; exact h0
+-    have hs := smallF_ok x1 y1 px py
+-    have hT := tF_near h.sound x1 y1 px hs h0'
+-    have ho := oF_near x1 y1 py hT h0'
+-    have hB := sqBig_pos h0'
+-    have hd := dblF_near hT hB (sqBig_le x1 y1)
+-    rw [x2, y2, sqBig_absl, sqBig_abs] at hT hB hd
+-    rw [x2, y2, sqOth_absl, sqOth_abs] at ho
+-    refine ⟨hT, ho, fun a b => absurd ⟨a, b⟩ h0, fun b => ?_⟩
+-    refine oF_zero y1 (by rw [y2, b, abs_zero]) hd.1 fun h' => ?_
+-    have := (rel_pos hd (by unfold U; norm_num)).1.2 (add_pos hB hB)
+-    exact this.ne' h'
+-
+-private theorem close_big {T : Binary64} {B : ℝ} (hT : Rel T B (2 * U)) : F64.Close64 T B 2 :=
+-  hT.close64 (by have := U_pos; positivity) (by unfold U; norm_num)
+-
+-private theorem close_oth {o : Binary64} {O : ℝ} (hO : Ab 3 eta o O) : F64.Close64 o O 2 := by
+-  refine close64_of_rel (k := (3 : ℕ) * U) (j := 1 / 2) hO.fin (by have := U_pos; positivity)
+-    (by norm_num) ?_ (by unfold U; norm_num)
+-  rw [abs_of_nonneg hO.nn]
+-  refine hO.err.trans (le_of_eq ?_)
+-  have : eta = 1 / 2 * 2 ^ (-1074 : ℤ) := by
+-    unfold eta
+-    rw [show (-1074 : ℤ) = -1075 + 1 by norm_num, zpow_add_one₀ (by norm_num)]; ring
+-  rw [this]
+-
+-private theorem csqrt_fin {x y : Binary64} (hx : Fin64 x) (hy : Fin64 y) :
+-    CClose64 ((scaledFn h).run x y) (sideIm (csqrtC (c64 (x, y))) (val y) (neg64 y)) 2 := by
+-  obtain ⟨T, o, e1, e2, h1, h2, -, -⟩ := parts_ok h hx hy
+-  obtain ⟨n1, n2⟩ := neg64_val hy
+-  obtain ⟨s1, s2⟩ := sideIm_eq (w := csqrtC (c64 (x, y))) (fun h => csqrtC_im_nonneg h.le)
+-    csqrtC_im_nonpos n1 n2
+-  rw [main_run h hx hy e1 e2]
+-  unfold CClose64
+-  rw [s1, s2]
+-  unfold c64
+-  rw [csqrtC_re, csqrtC_abs_im]
+-  unfold sqRe sqIm
+-  by_cases hn : val x < 0
+-  · rw [ite_eq_left hn, ite_eq_left hn, ite_eq_left hn]
+-    exact ⟨close_oth h2, close64_sg h1.1 (close_big h1)⟩
+-  · rw [ite_eq_right hn, ite_eq_right hn, ite_eq_right hn]
+-    exact ⟨close_big h1, close64_sg h2.fin (close_oth h2)⟩
+-
+-private theorem csqrt_zero {x y : Binary64} (hx : Fin64 x) (hy : Fin64 y) (h0 : val y = 0) :
+-    (0 ≤ val x → ((scaledFn h).run x y).2 = y) ∧ (val x ≤ 0 → ((scaledFn h).run x y).1 = zero64) := by
+-  obtain ⟨T, o, e1, e2, -, -, z1, z2⟩ := parts_ok h hx hy
+-  rw [main_run h hx hy e1 e2, z2 h0]
+-  constructor
+-  · intro h1
+-    rw [ite_eq_right (not_lt.2 h1)]; exact sg64_zero hy h0
+-  · intro h1
+-    by_cases hn : val x < 0
+-    · rw [ite_eq_left hn]
+-    · rw [ite_eq_right hn]; exact z1 (le_antisymm h1 (not_lt.1 hn)) h0
+-
+ open Classical in
+ /-- The ends of `csqrt`, for any function with its zeros and its special arm. -/
+ theorem ends_of (f : Binary64 → Binary64 → Binary64 × Binary64)
+@@ -263,68 +511,93 @@ theorem ends_of (f : Binary64 → Binary64 → Binary64 × Binary64)
+       ite_eq_right hy, ite_eq_right (fun h' => hx (.inl h')), ite_eq_right (fun h' => hx (.inr h'))]
+     exact ⟨nan_sub64' hn, nan_sub64' hn⟩
+ 
+-/-- The fast path in its range, else the scaled program. -/
+-private theorem run_eq (x y : Binary64) :
+-    (fn h).run x y = if midE.eval (env0 x y) = true then
+-      ((fastE.eval (env0 x y)).1, (fastE.eval (env0 x y)).2.1) else (scaledFn h).run x y := by
+-  exact apply_ite (fun r : Ty.denote (.tup [.f64, .f64]) => (r.1, r.2.1)) _ _ _
+-
+-private theorem close_fin {x y : Binary64} (hx : Fin64 x) (hy : Fin64 y) :
+-    CClose64 ((fn h).run x y) (sideIm (csqrtC (c64 (x, y))) (val y) (neg64 y)) 2 := by
+-  rw [run_eq]
+-  split_ifs with c
+-  swap
+-  · exact csqrt_fin h hx hy
+-  obtain ⟨⟨-, x1, x2⟩, ⟨-, y1, y2⟩⟩ := mid_spec c
+-  obtain ⟨h1, h2⟩ := fast_rel hx hy x1 x2 y1 y2
+-  have h1' : F64.Close64 (fastT x y) (sqBig (val x) (val y)) 2 :=
+-    h1.close64 (by positivity) (by norm_num)
+-  have h2' : F64.Close64 (fastO x y) (sqOth (val x) (val y)) 2 :=
+-    h2.close64 (by positivity) (by norm_num)
+-  obtain ⟨n1, n2⟩ := neg64_val hy
+-  obtain ⟨s1, s2⟩ := sideIm_eq (w := csqrtC (c64 (x, y))) (fun h => csqrtC_im_nonneg h.le)
+-    csqrtC_im_nonpos n1 n2
+-  have e : decide (x < ExecFloat.Binary.ofNatBits 0) = decide (val x < 0) := lt_zero x hx
+-  rw [fast_eval, e]
+-  unfold CClose64
+-  rw [s1, s2]
+-  unfold c64
+-  rw [csqrtC_re, csqrtC_abs_im]
+-  unfold sqRe sqIm
+-  dsimp only
+-  by_cases hn : val x < 0
+-  · simp only [hn, decide_true, ite_true]
+-    exact ⟨h2', close64_sg h1.1 h1'⟩
+-  · simp only [hn, decide_false, ite_false, Bool.false_eq_true]
+-    exact ⟨h1', close64_sg h2.1 h2'⟩
+-
+-private theorem not_mid {x y : Binary64} (h : ¬ (Fin64 x ∧ Fin64 y) ∨ val y = 0) :
+-    ¬ midE.eval (env0 x y) = true := by
+-  intro c
+-  obtain ⟨⟨hx, -⟩, ⟨hy, y1, -⟩⟩ := mid_spec c
+-  rcases h with h | h
+-  · exact h ⟨hx, hy⟩
+-  · rw [h, abs_zero] at y1
+-    exact absurd y1 (not_le.2 (by positivity))
+-
+-private theorem csqrt_ends : CsqrtEnds64 (fn h).run :=
+-  ends_of _ (fun x y hx hy h0 => by
+-      rw [run_eq, ite_eq_right (not_mid (.inr h0))]; exact csqrt_zero h hx hy h0)
+-    fun x y hf => by
+-      rw [run_eq, ite_eq_right (not_mid (.inl hf))]; exact special_run h hf
+-
+-/-- **`csqrt_pe2`.** Each part within 4 ulps at every finite argument, and the special values of
+-Annex G. -/
+-theorem fn_spec : CsqrtSpec64 (fn h).run 2 :=
+-  ⟨fun _ _ hx hy => close_fin h hx hy, csqrt_ends h⟩
+-
+-/-- `mathri_csqrt_pe2` on the certified `hypot`. -/
++
++private theorem rest_zero {m : Mode} {x y : Binary64} (hx : Fin64 x) (hy : Fin64 y) :
++    ((restE.evalM m pool (env0 x y)).1, (restE.evalM m pool (env0 x y)).2.1) = (zero64, y) := by
++  have c : (bothFin64E (v# 1) (v# 0)).evalM m pool (env0 x y) = true :=
++    (bothFin64E_iff (v# 1) (v# 0) (env0 x y)).2 ⟨hx, hy⟩
++  exact congrArg (fun r : Ty.denote (.tup [.f64, .f64]) => (r.1, r.2.1)) (ite_eq_left c)
++
++private theorem run_fin {m : Mode} (hm : m.InC) {x y : Binary64} (hx : Fin64 x) (hy : Fin64 y) :
++    PartsOk x y (fn.runM m x y) := by
++  rw [run_ev]
++  by_cases h1 : (maxF (offF (magF x)) (offF (magF y))).toNat < 0x0800000000000000
++  · rw [ite_eq_left h1]; exact mid_ok hm h1
++  rw [ite_eq_right h1]
++  by_cases h2 : (hiW x y - 1#64).toNat < 0x7fefffffffffffff
++  · rw [ite_eq_left h2]
++    obtain ⟨a, b⟩ := (hi_iff x y).1 h2
++    exact wide_ok hm a b
++  rw [ite_eq_right h2, rest_zero hx hy]
++  have h3 : (hiW x y).toNat = 0 := by
++    have b : (hiW x y).toNat < 0x7ff0000000000000 := by
++      rw [maxF_toNat]; exact max_lt (fin_lt hx) (fin_lt hy)
++    by_contra h
++    exact h2 ((hi_iff x y).2 ⟨Nat.pos_of_ne_zero h, b⟩)
++  rw [maxF_toNat] at h3
++  have x0 := (zero_of (Nat.le_zero.1 (h3 ▸ le_max_left _ _))).2
++  have y0 := (zero_of (Nat.le_zero.1 (h3 ▸ le_max_right _ _))).2
++  have b0 : sqBig (val x) (val y) = 0 := by rw [x0, y0]; unfold sqBig Hypot.norm; simp
++  have o0 : sqOth (val x) (val y) = 0 := by unfold sqOth; rw [y0, abs_zero, zero_div]
++  have z0 := F64.zero64_spec
++  have zc : F64.Close64 zero64 0 2 := close64_of_rel (k := 0) (j := 0) z0.1 le_rfl le_rfl
++    (by rw [z0.2]; simp) (by norm_num)
++  refine ⟨zero64, zero64, ?_, z0.1, b0 ▸ zc, z0.1, o0 ▸ zc, fun _ _ => rfl, fun _ => rfl⟩
++  rw [x0, ite_eq_right (lt_irrefl _), sg64_zero hy y0]
++
++private theorem run_special {m : Mode} {x y : Binary64} (hf : ¬ (Fin64 x ∧ Fin64 y)) :
++    fn.runM m x y = ((specialE.eval (.cons y (.cons x .nil))).1,
++      (specialE.eval (.cons y (.cons x .nil))).2.1) := by
++  have h1 : ¬ (maxF (offF (magF x)) (offF (magF y))).toNat < 0x0800000000000000 := fun h =>
++    hf ⟨(mid_spec h).1.1, (mid_spec h).2.1⟩
++  have h2 : ¬ (hiW x y - 1#64).toNat < 0x7fefffffffffffff := fun h => by
++    have b := ((hi_iff x y).1 h).2
++    rw [maxF_toNat, max_lt_iff] at b
++    exact hf ⟨fin_of b.1, fin_of b.2⟩
++  rw [run_ev, ite_eq_right h1, ite_eq_right h2]
++  have c : ¬ (bothFin64E (v# 1) (v# 0)).evalM m pool (env0 x y) = true :=
++    fun h => hf ((bothFin64E_iff (v# 1) (v# 0) (env0 x y)).1 h)
++  have e : restE.evalM m pool (env0 x y) = specialE.evalM m pool (env0 x y) := ite_eq_right c
++  rw [e, specialE_evalM hf]
++
++/-- **`csqrt_pe2` in every rounding mode.** Each part within 4 ulps at every finite argument, and the
++special values of Annex G. -/
++theorem fn_spec {m : Mode} (hm : m.InC) : CsqrtSpec64 (fn.runM m) 2 := by
++  refine ⟨fun x y hx hy => ?_, ends_of _ (fun x y hx hy h0 => ?_) fun x y hf =>
++    (run_special hf).trans (special_val x y)⟩
++  · obtain ⟨T, o, e, f1, h1, f2, h2, -, -⟩ := run_fin hm hx hy
++    obtain ⟨n1, n2⟩ := neg64_val hy
++    obtain ⟨s1, s2⟩ := sideIm_eq (w := csqrtC (c64 (x, y))) (fun h => csqrtC_im_nonneg h.le)
++      csqrtC_im_nonpos n1 n2
++    rw [e]
++    unfold CClose64
++    rw [s1, s2]
++    unfold c64
++    rw [csqrtC_re, csqrtC_abs_im]
++    unfold sqRe sqIm
++    by_cases hn : val x < 0
++    · rw [ite_eq_left hn, ite_eq_left hn, ite_eq_left hn]
++      exact ⟨h2, close64_sg f1 h1⟩
++    · rw [ite_eq_right hn, ite_eq_right hn, ite_eq_right hn]
++      exact ⟨h1, close64_sg f2 h2⟩
++  · obtain ⟨T, o, e, -, -, -, -, z1, z2⟩ := run_fin hm hx hy
++    rw [e, z2 h0]
++    constructor
++    · intro h1
++      rw [ite_eq_right (not_lt.2 h1)]; exact sg64_zero hy h0
++    · intro h1
++      by_cases hn : val x < 0
++      · rw [ite_eq_left hn]
++      · rw [ite_eq_right hn]; exact z1 (le_antisymm h1 (not_lt.1 hn)) h0
++
++/-- `mathri_csqrt_pe2`. -/
+ def impl : CImpl csqrt where
+-  fn := fn h
++  fn := fn
+   p := 2
+   theorem_ := "Mathri.Complex.Sqrt.F64.PE2.fn_spec"
+-  sound := fn_spec h
+-
+-end
++  sound := by
++    have h := fn_spec (m := .nearest) (.inl rfl)
++    have e : fn.runM .nearest = fn.run := Fn2DI.runM_nearest fn
++    rwa [e] at h
+ 
+ end Mathri.Complex.Sqrt.F64.PE2
+diff --git a/MathriEmitComplex.lean b/MathriEmitComplex.lean
+index e29b4653..64377710 100644
+--- a/MathriEmitComplex.lean
++++ b/MathriEmitComplex.lean
+@@ -17,7 +17,9 @@ the complex function's file, under `#if MATHRI_FMA` in two versions. The real li
+ file there (`DIR/table`) is not printed again, the program reads that one.
+ 
+ Usage: lake build Mathri.Complex.Inst Mathri.Complex.InstM Mathri.Complex.Registry, then
+-lake env lean --run MathriEmitComplex.lean DIR
++lake env lean --run MathriEmitComplex.lean DIR [FUNC...]
++
++With names it prints only the files of these functions, and no header.
+ -/
+ import Mathri.Emit.C
+ import Mathri.Registry.Tables
+@@ -131,6 +133,7 @@ def altCode (tabs : TabNames) (lib : LibTabs) (e : Entry) (impl : String) (alts
+     Except String (String × Option String × Option Guard × Bool × Funs) := do
+   let some a := alts.find? (·.F.name == e.F.name) | return ("", none, none, false, #[])
+   unless a.p == e.impl.p do throw s!"{e.F.name}: the alternative program is at another accuracy"
++  if nameOf' a.shape a.alt.fn == nameOf' e.shape e.impl.fn then return ("", some impl, none, false, #[])
+   let name := impl ++ "_any"
+   let (code, funs) ← codeOf tabs lib a.shape a.alt.fn name none false none false #[]
+   return (s!"/* {name}: for the directed modes, in the caller's mode.\n   Lean: {a.alt.theorem_} */\n" ++
+@@ -212,7 +215,8 @@ def oneFile (tabs : TabNames) (lib : LibTabs) (e : Entry) (alts : List AltEntry)
+   let a ← kindOf e
+   let impl := s!"mathri_impl_{e.F.name}_{a.sfx p}"
+   let (before, any, out, tries, funs) ← altCode tabs lib e impl alts
+-  let (code, _) ← codeOf tabs lib e.shape e.impl.fn impl any true out tries funs
++  let own := any == some impl
++  let (code, _) ← codeOf tabs lib e.shape e.impl.fn impl (if own then none else any) (!own) out tries funs
+   return gen ++ "#include \"../complex_internal.h\"\n\n" ++ before ++
+     s!"/* {impl}: {a.bound p}.\n   Lean: {e.impl.theorem_} */\n" ++ code ++ "\n" ++
+     namesOf e a "MATHRI_CDEF" s!", {impl}"
+@@ -257,7 +261,8 @@ def header (es : List Entry) : Except String String := do
+   "#endif\n"
+ 
+ def main (args : List String) : IO UInt32 := do
+-  let some dir := args.head? | IO.eprintln "usage: MathriEmitComplex.lean DIR"; return 2
++  let some dir := args.head? | IO.eprintln "usage: MathriEmitComplex.lean DIR [FUNC...]"; return 2
++  let only := args.tail
+   let dir := System.FilePath.mk dir
+   let es := entries reals realsM
+   let esNf := entries realsNoFma realsM
+@@ -269,7 +274,7 @@ def main (args : List String) : IO UInt32 := do
+     let f := dir / "table" / s!"{n}.c"
+     if ← f.pathExists then lib := lib.insert s!"tab_{n}" ((← IO.FS.readFile f).replace "\r\n" "\n")
+   let sub := dir / "complex"
+-  if ← sub.pathExists then
++  if only.isEmpty && (← sub.pathExists) then
+     for f in ← sub.readDir do
+       if f.path.extension == some "c" then IO.FS.removeFile f.path
+   IO.FS.createDirAll sub
+@@ -277,9 +282,11 @@ def main (args : List String) : IO UInt32 := do
+   for (e, eNf) in es.zip esNf do
+     if seen.contains e.F.name then IO.eprintln s!"{e.F.name}: twice"; return 1
+     seen := e.F.name :: seen
++    unless only.isEmpty || only.contains e.F.name do continue
+     match oneFile tabs lib e (alts realsM), oneFile tabs lib eNf (alts realsM) with
+     | .ok s, .ok s' => IO.FS.writeFile (sub / s!"{e.F.name}.c") (byFma s s')
+     | .error m, _ | _, .error m => IO.eprintln s!"{e.F.name}: {m}"; return 1
++  unless only.isEmpty do return 0
+   match header es with
+   | .ok s => IO.FS.writeFile (dir / "mathri_complex.h") s; return 0
+   | .error m => IO.eprintln m; return 1
