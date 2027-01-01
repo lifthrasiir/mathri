@@ -1,0 +1,137 @@
+# log64: binary64 `log`, `log2`, `log10`
+
+## Files
+
+* `Mathri/F64/ModeNudge.lean` (new): `nudgeDD`, a faithful ending of `h + l` in the directed modes that costs one FMA of latency; `addM_four`, `h + l` alone within 4 ulps.
+* `Mathri/Log/F64/AnyMode/PnFn.lean`, `PnSpec.lean` (new): the `pN` in the directed modes on the kernel of `cr`'s fast path.
+* `Mathri/Log/F64/AnyMode/CrKer.lean`: `lcrKer_spec`, the errors of that kernel by themselves; `lcrEnd_spec` follows, with its statement unchanged.
+* `Mathri/Log/F64/AnyMode/CrSpec.lean`: `lcr_vals` public; `lcrFront_hvM`, a closer bound of `v²`.
+* `Mathri/Log/F64/CR/Base2.lean` (new): the front of the kernel in base 2, without its products by 1 and 0, in any mode.
+* `Mathri/Log/F64/CR/Quick.lean` (new): `cr`'s fast path with a floating-point rounding test and that front.
+* `Mathri/Log/F64/AnyMode/Inst.lean`, and those of `Log2` and `Log10`: `p0`, `p1` run the new program with `nudgeDD`, the other `pN` with the plain sum. Names and registrations are unchanged.
+* `Mathri/Log/F64/CR/Gen.lean`, and those of `Log2` and `Log10`: `cr` is `lf64QFn`.
+* `Mathri.lean`, `docs/log.md`, `docs/log2.md`, `docs/log10.md`, `DEVELOPING.md` ("No change of mode in the directed modes").
+
+No table is new and none needs a name.
+
+## Cycles
+
+Every "before" and "after" is an estimate of `tools/m4est.py` and `tools/zen5est.py` (before: the C of `c/`; after: the C of `tools/emit1.py`), on the inputs of the domain. The last column is measured, from the speed page. `RD` stands for the three directed modes: they run the same program on the same path, and only RD was estimated. `p20` has the program of `p2`, so its rows are `p2`'s estimates. On the M4 the estimates are 5-15% below the measured throughputs of the old programs, on the 9700X about 10% above the measured latencies: compare the ratio of "after" to "before", not "after" to the library.
+
+| program:lanes | metric | domain | mode | M4 before | M4 after | 9700X before | 9700X after | best libm M4 / 9700X |
+|---|---|---|---|---|---|---|---|---|
+| log_p0:1 | lat | typical | RD | 60.0 | 44.0 | 71.9 | 48.0 | 41.87 pxfm / 45.00 llvm-libc |
+| log_p0:1 | lat | log | RD | 60.0 | 44.0 | 71.9 | 48.0 | 41.82 pxfm / 44.70 llvm-libc |
+| log_p0:1 | thr | typical | RD | 10.1 | 6.2 | 18.05 | 10.04 | 7.60 pxfm / 10.41 pxfm |
+| log_p0:1 | thr | log | RD | 10.1 | 6.2 | 18.05 | 10.04 | 7.53 pxfm / 10.41 pxfm |
+| log_p0:2 | thr | typical | RD | 7.9 | 5.0 | 14.00 | 7.75 | 7.60 pxfm / 10.41 pxfm |
+| log_p0:2 | thr | log | RD | 7.9 | 5.0 | 14.00 | 7.75 | 7.53 pxfm / 10.41 pxfm |
+| log_p0:4 | thr | typical | RD | 8.4 | 4.8 | 9.62 | 5.25 | 7.60 pxfm / — |
+| log_p0:4 | thr | log | RD | 8.4 | 4.8 | 9.62 | 5.25 | 7.53 pxfm / — |
+| log_p0:8 | thr | typical | RD | 7.6 | 4.9 | 5.70 | 4.35 | 7.60 pxfm / — |
+| log_p0:8 | thr | log | RD | 7.6 | 4.9 | 5.70 | 4.35 | 7.53 pxfm / — |
+| log_p2:1 | lat | typical | RD | 60.0 | 40.0 | 71.9 | 43.0 | 41.87 pxfm / 45.00 llvm-libc |
+| log_p2:1 | lat | log | RD | 60.0 | 40.0 | 71.9 | 43.0 | 41.82 pxfm / 44.70 llvm-libc |
+| log_p2:1 | thr | typical | RD | 10.1 | 6.0 | 18.05 | 8.18 | 7.60 pxfm / 10.41 pxfm |
+| log_p2:1 | thr | log | RD | 10.1 | 6.0 | 18.05 | 8.18 | 6.30 musl / 9.37 glibc |
+| log_p2:2 | thr | typical | RD | 7.9 | 4.5 | 14.00 | 6.75 | 7.60 pxfm / 10.41 pxfm |
+| log_p2:2 | thr | log | RD | 7.9 | 4.5 | 14.00 | 6.75 | 6.30 musl / 9.37 glibc |
+| log_p2:4 | thr | typical | RD | 8.4 | 4.2 | 9.62 | 4.88 | 7.60 pxfm / — |
+| log_p2:4 | thr | log | RD | 8.4 | 4.2 | 9.62 | 4.88 | 6.30 musl / — |
+| log_p2:8 | thr | typical | RD | 7.6 | 4.3 | 5.70 | 4.15 | 7.60 pxfm / — |
+| log_p2:8 | thr | log | RD | 7.6 | 4.3 | 5.70 | 4.15 | 6.30 musl / — |
+| log_p20:1 | lat | typical | RD | 60.0 | 40.0 | 71.9 | 43.0 | 41.87 pxfm / 45.00 llvm-libc |
+| log_p20:1 | lat | log | RD | 60.0 | 40.0 | 71.9 | 43.0 | 41.82 pxfm / 44.70 llvm-libc |
+| log_p20:1 | thr | typical | RD | 10.1 | 6.0 | 18.05 | 8.18 | 7.60 pxfm / 10.41 pxfm |
+| log_p20:1 | thr | log | RD | 10.1 | 6.0 | 18.05 | 8.18 | 6.30 musl / 9.37 glibc |
+| log_p20:2 | thr | typical | RD | 7.9 | 4.5 | 14.00 | 6.75 | 7.60 pxfm / 10.41 pxfm |
+| log_p20:2 | thr | log | RD | 7.9 | 4.5 | 14.00 | 6.75 | 6.30 musl / 9.37 glibc |
+| log_p20:4 | thr | typical | RD | 8.4 | 4.2 | 9.62 | 4.88 | 7.60 pxfm / — |
+| log_p20:4 | thr | log | RD | 8.4 | 4.2 | 9.62 | 4.88 | 6.30 musl / — |
+| log_p20:8 | thr | typical | RD | 7.6 | 4.3 | 5.70 | 4.15 | 7.60 pxfm / — |
+| log_p20:8 | thr | log | RD | 7.6 | 4.3 | 5.70 | 4.15 | 6.30 musl / — |
+| log2_p0:1 | lat | typical | RD | 56.0 | 45.0 | 67.9 | 50.0 | 43.59 pxfm / 48.41 pxfm |
+| log2_p0:1 | lat | log | RD | 56.0 | 45.0 | 67.9 | 50.0 | 43.55 pxfm / 48.34 pxfm |
+| log2_p0:1 | thr | typical | RD | 9.0 | 7.0 | 17.05 | 11.54 | 7.29 pxfm / 11.62 pxfm |
+| log2_p0:1 | thr | log | RD | 9.0 | 7.0 | 17.05 | 11.54 | 7.04 apple / 11.55 pxfm |
+| log2_p0:2 | thr | typical | RD | 7.3 | 5.5 | 12.83 | 8.50 | 7.29 pxfm / — |
+| log2_p0:2 | thr | log | RD | 7.3 | 5.5 | 12.83 | 8.50 | 7.04 apple / — |
+| log2_p0:4 | thr | typical | RD | 7.4 | 5.4 | 8.62 | 6.19 | 7.29 pxfm / — |
+| log2_p0:4 | thr | log | RD | 7.4 | 5.4 | 8.62 | 6.19 | 7.04 apple / — |
+| log2_p0:8 | thr | typical | RD | 7.0 | 5.3 | 5.32 | 4.44 | 7.29 pxfm / — |
+| log2_p0:8 | thr | log | RD | 7.0 | 5.3 | 5.32 | 4.44 | 7.04 apple / — |
+| log2_p1:1 | lat | typical | RD | — | 45.0 | 67.9 | 50.0 | — / 48.41 pxfm |
+| log2_p1:1 | lat | log | RD | 56.0 | 45.0 | 67.9 | 50.0 | — / 48.34 pxfm |
+| log2_p1:1 | thr | typical | RD | — | 7.0 | 17.05 | 11.54 | — / 11.62 pxfm |
+| log2_p1:1 | thr | log | RD | 9.0 | 7.0 | 17.05 | 11.54 | — / 11.55 pxfm |
+| log2_p2:1 | lat | typical | RD | 56.0 | 41.0 | 67.9 | 46.0 | 43.59 pxfm / 48.41 pxfm |
+| log2_p2:1 | lat | log | RD | 56.0 | 41.0 | 67.9 | 46.0 | 42.25 glibc / 48.34 pxfm |
+| log2_p2:1 | thr | typical | RD | 9.0 | 6.0 | 17.05 | 10.04 | 7.29 pxfm / 11.62 pxfm |
+| log2_p2:1 | thr | log | RD | 9.0 | 6.0 | 17.05 | 10.04 | 7.04 apple / 11.55 pxfm |
+| log2_p2:2 | thr | typical | RD | 7.3 | 4.9 | 12.83 | 7.29 | 7.29 pxfm / — |
+| log2_p2:2 | thr | log | RD | 7.3 | 4.9 | 12.83 | 7.29 | 7.04 apple / — |
+| log2_p2:4 | thr | typical | RD | 7.7 | 4.7 | 8.62 | 5.75 | 7.29 pxfm / — |
+| log2_p2:4 | thr | log | RD | 7.7 | 4.7 | 8.62 | 5.75 | 7.04 apple / — |
+| log2_p2:8 | thr | typical | RD | 7.0 | 4.8 | 5.32 | 4.22 | 7.29 pxfm / — |
+| log2_p2:8 | thr | log | RD | 7.0 | 4.8 | 5.32 | 4.22 | 7.04 apple / — |
+| log2_p20:1 | lat | typical | RD | 56.0 | 41.0 | 67.9 | 46.0 | 43.59 pxfm / 48.41 pxfm |
+| log2_p20:1 | lat | log | RD | 56.0 | 41.0 | 67.9 | 46.0 | 42.25 glibc / 48.34 pxfm |
+| log2_p20:1 | thr | typical | RD | 9.0 | 6.0 | 17.05 | 10.04 | 7.29 pxfm / 11.62 pxfm |
+| log2_p20:1 | thr | log | RD | 9.0 | 6.0 | 17.05 | 10.04 | 7.04 apple / 11.55 pxfm |
+| log2_p20:2 | thr | typical | RD | 7.3 | 4.9 | 12.83 | 7.29 | 7.29 pxfm / — |
+| log2_p20:2 | thr | log | RD | 7.3 | 4.9 | 12.83 | 7.29 | 7.04 apple / — |
+| log2_p20:4 | thr | typical | RD | 7.7 | 4.7 | 8.62 | 5.75 | 7.29 pxfm / — |
+| log2_p20:4 | thr | log | RD | 7.7 | 4.7 | 8.62 | 5.75 | 7.04 apple / — |
+| log2_p20:8 | thr | typical | RD | 7.0 | 4.8 | 5.32 | 4.22 | 7.29 pxfm / — |
+| log2_p20:8 | thr | log | RD | 7.0 | 4.8 | 5.32 | 4.22 | 7.04 apple / — |
+| log10_p0:1 | lat | typical | RD | 60.0 | 44.0 | 71.9 | 50.0 | 45.78 pxfm / 49.70 pxfm |
+| log10_p0:1 | lat | log | RD | 60.0 | 44.0 | 71.9 | 50.0 | 45.62 pxfm / 49.61 pxfm |
+| log10_p0:1 | thr | typical | RD | 10.1 | 7.2 | 18.05 | 11.79 | 8.68 pxfm / 12.56 pxfm |
+| log10_p0:1 | thr | log | RD | 10.1 | 7.2 | 18.05 | 11.79 | 8.53 pxfm / 12.36 pxfm |
+| log10_p0:2 | thr | typical | RD | 7.9 | 5.6 | 14.00 | 8.50 | 8.68 pxfm / — |
+| log10_p0:2 | thr | log | RD | 7.9 | 5.6 | 14.00 | 8.50 | 8.53 pxfm / — |
+| log10_p0:4 | thr | typical | RD | 8.4 | 5.5 | 9.62 | 6.12 | 8.68 pxfm / — |
+| log10_p0:4 | thr | log | RD | 8.4 | 5.5 | 9.62 | 6.12 | 8.53 pxfm / — |
+| log10_p0:8 | thr | log | RD | 7.6 | 5.5 | 5.70 | 4.54 | 7.05 apple / — |
+| log10_p2:1 | lat | typical | RD | 60.0 | 40.0 | 71.1 | 46.0 | 45.78 pxfm / 49.70 pxfm |
+| log10_p2:1 | lat | log | RD | 60.0 | 40.0 | 71.1 | 46.0 | 45.62 pxfm / 49.61 pxfm |
+| log10_p2:1 | thr | typical | RD | 10.1 | 6.0 | 18.05 | 10.04 | 8.68 pxfm / 12.56 pxfm |
+| log10_p2:1 | thr | log | RD | 10.1 | 6.0 | 18.05 | 10.04 | 7.05 apple / 12.36 pxfm |
+| log10_p2:2 | thr | typical | RD | 7.9 | 5.0 | 14.00 | 7.50 | 8.68 pxfm / — |
+| log10_p2:2 | thr | log | RD | 7.9 | 5.0 | 14.00 | 7.50 | 7.05 apple / — |
+| log10_p2:4 | thr | typical | RD | 8.4 | 4.9 | 9.62 | 5.25 | 8.68 pxfm / — |
+| log10_p2:4 | thr | log | RD | 8.4 | 4.9 | 9.62 | 5.25 | 7.05 apple / — |
+| log10_p2:8 | thr | log | RD | 7.6 | 4.9 | 5.70 | 4.34 | 7.05 apple / — |
+| log10_p20:1 | lat | typical | RD | 60.0 | 40.0 | 71.1 | 46.0 | 45.78 pxfm / 49.70 pxfm |
+| log10_p20:1 | lat | log | RD | 60.0 | 40.0 | 71.1 | 46.0 | 45.62 pxfm / 49.61 pxfm |
+| log10_p20:1 | thr | typical | RD | 10.1 | 6.0 | 18.05 | 10.04 | 8.68 pxfm / 12.56 pxfm |
+| log10_p20:1 | thr | log | RD | 10.1 | 6.0 | 18.05 | 10.04 | 7.05 apple / 12.36 pxfm |
+| log10_p20:2 | thr | typical | RD | 7.9 | 5.0 | 14.00 | 7.50 | 8.68 pxfm / — |
+| log10_p20:2 | thr | log | RD | 7.9 | 5.0 | 14.00 | 7.50 | 7.05 apple / — |
+| log10_p20:4 | thr | typical | RD | 8.4 | 4.9 | 9.62 | 5.25 | 8.68 pxfm / — |
+| log10_p20:4 | thr | log | RD | 8.4 | 4.9 | 9.62 | 5.25 | 7.05 apple / — |
+| log10_p20:8 | thr | log | RD | 7.6 | 4.9 | 5.70 | 4.34 | 7.05 apple / — |
+| log_cr:1 | lat | typical | RN | 40.0 | 40.0 | 45.0 | 44.0 | — / — |
+| log_cr:1 | lat | log | RN | 40.0 | 40.0 | 45.0 | 44.0 | — / — |
+| log_cr:1 | thr | typical | RN | 7.1 | 7.0 | 13.01 | 12.36 | — / 10.68 pxfm |
+| log_cr:1 | thr | log | RN | 7.1 | 7.0 | 13.01 | 12.36 | — / 10.42 pxfm |
+| log2_cr:1 | lat | typical | RN | 40.0 | 41.0 | 47.0 | 47.0 | — / — |
+| log2_cr:1 | lat | log | RN | 40.0 | 41.0 | 47.0 | 47.0 | — / — |
+| log2_cr:1 | thr | typical | RN | 8.4 | 7.7 | 14.34 | 13.62 | 7.35 pxfm / 11.56 pxfm |
+| log2_cr:1 | thr | log | RN | 8.4 | 7.7 | 14.34 | 13.62 | 7.29 pxfm / 11.50 pxfm |
+| log10_cr:1 | lat | typical | RN | 40.0 | 40.0 | 47.0 | 47.0 | — / — |
+| log10_cr:1 | lat | log | RN | 40.0 | 40.0 | 47.0 | 47.0 | — / — |
+| log10_cr:1 | thr | typical | RN | 8.2 | 8.0 | 14.51 | 14.03 | — / — |
+| log10_cr:1 | thr | log | RN | 8.2 | 8.0 | 14.51 | 14.03 | — / — |
+
+## Gaps left
+
+* `log2_p0:1`, M4, throughput, log-uniform, directed modes: 7.0 estimated where the old program had 9.0 (measured 10.1), so about 7.9 against 7.04: near 1.1, on either side of it. It is bound by the floating-point units: the step against the mode takes four operations.
+* `log10_p0:1`, M4, throughput, log-uniform, RZ only (the one mode where Apple's `log10` counts): 7.2 from 10.1 (measured 12.07), so about 8.6 against 7.05. Same cause, and the product by `1/ln 10` takes three operations more.
+* `log2_cr:1`, M4, throughput, RN: 7.7 from 8.4 (measured 8.77), so about 8.0 against 7.35 (1.09): at the limit.
+* `log_in`, `log2_in`, `log10_in` x1 and x2, 9700X, directed modes: the speed page shows the code of 361c672ac, which changed the mode. Since then they run the FMA-free program of the caller's mode: 26.1, 25.0 and 25.3 estimated (x1, typical) against 23.68, 28.1 and 27.03. That leaves `log_in:1` at 1.10.
+* `log_cr:1`, 9700X, throughput, log-uniform, directed modes (1.11 measured): unchanged.
+
+## Tests
+
+The emitted C (`emit1.py`) of every changed `pN` in RD, RU, RZ and of the three `cr` in RN against MPFR, each on 10^5 to 10^6 inputs a mode in eight classes (random words, near 1, near the powers of 2 and 10, subnormal, special), and x2, x4, x8 against the scalar function: no failure. Largest errors: `p0` 0.875 ulp, `p2` 1.011 ulp. Not tested: the whole library as `mathri-emit` prints it, the exception flags, CORE-MATH's hard cases, AArch64.
