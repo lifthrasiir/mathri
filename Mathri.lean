@@ -5109,6 +5109,7 @@ public import Mathri.Sin.F32.P12.Gen
 public import Mathri.Sin.F32.PH
 public import Mathri.Sin.F32.WordFn
 public import Mathri.Sin.F32.P0.Row
+public import Mathri.Sin.F32.P0.RowAny
 public import Mathri.Sin.F32.P0.RowFn
 public import Mathri.Sin.F32.P0.GenScalar
 public import Mathri.Sin.F32.P3.GenScalar
