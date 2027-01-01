@@ -1,7 +1,7 @@
 /-
 What `mathri_powf_p7`, `_p9`, `_p14` and `_p14_f64`, and those of `powrf`, try outside round-to-nearest with FMA: the
-short kernels of `Mathri.Pow.F32.AnyMode.LiteKer` in place of the faithful one of `Mathri.Pow.F32.AnyMode.Clamp`, on the same
-gates. `p7` and `p9` take the logarithm of `p7`, the others that of `p14`. The kernel is short enough to run for a tiny or
+short kernels of `Mathri.Pow.F32.AnyMode.LiteKer` in place of the faithful one of `Mathri.Pow.F32.AnyMode.Clamp`, on the
+same arguments and on `y = 0` and `|x| = 1`, where the result is exactly `1`. `p7` and `p9` take the logarithm of `p7`, the others that of `p14`. The kernel is short enough to run for a tiny or
 a huge `y` too, without the shortcut `Mathri.Pow.F32.Any.Scalar.shortcut` of the faithful one.
 -/
 module
@@ -15,6 +15,9 @@ import Mathri.Pow.F32.CR.Fma.FastRed
 import Mathri.Pow.F32.Shell
 import Mathri.F32.Class
 import Mathri.F64.Mode
+import Mathri.F64.Class
+import Mathri.F64.Bits
+import Mathri.F32.Cmp
 import Mathri.Real.Exp2
 
 @[expose] public section
@@ -66,11 +69,11 @@ theorem workIR_evalM (d : Bool) (m : Mode) (T : List (BitVec 64)) {x y : Binary3
   rfl
 
 /-- `t` against `y·log2 |x|`. -/
-theorem tV_spec (d : Bool) (m : Mode) {x y : Binary32} (h : powfG'.evalP P0 (.cons y (.cons x .nil)) = true) :
+theorem tV_spec (d : Bool) (m : Mode) {x y : Binary32} (x1 : 2 ^ 23 ≤ ExecFloat.Binary.toNatBits x)
+    (x2 : ExecFloat.Binary.toNatBits x < 255 * 2 ^ 23) (x4 : F32.val x ≠ 1) (fy : F32.Fin32 y) (y0 : F32.val y ≠ 0) :
     Fin64 (tV d m tab x y) ∧ |val (tV d m tab x y)| ≤ 2 ^ 200 ∧
       |val (tV d m tab x y) - F32.val y * Real.logb 2 (F32.val x)| ≤
         κt d * |F32.val y * Real.logb 2 (F32.val x)| := by
-  obtain ⟨x1, x2, -, x4, fy, y0⟩ := powfG'_dom h
   have H := redM_spec false m tabOK x1 x2 x4
   obtain ⟨fg, eg⟩ := gV_spec d m H
   have L0 := H.L0
@@ -134,14 +137,93 @@ theorem tV_spec (d : Bool) (m : Mode) {x y : Binary32} (h : powfG'.evalP P0 (.co
   have c : (2 : ℝ) * (2 ^ 128 * 128) ≤ 2 ^ 200 := by norm_num
   linarith only [a, b, yL, c]
 
-/-- The program. -/
+/-! ## The exact results -/
+
+private theorem end_zero (m : Mode) {t : Binary64} (ft : Fin64 t) (h : val t = 0) : endV m t = w32 pw32.one := by
+  have hz : ExecFloat.Binary.toNatBits t % 2 ^ 63 = 0 := by
+    obtain ⟨-, -, hnz, -⟩ := val_word_sign t ft
+    by_contra c; exact hnz c h
+  have hb := toNatBits_lt64 t
+  have e : ExecFloat.Binary.toNatBits t = 0 ∨ ExecFloat.Binary.toNatBits t = 0x8000000000000000 := by omega
+  rw [← ExecFloat.Binary.ofNatBits_toNatBits t]
+  rcases e with e | e <;> rw [e] <;> cases m <;> decide +kernel
+
+private theorem g_one (d : Bool) (m : Mode) :
+    Fin64 (gV d m (wM false m tab (w32 pw32.one)) (ktM m tab (w32 pw32.one))) ∧
+      val (gV d m (wM false m tab (w32 pw32.one)) (ktM m tab (w32 pw32.one))) = 0 := by
+  have h : ExecFloat.Binary.toNatBits (gV d m (wM false m tab (w32 pw32.one)) (ktM m tab (w32 pw32.one))) %
+      2 ^ 63 = 0 := by cases d <;> cases m <;> decide +kernel
+  generalize gV d m (wM false m tab (w32 pw32.one)) (ktM m tab (w32 pw32.one)) = g at h
+  have f : Fin64 g := (fin_iff_word64 g).2 (by omega)
+  refine ⟨f, ?_⟩
+  by_contra c
+  exact word_nonzero f c h
+
+/-- For `y = 0` or `x = 1` the result is `1`. -/
+private theorem one_spec (d : Bool) (m : Mode) {x y : Binary32} (x1 : 2 ^ 23 ≤ ExecFloat.Binary.toNatBits x)
+    (x2 : ExecFloat.Binary.toNatBits x < 255 * 2 ^ 23) (fx : F32.Fin32 x) (fy : F32.Fin32 y)
+    (h : F32.val y = 0 ∨ F32.val x = 1) : endV m (tV d m tab x y) = w32 pw32.one := by
+  have e1 : F32.val x = 1 → x = w32 pw32.one := fun c => by
+    have := F32.word_cmp32 fx (c := 0x3f800000) (by norm_num)
+    rw [c, abs_one, show F32.wordAbs32 0x3f800000 = 1 by unfold F32.wordAbs32; norm_num] at this
+    have w : ExecFloat.Binary.toNatBits x % 2 ^ 31 = 0x3f800000 := by
+      rcases lt_trichotomy (ExecFloat.Binary.toNatBits x % 2 ^ 31) 0x3f800000 with g | g | g
+      · exact absurd (this.1 g) (lt_irrefl _)
+      · exact g
+      · exact absurd (this.2.2 g) (lt_irrefl _)
+    rw [← ExecFloat.Binary.ofNatBits_toNatBits x, show ExecFloat.Binary.toNatBits x = 0x3f800000 by omega]
+    rfl
+  have fg : Fin64 (gV d m (wM false m tab x) (ktM m tab x)) := by
+    by_cases c : F32.val x = 1
+    · rw [e1 c]; exact (g_one d m).1
+    · exact (gV_spec d m (redM_spec false m tabOK x1 x2 c)).1
+  obtain ⟨fe, ve⟩ := ext_spec fy
+  have z : val (extF y) * val (gV d m (wM false m tab x) (ktM m tab x)) = 0 := by
+    rcases h with c | c
+    · rw [ve, c, zero_mul]
+    · rw [e1 c, (g_one d m).2, mul_zero]
+  obtain ⟨ft, vt⟩ := mulM_exact m fe fg (by rw [z, abs_zero]; positivity) (by rw [z]; exact onGrid_zero)
+  exact end_zero m ft (vt.trans z)
+
+/-! ## The programs -/
+
 def liteFn (d : Bool) (g : Exp [.f32, .f32] .bool) (name : String) : Fn2 := ⟨name, powIR d g tab⟩
 
-/-- **What the program returns**: NaN off the gate, else a value within `2^p` ulp. -/
-theorem lite_spec {g} (G : GateOK g) (d : Bool) (name : String) (m : Mode) {x y : Binary32}
+/-- What a gate gives: a normal `|x|`, a finite `y`, even for a negative `x`. -/
+def GateL (g : Exp [.f32, .f32] .bool) : Prop :=
+  (∀ (m : Mode) (pool : Nat → Binary32) (x y : Binary32),
+    g.evalM m pool (.cons y (.cons x .nil)) = g.evalP P0 (.cons y (.cons x .nil))) ∧
+  ∀ x y : Binary32, g.evalP P0 (.cons y (.cons x .nil)) = true →
+    F32.Fin32 x ∧ F32.val x ≠ 0 ∧ 2 ^ 23 ≤ ExecFloat.Binary.toNatBits (ExecFloat.Binary.abs x) ∧
+      ExecFloat.Binary.toNatBits (ExecFloat.Binary.abs x) < 255 * 2 ^ 23 ∧ F32.Fin32 y ∧
+      (F32.val x < 0 → ∃ n : ℤ, F32.val y = 2 * n)
+
+theorem powfGc_ok : GateL Clamp.powfGc := by
+  refine ⟨fun m pool x y => ?_, fun x y h => Clamp.powfGc_dom h⟩
+  unfold Clamp.powfGc
+  simp only [Exp.evalM, Exp.evalP]
+  rfl
+
+theorem powrfGc_ok : GateL Clamp.powrfGc ∧
+    ∀ x y : Binary32, Clamp.powrfGc.evalP P0 (.cons y (.cons x .nil)) = true → 0 < F32.val x := by
+  refine ⟨⟨fun m pool x y => ?_, fun x y h => ?_⟩, fun x y h => ?_⟩
+  · unfold Clamp.powrfGc
+    simp only [Exp.evalM, Exp.evalP]
+    rfl
+  · obtain ⟨x1, x2, fy⟩ := Clamp.powrfGc_dom h
+    obtain ⟨fx, x0, -⟩ := word_pos x1 x2
+    have b : ExecFloat.Binary.toNatBits (ExecFloat.Binary.abs x) = ExecFloat.Binary.toNatBits x := by
+      rw [F32.toNatBits_abs32, Nat.mod_eq_of_lt (by omega)]
+    exact ⟨fx, x0.ne', by omega, by omega, fy, fun c => absurd c (not_lt.2 x0.le)⟩
+  · obtain ⟨x1, x2, -⟩ := Clamp.powrfGc_dom h
+    exact (word_pos x1 x2).2.1
+
+/-- **What the program returns**: NaN off the gate, else a value within `2^p` ulp, and `1` where that is exact. -/
+theorem lite_spec {g} (G : GateL g) (d : Bool) (name : String) (m : Mode) {x y : Binary32}
     (h : ExecFloat.Binary.isNaN ((liteFn d g name).runM m x y) = false) :
     g.evalP P0 (.cons y (.cons x .nil)) = true ∧
-      Close32 ((liteFn d g name).runM m x y) (powR (F32.val x) (F32.val y)) (pL d) := by
+      Close32 ((liteFn d g name).runM m x y) (powR (F32.val x) (F32.val y)) (pL d) ∧
+      (F32.val y = 0 ∨ ExecFloat.Binary.toNatBits x = pw32.one → (liteFn d g name).runM m x y = w32 pw32.one) := by
   have e : (liteFn d g name).runM m x y =
       if g.evalP P0 (.cons y (.cons x .nil)) = true then (workIR d tab).evalM m consts (.cons y (.cons x .nil))
       else nanF := by
@@ -153,12 +235,44 @@ theorem lite_spec {g} (G : GateOK g) (d : Bool) (name : String) (m : Mode) {x y 
   · rw [ite_eq_right c, nanF_isNaN] at h; exact (Bool.false_ne_true h.symm).elim
   rw [ite_eq_left c]
   refine ⟨c, ?_⟩
-  obtain ⟨hg, fx, -, fy, -, -, -, P⟩ := gate_facts G c
-  obtain ⟨ft, tb, et⟩ := tV_spec d m hg
-  have cl := endV_spec d m ft tb et
-  rw [two_X (powfG'_ends hg).2.1, P] at cl
+  obtain ⟨fx, x0, x1, x2, fy, ev⟩ := G.2 x y c
+  have fa := F32.abs_fin fx
+  have va := F32.val_abs fx
+  have P : powR (F32.val (ExecFloat.Binary.abs x)) (F32.val y) = powR (F32.val x) (F32.val y) := by
+    rw [va]
+    rcases lt_or_gt_of_ne x0 with c | c
+    · obtain ⟨n, hn⟩ := ev c
+      rw [show F32.val y = ((2 * n : ℤ) : ℝ) by rw [hn]; push_cast; ring, powR_int, powR_int,
+        (even_two_mul n).zpow_abs]
+    · rw [abs_of_pos c]
+  have X0 : 0 < F32.val (ExecFloat.Binary.abs x) := by rw [va]; exact abs_pos.2 x0
   rw [workIR_evalM d m tab fx fy]
-  exact cl
+  by_cases one : F32.val y = 0 ∨ F32.val (ExecFloat.Binary.abs x) = 1
+  · have o := one_spec d m x1 x2 fa fy one
+    refine ⟨?_, fun _ => o⟩
+    obtain ⟨f1, v1⟩ := of_toRat32' (v := w32 pw32.one) (q := 1) (by decide +kernel)
+    have r1 : powR (F32.val x) (F32.val y) = 1 := by
+      rw [← P, ← two_X X0]
+      rcases one with c | c
+      · rw [c, zero_mul, Real.rpow_zero]
+      · rw [c, Real.logb_one, mul_zero, Real.rpow_zero]
+    rw [o, r1]
+    refine .inl ⟨f1, ?_⟩
+    rw [v1, Rat.cast_one, sub_self, abs_zero]
+    obtain ⟨_, -, u, -⟩ := F32.ulp_spec (1 : ℝ)
+    rw [u]; positivity
+  · rw [not_or] at one
+    obtain ⟨ft, tb, et⟩ := tV_spec d m x1 x2 one.2 fy one.1
+    have cl := endV_spec d m ft tb et
+    rw [two_X X0, P] at cl
+    refine ⟨cl, fun c => ?_⟩
+    rcases c with c | c
+    · exact absurd c one.1
+    · refine absurd ?_ one.2
+      have v1 := (of_toRat32' (v := w32 pw32.one) (q := 1) (by decide +kernel)).2
+      rw [va, ← ExecFloat.Binary.ofNatBits_toNatBits x, c]
+      change |F32.val (w32 pw32.one)| = 1
+      rw [v1, Rat.cast_one, abs_one]
 
 private theorem close_mono {z : Binary32} {r : ℝ} {m n : ℤ} (h : Close32 z r m) (hmn : m ≤ n) : Close32 z r n := by
   have hu : 0 ≤ F32.ulp r := by
@@ -176,20 +290,21 @@ def tryPowfL (d : Bool) (c : CertifiedPowf) (hp : pL d ≤ c.p) (name thm : Stri
     | .p n => PowSpec32 (fun x y => f (x, y)) n
   promise_iff _ a := by cases a <;> exact Iff.rfl
   impl := ofPowf c
-  alt := liteFn d powfCG name
+  alt := liteFn d Clamp.powfGc name
   anyMode m _ := by
     change PowSpec32 (fun x y => if m ≠ .nearest ∧
-      ExecFloat.Binary.isNaN ((liteFn d powfCG name).runM m x y) = false
-      then (liteFn d powfCG name).runM m x y else c.fn.run x y) c.p
+      ExecFloat.Binary.isNaN ((liteFn d Clamp.powfGc name).runM m x y) = false
+      then (liteFn d Clamp.powfGc name).runM m x y else c.fn.run x y) c.p
     refine ⟨fun x y hd => ?_, PowEnds.patchExact c.sound.2 nan_fin32 one_bits
       fun x y => ?_⟩
     · dsimp only
       split_ifs with h
-      · exact close_mono (lite_spec powfCG_ok d name m h.2).2 hp
+      · exact close_mono (lite_spec powfGc_ok d name m h.2).2.1 hp
       · exact c.sound.1 x y hd
     · split_ifs with h
-      · obtain ⟨-, fx, x0, fy, y0, one, ev, -⟩ := gate_facts powfCG_ok (lite_spec powfCG_ok d name m h.2).1
-        exact .inr ⟨fx, x0, fy, ev, fun c => (c.elim y0 one).elim⟩
+      · obtain ⟨g, -, o⟩ := lite_spec powfGc_ok d name m h.2
+        obtain ⟨fx, x0, -, -, fy, ev⟩ := powfGc_ok.2 x y g
+        exact .inr ⟨fx, x0, fy, fun c => by obtain ⟨n, hn⟩ := ev c; exact ⟨2 * n, by rw [hn]; push_cast; ring⟩, o⟩
       · exact .inl rfl
   theorem_ := thm
 
@@ -201,18 +316,21 @@ def tryPowrfL (d : Bool) (c : CertifiedPowrf) (hp : pL d ≤ c.p) (name thm : St
     | .p n => PowrSpec32 (fun x y => f (x, y)) n
   promise_iff _ a := by cases a <;> exact Iff.rfl
   impl := ofPowrf c
-  alt := liteFn d powfG' name
+  alt := liteFn d Clamp.powrfGc name
   anyMode m _ := by
     change PowrSpec32 (fun x y => if m ≠ .nearest ∧
-      ExecFloat.Binary.isNaN ((liteFn d powfG' name).runM m x y) = false
-      then (liteFn d powfG' name).runM m x y else c.fn.run x y) c.p
-    refine ⟨fun x y hd => ?_, powrEnds_patch c.sound.2 fun x y => ?_⟩
+      ExecFloat.Binary.isNaN ((liteFn d Clamp.powrfGc name).runM m x y) = false
+      then (liteFn d Clamp.powrfGc name).runM m x y else c.fn.run x y) c.p
+    refine ⟨fun x y hd => ?_, PowrEnds.patchExact c.sound.2 nan_fin32 one_bits
+      fun x y => ?_⟩
     · dsimp only
       split_ifs with h
-      · exact close_mono (lite_spec powrfCG_ok d name m h.2).2 hp
+      · exact close_mono (lite_spec powrfGc_ok.1 d name m h.2).2.1 hp
       · exact c.sound.1 x y hd
     · split_ifs with h
-      · exact .inr (lite_spec powrfCG_ok d name m h.2).1
+      · obtain ⟨g, -, o⟩ := lite_spec powrfGc_ok.1 d name m h.2
+        obtain ⟨fx, -, -, -, fy, -⟩ := powrfGc_ok.1.2 x y g
+        exact .inr ⟨fx, powrfGc_ok.2 x y g, fy, o⟩
       · exact .inl rfl
   theorem_ := thm
 
