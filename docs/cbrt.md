@@ -175,9 +175,8 @@ In directed modes (`Mathri.AltMode64`), `_p0` reuses the sextic of `_cr` on norm
 `b` is within `34·2^-64·|g|` of ∛x. The correction makes the result faithful even near a
 rounding boundary, so every normal input takes this path
 ([`fast_spec`](../Mathri/Cbrt/F64/P0/Fast.lean)).
-In both builds, `_p15` and `_p24`
-run the FMA-free `_p15` table program in the caller's mode on normal `x`, within `2^15` ulp
-([`Mathri/Cbrt/F64/AnyMode/NoFma/Fn.lean`](../Mathri/Cbrt/F64/AnyMode/NoFma/Fn.lean)).
+`_p15` and `_p24` run their own programs, with FMA or without, in the caller's mode: within `2^15` and `2^24` ulp in every
+mode ([`Mathri/Cbrt/F64/AnyMode/Fn.lean`](../Mathri/Cbrt/F64/AnyMode/Fn.lean), with the errors of `F64/TabM.lean`).
 
 The proof splits as the program does. `Mathri.Cbrt.F64.w_red` (`F64/Red.lean`) is the reduction, whatever the
 polynomial: `∛x = g·(1 + W) = g·(1 + lam)·(1 + V)`, with `(1 + W)³` within `2^-51` of `M·R[j]` and `(1 + V)³` within
@@ -196,7 +195,7 @@ subnormal, `2^-18·core(2^54·x)` (both scalings are exact: `roundAtM_mul_two_zp
 degree `k` of `P` is 2 (`p40`), 4 (`p31`), 6 (`p21`), 8 (`p12`), 10 (`p5`); `ρ` is `321/4000000`,
 `12581/10^11`, `129/625000000000`, `3523/10^16` and `2749/10^18` with FMA (the FMA-free `p40` in
 `P40/Gen.lean`), and `p` is the least with `ρ·2^53 ≤ 2^p`. Only `p40` is kept without FMA. Each is proved in every rounding mode (`Mathri/Cbrt/F64/Any.lean`, `Gen.alt` in
-`Mathri.Registry.altModes64`): outside round-to-nearest the C runs it on the finite inputs, without the
+`Mathri.Registry.altModes64`): outside round-to-nearest the C runs it on every input, without the
 guard's fallback to `cr`.
 
 The seed is a bit trick: with `ib` the word of `|x|` (as a binary64), `r = bits(0x553c71c71c71c71c -

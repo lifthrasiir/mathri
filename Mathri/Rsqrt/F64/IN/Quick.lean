@@ -1,15 +1,14 @@
 /-
-The fast path of `mathri_rsqrt_in` with FMA, in round-to-nearest, on every positive normal `x`: the kernel
-of `mathri_rsqrt_cr` (`Mathri.Rsqrt.F64.fastLetsIR`) on `y = x·4^-i` in `[1/2, 2)`, made from the word of
-`x`, and the neighbour test (`Mathri.F64.NbrS`):
+The fast path of `mathri_rsqrt_in` in round-to-nearest, on every positive normal `x`, for any kernel `T`
+with the bounds of `fast_err`, on `y = x·4^-i` in `[1/2, 2)`, made from the word of `x`, and the neighbour test
+(`Mathri.F64.NbrS`):
 
-    p, tl                                 p + tl within 2^-101/√y of 1/√y (`fast_err`)
+    p, tl                                 p + tl within 2^-101/√y of 1/√y
     w = half a unit of p, less a 2^-43rd part
     lo = (p + (tl - w))·2^-i;  hi = (p + (tl + w))·2^-i      (the exponent added to the word)
     [lo, hi] if they are neighbours in one binade, else slow(x)
 
-The scaling costs four steps on words, beside the division, and spares a second program for the `x` whose
-residuals would underflow, which a vector with lanes on both sides of the range would run too.
+The programs are in `IN/Near.lean` and `IN/NoFma/Quick.lean`; the directed modes run `IN/Wide.lean` with FMA.
 
 `slow` is a whole `rsqrt_in`, called cold: on the exact results (`x = 4^k`, where `lo = hi`), on about
 one other input in `2^42`, next to a power of two, and on the other `x`.
@@ -22,8 +21,7 @@ public import Mathri.Rsqrt.F64.Scale
 public import Mathri.F64.NbrIR
 public import Mathri.F64.Interval
 public import Mathri.Promise.DualIn
-import Mathri.Rsqrt.F64.CR.FastErr
-import Mathri.Rsqrt.F64.CR.FastSpec
+import Mathri.F64.CellSide
 import Mathri.Rsqrt.F64.Shell
 import Mathri.F64.Bits
 import Mathri.F64.Word
@@ -53,58 +51,6 @@ def fastInF (T : Binary64 → Binary64) (slow : Binary64 → Binary64 × Binary6
       addExp (yEnds T (yW (bits64 x))).2 (kW (bits64 x))) (slow x)
   else slow x
 
-/-- The kernel and the test in the context `[k, y, w, x]`. -/
-def inKerIR (slow : Fn1DI) (slowName : String) : Exp [.u64, .f64, .u64, .f64] (.tup [.f64, .f64]) :=
-  -- [tl, q, p, s, t, k, y, w, x]
-  .note (.rem "\nThe kernel of rsqrt_cr, on y in the place of x.") <|
-  fastLetsIR
-  -- e: [e, tl, q, p, s, t, k, …]
-  (.let_ "e" (.note (.rem "\nlo, hi = p + (tl -+ e), scaled: they enclose 1/sqrt(x) if they are neighbours.") <|
-      nbrHalfIR wNbrR (v# 2))
-  -- lo: [lo, e, tl, q, p, s, t, k, …]
-  (.let_ "lo" (.ofBits64 (.iadd (.bits64 (.add64 (v# 3) (.sub64 (v# 1) (v# 0)))) (v# 6)))
-  -- hi: [hi, lo, e, tl, q, p, s, t, k, y, w, x]
-  (.let_ "hi" (.ofBits64 (.iadd (.bits64 (.add64 (v# 4) (.add64 (v# 2) (v# 1)))) (v# 7)))
-    (nbrEndSIR (slow.cold slowName (v# 11))))))
-
-/-- The program. -/
-def fastInFn (slow : Fn1DI) (slowName name : String) : Fn1DI := ⟨name,
-  -- w: [w, x]
-  .note (.rem "Fast path for positive normal x; else the integer program.") <|
-  .let_ "w" (.bits64 (v# 0))
-  (.ite (.expect (.ult (.isub (v# 0) (.word 0x0010000000000000#64)) (.word 0x7fe0000000000000#64)) true)
-    -- y: [y, w, x]
-    (.note (.rem "y = x*4^-i in [1/2, 2); k = -i in the exponent field, added to the result") <|
-     .let_ "y" (.ofBits64 (.or (.and (v# 0) (.word 0x001fffffffffffff#64)) (.word 0x3fe0000000000000#64)))
-    -- k: [k, y, w, x]
-    (.let_ "k" (.isub (.word 0x1ff0000000000000#64) (.shr (.and (v# 1) (.word 0x7fe0000000000000#64)) 1))
-      (inKerIR slow slowName)))
-    (slow.cold slowName (v# 1)))⟩
-
-private theorem inKer_eval (slow : Fn1DI) (slowName : String) (k w : BitVec 64) (y x : Binary64) :
-    (inKerIR slow slowName).evalP (fun w => ExecFloat.Binary.ofNatBits w)
-        (.cons k (.cons y (.cons w (.cons x .nil)))) =
-      ((nbrSelS (addExp (yEnds fTl y).1 k, addExp (yEnds fTl y).2 k) (slow.run x)).1,
-        (nbrSelS (addExp (yEnds fTl y).1 k, addExp (yEnds fTl y).2 k) (slow.run x)).2, ()) := by
-  unfold inKerIR fastLetsIR nbrHalfIR
-  simp only [Exp.evalP, Env.get]
-  rw [nbrEndSIR_eval (z := slow.run x) _ _ _ rfl]
-  rfl
-
-private theorem pair_eta (p : Binary64 × Binary64) :
-    (((p.1, p.2, ()) : Binary64 × Binary64 × Unit).1, ((p.1, p.2, ()) : Binary64 × Binary64 × Unit).2.1) =
-      p := rfl
-
-theorem fastInFn_run (slow : Fn1DI) (slowName name : String) (x : Binary64) :
-    (fastInFn slow slowName name).run x = fastInF fTl slow.run x := by
-  unfold fastInFn fastInF Fn1DI.run Exp.eval
-  simp only [Exp.evalP, Env.get, inKer_eval, decide_eq_true_eq]
-  by_cases h : nRange (bits64 x)
-  · rw [ite_eq_left h, ite_eq_left (show _ < _ from h)]
-    unfold yW kW bits64
-    exact pair_eta _
-  · rw [ite_eq_right h, ite_eq_right (show ¬ _ < _ from h)]; rfl
-
 /-- The test does not see an exponent added to both words. -/
 private theorem nbrOKS_shift {lo hi : Binary64} {k : BitVec 64} (hk : k.toNat % 2 ^ 52 = 0)
     (h : nbrOKS (addExp lo k) (addExp hi k)) : nbrOKS lo hi := by
@@ -130,31 +76,6 @@ private theorem nbrOKS_shift {lo hi : Binary64} {k : BitVec 64} (hk : k.toNat % 
   have := a.isLt; have := c.isLt; have := k.isLt
   clear h h1 h2 b
   omega
-
-/-- Neighbouring positive words enclose strictly what is between their values. -/
-private theorem enclX_words {n : ℕ} {v : ℝ} (h1 : 2 ^ 52 ≤ n) (h2 : n + 1 < 2047 * 2 ^ 52)
-    (hl : wordAbs n < v) (hh : v < wordAbs (n + 1)) :
-    EnclX (ExecFloat.Binary.ofNatBits n) (ExecFloat.Binary.ofNatBits (n + 1)) v := by
-  obtain ⟨f1, v1⟩ := val_nw h1 (by omega)
-  obtain ⟨f2, v2⟩ := val_nw (n := n + 1) (by omega) h2
-  have b1 := bits_lt64 n (by omega)
-  have b2 := bits_lt64 (n + 1) (by omega)
-  have p : 0 < wordAbs n := (two_zpow_pos _).trans_le (wordAbs_bounds n).1
-  have gap : ∀ z : Binary64, Fin64 z → wordAbs n < val z → val z < wordAbs (n + 1) → False :=
-    fun z fz z1 z2 => by
-      have z0 := word_pos fz (p.trans z1)
-      have a := word_lt_of_val f1 fz (by rw [b1]; omega) (by omega) (by rw [v1]; exact z1)
-      have b := word_lt_of_val fz f2 (by omega) (by rw [b2]; omega) (by rw [v2]; exact z2)
-      rw [b1] at a; rw [b2] at b; omega
-  refine ⟨⟨.inr ⟨f1, by rw [v1]; exact hl.le⟩, .inr ⟨f2, by rw [v2]; exact hh.le⟩, fun z fz k1 k2 => ?_⟩,
-    fun _ z fz k => gap z fz (by rw [k]; exact hl) (by rw [k]; exact hh),
-    fun _ _ k => absurd k (by rw [v1]; exact p.ne'),
-    fun k => absurd (p.trans hl) (not_lt.2 k.le)⟩
-  rcases k1 with k1 | ⟨-, k1⟩
-  · exact absurd (k1 ▸ f1) (by decide)
-  rcases k2 with k2 | ⟨-, k2⟩
-  · exact absurd (k2 ▸ f2) (by decide)
-  exact gap z fz (by rwa [← v1]) (by rwa [← v2])
 
 /-- **Scaling the ends**: neighbours around `v` in `[2/3, 3/2]`, with the exponent moved by `k`. -/
 private theorem enclX_scale {lo hi : Binary64} {v : ℝ} {k : BitVec 64} {j : ℕ} (hj : j ≤ 1023)
@@ -284,14 +205,5 @@ theorem fastInF_spec {T : Binary64 → Binary64} {slow : Binary64 → Binary64 �
   · rw [hslow (fun h => absurd (range_spec h).2.1 (not_lt.2 hneg.le))]; exact e4 x hx hneg
   · rw [hslow (by unfold nRange ninf64; decide)]; exact e5
   · rw [hslow (fun h => sp64_nan_not_fin hx (range_spec h).1)]; exact e6 x hx
-
-/-- **The fast path encloses strictly**, given a slow path that does. -/
-theorem fastInFn_spec {slow : Fn1DI} (hS : RsqrtSpec64In slow.run) (slowName name : String) :
-    RsqrtSpec64In (fastInFn slow slowName name).run := by
-  rw [show (fastInFn slow slowName name).run = fastInF fTl slow.run from
-    funext (fastInFn_run slow slowName name)]
-  exact fastInF_spec (fun y fy h1 h2 => fast_err fy
-    ((show (2 : ℝ) ^ (-900 : ℤ) ≤ 1 / 2 by norm_num).trans h1)
-    (h2.trans (show (2 : ℝ) ≤ 2 ^ (1000 : ℤ) by norm_num))) hS
 
 end Mathri.Rsqrt.F64

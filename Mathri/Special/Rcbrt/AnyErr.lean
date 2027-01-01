@@ -9,7 +9,7 @@ public import Mathri.Special.Rcbrt.AnyKer
 public import Mathri.Special.Rcbrt.Red
 import Mathri.Cbrt.F64.CR.FastNoFmaErr
 import Mathri.Cbrt.Dec
-import Mathri.Cbrt.F64.Tab
+import Mathri.Cbrt.F64.TabM
 import Mathri.F64.EFT
 import Mathri.F64.Err
 import Mathri.F64.ModeDD
@@ -136,101 +136,14 @@ private theorem h_le {v h W : ℝ} (hv : v = h * (1 + W)) (hW : |W| ≤ 16 / 100
   have := mul_le_mul_of_nonneg_left hW'.1 (abs_nonneg h)
   linarith only [this, abs_nonneg h]
 
-private theorem eta_le {h : ℝ} (h1 : (2 : ℝ) ^ (-900 : ℤ) ≤ |h|) : η ≤ 1 / 2 ^ 100 * |h| := by
-  have : η ≤ 1 / 2 ^ 100 * (2 : ℝ) ^ (-900 : ℤ) := by norm_num [η]
-  exact this.trans (mul_le_mul_of_nonneg_left h1 (by norm_num))
-
-/-- `h + h·p` in the mode `m`, relatively to `h`. -/
-private theorem out_err (m : Mode) (b : Bool) {h p : Binary64} (fh : Fin64 h) (fp : Fin64 p)
-    (h1 : (2 : ℝ) ^ (-900 : ℤ) ≤ |val h|) (h2 : |val h| ≤ 2 ^ (400 : ℤ)) (hp : |val p| ≤ 1 / 100) :
-    Fin64 (maM m b h p h) ∧ |val (maM m b h p h) - val h * (1 + val p)| ≤ 1 / 2 ^ 51 * |val h| := by
-  have g0 := abs_nonneg (val h)
-  have hη := eta_le h1
-  have hz : |val h * val p| ≤ |val h| * (1 / 100) := by
-    rw [abs_mul]; exact mul_le_mul_of_nonneg_left hp g0
-  have big : 4 * (2 : ℝ) ^ (400 : ℤ) ≤ 2 ^ (1023 : ℤ) := by norm_num
-  have hu : 2 * u = 1 / 2 ^ 52 := by norm_num [u]
-  generalize (2 : ℝ) ^ (400 : ℤ) = T at *
-  cases b with
-  | true =>
-    obtain ⟨f, v⟩ := fmaM_val m fh fp fh (by
-      linarith only [abs_add_le (val h * val p) (val h), hz, h2, big, g0])
-    refine ⟨f, ?_⟩
-    change |val (ExecFloat.Binary.fma h p h m) - _| ≤ _
-    have e := roundAtM_err m (val h * val p + val h)
-    rw [← v, hu] at e
-    have s := (abs_add_le (val h * val p) (val h)).trans (add_le_add_left hz _)
-    rw [show val h * (1 + val p) = val h * val p + val h by ring]
-    linarith only [e, s, hη, g0]
-  | false =>
-    obtain ⟨f1, e1⟩ := mulM_err m fh fp (by linarith only [hz, h2, big, g0])
-    rw [hu] at e1
-    have a1 := abs_le_of_sub e1
-    have s := abs_add_le (val (ExecFloat.Binary.mul h p m)) (val h)
-    obtain ⟨f, e⟩ := addM_err m f1 fh (by linarith only [s, a1, hz, hη, h2, big, g0])
-    rw [hu] at e
-    refine ⟨f, ?_⟩
-    change |val (ExecFloat.Binary.add (ExecFloat.Binary.mul h p m) h m) - _| ≤ _
-    have t := abs_sub_le (val (ExecFloat.Binary.add (ExecFloat.Binary.mul h p m) h m))
-      (val (ExecFloat.Binary.mul h p m) + val h) (val h * (1 + val p))
-    rw [show val (ExecFloat.Binary.mul h p m) + val h - val h * (1 + val p) =
-      val (ExecFloat.Binary.mul h p m) - val h * val p by ring] at t
-    linarith only [t, e, e1, s, a1, hz, hη, g0]
-
 /-- **The kernel of binary32** on a normal `x`, in any mode. -/
 theorem rV2M_err (m : Mode) (b : Bool) {x : Binary64} (hn : dNormal (bits64 x)) :
     Fin64 (rV2M m b (bits64 x)) ∧
       |val (rV2M m b (bits64 x)) - rcbrtR (val x)| ≤ 1 / 2 ^ 25 * |rcbrtR (val x)| := by
   obtain ⟨-, -, W, V, R⟩ := red hn
   have hX := R.t
-  have s1 : |val (cbSig (bits64 x)) * val (cbR (bits64 x))| ≤ 2 := by
-    have := abs_add_le (val (cbSig (bits64 x)) * val (cbR (bits64 x)) - 1) 1
-    rw [sub_add_cancel, abs_one] at this
-    linarith only [this, hX]
-  have et : Fin64 (rTM m b (bits64 x)) ∧ |val (rTM m b (bits64 x)) -
-      (val (cbSig (bits64 x)) * val (cbR (bits64 x)) - 1)| ≤ 1 / 2 ^ 49 := by
-    obtain ⟨fo, vo⟩ := neg1
-    have hu : 2 * u = 1 / 2 ^ 52 := by norm_num [u]
-    have hη : 2 * η ≤ 1 / 2 ^ 60 := by norm_num [η]
-    unfold rTM
-    cases b with
-    | true =>
-      have hz : |val (cbSig (bits64 x)) * val (cbR (bits64 x)) + val (d64 wNeg1)| ≤ 1 := by
-        rw [vo, ← sub_eq_add_neg]; exact hX.trans (by norm_num)
-      obtain ⟨f, v⟩ := fmaM_val m R.fs R.fr fo (hz.trans (by norm_num))
-      have e := roundAtM_err m (val (cbSig (bits64 x)) * val (cbR (bits64 x)) + val (d64 wNeg1))
-      rw [← v, hu] at e
-      refine ⟨f, ?_⟩
-      change |val (ExecFloat.Binary.fma (cbSig (bits64 x)) (cbR (bits64 x)) (d64 wNeg1) m) - _| ≤ _
-      rw [show val (cbSig (bits64 x)) * val (cbR (bits64 x)) - 1 =
-        val (cbSig (bits64 x)) * val (cbR (bits64 x)) + val (d64 wNeg1) by rw [vo]; ring]
-      norm_num at e hη hz ⊢
-      linarith only [e, hη, hz]
-    | false =>
-      obtain ⟨f1, e1⟩ := mulM_err m R.fs R.fr (s1.trans (by norm_num))
-      rw [hu] at e1
-      have a1 := abs_le_of_sub e1
-      have s := abs_add_le (val (ExecFloat.Binary.mul (cbSig (bits64 x)) (cbR (bits64 x)) m)) (val (d64 wNeg1))
-      rw [show |val (d64 wNeg1)| = 1 by rw [vo]; norm_num] at s
-      have s3 : |val (ExecFloat.Binary.mul (cbSig (bits64 x)) (cbR (bits64 x)) m) + val (d64 wNeg1)| ≤ 2 := by
-        have t := abs_add_le (val (ExecFloat.Binary.mul (cbSig (bits64 x)) (cbR (bits64 x)) m) -
-          val (cbSig (bits64 x)) * val (cbR (bits64 x))) (val (cbSig (bits64 x)) * val (cbR (bits64 x)) - 1)
-        rw [sub_add_sub_cancel, sub_eq_add_neg _ (1 : ℝ), ← vo] at t
-        norm_num at e1 hη hX s1
-        linarith only [t, e1, hη, hX, s1]
-      obtain ⟨f, e⟩ := addM_err m f1 fo (s3.trans (by norm_num))
-      rw [hu] at e
-      refine ⟨f, ?_⟩
-      change |val (ExecFloat.Binary.add (ExecFloat.Binary.mul (cbSig (bits64 x)) (cbR (bits64 x)) m)
-        (d64 wNeg1) m) - _| ≤ _
-      refine (abs_sub_le _ (val (ExecFloat.Binary.mul (cbSig (bits64 x)) (cbR (bits64 x)) m) +
-        val (d64 wNeg1)) _).trans ?_
-      rw [show val (ExecFloat.Binary.mul (cbSig (bits64 x)) (cbR (bits64 x)) m) + val (d64 wNeg1) -
-        (val (cbSig (bits64 x)) * val (cbR (bits64 x)) - 1) =
-        val (ExecFloat.Binary.mul (cbSig (bits64 x)) (cbR (bits64 x)) m) -
-          val (cbSig (bits64 x)) * val (cbR (bits64 x)) by rw [vo]; ring]
-      norm_num at e e1 hη s3 s1 ⊢
-      linarith only [e, e1, hη, s3, s1]
+  have et := Cbrt.F64.t_errM m b R.fs R.fr hX
+  change Fin64 (rTM m b (bits64 x)) ∧ |val (rTM m b (bits64 x)) - _| ≤ _ at et
   obtain ⟨ft, et⟩ := et
   have ht := t_le hX et (by norm_num)
   obtain ⟨fP, eP⟩ := p2M_err m b ft (ht.trans (by norm_num))
@@ -273,7 +186,7 @@ theorem rV2M_err (m : Mode) (b : Bool) {x : Binary64} (hn : dNormal (bits64 x)) 
   have pW : |val (p2M m b (rTM m b (bits64 x)))| ≤ 1 / 100 :=
     (abs_le_of_sub eW).trans ((add_le_add_left R.w _).trans (by norm_num))
   unfold rV2M
-  obtain ⟨f, e⟩ := out_err m b R.fh fP R.h1 R.h2 pW
+  obtain ⟨f, e⟩ := Cbrt.F64.out_errM m b R.fh fP R.h1 R.h2 pW
   refine ⟨f, ?_⟩
   have hh := h_le R.v R.w
   have hg0 := abs_nonneg (val (rH (bits64 x)))
@@ -344,7 +257,7 @@ theorem rV6M_err {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) (b 
     (abs_le_of_sub eW).trans ((add_le_add_left R.w _).trans (by norm_num))
   have hg0 := abs_nonneg (val (rH (bits64 x)))
   have hh := h_le R.v R.w
-  have hη := eta_le R.h1
+  have hη := Cbrt.F64.eta_leM R.h1
   have hz : |val (rH (bits64 x)) * val (rPM m b (bits64 x))| ≤ |val (rH (bits64 x))| * (1 / 500) := by
     rw [abs_mul]; exact mul_le_mul_of_nonneg_left pW hg0
   obtain ⟨fl, el⟩ := mulM_err m R.fh fP (hz.trans ((mul_le_mul_of_nonneg_right R.h2 (by norm_num)).trans

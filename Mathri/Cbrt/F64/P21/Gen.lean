@@ -44,10 +44,10 @@ theorem any (m : IR.Mode) : CbrtSpec64 (p21.fn.runM m) 21 :=
 /-- The program of the directed modes: `mathri_cbrt_p21` under another C name. -/
 def anyFn : Mathri.IR.Fn1D := mgDn "mathri_cbrt_p21_any" true Data.ws6
 
-/-- `mathri_cbrt_p21` outside round-to-nearest: `mathri_cbrt_p21_any` on every finite input. -/
+/-- `mathri_cbrt_p21` outside round-to-nearest: `mathri_cbrt_p21_any` on every input. -/
 def alt : Mathri.AltMode64 :=
   ⟨Cbrt.cbrt, Any.cbrtOn, fun _ a => by cases a <;> exact Iff.rfl, ofCbrt p21, anyFn,
-    Any.finBound, fun m _ => Any.alt_spec (mgDn_spec _ true ok rho_le rho_nn rho_p)
+    Mathri.wEvery64, fun m _ => Any.alt_spec (mgDn_spec _ true ok rho_le rho_nn rho_p)
       (fun m' => mgDn_specM _ m' true ok rho_le rho_nn rho_p) m,
     "Mathri.Cbrt.F64.P21.Gen.alt"⟩
 

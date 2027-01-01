@@ -86,36 +86,34 @@ theorem step_u (m : Mode) {AX R : Binary64} {a r : ℝ} (fA : Fin64 AX) (fR : Fi
   exact ⟨e1, e2, e3, he1, he2, he3, f3, by rw [v3, hprod]; ring⟩
 
 
-/-- `d = u - mid` is exact (Sterbenz), and small. -/
-theorem step_d (m : Mode) {uc : Binary64} {U θ : ℝ} (fu : Fin64 uc) (hU1 : 6663 / 10000 ≤ U)
-    (hU2 : U ≤ 7903 / 10000) (hθ : |θ| ≤ 31 / 10 * (1 / 2 ^ 52))
-    (hv : val uc = U * (1 + θ)) :
-    Fin64 (sub64M m uc (f64w midW)) ∧ val (sub64M m uc (f64w midW)) = val uc - midQ ∧
-      |val (sub64M m uc (f64w midW))| ≤ 621 / 10000 := by
-  obtain ⟨fm, vm⟩ := midW_spec
-  have hmid : |(midQ : ℝ) - 7283 / 10000| ≤ 1 / 10 ^ 15 := by
-    rw [abs_le]; norm_num [midQ]
-  have hmid' := abs_le.1 hmid
+private theorem mid_near : |(midQ : ℝ) - 7283 / 10000| ≤ 1 / 10 ^ 15 := by rw [abs_le]; norm_num [midQ]
+
+/-- `u` is near `mid`. -/
+theorem step_mid {v U θ : ℝ} (hU1 : 6663 / 10000 ≤ U) (hU2 : U ≤ 7903 / 10000)
+    (hθ : |θ| ≤ 31 / 10 * (1 / 2 ^ 52)) (hv : v = U * (1 + θ)) : |v - midQ| ≤ 621 / 10000 := by
+  have hmid' := abs_le.1 mid_near
   have hθ' := abs_le.1 hθ
   have hε : (31 / 10 : ℝ) * (1 / 2 ^ 52) ≤ 1 / 10 ^ 14 := by norm_num
   have hU0 : 0 ≤ U := by linarith only [hU1]
-  have hu1 : 66629 / 100000 ≤ val uc := by
-    have := mul_le_mul_of_nonneg_left (by linarith only [hθ'.1, hε] : 1 - 1 / 10 ^ 14 ≤ 1 + θ) hU0
-    rw [hv]; linarith only [this, hU1]
-  have hu2 : val uc ≤ 79031 / 100000 := by
-    have := mul_le_mul_of_nonneg_left (by linarith only [hθ'.2, hε] : 1 + θ ≤ 1 + 1 / 10 ^ 14) hU0
-    rw [hv]; linarith only [this, hU2]
+  have h1 := mul_le_mul_of_nonneg_left (by linarith only [hθ'.1, hε] : 1 - 1 / 10 ^ 14 ≤ 1 + θ) hU0
+  have h2 := mul_le_mul_of_nonneg_left (by linarith only [hθ'.2, hε] : 1 + θ ≤ 1 + 1 / 10 ^ 14) hU0
+  rw [hv, abs_le]
+  constructor <;> linarith only [h1, h2, hU1, hU2, hmid'.1, hmid'.2]
+
+/-- `d = u - mid` is exact (Sterbenz). -/
+theorem step_d (m : Mode) {uc : Binary64} (fu : Fin64 uc) (h : |val uc - midQ| ≤ 621 / 10000) :
+    Fin64 (sub64M m uc (f64w midW)) ∧ val (sub64M m uc (f64w midW)) = val uc - midQ := by
+  obtain ⟨fm, vm⟩ := midW_spec
+  have hmid' := abs_le.1 mid_near
+  have h' := abs_le.1 h
   have hs : OnGrid (val uc - val (f64w midW)) := by
-    have := sterbenz (onGrid_val fu) (onGrid_val fm) (by rw [vm]; linarith only [hu2, hmid'.1])
-      (by rw [vm]; linarith only [hu1, hmid'.2])
+    have := sterbenz (onGrid_val fu) (onGrid_val fm) (by rw [vm]; linarith only [h'.2, hmid'.1])
+      (by rw [vm]; linarith only [h'.1, hmid'.1])
     rw [← this]; exact onGrid_roundAt _
   have hr : |val uc - val (f64w midW)| ≤ 2 ^ (1023 : ℤ) := by
-    refine le_trans ?_ (by norm_num : (1 : ℝ) ≤ 2 ^ (1023 : ℤ))
-    rw [vm, abs_le]; constructor <;> linarith only [hu1, hu2, hmid'.1, hmid'.2]
+    rw [vm]; exact h.trans (by norm_num)
   obtain ⟨f, v⟩ := subM_exact m fu fm hr hs
-  refine ⟨f, by rw [v, vm], ?_⟩
-  rw [v, vm, abs_le]
-  constructor <;> linarith only [hu1, hu2, hmid'.1, hmid'.2]
+  exact ⟨f, by rw [v, vm]⟩
 
 
 /-- `y = ((x·r)·r)·P`: the value and the three relative errors. -/
@@ -187,21 +185,20 @@ theorem step_y (m : Mode) {x R P : Binary64} {σ a r : ℝ} (fx : Fin64 x) (fR :
   rw [v6]; ring
 
 
-/-- **The error of the core**, in every rounding mode. -/
-theorem core_err (m : Mode) (fma : Bool) (ws : List ℕ) {ψ E : ℝ}
-    (hfit : ∀ d : ℝ, |d| ≤ 621 / 10000 →
-      |pv (qsOf ws) d * cbrt ((midQ : ℝ) + d) ^ 2 - 1| ≤ ψ)
+/-- **The error of the core with any polynomial** `F` of `u`, in every rounding mode: `F` near a `Q` of `u - mid` that
+is near `u^(-2/3)`. -/
+theorem core_errU (m : Mode) (F : Binary64 → Binary64) (Q : ℝ → ℝ) {ψ E : ℝ}
+    (hfit : ∀ d : ℝ, |d| ≤ 621 / 10000 → |Q d * cbrt ((midQ : ℝ) + d) ^ 2 - 1| ≤ ψ)
     (hψ0 : 0 ≤ ψ) (hψ : ψ ≤ 1 / 100)
-    (hhorn : ∀ d : Binary64, Fin64 d → |val d| ≤ 621 / 10000 →
-      Fin64 (hornM m fma d ws) ∧ |val (hornM m fma d ws) - pv (qsOf ws) (val d)| ≤ E ∧
-        |pv (qsOf ws) (val d)| ≤ 107)
+    (hF : ∀ uc : Binary64, Fin64 uc → |val uc - midQ| ≤ 621 / 10000 →
+      Fin64 (F uc) ∧ |val (F uc) - Q (val uc - midQ)| ≤ E ∧ |Q (val uc - midQ)| ≤ 107)
     (hE0 : 0 ≤ E) (hE : E ≤ 1 / 1000) {x : Binary64} (hx : Fin64 x)
     (h1 : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63)
     (h2 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 2047 * 2 ^ 52)
     (hv : val x = (if ExecFloat.Binary.toNatBits x < 2 ^ 63 then 1 else -1) *
       wordAbs (ExecFloat.Binary.toNatBits x % 2 ^ 63)) :
-    Fin64 (mgCore m fma ws x) ∧
-      |val (mgCore m fma ws x) - cbrt (val x)| ≤ (ψ + E + 8 * (1 / 2 ^ 52)) * |cbrt (val x)| := by
+    Fin64 (mul64M m (mul64M m (mul64M m x (mgR (mgIb x))) (mgR (mgIb x))) (F (mgU m (mgIb x)))) ∧
+      |val (mul64M m (mul64M m (mul64M m x (mgR (mgIb x))) (mgR (mgIb x))) (F (mgU m (mgIb x)))) - cbrt (val x)| ≤ (ψ + E + 8 * (1 / 2 ^ 52)) * |cbrt (val x)| := by
   set ib := ExecFloat.Binary.toNatBits x % 2 ^ 63 with hibd
   have hib63 : ib < 2 ^ 63 := Nat.mod_lt _ (by norm_num)
   have hbits : (mgIb x).toNat = ib := mgIb_toNat x
@@ -216,14 +213,14 @@ theorem core_err (m : Mode) (fma : Bool) (ws : List ℕ) {ψ E : ℝ}
     le_trans (zpow_le_zpow_right₀ (by norm_num) (by omega)) hlo
   have ha2 : wordAbs ib < 2 ^ (1024 : ℤ) :=
     hhi.trans_le (zpow_le_zpow_right₀ (by norm_num) (by omega))
-  have hcore : mgCore m fma ws x =
+  have hcore : mul64M m (mul64M m (mul64M m x (mgR (mgIb x))) (mgR (mgIb x))) (F (mgU m (mgIb x))) =
       mul64M m (mul64M m (mul64M m x (ExecFloat.Binary.ofNatBits (magic - ib / 3)))
         (ExecFloat.Binary.ofNatBits (magic - ib / 3)))
-        (hornM m fma (sub64M m (mul64M m (mul64M m (ExecFloat.Binary.ofNatBits ib)
+        (F (mul64M m (mul64M m (ExecFloat.Binary.ofNatBits ib)
           (ExecFloat.Binary.ofNatBits (magic - ib / 3))) (mul64M m (ExecFloat.Binary.ofNatBits
               (magic - ib / 3))
-          (ExecFloat.Binary.ofNatBits (magic - ib / 3)))) (f64w midW)) ws) := by
-    unfold mgCore mgU
+          (ExecFloat.Binary.ofNatBits (magic - ib / 3))))) := by
+    unfold mgU
     rw [hRe, hbits]
   rw [hcore]
   generalize ExecFloat.Binary.ofNatBits (magic - ib / 3) = R at *
@@ -234,22 +231,23 @@ theorem core_err (m : Mode) (fma : Bool) (ws : List ℕ) {ψ E : ℝ}
   rw [hax] at hU1 hU2
   obtain ⟨e1, e2, e3, he1, he2, he3, fu, vu⟩ := step_u m fA fR hax rfl ha1 ha2 hr0 hU1 hU2
   have hθ := prod3 (by positivity) eps_small he1 he2 he3
-  obtain ⟨fd, vd, hdle⟩ := step_d m fu (U := a * val R ^ 3)
-    (θ := (1 + e1) * (1 + e2) * (1 + e3) - 1) hU1 hU2 hθ (by rw [vu]; ring)
-  obtain ⟨fP, hPerr, hB⟩ := hhorn _ fd hdle
+  have hdle := step_mid (U := a * val R ^ 3)
+    (θ := (1 + e1) * (1 + e2) * (1 + e3) - 1) hU1 hU2 hθ (vu.trans (by ring))
+  obtain ⟨fP, hPerr, hB⟩ := hF _ fu hdle
   have hfit' := hfit _ hdle
   -- the bounds of the polynomial
-  have hmu : (midQ : ℝ) + val (sub64M m (mul64M m (mul64M m AX R) (mul64M m R R)) (f64w midW)) =
-      a * val R ^ 3 * ((1 + e1) * (1 + e2) * (1 + e3)) := by rw [vd, vu]; ring
-  set d := sub64M m (mul64M m (mul64M m AX R) (mul64M m R R)) (f64w midW) with hdd
+  have hmu : (midQ : ℝ) + (val (mul64M m (mul64M m AX R) (mul64M m R R)) - midQ) =
+      a * val R ^ 3 * ((1 + e1) * (1 + e2) * (1 + e3)) := by rw [vu]; ring
+  generalize mul64M m (mul64M m AX R) (mul64M m R R) = uc at *
+  generalize val uc - midQ = d at *
   have hUp : 0 < a * val R ^ 3 := by linarith only [hU1]
   have hpr : 0 < (1 + e1) * (1 + e2) * (1 + e3) := by
     have h := abs_le.1 hθ
     have := eps_small
     linarith only [h.1, this]
-  have hcpos : 0 < cbrt (midQ + val d) := cbrt_pos (by rw [hmu]; positivity)
-  have hc3 : cbrt ((midQ : ℝ) + val d) ^ 3 = midQ + val d := cbrt_pow3 _
-  have hlt1 : (midQ : ℝ) + val d ≤ 8 / 10 := by
+  have hcpos : 0 < cbrt (midQ + d) := cbrt_pos (by rw [hmu]; positivity)
+  have hc3 : cbrt ((midQ : ℝ) + d) ^ 3 = midQ + d := cbrt_pow3 _
+  have hlt1 : (midQ : ℝ) + d ≤ 8 / 10 := by
     rw [hmu]
     have h := abs_le.1 hθ
     have e := eps_small
@@ -258,27 +256,27 @@ theorem core_err (m : Mode) (fma : Bool) (ws : List ℕ) {ψ E : ℝ}
       linarith only [h.2, this]
     have := mul_le_mul_of_nonneg_left this hUp.le
     linarith only [this, hU2]
-  have hc1 : cbrt ((midQ : ℝ) + val d) ^ 2 ≤ 1 := by
-    set c := cbrt ((midQ : ℝ) + val d)
+  have hc1 : cbrt ((midQ : ℝ) + d) ^ 2 ≤ 1 := by
+    set c := cbrt ((midQ : ℝ) + d)
     by_contra h
     push Not at h
     have : 1 < c := by nlinarith only [h, hcpos]
     nlinarith only [this, hc3, hlt1, hcpos, sq_nonneg c]
-  have hPd : 99 / 100 ≤ pv (qsOf ws) (val d) := by
+  have hPd : 99 / 100 ≤ Q d := by
     have h := (abs_le.1 hfit').1
-    set c2 := cbrt ((midQ : ℝ) + val d) ^ 2
+    set c2 := cbrt ((midQ : ℝ) + d) ^ 2
     have hc2 : 0 < c2 := by positivity
-    have hPpos : 0 < pv (qsOf ws) (val d) := by
+    have hPpos : 0 < Q d := by
       by_contra hn
       push Not at hn
       have := mul_nonneg (neg_nonneg.2 hn) hc2.le
       linarith only [h, this, hψ]
     have := mul_le_mul_of_nonneg_left hc1 hPpos.le
     linarith only [h, this, hψ]
-  have hP1 : 1 / 2 ≤ val (hornM m fma d ws) := by
+  have hP1 : 1 / 2 ≤ val (F uc) := by
     have := (abs_le.1 hPerr).1
     linarith only [this, hPd, hE]
-  have hP2 : val (hornM m fma d ws) ≤ 108 := by
+  have hP2 : val (F uc) ≤ 108 := by
     have t1 := (abs_le.1 hPerr).2
     have t2 := (abs_le.1 hB).2
     linarith only [t1, t2, hE]
@@ -286,7 +284,7 @@ theorem core_err (m : Mode) (fma : Bool) (ws : List ℕ) {ψ E : ℝ}
     step_y m hx fR fP S hv rfl ha1 ha2 hr0 hU1 hU2 hP1 hP2
   have key := final_real (σ := σ) (a := a) (r := val R) (ψ := ψ) (E := E) (ε := 1 / 2 ^ 52)
     (e1 := e1) (e2 := e2) (e3 := e3) (e4 := e4) (e5 := e5) (e6 := e6)
-    (Pc := val (hornM m fma d ws)) (Pd := pv (qsOf ws) (val d)) (y := _) (dc := val d)
+    (Pc := val (F uc)) (Pd := Q d) (y := _) (dc := d)
     (midR := midQ) S (lt_of_lt_of_le (by positivity) ha1) hr0 hU1 hU2 (by positivity) eps_small
     he1 he2 he3 he4 he5 he6 hmu hfit' hψ0 hψ hPerr hE0 hE vy
   have hap : 0 < a := lt_of_lt_of_le (by positivity) ha1
@@ -303,5 +301,26 @@ theorem core_err (m : Mode) (fma : Bool) (ws : List ℕ) {ψ E : ℝ}
     · rw [show (-1 : ℝ) * a = -a by ring, cbrt_neg]; ring
   rw [hcx, hcs]
   exact key
+
+/-- **The error of the core**, in every rounding mode. -/
+theorem core_err (m : Mode) (fma : Bool) (ws : List ℕ) {ψ E : ℝ}
+    (hfit : ∀ d : ℝ, |d| ≤ 621 / 10000 →
+      |pv (qsOf ws) d * cbrt ((midQ : ℝ) + d) ^ 2 - 1| ≤ ψ)
+    (hψ0 : 0 ≤ ψ) (hψ : ψ ≤ 1 / 100)
+    (hhorn : ∀ d : Binary64, Fin64 d → |val d| ≤ 621 / 10000 →
+      Fin64 (hornM m fma d ws) ∧ |val (hornM m fma d ws) - pv (qsOf ws) (val d)| ≤ E ∧
+        |pv (qsOf ws) (val d)| ≤ 107)
+    (hE0 : 0 ≤ E) (hE : E ≤ 1 / 1000) {x : Binary64} (hx : Fin64 x)
+    (h1 : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63)
+    (h2 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 2047 * 2 ^ 52)
+    (hv : val x = (if ExecFloat.Binary.toNatBits x < 2 ^ 63 then 1 else -1) *
+      wordAbs (ExecFloat.Binary.toNatBits x % 2 ^ 63)) :
+    Fin64 (mgCore m fma ws x) ∧
+      |val (mgCore m fma ws x) - cbrt (val x)| ≤ (ψ + E + 8 * (1 / 2 ^ 52)) * |cbrt (val x)| := by
+  refine core_errU m (fun uc => hornM m fma (sub64M m uc (f64w midW)) ws) (pv (qsOf ws)) hfit hψ0 hψ
+    (fun uc fu h => ?_) hE0 hE hx h1 h2 hv
+  obtain ⟨fd, vd⟩ := step_d m fu h
+  have := hhorn _ fd (by rwa [vd])
+  rwa [vd] at this
 
 end Mathri.Cbrt.Magic

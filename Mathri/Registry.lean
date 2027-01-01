@@ -551,6 +551,7 @@ public import Mathri.Rsqrt.F32.CR.Gen
 public import Mathri.Rsqrt.F32.P2.Gen
 public import Mathri.Rsqrt.F64.CR.Gen
 public import Mathri.Rsqrt.F64.CR.GenInt
+public import Mathri.Rsqrt.F64.CR.GenWide
 public import Mathri.Rsqrt.F64.P2.Gen
 public import Mathri.Rsqrt.F64.P2.GenDiv
 public import Mathri.Rsqrt.F64.P43.Gen
@@ -1829,14 +1830,15 @@ def rsqrtLadder (cr : Rsqrt.CertifiedRsqrtCR) : List (Rung Rsqrt.rsqrt) := [
     (prog Rsqrt.ofRsqrt Rsqrt.F64.P43.Gen.p43),
   rsqrtP2, prog Rsqrt.ofRsqrtCR cr]
 
-/-- `cr` with FMA tries residuals of the root and the reciprocal before the integer program, which
-is
-the FMA-free `cr` and the work version `cr_int`. -/
+/-- `cr` with FMA tries residuals of the root and the reciprocal before the integer program, the work version
+`cr_int`, in every mode. Its SPMD versions on the M4 run `cr_wide`, whose kernel covers nearly every normal `x` and has
+fewer operations in a longer chain; on x86 with eight lanes `cr` is faster. -/
 def rsqrt : Fam where
   F := Rsqrt.rsqrt
   ladder := rsqrtLadder Rsqrt.F64.CR.Gen.cr
   ladderNoFma := rsqrtLadder Rsqrt.F64.CR.Gen.crNoFma
-  ladderM4 := [rsqrtP2, prog Rsqrt.ofRsqrtCR Rsqrt.F64.CR.Gen.cr]
+  ladderM4 := [rsqrtP2, rungAt .cr (prog Rsqrt.ofRsqrtCR Rsqrt.F64.CR.Gen.cr)
+    (prog Rsqrt.ofRsqrtCR Rsqrt.F64.CR.GenWide.cr)]
   ladderNoFmaM4 := [rsqrtP2, prog Rsqrt.ofRsqrtCR Rsqrt.F64.CR.Gen.crNoFma]
   work := [prog Rsqrt.ofRsqrtCR Rsqrt.F64.CR.GenInt.cr]
 
@@ -5395,6 +5397,10 @@ def crModes64 : List CRMode64 :=
      fun {m} _ x hx hd _ => by
        rw [Erased.out_mk]; exact (Rsqrt.F64.CR.Gen.spec m).1 x hx hd,
      "Mathri.Rsqrt.F64.CR.Gen.spec"⟩,
+   ⟨Rsqrt.rsqrt, .mk Rsqrt.rsqrtR, fun v => 0 < v, Rsqrt.ofRsqrtCR Rsqrt.F64.CR.GenWide.cr, rfl,
+     fun {m} _ x hx hd _ => by
+       rw [Erased.out_mk]; exact (Rsqrt.F64.CR.GenWide.spec m).1 x hx hd,
+     "Mathri.Rsqrt.F64.CR.GenWide.spec"⟩,
    ⟨Cbrt.cbrt, .mk Real.cbrt, fun _ => True, Cbrt.ofCbrtCR Cbrt.F64.CR.Gen.cr, rfl,
      fun {m} _ x hx _ h0 => by
        rw [Erased.out_mk] at h0 ⊢
@@ -5460,7 +5466,7 @@ def altModes64 : List AltMode64 :=
     Rsqrt.F64.AnyMode.NoFma.p43,
     Cbrt.F64.P40.Gen.alt, Cbrt.F64.P31.Gen.alt, Cbrt.F64.P21.Gen.alt,
     Cbrt.F64.P12.Gen.alt, Cbrt.F64.P5.Gen.alt,
-    Cbrt.F64.AnyMode.NoFma.p24Fma, Cbrt.F64.AnyMode.NoFma.p15Fma, Cbrt.F64.P0.Gen.alt,
+    Cbrt.F64.AnyMode.p24, Cbrt.F64.AnyMode.p15, Cbrt.F64.P0.Gen.alt,
     Sin.F64.AnyMode.Inst.p0, Sin.F64.AnyMode.Inst.p2, Sin.F64.AnyMode.Inst.p9,
     Sin.F64.AnyMode.Inst.p26, Sin.F64.AnyMode.Inst.p29,
     Cos.F64.AnyMode.Inst.p0, Cos.F64.AnyMode.Inst.p2, Cos.F64.AnyMode.Inst.p9,
