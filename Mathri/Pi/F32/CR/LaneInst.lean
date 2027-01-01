@@ -8,7 +8,7 @@ module
 
 public import Mathri.Pi.F32.CR.RowInst
 public import Mathri.Pi.F32.CR.TanRowInst
-public import Mathri.IR.SplitRn
+public import Mathri.F32.Dual
 
 @[expose] public section
 
@@ -25,14 +25,14 @@ private theorem arm_runM {name : String} {a g : Exp [.f32] .f32} {m : Mode} (h :
 
 /-- `mathri_sinpif_cr` on lanes. -/
 def sinpif_fn : Fn1 :=
-  Fn1.splitRn "mathri_sinpif_cr" CellPoly.Inst.sinpif_fn
+  F32.dualFn "mathri_sinpif_cr" CellPoly.Inst.sinpif_fn
     ⟨"mathri_sinpif_cr", arIR .sin (.any 6 3) kSin false (some RowInst.excSin) (hiOf .sin) CellPoly.Inst.sinpif_fn "sinpif_cr_slow"⟩
 
 theorem sinpif_spec (m : Mode) : SinPiSpec32RM m (sinpif_fn.runM m) := by
   by_cases h : m = .nearest
-  · rw [sinpif_fn, Fn1.splitRn_runM, ite_eq_left h, ← funext CellPoly.Inst.sinpif_fn.runM_nearest, h]
+  · rw [sinpif_fn, F32.dualFn_runM, ite_eq_left h, ← funext CellPoly.Inst.sinpif_fn.runM_nearest, h]
     exact CellPoly.Inst.sinpif_spec _
-  · rw [sinpif_fn, Fn1.splitRn_runM, ite_eq_right h, ← arm_runM h]
+  · rw [sinpif_fn, F32.dualFn_runM, ite_eq_right h, ← arm_runM h]
     exact RowInst.sinpif_spec m
 
 def sinpif_cr : CertifiedPi32 where
@@ -46,14 +46,14 @@ def sinpif_cr : CertifiedPi32 where
 
 /-- `mathri_cospif_cr` on lanes. -/
 def cospif_fn : Fn1 :=
-  Fn1.splitRn "mathri_cospif_cr" CellPoly.Inst.cospif_fn
+  F32.dualFn "mathri_cospif_cr" CellPoly.Inst.cospif_fn
     ⟨"mathri_cospif_cr", arIR .cos (.anyO 6 3 32#32) kSin false (some RowInst.excCos) (hiOf .cos) CellPoly.Inst.cospif_fn "cospif_cr_slow"⟩
 
 theorem cospif_spec (m : Mode) : CosPiSpec32RM m (cospif_fn.runM m) := by
   by_cases h : m = .nearest
-  · rw [cospif_fn, Fn1.splitRn_runM, ite_eq_left h, ← funext CellPoly.Inst.cospif_fn.runM_nearest, h]
+  · rw [cospif_fn, F32.dualFn_runM, ite_eq_left h, ← funext CellPoly.Inst.cospif_fn.runM_nearest, h]
     exact CellPoly.Inst.cospif_spec _
-  · rw [cospif_fn, Fn1.splitRn_runM, ite_eq_right h, ← arm_runM h]
+  · rw [cospif_fn, F32.dualFn_runM, ite_eq_right h, ← arm_runM h]
     exact RowInst.cospif_spec m
 
 def cospif_cr : CertifiedPi32 where
@@ -67,14 +67,14 @@ def cospif_cr : CertifiedPi32 where
 
 /-- `mathri_tanpif_cr` on lanes. -/
 def tanpif_fn : Fn1 :=
-  Fn1.splitRn "mathri_tanpif_cr" CellPoly.Inst.tanpif_fn
+  F32.dualFn "mathri_tanpif_cr" CellPoly.Inst.tanpif_fn
     ⟨"mathri_tanpif_cr", arIR .tan (.any 7 2) kTan false (some TanRowInst.excTan) (hiOf .tan) CellPoly.Inst.tanpif_fn "tanpif_cr_slow"⟩
 
 theorem tanpif_spec (m : Mode) : TanPiSpec32RM m (tanpif_fn.runM m) := by
   by_cases h : m = .nearest
-  · rw [tanpif_fn, Fn1.splitRn_runM, ite_eq_left h, ← funext CellPoly.Inst.tanpif_fn.runM_nearest, h]
+  · rw [tanpif_fn, F32.dualFn_runM, ite_eq_left h, ← funext CellPoly.Inst.tanpif_fn.runM_nearest, h]
     exact CellPoly.Inst.tanpif_spec _
-  · rw [tanpif_fn, Fn1.splitRn_runM, ite_eq_right h, ← arm_runM h]
+  · rw [tanpif_fn, F32.dualFn_runM, ite_eq_right h, ← arm_runM h]
     exact TanRowInst.tanpif_spec m
 
 def tanpif_cr : CertifiedPi32 where

@@ -5313,7 +5313,6 @@ public import Mathri.IR.Prims
 public import Mathri.IR.RenameMode
 public import Mathri.IR.Same
 public import Mathri.IR.Quick
-public import Mathri.IR.SplitRn
 public import Mathri.Lgamma.F64.CR.Acc
 public import Mathri.Lgamma.F64.CR.AccCell
 public import Mathri.Lgamma.F64.CR.AccCert
