@@ -263,6 +263,6 @@ def tryModesN : List TryModeN :=
 
 /-- The same with FMA, on some lanes (`Mathri.Registry.Entries.tryModesNOn`). -/
 def tryModesNOn : List (TryModeN × Reach) :=
-  [(Tgamma.F64.AnyMode.NoFma.Inst.altP3Fma, ⟨[1, 2], [1]⟩), (Tgamma.F64.AnyMode.NoFma.Inst.altP0Fma, ⟨[1, 2], [1]⟩)]
+  [(Tgamma.F64.AnyMode.NoFma.Inst.altP3Fma, ⟨[1, 2, 4, 8], [1, 2]⟩), (Tgamma.F64.AnyMode.NoFma.Inst.altP0Fma, ⟨[1, 2, 4, 8], [1, 2]⟩)]
 
 end Mathri.Registry.AnyNoFma
