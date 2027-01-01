@@ -19,7 +19,9 @@ F32, `Mathri/Pow/F32/`:
 * `AnyMode/Inst.lean`, `ClampInst.lean`: the instances no name runs any more are gone.
 * `P9/Inst.lean`, `P14/Inst.lean`, `PnLanes.lean`: one vector call for the lanes the binary32 kernel leaves.
 
-Shared: `Mathri/Registry.lean` (the ladders of `pow`, `pown`, `powf`, `powrf`; `tryModes`, `trySplit`), `Mathri.lean` (imports), `docs/pow.md`, `docs/powf.md`, `tools/m4cyc/m4cyc.py` (`mvni` only writes its destination: a false dependency made binary32 lanes look slower).
+Tools: `tools/checklib.py` (the random test of an integer function whose SPMD versions run a program of their own: `pown_p12`, `_p25`), `tools/m4cyc/m4cyc.py` (`mvni` only writes its destination: a false dependency made binary32 lanes look slower).
+
+Shared: `Mathri/Registry.lean` (the ladders of `pow`, `pown`, `powf`, `powrf`; `tryModes`, `trySplit`), `Mathri.lean` (imports), `docs/pow.md`, `docs/powf.md`.
 
 ## Cycles
 
@@ -51,6 +53,14 @@ Before and after are estimates of `tools/m4est.py` and `tools/zen5est.py`; they 
 | pow_p25:1 | thr | typical | RD | 18.7 | 10.4 | 31.67 | 16.07 | 14.8 / — |
 | pow_p25:1 | lat | log | RD | 193.6 | 28.0 | 95.3 | 24.0 | 40.2 / 60.9 |
 | pow_p25:1 | thr | log | RD | 190.4 | 13.3 | 50.84 | 16.46 | 36.9 / 57.4 |
+| pow_p0:2 | lat | typical | RD | 126.0 | 126.0 | 112.0 | 112.0 | — |
+| pow_p0:2 | thr | typical | RD | 17.5 | 18.7 | 28.76 | 28.51 | — |
+| pow_p0:2 | lat | log | RD | 279.5 | 65.3 | 149.5 | 49.5 | — |
+| pow_p0:2 | thr | log | RD | 132.5 | 24.1 | 57.36 | 18.35 | 53.8 / — |
+| pow_p0:4 | lat | typical | RD | 161.0 | 161.0 | 128.8 | 129.1 | — |
+| pow_p0:4 | thr | typical | RD | 17.8 | 18.0 | 17.26 | 17.51 | — |
+| pow_p0:4 | lat | log | RD | 324.0 | 118.2 | 192.5 | 73.4 | — |
+| pow_p0:4 | thr | log | RD | 75.8 | 24.2 | 39.66 | 16.01 | 53.8 / — |
 | pow_p12:2, pow_p25:2 | lat | typical | RD | 126 | 96.0 | 112 | 80.0 | — |
 | pow_p12:2, pow_p25:2 | thr | typical | RD | 17.5 | 12.5 | 28.76 | 18.00 | 14.8 / — |
 | pow_p12:2, pow_p25:2 | lat | log | RD | 281.4 | 47.1 | 122.8 | 41.3 | — |
@@ -65,22 +75,22 @@ Before and after are estimates of `tools/m4est.py` and `tools/zen5est.py`; they 
 | pown_p25:1 | thr | typical | RN | 10.0 | 6.0 | 14.68 | 9.02 | — / 40.4 |
 | pown_p12:1, pown_p25:1 | lat | typical | RD | 89.5 | 28.0 | 94.0 | 28.0 | 23.8 / 37.0 |
 | pown_p12:1, pown_p25:1 | thr | typical | RD | 22.5 | 8.0 | 35.80 | 10.03 | — |
-| powf_p0_f64:1 | lat | typical | RN | 82.1 | 70.0 | 68.1 | 63.5 | 65.5 / 63.1 |
-| powf_p0_f64:1 | thr | typical | RN | 11.2 | 9.9 | 15.53 | 14.52 | — / 12.9 |
-| powf_p0_f64:1 | lat | log | RN | 82.4 | 70.5 | 68.5 | 63.9 | — |
-| powf_p0_f64:1 | thr | log | RN | 12.0 | 10.8 | 15.90 | 14.95 | — |
+| powf_p0_f64:1 | lat | typical | RN | 82.1 | 70.0 | 68.1 | 63.7 | 65.5 / 63.1 |
+| powf_p0_f64:1 | thr | typical | RN | 11.2 | 10.0 | 15.53 | 14.19 | — / 12.9 |
+| powf_p0_f64:1 | lat | log | RN | 82.4 | 70.5 | 68.5 | 64.1 | — |
+| powf_p0_f64:1 | thr | log | RN | 12.0 | 10.9 | 15.90 | 14.59 | — |
 | powf_p0_f64:1 | lat | typical | RD | 115.1 | 84.1 | 102.1 | 73.3 | 83.2 / 83.9 |
 | powf_p0_f64:1 | thr | typical | RD | 21.9 | 13.1 | 28.81 | 17.79 | 12.5 / — |
 | powf_p0_f64:1 | lat | log | RD | 48.5 | 85.6 | 38.9 | 73.9 | — |
 | powf_p0_f64:1 | thr | log | RD | 19.2 | 15.5 | 21.51 | 18.42 | — |
-| powf_p7:1 | lat | typical | RN | 78.1 | 66.0 | 65.1 | 59.5 | — |
-| powf_p7:1 | thr | typical | RN | 10.3 | 9.1 | 13.39 | 12.69 | — / 12.9 |
+| powf_p7:1 | lat | typical | RN | 78.1 | 66.0 | 65.1 | 60.7 | — |
+| powf_p7:1 | thr | typical | RN | 10.3 | 9.0 | 13.39 | 12.55 | — / 12.9 |
 | powf_p7:1 | lat | typical | RD | 115.1 | 68.0 | 102.1 | 61.6 | 65.5 / 63.1 |
 | powf_p7:1 | thr | typical | RD | 21.9 | 10.5 | 28.81 | 14.32 | 9.0 / 12.8 |
 | powf_p7:1 | lat | log | RD | 48.5 | 69.7 | 38.9 | 62.2 | — |
 | powf_p7:1 | thr | log | RD | 19.2 | 12.8 | 21.51 | 14.96 | 15.2 / — |
-| powf_p14_f64:1 | lat | typical | RN | 78.1 | 66.0 | 64.1 | 59.5 | — |
-| powf_p14_f64:1 | thr | typical | RN | 10.1 | 9.1 | 13.06 | 12.35 | — / 12.9 |
+| powf_p14_f64:1 | lat | typical | RN | 78.1 | 66.0 | 64.1 | 59.7 | — |
+| powf_p14_f64:1 | thr | typical | RN | 10.1 | 9.0 | 13.06 | 12.03 | — / 12.9 |
 | powf_p14_f64:1 | lat | typical | RD | 115.1 | 68.0 | 102.1 | 60.4 | 65.5 / 63.1 |
 | powf_p14_f64:1 | thr | typical | RD | 21.9 | 10.4 | 28.81 | 13.54 | 9.0 / 12.8 |
 | powf_p14_f64:1 | lat | log | RD | 48.5 | 69.7 | 38.9 | 61.1 | — |
@@ -122,8 +132,14 @@ Before and after are estimates of `tools/m4est.py` and `tools/zen5est.py`; they 
 
 Slower than before, and still ahead of the libraries: `powf_p0_f64`, `_p7`, `_p14_f64` scalar in the directed modes on inputs of every magnitude, latency only. The branch that decided a tiny or huge `y` there is gone with the long kernel; the throughput gains.
 
+## Tests
+
+The six families of `pow`, `powr`, `pown` and their binary32 versions alone, printed by the library's printer from a registry cut down to them, passed `tools/check_c64.py` and `tools/check_c.py` on this x86-64 machine, with FMA and (`NOFMA=1`) without: MPFR in the four modes, the lanes against the scalar functions, the directed modes. The link of the whole default library was left out, as the rest of it was not printed. `mathri-emit --check` passes on the full registry. Not run: the full print, the differential tests of the printer, AArch64, and any timing on the M4 or the 9700X.
+
+`mathri-emit --check` needs `vm.max_map_count` above the usual 65530 when Lean interprets it: it maps every `.olean`.
+
 ## Gaps left
 
-* `powf_p0_f64`, `_p7`, `_p14_f64`, scalar, 9700X, throughput: the estimates fall by 5 to 8% in round-to-nearest and by about a half in the directed modes, which leaves about 1.1 to 1.2 times glibc. Ours pay for the selects that take overflow and underflow without a branch; on inputs of every magnitude glibc's throughput is 69.5 cycles in RD.
+* `powf_p0_f64`, `_p7`, `_p14_f64`, scalar, 9700X, throughput in round-to-nearest: the estimates fall by 6 to 9%; scaled by the measured cycles before, that leaves about 1.15, 1.12 and 1.09 times glibc. Ours pay for the selects that take overflow and underflow without a branch and for the rounding-mode guard; on inputs of every magnitude glibc's throughput is 69.5 cycles in RD.
 * `powf_in`, scalar, 9700X, throughput in the directed modes (1.57): it changes the rounding mode and back. The program that does not, compiled with FMA, is estimated at 107 / 34 cycles against the 95.8 / 85.1 measured now, so it would trade this gap for one in latency (llvm-libc 88.1).
 * `pown_p12`, `_p25`, M4, latency: 26 and 28 estimated against 23.8 of gsl, on the edge of the 1.1.
