@@ -33,10 +33,10 @@ private theorem two_rpow_le_top {X : ℝ} (h : X ≤ 128 - 1 / 2 ^ 17) :
     _ = 2 ^ 128 * (1 - 1 / 2 ^ 20) := by
         rw [show (128 : ℝ) = ((128 : ℕ) : ℝ) by norm_num, Real.rpow_natCast]
 
-private theorem zero_val : F32.Fin32 zero32 ∧ F32.val zero32 = 0 := by
+theorem zero_val : F32.Fin32 zero32 ∧ F32.val zero32 = 0 := by
   have := Mathri.F32.of_decodes (w := 0) (q := 0) (by decide +kernel)
   exact ⟨this.1, by unfold zero32; rw [this.2]; norm_num⟩
-private theorem nzero_val : F32.Fin32 nzero32 ∧ F32.val nzero32 = 0 := by
+theorem nzero_val : F32.Fin32 nzero32 ∧ F32.val nzero32 = 0 := by
   have := Mathri.F32.of_decodes (w := 0x80000000) (q := 0) (by decide +kernel)
   exact ⟨this.1, by unfold nzero32; rw [this.2]; norm_num⟩
 

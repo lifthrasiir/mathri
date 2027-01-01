@@ -45,13 +45,13 @@ def noFma : CertifiedExpm1f where
 its slow path: `Mathri.Expm1.dirFastFn`), faithful in every rounding mode, which the `pN` tiers with FMA
 run outside round-to-nearest (`Mathri.Registry.altModes32`). -/
 def dirFn : Mathri.IR.Fn1 :=
-  Mathri.Expm1.dirFastFn Tab.range Tab.kIR CR.GenFma.fn "mathri_expm1f_p0_tab_dir"
+  Mathri.Expm1.dirFastFn Tab.range Tab.kIR CR.GenFma.fn "expm1f_dir_rest" "mathri_expm1f_p0_tab_dir"
 
 theorem dir_any (m : Mathri.IR.Mode) : Expm1Spec32 (dirFn.runM m) 0 := by
   have hR : Tab.range.ok := by unfold Mathri.FastM.Range.ok Tab.range; decide
   rw [show dirFn.runM m = (Mathri.Exp2.e2FnGM CR.GenTab.fn "mathri_expm1f_p0_tab_dir").runM m from
     funext fun x => Mathri.Expm1.dirFastFn_runM (Y := fun X => Real.exp X - 1) hR (Tab.kIR_evalM m) (CR.GenTab.spec m).1
-      (fun X h => (wideE_up (h.trans (by unfold Tab.range Mathri.F32.wordAbs32; norm_num))).trans (by norm_num)) _ x]
+      (fun X h => (wideE_up (h.trans (by unfold Tab.range Mathri.F32.wordAbs32; norm_num))).trans (by norm_num)) _ _ x]
   exact e1FnGM_spec CR.GenTab.spec _ m
 
 def dir : CertifiedExpm1f where
