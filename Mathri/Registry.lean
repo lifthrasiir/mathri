@@ -5837,7 +5837,9 @@ def mainEntries : Entries where
   tryDirSplit := [Atan2.F64.AnyMode.Inst.altDir]
   switchLanesNoFma := Registry.AnyNoFma.switchLanes
   altInsFma := Registry.AnyNoFma.insFma
-  tryInsFma := tryInsFma
+  altInsOwn := [(Atanpi.F64.AnyMode.RowInst.asinpi_in, .both [1, 2, 4, 8]),
+    -- on 8 lanes one change of the mode costs less on x86
+    (Atanpi.F64.AnyMode.RowInst.acospi_in, ⟨[1, 2, 4, 8], [1, 2, 4]⟩)]
   altDirsFma := Registry.AnyNoFma.dirsFma
   -- The doubled argument shares the log kernel on these widths.
   altModes64On := Registry.AnyNoFma.modesOn ++ [

@@ -1104,6 +1104,8 @@ public import Mathri.Atanpi.F64.AnyMode.QuickRed
 public import Mathri.Atanpi.F64.AnyMode.QuickSpec
 public import Mathri.Atanpi.F64.AnyMode.RowEdge
 public import Mathri.Atanpi.F64.AnyMode.RowFn
+public import Mathri.Atanpi.F64.AnyMode.RowInFn
+public import Mathri.Atanpi.F64.AnyMode.RowInSpec
 public import Mathri.Atanpi.F64.AnyMode.RowInst
 public import Mathri.Atanpi.F64.AnyMode.RowKer
 public import Mathri.Atanpi.F64.AnyMode.RowSpec
