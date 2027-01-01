@@ -404,6 +404,7 @@ performance cores run at up to 4.4 GHz, about 4.4 cycles per ns.
 The timings of Mathri were taken on 2026-12-31 at commit `4df027b61` or before, and again on 2027-01-01 at commit `b623d386d` for the
 835 programs that were new, of which the scalar code had changed or the SPMD code by more than some 50 instructions, or that checked the others: 40 of
 these, whose timings were the same (median 1.000, 90% of the cells within 2%).
+The 122 programs that changed after that, or that run code that did, were timed the same day at commit `b01ccfa46`.
 
 ### The Ryzen 7 9700X
 
