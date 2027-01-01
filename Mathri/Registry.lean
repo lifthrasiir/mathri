@@ -107,6 +107,7 @@ public import Mathri.Pi.F32.P0.RowInst
 public import Mathri.Pi.F32.P0.WideInst
 public import Mathri.Pi.F32.P10.Inst
 public import Mathri.Pi.F32.P11.Inst
+public import Mathri.Pi.F32.IN.RowInst
 public import Mathri.Pi.F32.IN.WideInst
 public import Mathri.Atan.F32.IN.Inst
 public import Mathri.Atan.F32.IN.RowInst
@@ -2812,6 +2813,9 @@ def inSpmd : List InSpmd :=
    ⟨Sin.sinfIn, Sin.F32.IN.Inst.fn, "Mathri.Sin.F32.IN.Inst.sinf_in", Sin.F32.IN.Inst.sinf_in.sound⟩,
    ⟨Cos.cosfIn, Cos.F32.IN.Inst.fn, "Mathri.Cos.F32.IN.Inst.cosf_in", Cos.F32.IN.Inst.cosf_in.sound⟩,
    ⟨Tan.tanfIn, Tan.F32.IN.Inst.fn, "Mathri.Tan.F32.IN.Inst.tanf_in", Tan.F32.IN.Inst.tanf_in.sound⟩,
+   ⟨Pi.pi32In .sin, Pi.F32.IN.WideInst.sinFn, "Mathri.Pi.F32.IN.WideInst.sinpif_in", Pi.F32.IN.WideInst.sinpif_in.sound⟩,
+   ⟨Pi.pi32In .cos, Pi.F32.IN.WideInst.cosFn, "Mathri.Pi.F32.IN.WideInst.cospif_in", Pi.F32.IN.WideInst.cospif_in.sound⟩,
+   ⟨Pi.pi32In .tan, Pi.F32.IN.WideInst.tanFn, "Mathri.Pi.F32.IN.WideInst.tanpif_in", Pi.F32.IN.WideInst.tanpif_in.sound⟩,
    ⟨Sinh.tanhfIn, Sinh.F32.IN.Inst.tanhf_in.fn, "Mathri.Sinh.F32.IN.Inst.tanhf_in", Sinh.F32.IN.Inst.tanhf_in.sound⟩,
    ⟨Log1p.log1pfIn, Log1p.F32.IN.Inst.fn, "Mathri.Log1p.F32.IN.Inst.certified", Log1p.F32.IN.Inst.certified.sound⟩,
    ⟨Atan.asinIn, Atan.F64.IN.Inst.asin_in.fn, "Mathri.Atan.F64.IN.Inst.asin_in", Atan.F64.IN.Inst.asin_in.sound⟩,
@@ -2838,9 +2842,9 @@ def inFams : List InFam :=
      nf := some ⟨Cos.F32.IN.Inst.fn, "Mathri.Cos.F32.IN.Inst.cosf_in", Cos.F32.IN.Inst.cosf_in.sound⟩ }⟩,
    ⟨Tan.tanfIn, { Tan.ofTanfInCell Tan.F32.IN.RowInst.tanf_in with
      nf := some ⟨Tan.F32.IN.Inst.fn, "Mathri.Tan.F32.IN.Inst.tanf_in", Tan.F32.IN.Inst.tanf_in.sound⟩ }⟩,
-   ⟨Pi.pi32In .sin, Pi.ofPi32In Pi.F32.IN.WideInst.sinpif_in Pi.F32.IN.WideInst.sinpif_inNoFma⟩,
-   ⟨Pi.pi32In .cos, Pi.ofPi32In Pi.F32.IN.WideInst.cospif_in Pi.F32.IN.WideInst.cospif_inNoFma⟩,
-   ⟨Pi.pi32In .tan, Pi.ofPi32In Pi.F32.IN.WideInst.tanpif_in Pi.F32.IN.WideInst.tanpif_inNoFma⟩,
+   ⟨Pi.pi32In .sin, Pi.ofPi32In Pi.F32.IN.RowInst.sinpif_in Pi.F32.IN.WideInst.sinpif_inNoFma⟩,
+   ⟨Pi.pi32In .cos, Pi.ofPi32In Pi.F32.IN.RowInst.cospif_in Pi.F32.IN.WideInst.cospif_inNoFma⟩,
+   ⟨Pi.pi32In .tan, Pi.ofPi32In Pi.F32.IN.RowInst.tanpif_in Pi.F32.IN.WideInst.tanpif_inNoFma⟩,
    ⟨Hypot.hypotfIn, Hypot.ofHypotfIn Hypot.F32.IN.AnyGen.certified Hypot.F32.IN.AnyGen.certifiedNoFma⟩,
    ⟨Atan2.atan2fIn, Atan2.ofAtan2fIn Atan2.F32.IN.Row.certified Atan2.F32.IN.Gen.certified⟩,
    ⟨Atanpi.atan2pifIn,
@@ -3794,7 +3798,8 @@ def anyModesIn : List AnyModeIn :=
    Sinh.F32.IN.Inst.sinhAny, Sinh.F32.IN.Inst.coshAny,
    Sinh.F32.IN.GenSinh.any, Sinh.F32.IN.GenCosh.any, Hypot.F32.IN.AnyGen.any,
    Hypot.F32.IN.AnyGen.anyNoFma,
-   Tan.F32.IN.Inst.any, Tan.F32.IN.RowInst.any, Pi.F32.IN.WideInst.sinAny, Pi.F32.IN.WideInst.sinAnyNoFma,
+   Tan.F32.IN.Inst.any, Tan.F32.IN.RowInst.any, Pi.F32.IN.RowInst.sinAny, Pi.F32.IN.RowInst.cosAny,
+   Pi.F32.IN.RowInst.tanAny, Pi.F32.IN.WideInst.sinAny, Pi.F32.IN.WideInst.sinAnyNoFma,
    Pi.F32.IN.WideInst.cosAny, Pi.F32.IN.WideInst.cosAnyNoFma, Pi.F32.IN.WideInst.tanAny,
    Pi.F32.IN.WideInst.tanAnyNoFma,
    Atanpi.F32.IN.RowInst.atanpifAny, Atanpi.F32.IN.RowInst.asinpifAny,
