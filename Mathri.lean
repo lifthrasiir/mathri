@@ -1849,6 +1849,9 @@ public import Mathri.Sinh.F32.P2.NoFma.GenCosh
 public import Mathri.Sinh.F32.P2.NoFma.Kernel
 public import Mathri.Sinh.F32.P2.NoFma.Red
 public import Mathri.Sinh.F32.P2.NoFma.Spec
+public import Mathri.Special.Csc.F64.AnyMode.Fma
+public import Mathri.Special.F64.TrigInvF
+public import Mathri.Special.Sec.F64.AnyMode.Fma
 public import Mathri.Special.Sincos.F64.AnyMode.Inst
 public import Mathri.Tan.F32.P3.NoFma.Fn
 public import Mathri.Tan.F32.P3.NoFma.Gen

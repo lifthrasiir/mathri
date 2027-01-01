@@ -1,6 +1,6 @@
 # `mathri_sec_*`: binary64 `sec`
 
-`sec` shares its program and proof with `cot`: see [cot.md](cot.md). Outside round-to-nearest, `mathri_sec_p0` runs a program of the caller's mode, within an ulp with no axiom: `1/(h + l)` for the double-double of `cos` ([`Mathri/Special/Sec/F64/AnyMode/`](../Mathri/Special/Sec/F64/AnyMode/)).
+`sec` shares its program and proof with `cot`: see [cot.md](cot.md). Outside round-to-nearest, `mathri_sec_p0` runs a program of the caller's mode, within an ulp with no axiom: `1/(h + l)` for the double-double of `cos` ([`Mathri/Special/Sec/F64/AnyMode/`](../Mathri/Special/Sec/F64/AnyMode/)). With FMA that is the double-double that [`cos`](sin.md#directed-rounding-modes) has there, and a reciprocal with FMA ([`TrigInvF.lean`](../Mathri/Special/F64/TrigInvF.lean)).
 
 ## Timings
 
