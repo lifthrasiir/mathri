@@ -229,7 +229,7 @@ def insFma : List (String × Reach) :=
   at_ ⟨[1, 2, 4], [1]⟩
     ["log10p1_in"] ++
   at_ ⟨[1, 2, 4, 8], []⟩
-    ["acos_in", "asin_in", "acosh_in", "asinh_in", "atanh_in", "atan2_in",
+    ["acos_in", "asin_in", "atan2_in", "cospi_in", "sinpi_in",
      "sinh_in", "tanh_in", "hypot_in"] ++
   at_ ⟨[1, 4, 8, 16], []⟩
     ["atan2f_in", "atan2pif_in", "acosf_in"] ++

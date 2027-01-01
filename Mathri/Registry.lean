@@ -190,11 +190,9 @@ public import Mathri.Log10.F64.AnyMode.Inst
 public import Mathri.Sinh.F64.AnyMode.Inst
 public import Mathri.Sinh.F64.AnyMode.TanhInst
 public import Mathri.Sinh.F64.AnyMode.TabInst
-public import Mathri.Sinh.F64.AnyMode.TanhTabInst
-public import Mathri.Sinh.F64.AnyMode.HypInst
-public import Mathri.Asinh.F64.AnyMode.AcoshInst
-public import Mathri.Asinh.F64.AnyMode.AsinhInst
-public import Mathri.Asinh.F64.AnyMode.AtanhInst
+public import Mathri.Sinh.F64.AnyMode.QuickTabInst
+public import Mathri.Asinh.F64.AnyMode.OneDivInst
+public import Mathri.Asinh.F64.AnyMode.OneDivIn
 public import Mathri.Exp.F64.Inst
 public import Mathri.Exp.F64.CR.Gen
 public import Mathri.Exp.F64.CR.GenDd
@@ -5801,6 +5799,9 @@ def mainEntries : Entries where
   tryDirs := tryDirs
   switchLanesNoFma := Registry.AnyNoFma.switchLanes
   altInsFma := Registry.AnyNoFma.insFma
+  altInsOn := [(Asinh.F64.AnyMode.OneDivIn.asinh_in, ⟨[1, 2, 4, 8], [1]⟩),
+    (Asinh.F64.AnyMode.OneDivIn.acosh_in, ⟨[1, 2, 4, 8], [1]⟩),
+    (Asinh.F64.AnyMode.OneDivIn.atanh_in, ⟨[1, 2, 4, 8], [1]⟩)]
   altDirsFma := Registry.AnyNoFma.dirsFma
   altModes64On := Registry.AnyNoFma.modesOn
   tryModesOn := Registry.AnyNoFma.tryModesOn

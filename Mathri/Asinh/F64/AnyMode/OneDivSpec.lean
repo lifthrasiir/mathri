@@ -148,6 +148,32 @@ private theorem as_arg (m : Mode) {a : Binary64} (fa : Fin64 a) (h0 : 1 / 2 ^ 26
   · have := Real.sqrt_nonneg (1 + val a * val a); linarith only [this, a0]
   · rw [e]; exact (arsinh_ge h0).trans (le_abs_self _)
 
+/-- The argument of `asinh` at `|x|`, and `asinh x` from its logarithm. -/
+theorem odAs_arg (m : Mode) {x : Binary64} (hx : Fin64 x)
+    (h0 : 0x3e50000000000000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63)
+    (h1 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < wOdBig.toNat) :
+    DdArg (asXd m (odAbs x)).1 (asXd m (odAbs x)).2
+        (val (odAbs x) + √(1 + val (odAbs x) * val (odAbs x))) ∧
+      0 < val (odAbs x) + √(1 + val (odAbs x) * val (odAbs x)) ∧
+      1 / 2 ^ 27 ≤ |Real.log (val (odAbs x) + √(1 + val (odAbs x) * val (odAbs x)))| ∧
+      (if ExecFloat.Binary.toNatBits x < 2 ^ 63 then
+        Real.log (val (odAbs x) + √(1 + val (odAbs x) * val (odAbs x)))
+        else -Real.log (val (odAbs x) + √(1 + val (odAbs x) * val (odAbs x)))) =
+        Real.arsinh (val x) := by
+  have hn : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 := by omega
+  obtain ⟨fa, va, av⟩ := abs_ok hx hn
+  have l : 1 / 2 ^ 26 ≤ val (odAbs x) := by
+    rw [va, av, ← wv26]; exact sp64_le (by norm_num) h0
+  have u : val (odAbs x) ≤ 2 ^ (1022 : ℤ) := by
+    rw [va, av, ← wvBig]; exact sp64_le hn h1.le
+  obtain ⟨A, hZ, e, hY⟩ := as_arg m fa l u
+  refine ⟨A, hZ, hY, ?_⟩
+  rw [e, va]
+  conv_rhs => rw [sgn_ok hx hn]
+  split_ifs
+  · rfl
+  · rw [Real.arsinh_neg]
+
 /-- **`asinh` is faithful** in the directed modes. -/
 theorem odAs_spec (name : String) (m : Mode) (hm : m = .down ∨ m = .up ∨ m = .towardZero)
     (x : Binary64) (hx : Fin64 x) (hw : ExecFloat.Binary.toNatBits x % 2 ^ 63 < wOdBig.toNat) :
@@ -217,22 +243,9 @@ theorem odAsCr_spec {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) 
   · refine small_spec hm CrAny.asinhOdd (σ := -1) (.inr rfl) (by decide +kernel) (fun hy h40 => ?_) hx h0 h
     obtain ⟨n1, n2⟩ := NF.asinh_near_x hy (h40.trans (by norm_num))
     exact ⟨by push_cast; rwa [neg_one_mul], n2⟩
-  · have l : 1 / 2 ^ 26 ≤ val (odAbs x) := by
-      rw [va, av, ← wv26]; exact sp64_le (by norm_num) (by omega)
-    have u : val (odAbs x) ≤ 2 ^ (1022 : ℤ) := by
-      rw [va, av, ← wvBig]; exact sp64_le hn h1.le
-    obtain ⟨A, hZ, e, hY⟩ := as_arg m fa l u
+  · obtain ⟨A, hZ, hY, e⟩ := odAs_arg m hx (by omega) h1
     have k := odTest_spec m (x := x) A hZ hY
-    have f : (if ExecFloat.Binary.toNatBits x < 2 ^ 63 then
-        Real.log (val (odAbs x) + √(1 + val (odAbs x) * val (odAbs x)))
-        else -Real.log (val (odAbs x) + √(1 + val (odAbs x) * val (odAbs x)))) =
-        Real.arsinh (val x) := by
-      rw [e, va]
-      conv_rhs => rw [sgn_ok hx hn]
-      split_ifs
-      · rfl
-      · rw [Real.arsinh_neg]
-    rwa [f] at k
+    rwa [e] at k
 
 /-! ## `acosh` -/
 
@@ -260,6 +273,19 @@ private theorem ac_word {x : Binary64} (hx : Fin64 x) (h0 : 0x3ff0000000000001 �
   · rw [show (1 : ℝ) + 1 / 2 ^ 52 = wordAbs 0x3ff0000000000001 by unfold wordAbs; norm_num]
     exact sp64_le (by norm_num) h0
   · rw [← wvBig]; exact sp64_le (by omega) h1.le
+
+/-- The argument of `acosh`. -/
+theorem odAc_arg (m : Mode) {x : Binary64} (h0 : 0x3ff0000000000001 ≤ ExecFloat.Binary.toNatBits x)
+    (h1 : ExecFloat.Binary.toNatBits x < wOdBig.toNat) :
+    DdArg (acXd m x).1 (acXd m x).2 (val x + √(val x * val x - 1)) ∧
+      0 < val x + √(val x * val x - 1) ∧
+      1 / 2 ^ 27 ≤ |Real.log (val x + √(val x * val x - 1))| ∧
+      Real.log (val x + √(val x * val x - 1)) = Real.arcosh (val x) := by
+  rw [show wOdBig.toNat = 0x7fd0000000000000 from rfl] at h1
+  have hx : Fin64 x := (fin_iff_word64 x).2 (by omega)
+  obtain ⟨l, u⟩ := ac_word hx h0 h1
+  obtain ⟨A, hZ, e, hY⟩ := ac_arg m hx l u
+  exact ⟨A, hZ, hY, e⟩
 
 private theorem ac_dom (x : Binary64) :
     (bits64 x - 0x3ff0000000000001#64).toNat < (0x3fdfffffffffffff#64).toNat ↔
@@ -374,6 +400,23 @@ private theorem at_arg (m : Mode) {x : Binary64} (fx : Fin64 x)
     have := Real.log_two_lt_d9
     push_cast at l0 l1
     rw [abs_le]; constructor <;> linarith only [l0, l1, this]
+
+/-- The argument of `atanh`. -/
+theorem odAt_arg (m : Mode) {x : Binary64} (hx : Fin64 x)
+    (h0 : 0x3e48000000000000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63)
+    (h1 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3ff0000000000000) :
+    DdArg (atXd m x).1 (atXd m x).2 ((1 + val x) / (1 - val x)) ∧
+      0 < (1 + val x) / (1 - val x) ∧
+      1 / 2 ^ 27 ≤ |Real.log ((1 + val x) / (1 - val x))| ∧
+      Real.artanh (val x) = Real.log ((1 + val x) / (1 - val x)) / 2 := by
+  have hn : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 := by omega
+  obtain ⟨-, -, av⟩ := abs_ok hx hn
+  have l : 1 / 2 ^ 27 ≤ |val x| := by
+    rw [av, show (1 : ℝ) / 2 ^ 27 = wordAbs 0x3e40000000000000 by unfold wordAbs; norm_num]
+    exact sp64_le (by norm_num) (by omega)
+  have u : |val x| ≤ 1 - 1 / 2 ^ 53 := by rw [av, ← wvLt1]; exact sp64_le hn (by omega)
+  obtain ⟨A, hZ, e, hY, -⟩ := at_arg m hx u
+  exact ⟨A, hZ, l.trans hY, e⟩
 
 /-- **`atanh` is faithful** in the directed modes. -/
 theorem odAt_spec (name : String) (m : Mode) (hm : m = .down ∨ m = .up ∨ m = .towardZero)
