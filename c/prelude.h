@@ -681,6 +681,35 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
   }
 #define MATHRI_RM_ALTDIR64(f, g, lo, b) MATHRI_RM_ALTDIR64_(f, g, lo, b, f##__rn)
 #define MATHRI_RM_ALTDIR64E(f, g, lo, b) MATHRI_RM_ALTDIR64_(f, g, lo, b, f##__any)
+/* The same where g returns NaN on every x that it does not decide, so that no range is to check. What is left is
+   mostly the hard inputs, 1 in 180 for the exponentials: on the Apple M4 the interval version decides them in the
+   caller's mode (f##__any) for less than two changes of the mode, elsewhere for more. */
+#if MATHRI_M4
+#define MATHRI_RM_HARD64(f) f##__any
+#else
+#define MATHRI_RM_HARD64(f) f##__rn
+#endif
+#define MATHRI_RM_ALTDIR64A(f, g) \
+  static MATHRI_NOINLINE double f##__try(double x) { \
+    (void)f##__any; \
+    const double y = g(x); \
+    return mathri_expect(y == y, 1) ? y : MATHRI_RM_HARD64(f)(x); \
+  }
+#define MATHRI_RM_ALTDIR64VA(f, g, L) \
+  static MATHRI_NOINLINE mathri_f64x##L f##_x##L##__try(mathri_f64x##L x) { \
+    mathri_f64x##L y = g(x); \
+    unsigned out = 0, n = 0; \
+    for (int i = 0; i < (L); i++) { \
+      const unsigned t = y[i] != y[i]; \
+      out |= t << i; \
+      n += t; \
+    } \
+    if (mathri_expect(n == 0, 1)) return y; \
+    if (!MATHRI_RM_FEW(n, L)) return f##_x##L##__rn(x); \
+    for (int i = 0; i < (L); i++) \
+      if (out >> i & 1) y[i] = MATHRI_RM_HARD64(f)(x[i]); \
+    return y; \
+  }
 #define MATHRI_RM_ALT64V(f, g, b, L) \
   static MATHRI_NOINLINE mathri_f64x##L f##_x##L##__try(mathri_f64x##L x) { \
     int in = 1, out = 1; \
@@ -849,6 +878,8 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
 #define MATHRI_RM_FIRST64V(g, lo, b, w, L, x) (void)0
 #define MATHRI_RM_ALTDIR64(f, g, lo, b)
 #define MATHRI_RM_ALTDIR64E(f, g, lo, b)
+#define MATHRI_RM_ALTDIR64A(f, g)
+#define MATHRI_RM_ALTDIR64VA(f, g, L)
 #define MATHRI_RM_ALT64V(f, g, b, L)
 #define MATHRI_RM_ALTDIR64V(f, g, lo, b, L)
 #define MATHRI_RM_ALTDIR64VE(f, g, lo, b, L)

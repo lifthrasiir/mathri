@@ -3379,6 +3379,7 @@ public import Mathri.Exp2.F64.AnyMode.Fix
 public import Mathri.Exp2.F64.AnyMode.Fn
 public import Mathri.Exp2.F64.AnyMode.Dir
 public import Mathri.Exp2.F64.AnyMode.DirEnds
+public import Mathri.Exp2.F64.AnyMode.Bias
 public import Mathri.Exp2.F64.AnyMode.Deg4
 public import Mathri.Exp2.F64.AnyMode.Deg4Inst
 public import Mathri.Exp2.F64.AnyMode.Shift
