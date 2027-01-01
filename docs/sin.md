@@ -106,7 +106,7 @@ On exponents drawn uniformly from the whole range, half of them below 2<sup>-26<
 
 ### Payne–Hanek in binary64
 
-The reduction on integers takes some 110 instructions on a vector of two, as it has no 64-bit products. The SPMD versions of `tan`, `cot` and `cosm1` take one in binary64 instead ([`Phf.lean`](../Mathri/Sin/F64/AnyMode/Phf.lean), [`PhfSpec.lean`](../Mathri/Sin/F64/AnyMode/PhfSpec.lean)). With `j` the exponent's upper seven bits, `|x| = xr·2^(16j - 1008)` and `2^-15 ≤ xr < 2`; `xr` is a multiple of 2<sup>-67</sup>, so only `128/π·2^(16j - 1008)` modulo 2<sup>75</sup> matters modulo 256. The table `sin_inv_pi_rows` has it, plus 2<sup>75</sup>, as four doubles:
+The reduction on integers takes some 110 instructions on a vector of two, as it has no 64-bit products. The SPMD versions of `tan`, `cot` and `cosm1` take one in binary64 instead ([`Phf.lean`](../Mathri/Sin/F64/AnyMode/PHVec.lean), [`PhfSpec.lean`](../Mathri/Sin/F64/AnyMode/PHVecSpec.lean)). With `j` the exponent's upper seven bits, `|x| = xr·2^(16j - 1008)` and `2^-15 ≤ xr < 2`; `xr` is a multiple of 2<sup>-67</sup>, so only `128/π·2^(16j - 1008)` modulo 2<sup>75</sup> matters modulo 256. The table `sin_inv_pi_rows` has it, plus 2<sup>75</sup>, as four doubles:
 
 * `xr·c0 = p0 + e0`, `xr·c1 = p1 + e1` and `xr·c2 = p2 + e2`, exactly, with one `fma` each. `p0 ≥ 2^60` is a multiple of 256 and drops out;
 * each `c` but the last is one unit short of its truncation, so that the next is never small, and the lowest bits of `p1` and `p2` are known;

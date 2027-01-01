@@ -5,7 +5,7 @@ checked against `⌊2^1162/π⌋` by evaluation (`phfT_ok`).
 -/
 module
 
-public import Mathri.Sin.F64.AnyMode.Phf
+public import Mathri.Sin.F64.AnyMode.PHVec
 public import Mathri.F64.Split
 import Mathri.F64.ModeDD
 import Mathri.F64.Err

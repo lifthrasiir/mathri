@@ -6,13 +6,13 @@ are negated for a negative `x`. `wRedM_ok` gives what the kernels ask, relative 
 -/
 module
 
-public import Mathri.Sin.F64.AnyMode.Phf
+public import Mathri.Sin.F64.AnyMode.PHVec
 public import Mathri.Sin.F64.AnyMode.PHF
 public import Mathri.Sin.F64.AnyMode.Fn
 public import Mathri.Sin.F64.AnyMode.Spec
 public import Mathri.Sin.F64.FnIR
 public import Mathri.Promise.Alt64
-import Mathri.Sin.F64.AnyMode.PhfSpec
+import Mathri.Sin.F64.AnyMode.PHVecSpec
 import Mathri.Sin.F64.CR.Quick
 import Mathri.Sin.F64.Core
 import Mathri.F64.Bits

@@ -28,7 +28,7 @@ Every time below is an **estimate** of `tools/m4est.py` and `tools/zen5est.py` (
 ## tan at x2, x4 and x8: Payne–Hanek in binary64, in every mode
 
 * `tools/gen_phf.py`, `Mathri/Sin/F64/AnyMode/PhfData.lean`: new, rows of `128/π` for 16 exponents each; named `sin_inv_pi_rows` in `Mathri/Registry/Tables.lean`.
-* `Mathri/Sin/F64/AnyMode/Phf.lean`, `PhfSpec.lean`: new, the reduction on those rows, exact down to its last sums in any rounding mode, and its proof. A vector takes less than half the time of the reduction on integers; scalar code keeps the integers.
+* `Mathri/Sin/F64/AnyMode/PHVec.lean`, `PhfSpec.lean`: new, the reduction on those rows, exact down to its last sums in any rounding mode, and its proof. A vector takes less than half the time of the reduction on integers; scalar code keeps the integers.
 * `Mathri/Sin/F64/AnyMode/WideRed.lean`: a parameter `vec` chooses between the two; so do the programs on it (`WideHL.lean`, `Mathri/Tan/F64/AnyMode/{Wide,WideSpec,Low}.lean`, `Mathri/Special/Sinc/F64/AnyMode/Fma.lean`).
 * `Mathri/Tan/F64/AnyMode/Full.lean`, `Mathri/Tan/F64/{P0,P2,P10,P27}/GenSpmd.lean`: new, `mathri_tan_pN_spmd`, the SPMD versions in round-to-nearest: the same short path, and the programs of the directed modes on the other inputs.
 * `Mathri/Tan/F64/AnyMode/Inst.lean`: the directed modes of these and the SPMD program of `_cr` (`AltDir64.spmd`).
