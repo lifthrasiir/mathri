@@ -1,6 +1,6 @@
 /-
 `mathri_logcoshf_p0_any` (`anyFn`): `logcoshf` within an ulp in every rounding mode, without FMA and
-with no axiom, which `mathri_logcoshf_p0` runs outside round-to-nearest. The kernel of the program,
+with no axiom, which `mathri_logcoshf_p0` without FMA runs outside round-to-nearest. The kernel of the program,
 `Mathri.Special.Gd.lcKM`, is in binary64 in the caller's mode, within `2^-25` relatively; the last
 rounding is to nearest on the words.
 -/
@@ -120,9 +120,16 @@ def alt : AnyMode32 where
   anyMode := anyFn_spec
   theorem_ := "Mathri.Special.Logcosh.F32.P0.Any.anyFn_spec"
 
-/-- What `mathri_logcoshf_p0` runs outside round-to-nearest. -/
-def altP0 : AltMode32 :=
-  alt.alt (of32 F32.P0.Gen.certified) rfl "Mathri.AnyMode32.alt_any"
+/-- `mathri_logcoshf_p0` with FMA in every rounding mode. -/
+def anyP0 : AnyMode32 where
+  F := logcoshf
+  onRun f a := match a with
+    | .cr => False
+    | .p n => Spec32 f n
+  promise_iff _ a := by cases a <;> exact Iff.rfl
+  impl := of32 F32.P0.Gen.certified
+  anyMode := Tab.tabFn_spec
+  theorem_ := "Mathri.Special.Logcosh.Tab.tabFn_spec"
 
 /-- What `mathri_logcoshf_p0` without FMA runs there. -/
 def altP0NoFma : AltMode32 :=

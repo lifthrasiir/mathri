@@ -21,8 +21,9 @@
 * `Mathri/Registry.lean` (`inSpmd`): the SPMD versions of `tanhf_in` run the same program as the scalar one.
 * `Mathri/Asinh/F32/IN/Arm.lean`, `AsinhTab.lean`, `AcoshTab.lean`, `AtanhTab.lean`, `Lanes.lean` (new; for `Tab.lean` and `Big.lean`), `TinyEnds.lean`, `Gen.lean`: the same for `mathri_{asinhf,acoshf,atanhf}_in` with FMA, on the kernels of `_cr`; `Lanes.lean` is for the SPMD versions.
 * `Mathri/Registry.lean` (`inSpmd`): `asinhf_in` and `atanhf_in` run those in vectors.
+* `Mathri/Special/Logcosh/F32/P0/Tab.lean`, `TabReal.lean`, `TabKer.lean`, `TabSmall.lean`, `TabRnd.lean` (new), `Gen.lean`, `Any.lean`, `Mathri/Registry/Special/Logcosh.lean`: `mathri_logcoshf_p0` with FMA is one new program for every rounding mode, with no axiom; the earlier ones serve the build without FMA.
 * `tools/gen_exptab.py`, `Mathri/Sinh/F32/CR/Gen{Sinh,Cosh}.lean`: a header comment.
-* `Mathri.lean`, `docs/sinhf.md`, `docs/asinhf.md`, `docs/optimizing.md`.
+* `Mathri.lean`, `docs/sinhf.md`, `docs/asinhf.md`, `docs/logcosh.md`, `docs/optimizing.md`.
 
 **To note**: in the directed modes `sinhf_p2`, `coshf_p2` and the `p0` programs of both now rest on the cell axiom of `_cr`, as `tanhf`'s already did and as the FMA-free ones do; before, they needed no axiom there. In round-to-nearest they still need none.
 
@@ -281,9 +282,50 @@ Before: the C of `c/`. After: the same tree with the changed programs as `tools/
 | `atanhf_in:16` | thr | log | RN | — | — | 5.26 | 5.10 | 7.45 core-math / 8.87 core-math |
 | `atanhf_in:16` | lat | typical | RN | — | — | 151.6 | 147.9 | 47.08 core-math / 48.34 core-math |
 | `atanhf_in:16` | thr | typical | RN | — | — | 7.24 | 6.75 | 10.17 core-math / 13.7 llvm-libc |
+| `logcoshf_p0:1` | lat | log | RD | 70.3 | 47.7 | 77.4 | 43.1 | — / — |
+| `logcoshf_p0:1` | thr | log | RD | 44.9 | 6.9 | 64.83 | 9.23 | 30.1 gsl / 46.05 gsl |
+| `logcoshf_p0:1` | lat | typical | RD | 149.8 | 88.8 | 149.6 | 86.6 | — / 130.12 gsl |
+| `logcoshf_p0:1` | thr | typical | RD | 40.8 | 12.2 | 90.31 | 19.46 | 34.35 gsl / 52.75 gsl |
+| `logcoshf_p0:1` | lat | log | RN | 46.5 | 47.7 | 45.2 | 43.1 | — / — |
+| `logcoshf_p0:1` | thr | log | RN | 22.7 | 6.9 | 25.22 | 9.23 | — / — |
+| `logcoshf_p0:1` | lat | typical | RN | 125.9 | 88.8 | 128.8 | 86.6 | — / — |
+| `logcoshf_p0:1` | thr | typical | RN | 29.8 | 12.2 | 70.24 | 19.46 | — / 52.11 gsl |
+| `logcoshf_p0:16` | lat | log | RD | — | — | 194.8 | 110.5 | — / — |
+| `logcoshf_p0:16` | thr | log | RD | — | — | 10.47 | 4.80 | — / — |
+| `logcoshf_p0:16` | lat | typical | RD | — | — | 273.0 | 139.8 | — / — |
+| `logcoshf_p0:16` | thr | typical | RD | — | — | 14.33 | 6.96 | — / — |
+| `logcoshf_p0:16` | lat | log | RN | — | — | 167.2 | 110.5 | — / — |
+| `logcoshf_p0:16` | thr | log | RN | — | — | 7.62 | 4.80 | — / — |
+| `logcoshf_p0:16` | lat | typical | RN | — | — | 249.6 | 139.8 | — / — |
+| `logcoshf_p0:16` | thr | typical | RN | — | — | 12.64 | 6.96 | — / — |
+| `logcoshf_p0:4` | lat | log | RD | 113.9 | 53.3 | 105.7 | 54.6 | — / — |
+| `logcoshf_p0:4` | thr | log | RD | 18.8 | 5.8 | 15.51 | 4.00 | — / — |
+| `logcoshf_p0:4` | lat | typical | RD | 188.8 | 92.1 | 205.6 | 101.6 | — / — |
+| `logcoshf_p0:4` | thr | typical | RD | 25.3 | 8.4 | 38.86 | 11.34 | — / — |
+| `logcoshf_p0:4` | lat | log | RN | 78.8 | 53.3 | 72.1 | 54.6 | — / — |
+| `logcoshf_p0:4` | thr | log | RN | 9.9 | 5.8 | 6.87 | 4.00 | — / — |
+| `logcoshf_p0:4` | lat | typical | RN | 166.3 | 92.1 | 184.6 | 101.6 | — / — |
+| `logcoshf_p0:4` | thr | typical | RN | 20.5 | 8.4 | 32.88 | 11.34 | — / — |
+| `logcoshf_p0:8` | lat | log | RD | — | — | 136.3 | 74.6 | — / — |
+| `logcoshf_p0:8` | thr | log | RD | — | — | 11.28 | 4.46 | — / — |
+| `logcoshf_p0:8` | lat | typical | RD | — | — | 219.2 | 118.7 | — / — |
+| `logcoshf_p0:8` | thr | typical | RD | — | — | 21.71 | 9.30 | — / — |
+| `logcoshf_p0:8` | lat | log | RN | — | — | 106.4 | 74.6 | — / — |
+| `logcoshf_p0:8` | thr | log | RN | — | — | 7.13 | 4.46 | — / — |
+| `logcoshf_p0:8` | lat | typical | RN | — | — | 204.3 | 118.7 | — / — |
+| `logcoshf_p0:8` | thr | typical | RN | — | — | 18.87 | 9.30 | — / — |
 
 ## Left
 
-Work in progress: `logcoshf`.
+By the estimates, where the library is still ahead by more than 1.1 times:
 
-* `sinhf_in:8`, `:16`, log-uniform: about 10% slower in round-to-nearest (estimates), since the lanes outside the kernels now run the CellPoly program in that mode too; still four times the throughput of any library.
+* `atanhf_cr:1`, `atanhf_p2:1`, `atanhf_p16:1`, log-uniform, latency and some throughputs (the table has both sides): nine inputs in ten are tiny and the rest mispredict the branch. Not tried: the tiny inputs and the kernel with no branch between them, as for `asinhf`.
+* `atanhf_in:1`, log-uniform latency on the M4: about 24.0 against 20.5 of core-math, for the same reason. On the 9700X 23.3 against 22.2.
+* `tanhf_pN:4`, `:8`, `:16` in the directed modes: not changed. The estimates of the programs in place are below the libraries, the measurements were above them (M4 x8 typical 7.8 against 6.2, 9700X log-uniform 31 against 27): to be measured again.
+
+Slower than before: 
+
+* `sinhf_in:8`, `:16`, log-uniform: about 10% in round-to-nearest, since the lanes outside the kernels now run the CellPoly program in that mode too; still four times the throughput of any library.
+* `atanhf_in:4` on the M4, log-uniform, directed modes: throughput 8.4 to 10.5.
+
+Not tested: nothing ran on an M4 or a 9700X; the C was not printed by the whole of `mathri-emit`, and `tools/check_ext.py logcosh` and the tests in `c/` were not completed. The programs were checked against MPFR in the four modes on a stride of all words, from the C of `tools/emit1.py`, not exhaustively. `coshf_p0_tab` was checked in round-to-nearest alone, and the 16-lane versions of the `_cr` and `_pN` programs of `sinhf`, `coshf`, `tanhf` and `atanhf` not at all. Exception flags were not checked.
