@@ -132,20 +132,28 @@ theorem isRound_finN {m : Mode} {v : ℝ} {z : Binary64} (fz : Fin64 z)
   rw [ite_eq_left (show |Model.roundAt fmt v m| ≤ maxR by rw [← vz]; exact hmax)]
   exact ⟨fz, vz, fun h => absurd h hne⟩
 
+/-- `L` gives the low part of the double-double of `x·λ`, `bxH` the high one. -/
+def DDLow (B : BaseW) (lam : ℝ) (m : Mode) (L : Binary64 → Binary64) : Prop :=
+  ∀ {x : Binary64}, Fin64 x → 1 / 2 ^ 484 ≤ |val x| → |val x| ≤ 2 ^ 500 →
+    Fin64 (bxH B m x) ∧ Fin64 (L x) ∧
+      |val (bxH B m x) + val (L x) - val x * lam| ≤ |val x| / 2 ^ 101 ∧
+      |val (bxH B m x) - val x * lam| ≤ |val x| * (7 / 2 ^ 52) ∧
+      |val (L x)| ≤ |val x| * (8 / 2 ^ 52)
+
 /-- What the test below `2^-56` takes: `yh + yl` against `V·2^540`, `V = e^(x·λ) - 1`, within `δ`, and the
 width `w` above `δ` and the roundings. -/
-theorem tinyNf_data {B : BaseW} {ker : BaseKer} {lam T F bnd : ℝ}
-    (hB : BaseOK B ker lam T F bnd) (m : Mode) {x : Binary64} (hx : Fin64 x)
+theorem tinyDD_data {B : BaseW} {ker : BaseKer} {lam T F bnd : ℝ}
+    (hB : BaseOK B ker lam T F bnd) (m : Mode) {L : Binary64 → Binary64} (hL : DDLow B lam m L) {x : Binary64} (hx : Fin64 x)
     (h0 : (2 : ℝ) ^ (-1021 : ℤ) ≤ |val x|) (h1 : |val x| ≤ 1 / 2 ^ 56) :
     let X := ExecFloat.Binary.mul x (d64 wUp540) m
     let V := Real.exp (val x * lam) - 1
-    Fin64 (bxH B m X) ∧ Fin64 (bxLNf B m X) ∧ Fin64 (bxTinyW B m x) ∧
+    Fin64 (bxH B m X) ∧ Fin64 (L X) ∧ Fin64 (bxTinyW B m x) ∧
       1 / 2 ^ 900 ≤ |val (bxH B m X)| ∧ |val (bxH B m X)| ≤ 2 ^ 600 ∧
-      |val (bxLNf B m X)| ≤ |val (bxH B m X)| / 4 ∧ |val (bxLNf B m X)| ≤ 2 ^ 600 ∧
+      |val (L X)| ≤ |val (bxH B m X)| / 4 ∧ |val (L X)| ≤ 2 ^ 600 ∧
       |val (bxTinyW B m x)| ≤ 2 ^ 600 ∧ (2 : ℝ) ^ (-1022 : ℤ) ≤ |V| ∧ |V| ≤ 1 ∧
-      ∃ δ : ℝ, |val (bxH B m X) + val (bxLNf B m X) - V * 2 ^ (540 : ℤ)| ≤ δ ∧
+      ∃ δ : ℝ, |val (bxH B m X) + val (L X) - V * 2 ^ (540 : ℤ)| ≤ δ ∧
         δ ≤ |val (bxH B m X)| / 8 ∧
-        δ + (|val (bxLNf B m X)| + val (bxTinyW B m x)) / 2 ^ 52 + 1 / 2 ^ 1000 ≤
+        δ + (|val (L X)| + val (bxTinyW B m x)) / 2 ^ 52 + 1 / 2 ^ 1000 ≤
           val (bxTinyW B m x) := by
   intro X
   have hlam0 : 0 < lam := lt_of_lt_of_le (by norm_num) hB.lam_lo
@@ -181,7 +189,7 @@ theorem tinyNf_data {B : BaseW} {ker : BaseKer} {lam T F bnd : ℝ}
   change Fin64 X at fX
   change val X = val x * S at vX
   have aX : |val X| = a * S := by rw [vX, aS]
-  obtain ⟨fh, fL, e1, e2, el⟩ := ddNf_spec hB m fX (by
+  obtain ⟨fh, fL, e1, e2, el⟩ := hL fX (by
     rw [aX, show (1 : ℝ) / 2 ^ 484 = 2 ^ (-484 : ℤ) by norm_num]
     exact le_trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num)) lo) (by
     rw [aX]
@@ -189,7 +197,7 @@ theorem tinyNf_data {B : BaseW} {ker : BaseKer} {lam T F bnd : ℝ}
     rw [← zpow_natCast]; exact zpow_le_zpow_right₀ (by norm_num) (by norm_num))
   rw [aX] at e1 e2 el
   set yh := bxH B m X with hyh
-  set yl := bxLNf B m X with hyl
+  set yl := L X with hyl
   set aX' := a * S with haX
   have aXpos : 0 < aX' := mul_pos apos S0
   have tiny : (1 : ℝ) / 2 ^ 1000 ≤ aX' / 2 ^ 400 := by
@@ -397,26 +405,26 @@ theorem tinyNf_data {B : BaseW} {ker : BaseKer} {lam T F bnd : ℝ}
   exact ⟨fh, fL, fw, ylo900, hs, l4, hl, hw6, Vlo, V1, _, herr, δs, hδ⟩
 
 /-- **The test below `2^-56`**, `2^-1021 ≤ |x|`: NaN, or `e^(x·λ) - 1` rounded in the mode. -/
-theorem tinyNfCR_spec {B : BaseW} {ker : BaseKer} {lam T F bnd : ℝ}
-    (hB : BaseOK B ker lam T F bnd) (m : Mode) {x : Binary64} (hx : Fin64 x)
+theorem tinyDDCR_spec {B : BaseW} {ker : BaseKer} {lam T F bnd : ℝ}
+    (hB : BaseOK B ker lam T F bnd) (m : Mode) {L : Binary64 → Binary64} (hL : DDLow B lam m L) {x : Binary64} (hx : Fin64 x)
     (h0 : (2 : ℝ) ^ (-1021 : ℤ) ≤ |val x|) (h1 : |val x| ≤ 1 / 2 ^ 56) :
     let X := ExecFloat.Binary.mul x (d64 wUp540) m
-    let out := zwF m (bxH B m X) (bxLNf B m X) (bxTinyW B m x)
+    let out := zwF m (bxH B m X) (L X) (bxTinyW B m x)
       (fun y => ExecFloat.Binary.mul y (d64 wDn540) m)
     out = altNaN64 ∨ IsRound m (Real.exp (val x * lam) - 1) out := by
   intro X out
-  obtain ⟨fh, fL, fw, -, hs, -, hl, hw6, Vlo, V1, δ, herr, -, hδ⟩ := tinyNf_data hB m hx h0 h1
+  obtain ⟨fh, fL, fw, -, hs, -, hl, hw6, Vlo, V1, δ, herr, -, hδ⟩ := tinyDD_data hB m hL hx h0 h1
   obtain ⟨fD, vD⟩ : Fin64 (d64 wDn540) ∧ val (d64 wDn540) = 2 ^ (-540 : ℤ) := by
     obtain ⟨f, v⟩ := of_decodes (w := wDn540) (q := 2 ^ (-540 : ℤ)) (by decide +kernel)
     exact ⟨f, by rw [v]; norm_num⟩
   change Fin64 (bxH B m X) at fh
-  change Fin64 (bxLNf B m X) at fL
+  change Fin64 (L X) at fL
   change |val (bxH B m X)| ≤ _ at hs
-  change |val (bxLNf B m X)| ≤ _ at hl
-  change |val (bxH B m X) + val (bxLNf B m X) - _| ≤ δ at herr
-  change δ + (|val (bxLNf B m X)| + _) / 2 ^ 52 + 1 / 2 ^ 1000 ≤ _ at hδ
+  change |val (L X)| ≤ _ at hl
+  change |val (bxH B m X) + val (L X) - _| ≤ δ at herr
+  change δ + (|val (L X)| + _) / 2 ^ 52 + 1 / 2 ^ 1000 ≤ _ at hδ
   set yh := bxH B m X
-  set yl := bxLNf B m X
+  set yl := L X
   set w := bxTinyW B m x with hw
   set V := Real.exp (val x * lam) - 1 with hV
   set S := (2 : ℝ) ^ (540 : ℤ) with hSd
@@ -469,5 +477,15 @@ theorem tinyNfCR_spec {B : BaseW} {ker : BaseKer} {lam T F bnd : ℝ}
   obtain ⟨fo, vo⟩ := mulM_spec m fy fD (by rw [vD]; exact hb)
   rw [vD, ← r1, r2] at vo
   exact isRound_finN fo vo Vlo
+
+/-- `tinyDDCR_spec` for the product without FMA. -/
+theorem tinyNfCR_spec {B : BaseW} {ker : BaseKer} {lam T F bnd : ℝ}
+    (hB : BaseOK B ker lam T F bnd) (m : Mode) {x : Binary64} (hx : Fin64 x)
+    (h0 : (2 : ℝ) ^ (-1021 : ℤ) ≤ |val x|) (h1 : |val x| ≤ 1 / 2 ^ 56) :
+    let X := ExecFloat.Binary.mul x (d64 wUp540) m
+    let out := zwF m (bxH B m X) (bxLNf B m X) (bxTinyW B m x)
+      (fun y => ExecFloat.Binary.mul y (d64 wDn540) m)
+    out = altNaN64 ∨ IsRound m (Real.exp (val x * lam) - 1) out :=
+  tinyDDCR_spec hB m (fun hx h0 h1 => ddNf_spec hB m hx h0 h1) hx h0 h1
 
 end Mathri.Expm1
