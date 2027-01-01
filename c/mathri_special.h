@@ -1042,6 +1042,122 @@ MATHRI_GRID32P(MATHRI_DECL32_3, betainc_reg_invf)
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32P(MATHRI_DECL32_3, betaincc_reg_invf)
 
+/* betainc_reg_inv: for finite positive binary64 a and b and 0 < p < 1, mathri_betainc_reg_inv_pN(a, b, p) is within 2^N ulp of the
+   x with I_x(a, b) = p, I the regularized incomplete beta function (mathri_betainc_reg). It is +0 for p = 0 and 1 for
+   p = 1; an a or b that is not finite and positive, a p outside [0, 1] and NaN give NaN.
+   mathri_betainc_reg_inv_p3..p51 run mathri_betainc_reg_inv_p3 (Lean: Mathri.Special.BetaincInv.F64.P3.Gen.p).
+   Without hardware FMA: mathri_betainc_reg_inv_p3..p51 run mathri_betainc_reg_inv_p3 (Lean: Mathri.Special.BetaincInv.F64.P3.Gen.pNoFma).
+   No mathri_betainc_reg_inv_cr: no search of its hardest cases exists
+   The names start at mathri_betainc_reg_inv_p3: no program is proved more accurate.
+   The versions _x2/_x4/_x8 run the same programs lane by lane. */
+MATHRI_DECL64_3(betainc_reg_inv, p3)
+MATHRI_DECL64_3(betainc_reg_inv, p4)
+MATHRI_DECL64_3(betainc_reg_inv, p5)
+MATHRI_DECL64_3(betainc_reg_inv, p6)
+MATHRI_DECL64_3(betainc_reg_inv, p7)
+MATHRI_DECL64_3(betainc_reg_inv, p8)
+MATHRI_DECL64_3(betainc_reg_inv, p9)
+MATHRI_DECL64_3(betainc_reg_inv, p10)
+MATHRI_DECL64_3(betainc_reg_inv, p11)
+MATHRI_DECL64_3(betainc_reg_inv, p12)
+MATHRI_DECL64_3(betainc_reg_inv, p13)
+MATHRI_DECL64_3(betainc_reg_inv, p14)
+MATHRI_DECL64_3(betainc_reg_inv, p15)
+MATHRI_DECL64_3(betainc_reg_inv, p16)
+MATHRI_DECL64_3(betainc_reg_inv, p17)
+MATHRI_DECL64_3(betainc_reg_inv, p18)
+MATHRI_DECL64_3(betainc_reg_inv, p19)
+MATHRI_DECL64_3(betainc_reg_inv, p20)
+MATHRI_DECL64_3(betainc_reg_inv, p21)
+MATHRI_DECL64_3(betainc_reg_inv, p22)
+MATHRI_DECL64_3(betainc_reg_inv, p23)
+MATHRI_DECL64_3(betainc_reg_inv, p24)
+MATHRI_DECL64_3(betainc_reg_inv, p25)
+MATHRI_DECL64_3(betainc_reg_inv, p26)
+MATHRI_DECL64_3(betainc_reg_inv, p27)
+MATHRI_DECL64_3(betainc_reg_inv, p28)
+MATHRI_DECL64_3(betainc_reg_inv, p29)
+MATHRI_DECL64_3(betainc_reg_inv, p30)
+MATHRI_DECL64_3(betainc_reg_inv, p31)
+MATHRI_DECL64_3(betainc_reg_inv, p32)
+MATHRI_DECL64_3(betainc_reg_inv, p33)
+MATHRI_DECL64_3(betainc_reg_inv, p34)
+MATHRI_DECL64_3(betainc_reg_inv, p35)
+MATHRI_DECL64_3(betainc_reg_inv, p36)
+MATHRI_DECL64_3(betainc_reg_inv, p37)
+MATHRI_DECL64_3(betainc_reg_inv, p38)
+MATHRI_DECL64_3(betainc_reg_inv, p39)
+MATHRI_DECL64_3(betainc_reg_inv, p40)
+MATHRI_DECL64_3(betainc_reg_inv, p41)
+MATHRI_DECL64_3(betainc_reg_inv, p42)
+MATHRI_DECL64_3(betainc_reg_inv, p43)
+MATHRI_DECL64_3(betainc_reg_inv, p44)
+MATHRI_DECL64_3(betainc_reg_inv, p45)
+MATHRI_DECL64_3(betainc_reg_inv, p46)
+MATHRI_DECL64_3(betainc_reg_inv, p47)
+MATHRI_DECL64_3(betainc_reg_inv, p48)
+MATHRI_DECL64_3(betainc_reg_inv, p49)
+MATHRI_DECL64_3(betainc_reg_inv, p50)
+MATHRI_DECL64_3(betainc_reg_inv, p51)
+
+/* betaincc_reg_inv: for finite positive binary64 a and b and 0 < q < 1, mathri_betaincc_reg_inv_pN(a, b, q) is within 2^N ulp of the
+   x with 1 - I_x(a, b) = q, I the regularized incomplete beta function (mathri_betainc_reg). It is 1 for q = 0 and +0
+   for q = 1; an a or b that is not finite and positive, a q outside [0, 1] and NaN give NaN.
+   mathri_betaincc_reg_inv_p3..p51 run mathri_betaincc_reg_inv_p3 (Lean: Mathri.Special.BetaincInv.F64.P3.Gen.q).
+   Without hardware FMA: mathri_betaincc_reg_inv_p3..p51 run mathri_betaincc_reg_inv_p3 (Lean: Mathri.Special.BetaincInv.F64.P3.Gen.qNoFma).
+   No mathri_betaincc_reg_inv_cr: no search of its hardest cases exists
+   The names start at mathri_betaincc_reg_inv_p3: no program is proved more accurate.
+   The versions _x2/_x4/_x8 run the same programs lane by lane. */
+MATHRI_DECL64_3(betaincc_reg_inv, p3)
+MATHRI_DECL64_3(betaincc_reg_inv, p4)
+MATHRI_DECL64_3(betaincc_reg_inv, p5)
+MATHRI_DECL64_3(betaincc_reg_inv, p6)
+MATHRI_DECL64_3(betaincc_reg_inv, p7)
+MATHRI_DECL64_3(betaincc_reg_inv, p8)
+MATHRI_DECL64_3(betaincc_reg_inv, p9)
+MATHRI_DECL64_3(betaincc_reg_inv, p10)
+MATHRI_DECL64_3(betaincc_reg_inv, p11)
+MATHRI_DECL64_3(betaincc_reg_inv, p12)
+MATHRI_DECL64_3(betaincc_reg_inv, p13)
+MATHRI_DECL64_3(betaincc_reg_inv, p14)
+MATHRI_DECL64_3(betaincc_reg_inv, p15)
+MATHRI_DECL64_3(betaincc_reg_inv, p16)
+MATHRI_DECL64_3(betaincc_reg_inv, p17)
+MATHRI_DECL64_3(betaincc_reg_inv, p18)
+MATHRI_DECL64_3(betaincc_reg_inv, p19)
+MATHRI_DECL64_3(betaincc_reg_inv, p20)
+MATHRI_DECL64_3(betaincc_reg_inv, p21)
+MATHRI_DECL64_3(betaincc_reg_inv, p22)
+MATHRI_DECL64_3(betaincc_reg_inv, p23)
+MATHRI_DECL64_3(betaincc_reg_inv, p24)
+MATHRI_DECL64_3(betaincc_reg_inv, p25)
+MATHRI_DECL64_3(betaincc_reg_inv, p26)
+MATHRI_DECL64_3(betaincc_reg_inv, p27)
+MATHRI_DECL64_3(betaincc_reg_inv, p28)
+MATHRI_DECL64_3(betaincc_reg_inv, p29)
+MATHRI_DECL64_3(betaincc_reg_inv, p30)
+MATHRI_DECL64_3(betaincc_reg_inv, p31)
+MATHRI_DECL64_3(betaincc_reg_inv, p32)
+MATHRI_DECL64_3(betaincc_reg_inv, p33)
+MATHRI_DECL64_3(betaincc_reg_inv, p34)
+MATHRI_DECL64_3(betaincc_reg_inv, p35)
+MATHRI_DECL64_3(betaincc_reg_inv, p36)
+MATHRI_DECL64_3(betaincc_reg_inv, p37)
+MATHRI_DECL64_3(betaincc_reg_inv, p38)
+MATHRI_DECL64_3(betaincc_reg_inv, p39)
+MATHRI_DECL64_3(betaincc_reg_inv, p40)
+MATHRI_DECL64_3(betaincc_reg_inv, p41)
+MATHRI_DECL64_3(betaincc_reg_inv, p42)
+MATHRI_DECL64_3(betaincc_reg_inv, p43)
+MATHRI_DECL64_3(betaincc_reg_inv, p44)
+MATHRI_DECL64_3(betaincc_reg_inv, p45)
+MATHRI_DECL64_3(betaincc_reg_inv, p46)
+MATHRI_DECL64_3(betaincc_reg_inv, p47)
+MATHRI_DECL64_3(betaincc_reg_inv, p48)
+MATHRI_DECL64_3(betaincc_reg_inv, p49)
+MATHRI_DECL64_3(betaincc_reg_inv, p50)
+MATHRI_DECL64_3(betaincc_reg_inv, p51)
+
 /* betainc_regf: for finite positive binary32 a and b and 0 < x < 1, mathri_betainc_regf_pN(a, b, x) is within 2^N ulp of the
    regularized incomplete beta function I_x(a, b) = (integral of t^(a-1) (1-t)^(b-1) from 0 to x)/B(a, b). It is +0 for
    x = 0 and 1 for x = 1; for 0 < x < 1 it is 1 where a = 0 or b = +inf and +0 where b = 0 or a = +inf; a and b both
@@ -7226,6 +7342,26 @@ mathri_f32x8 mathri_impl_betaincc_reg_invf_p0_x8(mathri_f32x8 x, mathri_f32x8 y,
 #endif
 #ifdef MATHRI_VEC512
 mathri_f32x16 mathri_impl_betaincc_reg_invf_p0_x16(mathri_f32x16 x, mathri_f32x16 y, mathri_f32x16 z);
+#endif
+double mathri_impl_betainc_reg_inv_p3(double x, double y, double z);
+#ifdef MATHRI_VEC128
+mathri_f64x2 mathri_impl_betainc_reg_inv_p3_x2(mathri_f64x2 x, mathri_f64x2 y, mathri_f64x2 z);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f64x4 mathri_impl_betainc_reg_inv_p3_x4(mathri_f64x4 x, mathri_f64x4 y, mathri_f64x4 z);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8 mathri_impl_betainc_reg_inv_p3_x8(mathri_f64x8 x, mathri_f64x8 y, mathri_f64x8 z);
+#endif
+double mathri_impl_betaincc_reg_inv_p3(double x, double y, double z);
+#ifdef MATHRI_VEC128
+mathri_f64x2 mathri_impl_betaincc_reg_inv_p3_x2(mathri_f64x2 x, mathri_f64x2 y, mathri_f64x2 z);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f64x4 mathri_impl_betaincc_reg_inv_p3_x4(mathri_f64x4 x, mathri_f64x4 y, mathri_f64x4 z);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8 mathri_impl_betaincc_reg_inv_p3_x8(mathri_f64x8 x, mathri_f64x8 y, mathri_f64x8 z);
 #endif
 float mathri_impl_betainc_regf_p0(float x, float y, float z);
 #ifdef MATHRI_VEC128

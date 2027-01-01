@@ -2,8 +2,8 @@
 #ifndef MATHRI_INLINE_CEL_END_H
 #define MATHRI_INLINE_CEL_END_H
 #include "../internal.h"
-#include "../inline/ell_add.h"
 #include "../inline/ell_div.h"
+#include "../inline/ell_add.h"
 #include "../inline/ell_sqrt.h"
 #include "../inline/ell_mul.h"
 

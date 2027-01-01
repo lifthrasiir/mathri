@@ -15,7 +15,7 @@ A function has its ISO C or C++ name where there is one, otherwise the usual nam
 | `gamma_p(a, x)`, `gamma_q(a, x)` | the regularized incomplete gamma functions, P + Q = 1 | Boost `gamma_p`, `gamma_q`; SciPy `gammainc`, `gammaincc`; Cephes `igam`, `igamc`. Not divided by Γ(a): Boost `tgamma_lower`, `tgamma` |
 | `gamma_p_inv(a, p)`, `gamma_q_inv(a, q)` | the x with P(a, x) = p, with Q(a, x) = q | Boost, the same; SciPy `gammaincinv`, `gammainccinv`; Cephes `igami(a, q)` is `gamma_q_inv`. GSL `cdf_gamma_Pinv`, `Qinv` take p first and a scale |
 | `betainc_reg(a, b, x)` | the regularized I<sub>x</sub>(a, b) | SciPy `betainc`, Cephes `incbet`, Boost `ibeta(a, b, x)` |
-| `betainc_reg_invf(a, b, p)`, `betaincc_reg_invf(a, b, q)` | the x with I<sub>x</sub>(a, b) = p, with 1 − I<sub>x</sub>(a, b) = q | SciPy `betaincinv`, `betainccinv`; Boost `ibeta_inv`, `ibetac_inv`; Cephes `incbi` is `betainc_reg_inv`. GSL `cdf_beta_Pinv`, `Qinv` take p first |
+| `betainc_reg_inv(a, b, p)`, `betaincc_reg_inv(a, b, q)` | the x with I<sub>x</sub>(a, b) = p, with 1 − I<sub>x</sub>(a, b) = q | SciPy `betaincinv`, `betainccinv`; Boost `ibeta_inv`, `ibetac_inv`; Cephes `incbi` is `betainc_reg_inv`. GSL `cdf_beta_Pinv`, `Qinv` take p first |
 | `comp_ellint_1(k)`, `ellint_1(k, φ)`, … | K, E, Π and the incomplete F, E, Π in the **modulus** k, arguments in the order of C++17 | GSL and Boost take k too; SciPy `ellipk(m)`, `ellipkinc(φ, m)`, … the **parameter** m = k²; Cephes `ellpk` takes 1 − m |
 | `ellint_3(k, ν, φ)`, `comp_ellint_3(k, ν)` | ∫ dθ / ((1 − **ν** sin²θ)√(1 − k² sin²θ)) | the sign of C++ and Boost; GSL has 1 **+** n sin²θ: n = −ν |
 | `expint(x)`, `expint_e1(x)` | Ei(x); E₁(x) = −Ei(−x) for x > 0 | C++ `expint` is Ei; SciPy `expi`, `exp1`; Boost `expint(x)`, `expint(1, x)` |
@@ -79,8 +79,10 @@ Most of these functions are not in ISO C. Their timings are on each function's p
 | **[`beta`](beta64.md)** | Γ(a)Γ(b)/Γ(a+b) | — | `_p0` | — |  |
 | **[`betaf`](beta.md)** | Γ(a)Γ(b)/Γ(a+b) | — | `_p0` | — |  |
 | **[`betainc_reg`](betainc_reg.md)** | I<sub>x</sub>(a, b) | — | `_p3` | — |  |
+| **[`betainc_reg_inv`](betainc_reg_inv.md)** | the x with I<sub>x</sub>(a, b) = p | — | `_p3` | — |  |
 | **[`betainc_reg_invf`](betainc_reg_inv.md)** | the x with I<sub>x</sub>(a, b) = p | — | `_p0` | — |  |
 | **[`betainc_regf`](betainc_reg.md)** | I<sub>x</sub>(a, b) | — | `_p0` | — |  |
+| **[`betaincc_reg_inv`](betainc_reg_inv.md)** | the x with 1 − I<sub>x</sub>(a, b) = q | — | `_p3` | — |  |
 | **[`betaincc_reg_invf`](betainc_reg_inv.md)** | the x with 1 − I<sub>x</sub>(a, b) = q | — | `_p0` | — |  |
 | **[`cathetus`](cathetus.md)** | √(x²-y²) | — | `_p0` | — |  |
 | **[`cathetusf`](cathetus.md)** | √(x²-y²) | yes | `_p0` | yes | — |

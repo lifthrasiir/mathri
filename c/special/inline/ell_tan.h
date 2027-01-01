@@ -2,8 +2,8 @@
 #ifndef MATHRI_INLINE_ELL_TAN_H
 #define MATHRI_INLINE_ELL_TAN_H
 #include "../internal.h"
-#include "../inline/ell_add.h"
 #include "../inline/ell_div.h"
+#include "../inline/ell_add.h"
 #include "../inline/ell_mul.h"
 
 #if MATHRI_FMA

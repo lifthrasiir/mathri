@@ -2,9 +2,9 @@
 #ifndef MATHRI_INLINE_ELL_ANGLE_FAR_H
 #define MATHRI_INLINE_ELL_ANGLE_FAR_H
 #include "../internal.h"
+#include "../inline/ell_div.h"
 #include "../inline/ell_fast2sum.h"
 #include "../inline/ell_add.h"
-#include "../inline/ell_div.h"
 #include "../inline/ell_sqrt.h"
 #include "../inline/ell_mul.h"
 

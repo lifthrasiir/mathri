@@ -2,8 +2,8 @@
 #ifndef MATHRI_INLINE_CEL_TAIL_H
 #define MATHRI_INLINE_CEL_TAIL_H
 #include "../internal.h"
-#include "../inline/ell_fast2sum.h"
 #include "../inline/ell_div.h"
+#include "../inline/ell_fast2sum.h"
 #include "../inline/ell_mul.h"
 #include "../inline/cel_step.h"
 #include "../inline/ell_poly_f.h"

@@ -1,5 +1,7 @@
 mathri_betainc_reg_invf_p0 32 0 any
 mathri_betaincc_reg_invf_p0 32 0 any
+mathri_betainc_reg_inv_p3 64 3 any
+mathri_betaincc_reg_inv_p3 64 3 any
 mathri_betainc_regf_p0 32 0 any
 mathri_betainc_reg_p3 64 3 any
 mathri_ellint_3f_p0k 32 0 any
