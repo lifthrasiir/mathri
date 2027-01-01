@@ -1100,6 +1100,10 @@ static inline MATHRI_UNUSED MATHRI_ALWAYS_INLINE {t} mv_gather_u{w}x{L}(const {c
     o := o ++ s!"{f} mv_f32x{L} mv_rnd_f64x{L}(mv_f64x{L} a) \{ return mathri_convertvector(a, mv_f32x{L}); }\n"
     o := o ++ s!"{f} mv_f32x{L} mv_cvtf_u64x{L}(mv_u64x{L} a) \{ return mathri_convertvector((mathri_i64x{L})a, mv_f32x{L}); }\n"
     o := o ++ s!"{f} mv_f64x{L} mv_cvtd_u64x{L}(mv_u64x{L} a) \{ return mathri_convertvector((mathri_i64x{L})a, mv_f64x{L}); }\n"
+    -- the primitives of `Mathri.IR.PrimNear`
+    o := o ++ s!"{f} mv_f64x{L} mv_rintd_x{L}(mv_f64x{L} a) \{ mv_f64x{L} r = a; for (int i = 0; i < {L}; i++) r[i] = mathri_rintd(a[i]); return r; }\n"
+    o := o ++ s!"{f} mv_u32x{L} mv_rintw_x{L}(mv_f64x{L} a) \{ mv_u32x{L} r; for (int i = 0; i < {L}; i++) r[i] = mathri_rintw(a[i]); return r; }\n"
+    o := o ++ s!"{f} mv_f64x{L} mv_snapd_x{L}(mv_f64x{L} a) \{ return (mv_f64x{L})(((mathri_u64x{L})a + 0x1000) & ~UINT64_C(0x1fff)); }\n"
     -- masks
     o := o ++ s!"{f} {m} mv_and_mx{L}({m} a, {m} b) \{ return a & b; }\n"
     o := o ++ s!"{f} {m} mv_andn_mx{L}({m} a, {m} b) \{ return a & ~b; }\n"
