@@ -35,13 +35,13 @@ structure GoodJ (n : ℕ) (D : Dt) : Prop where
 /-- What the data of `Y_n` have to give. -/
 structure GoodY (n : ℕ) (D : Dt) : Prop where
   small : yOK n D.A D.B = true
-  rows : ∀ i, 0 ≤ i → i < 33 → RowOK (yR n) D.T i ((endY i).1 / 2 ^ (endY i).2.2) ((endY i).2.1 / 2 ^ (endY i).2.2)
+  rows : ∀ i, 0 ≤ i → i < 57 → RowOK (yR n) D.T i ((endY i).1 / 2 ^ (endY i).2.2) ((endY i).2.1 / 2 ^ (endY i).2.2)
   far : FarOK true n D.W
 
 private theorem w24 : F32.wordAbs32 (0x41c40000#32).toNat = 49 / 2 := by
   rw [show (0x41c40000#32).toNat = 0x41c40000 from rfl]; unfold F32.wordAbs32; norm_num
-private theorem wh : F32.wordAbs32 (0x3f000000#32).toNat = 1 / 2 := by
-  rw [show (0x3f000000#32).toNat = 0x3f000000 from rfl]; unfold F32.wordAbs32; norm_num
+private theorem wh : F32.wordAbs32 (0x3c000000#32).toNat = 1 / 128 := by
+  rw [show (0x3c000000#32).toNat = 0x3c000000 from rfl]; unfold F32.wordAbs32; norm_num
 
 /-- A comparison of words. -/
 private theorem cmp {x : Binary32} (hx : F32.Fin32 x) {c : ℕ} (hc : 2 ^ 23 ≤ c) :
@@ -92,7 +92,7 @@ theorem valJM_near (m : Mode) (fma : Bool) {n : ℕ} (hn : n ≤ 1) {D : Dt} (hD
       have hg : ∃ n : ℤ, 2 ^ 24 * val a = n := by
         obtain ⟨g, hm⟩ := grid24 hx (by rw [← hX, ← va]; linarith only [l, i1])
         exact ⟨|g|, by rw [va, hX, Int.cast_abs, ← hm, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 2 ^ 24)]⟩
-      obtain ⟨f, k⟩ := hD.rows i i0 hi m fma e fa l u hg
+      obtain ⟨f, k⟩ := hD.rows i i0 hi m fma e fa l u fun _ => hg
       rw [va] at k
       exact ⟨f, .inl (k.trans (le_add_of_nonneg_right (by positivity)))⟩
   · rw [ite_eq_right h]
@@ -202,23 +202,23 @@ theorem least {x : Binary32} (hx : F32.Fin32 x) (hp : 0 < F32.val x) : 1 / 2 ^ 1
 theorem valYM_near (m : Mode) (fma : Bool) {n : ℕ} (hn : n ≤ 1) {D : Dt} (hD : GoodY n D) {x : Binary32} (hx : F32.Fin32 x)
     (hp : 0 < F32.val x) {a L : Binary64} (fa : Fin64 a) (va : val a = F32.val x)
     (hL : 1 / 2 ^ 149 ≤ val a → val a ≤ 1 / 2 → Fin64 L ∧ |val L - Real.log (val a)| ≤ 1 / 2 ^ 32 * |Real.log (val a)|)
-    {r : BitVec 32} (hr : 1 / 2 ≤ F32.val x → F32.val x < 49 / 2 → ∃ i < 33, r.toNat = 13 * i ∧
+    {r : BitVec 32} (hr : 1 / 128 ≤ F32.val x → F32.val x < 49 / 2 → ∃ i < 57, r.toNat = 13 * i ∧
       ((endY i).1 : ℝ) / 2 ^ (endY i).2.2 ≤ val a ∧ val a ≤ ((endY i).2.1 : ℝ) / 2 ^ (endY i).2.2) :
     Nr (valYM m fma n D L r (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) a) (yR n (F32.val x)) := by
   obtain ⟨p1, p2, p3⟩ := posword hx hp
   have hX : F32.val x = |F32.val x| := (abs_of_pos hp).symm
   have hU : (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)).toNat = ExecFloat.Binary.toNatBits x := by
     rw [BitVec.toNat_ofNat]; omega
-  have c1 := cmp hx (c := (0x3f000000#32).toNat) (by decide +kernel)
+  have c1 := cmp hx (c := (0x3c000000#32).toNat) (by decide +kernel)
   have c2 := cmp hx (c := (0x41c40000#32).toNat) (by decide +kernel)
   rw [wh, ← hX, Nat.mod_eq_of_lt p1] at c1
   rw [w24, ← hX, Nat.mod_eq_of_lt p1] at c2
   unfold valYM
   rw [hU]
-  by_cases h1 : ExecFloat.Binary.toNatBits x < (0x3f000000#32).toNat
+  by_cases h1 : ExecFloat.Binary.toNatBits x < (0x3c000000#32).toNat
   · rw [ite_eq_left h1]
-    obtain ⟨f, k⟩ := smY_spec m fma hn hD.small fa (by rw [va]; exact least hx hp) (by rw [va]; exact (c1.1 h1).le)
-      (hL (by rw [va]; exact least hx hp) (by rw [va]; exact (c1.1 h1).le))
+    obtain ⟨f, k⟩ := smY_spec m fma hn hD.small fa (by rw [va]; exact least hx hp) (by rw [va]; exact (c1.1 h1).le.trans (by norm_num))
+      (hL (by rw [va]; exact least hx hp) (by rw [va]; exact (c1.1 h1).le.trans (by norm_num)))
     rw [va] at k
     refine ⟨f, .inl (k.trans ?_)⟩
     have := abs_nonneg (yR n (F32.val x))
@@ -227,8 +227,9 @@ theorem valYM_near (m : Mode) (fma : Bool) {n : ℕ} (hn : n ≤ 1) {D : Dt} (hD
     by_cases h2 : ExecFloat.Binary.toNatBits x < (0x41c40000#32).toNat
     · rw [ite_eq_left h2]
       obtain ⟨i, hi, e, l, u⟩ := hr (c1.2 h1) (c2.1 h2)
-      obtain ⟨g, hm⟩ := grid24 hx (by rw [← hX]; exact c1.2 h1)
-      obtain ⟨f, k⟩ := hD.rows i (Nat.zero_le i) hi m fma e fa l u ⟨g, by rw [va]; exact hm⟩
+      obtain ⟨f, k⟩ := hD.rows i (Nat.zero_le i) hi m fma e fa l u fun h5 => by
+        obtain ⟨g, hm⟩ := grid24 hx (by rw [← hX, ← va]; exact h5)
+        exact ⟨g, by rw [va]; exact hm⟩
       rw [va] at k
       exact ⟨f, .inl (k.trans (le_add_of_nonneg_right (by positivity)))⟩
     · rw [ite_eq_right h2]

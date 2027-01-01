@@ -1,6 +1,6 @@
 /-
 The rows of the binary32 Bessel functions by `x < 49/2`: for `J` the integer nearest to `x` (`ixJ`), for `Y` four rows a binade
-below 8 and the nearest integer from there on (`ixY`). `nrM` is the nearest integer in any rounding mode, and `ixJM`, `ixYM` the
+from `2^-7` to 8 and the nearest integer from there on (`ixY`). `nrM` is the nearest integer in any rounding mode, and `ixJM`, `ixYM` the
 rows by it.
 -/
 module
@@ -37,10 +37,10 @@ def ixJIR {Γ : List Ty} : Exp (.f64 :: Γ) .u32 := .imul (nrIR (v# 0)) (.word 1
 
 /-- The start of the row of `Y`, and on `[a, ux, …]`. -/
 def ixY (ux : BitVec 32) (a : Binary64) : BitVec 32 :=
-  (if ux.toNat < (0x41000000#32).toNat then ux >>> 21 - 0x1f8#32 else nrV a + 8#32) * 13#32
+  (if ux.toNat < (0x41000000#32).toNat then ux >>> 21 - 0x1e0#32 else nrV a + 32#32) * 13#32
 def ixYIR {Γ : List Ty} : Exp (.f64 :: .u32 :: Γ) .u32 :=
-  .let_ "lo" (.isub (.shr (v# 1) 21) (.word 0x1f8#32)) <|
-  .let_ "hi" (.iadd (nrIR (v# 1)) (.word 8#32)) <|
+  .let_ "lo" (.isub (.shr (v# 1) 21) (.word 0x1e0#32)) <|
+  .let_ "hi" (.iadd (nrIR (v# 1)) (.word 32#32)) <|
   .imul (.ite (.ult (v# 3) (.word 0x41000000#32)) (v# 1) (v# 0)) (.word 13#32)
 
 theorem ixJIR_eval {Γ : List Ty} (a : Binary64) (ρ : Env Γ) :
@@ -105,39 +105,39 @@ theorem ixJ_spec {a : Binary64} (fa : Fin64 a) (h0 : 0 ≤ val a) (h1 : val a < 
 
 /-- The ends of a row of `Y`, as `lo`, `hi`, `g`. -/
 def endY (i : ℕ) : ℕ × ℕ × ℕ :=
-  if i < 16 then ((4 + i % 4) * 2 ^ (i / 4), (4 + i % 4) * 2 ^ (i / 4) + 2 ^ (i / 4), 3) else (2 * (i - 8) - 1, 2 * (i - 8) + 1, 1)
+  if i < 40 then ((4 + i % 4) * 2 ^ (i / 4), (4 + i % 4) * 2 ^ (i / 4) + 2 ^ (i / 4), 9) else (2 * (i - 32) - 1, 2 * (i - 32) + 1, 1)
 
-private theorem ends16 : ∀ i < 16, F32.wordAbs32 ((0x1f8 + i) * 2 ^ 21) = ((endY i).1 : ℝ) / 2 ^ (endY i).2.2 ∧
-    F32.wordAbs32 ((0x1f8 + i + 1) * 2 ^ 21) = ((endY i).2.1 : ℝ) / 2 ^ (endY i).2.2 := by
+private theorem ends40 : ∀ i < 40, F32.wordAbs32 ((0x1e0 + i) * 2 ^ 21) = ((endY i).1 : ℝ) / 2 ^ (endY i).2.2 ∧
+    F32.wordAbs32 ((0x1e0 + i + 1) * 2 ^ 21) = ((endY i).2.1 : ℝ) / 2 ^ (endY i).2.2 := by
   intro i hi
   unfold F32.wordAbs32 endY
   interval_cases i <;> norm_num
 
 /-- The row of `Y`, from the integer `q` nearest to `x`. -/
-private theorem ixY_core {x : Binary32} (hx : F32.Fin32 x) (h0 : 1 / 2 ≤ F32.val x)
+private theorem ixY_core {x : Binary32} (hx : F32.Fin32 x) (h0 : 1 / 128 ≤ F32.val x)
     {a : Binary64} (va : val a = F32.val x) (hs : ExecFloat.Binary.toNatBits x < 2 ^ 31) {q : BitVec 32}
     (hq : ∃ j ≤ 24, q.toNat = j ∧ (j : ℝ) - 1 / 2 ≤ val a ∧ val a ≤ j + 1 / 2) :
-    ∃ i < 33, ((if (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)).toNat < (0x41000000#32).toNat then
-        BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) >>> 21 - 0x1f8#32 else q + 8#32) * 13#32).toNat = 13 * i ∧
+    ∃ i < 57, ((if (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)).toNat < (0x41000000#32).toNat then
+        BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) >>> 21 - 0x1e0#32 else q + 32#32) * 13#32).toNat = 13 * i ∧
       ((endY i).1 : ℝ) / 2 ^ (endY i).2.2 ≤ val a ∧ val a ≤ ((endY i).2.1 : ℝ) / 2 ^ (endY i).2.2 := by
   have hU : (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)).toNat = ExecFloat.Binary.toNatBits x := by
     rw [BitVec.toNat_ofNat]; omega
   have x0 : 0 < F32.val x := by linarith only [h0]
   have wc := fun c hc => F32.word_cmp32 hx (c := c) hc
   simp only [Nat.mod_eq_of_lt hs, abs_of_pos x0] at wc
-  have wh : F32.wordAbs32 0x3f000000 = 1 / 2 := by unfold F32.wordAbs32; norm_num
+  have wh : F32.wordAbs32 0x3c000000 = 1 / 128 := by unfold F32.wordAbs32; norm_num
   have w8 : F32.wordAbs32 0x41000000 = 8 := by unfold F32.wordAbs32; norm_num
   set w := ExecFloat.Binary.toNatBits x
-  have hw : 0x3f000000 ≤ w := by
+  have hw : 0x3c000000 ≤ w := by
     by_contra h
-    have := (wc 0x3f000000 (by norm_num)).1 (not_le.1 h); rw [wh] at this; linarith only [this, h0]
+    have := (wc 0x3c000000 (by norm_num)).1 (not_le.1 h); rw [wh] at this; linarith only [this, h0]
   rw [hU, show (0x41000000#32).toNat = 0x41000000 from rfl]
   by_cases h8 : w < 0x41000000
   · rw [ite_eq_left h8]
-    refine ⟨w / 2 ^ 21 - 0x1f8, by omega, ?_, ?_⟩
+    refine ⟨w / 2 ^ 21 - 0x1e0, by omega, ?_, ?_⟩
     · rw [BitVec.toNat_mul, BitVec.toNat_sub, BitVec.toNat_ushiftRight, hU, Nat.shiftRight_eq_div_pow,
-        show (13#32).toNat = 13 from rfl, show (0x1f8#32).toNat = 0x1f8 from rfl]; omega
-    · obtain ⟨e1, e2⟩ := ends16 (w / 2 ^ 21 - 0x1f8) (by omega)
+        show (13#32).toNat = 13 from rfl, show (0x1e0#32).toNat = 0x1e0 from rfl]; omega
+    · obtain ⟨e1, e2⟩ := ends40 (w / 2 ^ 21 - 0x1e0) (by omega)
       rw [← e1, ← e2, va]
       have le : ∀ c, 2 ^ 23 ≤ c → c ≤ w → F32.wordAbs32 c ≤ F32.val x := fun c hc h => by
         rcases h.eq_or_lt with h | h
@@ -155,16 +155,16 @@ private theorem ixY_core {x : Binary32} (hx : F32.Fin32 x) (h0 : 1 / 2 ≤ F32.v
       have : (7 : ℝ) < j := by rw [va] at u; linarith only [u, h8']
       have : 7 < j := by exact_mod_cast this
       omega
-    refine ⟨j + 8, by omega, ?_, ?_⟩
-    · rw [BitVec.toNat_mul, BitVec.toNat_add, e, show (13#32).toNat = 13 from rfl, show (8#32).toNat = 8 from rfl]; omega
-    · rw [show endY (j + 8) = (2 * j - 1, 2 * j + 1, 1) by unfold endY; rw [ite_eq_right (by omega), Nat.add_sub_cancel]]
+    refine ⟨j + 32, by omega, ?_, ?_⟩
+    · rw [BitVec.toNat_mul, BitVec.toNat_add, e, show (13#32).toNat = 13 from rfl, show (32#32).toNat = 32 from rfl]; omega
+    · rw [show endY (j + 32) = (2 * j - 1, 2 * j + 1, 1) by unfold endY; rw [ite_eq_right (by omega), Nat.add_sub_cancel]]
       dsimp only
       rw [Nat.cast_sub (by omega)]; push_cast
       constructor <;> linarith only [l, u]
 
-theorem ixY_spec {x : Binary32} (hx : F32.Fin32 x) (h0 : 1 / 2 ≤ F32.val x) (h1 : F32.val x < 49 / 2)
+theorem ixY_spec {x : Binary32} (hx : F32.Fin32 x) (h0 : 1 / 128 ≤ F32.val x) (h1 : F32.val x < 49 / 2)
     {a : Binary64} (fa : Fin64 a) (va : val a = F32.val x) (hs : ExecFloat.Binary.toNatBits x < 2 ^ 31) :
-    ∃ i < 33, (ixY (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) a).toNat = 13 * i ∧
+    ∃ i < 57, (ixY (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) a).toNat = 13 * i ∧
       ((endY i).1 : ℝ) / 2 ^ (endY i).2.2 ≤ val a ∧ val a ≤ ((endY i).2.1 : ℝ) / 2 ^ (endY i).2.2 :=
   ixY_core hx h0 va hs (nrV_spec fa (by rw [va]; linarith only [h0]) (by norm_num) (by rw [va]; push_cast; linarith only [h1]))
 
@@ -191,10 +191,10 @@ def ixJMIR {Γ : List Ty} : Exp (.f64 :: Γ) .u32 := .imul (nrMIR (v# 0)) (.word
 
 /-- `ixY` by `nrM`, and on `[a, ux, …]`. -/
 def ixYM (m : Mode) (ux : BitVec 32) (a : Binary64) : BitVec 32 :=
-  (if ux.toNat < (0x41000000#32).toNat then ux >>> 21 - 0x1f8#32 else nrM m a + 8#32) * 13#32
+  (if ux.toNat < (0x41000000#32).toNat then ux >>> 21 - 0x1e0#32 else nrM m a + 32#32) * 13#32
 def ixYMIR {Γ : List Ty} : Exp (.f64 :: .u32 :: Γ) .u32 :=
-  .let_ "lo" (.isub (.shr (v# 1) 21) (.word 0x1f8#32)) <|
-  .let_ "hi" (.iadd (nrMIR (v# 1)) (.word 8#32)) <|
+  .let_ "lo" (.isub (.shr (v# 1) 21) (.word 0x1e0#32)) <|
+  .let_ "hi" (.iadd (nrMIR (v# 1)) (.word 32#32)) <|
   .imul (.ite (.ult (v# 3) (.word 0x41000000#32)) (v# 1) (v# 0)) (.word 13#32)
 
 theorem ixJMIR_eval (m : Mode) {Γ : List Ty} (a : Binary64) (ρ : Env Γ) :
@@ -311,9 +311,9 @@ theorem ixJM_spec (m : Mode) {x : Binary32} (hx : F32.Fin32 x) {a : Binary64} (f
   refine ⟨j, by omega, ?_, l, u⟩
   rw [ixJM, BitVec.toNat_mul, e, show (13#32).toNat = 13 from rfl]; omega
 
-theorem ixYM_spec (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (h0 : 1 / 2 ≤ F32.val x) (h1 : F32.val x < 49 / 2)
+theorem ixYM_spec (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (h0 : 1 / 128 ≤ F32.val x) (h1 : F32.val x < 49 / 2)
     {a : Binary64} (fa : Fin64 a) (va : val a = F32.val x) (hs : ExecFloat.Binary.toNatBits x < 2 ^ 31) :
-    ∃ i < 33, (ixYM m (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) a).toNat = 13 * i ∧
+    ∃ i < 57, (ixYM m (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) a).toNat = 13 * i ∧
       ((endY i).1 : ℝ) / 2 ^ (endY i).2.2 ≤ val a ∧ val a ≤ ((endY i).2.1 : ℝ) / 2 ^ (endY i).2.2 :=
   ixY_core hx h0 va hs (nrM_ok m hx fa (by rw [va, abs_of_nonneg (by linarith only [h0])]) (va ▸ h1))
 
