@@ -178,3 +178,31 @@ versions of 4, 8 and 16 lanes against the scalar ones on 29 million vectors that
 * `asinf_in` is as it was: it already runs in every mode, and the new program, faster on typical inputs in scalar code (16.7 to 10.7
   on Zen 5), was slower on log-uniform ones (8.9 to 12.0) and in SPMD code.
 * The SPMD versions of `_cr` and `_pN` are as they were.
+
+## Unfinished: one path for SPMD code (not registered, no effect on the C)
+
+`Mathri/Atan/F32/CR/Lane/`, `Mathri/Atanpi/F32/CR/Lane/`: one branch-free path for all inputs of the four `_cr` (a select, a square
+root, the polynomial of the binary64 `asin_p0` or `asinpi_p0`), in every rounding mode. It was to replace the SPMD `_cr`, which the SPMD
+`_pN` call outside round-to-nearest.
+
+* Built with their proofs: `Fn`, `Acc` (within `2^-49` in every mode), `Spec`, `Arc`, `Data` in `Atan`, `Data` in `Atanpi`.
+* `Mathri/Atanpi/F32/CR/Lane/Arc.lean` passed Lean before four lemmas were added to `Spec`, and was not built again after that.
+* `SqErr.lean` and `ArcRow/SmallSpec.lean` have lemmas made public (`acospi_tiny` for any kernel of its form). Both were built, but
+  `Mathri.Registry` was not built again after that.
+* None of these modules is in `Mathri.lean`.
+* Missing: the evaluations of the listed inputs, which `tools/gen_asinf_lane.py` writes to `Lane/Run/` (most were not built, and none
+  is committed); the modules of the four certified functions, which join them to `asin_spec`, `acos_spec`, `asinpi_spec` and
+  `acospi_spec`; then `asinfRow` and the like, `crModes32Spmd`, `Mathri.lean` and a section "One path" in `docs/atanf.md`.
+* The C printed from these terms, 16 lanes, against the committed `_cr` in the four hardware modes: every word of `[-1, 1]` and a sample of
+  the others, 0 differ. Run with the compiled evaluator, not the kernel, all listed inputs pass in all six modes.
+* Estimated throughput, the same for both domains and all modes, 4 / 8 / 16 lanes:
+
+| | M4 | 9700X |
+|---|---|---|
+| `asinpif_cr` | 5.3 / 5.9 / 6.1 | 4.59 / 2.58 / 2.78 |
+| `acospif_cr` | 5.5 / 6.1 / 6.5 | 4.72 / 2.68 / 2.98 |
+| `asinf_cr` | 5.1 / 5.6 / 6.1 | 4.51 / 2.63 / 2.64 |
+| `acosf_cr` | 5.5 / 6.1 / 6.4 | 4.81 / 2.62 / 2.67 |
+
+At 4 lanes the present ones take, typical / log-uniform: `asinpif_cr` 8.0 / 11.3 and 7.75 / 12.21, `acospif_cr` 6.6 / 10.0 and 6.85 / 9.71,
+`asinf_cr` 7.2 / 6.8 and 6.51 / 13.81, `acosf_cr` 6.9 / 6.9 and 6.55 / 22.34. The latency on typical inputs is higher in `asinf` and `acosf`.

@@ -90,7 +90,7 @@ theorem asq_pi_err : |(884279719003555 / 281474976710656 : ℝ) - π| ≤ 2 / 10
   rw [abs_le]; constructor <;> linarith only [p1, p2]
 
 /-- `a·a` is exact for a binary32 `a`. -/
-private theorem asq_sq_grid {a : ℝ} (hg : F32.OnGrid a) : OnGrid (a * a) := by
+theorem asq_sq_grid {a : ℝ} (hg : F32.OnGrid a) : OnGrid (a * a) := by
   obtain ⟨n, e, hne, hn, he⟩ := hg
   refine ⟨n * n, 2 * e, ?_, ?_, by omega⟩
   · rw [hne, two_mul, zpow_add₀ (by norm_num)]; push_cast; ring
@@ -100,7 +100,7 @@ private theorem asq_sq_grid {a : ℝ} (hg : F32.OnGrid a) : OnGrid (a * a) := by
     linarith only [this, h]
 
 /-- `(1 - a)/2` is exact for a binary32 `a` of `[1/2, 1)`, and at least `2^-25`. -/
-private theorem asq_half_grid {a : ℝ} (hg : F32.OnGrid a) (h0 : 1 / 2 ≤ a) (h1 : a < 1) :
+theorem asq_half_grid {a : ℝ} (hg : F32.OnGrid a) (h0 : 1 / 2 ≤ a) (h1 : a < 1) :
     OnGrid (a * (-1 / 2) + 1 / 2) ∧ 1 / 2 ^ 25 ≤ (1 - a) / 2 := by
   obtain ⟨n, hn⟩ := F32.exists_int_of_le hg (-1)
     (by rw [abs_of_pos (by linarith only [h0])]; norm_num; linarith only [h0])

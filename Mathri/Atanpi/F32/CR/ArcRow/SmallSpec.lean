@@ -112,7 +112,7 @@ private theorem le_ra {z : ℝ} (hz : 0 ≤ z) : z ≤ Model.roundAt F64.fmt z .
 end
 
 /-- `1/2` rounds as a real `v` whose rounding is `1/2`. -/
-private theorem half_isRound (m : Mode) {y : Binary64} (fy : Fin64 y) (hy : val y = 1 / 2) {v : ℝ} (hv : 0 < v)
+theorem half_isRound (m : Mode) {y : Binary64} (fy : Fin64 y) (hy : val y = 1 / 2) {v : ℝ} (hv : 0 < v)
     (h : Model.roundAt F32.fmt v m = 1 / 2) : F32.IsRound m v (rndM m y) := by
   have hM : (1 : ℝ) ≤ F32.maxR := by rw [F32.maxR, F32.posMax_eq]; norm_num
   have h2 : Model.roundAt F32.fmt (1 / 2 : ℝ) m = 1 / 2 :=
@@ -120,11 +120,12 @@ private theorem half_isRound (m : Mode) {y : Binary64} (fy : Fin64 y) (hy : val 
       by norm_num⟩) _
   exact rndM_isRound m fy (by rw [hy]; norm_num) (by rw [hy]; linarith only [hM]) hv (by rw [hy, h2, h])
 
-/-- **`0 < |x| < 2^-25`**: the kernel rounds as `acospi x`. -/
-private theorem acospi_tiny (m : Mode) {x : Binary32} (hx : F32.Fin32 x)
+/-- **`0 < |x| < 2^-25`**: one rounding of `1/2 - x·G`, `G` between `1/4` and `1/3`, rounds as `acospi x`. -/
+theorem acospi_tiny (m : Mode) {x : Binary32} (hx : F32.Fin32 x)
     (hw0 : ExecFloat.Binary.toNatBits x % 2 ^ 31 ≠ 0)
-    (hw1 : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x33000000) :
-    F32.IsRound m (acospiR (F32.val x)) (rndM m (acospiSmall m x)) := by
+    (hw1 : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x33000000) {y : Binary64} (fy : Fin64 y) {G : ℝ}
+    (vy : val y = Model.roundAt F64.fmt (1 / 2 - F32.val x * G) m) (g1 : |G| ≤ 1 / 3) (g0 : 1 / 4 ≤ G) :
+    F32.IsRound m (acospiR (F32.val x)) (rndM m y) := by
   obtain ⟨t1, t2⟩ := aqp_tiny_cell hx hw0 hw1
   have hsg := F32.val_word_sign x hx
   have hx0 := hsg.2.2.1 hw0
@@ -132,7 +133,6 @@ private theorem acospi_tiny (m : Mode) {x : Binary32} (hx : F32.Fin32 x)
   have cv : F32.wordAbs32 0x33000000 = 1 / 2 ^ 25 := by unfold F32.wordAbs32; norm_num
   rw [cv] at c
   have ha1 := c.1 hw1
-  obtain ⟨fy, G, vy, -, g1, g0⟩ := acospiSmall_acc m hx (ha1.le.trans (by norm_num))
   have hG1 : G ≤ 1 / 3 := (le_abs_self G).trans g1
   have hM : (1 : ℝ) ≤ F32.maxR := by rw [F32.maxR, F32.posMax_eq]; norm_num
   have r2 : Model.roundAt F64.fmt (1 / 2 : ℝ) m = 1 / 2 := roundAtM_of_onGrid m half_grid
@@ -212,7 +212,8 @@ theorem acospiRest_spec (m : Mode) {slow : Binary32 → Binary32} (hs : AcospiSp
     have hw0 : ExecFloat.Binary.toNatBits x % 2 ^ 31 ≠ 0 := fun e =>
       h0 ((F32.val_word_sign x hx).2.2.2 e)
     by_cases ht : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x33000000
-    · exact acospi_tiny m hx hw0 ht
+    · obtain ⟨fy, G, vy, -, g1, g0⟩ := acospiSmall_acc m hx (small_abs h).2.le
+      exact acospi_tiny m hx hw0 ht fy vy g1 g0
     obtain ⟨-, hlt⟩ := small_abs h
     obtain ⟨fy, G, vy, hG, -⟩ := acospiSmall_acc m hx hlt.le
     have hax := aqp_ax Mathri.TMD.acospif_cell hx (by omega) (by omega)
