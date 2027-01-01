@@ -501,6 +501,7 @@ public import Mathri.Pow.F32.FastInst
 public import Mathri.Pow.F32.P14.NoFma
 public import Mathri.Pow.F32.NoFma
 public import Mathri.Pow.F32.ClampInst
+public import Mathri.Pow.F32.ShortInst
 public import Mathri.Pow.F32.ClampCRInst
 public import Mathri.Pow.F64.P0.FsInst
 public import Mathri.Pow.F64.P12.LiteInst
@@ -1631,12 +1632,12 @@ def acosf : Fam where
 def powf : Fam where
   F := Pow.powf
   ladder := [
-    rungAt (.p 14) (prog Pow.ofPowf Pow.F32.ClampInst.powf_p14_f64)
+    rungAt (.p 14) (prog Pow.ofPowf Pow.F32.ShortInst.powf_p14_f64)
       (prog Pow.ofPowf Pow.F32.P14.Inst.powf_p14),
-    rungAt (.p 9) (prog Pow.ofPowf Pow.F32.ClampInst.powf_p7)
+    rungAt (.p 9) (prog Pow.ofPowf Pow.F32.ShortInst.powf_p7)
       (prog Pow.ofPowf Pow.F32.P9.Inst.powf_p9),
-    prog Pow.ofPowf Pow.F32.ClampInst.powf_p7,
-    prog Pow.ofPowf Pow.F32.ClampInst.powf_p0_f64,
+    prog Pow.ofPowf Pow.F32.ShortInst.powf_p7,
+    prog Pow.ofPowf Pow.F32.ShortInst.powf_p0_f64,
     prog Pow.ofPowfCR Pow.F32.ClampCRInst.powf_cr]
   ladderNoFma := [
     rungAt (.p 14) (prog Pow.ofPowf Pow.F32.ClampInst.NoFma.powf_p14_f64)
@@ -1676,12 +1677,12 @@ def pownf : Fam where
 def powrf : Fam where
   F := Pow.powrf
   ladder := [
-    rungAt (.p 14) (prog Pow.ofPowrf Pow.F32.ClampInst.powrf_p14_f64)
+    rungAt (.p 14) (prog Pow.ofPowrf Pow.F32.ShortInst.powrf_p14_f64)
       (prog Pow.ofPowrf Pow.F32.P14.Inst.powrf_p14),
-    rungAt (.p 9) (prog Pow.ofPowrf Pow.F32.ClampInst.powrf_p7)
+    rungAt (.p 9) (prog Pow.ofPowrf Pow.F32.ShortInst.powrf_p7)
       (prog Pow.ofPowrf Pow.F32.P9.Inst.powrf_p9),
-    prog Pow.ofPowrf Pow.F32.ClampInst.powrf_p7,
-    prog Pow.ofPowrf Pow.F32.ClampInst.powrf_p0_f64,
+    prog Pow.ofPowrf Pow.F32.ShortInst.powrf_p7,
+    prog Pow.ofPowrf Pow.F32.ShortInst.powrf_p0_f64,
     prog Pow.ofPowrfCR Pow.F32.ClampCRInst.powrf_cr]
   ladderNoFma := [
     rungAt (.p 14) (prog Pow.ofPowrf Pow.F32.ClampInst.NoFma.powrf_p14_f64)

@@ -336,22 +336,22 @@ def tryPowrfL (d : Bool) (c : CertifiedPowrf) (hp : pL d ≤ c.p) (name thm : St
 
 /-! ## The instances -/
 
-def powf_p7 : TryMode := tryPowfL true ClampInst.powf_p7 (by decide) "mathri_powf_p7_any"
+def powf_p7 : TryMode := tryPowfL true ShortInst.powf_p7 (by decide) "mathri_powf_p7_any"
   "Mathri.Pow.F32.Any.Lite.powf_p7"
 def powf_p9 : TryMode := tryPowfL true P9.Inst.powf_p9 (by decide) "mathri_powf_p9_any"
   "Mathri.Pow.F32.Any.Lite.powf_p9"
 def powf_p14 : TryMode := tryPowfL false P14.Inst.powf_p14 (by decide) "mathri_powf_p14_any"
   "Mathri.Pow.F32.Any.Lite.powf_p14"
-def powf_p14_f64 : TryMode := tryPowfL false ClampInst.powf_p14_f64 (by decide) "mathri_powf_p14_f64_any"
+def powf_p14_f64 : TryMode := tryPowfL false ShortInst.powf_p14_f64 (by decide) "mathri_powf_p14_f64_any"
   "Mathri.Pow.F32.Any.Lite.powf_p14_f64"
 
-def powrf_p7 : TryMode := tryPowrfL true ClampInst.powrf_p7 (by decide) "mathri_powrf_p7_any"
+def powrf_p7 : TryMode := tryPowrfL true ShortInst.powrf_p7 (by decide) "mathri_powrf_p7_any"
   "Mathri.Pow.F32.Any.Lite.powrf_p7"
 def powrf_p9 : TryMode := tryPowrfL true P9.Inst.powrf_p9 (by decide) "mathri_powrf_p9_any"
   "Mathri.Pow.F32.Any.Lite.powrf_p9"
 def powrf_p14 : TryMode := tryPowrfL false P14.Inst.powrf_p14 (by decide) "mathri_powrf_p14_any"
   "Mathri.Pow.F32.Any.Lite.powrf_p14"
-def powrf_p14_f64 : TryMode := tryPowrfL false ClampInst.powrf_p14_f64 (by decide) "mathri_powrf_p14_f64_any"
+def powrf_p14_f64 : TryMode := tryPowrfL false ShortInst.powrf_p14_f64 (by decide) "mathri_powrf_p14_f64_any"
   "Mathri.Pow.F32.Any.Lite.powrf_p14_f64"
 
 end Mathri.Pow.F32.Any.Lite
