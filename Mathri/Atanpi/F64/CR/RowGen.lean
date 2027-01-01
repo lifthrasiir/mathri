@@ -3,7 +3,8 @@ The correctly rounded binary64 `asinpi` and `acospi` with FMA in two stages: `ma
 `mathri_acospi_cr`, the programs of `Mathri.Atan.F64.CR.RowGen` on rows and constants over `π`
 (`Mathri.Atanpi.F64.CR.RowData`; `π/2` becomes `1/2`, so no product by `1/π` is left), and on a rejected
 input and outside their range the programs of `Mathri.Atanpi.F64.CR.AsinGen` and `AcosGen` (axioms
-`Mathri.TMD.asinpi_tmd`, `acospi_tmd`), cold calls. Scalar: the SPMD versions run those programs.
+`Mathri.TMD.asinpi_tmd`, `acospi_tmd`), cold calls. The program of `acospi` is in
+`Mathri.Atanpi.F64.CR.AcosQuick`.
 -/
 module
 
@@ -75,7 +76,7 @@ private theorem asin_spec {rest : Binary64 → Binary64} (h : AsinpiSpec64CR res
   · rw [asinRkF_out (by rw [toNatBits_ofNatBits_lt _ (by norm_num)]; norm_num)]; exact h4
   · rw [asinRkF_out (by rw [toNatBits_ofNatBits_lt _ (by norm_num)]; norm_num)]; exact h5
 
-private theorem acos_spec {rest : Binary64 → Binary64} (h : AcospiSpec64CR rest) :
+theorem acos_spec {rest : Binary64 → Binary64} (h : AcospiSpec64CR rest) :
     AcospiSpec64CR (acosRkF W rest) := by
   obtain ⟨h1, h2⟩ := h
   have e : ∀ t, acospiR t = 1 / Real.pi * Real.arccos t := fun t => by unfold acospiR; ring
@@ -92,13 +93,5 @@ def asinpi_cr : CertifiedAsinpiCR where
   sound := by
     rw [asinRkIR_run W "asinpi_rest" AsinGen.cr.fn.body _]
     exact asin_spec AsinGen.cr.sound
-
-/-- `mathri_acospi_cr` with FMA, in two stages. -/
-def acospi_cr : CertifiedAcospiCR where
-  fn := ⟨"mathri_acospi_cr", acosRkIR W "acospi_rest" AcosGen.cr.fn.body⟩
-  theorem_ := "Mathri.Atanpi.F64.CR.RowGen.acospi_cr"
-  sound := by
-    rw [acosRkIR_run W "acospi_rest" AcosGen.cr.fn.body _]
-    exact acos_spec AcosGen.cr.sound
 
 end Mathri.Atanpi.F64.CR.RowGen

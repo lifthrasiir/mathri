@@ -12,13 +12,17 @@
 * `Mathri/Atanpi/F64/AnyMode/NoFma/Pn/Inst.lean`: `asinpi_p2Fma`, `asinpi_p26Fma` beside `asinpi_p0Fma`: the FMA-free faithful `asinpi` for the programs with FMA.
 * `Mathri/Atanpi/F64/AnyMode/ArcInst.lean`: without the entries that these replace.
 * `Mathri/Registry.lean` (`altModes64`, `altDirs64`), `Mathri/Registry/AnyNoFma.lean` (`modesOn`): the entries above, on every number of lanes.
+* `Mathri/Atanpi/F64/CR/AcosQuick.lean`: new; `acospi_cr` in round-to-nearest with the constants off its range inline, scalar and SPMD. Only a rejected input calls the slow path.
+* `Mathri/Atanpi/F64/ArcFn.lean`: `quickAcospiSIR`, the shell without selects of the operands.
+* `Mathri/Atanpi/F64/AnyMode/QuickFn.lean`, `QuickSpec.lean`, `QuickInst.lean`: `acospi_p0S`, `acospi_p2S`, `acospi_p26S`, the scalar programs in that shell (`altModes64On`, 1 lane).
+* `Mathri/Atanpi/F64/CR/RowGen.lean`: without `acospi_cr`; `acos_spec` is no longer private. `P0/AcosSpec.lean`: `acp64F_nan` is no longer private.
 * `Mathri.lean`: the new modules.
 * `docs/asinpi.md`, `docs/acospi.md`: the directed modes.
 
 ## Timings
 
 Estimates (`tools/m4est.py`, `tools/zen5est.py`, `--mode RD`) before and after, cycles per element; the libraries measured (`docs/timings/libm.tsv`, RD).
-"After" is of the program of the caller's mode alone, without the test of the mode in front of it (1 to 2 cycles). The program does the same work in RD, RU and RZ; only RD was estimated.
+"After" is of the program of the caller's mode alone, without the test of the mode in front of it (1 to 2 cycles). The program does the same work in RD, RU and RZ; only RD was estimated. The rows of RN are of the program in round-to-nearest.
 That of `_cr` is without the cold path too, which 1.6% of the typical inputs of `asinpi` and 0.8% of those of `acospi` take, and the 5% of the log-uniform inputs of `asinpi` below `2^-1018`; the "before" columns include the cold path of the program then.
 
 | program:lanes | metric | domain | mode | M4 before | M4 after | 9700X before | 9700X after | best libm M4 / 9700X |
@@ -63,30 +67,30 @@ That of `_cr` is without the cold path too, which 1.6% of the typical inputs of 
 | asinpi_cr:4 | throughput | log | RD, RU, RZ | 20.8 | 6.5 | 39.33 | 14.35 | 12.37 core-math / 32.13 core-math |
 | asinpi_cr:8 | throughput | typical | RD, RU, RZ | 22.4 | 8.1 | 18.50 | 5.64 | 27.35 llvm-libc / 40.64 llvm-libc |
 | asinpi_cr:8 | throughput | log | RD, RU, RZ | 21.2 | 7.0 | 22.12 | 9.20 | 12.37 core-math / 32.13 core-math |
-| acospi_p0:1 | latency | typical | RD, RU, RZ | 71.0 | 67.0 | 82.1 | 73.1 | 61.92 pxfm / 67.65 pxfm |
+| acospi_p0:1 | latency | typical | RD, RU, RZ | 71.0 | 55.0 | 82.1 | 64.1 | 61.92 pxfm / 67.65 pxfm |
 | acospi_p0:1 | latency | log | RD, RU, RZ | 8.9 | 6.1 | 12.9 | 7.7 | 6.27 pxfm / 8.45 pxfm |
-| acospi_p0:1 | throughput | typical | RD, RU, RZ | 13.8 | 15.3 | 25.05 | 25.19 | 16.14 pxfm / 25.07 pxfm |
-| acospi_p0:1 | throughput | log | RD, RU, RZ | 7.0 | 6.1 | 10.36 | 6.99 | 5.98 pxfm / 8.67 pxfm |
+| acospi_p0:1 | throughput | typical | RD, RU, RZ | 13.8 | 15.3 | 25.05 | 23.05 | 16.14 pxfm / 25.07 pxfm |
+| acospi_p0:1 | throughput | log | RD, RU, RZ | 7.0 | 6.0 | 10.36 | 6.95 | 5.98 pxfm / 8.67 pxfm |
 | acospi_p0:2 | throughput | typical | RD, RU, RZ | 14.6 | 8.0 | 33.85 | 12.50 | 16.14 pxfm / 25.07 pxfm |
 | acospi_p0:2 | throughput | log | RD, RU, RZ | 5.8 | 3.8 | 8.24 | 6.04 | 5.98 pxfm / 8.67 pxfm |
 | acospi_p0:4 | throughput | typical | RD, RU, RZ | 14.3 | 8.5 | 18.76 | 6.25 | 16.14 pxfm / 25.07 pxfm |
 | acospi_p0:4 | throughput | log | RD, RU, RZ | 4.8 | 4.0 | 5.94 | 4.26 | 5.98 pxfm / 8.67 pxfm |
 | acospi_p0:8 | throughput | typical | RD, RU, RZ | 13.4 | 9.0 | 12.41 | 3.67 | 16.14 pxfm / 25.07 pxfm |
 | acospi_p0:8 | throughput | log | RD, RU, RZ | 4.1 | 4.8 | 4.17 | 3.06 | 5.98 pxfm / 8.67 pxfm |
-| acospi_p2:1 | latency | typical | RD, RU, RZ | 125.0 | 67.0 | 139.1 | 73.1 | 61.92 pxfm / 67.65 pxfm |
+| acospi_p2:1 | latency | typical | RD, RU, RZ | 125.0 | 55.0 | 139.1 | 64.1 | 61.92 pxfm / 67.65 pxfm |
 | acospi_p2:1 | latency | log | RD, RU, RZ | 27.3 | 6.1 | 35.5 | 7.7 | 6.27 pxfm / 8.45 pxfm |
-| acospi_p2:1 | throughput | typical | RD, RU, RZ | 28.3 | 15.3 | 69.70 | 25.19 | 16.14 pxfm / 25.07 pxfm |
-| acospi_p2:1 | throughput | log | RD, RU, RZ | 5.7 | 6.1 | 10.99 | 6.99 | 5.98 pxfm / 8.67 pxfm |
+| acospi_p2:1 | throughput | typical | RD, RU, RZ | 28.3 | 15.3 | 69.70 | 23.05 | 16.14 pxfm / 25.07 pxfm |
+| acospi_p2:1 | throughput | log | RD, RU, RZ | 5.7 | 6.0 | 10.99 | 6.95 | 5.98 pxfm / 8.67 pxfm |
 | acospi_p2:2 | throughput | typical | RD, RU, RZ | 14.6 | 8.0 | 33.85 | 12.50 | 16.14 pxfm / 25.07 pxfm |
 | acospi_p2:2 | throughput | log | RD, RU, RZ | 5.8 | 3.8 | 8.24 | 6.04 | 5.98 pxfm / 8.67 pxfm |
 | acospi_p2:4 | throughput | typical | RD, RU, RZ | 14.3 | 8.5 | 18.76 | 6.25 | 16.14 pxfm / 25.07 pxfm |
 | acospi_p2:4 | throughput | log | RD, RU, RZ | 4.8 | 4.0 | 5.94 | 4.26 | 5.98 pxfm / 8.67 pxfm |
 | acospi_p2:8 | throughput | typical | RD, RU, RZ | 13.4 | 9.0 | 12.41 | 3.67 | 16.14 pxfm / 25.07 pxfm |
 | acospi_p2:8 | throughput | log | RD, RU, RZ | 4.1 | 4.8 | 4.17 | 3.06 | 5.98 pxfm / 8.67 pxfm |
-| acospi_p26:1 | latency | typical | RD, RU, RZ | 125.0 | 67.0 | 139.1 | 73.1 | 61.92 pxfm / 67.65 pxfm |
+| acospi_p26:1 | latency | typical | RD, RU, RZ | 125.0 | 55.0 | 139.1 | 64.1 | 61.92 pxfm / 67.65 pxfm |
 | acospi_p26:1 | latency | log | RD, RU, RZ | 27.3 | 6.1 | 35.5 | 7.7 | 6.27 pxfm / 8.45 pxfm |
-| acospi_p26:1 | throughput | typical | RD, RU, RZ | 28.3 | 15.3 | 69.70 | 25.19 | 16.14 pxfm / 25.07 pxfm |
-| acospi_p26:1 | throughput | log | RD, RU, RZ | 5.7 | 6.1 | 10.99 | 6.99 | 5.98 pxfm / 8.67 pxfm |
+| acospi_p26:1 | throughput | typical | RD, RU, RZ | 28.3 | 15.3 | 69.70 | 23.05 | 16.14 pxfm / 25.07 pxfm |
+| acospi_p26:1 | throughput | log | RD, RU, RZ | 5.7 | 6.0 | 10.99 | 6.95 | 5.98 pxfm / 8.67 pxfm |
 | acospi_p26:2 | throughput | typical | RD, RU, RZ | 14.6 | 8.0 | 33.85 | 12.50 | 16.14 pxfm / 25.07 pxfm |
 | acospi_p26:2 | throughput | log | RD, RU, RZ | 5.8 | 3.8 | 8.24 | 6.04 | 5.98 pxfm / 8.67 pxfm |
 | acospi_p26:4 | throughput | typical | RD, RU, RZ | 14.3 | 8.5 | 18.76 | 6.25 | 16.14 pxfm / 25.07 pxfm |
@@ -103,9 +107,20 @@ That of `_cr` is without the cold path too, which 1.6% of the typical inputs of 
 | acospi_cr:4 | throughput | log | RD, RU, RZ | 6.1 | 3.7 | 13.63 | 8.09 | 6.6 core-math / 8.94 core-math |
 | acospi_cr:8 | throughput | typical | RD, RU, RZ | 32.8 | 8.0 | 35.86 | 5.69 | 30.24 core-math / 44.05 core-math |
 | acospi_cr:8 | throughput | log | RD, RU, RZ | 6.0 | 4.0 | 12.06 | 6.45 | 6.6 core-math / 8.94 core-math |
+| acospi_cr:1 | latency | typical | RN | 55.0 | 54.0 | 71.8 | 65.8 | 62.04 pxfm / 67.66 pxfm |
+| acospi_cr:1 | latency | log | RN | 6.1 | 6.1 | 9.0 | 7.9 | 6.26 pxfm / 8.26 pxfm |
+| acospi_cr:1 | throughput | typical | RN | 16.0 | 16.0 | 27.95 | 27.55 | 16.16 pxfm / 25.01 pxfm |
+| acospi_cr:1 | throughput | log | RN | 6.1 | 6.0 | 8.21 | 7.19 | 5.98 pxfm / 7.89 pxfm |
+| acospi_cr:2 | throughput | typical | RN | 10.4 | 10.6 | 22.13 | 22.12 | 16.16 pxfm / 25.01 pxfm |
+| acospi_cr:2 | throughput | log | RN | 6.2 | 4.3 | 10.41 | 8.01 | 5.98 pxfm / 7.89 pxfm |
+| acospi_cr:4 | throughput | typical | RN | 10.0 | 10.2 | 11.57 | 11.70 | 16.16 pxfm / 25.01 pxfm |
+| acospi_cr:4 | throughput | log | RN | 5.7 | 4.8 | 10.16 | 8.55 | 5.98 pxfm / 7.89 pxfm |
+| acospi_cr:8 | throughput | typical | RN | 10.5 | 10.9 | 6.42 | 6.44 | 16.16 pxfm / 25.01 pxfm |
+| acospi_cr:8 | throughput | log | RN | 6.0 | 4.9 | 7.04 | 6.59 | 5.98 pxfm / 7.89 pxfm |
 
 ## Left
 
-* `asinpi_cr` and `acospi_cr` in round-to-nearest, log-uniform throughput: the tiny inputs.
+* `acospi_cr:1` in round-to-nearest, typical throughput on the 9700X: 27.55 estimated against 25.01 (pxfm), 1.10.
+* `asinpi_cr` in round-to-nearest, log-uniform throughput: the inputs below `2^-950` take the slow path.
 * `asinpi_cr` in the directed modes below `2^-1018`: a change of the mode.
 * `asinpi_in` and `acospi_in`.

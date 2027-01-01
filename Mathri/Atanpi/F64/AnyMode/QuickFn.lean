@@ -154,6 +154,10 @@ private theorem coreArgs_evalM {m : Mode} {lo len : BitVec 64} {c : Nat}
   · exact qk_T _ _ (decide_eq_true h)
   · exact qk_T _ _ (decide_eq_true h)
 
+/-- The program for scalar code (`Mathri.Atanpi.quickAcospiSIR`). -/
+def acqSFn (name poly : String) : Fn1D :=
+  ⟨name, quickAcospiSIR (rkSqrtIR (acospiSelIR (qkKerIR P0.AsinPoly.peB poly)))⟩
+
 /-- **The program computes `acqF`** for `|x| < 1`. -/
 theorem acqFn_runM (name poly : String) (m : Mode) {x : Binary64} (hx : (absW x).toNat < 0x3ff0000000000000) :
     (acqFn name poly).runM m x = acqF m x := by
@@ -166,6 +170,28 @@ theorem acqFn_runM (name poly : String) (m : Mode) {x : Binary64} (hx : (absW x)
     · exact decide_eq_true h
     exact coreArgs_evalM _ (fun a x ρ => acospiSelIR_evalM
       (fun w mm ml C ρ => qkKerIR_evalM m _ poly w mm ml C ρ) a x ρ) (absW x) (bits64 x) x h
+  · rw [ite_eq_right h]
+    have h1 : (absW x).toNat < 0x3c80000000000000 := by
+      rw [BitVec.toNat_sub] at h
+      simp only [BitVec.toNat_ofNat] at h
+      omega
+    refine (qk_F _ _ ?_).trans ?_
+    · exact decide_eq_false h
+    refine (qk_T _ _ ?_).trans rfl
+    exact decide_eq_true h1
+
+/-- The same for scalar code. -/
+theorem acqSFn_runM (name poly : String) (m : Mode) {x : Binary64} (hx : (absW x).toNat < 0x3ff0000000000000) :
+    (acqSFn name poly).runM m x = acqF m x := by
+  show (quickAcospiSIR _).evalM m _ (.cons x .nil) = _
+  unfold quickAcospiSIR acqF
+  rw [qk_let, qk_let]
+  by_cases h : (absW x - 0x3c80000000000000#64).toNat < (0x0370000000000000#64).toNat
+  · rw [ite_eq_left h]
+    refine (qk_T _ _ ?_).trans ?_
+    · exact decide_eq_true h
+    rw [qk_let, qk_let]
+    exact acospiSelIR_evalM (fun w mm ml C ρ => qkKerIR_evalM m _ poly w mm ml C ρ) (d64 (absW x).toNat) x _
   · rw [ite_eq_right h]
     have h1 : (absW x).toNat < 0x3c80000000000000 := by
       rw [BitVec.toNat_sub] at h

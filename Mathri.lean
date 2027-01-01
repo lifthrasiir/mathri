@@ -1089,6 +1089,7 @@ public import Mathri.Atanpi.F64.Atan2TinyOut
 public import Mathri.Atanpi.F64.Atan2TinySpec
 public import Mathri.Atanpi.F64.Atan2TinyWord
 public import Mathri.Atanpi.F64.CR.AcosGen
+public import Mathri.Atanpi.F64.CR.AcosQuick
 public import Mathri.Atanpi.F64.CR.AcosSpec
 public import Mathri.Atanpi.F64.CR.AsinFn
 public import Mathri.Atanpi.F64.CR.AsinGen

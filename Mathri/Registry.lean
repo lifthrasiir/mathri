@@ -349,6 +349,7 @@ public import Mathri.Atanpi.F64.P27.AcosGen
 public import Mathri.Atanpi.F64.P27.Gen
 public import Mathri.Atanpi.F64.CR.Gen
 public import Mathri.Atanpi.F64.CR.ZGen
+public import Mathri.Atanpi.F64.CR.AcosQuick
 public import Mathri.Atanpi.F64.CR.QuickInst
 public import Mathri.Atanpi.F64.CR.RowGen
 public import Mathri.Atanpi.F64.IN.Gen
@@ -1556,7 +1557,7 @@ def acospi : Fam where
   ladder := [prog Atanpi.ofAcospi Atanpi.F64.P26.AcosGen.p26,
     prog Atanpi.ofAcospi Atanpi.F64.P2.AcosGen.p2,
     prog Atanpi.ofAcospi Atanpi.F64.P0.AcosArcGen.p0,
-    prog Atanpi.ofAcospiCR Atanpi.F64.CR.RowGen.acospi_cr]
+    prog Atanpi.ofAcospiCR Atanpi.F64.CR.AcosQuick.acospi_cr]
   work := [prog Atanpi.ofAcospi Atanpi.F64.P27.AcosGen.p27,
     prog Atanpi.ofAcospi Atanpi.F64.P3.AcosGen.p3]
   ladderNoFma := [prog Atanpi.ofAcospi Atanpi.F64.P27.AcosGen.p27NoFma,
@@ -5651,7 +5652,10 @@ def library : Entries where
     (Asinh.F64.AnyMode.WideInst.acosh_p1, .both [2, 4, 8]),
     (Asinh.F64.AnyMode.WideInst.acosh_p3, .both [2, 4, 8]),
     (Asinh.F64.AnyMode.WideInst.acosh_p26, .both [2, 4, 8]),
-    (Asinh.F64.AnyMode.WideInst.asinh_p0, .both [1, 2, 4])]
+    (Asinh.F64.AnyMode.WideInst.asinh_p0, .both [1, 2, 4]),
+    -- without the selects of the SPMD program, which cost latency
+    (Atanpi.F64.AnyMode.QuickInst.acospi_p0S, .both [1]), (Atanpi.F64.AnyMode.QuickInst.acospi_p2S, .both [1]),
+    (Atanpi.F64.AnyMode.QuickInst.acospi_p26S, .both [1])]
   tryModesOn := Registry.AnyNoFma.tryModesOn
 
 end Mathri.Registry
