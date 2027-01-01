@@ -29,7 +29,8 @@ noncomputable def kSF (fma sc : Bool) (n : ℕ) (x : Binary32) : Binary32 :=
   let ux := BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)
   if (ux - 1#32).toNat < (0x7f7fffff#32).toNat then
     if (ux - loW).toNat < (spanW sc).toNat then rndF (valF fma sc n (extF x) ux)
-    else if sc then rndF (outM .nearest false fma sc n (extF x) ux) else endF n (extF x) ux
+    else if sc then rndF (outM .nearest false fma sc n (extF x) ux)
+    else if n = 1 then endF n (extF x) ux else endM .nearest false n (extF x) ux
   else ExecFloat.Binary.ofNatBits (coldK ux).toNat
 
 /-- The program. -/
@@ -38,7 +39,7 @@ def kSFn (fma sc : Bool) (n : ℕ) (name : String) : Fn1 := ⟨name,
   .let_ "ux" (.bits (v# 0)) <|
   .ite (.expect (.ult (.isub (v# 0) (.word 1#32)) (.word 0x7f7fffff#32)) true)
     (.let_ "ux" (v# 0) (.let_ "a" (.ext (v# 2)) (.ite (midIR sc (v# 1)) (.rnd (valIR fma sc n))
-      (if sc then .rnd (outIR false fma sc n) else endNIR n))))
+      (if sc then .rnd (outIR false fma sc n) else if n = 1 then endNIR n else endIR false n))))
     (.note (.rem "+-0, x < 0, +-inf and NaN") <|
      .ofBits (.ite (.eq (.and (v# 0) (.word 0x7fffffff#32)) (.word 0#32)) (.word 0x7f800000#32)
       (.ite (.eq (v# 0) (.word 0x7f800000#32)) (.word 0#32) (.word 0x7fc00000#32))))⟩
@@ -47,8 +48,8 @@ theorem kSFn_run (fma sc : Bool) (n : ℕ) (name : String) (x : Binary32) :
     (kSFn fma sc n name).run x = kSF fma sc n x := by
   rw [← Fn1.runM_nearest]
   unfold kSFn midIR Fn1.runM kSF coldK
-  cases sc <;> simp only [Exp.evalM, Env.get, valIR_eval, outIR_evalM, endNIR_eval, decide_eq_true_eq, Bool.false_eq_true,
-    ite_true, ite_false] <;> split_ifs <;> rfl
+  cases sc <;> by_cases h : n = 1 <;> simp only [h, Exp.evalM, Env.get, valIR_eval, outIR_evalM, endNIR_eval, endIR_evalM,
+    decide_eq_true_eq, Bool.false_eq_true, ite_true, ite_false] <;> split_ifs <;> rfl
 
 /-- What the word of `x` says at the ends. -/
 theorem out_word {x : Binary32} (hx : F32.Fin32 x) (hp : 0 < F32.val x) (sc : Bool)
@@ -130,7 +131,7 @@ private theorem big_or {n : ℕ} (hn : n = 1 ∨ n = 2) {x : Binary32} (hx : F32
 theorem end_close (m : Mode) {n : ℕ} (hn : n = 1 ∨ n = 2) {x : Binary32} (hx : F32.Fin32 x) (hp : 0 < F32.val x)
     {a : Binary64} (fa : Fin64 a) (va : val a = F32.val x)
     (h : ¬ (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) - loW).toNat < (spanW false).toNat) :
-    Pow.Close32 (endM m n a (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))) (kR n (F32.val x)) 0 ∧
+    (∀ md, md = true ∨ m = .nearest → Pow.Close32 (endM m md n a (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))) (kR n (F32.val x)) 0) ∧
       Pow.Close32 (endF n a (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))) (kR n (F32.val x)) 0 := by
   have hn2 : n ≤ 2 := by rcases hn with rfl | rfl <;> norm_num
   obtain ⟨o1, o2⟩ := out_word hx hp false h
@@ -142,12 +143,12 @@ theorem end_close (m : Mode) {n : ℕ} (hn : n = 1 ∨ n = 2) {x : Binary32} (hx
   · have hl := o1 c
     have hb := big_or hn hx hp hl
     rw [hu] at hb
-    rw [ite_eq_left c, ite_eq_left c]
+    simp only [ite_eq_left c]
     obtain ⟨k0, k⟩ := q_spec m true hn fa (by rw [va]; exact h149) (by rw [va]; exact hl)
     obtain ⟨-, r⟩ := q_spec .nearest false hn fa (by rw [va]; exact h149) (by rw [va]; exact hl)
     simp only [mdR, ite_true, Bool.false_eq_true, ite_false, mul_one] at k r
     rw [va] at k0 k r
-    refine ⟨?_, r.rnd k0 le_rfl⟩
+    refine ⟨fun md hm => ?_, r.rnd k0 le_rfl⟩
     by_cases t : ux.toNat < (tW n).toNat
     · have hg := hb.1 t
       have ht : ¬ (ux - tW n).toNat < (loW - tW n).toNat := by
@@ -172,6 +173,11 @@ theorem end_close (m : Mode) {n : ℕ} (hn : n = 1 ∨ n = 2) {x : Binary32} (hx
         have := loW.isLt
         omega
       rw [ite_eq_left ht]
+      cases md with
+      | false =>
+        obtain rfl : m = .nearest := by simpa using hm
+        exact r.rnd k0 le_rfl
+      | true =>
       refine close_dir (k.mono (mul_nonneg k0 (by linarith only [(dir_pos m).1])) (by norm_num)) k0 ?_
       obtain ⟨b1, b2⟩ := abs_le.1 k.2
       have a1 := mul_le_mul_of_nonneg_left (abs_le.1 (dl_abs m)).1 k0
@@ -186,8 +192,8 @@ theorem end_close (m : Mode) {n : ℕ} (hn : n = 1 ∨ n = 2) {x : Binary32} (hx
       rw [BitVec.toNat_sub, BitVec.toNat_sub]
       have := ux.isLt
       omega
-    rw [ite_eq_right c, ite_eq_right c, ite_eq_right ht]
-    exact ⟨zero_close k0 kl, zero_close k0 kl⟩
+    simp only [ite_eq_right c, ite_eq_right ht]
+    exact ⟨fun _ _ => zero_close k0 kl, zero_close k0 kl⟩
 
 theorem kSF_near (fma sc : Bool) {n : ℕ} (hn : n = 1 ∨ n = 2) (hs : sc = true → n = 1) {x : Binary32} (hx : F32.Fin32 x)
     (hp : 0 < F32.val x) : Pow.Close32 (kSF fma sc n x) ((if sc then keR n else kR n) (F32.val x)) 0 := by
@@ -211,7 +217,10 @@ theorem kSF_near (fma sc : Bool) {n : ℕ} (hn : n = 1 ∨ n = 2) (hs : sc = tru
   cases sc with
   | false =>
     simp only [Bool.false_eq_true, ite_false]
-    exact (end_close .nearest hn hx hp fa va h).2
+    have k := end_close .nearest hn hx hp fa va h
+    split_ifs
+    · exact k.2
+    · exact k.1 false (.inr rfl)
   | true =>
   rw [ite_eq_left rfl]
   have k := out_spec .nearest false fma true hn hs fa (by rw [va]; exact least hx hp) (by rw [va]; exact h128)

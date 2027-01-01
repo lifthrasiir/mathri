@@ -5,14 +5,13 @@ on the words (`Mathri.F32.rndWF`): a binary64 `y` within `2^-26` of `v > 0` is f
 conversion moves it away from, so that the result is within an ulp of `v` (`close_dir`, `close_top`). In
 round-to-nearest `δ = 0`.
 
-`dirIR` finds `1 + δ` from the mode: with `c = 1.5·2^27`, whose last bit is `2^-25`, the roundings of `c + 2^-30` and
-`c - 2^-30` tell it. It depends on no argument, and can be multiplied in where the program has time for it. `dirSIR`
+`dirIR` finds `1 + δ` from the mode: with `c = 1.5·2^27`, whose last bit is `2^-25`, `(c + 2^-30) - 2^-30` is `c - δ`. It depends on no argument, and can be multiplied in where the program has time for it. `dirSIR`
 is the same for the sign `s`, `±(1 + δ)`.
 -/
 module
 
 public import Mathri.Special.BesselI.F32.Rel
-public import Mathri.Special.BesselI.F32.Top
+public import Mathri.IR
 public import Mathri.IR.Mode
 public import Mathri.F64.Mode
 import Mathri.F32.EFT
@@ -34,14 +33,13 @@ set_option exponentiation.threshold 2000
 
 /-- `1 + δ`. -/
 def dirIR {Γ : List Ty} : Exp Γ .f64 :=
-  .sub64 (.sub64 (.f64 0x41b8000001000000) (.add64 (.f64 0x41a8000000000000) (.f64 0x3e10000000000000)))
-    (.sub64 (.f64 0x41a8000000000000) (.f64 0x3e10000000000000))
+  .sub64 (.f64 0x41a8000002000000) (.sub64 (.add64 (.f64 0x41a8000000000000) (.f64 0x3e10000000000000)) (.f64 0x3e10000000000000))
 
 /-- `dirIR` in the mode `m`. -/
 def dirM (m : Mode) : Binary64 :=
-  sub64M m (sub64M m (ExecFloat.Binary.ofNatBits 0x41b8000001000000)
-      (add64M m (ExecFloat.Binary.ofNatBits 0x41a8000000000000) (ExecFloat.Binary.ofNatBits 0x3e10000000000000)))
-    (sub64M m (ExecFloat.Binary.ofNatBits 0x41a8000000000000) (ExecFloat.Binary.ofNatBits 0x3e10000000000000))
+  sub64M m (ExecFloat.Binary.ofNatBits 0x41a8000002000000)
+    (sub64M m (add64M m (ExecFloat.Binary.ofNatBits 0x41a8000000000000) (ExecFloat.Binary.ofNatBits 0x3e10000000000000))
+      (ExecFloat.Binary.ofNatBits 0x3e10000000000000))
 
 theorem dirIR_evalM (m : Mode) {Γ : List Ty} (ρ : Env Γ) :
     (dirIR : Exp Γ .f64).evalM m (fun w => ExecFloat.Binary.ofNatBits w) ρ = dirM m := rfl
@@ -150,6 +148,9 @@ theorem close_dir {m : Mode} {z : Binary64} {v : ℝ} (h : Rl z (v * (1 + dl m))
   exact ⟨f, round_side v0 z0 (side_of hz)⟩
 
 /-! ## Values that may overflow -/
+
+/-- The largest finite binary32, in binary64. -/
+def wMax : ℕ := 0x47efffffe0000000
 
 /-- `z ≥ 0` rounded in the caller's mode, `+∞` from the largest finite binary32 on. -/
 def topDIR {Γ : List Ty} : Exp (.f64 :: Γ) .f32 :=
@@ -269,15 +270,15 @@ theorem close_md {m : Mode} {md : Bool} (hm : md = true ∨ m = .nearest) {z : B
 
 /-- `±(1 + δ)` for the sign bit `s` of the result: what an odd function multiplies its absolute value by. -/
 def dirSIR {Γ : List Ty} (s : Exp Γ .u64) : Exp Γ .f64 :=
-  .let_ "sg" s <| .let_ "c" (.ofBits64 (.xor (v# 0) (.word 0x41a8000000000000#64))) <|
-  .sub64 (.sub64 (.ofBits64 (.xor (v# 1) (.word 0x41b8000001000000#64))) (.add64 (v# 0) (.f64 0x3e10000000000000)))
-    (.sub64 (v# 0) (.f64 0x3e10000000000000))
+  .let_ "sg" s <|
+  .sub64 (.ofBits64 (.xor (v# 0) (.word 0x41a8000002000000#64)))
+    (.sub64 (.add64 (.ofBits64 (.xor (v# 0) (.word 0x41a8000000000000#64))) (.f64 0x3e10000000000000)) (.f64 0x3e10000000000000))
 
 /-- `dirSIR` in the mode `m`. -/
 def dirSM (m : Mode) (s : BitVec 64) : Binary64 :=
-  sub64M m (sub64M m (ExecFloat.Binary.ofNatBits (s ^^^ 0x41b8000001000000#64).toNat)
-      (add64M m (ExecFloat.Binary.ofNatBits (s ^^^ 0x41a8000000000000#64).toNat) (ExecFloat.Binary.ofNatBits 0x3e10000000000000)))
-    (sub64M m (ExecFloat.Binary.ofNatBits (s ^^^ 0x41a8000000000000#64).toNat) (ExecFloat.Binary.ofNatBits 0x3e10000000000000))
+  sub64M m (ExecFloat.Binary.ofNatBits (s ^^^ 0x41a8000002000000#64).toNat)
+    (sub64M m (add64M m (ExecFloat.Binary.ofNatBits (s ^^^ 0x41a8000000000000#64).toNat)
+      (ExecFloat.Binary.ofNatBits 0x3e10000000000000)) (ExecFloat.Binary.ofNatBits 0x3e10000000000000))
 
 theorem dirSIR_evalM (m : Mode) {Γ : List Ty} (s : Exp Γ .u64) (ρ : Env Γ) :
     (dirSIR s).evalM m (fun w => ExecFloat.Binary.ofNatBits w) ρ =
@@ -285,7 +286,7 @@ theorem dirSIR_evalM (m : Mode) {Γ : List Ty} (s : Exp Γ .u64) (ρ : Env Γ) :
 
 theorem dirSM_zero (m : Mode) : dirSM m 0#64 = dirM m := by
   unfold dirSM dirM
-  rw [show (0#64 ^^^ 0x41b8000001000000#64).toNat = 0x41b8000001000000 by decide,
+  rw [show (0#64 ^^^ 0x41a8000002000000#64).toNat = 0x41a8000002000000 by decide,
     show (0#64 ^^^ 0x41a8000000000000#64).toNat = 0x41a8000000000000 by decide]
 
 theorem dirSM_neg (m : Mode) : Fin64 (dirSM m 0x8000000000000000#64) ∧
