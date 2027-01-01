@@ -141,6 +141,17 @@ Every number but those of the last column is an estimate, in cycles, of `tools/m
 
 No cell of the list is above 1.1 by the estimates; none was measured. The closest is `sinpi_p0:1`, latency, log-uniform, directed modes, M4: 31.2 against 29.7 of metallic (1.05). Its 4 and 8 lanes pay for it, 5 cycles in throughput, and stay at about half of the best library.
 
+## Tested
+
+On x86-64 (GCC), nothing else:
+
+* The binary64 `sinpi` and `cospi` of both ladders with their interval versions, printed by the library's printer from a registry of them alone, by `tools/check_c64.py` (`MATHRI_C`, `LEAN=0`, 400,000 inputs per class, 200,000 for the last two): with FMA for the host (AVX-512) and for `x86-64-v3`, and without FMA; accuracy, the SPMD versions in every vector layer, the directed modes, the flags. Left out: the check of the default link, which wants every public name, and CORE-MATH's hard cases, as there is no checkout here.
+* `sincpi` and `sincospi` by `tools/mini_emit.py` and `tools/check_ext.py`, with FMA and without.
+* `sinpi_in` and `cospi_in` in the four modes against MPFR, 400,000 inputs each, scalar, 4 and 8 lanes.
+* The integer fallback of `mathri_rne64` against `nearbyint`, 40 million inputs over the four modes.
+
 ## Not tested
 
-The print of the whole library and the tests of `c/`. What was tested: the output of `tools/emit1.py` against MPFR, 1.5 million random and targeted inputs for each function in each mode, scalar and on 2, 4 and 8 lanes (the lanes bit for bit against the scalar program), on x86-64 with AVX-512. Not run: AArch64, AVX2, and the integer fallback of `mathri_rne64`.
+* AArch64: nothing was run there, `frintn` included; its numbers are estimates.
+* No timing was measured on any machine.
+* The print of the whole library: `MathriEmit.lean` opens more files than this container allows (20,000), so neither it nor its `--check` ran. `Mathri.Registry` builds.
