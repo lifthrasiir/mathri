@@ -90,9 +90,8 @@ private theorem word8 {s : Binary64} (fs : Fin64 s) (h1 : 8 ≤ val s) (h2 : val
   norm_cast
 
 /-- **The index**: the bits from 45 on of the sum's word are `1026·2^7 + nfJ`. -/
-theorem naS_idx (m : Mode) {am : BitVec 64} (h1 : wTiny64 ≤ am.toNat) (h2 : am.toNat < wBig64) :
+theorem naS_idx (m : Mode) {am : BitVec 64} (h1 : 0x3c80000000000000 ≤ am.toNat) (h2 : am.toNat < wBig64) :
     (naS m am).toNat / 2 ^ 45 = 1026 * 2 ^ 7 + (nfJ am).toNat := by
-  unfold wTiny64 at h1
   have h2' := h2
   unfold wBig64 at h2
   obtain ⟨fH, vH⟩ := hH
@@ -208,6 +207,11 @@ def naRow (m : Mode) (T : List (BitVec 64)) (am : BitVec 64) : Binary64 × Binar
   let p := rowKerM true m (rowW T r r) z z
   (p.1, p.2, ExecFloat.Binary.fma (f64w (rwAt T r 12)) (f64w nfEk) (f64w naE0) m)
 
+/-- The factor of the width. -/
+theorem naK_near (m : Mode) {wc : ℕ} (fc : isFinW wc = true) (c1 : 1 ≤ dq wc) (c2 : dq wc ≤ 7 / 6) :
+    KNear wc (ExecFloat.Binary.fma (f64w wc) (f64w nfEk) (f64w naE0) m) :=
+  fmaK_near m (by decide +kernel) (by decide +kernel) fc c1 c2
+
 private theorem center {W : BitVec 64} {j : ℕ} (hj : j < 96) (h : W.toNat / 2 ^ 45 = 1026 * 2 ^ 7 + j) :
     (W &&& 0xffffe00000000000#64).toNat = (1026 * 2 ^ 7 + j) * 2 ^ 45 ∧
       (W >>> 41).setWidth 32 &&& 0x7f0#32 = BitVec.ofNat 32 j <<< 4 := by
@@ -235,11 +239,13 @@ private theorem center {W : BitVec 64} {j : ℕ} (hj : j < 96) (h : W.toNat / 2 
       Nat.shiftRight_eq_div_pow, BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, Nat.shiftLeft_eq]
     omega
 
-/-- **The rows' pair**, for `|x|` in `[2^-30, 95/16)`. -/
-theorem naRow_near (m : Mode) {T : List (BitVec 64)} (hT : NfRowsOK true T) {am : BitVec 64}
-    (h1 : wTiny64 ≤ am.toNat) (h2 : am.toNat < wBig64) :
-    ∃ e B, NearDD (naRow m T am).2.2 (naRow m T am).1 (naRow m T am).2.1 (erf (wordAbs am.toNat)) e B := by
-  obtain ⟨fa, va, lo, hi, j, hj, hJ, hd, fz0, vz0, gz0⟩ := nf_red m h1 h2
+/-- **The reduction**: the index of the row and `z`, from those of `Mathri.Erf.nfJ`. -/
+theorem na_red (m : Mode) {am : BitVec 64} (h1 : 0x3c80000000000000 ≤ am.toNat) (h2 : am.toNat < wBig64) {j : ℕ}
+    (hj : j < 96) (hJ : (nfJ am).toNat = j) (hd : |val (f64w am.toNat) - j / 16| ≤ 1 / 32)
+    (gz : OnGrid (val (f64w am.toNat) - j / 16)) :
+    let z := sub64M m (f64w am.toNat) (sub64M m (f64w (naS m am &&& 0xffffe00000000000#64).toNat) (f64w na8))
+    (naS m am >>> 41).setWidth 32 &&& 0x7f0#32 = BitVec.ofNat 32 j <<< 4 ∧
+      Fin64 z ∧ val z = val (f64w am.toNat) - j / 16 := by
   have hS := naS_idx m h1 h2
   rw [hJ] at hS
   obtain ⟨eC, er⟩ := center hj hS
@@ -271,27 +277,36 @@ theorem naRow_near (m : Mode) {T : List (BitVec 64)} (hT : NfRowsOK true T) {am 
   obtain ⟨fd, vd⟩ := subM_exact m fc f8 (by
     rw [e8, abs_of_nonneg (by positivity)]; linarith only [hjr, big]) (by rw [e8]; exact gj)
   rw [e8] at vd
-  have gz : OnGrid (val (f64w am.toNat) - j / 16) := by rw [← vz0]; exact onGrid_val fz0
+  have fa : Fin64 (f64w am.toNat) := by
+    unfold f64w Fin64
+    unfold wBig64 at h2
+    rw [fin_iff_word64, toNatBits_ofNatBits64 _ am.isLt]; omega
   obtain ⟨fz, vz⟩ := subM_exact m fa fd (by rw [vd]; linarith only [hd, big]) (by rw [vd]; exact gz)
   rw [vd] at vz
+  exact ⟨er, fz, vz⟩
+
+/-- **The rows' pair**, for `|x|` in `[2^-30, 95/16)`. -/
+theorem naRow_near (m : Mode) {T : List (BitVec 64)} (hT : NfRowsOK true T) {am : BitVec 64}
+    (h1 : wTiny64 ≤ am.toNat) (h2 : am.toNat < wBig64) :
+    ∃ e B, B ≤ 1 / 2 ^ 55 ∧ |val (naRow m T am).2.1| ≤ 1 / 2 ^ 48 * |erf (wordAbs am.toNat)| ∧
+      NearDD (naRow m T am).2.2 (naRow m T am).1 (naRow m T am).2.1 (erf (wordAbs am.toNat)) e B := by
+  obtain ⟨fa, va, lo, hi, j, hj, hJ, hd, fz0, vz0, gz0⟩ := nf_red m h1 h2
+  obtain ⟨er, fz, vz⟩ := na_red m (le_trans (by unfold wTiny64; norm_num) h1) h2 hj hJ hd
+    (by rw [← vz0]; exact onGrid_val fz0)
   unfold naRow
   dsimp only
   rw [er, ← va]
-  change Fin64 (sub64M m (f64w am.toNat) (sub64M m c (f64w na8))) at fz
-  change val (sub64M m (f64w am.toNat) (sub64M m c (f64w na8))) = _ at vz
-  set z := sub64M m (f64w am.toNat) (sub64M m c (f64w na8))
+  set z := sub64M m (f64w am.toNat) (sub64M m (f64w (naS m am &&& 0xffffe00000000000#64).toNat) (f64w na8))
   have hz : |val z| ≤ 1 / 32 := by rw [vz]; exact hd
   have gz' : ∃ k : ℤ, val z * 2 ^ 112 = k := by rw [vz, ← vz0]; exact gz0
-  have hE : isFinW naE0 = true := by decide +kernel
-  have hE' : dq naE0 = dq nfE0 - dq nfEk := by decide +kernel
   rcases Nat.eq_zero_or_pos j with h0 | hj1
   · obtain ⟨N, n, mm, e₁, h⟩ := hT.zero
     have ez : val z = val (f64w am.toNat) := by rw [vz, h0, Nat.cast_zero, zero_div, sub_zero]
     rw [h0, ← ez]
-    refine nfZero_near true m (fmaK_near m hE hE') h fz ?_ hz gz'
+    refine nfZero_near true m (naK_near m) h fz ?_ hz gz'
     rw [ez, abs_of_nonneg (le_trans (by positivity) lo)]; exact lo
   · obtain ⟨C, hp, hk⟩ := hT.cells j hj1 hj
-    have h := nfCell_near true m (j := j) (fmaK_near m hE hE') hp hk fz hz gz'
+    have h := nfCell_near true m (j := j) (naK_near m) hp hk fz hz gz'
     have e : (j : ℝ) / 16 + val z = val (f64w am.toNat) := by rw [vz]; ring
     rwa [e] at h
 

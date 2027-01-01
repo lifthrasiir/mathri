@@ -41,7 +41,7 @@ def nfRowOK (f : Bool) (ws : List ℕ) (wc : ℕ) (s0 eP : ℚ) : Bool :=
       let lo := |s0| - pabs (rowPoly ws) (1 / 32) - eP
       decide (1 / 2 ^ 20 ≤ lo) &&
         decide ((Er : ℚ) / 2 ^ 256 + |dq (ws.getD 10 0) + dq (ws.getD 11 0) - s0| + eP ≤ nfB wc * lo) &&
-        decide ((Lm : ℚ) / 2 ^ 256 ≤ lo / 4000)
+        decide ((Lm : ℚ) / 2 ^ 256 ≤ lo / 2 ^ 48)
 
 /-- The check of the row at zero. -/
 def nfZeroOK (f : Bool) (ws : List ℕ) (wc N n m : ℕ) (e₁ : ℚ) : Bool :=
@@ -54,6 +54,6 @@ def nfZeroOK (f : Bool) (ws : List ℕ) (wc N n m : ℕ) (e₁ : ℚ) : Bool :=
     | some (Er, Lm) =>
       let lo := (zeroPoly ws).headD 0 - pabs (0 :: (zeroPoly ws).tail) (1 / 1024) - e₁
       decide (1 ≤ lo) && decide ((Er : ℚ) / 2 ^ 256 + e₁ ≤ nfB wc * lo) &&
-        decide ((Lm : ℚ) / 2 ^ 256 ≤ lo / 4000)
+        decide ((Lm : ℚ) / 2 ^ 256 ≤ lo / 2 ^ 48)
 
 end Mathri.Erf

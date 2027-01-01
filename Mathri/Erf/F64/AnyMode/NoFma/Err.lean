@@ -254,6 +254,14 @@ theorem fmaK_near (m : Mode) {wc E0 : ℕ} (h0 : isFinW E0 = true) (e0 : dq E0 =
   have hη : η ≤ 1 / 2 ^ 200 := η_le
   norm_num at hη w63 ⊢; linarith only [hη, w63]
 
+/-- The error that the test allows, for a row that passes its checks. -/
+theorem nfB_le {wc : ℕ} (hW : nfW wc ≤ 1 / 2 ^ 55) (c1 : 1 ≤ dq wc) : (nfB wc : ℝ) ≤ 1 / 2 ^ 55 := by
+  have h := (Rat.cast_le (K := ℝ)).2 hW
+  have w63 := nfW_ge c1
+  have eB : (nfB wc : ℝ) = nfW wc * 997 / 1000 - 36 / 2 ^ 69 := by unfold nfB; push_cast; ring
+  push_cast at h
+  rw [eB]; norm_num at h w63 ⊢; linarith only [h, w63]
+
 /-- `NearDD` from a kernel pair and the width of a row. -/
 theorem nearK {wc : ℕ} {k : Binary64} (hk : KNear wc k) (c1 : 1 ≤ dq wc)
     (hB : 0 ≤ nfB wc) (hW : nfW wc ≤ 1 / 2 ^ 55) {h l : Binary64} {v : ℝ} (fh : Fin64 h) (fl : Fin64 l)
@@ -293,7 +301,8 @@ theorem nfCell_near (f : Bool) (m : Mode) {ws : List ℕ} {wc j : ℕ} {C : RowC
     (hK : isFinW wc = true → 1 ≤ dq wc → dq wc ≤ 7 / 6 → KNear wc k) (hp : polyOK j ws C = true)
     (h : nfRowOK f ws wc C.s0 C.eP = true) {z : Binary64} (fz : Fin64 z) (hz : |val z| ≤ 1 / 32)
     (hg : ∃ k : ℤ, val z * 2 ^ 112 = k) :
-    ∃ e B, NearDD k (rowKerM f m ws z z).1 (rowKerM f m ws z z).2 (erf (j / 16 + val z)) e B := by
+    ∃ e B, B ≤ 1 / 2 ^ 55 ∧ |val (rowKerM f m ws z z).2| ≤ 1 / 2 ^ 48 * |erf (j / 16 + val z)| ∧
+      NearDD k (rowKerM f m ws z z).1 (rowKerM f m ws z z).2 (erf (j / 16 + val z)) e B := by
   unfold nfRowOK at h
   simp only [Bool.and_eq_true, decide_eq_true_eq] at h
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨hl, f10⟩, f11⟩, fc⟩, c1⟩, c2⟩, hB⟩, hW⟩, hk⟩ := h
@@ -329,10 +338,12 @@ theorem nfCell_near (f : Bool) (m : Mode) {ws : List ℕ} {wc j : ℕ} {C : RowC
   have hE' : (Er : ℝ) / 2 ^ 256 + |(dq (ws.getD 10 0) : ℝ) + dq (ws.getD 11 0) - C.s0| + C.eP ≤
       nfB wc * lo := by
     have := (Rat.cast_le (K := ℝ)).2 hE; push_cast at this ⊢; exact this
-  have hL' : (Lm : ℝ) / 2 ^ 256 ≤ lo / 4000 := by
+  have hL' : (Lm : ℝ) / 2 ^ 256 ≤ lo / 2 ^ 48 := by
     have := (Rat.cast_le (K := ℝ)).2 hL; push_cast at this ⊢; exact this
   have hB' : (0 : ℝ) ≤ nfB wc := by exact_mod_cast hB
-  refine ⟨_, _, nearK (hK fc c1 c2) c1 hB hW fs fl ?_ ?_ ?_ ?_⟩
+  have hr : |val (rowKerM f m ws z z).2| ≤ 1 / 2 ^ 48 * |v| := by
+    norm_num at hL' k2 ⊢; linarith only [k2, hL', hlv]
+  refine ⟨_, _, nfB_le hW c1, hr, nearK (hK fc c1 c2) c1 hB hW fs fl ?_ ?_ ?_ ?_⟩
   · have t1 := abs_sub_le (val (rowKerM f m ws z z).1 + val (rowKerM f m ws z z).2)
       ((dq (ws.getD 10 0) : ℝ) + dq (ws.getD 11 0) + pv (rowPoly ws) (val z)) v
     have t2 : |(dq (ws.getD 10 0) : ℝ) + dq (ws.getD 11 0) + pv (rowPoly ws) (val z) - v| ≤
@@ -343,7 +354,7 @@ theorem nfCell_near (f : Bool) (m : Mode) {ws : List ℕ} {wc j : ℕ} {C : RowC
       linarith only [this, hq]
     have t3 := mul_le_mul_of_nonneg_left hlv hB'
     linarith only [t1, t2, t3, k1, hE']
-  · linarith only [k2, hL', hlv]
+  · norm_num at hr ⊢; linarith only [hr, abs_nonneg v]
   · refine le_trans ?_ hlv
     refine le_trans ?_ hlo'
     rw [show (1 : ℝ) / 2 ^ 20 = 2 ^ (-20 : ℤ) by norm_num]
@@ -355,7 +366,8 @@ theorem nfZero_near (f : Bool) (m : Mode) {ws : List ℕ} {wc N n mm : ℕ} {e�
     (hK : isFinW wc = true → 1 ≤ dq wc → dq wc ≤ 7 / 6 → KNear wc k) (h : nfZeroOK f ws wc N n mm e₁ = true)
     {z : Binary64} (fz : Fin64 z) (hz0 : 1 / 2 ^ 30 ≤ |val z|) (hz : |val z| ≤ 1 / 32)
     (hg : ∃ k : ℤ, val z * 2 ^ 112 = k) :
-    ∃ e B, NearDD k (rowKerM f m ws z z).1 (rowKerM f m ws z z).2 (erf (val z)) e B := by
+    ∃ e B, B ≤ 1 / 2 ^ 55 ∧ |val (rowKerM f m ws z z).2| ≤ 1 / 2 ^ 48 * |erf (val z)| ∧
+      NearDD k (rowKerM f m ws z z).1 (rowKerM f m ws z z).2 (erf (val z)) e B := by
   unfold nfZeroOK at h
   simp only [Bool.and_eq_true, decide_eq_true_eq] at h
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hl, hfin⟩, f0⟩, f1⟩, fc⟩, hm⟩, hev⟩, c1⟩, c2⟩, hB⟩, hW⟩, he1⟩, hk⟩ := h
@@ -399,7 +411,7 @@ theorem nfZero_near (f : Bool) (m : Mode) {ws : List ℕ} {wc N n mm : ℕ} {e�
   have hlo' : (1 : ℝ) ≤ lo := by exact_mod_cast hlo
   have hE' : (Er : ℝ) / 2 ^ 256 + e₁ ≤ nfB wc * lo := by
     have := (Rat.cast_le (K := ℝ)).2 hE; push_cast at this ⊢; exact this
-  have hL' : (Lm : ℝ) / 2 ^ 256 ≤ lo / 4000 := by
+  have hL' : (Lm : ℝ) / 2 ^ 256 ≤ lo / 2 ^ 48 := by
     have := (Rat.cast_le (K := ℝ)).2 hL; push_cast at this ⊢; exact this
   have hB' : (0 : ℝ) ≤ nfB wc := by exact_mod_cast hB
   have hPv : (lo : ℝ) + e₁ ≤ pv (zeroPoly ws) (val z ^ 2) := by
@@ -425,14 +437,16 @@ theorem nfZero_near (f : Bool) (m : Mode) {ws : List ℕ} {wc N n mm : ℕ} {e�
     have h2 := mul_le_mul_of_nonneg_left hPv x0.le
     linarith only [h1, h2, hq, he1']
   have hza : |val z| ≤ |erf (val z)| := le_trans (le_mul_of_one_le_left x0.le hlo') hlow
-  refine ⟨_, _, nearK (hK fc c1 c2) c1 hB hW fs fl ?_ ?_ ?_ ?_⟩
+  have hr : |val (rowKerM f m ws z z).2| ≤ 1 / 2 ^ 48 * |erf (val z)| := by
+    have h1 := mul_le_mul_of_nonneg_right hL' x0.le
+    norm_num at h1 k2 ⊢; linarith only [h1, k2, hlow]
+  refine ⟨_, _, nfB_le hW c1, hr, nearK (hK fc c1 c2) c1 hB hW fs fl ?_ ?_ ?_ ?_⟩
   · have h1 := abs_sub_le (val (rowKerM f m ws z z).1 + val (rowKerM f m ws z z).2)
       (val z * pv (zeroPoly ws) (val z ^ 2)) (erf (val z))
     have h2 := mul_le_mul_of_nonneg_right hE' x0.le
     have h3 := mul_le_mul_of_nonneg_left hlow hB'
     linarith only [h1, h2, h3, k1, hq, he1']
-  · have h1 := mul_le_mul_of_nonneg_right hL' x0.le
-    linarith only [h1, k2, hlow]
+  · norm_num at hr ⊢; linarith only [hr, abs_nonneg (erf (val z))]
   · refine le_trans ?_ hza
     refine le_trans ?_ hz0
     rw [show (1 : ℝ) / 2 ^ 30 = 2 ^ (-30 : ℤ) by norm_num]
